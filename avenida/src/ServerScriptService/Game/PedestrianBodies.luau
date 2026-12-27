@@ -3,6 +3,8 @@
 	só monta os modelos, uma vez, e põe em ReplicatedStorage.PedestrianBodies.
 	- Os ladrões rivais (Config.RivalLook, no mesmo formato) são montados do mesmo jeito, depois do povo, em ReplicatedStorage.RivalBodies (a tela é o Rivals).
 	  Quem tem Eyes na ficha traz os olhos no modelo dele: os do corpo de todo mundo nem são montados.
+	- Os atendentes dos balcões (Config.ClerkLook e VendorLook) também, em ReplicatedStorage.ClerkBodies e VendorBodies (a tela é o Clerks), com o estrado deles (Stand)
+	  dentro do modelo. Eles não têm reserva: sem o modelo do Blender, o balcão fica como era.
 	- Um corpo por pessoa de Config.PedestrianLook.People (Config.Pedestrians.Outfits corpos). Com os modelos do Blender em ServerStorage.Models3D (as peças do Body, que
 	  todos dividem, e o Model da pessoa), quem veste e pinta o boneco é o CraftedBody: um R15 de 15 peças com a cara (Olho, Pupila, BocaRiso, Susto...) e, na pasta
 	  Wear, o que é só da pessoa.
@@ -30,6 +32,7 @@ local CraftedBody = require(script.Parent.CraftedBody)
 local PedestrianBodies = {}
 
 local LOOK = Config.PedestrianLook
+local NAMES = { [LOOK] = "Pedestrian", [Config.RivalLook] = "Rival" } :: { [any]: string }
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- o cilindro do Roblox tem o eixo em X: assim fica em pé
 
 local function rgb(c: { number }): Color3
@@ -38,7 +41,7 @@ end
 
 -- o fim dos dois caminhos: sem colisão, só a raiz ancorada e invisível, e o Animator que toca as animações na tela
 local function finish(model: Model, root: BasePart, look: any, k: number, hip: number): Model
-	model.Name = (if look == LOOK then "Pedestrian" else "Rival") .. k
+	model.Name = (NAMES[look] or "Clerk") .. k
 	model:SetAttribute("Outfit", k)
 	model:SetAttribute("Person", look.People[k].Id)
 	model:SetAttribute("HipHeight", hip)
@@ -192,8 +195,16 @@ local function build(look: any, k: number, deadline: number): Model?
 	if not person then
 		return nil
 	end
+	if not person.Extras and not CraftedBody.Find(person.Model, deadline) then
+		return nil -- só existe feito no Blender: sem ID (ou não chegou), fica de fora
+	end
 	local kit, gear = CraftedBody.Find(look.Body, deadline), CraftedBody.Find(person.Model, deadline)
-	return (if kit and gear then own(look, k, person, kit, gear) else nil) or reserve(look, k, person)
+	local model = if kit and gear then own(look, k, person, kit, gear) else nil
+	local stand = if model and gear and person.Spot then CraftedBody.Stand(gear) else nil
+	if stand then
+		stand.Parent = model
+	end
+	return model or (if person.Extras then reserve(look, k, person) else nil)
 end
 
 -- os primeiros `want` corpos de uma ficha, na pasta `name` do ReplicatedStorage
@@ -228,6 +239,11 @@ function PedestrianBodies.Init()
 		publish("PedestrianBodies", LOOK, Config.Pedestrians.Outfits, deadline)
 		if Config.Rivals.On then
 			publish("RivalBodies", Config.RivalLook, #Config.RivalLook.People, deadline)
+		end
+		for name, look in { ClerkBodies = (Config :: any).ClerkLook, VendorBodies = (Config :: any).VendorLook } do
+			if Config.Counter.On and look and #look.People > 0 then
+				publish(name, look, #look.People, deadline)
+			end
 		end
 	end)
 end

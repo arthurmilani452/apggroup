@@ -1,0 +1,426 @@
+--[[
+	Clerks (ModuleScript em StarterPlayer > StarterPlayerScripts): o atendente de cada balcão, feito no Blender. Fica na mania dele, cumprimenta quem chega,
+	leva um susto quando o assalto começa, se encolhe atrás do balcão, espia e levanta quando acaba. Só a tela de quem está perto o desenha; o servidor não sabe
+	dele, e nada do roubo muda. As decisões são do Shared/CounterRules, os números do Config.Counter, as fichas do Config.ClerkLook e do Config.VendorLook, e o jeito
+	de cada um dos módulos ClerkClips e VendorClips. Os corpos o servidor monta em ReplicatedStorage (PedestrianBodies: ClerkBodies e VendorBodies).
+	  Clerks.Start()        liga (o ClientMain chama)
+	  Clerks.Step(dt)       um quadro
+	  Clerks.Head(loja)     a cabeça de quem atende nesta loja, se ele está à vista: o grito do alarme sai dele (Crowd); nil = loja sem atendente
+	  Clerks.Lives          { [Id da loja] = quem atende } (as conferências leem)
+	Na ficha: Kind = o Id da loja; Spot = { U, Back, Up }; Props = { { Label, Kind, From, To, Grow } } (a peça que só aparece nesse trecho do clipe; Grow = cresce até o
+	tamanho dela); Beats = { { Kind, At, Sound, Volume, Speed } ou { Kind, At, Puff = "RightHand", Color } } (o som e a poeirinha de cada momento).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BodyClips = require(Shared:WaitForChild("BodyClips"))
+local ClipRig = require(Shared:WaitForChild("ClipRig"))
+local Config = require(Shared:WaitForChild("Config"))
+local RivalRules = require(Shared:WaitForChild("RivalRules"))
+local Rules = require(Shared:WaitForChild("CounterRules"))
+local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
+local FX = require(script.Parent:WaitForChild("FX"))
+local Pedestrians = require(script.Parent:WaitForChild("Pedestrians"))
+local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
+
+-- o jeito de cada turma só é lido se ela existe na ficha
+local CREWS = {
+	{ Look = "ClerkLook", Bodies = "ClerkBodies", Clips = function(): any
+		return require(Shared:WaitForChild("ClerkClips"))
+	end },
+	{ Look = "VendorLook", Bodies = "VendorBodies", Clips = function(): any
+		return require(Shared:WaitForChild("VendorClips"))
+	end },
+}
+local SHOPS = { "Shops", "SmallShops" }
+
+local Clerks = {}
+
+local C = Config.Counter
+local BLINK = Config.PedestrianLook.Blink
+
+type Prop = { Row: any, Parts: { BasePart }, On: boolean }
+type Life = {
+	Model: Model, Root: BasePart, Head: BasePart?, Stand: Model?, Person: any, Look: any, Clips: any, Shop: Instance, Register: Instance?, Items: Instance?,
+	At: Vector3, Mind: any, Alarm: number, Think: number, Near: BasePart?, -- onde fica, o que decide, até quando o alarme o segura, quem está perto
+	Kind: string?, Halt: (() -> ())?, Clock: { at: number }, Long: number, Loop: boolean, -- o clipe de agora e em que segundo ele está
+	Props: { Prop }, Turn: Vector3, Wide: boolean?, Blink: number, Shown: boolean,
+}
+
+local lives: { [string]: Life } = {}
+local byModel: { [Model]: Life } = {}
+Clerks.Lives = lives
+local folder: Folder? = nil
+local started, warned = false, false
+
+---------------------------------------------------------------------
+-- O corpo
+---------------------------------------------------------------------
+
+local function long(life: Life, kind: string): number
+	local clip = BodyClips.Get(life.Clips.Name(life.Person.Id, kind)) :: any
+	return if clip then clip.Length else C.Time[kind] or 1
+end
+
+local function halt(life: Life)
+	if life.Halt then
+		life.Halt()
+	end
+	life.Kind, life.Halt = nil, nil
+end
+
+-- toca um clipe com o relógio na mão deste módulo: as peças e os sons saem na hora certa
+local function play(life: Life, kind: string, from: number?): boolean
+	local name = life.Clips.Name(life.Person.Id, kind)
+	local clip = BodyClips.Get(name) :: any
+	if not clip then
+		return false -- as contas dele ainda não ficaram prontas
+	end
+	halt(life)
+	local clock = { at = from or 0 }
+	local stop = BodyAnim.Play(life.Model, name, clock)
+	if stop then
+		life.Kind, life.Halt, life.Clock, life.Long, life.Loop = kind, stop, clock, clip.Length, clip.Looped == true
+	end
+	return stop ~= nil
+end
+
+local function props(life: Life, t: number)
+	for _, prop in life.Props do
+		local row = prop.Row
+		local on = life.Kind == row.Kind and t >= row.From and t < row.To
+		if on ~= prop.On then
+			prop.On = on
+			for _, part in prop.Parts do
+				part.Transparency = if on then 0 else 1
+			end
+		end
+		if on and row.Grow then
+			local k = 0.15 + 0.85 * math.clamp((t - row.From) / math.max(1e-3, row.To - row.From), 0, 1) ^ 0.6
+			for _, part in prop.Parts do
+				part.Size = (part:GetAttribute("Full") :: Vector3) * k
+			end
+		end
+	end
+end
+
+local function beats(life: Life, before: number, t: number)
+	for _, beat in life.Person.Beats or {} do
+		if beat.Kind == life.Kind and ((beat.At > before and beat.At <= t) or (t < before and (beat.At > before or beat.At <= t))) then
+			local limb = life.Model:FindFirstChild(beat.Puff or "Head")
+			if limb and limb:IsA("BasePart") then
+				if beat.Sound then
+					FX.Sound(beat.Sound, limb.Position, beat.Volume or 0.25, beat.Speed or 1)
+				end
+				if beat.Puff then
+					local puff = table.clone(C.Puff) :: any
+					puff.Color = beat.Color or { 255, 250, 240 }
+					FX.Puff(CFrame.new(limb.Position, limb.Position + Vector3.yAxis), puff)
+				end
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- A cara
+---------------------------------------------------------------------
+
+BodyClips.Add({ ClerkGaze = { Length = 1, Looped = true, Priority = 4.5, In = 0.2, Out = 0.2, Keys = { { T = 0, Pose = {} }, { T = 1, Pose = {} } } } })
+
+BodyAnim.Live.ClerkGaze = function(model: Model): ({ [string]: CFrame }?, { [string]: number }?, { [string]: CFrame }?)
+	local life = byModel[model]
+	return {}, nil, if life then { Neck = CFrame.Angles(life.Turn.X, life.Turn.Y, 0) } else nil
+end
+
+local function gaze(life: Life, dt: number)
+	local G = C.Gaze
+	local goal = Vector3.zero
+	local near = life.Near
+	if near and near.Parent and life.Head and (life.Kind == "Idle" or life.Kind == "Greet") then
+		local to = life.Root.CFrame:PointToObjectSpace(near.Position + Vector3.new(0, 1.5 - (life.Head.Position.Y - life.Root.Position.Y), 0))
+		local flat = math.sqrt(to.X * to.X + to.Z * to.Z)
+		if to.Z < 0 and flat > 1 then
+			local turn, tilt = math.rad(G.Turn), math.rad(G.Tilt)
+			goal = Vector3.new(math.clamp(math.atan2(to.Y, flat), -tilt, tilt), math.clamp(math.atan2(-to.X, -to.Z), -turn, turn), 0) * G.Share
+		end
+	end
+	life.Turn = life.Turn:Lerp(goal, math.min(1, dt * G.Speed))
+end
+
+local function face(life: Life, now: number)
+	local kind = life.Kind
+	local wide = kind == "Scare" or kind == "Hide" or kind == "Peek"
+	if wide ~= life.Wide then
+		life.Wide = wide
+		Pedestrians.Face(life.Model, wide, life.Look)
+	end
+	if now >= life.Blink then
+		if life.Blink > 0 and not wide then
+			Pedestrians.Eyes(life.Model, 0.12)
+			task.delay(BLINK.Time, function()
+				if not life.Wide then
+					Pedestrians.Eyes(life.Model, 1)
+				end
+			end)
+		end
+		life.Blink = now + BLINK.Every[1] + (BLINK.Every[2] - BLINK.Every[1]) * math.random()
+	end
+end
+
+---------------------------------------------------------------------
+-- O que acontece na loja
+---------------------------------------------------------------------
+
+local function holder(inst: Instance?): number?
+	local id = if inst then tonumber(inst:GetAttribute("HeldBy")) or 0 else 0
+	return if id ~= 0 then id else nil
+end
+
+-- quem está com a mão no caixa ou num item desta loja (ou o ladrão rival que enche o saco aqui)
+local function robber(life: Life): (number | string)?
+	local by: (number | string)? = holder(life.Register)
+	for _, item in if life.Items and not by then life.Items:GetChildren() else {} do
+		by = by or holder(item)
+	end
+	local rivals = if by then nil else Workspace:FindFirstChild("Rivals")
+	for _, box in if rivals then rivals:GetChildren() else {} do
+		local leg = RivalRules.Leg(box:GetAttribute("Leg"))
+		if leg and leg.Kind == "grab" and ((box :: Model):GetPivot().Position - life.At).Magnitude < C.Rival then
+			by = box.Name
+		end
+	end
+	return by
+end
+
+-- quem está mais perto do atendente, até `far` studs
+local function closest(at: Vector3, far: number): (BasePart?, number, number?)
+	local best: BasePart?, dist, who = nil, far, nil :: number?
+	for _, player in Players:GetPlayers() do
+		local _, root = SceneKit.Body(player)
+		if root then
+			local d = (root.Position - at).Magnitude
+			if d < dist then
+				best, dist, who = root, d, player.UserId
+			end
+		end
+	end
+	return best, dist, who
+end
+
+local function think(life: Life, now: number)
+	local root, dist, who = closest(life.At, C.Gaze.Far)
+	life.Near = root
+	local by = robber(life)
+	local film = Cutscenes.Busy()
+	local kind = Rules.Step(life.Mind, now, { Danger = by ~= nil or now < life.Alarm, By = by, Who = if dist < C.Near then who else nil, Film = film }, C, function(k)
+		return long(life, k)
+	end, math.random)
+	if kind then
+		play(life, kind)
+	end
+end
+
+local function show(life: Life, on: boolean, now: number)
+	life.Shown = on
+	life.Model.Parent = if on then folder else nil
+	if life.Stand then
+		life.Stand.Parent = if on then folder else nil
+	end
+	if on then
+		life.Mind, life.Think = Rules.New(now), 0
+		life.Turn = Vector3.zero
+		BodyAnim.Play(life.Model, "ClerkGaze")
+	else
+		halt(life)
+		props(life, 0)
+	end
+end
+
+local function step(life: Life, now: number, dt: number, eye: Vector3, low: boolean)
+	local on = not low and (life.At - eye).Magnitude < C.Far
+	if on ~= life.Shown then
+		show(life, on, now)
+	end
+	if not on then
+		return
+	end
+	if now >= life.Think then
+		life.Think = now + C.Think
+		think(life, now)
+	end
+	if not life.Kind then
+		play(life, life.Mind.Do, if life.Mind.Do == "Idle" then math.random() * 3 else nil)
+	end
+	local before = life.Clock.at
+	local t = before + dt
+	if life.Loop then
+		t %= life.Long
+	end
+	life.Clock.at = t
+	if life.Kind and not SceneKit.Still() then
+		props(life, t)
+		beats(life, before, t)
+	end
+	face(life, now)
+	gaze(life, dt)
+end
+
+function Clerks.Step(dt: number)
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local now, eye, low = os.clock(), camera.CFrame.Position, SceneKit.Low()
+	for _, life in lives do
+		local ok, err = pcall(step, life, now, dt, eye, low)
+		if not ok and not warned then
+			warned = true
+			warn("[Clerks]", err)
+		end
+	end
+end
+
+function Clerks.Head(shop: Instance): BasePart?
+	local life = lives[shop.Name]
+	return if life and life.Shown then life.Head else nil
+end
+
+---------------------------------------------------------------------
+-- Quem atende onde
+---------------------------------------------------------------------
+
+local function shopOf(id: string): Instance?
+	for _, name in SHOPS do
+		local place = Workspace:WaitForChild(name, 30)
+		local shop = place and place:FindFirstChild(id)
+		if shop then
+			return shop
+		end
+	end
+	return nil
+end
+
+local function hire(source: Instance, look: any, clips: any)
+	local person = if look then look.People[tonumber(source:GetAttribute("Outfit")) or 0] else nil
+	local shop = if person then shopOf(person.Kind) else nil
+	local counter = shop and shop:FindFirstChild("Counter")
+	local center = shop and shop:FindFirstChild("FrontDoor") and (shop:FindFirstChild("FrontDoor") :: Instance):FindFirstChild("Center")
+	if not (shop and person and counter and counter:IsA("BasePart") and center and center:IsA("BasePart")) or lives[shop.Name] then
+		return
+	end
+	local model = source:Clone() :: Model
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	local p, s = counter.Position, counter.Size
+	local x, y, z, ox, oz = Rules.Spot({ p.X, p.Y, p.Z, s.X, s.Y, s.Z }, { center.Position.X, center.Position.Z }, person.Spot)
+	local floor = CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(x + ox, y, z + oz))
+	root.CFrame = floor * CFrame.new(0, (tonumber(model:GetAttribute("HipHeight")) or 2) + root.Size.Y / 2, 0)
+	model.Name = "Clerk_" .. person.Kind
+	local stand = model:FindFirstChild("Stand")
+	if stand and stand:IsA("Model") then -- o estrado fica no chão quando ele se mexe
+		stand.Name = model.Name .. "_Stand"
+		stand.Parent = nil
+		stand:PivotTo(floor)
+	end
+	local list: { Prop } = {}
+	local wear = model:FindFirstChild("Wear")
+	for _, row in person.Props or {} do
+		local parts = {}
+		for _, part in if wear then wear:GetChildren() else {} do
+			if part:IsA("BasePart") and part.Name == row.Label then
+				part.Transparency = 1
+				if part:GetAttribute("Full") == nil then
+					part:SetAttribute("Full", part.Size)
+				end
+				table.insert(parts, part)
+			end
+		end
+		table.insert(list, { Row = row, Parts = parts, On = false })
+	end
+	local head = model:FindFirstChild("Head")
+	local life: Life = {
+		Model = model, Root = root, Head = if head and head:IsA("BasePart") then head else nil, Stand = if stand and stand:IsA("Model") then stand else nil,
+		Person = person, Look = look, Clips = clips, Shop = shop, Register = shop:FindFirstChild("Register"), Items = shop:FindFirstChild("LootItems"),
+		At = Vector3.new(x, y + 3, z), Mind = Rules.New(os.clock()), Alarm = 0, Think = 0, Near = nil,
+		Kind = nil, Halt = nil, Clock = { at = 0 }, Long = 1, Loop = false, Props = list, Turn = Vector3.zero, Wide = nil, Blink = 0, Shown = false,
+	}
+	lives[shop.Name], byModel[model] = life, life
+end
+
+-- o alarme de uma loja (o mesmo aviso que o Crowd escuta)
+local function siren(at: any, extra: any)
+	local shop = if typeof(at) == "Instance" then at:FindFirstAncestorWhichIsA("Model") else nil
+	local life = if shop then lives[shop.Name] else nil
+	if life then
+		local over = type(extra) == "table" and (extra.stop == true or extra.on == false)
+		life.Alarm = if over then 0 else os.clock() + C.Alarm
+	end
+end
+
+function Clerks.Start()
+	if started or not C.On then
+		return
+	end
+	started = true
+	local f = Instance.new("Folder")
+	f.Name = "Clerks"
+	f.Parent = Workspace
+	folder = f
+	local since = os.clock()
+	local function pause()
+		if os.clock() - since > Config.GuardLook.Life.Work then
+			task.wait()
+			since = os.clock()
+		end
+	end
+	for _, crew in CREWS do
+		local look = (Config :: any)[crew.Look]
+		if look and #look.People > 0 then
+			task.spawn(function()
+				local bodies = ReplicatedStorage:WaitForChild(crew.Bodies, 90)
+				if not bodies then
+					return -- sem os modelos: no alarme sobe alguém da rua, como antes (Crowd)
+				end
+				local clips = crew.Clips()
+				clips.Register(BodyClips.Clips, look, pause)
+				bodies.ChildAdded:Connect(function(body)
+					task.wait()
+					hire(body, look, clips)
+				end)
+				for _, body in bodies:GetChildren() do
+					hire(body, look, clips)
+				end
+				for _, kind in { "Idle", "Greet", "Scare", "Hide", "Peek", "Rise" } do
+					for _, person in look.People do
+						local clip = BodyClips.Get(clips.Name(person.Id, kind))
+						if clip then
+							ClipRig.Warm(clip, pause)
+						end
+					end
+				end
+			end)
+		end
+	end
+	task.spawn(function()
+		local remotes = ReplicatedStorage:WaitForChild("Remotes", 30)
+		local effect: any = remotes and remotes:WaitForChild("Effect", 30)
+		if effect then
+			effect.OnClientEvent:Connect(function(name: any, at: any, extra: any)
+				if name == "Siren" then
+					siren(at, extra)
+				end
+			end)
+		end
+	end)
+	RunService.PreRender:Connect(Clerks.Step)
+end
+
+return Clerks

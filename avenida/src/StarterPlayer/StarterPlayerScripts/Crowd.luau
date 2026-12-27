@@ -6,7 +6,7 @@
 	celular de quem filma o item Lendário sendo roubado e o cachorro bravo. É o Mood que decide se dá para mostrar (distância, respiro, cena, fuga).
 	  Crowd.Start()        escuta o Remotes.Effect "Siren" (o Scenes chama)
 	  Crowd.Alarm(peça)    o alarme daquela loja tocou (a peça Alarm dela)
-	  Crowd.Clerk(loja)    só o atendente: true se ele achou lugar
+	  Crowd.Clerk(loja)    só o atendente: true se ele achou lugar. A loja que tem o atendente dela (Clerks) usa esse; só sem ele sobe alguém da rua
 	A cena de roubo da Pastelaria continua igual: lá não aparece atendente nenhum, e o pasteleiro só corre de braço para cima depois da cena.
 	Os movimentos são clipes do corpo (HandsUp e Panic): o ID do dono no Config.Animations entra no lugar.
 ]]
@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Rules = require(Shared:WaitForChild("CrowdRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local Clerks = require(script.Parent:WaitForChild("Clerks"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Mood = require(script.Parent:WaitForChild("Mood"))
@@ -103,6 +104,11 @@ local function crate(parent: Instance, height: number, i: number): Model
 end
 
 function Crowd.Clerk(shop: Instance): boolean
+	local own = Clerks.Head(shop)
+	if own then -- a loja tem o atendente dela, e ele já se escondeu: aqui só sai o grito
+		draw("Grito", own)
+		return true
+	end
 	local bodies = ReplicatedStorage:FindFirstChild("PedestrianBodies")
 	local list = if bodies then bodies:GetChildren() else {}
 	if #list == 0 or SceneKit.Low() then

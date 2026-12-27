@@ -1150,6 +1150,9 @@ for name, start in
 		GuardLife = function() -- os policiais e os seguranças das lojas, cada um do seu jeito
 			require(script.Parent:WaitForChild("GuardLife")).Start()
 		end,
+		Clerks = function() -- o atendente de cada balcão
+			require(script.Parent:WaitForChild("Clerks")).Start()
+		end,
 		HomeToss = function() -- o ladrão voando pela porta
 			require(script.Parent:WaitForChild("HomeToss")).Start()
 		end,

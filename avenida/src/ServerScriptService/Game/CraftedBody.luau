@@ -5,8 +5,9 @@
 	  CraftedBody.Assemble(look, person, kit, gear) -> (Model, raiz, altura do quadril)?   look = a ficha da turma (Config.PedestrianLook, RivalLook...); kit = o
 	                                                corpo de todo mundo (look.Body); gear = o modelo só da pessoa. nil = modelo antigo ou incompleto
 	  CraftedBody.Find(name, deadline?) -> Instance?     o modelo no servidor (ModelNames.ServerOnly); o que tem ID e ainda está chegando, espera até deadline
+	  CraftedBody.Stand(gear) -> Model?     o estrado de quem trabalha em cima de alguma coisa (os rótulos que começam por Stand): ancorado, com a origem no pé da pessoa
 	  CraftedBody.Weld(limb, piece, offset), CraftedBody.Wear(model) -> Folder
-	Quem divide o modelo com outro diz em Skip os rótulos que não usa. O olho fechado (Wink) e a sobrancelha de bravo (Angry) nascem escondidos.
+	Quem divide o modelo com outro diz em Skip os rótulos que não usa. O olho fechado (Wink), a sobrancelha de bravo (Angry) e as peças de um momento só (Props) nascem escondidos.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -142,6 +143,9 @@ function CraftedBody.Assemble(look: any, person: any, kit: Instance, gear: Insta
 			continue
 		end
 		local hidden = (person.Wink and table.find(person.Wink, label)) or (person.Angry and table.find(person.Angry, label))
+		for _, row in person.Props or {} do
+			hidden = hidden or row.Label == label
+		end
 		for _, source in list do
 			local p = fitted(source, gearOrigin, look, person, limb, false, false)
 			p.Name = label
@@ -153,6 +157,36 @@ function CraftedBody.Assemble(look: any, person: any, kit: Instance, gear: Insta
 		end
 	end
 	return model, root, look.Rig.Root * tall - root.Size.Y / 2
+end
+
+function CraftedBody.Stand(gear: Instance): Model?
+	local origin, parts = stock(gear)
+	local stand: Model? = nil
+	for label, list in if origin then parts else {} do
+		if string.sub(label, 1, 5) ~= "Stand" then
+			continue
+		end
+		local model = stand or Instance.new("Model")
+		stand = model
+		for _, source in list do
+			local p = source:Clone()
+			for _, child in p:GetChildren() do
+				if not child:IsA("SurfaceAppearance") then
+					child:Destroy()
+				end
+			end
+			p.Name = label
+			p.CFrame = (origin :: CFrame):ToObjectSpace(source.CFrame)
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = true, false, false, false, true
+			p.CastShadow = math.max(p.Size.X, p.Size.Y, p.Size.Z) >= SHADOW
+			p.Parent = model
+		end
+	end
+	if stand then
+		stand.Name = "Stand"
+		stand.WorldPivot = CFrame.identity
+	end
+	return stand
 end
 
 return CraftedBody

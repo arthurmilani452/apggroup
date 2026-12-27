@@ -2535,6 +2535,22 @@ Config.VaultCam = {
 	Open = { Turn = 112, Time = 0.3, Life = 1.7, Grab = 1.1, Light = { Color = { 255, 212, 110 }, Brightness = 7, Range = 18, Angle = 110 }, Notes = 7 },
 }
 
+-- Os atendentes dos balcões (StarterPlayerScripts/Clerks; as contas no Shared/CounterRules): um por loja, com a cara e a mania dele (as fichas são o Config.ClerkLook,
+-- das lojinhas, e o Config.VendorLook, das lojas grandes). Só a tela de quem está perto os desenha; nos gráficos leves, nunca. Nada do roubo muda por causa deles.
+--   Far     studs da câmera ao balcão até onde ele aparece       Near   alguém a tantos studs dele: cumprimenta
+--   Again   (s) quem foi embora e voltou depois disto é cumprimentado de novo        Grudge   (s) quem acabou de roubar e fica por perto o deixa escondido
+--   Peek    escondido, espia a cada tantos segundos              Calm   (s) sem roubo, sem alarme e sem o ladrão por perto: levanta
+--   Alarm   (s) quanto o alarme (que dura mais) o segura escondido            Rival  um ladrão rival enchendo o saco a tantos studs dele: é assalto
+--   Time    (s) a duração de cada clipe, se ele não disser       Think  (s) de quanto em quanto tempo ele olha em volta
+--   Gaze    a cabeça acompanha quem está a Far studs: até Turn graus para o lado e Tilt para cima ou para baixo, Share do caminho, na rapidez Speed
+--   Puff    a poeirinha (a farinha do padeiro): a cor vem da ficha
+Config.Counter = {
+	On = true, Far = 85, Near = 14, Again = 25, Grudge = 40, Peek = { 2.5, 5 }, Calm = 3, Alarm = 14, Rival = 40, Think = 0.1,
+	Time = { Greet = 1.4, Scare = 0.5, Peek = 2.2, Rise = 0.9 },
+	Gaze = { Far = 26, Turn = 50, Tilt = 14, Share = 0.6, Speed = 5 },
+	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.7, Speed = 2.2, Spread = 60, Size = { 0.35, 1.1 }, Alpha = 0.35, Glow = 0.1, Rise = 0.6, Drag = 3 },
+}
+
 -- O povo reage ao alarme (StarterPlayerScripts/Crowd, contas no Shared/CrowdRules): só na tela de quem está a até Near studs da porta da loja, com os
 -- bonecos que já existem, e tudo some. Nada disto cobra, paga ou segura ninguém.
 --   Clerk   o atendente pula atrás do balcão de mãos para o alto, tremendo (clipe HandsUp), fica Time segundos e se abaixa. O balcão das lojas grandes é

@@ -1255,7 +1255,8 @@ def test_police_check_rows_offline():
                     "mirrorZone": 3, "laneChase": True, "laneZ": 19.5, "homeZ": 19.5,
                     "staleChased": True, "staleCleared": True,
                     "fellBack": True, "flungBack": True, "lostFree": True, "rebuilt": True, "rebuiltAtPost": True, "rebuiltTotal": 7,
-                    "officerKnocked": True, "officerWake": True, "downSeconds": 20.1, "atPost": 0, "healthBack": True, "free": True}}
+                    "officerKnocked": True, "officerBack": [9.1], "backWalks": [True, True, 0, 7.3],
+                    "officerWake": True, "downSeconds": 20.1, "atPost": 10, "healthBack": True, "free": True}}
 
     def failing(mutate):
         res = good()
@@ -1264,7 +1265,7 @@ def test_police_check_rows_offline():
         return [l for l in lines if l.startswith("FALHOU")], bad
 
     lines, bad = police_check.check(good())
-    assert bad == 0 and len(lines) == 20 and all(l.startswith("ok") for l in lines), lines
+    assert bad == 0 and len(lines) == 21 and all(l.startswith("ok") for l in lines), lines
     cases = {  # campo quebrado -> trecho do texto da única linha que tem de falhar
         "chasing": ("chasing", False, "é perseguido"), "chased": ("chased", False, "é perseguido"),
         "walkTo": ("walkTo", 20, "é perseguido"), "walkSpeed": ("walkSpeed", 7.5, "é perseguido"),
@@ -1275,8 +1276,11 @@ def test_police_check_rows_offline():
         "tutorialIgnored": ("tutorialIgnored", False, "tutorial"), "tutorialControl": ("tutorialControl", False, "tutorial"),
         "preVanish": ("preVanish", False, "alvo que some"), "vanished": ("vanished", False, "alvo que some"),
         "rechased": ("rechased", False, "alvo que some"), "removed": ("removed", False, "alvo que some"),
-        "officerWake": ("officerWake", False, "volta em DownTime"), "downSeconds": ("downSeconds", 5, "volta em DownTime"),
-        "atPost": ("atPost", 6, "volta em DownTime"), "healthBack": ("healthBack", False, "volta em DownTime"),
+        "nunca levanta": ("officerBack", None, "senta tonto"), "levanta tarde": ("officerBack", [18], "senta tonto"), "levanta na hora": ("officerBack", [1], "senta tonto"),
+        "volta preso": ("backWalks", [False, True, 0, 7.3], "senta tonto"), "volta brigando": ("backWalks", [True, False, 0, 7.3], "senta tonto"),
+        "volta para outro lugar": ("backWalks", [True, True, 9, 7.3], "senta tonto"), "volta parado": ("backWalks", [True, True, 0, 0], "senta tonto"),
+        "officerWake": ("officerWake", False, "vale de novo em DownTime"), "downSeconds": ("downSeconds", 5, "vale de novo em DownTime"),
+        "atPost": ("atPost", 16, "vale de novo em DownTime"), "healthBack": ("healthBack", False, "vale de novo em DownTime"),
         "cdSwung": ("cdSwung", False, "na espera do próximo"), "cdStill": ("cdStill", False, "na espera do próximo"),
         "cdToTarget": ("cdToTarget", 4, "na espera do próximo"), "cdToSelf": ("cdToSelf", 0, "na espera do próximo"),
         "cdSpeed": ("cdSpeed", 7.5, "na espera do próximo"),
