@@ -537,7 +537,7 @@ def check(result):
     row(t["counts"] == {"visible": 0, "hit": 2, "jets": 0, "lights": 0}, f"nada do chafariz aparece dentro da árvore; ficam as 2 Hitboxes ({t['counts']})")
     row(abs((on.get("floor") or 0) - 1.3) < 0.01, f"dá para subir na base: o piso está a {on.get('floor')}")
     way = on.get("way") or {}
-    row(way.get("owner") == "LadraoNoel" and 9 < way.get("z", 0) < 10, f"do disco de nascer, o primeiro no caminho é o Ladrão Noel ({way})")
+    row(way.get("owner") == "LadraoNoel" and 10 < way.get("z", 0) < 10.7, f"do disco de nascer, o primeiro no caminho é o Ladrão Noel ({way})")
     s = on["scene"]
     row(s["total"] == s["swapped"] == 25 and s["loose"] == 0, f"os 24 enfeites e o Ladrão Noel trocados pelos modelos, sem colidir ({s['swapped']} de {s['total']})")
     row(s["lamps"] == 6, f"as 6 luzes da árvore nascem apagadas e com o NightLight dos postes ({s['lamps']})")
@@ -547,12 +547,12 @@ def check(result):
     row(len(s["snowmen"]) == 2 and all(math.hypot(m["x"], m["z"]) < 51 for m in s["snowmen"]), "os 2 bonecos de neve olham para a árvore")
     h = s.get("hit") or {}
     row(h.get("solid") is True and h.get("touch") is False and h.get("clear") == 1 and abs(h.get("up", 0) - 1) < 1e-3 and abs(h.get("y", 0) - 3.8) < 0.01
-        and abs(h.get("z", 0) - 8.2) < 0.01 and (s.get("gift") or {}).get("z", 0) > 8.2, f"o Ladrão Noel em cima da base, com a colisão dele, de frente para o disco ({h})")
+        and abs(h.get("z", 0) - 9.1) < 0.01 and (s.get("gift") or {}).get("z", 0) > 9.1, f"o Ladrão Noel em cima da base, com a colisão dele, de frente para o disco ({h})")
 
     def prompt_ok(p, anchor, obj):
         return (len(p) == 1 and p[0]["anchor"] == anchor and p[0]["holder"] == "PromptPoint" and p[0]["name"] == "Prompt" and p[0]["action"] == "NATAL_PROMPT"
                 and p[0]["object"] == obj and p[0]["forWho"] == "All" and p[0]["plot"] == 0 and p[0]["hold"] == 0.5 and p[0]["reach"] == 12 and p[0]["sight"] is False
-                and p[0]["enabled"] is True and max(abs(p[0]["x"]), abs(p[0]["y"] - 3.9), abs(p[0]["z"] - 8.2)) < 0.01)
+                and p[0]["enabled"] is True and max(abs(p[0]["x"]), abs(p[0]["y"] - 3.9), abs(p[0]["z"] - 9.1)) < 0.01)
     row(prompt_ok(on["prompts"], "LadraoNoel", "NATAL_GIVER"), f"um prompt só, no Ladrão Noel ({on['prompts']})")
 
     want = {k: snow("CercaViva", k, v) for k, v in born["CercaViva"].items()}

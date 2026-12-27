@@ -26,7 +26,7 @@ NATAL = {STATUE: ("Natal", 0, 0), "ArvoreNatal": ("Natal", 0, 0)}
 FACE = {"HeadOlho", "HeadPisca", "HeadBoca", "HeadBarba", "HeadBarbaCaida"}
 KINDS = {"Idle": 104, "Greet": 32, "Give": 34}  # tipo: os instantes conferidos
 SPAWN = (0.0, 4.4, -19.8)  # o olho de quem nasce, no quadro dele: o disco fica a 20 studs, à frente
-TREE = 8.2  # a distância do pé dele até o meio da árvore (Config.Natal.GiverAt), que fica atrás
+TREE = 9.1  # a distância do pé dele até o meio da árvore (Config.Natal.GiverAt), que fica atrás
 
 
 def script():

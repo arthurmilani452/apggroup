@@ -4290,7 +4290,7 @@ Config.Natal = {
 		{ Money = 3, Decoder = "Raro" },
 	} :: { { Money: number, Smoke: number?, Banana: number?, Parts: number?, Decoder: string? } },
 	Hold = 0.5, PromptDistance = 12, Rate = 2, -- segurar E (s), alcance do prompt (studs) e pedidos por segundo por jogador
-	GiverAt = { 0, 1.3, 8.2 }, -- o pé do Ladrão Noel: na beira da base da árvore, de frente para o disco de nascer
+	GiverAt = { 0, 1.3, 9.1 }, -- o pé do Ladrão Noel: na beira da base da árvore (em 8,2 uma lâmpada dela entrava no gorro), de frente para o disco de nascer
 	GiverTurn = 180, -- graus: a frente dos modelos é o -Z, o disco está no +Z
 	GiverHit = { 2.4, 5 }, -- a colisão dele, a única do Natal: um cilindro invisível em pé (diâmetro, altura)
 	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
@@ -4343,7 +4343,7 @@ Config.PlazaMonth = {
 	FarmSeconds = 180, -- o dinheiro do presente, pela regra do Natal: tantos segundos da renda da máquina do jogador
 	Days = 3, -- no 3º dia diferente do mesmo tema, o prêmio dele (Prize) fica para sempre
 	Hold = 0.5, PromptDistance = 12, Rate = 2, -- segurar E (s), alcance do prompt (studs) e pedidos por segundo por jogador
-	GiverAt = { 0, 1.3, 8.2 }, -- o ponto do presente, o mesmo do Ladrão Noel: quem dá está ali no modelo do palco, de frente para o disco de nascer
+	GiverAt = { 0, 1.3, 8.2 }, -- o ponto do presente, um passo atrás do lugar do Ladrão Noel: quem dá está ali no modelo do palco, de frente para o disco de nascer
 	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
 	-- os temas, na ordem do calendário. From e To: { ano, mês, dia } de Brasília, os dois dias valem inteiros. O Id leva o ano: ano que vem é
 	-- outro Id, e a conta dos 3 dias recomeça (o prêmio já ganho fica). Um tema nunca encosta em outro nem no Natal: o praca_mes_spec confere.

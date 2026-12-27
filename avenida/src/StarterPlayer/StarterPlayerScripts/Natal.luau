@@ -71,7 +71,7 @@ local SIGN = { Studs = { 6, 3.6 }, Px = { 84, 50 }, Up = 6.4, Front = 3.5, Max =
 local DEEP_GREEN, DEEP_ORANGE = Color3.fromHex("#1FA544"), Color3.fromHex("#D96A00") -- em cima do papel branco
 local NOTICE = { W = 440, H = 88, Pad = 10, Life = 7 }
 local TREE = Vector3.new(0, 14, 0) -- o meio da árvore, no centro da praça
-local GIVER = { 0, 1.3, 8.2 } -- o pé do Ladrão Noel, se o Config.Natal não disser
+local GIVER = { 0, 1.3, 9.1 } -- o pé do Ladrão Noel, se o Config.Natal não disser
 local MUSIC = { Volume = 0.3, From = 12, Out = 6 } -- volume da caixinha; inteiro até From studs; Out = quanto além do alcance ela para
 local NEAR, FAR = 0.2, 1 -- s entre as voltas do laço
 local WAIT = 0.25 -- s entre as espiadas de quem espera a vez
