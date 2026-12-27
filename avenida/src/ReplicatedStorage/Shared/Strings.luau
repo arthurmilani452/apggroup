@@ -467,6 +467,9 @@ return {
 		ALBUM_SHELF = "ESTANTE DE CASA: {have}/{all}",
 		ALBUM_TOOK = "Esse prêmio você já levou",
 		ALBUM_NOT_FULL = "Ainda falta figurinha nessa página",
+		ALBUM_FOREVER = "em todo item, para sempre", -- na festa, do lado do "+2%"
+		ALBUM_DONE = "FECHOU!", -- a folha do canto, quando a figurinha que faltava cola
+		ALBUM_SHINY = "DOURADA!",
 		-- fim do álbum
 		REBIRTH_TITLE = "FICHA LIMPA", -- o renascer
 		REBIRTH_FILE = "FICHA Nº 171",
@@ -2013,6 +2016,9 @@ return {
 		ALBUM_SHELF = "HOME SHELF: {have}/{all}",
 		ALBUM_TOOK = "You already took this prize",
 		ALBUM_NOT_FULL = "This page is still missing stickers",
+		ALBUM_FOREVER = "on every item, forever", -- at the party, next to the "+2%"
+		ALBUM_DONE = "COMPLETE!", -- the corner sheet, when the missing sticker lands
+		ALBUM_SHINY = "GOLDEN!",
 		-- end of the album
 		REBIRTH_TITLE = "CLEAN RECORD", -- the rebirth
 		REBIRTH_FILE = "FILE No. 171",

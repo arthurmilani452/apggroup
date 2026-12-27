@@ -1716,6 +1716,11 @@ Config.UI.Album = {
 	Cover = "#8A4BFF", CoverLine = "#FFD23E", -- a capa e o fio dourado dela
 	Zones = { "#52B85A", "#1FBFC4", "#F2873A", "#9A5BFF", "#E9A92B", "#4F8FD6" }, -- a cor da coluna da loja, por zona
 	Tick = 0.5, -- de quanto em quanto tempo a tela olha a vitrine da loja (s)
+	-- a cena de colar (AlbumFX): a folha W x H que entra pela beirada direita com a figurinha (Card). Wait = depois da entrega; Time = até estar
+	-- colada; Hold = parada; Out = saindo; Late = com a tela ocupada, espera até isto e deixa para lá (s). Edge = longe da quina, em px, no celular deitado
+	Paste = { W = 280, H = 136, Card = { 88, 106 }, Edge = 6, Margin = 14, Gap = 12, Wait = 0.35, Time = 0.6, Hold = 1.7, Out = 0.2, Late = 12, DisplayOrder = 8 },
+	-- a festa da página fechada: o cartão na coluna dos avisos. Life = sai sozinho (o prêmio continua no álbum); Late = quanto espera a vez (s)
+	Party = { W = 640, H = 244, Card = { 88, 106 }, Life = 9, Late = 120, Confetti = 60 },
 }
 
 -- Sons (rbxassetid://...; vazio = mudo). A chave é o nome do efeito (Remotes.Effect) ou do aviso.

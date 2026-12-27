@@ -5,11 +5,13 @@
 	o botão traça a rota (RouteGuide). Página fechada: o botão PEGAR pede o prêmio dela. Só mostra: quem guarda, paga e confere é o servidor
 	(Game/Trophies e Game/Album); tudo vem no State (Trophies e Album). As páginas e as contas são do AlbumRules: loja nova aparece aqui sozinha.
 	  ShelfPanel.Open(snapshot, zona?)   abre na capa; com a zona, na primeira página dela em que falta figurinha
-	  ShelfPanel.Page(snapshot, loja)    abre na página de uma loja
+	  ShelfPanel.Page(snapshot?, loja)   abre na página de uma loja (sem snapshot, o último State)
 	  ShelfPanel.Update(snapshot)
+	  ShelfPanel.State()                 as figurinhas da pessoa e as lojas que já deram o prêmio, do último State
 	  ShelfPanel.Take(loja, botão?, depois?)   pede o prêmio de uma página ao servidor; depois(deu certo?). A festa (AlbumFX) também usa
 	  ShelfPanel.Picture(parent, troféu, props): ImageLabel   o desenho de um item: o quadro dele na toy_trofeus, ou a imagem só dele (Icon)
 	  ShelfPanel.Sticker(parent, troféu, acabamento, props): Frame   a figurinha: a borda de papel, o fundo da raridade, o desenho e o nome
+	  ShelfPanel.Hole(parent, troféu, props): Frame                  o lugar vazio dela: a sombra
 	  ShelfPanel.Decoder(raridade): (string, string)   o desenho e o nome do prêmio
 ]]
 
@@ -140,7 +142,7 @@ function ShelfPanel.Sticker(parent: Instance, trophy: TrophyRules.Trophy, finish
 end
 
 -- o lugar vazio: a sombra do que falta. Com `press`, é um botão
-local function hole(parent: Instance, trophy: TrophyRules.Trophy, props: { [string]: any }, press: (() -> ())?): any
+function ShelfPanel.Hole(parent: Instance, trophy: TrophyRules.Trophy, props: { [string]: any }, press: (() -> ())?): any
 	local w, h = props.Size.X.Offset, props.Size.Y.Offset
 	local name = if h >= S.NameFrom and not props.Plain then S.NameH else 0
 	props.Name, props.Rotation, props.Plain = trophy.Item, props.Rotation or 0, nil
@@ -345,7 +347,7 @@ local function show(snapshot: any, first: string?)
 			if fan[i].Finish > 0 then
 				ShelfPanel.Sticker(front, fan[i].Trophy, fan[i].Finish, props)
 			else
-				hole(front, fan[i].Trophy, props)
+				ShelfPanel.Hole(front, fan[i].Trophy, props)
 			end
 		end
 		local x, y, long = if narrow then w * 0.5 else 22, if narrow then 20 else 214, if narrow then w * 0.5 - 22 else w - 44
@@ -494,7 +496,7 @@ local function show(snapshot: any, first: string?)
 			if finish then
 				card = ShelfPanel.Sticker(paper, trophy, finish, props)
 			else
-				card = hole(paper, trophy, props, function()
+				card = ShelfPanel.Hole(paper, trophy, props, function()
 					picked = trophy.Item
 					if tick then
 						tick()
@@ -618,7 +620,12 @@ local function show(snapshot: any, first: string?)
 end
 
 function ShelfPanel.Page(snapshot: any, shopId: string)
-	show(snapshot, if AlbumRules.Page(shopId) then shopId else nil)
+	show(snapshot or latest, if AlbumRules.Page(shopId) then shopId else nil)
+end
+
+function ShelfPanel.State(): (TrophyRules.Items, { [string]: boolean })
+	local state = latest or {}
+	return itemsOf(state), AlbumRules.Took(state.Album)
 end
 
 function ShelfPanel.Open(snapshot: any, zone: number?)
