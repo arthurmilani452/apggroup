@@ -148,7 +148,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o pedreiro do café, no fim da avenida (Config.WorksLook): um atendente sem loja, com o balde, a marmita e os tijolos dele
            "Pedreiro",
            # os cinco seguranças que se compra para a casa (Config.KeeperLook), agora no corpo redondo: os de blocos são o GuardasCasa
-           "SegurancasCasa"]
+           "SegurancasCasa",
+           # e a outra metade: a Vó Cida, o entregador, a estudante, o craque, o roqueiro e o turista
+           "PovoB"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

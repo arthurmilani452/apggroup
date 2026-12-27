@@ -212,7 +212,7 @@ return function(t)
 		end
 	end
 	-- a boca de quem fala sozinho: abre e fecha na mania, e o laço começa e acaba de boca fechada; quem não fala fica sempre igual
-	for _, id in { "Executivo", "Vendedor", "DJ", "Madame", "Jardineiro" } do
+	for _, id in { "Executivo", "Vendedor", "DJ", "Madame", "Jardineiro", "Vo", "Entregador", "Estudante", "Craque", "Roqueiro", "Turista" } do
 		local most, moves, last = 0, 0, 0
 		for i = 0, 200 do
 			local open = PedClips.Mouth(id, i / 200)
@@ -224,8 +224,10 @@ return function(t)
 		t.check(PedClips.Mouth(id, 0) == 0 and PedClips.Mouth(id, 0.9999) == 0, id .. ": o laço da boca dá um pulo")
 	end
 	t.eq(PedClips.Mouth("Surfista", 0.5), 0, "quem não fala sozinho")
-	-- quem dá tchau com a mão ocupada não vira o que está nela: o copo do Norberto e o regador do Seu Chico (para onde fica o "em pé" de cada um, no quadro da mão)
-	for id, up in { Executivo = { 0, 0, -1 }, Jardineiro = { 0, 1, 0 } } do
+	-- quem dá tchau com a mão ocupada não vira o que está nela: o copo do Norberto, o regador do Seu Chico e a colher de pau da Vó (para onde fica o "em pé" de
+	-- cada um, no quadro da mão)
+	for id, row in { Executivo = { "Right", { 0, 0, -1 } }, Jardineiro = { "Right", { 0, 1, 0 } }, Vo = { "Left", { 0, 0, -1 } } } :: { [string]: { any } } do
+		local side, up = row[1], row[2]
 		local wave = BodyClips.Clips[PedClips.Name(id, "Wave")]
 		for _, kind in { "Walk", "Idle" } do
 			local under = BodyClips.Clips[PedClips.Name(id, kind)]
@@ -235,11 +237,40 @@ return function(t)
 					pose[joint] = v
 				end
 				local p = up
-				for _, name in { "RightWrist", "RightElbow", "RightShoulder", "Waist", "Root" } do
+				for _, name in { side .. "Wrist", side .. "Elbow", side .. "Shoulder", "Waist", "Root" } do
 					local v = pose[name] or { 0, 0, 0 }
 					p = rotate(turn(v[1], v[2], v[3]), p)
 				end
 				t.check(p[2] > 0.88, ("%s: o que leva fica torto no tchau (%.2f)"):format(id, p[2]))
+			end
+		end
+	end
+	-- e a outra mão, a que leva a cesta, o fone, a guitarra e o mapa, continua no que estava fazendo
+	for id, side in { Vo = "Right", Estudante = "Left", Roqueiro = "Left", Turista = "Left" } do
+		for joint in BodyClips.Sample(BodyClips.Clips[PedClips.Name(id, "Wave")], 0.7, {}) do
+			t.check(string.sub(joint, 1, #side) ~= side, ("%s: o tchau larga o que está na outra mão (%s)"):format(id, joint))
+		end
+	end
+	-- nenhuma junta dá a volta ao contrário entre dois quadros (acontece quando o giro de uma mão passa de 180 graus: o mapa do turista vira de cabeça para baixo)
+	for _, person in LOOK.People do
+		for _, kind in { "Walk", "Idle", "Scare", "Flee", "Wave" } do
+			local name = PedClips.Name(person.Id, kind)
+			local clip = BodyClips.Clips[name]
+			local steps = math.ceil(clip.Length * 120)
+			local last: { [string]: { number } } = {}
+			for i = 0, steps do
+				for joint, v in BodyClips.Sample(clip, math.min(clip.Length * i / steps, clip.Length - 1e-6), {}) do
+					local now, was = turn(v[1], v[2], v[3]), last[joint]
+					if was then
+						local same = 0
+						for k = 1, 9 do
+							same += now[k] * was[k]
+						end
+						local speed = math.deg(math.acos(math.clamp((same - 1) / 2, -1, 1))) / (clip.Length / steps)
+						t.check(speed < 1800, ("%s em %.2f s: %s gira a %.0f graus por segundo"):format(name, clip.Length * i / steps, joint, speed))
+					end
+					last[joint] = now
+				end
 			end
 		end
 	end
@@ -258,9 +289,59 @@ return function(t)
 		local x0, y0, z0 = PedClips.Ball(kind, 0)
 		local x1, y1, z1 = PedClips.Ball(kind, 1)
 		t.check(math.abs(x0 - x1) + math.abs(y0 - y1) + math.abs(z0 - z1) < 1e-6, "a bola pula no fim do " .. kind)
-		for i = 0, 40 do
-			local _, y, z = PedClips.Ball(kind, i / 40)
-			t.check(y >= 0.42 - 1e-6 and y < 3 and z < -0.5, "a bola entra no chão ou no corpo")
+	end
+	-- onde um ponto do boneco em pé vai parar na pose, passando pelas juntas dele, da ponta para o meio
+	local function follow(pose: any, chain: { string }, p: { number }): { number }
+		for _, name in chain do
+			local at, v = byName[name].at, pose[name] or { 0, 0, 0 }
+			local r = rotate(turn(v[1], v[2], v[3]), { p[1] - at[1], p[2] - at[2], p[3] - at[3] })
+			p = { r[1] + at[1] + (v[4] or 0), r[2] + at[2] + (v[5] or 0), r[3] + at[3] + (v[6] or 0) }
 		end
+		return p
+	end
+	local function far(p: { number }, q: { number }): number
+		return math.sqrt((p[1] - q[1]) ^ 2 + (p[2] - q[2]) ^ 2 + (p[3] - q[3]) ^ 2)
+	end
+	-- o Jeferson dá tchau com o pastel do cliente escondido atrás, embaixo da caixa: quem está na frente só vê a mão que acena
+	local cover = BodyClips.Clips[PedClips.Name("Entregador", "Wave")]
+	for i = 3, 11 do -- a mão já chegou lá
+		local at = follow(BodyClips.Sample(cover, cover.Length * i / 14, {}), { "RightWrist", "RightElbow", "RightShoulder" }, { 0.99, 1.7, 0 })
+		t.check(at[3] > 0.45 and at[1] < 0.8 and at[2] > 1.4 and at[2] < 2.6, ("o pastel do Jeferson à vista no tchau (%.2f, %.2f, %.2f)"):format(at[1], at[2], at[3]))
+	end
+	local R, NECK, LEG = 0.42, { "Neck", "Waist", "Root" }, { "Ankle", "Knee", "Hip" }
+	-- em cada clipe ela não entra no chão, na cabeça nem na barriga; na embaixadinha sobe até a cabeça, e quem toca nela encosta de verdade
+	local touch: { [string]: number } = {}
+	for _, kind in KINDS do
+		local clip = BodyClips.Clips[PedClips.Name("Craque", kind)]
+		local last: { number }? = nil
+		for i = 0, 200 do
+			local u = i / 200
+			local pose = BodyClips.Sample(clip, math.min(clip.Length * u, clip.Length - 1e-6), {})
+			local x, y, z = PedClips.Ball(kind, math.min(u, 1 - 1e-6))
+			local ball = { x, y, z }
+			t.check(y >= R - 1e-6, kind .. ": a bola entra no chão")
+			t.check(far(ball, follow(pose, NECK, { 0, 4.2, 0 })) > 0.8 + R, ("%s em %.2f: a bola passa por dentro da cabeça"):format(kind, u))
+			for _, h in { 2.3, 2.75, 3.2 } do -- o meio do tronco, que tem 0,46 de fundo; no susto e na fuga ela vai do lado, onde ele tem 0,72
+				local gap = far(ball, follow(pose, { "Waist", "Root" }, { 0, h, 0 }))
+				t.check(gap > (if kind == "Walk" or kind == "Idle" then 0.46 else 0.72) + R - 0.1, ("%s em %.2f: a bola passa por dentro do corpo (%.2f)"):format(kind, u, gap))
+				t.check(kind == "Walk" or kind == "Idle" or gap < 1.6, kind .. ": a bola larga o braço")
+			end
+			t.check(last == nil or far(ball, last) < 0.25, kind .. ": a bola dá um salto")
+			last = ball
+			if kind == "Idle" then
+				for _, side in { "Right", "Left" } do
+					local k, chain = if side == "Right" then 1 else -1, { "Root" }
+					for j = #LEG, 1, -1 do
+						table.insert(chain, 1, side .. LEG[j])
+					end
+					touch[side] = math.min(touch[side] or 9, far(ball, follow(pose, chain, { 0.39 * k, 0.42, -0.33 })))
+				end
+				touch.Knee = math.min(touch.Knee or 9, far(ball, follow(pose, { "RightHip", "Root" }, { 0.38, 1.15, -0.27 })))
+				touch.Head = math.min(touch.Head or 9, far(ball, follow(pose, NECK, { 0, 5.05, -0.7 })))
+			end
+		end
+	end
+	for who, gap in touch do
+		t.check(gap > R - 0.14 and gap < R + 0.1, ("embaixadinha: a bola não encosta em %s (%.2f)"):format(who, gap))
 	end
 end

@@ -50,6 +50,10 @@ local function mul(a: V, b: V): V
 	return o
 end
 
+local function over(m: V, x: number, y: number, z: number): (number, number, number)
+	return m[1] * x + m[2] * y + m[3] * z, m[4] * x + m[5] * y + m[6] * z, m[7] * x + m[8] * y + m[9] * z
+end
+
 -- o punho que deixa a mão com a inclinação `tilt` (0 = a sacola pendurada reta; três números = o giro inteiro dela), depois dos giros de cima (cintura, ombro,
 -- cotovelo)
 local function level(tilt: number | V, ...: V): V
@@ -68,12 +72,39 @@ local function during(u: number, a: number, b: number, soft: number): number
 	return k * k * (3 - 2 * k)
 end
 
+-- 1 em cheio na hora `at` da volta e 0 a mais de `w` dela (o chute, a batida); o fim da volta emenda no começo
+local function hit(u: number, at: number, w: number): number
+	local d = math.min(1, math.abs((u - at + 0.5) % 1 - 0.5) / w)
+	return 0.5 + 0.5 * math.cos(math.pi * d)
+end
+
+-- o ponto f (0 a 1) de uma fila de poses de braço
+local function along(rows: { V }, f: number): V
+	local k = math.clamp(f, 0, 1) * (#rows - 1)
+	local i = math.min(math.floor(k), #rows - 2)
+	local out = table.clone(rows[i + 1])
+	for j, n in rows[i + 2] do
+		out[j] += (n - out[j]) * (k - i)
+	end
+	return out
+end
+
 -- as pernas dobradas no lugar (agachar de leve): b graus na direita e c na esquerda; open = os pés abertos
 local function legs(pose: Pose, b: number, c: number?, open: number?): number
 	local l, o = c or b, open or 0
 	pose.RightHip, pose.RightKnee, pose.RightAnkle = { b, 0, o }, { -2 * b, 0, 0 }, { b, 0, -o }
 	pose.LeftHip, pose.LeftKnee, pose.LeftAnkle = { l, 0, -o }, { -2 * l, 0, 0 }, { l, 0, o }
 	return (math.max(cos(b), cos(l)) - 1) * (L1 + L2) * cos(o)
+end
+
+-- de joelhos (k = 1) ou em pé com o joelho dobrado b graus (k = 0): quanto o quadril desce para o que estiver mais baixo, o joelho ou o pé, ficar no chão
+local function kneel(pose: Pose, b: number, k: number, open: number): number
+	local hip, knee, ankle = b + (18 - b) * k, -2 * b + (2 * b - 132) * k, b + (13 - b) * k
+	pose.RightHip, pose.RightKnee, pose.RightAnkle = { hip, 0, open }, { knee, 0, 0 }, { ankle, 0, -open * (1 - k) }
+	pose.LeftHip, pose.LeftKnee, pose.LeftAnkle = { hip, 0, -open }, { knee, 0, 0 }, { ankle, 0, open * (1 - k) }
+	local at, foot = -L1 * cos(hip), hip + knee + ankle
+	local heel = at - L2 * cos(hip + knee) - 0.4 * cos(foot)
+	return -(L1 + L2 + 0.4) - math.min(at - 0.24, heel + 0.63 * sin(foot), heel - 0.32 * sin(foot)) * cos(open)
 end
 
 -- um braço: { ombro x, y, z, cotovelo } e, se leva alguma coisa na mão, a inclinação dela (hang)
@@ -91,8 +122,8 @@ end
 	Stride = até onde a coxa vai para a frente e para trás; Knee = o joelho sempre dobrado; Lift = quanto dobra no ar; Bounce = o pulinho no meio do passo;
 	Fly = o voo da corrida; Lean = o tronco (- para a frente); Head = a cabeça; Nod = ela balança; Sway = o requebro; Side = o corpo passa de um pé para o
 	outro; Twist = os ombros giram; Cross = os pés no mesmo risco; Out = pés de pato; Slide = quanto pode patinar; Max = o passo mais ligeiro (voltas por s)
-	R e L = os braços: { ombro x, y, z, cotovelo, vaivém, roda no ar, treme }; HangR e HangL = o que vai naquela mão fica em pé (a inclinação, em graus, ou o
-	giro inteiro: a prancha) ]]
+	R e L = os braços: { ombro x, y, z, cotovelo, vaivém, roda no ar, treme, só o cotovelo na batida }; HangR e HangL = o que vai naquela mão fica em pé (a inclinação, em graus, ou o
+	giro inteiro: a prancha); GripR e GripL = o punho parado: o que vai na mão acompanha o tronco (a guitarra) ]]
 local function gait(g: any): (number) -> Pose
 	return function(u: number): Pose
 		local c, s = math.cos(TAU * u), math.sin(TAU * u)
@@ -128,8 +159,12 @@ local function gait(g: any): (number) -> Pose
 				a[1] + go + spin * c2 + shake * c2,
 				a[2],
 				a[3] + spin * math.sin(2 * TAU * u),
-				a[4] + math.max(0, go) * 0.5 + shake * c2 * k,
+				a[4] + math.max(0, go) * 0.5 + shake * c2 * k + (a[8] or 0) * c2,
 			}, hang)
+			local grip = if side == "Right" then g.GripR else g.GripL
+			if grip then
+				pose[side .. "Wrist"] = grip
+			end
 		end
 		return pose
 	end
@@ -147,39 +182,71 @@ type Style = {
 	Mouth: ((number) -> number)?,
 }
 
+-- a embaixadinha do craque: quanto dura a volta (s), o peso da bola (studs/s²) e, em cada toque, a fração da volta e o meio da bola (no boneco padrão):
+-- o peito do pé direito, o do esquerdo, a coxa direita e a testa
+local JUGGLE = { Time = 2.2, Fall = 40, Touch = { { 0, 0.38, 1.18, -0.95 }, { 0.2, -0.38, 1.18, -0.95 }, { 0.43, 0.36, 2.42, -0.86 }, { 0.71, 0, 5.36, -1.3 }, { 1, 0.38, 1.18, -0.95 } } }
+
+-- o braço esquerdo que segura a guitarra do roqueiro na frente da barriga ({ ombro x, y, z, cotovelo }) e o punho que atravessa o braço dela na mão
+local RIFF: V, NECK: V = { 33, -6, -17.5, 82 }, { -87, 70, 97 }
+
+-- o braço esquerdo do turista virando o mapa de cabeça para baixo na frente do peito: a mão sai da beirada de baixo, passa pela esquerda e acaba na de cima
+local UPSIDE: { V } = { { 50, -48, 18, 57 }, { 26, -40, -13, 76 }, { 32, -32, -25, 85 }, { 52, -45, -28, 79 }, { 95, -65, 4, 58 } }
+
 local STYLES: { [string]: Style } = {
-	-- passinho miúdo, curvada, a mão nas costas; para e dá bronca de dedo em pé; foge rodando a sacola no ar
+	-- passinho miúdo, curvada, a cesta no braço e a colher de pau escondida nas costas; para, puxa a colher, ralha com todo mundo e depois bate com ela no bobe,
+	-- toda prosa; foge de colher para o alto
 	Vo = {
 		Wave = "L",
-		Skirt = true,
-		Walk = { Stride = 15, Knee = 16, Lift = 22, Lean = -16, Head = 14, Sway = 5, Side = 0.07, Twist = 5, Slide = 0.75, Max = 2.5, R = { 6, 0, 9, 6, 6 }, HangR = 0, L = { -24, -112, -6, 78, 3 } },
-		Flee = { Stride = 32, Knee = 18, Lift = 46, Fly = 0.12, Lean = -12, Head = 10, Sway = 6, Side = 0.06, Twist = 8, Slide = 0.7, Max = 3.2, R = { 164, 0, 6, 10, 0, 24 }, L = { 30, 0, -34, 60, 26 } },
-		Scare = { R = { 150, 0, 26, 20 }, L = { 60, 60, 20, 100 } },
-		Idle = { 1.2, function(u: number): Pose
-			local w = math.sin(2 * TAU * u)
-			local pose: Pose = { Waist = { -14, 10, 0 }, Neck = { 12, -6, 6 * w } }
-			pose.Root = { 0, 0, 0, 0, legs(pose, 9), 0 }
-			arm(pose, "Right", { 4, 0, 10, 8 }, 0)
-			arm(pose, "Left", { 60 + 5 * w, 0, -10, 84 + 18 * w })
+		Hello = function(w: number): Pose -- com a colher em pé (o tronco dela vai uns 16 graus para a frente)
+			local pose: Pose = { Neck = { 14, 0, -4 - 3 * w } }
+			arm(pose, "Left", { 117, -14, -62 - 5 * w, 72 }, { 107, 9 + 15 * w, 0 }) -- por fora dos bobes
 			return pose
-		end },
+		end,
+		Skirt = true,
+		Walk = { Stride = 15, Knee = 16, Lift = 22, Lean = -16, Head = 14, Sway = 5, Side = 0.07, Twist = 5, Slide = 0.75, Max = 2.5, R = { 26, 0, 14, 60, 3 }, HangR = { 0, 38, 0 }, L = { -84, -68, -38, 34, 3 }, HangL = { 111, 30, 99 } },
+		Flee = { Stride = 32, Knee = 18, Lift = 46, Fly = 0.12, Lean = -12, Head = 10, Sway = 6, Side = 0.06, Twist = 8, Slide = 0.7, Max = 3.2, R = { 66, 0, 18, 18, 24 }, HangR = { 4, 38, 0 }, L = { 146, 0, -30, 26, 0, 0, 9 }, HangL = { 92, 14, 0 } },
+		Scare = { R = { 84, 0, 46, 14 }, HangR = { 26, 38, 0 }, L = { 150, 0, -30, 20 }, HangL = { 100, 10, 0 } },
+		Idle = { 3.4, function(u: number): Pose
+			local scold, tap = during(u, 0, 0.52, 0.07), during(u, 0.56, 0.98, 0.09)
+			local wag = math.sin(7 * TAU * u) * scold -- a colher vai de um lado para o outro
+			local toc = tap * math.max(0, math.sin(9 * TAU * u))
+			local pose: Pose = { Waist = { -12 - 6 * scold + 10 * tap, 10 * scold - 4 * tap, 0 }, Neck = { 12 + 2 * scold, 4 * scold - 6 * tap + 5 * wag, 12 * tap - 3 * wag } }
+			pose.Root = { 0, 0, 0, 0, legs(pose, 9 - 5 * tap), 0 }
+			arm(pose, "Right", { 26, 0, 14, 60 + 3 * wag }, { 0, 38, 0 })
+			arm(pose, "Left", { 6 + 44 * scold + 102 * tap, 8 * scold + 14 * wag - 5 * tap, -12 - 15 * scold - 63 * tap, 26 + 76 * scold + 41 * tap }, { 20 + 68 * scold + 73 * tap, 8 * scold + 22 * wag - 14 * tap - 16 * toc, 5 * tap })
+			return pose
+		end, 48 },
+		Mouth = function(u: number): number -- a bronca
+			return during(u, 0.02, 0.5, 0.05) * (0.5 - 0.5 * math.cos(14 * TAU * u))
+		end,
 	},
-	-- apressado, de olho no celular; para e procura o número da casa coçando o capacete; foge segurando o capacete
+	-- apressado, com o pastel do cliente perto da boca; para, olha para um lado e para o outro, morde, mastiga e o celular do braço treme: susto;
+	-- dá tchau com o pastel escondido atrás, embaixo da caixa; foge segurando o capacete
 	Entregador = {
 		Wave = "L",
-		Walk = { Stride = 28, Knee = 8, Lift = 48, Bounce = 0.03, Lean = -7, Head = -17, Sway = 2, Twist = 9, Slide = 0.9, Max = 2.4, R = { 46, 0, -10, 72, 3 }, L = { 0, 0, -8, 28, 32 } },
-		Flee = { Stride = 46, Knee = 16, Lift = 80, Fly = 0.3, Lean = -15, Head = 14, Twist = 12, Slide = 0.8, Max = 2.8, R = { 12, 0, 8, 72, 46 }, L = { 158, 0, -4, 66, 0, 0, 4 } },
-		Scare = { R = { 130, 0, 34, 30 }, L = { 158, 0, -6, 66 } },
-		Idle = { 2.4, function(u: number): Pose
-			local up = during(u, 0.36, 0.98, 0.1)
-			local look = math.sin(TAU * (u - 0.36) / 0.62) * up
-			local pose: Pose = { Waist = { -4 + 6 * up, 12 * look, 0 }, Neck = { -20 + 32 * up, 34 * look, 0 } }
-			pose.Root = { 0, 0, 0, 0, legs(pose, 2), 0 }
-			arm(pose, "Right", { 46 - 14 * up, 0, -10, 74 })
-			local tap = math.sin(5 * TAU * u) * up
-			arm(pose, "Left", { 6 + 146 * up, 0, -10 + 4 * up, 16 + 56 * up + 8 * tap })
+		Hello = function(w: number): Pose -- a cara de quem não fez nada
+			local pose: Pose = { Neck = { 10, -6, -7 + 2 * w } }
+			arm(pose, "Right", { 54, 96, -87, 23 }, { 180, 72, 178 })
+			arm(pose, "Left", { 150, 0, -26 - 9 * w, 26 })
 			return pose
-		end },
+		end,
+		Walk = { Stride = 28, Knee = 8, Lift = 48, Bounce = 0.03, Lean = -7, Head = 2, Sway = 2, Twist = 7, Slide = 0.9, Max = 2.4, R = { 37, 68, 6, 52, 2 }, HangR = { 180, 84, 6 }, L = { 0, 0, -12, 36, 32 } },
+		Flee = { Stride = 46, Knee = 16, Lift = 80, Fly = 0.3, Lean = -15, Head = 14, Twist = 12, Slide = 0.8, Max = 2.8, R = { 30, 0, 10, 84, 34 }, L = { 158, 0, -4, 66, 0, 0, 4 } },
+		Scare = { R = { 130, 0, 34, 30 }, L = { 158, 0, -6, 66 } },
+		Idle = { 3.4, function(u: number): Pose
+			local spy, bite, buzz = during(u, 0, 0.3, 0.05), during(u, 0.3, 0.46, 0.05), during(u, 0.7, 0.98, 0.035)
+			local chew = during(u, 0.42, 0.72, 0.05) * math.sin(TAU * (u - 0.42) / 0.075)
+			local side = math.sin(TAU * u / 0.3) * spy -- um lado, o outro
+			local shake = buzz * during(u, 0.7, 0.86, 0.03) * math.sin(40 * TAU * u)
+			local pose: Pose = { Waist = { -5 - 5 * spy - 5 * bite + 5 * buzz, 12 * side + 6 * buzz, 0 }, Neck = { 2 - 4 * bite + 3 * chew - 12 * buzz, 30 * side - 6 * bite + 14 * buzz, 4 * chew } }
+			pose.Root = { 0, 0, 0, 0, legs(pose, 3 + 9 * spy) + 0.05 * math.abs(shake), 0 }
+			arm(pose, "Right", { 37 - 13 * spy + 65 * bite - 27 * buzz, 68 + 11 * bite - 17 * buzz, 6 + 8 * spy - 36 * bite + 5 * buzz, 52 - 6 * spy - 28 * buzz }, { 180, 84, 6 })
+			arm(pose, "Left", { 2 + 16 * buzz, -69 * buzz, -12 - 10 * buzz, 26 + 62 * buzz + 5 * shake })
+			return pose
+		end, 48 },
+		Mouth = function(u: number): number -- abre para morder e depois mastiga
+			return math.max(during(u, 0.27, 0.42, 0.04), during(u, 0.44, 0.7, 0.03) * math.max(0, math.sin(TAU * (u - 0.44) / 0.075)))
+		end,
 	},
 	-- passadas compridas com o café em pé; para, olha o relógio batendo o pé e dá um gole; dá tchau levantando o copo; foge abraçado na maleta
 	Executivo = {
@@ -206,39 +273,57 @@ local STYLES: { [string]: Style } = {
 			return during(u, 0.12, 0.5, 0.05)
 		end,
 	},
-	-- saltitando no ritmo do fone; para e dança; foge de braços para trás, igual desenho
+	-- saltitando no ritmo com a mão no fone; para e, a cada batida, a bola de chiclete cresce... até estourar na cara dela; foge de braços para trás, igual desenho
 	Estudante = {
 		Wave = "R",
-		Walk = { Stride = 27, Knee = 8, Lift = 62, Bounce = 0.2, Lean = -3, Head = 2, Nod = 7, Sway = 4, Side = 0.04, Twist = 12, Slide = 0.85, Max = 2.3, R = { 8, 0, 14, 48, 36 }, L = { 8, 0, -14, 48, 36 } },
+		Hello = function(w: number): Pose -- por fora do fone, sem perder o ritmo
+			local pose: Pose = { Neck = { 5, 0, -9 * w } }
+			arm(pose, "Right", { 142, 0, 45 + 9 * w, 36 - 12 * w })
+			pose.RightWrist = { 0, 0, 20 * w }
+			return pose
+		end,
+		Skirt = true,
+		Walk = { Stride = 27, Knee = 8, Lift = 62, Bounce = 0.2, Lean = -3, Head = 2, Nod = 7, Sway = 4, Side = 0.04, Twist = 12, Slide = 0.85, Max = 2.3, R = { 14, 0, 18, 52, 44 }, L = { 118, -7, -37, 78 }, HangL = { 180, 0, 14 } },
 		Flee = { Stride = 50, Knee = 18, Lift = 92, Fly = 0.26, Lean = -38, Head = 34, Twist = 3, Slide = 0.75, Max = 3, R = { -46, 0, 16, 4, 0, 0, 3 }, L = { -46, 0, -16, 4, 0, 0, 3 } },
 		Scare = { R = { 164, 0, 30, 14 }, L = { 164, 0, -30, 14 } },
-		Idle = { 1.1, function(u: number): Pose
-			local s, c2 = math.sin(TAU * u), math.cos(2 * TAU * u)
-			local pose: Pose = { Waist = { -4, 14 * s, 13 * s }, Neck = { 2 + 9 * c2, -8 * s, -10 * s } }
-			local down = legs(pose, 11 + 9 * c2)
-			pose.Root = { 0, 0, -8 * s, 0.12 * s, down, 0 }
-			arm(pose, "Right", { 62 + 56 * s, 0, 24, 96 - 30 * s })
-			arm(pose, "Left", { 62 - 56 * s, 0, -24, 96 + 30 * s })
+		Idle = { 2.4, function(u: number): Pose
+			local pop = during(u, 0.745, 0.97, 0.035) -- a quarta batida é o estouro
+			local on = 1 - pop
+			local s, beat = math.sin(2 * TAU * u) * on, math.abs(math.sin(2 * TAU * u))
+			local hop = math.max(0, math.sin(TAU * (u - 0.745) / 0.24)) * (if u > 0.745 and u < 0.865 then 1 else 0)
+			local pose: Pose = { Waist = { -4 + 12 * pop, 16 * s, 21 * s }, Neck = { 3 - 7 * beat * on + 13 * pop, -10 * s, -13 * s } }
+			local bend = (15 - 11 * beat) * on + 16 * pop * (1 - hop)
+			local down = legs(pose, bend - 12 * math.min(0, s), bend + 12 * math.max(0, s), 5 * pop)
+			pose.Root = { 0, 0, -6 * s, 0.15 * s, down + 0.16 * hop, 0.05 * pop }
+			arm(pose, "Right", { 118 - 28 * pop, 7 * on, 37 + 31 * pop + 5 * beat * on, 78 - 50 * pop }, if pop > 0.5 then nil else { 180, 0, -14 })
+			arm(pose, "Left", { 118 - 28 * pop, -7 * on, -37 - 31 * pop - 5 * beat * on, 78 - 50 * pop }, if pop > 0.5 then nil else { 180, 0, 14 })
 			return pose
-		end },
+		end, 48 },
+		Mouth = function(u: number): number -- um sopro por batida, e pá
+			return if u < 0.03 or u > 0.75 then 0 else math.min(3, math.floor(u * 4 + 0.88)) / 3
+		end,
 	},
-	-- conduz a bola; para e faz embaixadinha; foge com a bola debaixo do braço
+	-- conduz a bola; para e faz embaixadinha de verdade (pé direito, pé esquerdo, coxa e cabeça); foge com a bola debaixo do braço
 	Craque = {
 		Wave = "R",
-		Walk = { Stride = 27, Knee = 12, Lift = 46, Bounce = 0.05, Lean = -8, Head = -9, Sway = 3, Side = 0.04, Twist = 11, Slide = 0.9, Max = 2.4, R = { 2, 0, 16, 34, 26 }, L = { 2, 0, -16, 34, 26 } },
-		Flee = { Stride = 52, Knee = 16, Lift = 92, Fly = 0.34, Lean = -17, Head = 14, Twist = 14, Slide = 0.8, Max = 2.8, R = { 10, 0, 10, 82, 58 }, L = { 6, -34, -4, 74, 0 } },
+		Walk = { Stride = 27, Knee = 12, Lift = 46, Bounce = 0.05, Lean = -8, Head = -9, Sway = 3, Side = 0.04, Twist = 11, Slide = 0.9, Max = 2.4, R = { 2, 0, 20, 34, 26 }, L = { 2, 0, -20, 34, 26 } },
+		Flee = { Stride = 52, Knee = 16, Lift = 92, Fly = 0.34, Lean = -17, Head = 14, Twist = 14, Slide = 0.8, Max = 2.8, R = { 10, 0, 14, 82, 58 }, L = { 6, -34, -4, 74, 0 } },
 		Scare = { R = { 160, 0, 36, 16 }, L = { 20, -30, -8, 74 } },
-		Idle = { 1.2, function(u: number): Pose
-			local r, l = during(u + (if u > 0.5 then -1 else 0), -0.16, 0.16, 0.16), during(u, 0.34, 0.66, 0.16)
-			local pose: Pose = { Waist = { -9, 6 * (l - r), 5 * (r - l) }, Neck = { -14 + 12 * math.abs(math.cos(TAU * u)), 0, 0 } }
-			local down = legs(pose, 5)
-			pose.RightHip, pose.RightKnee, pose.RightAnkle = { 5 + 40 * r, 0, 0 }, { -10 - 26 * r, 0, 0 }, { 5 + 6 * r, 0, 0 }
-			pose.LeftHip, pose.LeftKnee, pose.LeftAnkle = { 5 + 40 * l, 0, 0 }, { -10 - 26 * l, 0, 0 }, { 5 + 6 * l, 0, 0 }
-			pose.Root = { 0, 0, 4 * (l - r), 0.08 * (l - r), down, 0 }
-			arm(pose, "Right", { 14, 0, 46 + 16 * l, 34 })
-			arm(pose, "Left", { 14, 0, -46 - 16 * r, 34 })
+		Idle = { JUGGLE.Time, function(u: number): Pose
+			local r, l, k, h = hit(u, JUGGLE.Touch[1][1], 0.12), hit(u, JUGGLE.Touch[2][1], 0.12), hit(u, JUGGLE.Touch[3][1], 0.13), hit(u, JUGGLE.Touch[4][1], 0.085)
+			local back, up = during(u, 0.27, 0.7, 0.1) + 0.6 * during(u, 0.76, 0.98, 0.07), during(u, 0.3, 0.985, 0.13) -- tira a cara da frente dela
+			local pose: Pose = { Waist = { -6 + 5 * (r + l) + 17 * back - 12 * h, 8 * (l - r) - 10 * k, 5 * (r - l) + 6 * k }, Neck = { -16 + 36 * up - 10 * h, 0, 0 } }
+			local down = legs(pose, 7 - 5 * h)
+			pose.Root = { 0, 0, 0, 0.05 * (l - r - k), down + 0.1 * h, 0.04 * k }
+			pose.RightHip, pose.RightKnee, pose.RightAnkle = { 7 + 38 * r + 73 * k, 0, 3 * k }, { -14 - 22 * r - 76 * k, 0, 0 }, { 7 + 4 * r + 8 * k, 0, 0 }
+			pose.LeftHip, pose.LeftKnee, pose.LeftAnkle = { 7 + 38 * l, 0, 0 }, { -14 - 22 * l, 0, 0 }, { 7 + 4 * l, 0, 0 }
+			arm(pose, "Right", { 6 - 20 * r + 14 * l + 8 * k - 34 * h, 0, 34 + 10 * (r + l) + 22 * k + 8 * h, 38 - 10 * h })
+			arm(pose, "Left", { 6 - 20 * l + 14 * r + 14 * k - 34 * h, 0, -34 - 10 * (r + l) - 16 * k - 8 * h, 38 - 10 * h })
 			return pose
-		end },
+		end, 48 },
+		Mouth = function(u: number): number -- quando ela sobe para a cabeça: ooolha!
+			return during(u, 0.5, 0.9, 0.08)
+		end,
 	},
 	-- gingado mole, o peito para trás, a prancha debaixo do braço; para, finca a prancha do lado, faz o sinal de boa onda e joga o cabelo; foge com ela sacudindo
 	Surfista = {
@@ -285,35 +370,67 @@ local STYLES: { [string]: Style } = {
 			return math.max(during(u, 0.02, 0.36, 0.06), during(u, 0.36, 0.72, 0.06)) * (0.5 - 0.5 * math.cos(6 * TAU * u))
 		end,
 	},
-	-- pé de pato, olhando para todo lado com a mão na câmera; para, agacha e tira foto; foge segurando o chapéu
+	-- pé de pato, olhando para todo lado, o mapa aberto numa mão e a outra na cabeça do pato da boia; para, lê o mapa, vira ele de cabeça para baixo, entorta a
+	-- cabeça junto, coça o queixo e... ué?; foge segurando o chapéu, com o mapa batendo no vento
 	Turista = {
 		Wave = "R",
-		Walk = { Stride = 23, Knee = 8, Lift = 34, Lean = 5, Head = 4, Look = 22, Sway = 5, Side = 0.08, Twist = 6, Out = 14, Slide = 0.9, Max = 2.3, R = { 2, 0, 16, 20, 22 }, L = { 36, -36, 16, 62, 2 } },
-		Flee = { Stride = 42, Knee = 16, Lift = 70, Fly = 0.24, Lean = -6, Head = 8, Sway = 5, Twist = 8, Out = 10, Slide = 0.8, Max = 2.9, R = { 156, 0, 10, 62, 0, 0, 4 }, L = { 90, 0, -46, 50, 40 } },
-		Scare = { R = { 156, 0, 10, 60 }, L = { 150, 0, -40, 14 } },
-		Idle = { 1.9, function(u: number): Pose
-			local low = during(u, 0.08, 0.8, 0.16)
-			local pose: Pose = { Waist = { 3 - 18 * low, 0, 0 }, Neck = { 2 + 10 * low, 0, 9 * low * math.sin(2 * TAU * u) } }
-			pose.Root = { 0, 0, 0, 0, legs(pose, 3 + 22 * low, nil, 6), 0 }
-			arm(pose, "Right", { 38, 36, -16, 62 })
-			arm(pose, "Left", { 38, -36, 16, 62 })
+		Hello = function(w: number): Pose -- por fora da aba do chapéu
+			local pose: Pose = { Neck = { 4, -4, -6 - 2 * w } }
+			arm(pose, "Right", { 84, 0, 60 + 6 * w, 50 - 12 * w })
 			return pose
-		end },
+		end,
+		Walk = { Stride = 23, Knee = 8, Lift = 34, Lean = 4, Head = 2, Look = 22, Sway = 7, Side = 0.09, Twist = 5, Out = 14, Slide = 0.9, Max = 2.3, R = { 9, 37, 36, 103 }, L = { 4.5, 1.6, -25, 88, 2 }, HangL = { 96, 3, -17 } },
+		Flee = { Stride = 42, Knee = 16, Lift = 70, Fly = 0.24, Lean = -6, Head = 8, Sway = 5, Twist = 8, Out = 10, Slide = 0.8, Max = 2.9, R = { 98, 47, 56, 42, 0, 0, 2 }, L = { -10, 0, -44, 30, 26, 0, 8 } },
+		Scare = { R = { 150, 0, 58, 16 }, L = { 150, 0, -58, 16 }, HangL = { 90, 0, -10 } },
+		Idle = { 3.6, function(u: number): Pose
+			local read, flip = during(u, 0, 0.98, 0.09), during(u, 0.2, 0.88, 0.11)
+			local tilt, lost, think = during(u, 0.24, 0.62, 0.09), during(u, 0.5, 0.8, 0.05), during(u, 0.27, 0.88, 0.08)
+			local point = read * (1 - think)
+			local pose: Pose = { Waist = { 4 - 5 * read + 1 * lost, 7 * read, -3 * tilt }, Neck = { 2 - 3 * read + 9 * lost, 5 * read + 25 * lost * math.sin(TAU * (u - 0.5) / 0.3), -25 * tilt } }
+			pose.Root = { 0, 0, 0, 0.04 * tilt, legs(pose, 4 + 3 * tilt, nil, 6), 0 }
+			local tapping = point * math.max(0, math.sin(11 * TAU * u))
+			arm(pose, "Right", { 9 + 45 * point + 71 * think, 37 + 16 * point + 12 * think, 36 - 41 * point - 51 * think, 103 - 37 * point - 31 * think - 6 * tapping })
+			local at = along(UPSIDE, flip)
+			local rest = 1 - read
+			arm(pose, "Left", { 4.5 * rest + at[1] * read, 1.6 * rest + at[2] * read, -25 * rest + at[3] * read, 88 * rest + at[4] * read }, { 96 - 6 * read, 3 * rest - 180 * flip, -17 * rest })
+			return pose
+		end, 54 },
+		Mouth = function(u: number): number -- ué?
+			return math.max(0.34 * during(u, 0.26, 0.5, 0.04), during(u, 0.5, 0.82, 0.04))
+		end,
 	},
-	-- marrento, batendo cabeça; para e toca guitarra no ar; foge protegendo o moicano
+	-- marrento, anda tocando e batendo cabeça; para, cai de joelhos no solo, joga a mão para o céu e levanta num pulo; dá tchau socando o ar; foge com a
+	-- guitarra pelo braço
 	Roqueiro = {
-		Wave = "L",
-		Walk = { Stride = 30, Knee = 8, Lift = 44, Bounce = 0.03, Lean = 3, Head = -4, Nod = 9, Sway = 5, Side = 0.05, Twist = 15, Out = 6, Slide = 0.9, Max = 2.3, R = { 0, 0, 18, 24, 26 }, L = { 0, 0, -18, 24, 26 } },
-		Flee = { Stride = 48, Knee = 16, Lift = 84, Fly = 0.3, Lean = -14, Head = 8, Twist = 6, Slide = 0.8, Max = 2.8, R = { 148, 0, 12, 74, 0, 0, 4 }, L = { 148, 0, -12, 74, 0, 0, 4 } },
-		Scare = { R = { 150, 0, 14, 70 }, L = { 150, 0, -14, 70 } },
-		Idle = { 0.9, function(u: number): Pose
-			local c2, w = math.cos(2 * TAU * u), math.sin(4 * TAU * u)
-			local pose: Pose = { Waist = { 4 - 8 * c2, -10, 6 }, Neck = { -4 - 20 * c2, 0, 0 } }
-			pose.Root = { 0, 0, 0, 0, legs(pose, 14 + 4 * c2, nil, 12), 0 }
-			arm(pose, "Right", { 26 + 5 * w, 44, 0, 72 + 14 * w })
-			arm(pose, "Left", { 56, 14, -20, 58 })
+		Wave = "R",
+		Hello = function(w: number): Pose -- o punho no alto, na batida
+			local pose: Pose = { Neck = { 2 - 14 * w, 0, 3 } }
+			arm(pose, "Right", { 146 + 8 * w, 0, 24, 44 - 34 * w })
 			return pose
-		end },
+		end,
+		Walk = { Stride = 30, Knee = 8, Lift = 44, Bounce = 0.05, Lean = 5, Head = -4, Nod = 11, Sway = 5, Side = 0.05, Twist = 7, Out = 6, Slide = 0.9, Max = 2.3, R = { 4, 45, 24, 63, 0, 0, 0, 15 }, L = RIFF, GripL = NECK },
+		Flee = { Stride = 48, Knee = 16, Lift = 84, Fly = 0.3, Lean = -14, Head = 12, Twist = 6, Slide = 0.8, Max = 2.8, R = { 150, 0, 30, 34, 0, 0, 12 }, L = { -8, 0, -26, 16, 6 }, HangL = { 6, 0, -25 } },
+		Scare = { R = { 156, 0, 34, 16 }, L = { 124, 0, -48, 20 }, HangL = { 90, 0, 0 } },
+		Idle = { 2.8, function(u: number): Pose
+			local solo, sky = during(u, 0.2, 0.82, 0.1), during(u, 0.62, 0.86, 0.07)
+			local bang, pick = math.cos(8 * TAU * u) * (1 - solo), math.sin(16 * TAU * u)
+			local hop, strum = during(u, 0.78, 0.92, 0.06), 1.4 * bang -- a mão desce e sobe rente às cordas
+			local pose: Pose = { Waist = { 3 - 9 * bang + 25 * solo, 6 * solo * math.sin(3 * TAU * u), 0 }, Neck = { -3 - 17 * bang - 4 * solo, 0, 7 * solo * math.sin(6 * TAU * u) } }
+			pose.Root = { 0, 0, 0, 0, kneel(pose, 13 + 4 * bang, solo, 10) + 0.14 * hop, -0.3 * solo * (u - 0.3) }
+			local rest = 1 - sky
+			arm(pose, "Right", {
+				(4 + 45 * solo + 5 * strum) * rest + 160 * sky,
+				(45 + 3 * solo + 6 * strum) * rest,
+				(24 - 37 * solo - 3 * strum) * rest + 20 * sky,
+				(63 - 31 * solo - 12 * strum + 8 * pick * solo) * rest + 14 * sky,
+			})
+			arm(pose, "Left", { RIFF[1] + 31 * solo, RIFF[2] - 28 * solo, RIFF[3] + 4 * solo, RIFF[4] - 34 * solo + 2 * pick * solo })
+			pose.LeftWrist = NECK
+			return pose
+		end, 60 },
+		Mouth = function(u: number): number -- a nota comprida
+			return during(u, 0.26, 0.84, 0.05) * (0.84 + 0.16 * math.sin(14 * TAU * u))
+		end,
 	},
 	-- anda dançando com a caixa de tubo no ombro; para e mixa: a mão no fone e depois o disco no ar; foge sem largar a caixa
 	DJ = {
@@ -499,11 +616,20 @@ function PedClips.Ball(kind: string, u: number): (number, number, number, number
 	if kind == "Walk" then -- um toque a cada passo: vai para a frente e ele alcança
 		local v = (2 * u) % 1
 		return 0.24 * math.cos(TAU * u), 0.42, -0.95 - 0.5 * math.sin(math.pi * v), -TAU * 2 * u
-	elseif kind == "Idle" then -- do pé direito para o esquerdo e de volta, por cima
-		local v = (2 * u) % 1
-		return 0.36 * math.cos(TAU * u), 1.16 + 1.35 * 4 * v * (1 - v), -0.95 + 0.12 * math.sin(math.pi * v), TAU * 2 * u
+	elseif kind == "Idle" then -- de um toque ao outro, caindo com o mesmo peso
+		for i = #JUGGLE.Touch - 1, 1, -1 do
+			local a, b = JUGGLE.Touch[i], JUGGLE.Touch[i + 1]
+			if u >= a[1] then
+				local v, t = (u - a[1]) / (b[1] - a[1]), (b[1] - a[1]) * JUGGLE.Time
+				return a[2] + (b[2] - a[2]) * v, a[3] + (b[3] - a[3]) * v + 0.5 * JUGGLE.Fall * t * t * v * (1 - v), a[4] + (b[4] - a[4]) * v, TAU * 3 * u
+			end
+		end
 	end
-	return -1.02, 2.3, -0.16, 0 -- debaixo do braço
+	-- debaixo do braço, presa no tronco: vai para onde ele vai no pulo e na corrida
+	local pose = if kind == "Scare" then scare(STYLES.Craque)(u) else gait(STYLES.Craque.Flee)(u)
+	local x, y, z = over(turn(pose.Waist), -1.14, 0.1, -0.16)
+	x, y, z = over(turn(pose.Root), x, y + 0.25, z)
+	return x + pose.Root[4], y + 1.95 + pose.Root[5], z + pose.Root[6], 0
 end
 
 return PedClips
