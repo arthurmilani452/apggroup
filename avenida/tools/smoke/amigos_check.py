@@ -294,7 +294,13 @@ local ok, err = pcall(function()
 		for _, d in page:GetDescendants() do
 			if d:IsA("GuiObject") and d.Visible and d.Rotation == 0 and d.AbsoluteSize.X > 0 then
 				local a, b = d.AbsolutePosition, d.AbsolutePosition + d.AbsoluteSize
-				if a.X < low.X - 24 or b.X > high.X + 24 or a.Y < low.Y - 24 or b.Y > high.Y + 24 then table.insert(fits, name .. " " .. d.Name) end
+				local up = d.Parent
+				while up ~= page do -- o que um pai corta (a listra dentro da barra do bônus) não aparece: vale o pedaço que sobra
+					if up:IsA("GuiObject") and up.ClipsDescendants then a, b = a:Max(up.AbsolutePosition), b:Min(up.AbsolutePosition + up.AbsoluteSize) end
+					up = up.Parent
+				end
+				local seen = b.X > a.X and b.Y > a.Y
+				if seen and (a.X < low.X - 24 or b.X > high.X + 24 or a.Y < low.Y - 24 or b.Y > high.Y + 24) then table.insert(fits, name .. " " .. d.Name) end
 			end
 		end
 	end
