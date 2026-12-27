@@ -1819,8 +1819,8 @@ def test_street_props_are_anchors(tmp_path):
                 assert not _flag(p, "CanCollide"), (_name(m), _name(p))
     assert set(seen) == STREET_MODELS, seen
     cars = [m for m in _anchored(ws, {"ParkedCar"})]
-    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) == 9  # a picape do posto não coube no tamanho novo (carros.py)
-    assert len({_attrs(m)["Model3D"] for m in cars}) == 4  # os 4 modelos aparecem
+    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) == 8  # a picape do posto não coube no tamanho novo (carros.py); o enferrujado do Deserto deu lugar à Osso Duro (27/12)
+    assert len({_attrs(m)["Model3D"] for m in cars}) == 3  # os 3 modelos inteiros aparecem (o CarroVelho era aquele do Deserto)
     for m in cars:  # R-A1: o modelo é desenhado em s = 1; a escala da âncora é o s do carro
         assert abs(_attrs(m).get("Model3DScale", 1) - carros.SCALE) < 1e-9
     for m in _anchored(ws, {"Bench"}):
@@ -1919,7 +1919,8 @@ def test_street_models_fit_hitbox(tmp_path):
         for side, (g, h, sign) in enumerate(zip(got, hit, (-1, 1, -1, 1))):
             assert (g - h) * sign <= 0.5 + 1e-6, (name, "uuww"[side], round(g, 3), round(h, 3))
         checked[name] = checked.get(name, 0) + 1
-    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "BancoPraca", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
+    # sem o CarroVelho, que deu lugar à Osso Duro em 27/12 (builder/small_shops.py)
+    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "Banco", "BancoPraca", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
 
 
 VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é comprida e tem névoa)
@@ -2468,7 +2469,8 @@ def test_neon_blade_signs_stay_blocks(tmp_path):
     mp = _kids(ws)["Map"]
     towers = [h for h in _anchored(mp, {"NeonTower"})]
     blades = [(p, holder) for p, holder in _anchor_of(mp) if _name(p) == "BladeSign"]
-    assert len(blades) == 2, len(blades)  # eram 6: desde 25/12, no máximo um letreiro forte por fachada (builder/neon_chao.py)
+    # eram 6: desde 25/12, no máximo um letreiro forte por fachada (builder/neon_chao.py), e o prédio de um dos dois que ficaram deu lugar à Pé de Vento em 27/12
+    assert len(blades) == 1, len(blades)
     for p, holder in blades:
         assert holder is not None and _attrs(holder)["Model3D"] == "LetreiroNeon", _pos(p)
         assert p.find("Item[@class='SurfaceGui']") is not None
@@ -3000,7 +3002,8 @@ import beach  # noqa: E402
 # o Model em blocos de cada objeto da praia -> o modelo do Blender (beach.MODELS), e quantos o mapa tem pelo menos
 BEACH_PROPS = {"LifeguardTower": "TorreSalvaVidas", "BeachHut": "QuiosquePraia", "BeachUmbrella": "GuardaSol",
                "BeachChair": "CadeiraPraia", "Sandcastle": "CasteloAreia", "VolleyNet": "RedeVolei", "BeachPlant": "PlantaPraia"}
-BEACH_COUNT = {"TorreSalvaVidas": 2, "QuiosquePraia": 3, "GuardaSol": 8, "CadeiraPraia": 4, "CasteloAreia": 4, "RedeVolei": 1,
+# dois quiosques: um deu lugar à Sorveteria e outro à Onda Braba, a loja de surfe (27/12)
+BEACH_COUNT = {"TorreSalvaVidas": 2, "QuiosquePraia": 2, "GuardaSol": 8, "CadeiraPraia": 4, "CasteloAreia": 4, "RedeVolei": 1,
                "PlantaPraia": 6}
 # a peça em blocos no meio de cada objeto (a âncora fica embaixo do centro dela, no chão)
 BEACH_MARK = {"TorreSalvaVidas": "TowerDeck", "QuiosquePraia": "HutBody", "GuardaSol": "UmbrellaPole", "CasteloAreia": "CastleFlag",

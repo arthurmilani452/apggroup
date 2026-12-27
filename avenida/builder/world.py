@@ -111,8 +111,8 @@ LAMP_X = {1: sorted([estica.X(X0 + 20 + 40.0 * k) for k in range(30)] + [278.5, 
           -1: sorted([estica.X(X0 + 10 + 40.0 * k) for k in range(25)] + [244.5, 414.0, 534.0, 894.0, 1063.5]
                      + [1255.0, 1310.0, 1336.0, 1362.0, 1422.0, 1462.0])}
 # O nome de uma lojinha é baixo: um poste até uns 37 studs antes dela risca o nome para quem vem da praça pelo meio da pista (test_estica). Os que caíam
-# ali foram para o vão entre as lojas (o x de antes -> o de agora); na frente da porta não fica nenhum (small_shops.clear)
-FOR_THE_NAMES = {-1: {95.0: 76.0, 215.0: 214.0, 295.0: 278.5, 615.0: 634.0, 735.0: 750.0, 1095.0: 1112.5}, 1: {825.0: 841.5}}
+# ali foram para o vão entre as lojas ou para depois da porta (o x de antes -> o de agora); na frente da porta não fica nenhum (small_shops.clear)
+FOR_THE_NAMES = {-1: {95.0: 76.0, 215.0: 226.0, 244.5: 247.5, 295.0: 278.5, 615.0: 634.0, 735.0: 750.0, 1095.0: 1112.5}, 1: {825.0: 841.5, 1105.0: 1103.0}}
 LAMP_X = {side: sorted(FOR_THE_NAMES[side].get(x, x) for x in xs) for side, xs in LAMP_X.items()}
 ASSET_IDS = {}  # as imagens enviadas (Shared/AssetIds) do build_world em andamento: os telões da Cidade Neon (Task 21)
 

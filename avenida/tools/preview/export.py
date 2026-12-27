@@ -214,7 +214,8 @@ class Exporter:
         self.pictures, self.pools = [], []
         self.model = None  # caminho do Model de âncora em que o walk está
         self.swap = None  # a troca dessa âncora (o caminho se repete: há várias placas com o mesmo nome na mesma pasta)
-        with open(os.path.join(HERE, "..", "..", "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+        models = os.environ.get("AVENIDA_MODELS_DIR") or os.path.join(HERE, "..", "..", "art", "blender", "out")
+        with open(os.path.join(models, "models.json"), encoding="utf-8") as f:
             self.drawn = {row["name"] for row in json.load(f)}  # os modelos que já existem: sem o dela, a âncora continua em blocos
         self.tags = 0  # quantas trocas já têm letreiro ou figura: o número (tag) que liga um ao outro
         self.door_angle = None  # Config.ShopDoors.Angle (graus), do Config embutido: as folhas da porta das lojas

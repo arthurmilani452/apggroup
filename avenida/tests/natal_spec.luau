@@ -201,7 +201,7 @@ return function(t)
 	t.check(Rules.SnowColor("Morro", "GrassHigh", "65B259") ~= nil and Rules.SnowColor("Morro", "Stone", "84827A") == nil, "o morro de grama, menos a pedra")
 	-- os telhados das lojas dos bairros nevados: por cima aparece o do modelo da fachada (o bloco Roof fica quase invisível debaixo dele)
 	t.check(Rules.SnowColor("FachadaPastelaria", "Telhado", "CE362E") ~= nil and Rules.SnowColor("FachadaJoalheria", "Telhado", "EEECE6") ~= nil, "Pastelaria e Joalheria")
-	t.eq(table.concat(C.Snow.Roofs, " "), "Pastelaria Joalheria Padaria Relojoaria PetShop", "e o bloco Roof de cada uma")
+	t.eq(table.concat(C.Snow.Roofs, " "), "Pastelaria Joalheria Padaria Relojoaria PetShop Antiquario", "e o bloco Roof de cada uma")
 	-- a folha de cima (clara) fica mais branca que a de baixo (escura): a árvore continua verde por baixo
 	local function mixed(model, label, hex)
 		local out = Rules.SnowColor(model, label, hex)

@@ -1706,6 +1706,16 @@ return {
 		CRIME_TenisFoguete = "levou multa de velocidade a pé",
 		ITEM_TenisDiamante = "Tênis de diamante",
 		CRIME_TenisDiamante = "pisou em diamante e fez crec",
+		SHOP_Antiquario = "Antiquário",
+		SIGN_Antiquario = "TREM VELHO",
+		MARK_AT_Antiquario = "no Antiquário",
+		CRIME_Antiquario = "roubou coisa mais velha que a lei",
+		ITEM_VasoRachado = "Vaso rachado",
+		CRIME_VasoRachado = "jura que já tava rachado",
+		ITEM_QuadroCapivara = "Quadro da capivara",
+		CRIME_QuadroCapivara = "sequestrou a capivara da parede",
+		ITEM_CoroaRei = "Coroa do rei",
+		CRIME_CoroaRei = "saiu de lá exigindo reverência",
 		-- fim das seis lojas
 		-- >>> COROA, GATO E SAPATO DE OURO (frente coroa)
 		CROWN_LOST = "{name} levou a sua coroa! Roube o cofre de lá e traga de volta.",
@@ -3425,6 +3435,16 @@ return {
 		CRIME_TenisFoguete = "got a speeding ticket on foot",
 		ITEM_TenisDiamante = "Diamond sneaker",
 		CRIME_TenisDiamante = "walked out on diamonds",
+		SHOP_Antiquario = "Antique Shop",
+		SIGN_Antiquario = "OLD STUFF",
+		MARK_AT_Antiquario = "at the Antique Shop",
+		CRIME_Antiquario = "stole stuff older than the law",
+		ITEM_VasoRachado = "Cracked vase",
+		CRIME_VasoRachado = "swears it was already cracked",
+		ITEM_QuadroCapivara = "Capybara painting",
+		CRIME_QuadroCapivara = "kidnapped a framed capybara",
+		ITEM_CoroaRei = "King's crown",
+		CRIME_CoroaRei = "left demanding a bow",
 		-- fim das seis lojas
 		-- >>> COROA, GATO E SAPATO DE OURO (frente coroa)
 		CROWN_LOST = "{name} took your crown! Rob their vault and bring it back.",

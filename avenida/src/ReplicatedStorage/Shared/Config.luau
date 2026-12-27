@@ -603,6 +603,10 @@ Config.SmallShops = {
 			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 2 },
 		},
 	},
+	Antiquario = {
+		Zone = 5, Start = 1082, Side = 1, Hold = 6, Money = 22000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
+		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.20, Count = 1 } },
+	},
 }
 -- O que é igual nas cinco: PerRound = roubos de caixa por rodada (o relógio é o de Config.ShopStock); PromptDistance = alcance do E no caixa e
 -- nos itens (studs: o prédio tem 36 x 28, ninguém pega nada pela parede); RegisterZ = o caixa, a tantos studs do meio da rua; DoorReach = quem
@@ -721,6 +725,7 @@ Config.Loot.Shine = {
 			Surf = { Roof = { 483, 13.2, 58 }, Board = { 485.5, 36 } },
 			Fosseis = { Roof = { 729, 13.2, -58 }, Board = { 731.5, -36 } },
 			Tenis = { Roof = { 963, 13.2, 58 }, Board = { 965.5, 36 } },
+			Antiquario = { Roof = { 1115, 13.2, 58 }, Board = { 1117.5, 36 } },
 		},
 	},
 }
@@ -4990,7 +4995,7 @@ Config.Natal = {
 	-- montanha; a areia da Praia e do Deserto, o Vulcão e a Cidade Neon ficam (a neve das folhas e dos telhados: NatalRules.SnowColor)
 	Snow = {
 		Ground = { "bairro", "nobre", "financeiro" }, Image = "xadrez_montanha", Color = { 244, 248, 255 },
-		Roofs = { "Pastelaria", "Joalheria", "Padaria", "Relojoaria", "PetShop" }, -- as lojas dos bairros nevados: o telhado em bloco (Roof) fica na Color
+		Roofs = { "Pastelaria", "Joalheria", "Padaria", "Relojoaria", "PetShop", "Antiquario" }, -- as lojas dos bairros nevados: o telhado em bloco (Roof) fica na Color
 		Terrain = { Grass = { 226, 234, 246 }, LeafyGrass = { 206, 220, 232 } }, -- o capim do terreno: os morros e o que aparece atrás dos muros
 	},
 	-- a neve que cai (na tela, StarterPlayerScripts/Weather): em todas as zonas e na praça, menos no Vulcão; os campos são os do
@@ -6146,6 +6151,7 @@ Config.Card = {
 		Surf = { -6.1, 4.8, 1.06, 0, 0.86 },
 		Fosseis = { 6.1, 4.8, 1.06, 0, 0.86 },
 		Tenis = { -6.1, 4.8, 1.06, 0, 0.86 },
+		Antiquario = { -6.1, 4.8, 1.06, 0, 0.86 },
 	} :: { [string]: { number } },
 }
 
