@@ -3033,6 +3033,8 @@ Config.Models = {
 	DiscoNascer = 97695206098201,
 	Distintivo = 88950260781278,
 	DoutorTatu = 127215292144508,
+	EliGamer = 0,
+	EliMordomo = 0,
 	ElmoOuro = 123579411899175,
 	Escada = 81925181507601,
 	EscudoOuro = 71666053397278,
@@ -5830,5 +5832,84 @@ Config.Friends = {
 }
 -- a telinha do convite: as quatro rodas (a pessoa e até três amigos), o papel com a regra, a linha do biscoito e o botão
 Config.UI.Friends = { W = 760, H = 574, Top = 16, Seat = 124, NameH = 26, TagW = 78, TagH = 34, PaperH = 70, Cookie = 64, ButtonW = 330, ButtonH = 72, Gap = 10 }
+
+-- Os seis seguranças das lojas ricas: o trio do fliperama (Eletrônicos) e o trio de mordomos (Joalheria). Os modelos são do art/blender/SegurancasElite.py e
+-- o jeito de cada um se mexer é do Shared/EliteClips. É uma ficha como a dos ladrões (Config.RivalLook), e mais:
+--   Kind    de que loja é (Config.Guards)
+--   Calm, Angry   a sobrancelha de sempre e a de bravo (que começa escondida)
+--   Hat     o que voa da cabeça de quem cai
+--   Tool    onde fica o cabo da arma no boneco em pé, e o giro dela: a arma já vem no modelo, presa na mão direita
+--   Swing   o som do golpe (Config.Sounds)
+--   Skip    os três de uma loja dividem um modelo: os rótulos dos outros dois, que este não veste (feito logo abaixo da ficha)
+Config.EliteLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- PIXEL: comprido e curvado, o headset gigante, os óculos de realidade virtual na testa e o teclado feito taco
+			Id = "Eletronicos1", Kind = "Eletronicos", Name = "Pixel", Model = "EliGamer", Scale = { 1.2, 0.82 }, Head = 0.98,
+			Eyes = true, Wink = { "HeadPisca1", "HeadPiscaRisco1" }, Scream = "HeadBoca1", Calm = { "HeadSobra1" }, Angry = { "HeadBrava1" }, Hat = { "HeadFone1", "HeadLuz1" },
+			Colors = { Skin = { 250, 214, 184 }, Shirt = { 84, 52, 150 }, Cuff = { 44, 188, 194 }, Pants = { 44, 38, 74 }, Shoes = { 255, 255, 255 }, Sole = { 168, 224, 60 } },
+			Wear = { Fore = { "Antebraco", "Cuff" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.25 }, Skip = {} :: { string },
+		},
+		{ -- BATERIA: largo e bochechudo, o gorro com antena, a pilha gigante nas costas e o joystick no fio
+			Id = "Eletronicos2", Kind = "Eletronicos", Name = "Bateria", Model = "EliGamer", Scale = { 0.98, 1.26 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca2", "HeadPiscaRisco2" }, Scream = "HeadBoca2", Calm = { "HeadSobra2" }, Angry = { "HeadBrava2" }, Hat = { "HeadGorro2", "HeadLuz2" },
+			Colors = { Skin = { 166, 108, 74 }, Shirt = { 84, 52, 150 }, Cuff = { 44, 188, 194 }, Pants = { 44, 38, 74 }, Shoes = { 255, 255, 255 }, Sole = { 168, 224, 60 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Fore = { "Antebraco", "Cuff" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Soco", Volume = 0.55, Speed = 0.9 }, Skip = {} :: { string },
+		},
+		{ -- BUGADA: pequena, os dois coques de orelha de robô, os óculos redondos, a jaqueta arrastando e o pau de selfie
+			Id = "Eletronicos3", Kind = "Eletronicos", Name = "Bugada", Model = "EliGamer", Scale = { 0.8, 0.92 }, Head = 1.1,
+			Eyes = true, Wink = { "HeadPisca3", "HeadPiscaRisco3" }, Scream = "HeadBoca3", Calm = { "HeadSobra3" }, Angry = { "HeadBrava3" }, Hat = { "HeadCoque3", "HeadElastico3", "HeadOculos3" },
+			Colors = { Skin = { 238, 182, 142 }, Shirt = { 84, 52, 150 }, Cuff = { 44, 188, 194 }, Pants = { 44, 38, 74 }, Shoes = { 255, 255, 255 }, Sole = { 168, 224, 60 } },
+			Wear = { Fore = { "Antebraco", "Cuff" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.2 }, Skip = {} :: { string },
+		},
+		{ -- JARBAS: comprido e de nariz em pé, o monóculo, o bigodinho e a bandeja com a taça que nunca cai
+			Id = "Joalheria1", Kind = "Joalheria", Name = "Jarbas", Model = "EliMordomo", Scale = { 1.22, 0.8 }, Head = 0.96,
+			Eyes = true, Wink = { "HeadPisca1", "HeadPiscaRisco1" }, Scream = "HeadBoca1", Calm = { "HeadSobra1" }, Angry = { "HeadBrava1" }, Hat = { "HeadPeruca1", "HeadOuro1" },
+			Colors = { Skin = { 248, 210, 184 }, Shirt = { 150, 26, 62 }, Pants = { 88, 18, 44 }, Socks = { 250, 248, 244 }, Gloves = { 255, 255, 252 }, Shoes = { 48, 36, 42 }, Sole = { 104, 62, 48 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Socks" }, Mouth = {} },
+			Tool = { At = { 1, 1.42, 0 }, Turn = { 180, 0, 0 } }, Swing = { Sound = "Hit_TacoAluminio", Volume = 0.5, Speed = 1.2 }, Skip = {} :: { string },
+		},
+		{ -- ARMÁRIO: o ombro de dois metros, a cabecinha com o queixo de tijolo, a peruca que não cabe e o castiçal de três velas
+			Id = "Joalheria2", Kind = "Joalheria", Name = "Armário", Model = "EliMordomo", Scale = { 1.12, 1.3 }, Head = 0.8,
+			Eyes = true, Wink = { "HeadPisca2", "HeadPiscaRisco2" }, Scream = "HeadBoca2", Calm = { "HeadSobra2" }, Angry = { "HeadBrava2" }, Hat = { "HeadPeruca2", "HeadLaco2" },
+			Colors = { Skin = { 122, 80, 58 }, Shirt = { 150, 26, 62 }, Pants = { 88, 18, 44 }, Socks = { 250, 248, 244 }, Gloves = { 255, 255, 252 }, Shoes = { 48, 36, 42 }, Sole = { 104, 62, 48 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Socks" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_PeDeCabra", Volume = 0.55, Speed = 0.85 }, Skip = {} :: { string },
+		},
+		{ -- DUQUESA: pequena e pomposa, a saia-balão, a peruca mais alta que ela com a joia espetada e a sombrinha feita espada
+			Id = "Joalheria3", Kind = "Joalheria", Name = "Duquesa", Model = "EliMordomo", Scale = { 0.82, 0.94 }, Head = 1.04,
+			Eyes = true, Wink = { "HeadPisca3", "HeadPiscaRisco3" }, Scream = "HeadBoca3", Calm = { "HeadSobra3" }, Angry = { "HeadBrava3" }, Hat = { "HeadPeruca3", "HeadJoia3", "HeadOuro3" },
+			Colors = { Skin = { 244, 200, 172 }, Shirt = { 150, 26, 62 }, Pants = { 88, 18, 44 }, Socks = { 250, 248, 244 }, Gloves = { 255, 255, 252 }, Shoes = { 48, 36, 42 }, Sole = { 104, 62, 48 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Socks" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.1 }, Skip = {} :: { string },
+		},
+	},
+}
+for model, labels in { -- o que há em cada modelo: o número no fim do rótulo é o de quem veste (o do fim do Id)
+	EliGamer = {
+		"FootLSola1", "FootLTenis1", "FootRSola1", "FootRTenis1", "HandRLuz1", "HandRTecla1", "HandRTeclado1", "HeadAparelho1", "HeadBoca1", "HeadBrava1", "HeadCabelo1", "HeadDente1", "HeadFone1", "HeadLuz1", "HeadOlheira1", "HeadPisca1", "HeadPiscaRisco1", "HeadSobra1", "TorsoGola1", "TorsoLimao1",
+		"FootLSola2", "FootLTenis2", "FootRSola2", "FootRTenis2", "HandRControle2", "HandRLuz2", "HeadBoca2", "HeadBochecha2", "HeadBrava2", "HeadCabelo2", "HeadGorro2", "HeadLuz2", "HeadPisca2", "HeadPiscaRisco2", "HeadSobra2", "HipBatata2", "HipPacote2", "TorsoGola2", "TorsoLimao2", "TorsoTampa2",
+		"FootLSola3", "FootLTenis3", "FootRSola3", "FootRTenis3", "HandRPau3", "HandRTela3", "HeadBoca3", "HeadBochecha3", "HeadBrava3", "HeadCabelo3", "HeadCoque3", "HeadElastico3", "HeadOculos3", "HeadPisca3", "HeadPiscaRisco3", "HeadSobra3", "HipJaqueta3", "HipLimao3", "TorsoGola3", "TorsoLimao3",
+	},
+	EliMordomo = {
+		"FootLFivela1", "FootRFivela1", "HandRBandeja1", "HandRTaca1", "HandRVinho1", "HeadBigode1", "HeadBoca1", "HeadBrava1", "HeadNariz1", "HeadOuro1", "HeadPeruca1", "HeadPisca1", "HeadPiscaRisco1", "HeadSobra1", "HipCasaca1", "HipGalao1", "TorsoColete1", "TorsoGalao1",
+		"FootLFivela2", "FootRFivela2", "HandRCastical2", "HandRChama2", "HandRVela2", "HeadBoca2", "HeadBrava2", "HeadDente2", "HeadLaco2", "HeadPeruca2", "HeadPisca2", "HeadPiscaRisco2", "HeadQueixo2", "HeadSobra2", "HipCasaca2", "HipGalao2", "TorsoCasaca2", "TorsoColete2", "TorsoGalao2",
+		"FootLFivela3", "FootRFivela3", "HandRCabo3", "HandRSombrinha3", "HeadBoca3", "HeadBrava3", "HeadJoia3", "HeadOuro3", "HeadPeruca3", "HeadPinta3", "HeadPisca3", "HeadPiscaRisco3", "HeadRuge3", "HeadSobra3", "HipAnagua3", "HipGalao3", "HipSaia3", "TorsoColar3", "TorsoGalao3", "TorsoRenda3",
+	},
+} :: { [string]: { string } } do
+	for _, person in Config.EliteLook.People do
+		for _, label in if person.Model == model then labels else {} do
+			if string.sub(label, -1) ~= string.sub(person.Id, -1) then
+				table.insert(person.Skip, label)
+			end
+		end
+	end
+end
 
 return Config

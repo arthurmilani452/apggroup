@@ -129,6 +129,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Ladroes",
            # o canto da casa de cada um deles e o monte de sacos roubados
            "CantosRivais",
+           # os seis seguranças das lojas ricas (Config.EliteLook): o trio do fliperama e o trio de mordomos
+           "SegurancasElite",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles"]
 

@@ -92989,6 +92989,836 @@
   "script": "CantosRivais.py"
  },
  {
+  "name": "EliGamer",
+  "triangles": 4247,
+  "limit": 4500,
+  "parts": [
+   "FootLSola1_A8E03C",
+   "FootLSola2_A8E03C",
+   "FootLSola3_A8E03C",
+   "FootLTenis1_FFFFFC",
+   "FootLTenis2_FFFFFC",
+   "FootLTenis3_FFFFFC",
+   "FootRSola1_A8E03C",
+   "FootRSola2_A8E03C",
+   "FootRSola3_A8E03C",
+   "FootRTenis1_FFFFFC",
+   "FootRTenis2_FFFFFC",
+   "FootRTenis3_FFFFFC",
+   "HandRControle2_FFFFFC",
+   "HandRLuz1_96D630_Neon",
+   "HandRLuz2_96D630_Neon",
+   "HandRPau3_FF5CA8",
+   "HandRTecla1_FFFFFC",
+   "HandRTeclado1_342E4E",
+   "HandRTela3_78ECFF_Neon",
+   "HeadAparelho1_7888A8",
+   "HeadBoca1_681C2C",
+   "HeadBoca2_681C2C",
+   "HeadBoca3_681C2C",
+   "HeadBochecha2_CC7458",
+   "HeadBochecha3_FF8A7C",
+   "HeadBrava1_EC6828",
+   "HeadBrava2_302224",
+   "HeadBrava3_207E7E",
+   "HeadCabelo1_EC6828",
+   "HeadCabelo2_302224",
+   "HeadCabelo3_34CCCC",
+   "HeadCoque3_34CCCC",
+   "HeadDente1_FAF6E8",
+   "HeadElastico3_96D630_Neon",
+   "HeadFone1_26ACB8",
+   "HeadGorro2_2CBCC2",
+   "HeadLuz1_96D630_Neon",
+   "HeadLuz2_96D630_Neon",
+   "HeadOculos3_FF5CA8",
+   "HeadOlheira1_E4A096",
+   "HeadOlho_FCFAF4",
+   "HeadPisca1_FAD6B8",
+   "HeadPisca2_A66C4A",
+   "HeadPisca3_EEB68E",
+   "HeadPiscaRisco1_221C26",
+   "HeadPiscaRisco2_221C26",
+   "HeadPiscaRisco3_221C26",
+   "HeadPupila_16121A",
+   "HeadSobra1_EC6828",
+   "HeadSobra2_302224",
+   "HeadSobra3_207E7E",
+   "HipBatata2_FFD654",
+   "HipJaqueta3_543496",
+   "HipLimao3_96D630_Neon",
+   "HipPacote2_FF8024",
+   "Pivot",
+   "TorsoGola1_2CBCC2",
+   "TorsoGola2_2CBCC2",
+   "TorsoGola3_2CBCC2",
+   "TorsoLimao1_96D630_Neon",
+   "TorsoLimao2_96D630_Neon",
+   "TorsoLimao3_96D630_Neon",
+   "TorsoTampa2_CED6E4"
+  ],
+  "part_centers": {
+   "FootLSola1_A8E03C": [
+    -0.39,
+    0.442,
+    -0.32
+   ],
+   "FootLSola2_A8E03C": [
+    -0.39,
+    0.5,
+    -0.222
+   ],
+   "FootLSola3_A8E03C": [
+    -0.427,
+    0.538,
+    -0.228
+   ],
+   "FootLTenis1_FFFFFC": [
+    -0.39,
+    0.421,
+    -0.33
+   ],
+   "FootLTenis2_FFFFFC": [
+    -0.39,
+    0.474,
+    -0.214
+   ],
+   "FootLTenis3_FFFFFC": [
+    -0.39,
+    0.506,
+    -0.22
+   ],
+   "FootRSola1_A8E03C": [
+    0.39,
+    0.442,
+    -0.32
+   ],
+   "FootRSola2_A8E03C": [
+    0.39,
+    0.5,
+    -0.222
+   ],
+   "FootRSola3_A8E03C": [
+    0.427,
+    0.538,
+    -0.228
+   ],
+   "FootRTenis1_FFFFFC": [
+    0.39,
+    0.421,
+    -0.33
+   ],
+   "FootRTenis2_FFFFFC": [
+    0.39,
+    0.474,
+    -0.214
+   ],
+   "FootRTenis3_FFFFFC": [
+    0.39,
+    0.506,
+    -0.22
+   ],
+   "HandRControle2_FFFFFC": [
+    1.0,
+    1.65,
+    -0.714
+   ],
+   "HandRLuz1_96D630_Neon": [
+    0.835,
+    1.746,
+    -1.659
+   ],
+   "HandRLuz2_96D630_Neon": [
+    1.002,
+    1.65,
+    -1.127
+   ],
+   "HandRPau3_FF5CA8": [
+    1.0,
+    1.634,
+    -1.326
+   ],
+   "HandRTecla1_FFFFFC": [
+    1.0,
+    1.746,
+    -1.488
+   ],
+   "HandRTeclado1_342E4E": [
+    1.0,
+    1.65,
+    -1.195
+   ],
+   "HandRTela3_78ECFF_Neon": [
+    1.0,
+    1.65,
+    -2.261
+   ],
+   "HeadAparelho1_7888A8": [
+    -0.0,
+    3.725,
+    -0.62
+   ],
+   "HeadBoca1_681C2C": [
+    0.0,
+    3.72,
+    -0.536
+   ],
+   "HeadBoca2_681C2C": [
+    0.0,
+    3.712,
+    -0.552
+   ],
+   "HeadBoca3_681C2C": [
+    0.03,
+    3.753,
+    -0.562
+   ],
+   "HeadBochecha2_CC7458": [
+    0.0,
+    4.162,
+    -0.519
+   ],
+   "HeadBochecha3_FF8A7C": [
+    0.006,
+    3.93,
+    -0.46
+   ],
+   "HeadBrava1_EC6828": [
+    0.0,
+    4.54,
+    -0.701
+   ],
+   "HeadBrava2_302224": [
+    0.0,
+    4.537,
+    -0.713
+   ],
+   "HeadBrava3_207E7E": [
+    0.0,
+    4.623,
+    -0.708
+   ],
+   "HeadCabelo1_EC6828": [
+    0.0,
+    4.628,
+    0.23
+   ],
+   "HeadCabelo2_302224": [
+    0.008,
+    4.328,
+    -0.234
+   ],
+   "HeadCabelo3_34CCCC": [
+    0.0,
+    4.346,
+    0.098
+   ],
+   "HeadCoque3_34CCCC": [
+    0.0,
+    5.143,
+    0.11
+   ],
+   "HeadDente1_FAF6E8": [
+    0.0,
+    3.738,
+    -0.594
+   ],
+   "HeadElastico3_96D630_Neon": [
+    0.01,
+    4.944,
+    0.091
+   ],
+   "HeadFone1_26ACB8": [
+    0.0,
+    4.362,
+    -0.137
+   ],
+   "HeadGorro2_2CBCC2": [
+    0.0,
+    5.096,
+    0.089
+   ],
+   "HeadLuz1_96D630_Neon": [
+    0.0,
+    4.528,
+    -0.3
+   ],
+   "HeadLuz2_96D630_Neon": [
+    0.36,
+    6.0,
+    0.08
+   ],
+   "HeadOculos3_FF5CA8": [
+    0.001,
+    4.29,
+    -0.476
+   ],
+   "HeadOlheira1_E4A096": [
+    0.0,
+    4.212,
+    -0.84
+   ],
+   "HeadOlho_FCFAF4": [
+    0.004,
+    4.29,
+    -0.732
+   ],
+   "HeadPisca1_FAD6B8": [
+    0.235,
+    4.29,
+    -0.751
+   ],
+   "HeadPisca2_A66C4A": [
+    0.235,
+    4.29,
+    -0.751
+   ],
+   "HeadPisca3_EEB68E": [
+    0.235,
+    4.29,
+    -0.751
+   ],
+   "HeadPiscaRisco1_221C26": [
+    0.233,
+    4.264,
+    -0.843
+   ],
+   "HeadPiscaRisco2_221C26": [
+    0.233,
+    4.264,
+    -0.843
+   ],
+   "HeadPiscaRisco3_221C26": [
+    0.233,
+    4.264,
+    -0.843
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.25,
+    -0.822
+   ],
+   "HeadSobra1_EC6828": [
+    0.0,
+    4.629,
+    -0.701
+   ],
+   "HeadSobra2_302224": [
+    0.0,
+    4.653,
+    -0.695
+   ],
+   "HeadSobra3_207E7E": [
+    0.0,
+    4.683,
+    -0.714
+   ],
+   "HipBatata2_FFD654": [
+    -0.418,
+    2.207,
+    -0.583
+   ],
+   "HipJaqueta3_543496": [
+    0.0,
+    1.291,
+    0.413
+   ],
+   "HipLimao3_96D630_Neon": [
+    0.0,
+    0.39,
+    0.416
+   ],
+   "HipPacote2_FF8024": [
+    -0.397,
+    1.776,
+    -0.571
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoGola1_2CBCC2": [
+    0.0,
+    3.383,
+    0.051
+   ],
+   "TorsoGola2_2CBCC2": [
+    0.107,
+    2.623,
+    0.581
+   ],
+   "TorsoGola3_2CBCC2": [
+    0.0,
+    3.4,
+    0.046
+   ],
+   "TorsoLimao1_96D630_Neon": [
+    0.0,
+    2.731,
+    -0.022
+   ],
+   "TorsoLimao2_96D630_Neon": [
+    0.0,
+    2.545,
+    0.377
+   ],
+   "TorsoLimao3_96D630_Neon": [
+    0.006,
+    2.752,
+    -0.447
+   ],
+   "TorsoTampa2_CED6E4": [
+    -0.249,
+    3.373,
+    0.442
+   ]
+  },
+  "min": [
+   -1.322,
+   -0.05,
+   -3.087
+  ],
+  "max": [
+   1.54,
+   6.17,
+   1.579
+  ],
+  "center": [
+   0.109,
+   3.06,
+   -0.754
+  ],
+  "size": [
+   2.862,
+   6.22,
+   4.666
+  ],
+  "longest": 6.22,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 4247,
+  "script": "SegurancasElite.py"
+ },
+ {
+  "name": "EliMordomo",
+  "triangles": 4096,
+  "limit": 4500,
+  "parts": [
+   "FootLFivela1_FFC842",
+   "FootLFivela2_FFC842",
+   "FootLFivela3_FFC842",
+   "FootRFivela1_FFC842",
+   "FootRFivela2_FFC842",
+   "FootRFivela3_FFC842",
+   "HandRBandeja1_CED6E4",
+   "HandRCabo3_FFC842",
+   "HandRCastical2_FFC842",
+   "HandRChama2_FFB03C_Neon",
+   "HandRSombrinha3_FFF0D0",
+   "HandRTaca1_D6ECF6",
+   "HandRVela2_FFF0D0",
+   "HandRVinho1_C4284E",
+   "HeadBigode1_605A68",
+   "HeadBoca1_681C2C",
+   "HeadBoca2_681C2C",
+   "HeadBoca3_CE2242",
+   "HeadBrava1_605A68",
+   "HeadBrava2_30242A",
+   "HeadBrava3_3A2834",
+   "HeadDente2_FAF6E8",
+   "HeadJoia3_40BEEC",
+   "HeadLaco2_1E1A22",
+   "HeadNariz1_F0B296",
+   "HeadOlho_FCFAF4",
+   "HeadOuro1_FFC842",
+   "HeadOuro3_FFC842",
+   "HeadPeruca1_F3EFEE",
+   "HeadPeruca2_F3EFEE",
+   "HeadPeruca3_F3EFEE",
+   "HeadPinta3_3A2834",
+   "HeadPisca1_F7D0B6",
+   "HeadPisca2_7A503A",
+   "HeadPisca3_F4C8AC",
+   "HeadPiscaRisco1_221C26",
+   "HeadPiscaRisco2_221C26",
+   "HeadPiscaRisco3_221C26",
+   "HeadPupila_16121A",
+   "HeadQueixo2_926248",
+   "HeadRuge3_F07080",
+   "HeadSobra1_605A68",
+   "HeadSobra2_30242A",
+   "HeadSobra3_3A2834",
+   "HipAnagua3_FFF0D0",
+   "HipCasaca1_961A3E",
+   "HipCasaca2_961A3E",
+   "HipGalao1_FFC842",
+   "HipGalao2_FFC842",
+   "HipGalao3_FFC842",
+   "HipSaia3_961A3E",
+   "Pivot",
+   "TorsoCasaca2_961A3E",
+   "TorsoColar3_40BEEC",
+   "TorsoColete1_FFF0D0",
+   "TorsoColete2_FFF0D0",
+   "TorsoGalao1_FFC842",
+   "TorsoGalao2_FFC842",
+   "TorsoGalao3_FFC842",
+   "TorsoRenda3_FFF0D0"
+  ],
+  "part_centers": {
+   "FootLFivela1_FFC842": [
+    -0.39,
+    0.415,
+    -0.3
+   ],
+   "FootLFivela2_FFC842": [
+    -0.39,
+    0.415,
+    -0.3
+   ],
+   "FootLFivela3_FFC842": [
+    -0.39,
+    0.415,
+    -0.3
+   ],
+   "FootRFivela1_FFC842": [
+    0.39,
+    0.415,
+    -0.3
+   ],
+   "FootRFivela2_FFC842": [
+    0.39,
+    0.415,
+    -0.3
+   ],
+   "FootRFivela3_FFC842": [
+    0.39,
+    0.415,
+    -0.3
+   ],
+   "HandRBandeja1_CED6E4": [
+    1.0,
+    1.375,
+    0.0
+   ],
+   "HandRCabo3_FFC842": [
+    1.082,
+    1.656,
+    -0.745
+   ],
+   "HandRCastical2_FFC842": [
+    1.0,
+    1.65,
+    -0.295
+   ],
+   "HandRChama2_FFB03C_Neon": [
+    1.007,
+    1.65,
+    -1.562
+   ],
+   "HandRSombrinha3_FFF0D0": [
+    1.0,
+    1.65,
+    -1.021
+   ],
+   "HandRTaca1_D6ECF6": [
+    1.162,
+    1.109,
+    0.1
+   ],
+   "HandRVela2_FFF0D0": [
+    1.0,
+    1.65,
+    -1.208
+   ],
+   "HandRVinho1_C4284E": [
+    1.162,
+    0.813,
+    0.1
+   ],
+   "HeadBigode1_605A68": [
+    0.0,
+    3.956,
+    -0.69
+   ],
+   "HeadBoca1_681C2C": [
+    0.026,
+    3.71,
+    -0.549
+   ],
+   "HeadBoca2_681C2C": [
+    0.0,
+    3.746,
+    -0.739
+   ],
+   "HeadBoca3_CE2242": [
+    0.0,
+    3.755,
+    -0.583
+   ],
+   "HeadBrava1_605A68": [
+    0.0,
+    4.565,
+    -0.69
+   ],
+   "HeadBrava2_30242A": [
+    0.0,
+    4.568,
+    -0.688
+   ],
+   "HeadBrava3_3A2834": [
+    0.0,
+    4.615,
+    -0.667
+   ],
+   "HeadDente2_FAF6E8": [
+    0.135,
+    3.742,
+    -0.756
+   ],
+   "HeadJoia3_40BEEC": [
+    0.256,
+    5.566,
+    -0.438
+   ],
+   "HeadLaco2_1E1A22": [
+    0.036,
+    4.341,
+    0.731
+   ],
+   "HeadNariz1_F0B296": [
+    0.017,
+    4.241,
+    -0.894
+   ],
+   "HeadOlho_FCFAF4": [
+    0.004,
+    4.29,
+    -0.734
+   ],
+   "HeadOuro1_FFC842": [
+    -0.094,
+    4.094,
+    0.086
+   ],
+   "HeadOuro3_FFC842": [
+    0.255,
+    5.568,
+    -0.425
+   ],
+   "HeadPeruca1_F3EFEE": [
+    0.0,
+    4.072,
+    0.281
+   ],
+   "HeadPeruca2_F3EFEE": [
+    0.126,
+    4.559,
+    0.153
+   ],
+   "HeadPeruca3_F3EFEE": [
+    0.0,
+    4.62,
+    0.104
+   ],
+   "HeadPinta3_3A2834": [
+    0.0,
+    4.127,
+    -0.667
+   ],
+   "HeadPisca1_F7D0B6": [
+    0.225,
+    4.29,
+    -0.754
+   ],
+   "HeadPisca2_7A503A": [
+    0.225,
+    4.29,
+    -0.754
+   ],
+   "HeadPisca3_F4C8AC": [
+    0.225,
+    4.29,
+    -0.754
+   ],
+   "HeadPiscaRisco1_221C26": [
+    0.222,
+    4.262,
+    -0.841
+   ],
+   "HeadPiscaRisco2_221C26": [
+    0.222,
+    4.262,
+    -0.841
+   ],
+   "HeadPiscaRisco3_221C26": [
+    0.222,
+    4.262,
+    -0.841
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.235,
+    -0.811
+   ],
+   "HeadQueixo2_926248": [
+    0.0,
+    3.937,
+    -0.519
+   ],
+   "HeadRuge3_F07080": [
+    0.0,
+    4.2,
+    -0.599
+   ],
+   "HeadSobra1_605A68": [
+    0.009,
+    4.693,
+    -0.671
+   ],
+   "HeadSobra2_30242A": [
+    0.0,
+    4.617,
+    -0.711
+   ],
+   "HeadSobra3_3A2834": [
+    0.0,
+    4.743,
+    -0.647
+   ],
+   "HipAnagua3_FFF0D0": [
+    0.0,
+    1.415,
+    0.064
+   ],
+   "HipCasaca1_961A3E": [
+    0.0,
+    1.46,
+    0.576
+   ],
+   "HipCasaca2_961A3E": [
+    0.0,
+    1.607,
+    0.327
+   ],
+   "HipGalao1_FFC842": [
+    -0.011,
+    1.331,
+    0.582
+   ],
+   "HipGalao2_FFC842": [
+    -0.008,
+    1.409,
+    0.345
+   ],
+   "HipGalao3_FFC842": [
+    -0.001,
+    1.505,
+    0.019
+   ],
+   "HipSaia3_961A3E": [
+    0.0,
+    1.537,
+    0.134
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoCasaca2_961A3E": [
+    0.0,
+    2.775,
+    -0.0
+   ],
+   "TorsoColar3_40BEEC": [
+    0.0,
+    3.024,
+    -0.513
+   ],
+   "TorsoColete1_FFF0D0": [
+    0.0,
+    2.795,
+    -0.538
+   ],
+   "TorsoColete2_FFF0D0": [
+    0.0,
+    2.795,
+    -0.066
+   ],
+   "TorsoGalao1_FFC842": [
+    0.0,
+    2.82,
+    -0.012
+   ],
+   "TorsoGalao2_FFC842": [
+    0.0,
+    2.821,
+    -0.013
+   ],
+   "TorsoGalao3_FFC842": [
+    -0.01,
+    2.775,
+    -0.419
+   ],
+   "TorsoRenda3_FFF0D0": [
+    0.0,
+    2.972,
+    0.109
+   ]
+  },
+  "min": [
+   -1.358,
+   -0.05,
+   -2.032
+  ],
+  "max": [
+   1.975,
+   6.318,
+   1.382
+  ],
+  "center": [
+   0.309,
+   3.134,
+   -0.325
+  ],
+  "size": [
+   3.333,
+   6.368,
+   3.414
+  ],
+  "longest": 6.368,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 4096,
+  "script": "SegurancasElite.py"
+ },
+ {
   "name": "NomeBrinquedosEn",
   "triangles": 704,
   "limit": 2500,
