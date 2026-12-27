@@ -6654,7 +6654,8 @@ Config.CofraoPig = {
 -- Cada corrida dá TAÇAS (Cups: chegou, pódio, primeiro) e as taças abrem veículos (List: quantas pede, quanto soma na velocidade base e o modelo do
 -- art/blender/Veiculos.py). As contas no Shared/RideRules; Game/Rides manda; RideFX (o andar), RideScene (a cena de quem abriu) e RidePanel (a garagem)
 -- são a tela. Só andam sem o malote, na rua, e todos somam menos que o skate (Config.Escape.Skate.Bonus), que continua valendo com ele nas costas.
--- FallTime = depois de um golpe, quanto até poder subir de novo (s); Scene = a cena do veículo novo, depois do pódio (s); Rate = pedidos ao remoto por segundo
+-- FallTime = depois de um golpe, quanto até poder subir de novo (s); Scene = a cena do veículo novo, depois do pódio: quanto dura e em que hora dela o servidor o
+-- põe embaixo da pessoa (s; o PULAR adianta); Rate = pedidos ao remoto por segundo
 Config.Rides = {
 	On = true, -- false: nem taça nem veículo (o skate continua como sempre)
 	Cups = { Finish = 1, Podium = 2, First = 3 },
@@ -6670,7 +6671,7 @@ Config.Rides = {
 	FallTime = 3,
 	-- os veículos são desenhados para o boneco padrão, com a raiz a Feet studs do chão; para os outros, do tamanho deles (de Fit[1] a Fit[2] vezes)
 	Feet = 3.1924, Fit = { 0.8, 1.35 },
-	Scene = { Time = 3 },
+	Scene = { Time = 3, Mount = 1.95 },
 	Rate = 4,
 	Event = "veiculo", -- no Analytics, quando abre (campo: ride)
 }
@@ -6697,6 +6698,27 @@ Config.FX.Rides = {
 	-- os sons, pelo nome no Config.Sounds (vazio = mudo): os avisos do jeito de andar (RideMoves: Horn, Twirl...) e o laço de cada um enquanto anda
 	Sounds = { Horn = "VeicBuzina", Twirl = "VeicGira", Spin = "VeicGira", Pop = "VeicPula", Land = "VeicCai", Brake = "VeicFreia" } :: { [string]: string },
 	Loops = { Bicicleta = "VeicCorrente", Patinete = "VeicRodinha", Rolima = "VeicRolima", Hoverboard = "VeicZumbido", Carrinho = "VeicJato" } :: { [string]: string },
+}
+-- A CENA DE QUEM ABRIU (RideScene; as contas no Shared/RideCut), em segundos desde o aviso do servidor e em studs do boneco padrão, no quadro da pessoa (a frente
+-- dela é o -Z). A caixa cai Back studs atrás: vem a Fast studs/s com o guarda-sol fechado (Shut = o quanto dele se vê) e, no Open, a High studs do chão, ele abre;
+-- Swing = o balanço e Spin = o giro da queda (graus). Pousa no Land, leva os trancos do Knock e abre no Burst (Fall = quanto cada parede demora para deitar). O
+-- veículo pula Jump studs para fora e pousa no Out, a Slide studs dela: é de lá que o de verdade sai no Config.Rides.Scene.Mount. Eye = a câmera: { segundo, olho x y z,
+-- alvo x y z, lente }; Blend e Glide = quanto ela leva para sair da câmera do jogo e para voltar. Room = o espaço livre de que a caixa precisa { largura, altura }.
+-- Bits = a palha e o confete; Card = quanto o cartãozinho das taças fica na tela
+Config.FX.Rides.Scene = {
+	Back = 10.4, Fast = 92, High = 10.5, Shut = 0.2, Swing = 15, Spin = -50, Open = 0.3, Land = 0.78, Knock = { 0.9, 1.0 }, Burst = 1.12, Fall = 0.24, Jump = 5.4, Out = 1.6, Slide = 6,
+	Blend = 0.22, Glide = 0.4, Room = { 5, 11 }, Card = 5,
+	Eye = {
+		{ 0, 4.2, 2.6, -9.4, -0.6, 8.4, 6, 60 },
+		{ 0.34, 4.4, 2.5, -9.2, -0.6, 8.2, 7, 60 },
+		{ 0.8, 4.8, 2.5, -8.6, -0.5, 4.6, 6, 58 },
+		{ 1.12, 5, 2.6, -8.2, -0.4, 4.7, 6, 57 },
+		{ 1.6, 5.8, 2.8, -7.8, 0, 3.9, 4, 57 },
+		{ 2.1, 6.8, 2.7, -7.2, 0.2, 3.2, 1.4, 55 },
+		{ 3, 6.2, 2.3, -7.6, 0, 3.3, 0, 50 },
+	},
+	Ring = { Color = { 255, 236, 190 }, Time = 0.4, Grow = 2.4 }, Flash = { Color = { 255, 226, 140 }, Brightness = 7, Time = 0.35 },
+	Bits = { Count = 46, Low = 14, Size = { 0.16, 0.7, 0.16 }, Side = 13, Up = { 12, 26 }, Fall = 34, Slow = 1, Colors = { { 255, 224, 122 }, { 255, 224, 122 }, { 238, 61, 61 }, { 255, 224, 122 }, { 34, 178, 88 }, { 255, 252, 244 }, { 255, 198, 52 } } },
 }
 -- vazias até os sons subirem: subir e descer, a buzina, a voltinha, o pulo, o pouso, a freada, os laços de andar e, na cena, a caixa caindo e abrindo
 for _, name in { "VeicSobe", "VeicDobra", "VeicBuzina", "VeicGira", "VeicPula", "VeicCai", "VeicFreia", "VeicCorrente", "VeicRodinha", "VeicRolima", "VeicZumbido", "VeicJato", "VeicCaixaCai", "VeicCaixaAbre", "VeicTaca" } do

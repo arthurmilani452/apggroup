@@ -4,7 +4,7 @@
 	O veículo é uma cópia do modelo soldada na raiz do boneco (ninguém bate nele, nada muda no corpo): o andar é da tela (RideFX), pelo atributo Ride do
 	personagem. Junto vai o atributo Skate, que é como o resto do jogo sabe que o corpo dele está ocupado: a pose, a dança e o rastro ficam quietos.
 	  Rides.Won(player, place)    - chegou em tal lugar: a taça entra no save na hora -> { Got, Cups, Id?, Next?, Left } (vai no aviso da chegada)
-	  Rides.Show(player)          - o pódio acabou: a cena do veículo novo (Event "RideOpen"), e no fim dela ele já está em cima
+	  Rides.Show(player)          - o pódio acabou: a cena do veículo novo (Event "RideOpen"); a caixa abre e ele já sobe (Config.Rides.Scene.Mount)
 	  Rides.Takes(player)         - a tecla do skate é de um veículo agora? (o Escape pergunta)
 	  Rides.Toggle(player)        - sobe ou desce -> (ok, chave do aviso)
 	  Rides.Use(player, id)       - a garagem: passa a usar este (ou "Skate") -> (ok, chave do aviso)
@@ -52,7 +52,7 @@ type Rider = {
 	On: string?, -- em cima de qual
 	Wait: number, -- caiu: só sobe de novo a partir daqui
 	Prize: Prize?, -- ganhou, e a cena ainda não saiu
-	Scene: number?, New: string?, -- a hora em que a cena acaba, e em qual ele sobe
+	Scene: number?, New: string?, -- a hora em que ele sobe no veículo da cena, e em qual
 	Told: { [string]: boolean }, -- a dica de cada veículo sai uma vez por visita
 }
 
@@ -166,14 +166,16 @@ function Rides.Make(deps: Deps)
 		if id then
 			save.Using = id -- o novo já fica escolhido: a tecla é dele
 			if watch then
-				rider.Scene, rider.New = deps.Now() + C.Scene.Time, id
+				off(player, "RideOff", "swap") -- de pé, para a cena do novo
+				try("descer do skate", deps.SkateOff, player)
+				rider.Scene, rider.New = deps.Now() + C.Scene.Mount, id
 			end
 		end
 		try("a cena", deps.Scene, player, { Id = id, Also = prize.Also, Got = prize.Got, Cups = prize.Cups, Next = prize.Next, Left = prize.Left, Watch = watch })
 		push(player)
 	end
 
-	-- a cena acabou (ou ele pulou): sobe no novo, se ainda dá
+	-- a caixa abriu (ou ele pulou a cena): sobe no novo, se ainda dá
 	function system.Go(player: any): boolean
 		local rider = riders[player]
 		local id = rider and rider.New

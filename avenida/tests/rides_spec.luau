@@ -165,11 +165,14 @@ return function(t)
 	w.sys.Show(w.who)
 	t.eq(#w.sent, 1); t.eq(w.sent[1].Id, "Bicicleta"); t.eq(w.sent[1].Got, 1); t.eq(w.sent[1].Cups, 1); t.eq(w.sent[1].Next, "Patinete"); t.eq(w.sent[1].Left, 2); t.eq(w.sent[1].Watch, true)
 	t.eq(w.saves.Using, "Bicicleta", "o novo já fica escolhido")
-	w.sys.Step(w.now + 0.1)
-	t.eq(w.on, nil, "a cena primeiro")
-	w.now += C.Scene.Time + 0.05
+	t.eq(w.skateOff, true, "de pé para a cena: o skate sai")
+	w.now += C.Scene.Mount - 0.05
 	w.sys.Step(w.now)
-	t.eq(w.on, "Bicicleta", "acabou a cena: já está em cima"); t.eq(w.sys.On(w.who), "Bicicleta"); t.eq(w.sys.Bonus(w.who), R.Bonus("Bicicleta")); t.check(w.refresh > 0, "a velocidade nova")
+	t.eq(w.on, nil, "primeiro a caixa abre")
+	w.now += 0.1
+	w.sys.Step(w.now)
+	t.check(C.Scene.Mount < C.Scene.Time and C.Scene.Time <= 3, "sobe ainda dentro da cena, e ela tem até três segundos")
+	t.eq(w.on, "Bicicleta", "a caixa abriu: já está em cima"); t.eq(w.sys.On(w.who), "Bicicleta"); t.eq(w.sys.Bonus(w.who), R.Bonus("Bicicleta")); t.check(w.refresh > 0, "a velocidade nova")
 	w.sys.Show(w.who)
 	t.eq(#w.sent, 1, "a cena é uma vez só")
 
@@ -195,6 +198,16 @@ return function(t)
 	w.now += 10
 	w.sys.Step(w.now)
 	t.eq(w.on, nil, "sem veículo novo ninguém o põe em cima de nada")
+
+	-- já andava no de antes quando o pódio acabou: desce dele, e a cena é do novo
+	w = world({ saves = { Cups = 2, Using = "Bicicleta", Seen = {} } })
+	w.sys.Won(w.who, 4)
+	t.eq((w.sys.Toggle(w.who)), true); t.eq(w.on, "Bicicleta")
+	w.sys.Show(w.who)
+	t.eq(w.on, nil, "de pé, esperando a caixa"); t.eq(lastShown(w), "RideOff"); t.eq(w.sent[1].Id, "Patinete")
+	w.now += C.Scene.Mount + 0.05
+	w.sys.Step(w.now)
+	t.eq(w.on, "Patinete"); t.eq(w.mounts, 2)
 
 	-- longe do pódio, com malote ou caído: abre do mesmo jeito, sem mexer na câmera nem no corpo
 	w = world({ watch = false })
