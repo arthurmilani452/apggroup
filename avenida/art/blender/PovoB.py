@@ -3,6 +3,7 @@
   PovVo           Vó Cida: a coroa de bobes com o cabelo enrolado neles, o olho enorme atrás do óculos fundo de garrafa, o xale de crochê, o avental, a cesta da feira e a colher de pau
   PovEntregador   Jeferson: o capacete aberto com a viseira levantada, a caixa maior que ele com a tampa mal fechada e o pastel do cliente, já mordido, na mão
   PovEstudante    Bia: os dois pompons crespos, o fone enorme, a bola de chiclete, a mochila maior que ela e a meia que caiu
+  PovCraque       Juninho: o miojo descolorido, a camisa 10 do pai, a janelinha, o joelho ralado e a bola de gomos (RootBola e RootGomos)
 
 O corpo é o de todo mundo (PedCorpo, pintado com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada uma; o rótulo diz o
 membro. É a mesma turma do PovoA.py, com os ajudantes dele: aqui se desenha no tamanho FINAL (Medida) e no fim a conta volta para o boneco padrão, que é o
@@ -399,8 +400,98 @@ def estudante():
 
 
 # ---------------------------------------------------------------------------
+# Juninho, o craque
+# ---------------------------------------------------------------------------
 
-MAKERS = {"PovVo": vo, "PovEntregador": entregador, "PovEstudante": estudante}
+def football(m, c, r):
+    """A bola de verdade: doze gomos pretos de cinco lados (RootGomos) e vinte brancos de seis (RootBola), cada um estufado até a esfera."""
+    phi, c = (1 + math.sqrt(5)) / 2, Vector(c)
+    top = [Vector(v).normalized() for a in (-1, 1) for b in (-phi, phi) for v in ((0, a, b), (a, b, 0), (b, 0, a))]
+    near = min((a - b).length for i, a in enumerate(top) for b in top[:i]) * 1.1
+    link = {i: [j for j in range(12) if j != i and (top[i] - top[j]).length < near] for i in range(12)}
+
+    def cut(i, j):  # o ponto a um terço da aresta, na esfera
+        return c + (top[i] * 2 + top[j]).normalized() * r
+
+    def panel(label, color, rim):
+        mid = sum(rim, Vector()) / len(rim)
+        out, side = (mid - c).normalized(), (rim[0] - mid).normalized()
+        rim = sorted(rim, key=lambda p: math.atan2((p - mid).dot(out.cross(side)), (p - mid).dot(side)))
+        return [[a, b, c + out * r] for a, b in zip(rim, rim[1:] + rim[:1])]
+    black = [f for i in range(12) for f in panel("", None, [cut(i, j) for j in link[i]])]
+    white = [f for i in range(12) for j in link[i] for k in link[i] if i < j < k and k in link[j] for f in panel("", None, [cut(a, b) for a in (i, j, k) for b in (i, j, k) if a != b])]
+    leaves(m, "RootBola", lp.rgb(250, 250, 246), white)
+    leaves(m, "RootGomos", lp.rgb(32, 30, 40), black)
+
+
+WIDE_SLEEVE = Loft([(2.34, 0.33, 0.36, 0.96, 0, 2.2), (2.7, 0.33, 0.36, 0.92, 0, 2.2), (3.1, 0.3, 0.32, 0.83, 0, 2.2), (3.34, 0.17, 0.19, 0.75, 0, 2.2)])  # a manga da camisa do pai
+
+
+def craque():
+    m, who = Gente("PovCraque", RUA_TRIS), Medida("Craque")
+    skin, nosy, ink, blond = lp.rgb(106, 69, 45), lp.rgb(140, 92, 62), lp.rgb(38, 28, 32), lp.rgb(255, 226, 134)
+    white, blue, gold, tongue, plaster = lp.rgb(250, 250, 246), lp.rgb(24, 96, 214), lp.rgb(255, 206, 70), lp.rgb(240, 104, 116), lp.rgb(255, 214, 160)
+    y, t = HEAD_Y, who.tall
+    # a lateral raspada com o risquinho e, em cima, o miojo descolorido: uma touceira de cachos que cai na testa
+    shell(m, "HeadCabelo", ink, (50, 58, 86, 100, 104), 0.035, segments=12, rows=2)
+    for s in (-1, 1):
+        strand(m, "HeadNariz", nosy, [skull(s * a, b, 0.07) for a, b in ((76, 72), (102, 78), (106, 90), (140, 88))], [0.045, 0.045, 0.045], 0.6, (0, y, 0), 4)
+    shell(m, "HeadLoiro", blond, (40, 42, 46, 54, 56), (0.16, 0.18, 0.18, 0.18, 0.18), segments=10, rows=2, top=0.14, tuck=-0.05)
+    for turn, down, r, grow in ((4, 45, 0.29, 0.17), (-38, 42, 0.33, 0.17), (44, 49, 0.31, 0.18), (-80, 51, 0.29, 0.18), (84, 46, 0.32, 0.18), (-120, 47, 0.33, 0.18), (124, 53, 0.29, 0.18), (-161, 56, 0.31, 0.18), (163, 50, 0.33, 0.18),
+                                 (-20, 14, 0.33, 0.2), (72, 20, 0.31, 0.22), (-112, 22, 0.32, 0.2), (166, 20, 0.33, 0.18)):
+        at = skull(turn, down, grow)
+        puff(m, "HeadLoiro", blond, at, r, at - Vector((0, y - 0.05, 0)), (1, 1, 0.95), n=7, turn=turn)
+    # o olho na bola, a sobrancelha com o risquinho, a janelinha no sorriso e a língua para fora de quem está concentrado
+    for s in (-1, 1):
+        w, h = 0.2, 0.235
+        on = eye(m, s * 0.235, 0.08, w, h, 0.17, (s * 0.195, 0.04, 0.088, 0.108), n=10)
+        if s > 0:
+            wink(m, skin, s * 0.235, 0.08, w, h, on)
+            strand(m, "HeadCabelo", ink, [face(a, b, 0.05) for a, b in ((0.08, 0.41), (0.2, 0.47), (0.3, 0.47))], [0.055, 0.06], 0.75, (0, y, 0), 4)
+            strand(m, "HeadCabelo", ink, [face(a, b, 0.05) for a, b in ((0.4, 0.45), (0.48, 0.4), (0.56, 0.32))], [0.055, 0.045], 0.75, (0, y, 0), 4)
+        else:
+            strand(m, "HeadCabelo", ink, [face(-a, b, 0.05) for a, b in ((0.08, 0.36), (0.22, 0.42), (0.38, 0.41), (0.54, 0.31))], [0.05, 0.06, 0.05], 0.75, (0, y, 0), 4)
+    nose = face(0, -0.13)
+    m.sphere("HeadNariz", nosy, 0.17, (0, nose.y, nose.z - 0.05), scale=(1.2, 0.84, 0.9), segments=7, rings=4)
+    patch(m, "HeadBoca", MOUTH, smile(0, -0.4, 0.29, 0.08, 0.17, 8), 0.045, rings=1, edge=-0.01)
+    for a, b in ((-0.22, -0.02), (0.075, 0.23)):
+        patch(m, "HeadDente", TEETH, [(b, -0.35), (a, -0.35 if a < 0 else -0.385), (a, -0.43 if a < 0 else -0.46), (b, -0.43 if a > 0 else -0.46)], 0.07, rings=1, edge=0.045)
+    lick = face(0.235, -0.43, 0.02)
+    puff(m, "HeadLingua", tongue, lick, 0.1, (0.55, -0.75, -1), (0.9, 1.15, 0.8), n=6)
+    # a camisa do pai: listra na frente, o painel azul com o 10 atrás, e a barra quase no joelho
+    rows = ((1.5, 0.86, 0.66), (1.86, 0.83, 0.6), (2.4, 0.79, 0.55), (3.0, 0.79, 0.52), (3.24, 0.74, 0.46), (3.42, 0.52, 0.36), (3.5, 0.3, 0.27))
+    shirt, cols = Loft([(h * t, a * who.wide, d * who.wide, 0, 0, 2.5) for h, a, d in rows]), 16
+    painted(m, [[shirt.point(360 * (k - 0.5) / cols, h * t) for k in range(cols)] for h, _, _ in rows], (None, None),
+            lambda j, k: ("TorsoListra", blue) if k in (2, 14, 4, 12) or 6 <= k <= 10 else ("TorsoCamisa", white), (0, 2.6 * t, 0))
+    rim = [shirt.point(360 * (k - 0.5) / cols, 1.5 * t) for k in range(cols)]
+    leaves(m, "TorsoCamisa", white, [[rim[k], rim[(k + 1) % cols], Vector((rim[(k + 1) % cols].x * 0.7, 1.62 * t, rim[(k + 1) % cols].z * 0.7)), Vector((rim[k].x * 0.7, 1.62 * t, rim[k].z * 0.7))] for k in range(cols)])
+    for label, color, side, high, big in (("TorsoListra", blue, -1, 2.72, 0.8), ("TorsoNumero", white, 1, 2.62, 1.25)):
+        def on_shirt(x, h, side=side, high=high, big=big):
+            return shirt.face(side * x * big, (high + h * big) * t, 0.03, side=side)
+        one = [((-0.34, 0.12), (-0.26, 0.2), (-0.2, 0.14), (-0.28, 0.06)), ((-0.26, 0.26), (-0.12, 0.26), (-0.12, 0.0), (-0.26, 0.0)), ((-0.26, 0.0), (-0.12, 0.0), (-0.12, -0.27), (-0.26, -0.27))]
+        ring = [[(0.15 + a * math.sin(q), b * math.cos(q)) for q in (2 * math.pi * i / 8 for i in range(8))] for a, b in ((0.2, 0.275), (0.075, 0.145))]
+        quads = one + [(ring[0][i], ring[0][(i + 1) % 8], ring[1][(i + 1) % 8], ring[1][i]) for i in range(8)]
+        leaves(m, label, color, [[on_shirt(*q) for q in quad][::-1] for quad in quads])
+    for s in (-1, 1):
+        arm = who.loft(WIDE_SLEEVE, s)
+        around_limb(m, "Arm%sCamisa" % ("R" if s > 0 else "L"), white, arm, [(3.4 * t, -0.16), (3.34 * t, 0.0), (3.1 * t, 0.0), (2.34 * t, 0.0), (2.62 * t, -0.05)])
+    around_limb(m, "ArmLFaixa", gold, who.loft(WIDE_SLEEVE, -1), [(2.96 * t, 0.0), (2.82 * t, 0.055), (2.67 * t, 0.0)])
+    # o meião até o meio da canela, o joelho ralado com o curativo em cruz
+    for s in (-1, 1):
+        shin = who.loft(SHIN, s)
+        around_limb(m, "Shin%sMeia" % ("R" if s > 0 else "L"), blue, shin, [(0.4 * t, 0.02), (0.74 * t, 0.035), (0.76 * t, 0.075), (0.88 * t, 0.08), (0.9 * t, 0.0)])
+    shin = who.loft(SHIN, 1)
+    for tilt in (38, -38):
+        c, q = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        strip = [[shin.point(math.degrees((a * c - b * q) / 0.24), 1.03 * t + a * q + b * c, (0.045 if tilt > 0 else 0.03) if abs(a) < 0.1 else 0.02) for b in (-0.05, 0.05)] for a in (-0.17, 0, 0.17)]
+        leaves(m, "ShinRCurativo", plaster, [[p[0], p[1], q_[1], q_[0]] for p, q_ in zip(strip, strip[1:])])
+    football(m, (0.36 * who.wide, 0.42 * t, -1.0 * who.wide), 0.42 * t)
+    return who.settle(m)
+
+
+# ---------------------------------------------------------------------------
+
+MAKERS = {"PovVo": vo, "PovEntregador": entregador, "PovEstudante": estudante, "PovCraque": craque}
 
 
 def build(only=None):

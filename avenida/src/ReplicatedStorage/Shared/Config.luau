@@ -3435,6 +3435,7 @@ Config.Models = {
 	PostePraia = 82434995650282,
 	PosteRua = 111104278027175,
 	PosteTorto = 85347194462367,
+	PovCraque = 0,
 	PovDJ = 0,
 	PovEntregador = 0,
 	PovEstudante = 0,
@@ -4055,12 +4056,12 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Craque", Name = "Juninho", Model = "PedCraque", Zones = { 0, 1 }, Scale = { 0.97, 0.95 }, Head = 1.02, Ball = "Bola", Clerk = true,
+			Id = "Craque", Name = "Juninho", Model = "PovCraque", Zones = { 0, 1 }, Scale = { 0.97, 0.95 }, Head = 1.02, Ball = "Bola", Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 112, 74, 50 }, Shirt = { 250, 250, 246 }, Pants = { 24, 96, 214 }, Shoes = { 255, 98, 40 }, Sole = { 250, 250, 246 } },
-			Wear = { Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Shirt" } },
+			Wear = { Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Mouth = {} },
 			Extras = {
-				{ "HeadLoiro", "Cylinder", { 0.35, 1.2, 1.2 }, { 0, 0.62, 0 }, { 255, 224, 130 } }, { "TorsoListra", "Block", { 0.5, 1.55, 1.04 }, { 0, 0, 0 }, { 24, 96, 214 } },
-				{ "RootBola", "Ball", { 0.84, 0.84, 0.84 }, { 0.36, -2.58, -1 }, { 250, 250, 246 } },
+				{ "HeadLoiro", "Ball", { 1.8, 0.9, 1.8 }, { 0, 0.68, 0 }, { 255, 226, 134 } }, { "TorsoCamisa", "Block", { 1.6, 1.9, 1.1 }, { 0, -0.35, 0 }, { 250, 250, 246 } },
+				{ "TorsoListra", "Block", { 0.5, 1.92, 1.12 }, { 0, -0.35, 0 }, { 24, 96, 214 } }, { "RootBola", "Ball", { 0.84, 0.84, 0.84 }, { 0.36, -2.58, -1 }, { 250, 250, 246 } },
 			},
 		},
 		{
@@ -4088,7 +4089,7 @@ Config.PedestrianLook = {
 			Id = "Turista", Name = "Walter", Model = "PedTurista", Zones = { 2, 3 }, Scale = { 1.03, 1.08 }, Head = 0.98,
 			Colors = { Skin = { 252, 172, 146 }, Shirt = { 250, 248, 240 }, Floral = { 20, 168, 176 }, Pants = { 226, 200, 146 }, Shoes = { 122, 74, 44 } },
 			Wear = {
-				Torso = { "Barriga", "Shirt" }, Arm = { "Manga", "Floral" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Shirt" }, Foot = { "Pe", "Shirt", "Chinelo", "Shoes" },
+				Torso = { "Barriga", "Shirt" }, Arm = { "Manga", "Floral" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shirt", "Chinelo", "Shoes" },
 			},
 			Extras = {
 				{ "HeadPalha", "Cylinder", { 0.12, 2.3, 2.3 }, { 0, 0.5, 0 }, { 246, 210, 128 } }, { "HeadPalha", "Cylinder", { 0.5, 1.25, 1.25 }, { 0, 0.78, 0 }, { 246, 210, 128 } },

@@ -13,7 +13,8 @@ import test_povo_a  # noqa: E402
 
 HELD = {"Vo": ("HeadBobes", "HeadOculos", "TorsoXale", "HipAvental", "HandRCesta", "HandRTrama", "HandLColher"),
         "Entregador": ("HeadCapacete", "HeadViseira", "TorsoCaixa", "TorsoTampa", "TorsoFaixa", "TorsoPastel", "HandRPastel", "ForeLCelular", "ShinRJoelheira"),
-        "Estudante": ("HeadCabelo", "HeadElastico", "HeadFone", "HeadArco", "TorsoMochila", "TorsoBolso", "TorsoCartolina", "TorsoBroche", "HipSaia", "ShinRMeia", "ShinLMeia")}  # o que cada uma leva
+        "Estudante": ("HeadCabelo", "HeadElastico", "HeadFone", "HeadArco", "TorsoMochila", "TorsoBolso", "TorsoCartolina", "TorsoBroche", "HipSaia", "ShinRMeia", "ShinLMeia"),
+        "Craque": ("HeadLoiro", "TorsoCamisa", "TorsoListra", "TorsoNumero", "ArmRCamisa", "ArmLCamisa", "ArmLFaixa", "ShinRMeia", "ShinLMeia", "ShinRCurativo")}  # o que cada uma leva
 WHO = tuple(HELD)
 TURMA = povo.Turma("PovoB", HELD, extra=("RootBola", "RootGomos"))
 each = pytest.mark.parametrize("who", WHO)

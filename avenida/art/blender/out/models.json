@@ -98252,6 +98252,184 @@
   "script": "PovoA.py"
  },
  {
+  "name": "PovCraque",
+  "triangles": 1443,
+  "limit": 1450,
+  "parts": [
+   "ArmLCamisa_FAFAF6",
+   "ArmLFaixa_FFCE46",
+   "ArmRCamisa_FAFAF6",
+   "HeadBoca_681C2C",
+   "HeadCabelo_261C20",
+   "HeadDente_FAF6E8",
+   "HeadLingua_F06874",
+   "HeadLoiro_FFE286",
+   "HeadNariz_8C5C3E",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_6A452D",
+   "HeadPupila_16121A",
+   "Pivot",
+   "RootBola_FAFAF6",
+   "RootGomos_201E28",
+   "ShinLMeia_1860D6",
+   "ShinRCurativo_FFD6A0",
+   "ShinRMeia_1860D6",
+   "TorsoCamisa_FAFAF6",
+   "TorsoListra_1860D6",
+   "TorsoNumero_FAFAF6"
+  ],
+  "part_centers": {
+   "ArmLCamisa_FAFAF6": [
+    -0.91,
+    2.87,
+    0.0
+   ],
+   "ArmLFaixa_FFCE46": [
+    -0.893,
+    2.815,
+    0.0
+   ],
+   "ArmRCamisa_FAFAF6": [
+    0.91,
+    2.87,
+    0.0
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.755,
+    -0.564
+   ],
+   "HeadCabelo_261C20": [
+    0.0,
+    4.498,
+    0.032
+   ],
+   "HeadDente_FAF6E8": [
+    0.005,
+    3.795,
+    -0.634
+   ],
+   "HeadLingua_F06874": [
+    0.233,
+    3.77,
+    -0.583
+   ],
+   "HeadLoiro_FFE286": [
+    -0.009,
+    5.016,
+    0.039
+   ],
+   "HeadNariz_8C5C3E": [
+    0.0,
+    4.254,
+    -0.128
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.28,
+    -0.732
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.233,
+    4.254,
+    -0.843
+   ],
+   "HeadPisca_6A452D": [
+    0.235,
+    4.28,
+    -0.751
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.24,
+    -0.822
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RootBola_FAFAF6": [
+    0.36,
+    0.42,
+    -1.0
+   ],
+   "RootGomos_201E28": [
+    0.36,
+    0.42,
+    -1.0
+   ],
+   "ShinLMeia_1860D6": [
+    -0.38,
+    0.65,
+    0.0
+   ],
+   "ShinRCurativo_FFD6A0": [
+    0.38,
+    1.03,
+    -0.236
+   ],
+   "ShinRMeia_1860D6": [
+    0.38,
+    0.65,
+    0.0
+   ],
+   "TorsoCamisa_FAFAF6": [
+    0.0,
+    2.5,
+    0.0
+   ],
+   "TorsoListra_1860D6": [
+    0.0,
+    2.5,
+    0.037
+   ],
+   "TorsoNumero_FAFAF6": [
+    0.007,
+    2.62,
+    0.548
+   ]
+  },
+  "min": [
+   -1.29,
+   -0.05,
+   -1.42
+  ],
+  "max": [
+   1.29,
+   5.478,
+   1.004
+  ],
+  "center": [
+   0.0,
+   2.714,
+   -0.208
+  ],
+  "size": [
+   2.58,
+   5.528,
+   2.424
+  ],
+  "longest": 5.528,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1443,
+  "script": "PovoB.py"
+ },
+ {
   "name": "PovEntregador",
   "triangles": 1447,
   "limit": 1450,
