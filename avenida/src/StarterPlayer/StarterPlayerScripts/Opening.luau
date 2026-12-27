@@ -289,7 +289,14 @@ local function mask(actor: Actor)
 		piece(group, "Mascara", size, color).CFrame = CFrame.new(at)
 	end
 	if actor.model:FindFirstChild("Olho") or actor.model:FindFirstChild("HeadOlho", true) then
-		piece(group, "Mascara", Vector3.new(H.Y * 0.32, H.X * 0.92, H.X * 0.92), INK, nil, Enum.PartType.Cylinder).CFrame = CFrame.new(0, 0, H.Z * 0.04) * DISC
+		piece(group, "Mascara", Vector3.new(H.Y * 0.32, H.X * 0.97, H.X * 0.97), INK, nil, Enum.PartType.Cylinder).CFrame = CFrame.new(0, 0, H.Z * 0.06) * DISC
+		for _, name in { "Olho", "Pupila" } do -- os do corpo de todo mundo são rasos: saltam um pouco, para ficarem inteiros por cima do anel
+			local eye = actor.model:FindFirstChild(name)
+			local weld = eye and eye:FindFirstChildOfClass("Weld")
+			if weld then
+				weld.C0 = CFrame.new(0, 0, -H.Z * 0.045) * weld.C0
+			end
+		end
 	else
 		bit(Vector3.new(H.X * 1.03, H.Y * 0.32, H.Z * 1.03), Vector3.zero, INK)
 		for _, side in { -1, 1 } do

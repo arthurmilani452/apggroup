@@ -678,14 +678,23 @@ return function(t)
 			end
 		end
 	end
-	local function robber(actor: any) -- no boneco redondo a máscara é um anel, e os olhos são os dele
+	local function robber(actor: any, street: any) -- no boneco redondo a máscara é um anel, e os olhos são os dele, por cima dela
 		bare(actor.model, "o ladrão")
 		local ring = actor.model.Mascara:GetChildren()
 		t.check(#ring == 1 and ring[1].Shape == roblox.Enum.PartType.Cylinder, "só a faixa, redonda")
+		for _, name in { "Olho", "Pupila" } do
+			local eye = actor.model:FindFirstChild(name)
+			for _, body in if eye then street:GetChildren() else {} do
+				if body:FindFirstChild(name) and body.Head.Color == actor.model.Head.Color then
+					local out = body[name].LookWeld.C0.Position.Z - eye.LookWeld.C0.Position.Z
+					near(out, 0.045 * actor.head.Size.Z, 1e-4, "os olhos rasos saltam por cima do anel, só na cópia")
+				end
+			end
+		end
 		t.check(actor.model:FindFirstChild("Saco") ~= nil and actor.run ~= nil, "com o saco, e corre")
 	end
 	w = world({ avatar = false })
-	robber(w.scene.Actors.Robber)
+	robber(w.scene.Actors.Robber, w.rs.PedestrianBodies)
 	local skins: { [string]: boolean } = {}
 	for n = 1, 3 do
 		local cop = w.scene.Actors["Cop" .. n]
@@ -706,7 +715,7 @@ return function(t)
 	for _, person in Config.PedestrianLook.People do
 		w = world({ avatar = false, models = { Config.PedestrianLook.Body, person.Model } })
 		t.eq(#w.rs.PedestrianBodies:GetChildren(), 1, person.Id)
-		robber(w.scene.Actors.Robber)
+		robber(w.scene.Actors.Robber, w.rs.PedestrianBodies)
 		bare(w.scene.Actors.Cop1.model, person.Id)
 		t.check(w.scene.Actors.Cop3 ~= nil, "e repete quem há")
 		t.eq(#w.rs.PedestrianBodies:GetChildren()[1].Wear:GetChildren() > 0, true, "o da rua não perde nada")
