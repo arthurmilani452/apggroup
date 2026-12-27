@@ -112375,11 +112375,12 @@
  },
  {
   "name": "MesaoAntiquario",
-  "triangles": 1163,
+  "triangles": 1165,
   "limit": 1300,
   "parts": [
    "Creme2_CEB286",
    "Creme_EEDAB4",
+   "Globo_D8EEF4_Glass",
    "Globo_FFEECE_Glass",
    "Lampada_FFD684_Neon",
    "Nogueira2_965A38",
@@ -112391,7 +112392,6 @@
    "Rato_9690A0",
    "Rosa_EC928C",
    "Tinta_22202E",
-   "Vidro_D8EEF4_Glass",
    "Vinho2_742036",
    "Vinho_B02E42"
   ],
@@ -112405,6 +112405,11 @@
     -0.522,
     2.393,
     14.665
+   ],
+   "Globo_D8EEF4_Glass": [
+    -2.2,
+    1.68,
+    13.15
    ],
    "Globo_FFEECE_Glass": [
     3.85,
@@ -112461,11 +112466,6 @@
     2.735,
     14.075
    ],
-   "Vidro_D8EEF4_Glass": [
-    -2.2,
-    1.68,
-    13.21
-   ],
    "Vinho2_742036": [
     -2.2,
     1.68,
@@ -112499,7 +112499,7 @@
   ],
   "longest": 16.69,
   "pivot": true,
-  "drawn": 1240,
+  "drawn": 1242,
   "script": "LojaAntiquario.py"
  },
  {
@@ -112543,7 +112543,7 @@
    "Nogueira3_643A2C": [
     0.0,
     3.15,
-    0.075
+    0.0
    ],
    "Olho_FFFEF8": [
     -1.206,
@@ -112561,9 +112561,9 @@
     0.0
    ],
    "Rosa_EC928C": [
-    -1.226,
+    -1.224,
     2.513,
-    -1.3
+    -1.226
    ],
    "Tinta_22202E": [
     0.0,
@@ -112579,22 +112579,22 @@
   "min": [
    -4.0,
    -0.05,
-   -2.121
+   -2.0
   ],
   "max": [
    4.0,
    6.3,
-   2.15
+   2.0
   ],
   "center": [
    0.0,
    3.125,
-   0.015
+   0.0
   ],
   "size": [
    8.0,
    6.35,
-   4.271
+   4.0
   ],
   "longest": 8.0,
   "pivot": true,
@@ -114946,5 +114946,1075 @@
   },
   "drawn": 2554,
   "script": "Veiculos.py"
+ },
+ {
+  "name": "BarraOuro",
+  "triangles": 346,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_E49630",
+   "Item_FFC640",
+   "Item_FFC640_Metal",
+   "Item_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    0.569,
+    1.575,
+    0.149
+   ],
+   "Item_E49630": [
+    0.186,
+    1.14,
+    0.041
+   ],
+   "Item_FFC640": [
+    0.0,
+    0.525,
+    -0.0
+   ],
+   "Item_FFC640_Metal": [
+    0.027,
+    1.106,
+    -0.024
+   ],
+   "Item_FFFEF8": [
+    0.261,
+    1.708,
+    0.136
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.513,
+   -0.05,
+   -1.176
+  ],
+  "max": [
+   1.568,
+   2.211,
+   1.127
+  ],
+  "center": [
+   0.027,
+   1.081,
+   -0.024
+  ],
+  "size": [
+   3.081,
+   2.261,
+   2.303
+  ],
+  "longest": 3.081,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 354,
+  "script": "LojaCambio.py"
+ },
+ {
+  "name": "CofreMoedas",
+  "triangles": 594,
+  "limit": 600,
+  "parts": [
+   "Aco2_425E6A",
+   "Aco_628692",
+   "Creme_ECDEB6",
+   "Olho_FFFEF8",
+   "Ouro2_E49630",
+   "Ouro_FFC640",
+   "Pivot",
+   "Tinta_22202E",
+   "Vermelho_C43234"
+  ],
+  "part_centers": {
+   "Aco2_425E6A": [
+    0.0,
+    5.768,
+    -1.31
+   ],
+   "Aco_628692": [
+    -0.0,
+    3.92,
+    0.45
+   ],
+   "Creme_ECDEB6": [
+    0.0,
+    2.87,
+    -1.17
+   ],
+   "Olho_FFFEF8": [
+    -0.01,
+    5.3,
+    -1.242
+   ],
+   "Ouro2_E49630": [
+    0.0,
+    2.435,
+    -0.949
+   ],
+   "Ouro_FFC640": [
+    -0.042,
+    4.049,
+    -0.716
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_22202E": [
+    0.0,
+    3.324,
+    -1.26
+   ],
+   "Vermelho_C43234": [
+    0.0,
+    1.735,
+    -1.14
+   ]
+  },
+  "min": [
+   -3.361,
+   -0.05,
+   -1.994
+  ],
+  "max": [
+   3.361,
+   7.935,
+   1.95
+  ],
+  "center": [
+   -0.0,
+   3.943,
+   -0.022
+  ],
+  "size": [
+   6.722,
+   7.985,
+   3.944
+  ],
+  "longest": 7.985,
+  "pivot": true,
+  "drawn": 607,
+  "script": "LojaCambio.py"
+ },
+ {
+  "name": "Cofrinho",
+  "triangles": 349,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_CE6870",
+   "Item_E49630",
+   "Item_ECDEB6",
+   "Item_EE9696",
+   "Item_FFC640",
+   "Item_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    -0.29,
+    1.577,
+    -0.26
+   ],
+   "Item_CE6870": [
+    -0.041,
+    1.091,
+    0.119
+   ],
+   "Item_E49630": [
+    -0.0,
+    2.26,
+    0.18
+   ],
+   "Item_ECDEB6": [
+    -0.854,
+    1.22,
+    0.672
+   ],
+   "Item_EE9696": [
+    0.0,
+    1.16,
+    0.06
+   ],
+   "Item_FFC640": [
+    -0.0,
+    2.26,
+    0.18
+   ],
+   "Item_FFFEF8": [
+    0.0,
+    1.633,
+    -0.915
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.546,
+   -0.05,
+   -1.225
+  ],
+  "max": [
+   0.976,
+   2.697,
+   1.438
+  ],
+  "center": [
+   -0.285,
+   1.324,
+   0.107
+  ],
+  "size": [
+   2.522,
+   2.747,
+   2.663
+  ],
+  "longest": 2.747,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 349,
+  "script": "LojaCambio.py"
+ },
+ {
+  "name": "FachadaCambio",
+  "triangles": 2565,
+  "limit": 3000,
+  "parts": [
+   "ContornoEn_E49630",
+   "ContornoPt_E49630",
+   "Creme_ECDEB6",
+   "NomeEn_FFF2C4",
+   "NomePt_FFF2C4",
+   "Nota_A2CA94",
+   "Olho_FFFEF8",
+   "Ouro2_E49630",
+   "Ouro_FFC640",
+   "Parede_7EAA7A",
+   "Pivot",
+   "Porco2_CE6870",
+   "Porco_EE9696",
+   "Tinta_22202E",
+   "Verde2_1A5C48",
+   "Verde_288662",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "ContornoEn_E49630": [
+    -0.01,
+    11.684,
+    -3.09
+   ],
+   "ContornoPt_E49630": [
+    0.014,
+    11.684,
+    -3.09
+   ],
+   "Creme_ECDEB6": [
+    0.0,
+    11.805,
+    -1.965
+   ],
+   "NomeEn_FFF2C4": [
+    -0.003,
+    11.682,
+    -3.2
+   ],
+   "NomePt_FFF2C4": [
+    0.012,
+    11.682,
+    -3.2
+   ],
+   "Nota_A2CA94": [
+    0.0,
+    5.748,
+    -1.687
+   ],
+   "Olho_FFFEF8": [
+    -0.008,
+    11.807,
+    -3.38
+   ],
+   "Ouro2_E49630": [
+    -0.12,
+    6.55,
+    -1.798
+   ],
+   "Ouro_FFC640": [
+    0.0,
+    6.627,
+    -1.37
+   ],
+   "Parede_7EAA7A": [
+    0.0,
+    6.45,
+    0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porco2_CE6870": [
+    -11.091,
+    1.739,
+    -1.851
+   ],
+   "Porco_EE9696": [
+    -11.011,
+    2.582,
+    -1.102
+   ],
+   "Tinta_22202E": [
+    -0.22,
+    7.429,
+    -2.269
+   ],
+   "Verde2_1A5C48": [
+    0.0,
+    6.49,
+    -1.68
+   ],
+   "Verde_288662": [
+    0.0,
+    6.695,
+    -1.085
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.42
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.41
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.02
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 2616,
+  "languages": {
+   "En": 264,
+   "Pt": 398
+  },
+  "script": "LojaCambio.py"
+ },
+ {
+  "name": "MaquinaMoedas",
+  "triangles": 600,
+  "limit": 600,
+  "parts": [
+   "Creme_ECDEB6",
+   "Olho_FFFEF8",
+   "Ouro2_E49630",
+   "Ouro_FFC640",
+   "Pivot",
+   "Tinta_22202E",
+   "Vermelho_C43234",
+   "Vidro_D8EEF4_Glass"
+  ],
+  "part_centers": {
+   "Creme_ECDEB6": [
+    0.0,
+    3.716,
+    -1.32
+   ],
+   "Olho_FFFEF8": [
+    -0.033,
+    5.958,
+    -1.197
+   ],
+   "Ouro2_E49630": [
+    0.0,
+    3.518,
+    -0.698
+   ],
+   "Ouro_FFC640": [
+    0.0,
+    4.461,
+    -0.447
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_22202E": [
+    -0.006,
+    3.377,
+    -1.435
+   ],
+   "Vermelho_C43234": [
+    0.0,
+    4.13,
+    -0.255
+   ],
+   "Vidro_D8EEF4_Glass": [
+    0.0,
+    5.655,
+    -0.304
+   ]
+  },
+  "min": [
+   -2.447,
+   -0.05,
+   -2.008
+  ],
+  "max": [
+   2.447,
+   8.5,
+   1.317
+  ],
+  "center": [
+   0.0,
+   4.225,
+   -0.346
+  ],
+  "size": [
+   4.893,
+   8.55,
+   3.325
+  ],
+  "longest": 8.55,
+  "pivot": true,
+  "drawn": 600,
+  "script": "LojaCambio.py"
+ },
+ {
+  "name": "MesaoCambio",
+  "triangles": 1206,
+  "limit": 1300,
+  "parts": [
+   "Couro2_824A2E",
+   "Couro3_543022",
+   "Couro_B0683E",
+   "Creme2_CAB488",
+   "Creme_ECDEB6",
+   "Globo_B2F0C6_Glass",
+   "Lampada_FFD684_Neon",
+   "Nota_A2CA94",
+   "Olho_FFFEF8",
+   "Ouro2_E49630",
+   "Ouro_FFC640",
+   "Pivot",
+   "Porco2_CE6870",
+   "Tinta_22202E",
+   "Verde_288662",
+   "Vermelho_C43234",
+   "Vidro_D8EEF4_Glass"
+  ],
+  "part_centers": {
+   "Couro2_824A2E": [
+    0.0,
+    1.975,
+    14.935
+   ],
+   "Couro3_543022": [
+    0.0,
+    0.21,
+    15.0
+   ],
+   "Couro_B0683E": [
+    0.0,
+    1.575,
+    15.0
+   ],
+   "Creme2_CAB488": [
+    -0.167,
+    2.058,
+    14.743
+   ],
+   "Creme_ECDEB6": [
+    -3.05,
+    2.16,
+    13.245
+   ],
+   "Globo_B2F0C6_Glass": [
+    -3.9,
+    4.807,
+    15.15
+   ],
+   "Lampada_FFD684_Neon": [
+    -3.9,
+    4.66,
+    15.13
+   ],
+   "Nota_A2CA94": [
+    -2.922,
+    2.955,
+    14.667
+   ],
+   "Olho_FFFEF8": [
+    -0.0,
+    2.025,
+    12.97
+   ],
+   "Ouro2_E49630": [
+    0.207,
+    3.06,
+    14.121
+   ],
+   "Ouro_FFC640": [
+    -0.151,
+    4.033,
+    14.427
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porco2_CE6870": [
+    -2.607,
+    2.201,
+    13.23
+   ],
+   "Tinta_22202E": [
+    1.533,
+    3.53,
+    13.92
+   ],
+   "Verde_288662": [
+    -2.779,
+    3.623,
+    15.835
+   ],
+   "Vermelho_C43234": [
+    -3.05,
+    2.42,
+    13.28
+   ],
+   "Vidro_D8EEF4_Glass": [
+    3.15,
+    4.83,
+    14.9
+   ]
+  },
+  "min": [
+   -4.88,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   4.88,
+   6.505,
+   16.74
+  ],
+  "center": [
+   0.0,
+   3.228,
+   8.345
+  ],
+  "size": [
+   9.76,
+   6.555,
+   16.79
+  ],
+  "longest": 16.79,
+  "pivot": true,
+  "drawn": 1226,
+  "script": "LojaCambio.py"
+ },
+ {
+  "name": "MoedaGigante",
+  "triangles": 349,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_C43234",
+   "Item_E49630",
+   "Item_ECDEB6",
+   "Item_FFC640",
+   "Item_FFF4BE_Neon",
+   "Item_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    0.0,
+    1.326,
+    -0.29
+   ],
+   "Item_C43234": [
+    -0.015,
+    1.098,
+    -0.061
+   ],
+   "Item_E49630": [
+    0.0,
+    1.249,
+    -0.0
+   ],
+   "Item_ECDEB6": [
+    -0.034,
+    0.983,
+    -0.282
+   ],
+   "Item_FFC640": [
+    0.005,
+    1.476,
+    -0.076
+   ],
+   "Item_FFF4BE_Neon": [
+    -0.98,
+    2.42,
+    -0.45
+   ],
+   "Item_FFFEF8": [
+    -0.008,
+    1.507,
+    -0.282
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.43,
+   -0.05,
+   -0.502
+  ],
+  "max": [
+   1.412,
+   2.68,
+   0.27
+  ],
+  "center": [
+   -0.009,
+   1.315,
+   -0.116
+  ],
+  "size": [
+   2.842,
+   2.73,
+   0.772
+  ],
+  "longest": 2.842,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 349,
+  "script": "LojaCambio.py"
+ },
+ {
+  "name": "SalaCambio",
+  "triangles": 4623,
+  "limit": 4800,
+  "parts": [
+   "Aco_B2C4BA",
+   "Couro_B0683E",
+   "Creme2_CAB488",
+   "Creme_ECDEB6",
+   "Globo_FFEECE_Glass",
+   "Lampada_FFD684_Neon",
+   "Olho_FFFEF8",
+   "Ouro2_E49630",
+   "Ouro_FFC640",
+   "Papel2_7EAA7A",
+   "Papel3_A2CA94",
+   "Papel_5C8462",
+   "Piso2_709682",
+   "Piso_CEC096",
+   "Pivot",
+   "Porco2_CE6870",
+   "Porco_EE9696",
+   "Tinta_22202E",
+   "Verde2_1A5C48",
+   "Verde_288662",
+   "Vermelho_C43234"
+  ],
+  "part_centers": {
+   "Aco_B2C4BA": [
+    -16.5,
+    4.275,
+    7.892
+   ],
+   "Couro_B0683E": [
+    0.061,
+    5.09,
+    12.379
+   ],
+   "Creme2_CAB488": [
+    -0.166,
+    4.415,
+    17.08
+   ],
+   "Creme_ECDEB6": [
+    -0.047,
+    5.345,
+    15.178
+   ],
+   "Globo_FFEECE_Glass": [
+    0.027,
+    9.82,
+    9.774
+   ],
+   "Lampada_FFD684_Neon": [
+    0.018,
+    9.99,
+    9.774
+   ],
+   "Olho_FFFEF8": [
+    -0.02,
+    4.228,
+    16.452
+   ],
+   "Ouro2_E49630": [
+    0.0,
+    5.995,
+    13.8
+   ],
+   "Ouro_FFC640": [
+    0.0,
+    5.642,
+    13.8
+   ],
+   "Papel2_7EAA7A": [
+    0.0,
+    7.739,
+    13.8
+   ],
+   "Papel3_A2CA94": [
+    0.0,
+    7.739,
+    13.925
+   ],
+   "Papel_5C8462": [
+    0.0,
+    6.0,
+    12.64
+   ],
+   "Piso2_709682": [
+    0.0,
+    6.028,
+    13.8
+   ],
+   "Piso_CEC096": [
+    0.0,
+    0.03,
+    13.6
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porco2_CE6870": [
+    0.304,
+    5.01,
+    16.934
+   ],
+   "Porco_EE9696": [
+    -5.336,
+    5.27,
+    21.559
+   ],
+   "Tinta_22202E": [
+    -0.055,
+    5.46,
+    14.61
+   ],
+   "Verde2_1A5C48": [
+    0.0,
+    5.45,
+    13.8
+   ],
+   "Verde_288662": [
+    0.0,
+    5.98,
+    13.8
+   ],
+   "Vermelho_C43234": [
+    -0.144,
+    5.395,
+    14.969
+   ]
+  },
+  "min": [
+   -17.0,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   17.0,
+   12.0,
+   27.0
+  ],
+  "center": [
+   0.0,
+   5.975,
+   13.475
+  ],
+  "size": [
+   34.0,
+   12.05,
+   27.05
+  ],
+  "longest": 34.0,
+  "pivot": true,
+  "drawn": 4740,
+  "script": "LojaCambio.py"
+ },
+ {
+  "name": "TelhadoCambio",
+  "triangles": 1434,
+  "limit": 1500,
+  "parts": [
+   "Ouro2_E49630",
+   "Ouro_FFC640",
+   "Pivot",
+   "Topo_22202E",
+   "Topo_C43234",
+   "Topo_E49630",
+   "Topo_ECDEB6",
+   "Topo_FFC640",
+   "Topo_FFFEF8"
+  ],
+  "part_centers": {
+   "Ouro2_E49630": [
+    -2.238,
+    3.595,
+    -1.282
+   ],
+   "Ouro_FFC640": [
+    -2.238,
+    3.741,
+    -1.309
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Topo_22202E": [
+    0.876,
+    12.647,
+    -1.554
+   ],
+   "Topo_C43234": [
+    0.915,
+    12.42,
+    -1.47
+   ],
+   "Topo_E49630": [
+    1.404,
+    11.306,
+    -0.95
+   ],
+   "Topo_ECDEB6": [
+    0.774,
+    11.73,
+    -1.556
+   ],
+   "Topo_FFC640": [
+    1.156,
+    11.548,
+    -0.95
+   ],
+   "Topo_FFFEF8": [
+    0.858,
+    13.132,
+    -1.593
+   ]
+  },
+  "min": [
+   -10.247,
+   -0.092,
+   -6.768
+  ],
+  "max": [
+   5.771,
+   15.857,
+   4.15
+  ],
+  "center": [
+   -2.238,
+   7.882,
+   -1.309
+  ],
+  "size": [
+   16.018,
+   15.949,
+   10.917
+  ],
+  "longest": 16.018,
+  "pivot": true,
+  "spin_axes": {
+   "Topo": {
+    "point": [
+     1.4,
+     7.32,
+     -0.95
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 1456,
+  "script": "LojaCambio.py"
+ },
+ {
+  "name": "VivoCambio",
+  "triangles": 499,
+  "limit": 700,
+  "parts": [
+   "Moeda_22202E",
+   "Moeda_C43234",
+   "Moeda_CECED6",
+   "Moeda_E49630",
+   "Moeda_ECDEB6",
+   "Moeda_FFC640",
+   "Moeda_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Moeda_22202E": [
+    0.0,
+    8.716,
+    25.214
+   ],
+   "Moeda_C43234": [
+    0.0,
+    8.4,
+    25.394
+   ],
+   "Moeda_CECED6": [
+    0.0,
+    9.18,
+    25.376
+   ],
+   "Moeda_E49630": [
+    0.0,
+    8.8,
+    25.2
+   ],
+   "Moeda_ECDEB6": [
+    -0.054,
+    8.18,
+    25.024
+   ],
+   "Moeda_FFC640": [
+    0.0,
+    8.8,
+    25.2
+   ],
+   "Moeda_FFFEF8": [
+    -0.008,
+    8.951,
+    25.222
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.7,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   1.7,
+   10.5,
+   25.439
+  ],
+  "center": [
+   0.0,
+   5.225,
+   12.695
+  ],
+  "size": [
+   3.4,
+   10.55,
+   25.489
+  ],
+  "longest": 25.489,
+  "pivot": true,
+  "spin_axes": {
+   "Moeda": {
+    "point": [
+     0.0,
+     8.8,
+     25.2
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 515,
+  "script": "LojaCambio.py"
  }
 ]

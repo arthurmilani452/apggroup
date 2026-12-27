@@ -861,7 +861,7 @@ def mostrador(k):
     k.faces("Ouro", OURO, [[(*f[i], .0), (*f[(i + 1) % n], .0), (*d[(i + 1) % n], .16), (*d[i], .16)] for i in range(n)])
     k.faces("Vinho2", VINHO2, [[(*d[i], .14), (*d[(i + 1) % n], .14), (*d[(i + 1) % n], .02), (*d[i], .02)] for i in range(n)])
     k.decal("Creme", CREME, d, z=.02)
-    k.decal("Vidro", VIDRO, d, z=.13, mat=GLASS)
+    k.faces("Globo", VIDRO, [[(*d[i], .13), (*d[(i + 1) % n], .13), (0, 0, .25)] for i in range(n)], GLASS)  # estufado, como o dos rádios de antigamente
     # a escala das estações, atrás do vidro
     for i in range(7):
         k.decal("Tinta", TINTA, rect(.05, .2 if i % 3 else .28, -.96 + .32 * i, -.5), z=.065)
@@ -963,8 +963,8 @@ def piano():
     """O piano banguela: as teclas são dentes (um de ouro e um que caiu), os dois castiçais são os olhos e o rabo do rato sai pelo buraco."""
     m = nk.movel("PianoVelho", LOJA)
     F = rua(m)
-    corpo = nk.canto_vivo([(-3.8, -1.95), (3.8, -1.95), (3.8, .3), (-3.8, .3)], [0, 0, .5, .5], [0, 0, 2, 2])
-    tras = lambda x, z: z < -1.9  # noqa: E731
+    corpo = nk.canto_vivo([(-3.8, -1.8), (3.8, -1.8), (3.8, .3), (-3.8, .3)], [0, 0, .5, .5], [0, 0, 2, 2])
+    tras = lambda x, z: z < -1.75  # noqa: E731
     volta(F, "Nogueira3", NOG3, corpo, [(0, 0), (0, 5.85), (-.2, 6.05), (-.1, 6.3)], abre=tras)
     F.flat("Nogueira3", NOG3, encolhe(corpo, -.1), y=6.3)
     F.at((0, 0, .3)).decal("Nogueira2", NOG2, soft(rect(5.4, 1.25, 0, 1.48), .3, 1), z=.03)
@@ -994,7 +994,7 @@ def piano():
     for l in (-1, 1):
         q.decal("Olho", OLHO, oval(.13, .15, 7, l * .16, 3.3), z=.4)
         q.decal("Tinta", TINTA, oval(.06, .08, 5, l * .16 - .02, 3.27), z=.42)
-    rabo(q, [(.05, 3.0, .6), (.02, 3.02, 1.7), (.12, 2.5, 2.05), (-.1, 1.95, 1.9)], r=.12)
+    rabo(q, [(.05, 3.0, .6), (.02, 3.02, 1.66), (.12, 2.5, 1.9), (-.1, 1.95, 1.8)], r=.12)
     # a tampa levantada (o lábio de cima) e a partitura
     F.tube("Nogueira2", NOG2, [(-3.35, 4.1, .3), (0, 4.0, .42), (3.35, 4.1, .3)], [.22, .28, .22], seg=4, caps=0)
     p = F.at((0, 5.05, .36), (-8, 0, -4))
