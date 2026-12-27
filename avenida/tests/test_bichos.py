@@ -35,7 +35,10 @@ KINDS = {
         "anda1": [["Walk", 0.05, 1]], "anda2": [["Walk", 0.3, 1]], "anda3": [["Walk", 0.55, 1]], "anda4": [["Walk", 0.8, 1]], "belisca1": [["Walk", 0.1, 0], ["Stop", 0.155, 1]],
         "belisca2": [["Walk", 0.1, 0], ["Stop", 2.55, 1]], "ameaca1": [["Walk", 0.1, 0], ["Threat", 0.185, 1]], "ameaca2": [["Walk", 0.6, 1], ["Threat", 0.37, 1]],
         "vira1": [["Walk", 0.1, 0], ["Spin", 0.02, 1]], "vira2": [["Walk", 0.35, 0], ["Spin", 0.3, 1]], "vira3": [["Walk", 0.75, 1], ["Spin", 0.56, 1]],
-        "vira4": [["Walk", 0.1, 0], ["Spin", 0.8, 1]]}),
+        "vira4": [["Walk", 0.1, 0], ["Spin", 0.8, 1]],
+        # a pata presa onde pisou e o corpo no limite do que ele anda sem ela (CritterMoves.Tread)
+        **{f"presa{i}{lado}": [["Walk", t, 1], ["Tread", x, z]] for i, t in enumerate((0.05, 0.3, 0.55, 0.8), 1)
+           for lado, x, z in (("E", -0.13, 0), ("D", 0.13, 0), ("T", 0, 0.15), ("F", 0, -0.15))}}),
     "Cachorro": ("Cachorro", {
         "anda1": [["Walk", 0.1, 1]], "anda2": [["Walk", 0.6, 1]], "trota1": [["Trot", 0.05, 1]], "trota2": [["Trot", 0.3, 1]], "trota3": [["Trot", 0.7, 1]], "corre1": [["Trot", 0.1, 2]],
         "corre2": [["Trot", 0.4, 2]], "corre3": [["Trot", 0.75, 2]], "sentando": [["Sit", 0.1, 0.5]], "senta": [["Sit", 0.1, 1]], "hein": [["Sit", 4.9, 1]],
@@ -60,7 +63,9 @@ AIR = {"Fly", "Glide"}  # nestes estados ele está no ar: a asa pode descer mais
 HEADS = {"Pombo": ("Cabeca", ["44528A"]), "Caranguejo": ("Corpo", ["EE4B2E"]), "Cachorro": ("Cabeca", ["FFF1DA", "55352B"]), "Gato": ("Cabeca", ["353349"])}
 FLOCKS = {"Pombo", "Caranguejo"}  # os que vêm em bando não pesam mais que os de hoje
 RAYS = 12000  # com 4.000 raios o acaso sozinho já mexia uns 5 no total, perto demais do limite de 32
-LEGS = {"Gato": ("Corpo", "Pata")}  # as pernas de uma peça só: (de onde saem, o começo do rótulo delas)
+# o quanto a ponta aberta de uma peça pode aparecer fora das outras (stud): a de pata, asa, cauda; e a beirada solta de propósito da cabeça e do corpo
+# (a pálpebra, a sobrancelha), que no golfinho, de 9,6 studs, é maior
+OPEN, RIM = 0.04, {"Golfinho": 0.08}
 
 
 def bichos():
@@ -189,37 +194,74 @@ def test_no_hole_in_the_real_poses(kind, game):
         assert total > 0.825 * RAYS and len(back) <= 0.008 * total, f"{kind} {name}: {len(back)} de {total} raios no verso: {back[:12]}"
 
 
-@pytest.mark.parametrize("kind", sorted(LEGS))
-def test_legs_never_leave_the_body(kind, game):
-    """A perna de uma peça só corre por dentro do corpo: em pose nenhuma a ponta de cima dela fica de fora (a beirada, no máximo 0,04 stud)."""
-    bichos()  # o mathutils vem com o bpy
-    import hidden
-    from mathutils import Matrix, Vector
+def pieces(m):
+    """[ (rótulo, os triângulos, os pontos das beiradas abertas) ] de cada pedaço ligado da malha."""
+    import numpy as np
 
-    look = game[0][kind]
-    m = feito(look["Model"])
-    boss, start = LEGS[kind]
-    legs = {}
-    for label in labels(look["Model"]):
-        if label.startswith(start):
-            pts = points(m, label)
-            top = max(p.y for p in pts)
-            legs[label] = [p for p in pts if p.y > top - 0.045]
-    assert len(legs) >= 4
-    way = Vector((0.31, 0.83, 0.47)).normalized()
+    by, out = {}, []
+    for g in m.groups.values():
+        if g["label"] != "Pivot":
+            by.setdefault(g["label"], []).extend([tuple(round(c, 5) for c in v.co) for v in f.verts] for f in g["bm"].faces)
+    for label, faces in by.items():
+        boss = {}
+
+        def find(v):
+            while boss.setdefault(v, v) != v:
+                v = boss[v]
+            return v
+        for f in faces:
+            for v in f[1:]:
+                boss[find(v)] = find(f[0])
+        lots = {}
+        for f in faces:
+            lots.setdefault(find(f[0]), []).append(f)
+        for lot in lots.values():
+            edges = {}
+            for f in lot:
+                for i in range(len(f)):
+                    e = frozenset((f[i], f[(i + 1) % len(f)]))
+                    edges[e] = edges.get(e, 0) + 1
+            rim = sorted({v for e, n in edges.items() if n == 1 for v in e})
+            out.append((label, np.array([(f[0], f[i], f[i + 1]) for f in lot for i in range(1, len(f) - 1)], float), np.array(rim, float).reshape(-1, 3)))
+    return out
+
+
+def outside(pts, tri):
+    """Os pontos que estão fora das peças `tri` (o número de voltas da malha em torno do ponto, que não liga para uma casca aberta) e a distância até elas."""
+    import numpy as np
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    a, b, c = (tri[None, :, i] - pts[:, None] for i in range(3))
+    la, lb, lc = (np.linalg.norm(x, axis=2) for x in (a, b, c))
+
+    def dot(u, v):
+        return np.einsum("ijk,ijk->ij", u, v)
+    turns = np.arctan2(dot(a, np.cross(b, c)), la * lb * lc + dot(a, b) * lc + dot(b, c) * la + dot(c, a) * lb).sum(1) / (2 * np.pi)
+    tree = BVHTree.FromPolygons([Vector(v) for t in tri for v in t], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(tri))])
+    return [(tree.find_nearest(Vector(p))[3], p) for p in pts[np.abs(turns) < 0.5]]
+
+
+@pytest.mark.parametrize("kind", sorted(KINDS))
+def test_open_ends_stay_buried(kind, game):
+    """A raiz de uma pata, de uma asa ou de uma cauda é aberta, porque fica enterrada no corpo: em pose nenhuma ela sai dele (vista de trás, a pata parecia
+    solta e por dentro dela se via o vazio)."""
+    bichos()  # o mathutils vem com o bpy
+    import numpy as np
+
+    lots = pieces(feito(game[0][kind]["Model"]))
+    assert sum(len(rim) > 0 for _, _, rim in lots) > 2, kind
     for name in KINDS[kind][1]:
-        frame = {label: matrix(v) for label, v in game[1][kind, name].items()}
-        soup = hidden.Soup([tuple(frame.get(boss, Matrix()) @ v.co for v in (f.verts[0], f.verts[i], f.verts[i + 1]))
-                            for g in m.groups.values() if g["label"] == boss for f in g["bm"].faces for i in range(1, len(f.verts) - 1)])
-        for label, pts in legs.items():
-            for p in pts:
-                p = frame[label] @ p
-                # dentro de uma casca fechada, um raio sai uma vez a mais do que entra
-                inside, at = 0, p.copy()
-                while (hit := soup.tree.ray_cast(at, way))[0] is not None:
-                    inside += 1 if soup.normals[hit[2]].dot(way) > 0 else -1
-                    at = hit[0] + way * 1e-5
-                assert inside > 0 or soup.tree.find_nearest(p)[3] < 0.04, (kind, name, label, tuple(p))
+        frame = {label: np.array(matrix(v)) for label, v in game[1][kind, name].items()}
+
+        def put(label, pts):
+            return pts.reshape(-1, 3) @ frame[label][:3, :3].T + frame[label][:3, 3] if label in frame else pts.reshape(-1, 3)
+        posed = [(label, put(label, tri).reshape(-1, 3, 3), put(label, rim)) for label, tri, rim in lots]
+        for i, (label, _, rim) in enumerate(posed):
+            if len(rim):
+                limit = RIM.get(kind, 0.055) if label in ("Corpo", "Cabeca") else OPEN
+                out = [(round(d, 3), tuple(p.round(2))) for d, p in outside(rim, np.concatenate([t for j, (_, t, _) in enumerate(posed) if j != i])) if d > limit]
+                assert not out, f"{kind} {name}: {label} fora do corpo em {len(out)} pontos, {max(out)}"
 
 
 @pytest.mark.parametrize("kind", sorted(HEADS))

@@ -4,7 +4,8 @@
 	  lune run avenida/tools/preview/bichos.luau <pedidos.json> <saída.json>      (da pasta do repositório)
 
 	pedidos = [ { kind, acts = [ [estado, t, speed], ... ], fat } ]: os estados de um pedido vão um por cima do outro (parado, o pombo é um Walk e um Peck);
-	fat = o gordo do bando (look.Fat): as peças dele saem esticadas (a rotação vem com o tamanho dentro).
+	fat = o gordo do bando (look.Fat): as peças dele saem esticadas (a rotação vem com o tamanho dentro). [ "Tread", x, z, giro ] = o CritterMoves.Tread do
+	caranguejo: as patas pisam e o corpo anda isso, com elas presas no chão.
 	saída = { looks = Config.CritterLook, frames = [ { ["<rótulo>"] = os 12 números do CFrame (x, y, z e a rotação por linha), no quadro do modelo } ],
 	stride = { ["<bicho>"] = { ["<estado>"] = studs } } }
 ]]
@@ -44,7 +45,14 @@ for _, row in serde.decode("json", fs.readFile(process.args[1])) do
 		pose[j.Label] = CFrame.new()
 	end
 	for _, act in row.acts do
-		CM.Pose(row.kind, act[1], act[2], act[3] or 0, pose)
+		if act[1] == "Tread" then
+			-- as patas pisam onde estão e o caranguejo sai de cima delas: x, z e giro (a pata presa no limite, como quando ele raspa na beira da areia)
+			local c = {}
+			CM.Tread(c, 0, 0, 0, 1, pose)
+			CM.Tread(c, act[2], act[3], act[4] or 0, 0.001, pose)
+		else
+			CM.Pose(row.kind, act[1], act[2], act[3] or 0, pose)
+		end
 	end
 	local frame = {}
 	for _, j in joints do

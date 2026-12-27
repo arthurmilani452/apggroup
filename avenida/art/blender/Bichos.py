@@ -270,13 +270,15 @@ def caranguejo():
             fio.append(tuple(p_ + Vector((0, 0, -0.03))))
         membro(q, "Corpo", fio, [(0.035, 0.045), (0.05, 0.072), (0.045, 0.06), (0.024, 0.028)], CREME, n=5, bico=(s * 0.4, 0.645, fio[-1][2] + 0.03))
 
-    # as patas: do casco ao joelho e daí ao chão, em leque
-    for i, (z, dz) in enumerate(((-0.1, -0.13), (0.12, 0.05), (0.31, 0.24))):
+    # as patas: de baixo do casco ao joelho e daí ao chão, em leque. A raiz (x, y) começa lá dentro do corpo, na linha da pata: presa no chão, a pata desliza até 0,2
+    # para fora e gira no ombro, e a raiz curta aparecia atrás, onde o casco é estreito. Fina no ombro e grossa na coxa, como a de um siri
+    for i, (z, dz, raiz, ombro) in enumerate(((-0.1, -0.13, (0.27, 0.47), (0.55, 0.385)), (0.12, 0.05, (0.24, 0.46), (0.53, 0.38)), (0.31, 0.24, (0.17, 0.43), (0.46, 0.34)))):
         for s, lado in ((-1, "E"), (1, "D")):
             label = f"Pata{i + 1}{lado}"
             m.junta(label, (s * 0.56, 0.42, z), None, (0, 0, 1))
-            membro(q, label, [(s * 0.4, 0.4, z - 0.1 * dz), (s * 0.86, 0.6, z + 0.45 * dz), (s * 0.99, 0.5, z + 0.65 * dz), (s * 1.09, 0.2, z + 0.9 * dz)],
-                   [0.08, 0.105, 0.095, 0.065], PATA, n=5, bico=(s * 1.12, 0, z + dz))
+            dentro = [(s * x, y, z - (1 - x / 0.56) * dz) for x, y in (raiz, ombro)]
+            membro(q, label, dentro + [(s * 0.91, 0.6, z + 0.52 * dz), (s * 1.02, 0.49, z + 0.7 * dz), (s * 1.1, 0.2, z + 0.92 * dz)],
+                   [0.05, 0.062, 0.112, 0.097, 0.065], PATA, n=5, bico=(s * 1.12, 0, z + dz))
 
     # as garras: o braço, a palma gorda com o dedo de baixo, e o dedo de cima, que abre
     for s, lado, g in ((-1, "E", 0.92), (1, "D", 1.3)):
@@ -285,7 +287,7 @@ def caranguejo():
         def p(x, y, z):
             return tuple(ombro + Vector((s * x, y, z)) * g)
         m.junta("Garra" + lado, tuple(ombro), "Corpo")
-        membro(q, "Garra" + lado, [p(-0.16, -0.05, 0.1), p(0.2, 0.02, -0.06), p(0.27, 0.12, -0.2)], [0.095 * g, 0.1 * g, 0.075 * g], GARRA, n=6)
+        membro(q, "Garra" + lado, [p(-0.34, 0.0, 0.07), p(0.2, 0.02, -0.06), p(0.275, 0.13, -0.27)], [0.07 * g, 0.1 * g, 0.075 * g], GARRA, n=6)
         membro(q, "Garra" + lado, [p(0.28, 0.13, -0.26), p(0.27, 0.18, -0.42), p(0.23, 0.13, -0.6), p(0.17, 0.09, -0.74)],
                [(0.15 * g, 0.16 * g), (0.18 * g, 0.24 * g), (0.14 * g, 0.155 * g), (0.09 * g, 0.09 * g)], GARRA, n=7, bico=p(0.04, 0.19, -0.92), raiz=p(0.29, 0.1, -0.17))
         m.junta("Dedo" + lado, p(0.24, 0.33, -0.5), "Garra" + lado)
