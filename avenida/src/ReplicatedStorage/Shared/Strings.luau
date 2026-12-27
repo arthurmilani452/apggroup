@@ -1127,8 +1127,8 @@ return {
 		NEIGHBOR_BACK = "{name} invadiu a sua casa! Nada seu sumiu, mas... vai deixar barato?",
 		NEIGHBOR_BACK_MORE = "{name} e mais {n} invadiram a sua casa! Nada seu sumiu, mas... vai deixar barato?",
 		NEIGHBOR_NOTE = "INVADIRAM A SUA CASA!",
-		NEIGHBOR_NOTE_WHO = "Foi {name}. Nada sumiu!",
-		NEIGHBOR_NOTE_MORE = "{name} e mais {n}. Nada sumiu!",
+		NEIGHBOR_NOTE_WHO = "Nada sumiu! Foi {name}",
+		NEIGHBOR_NOTE_MORE = "Nada sumiu! {name} +{n}",
 		-- a nota rápida (o cartãozinho de 5 estrelas, uma vez na vida)
 		RATE_ASK = "TÁ GOSTANDO?",
 		RATE_THANKS = "VALEU!",
@@ -2659,8 +2659,8 @@ return {
 		NEIGHBOR_BACK = "{name} raided your house! You lost nothing, but... will you let it slide?",
 		NEIGHBOR_BACK_MORE = "{name} and {n} more raided your house! You lost nothing, but... will you let it slide?",
 		NEIGHBOR_NOTE = "YOUR HOUSE GOT RAIDED!",
-		NEIGHBOR_NOTE_WHO = "It was {name}. Nothing lost!",
-		NEIGHBOR_NOTE_MORE = "{name} and {n} more. Nothing lost!",
+		NEIGHBOR_NOTE_WHO = "All safe! It was {name}",
+		NEIGHBOR_NOTE_MORE = "All safe! {name} +{n}",
 		-- a nota rápida (o cartãozinho de 5 estrelas, uma vez na vida)
 		RATE_ASK = "HAVING FUN?",
 		RATE_THANKS = "THANKS!",

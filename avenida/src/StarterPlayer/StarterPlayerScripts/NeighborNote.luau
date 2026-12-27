@@ -18,6 +18,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local NeighborNote = {}
 
 local CARD_FIRST = 20 -- s de tela livre: se nenhum cartão veio até aqui, é o aviso pequeno que conta
+local LONG = 14 -- nome mais comprido que isto é cortado na linha: no cartão pequeno do celular ele encolheria a letra até sumir
 
 type Note = (Instance, number, number) -> ()
 
@@ -27,6 +28,11 @@ local waiting = false
 
 local function args(list: { { Id: number, Name: string } }): { [string]: any }
 	return { name = list[1].Name, n = #list - 1 }
+end
+
+local function short(name: string): string
+	local count = utf8.len(name)
+	return if count and count > LONG then string.sub(name, 1, (utf8.offset(name, LONG) :: number) - 1) .. "…" else name
 end
 
 function NeighborNote.Line(other: (() -> Note?)?): Note?
@@ -39,6 +45,8 @@ function NeighborNote.Line(other: (() -> Note?)?): Note?
 		local plate = PanelKit.Plate(parent, "RaidNote", UI.Colors.Danger, { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall), Radius = 16, ZIndex = 4 })
 		local side = tall - 8
 		PanelKit.Face(plate, list[1].Id, UDim2.new(0, 8, 0.5, -side / 2), side, 6, side / 2)
+		local who = args(list)
+		who.name = short(who.name)
 		-- duas linhas curtas da mesma altura: no celular o cartão encolhe, e um nome comprido ainda tem de dar para ler
 		local function line(name: string, text: string, top: number, props: { [string]: any })
 			props.Name, props.Text, props.Parent = name, text, plate
@@ -47,7 +55,7 @@ function NeighborNote.Line(other: (() -> Note?)?): Note?
 			UI.label(props)
 		end
 		line("What", Locale.T("NEIGHBOR_NOTE"), 0.05, { Font = UI.TitleFont, StrokeThickness = 3 })
-		line("Who", Locale.T(if #list == 1 then "NEIGHBOR_NOTE_WHO" else "NEIGHBOR_NOTE_MORE", args(list)), 0.5, { TextColor3 = UI.Colors.Paper, StrokeThickness = 2.5 })
+		line("Who", Locale.T(if #list == 1 then "NEIGHBOR_NOTE_WHO" else "NEIGHBOR_NOTE_MORE", who), 0.5, { TextColor3 = UI.Colors.Paper, StrokeThickness = 2.5 })
 	end
 end
 
