@@ -362,13 +362,24 @@ function PedClips.Name(id: string, kind: string): string
 	return "Ped" .. id .. KINDS[kind]
 end
 
+-- os quadros só são feitos na primeira vez que alguém toca o clipe (BodyClips.Tracks), como os das armas: quem nunca passa por uma zona não paga por ela.
+-- Sem o Cook do ClipRig.Lazy: ninguém põe o povo da rua na fila do ClipCook, e a pessoa ficaria muda
 local function bake(length: number, count: number, priority: number, fade: V, looped: boolean, fn: (number) -> Pose): any
-	local keys = {}
-	for k = 0, count do
-		local u = k / count
-		table.insert(keys, { T = length * u, Ease = "Spline", Pose = fn(if looped and k == count then 0 else u) })
-	end
-	return { Length = length, Looped = looped, Priority = priority, In = fade[1], Out = fade[2], Keys = keys }
+	return {
+		Length = length,
+		Looped = looped,
+		Priority = priority,
+		In = fade[1],
+		Out = fade[2],
+		Make = function(): any
+			local keys = {}
+			for k = 0, count do
+				local u = k / count
+				table.insert(keys, { T = length * u, Ease = "Spline", Pose = fn(if looped and k == count then 0 else u) })
+			end
+			return keys
+		end,
+	}
 end
 
 -- o pulo do susto: encolhe, voa de braços e pernas abertos e cai correndo
