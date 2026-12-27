@@ -419,9 +419,9 @@ def boitata():
     rows = [((-3.0, 12, 0.0), 0.4), ((-3.9, 12.5, 0.75), 0.42), ((-4.2, 12.5, 0.0), 0.46), ((-5.2, 13, 0.55), 0.46), ((-5.4, 13, 1.5), 0.44), ((-6.4, 12.6, 0.0), 0.48), ((-6.4, 12.4, 1.1), 0.46)]
     spots(top, h, "Placa", ash, [(p, r, dict(way=(0, -1, 0))) for p, r in rows], sides=6, dome=1.5, out=0.09, wide=1.1)
     # a língua partida
-    top.tube("Lingua", c(255, 70, 90), curve([(-2.2, 8.5, 0), (-1.2, 8.44, 0), (-0.4, 8.6, 0)], n=2), [0.17, 0.17, 0.16, 0.14, 0.12], segments=6, cap_rings=1)
-    for s in SIDES:
-        top.tube("Lingua", c(255, 70, 90), curve([(-0.45, 8.6, 0), (0.0, 8.68, 0.16 * s), (0.4, 8.56, 0.38 * s)], n=2), [0.12, 0.1, 0.09, 0.06, 0.03], segments=4, cap_rings=1)
+    top.tube("Lingua", c(255, 70, 90), curve([(-2.2, 8.5, 0), (-1.25, 8.52, 0), (-0.78, 8.08, 0)], n=2), [0.18, 0.2, 0.2, 0.18, 0.15], segments=6, cap_rings=1)
+    for s in SIDES:  # pendurada: de frente, quem corre vê as duas pontas
+        top.tube("Lingua", c(255, 70, 90), curve([(-0.8, 8.14, 0.02 * s), (-0.64, 7.8, 0.16 * s), (-0.44, 7.5, 0.42 * s)], n=2), [0.15, 0.13, 0.11, 0.08, 0.03], segments=4, cap_rings=1)
     # a crista de labaredas, em leque
     for k, (deg, tall, w) in enumerate(((0, 5.0, 0.95), (24, 4.5, 0.85), (-24, 4.5, 0.85), (48, 3.7, 0.78), (-48, 3.7, 0.78), (72, 2.9, 0.66), (-72, 2.9, 0.66))):
         q = math.radians(deg)
@@ -670,7 +670,7 @@ def dragao():
     for x, z in toes:
         a.ball((x, 0.62, z), (0.8, 0.64, 0.42), k=0.09)
     a.slice((0, 0.03, 0), (0, -1, 0))
-    limbs(m, a, 294, purple, regions=[(deep, "", lambda q: 2.2 - q[..., 0] + 0.2 * np.sin(4 * q[..., 2])), (deep, "", lambda q: q[..., 1] + 0.7 * q[..., 0] - 1.55 - 0.3 * np.sin(1.9 * q[..., 0]))])
+    limbs(m, a, 286, purple, regions=[(deep, "", lambda q: 2.2 - q[..., 0] + 0.2 * np.sin(4 * q[..., 2])), (deep, "", lambda q: q[..., 1] + 0.7 * q[..., 0] - 1.55 - 0.3 * np.sin(1.9 * q[..., 0]))])
     for s in SIDES:
         for x, z in toes:
             claw(m, gold, (x + 0.62, 0.72, s * z), 1.05, 0.25, way=(1, -0.3, 0.04 * s), hook=0.5, **METAL)
@@ -703,7 +703,7 @@ def dragao():
         for u, v in list(zip(tips, tips[1:])) + [(tips[-1], low)]:
             for color, span, rows in ((deep, (0.12, 0.52), 2), (pink, (0.52, 1.0), 3)):
                 m.add(label, color, shape_membrane, None, "", root=at(*wrist), a=at(*u), b=at(*v), bulge=-0.35, thick=0.1, span=span, rows=rows)
-        claw(m, gold, at(-7.1, 12.7, 4.2), 1.3, 0.3, way=(0.25, 1, -0.45 * s), hook=-0.3, label=label, **METAL)
+        claw(m, gold, at(-7.1, 12.7, 4.2), 1.3, 0.3, way=(0.25, 1, -0.45 * s), hook=-0.3, label=label, segments=5, **METAL)
 
     # o corpo sentado, a barriga de estrelas e a fileira de espinhos
     b = Clay(0.5)

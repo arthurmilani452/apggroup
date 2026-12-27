@@ -29787,7 +29787,7 @@
  },
  {
   "name": "EsteiraGuarda11",
-  "triangles": 8258,
+  "triangles": 8242,
   "limit": 10600,
   "parts": [
    "Arco_0E423A",
@@ -29828,7 +29828,7 @@
     0.0
    ],
    "Fundo_0A1C1C": [
-    -4.028,
+    -2.868,
     5.834,
     0.0
    ],
@@ -29961,8 +29961,8 @@
     ]
    }
   },
-  "drawn": 9176,
-  "near": 5023,
+  "drawn": 9100,
+  "near": 4960,
   "script": "EsteirasGuarda3.py"
  },
  {
@@ -30321,7 +30321,7 @@
  },
  {
   "name": "EsteiraGuarda14",
-  "triangles": 8036,
+  "triangles": 7839,
   "limit": 10600,
   "parts": [
    "Arco_FFFFFF",
@@ -30331,7 +30331,7 @@
    "AsaE_78BEFF",
    "AsaE_FFC02C",
    "AsaE_FFFFFF",
-   "Braco_FFC02C_Metal",
+   "Bico_FFC02C_Metal",
    "Cabeca_427AE6",
    "Cabeca_78BEFF",
    "Crista_427AE6",
@@ -30353,7 +30353,7 @@
   "part_centers": {
    "Arco_FFFFFF": [
     -5.085,
-    6.472,
+    6.485,
     0.0
    ],
    "AsaD_78BEFF": [
@@ -30386,18 +30386,18 @@
     11.501,
     4.345
    ],
-   "Braco_FFC02C_Metal": [
-    1.233,
-    2.445,
+   "Bico_FFC02C_Metal": [
+    0.08,
+    5.978,
     0.0
    ],
    "Cabeca_427AE6": [
-    -4.777,
-    10.874,
+    -4.65,
+    10.871,
     0.0
    ],
    "Cabeca_78BEFF": [
-    -4.76,
+    -4.757,
     8.423,
     0.0
    ],
@@ -30537,8 +30537,8 @@
     ]
    }
   },
-  "drawn": 8630,
-  "near": 4729,
+  "drawn": 8350,
+  "near": 4561,
   "script": "EsteirasGuarda3.py"
  },
  {
