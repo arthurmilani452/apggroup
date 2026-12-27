@@ -6026,8 +6026,9 @@ Config.Friends = {
 	Event = "amigo_junto", -- Analytics: um amigo no mesmo servidor (valor: com quantos ele está agora)
 	EventNew = "amigo_novo", -- Analytics: alguém que veio por convite terminou a lição
 }
--- a telinha do convite: as quatro rodas (a pessoa e até três amigos), o papel com a regra, a linha do biscoito e o botão
-Config.UI.Friends = { W = 760, H = 574, Top = 16, Seat = 124, NameH = 26, TagW = 78, TagH = 34, PaperH = 70, Cookie = 64, ButtonW = 330, ButtonH = 72, Gap = 10 }
+-- a janela do convite: a praia com as quatro cadeiras (a pessoa e até três amigos; Face = a foto de quem senta), a regra, a barra do bônus com a placa de
+-- cada amigo (MarkW), o cartão do biscoito e o botão; mais estreita que NarrowW (celular em pé), o botão fica embaixo do cartão
+Config.UI.Friends = { W = 790, H = 590, TallH = 716, NarrowW = 700, BeachH = 254, SeatW = 158, SeatH = 194, Face = 92, FaceY = 22, Rim = 9, NameH = 28, RuleH = 30, BarH = 42, MarkW = 96, Cookie = 92, ButtonW = 322, Icon = 92 }
 
 -- Os seis seguranças das lojas ricas: o trio do fliperama (Eletrônicos) e o trio de mordomos (Joalheria). Os modelos são do art/blender/SegurancasElite.py e
 -- o jeito de cada um se mexer é do Shared/EliteClips. É uma ficha como a dos ladrões (Config.RivalLook), e mais:
