@@ -186,7 +186,7 @@ return HttpService:JSONEncode(out)
 HELP = r"""
 local Rules, Album = require(Shared.TrophyRules), require(Shared.AlbumRules)
 local function items(fn) local t = {} for _, one in Rules.List do local v = fn(one) if v then t[one.Item] = v end end return Rules.Encode(t) end
-local function text(name, inside) local o = (inside or panels):FindFirstChild(name, true) return o and (if o:IsA("TextLabel") then o.Text else o:FindFirstChild("Text", true).Text) end
+local function text(name, inside) local o = (inside or panels):FindFirstChild(name, true) return o and (if o:IsA("TextLabel") then o.Text else (o:FindFirstChild("Text", true) or o:FindFirstChildWhichIsA("TextLabel", true)).Text) end
 -- o tamanho, em px da tela, de um objeto e da letra dele: a escala de cada UIScale do caminho vezes a caixa, e a maior letra (até 100) que cabe nela
 local function measureAll(top)
 	local list = {}

@@ -419,7 +419,7 @@ return {
 		MINT_SIGN_GAIN = "{now}/s > {next}/s",
 		MINT_SIGN_MAX = "MÁQUINA NO MÁXIMO",
 		MINT_FULL = "COFRE CHEIO!",
-		SHELF_LOOK = "COLEÇÃO", -- a estante de troféus
+		SHELF_LOOK = "ÁLBUM", -- o álbum de figurinhas (e a estante de casa)
 		SHELF_TITLE = "MINHAS RELÍQUIAS",
 		SHELF_TAB_1 = "BAIRRO",
 		SHELF_TAB_2 = "PRAIA",
@@ -1968,7 +1968,7 @@ return {
 		MINT_SIGN_GAIN = "{now}/s > {next}/s",
 		MINT_SIGN_MAX = "MACHINE MAXED OUT",
 		MINT_FULL = "VAULT FULL!",
-		SHELF_LOOK = "SHELF", -- the trophy shelf
+		SHELF_LOOK = "ALBUM", -- the sticker album (and the shelf at home)
 		SHELF_TITLE = "MY TREASURES",
 		SHELF_TAB_1 = "SUBURB",
 		SHELF_TAB_2 = "BEACH",
