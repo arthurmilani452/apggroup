@@ -551,12 +551,17 @@ end
 local C = UI.Colors
 local T = Config.UI.Toast
 
--- Sem botão de Reset: o jogador não "foge" do malote ou do nocaute. O SetCore falha até o núcleo da tela carregar,
--- então tenta de novo até dar certo.
+-- >>> RESETAR: o "Redefinir" do menu do Roblox não mata o boneco, pede ao servidor para voltar para a base (Game/Reset: o malote fica na rua, quem
+-- está preso continua preso). O SetCore falha até o núcleo da tela carregar, então tenta de novo até dar certo.
 task.spawn(function()
+	local asked = Instance.new("BindableEvent")
+	asked.Name, asked.Parent = "ResetAsked", script
+	asked.Event:Connect(function()
+		Remotes:WaitForChild("Reset"):FireServer()
+	end)
 	while true do
 		local ok = pcall(function()
-			StarterGui:SetCore("ResetButtonCallback", false)
+			StarterGui:SetCore("ResetButtonCallback", asked)
 		end)
 		if ok then
 			break
@@ -564,6 +569,7 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
+-- <<< RESETAR
 
 -- IgnoreGuiInset: o HUD calcula a margem do topo sozinho (UI.TOP_INSET)
 local gui = UI.create("ScreenGui", {

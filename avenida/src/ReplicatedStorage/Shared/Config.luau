@@ -94,7 +94,7 @@ Config.Plots = {
 	TitleTimeout = 24, -- espera pelo TitleDone antes de criar o personagem (s): passa da hora em que a abertura chega na base
 	TitleDoneRate = 2, -- pedidos TitleDone por segundo por jogador
 	SpawnLift = 3, -- o personagem nasce tantos studs acima do ponto Spawn
-	ReloadDelay = 2, -- se o Humanoid morrer (botão Reset), recria o personagem depois disso (s)
+	ReloadDelay = 2, -- se o Humanoid morrer, recria o personagem depois disso (s). O "Redefinir" do menu não passa por aqui (Config.Reset)
 	FallY = -50, -- abaixo disso o jogador volta para a própria base
 	FallCheck = 0.5, -- de quanto em quanto tempo confere a queda (s)
 	GroupCheck = 0.2, -- de quanto em quanto tempo confere quem está dentro de qual terreno (s)
@@ -106,6 +106,16 @@ Config.Plots = {
 	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
 	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
 }
+
+-- >>> RESETAR (Game/Reset): o "Redefinir" do menu do Roblox leva a pessoa para a base dela
+Config.Reset = {
+	Rest = 10, -- o respiro entre um e outro (s)
+	Hold = 1, -- por quanto tempo depois de nascer quem aparecer no ponto da praça é levado para casa (s)
+	Check = 0.1, -- de quanto em quanto tempo olha (s)
+	Near = 25, -- até onde vale "no ponto de nascer da praça" (studs)
+	Rate = 2, -- pedidos por segundo que o servidor escuta de cada um
+}
+-- <<< RESETAR
 
 -- Visual do terreno: peças montadas pelo PlotBuilder (um modelo em ReplicatedStorage/Models3D com o nome certo troca a peça)
 -- Cores em {r, g, b}. W = largura, D = fundo (a partir da porta para dentro), H = altura da parede (os dois andares no 4).
