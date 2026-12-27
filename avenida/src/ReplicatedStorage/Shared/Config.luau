@@ -6173,8 +6173,9 @@ Config.CritterLook = {
 		},
 		Hat = { On = "Corpo", Scale = 0.4, At = { -0.225, 1.182, -0.33 }, Tilt = 12 }, -- num olho só: o casco é largo demais para um gorro
 		-- quem chega: a See studs ele olha; a Near levanta as garras (em Rise s) e corre de lado Run vezes mais rápido, de cara para a pessoa (torto Off
-		-- graus, virando até Turn graus por segundo), até ela ficar a Far; aí bufa parado Huff s e baixa as garras
-		Shy = { See = 16, Near = 5, Far = 8, Rise = 0.22, Run = 1.3, Off = 35, Turn = 260, Huff = 1.1 },
+		-- graus, virando até Turn graus por segundo), até ela ficar a Far; aí bufa parado Huff s e baixa as garras. Encurralado na beira da areia, para
+		-- e encara a pessoa por Bay s antes de tentar o outro lado
+		Shy = { See = 16, Near = 5, Far = 8, Rise = 0.22, Run = 1.3, Off = 35, Turn = 260, Huff = 1.1, Bay = 0.9 },
 		Turn = 170, -- parou calmo: vira no lugar, com passinhos, tantos graus por segundo (os 70 do Config.Critters.Crabs cabem na parada mais curta)
 	},
 	Cachorro = {

@@ -98,6 +98,31 @@ return function(t)
 		return pose
 	end
 
+	-- mede cada pisada inteira: o quanto o pé andou no mundo desde que pousou. O quadro em que ele já está saindo do chão não conta
+	local function treads(): any
+		local feet: { [string]: any } = {}
+		local w: any = { worst = 0, count = 0, low = 9 }
+		function w.step(key: string, p: any, ground: number): boolean
+			w.low = math.min(w.low, p.Y - ground)
+			if p.Y - ground >= 0.004 then
+				feet[key] = nil
+				return false
+			end
+			local b = feet[key]
+			if b then
+				b.Slid += b.Last
+				b.Last = math.sqrt((p.X - b.At.X) ^ 2 + (p.Z - b.At.Z) ^ 2)
+				b.At = p
+				w.worst = math.max(w.worst, b.Slid)
+			else
+				feet[key] = { At = p, Slid = 0, Last = 0 }
+				w.count += 1
+			end
+			return true
+		end
+		return w
+	end
+
 	local function gap(a: any, b: any): number
 		return (a.Position - b.Position).Magnitude + (a.RightVector - b.RightVector).Magnitude + (a.UpVector - b.UpVector).Magnitude
 	end
@@ -300,6 +325,34 @@ return function(t)
 		end
 		t.check(at.Cabeca.Position.Magnitude < 0.12, "a cabeça no meio do vai e vem na parada")
 	end
+	-- andando na volta dele (apertada: num passo inteiro ele vira 41 graus), parando e bicando: o pé que pisou fica onde pisou até sair do chão, em qualquer
+	-- ritmo de quadro. O gordo, de pés mais afastados, pode raspar um pouco
+	for _, fps in { 60, 30, 20 } do
+		for _, wide in { 1, LOOK.Pombo.Fat.Size[1] } do
+			local f = CR.Flock(area, P.PerFlock, 2, P)
+			f.Gait = gait
+			for i in f.Birds do
+				local rig = Rig.New(LOOK.Pombo, Vector3.new(wide, 1, 1))
+				local walk = treads()
+				for k = 1, fps * 40 do
+					local x, y, z, yaw = CR.Pigeon(f, i, k / fps, P)
+					local act, u, step, turn = CR.PigeonAct(f, i, k / fps, P)
+					CM.Pose("Pombo", "Walk", step, turn, rig.pose)
+					if act ~= "Walk" then
+						CM.Pose("Pombo", act, u, 0, rig.pose)
+					end
+					Rig.Solve(rig, CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0))
+					for label, sole in SOLES.Pombo do
+						local j = Rig.Joint(rig, label .. "_X")
+						local at = LOOK.Pombo.Joints[j].At
+						walk.step(label, rig.frames[j] * (Vector3.new(sole[1], sole[2], sole[3]) - Vector3.new(at[1], at[2], at[3])), y)
+					end
+				end
+				t.check(walk.worst < (if wide > 1 then 0.025 else 0.004), `o pombo {i} (largo {wide}, {fps} quadros/s) patina {walk.worst} numa pisada`)
+				t.check(walk.count > 25, "quase não pisa: " .. walk.count)
+			end
+		end
+	end
 	-- no ar: batendo as asas, e planando de vez em quando só lá no alto
 	local f = CR.Flock(area, P.PerFlock, 1, P)
 	f.Gait = gait
@@ -392,62 +445,83 @@ return function(t)
 		end
 		t.check(c.Fear == 0 and not c.Scared and c.Hurry == nil, "calmo de novo")
 	end
-	-- passeando, parando, virando no lugar, no susto e fugindo: ele nunca vira de uma vez, e a pata que está no chão fica onde pisou
-	for seed = 1, 6 do
-		local dice_ = 1000 + 77 * seed
-		local function dice(a: number, b: number): number
-			dice_ = (dice_ * 9301 + 49297) % 233280
-			return a + (b - a) * dice_ / 233280
-		end
+	-- encurralado num canto da areia, com a pessoa parada ali: em vez de ficar batendo de uma beira na outra, encara ela, de garras no alto, e de vez em
+	-- quando corre para o outro lado
+	for seed = 1, 4 do
 		local c = CR.Crabs(sand, 1, seed, K)[1]
-		local pose = fresh("Caranguejo")
-		local before: { [string]: { number } } = {}
-		local go, spots, turned, down, few = 0, 0, 0, 0, 0
-		local last: number? = nil
-		local px, pz = 0, 0
-		for k = 1, 60 * 60 do
-			local chased = k % 1200 > 900 -- a cada 20 s, 5 s de alguém andando atrás dele
-			local x0, z0 = c.U, c.V
-			CR.CrabShy(c, sand, if chased then { { px, 5, pz } } else {}, 1 / 60, shy)
-			local x, y, z, yaw, moving = CR.CrabStep(c, sand, 1 / 60, dice, K)
-			px, pz = x + 3 * math.cos(k / 400), z + 3 * math.sin(k / 400)
-			local face = CR.CrabFace(c, yaw, 1 / 60, LOOK.Caranguejo)
-			go += math.clamp((if moving then 1 else 0) - go, -7 / 60, 20 / 60)
-			CM.Pose("Caranguejo", "Walk", (c.Went or 0) / CM.Stride("Caranguejo", "Walk"), go, pose)
-			CM.Pose("Caranguejo", "Spin", (c.Spun or 0) / CM.Stride("Caranguejo", "Spin"), c.Spin or 0, pose)
-			local spun = if last then math.abs((face - last + math.pi) % (2 * math.pi) - math.pi) else 0
-			last = face
-			t.check(spun <= 1.3 * math.rad(shy.Turn) / 60 + 1e-6, `vira {math.deg(spun)} graus num quadro só`)
-			t.check(c.Wait > 0 or math.abs((face - yaw + math.pi) % (2 * math.pi) - math.pi) < 1e-3 or c.Scared or chased, "anda sem ter acabado de virar")
-			turned += spun
-			spots += if spun > 1e-4 and x0 == c.U and z0 == c.V then 1 else 0
-			local at = frames("Caranguejo", pose)
-			local world = CFrame.new(x, y, z) * CFrame.Angles(0, face, 0)
-			local touching = 0
-			for label, sole in SOLES.Caranguejo do
-				local p = world * (at[label] * Vector3.new(sole[1], sole[2], sole[3]))
-				local h = p.Y - y
-				t.check(h > -1e-3, `{label} afunda {h}`)
-				if h < 0.004 then
-					touching += 1
-					-- o quanto ela escorrega numa pisada inteira (o corpo passa 0,31 por cima dela); o quadro em que ela já está levantando não conta
-					local b = before[label]
-					if b then
-						local slid = b[3] + b[4]
-						t.check(slid < (if chased or c.Scared then 0.15 else 0.09), `o caranguejo {seed} patina {slid} numa pisada ({label}, quadro {k - 1})`)
-						down += 1
-						before[label] = { p.X, p.Z, slid, math.sqrt((p.X - b[1]) ^ 2 + (p.Z - b[2]) ^ 2) }
-					else
-						before[label] = { p.X, p.Z, 0, 0 }
-					end
-				else
-					before[label] = nil :: any
-				end
+		c.U, c.V = (if seed % 2 == 0 then 1 else -1) * (sand.HalfX - K.Radius - 0.6), (if seed > 2 then 1 else -1) * (sand.HalfZ - K.Radius - 0.6)
+		local px, _, pz = CR.CrabStep({ U = c.U * 0.7, V = c.V * 0.55, Yaw = 0, Wait = 1 } :: any, sand, 0, rand, K)
+		local swaps, stands, faces, dir = 0, 0, 0, c.Dir
+		for k = 1, 60 * 10 do
+			local _, gaze = CR.CrabShy(c, sand, { { px, 5, pz } }, 1 / 60, shy)
+			local _, _, _, _, moving = CR.CrabStep(c, sand, 1 / 60, rand, K)
+			if k > 60 then
+				swaps += if c.Dir ~= dir then 1 else 0
+				stands += if moving then 0 else 1
+				faces += if not moving and c.Fear == 1 and math.abs(gaze) < math.rad(shy.Off + 5) then 1 else 0
 			end
-			few += if touching == 0 then 1 else 0
+			dir = c.Dir
 		end
-		t.check(turned > math.rad(300) and spots > 60 and down > 60 * 60, `virou {math.deg(turned)} graus, {spots} quadros no lugar, {down} pisadas`)
-		t.check(few < 60, `em {few} quadros (de 3.600) ele não tem pata nenhuma no chão`) -- só correndo de medo, e virando
+		t.check(swaps >= 4 and swaps <= 12, `encurralado, troca de lado {swaps} vezes em 9 s`)
+		t.check(stands > 5 * 60 and faces > 0.6 * stands, `encurralado, fica parado {stands} quadros, e encara em {faces}`)
+	end
+	-- passeando, parando, virando no lugar, no susto, fugindo e encurralado: ele nunca vira de uma vez, e a pata que está no chão fica onde pisou, em qualquer
+	-- ritmo de quadro (o último é o de um celular engasgando)
+	local hips = {}
+	for _, j in LOOK.Caranguejo.Joints do
+		hips[j.Label] = Vector3.new(j.At[1], j.At[2], j.At[3])
+	end
+	for case, rate in { 60, 30, 0 } do
+		for seed = 1, 6 do
+			local dice_ = 1000 + 77 * seed
+			local function dice(a: number, b: number): number
+				dice_ = (dice_ * 9301 + 49297) % 233280
+				return a + (b - a) * dice_ / 233280
+			end
+			local c = CR.Crabs(sand, 1, seed, K)[1]
+			local pose = fresh("Caranguejo")
+			local walk = treads()
+			local go, now, spots, turned, many, few, reach = 0, 0, 0, 0, 0, 0, 0
+			local last: number? = nil
+			local px, pz = 0, 0
+			while now < 60 do
+				local dt = if rate > 0 then 1 / rate elseif dice(0, 1) < 0.04 then 1 / 12 elseif dice(0, 1) < 0.3 then 1 / 30 else 1 / 60
+				now, many = now + dt, many + 1
+				local chased = now % 20 > 15 -- a cada 20 s, 5 s de alguém em cima dele: andando atrás, ou parado no canto dele (nos dois últimos)
+				local x0, z0 = c.U, c.V
+				CR.CrabShy(c, sand, if chased then { { px, 5, pz } } else {}, dt, shy)
+				local x, y, z, yaw, moving = CR.CrabStep(c, sand, dt, dice, K)
+				if seed < 5 or not chased then
+					px, pz = x + 3 * math.cos(now / 6.7), z + 3 * math.sin(now / 6.7)
+				end
+				local face = CR.CrabFace(c, yaw, dt, LOOK.Caranguejo)
+				go += math.clamp((if moving then 1 else 0) - go, -7 * dt, 20 * dt)
+				CM.Pose("Caranguejo", "Walk", (c.Went or 0) / CM.Stride("Caranguejo", "Walk"), go, pose)
+				CM.Pose("Caranguejo", "Spin", (c.Spun or 0) / CM.Stride("Caranguejo", "Spin"), c.Spin or 0, pose)
+				CM.Tread(c, x, z, face, dt, pose)
+				local spun = if last then math.abs((face - last + math.pi) % (2 * math.pi) - math.pi) else 0
+				last = face
+				t.check(spun <= 1.3 * math.rad(shy.Turn) * dt + 1e-6, `vira {math.deg(spun)} graus num quadro só`)
+				t.check(c.Wait > 0 or math.abs((face - yaw + math.pi) % (2 * math.pi) - math.pi) < 1e-3 or c.Scared or chased, "anda sem ter acabado de virar")
+				turned += spun
+				spots += if spun > 1e-4 and x0 == c.U and z0 == c.V then 1 else 0
+				local at = frames("Caranguejo", pose)
+				local world = CFrame.new(x, y, z) * CFrame.Angles(0, face, 0)
+				local touching = 0
+				for label, sole in SOLES.Caranguejo do
+					local toe = Vector3.new(sole[1], sole[2], sole[3])
+					local p = at[label] * toe
+					reach = math.max(reach, (p - hips[label]).Magnitude - (toe - hips[label]).Magnitude)
+					touching += if walk.step(label, world * p, y) then 1 else 0
+				end
+				few += if touching == 0 then 1 else 0
+			end
+			t.check(walk.worst < 0.004, `o caranguejo {seed} (ritmo {case}) patina {walk.worst} numa pisada`)
+			t.check(walk.low > -1e-3, `afunda {walk.low}`)
+			t.check(reach < 0.22, `a pata sai {reach} do casco`)
+			t.check(turned > math.rad(300) and spots * 60 / many > 1 and walk.count > 60, `virou {math.deg(turned)} graus, {spots} quadros no lugar, {walk.count} pisadas`)
+			t.check(few < many / 50, `em {few} de {many} quadros ele não tem pata nenhuma no chão`) -- só correndo de medo, e virando
+		end
 	end
 	-- c.Went é o que ele andou de lado, com o sinal do lado
 	do

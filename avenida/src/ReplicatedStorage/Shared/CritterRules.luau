@@ -23,9 +23,10 @@
 	      cfg.FlapRate vezes por segundo, positivo para cima)
 	  Flock.Gait = Config.CritterLook.Pombo.Gait liga o passeio do pombo de juntas: em vez de rodar sem parar, ele anda, para (bica ou olha em volta) e
 	  anda de novo, na mesma volta e na mesma velocidade. Sem Gait, tudo como sempre
-	  CritterRules.PigeonAct(f, i, t, cfg) -> (state, u, step, open)      (só com Gait)
+	  CritterRules.PigeonAct(f, i, t, cfg) -> (state, u, step, how)      (só com Gait)
 	      o que ele faz, nos nomes do CritterMoves: "Walk" (u = step, o passo), "Peck" e "Look" (u = a parte da parada, de 0 a 1; step = o passo em que
-	      ele parou, sempre com os dois pés no chão), "Fly" (u = as batidas de asa) e "Glide" (u de 0 a 1). open = o quanto a asa está aberta
+	      ele parou, sempre com os dois pés no chão), "Fly" (u = as batidas de asa) e "Glide" (u de 0 a 1). how = no chão, quanto ele vira num passo inteiro
+	      (radianos, + para a esquerda dele: a volta dele é apertada); no ar, o quanto a asa está aberta
 	  CritterRules.FlightTilt(f) -> (pitch, roll)    o corpo no ar: empina para subir e para pousar, e deita na curva lá no alto
 	Caranguejos (cfg = Config.Critters.Crabs):
 	  CritterRules.Crabs(area, count, seed, cfg) -> { Crab }
@@ -37,7 +38,7 @@
 	      de Left s para rand(cfg.Pause) s, vira até cfg.Turn graus e sorteia o lado. c.Went soma o que ele andou de lado (studs, + para a direita dele)
 	  CritterRules.CrabShy(c, area, threats, dt, shy) -> (seen, gaze)      (só no caranguejo de juntas, antes do CrabStep; shy = CritterLook.Caranguejo.Shy)
 	      quem chega a shy.Near: ele se assusta (c.Fear sobe até 1: as garras no alto) e corre de lado, virado para a pessoa, até ela ficar a shy.Far; aí
-	      bufa shy.Huff s parado. seen = tem alguém a shy.See; gaze = para que lado olhar (radianos, + para a esquerda dele)
+	      bufa shy.Huff s parado. Batendo na beira da areia, para shy.Bay s e encara ela antes de correr para o outro lado. seen = tem alguém a shy.See; gaze = para que lado olhar (radianos, + para a esquerda dele)
 	  CritterRules.CrabFace(c, yaw, dt, look) -> yaw      (só no de juntas, depois do CrabStep; look = o CritterLook dele)
 	      para onde o corpo aparece virado: o CrabStep vira ele de uma vez quando ele para, e aqui ele gira no lugar até lá (look.Turn graus por segundo;
 	      no susto, look.Shy.Turn). c.Spun soma o que ele girou (radianos, + para a esquerda dele) e c.Spin é o quanto está girando (0 a 1)
@@ -72,8 +73,9 @@ export type Gait = { Go: number, Stop: number, Ramp: number, Stride: number, Res
 export type Flock = { Area: Area, Mode: string, U: number, Wait: number, DirX: number, DirZ: number, Birds: { Bird }, Gait: Gait? }
 export type Crab = {
 	U: number, V: number, Yaw: number, Dir: number, Speed: number, Left: number, Wait: number,
-	Went: number?, Fear: number?, Scared: boolean?, Hurry: number?, -- Went: o CrabStep; os outros: o CrabShy
+	Went: number?, Fear: number?, Scared: boolean?, Hurry: number?, Fled: number?, -- Went: o CrabStep; os outros: o CrabShy (Fled = para que lado fugia)
 	Face: number?, Spun: number?, Spin: number?, -- o CrabFace
+	Feet: any?, -- onde cada pata pisou (é do CritterMoves.Tread)
 }
 
 export type Stroller = {
@@ -302,10 +304,11 @@ function CritterRules.PigeonAct(f: Flock, i: number, t: number, cfg: any): (stri
 	end
 	local walked, rest, n = stroll(b, t, cfg, gait)
 	local step = gait.Rest + walked / gait.Stride
+	local turn = gait.Stride / cfg.Wander * (if b.Turn < 0 then 1 else -1)
 	if rest < 0 then
-		return "Walk", step, step, 0
+		return "Walk", step, step, turn
 	end
-	return if pecks(b, n, gait) then "Peck" else "Look", rest, step, 0
+	return if pecks(b, n, gait) then "Peck" else "Look", rest, step, turn
 end
 
 function CritterRules.FlightTilt(f: Flock): (number, number)
@@ -402,12 +405,16 @@ function CritterRules.CrabShy(c: Crab, area: Area, threats: { { number } }, dt: 
 		c.Scared, scared = true, true
 		c.Wait, c.Hurry = shy.Rise, shy.Run
 		c.Dir = if gaze > 0 then 1 else -1
+		c.Fled = c.Dir
 	elseif scared and best > shy.Far then
 		c.Scared, scared = false, false
 		c.Wait, c.Hurry = shy.Huff, nil
 	end
 	local fear = c.Fear or 0
 	if scared then
+		if c.Fled ~= c.Dir then
+			c.Fled, c.Wait = c.Dir, shy.Bay -- bateu na beira da areia
+		end
 		fear = math.min(fear + dt / shy.Rise, 1)
 		c.Left = math.max(c.Left, 0.5) -- não para enquanto a pessoa está ali
 		-- de cara para ela, torto Off graus: correndo de lado, vai embora sem dar as costas

@@ -8,7 +8,8 @@
 	      o chão que cabe num passo inteiro (as duas pernas, ou as quatro patas). Nos estados de andar, t é o PASSO, não o relógio: quem chama soma
 	      studs andados / Stride, e aí o pé fica parado no chão enquanto o corpo passa por cima, em qualquer velocidade
 	Pombo (as pernas são do Walk; parado, ele fica com os pés onde estavam, e Peck e Look vão POR CIMA de um Walk no mesmo quadro):
-	  Walk  t = o passo                         a cabeça fica parada no ar e vai para a frente de uma vez, a cada pé que pisa
+	  Walk  t = o passo                         a cabeça fica parada no ar e vai para a frente de uma vez, a cada pé que pisa; speed = quanto ele VIRA num
+	                                            passo inteiro (radianos, + para a esquerda dele): o pé que pisou não roda com o corpo
 	  Peck  t = de 0 a 1, a parada inteira      três bicadas: quem desce é o pescoço, o corpo só acompanha
 	  Look  t = de 0 a 1, a parada inteira      olha para um lado, para o outro, e entorta a cabeça
 	  Fly   t = as batidas de asa; speed = de 0 (asa fechada) a 1 (aberta)
@@ -20,6 +21,9 @@
 	         volta de si, e a pata que está no chão fica onde pisou enquanto o corpo roda
 	  Stop   t = o relógio (s); speed = o quanto já parou (de 0 a 1): belisca o ar, ora com uma garra, ora com a outra, e olha em volta
 	  Threat t = o relógio (s); speed = o quanto as garras já subiram (de 0 a 1)
+	  • CritterMoves.Tread(c, x, z, giro, dt, out)      (só ele, uma vez por quadro, depois do Walk e do Spin; c = o do CritterRules, no lugar x, z)
+	      segura no mundo a pata que pisou: ela não sai do lugar quando ele arranca, para, vira, raspa na beira da areia ou o quadro demora (guarda isso em
+	      c.Feet; quem para de chamar põe nil lá)
 	Cachorro (de pé, andando, trotando e correndo é uma coisa só, sem pulo de um para o outro; o Scratch vai POR CIMA do Sit):
 	  Walk    t = o passo; speed = de 0 (parado de pé) a 1
 	  Trot    t = o passo; speed = de 0 (o Walk inteiro) a 1 (trota: as patas em X) e a 2 (corre aos saltos, de orelha para trás)
@@ -92,21 +96,28 @@ local STRIDE: { [string]: { [string]: number } } = {}
 -- pombo
 ---------------------------------------------------------------------
 
-local PIGEON = { Hip = 0.32, Duty = 0.62, Toe = 0.17, Bob = 0.085, Beat = 55 }
+local PIGEON = { Hip = 0.32, Side = 0.145, Duty = 0.62, Toe = 0.17, Bob = 0.085, Beat = 55 }
 STRIDE.Pombo = { Walk = 0.36 }
 ACTS.Pombo = {}
 
-local function pigeonFoot(p: number): CFrame
+-- x = o lado do pé; turn = o quanto o corpo vira num passo inteiro. Quem está no chão fica parado enquanto o corpo faz a curva por cima: visto do corpo, o pé
+-- anda num círculo em volta do meio da curva (que fica Walk / turn para a esquerda) e roda ao contrário
+local function pigeonFoot(p: number, x: number, turn: number): CFrame
 	local at, ground, air = pace(p, PIGEON.Duty)
-	local dz = at * STRIDE.Pombo.Walk * PIGEON.Duty / 2
-	if ground >= 0 then
-		return leg(PIGEON.Hip, dz, 0, -24 * smooth(ramp(ground, 0.68, 1)), PIGEON.Toe)
+	local gone = at * PIGEON.Duty / 2 -- passos, desde o meio da pisada
+	local path = CFrame.new(0, 0, gone * STRIDE.Pombo.Walk)
+	if math.abs(turn) > 1e-3 then
+		local a, r = gone * turn, x + STRIDE.Pombo.Walk / turn
+		path = CFrame.new((math.cos(a) - 1) * r, 0, math.sin(a) * r) * CFrame.Angles(0, -a, 0)
 	end
-	return leg(PIGEON.Hip, dz, 0.09 * math.sin(math.pi * air), -24 - 26 * math.sin(math.pi * air) + 24 * air, PIGEON.Toe)
+	if ground >= 0 then
+		return path * leg(PIGEON.Hip, 0, 0, -24 * smooth(ramp(ground, 0.68, 1)), PIGEON.Toe)
+	end
+	return path * leg(PIGEON.Hip, 0, 0.09 * math.sin(math.pi * air), -24 - 26 * math.sin(math.pi * air) + 24 * air, PIGEON.Toe)
 end
 
-function ACTS.Pombo.Walk(t, _speed, out)
-	out.PeE, out.PeD = pigeonFoot(t), pigeonFoot(t + 0.5)
+function ACTS.Pombo.Walk(t, turn, out)
+	out.PeE, out.PeD = pigeonFoot(t, -PIGEON.Side, turn), pigeonFoot(t + 0.5, PIGEON.Side, turn)
 	-- a cada pé que pisa (duas vezes por passo) a cabeça dá a estocada e depois fica parada no ar, com o corpo alcançando
 	local u = (2 * t + 0.055) % 1
 	local z = if u < 0.35 then 2 * smooth(u / 0.35) - 1 else 1 - 2 * (u - 0.35) / 0.65
@@ -171,29 +182,35 @@ end
 -- HipX, HipY = o ombro da pata; ToeX = onde a ponta dela pega no chão; Swing = o quanto a ponta vai para cada lado; Hold = as garras de guarda, em graus
 -- Whirl = o quanto o corpo roda para cada lado da pata que está no chão, quando ele vira no lugar (radianos)
 local CRAB = { Duty = 0.58, Swing = 0.155, Lift = 0.17, HipX = 0.56, HipY = 0.42, ToeX = 1.12, Hold = 20, Eye = 0.07, Whirl = 0.2 }
--- a onda: cada pata sai um terço de passo depois da outra, e um lado fica no contratempo do outro. HipZ e ToeZ = o ombro e a ponta dela
+-- a onda: cada pata sai um terço de passo depois da outra, e um lado fica no contratempo do outro. Hip e Toe = o ombro e a ponta dela, desenhados
+local function crabRow(label: string, side: number, phase: number, hipZ: number, toeZ: number): any
+	return { Label = label, Side = side, Phase = phase, Hip = Vector3.new(side * CRAB.HipX, CRAB.HipY, hipZ), Toe = Vector3.new(side * CRAB.ToeX, 0, toeZ) }
+end
 local LEGS = {
-	{ Label = "Pata1D", Side = 1, Phase = 0, HipZ = -0.1, ToeZ = -0.23 }, { Label = "Pata2D", Side = 1, Phase = 0.33, HipZ = 0.12, ToeZ = 0.17 },
-	{ Label = "Pata3D", Side = 1, Phase = 0.67, HipZ = 0.31, ToeZ = 0.55 }, { Label = "Pata1E", Side = -1, Phase = 0.5, HipZ = -0.1, ToeZ = -0.23 },
-	{ Label = "Pata2E", Side = -1, Phase = 0.83, HipZ = 0.12, ToeZ = 0.17 }, { Label = "Pata3E", Side = -1, Phase = 0.17, HipZ = 0.31, ToeZ = 0.55 },
+	crabRow("Pata1D", 1, 0, -0.1, -0.23), crabRow("Pata2D", 1, 0.33, 0.12, 0.17), crabRow("Pata3D", 1, 0.67, 0.31, 0.55),
+	crabRow("Pata1E", -1, 0.5, -0.1, -0.23), crabRow("Pata2E", -1, 0.83, 0.12, 0.17), crabRow("Pata3E", -1, 0.17, 0.31, 0.55),
 }
 STRIDE.Caranguejo = { Walk = 2 * CRAB.Swing / CRAB.Duty, Spin = 2 * CRAB.Whirl / CRAB.Duty }
 ACTS.Caranguejo = {}
 
 -- a pata é uma peça só: gira no ombro e desliza um pouco para dentro ou para fora do casco, para a ponta ficar certinha onde tem de estar (x, y, z)
 local function crabLeg(leg_: any, x: number, y: number, z: number): CFrame
-	local rest = Vector3.new(leg_.Side * (CRAB.ToeX - CRAB.HipX), -CRAB.HipY, leg_.ToeZ - leg_.HipZ)
-	local want = Vector3.new(x - leg_.Side * CRAB.HipX, y - CRAB.HipY, z - leg_.HipZ)
+	local rest, want = leg_.Toe - leg_.Hip, Vector3.new(x, y, z) - leg_.Hip
 	local rise = math.atan2(want.Y, math.sqrt(want.X ^ 2 + want.Z ^ 2)) - math.atan2(rest.Y, math.sqrt(rest.X ^ 2 + rest.Z ^ 2))
 	local turn = CFrame.Angles(0, math.atan2(-want.Z, want.X), 0) * CFrame.Angles(0, 0, rise) * CFrame.Angles(0, -math.atan2(-rest.Z, rest.X), 0)
 	return CFrame.new(want - turn * rest) * turn
+end
+
+-- onde a ponta dela está agora
+local function crabToe(leg_: any, out: { [string]: CFrame }): Vector3
+	return leg_.Hip + out[leg_.Label] * (leg_.Toe - leg_.Hip)
 end
 
 function ACTS.Caranguejo.Walk(t, speed, out)
 	for _, leg_ in LEGS do
 		local at, _, air = pace(t + leg_.Phase, CRAB.Duty)
 		local up = if air >= 0 then CRAB.Lift * math.sin(math.pi * air) * speed else 0
-		out[leg_.Label] = crabLeg(leg_, leg_.Side * CRAB.ToeX - at * CRAB.Swing, up, leg_.ToeZ)
+		out[leg_.Label] = crabLeg(leg_, leg_.Toe.X - at * CRAB.Swing, up, leg_.Toe.Z)
 	end
 	local rock = math.sin(PI2 * t) * speed
 	out.Corpo = CFrame.new(0, 0.03 * math.abs(rock), 0) * CFrame.Angles(math.rad(3), 0, math.rad(3.5) * rock)
@@ -209,10 +226,51 @@ function ACTS.Caranguejo.Spin(t, speed, out)
 		local up = if air >= 0 then CRAB.Lift * math.sin(math.pi * air) * speed else 0
 		-- o corpo roda para um lado e a pata que está no chão, para o outro, em volta do meio dele. O tanto que o Walk já tinha posto nela (de lado) só roda
 		-- junto enquanto ele vira: andando, é para o lado mesmo
-		local hip, rest = Vector3.new(leg_.Side * CRAB.HipX, CRAB.HipY, leg_.HipZ), Vector3.new(leg_.Side * CRAB.ToeX, 0, leg_.ToeZ)
-		local walked = hip + out[leg_.Label] * (rest - hip) - rest
-		local toe = CFrame.Angles(0, -at * CRAB.Whirl, 0) * rest + CFrame.Angles(0, -at * CRAB.Whirl * speed, 0) * Vector3.new(walked.X, 0, 0)
+		local walked = crabToe(leg_, out) - leg_.Toe
+		local toe = CFrame.Angles(0, -at * CRAB.Whirl, 0) * leg_.Toe + CFrame.Angles(0, -at * CRAB.Whirl * speed, 0) * Vector3.new(walked.X, 0, 0)
 		out[leg_.Label] = crabLeg(leg_, toe.X, math.max(walked.Y, up), toe.Z)
+	end
+end
+
+-- A pata que pisou fica lá (X, Z, no mundo). DX, DZ = o quanto ela está longe de onde o passo a quer: some enquanto ela está no ar. Quem ficou mais de Far
+-- para trás, ou esticada mais de Out para fora do casco, dá um passinho (Hop, de 0 a 1, em Time s)
+type CrabFoot = { X: number, Z: number, DX: number, DZ: number, Down: boolean, Hop: number? }
+local TREAD = { Low = 0.004, Far = 0.2, Out = 0.2, Time = 0.1, Up = 0.1, Soft = 20 }
+
+function CritterMoves.Tread(c: any, x: number, z: number, yaw: number, dt: number, out: { [string]: CFrame })
+	local feet: { [string]: CrabFoot } = c.Feet or {}
+	c.Feet = feet
+	local cos, sin = math.cos(yaw), math.sin(yaw)
+	for _, leg_ in LEGS do
+		local toe = crabToe(leg_, out)
+		local up = toe.Y
+		local f = feet[leg_.Label]
+		if not f then
+			f = { X = 0, Z = 0, DX = 0, DZ = 0, Down = false }
+			feet[leg_.Label] = f
+		end
+		if f.Down then
+			local wx, wz = f.X - x, f.Z - z
+			f.DX, f.DZ = wx * cos - wz * sin - toe.X, wx * sin + wz * cos - toe.Z
+			local long = (Vector3.new(toe.X + f.DX, 0, toe.Z + f.DZ) - leg_.Hip).Magnitude - (leg_.Toe - leg_.Hip).Magnitude
+			local late = long > TREAD.Out or f.DX ^ 2 + f.DZ ^ 2 > TREAD.Far ^ 2
+			if late or up > TREAD.Low then
+				f.Down, f.Hop = false, if late then 0 else nil
+			end
+		end
+		if not f.Down then
+			local soft = math.max(1 - TREAD.Soft * dt, 0)
+			f.DX, f.DZ = f.DX * soft, f.DZ * soft
+			if f.Hop then
+				f.Hop = math.min(f.Hop + dt / TREAD.Time, 1)
+				up = math.max(up, TREAD.Up * math.sin(math.pi * f.Hop :: number))
+			end
+			if up <= TREAD.Low then
+				local px, pz = toe.X + f.DX, toe.Z + f.DZ
+				f.X, f.Z, f.Down, f.Hop = x + px * cos + pz * sin, z - px * sin + pz * cos, true, nil
+			end
+		end
+		out[leg_.Label] = crabLeg(leg_, toe.X + f.DX, if f.Down then 0 else up, toe.Z + f.DZ)
 	end
 end
 

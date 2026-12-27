@@ -404,14 +404,16 @@ local function stepPigeons(eye: Vector3?, now: number, dt: number)
 					local cf = CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0)
 					local rig = bodyOf(h).rig
 					if rig and live then
-						local act, u, step, open = CR.PigeonAct(g.f, i, now, P)
+						local act, u, step, how = CR.PigeonAct(g.f, i, now, P)
 						if flying then
 							local tilt, roll = CR.FlightTilt(g.f)
 							cf *= CFrame.Angles(tilt, 0, roll)
-						elseif act ~= "Walk" then
-							CM.Pose("Pombo", "Walk", step, 0, rig.pose) -- parado, os pés ficam onde ele parou
+						else
+							CM.Pose("Pombo", "Walk", step, how, rig.pose) -- (parado, os pés ficam onde ele parou)
 						end
-						CM.Pose("Pombo", act, u, open, rig.pose)
+						if act ~= "Walk" then
+							CM.Pose("Pombo", act, u, how, rig.pose)
+						end
 					elseif pitch ~= 0 then
 						cf = cf * HIP * CFrame.Angles(pitch, 0, 0) * HIP:Inverse()
 					end
@@ -442,6 +444,7 @@ local function stepCrabs(eye: Vector3?, now: number, dt: number)
 					yaw = CR.CrabFace(c, yaw, dt, LOOK.Caranguejo)
 					CM.Pose("Caranguejo", "Walk", (c.Went or 0) / CM.Stride("Caranguejo", "Walk") + 0.37 * i, go, pose)
 					CM.Pose("Caranguejo", "Spin", (c.Spun or 0) / CM.Stride("Caranguejo", "Spin"), c.Spin or 0, pose)
+					CM.Tread(c, x, z, yaw, dt, pose)
 					if go < 1 then
 						CM.Pose("Caranguejo", "Stop", now + 1.7 * i, 1 - go, pose)
 					end
@@ -453,7 +456,7 @@ local function stepCrabs(eye: Vector3?, now: number, dt: number)
 					end
 					place(h, CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0), 0, true)
 				elseif h.shown then
-					c.Face = nil -- longe, vira de uma vez, como sempre
+					c.Face, c.Feet = nil, nil -- longe, vira de uma vez, como sempre
 					-- andando, balança de um lado para o outro e quica de leve
 					local wob = if moving then math.sin(now * 14 + i) else 0
 					place(h, CFrame.new(x, y + 0.04 * math.abs(wob), z) * CFrame.Angles(0, yaw, math.rad(7) * wob), 0)
