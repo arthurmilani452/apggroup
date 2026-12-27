@@ -25,6 +25,7 @@ local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local GuardLife = require(script.Parent:WaitForChild("GuardLife"))
 local HomeScene = require(script.Parent:WaitForChild("HomeScene"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local KnockFX = require(script.Parent:WaitForChild("KnockFX"))
@@ -36,6 +37,7 @@ local HomeToss = {}
 
 type Flight = {
 	Character: Model, Root: BasePart, Hip: CFrame, Frame: CFrame, T0: number, Said: number, Guard: any?, Folder: Folder?, Mine: boolean,
+	Dust: (t: number) -> { [string]: { number } }, -- como ele se espana na porta: o jeito dele (GuardLife) ou o de todos
 }
 type Mine = { Character: Model, Index: number, T0: number, Fallen: Vector3, Guard: BasePart?, Stand: number, Tall: number, Flight: Flight?, Over: boolean }
 
@@ -117,6 +119,7 @@ local function keeperAt(flight: Flight, index: number)
 	folder.Parent = FX.Folder()
 	flight.Folder = folder
 	flight.Guard = SceneKit.Statue(keeper, folder)
+	flight.Dust = GuardLife.Act(keeper, "Dust") or KeeperActs.Dust
 end
 
 local function fly(character: Model, index: number, own: boolean): Flight?
@@ -132,7 +135,7 @@ local function fly(character: Model, index: number, own: boolean): Flight?
 		end
 	end
 	KnockFX.Stop(character) -- o nocaute do salão acaba aqui: o corpo é desta cena
-	local flight: Flight = { Character = character, Root = root, Hip = links.Root.C0, Frame = frame, T0 = os.clock(), Said = 0, Guard = nil, Folder = nil, Mine = own }
+	local flight: Flight = { Character = character, Root = root, Hip = links.Root.C0, Frame = frame, T0 = os.clock(), Said = 0, Guard = nil, Dust = KeeperActs.Dust, Folder = nil, Mine = own }
 	table.insert(flights, flight)
 	keeperAt(flight, index)
 	DoorFX.Pass(plot, T.Door, BEATS.Slam - Config.Home.Scene.Shut)
@@ -160,7 +163,7 @@ local function step(flight: Flight, now: number): boolean
 	if keeper then
 		-- vem do escuro até a soleira, limpa as mãos quando a pessoa bate no chão, e entra dando tchau enquanto a porta fecha
 		local come = math.clamp((t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((t - BEATS.Slam + 0.52) / 0.28, 0, 1))
-		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), SceneKit.Rad(KeeperActs.Dust(math.max(0, t - BEATS.Dust))))
+		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), SceneKit.Rad(flight.Dust(math.max(0, t - BEATS.Dust))))
 	end
 	return true
 end

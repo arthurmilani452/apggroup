@@ -19,6 +19,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local KeeperActs = require(Shared:WaitForChild("KeeperActs"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local GuardLife = require(script.Parent:WaitForChild("GuardLife"))
 local Mood = require(script.Parent:WaitForChild("Mood"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
 
@@ -93,12 +94,16 @@ function HomeKeeper.Step()
 		end
 	end
 	local now = os.clock()
+	local own, idle = GuardLife.Idle(k.Model) -- o feito no Blender se mexe sozinho: daqui só saem o "!" e, no tempo da mania dele, o Z e os barulhos
 	if k.Model:GetAttribute("Knocked") == true or SceneKit.Still() then
 		pose(k, nil, 0)
 		return
 	end
 	if k.Model:GetAttribute("Gloat") == true then -- acabou de derrubar alguém
 		k.Gloat = k.Gloat or now
+		if own then
+			return
+		end
 		pose(k, KeeperActs.Loom(k.Kind, now - (k.Gloat :: number)))
 		return
 	end
@@ -110,7 +115,7 @@ function HomeKeeper.Step()
 			FX.Sound("Slip", k.Head.Position, 0.3, 1.5)
 		end
 		local t = now - (k.Woke :: number)
-		if t < KeeperActs.WakeTime then
+		if t < KeeperActs.WakeTime and not own then
 			pose(k, KeeperActs.Wake(k.Kind, t))
 		else
 			pose(k, nil, 0)
@@ -126,7 +131,11 @@ function HomeKeeper.Step()
 		k.T0 = now
 		return
 	end
-	local t = now - k.T0
+	if own and not idle then
+		k.Loop = -1
+		return
+	end
+	local t = idle or now - k.T0
 	local loop = KeeperActs.Loop[k.Kind] or 6
 	local round = math.floor(t / loop)
 	if round ~= k.Loop then
@@ -137,10 +146,16 @@ function HomeKeeper.Step()
 		k.Said += 1
 		SAY[beats[k.Said][2]](k)
 	end
-	pose(k, KeeperActs.Idle(k.Kind, t), math.min(1, t / 0.35))
+	if not own then
+		pose(k, KeeperActs.Idle(k.Kind, t), math.min(1, t / 0.35))
+	end
 end
 
-function HomeKeeper.Swing(model: Instance): string?
+-- o golpe da arma dele; o feito no Blender tem os seus (GuardLife)
+function HomeKeeper.Swing(model: Model): string?
+	if GuardLife.Idle(model) then
+		return nil
+	end
 	local kind = model:GetAttribute("Kind")
 	for _, level in G.Levels do
 		if level.Kind == kind then
