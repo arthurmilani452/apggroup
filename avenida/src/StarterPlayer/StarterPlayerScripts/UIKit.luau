@@ -614,9 +614,15 @@ function UIKit.iconButton(props: { [string]: any }, imageId: string?, iconText: 
 	return btn, txt
 end
 
--- Caixa de confirmação ("Tem certeza?") por cima de tudo. scaleWith = função que aplica a escala do celular.
+-- Caixa de confirmação ("Tem certeza?") por cima de tudo: uma janelinha com a faixa da cor do sim. scaleWith = função que aplica a escala do celular.
 function UIKit.confirm(parent: Instance, title: string, body: string, yesText: string, yesColor: Color3, onYes: () -> (), scaleWith: ((GuiObject) -> ())?)
-	local old = parent:FindFirstChild("ConfirmDialog")
+	local Toy = require(script.Parent:WaitForChild("Toy")) :: any -- só na hora: é o Toy que usa este arquivo
+	local A = KIT.Ask
+	local host, above = parent, parent.Parent
+	if parent:IsA("GuiObject") and above and above:IsA("GuiObject") then -- veio de uma janela: a pergunta cobre a tela toda, e some junto com a janela
+		host, scaleWith = above, scaleWith or UIKit.autoScale
+	end
+	local old = host:FindFirstChild("ConfirmDialog")
 	if old then
 		old:Destroy()
 	end
@@ -628,46 +634,50 @@ function UIKit.confirm(parent: Instance, title: string, body: string, yesText: s
 		AutoButtonColor = false,
 		Text = "",
 		ZIndex = 40,
-		Parent = parent,
+		Parent = host,
 	})
 	local box = create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(460, 250),
-		BackgroundColor3 = C.Panel,
+		Size = UDim2.fromOffset(A.W, A.H),
 		Active = true, -- tocar dentro da caixa não fecha
+		Skin = false,
 		ZIndex = 41,
 		Parent = shade,
-	}, { UIKit.corner(20), UIKit.border(yesColor, 4) })
+	}, { UIKit.corner(Config.UI.Panel.Radius), UIKit.border(C.Ink, KIT.Edge) })
 	if scaleWith then
 		scaleWith(box)
 	end
-	UIKit.label({ Size = UDim2.new(1, -30, 0, 44), Position = UDim2.fromOffset(15, 12), Text = title, TextColor3 = yesColor, ZIndex = 42, Parent = box })
+	local fit, plate = Toy.Build(box, "caixa", title, yesColor)
+	local room = fit(A.W, A.H)
+	local name = plate:FindFirstChild("Title") :: TextLabel
+	name.Position, name.Size, name.TextXAlignment = UDim2.new(0, room.X, 0.5, 0), UDim2.new(1, -2 * room.X, 0, KIT.Title.Size), Enum.TextXAlignment.Center
 	UIKit.label({
-		Size = UDim2.new(1, -40, 0, 96),
-		Position = UDim2.fromOffset(20, 60),
+		Size = UDim2.fromOffset(room.W, room.H - A.Button - A.Gap),
+		Position = UDim2.fromOffset(room.X, room.Y),
 		Text = body,
 		TextWrapped = true,
 		StrokeThickness = 1.5,
-		ZIndex = 42,
+		ZIndex = 3,
 		Parent = box,
 	})
 	local function close()
 		shade:Destroy()
 	end
 	UIKit.button({
-		Position = UDim2.new(0, 20, 1, -76),
-		Size = UDim2.new(0.5, -30, 0, 58),
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(room.X, room.Y + room.H - A.Button),
+		Size = UDim2.fromOffset((room.W - A.Gap) / 2, A.Button),
 		BackgroundColor3 = C.Gray,
-		ZIndex = 42,
+		ZIndex = 3,
 		Parent = box,
 	}, Locale.T("UI_CANCEL"), close)
 	UIKit.button({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -20, 1, -76),
-		Size = UDim2.new(0.5, -30, 0, 58),
+		Position = UDim2.fromOffset(room.X + room.W, room.Y + room.H - A.Button),
+		Size = UDim2.fromOffset((room.W - A.Gap) / 2, A.Button),
 		BackgroundColor3 = yesColor,
-		ZIndex = 42,
+		ZIndex = 3,
 		Parent = box,
 	}, yesText, function()
 		close()

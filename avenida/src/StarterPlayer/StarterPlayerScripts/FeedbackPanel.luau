@@ -120,7 +120,7 @@ function FeedbackPanel.Open(marked: any?)
 	end
 	UI.create("Frame", { Name = "Edge", Position = UDim2.fromOffset(44, 5), Size = UDim2.new(0, 3, 1, -10), BackgroundColor3 = Color3.fromHex("#FF6A7A"), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 4, Parent = paper })
 	UI.create("Frame", {
-		Name = "Tape", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(F.Tape, 28), Rotation = -3, BackgroundColor3 = Color3.fromHex("#FFD75E"), BackgroundTransparency = 0.12, BorderSizePixel = 0, Skin = false, ZIndex = 6, Parent = paper,
+		Name = "Tape", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -7), Size = UDim2.fromOffset(F.Tape, 25), Rotation = -3, BackgroundColor3 = Color3.fromHex("#FFD75E"), BackgroundTransparency = 0.12, BorderSizePixel = 0, Skin = false, ZIndex = 6, Parent = paper,
 	}, { UI.border(C.Ink, 3) })
 	local box = UI.create("TextBox", {
 		Name = "Text",
