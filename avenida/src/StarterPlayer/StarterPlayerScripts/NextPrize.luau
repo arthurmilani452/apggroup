@@ -25,11 +25,11 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MalaRules = require(Shared:WaitForChild("MalaRules"))
+local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local Rules = require(Shared:WaitForChild("NextRules"))
 local PhonePanel = require(script.Parent:WaitForChild("PhonePanel"))
 local RouteGuide = require(script.Parent:WaitForChild("RouteGuide"))
@@ -105,7 +105,7 @@ local function paint()
 	local ready = prize ~= nil and prize.Ready == true
 	local color = if ready then C.Buy elseif prize then (C :: any)[prize.Color] or C.Action else C.Action
 	p.text.Text = if prize then words(prize) else Locale.T("MENU_NEXT_NONE")
-	p.icon.Image = AssetIds[if prize then prize.Icon else "presente"] or AssetIds.presente or ""
+	p.icon.Image = MenuRules.Picture({ if prize then prize.Icon else "presente", "presente" }) -- um desenho sem ID ainda: a caixa de presente
 	p.bar.Visible, p.take.Visible, p.tap.Visible = prize ~= nil and not ready, ready, ready
 	p.title.Visible = not ready -- o texto do que está pronto já diz tudo: ele toma o lugar do título, e o botão, o da barra
 	p.text.Position, p.text.Size = UDim2.fromOffset(p.left, if ready then 6 else 11 + U.Title), UDim2.fromOffset(p.room, p.tall - (if ready then U.Take + 22 else U.Bar + U.Title + 27))
