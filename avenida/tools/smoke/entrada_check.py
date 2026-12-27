@@ -190,7 +190,14 @@ def scene_models():
 # o que as duas corridas da cena têm em comum: os corpos, os modelos, os policiais, o terreno 3 como o da pessoa
 PALCO = r"""
 local GuardBody, PedestrianBodies = require(GameFolder.GuardBody), require(GameFolder.PedestrianBodies)
-for name in table.clone(Config.Models) do if not table.find(SCENE_MODELS, name) then Config.Models[name] = nil end end
+-- os policiais do Blender (Config.Opening.Crew e o corpo que eles dividem): entram na conferência quando todos já têm ID; até lá, valem os R15 de farda
+local cast = { Config.PoliceLook.Body }
+for _, person in Config.PoliceLook.People do if table.find(Config.Opening.Crew, person.Id) then table.insert(cast, person.Model) end end
+r.crafted = Config.GuardLook.Crafted == true
+for _, name in cast do if (Config.Models[name] or 0) == 0 then r.crafted = false end end
+for name in table.clone(Config.Models) do
+	if not (table.find(SCENE_MODELS, name) or r.crafted and table.find(cast, name)) then Config.Models[name] = nil end
+end
 require(GameFolder.Models).Init()
 PedestrianBodies.Init()
 local TextService = game:GetService("TextService")
@@ -220,7 +227,8 @@ for n = 1, 3 do
 	m.Parent = police
 end
 local waited = 0
-while waited < 20 and not (ReplicatedStorage:FindFirstChild("PedestrianBodies") and ReplicatedStorage.PedestrianBodies:GetAttribute("Ready")) do waited += task.wait(0.2) end
+local function arrived(name) local f = ReplicatedStorage:FindFirstChild(name) return f ~= nil and f:GetAttribute("Ready") == true end
+while waited < 20 and not (arrived("PedestrianBodies") and (not r.crafted or arrived("PoliceBodies"))) do waited += task.wait(0.2) end
 """ + "--TREE--" + r"""
 out.shots = {}
 local function capture(name, gui, size)
@@ -336,6 +344,10 @@ local ok, err = pcall(function()
 		attributes:SetAttribute("Plot", if mode == "semPolicia" then nil else 3)
 		plots.Plot1:SetAttribute("Owner", if mode == "semPolicia" then 5 else 0)
 		police.Parent = if mode == "semPolicia" then nil else Workspace
+		if mode == "semPolicia" and r.crafted then -- (a última corrida: sem os corpos do Blender também, para a reserva fazer o papel)
+			for _, name in cast do Config.Models[name] = nil end
+			ReplicatedStorage.PoliceBodies:Destroy()
+		end
 		local heli = if mode == "normal" and not Config.Models.Helicoptero then standIn() else nil
 		local real = ReplicatedStorage.Models3D:FindFirstChild("Fumacinha")
 		if real then real.Parent = nil end
@@ -353,6 +365,11 @@ local ok, err = pcall(function()
 			local low = mode == "fraco"
 			for who, a in scene.Actors do
 				one.actors[who] = { mask = a.model:FindFirstChild("Mascara") ~= nil, bag = a.model:FindFirstChild("Saco") ~= nil, run = a.run ~= nil, uniform = a.model:FindFirstChild("Uniform") ~= nil }
+				local wear = a.model:FindFirstChild("Wear")
+				if a.own and wear then -- quem é (pela corrida dele), se as contas dela ficaram prontas, e a cara: a sobrancelha brava à mostra, com os olhos
+					local brow, eyes = wear:FindFirstChild("HeadBrava"), wear:FindFirstChild("HeadOlho")
+					one.actors[who].own = { a.own.run, require(Shared.BodyClips).Get(a.own.run).Make == nil, brow ~= nil and brow.Transparency < 1 and eyes ~= nil and eyes.Transparency < 1 }
+				end
 			end
 			one.props, one.lights, one.heli = {}, 0, ReplicatedStorage.Models3D:FindFirstChild("Helicoptero") ~= nil
 			for key in scene.Props do table.insert(one.props, key) end
@@ -400,6 +417,8 @@ local ok, err = pcall(function()
 					for _, d in scene.Folder:GetChildren() do
 						if d.Name == "Nuvem" and d.Position.Y < 1000 then f.clouds += 1 f.rolls += if d:GetAttribute("Rolo") then 1 else 0 end
 					end
+					f.runs = 0 -- quantos policiais estão com a corrida deles por cima
+					for _, a in scene.Actors do if a.own and a.own.halt then f.runs += 1 end end
 					f.siren, f.clock = sirens(), Lighting.ClockTime
 					table.insert(one.frames, f)
 				end
@@ -771,8 +790,13 @@ def check_quadros(result):
         rob = cast["Robber"]
         good = rob["mask"] and rob["bag"] and rob["run"] and len(cops) == (2 if mode == "fraco" else 3) and all(c["run"] for c in cops)
         bad += tell(lines, good, f"a cena monta em {one['took']:.1f} s: o ladrão de máscara e saco e {len(cops)} policiais{label}")
-        if mode == "normal":
+        if mode == "normal" and not r["crafted"]:
             bad += tell(lines, all(c["uniform"] for c in cops), "os policiais são os do mapa, de farda")
+        elif mode != "semPolicia" and r["crafted"]:
+            own = [c.get("own") or ["", False, False] for c in cops]
+            bad += tell(lines, len({o[0] for o in own}) == len(own) and all(o[1] and o[2] for o in own), f"os policiais são pessoas diferentes, bravas e com a corrida delas pronta{label}: {own}")
+            legs = [f["runs"] for f in frames if f["shot"] == "fuga"]
+            bad += tell(lines, min(legs) == len(cops), f"na fuga, cada um corre do seu jeito o tempo todo{label} {legs}")
         want = {"Viatura1", "Viatura2", "CascaBanana"} | ({"Helicoptero"} if one["heli"] else set())
         bad += tell(lines, set(one["props"]) == want, f"os modelos da cena chegaram{label}: {', '.join(one['props'])}")
         bad += tell(lines, not one["bad"], f"nada na cena colide, toca ou roda script{label} {one['bad'][:3] or ''}")
