@@ -301,7 +301,16 @@ function AlbumFX.Party(news: any): TextButton?
 		end
 	end)
 	UI.popIn(card)
-	UI.queue(row, 0.12)
+	-- as figurinhas e o prêmio pulam em fila. Antes da vez dela, a figurinha fica escondida: com tamanho zero o contorno ainda seria um pontinho
+	local still = UI.lessMotion()
+	for i, one in row do
+		local wait = 0.12 + (i - 1) * Config.UI.Kit.Open.Step
+		one.Visible = still
+		UI.popIn(one, wait)
+		task.delay(wait, function()
+			one.Visible = true
+		end)
+	end
 	UISound.Play("LevelUp")
 	local gui = card:FindFirstAncestorOfClass("ScreenGui")
 	if gui then
