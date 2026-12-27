@@ -592,7 +592,7 @@ return function(t)
 			end
 		end
 		local house = built:FindFirstChild("House")
-		local hitboxes, lights, structure = {}, {}, 0
+		local hitboxes, lights, structure, globes = {}, {}, 0, 0
 		for _, part in Shim.Parts(house) do
 			if part.Name == "Hitbox" then
 				table.insert(hitboxes, part)
@@ -604,6 +604,11 @@ return function(t)
 					label .. ": a luz sem peça que apareça ou colida")
 				local pl = part:FindFirstChildOfClass("PointLight")
 				t.check(pl ~= nil and pl.Range == Look.Lamp.Range, label .. ": PointLight na luz")
+			elseif part.Name == "LampGlass" then
+				globes += 1 -- o vidro em volta da lanterna da porta: aparece, transparente, e não atrapalha ninguém
+				local g = Look.Lamp.Glass
+				t.check(math.abs(part.Transparency - g.Alpha) < EPS and string.find(tostring(part.Material), "Glass", 1, true) ~= nil and not part.CastShadow, label .. ": globo de vidro transparente")
+				t.check(not part.CanCollide and not part.CanQuery and not part.CanTouch, label .. ": o globo não colide")
 			elseif STRUCTURE[part.Name] then
 				structure += 1
 				t.check(part.CanCollide and part.CanQuery, label .. ": " .. part.Name .. " continua colidindo")
@@ -614,6 +619,7 @@ return function(t)
 			end
 		end
 		t.check(structure >= 10, label .. ": a estrutura em blocos ficou (" .. structure .. " peças)")
+		t.eq(globes, 1, label .. ": um globo de vidro, na lanterna da porta")
 		-- uma Hitbox por móvel grande, na caixa dele (a escada é uma rampa, WedgePart, que sobe para o lado da Ramp)
 		local want = {}
 		for _, it in HouseLayout.Items[lv] do

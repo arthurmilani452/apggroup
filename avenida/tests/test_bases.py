@@ -590,7 +590,7 @@ def test_bases_models_stats():
     for name, limit in bases.TRIS.items():
         row = stats.get(name)
         assert row is not None, f"{name} não está no models.json (rode o build_all.py Bases)"
-        assert row.get("script") == "Bases.py", (name, row.get("script"))
+        assert row.get("script") == ("PostesVidro.py" if name == "Quintal3" else "Bases.py"), (name, row.get("script"))
         assert row.get("pivot") is True and "Pivot" in row["parts"], name
         assert row["limit"] == limit and row["triangles"] <= limit, (name, row["triangles"], limit)
         painted = [p for p in row["parts"] if p != "Pivot"]

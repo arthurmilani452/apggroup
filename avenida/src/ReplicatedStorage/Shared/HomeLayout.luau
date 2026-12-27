@@ -109,6 +109,9 @@ local HomeLayout = {
 			{ 17.7, 21.4, 0, 3.4, -8.2, -6.4 },
 		},
 	},
+	-- as luzes redondas do modelo que eram bloco fechado: viram globo de vidro com a lâmpada dentro (a tela encolhe a acesa para
+	-- Bulb do tamanho e põe o vidro em volta)
+	Globes = { Bulb = 0.52, Size = 1.12, Alpha = 0.55, Color = { 214, 236, 255 }, [4] = { "Luz_Escada1", "Luz_Escada2", "Luz_Arandela1", "Luz_Arandela2", "Luz_Maquina" } } :: any,
 	-- as lâmpadas de cada cenário, sem sombra: { x, y, z, alcance, brilho, r, g, b }. Até oito; a da entrada e a da máquina são do Config.Home.Inside
 	Lights = {
 		[1] = { -- o barraco do malandro

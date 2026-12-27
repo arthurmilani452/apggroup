@@ -188,6 +188,20 @@ local function piece(name: string, kind: string, size: Vector3, color: Color3, m
 	return part
 end
 
+-- as luzes redondas do modelo (Layout.Globes): a acesa encolhe e vira a lâmpada; em volta, o globo de vidro
+local function globes(model: Model, level: number)
+	local G = Layout.Globes
+	for _, label in G[level] or {} do
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part.Material == Enum.Material.Neon and starts(part.Name, label .. "_") then
+				local wide = math.max(part.Size.X, part.Size.Y, part.Size.Z) * G.Size
+				part.Size *= G.Bulb
+				piece("Vidro", "Ball", Vector3.new(wide, wide, wide), Color3.fromRGB(G.Color[1], G.Color[2], G.Color[3]), "Glass", G.Alpha, part.CFrame, model)
+			end
+		end
+	end
+end
+
 local function simpleRoom(level: number, frame: CFrame): Model
 	local model = Instance.new("Model")
 	for _, def in Rooms.Parts(level) do
@@ -613,6 +627,7 @@ local function build(index: number, level: number): Room?
 	local scene: Model = ready or simpleRoom(level, frame)
 	if ready then
 		settle(scene, frame)
+		globes(scene, level)
 		for _, part in scene:GetDescendants() do -- a casca faz sombra: o sol não atravessa o teto
 			if part:IsA("BasePart") and part.Material ~= Enum.Material.Neon and part.Transparency < 0.1 and math.max(part.Size.X, part.Size.Z) > 6 and not starts(part.Name, "Ceu_") then
 				part.CastShadow = true
