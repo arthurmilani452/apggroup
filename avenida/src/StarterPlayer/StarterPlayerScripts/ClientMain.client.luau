@@ -1310,6 +1310,18 @@ task.spawn(function()
 		warn("[ClientMain] RideFX falhou:", err)
 	end
 end)
+-- a caixa que cai do céu com o veículo novo e o recado das taças, na coluna dos avisos do alto
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RideScene")) :: any).Start({ Host = toastHost, Order = function()
+			toastCount += 1
+			return toastCount
+		end })
+	end)
+	if not ok then
+		warn("[ClientMain] RideScene falhou:", err)
+	end
+end)
 -- a garagem: quem abre é o ladrilho dela no MENU (RidePanel.Open) e o recado das taças
 task.spawn(function()
 	local ok, err = pcall(function()

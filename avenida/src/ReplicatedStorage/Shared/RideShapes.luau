@@ -91,4 +91,33 @@ return {
 			{ Name = "Corpo_FFFFFF", At = { 0.48, 1.2, -1.95 }, Size = { 0.42, 0.42, 0.3 }, Color = { 255, 255, 255 } },
 		},
 	},
+	Caixa = {
+		Joints = {
+			{ Label = "Fundo", At = { 0, 0, 0 } },
+			{ Label = "ParedeF", At = { 0, 0.32, -2.1 } },
+			{ Label = "ParedeT", At = { 0, 0.32, 2.1 } },
+			{ Label = "ParedeE", At = { -2.1, 0.32, 0 } },
+			{ Label = "ParedeD", At = { 2.1, 0.32, 0 } },
+			{ Label = "Tampa", At = { 0, 4.02, 0 } },
+			{ Label = "Sol", At = { 0, 4.02, 0 }, Parent = "Tampa" },
+			{ Label = "Mico", At = { 0, 5.97, 0 }, Parent = "Sol" },
+		},
+		Points = {
+			Topo = { At = { 0, 10.65, 0 }, On = "Sol" },
+		},
+		Blocks = {
+			{ Name = "Fundo_C98A48", At = { 0, 0.2, 0 }, Size = { 4.8, 0.5, 4.8 }, Color = { 201, 138, 72 } },
+			{ Name = "ParedeF_EDB465", At = { 0, 2, -2.1 }, Size = { 4.6, 3.9, 0.5 }, Color = { 237, 180, 101 } },
+			{ Name = "ParedeT_EDB465", At = { 0, 2, 2.1 }, Size = { 4.6, 3.9, 0.5 }, Color = { 237, 180, 101 } },
+			{ Name = "ParedeE_EDB465", At = { -2.1, 2, 0 }, Size = { 0.5, 3.9, 4.6 }, Color = { 237, 180, 101 } },
+			{ Name = "ParedeD_EDB465", At = { 2.1, 2, 0 }, Size = { 0.5, 3.9, 4.6 }, Color = { 237, 180, 101 } },
+			{ Name = "Tampa_C98A48", At = { 0, 3.9, 0 }, Size = { 5, 0.6, 5 }, Color = { 201, 138, 72 } },
+			{ Name = "Sol_FFF1D6", At = { 0, 7, 0 }, Size = { 0.3, 6, 0.3 }, Color = { 255, 241, 214 } },
+			{ Name = "Sol_EE3D3D", At = { 0, 9, 0 }, Size = { 8.2, 2.6, 8.2 }, Color = { 238, 61, 61 } },
+			{ Name = "Sol_FFC634", At = { 0, 10.6, 0 }, Size = { 0.6, 0.6, 0.6 }, Color = { 255, 198, 52 } },
+			{ Name = "Mico_F68A22", At = { 0.62, 5.12, -0.86 }, Size = { 1, 1.8, 0.9 }, Color = { 246, 138, 34 } },
+			{ Name = "Mico_F68A22", At = { 0.9, 6.42, -0.95 }, Size = { 1.9, 1.9, 1.1 }, Color = { 246, 138, 34 } },
+			{ Name = "Mico_FACE9E", At = { 0.9, 6.42, -1.4 }, Size = { 1.1, 1.1, 0.6 }, Color = { 250, 206, 158 } },
+		},
+	},
 }

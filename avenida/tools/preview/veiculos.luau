@@ -1,9 +1,11 @@
 --[[
 	Os veículos da corrida em números, para o veiculos.py montar as fotos e o filme de estudo fora do Roblox. As contas são as do jogo: Shared/RideMoves.
 	  lune run avenida/tools/preview/veiculos entrada.json saida.json     (rode da pasta do repositório)
-	entrada: { rides = { { id, seed?, mount?, dt, every, input = { { speed, turn, rise, ground (0 ou 1), height } } } } }
+	entrada: { rides = { { id, seed?, mount?, dt, every, input = { { speed, turn, rise, ground (0 ou 1), height } } } }, scene? = { dt, aspect } }
 	saída:   { rides = { { frames = { { parts = { peça do corpo = 12 números, vista da raiz }, moves = { rótulo = 12 números, no quadro do modelo }, base, miss } },
-	           events = { { passo, nome, força } }, joints = { rótulo } } }, feet }
+	           events = { { passo, nome, força } }, joints = { rótulo } } }, feet,
+	           scene? = { mount, land, burst, back, frames = { { eye = { olho, alvo e lente }, parts, crate? = { at, scale, moves }, ride?, size, bits } } } }
+	A cena é a de quem abriu um veículo (Shared/RideCut), no quadro da pessoa: a origem no chão embaixo dela.
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -18,6 +20,9 @@ local function load(name: string): any
 		local parent = setmetatable({
 			FindFirstChild = function(_, k: string)
 				return if fs.isFile(SHARED .. k .. ".luau") then k else nil
+			end,
+			WaitForChild = function(_, k: string)
+				return k
 			end,
 		}, {
 			__index = function(_, k: string)
@@ -92,4 +97,51 @@ for i, one in ask.rides do
 	end
 	rides[i] = { frames = frames, events = events }
 end
-fs.writeFile(process.args[2], serde.encode("json", { rides = rides, feet = FEET }))
+
+-- a caixa que cai do céu, o veículo que pula dela, o susto da pessoa, a palha e a câmera
+local function scene(one: any): any
+	local Cut, Clips, Bits, Opening, Vector3 = load("RideCut"), load("BodyClips"), load("RaceCut"), load("OpeningRules"), roblox.Vector3
+	local S, SCENE = Config.FX.Rides.Scene, Config.Rides.Scene
+	local clip = Cut.Clip(S, SCENE.Mount)
+	local frames = {}
+	for k = 0, math.floor(SCENE.Time / one.dt + 0.5) do
+		local at = k * one.dt
+		local eye, look, lens = Cut.Eye(at, S)
+		local joints = {}
+		for name, v in Clips.Sample(clip, math.min(at, SCENE.Mount), {}) do
+			joints[name] = CFrame.Angles(v[1], v[2], v[3])
+			if name == "Root" then
+				joints[name] = CFrame.new(v[4], v[5], v[6]) * joints[name]
+			end
+		end
+		local row = { eye = { eye.X, eye.Y, eye.Z, look.X, look.Y, look.Z, Opening.Fov(lens, one.aspect) }, parts = parts(joints), bits = {} } :: any
+		local c = Cut.Crate(at, S)
+		local moves = {}
+		for label, cf in c.Moves do
+			if c.Up or not table.find({ "Tampa", "Sol", "Mico" }, label) then
+				moves[label] = nums(cf)
+			end
+		end
+		if moves.Sol then -- o pano fechado: esticado a partir de onde ele fica pendurado
+			local hang, by = c.Moves.Sol * CFrame.new(Cut.Top), Vector3.new(c.Sun, 1 + math.max(0, 1 - c.Sun) * 0.8, c.Sun)
+			local v = nums(hang)
+			for r = 0, 2 do
+				v[4 + r * 3], v[5 + r * 3], v[6 + r * 3] = v[4 + r * 3] * by.X, v[5 + r * 3] * by.Y, v[6 + r * 3] * by.Z
+				v[1 + r] -= v[4 + r * 3] * Cut.Top.X + v[5 + r * 3] * Cut.Top.Y + v[6 + r * 3] * Cut.Top.Z
+			end
+			moves.Sol = v
+		end
+		row.crate = { at = nums(c.At), scale = { c.Fat, c.Tall, c.Fat }, moves = moves, up = c.Up }
+		local ride, size = Cut.Ride(at, S)
+		row.ride, row.size = if ride then nums(ride) else nil, size
+		for i = 1, if at > S.Burst then S.Bits.Count else 0 do
+			local out, y, _, a, b = Bits.Bit(i, at - S.Burst, S.Bits)
+			local way = i * 2.39996
+			table.insert(row.bits, { S.Bits.Colors[(i - 1) % #S.Bits.Colors + 1], nums(CFrame.new(math.cos(way) * out, math.max(0.06, 3 + y), S.Back + math.sin(way) * out) * CFrame.Angles(a, b, 0)) })
+		end
+		frames[k + 1] = row
+	end
+	return { mount = SCENE.Mount, land = S.Land, burst = S.Burst, out = S.Out, back = S.Back, slide = S.Slide, bit = S.Bits.Size, frames = frames }
+end
+
+fs.writeFile(process.args[2], serde.encode("json", { rides = rides, feet = FEET, scene = if ask.scene then scene(ask.scene) else nil }))
