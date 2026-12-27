@@ -48,7 +48,7 @@ def client_source(name):
     if name == "ShelfPanel":  # quem dá o prêmio é o servidor: aqui, um dublê
         text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Album", 20) :: any', "_G.Tela.Album :: any", name)
     if name == "AlbumFX":
-        text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes")', "(_G.Tela.Remotes :: any)", name)
+        text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes")', "_G.Tela.Remotes", name)
         text = screens_check.swap(text, 'require(script.Parent:WaitForChild("SceneKit"))', "_G.Tela.SceneKit", name)
     return text
 
