@@ -47,6 +47,8 @@ type Life = {
 	Chasing: boolean, Gloat: boolean, Arrive: boolean, Health: number, Jumped: number, -- como estava no quadro anterior; quando levou o último susto
 	Turn: number, Loud: number, Shut: number, Blink: number, Grim: boolean?, Wide: boolean, Closed: boolean, -- o golpe da vez; até quando grita e fica de olho fechado
 	Shift: CFrame, Came: number?, Went: number?, Facing: CFrame, Swivel: CFrame, -- a porta dos fundos (doorway): o desenho fora do lugar, desde quando, e para onde olhava
+	Cap: { [Weld]: CFrame }, Loose: boolean, -- as peças do chapéu, cada uma no lugar dela; e se agora elas estão fora
+	Hop: { Kind: string, At: number, Long: number, Till: number }?, -- o pulo do chapéu: em que clipe e desde quando
 }
 
 local lives: { [Model]: Life } = {}
@@ -71,10 +73,54 @@ local function legsOf(life: Life): () -> number
 	end
 end
 
+-- o chapéu pula na cabeça: no susto e no pânico (toss) e a cada passada de quem corre (quanto, é o Crew.Hat que diz)
+local function hat(life: Life, now: number)
+	if not next(life.Cap) then
+		return
+	end
+	local hop, walk, up, tilt = life.Hop, life.Walk, 0, 0
+	if hop and (now >= hop.Till or life.Down) then
+		hop, life.Hop = nil, nil
+	end
+	if hop then
+		up, tilt = Crew.Hat(life.Clips, life.Person.Id, hop.Kind, (now - hop.At) / hop.Long)
+	elseif life.Kind == "Run" and walk then
+		up, tilt = Crew.Hat(life.Clips, life.Person.Id, "Run", walk.at / BodyClips.Get(life.Clips.Name(life.Person.Id, "Run")).Length)
+	end
+	local loose = up ~= 0 or tilt ~= 0
+	if loose or life.Loose then
+		local move = CFrame.new(0, up, 0) * CFrame.Angles(0, 0, math.rad(tilt))
+		for weld, rest in life.Cap do
+			weld.C0 = move * rest
+		end
+	end
+	life.Loose = loose
+end
+
+local function toss(life: Life, kind: string, seconds: number?)
+	local clip = BodyClips.Get(life.Clips.Name(life.Person.Id, kind))
+	if clip then
+		local now = os.clock()
+		life.Hop = { Kind = kind, At = now, Long = clip.Length, Till = now + (seconds or clip.Length) }
+	end
+end
+
+local function capOf(model: Model, person: any): { [Weld]: CFrame }
+	local wear, cap = model:FindFirstChild("Wear"), {}
+	for _, piece in if wear and person.Hat then wear:GetChildren() else {} do
+		local weld = if table.find(person.Hat, piece.Name) then piece:FindFirstChildOfClass("Weld") else nil
+		if weld then
+			cap[weld] = weld.C0
+		end
+	end
+	return cap
+end
+
 local function over(life: Life, kind: string, opts: any?)
 	local name = nameOf(life, kind)
 	if name then
 		BodyAnim.Play(life.Model, name, opts or { legs = legsOf(life) })
+		toss(life, kind)
 	end
 end
 
@@ -234,6 +280,8 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, far: numb
 	doorway(life, now)
 	if (at - eye).Magnitude > far then
 		halt(life)
+		life.Hop = nil
+		hat(life, now)
 		life.Chasing, life.Arrive, life.Health = on(life.Model, "Chasing"), on(life.Model, "Arrive"), tonumber(life.Model:GetAttribute("Health")) or 0
 		return
 	end
@@ -244,6 +292,7 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, far: numb
 		life.Sat = true
 		BodyAnim.Play(life.Model, "Dizzy", { seconds = 60, from = ClipRig.FallTime + 0.2 })
 	end
+	hat(life, now)
 	face(life, now)
 end
 
@@ -266,6 +315,7 @@ local function add(model: Instance)
 		Chasing = on(model, "Chasing"), Gloat = on(model, "Gloat"), Arrive = false, Health = tonumber(model:GetAttribute("Health")) or 0, Jumped = -100,
 		Turn = 0, Loud = 0, Shut = 0, Blink = 0, Grim = nil, Wide = false, Closed = false,
 		Shift = CFrame.identity, Came = nil, Went = nil, Facing = root.CFrame.Rotation, Swivel = CFrame.identity,
+		Cap = capOf(model, person), Loose = false, Hop = nil,
 	}
 	doorway(lives[model], os.clock())
 end
@@ -307,6 +357,8 @@ local function swap(model: Model, asked: string, given: any): (string?, any)
 		life.Turn += 1
 		life.Loud = os.clock() + L.Yell / 2
 		opts.legs = legsOf(life)
+	elseif asked == "Panic" then
+		toss(life, kind, tonumber(opts.seconds))
 	elseif asked == "Dizzy" then
 		life.Sat = true
 	elseif asked == "Slip" and nameOf(life, "Up") then -- o servidor o solta no fim do tempo: antes disso ele já se levantou

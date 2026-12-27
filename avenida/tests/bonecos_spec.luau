@@ -241,6 +241,25 @@ return function(t)
 	t.eq(Crew.Own(kinds, "Panic", 1), nil, "quem não tem faz como todo mundo")
 	t.eq(Crew.Own(kinds, "Carry", 1), nil)
 
+	-- o chapéu: começa e acaba no lugar, nunca entra na cabeça, e as peças que pulam são da cabeça
+	for _, name in Crew.Looks do
+		local clips = t.require("ReplicatedStorage/Shared/" .. Crew.Clips[name])
+		for _, person in Config[name].People do
+			local most = 0
+			for i = 0, 40 do
+				local up = Crew.Hat(clips, person.Id, "Alert", i / 40)
+				t.check(up >= 0, person.Id .. ": o chapéu não afunda")
+				most = math.max(most, up)
+			end
+			local first, last = Crew.Hat(clips, person.Id, "Alert", 0), Crew.Hat(clips, person.Id, "Alert", 1)
+			local tied = person.Id == "Posto2" -- (o lenço da Calibra é amarrado)
+			t.check((most > 0.15 or tied) and most < 0.8 and first < 0.02 and last < 0.02, ("%s: o susto levanta o chapéu e ele volta (%.2f)"):format(person.Id, most))
+			for _, label in person.Hat do
+				t.check(label:sub(1, 4) == "Head", person.Id .. ": " .. label .. " não é da cabeça")
+			end
+		end
+	end
+
 	local function pick(speed: number, now: string?, chasing: boolean?, tired: boolean?, look: string?): string
 		return Crew.Pick({ Speed = speed, Chasing = chasing == true, Tired = tired == true, Now = now, Fast = Crew.Fast[look or "StaffLook"] })
 	end
