@@ -161,7 +161,10 @@ function Models.Init()
 	local names = {}
 	local asleep = PlazaMonthRules.Asleep(Config.PlazaMonth, Config.Natal, Costume.Pieces, os.time())
 	for name in Config.Models do
-		if not asleep[name] and not ModelNames.Redone(Config.Models, name) then
+		if ModelNames.Redone(Config.Models, name) then
+			continue -- o de antes: ninguém o usa
+		end
+		if not asleep[name] then
 			table.insert(names, name)
 		end
 	end

@@ -97,7 +97,7 @@ return function(t)
 	for _, name in { "PedCorpo", "PovVo", "PedestalTrofeu", "Pombo" } do
 		t.eq(MN.Redone(models, name), false, name)
 	end
-	t.check(src:find("not ModelNames.Redone(Config.Models, name)", 1, true) ~= nil, "o Models não carrega quem foi refeito")
+	t.check(src:find("if ModelNames.Redone(Config.Models, name) then\n\t\t\tcontinue", 1, true) ~= nil, "o Models não carrega quem foi refeito")
 	t.check(src:find("ModelNames.Retry(function()", 1, true) ~= nil and src:find("Config.ModelsLoad, task.wait)", 1, true) ~= nil,
 		"o Models carrega pelo ModelNames.Retry")
 end

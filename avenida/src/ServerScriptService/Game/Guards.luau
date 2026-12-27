@@ -438,7 +438,8 @@ end
 local function computePathAsync(guard: Guard, goal: Vector3)
 	guard.pathBusy = true
 	task.spawn(function()
-		local ok, waypoints = pcall(Route.Find, guard.root.Position, goal, guard.model:GetAttribute("Chasing") == true, clearLine)
+		local home = goal == guard.post -- (um ponto do passeio pode cair dentro de um móvel: não vale procurar tanto)
+		local ok, waypoints = pcall(Route.Find, guard.root.Position, goal, guard.model:GetAttribute("Chasing") == true, if home then clearLine else nil)
 		guard.pathBusy = false
 		if ok and guard.model.Parent and (guard.back or not guard.knocked) then -- (nocauteado que já levantou volta a pé)
 			guard.waypoints = waypoints

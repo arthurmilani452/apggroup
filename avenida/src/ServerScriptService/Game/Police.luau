@@ -1149,6 +1149,7 @@ local function aiStep()
 				Route.Mark(o.trail, o.root.Position)
 			else
 				table.clear(o.trail)
+				o.trail[1] = o.root.Position -- (de onde ele sai da rua, se sair)
 				o.snags = 0
 			end
 			local ok, err = pcall(stepOfficer, o, now, ctx)

@@ -1,6 +1,6 @@
 --[[
 	Route: o caminho a pé de um boneco do servidor (Police, Guards).
-	  Route.Find(from, to, leap, clear, back?): { PathWaypoint }?   pelo PathfindingService (cede enquanto o Roblox calcula); nil = não há; o primeiro ponto é de onde ele parte
+	  Route.Find(from, to, leap, clear?, back?): { PathWaypoint }?  pelo PathfindingService (cede enquanto o Roblox calcula); nil = não há; o primeiro ponto é de onde ele parte
 	  Route.Next(way, index, at, clear): number                     o ponto do caminho a seguir agora (além do último = chegou)
 	  Route.Fits(clear, a, b): boolean                              um corpo vai reto de a até b?
 	  Route.Mark(trail, at)                                         guarda por onde ele entrou num lugar (a cada passo); as voltas que deu lá dentro não ficam
@@ -8,7 +8,8 @@
 	- leap = está atrás de alguém: pode pular por cima dos móveis, como o ladrão pulou. Quem só volta para o lugar dele dá a volta. Não havendo volta (numa
 	  passagem estreita, atrás de um balcão, um corpo cabe e o PathfindingService acha que não), vai por onde veio (back); sem ele, aí pula.
 	- clear(a, b) = nada na linha de a até b (com a folga de 1,5 stud no fim que o clearLine dos dois tem).
-	- Encostado num canto, o Roblox não acha de onde partir. Então tenta de um passo para dentro, em volta dele (não dando, de dois), e esse passo vira o começo.
+	- Encostado num canto, o Roblox não acha de onde partir. Quem precisa chegar (dá o clear) tenta então de um passo para dentro, em volta dele (não dando, de
+	  dois), e esse passo vira o começo. São muitas contas: quem passeia, ou está atrás de alguém que subiu num telhado, não faz isso a cada vez.
 ]]
 
 local PathfindingService = game:GetService("PathfindingService")
@@ -51,13 +52,13 @@ function Route.Fits(clear: Clear, a: Vector3, b: Vector3): boolean
 end
 
 -- de um passo para dentro, em volta dele
-local function aside(from: Vector3, to: Vector3, leap: boolean, clear: Clear): Way?
+local function aside(from: Vector3, to: Vector3, clear: Clear): Way?
 	for _, step in ASIDE do
 		for k = 1, WAYS do
 			local angle = k * math.pi * 2 / WAYS
 			local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
 			if Route.Fits(clear, from, from + dir * (step + SLACK)) then
-				local way = ask(from + dir * step, to, leap)
+				local way = ask(from + dir * step, to, false)
 				if way then
 					table.insert(way, 1, way[1]) -- (quem segue o caminho começa pelo segundo ponto: aqui, o próprio passo)
 					return way
@@ -68,11 +69,11 @@ local function aside(from: Vector3, to: Vector3, leap: boolean, clear: Clear): W
 	return nil
 end
 
-function Route.Find(from: Vector3, to: Vector3, leap: boolean, clear: Clear, back: Way?): Way?
+function Route.Find(from: Vector3, to: Vector3, leap: boolean, clear: Clear?, back: Way?): Way?
 	if leap then
-		return ask(from, to, true) or aside(from, to, true, clear)
+		return ask(from, to, true)
 	end
-	return ask(from, to, false) or back or aside(from, to, false, clear) or ask(from, to, true)
+	return ask(from, to, false) or back or (if clear then aside(from, to, clear) else nil) or ask(from, to, true)
 end
 
 function Route.Next(way: Way, index: number, at: Vector3, clear: Clear): number

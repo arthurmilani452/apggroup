@@ -471,6 +471,10 @@ local function World(more: { any }?): any
 	end
 	local eyes = new("Folder", "Cameras", shop)
 	new("Part", "Camera1", eyes, { Size = Vector3.new(2.8, 2.8, 4.8), CFrame = CFrame.new(931, 16.7, -55) })
+	local rooms = new("Folder", "Rooms", shop) -- a loja, de parede a parede
+	for name, at in { SalesFloor = { -53, 32 }, DisplayArea = { -77.8, 17.5 }, BackRoom = { -96.2, 17.5 } } do
+		new("Part", name, rooms, { Size = Vector3.new(84, 18, at[2]), CFrame = CFrame.new(955, 9.2, at[1]) })
+	end
 	local front = new("Model", "FrontDoor", shop)
 	new("Part", "Center", front, { CFrame = CFrame.lookAt(Vector3.new(955, 4.7, -36), Vector3.new(955, 4.7, 0)) })
 	for i, side in { -1, 1 } do
@@ -694,6 +698,25 @@ return function(t)
 		t.eq(way(964.5, -34, 955, -60), "959.0,-33.5", "porta: entrando de lado")
 		t.eq(way(957, -40, 990, -60), "990.0,-60.0", "porta: quem não vai atravessar segue o caminho dele")
 		t.eq(way(957, -40, 904, 29, 21), "904.0,29.0", "porta: no telhado ela não conta")
+		t.eq(way(957, -33, 955, -125), "955.0,-125.0", "porta: atrás do prédio não é dentro dele")
+		t.eq(way(957, -40, 955, -125), "955.0,-125.0", "porta: nem para quem está lá dentro")
+		t.eq(way(957, -33, 1004, -60), "1004.0,-60.0", "porta: ao lado do prédio também não")
+	end
+	do -- a pessoa saiu e foi para o lado do prédio: ele sai pela porta e dá a volta, sem ficar indo e vindo nela
+		local W, _, cop, root = officer(926, -54, true)
+		local runner = W.person(922, -54)
+		runner.Character:SetAttribute("Carrying", 500)
+		W.run(3, function(): boolean
+			return cop:GetAttribute("Chasing") == true
+		end)
+		W.doors.Toggle("Eletronicos")
+		local corner = Vector3.new(903, 3.4, -44)
+		runner.Character.PrimaryPart.CFrame = CFrame.new(corner)
+		local there = W.run(14, function(): boolean
+			return flat(root.Position, corner) < 9
+		end)
+		t.check(there, ("policial atrás de quem foi para o lado da loja: chega lá (%.0f, %.0f)"):format(root.Position.X, root.Position.Z))
+		quiet(W, "policial atrás de quem foi para o lado da loja")
 	end
 	do -- escorregou comemorando
 		local W, Police, cop = officer(955, 0, true)

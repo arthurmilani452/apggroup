@@ -24,7 +24,8 @@
 	  ShopDoors.IsOpen(shopId): boolean
 	  ShopDoors.PushFor(shopId, from?): number     segurança empurrando: abre se estiver fechada; devolve a espera (ou 0)
 	  ShopDoors.Blocks(shopId, from, to): boolean  porta fechada entre `from` (ao alcance dela) e `to`?
-	  ShopDoors.Way(from, to): Vector3             aonde andar agora para chegar a `to`: atravessando uma porta, o meio do vão
+	  ShopDoors.Way(from, to): Vector3             aonde andar agora para chegar a `to`: atravessando uma porta, o meio do vão. Só quando `to` é dentro
+	                                               da loja dela, ou na rua para quem está lá dentro (e não atrás do prédio)
 	  ShopDoors.Step(now, people?)                 um passo do laço (fecha sozinha, tutorial); people: { position,
 	                                               tutorial? } (sem ela, os jogadores de verdade)
 ]]
@@ -62,6 +63,8 @@ type Door = {
 	out: Vector3, -- para fora da loja (para a pista), no chão
 	across: Vector3, -- ao longo da porta
 	half: number, -- meia largura do vão
+	wide: number, -- a loja, vista da porta: até onde vai para os lados
+	deep: number, -- e para dentro
 	reach: number, -- alcance (o do DoorPrompt)
 	prompt: ProximityPrompt?,
 	leaves: { Leaf },
@@ -205,6 +208,21 @@ function ShopDoors.Blocks(shopId: string, from: Vector3, to: Vector3): boolean
 	return ((from - c):Dot(door.out) > 0) ~= ((to - c):Dot(door.out) > 0)
 end
 
+-- a loja medida da porta: a pasta Rooms, de parede a parede (sem ela, não tem fim)
+local function measure(shop: Model, door: Door)
+	local rooms = shop:FindFirstChild("Rooms")
+	for _, p in if rooms then rooms:GetChildren() else {} do
+		if p:IsA("BasePart") then
+			local d, h = flat(p.Position - door.center.Position), p.Size / 2
+			door.wide = math.max(door.wide, math.abs(d:Dot(door.across)) + math.abs(door.across.X) * h.X + math.abs(door.across.Z) * h.Z)
+			door.deep = math.max(door.deep, -d:Dot(door.out) + math.abs(door.out.X) * h.X + math.abs(door.out.Z) * h.Z)
+		end
+	end
+	if door.deep == 0 then
+		door.wide, door.deep = math.huge, math.huge
+	end
+end
+
 function ShopDoors.Way(from: Vector3, to: Vector3): Vector3
 	for _, door in doors do
 		local c = door.center.Position
@@ -212,6 +230,9 @@ function ShopDoors.Way(from: Vector3, to: Vector3): Vector3
 			continue -- noutro andar (o telhado, o esgoto)
 		end
 		local goal = flat(to - c):Dot(door.out)
+		if goal < 0 and (-goal > door.deep or math.abs(flat(to - c):Dot(door.across)) > door.wide) then
+			continue -- vai para trás do prédio, e não para dentro dele: a porta não leva lá
+		end
 		local side = math.sign(goal) -- o lado para onde ele vai
 		local passed = flat(from - c):Dot(door.out) * side -- quanto já passou da linha da porta (negativo: ainda não chegou)
 		local along = flat(from - c):Dot(door.across)
@@ -296,6 +317,8 @@ local function setup(shop: Model)
 		out = out,
 		across = Vector3.new(-out.Z, 0, out.X),
 		half = 0,
+		wide = 0,
+		deep = 0,
 		reach = if prompt and prompt:IsA("ProximityPrompt") then prompt.MaxActivationDistance else 8,
 		prompt = if prompt and prompt:IsA("ProximityPrompt") then prompt else nil,
 		leaves = {},
@@ -305,6 +328,7 @@ local function setup(shop: Model)
 		openedAt = 0,
 		nearAt = 0,
 	}
+	measure(shop, door)
 	for _, name in LEAVES do
 		local leafModel = model:FindFirstChild(name)
 		local hinge = leafModel and leafModel:FindFirstChild("Hinge")

@@ -87,7 +87,11 @@ return function(t)
 	end
 	local way = find(false)
 	t.check(way ~= nil and way[1].Position == way[2].Position and (way[2].Position - at(3.5, 0)).Magnitude < 0.01, "encostado num canto: um passo para dentro, e dali")
-	t.eq(find(true)[1].Tag, true, "atrás de alguém também")
+	t.eq(find(true), nil, "atrás de alguém, não: segue reto, como sempre")
+	t.eq(#asked, 1, "e sem gastar mais contas com isso")
+	asked = {}
+	t.eq(Route.Find(from, to, false), nil, "nem no passeio, em que o lugar pode ser dentro de um móvel")
+	t.eq(#asked, 2, "aí são duas contas: andando e pulando")
 	finds = function(p: any): boolean
 		return p.X > 6
 	end
