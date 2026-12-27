@@ -4,13 +4,15 @@
 	- Cada um anda sempre em cima de uma rota (builder/trilhas.py), então nunca atravessa parede. O servidor guarda só "em que ponto estava, a que horas e a que
 	  velocidade": cada tela faz a mesma conta e desenha o corpo liso. Aqui, uma caixa invisível (IsGuard, Rival = o Id) anda junto: é nela que se bate.
 	- Nunca gastam o estoque das lojas, nunca ficam na frente do caixa, e o dinheiro do saco é o deles: ninguém perde um assalto por causa deles.
+	- Ninguém aparece do nada: cada um sai do bueiro da primeira quadra (um de cada vez), corre até o terreno vago, e a casa levanta quando ele está chegando. Com mais
+	  gente no servidor ele volta para o bueiro, e a casa some quando ele se afasta.
 	- A casa de alguém: só de quem já perdeu o escudo de novato, não está protegido, já terminou a lição, tem dinheiro que valha a pena e não está sendo invadido. O
 	  cachorro morde, o segurança joga na rua, e o dono no salão assusta. O que ele leva é pouco, e quem recupera ganha um tanto a mais.
 	- O atributo Leg do corpo diz tudo à tela, de uma vez só (RivalRules.Say): a rota, o ponto, a hora, a velocidade, o que ele está fazendo e o saco.
 	  Rivals.Make(deps)                  - as mesmas regras com o relógio, a sorte, as pessoas e o mundo de fora (o spec do Lune usa falsos)
 	  Rivals.Hurt(corpo, dano, quem)     - o golpe (o Combat chama); true = acertou
 	  Rivals.Bodies / Slip               - para a fuga (Escape): a casca de banana derruba o rival também
-	  Rivals.Yield()                     - precisam de uma casa agora (o Plots, quando não há vaga): o último deles devolve a dele, e diz qual é
+	  Rivals.Yield()                     - precisam de uma casa agora (o Plots, quando não há vaga): o último deles devolve o terreno, e diz qual é
 	  Rivals.OnPlayerRemoving(pessoa)    - o que um deles tirou do cofre dela volta antes de o save ser gravado
 ]]
 
@@ -39,14 +41,16 @@ export type Actor = {
 	Seen: boolean, Prey: boolean, Loud: boolean, -- Seen = já pisou no quintal; Prey = o cachorro percebeu e vai atrás; Loud = a sirene da casa está ligada por ele
 	Met: boolean, -- deu de cara com o dono no salão, ao entrar
 	Pile: number, -- quantos sacos ele já levou para casa (o monte no quintal)
+	Lot: boolean, Built: boolean, Gone: boolean, -- Lot = o terreno é dele; Built = a casa já levantou; Gone = está indo embora
 }
 export type Deps = {
 	Now: () -> number,
 	Random: () -> number,
 	Book: () -> any, -- { Lines, Plots }: as trilhas e os terrenos
 	People: () -> { Person },
-	Lodge: (who: any) -> number?, -- uma casa vaga para ele; nil = não há
-	Vacate: (index: number, who: any) -> (),
+	Lodge: (who: any) -> number?, -- guarda um terreno vago para ele; nil = não há
+	Raise: (index: number, who: any) -> boolean, -- ele chegou: a casa levanta. false = não deu
+	Vacate: (index: number, who: any) -> (), -- o terreno volta a ser de quem chegar
 	Draw: (actor: Actor, x: number, y: number, z: number, dx: number, dz: number) -> (),
 	Remove: (actor: Actor) -> (),
 	Busy: (shopId: string) -> boolean, -- alguém está roubando ali
@@ -61,7 +65,7 @@ export type Deps = {
 }
 
 -- o que ele pode estar fazendo sem ninguém poder bater nele
-local AWAY = { rest = true, inside = true, smoke = true, down = true, up = true, thrown = true, won = true }
+local AWAY = { rest = true, inside = true, smoke = true, down = true, up = true, thrown = true, won = true, rise = true, dive = true }
 
 function Rivals.Make(deps: Deps)
 	local system = {}
@@ -71,6 +75,7 @@ function Rivals.Make(deps: Deps)
 	local told: { [any]: number } = {}
 	local lastShop: string? = nil
 	local clock = deps.Now()
+	local turn: number? = nil -- quando o próximo pode sair do bueiro (nil = não é hora de ladrão)
 
 	local function between(range: { number }): number
 		return range[1] + (range[2] - range[1]) * deps.Random()
@@ -133,11 +138,15 @@ function Rivals.Make(deps: Deps)
 		end
 	end
 
-	-- vai embora de mãos abanando
+	-- vai embora de mãos abanando: para casa, ou para o bueiro se ele já não mora aqui
 	local function leave(a: Actor, kind: string)
 		quiet(a)
 		a.Prey = false
-		go(a, kind, -Rules.Trip(a.Who, where(a, clock)))
+		if a.Gone then
+			go(a, "gone", Rules.Trip(a.Who, a.Route.Length))
+		else
+			go(a, kind, -Rules.Trip(a.Who, where(a, clock)))
+		end
 	end
 
 	local function flee(a: Actor, people: { Person })
@@ -164,6 +173,59 @@ function Rivals.Make(deps: Deps)
 		a.Prey = false
 		spill(a)
 		go(a, "down", 0, C.Down)
+	end
+
+	---------------------------------------------------------------------
+	-- Chegar e ir embora
+	---------------------------------------------------------------------
+
+	-- o terreno volta a ser de quem chegar (a casa, se já levantou, some)
+	local function empty(a: Actor)
+		if a.Lot then
+			a.Lot, a.Built = false, false
+			homes[a.Home] = nil
+			deps.Vacate(a.Home, a.Who)
+		end
+	end
+
+	-- some já, esteja onde estiver
+	local function evict(k: number)
+		local a = actors[k]
+		if not a then
+			return
+		end
+		actors[k] = nil
+		quiet(a)
+		local m = a.Bag
+		if m and m.VictimId ~= nil then
+			a.Bag = nil
+			deps.Back(m.VictimId, m.Amount) -- foi embora no meio da fuga: nada se perde
+		else
+			spill(a)
+		end
+		deps.Remove(a)
+		empty(a)
+	end
+
+	-- hora de ir embora, para quem está em casa ou ainda chegando: volta correndo para o bueiro
+	local function depart(a: Actor)
+		local key = Rules.Arrival(a.Home)
+		if a.Key == key or route(a, key) then
+			a.Gone = true
+			go(a, "gone", Rules.Trip(a.Who, a.Route.Length))
+		else
+			evict(a.Index)
+		end
+	end
+
+	-- o bueiro é um só: outro deles está saindo ou entrando nele agora?
+	local function taken(me: Actor?): boolean
+		for _, a in actors do
+			if a ~= me and (a.Kind == "rise" or a.Kind == "dive") then
+				return true
+			end
+		end
+		return false
 	end
 
 	---------------------------------------------------------------------
@@ -293,6 +355,17 @@ function Rivals.Make(deps: Deps)
 		local s = where(a, clock)
 		local kind, till = a.Kind, a.Till
 		local over = till ~= nil and clock >= till
+		if a.Lot and a.Gone then
+			if s >= a.Route.Street + C.Arrive.Away then
+				empty(a) -- já se afastou: a casa some atrás dele
+			end
+		elseif a.Lot and not a.Built and s <= a.Route.Street + C.Arrive.Near then
+			a.Built = deps.Raise(a.Home, a.Who) -- está chegando: a casa levanta
+			if not a.Built then
+				depart(a)
+				return
+			end
+		end
 		if kind == "rest" then
 			if over then
 				plan(a, people)
@@ -368,7 +441,7 @@ function Rivals.Make(deps: Deps)
 				if a.Bag then
 					flee(a, people)
 				else
-					go(a, "run", -Rules.Trip(a.Who, s)) -- apanhou antes de roubar: desiste
+					leave(a, "run") -- apanhou antes de roubar: desiste
 				end
 			end
 		elseif kind == "bitten" or kind == "angry" then
@@ -388,8 +461,33 @@ function Rivals.Make(deps: Deps)
 				a.Health = a.Who.Health
 				go(a, "angry", 0, C.Angry) -- bate o pé e sacode o punho para quem o derrubou
 			end
-		elseif s <= 0 then -- run, scare: chegou em casa
-			home(a)
+		elseif kind == "rise" then
+			if over then
+				if a.Gone then
+					go(a, "dive", 0, C.Arrive.Dive) -- a vaga acabou enquanto ele saía
+				else
+					go(a, "come", -Rules.Trip(a.Who, a.Route.Length))
+				end
+			end
+		elseif kind == "gone" then
+			if s >= a.Route.Length then
+				if taken(a) then
+					go(a, "angry", 0, C.Angry) -- tem outro no bueiro: bate o pé e espera a vez
+				else
+					go(a, "dive", 0, C.Arrive.Dive)
+				end
+			end
+		elseif kind == "dive" then
+			if over then
+				turn = clock + C.Arrive.Gap -- a tampa fecha antes de alguém sair de novo
+				evict(a.Index)
+			end
+		elseif s <= 0 then -- come, run, scare: chegou em casa
+			if kind == "come" then
+				rest(a, between(C.Settle))
+			else
+				home(a)
+			end
 		end
 	end
 
@@ -407,25 +505,6 @@ function Rivals.Make(deps: Deps)
 	-- Quem mora aqui agora
 	---------------------------------------------------------------------
 
-	local function evict(k: number)
-		local a = actors[k]
-		if not a then
-			return
-		end
-		actors[k] = nil
-		quiet(a)
-		local m = a.Bag
-		if m and m.VictimId ~= nil then
-			a.Bag = nil
-			deps.Back(m.VictimId, m.Amount) -- foi embora no meio da fuga: nada se perde
-		else
-			spill(a)
-		end
-		deps.Remove(a)
-		homes[a.Home] = nil
-		deps.Vacate(a.Home, a.Who)
-	end
-
 	local function settle(people: { Person })
 		local ready = false
 		for _, person in people do
@@ -434,28 +513,43 @@ function Rivals.Make(deps: Deps)
 		local want = if ready then Rules.Count(#people) else 0
 		for k = #C.People, 1, -1 do
 			local a = actors[k]
-			if a and k > want and (a.Kind == "rest" or a.Kind == "won") then -- com mais gente, ele se muda quando está em casa
-				evict(k)
+			if a and k > want and not a.Gone and (a.Kind == "rest" or a.Kind == "won" or a.Kind == "come") then -- com mais gente, ele se muda quando está em casa
+				depart(a)
 			end
 		end
+		if want == 0 then
+			turn = nil
+		elseif turn == nil then
+			turn = clock + C.Arrive.First
+		end
 		for k = 1, want do -- o primeiro fica com a última casa: as de perto do começo são de quem chega
-			if not actors[k] then
-				local who = C.People[k]
-				local index = deps.Lodge(who)
-				if index then
-					homes[index] = who
-					local first = "loja:" .. index .. ":" .. Config.Tutorial.TargetShop
-					local way = path(first)
-					if way then
-						local new: Actor = {
-							Who = who, Index = k, Home = index, Key = first, Route = way, Kind = "", S = 0, T = clock, V = 0, Since = clock, Till = nil,
-							Health = who.Health, Smokes = who.Smokes, Safe = 0, Bag = nil, Goal = nil, Plot = 0, Shop = nil, Seen = false, Prey = false, Loud = false, Met = false, Pile = 0,
-						}
-						actors[k] = new
-						rest(new, between(C.Settle) + (k - 1) * 5) -- um de cada vez
-					else
-						homes[index] = nil
-						deps.Vacate(index, who)
+			if actors[k] or clock < (turn :: number) or taken() then
+				continue
+			end
+			local who = C.People[k]
+			local index = deps.Lodge(who)
+			if not index then
+				return
+			end
+			homes[index] = who
+			local key = Rules.Arrival(index)
+			local way = path(key)
+			if not way then
+				homes[index] = nil
+				deps.Vacate(index, who)
+				return
+			end
+			local first = next(actors) == nil
+			actors[k] = {
+				Who = who, Index = k, Home = index, Key = key, Route = way, Kind = "rise", S = way.Length, T = clock, V = 0, Since = clock, Till = clock + C.Arrive.Rise,
+				Health = who.Health, Smokes = who.Smokes, Safe = 0, Bag = nil, Goal = nil, Plot = 0, Shop = nil, Seen = false, Prey = false, Loud = false, Met = false, Pile = 0,
+				Lot = true, Built = false, Gone = false,
+			}
+			turn = clock + C.Arrive.Gap -- um de cada vez
+			if first then
+				for _, person in people do
+					if person.Ready then
+						deps.Tell(person.Id, "RIVAL_COMES", who)
 					end
 				end
 			end
@@ -484,9 +578,15 @@ function Rivals.Make(deps: Deps)
 			local ok, err = pcall(step, a, people)
 			if not ok then
 				Rivals.Warn("[Rivals] " .. a.Who.Id .. ":", err)
-				rest(a, C.Rest[2]) -- um erro nunca o deixa parado no meio da rua
+				if a.Built and actors[k] == a then
+					rest(a, C.Rest[2]) -- um erro nunca o deixa parado no meio da rua
+				else
+					evict(k)
+				end
 			end
-			ok, err = pcall(draw, actors[k])
+			if actors[k] then
+				ok, err = pcall(draw, a)
+			end
 			if not ok then
 				Rivals.Warn("[Rivals] o corpo de " .. a.Who.Id .. ":", err)
 			end
@@ -563,9 +663,19 @@ function Rivals.Make(deps: Deps)
 		clock = deps.Now()
 		for k = #C.People, 1, -1 do
 			local a = actors[k]
-			if a then
+			if a and a.Lot then
 				local index = a.Home
-				evict(k)
+				if a.Kind == "rise" then
+					a.Gone = true -- mal saiu e já perdeu a vaga
+				elseif a.Kind == "rest" or a.Kind == "won" or a.Kind == "come" then
+					depart(a)
+				elseif not a.Gone then
+					evict(k) -- na rua, trabalhando: some numa nuvem, e o saco fica
+				end
+				empty(a) -- a casa some já; ele vai embora a pé
+				if actors[k] then
+					draw(a)
+				end
 				return index
 			end
 		end
@@ -782,7 +892,7 @@ local function tell(id: any, what: string, who: any, value: any?)
 	end
 	Registry.Remotes.NotifyPlayer(player, what, {
 		rival = who.Id, shop = if what == "RIVAL_ROB" then value else nil, amount = if type(value) == "number" then math.floor(value) else nil,
-	}, if GOOD[what] then "good" else "bad")
+	}, if GOOD[what] then "good" elseif what == "RIVAL_COMES" then "info" else "bad")
 end
 
 function Rivals.Hurt(model: Instance, amount: number, attacker: Player?): boolean
@@ -857,7 +967,10 @@ function Rivals.Init()
 		Book = book,
 		People = people,
 		Lodge = function(who)
-			return Registry.Plots.Lodge(who.Id, { House = who.House, Fence = who.Fence, Farm = 1 })
+			return Registry.Plots.Lodge(who.Id)
+		end,
+		Raise = function(index, who)
+			return Registry.Plots.Raise(index, { House = who.House, Fence = who.Fence, Farm = 1 })
 		end,
 		Vacate = function(index)
 			Registry.Plots.Vacate(index)

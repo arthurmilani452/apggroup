@@ -36,7 +36,7 @@ local bounds: { [number]: BasePart } = {}
 local insets: { [number]: number } = {} -- studs da borda da Bounds até "dentro do cercado" (teste estrito)
 local halls: { [number]: CFrame } = {} -- o frame da casa por dentro de cada base (Shared/HomeLayout; vazio com Config.Home.On = false)
 local ownerOf: { [number]: Player } = {}
-local guestOf: { [number]: string } = {} -- o ladrão rival que mora numa casa vaga (Plots.Lodge)
+local guestOf: { [number]: string } = {} -- o ladrão rival com quem está um terreno vago (Plots.Lodge)
 local indexOf: { [Player]: number } = {}
 local charGroup: { [Model]: string } = {} -- grupo de colisão atual de cada personagem
 
@@ -335,28 +335,35 @@ function Plots.SkinKennel(player: Player)
 	end
 end
 
--- A casa vaga mais longe para um ladrão rival (Game/Rivals): montada com estes níveis, sem dono e com o nome dele no portão. nil = não há casa
-function Plots.Lodge(id: string, data: any): number?
+-- O terreno vago mais longe para um ladrão rival (Game/Rivals): fica guardado, ainda sem casa, enquanto ele vem andando. nil = não há
+function Plots.Lodge(id: string): number?
 	local free: number? = nil
 	for index in models do
 		if not ownerOf[index] and not guestOf[index] and (free == nil or index > free) then
 			free = index
 		end
 	end
-	if not free then
-		return nil
+	if free then
+		guestOf[free] = id
 	end
-	local plot = models[free]
+	return free
+end
+
+-- Ele está chegando: a casa levanta com estes níveis, sem dono e com o nome dele no portão. false = o terreno já não é dele, ou não deu para montar
+function Plots.Raise(index: number, data: any): boolean
+	local plot, id = models[index], guestOf[index]
+	if not plot or not id then
+		return false
+	end
 	local all = table.clone(data)
 	all.Rival = id
-	local built = PlotBuilder.Build(plot, free, all)
+	local built = PlotBuilder.Build(plot, index, all)
 	if not built then
-		return nil
+		return false
 	end
-	guestOf[free] = id
 	built.Parent = plot
 	plot:SetAttribute("Rival", id)
-	return free
+	return true
 end
 
 function Plots.Vacate(index: number)

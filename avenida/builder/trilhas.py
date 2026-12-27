@@ -6,6 +6,7 @@ inteiro já montado, e conferido peça por peça (tests/test_trilhas.py). Vai nu
   Casa<k>        da frente do palco da base k (o canto do ladrão que mora ali) até o começo da avenida
   Casa<j>_<k>    da frente do palco da base j até a frente do portão da base k
   Loja_<id>      do começo da avenida até o balcão da loja, do lado do freguês
+  Bueiro         do começo da avenida até a beirada do bueiro da primeira quadra: é por ele que cada ladrão chega e vai embora
 O quintal e o canto de cada um não estão aqui: são do terreno, e o RivalRules os tira das âncoras dele.
 
 Como: entre dois pontos, a reta; se ela esbarra em alguma coisa, um A* numa grade em volta e, depois, a corda esticada (só ficam as quinas). Nada aqui sorteia.
@@ -33,6 +34,7 @@ TILL = 0.25  # a folga entre o corpo dele e o balcão, do lado do freguês
 BESIDE = (5.0, -5.0, 4.0, -4.0, 6.0, -6.0, 0.0)  # ele rouba do lado do caixa: o meio fica para a pessoa
 GATE = 45.0  # a frente do portão, no quadro do terreno (o portão fica em 34)
 FRONT = 12.5  # a frente do palco, a tantos studs do meio dele, para o lado da praça (o Corner.Out de cada um para antes, em 10,5)
+HOLE = 2.3  # a beirada em que ele cai em pé, a tantos studs do meio do bueiro, para o lado da praça (o Way.Hole do Config.Rivals)
 IGNORE = {"FrontDoor"}  # as folhas da porta abrem para ele
 
 
@@ -210,6 +212,36 @@ def tills(roots):
     return out
 
 
+def bumps(ground, points):
+    """A mesma linha, com um ponto antes e um depois de cada degrau do chão (a faixa de pedestre alta): o pé sobe nela em vez de atravessar."""
+    out = [points[0]]
+    for a, b in zip(points, points[1:]):
+        n = max(1, math.ceil(math.dist(a, b) / 0.5))
+        steps = [tuple(p + (q - p) * k / n for p, q in zip(a, b)) for k in range(n + 1)]
+        tops = [ground.height(*p) for p in steps]
+        for k in range(1, n):
+            if abs(tops[k] - tops[k - 1]) > 0.25 or abs(tops[k + 1] - tops[k]) > 0.25:
+                out.append(steps[k])
+        out.append(b)
+    return out
+
+
+def manhole(roots):
+    """(x, z) do meio do bueiro da primeira quadra da avenida."""
+    found = []
+
+    def visit(inst):
+        for c in inst.children:
+            if c.name == "RoadManhole":
+                x, _, z = c.find("Manhole").props["CFrame"].p
+                found.append((x, z))
+            visit(c)
+
+    for root in roots:
+        visit(root)
+    return min(found)
+
+
 def routes(roots):
     """{nome: [(x, y, z)]} de todas as trilhas."""
     ground = Ground(roots)
@@ -221,6 +253,8 @@ def routes(roots):
         for k in range(1, count + 1):
             if k != j:
                 lines[f"Casa{j}_{k}"] = ground.through([stage(j), gate(k)])
+    x, z = manhole(roots)
+    lines["Bueiro"] = bumps(ground, ground.through([HUB, (x - HOLE - 5, z), (x - HOLE, z)]))  # chega de frente para ele
     for sid, (x, z) in sorted(tills(roots).items()):
         dx, dz, (ox, oz) = cartao.door_line(sid, front)
         side = -oz

@@ -3,11 +3,13 @@
 	RivalRules (ModuleScript em ReplicatedStorage > Shared): as contas dos ladrões rivais (Config.Rivals). Puro: só números, testado no Lune. O servidor (Game/Rivals)
 	diz em que rota, em que ponto dela e a que velocidade cada um está; cada tela (Rivals) faz a mesma conta e desenha o corpo ali.
 	  RivalRules.Read(texto)                  as trilhas do Map.Trilhas (builder/trilhas.py): { [nome] = { { x, y, z } } }
-	  RivalRules.Route(livro, rota)           a rota pronta: rota = "loja:<casa dele>:<loja>" ou o que o Raid escreve; livro = { Lines, Plots, People }, com Plots[i] = { X, Y, Z, Rx, Rz, Bx, Bz } (o meio do terreno e os eixos dele: a direita e a frente) e
+	  RivalRules.Route(livro, rota)           a rota pronta: rota = "loja:<casa dele>:<loja>", "bueiro:<casa dele>:rua" (por onde ele chega e vai embora) ou o que o Raid escreve; livro = { Lines, Plots, People }, com Plots[i] = { X, Y, Z, Rx, Rz, Bx, Bz } (o meio do terreno e os eixos dele: a direita e a frente) e
 	                                          People[i] = quem mora ali -> { Points, S, Length, Street, Hop, High } (S = quanto andou até cada ponto; Street = onde ele
 	                                          chega na rua; Hop = de onde até onde vai o salto e High = a altura dele)
 	  RivalRules.Raid(casa dele, casa)        a rota de quem vai roubar uma casa: "casa:<casa dele>:<casa da pessoa>:<cercado>:<nível da casa>:<1 se tem trava>"; casa =
 	                                          { Plot, Fence, Level?, Security? }
+	  RivalRules.Arrival(casa dele)           a rota do bueiro da primeira quadra até o canto dele (o começo dela, S = 0, é o canto)
+	  RivalRules.Hole(rota)                   o meio do buraco, na rota do bueiro: x, y, z
 	  RivalRules.Say(perna) / Leg(texto)      a perna de agora escrita no atributo Leg, e lida de volta: { Key, S, T, V, Kind, Bag } ("rota|ponto|hora|velocidade|
 	                                          jeito|saco"; saco = "", "loja" ou "casa"; o dono da casa vem na rota)
 	  RivalRules.Act(jeito, tem saco?, antes)   o que a tela mostra: o clipe do corpo e o que toca por cima dele (os do RivalClips; nil = ele não aparece)
@@ -56,6 +58,7 @@ end
 
 local ACTS: { [string]: { string } } = {
 	rest = { "Rest" }, jog = { "Jog" }, sneak = { "Sneak" }, grab = { "Grab" }, haul = { "Haul" }, down = { "Fall" }, up = { "Up" }, angry = { "Angry" }, won = { "Laugh" },
+	rise = { "Rise" }, come = { "Jog" }, gone = { "Jog" }, dive = { "Dive" }, -- sai do bueiro, vem para casa, vai embora e mergulha nele
 	pry = { "Pry" }, scare = { "Run", "Scare" }, thrown = { "Thrown" }, bitten = { "Bitten" }, run = { "Run" },
 }
 
@@ -141,6 +144,10 @@ function RivalRules.Raid(home: number, house: { Plot: number, Fence: number, Lev
 	return string.format("casa:%d:%d:%d:%d:%d", home, house.Plot, house.Fence, house.Level or 1, if (house.Security or 0) > 0 then 1 else 0)
 end
 
+function RivalRules.Arrival(home: number): string
+	return "bueiro:" .. home .. ":rua"
+end
+
 function RivalRules.Route(book: Book, key: any): Route?
 	local kind, home, target, fence, level, locks = string.match(if type(key) == "string" then key else "", "^(%a+):(%d+):(%w+):?(%d*):?(%d*):?(%d*)$")
 	local index = tonumber(home) or 0
@@ -164,8 +171,8 @@ function RivalRules.Route(book: Book, key: any): Route?
 	end
 	local street = #points + 1
 	local hop: { number }? = nil
-	if kind == "loja" then
-		local out, shop = book.Lines["Casa" .. index], book.Lines["Loja_" .. target]
+	if kind == "loja" or kind == "bueiro" then
+		local out, shop = book.Lines["Casa" .. index], book.Lines[if kind == "loja" then "Loja_" .. target else "Bueiro"]
 		if not out or not shop then
 			return nil
 		end
@@ -212,6 +219,12 @@ function RivalRules.Route(book: Book, key: any): Route?
 		Hop = if hop then { S[hop[1]], S[hop[2]] } else nil,
 		High = W.High[(tonumber(fence) or 0) + 1] or W.High[#W.High],
 	}
+end
+
+function RivalRules.Hole(route: Route): (number, number, number)
+	local a, b = route.Points[#route.Points - 1], route.Points[#route.Points]
+	local run = math.max(math.sqrt((b[1] - a[1]) ^ 2 + (b[3] - a[3]) ^ 2), 1e-6)
+	return b[1] + (b[1] - a[1]) / run * C.Way.Hole, b[2], b[3] + (b[3] - a[3]) / run * C.Way.Hole
 end
 
 function RivalRules.At(route: Route, s: number): (number, number, number, number, number)

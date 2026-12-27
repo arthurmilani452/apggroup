@@ -92,7 +92,7 @@ def _hits(solids, points, body=BODY):
 def test_every_path_is_there(lines):
     homes = {f"Casa{k}" for k in range(1, PLOTS + 1)} | {f"Casa{j}_{k}" for j in range(1, PLOTS + 1) for k in range(1, PLOTS + 1) if k != j}
     shops = {f"Loja_{sid}" for sid in ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria", "Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria")}
-    assert set(lines) == homes | shops
+    assert set(lines) == homes | shops | {"Bueiro"}
     assert len(trilhas.text(lines)) < 8000, "um texto pequeno: vai para a tela de todo mundo"
 
 
@@ -138,6 +138,18 @@ def test_they_rob_beside_the_till(lines, roots):
         assert math.dist((end[0], end[2]), (x, z)) <= 9, sid
         before = lines[f"Loja_{sid}"][-2]
         assert before[0] == end[0] and (before[2] - end[2]) * (z - end[2]) < 0, (sid, "chega de frente para o balcão")
+
+
+def test_they_come_out_of_the_first_manhole(lines, roots):
+    """A trilha acaba na beirada do bueiro da primeira quadra, de frente para ele: o buraco fica Way.Hole studs adiante, e o caminho nunca passa por cima."""
+    hole = float(re.search(r"Way = \{.*?Hole = ([\d.]+)", open(CONFIG, encoding="utf-8").read()).group(1))
+    assert hole == trilhas.HOLE and hole > 1.4 + 0.5, "o aro tem 1,4 de raio: ele pisa fora"
+    (x, z), points = trilhas.manhole(roots), lines["Bueiro"]
+    end, before = points[-1], points[-2]
+    assert abs(math.dist((end[0], end[2]), (x, z)) - hole) < 0.1
+    run = math.dist((end[0], end[2]), (before[0], before[2]))
+    assert run >= 3 and abs(end[0] + (end[0] - before[0]) / run * hole - x) < 0.15 and abs(end[2] + (end[2] - before[2]) / run * hole - z) < 0.15
+    assert 60 < x - trilhas.HUB[0] < 130 and all(math.dist((px, pz), (x, z)) > 1.9 for px, _, pz in _steps(points))
 
 
 def test_the_numbers_of_the_plot():

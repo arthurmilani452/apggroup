@@ -5739,7 +5739,7 @@ Config.Rivals = {
 	On = true,
 	Count = { 3, 2, 1 },
 	Tick = 0.1,
-	Settle = { 6, 14 }, -- quem acabou de se mudar espera isto para sair pela primeira vez (s)
+	Settle = { 3, 8 }, -- quem acabou de se mudar espera isto para sair pela primeira vez (s)
 	Rest = { 14, 26 }, -- descanso entre um roubo e outro (s)
 	Won = { 24, 40 }, -- o de quem conseguiu levar o saco para casa
 	Heavy = 20, -- dano de arma que vale por duas pancadas
@@ -5753,7 +5753,10 @@ Config.Rivals = {
 	},
 	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Trip = 15, Tiptoe = 42 },
 	Stage = { At = { 17, 56 }, Up = 0.7, Yaw = 80.72, Radius = 10 },
-	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = -2, Side = 1.75, Locks = 1.8, Porch = { -0.3, 0.5, 0.5, 1.35 }, Floor = 0.37, Sway = 0.8, Wave = 21 },
+	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = -2, Side = 1.75, Locks = 1.8, Porch = { -0.3, 0.5, 0.5, 1.35 }, Floor = 0.37, Sway = 0.8, Wave = 21, Hole = 2.3 },
+	-- chega e vai embora pelo bueiro da primeira quadra: o primeiro First s depois de a pessoa estar pronta, e os outros um de cada vez, a cada Gap s; Rise e Dive = saindo
+	-- e entrando nele (s). A casa levanta quando ele está a Near studs da calçada dela, e some quando ele já se afastou Away
+	Arrive = { First = 8, Gap = 7, Rise = 3, Dive = 1.4, Near = 26, Away = 12 },
 	Near = 330, Indoors = 80, Push = 14, Pile = 3,
 	Hit = { 3, 5.4, 3 }, -- a caixa invisível em que se bate (studs)
 	Raid = {
