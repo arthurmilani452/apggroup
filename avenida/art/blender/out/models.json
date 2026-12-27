@@ -30141,7 +30141,7 @@
  },
  {
   "name": "EsteiraGuarda13",
-  "triangles": 6529,
+  "triangles": 6536,
   "limit": 10600,
   "parts": [
    "Arco_3A2C3C",
@@ -30197,8 +30197,8 @@
     0.111
    ],
    "Lingua_FF465A": [
-    -0.007,
-    9.05,
+    -0.521,
+    8.532,
     0.0
    ],
    "Lona_1C141E": [
@@ -30315,7 +30315,7 @@
     ]
    }
   },
-  "drawn": 7046,
+  "drawn": 7036,
   "near": 3245,
   "script": "EsteirasGuarda3.py"
  },
