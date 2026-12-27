@@ -3437,6 +3437,7 @@ Config.Models = {
 	PosteTorto = 85347194462367,
 	PovDJ = 0,
 	PovEntregador = 0,
+	PovEstudante = 0,
 	PovExecutivo = 0,
 	PovJardineiro = 0,
 	PovMadame = 0,
@@ -4044,12 +4045,13 @@ Config.PedestrianLook = {
 			},
 		},
 		{ -- anda em todas
-			Id = "Estudante", Name = "Bia", Model = "PedEstudante", Scale = { 0.86, 0.9 }, Head = 1.04, Clerk = true,
+			Id = "Estudante", Name = "Bia", Model = "PovEstudante", Scale = { 0.86, 0.9 }, Head = 1.04, Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 142, 92, 62 }, Shirt = { 250, 250, 248 }, Pants = { 38, 84, 196 }, Shoes = { 255, 98, 140 }, Sole = { 250, 250, 246 } },
-			Wear = { Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Shirt" } },
+			Wear = { Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Mouth = {} },
 			Extras = {
-				{ "HeadCabelo", "Ball", { 1.45, 1, 1.45 }, { 0, 0.4, 0.1 }, { 44, 30, 30 } }, { "HeadCabelo", "Ball", { 0.85, 0.85, 0.85 }, { -0.62, 0.8, 0.1 }, { 44, 30, 30 } },
-				{ "HeadCabelo", "Ball", { 0.85, 0.85, 0.85 }, { 0.62, 0.8, 0.1 }, { 44, 30, 30 } }, { "TorsoMochila", "Block", { 1.5, 1.5, 0.8 }, { 0, 0, 0.9 }, { 36, 196, 178 } },
+				{ "HeadCabelo", "Ball", { 1.45, 1, 1.45 }, { 0, 0.4, 0.1 }, { 74, 40, 44 } }, { "HeadCabelo", "Ball", { 1, 1, 1 }, { -0.9, 0.85, 0.1 }, { 74, 40, 44 } },
+				{ "HeadCabelo", "Ball", { 1, 1, 1 }, { 0.9, 0.85, 0.1 }, { 74, 40, 44 } }, { "HeadFone", "Block", { 2, 0.6, 0.6 }, { 0, -0.05, 0 }, { 255, 92, 158 } },
+				{ "TorsoMochila", "Block", { 1.6, 2, 0.8 }, { 0, -0.3, 0.9 }, { 36, 196, 178 } },
 			},
 		},
 		{

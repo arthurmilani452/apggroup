@@ -2,6 +2,7 @@
 
   PovVo           Vó Cida: a coroa de bobes com o cabelo enrolado neles, o olho enorme atrás do óculos fundo de garrafa, o xale de crochê, o avental, a cesta da feira e a colher de pau
   PovEntregador   Jeferson: o capacete aberto com a viseira levantada, a caixa maior que ele com a tampa mal fechada e o pastel do cliente, já mordido, na mão
+  PovEstudante    Bia: os dois pompons crespos, o fone enorme, a bola de chiclete, a mochila maior que ela e a meia que caiu
 
 O corpo é o de todo mundo (PedCorpo, pintado com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada uma; o rótulo diz o
 membro. É a mesma turma do PovoA.py, com os ajudantes dele: aqui se desenha no tamanho FINAL (Medida) e no fim a conta volta para o boneco padrão, que é o
@@ -18,9 +19,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import Ladroes  # noqa: E402
 import lowpoly as lp  # noqa: E402
 from AtendentesBalcao import curls  # noqa: E402
-from Ladroes import MOUTH, TEETH, eye, stripe, wink  # noqa: E402
+from Ladroes import MOUTH, TEETH, eye, lid, stripe, wink  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Pedestres import BELLY, FORE, HEAD_Y, SLEEVE, TORSO, Loft, add_open, around, band, face, loft, oval, patch, shell, skull, smile  # noqa: E402
+from Pedestres import BELLY, FORE, HEAD_Y, SHIN, SLEEVE, TORSO, Loft, add_open, around, band, face, loft, oval, patch, shell, skull, smile  # noqa: E402
 from PovoA import RUA_TRIS, flower, hoop, leaves, painted, puff, strand, tub  # noqa: E402
 from SegurancasLoja import Gente  # noqa: E402
 
@@ -280,8 +281,126 @@ def entregador():
 
 
 # ---------------------------------------------------------------------------
+# Bia, a estudante
+# ---------------------------------------------------------------------------
 
-MAKERS = {"PovVo": vo, "PovEntregador": entregador}
+def around_limb(m, label, color, body, rows, cols=8):
+    """Um pano em volta do membro (meia, munhequeira, barra): rows = [(altura, quanto fica para fora)], de uma ponta à outra. Só a face de fora."""
+    def shape(bm):
+        rings = [[bm.verts.new(body.point(360 * i / cols, h, g)) for i in range(cols)] for h, g in rows]
+        for a, b in zip(rings, rings[1:]):
+            for i in range(cols):
+                bm.faces.new((a[i], a[(i + 1) % cols], b[(i + 1) % cols], b[i]))
+    h = (rows[0][0] + rows[-1][0]) / 2
+    mid = body.at(h)
+    add_open(m, label, color, shape, middle=(mid[3], h, mid[4]))
+
+
+def star(m, label, color, at, right, up, r, deep):
+    """Uma estrela gordinha de cinco pontas, dos dois lados."""
+    at, a, b = Vector(at), Vector(right).normalized(), Vector(up).normalized()
+    n = a.cross(b)
+    rim = [at + (a * math.sin(t) + b * math.cos(t)) * (r if i % 2 == 0 else r * 0.52) for i, t in enumerate(math.pi * j / 5 for j in range(10))]
+    for way in (1, -1):
+        leaves(m, label, color, [[rim[(i + 1) % 10], rim[i], at + n * deep * way][::way] for i in range(10)])
+
+
+def estudante():
+    m, who = Gente("PovEstudante", RUA_TRIS), Medida("Estudante")
+    skin, shade, blush, hair, gold, pink = lp.rgb(136, 86, 56), lp.rgb(112, 66, 48), lp.rgb(172, 98, 74), lp.rgb(74, 40, 44), lp.rgb(255, 206, 70), lp.rgb(255, 92, 158)
+    gum, white, navy, bag, blue, line = lp.rgb(255, 128, 186), lp.rgb(250, 250, 246), lp.rgb(26, 56, 148), lp.rgb(36, 196, 178), lp.rgb(38, 84, 196), lp.rgb(255, 98, 140)
+    y, t = HEAD_Y, who.tall
+    # o cabelo puxado e os dois pompons crespos do tamanho do mundo, um de cada lado, cada um com o seu elástico
+    shell(m, "HeadCabelo", hair, (42, 54, 82, 112, 120), 0.07, segments=12, rows=2)
+    for s in (-1, 1):
+        root, far = skull(s * 100, 50, 0.04), skull(s * 100, 49, 0.5)
+        way = (far - root).normalized()
+        side = way.cross(Vector((0, 0, 1))).normalized()
+        fore = side.cross(way)
+
+        def cloud(bm, far=far, way=way, side=side, fore=fore):  # crespo: um caroço sim, um não, como pipoca; mais largo do que comprido
+            rows = []
+            for j in range(7):
+                down = math.pi * j / 6
+                rows.append([bm.verts.new(far + (way * math.cos(down) * 0.47 + (side * math.cos(a) + fore * math.sin(a)) * math.sin(down) * 0.55) * (1.065 if (k + j) % 2 else 0.95)) for k, a in enumerate([2 * math.pi * (k + 0.5) / 8 for k in range(8)] if 0 < j < 6 else [0.0])])
+            for a, b in zip(rows, rows[1:]):
+                for k in range(8):
+                    i = (k + 1) % 8
+                    bm.faces.new((a[0], b[k], b[i]) if len(a) == 1 else (a[k], a[i], b[0]) if len(b) == 1 else (a[k], a[i], b[i], b[k]))
+        m.add("HeadCabelo", hair, cloud)
+        rings = [[root + way * h + (side * math.cos(a) + fore * math.sin(a)) * r for a in (2 * math.pi * i / 7 for i in range(7))] for h, r in ((-0.03, 0.27), (0.13, 0.31))]
+        leaves(m, "HeadElastico", gold, [[a[i], a[(i + 1) % 7], b[(i + 1) % 7], b[i]][::-1] for a, b in zip(rings, rings[1:]) for i in range(7)])
+    # o fone enorme, por fora dos pompons e por cima do repartido
+    for s in (-1, 1):
+        rows = [[Vector((s * x, y - 0.08 + r * math.cos(2 * math.pi * j / 8), 0.02 + r * math.sin(2 * math.pi * j / 8))) for j in range(8)] for x, r in ((0.66, 0.3), (0.9, 0.34), (1.0, 0.28), (1.02, 0.14))]
+        painted(m, rows, (None, Vector((s * 1.01, y - 0.08, 0.02))), lambda a, b: ("HeadArco", white) if a == 2 else ("HeadFone", pink), (s * 0.7, y - 0.08, 0.02))
+    strand(m, "HeadArco", white, [Vector((-0.86, y + 0.22, -0.02)), skull(-66, 58, 0.16), skull(-42, 27, 0.18), skull(42, 27, 0.18), skull(66, 58, 0.16), Vector((0.86, y + 0.22, -0.02))], [0.12, 0.12, 0.12, 0.12, 0.12], 0.45, None, 4)
+    # os olhos de quem só está ouvindo a música, com cílio, a bochecha e a bola de chiclete (a HeadBoca: a tela estica a altura dela e a bola enche)
+    for s in (-1, 1):
+        w, h = 0.2, 0.235
+        on = eye(m, s * 0.235, 0.08, w, h, 0.17, (s * 0.2, 0.06, 0.092, 0.115), n=10)
+        if s > 0:
+            wink(m, skin, s * 0.235, 0.08, w, h, on)
+        lid(m, "HeadPalpebra", shade, s * 0.235, 0.08, w, h, on, 0.42, slant=0.02, n=6)
+        root = on(s * 0.235 + s * w * 0.92, 0.08 + h * 0.46, 0.0)
+        strand(m, "HeadCabelo", hair, [root, root + Vector((s * 0.08, 0.03, -0.02)), root + Vector((s * 0.15, 0.12, -0.02))], [0.045, 0.035], 0.7, (0, y, 0), 3)
+        strand(m, "HeadCabelo", hair, [face(s * a, b, 0.045) for a, b in ((0.1, 0.42), (0.26, 0.49), (0.42, 0.44), (0.52, 0.35))], [0.035, 0.05, 0.04], 0.8, (0, y, 0), 4)
+        patch(m, "HeadNariz", blush, oval(s * 0.46, -0.24, 0.13, 0.09, 7), 0.03, rings=1, edge=-0.01)
+    nose = face(0, -0.12)
+    m.sphere("HeadNariz", blush, 0.125, (0, nose.y, nose.z - 0.04), scale=(1.15, 0.85, 0.9), segments=6, rings=4)
+    mouth = face(0, -0.43)
+    m.sphere("HeadBoca", gum, 1.0, (0, mouth.y, mouth.z - 0.14), scale=(0.215, 0.15, 0.215), segments=10, rings=6)
+    puff(m, "HeadArco", white, (-0.08, mouth.y + 0.055, mouth.z - 0.325), 0.045, (-0.35, 0.3, -1), (1, 1, 0.5), n=5)
+    # o uniforme: a gola, a faixa e a saia de prega
+    body = who.loft(TORSO)
+    for s in (-1, 1):
+        patch(m, "TorsoGola", blue, [(s * a, b * t) for a, b in ((0.02, 3.24), (0.1, 3.42), (0.34, 3.5), (0.44, 3.4), (0.3, 3.16), (0.14, 3.02))], 0.07, where=body.face, rings=1, edge=0.045, middle=(0, 3.2 * t, 0.4))
+    band(m, "TorsoGola", blue, body, (2.56 * t, 2.72 * t), 0.03, 10)
+    pleats = 10
+    rows = []
+    for h, w, d, fold in ((1.24, 0.86, 0.76, 0.16), (2.04, 0.68, 0.5, 0.05), (2.28, 0.62, 0.45, 0.0)):
+        rows.append([Vector(((w + (fold / 2 if i % 2 else -fold / 2)) * who.wide * math.sin(2 * math.pi * i / (2 * pleats)), h * t, -(d + (fold / 2 if i % 2 else -fold / 2)) * who.wide * math.cos(2 * math.pi * i / (2 * pleats)))) for i in range(2 * pleats)])
+    painted(m, rows, (None, None), lambda j, k: ("HipPrega", navy) if j == 0 and k % 2 else ("HipSaia", blue), (0, 1.8 * t, 0))
+    # a mochila maior que ela: o bolso, a alça, a cartolina enrolada do trabalho, os bottons e o chaveiro de estrela
+    pack = Loft([(1.22, 0.5, 0.3, 0, 0.8), (1.34, 0.76, 0.48, 0, 0.87), (2.2, 0.83, 0.55, 0, 0.94), (3.0, 0.74, 0.47, 0, 0.93), (3.32, 0.4, 0.26, 0, 0.91), (3.36, 0, 0, 0, 0.91)], 3)
+    loft(m, "TorsoMochila", bag, pack, 10)
+    rims = [[pack.face(x * k, 1.78 + (h - 1.78) * k, g, side=1) for x, h in ((-0.6, 1.98), (-0.46, 2.14), (0.46, 2.14), (0.6, 1.98), (0.57, 1.54), (0.44, 1.42), (-0.44, 1.42), (-0.57, 1.54))] for k, g in ((1.0, -0.03), (0.99, 0.15), (0.86, 0.22))]
+    leaves(m, "TorsoBolso", gold, [[a[i], a[(i + 1) % 8], b[(i + 1) % 8], b[i]][::-1] for a, b in zip(rims, rims[1:]) for i in range(8)] + [rims[2][::-1]])
+    m.sweep("TorsoCartolina", white, [rims[2][0].lerp(rims[2][7], 0.12) + Vector((0.04, 0, 0.012)), rims[2][3].lerp(rims[2][4], 0.12) + Vector((-0.04, 0, 0.012))], 0.035, segments=3)
+    m.sweep("TorsoBolso", gold, [(-0.18, 3.28, 0.84), (-0.15, 3.52, 0.84), (0.15, 3.52, 0.84), (0.18, 3.28, 0.84)], 0.06, segments=4)
+    foot, tip = Vector((-0.34, 2.9, 1.1)), Vector((-0.66, 4.3, 1.36))
+    way = (tip - foot).normalized()
+    side = way.cross(Vector((0, 0, 1))).normalized()
+    fore = side.cross(way)
+
+    def tube(h, r):
+        return [foot + way * h + (side * math.cos(a) + fore * math.sin(a)) * r for a in (2 * math.pi * i / 7 for i in range(7))]
+    long = (tip - foot).length
+    for label, color, a, b in (("TorsoCartolina", white, tube(0, 0.14), tube(long, 0.14)), ("TorsoBroche", line, tube(long * 0.6, 0.165), tube(long * 0.68, 0.165))):
+        leaves(m, label, color, [[a[i], a[(i + 1) % 7], b[(i + 1) % 7], b[i]][::-1] for i in range(7)])
+    roll = tube(long, 0.14)
+    leaves(m, "TorsoCartolina", white, [[roll[i], roll[(i + 1) % 7], foot + way * (long - 0.2)][::-1] for i in range(7)])
+    for s in (-1, 1):
+        strand(m, "TorsoMochila", bag, [body.point(s * 62, 2.2 * t, 0.02), body.point(s * 42, 2.7 * t, 0.06), body.point(s * 37, 3.1 * t, 0.06), Vector((s * 0.45, 3.46 * t, -0.06)), Vector((s * 0.46, 3.38 * t, 0.5))], [0.09, 0.105, 0.105, 0.1], 0.45, (0, 2.9 * t, 0.1), 4)
+    puff(m, "TorsoBroche", line, body.point(-40, 2.86 * t, 0.12), 0.1, body.point(-40, 2.86 * t, 1) - body.point(-40, 2.86 * t, 0), (1, 1, 0.5), n=5)
+    puff(m, "TorsoBolso", gold, body.point(41, 2.72 * t, 0.12), 0.09, body.point(41, 2.72 * t, 1) - body.point(41, 2.72 * t, 0), (1, 1, 0.5), n=5)
+    for x, h, r, label, color in ((-0.4, 2.5, 0.15, "TorsoBroche", line), (0.38, 2.56, 0.17, "TorsoCartolina", white), (0.02, 2.4, 0.11, "TorsoBolso", gold)):
+        puff(m, label, color, pack.face(x, h, 0.0, side=1), r, (0, 0.1, 1), (1, 1, 0.45), n=6)
+    hang = pack.point(118, 1.9, 0.04)
+    m.sweep("TorsoCartolina", white, [hang + Vector((-0.04, 0.22, 0)), hang + Vector((0.05, 0.02, 0))], 0.03, segments=3)
+    star(m, "TorsoBroche", line, hang + Vector((0.07, -0.18, 0)), (0.3, 0, -1), (0, 1, 0), 0.24, 0.1)
+    # as meias: uma no lugar, a outra desistiu
+    right, left = who.loft(SHIN, 1), who.loft(SHIN, -1)
+    around_limb(m, "ShinRMeia", white, right, [(0.4 * t, 0.02), (0.8 * t, 0.035), (1.0 * t, 0.045)])
+    around_limb(m, "ShinRListra", line, right, [(0.98 * t, 0.05), (1.12 * t, 0.085), (1.17 * t, 0.0)])
+    around_limb(m, "ShinLMeia", white, left, [(0.38 * t, 0.06), (0.46 * t, 0.13), (0.56 * t, 0.04), (0.61 * t, 0.11)])
+    around_limb(m, "ShinLListra", line, left, [(0.6 * t, 0.11), (0.7 * t, 0.12), (0.76 * t, 0.0)])
+    return who.settle(m)
+
+
+# ---------------------------------------------------------------------------
+
+MAKERS = {"PovVo": vo, "PovEntregador": entregador, "PovEstudante": estudante}
 
 
 def build(only=None):

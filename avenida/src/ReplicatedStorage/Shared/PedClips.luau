@@ -228,21 +228,29 @@ local STYLES: { [string]: Style } = {
 			return during(u, 0.12, 0.5, 0.05)
 		end,
 	},
-	-- saltitando no ritmo do fone; para e dança; foge de braços para trás, igual desenho
+	-- saltitando no ritmo com a mão no fone; para e, a cada batida, a bola de chiclete cresce... até estourar na cara dela; foge de braços para trás, igual desenho
 	Estudante = {
 		Wave = "R",
-		Walk = { Stride = 27, Knee = 8, Lift = 62, Bounce = 0.2, Lean = -3, Head = 2, Nod = 7, Sway = 4, Side = 0.04, Twist = 12, Slide = 0.85, Max = 2.3, R = { 8, 0, 14, 48, 36 }, L = { 8, 0, -14, 48, 36 } },
+		Skirt = true,
+		Walk = { Stride = 27, Knee = 8, Lift = 62, Bounce = 0.2, Lean = -3, Head = 2, Nod = 7, Sway = 4, Side = 0.04, Twist = 12, Slide = 0.85, Max = 2.3, R = { 14, 0, 18, 52, 44 }, L = { 118, -7, -37, 78 }, HangL = { 180, 0, 14 } },
 		Flee = { Stride = 50, Knee = 18, Lift = 92, Fly = 0.26, Lean = -38, Head = 34, Twist = 3, Slide = 0.75, Max = 3, R = { -46, 0, 16, 4, 0, 0, 3 }, L = { -46, 0, -16, 4, 0, 0, 3 } },
 		Scare = { R = { 164, 0, 30, 14 }, L = { 164, 0, -30, 14 } },
-		Idle = { 1.1, function(u: number): Pose
-			local s, c2 = math.sin(TAU * u), math.cos(2 * TAU * u)
-			local pose: Pose = { Waist = { -4, 14 * s, 13 * s }, Neck = { 2 + 9 * c2, -8 * s, -10 * s } }
-			local down = legs(pose, 11 + 9 * c2)
-			pose.Root = { 0, 0, -8 * s, 0.12 * s, down, 0 }
-			arm(pose, "Right", { 62 + 56 * s, 0, 24, 96 - 30 * s })
-			arm(pose, "Left", { 62 - 56 * s, 0, -24, 96 + 30 * s })
+		Idle = { 2.4, function(u: number): Pose
+			local pop = during(u, 0.745, 0.97, 0.035) -- a quarta batida é o estouro
+			local on = 1 - pop
+			local s, beat = math.sin(2 * TAU * u) * on, math.abs(math.sin(2 * TAU * u))
+			local hop = math.max(0, math.sin(TAU * (u - 0.745) / 0.24)) * (if u > 0.745 and u < 0.865 then 1 else 0)
+			local pose: Pose = { Waist = { -4 + 12 * pop, 16 * s, 21 * s }, Neck = { 3 - 7 * beat * on + 13 * pop, -10 * s, -13 * s } }
+			local bend = (15 - 11 * beat) * on + 16 * pop * (1 - hop)
+			local down = legs(pose, bend - 12 * math.min(0, s), bend + 12 * math.max(0, s), 5 * pop)
+			pose.Root = { 0, 0, -6 * s, 0.15 * s, down + 0.16 * hop, 0.05 * pop }
+			arm(pose, "Right", { 118 - 28 * pop, 7 * on, 37 + 31 * pop + 5 * beat * on, 78 - 50 * pop }, if pop > 0.5 then nil else { 180, 0, -14 })
+			arm(pose, "Left", { 118 - 28 * pop, -7 * on, -37 - 31 * pop - 5 * beat * on, 78 - 50 * pop }, if pop > 0.5 then nil else { 180, 0, 14 })
 			return pose
-		end },
+		end, 48 },
+		Mouth = function(u: number): number -- um sopro por batida, e pá
+			return if u < 0.03 or u > 0.75 then 0 else math.min(3, math.floor(u * 4 + 0.88)) / 3
+		end,
 	},
 	-- conduz a bola; para e faz embaixadinha; foge com a bola debaixo do braço
 	Craque = {
