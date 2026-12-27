@@ -35,7 +35,7 @@ from tintas import conta, no
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRONTAS = os.path.join(HERE, "anuncios")
 TAM = (1920, 1080)
-LIMIAR = 0.035  # o quanto de grão a luz ainda pode ter antes da limpeza (o ponto que chegou lá para de gastar conta)
+LIMIAR = 0.04  # o quanto de grão a luz ainda pode ter antes da limpeza (o ponto que chegou lá para de gastar conta)
 CIMA = Vector((0, 1, 0))
 CIANO, OURO, LUAR = (120, 226, 255), (255, 190, 92), (120, 150, 255)
 
@@ -64,15 +64,28 @@ FUROS = {
 }
 
 
+def _risco(f, pts, larg, cor, n=14):
+    """O traço da casa (Folha.traco) com pontos de sobra: ele só enche as curvas, e numa linha reta e fina as bolinhas ficam separadas."""
+    p, ls = np.array(pts, float), list(larg) if isinstance(larg, (list, tuple)) else [larg] * len(pts)
+    q = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    cheio, largs = [], []
+    for i in range(len(p) - 1):
+        a, b, c, d = q[i:i + 4]
+        for t in np.linspace(0, 1, n, endpoint=False):
+            cheio.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3)))
+            largs.append(ls[i] + (ls[i + 1] - ls[i]) * t)
+    f.traco([*cheio, tuple(p[-1])], [*largs, ls[-1]], cor)
+
+
 def _boca_susto(f):
     """Os dentes cerrados de quem foi pego: uma grade de dentes de orelha a orelha, os cantos puxados para baixo."""
     f.forma([(-0.300, -0.250), (-0.150, -0.228), (0.150, -0.228), (0.300, -0.250), (0.360, -0.335), (0.368, -0.430), (0.300, -0.462), (0.150, -0.440),
              (-0.150, -0.440), (-0.300, -0.462), (-0.368, -0.430), (-0.360, -0.335)], GOELA, 0.022)
     f.forma([(-0.285, -0.268), (-0.140, -0.248), (0.140, -0.248), (0.285, -0.268), (0.334, -0.340), (0.338, -0.418), (0.290, -0.440), (0.150, -0.420),
              (-0.150, -0.420), (-0.290, -0.440), (-0.338, -0.418), (-0.334, -0.340)], DENTE, 0.018)
-    f.traco([(-0.345, -0.350), (-0.170, -0.336), (0.0, -0.332), (0.170, -0.336), (0.345, -0.350)], 0.018, GOELA)
+    _risco(f, [(-0.345, -0.350), (-0.170, -0.336), (0.0, -0.332), (0.170, -0.336), (0.345, -0.350)], 0.018, GOELA)
     for x in (-0.255, -0.155, -0.052, 0.052, 0.155, 0.255):
-        f.traco([(x, -0.246), (x * 1.04, -0.434)], 0.013, GOELA)
+        _risco(f, [(x, -0.246), (x * 1.04, -0.434)], 0.013, GOELA)
 
 
 def _boca_grito(f):
@@ -87,8 +100,8 @@ def _boca_grito(f):
 def _boca_choro(f):
     """O berreiro: a boca aberta virada para baixo e tremendo, com as lágrimas descendo dos dois olhos."""
     for k in (-1, 1):
-        f.traco([(k * 0.300, -0.100), (k * 0.318, -0.260), (k * 0.330, -0.420), (k * 0.322, -0.590)], [0.110, 0.120, 0.150, 0.170], (120, 200, 250, 255))
-        f.traco([(k * 0.290, -0.120), (k * 0.306, -0.270), (k * 0.316, -0.420), (k * 0.308, -0.560)], [0.034, 0.040, 0.052, 0.050], (226, 246, 255, 255))
+        _risco(f, [(k * 0.300, -0.100), (k * 0.318, -0.260), (k * 0.330, -0.420), (k * 0.322, -0.590)], [0.110, 0.120, 0.150, 0.170], (120, 200, 250, 255))
+        _risco(f, [(k * 0.290, -0.120), (k * 0.306, -0.270), (k * 0.316, -0.420), (k * 0.308, -0.560)], [0.034, 0.040, 0.052, 0.050], (226, 246, 255, 255))
     f.forma([(-0.215, -0.485), (-0.200, -0.370), (-0.120, -0.265), (0.0, -0.235), (0.120, -0.265), (0.200, -0.370), (0.215, -0.485), (0.150, -0.505),
              (0.070, -0.478), (0.0, -0.500), (-0.070, -0.478), (-0.150, -0.505)], GOELA, 0.018)
     f.forma([(-0.118, -0.290), (0.0, -0.254), (0.118, -0.290), (0.130, -0.318), (0.0, -0.298), (-0.130, -0.318)], DENTE, 0.008)
@@ -97,8 +110,8 @@ def _boca_choro(f):
 
 def _boca_triste(f):
     """O beicinho."""
-    f.traco([(-0.175, -0.425), (-0.100, -0.355), (0.0, -0.330), (0.100, -0.355), (0.175, -0.425)], [0.050, 0.064, 0.070, 0.064, 0.050], (96, 40, 34, 255))
-    f.traco([(-0.060, -0.470), (0.0, -0.458), (0.060, -0.470)], [0.026, 0.034, 0.026], (176, 112, 82, 255))
+    _risco(f, [(-0.175, -0.425), (-0.100, -0.355), (0.0, -0.330), (0.100, -0.355), (0.175, -0.425)], [0.050, 0.064, 0.070, 0.064, 0.050], (96, 40, 34, 255))
+    _risco(f, [(-0.060, -0.470), (0.0, -0.458), (0.060, -0.470)], [0.026, 0.034, 0.026], (176, 112, 82, 255))
 
 
 def _boca_rico(f):
@@ -109,7 +122,7 @@ def _boca_rico(f):
             DENTE, 0.012)
     f.forma([(0.060, -0.229), (0.158, -0.222), (0.150, -0.345), (0.060, -0.350)], (255, 190, 40, 255), 0.006)
     for x in (-0.158, -0.052, 0.054, 0.160):
-        f.traco([(x, -0.226), (x, -0.344)], 0.010, (196, 176, 168, 255))
+        _risco(f, [(x, -0.226), (x, -0.344)], 0.010, (196, 176, 168, 255))
     f.forma(_oval(0.0, -0.492, 0.145, 0.040), LINGUA)
 
 
@@ -156,7 +169,7 @@ GESTOS = {
     "aberta": ([(0.0, 0.06), (-0.02, 0.36), (0.03, 0.64)], (-17, -5, 7, 20), [(0.02, -0.12, 0.16), (0.07, 0.02, 0.44), (0.10, 0.20, 0.62)]),
     "barra": ([(0.0, 0.04), (0.08, 0.20)] + _arco(0.43, 0.02, 0.290, 118, -42), (0, 0, 0, 0),
               [(0.10, -0.12, 0.16), (0.22, -0.26, 0.27), (0.45, -0.30, 0.28), (0.64, -0.23, 0.27)]),
-    "joia": ([(0.0, 0.06), (0.03, 0.34), (0.15, 0.55), (0.30, 0.66)], (-7, -2, 3, 9), [(0.08, -0.10, 0.18), (0.22, 0.04, 0.46), (0.40, 0.20, 0.52)]),
+    "joia": ([(0.0, 0.06), (0.03, 0.34), (0.15, 0.55), (0.30, 0.66)], (-7, -2, 3, 9), [(0.08, -0.10, 0.17), (0.20, 0.03, 0.39), (0.36, 0.17, 0.44)]),
     "borda": ([(0.02, 0.06), (0.00, 0.30), (0.07, 0.46), (0.26, 0.54), (0.50, 0.54)], (-5, -1, 3, 7),
               [(0.10, -0.10, 0.18), (0.13, 0.04, 0.44), (0.16, 0.18, 0.56)]),
     "concha": ([(0.0, 0.06), (0.02, 0.34), (0.12, 0.54), (0.26, 0.64)], (-4, -1, 2, 5), [(0.06, -0.12, 0.18), (0.16, 0.02, 0.44), (0.30, 0.16, 0.52)]),
@@ -265,6 +278,20 @@ def clareira(centro, raio, forca=6.5):
     return e.objeto("clarao", vs, fs, mat, s=[j / m for j in range(m + 1) for _ in range(n)])
 
 
+def foca(q, borrao, ponto):
+    """O foco neste ponto. borrao: em pixels de uma foto de 360 de altura, para o fundo da final ficar tão macio quanto o do estudo."""
+    q.aponta(borrao * q.tamanho[1] / 360, tuple(ponto))
+
+
+def acaba(a, exposicao=0.94, brilho=0.9, corte=1.1, **jeito):
+    """Da luz para a foto, com o brilho contado no tamanho do estudo (a conta dele é em pixels: na foto grande ele sairia três vezes mais miúdo)."""
+    a = np.maximum(np.nan_to_num(a[..., :3].astype(np.float32)), 0) * exposicao
+    h, w = a.shape[:2]
+    k = max(1, round(h / 360))
+    mini = a[:h - h % k, :w - w % k].reshape(h // k, k, w // k, k, 3).mean(axis=(1, 3))
+    return revela.revela(a + brilho * np.maximum(revela._estica(revela.clarao(mini, corte), (w, h)), 0), None, exposicao=1.0, brilho=0, **jeito)
+
+
 def fosca(o, *cores, metal=0.25):
     """Tira o espelho do metal destas cores (sem nada em volta para refletir ele sai preto)."""
     for m in o.data.materials:
@@ -358,16 +385,16 @@ def flagra(tam=TAM):
     mapa._ceu(0.13)
     # o diamante no colo, com a ponta para baixo, e a cabeça dele logo em cima
     k = 0.36
-    ponta = q.lugar(0.405, -0.070, 3.0)
+    ponta = q.lugar(0.405, -0.085, 3.16)
     pose = {"Root": (-4, 0, 0), "Waist": (-6, 8, 0), "Neck": (4, -6, -5)}
-    alvo = q.lugar(0.355, 0.552, 3.66)
+    alvo = q.lugar(0.355, 0.535, 3.88)
     yaw, tomba = q.encara(alvo, -8), (0, 3)
     pos = chao_da_cabeca(pose, alvo, yaw, tomba)
     w = onde(pose, tuple(pos), yaw, tomba)
     for lado, s in (("Right", -1), ("Left", 1)):  # a mão direita dele fica na esquerda da foto; a palma deita na ladeira de baixo da pedra
         fora = q.r * (s * 0.80) - CIMA * 0.52 + q.f * 0.05
         gira = eixos(lado, q.rumo(s * 0.20, 0.42, -0.72), -fora)
-        toca = ponta + CIMA * (1.42 * k) + q.r * (s * 1.44 * k)
+        toca = ponta + CIMA * (1.24 * k) + q.r * (s * 1.28 * k)
         pose = agarra(pose, w, lado, toca, gira, (-0.225 if lado == "Right" else 0.225, 0.02, 0), (-s * 0.22, -1, 0.15))
     a = bloco.ladrao(pose, olha=(0.0, 0.0), boca="susto", **ARREGALA)
     for lado in ("Right", "Left"):
@@ -382,8 +409,12 @@ def flagra(tam=TAM):
     mapa.painel(tuple(meio - q.f * 1.3 - q.r * 0.8), tuple(meio), 5, CIANO, 0.8, so=corpo)
     mapa.lampada(meio - q.f * 0.9 - CIMA * 0.1, 7, CIANO, 0.4)
     novas.luz_do_boneco(q, a, 230, 0, 0, fundo=500, junto=joia)
-    mapa.painel(tuple(p + q.r * 3.4 + CIMA * 1.2 + q.f * 3.0), tuple(p), 2000, (255, 234, 196), 1.0, so=[*a.objs, *joia])
-    mapa.painel(tuple(p - q.r * 4.0 + CIMA * 2.4 + q.f * 3.0), tuple(p), 1300, LUAR, 1.4, so=a.objs)
+    mapa.painel(tuple(p + q.r * 3.4 + CIMA * 1.2 + q.f * 3.0), tuple(p), 1300, (255, 234, 196), 2.0, so=[*a.objs, *joia])
+    mapa.painel(tuple(p - q.r * 4.0 + CIMA * 2.4 + q.f * 3.0), tuple(p), 900, LUAR, 3.0, so=a.objs)
+    mapa.painel(tuple(p + CIMA * 2.6 - q.f * 2.6 - q.r * 0.8), tuple(p + CIMA * 0.5), 150, (176, 190, 255), 1.8, so=[o for o in a.objs if "touca" in o.name])
+    for o in a.objs:  # a pedra espelha tudo: uma segunda boca em cima dela atrapalha
+        if "cabeca" in o.name.lower() or "mascara" in o.name:
+            o.visible_glossy = False
     # o policial: a silhueta de quepe, a farda azul raspada de luz e a lanterna erguida na altura do ombro
     c = policia.corre(q, gente["Bigode"], x=0.835, fundo=7.6, vira=12, tomba=(-3, 0), olha=(-4, -3, 0), grita=(1.1, 1.2, 0),
                       pernas=policia._pernas(8, 6, 0, -6, 6, 0, 5), piso=0.0,
@@ -399,7 +430,7 @@ def flagra(tam=TAM):
     m = Matrix.Translation(pega) @ Matrix((x, z.cross(x), z)).transposed().to_4x4() @ Matrix.Scale(1.35, 4)
     poe_modelo("LanternaZe", m, acesas={"Luz": ((255, 244, 206), 30.0, 5.0)})
     lente = m @ Vector((0, 0, -1.05))
-    feixe(lente, lente + (q.lugar(0.40, 0.66, 4.9) - lente).normalized() * 5.6, 0.36, 2.0, (255, 226, 160), 1.3, 2.0)
+    feixe(lente, lente + (q.lugar(0.40, 0.66, 4.9) - lente).normalized() * 5.6, 0.36, 2.0, (255, 232, 184), 1.3, 3.0)
     ombro = c.ponto("Head")
     mapa.painel(tuple(ombro + q.f * 2.4 + CIMA * 1.8 + q.r * 2.2), tuple(ombro), 2200, (70, 120, 255), 1.2, so=c.objs)
     mapa.painel(tuple(ombro - q.f * 3.0 + CIMA * 0.8 + q.r * 2.8), tuple(ombro), 260, (120, 150, 255), 1.6, so=c.objs)
@@ -408,7 +439,7 @@ def flagra(tam=TAM):
     mapa.painel((-8, 12, 12), (-6, 6, 30), 1500, (70, 90, 255), 6, menos=[*a.objs, *c.objs, *joia])
     mapa.painel((6, 9, 18), (0, 7, 30), 240, (150, 130, 255), 4, menos=[*a.objs, *c.objs, *joia])
     novas.doura(0.45)
-    q.aponta(7.0, tuple(p - q.f * 0.5))
+    foca(q, 4.0, p - q.f * 0.7)
     return dict(vinheta=0.30, sat=1.16, contraste=1.22)
 
 
@@ -445,7 +476,7 @@ def fuga(tam=TAM):
         novas.luz_do_boneco(q, c, chave, 1500, 0.9)
     novas.viatura(q.chao(0.165, 10.8), -98, luz=1.6)
     novas.viatura(q.chao(0.745, 11.6), -80, luz=1.6)
-    q.aponta(7.0, tuple(a.ponto("Head")))
+    foca(q, 6.0, a.ponto("Head") - q.f * 0.5)
     return dict(vinheta=0.20, sat=1.18)
 
 
@@ -477,7 +508,7 @@ def _nada(tam):
     mapa.painel(tuple(p - q.r * 4 + CIMA * 3 + q.f * 3.4), tuple(p), 1500, (190, 212, 255), 1.6, so=a.objs)
     mapa.painel(tuple(p + q.r * 4 + CIMA * 2 + q.f * 3.4), tuple(p), 800, (190, 212, 255), 1.6, so=a.objs)
     mapa.painel(tuple(ouro.matrix_world.translation), tuple(p), 0.1, OURO, 0.3)
-    q.aponta(5.0, tuple(p))
+    foca(q, 5.0, p - q.f * 0.5)
     return dict(sat=0.62, contraste=1.18, vinheta=0.0, sombra=(0.94, 0.98, 1.08), luz=(0.96, 1.0, 1.05), exposicao=0.86)
 
 
@@ -517,7 +548,7 @@ def _tudo(tam):
     mapa.painel(tuple(topo - q.r * 2.4 + CIMA * 4 - q.f * 3), tuple(topo), 420, (255, 222, 160), 2.4, menos=[*a.objs])
     mapa.painel(tuple(topo + CIMA * 0.5 - q.f * 1.4), tuple(p), 40, (255, 196, 90), 1.6, so=a.objs)  # o ouro devolve luz no queixo
     novas.doura(0.40)
-    q.aponta(5.0, tuple(p))
+    foca(q, 5.0, p - q.f * 0.5)
     return dict(sat=1.24, contraste=1.16, vinheta=0.0, exposicao=0.96)
 
 
@@ -594,11 +625,11 @@ def amigo(tam=TAM):
     mapa.painel(tuple(p - q.r * 1.5 + CIMA * 1.2 - q.f * 5.5), tuple(p - CIMA * 0.6), 170, (255, 214, 160), 2.6, so=pendura.objs)
     mapa.painel(tuple(p - q.r * 5.4 + CIMA * 4.0 + q.f * 4.4), tuple(p), 5200, LUAR, 2.0, so=todos)
     mapa.painel(tuple(p + q.r * 5.4 + CIMA * 4.0 + q.f * 4.4), tuple(p), 4200, LUAR, 2.0, so=todos)
-    mapa.painel(tuple(q.lugar(1.05, 1.15, 2.2)), tuple(q.lugar(0.76, 0.22, 3.6)), 66, (255, 206, 130), 1.6, menos=todos)
-    mapa.painel(tuple(q.lugar(0.55, 1.10, 1.5)), tuple(q.lugar(0.40, 0.25, 4.6)), 70, (255, 206, 140), 2.0, menos=todos)
-    mapa.painel(tuple(q.lugar(0.62, 1.00, 4.4)), tuple(q.lugar(0.74, 0.25, 3.6)), 170, LUAR, 1.4, menos=[*todos, *tijolos])
+    mapa.painel(tuple(q.lugar(1.05, 1.15, 2.2)), tuple(q.lugar(0.76, 0.22, 3.6)), 40, (255, 220, 164), 1.6, menos=todos)
+    mapa.painel(tuple(q.lugar(0.55, 1.10, 1.5)), tuple(q.lugar(0.40, 0.25, 4.6)), 50, (255, 212, 152), 2.0, menos=todos)
+    mapa.painel(tuple(q.lugar(0.62, 1.00, 4.4)), tuple(q.lugar(0.70, 0.28, 3.6)), 290, LUAR, 1.4, menos=[*todos, *tijolos])
     novas.doura(0.40)
-    q.aponta(9.0, tuple(q.lugar(0.5, 0.4, 4.4)))
+    foca(q, 3.0, q.lugar(0.5, 0.4, 5.2))  # entre o rosto dele e o olho do cachorro: os dois nítidos
     return dict(vinheta=0.24, sat=1.18, contraste=1.18)
 
 
@@ -606,7 +637,7 @@ def rosto_dono(nome="rosto_dono"):
     """Dormindo: os olhos fechados num sorriso e a boca aberta do ronco."""
     f = bloco.Folha()
     for k in (-1, 1):
-        f.traco([(k * 0.10, 0.030), (k * 0.17, -0.030), (k * 0.255, -0.050), (k * 0.34, -0.030), (k * 0.41, 0.030)],
+        _risco(f, [(k * 0.10, 0.030), (k * 0.17, -0.030), (k * 0.255, -0.050), (k * 0.34, -0.030), (k * 0.41, 0.030)],
                 [0.040, 0.052, 0.056, 0.052, 0.040], (40, 26, 30, 255))
     f.forma(_oval(0.02, -0.290, 0.120, 0.100), GOELA)
     f.forma(_oval(0.02, -0.345, 0.075, 0.035), LINGUA)
@@ -617,7 +648,7 @@ def dono(q, alvo):
     """O dono da casa: outro jogador, de pijama e touca de dormir, esparramado em cima do dinheiro."""
     pijama = bloco._pano("pijama", "5FA8F2", ("EAF4FF", 0.36, 0.42, 0.0), trama=26.0)
     punho = bloco._pano("punho do pijama", "F4F0E6", trama=26.0)
-    pele = "D89A6A"
+    pele = "A86C48"  # mais escura que o pelo do cachorro, que fica encostado nela na foto
     pose = {"RightShoulder": (30, 0, 34), "RightElbow": (40, 0, 0), "LeftShoulder": (24, 0, -30), "LeftElbow": (50, 0, 0), "Neck": (-4, 0, -10),
             "RightHip": (40, 0, 14), "RightKnee": (-20, 0, 0), "LeftHip": (30, 0, -16), "LeftKnee": (-8, 0, 0)}
     a = bloco.corpo("Dono", pose, pijama, pijama, punho, punho, bloco._pele(pele), None, tintas.tinta("F4F0E6", "pano"),
@@ -667,7 +698,7 @@ def cofre(tam=TAM):
     mapa.painel((-14, 14, 10), (-8, 8, 30), 1500, (110, 110, 255), 6)
     mapa.painel(tuple(pos + Vector((-3, 5, -8))), tuple(pos + CIMA * 3), 60, (120, 140, 255), 2.0, so=a.objs)
     novas.doura(0.45)
-    q.aponta(1.0, tuple(a.ponto("Head")))
+    foca(q, 1.0, a.ponto("Head"))
     return dict(vinheta=0.30, sat=1.18, contraste=1.26, brilho=0.45)
 
 
@@ -729,7 +760,7 @@ def preso(tam=TAM):
     mapa.painel(tuple(c + q.r * 1.8 + CIMA * 1.4 + q.f * 1.4), tuple(c), 240, (255, 170, 90), 0.8, so=[capi, chave])
     mapa.painel(tuple(punho - q.f * 1.4 + CIMA * 0.6 - q.r * 0.6), tuple(punho + CIMA * 0.4), 40, (255, 240, 200), 0.6, so=[chave])
     novas.doura(0.35)
-    q.aponta(7.0, tuple(p - q.f * 0.55))
+    foca(q, 4.0, p - q.f * 0.75)
     return dict(vinheta=0.26, sat=1.20, contraste=1.20)
 
 
@@ -747,7 +778,7 @@ def _mascara(pts, tam, k, macio):
     return np.asarray(im.resize(tam, Image.BOX).filter(ImageFilter.GaussianBlur(macio)), np.float32)[..., None] / 255
 
 
-def nada_tudo(tam=TAM, amostras=60):
+def nada_tudo(tam=TAM, amostras=44):
     """3. NADA x TUDO: o mesmo rosto dos dois lados do raio, com uma moeda e com a montanha. A pergunta: como ele saiu de um para o outro?"""
     k = tam[0] / TAM[0]
     meia = (int(round(1100 * k)), tam[1])
@@ -755,7 +786,7 @@ def nada_tudo(tam=TAM, amostras=60):
     for cena in (_nada, _tudo):
         jeito = cena(meia)
         a = revela.render(meia, amostras, limiar=LIMIAR)[..., :3]
-        lados.append(np.asarray(revela.revela(a, None, **jeito), np.float32) / 255)
+        lados.append(np.asarray(acaba(a, **jeito), np.float32) / 255)
     im = np.zeros((tam[1], tam[0], 3), np.float32)
     im[:, :meia[0]] = lados[0]
     direita = np.zeros_like(im)
@@ -782,7 +813,7 @@ CENAS = {"flagra": ("1_flagra", flagra), "fuga": ("2_fuga", fuga), "nada_tudo": 
 ESTUDOS = os.path.join(mapa.TMP, "anuncio")
 
 
-def fotografa(qual, amostras=60, estudo=False):
+def fotografa(qual, amostras=44, estudo=False):
     nome, cena = CENAS[qual]
     tam, pasta = ((640, 360), ESTUDOS) if estudo else (TAM, PRONTAS)
     amostras = 20 if estudo else amostras
@@ -794,7 +825,7 @@ def fotografa(qual, amostras=60, estudo=False):
         a = revela.render(tam, amostras, limiar=LIMIAR)[..., :3]
         if not estudo:
             revela.guarda(a, "anuncio_" + qual)
-        im = revela.revela(a, None, **jeito)
+        im = acaba(a, **jeito)
     im.save(os.path.join(pasta, nome + ".png"), optimize=True)
     print(qual, "pronta", flush=True)
 
