@@ -6,6 +6,7 @@
 	para o filme da chegada (ladroes_bueiro.py), se pedidos: "lids": [ [Id, "Rise", 0 a 1] ] -> [ [x, y, z, rx, ry, rz] ] (a tampa do bueiro); "clouds": [ [segundo, dura] ] ->
 	[ [ [x, y, z, largura, camada, transparência] ] ] (a nuvem, raio 1); "falls": [segundos] -> [ { lift, tall, wide, landed } ] (a casa caindo do céu, BaseUpRules.New)
 	e sempre "beats" (RivalClips.Beats de cada um) e "show" (Config.Rivals.Show.Sewer)
+	"under": { "clip": "nome", "t": 0.2 } num pedido = o clipe que toca por baixo (a corrida embaixo do golpe): o de cima entra e sai com o peso dele, como no jogo
 	outra turma feita do mesmo jeito (ladroes.py, TURMAS): "look" = o nome da ficha no Config e "clips" = o módulo dos clipes (tem Register(clips, look))
 ]]
 
@@ -88,7 +89,23 @@ for _, a in ask.asks do
 	if a.clip and a.clip ~= "" then
 		local clip = BodyClips.Get(a.clip) or error("clipe que não existe: " .. tostring(a.clip))
 		local t = if a.seconds then (BodyClips.Cursor(clip, a.t, a.seconds)) elseif clip.Looped then a.t % math.max(clip.Length, 1e-3) else math.min(a.t, clip.Length)
+		local weight = 1
+		if a.under then
+			local low = BodyClips.Get(a.under.clip) or error("clipe que não existe: " .. tostring(a.under.clip))
+			angles = BodyClips.Sample(low, a.under.t % math.max(low.Length, 1e-3))
+			local _, w = BodyClips.Cursor(clip, a.t, a.seconds)
+			weight = w
+		end
 		for joint, v in BodyClips.Sample(clip, t) do
+			local from = angles[joint]
+			if weight < 1 then
+				local mixed = table.create(6, 0)
+				for i = 1, 6 do
+					local old = if from then from[i] or 0 else 0
+					mixed[i] = old + ((v[i] or 0) - old) * weight
+				end
+				v = mixed
+			end
 			angles[joint] = v
 		end
 	end

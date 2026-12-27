@@ -215,9 +215,7 @@ local function ready(r: any): Fn
 	end
 end
 
--- o voo: sai como o aviso acabou, sobe um pouco e cai de barriga. Low = a altura no chão (a barriga de cada um), Pitch, Arch e Stare = o corpo, as costas e a cabeça
--- na chegada; Limbs(b, u) = braços e pernas
--- a palma da mão também não entra no chão: o corpo sobe o que falta
+-- a palma da mão não entra no chão: o corpo sobe o que falta
 local function palms(b: Body)
 	local r, o = Rig.chest(b)
 	local low = 0.22
@@ -232,6 +230,8 @@ local function palms(b: Body)
 	b.pose.Root[5] += (0.22 - low) / b.tall
 end
 
+-- o voo: sai como o aviso acabou, sobe um pouco e cai de barriga. Low = a altura no chão (a barriga de cada um), Pitch, Arch e Stare = o corpo, as costas e a cabeça
+-- na chegada; Limbs(b, u) = braços e pernas
 local function fly(r: any): Fn
 	return function(b: Body, u: number)
 		local y = if u < 0.6 then track(u, { { 0, 0 }, { 0.24, 0.5 }, { 0.6, 0.34 } }) else 0.34 + (r.Low - 0.34) * ((u - 0.6) / 0.4) ^ 2
