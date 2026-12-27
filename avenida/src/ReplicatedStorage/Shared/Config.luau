@@ -6674,6 +6674,16 @@ Config.Rides = {
 	Rate = 4,
 	Event = "veiculo", -- no Analytics, quando abre (campo: ride)
 }
+-- O jeito de andar, só na tela (Shared/RideMoves faz as contas, StarterPlayerScripts/RideFX toca). Lean = o tombo na curva (rad), LeanRate = quanto dele por rad/s de
+-- curva, Ease = quão depressa ele chega; Go e Move = andando mais que Go começou, menos que Move parou (studs/s); Full = dali em diante a perna e a roda já vão no
+-- máximo; Spin = o máximo que a roda gira (rad/s: mais que isso parece girar para trás); Jump = subindo mais que isto é pulo; TrickTime = a cada tanto tempo no ar
+-- cabe uma manobra (s); BrakeFrom e BrakeTime = parou de repente vindo dessa velocidade: a freada, e quanto ela dura (s); Mount = subir nele (s); Spring = a mola:
+-- dureza, freio, a pancada do pouso e o esticão do pulo; Near, Mid = até onde é liso e até onde ainda se mexe bem (studs), MidEvery = um quadro a cada tantos,
+-- FarTime = de tanto em tanto tempo lá longe (s)
+Config.FX.Rides = {
+	Lean = 0.42, LeanRate = 0.14, Ease = 7, Go = 2.5, Move = 1.2, Full = 62, Spin = 15, Jump = 14, TrickTime = 0.45, BrakeFrom = 12, BrakeTime = 0.75, Mount = 0.62,
+	Spring = { 230, 15, 17, 8 }, Near = 45, Mid = 90, MidEvery = 3, FarTime = 0.25,
+}
 -- <<< VEÍCULOS DA CORRIDA ------------------------------------------------------------------------------------------------------------------------
 
 return Config

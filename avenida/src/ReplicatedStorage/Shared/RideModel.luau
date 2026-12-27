@@ -8,13 +8,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(script.Parent.Config)
-local RideShapes = require(script.Parent.RideShapes)
+local RideMovesKit = require(script.Parent.RideMovesKit)
 
 local RideModel = { NAME = "Veiculo" }
 
 local function blocks(id: string): Model
 	local model = Instance.new("Model")
-	for _, b in (RideShapes[id] or { Blocks = {} }).Blocks do
+	local shape = RideMovesKit.Shape(id)
+	for _, b in if shape then shape.Blocks else {} do
 		local p = Instance.new("Part")
 		p.Name = b.Name
 		p.Size = Vector3.new(b.Size[1], b.Size[2], b.Size[3])
