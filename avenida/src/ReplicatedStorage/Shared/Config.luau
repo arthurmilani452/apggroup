@@ -1577,7 +1577,7 @@ Config.UI = {
 		Looks = {
 			Base = { Tone = "Raro", Icons = { "mi_base", "casa" } }, Heists = { Color = "#FF9B1F", Icons = { "mi_golpes", "celular" } }, Dispute = { Tone = "Dinheiro", Icons = { "mi_disputa", "DonoDaRua" } },
 			Gifts = { Tone = "Evento", Icons = { "mi_presentes", "presente_voador", "presente" } }, Missions = { Tone = "Lendario", Icons = { "mi_missoes", "medalha_1" } }, Album = { Tone = "Epico", Icons = { "mi_album", "vitrine" } },
-			Gang = { Tone = "Noite", Icons = { "mi_quadrilha", "Quadrilha" } }, Friends = { Tone = "Noite", Icons = { "mi_amigos", "amigos" } }, Card = { Tone = "Noite", Icons = { "mi_cartao", "MeuCartao" } },
+			Gang = { Tone = "Noite", Icons = { "mi_quadrilha", "Quadrilha" } }, Friends = { Tone = "Noite", Icons = { "mi_amigos", "amigo_mais" } }, Card = { Tone = "Noite", Icons = { "mi_cartao", "MeuCartao" } },
 			Garage = { Tone = "Noite", Icons = { "mi_garagem", "skate" } }, Dance = { Tone = "Noite", Icons = { "mi_dancas", "danca" } }, Settings = { Tone = "Noite", Icons = { "mi_ajustes", "ajustes" } },
 		} :: { [string]: { Tone: string?, Color: string?, Icons: { string } } },
 	},
