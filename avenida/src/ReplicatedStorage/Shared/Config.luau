@@ -2251,7 +2251,7 @@ Config.FX.TreadmillMenu = {
 	-- onde ele fica para quem passa (e para o dono fora da esteira, com o celular em pé)
 	Stand = { X = 0.5, Y = 4.9, Z = 10.4, K = 1, Yaw = -44 },
 	-- com o celular em pé não cabe nada do lado: enquanto ele corre, o quadro dele fica no alto, por cima da cabeça (Head = até onde ela vai), num braço
-	High = { X = 0.5, Head = 6.6, Mast = 6.6, Thick = 0.36, Wide = 0.92 },
+	High = { X = 0.5, Head = 6.6, Mast = 6.6, Wide = 0.92 },
 	-- o botão: afunda Dip em Down s, espera Hold e volta em Back passando um pouquinho; o aro fica aceso Glow s
 	Press = { Dip = 0.3, Down = 0.06, Hold = 0.1, Back = 0.22, Over = 0.18, Glow = 0.32 },
 	Hover = { Up = 0.1, Quick = 14 }, -- o mouse (ou o controle) em cima: ele sai um pouco
@@ -2260,11 +2260,11 @@ Config.FX.TreadmillMenu = {
 	Wave = { Every = 8, Each = 0.09, Time = 0.34, Up = 0.2 },
 	Rise = 0.45, Sink = 0.3, Deepest = 11, Hoist = 7, -- aparecer e sumir: sobe da grama (do lado) ou desce do céu (no alto)
 	Turn = { Far = 48, Quick = 7 }, -- o quadro do dono olha para a câmera dele, até esta distância
-	Reach = 24, Tap = { Move = 14, Time = 0.45 }, Pad = 4, -- de onde ainda dá para apertar (studs da lona); o que ainda é um toque; o controle escolhe por Pad s
+	Reach = 21, Tap = { Move = 14, Time = 0.45 }, Pad = 4, -- de onde ainda dá para apertar (studs da lona: menos que o Pick.Near do servidor); o que ainda é um toque; o controle escolhe por Pad s
 	Leap = { Base = 0.34, Each = 0.014, High = 3.4 }, -- o pulo dele para a lona: tempo = Base + Each por stud; High = a altura do arco
 	Colors = {
 		Board = { 24, 30, 62 }, Rim = { 255, 200, 60 }, Light = { 255, 244, 220 }, Ring = { 132, 150, 214 },
-		Hop = { 255, 122, 32 }, Catch = { 226, 146, 58 }, Laser = { 255, 216, 48 }, Safe = { 108, 178, 236 }, Slap = { 64, 196, 112 }, Stack = { 58, 168, 84 },
+		Hop = { 255, 122, 32 }, Catch = { 226, 146, 58 }, Laser = { 255, 216, 48 }, Safe = { 108, 178, 236 }, Slap = { 255, 78, 96 }, Stack = { 58, 168, 84 },
 	},
 }
 -- O cenário dos quatro mini-jogos novos da esteira (contas no Shared/TreadmillSets; peças no TreadmillToys). Studs no frame da esteira, com y = 0 no tampo do
@@ -3382,6 +3382,19 @@ Config.Models = {
 	ItemTachoOuro = 95014601515924,
 	ItemVideogame = 76462258712967,
 	JanelaLateral = 115291857152022,
+	JogoBueiro = 0,
+	JogoCabecas = 0,
+	JogoCaminhao = 0,
+	JogoCofre = 0,
+	JogoFocinho = 0,
+	JogoGuindaste = 0,
+	JogoLente = 0,
+	JogoPilar = 0,
+	JogoPonteiro = 0,
+	JogoPorta = 0,
+	JogoSacola = 0,
+	JogoTampa = 0,
+	JogoTrava = 0,
 	LadFumaca = 117505563252427,
 	LadMaoLeve = 96148861574074,
 	LadPantufa = 100172629523955,
@@ -3620,6 +3633,7 @@ Config.Models = {
 	PredioObra3 = 129204366299068,
 	PredioObra4 = 127109130822246,
 	PredioObra5 = 131440487530346,
+	QuadroJogos = 0,
 	Quepe = 79380880224621,
 	QuepePerdido = 84452391203576,
 	QuepeZe = 117863066108283,

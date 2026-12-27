@@ -44,10 +44,12 @@ Toys.Models = {
 	JogoCofre = { Model = "JogoCofre", Scale = 1, Lift = 0 }, JogoPorta = { Model = "JogoPorta", Scale = 1, Lift = 0 }, JogoFocinho = { Model = "JogoFocinho", Scale = 1, Lift = 0 },
 	JogoTrava = { Model = "JogoTrava", Scale = 1, Lift = 0 }, JogoPonteiro = { Model = "JogoPonteiro", Scale = 1, Lift = 0 },
 	JogoBueiro = { Model = "JogoBueiro", Scale = 1, Lift = 0 }, JogoTampa = { Model = "JogoTampa", Scale = 1, Lift = 0 },
-	JogoCaminhao = { Model = "JogoCaminhao", Scale = 1, Lift = 0 }, JogoGuindaste = { Model = "JogoGuindaste", Scale = 1, Lift = 0 }, JogoSacola = { Model = "JogoSacola", Scale = 1, Lift = 0 },
+	JogoCaminhao = { Model = "JogoCaminhao", Scale = 1, Lift = 0 }, JogoGuindaste = { Model = "JogoGuindaste", Scale = 1, Lift = 0 },
+	-- a sacola verde e a clara, uma em cima da outra na pilha, vêm num modelo só: Only = o começo do rótulo das peças de cada uma
+	JogoSacola = { Model = "JogoSacola", Scale = 1, Lift = 0, Only = "Verde" }, JogoSacolaB = { Model = "JogoSacola", Scale = 1, Lift = 0, Only = "Clara" },
 	Estrela = { Model = "EstrelaPancada", Scale = 1, Lift = 0 },
 	MonteMoeda = { Model = "CofraoPilhaMoeda", Scale = 0.8, Lift = 0 }, MonteNota = { Model = "CofraoPilhaNota", Scale = 0.8, Lift = 0 }, MonteOuro = { Model = "CofraoPilhaOuro", Scale = 0.8, Lift = 0 },
-	-- os bustos da CHINELADA! vêm num modelo só: Only = o começo do rótulo das peças de cada um
+	-- os bustos da CHINELADA! também
 	PolBigode = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Bigode" }, PolCoxinha = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Coxinha" },
 	PolLurdinha = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Lurdinha" }, PolNovato = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Novato" },
 	PolMagrela = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Magrela" }, CaraCaramelo = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Caramelo" },
@@ -323,8 +325,8 @@ end
 
 local function crane(): { Piece } -- a origem é a ponta, de onde sai a corda; o mastro desce até o palco (o resto dele fica embaixo do chão)
 	local out = {
-		spun("Block", { 8.6, 0.5, 0.6 }, { 2.4, 0.3, 0 }, GOLD), spun("Cylinder", { 0.5, 0.8, 0.8 }, { 0, 0.1, 0, 0, 90, 0 }, DARK), spun("Block", { 1.5, 1.4, 1.3 }, { 8.6, 0.1, 0 }, DARK),
-		spun("Ball", { 0.5, 0.5, 0.5 }, { -1.9, 0.3, 0 }, BRICK),
+		spun("Block", { 10.4, 0.5, 0.6 }, { 3.8, 0.45, 0 }, GOLD), spun("Cylinder", { 0.5, 0.8, 0.8 }, { 0, 0.1, 0, 0, 90, 0 }, DARK), spun("Block", { 1.3, 1.4, 1.3 }, { 8.25, -0.5, 0 }, DARK),
+		spun("Ball", { 0.5, 0.5, 0.5 }, { -1.4, 0.45, 0 }, BRICK), spun("Block", { 1.4, 1.5, 1.3 }, { 4.5, -0.9, 0 }, BRICK),
 	}
 	for _, x in { 5.3, 6.1 } do
 		table.insert(out, spun("Cylinder", { 24, 0.3, 0.3 }, { x, -11.6, 0, 0, 0, 90 }, GOLD))
@@ -342,6 +344,14 @@ local function guard(skin: { number }, hair: { number }): { Piece } -- o busto: 
 		row("Ball", { 0.44, 0.44, 0.2 }, { 0, 2.55, -1 }, GOLD), row("Ball", { 1.3, 0.4, 0.4 }, { 0, 1.1, -0.84 }, hair),
 		row("Ball", { 0.44, 0.54, 0.2 }, { -0.4, 1.7, -0.8 }, WHITE), row("Ball", { 0.44, 0.54, 0.2 }, { 0.4, 1.7, -0.8 }, WHITE), row("Ball", { 0.2, 0.26, 0.12 }, { -0.4, 1.68, -0.92 }, INK), row("Ball", { 0.2, 0.26, 0.12 }, { 0.4, 1.68, -0.92 }, INK),
 		row("Ball", { 2.3, 1.2, 1.3 }, { 0, 0.3, 0 }, BLUE_CAP), row("Ball", { 0.7, 0.4, 0.6 }, { -0.95, 0.24, -0.75 }, WHITE), row("Ball", { 0.7, 0.4, 0.6 }, { 0.95, 0.24, -0.75 }, WHITE),
+	}
+end
+
+local function sack(cloth: { number }): { Piece } -- a sacola de dinheiro deitada: as duas tiras e a moeda dos dois lados
+	local dark = { 38, 116, 62 }
+	return {
+		row("Block", { 3, 0.7, 1.4 }, { 0, 0.44, 0 }, cloth), row("Block", { 2.8, 0.88, 1.2 }, { 0, 0.46, 0 }, cloth), row("Block", { 0.3, 0.92, 1.5 }, { -0.8, 0.46, 0 }, dark), row("Block", { 0.3, 0.92, 1.5 }, { 0.8, 0.46, 0 }, dark),
+		row("Ball", { 0.66, 0.66, 0.2 }, { 0, 0.46, -0.72 }, GOLD), row("Ball", { 0.66, 0.66, 0.2 }, { 0, 0.46, 0.72 }, GOLD),
 	}
 end
 
@@ -374,20 +384,19 @@ local MADE: { [string]: () -> { Piece } } = {
 	JogoBueiro = function()
 		return { row("Cylinder", { 0.14, 2.9, 2.9 }, { 0, 0.07, 0, 90 }, DARK), row("Cylinder", { 0.04, 2.4, 2.4 }, { 0, 0.14, 0, 90 }, { 14, 14, 22 }) }
 	end,
-	JogoTampa = function()
+	JogoTampa = function() -- a máscara de ouro atravessa a tampa no Z: de um lado ao outro de quem corre
 		return {
-			row("Cylinder", { 0.16, 2.36, 2.36 }, { 0, 0.08, 0, 90 }, STEEL), row("Cylinder", { 0.1, 1.7, 1.7 }, { 0, 0.14, 0, 90 }, DARK), row("Ball", { 0.8, 0.16, 0.6 }, { -0.36, 0.2, 0 }, GOLD), row("Ball", { 0.8, 0.16, 0.6 }, { 0.36, 0.2, 0 }, GOLD),
-			row("Ball", { 0.34, 0.1, 0.24 }, { -0.36, 0.26, 0 }, INK), row("Ball", { 0.34, 0.1, 0.24 }, { 0.36, 0.26, 0 }, INK),
+			row("Cylinder", { 0.16, 2.36, 2.36 }, { 0, 0.08, 0, 90 }, STEEL), row("Cylinder", { 0.1, 1.9, 1.9 }, { 0, 0.14, 0, 90 }, DARK), row("Ball", { 0.62, 0.16, 0.9 }, { 0, 0.2, -0.36 }, GOLD), row("Ball", { 0.62, 0.16, 0.9 }, { 0, 0.2, 0.36 }, GOLD),
+			row("Ball", { 0.26, 0.1, 0.32 }, { 0, 0.26, -0.4 }, INK), row("Ball", { 0.26, 0.1, 0.32 }, { 0, 0.26, 0.4 }, INK),
 		}
 	end,
 	JogoCaminhao = truck,
 	JogoGuindaste = crane,
 	JogoSacola = function()
-		local bag, dark = { 72, 178, 92 }, { 38, 116, 62 }
-		return {
-			row("Block", { 3, 0.7, 1.4 }, { 0, 0.44, 0 }, bag), row("Block", { 2.8, 0.88, 1.2 }, { 0, 0.46, 0 }, bag), row("Block", { 0.3, 0.92, 1.5 }, { -0.8, 0.46, 0 }, dark), row("Block", { 0.3, 0.92, 1.5 }, { 0.8, 0.46, 0 }, dark),
-			row("Ball", { 0.66, 0.66, 0.2 }, { 0, 0.46, -0.72 }, GOLD), row("Ball", { 0.66, 0.66, 0.2 }, { 0, 0.46, 0.72 }, GOLD),
-		}
+		return sack({ 72, 178, 92 })
+	end,
+	JogoSacolaB = function()
+		return sack({ 255, 233, 180 })
 	end,
 	Estrela = function()
 		return { row("Ball", { 1.4, 1.4, 0.24 }, { 0, 0, 0 }, GOLD), row("Ball", { 0.8, 0.8, 0.34 }, { 0, 0, 0 }, WHITE) }

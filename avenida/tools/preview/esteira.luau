@@ -2,7 +2,8 @@
 	Os mini-jogos da esteira em números, para o esteira.py montar as fotos de estudo fora do Roblox: as mesmas contas do jogo (Shared/TreadmillPlay,
 	TreadmillSets e TreadmillToys).
 	  lune run avenida/tools/preview/esteira entrada.json saida.json     (rode da pasta do repositório)
-	entrada: [ { kind = um dos seis, seed, t, lang = "pt" | "en", play = "certo" | "misto" | "nada", screen = { W, H, toque }, limbs = o boneco }, ... ]  (t =
+	entrada: [ { kind = um dos seis, seed, t, lang = "pt" | "en", play = "certo" | "misto" | "nada", screen = { W, H, toque }, limbs = o boneco,
+	run = só correndo, medals = { seis de 0 a 3 } }, ... ]  (correndo aparece o quadro dos jogos, no lugar que ele tem nessa tela: menu; t =
 	segundos desde o começo do jogo; screen = a tela, em pixels: o que mora embaixo nela empurra a câmera, HudLayout; misto = erra de vez em quando)
 	saída: { fixos, quadros = [ { things = [ { model, scale, lift, at } | { pieces, at } ], nodes = o cenário dos quatro novos, cues = o que acabou de
 	acontecer, clip = o corpo dele, board = o placar, press = o último toque, lane, ... } ] }, tudo no frame da esteira
@@ -22,7 +23,7 @@ local function shared(name: string): any
 	return loaded[name]
 end
 local Config, Play, Toys, HudLayout = shared("Config"), shared("TreadmillPlay"), shared("TreadmillToys"), shared("HudLayout")
-local Sets = shared("TreadmillSets")
+local Sets, Menu = shared("TreadmillSets"), shared("TreadmillMenu")
 local Bot = luau.load(fs.readFile("avenida/tests/treadmill_bot.luau"))()(Play)
 local P, V, S4 = Config.TreadmillPlay, Config.FX.TreadmillPlay, Config.FX.TreadmillSets
 local WORDS = {
@@ -83,6 +84,49 @@ local function told(node: any): any
 	else
 		row.pieces = { { Shape = node.Shape, Size = node.Size, Color = node.Color, Neon = node.Neon, At = { 0, 0, 0, 0, 0, 0 } } }
 	end
+	return row
+end
+
+-- o quadro dos jogos na tela de quem corre: o lugar, os seis botões com a medalha de cada um, e as peças em blocos dele
+local function menu(ask: any): any
+	local M, S, BAR = Config.FX.TreadmillMenu, Config.UI.Scale, Config.FX.Treadmill.Bar
+	local w, h = ask.screen[1], ask.screen[2]
+	local long, short = math.max(w, h), math.min(w, h)
+	local place = Menu.Place({
+		W = w, H = h, Touch = ask.screen[3], Scale = math.clamp(math.min(long / S.RefW, short / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Menu = 3, Small = 3, Dock = BAR.H, DockW = BAR.W,
+	}, true)
+	if ask.stand then
+		place = Menu.Stand()
+	end
+	local row: any = { model = M.Model, place = place, keys = {}, rows = {} }
+	local crown = true
+	for n, kind in Menu.Kinds do
+		local right, up = Menu.Spot(n)
+		local medal, spec = ask.medals and ask.medals[n] or 0, Menu.Things[kind]
+		crown = crown and medal == 3
+		local thing = told({ Thing = spec.Thing, At = { -right - spec.At[1], up + spec.At[2], -spec.At[3], spec.Turn[1], spec.Turn[2], spec.Turn[3] }, Scale = spec.K })
+		table.insert(row.keys, { x = -right, y = up, medal = medal, color = if medal > 0 then Toys.Tones[medal][1] else M.Colors.Ring, thing = thing })
+	end
+	for _, piece in Menu.Rows() do
+		local part = piece.Part
+		if (string.find(part, "Lado$") and place.High) or (string.find(part, "Alta$") and not place.High) or (part == "Coroa" and not crown) then
+			continue
+		end
+		if part ~= "Aro" and part ~= "AroMedalha" then
+			table.insert(row.rows, piece)
+			continue
+		end
+		local x1, y1 = Menu.Spot(1)
+		for _, key in row.keys do -- os dois são moldes, no lugar do botão 1
+			if (part == "AroMedalha") == (key.medal > 0) then
+				local copy = table.clone(piece)
+				copy.At, copy.Color = table.clone(piece.At), key.color
+				copy.At[1], copy.At[2] = piece.At[1] + x1 + key.x, piece.At[2] - y1 + key.y
+				table.insert(row.rows, copy)
+			end
+		end
+	end
+	row.crown = crown
 	return row
 end
 
@@ -158,6 +202,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		end
 	end
 	row.near = near
+	row.menu = if ask.run then menu(ask) else nil
 	-- o placar: a palavra com o 3, 2, 1 do lado, a conta dos acertos, ou PERFEITO!
 	local words, count = WORDS[ask.lang or "pt"], Play.Count(t)
 	local function write(text: string, spec: any, tone: any, x: number, medal: number?)

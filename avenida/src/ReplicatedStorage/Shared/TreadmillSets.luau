@@ -398,6 +398,11 @@ local function hookAt(lift: number): number
 	return K.Bed + lift + K.Clear + K.High + K.Rope
 end
 
+-- a sacola do andar n: a verde e a clara, uma em cima da outra, para dar para contar a pilha
+local function sack(n: number): string
+	return if n % 2 == 1 then "JogoSacola" else "JogoSacolaB"
+end
+
 local function stack(game: any, presses: { any }, t: number, still: boolean): { any }
 	local K, list = S.Stack, {}
 	local run = Play.Run(game, presses, t)
@@ -431,7 +436,7 @@ local function stack(game: any, presses: { any }, t: number, still: boolean): { 
 		if a >= 0 then
 			local flat = if still then 1 else 1 - 0.3 * math.exp(-8 * a) * math.cos(a * 22)
 			table.insert(list, {
-				Key = "andar" .. n, Thing = "JogoSacola", Stretch = { floor.W / K.Wide, flat, 1 + (1 - flat) * 0.4 },
+				Key = "andar" .. n, Thing = sack(n), Stretch = { floor.W / K.Wide, flat, 1 + (1 - flat) * 0.4 },
 				At = { cx + floor.X + sway * n, sunk + dip + floorAt(n), cz, 0, 0, 0 },
 			} :: any)
 			if floor.Perfect and a < K.Shine then -- encaixou: um anel de luz abre em volta
@@ -450,7 +455,7 @@ local function stack(game: any, presses: { any }, t: number, still: boolean): { 
 		local base = sunk + floorAt(floors + 1)
 		if a < K.Fall then -- ainda no ar
 			local u = a / K.Fall
-			table.insert(list, { Key = "caindo", Thing = "JogoSacola", Stretch = { r.W / K.Wide, 1 + 0.12 * u, 1 }, At = { cx + r.Off, base + K.Clear * (1 - u * u), cz, 0, 0, 0 } } :: any)
+			table.insert(list, { Key = "caindo", Thing = sack(floors + 1), Stretch = { r.W / K.Wide, 1 + 0.12 * u, 1 }, At = { cx + r.Off, base + K.Clear * (1 - u * u), cz, 0, 0, 0 } } :: any)
 		elseif r.Cut ~= 0 and a - K.Fall < K.Gone then
 			local b, side, wide = a - K.Fall, math.sign(r.Cut), math.abs(r.Cut)
 			local x = if r.Hit then r.Off + side * (r.W - wide) / 2 else r.Off
@@ -460,7 +465,7 @@ local function stack(game: any, presses: { any }, t: number, still: boolean): { 
 				y = low
 			end
 			table.insert(list, {
-				Key = "resto" .. n, Thing = "JogoSacola", Stretch = { math.max(0.12, wide / K.Wide), 1, 1 }, Scale = math.max(0.05, 1 - part(b, K.Gone - 0.2, 0.2)),
+				Key = "resto" .. n, Thing = sack(floors + 1), Stretch = { math.max(0.12, wide / K.Wide), 1, 1 }, Scale = math.max(0.05, 1 - part(b, K.Gone - 0.2, 0.2)),
 				At = { cx + x + side * (0.3 + 4.5 * b), y, cz + 2.2 * b, 0, 0, -side * 300 * math.min(b, 0.55) },
 			} :: any)
 		end
@@ -480,7 +485,7 @@ local function stack(game: any, presses: { any }, t: number, still: boolean): { 
 		table.insert(list, { Key = "corda", Shape = "Cylinder", Size = { K.Rope, 0.14, 0.14 }, Color = K.Cable, At = { cx + x / 2, tip - down / 2, cz, 0, 0, 90 + lean } } :: any)
 		table.insert(list, { Key = "gancho", Shape = "Ball", Size = { 0.5, 0.5, 0.5 }, Color = K.Hook, At = { cx + x, tip - down, cz, 0, 0, lean } } :: any)
 		table.insert(list, {
-			Key = "sacola", Thing = "JogoSacola", Stretch = { math.max(0.05, wide / K.Wide * grow), math.max(0.05, grow), math.max(0.05, grow) },
+			Key = "sacola", Thing = sack(#run.Floors + 1), Stretch = { math.max(0.05, wide / K.Wide * grow), math.max(0.05, grow), math.max(0.05, grow) },
 			At = { cx + x + K.High * math.sin(math.rad(lean)), tip - down - K.High * math.cos(math.rad(lean)), cz, 0, 0, lean },
 		} :: any)
 	end
