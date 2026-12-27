@@ -168,7 +168,7 @@ def tubarao_em_pe(k, R, s=1.0):
         q.ball(R, TUBA, 1.0, pos=(l * .74, .3, .25), rot=(0, l * 22, 0), scale=(.5, .34, .88), seg=6, rings=3)
     q.ball(R, TUBA, 1.0, pos=(0, 1.95, 0), scale=(1.3, 1.72, 1.2), seg=8, rings=5)
     Casca(q, 1.3, 1.72, 1.2, pos=(0, 1.95, 0)).disco(R, CREME, 0, -6, .95, 1.3, 1.05, 10, meio=.07)
-    h = q.at((0, 4.35, .1), (-4, 0, -6))
+    h = q.at((0, 4.35, .1), (15, 0, -6))  # de cara para baixo: quem passa na rua vê os óculos por cima do focinho
     c = Casca(h, 1.78, 1.5, 1.6)
     c.bola(R, TUBA, 10, 6)
     h.ball(R, TUBA, 1.0, pos=(0, .22, 1.35), rot=(-16, 0, 0), scale=(1.22, .7, 1.5), seg=8, rings=4)  # o focinho
@@ -372,15 +372,15 @@ def paredes(k):
             w.faces("Espuma", OLHO, [[(p, f(p) - .1, .07), (q, f(q) - .1, .07), (q, f(q) + .1, .07), (p, f(p) + .1, .07)] for p, q in zip(us, us[1:])])
     zs = passo(Z0, Z1, 11)
     for s in (-1, 1):
-        def p(z, t, s=s):
+        def p(z, t, d=0.0, s=s):  # d: quanto fica à frente do canto redondo
             a = math.radians(90 * t)
-            return (s * (COVA_X + (X - .04 - COVA_X) * math.cos(a)), COVA_Y + (H - .05 - COVA_Y) * math.sin(a), z)
+            return (s * (COVA_X + (X - .04 - COVA_X - d) * math.cos(a)), COVA_Y + (H - .05 - COVA_Y - d) * math.sin(a), z)
         g = lambda z, s=s: .56 + .1 * math.sin(z * .8 + s)  # noqa: E731
         for nome, cor, lo, hi, m in (("Agua3", AGUA3, lambda z: 0.0, g, 2), ("Agua2", AGUA2, g, lambda z: 1.0, 1)):
             for i in range(m):
                 la, lb = (lambda z: lo(z) + (hi(z) - lo(z)) * i / m), (lambda z: lo(z) + (hi(z) - lo(z)) * (i + 1) / m)
                 k.faces(nome, cor, [[p(b, la(b)), p(a, la(a)), p(a, lb(a)), p(b, lb(b))][::-s] for a, b in zip(zs, zs[1:])])
-        k.faces("Espuma", OLHO, [[p(b, g(b) - .02), p(a, g(a) - .02), p(a, g(a) + .035), p(b, g(b) + .035)][::-s] for a, b in zip(zs, zs[1:])])
+        k.faces("Espuma", OLHO, [[p(b, g(b) - .02, .1), p(a, g(a) - .02, .1), p(a, g(a) + .035, .1), p(b, g(b) + .035, .1)][::-s] for a, b in zip(zs, zs[1:])])
 
 
 def teto(k):
@@ -763,8 +763,8 @@ def peixinho(q, cor, s=1.0):
     for v in (1, -1):
         q.faces("Ciranda", cor, [[(-.36, 0, 0), (-.86, -.34, 0), (-.72, 0, 0), (-.86, .34, 0)][::v], [(-.1, .3, 0), (-.34, .56, 0), (.14, .5, 0), (.16, .3, 0)][::-v]])
         w = q.at((.2, .08, v * .16), (0, 90 - v * 62, 0) if v > 0 else (0, 152, 0))
-        w.decal("Ciranda", OLHO, oval(.17, .18, 7), z=.09)
-        w.decal("Ciranda", TINTA, oval(.08, .09, 5, -.04 * v, 0), z=.105)
+        w.decal("Ciranda", OLHO, oval(.17, .18, 7), z=.06)
+        w.decal("Ciranda", TINTA, oval(.08, .09, 5, -.04 * v, 0), z=.075)
     q.ball("Ciranda", TINTA, 1.0, pos=(.45, -.1, 0), scale=(.05, .08, .07), seg=4, rings=2)
 
 
@@ -789,17 +789,19 @@ def vivo():
         q = q.at((0, 0, 0), (0, 0, 4))
         q.tube("Ciranda", TUBA, [(-1.45, .1, 0), (-.8, .04, 0), (0, 0, 0), (.6, .02, 0), (1.12, .1, 0)], [.1, .36, .56, .5, .2], seg=8, caps=1)
         q.ball("Ciranda", OLHO, 1.0, pos=(.12, -.2, 0), scale=(.8, .42, .42), seg=7, rings=3)
-        q.faces("Ciranda", TINTA, [[(1.12, -.16, .2), (1.12, -.16, -.2), (.7, -.44, -.3), (.7, -.44, .3)]])
+        q.faces("Ciranda", TINTA, [[(1.12, -.16, .2), (.7, -.44, .3), (.7, -.44, -.3), (1.12, -.16, -.2)]])
         for v in (1, -1):
             q.faces("Ciranda", TUBA, [[(-1.3, .1, 0), (-1.95, .74, 0), (-1.72, .1, 0), (-1.9, -.36, 0)][::-v], [(-.42, .44, 0), (-.5, 1.06, 0), (-.05, .66, 0), (.22, .48, 0)][::-v],
-                                       [(.1, -.12, v * .5), (-.42, -.42, v * 1.12), (-.3, -.1, v * .5)][::v], [(.1, -.12, v * .5), (-.3, -.1, v * .5), (-.42, -.42, v * 1.12)][::v]])
+                                       [(.1, -.12, v * .5), (-.42, -.42, v * 1.12), (-.3, -.1, v * .5)][::v]])
+            q.faces("Ciranda", TUBA, [[(.1, -.12, v * .5), (-.3, -.1, v * .5), (-.42, -.42, v * 1.12)][::v]])  # a nadadeira por baixo (em outra chamada: na mesma não entrava)
             w = q.at((.62, .2, v * .4), (0, 0 if v > 0 else 180, 0))
             w.decal("Ciranda", OLHO, oval(.15, .16, 7), z=.09)
             w.decal("Ciranda", TINTA, oval(.07, .08, 5, .05 * v, 0), z=.1)
             for i in range(3):  # os dentes
                 x = .78 + .13 * i
                 q.faces("Ciranda", OLHO, [[(x - .06, -.16 - .02 * i, v * (.33 - .05 * i)), (x, -.34, v * (.32 - .05 * i)), (x + .06, -.16 - .02 * i, v * (.33 - .05 * i))][::v]])
-            q.faces("Ciranda", OLHO, [[(.3, -.36, v * .44), (-.1, -.86, v * .3), (.52, -.9, v * .22), (.62, -.36, v * .42)][::v]])  # o guardanapo
+            for w in (v, -v):  # o guardanapo, que da sala se vê por baixo
+                q.faces("Ciranda", OLHO, [[(.3, -.36, v * .44), (-.1, -.86, v * .3), (.52, -.9, v * .22), (.62, -.36, v * .42)][::w]])
     return nk.pronto(m)
 
 
@@ -824,7 +826,8 @@ def rack():
     q = F.at((-1.58, .5, .0))
     roda(q, "Tuba", TUBA2, [(.2, .5), (.52, 1.7), (.69, 3.3), (.62, 4.8), (.2, 5.95), (0, 7.85)], 8, a0=0, a1=360)
     q.ball("Creme", CREME, 1.0, pos=(0, 3.1, .3), scale=(.46, 1.75, .46), seg=7, rings=3)
-    q.faces("Tuba", TUBA2, [o[::v] for v in (1, -1) for o in ([(-.12, .7, -.1), (-.7, .02, .1), (0, .34, .0)], [(.12, .7, -.1), (0, .34, 0), (.7, .02, .1)], [(-.6, 3.7, .1), (-1.0, 2.7, .3), (-.62, 3.0, .15)], [(.6, 3.7, .1), (.62, 3.0, .15), (1.0, 2.7, .3)])])
+    for v in (1, -1):  # as nadadeiras e o rabo, dos dois lados
+        q.faces("Tuba", TUBA2, [o[::v] for o in ([(-.12, .7, -.1), (-.7, .02, .1), (0, .34, .0)], [(.12, .7, -.1), (0, .34, 0), (.7, .02, .1)], [(-.6, 3.7, .1), (-1.0, 2.7, .3), (-.62, 3.0, .15)], [(.6, 3.7, .1), (.62, 3.0, .15), (1.0, 2.7, .3)])])
     c = Casca(q, .6, .9, .58, pos=(0, 4.75, .02))
     c.mascara(a=2, h=17, ate=82, n=6, no=False, folga=1.06)
     c.olhos(g=33, a=2, r=.21, n=8, olha=(.8, 0), brilho=False, folga=1.09)
@@ -924,7 +927,7 @@ def pe_de_pato():
     q = F.at((-.06, .36, .66), (-18, 0, 5))
     fora, dentro = soft(rect(1.3, .64), .27, 2), soft(rect(1.04, .4), .17, 2)
     n = len(fora)
-    for a, b, za, zb in ((fora, dentro, .1, .16), (fora, fora, -.12, .1)):
+    for a, b, za, zb in ((fora, dentro, .1, .16), (fora, fora, -.12, .1), (dentro, dentro, .16, .1)):
         q.faces("Item", CORAL, [[(*a[i], za), (*a[(i + 1) % n], za), (*b[(i + 1) % n], zb), (*b[i], zb)] for i in range(n)])
     q.faces("Item", CORAL, [[(x, y, -.12) for x, y in fora][::-1]])
     q.decal("Item", AQUA, dentro, z=.1)
@@ -958,7 +961,7 @@ def prancha_tubarao():
     F.at((0, 1.3, -.1), (0, -90, 0)).prism("Item", TUBA2, [(-.1, -.46), (-.1, .46), (-.46, .2), (-.78, -.36)], .14)  # a barbatana, nas costas
     q.decal("Item", CORAL, [(-.06, .4), (.06, .4), (.06, 1.76), (-.06, 1.76)], z=.004)  # a listra de prancha
     F.wire("Item", AMARELO, [(-.3, .34, .16), (-.66, .12, .4), (-.1, .08, .66), (.52, .14, .58)], .065, seg=4)  # a cordinha e a tornozeleira
-    for perfil in ([(.25, -.11), (.25, .11)], [(.2, .11), (.2, -.11)]):
+    for perfil in ([(.24, -.11), (.24, .11)], [(.24, .11), (.24, -.11)]):
         roda(F.at((.74, .22, .56), (38, 0, -10)), "Item", CORAL, perfil, 6)
     return nk.pronto(m)
 
@@ -979,7 +982,7 @@ def concha_perola():
         for d, cor, v, tt in ((0.0, fora_, 1, ts), (.09, dentro_, -1, ts if n > 8 else ts[::2])):  # a pérola esconde o miolo da de baixo
             q.faces("Item", cor, [[p(i, a, d), p(i + 1, a, d), p(i + 1, b, d), p(i, b, d)][::v] for i in range(n) for a, b in zip(tt, tt[1:])])
         q.faces("Item", fio, [[p(i, 1.0, -.02), p(i + 1, 1.0, -.02), p(i + 1, 1.0, .11), p(i, 1.0, .11)] for i in range(n)])
-        q.faces("Item", fio, [[p(e, t0, 0), p(e, t1, 0), p(e, t1, .09), p(e, t0, .09)][::s] for e, s in ((0, -1), (n, 1)) for t0, t1 in zip(ts, ts[1:])])
+        q.faces("Item", fio, [[p(e, t0, 0), p(e, t1, 0), p(e, t1, .09), p(e, t0, .09)][::s] for e, s in ((0, 1), (n, -1)) for t0, t1 in zip(ts, ts[1:])])
     valva(F.at((0, .58, -.95)), 1.34)
     valva(F.at((0, .62, -.92), (-112, 0, 0), None).at((0, 0, 0), (0, 0, 180)), 1.3, 10)
     F.tube("Item", fio, [(-.42, .52, -.96), (.42, .52, -.96)], .16, seg=5, caps=1, mat=METAL)

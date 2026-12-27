@@ -5,6 +5,7 @@ import importlib
 import json
 import math
 import os
+import random
 import re
 import sys
 
@@ -225,6 +226,46 @@ def test_luminaria_de_vidro_com_a_lampada_dentro(desenhos, loja):
     for _, vs, _ in faces(m, {"Lampada"}):
         c = tuple(sum(v[k] for v in vs) / len(vs) for k in range(3))
         assert sum(math.dist(c, v) < 1.4 for v in vidros) >= 6, (c, "lâmpada fora do vidro")
+
+
+# de onde o jogador olha cada modelo: a câmera dentro da loja, a rua, a volta do item
+OLHOS = {"Sala": ((-10.0, 5.2, 2.0), (10.0, 8.5, 24.0)), "Vivo": ((-10.0, 5.2, 2.0), (10.0, 8.5, 24.0)), "Mesao": ((-10.0, 4.6, 1.0), (10.0, 8.0, 11.0)),
+         "Fachada": ((-26.0, 2.0, -32.0), (26.0, 9.0, -5.0)), "Movel": ((-8.0, 4.4, -14.0), (8.0, 8.0, -4.0)), "Item": ((-7.0, 0.6, -7.0), (7.0, 4.5, 7.0))}
+
+
+@pytest.mark.parametrize("loja", LOJAS)
+def test_nada_aparece_pelo_avesso(desenhos, loja):
+    """O jogo só desenha a frente das faces: uma viga ou um canto de teto montado ao contrário vira um buraco, e a prévia do Blender (que desenha os
+    dois lados) não mostra. Aqui, de onde o jogador olha, quase nenhum raio (1 em 80) bate primeiro no avesso de uma folha."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    sorte = random.Random(3)
+    for nome, (tipo, _) in modelos(loja).items():
+        if tipo == "Telhado":
+            continue  # da rua, o prédio tapa o que fica por baixo
+        pts, tris, donos = [], [], []
+        for g in desenhos(loja)[nome].groups.values():
+            for t in g["bm"].calc_loop_triangles() if g["label"] != "Pivot" else ():
+                tris.append((len(pts), len(pts) + 1, len(pts) + 2))
+                donos.append(g["label"])
+                pts += [Vector(q.vert.co) for q in t]
+        arvore = BVHTree.FromPolygons(pts, tris)
+        area = [(pts[b] - pts[a]).cross(pts[c] - pts[a]).length for a, b, c in tris]
+        lo, hi = OLHOS[tipo]
+        raios, avesso = 0, []
+        while raios < 5000:
+            olho = Vector([sorte.uniform(lo[k], hi[k]) for k in range(3)])
+            if tipo == "Item" and math.hypot(olho.x, olho.z) < 3:
+                continue
+            for a, b, c in sorte.choices(tris, area, k=25):
+                u, v = sorted((sorte.random(), sorte.random()))
+                rumo = (pts[a] * u + pts[b] * (v - u) + pts[c] * (1 - v) - olho).normalized()
+                onde, normal, i, _ = arvore.ray_cast(olho, rumo)
+                raios += 1
+                # a folha desenhada dos dois lados (uma nadadeira, uma fita) não conta
+                if onde is not None and normal.dot(rumo) > 1e-4 and all(q[1].dot(rumo) >= 0 for q in arvore.find_nearest_range(onde, 0.05)):
+                    avesso.append((donos[i], tuple(round(x, 1) for x in onde)))
+        assert len(avesso) <= raios / 80, (nome, len(avesso), raios, avesso[:8])
 
 
 # ------------------------------------------------------------------------------------------------- quem atende e as figurinhas
