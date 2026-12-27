@@ -13,7 +13,7 @@ publicado a pasta Map.Walkways do gerador de agora (world.build_walkways) e, nas
   1. sem a pasta ReplicatedStorage.PedestrianBodies, o Start desiste em Config.PedestrianLook.BodyWait s: nenhum pedestre e
      nenhum aviso;
   2. a reserva (sem os modelos): o PedestrianBodies.Init de verdade veste uma pessoa por corpo no R15 do Roblox, com todas as peças do Extras;
-  3. o boneco do Blender: com um dublê de cada modelo Ped... em ServerStorage.Models3D (uma caixa no lugar de cada peça; a malha só existe depois do
+  3. o boneco do Blender: com um dublê de cada modelo Ped... e Pov... em ServerStorage.Models3D (uma caixa no lugar de cada peça; a malha só existe depois do
      envio), cada corpo tem as 15 peças e as 15 juntas do R15, as cores da pessoa, os pés no chão e tudo o mais soldado;
   4. com esses corpos, Workspace.Pedestrians com Config.Pedestrians.PerPlayer bonecos, cada um numa rua da pessoa dele, nenhuma peça colidindo, em
      consulta ou com toque, e só a HumanoidRootPart ancorada;
@@ -66,7 +66,7 @@ def body_anim_source():
 def stand_ins():
     """Um dublê de cada modelo do povo da rua: o nome e o meio de cada peça (models.json)."""
     with open(MODELS, encoding="utf-8") as f:
-        rows = [m for m in json.load(f) if m["script"] == "Pedestres.py"]
+        rows = [m for m in json.load(f) if m["script"] in ("Pedestres.py", "PovoA.py", "PovoB.py")]
     return "{\n" + "".join("\t%s = { %s },\n" % (m["name"], ", ".join('{ "%s", %g, %g, %g }' % (part, *at) for part, at in sorted(m["part_centers"].items())))
                            for m in rows) + "}"
 
@@ -314,7 +314,7 @@ local function bodiesNow()
 		b.sole = soleOf(m)
 		b.kids = {}
 		for _, name in { "Olho", "Pupila", "Susto" } do b.kids[name] = m:FindFirstChild(name) ~= nil end
-		b.scream = person.Scream ~= nil
+		b.scream, b.eyes = person.Scream ~= nil, person.Eyes == true -- com Eyes, os olhos vêm nas peças só da pessoa
 		table.insert(r.list, b)
 	end
 	return r
@@ -652,7 +652,7 @@ def check(out):
     got = out["init"]["list"]
     row(all(b["motors"] == 15 and len(b["loose"]) == 15 and max(b["loose"]) < 0.02 for b in got),
         f"boneco do Blender: 15 juntas e os 15 membros onde a conta diz (pior: {max((max(b['loose']) for b in got if b['loose']), default=9):.4f})")
-    row(all(b["kids"]["Olho"] and b["kids"]["Pupila"] and b["kids"]["Susto"] != b["scream"] and b["wear"] >= 7 for b in got),
+    row(all(b["kids"]["Olho"] == b["kids"]["Pupila"] != b["eyes"] and b["kids"]["Susto"] != b["scream"] and b["wear"] >= 7 for b in got),
         "boneco do Blender: olhos, boca de susto e as peças só da pessoa (" + ", ".join(f"{b['id']} {b['wear']}" for b in got) + ")")
     walk = out["walk"]
     row(len(walk) == out["perPlayer"], f"Workspace.Pedestrians com {len(walk)} bonecos (PerPlayer {out['perPlayer']})")

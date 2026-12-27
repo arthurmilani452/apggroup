@@ -3435,6 +3435,12 @@ Config.Models = {
 	PostePraia = 82434995650282,
 	PosteRua = 111104278027175,
 	PosteTorto = 85347194462367,
+	PovDJ = 0,
+	PovExecutivo = 0,
+	PovJardineiro = 0,
+	PovMadame = 0,
+	PovSurfista = 0,
+	PovVendedor = 0,
 	PredioFinanceiro1 = 121942802253383,
 	PredioFinanceiro2 = 140522079735787,
 	PredioNeon1 = 114762964478651,
@@ -4025,9 +4031,9 @@ Config.PedestrianLook = {
 			},
 		},
 		{ -- anda em todas
-			Id = "Executivo", Name = "Norberto", Model = "PedExecutivo", Scale = { 1.09, 0.92 }, Head = 0.94, Clerk = true,
+			Id = "Executivo", Name = "Norberto", Model = "PovExecutivo", Scale = { 1.09, 0.92 }, Head = 0.94, Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 244, 200, 166 }, Shirt = { 250, 250, 248 }, Pants = { 52, 62, 104 }, Shoes = { 66, 40, 34 }, Sole = { 34, 28, 32 } },
-			Wear = { Arm = { "Manga", "Pants" }, Fore = { "Antebraco", "Pants" }, Mouth = { "BocaMeia" } },
+			Wear = { Arm = { "Manga", "Pants" }, Fore = { "Antebraco", "Pants" }, Mouth = {} },
 			Extras = {
 				{ "HeadCabelo", "Block", { 1.3, 0.5, 1.3 }, { 0, 0.5, 0.06 }, { 74, 50, 38 } }, { "TorsoGravata", "Block", { 0.36, 1.1, 0.06 }, { 0, 0.1, -0.54 }, { 236, 56, 64 } },
 				{ "HandLMaleta", "Block", { 0.35, 0.9, 1.3 }, { 0, -0.65, 0 }, { 150, 88, 48 } },
@@ -4052,16 +4058,19 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Surfista", Name = "Kauã", Model = "PedSurfista", Zones = { 2 }, Scale = { 1.05, 1 }, Head = 0.97,
+			Id = "Surfista", Name = "Kauã", Model = "PovSurfista", Zones = { 2 }, Scale = { 1.05, 1 }, Head = 0.97, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 208, 138, 86 }, Pants = { 255, 98, 84 }, Shoes = { 24, 186, 196 } },
-			Wear = { Torso = { "Tronco", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" } },
+			Wear = {
+				Torso = { "Tronco", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {},
+			},
 			Extras = {
 				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.38, 0.12 }, { 232, 184, 96 } }, { "HeadCabelo", "Block", { 1.2, 1.1, 0.4 }, { 0, -0.35, 0.62 }, { 232, 184, 96 } },
-				{ "HandRPrancha", "Block", { 0.25, 1.3, 4.6 }, { 0.62, 0.4, 0 }, { 255, 246, 224 } }, { "HandRFaixa", "Block", { 0.28, 0.35, 4.62 }, { 0.62, 0.4, 0 }, { 255, 98, 84 } },
+				{ "HandRPrancha", "Block", { 0.22, 1.15, 4.7 }, { -0.35, 0.4, 0 }, { 255, 246, 224 }, { -9, -2, 15 } },
+				{ "HandRFaixa", "Block", { 0.25, 0.35, 4.72 }, { -0.35, 0.4, 0 }, { 255, 98, 84 }, { -9, -2, 15 } },
 			},
 		},
 		{
-			Id = "Vendedor", Name = "Seu Tião", Model = "PedVendedor", Zones = { 1, 2 }, Scale = { 0.98, 1 }, Head = 0.98, Scream = "HeadBoca",
+			Id = "Vendedor", Name = "Seu Tião", Model = "PovVendedor", Zones = { 1, 2 }, Scale = { 0.98, 1 }, Head = 0.98, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 104, 68, 48 }, Shirt = { 255, 236, 120 }, Pants = { 246, 246, 240 }, Shoes = { 40, 150, 90 } },
 			Wear = { Fore = { "Antebraco", "Shirt" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
 			Extras = {
@@ -4091,29 +4100,29 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "DJ", Name = "DJ Nati", Model = "PedDJ", Zones = { 4 }, Scale = { 0.97, 0.92 }, Head = 1.02,
+			Id = "DJ", Name = "DJ Nati", Model = "PovDJ", Zones = { 4 }, Scale = { 0.97, 0.92 }, Head = 1.02, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 98, 62, 46 }, Shirt = { 36, 34, 48 }, Jacket = { 92, 44, 168 }, Pants = { 36, 34, 48 }, Shoes = { 255, 60, 172 }, Sole = { 50, 240, 255 } },
-			Wear = { Arm = { "Manga", "Jacket" }, Fore = { "Antebraco", "Jacket" } },
+			Wear = { Arm = { "Manga", "Jacket" }, Mouth = {} },
 			Extras = {
 				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.35, 0.1 }, { 48, 34, 52 } }, { "HeadOculos", "Block", { 1.1, 0.32, 0.16 }, { 0, 0.1, -0.6 }, { 255, 60, 172 }, nil, "Neon" },
-				{ "TorsoSom", "Block", { 0.7, 0.9, 1.7 }, { 1.25, 1.35, 0 }, { 36, 34, 48 } }, { "TorsoAlto", "Roll", { 0.08, 0.7, 0.7 }, { 1.62, 1.35, 0 }, { 255, 60, 172 }, nil, "Neon" },
+				{ "TorsoSom", "Roll", { 1.5, 0.9, 0.9 }, { 1.3, 1.35, 0 }, { 36, 34, 48 }, { 0, 90, 0 } }, { "TorsoAlto", "Roll", { 0.08, 0.76, 0.76 }, { 1.3, 1.35, -0.75 }, { 255, 60, 172 }, { 0, 90, 0 }, "Neon" },
 			},
 		},
 		{
-			Id = "Madame", Name = "Dona Vivi", Model = "PedMadame", Zones = { 5, 6 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true,
-			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 } },
-			Wear = { Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
+			Id = "Madame", Name = "Dona Vivi", Model = "PovMadame", Zones = { 5, 6 }, Scale = { 1.02, 0.92 }, Head = 0.96, Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 232, 182, 148 }, Shirt = { 18, 140, 110 }, Pants = { 18, 140, 110 }, Gloves = { 252, 246, 238 }, Shoes = { 240, 66, 74 }, Sole = { 244, 206, 142 } },
+			Wear = { Fore = { "Antebraco", "Gloves" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shoes", "Sola", "Sole" }, Mouth = {} },
 			Extras = {
 				{ "HeadLenco", "Ball", { 1.55, 1.2, 1.5 }, { 0, 0.34, 0.14 }, { 255, 84, 118 } }, { "HeadOculos", "Block", { 1.1, 0.34, 0.14 }, { 0, 0.1, -0.6 }, { 28, 26, 36 } },
 				{ "TorsoPele", "Cylinder", { 0.35, 1.7, 1.3 }, { 0, 0.75, 0 }, { 252, 246, 238 } }, { "HandLBolsa", "Block", { 0.4, 0.7, 1 }, { 0, -0.6, 0 }, { 240, 66, 74 } },
 			},
 		},
 		{
-			Id = "Jardineiro", Name = "Seu Zé", Model = "PedJardineiro", Zones = { 1, 5 }, Scale = { 0.97, 1.06 }, Head = 1,
-			Colors = { Skin = { 198, 144, 102 }, Shirt = { 244, 120, 84 }, Pants = { 54, 100, 176 }, Shoes = { 84, 150, 80 }, Sole = { 60, 110, 62 } },
-			Wear = { Torso = { "Barriga", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Shin = { "Canela", "Shoes" }, Mouth = { "BocaMeia" } },
+			Id = "Jardineiro", Name = "Seu Chico", Model = "PovJardineiro", Zones = { 1, 5 }, Scale = { 0.97, 1.06 }, Head = 1, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 198, 144, 102 }, Shirt = { 244, 120, 84 }, Pants = { 54, 100, 176 }, Gloves = { 246, 214, 142 }, Shoes = { 84, 150, 80 }, Sole = { 60, 110, 62 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Shoes" }, Mouth = {} },
 			Extras = {
-				{ "HeadChapeu", "Cylinder", { 0.12, 2.1, 2.1 }, { 0, 0.45, 0 }, { 196, 214, 104 } }, { "HeadChapeu", "Cylinder", { 0.5, 1.3, 1.3 }, { 0, 0.72, 0 }, { 196, 214, 104 } },
+				{ "HeadChapeu", "Cylinder", { 0.12, 2.1, 2.1 }, { 0, 0.45, 0.15 }, { 240, 200, 104 }, { 25, 0, 0 } }, { "HeadChapeu", "Cylinder", { 0.5, 1.3, 1.3 }, { 0, 0.72, 0.26 }, { 240, 200, 104 }, { 25, 0, 0 } },
 				{ "HandRRegador", "Cylinder", { 0.7, 0.7, 0.7 }, { 0, -0.55, 0 }, { 255, 190, 40 } }, { "TorsoVaso", "Cylinder", { 0.7, 0.9, 0.9 }, { -1.3, -0.2, -0.85 }, { 204, 96, 56 } },
 				{ "TorsoFolha", "Block", { 0.4, 1.9, 0.15 }, { -1.3, 1, -0.85 }, { 46, 148, 78 } },
 			},

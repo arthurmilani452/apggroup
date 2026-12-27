@@ -33,6 +33,7 @@ local RivalClips = rules("RivalClips")
 local ask = serde.decode("json", fs.readFile(process.args[1])) :: any
 local LOOK = Config[ask.look or "RivalLook"]
 RivalClips.Register(BodyClips.Clips, Config.RivalLook)
+LOOK.Often = nil -- o povo da rua: a tabela que começa no 6 não vira JSON, e a foto não precisa dela
 local other: any = nil
 if ask.clips and ask.clips ~= "RivalClips" then
 	other = rules(ask.clips)
