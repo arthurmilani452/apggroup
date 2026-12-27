@@ -691,8 +691,8 @@ def tucano():
     night, deep, violet = c(46, 42, 92), c(20, 18, 42), c(98, 60, 196)
     pink, cyan = c(255, 64, 190), c(64, 232, 255)
     orange, yellow, white, blue = c(255, 128, 24), c(255, 212, 54), c(255, 255, 255), c(38, 128, 255)
-    jaw, tail = (-4.1, 9.9, 0), (-8.2, 2.6, 0)
-    e = Guarda(5, movers={"Bico": (jaw, (0, 0, 1)), "Rabo": (tail, (0, 0, 1))}, hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE)
+    jaw, tail = (-4.2, 10.27, -0.67), (-8.2, 2.6, 0)  # a dobradiça do bico vira junto com a cabeça
+    e = Guarda(5, movers={"Bico": (jaw, (round(math.sin(math.radians(34)), 6), 0, round(math.cos(math.radians(34)), 6))), "Rabo": (tail, (0, 0, 1))}, hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE)
     m = e.m
     e.deck(night, deep, violet, violet, hub_mat={})
     e.arch(violet)

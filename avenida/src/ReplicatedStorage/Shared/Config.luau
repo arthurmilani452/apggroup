@@ -341,7 +341,7 @@ Config.PlotLook = {
 		-- o das esteiras tradicionais com o guardião em cima do arco (EsteiraGuarda<n>): o corpo sentado atrás do arco, e o arco
 		GuardBodies = {
 			[1] = { { -8.6, -5, 8.2, 2.9 }, { -6.1, -5, 8.2, 4.1 } }, -- velha
-			[2] = { { -8.6, -5, 8.2, 2.9 }, { -6.1, -5, 8.2, 4.1 } }, -- academia
+			[2] = { { -7.4, -5, 8.2, 2.9 }, { -6.1, -5, 8.2, 4.1 } }, -- academia
 			[3] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- caramelo
 			[4] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- capivara
 			[5] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- tucano neon
@@ -2200,7 +2200,7 @@ Config.FX.Treadmill.Guard = {
 	[5] = {
 		Effect = "Esteira_GuardaTucano",
 		Movers = {
-			Bico = { At = { -4.2, 10.27, -0.67 }, Axis = { 0.559193, 0, 0.829037 }, Swing = 3, Rate = 0.6, Calm = 0.4 },
+			Bico = { At = { -4.2, 10.27, -0.67 }, Axis = { 0.559193, 0, 0.829038 }, Swing = 3, Rate = 0.6, Calm = 0.4 },
 			Rabo = { At = { -8.2, 2.6, 0 }, Axis = { 0, 0, 1 }, Swing = 5, Rate = 0.45, Calm = 0.6 },
 			Palpebra = { Blink = 3 },
 		},
