@@ -24,9 +24,9 @@ import GuardasCasa as Casa  # noqa: E402
 import lowpoly as lp  # noqa: E402
 import SegurancasLoja as Loja  # noqa: E402
 from GuardasCasa import C, COURO, CREAM, GOLD, INK  # noqa: E402
-from Ladroes import MOUTH, UP, curve, dome, eye, hem, lid, stripe, wink  # noqa: E402
+from Ladroes import EYE, MOUTH, PUPIL, UP, curve, dome, eye, hem, lid, stripe, wink  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Pedestres import BELLY, FORE, HEAD_Y, HIPS, LEG, Loft, SHIN, SLEEVE, TORSO, add_open, band, face, fringe, lock, oval, patch, skull, wrap  # noqa: E402
+from Pedestres import BELLY, FORE, HEAD_Y, HIPS, LEG, Loft, SHIN, SLEEVE, TORSO, add_open, band, face, fringe, lock, oval, patch, shell, skull, wrap  # noqa: E402
 from SegurancasElite import NaMao  # noqa: E402
 
 CASA_TRIS = 2600  # o que é só de cada um, com a arma: é um por casa (o boneco de blocos tinha até 3.600)
@@ -106,27 +106,27 @@ def ribbon(m, label, color, where, rows, high=0.02):
 
 
 def punho(m, label, color, who, side, hold=0.17, k=1.0, segments=6):
-    """A mão fechada no cabo: as costas da mão, três dedos que dão a volta por baixo do cabo e o dedão que passa por cima. O cabo (de raio `hold`) corre de trás
-    para a frente, no lugar do Tool da ficha."""
+    """A mão fechada no cabo: as costas da mão, três dedos que dão a volta por baixo do cabo e o dedão que passa por cima. O cabo (de raio `hold`, ou de meia
+    largura e meia altura, se for chato como o chinelo) corre de trás para a frente, no lugar do Tool da ficha."""
     c, up = who.at(side * GRIP[0], GRIP[1], 0), who.at(0, 1.92, 0).y - who.at(0, GRIP[1], 0).y
     thick = 0.112 * k
-    r = hold + thick * 0.72
+    rx, ry = (v + thick * 0.72 for v in (hold if isinstance(hold, tuple) else (hold, hold)))
 
     def on(angle, z, far=1.0):
         a = math.radians(angle)
-        return c + Vector((side * r * far * math.cos(a), r * far * math.sin(a), z))
-    m.sphere(label, color, 1.0, tuple(c + Vector((side * (r * 0.62), up * 0.42, 0.02))), (0, 0, side * 16), (0.17 * k, 0.24 * k, 0.33 * k), segments=6, rings=4)
+        return c + Vector((side * rx * far * math.cos(a), ry * far * math.sin(a), z))
+    m.sphere(label, color, 1.0, tuple(c + Vector((side * (rx * 0.62), up * 0.42, 0.02))), (0, 0, side * 16), (0.17 * k, 0.24 * k, 0.33 * k), segments=6, rings=4)
     for i, long in ((-1, -200), (0, -212), (1, -196)):
         z = i * thick * 1.86
         m.tube(label, color, [on(28, z), on(-48, z, 1.06), on(-122, z, 1.04), on(long, z)], [thick * 0.96, thick * 1.04, thick, thick * 0.86], segments=segments, cap_rings=1)
     m.tube(label, color, [on(52, -0.2 * k, 1.05), on(98, -0.36 * k, 1.1), on(158, -0.38 * k, 1.12)], [thick * 1.1, thick * 1.08, thick * 0.86], segments=segments, cap_rings=1)
 
 
-def solta(m, label, color, who, side, k=1.0, segments=6, curl=1.0):
+def solta(m, label, color, who, side, k=1.0, segments=6, curl=1.0, palm=(6, 4)):
     """A mão vazia, meio aberta: a palma, três dedos curvados para dentro e o dedão na frente."""
     wrist = who.at(side * 0.97, 1.92, 0)
     x, y = wrist.x + side * 0.02, wrist.y - 0.2 * k
-    m.sphere(label, color, 1.0, (x, y, 0), (0, 0, 0), (0.19 * k, 0.25 * k, 0.29 * k), segments=6, rings=4)
+    m.sphere(label, color, 1.0, (x, y, 0), (0, 0, 0), (0.19 * k, 0.25 * k, 0.29 * k), segments=palm[0], rings=palm[1])
     for z, long in ((-0.2, 0.2), (0.0, 0.25), (0.2, 0.18)):
         m.tube(label, color, [(x + side * 0.03 * k, y - 0.13 * k, z * 0.95 * k), (x, y - (0.17 + long * 0.55) * k, z * 1.06 * k), (x - side * 0.15 * curl * k, y - (0.19 + long * 0.86) * k, z * k)], [0.12 * k, 0.12 * k, 0.1 * k],
                segments=segments, cap_rings=1)
@@ -319,7 +319,179 @@ def ze():
     return who.settle(m)
 
 
-PEOPLE = [ze]
+# ---------------------------------------------------------------------------
+# Dona Neide
+# ---------------------------------------------------------------------------
+
+SKIN_NEIDE, SILVER, PEARL, PINK, MINT, LACE = Casa.PELE_NEIDE, Casa.GRISALHO, Casa.GRISALHO2, Casa.VESTIDO, Casa.MENTA, Casa.RENDA
+
+
+def bulge(outline, lift, edge=0.0):
+    """A superfície de um olho de contorno qualquer (a lente de gatinho): o meio sobe `lift` e a beirada encosta na cara, como a do patch."""
+    cx, cy = sum(p[0] for p in outline) / len(outline), sum(p[1] for p in outline) / len(outline)
+
+    def on(x, y, g=0.0):
+        dx, dy, r = x - cx, y - cy, 0.0
+        for (ax, ay), (bx, by) in zip(outline, outline[1:] + outline[:1]):  # a parte do caminho, do meio até a beirada, em que o ponto está
+            ex, ey = bx - ax, by - ay
+            cross = (ax - cx) * ey - (ay - cy) * ex
+            r = max(r, (dx * ey - dy * ex) / cross) if abs(cross) > 1e-9 else r
+        return face(x, y, edge + (lift - edge) * math.sqrt(max(0.0, 1 - r * r)) + g)
+    return on
+
+
+def daisy(m, white, core, where, r, turn=0.0):
+    """Uma margarida de cinco pétalas colada na roupa: where(x, y, para fora). white e core = (rótulo, cor) das pétalas e do miolo."""
+    pts = [(r * k * math.cos(math.radians(72 * i + a + turn)), r * k * math.sin(math.radians(72 * i + a + turn))) for i in range(5) for a, k in ((-20, 1.0), (20, 1.0), (36, 0.55))]
+    patch(m, *white, pts, 0.07, where=where, rings=1, edge=0.022, middle=tuple(Vector(where(0, 0, 0)) * 2 - Vector(where(0, 0, 1))))
+    patch(m, *core, oval(0, 0, r * 0.38, r * 0.38, 5), 0.12, where=where, rings=1, edge=0.045, middle=tuple(Vector(where(0, 0, 0)) * 2 - Vector(where(0, 0, 1))))
+
+
+def cara_neide(m):
+    """O cabelo de prata repartido no meio, o coque com os grampos cruzados, os óculos de gatinho (o olho enche a lente), a sobrancelha de quem não gostou, o batom."""
+    y = HEAD_Y
+    shell(m, "HeadCabelo", SILVER, (40, 60, 92, 112, 120), (0.07, 0.09, 0.1, 0.1, 0.1), segments=13, rows=3, top=0.05)
+    for s in (-1, 1):  # as duas ondas da frente, do repartido até embaixo da orelha, e o brinco
+        lock(m, "HeadCabelo", SILVER, [skull(s * 5, 33, 0.02), skull(s * 36, 47, 0.06), skull(s * 66, 70, 0.07), skull(s * 90, 106, 0.05)], [0.13, 0.23, 0.2, 0.06], 6)
+        m.sphere("HeadOculos", MINT, 0.1, (s * 0.77, y - 0.33, 0.0), segments=5, rings=3)
+    # o coque alto, um pouco torto: o elástico fica na cabeça, com dois fios espetados, quando o coque voa
+    top = Quadro(m, lp.place((0.05, y + 0.82, 0.1), (6, 0, -7)))
+    top.add("HeadCoque", SILVER, lp.shape_sphere, (0, 0.44, 0), (0, 0, 0), (1.06, 0.9, 1.02), radius=0.46, segments=8, rings=5)
+    top.open("HeadOculos", MINT, lambda bm: Loja.rings(bm, [[Vector((r * math.cos(2 * math.pi * k / 8), h, r * math.sin(2 * math.pi * k / 8))) for k in range(8)] for r, h in ((0.31, -0.06), (0.37, 0.03), (0.26, 0.12))], Vector((0, 0.1, 0))), (0, -0.4, 0))
+    for s in (-1, 1):
+        m.tube("HeadGrampo", INK, [top.p(s * 0.66, 0.86, -0.38), top.p(-s * 0.58, 0.2, -0.46)], [0.034, 0.034], segments=4, cap_rings=1)
+        lock(m, "HeadCabelo", SILVER, [top.p(s * 0.06, 0.05, 0), top.p(s * 0.1, 0.26, 0), top.p(s * 0.2, 0.36, 0)], [0.04, 0.035, 0.012], 3)
+    # os óculos de gatinho
+    cat = [(0.055, 0.17), (0.055, -0.04), (0.15, -0.17), (0.33, -0.17), (0.46, -0.05), (0.6, 0.33), (0.42, 0.31), (0.2, 0.28)]
+    for s in (-1, 1):
+        rim = [(s * a, b) for a, b in cat]
+        on = bulge(rim if s < 0 else rim[::-1], 0.13)
+        patch(m, "HeadOlho", EYE, rim, 0.13, rings=2, edge=0.0)
+        mid = tuple(on(s * 0.27, 0.06, -0.3))
+        patch(m, "HeadPupila", PUPIL, oval(s * 0.215, 0.05, 0.09, 0.108, 9), 0.024, where=on, rings=1, edge=0.008, middle=mid)
+        patch(m, "HeadOlho", EYE, oval(s * 0.215 - 0.032, 0.088, 0.032, 0.036, 5), 0.04, where=on, rings=1, edge=0.03, middle=mid)
+        m.loop("HeadOculos", MINT, [face(a, b, 0.05 + 0.05 * (abs(a) > 0.5)) for a, b in rim], 0.044, normal=(0, 0, 1), segments=4)
+        m.sweep("HeadOculos", MINT, [face(s * 0.56, 0.27, 0.07), skull(s * 66, 72, 0.12)], 0.036, segments=3, caps=False)
+        if s > 0:
+            wide = [((a - 0.27) * 1.0 + 0.27, (b - 0.06) * 1.0 + 0.06) for a, b in cat]
+            patch(m, "HeadPisca", SKIN_NEIDE, wide, 0.21, rings=2, edge=0.02)
+            shut = bulge(wide[::-1], 0.21)
+            m.sweep("HeadPiscaRisco", lp.rgb(34, 28, 38), [shut(u, v, 0.012) for u, v in ((0.1, 0.1), (0.26, -0.03), (0.44, 0.12))], 0.034, segments=3)
+        # as sobrancelhas: desconfiada (uma mais alta) e furiosa
+        up = 0.07 if s > 0 else -0.02
+        lock(m, "HeadSobra", PEARL, [face(s * 0.08, 0.34 + up, 0.1), face(s * 0.27, 0.45 + up, 0.11), face(s * 0.5, 0.47 + up * 0.6, 0.08)], [0.05, 0.075, 0.03], 5)
+        lock(m, "HeadBrava", PEARL, [face(s * 0.05, 0.24, 0.17), face(s * 0.25, 0.4, 0.15), face(s * 0.5, 0.56, 0.1)], [0.065, 0.085, 0.03], 5)
+        patch(m, "HeadNariz", Casa.C("FFA79C"), oval(s * 0.5, -0.27, 0.12, 0.09, 7), 0.035, rings=1, edge=-0.01)
+    m.tube("HeadOculos", MINT, [face(-0.08, 0.14, 0.08), face(0.08, 0.14, 0.08)], [0.042, 0.042], segments=4, cap_rings=1)
+    nose = face(0, -0.1)
+    m.sphere("HeadNariz", Casa.C("FFA79C"), 0.12, (0, nose.y, nose.z - 0.05), scale=(1.0, 1.0, 1.0), segments=6, rings=4)
+    # o bico de batom, puxado para um lado
+    patch(m, "HeadBoca", Casa.BATOM, [(-0.16, -0.42), (-0.06, -0.35), (0.0, -0.38), (0.06, -0.34), (0.2, -0.36), (0.12, -0.47), (0.01, -0.51), (-0.09, -0.48)], 0.075, rings=1, edge=-0.01)
+
+
+def vestido_neide(m, who, body):
+    """O vestido florido: a gola de renda com o broche, o avental de alça, a manga bufante, a saia rodada curta com o bolso de coração e o laço nas costas."""
+    n = 12
+    turns = [360 * i / n for i in range(n)]
+    ruff = [[Vector((0.4 * math.sin(math.radians(t)), 2.76, -0.37 * math.cos(math.radians(t)))) for t in turns], [body.point(t, 2.62, 0.09) for t in turns],
+            [body.point(t, 2.42 + 0.09 * (i % 2), 0.09) for i, t in enumerate(turns)], [body.point(t, 2.44 + 0.09 * (i % 2), -0.02) for i, t in enumerate(turns)]]
+    add_open(m, "TorsoRenda", LACE, lambda bm: Loja.rings(bm, ruff), middle=(0, 2.4, 0))
+    spot = body.face(0, 2.5, 0.08)
+    m.dome("TorsoAlca", MINT, 0.115, 0.1, tuple(spot), (-78, 0, 0), (1, 1, 1.2), segments=7, rings=2)
+    # o peito do avental e as alças
+    wrap(m, "TorsoRenda", LACE, body, lambda v: (-38 + 8 * v, 38 - 8 * v), [1.7, 1.86, 2.06, 2.3], 0.045, cols=4, tuck=-0.03)
+    for s in (-1, 1):
+        m.sweep("TorsoAlca", MINT, [body.face(s * 0.36, 2.27, 0.05), body.point(s * 48, 2.5, 0.07), Vector((s * 0.46, 2.72, -0.02))], 0.055, segments=4, caps=False)
+    m.sweep("TorsoAlca", MINT, [body.face(x, 2.3, 0.045) for x in (-0.38, 0, 0.38)], 0.05, segments=4)
+    # a manga bufante, com o babado e uma margarida do lado de fora
+    for s in (-1, 1):
+        side = "ArmR" if s > 0 else "ArmL"
+        puff = Loft([(1.99, 0.2, 0.21, s * 0.875), (2.04, 0.35, 0.36, s * 0.89), (2.27, 0.45, 0.46, s * 0.92), (2.5, 0.41, 0.43, s * 0.86), (2.67, 0.24, 0.27, s * 0.74), (2.72, 0, 0, s * 0.68)], 2.1)
+        m.add(side + "Manga", PINK, puff.shape, segments=8)
+        frill = [[puff.point(45 * k, 2.09, 0.0) for k in range(8)], [puff.point(45 * k, 2.02, 0.1 + 0.05 * (k % 2)) + Vector((0, -0.1, 0)) for k in range(8)], [puff.point(45 * k, 2.0, -0.02) for k in range(8)]]
+        add_open(m, side + "Renda", LACE, lambda bm, f=frill: Loja.rings(bm, f), middle=(s * 0.89, 2.02, 0))
+        daisy(m, (side + "Renda", LACE), (side + "Manga", PINK), lambda x, y, g=0.0, p=puff, s=s: p.point(s * 52 + math.degrees(x / 0.45), 2.32 + y, g), 0.17, 0)
+    # a saia: as pregas, a barra de renda e o forro (o joelho sobe ali dentro)
+    skirt = Loft([(0.98, 1.12, 1.02, 0, 0.0), (1.08, 1.1, 1.0, 0, 0.0), (1.4, 0.94, 0.84, 0, -0.03), (1.74, 0.75, 0.65, 0, -0.06)], 2.2)
+    cols = 14
+
+    def ring(y, g=0.0, fold=0.0):
+        return [skirt.point(360 * k / cols, y, g + fold * (1 if k % 2 else -1)) for k in range(cols)]
+    add_open(m, "HipSaia", PINK, lambda bm: Loja.rings(bm, [ring(0.98, 0, 0.035), ring(1.4, 0, 0.02), ring(1.74)]), middle=(0, 1.3, 0))
+    add_open(m, "HipRenda", LACE, lambda bm: Loja.rings(bm, [ring(1.05, 0.0, 0.035), ring(0.99, 0.045, 0.035), [p + Vector((0, -0.1, 0)) for p in ring(0.98, 0.03, 0.05)]]), middle=(0, 1.0, 0))
+    bottom = [p + Vector((0, -0.1, 0)) for p in ring(0.98, 0.03, 0.05)]
+
+    def lining(bm):
+        vs, c = [bm.verts.new(p) for p in bottom], bm.verts.new((0, 1.3, 0))
+        for a, b in zip(vs, vs[1:] + vs[:1]):
+            bm.faces.new((a, b, c))
+    add_open(m, "HipSaia", PINK, lining, middle=(0, 2.4, 0))
+    wrap(m, "HipRenda", LACE, skirt, lambda v: (-50 + 6 * v, 50 - 6 * v), [1.12, 1.36, 1.74], 0.075, cols=6, tuck=-0.02)
+    sticker(m, "HipSaia", PINK, Casa.coracao(0.2, 10), lambda x, y, g=0.0: skirt.face(x, 1.42 + y, g + 0.07), 0.06)
+    for t, h in ((66, 1.24), (-68, 1.28), (138, 1.24)):
+        daisy(m, ("HipRenda", LACE), ("HipAlca", MINT), lambda x, y, g=0.0, t=t, h=h: skirt.point(t + math.degrees(x / 1.0), h + y, g + 0.01), 0.17, t)
+    # o cós e o laço nas costas
+    sash = [(skirt.point(360 * k / 12, 1.74), Vector((math.sin(2 * math.pi * k / 12), 0, -math.cos(2 * math.pi * k / 12))), UP) for k in range(12)]
+    hem(m, "HipAlca", MINT, sash, [(-0.02, -0.1), (0.09, 0.0), (-0.04, 0.12)], middle=(0, 1.74, 0))
+    back = Vector((0, 1.76, 0.64))
+    for s in (-1, 1):
+        lock(m, "HipAlca", MINT, [back, back + Vector((s * 0.26, 0.17, 0.12)), back + Vector((s * 0.5, 0.02, 0.06))], [0.06, 0.17, 0.09], 5)
+        lock(m, "HipAlca", MINT, [back + Vector((0, 0, 0.02)), back + Vector((s * 0.22, -0.5, 0.32))], [0.07, 0.11], 4)
+
+
+def pantufa_neide(m, who, s):
+    """A pantufa de coelhinho: o pé fofo, uma orelha em pé e a outra caída, os olhinhos e o focinho."""
+    foot, lilac, x = "FootR" if s > 0 else "FootL", Casa.C("B69CFF"), s * who.at(0.39, 0, 0).x
+    Loja.along(m, foot + "Pantufa", lilac, x, [(0.42, 0.1, 0.32, 0.16), (0.28, 0.0, 0.43, 0.3), (-0.34, 0.0, 0.49, 0.39), (-0.6, 0.02, 0.45, 0.35), (-0.75, 0.13, 0.32, 0.18)], 8)
+    lock(m, foot + "Pantufa", lilac, [(x - 0.17, 0.44, -0.38), (x - 0.24, 0.72, -0.32), (x - 0.31, 0.94, -0.22)], [0.08, 0.12, 0.05], 5)
+    lock(m, foot + "Pantufa", lilac, [(x + 0.17, 0.44, -0.38), (x + 0.27, 0.74, -0.36), (x + 0.48, 0.66, -0.46)], [0.08, 0.12, 0.06], 5)
+    for u, v, z, tilt, w, h in ((-0.14, 0.37, -0.665, 40, 0.062, 0.085), (0.14, 0.37, -0.665, 40, 0.062, 0.085), (0, 0.26, -0.735, 8, 0.075, 0.05)):  # colados no bico, que é inclinado
+        c, k = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        patch(m, foot + "Olhinho", INK, oval(0, 0, w, h, 6), 0.035, where=lambda a, b, g=0.0, u=u, v=v, z=z, c=c, k=k: Vector((x + u + a, v + b * c + g * k, z + b * k - g * c)), rings=1, edge=-0.005,
+              middle=(x + u, v - k, z + c))
+
+
+def chinelo(m, who):
+    """O chinelo de dedo, segurado pela ponta: a sola de duas cores, a tira em V e o prego que segura a tira por baixo."""
+    q, sole, steel = NaMao(m, who), C("2B6BE4"), C("EDF0F7")
+    half = [(0.0, -0.44), (0.19, -0.34), (0.245, 0.1), (0.36, 0.56), (0.28, 1.06), (0.31, 1.36), (0.18, 1.57), (0.0, 1.61)]
+    line = half + [(-0.96 * x, y) for x, y in half[1:-1]][::-1]
+
+    def turn(k, z):
+        return [Vector((x * (1 - k / 0.3), (y - 0.58) * (1 - k / 1.0) + 0.58, z)) for x, y in line]
+
+    def layer(rows, cap):
+        def shape(bm):
+            made = [[bm.verts.new(p) for p in row] for row in rows]
+            for a, b in zip(made, made[1:]):
+                for i in range(len(line)):
+                    j = (i + 1) % len(line)
+                    bm.faces.new((a[i], a[j], b[j], b[i]))
+            bm.faces.new(made[cap])
+        return shape
+    q.open("Sola", sole, layer([turn(0.035, -0.12), turn(0.0, -0.05), turn(0.0, 0.03)], 0), (0, 0.6, 0.03))
+    q.open("Palmilha", steel, layer([turn(0.0, 0.03), turn(0.02, 0.1)], -1), (0, 0.6, 0.03))
+    for s in (-1, 1):
+        q.tube("Tira", Casa.AMARELO, [(0.0, 0.16, 0.1), (s * 0.19, 0.52, 0.29), (s * 0.33, 0.96, 0.07)], [0.08, 0.11, 0.08], 6)
+    # o conserto de casa: o prego atravessado por baixo da sola
+    q.tube("Palmilha", steel, [(-0.17, 0.3, -0.14), (0.17, 0.42, -0.14)], [0.03, 0.035], 4)
+    q.add("Palmilha", steel, lp.shape_dome, (0.18, 0.425, -0.14), (0, 0, -70), radius=0.085, height=0.05, segments=6, rings=1)
+
+
+def neide():
+    m, who = Gente("CasNeide"), Medida("Neide")
+    body = who.loft(BELLY)
+    cara_neide(m)
+    vestido_neide(m, who, body)
+    for s in (-1, 1):
+        pantufa_neide(m, who, s)
+    chinelo(m, who)
+    punho(m, "HandRMao", SKIN_NEIDE, who, 1, (0.245, 0.11), 0.92, segments=5)
+    solta(m, "HandLMao", SKIN_NEIDE, who, -1, 0.9, segments=5)
+    return who.settle(m)
+
+
+PEOPLE = [ze, neide]
 
 
 def build():

@@ -5,7 +5,7 @@
 	Os modelos do Blender são conferidos no test_segurancas_casa.py.
 ]]
 
-local IDS = { "Ze" } -- a ordem dos níveis da casa
+local IDS = { "Ze", "Neide" } -- a ordem dos níveis da casa
 -- tipo = { duração mínima, máxima, repete? }
 local KINDS = {
 	Idle = { 1.5, 7.5, true }, Walk = { 1, 4, true }, Run = { 1, 4, true }, Alert = { 0.55, 0.65, false }, SwingA = { 0.45, 0.55, false }, SwingB = { 0.45, 0.55, false },
@@ -23,9 +23,14 @@ type CF = { r: V, o: V }
 -- os pontos de cada arma, a partir do cabo e com a ponta para +y (como ela é desenhada no SegurancasCasa.py)
 local WEAPONS: { [string]: { V } } = {
 	Ze = { { 0, 0.5, 0 }, { 0.3, 0.75, 0 }, { -0.3, 0.75, 0 }, { 0.46, 0.9, 0 }, { -0.46, 0.9, 0 }, { 0, 1.05, 0 }, { 0, -0.62, 0 } }, -- a lanternona
+	Neide = { { 0, 0.6, 0 }, { 0, 1.1, 0 }, { 0, 1.6, 0 }, { 0.36, 0.56, 0 }, { -0.34, 0.56, 0 }, { 0.3, 1.36, 0 }, { -0.29, 1.36, 0 }, { 0.18, 0.52, 0.28 }, { -0.18, 0.52, 0.28 }, { 0, -0.42, 0 } }, -- o chinelo
 }
 -- quem bate com o corpo: { membro, ponto no boneco padrão em pé } do que chega na pessoa em cada golpe
 local BLOWS: { [string]: { [string]: { { any } } } } = {}
+-- a saia da Dona Neide (HipSaia no SegurancasCasa.py), no tamanho dela e já sem a prega: { altura, meia largura, fundura, o meio em z }; e a frente da perna, no
+-- boneco padrão: a canela e a coxa
+local SKIRT = { { 0.88, 1.12, 1.02, 0 }, { 0.98, 1.08, 0.98, 0 }, { 1.08, 1.06, 0.96, 0 }, { 1.4, 0.92, 0.82, -0.03 }, { 1.74, 0.75, 0.65, -0.06 } }
+local LEG = { LowerLeg = { { 0.39, 0.5, -0.18 }, { 0.38, 0.86, -0.23 }, { 0.38, 1.08, -0.23 }, { 0.56, 0.86, -0.15 } }, UpperLeg = { { 0.38, 1.12, -0.24 }, { 0.37, 1.5, -0.31 }, { 0.57, 1.12, -0.15 } } }
 
 -- giro x, depois y, depois z, como as juntas do BodyAnim (CFrame.Angles)
 local function turn(x: number, y: number, z: number): V
@@ -238,6 +243,51 @@ return function(t)
 		end
 		t.check(gaze(at(people.Ze, "Idle", 3.7))[2] > -0.15, "o Zé não acorda no tranco")
 		t.check(gaze(at(people.Ze, "Idle", 4.7))[2] < -0.35, "o Zé não dorme de novo")
+	end
+
+	if people.Neide then -- o chinelo na palma da outra mão em cada tapa, e longe dela antes
+		-- do meio da palma até o chinelo: a reta do cabo até a ponta
+		local function gapToSlipper(when: number): number
+			local body = at(people.Neide, "Idle", when)
+			local list, hold, near = weapon(people.Neide, body), palm(people.Neide, body, "Left"), 99
+			for k = 0, 20 do
+				local a, b = list[#list], list[3]
+				near = math.min(near, far(hold, { a[1] + (b[1] - a[1]) * k / 20, a[2] + (b[2] - a[2]) * k / 20, a[3] + (b[3] - a[3]) * k / 20 }))
+			end
+			return near
+		end
+		for _, when in beats("Neide") do
+			t.check(gapToSlipper(when + 0.02) < 0.4, ("o chinelo da Neide não chega na mão no tapa de %.2f s (%.2f)"):format(when, gapToSlipper(when + 0.02)))
+			t.check(gapToSlipper(when - 0.12) > 0.7, ("o chinelo da Neide já está na mão antes do tapa de %.2f s (%.2f)"):format(when, gapToSlipper(when - 0.12)))
+		end
+		-- a saia é dura (vai no quadril): parada, andando, correndo e bufando, o joelho não pode furar o pano
+		local function pokes(body: { [string]: CF }): number
+			local person, hip, worst = people.Neide, body.LowerTorso, 0
+			for part, points in LEG do
+				for _, side in { 1, -1 } do
+					for _, v in points do
+						local w = spot(person, body, (if side == 1 then "Right" else "Left") .. part, { side * v[1], v[2], v[3] })
+						local d, r = { w[1] - hip.o[1], w[2] - hip.o[2], w[3] - hip.o[3] }, hip.r
+						local x, y, z = r[1] * d[1] + r[4] * d[2] + r[7] * d[3], r[2] * d[1] + r[5] * d[2] + r[8] * d[3], r[3] * d[1] + r[6] * d[2] + r[9] * d[3]
+						for i = 2, #SKIRT do
+							local a, b = SKIRT[i - 1], SKIRT[i]
+							if y >= a[1] and y <= b[1] then
+								local k = (y - a[1]) / (b[1] - a[1])
+								local wide, deep, middle = a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k, a[4] + (b[4] - a[4]) * k
+								worst = math.max(worst, ((math.abs(x) / wide) ^ 2.2 + (math.abs(z - middle) / deep) ^ 2.2) ^ (1 / 2.2) - 1)
+							end
+						end
+					end
+				end
+			end
+			return worst
+		end
+		for _, kind in { "Idle", "Walk", "Run", "Tired", "Alert", "Arrive", "Dust", "SwingA", "SwingB" } do
+			each(people.Neide, kind, 80, function(body, when)
+				local out = pokes(body)
+				t.check(out < 0.04, ("Neide%s em %.2f: a perna fura a saia (%.0f%% para fora)"):format(kind, when, 100 * out))
+			end)
+		end
 	end
 
 	---------------------------------------------------------------- o pé não patina, no passeio e na corrida
@@ -473,18 +523,20 @@ return function(t)
 		end
 	end
 
-	---------------------------------------------------------------- o punho da arma não se quebra: na média ele dobra pouco
+	---------------------------------------------------------------- o punho da arma não se quebra: o ângulo entre o antebraço e a mão (o giro do antebraço em volta dele mesmo não conta)
 	for _, person in LOOK.People do
 		for kind in KINDS do
-			local sum = 0
-			each(person, kind, 40, function(body)
-				local a, b, trace = body.RightLowerArm.r, body.RightHand.r, 0
-				for k = 1, 9 do
-					trace += a[k] * b[k]
+			local sum, most, when = 0, 0, 0
+			each(person, kind, 40, function(body, now)
+				local a, b = body.RightLowerArm.r, body.RightHand.r
+				local fold = math.deg(math.acos(math.clamp(a[2] * b[2] + a[5] * b[5] + a[8] * b[8], -1, 1)))
+				sum += fold / 41
+				if fold > most then
+					most, when = fold, now
 				end
-				sum += math.deg(math.acos(math.clamp((trace - 1) / 2, -1, 1))) / 41
 			end)
-			t.check(sum < 100, ("%s%s: o punho direito dobra %.0f graus na média"):format(person.Id, kind, sum))
+			t.check(sum < 85, ("%s%s: o punho direito dobra %.0f graus na média"):format(person.Id, kind, sum))
+			t.check(most < 135, ("%s%s em %.2f: o punho direito dobra %.0f graus"):format(person.Id, kind, when, most))
 		end
 	end
 

@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 
 from test_cadeia_modelos import SHARED, box, build, check_script, check_stats, labels, rows  # noqa: E402
 
-MODELO = {"Ze": "CasZe"}
+MODELO = {"Ze": "CasZe", "Neide": "CasNeide"}
 TODOS = tuple(MODELO)
 KIND = {"Ze": "CasaZe", "Neide": "CasaNeide", "Tonhao": "CasaTonhao", "Trovao": "CasaTrovao", "Cavaleiro": "CasaCavaleiro"}
 EACH = (2600, 30)  # triângulos e peças de cada um, com a arma (é um por casa; o boneco de blocos ia até 3.600)
@@ -24,7 +24,7 @@ LIMB = re.compile(r"^(Head|Torso|Hip|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL])[A-Z][A
 SPOTS = ("Torso", "Hip", "Arm", "Fore", "Hand", "Leg", "Shin", "Foot")
 NECK = 3.4
 # até onde vai a arma para lá e para cá do cabo, e a meia largura dela (studs): os pontos do WEAPONS no keeperclips_spec.luau. A mão que fecha nela não conta
-ARMAS = {"Ze": (1.08, 0.66, 0.49)}
+ARMAS = {"Ze": (1.08, 0.66, 0.49), "Neide": (1.61, 0.44, 0.36)}
 MAO = {"HandRMao"}
 SEM_CHAPEU = {"Trovao"}  # a máscara de lutador não sai nunca
 SEM_ARMA = {"Tonhao", "Trovao"}
@@ -339,13 +339,17 @@ def test_the_hand_closes_around_the_handle(who):
 
 
 def test_a_silhouette_for_each_one():
-    """De longe, um não se confunde com o outro (a altura e a largura de cada faixa do corpo, sem a arma)."""
-    shape, top = {}, {}
+    """De longe, um não se confunde com o outro: as sombras de frente (sem a arma), postas na mesma altura, uma em cima da outra. A conta é o pedaço que só um dos dois
+    cobre, dentro do que os dois cobrem juntos."""
+    from mathutils import Vector
+
+    shade = {}
     for who in TODOS:
-        pts = [p for label, t in vestido(who) if not label.startswith("HandR") for p in (*t, tuple(sum(q[k] for q in t) / 3 for k in range(3)))]
-        top[who] = max(p[1] for p in pts)
-        shape[who] = [max([abs(p[0]) for p in pts if k / 12 <= p[1] / top[who] <= (k + 1) / 12] or [0]) / top[who] for k in range(12)]
+        faces = [t for label, t in vestido(who) if not label.startswith("HandR")]
+        bvh, top = tree(faces), max(p[1] for t in faces for p in t)
+        shade[who] = {(i, k) for i in range(-24, 25) for k in range(48) if bvh.ray_cast(Vector((i / 48 * top, (k + 0.5) / 48 * top, -9)), Vector((0, 0, 1)))[0] is not None}
+        assert len(shade[who]) > 500
     for i, a in enumerate(TODOS):
         for b in TODOS[i + 1:]:
-            gap = sum(abs(x - y) for x, y in zip(shape[a], shape[b])) / 12
-            assert gap > 0.035, (a, b, round(gap, 3))
+            apart = len(shade[a] ^ shade[b]) / len(shade[a] | shade[b])
+            assert apart > 0.2, (a, b, round(apart, 3))

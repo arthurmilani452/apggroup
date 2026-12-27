@@ -104,6 +104,11 @@ local function bear(b: Body, x: number, y: number, z: number, m: V, pole: V?)
 	wield(b, p[1] + o[1], p[2] + o[2], p[3] + o[3], m, pole)
 end
 
+-- a outra mão aberta de palma para cima (para receber o chinelo), num ponto do mundo; os dedos apontam para a direita dele, `side` graus para a frente
+local function plate(b: Body, x: number, y: number, z: number, side: number, pole: V)
+	hold(b, "Left", x, y, z, pole, turn({ 0, side, 90 }), { 0, 0, 0 })
+end
+
 ---------------------------------------------------------------------
 -- o que os cinco fazem do mesmo modo, cada um com os seus números
 ---------------------------------------------------------------------
@@ -373,6 +378,178 @@ STYLES.Ze = {
 		Arrive = function(u: number): (number, number)
 			local up = hop(u, 0.3, 0.2)
 			return 0.12 * up, -6 * up
+		end,
+	},
+}
+
+-- DONA NEIDE: a menorzinha, de saia dura e braço curto. Ombro a 2,5 e o meio da cabeça a 3,57 do chão; o braço alcança 1,2 do ombro. O chinelo tem 1,6 da mão até a
+-- ponta e é chato: em pé (way(0)) a sola olha para a frente; deitado para a frente (way(-90)), para o chão
+--
+-- o tapa na palma: slap de 0 (o chinelo em pé, do lado) a 1 (na palma). Ele deita antes de virar para o lado, para não passar na frente da cara
+local function slipper(b: Body, slap: number, up: V, down: V, wag: number)
+	local lie = 1 - (1 - slap) ^ 3.2
+	wield(b, mix(up[1], down[1], slap), mix(up[2], down[2], slap), mix(up[3], down[3], lie), way(mix(8, -88, lie), mix(26, 82, slap) + wag, 0), { 1, -0.7 + 0.4 * slap, 0.2 })
+end
+STYLES.Neide = {
+	Times = { Idle = 2.4 },
+	Counts = { Idle = 60 },
+	Sit = {
+		Root = { 52, 0, 0, 0, -1.24, 0.26 }, Waist = { -44, 0, 0 }, R = { 0.52, 0.12, -1.34, 40, 16 }, L = { 0.6, 0.12, -1.24, 46, 22 }, Hands = { 1.12, 0.4, 0.4 },
+		Hold = function(b: Body, a: number, c: number) -- tonta, e ainda se abana
+			bear(b, 1.22, 2.24, -0.66, way(-6 + 10 * a, 54 + 16 * c, 0), { 1, -0.6, 0.2 })
+		end,
+	},
+	Steady = function() end,
+	-- o chinelo no alto e, de repente, na outra mão: pá, pá, pá. No fim da volta, "não, não e não" com a cabeça, com o chinelo e com o pé
+	Idle = function(b: Body, u: number)
+		local t = 2.4 * u
+		local slap, sting = 0, 0
+		for _, beat in { 0.42, 1.02, 1.62 } do
+			slap = math.max(slap, hill(t, beat - 0.1, beat, beat + 0.06, beat + 0.32))
+			sting = math.max(sting, hill(t, beat - 0.02, beat + 0.03, beat + 0.06, beat + 0.22))
+		end
+		local no = hill(t, 1.8, 1.9, 2.1, 2.3)
+		local shake = math.sin(TAU * 6 * u) * no
+		b.pose.Root = { 0, 0, 1.5 * shake, 0, -0.02 - 0.04 * sting, 0 }
+		b.pose.Waist = { -5 - 3 * slap, 5 * slap, 0 }
+		b.pose.Neck = { -4 - 4 * slap + 3 * no, 15 * shake, 5 * slap }
+		foot(b, "Right", 0.4 * b.wide, 0, -b.toe, 24 * hop(t, 1.95, 0.09) + 24 * hop(t, 2.17, 0.09), 14)
+		foot(b, "Left", -0.4 * b.wide, 0, -b.toe - 0.06, 0, 14)
+		slipper(b, slap, { 1.26, 2.3, -0.74 }, { 0.62, 2.08 - 0.05 * sting, -1.02 }, 22 * shake)
+		plate(b, 0.36, 1.8 - 0.07 * sting, -1.04, 40, { 0.8, -0.8, 0.5 })
+	end,
+	-- a vovó boazinha: passinho miúdo, sorriso, as duas mãos para trás... e o chinelo escondido nas costas
+	Walk = {
+		Loops = 2, Step = 0.98, Duty = 0.4, Lift = 0.15, Land = 6, Off = -26, Air = -14, Out = 14, Track = 0.85, High = -0.02, Bounce = 0.05, Lean = -7, Head = 4, Nod = 3, Look = 28, Sway = 9, Side = 0.05, Twist = 4,
+		Arms = function(b: Body, _: number, m: number)
+			wear(b, 0.62, 1.96 + 0.03 * m, 0.92, way(-4 + 4 * m, 180, 0), { 1, 0.1, 0.5 })
+			touch(b, "Left", 0.28, 1.92 + 0.03 * m, 0.98, { 1, 0.1, 0.5 }, { 0, 0, 0 })
+		end,
+	},
+	-- o pique da vovó: o corpo na frente, o pezinho que não se vê, e o chinelo sacudindo lá em cima
+	Run = {
+		Loops = 4, Step = 1.12, Duty = 0.16, Lift = 0.36, Land = -6, Off = -40, Air = -34, Out = 10, Track = 0.8, High = -0.02, Bounce = 0.11, Lean = -20, Head = 15, Nod = 6, Look = 8, Sway = 9, Side = 0.06, Twist = 10,
+		Arms = function(b: Body, _: number, m: number, c: number)
+			wear(b, 1.44, 3.0 + 0.1 * m, -0.36, way(2 - 24 * m, -10 + 6 * c, 0), { 1, -0.5, 0.4 })
+			arm(b, "Left", { 10 + 58 * c, 16, 88 }, { 0, 0, 0 })
+		end,
+	},
+	-- "ai, meu Deus!": a mão no peito e o olho arregalado; aí a cara fecha, o pé bate no chão e o chinelo sobe
+	Alert = function(b: Body, u: number)
+		local gasp, stomp = during(u, -0.2, 0.42, 0.1), smooth((u - 0.44) / 0.18)
+		local up, thud = hop(u, 0.2, 0.17), hop(u, 0.66, 0.12)
+		b.pose.Root = { 4 * gasp, 0, 0, 0, 0.24 * up - 0.12 * thud - 0.03, 0.1 * gasp - 0.12 * stomp }
+		b.pose.Waist = { 10 * gasp - 14 * stomp, -16 * stomp, 0 }
+		b.pose.Neck = { 8 * gasp + 4 * stomp, 14 * stomp, -4 * gasp }
+		foot(b, "Right", 0.42 * b.wide, 0.24 * up * b.tall, -b.toe + 0.1 + 0.2 * stomp, -30 * up, 14)
+		local step = hop(u, 0.52, 0.12)
+		foot(b, "Left", -0.42 * b.wide, 0.24 * up * b.tall + 0.34 * step, -b.toe + 0.1 - 0.5 * stomp, -30 * up + 14 * step, 14)
+		local x, y, z, tilt, side = keys(u, { { 0, 1.2, 2.2, -0.7, 8, 26 }, { 0.2, 1.5, 2.5, -0.4, -18, -30 }, { 0.44, 1.5, 2.4, -0.4, -18, -30 }, { 0.68, 1.36, 3.3, 0.12, 36, -6 }, { 1, 1.36, 3.3, 0.12, 36, -6 } })
+		bear(b, x, y, z, way(tilt, side, 0), { 1, -0.4, 0.3 })
+		local lx, ly, lz = keys(u, { { 0, 0.5, 2.0, -0.95 }, { 0.16, 0.12, 2.36, -0.86 }, { 0.44, 0.12, 2.36, -0.86 }, { 0.68, 0.62, 2.5, -1.15 }, { 1, 0.62, 2.5, -1.15 } })
+		touch(b, "Left", lx, ly, lz, { 1, -0.4, 0.2 })
+	end,
+	-- a chinelada de cima: vem de trás da cabeça, no pulinho de quem não alcança
+	SwingA = { Rows = {
+		{ T = 0, Hand = { 1.2, 3.3, 0.36 }, Way = { 60, -10, 0 }, Pole = { 0.3, -1, -0.2 }, Waist = { 14, -16, 0 }, Neck = { 0, 12, 0 }, Root = { 6, -4, 0, 0, 0.06, 0.06 }, Left = { 0.8, 2.6, -0.9 }, Feet = { 0.36, -0.34, 0.36, -0.9 }, Up = { 0.3 } },
+		{ T = 0.08, Hand = { 0.6, 2.76, -1.62 }, Way = { -46, 6, 0 }, Pole = { 0.3, -1, 0.2 }, Waist = { -16, 12, 0 }, Neck = { 6, -8, 0 }, Root = { -6, 6, 0, 0, 0.02, -0.18 }, Left = { 1.2, 2.2, 0.2 }, Up = { 0.16 } },
+		{ T = 0.14, Hand = { 0.56, 1.8, -1.6 }, Way = { -76, 8, 0 }, Waist = { -28, 16, 0 }, Neck = { 14, -10, 0 }, Root = { -8, 8, 0, 0, -0.12, -0.2 }, Up = { 0 } },
+		{ T = 0.22, Hand = { 0.6, 1.34, -1.26 }, Way = { -94, 8, 0 }, Waist = { -32, 16, 0 }, Neck = { 18, -10, 0 }, Root = { -8, 8, 0, 0, -0.18, -0.18 } },
+		{ T = 0.36, Hand = { 0.9, 2.1, -1.0 }, Way = { -50, 10, 0 }, Waist = { -14, 4, 0 }, Neck = { 6, -2, 0 }, Root = { 0, 0, 0, 0, -0.06, 0 } },
+		{ T = 0.5, Hand = { 1.2, 2.3, -0.74 }, Way = { 4, 26, 0 }, Waist = { -5, 0, 0 }, Neck = { -4, 0, 0 }, Root = { 0, 0, 0, 0, -0.02, 0 }, Left = { 0.9, 2.0, -0.7 }, Feet = { 0.4, -0.63, 0.4, -0.69 } },
+	} },
+	-- uma de ida e outra de volta: pá... e pá!
+	SwingB = { Rows = {
+		{ T = 0, Hand = { 1.72, 2.6, 0.2 }, Way = { -30, -90, 70 }, Pole = { 0, -1, 0.4 }, Waist = { 0, -40, 0 }, Neck = { 0, 34, 0 }, Root = { 0, -12, 0, 0.04, -0.04, 0.06 }, Left = { 0.7, 2.5, -0.95 }, Feet = { 0.42, -0.3, 0.42, -0.9 }, Up = { 0 } },
+		{ T = 0.08, Hand = { 0.7, 2.24, -1.5 }, Way = { -66, 14, 74 }, Pole = { 0.8, -0.8, 0.2 }, Waist = { -8, 14, 0 }, Neck = { 2, -10, 0 }, Root = { -2, 8, 0, 0, -0.08, -0.12 }, Left = { 1.1, 2.4, 0 } },
+		{ T = 0.14, Hand = { -0.2, 2.24, -1.44 }, Way = { -66, 58, 74 }, Pole = { 0.8, -0.6, 0.1 }, Waist = { -6, 42, 4 }, Neck = { 2, -30, 0 }, Root = { -2, 18, 4, 0, -0.06, -0.1 }, Left = { 1.2, 2.5, 0.3 } },
+		{ T = 0.19, Hand = { -0.3, 2.3, -1.34 }, Way = { -62, 74, 74 }, Waist = { -4, 46, 5 }, Neck = { 2, -32, 0 } },
+		{ T = 0.27, Hand = { 0.75, 2.24, -1.54 }, Way = { -66, -8, 74 }, Waist = { -8, 0, 0 }, Neck = { 2, 0, 0 }, Root = { -2, 0, 0, 0, -0.08, -0.12 } },
+		{ T = 0.34, Hand = { 1.5, 2.6, -0.86 }, Way = { -40, -50, 60 }, Pole = { 0.6, -0.8, 0.5 }, Waist = { -4, -26, -3 }, Neck = { 0, 22, 0 }, Root = { 0, -8, -3, 0, -0.04, 0 }, Left = { 0.9, 2.3, -0.7 } },
+		{ T = 0.5, Hand = { 1.2, 2.3, -0.74 }, Way = { 4, 26, 0 }, Pole = { 1, -0.7, 0.2 }, Waist = { -5, 0, 0 }, Neck = { -4, 0, 0 }, Root = { 0, 0, 0, 0, -0.02, 0 }, Left = { 0.9, 2.0, -0.7 }, Feet = { 0.4, -0.63, 0.4, -0.69 } },
+	} },
+	Hit = { Back = 14, Fold = 16, Turn = -1, Low = 0.1, Side = 0.7, Face = { 3.5, -0.98 }, Weapon = function(b: Body, k: number)
+		wear(b, 1.2 + 0.24 * k, 2.3 + 0.5 * k, -0.7 + 0.2 * k, away(26 * k, way(4 + 20 * k, 26 - 40 * k, 0)))
+	end },
+	-- levanta na bengala do orgulho: devagar, e de um tranco
+	Up = { { 0, 0 }, { 0.3, 0.1 }, { 0.44, 0.02 }, { 0.92, 1 } },
+	UpHop = 0.1, UpTime = 0.6,
+	-- acha os óculos no nariz e bate o pó da saia
+	Clean = function(b: Body, q: number)
+		local low = smooth((q - 0.42) / 0.16)
+		local pat = hop(q, 0.66, 0.09) + hop(q, 0.86, 0.09)
+		b.pose.Root = { 0, 0, 0, 0, -0.02, 0 }
+		b.pose.Waist, b.pose.Neck = { -4 - 8 * low, 8 * low, 0 }, { -4 - 14 * low, 14 * low, 0 }
+		wear(b, 1.2, 2.3, -0.74, way(8, 26, 0), { 1, -0.7, 0.2 })
+		local out, up, near = mix(0.56, 1.28, low), mix(3.36, 1.6, low), mix(-0.96, -0.5, low)
+		local place = { 1, -0.4, 0.3 }
+		if low < 0.5 then
+			head(b, "Left", out, up, near, place, { 0, 0, 20 })
+		else
+			touch(b, "Left", out + 0.16 * pat, up, near, place, { 0, 0, 20 })
+		end
+	end,
+	-- a pressão: se abana com o chinelo, a outra mão segura as costas
+	Tired = function(b: Body, u: number)
+		local p, fan = math.sin(2 * TAU * u), math.sin(5 * TAU * u)
+		b.pose.Root = { 0, 0, 0, 0, -0.1 - 0.02 * p, 0.06 }
+		b.pose.Waist = { -20 + 5 * p, -6, 0 }
+		b.pose.Neck = { 16 - 8 * p, 10, 8 }
+		stand(b, { 0.46 * b.wide, -b.toe * 0.94, 0, 18 })
+		bear(b, 1.22, 2.36, -0.74, way(6, 44 + 26 * fan, 0), { 1, -0.8, 0.2 })
+		touch(b, "Left", 0.52, 1.92, 0.86, { 1, 0.3, 0.5 }, { 0, 0, 30 })
+	end,
+	-- por cima de quem caiu, batendo o chinelo na mão: "quer mais?"
+	Gloat = function(b: Body, u: number)
+		local k = during(u, 0, 1.02, 0.12)
+		local slap = 0
+		for _, beat in { 0.28, 0.46, 0.64, 0.82 } do
+			slap = math.max(slap, hill(u, beat - 0.06, beat, beat + 0.03, beat + 0.12))
+		end
+		slap *= k
+		b.pose.Root = { 0, 0, 0, 0, -0.02 - 0.03 * slap, 0 }
+		b.pose.Waist = { -5 - 13 * k - 2 * slap, 4 * slap, 0 }
+		b.pose.Neck = { -4 - 25 * k, 0, 7 * k }
+		stand(b, { 0.42 * b.wide, -b.toe + 0.08 * k, 0, 16 }, { 0.42 * b.wide, -b.toe - 0.16 * k, 0, 16 })
+		slipper(b, slap, { 1.34, 2.16, -0.86 }, { 0.62, 1.98, -1.12 }, 0)
+		plate(b, 0.36, 1.72 - 0.05 * slap, -1.14, 40, { 0.8, -0.8, 0.5 })
+	end,
+	-- entra no passinho, o chinelo no ombro; para, empurra os óculos no nariz e confere a sala
+	Arrive = function(b: Body, u: number)
+		local t = ARRIVE * u
+		local walk = 1 - smooth((t - 0.3) / 0.14)
+		local look = track(u, { { 0, 0 }, { 0.44, 0 }, { 0.6, 26 }, { 0.72, 26 }, { 0.9, -20 }, { 1, 0 } })
+		b.pose.Root = { -6 * walk, 0, 6 * math.sin(TAU * t / 0.24) * walk, 0, -0.03 - 0.05 * walk, 0 }
+		b.pose.Waist = { -10 * walk - 4 * (1 - walk), 0.3 * look, 0 }
+		b.pose.Neck = { 6 * walk - 12 * (1 - walk), look, 0 }
+		enter(b, t, 12, 0.2)
+		local x, y, z, tilt, side = keys(u, { { 0, 1.16, 2.4, -0.62, 38, -16 }, { 0.36, 1.16, 2.4, -0.62, 38, -16 }, { 0.6, 1.2, 2.3, -0.74, 8, 26 }, { 1, 1.2, 2.3, -0.74, 8, 26 } })
+		wear(b, x, y, z, way(tilt, side, 0), { 1, -0.6, 0.3 })
+		local fix = during(u, 0.46, 0.8, 0.12)
+		head(b, "Left", mix(1.2, 0.56, fix), mix(2.0, 3.36, fix), mix(-0.4, -0.96, fix), { 1, -0.6, 0.1 }, { 0, 0, 20 * fix })
+	end,
+	-- passa a mão na sola, dá tchau e guarda o assunto: o chinelo no ombro e a mão na cintura
+	Dust = function(b: Body, u: number)
+		local t = 1.7 * u
+		local rub, bye, done = hill(t, 0, 0.12, 0.44, 0.58), hill(t, 0.46, 0.64, 1.16, 1.36), smooth((t - 1.22) / 0.3)
+		local s, flap = math.sin(TAU * 4 * t) * rub, math.sin(TAU * 3.4 * t) * bye
+		b.pose.Root = { 0, 0, 1.5 * flap, 0, -0.02, 0 }
+		b.pose.Waist = { -4 - 6 * rub + 4 * done, 0, 0 }
+		b.pose.Neck = { -2 - 14 * rub + 6 * bye - 4 * done, 0, 8 * bye - 3 * flap }
+		stand(b, { 0.42 * b.wide, -b.toe, 0, 16 })
+		local x, y, z, tilt, side = keys(t, { { 0, 0.9, 2.1, -0.94, -80, 70 }, { 0.46, 0.9, 2.1, -0.94, -80, 70 }, { 0.68, 1.3, 1.9, -0.6, -60, 10 }, { 1.2, 1.3, 1.9, -0.6, -60, 10 }, { 1.52, 1.12, 2.36, -0.62, 34, -16 }, { 1.7, 1.12, 2.36, -0.62, 34, -16 } })
+		wear(b, x, y, z, way(tilt, side, 0), { 1, -0.6, 0.3 })
+		local lx, ly, lz = keys(t, { { 0, 0.3, 1.84, -1.0 }, { 0.44, 0.3, 1.84, -1.0 }, { 0.64, 1.16, 3.24, -0.56 }, { 1.16, 1.16, 3.24, -0.56 }, { 1.5, 0.98, 1.8, -0.36 }, { 1.7, 0.98, 1.8, -0.36 } })
+		touch(b, "Left", lx - 0.26 * s + 0.16 * flap, ly, lz, { 1, -0.4, 0.4 }, { 0, 90 * rub, -24 * flap + 20 * done })
+	end,
+	-- o coque balança
+	Hat = {
+		Alert = function(u: number): (number, number)
+			local up = hop(u, 0.24, 0.2)
+			return 0.3 * up, -8 * up
+		end,
+		Run = function(u: number): (number, number)
+			return 0.04 * math.abs(math.sin(4 * TAU * u)), 3 * math.sin(4 * TAU * u)
 		end,
 	},
 }

@@ -6149,6 +6149,13 @@ Config.KeeperLook = {
 			Wear = { Torso = { "Barriga", "Shirt" }, Mouth = {} },
 			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.1 },
 		},
+		{ -- a vovó do chinelo: o coque de grampos cruzados, os óculos de gatinho, o avental de coração, a saia rodada e a pantufa de coelho
+			Id = "Neide", Kind = "CasaNeide", Name = "Dona Neide", Model = "CasNeide", Scale = { 0.8, 0.94 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadCoque", "HeadGrampo" },
+			Colors = { Skin = { 255, 214, 180 }, Shirt = { 240, 82, 126 }, Pants = { 201, 53, 98 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Arm = { "Braco", "Skin" }, Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.55, Speed = 1 },
+		},
 	},
 }
 -- <<< SEGURANÇAS DA CASA -------------------------------------------------------------------------------------------------------------------
