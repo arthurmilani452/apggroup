@@ -446,6 +446,21 @@ return function(t)
 			last = d
 		end
 		t.check(walked > 3, ("Joalheria: ele lustra o diamante parado (%.1f)"):format(walked))
+		-- ele fica ao lado do balcão, virado para o tapete do meio: quem entra (a câmera na porta, a uns 9 studs do chão) vê a cara dele, o olho do monóculo e a
+		-- boca, e não o diamante na frente dela
+		local hidden = { 0, 0 }
+		for i = 0, 80 do
+			local body = at(person, "Idle", 8 * i / 81)
+			local points = held(person, body, 3)
+			local stone = { (points[6][1] + points[7][1]) / 2, (points[6][2] + points[7][2]) / 2, (points[6][3] + points[7][3]) / 2 }
+			for n, spot in { skull(person, body, 0.39, 0.09, -0.92), skull(person, body, 0, -0.6, -0.9) } do
+				local way, to = { -person.Spot.U - spot[1], 9 - spot[2], -24 - person.Spot.Back - spot[3] }, { stone[1] - spot[1], stone[2] - spot[2], stone[3] - spot[3] }
+				local k = (way[1] * to[1] + way[2] * to[2] + way[3] * to[3]) / (way[1] ^ 2 + way[2] ^ 2 + way[3] ^ 2)
+				local off = math.sqrt((to[1] - way[1] * k) ^ 2 + (to[2] - way[2] * k) ^ 2 + (to[3] - way[3] * k) ^ 2)
+				hidden[n] += if k > 0 and off < 0.9 then 1 / 81 else 0
+			end
+		end
+		t.check(hidden[1] < 0.1 and hidden[2] < 0.35, ("Joalheria: para quem entra, o diamante tapa o olho dele em %.0f%% da mania e a boca em %.0f%%"):format(100 * hidden[1], 100 * hidden[2]))
 	end
 
 	---------------------------------------------------------------- quem está perto puxa o olhar (a tela soma até 30 graus no pescoço): nem assim o que ele segura entra na cabeça

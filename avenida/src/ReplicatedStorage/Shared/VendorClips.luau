@@ -95,6 +95,13 @@ local function body(b: Body, v: V)
 	b.pose.Root, b.pose.Waist, b.pose.Neck = { 0, v[4], v[5], v[2], v[1], v[3] }, { v[6], v[7], v[8] }, { v[9], v[10], v[11] }
 end
 
+-- vira a pessoa inteira no lugar, do pé à cabeça (graus, + = para a esquerda dela): só o quadril muda, o resto vai com ele
+local function swivel(b: Body, yaw: number)
+	local r, m = b.pose.Root, turn({ 0, yaw, 0 })
+	local a, p = Rig.angles(mul(m, turn(r))), on(m, { r[4], r[5], r[6] })
+	b.pose.Root = { a[1], a[2], a[3], p[1], p[2], p[3] }
+end
+
 -- soma `more` na linha (o que falta em `more` fica como está)
 local function plus(v: V, more: { [number]: number }): V
 	local out = table.clone(v)
@@ -639,6 +646,10 @@ local TIMES: { [string]: V } = {
 	Joalheria = clock(8, 0.13, { { 1.5, 1.8, 0.05 }, { 1.8, 3.5, 0.055 }, { 3.5, 3.8, 0.05 } }),
 }
 
+-- para onde a pessoa fica virada, quando não é direto para a rua (graus, + = para a esquerda dela): o Monsieur Quilate, ao lado do balcão, recebe quem vem pelo
+-- tapete do meio da loja; de frente para a rua, o diamante ficaria entre a cara dele e o freguês
+local FACES: { [string]: number } = { Joalheria = 24 }
+
 local PLAN: { [string]: Rig.Plan } = {
 	Idle = { Length = 8, Count = 88, Priority = Rig.Idle, In = 0.3, Out = 0.25, Looped = true },
 	Greet = { Length = 1.4, Count = 20, Priority = Rig.Act, In = 0.15, Out = 0.25 },
@@ -671,8 +682,13 @@ function VendorClips.Register(clips: { [string]: any }, look: any)
 			return b
 		end
 		for kind, plan in PLAN do
-			if style[kind] then
-				clips[VendorClips.Name(person.Id, kind)] = Rig.Lazy(new, plan, style[kind], if kind == "Idle" then TIMES[person.Id] else nil)
+			local act, yaw = style[kind], FACES[person.Id]
+			if act then
+				local function turned(b: Body, u: number)
+					act(b, u)
+					swivel(b, yaw)
+				end
+				clips[VendorClips.Name(person.Id, kind)] = Rig.Lazy(new, plan, if yaw then turned else act, if kind == "Idle" then TIMES[person.Id] else nil)
 			end
 		end
 	end
