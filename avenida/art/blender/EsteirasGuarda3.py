@@ -419,9 +419,9 @@ def boitata():
     rows = [((-3.0, 12, 0.0), 0.4), ((-3.9, 12.5, 0.75), 0.42), ((-4.2, 12.5, 0.0), 0.46), ((-5.2, 13, 0.55), 0.46), ((-5.4, 13, 1.5), 0.44), ((-6.4, 12.6, 0.0), 0.48), ((-6.4, 12.4, 1.1), 0.46)]
     spots(top, h, "Placa", ash, [(p, r, dict(way=(0, -1, 0))) for p, r in rows], sides=6, dome=1.5, out=0.09, wide=1.1)
     # a língua partida
-    top.tube("Lingua", c(255, 70, 90), curve([(-2.2, 8.5, 0), (-1.25, 8.52, 0), (-0.78, 8.08, 0)], n=2), [0.18, 0.2, 0.2, 0.18, 0.15], segments=6, cap_rings=1)
+    top.tube("Lingua", c(255, 70, 90), curve([(-2.2, 8.5, 0), (-1.25, 8.52, 0), (-0.78, 8.08, 0)], n=2), [0.18, 0.2, 0.2, 0.18, 0.15], segments=5, cap_rings=1)
     for s in SIDES:  # pendurada: de frente, quem corre vê as duas pontas
-        top.tube("Lingua", c(255, 70, 90), curve([(-0.8, 8.14, 0.02 * s), (-0.64, 7.8, 0.16 * s), (-0.44, 7.5, 0.42 * s)], n=2), [0.15, 0.13, 0.11, 0.08, 0.02], segments=4, cap_rings=0)
+        top.tube("Lingua", c(255, 70, 90), curve([(-0.8, 8.14, 0.02 * s), (-0.64, 7.8, 0.16 * s), (-0.44, 7.5, 0.42 * s)], n=2), [0.15, 0.13, 0.11, 0.08, 0.02], segments=4, cap_rings=1)
     # a crista de labaredas, em leque
     for k, (deg, tall, w) in enumerate(((0, 5.0, 0.95), (24, 4.5, 0.85), (-24, 4.5, 0.85), (48, 3.7, 0.78), (-48, 3.7, 0.78), (72, 2.9, 0.66), (-72, 2.9, 0.66))):
         q = math.radians(deg)
