@@ -6006,6 +6006,7 @@ Config.PoliceLook = {
 		},
 		{ -- a girafa: perna e pescoço compridos, o quepinho em cima do rabo de cavalo, o nariz pontudo e o binóculo
 			Id = "Magrela", Kind = "Magrela", Name = "Cabo Magrela", Model = "PolMagrela", Scale = { 1.22, 0.8 }, Head = 0.24, -- (a cabeça de verdade, em cima do pescoço comprido, vem no modelo dela)
+			Skull = { Up = 1.15, Size = 1.25 }, -- onde ela está, para o "!", as estrelas de tonta e o bafo de quem bufa saírem dali
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
 			Hat = { "HeadQuepe", "HeadAba", "HeadBrasao" },
 			Colors = { Skin = { 190, 126, 84 }, Shirt = { 36, 122, 246 }, Pants = { 24, 70, 178 }, Shoes = { 46, 42, 66 }, Sole = { 255, 200, 66 } },
