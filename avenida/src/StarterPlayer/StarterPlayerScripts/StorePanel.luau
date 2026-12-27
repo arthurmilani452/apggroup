@@ -272,7 +272,7 @@ end
 -- o aviso do Robux, no pé da barraca
 local function baseNote(open: PanelKit.PanelShell)
 	UI.label({
-		Name = "Note", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 8), Size = UDim2.new(1, 0, 0, L.NoteH), Text = Locale.T("STORE_NOTE"), TextColor3 = C.Paper, TextTransparency = 0.15, StrokeThickness = 0, Parent = open.Body,
+		Name = "Note", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, L.NoteLow), Size = UDim2.new(1, 0, 0, L.NoteH), Text = Locale.T("STORE_NOTE"), TextColor3 = C.Paper, TextTransparency = 0.15, StrokeThickness = 0, Parent = open.Body,
 	})
 end
 
@@ -414,12 +414,12 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell,
 			pic.Position, pic.Size = UDim2.fromOffset(14, 4), UDim2.fromOffset(picW - 14, h - 14)
 			local x, left = picW + 8, Enum.TextXAlignment.Left
 			title.TextXAlignment, tells.TextXAlignment, tells.TextYAlignment, most.MaxTextSize = left, left, Enum.TextYAlignment.Top, math.ceil(28 * size)
-			title.Position, title.Size = UDim2.fromOffset(x, 14), UDim2.fromOffset(wide, B.Title)
-			tells.Position, tells.Size = UDim2.fromOffset(x, 14 + B.Title), UDim2.fromOffset(wide, if tall then 84 else 62)
-			card.Term.AnchorPoint, card.Term.Position, card.Term.Size = Vector2.new(0, 1), if tall then UDim2.fromOffset(x, h - buyH - 32) else UDim2.fromOffset(x, h - 14), UDim2.fromOffset(pillW, pillH)
-			card.Button.AnchorPoint, card.Button.Position, card.Button.Size = Vector2.new(1, 1), UDim2.new(1, -20, 1, -20), UDim2.fromOffset(buyW, buyH)
+			title.Position, title.Size = UDim2.fromOffset(x, 8), UDim2.fromOffset(wide, B.Title)
+			tells.Position, tells.Size = UDim2.fromOffset(x, 6 + B.Title), UDim2.fromOffset(wide, if tall then 84 else 58)
+			card.Term.AnchorPoint, card.Term.Position, card.Term.Size = Vector2.new(0, 1), if tall then UDim2.fromOffset(x, h - buyH - 32) else UDim2.fromOffset(x, h - 12), UDim2.fromOffset(pillW, pillH)
+			card.Button.AnchorPoint, card.Button.Position, card.Button.Size = Vector2.new(1, 1), UDim2.new(1, -20, 1, -17), UDim2.fromOffset(buyW, buyH)
 			if apart then
-				apart.Position = if tall then UDim2.fromOffset(picW / 2 - 8, h - 40) else UDim2.fromOffset(w - 14 - 20 - buyW / 2, 38)
+				apart.Position = if tall then UDim2.fromOffset(picW / 2 - 8, h - 40) else UDim2.fromOffset(w - 14 - 20 - buyW / 2, 31)
 			end
 			return
 		end
@@ -487,8 +487,8 @@ local function openCards(open: PanelKit.PanelShell)
 				tab.Position, tab.Size = UDim2.fromOffset(wide - L.TabX - (#tabs - i + 1) * (L.TabW + 8) + 8, Toy.BandY() - L.TabH // 2), UDim2.fromOffset(L.TabW, L.TabH)
 			end
 		end
-		list.Position, list.Size = UDim2.fromOffset(-8, top - 8), UDim2.new(1, 16, 1, 8 - top - L.NoteH)
-		high -= top + L.NoteH + 6
+		list.Position, list.Size = UDim2.fromOffset(-8, top - 8), UDim2.new(1, 16, 1, 8 - top - L.NoteH + L.NoteLow)
+		high -= top + L.NoteH - L.NoteLow + 6
 		local function put(card: Card, x: number, y: number, w: number, h: number)
 			card.Frame.Position = UDim2.fromOffset(x, y)
 			card.Place(math.floor(w), math.floor(h))
@@ -701,7 +701,7 @@ function openPick(open: PanelKit.PanelShell, key: string)
 
 	local function place()
 		local wide, high = open.Room()
-		local head, foot = L.Top, L.NoteH + 6 -- embaixo do toldo e em cima do aviso
+		local head, foot = L.Top, L.NoteH - L.NoteLow + 6 -- embaixo do toldo e em cima do aviso
 		high -= head + foot
 		-- até três, uma por linha; mais que isso, duas. A última sozinha ocupa a linha toda
 		local cols = if #tiles > 3 then 2 else 1
