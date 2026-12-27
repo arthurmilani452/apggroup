@@ -4208,6 +4208,30 @@ Config.Models = {
 	ConchaPerola = 0,
 	AtdSurf = 0,
 	-- fim de PetShop e Surf
+	-- as lojas novas, Antiquario e Cambio (LojaAntiquario.py, LojaCambio.py, AtendentesNovosC.py): 0 até o envio, o jogo mostra a versão em blocos
+	TelhadoAntiquario = 0,
+	FachadaAntiquario = 0,
+	SalaAntiquario = 0,
+	MesaoAntiquario = 0,
+	VivoAntiquario = 0,
+	PianoVelho = 0,
+	CristaleiraVelha = 0,
+	VasoRachado = 0,
+	QuadroCapivara = 0,
+	CoroaRei = 0,
+	TelhadoCambio = 0,
+	FachadaCambio = 0,
+	SalaCambio = 0,
+	MesaoCambio = 0,
+	VivoCambio = 0,
+	CofreMoedas = 0,
+	MaquinaMoedas = 0,
+	Cofrinho = 0,
+	BarraOuro = 0,
+	MoedaGigante = 0,
+	AtdAntiquario = 0,
+	AtdCambio = 0,
+	-- fim de Antiquario e Cambio
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que

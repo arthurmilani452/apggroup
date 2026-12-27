@@ -24,6 +24,9 @@ from Policiais import fist, look, near  # noqa: E402
 # altura, largura e cabeça de cada um: as que a ficha (Config.ClerkLook) tem de usar
 SIZES = {"Antiquario": (1.2, 1.24, 1.56), "Cambio": (1.3, 1.08, 1.5)}
 
+# o corpo com a cintura mais larga embaixo: a barra do roupão e a do colete passam por fora do cós da calça, sem furar
+VESTE = Loft([(2.04, 0.71, 0.51), (2.26, 0.68, 0.49), *TORSO.rings[2:]], 2.5)
+
 INK = lp.rgb(40, 32, 44)
 UP = Vector((0, 1, 0))
 
@@ -184,7 +187,7 @@ def antiquario():
         flat(m, "HeadCartola", bottle, [lidded @ Vector((x, y, z)) for x, z in oval(0, 0, 0.77, 0.75, 10)], lidded.to_3x3() @ Vector((0, way, 0)))
     hat_rat(m, top @ lp.place((0.02, 0.24, -0.12), (4, -10, 8), (1.06, 1.06, 1.06)))
     # o roupão de veludo com a gola de xale mostarda
-    t, body = who.tall, who.loft(TORSO)
+    t, body = who.tall, who.loft(VESTE)
     wrap(m, "TorsoRoupao", wine, body, lambda v: (4 + 40 * v ** 1.8, 356 - 40 * v ** 1.8), [y * t for y in (2.08, 2.5, 2.98, 3.24, 3.44)], 0.08, cols=9)
     for s in (-1, 1):
         pts = [body.point(s * (4 + 40 * v ** 1.8), (2.08 + 1.36 * v) * t, 0.1) for v in (0.04, 0.35, 0.68, 0.95)] + [Vector((s * 0.36 * who.wide, 3.62 * t, 0.12)), Vector((0, 3.66 * t, 0.36 * who.wide))]
@@ -281,7 +284,7 @@ def cambio():
     patch(m, "HeadBoca", MOUTH, smile(0, -0.52, 0.2, 0.05, 0.13, 7), 0.045, rings=1, edge=-0.01)
     patch(m, "HeadDente", gold, [(-0.13, -0.49), (-0.03, -0.505), (-0.03, -0.59), (-0.12, -0.585)], 0.07, rings=1, edge=0.05)
     # o colete verde, a gravata comprida com a moeda e o bolso trancado
-    t, body = who.tall, who.loft(TORSO)
+    t, body = who.tall, who.loft(VESTE)
     wrap(m, "TorsoColete", lp.rgb(28, 96, 74), body, lambda v: (3 + 34 * v ** 2.2, 357 - 34 * v ** 2.2), [y * t for y in (2.1, 2.5, 2.98, 3.24, 3.42)], 0.1, cols=9)
     knot = body.face(0, 3.34 * t, 0.1)
     m.sphere("TorsoGravata", red, 0.14, tuple(knot), scale=(1.15, 0.9, 0.8), segments=6, rings=3)

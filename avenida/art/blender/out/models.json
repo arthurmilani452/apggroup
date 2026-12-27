@@ -111991,5 +111991,1593 @@
   },
   "drawn": 606,
   "script": "LojaSurf.py"
+ },
+ {
+  "name": "CoroaRei",
+  "triangles": 342,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_40629C",
+   "Item_62764E",
+   "Item_742036",
+   "Item_B02E42",
+   "Item_CEB286",
+   "Item_EEB242_Metal",
+   "Item_FFF4BE_Neon",
+   "Item_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    -0.087,
+    0.39,
+    -0.092
+   ],
+   "Item_40629C": [
+    -0.147,
+    0.832,
+    0.0
+   ],
+   "Item_62764E": [
+    -0.147,
+    0.832,
+    -0.0
+   ],
+   "Item_742036": [
+    -0.053,
+    0.24,
+    0.0
+   ],
+   "Item_B02E42": [
+    -0.165,
+    1.243,
+    0.0
+   ],
+   "Item_CEB286": [
+    -1.09,
+    1.43,
+    -0.839
+   ],
+   "Item_EEB242_Metal": [
+    -0.235,
+    1.606,
+    0.0
+   ],
+   "Item_FFF4BE_Neon": [
+    -1.12,
+    2.1,
+    -0.35
+   ],
+   "Item_FFFEF8": [
+    -0.111,
+    0.403,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.499,
+   -0.05,
+   -1.28
+  ],
+  "max": [
+   1.047,
+   2.813,
+   1.28
+  ],
+  "center": [
+   -0.226,
+   1.382,
+   0.0
+  ],
+  "size": [
+   2.546,
+   2.863,
+   2.56
+  ],
+  "longest": 2.863,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 354,
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "CristaleiraVelha",
+  "triangles": 595,
+  "limit": 600,
+  "parts": [
+   "Azul_40629C",
+   "Creme2_CEB286",
+   "Creme_EEDAB4",
+   "Musgo2_46583E",
+   "Musgo_62764E",
+   "Nogueira3_643A2C",
+   "Nogueira_C47C48",
+   "Olho_FFFEF8",
+   "Ouro_EEB242",
+   "Pivot",
+   "Rato_9690A0",
+   "Rosa_EC928C",
+   "Tinta_22202E",
+   "Vidro_D8EEF4_Glass",
+   "Vinho2_742036"
+  ],
+  "part_centers": {
+   "Azul_40629C": [
+    -0.571,
+    5.802,
+    0.021
+   ],
+   "Creme2_CEB286": [
+    -1.9,
+    6.0,
+    -0.96
+   ],
+   "Creme_EEDAB4": [
+    0.139,
+    5.58,
+    0.1
+   ],
+   "Musgo2_46583E": [
+    -0.0,
+    3.7,
+    0.095
+   ],
+   "Musgo_62764E": [
+    -0.0,
+    4.5,
+    0.075
+   ],
+   "Nogueira3_643A2C": [
+    0.0,
+    5.19,
+    0.175
+   ],
+   "Nogueira_C47C48": [
+    0.0,
+    5.02,
+    0.25
+   ],
+   "Olho_FFFEF8": [
+    0.0,
+    8.36,
+    -0.627
+   ],
+   "Ouro_EEB242": [
+    0.0,
+    4.95,
+    -1.057
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rato_9690A0": [
+    1.797,
+    4.522,
+    -0.221
+   ],
+   "Rosa_EC928C": [
+    1.793,
+    4.676,
+    -0.391
+   ],
+   "Tinta_22202E": [
+    -0.2,
+    6.321,
+    -0.5
+   ],
+   "Vidro_D8EEF4_Glass": [
+    0.006,
+    5.021,
+    -0.895
+   ],
+   "Vinho2_742036": [
+    1.62,
+    3.96,
+    0.1
+   ]
+  },
+  "min": [
+   -3.71,
+   -0.05,
+   -1.49
+  ],
+  "max": [
+   3.71,
+   8.522,
+   1.65
+  ],
+  "center": [
+   -0.0,
+   4.236,
+   0.08
+  ],
+  "size": [
+   7.42,
+   8.572,
+   3.14
+  ],
+  "longest": 8.572,
+  "pivot": true,
+  "drawn": 599,
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "FachadaAntiquario",
+  "triangles": 2655,
+  "limit": 3000,
+  "parts": [
+   "ContornoEn_B4762C",
+   "ContornoPt_B4762C",
+   "Creme2_CEB286",
+   "Creme_EEDAB4",
+   "Nogueira2_965A38",
+   "Nogueira3_643A2C",
+   "NomeEn_FFF0C0",
+   "NomePt_FFF0C0",
+   "Olho_FFFEF8",
+   "Ouro2_B4762C",
+   "Ouro_EEB242",
+   "Parede_C47C48",
+   "Pivot",
+   "Rato_9690A0",
+   "Rosa_EC928C",
+   "Tinta_22202E",
+   "Vidro_B0E2F8_Glass",
+   "Vinho2_742036",
+   "Vinho_B02E42"
+  ],
+  "part_centers": {
+   "ContornoEn_B4762C": [
+    0.005,
+    11.681,
+    -3.09
+   ],
+   "ContornoPt_B4762C": [
+    0.014,
+    11.684,
+    -3.09
+   ],
+   "Creme2_CEB286": [
+    14.9,
+    4.6,
+    -0.12
+   ],
+   "Creme_EEDAB4": [
+    -10.922,
+    2.426,
+    -1.319
+   ],
+   "Nogueira2_965A38": [
+    0.0,
+    6.775,
+    -0.52
+   ],
+   "Nogueira3_643A2C": [
+    0.0,
+    1.12,
+    -0.98
+   ],
+   "NomeEn_FFF0C0": [
+    0.003,
+    11.684,
+    -3.2
+   ],
+   "NomePt_FFF0C0": [
+    0.013,
+    11.684,
+    -3.2
+   ],
+   "Olho_FFFEF8": [
+    -10.724,
+    2.891,
+    -1.485
+   ],
+   "Ouro2_B4762C": [
+    0.0,
+    9.75,
+    -1.16
+   ],
+   "Ouro_EEB242": [
+    0.0,
+    6.49,
+    -1.36
+   ],
+   "Parede_C47C48": [
+    0.0,
+    6.45,
+    -0.51
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rato_9690A0": [
+    -10.391,
+    2.662,
+    -1.125
+   ],
+   "Rosa_EC928C": [
+    -10.448,
+    3.249,
+    -1.27
+   ],
+   "Tinta_22202E": [
+    2.375,
+    3.6,
+    -0.953
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ],
+   "Vinho2_742036": [
+    0.0,
+    11.68,
+    -1.78
+   ],
+   "Vinho_B02E42": [
+    0.0,
+    11.576,
+    -1.985
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.42
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.41
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.02
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 2719,
+  "languages": {
+   "En": 376,
+   "Pt": 432
+  },
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "MesaoAntiquario",
+  "triangles": 1163,
+  "limit": 1300,
+  "parts": [
+   "Creme2_CEB286",
+   "Creme_EEDAB4",
+   "Globo_FFEECE_Glass",
+   "Lampada_FFD684_Neon",
+   "Nogueira2_965A38",
+   "Nogueira3_643A2C",
+   "Nogueira_C47C48",
+   "Olho_FFFEF8",
+   "Ouro_EEB242",
+   "Pivot",
+   "Rato_9690A0",
+   "Rosa_EC928C",
+   "Tinta_22202E",
+   "Vidro_D8EEF4_Glass",
+   "Vinho2_742036",
+   "Vinho_B02E42"
+  ],
+  "part_centers": {
+   "Creme2_CEB286": [
+    2.35,
+    1.6,
+    13.29
+   ],
+   "Creme_EEDAB4": [
+    -0.522,
+    2.393,
+    14.665
+   ],
+   "Globo_FFEECE_Glass": [
+    3.85,
+    5.0,
+    14.9
+   ],
+   "Lampada_FFD684_Neon": [
+    0.315,
+    3.428,
+    14.189
+   ],
+   "Nogueira2_965A38": [
+    0.0,
+    2.06,
+    14.9
+   ],
+   "Nogueira3_643A2C": [
+    0.0,
+    0.608,
+    14.755
+   ],
+   "Nogueira_C47C48": [
+    0.0,
+    1.445,
+    14.9
+   ],
+   "Olho_FFFEF8": [
+    -2.106,
+    1.88,
+    13.254
+   ],
+   "Ouro_EEB242": [
+    0.06,
+    3.19,
+    14.467
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rato_9690A0": [
+    -2.1,
+    1.903,
+    13.288
+   ],
+   "Rosa_EC928C": [
+    -2.1,
+    2.145,
+    13.286
+   ],
+   "Tinta_22202E": [
+    0.065,
+    2.735,
+    14.075
+   ],
+   "Vidro_D8EEF4_Glass": [
+    -2.2,
+    1.68,
+    13.21
+   ],
+   "Vinho2_742036": [
+    -2.2,
+    1.68,
+    13.26
+   ],
+   "Vinho_B02E42": [
+    0.273,
+    2.48,
+    14.098
+   ]
+  },
+  "min": [
+   -4.9,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   4.91,
+   5.76,
+   16.64
+  ],
+  "center": [
+   0.005,
+   2.855,
+   8.295
+  ],
+  "size": [
+   9.81,
+   5.81,
+   16.69
+  ],
+  "longest": 16.69,
+  "pivot": true,
+  "drawn": 1240,
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "PianoVelho",
+  "triangles": 588,
+  "limit": 600,
+  "parts": [
+   "Creme_EEDAB4",
+   "Globo_FFEECE_Glass",
+   "Lampada_FFD684_Neon",
+   "Nogueira2_965A38",
+   "Nogueira3_643A2C",
+   "Olho_FFFEF8",
+   "Ouro_EEB242",
+   "Pivot",
+   "Rosa_EC928C",
+   "Tinta_22202E",
+   "Vinho2_742036"
+  ],
+  "part_centers": {
+   "Creme_EEDAB4": [
+    -0.04,
+    4.343,
+    -1.068
+   ],
+   "Globo_FFEECE_Glass": [
+    0.0,
+    5.415,
+    -0.92
+   ],
+   "Lampada_FFD684_Neon": [
+    0.0,
+    5.28,
+    -0.92
+   ],
+   "Nogueira2_965A38": [
+    0.0,
+    2.16,
+    -1.015
+   ],
+   "Nogueira3_643A2C": [
+    0.0,
+    3.15,
+    0.075
+   ],
+   "Olho_FFFEF8": [
+    -1.206,
+    3.3,
+    -0.4
+   ],
+   "Ouro_EEB242": [
+    0.0,
+    3.965,
+    -0.946
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rosa_EC928C": [
+    -1.226,
+    2.513,
+    -1.3
+   ],
+   "Tinta_22202E": [
+    0.0,
+    4.379,
+    -0.79
+   ],
+   "Vinho2_742036": [
+    0.0,
+    3.395,
+    -1.09
+   ]
+  },
+  "min": [
+   -4.0,
+   -0.05,
+   -2.121
+  ],
+  "max": [
+   4.0,
+   6.3,
+   2.15
+  ],
+  "center": [
+   0.0,
+   3.125,
+   0.015
+  ],
+  "size": [
+   8.0,
+   6.35,
+   4.271
+  ],
+  "longest": 8.0,
+  "pivot": true,
+  "drawn": 590,
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "QuadroCapivara",
+  "triangles": 340,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_46583E",
+   "Item_78462E",
+   "Item_965A38",
+   "Item_AA683E",
+   "Item_B02E42",
+   "Item_B4762C",
+   "Item_C47C48",
+   "Item_CEB286",
+   "Item_EEB242",
+   "Item_EEDAB4",
+   "Item_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    0.0,
+    1.745,
+    0.037
+   ],
+   "Item_46583E": [
+    0.0,
+    1.427,
+    -0.08
+   ],
+   "Item_78462E": [
+    0.0,
+    1.181,
+    -0.234
+   ],
+   "Item_965A38": [
+    0.0,
+    1.298,
+    0.0
+   ],
+   "Item_AA683E": [
+    0.0,
+    1.413,
+    -0.196
+   ],
+   "Item_B02E42": [
+    0.0,
+    0.833,
+    -0.15
+   ],
+   "Item_B4762C": [
+    0.0,
+    1.417,
+    -0.043
+   ],
+   "Item_C47C48": [
+    0.0,
+    1.306,
+    0.161
+   ],
+   "Item_CEB286": [
+    0.0,
+    1.408,
+    0.139
+   ],
+   "Item_EEB242": [
+    0.0,
+    1.432,
+    -0.165
+   ],
+   "Item_EEDAB4": [
+    0.02,
+    0.984,
+    -0.181
+   ],
+   "Item_FFFEF8": [
+    -0.01,
+    1.652,
+    -0.132
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.305,
+   -0.05,
+   -0.374
+  ],
+  "max": [
+   1.305,
+   2.832,
+   0.325
+  ],
+  "center": [
+   0.0,
+   1.391,
+   -0.025
+  ],
+  "size": [
+   2.609,
+   2.882,
+   0.699
+  ],
+  "longest": 2.882,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 340,
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "SalaAntiquario",
+  "triangles": 4792,
+  "limit": 4800,
+  "parts": [
+   "Azul_40629C",
+   "Creme2_CEB286",
+   "Creme_EEDAB4",
+   "Globo_FFEECE_Glass",
+   "Lampada_FFD684_Neon",
+   "Mascara_22202E",
+   "Musgo_62764E",
+   "Nogueira2_965A38",
+   "Nogueira3_643A2C",
+   "Nogueira_C47C48",
+   "Olho_FFFEF8",
+   "Ouro2_B4762C",
+   "Ouro_EEB242",
+   "Papel2_98424E",
+   "Papel_802E3E",
+   "Pivot",
+   "Rato_9690A0",
+   "Rosa_EC928C",
+   "Vinho2_742036",
+   "Vinho_B02E42"
+  ],
+  "part_centers": {
+   "Azul_40629C": [
+    0.02,
+    5.613,
+    14.795
+   ],
+   "Creme2_CEB286": [
+    0.0,
+    5.356,
+    10.036
+   ],
+   "Creme_EEDAB4": [
+    -0.136,
+    5.327,
+    15.209
+   ],
+   "Globo_FFEECE_Glass": [
+    -0.037,
+    11.267,
+    12.571
+   ],
+   "Lampada_FFD684_Neon": [
+    -0.062,
+    11.108,
+    12.561
+   ],
+   "Mascara_22202E": [
+    -0.003,
+    4.926,
+    14.593
+   ],
+   "Musgo_62764E": [
+    0.077,
+    5.165,
+    16.858
+   ],
+   "Nogueira2_965A38": [
+    0.0,
+    6.0,
+    13.6
+   ],
+   "Nogueira3_643A2C": [
+    0.0,
+    5.269,
+    13.8
+   ],
+   "Nogueira_C47C48": [
+    0.0,
+    5.98,
+    13.8
+   ],
+   "Olho_FFFEF8": [
+    -0.003,
+    5.248,
+    14.575
+   ],
+   "Ouro2_B4762C": [
+    0.0,
+    5.97,
+    13.814
+   ],
+   "Ouro_EEB242": [
+    0.0,
+    5.845,
+    14.94
+   ],
+   "Papel2_98424E": [
+    0.0,
+    8.01,
+    14.14
+   ],
+   "Papel_802E3E": [
+    0.0,
+    6.0,
+    13.8
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rato_9690A0": [
+    0.0,
+    7.441,
+    12.165
+   ],
+   "Rosa_EC928C": [
+    0.0,
+    8.916,
+    14.341
+   ],
+   "Vinho2_742036": [
+    -0.0,
+    6.125,
+    25.6
+   ],
+   "Vinho_B02E42": [
+    0.085,
+    5.397,
+    14.5
+   ]
+  },
+  "min": [
+   -17.013,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   17.0,
+   12.073,
+   27.08
+  ],
+  "center": [
+   -0.006,
+   6.012,
+   13.515
+  ],
+  "size": [
+   34.013,
+   12.123,
+   27.13
+  ],
+  "longest": 34.013,
+  "pivot": true,
+  "drawn": 4952,
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "TelhadoAntiquario",
+  "triangles": 1489,
+  "limit": 1500,
+  "parts": [
+   "Creme_EEDAB4",
+   "Disco_22202E",
+   "Disco_9690A0",
+   "Disco_B02E42",
+   "Disco_EC928C",
+   "Disco_EEB242",
+   "Disco_FFFEF8",
+   "Nogueira2_965A38",
+   "Nogueira3_643A2C",
+   "Nogueira_C47C48",
+   "Ouro2_B4762C",
+   "Ouro_EEB242",
+   "Pivot",
+   "Tinta_22202E",
+   "Vinho_B02E42"
+  ],
+  "part_centers": {
+   "Creme_EEDAB4": [
+    3.125,
+    0.895,
+    -0.875
+   ],
+   "Disco_22202E": [
+    2.9,
+    5.903,
+    -1.3
+   ],
+   "Disco_9690A0": [
+    1.41,
+    6.494,
+    -0.69
+   ],
+   "Disco_B02E42": [
+    2.861,
+    5.18,
+    -1.3
+   ],
+   "Disco_EC928C": [
+    0.613,
+    6.661,
+    -0.553
+   ],
+   "Disco_EEB242": [
+    2.884,
+    5.595,
+    -1.3
+   ],
+   "Disco_FFFEF8": [
+    1.701,
+    6.76,
+    -1.044
+   ],
+   "Nogueira2_965A38": [
+    3.2,
+    2.425,
+    -0.8
+   ],
+   "Nogueira3_643A2C": [
+    1.35,
+    3.34,
+    -2.05
+   ],
+   "Nogueira_C47C48": [
+    3.2,
+    3.35,
+    -0.8
+   ],
+   "Ouro2_B4762C": [
+    2.209,
+    3.442,
+    -0.9
+   ],
+   "Ouro_EEB242": [
+    0.212,
+    8.972,
+    -3.291
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tinta_22202E": [
+    -0.157,
+    9.33,
+    -2.757
+   ],
+   "Vinho_B02E42": [
+    1.333,
+    7.277,
+    -2.815
+   ]
+  },
+  "min": [
+   -6.721,
+   -0.05,
+   -9.321
+  ],
+  "max": [
+   9.5,
+   15.123,
+   3.8
+  ],
+  "center": [
+   1.389,
+   7.537,
+   -2.761
+  ],
+  "size": [
+   16.221,
+   15.173,
+   13.121
+  ],
+  "longest": 16.221,
+  "pivot": true,
+  "spin_axes": {
+   "Disco": {
+    "point": [
+     2.9,
+     5.12,
+     -1.3
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1514,
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "VasoRachado",
+  "triangles": 343,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_40629C",
+   "Item_62764E",
+   "Item_B02E42",
+   "Item_CEB286",
+   "Item_EC928C",
+   "Item_EEB242",
+   "Item_EEDAB4",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    -0.114,
+    1.294,
+    0.03
+   ],
+   "Item_40629C": [
+    -0.035,
+    1.004,
+    0.0
+   ],
+   "Item_62764E": [
+    0.325,
+    2.374,
+    -0.177
+   ],
+   "Item_B02E42": [
+    0.728,
+    2.213,
+    -0.266
+   ],
+   "Item_CEB286": [
+    -0.808,
+    1.22,
+    0.025
+   ],
+   "Item_EC928C": [
+    0.675,
+    1.422,
+    -0.703
+   ],
+   "Item_EEB242": [
+    -0.048,
+    0.908,
+    0.0
+   ],
+   "Item_EEDAB4": [
+    -0.079,
+    1.182,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.175,
+   -0.05,
+   -1.172
+  ],
+  "max": [
+   1.054,
+   2.82,
+   1.172
+  ],
+  "center": [
+   -0.06,
+   1.385,
+   0.0
+  ],
+  "size": [
+   2.229,
+   2.87,
+   2.345
+  ],
+  "longest": 2.87,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 344,
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "VivoAntiquario",
+  "triangles": 695,
+  "limit": 700,
+  "parts": [
+   "Bailarina_22202E",
+   "Bailarina_78462E",
+   "Bailarina_AA683E",
+   "Bailarina_EC928C",
+   "Bailarina_EEB242",
+   "Bailarina_EEDAB4",
+   "Bailarina_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Bailarina_22202E": [
+    0.021,
+    9.935,
+    25.031
+   ],
+   "Bailarina_78462E": [
+    0.066,
+    10.033,
+    24.969
+   ],
+   "Bailarina_AA683E": [
+    -0.012,
+    9.175,
+    25.113
+   ],
+   "Bailarina_EC928C": [
+    0.0,
+    8.315,
+    25.4
+   ],
+   "Bailarina_EEB242": [
+    -0.019,
+    8.704,
+    25.4
+   ],
+   "Bailarina_EEDAB4": [
+    0.0,
+    8.314,
+    25.4
+   ],
+   "Bailarina_FFFEF8": [
+    0.034,
+    9.94,
+    24.92
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.36,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   1.36,
+   10.839,
+   26.739
+  ],
+  "center": [
+   0.0,
+   5.395,
+   13.345
+  ],
+  "size": [
+   2.72,
+   10.889,
+   26.789
+  ],
+  "longest": 26.789,
+  "pivot": true,
+  "spin_axes": {
+   "Bailarina": {
+    "point": [
+     0.0,
+     8.0,
+     25.4
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 705,
+  "script": "LojaAntiquario.py"
+ },
+ {
+  "name": "AtdAntiquario",
+  "triangles": 1496,
+  "limit": 1500,
+  "parts": [
+   "HandRCabo_78462E",
+   "HandRDedos_FAC8A4",
+   "HandREspanador_228E94",
+   "HandRPena_E2A83E",
+   "HandRVirola_FFC84A",
+   "HeadAro_FFC84A",
+   "HeadBigode_CC622C",
+   "HeadBoca_681C2C",
+   "HeadCartola_2C4642",
+   "HeadNariz_EC8068",
+   "HeadOlhao_FCFCFC",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_F8CAA6",
+   "HeadPupila_16121A",
+   "HeadPupilao_322838",
+   "HeadRatoMascara_28202C",
+   "HeadRatoOlho_FFFEF6",
+   "HeadRato_9690A0",
+   "HeadRemendo_E2A83E",
+   "Pivot",
+   "TorsoGola_E2A83E",
+   "TorsoRoupao_92263A"
+  ],
+  "part_centers": {
+   "HandRCabo_78462E": [
+    0.99,
+    1.66,
+    0.024
+   ],
+   "HandRDedos_FAC8A4": [
+    0.985,
+    1.576,
+    0.0
+   ],
+   "HandREspanador_228E94": [
+    0.99,
+    1.613,
+    -0.864
+   ],
+   "HandRPena_E2A83E": [
+    0.96,
+    1.664,
+    -1.129
+   ],
+   "HandRVirola_FFC84A": [
+    0.99,
+    1.669,
+    -0.5
+   ],
+   "HeadAro_FFC84A": [
+    -0.426,
+    4.268,
+    -0.503
+   ],
+   "HeadBigode_CC622C": [
+    0.0,
+    4.176,
+    -0.102
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.59,
+    -0.461
+   ],
+   "HeadCartola_2C4642": [
+    0.04,
+    5.695,
+    0.054
+   ],
+   "HeadNariz_EC8068": [
+    0.332,
+    5.151,
+    -0.399
+   ],
+   "HeadOlhao_FCFCFC": [
+    -0.27,
+    4.28,
+    -1.009
+   ],
+   "HeadOlho_FCFAF4": [
+    -0.013,
+    4.28,
+    -0.722
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.007,
+    4.309,
+    -0.826
+   ],
+   "HeadPisca_F8CAA6": [
+    0.007,
+    4.28,
+    -0.734
+   ],
+   "HeadPupila_16121A": [
+    -0.01,
+    4.25,
+    -0.813
+   ],
+   "HeadPupilao_322838": [
+    -0.24,
+    4.24,
+    -1.073
+   ],
+   "HeadRatoMascara_28202C": [
+    0.345,
+    5.826,
+    0.18
+   ],
+   "HeadRatoOlho_FFFEF6": [
+    0.469,
+    6.07,
+    -0.248
+   ],
+   "HeadRato_9690A0": [
+    0.391,
+    6.021,
+    -0.047
+   ],
+   "HeadRemendo_E2A83E": [
+    0.024,
+    5.085,
+    0.063
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoGola_E2A83E": [
+    0.0,
+    2.935,
+    -0.095
+   ],
+   "TorsoRoupao_92263A": [
+    0.0,
+    2.76,
+    -0.013
+   ]
+  },
+  "min": [
+   -1.122,
+   -0.05,
+   -1.661
+  ],
+  "max": [
+   1.888,
+   6.951,
+   1.219
+  ],
+  "center": [
+   0.383,
+   3.451,
+   -0.221
+  ],
+  "size": [
+   3.01,
+   7.001,
+   2.881
+  ],
+  "longest": 7.001,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1496,
+  "script": "AtendentesNovosC.py"
+ },
+ {
+  "name": "AtdCambio",
+  "triangles": 1481,
+  "limit": 1500,
+  "parts": [
+   "ArmLLiga_CE343A",
+   "ArmRLiga_CE343A",
+   "HandLCinta_FFC43E",
+   "HandLDedos_F4C4A0",
+   "HandLMaco_96D69E",
+   "HandLNota_9CDCA4",
+   "HandRDedo_F4C4A0",
+   "HeadBoca_681C2C",
+   "HeadCabelo_3A2E38",
+   "HeadDente_FFC43E",
+   "HeadNariz_EE866E",
+   "HeadOculos_28202C",
+   "HeadOlho_FCFAF4",
+   "HeadOrelha_F8C8A4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_F6C6A2",
+   "HeadPupila_16121A",
+   "HeadViseira_269E68",
+   "Pivot",
+   "TorsoColete_1C604A",
+   "TorsoGancho_BEC8D6",
+   "TorsoGravata_CE343A",
+   "TorsoMoeda_FFC43E"
+  ],
+  "part_centers": {
+   "ArmLLiga_CE343A": [
+    -0.905,
+    2.72,
+    0.0
+   ],
+   "ArmRLiga_CE343A": [
+    0.905,
+    2.72,
+    0.0
+   ],
+   "HandLCinta_FFC43E": [
+    -0.931,
+    1.66,
+    -0.26
+   ],
+   "HandLDedos_F4C4A0": [
+    -0.985,
+    1.579,
+    0.0
+   ],
+   "HandLMaco_96D69E": [
+    -0.936,
+    1.65,
+    -0.396
+   ],
+   "HandLNota_9CDCA4": [
+    -0.979,
+    1.515,
+    -1.19
+   ],
+   "HandRDedo_F4C4A0": [
+    0.99,
+    1.441,
+    -0.125
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.642,
+    -0.499
+   ],
+   "HeadCabelo_3A2E38": [
+    0.0,
+    4.393,
+    -0.043
+   ],
+   "HeadDente_FFC43E": [
+    -0.08,
+    3.66,
+    -0.568
+   ],
+   "HeadNariz_EE866E": [
+    -0.006,
+    4.088,
+    -0.889
+   ],
+   "HeadOculos_28202C": [
+    0.0,
+    4.22,
+    -0.462
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.22,
+    -0.7
+   ],
+   "HeadOrelha_F8C8A4": [
+    0.0,
+    4.16,
+    -0.004
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.005,
+    4.25,
+    -0.834
+   ],
+   "HeadPisca_F6C6A2": [
+    0.009,
+    4.22,
+    -0.696
+   ],
+   "HeadPupila_16121A": [
+    0.0,
+    4.2,
+    -0.852
+   ],
+   "HeadViseira_269E68": [
+    0.0,
+    4.587,
+    -0.286
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoColete_1C604A": [
+    0.0,
+    2.76,
+    -0.014
+   ],
+   "TorsoGancho_BEC8D6": [
+    -0.42,
+    2.906,
+    -0.585
+   ],
+   "TorsoGravata_CE343A": [
+    0.0,
+    2.778,
+    -0.481
+   ],
+   "TorsoMoeda_FFC43E": [
+    -0.21,
+    2.681,
+    -0.515
+   ]
+  },
+  "min": [
+   -1.376,
+   -0.05,
+   -1.758
+  ],
+  "max": [
+   1.253,
+   5.031,
+   0.787
+  ],
+  "center": [
+   -0.061,
+   2.491,
+   -0.486
+  ],
+  "size": [
+   2.629,
+   5.081,
+   2.545
+  ],
+  "longest": 5.081,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1481,
+  "script": "AtendentesNovosC.py"
  }
 ]

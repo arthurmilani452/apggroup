@@ -168,6 +168,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "VeiculosB",
            # ---- as lojas novas (pacote 28): cada uma com o telhado, a fachada, a sala, o balcão, o que se mexe, os dois móveis e os três itens
            "LojaPetShop", "LojaSurf",
+           # ---- TREM VELHO (antiquário) e MOEDA FORTE (câmbio), e os atendentes das duas
+           "LojaAntiquario", "LojaCambio", "AtendentesNovosC",
            # e quem atende nelas
            "AtendentesNovos",
            # os mini-jogos da esteira: o quadro dos seis botões e as coisas do cofre-porco, dos bueiros, do guindaste e do feixe
