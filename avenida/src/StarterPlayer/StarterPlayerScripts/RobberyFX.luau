@@ -404,11 +404,23 @@ local function open(target: Target, now: number): Show?
 	return show
 end
 
--- a cena tem de acabar agora?
-local function broken(show: Show, now: number): boolean
+local LET = Config.RobHands.Out -- soltou: em quanto tempo o corpo volta
+
+-- quem segura já soltou, e o servidor ainda não tirou o HeldBy (perto do fim ele espera pelo estouro)
+local function quit(target: Target): boolean
+	local who = Players:GetPlayerByUserId(target.holder)
+	local prompt = promptOf(target)
+	return if who == localPlayer then RobHands.Let(prompt) else who ~= nil and RobHands.Quit(who, prompt, target.since)
+end
+
+-- a cena tem de acabar agora? (e em quanto tempo, se não for o de sempre)
+local function broken(show: Show, now: number): (boolean, number?)
 	local stage = show.stage
 	if stage.character:GetAttribute("Knocked") == true or show.humanoid.Health <= 0 then
 		return true
+	end
+	if not stage.mine and show.target.show == show and RobHands.Quit(show.who, promptOf(show.target), show.target.since) then
+		return true, LET
 	end
 	if stage.finished and now - stage.finished > C.Proof and (tonumber(stage.character:GetAttribute("Carrying")) or 0) <= 0 then
 		return true -- soltou no último instante: não levou nada
@@ -422,8 +434,11 @@ end
 
 local function stepShow(show: Show, now: number): boolean
 	local stage = show.stage
-	if not stage.leaving and broken(show, now) then
-		RobStage.Leave(stage, now)
+	if not stage.leaving then
+		local ended, time = broken(show, now)
+		if ended then
+			RobStage.Leave(stage, now, time)
+		end
 	end
 	if stage.mine then
 		RobberyScene.Step(stage)
@@ -459,8 +474,8 @@ local function step(dt: number)
 	for _, target in targets do
 		local s = sessions[target]
 		local live = target.holder ~= 0 and target.inst.Parent ~= nil and target.at.Parent ~= nil
-		if live and not target.show and target.holder == localPlayer.UserId and RobHands.Let(promptOf(target)) then
-			live = false -- eu já soltei: o servidor é que ainda não soube
+		if live and not target.show and quit(target) then
+			live = false
 		end
 		if live and eye and (target.at.Position - eye).Magnitude <= Config.Sounds.MaxDistance then
 			local waiting = false
@@ -518,7 +533,7 @@ local function onHeld(target: Target)
 			if stage.mine and prompt then
 				RobberyScene.Lost(stage, prompt)
 			end
-			RobStage.Leave(stage, now)
+			RobStage.Leave(stage, now, if stage.mine then nil else LET)
 		end
 	end
 	stop(target) -- o segurar de antes acabou: tudo volta (o novo, se houver, começa no próximo quadro)
@@ -610,8 +625,6 @@ end
 ---------------------------------------------------------------------
 -- O dedo (RobHands)
 ---------------------------------------------------------------------
-
-local LET = Config.RobHands.Out
 
 local function targetOf(prompt: ProximityPrompt): Target?
 	for _, target in targets do

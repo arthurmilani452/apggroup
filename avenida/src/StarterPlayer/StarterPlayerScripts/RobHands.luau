@@ -3,7 +3,7 @@
 	na tela dele e na de quem está perto. Vale para TODO ProximityPrompt que se segura: os gestos são o Shared/RobGestures, e um lugar novo ganha o de sempre.
 	De onde vem o dedo:
 	  • o meu: o ProximityPromptService avisa nesta tela no mesmo instante. O gesto não espera o servidor, nem pergunta se ele deixa;
-	  • o dos outros: o servidor escreve em cada jogador o botão e a hora em que ele começou (o ObjectValue "Hands", Game/Hands);
+	  • o dos outros: o servidor escreve em cada jogador o botão, a hora em que ele começou e se foi até o fim (o ObjectValue "Hands", Game/Hands);
 	  • a vitrine do Lendário não se segura (quem está no desafio é o HeldBy dela): o RobberyFX avisa por aqui (Drive e Drop).
 	O gesto não prende ninguém. Parado, o corpo DESENHADO chega perto da coisa e as mãos encostam nela (a HumanoidRootPart fica onde está, como na cena do
 	RobStage; a minha fica presa só enquanto o corpo está fora do lugar). Andando, no ar, sentado ou no skate, as pernas ficam com quem já mexia nelas e só o
@@ -20,6 +20,8 @@
 	  • RobHands.Yield(boneco)             uma cena vai começar neste corpo: devolve tudo já
 	  • RobHands.Drive(jogador, botão, desde), RobHands.Drop(jogador, botão)      um segurar que não vem de um dedo
 	  • RobHands.Of(jogador) -> botão?     o que ele está segurando
+	  • RobHands.Quit(jogador, botão, desde) -> boolean     outra pessoa soltou este botão antes do fim, neste segurar que começou em `desde` (é o servidor
+	                                       quem diz; o HeldBy dela pode demorar mais)
 ]]
 
 local Players = game:GetService("Players")
@@ -64,10 +66,10 @@ type Grip = {
 local hooks: Hooks = {}
 local grips: { [Player]: Grip } = {}
 local fading: { RobStage.Stage } = {} -- os que já acabaram, saindo
-local seen: { [Player]: { value: any, at: any } } = {} -- o que o servidor já disse de cada um
+local seen: { [Player]: { value: any, at: any, prompt: any, since: number } } = {} -- o que o servidor já disse de cada um: o último botão, e desde quando
 local let: ProximityPrompt? = nil
 local focused = false -- os outros botões estão desligados por nossa causa
-local SURE = 0.04 -- o soltar e o estouro chegam no mesmo quadro, em qualquer ordem: o quanto se espera pelo segundo (s)
+local SURE = 0.04 -- o soltar e o estouro chegam no mesmo quadro, em qualquer ordem: o quanto se espera pelo segundo (s). Os dos outros vêm juntos: metade
 local params: RaycastParams? = nil
 
 local function flat(v: Vector3): Vector3?
@@ -256,7 +258,7 @@ local function rest(grip: Grip, now: number, hard: boolean?)
 	pin(grip, nil)
 	unspin(grip)
 	if grip.mine and grip.of then
-		grip.of:SetAttribute("HandsBusy", false)
+		grip.of:SetAttribute("AtWork", false)
 	end
 	local stage, clip = grip.stage, grip.clip
 	grip.stage, grip.clip, grip.of = nil, nil, nil
@@ -300,7 +302,7 @@ local function draw(grip: Grip, character: Model, root: BasePart, humanoid: Huma
 			end
 			grip.stage, grip.clip = stage, nil
 			if grip.mine then
-				character:SetAttribute("HandsBusy", true) -- (a lanterna de quem invade uma casa passa para a boca: HomeInside)
+				character:SetAttribute("AtWork", true) -- (a lanterna de quem invade uma casa passa para a boca: HomeInside)
 			end
 			return
 		end
@@ -311,10 +313,12 @@ end
 
 -- um quadro de um segurar; false = acabou
 local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
-	if grip.done and not grip.sure and now - grip.done > SURE then -- soltou na última hora: não completou
-		let = grip.prompt
-		if hooks.Ended then
-			hooks.Ended(grip.prompt, false)
+	if grip.done and not grip.sure and now - grip.done > (if grip.mine then SURE else SURE / 2) then -- soltou na última hora: não completou
+		if grip.mine then
+			let = grip.prompt
+			if hooks.Ended then
+				hooks.Ended(grip.prompt, false)
+			end
 		end
 		return false
 	end
@@ -340,7 +344,7 @@ local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
 		return open
 	end
 	local covered = hooks.Covered ~= nil and hooks.Covered(character)
-	local far = not grip.mine and eye ~= nil and (root.Position - eye).Magnitude > R.Far
+	local far = not grip.mine and eye ~= nil and (root.Position - eye).Magnitude > (if localPlayer:GetAttribute("LowGfx") == true then R.FarLow else R.Far)
 	if covered or far or character:GetAttribute("Knocked") == true or humanoid.Health <= 0 then
 		if grip.stage or grip.clip then
 			rest(grip, now)
@@ -411,7 +415,7 @@ local function begin(who: Player, prompt: ProximityPrompt, since: number, driven
 	grips[who] = {
 		who = who, prompt = prompt, key = key, act = RobGestures.For(key, item and item:GetAttribute("Rarity")), mine = mine, driven = driven == true,
 		since = since, hold = if prompt.HoldDuration > 0 then prompt.HoldDuration else Config.Hacker.Session,
-		before = carrying(who.Character), done = nil, proud = false, sure = not mine or driven == true, stage = nil, clip = nil, of = nil, retry = 0,
+		before = carrying(who.Character), done = nil, proud = false, sure = driven == true, stage = nil, clip = nil, of = nil, retry = 0,
 		box = box or CFrame.identity, size = size, from = nil, spot = Vector3.zero, offset = Vector3.zero, extra = 0, walk = 0, turn = 0, near = 0, pinned = nil,
 		wheel = nil, spun = 0, hand = nil,
 	}
@@ -478,12 +482,14 @@ local function listen(who: Player, now: number)
 		return
 	end
 	local value, at = slot.Value, slot:GetAttribute("At")
-	local last = seen[who]
+	local last, grip = seen[who], grips[who]
+	if grip and grip.done and at ~= nil and slot:GetAttribute("Fired") == at then
+		grip.sure = true
+	end
 	if last and last.value == value and last.at == at then
 		return
 	end
-	seen[who] = { value = value, at = at }
-	local grip = grips[who]
+	seen[who] = { value = value, at = at, prompt = value or (last and last.prompt), since = now }
 	if value and value:IsA("ProximityPrompt") then
 		local age = if type(at) == "number" then math.clamp(workspace:GetServerTimeNow() - at, 0, 5) else 0
 		if last and last.value == value and last.at == nil and grip then
@@ -492,7 +498,9 @@ local function listen(who: Player, now: number)
 			begin(who, value, now - age)
 		end
 	elseif grip and not grip.driven then
-		over(who, grip.prompt, now - grip.since >= grip.hold - 0.15)
+		local fired = at ~= nil and slot:GetAttribute("Fired") == at
+		over(who, grip.prompt, fired or now - grip.since >= grip.hold - math.min(0.15, grip.hold * 0.2))
+		grip.sure = fired
 	end
 end
 
@@ -503,6 +511,14 @@ end
 
 function RobHands.Let(prompt: ProximityPrompt?): boolean
 	return prompt ~= nil and let == prompt
+end
+
+function RobHands.Quit(who: Player, prompt: ProximityPrompt?, from: number): boolean
+	local slot, last = who:FindFirstChild("Hands"), seen[who]
+	if not (slot and last) or last.value ~= nil or last.prompt ~= prompt or last.since < from or os.clock() - last.since <= SURE / 2 then
+		return false
+	end
+	return slot:GetAttribute("Fired") ~= slot:GetAttribute("At")
 end
 
 function RobHands.Yield(character: Model)

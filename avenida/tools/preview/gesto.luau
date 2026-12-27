@@ -158,7 +158,7 @@ local function film(place: any): { any }
 			local turned = axle:ToObjectSpace(wheel.CFrame).RightVector
 			f.roda = math.floor(math.deg(math.atan2(turned.Y, turned.X)) * 10 + 0.5) / 10
 		end
-		f.mao = thief.Character:GetAttribute("HandsBusy") == true
+		f.mao = thief.Character:GetAttribute("AtWork") == true
 		local folder = made.FX.Folder()
 		for _, one in folder:GetChildren() do
 			local name = string.match(one.Name, "^Modelo_(.+)")

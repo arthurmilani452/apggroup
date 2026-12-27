@@ -14,6 +14,7 @@
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo, que escreve nelas depois
 	  • BodyAnim.Pose(character, joints?, weight?)      o corpo inteiro vem de fora (a cena do roubo, o RobStage), quadro a quadro: o Transform de cada
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
+	  • BodyAnim.Again(character)                       desenha este boneco de novo já neste quadro: a pose de um clipe dele (opts.pose) acabou de mudar
 	  • BodyAnim.Shift(character, shift?)               o corpo inteiro desenhado fora do lugar dele, por cima de tudo o que toca: shift() dá o CFrame, no
 	                                                    quadro da raiz (o reforço saindo de dentro da porta: GuardLife); nil = de volta ao lugar
 	  • BodyAnim.Live[clip]                             uma função que dá a pose do clipe ao vivo, no lugar do desenho dele (o BagLife, no malote)
@@ -631,6 +632,13 @@ function BodyAnim.Pose(character: Model, joints: { [string]: CFrame }?, weight: 
 	end
 	body.driven, body.weight = joints, weight or 1
 	if joints then
+		stepBody(body, os.clock(), nil, 0)
+	end
+end
+
+function BodyAnim.Again(character: Model)
+	local body = bodies[character]
+	if body then
 		stepBody(body, os.clock(), nil, 0)
 	end
 end

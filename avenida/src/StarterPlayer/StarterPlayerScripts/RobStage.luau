@@ -720,6 +720,7 @@ local function wear(stage: Stage, state: any, weight: number, lift: number)
 	local place = stage.frame * state.Root + Vector3.new(0, lift, 0)
 	pose.Root = C0:Inverse() * stage.root.CFrame:ToObjectSpace(place) * C0 * state.Joints.Root
 	if stage.home then
+		BodyAnim.Again(stage.character) -- venha o nosso passo antes ou depois do dele, a mão e o que ela segura andam juntos
 		if (place.Position - stage.root.Position).Magnitude < 0.3 then
 			return -- no lugar dele: o corpo continua batendo nas coisas como sempre
 		end

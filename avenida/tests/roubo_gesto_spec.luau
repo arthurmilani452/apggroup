@@ -253,7 +253,7 @@ return function(t)
 				if not began and w.off(me) >= SEEN then
 					began = now
 				end
-				dark = dark or (began ~= nil and me.Character:GetAttribute("HandsBusy") ~= true)
+				dark = dark or (began ~= nil and me.Character:GetAttribute("AtWork") ~= true)
 				local r, l = w.hands(me)
 				if now > 0.2 then
 					frames += 1
@@ -270,7 +270,7 @@ return function(t)
 			t.check(not dark, name .. ": quem está com as duas mãos ocupadas leva o aviso (a lanterna vai na boca)")
 			w.release(prompt)
 			w.play(STOP)
-			t.check(w.off(me) < 0.05 and me.Character:GetAttribute("HandsBusy") == false, ("%s: soltou, parou (a mão ainda está a %.2f)"):format(name, w.off(me)))
+			t.check(w.off(me) < 0.05 and me.Character:GetAttribute("AtWork") == false, ("%s: soltou, parou (a mão ainda está a %.2f)"):format(name, w.off(me)))
 			t.check(me.Root.Anchored == false, name .. ": soltou, está livre")
 			t.eq(#w.props(), 0, name .. ": nada fica no ar")
 			t.eq(#w.warns, 0, name .. ": nenhum aviso no Output")
@@ -332,20 +332,58 @@ return function(t)
 			ends(name, w, me)
 		end
 	end
-	-- soltar em qualquer instante, até o último: ninguém comemora, ninguém fica com a mão na coisa
+	-- soltar em qualquer instante, até o último: ninguém comemora, ninguém fica com a mão na coisa, na minha tela (eu, ou um amigo: aí conta de quando o
+	-- servidor soube)
 	for _, case in { { "PROMPT_STEAL", 3 }, { "PROMPT_QUE_NAO_EXISTE", 2 }, { "Pastelaria", 0 } } do
 		for _, left in { 0.6, 0.12, 0.034 } do
-			local w = World()
-			local me = w.person("Eu", 0, if case[2] > 0 then 2.4 else -5, { turn = if case[2] > 0 then 0 else 180 })
-			local shop = if case[2] > 0 then nil else w.shop(case[1], 0, 0, 0)
-			local prompt = if shop then nil else put(w, case[1], places[case[1]])
+			for _, friend in { false, true } do
+				local w = World()
+				local x, z, turn = 0, if case[2] > 0 then 2.4 else -5, if case[2] > 0 then 0 else 180
+				local me = w.person("Eu", if friend then 9 else x, z, { turn = turn })
+				local who = if friend then w.person("Amigo", x, z, { turn = turn }) else me
+				local shop = if case[2] > 0 then nil else w.shop(case[1], 0, 0, 0)
+				local prompt = if shop then nil else put(w, case[1], places[case[1]])
+				w.start()
+				prompt = prompt or shop.Prompt
+				w.press(prompt, who)
+				w.play(prompt.HoldDuration - left)
+				t.check(w.off(who) > SEEN, ("%s, %s: trabalhando"):format(case[1], who.Name))
+				w.release(prompt, who)
+				w.play((if friend then w.lag else 0) + STOP + 0.05)
+				t.check(w.off(who) < 0.05, ("%s, %s: soltou %.2f s antes do fim, parou (a mão ainda está a %.2f)"):format(case[1], who.Name, left, w.off(who)))
+			end
+		end
+	end
+	-- o amigo soltou antes do fim e apertou de novo: a cena dele abre outra vez (o soltar de antes não vale para o segurar novo)
+	do
+		local w = World()
+		w.person("Eu", 9, -5, { turn = 180 })
+		local who = w.person("Amigo", 0, -5, { turn = 180 })
+		local shop = w.shop("Pastelaria", 0, 0, 0)
+		w.start()
+		for _ = 1, 2 do
+			w.press(shop.Prompt, who)
+			w.play(w.lag + 1.2)
+			t.check(w.off(who) > 4, ("o amigo segura o caixa: a cena no balcão (a mão a %.2f)"):format(w.off(who)))
+			w.release(shop.Prompt, who)
+			w.play(w.lag + STOP + 0.05)
+			t.check(w.off(who) < 0.05, "o amigo soltou: parou")
+			w.play(0.5)
+		end
+	end
+	-- e quem segurou até o fim comemora, na tela dele e na dos outros, chegue primeiro o soltar ou o estouro
+	for _, first in { false, true } do
+		for _, friend in { false, true } do
+			local w = World({ triggerFirst = first })
+			local me = w.person("Eu", if friend then 9 else 0, 2.4, {})
+			local who = if friend then w.person("Amigo", 0, 2.4, {}) else me
+			local prompt = put(w, "PROMPT_QUE_NAO_EXISTE", places.PROMPT_QUE_NAO_EXISTE)
 			w.start()
-			prompt = prompt or shop.Prompt
-			w.press(prompt)
-			w.play(prompt.HoldDuration - left)
-			w.release(prompt)
-			w.play(STOP + (if left < 0.05 then 0.05 else 0))
-			t.check(w.off(me) < 0.05, ("%s: soltou %.2f s antes do fim, parou (a mão ainda está a %.2f)"):format(case[1], left, w.off(me)))
+			w.press(prompt, who)
+			w.play(prompt.HoldDuration + (if friend then w.lag else 0) + 0.3)
+			t.check(w.off(who) > SEEN, ("%s segurou até o fim (o estouro %s): comemora"):format(who.Name, if first then "antes do soltar" else "depois do soltar"))
+			w.play(1.2)
+			t.check(w.off(who) < 0.05, who.Name .. ": e o corpo volta")
 		end
 	end
 
@@ -451,7 +489,7 @@ return function(t)
 		if knocked and not idle then
 			me.Character:SetAttribute("Knocked", false)
 			w.play(0.5)
-			t.check(me.Character:GetAttribute("HandsBusy") == true and w.off(me) > SEEN, "levantou com o dedo ainda no botão: volta ao serviço")
+			t.check(me.Character:GetAttribute("AtWork") == true and w.off(me) > SEEN, "levantou com o dedo ainda no botão: volta ao serviço")
 		end
 		return r, l
 	end
