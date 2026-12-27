@@ -3330,6 +3330,11 @@ Config.Models = {
 	PodaPombo = 85712605786156,
 	Podio = 120787243604591,
 	PoeiraRedonda = 99826243376453,
+	PolBigode = 0,
+	PolCoxinha = 0,
+	PolLurdinha = 0,
+	PolMagrela = 0,
+	PolNovato = 0,
 	Pombo = 130665807344654,
 	PomboCorreio = 72126408243596,
 	PomboFotografo = 77737512105131,
@@ -5830,5 +5835,69 @@ Config.Friends = {
 }
 -- a telinha do convite: as quatro rodas (a pessoa e até três amigos), o papel com a regra, a linha do biscoito e o botão
 Config.UI.Friends = { W = 760, H = 574, Top = 16, Seat = 124, NameH = 26, TagW = 78, TagH = 34, PaperH = 70, Cookie = 64, ButtonW = 330, ButtonH = 72, Gap = 10 }
+
+-- >>> POLÍCIA NOVA (o corpo de cada um) -------------------------------------------------------------------------------------------------------
+-- Os cinco policiais da avenida. O corpo é o do povo da rua (mesmo formato do Config.PedestrianLook e do Config.RivalLook: as peças do Body pintadas, mais o
+-- modelo só de cada um, art/blender/Policiais.py); o jeito de cada um se mexer é o Shared/PoliceClips. A reserva, sem modelo, é o uniforme de hoje.
+--   Kind   quem ele é no Config.Police (Crew e Kinds): igual ao Id
+--   Eyes, Wink e Scream   como nos ladrões: o olho é do modelo; Wink = o olho fechado (só aparece na pancada e na queda); Scream = a boca que abre no grito
+--   Calm e Angry   as sobrancelhas de sempre e as de quem viu o ladrão: aparece um par de cada vez (o Angry começa invisível)
+--   Hat    o que voa da cabeça quando ele cai nocauteado (por baixo tem cabeça: a piada)
+--   Tool   a arma já vem no modelo, na mão direita: At = onde fica o cabo no boneco em pé e Turn = o giro dela, em graus (apontada para a frente)
+--   Swing  o som do golpe que acerta: um que já existe no Config.Sounds
+Config.PoliceLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- o moleque de orelhão: o quepe três números maior, a camisa sobrando, a placa do pintinho e o macarrão de piscina
+			Id = "Novato", Kind = "Novato", Name = "Soldado Novato", Model = "PolNovato", Scale = { 0.9, 0.86 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepe", "HeadAba", "HeadBrasao" },
+			Colors = { Skin = { 252, 204, 168 }, Shirt = { 36, 122, 246 }, Pants = { 24, 70, 178 }, Socks = { 255, 250, 238 }, Shoes = { 46, 42, 66 }, Sole = { 255, 200, 66 } },
+			Wear = { Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Socks" }, Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_Soco", Volume = 0.4, Speed = 1.35 },
+		},
+		{ -- a girafa: perna e pescoço compridos, o quepinho em cima do rabo de cavalo, o nariz pontudo e o binóculo
+			Id = "Magrela", Kind = "Magrela", Name = "Cabo Magrela", Model = "PolMagrela", Scale = { 1.22, 0.8 }, Head = 0.92,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepe", "HeadAba", "HeadBrasao" },
+			Colors = { Skin = { 190, 126, 84 }, Shirt = { 36, 122, 246 }, Pants = { 24, 70, 178 }, Shoes = { 46, 42, 66 }, Sole = { 255, 200, 66 } },
+			Wear = { Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_TacoMadeira", Volume = 0.4, Speed = 1.3 },
+		},
+		{ -- peito de pombo e perninha fina: o bigode de vassoura, medalhas demais e as dragonas de franja
+			Id = "Bigode", Kind = "Bigode", Name = "Tenente Vassoura", Model = "PolBigode", Scale = { 1.02, 0.9 }, Head = 1,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepe", "HeadAba", "HeadBrasao" },
+			Colors = { Skin = { 124, 78, 54 }, Shirt = { 36, 122, 246 }, Pants = { 24, 70, 178 }, Gloves = { 255, 250, 238 }, Boots = { 28, 30, 54 }, Sole = { 255, 200, 66 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Boots" }, Foot = { "Tenis", "Boots", "Sola", "Sole" }, Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_TacoAluminio", Volume = 0.35, Speed = 1.25 },
+		},
+		{ -- a barriga que estourou o botão: o guardanapo no colarinho, o donut de distintivo e a coxinha mordida na mão esquerda
+			Id = "Coxinha", Kind = "Coxinha", Name = "Sargento Coxinha", Model = "PolCoxinha", Scale = { 0.97, 1.25 }, Head = 0.98,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepe", "HeadAba", "HeadBrasao" },
+			Colors = { Skin = { 248, 196, 156 }, Shirt = { 36, 122, 246 }, Pants = { 24, 70, 178 }, Shoes = { 46, 42, 66 }, Sole = { 255, 200, 66 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_PeDeCabra", Volume = 0.35, Speed = 0.9 },
+		},
+		{ -- a menor e a mais brava: o coque que furou o quepe, os óculos fundo de garrafa, a bolsa com a algema e o chinelo
+			Id = "Lurdinha", Kind = "Lurdinha", Name = "Dona Lurdinha", Model = "PolLurdinha", Scale = { 0.8, 1 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadAba", "HeadBrasao", "HeadCoque", "HeadCaneta", "HeadLente" },
+			Colors = { Skin = { 240, 188, 152 }, Shirt = { 206, 226, 255 }, Pants = { 24, 70, 178 }, Socks = { 232, 150, 160 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Shin = { "Canela", "Socks" }, Foot = { "Pe", "Socks" }, Mouth = {} },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1 },
+		},
+	},
+}
+-- <<< POLÍCIA NOVA ------------------------------------------------------------------------------------------------------------------------
 
 return Config

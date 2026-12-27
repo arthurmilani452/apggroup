@@ -129,6 +129,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Ladroes",
            # o canto da casa de cada um deles e o monte de sacos roubados
            "CantosRivais",
+           # os cinco policiais da avenida (Config.PoliceLook): o que é só de cada um, com a arma na mão, no corpo do povo da rua
+           "Policiais",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles"]
 
