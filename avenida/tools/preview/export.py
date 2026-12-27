@@ -354,6 +354,10 @@ class Exporter:
                     self.swaps[-1]["sign"] = True
             if isinstance(attrs.get("Covers"), str):  # o nome em inglês por cima do que o prédio já trazia (builder/nomes_ingles.py)
                 self.swaps[-1]["covers"] = attrs["Covers"]
+            if any(k.startswith("Pivot_") for k in attrs) and attrs.get("CullMoves") is not True:  # tem peça que se mexe: nunca some de longe
+                self.swaps[-1]["stays"] = True
+            if isinstance(attrs.get("CullAt"), (int, float)):  # de dentro de uma loja ou de um vagão: até onde aparece
+                self.swaps[-1]["near"] = attrs["CullAt"]
             if isinstance(attrs.get("Traffic"), (int, float)):  # o semáforo (Task 32): a fase
                 self.swaps[-1]["traffic"] = int(attrs["Traffic"])
             if abs(r[3]) > 1e-6:  # inclinada em volta do Z do modelo (CFrame.Angles(0, yaw, tilt): R10 = sen(tilt))
@@ -563,6 +567,23 @@ def life_config(root):
         fcfg = nums(fountain.group(1).split("Styles")[0])
         fcfg["Styles"] = {k: nums(v) for k, v in re.findall(r"(\w+) = \{([^}]*)\}", styles.group(1) if styles else "")}
     return fcfg, nums(gulls.group(1)) if gulls else None
+
+
+def cull_config(root):
+    """Os números do corte dos modelos de longe (Config.LowGfx, o .More dele e Config.Details) do Config embutido, para as fotos com --grafico."""
+    src = module_source(root, "Config") or ""
+
+    def nums(text):
+        return {k: float(v) for k, v in re.findall(r"\b(\w+) = (-?[\d.]+)", text)}
+
+    low = re.search(r"\nConfig\.LowGfx = \{\n(.*?)\n\}", src, re.S)
+    more = low and re.search(r"\bMore = \{([^}]*)\}", low.group(1))
+    details = re.search(r"\nConfig\.Details = \{([^}]*)\}", src)
+    if not (low and details):
+        return None
+    out = dict(details=nums(details.group(1)), leve=nums(re.sub(r"\b\w+ = \{[^}]*\},?", "", low.group(1))))
+    out["maisleve"] = nums(more.group(1)) if more else out["leve"]
+    return out
 
 
 def sea_config(root):
@@ -832,7 +853,7 @@ def export(place, out_path, bases=True, xmas=False, month=None):
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
                 pictures=ex.pictures, pools=ex.pools, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
                 critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)),
-                sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)))
+                sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)), cull=cull_config(root))
     if xmas:
         dress(data, natal(root, data["swaps"]), ex.roofs)
     if month:

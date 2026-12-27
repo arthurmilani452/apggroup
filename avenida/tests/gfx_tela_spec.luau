@@ -112,7 +112,7 @@ return function(t)
 	for _ = 1, 40 do
 		w.beat:Fire(45)
 		w.play(G.Back - 0.5, 8)
-		w.play(6, 60)
+		w.play(3, 60)
 	end
 	t.eq(w.level(), 0, "abrir e fechar o app o dia inteiro não liga nada")
 

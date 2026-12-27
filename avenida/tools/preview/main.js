@@ -463,7 +463,9 @@ function sunDirection(clock) {
 const CLOCK = new URLSearchParams(location.search).has('clock') ? Number(new URLSearchParams(location.search).get('clock')) : null;
 const SUNRISE = 6.5, SUNSET = 18.5; // Config.DayCycle
 // ?leve (a opção --leve do render.mjs): os "gráficos baixos" do jogo (atributo LowGfx): sem o brilho (Bloom) e com as luzes dos postes apagadas
-const LOW = new URLSearchParams(location.search).has('leve');
+// ?grafico=normal|leve|maisleve (render.mjs --grafico): some o que a tela tira de longe com cada gráfico (o ModelCull; os números vêm do Config, em DATA.cull)
+const GRAPHICS = new URLSearchParams(location.search).get('grafico');
+const LOW = new URLSearchParams(location.search).has('leve') || (GRAPHICS !== null && GRAPHICS !== 'normal');
 const NIGHT = CLOCK !== null && (CLOCK >= SUNSET || CLOCK < SUNRISE);
 // as mesmas contas do NightLights.luau: uma janela em cada cinco fica apagada, e as acesas têm um de três tons quentes
 const WARM_HEX = ['FFD078', 'FFC460', 'FFE2A0'];
@@ -729,11 +731,30 @@ async function placeSwaps(swaps, made = []) {
 		// Model3DScale: um número (a mesma escala nos 3 eixos) ou [x, y, z], cada eixo do frame do modelo (como o Swaps)
 		if (Array.isArray(s.scale)) inst.scale.set(...s.scale);
 		else inst.scale.multiplyScalar(s.scale);
+		inst.userData.swap = s;
 		scene.add(inst);
 		made.push(inst);
 		hidden.add(s.model);
 	}
 	return hidden;
+}
+
+// --grafico: as contas do CullRules (Rule e Range) para cada modelo do mapa, da câmera desta foto
+const standing = [];
+function cullFrom(eye) {
+	if (GRAPHICS === null) return;
+	const { details: D } = DATA.cull;
+	const low = GRAPHICS === 'normal' ? null : DATA.cull[GRAPHICS];
+	let off = 0;
+	for (const inst of standing) {
+		const s = inst.userData.swap, box = MODEL_BOXES[s.name].size;
+		const size = Math.max(...box.map((v, i) => v * (Array.isArray(s.scale) ? s.scale[i] : s.scale)));
+		const cfg = s.near ? { ModelCullRange: s.near, SizeFactor: 0 } : size <= D.Size ? D : low;
+		const far = s.stays || !cfg ? Infinity : Math.max(cfg.ModelCullRange, size * cfg.SizeFactor);
+		inst.visible = Math.hypot(s.pos[0] - eye.x, s.pos[2] - eye.z) <= far;
+		if (!inst.visible) off++;
+	}
+	console.log(`${GRAPHICS}: ${standing.length - off} modelos na tela, ${off} longe demais`);
 }
 
 const turnOf = (r) => new THREE.Matrix4().set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1);
@@ -1519,7 +1540,7 @@ async function load() {
 		DATA.texts.push(...c.texts);
 		DATA.lights.push(...c.lights);
 	}
-	const hidden = await placeSwaps(DATA.swaps || []); // as peças em blocos de uma âncora com modelo carregado somem
+	const hidden = await placeSwaps(DATA.swaps || [], standing); // as peças em blocos de uma âncora com modelo carregado somem
 	puffLayer(DATA.puffs);
 	// ?caixa= (Task 8, posado): o Register e a RegisterScreen somem, como o Shops.dressRegister faz quando põe o modelo Caixa
 	const robbedParts = new Set();
@@ -1827,6 +1848,7 @@ window.view = (name) => {
 	camera.lookAt(v.target);
 	camera.updateMatrixWorld();
 	sky.position.copy(camera.position);
+	cullFrom(camera.position);
 	setLighting(v);
 	if (new URLSearchParams(location.search).has('clima')) weatherLayer(v);
 	renderFrame();
@@ -1895,6 +1917,7 @@ window.quadro = async (f) => {
 	camera.rotateZ(THREE.MathUtils.degToRad(f.roll || 0));
 	camera.updateMatrixWorld();
 	sky.position.copy(camera.position);
+	cullFrom(camera.position);
 	setLighting(v);
 	for (const s of f.spots || []) { // o farol do helicóptero: { from, to, color, power, angle }
 		const spot = new THREE.SpotLight(new THREE.Color(`#${s.color}`), s.power, 0, THREE.MathUtils.degToRad(s.angle), 0.25, 1);
