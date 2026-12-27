@@ -1,51 +1,51 @@
 --[[
 	Hud (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	A tela fixa do jogo, sem caixas (Toy). O meio é do jogo; o lugar de cada coisa vem do Shared/HudLayout:
-	  Stats    o malote com o dinheiro e, em cima dele, o tênis com a velocidade: no canto de baixo à esquerda (no toque, em cima do direcional)
-	  Left     os desenhos que abrem as telas, um embaixo do outro na lateral: Base, Golpes (o celular) e LOJA, com os pequenos do lado (Ajustes e
-	           DANÇA; Opinião mora nos Ajustes) e, do lado da LOJA, o presente que voa, com o tempo do próximo embaixo (depois do tutorial). O "!" na
-	           Base avisa que dá para melhorar alguma coisa; no celular, que uma missão pronta espera o prêmio
+	A tela fixa do jogo, limpa: o meio é do jogo, e o que abre tela mora dentro do MENU. O lugar de cada coisa vem do Shared/HudLayout:
+	  Stats    o dinheiro e, em cima dele, a velocidade: no canto de baixo à esquerda (no toque, em cima do direcional)
+	  Left     os dois botões, um do lado do outro, em cima do dinheiro: o do MENU (a janela é o MenuPanel) e o da LOJA. A bolinha vermelha do MENU é a
+	           soma do que espera a pessoa lá dentro (Shared/MenuRules); com teclado, a letra M na quina. A LOJA só existe com alguma coisa à venda
 	  Stamina  o fôlego: só enquanto não está cheio, em cima das armas
-	  Right    as fichas (decodificadores e peças): só um instante, quando uma muda, e perto de uma porta que pede uma
+	  Right    a ficha das peças, do lado dos botões: só um instante, quando elas mudam. (Os decodificadores moram na bolsinha do cinto: WeaponBar)
 	O canto de cima à direita (AvenidaClock, na faixa dos botões do Roblox) tem um recado por vez: o evento que está chegando (Hud.Truck,
 	Hud.Clima) ou, dentro de uma zona, o que ainda tem nas lojas dela, com o tempo até encherem só quando alguma não está cheia.
 	  Hud.Mount(screenGui)  - cria tudo (chamar uma vez; o ScreenGui deve ter IgnoreGuiInset = true)
 	  Hud.Update(snapshot)  - recebe o State do servidor
-	  Hud.OnBase, OnPhone, OnStore, OnDance, OnSettings, OnGifts - as funções de cada botão (a LOJA só existe com alguma coisa à venda)
-	  Hud.Gifts(view)       - o botão dos presentes: { Text = o tempo do próximo, Ready = quantos esperam (pula, com o número na bolinha) }; nil = sem botão
+	  Hud.OnMenu, OnStore   - o toque em cada botão
+	  Hud.On.Base, On.Heists, On.Gifts... - o que cada ladrilho do MENU abre (os nomes são os do MenuRules.Tiles); sem função, o ladrilho não aparece
+	  Hud.OnBase, OnPhone, OnDance, OnSettings, OnGifts - os mesmos, pelo nome de antes (valem quando não há o de cima)
+	  Hud.News(sim, quem)   - alguém tem novidade em casa (a mala destrancada, a parada do túnel): conta 1 no ladrilho da BASE
+	  Hud.Gifts(view)       - os presentes: { Text = o tempo do próximo, Ready = quantos esperam }; nil = ainda não há
+	  Hud.Count(ladrilho, n) - quantas coisas de outra tela esperam a pessoa (0 = nenhuma): vai para a bolinha dela e para a soma ("Store" = a da LOJA)
+	  Hud.Waiting()         - as contas de agora: { [ladrilho] = quantos } e a soma; Hud.GiftView(): a dos presentes; Hud.OnWaiting é chamada quando mudam
 	  Hud.Truck, Hud.Clima  - devolvem quantos segundos faltam para o carro-forte e para o clima maluco, ou nil
-	  Hud.Dock(nome, tamanho ou nil) - quem está no meio de baixo (as armas, a barra da esteira): o resto da pilha sobe para cima dele
-	  Hud.Screen(dock?)     - a tela de agora, para o HudLayout.Of
+	  Hud.Dock(nome, tamanho ou nil, bolsinha?) - quem está no meio de baixo (as armas, a barra da esteira): o resto da pilha sobe para cima dele
+	  Hud.Screen(dock?, bolsinha?) - a tela de agora, para o HudLayout.Of
 	  Hud.Ledge()           - (px) onde acaba a pilha do meio de baixo
 	  Hud.Place()           - põe tudo no lugar (a tela mudou de tamanho)
-	  Hud.BaseRect()        - posição e tamanho do botão Base na tela (a seta do tutorial aponta para ele)
-	  Hud.News(sim)         - o "!" da Base também acende com uma mala destrancada em casa (Malas)
-	  Hud.Stacked()         - os botões grandes estão um embaixo do outro (tela deitada) ou lado a lado
-	  Hud.CenterTop()       - onde começa o topo do meio (com o celular em pé, embaixo dos botões)
+	  Hud.MenuRect()        - posição e tamanho do botão do MENU na tela; Hud.Hop(): ele dá um pulinho (algo foi parar dentro dele)
+	  Hud.BaseRect()        - para onde a seta do tutorial aponta: o MENU ou, com ele aberto, o ladrilho BASE (Hud.BaseSpot, o MenuPanel que diz; o
+	                          terceiro valor é true)
+	  Hud.Lead(sim)         - enquanto a seta aponta, a ficha das peças sai da frente dela
+	  Hud.CenterTop()       - onde começa o topo do meio
 	  Hud.SetStockHidden(b) - com o malote na mão as lojas somem do canto
-	  Hud.Slot()            - o quadro da velocidade e do dinheiro: a linha do próximo prêmio (NextPrize) mora nele, em cima dos dois
-	  Hud.Beside(objeto)    - quem mora do lado direito dos dois (o lugar do amigo, FriendSeat): anda com o tamanho do dinheiro e só aparece quando cabe;
-	                          nil = ninguém
 	O estoque lê Workspace.Shops.RoundEndsAt e o atributo Stock da loja contra o relógio do servidor; o fôlego, os atributos do personagem.
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
 ]]
 
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local AssetIds = require(Shared:WaitForChild("AssetIds"))
+local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
-local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
-local MissionRules = require(Shared:WaitForChild("MissionRules"))
+local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local ShopBook = require(Shared:WaitForChild("ShopBook"))
 local StockRules = require(Shared:WaitForChild("StockRules"))
 local StoreRules = require(Shared:WaitForChild("StoreRules"))
@@ -56,12 +56,16 @@ local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
 local player = Players.LocalPlayer
 local Hud = {}
+Hud.On = {} :: { [string]: () -> () }
+Hud.OnMenu = nil :: (() -> ())?
 Hud.OnBase = nil :: (() -> ())?
 Hud.OnPhone = nil :: (() -> ())?
 Hud.OnSettings = nil :: (() -> ())?
 Hud.OnStore = nil :: (() -> ())?
 Hud.OnDance = nil :: (() -> ())?
 Hud.OnGifts = nil :: (() -> ())?
+Hud.OnWaiting = nil :: (() -> ())?
+Hud.BaseSpot = nil :: (() -> (Vector2?, Vector2?))?
 Hud.Truck = nil :: (() -> number?)?
 Hud.Clima = nil :: (() -> number?)?
 Hud.Robo = nil :: (() -> number?)?
@@ -69,19 +73,13 @@ Hud.Robo = nil :: (() -> number?)?
 local C = UI.Colors
 local L = Config.UI.Hud
 local S = Config.UI.Stock
-local BIG = if StoreRules.Open(Config.Store) then { "Base", "Phone", "Store" } else { "Base", "Phone" } -- a LOJA só existe com alguma coisa à venda
-local SMALL = { "Settings", "Dance", "Gifts" } -- o terceiro, do lado da LOJA, é maior: o presente que voa
-local UPGRADES = { "House", "Fence", "Farm", "Treadmill", "Stamina" }
-local COUNTERS = { "Comum", "Raro", "Epico", "Parts" } -- a ordem das fichas
--- ícone de cada ficha: nome do arquivo em avenida/art/icons (chave de AssetIds)
-local COUNTER_ICON = { Comum = "decod_comum", Raro = "decod_raro", Epico = "decod_epico", Parts = "pecas" }
+local B = Config.UI.Menu.Button
+local MIDDLE = Vector2.new(0.5, 0.5)
 local SPEED = Color3.fromHex("#5FE1FF")
 local ROLL, FAR = 0.35, 5 -- (s) a virada do número da velocidade; mais que FAR km/h de uma vez, ele corre em vez de virar
 
 local screen: ScreenGui? = nil
 local stats: Frame? = nil
-local beside: GuiObject? = nil -- quem mora do lado do dinheiro (Hud.Beside)
-local besideFits = true
 local walletFrame: Frame? = nil
 local walletIcon: GuiObject? = nil
 local walletLabel: TextLabel? = nil
@@ -99,19 +97,21 @@ local breathHeart: GuiObject? = nil
 local breathLow = false
 local breathFull = true
 local docks: { [string]: Vector2 } = {}
-local tokenRow: Frame? = nil
-local tokens: { [string]: { Frame: Frame, Count: TextLabel, Until: number } } = {}
-local leftColumn: Frame? = nil
-local menus: { [string]: TextButton } = {}
-local badge: Frame? = nil
-local phoneBadge: Frame? = nil
-local gifts = { On = false, Ready = 0, Hop = 0, Ball = nil :: Frame? } -- o botão dos presentes: à mostra?, quantos esperam, quando ele pula de novo, a bolinha do número
-local upgrade, news = false, false -- por que o "!" da Base acende: dá para melhorar alguma coisa; tem mala destrancada em casa
+local token: { Host: Frame, Count: TextLabel, Until: number }? = nil -- a ficha das peças
+local doors: Frame? = nil -- os dois botões
+local doorSize = Vector2.zero -- o lado e a letra com que eles foram desenhados: outra tela, outro tamanho, desenha de novo
+local menuButton: TextButton? = nil
+local marks: { [string]: (string) -> () } = {} -- escreve na bolinha de cada um: Menu e Store
+local state: any = nil -- o último State
 local bells: { [string]: boolean } = {} -- quem tem novidade em casa: a mala destrancada, a parada pronta do túnel
+local counts: { [string]: number } = {} -- o que espera nas outras telas (Hud.Count)
+local waiting: { [string]: number } = {}
+local total = 0
+local gifts: { Text: string, Ready: number }? = nil
+local leading = false -- a seta do tutorial está apontando
 local lastWallet: number? = nil
-local lastCounts: { [string]: number } = {}
+local lastParts: number? = nil
 local characterConns: { RBXScriptConnection } = {}
-local doorNear = false -- perto de uma porta que pede decodificador
 type ShopRow = { Frame: Frame, Icon: ImageLabel, Dots: Frame, Shut: TextLabel }
 type Chip = { Frame: Frame, Strip: ScreenGui, Caption: TextLabel, Timer: TextLabel, Image: ImageLabel, Rows: { ShopRow } }
 local chip: Chip? = nil
@@ -135,9 +135,9 @@ do
 	end
 end
 
+-- o dinheiro por inteiro; de um bilhão em diante, curto: no celular a letra ficaria miúda
 local function money(n: number): string
-	local sep = if Locale.Language() == "pt" then "." else ","
-	return "$" .. Format.Number(n, 0, sep)
+	return "$" .. (if n >= 1e9 then Format.Short(n) else Format.Number(n, 0, if Locale.Language() == "pt" then "." else ","))
 end
 
 -- a largura de um texto na letra dos títulos
@@ -149,7 +149,8 @@ end
 -- O lugar de cada coisa
 ---------------------------------------------------------------------
 
-function Hud.Screen(dock: Vector2?): HudLayout.Screen
+local pouch: HudLayout.Pouch? = nil -- a bolsinha dos decodificadores, no fim do cinto (WeaponBar)
+function Hud.Screen(dock: Vector2?, bag: HudLayout.Pouch?): HudLayout.Screen
 	local area = UI.area(screen)
 	local size = dock or Vector2.zero
 	if not dock then
@@ -160,8 +161,7 @@ function Hud.Screen(dock: Vector2?): HudLayout.Screen
 		end
 	end
 	return {
-		W = area.X, H = area.Y, Touch = UserInputService.TouchEnabled, Scale = UI.currentScale(), Inset = UI.TOP_INSET,
-		Menu = #BIG, Small = #SMALL, Dock = size.Y, DockW = size.X,
+		W = area.X, H = area.Y, Touch = UserInputService.TouchEnabled, Scale = UI.currentScale(), Inset = UI.TOP_INSET, Dock = size.Y, DockW = size.X, Pouch = bag or pouch,
 	}
 end
 
@@ -186,20 +186,13 @@ local function arrange()
 	local Z = if UserInputService.TouchEnabled then L.Touch else L
 	wallet.Position, wallet.Size = UDim2.fromOffset(0, Z.StatsH - Z.MoneyH), UDim2.fromOffset(Z.W, Z.MoneyH)
 	speed.Position, speed.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(Z.W, Z.SpeedH)
-	local room = Z.W - Z.Bag - 4 - (if beside and besideFits then L.Friend.Room else 0)
-	seat(bag, amount, Z.Bag, Z.Bag, Z.MoneyH, room)
-	local number, word = wide(value.Text, Z.SpeedH) + 4, Z.SpeedH - 8
+	seat(bag, amount, Z.Bag, Z.Bag, Z.MoneyH, Z.W - Z.Bag - 4)
+	local number, word = wide(value.Text, Z.SpeedH) + 4, Z.UnitH + 3
 	seat(shoe, value, Z.Bag, Z.Shoe, Z.SpeedH, number)
 	local after = wide(unit.Text, Z.UnitH) + 4
 	unit.Position, unit.Size = UDim2.new(0, Z.Bag + 4 + number, 0.5, (Z.SpeedH - Z.UnitH) * 0.36), UDim2.fromOffset(after, Z.UnitH) -- na linha do pé do número
-	local turbo = wide(tag.Text, word) + 4
-	tag.Position, tag.Size = UDim2.new(0, Z.Bag + 4 + number + after + L.TurboGap, 0.5, 0), UDim2.fromOffset(turbo, word)
-	if beside then -- depois do mais comprido dos dois. O dinheiro é medido com todos os números iguais: o lugar não dança a cada nota que entra
-		local cash = wide((string.gsub(amount.Text, "%d", "0")), Z.MoneyH)
-		local long = math.min(math.max(cash, number + after + (if tag.Visible then L.TurboGap + turbo else 0)), room)
-		beside.Position = UDim2.new(0, Z.Bag + 4 + long + L.Friend.Gap, 0.5, 0)
-		beside.Visible = besideFits
-	end
+	unit.Visible = not tag.Visible -- o turbo fica no lugar do "km/h": a linha não cresce
+	tag.Position, tag.Size = UDim2.new(0, Z.Bag + 4 + number, 0.5, 0), UDim2.fromOffset(wide(tag.Text, word) + 4, word)
 end
 
 -- o recado do canto cabe na faixa do topo: na altura dela e entre os botões do Roblox e a beirada (celular em pé)
@@ -216,51 +209,41 @@ local function fitChip()
 	c.Frame.Position = UDim2.new(1, -S.Margin, 0, math.max(0, math.floor((high - S.LineH * scale * fit) / 2)))
 end
 
+-- as bolinhas: na do MENU, a soma do que está lá dentro; na da LOJA, só o dela
+local function showMarks()
+	for name, show in marks do
+		show(MenuRules.Mark(if name == "Menu" then total else waiting[name] or 0))
+	end
+end
+
+local buildDoors: (number, number, number) -> ()
 function Hud.Place()
 	local at = HudLayout.Of(Hud.Screen())
-	put(leftColumn, at.Menu)
+	local k = UI.currentScale()
+	local size = Vector2.new(math.ceil(at.Menu.W / k), math.ceil(at.Word / k)) -- inteiros: o Roblox corta a fração
+	if screen and size ~= doorSize then
+		doorSize = size
+		buildDoors(size.X, size.Y, (at.Store.X - at.Menu.X) / k)
+	end
+	put(doors, at.Row)
 	put(stats, at.Stats)
 	put(breath, at.Breath)
-	put(tokenRow, at.Tokens)
-	for i, name in BIG do
-		menus[name].Position = if at.Stacked then UDim2.fromOffset(0, (i - 1) * at.Step) else UDim2.fromOffset((i - 1) * L.Col, 0)
-		menus[name].Size = UDim2.fromOffset(L.Col, (if at.Stacked then at.Step else L.Step) - 4)
-	end
-	for i, name in SMALL do
-		local gift = name == "Gifts"
-		local size, drop = if gift then L.Gift else L.Small, if gift then 0 else (L.Icon - L.Small) // 2
-		-- deitados, o presente vem logo depois dos grandes e empurra os outros dois (só quando está à mostra)
-		local seat = if gift then 0 else i - (if gifts.On then 0 else 1)
-		menus[name].Position = if at.Stacked
-			then UDim2.fromOffset(L.Col + (at.Cell - size) // 2, (i - 1) * at.Step + drop)
-			else UDim2.fromOffset((#BIG + seat) * L.Col + (L.Col - size) // 2, drop)
-		if gift then
-			menus[name].Size = UDim2.fromOffset(size, (if at.Stacked then at.Step else L.Step) - 4)
-		end
-	end
-	besideFits = at.Friend ~= nil
+	put(token and token.Host, at.Tokens)
 	arrange()
 	fitChip()
 end
 
-function Hud.Dock(name: string, size: Vector2?)
-	if docks[name] ~= size then
-		docks[name] = size :: any
-		Hud.Place()
+function Hud.Dock(name: string, size: Vector2?, bag: HudLayout.Pouch?)
+	if name == "Weapons" then
+		pouch = bag
 	end
+	docks[name] = size :: any
+	Hud.Place()
 end
 
 function Hud.Ledge(): number
 	local at = HudLayout.Of(Hud.Screen())
-	local prize = stats and stats:FindFirstChild("NextPrize") :: Frame? -- com o celular em pé, a linha do próximo prêmio também está na pilha
-	if at.Ledge and at.Prize and prize and prize.Visible then
-		return at.Prize.Y
-	end
 	return at.Ledge or (if breath and breath.Visible then at.Breath.Y else at.Breath.Y + at.Breath.H)
-end
-
-function Hud.Stacked(): boolean
-	return HudLayout.Stacked(Hud.Screen())
 end
 
 function Hud.CenterTop(): number
@@ -433,55 +416,62 @@ local function column(name: string, root: Instance): Frame
 	return frame
 end
 
-local function menu(host: Frame, name: string, color: Color3, image: string, key: string, press: () -> ())
-	local small, gift = table.find(SMALL, name) ~= nil, name == "Gifts"
-	local letters = Locale.T("HUD_ICON_" .. name)
-	local button, text = UI.bare({
-		Name = name, Size = UDim2.fromOffset(if small then L.Small else L.Col, if small then L.Small else L.Step - 4), Parent = host,
-	}, if small then "" else UI.upper(Locale.T(key)), press)
-	UI.icon({
-		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = if small then UDim2.fromScale(1, 1) else UDim2.fromOffset(L.Icon, L.Icon), TextColor3 = color, Parent = button,
-	}, AssetIds[image] or AssetIds["kit_i_" .. image], letters)
-	if gift then -- o desenho no alto e o tempo no pé, como nos grandes
-		button.Visible = false;
-		(button:FindFirstChild("Icon") :: GuiObject).Size = UDim2.fromOffset(L.Gift, L.Gift)
-	end
-	text.Position, text.Size, text.ZIndex, text.Visible = UDim2.new(0, -6, 1, -L.Name), UDim2.new(1, 12, 0, L.Name), 3, not small or gift;
-	(text:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 3.5
-	menus[name] = button
-end
-
--- a bolinha vermelha com "!", na quina de um botão
-local function alert(name: string): Frame
-	local ball = UI.create("Frame", { Name = "Badge", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(L.Badge, L.Badge), BackgroundColor3 = C.Red, Skin = false, Visible = false, ZIndex = 4, Parent = menus[name] }, {
-		UI.corner(L.Badge), UI.border(C.Ink, 3),
-	})
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), Font = UI.TitleFont, Text = "!", StrokeThickness = 0, ZIndex = 5, Parent = ball })
-	return ball
-end
-
-local function buildMenu(root: Instance)
-	local host = column("Left", root)
-	leftColumn = host
-	local function open(name: string): () -> ()
-		return function()
-			local act = (Hud :: any)["On" .. name]
-			if act then
-				act()
-			end
+-- sem a imagem: a mesma ideia em quadros, as três ondas (aqui, faixas) com a máscara no meio
+local function mask(parent: Instance, side: number)
+	local host = UI.create("Frame", { Name = "Icon", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(side * 0.72, side * 0.6), Rotation = -4, BackgroundTransparency = 1, ZIndex = 3, Parent = parent })
+	for i, color in { "#FFC928", "#2F3C86", "#FFF3D2" } do
+		local stripe = UI.create("Frame", {
+			Name = "Stripe" .. i, Position = UDim2.fromScale(0, (i - 1) * 0.36), Size = UDim2.fromScale(1, 0.28), BackgroundColor3 = Color3.fromHex(color), Skin = false, ZIndex = 3, Parent = host,
+		}, { UI.corner(99), UI.border(C.Ink, 3) })
+		for eye = 1, if i == 2 then 2 else 0 do
+			UI.create("Frame", { Name = "Eye", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.2 + eye * 0.2, 0.5), Size = UDim2.fromOffset(side * 0.1, side * 0.1), BackgroundColor3 = C.White, Skin = false, ZIndex = 4, Parent = stripe }, { UI.corner(99) })
 		end
 	end
-	menu(host, "Base", C.Blue, "casa", "HUD_BASE", open("Base"))
-	menu(host, "Phone", C.Orange, "celular", "HUD_PHONE", open("Phone"))
-	if table.find(BIG, "Store") then
-		menu(host, "Store", C.Green, "loja", "HUD_STORE", open("Store"))
+end
+
+-- os dois botões: o quadrado com o desenho, o nome embaixo, pisando na beirada, e a bolinha na quina
+function buildDoors(side: number, word: number, step: number)
+	if doors then
+		doors:Destroy()
 	end
-	menu(host, "Settings", C.Gray, "ajustes", "HUD_SETTINGS", open("Settings"))
-	menu(host, "Dance", C.Pink, "danca", "HUD_DANCE", open("Dance"))
-	menu(host, "Gifts", C.Blue, "presente_voador", "HUD_GIFTS", open("Gifts"))
-	-- o "!" vermelho: dá para comprar alguma melhoria da Base agora; no celular, uma missão pronta espera o prêmio
-	badge, phoneBadge = alert("Base"), alert("Phone")
-	gifts.Ball = alert("Gifts")
+	local host = column("Left", screen :: ScreenGui)
+	doors = host
+	local function door(name: string, at: number, tone: string, image: string, text: string, press: () -> ()): TextButton
+		local button = Toy.Card(host, {
+			Name = name, AnchorPoint = MIDDLE, Position = UDim2.fromOffset(at + side / 2, side / 2), Size = UDim2.fromOffset(side, side), Radius = math.floor(side * B.Round), Edge = B.Edge,
+		}, tone, press)
+		if image ~= "" then
+			UI.create("ImageLabel", {
+				Name = "Icon", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(B.Art, B.Art), BackgroundTransparency = 1, Image = image, ScaleType = Enum.ScaleType.Fit, ZIndex = 3, Parent = button,
+			})
+		else
+			mask(button, side)
+		end
+		UI.label({
+			Name = "Word", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, -B.Over / UI.currentScale()), Size = UDim2.fromOffset(side * 1.3, word), Text = text, Font = UI.TitleFont, TextColor3 = C.Paper, StrokeThickness = 3.5,
+			ZIndex = 4, Parent = button,
+		})
+		local _, show = Toy.Badge(button, UDim2.new(1, -side * 0.06, 0, side * 0.06), math.floor(side * B.Badge))
+		marks[name] = show
+		return button
+	end
+	local menu = door("Menu", 0, B.Tone, AssetIds.mi_menu or "", Locale.T("MENU_TITLE"), function()
+		if Hud.OnMenu then
+			Hud.OnMenu()
+		end
+	end)
+	menuButton = menu
+	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
+		UI.label({ Name = "Key", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(22, 19), Font = UI.TitleFont, StrokeThickness = 3, Text = "M", ZIndex = 5, Parent = menu })
+	end
+	if StoreRules.Open(Config.Store) then
+		door("Store", step, B.StoreTone, MenuRules.Picture({ "mi_loja", "loja" }), Locale.T("HUD_STORE"), function()
+			if Hud.OnStore then
+				Hud.OnStore()
+			end
+		end)
+	end
+	showMarks()
 end
 
 local function buildStats(root: Instance)
@@ -494,13 +484,13 @@ local function buildStats(root: Instance)
 			Name = if name == "Wallet" then "Amount" else "Value", AnchorPoint = Vector2.new(0, 0.5), Font = UI.TitleFont, StrokeThickness = stroke, Text = "", TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame,
 		})
 	end
-	walletFrame, walletIcon, walletLabel = line("Wallet", AssetIds.malote or AssetIds.kit_i_malote, Locale.T("HUD_ICON_Wallet"), -4, C.Gain, 4)
+	walletFrame, walletIcon, walletLabel = line("Wallet", MenuRules.Picture({ "mi_dinheiro", "malote", "kit_i_malote" }), Locale.T("HUD_ICON_Wallet"), -4, C.Gain, 4)
 	walletLabel.Text = money(0)
 	partyTag = UI.label({
 		Name = "Party", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.new(1, 14, 0, 25), Position = UDim2.new(0.5, 0, 1, 6), Font = UI.TitleFont, StrokeThickness = 3.5,
 		Text = "", TextColor3 = C.Action, Visible = false, ZIndex = 4, Parent = walletIcon,
 	})
-	speedFrame, speedIcon, speedLabel = line("Speed", AssetIds.tenis or AssetIds.esteira, "", -6, SPEED, 3.5) -- treina na esteira
+	speedFrame, speedIcon, speedLabel = line("Speed", MenuRules.Picture({ "mi_velocidade", "tenis", "esteira" }), "", -6, SPEED, 3.5) -- treina na esteira
 	speedUnit = UI.label({
 		Name = "Unit", AnchorPoint = Vector2.new(0, 0.5), Font = UI.TitleFont, StrokeThickness = 3, Text = Locale.T("HUD_KMH"), TextColor3 = SPEED, TextXAlignment = Enum.TextXAlignment.Left, Parent = speedFrame,
 	})
@@ -524,48 +514,29 @@ local function buildStats(root: Instance)
 	}, AssetIds.folego, "")
 end
 
--- as fichas: uma fileira de desenhos com o número no canto
-local function buildTokens(root: Instance)
+-- a ficha das peças: o desenho com o número do lado
+local function buildToken(root: Instance)
 	local host = column("Right", root)
-	tokenRow = host
-	UI.create("UIListLayout", {
-		Name = "Row", Padding = UDim.new(0, L.Gap), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Left, SortOrder = Enum.SortOrder.LayoutOrder, Parent = host,
-	})
-	for i, name in COUNTERS do
-		local token = UI.create("Frame", { Name = name, LayoutOrder = i, Size = UDim2.fromOffset(L.Token, L.CounterH), BackgroundTransparency = 1, Visible = false, Parent = host })
-		UI.icon({
-			Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(L.CounterH, L.CounterH), Position = UDim2.new(0.5, -6, 0.5, 0), Rotation = -5,
-			TextColor3 = if name == "Parts" then C.Teal else C.Purple, ZIndex = 2, Parent = token,
-		}, AssetIds[COUNTER_ICON[name]], Locale.T("HUD_ICON_" .. name))
-		tokens[name] = { Frame = token, Until = 0, Count = UI.label({
-			Name = "Count", AnchorPoint = Vector2.new(1, 1), Size = UDim2.new(1, -4, 0, 26), Position = UDim2.new(1, -2, 1, 3), Font = UI.TitleFont, Text = "0", StrokeThickness = 3.5,
-			TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = token,
-		}) }
-	end
-	-- a porta de aço pede um decodificador: enquanto o botão dela está na tela, os que a pessoa tem aparecem
-	local function door(on: boolean): (ProximityPrompt) -> ()
-		return function(prompt)
-			if prompt:GetAttribute("ActionKey") == "PROMPT_DECODER" then
-				doorNear = on
-			end
-		end
-	end
-	ProximityPromptService.PromptShown:Connect(door(true))
-	ProximityPromptService.PromptHidden:Connect(door(false))
+	host.Visible = false
+	UI.icon({
+		Name = "Icon", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(L.CounterH, L.CounterH), Position = UDim2.fromScale(0, 0.5), TextColor3 = C.Teal, ZIndex = 2, Parent = host,
+	}, MenuRules.Picture({ "mi_pecas", "pecas" }), Locale.T("HUD_ICON_Parts"))
+	token = { Host = host, Until = 0, Count = UI.label({
+		Name = "Count", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(1, -L.CounterH - 4, 0, 30), Position = UDim2.new(0, L.CounterH + 4, 0.5, 0), Font = UI.TitleFont, Text = "0", StrokeThickness = 3.5,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = host,
+	}) }
 end
 
-local function refreshTokens()
-	local now = os.clock()
-	for name, token in tokens do
-		local count = lastCounts[name] or 0
-		local on = now < token.Until or (doorNear and name ~= "Parts" and count > 0)
-		if on and not token.Frame.Visible then
-			token.Frame.Visible = true
-			UI.popIn(token.Frame)
-		elseif not on then
-			token.Frame.Visible = false
-		end
+local function refreshToken()
+	local t = token
+	if not t then
+		return
 	end
+	local on = os.clock() < t.Until and not leading
+	if on and not t.Host.Visible then
+		UI.popIn(t.Host)
+	end
+	t.Host.Visible = on
 end
 
 ---------------------------------------------------------------------
@@ -704,92 +675,94 @@ function Hud.SetStockHidden(hidden: boolean)
 	end
 end
 
+---------------------------------------------------------------------
+-- O que espera a pessoa: as bolinhas do MENU
+---------------------------------------------------------------------
+
+local function recount()
+	local more = table.clone(counts)
+	for _ in bells do
+		more.Base = (more.Base or 0) + 1
+	end
+	if gifts then
+		more.Gifts = (more.Gifts or 0) + gifts.Ready
+	end
+	waiting, total = MenuRules.Waiting(state, more)
+	showMarks()
+	if Hud.OnWaiting then
+		Hud.OnWaiting()
+	end
+end
+
+function Hud.Waiting(): ({ [string]: number }, number)
+	return waiting, total
+end
+
 function Hud.News(on: boolean, who: string?)
-	bells[who or "Malas"] = if on then true else nil -- cada um acende e apaga só o seu
-	news = next(bells) ~= nil
-	if badge then
-		badge.Visible = upgrade or news
+	local name = who or "Malas" -- cada um acende e apaga só o seu
+	if (bells[name] == true) ~= (on == true) then
+		bells[name] = if on then true else nil
+		recount()
 	end
 end
 
-function Hud.Beside(object: GuiObject?)
-	if beside and beside ~= object then
-		beside.Visible = false
+function Hud.Count(name: string, count: number)
+	if (counts[name] or 0) ~= count then
+		counts[name] = if count > 0 then count else nil
+		recount()
 	end
-	beside = object
-	arrange()
 end
 
-function Hud.Slot(): Frame?
-	return stats
+-- os presentes por tempo de jogo (quem chama é o StarterPlayerScripts/Gifts, algumas vezes por segundo)
+function Hud.Gifts(view: { Text: string, Ready: number }?)
+	local before = gifts
+	gifts = view
+	if (before and before.Ready) ~= (view and view.Ready) or (before and before.Text) ~= (view and view.Text) then
+		recount()
+	end
 end
 
--- (AbsolutePosition, AbsoluteSize) do botão Base, ou nil se o HUD ainda não existe / está escondido
-function Hud.BaseRect(): (Vector2?, Vector2?)
-	local button = menus.Base
-	if button and button.Parent and button.Visible then
+function Hud.GiftView(): { Text: string, Ready: number }?
+	return gifts
+end
+
+function Hud.Hop()
+	if menuButton then
+		UI.pulse(menuButton, 0.14)
+	end
+end
+
+function Hud.MenuRect(): (Vector2?, Vector2?)
+	local button = menuButton
+	if button and button.Parent then
 		return button.AbsolutePosition, button.AbsoluteSize
 	end
 	return nil, nil
 end
 
--- com os botões um embaixo do outro, os pequenos ficam ao lado da BASE: enquanto a seta do tutorial aponta para ela, eles saem da frente
-function Hud.Lead(on: boolean)
-	for _, name in SMALL do
-		local button, shown = menus[name], not on and (name ~= "Gifts" or gifts.On)
-		if button and button.Visible ~= shown then
-			button.Visible = shown
-		end
+function Hud.BaseRect(): (Vector2?, Vector2?, boolean)
+	local at, size = nil, nil
+	if Hud.BaseSpot then
+		at, size = Hud.BaseSpot()
 	end
+	if at then
+		return at, size, true
+	end
+	at, size = Hud.MenuRect()
+	return at, size, false
 end
 
--- o presente pula sozinho de tempos em tempos enquanto um espera (quem chama é o StarterPlayerScripts/Gifts, algumas vezes por segundo)
-function Hud.Gifts(view: { Text: string, Ready: number }?)
-	local button = menus.Gifts
-	if not button then
-		return
-	end
-	if gifts.On ~= (view ~= nil) then
-		gifts.On = view ~= nil
-		button.Visible = gifts.On
-		Hud.Place()
-		if gifts.On then
-			UI.popIn(button)
-		end
-	end
-	if not view then
-		return
-	end
-	local text = button:FindFirstChildOfClass("TextLabel") :: TextLabel
-	local ball = gifts.Ball :: Frame
-	if text.Text ~= view.Text then
-		text.Text = view.Text
-	end
-	if view.Ready ~= gifts.Ready then
-		ball.Visible = view.Ready > 0;
-		(ball:FindFirstChild("Text") :: TextLabel).Text = tostring(view.Ready)
-		if view.Ready > gifts.Ready then
-			UI.pulse(ball, 0.4)
-			gifts.Hop = 0 -- mais um: pula já
-		end
-		gifts.Ready = view.Ready
-	end
-	local now = os.clock()
-	if view.Ready > 0 and now >= gifts.Hop and not UI.lessMotion() then
-		gifts.Hop = now + L.GiftRest
-		local icon = button:FindFirstChild("Icon") :: GuiObject
-		icon.Position, icon.Rotation = UDim2.fromScale(0.5, 0), 0
-		local up = TweenInfo.new(0.17, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 1, true) -- dois pulinhos
-		TweenService:Create(icon, up, { Position = UDim2.new(0.5, 0, 0, -L.GiftHop) }):Play()
-		TweenService:Create(icon, TweenInfo.new(0.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { Rotation = 7 }):Play()
+function Hud.Lead(on: boolean)
+	if leading ~= on then
+		leading = on
+		refreshToken()
 	end
 end
 
 function Hud.Mount(screenGui: ScreenGui)
 	screen = screenGui
-	buildMenu(screenGui)
 	buildStats(screenGui)
-	buildTokens(screenGui)
+	buildToken(screenGui)
 	buildChip(screenGui)
 	Hud.Place()
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(Hud.Place)
@@ -799,7 +772,7 @@ function Hud.Mount(screenGui: ScreenGui)
 	end
 	task.spawn(function()
 		while true do
-			for _, refresh in { refreshChip, refreshParty, refreshTokens } do
+			for _, refresh in { refreshChip, refreshParty, refreshToken } do
 				local ok, err = pcall(refresh)
 				if not ok then
 					warn("[Hud]", err)
@@ -836,35 +809,20 @@ function Hud.Update(snapshot: { [string]: any })
 	if not (character and character:GetAttribute("BaseWalkSpeed")) and type(snapshot.Treadmill) == "table" then
 		refreshSpeed(TreadmillRules.Speed(tonumber(snapshot.Treadmill.Level) or 0))
 	end
-	if badge then
-		local can = false
-		for _, kind in UPGRADES do
-			local ok, valid = pcall(PurchaseRules.Validate, snapshot, kind, nil)
-			can = can or (ok and valid == true)
-		end
-		upgrade = can
-		badge.Visible = can or news
-	end
-	if phoneBadge then
-		phoneBadge.Visible = MissionRules.Waiting(snapshot.Missions)
-	end
-	local decoders = snapshot.Decoders
-	for _, name in COUNTERS do
-		local token = tokens[name]
-		if token then
-			local count = if name == "Parts" then snapshot.Parts elseif type(decoders) == "table" then decoders[name] else nil
-			local now, before = tonumber(count) or 0, lastCounts[name]
-			lastCounts[name] = now
-			token.Count.Text = Format.Short(now)
-			if before and now ~= before then
-				token.Until = os.clock() + L.TokenStay
-				if now > before then
-					UI.pulse(token.Frame, 0.25) -- ganhou mais um: a ficha pula
-				end
+	state = snapshot
+	recount()
+	local parts, t = tonumber(snapshot.Parts) or 0, token
+	if t and parts ~= lastParts then
+		t.Count.Text = Format.Short(parts)
+		if lastParts then
+			t.Until = os.clock() + L.TokenStay
+			if parts > lastParts then
+				UI.pulse(t.Host, 0.25) -- ganhou mais: a ficha pula
 			end
 		end
+		lastParts = parts
 	end
-	refreshTokens()
+	refreshToken()
 end
 
 return Hud

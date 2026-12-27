@@ -1,13 +1,12 @@
 --[[
-	NextPrize (ModuleScript em StarterPlayer > StarterPlayerScripts): a linha do PRÓXIMO PRÊMIO. Uma só, pequena, em cima da velocidade e do dinheiro
-	(Hud.Slot; o lugar é do HudLayout): um desenho, um texto curto e a barra que enche. Mostra sempre o prêmio que sai primeiro (a conta é do
-	Shared/NextRules, com o que o servidor mandou) e nunca um que custe Robux.
-	  • some com o malote na mão, em cena, com painel aberto, na perseguição, na corrida, na esteira e no tutorial (ScreenTurn), com o cartão de oferta
-	    da loja ou o do amanhã do lado e na tela tão baixa que ela encostaria nos botões;
-	  • o tempo dela só anda enquanto a linha está na tela: o PRONTO! não passa escondido. Troca de prêmio com um virar de plaquinha;
-	  • pronto: a barra enche, passa uma luz e aparece a bolinha amarela. Só então ela se toca, e o toque leva até lá: abre a tela certa, traça a rota
-	    ou, dentro de casa, aponta o cofre, a bancada das malas e a estante. Enquanto a pessoa vai, o prêmio não sai da linha.
-	  NextPrize.Start({ Open })         - cria a linha (depois do Hud.Mount). Open("Base") abre o painel da base
+	NextPrize (ModuleScript em StarterPlayer > StarterPlayerScripts): o bilhete do PRÓXIMO PRÊMIO, dentro do MENU (MenuPanel monta e desmonta). Um só:
+	no canhoto, o desenho; no papel, um texto curto e a barra que enche. Mostra sempre o prêmio que sai primeiro (a conta é do Shared/NextRules, com o
+	que o servidor mandou) e nunca um que custe Robux.
+	  • o tempo dele só anda enquanto o bilhete está na tela: o PRONTO! não passa escondido;
+	  • pronto: no lugar da barra aparece o botão verde, e o bilhete inteiro se toca. O toque fecha o MENU e leva até lá: abre a tela certa, traça a rota
+	    ou, dentro de casa, aponta o cofre, a bancada das malas e a estante. Enquanto a pessoa vai, o prêmio não muda.
+	  NextPrize.Start({ Open, Close })  - depois do Hud.Mount. Open("Base") abre o painel da base; Close() fecha o MENU
+	  NextPrize.Mount(quadro, largura, altura), NextPrize.Unmount() - desenha o bilhete ali dentro / ele saiu da tela
 	  NextPrize.Update(snapshot)        - cada State do servidor
 	  NextPrize.Delivered(data)         - o Event "Delivered": o tempo de uma volta e o relógio inteiro da mala que chegou
 	  NextPrize.Source(nome, função)    - um prêmio de outra parte do jogo entra na fila. A função roda a cada Config.NextPrize.Tick s e recebe
@@ -23,23 +22,17 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TextService = game:GetService("TextService")
-local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
-local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MalaRules = require(Shared:WaitForChild("MalaRules"))
 local Rules = require(Shared:WaitForChild("NextRules"))
-local Hud = require(script.Parent:WaitForChild("Hud"))
 local PhonePanel = require(script.Parent:WaitForChild("PhonePanel"))
 local RouteGuide = require(script.Parent:WaitForChild("RouteGuide"))
-local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
@@ -52,9 +45,7 @@ type Source = (Ask) -> any
 local N = Config.NextPrize
 local U = Config.UI.NextPrize
 local C = UI.Colors
-local L = Config.UI.Hud
 local LATE = 1 -- (s) a mala só está destrancada um segundo depois: o relógio desta tela pode estar um tico adiantado (o mesmo do Malas)
-local EDGE = 8 -- a folga da plaquinha para o contorno das letras não ser cortado enquanto ela vira
 local LEAD = 60 -- (s) em casa, as setas até o cofre desistem depois disso
 local PIN = { Vault = "cofre", Bench = "mala_comum", Shelf = "vitrine", Hatch = "tunel" } -- o que fica dentro da casa, e o desenho do marco
 local player = Players.LocalPlayer
@@ -66,16 +57,12 @@ local sources: { [string]: Source } = {}
 local broken: { [string]: boolean } = {}
 local memory: Rules.Memory = {}
 local current: Rules.Prize? = nil
-local clock, asked, looked = 0, -1e9, 0 -- o relógio da linha: só anda com ela na tela
+local clock, asked, looked = 0, -1e9, 0 -- o relógio do bilhete: só anda com ele na tela
 local openPanel: ((string) -> ())? = nil
+local closeMenu: (() -> ())? = nil
 
-local line: Frame? = nil
-local parts: any = nil
-local shown = false -- a linha está na tela
-local face: string? = nil -- o prêmio desenhado na plaquinha
-local ready = false -- desenhado como pronto
-local turn, turning = 0, false
-local wide = 0
+local parts: any = nil -- o bilhete desenhado (nil = o MENU está fechado)
+local face: string? = nil -- o prêmio desenhado nele
 
 ---------------------------------------------------------------------
 -- O texto
@@ -102,100 +89,36 @@ local function words(prize: Rules.Prize): string
 	}))
 end
 
-local function sizes(): any
-	return if UserInputService.TouchEnabled then U.Touch else U
-end
-
-local function shoulder(): number -- onde começa o texto: na mesma coluna dos números de baixo
-	return (if UserInputService.TouchEnabled then L.Touch.Bag else L.Bag) + sizes().Gap
-end
-
 ---------------------------------------------------------------------
--- A linha
+-- O bilhete
 ---------------------------------------------------------------------
 
--- escreve o prêmio de agora na plaquinha. `fresh`: é outro prêmio, a barra enche do começo
-local function paint(fresh: boolean)
-	local prize, p, P = current, parts, sizes()
-	if not (prize and p) then
+-- escreve o prêmio de agora. Outro prêmio: o desenho pula e a barra enche do começo
+local function paint()
+	local prize, p = current, parts
+	if not p then
 		return
 	end
-	local text = words(prize)
-	local need = TextService:GetTextSize(text, P.Text, UI.TitleFont, Vector2.new(4000, 200)).X + 6
-	wide = math.clamp(if fresh or p.key ~= prize.Key then need else math.max(wide, need), P.Min, P.Max) -- o relógio andando não estica e encolhe a barra
-	p.key = prize.Key
-	p.text.Text = text
-	p.text.TextColor3 = if prize.Ready then C.Action else C.White
-	p.text.Size, p.bar.Size = UDim2.fromOffset(wide, P.Text), UDim2.fromOffset(wide, P.Bar)
-	p.icon.Image = AssetIds[prize.Icon] or AssetIds.presente or ""
-	p.go.Position = UDim2.new(0, shoulder() + wide + 4, 0.5, 0)
-	p.go.Visible, p.tap.Visible = prize.Ready == true, prize.Ready == true
-	p.tap.Size = UDim2.new(0, shoulder() + wide + P.Go + 8, 1, P.Tap[1] + P.Tap[2])
-	local color = if prize.Ready then C.Gain else (C :: any)[prize.Color] or C.Action
+	local id = if prize then prize.Id else ""
+	local fresh = id ~= face
+	face = id
+	local ready = prize ~= nil and prize.Ready == true
+	local color = if ready then C.Buy elseif prize then (C :: any)[prize.Color] or C.Action else C.Action
+	p.text.Text = if prize then words(prize) else Locale.T("MENU_NEXT_NONE")
+	p.icon.Image = AssetIds[if prize then prize.Icon else "presente"] or AssetIds.presente or ""
+	p.bar.Visible, p.take.Visible, p.tap.Visible = prize ~= nil and not ready, ready, ready
+	p.title.Visible = not ready -- o texto do que está pronto já diz tudo: ele toma o lugar do título, e o botão, o da barra
+	p.text.Position, p.text.Size = UDim2.fromOffset(p.left, if ready then 6 else 11 + U.Title), UDim2.fromOffset(p.room, p.tall - (if ready then U.Take + 22 else U.Bar + U.Title + 27))
 	if fresh then
+		p.stub.BackgroundColor3 = color
 		p.fill(0, color)
-	end
-	p.fill(Rules.Fill(prize), color, U.Fill)
-	face = prize.Id
-	if prize.Ready and (fresh or not ready) and not UI.lessMotion() then
-		-- a luz que passa uma vez na barra cheia
-		p.light.Position = UDim2.fromScale(-0.4, 0)
-		TweenService:Create(p.light, TweenInfo.new(U.Sweep, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, 0, false, U.Fill), { Position = UDim2.fromScale(1, 0) }):Play()
-		UI.pulse(line :: Frame, 0.12)
-	end
-	ready = prize.Ready == true
-end
-
--- o virar da plaquinha: fecha no meio, troca, abre
-local function flip(open: boolean?)
-	local p = parts
-	turn += 1
-	local mine, half = turn, U.Flip / 2
-	local full = UDim2.new(1, 2 * EDGE, 1, 2 * EDGE)
-	if UI.lessMotion() then
-		turning = false
-		p.flap.Size, p.flap.ClipsDescendants = full, false
-		paint(true)
-		return
-	end
-	local shut = UDim2.new(1, 2 * EDGE, 0, 0)
-	turning, p.flap.ClipsDescendants = true, true
-	local function rise()
-		if turn ~= mine then
-			return
-		end
-		turning = false
-		paint(true)
-		TweenService:Create(p.flap, TweenInfo.new(half, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = full }):Play()
-		task.delay(half, function()
-			if turn == mine then
-				p.flap.ClipsDescendants = false
-			end
-		end)
-	end
-	if open then
-		p.flap.Size = shut
-		rise()
-	else
-		TweenService:Create(p.flap, TweenInfo.new(half, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = shut }):Play()
-		task.delay(half, rise)
-	end
-end
-
-local function show(on: boolean)
-	local frame = line
-	if not frame or on == shown then
-		return
-	end
-	shown = on
-	frame.Visible = on
-	if on and current then
-		if face == current.Id then
-			paint(false) -- o mesmo de antes: a barra anda de onde estava (é aqui que a entrega aparece)
-		else
-			flip(true)
+		UI.popIn(p.icon)
+		if ready then
+			UI.pulse(p.take, 0.2)
 		end
 	end
+	p.stub.BackgroundColor3 = color
+	p.fill(if prize then Rules.Fill(prize) else 0, color, U.Fill)
 end
 
 ---------------------------------------------------------------------
@@ -274,8 +197,11 @@ end
 
 local function go()
 	local prize = current
-	if not (prize and prize.Ready and shown) then
+	if not (prize and prize.Ready and parts) then
 		return
+	end
+	if closeMenu then
+		closeMenu()
 	end
 	local goal: any = prize.Go
 	if type(goal) == "function" then
@@ -303,38 +229,48 @@ end
 -- Montagem
 ---------------------------------------------------------------------
 
-local function build(host: Frame)
-	local P, bag = sizes(), if UserInputService.TouchEnabled then L.Touch.Bag else L.Bag
-	local frame = UI.create("Frame", {
-		Name = "NextPrize", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(0, -P.Up), Size = UDim2.fromOffset(bag + P.Gap + P.Max, P.H), BackgroundTransparency = 1, Visible = false, Parent = host,
+-- a mordida redonda do picote, na beirada do papel (a cor é a do contorno: parece um furo)
+local function bite(paper: Frame, x: number, top: boolean)
+	local hole = UI.create("Frame", {
+		Name = "Bite", AnchorPoint = Vector2.new(0.5, if top then 0 else 1), Position = UDim2.new(0, x, if top then 0 else 1, 0), Size = UDim2.fromOffset(U.Bite, U.Bite / 2), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 4, Parent = paper,
 	})
-	-- a plaquinha que vira é a janela; o que está nela fica parado
-	local flap = UI.create("Frame", { Name = "Flap", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -EDGE, 0.5, 0), Size = UDim2.new(1, 2 * EDGE, 1, 2 * EDGE), BackgroundTransparency = 1, Parent = frame })
-	local board = UI.create("Frame", { Name = "Face", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, EDGE, 0.5, 0), Size = UDim2.new(1, -2 * EDGE, 0, P.H), BackgroundTransparency = 1, Parent = flap })
-	local icon = Toy.Image(board, "Icon", "presente", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, bag / 2, 0.5, 0), Size = UDim2.fromOffset(P.Icon, P.Icon), ScaleType = Enum.ScaleType.Fit, ZIndex = 3,
+	UI.create("Frame", { Name = "Hole", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if top then 0 else 1), Size = UDim2.fromOffset(U.Bite, U.Bite), BackgroundColor3 = C.Ink, Skin = false, ZIndex = 4, Parent = hole }, { UI.corner(U.Bite) })
+end
+
+local function build(host: Frame, w: number, h: number)
+	local S = U.Stub
+	local paper = UI.create("Frame", { Name = "Ticket", Size = UDim2.fromOffset(w, h), BackgroundColor3 = C.White, Skin = false, ZIndex = 2, Parent = host }, {
+		UI.corner(U.Radius), UI.border(C.Ink, 4), UI.create("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex(U.Paper[1]), Color3.fromHex(U.Paper[2])) }),
 	})
-	local left = shoulder()
+	-- o canhoto: a cor do prêmio, reto do lado do picote
+	local stub = UI.create("Frame", { Name = "Stub", Size = UDim2.fromOffset(S, h), BackgroundColor3 = C.Action, Skin = false, ZIndex = 2, Parent = paper }, { UI.corner(U.Radius) })
+	UI.create("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 0.42), BackgroundColor3 = C.White, BackgroundTransparency = 0.8, Skin = false, ZIndex = 3, Parent = stub }, { UI.corner(U.Radius) })
+	local dash = { NumberSequenceKeypoint.new(0, 1) }
+	for i = 1, 4 do
+		for _, mark in { { i * 0.2 - 0.05, 1 }, { i * 0.2 - 0.049, 0 }, { i * 0.2 + 0.05, 0 }, { i * 0.2 + 0.051, 1 } } do
+			table.insert(dash, NumberSequenceKeypoint.new(mark[1], mark[2]))
+		end
+	end
+	table.insert(dash, NumberSequenceKeypoint.new(1, 1))
+	UI.create("Frame", { Name = "Cut", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(S, 0), Size = UDim2.fromOffset(4, h), BackgroundColor3 = C.Ink, BorderSizePixel = 0, ZIndex = 4, Parent = paper }, { UI.create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(dash) }) })
+	bite(paper, S, true)
+	bite(paper, S, false)
+	local icon = Toy.Image(paper, "Icon", "presente", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, S / 2, 0.5, 0), Size = UDim2.fromOffset(U.Icon, U.Icon), Rotation = -7, ScaleType = Enum.ScaleType.Fit, ZIndex = 5,
+	})
+	local left = S + 18
+	local room = w - left - 14
+	local title = UI.label({
+		Name = "Title", Position = UDim2.fromOffset(left, 9), Size = UDim2.fromOffset(room, U.Title), Text = Locale.T("MENU_NEXT"), Font = UI.TitleFont, TextColor3 = Color3.fromHex(U.Color), StrokeThickness = 0, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = paper,
+	})
 	local text = UI.label({
-		Name = "Text", Position = UDim2.fromOffset(left, 0), Size = UDim2.fromOffset(P.Min, P.Text), Font = UI.TitleFont, StrokeThickness = 3, Text = "", TextColor3 = C.White,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = board,
+		Name = "Text", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, Text = "", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = paper,
 	})
-	local bar, fill = Toy.Bar(board, { Name = "Bar", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, left - 2, 1, 0), Size = UDim2.fromOffset(P.Min, P.Bar), ZIndex = 2 }, C.Action, C.Ink)
-	local glass = UI.create("Frame", { Name = "Light", Position = UDim2.new(0, P.Bar * 0.25, 0.2, 0), Size = UDim2.new(1, -P.Bar * 0.5, 0.6, 0), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 8, Parent = bar })
-	local light = UI.create("Frame", { Name = "Band", Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0.4, 1), BackgroundColor3 = C.White, BorderSizePixel = 0, Skin = false, ZIndex = 8, Parent = glass }, {
-		UI.create("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.25), NumberSequenceKeypoint.new(1, 1) }) }),
-	})
-	-- a bolinha amarela com a seta: só quando se pode tocar
-	local ball = UI.create("Frame", {
-		Name = "Go", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, left + P.Min, 0.5, 0), Size = UDim2.fromOffset(P.Go, P.Go), BackgroundColor3 = C.Action, Skin = false, Visible = false, ZIndex = 4, Parent = board,
-	}, { UI.corner(P.Go), UI.border(C.Ink, 3) })
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.54, 0.54), Size = UDim2.fromScale(0.8, 0.8), Font = UI.TitleFont, Text = ">", TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 5, Parent = ball })
-	local tap = UI.bare({ Name = "Tap", Position = UDim2.fromOffset(0, -P.Tap[1]), Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 6, Parent = frame }, "", function()
-		UI.pulse(frame, 0.1)
-		go()
-	end)
-	line = frame
-	parts = { flap = flap, icon = icon, text = text, bar = bar, fill = fill, light = light, go = ball, tap = tap, key = nil }
+	UI.create("UITextSizeConstraint", { MaxTextSize = U.Text, Parent = text })
+	local bar, fill = Toy.Tube(paper, { Name = "Bar", Position = UDim2.fromOffset(left, h - U.Bar - 12), Size = UDim2.fromOffset(room, U.Bar), ZIndex = 4 }, C.Action)
+	local tap = UI.bare({ Name = "Tap", Size = UDim2.fromScale(1, 1), Selectable = false, Visible = false, ZIndex = 6, Parent = paper }, "", go)
+	local take = UI.button({ Name = "Take", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(left + room / 2, h - 10 - U.Take / 2), Size = UDim2.fromOffset(room, U.Take), BackgroundColor3 = C.Buy, Visible = false, ZIndex = 7, Parent = paper }, Locale.T("MENU_TAKE"), go)
+	parts = { left = left, room = room, tall = h, stub = stub, icon = icon, title = title, text = text, bar = bar, fill = fill, tap = tap, take = take }
 end
 
 ---------------------------------------------------------------------
@@ -374,44 +310,18 @@ local function collect(): { Rules.Prize }
 	return list
 end
 
-local function blocked(): boolean
-	for reason, on in ScreenTurn.Busy() do
-		if on and reason ~= "Holding" then
-			return true
-		end
-	end
-	local gui = player:WaitForChild("PlayerGui")
-	local offer = gui:FindFirstChild("AvenidaOffer")
-	if gui:FindFirstChild("AvenidaAmanha") then -- o cartão do amanhã: no celular ele fica por cima dela
-		return true
-	end
-	return ScreenTurn.PanelOpen() or player:GetAttribute("HandsBusy") == true or (offer ~= nil and offer:FindFirstChild("Offer") ~= nil) or HudLayout.Of(Hud.Screen()).Prize == nil
-end
-
+-- a escolha só anda com o bilhete na tela ou com a pessoa indo buscar um prêmio
 local function look()
 	local now = os.clock()
-	local passed = now - looked
+	if parts then
+		clock += now - looked
+	end
 	looked = now
-	if not snapshot or blocked() then
-		show(false)
-		return
-	end
-	if shown then
-		clock += passed
-	end
-	if clock - asked >= N.Tick or not shown then
-		asked = clock
-		local before = current
+	if snapshot and (parts or lead) and now - asked >= N.Tick then
+		asked = now
 		current = Rules.Pick(collect(), memory, clock, if lead then lead.Id else nil)
-		if shown and current and before then
-			if current.Id ~= face and not turning then
-				flip()
-			elseif current.Id == face then
-				paint(false)
-			end
-		end
+		paint()
 	end
-	show(current ~= nil)
 end
 
 ---------------------------------------------------------------------
@@ -442,26 +352,37 @@ function NextPrize.Delivered(data: any)
 	end
 end
 
--- o que está na linha agora (nil = nada na tela)
+-- o que está no bilhete agora (nil = o MENU está fechado)
 function NextPrize.Now(): Rules.Prize?
-	return if shown then current else nil
+	return if parts then current else nil
 end
 
-function NextPrize.Start(x: { Open: (string) -> () })
-	local host = Hud.Slot()
-	if line or not host then
+function NextPrize.Mount(host: Frame, w: number, h: number)
+	build(host, w, h)
+	face, asked, looked = nil, -1e9, os.clock()
+	look()
+	paint()
+end
+
+function NextPrize.Unmount()
+	if parts then
+		look() -- o tempo que ele ficou na tela
+	end
+	parts = nil
+end
+
+local started = false
+function NextPrize.Start(x: { Open: (string) -> (), Close: (() -> ())? })
+	if started then
 		return
 	end
-	openPanel = x.Open
-	ScreenTurn.Start()
-	build(host)
+	started, openPanel, closeMenu = true, x.Open, x.Close
 	looked = os.clock()
 	task.spawn(function()
-		while line and line.Parent do
+		while true do
 			local ok, err = pcall(look)
 			if not ok then
 				warn("[NextPrize]", err)
-				show(false)
 				task.wait(5)
 			end
 			task.wait(U.Look)

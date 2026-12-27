@@ -73,7 +73,7 @@ function ChaseLook.Place(angle: number, screen: HudLayout.Screen): (number, numb
 	local half = A.Size * scale / 2
 	local at = HudLayout.Of(screen)
 	local x, y = w * (0.5 + A.Rx * math.sin(a)), math.max(h * (0.5 - A.Ry * math.cos(a)), at.CenterTop + A.Card * scale + half * A.Tip)
-	for _, r in { at.Menu, at.Stats, HudLayout.EscapeRect(screen, 3) } do
+	for _, r in { at.Row, at.Stats, HudLayout.EscapeRect(screen, 3) } do
 		local dx, dy = push(x, y, half, half * A.Tip, r)
 		x, y = x + dx, y + dy
 	end
