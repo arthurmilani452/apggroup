@@ -264,6 +264,123 @@ return function(t)
 		t.check(at[2] <= 7.6, "nível " .. lv .. ": quem está no chão alcança")
 	end
 
+	-- o fio: da caixinha da parede, pelo chão, até a casa de quem pôs o gato ------------------------------------------------------------------------
+	local function plot(n: number): any -- como o Workspace.Plots: num círculo de 160, virados para o meio da praça
+		local a = math.rad(60 + 30 * n)
+		return { X = 160 * math.cos(a), Z = 160 * math.sin(a), Fx = -math.cos(a), Fz = -math.sin(a) }
+	end
+	local function inside(p: any, base: any): (number, number) -- um ponto do mundo, no terreno: (para o lado, para a praça)
+		local dx, dz = p.X - base.X, p.Z - base.Z
+		return dx * base.Fz - dz * base.Fx, dx * base.Fx + dz * base.Fz
+	end
+	-- o que há em pé na praça (builder/plaza.py): { r, ângulo, o raio dele }
+	local THINGS = { { 0, 0, 11.6 }, { 28, 90, 5.05 }, { 36.2, 135, 2.7 }, { 29.5, 45, 3.5 }, { 29.5, 225, 3.5 } }
+	for _, a in { 105, 165, 195, 225, 255 } do -- os bancos, de costas para a grama: o assento, em três pedaços
+		for side = -2.6, 2.6, 2.6 do
+			table.insert(THINGS, { math.sqrt(37.4 ^ 2 + side ^ 2), a + math.deg(math.atan2(side, 37.4)), 1.2 })
+		end
+	end
+	for _, a in { 105, 135, 165, 195, 225, 255, 30, 75, 285 } do -- os postes
+		table.insert(THINGS, { 41.6, a, 0.8 })
+	end
+	local W = C.Wire
+	local laps: { [number]: { any } } = {}
+	for from = 1, 7 do
+		for to = 1, 7 do
+			if from ~= to then
+				for level = 1, #C.Box do
+					local label = `{from} para {to}, casa {level}`
+					local a, b = plot(from), plot(to)
+					local route = R.Route(a, b, level, from)
+					local pts = route.Points
+					local x, z = inside(pts[1], a)
+					local box = C.Box[level]
+					t.check(math.abs(x - box[1]) <= C.BoxSize[1] / 2 and math.abs(pts[1].Y - box[2]) <= C.BoxSize[2] / 2 and math.abs(z + 2) < 1, label .. ": sai da caixinha")
+					x, z = inside(pts[#pts], b)
+					t.check(math.abs(x - W.In[1]) < 0.01 and z < -2 and pts[#pts].Y == W.In[2] and not pts[#pts].Floor, label .. ": entra na parede da casa do ladrão")
+					local floor, turns = 0, 0
+					for i, p in pts do
+						if i > 1 and i < #pts then
+							local q, n = pts[i - 1], pts[i + 1]
+							local step = math.sqrt((p.X - q.X) ^ 2 + (p.Z - q.Z) ^ 2 + (if p.Floor ~= q.Floor then 0 else (p.Y - q.Y) ^ 2))
+							t.check(step <= W.Step + 0.01, label .. ": os pontos são seguidos")
+							if p.Floor and q.Floor and n.Floor then
+								local one = math.atan2(p.Z - q.Z, p.X - q.X)
+								local two = math.atan2(n.Z - p.Z, n.X - p.X)
+								local turn = math.abs(math.deg(math.atan2(math.sin(two - one), math.cos(two - one))))
+								turns = math.max(turns, turn)
+							end
+						end
+						if p.Floor then
+							floor += 1
+							local r, angle = math.sqrt(p.X * p.X + p.Z * p.Z), math.deg(math.atan2(p.Z, p.X)) % 360
+							if r < 45.1 then -- na praça: só do lado das casas, sem encostar em nada
+								t.check(r > 30.2 and angle > 82 and angle < 278, `{label}: na volta da praça ({r}, {angle})`)
+								for _, one in THINGS do
+									local ox, oz = one[1] * math.cos(math.rad(one[2])), one[1] * math.sin(math.rad(one[2]))
+									t.check(math.sqrt((p.X - ox) ^ 2 + (p.Z - oz) ^ 2) >= one[3] + W.Radius, `{label}: atravessa o que está em {one[1]}, {one[2]}`)
+								end
+							else -- no caminho ou no quintal de uma das duas casas, e do lado dela
+								local x1, z1 = inside(p, a)
+								local x2, z2 = inside(p, b)
+								local mine = math.abs(x1) < 8 and z1 > -2.1 and z1 < 118
+								local his = math.abs(x2) < 8 and z2 > -2.1 and z2 < 118
+								t.check(mine or his, label .. ": nem na grama dos outros")
+								local side, far = if mine then x1 else x2, if mine then z1 else z2
+								t.check(if mine then side < -3 else side > 3, label .. ": sai de um lado e entra do outro: os dois fios de uma casa não se encostam")
+								if far > 9 then
+									t.check(math.abs(side) + W.Radius <= 3.98 and math.abs(side) > 3, label .. ": rente à beirada do caminho: " .. side)
+								end
+								t.check(math.sqrt((math.abs(side) - 5.7) ^ 2 + (far - 0.6) ^ 2) > 0.8, label .. ": longe da lâmpada do quintal")
+							end
+						end
+					end
+					t.check(turns < 40, `{label}: sem quina ({turns} graus)`)
+					t.check(floor > 0.9 * #pts and #pts * W.Step < 420, label .. ": pelo chão")
+					if level == 1 then
+						laps[from * 10 + to] = pts
+					end
+				end
+			end
+		end
+	end
+	-- dois gatos ao mesmo tempo: na volta da praça cada casa tem a faixa dela, e eles só se tocam onde um cruza o outro
+	for one, list in laps do
+		for two, other in laps do
+			if one < two and one // 10 ~= two // 10 and one % 10 ~= two % 10 then
+				local stuck = 0
+				for _, p in list do
+					if p.Floor and p.X * p.X + p.Z * p.Z < 1300 then
+						for _, q in other do
+							if q.Floor and (p.X - q.X) ^ 2 + (p.Z - q.Z) ^ 2 < 0.09 then
+								stuck += 1
+								break
+							end
+						end
+					end
+				end
+				t.check(stuck <= 4, `{one} e {two}: um em cima do outro por {stuck * W.Step} studs`)
+			end
+		end
+	end
+	-- a notinha anda por ele: do gato para a casa do ladrão, sem dar pulo
+	local route = R.Route(plot(2), plot(6), 3, 2)
+	t.check(math.abs(route.Length - (#route.Points - 1) * W.Step) <= W.Step, "o comprimento")
+	local before, moved = nil, 0
+	for s = 0, route.Length, 0.4 do
+		local x, y, z, floor, dx, dz = R.Along(route, s)
+		if before then
+			moved = math.max(moved, math.sqrt((x - before[1]) ^ 2 + (z - before[2]) ^ 2))
+		end
+		t.check(floor == true or y > 0, "na parede ele diz a altura")
+		t.check(math.abs(dx * dx + dz * dz) <= 1.0001, "e para onde ela aponta")
+		before = { x, z }
+	end
+	t.check(moved <= 0.45, "sem pulo: " .. moved)
+	local x0, _, z0 = R.Along(route, -5)
+	local x9, _, z9 = R.Along(route, route.Length + 5)
+	t.check(x0 == route.Points[1].X and z0 == route.Points[1].Z and x9 == route.Points[#route.Points].X and z9 == route.Points[#route.Points].Z, "nas pontas ela para")
+
 	-- onde ele entra no jogo -------------------------------------------------------------------------------------------------------------------------
 	local function code(path)
 		return t.readFile("avenida/src/" .. path)

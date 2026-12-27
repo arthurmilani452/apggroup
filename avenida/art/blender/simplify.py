@@ -73,6 +73,7 @@ DISTANCE = {"PisoPraca": None} | DISTANCE | {"BancoPraca": 15, "CaminhoPraca": N
 DISTANCE |= {"PlacaCartao": None, "BandeiraQuadrilha": None}
 # ---- fim do cartão e da quadrilha
 DISTANCE |= {"CartazProcurado": None, "CarimboGigante": None, "MarcaCarimbo": None}  # a vingança (Vinganca.py): no portão se chega de pertinho
+DISTANCE |= {"CoroaAvenida": None, "CoroaCabeca": None}  # a disputa (Disputa.py): a câmera da cena passa de pertinho
 # o Delegado Robô (Robo.py): um só, visto de 15 a 40 studs, com a cena de entrada chegando perto; o resto já nasce leve e se vê de pertinho
 DISTANCE |= {"DelegadoRobo": 15, "MiniDelegado": None, "Rosquinha": None, "BuracoPe": None, "Rachadura": None, "Peca": None}
 # ---- a cadeia (Cadeia.py) e o túnel (Tunel.py): a câmera das cenas chega de pertinho, e o que vai na mão já nasce leve

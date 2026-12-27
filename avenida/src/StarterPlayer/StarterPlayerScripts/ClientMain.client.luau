@@ -883,6 +883,19 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		end
 		Juice.Confetti(gui)
 		toastCount += 1
+		-- >>> COROA (frente coroa): esta entrega trouxe a coroa da avenida. Quem ganhou vê o voo dela, e o cartão espera
+		if type(data.crown) == "table" then
+			DeliveryCard.HoldForOrbit()
+			task.spawn(function()
+				local fine, problem = pcall(function()
+					(require(script.Parent:WaitForChild("CrownFX")) :: any).Won(data.crown)
+				end)
+				if not fine then
+					warn("[ClientMain] CrownFX falhou:", problem)
+				end
+			end)
+		end
+		-- <<< COROA
 		if type(data.arm) == "table" and data.arm.Won == true then -- a arma rara daquele lugar saiu: ela aparece antes (RareScene), e o cartão espera
 			DeliveryCard.HoldForOrbit()
 			task.spawn(function()
@@ -1483,3 +1496,13 @@ task.spawn(function()
 		warn("[ClientMain] Stride falhou:", err)
 	end
 end)
+-- >>> COROA (frente coroa): a coroa da avenida em cima do telhado de quem está com ela, o voo de uma casa à outra e a coroinha na cabeça
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("CrownFX")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] CrownFX falhou:", err)
+	end
+end)
+-- <<< COROA

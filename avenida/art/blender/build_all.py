@@ -103,6 +103,7 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Toucinho", "Desenhos",
            # a vingança: o cartaz de procurado, o carimbo gigante e a marca que fica no portão
            "Vinganca",
+           "Disputa",
            # o Delegado Robô, o chefão de sábado: ele, a rosquinha, o buraco e a rachadura, as cinco peças e o mini que elas montam
            "Robo",
            # a Delegacia da Avenida (Shared/JailLook): a cela, o Sargento Bigode e as ferramentas da fuga

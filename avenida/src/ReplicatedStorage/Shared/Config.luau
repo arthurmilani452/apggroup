@@ -1710,6 +1710,7 @@ Config.Sounds = {
 	-- os três ladrões rivais (art/sons/rivais; o rivais.py --ligar põe os IDs): a risada de cada um, na ordem do Config.RivalLook.People, o "úi!" de quem levou uma, o
 	-- tombo (o PUM cai em 0,42 s do Fall), a nuvem da Dona Fumaça e os dois pés na ponta (plim... plim, 0,24 s entre um e o outro). Vazias até os sons subirem
 	RivalRi1 = "rbxassetid://82181104305606", RivalRi2 = "rbxassetid://112609625059386", RivalRi3 = "rbxassetid://84443584434137", RivalUi = "rbxassetid://71562016411727", RivalCai = "rbxassetid://76111976925809", RivalFumaca = "rbxassetid://128172327519347", RivalPassos = "rbxassetid://130545508358614", RivalTampa = "rbxassetid://103157359012915", RivalRolha = "rbxassetid://103903466118979",
+	CrownFly = "", CrownLand = "", -- a disputa (art/sons/disputa.py), vazios até subirem: a coroa voa de um telhado ao outro, e pousa
 }
 
 -- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo
@@ -3123,6 +3124,8 @@ Config.Models = {
 	Cone = 128025120667946,
 	Coqueiro = 124554006443349,
 	Coroa = 77664084348668,
+	CoroaAvenida = 0,
+	CoroaCabeca = 0,
 	CronometroPlaca = 81493789781263,
 	DecodComum = 71382025447570,
 	DecodEpico = 106020176464774,
@@ -6656,10 +6659,32 @@ Config.Crown = {
 	On = true,
 	Bonus = 1.1, Gold = 15 * 60, GoldEvery = 3600,
 	Rest = 120, Settle = 15, Tick = 1,
-	Fly = 3, Arc = { 22, 0.15 }, Scene = 3,
-	-- onde ela paira em cada casa, no frame da casa (studs): { a altura do pé dela, para a frente (+Z, a praça), o tamanho }
-	Seat = { { 13.5, 0, 1 }, { 15.5, 0, 1 }, { 17.5, 0, 1 }, { 25, 0, 1.15 } },
+	Fly = 3, Arc = { 12, 0.05 }, Scene = 3,
+	-- onde ela paira em cada casa, no frame da casa (studs): { a altura do pé dela, o Z (a cumeeira), o tamanho }. O pé fica acima da boca da
+	-- chaminé, que é o mais alto de cada telhado (13,15 / 14,95 / 16,95 / 23,95)
+	Seat = { { 13.6, -9.05, 1 }, { 15.4, -10.05, 1.05 }, { 17.4, -11.05, 1.1 }, { 24.5, -12.05, 1.3 } },
 	Event = "coroa_tomada", -- Analytics (valor: quantas a pessoa já tomou; campo: de = jogador ou vizinho)
+}
+-- Como a coroa aparece (StarterPlayerScripts/CrownFX). O tempo do voo é o Config.Crown.Fly
+--   Spin, Bob       parada no telhado: gira devagar (rad/s) e sobe e desce um pouco { studs, segundos de uma volta }
+--   Crouch, Settle  no voo: antes de pular ela se agacha, e depois de pousar ela assenta (s, dentro do Fly); Squash = quanto achata
+--   Turns, Lean     quantas voltas ela dá no ar, e quanto tomba para a frente (graus)
+--   Spark, Trail    o brilho de vez em quando (um a cada Every s) e o rastro do voo; Land = a poeira de ouro do pouso
+--   Chase           a câmera de quem ganhou, atrás dela: { para trás, para cima } no começo; End = no fim, na frente da casa { para o lado, para
+--                   cima, para a frente }; Look = quanto olha para baixo no fim; Lens = a lente { começo, meio, fim }; Out = a volta para a pessoa (s)
+--   Head            a coroinha: Scale = o tamanho numa cabeça padrão (Base studs); Sink = quanto entra no cabelo; Tilt = tombada de lado (graus);
+--                   Tall = o mais alto que um gorro conta (studs acima da cabeça); Check = de quanto em quanto confere (s)
+--   Gold            a nota de ouro: a cor (matiz, o mínimo de cor e o mínimo de claro, de 0 a 1)
+Config.CrownLook = {
+	Spin = 0.4, Bob = { 0.35, 4.6 },
+	Crouch = 0.24, Settle = 0.42, Squash = 0.3, Turns = 2, Lean = 16,
+	Spark = { Every = 1.8, Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.6, 1.1 }, Speed = { 1, 3 }, Size = 1.7, Color = { 255, 236, 160 } },
+	Trail = { Rate = 34, Low = 10 },
+	Land = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 30, Life = 0.8, Speed = 20, Spread = 75, Size = { 1.5, 0 }, Alpha = 0, Color = { 255, 214, 96 }, Glow = 0.9, Rise = -14, Drag = 2 },
+	Chase = { 24, 7 }, End = { 7, 1, 40 }, Look = 5, Lens = { 58, 70, 58 }, Out = 0.6,
+	Head = { Scale = 1, Base = 1.2, Sink = 0.14, Tilt = 7, Tall = 1.1, Check = 0.25 },
+	Gold = { 0.125, 0.5, 0.82 },
+	Card = { W = 560, H = 330, Stay = 3 }, -- "menos movimento": o cartão parado no lugar da cena
 }
 -- O GATO: puxar luz do vizinho. O gatinho mecânico mascarado morde a máquina de quem foi invadido e manda uma parte do que ela imprime para o cofre
 -- de quem o pôs, até acabar o tempo ou o dono arrancar o fio.
@@ -6680,6 +6705,16 @@ Config.Tap = {
 	Point = { 4.2, 3, 0 },
 	Box = { { -5.2, 4.4 }, { -5.6, 5 }, { -5.9, 6.2 }, { -5.9, 7.2 } }, BoxSize = { 2.3, 2.4, 0.9 },
 	Event = "gato_fim", -- Analytics (valor: quanto trouxe; campo: como = cortado, tempo ou saiu)
+	-- o fio (TapRules.Route), da caixinha à casa do ladrão, rente ao chão. No terreno: x = para o lado, z = para a praça (studs)
+	Wire = {
+		Radius = 0.23, Step = 1.5, -- meia grossura, e a distância entre um ponto dele e o outro
+		Drop = { -7.3, 1.6 }, -- por onde ele desce a parede (x), por fora das travas, e onde larga dela para o caminho (z)
+		Side = 3.4, Join = 8, -- anda rente à beirada do caminho: sai de casa por -Side e entra por +Side; Join = onde pega o caminho (z)
+		In = { 4.75, 1.3 }, -- onde entra na parede do ladrão, entre a porta e a janela (x, altura)
+		-- a volta da praça, por dentro dos bancos: o raio; o desvio do Barão Toucinho { ângulo, quanto, largura }; e a faixa de cada casa
+		Ring = 34.62, Dip = { 135, 2.9, 11 }, Lane = 0.44,
+		Bend = 5, Sway = { 0.13, 0.34 }, -- o raio das curvas, e o balanço de fio largado no chão (quanto, por stud)
+	},
 }
 -- <<< COROA, GATO E SAPATO DE OURO --------------------------------------------------------------------------------------------------------------
 

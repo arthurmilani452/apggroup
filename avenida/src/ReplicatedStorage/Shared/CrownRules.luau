@@ -15,6 +15,10 @@
 	  CrownRules.Gold(ultima, agora)          - as notas de ouro de quem está com ela: (quando começou a vez de agora, até quando vai)
 	  CrownRules.Clean(save)                  - { Took, Seconds, Gold } do save, sem nada torto
 	  CrownRules.Arc(ax, ay, az, bx, by, bz, u) - onde ela está no voo, de 0 a 1: (x, y, z)
+	  CrownRules.Fly(t)                       - o voo aos t segundos: (quanto do arco já andou, 0 a 1; quanto está achatada, 1 = normal; quanto já girou,
+	                                            0 a 1). Ela se agacha, salta esticada, bate no telhado novo, achata e assenta
+	  CrownRules.Chase(de, ate, frente, t)    - a câmera de quem ganhou, atrás dela: (x, y, z, olha x, y, z, lente). de e ate = { x, y, z } do pé dela nos
+	                                            dois telhados; frente = { x, z }, de que lado a casa nova olha. Acaba parada na frente da casa
 ]]
 
 local Config = require(script.Parent.Config)
@@ -140,6 +144,60 @@ function CrownRules.Arc(ax: number, ay: number, az: number, bx: number, by: numb
 	local far = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
 	local height = C.Arc[1] + C.Arc[2] * far
 	return ax + (bx - ax) * s, ay + (by - ay) * s + 4 * height * u * (1 - u), az + (bz - az) * s
+end
+
+-- de 0 a 1, saindo e chegando devagar
+local function ease(k: number): number
+	k = math.clamp(k, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+function CrownRules.Fly(t: number): (number, number, number)
+	local L = Config.CrownLook
+	local go, stop, squash = L.Crouch, C.Fly - L.Settle, L.Squash
+	if t <= 0 then
+		return 0, 1, 0
+	elseif t < go then -- agacha até 2/3 do tempo e solta a mola
+		local k = t / go * 1.5
+		return 0, if k < 1 then 1 - squash * math.sin(k * math.pi / 2) else 1 - squash + 1.5 * squash * ease((k - 1) * 2), 0
+	elseif t < stop then
+		local u = (t - go) / (stop - go)
+		return u, 1 + 0.5 * squash * math.max(0, 1 - u * 3), ease(u)
+	end
+	local k = math.clamp((t - stop) / L.Settle, 0, 1)
+	if k < 0.16 then -- bateu no telhado
+		return 1, 1 - squash * math.sin(k / 0.16 * math.pi / 2), 1
+	end
+	local q = (k - 0.16) / 0.84
+	return 1, 1 - squash * math.cos(q * math.pi * 2.5) * (1 - q) ^ 2, 1
+end
+
+function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t: number): (number, number, number, number, number, number, number)
+	local L = Config.CrownLook
+	local u = CrownRules.Fly(t)
+	local x, y, z = CrownRules.Arc(from[1], from[2], from[3], to[1], to[2], to[3], u)
+	local dx, dz = to[1] - from[1], to[3] - from[3]
+	local far = math.sqrt(dx * dx + dz * dz)
+	if far < 1 then
+		dx, dz, far = -front[1], -front[2], 1
+	end
+	dx, dz = dx / far, dz / far
+	local s, mid = ease(u), math.sin(math.pi * u)
+	-- começa atrás dela, na direção do voo, e acaba na frente da casa nova, um pouco de lado; no meio ela foge da câmera, que corre atrás
+	local back = L.Chase[1] + 10 * mid
+	local side, up, ahead = L.End[1], L.End[2], L.End[3]
+	local ex, ez = front[1] * ahead + front[2] * side, front[2] * ahead - front[1] * side
+	local ox, oy, oz = -dx * back * (1 - s) + ex * s, L.Chase[2] + (up - L.Chase[2]) * s, -dz * back * (1 - s) + ez * s
+	-- as duas pontas podem ser quase opostas: a câmera dá a volta por fora dela, sem passar por dentro
+	local flat, least = math.sqrt(ox * ox + oz * oz), L.Chase[1] + (ahead - L.Chase[1]) * s
+	if flat < least then
+		if flat < 1e-3 then
+			ox, oz, flat = ez, -ex, math.sqrt(ex * ex + ez * ez)
+		end
+		ox, oz = ox / flat * least, oz / flat * least
+	end
+	local lens = L.Lens[1] + (L.Lens[3] - L.Lens[1]) * s + (L.Lens[2] - (L.Lens[1] + L.Lens[3]) / 2) * mid
+	return x + ox, y + 4 + oy, z + oz, x, y + 4 - L.Look * s, z, lens
 end
 
 return CrownRules

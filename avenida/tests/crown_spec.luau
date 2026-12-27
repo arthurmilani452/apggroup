@@ -113,7 +113,8 @@ return function(t)
 		t.check(ax >= before, "sempre para a frente")
 		before = ax
 	end
-	t.check(top > 60 and top < 110, "passa alto, sem sumir no céu: " .. top)
+	-- por cima das árvores e da estátua, e baixo o bastante para quem está na praça olhando para a frente ver passar
+	t.check(top > 38 and top < 52, "passa alto, sem sair da vista: " .. top)
 	x, y, z = R.Arc(-100, 20, 0, 0, 30, 100, 7)
 	t.eq(x .. " " .. y .. " " .. z, "0 30 100", "depois do fim fica no lugar")
 	local _, near = R.Arc(0, 20, 0, 60, 20, 0, 0.5)
@@ -275,4 +276,79 @@ return function(t)
 	t.check(at ~= nil and reset ~= nil and at < reset, "liga antes do Reset, que é o último")
 	local data = code("ServerScriptService/Game/Data.luau")
 	t.check(string.find(data, "Crown = { Took = 0, Seconds = 0, Gold = 0 }", 1, true) ~= nil, "o campo novo do save tem padrão")
+
+	-- o desenho: o que a tela faz em cada instante do voo, a câmera de quem ganhou e a versão em peças simples
+	do
+		local L = Config.CrownLook
+		t.check(L.Crouch + L.Settle < C.Fly - 1.5, "sobra tempo de voar entre o agachar e o assentar")
+		local u0, s0, g0 = R.Fly(0)
+		t.check(u0 == 0 and math.abs(s0 - 1) < 1e-6 and g0 == 0, "no começo ela está parada e inteira")
+		local u1, s1, g1 = R.Fly(C.Fly)
+		t.check(u1 == 1 and math.abs(s1 - 1) < 0.02 and g1 == 1, "no fim ela chegou, inteira")
+		local last, lowest, highest, turn = 0, 1, 1, 0
+		for i = 0, 300 do
+			local u, s, g = R.Fly(C.Fly * i / 300)
+			t.check(u >= last - 1e-9 and g >= turn - 1e-9, "ela nunca volta para trás")
+			last, turn, lowest, highest = u, g, math.min(lowest, s), math.max(highest, s)
+		end
+		t.check(lowest >= 1 - L.Squash - 1e-6 and lowest < 1 - L.Squash * 0.8, "ela achata no salto e no pouso")
+		t.check(highest <= 1 + L.Squash and highest > 1.05, "e estica um pouco no ar")
+
+		-- os sete terrenos de verdade (raio 160): a câmera voa atrás dela e acaba na frente da casa, olhando para ela
+		local places = {}
+		for _, a in { 90, 120, 150, 180, 210, 240, 270 } do
+			local x, z = math.cos(math.rad(a)), math.sin(math.rad(a))
+			table.insert(places, { X = x * 170, Z = z * 170, Fx = -x, Fz = -z })
+		end
+		for i, a in places do
+			for j, b in places do
+				if i == j then
+					continue
+				end
+				local from, to = { a.X, 13.6, a.Z }, { b.X, 24.5, b.Z }
+				local before
+				for n = 0, 180 do
+					local at = C.Fly * n / 180
+					local x, y, z, lx, ly, lz, lens = R.Chase(from, to, { b.Fx, b.Fz }, at)
+					local u = R.Fly(at)
+					local cx, cy, cz = R.Arc(from[1], from[2], from[3], to[1], to[2], to[3], u)
+					local far = math.sqrt((x - cx) ^ 2 + (y - cy - 4) ^ 2 + (z - cz) ^ 2)
+					t.check(far > 14 and far < 60, string.format("%d->%d em %.2f: a câmera a %.1f da coroa", i, j, at, far))
+					t.check(y > 12, "a câmera nunca desce ao chão")
+					t.check(lens >= 40 and lens <= 80, "lente de gente")
+					-- a coroa fica no quadro: o ângulo entre o olhar e ela cabe na lente
+					local ax, ay, az, bx, by, bz = lx - x, ly - y, lz - z, cx - x, cy + 4 - y, cz - z
+					local dot = (ax * bx + ay * by + az * bz) / math.sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz))
+					t.check(math.deg(math.acos(math.clamp(dot, -1, 1))) < lens / 2 - 6, string.format("%d->%d em %.2f: a coroa está no quadro", i, j, at))
+					if before then
+						local jump = math.sqrt((x - before[1]) ^ 2 + (y - before[2]) ^ 2 + (z - before[3]) ^ 2)
+						t.check(jump < 5, string.format("%d->%d: sem tranco na câmera (%.1f)", i, j, jump))
+					end
+					before = { x, y, z }
+				end
+				local x, _, z = R.Chase(from, to, { b.Fx, b.Fz }, C.Fly)
+				t.check((x - to[1]) * b.Fx + (z - to[3]) * b.Fz > 25, "no fim ela está na frente da casa")
+			end
+		end
+
+		-- a versão em peças simples: as medidas e os rótulos do modelo
+		local Look = t.require("ReplicatedStorage/Shared/DisputeLook")
+		for name, box in { CoroaAvenida = { 13, 9.2, 13 }, CoroaCabeca = { 2.1, 1.5, 2.1 } } do
+			local pieces = Look.Get(name)
+			t.check(pieces ~= nil and #pieces > 20 and #pieces < 80, name .. ": tem a reserva em peças")
+			local seen, low, high = {}, math.huge, -math.huge
+			for _, p in pieces do
+				seen[p.Label] = true
+				low, high = math.min(low, p.At[2] - p.Size[2] / 2), math.max(high, p.At[2] + math.max(p.Size[2], if p.Shape == "Cylinder" then 0 else 0) / 2)
+				t.check(math.abs(p.At[1]) < box[1] / 2 and math.abs(p.At[3]) < box[3] / 2 and p.At[2] < box[2], name .. ": dentro da medida")
+			end
+			for _, label in { "Ouro", "Bola", "Onda", "Pedra", "Forro", "Mascara", "Olho" } do
+				t.check(seen[label], name .. ": falta " .. label)
+			end
+		end
+		t.check(Look.Get("NaoExiste") == nil, "nome desconhecido: nada")
+		-- o giro escrito em X, Y e Z é o mesmo que virar em pé e depois deitar
+		local g = Look.Turn(-90, 0)
+		t.check(math.abs(g[2] + 90) < 1e-3, "só em pé: fica no Y")
+	end
 end
