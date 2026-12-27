@@ -16,6 +16,8 @@ local FIGHT = { "SwingA", "SwingB", "Tired", "Gloat" } -- quem bate
 local WHO = {
 	{ Id = "Pasteleiro", Kind = "Pasteleiro", Own = { "Panic", "Shout" }, Harmless = true },
 	{ Id = "SalvaVidas", Kind = "SalvaVidas", Own = {} },
+	{ Id = "Posto1", Kind = "Posto", Own = {} },
+	{ Id = "Posto2", Kind = "Posto", Own = {} },
 }
 local SPEEDS = { Walk = { 5, 8, 12 }, Run = { 12, 19.5, 27, 31.5, 46 } }
 

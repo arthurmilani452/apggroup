@@ -3437,6 +3437,7 @@ Config.Models = {
 	SebeQuina = 75093141417199,
 	SebeReta = 127032121958640,
 	SegPasteleiro = 0,
+	SegPosto = 0,
 	SegSalvaVidas = 0,
 	Semaforo = 136669977910617,
 	Serpentina = 127248246606630,
@@ -5862,6 +5863,28 @@ Config.StaffLook = {
 			Colors = { Skin = { 196, 116, 68 }, Shirt = { 252, 218, 188 }, Pants = { 228, 48, 42 } },
 			Wear = { Torso = { "Tronco", "Shirt" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin" }, Mouth = {} },
 			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 0.8 },
+		},
+		{ -- Posto: o frentista comprido, de boné virado e bigodinho de cavaleiro, com o rodo de limpar vidro feito lança
+			Id = "Posto1", Kind = "Posto", Name = "Seu Gasosa", Model = "SegPosto", Scale = { 1.2, 0.84 }, Head = 0.98,
+			Eyes = true, Wink = { "HeadPiscaA", "HeadPiscaRisco" }, Scream = "HeadBocaA", Calm = { "HeadSobraA" }, Angry = { "HeadBravaA" }, Hat = { "HeadBoneA", "HeadAbaA" },
+			Skip = {
+				"HeadPiscaB", "HeadBocaB", "HeadSobraB", "HeadBravaB", "HeadBandanaB", "HeadBolinhaB", "HeadBobeB", "HeadCabeloB", "HeadLacoB", "HeadNarizB",
+				"HandRLuvaB", "HandLLuvaB", "HandRBombaB", "HandRBicoB", "HandRMangueiraB",
+			},
+			Colors = { Skin = { 158, 104, 72 }, Shirt = { 46, 150, 84 }, Pants = { 46, 150, 84 }, Shoes = { 138, 88, 54 }, Sole = { 74, 54, 50 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.25 },
+		},
+		{ -- Posto: a frentista baixinha e forte, de bandana, trança e luvona, com a pistola da bomba e um pedaço da mangueira
+			Id = "Posto2", Kind = "Posto", Name = "Calibra", Model = "SegPosto", Scale = { 0.82, 1.18 }, Head = 1.04,
+			Eyes = true, Wink = { "HeadPiscaB", "HeadPiscaRisco" }, Scream = "HeadBocaB", Calm = { "HeadSobraB" }, Angry = { "HeadBravaB" }, Hat = { "HeadBandanaB", "HeadBolinhaB" },
+			Skip = {
+				"HeadPiscaA", "HeadBocaA", "HeadSobraA", "HeadBravaA", "HeadBoneA", "HeadAbaA", "HeadBigodeA", "HeadNarizA", "HipEstopaA", "HandRRodoA", "HandRBorrachaA",
+				"HandREsponjaA", "HandREspumaA",
+			},
+			Colors = { Skin = { 240, 184, 146 }, Shirt = { 46, 150, 84 }, Pants = { 46, 150, 84 }, Shoes = { 78, 56, 58 }, Sole = { 48, 40, 46 } },
+			Wear = { Arm = { "Braco", "Skin" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_PeDeCabra", Volume = 0.45, Speed = 1.2 },
 		},
 	},
 }

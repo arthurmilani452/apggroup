@@ -18,8 +18,8 @@ from test_ladroes import _tree, numbers  # noqa: E402
 
 TRIS, PARTS = 1500, 22  # de cada pessoa, com a arma na mão (quem divide o modelo conta só o que veste)
 # nome: (script, teto de triângulos do modelo inteiro, máximo de peças sem a Pivot)
-MODELS = {"SegPasteleiro": ("SegurancasLoja", 1500, 22), "SegSalvaVidas": ("SegurancasLoja", 1500, 22)}
-KINDS = {"Pasteleiro": "Pasteleiro", "SalvaVidas": "SalvaVidas"}
+MODELS = {"SegPasteleiro": ("SegurancasLoja", 1500, 22), "SegSalvaVidas": ("SegurancasLoja", 1500, 22), "SegPosto": ("SegurancasLoja", 3000, 44)}
+KINDS = {"Pasteleiro": "Pasteleiro", "SalvaVidas": "SalvaVidas", "Posto1": "Posto", "Posto2": "Posto"}
 LIMB = re.compile(r"^(Head|Torso|Hip|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL])[A-Z][A-Za-z0-9]*$")
 SPOTS = ("Torso", "Hip", "Arm", "Fore", "Hand", "Leg", "Shin", "Foot")
 FACE = {"HeadOlho", "HeadPupila"}

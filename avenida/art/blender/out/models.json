@@ -93719,6 +93719,274 @@
   "script": "SegurancasLoja.py"
  },
  {
+  "name": "SegPosto",
+  "triangles": 2525,
+  "limit": 3000,
+  "parts": [
+   "HandLLuvaB_FFCA3A",
+   "HandRBicoB_CED6E2",
+   "HandRBombaB_E2362E",
+   "HandRBorrachaA_3A3038",
+   "HandREsponjaA_FFCA3A",
+   "HandREspumaA_FCFAF6",
+   "HandRLuvaB_FFCA3A",
+   "HandRMangueiraB_3A3038",
+   "HandRRodoA_FF8028",
+   "HeadAbaA_2E9654",
+   "HeadBandanaB_FF8028",
+   "HeadBigodeA_E2DCD6",
+   "HeadBobeB_FF7AA8",
+   "HeadBocaA_681C2C",
+   "HeadBocaB_681C2C",
+   "HeadBolinhaB_FAF0D6",
+   "HeadBoneA_9E6848",
+   "HeadBoneA_FF8028",
+   "HeadBravaA_E2DCD6",
+   "HeadBravaB_74342C",
+   "HeadCabeloB_74342C",
+   "HeadLacoB_FFCA3A",
+   "HeadNarizA_B47052",
+   "HeadNarizB_EC9270",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaA_9E6848",
+   "HeadPiscaB_F0B892",
+   "HeadPiscaRisco_221C26",
+   "HeadPupila_16121A",
+   "HeadSobraA_E2DCD6",
+   "HeadSobraB_74342C",
+   "HipEstopaA_FAF0D6",
+   "Pivot",
+   "TorsoFaixa_FAF0D6",
+   "TorsoGola_FF8028",
+   "TorsoGota_FFCA3A",
+   "TorsoGraxa_3A3038"
+  ],
+  "part_centers": {
+   "HandLLuvaB_FFCA3A": [
+    -0.97,
+    1.645,
+    -0.051
+   ],
+   "HandRBicoB_CED6E2": [
+    1.343,
+    1.129,
+    -0.331
+   ],
+   "HandRBombaB_E2362E": [
+    1.0,
+    1.476,
+    -0.22
+   ],
+   "HandRBorrachaA_3A3038": [
+    1.0,
+    1.733,
+    -4.952
+   ],
+   "HandREsponjaA_FFCA3A": [
+    1.0,
+    1.567,
+    -4.952
+   ],
+   "HandREspumaA_FCFAF6": [
+    1.004,
+    1.55,
+    -5.167
+   ],
+   "HandRLuvaB_FFCA3A": [
+    0.97,
+    1.645,
+    -0.051
+   ],
+   "HandRMangueiraB_3A3038": [
+    1.171,
+    1.295,
+    0.162
+   ],
+   "HandRRodoA_FF8028": [
+    1.0,
+    1.65,
+    -0.97
+   ],
+   "HeadAbaA_2E9654": [
+    0.0,
+    4.534,
+    0.402
+   ],
+   "HeadBandanaB_FF8028": [
+    0.0,
+    4.889,
+    0.015
+   ],
+   "HeadBigodeA_E2DCD6": [
+    0.0,
+    4.108,
+    0.001
+   ],
+   "HeadBobeB_FF7AA8": [
+    0.0,
+    4.95,
+    0.174
+   ],
+   "HeadBocaA_681C2C": [
+    0.0,
+    3.655,
+    -0.542
+   ],
+   "HeadBocaB_681C2C": [
+    0.08,
+    3.755,
+    -0.601
+   ],
+   "HeadBolinhaB_FAF0D6": [
+    -0.002,
+    4.922,
+    0.114
+   ],
+   "HeadBoneA_9E6848": [
+    0.0,
+    4.986,
+    -0.532
+   ],
+   "HeadBoneA_FF8028": [
+    0.0,
+    4.586,
+    0.062
+   ],
+   "HeadBravaA_E2DCD6": [
+    -0.005,
+    4.613,
+    -0.689
+   ],
+   "HeadBravaB_74342C": [
+    -0.004,
+    4.604,
+    -0.719
+   ],
+   "HeadCabeloB_74342C": [
+    -0.273,
+    3.879,
+    0.221
+   ],
+   "HeadLacoB_FFCA3A": [
+    -0.423,
+    3.34,
+    0.201
+   ],
+   "HeadNarizA_B47052": [
+    -0.0,
+    4.185,
+    -0.481
+   ],
+   "HeadNarizB_EC9270": [
+    -0.0,
+    4.04,
+    -0.732
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.3,
+    -0.735
+   ],
+   "HeadPiscaA_9E6848": [
+    0.235,
+    4.3,
+    -0.754
+   ],
+   "HeadPiscaB_F0B892": [
+    0.235,
+    4.3,
+    -0.754
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.233,
+    4.273,
+    -0.85
+   ],
+   "HeadPupila_16121A": [
+    0.002,
+    4.27,
+    -0.839
+   ],
+   "HeadSobraA_E2DCD6": [
+    0.0,
+    4.627,
+    -0.618
+   ],
+   "HeadSobraB_74342C": [
+    0.0,
+    4.615,
+    -0.64
+   ],
+   "HipEstopaA_FAF0D6": [
+    0.299,
+    1.69,
+    0.6
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoFaixa_FAF0D6": [
+    0.0,
+    2.445,
+    0.0
+   ],
+   "TorsoGola_FF8028": [
+    0.0,
+    3.27,
+    0.02
+   ],
+   "TorsoGota_FFCA3A": [
+    -0.219,
+    2.714,
+    -0.457
+   ],
+   "TorsoGraxa_3A3038": [
+    -0.009,
+    2.461,
+    -0.415
+   ]
+  },
+  "min": [
+   -1.329,
+   -0.05,
+   -5.405
+  ],
+  "max": [
+   1.976,
+   5.725,
+   2.857
+  ],
+  "center": [
+   0.324,
+   2.838,
+   -1.274
+  ],
+  "size": [
+   3.305,
+   5.775,
+   8.262
+  ],
+  "longest": 8.262,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 2525,
+  "script": "SegurancasLoja.py"
+ },
+ {
   "name": "SegSalvaVidas",
   "triangles": 1484,
   "limit": 1500,
