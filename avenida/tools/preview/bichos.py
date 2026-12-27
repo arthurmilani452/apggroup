@@ -7,6 +7,7 @@ Fotos de estudo dos bichos da rua e do mar (Config.CritterLook) no mapa da prév
     python3 avenida/tools/preview/bichos.py mapa.json <pasta> antes [--so=...]               antes_e_depois.jpg: no mesmo lugar, o de hoje e o novo
     python3 avenida/tools/preview/bichos.py mapa.json <pasta> filme [--so=...]               em_movimento.jpg: oito quadros do passo, do voo ou do salto
     python3 avenida/tools/preview/bichos.py mapa.json <pasta> manias [--so=...]              manias.jpg: o que cada um faz além de andar
+    python3 avenida/tools/preview/bichos.py mapa.json <pasta> natal [--so=...]               natal.jpg: os da rua e da areia de gorro
 
 É ESTUDO: a luz é a da prévia. As poses são as do jogo (bichos.luau lê o CritterMoves e o Config). A prova é no Roblox.
 """
@@ -60,6 +61,13 @@ def model(kind, at, moves, tones=None, extra=False):
     look = LOOKS[kind]
     return dict(name=look["Model"], at=at, scale=SCALE.get(kind, 1), moves=moves, colors={}, alphas={look["Extra"]: 1} if look.get("Extra") and not extra else {},
                 tones=tones or {})
+
+
+def hat(kind, at, moves):
+    """O gorro de Natal na cabeça dele, que vai junto com a junta (a conta do Critters.addHat)."""
+    h = LOOKS[kind]["Hat"]
+    head = moves.get(h.get("On", "Cabeca"), place(0, 0, 0))
+    return dict(name="GorroNatal", at=mul(mul(at, head), place(*h["At"], h["Tilt"])), scale=h["Scale"], moves={}, colors={}, alphas={})
 
 
 def today(kind, at):
@@ -192,6 +200,8 @@ def hero(kind, folder, take=None):
         rows = poses([(kind, c[2], len(c) > 3 and c[3] is True) for c in take["cast"]], folder)
         for c, moves in zip(take["cast"], rows):
             models.append(model(kind, mul(base, place(*c[0], 0, c[1], take.get("bank", 0))), moves, extra=len(c) > 3 and c[3] == "extra"))
+            if take.get("hat"):
+                models.append(hat(kind, models[-1]["at"], moves))
     return dict(models=models, eye=take["eye"], look=take["look"], lens=take["lens"])
 
 
@@ -316,7 +326,22 @@ def manias(data, out, only, folder, opts):
     save(stack([line(tiles[i:i + 5]) for i in range(0, len(tiles), 5)]), out, "manias.jpg")
 
 
-SHEETS = {"retratos": retratos, "antes": antes, "filme": filme, "manias": manias}
+# de gorro: no passo, na bicada, sentado (ele vai com a cabeça)
+NATAL = [
+    ("Pombo", dict(PAIRS["Pombo"], hat=True, look=(0, 0.8, 0.05), lens=37)),
+    ("Pombo", dict(cast=[((0.25, 0, 0), 66, [["Walk", 0.06, 0], ["Peck", 0.255, 0]])], eye=(-0.4, 1.2, -3.9), look=(-0.12, 0.42, 0), lens=36, hat=True)),
+    ("Caranguejo", dict(PAIRS["Caranguejo"], hat=True, look=(0, 0.86, 0), lens=42)),
+    ("Cachorro", dict(HEROES["Cachorro"], hat=True, look=(-0.05, 1.1, 0.05), lens=40)),
+    ("Gato", dict(PAIRS["Gato"], hat=True, look=(0, 0.9, 0.1), lens=40)),
+]
+
+
+def natal(data, out, only, folder, opts):
+    save(line([shoot(data, kind, [hero(kind, folder, take)], (640, 640), folder)[0].resize((320, 320), Image.LANCZOS) for kind, take in NATAL if kind in only]),
+         out, "natal.jpg")
+
+
+SHEETS = {"retratos": retratos, "antes": antes, "filme": filme, "manias": manias, "natal": natal}
 
 if __name__ == "__main__":
     main()

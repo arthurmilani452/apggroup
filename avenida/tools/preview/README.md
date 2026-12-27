@@ -306,8 +306,8 @@ nascem no Blender (`art/blender/Golpes.py` escreve o `Shared/WeaponClips.luau`).
   numa foto parada (o `export.py` chama sozinho; lugar sem `CritterRules`: sem bichinhos).
 - `bichos.py` + `bichos.luau`: os sete bichos com juntas (`Config.CritterLook`) no mapa, com as poses do `CritterMoves` do jogo:
   `python3 bichos.py <mapa.json> <pasta> retratos` (cada um de perto), `antes` (o de hoje e o novo no mesmo lugar, com a mesma
-  câmera), `filme` (oito quadros do passo, do voo e do salto) ou `manias` (o que cada um faz além de andar); `--so=Pombo,Gato`
-  faz só alguns. O cardume usa o campo `tones` de um modelo da cena (`{ "FF8E1E": "46AAFF" }`), que o `main.js` usa para pintar
+  câmera), `filme` (oito quadros do passo, do voo e do salto), `manias` (o que cada um faz além de andar) ou `natal` (de gorro);
+  `--so=Pombo,Gato` faz só alguns. O cardume usa o campo `tones` de um modelo da cena (`{ "FF8E1E": "46AAFF" }`), que o `main.js` usa para pintar
   as peças pela cor escrita no nome delas.
 - `weather.luau` (Lune): `lune run weather.luau <Config.luau> <WeatherRules.luau> <saída.json>` escreve a caixa e o efeito de cada zona com clima
   (o `export.py` chama sozinho).
