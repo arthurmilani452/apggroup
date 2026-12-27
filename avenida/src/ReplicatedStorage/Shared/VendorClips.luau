@@ -364,14 +364,131 @@ function rosinha.Rise(b: Body, u: number)
 end
 
 ---------------------------------------------------------------------
+-- Wellington, dos Eletrônicos
+---------------------------------------------------------------------
+
+-- os celulares das mãos: o pé para o pulso, as costas na palma, a tela para onde a palma olha
+local CELULAR_D: Thing = { Side = "Right", Grip = { 180, 90, 0 }, Mid = { 0, 0.36, -0.33 } }
+local CELULAR_E: Thing = { Side = "Left", Grip = { 180, -90, 0 }, Mid = { 0, 0.36, -0.33 } }
+
+-- o celular em `at` (o meio dele, x para fora), com a ponta para `top` e a tela para `face`, e o cotovelo para `pole`: do jeito que o lay quer
+local function tel(at: V, top: V, face: V, pole: V): V
+	local y = Rig.unit(top)
+	local d = Rig.dot(y, face)
+	local n = Rig.unit({ face[1] - y[1] * d, face[2] - y[2] * d, face[3] - y[3] * d })
+	local up, away = CELULAR_D.Mid[2], CELULAR_D.Mid[3]
+	return { at[1] - up * y[1] + away * n[1], at[2] - up * y[2] + away * n[2], at[3] - up * y[3] + away * n[3], y[1], y[2], y[3], n[1], n[2], n[3], pole[1], pole[2], pole[3] }
+end
+
+local wellington: { [string]: Fn } = {}
+local WELL = {
+	Body = { -0.05, 0, 0, 0, 0, -3, 0, -4, 3, 0, 9 },
+	Ear = tel({ 1.56, -0.3, -0.36 }, { 0.12, 0.96, 0.25 }, { -0.9, 0, 0.35 }, { 0, -0.82, -0.57 }), -- na orelha: a partir do meio da cabeça
+	Mouth = tel({ 0.95, 5.35, -1.45 }, { -0.1, 0.9, -0.42 }, { -0.6, 0.1, 0.8 }, { 0, -0.6, -0.8 }), -- na frente da boca, no viva-voz
+	Wait = tel({ 2.05, 5.75, -1.2 }, { 0.34, 0.94, 0 }, { -0.15, 0, -1 }, { 0, -0.7, -0.7 }), -- "um minutinho": a carinha do cliente virada para a rua
+	Puppet = tel({ 0.58, 4.75, -1.62 }, { -0.02, 0.88, -0.47 }, { -0.55, 0, -0.83 }, { -0.3, -0.8, 0 }), -- um virado para o outro, que nem fantoche
+	Gun = tel({ 1.42, 5.35, -1.95 }, { 0.02, 0.66, -0.75 }, { -0.7, 0.2, 0.7 }, { 0.3, -0.9, 0 }), Kick = tel({ 1.75, 6.05, -1.05 }, { 0.2, 0.97, 0.05 }, { -0.9, 0, 0.35 }, { -0.1, -0.9, 0 }),
+	Up = tel({ 2.15, 6.15, -1.35 }, { 0.42, 0.9, -0.1 }, { -0.2, 0, -1 }, { 0.35, -0.9, 0 }), Selfie = tel({ 1.72, 5.92, -1.25 }, { 0.1, 0.92, -0.34 }, { -0.55, -0.05, 0.8 }, { 0, -1, 0 }),
+	-- escondido, dobrado de lado: a cabeça com o topete some, a mão direita filma por cima do balcão e a outra tapa o ouvido; e com o olho de fora, para espiar
+	Low = { -1.02, 0, 1.0, 0, 0, -60, 0, 42, -24, 0, 36 }, Film = tel({ 0.3, 4.32, -1.2 }, { 0.15, 0.93, -0.3 }, { 0, 0.3, 1 }, { 0.1, 0.5, -0.8 }),
+	Spy = { -1.06, 0, 0.9, 0, 0, -40, 0, 0, 20, 0, 4 }, Pan = tel({ 1.5, 4.15, -1.1 }, { 0.2, 0.9, -0.3 }, { 0, 0.3, 1 }, { -0.4, 0.2, -0.8 }),
+	Plug = { 1.7, 0.32, -0.29, -0.22, 0.95, -0.25, -0.97, -0.17, 0.17, 0.75, 0.5, -0.4 }, Listen = { 1.7, 0.32, -0.29, -0.2, 0.96, -0.18, -0.97, -0.17, 0.17, 0.68, -0.3, -0.65 },
+}
+
+-- fala nos dois ao mesmo tempo, pede um minutinho, troca, troca, troca cada vez mais depressa e se perde: qual é qual? Põe um cliente para conversar com o outro,
+-- fica todo contente, e o do ombro toca
+function wellington.Idle(b: Body, u: number)
+	local t = 8 * u
+	-- r = o da direita na orelha (1) ou no "um minutinho" (0); l = o da esquerda na boca (1) ou esperando (0)
+	local r = track(t, { { 1.1, 1 }, { 1.42, 0 }, { 2.1, 0 }, { 2.4, 1 }, { 2.8, 1 }, { 3.02, 0 }, { 3.2, 0 }, { 3.4, 1 }, { 3.52, 1 }, { 3.7, 0 }, { 7.35, 0 }, { 7.8, 1 } })
+	local l = track(t, { { 2.1, 1 }, { 2.4, 0 }, { 2.8, 0 }, { 3.02, 1 }, { 3.2, 1 }, { 3.4, 0 }, { 3.52, 0 }, { 3.7, 1 }, { 3.82, 1 }, { 4.02, 0 }, { 7.35, 0 }, { 7.8, 1 } })
+	local lost = during(t, 3.95, 5.2, 0.22)
+	local show = during(t, 5.1, 7.62, 0.3) -- os fantoches
+	local ring = during(t, 6.85, 7.4, 0.07)
+	local talk = math.sin(TAU * 2 * t) * (1 - during(t, 1.0, 7.75, 0.25))
+	local look = track(t, { { 1.1, 0 }, { 1.45, -1 }, { 2.1, -1 }, { 2.4, 1 }, { 2.8, 1 }, { 3.02, -1 }, { 3.2, -1 }, { 3.4, 1 }, { 3.52, 1 }, { 3.7, -1 }, { 3.82, -1 }, { 4.02, 0 }, { 4.2, 0 }, { 4.4, -1.5 }, { 4.65, -1.5 }, { 4.85, 1.5 }, { 5.1, 1.5 }, { 5.35, 0 }, { 8, 0 } })
+	local wag = math.sin(TAU * 2.4 * (t - 1.45)) * during(t, 1.4, 2.15, 0.12)
+	local a, c = math.max(0, math.sin(TAU * 2.4 * (t - 5.5))) * during(t, 5.45, 6.35, 0.06), math.max(0, math.sin(TAU * 2.4 * (t - 5.5) + math.pi)) * during(t, 5.6, 6.8, 0.06)
+	local buzz = math.sin(TAU * 6 * (t - 6.85)) * ring
+	body(b, plus(WELL.Body, {
+		[1] = -0.03 * math.abs(talk) - 0.05 * show + 0.09 * ring, [2] = -0.05 * look, [4] = 5 * look, [6] = 3 * show + 5 * ring, [7] = 5 * look, [8] = 4 * look + 3 * show * math.sin(TAU * 0.6 * (t - 5.5)),
+		[9] = 4 * talk - 14 * show + 8 * lost + 12 * ring, [10] = 15 * look + 12 * (a - c) + 14 * ring, [11] = 2 * look - 6 * show - 5 * lost + 4 * buzz - 6 * ring,
+	}))
+	stand(b, { 0.44 * b.wide, -b.toe, 0, 10 })
+	local right = mix(WELL.Wait, onHead(b, "Right", WELL.Ear), r)
+	local left = mix(WELL.Wait, WELL.Mouth, l)
+	right = plus(right, { [2] = 0.12 * wag + 0.16 * lost, [1] = -0.12 * wag + 0.1 * lost, [4] = -0.3 * wag })
+	left = plus(left, { [2] = 0.05 * talk + 0.16 * lost, [1] = 0.1 * lost })
+	lay(b, "Right", mix(right, plus(WELL.Puppet, { [2] = 0.3 * a, [6] = 0.5 * a }), show))
+	lay(b, "Left", mix(left, plus(WELL.Puppet, { [2] = 0.3 * c, [6] = 0.5 * c }), show))
+end
+
+-- as pistolinhas: pá, pá, pá
+function wellington.Greet(b: Body, u: number)
+	local t = 1.4 * u
+	local up = during(t, 0, 1.4, 0.26)
+	local r, l = during(t, 0.36, 0.62, 0.12) + during(t, 0.88, 1.14, 0.12), during(t, 0.62, 0.88, 0.12) + during(t, 0.88, 1.14, 0.12)
+	local side = track(t, { { 0.1, 0 }, { 0.42, 1 }, { 0.6, 1 }, { 0.76, -1 }, { 0.9, -0.6 }, { 1.04, 0 } })
+	body(b, plus(WELL.Body, { [1] = -0.05 * up - 0.06 * math.abs(side), [2] = 0.07 * side, [3] = 0.06 * up, [4] = -9 * side * up, [5] = -5 * side, [6] = 9 * up, [7] = -4 * side, [8] = -6 * side, [9] = -4 * up, [10] = 10 * side, [11] = 12 * side - 4 * up }))
+	stand(b, { 0.44 * b.wide, -b.toe, 0, 10 })
+	lay(b, "Right", mix(onHead(b, "Right", WELL.Ear), mix(WELL.Gun, WELL.Kick, r), up))
+	lay(b, "Left", mix(WELL.Mouth, mix(WELL.Gun, WELL.Kick, l), up))
+end
+
+-- o susto: os dois celulares quase voam
+function wellington.Scare(b: Body, u: number)
+	local up = math.sin(math.pi * math.clamp((u - 0.06) / 0.6, 0, 1))
+	local k, low = smooth(u / 0.22), smooth((u - 0.66) / 0.34)
+	local slip = math.sin(TAU * 2.5 * u) * during(u, 0.1, 1, 0.15)
+	b.pose.Root = { 0, 0, 0, 0, -0.05 - 0.1 * during(u, 0, 0.14, 0.07) + 0.4 * up - 0.3 * low, 0.1 * low }
+	b.pose.Waist, b.pose.Neck = { -3 + 16 * up - 10 * low, 0, -4 }, { 3 + 12 * up - 4 * low, 0, 9 - 12 * up }
+	local lift = 0.34 * up * b.tall
+	foot(b, "Right", (0.44 + 0.1 * up) * b.wide, lift, -b.toe, -36 * up, 10 + 12 * up)
+	foot(b, "Left", -(0.44 + 0.1 * up) * b.wide, lift, -b.toe, -36 * up, 10 + 12 * up)
+	local y = 0.4 * up * b.tall
+	lay(b, "Right", mix(onHead(b, "Right", WELL.Ear), plus(WELL.Up, { [2] = y, [4] = 0.45 * slip, [6] = 0.3 * slip }), k))
+	lay(b, "Left", mix(WELL.Mouth, plus(WELL.Up, { [2] = y, [4] = -0.45 * slip, [6] = -0.3 * slip }), k))
+end
+
+-- escondido e filmando: do outro lado do balcão só se vê o celular, com a câmera virada para o ladrão. k = o quanto ele já subiu para espiar
+local function record(b: Body, k: number, look: number, tremble: number, t: number)
+	local a, c = math.sin(TAU * 7 * t) * tremble, math.sin(TAU * 7 * t + 1.9) * tremble
+	body(b, plus(mix(WELL.Low, WELL.Spy, k), { [1] = 0.012 * c, [2] = 0.02 * a - 0.06 * look, [7] = 6 * look, [10] = 30 * look, [11] = 2.5 * a - 3 * look }))
+	stand(b, { 0.46 * b.wide, -b.toe, 0, 16 })
+	local film = mix(WELL.Film, WELL.Pan, k)
+	lay(b, "Right", plus(film, { [1] = 0.04 * a, [2] = 0.03 * c, [4] = 0.05 * c, [7] = -0.5 * look }))
+	lay(b, "Left", onHead(b, "Left", mix(WELL.Plug, WELL.Listen, k)))
+end
+function wellington.Hide(b: Body, u: number)
+	record(b, 0, 0.35 * math.sin(TAU * u), 1, u)
+end
+-- põe o olho para fora ao lado do celular e vai com ele, de um lado para o outro
+function wellington.Peek(b: Body, u: number)
+	local t = 2.2 * u
+	local k = track(t, { { 0.06, 0 }, { 0.48, 1.04 }, { 0.62, 1 }, { 1.7, 1 }, { 2.0, -0.04 }, { 2.2, 0 } })
+	record(b, k, track(t, { { 0.5, 0 }, { 0.76, -1 }, { 1.05, -1 }, { 1.32, 1 }, { 1.62, 1 }, { 1.84, 0 } }), 1 - 0.8 * math.clamp(k, 0, 1), t)
+end
+
+-- levanta, faz pose para uma foto de si mesmo e já volta para o telefone
+function wellington.Rise(b: Body, u: number)
+	local k = track(u, { { 0, 0 }, { 0.46, 1.05 }, { 0.6, 1 } })
+	local pose = during(u, 0.36, 0.98, 0.2)
+	body(b, plus(mix(WELL.Low, WELL.Body, k), { [3] = 0.05 * pose, [6] = 5 * pose, [9] = -3 * pose, [10] = -20 * pose, [11] = 5 * pose }))
+	stand(b, { (0.46 - 0.02 * math.clamp(k, 0, 1)) * b.wide, -b.toe, 0, 16 - 6 * k })
+	lay(b, "Right", mix(mix(WELL.Film, onHead(b, "Right", WELL.Ear), smooth(u / 0.5)), WELL.Selfie, pose))
+	lay(b, "Left", mix(onHead(b, "Left", mix(WELL.Plug, WELL.Listen, math.clamp(k, 0, 1))), WELL.Mouth, smooth((u - 0.12) / 0.55)))
+end
+
+---------------------------------------------------------------------
 -- para fora
 ---------------------------------------------------------------------
 
-local STYLES: { [string]: { [string]: Fn } } = { Quiosque = nalva, Posto = rosinha }
+local STYLES: { [string]: { [string]: Fn } } = { Quiosque = nalva, Posto = rosinha, Eletronicos = wellington }
 -- os quadros do Idle de cada um (até uns 90): mais juntos onde a mania treme
 local TIMES: { [string]: V } = {
 	Quiosque = clock(8, 0.125, { { 1.0375, 2.1625, 0.0625 }, { 4.2875, 4.9125, 0.0625 }, { 5.45, 5.95, 0.0625 }, { 6.35, 7.6, 0.0834 } }),
 	Posto = clock(8, 0.125, { { 0, 0.75, 0.0834 }, { 4.0, 5.55, 0.0705 }, { 5.7, 7.2, 0.075 }, { 7.25, 8, 0.0834 } }),
+	Eletronicos = clock(8, 0.12, { { 0, 1.1, 0.11 }, { 1.4, 2.1, 0.1 }, { 2.1, 4.1, 0.077 }, { 5.4, 6.8, 0.085 }, { 6.8, 7.4, 0.05 } }),
 }
 
 local PLAN: { [string]: Rig.Plan } = {
@@ -383,7 +500,7 @@ local PLAN: { [string]: Rig.Plan } = {
 	Rise = { Length = 0.9, Count = 18, Priority = Rig.Act, In = 0.12, Out = 0.25 },
 }
 -- o que cada um segura, na ordem do que o teste confere (o giro e o lugar têm de ser os do desenho)
-VendorClips.Things = { Quiosque = { COCO, ABANO }, Posto = {} } :: { [string]: { Thing } }
+VendorClips.Things = { Quiosque = { COCO, ABANO }, Posto = {}, Eletronicos = { CELULAR_D, CELULAR_E } } :: { [string]: { Thing } }
 
 VendorClips.Kinds = {} :: { [string]: boolean }
 for kind in PLAN do

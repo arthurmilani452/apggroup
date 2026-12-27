@@ -3577,6 +3577,7 @@ Config.Models = {
 	VasoFinanceiro = 125740839573031,
 	VelaGarrafa = 92865915353068,
 	Veleiro = 137654462642565,
+	VenEletronicos = 0,
 	VenPosto = 0,
 	VenQuiosque = 0,
 	Ventosa = 135736112844143,
@@ -6016,6 +6017,20 @@ Config.VendorLook = {
 				{ Kind = "Idle", At = 3.88, Sound = "Slip", Volume = 0.07, Speed = 1.3 }, { Kind = "Idle", At = 4.88, Sound = "UiDeny", Volume = 0.16, Speed = 0.9 },
 				{ Kind = "Idle", At = 5.3, Sound = "UiDeny", Volume = 0.16, Speed = 0.9 }, { Kind = "Greet", At = 0.38, Sound = "UiDeny", Volume = 0.16, Speed = 1.15 },
 				{ Kind = "Greet", At = 0.78, Sound = "UiDeny", Volume = 0.16, Speed = 1.15 }, { Kind = "Scare", At = 0.05, Sound = "Boing", Volume = 0.18, Speed = 1.45 },
+			},
+		},
+		{ -- WELLINGTON: vendedor de topete descolorido, um celular em cada mão e outro colado no ombro. Fala em todos ao mesmo tempo e se enrola
+			Id = "Eletronicos", Kind = "Eletronicos", Name = "Wellington", Model = "VenEletronicos", Scale = { 1.5, 1.32 }, Head = 1.4,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" },
+			Colors = { Skin = { 222, 160, 112 }, Shirt = { 250, 248, 255 }, Pants = { 60, 50, 110 }, Shoes = { 255, 200, 50 }, Sole = { 255, 255, 255 } },
+			Wear = { Mouth = {} },
+			Spot = { U = 8.0, Back = 1.7, Up = 2.8 },
+			Props = { { Label = "HeadToque", Kind = "Idle", From = 6.85, To = 7.42, Grow = true } }, -- os riscos do celular do ombro tocando
+			Beats = { -- o do ombro toca (duas vezes), as pistolinhas do cumprimento, o pulo do susto e a foto que ele tira de si mesmo quando levanta
+				{ Kind = "Idle", At = 6.87, Sound = "UiEquip", Volume = 0.1, Speed = 1.4 }, { Kind = "Idle", At = 7.14, Sound = "UiEquip", Volume = 0.1, Speed = 1.4 },
+				{ Kind = "Greet", At = 0.42, Sound = "UiPress", Volume = 0.12, Speed = 1.2 }, { Kind = "Greet", At = 0.68, Sound = "UiPress", Volume = 0.12, Speed = 1.2 },
+				{ Kind = "Greet", At = 0.94, Sound = "UiPress", Volume = 0.14, Speed = 1.35 }, { Kind = "Scare", At = 0.05, Sound = "Boing", Volume = 0.18, Speed = 1.4 },
+				{ Kind = "Rise", At = 0.52, Sound = "UiPress", Volume = 0.12, Speed = 1.7 },
 			},
 		},
 	},

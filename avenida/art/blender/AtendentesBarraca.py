@@ -2,6 +2,7 @@
 
   VenQuiosque     Dona Nalva (grandona, a fruteira no chapéu de palha, o vestido de folha de bananeira, o coco e o abano)
   VenPosto        Rosinha (o balcão é um jipe e ela dirige: a trança em pé de vento, o boné rosa, a língua de fora de tão concentrada, a luva comprida)
+  VenEletronicos  Wellington (o topete descolorido em onda, a gravata curta demais e três celulares: um em cada mão e o outro preso no ombro)
 
 O corpo é o do povo da rua (PedCorpo) e as contas são as dos ladrões (leia o cabeçalho do Ladroes.py): o que é de cada um é desenhado no tamanho FINAL dele
 (Medida) e volta para o boneco padrão no fim. O que vai na mão é desenhado em pé, com o lugar da palma na origem (Mao): o lugar e o giro são os mesmos do
@@ -16,16 +17,16 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import Ladroes  # noqa: E402
 import lowpoly as lp  # noqa: E402
-from Ladroes import GOLD, INK, MOUTH, TEETH, UP, WHITE, Softer, cone, dome, hem, lid, on_head  # noqa: E402
+from Ladroes import GOLD, INK, MOUTH, TEETH, UP, WHITE, Softer, cone, dome, hem, on_head  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
-from Pedestres import BELLY, HEAD_Y, TORSO, Loft, add_open, around, face, fringe, limb_of, lock, oval, patch, shell, skull, smile  # noqa: E402
+from Pedestres import BELLY, HEAD_Y, TORSO, Loft, add_open, around, face, fringe, limb_of, lock, oval, patch, shape_patch, shell, skull, smile  # noqa: E402
 
 EACH_TRIS, EACH_PARTS = 1500, 22  # o que cada pessoa tem de dela, com o que segura
 STAND_TRIS, STAND_COLORS, STAND_WIDE = 400, 3, 3.4  # o estrado, por fora dessa conta
 
 # altura, largura e cabeça de cada um e quanto o estrado sobe: as do Config.VendorLook (o test_atendentes_barraca.py confere)
-SIZES = {"Quiosque": (1.36, 1.5, 1.4), "Posto": (1.5, 1.4, 1.4)}
-RISE = {"Quiosque": 1.8, "Posto": 3.4}
+SIZES = {"Quiosque": (1.36, 1.5, 1.4), "Posto": (1.5, 1.4, 1.4), "Eletronicos": (1.5, 1.32, 1.4)}
+RISE = {"Quiosque": 1.8, "Posto": 3.4, "Eletronicos": 2.8}
 
 SOLO = re.compile(r"Head(Olho|Pupila|Pisca|PiscaRisco|Boca|Dente|Sobra)$")  # a tela mexe em cada um destes sozinho
 
@@ -123,6 +124,40 @@ def brows(m, color, line, thick=0.06, grow=0.1, segments=4):
         pts = line[s] if isinstance(line, dict) else line
         n = len(pts) - 1
         m.tube("HeadSobra", color, [face(s * x, y, grow) for x, y in pts], [thick * (0.5 + 0.5 * math.sin(math.pi * min(1.0, 0.2 + 0.8 * i / n))) for i in range(n + 1)], segments=segments, cap_rings=1)
+
+
+def eyelid(m, label, color, x, y, w, h, lift, cut, slant=0.02, n=11, up=0.012):
+    """A pálpebra, da linha `cut` do olho para cima (1 = o alto), caída `slant` para fora. São as mesmas faces do branco, um tiquinho por cima: quando a tela
+    arregala o olho no susto, o branco cresce e cobre a pálpebra inteira. (A casca solta do Ladroes.lid ficava furada no meio do branco.)"""
+    side, middle = 1 if x > 0 else -1, Vector(face(x, y, -0.3))
+
+    def shape(bm):
+        shape_patch(bm, oval(x, y, w, h, n), face, lift, rings=2, edge=0.02)
+        for k, v in enumerate(list(bm.verts)):
+            if k > n:  # a volta de fora encosta na pele
+                v.co = face(x + (v.co.x - x) * 1.12, y + (v.co.y - HEAD_Y - y) * 1.12, -0.01)
+            else:
+                v.co += (v.co - middle).normalized() * up
+        line = Vector((slant * side, w * math.cos(math.asin(cut)), 0))
+        lp.bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x, HEAD_Y + y + cut * h, 0), plane_no=line, clear_inner=True)
+    add_open(m, label, color, shape, middle=tuple(middle))
+
+
+def eyes(m, skin, label, color, box, pupil, cut, slant=0.02, lift=0.17):
+    """Os dois olhos: o branco boleado, a pupila com o brilho, a pálpebra e o olho fechado do direito. box = (x, y, meia largura, meia altura) do da direita, e
+    pupil igual. Devolve a superfície de cada um, para os cílios."""
+    x, y, w, h = box
+    px, py, pw, ph = pupil
+    out = {}
+    for s in (-1, 1):
+        patch(m, "HeadOlho", Ladroes.EYE, oval(s * x, y, w, h, 11), lift, rings=2, edge=0.02)
+        on = out[s] = dome(s * x, y, w, h, lift)
+        middle = tuple(on(s * x, y, -0.3))
+        patch(m, "HeadPupila", Ladroes.PUPIL, oval(s * px, py, pw, ph, 9), 0.03, where=on, rings=1, edge=0.014, middle=middle)
+        patch(m, "HeadOlho", Ladroes.EYE, oval(s * px - pw * 0.36, py + ph * 0.36, pw * 0.34, ph * 0.34, 5), 0.046, where=on, rings=1, edge=0.036, middle=middle)
+        eyelid(m, label, color, s * x, y, w, h, lift, cut, slant)
+    Ladroes.wink(m, skin, x, y, w, h, out[1])
+    return out
 
 
 def lashes(m, label, color, x, y, w, h, on, rows=((28, 0.13), (52, 0.14), (76, 0.1)), foot=0.035):
@@ -306,12 +341,10 @@ def quiosque():
         raw(m, "HeadPalha", straw, slices)
     # a cara: o olhão com a pálpebra verde e os cílios, a bochecha e a gargalhada
     x, y, w, h = 0.25, 0.07, 0.21, 0.25
+    on = eyes(m, skin, "HeadFolha", leafy, (x, y, w, h), (0.215, 0.05, 0.1, 0.125), 0.58, 0.03)
     for s in (-1, 1):
-        on = Ladroes.eye(m, s * x, y, w, h, 0.17, (s * 0.215, 0.05, 0.1, 0.125), n=11)
-        lid(m, "HeadFolha", leafy, s * x, y, w, h, on, 0.58, slant=0.05, n=7)
-        lashes(m, "HeadCabelo", hair, s * x, y, w, h, on, ((16, 0.11), (42, 0.11)))
+        lashes(m, "HeadCabelo", hair, s * x, y, w, h, on[s], ((16, 0.11), (42, 0.11)))
         patch(m, "HeadBochecha", blush, oval(s * 0.49, -0.24, 0.14, 0.115, 8), 0.07)
-    Ladroes.wink(m, skin, x, y, w, h, on)
     m.sphere("HeadBochecha", blush, 0.13, (0, HEAD_Y - 0.13, -0.72), scale=(1.2, 0.85, 0.85), segments=6, rings=4)
     brows(m, hair, [(0.13, 0.45), (0.25, 0.525), (0.38, 0.52), (0.5, 0.42)], 0.05, segments=3)
     patch(m, "HeadBoca", MOUTH, smile(0, -0.38, 0.29, 0.09, 0.2, 8), 0.03, rings=1, edge=-0.01)
@@ -466,12 +499,10 @@ def posto():
     m.sphere("HeadBone", pink, 0.11, tuple(tie), segments=5, rings=3)
     # a cara: o olhão atento, a sarda, a mancha de graxa e a língua de fora
     x, y, w, h = 0.255, 0.06, 0.22, 0.25
+    eyes(m, skin, "HeadSarda", spot, (x, y, w, h), (0.225, 0.045, 0.105, 0.13), 0.64)
     for s in (-1, 1):
-        on = Ladroes.eye(m, s * x, y, w, h, 0.17, (s * 0.225, 0.045, 0.105, 0.13), n=11)
-        lid(m, "HeadSarda", spot, s * x, y, w, h, on, 0.66, slant=0.03, n=7)
         for u, v in ((0.36, -0.21), (0.47, -0.17), (0.45, -0.28))[: 3 if s > 0 else 1]:
             patch(m, "HeadSarda", spot, oval(s * u, v, 0.032, 0.032, 5), 0.02, rings=1, edge=0.006)
-    Ladroes.wink(m, skin, x, y, w, h, on)
     m.sphere("HeadSarda", spot, 0.12, (0, HEAD_Y - 0.13, -0.73), scale=(1.1, 0.85, 0.85), segments=6, rings=3)
     brows(m, lp.rgb(190, 76, 24), {1: [(0.11, 0.4), (0.24, 0.48), (0.37, 0.48), (0.5, 0.39)], -1: [(0.08, 0.34), (0.23, 0.39), (0.37, 0.39), (0.5, 0.32)]}, 0.055, 0.085, 3)
     patch(m, "HeadBoca", MOUTH, smile(0.02, -0.38, 0.25, 0.08, 0.16, 8), 0.03, rings=1, edge=-0.01)
@@ -522,8 +553,186 @@ def posto():
     return m.finish()
 
 
+# ---------------------------------------------------------------------------
+# Wellington, dos Eletrônicos
+# ---------------------------------------------------------------------------
+
+CELULAR = {1: (180, 90, 0), -1: (180, -90, 0)}  # o giro do celular em cada mão: o pé para o pulso, as costas na palma (o CELULAR_D e o CELULAR_E do VendorClips)
+APARELHO = (0, 0.36, -0.33)  # o meio dele a partir da palma
+
+
+def fan(outline, lift, edge):
+    """Quanto um retalho de uma volta só (patch com rings=1) sobe em (x, y): do meio, `lift`, até a beirada, `edge`. Serve para pintar por cima dele."""
+    cx, cy = (sum(p[i] for p in outline) / len(outline) for i in (0, 1))
+
+    def high(x, y):
+        dx, dy, far = x - cx, y - cy, 0.0
+        for (ax, ay), (bx, by) in zip(outline, outline[1:] + outline[:1]):
+            ex, ey = bx - ax, by - ay
+            cross = dx * ey - dy * ex
+            if abs(cross) > 1e-9:  # o quanto (x, y) já andou do meio até este lado
+                k = ((ax - cx) * ey - (ay - cy) * ex) / cross
+                t = ((ax - cx) * dy - (ay - cy) * dx) / cross
+                if k > 0 and -1e-6 <= t <= 1 + 1e-6:
+                    far = max(far, 1 / k)
+        return lift + (edge - lift) * min(1.0, far)
+    return high
+
+
+def soft_path(points, n):
+    """n pontos por igual numa curva macia (Catmull-Rom) que passa pelos pontos dados."""
+    p = [Vector(q) for q in points]
+    p = [p[0] * 2 - p[1], *p, p[-1] * 2 - p[-2]]
+    out = []
+    for k in range(n):
+        u = (len(p) - 3) * k / (n - 1)
+        i = min(len(p) - 4, int(u))
+        t, a, b, c, d = u - i, *p[i:i + 4]
+        out.append((b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t ** 3) / 2)
+    return out
+
+
+def spread(values, n):
+    """Os mesmos valores, em n passos por igual."""
+    out = []
+    for k in range(n):
+        u = (len(values) - 1) * k / (n - 1)
+        i = min(len(values) - 2, int(u))
+        out.append(values[i] + (values[i + 1] - values[i]) * (u - i))
+    return out
+
+
+def phone(m, to, labels, case, glow, k=1.0, mood=0, lens=-1):
+    """Um celular em pé no lugar `to` (o meio dele na origem), com a tela para a frente (-z): a capa gordinha, com a câmera e a luz atrás, e a tela acesa com a
+    carinha de quem está do outro lado da linha (mood 1 = contente, -1 = bravo, 0 = espantado). labels = o rótulo da capa e o da tela."""
+    w, h, t = 0.36 * k, 0.62 * k, 0.085 * k
+
+    def outline(grow):  # o retângulo de canto cortado, na ordem da volta
+        a, b, c = w + grow, h + grow, 0.13 * k
+        return [(a - c, -b), (a, c - b), (a, b - c), (a - c, b), (c - a, b), (-a, b - c), (-a, c - b), (c - a, -b)]
+
+    def body(bm):
+        rows = [[bm.verts.new((x, y, z)) for x, y in outline(g)] for g, z in ((-0.045 * k, -t), (0.0, 0.0), (-0.045 * k, t))]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(8):
+                j = (i + 1) % 8
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        bm.faces.new(rows[0][::-1])
+        bm.faces.new(rows[-1])
+    m.add(labels[0], case, body, to)
+
+    def flat(label, color, points, z, back=False):
+        def shape(bm):
+            f = bm.faces.new([bm.verts.new((x, y, z)) for x, y in points])
+            f.normal_update()
+            if (f.normal.z > 0) != back:
+                f.normal_flip()
+        raw(m, label, color, shape, to)
+    flat(labels[1], glow, outline(-0.085 * k), -t - 0.012 * k)
+    on = -t - 0.028 * k
+    for s in (-1, 1):
+        flat(labels[0], case, oval(s * 0.115 * k, 0.12 * k, 0.045 * k, 0.085 * k, 6), on)
+        if mood < 0:
+            flat(labels[0], case, [(s * 0.05 * k, 0.21 * k), (s * 0.2 * k, 0.3 * k), (s * 0.2 * k, 0.24 * k), (s * 0.05 * k, 0.15 * k)], on)
+    grin = smile(0, -0.16 * k, 0.17 * k, 0.05 * k, 0.12 * k, 4)
+    flat(labels[0], case, grin if mood > 0 else [(x, -0.36 * k - y) for x, y in grin] if mood < 0 else oval(0, -0.2 * k, 0.1 * k, 0.13 * k, 7), on)
+    m.add(labels[0], case, lp.shape_box, to @ lp.place((lens * 0.14 * k, h - 0.24 * k, t)), size=(0.3 * k, 0.24 * k, 0.07 * k))
+    for x, r in ((0.2, 0.075), (0.06, 0.045)):
+        flat(labels[1], glow, oval(lens * x * k, h - 0.24 * k, r * k, r * k, 7), t + 0.05 * k, True)
+
+
+def eletronicos():
+    m = Atendente("Eletronicos", alone=("HeadToque",))
+    who = m.size
+    skin, warm, dark, blond = lp.rgb(222, 160, 112), lp.rgb(182, 108, 74), lp.rgb(56, 36, 44), lp.rgb(255, 236, 150)
+    white, teal, pink = lp.rgb(250, 248, 255), lp.rgb(20, 206, 204), lp.rgb(255, 64, 148)
+    orange, lime, glow, ring_ = lp.rgb(255, 122, 40), lp.rgb(132, 216, 48), lp.rgb(226, 252, 255), lp.rgb(255, 232, 70)
+    m.rounded = ("HeadTopete", "HandRDedo", "HandLDedo")
+    # o cabelo: a raiz escura, raspada dos lados, e o topete descolorido, uma onda quebrando para a frente
+    shell(m, "HeadCabelo", dark, (45, 60, 84, 112, 122), (0.03, 0.03, 0.03, 0.05, 0.05), segments=12, rows=3)
+
+    def at(x, y, z):
+        return Vector((x, HEAD_Y + y, z))
+    for points, radii, n, k in (
+            (((-0.28, 0.5, 0.34), (-0.36, 0.92, 0.12), (-0.2, 1.28, -0.2), (0.16, 1.4, -0.52), (0.52, 1.22, -0.76), (0.74, 1.12, -0.74), (0.86, 1.3, -0.62)), (0.26, 0.4, 0.43, 0.37, 0.27, 0.16, 0.02), 7, 8),
+            (((-0.46, 0.5, 0.12), (-0.54, 0.76, -0.14), (-0.36, 0.94, -0.5), (0.0, 0.96, -0.82), (0.32, 0.82, -0.94), (0.5, 0.9, -0.92)), (0.2, 0.27, 0.29, 0.25, 0.15, 0.02), 7, 6),
+            (((0.3, 0.5, 0.32), (0.3, 0.9, 0.08), (0.42, 1.04, -0.3), (0.72, 0.94, -0.56), (0.9, 1.08, -0.56)), (0.28, 0.38, 0.36, 0.19, 0.02), 6, 5)):
+        lock(m, "HeadTopete", blond, soft_path([at(*p) for p in points], k), spread(radii, k), n)
+    lock(m, "HeadTopete", blond, [skull(-10, 34, 0.02), skull(-20, 47, 0.11), skull(-32, 60, 0.1), skull(-24, 68, 0.06)], [0.1, 0.1, 0.075, 0.02], 5)
+    # o fone de cabeça com o microfone
+    m.sweep("HeadFone", teal, [skull(s * 90, v, 0.13) + Vector((0, 0, 0.1)) for s, v in ((-1, 84), (-1, 56), (-1, 28), (1, 0), (1, 28), (1, 56), (1, 84))], 0.085, segments=4, caps=False)
+    for s in (-1, 1):
+        c = at(s * 0.77, -0.06, 0.08)
+        hem(m, "HeadCabelo", dark, [(c, Vector((0, math.sin(a), math.cos(a))), Vector((s, 0, 0))) for a in (math.pi * k / 4 for k in range(8))], [(0.27, -0.12), (0.28, 0.06)], middle=c)
+        m.lathe("HeadFone", teal, [(0.3, 0.04), (0.31, 0.13), (0.2, 0.21), (0.0, 0.23)], tuple(c), (0, 0, -s * 90), segments=9)
+    m.sweep("HeadFone", teal, [at(0.86, -0.2, -0.1), at(0.8, -0.5, -0.5), at(0.5, -0.6, -0.8), at(0.33, -0.56, -0.86)], 0.035, segments=3)
+    m.sphere("HeadCabelo", dark, 0.1, tuple(at(0.3, -0.54, -0.86)), segments=6, rings=4)
+    # a cara: o olhão ligado, a sobrancelha com o risquinho e o sorrisão de quem vai fechar a venda
+    eyes(m, skin, "HeadPalpebra", warm, (0.255, 0.06, 0.22, 0.26), (0.225, 0.045, 0.1, 0.125), 0.6)
+    brows(m, dark, {-1: [(0.1, 0.44), (0.23, 0.5), (0.37, 0.49), (0.52, 0.4)], 1: [(0.09, 0.47), (0.2, 0.55), (0.31, 0.57)]}, 0.055, 0.085, 3)
+    m.tube("HeadSobra", dark, [face(x_, y_, 0.085) for x_, y_ in ((0.39, 0.55), (0.46, 0.51), (0.54, 0.42))], [0.05, 0.045, 0.02], segments=3, cap_rings=1)
+    patch(m, "HeadBoca", MOUTH, smile(0.02, -0.36, 0.33, 0.1, 0.2, 8), 0.03, rings=1, edge=-0.01)
+    patch(m, "HeadDente", TEETH, [(-0.25, -0.292), (-0.13, -0.336), (0.02, -0.35), (0.17, -0.336), (0.29, -0.292), (0.24, -0.4), (0.13, -0.45), (0.02, -0.465), (-0.09, -0.45), (-0.2, -0.4)], 0.055, rings=1, edge=0.03)
+    patch(m, "HeadCabelo", dark, [(-0.09, -0.63), (0.02, -0.6), (0.13, -0.63), (0.09, -0.72), (0.02, -0.76), (-0.05, -0.72)], 0.04, rings=1, edge=-0.01)
+    # o celular preso entre o ombro e a orelha, e os riscos de quando ele toca
+    phone(m, lp.place((-1.0, HEAD_Y - 0.6, -0.16), (0, -140, 0)) @ lp.place(rot=(0, 0, 10)), ("HeadCelular", "HeadTela"), pink, glow, 0.74, 0)
+    for turn, long in ((112, 0.36), (150, 0.46), (188, 0.36)):
+        a = math.radians(turn)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        c = at(-1.08, -0.42, -0.24) + d * 0.29
+        s_ = Vector((-d.y, d.x, 0)) * 0.09
+        cone(m, "HeadToque", ring_, [c + s_, c + Vector((0, 0, 0.06)), c - s_, c - Vector((0, 0, 0.06))], c + d * long)
+    # a camisa social: o colarinho; e a gravata berrante, curta demais
+    chest = who.loft(TORSO)
+
+    def front(x, y, g=0.0):
+        return chest.face(x, y, g)
+    for s in (-1, 1):
+        patch(m, "TorsoCamisa", white, [(s * 0.04, 4.96), (s * 0.42, 5.06), (s * 0.5, 4.74), (s * 0.26, 4.52)], 0.12, where=front, rings=1, edge=0.014, middle=(0, 4.1, 0))
+    patch(m, "TorsoGravata", pink, [(0.17, 4.86), (-0.17, 4.86), (-0.11, 4.56), (0.11, 4.56)], 0.17, where=front, rings=1, edge=0.03, middle=(0, 4.1, 0))
+    tie = [(0.1, 4.58), (-0.1, 4.58), (-0.36, 3.86), (0.0, 3.52), (0.36, 3.86)]
+    patch(m, "TorsoGravata", pink, tie, 0.1, where=front, rings=1, edge=0.014, middle=(0, 4.1, 0))
+    high = fan(tie, 0.1, 0.014)
+    for x_, y_ in ((0.0, 4.36), (-0.12, 4.12), (0.12, 4.06), (0.0, 3.8), (0.23, 3.87), (-0.23, 3.87)):  # as bolinhas dela
+        patch(m, "TorsoCamisa", white, oval(x_, y_, 0.056, 0.056, 6), 0.03, where=lambda x, y, g=0.0: front(x, y, high(x, y) + g), rings=1, edge=0.012, middle=(0, 4.1, 0))
+    # os celulares das mãos: o indicador esticado nas costas, os outros dedos por cima da beirada
+    for s, case, mood in ((1, orange, 1), (-1, lime, -1)):
+        hand = Mao(m, s, CELULAR[s])
+        phone(m, hand.to @ lp.place(APARELHO), (hand.hand + "Capa", hand.hand + "Tela"), case, glow, 1.0, mood, s)
+        k = s  # de que lado fica o dedão (no quadro do celular em pé)
+        m.tube(hand.hand + "Dedo", skin, [hand.to @ Vector(p) for p in ((-0.14 * k, 0.2, -0.06), (-0.15 * k, 0.62, -0.12), (-0.15 * k, 1.0, -0.12))], [0.12, 0.125, 0.115], segments=5, cap_rings=2)
+        for y_ in (0.26, 0.02, -0.21):
+            m.tube(hand.hand + "Dedo", skin, [hand.to @ Vector(p) for p in ((0.2 * k, y_ - 0.04, -0.06), (0.42 * k, y_, -0.27), (0.24 * k, y_ + 0.03, -0.45))], [0.11, 0.12, 0.105], segments=5, cap_rings=1)
+    # o estrado: a televisão de tubo que ninguém quis comprar, com a tela para o lado de dentro da loja
+    wood, tube_, knob = lp.rgb(158, 96, 58), lp.rgb(126, 206, 190), lp.rgb(255, 232, 190)
+    up = RISE["Eletronicos"]
+    m.box("StandCaixa", wood, (3.3, up - 0.3, 2.3), (0, -(up - 0.3) / 2, 0.45), bevel=0.2)
+    m.box("StandCaixa", wood, (2.3, up - 0.9, 0.9), (0, -(up - 0.9) / 2 - 0.1, -1.0), bevel=0.2)
+    for s in (-1, 1):
+        for z in (-0.35, 1.2):
+            m.lathe("StandBotao", knob, [(0.12, -up), (0.17, -up + 0.4)], (s * 1.2, 0, z), segments=6)
+    back = lp.place((-0.38, -(up - 0.3) / 2, 1.6), (0, 180, 0))
+
+    def bulge(grow, z, rows):  # a tela boleada e a moldura dela
+        def shape(bm):
+            pts = [(math.copysign(abs(math.cos(a)) ** 0.55, math.cos(a)) * (1.0 + grow), math.copysign(abs(math.sin(a)) ** 0.55, math.sin(a)) * (0.88 + grow)) for a in (math.pi * k / 7 for k in range(14))]
+            rings = [[bm.verts.new((x * k, y * k, -z_)) for x, y in pts] for k, z_ in rows]
+            for a, b in zip(rings, rings[1:]):
+                for i in range(14):
+                    j = (i + 1) % 14
+                    bm.faces.new((a[i], a[j], b[j], b[i]))
+            if rows[-1][0] > 0.1:
+                bm.faces.new(rings[-1])
+        return shape
+    m.add("StandBotao", knob, bulge(0.12, 0, ((1.0, -0.04), (1.0, 0.06), (0.88, 0.07), (0.86, -0.02))), back)
+    m.add("StandTela", tube_, bulge(0.0, 0, ((0.99, 0.0), (0.7, 0.13), (0.3, 0.17))), back)
+    for y_ in (0.55, 0.05):
+        m.lathe("StandBotao", knob, [(0.2, 0.0), (0.17, 0.12), (0.0, 0.14)], tuple(back @ Vector((-1.6, y_, 0.0))), (90, 0, 0), segments=8)
+    return m.finish()
+
+
 def build():
-    return [quiosque(), posto()]
+    return [quiosque(), posto(), eletronicos()]
 
 
 if __name__ == "__main__":

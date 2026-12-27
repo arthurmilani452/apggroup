@@ -16,15 +16,15 @@ sys.path.insert(0, HERE)
 from test_cadeia_modelos import SHARED, box, build, check_script, check_stats, labels, rows  # noqa: E402
 from test_segurancas_elite import NECK, SPOTS, names, numbers, tree  # noqa: E402
 
-MODELO = {"Quiosque": "VenQuiosque", "Posto": "VenPosto"}
+MODELO = {"Quiosque": "VenQuiosque", "Posto": "VenPosto", "Eletronicos": "VenEletronicos"}
 TODOS = tuple(MODELO)
-SOBEM = ("Quiosque", "Posto")  # quem fica em cima de um estrado, atrás do balcão
+SOBEM = ("Quiosque", "Posto", "Eletronicos")  # quem fica em cima de um estrado, atrás do balcão
 EACH, STAND = (1500, 22), (400, 3)  # triângulos e peças da pessoa, com o que ela segura; e do estrado, por fora
 STAND_WIDE = 3.4
 MODELS = {name: ("AtendentesBarraca", EACH[0] + STAND[0], EACH[1] + STAND[1]) for name in MODELO.values()}
 LIMB = re.compile(r"^(Head|Torso|Hip|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL]|Stand)[A-Z][A-Za-z0-9]*$")
 # o que vai na mão: o rótulo de cada coisa do VendorClips.Things, na ordem dele
-COISAS = {"Quiosque": ("HandRCoco", "HandLAbano"), "Posto": ()}
+COISAS = {"Quiosque": ("HandRCoco", "HandLAbano"), "Posto": (), "Eletronicos": ("HandRCapa", "HandLCapa")}
 
 
 def _text(path):
@@ -150,6 +150,7 @@ def test_the_stand_goes_from_the_floor_to_the_feet(who):
     assert abs(lo[1] + up) < 0.03 and -0.03 < hi[1] < 0.005, (lo, hi)
     assert hi[0] - lo[0] <= STAND_WIDE + 0.01 and hi[2] - lo[2] <= STAND_WIDE + 0.01, (lo, hi)
     top = tree([t for _, t in vestido(who, stand=True)])
+    pytest.importorskip("bpy")
     from mathutils import Vector
 
     soles = [Vector(p) for label, t in vestido(who) if label.startswith("Foot") for p in t if p[1] < 0.05]
@@ -188,6 +189,7 @@ def test_nothing_below_the_feet(who):
 @pytest.mark.parametrize("who", TODOS)
 def test_dressed_without_holes(who):
     """Vestido e de pé, de nenhum lado se vê o verso de uma face (o Roblox não desenha o verso: ali apareceria um buraco)."""
+    pytest.importorskip("bpy")
     from mathutils import Vector
 
     shown = [(label, t) for label, t in vestido(who) if label not in momentos(who)]
@@ -217,6 +219,7 @@ def test_dressed_without_holes(who):
 @pytest.mark.parametrize("who", TODOS)
 def test_nothing_is_loose(who):
     """Toda peça encosta no corpo ou em outra peça do mesmo membro: nada boiando em volta dele."""
+    pytest.importorskip("bpy")
     from mathutils import Vector
 
     parts = {}
@@ -250,6 +253,7 @@ def test_nothing_is_loose(who):
 @pytest.mark.parametrize("who", TODOS)
 def test_the_eyes_are_always_in_sight(who):
     """De frente, de lado e do alto da câmera, o que se vê no lugar da pupila é a pupila: nada de aba, franja, cílio ou fone na frente do olho."""
+    pytest.importorskip("bpy")
     from mathutils import Vector
 
     shown = [(label, t) for label, t in vestido(who) if not label.startswith("HeadPisca") and label not in momentos(who)]
@@ -269,6 +273,7 @@ def test_the_eyes_are_always_in_sight(who):
 @pytest.mark.parametrize("who", TODOS)
 def test_the_wink_covers_the_eye(who):
     """O olho fechado fica na frente do olho direito inteiro: quando ele aparece, a pupila some."""
+    pytest.importorskip("bpy")
     from mathutils import Vector
 
     lid = tree([t for label, t in vestido(who) if label.startswith("HeadPisca")])
@@ -282,6 +287,7 @@ def test_the_wink_covers_the_eye(who):
 @pytest.mark.parametrize("who", TODOS)
 def test_what_he_holds_is_where_the_clips_think(who):
     """O giro e o meio do que vai na mão são os do VendorClips (senão a coisa apareceria torta, ou longe da boca), e a mão encosta nela."""
+    pytest.importorskip("bpy")
     from mathutils import Matrix, Vector
 
     tall, wide, _ = script().SIZES[who]

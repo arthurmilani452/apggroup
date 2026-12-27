@@ -93990,8 +93990,210 @@
   "script": "SegurancasElite.py"
  },
  {
+  "name": "VenEletronicos",
+  "triangles": 1874,
+  "limit": 1900,
+  "parts": [
+   "HandLCapa_84D830",
+   "HandLDedo_DEA070",
+   "HandLTela_E2FCFF",
+   "HandRCapa_FF7A28",
+   "HandRDedo_DEA070",
+   "HandRTela_E2FCFF",
+   "HeadBoca_681C2C",
+   "HeadCabelo_38242C",
+   "HeadCelular_FF4094",
+   "HeadDente_FAF6E8",
+   "HeadFone_14CECC",
+   "HeadOlho_FCFAF4",
+   "HeadPalpebra_B66C4A",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_DEA070",
+   "HeadPupila_16121A",
+   "HeadSobra_38242C",
+   "HeadTela_E2FCFF",
+   "HeadTopete_FFEC96",
+   "HeadToque_FFE846",
+   "Pivot",
+   "StandBotao_FFE8BE",
+   "StandCaixa_9E603A",
+   "StandTela_7ECEBE",
+   "TorsoCamisa_FAF8FF",
+   "TorsoGravata_FF4094"
+  ],
+  "part_centers": {
+   "HandLCapa_84D830": [
+    -0.753,
+    1.41,
+    -0.0
+   ],
+   "HandLDedo_DEA070": [
+    -0.824,
+    1.394,
+    0.1
+   ],
+   "HandLTela_E2FCFF": [
+    -0.764,
+    1.41,
+    -0.0
+   ],
+   "HandRCapa_FF7A28": [
+    0.753,
+    1.41,
+    -0.0
+   ],
+   "HandRDedo_DEA070": [
+    0.815,
+    1.398,
+    0.1
+   ],
+   "HandRTela_E2FCFF": [
+    0.764,
+    1.41,
+    -0.0
+   ],
+   "HeadBoca_681C2C": [
+    0.02,
+    3.79,
+    -0.567
+   ],
+   "HeadCabelo_38242C": [
+    0.0,
+    4.244,
+    -0.119
+   ],
+   "HeadCelular_FF4094": [
+    -1.0,
+    3.6,
+    -0.166
+   ],
+   "HeadDente_FAF6E8": [
+    0.02,
+    3.821,
+    -0.63
+   ],
+   "HeadFone_14CECC": [
+    0.0,
+    4.39,
+    -0.25
+   ],
+   "HeadOlho_FCFAF4": [
+    0.004,
+    4.26,
+    -0.724
+   ],
+   "HeadPalpebra_B66C4A": [
+    0.002,
+    4.47,
+    -0.659
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.253,
+    4.232,
+    -0.831
+   ],
+   "HeadPisca_DEA070": [
+    0.255,
+    4.26,
+    -0.734
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.245,
+    -0.832
+   ],
+   "HeadSobra_38242C": [
+    0.006,
+    4.687,
+    -0.604
+   ],
+   "HeadTela_E2FCFF": [
+    -0.954,
+    3.6,
+    -0.169
+   ],
+   "HeadTopete_FFEC96": [
+    0.056,
+    5.215,
+    -0.256
+   ],
+   "HeadToque_FFE846": [
+    -1.417,
+    4.017,
+    -0.24
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "StandBotao_FFE8BE": [
+    -0.04,
+    -1.532,
+    0.621
+   ],
+   "StandCaixa_9E603A": [
+    0.0,
+    -1.25,
+    0.075
+   ],
+   "StandTela_7ECEBE": [
+    -0.38,
+    -1.25,
+    1.685
+   ],
+   "TorsoCamisa_FAF8FF": [
+    0.0,
+    2.937,
+    -0.422
+   ],
+   "TorsoGravata_FF4094": [
+    0.0,
+    2.793,
+    -0.496
+   ]
+  },
+  "min": [
+   -1.73,
+   -2.8,
+   -1.45
+  ],
+  "max": [
+   1.65,
+   5.971,
+   1.77
+  ],
+  "center": [
+   -0.04,
+   1.585,
+   0.16
+  ],
+  "size": [
+   3.38,
+   8.771,
+   3.22
+  ],
+  "longest": 8.771,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1874,
+  "script": "AtendentesBarraca.py"
+ },
+ {
   "name": "VenPosto",
-  "triangles": 1891,
+  "triangles": 1863,
   "limit": 1900,
   "parts": [
    "ForeLLuva_FFCC30",
@@ -94077,7 +94279,7 @@
    "HeadOlho_FCFAF4": [
     0.004,
     4.26,
-    -0.718
+    -0.724
    ],
    "HeadPiscaRisco_221C26": [
     0.253,
@@ -94092,11 +94294,11 @@
    "HeadPupila_16121A": [
     0.003,
     4.245,
-    -0.821
+    -0.83
    ],
    "HeadSarda_E88A64": [
-    0.034,
-    4.21,
+    0.021,
+    4.213,
     -0.658
    ],
    "HeadSobra_BE4C18": [
@@ -94170,12 +94372,12 @@
     1.0
    ]
   },
-  "drawn": 1891,
+  "drawn": 1863,
   "script": "AtendentesBarraca.py"
  },
  {
   "name": "VenQuiosque",
-  "triangles": 1829,
+  "triangles": 1801,
   "limit": 1900,
   "parts": [
    "ArmLFolha_289242",
@@ -94269,12 +94471,12 @@
    "HeadFolha_289242": [
     -0.013,
     5.218,
-    -0.33
+    -0.339
    ],
    "HeadOlho_FCFAF4": [
     0.004,
     4.27,
-    -0.723
+    -0.729
    ],
    "HeadPalha_F4CA70": [
     0.0,
@@ -94294,7 +94496,7 @@
    "HeadPupila_16121A": [
     0.003,
     4.25,
-    -0.823
+    -0.832
    ],
    "HeadSobra_3A221E": [
     0.0,
@@ -94372,7 +94574,7 @@
     1.0
    ]
   },
-  "drawn": 1829,
+  "drawn": 1801,
   "script": "AtendentesBarraca.py"
  },
  {

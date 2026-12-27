@@ -25,8 +25,16 @@ local WHO: { [string]: any } = {
 		},
 	},
 	Posto = { Model = "VenPosto", Top = 6.95, Things = {} },
+	Eletronicos = {
+		Model = "VenEletronicos", Top = 6.22,
+		Things = { -- os dois celulares: o meio, os cantos, a tela, a ponta do dedo e, por último, a câmera
+			{ { 0, 0.36, -0.33 }, { 0.36, 0.9, -0.33 }, { -0.36, 0.9, -0.33 }, { 0.36, -0.18, -0.33 }, { -0.36, -0.18, -0.33 }, { 0, 0.36, -0.42 }, { -0.15, 1.1, -0.12 }, { 0.13, 0.74, -0.19 } },
+			{ { 0, 0.36, -0.33 }, { 0.36, 0.9, -0.33 }, { -0.36, 0.9, -0.33 }, { 0.36, -0.18, -0.33 }, { -0.36, -0.18, -0.33 }, { 0, 0.36, -0.42 }, { 0.15, 1.1, -0.12 }, { -0.13, 0.74, -0.19 } },
+		},
+		Hair = { { -0.28, 2.15, -0.4 }, { 0.22, 2.25, -0.75 }, { 0.72, 1.85, -1.2 }, { 1.2, 1.6, -0.9 }, { -0.5, 1.55, -0.8 }, { 0.45, 1.35, -1.6 }, { 0.6, 1.75, -0.4 } }, -- o topete, em partes da meia cabeça
+	},
 }
-local ORDER = { "Quiosque", "Posto" }
+local ORDER = { "Quiosque", "Posto", "Eletronicos" }
 
 -- giro x, depois y, depois z, como as juntas do BodyAnim (CFrame.Angles)
 local function turn(x: number, y: number, z: number): V
@@ -316,6 +324,22 @@ return function(t)
 					t.check(sum < 1.35 * straight + 35, ("%s%s em %.2f: %s anda %.0f graus para chegar a %.0f"):format(person.Id, kind, from, joint, sum, straight))
 				end
 			end
+		end
+	end
+
+	---------------------------------------------------------------- o Wellington some com topete e tudo e filma o assalto: a câmera do celular da direita fica por cima do balcão, virada para a rua
+	do
+		local person = LOOK.People[table.find(ORDER, "Eletronicos") :: number]
+		local top = WHO.Eletronicos.Top - person.Spot.Up
+		for i = 0, 20 do
+			local body = at(person, "Hide", clipOf(person, "Hide").Length * i / 21)
+			for _, p in WHO.Eletronicos.Hair do
+				t.check(skull(person, body, p[1], p[2], p[3])[2] < top, "Wellington: escondido, o topete aparece por cima do balcão")
+			end
+			local phone = held(person, body, 1)
+			local lens, screen = phone[#phone], phone[6]
+			t.check(lens[2] > top + 0.35, ("Wellington: a câmera só passa %.2f do balcão"):format(lens[2] - top))
+			t.check(lens[3] - screen[3] < -0.12, "Wellington: a câmera não está virada para a rua")
 		end
 	end
 
