@@ -90,8 +90,8 @@ local function plate(parent: Instance, slot: Slot, at: UDim2, side: number, room
 	name.AnchorPoint, name.Position, name.Size, name.ZIndex = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, if middle then 2 else 8), UDim2.fromOffset(room, if middle then L.NameH + 6 else L.NameH), 8
 	dancer(button, slot, side)
 	if not slot.Mine then
-		local sold = OfferRules.For(S, slot.Id)
-		local tag = Toy.Card(button, { Name = "Price", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, side * 0.37, 0.5, -side * 0.37), Size = UDim2.fromOffset(88, 38), Rotation = 6, Radius = 12, Edge = 3, ZIndex = 8 }, C.Action)
+		local sold = OfferRules.For(S, slot.Id) -- a plaquinha fica do lado das pernas: o rosto, os braços e o objeto contam qual é a dança
+		local tag = Toy.Card(button, { Name = "Price", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, -side * 0.38, 0.5, side * 0.19), Size = UDim2.fromOffset(88, 38), Rotation = -6, Radius = 12, Edge = 3, ZIndex = 8 }, C.Action)
 		local price = UI.label({ Name = "Text", Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -12, 1, -10), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 9, Parent = tag })
 		price.Text = StorePanel.Price(sold, function()
 			if price.Parent then
@@ -161,7 +161,7 @@ function DanceWheel.Open()
 	scrim = shade
 	shade.Activated:Connect(DanceWheel.Close)
 	local ring, middle = slots()
-	local wheel = UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(L.Size, L.Size), BackgroundTransparency = 1, Parent = shade })
+	local wheel = UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, math.floor(Config.UI.Panel.Low * UI.currentScale())), Size = UDim2.fromOffset(L.Size, L.Size), BackgroundTransparency = 1, Parent = shade })
 	UI.autoScale(wheel)
 	parasol(wheel)
 	head(wheel)
@@ -169,7 +169,7 @@ function DanceWheel.Open()
 	local middleY = L.Size - (L.Size - L.HeadH + L.Tuck) / 2
 	local crowd = #ring > 6 -- com sete ou oito, as rodinhas encolhem e a volta abre: nenhuma pega na outra
 	local side, out = if crowd then L.Small else L.Side, if crowd then L.Wide else L.Radius
-	local room = math.min(L.NameW, 2 * out * math.sin(math.pi / math.max(2, #ring)) - 8)
+	local room = math.min(L.NameW, 2 * out * math.sin(math.pi / math.max(2, #ring)) - (if crowd then 8 else 16))
 	local buttons: { TextButton } = {}
 	for i, slot in ring do
 		local turn = math.rad(-90 + (i - 0.5) * 360 / #ring)

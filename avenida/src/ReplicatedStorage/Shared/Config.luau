@@ -1672,7 +1672,7 @@ Config.UI = {
 	},
 	-- a roda de danças: o tamanho dela com o cabeçalho (HeadW x HeadH, que entra Tuck no guarda-sol), a borda (Rim) com as lampadinhas, cada rodinha (Side;
 	-- com sete ou mais, Small), a do meio (Mid) e a que distância do meio elas ficam (Radius; Wide, com sete ou mais). Doll: o quanto o boneco enche o quadro
-	Dance = { Color = "#E0457B", Size = 652, HeadW = 430, HeadH = 66, Tuck = 34, Rim = 22, Bulbs = 28, Side = 150, Small = 136, Mid = 190, Radius = 208, Wide = 222, Lip = 7, NameW = 196, NameH = 30, Doll = 1.12 },
+	Dance = { Color = "#E0457B", Size = 628, HeadW = 430, HeadH = 66, Tuck = 34, Rim = 22, Bulbs = 28, Side = 150, Small = 136, Mid = 190, Radius = 200, Wide = 212, Lip = 7, NameW = 196, NameH = 30, Doll = 1.12 },
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
 	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 118, CallH = 36, ButtonH = 56, Close = 84, Cross = 46, HideW = 250, HideH = 40, HideY = 16 },
