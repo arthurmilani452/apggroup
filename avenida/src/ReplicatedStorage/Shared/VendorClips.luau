@@ -52,6 +52,11 @@ local function glide(u: number, points: { { any } }): V
 	return last[2]
 end
 
+-- de uma mão para a outra por um arco (way = para onde o caminho se curva): por fora do corpo, sem parar no meio
+local function arc(a: V, way: V, c: V, k: number): V
+	return mix(mix(a, way, k), mix(way, c, k), k)
+end
+
 -- a coisa no ponto `at` (o meio dela, no mundo), com o giro m; pole = para onde o cotovelo aponta (x para fora)
 local function give(b: Body, thing: Thing, at: V, m: V, pole: V)
 	local k = if thing.Side == "Right" then 1 else -1
@@ -480,15 +485,158 @@ function wellington.Rise(b: Body, u: number)
 end
 
 ---------------------------------------------------------------------
+-- Monsieur Quilate, da Joalheria
+---------------------------------------------------------------------
+
+-- a bandeja, com a palma embaixo do meio dela; e a mesma, emborcada em cima da cabeça, pega pela beirada
+local BANDEJA: Thing = { Side = "Left", Grip = { 0, 0, -90 }, Mid = { 0.25, 0.3, 0 } }
+local TAMPA: Thing = { Side = "Left", Grip = { 180, 0, 0 }, Mid = { 1.35, 0.26, 0 } }
+
+-- a mão que deixa a coisa em `at` (o meio dela, no mundo) com o giro m, do jeito que o lay quer: assim ela passa de um jeito de pegar para o outro sem pular
+local function grasp(thing: Thing, at: V, m: V, pole: V): V
+	local k = if thing.Side == "Right" then 1 else -1
+	local p, h = on(m, thing.Mid), mul(m, Rig.back(turn(thing.Grip)))
+	return { (at[1] - p[1]) * k, at[2] - p[2], at[3] - p[3], -k * h[2], -h[5], -h[8], -h[1], -k * h[4], -k * h[7], pole[1], pole[2], pole[3] }
+end
+-- a bandeja: { x, y, z do meio dela, tomba, rola, gira, e o cotovelo (x para fora, y, z) }
+local function tray(v: V): V
+	return grasp(BANDEJA, v, lean(v[4], v[5], v[6]), { v[7], v[8], v[9] })
+end
+-- a bandeja de chapéu, tombada para o lado da mão que a segura: { tomba para a frente, tomba para a esquerda, em que ponto da beirada está a mão (0 = o mais
+-- baixo, + = para a frente), quanto escorrega para o lado baixo, quanto está levantada da cabeça, e o cotovelo (x para fora, y, z) }
+local function lid(b: Body, v: V): V
+	local r, o = Rig.chest(b)
+	local m = mul(r, turn(b.pose.Neck))
+	local top, up = on(r, { 0, 3.4 * b.tall, 0 }), on(m, { 0, 0.8 * b.head, 0 })
+	local a, f, w = math.rad(v[1]), math.rad(v[2]), math.rad(v[3])
+	local n = { -math.sin(f) * math.cos(a), math.cos(f) * math.cos(a), -math.sin(a) } -- o alto dela
+	local low = { -math.cos(f), -math.sin(f), 0 }
+	local ahead = Rig.cross(low, n)
+	local own = on(Rig.back(m), n)
+	local far = b.head * math.sqrt((0.77 * own[1]) ^ 2 + (0.85 * own[2]) ^ 2 + (0.73 * own[3]) ^ 2) + 0.05 + v[5] -- encosta no cabelo, de qualquer lado
+	local x, at = {}, {}
+	for i = 1, 3 do
+		x[i] = -(low[i] * math.cos(w) + ahead[i] * math.sin(w))
+		at[i] = top[i] + up[i] + o[i] + n[i] * far + low[i] * v[4]
+	end
+	local z = Rig.cross(x, n)
+	return grasp(TAMPA, at, { x[1], n[1], z[1], x[2], n[2], z[2], x[3], n[3], z[3] }, { v[6], v[7], v[8] })
+end
+
+local quilate: { [string]: Fn } = {}
+local QUILATE = {
+	Body = { -0.04, 0, 0, 0, 0, 3, 0, 0, 7, 0, 0 },
+	-- a bandeja: no descanso, junto do peito para o bafo e a flanela, no alto contra a luz, aberta na reverência e virada na boca
+	Tray = tray({ -1.43, 4.0, -1.6, 0, 0, 85, 0.44, -0.74, 0.51 }), Near = tray({ -0.85, 3.35, -1.7, 0, 0, 90, -0.44, -0.74, 0.51 }), High = tray({ -1.8, 4.7, -1.6, 0, 0, 90, 0.85, -0.34, 0.3 }),
+	Aside = tray({ -2.03, 4.9, -1.22, 0, 0, 120, 0.81, 0.16, 0.57 }), Drink = tray({ -0.42, 4.88, -1.58, 48, 0, 70, 0.8, -0.5, -0.2 }), Spit = tray({ -0.75, 4.35, -1.8, 0, 0, 80, 0.8, -0.5, -0.2 }),
+	-- a flanela: na cintura, nas costas, em cima do diamante e na frente dele, no peito, varrendo e aberta
+	Hip = { 1.4, 3.15, -0.4, 0, -0.6, -0.8, -1, 0, 0, 0.8, 0.1, 0.6 }, Back = { 0.75, 3.1, 0.95, -0.7, -0.5, 0.5, 0, 0.3, -1, 0.9, 0, 0.45 },
+	Top = { -0.2, 4.98, -1.58, -0.84, 0.22, -0.5, -0.25, -0.97, 0, 0.78, -0.31, 0.54 }, Front = { 0.02, 4.72, -1.9, -0.5, 0.46, -0.73, -0.77, -0.6, 0.15, 0.2, -0.95, 0.2 },
+	Heart = { 0.25, 4.0, -1.35, -0.98, -0.17, 0.05, 0, 0.3, 1, 0.98, 0.2, 0 }, Sweep = { 1.2, 3.1, -1.9, 0, -0.45, -0.9, -1, 0, 0.1, 0.9, 0.3, 0 }, Open = { 1.7, 2.5, -1.4, 0.37, -0.92, -0.11, 0.2, 0.2, -1, 0.49, 0.66, -0.57 },
+	-- a mão livre: na ponta do bigode, no monóculo e tapando a boca (a partir do meio da cabeça), e para o alto
+	Curl = { 1.42, -0.12, -0.95, -0.5, 0.8, -0.3, -0.8, -0.4, 0.3, 0.5, -0.8, 0.2 }, Lens = { 1.3, -0.05, -1.2, -0.45, 0.85, -0.25, -0.85, -0.35, 0.3, 0.6, -0.8, 0.1 },
+	-- por onde ela passa, por fora do corpo: da cintura para as costas, das costas para o bigode e da boca para as costas
+	Round = { 2.66, 3.35, -1.22, 0.47, -0.66, -0.4, -0.78, 0.6, 0.83, 0.13, -0.85, -0.56 }, Twirl = { 2.91, 3.42, -1.33, 0.75, -0.9, -0.92, 0.17, 0.62, 0.34, 0.88, 0.73, 0.41 },
+	Fling = { 2.37, 2.35, -0.39, 0.82, -0.46, -0.98, -0.7, 0.48, -0.81, 0.07, -0.21, 0.69 },
+	Panic = { 1.75, 5.95, -0.6, 0.25, 0.95, -0.1, -0.2, 0, -1, 0.5, -0.8, 0.2 }, Hush = { 0.4, -0.66, -1.25, -0.78, 0.6, -0.15, -0.2, 0, 1, 0.44, -0.74, 0.51 },
+	-- de cócoras, com a bandeja de telhado; e meio levantado, com ela no ar
+	Low = { -1.2, 0, 0.2, 0, 0, -28, 0, 0, 22, 0, 6 }, Lid = { 12, 14, -15, 0, 0, 0.45, -0.89, 0 },
+	Spy = { -0.62, 0, 0.12, 0, 0, 0, 0, 0, 8, 0, 8 }, Lift = { 10, 30, 0, 0, 0.45, 0.53, -0.42, 0.74 },
+}
+
+-- o bafo, o esfrega-esfrega, o brilho; e aí ele se acha no diamante, enrola o bigode e fica se olhando
+function quilate.Idle(b: Body, u: number)
+	local t = 8 * u
+	local near = during(t, 0.45, 3.8, 0.4)
+	local puff = track(t, { { 0.7, 0 }, { 1.12, -1 }, { 1.36, 1 }, { 1.6, 1 }, { 1.8, 0 } }) -- enche o peito e solta em cima da pedra
+	local rub = during(t, 1.75, 3.65, 0.16)
+	local high = during(t, 3.7, 7.2, 0.45)
+	local flash = track(t, { { 4.2, 0 }, { 4.3, 1 }, { 4.45, 0.85 }, { 4.8, 0 } })
+	local curl = during(t, 4.75, 6.75, 0.4)
+	local proud = during(t, 6.5, 7.6, 0.35)
+	local spin = TAU * (2.1 + 0.28 * (t - 1.75)) * (t - 1.75) -- cada vez mais depressa
+	local ring, lap = math.sin(spin) * rub, math.cos(spin) * rub
+	local side = math.sin(TAU * (t - 4.9) / 1.2) * during(t, 4.9, 6.6, 0.3) -- o perfil de um lado e do outro
+	body(b, plus(QUILATE.Body, {
+		[1] = 0.012 * math.sin(TAU * t / 2) - 0.05 * near - 0.07 * math.min(0, puff) + 0.05 * high - 0.03 * math.abs(ring), [2] = 0.03 * ring, [3] = 0.05 * near, [4] = 3 * ring, [5] = -3 * ring,
+		[6] = -8 * near - 5 * puff + 3 * high + 4 * flash + 4 * proud, [7] = 10 * near + 3 * ring + 8 * high - 4 * flash, [8] = -4 * ring,
+		[9] = -13 * near - 10 * puff + 8 * flash + 7 * proud - 2 * high, [10] = 6 * near + 11 * high - 12 * flash - 8 * side - 8 * proud, [11] = 5 * ring + 5 * high + 6 * side - 6 * proud,
+	}))
+	stand(b, { 0.4 * b.wide, -b.toe, 0, 14 })
+	lay(b, "Left", plus(mix(mix(QUILATE.Tray, QUILATE.Near, near), QUILATE.High, high), { [2] = 0.05 * ring + 0.1 * flash, [3] = -0.17 * math.min(0, puff), [7] = 0.07 * ring + 0.1 * side, [9] = 0.06 * lap }))
+	local cloth = glide(t, { { 2.3, QUILATE.Top }, { 2.52, QUILATE.Front }, { 3.06, QUILATE.Front }, { 3.28, QUILATE.Top } }) -- (volta por onde foi: o giro do ombro também desfaz)
+	local across = Rig.cross({ cloth[4], cloth[5], cloth[6] }, { cloth[7], cloth[8], cloth[9] })
+	cloth = plus(cloth, { [1] = 0.2 * (ring * cloth[4] + lap * across[1]), [2] = 0.2 * (ring * cloth[5] + lap * across[2]), [3] = 0.2 * (ring * cloth[6] + lap * across[3]) })
+	local hand = mix(QUILATE.Hip, cloth, during(t, 1.5, 3.78, 0.28))
+	hand = arc(hand, QUILATE.Round, QUILATE.Back, during(t, 3.68, 7.78, 0.36))
+	local own = onHead(b, "Right", plus(QUILATE.Curl, { [1] = 0.07 * math.sin(TAU * 1.6 * t), [2] = 0.07 * math.cos(TAU * 1.6 * t), [4] = 0.25 * math.sin(TAU * 1.6 * t) }))
+	lay(b, "Right", arc(hand, QUILATE.Twirl, own, curl))
+end
+
+-- a reverência de mosqueteiro, com a flanela no lugar do chapéu
+function quilate.Greet(b: Body, u: number)
+	local t = 1.4 * u
+	local tall, bow = during(t, 0, 0.5, 0.24), during(t, 0.34, 1.36, 0.3)
+	local nod = math.sin(TAU * 1.6 * (t - 0.7)) * during(t, 0.66, 1.08, 0.12)
+	body(b, plus(QUILATE.Body, { [1] = 0.05 * tall - 0.16 * bow - 0.03 * nod, [3] = 0.14 * bow, [5] = -4 * bow, [6] = 5 * tall - 33 * bow - 2 * nod, [7] = -6 * bow, [9] = 6 * tall + 14 * bow + 5 * nod, [10] = 4 * bow, [11] = -5 * bow }))
+	stand(b, { 0.4 * b.wide, -b.toe, 0, 14 })
+	lay(b, "Left", mix(QUILATE.Tray, QUILATE.Aside, bow))
+	lay(b, "Right", glide(t, { { 0, QUILATE.Hip }, { 0.3, QUILATE.Heart }, { 0.5, QUILATE.Sweep }, { 0.72, QUILATE.Open }, { 1.02, plus(QUILATE.Open, { [2] = 0.12 }) }, { 1.4, QUILATE.Hip } }))
+end
+
+-- vira a bandeja na boca, engole a prova do crime e já sai com ela de telhado
+function quilate.Scare(b: Body, u: number)
+	local drink = during(u, 0, 0.56, 0.18)
+	local up = math.sin(math.pi * math.clamp((u - 0.4) / 0.5, 0, 1))
+	local over, low = smooth((u - 0.4) / 0.3), smooth((u - 0.76) / 0.24) -- (a bandeja vai em pé para o lado da cabeça e só dali tomba para cima dela: não corta o rosto)
+	body(b, plus(QUILATE.Body, { [1] = -0.12 * drink + 0.34 * up - 0.3 * low, [3] = 0.1 * drink, [6] = 7 * drink + 5 * up - 12 * low, [9] = 16 * drink - 6 * up, [11] = 5 * over }))
+	local lift = 0.3 * up * b.tall
+	foot(b, "Right", (0.4 + 0.1 * up) * b.wide, lift, -b.toe, -34 * up, 14 + 12 * low)
+	foot(b, "Left", -(0.4 + 0.1 * up) * b.wide, lift, -b.toe, -34 * up, 14 + 12 * low)
+	lay(b, "Left", mix(mix(QUILATE.Tray, QUILATE.Drink, smooth(u / 0.3)), lid(b, QUILATE.Lift), over))
+	lay(b, "Right", mix(QUILATE.Hip, plus(QUILATE.Panic, { [2] = 0.34 * up * b.tall }), smooth(u / 0.4)))
+end
+
+-- a ostra: k = o quanto ele já abriu (0 = de cócoras, com a bandeja na cabeça; 1 = meio levantado, com ela no ar); look = para onde olha (1 = a esquerda dele)
+local function shut(b: Body, k: number, look: number, tremble: number, t: number)
+	local a, c = math.sin(TAU * 7 * t) * tremble, math.sin(TAU * 7 * t + 1.9) * tremble
+	body(b, plus(mix(QUILATE.Low, QUILATE.Spy, k), { [1] = 0.014 * c, [2] = 0.02 * a, [7] = 24 * look, [8] = 1.2 * a, [10] = 14 * look, [11] = 2.5 * a - 3 * look }))
+	stand(b, { 0.4 * b.wide, -b.toe, 0, 34 - 12 * k })
+	lay(b, "Left", lid(b, plus(mix(QUILATE.Lid, QUILATE.Lift, k), { [1] = 2 * a, [2] = 2.5 * c })))
+	lay(b, "Right", onHead(b, "Right", mix(plus(QUILATE.Hush, { [1] = 0.02 * a, [2] = 0.02 * c }), QUILATE.Lens, k)))
+end
+function quilate.Hide(b: Body, u: number)
+	shut(b, 0, 0.3 * math.sin(TAU * u), 1, u)
+end
+function quilate.Peek(b: Body, u: number)
+	local t = 2.2 * u
+	local k = track(t, { { 0.05, 0 }, { 0.48, 1.04 }, { 0.62, 1 }, { 1.62, 1 }, { 2.04, -0.02 }, { 2.2, 0 } })
+	shut(b, k, track(t, { { 0.46, 0 }, { 0.74, 1 }, { 1.05, 1 }, { 1.34, -1 }, { 1.62, -1 }, { 1.84, 0 } }), 1 - 0.8 * math.clamp(k, 0, 1), t * 15 / 15.4) -- (o tremor sai do Hide e volta para ele no mesmo ponto)
+end
+
+-- levanta, cospe o diamante na bandeja e faz de conta que não foi nada
+function quilate.Rise(b: Body, u: number)
+	local k = track(u, { { 0, 0 }, { 0.4, 1.05 }, { 0.54, 1 } })
+	local wind, spit = during(u, 0.3, 0.56, 0.12), during(u, 0.52, 0.84, 0.1)
+	body(b, plus(mix(QUILATE.Low, QUILATE.Body, k), { [6] = 4 * wind - 7 * spit, [9] = 12 * wind - 16 * spit, [10] = 8 * spit, [3] = 0.06 * spit }))
+	stand(b, { 0.4 * b.wide, -b.toe, 0, 34 - 20 * k })
+	local swing = during(u, 0.31, 0.55, 0.12) -- (a bandeja desce pela frente da gola)
+	lay(b, "Left", plus(glide(u, { { 0.3, lid(b, mix(QUILATE.Lid, QUILATE.Lift, smooth(u / 0.28))) }, { 0.54, QUILATE.Spit }, { 0.7, QUILATE.Spit }, { 1, QUILATE.Tray } }), { [1] = 0.3 * swing, [3] = -0.55 * swing }))
+	local gone = arc(onHead(b, "Right", QUILATE.Hush), QUILATE.Fling, QUILATE.Back, smooth(u / 0.46))
+	lay(b, "Right", arc(gone, QUILATE.Round, QUILATE.Hip, smooth((u - 0.6) / 0.4)))
+end
+
+---------------------------------------------------------------------
 -- para fora
 ---------------------------------------------------------------------
 
-local STYLES: { [string]: { [string]: Fn } } = { Quiosque = nalva, Posto = rosinha, Eletronicos = wellington }
+local STYLES: { [string]: { [string]: Fn } } = { Quiosque = nalva, Posto = rosinha, Eletronicos = wellington, Joalheria = quilate }
 -- os quadros do Idle de cada um (até uns 90): mais juntos onde a mania treme
 local TIMES: { [string]: V } = {
 	Quiosque = clock(8, 0.125, { { 1.0375, 2.1625, 0.0625 }, { 4.2875, 4.9125, 0.0625 }, { 5.45, 5.95, 0.0625 }, { 6.35, 7.6, 0.0834 } }),
 	Posto = clock(8, 0.125, { { 0, 0.75, 0.0834 }, { 4.0, 5.55, 0.0705 }, { 5.7, 7.2, 0.075 }, { 7.25, 8, 0.0834 } }),
 	Eletronicos = clock(8, 0.12, { { 0, 1.1, 0.11 }, { 1.4, 2.1, 0.1 }, { 2.1, 4.1, 0.077 }, { 5.4, 6.8, 0.085 }, { 6.8, 7.4, 0.05 } }),
+	Joalheria = clock(8, 0.13, { { 1.5, 1.8, 0.05 }, { 1.8, 3.5, 0.055 }, { 3.5, 3.8, 0.05 } }),
 }
 
 local PLAN: { [string]: Rig.Plan } = {
@@ -497,10 +645,10 @@ local PLAN: { [string]: Rig.Plan } = {
 	Scare = { Length = 0.5, Count = 12, Priority = Rig.Hurt, In = 0.05, Out = 0.15 },
 	Hide = { Length = 1, Count = 28, Priority = Rig.Act, In = 0.18, Out = 0.12, Looped = true },
 	Peek = { Length = 2.2, Count = 30, Priority = Rig.Act, In = 0.12, Out = 0.12 },
-	Rise = { Length = 0.9, Count = 18, Priority = Rig.Act, In = 0.12, Out = 0.25 },
+	Rise = { Length = 0.9, Count = 24, Priority = Rig.Act, In = 0.12, Out = 0.25 },
 }
 -- o que cada um segura, na ordem do que o teste confere (o giro e o lugar têm de ser os do desenho)
-VendorClips.Things = { Quiosque = { COCO, ABANO }, Posto = {}, Eletronicos = { CELULAR_D, CELULAR_E } } :: { [string]: { Thing } }
+VendorClips.Things = { Quiosque = { COCO, ABANO }, Posto = {}, Eletronicos = { CELULAR_D, CELULAR_E }, Joalheria = { BANDEJA, TAMPA } } :: { [string]: { Thing } }
 
 VendorClips.Kinds = {} :: { [string]: boolean }
 for kind in PLAN do

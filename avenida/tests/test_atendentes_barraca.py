@@ -16,15 +16,15 @@ sys.path.insert(0, HERE)
 from test_cadeia_modelos import SHARED, box, build, check_script, check_stats, labels, rows  # noqa: E402
 from test_segurancas_elite import NECK, SPOTS, names, numbers, tree  # noqa: E402
 
-MODELO = {"Quiosque": "VenQuiosque", "Posto": "VenPosto", "Eletronicos": "VenEletronicos"}
+MODELO = {"Quiosque": "VenQuiosque", "Posto": "VenPosto", "Eletronicos": "VenEletronicos", "Joalheria": "VenJoalheria"}
 TODOS = tuple(MODELO)
-SOBEM = ("Quiosque", "Posto", "Eletronicos")  # quem fica em cima de um estrado, atrás do balcão
+SOBEM = ("Quiosque", "Posto", "Eletronicos")  # quem fica em cima de um estrado, atrás do balcão (o da Joalheria fica no chão, na frente do dele)
 EACH, STAND = (1500, 22), (400, 3)  # triângulos e peças da pessoa, com o que ela segura; e do estrado, por fora
 STAND_WIDE = 3.4
 MODELS = {name: ("AtendentesBarraca", EACH[0] + STAND[0], EACH[1] + STAND[1]) for name in MODELO.values()}
 LIMB = re.compile(r"^(Head|Torso|Hip|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL]|Stand)[A-Z][A-Za-z0-9]*$")
 # o que vai na mão: o rótulo de cada coisa do VendorClips.Things, na ordem dele
-COISAS = {"Quiosque": ("HandRCoco", "HandLAbano"), "Posto": (), "Eletronicos": ("HandRCapa", "HandLCapa")}
+COISAS = {"Quiosque": ("HandRCoco", "HandLAbano"), "Posto": (), "Eletronicos": ("HandRCapa", "HandLCapa"), "Joalheria": ("HandLBandeja", "HandLTampa")}
 
 
 def _text(path):
@@ -168,7 +168,8 @@ def test_the_sheet_and_the_drawing_agree(who):
     got = labels(name)
     assert all(LIMB.match(label) for label in got), sorted(got)
     assert "Eyes = true" in sheet and {"HeadOlho", "HeadPupila"} <= got
-    face = {re.search(r'Scream = "(\w+)"', sheet).group(1), *names(sheet, "Wink"), *names(sheet, "Calm")}
+    calm = names(sheet, "Calm") if " Calm = " in sheet else []  # (a sobrancelha do Monsieur Quilate é da cor do cabelo e vai com ele)
+    face = {re.search(r'Scream = "(\w+)"', sheet).group(1), *names(sheet, "Wink"), *calm}
     assert face <= got and names(sheet, "Wink") == ["HeadPisca", "HeadPiscaRisco"], sorted(face - got)
     assert momentos(who) <= got, sorted(momentos(who) - got)
     assert not re.search(r"\b(Tool|Swing|Angry) = ", sheet), "atendente não bate em ninguém"
@@ -186,24 +187,21 @@ def test_nothing_below_the_feet(who):
     assert -0.03 <= lo <= 0.02, lo
 
 
-@pytest.mark.parametrize("who", TODOS)
-def test_dressed_without_holes(who):
-    """Vestido e de pé, de nenhum lado se vê o verso de uma face (o Roblox não desenha o verso: ali apareceria um buraco)."""
-    pytest.importorskip("bpy")
+def versos(shown, aim, rays):
+    """De uns tantos lados, olhando para as faces `aim`: quantas vezes aparece alguma face, e onde ela está de costas."""
     from mathutils import Vector
 
-    shown = [(label, t) for label, t in vestido(who) if label not in momentos(who)]
     triangles, tags = [t for _, t in shown], [label for label, _ in shown]
     bvh = tree(triangles)
     normals = [(Vector(b) - Vector(a)).cross(Vector(c) - Vector(a)) for a, b, c in triangles]
     lo, hi = (Vector(v) for v in box([Vector(p) for t in triangles for p in t]))
     rng, bad, total = random.Random(5), [], 0
-    for _ in range(9000):
+    for _ in range(rays):
         way = Vector([rng.gauss(0, 1) for _ in range(3)]).normalized()
         way.y = abs(way.y) * 0.8 - 0.1 * abs(way.z)
         eye = (lo + hi) / 2 + way.normalized() * (hi - lo).length * rng.uniform(0.8, 1.6)
         eye.y = max(eye.y, 0.3)
-        a, b, c = (Vector(p) for p in triangles[rng.randrange(len(triangles))])
+        a, b, c = (Vector(p) for p in triangles[aim[rng.randrange(len(aim))]])
         u, v = sorted((rng.random(), rng.random()))
         look = (a * u + b * (v - u) + c * (1 - v) - eye).normalized()
         where, _, index, _ = bvh.ray_cast(eye, look)
@@ -213,7 +211,28 @@ def test_dressed_without_holes(who):
         # (a folha e o abano têm as duas faces no mesmo lugar: a que está de costas não conta quando a outra está ali)
         if look.dot(normals[index].normalized()) > 0.05 and not any(look.dot(normals[i]) < 0 for _, _, i, _ in bvh.find_nearest_range(where, 0.004)):
             bad.append((tags[index], [round(v, 2) for v in where]))
+    return total, bad
+
+
+@pytest.mark.parametrize("who", TODOS)
+def test_dressed_without_holes(who):
+    """Vestido e de pé, de nenhum lado se vê o verso de uma face (o Roblox não desenha o verso: ali apareceria um buraco)."""
+    pytest.importorskip("bpy")
+    shown = [(label, t) for label, t in vestido(who) if label not in momentos(who)]
+    total, bad = versos(shown, range(len(shown)), 9000)
     assert total > 7000 and len(bad) <= 0.006 * total, (len(bad), total, bad[:14])
+
+
+@pytest.mark.parametrize("who", TODOS)
+def test_the_pieces_of_a_moment_have_no_holes(who):
+    """E cada peça de hora marcada (o topete, a bandeja, o diamante, a bochecha...), quando aparece, também está inteira."""
+    pytest.importorskip("bpy")
+    body = [(label, t) for label, t in vestido(who) if label not in momentos(who)]
+    for piece in sorted(momentos(who)):
+        shown = body + [(label, t) for label, t in vestido(who) if label == piece]
+        total, bad = versos(shown, range(len(body), len(shown)), 1500)
+        bad = [b for b in bad if b[0] == piece]
+        assert total > 1100 and len(bad) <= 0.006 * total, (piece, len(bad), total, bad[:14])
 
 
 @pytest.mark.parametrize("who", TODOS)

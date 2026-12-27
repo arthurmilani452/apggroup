@@ -3,6 +3,7 @@
   VenQuiosque     Dona Nalva (grandona, a fruteira no chapéu de palha, o vestido de folha de bananeira, o coco e o abano)
   VenPosto        Rosinha (o balcão é um jipe e ela dirige: a trança em pé de vento, o boné rosa, a língua de fora de tão concentrada, a luva comprida)
   VenEletronicos  Wellington (o topete descolorido em onda, a gravata curta demais e três celulares: um em cada mão e o outro preso no ombro)
+  VenJoalheria    Monsieur Quilate (a cabeça servida na gola de tufos, o topete de croassã, o monóculo, o bigode de arame e o diamante na bandeja de prata)
 
 O corpo é o do povo da rua (PedCorpo) e as contas são as dos ladrões (leia o cabeçalho do Ladroes.py): o que é de cada um é desenhado no tamanho FINAL dele
 (Medida) e volta para o boneco padrão no fim. O que vai na mão é desenhado em pé, com o lugar da palma na origem (Mao): o lugar e o giro são os mesmos do
@@ -19,13 +20,13 @@ import Ladroes  # noqa: E402
 import lowpoly as lp  # noqa: E402
 from Ladroes import GOLD, INK, MOUTH, TEETH, UP, WHITE, Softer, cone, dome, hem, on_head  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
-from Pedestres import BELLY, HEAD_Y, TORSO, Loft, add_open, around, face, fringe, limb_of, lock, oval, patch, shape_patch, shell, skull, smile  # noqa: E402
+from Pedestres import BELLY, HEAD_Y, HIPS, TORSO, Loft, add_open, around, face, fringe, limb_of, lock, oval, patch, shape_patch, shell, skull, smile  # noqa: E402
 
 EACH_TRIS, EACH_PARTS = 1500, 22  # o que cada pessoa tem de dela, com o que segura
 STAND_TRIS, STAND_COLORS, STAND_WIDE = 400, 3, 3.4  # o estrado, por fora dessa conta
 
 # altura, largura e cabeça de cada um e quanto o estrado sobe: as do Config.VendorLook (o test_atendentes_barraca.py confere)
-SIZES = {"Quiosque": (1.36, 1.5, 1.4), "Posto": (1.5, 1.4, 1.4), "Eletronicos": (1.5, 1.32, 1.4)}
+SIZES = {"Quiosque": (1.36, 1.5, 1.4), "Posto": (1.5, 1.4, 1.4), "Eletronicos": (1.5, 1.32, 1.4), "Joalheria": (1.44, 1.16, 1.3)}
 RISE = {"Quiosque": 1.8, "Posto": 3.4, "Eletronicos": 2.8}
 
 SOLO = re.compile(r"Head(Olho|Pupila|Pisca|PiscaRisco|Boca|Dente|Sobra)$")  # a tela mexe em cada um destes sozinho
@@ -143,20 +144,24 @@ def eyelid(m, label, color, x, y, w, h, lift, cut, slant=0.02, n=11, up=0.012):
     add_open(m, label, color, shape, middle=tuple(middle))
 
 
-def eyes(m, skin, label, color, box, pupil, cut, slant=0.02, lift=0.17):
-    """Os dois olhos: o branco boleado, a pupila com o brilho, a pálpebra e o olho fechado do direito. box = (x, y, meia largura, meia altura) do da direita, e
-    pupil igual. Devolve a superfície de cada um, para os cílios."""
+def eyeball(m, label, color, box, pupil, cut, slant=0.02, lift=0.17, heavy=0.0):
+    """Um olho: o branco boleado, a pupila com o brilho e a pálpebra. box = (x, y, meia largura, meia altura), e pupil igual. heavy = a pálpebra pesada, essa
+    grossura por cima do olho e até a sobrancelha: o olho arregala por baixo dela. Devolve a superfície dele."""
     x, y, w, h = box
     px, py, pw, ph = pupil
-    out = {}
-    for s in (-1, 1):
-        patch(m, "HeadOlho", Ladroes.EYE, oval(s * x, y, w, h, 11), lift, rings=2, edge=0.02)
-        on = out[s] = dome(s * x, y, w, h, lift)
-        middle = tuple(on(s * x, y, -0.3))
-        patch(m, "HeadPupila", Ladroes.PUPIL, oval(s * px, py, pw, ph, 9), 0.03, where=on, rings=1, edge=0.014, middle=middle)
-        patch(m, "HeadOlho", Ladroes.EYE, oval(s * px - pw * 0.36, py + ph * 0.36, pw * 0.34, ph * 0.34, 5), 0.046, where=on, rings=1, edge=0.036, middle=middle)
-        eyelid(m, label, color, s * x, y, w, h, lift, cut, slant)
-    Ladroes.wink(m, skin, x, y, w, h, out[1])
+    patch(m, "HeadOlho", Ladroes.EYE, oval(x, y, w, h, 11), lift, rings=2, edge=0.02)
+    on = dome(x, y, w, h, lift)
+    middle = tuple(on(x, y, -0.3))
+    patch(m, "HeadPupila", Ladroes.PUPIL, oval(px, py, pw, ph, 9), 0.03, where=on, rings=1, edge=0.014, middle=middle)
+    patch(m, "HeadOlho", Ladroes.EYE, oval(px - pw * 0.36, py + ph * 0.36, pw * 0.34, ph * 0.34, 5), 0.046, where=on, rings=1, edge=0.036, middle=middle)
+    eyelid(m, label, color, x, y, w, h * (1.27 if heavy else 1), lift + heavy, cut / (1.27 if heavy else 1), slant)
+    return on
+
+
+def eyes(m, skin, label, color, box, pupil, cut, slant=0.02, lift=0.17):
+    """Os dois olhos iguais, dados pelo da direita, e o olho fechado dele. Devolve a superfície de cada um, para os cílios."""
+    out = {s: eyeball(m, label, color, (s * box[0], *box[1:]), (s * pupil[0], *pupil[1:]), cut, slant, lift) for s in (-1, 1)}
+    Ladroes.wink(m, skin, *box, out[1])
     return out
 
 
@@ -731,8 +736,184 @@ def eletronicos():
     return m.finish()
 
 
+# ---------------------------------------------------------------------------
+# Monsieur Quilate, da Joalheria
+# ---------------------------------------------------------------------------
+
+BANDEJA = (0, 0, -90)  # o giro da bandeja na mão esquerda: a palma embaixo do meio dela (a BANDEJA do VendorClips)
+TAMPA = (180, 0, 0)  # e o da mesma bandeja quando vai para cima da cabeça: emborcada, pega pela beirada (a TAMPA)
+RAIO, FORA = 1.35, 0.25  # o tamanho dela, e quanto o meio passa da palma para o lado dos dedos
+
+
+def pleats(m, label, color, at, inner, outer, n, wave, tilt=(0, 0, 0)):
+    """A gola de tufos: um disco de pano dobrado em n gomos, gordos na beirada. inner e outer = (raio, altura); wave = a meia grossura do gomo em cada um."""
+    def shape(bm):
+        rows = [[bm.verts.new((r * math.sin(math.pi * k / n), y + up * (0.025 if k % 2 else w), -r * math.cos(math.pi * k / n))) for k in range(2 * n)]
+                for r, y, w, up in ((*inner, wave[0], -1), (*outer, wave[1], -1), (*outer, wave[1], 1), (*inner, wave[0], 1))]
+        for a, b in zip(rows, rows[1:]):
+            for k in range(2 * n):
+                j = (k + 1) % (2 * n)
+                bm.faces.new((a[k], b[k], b[j], a[j]))
+    raw(m, label, color, shape, lp.place(at, tilt))
+
+
+def croissant(m, label, baked, light):
+    """O topete de croassã: sete gomos assados, do meio para as pontas, cada um saindo de baixo do vizinho, e a massa clara na dobra. Uma casca só, dividida pela cor."""
+    n, half = 6, [(13, 1.0), (17, 0.8), (26, 0.94), (33, 0.97), (37, 0.76), (46, 0.9), (53, 0.9), (57, 0.68), (73, 0.6), (87, 0.0)]
+    marks = [(-t, k) for t, k in half[::-1]] + [(0, 1.05)] + half
+    folds = {(13, 17), (33, 37), (53, 57)}
+
+    def part(fold):
+        def shape(bm):
+            rows = []
+            for t, k in marks:
+                a = math.radians(t)
+                c = Vector((1.0 * math.sin(a), HEAD_Y + 0.12 + 0.9 * math.cos(a), -0.3 - 0.14 * math.sin(a) ** 2))
+                u, w = Vector((math.sin(a), math.cos(a), 0)), Vector((0, 0, -1))
+                r = 0.39 * k * (0.4 + 0.6 * math.cos(a * 0.95))
+                rows.append([c + (u * math.cos(q) * 0.92 + w * math.sin(q)) * r for q in (2 * math.pi * i / n for i in range(n))])
+            for (p, _), (q, _), a, b in zip(marks, marks[1:], rows, rows[1:]):
+                if ((min(abs(p), abs(q)), max(abs(p), abs(q))) in folds) != fold:
+                    continue
+                a, b = [bm.verts.new(v) for v in a], [bm.verts.new(v) for v in b]
+                for i in range(n):
+                    j = (i + 1) % n
+                    bm.faces.new((a[i], b[i], b[j], a[j]))
+            lp.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+        return shape
+    raw(m, label, baked, part(False))
+    raw(m, label, light, part(True))
+
+
+def gem(foot, belt, top, wide, table, tone):
+    """O brilhante em duas cores (tone 0 = as faces claras, 1 = as azuis): a ponta embaixo, a cintura de oito lados e a mesa em cima."""
+    def shape(bm):
+        low = Vector((0, foot, 0))
+        ring = [Vector((wide * math.cos(a), belt, wide * math.sin(a))) for a in (2 * math.pi * k / 8 for k in range(8))]
+        flat = [Vector((table * math.cos(a), top, table * math.sin(a))) for a in (2 * math.pi * (k + 0.5) / 8 for k in range(8))]
+        faces = [(0, flat)]
+        for k in range(8):
+            j = (k + 1) % 8
+            faces += [(k % 2, (low, ring[j], ring[k])), (1, (ring[k], ring[j], flat[k])), (0, (ring[j], flat[j], flat[k]))]
+        for own, points in faces:
+            if own == tone:
+                f = bm.faces.new([bm.verts.new(p) for p in points])
+                f.normal_update()
+                if f.normal.dot(f.calc_center_median() - Vector((0, belt - 0.1, 0))) < 0:
+                    f.normal_flip()
+    return shape
+
+
+def star(bm):
+    """O brilho: seis pontas, as de cima e de baixo mais compridas."""
+    core = {(x, y, z): bm.verts.new((0.13 * x, 0.13 * y, 0.13 * z)) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)}
+    for axis, long in ((0, 0.7), (1, 1.05), (2, 0.7)):
+        for s in (-1, 1):
+            u, v = [i for i in range(3) if i != axis]
+            tip, loop = [0, 0, 0], []
+            tip[axis] = s * long
+            tip = bm.verts.new(tip)
+            for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1)):
+                key = [0, 0, 0]
+                key[axis], key[u], key[v] = s, a, b
+                loop.append(core[tuple(key)])
+            for a, b in zip(loop, loop[1:] + loop[:1]):
+                bm.faces.new((a, b, tip))
+    lp.bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+
+def joalheria():
+    m = Atendente("Joalheria", alone=("HeadTopete", "HeadBochecha", "HandLBandeja", "HandLTampa", "HandLBrilho"))
+    who = m.size
+    skin, shade, hair, baked, dough = lp.rgb(255, 222, 196), lp.rgb(240, 184, 158), lp.rgb(98, 48, 44), lp.rgb(226, 138, 54), lp.rgb(255, 208, 122)
+    white, lilac, silver = lp.rgb(255, 253, 248), lp.rgb(152, 112, 236), lp.rgb(208, 218, 234)
+    ice, blue, spark, flannel = lp.rgb(222, 248, 255), lp.rgb(112, 206, 255), lp.rgb(255, 244, 170), lp.rgb(255, 124, 32)
+    m.rounded = ("HandRDedo", "HeadNariz")
+
+    def at(x, y, z):
+        return Vector((x, HEAD_Y + y, z))
+    # o cabelo lambido e, em cima dele, o topete de croassã (some debaixo da bandeja e pula de volta quando ele levanta)
+    shell(m, "HeadCabelo", hair, (40, 60, 92, 118, 128), (0.05, 0.05, 0.05, 0.07, 0.07), segments=12, rows=3)
+    croissant(m, "HeadTopete", baked, dough)
+    # a cara de quem está vendo o seu preço: um olho espremido, o outro enorme no monóculo, a sobrancelha lá em cima e o nariz em pé
+    big, small = (0.28, 0.07, 0.24, 0.27), (-0.25, 0.04, 0.18, 0.2)
+    on = eyeball(m, "HeadNariz", shade, big, (0.245, 0.05, 0.115, 0.135), 0.5)
+    eyeball(m, "HeadNariz", shade, small, (-0.245, -0.005, 0.085, 0.095), 0.24, heavy=0.045)
+    Ladroes.wink(m, skin, *big, on)
+    for out, line in ((0.06, [(0.1, 0.44), (0.29, 0.56), (0.54, 0.45)]), (0.1, [(-0.08, 0.27), (-0.25, 0.31), (-0.44, 0.27)])):
+        m.tube("HeadCabelo", hair, [face(x, y, out) for x, y in line], [0.035, 0.055, 0.03], segments=4, cap_rings=1)
+    m.tube("HeadNariz", shade, [at(0, -0.1, -0.6), at(0, -0.17, -0.88), at(0, -0.12, -1.1), at(0, -0.03, -1.19)], [0.09, 0.105, 0.1, 0.085], segments=6, cap_rings=1)
+    for s in (-1, 1):  # o bigode de arame, com um caracol em cada ponta
+        wire = ((0, -0.27, 0.72, 0.05), (0.26, -0.32, 0.73, 0.062), (0.58, -0.26, 0.7, 0.056), (0.84, -0.09, 0.68, 0.048), (0.94, 0.08, 0.66, 0.042),
+                (0.89, 0.22, 0.66, 0.038), (0.76, 0.24, 0.66, 0.035), (0.68, 0.14, 0.66, 0.032), (0.73, 0.03, 0.66, 0.028), (0.83, 0.06, 0.66, 0.012))
+        m.tube("HeadCabelo", hair, [at(s * x, y, -z) for x, y, z, _ in wire], [r for *_, r in wire], segments=3, cap_rings=1)
+    patch(m, "HeadBoca", MOUTH, oval(0, -0.5, 0.1, 0.055, 8), 0.03, rings=1, edge=-0.01)
+    middle, side, up = face(0.29, 0.08, 0.2), Vector((0.97, 0, 0.243)), Vector((0, 1, 0))  # o monóculo: redondo de verdade, virado um tiquinho para fora
+    m.loop("HeadOuro", GOLD, [middle + side * 0.31 * math.cos(a) + up * 0.33 * math.sin(a) for a in (2 * math.pi * k / 12 for k in range(12))], 0.042, normal=tuple(side.cross(up)), segments=3)
+    # a bochecha de quem engoliu: o diamante por baixo da pele, e a ponta dele saindo da boca
+    ahead = Vector((-0.8, -0.1, -0.6)).normalized()
+    m.add("HeadBochecha", skin, lp.shape_lathe, Matrix.Translation(at(-0.4, -0.33, -0.3)) @ Vector((0, 1, 0)).rotation_difference(ahead).to_matrix().to_4x4(),
+          profile=[(0.0, -0.1), (0.4, 0.0), (0.54, 0.24), (0.32, 0.5), (0, 0.5)], segments=8)
+    cone(m, "HeadBochecha", blue, [face(0.12 * math.cos(a), -0.5 + 0.12 * math.sin(a), 0.0) for a in (2 * math.pi * k / 6 for k in range(6))], at(0.02, -0.52, -0.98))
+    # a gola: a cabeça dele vai servida num prato
+    pleats(m, "TorsoGola", white, (0, 4.96, 0.02), (0.4, 0.0), (1.36, -0.02), 12, (0.08, 0.21), (-7, 0, 0))
+    # a casaca: a frente aberta com o colete branco, o galão, os botões e as abas, curtas na frente e em duas pontas atrás
+    chest, hips = who.loft(TORSO), who.loft(HIPS)
+
+    def front(x, y, g=0.0):
+        return min(chest.face(x, y, g), hips.face(x, y, g), key=lambda p: p.z) if y < 3.4 else chest.face(x, y, g)
+
+    def vest(bm):
+        rows = [[bm.verts.new(front(x * w, y, 0.02 if x else 0.07)) for x in (1, 0, -1)] for y, w in ((4.62, 0.38), (4.2, 0.34), (3.76, 0.3), (3.34, 0.31), (3.02, 0.36))]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(2):
+                bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
+        for i, x in ((0, 0.18), (1, -0.18)):  # as duas pontas do colete
+            bm.faces.new((rows[-1][i], bm.verts.new(front(x, 2.72, 0.05)), rows[-1][i + 1]))
+    raw(m, "TorsoGola", white, vest)
+    skirt = Loft([(1.2, 0.8, 0.95, 0, 0.3), (2.0, 0.86, 0.86, 0, 0.14), (2.7, 0.86, 0.7, 0, 0.02), (3.02, 0.78, 0.57), (3.34, 0.73, 0.535), (3.4, 0.725, 0.53)], 2.5)
+    for s in (-1, 1):
+        m.sweep("TorsoOuro", GOLD, [front(s * 0.38, 4.6, 0.03), front(s * 0.3, 3.62, 0.03), skirt.point(s * 32, 3.3, 0.02), skirt.point(s * 34, 2.7, 0.02)], 0.045, segments=3)
+        for y in (4.05, 3.45):
+            m.lathe("TorsoOuro", GOLD, [(0.08, 0.0), (0.0, 0.08)], tuple(front(s * 0.13, y, 0.045)), (-90, 0, 0), segments=6)
+        grid = [[skirt.point(s * t, 3.36 + (y - 3.36) * k) for t, y in zip((34, 62, 92, 124, 150, 172), (2.72, 2.5, 2.2, 1.6, 1.16, 1.7))] for k in (0.0, 0.5, 1.0)]
+
+        def tail(bm, flip, grid=grid, s=s):
+            rows = [[bm.verts.new(p) for p in row] for row in grid]
+            for a, b in zip(rows, rows[1:]):
+                for i in range(len(a) - 1):
+                    f = (a[i], b[i], b[i + 1], a[i + 1])
+                    bm.faces.new(f[::-1] if flip != (s < 0) else f)
+        for flip in (False, True):
+            raw(m, "TorsoCasaca", lilac, lambda bm, flip=flip, tail=tail: tail(bm, flip))
+    # a bandeja, com o copinho em que o diamante assenta; e a mesma, emborcada, para a cabeça
+    tray, lid = Mao(m, -1, BANDEJA), Mao(m, -1, TAMPA)
+    tray.to = tray.to @ lp.place((FORA, 0, 0))
+    tray.add("Bandeja", silver, lp.shape_lathe, profile=[(0, 0.2), (0.78, 0.2), (RAIO, 0.38), (0.76, 0.29), (0, 0.29)], segments=14)
+    tray.add("Bandeja", silver, lp.shape_lathe, profile=[(0.4, 0.28), (0.26, 0.54), (0, 0.4)], segments=8)
+    lid.add("Tampa", silver, lp.shape_lathe, (RAIO, 0.26, 0), profile=[(0, -0.02), (0.76, -0.02), (RAIO, -0.12), (0.8, 0.08), (0, 0.07)], segments=14)
+    # o diamante do tamanho da cabeça, em duas cores, e o brilho dele
+    for tone, color in enumerate((ice, blue)):
+        tray.raw("Diamante", color, gem(0.4, 1.26, 1.7, 0.92, 0.54, tone))
+    tray.add("Brilho", spark, star, (0.1, 1.8, -0.8))
+    # a flanela laranja: a joia de um milhão, o pano de um real
+    cloth = Mao(m, 1, (0, 0, 0))
+
+    def rag(bm, flip):
+        rows = [[bm.verts.new((-0.18 + fold * (1 if j % 2 else -1), y - (0.13 if j % 2 else 0.0) * (i == 3), w * (j / 2.5 - 1))) for j in range(6)]
+                for i, (y, w, fold) in enumerate(((0.12, 0.16, 0.02), (-0.3, 0.42, 0.05), (-0.68, 0.62, 0.07), (-1.0, 0.72, 0.09)))]
+        for a, b in zip(rows, rows[1:]):
+            for j in range(5):
+                f = (a[j], a[j + 1], b[j + 1], b[j])
+                bm.faces.new(f[::-1] if flip else f)
+    for flip in (False, True):
+        cloth.raw("Flanela", flannel, lambda bm, flip=flip: rag(bm, flip))
+    m.tube("HandRDedo", white, [cloth.to @ Vector(p) for p in ((0.06, -0.16, 0.2), (0.2, -0.36, 0.34), (0.34, -0.42, 0.44))], [0.09, 0.09, 0.075], segments=5, cap_rings=1)  # o mindinho em pé
+    return m.finish()
+
+
 def build():
-    return [quiosque(), posto(), eletronicos()]
+    return [quiosque(), posto(), eletronicos(), joalheria()]
 
 
 if __name__ == "__main__":

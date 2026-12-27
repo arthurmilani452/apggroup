@@ -1,6 +1,7 @@
 --[[
 	Os quatro atendentes das lojas grandes (Config.VendorLook, Shared/VendorClips): todo jeito existe para os quatro, o laço emenda, o pé não sai do lugar, no assalto a cabeça
-	some atrás do balcão e só o olho espia, o punho não dobra para trás, o que vai na mão não entra na cabeça, e um não se mexe como o outro.
+	some atrás do balcão e só o olho espia (o Monsieur Quilate, que não tem balcão, se encolhe de cócoras debaixo da bandeja), o punho não dobra para trás, o que vai na
+	mão não entra na cabeça, e um não se mexe como o outro.
 	Os modelos do Blender são conferidos no test_atendentes_barraca.py.
 ]]
 
@@ -15,7 +16,8 @@ type CF = { r: V, o: V }
 
 -- quem é de cada loja; Top = até onde o balcão tapa, do chão da loja; Crown = quanto do alto da cabeça ainda passa dele no Hide (a fruteira da Dona Nalva: a piada
 -- dela é que só o chapéu fica de fora); Things = os pontos do que ele segura, a partir da palma e em pé (como no AtendentesBarraca.py),
--- na ordem do VendorClips.Things
+-- na ordem do VendorClips.Things. Label = a peça tem hora marcada (Props) e só conta quando está à vista; Of = vai junto da coisa desse número;
+-- Eaten = nesse clipe ela entra na boca de propósito, e não conta
 local WHO: { [string]: any } = {
 	Quiosque = {
 		Model = "VenQuiosque", Top = 4.67, Crown = 0.9,
@@ -33,8 +35,17 @@ local WHO: { [string]: any } = {
 		},
 		Hair = { { -0.28, 2.15, -0.4 }, { 0.22, 2.25, -0.75 }, { 0.72, 1.85, -1.2 }, { 1.2, 1.6, -0.9 }, { -0.5, 1.55, -0.8 }, { 0.45, 1.35, -1.6 }, { 0.6, 1.75, -0.4 } }, -- o topete, em partes da meia cabeça
 	},
+	Joalheria = { -- no chão, na frente do balcão: sem Top, o que vale é quanto ele encolhe (Crown = o alto da cabeça, já debaixo da bandeja)
+		Model = "VenJoalheria", Crown = 0.85,
+		Things = {
+			{ Label = "HandLBandeja", { 0.25, 0.3, 0 }, { 1.6, 0.38, 0 }, { -1.1, 0.38, 0 }, { 0.25, 0.38, 1.35 }, { 0.25, 0.38, -1.35 }, { 1.2, 0.38, 0.95 }, { 1.2, 0.38, -0.95 }, { -0.7, 0.38, 0.95 }, { -0.7, 0.38, -0.95 } },
+			{ Label = "HandLTampa", { 1.35, 0.22, 0 }, { 0.6, 0.24, 0 }, { 2.1, 0.24, 0 }, { 1.35, 0.24, 0.75 }, { 1.35, 0.24, -0.75 }, { 2.7, 0.14, 0 }, { 1.35, 0.14, 1.35 }, { 1.35, 0.14, -1.35 }, { 2.3, 0.14, 0.95 }, { 2.3, 0.14, -0.95 } },
+			-- o diamante, em cima da bandeja: a mesa, a cintura e a ponta
+			{ Of = 1, Label = "HandLDiamante", Eaten = "Scare", { 0.25, 1.7, 0 }, { 0.79, 1.7, 0 }, { -0.29, 1.7, 0 }, { 0.25, 1.7, 0.54 }, { 0.25, 1.7, -0.54 }, { 1.17, 1.26, 0 }, { -0.67, 1.26, 0 }, { 0.25, 1.26, 0.92 }, { 0.25, 1.26, -0.92 }, { 0.25, 0.42, 0 } },
+		},
+	},
 }
-local ORDER = { "Quiosque", "Posto", "Eletronicos" }
+local ORDER = { "Quiosque", "Posto", "Eletronicos", "Joalheria" }
 
 -- giro x, depois y, depois z, como as juntas do BodyAnim (CFrame.Angles)
 local function turn(x: number, y: number, z: number): V
@@ -96,7 +107,11 @@ return function(t)
 			end
 		end
 		t.eq(count, 15, id .. ": as 15 peças do corpo")
-		t.eq(#VendorClips.Things[id], #WHO[id].Things, id .. ": o que ele segura")
+		local things = 0
+		for _, points in WHO[id].Things do
+			things += if points.Of then 0 else 1
+		end
+		t.eq(#VendorClips.Things[id], things, id .. ": o que ele segura")
 	end
 
 	---------------------------------------------------------------- as contas do corpo
@@ -128,14 +143,27 @@ return function(t)
 		local h = person.Head
 		return point(body.Head, { 0.72 * h * x, 3.4 * person.Scale[1] + 0.8 * h * (1 + y), 0.68 * h * z })
 	end
+	-- a peça está à vista nessa hora? (sem linha no Props, sempre)
+	local function shown(person: any, label: string?, kind: string, when: number): boolean
+		local timed = false
+		for _, row in person.Props or {} do
+			if row.Label == label then
+				timed = true
+				if row.Kind == kind and when >= row.From and when < row.To then
+					return true
+				end
+			end
+		end
+		return not timed
+	end
 	-- os pontos da coisa `i` no mundo
 	local function held(person: any, body: { [string]: CF }, i: number): { V }
-		local thing = VendorClips.Things[person.Id][i]
+		local thing = VendorClips.Things[person.Id][WHO[person.Id].Things[i].Of or i]
 		local hand = body[thing.Side .. "Hand"]
 		local palm = point(hand, { (if thing.Side == "Right" then 1 else -1) * person.Scale[2], 1.65 * person.Scale[1], 0 })
 		local r = mul(hand.r, turn(math.rad(thing.Grip[1]), math.rad(thing.Grip[2]), math.rad(thing.Grip[3])))
 		local list = {}
-		for k, p in WHO[person.Id].Things[i] do
+		for k, p in ipairs(WHO[person.Id].Things[i]) do -- (os pontos; os rótulos ficam de fora)
 			local q = rotate(r, p)
 			list[k] = { palm[1] + q[1], palm[2] + q[2], palm[3] + q[3] }
 		end
@@ -238,7 +266,11 @@ return function(t)
 		t.check(stood > top + 1, person.Id .. ": em pé, o rosto não passa do balcão")
 		for i = 0, 20 do
 			local body = at(person, "Hide", hide.Length * i / 21)
-			for _, p in { { 0, 0.4, -1 }, { 0.6, 0.35, -0.75 }, { -0.6, 0.35, -0.75 } } do
+			if not who.Top then
+				local low = skull(person, body, 0, 0, 0)[2]
+				t.check(low < 0.7 * stood, ("%s: de cócoras, a cabeça só desce de %.2f para %.2f"):format(person.Id, stood, low))
+			end
+			for _, p in if who.Top then { { 0, 0.4, -1 }, { 0.6, 0.35, -0.75 }, { -0.6, 0.35, -0.75 } } else {} do
 				local high = skull(person, body, p[1], p[2], p[3])[2]
 				t.check(high < top - 0.05, ("%s: escondido, o rosto aparece %.2f por cima do balcão"):format(person.Id, high - top))
 			end
@@ -277,7 +309,10 @@ return function(t)
 				local when = math.min(clip.Length * i / 80, clip.Length - 1e-5)
 				local body = at(person, kind, when)
 				local eye, hides = skull(person, body, 0, 0.1, -1), false
-				for n in WHO[person.Id].Things do
+				for n, thing in WHO[person.Id].Things do
+					if thing.Eaten == kind or (thing.Label and not shown(person, thing.Label, kind, when)) then
+						continue
+					end
 					for k, p in held(person, body, n) do
 						local deep = depth(person, body, p)
 						t.check(deep < 0.16, ("%s%s em %.2f: a coisa %d (ponto %d) entra %.2f na cabeça"):format(person.Id, kind, when, n, k, deep))
@@ -369,11 +404,81 @@ return function(t)
 		end
 	end
 
+	---------------------------------------------------------------- o Monsieur Quilate: a bandeja é uma só (na mão ou na cabeça) e o diamante também (nela ou na bochecha); no assalto ela é o telhado dele
+	do
+		local person = LOOK.People[table.find(ORDER, "Joalheria") :: number]
+		for kind in KINDS do
+			local clip = clipOf(person, kind)
+			local both = 0
+			for i = 0, 400 do
+				local when = clip.Length * i / 400
+				local tray, lid = shown(person, "HandLBandeja", kind, when), shown(person, "HandLTampa", kind, when)
+				t.check(tray ~= lid, ("Joalheria%s em %.2f: duas bandejas, ou nenhuma"):format(kind, when))
+				local stone, cheek = shown(person, "HandLDiamante", kind, when), shown(person, "HeadBochecha", kind, when)
+				t.check(stone or cheek, ("Joalheria%s em %.2f: cadê o diamante?"):format(kind, when))
+				t.check(tray or cheek, ("Joalheria%s em %.2f: a bandeja na cabeça e a bochecha murcha"):format(kind, when))
+				t.check(not (lid and shown(person, "HeadTopete", kind, when)), ("Joalheria%s em %.2f: o topete atravessa a bandeja"):format(kind, when))
+				both += if stone and cheek then clip.Length / 400 else 0
+			end
+			t.check(both < 0.04, ("Joalheria%s: o diamante fica %.2f s na bandeja e na bochecha"):format(kind, both))
+		end
+		for _, kind in { "Hide", "Peek" } do
+			local clip = clipOf(person, kind)
+			for i = 0, 30 do
+				local body = at(person, kind, math.min(clip.Length * i / 30, clip.Length - 1e-5))
+				local roof, c, r, h = held(person, body, 2)[1], skull(person, body, 0, 0, 0), body.Head.r, person.Head
+				local crown = c[2] + math.sqrt((0.72 * h * r[4]) ^ 2 + (0.8 * h * r[5]) ^ 2 + (0.68 * h * r[6]) ^ 2)
+				local off = math.sqrt((roof[1] - c[1]) ^ 2 + (roof[3] - c[3]) ^ 2)
+				t.check(roof[2] > crown - 0.12 and roof[2] < crown + 0.6 and off < 1.1, ("Joalheria%s: a bandeja está a %.2f do alto da cabeça e %.2f para o lado"):format(kind, roof[2] - crown, off))
+			end
+		end
+		-- a mania: ele bafora bem em cima da pedra, e a mão da flanela não sai de cima dela enquanto esfrega
+		local mouth, stone = skull(person, at(person, "Idle", 1.36), 0, -0.6, -0.9), held(person, at(person, "Idle", 1.36), 3)[1]
+		t.check(math.sqrt((mouth[1] - stone[1]) ^ 2 + (mouth[2] - stone[2]) ^ 2 + (mouth[3] - stone[3]) ^ 2) < 1.1, "Joalheria: ele bafora longe da pedra")
+		local walked, last = 0, nil :: V?
+		for i = 0, 60 do
+			local body = at(person, "Idle", 1.8 + 1.65 * i / 60)
+			local palm, points = point(body.RightHand, { person.Scale[2], 1.65 * person.Scale[1], 0 }), held(person, body, 3)
+			local mid = { (points[1][1] + points[10][1]) / 2, points[1][2] - 0.4, (points[1][3] + points[10][3]) / 2 }
+			local d = { palm[1] - mid[1], palm[2] - mid[2], palm[3] - mid[3] }
+			t.check(math.sqrt(d[1] ^ 2 + d[2] ^ 2 + d[3] ^ 2) < 1.45, "Joalheria: a flanela está longe do diamante")
+			walked += if last then math.sqrt((d[1] - last[1]) ^ 2 + (d[2] - last[2]) ^ 2 + (d[3] - last[3]) ^ 2) else 0
+			last = d
+		end
+		t.check(walked > 3, ("Joalheria: ele lustra o diamante parado (%.1f)"):format(walked))
+	end
+
+	---------------------------------------------------------------- quem está perto puxa o olhar (a tela soma até 30 graus no pescoço): nem assim o que ele segura entra na cabeça
+	do
+		local G = Config.Counter.Gaze
+		for _, person in LOOK.People do
+			for _, kind in { "Idle", "Greet" } do
+				local clip = clipOf(person, kind)
+				for i = 0, 80 do
+					local when = math.min(clip.Length * i / 80, clip.Length - 1e-5)
+					for _, side in { -1, 1 } do
+						local body = at(person, kind, when)
+						body.Head = { r = mul(body.Head.r, turn(0, side * math.rad(G.Turn) * G.Share, 0)), o = body.Head.o } -- (o pescoço está no eixo do boneco: o lugar não muda)
+						for n, thing in WHO[person.Id].Things do
+							if not thing.Label or shown(person, thing.Label, kind, when) then
+								for k, p in held(person, body, n) do
+									local deep = depth(person, body, p)
+									t.check(deep < 0.22, ("%s%s em %.2f, virado para o lado %d: a coisa %d (ponto %d) entra %.2f na cabeça"):format(person.Id, kind, when, side, n, k, deep))
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
 	---------------------------------------------------------------- as peças de um momento e os sons
 	for _, person in LOOK.People do
 		for _, row in person.Props or {} do
 			local clip = clipOf(person, row.Kind)
-			t.check(clip ~= nil and row.From >= 0 and row.To > row.From and row.To <= clip.Length + 1e-6, person.Id .. ": o trecho de " .. row.Label)
+			t.check(clip ~= nil and row.From >= 0 and row.From < clip.Length and row.To > row.From, person.Id .. ": o trecho de " .. row.Label)
+			t.check(row.To <= clip.Length + 1e-6 or row.To == 9, person.Id .. ": 9 é até o fim (o último quadro também): " .. row.Label)
 		end
 		for _, row in person.Beats or {} do
 			local clip = clipOf(person, row.Kind)

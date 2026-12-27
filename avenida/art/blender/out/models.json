@@ -94192,6 +94192,190 @@
   "script": "AtendentesBarraca.py"
  },
  {
+  "name": "VenJoalheria",
+  "triangles": 1506,
+  "limit": 1900,
+  "parts": [
+   "HandLBandeja_D0DAEA",
+   "HandLBrilho_FFF4AA",
+   "HandLDiamante_70CEFF",
+   "HandLDiamante_DEF8FF",
+   "HandLTampa_D0DAEA",
+   "HandRDedo_FFFDF8",
+   "HandRFlanela_FF7C20",
+   "HeadBoca_681C2C",
+   "HeadBochecha_70CEFF",
+   "HeadBochecha_FFDEC4",
+   "HeadCabelo_62302C",
+   "HeadNariz_F0B89E",
+   "HeadOlho_FCFAF4",
+   "HeadOuro_FFC842",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FFDEC4",
+   "HeadPupila_16121A",
+   "HeadTopete_E28A36",
+   "HeadTopete_FFD07A",
+   "Pivot",
+   "TorsoCasaca_9870EC",
+   "TorsoGola_FFFDF8",
+   "TorsoOuro_FFC842"
+  ],
+  "part_centers": {
+   "HandLBandeja_D0DAEA": [
+    -0.681,
+    1.476,
+    0.0
+   ],
+   "HandLBrilho_FFF4AA": [
+    0.552,
+    1.407,
+    -0.69
+   ],
+   "HandLDiamante_70CEFF": [
+    -0.095,
+    1.476,
+    0.0
+   ],
+   "HandLDiamante_DEF8FF": [
+    -0.095,
+    1.476,
+    0.0
+   ],
+   "HandLTampa_D0DAEA": [
+    0.164,
+    1.483,
+    0.0
+   ],
+   "HandRDedo_FFFDF8": [
+    1.165,
+    1.45,
+    0.271
+   ],
+   "HandRFlanela_FF7C20": [
+    0.845,
+    1.299,
+    0.0
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.7,
+    -0.543
+   ],
+   "HeadBochecha_70CEFF": [
+    0.0,
+    3.7,
+    -0.728
+   ],
+   "HeadBochecha_FFDEC4": [
+    -0.576,
+    3.846,
+    -0.428
+   ],
+   "HeadCabelo_62302C": [
+    0.008,
+    4.361,
+    -0.028
+   ],
+   "HeadNariz_F0B89E": [
+    0.038,
+    4.247,
+    -0.874
+   ],
+   "HeadOlho_FCFAF4": [
+    0.049,
+    4.27,
+    -0.705
+   ],
+   "HeadOuro_FFC842": [
+    0.29,
+    4.28,
+    -0.844
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.279,
+    4.242,
+    -0.815
+   ],
+   "HeadPisca_FFDEC4": [
+    0.28,
+    4.27,
+    -0.709
+   ],
+   "HeadPupila_16121A": [
+    0.018,
+    4.242,
+    -0.815
+   ],
+   "HeadTopete_E28A36": [
+    0.0,
+    4.982,
+    -0.3
+   ],
+   "HeadTopete_FFD07A": [
+    0.0,
+    5.126,
+    -0.307
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoCasaca_9870EC": [
+    0.0,
+    1.569,
+    0.246
+   ],
+   "TorsoGola_FFFDF8": [
+    0.0,
+    2.79,
+    0.019
+   ],
+   "TorsoOuro_FFC842": [
+    -0.009,
+    2.532,
+    -0.477
+   ]
+  },
+  "min": [
+   -1.172,
+   -0.05,
+   -1.293
+  ],
+  "max": [
+   1.457,
+   5.597,
+   1.205
+  ],
+  "center": [
+   0.142,
+   2.773,
+   -0.044
+  ],
+  "size": [
+   2.629,
+   5.647,
+   2.498
+  ],
+  "longest": 5.647,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1506,
+  "script": "AtendentesBarraca.py"
+ },
+ {
   "name": "VenPosto",
   "triangles": 1863,
   "limit": 1900,
