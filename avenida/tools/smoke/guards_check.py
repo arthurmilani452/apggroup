@@ -153,13 +153,15 @@ def inline_guards(body="GuardBody"):
                      ("require(ReplicatedStorage.Shared.GuardPose)", "GuardPose"), ("require(ReplicatedStorage.Shared.Crew)", "Crew"),
                      ("require(script.Parent.GuardBody)", body),
                      ("require(script.Parent.Registry)", "{}"),
-                     ("require(script.Parent.Chase)", "Chase"),
+                     ("require(script.Parent.Chase)", "Chase"), ("require(script.Parent.Route)", "Route"),
                      ("GuardBody.Anim?", "any")):
         if old not in src:
             raise SystemExit(f"Guards.luau não tem mais {old!r}: atualize o guards_check.py")
         src = src.replace(old, new)
     chase = open(os.path.join(GAME, "Chase.luau"), encoding="utf-8").read()  # o dono do atributo Chased (parte C, Task 2)
+    route = open(os.path.join(GAME, "Route.luau"), encoding="utf-8").read().replace("require(ReplicatedStorage.Shared.Config)", "Config")
     return ("local Chase = (function()\n" + chase + "\nend)()\n"
+            "local Route = (function()\n" + route + "\nend)()\n"
             "local GuardsModule = (function()\n" + src + "\nend)()")
 
 

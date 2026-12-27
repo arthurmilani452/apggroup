@@ -23,7 +23,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "NightLights", "ZoneLight", "WorldLife", "NoteRain", "ClimaFX")
-GAME = ("Registry", "Models", "NoteRain", "Clima", "Guards", "GuardBody", "CraftedBody", "Chase")
+GAME = ("Registry", "Models", "NoteRain", "Clima", "Guards", "GuardBody", "CraftedBody", "Chase", "Route")
 NAMES = {"VelaGarrafa", "SacoRasgado", "Helicoptero", "ItemCelular", "ItemPastelGigante"}
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 
