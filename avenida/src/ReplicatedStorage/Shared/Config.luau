@@ -2914,6 +2914,11 @@ Config.Models = {
 	ArvoreFlorida = 137332001741209,
 	ArvoreNatal = 120720664441859,
 	ArvoreRedonda = 91273719945955,
+	AtdArcade = 0,
+	AtdBrinquedos = 0,
+	AtdPadaria = 0,
+	AtdRelojoaria = 0,
+	AtdSorveteria = 0,
 	Avental = 102854892950354,
 	Balanco = 98555808759576,
 	Balaustrada = 113487400152508,
@@ -6108,5 +6113,41 @@ Config.StaffLook = {
 	},
 }
 -- <<< SEGURANÇAS DAS LOJAS PERTO DA PRAÇA -------------------------------------------------------------------------------------------------
+
+-- >>> ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
+-- Um atrás de cada balcão pequeno, com a cara da loja: fica na mania dele, cumprimenta quem chega e, no assalto, leva um susto, se esconde e espia. O corpo é o do povo
+-- da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/AtendentesBalcao.py); o jeito de cada um se mexer é o Shared/ClerkClips; quem
+-- põe na loja e toca é o Clerks (StarterPlayerScripts), com os números do Config.Counter.
+--   Kind    a loja (o Id dela)
+--   Spot    onde fica: U = para a direita de quem sai da loja, Back = quanto atrás do balcão, Up = quanto sobe do chão (studs)
+--   Eyes, Scream   como nos outros: os olhos do modelo e a boca que abre no susto
+--   Props   a peça que só aparece num trecho de um clipe (segundos); Grow = ela cresce até o tamanho dela. A hora é a mesma do ClerkClips
+--   Beats   o som (um nome do Config.Sounds, baixinho) e a poeirinha de cada momento
+Config.ClerkLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- Padaria: o barrigão, a boina, o lápis na orelha e o bigodão de ponta enfarinhada; bate a farinha das mãos, joga o pãozinho e pega com a boina
+			Id = "Padaria", Kind = "Padaria", Name = "Seu Manuel", Model = "AtdPadaria", Scale = { 1.28, 1.34 }, Head = 1.5, Spot = { U = 2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 248, 192, 152 }, Shirt = { 255, 250, 240 }, Pants = { 74, 84, 116 }, Shoes = { 96, 62, 48 }, Sole = { 62, 44, 42 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Mouth = {} },
+			Props = {
+				{ Label = "HandRPao", Kind = "Idle", From = 1.76, To = 3.2 }, { Label = "RootPao", Kind = "Idle", From = 3.2, To = 3.56, Grow = true },
+				{ Label = "RootPao", Kind = "Idle", From = 3.56, To = 3.68 }, { Label = "RootPaoB", Kind = "Idle", From = 3.68, To = 3.74 },
+				{ Label = "RootPaoC", Kind = "Idle", From = 3.74, To = 3.8 }, { Label = "HeadPao", Kind = "Idle", From = 3.8, To = 5.44 },
+				{ Label = "HandRPao", Kind = "Idle", From = 5.44, To = 6.2 },
+				{ Label = "HeadPisca", Kind = "Idle", From = 4.3, To = 5.06 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 4.3, To = 5.06 },
+			},
+			Beats = {
+				{ Kind = "Idle", At = 0.42, Puff = "RightHand" }, { Kind = "Idle", At = 0.72, Puff = "RightHand" }, { Kind = "Idle", At = 1.02, Puff = "RightHand" },
+				{ Kind = "Greet", At = 0.3, Puff = "RightHand" },
+			},
+		},
+	},
+}
+-- <<< ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
 
 return Config
