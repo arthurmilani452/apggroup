@@ -426,10 +426,14 @@ local function leaf(parent: Instance, day: MissionRules.WeekDay, box: Box, o: Le
 	local slot = area.W / #shown
 	local size = math.min(area.H, slot * 1.1)
 	for i, item in shown do
-		local x = area.X + slot * (i - 0.5)
-		PanelKit.Sticker(card, "Icon" .. i, item.Icon, UDim2.fromOffset(x, area.Y + area.H / 2), size, 3)
-		if not item.Money and #shown < #list and item.Text ~= "x1" and string.sub(item.Text, 1, 1) == "x" then
-			Bits.Text(card, "Count" .. i, item.Text, Bits.Small + 2, { x + size * 0.1, area.Y + area.H / 2 + size / 2 - 24, 60, 24 }, { StrokeThickness = 4, ZIndex = 5 })
+		local x, y = area.X + slot * (i - 0.5), area.Y + area.H / 2
+		-- a quantidade: na folhinha estreita, do lado da figura; na de hoje, no pé dela
+		local count = not item.Money and #shown < #list and item.Text ~= "x1" and string.sub(item.Text, 1, 1) == "x"
+		local aside = if count and act == 0 and #shown == 1 then Bits.Wide(item.Text, Bits.Small + 2) else 0
+		x -= aside / 2
+		PanelKit.Sticker(card, "Icon" .. i, item.Icon, UDim2.fromOffset(x, y), size, 3)
+		if count then
+			Bits.Text(card, "Count" .. i, item.Text, Bits.Small + 2, if aside > 0 then { x + size / 2 - 1, y - 12, 60, 24 } else { x - size * 0.06, y + size / 2 - 24, 60, 24 }, { StrokeThickness = 4, ZIndex = 5 })
 		end
 	end
 	local price = { TextXAlignment = CENTER, TextColor3 = if list[1].Money then C.Gain else C.White, StrokeThickness = 4 }
