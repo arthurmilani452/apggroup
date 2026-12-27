@@ -200,7 +200,7 @@ local function build(look: any, k: number, deadline: number): Model?
 	end
 	local kit, gear = CraftedBody.Find(look.Body, deadline), CraftedBody.Find(person.Model, deadline)
 	local model = if kit and gear then own(look, k, person, kit, gear) else nil
-	local stand = if model and gear and person.Spot then CraftedBody.Stand(gear) else nil
+	local stand = if model and gear and (person.Spot or person.Place) then CraftedBody.Stand(gear) else nil
 	if stand then
 		stand.Parent = model
 	end
