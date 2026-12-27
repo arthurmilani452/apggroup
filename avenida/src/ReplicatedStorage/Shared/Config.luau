@@ -1651,16 +1651,16 @@ Config.UI = {
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
 	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 250, HideH = 40, HideY = 16 },
 	Settings = { W = 720, H = 618, RowH = 84, RowGap = 8, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião)
-	-- os GOLPES (PhonePanel): o mapa da avenida no alto e, embaixo, os cartões da zona escolhida. Zones: a cor da praça e a de cada zona, clara em cima e
-	-- escura embaixo (o bloco do mapa e os cartões dela). Map: H = a altura (TallH, em pé), Road = a pista, Icon = o desenho de cada loja, Face = a cara
+	-- os GOLPES (PhonePanel): o mapa da avenida no alto e, embaixo, os cartões da zona escolhida. Zones: a praça e cada zona: a cor do alto e a do pé do
+	-- bloco do mapa e a dos cartões dela. Map: H = a altura (TallH, em pé), Road = a pista, Icon = o desenho de cada loja, Face = a cara
 	-- da pessoa, NameH = a faixa do nome (só com bloco de NameFrom para cima), PlazaFrom = o X do mundo em que a praça começa. WideFrom: cartão desta
 	-- largura para cima tem a foto do lado; WantH: a faixa da arma que falta
 	Phone = {
 		W = 1120, H = 640, TallH = 1180, Gap = 14, Tick = 0.5, LineH = 38, CardMax = 640, CardTallH = 420, WideFrom = 440, NameH = 31, PrizeH = 42, ActH = 54, WantH = 54,
 		Map = { H = 184, TallH = 184, Road = 30, Icon = 58, Face = 44, NameH = 30, NameFrom = 110, PlazaFrom = -200 },
 		Zones = {
-			{ "#93A6CC", "#5C6E98" }, { "#8BD96A", "#3F9A48" }, { "#4BDCD4", "#1690A8" }, { "#FFB765", "#D8692B" }, { "#BD7BFF", "#6B31D1" }, { "#FFD75E", "#D6922A" }, { "#86A0DA", "#3F5494" },
-			{ "#D6E6FF", "#7FA0D0" }, { "#FF8A5C", "#9C2F2F" },
+			{ "#93A6CC", "#5C6E98", "#7F94C2" }, { "#8BD96A", "#3F9A48", "#5DC24F" }, { "#4BDCD4", "#1690A8", "#25BCC6" }, { "#FFB765", "#D8692B", "#FF8F33" }, { "#BD7BFF", "#6B31D1", "#9A52F7" },
+			{ "#FFD75E", "#D6922A", "#FFBE33" }, { "#86A0DA", "#3F5494", "#5F7ED0" }, { "#D6E6FF", "#7FA0D0", "#8FB6EA" }, { "#FF8A5C", "#9C2F2F", "#E8573C" },
 		} :: { { string } },
 	},
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas

@@ -30,6 +30,7 @@ local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
 local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local RouteGuide = require(script.Parent:WaitForChild("RouteGuide"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local cardLoaded, CardPanel = pcall(function() -- o cartão do ladrão: se ele falhar, o mural continua com as outras abas
@@ -175,7 +176,7 @@ local function avenue(parent: Instance, wide: number, high: number, tiles: { Til
 	UI.create("Frame", { Name = "Rim", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5, Parent = map }, { UI.corner(14), UI.border(C.Ink, 4) })
 	-- a zona escolhida: a moldura dourada, com a ponta virada para os cartões dela
 	local frame = UI.create("Frame", { Name = "Picked", Size = UDim2.fromOffset(w, high), BackgroundTransparency = 1, ZIndex = 7, Parent = map }, { UI.corner(14), UI.border(C.Action, 5) })
-	slab(frame, "Tip", UDim2.new(0.5, -9, 1, -5), UDim2.fromOffset(18, 18), C.Action, 1, { Rotation = 45 })
+	slab(frame, "Tip", UDim2.new(0.5, -10, 1, -4), UDim2.fromOffset(20, 20), C.Action, 1, { Rotation = 45 })
 	local face = PanelKit.Face(map, Players.LocalPlayer.UserId, UDim2.new(), M.Face, 8, 99)
 	face.AnchorPoint = Vector2.new(0.5, 0.5)
 
@@ -200,7 +201,7 @@ end
 local function build(parent: Instance, goal: string, zone: number): Tile
 	local heist = HeistBook.Find(goal)
 	local tile: any = { Goal = goal, Heist = heist, Zone = zone }
-	local button = Bits.Card(parent, goal, S.Zones[zone + 1], { Visible = false, ZIndex = 4 }, function()
+	local button = Toy.Card(parent, { Name = goal, Visible = false, ZIndex = 4 }, Color3.fromHex(S.Zones[zone + 1][3]), function()
 		tile.Press()
 	end)
 	tile.Button = button
@@ -222,12 +223,12 @@ local function build(parent: Instance, goal: string, zone: number): Tile
 		PanelKit.Sticker(want, "Icon", ShopView.WeaponIcons[heist.Weapon], UDim2.new(0, S.WantH * 0.58, 0.5, -2), S.WantH * 1.1, 2, -8)
 		tile.Weapon = want
 	end
-	tile.Tag, tile.TagText = Bits.Tag(button, "Tag", Locale.T("PHONE_PICK"), "legend", UDim2.new(), 40, 8, -4)
+	tile.Tag, tile.TagText = Bits.Tag(button, "Tag", Locale.T("PHONE_PICK"), "Lendario", UDim2.new(), 40, 8, -4)
 	tile.Tag.Visible = false
-	local act: any = slab(button, "Act", UDim2.new(), UDim2.new(), WHITE, 4, nil, { UI.corner(12), UI.border(C.Ink, 4), UI.lid() })
+	local act = Toy.Card(button, { Name = "Act", ZIndex = 4, Radius = 12 }, "Raro")
 	local words = UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, -14, 0, 31), Text = "", Font = UI.TitleFont, StrokeThickness = 3, ZIndex = 2, Parent = act })
-	tile.Set = function(look: string, text: string)
-		Bits.Wear(act, look)
+	tile.Set = function(tone: string, text: string)
+		Skin.Tone(act, if tone == "Off" then C.Off else tone)
 		words.Text = text
 	end
 	return tile
@@ -283,7 +284,7 @@ local function wantedCard(parent: Instance, wanted: any): Tile
 	local tile = build(parent, "Plot" .. wanted.Plot, PLAZA)
 	local shot = tile.Button.Shot
 	tile.Wanted = true
-	Bits.Paint(tile.Button, "danger")
+	Skin.Tone(tile.Button, "Perigo")
 	tile.Shot.Visible = false
 	shot.BackgroundTransparency, shot.BackgroundColor3 = 0, Color3.fromHex("#D9B17E")
 	if PhonePanel.Portrait then
@@ -323,12 +324,12 @@ local function refresh(tiles: { Tile }, map: any)
 		local open = state == "open"
 		local best = open and not mine and pick ~= nil and pick.Id == tile.Goal
 		if mine then
-			tile.Set("stop", Locale.T("PHONE_CANCEL"))
+			tile.Set("Perigo", Locale.T("PHONE_CANCEL"))
 		elseif open then
-			tile.Set(if best then "take" else "go", Locale.T("PHONE_GO"))
+			tile.Set(if best then "Dinheiro" else "Raro", Locale.T("PHONE_GO"))
 		else
 			local time = { time = Locale.Time(left or 0) }
-			tile.Set("off", if state == "closed" then Locale.T("PHONE_CLOSED", time) elseif state == "wait" then Locale.T("PHONE_WAIT", time) else Locale.T("PHONE_BUSY"))
+			tile.Set("Off", if state == "closed" then Locale.T("PHONE_CLOSED", time) elseif state == "wait" then Locale.T("PHONE_WAIT", time) else Locale.T("PHONE_BUSY"))
 		end
 		tile.Shade.Visible = not open and not mine
 		-- uma etiqueta por cartão: o marcado, a sugestão, o tempo da mala na base e quanto a mais paga quem me roubou
@@ -524,7 +525,8 @@ local function heists(open: PanelKit.PanelShell)
 				end
 			end)
 			if wanted then
-				Bits.Badge(map.Blocks[PLAZA], "!", 40).Position = UDim2.new(1, -26, 0, 26)
+				local _, show = Toy.Badge(map.Blocks[PLAZA], UDim2.new(1, -26, 0, 26), 40)
+				show("!")
 			end
 		end
 		map.Pick(zone)
@@ -552,7 +554,7 @@ local function heists(open: PanelKit.PanelShell)
 		end
 		update()
 		if fresh then
-			Bits.Queue(cards)
+			UI.queue(cards)
 		end
 	end
 	for _, tile in tiles do

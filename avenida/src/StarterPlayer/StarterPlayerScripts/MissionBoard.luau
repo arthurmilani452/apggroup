@@ -48,7 +48,7 @@ local TABS: { { any } } = {
 	{ "Heists", "PHONE_TITLE", nil, "celular" }, { "Missions", "MISSIONS_TITLE", nil, "malote" }, { "Card", "MARK_TAB", nil, "MeuCartao" },
 }
 local FRESH = { Heists = "golpes", Missions = "missoes", Card = "cartao", Gang = "quadrilha" }
-local BODY = Color3.fromHex("#232B57") -- o alto do corpo da janela: a aba aberta é um pedaço dele
+local BODY = Color3.fromHex(Config.UI.Kit.Body[1]) -- o alto do corpo da janela: a aba aberta é um pedaço dele
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 
 type Box = { X: number, Y: number, W: number, H: number }
@@ -132,7 +132,7 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 	if old then
 		old:Destroy()
 	end
-	local bar = UI.create("Frame", { Name = "Tabs", Position = UDim2.fromOffset(0, -6), Size = UDim2.new(1, 0, 0, S.TabH), BackgroundTransparency = 1, ZIndex = 8, Parent = open.Panel })
+	local bar = UI.create("Frame", { Name = "Tabs", Position = UDim2.fromOffset(0, -6), Size = UDim2.new(1, 0, 0, S.TabH), BackgroundTransparency = 1, ZIndex = 7, Parent = open.Panel })
 	local function draw()
 		bar:ClearAllChildren()
 		local tabs = {}
@@ -156,9 +156,8 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 				UI.create("Frame", { Name = "Flap", Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 1, 2), BackgroundColor3 = BODY, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button }, { UI.corner(16) })
 				UI.create("Frame", { Name = "Root", Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -30), BackgroundColor3 = BODY, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button })
 				local size = math.min(38, math.floor(38 * (each - 28) / Bits.Wide(text, 38)))
-				local label = Bits.Text(button, "Text", text, size, { 8, 8, each - 16, S.TabH - 6 }, { TextXAlignment = CENTER, StrokeThickness = 4, ZIndex = 3 })
-				UI.create("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#FFF6D8"), Color3.fromHex("#FFD23E")), Rotation = 90, Parent = label })
-				Bits.Head(open, text, image)
+				Toy.Title(button, text, { Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 4), Size = UDim2.new(1, -16, 0, size), ZIndex = 3 })
+				Bits.Head(open, image)
 			else
 				local plate = UI.create("Frame", { Name = "Plate", Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 1, -20), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.62, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button }, { UI.corner(14) })
 				local side = if roomy then S.TabH - 16 else 0
@@ -170,7 +169,8 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 				end
 				Bits.Text(button, "Text", text, size, { x + side + 4, 0, long, S.TabH }, { TextXAlignment = CENTER, ZIndex = 3 })
 				if name == "Missions" and ready then
-					Bits.Badge(plate, "!", 34)
+					local _, show = Toy.Badge(plate, nil, 34)
+					show("!")
 				end
 			end
 		end
