@@ -105,11 +105,11 @@ def ribbon(m, label, color, where, rows, high=0.02):
     add_open(m, label, color, shape, middle=tuple(Vector(where((a + b) / 2, y, 0)) * 2 - Vector(where((a + b) / 2, y, 1))))
 
 
-def puffy(m, label, color, where, rows, high=0.05, flat=False):
-    """Uma tira fofa colada na superfície, de beirada enterrada: rows = [(y, meia largura)] ao longo dela, com a quina no meio (a gravata) ou chata em cima
+def puffy(m, label, color, where, rows, high=0.05, flat=False, edge=-0.012):
+    """Uma tira fofa colada na superfície, de beirada enterrada (`edge`): rows = [(y, meia largura)] ao longo dela, com a quina no meio (a gravata) ou chata em cima
     (o curativo)."""
     def shape(bm):
-        across = ((-1, -0.02), (-0.72, high), (0.72, high), (1, -0.02)) if flat else ((-1, -0.012), (0, high), (1, -0.012))
+        across = ((-1, -0.02), (-0.72, high), (0.72, high), (1, -0.02)) if flat else ((-1, edge), (0, high), (1, edge))
         made = [[bm.verts.new(where(x * w, y, g)) for x, g in across] for y, w in rows]
         for a, b in zip(made, made[1:]):
             for i in range(len(across) - 1):
@@ -619,7 +619,223 @@ def tonhao():
     return who.settle(m)
 
 
-PEOPLE = [ze, neide, tonhao]
+# ---------------------------------------------------------------------------
+# El Trovão
+# ---------------------------------------------------------------------------
+
+BARE, AZUL, AZUL2, RAIO1, RAIO2 = Casa.PELE_TROVAO, Casa.AZUL, Casa.AZUL2, Casa.RAIO1, Casa.RAIO2
+PEDRA, FAIXA = C("F0344E"), C("F6F3EC")
+
+
+def raio(m, label, color, where, x, y, tall, wide=1.0, high=0.05, turn=0.0):
+    """O raio dele (o desenho do GuardasCasa) colado na superfície, com beirada."""
+    pts = moved([(u * tall * wide, v * tall) for u, v in Casa.RAIO], x, y, turn)
+    add_open(m, label, color, Casa.shape_raio, middle=tuple(Vector(where(x, y, 0)) * 2 - Vector(where(x, y, 1))), frente=[where(u, v, high) for u, v in pts], costas=[where(u, v, -0.03) for u, v in pts],
+             para=Vector(where(x, y, 1)) - Vector(where(x, y, 0)))
+
+
+def forrado(m, label, color, lining, inner, rows, thick, middle):
+    """Um pano solto de duas cores (a capa, a gola): rows = linhas de pontos do lado de fora, de cima para baixo; o forro fica `thick` para o lado de `middle` (x, z)."""
+    a = [[Vector(p) for p in row] for row in rows]
+    b = [[p - Vector((p.x - middle[0], 0, p.z - middle[1])).normalized() * thick for p in row] for row in a]
+    last, n = len(rows) - 1, len(rows[0]) - 1
+    c = a[last // 2][n // 2]
+    flip = (a[last // 2][n // 2 + 1] - c).cross(a[last // 2 + 1][n // 2] - c).dot(c - Vector((middle[0], c.y, middle[1]))) > 0
+
+    def sheet(name, tone, faces):
+        bm = lp.bmesh.new()
+        made = {}
+        for face_ in faces:
+            vs = [made.setdefault(tuple(p), None) or made.__setitem__(tuple(p), bm.verts.new(p)) or made[tuple(p)] for p in face_]
+            bm.faces.new(vs[::-1] if flip else vs)
+        mesh = lp.bpy.data.meshes.new("pano")
+        bm.to_mesh(mesh)
+        bm.free()
+        m.join(name, tone, "", mesh)
+    grid = [(j, i) for j in range(last) for i in range(n)]
+    rim = [(a[j + 1][0], a[j][0], b[j][0], b[j + 1][0]) for j in range(last)] + [(a[j][n], a[j + 1][n], b[j + 1][n], b[j][n]) for j in range(last)]
+    rim += [(a[last][i + 1], a[last][i], b[last][i], b[last][i + 1]) for i in range(n)] + [(a[0][i], a[0][i + 1], b[0][i + 1], b[0][i]) for i in range(n)]
+    sheet(label, color, [(a[j + 1][i], a[j + 1][i + 1], a[j][i + 1], a[j][i]) for j, i in grid] + rim)
+    sheet(lining, inner, [(b[j + 1][i + 1], b[j + 1][i], b[j][i], b[j][i + 1]) for j, i in grid])
+
+
+def crista(m, label, color, valleys, tips, half=0.15):
+    """A crista em pé no meio da cabeça: cada ponta é uma folha gorda (fina na beirada, cheia no meio). valleys e tips = [(z, y)] a partir do meio do crânio; o
+    primeiro e o último vale ficam na cabeça."""
+    def at(p, x=0.0):
+        return Vector((x, HEAD_Y + p[1], p[0]))
+
+    def foot(p, x):
+        n = math.hypot(p[0] / 0.68, p[1] / 0.8)
+        return at((p[0] / n * 0.95, p[1] / n * 0.95), x)
+
+    def shape(bm):
+        ridge = [bm.verts.new(at(p)) for p in valleys]
+        for s in (-1, 1):
+            base = [bm.verts.new(foot(p, s * half * 0.8)) for p in valleys]
+            for k, tip in enumerate(tips):
+                a, b = valleys[k], valleys[k + 1]
+                low = foot(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), 0)
+                fat = bm.verts.new((s * half, low.y + (HEAD_Y + tip[1] - low.y) * 0.36, low.z + (tip[0] - low.z) * 0.36))
+                top = tops[k] if len(tops) > k else tops.append(bm.verts.new(at(tip))) or tops[k]
+                for f in ((ridge[k], top, fat), (top, ridge[k + 1], fat), (ridge[k], fat, base[k]), (fat, ridge[k + 1], base[k + 1]), (fat, base[k + 1], base[k])):
+                    bm.faces.new(f if s > 0 else f[::-1])
+    tops = []
+    add_open(m, label, color, shape, middle=(0, HEAD_Y + 0.9, 0))
+
+
+def cara_trovao(m):
+    """A máscara: o azul dela é a cabeça do corpo (a cor Skin da ficha). Aqui, o fogo em volta dos olhos, o raio da testa, a crista, a boca aberta com o bigodinho e o
+    dente de ouro, e o cadarço da nuca."""
+    y = HEAD_Y
+    x0, y0, w, h = 0.235, 0.09, 0.2, 0.24
+    for s in (-1, 1):
+        fire = [(-0.225, -0.08), (-0.13, -0.27), (0.06, -0.31), (0.22, -0.2), (0.27, 0.02), (0.2, 0.24), (0.0, 0.27), (-0.17, 0.16)]
+        patch(m, "HeadRaio", RAIO1, [(s * (x0 + u), y0 + v) for u, v in fire], 0.07, rings=2, edge=0.004)
+        # a ponta da labareda, que sobe pela têmpora
+        way = [(26, 84), (41, 76), (56, 65), (69, 53), (80, 41)]
+
+        def temple(u, v, g=0.0):
+            k = min(int(v), len(way) - 2)
+            return skull(s * (way[k][0] + (way[k + 1][0] - way[k][0]) * (v - k)), way[k][1] + (way[k + 1][1] - way[k][1]) * (v - k) - u, g)
+        puffy(m, "HeadRaio", RAIO1, temple, [(0, 14), (1, 15), (2, 11), (3, 6), (4, 0.5)], 0.06, edge=0.004)
+        on = eye(m, s * x0, y0, w, h, 0.17, (s * 0.185, y0 - 0.045, 0.085, 0.105), n=11)
+        # a testa franzida da máscara: a pálpebra vai com a sobrancelha
+        lid(m, "HeadSobra", AZUL2, s * x0, y0, w, h, on, 0.42, slant=-0.05, n=7)
+        lid(m, "HeadBrava", AZUL2, s * x0, y0, w, h, on, 0.24, slant=-0.12, n=7)
+    wink(m, RAIO1, x0, y0, w, h, on)
+    brows(m, AZUL2, [(0.52, 0.42), (0.28, 0.37), (0.05, 0.22)], [(0.55, 0.56), (0.28, 0.37), (0.03, 0.09)], 0.088, 0.13, segments=5)
+    raio(m, "HeadRaio", RAIO1, face, 0.0, 0.44, 0.5, 0.95, 0.06)
+    crista(m, "HeadRaio", RAIO1, [(-0.42, 0.66), (-0.33, 1.02), (0.14, 1.08), (0.48, 0.86), (0.56, 0.5)], [(-0.68, 1.2), (-0.14, 1.52), (0.46, 1.4), (0.84, 1.0)])
+    # a boca
+    lips = [(-0.36, -0.36), (-0.19, -0.275), (0.19, -0.275), (0.36, -0.36), (0.33, -0.54), (0.16, -0.65), (-0.16, -0.65), (-0.33, -0.54)]
+    patch(m, "HeadPele", BARE, lips, 0.045, rings=1, edge=0.02)
+    m.loop("HeadRaio", RAIO1, [face(u, v, 0.03) for u, v in lips], 0.058, normal=(0, 0, 1), segments=4)
+    patch(m, "HeadBoca", C("6E1F2B"), [(-0.24, -0.45), (0.0, -0.47), (0.24, -0.45), (0.19, -0.56), (0.0, -0.6), (-0.19, -0.56)], 0.06, rings=1, edge=0.04)
+    patch(m, "HeadDente", WHITE, [(-0.2, -0.455), (0.0, -0.475), (0.2, -0.455), (0.18, -0.515), (0.0, -0.535), (-0.18, -0.515)], 0.085, rings=1, edge=0.05)
+    patch(m, "HeadRaio", RAIO1, [(0.06, -0.468), (0.125, -0.463), (0.12, -0.524), (0.06, -0.53)], 0.1, rings=1, edge=0.085)
+    for s in (-1, 1):
+        m.tube("HeadBigode", INK, [face(s * 0.0, -0.375, 0.06), face(s * 0.15, -0.4, 0.085), face(s * 0.31, -0.395, 0.115), face(s * 0.43, -0.3, 0.09)], [0.028, 0.042, 0.034, 0.008], segments=4, cap_rings=1)
+    # o cadarço, na nuca
+    m.sweep("HeadDente", WHITE, [skull(180 + t, down, 0.02) for t, down in ((-15, 64), (15, 73), (-15, 83), (15, 93), (-15, 104))], 0.036, segments=3)
+
+
+def capa_trovao(m, who):
+    """A capa voando para trás, com o raio grande nas costas e o forro laranja; a gola alta em volta da cabeça; os botões e o cordão que segura tudo."""
+    us = (-1, -0.66, -0.33, 0, 0.33, 0.66, 1)
+    lines = [(3.5, 0.84, 0.44), (3.14, 0.98, 0.66), (2.5, 1.04, 0.84), (1.84, 1.2, 1.16), (1.28, 1.48, 1.58), (0.86, 1.74, 2.04)]
+
+    def back(u, y, g=0.0):
+        for (y1, w1, z1), (y0, w0, z0) in zip(lines, lines[1:]):
+            if y >= y0 or y0 == lines[-1][0]:
+                t = (y1 - y) / (y1 - y0)
+                w, z = w1 + (w0 - w1) * t, z1 + (z0 - z1) * t
+                break
+        fall = min(1.0, max(0.0, 3.0 - y) / 2.1)
+        return Vector((u * w, y + 0.16 * fall * u ** 4 - 0.1 * fall * (1 - math.cos(u * 3 * math.pi)) / 2, z + g - 0.24 * u * u * (1 - 0.6 * fall) + 0.085 * fall * math.cos(u * 3 * math.pi)))
+    forrado(m, "TorsoCapa", AZUL2, "TorsoForro", RAIO2, [[back(u, y) for u in us] for y, _, _ in lines], 0.07, (0, -2.0))
+    raio(m, "TorsoRaio", RAIO1, lambda x, y, g=0.0: back(-x / 1.06, y, g), 0.0, 2.36, 1.75, 0.95, 0.08)
+
+    # a gola alta, aberta na frente
+    def collar(a, v):
+        c = math.cos(math.radians(a) / 2)
+        r = 0.55 + 0.47 * v ** 0.8 + 0.1 * v * c
+        return Vector((-r * math.sin(math.radians(a)) * 1.06, 3.3 + 1.12 * v * (0.58 + 0.42 * math.cos(math.radians(a) / 1.4)), r * math.cos(math.radians(a)) * 0.95))
+    forrado(m, "TorsoCapa", AZUL2, "TorsoForro", RAIO2, [[collar(-128 + 32 * i, v) for i in range(9)] for v in (1.0, 0.5, 0.0)], 0.07, (0, 0))
+    body = who.loft(TORSO)
+    for s in (-1, 1):
+        m.tube("TorsoCapa", AZUL2, [(s * 0.7, 3.24, -0.5), (s * 0.74, 3.58, -0.24), (s * 0.74, 3.56, 0.36)], [0.13, 0.17, 0.15], segments=4, cap_rings=1)
+        m.dome("TorsoRaio", RAIO1, 0.19, 0.12, pos=(s * 0.69, 3.2, -0.57), rot=(-82, 0, 0), segments=8, rings=1)
+        # o peito e o começo do tanquinho (o resto o cinturão tapa)
+        patch(m, "TorsoPeito", BARE, oval(s * 0.39, 2.99, 0.4, 0.27, 9, square=2.4), 0.14, where=body.face, rings=2, edge=-0.02, middle=(s * 0.39, 2.99, 0))
+        patch(m, "TorsoPeito", BARE, oval(s * 0.19, 2.65, 0.17, 0.1, 7, square=2.6), 0.07, where=body.face, rings=2, edge=-0.02, middle=(s * 0.2, 2.65, 0))
+    m.tube("TorsoRaio", RAIO1, [(-0.66, 3.18, -0.66), (-0.34, 3.05, -0.75), (0.0, 3.0, -0.76), (0.34, 3.05, -0.75), (0.66, 3.18, -0.66)], [0.05] * 5, segments=4, cap_rings=1)
+
+
+def cinturao_trovao(m):
+    """O cinturão de campeão: a cinta, a chapa de ouro com o raio no esmalte e as duas chapas de lado com as pedras."""
+    strap = Loft([(2.06, 0.8, 0.6), (2.1, 0.87, 0.67), (2.38, 0.87, 0.67), (2.42, 0.79, 0.59)], 2.6)
+    band(m, "HipCinta", AZUL2, strap, [2.06, 2.1, 2.38, 2.42], grow=0, cols=14)
+    # a chapa acompanha a barriga (uma casca redonda na frente dela), com a beirada enterrada
+    def belly(x, y, g=0.0):
+        t = math.asin(max(-1, min(1, x / 0.92)))
+        return Vector(((0.92 + g) * math.sin(t), y, -(0.69 + g) * math.cos(t)))
+    plate = [(0.63 * math.cos(2 * math.pi * k / 12) * (1.06 if k % 6 == 0 else 1), 2.23 + 0.37 * math.sin(2 * math.pi * k / 12) * (1.12 if k % 6 == 3 else 1)) for k in range(12)]
+    sticker(m, "HipChapa", GOLD, plate, belly, 0.13, 0.88, sink=0.16)
+    sticker(m, "HipCinta", AZUL2, oval(0, 2.23, 0.29, 0.27, 9), belly, 0.165, 0.86, sink=-0.1)
+    raio(m, "HipChapa", GOLD, lambda x, y, g=0.0: belly(x, y, 0.16 + g), 0.0, 2.23, 0.42, 0.95, 0.045)
+    for s in (-1, 1):
+        def side(u, v, g=0.0):
+            return strap.point(s * (47 + 62 * u), 2.24 + v, g)
+        sticker(m, "HipChapa", GOLD, [(0.27, 0.13), (0.16, 0.2), (-0.16, 0.2), (-0.27, 0.13), (-0.27, -0.13), (-0.16, -0.2), (0.16, -0.2), (0.27, -0.13)], side, 0.09, 0.86)
+        sticker(m, "HipPedra", PEDRA, oval(0, 0, 0.115, 0.115, 7), side, 0.17, 0.6, sink=-0.05)
+
+
+def soco(m, who, s):
+    """O punho fechado (a palma é a mão do corpo), com a faixa enrolada até o meio dos dedos."""
+    hand, k = "HandR" if s > 0 else "HandL", 1.12
+    c = who.at(s * 1.0, 1.66, 0)
+    x, y = c.x, c.y
+    for z, r in ((-0.21, 0.118), (0.0, 0.126), (0.2, 0.114)):
+        z *= k
+        m.tube(hand + "Mao", BARE, [(x + s * 0.09 * k, y - 0.08 * k, z), (x + s * 0.0, y - 0.27 * k, z * 1.03), (x - s * 0.2 * k, y - 0.19 * k, z), (x - s * 0.2 * k, y - 0.0, z * 0.95)], [r * k, r * 1.04 * k, r * k, r * 0.8 * k],
+               segments=6, cap_rings=1)
+    m.tube(hand + "Mao", BARE, [(x + s * 0.02, y - 0.02 * k, -0.27 * k), (x - s * 0.13 * k, y - 0.1 * k, -0.38 * k), (x - s * 0.27 * k, y - 0.13 * k, -0.22 * k)], [0.1 * k, 0.108 * k, 0.09 * k], segments=6, cap_rings=1)
+    wrap_ = Loft([(y - 0.19, 0.19, 0.26, x, 0), (y - 0.14, 0.302, 0.392, x, 0), (y - 0.01, 0.28, 0.366, x, 0), (y + 0.02, 0.302, 0.384, x, 0), (y + 0.14, 0.262, 0.326, x, 0), (y + 0.3, 0.2, 0.22, x, 0)], 2.2)
+
+    def bands(bm):
+        n = 8
+        grid = [[bm.verts.new(wrap_.point(360 * i / n, v, 0) + Vector((0, 0.06 * math.sin(math.radians(360 * i / n + 40)), 0))) for i in range(n)] for v, *_ in wrap_.rings]
+        for a, b in zip(grid, grid[1:]):
+            for i in range(n):
+                bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    add_open(m, hand + "Faixa", FAIXA, bands, middle=(x, y, 0))
+
+
+def braco_trovao(m, who, s):
+    """O muque, a munhequeira (o azul é o antebraço do corpo) com as beiradas e o raio, e o punho enfaixado."""
+    arm, fore = ("ArmR", "ForeR") if s > 0 else ("ArmL", "ForeL")
+    beef = Loft([(2.48, 0, 0, s * 1.15), (2.54, 0.2, 0.2, s * 1.15), (2.72, 0.32, 0.34, s * 1.14), (2.9, 0.35, 0.39, s * 1.12), (3.05, 0.33, 0.35, s * 1.09), (3.24, 0.43, 0.43, s * 1.06), (3.44, 0.33, 0.34, s * 0.98), (3.56, 0, 0, s * 0.88)], 2.0)
+    m.add(arm + "Musculo", BARE, beef.shape, segments=7)
+    body = who.loft(FORE, s)
+    for y in (2.04, 2.56):
+        stripe(m, fore + "Raio", RAIO1, body, y, 0.085, cols=8, grow=0.075)
+    raio(m, fore + "Raio", RAIO1, lambda u, v, g=0.0: body.point(s * 90 - math.degrees(u / 0.26), v, g), 0.0, 2.3, 0.36, 0.95, 0.055)
+
+
+def perna_trovao(m, who, s):
+    """A malha azul (a coxa do corpo) com a listra e o raio, a joelheira e o cadarço da bota (a bota e a sola são do corpo)."""
+    leg, shin = ("LegR", "ShinR") if s > 0 else ("LegL", "ShinL")
+    thigh, boot = who.loft(LEG, s), who.loft(SHIN, s)
+    stripe(m, leg + "Raio", RAIO1, thigh, 1.46, 0.075, cols=8, grow=0.06)
+    raio(m, leg + "Raio", RAIO1, lambda u, v, g=0.0: thigh.point(s * 62 - math.degrees(u / 0.38), v, g), 0.0, 1.76, 0.4, 1.0, 0.055)
+    x = who.at(s * 0.38, 0, 0).x
+    pad = Loft([(0.96, 0.3, 0.315, x, 0), (1.01, 0.345, 0.37, x, -0.02), (1.17, 0.36, 0.45, x, -0.07), (1.33, 0.375, 0.41, x, -0.02), (1.38, 0.345, 0.375, x, 0)], 2.2)
+    band(m, shin + "Joelheira", FAIXA, pad, [0.96, 1.01, 1.17, 1.33, 1.38], grow=0, cols=8)
+
+    def lid_(bm):  # a tampa de cima: com o joelho dobrado se vê a joelheira por dentro
+        top = bm.verts.new((x, 1.41, 0.02))
+        ring = [bm.verts.new(pad.point(360 * i / 8, 1.38, 0)) for i in range(8)]
+        for i in range(8):
+            bm.faces.new((ring[i], ring[(i + 1) % 8], top))
+    add_open(m, shin + "Joelheira", FAIXA, lid_, middle=(x, 0, 0))
+    turns = [(-18, 0.9), (18, 0.81), (-18, 0.72), (18, 0.63), (-18, 0.54)]
+    m.sweep(shin + "Joelheira", FAIXA, [boot.point(t, v, 0.02) for t, v in turns], 0.036, segments=3)
+
+
+def trovao():
+    m, who = Gente("CasTrovao"), Medida("Trovao")
+    cara_trovao(m)
+    capa_trovao(m, who)
+    cinturao_trovao(m)
+    for s in (-1, 1):
+        braco_trovao(m, who, s)
+        soco(m, who, s)
+        perna_trovao(m, who, s)
+    return who.settle(m)
+
+
+PEOPLE = [ze, neide, tonhao, trovao]
 
 
 def build():

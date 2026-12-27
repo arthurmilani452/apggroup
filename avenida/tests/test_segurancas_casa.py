@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 
 from test_cadeia_modelos import SHARED, box, build, check_script, check_stats, labels, rows  # noqa: E402
 
-MODELO = {"Ze": "CasZe", "Neide": "CasNeide", "Tonhao": "CasTonhao"}
+MODELO = {"Ze": "CasZe", "Neide": "CasNeide", "Tonhao": "CasTonhao", "Trovao": "CasTrovao"}
 TODOS = tuple(MODELO)
 KIND = {"Ze": "CasaZe", "Neide": "CasaNeide", "Tonhao": "CasaTonhao", "Trovao": "CasaTrovao", "Cavaleiro": "CasaCavaleiro"}
 EACH = (2600, 30)  # triângulos e peças de cada um, com a arma (é um por casa; o boneco de blocos ia até 3.600)
@@ -28,6 +28,7 @@ ARMAS = {"Ze": (1.08, 0.66, 0.49), "Neide": (1.61, 0.44, 0.36)}
 MAO = {"HandRMao"}
 SEM_CHAPEU = {"Trovao"}  # a máscara de lutador não sai nunca
 SEM_ARMA = {"Tonhao", "Trovao"}
+MASCARA = {"Trovao": "AZUL"}  # a cabeça do corpo é a máscara dele (a cor dela no GuardasCasa); a pele que aparece é a do peito, a Shirt
 
 
 def _config():
@@ -172,8 +173,9 @@ def test_the_same_person_as_before(who):
     script()
     old = sys.modules["GuardasCasa"].GUARDAS[KIND[who]]
     sheet = ficha()[who]
-    for color in ("Skin", "Shirt", "Pants"):
-        assert numbers(sheet, color) == list(old[color]), color
+    head = getattr(sys.modules["GuardasCasa"], MASCARA[who]) if who in MASCARA else old["Skin"]
+    for color, want in {"Skin": head, "Shirt": old["Shirt"], "Pants": old["Pants"]}.items():
+        assert numbers(sheet, color) == list(want), color
     now = {g["color"] for g in build(MODELO[who], MODELS).groups.values()}
     before = {g["color"] for gear in old["Gear"] if gear in sys.modules["GuardasCasa"].BUILDERS for g in sys.modules["GuardasCasa"].BUILDERS[gear]().groups.values()}
     kept = [c for c in before if any(sum(abs(a - b) for a, b in zip(c, d)) < 48 for d in now)]

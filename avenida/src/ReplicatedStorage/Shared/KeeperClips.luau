@@ -134,8 +134,9 @@ end
 	Hand = a mão da arma (mundo); Way = para onde a arma aponta (tilt, side, spin); Pole = para onde o cotovelo aponta; Waist, Neck, Root = como na pose; Left = a outra
 	mão (vai com o tronco) ou, com Both, as duas na arma (a tantos studs uma da outra); Feet = { x e z do pé direito, x e z do esquerdo }; Up = quanto os pés saem do chão.
 	Com Open ele bate de mão vazia: as duas ficam no mundo (Hand e Left), com o rumo dos dedos e da palma de cada uma (Fingers e Palm, LFingers e LPalm).
+	Com Air ele bate voando: cada pé tem o seu lugar (RFoot e LFoot = { x para fora, altura, z da ponta, inclinação }) em vez de Feet e Up.
 	A primeira linha já é a arma lá atrás e a segunda é ela na pessoa. ]]
-local FIELDS = { "Hand", "Way", "Pole", "Waist", "Neck", "Root", "Left", "Feet", "Up", "Fingers", "Palm", "LFingers", "LPalm" }
+local FIELDS = { "Hand", "Way", "Pole", "Waist", "Neck", "Root", "Left", "Feet", "Up", "Fingers", "Palm", "LFingers", "LPalm", "RFoot", "LFoot" }
 local BLOW = 0.5
 local function blow(g: any): Fn
 	local rows, last = {}, {} :: any
@@ -154,11 +155,19 @@ local function blow(g: any): Fn
 			end
 			return { keys(u * BLOW, points) }
 		end
-		local h, w, f, up = now("Hand"), now("Way"), now("Feet"), now("Up")[1]
+		local h, w = now("Hand"), now("Way")
 		b.pose.Root, b.pose.Waist, b.pose.Neck = now("Root"), now("Waist"), now("Neck")
-		b.pose.Root[5] += up / b.tall
-		foot(b, "Right", f[1], up, f[2], -34 * math.min(1, up * 3), 10)
-		foot(b, "Left", -f[3], up, f[4], -34 * math.min(1, up * 3), 10)
+		if g.Air then
+			for side, k in { Right = 1, Left = -1 } do
+				local f = now(if k == 1 then "RFoot" else "LFoot")
+				foot(b, side, k * f[1], f[2], f[3], f[4], 10)
+			end
+		else
+			local f, up = now("Feet"), now("Up")[1]
+			b.pose.Root[5] += up / b.tall
+			foot(b, "Right", f[1], up, f[2], -34 * math.min(1, up * 3), 10)
+			foot(b, "Left", -f[3], up, f[4], -34 * math.min(1, up * 3), 10)
+		end
 		if g.Open then
 			local l = now("Left")
 			lay(b, "Right", h[1], h[2], h[3], now("Fingers"), now("Palm"), now("Pole"))
@@ -760,6 +769,206 @@ STYLES.Tonhao = {
 			return 0.03 * math.abs(math.sin(4 * TAU * u)), 0
 		end,
 	},
+}
+
+-- EL TROVÃO: largo e de capa. Ombro a 3,24 do chão e a 0,99 do meio, a boca a 3,9 (a guarda fica abaixo dela) e o braço alcança 1,53. A gola vai até 1,15 para cada lado:
+-- braço para cima, só aberto. A capa pede o tronco em pé ou para a frente: deitado para trás, só no ar
+local GUARD = { Hand = { 0.5, 3.2, -1.36 }, Fingers = { -0.2, 0.95, -0.35 }, Palm = { -0.8, 0, 0.6 }, Left = { 0.52, 3.28, -1.44 }, LFingers = { -0.2, 0.95, -0.35 }, LPalm = { -0.8, 0, 0.6 } }
+local ELBOWS = { 0.9, -1, 0.15 }
+
+-- os dois punhos na frente do peito, indo com o tronco; right e left = quanto cada um sobe
+local function guarded(b: Body, right: number, left: number)
+	lay(b, "Right", 0.5, 3.3 + right, -1.12, GUARD.Fingers, GUARD.Palm, ELBOWS, true)
+	lay(b, "Left", 0.52, 3.38 + left, -1.2, GUARD.LFingers, GUARD.LPalm, ELBOWS, true)
+end
+
+-- um braço entre o punho no cinturão (k = 0) e o muque à mostra (k = 1: o cotovelo na altura do ombro e o punho do lado da cabeça)
+local function muscle(b: Body, side: string, k: number, up: number)
+	lay(b, side, mix(1.16, 1.74, k), mix(2.36, 4.12 + up, k), mix(-0.4, -0.34, k) - 0.3 * k * (1 - k), { mix(-0.9, -0.4, k), mix(-0.4, 1, k), -0.05 }, { mix(0.1, -1, k), mix(-0.6, 0, k), mix(0.8, 0.3, k) }, { 1, mix(0, -0.25, k), mix(0.9, 0.2, k) }, true)
+end
+
+STYLES.Trovao = {
+	Times = { Idle = 1.6 },
+	Counts = { Idle = 40 },
+	Sit = {
+		Root = { -6, 0, 0, 0, -1.5, 0.3 }, Waist = { -13, 0, 0 }, R = { 1.3, 0.08, -1.46, 42, 34 }, L = { 1.4, 0.08, -1.28, 50, 42 }, Hands = { 0.4, 0.42, -0.8 },
+		Hold = function(b: Body, a: number, c: number) -- os punhos no chão, entre as pernas: quer levantar e o mundo não deixa
+			lay(b, "Right", 0.44, 0.4 + 0.05 * a, -0.78, { 0.1, -1, -0.15 }, { -0.4, 0, 1 }, { 1, 0.2, 0.5 })
+			lay(b, "Left", 0.44, 0.4 - 0.05 * a, -0.78 + 0.05 * c, { 0.1, -1, -0.15 }, { -0.4, 0, 1 }, { 1, 0.2, 0.5 })
+		end,
+	},
+	Steady = function() end,
+	-- guarda fechada, pulinho de um pé para o outro, e um soco no ar por volta
+	Idle = function(b: Body, u: number)
+		local t = 1.6 * u
+		local side, mid = math.sin(TAU * u), math.abs(math.cos(TAU * u))
+		local jab = hill(t, 0.9, 1.09, 1.12, 1.36)
+		b.pose.Root = { -4, 9 * side + 6 * jab, -2 * side, 0.12 * side, -0.15 + 0.13 * mid, -0.12 * jab }
+		b.pose.Waist = { -8, -12 - 6 * side + 42 * jab, 3 * side }
+		b.pose.Neck = { 9, 10 - 3 * side - 38 * jab, 4 * side }
+		foot(b, "Right", 0.62 + 0.03 * side, 0.2 * math.max(0, -side), -b.toe + 0.36, -13 * mid - 16 * math.max(0, -side), 24)
+		foot(b, "Left", -0.6 + 0.03 * side, 0.2 * math.max(0, side), -b.toe - 0.24, -10 * mid - 16 * math.max(0, side), 8)
+		guarded(b, 0.05 * math.sin(2 * TAU * u), 0.05 * math.cos(2 * TAU * u))
+		if jab > 0 then -- o soco: o punho gira e o braço estica todo
+			local free = b.pose
+			b.pose = table.clone(free)
+			lay(b, "Right", 0.2, 3.66, -2.24, { -0.05, 0.12, -1 }, { -0.1, -1, 0 }, { 0.8, -1, 0 })
+			local out = b.pose
+			b.pose = free
+			for _, joint in { "RightShoulder", "RightElbow", "RightWrist" } do
+				local a, c = b.pose[joint], out[joint]
+				b.pose[joint] = { mix(a[1], c[1], jab), mix(a[2], c[2], jab), mix(a[3], c[3], jab) }
+			end
+		end
+	end,
+	-- a passarela: olha para um lado e mostra o muque desse braço, olha para o outro e mostra o outro
+	Walk = {
+		Loops = 2, Step = 1.14, Duty = 0.42, Lift = 0.2, Land = 16, Off = -28, Air = -6, Out = 14, Track = 0.74, High = -0.02, Bounce = 0.06, Lean = 5, Head = -5, Nod = 4, Look = 38, Sway = 6, Side = 0.06, Twist = 7,
+		Arms = function(b: Body, _: number, m: number, _: number, look: number)
+			muscle(b, "Left", 0.5 + 0.5 * look, 0.05 * m)
+			muscle(b, "Right", 0.5 - 0.5 * look, -0.05 * m)
+		end,
+	},
+	-- corre de super-herói: um punho lá na frente, o outro no cinturão, e cada passo é um salto
+	Run = {
+		Loops = 1, Step = 2.3, Duty = 0.12, Lift = 0.6, Land = 4, Off = -46, Air = -62, Out = 4, Track = 0.66, High = 0.1, Bounce = 0.32, Lean = -24, Head = 18, Nod = -6, Look = 0, Sway = 4, Side = 0.05, Twist = 5, Pump = 5,
+		Arms = function(b: Body, _: number, m: number, c: number)
+			b.pose.Waist[2] += 16
+			b.pose.Neck[2] -= 14
+			lay(b, "Right", 0.42, 3.64 + 0.05 * m, -2.02 - 0.04 * c, { -0.05, 0.16, -1 }, { -0.1, -1, 0 }, { 0.8, -1, 0 })
+			lay(b, "Left", 1.14, 2.3 + 0.03 * m, 0.12, { -0.7, -0.7, -0.1 }, { 0, -0.2, 1 }, { 0.9, 0.1, 1 })
+		end,
+	},
+	-- pula de braço aberto, cai de perna aberta e junta os punhos na frente da barriga, tremendo de força
+	Alert = function(b: Body, u: number)
+		local up, thud = hop(u, 0.24, 0.22), hop(u, 0.53, 0.1)
+		local crab = smooth((u - 0.38) / 0.16)
+		local shake = math.sin(10 * TAU * u) * smooth((u - 0.6) / 0.08)
+		b.pose.Root = { 4 * up - 5 * crab, 0, 0, 0, 0.44 * up - 0.18 * crab - 0.08 * thud - 0.03, 0.12 * up - 0.06 * crab }
+		b.pose.Waist = { 14 * up - 15 * crab, 2.5 * shake, 0 }
+		b.pose.Neck = { 10 * up + 15 * crab, -2 * shake, 1.5 * shake }
+		local x = mix(0.62, 0.92, math.max(up, crab))
+		foot(b, "Right", x, 0.44 * up * b.tall, -b.toe + 0.3 - 0.16 * crab, -32 * up, 14 + 12 * crab)
+		foot(b, "Left", -x, 0.44 * up * b.tall, -b.toe - 0.2, -32 * up, 14 + 12 * crab)
+		local fx, fy, fz, kx, ky, kz, px, py, pz, elbow = keys(u, {
+			{ 0, 0.5, 3.3, -1.12, -0.2, 0.95, -0.35, -0.8, 0, 0.6, -1 }, { 0.22, 1.82, 4.2, -0.1, 0.5, 0.9, -0.1, -0.2, 0, -1, -0.8 }, { 0.38, 1.9, 3.7, -0.5, 0.2, 0.8, -0.5, -0.5, 0, -0.8, -0.5 },
+			{ 0.55, 0.36, 2.76, -1.24, -1, -0.35, -0.1, 0, -0.5, 1, 0.45 }, { 1, 0.36, 2.76, -1.24, -1, -0.35, -0.1, 0, -0.5, 1, 0.45 },
+		})
+		for _, side in { "Right", "Left" } do
+			lay(b, side, fx, fy + 0.03 * shake, fz, { kx, ky, kz }, { px, py, pz }, { 1, elbow, 0.2 }, true)
+		end
+	end,
+	-- a cotovelada voadora: o corpo sai do chão de lado e o cotovelo chega primeiro
+	SwingA = { Open = true, Air = true, Rows = {
+		{ T = 0, Hand = { 1.3, 3.5, 0.1 }, Fingers = { -0.6, 0.6, -0.3 }, Palm = { -0.4, 0, 1 }, Pole = { 0.7, 0.1, 1 }, Left = { 0.9, 3.5, -1.3 }, LFingers = { 0, 0.3, -1 }, LPalm = { -1, 0, 0 }, Waist = { -6, -38, 0 }, Neck = { 4, 40, 0 },
+			Root = { -4, -18, 0, 0.02, -0.12, 0.05 }, RFoot = { 0.55, 0, -0.5, -10 }, LFoot = { 0.55, 0, -1.1, 0 } },
+		{ T = 0.08, Hand = { -0.42, 3.72, -2.1 }, Fingers = { -0.9, 0.35, 0.3 }, Palm = { 0, -1, 0.2 }, Pole = { 0.1, 0.05, -1 }, Left = { 1.3, 3.2, 0.2 }, LFingers = { 0.7, -0.4, 0.6 }, LPalm = { 0, -1, 0 }, Waist = { -8, 38, 4 }, Neck = { 6, -58, -4 },
+			Root = { -30, 34, 0, 0, 0.4, -0.86 }, RFoot = { 0.3, 0.96, -0.62, -70 }, LFoot = { 0.36, 1.3, -0.1, -80 } },
+		{ T = 0.15, Hand = { -0.5, 3.6, -2.14 }, Waist = { -10, 44, 4 }, Neck = { 8, -64, -4 }, Root = { -30, 40, 0, 0, 0.32, -1.06 }, RFoot = { 0.3, 0.8, -0.86, -66 }, LFoot = { 0.36, 1.2, -0.3, -80 } },
+		{ T = 0.25, Hand = { 0.1, 3.0, -2.3 }, Fingers = { -0.8, 0.2, -0.5 }, Pole = { 0.7, -0.5, -0.4 }, Left = { 1.4, 2.9, -0.5 }, LFingers = { 0.5, -0.5, -0.6 }, Waist = { -10, 24, 2 }, Neck = { 8, -38, 0 },
+			Root = { -8, 22, 3, 0, -0.18, -1.02 }, RFoot = { 0.6, 0, -2.0, 0 }, LFoot = { 0.6, 0, -1.2, -24 } },
+		{ T = 0.38, Hand = { 0.5, 3.1, -1.8 }, Fingers = { -0.4, 0.7, -0.6 }, Palm = { -0.6, -0.4, 0.5 }, Pole = ELBOWS, Left = { 0.7, 3.1, -1.5 }, LFingers = { -0.1, 0.6, -0.8 }, LPalm = { -0.9, 0, 0.2 }, Waist = { -8, 0, 0 }, Neck = { 6, 0, 0 },
+			Root = { -4, 4, 0, 0, 0.04, -0.4 }, RFoot = { 0.6, 0.16, -0.9, -22 }, LFoot = { 0.6, 0.16, -1.4, -22 } },
+		{ T = 0.5, Hand = GUARD.Hand, Fingers = GUARD.Fingers, Palm = GUARD.Palm, Left = GUARD.Left, LFingers = GUARD.LFingers, LPalm = GUARD.LPalm, Waist = { -8, -10, 0 }, Neck = { 9, 9, 0 }, Root = { -4, 0, 0, 0, -0.1, 0 },
+			RFoot = { 0.6, 0, -0.5, 0 }, LFoot = { 0.6, 0, -1.06, 0 } },
+	} },
+	-- a tesoura: deita no ar e as duas botas vão na frente, uma por cima e a outra por baixo
+	SwingB = { Open = true, Air = true, Rows = {
+		{ T = 0, Hand = { 1.5, 2.6, 0.5 }, Fingers = { 0.3, -0.7, 0.6 }, Palm = { -0.8, 0, 0.3 }, Pole = { 0.7, 0, 1 }, Left = { 1.5, 2.6, 0.5 }, LFingers = { 0.3, -0.7, 0.6 }, LPalm = { -0.8, 0, 0.3 }, Waist = { -12, 0, 0 }, Neck = { 8, 0, 0 },
+			Root = { 4, 0, 0, 0, -0.26, -0.1 }, RFoot = { 0.5, 0.2, -1.1, -10 }, LFoot = { 0.5, 0, -0.9, -14 } },
+		{ T = 0.08, Hand = { 1.8, 2.7, 0.3 }, Fingers = { 0.9, -0.2, 0.4 }, Palm = { 0, -1, 0 }, Left = { 1.8, 2.7, 0.3 }, LFingers = { 0.9, -0.2, 0.4 }, LPalm = { 0, -1, 0 }, Waist = { -14, 0, 0 }, Neck = { -16, 0, 0 },
+			Root = { 54, 0, 0, 0, 0.42, -0.8 }, RFoot = { 0.3, 2.5, -2.66, 62 }, LFoot = { 0.3, 1.5, -2.86, 62 } },
+		{ T = 0.16, Root = { 54, 0, 14, 0, 0.4, -0.95 }, Neck = { -18, 0, -8 }, RFoot = { 0.2, 1.7, -3.0, 62 }, LFoot = { 0.2, 2.5, -2.8, 62 } },
+		{ T = 0.27, Hand = { 1.5, 2.0, -0.2 }, Fingers = { 0.5, -0.8, 0.1 }, Palm = { -0.7, -0.2, 0.3 }, Left = { 1.5, 2.0, -0.2 }, LFingers = { 0.5, -0.8, 0.1 }, LPalm = { -0.7, -0.2, 0.3 }, Waist = { -20, 0, 0 }, Neck = { 6, 0, 0 },
+			Root = { 4, 0, 2, 0, -0.5, -0.9 }, RFoot = { 0.6, 0, -2.3, 6 }, LFoot = { 0.6, 0, -2.0, 0 } },
+		{ T = 0.39, Hand = { 0.8, 2.9, -1.5 }, Fingers = { -0.1, 0.4, -0.9 }, Palm = { -0.9, 0, 0.1 }, Pole = ELBOWS, Left = { 0.8, 2.9, -1.5 }, LFingers = { -0.1, 0.4, -0.9 }, LPalm = { -0.9, 0, 0.1 }, Waist = { -14, 0, 0 }, Neck = { 9, 0, 0 },
+			Root = { -4, 0, 0, 0, -0.02, -0.36 }, RFoot = { 0.6, 0.16, -1.0, -22 }, LFoot = { 0.6, 0.16, -1.4, -22 } },
+		{ T = 0.5, Hand = GUARD.Hand, Fingers = GUARD.Fingers, Palm = GUARD.Palm, Left = GUARD.Left, LFingers = GUARD.LFingers, LPalm = GUARD.LPalm, Waist = { -8, -10, 0 }, Neck = { 9, 9, 0 }, Root = { -4, 0, 0, 0, -0.1, 0 },
+			RFoot = { 0.6, 0, -0.5, 0 }, LFoot = { 0.6, 0, -1.06, 0 } },
+	} },
+	-- apanhar também é espetáculo: o braço voa longe
+	Hit = { Back = 13, Fold = 8, Turn = 1, Low = 0.08, Side = 0.98, Face = { 3.98, -0.98 }, Weapon = function(b: Body, k: number)
+		lay(b, "Right", mix(0.9, 1.95, k), mix(3.0, 3.5, k), mix(-1.1, -0.1, k), { mix(0, 1, k), mix(0.6, 0.3, k), mix(-0.6, 0.1, k) }, { -0.5, 0, -0.9 }, { 0.6, -0.9, 0.5 }, true)
+	end },
+	-- encolhe duas vezes e sai do chão num pulo só
+	Up = { { 0, 0 }, { 0.16, 0.12 }, { 0.3, 0 }, { 0.7, 1 } },
+	UpHop = 0.26, UpTime = 0.6,
+	-- bate no peito: tum, tum, tum
+	Clean = function(b: Body, q: number)
+		local right, left = hop(q, 0.28, 0.17) + hop(q, 0.86, 0.17), hop(q, 0.57, 0.17)
+		b.pose.Root = { 0, 0, 0, 0, -0.06, 0 }
+		b.pose.Waist, b.pose.Neck = { 5, 9 * (right - left), 0 }, { 6, -7 * (right - left), 0 }
+		stand(b, { 0.78, -b.toe, 0, 18 })
+		for side, k in { Right = right, Left = left } do
+			lay(b, side, mix(0.98, 0.42, k), mix(3.4, 3.02, k), mix(-1.24, -0.98, k), { -0.75, 0.5, 0.1 }, { -0.1, 0, 1 }, { 1, -0.2, 0.1 }, true)
+		end
+	end,
+	-- acabou o fôlego no último assalto: entorta para o lado, o punho na costela, a boca procurando ar
+	Tired = function(b: Body, u: number)
+		local p, sway = math.sin(2 * TAU * u), math.sin(TAU * u)
+		b.pose.Root = { 0, 0, -5 + 2 * sway, 0.04 * sway, -0.12 - 0.02 * p, 0 }
+		b.pose.Waist = { -9 + 7 * p, -8, -13 + 2 * sway }
+		b.pose.Neck = { 14 + 9 * p, 8 + 8 * sway, 13 - 3 * sway }
+		stand(b, { 0.8, -b.toe + 0.1, 0, 26 }, { 0.8, -b.toe - 0.14, 0, 16 })
+		lay(b, "Right", 1.12, 2.56 + 0.03 * p, -0.36, { -0.85, -0.4, -0.2 }, { 0, -0.4, 1 }, { 1, 0, 0.8 }, true)
+		arm(b, "Left", { 12 + 7 * p, 26 + 5 * sway, 16 }, { 0, 0, -8 })
+	end,
+	-- conta até três por cima de quem caiu, como o juiz; aí mostra o muque, ainda olhando para ele
+	Gloat = function(b: Body, u: number)
+		local t = 1.6 * u
+		local k, show = during(u, 0, 1.02, 0.12), hill(t, 0.84, 1.02, 1.5, 1.75)
+		local count = hop(t, 0.34, 0.1) + hop(t, 0.54, 0.1) + hop(t, 0.74, 0.1)
+		local shake = math.sin(TAU * 6 * t) * hill(t, 1, 1.05, 1.5, 1.6)
+		b.pose.Root = { -4, 0, 0, 0, -0.12 - 0.05 * count + 0.08 * show, 0 }
+		b.pose.Waist = { -8 - 8 * k * (1 - show) - 7 * count, 9 * count * (1 - show), 0 }
+		b.pose.Neck = { 8 - 32 * k + 5 * count - 4 * show, -7 * count, 0 }
+		stand(b, { 0.72, -b.toe + 0.22, 0, 22 }, { 0.72, -b.toe - 0.24, 0, 14 })
+		local free = b.pose
+		b.pose = table.clone(free)
+		muscle(b, "Right", 1, 0.03 * shake)
+		muscle(b, "Left", 1, -0.03 * shake)
+		local big = b.pose
+		b.pose = free
+		lay(b, "Right", mix(0.86, 0.5, count), mix(3.5, 2.7, count), mix(-1.3, -1.62, count), { -0.1, mix(0.7, -0.45, count), mix(-0.6, -0.9, count) }, { -0.8, 0, 0.5 }, ELBOWS, true)
+		muscle(b, "Left", 0, 0)
+		blend(b, big, show)
+	end,
+	-- a entrada do campeão: para na porta de dentro, abre os braços para a torcida e puxa o cinturão
+	Arrive = function(b: Body, u: number)
+		local t = ARRIVE * u
+		local open, tug = hill(u, 0.36, 0.5, 0.62, 0.76), hop(u, 0.84, 0.12)
+		local pop = hop(u, 0.54, 0.12)
+		b.pose.Root = { -6 * (1 - smooth((u - 0.3) / 0.2)), 0, 0, 0, -0.06 + 0.06 * pop + 0.04 * tug, 0 }
+		b.pose.Waist = { -8 + 20 * open + 10 * smooth((u - 0.6) / 0.2) + 4 * tug, 0, 0 }
+		b.pose.Neck = { 6 + 6 * open - 6 * tug, 12 * math.sin(TAU * (u - 0.4)) * open, 0 }
+		enter(b, t, 14, 0.3)
+		local x, y, z, kx, ky, kz, px, py, pz, elbow = keys(u, {
+			{ 0, 0.5, 3.3, -1.12, -0.2, 0.95, -0.35, -0.8, 0, 0.6, -0.8 }, { 0.34, 0.5, 3.2, -1.16, -0.2, 0.95, -0.35, -0.8, 0, 0.6, -0.8 }, { 0.5, 1.96, 3.96, -0.1, 0.7, 0.75, -0.1, -0.2, 0, -1, -0.6 },
+			{ 0.62, 1.96, 3.96, -0.1, 0.7, 0.75, -0.1, -0.2, 0, -1, -0.6 }, { 0.78, 0.86, 2.28, -0.86, -0.75, -0.6, -0.1, 0, -0.3, 1, -0.05 }, { 1, 0.86, 2.28, -0.86, -0.75, -0.6, -0.1, 0, -0.3, 1, -0.05 },
+		})
+		for _, side in { "Right", "Left" } do
+			lay(b, side, x, y + 0.12 * tug, z, { kx, ky, kz }, { px, py, pz }, { 1, elbow, 0.45 }, true)
+		end
+	end,
+	-- um punho no outro, o tchau de campeão e as mãos no cinturão, com o peito para fora
+	Dust = function(b: Body, u: number)
+		local t = 1.7 * u
+		local rub, bye, proud = hill(t, 0, 0.12, 0.44, 0.58), hill(t, 0.46, 0.64, 1.16, 1.36), smooth((t - 1.24) / 0.28)
+		local s, flap = math.sin(TAU * 4 * t) * rub, math.sin(TAU * 3.4 * t) * bye
+		b.pose.Root = { 0, 0, 1.5 * flap, 0, -0.05 + 0.03 * proud, 0 }
+		b.pose.Waist = { -7 * rub + 7 * proud, 0, 0 }
+		b.pose.Neck = { 2 - 6 * rub + 3 * bye, 0, 8 * bye - 3 * flap }
+		stand(b, { 0.76, -b.toe, 0, 18 })
+		local x, y, z, kx, ky, kz, px, py, pz, elbow = keys(t, {
+			{ 0, 0.5, 3.1, -1.3, -1, 0.1, -0.1, 0, -0.2, 1, -0.3 }, { 0.44, 0.5, 3.1, -1.3, -1, 0.1, -0.1, 0, -0.2, 1, -0.3 }, { 0.66, 1.84, 4.2, -0.5, 0.05, 1, 0, -0.1, 0, -1, -0.5 },
+			{ 1.16, 1.84, 4.2, -0.5, 0.05, 1, 0, -0.1, 0, -1, -0.5 }, { 1.36, 1.5, 3.0, -0.6, -0.5, 0.2, -0.3, -0.4, -0.4, 0.4, -0.2 }, { 1.52, 1.16, 2.36, -0.4, -0.9, -0.4, -0.05, 0.1, -0.6, 0.8, 0 }, { 1.7, 1.16, 2.36, -0.4, -0.9, -0.4, -0.05, 0.1, -0.6, 0.8, 0 },
+		})
+		lay(b, "Right", x + 0.17 * s + 0.16 * flap, y, z, { kx + 0.5 * flap, ky, kz }, { px, py, pz }, { 1, elbow, mix(0.2, 0.9, proud) }, true)
+		local lx, ly, lz, gx, gy, qy, qz = keys(t, {
+			{ 0, 0.5, 3.1, -1.3, -1, 0.1, -0.2, 1 }, { 0.44, 0.5, 3.1, -1.3, -1, 0.1, -0.2, 1 }, { 0.7, 1.16, 2.36, -0.4, -0.9, -0.4, -0.6, 0.8 }, { 1.7, 1.16, 2.36, -0.4, -0.9, -0.4, -0.6, 0.8 },
+		})
+		lay(b, "Left", lx + 0.17 * s, ly, lz, { gx, gy, -0.05 }, { 0.1, qy, qz }, { 1, -0.2, 0.7 }, true)
+	end,
 }
 
 ---------------------------------------------------------------------

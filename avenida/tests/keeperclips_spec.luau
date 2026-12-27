@@ -5,7 +5,7 @@
 	Os modelos do Blender são conferidos no test_segurancas_casa.py.
 ]]
 
-local IDS = { "Ze", "Neide", "Tonhao" } -- a ordem dos níveis da casa
+local IDS = { "Ze", "Neide", "Tonhao", "Trovao" } -- a ordem dos níveis da casa
 -- tipo = { duração mínima, máxima, repete? }
 local KINDS = {
 	Idle = { 1.5, 7.5, true }, Walk = { 1, 4, true }, Run = { 1, 4, true }, Alert = { 0.55, 0.65, false }, SwingA = { 0.45, 0.55, false }, SwingB = { 0.45, 0.55, false },
@@ -29,6 +29,9 @@ local WEAPONS: { [string]: { V } } = {
 local BLOWS: { [string]: { [string]: { { any } } } } = {
 	Tonhao = { -- o tapa (o meio da mão e a ponta dos dedos) e a barriga
 		SwingA = { { "RightHand", { 1, 1.65, 0 } }, { "RightHand", { 1, 1.25, 0 } } }, SwingB = { { "UpperTorso", { 0, 2.4, -0.62 } }, { "UpperTorso", { 0, 2.8, -0.82 } } },
+	},
+	Trovao = { -- o cotovelo e as pontas das duas botas
+		SwingA = { { "RightUpperArm", { 0.93, 2.52, 0 } }, { "RightLowerArm", { 0.93, 2.52, 0 } } }, SwingB = { { "RightFoot", { 0.39, 0, -0.66 } }, { "LeftFoot", { -0.39, 0, -0.66 } } },
 	},
 }
 -- a saia da Dona Neide (HipSaia no SegurancasCasa.py), no tamanho dela e já sem a prega: { altura, meia largura, fundura, o meio em z }; e a frente da perna, no

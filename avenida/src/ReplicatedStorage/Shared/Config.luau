@@ -6164,6 +6164,14 @@ Config.KeeperLook = {
 			Wear = { Arm = { "Braco", "Shirt" }, Fore = { "Antebraco", "White" }, Shin = { "Canela", "White" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
 			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Soco", Volume = 0.6, Speed = 0.9 },
 		},
+		{ -- o lutador mascarado: a capa de gola alta, a crista de raio, o cinturão de campeão, o punho enfaixado e a bota de cadarço. Skin é a máscara (a cabeça do corpo
+			-- pintada de azul) e a munhequeira; a pele dele é a Shirt, porque ele luta sem camisa. A máscara nunca sai: nada voa quando ele cai
+			Id = "Trovao", Kind = "CasaTrovao", Name = "El Trovão", Model = "CasTrovao", Scale = { 1.04, 1.24 }, Head = 1.02,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = {},
+			Colors = { Skin = { 37, 99, 255 }, Shirt = { 169, 104, 63 }, Pants = { 37, 99, 255 }, Shoes = { 255, 217, 31 }, Sole = { 246, 243, 236 } },
+			Wear = { Arm = { "Braco", "Shirt" }, Hand = { "Mao", "Shirt" }, Shin = { "Canela", "Shoes" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Soco", Volume = 0.65, Speed = 1.05 },
+		},
 	},
 }
 -- <<< SEGURANÇAS DA CASA -------------------------------------------------------------------------------------------------------------------

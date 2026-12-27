@@ -96958,5 +96958,237 @@
   },
   "drawn": 2565,
   "script": "SegurancasCasa.py"
+ },
+ {
+  "name": "CasTrovao",
+  "triangles": 2576,
+  "limit": 2600,
+  "parts": [
+   "ArmLMusculo_A9683F",
+   "ArmRMusculo_A9683F",
+   "ForeLRaio_FFD91F",
+   "ForeRRaio_FFD91F",
+   "HandLFaixa_F6F3EC",
+   "HandLMao_A9683F",
+   "HandRFaixa_F6F3EC",
+   "HandRMao_A9683F",
+   "HeadBigode_24202E",
+   "HeadBoca_6E1F2B",
+   "HeadBrava_16309E",
+   "HeadDente_FFFFFF",
+   "HeadOlho_FCFAF4",
+   "HeadPele_A9683F",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FFD91F",
+   "HeadPupila_16121A",
+   "HeadRaio_FFD91F",
+   "HeadSobra_16309E",
+   "HipChapa_FFC53D",
+   "HipCinta_16309E",
+   "HipPedra_F0344E",
+   "LegLRaio_FFD91F",
+   "LegRRaio_FFD91F",
+   "Pivot",
+   "ShinLJoelheira_F6F3EC",
+   "ShinRJoelheira_F6F3EC",
+   "TorsoCapa_16309E",
+   "TorsoForro_FF9F1C",
+   "TorsoPeito_A9683F",
+   "TorsoRaio_FFD91F"
+  ],
+  "part_centers": {
+   "ArmLMusculo_A9683F": [
+    -0.855,
+    2.904,
+    0.017
+   ],
+   "ArmRMusculo_A9683F": [
+    0.855,
+    2.904,
+    0.017
+   ],
+   "ForeLRaio_FFD91F": [
+    -0.943,
+    2.212,
+    0.0
+   ],
+   "ForeRRaio_FFD91F": [
+    0.943,
+    2.212,
+    0.0
+   ],
+   "HandLFaixa_F6F3EC": [
+    -1.0,
+    1.713,
+    0.0
+   ],
+   "HandLMao_A9683F": [
+    -0.94,
+    1.503,
+    -0.074
+   ],
+   "HandRFaixa_F6F3EC": [
+    1.0,
+    1.713,
+    0.0
+   ],
+   "HandRMao_A9683F": [
+    0.94,
+    1.503,
+    -0.074
+   ],
+   "HeadBigode_24202E": [
+    0.0,
+    3.832,
+    -0.661
+   ],
+   "HeadBoca_6E1F2B": [
+    0.0,
+    3.675,
+    -0.564
+   ],
+   "HeadBrava_16309E": [
+    0.002,
+    4.528,
+    -0.581
+   ],
+   "HeadDente_FFFFFF": [
+    0.001,
+    4.162,
+    0.028
+   ],
+   "HeadOlho_FCFAF4": [
+    0.004,
+    4.29,
+    -0.733
+   ],
+   "HeadPele_A9683F": [
+    0.0,
+    3.737,
+    -0.542
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.233,
+    4.263,
+    -0.843
+   ],
+   "HeadPisca_FFD91F": [
+    0.235,
+    4.29,
+    -0.751
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.245,
+    -0.82
+   ],
+   "HeadRaio_FFD91F": [
+    0.0,
+    4.607,
+    0.052
+   ],
+   "HeadSobra_16309E": [
+    0.0,
+    4.519,
+    -0.677
+   ],
+   "HipChapa_FFC53D": [
+    0.0,
+    2.144,
+    -0.501
+   ],
+   "HipCinta_16309E": [
+    0.0,
+    2.144,
+    -0.075
+   ],
+   "HipPedra_F0344E": [
+    0.0,
+    2.154,
+    -0.45
+   ],
+   "LegLRaio_FFD91F": [
+    -0.381,
+    1.608,
+    0.0
+   ],
+   "LegRRaio_FFD91F": [
+    0.381,
+    1.608,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ShinLJoelheira_F6F3EC": [
+    -0.38,
+    0.922,
+    -0.052
+   ],
+   "ShinRJoelheira_F6F3EC": [
+    0.38,
+    0.922,
+    -0.052
+   ],
+   "TorsoCapa_16309E": [
+    0.0,
+    2.491,
+    0.606
+   ],
+   "TorsoForro_FF9F1C": [
+    0.0,
+    2.491,
+    0.594
+   ],
+   "TorsoPeito_A9683F": [
+    0.008,
+    2.793,
+    -0.386
+   ],
+   "TorsoRaio_FFD91F": [
+    0.0,
+    2.313,
+    0.26
+   ]
+  },
+  "min": [
+   -1.403,
+   -0.05,
+   -0.926
+  ],
+  "max": [
+   1.403,
+   5.72,
+   1.714
+  ],
+  "center": [
+   0.0,
+   2.835,
+   0.394
+  ],
+  "size": [
+   2.806,
+   5.77,
+   2.64
+  ],
+  "longest": 5.77,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 2576,
+  "script": "SegurancasCasa.py"
  }
 ]
