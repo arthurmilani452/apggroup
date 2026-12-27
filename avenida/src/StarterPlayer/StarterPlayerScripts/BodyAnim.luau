@@ -9,8 +9,9 @@
 	            pose(now) (o giro de cada junta vem de fora, a cada quadro, no lugar do desenho do clipe; a junta que ele não der fica com quem
 	            toca por baixo, e nil = o desenho. É o andar de skate: SkateFX);
 	            walks (é o andar de alguém: não congela com "menos movimento");
-	            legs() (0 a 1: quanto o clipe manda no quadril e nas pernas; 0 = elas ficam com quem toca por baixo, que está correndo)
-	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
+	            legs() (0 a 1: quanto o clipe manda no quadril e nas pernas; 0 = elas ficam com quem toca por baixo, que está correndo);
+	            hands (as mãos estão ocupadas: vale como corpo de outro no Taken, e a arma sai da mão. O gesto de quem segura um botão, RobHands)
+	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo, que escreve nelas depois
 	  • BodyAnim.Pose(character, joints?, weight?)      o corpo inteiro vem de fora (a cena do roubo, o RobStage), quadro a quadro: o Transform de cada
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
 	  • BodyAnim.Shift(character, shift?)               o corpo inteiro desenhado fora do lugar dele, por cima de tudo o que toca: shift() dá o CFrame, no
@@ -19,7 +20,7 @@
 	  • BodyAnim.Swap(character, clip, opts)            uma função: quem tem jeito próprio (os policiais e os seguranças, GuardLife) toca o clipe dele no lugar do que foi
 	                                                    pedido; devolve o nome e as opções, ou nil. Um clipe com Down = true pode tocar em quem está nocauteado
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
-	  • BodyAnim.Taken(character)                       alguém está com o corpo ou com os braços dele (Pose ou Reserve)
+	  • BodyAnim.Taken(character)                       alguém está com o corpo ou com os braços dele (Pose, Reserve ou um clipe com hands)
 	  • BodyAnim.Whole(model), BodyAnim.Arrived(model, limit?)   um boneco montado no servidor chega na tela em pedaços: já estão todas as peças que ele contou
 	                                                    (CraftedBody.Count)? O segundo espera por elas, no máximo limit segundos (sem ele, Config.BodyAnim.Arrive)
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
@@ -66,6 +67,7 @@ export type Options = {
 	pose: ((now: number) -> { [string]: CFrame }?)?,
 	walks: boolean?,
 	legs: (() -> number)?,
+	hands: boolean?,
 }
 type Joint = { inst: any, rest: CFrame?, base: CFrame?, wrote: CFrame? } -- rest = o giro do C0 no R6; base = a animação de baixo
 type Layer = {
@@ -659,7 +661,17 @@ end
 -- outro módulo é dono deste corpo agora (a cena do roubo, os braços de quem segura E): o WeaponFX tira a arma da mão
 function BodyAnim.Taken(character: Model): boolean
 	local body = bodies[character]
-	return body ~= nil and (body.driven ~= nil or next(body.reserved) ~= nil)
+	if not body then
+		return false
+	elseif body.driven ~= nil or next(body.reserved) ~= nil then
+		return true
+	end
+	for _, layer in body.layers do
+		if layer.opts.hands and not layer.stopAt then
+			return true
+		end
+	end
+	return false
 end
 
 function BodyAnim.Links(character: Model, names: { string }): { [string]: { C0: CFrame, C1: CFrame } }?

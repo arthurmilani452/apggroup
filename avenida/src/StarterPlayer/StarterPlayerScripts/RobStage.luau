@@ -13,6 +13,9 @@
 	Os momentos fortes (a pancada, o estouro, a hora de pegar) procuram antes um efeito do VFX Studio em ReplicatedStorage/VFX (os nomes: VFX e
 	ITEM_VFX lá embaixo, e a lista em docs/animacoes-do-dono.md); sem ele, tocam os nossos.
 	Quem decide quando a cena começa e acaba é o RobberyFX; a câmera é do RobberyScene.
+	O GESTO NO LUGAR (Spec.stay; os dados são o Shared/RobGestures e quem manda é o RobHands): o mesmo desenho, sem prender ninguém. O corpo entra como
+	um clipe do BodyAnim (as pernas podem ficar com quem está andando), e a cada quadro o RobHands diz onde é a coisa e onde o corpo está (Stage.frame,
+	home, legs, e o Low e o Twist do rig).
 	  • RobStage.Can(character)            este boneco serve? (R15 com todas as juntas)
 	  • RobStage.Play(spec) -> Stage?      começa (Spec lá embaixo)
 	  • RobStage.Done(stage, now)          o segurar completou: a gaveta aberta e a volta
@@ -64,6 +67,7 @@ export type Spec = {
 	drawer: { [BasePart]: boolean }, -- destas, as da gaveta
 	mine: boolean,
 	item: Instance?, -- o LootItem da vitrine (as cenas do RobItems)
+	stay: { home: CFrame, low: number, twist: number }?, -- um gesto no lugar: onde o corpo está no quadro da coisa, o quanto agacha e o quanto a cintura vira
 }
 export type Stage = {
 	act: any, character: Model, root: BasePart, rig: any, frame: CFrame, hold: number, begin: number, length: number, mine: boolean,
@@ -75,6 +79,7 @@ export type Stage = {
 	prop: Model?, propAt: CFrame, propScale: number, case: RobCase.Case?, glory: boolean, -- case = o vidro da vitrine; glory = os raios já apareceram
 	disc: BasePart?, hole: BasePart?, lamp: PointLight?, key: PointLight?, limbs: { [BasePart]: boolean }, back: { [Instance]: boolean }, held: boolean, filmed: boolean,
 	share: number,
+	home: CFrame?, legs: number, layer: (() -> ())?, -- só no gesto no lugar: o corpo no quadro da coisa, o quanto ele manda nas pernas e quem para o clipe
 	-- só na cena ao vivo: quando o serviço recomeça, a parte pedida (Cue), a que está passando e desde quando, a pose de antes e os chapéus
 	again: number, cue: { phase: string, at: number }?, part: string, partFrom: number, old: any, oldAt: number, hats: { { weld: Weld, rest: CFrame } },
 }
@@ -165,7 +170,10 @@ local function bar(kind: string, from: Vector3, to: Vector3, thick: number, colo
 	end
 end
 
+local hideDigits: () -> ()
+
 function RobStage.Flush()
+	hideDigits()
 	for _, pool in pools do
 		for i = pool.used + 1, pool.shown do -- as que sobraram do quadro de antes
 			table.insert(moved, pool.parts[i])
@@ -202,7 +210,7 @@ local function digit(at: Vector3, n: number, age: number)
 	d.label.TextTransparency = math.clamp(age / RobMoney.KeyTime * 1.4 - 0.4, 0, 1)
 end
 
-local function hideDigits()
+function hideDigits()
 	for i = digitsUsed + 1, #digits do
 		digits[i].part.CFrame = AWAY
 	end
@@ -289,9 +297,80 @@ end
 -- Começar e acabar
 ---------------------------------------------------------------------
 
+-- o corpo desenhado fora do lugar não bate em nada. O que era de bater fica guardado uma vez por boneco: o gesto e a cena se emendam (uma entra antes de
+-- a outra acabar de sair), e quem devolve é a última
+type Soft = { users: number, was: { [BasePart]: boolean } }
+local soft: { [Model]: Soft } = {}
+
+local function soften(character: Model, root: BasePart): { [BasePart]: boolean }
+	local kept = soft[character]
+	if not kept then
+		kept = { users = 0, was = {} }
+		soft[character] = kept
+		for _, d in character:GetChildren() do
+			if d:IsA("BasePart") and d ~= root then
+				kept.was[d] = d.CanCollide
+			end
+		end
+	end
+	kept.users += 1
+	return kept.was
+end
+
+local function harden(character: Model)
+	local kept = soft[character]
+	if not kept then
+		return
+	end
+	kept.users -= 1
+	if kept.users <= 0 then
+		soft[character] = nil
+		for limb, was in kept.was do
+			limb.CanCollide = was
+		end
+	end
+end
+
 function RobStage.Can(character: Model): boolean
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.RigType == Enum.HumanoidRigType.R15 and humanoid.Health > 0 and BodyAnim.Links(character, JOINTS) ~= nil
+end
+
+-- o susto do choque: o chapéu e o cabelo pulam da cabeça (h de 0 a 1)
+local function raise(stage: Stage, h: number)
+	if h > 0.01 and #stage.hats == 0 then
+		for _, d in stage.character:GetDescendants() do
+			if d:IsA("Weld") and d.Name == "AccessoryWeld" and d.Part1 and d.Part1.Name == "Head" then
+				table.insert(stage.hats, { weld = d, rest = d.C1 })
+			end
+		end
+	end
+	for _, hat in stage.hats do
+		hat.weld.C1 = CFrame.new(0, 0.55 * h, 0) * hat.rest
+	end
+end
+
+local function clearProps(stage: Stage)
+	local slots = stage :: any
+	raise(stage, 0)
+	for _, part in stage.ghosts do -- o item de verdade volta a aparecer (se foi levado, o servidor já o escondeu)
+		part.LocalTransparencyModifier = 0
+	end
+	table.clear(stage.ghosts)
+	if stage.case then
+		RobCase.Close(stage.case)
+		stage.case = nil
+	end
+	for _, name in { "tool", "bag", "disc", "hole", "lamp", "key", "item", "prop" } do
+		local thing = slots[name] :: Instance?
+		if thing then
+			local whole = if thing:IsA("Light") then thing.Parent else thing -- a luz mora numa pecinha só dela
+			if whole then
+				whole:Destroy()
+			end
+			slots[name] = nil
+		end
+	end
 end
 
 function RobStage.Play(spec: Spec): Stage?
@@ -307,7 +386,11 @@ function RobStage.Play(spec: Spec): Stage?
 	for i, part in spec.parts do
 		rest[i], rel[i], sliding[i] = part.CFrame, spec.frame:ToObjectSpace(part.CFrame), spec.drawer[part] == true
 	end
-	local home = spec.frame:ToObjectSpace(root.CFrame * CFrame.new(0, -rig.Stand, 0))
+	local stay = spec.stay
+	local home = if stay then stay.home else spec.frame:ToObjectSpace(root.CFrame * CFrame.new(0, -rig.Stand, 0))
+	if stay then
+		rig.Low, rig.Twist = stay.low, stay.twist
+	end
 	local now = os.clock()
 	local tool, toolBox = toolOf(act.Model)
 	local prop, propAt = toolOf(act.Prop)
@@ -342,6 +425,7 @@ function RobStage.Play(spec: Spec): Stage?
 		prop = prop, propAt = propAt, propScale = 1, case = nil, glory = false,
 		disc = nil, hole = nil, lamp = nil, key = nil, limbs = {}, back = {}, held = false, filmed = false,
 		share = if lowGfx() then S.LowShare elseif spec.mine then 1 else S.OtherShare,
+		home = stay and home, legs = 1, layer = nil,
 		again = spec.begin + act.Enter.Length, cue = nil, part = "", partFrom = 0, old = nil, oldAt = 0, hats = {},
 	}
 	if spec.item then
@@ -354,11 +438,24 @@ function RobStage.Play(spec: Spec): Stage?
 			stage.played = i
 		end
 	end
-	for _, d in character:GetChildren() do
-		if d:IsA("BasePart") and d ~= root then
-			stage.limbs[d] = d.CanCollide
+	if stay then
+		stage.layer = BodyAnim.Play(character, "RobHands", {
+			looped = true, walks = true, hands = true,
+			pose = function(): { [string]: CFrame }?
+				return if next(stage.pose) then stage.pose else nil
+			end,
+			legs = function(): number
+				return stage.legs
+			end,
+		})
+		if not stage.layer then -- caiu tonto neste instante
+			clearProps(stage)
+			return nil
 		end
+		stage.limbs = soften(character, root)
+		return stage
 	end
+	stage.limbs = soften(character, root)
 	if spec.mine and not root.Anchored then
 		stage.held = true
 		root.Anchored = true
@@ -437,43 +534,6 @@ local function showBack(stage: Stage, on: boolean)
 	end
 end
 
--- o susto do choque: o chapéu e o cabelo pulam da cabeça (h de 0 a 1)
-local function raise(stage: Stage, h: number)
-	if h > 0.01 and #stage.hats == 0 then
-		for _, d in stage.character:GetDescendants() do
-			if d:IsA("Weld") and d.Name == "AccessoryWeld" and d.Part1 and d.Part1.Name == "Head" then
-				table.insert(stage.hats, { weld = d, rest = d.C1 })
-			end
-		end
-	end
-	for _, hat in stage.hats do
-		hat.weld.C1 = CFrame.new(0, 0.55 * h, 0) * hat.rest
-	end
-end
-
-local function clearProps(stage: Stage)
-	local slots = stage :: any
-	raise(stage, 0)
-	for _, part in stage.ghosts do -- o item de verdade volta a aparecer (se foi levado, o servidor já o escondeu)
-		part.LocalTransparencyModifier = 0
-	end
-	table.clear(stage.ghosts)
-	if stage.case then
-		RobCase.Close(stage.case)
-		stage.case = nil
-	end
-	for _, name in { "tool", "bag", "disc", "hole", "lamp", "key", "item", "prop" } do
-		local thing = slots[name] :: Instance?
-		if thing then
-			local whole = if thing:IsA("Light") then thing.Parent else thing -- a luz mora numa pecinha só dela
-			if whole then
-				whole:Destroy()
-			end
-			slots[name] = nil
-		end
-	end
-end
-
 function RobStage.Stop(stage: Stage)
 	if stage.over then
 		return
@@ -483,10 +543,12 @@ function RobStage.Stop(stage: Stage)
 	settle(stage)
 	clearProps(stage)
 	pcall(showBack, stage, true)
-	pcall(BodyAnim.Pose, stage.character, nil)
-	for limb, was in stage.limbs do
-		limb.CanCollide = was
+	if stage.layer then
+		stage.layer()
+	else
+		pcall(BodyAnim.Pose, stage.character, nil)
 	end
+	harden(stage.character)
 end
 
 function RobStage.Done(stage: Stage, now: number)
@@ -500,6 +562,9 @@ function RobStage.Leave(stage: Stage, now: number, time: number?)
 		return
 	end
 	stage.leaving, stage.leaveTime = now, time or S.Back
+	if stage.layer then
+		stage.layer() -- o clipe sai sozinho (o Out dele)
+	end
 	free(stage)
 	settle(stage)
 	clearProps(stage)
@@ -653,7 +718,13 @@ local function wear(stage: Stage, state: any, weight: number, lift: number)
 	local C0 = stage.rig.Joints.Root.C0
 	local place = stage.frame * state.Root + Vector3.new(0, lift, 0)
 	pose.Root = C0:Inverse() * stage.root.CFrame:ToObjectSpace(place) * C0 * state.Joints.Root
-	BodyAnim.Pose(stage.character, pose, weight)
+	if stage.home then
+		if (place.Position - stage.root.Position).Magnitude < 0.3 then
+			return -- no lugar dele: o corpo continua batendo nas coisas como sempre
+		end
+	else
+		BodyAnim.Pose(stage.character, pose, weight)
+	end
 	for limb in stage.limbs do
 		if limb.CanCollide then
 			limb.CanCollide = false
@@ -701,7 +772,9 @@ local function drawProps(stage: Stage, state: any, phase: string)
 	elseif stage.bag then
 		stage.bag.Parent = nil
 	end
-	showBack(stage, phase == "Leave" or stage.finished == nil)
+	if not stage.home then
+		showBack(stage, phase == "Leave" or stage.finished == nil)
+	end
 end
 
 -- a cópia do item, a outra peça, as cordas e os lasers: só nas cenas das vitrines (o vidro é o RobCase)
@@ -937,6 +1010,8 @@ local function advance(stage: Stage, now: number): boolean
 		local u = (now - stage.leaving) / stage.leaveTime
 		if u >= 1 or not stage.last then
 			return false
+		elseif stage.home then
+			return true
 		end
 		local far = (stage.frame * stage.last.Root.Position - stage.root.Position).Magnitude
 		wear(stage, stage.last, 1 - smooth(u), 4 * u * (1 - u) * math.min(1.6, far * 0.25))
@@ -944,7 +1019,7 @@ local function advance(stage: Stage, now: number): boolean
 	end
 	local phase, t, at, after = RobStage.Clock(stage, now)
 	local act, rig = stage.act, stage.rig
-	local home = stage.frame:ToObjectSpace(stage.root.CFrame * CFrame.new(0, -rig.Stand, 0))
+	local home = stage.home or stage.frame:ToObjectSpace(stage.root.CFrame * CFrame.new(0, -rig.Stand, 0))
 	if act.Live then
 		turn(stage, phase, now, home)
 	end
@@ -959,7 +1034,7 @@ local function advance(stage: Stage, now: number): boolean
 	local C = state.Lift * shake
 	drawRegister(stage, C, state.Drawer)
 	drawProps(stage, state, phase)
-	if stage.item then
+	if stage.item or stage.prop then
 		drawItem(stage, state, at)
 	end
 	if stage.case then
@@ -991,7 +1066,6 @@ function RobStage.Step(stage: Stage, now: number): boolean
 	if not ok or not on then
 		RobStage.Stop(stage)
 	end
-	hideDigits()
 	return ok and on == true
 end
 
