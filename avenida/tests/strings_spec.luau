@@ -9,11 +9,11 @@ return function(t)
 	local same: { [string]: string } = {}
 	for reason, keys in {
 		["só número, sinal ou unidade"] = "MISSIONS_HOURS MISSIONS_MINUTES ROUTE_METERS DELIVERED_TOAST MINT_RATE MINT_SIGN_GAIN MINT_NEED_Delivered TREAD_AFTER TREAD_UP "
-			.. "TREADMILL_SPEED TREADMILL_LEVEL_UP BASE_NEXT_Income BASE_NEXT_Stamina SHOP_STAMP_STAR HUD_KMH COFRAO_CREW COFRAO_LEFT MALA_FIND_CHANCE REVENGE_TAG GANG_BOARD_VALUE",
+			.. "TREADMILL_SPEED TREADMILL_LEVEL_UP BASE_NEXT_Income BASE_NEXT_Stamina SHOP_STAMP_STAR HUD_KMH COFRAO_CREW COFRAO_LEFT MALA_FIND_CHANCE REVENGE_TAG GANG_BOARD_VALUE ESCAPE_COUNT",
 		["a primeira letra é a mesma"] = "HUD_ICON_Wallet HUD_ICON_Base HUD_ICON_Comum HUD_ICON_Raro HUD_ICON_Epico HUD_ICON_Parts SHOP_ICON_Parts BASE_ICON_Farm",
 		["nome próprio"] = "DOG_1 ITEM_Coxinha MARK_STYLE_Coxinha MALA_BENCH MALA_SIGN_NAME SHOP_Arcade SIGN_Arcade GUARD_VEST_FBI REBIRTH_ITEM_Robux",
 		["a mesma palavra nas duas línguas"] = "MUG_CRIME NEON_HOTEL NEON_CINEMA HUD_BASE CAM_REC CAM_NAME SHELF_TAB_4 REBIRTH_ITEM_Ranking TAB_DECODERS HUD_TURBO TITLE_STAMP "
-			.. "STORE_Vip STORE_Skate STORE_Turbo STYLE_Neon",
+			.. "STORE_Vip STORE_Skate STORE_Turbo STYLE_Neon PHONE_ZONE_4",
 	} do
 		for key in string.gmatch(keys, "%S+") do
 			t.check(Strings.pt[key] ~= nil and Strings.pt[key] == Strings.en[key], key .. ": saiu da lista das iguais (" .. reason .. ")? Tire daqui")
