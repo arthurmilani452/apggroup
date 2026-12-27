@@ -499,7 +499,7 @@ def calibra(m, on):
     for t, d, long in ((0, 8, 0.56), (180, 17, 0.62), (180, 40, 0.5)):
         bun(m, "HeadBobeB", pink, long, 0.13, tuple(skull(t, d, 0.02)), segments=5, soft=0)
     # o rolo da franja e a trança grossa caindo nas costas, para o lado
-    lock(m, "HeadCabeloB", hair, [face(-0.4, 0.44, 0.02), face(-0.06, 0.6, 0.12), face(0.4, 0.46, 0.02)], [0.09, 0.17, 0.08], 6)
+    lock(m, "HeadCabeloB", hair, [face(-0.42, 0.55, 0.02), face(-0.06, 0.7, 0.12), face(0.42, 0.57, 0.02)], [0.08, 0.16, 0.07], 6)
     for x, h, z, r in ((-0.3, -0.12, 0.76, 0.28), (-0.43, -0.44, 0.95, 0.27), (-0.6, -0.77, 1.0, 0.25), (-0.8, -1.06, 0.97, 0.22)):
         m.sphere("HeadCabeloB", hair, r, (x, y + h, z), (0, 0, -24), (1.0, 0.82, 0.92), segments=6, rings=4)
     m.cylinder("HeadLacoB", YELLOW, 0.15, 0.16, (-0.93, y - 1.23, 0.95), (0, 0, -38), segments=6)
@@ -515,7 +515,7 @@ def calibra(m, on):
         for a in (24, 52):
             c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
             m.sweep("HeadCabeloB", hair, [face(s * (0.235 + 0.19 * c), 0.1 + 0.235 * d, 0.05), face(s * (0.235 + 0.36 * c), 0.1 + 0.4 * d, 0.07)], [0.05, 0.012], segments=3)
-    brows(m, hair, 0.25, 0.41, 0.15, 0.07, -0.03, -0.12, 0.06, 0.15, mark="B")
+    brows(m, lp.rgb(84, 34, 36), 0.25, 0.425, 0.15, 0.062, 0.05, -0.13, 0.06, 0.15, mark="B")
     for s in (-1, 1):
         luvona(m, who, s)
     # a pistola da bomba: o punho, o bico de metal, a guarda do gatilho e o pedaço de mangueira arrancado
@@ -621,16 +621,33 @@ def studs(m, label, color, at, spots, w, h, tall=0.07, n=4):
         add_open(m, label, color, shape, middle=tuple(at @ Vector((x, y, 0))))
 
 
+def drip(m, label, color, at, radius, rim, drops):
+    """O que transbordou de uma caneca redonda (de pé no quadro `at`, com a borda em `rim`): sai de dentro, incha por cima da borda e desce colado na parede, em
+    línguas. drops = [(grau em volta, a partir de -Z, e até que altura desce ali)]; a primeira e a última morrem na borda."""
+    rows = ([], [], [])
+    for i, (turn, low) in enumerate(drops):
+        fat, a = 0.0 if i in (0, len(drops) - 1) else 0.06, math.radians(turn)
+        for row, r, h in zip(rows, (radius - 0.12, radius + 0.01 + fat * 0.5, radius + 0.015), (rim - 0.1 + fat, rim + fat, low)):
+            row.append(at @ Vector((r * math.sin(a), h, -r * math.cos(a))))
+
+    def shape(bm):
+        made = [[bm.verts.new(p) for p in row] for row in rows]
+        for a, b in zip(made, made[1:]):
+            for i in range(len(drops) - 1):
+                bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+    add_open(m, label, color, shape, middle=tuple(at @ Vector((0, rim - 1.0, 0))))
+
+
 def plantao():
     m, who = Gente("SegPlantao"), Medida("Plantao")
     skin, warm, tired, hair = lp.rgb(244, 204, 172), lp.rgb(232, 150, 128), lp.rgb(182, 132, 134), lp.rgb(74, 50, 56)
     night, line, pink = lp.rgb(106, 62, 146), lp.rgb(255, 206, 104), lp.rgb(255, 84, 158)
     y = HEAD_Y
-    # o cabelo de travesseiro: amassado de um lado e em pé do outro
+    # o cabelo de travesseiro: amassado de um lado e em pé do outro, com os tufos todos caindo para o mesmo lado
     shell(m, "HeadCabelo", hair, (46, 60, 84, 100, 108), 0.07, segments=10, rows=2, tuck=-0.02)
-    for a, b, c, thick in ((skull(128, 26, -0.06), (0.14, 0.42, 0.02), (0.5, 0.66, -0.06), 0.28), (skull(-172, 24, -0.06), (-0.04, 0.42, 0.14), (-0.34, 0.58, 0.4), 0.27), (skull(108, 62, -0.04), (0.3, 0.08, 0.06), (0.52, 0.36, 0.08), 0.22),
-                           (skull(26, 24, 0.0), (-0.16, 0.02, -0.28), (-0.44, -0.14, -0.42), 0.2)):
-        lock(m, "HeadCabelo", hair, [a, a + Vector(b), a + Vector(c)], [thick, thick * 0.8, 0.03], 5)
+    for a, b, c, thick in ((skull(150, 22, -0.08), (0.1, 0.4, 0.06), (0.42, 0.72, 0.12), 0.27), (skull(-160, 30, -0.06), (0.06, 0.34, 0.1), (0.3, 0.56, 0.2), 0.24), (skull(112, 54, -0.06), (0.3, 0.16, 0.04), (0.6, 0.42, 0.04), 0.24),
+                           (skull(26, 24, 0.0), (-0.16, 0.05, -0.28), (-0.4, -0.02, -0.42), 0.2)):
+        lock(m, "HeadCabelo", hair, [a, a + Vector(b), a + Vector(c)], [thick, thick * 0.86, 0.05], 5)
     # o olho pesado: a olheira embaixo e a pálpebra caída, mais de um lado
     for s, low, cut in ((-1, -0.01, 0.12), (1, 0.03, 0.36)):
         x, h, w, tall = s * 0.24, 0.08, 0.215, 0.25
@@ -649,7 +666,7 @@ def plantao():
     m.sweep("HeadFone", pink, arc, 0.08, segments=4, caps=False)
     for a in (-112, 72):
         bun(m, "HeadFone", pink, 0.3, 0.3, tuple(skull(90 if a > 0 else -90, abs(a), 0.12)), (0, 0, 90 - a), segments=7)
-    m.tube("HeadFone", pink, [skull(-90, 112, 0.18) + Vector((0, -0.08, -0.2)), face(-0.66, -0.42, 0.26), face(-0.46, -0.44, 0.14)], [0.05, 0.05, 0.05], segments=3, cap_rings=1)
+    m.sweep("HeadFone", pink, [skull(-90, 112, 0.18) + Vector((0, -0.08, -0.2)), face(-0.66, -0.42, 0.26), face(-0.46, -0.44, 0.14)], 0.05, segments=3, caps=False)
     m.sphere("HeadFone", pink, 0.1, tuple(face(-0.42, -0.44, 0.13)), segments=5, rings=3)
     # o cobertor xadrez amarrado no pescoço, feito capa de herói
     cape = Loft([(1.06, 1.16, 1.18, 0, 0.12), (1.7, 1.12, 0.98, 0, 0.08), (2.4, 1.06, 0.78, 0, 0.04), (2.95, 1.04, 0.62), (3.3, 1.02, 0.54), (3.42, 0.9, 0.54), (3.53, 0.56, 0.52)], 2.4)
@@ -675,8 +692,8 @@ def plantao():
     coffee = lp.rgb(112, 62, 36)
     m.add("HandLCaneca", CREAM, lp.shape_lathe, mid, profile=[(0, -0.32), (0.28, -0.32), (0.34, -0.2), (0.34, 0.34), (0.28, 0.34), (0.27, 0.14)], segments=8)
     m.sweep("HandLCaneca", CREAM, [mid @ Vector(p) for p in ((-0.3, 0.2, 0), (-0.56, 0.2, 0), (-0.56, -0.18, 0), (-0.3, -0.18, 0))], 0.07, segments=4, caps=False)
-    add_open(m, "HandLCafe", coffee, lambda bm: bm.faces.new([bm.verts.new(mid @ Vector((0.29 * math.cos(2 * math.pi * k / 8), 0.2, 0.29 * math.sin(2 * math.pi * k / 8)))) for k in range(8)]), middle=tuple(mid @ Vector((0, 0, 0))))
-    lock(m, "HandLCafe", coffee, [mid @ Vector(p) for p in ((-0.02, 0.2, 0.02), (0.08, 0.44, -0.19), (0.16, 0.36, -0.36), (0.17, 0.0, -0.4))], [0.16, 0.15, 0.12, 0.1], 5)
+    add_open(m, "HandLCafe", coffee, lambda bm: bm.faces.new([bm.verts.new(mid @ Vector((0.312 * math.cos(math.pi * k / 3), 0.2, 0.312 * math.sin(math.pi * k / 3)))) for k in range(6)]), middle=tuple(mid @ Vector((0, 0, 0))))
+    drip(m, "HandLCafe", coffee, mid, 0.34, 0.34, ((-46, 0.3), (-34, 0.2), (-32, 0.0), (-21, -0.11), (-10, 0.0), (-8, 0.19), (6, 0.21), (8, 0.09), (17, 0.02), (26, 0.09), (28, 0.21), (44, 0.22), (60, 0.3)))
     # o controle remoto gigante, de barriga (os botões) para +Z
     at, dark, red = who.tool(), lp.rgb(58, 48, 78), lp.rgb(255, 62, 62)
     slab = Loft([(-0.42, 0.16, 0.11), (0.3, 0.2, 0.14), (0.66, 0.35, 0.16), (2.16, 0.42, 0.17), (2.27, 0.34, 0.1)], 4)

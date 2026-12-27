@@ -326,9 +326,19 @@ STYLES.SalvaVidas = {
 		hold(b, "Right", mix(1.36, 1.6, k), mix(2.86, 3.4, k), mix(-0.86, -0.5, k), { 1, -0.6, 0.4 }, turn({ mix(34, 0, k), 0, mix(-15, -58, k) }), b.tool)
 		head(b, "Left", mix(1.2, 0.7, k), mix(3.4, 5.46, k), mix(-0.6, -0.42, k), { 1, 0.2, -0.3 }, { 0, 0, 24 })
 	end,
-	-- levanta num pulo e ajeita o topete (ou o lugar dele)
+	-- levanta num pulo, a boia dá a volta por fora do rosto e pousa no ombro, e ele ajeita o topete (ou o lugar dele)
 	Up = { { 0, 0 }, { 0.16, 0 }, { 0.66, 1.03 }, { 0.8, 1 } },
 	UpHop = 0.34, UpTime = 0.7,
+	UpHold = function(b: Body, u: number)
+		local k = smooth(u / 0.7)
+		aim(b, "Right", turn({ 18 + 16 * k, 0, -44 + 29 * k }), b.tool)
+		local from = b.pose
+		b.pose = table.clone(from)
+		hold(b, "Right", 1.36, 2.86, -0.86, { 1, -0.8, 0.5 }, turn({ 34, 0, -15 }), b.tool)
+		local to = b.pose
+		b.pose = from
+		Rig.blend(b, to, smooth((u - 0.35) / 0.55))
+	end,
 	Dust = function(b: Body, k: number, n: number)
 		b.pose.Neck = { 2 + 8 * k, 14 * k, 8 * k }
 		b.pose.Waist = { -3 + 10 * k, 0, 0 }

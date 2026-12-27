@@ -93765,8 +93765,8 @@
    ],
    "HandLCafe_703E24": [
     -0.5,
-    1.548,
-    -0.3
+    1.597,
+    -0.205
    ],
    "HandLCaneca_FFF0D0": [
     -0.635,
@@ -93799,9 +93799,9 @@
     -0.698
    ],
    "HeadCabelo_4A3238": [
-    0.18,
-    4.71,
-    0.027
+    0.194,
+    4.745,
+    0.019
    ],
    "HeadFone_FF549E": [
     0.02,
@@ -93871,20 +93871,20 @@
   ],
   "max": [
    1.404,
-   5.562,
+   5.633,
    1.369
   ],
   "center": [
    0.147,
-   2.756,
+   2.791,
    -0.515
   ],
   "size": [
    2.513,
-   5.612,
+   5.683,
    3.767
   ],
-  "longest": 5.612,
+  "longest": 5.683,
   "pivot": true,
   "attach": {
    "part": "R15",
@@ -93926,7 +93926,7 @@
    "HeadBoneA_9E6848",
    "HeadBoneA_FF8028",
    "HeadBravaA_E2DCD6",
-   "HeadBravaB_74342C",
+   "HeadBravaB_542224",
    "HeadCabeloB_74342C",
    "HeadLacoB_FFCA3A",
    "HeadNarizA_B47052",
@@ -93937,7 +93937,7 @@
    "HeadPiscaRisco_221C26",
    "HeadPupila_16121A",
    "HeadSobraA_E2DCD6",
-   "HeadSobraB_74342C",
+   "HeadSobraB_542224",
    "HipEstopaA_FAF0D6",
    "Pivot",
    "TorsoFaixa_FAF0D6",
@@ -94041,15 +94041,15 @@
     4.613,
     -0.689
    ],
-   "HeadBravaB_74342C": [
-    -0.004,
-    4.604,
-    -0.719
+   "HeadBravaB_542224": [
+    -0.003,
+    4.617,
+    -0.711
    ],
    "HeadCabeloB_74342C": [
     -0.273,
     3.879,
-    0.221
+    0.271
    ],
    "HeadLacoB_FFCA3A": [
     -0.423,
@@ -94096,10 +94096,10 @@
     4.627,
     -0.618
    ],
-   "HeadSobraB_74342C": [
+   "HeadSobraB_542224": [
     0.0,
-    4.615,
-    -0.64
+    4.633,
+    -0.631
    ],
    "HipEstopaA_FAF0D6": [
     0.299,
