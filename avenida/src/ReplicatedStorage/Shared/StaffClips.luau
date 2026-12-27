@@ -579,7 +579,7 @@ STYLES.Posto2 = {
 	},
 	-- a corrida de trator: joelho aberto, sola inteira batendo no chão e a mangueira rodando em cima da cabeça, feito laço
 	Run = {
-		Loops = 2, Step = 1.5, Duty = 0.22, Lift = 0.84, Land = 20, Off = -22, Air = 16, Out = 20, Track = 1.36, High = -0.06, Bounce = 0.2, Lean = -13, Head = 9, Nod = -12, Look = 10, Sway = 15, Side = 0.17, Twist = 12, Pump = -8,
+		Loops = 2, Step = 1.75, Duty = 0.18, Lift = 0.8, Land = 20, Off = -22, Air = 16, Out = 20, Track = 1.36, High = -0.06, Bounce = 0.24, Lean = -13, Head = 9, Nod = -12, Look = 10, Sway = 15, Side = 0.17, Twist = 12, Pump = -8,
 		Arms = function(b: Body, _: number, m: number, c: number)
 			-- a bomba gira em volta do braço, tombada para fora: passa por cima da cabeça e não encosta nela. (O eixo dá a volta; a mão não se torce)
 			local lap = 360 * b.lap
