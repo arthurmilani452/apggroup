@@ -698,8 +698,13 @@ async function placeSwaps(swaps, made = []) {
 				o.material = modelMaterial(off, 'SmoothPlastic');
 			});
 		}
-		// peças fora do lugar do desenho (a porta da casa e as travas, que o DoorFX move): [{label, offset} ou {label, pivot, axis, deg}], no frame do modelo
+		// peças fora do lugar do desenho (a porta da casa e as travas, que o DoorFX move): [{label, offset} ou {label, pivot, axis, deg}], no frame do modelo;
+		// ou {label, cf}, com os 12 números de um CFrame (cada membro dos policiais da abertura)
 		for (const m of s.moves || []) {
+			if (m.cf) {
+				moveParts(inst, m.label, matrixOf(m.cf, 1, 1, 1));
+				continue;
+			}
 			const turn = new THREE.Matrix4();
 			if (m.deg) turn.makeRotationAxis(new THREE.Vector3(...{ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[m.axis || 'y']), THREE.MathUtils.degToRad(m.deg));
 			const p = m.pivot || [0, 0, 0], o = m.offset || [0, 0, 0];

@@ -4,14 +4,15 @@ Fotos de estudo da cena de abertura (Config.Opening): o mapa da prévia, com a c
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/abertura.py mapa.json <pasta> [quadro:segundo ...]     # sem nada: dois instantes de cada quadro
-        [--tamanho=390x844] [--hora=21] [--folha=folha.jpg] [--limpa] [--filme=20 [--parte=1/3] [--so=0-61,90]]
+        [--tamanho=390x844] [--hora=21] [--folha=folha.jpg] [--limpa] [--filme=20 [--parte=1/3] [--so=0-61,90]] [--elenco=<pasta>]
     --hora = outra hora do dia (a do jogo é a do Config.Opening.Clock); --folha = junta todas numa folha só; --limpa = sem nada por cima;
     --filme = a cena inteira, tantas imagens por segundo (00000.png, 00001.png...; --parte divide entre processos que rodam juntos,
               e --so refaz só estas imagens)
+    --elenco = onde ficam prontos os corpos dos policiais (abertura_elenco.py, que usa o Blender); sem isso, são feitos a cada vez
 
-É ESTUDO DE COMPOSIÇÃO: os bonecos são de peças redondas (no jogo é o próprio avatar de quem joga, de máscara, e os policiais do mapa), a luz é
-a da prévia e a legenda, as faixas e o nome do dono são desenhados por cima. As contas são as do jogo (abertura.luau lê o OpeningRules e o Config; as poses são as do
-BodyClips). A prova é no Roblox.
+É ESTUDO DE COMPOSIÇÃO: os policiais são os do jogo (os modelos do Blender, com a corrida de cada um); o ladrão é um boneco de peças redondas (no jogo é o próprio
+avatar de quem joga, de máscara), a luz é a da prévia e a legenda, as faixas e o nome do dono são desenhados por cima. As contas são as do jogo (abertura.luau lê o
+OpeningRules, o PoliceClips e o Config; as poses são as do BodyClips). A prova é no Roblox.
 """
 import json
 import math
@@ -37,6 +38,7 @@ HIP = 3.1  # do chão ao meio do boneco R15 padrão
 ROBBER = dict(shirt="F4F1E6", pants="3B3F5E", stripe="2B2F4A")
 COP = dict(shirt="2E63C8", pants="1E2A55", stripe=None)
 FIX = {}  # os números do Config.Opening que o abertura.luau manda (as faixas, o saco, as luzes, a hora)
+EYES = {}  # o meio dos olhos de cada policial, do abertura_elenco.py
 
 
 def lune(script, ask, folder):
@@ -157,6 +159,15 @@ def lid_parts(cf):
     return out
 
 
+def police(cop):
+    """Cada membro do policial no lugar dele agora (os olhos vão com a cabeça; piscando, são um risco: o mesmo tanto do Opening.luau)."""
+    moves = [dict(label=limb, cf=cf) for limb, cf in cop["limbs"].items()]
+    for label, (x, y, z) in EYES[cop["id"]].items():
+        k = 0.12 if cop["shut"] else 1
+        moves.append(dict(label=label, cf=mul(mul(cop["limbs"]["Head"], place(x, y, z)), [-x, -y * k, -z, 1, 0, 0, 0, k, 0, 0, 0, 1])))
+    return moves
+
+
 # ------------------------------------------------------------------ um quadro
 
 def frame_of(f, posed, sizes, home):
@@ -171,6 +182,9 @@ def frame_of(f, posed, sizes, home):
 
     for actor, pose in zip(f["actors"], posed):
         x, y, z = actor["at"]
+        if actor.get("cop"):
+            model("Cena" + actor["cop"]["id"], mul(base, place(x, y, z, 0, actor["yaw"])), 1, police(actor["cop"]))
+            continue
         root = mul(base, place(x, y + HIP, z, 0, actor["yaw"]))
         rows, torso = body(actor, root, pose["parts"], sizes)
         parts += rows
@@ -324,6 +338,17 @@ def main(args):
         sizes = json.load(f)["parts"]
     files = []
     with tempfile.TemporaryDirectory() as tmp:
+        cast = os.path.abspath(options.get("--elenco") or os.path.join(tmp, "elenco"))
+        if not os.path.exists(os.path.join(cast, "elenco.json")):
+            subprocess.run([sys.executable, os.path.join(HERE, "abertura_elenco.py"), cast], check=True)
+        with open(os.path.join(cast, "elenco.json"), encoding="utf-8") as f:
+            EYES.update(json.load(f))
+        models = os.path.join(tmp, "modelos")  # os do jogo e os do elenco, numa pasta só
+        os.mkdir(models)
+        for folder in (os.environ.get("AVENIDA_MODELS_DIR") or os.path.join(AVENIDA, "art", "blender", "out"), cast):
+            for name in os.listdir(folder):
+                if name.endswith(".fbx"):
+                    os.symlink(os.path.join(os.path.abspath(folder), name), os.path.join(models, name))
         answer = lune("abertura", [[int(a.split(":")[0]), float(a.split(":")[1]), aspect] for a in asks], tmp)
         FIX.update(answer["fixos"])
         frames = answer["quadros"]
@@ -350,7 +375,7 @@ def main(args):
                 json.dump(rows, f)
             extra = ["--clock=" + clock] if clock else []
             subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), source, out, "--tamanho=" + size, "--quadros=" + path, "--portas", "Joalheria=aberta", *extra],
-                           cwd=AVENIDA, check=True)
+                           cwd=AVENIDA, check=True, env=dict(os.environ, AVENIDA_MODELS_DIR=models))
     if "--limpa" not in options:
         for path, f, row in files:
             overlay(Image.open(path), f, row, mul(home, place(0, 24, 2))[:3]).save(path)
