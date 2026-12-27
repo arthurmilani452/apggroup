@@ -32,6 +32,7 @@ LIMITES = dict(Telhado=1500, Fachada=3000, Movel=600, Item=350, Sala=4800, Mesao
 CHEIA = dict(Telhado=1300, Fachada=2800, Movel=550, Item=330, Sala=4500, Mesao=1100, Vivo=600)
 LOJAS_CHEIAS = {"PetShop"}
 FOLGA = 1.1  # como desenhado, antes de o lighten tirar as faces que ninguém vê
+MACIO = math.radians(80)  # a sombra corre lisa até aqui: bola de seis lados e tubo de cinco saem redondos; a quina de caixa (90 graus) continua viva
 X, Z0, Z1, H = 17.0, 0.6, 27.0, 12.0  # as faces de dentro das paredes e o teto
 BALCAO_D = 15.0  # o meio do balcão
 TINTA, OLHO, LAMPADA, VIDRO = rgb(34, 32, 46), rgb(255, 254, 248), rgb(255, 214, 132), rgb(216, 238, 244)
@@ -53,7 +54,7 @@ class Modelo(lp.Model):
     """O modelo com a cota de verdade: ela vale para o que vai ao Roblox, depois do lighten; o desenho pode passar um pouco."""
 
     def __init__(self, nome, cota, **kw):
-        kw.setdefault("sharp", lp.ORGANIC_ANGLE)
+        kw.setdefault("sharp", MACIO)
         super().__init__(nome, limit=int(cota * FOLGA), **kw)
         self.cota = cota
 

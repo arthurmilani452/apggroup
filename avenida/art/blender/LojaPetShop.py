@@ -1,11 +1,11 @@
 """A PATA SUJA (em inglês, MUDDY PAW), o pet shop da zona 1: o banho e tosa que perdeu a guerra contra a lama e a espuma.
 
   TelhadoPetShop   o cachorro-salsicha gigante, deitado na marquise com as patas sujas penduradas: a espuma na cabeça e o pato em cima (Rabo balança)
-  FachadaPetShop   parede de azulejo respingada, colunas de osso, o nome numa coleira vermelha e, na portinha do cachorro, um pug entalado: a bunda fica
-                   do lado de fora e a cara do lado de dentro (é o mesmo cachorro)
-  SalaPetShop      o azulejo com a fila de patinhos (um está fugindo), a parede de aquários com o peixe-bravo e o buraco de quem fugiu, os sacos de ração
-                   com um gato entalado, os canos do hamster e, no teto, o gato que não quer tomar banho
-  MesaoPetShop     o balcão é uma tigela de ração gigante com um osso de tampo
+  FachadaPetShop   parede respingada de lama, colunas de osso, o nome numa coleira vermelha e, na portinha do cachorro, um pug entalado: o traseiro fica do
+                   lado de fora e a cara do lado de dentro (é o mesmo cachorro)
+  SalaPetShop      a faixa de patinhos na parede (um está fugindo), os aquários com o peixe-bravo e o buraco de quem fugiu, o guaxinim pego no flagra em cima
+                   dos sacos de ração, os canos do hamster ligados na lâmpada e, grudado no teto, o gato que não quer tomar banho
+  MesaoPetShop     o balcão é uma tigela de ração gigante com um osso de tampo, e o cão de guarda dorme em cima
   VivoPetShop      a roda do hamster (Roda)
   BanheiraPet      a capivara de molho; CasinhasPet, o predinho de casinhas
   Coleira, AquarioBravo, OssoOuro
@@ -20,12 +20,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
 import LojasNovasKit as nk  # noqa: E402
-from LojasNovasKit import (BALCAO_D, GLASS, METAL, NEON, OLHO, TINTA, VIDRO, H, X, Z0, Z1, Casca, bolhas, clip, faixa, fk, globo, malha, monte, osso, osso3d,  # noqa: E402
-                           oval, parede, passo, pata, pata_gorda, pingos, rect, roda, rua, soft, volta)
+from LojasNovasKit import (BALCAO_D, GLASS, METAL, OLHO, TINTA, VIDRO, H, X, Z0, Z1, Casca, bolhas, faixa, fk, globo, malha, osso, oval, parede, passo, pata,  # noqa: E402
+                           pata_gorda, pingos, rect, roda, rua, soft, volta)
 
 LOJA = "PetShop"
 rgb = lp.rgb
-AGUA, AGUA2, CLARO = rgb(118, 200, 206), rgb(58, 146, 168), rgb(140, 200, 202)
+AGUA, AGUA2, CLARO = rgb(118, 200, 206), rgb(58, 146, 168), rgb(164, 226, 220)
 BRANCO, ESPUMA = OLHO, rgb(232, 246, 255)
 AMARELO, LARANJA, VERMELHO, VERMELHO2 = rgb(255, 204, 58), rgb(255, 142, 48), rgb(226, 56, 58), rgb(170, 34, 46)
 LAMA, LAMA2 = rgb(112, 72, 48), rgb(150, 102, 66)
@@ -74,9 +74,9 @@ def telhado():
     us = [a0 + (a1 - a0) * t for t in (.001, .04, .15, .33, .6, .82, .95, .999)]
     malha(F, "Pelo", PELO, lombo, us, passo(-50, 230, 7))
     # a lama que ele trouxe na barriga, em lombadas redondas
-    alto = lambda u: -30 + 36 * abs(math.sin((u + 4.4) * math.pi / 3.4)) ** .7  # noqa: E731
-    malha(F, "Lama", LAMA, lambda u, v: lombo(u, -52 + (alto(u) + 52) * v, .2), passo(-4.4, 5.8, 9), (0, .55, 1))
-    for u, a, w in ((-1.6, 38, .5), (3.6, 50, .62), (5.6, 34, .36), (7.8, 58, .42)):
+    alto = lambda u: -16 + 23 * abs(math.sin((u + 4.4) * math.pi / 3.4)) ** .7  # noqa: E731
+    malha(F, "Lama", LAMA, lambda u, v: lombo(u, -52 + (alto(u) + 52) * v, .2), passo(-4.4, 5.8, 12), (0, .6, 1))
+    for u, a, w in ((-1.6, 38, .5), (3.6, 50, .62)):
         F.faces("Lama", LAMA, [[lombo(u + w * math.cos(t), a + w * 21 * math.sin(t), .08) for t in (2 * math.pi * i / 7 for i in range(7))]])
     # as patas da frente, penduradas na beirada, e a coxa com o pé de trás
     for u, g in ((-9.2, -7), (-5.3, 5)):
@@ -112,17 +112,19 @@ def telhado():
 
 # ------------------------------------------------------------------------------------------------- a fachada
 def entalado_fora(m, F, u, v):
-    """A bunda do pug entalado na portinha, o rabo de rosquinha e as duas patas sujas esperneando."""
+    """O traseiro do pug entalado na portinha: as duas bochechas, o rabo de rosquinha e as solas sujas das patas esperneando para a rua."""
     q = F.at((u, v, fk.FUNDO + .16))
-    porta = soft([(-1.3, -1.05), (1.3, -1.05), (1.3, 1.3), (-1.3, 1.3)], [.1, .1, 1.1, 1.1], 3)
-    q.decal("Mascara", TINTA, porta, z=.13)
+    q.decal("Mascara", TINTA, soft([(-1.3, -1.05), (1.3, -1.05), (1.3, 1.3), (-1.3, 1.3)], [.1, .1, 1.1, 1.1], 3), z=.13)
     fk.placa(m, "Coleira", VERMELHO, soft([(-1.62, -1.05), (1.62, -1.05), (1.62, 1.62), (-1.62, 1.62)], [.1, .1, 1.3, 1.3], 3), fk.FUNDO + .1, fk.FUNDO + .28, pos=(u, v))
-    q.ball("Pug", CREME, 1.0, pos=(0, -.02, .42), scale=(1.08, .98, .95), seg=9, rings=5)
-    pts = [(.4 * math.cos(math.radians(a)) * (1 - i * .08), .6 + .4 * math.sin(math.radians(a)) * (1 - i * .08), 1.25 + i * .05) for i, a in enumerate(range(-90, 300, 75))]
-    q.tube("Pug", CREME, pts, [.22, .22, .21, .19, .16, .1], seg=4, caps=1)
     for l in (-1, 1):
-        q.tube("Pug", CREME, [(l * .5, -.45, .8), (l * .72, -.5 + l * .14, 1.8)], [.34, .25], seg=6, caps=0)
-        q.ball("Lama", LAMA, .35, pos=(l * .76, -.42 + l * .16, 1.95), scale=(1, 1.15, .8), seg=6, rings=3)
+        q.ball("Pug", CREME, 1.0, pos=(l * .5, .02, .3), rot=(0, 0, l * -8), scale=(.68, .92, .74), seg=8, rings=4)
+        # a perna aberta, com a sola virada para quem passa: a almofada e os dedos sujos
+        q.tube("Pug", CREME, [(l * .8, -.5, .4), (l * 1.3, -.42 + l * .16, .78)], [.36, .32], seg=6, caps=0)
+        s = q.at((l * 1.34, -.4 + l * .18, .82), (0, l * 14, l * -16))
+        s.ball("Pug", CREME, 1.0, scale=(.42, .54, .3), seg=7, rings=3)
+        pata(s.at((0, -.06, 0)), "Lama", LAMA, .4, z=.32)
+    pts = [(.36 * math.cos(math.radians(a)) * (1 - i * .09), .62 + .36 * math.sin(math.radians(a)) * (1 - i * .09), .82 + i * .035) for i, a in enumerate(range(-90, 330, 60))]
+    q.tube("Pug", CREME, pts, [.2, .2, .19, .18, .16, .13, .09], seg=4, caps=1)
 
 
 def fachada():
@@ -139,9 +141,9 @@ def fachada():
             F.decal("Rejunte", AGUA2, rect(.09, 1.1, u - s * 1.1, 1.8), z=w)
         a, b = lado(6.0, 17.9)
         F.decal("Rejunte", AGUA2, [(a, 1.16), (b, 1.16), (b, 1.25), (a, 1.25)], z=w)
-        fk.placa(m, "Lama", LAMA, nk.lombadas(*lado(6.0, 16.3), 5, 1.5, seed=5 + s, passos=4, vale=.3), w - .02, w + .16)
+        fk.placa(m, "Lama", LAMA, nk.lombadas(*lado(6.0, 16.3), 4, 1.5, seed=5 + s, passos=5, vale=.3), w - .02, w + .16)
         for u, v, r in ((8.6, 1.95, .2), (14.7, 2.05, .24)):
-            F.dome("Lama", LAMA, r, r * .5, pos=(s * u, v, w - .02), rot=(90, 0, 0), seg=5, rings=1)
+            F.decal("Lama", LAMA, oval(r, r, 6, s * u, v), z=w + .01)
         # as colunas são ossos em pé
         fk.placa(m, "Osso", CREME, [(-y, x) for x, y in osso(10.3, .42, .43, 2)], .4, 1.35, borda=.3, pos=(s * 17.15, 5.15))
     fk.vitrine(m, AMARELO, canto=1.7, passos=2, peitoril=CREME)
@@ -157,7 +159,7 @@ def fachada():
     fk.placa(m, "Coleira", VERMELHO, fk.contorno_placa(1.28, 3), w1 - .42, w1, borda=.1, pos=(0, fk.PLACA_V))
     P = F.at((0, fk.PLACA_V, w1))
     for v in (-1.02, 1.02):  # o pesponto
-        P.faces("Osso", CREME, [[(u, v - .045, .015), (u + 1.1, v - .045, .015), (u + 1.1, v + .045, .015), (u, v + .045, .015)] for u in passo(-10.6, 10.0, 9)])
+        P.faces("Osso", CREME, [[(u, v - .045, .015), (u + 1.1, v - .045, .015), (u + 1.1, v + .045, .015), (u, v + .045, .015)] for u in passo(-10.6, 10.0, 7)])
     fora, vao = soft(rect(1.7, 2.58), .4, 2), soft(rect(1.0, 1.9), .25, 2)
     fk.junta(m, "Ouro", OURO, fk.shape_moldura, fk.em((10.45, fk.PLACA_V, 0)), METAL, fora=fora, dentro=vao, w0=w1 - .06, w1=w1 + .3, borda=.2)
     P.tube("Ouro", OURO, [(9.75, 0, .2), (11.0, 0, .26)], .11, seg=5, mat=METAL)
@@ -174,15 +176,16 @@ def fachada():
 # ------------------------------------------------------------------------------------------------- a sala
 CINZA, AZUL, ROXO = rgb(126, 140, 164), rgb(46, 134, 204), rgb(146, 104, 196)
 RACAO = LAMA2
-SACO = (15.7, 17.8)  # o meio do que avança das duas paredes do lado (x e z) e por onde vai: de 14 a 21,6
 
 
 def rodape_de_azulejo(k):
-    """O azulejo branco até a altura do ombro, com a fila de patinhos pintada em cima dele: um deles usa máscara e vai para o outro lado."""
+    """O azulejo creme até a altura do ombro, a faixa dos patinhos em cima dele (faixa_de_patos) e a parede de listras largas até o teto."""
     for lado, a, b in (("dir", -Z1, -Z0), ("esq", Z0, Z1), ("fundo", -X, X)):
         w = parede(k, lado)
         w.faces("Azulejo", CREME, [[(a, 0, .1), (b, 0, .1), (b, 4.5, .1), (a, 4.5, .1)]])
         w.faces("Parede", AGUA, [[(a, 5.6, .04), (b, 5.6, .04), (b, H, .04), (a, H, .04)]])
+        listra = (b - a) / (2 * round((b - a) / 3.6) + 1)
+        w.faces("Listra", CLARO, [[(u, 5.8, .05), (u + listra, 5.8, .05), (u + listra, H, .05), (u, H, .05)] for u in passo(a + listra, b - 2 * listra, round((b - a) / 3.6) - 1)])
         faixa(w, "Moldura", AMARELO, a, b, [(4.5, .1), (4.56, .3), (4.8, .3), (4.86, .12)])
         w.faces("Rejunte", AGUA2, [[(a, 4.86, .12), (b, 4.86, .12), (b, 5.6, .12), (a, 5.6, .12)]])
         faixa(w, "Moldura", AMARELO, a, b, [(5.6, .12), (5.62, .26), (5.8, .26), (5.86, .04)])
@@ -190,8 +193,7 @@ def rodape_de_azulejo(k):
         du = (b - a) / n
         w.faces("Rejunte", AGUA2, [[(a, y, .115), (b, y, .115), (b, y + .08, .115), (a, y + .08, .115)] for y in (1.5, 3.0)])
         w.faces("Rejunte", AGUA2, [[(u - .04, y0, .115), (u + .04, y0, .115), (u + .04, y1, .115), (u - .04, y1, .115)]
-                                   for i in range(1, n) for y0, y1, d in ((.4, 1.5, 0), (3.08, 4.5, 0)) for u in (a + (i + d - (.5 if d else 0)) * du + d * .0,)
-                                   if a + .2 < u < b - .2 and (i + int(y0)) % 2 == 0])
+                                   for i in range(1, n) for y0, y1 in ((.4, 1.5), (3.08, 4.5)) for u in (a + i * du,) if (i + int(y0)) % 2 == 0])
 
 
 def patinho(w, u, y, s=1.0, foge=False):
@@ -355,7 +357,7 @@ def prateleira(k):
     calca = [(-1.05, 0), (1.05, 0), (1.1, -1.75), (.62, -1.75), (.5, -.75), (.4, -1.75), (.06, -1.75), (0, -.8), (-.06, -1.75), (-.4, -1.75), (-.5, -.75), (-.62, -1.75), (-1.1, -1.75)]
     roupa(-8.75, 8.92, AZUL, calca)
     for i, u in enumerate((-6.7, -5.95, -5.2, -4.45)):  # as quatro meias
-        roupa(u, 8.96 + .05 * i, AMARELO if i % 2 else ROXO, [(-.2, 0), (.2, 0), (.2, -.75), (.55, -.95), (.5, -1.2), (-.2, -1.15)], 4)
+        p.at((u, 8.96 + .05 * i, .46), (0, 0, 4)).decal("Saco", AMARELO if i % 2 else ROXO, [(-.2, 0), (-.2, -1.15), (.5, -1.2), (.55, -.95), (.2, -.75), (.2, 0)], z=0)
 
 
 def hamster(q, cor=PELO, s=1.0, mascara=True, corre=True, tonto=False):
@@ -400,7 +402,7 @@ def gerador(k):
         o = [(y + .72 * math.sin(2 * math.pi * i / n), .84 + .72 * math.cos(2 * math.pi * i / n)) for i in range(n)]
         p.faces("Vidro", VIDRO, [[(a, *o[i]), (b, *o[i]), (b, *o[(i + 1) % n]), (a, *o[(i + 1) % n])] for i in range(n)], GLASS)
         for x in (3.8, 15.8):
-            roda(p.at((s * x, y, .84), (0, 0, 90)), "Moldura", AMARELO, [(.7, -.22), (.82, 0), (.7, .22)], n)
+            roda(p.at((s * x, y, .84), (0, 0, 90)), "Moldura", AMARELO, [(.8, -.2), (.8, .2)], n)
     q = p.at((8.0, y, .84), (0, -58, 0))
     q.ball("Cinza", CINZA, 1.0, pos=(.37, 0, -.59), rot=(0, 58, 0), scale=(1.35, .66, .66), seg=8, rings=5)
     c = Casca(q, .62, .62, .66)
@@ -411,24 +413,32 @@ def gerador(k):
 
 
 def gato(k):
-    """O gato que não toma banho nem amarrado: agarrado no teto, encharcado, de olho arregalado. O pincel: y para longe do teto."""
-    k.ball("Cinza", CINZA, 1.0, pos=(0, 1.12, 0), scale=(.8, .66, 1.42), seg=8, rings=5)
+    """O gato laranja que não toma banho nem amarrado: grudado no teto pelas unhas, de olho arregalado para a porta. O pincel: y para longe do teto."""
+    k.ball("Bico", LARANJA, 1.0, pos=(0, 1.12, -.1), scale=(.84, .72, 1.4), seg=8, rings=5)
+    for z in (-.85, -.3, .25):  # as listras das costas
+        k.faces("Lama", LAMA, [[(.87 * math.sin(t), 1.12 + .75 * math.cos(t), z + d) for t, d in ((a, -w), (b, -w), (b, w), (a, w))]
+                                   for a, b, w in ((-.95, -.32, .07), (-.32, .32, .12), (.32, .95, .07))])
     for l in (-1, 1):
-        for z, dz in ((.95, .75), (-.95, -.7)):
-            k.tube("Cinza", CINZA, [(l * .5, .95, z), (l * 1.15, .62, z + dz * .6), (l * 1.35, .1, z + dz)], [.27, .22, .26], seg=4, caps=0)
-            for d in (-1, 1):
-                k.faces("Olho", OLHO, [[(l * 1.35 + d * .12 - .07, .16, z + dz * 1.2), (l * 1.35 + d * .12 + .07, .16, z + dz * 1.2), (l * 1.35 + d * .12, .04, z + dz * 1.65)][::1 if dz > 0 else -1]])
-    k.tube("Cinza", CINZA, [(0, 1.35, -1.2), (.1, 1.9, -1.9), (0, 2.1, -2.7)], [.26, .4, .1], seg=5, caps=1)
-    h = k.at((0, 1.75, 1.42), (-42, 0, 6))
-    c = Casca(h, .8, .7, .68)
-    c.bola("Cinza", CINZA, 9, 5)
-    c.olhos(g=27, a=10, r=.3, pupila=.26, n=9, brilho=False)
-    c.disco("Bico", ROSA, 0, -8, .09, .06, 1.05, 5)
-    c.disco("Mascara", TINTA, 0, -34, .2, .15, 1.04, 7)
+        for z, dz in ((.8, .8), (-1.0, -.72)):
+            k.tube("Bico", LARANJA, [(l * .55, .95, z), (l * 1.2, .72, z + dz * .55), (l * 1.44, .16, z + dz)], [.3, .25, .36], seg=4, caps=1)
+            for d in (-1, 0, 1):
+                x, zz = l * 1.44 + d * .2, z + dz * 1.05 + math.copysign(.3, dz)
+                k.faces("Olho", OLHO, [[(x - .06, .16, zz), (x + .06, .16, zz), (x, .02, zz + math.copysign(.3, dz))][::1 if dz > 0 else -1]])
+    k.tube("Bico", LARANJA, [(0, 1.3, -1.3), (.1, 2.0, -2.0), (.05, 2.75, -2.1), (.5, 2.95, -1.75)], [.24, .34, .3, .12], seg=4, caps=1)
+    h = k.at((0, 1.95, 1.3), (-40, 0, 6))
+    c = Casca(h, 1.02, .86, .84)
+    c.bola("Bico", LARANJA, 9, 5)
+    c.olhos(g=27, a=12, r=.38, pupila=.26, n=10, brilho=False)
     for l in (-1, 1):
-        h.lathe("Cinza", CINZA, [(.27, 0), (0, .55)], pos=(l * .48, .46, 0), rot=(0, 0, -l * 34), seg=4)
-    for x, z, t in ((.5, .6, .5), (-.4, -.5, .62)):  # a água pinga
-        k.lathe("Agua2", CLARO, [(0, 0), (.13, t * .62), (0, t)], pos=(x, 1.62, z), seg=4)
+        h.lathe("Bico", LARANJA, [(.36, 0), (0, .72)], pos=(l * .58, .56, 0), rot=(0, 0, -l * 30), seg=4)
+        h.ball("Osso", CREME, .26, pos=(l * .2, -.26, .7), scale=(1, .8, .7), seg=6, rings=3)
+        for v in (-.06, .16):  # os bigodes
+            o = [(l * .36, -.24, .78), (l * 1.35, -.22 + v * 2, .62), (l * 1.33, -.3 + v * 2, .62)]
+            h.faces("Mascara", TINTA, [o, o[::-1]])
+    c.disco("Bico", ROSA, 0, -6, .11, .08, 1.1, 5)
+    c.disco("Mascara", TINTA, 0, -42, .24, .2, 1.05, 7)
+    for g in (-13, 0, 13):  # o M da testa
+        c.disco("Lama", LAMA, g, 60, .06, .2, 1.03, 4)
 
 
 def teto(k):
@@ -440,7 +450,7 @@ def teto(k):
             globo(k, (x, H - .52, z), .68, .3, tampa=[(0, 0), (.68, -.06), (1.02, -.78), (.6, -.74)], cor_tampa=VERMELHO, seg=7)
         k.wire("Fio", TINTA, [(-8.6, H - .6, z), (8.6, H - .6, z)], .06, seg=3)
     k.wire("Fio", TINTA, [(3.4, H - .1, 26.6), (3.4, H - .1, 7.0)], .07, seg=3)
-    gato(k.at((-6.4, H - .04, 11.6), (0, 150, 180)))
+    gato(k.at((-6.2, H - .04, 11.4), (0, 150, 180)))
 
 
 def rastro(k):
@@ -463,7 +473,7 @@ def rastro(k):
 def espuma_e_poca(k):
     e, f = parede(k, "esq"), parede(k, "fundo")
     nk.espuma_de_parede(e, "Espuma", ESPUMA, [(25.75, 1.2, 1.7, .9), (24.3, 1.0, 1.25, .85), (22.9, .75, .8, .7)])
-    nk.espuma_de_parede(f, "Espuma", ESPUMA, [(-5.9, .9, 1.0, .85), (-4.8, .6, .62, .7)], 5)
+    nk.espuma_de_parede(f, "Espuma", ESPUMA, [(-5.7, .95, 1.0, .85)], 6)
     # as bolhas de sabão que ainda flutuam perto da parede
     for u, y, r in ((12.6, 9.0, .5), (4.6, 8.6, .42)):
         e.ball("Vidro", VIDRO, r, pos=(u, y, .7), seg=7, rings=3, mat=GLASS)
@@ -494,7 +504,7 @@ def sala():
     m = nk.dentro("Sala", LOJA)
     k = nk.Kit(m)
     nk.chao(k, AGUA2, "Rejunte")
-    nk.xadrez(k, "Ladrilho", CLARO, 3.4, (-X, X, Z0, Z1), y=.055, blocos=((-17.2, -14.4, 14, 21.6), (14.4, 17.2, 14, 21.6), (7, 15, 23, 27.2), (-15, -7, 23.5, 27.2)))
+    nk.xadrez(k, "Ladrilho", CREME, 3.4, (-X, X, Z0, Z1), y=.055, blocos=((-17.2, -14.4, 14, 21.6), (14.4, 17.2, 14, 21.6), (7, 15, 23, 27.2), (-15, -7, 23.5, 27.2)))
     rodape_de_azulejo(k)
     faixa_de_patos(k)
     nk.frente_dentro(k, AGUA, AMARELO, nomes=("Parede", "Moldura"))
@@ -511,21 +521,22 @@ def sala():
 
 # ------------------------------------------------------------------------------------------------- o balcão
 def pug_dormindo(k):
-    """O pug que comeu o estoque: de barriga para cima, de língua de fora, com a base em y = 0 e a cabeça para +x."""
-    c = Casca(k, 1.05, .68, .8, pos=(0, .62, 0))
-    c.bola("Pug", CREME, 8, 5)
-    for x in (-.55, .5):
-        for l in (-1, 1):
-            k.tube("Pug", CREME, [(x, .95, l * .42), (x + .08, 1.45, l * .56)], [.21, .17], seg=4, caps=1)
-    h = k.at((1.32, .56, .16), (-78, 62, 0))
-    c = Casca(h, .6, .56, .5)
-    c.bola("Pug", CREME, 8, 5)
-    c.mascara(a=14, h=20, ate=84, n=6, no=False)
-    for l in (-1, 1):  # os olhos fechados
-        c.disco("Olho", CREME, l * 26, 14, .17, .1, 1.06, 7)
-        h.ball("Mascara", TINTA, 1.0, pos=(l * .5, .36, 0), rot=(0, 0, l * -30), scale=(.16, .27, .09), seg=5, rings=2)
-    c.disco("Mascara", TINTA, 0, -18, .27, .2, 1.05, 7, meio=.16)
-    h.ball("Lingua", ROSA, 1.0, pos=(.14, -.36, .5), rot=(-10, 0, 14), scale=(.13, .3, .06), seg=5, rings=2)
+    """O cão de guarda, que comeu o estoque: esparramado feito massa de pão, de máscara, olho fechado e língua no balcão. Base em y = 0, de frente para +z."""
+    k.ball("Pug", CREME, 1.0, pos=(0, .62, -.5), scale=(1.22, .78, .98), seg=8, rings=4)
+    pts = [(.05 + i * .02, 1.42 + .27 * math.sin(math.radians(a)), -.95 + .27 * math.cos(math.radians(a))) for i, a in enumerate(range(200, -150, -70))]
+    k.tube("Pug", CREME, pts, [.17, .17, .16, .14, .08], seg=4, caps=1)
+    for l in (-1, 1):  # as patas da frente, abertas
+        k.tube("Pug", CREME, [(l * .9, .24, .1), (l * 1.3, .2, .98)], [.3, .24], seg=5, caps=1)
+    h = k.at((0, .8, .52), (4, 0, 4))
+    c = Casca(h, .98, .76, .7)
+    c.bola("Pug", CREME, 9, 5)
+    c.mascara(a=18, h=21, ate=86, n=6, folga=1.07)
+    for l in (-1, 1):  # as pálpebras fechadas, o risco dos cílios e as orelhas
+        c.disco("Pug", CREME, l * 27, 19, .25, .2, 1.09, 8)
+        c.fita("Mascara", TINTA, [l * 27 + d for d in (-15, -5, 5, 15)], lambda g, l=l: 11 + abs(g - l * 27) * .5, lambda g, l=l: 16 + abs(g - l * 27) * .5, 1.12)
+        h.ball("Mascara", TINTA, 1.0, pos=(l * .86, .5, -.05), rot=(0, 0, l * -34), scale=(.24, .42, .15), seg=5, rings=2)
+    h.ball("Mascara", TINTA, 1.0, pos=(0, -.3, .5), scale=(.56, .36, .34), seg=6, rings=4)
+    k.ball("Lingua", ROSA, 1.0, pos=(.16, .1, 1.3), rot=(0, 12, 0), scale=(.2, .07, .42), seg=5, rings=2)
 
 
 def mesao():
@@ -537,21 +548,19 @@ def mesao():
     volta(B, "Pe", AMARELO, borda, [(0, 0), (-.02, .2), (.05, .4)])
     B.flat("Racao", RACAO, [(x * .95, z * .84) for x, z in borda], y=2.68)
     rng = random.Random(6)
-    for i in range(18):
-        t = 2 * math.pi * (i + .5) / 18
-        if 4 < i < 9 and i % 2:  # atrás quase não aparece
-            continue
+    for i in range(10):
+        t = 2 * math.pi * (i + .3) / 10
         x, z = 4.78 * math.copysign(abs(math.cos(t)) ** .7, math.cos(t)), 1.29 * math.copysign(abs(math.sin(t)) ** .7, math.sin(t))
-        B.lathe("Racao", RACAO, [(0, -.15), (.25, 0), (0, .15)], pos=(x, 2.8 + rng.uniform(-.03, .1), z), rot=(rng.uniform(-35, 35), 0, rng.uniform(-35, 35)), seg=5)
+        B.lathe("Racao", RACAO, [(0, -.17), (.3, 0), (0, .17)], pos=(x, 2.8 + rng.uniform(-.03, .1), z), rot=(rng.uniform(-35, 35), 0, rng.uniform(-35, 35)), seg=5)
     B.at((0, 3.05, 0), (90, 0, 0)).slab("Osso", CREME, osso(10.7, 1.04, .94, 3), .3, r=.08)
     pata_gorda(B.at((0, 1.25, 1.55), (-7, 0, 0)), "Osso", CREME, 1.0, .3, 5)
-    pug_dormindo(B.at((-3.75, 3.2, .1), (0, -14, 0)))
+    pug_dormindo(B.at((-3.55, 3.2, .1), (0, 14, 0)))
     # o pote de biscoito e a campainha
     q = B.at((4.15, 3.2, .1))
     roda(q, "Vidro", VIDRO, [(.5, 0), (.56, .5), (.42, .92)], 8, mat=GLASS)
     roda(q, "Pe", AMARELO, [(.5, .9), (.5, 1.1), (.16, 1.18), (.16, 1.34), (0, 1.38)], 8)
     for y, g in ((.16, 20), (.4, -40), (.62, 70)):
-        q.at((0, y, .02), (68, g, 0)).decal("Osso", CREME, osso(.72, .1, .14, 2), z=0)
+        q.at((0, y, .02), (68, g, 0)).decal("Osso", CREME, osso(.72, .1, .14, 1), z=0)
     q = B.at((2.55, 3.2, .75))
     roda(q, "Pe", AMARELO, [(.46, 0), (.46, .1), (.4, .12), (.36, .36), (0, .5)], 8)
     roda(q, "Tigela", VERMELHO, [(.12, .46), (0, .64)], 5)
@@ -608,19 +617,20 @@ def capivara_no_banho(k):
     c.olhos(g=36, a=28, r=.24, n=8, humor="sono", palpebra=PELO2, brilho=False)
     for l in (-1, 1):
         k.ball("Capivara", PELO2, 1.0, pos=(l * .5, .74, -.25), scale=(.17, .2, .1), seg=4, rings=2)
-    k.ball("Laranja", LARANJA, .46, pos=(.05, 1.12, -.05), seg=6, rings=3)
+    k.ball("Laranja", LARANJA, .46, pos=(.05, 1.12, -.05), seg=6, rings=4)
     k.faces("Folha", nk.rgb(74, 160, 84), [[(.05, 1.54, 0), (.5, 1.72, .1), (.3, 1.92, 0)], [(.05, 1.54, 0), (.3, 1.92, 0), (.5, 1.72, .1)]])
 
 
 def banheira():
     m = nk.movel("BanheiraPet", LOJA)
     F = rua(m)
-    roda(F, "Banheira", ROSA, [(.78, .82), (.98, 2.1), (1.02, 2.6), (1.06, 2.84), (.95, 3.0)], 12, sx=3.66, sz=1.78)
+    roda(F, "Banheira", ROSA, [(.78, .82), (1.0, 2.3), (1.06, 2.84)], 8, a0=-30, a1=210, sx=3.66, sz=1.78)  # o lado da parede não aparece
+    roda(F, "Banheira", ROSA, [(1.06, 2.84), (.95, 3.0)], 12, a0=-30, a1=330, sx=3.66, sz=1.78)
     for x in (-2.35, 2.35):
-        for z in (-.95, .95):  # os pés de bicho
-            F.tube("Ouro", OURO, [(x * .9, 1.2, z * .8), (x * 1.08, .34, z * 1.2)], [.26, .38], seg=4, caps=1 if z > 0 else 0)
-    F.flat("Agua", CLARO, oval(3.5, 1.68, 10), y=2.78)
-    bolhas(F, "Espuma", ESPUMA, [(-2.55, 3.05, .3, .95), (-1.4, 3.05, 1.05, .6), (2.35, 3.1, .35, 1.0), (1.5, 2.95, 1.2, .62)], 6, 3)
+        F.tube("Ouro", OURO, [(x * .9, 1.2, .76), (x * 1.08, .34, 1.14)], [.26, .38], seg=4, caps=1)  # os pés de bicho
+    F.flat("Agua", CLARO, oval(3.5, 1.7, 12), y=2.97)
+    for x, z, r in ((-2.5, .1, 1.02), (-1.5, .95, .62), (2.4, .1, 1.05), (1.55, 1.05, .6), (2.95, 1.0, .45)):  # a espuma: meias bolas que transbordam
+        F.dome("Espuma", ESPUMA, r, r * .98, pos=(x, 2.9, z), rot=(0, 40 * x, 0), seg=8 if r > .9 else 6, rings=2)
     capivara_no_banho(F.at((-.1, 3.8, -.3), (4, 8, 0)))
     for l in (-1, 1):  # as patas na beirada
         F.tube("Capivara", PELO, [(l * 1.0 - .1, 3.16, 1.3), (l * .9 - .1, 2.68, 1.82)], [.3, .22], seg=4, caps=0)
@@ -700,7 +710,7 @@ def casinhas():
 def coleira():
     """Comum: a coleira grossa de espinho, em pé, com o osso de plaquinha pendurado no meio."""
     m = nk.item("Coleira", LOJA)
-    F = rua(m)
+    F = rua(m).at((0, -.045, 0))
     q = F.at((0, 1.14, 0), (90, 0, 0))
     R = .94
     roda(q, "Item", VERMELHO, [(R - .04, -.4), (R + .14, -.34), (R + .14, .34), (R - .04, .4), (R - .1, 0), (R - .04, -.4)], 14)
@@ -743,7 +753,7 @@ def osso_de_ouro():
     """Épico: o osso gordo de ouro, com o laço vermelho e as faíscas."""
     m = nk.item("OssoOuro", LOJA)
     F = rua(m)
-    q = F.at((0, 1.43, 0), (0, 0, -36))
+    q = F.at((0, 1.4, 0), (0, 0, -36), .95)
     nk.osso3d(q, "Item", OURO, (0, -1.02, 0), (0, 1.02, 0), .37, .47, seg=6, rings=4, mat=METAL)
     for s in (-1, 1):  # o laço
         q.at((s * .4, .02, .44), (0, s * -14, s * 16)).ball("Item", VERMELHO, 1.0, scale=(.38, .26, .15), seg=6, rings=3)

@@ -3662,6 +3662,8 @@ Config.Models = {
 	Coleira = 0,
 	AquarioBravo = 0,
 	OssoOuro = 0,
+	AtdPetShop = 0,
+	AtdSurf = 0,
 	-- fim de PetShop e Surf
 }
 

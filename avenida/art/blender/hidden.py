@@ -60,6 +60,12 @@ FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNev
 FLOATS |= {"TelhadoPadaria", "TelhadoSorveteria", "TelhadoBrinquedos", "TelhadoArcade", "TelhadoRelojoaria",
            "PaoFrances", "BoloMorango", "SonhoOuro", "Picole", "MilkShake", "SorveteDiamante", "Piao", "RoboCorda", "UrsoGigante",
            "FichasArcade", "CartuchoRaro", "PeluciaGarra", "Despertador", "RelogioCuco", "RelogioBolso"}
+# ---- as seis lojas de 27/12 (LojasNovasKit.py e Loja*.py): o marco no telhado e o item no pedestal, e o vidro da lâmpada, que deixa ver a luz dentro
+FLOATS |= {"TelhadoPetShop", "TelhadoSurf", "TelhadoFosseis", "TelhadoTenis", "TelhadoAntiquario", "TelhadoCambio",
+           "Coleira", "AquarioBravo", "OssoOuro", "PeDePato", "PranchaTubarao", "ConchaPerola", "DenteDino", "OvoRachado", "CranioCristal",
+           "CadarcoNeon", "TenisFoguete", "TenisDiamante", "VasoRachado", "QuadroCapivara", "CoroaRei", "Cofrinho", "BarraOuro", "MoedaGigante"}
+SEE_THROUGH |= {"Globo"}
+# ---- fim das seis lojas de 27/12
 # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, vistos da rua, de baixo para cima
 FLOATS |= {"LetreiroPastelaria", "LetreiroQuiosque", "LetreiroPosto", "LetreiroEletronicos", "LetreiroJoalheria"}
 # o Banco Cofrão (Cofrao.py): o porco fica no telhado e o nome no frontão, vistos de baixo; o prédio e a praça têm a origem na soleira e o
@@ -100,13 +106,6 @@ FLOATS |= {"PomboCorreio", "PacPao", "PacSapato", "PacBiscoito", "PacSorvete", "
 FLOATS |= {"SacoMaoLeve", "SacoFumaca", "SacoPantufa", "NotasMaoLeve", "LequeFumaca", "PizzaPantufa"}
 # ---- os bichos com juntas (Bichos.py): voam, pulam, levantam a pata, e o pedaço que um giro descobre não pode faltar
 FLOATS |= {"BicPombo", "BicCaranguejo", "BicCao", "BicGato", "BicGaivota", "BicGolfinho", "BicPeixe"}
-# ---- as seis lojas novas (LojasNovasKit.py; Loja*.py): o marco em cima do telhado, com pedaço pendurado na frente, e o item que gira no pedestal.
-# O Globo é o vidro das luminárias delas (a âncora deixa transparente): a lâmpada acesa aparece lá dentro
-FLOATS |= {"TelhadoPetShop", "TelhadoSurf", "TelhadoFosseis", "TelhadoTenis", "TelhadoAntiquario", "TelhadoCambio",
-           "Coleira", "AquarioBravo", "OssoOuro", "PeDePato", "PranchaTubarao", "ConchaPerola", "DenteDino", "OvoRachado", "CranioCristal",
-           "CadarcoNeon", "TenisFoguete", "TenisDiamante", "VasoRachado", "QuadroCapivara", "CoroaRei", "Cofrinho", "BarraOuro", "MoedaGigante"}
-SEE_THROUGH |= {"Globo"}
-# ---- fim das seis lojas novas
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O
