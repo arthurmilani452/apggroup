@@ -190,9 +190,12 @@ def sneaker(m, who, s, main, sole, w, back, front, high, wheels=False, around_it
     # o cadarço aceso não cabe na conta: a língua, na cor da sola, sai do cano
     tongue = [(x, 0.5, front + 0.62 * d), (x, 0.72, back - 0.98 * d), (x, high + 0.1, back - 0.98 * d)]
     m.tube(foot + "Sola", sole, tongue, [0.1, 0.13, 0.1], segments=4, cap_rings=1)
-    if wheels:  # as rodinhas do patins, só desenhadas
-        for u in (-0.62, 0.0, 0.62):
-            patch(m, foot + "Sola", sole, oval(z + u * d, 0.1, 0.11, 0.1, 7), 0.06, where=lambda zz, y, g=0.0: Vector((x + s * (1.06 * w + g), y, zz)), rings=1, edge=-0.09, middle=(x, 0.1, z))
+    if wheels:  # as rodinhas do patins, duas de cada lado de fora, coladas na sola
+        def side(along, y, g=0.0):
+            _, bw, bd, cx, cz, n = base.at(y)
+            return Vector((cx + s * (bw * (1 - min(0.98, abs(along - cz) / bd) ** n) ** (1 / n) + g), y, along))
+        for u in (-0.5, 0.5):
+            patch(m, foot + "Tenis", main, oval(z + u * d, 0.13, 0.13, 0.125, 8), 0.07, where=side, rings=1, edge=-0.015, middle=(x, 0.13, z))
 
 
 def pixel(m, who):
@@ -270,18 +273,22 @@ def bateria(m, who):
     """O largo: o gorro com antena, a bochecha, a pilha gigante atravessada nas costas, o salgadinho no cinto e o joystick no fio."""
     skin, blush, hair, orange = lp.rgb(166, 108, 74), lp.rgb(204, 116, 88), lp.rgb(48, 34, 36), lp.rgb(255, 128, 36)
     m.hat |= {"HeadGorro2", "HeadLuz2"}
-    # o gorro, com a barra dobrada, e a antena que ficou torta
+    # o gorro de lã, redondo, com a barra dobrada abraçando a testa, e a antena que ficou torta
     line = (47, 51, 62, 80, 86)
-    shell(m, "HeadGorro", TEAL, line, 0.1, segments=12, rows=2, tuck=-0.02, top=0.3, soft=False)
-    cuff = []
-    for k in range(12):
-        turn = 360 * k / 12
-        p = skull(turn, around(line, turn) - 1, 0.1)
-        cuff.append((p, Vector((p.x, 0, p.z)).normalized(), UP))
-    hem(m, "HeadGorro", TEAL, cuff, [(-0.06, -0.15), (0.12, -0.02), (-0.1, 0.17)])
-    tip = [Vector((0.1, HEAD_Y + 1.0, 0.05)), Vector((0.16, HEAD_Y + 1.42, 0.05)), Vector((0.36, HEAD_Y + 1.8, 0.08))]
+
+    def beanie(bm):
+        turns = [360 * k / 12 for k in range(12)]
+        rows = [[bm.verts.new(skull(t, (around(line, t) + a) * k, g)) for t in turns] for a, k, g in ((-20, 0.52, 0.19), (-20, 1, 0.12), (-17, 1, 0.18), (1, 1, 0.16), (6, 1, -0.02))]
+        top = bm.verts.new(skull(0, 0, 0.24))
+        for i in range(12):
+            j = (i + 1) % 12
+            bm.faces.new((top, rows[0][i], rows[0][j]))
+            for a, b in zip(rows, rows[1:]):
+                bm.faces.new((a[i], b[i], b[j], a[j]))
+    add_open(m, "HeadGorro", TEAL, beanie, middle=(0, HEAD_Y, 0))
+    tip = [Vector((0.1, HEAD_Y + 0.92, 0.05)), Vector((0.16, HEAD_Y + 1.36, 0.05)), Vector((0.36, HEAD_Y + 1.74, 0.08))]
     m.sweep("HeadGorro", TEAL, tip, 0.05, segments=3)
-    m.sphere("HeadLuz", LIME, 0.17, tuple(tip[-1]), segments=6, rings=4)
+    m.sphere("HeadLuz", LIME, 0.18, tuple(tip[-1]), segments=6, rings=4)
     # por baixo do gorro, careca com um cachinho; e o cavanhaque
     m.tube("HeadCabelo", hair, [skull(0, 4, 0.0), Vector((0.06, HEAD_Y + 0.96, -0.06)), Vector((-0.06, HEAD_Y + 1.02, -0.02))], [0.06, 0.05, 0.02], segments=4, cap_rings=1)
     patch(m, "HeadCabelo", hair, oval(0, -0.7, 0.16, 0.08, 7), 0.09, rings=1)
@@ -483,8 +490,8 @@ def jarbas(m, who):
     patch(m, "HeadBoca", MOUTH, oval(0.02, -0.49, 0.12, 0.055, 7), 0.03, rings=1, edge=-0.01)
     body = who.loft(TORSO)
     livery(m, body, 2.6, (4.18, 0.36, 0.33), (0.2, 0.36), 3.98)
-    skirt = Loft([(1.0, 0.86, 0.86, 0, 0.2), (1.8, 0.7, 0.66, 0, 0.1), (2.5, 0.54, 0.42, 0, 0), (2.7, 0.42, 0.3, 0, 0)], 2.2)
-    tails(m, skirt, (72, 98, 126, 152, 177), lambda t: 2.3 - 1.42 * smooth01((t - 66) / 88) + 0.12 * smooth01((t - 160) / 20), 2.68)
+    skirt = Loft([(1.0, 0.86, 0.86, 0, 0.2), (1.8, 0.7, 0.66, 0, 0.1), (2.5, 0.575, 0.44, 0, 0.01, 2.5), (2.7, 0.5, 0.375, 0, 0, 2.5), (2.86, 0.43, 0.31, 0, 0, 2.5)], 2.2)
+    tails(m, skirt, (72, 98, 126, 152, 177), lambda t: 2.3 - 1.42 * smooth01((t - 66) / 88) + 0.12 * smooth01((t - 160) / 20), 2.86)
     buckles(m, who)
     # a bandeja, na ponta dos dedos, e a taça grudada nela
     tray = NaMao(m, who, (1, 1.42, 0), (180, 0, 0))
@@ -537,8 +544,8 @@ def armario(m, who):
     add_open(m, "TorsoColete", CREAM, hole, middle=(0, 3.0, 0))
     for y in (2.82, 3.36):
         m.sweep("TorsoGalao", GOLD, [body.face(-0.34, y - 0.06, 0.04, 1), body.face(0.34, y + 0.06, 0.04, 1)], 0.032, segments=3)
-    skirt = Loft([(1.1, 1.0, 0.84, 0, 0.16), (1.7, 0.86, 0.7, 0, 0.08), (2.4, 0.7, 0.54, 0, 0)], 2.3)
-    tails(m, skirt, (80, 112, 146, 176), lambda t: 1.9 - 0.72 * smooth01((t - 74) / 80), 2.42)
+    skirt = Loft([(1.1, 1.0, 0.84, 0, 0.16), (1.7, 0.92, 0.76, 0, 0.08), (2.24, 0.93, 0.66, 0, 0.01, 2.6), (2.5, 0.8, 0.59, 0, 0, 2.6), (2.76, 0.68, 0.5, 0, 0, 2.6)], 2.3)
+    tails(m, skirt, (80, 112, 146, 176), lambda t: 1.9 - 0.72 * smooth01((t - 74) / 80), 2.76)
     buckles(m, who)
     # o castiçal de três velas
     lamp = NaMao(m, who)
@@ -562,7 +569,7 @@ def duquesa(m, who):
     for y, x, r, h in ((0.92, 0.02, 0.62, 0.62), (1.42, -0.05, 0.5, 0.56), (1.86, 0.05, 0.36, 0.46)):
         m.lathe("HeadPeruca", WIG, [(0.0, -h * 0.55), (r * 0.8, -h * 0.4), (r, 0), (r * 0.72, h * 0.42), (0, h * 0.56)], (x, HEAD_Y + y, 0.1), (0, 0, -14 * x), segments=8)
     for s in (-1, 1):  # o cacho comprido, que balança atrás do ombro
-        lock(m, "HeadPeruca", WIG, [skull(s * 128, 96, 0.1), skull(s * 128, 122, 0.3), Vector((s * 0.52, HEAD_Y - 1.22, 0.62))], [0.17, 0.2, 0.06], 5)
+        lock(m, "HeadPeruca", WIG, [skull(s * 128, 96, 0.1), skull(s * 128, 122, 0.3), Vector((s * 0.5, HEAD_Y - 1.2, 0.6))], [0.14, 0.2, 0.15], 5)
     pin = lp.place((0.26, HEAD_Y + 1.36, -0.42), (74, 0, -18))
     m.add("HeadJoia", gem, lp.shape_lathe, pin, profile=[(0, -0.2), (0.24, 0.0), (0.15, 0.12), (0, 0.12)], segments=7)
     m.add("HeadOuro", GOLD, lp.shape_lathe, pin, profile=[(0.24, -0.06), (0.3, 0.0), (0.24, 0.05)], segments=7)
