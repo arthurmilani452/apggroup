@@ -205,6 +205,29 @@ return function(t)
 	t.eq(#w.calls, 2, "sem pedir de novo")
 	clean(w, "a festa")
 
+	-- cada figurinha do cartão só existe na tela quando chega a vez dela: esperando, com tamanho zero, o contorno ainda seria um pontinho
+	for _, still in { false, true } do
+		w = new()
+		w.player:SetAttribute("LessMotion", still)
+		state(w)
+		w.Fx.Party(news(CLOSED).album)
+		local names = { "Prize" }
+		for _, trophy in w.Album.Page("Padaria").Items do
+			table.insert(names, trophy.Item)
+		end
+		local function shown(): number
+			local count = 0
+			for _, name in names do
+				count += if w.find(name, party(w)).Visible then 1 else 0
+			end
+			return count
+		end
+		t.eq(shown(), if still then 4 else 0, "no começo (menos movimento: " .. tostring(still) .. ")")
+		w.run(0.6)
+		t.eq(shown(), 4, "na vez delas, as três e o prêmio")
+		clean(w, "a vez de cada figurinha")
+	end
+
 	-- sem tocar, sai sozinha; o prêmio continua no álbum (o selo do MENU é do State)
 	w = new()
 	state(w)
