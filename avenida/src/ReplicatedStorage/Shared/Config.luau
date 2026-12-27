@@ -1688,13 +1688,13 @@ Config.UI = {
 		},
 		NameColors = { "#4CC8F0", "#FF7A5C", "#35C27A", "#9A6BFF", "#FF7FB8" },
 	},
-	-- PRESENTES (GiftPanel): o armário do correio, com um nicho por presente: seis por fileira, três com o celular em pé. Art: a embalagem, em partes da
-	-- largura do nicho; Sill: o tabuleiro onde ela fica em pé (na peça de 160 x 190, o Toy); Hop e HopTime: o pulinho da que está pronta; Colors: a
-	-- tinta de dentro de cada nicho (Ready: a do pronto; Taken: a do que já foi)
+	-- PRESENTES (GiftPanel): o balcão do pombo-correio, com um cartão por presente: seis por fileira, três com o celular em pé. Tones: a cor de cada um, que
+	-- esquenta com o tempo (o último é dourado). Foot: quanto o tempo, a barra ou o PEGAR ocupam no pé (no cartão de 150 de largura); Drop: quanto eles passam
+	-- do cartão; Art: a embalagem, em partes da largura; Hop e HopTime: o pulinho da que está pronta; Bird: o pombo pousado na faixa
 	Gifts = {
-		W = 1000, H = 640, TallH = 1190, NarrowW = 800, Cols = 6, TallCols = 3, Gap = 3, FootH = 88, FootGap = 8, Art = 0.9, Sill = 38, Mark = 27, Chip = 34, ChipText = 27,
-		Hop = 11, HopTime = 0.36, Ready = "#FFD23D", Taken = "#8A7F9E", GoW = 120, GoH = 56, Face = 84,
-		Colors = { "#4FA8D8", "#4BC48C", "#FF7A5C", "#9B6BFF", "#3FBFA7", "#5B7CFF", "#FF7FB8", "#FF8F3F", "#4CC8F0", "#8E6BE8", "#E2485A", "#A3244F" },
+		W = 1040, H = 624, TallH = 1210, NarrowW = 800, Cols = 6, TallCols = 3, Gap = 12, FootH = 84, FootGap = 12, Art = 0.9, Foot = 42, Drop = 12, Mark = 27, Chip = 34, ChipText = 27,
+		Hop = 11, HopTime = 0.36, GoW = 128, GoH = 56, Face = 84, Bird = { Size = 104, X = 176, Y = 65, Drop = 46 },
+		Tones = { "Comum", "Comum", "Dinheiro", "Dinheiro", "Raro", "Raro", "Epico", "Epico", "Evento", "Evento", "Lendario", "Lendario" },
 	},
 	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,

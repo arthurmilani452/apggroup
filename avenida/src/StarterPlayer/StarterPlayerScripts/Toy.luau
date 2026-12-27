@@ -260,7 +260,7 @@ end
 -- pegou o prêmio: as moedas saem de `from` e voam até o dinheiro da pessoa, que dá um pulinho. Só enfeite: o dinheiro de verdade é o servidor que dá
 function Toy.Coins(from: GuiObject, count: number?)
 	local player = Players.LocalPlayer
-	local gui = player and player:FindFirstChildOfClass("PlayerGui")
+	local gui = player and player:FindFirstChild("PlayerGui")
 	local hud = gui and gui:FindFirstChild("AvenidaHud")
 	local wallet = hud and hud:FindFirstChild("Wallet", true)
 	if not gui or not wallet or not wallet:IsA("GuiObject") or UI.lessMotion() then
