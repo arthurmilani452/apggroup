@@ -2556,10 +2556,10 @@ Config.FX.TreadmillMenu = {
 	W = 6, H = 4.7, Ears = 1, Cols = 1.92, Rows = 2.16, Lift = 0.16, R = 0.86, Front = 0.34,
 	-- o tamanho na tela de quem corre com a câmera de sempre (Eye: atrás dele, sem mexer): Finger = o botão nunca fica menor que isto no toque (px); Want =
 	-- que parte da altura da tela ele quer ter (no toque, no mouse, no celular em pé), de Px[1] a Px[2]; Gap = a folga até os botões da tela
-	Eye = { X = 0.4, Y = 5.3, Far = 12.5, Pitch = 17, Fov = 70 }, Finger = 44.5, Want = { Touch = 0.125, Mouse = 0.1, Tall = 0.065 }, Px = { 46, 112 }, Gap = 4,
+	Eye = { X = 0.4, Y = 5.3, Far = 12.5, Pitch = 17, Fov = 70 }, Finger = 44.5, Want = { Touch = 0.125, Mouse = 0.1, Tall = 0.065 }, Px = { 46, 112 }, Gap = 3,
 	-- o lugar: na grama, logo depois do palco (Ring studs do meio dele, que fica em Middle), a mais de Inner da linha de quem corre (as esteiras vão até
 	-- 4,5); quanto mais estreita a tela, mais para longe ele vai (Deep: o normal e, se o dedo pedir, o máximo), e nunca menor que a escala Least. Ground = o chão; Foot = até onde a placa desce
-	Middle = -2.5, Ring = 10.7, Inner = 4.9, Deep = { 14, 20 }, Least = 0.9, Ground = -0.7, Foot = 1.5,
+	Middle = -2.5, Ring = 10.7, Inner = 4.6, Deep = { 14, 21 }, Least = 0.9, Ground = -0.7, Foot = 1.5,
 	-- a placa é deitada para trás Tilt graus, em cima de um poste em pé que passa Back studs atrás do meio dela e desce Pole (o que sobra fica na terra)
 	Tilt = 17, Back = 0.8, Pole = 6.4,
 	-- onde ele fica para quem passa (e para o dono fora da esteira, com o celular em pé)
