@@ -104307,5 +104307,361 @@
   },
   "drawn": 584,
   "script": "LojaPetShop.py"
+ },
+ {
+  "name": "AtdPetShop",
+  "triangles": 1470,
+  "limit": 1500,
+  "parts": [
+   "HandLLuva_FC7A9C",
+   "HandREscova_C68046",
+   "HandREspuma_ECF8FF",
+   "HandRLuva_FC7A9C",
+   "HeadBicoFom_FC8D2F",
+   "HeadBico_FF8A2C",
+   "HeadBoca_681C2C",
+   "HeadCabelo_3A2A2E",
+   "HeadEspuma_ECF8FF",
+   "HeadLingua_F4546E",
+   "HeadNariz_F08068",
+   "HeadOlho_FCFAF4",
+   "HeadOlho_FFFEF8",
+   "HeadPato_FFD03C",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_E4A072",
+   "HeadPupila_16121A",
+   "HipAvental_FFD03C",
+   "Pivot",
+   "RootGotas_96DEF6",
+   "TorsoAvental_FFD03C",
+   "TorsoEspuma_ECF8FF",
+   "TorsoPata_704830"
+  ],
+  "part_centers": {
+   "HandLLuva_FC7A9C": [
+    -0.97,
+    1.766,
+    0.016
+   ],
+   "HandREscova_C68046": [
+    1.0,
+    1.635,
+    -0.483
+   ],
+   "HandREspuma_ECF8FF": [
+    0.99,
+    1.392,
+    -1.0
+   ],
+   "HandRLuva_FC7A9C": [
+    0.97,
+    1.766,
+    0.016
+   ],
+   "HeadBicoFom_FC8D2F": [
+    0.078,
+    5.992,
+    -0.403
+   ],
+   "HeadBico_FF8A2C": [
+    0.078,
+    6.019,
+    -0.385
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.785,
+    -0.604
+   ],
+   "HeadCabelo_3A2A2E": [
+    0.0,
+    5.035,
+    0.016
+   ],
+   "HeadEspuma_ECF8FF": [
+    0.024,
+    4.339,
+    -0.057
+   ],
+   "HeadLingua_F4546E": [
+    0.205,
+    3.689,
+    -0.67
+   ],
+   "HeadNariz_F08068": [
+    0.0,
+    4.07,
+    -0.629
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.25,
+    -0.734
+   ],
+   "HeadOlho_FFFEF8": [
+    0.058,
+    5.021,
+    -0.479
+   ],
+   "HeadPato_FFD03C": [
+    -0.014,
+    5.803,
+    0.229
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.001,
+    4.249,
+    -0.808
+   ],
+   "HeadPisca_E4A072": [
+    0.007,
+    4.25,
+    -0.748
+   ],
+   "HeadPupila_16121A": [
+    0.0,
+    4.27,
+    -0.855
+   ],
+   "HipAvental_FFD03C": [
+    0.0,
+    1.78,
+    -0.357
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RootGotas_96DEF6": [
+    -0.114,
+    4.516,
+    -0.005
+   ],
+   "TorsoAvental_FFD03C": [
+    0.0,
+    2.832,
+    -0.152
+   ],
+   "TorsoEspuma_ECF8FF": [
+    0.011,
+    3.292,
+    -0.032
+   ],
+   "TorsoPata_704830": [
+    0.0,
+    2.768,
+    -0.531
+   ]
+  },
+  "min": [
+   -1.765,
+   -0.05,
+   -1.776
+  ],
+  "max": [
+   1.537,
+   6.363,
+   1.765
+  ],
+  "center": [
+   -0.114,
+   3.156,
+   -0.005
+  ],
+  "size": [
+   3.302,
+   6.413,
+   3.541
+  ],
+  "longest": 6.413,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1470,
+  "script": "AtendentesNovos.py"
+ },
+ {
+  "name": "AtdSurf",
+  "triangles": 1310,
+  "limit": 1500,
+  "parts": [
+   "HandLDedos_CC724A",
+   "HandRDedos_CC724A",
+   "HandRPapel_60CCCE",
+   "HandRParafina_FF92B2",
+   "HeadBoca_681C2C",
+   "HeadCabelo_ECB854",
+   "HeadEstrela_FF6C50",
+   "HeadMarca_FCCCA6",
+   "HeadMecha_FFE49C",
+   "HeadOculos_282434",
+   "HeadOlho_FCFAF4",
+   "HeadOlho_FFFEF8",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FACEA8",
+   "HeadProtetor_F0F8FF",
+   "HeadPupila_16121A",
+   "Pivot",
+   "RootRespingo_96DEF6",
+   "TorsoColar_F0F8FF",
+   "TorsoFlor_FFD65C",
+   "TorsoMiolo_FF6C50"
+  ],
+  "part_centers": {
+   "HandLDedos_CC724A": [
+    -0.985,
+    1.579,
+    -0.02
+   ],
+   "HandRDedos_CC724A": [
+    0.985,
+    1.579,
+    0.0
+   ],
+   "HandRPapel_60CCCE": [
+    0.99,
+    1.66,
+    -0.018
+   ],
+   "HandRParafina_FF92B2": [
+    0.99,
+    1.66,
+    -0.286
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.775,
+    -0.596
+   ],
+   "HeadCabelo_ECB854": [
+    -0.015,
+    3.859,
+    0.166
+   ],
+   "HeadEstrela_FF6C50": [
+    0.846,
+    4.619,
+    -0.366
+   ],
+   "HeadMarca_FCCCA6": [
+    0.0,
+    4.24,
+    -0.403
+   ],
+   "HeadMecha_FFE49C": [
+    -0.028,
+    3.769,
+    0.284
+   ],
+   "HeadOculos_282434": [
+    0.0,
+    5.151,
+    -0.373
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.23,
+    -0.728
+   ],
+   "HeadOlho_FFFEF8": [
+    0.0,
+    3.835,
+    -0.657
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.006,
+    4.255,
+    -0.85
+   ],
+   "HeadPisca_FACEA8": [
+    0.0,
+    4.231,
+    -0.734
+   ],
+   "HeadProtetor_F0F8FF": [
+    0.006,
+    4.07,
+    -0.665
+   ],
+   "HeadPupila_16121A": [
+    0.0,
+    4.23,
+    -0.837
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RootRespingo_96DEF6": [
+    0.0,
+    3.214,
+    -1.359
+   ],
+   "TorsoColar_F0F8FF": [
+    0.0,
+    3.204,
+    -0.326
+   ],
+   "TorsoFlor_FFD65C": [
+    0.013,
+    2.755,
+    -0.337
+   ],
+   "TorsoMiolo_FF6C50": [
+    0.044,
+    2.765,
+    -0.407
+   ]
+  },
+  "min": [
+   -1.54,
+   -0.05,
+   -1.737
+  ],
+  "max": [
+   1.484,
+   5.372,
+   1.292
+  ],
+  "center": [
+   -0.028,
+   2.661,
+   -0.222
+  ],
+  "size": [
+   3.024,
+   5.422,
+   3.029
+  ],
+  "longest": 5.422,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1310,
+  "script": "AtendentesNovos.py"
  }
 ]

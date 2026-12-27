@@ -207,14 +207,14 @@ def parafina():
     shut(m, pale, on, 0.28, 0.03, 0.19, 0.215, HAPPY)
     for s in (-1, 1):  # a pálpebra pesada (some no susto)
         lid = [(s * 0.28 + 0.215 * math.cos(a), 0.05 + 0.225 * math.sin(a)) for a in (math.pi * k / 6 for k in range(7))]
-        patch(m, "HeadPreguica", near(pale, 2), lid, 0.05, where=on[s], rings=1, edge=0.02, middle=tuple(on[s](s * 0.28, 0.05, -0.3)))
+        patch(m, "HeadPreguica", near(pale, 5), lid, 0.05, where=on[s], rings=1, edge=0.02, middle=tuple(on[s](s * 0.28, 0.05, -0.3)))
         lock(m, "HeadCabelo", blond, [face(s * 0.12, 0.36, 0.05), face(s * 0.3, 0.42, 0.07), face(s * 0.5, 0.33, 0.04)], [0.03, 0.055, 0.025], 3)
         patch(m, "HeadProtetor", zinc, oval(s * 0.4, -0.2, 0.17, 0.07, 7, s * 10), 0.035, rings=1, edge=0.0)
     nose = face(0, -0.13)
     m.sphere("HeadProtetor", zinc, 0.17, (0, nose.y, nose.z - 0.07), scale=(1.12, 0.92, 1.0), segments=7, rings=4)
     patch(m, "HeadBoca", MOUTH, smile(0, -0.38, 0.27, 0.06, 0.15, 6), 0.05, rings=1, edge=0.014)
     patch(m, "HeadOlho", white, [(-0.21, -0.4), (0.21, -0.4), (0.24, -0.33), (-0.24, -0.33)], 0.075, rings=1, edge=0.05)
-    lock(m, "HeadCabelo", blond, [face(0, -0.62, 0.02), face(0.01, -0.76, 0.06), at(0.03, -0.98, -0.52)], [0.09, 0.1, 0.03], 4)  # o cavanhaque
+    lock(m, "HeadCabelo", blond, [face(0, -0.62, 0.02), face(0.01, -0.74, 0.07), at(0.04, -0.9, -0.62)], [0.1, 0.12, 0.04], 4)  # o cavanhaque
     # o colar de concha, com o dente de tubarão, e a camiseta de hibisco
     body = who.loft(TORSO)
     for turn in (-72, -48, -24, 24, 48, 72):
@@ -223,13 +223,14 @@ def parafina():
     p = body.face(0, 3.14 * who.tall, 0.06)
     m.lathe("TorsoColar", zinc, [(0.0, -0.17), (0.1, 0.1), (0.0, 0.14)], (p.x, p.y, p.z), segments=4)
     for x, y, r, spin in ((-0.4, 2.98, 0.27, 10), (0.36, 2.66, 0.3, 40), (-0.3, 2.34, 0.22, 25), (0.5, 3.2, 0.16, 0)):
-        petals = [(x * who.wide + r * f * math.cos(a), y * who.tall + r * f * math.sin(a)) for a, f in ((math.radians(spin + 36 * k), 1.0 if k % 2 == 0 else 0.5) for k in range(10))]
+        petals = [(x * who.wide + r * f * math.cos(a), y * who.tall + r * f * math.sin(a)) for a, f in ((math.radians(spin + 24 * k), (0.42, 1.0, 1.0)[k % 3]) for k in range(15))]
         patch(m, "TorsoFlor", lp.rgb(255, 214, 92), petals, 0.03, where=body.face, rings=1, edge=0.012)
         patch(m, "TorsoMiolo", coral, oval(x * who.wide, y * who.tall, r * 0.24, r * 0.24, 5), 0.05, where=body.face, rings=1, edge=0.035)
     # a barra de parafina, com a dentada e o papel, e o hang loose
     tool = held(who, 1)
-    m.add("HandRParafina", pink, lp.shape_box, tool @ lp.place((0, 0.32, 0)), size=(0.4, 1.0, 0.56), bevel=0.09, segments=1)
-    m.add("HandRPapel", lp.rgb(96, 204, 206), lp.shape_box, tool @ lp.place((0, 0.02, 0)), size=(0.46, 0.46, 0.62))
+    bite = [(-0.28, 0.1), (0.28, 0.1), (0.28, 0.74), (0.15, 0.74), (0.13, 0.92), (-0.02, 0.92), (-0.05, 1.1), (-0.28, 1.14)]
+    m.add("HandRParafina", pink, lp.shape_slab, tool, outline=bite, depth=0.4, bevel=0.05, segments=1)
+    m.add("HandRPapel", lp.rgb(96, 204, 206), lp.shape_box, tool @ lp.place((0, 0.34, 0)), size=(0.47, 0.48, 0.63))
     fist(m, who, lp.rgb(*skin), 1, 1.66, 2)
     fist(m, who, lp.rgb(*skin), -1, 1.66, 2)
     hand = who.at(-0.99, 1.66, 0)
@@ -237,10 +238,11 @@ def parafina():
         m.tube("HandLDedos", lp.rgb(*skin), [hand + Vector((0, -0.04, z * 0.14)), hand + Vector(tip)], [0.1, 0.07], segments=5, cap_rings=1)
     # o respingo do quase tombo: uma coroa de pingos na frente dele, que cresce do balcão
     mid = Vector((0.0, 3.5, -1.1))
-    for k in range(9):
-        a = math.radians(-80 + 20 * k)
-        way = Vector((math.sin(a), (0.75, 0.35)[k % 2], -0.5 * math.cos(a)))
-        m.add("RootRespingo", lp.rgb(150, 222, 246), lp.shape_lathe, lp.place(tuple(mid + way * (1.25 + 0.25 * (k % 2)))) @ aim(way), profile=[(0, -0.28), (0.13, 0.07), (0, 0.2)], segments=3)
+    for k in range(8):
+        a = math.radians(-84 + 24 * k)
+        way = Vector((math.sin(a), (0.8, 0.4)[k % 2], -0.5 * math.cos(a)))
+        drop = [(0, -0.34), (0.14, 0.03), (0, 0.19)] if k % 2 else [(0, -0.26), (0.11, 0.02), (0, 0.15)]
+        m.add("RootRespingo", lp.rgb(150, 222, 246), lp.shape_lathe, lp.place(tuple(mid + way * (1.2 + 0.3 * (k % 2)))) @ aim(way), profile=drop, segments=5)
     return who.settle(m)
 
 
