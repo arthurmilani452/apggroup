@@ -70,6 +70,7 @@ table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a ca
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
 table.insert(SYSTEMS, "Gfx") -- a lembrança dos gráficos leves de cada aparelho (quem mede é a tela)
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
+table.insert(SYSTEMS, "Rides") -- os veículos que as taças da corrida abrem: a Race dá as taças, e o Escape pergunta a ele de quem é a tecla do skate
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])

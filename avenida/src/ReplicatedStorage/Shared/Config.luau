@@ -3625,6 +3625,13 @@ Config.Models = {
 	VaralRoupa = 100182867410490,
 	Vaso = 136233491867641,
 	VasoFinanceiro = 125740839573031,
+	VeicBicicleta = 0,
+	VeicCaixa = 0,
+	VeicCapivara = 0,
+	VeicCarrinho = 0,
+	VeicHoverboard = 0,
+	VeicPatinete = 0,
+	VeicRolima = 0,
 	VelaGarrafa = 92865915353068,
 	Veleiro = 137654462642565,
 	VenEletronicos = 99279466316445,
@@ -6642,5 +6649,31 @@ Config.CofraoPig = {
 	Ears = { Time = 0.8, Flaps = 2, Angle = 14 },
 }
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------
+
+-- >>> VEÍCULOS DA CORRIDA (ramo pacote28-veiculos) -----------------------------------------------------------------------------------------------
+-- Cada corrida dá TAÇAS (Cups: chegou, pódio, primeiro) e as taças abrem veículos (List: quantas pede, quanto soma na velocidade base e o modelo do
+-- art/blender/Veiculos.py). As contas no Shared/RideRules; Game/Rides manda; RideFX (o andar), RideScene (a cena de quem abriu) e RidePanel (a garagem)
+-- são a tela. Só andam sem o malote, na rua, e todos somam menos que o skate (Config.Escape.Skate.Bonus), que continua valendo com ele nas costas.
+-- FallTime = depois de um golpe, quanto até poder subir de novo (s); Scene = a cena do veículo novo, depois do pódio (s); Rate = pedidos ao remoto por segundo
+Config.Rides = {
+	On = true, -- false: nem taça nem veículo (o skate continua como sempre)
+	Cups = { Finish = 1, Podium = 2, First = 3 },
+	Order = { "Bicicleta", "Patinete", "Rolima", "Hoverboard", "Carrinho", "Capivara" }, -- do primeiro ao sonho
+	List = {
+		Bicicleta = { Cups = 1, Bonus = 4, Model = "VeicBicicleta" },
+		Patinete = { Cups = 3, Bonus = 4.8, Model = "VeicPatinete" },
+		Rolima = { Cups = 7, Bonus = 5.6, Model = "VeicRolima" },
+		Hoverboard = { Cups = 12, Bonus = 6.4, Model = "VeicHoverboard" },
+		Carrinho = { Cups = 20, Bonus = 7.2, Model = "VeicCarrinho" },
+		Capivara = { Cups = 30, Bonus = 8, Model = "VeicCapivara" },
+	} :: { [string]: { Cups: number, Bonus: number, Model: string } },
+	FallTime = 3,
+	-- os veículos são desenhados para o boneco padrão, com a raiz a Feet studs do chão; para os outros, do tamanho deles (de Fit[1] a Fit[2] vezes)
+	Feet = 3.1924, Fit = { 0.8, 1.35 },
+	Scene = { Time = 3 },
+	Rate = 4,
+	Event = "veiculo", -- no Analytics, quando abre (campo: ride)
+}
+-- <<< VEÍCULOS DA CORRIDA ------------------------------------------------------------------------------------------------------------------------
 
 return Config

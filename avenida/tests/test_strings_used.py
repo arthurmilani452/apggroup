@@ -251,6 +251,13 @@ def shelves():
     return [str(n) for n in range(1, len(prize.split(",")) + 1)]
 
 
+def rides():
+    """Os veículos da corrida (Config.Rides.Order)."""
+    ids = re.findall(r'"(\w+)"', re.search(r"\bOrder = \{([^}]*)\}", _config_block("Rides")).group(1))
+    assert len(ids) == 6, "Config.Rides.Order mudou de forma"
+    return ids
+
+
 def prefix_rules():
     weapons = config_ids("Weapons", True)
     shops = config_ids("Shops", True) + config_ids("SmallShops", True)
@@ -333,6 +340,10 @@ def prefix_rules():
         "MARK_AT_": mark_ids("Doors"),
         "MARK_STYLE_": mark_ids("Styles"),
         "MARK_DEED_": mark_ids("Styles"),
+        # os veículos da corrida: o nome (o skate é mais um da garagem), "para o quê" faltam as taças e a dica da primeira vez
+        "RIDE_": rides() + ["Skate"],
+        "RIDE_TO_": rides(),
+        "RIDE_ON_": rides(),
     }
 
 
