@@ -22,7 +22,7 @@ from test_natal_tela import BAR, TUBE  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 CLIENT = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
 # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
-MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14), "BicCao": ("Bichos", 1500, 14)}
+MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14), "BicCao": ("Bichos", 1500, 14), "BicGato": ("Bichos", 1400, 14)}
 # bicho: (o modelo de hoje, as maiores poses: a lista de [estado, t, speed], um por cima do outro)
 WALK = [["Walk", 0.06, 0]]
 KINDS = {
@@ -37,12 +37,17 @@ KINDS = {
         "anda1": [["Walk", 0.1, 1]], "anda2": [["Walk", 0.6, 1]], "trota1": [["Trot", 0.05, 1]], "trota2": [["Trot", 0.3, 1]], "trota3": [["Trot", 0.7, 1]], "corre1": [["Trot", 0.1, 2]],
         "corre2": [["Trot", 0.4, 2]], "corre3": [["Trot", 0.75, 2]], "sentando": [["Sit", 0.1, 0.5]], "senta": [["Sit", 0.1, 1]], "hein": [["Sit", 4.9, 1]],
         "coca1": [["Sit", 0.2, 1], ["Scratch", 0.5, 1]], "coca2": [["Sit", 0.2, 1], ["Scratch", 0.54, 1]]}),
+    "Gato": ("Gato", {
+        "anda1": [["Walk", 0.12, 1]], "anda2": [["Walk", 0.62, 1]], "trota1": [["Trot", 0.05, 1]], "trota2": [["Trot", 0.3, 1]], "trota3": [["Trot", 0.55, 1]], "corre1": [["Trot", 0.15, 2]],
+        "corre2": [["Trot", 0.42, 2]], "corre3": [["Trot", 0.7, 2]], "sentando": [["Sit", 0.8, 0.5]], "senta": [["Sit", 0.8, 1]], "lambe": [["Sit", 0.8, 1], ["Lick", 0.3, 1]],
+        "lava1": [["Sit", 0.8, 1], ["Lick", 0.62, 1]], "lava2": [["Sit", 0.8, 1], ["Lick", 0.72, 1]]}),
 }
 SEA = {"Gaivota", "Golfinho", "Peixe"}  # estes não pisam no chão
 AIR = {"Fly", "Glide"}  # nestes estados ele está no ar: a asa pode descer mais que o pé
 # a peça e as cores em que o gorro assenta (o do caranguejo vai num olho só)
-HEADS = {"Pombo": ("Cabeca", ["44528A"]), "Caranguejo": ("Corpo", ["EE4B2E"]), "Cachorro": ("Cabeca", ["FFF1DA", "55352B"])}
+HEADS = {"Pombo": ("Cabeca", ["44528A"]), "Caranguejo": ("Corpo", ["EE4B2E"]), "Cachorro": ("Cabeca", ["FFF1DA", "55352B"]), "Gato": ("Cabeca", ["353349"])}
 FLOCKS = {"Pombo", "Caranguejo"}  # os que vêm em bando não pesam mais que os de hoje
+LEGS = {"Gato": ("Corpo", "Pata")}  # as pernas de uma peça só: (de onde saem, o começo do rótulo delas)
 
 
 def bichos():
@@ -140,6 +145,7 @@ def test_feet_on_the_ground(kind, game):
 @pytest.mark.parametrize("kind", sorted(KINDS))
 def test_no_hole_in_the_real_poses(kind, game):
     """No modelo que vai para o Roblox (já sem as faces escondidas), quase nenhum raio dá no verso de uma face nas maiores poses do jogo."""
+    bichos()  # o mathutils vem com o bpy
     import hidden
     from mathutils import Matrix, Vector
 
@@ -170,9 +176,43 @@ def test_no_hole_in_the_real_poses(kind, game):
         assert total > 3300 and len(back) <= 0.008 * total, f"{kind} {name}: {len(back)} de {total} raios no verso: {back[:12]}"
 
 
+@pytest.mark.parametrize("kind", sorted(LEGS))
+def test_legs_never_leave_the_body(kind, game):
+    """A perna de uma peça só corre por dentro do corpo: em pose nenhuma a ponta de cima dela fica de fora (a beirada, no máximo 0,04 stud)."""
+    bichos()  # o mathutils vem com o bpy
+    import hidden
+    from mathutils import Matrix, Vector
+
+    look = game[0][kind]
+    m = feito(look["Model"])
+    boss, start = LEGS[kind]
+    legs = {}
+    for label in labels(look["Model"]):
+        if label.startswith(start):
+            pts = points(m, label)
+            top = max(p.y for p in pts)
+            legs[label] = [p for p in pts if p.y > top - 0.045]
+    assert len(legs) >= 4
+    way = Vector((0.31, 0.83, 0.47)).normalized()
+    for name in KINDS[kind][1]:
+        frame = {label: matrix(v) for label, v in game[1][kind, name].items()}
+        soup = hidden.Soup([tuple(frame.get(boss, Matrix()) @ v.co for v in (f.verts[0], f.verts[i], f.verts[i + 1]))
+                            for g in m.groups.values() if g["label"] == boss for f in g["bm"].faces for i in range(1, len(f.verts) - 1)])
+        for label, pts in legs.items():
+            for p in pts:
+                p = frame[label] @ p
+                # dentro de uma casca fechada, um raio sai uma vez a mais do que entra
+                inside, at = 0, p.copy()
+                while (hit := soup.tree.ray_cast(at, way))[0] is not None:
+                    inside += 1 if soup.normals[hit[2]].dot(way) > 0 else -1
+                    at = hit[0] + way * 1e-5
+                assert inside > 0 or soup.tree.find_nearest(p)[3] < 0.04, (kind, name, label, tuple(p))
+
+
 @pytest.mark.parametrize("kind", sorted(HEADS))
 def test_christmas_hat_sits_on_the_new_head(kind, game):
     """A barra do gorro encosta na cabeça a volta toda (como em test_natal_tela, mas na malha): nem enterrada, nem boiando, e com os olhos de fora."""
+    bichos()  # o mathutils vem com o bpy
     from mathutils import Vector
 
     from Caes import casco

@@ -10,6 +10,8 @@ ponto (o jogo tem os mesmos pontos em Config.CritterLook, e quem faz as contas d
   BicCao     o vira-lata malhado: orelhão caído, topete em pé, tapa-olho torto, olho pidão e a boca aberta de língua para fora. CoxaFE, CanelaFE (a pata
              da frente, dobrada no joelho) a CoxaTD, CanelaTD; as coxas não são filhas do Corpo: a conta parte do pé. Corpo gira no quadril (é nele que
              o cão senta)
+  BicGato    o gato de fraque: preto de peito, luva e ponta de rabo brancos, gravata-borboleta e olho verde a meio pau de quem não deve nada a ninguém. As
+             patas (PataFE a PataTD) são uma peça só e correm por dentro do corpo; Rabo e Ponta fazem o S; cada orelha gira sozinha
 
 Rodar: python3 avenida/art/blender/build_all.py Bichos"""
 import math
@@ -24,7 +26,7 @@ import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import Corrida  # noqa: E402
-from Caes import BRANCO, TINTA, calota, casco, deitada, em_pe, frente, pele  # noqa: E402
+from Caes import BRANCO, TINTA, axes, calota, casco, deitada, em_pe, frente, pele  # noqa: E402
 from LojinhasKit import C  # noqa: E402
 from Malas import Peca, Q  # noqa: E402
 
@@ -371,8 +373,103 @@ def cao():
     return m
 
 
+# --------------------------------------------------------------------------------------------------------------------------------- 4. o gato
+
+FRAQUE, LUVA, VERDE_OLHO, GRAVATA = C("353349"), C("FFF6E8"), C("9BE24A"), C("F0384B")
+
+
+def na_casca(c, h, eixo, u, v, fora=0.0):
+    """O ponto da casca do elipsoide a u graus para +X e v graus para cima da direção `eixo` (que olha para a frente)."""
+    ax, meio, desce = axes(eixo)
+    r = math.hypot(u, v)
+    d = meio * math.cos(math.radians(r)) + (-ax * u - desce * v) * (math.sin(math.radians(r)) / max(r, 1e-6))
+    n = Vector((d.x / h[0], d.y / h[1], d.z / h[2])).normalized()
+    return tuple(Vector((c[0] + h[0] * d.x, c[1] + h[1] * d.y, c[2] + h[2] * d.z)) + n * fora)
+
+
+def recorte(q, label, cor, c, h, eixo, forma, fora=0.0, voltas_=1, saia=0.0):
+    """Um pedaço da casca do elipsoide (centro c, meios-eixos h) com o contorno `forma`: pontos (graus para o lado, graus para cima) em volta da direção
+    `eixo`. É a calota() do Caes com o recorte que se quiser: o olho puxado, a pupila em pé. saia: a beirada entra esse tanto."""
+    def ponto(u, v, f):
+        return na_casca(c, h, eixo, u, v, f)
+    meio = (sum(p[0] for p in forma) / len(forma), sum(p[1] for p in forma) / len(forma))
+    aneis = [[ponto(meio[0] + (u - meio[0]) * t, meio[1] + (v - meio[1]) * t, fora) for u, v in forma] for t in ((j + 1) / voltas_ for j in range(voltas_))]
+    if saia:
+        aneis.append([ponto(u, v, fora - saia) for u, v in forma])
+    pele(q, label, aneis, cor, pontas=(ponto(meio[0], meio[1], fora), None), centros=[c] * len(aneis))
+
+
+
+def gato():
+    m = Bicho("BicGato", 1400)
+    q = Q(m)
+    n = 12
+    # o corpo de fraque, com o peito e a barriga brancos, e a coxa gorda de cada lado
+    m.junta("Corpo", (0, 0.74, 0.32))
+    tronco = [em_pe(0.80, 0.50, 0.12, 0.10, 0.11, -4, n=n), em_pe(0.79, 0.38, 0.205, 0.165, 0.19, -2, n=n), em_pe(0.775, 0.12, 0.195, 0.155, 0.165, 0, n=n),
+              em_pe(0.785, -0.14, 0.205, 0.165, 0.185, 4, n=n), em_pe(0.82, -0.36, 0.205, 0.17, 0.22, 18, n=n), em_pe(0.91, -0.50, 0.17, 0.15, 0.19, 46, n=n), em_pe(1.03, -0.56, 0.14, 0.14, 0.14, 70, n=n)]
+    pele(q, "Corpo", tronco, lambda i, k: LUVA if k in (0, n - 1) or (i >= 3 and k in (1, n - 2)) else FRAQUE, pontas=((0, 0.80, 0.55), (0, 1.1, -0.58)))
+    for s in (-1, 1):
+        coxa = [[(s * x, 0.645 + 0.25 * r * math.sin(w), 0.31 + 0.22 * r * math.cos(w)) for w in (2 * math.pi * k / 8 for k in range(8))] for x, r in ((0.06, 0.88), (0.155, 1.0), (0.222, 0.74))]
+        pele(q, "Corpo", coxa, FRAQUE, pontas=((s * 0.0, 0.645, 0.31), (s * 0.258, 0.645, 0.31)))
+    # a gravata-borboleta, presa no queixo (sentado, o peito vira e ela tem de ficar debaixo da cara)
+    m.junta("Cabeca", (0, 1.03, -0.55), "Corpo")
+    for s in (-1, 1):
+        lamina(q, "Cabeca", [((s * 0.02, 0.93, -0.755), (0, 1, 0.3), (0, 0.3, -1), 0.03, 0.025), ((s * 0.15, 0.93, -0.735), (0, 1, 0.3), (0, 0.3, -1), 0.085, 0.032)], GRAVATA, n=6, bico=(s * 0.185, 0.93, -0.72), raiz=(0, 0.93, -0.755))
+    bola(q, "Cabeca", GRAVATA, (0, 0.93, -0.765), (0.045, 0.05, 0.04), n=5, voltas_=2, eixo=(1, 0, 0))
+
+    # a cabeça larga, com a máscara branca que sobe em ponta entre os olhos
+    n = 14
+    cranio = [deitada(0.995, 0.17, 0.15, 0.16, z=-0.57, n=n), deitada(1.07, 0.295, 0.265, 0.25, z=-0.58, n=n), deitada(1.165, 0.365, 0.305, 0.295, z=-0.58, n=n),
+              deitada(1.31, 0.375, 0.305, 0.30, z=-0.58, n=n), deitada(1.43, 0.315, 0.255, 0.26, z=-0.58, n=n), deitada(1.515, 0.18, 0.155, 0.165, z=-0.57, n=n)]
+    for i, x in ((2, 0.10), (3, 0.045), (4, 0.012)):
+        for k, lado in ((1, 1), (n - 1, -1)):
+            cranio[i][k] = (lado * x, cranio[i][k][1], cranio[i][0][2] + 0.4 * x * x)
+    branco = {(0, k) for k in (0, 1, 2, n - 3, n - 2, n - 1)} | {(1, k) for k in (0, 1, 2, n - 3, n - 2, n - 1)} | {(2, 0), (2, n - 1), (3, 0), (3, n - 1)}
+    pele(q, "Cabeca", cranio, lambda i, k: LUVA if (i, k) in branco else FRAQUE, pontas=((0, 0.97, -0.57), (0, 1.54, -0.57)))
+    # o focinho: duas bochechas, o queixo, o nariz e o sorrisinho de um lado só
+    for s in (-1, 1):
+        bola(q, "Cabeca", LUVA, (s * 0.068, 1.105, -0.865), (0.10, 0.073, 0.085), n=7, voltas_=3, eixo=(1, 0, 0))
+        for y0, x1, y1 in ((1.13, 0.50, 1.20), (1.095, 0.50, 1.07)):
+            membro(q, "Cabeca", [(s * 0.12, y0, -0.905), (s * 0.32, (y0 + y1) / 2 + 0.015, -0.89)], [0.009, 0.009], LUVA, n=3, bico=(s * x1, y1, -0.83))
+    bola(q, "Cabeca", LUVA, (0, 1.035, -0.83), (0.07, 0.045, 0.06), n=6, voltas_=2)
+    bola(q, "Cabeca", FRAQUE, (0, 1.158, -0.928), (0.05, 0.03, 0.032), n=6, voltas_=2, eixo=(1, 0, 0))
+    membro(q, "Cabeca", [(0.10, 1.032, -0.90), (0.175, 1.055, -0.86), (0.225, 1.10, -0.825)], [0.01, 0.013, 0.011], FRAQUE, n=4, raiz=(0.05, 1.03, -0.895), bico=(0.24, 1.15, -0.80))
+    # os olhos verdes, puxados e a meio pau: a pálpebra reta de quem não deve nada a ninguém
+    for s in (-1, 1):
+        c, h, d = (s * 0.165, 1.262, -0.765), (0.135, 0.12, 0.10), (s * 0.36, 0.02, -0.93)
+        olho = [(-60, 2), (-46, -26), (-17, -46), (16, -46), (44, -28), (62, 6), (66, 28), (34, 26), (0, 21), (-32, 14)]
+        recorte(q, "Cabeca", VERDE_OLHO, c, h, d, [(s * u, v) for u, v in olho], 0.0, saia=0.05)
+        recorte(q, "Cabeca", FRAQUE, c, h, d, [(s * u - 6 * s, v) for u, v in ((-13, 16), (-15, -12), (-8, -36), (4, -36), (12, -12), (11, 18))], 0.013, saia=0.03)
+        recorte(q, "Cabeca", LUVA, c, h, d, [(s * -6 - 15 + 8 * math.cos(w), -3 + 9 * math.sin(w)) for w in (2 * math.pi * k / 6 for k in range(6))], 0.018)
+        borda = [Vector(na_casca(c, h, d, s * u, v, 0.018)) for u, v in ((-60, 8), (-14, 24), (34, 33), (66, 34))]
+        membro(q, "Cabeca", borda, [0.018, 0.027, 0.028, 0.02], FRAQUE, n=4, raiz=na_casca(c, h, d, s * -76, -2, 0.0), bico=na_casca(c, h, d, s * 88, 48, 0.02), cima=(0, 0, 1))
+
+    # as orelhas em pé, cada uma na sua junta
+    for s, lado in ((-1, "E"), (1, "D")):
+        m.junta("Orelha" + lado, (s * 0.21, 1.45, -0.56), "Cabeca")
+        lamina(q, "Orelha" + lado, [((s * 0.20, 1.40, -0.56), (1, s * -0.45, 0.2 * s), (0, 0.1, -1), 0.15, 0.065), ((s * 0.25, 1.56, -0.565), (1, s * -0.35, 0.2 * s), (0, 0.1, -1), 0.115, 0.05),
+                                    ((s * 0.285, 1.68, -0.56), (1, s * -0.25, 0.2 * s), (0, 0.1, -1), 0.055, 0.03)], FRAQUE, n=6, bico=(s * 0.305, 1.755, -0.555), raiz=(s * 0.18, 1.34, -0.56))
+
+    # o rabo em S: a base preta sobe para trás e a ponta branca volta
+    m.junta("Rabo", (0, 0.86, 0.47), "Corpo")
+    membro(q, "Rabo", [(0, 0.84, 0.43), (0, 0.90, 0.62), (0, 1.05, 0.755), (0, 1.24, 0.78), (0, 1.40, 0.71)], [0.062, 0.063, 0.062, 0.06, 0.058], FRAQUE, n=6, bico=(0, 1.44, 0.68), cima=(1, 0, 0))
+    m.junta("Ponta", (0, 1.39, 0.715), "Rabo")
+    membro(q, "Ponta", [(0, 1.385, 0.717), (0, 1.52, 0.645), (0, 1.67, 0.65), (0, 1.79, 0.74)], [0.064, 0.069, 0.066, 0.045], LUVA, n=6, raiz=(0, 1.35, 0.735), bico=(0, 1.84, 0.82), cima=(1, 0, 0))
+
+    # as patas de luva: cada uma é uma peça só, que some dentro do corpo
+    for s, lado in ((-1, "E"), (1, "D")):
+        x = s * 0.115
+        m.junta("PataF" + lado, (x, 0.74, -0.33))
+        patinha(q, "PataF" + lado, x, -0.345, [(0.33, 0.051, -0.335), (0.60, 0.066, -0.328), (0.77, 0.044, -0.33)], LUVA, a=0.085, f=0.135, b=0.078, n=7)
+        x = s * 0.135
+        m.junta("PataT" + lado, (x, 0.60, 0.31))
+        patinha(q, "PataT" + lado, x, 0.37, [(0.20, 0.048, 0.43), (0.36, 0.066, 0.355), (0.48, 0.05, 0.325)], LUVA, a=0.085, f=0.145, b=0.075, n=7)
+    return m
+
+
 def build():
-    return [pombo(), caranguejo(), cao()]
+    return [pombo(), caranguejo(), cao(), gato()]
 
 
 if __name__ == "__main__":

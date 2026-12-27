@@ -54,6 +54,7 @@
 	      anda dt s atrás do lugar (tx, tz), virado para yaw, sem pular nem virar de uma vez. O dono (ox, oz) parou: ele senta, olha para o dono e, de vez
 	      em quando, faz a mania dele; o dono foi: ele levanta e corre até alcançar. Muda m: X, Z, Yaw; Go = 0 parado, 1 anda, 2 trota, 3 corre;
 	      Step = o passo (stride(Go) = os studs de um passo inteiro); Sit = o quanto já sentou; Habit = a mania, de 0 a 1 (nil: não está fazendo);
+	      Keen = o quanto dela aparece (1; chamado no meio, vai a 0);
 	      Gaze = para que lado a cabeça olha (radianos, + para a esquerda dele)
 ]]
 
@@ -72,7 +73,7 @@ export type Crab = {
 
 export type Stroller = {
 	X: number, Z: number, Yaw: number, Speed: number, Go: number, Step: number, Still: number, Sit: number, Next: number, Gaze: number, Habit: number?,
-	ToX: number, ToZ: number, -- o lugar dele no passo passado
+	Keen: number, ToX: number, ToZ: number, -- o lugar dele no passo passado
 }
 
 function CritterRules.Areas(parts: { any }): { Area }
@@ -526,7 +527,7 @@ function CritterRules.PetSpot(w: any, lane: any, cfg: any): (number, number, num
 end
 
 function CritterRules.Stroller(x: number, z: number, yaw: number): Stroller
-	return { X = x, Z = z, Yaw = yaw, Speed = 0, Go = 0, Step = 0, Still = 0, Sit = 0, Next = 0, Gaze = 0, ToX = x, ToZ = z }
+	return { X = x, Z = z, Yaw = yaw, Speed = 0, Go = 0, Step = 0, Still = 0, Sit = 0, Next = 0, Keen = 1, Gaze = 0, ToX = x, ToZ = z }
 end
 
 local function wrap(a: number): number
@@ -572,24 +573,24 @@ function CritterRules.PetStep(
 	m.Go = toward(m.Go, want, gait.Change[if want > m.Go then 1 else 2] * dt)
 	m.Step += walked / stride(m.Go)
 
-	-- parado: senta, e a mania vem de vez em quando. Se o dono chama no meio dela, ela acaba logo (a mesma pose, já descendo)
+	-- parado: senta, e a mania vem de vez em quando. Se o dono chama no meio dela, ele larga (Keen vai a zero, da pose em que estava)
 	local called = d - moved > 0.3 or math.abs(turn) > 0.5
 	m.Still = if called or want > 0 then 0 else m.Still + dt
 	local habit = m.Habit
 	if habit then
-		if called and habit < 1 - rest.Fade then
-			habit = if habit < rest.Fade then 1 - habit else 1 - rest.Fade
-		end
 		habit += dt / rest.For
-		m.Habit = if habit < 1 then habit else nil
-		if habit >= 1 then
+		if called or m.Keen < 1 then
+			m.Keen -= dt / rest.Drop
+		end
+		m.Habit = if habit < 1 and m.Keen > 0 then habit else nil
+		if not m.Habit then
 			m.Next = 0
 		end
 	elseif m.Sit >= 1 and not called then
 		-- sentou agora (ou acabou a mania): sorteia quando vem a próxima
 		m.Next = if m.Next <= 0 then rand(rest.Every[1], rest.Every[2]) else m.Next - dt
 		if m.Next <= 0 then
-			m.Habit = 0
+			m.Habit, m.Keen = 0, 1
 		end
 	elseif m.Sit <= 0 then
 		m.Next = 0

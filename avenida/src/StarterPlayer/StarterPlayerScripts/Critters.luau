@@ -506,7 +506,7 @@ local function stepStroller(p: Pet, rig: Rig, id: number, w: any, lane: any, now
 		CM.Pose(p.kind, "Sit", now + id, s.Sit, pose)
 		CM.Gaze(p.kind, s.Gaze, s.Sit, pose)
 		if s.Habit then
-			CM.Pose(p.kind, look.Rest.Habit, s.Habit :: number, 1, pose)
+			CM.Pose(p.kind, look.Rest.Habit, s.Habit :: number, s.Keen, pose)
 		end
 	elseif s.Go > 1 then
 		CM.Pose(p.kind, "Trot", s.Step, s.Go - 1, pose)

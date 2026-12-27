@@ -8,7 +8,7 @@
 local roblox = require("@lune/roblox")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 
--- onde cada pé pega no chão com o bicho desenhado parado (a ponta do dedo, no do pombo: o calcanhar levanta antes)
+-- onde cada pé pega no chão com o bicho desenhado parado (a ponta do dedo, no do pombo: o calcanhar levanta antes; no gato, a ponta do dedo e o calcanhar)
 local SOLES = {
 	Pombo = { PeE = { -0.145, 0, -0.17 }, PeD = { 0.145, 0, -0.17 } },
 	Caranguejo = {
@@ -16,25 +16,36 @@ local SOLES = {
 		Pata3E = { -1.12, 0, 0.55 }, Pata3D = { 1.12, 0, 0.55 },
 	},
 	Cachorro = { CanelaFE = { -0.2, 0, -0.53 }, CanelaFD = { 0.2, 0, -0.53 }, CanelaTE = { -0.21, 0, 0.27 }, CanelaTD = { 0.21, 0, 0.27 } },
+	Gato = {
+		PataFE = { { -0.115, 0, -0.4665 }, { -0.115, 0, -0.278 } }, PataFD = { { 0.115, 0, -0.4665 }, { 0.115, 0, -0.278 } },
+		PataTE = { { -0.135, 0, 0.2395 }, { -0.135, 0, 0.4345 } }, PataTD = { { 0.135, 0, 0.2395 }, { 0.135, 0, 0.4345 } },
+	},
 }
 -- os jeitos de andar de cada um: { estado, speed, studs/s no mais devagar e no mais rápido }
 local GAITS = {
 	Pombo = { { "Walk", 0, 0.175, 0.35 } },
 	Caranguejo = { { "Walk", 1, 1.5, 3.9 } },
 	Cachorro = { { "Walk", 1, 0.5, 2.4 }, { "Trot", 0.5, 2, 3.5 }, { "Trot", 1, 3.5, 8 }, { "Trot", 1.6, 9, 12 }, { "Trot", 2, 12, 16 } },
+	Gato = { { "Walk", 1, 0.5, 2.2 }, { "Trot", 0.5, 2, 3.5 }, { "Trot", 1, 3.5, 7 }, { "Trot", 1.6, 7, 11 }, { "Trot", 2, 11, 14.5 } },
 }
 -- para onde o corpo anda no Walk (os outros vão para a frente, -Z) e quantos pés ficam no chão, no mínimo
 local WAY = { Caranguejo = { 1, 0 } }
-local STAND = { Pombo = 1, Caranguejo = 3, Cachorro = 2 }
+local STAND = { Pombo = 1, Caranguejo = 3, Cachorro = 2, Gato = 2 }
 -- os estados e o t de um ciclo (nil = não é ciclo: vai de 0 a 1)
 local STATES = {
 	Pombo = { Walk = 1, Peck = 0, Look = 0, Fly = 1, Glide = 0 },
 	Caranguejo = { Walk = 1, Stop = 0, Threat = 0 },
 	Cachorro = { Walk = 1, Trot = 1, Sit = 0, Scratch = 0 },
+	Gato = { Walk = 5, Trot = 5, Sit = 0, Lick = 0 },
 }
 -- quem vai por cima de um Walk
-local OVER = { Pombo = { Peck = true, Look = true }, Caranguejo = { Stop = true, Threat = true }, Cachorro = { Scratch = true } }
-local UNDER = { Cachorro = "Sit" } -- no lugar do Walk
+local OVER = { Pombo = { Peck = true, Look = true }, Caranguejo = { Stop = true, Threat = true }, Cachorro = { Scratch = true }, Gato = { Lick = true } }
+local UNDER = { Cachorro = "Sit", Gato = "Sit" } -- no lugar do Walk
+
+-- os pontos da sola de um pé (um, ou uma lista)
+local function points(sole: { any }): { { number } }
+	return if type(sole[1]) == "table" then sole else { sole } :: any
+end
 
 return function(t)
 	t.env.CFrame, t.env.Vector3 = CFrame, Vector3
@@ -121,26 +132,31 @@ return function(t)
 				local stride = CM.Stride(kind, state, push)
 				local walked, down, before = 0, {}, {}
 				local pose = fresh(kind)
-				for i = 1, 1200 do
-					local speed = slow + (fast - slow) * (0.5 + 0.5 * math.sin(i / 37))
-					walked += speed / 30
+				-- quem rola do calcanhar para o dedo pisa pouco tempo em cada ponto: essa conta vai de 120 em 120 avos de segundo
+				local fine = if kind == "Gato" then 4 else 1
+				for i = 1, 1200 * fine do
+					local speed = slow + (fast - slow) * (0.5 + 0.5 * math.sin(i / 37 / fine))
+					walked += speed / 30 / fine
 					CM.Pose(kind, state, walked / stride, push, pose)
 					local at = frames(kind, pose)
 					local touching = 0
 					for label, sole in SOLES[kind] do
-						local p = at[label] * Vector3.new(sole[1], sole[2], sole[3])
-						local x, y, z = p.X + way[1] * walked, p.Y, p.Z + way[2] * walked
-						t.check(y > -0.02, `{kind} {state} {push}: {label} afunda {y}`)
-						local ground = y < 0.004
-						if ground then
-							touching += 1
-							if before[label] then
-								local slip = math.sqrt((x - before[label][1]) ^ 2 + (z - before[label][2]) ^ 2)
-								t.check(slip < (if push > 1.5 then 0.02 else 0.012), `{kind} {state} {push}: {label} patina {slip} no quadro {i}`)
-								down[label] = (down[label] or 0) + 1
+						local steps, held = false, false
+						for k, point in points(sole) do
+							local p = at[label] * Vector3.new(point[1], point[2], point[3])
+							local x, y, z = p.X + way[1] * walked, p.Y, p.Z + way[2] * walked
+							t.check(y > -0.02, `{kind} {state} {push}: {label} afunda {y}`)
+							local ground, key = y < 0.004 / fine ^ 2, label .. k
+							steps = steps or ground
+							if ground and before[key] then
+								local slip = math.sqrt((x - before[key][1]) ^ 2 + (z - before[key][2]) ^ 2)
+								t.check(slip < (if push > 1.5 then 0.02 else 0.012) / fine, `{kind} {state} {push}: {label} patina {slip} no quadro {i}`)
+								held = true
 							end
+							before[key] = if ground then { x, z } else nil
 						end
-						before[label] = if ground then { x, z } else nil
+						touching += if steps then 1 else 0
+						down[label] = (down[label] or 0) + if held then 1 else 0
 					end
 					t.check(touching >= STAND[kind] or state == "Trot", `{kind} {state}: só {touching} pés no chão no quadro {i}`)
 				end
@@ -346,17 +362,19 @@ return function(t)
 	end
 
 	---------------------------------------------------------------------
-	-- o cachorro
+	-- o cachorro e o gato
 	---------------------------------------------------------------------
 	local function lowOf(kind: string, at: { [string]: any }, label: string): any
-		local sole = SOLES[kind][label]
+		local sole = points(SOLES[kind][label])[1]
 		return at[label] * Vector3.new(sole[1], sole[2], sole[3])
 	end
 	-- parado de pé é o fim do passo, do trote e o começo do sentar: nada pula na troca
-	for _, pair in { { "Walk", 0, "Sit", 0 }, { "Walk", 1, "Trot", 0 } } do
-		local a, b = posed("Cachorro", pair[1], 0.3, pair[2]), posed("Cachorro", pair[3], 0.3, pair[4])
-		for label in a do
-			t.check(gap(a[label], b[label]) < 0.03, `{pair[1]} {pair[2]} e {pair[3]} {pair[4]}: {label} pula {gap(a[label], b[label])}`)
+	for _, kind in { "Cachorro", "Gato" } do
+		for _, pair in { { "Walk", 0, "Sit", 0 }, { "Walk", 1, "Trot", 0 } } do
+			local a, b = posed(kind, pair[1], 0.3, pair[2]), posed(kind, pair[3], 0.3, pair[4])
+			for label in a do
+				t.check(gap(a[label], b[label]) < 0.03, `{kind}: {pair[1]} {pair[2]} e {pair[3]} {pair[4]}: {label} pula {gap(a[label], b[label])}`)
+			end
 		end
 	end
 	-- o joelho está sempre preso na coxa e dobra: a canela vai mais que a coxa
@@ -386,6 +404,30 @@ return function(t)
 			near_ = math.min(near_, (lowOf("Cachorro", at, "CanelaTE") - at.Orelhas * Vector3.new(-0.46, 1.2, -0.72)).Magnitude)
 		end
 		t.check(near_ < 0.35, "a pata não chega na orelha: " .. near_)
+	end
+	-- o gato: sentado, a pata da frente também fica; lambendo, a ponta da direita chega na boca e depois na cara, e a esquerda continua no chão; e ele anda
+	-- de nariz em pé
+	do
+		local sit = frames("Gato", posed("Gato", "Sit", 0, 1))
+		for _, label in { "PataFE", "PataFD" } do
+			local sole = points(SOLES.Gato[label])[1]
+			t.check((lowOf("Gato", sit, label) - Vector3.new(sole[1], sole[2], sole[3])).Magnitude < 0.02, "a pata da frente anda ao sentar")
+		end
+		local rump = sit.Corpo * Vector3.new(0, 0.62, 0.45)
+		t.check(rump.Y > -0.02 and rump.Y < 0.2, "o bumbum do gato a " .. rump.Y)
+		local mouth, face = 9, 9
+		for i = 20, 80 do
+			local at = frames("Gato", posed("Gato", "Lick", i / 100, 1))
+			local paw = lowOf("Gato", at, "PataFD")
+			mouth = math.min(mouth, (paw - at.Cabeca * Vector3.new(0, 1.06, -0.9)).Magnitude)
+			face = math.min(face, (paw - at.Cabeca * Vector3.new(0.17, 1.26, -0.88)).Magnitude)
+			t.check((lowOf("Gato", at, "PataFE") - lowOf("Gato", sit, "PataFE")).Magnitude < 0.02, "a outra pata fica no chão")
+		end
+		t.check(mouth < 0.2 and face < 0.2, `a pata não chega na boca ({mouth}) ou na cara ({face})`)
+		for i = 0, 40 do
+			local at = frames("Gato", posed("Gato", "Walk", i / 40, 1))
+			t.check((at.Cabeca * Vector3.new(0, 1.16, -0.96)).Y > 1.18, "o nariz em pé")
+		end
 	end
 
 	-- o passeio com o dono (CR.PetStep), num pedestre de verdade (o WalkPlan)
@@ -434,7 +476,7 @@ return function(t)
 					CM.Pose(kind, "Sit", k / 30, m.Sit, pose)
 					CM.Gaze(kind, m.Gaze, m.Sit, pose)
 					if m.Habit then
-						CM.Pose(kind, look.Rest.Habit, m.Habit, 1, pose)
+						CM.Pose(kind, look.Rest.Habit, m.Habit, m.Keen, pose)
 					end
 				elseif m.Go > 1 then
 					CM.Pose(kind, "Trot", m.Step, m.Go - 1, pose)

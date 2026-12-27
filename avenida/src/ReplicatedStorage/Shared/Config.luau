@@ -2949,6 +2949,7 @@ Config.Models = {
 	BengalaDoce = 92414920065004,
 	BicCao = 0,
 	BicCaranguejo = 0,
+	BicGato = 0,
 	BicPombo = 0,
 	BigodeZe = 126364391767469,
 	BiscoitoOuro = 131120768603226,
@@ -6196,8 +6197,27 @@ Config.CritterLook = {
 		-- Burst = o quanto acelera, e Catch = quantos studs/s a mais que o lugar dele, quando ficou para trás
 		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Change = { 14, 8 }, Turn = 420, Girth = 0.5, Burst = 26, Catch = 3 },
 		-- o dono parou: After s depois ele senta (em Down s; levanta em Up) e, com Owner, olha para a cara do dono; Habit = a mania dele, que dura For s e vem
-		-- de Every[1] a Every[2] s depois de sentar (Fade = a parte dela em que a pata sobe, e a em que desce)
-		Rest = { After = 0.4, Down = 0.4, Up = 0.2, Owner = true, Habit = "Scratch", For = 1.8, Fade = 0.2, Every = { 0.9, 5 } },
+		-- de Every[1] a Every[2] s depois de sentar (chamado no meio dela, larga em Drop s)
+		Rest = { After = 0.4, Down = 0.4, Up = 0.2, Owner = true, Habit = "Scratch", For = 1.8, Drop = 0.3, Every = { 0.9, 5 } },
+	},
+	Gato = {
+		Model = "BicGato", Old = "Gato",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0.74, 0.32 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 1.03, -0.55 } },
+			{ Label = "OrelhaE", Parent = "Cabeca", At = { -0.21, 1.45, -0.56 } },
+			{ Label = "OrelhaD", Parent = "Cabeca", At = { 0.21, 1.45, -0.56 } },
+			{ Label = "Rabo", Parent = "Corpo", At = { 0, 0.86, 0.47 } },
+			{ Label = "Ponta", Parent = "Rabo", At = { 0, 1.39, 0.715 } },
+			{ Label = "PataFE", At = { -0.115, 0.74, -0.33 } },
+			{ Label = "PataTE", At = { -0.135, 0.6, 0.31 } },
+			{ Label = "PataFD", At = { 0.115, 0.74, -0.33 } },
+			{ Label = "PataTD", At = { 0.135, 0.6, 0.31 } },
+		},
+		Hat = { Scale = 0.6, At = { 0, 1.478, -0.575 }, Tilt = 10 },
+		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Change = { 14, 8 }, Turn = 420, Girth = 0.4, Burst = 26, Catch = 3 },
+		-- sem Owner: ele não olha para o dono, olha para longe
+		Rest = { After = 0.5, Down = 0.45, Up = 0.22, Habit = "Lick", For = 2.8, Drop = 0.3, Every = { 0.5, 3 } },
 	},
 }
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------
