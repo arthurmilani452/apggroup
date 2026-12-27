@@ -2,8 +2,9 @@
 """
 Lê o .rbxlx gerado e escreve um JSON com o que aparece na tela, para a prévia em three.js (render.mjs).
 
-    python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json [--sem-bases] [--natal] [--praca=<Id>]
+    python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx /tmp/m.json [--sem-bases] [--natal] [--praca=<Id>] [--vizinhos=2,3,5]
 
+--vizinhos: os terrenos que saem como a casa de quem está fora do jogo (Game/Neighbors), com a placa do portão, pelo plots.luau.
 --praca: a praça com um tema da Praça do mês (Config.PlazaMonth.Themes, ex.: Carnaval2027), pelo praca_mes.luau.
 --natal: o mapa com o evento de Natal ligado (a data não importa), pelo Config.Natal e pelo NatalRules embutidos (natal.luau).
 
@@ -700,8 +701,8 @@ def terrain(root):
             return json.load(f)
 
 
-def built_plots(place):
-    """Roda o plots.luau no lugar: as bases montadas pelo PlotBuilder embutido (peças, luzes e resumo)."""
+def built_plots(place, away=None):
+    """Roda o plots.luau no lugar: as bases montadas pelo PlotBuilder embutido (peças, luzes e resumo). away = os terrenos dos vizinhos fora do jogo ("2,3,5")."""
     root = ET.parse(place).getroot()
     if not module_source(root, "PlotBuilder"):
         return None
@@ -709,7 +710,7 @@ def built_plots(place):
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "plots.json")
         models = os.path.join(HERE, "..", "..", "art", "blender", "out")
-        subprocess.run([lune, "run", os.path.join(HERE, "plots.luau"), place, out, models], check=True)
+        subprocess.run([lune, "run", os.path.join(HERE, "plots.luau"), place, out, models, *([f"vizinhos={away}"] if away else [])], check=True)
         with open(out, encoding="utf-8") as f:
             return json.load(f)
 
@@ -848,7 +849,7 @@ def lighting(root, images=None):
     return out
 
 
-def export(place, out_path, bases=True, xmas=False, month=None):
+def export(place, out_path, bases=True, xmas=False, month=None, away=None):
     root = ET.parse(place).getroot()
     ws = next(i for i in root.findall("Item") if i.get("class") == "Workspace")
     ex = Exporter()
@@ -861,7 +862,7 @@ def export(place, out_path, bases=True, xmas=False, month=None):
     ex.marks["plots"].sort(key=lambda p: int(p["name"][4:]))
     ex.marks["zones"].sort(key=lambda z: z["n"])
     ground = terrain(root)
-    built = built_plots(place) if bases else None
+    built = built_plots(place, away) if bases else None
     if built:
         ex.parts.extend(built["parts"])
         ex.lights.extend(built["lights"])
@@ -886,8 +887,9 @@ def export(place, out_path, bases=True, xmas=False, month=None):
 
 
 if __name__ == "__main__":
-    argv = [a for a in sys.argv[1:] if a not in ("--sem-bases", "--natal") and not a.startswith("--praca=")]
+    argv = [a for a in sys.argv[1:] if a not in ("--sem-bases", "--natal") and not a.startswith(("--praca=", "--vizinhos="))]
     if len(argv) != 2:
-        sys.exit("uso: export.py <lugar.rbxlx> <saida.json> [--sem-bases] [--natal] [--praca=<Id>]")
+        sys.exit("uso: export.py <lugar.rbxlx> <saida.json> [--sem-bases] [--natal] [--praca=<Id>] [--vizinhos=<terrenos>]")
     export(argv[0], argv[1], bases="--sem-bases" not in sys.argv, xmas="--natal" in sys.argv,
-           month=next((a[len("--praca="):] for a in sys.argv if a.startswith("--praca=")), None))
+           month=next((a[len("--praca="):] for a in sys.argv if a.startswith("--praca=")), None),
+           away=next((a[len("--vizinhos="):] for a in sys.argv if a.startswith("--vizinhos=")), None))

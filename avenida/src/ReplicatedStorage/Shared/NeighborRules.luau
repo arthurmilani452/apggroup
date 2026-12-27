@@ -11,6 +11,7 @@
 	  NeighborRules.Push(lista, ficha, agora)        - a faixa com mais esta, na frente (no máximo Keep)
 	  NeighborRules.Drop(lista, id, agora)           - a faixa sem a desta pessoa (ela mudou de nível)
 	  NeighborRules.Home(ficha)                      - os níveis no formato do save, para o PlotBuilder montar a casa como a de qualquer jogador
+	  NeighborRules.Away(dono)                       - este dono de casa é um vizinho que está fora (a tabela do Game/Neighbors), e não um Player?
 	  NeighborRules.Power(save ou ficha)             - o tamanho da base num número só
 	  NeighborRules.Count(pessoas, terrenos)         - quantos vizinhos cabem com tantas pessoas no servidor
 	  NeighborRules.Pick(lista, força, papel, sorte) - a ficha certa para o papel (Config.Neighbors.Roles); sorte(n) = um número de 1 a n
@@ -138,6 +139,11 @@ function NeighborRules.Home(record: Record): any
 		Pistons = table.clone(record.Pistons),
 		Guards = { Dog = record.Dog, Guard = record.Guard, Name = 0, Out = 0 },
 	}
+end
+
+-- um Player de verdade nem tem o campo Neighbor (perguntar a ele daria erro)
+function NeighborRules.Away(holder: any): boolean
+	return type(holder) == "table" and holder.Neighbor == true
 end
 
 function NeighborRules.Power(from: any): number

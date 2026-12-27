@@ -269,7 +269,7 @@ local function invading(player: any): boolean
 	local plots = Registry.Plots
 	local own = plots and plots.Of(player)
 	for _, plot in if plots then plots.Models() else {} do
-		if plot ~= own and plots.OwnerOf(plot) and plots.IsInside(player, plot) then
+		if plot ~= own and plots.HolderOf(plot) and plots.IsInside(player, plot) then
 			return true
 		end
 	end

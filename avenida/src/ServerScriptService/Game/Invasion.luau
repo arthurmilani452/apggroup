@@ -21,6 +21,8 @@
 	travas já soltaram), LocksBusy (tem decodificador trabalhando) e DoorOpen. A colisão é a peça Door, aqui.
 	Com a casa por dentro (Config.Home.On, Game/Home) a porta da rua nunca abre girando nem perde a colisão: "aberta" quer dizer que os de fora
 	podem entrar (o atributo DoorFree do Built, e o INVADIR no lugar do decodificador), e o cofre fica no salão. O resto é igual.
+	A casa de um vizinho que está fora do jogo (Game/Neighbors) segue as mesmas regras: o dono é uma tabela no lugar do Player (Plots.HolderOf). Muda só
+	que ninguém tira nada dele: o dinheiro do malote é do jogo, uma vez por dia em cada vizinho.
 ]]
 
 local Players = game:GetService("Players")
@@ -32,6 +34,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local InvasionRules = require(ReplicatedStorage.Shared.InvasionRules)
+local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local Registry = require(script.Parent.Registry)
 
 local Invasion = {}
@@ -79,6 +82,9 @@ local function serverNow(): number
 end
 
 local function dataOf(player: Player): any?
+	if NeighborRules.Away(player) then
+		return (player :: any).Data -- os níveis da casa de quem está fora do jogo: não é o save dele, e nunca é gravado
+	end
 	local profile = Registry.Data and Registry.Data.Get(player)
 	return if profile then profile.Data else nil
 end
@@ -210,7 +216,7 @@ end
 
 local function stateOf(index: number): State?
 	local plot = plotModel(index)
-	local owner = plot and Registry.Plots.OwnerOf(plot)
+	local owner = plot and Registry.Plots.HolderOf(plot)
 	if not owner or gone[owner] then
 		states[index] = nil -- dono saindo: ninguém começa nada enquanto o save final corre
 		return nil
@@ -257,13 +263,25 @@ end
 
 -- é a casa de alguém do bando dela? (Game/Gangs)
 local function friend(player: Player, st: State): boolean
+	if NeighborRules.Away(st.owner) then
+		return Registry.Neighbors.Friend(player, st.owner)
+	end
 	return Registry.Gangs ~= nil and Registry.Gangs.Same(player, st.owner)
+end
+
+-- a casa de um vizinho que está fora do jogo: cada pessoa, uma vez por dia em cada um, e só alguns por dia. Na de quem está aqui, sempre nil
+local function tired(player: Player, st: State): string?
+	return if NeighborRules.Away(st.owner) then Registry.Neighbors.Refuse(player, st.owner) else nil
 end
 
 -- nil = pode invadir; senão a chave do aviso
 local function blockedBy(st: State, now: number, player: Player): string?
 	if friend(player, st) then
 		return "GANG_FRIEND"
+	end
+	local limit = tired(player, st)
+	if limit then
+		return limit
 	end
 	if Invasion.ShieldLeft(st.owner) > 0 then
 		return "BASE_SHIELD"
@@ -641,6 +659,11 @@ local function onDoorTriggered(index: number, player: Player)
 		notifyLimited(player, "GANG_FRIEND", nil, "bad")
 		return
 	end
+	local limit = tired(player, st)
+	if limit then
+		notifyLimited(player, limit, nil, "bad") -- antes de gastar o decodificador
+		return
+	end
 	local now = serverNow()
 	local r = st.rules
 	local security = securityOf(ownerData)
@@ -890,7 +913,8 @@ local function giveBag(player: Player, amount: number, owner: Player): boolean
 		return false
 	end
 	-- Revenge: o dono está marcado por ter roubado este jogador? O extra viaja no registro, à parte, e só vale na entrega
-	local ok, given = pcall(carry.Give, player, { Kind = "invasion", Amount = amount, VictimId = owner.UserId, Revenge = hook("Revenge", "Extra", player, owner, amount) })
+	-- Neighbor: a casa era de um vizinho que está fora do jogo. O dinheiro é do jogo, e nunca "volta" para ele (CarryRules)
+	local ok, given = pcall(carry.Give, player, { Kind = "invasion", Amount = amount, VictimId = owner.UserId, Neighbor = if NeighborRules.Away(owner) then true else nil, Revenge = hook("Revenge", "Extra", player, owner, amount) })
 	if ok then
 		return given == true
 	end
@@ -929,9 +953,14 @@ local function tryVaultSteal(index: number, player: Player): boolean
 	if amount <= 0 then
 		return false
 	end
-	ownerData.Vault -= amount -- sai do cofre na hora (GDD 6.2)
+	local away = NeighborRules.Away(st.owner)
+	if away then
+		amount = Registry.Neighbors.Loot(player) -- quem está fora do jogo não perde nada: é o jogo que paga
+	end
+	local out = if away then 0 else amount
+	ownerData.Vault -= out -- sai do cofre na hora (GDD 6.2)
 	if not giveBag(player, amount, st.owner) then
-		ownerData.Vault += amount -- devolve exatamente o que saiu
+		ownerData.Vault += out -- devolve exatamente o que saiu
 		r.StoleThisOpening[player.UserId] = nil
 		return false
 	end
@@ -946,10 +975,15 @@ local function tryVaultSteal(index: number, player: Player): boolean
 	notify(st.owner, "VAULT_ROBBED", { name = player.DisplayName, amount = shown }, "bad")
 	notify(player, "YOU_STOLE", { amount = shown }, "good")
 	if Registry.Remotes then -- só para as cenas (StarterPlayerScripts/VaultCam): a câmera de segurança do dono e a luz do cofre no rosto de quem abriu
-		Registry.Remotes.Event:FireClient(st.owner, "VaultRobbed", { thief = player.UserId, plot = index })
+		if not away then
+			Registry.Remotes.Event:FireClient(st.owner, "VaultRobbed", { thief = player.UserId, plot = index })
+		end
 		Registry.Remotes.Event:FireClient(player, "VaultOpened", { plot = index })
 	end
 	hook("Revenge", "Stolen", player, st.owner, amount) -- depois da câmera de segurança: o cartaz de PROCURADO na tela do dono
+	if away then
+		Registry.Neighbors.Stolen(player, st.owner, amount) -- a conta do dia, e o recado para quando ele voltar
+	end
 	if Registry.Plots then
 		Registry.Plots.SetSignAttributes(st.owner)
 	end
@@ -1078,6 +1112,16 @@ end
 ---------------------------------------------------------------------
 -- Consultas e saída
 ---------------------------------------------------------------------
+
+-- O Plots chama antes de tirar a casa de um vizinho que está fora do jogo: quem tinha um decodificador trabalhando recebe o dele de volta
+function Invasion.OnVacate(index: number)
+	local st = states[index]
+	if st then
+		refundWorking(st)
+		stopDecoders(index, st)
+		states[index] = nil
+	end
+end
 
 -- O cofre está trancado pelo alarme? (decodificador trabalhando ou porta aberta; o Economy.Collect pergunta)
 function Invasion.VaultLocked(owner: Player): boolean

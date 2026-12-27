@@ -15,6 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
+local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local MalaRules = require(ReplicatedStorage.Shared.MalaRules)
 local RoboRules = require(ReplicatedStorage.Shared.RoboRules)
@@ -40,6 +41,7 @@ local guestOf: { [number]: string } = {} -- o ladrão rival com quem está um te
 local guestHome: { [number]: any } = {} -- os níveis da casa que já levantou para ele (Plots.Raise)
 local indexOf: { [Player]: number } = {}
 local charGroup: { [Model]: string } = {} -- grupo de colisão atual de cada personagem
+local neighborOf: { [number]: any } = {} -- o vizinho que está fora do jogo e mora num terreno vago (o bloco VIZINHOS, mais abaixo)
 
 local function groupName(kind: string, index: number): string
 	return Config.Plots.Groups[kind] .. index
@@ -222,11 +224,10 @@ end
 -- Atributos da placa (a tela lê do modelo do terreno)
 function Plots.SetSignAttributes(player: Player)
 	local plot = Plots.Of(player)
-	local profile = Registry.Data and Registry.Data.Get(player)
-	if not plot or not profile then
+	local data = Plots.SaveOf(player)
+	if not plot or not data then
 		return
 	end
-	local data = profile.Data
 	local house = Config.House[data.House] or Config.House[1]
 	plot:SetAttribute("Owner", player.UserId)
 	plot:SetAttribute("OwnerName", player.DisplayName)
@@ -340,7 +341,7 @@ end
 function Plots.Lodge(id: string): number?
 	local free: number? = nil
 	for index in models do
-		if not ownerOf[index] and not guestOf[index] and (free == nil or index > free) then
+		if not ownerOf[index] and not guestOf[index] and not neighborOf[index] and (free == nil or index > free) then
 			free = index
 		end
 	end
@@ -374,6 +375,9 @@ end
 
 function Plots.Vacate(index: number)
 	local plot = models[index]
+	if plot and neighborOf[index] then
+		Plots.Unsettle(index)
+	end
 	if not plot or not guestOf[index] then
 		return
 	end
@@ -385,6 +389,118 @@ function Plots.Vacate(index: number)
 	end
 end
 
+-- >>> VIZINHOS (Game/Neighbors; Config.Neighbors): a casa de quem está fora do jogo, num terreno vago. O dono dela é uma tabela no lugar do Player:
+-- { UserId, Name, DisplayName, Neighbor = true, Data } (Data no formato do save, só com o que se vê da rua). Ela tem terreno como qualquer pessoa
+-- (IndexOf, Of, HolderOf), mas o OwnerOf continua respondendo só quem está jogando
+-- o dono da casa deste terreno: quem está jogando, ou o vizinho que está fora
+function Plots.HolderOf(plot: Model): any?
+	local index = plot:GetAttribute("Index")
+	return if type(index) == "number" then ownerOf[index] or neighborOf[index] else nil
+end
+
+-- o save do dono de uma casa; o do vizinho é a ficha dele, que nunca é gravada
+function Plots.SaveOf(holder: any): any?
+	if NeighborRules.Away(holder) then
+		return holder.Data
+	end
+	local profile = Registry.Data and Registry.Data.Get(holder)
+	return if profile then profile.Data else nil
+end
+
+-- os terrenos vagos, em ordem, e quantos há ao todo
+function Plots.Vacant(): ({ number }, number)
+	local list, total = {}, 0
+	for index in models do
+		total += 1
+		if not ownerOf[index] and not guestOf[index] and not neighborOf[index] then
+			table.insert(list, index)
+		end
+	end
+	table.sort(list)
+	return list, total
+end
+
+-- tem gente dentro do terreno (ou da casa), ou a menos de `near` studs da beira dele?
+function Plots.Crowded(index: number, near: number): boolean
+	local box = bounds[index]
+	for _, player in if box then Registry.Neighbors.PlayerList() else {} do
+		local root = rootOf(player)
+		if root then
+			local rel, half = box.CFrame:PointToObjectSpace(root.Position), box.Size / 2
+			if pointInside(index, root.Position) or (math.abs(rel.X) <= half.X + near and math.abs(rel.Z) <= half.Z + near) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- levanta a casa dele (ou refaz, com um modelo que chegou depois). false = o terreno já não está vago, ou não deu para montar
+function Plots.Settle(index: number, ghost: any): boolean
+	local plot = models[index]
+	if not plot or ownerOf[index] or guestOf[index] or (neighborOf[index] or ghost) ~= ghost then
+		return false
+	end
+	local data = table.clone(ghost.Data)
+	data.Plate = { Name = ghost.DisplayName, Id = ghost.UserId } -- a placa do portão (PlotBuilder)
+	local built = PlotBuilder.Build(plot, index, data)
+	if not built then
+		return false
+	end
+	local old = plot:FindFirstChild("Built")
+	if old then
+		old:Destroy()
+	end
+	built.Parent = plot
+	neighborOf[index], indexOf[ghost] = ghost, index
+	plot:SetAttribute("Away", true) -- a tela sabe que o dono está fora do jogo
+	Plots.SetSignAttributes(ghost)
+	-- os mesmos avisos do Rebuild, menos o do cofre: ninguém recolhe nada aqui
+	for _, one in { { "Invasion", "ApplyVisuals", index }, { "Treadmill", "OnPlot", ghost }, { "Home", "OnPlot", ghost }, { "HomeGuards", "OnPlot", ghost } } :: { { any } } do
+		local system = Registry[one[1]]
+		local ok, err = pcall(if system then system[one[2]] else print, one[3])
+		if not ok then
+			warn("[Plots] " .. one[1] .. "." .. one[2] .. " falhou na casa do vizinho:", err)
+		end
+	end
+	return true
+end
+
+-- o terreno volta a ficar vago: quem estava dentro da casa vai para a rua, e nada do vizinho fica
+function Plots.Unsettle(index: number)
+	local plot, ghost = models[index], neighborOf[index]
+	if not plot or not ghost then
+		return
+	end
+	-- com ele ainda de dono: o decodificador que trabalhava volta para quem o pôs
+	for _, one in { { "Invasion", "OnVacate", index }, { "Treadmill", "OnPlayerRemoving", ghost }, { "Tap", "OnPlotGone", index } } :: { { any } } do
+		local system = Registry[one[1]]
+		if system and system[one[2]] then
+			local ok, err = pcall(system[one[2]], one[3])
+			if not ok then
+				warn("[Plots] " .. one[1] .. "." .. one[2] .. " falhou na casa do vizinho:", err)
+			end
+		end
+	end
+	neighborOf[index], indexOf[ghost] = nil, nil
+	for _, name in SIGN_ATTRIBUTES do
+		plot:SetAttribute(name, nil)
+	end
+	plot:SetAttribute("Away", nil)
+	plot:SetAttribute("Juros", nil) -- o carimbo da vingança era do portão dele
+	for _, name in { "Home", "HomeGuards" } do
+		local ok, err = pcall(if Registry[name] then Registry[name].OnRelease else print, index)
+		if not ok then
+			warn("[Plots] " .. name .. ".OnRelease falhou na casa do vizinho:", err)
+		end
+	end
+	local built = plot:FindFirstChild("Built")
+	if built then
+		built:Destroy()
+	end
+end
+-- <<< VIZINHOS
+
 -- Primeiro terreno livre; nil se o servidor está cheio
 function Plots.Assign(player: Player): number?
 	if indexOf[player] then
@@ -392,12 +508,15 @@ function Plots.Assign(player: Player): number?
 	end
 	local free: number? = nil
 	for index in models do
-		if not ownerOf[index] and not guestOf[index] and (free == nil or index < free) then
+		if not ownerOf[index] and not guestOf[index] and not neighborOf[index] and (free == nil or index < free) then
 			free = index
 		end
 	end
 	if not free and Registry.Rivals then
 		free = Registry.Rivals.Yield() -- só sobraram as dos ladrões rivais: um deles devolve a dele já
+	end
+	if not free and Registry.Neighbors then
+		free = Registry.Neighbors.Yield() -- ou as dos vizinhos que estão fora do jogo: a vaga é de quem chega
 	end
 	if not free then
 		return nil
@@ -557,6 +676,14 @@ function Plots.Init()
 						local ok, err = pcall(Plots.Raise, index, home)
 						if not ok then
 							warn("[Plots] refazer a casa do ladrão com o modelo " .. template.Name .. " falhou:", err)
+						end
+					end
+				end
+				for index, ghost in table.clone(neighborOf) do -- e as dos vizinhos que estão fora do jogo
+					if late(index) then
+						local ok, err = pcall(Plots.Settle, index, ghost)
+						if not ok then
+							warn("[Plots] refazer a casa do vizinho com o modelo " .. template.Name .. " falhou:", err)
 						end
 					end
 				end
