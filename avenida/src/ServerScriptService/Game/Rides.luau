@@ -423,6 +423,7 @@ local function mount(player: any, id: string): boolean
 			weld.Parent = d
 		end
 	end
+	model:SetAttribute("Whole", #model:GetDescendants()) -- na tela ele chega em pedaços: o RideFX espera por todos (BodyAnim.Whole)
 	model.Parent = character
 	character:SetAttribute("Ride", id) -- antes do Skate: quem espera pelo Skate (EscapeFX) já vê que não é ele
 	character:SetAttribute("Skate", true)

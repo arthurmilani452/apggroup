@@ -3,9 +3,16 @@
 	(Game/Rides) e para as telas mostrarem na dobra (RideFX), na cena de quem abriu (RideScene) e na garagem (RidePanel).
 	  • RideModel.New(id, scale?) -> (Model, CFrame)   o modelo do Blender; sem ele (ID 0 ou não chegou), o de reserva: uma peça redonda por junta, com os
 	      mesmos nomes. O CFrame é a origem do desenho: o chão no meio dele, a frente para -Z
+	  • RideModel.Label(part) -> string                a junta dela: a primeira parte do nome (<Junta>_<cor>)
+	  • RideModel.Puppet(id, parent, scale?) -> Puppet uma cópia solta, só da tela, presa no lugar (quem a move é quem pediu):
+	      puppet.Ride(raiz, feet, pose)  embaixo de uma pessoa: a raiz dela, a altura da raiz ao chão e a pose do RideMoves.Solve
+	      puppet.Place(at, k?)           inteira, com a origem em `at`, k vezes o tamanho
+	      puppet.Center()                quem for mover o Model pelo pivô (o tombo: FX.Toss) gira em volta do meio dela
+	      puppet.Model, puppet.Middle e puppet.Size (o meio e o tamanho da caixa, vistos da origem)
 	  • RideModel.NAME                                 como ele se chama dentro do personagem
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(script.Parent.Config)
 local RideMovesKit = require(script.Parent.RideMovesKit)
@@ -52,6 +59,71 @@ function RideModel.New(id: string, scale: number?): (Model, CFrame)
 		return model, pivot.CFrame
 	end
 	return model, CFrame.identity
+end
+
+function RideModel.Label(part: Instance): string
+	return string.match(part.Name, "^(.-)_%x%x%x%x%x%x") or part.Name
+end
+
+export type Puppet = { Model: Model, Size: Vector3, Middle: Vector3, Ride: (CFrame, number, any) -> (), Place: (CFrame, number?) -> (), Center: () -> () }
+
+function RideModel.Puppet(id: string, parent: Instance?, scale: number?): Puppet
+	local model, origin = RideModel.New(id, scale)
+	local parts: { BasePart }, frames: { CFrame }, rels: { CFrame }, sizes: { Vector3 }, labels: { string } = {}, {}, {}, {}, {}
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow = true, false, false, false, false
+			local rel = origin:ToObjectSpace(d.CFrame)
+			table.insert(parts, d)
+			table.insert(rels, rel)
+			table.insert(sizes, d.Size)
+			table.insert(labels, RideModel.Label(d))
+			if d.Name ~= "Pivot" then
+				local r, s = rel.Rotation, d.Size / 2
+				local box = r.RightVector:Abs() * s.X + r.UpVector:Abs() * s.Y + r.LookVector:Abs() * s.Z
+				low, high = low:Min(rel.Position - box), high:Max(rel.Position + box)
+			end
+		end
+	end
+	if #parts == 0 then
+		low, high = Vector3.zero, Vector3.zero
+	end
+	model.Parent = parent
+	local was = 1
+	local puppet = { Model = model, Size = high - low, Middle = (low + high) / 2 } :: any
+	local function move()
+		if model:IsDescendantOf(Workspace) then
+			Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		else -- dentro de uma janela (ViewportFrame)
+			for i, part in parts do
+				part.CFrame = frames[i]
+			end
+		end
+	end
+	function puppet.Ride(root: CFrame, feet: number, pose: any)
+		local ground = CFrame.new(0, -feet, 0)
+		for i, label in labels do
+			frames[i] = root * (pose.Moves[label] or pose.Base) * ground * rels[i]
+		end
+		move()
+	end
+	function puppet.Place(at: CFrame, k: number?)
+		local size = k or 1
+		for i, rel in rels do
+			frames[i] = at * (rel.Rotation + rel.Position * size)
+			if size ~= was then
+				parts[i].Size = sizes[i] * size
+			end
+		end
+		was = size
+		move()
+	end
+	function puppet.Center()
+		model.PrimaryPart = nil
+		model.WorldPivot = parts[1].CFrame * rels[1]:Inverse() * CFrame.new(puppet.Middle)
+	end
+	return puppet
 end
 
 return RideModel
