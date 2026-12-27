@@ -771,7 +771,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Se falhar: diga onde ele apareceu e se a porta abriu.
 
 **121. O segurança da casa chegando**
-- Faça: entre na sua casa, espere uns dois segundos, abra o painel dos guardas pelo botão de guardas e contrate o segurança (ou troque pelo próximo).
+- Faça: entre na sua casa, espere uns dois segundos, abra o painel da base, toque em GUARDAS no cartão da cerca e contrate o segurança (ou troque pelo próximo).
 - Deve: o painel fecha, a porta da rua abre por dentro e ele entra por ela e vai para o lado do cofre. Se já havia um, o de antes sai pela mesma porta primeiro.
 - Se falhar: diga em qual casa foi, e se ele apareceu de repente no posto.
 
