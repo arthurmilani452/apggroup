@@ -20,8 +20,9 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import tracos as tr  # noqa: E402
-from tracos import (ACO, AGUA, AZUL, CAPIVARA, CARAMELO, CHUMBO, CREME, ESTOPA, LARANJA, MADEIRA, NOITE, OURO, PELE, PELE_ESCURA, POMBO, ROSA, ROXO,  # noqa: E402,F401
-                    TELHA, TINTA, VERDE, VERMELHO, Cor, Forma, Icone, caixa, caminho, estrela, macia, mistura, onda, oval, quinas, tubo)
+from tracos import (ACO, AGUA, AZUL, CAPIVARA, CARAMELO, CHUMBO, CREME, ESTOPA, LARANJA, MADEIRA, NOITE, OURO, PELE, PELE_ESCURA,  # noqa: E402
+                    POMBO, ROSA, ROXO, TELHA, TINTA, VERDE, VERMELHO, Cor, Forma, Icone, caixa, estrela, macia, mistura, onda,
+                    oval, quinas, tubo)
 
 OUT = os.path.join(HERE, "icons")
 BRANCO = "#FFFFFF"
@@ -68,7 +69,7 @@ def coracao(x, y, r):
                   (x - 0.72 * r, y + 0.3 * r), (x - 1.02 * r, y - 0.4 * r), (x - 0.5 * r, y - 0.92 * r)])
 
 
-# ------------------------------------------------------------------------------------------------------------------ os 14 do menu
+# ------------------------------------------------------------------------------------------------------------------ os do menu
 
 def menu(par=CREME):
     """O menu: as três ondas do calçadão, e a do meio é a máscara. Em cima o dourado do "ROUBE A", embaixo o creme do "AVENIDA"."""
@@ -474,6 +475,7 @@ def mochila():
 # ------------------------------------------------------------------------------------------------------------------ as coisas do jogo
 
 VINHO = Cor("#F7909E", "#C23656", "#8B1E40", "#5A122C")
+AZUL_ESCURO = Cor("#86A2FF", "#3E5BD0", "#2A3F9C", "#1B2A6C")
 
 
 def cifrao(ic, x, y, h, cor):
@@ -657,6 +659,34 @@ def ranking():
     return ic
 
 
+def disputa():
+    """A disputa: a coroa da avenida, mascarada e com a onda do calçadão no aro, em cima do pódio."""
+    ic = Icone(giro=4, tam=248)
+    for x, y in ((2, 204), (174, 226)):  # o segundo e o terceiro degraus
+        ic.peca(caixa(x, y, 80, 260 - y, 9), AGUA, sombra=9, luz=5)
+    ic.peca(caixa(68, 172, 120, 88, 9), AZUL, sombra=11, luz=5)
+    um = quinas([(106, 216, 3), (125, 200, 3), (140, 200, 4), (140, 237, 1), (151, 237, 4), (151, 250, 4), (106, 250, 4), (106, 237, 4), (119, 237, 1), (119, 221, 1), (112, 226, 3)])
+    ic.risca(um, TINTA, 11)
+    ic.pinta(um, CREME.base)
+    ic.peca(macia([(50, 112), (58, 66), (90, 42), (128, 50), (166, 42), (198, 66), (206, 112)]), VERMELHO, sombra=0, luz=4, clareia=0.1)  # o veludo
+    corpo = quinas([(46, 166, 14), (22, 46, 8), (84, 80, 9), (128, 24, 8), (172, 80, 9), (234, 46, 8), (210, 166, 14)])
+    for x, y in ((22, 40), (128, 18), (234, 40)):
+        ic.peca(oval(x, y, 16), OURO, sombra=5, luz=4)
+    ic.peca(corpo, OURO, sombra=0, luz=7)
+    with ic.dentro(corpo):
+        ic.pinta(caixa(20, 134, 216, 34, 0), OURO.sombra)
+        ic.peca(faixa_mascara(8, 248, 106, 42), NOITE, sombra=8, luz=4, fora=False)
+    olho(ic, 98, 106, 19, (0.5, 0.1), 0.2, 0.2)
+    olho(ic, 158, 106, 19, (0.5, 0.1), 0.2, -0.2)
+    aro = caixa(34, 148, 188, 38, 9)
+    ic.peca(aro, OURO, sombra=8, luz=5)
+    with ic.dentro(aro):
+        for w, cor in ((20, OURO.sombra), (11, BRANCO)):
+            ic.pinta(tubo([(18 + 10 * k, 166 - 6.5 * math.sin(math.pi * k / 3.5)) for k in range(23)], w), cor)
+    ic.brilho([(112, 72), (118, 57), (127, 44)], 8)
+    return ic
+
+
 def mala():
     """A mala: de couro, com as cintas, os cantos dourados e a máscara."""
     ic = Icone(giro=-6, tam=248)
@@ -696,30 +726,39 @@ def minijogos():
     return ic
 
 
+def letra_z(ic, x, y, r, cor):
+    """O Z do sono."""
+    f = quinas([(x + a * r, y + b * r, 0.14 * r) for a, b in ((-1, -1), (1, -1), (1, -0.42), (-0.12, 0.44), (1, 0.44), (1, 1), (-1, 1), (-1, 0.42), (0.12, -0.44), (-1, -0.44))])
+    ic.peca(f, cor, sombra=0.2 * r, luz=0)
+
+
 def guardas():
-    """Os guardas: o caramelo de quepe. Ele anda de cara limpa: é a lei."""
-    ic = Icone(giro=4, tam=248)
+    """Os guardas: o Seu Zé, o porteiro da casa, de quepe torto e bigodão, dormindo em serviço."""
+    ic = Icone(giro=0, tam=248)
     for s in (-1, 1):
-        ic.peca(macia([(128 + s * 62, 96), (128 + s * 98, 92), (128 + s * 118, 134), (128 + s * 106, 186), (128 + s * 78, 178), (128 + s * 62, 130)]), Cor("#C9762A", "#A85A1A", "#7C3E10", CARAMELO.fundo), sombra=8, luz=4)
-    cara = macia([(128, 72), (182, 84), (206, 140), (188, 204), (128, 230), (68, 204), (50, 140), (74, 84)])
-    ic.peca(cara, CARAMELO, sombra=13, luz=6)
-    focinho = macia([(128, 98), (139, 122), (148, 146), (174, 160), (184, 190), (162, 220), (128, 228), (94, 220), (72, 190), (82, 160), (108, 146), (117, 122)])
-    with ic.dentro(cara):
-        ic.pinta(focinho, CREME.base)
-        with ic.dentro(focinho):
-            ic.lua(cara, CREME.sombra, -6, -13)
-    ic.peca(macia([(110, 203, 0), (119, 201), (128, 193, 0), (137, 201), (146, 203, 0), (149, 226), (129, 244), (108, 226)]), ROSA, sombra=6, luz=0, linha=4)
+        ic.peca(oval(112 + s * 78, 140, 18, 21), PELE, sombra=6, luz=3)
+    ic.peca(macia([(112, 62), (172, 82), (192, 138), (178, 200), (112, 238), (46, 200), (32, 138), (52, 82)]), PELE, sombra=13, luz=6)
     for s in (-1, 1):
-        ic.risca(macia([(128, 193), (128 + s * 9, 201), (128 + s * 20, 203), (128 + s * 37, 189)], False), TINTA, 7)
-    ic.pinta(macia([(128, 150), (152, 155), (147, 174), (128, 185), (109, 174), (104, 155)]), TINTA)
-    ic.pinta(oval(118, 160, 6.5, 4, -20), BRANCO)
-    olho(ic, 95, 134, 19, (0.3, 0.3), 0.0)
-    olho(ic, 161, 134, 19, (0.3, 0.3), 0.0)
-    ic.peca(macia([(58, 88, 0), (46, 52), (84, 24), (128, 14), (172, 24), (210, 52), (198, 88, 0)]), AZUL, sombra=9, luz=6)
-    ic.peca(tubo([(60, 88), (128, 76), (196, 88)], 25), NOITE, sombra=6, luz=4)
-    ic.peca(macia([(62, 104, 0), (128, 90), (194, 104, 0), (176, 122), (128, 113), (80, 122)]), CHUMBO, sombra=6, luz=4)
-    ic.peca(estrela(128, 52, 26), OURO, sombra=7, luz=4, fora=False, linha=5)
-    ic.brilho([(66, 62), (74, 48), (88, 38)], 8)
+        ic.risca(macia([(112 + s * 40 - 21, 129), (112 + s * 40, 143), (112 + s * 40 + 21, 129)], False), TINTA, 9)
+    ic.risca(oval(112, 219, 12, 9), TINTA, 10)  # o ronco
+    ic.pinta(oval(112, 219, 12, 9), "#8E1B36")
+    for s in (-1, 1):
+        ic.peca(macia([(112 + s * a, b, *c) for a, b, *c in ((0, 166, 0), (30, 160), (60, 168), (82, 166), (94, 148), (110, 152), (106, 186), (74, 211), (30, 211), (0, 194, 0))]), CREME, sombra=9, luz=0)
+    ic.peca(oval(112, 158, 26, 21), Cor("#FFC6A4", "#F2946C", "#CF6446", "#8E3626"), sombra=7, luz=4, fora=False)
+
+    def q(f):  # o quepe escorregou para o lado
+        return f.gira(9, 112, 70)
+    ic.peca(q(macia([(38, 84, 0), (20, 44), (64, 14), (112, 6), (162, 14), (206, 44), (186, 84, 0)])), AZUL_ESCURO, sombra=10, luz=6)
+    ic.peca(q(tubo([(40, 82), (112, 70), (184, 82)], 26)), NOITE, sombra=6, luz=4)
+    ic.risca(q(macia([(38, 82), (112, 70), (186, 82)], False)), OURO.base, 8)
+    ic.peca(q(macia([(40, 98, 0), (112, 84), (184, 98, 0), (164, 119), (112, 109), (60, 119)])), NOITE, sombra=7, luz=4)
+    escudo = q(quinas([(90, 24, 6), (134, 24, 6), (132, 52, 14), (112, 74, 7), (92, 52, 14)]))
+    ic.peca(escudo, OURO, sombra=6, luz=4, fora=False, linha=5)
+    x, y = q(oval(112, 40, 1)).pontos(1)[0]
+    buraco(ic, x - 1, y, 6, OURO.fundo)
+    letra_z(ic, 219, 76, 15, CREME)
+    letra_z(ic, 238, 26, 21, CREME)
+    ic.brilho([(38, 52), (48, 36), (64, 25)], 9)
     return ic
 
 
@@ -937,7 +976,7 @@ TEXTURAS = {"ondas": ondas, "brilho": brilho_inclinado}
 
 ICONES = {
     "menu": menu, "base": base, "golpes": golpes, "loja": loja, "presentes": presentes, "missoes": missoes, "album": album, "quadrilha": quadrilha, "amigos": amigos, "cartao": cartao,
-    "garagem": garagem, "dancas": dancas, "ajustes": ajustes, "mochila": mochila,
+    "garagem": garagem, "dancas": dancas, "ajustes": ajustes, "mochila": mochila, "disputa": disputa,
     "decod_comum": decod_comum, "decod_raro": decod_raro, "decod_epico": decod_epico, "pecas": pecas, "dinheiro": dinheiro, "velocidade": velocidade, "corrida": corrida, "ranking": ranking,
     "mala": mala, "minijogos": minijogos, "guardas": guardas, "ferro_velho": ferro_velho, "cofre": cofre, "renascer": renascer, "relogio": relogio, "cadeado": cadeado,
     "certo": certo, "x": xis, "mais": mais, "seta": seta, "sino": sino, "ajuda": ajuda, "estrela": estrela_do_pacote, "raio": raio,

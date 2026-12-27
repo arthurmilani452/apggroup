@@ -16,7 +16,7 @@ ICONS = os.path.join(ART, "icons")
 ASSET_IDS = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared", "AssetIds.luau")
 
 # os nomes que as telas usam: AssetIds["mi_" .. nome]
-MENU = "menu base golpes loja presentes missoes album quadrilha amigos cartao garagem dancas ajustes mochila".split()
+MENU = "menu base golpes loja presentes missoes album quadrilha amigos cartao garagem dancas ajustes mochila disputa".split()
 COISAS = "decod_comum decod_raro decod_epico pecas dinheiro velocidade corrida ranking mala minijogos guardas ferro_velho cofre renascer relogio cadeado".split()
 SINAIS = "certo x mais seta sino ajuda estrela raio".split()
 TEXTURAS = ["ondas", "brilho"]

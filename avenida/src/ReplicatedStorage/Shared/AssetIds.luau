@@ -211,6 +211,7 @@ local AssetIds: { [string]: string } = {
 	mi_decod_epico = "",
 	mi_decod_raro = "",
 	mi_dinheiro = "",
+	mi_disputa = "",
 	mi_estrela = "",
 	mi_ferro_velho = "",
 	mi_garagem = "",
