@@ -159,6 +159,7 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Bichos",
            # os veículos da corrida (Config.Rides), que as taças abrem: soldados no boneco pelo Game/Rides e postos para andar pelo Shared/RideMoves
            "Veiculos",
+           "VeiculosB",
            ]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
