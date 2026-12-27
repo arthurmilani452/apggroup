@@ -6275,8 +6275,6 @@ return ClerkClips
 	  ClimaRules.At(now)                  - o que está valendo agora: tipo e quando começou (nil = nada)
 	  ClimaRules.Next(now)                - o próximo: quando começa e o tipo
 	  ClimaRules.Eta(now, next)           - quanto falta, só no último minuto (nil = ainda não é hora de contar)
-	  ClimaRules.Sight(kind, radius)      - até onde a polícia enxerga a pessoa (nil = o normal dela)
-	  ClimaRules.Lost(kind)               - quantos segundos antes ela desiste
 	  A chuva de dinheiro:
 	  ClimaRules.Prize(weapons)           - quanto vale cada nota das Waves juntas: uma viagem de roubo da zona da pessoa, somando exatamente isso
 	  ClimaRules.Wave(age)                - quantas vezes já caiu nota (0 a Waves)
@@ -6319,17 +6317,6 @@ end
 function ClimaRules.Eta(now: number, next: any): number?
 	local left = (tonumber(next) or 0) - now
 	return if left > 0 and left <= C.Counter then left else nil
-end
-
-function ClimaRules.Sight(kind: string?, radius: number?): number?
-	if kind ~= "Pastel" then
-		return radius
-	end
-	return math.min(radius or C.Pastel.Sight, C.Pastel.Sight)
-end
-
-function ClimaRules.Lost(kind: string?): number
-	return if kind == "Pastel" then C.Pastel.Lost else 0
 end
 
 function ClimaRules.Prize(weapons: any): { number }
@@ -9275,7 +9262,7 @@ Config.TreadmillPlay = {
 Config.Zones = {
 	{ Name = "Bairro", Biome = "Bairro", Colors = { { 96, 170, 80 }, { 245, 232, 200 }, { 200, 60, 50 } }, Light = { ClockTime = 14.5, Tint = { 248, 244, 255 }, Saturation = 0.25, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Praia", Biome = "Praia", Colors = { { 240, 220, 160 }, { 46, 214, 200 }, { 255, 255, 255 } }, Light = { ClockTime = 13, Tint = { 255, 246, 235 }, Saturation = 0.35, Bloom = 0.8, Fog = 1 } },
-	{ Name = "Deserto", Biome = "Deserto", Colors = { { 235, 150, 70 }, { 190, 100, 70 }, { 90, 150, 80 } }, Light = { ClockTime = 12, Tint = { 255, 235, 215 }, Saturation = 0.3, Bloom = 0.8, Fog = 1.6 } },
+	{ Name = "Deserto", Biome = "Deserto", Colors = { { 235, 150, 70 }, { 190, 100, 70 }, { 90, 150, 80 } }, Light = { ClockTime = 12, Tint = { 255, 235, 215 }, Saturation = 0.3, Bloom = 0.8, Fog = 0.6 } }, -- sol e ar limpo: dá para ver até o fim da rua
 	{ Name = "Cidade Neon", Biome = "Cidade Neon", Colors = { { 22, 22, 32 }, { 163, 91, 255 }, { 46, 230, 214 }, { 255, 111, 181 } }, Light = { ClockTime = 18.5, FixedClock = true, Tint = { 235, 225, 255 }, Saturation = 0.35, Bloom = 1.4, Fog = 1 } },
 	{ Name = "Bairro Nobre", Biome = "Bairro Nobre", Colors = { { 40, 90, 50 }, { 255, 255, 255 }, { 255, 200, 61 } }, Light = { ClockTime = 16.3, Tint = { 255, 236, 205 }, Saturation = 0.3, Bloom = 0.9, Fog = 1, SunRays = 0.2 } },
 	{ Name = "Centro Financeiro", Biome = "Centro Financeiro", Colors = { { 120, 130, 150 }, { 60, 70, 90 } }, Light = { ClockTime = 14, Tint = { 248, 244, 255 }, Saturation = 0.2, Bloom = 0.8, Fog = 1 } },
@@ -11681,7 +11668,7 @@ Config.WorldLife = {
 }
 
 -- Clima de cada zona (StarterPlayerScripts/Weather, Task 30): partículas que seguem a câmera, só na tela de cada jogador.
--- Zones é pelo NOME da zona (Config.Zones[i].Name; sem entrada = sem clima: praça, Praia, Cidade Neon e Centro Financeiro).
+-- Zones é pelo NOME da zona (Config.Zones[i].Name; sem entrada = sem clima: praça, Praia, Deserto, Cidade Neon e Centro Financeiro).
 -- Cada efeito: Kind (o nome), Rate (partículas por segundo na caixa inteira), Color {r,g,b}, Size {de, até} (studs), Life {de, até}
 -- (s), Speed {de, até} (studs/s, para baixo; negativo sobe), Wind (studs/s², vento no X), Drop (a altura da caixa acima da câmera) e
 -- Spin (giro, graus/s). Box = a caixa de emissão {x, y, z} (studs) em volta da câmera. LowGfx = a parte da taxa com "gráficos baixos".
@@ -11694,7 +11681,6 @@ Config.Weather = {
 	Zones = {
 		Bairro = LEAVES,
 		["Bairro Nobre"] = LEAVES,
-		Deserto = { Kind = "Poeira", Rate = 36, Color = { 232, 190, 130 }, Size = { 0.6, 1.4 }, Life = { 3, 5 }, Speed = { 0, 0.6 }, Wind = 9, Drop = 14, Spin = 0 },
 		["Montanha Nevada"] = { Kind = "Neve", Rate = 60, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
 		Vulcao = { Kind = "Cinzas", Rate = 36, Color = { 110, 100, 100 }, Size = { 0.3, 0.7 }, Life = { 5, 8 }, Speed = { 1.5, 3 }, Wind = 1.5, Drop = 30, Spin = 60 },
 	},
@@ -11711,7 +11697,7 @@ Config.Weather = {
 -- Counter = o contador junto do relógio das lojas, só no último minuto; Fade = a luz entra e sai devagar. Quem ainda está na lição não vê nada disto.
 Config.Clima = {
 	Every = 600, Offset = 570, Long = 120, Warn = 12, Counter = 60, Fade = 4,
-	Order = { "Apagao", "Dinheiro", "Pastel", "Apagao", "Pastel", "Dinheiro" },
+	Order = { "Apagao", "Dinheiro" },
 	-- APAGÃO: "não pagaram a conta de luz". Escurece como noite sem lua, a rua apaga quarteirão por quarteirão, de longe para perto (Wave s, em Steps
 	-- vezes), e a câmera e o laser das lojas não funcionam. Light = o alvo do ZoneLight (Clock = a hora; Ambient e Outdoor = o claro da sombra; Moon =
 	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta das lojas); Torch = a lanterna do celular na mão de cada um
@@ -11727,21 +11713,6 @@ Config.Clima = {
 			{ 108.6, -36 }, { 304.1, -36 }, { 614.1, -36 }, { 816.7, 36.2 }, { 1096.8, -36.2 },
 		},
 		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11, Shaft = { Long = 16, Wide = 9, Alpha = 0.84 } },
-	},
-	-- NEBLINA DE PASTEL: o óleo queimou e a fumaça da fritura cobre a rua. A polícia só vê quem está a até Sight studs (normal: Police.ChaseRadius) e
-	-- desiste Lost segundos antes. Smoke = os rolos de fumaça em volta da câmera (Rate por segundo; Low = a parte dele nos gráficos leves); Stove = de
-	-- onde ela sai, no telhado da Pastelaria, à esquerda do letreiro; Burnt = o pastel queimado que o tacho cospe na rua, um a cada Gap s
-	Pastel = {
-		Light = { Tint = { 255, 238, 204 }, Saturation = 0.02, Bloom = 0.5, SunRays = 0, Density = 0.56, Haze = 2.4, Air = { 238, 214, 168 }, Decay = { 206, 164, 104 } },
-		Sight = 20, Lost = 8,
-		Smoke = { Rate = 7, Low = 0.4, Box = { 96, 7, 96 }, Up = 4.5, Size = { 9, 17 }, Life = { 5, 8 }, Speed = { 0.4, 1.4 }, Alpha = 0.72, Color = { 250, 236, 206 } },
-		Stove = { At = { 164, 19.6, 47 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
-		Burnt = {
-			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 138, 166 }, Z = { -12, 12 } }, Time = 1.5,
-			Color = { 112, 60, 28 }, -- a massa torrada; Paint troca as cores do modelo: a borda de garfo virou carvão e a barquinha pegou fuligem
-			Paint = { E8A03C = { 112, 60, 28 }, FAC86E = { 34, 23, 20 }, E2342E = { 176, 40, 34 }, FAFAFA = { 150, 142, 138 } },
-			Smoke = { Rate = 14, Size = { 1.1, 3.4 }, Life = { 0.6, 1.1 }, Speed = { 0.2, 1 }, Alpha = 0.45, Color = { 74, 60, 50 } }, -- o rastro no ar
-		},
 	},
 	-- CHUVA DE DINHEIRO: o helicóptero da polícia ia devolver o dinheiro e o saco rasgou. Cada um vê e pega as suas notas (Game/NoteRain): Waves vezes,
 	-- uma a cada Gap s, caem Notes na avenida, perto de onde a pessoa está, e ficam Stay s. Todas juntas valem Trips viagem de roubo da zona dela (o
@@ -52163,8 +52134,6 @@ return {
 		CLIMA_SOON_Apagao = "Ninguém pagou a conta de luz!",
 		CLIMA_ON_Apagao = "APAGÃO! Câmera e laser desligados.",
 		CLIMA_OFF_Apagao = "Pagaram a conta. A luz voltou!",
-		CLIMA_SOON_Pastel = "O pastel queimou. Lá vem fumaça!",
-		CLIMA_ON_Pastel = "NEBLINA DE PASTEL! Polícia perdida!",
 		CLIMA_SOON_Dinheiro = "Ih, rasgou o saco de dinheiro!",
 		CLIMA_ON_Dinheiro = "CHUVA DE DINHEIRO! Corre pra rua!",
 		LOOT_TAKEN = "Esse item já foi levado!",
@@ -53692,8 +53661,6 @@ return {
 		CLIMA_SOON_Apagao = "Nobody paid the electric bill!",
 		CLIMA_ON_Apagao = "BLACKOUT! Cameras and lasers off.",
 		CLIMA_OFF_Apagao = "Bill paid. The lights are back!",
-		CLIMA_SOON_Pastel = "Somebody left the fryer on!",
-		CLIMA_ON_Pastel = "FRIED FOG! Easier to lose the cops.",
 		CLIMA_SOON_Dinheiro = "Uh-oh, the money bag ripped!",
 		CLIMA_ON_Dinheiro = "MONEY RAIN! Run to the avenue!",
 		LOOT_TAKEN = "That item is already gone!",
@@ -61407,7 +61374,6 @@ local WeatherRules = {}
 local IMAGE_KEY: { [string]: string } = { Folhas = "clima_folha", Neve = "clima_floco" }
 local BUILTIN: { [string]: string } = {
 	Folhas = "rbxasset://textures/particles/sparkles_main.dds",
-	Poeira = "rbxasset://textures/particles/smoke_main.dds",
 	Neve = "rbxasset://textures/particles/sparkles_main.dds",
 	Vagalumes = "rbxasset://textures/particles/sparkles_main.dds",
 	Cinzas = "rbxasset://textures/particles/smoke_main.dds",
@@ -64668,11 +64634,9 @@ return Chase
           <string name="Name">Clima</string>
           <string name="Source"><![CDATA[--[[
 	Clima (servidor): o clima maluco (Config.Clima; as contas no Shared/ClimaRules). De 10 em 10 minutos, entre a corrida e o carro-forte seguinte,
-	o mapa muda por 2 minutos: apagão, neblina de pastel ou chuva de dinheiro. Aqui se anuncia, se avisa e se paga; a luz, a fumaça, a vela e o
-	helicóptero são da tela de cada um (StarterPlayerScripts/ClimaFX).
+	o mapa muda por 2 minutos: apagão ou chuva de dinheiro. Aqui se anuncia, se avisa e se paga; a luz, a vela e o helicóptero são da tela de cada
+	um (StarterPlayerScripts/ClimaFX).
 	  Clima.Dark(): boolean            - é apagão? A câmera e o laser das lojas (Game/Guards) perguntam
-	  Clima.Sight(radius): number?     - até onde a polícia enxerga a pessoa (Game/Police); sem neblina, o que veio
-	  Clima.Lost(): number             - quantos segundos antes ela desiste
 	  Clima.Step(now)                  - um passo (o laço chama; a conferência ao vivo também)
 	A tela lê os atributos do Workspace: Clima (o tipo, ou nil), ClimaAt (quando começou) e ClimaNext (quando vem o próximo).
 	A chuva de dinheiro cai pelo Game/NoteRain, que paga cada nota uma vez, pela posição. Quem ainda está na lição não é chamado nem recebe.
@@ -64717,14 +64681,6 @@ end
 
 function Clima.Dark(): boolean
 	return kind == "Apagao"
-end
-
-function Clima.Sight(radius: number?): number?
-	return ClimaRules.Sight(kind, radius)
-end
-
-function Clima.Lost(): number
-	return ClimaRules.Lost(kind)
 end
 
 local function rain(now: number)
@@ -84159,7 +84115,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		if hunt == nil and (targetRoot.Position - o.root.Position).Magnitude <= P.Near then
 			o.lastNear = now
 		end
-		if (hunt and hunt.Quit) or PoliceRules.GiveUp(o.lastNear, now + (if Registry.Clima then Registry.Clima.Lost() else 0)) then -- na neblina desiste antes
+		if (hunt and hunt.Quit) or PoliceRules.GiveUp(o.lastNear, now) then
 			o.ignored[picked] = now + P.GiveUpAfter -- desistiu: não escolhe de novo por um tempo
 			if o.attackerId == picked then
 				o.attackerId = nil
@@ -84330,7 +84286,7 @@ local function aiStep()
 				Tutorial = inTutorial(player),
 				Knocked = character:GetAttribute("Knocked") == true,
 				Vanished = vanished,
-				PickRadius = if Registry.Clima then Registry.Clima.Sight(radius) else radius, -- na neblina enxerga menos
+				PickRadius = radius,
 			})
 			byId[player.UserId] = player
 		end
@@ -102647,13 +102603,12 @@ end)
 	é e quando, pelos atributos Clima, ClimaAt e ClimaNext do Workspace; aqui só se desenha:
 	  • Apagao: a noite cai em segundos e a rua apaga por quarteirões, de longe até perto (neon, letreiro, poste, luz das lojas). Uma vela enfiada
 	    numa garrafa acende na porta de cada loja, e cada ladrão liga a lanterna do celular. No fim alguém sopra as velas e a luz volta em onda;
-	  • Pastel: a fumaça da fritura sai do telhado da Pastelaria, cobre a rua inteira, e o tacho ainda cospe uns pastéis queimados na avenida;
 	  • Dinheiro: o helicóptero passa na frente de cada um com o saco rasgado, soltando nota. As que dá para pegar são as do NoteRain.
 	  ClimaFX.Start()
 	  ClimaFX.Eta(): number?        quanto falta para o próximo, só no último minuto (o relógio das lojas, no Hud, mostra)
 	  ClimaFX.Now(): { [string]: any }   o que está de pé agora (a conferência ao vivo usa)
 	No fim tudo volta ao que era: cada luz guarda como estava, e a que alguém mexeu no meio fica como esse alguém deixou. Quem ainda está na lição
-	não vê nada disto. Gráficos leves: só a própria lanterna, vela sem luz em volta, menos fumaça e menos nota. Menos movimento: nada pisca, balança
+	não vê nada disto. Gráficos leves: só a própria lanterna, vela sem luz em volta e menos nota. Menos movimento: nada pisca, balança
 	ou voa. Modelos: art/blender/Clima.py; sem eles, peças simples.
 ]]
 
@@ -102727,16 +102682,6 @@ end
 local function eye(): Vector3
 	local camera = Workspace.CurrentCamera
 	return if camera then camera.CFrame.Position else Vector3.zero
-end
-
-local function ghost(size: Vector3): Part
-	local part = Instance.new("Part")
-	part.Name = "Fumaca"
-	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
-	part.Transparency = 1
-	part.Size = size
-	part.Parent = place()
-	return part
 end
 
 -- as peças de um modelo de blocos (o que aparece enquanto o do Blender não foi enviado), com a origem em 0
@@ -103130,128 +103075,6 @@ local blackout: Show = {
 }
 
 ---------------------------------------------------------------------
--- NEBLINA DE PASTEL
----------------------------------------------------------------------
-local P = C.Pastel
-local haze: Part? = nil
-local stove: Part? = nil
-local spit = 0
-type Fried = { model: Model, size: number, smoke: ParticleEmitter?, dies: number }
-local fries: { Fried } = {} -- os pastéis queimados no ar e na rua
-
-local function smokeEmitter(parent: Instance, S: any, rise: number): ParticleEmitter
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = SMOKE
-	e.Rate = S.Rate * (if low() then P.Smoke.Low else 1)
-	e.Lifetime = NumberRange.new(S.Life[1], S.Life[2])
-	e.Speed = NumberRange.new(S.Speed[1], S.Speed[2])
-	e.Size = NumberSequence.new(S.Size[1], S.Size[2])
-	e.Color = ColorSequence.new(rgb(S.Color))
-	e.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, S.Alpha), NumberSequenceKeypoint.new(0.7, S.Alpha), NumberSequenceKeypoint.new(1, 1),
-	})
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-12, 12)
-	e.Acceleration = Vector3.new(0.4, rise, 0.2)
-	e.LightInfluence = 1
-	e.EmissionDirection = Enum.NormalId.Top
-	e.Parent = parent
-	return e
-end
-
-local function burntPastel(): Model
-	local B = P.Burnt
-	local model = FX.Made(B.Model) or blocks(B.Model, { { Size = { 3, 1.9, 0.8 }, At = { 0, 1, 0 }, Color = B.Color } })
-	for _, d in model:GetDescendants() do
-		local paint = d:IsA("BasePart") and B.Paint[string.match(d.Name, "_(%x+)") or ""]
-		if paint then
-			d.Color = rgb(paint)
-		end
-	end
-	local size = model:GetExtentsSize()
-	model:ScaleTo(model:GetScale() * B.Size / math.max(size.X, size.Y, size.Z))
-	return model
-end
-
--- no fim cada um para de soltar fumaça, encolhe e some (quem atira e apaga é o FX.Toss)
-local function stepFries(now: number)
-	for i = #fries, 1, -1 do
-		local f = fries[i]
-		local left = f.dies - now
-		if f.smoke and left < 1 then
-			f.smoke.Enabled = false
-		end
-		if left <= 0 or not f.model.Parent then
-			table.remove(fries, i)
-		elseif left < 0.3 then
-			f.model:ScaleTo(f.size * math.max(0.05, left / 0.3))
-		end
-	end
-end
-
-local fried: Show = {
-	Start = function()
-		local S = P.Smoke
-		local box = ghost(Vector3.new(S.Box[1], S.Box[2], S.Box[3]))
-		local e = smokeEmitter(box, S, 0)
-		e.Shape = Enum.ParticleEmitterShape.Box
-		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-		haze = box
-		spit = 0
-	end,
-	Step = function(_dt: number, now: number)
-		local at = eye()
-		if haze and player:GetAttribute("HomeIn") == nil then -- dentro de casa a fumaça fica na rua
-			local root = rootOf(player)
-			haze.CFrame = CFrame.new(at.X, (if root then root.Position.Y - 3 else at.Y - 6) + P.Smoke.Up, at.Z)
-		end
-		local mouth = Vector3.new(P.Stove.At[1], P.Stove.At[2], P.Stove.At[3])
-		local far = (mouth - at).Magnitude
-		if far < P.Stove.Near and not stove then
-			local pan = ghost(Vector3.new(4, 0.4, 4))
-			pan.Position = mouth
-			local e = smokeEmitter(pan, P.Stove, 1)
-			e.SpreadAngle = Vector2.new(14, 14)
-			stove = pan
-		elseif far >= P.Stove.Near and stove then
-			stove:Destroy()
-			stove = nil
-		end
-		stepFries(now)
-		local B = P.Burnt
-		if far < B.Near and not calm() and now > spit then
-			spit = now + B.Gap * (0.7 + 0.6 * math.random()) * (if low() then 2 else 1)
-			local to = Vector3.new(B.To.X[1] + (B.To.X[2] - B.To.X[1]) * math.random(), 0.2, B.To.Z[1] + (B.To.Z[2] - B.To.Z[1]) * math.random())
-			local v = (to - mouth) / B.Time + Vector3.new(0, 35 * B.Time, 0) -- cai a 70, como o FX.Toss
-			local turn = Vector3.new(4 + 4 * math.random(), 3, 5 * math.random())
-			local model = burntPastel()
-			local body = model:FindFirstChildWhichIsA("BasePart", true)
-			table.insert(fries, { model = model, size = model:GetScale(), smoke = if body and not low() then smokeEmitter(body, B.Smoke, 1) else nil, dies = now + B.Life })
-			FX.Toss(model, CFrame.new(mouth) * CFrame.Angles(0, math.random() * 6, 0), v, turn, B.Life, 0.7)
-			FX.Sound("Boing", mouth, 0.5, 0.7)
-		end
-	end,
-	Stop = function()
-		for _, part in { haze or false, stove or false } :: { any } do
-			if part then
-				-- para de sair fumaça; a que já está no ar some sozinha
-				for _, e in part:GetChildren() do
-					e.Enabled = false
-				end
-				task.delay(P.Smoke.Life[2], part.Destroy, part)
-			end
-		end
-		haze, stove = nil, nil
-		for _, f in fries do
-			if f.smoke then
-				f.smoke.Enabled = false
-			end
-		end
-		table.clear(fries)
-	end,
-}
-
----------------------------------------------------------------------
 -- CHUVA DE DINHEIRO
 ---------------------------------------------------------------------
 local M = C.Dinheiro
@@ -103408,7 +103231,7 @@ local money: Show = {
 ---------------------------------------------------------------------
 -- O que está valendo
 ---------------------------------------------------------------------
-local SHOWS: { [string]: Show } = { Apagao = blackout, Pastel = fried, Dinheiro = money }
+local SHOWS: { [string]: Show } = { Apagao = blackout, Dinheiro = money }
 local loop: RBXScriptConnection? = nil
 
 local function leave()
@@ -103470,7 +103293,7 @@ function ClimaFX.Now(): { [string]: any }
 	for _ in torches do
 		lamps += 1
 	end
-	return { Kind = on, Plugs = #plugs, Off = off, Candles = lit, Torches = lamps, Smoke = haze ~= nil, Stove = stove ~= nil, Flight = flight, Wave = wave ~= nil, Folder = folder }
+	return { Kind = on, Plugs = #plugs, Off = off, Candles = lit, Torches = lamps, Flight = flight, Wave = wave ~= nil, Folder = folder }
 end
 
 function ClimaFX.Start()
@@ -167173,7 +166996,7 @@ return WeaponFX
           <string name="Name">Weather</string>
           <string name="Source"><![CDATA[--[[
 	Weather (ModuleScript em StarterPlayer > StarterPlayerScripts): o clima de cada zona (Task 30, spec A.9 item 6), só na tela de cada
-	jogador: folhas (Bairro e Bairro Nobre), poeira (Deserto), neve (Montanha Nevada) e cinzas (Vulcão); nada na praça, na Praia, na
+	jogador: folhas (Bairro e Bairro Nobre), neve (Montanha Nevada) e cinzas (Vulcão); nada na praça, na Praia, no Deserto, na
 	Cidade Neon e no Centro Financeiro. No Natal (o atributo Natal do Workspace, posto pelo servidor) neva em todas elas e na praça,
 	menos no Vulcão (Config.Natal.Weather). De noite, no Bairro, uns vagalumes no lugar das folhas (Config.Weather.Night). Puro enfeite:
 	nada colide, entra em consulta ou dispara toque, e o servidor nem sabe.
