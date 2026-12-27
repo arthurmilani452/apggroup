@@ -685,8 +685,8 @@ return function(t)
 	end
 	do -- o vão da porta (16 studs, em x = 955 e z = -36, a rua do lado de z maior): atravessa-se pelo meio, e de lado primeiro se vai para a frente dele
 		local W = World()
-		local function way(x: number, z: number, tx: number, tz: number, y: number?): string
-			local at = W.doors.Way(Vector3.new(x, y or 3.4, z), Vector3.new(tx, 3.4, tz))
+		local function way(x: number, z: number, tx: number, tz: number, y: number?, rush: boolean?): string
+			local at = W.doors.Way(Vector3.new(x, y or 3.4, z), Vector3.new(tx, 3.4, tz), rush)
 			return ("%.1f,%.1f"):format(at.X, at.Z)
 		end
 		t.eq(way(955, -70, 904, 29), "904.0,29.0", "porta: longe dela, vai para onde ia")
@@ -701,6 +701,35 @@ return function(t)
 		t.eq(way(957, -33, 955, -125), "955.0,-125.0", "porta: atrás do prédio não é dentro dele")
 		t.eq(way(957, -40, 955, -125), "955.0,-125.0", "porta: nem para quem está lá dentro")
 		t.eq(way(957, -33, 1004, -60), "1004.0,-60.0", "porta: ao lado do prédio também não")
+		t.eq(way(957, -33, 951, -60, nil, true), "951.0,-60.0", "porta, atrás de alguém: reto já passa pelo vão, então reto")
+		t.eq(way(963, -31, 955, -45, nil, true), "955.0,-45.0", "porta, atrás de alguém: em diagonal também")
+		t.eq(way(964.5, -34, 960, -60, nil, true), "959.0,-33.5", "porta, atrás de alguém: reto bateria no lado do vão, então pela frente dele")
+	end
+	do -- travado num móvel quando a pessoa sumiu: na volta isso não conta. Ele pergunta ao Roblox, em vez de refazer a perseguição de trás para a frente
+		local W, _, cop, root = officer(955, -45, true)
+		local runner = W.person(955, -50)
+		local body = runner.Character.PrimaryPart
+		runner.Character:SetAttribute("Carrying", 500)
+		W.run(3, function(): boolean
+			return cop:GetAttribute("Chasing") == true
+		end)
+		for _, at in { { 934, -55 }, { 934, -70 }, { 978, -70 }, { 978, -62 } } do -- quase uma volta inteira em torno do balcão
+			W.run(20, function(): boolean
+				local way = Vector3.new(at[1], 3.4, at[2]) - body.Position
+				body.CFrame = CFrame.new(body.Position + way.Unit * math.min(way.Magnitude, 12 / 30))
+				return way.Magnitude < 0.5
+			end)
+		end
+		local humanoid = cop:FindFirstChildOfClass("Humanoid")
+		humanoid.Jump = false
+		body.CFrame = CFrame.new(955, 3.4, -63) -- em cima do balcão: ele empurra o móvel até travar (o pulo é o sinal)
+		t.check(W.run(4, function(): boolean
+			return humanoid.Jump == true
+		end) and root.Position.X > 971, ("policial trava no balcão (%.0f, %.0f)"):format(root.Position.X, root.Position.Z))
+		body.CFrame = CFrame.new(FAR)
+		local seconds = out(W, root, 30)
+		t.check(seconds ~= nil and seconds < 5, ("policial que travou atrás da pessoa e a perdeu: sai pelo caminho curto (%s s)"):format(tostring(seconds)))
+		quiet(W, "policial depois de travar")
 	end
 	do -- a pessoa saiu e foi para o lado do prédio: ele sai pela porta e dá a volta, sem ficar indo e vindo nela
 		local W, _, cop, root = officer(926, -54, true)

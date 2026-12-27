@@ -438,7 +438,7 @@ end
 local function computePathAsync(guard: Guard, goal: Vector3)
 	guard.pathBusy = true
 	task.spawn(function()
-		local home = goal == guard.post -- (um ponto do passeio pode cair dentro de um móvel: não vale procurar tanto)
+		local home = goal == guard.post or guard.leaving == true -- (um ponto do passeio pode cair dentro de um móvel: não vale procurar tanto)
 		local ok, waypoints = pcall(Route.Find, guard.root.Position, goal, guard.model:GetAttribute("Chasing") == true, if home then clearLine else nil)
 		guard.pathBusy = false
 		if ok and guard.model.Parent and (guard.back or not guard.knocked) then -- (nocauteado que já levantou volta a pé)
@@ -458,8 +458,9 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 	if Registry.Maze then
 		goal = Registry.Maze.Way(pos, goal) -- no labirinto, pelos corredores
 	end
+	local chasing = guard.model:GetAttribute("Chasing") == true
 	if Registry.ShopDoors then
-		goal = Registry.ShopDoors.Way(pos, goal) -- na porta da frente, pelo meio do vão
+		goal = Registry.ShopDoors.Way(pos, goal, chasing) -- na porta da frente, pelo meio do vão
 	end
 	-- estava parado (pausa do passeio, batendo, voltando de tonto): o relógio de "travado" começa agora, senão o
 	-- primeiro passo depois da pausa parece travado e ele pula à toa
@@ -482,7 +483,6 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 		guard.lastMoveAt = now
 	end
 	-- (a linha é fina: pode passar rente à quina em que o corpo encosta. Quem só anda pela loja confere se o corpo cabe; quem travou vai um tempo pelo caminho)
-	local chasing = guard.model:GetAttribute("Chasing") == true
 	local blocked = now < guard.detour
 		or not clearLine(pos + Vector3.new(0, -1, 0), Vector3.new(goal.X, pos.Y - 1, goal.Z), nil, nil)
 		or not (chasing or Route.Fits(clearLine, pos, goal))

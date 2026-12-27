@@ -366,6 +366,7 @@ end
 local function dropTarget(o: Officer)
 	o.targetId = nil
 	o.waypoints = nil
+	o.stuck, o.snags, o.nextPath, o.lastStepAt = false, 0, 0, 0 -- a volta começa do zero: se travou atrás da pessoa, não conta
 	o.model:SetAttribute("Chasing", false)
 	if Registry.Maze then
 		Registry.Maze.Forget(o)
@@ -573,7 +574,7 @@ local function moveToward(o: Officer, goal: Vector3, now: number)
 		goal = Registry.Maze.Way(pos, goal)
 	end
 	if Registry.ShopDoors then
-		local at = Registry.ShopDoors.Way(pos, goal)
+		local at = Registry.ShopDoors.Way(pos, goal, o.targetId ~= nil)
 		gap, goal = at ~= goal, at
 	end
 	local leaving = goal == far and o.targetId == nil and math.abs(pos.Z) > P.Cut.Street
@@ -595,8 +596,10 @@ local function moveToward(o: Officer, goal: Vector3, now: number)
 		o.lastPos = pos
 		o.lastMoveAt = now
 	end
-	if gap then -- na porta: reto, pelo meio do vão
-		o.waypoints = nil
+	if gap then -- na porta: pelo meio do vão
+		if o.waypoints then
+			o.waypoints, o.nextPath = nil, 0 -- (o caminho que vinha não serve mais: do outro lado, pede outro na hora)
+		end
 		o.humanoid:MoveTo(goal)
 		return
 	end

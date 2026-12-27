@@ -6,7 +6,7 @@
 	  Route.Mark(trail, at)                                         guarda por onde ele entrou num lugar (a cada passo); as voltas que deu lá dentro não ficam
 	  Route.Back(trail, from): { PathWaypoint }?                    o caminho de volta por onde veio
 	- leap = está atrás de alguém: pode pular por cima dos móveis, como o ladrão pulou. Quem só volta para o lugar dele dá a volta. Não havendo volta (numa
-	  passagem estreita, atrás de um balcão, um corpo cabe e o PathfindingService acha que não), vai por onde veio (back); sem ele, aí pula.
+	  passagem estreita, atrás de um balcão, um corpo cabe e o PathfindingService acha que não), vai por onde veio (back), que é mais comprido; sem ele, pula.
 	- clear(a, b) = nada na linha de a até b (com a folga de 1,5 stud no fim que o clearLine dos dois tem).
 	- Encostado num canto, o Roblox não acha de onde partir. Quem precisa chegar (dá o clear) tenta então de um passo para dentro, em volta dele (não dando, de
 	  dois), e esse passo vira o começo. São muitas contas: quem passeia, ou está atrás de alguém que subiu num telhado, não faz isso a cada vez.
@@ -73,7 +73,7 @@ function Route.Find(from: Vector3, to: Vector3, leap: boolean, clear: Clear?, ba
 	if leap then
 		return ask(from, to, true)
 	end
-	return ask(from, to, false) or back or (if clear then aside(from, to, clear) else nil) or ask(from, to, true)
+	return ask(from, to, false) or (if clear then aside(from, to, clear) else nil) or back or ask(from, to, true)
 end
 
 function Route.Next(way: Way, index: number, at: Vector3, clear: Clear): number

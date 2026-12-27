@@ -80,13 +80,14 @@ return function(t)
 	finds = function(_, jump: boolean): boolean
 		return jump
 	end
-	t.eq(find(false, back), back, "sem volta a dar, por onde veio, antes de sair pulando")
+	t.eq(find(false, back), back, "sem volta a dar nem de um passo ao lado: por onde veio, antes de sair pulando")
 	t.eq(find(false)[1].Tag, true, "sem ter por onde voltar, aí pula")
 	finds = function(p: any): boolean -- só acha saída de quem está para lá de x = 3
 		return p.X > 3
 	end
 	local way = find(false)
 	t.check(way ~= nil and way[1].Position == way[2].Position and (way[2].Position - at(3.5, 0)).Magnitude < 0.01, "encostado num canto: um passo para dentro, e dali")
+	t.eq(find(false, back)[2].Tag, false, "e isso antes de por onde veio, que é mais comprido")
 	t.eq(find(true), nil, "atrás de alguém, não: segue reto, como sempre")
 	t.eq(#asked, 1, "e sem gastar mais contas com isso")
 	asked = {}

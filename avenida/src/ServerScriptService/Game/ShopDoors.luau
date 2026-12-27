@@ -24,8 +24,9 @@
 	  ShopDoors.IsOpen(shopId): boolean
 	  ShopDoors.PushFor(shopId, from?): number     segurança empurrando: abre se estiver fechada; devolve a espera (ou 0)
 	  ShopDoors.Blocks(shopId, from, to): boolean  porta fechada entre `from` (ao alcance dela) e `to`?
-	  ShopDoors.Way(from, to): Vector3             aonde andar agora para chegar a `to`: atravessando uma porta, o meio do vão. Só quando `to` é dentro
-	                                               da loja dela, ou na rua para quem está lá dentro (e não atrás do prédio)
+	  ShopDoors.Way(from, to, rush?): Vector3      aonde andar agora para chegar a `to`: atravessando uma porta, o meio do vão. Só quando `to` é dentro
+	                                               da loja dela, ou na rua para quem está lá dentro (e não atrás do prédio). rush = atrás de alguém: se
+	                                               reto já passa pelo vão, vai reto (mirar no meio dele custa uns 4 studs por porta)
 	  ShopDoors.Step(now, people?)                 um passo do laço (fecha sozinha, tutorial); people: { position,
 	                                               tutorial? } (sem ela, os jogadores de verdade)
 ]]
@@ -223,7 +224,7 @@ local function measure(shop: Model, door: Door)
 	end
 end
 
-function ShopDoors.Way(from: Vector3, to: Vector3): Vector3
+function ShopDoors.Way(from: Vector3, to: Vector3, rush: boolean?): Vector3
 	for _, door in doors do
 		local c = door.center.Position
 		if math.abs(from.Y - c.Y) > GAP.High then
@@ -238,6 +239,10 @@ function ShopDoors.Way(from: Vector3, to: Vector3): Vector3
 		local along = flat(from - c):Dot(door.across)
 		if passed > -GAP.Deep and passed < GAP.Clear and math.abs(goal) > GAP.Clear and math.abs(along) < door.half + GAP.Side then
 			local room = math.max(door.half - GAP.Body, 0)
+			local share = if passed < 0 then -passed / (math.abs(goal) - passed) else 0 -- quanto do caminho falta até a linha da porta
+			if rush and math.abs(along + (flat(to - c):Dot(door.across) - along) * share) <= room then
+				continue
+			end
 			local at: Vector3? = nil
 			if math.abs(along) <= room then
 				at = c + door.across * along + door.out * side * (GAP.Clear + 1.5) -- em frente
