@@ -312,7 +312,7 @@ def _tall_things(ws, knee):
             scale = scale if isinstance(scale, (tuple, list)) else (scale,) * 3
             lo, hi = sizes[name]
             box = [[(lo, hi)[pick >> k & 1][k] for k in range(3)] for pick in range(8)]
-            if name == "PosteJardim":  # o poste é redondo: em pé, um círculo com a largura da caixa
+            if name == "PosteJardimVidro":  # o poste é redondo: em pé, um círculo com a largura da caixa
                 box = [[hi[0] * math.cos(n * math.pi / 8), y, hi[0] * math.sin(n * math.pi / 8)] for n in range(16) for y in (lo[1], hi[1])]
             corners = []
             for spot in box:

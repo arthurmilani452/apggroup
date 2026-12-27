@@ -288,7 +288,7 @@ def test_few_and_big(month):
 
 def test_streamers_hug_the_garden_lamps(month, anchors):
     """Cada serpentina está enrolada num poste de jardim que já existe na praça: no pé dele e na mesma escala, um poste diferente cada."""
-    lamps = [(x, y, z, s) for name, x, y, z, s in anchors if name == "PosteJardim" and math.hypot(x, z) < 45]
+    lamps = [(x, y, z, s) for name, x, y, z, s in anchors if name == "PosteJardimVidro" and math.hypot(x, z) < 45]
     used = set()
     for name, x, y, z, _, s in (row[:6] for theme in month["Themes"] for row in theme["Scene"] if row[0] == "Serpentina"):
         d, lamp = min((math.dist((x, y, z), lamp[:3]), lamp) for lamp in lamps)

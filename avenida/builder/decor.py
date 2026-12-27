@@ -110,11 +110,15 @@ def sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, ry=0.0, 
 
 # ------------------------------------------------------------------ postes
 
+GLASS = {"Vidro": 0.5}  # o globo das luminárias: transparente, com a lâmpada aparecendo dentro
+
+
 def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), neon=None, lit=True, h=12.0, model=None):
     """Poste da calçada no lado `side` (+1/-1 em Z): base e coluna sólidas, braço e lanterna sobre a guia.
     neon = cor: na Cidade Neon a coluna é de neon e a luz tem a cor dela.
-    Âncora do modelo PosteRua (desenhado com h = 12 e o braço para -Z, o de side = +1; side = -1 gira 180): Color_Iron,
-    Color_Bulb e Color_Gold repintam o ferro e a luz da variante neon. model: o poste da zona (ruas.LAMPS), no mesmo frame e já nas
+    Âncora do modelo PosteRuaVidro (desenhado com h = 12 e o braço para -Z, o de side = +1; side = -1 gira 180): Color_Iron,
+    Color_Lampada, Color_Vidro e Color_Gold repintam o ferro e a luz da variante neon. O globo é de vidro (GLASS), com a lâmpada
+    dentro. model: o poste da zona (ruas.LAMPS), no mesmo frame e já nas
     cores dele. Só a Hitbox (a coluna) colide."""
     m = Inst("Model", "StreetLamp")
     D(m, "Base", x, y0 + 0.5, z, 1.6, 1.0, 1.6, pole, "Metal", shadow=False)
@@ -122,28 +126,28 @@ def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), n
     if neon:
         C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, neon, "Neon", exact=True, shadow=False)
         glow = neon
-        colors = {"Iron": neon, "Bulb": neon, "Gold": (235, 235, 245)}
+        colors = {"Iron": neon, "Lampada": neon, "Vidro": tuple(int(c + (255 - c) * 0.6) for c in neon), "Gold": (235, 235, 245)}
     else:
         C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, pole, "Metal")
         if not model and tuple(pole) != (64, 66, 78):
             colors["Iron"] = pole
         if not model and tuple(glow) != WARM:
-            colors["Bulb"] = glow
+            colors["Lampada"] = glow
     top = y0 + 1 + h
     D(m, "Arm", x, top - 0.2, z - side * 1.6, 0.4, 0.4, 3.6, pole, "Metal")
     D(m, "Head", x, top - 0.55, z - side * 3.2, 1.4, 0.6, 2.0, pole, "Metal")
     g = D(m, "Glow", x, top - 0.95, z - side * 3.2, 1.0, 0.2, 1.5, glow, "Neon", exact=True)
     if lit:
         light(g, glow, 30.0, 1.3, night=True)
-    anchor(m, model or "PosteRua", x, y0, z, ry=0 if side > 0 else 180, scale=(1 + h) / 13, colors=colors)
+    anchor(m, model or "PosteRuaVidro", x, y0, z, ry=0 if side > 0 else 180, scale=(1 + h) / 13, colors=colors, alphas=GLASS)
     hitbox(m, x, y0 + (1 + h) / 2, z, 0.7, 1 + h, 0.7, round_=True)
     parent.add(m)
     return m
 
 
 def garden_lamp(parent, x, z, y0=FLOOR, glow=WARM, pole=(60, 62, 72), h=7.0, lit=True):
-    """Poste baixo de jardim (praça e caminhos das bases): coluna e lanterna quadrada. Âncora do modelo PosteJardim (desenhado
-    com h = 7; a escala acompanha o h), Color_Iron e Color_Lantern para outras cores; só a Hitbox (a coluna) colide."""
+    """Poste baixo de jardim (praça e caminhos das bases): coluna e lanterna quadrada. Âncora do modelo PosteJardimVidro (desenhado
+    com h = 7; a escala acompanha o h), Color_Iron e Color_Lampada para outras cores; só a Hitbox (a coluna) colide."""
     m = Inst("Model", "GardenLamp")
     D(m, "Base", x, y0 + 0.4, z, 1.2, 0.8, 1.2, pole, "Metal", shadow=False)
     C(m, "Pole", x, y0 + 0.8 + h / 2, z, h, 0.45, pole, "Metal")
@@ -156,8 +160,8 @@ def garden_lamp(parent, x, z, y0=FLOOR, glow=WARM, pole=(60, 62, 72), h=7.0, lit
     if tuple(pole) != (60, 62, 72):
         colors["Iron"] = pole
     if tuple(glow) != WARM:
-        colors["Lantern"] = glow
-    anchor(m, "PosteJardim", x, y0, z, scale=h / 7, colors=colors)
+        colors["Lampada"] = glow
+    anchor(m, "PosteJardimVidro", x, y0, z, scale=h / 7, colors=colors, alphas=GLASS)
     hitbox(m, x, y0 + (0.8 + h) / 2, z, 0.5, 0.8 + h, 0.5, round_=True)
     parent.add(m)
     return m

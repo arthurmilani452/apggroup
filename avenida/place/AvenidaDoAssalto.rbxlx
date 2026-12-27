@@ -11357,12 +11357,19 @@ Config.Models = {
 	PorticoMurcho = 136596071117092,
 	PorticoMurchoChegada = 132978792676864,
 	PosteBairro = 72841696753769,
+	PosteBairroVidro = 0,
 	PosteDeserto = 98114833103451,
+	PosteDesertoVidro = 0,
 	PosteFinanceiro = 124775347579180,
+	PosteFinanceiroVidro = 0,
 	PosteJardim = 129378541762513,
+	PosteJardimVidro = 0,
 	PosteNobre = 117649715485800,
+	PosteNobreVidro = 0,
 	PostePraia = 82434995650282,
+	PostePraiaVidro = 0,
 	PosteRua = 111104278027175,
+	PosteRuaVidro = 0,
 	PosteTorto = 85347194462367,
 	PovCraque = 138397200248179,
 	PovDJ = 109159375810060,
@@ -171908,7 +171915,7 @@ return ZoneTitle
         <Item class="Model" referent="570">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGSZIkSZIk8T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZJkiRJkiTxPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="571">
             <Properties>
@@ -172021,7 +172028,7 @@ return ZoneTitle
         <Item class="Model" referent="578">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGSZIkSZIk8T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZJkiRJkiTxPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="579">
             <Properties>
@@ -172134,7 +172141,7 @@ return ZoneTitle
         <Item class="Model" referent="586">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGSZIkSZIk8T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZJkiRJkiTxPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="587">
             <Properties>
@@ -172247,7 +172254,7 @@ return ZoneTitle
         <Item class="Model" referent="594">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGSZIkSZIk8T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZJkiRJkiTxPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="595">
             <Properties>
@@ -172360,7 +172367,7 @@ return ZoneTitle
         <Item class="Model" referent="602">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGSZIkSZIk8T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZJkiRJkiTxPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="603">
             <Properties>
@@ -172473,7 +172480,7 @@ return ZoneTitle
         <Item class="Model" referent="610">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGSZIkSZIk8T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZJkiRJkiTxPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="611">
             <Properties>
@@ -172586,7 +172593,7 @@ return ZoneTitle
         <Item class="Model" referent="618">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGSZIkSZIk8T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZJkiRJkiTxPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="619">
             <Properties>
@@ -172699,7 +172706,7 @@ return ZoneTitle
         <Item class="Model" referent="626">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGSZIkSZIk8T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZJkiRJkiTxPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="627">
             <Properties>
@@ -172812,7 +172819,7 @@ return ZoneTitle
         <Item class="Model" referent="634">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGSZIkSZIk8T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZJkiRJkiTxPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="635">
             <Properties>
@@ -177867,7 +177874,7 @@ return ZoneTitle
         <Item class="Model" referent="998">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="999">
             <Properties>
@@ -177980,7 +177987,7 @@ return ZoneTitle
         <Item class="Model" referent="1006">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1007">
             <Properties>
@@ -178082,7 +178089,7 @@ return ZoneTitle
         <Item class="Model" referent="1013">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1014">
             <Properties>
@@ -178218,7 +178225,7 @@ return ZoneTitle
         <Item class="Model" referent="1023">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1024">
             <Properties>
@@ -178331,7 +178338,7 @@ return ZoneTitle
         <Item class="Model" referent="1031">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1032">
             <Properties>
@@ -178433,7 +178440,7 @@ return ZoneTitle
         <Item class="Model" referent="1038">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1039">
             <Properties>
@@ -178569,7 +178576,7 @@ return ZoneTitle
         <Item class="Model" referent="1048">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1049">
             <Properties>
@@ -178682,7 +178689,7 @@ return ZoneTitle
         <Item class="Model" referent="1056">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1057">
             <Properties>
@@ -178784,7 +178791,7 @@ return ZoneTitle
         <Item class="Model" referent="1063">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1064">
             <Properties>
@@ -178920,7 +178927,7 @@ return ZoneTitle
         <Item class="Model" referent="1073">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1074">
             <Properties>
@@ -179033,7 +179040,7 @@ return ZoneTitle
         <Item class="Model" referent="1081">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1082">
             <Properties>
@@ -179135,7 +179142,7 @@ return ZoneTitle
         <Item class="Model" referent="1088">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1089">
             <Properties>
@@ -179271,7 +179278,7 @@ return ZoneTitle
         <Item class="Model" referent="1098">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1099">
             <Properties>
@@ -179384,7 +179391,7 @@ return ZoneTitle
         <Item class="Model" referent="1106">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1107">
             <Properties>
@@ -179486,7 +179493,7 @@ return ZoneTitle
         <Item class="Model" referent="1113">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1114">
             <Properties>
@@ -179622,7 +179629,7 @@ return ZoneTitle
         <Item class="Model" referent="1123">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1124">
             <Properties>
@@ -179735,7 +179742,7 @@ return ZoneTitle
         <Item class="Model" referent="1131">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1132">
             <Properties>
@@ -179837,7 +179844,7 @@ return ZoneTitle
         <Item class="Model" referent="1138">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1139">
             <Properties>
@@ -179973,7 +179980,7 @@ return ZoneTitle
         <Item class="Model" referent="1148">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1149">
             <Properties>
@@ -180086,7 +180093,7 @@ return ZoneTitle
         <Item class="Model" referent="1156">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1157">
             <Properties>
@@ -180188,7 +180195,7 @@ return ZoneTitle
         <Item class="Model" referent="1163">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQwAAABNb2RlbDNEU2NhbGUGbtu2bdu27T8=</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvDAAAAE1vZGVsM0RTY2FsZQZu27Zt27btPwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="1164">
             <Properties>
@@ -199228,7 +199235,7 @@ NADA!</string>
         <Item class="Model" referent="2604">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2605">
             <Properties>
@@ -199356,7 +199363,7 @@ NADA!</string>
         <Item class="Model" referent="2613">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2614">
             <Properties>
@@ -199484,7 +199491,7 @@ NADA!</string>
         <Item class="Model" referent="2622">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2623">
             <Properties>
@@ -199612,7 +199619,7 @@ NADA!</string>
         <Item class="Model" referent="2631">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2632">
             <Properties>
@@ -199740,7 +199747,7 @@ NADA!</string>
         <Item class="Model" referent="2640">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2641">
             <Properties>
@@ -199868,7 +199875,7 @@ NADA!</string>
         <Item class="Model" referent="2649">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2650">
             <Properties>
@@ -199996,7 +200003,7 @@ NADA!</string>
         <Item class="Model" referent="2658">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2659">
             <Properties>
@@ -200124,7 +200131,7 @@ NADA!</string>
         <Item class="Model" referent="2667">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2668">
             <Properties>
@@ -200252,7 +200259,7 @@ NADA!</string>
         <Item class="Model" referent="2676">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2677">
             <Properties>
@@ -200380,7 +200387,7 @@ NADA!</string>
         <Item class="Model" referent="2685">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2686">
             <Properties>
@@ -200508,7 +200515,7 @@ NADA!</string>
         <Item class="Model" referent="2694">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2695">
             <Properties>
@@ -200636,7 +200643,7 @@ NADA!</string>
         <Item class="Model" referent="2703">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2704">
             <Properties>
@@ -200764,7 +200771,7 @@ NADA!</string>
         <Item class="Model" referent="2712">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2713">
             <Properties>
@@ -200892,7 +200899,7 @@ NADA!</string>
         <Item class="Model" referent="2721">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2722">
             <Properties>
@@ -201020,7 +201027,7 @@ NADA!</string>
         <Item class="Model" referent="2730">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2731">
             <Properties>
@@ -201148,7 +201155,7 @@ NADA!</string>
         <Item class="Model" referent="2739">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2740">
             <Properties>
@@ -201276,7 +201283,7 @@ NADA!</string>
         <Item class="Model" referent="2748">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2749">
             <Properties>
@@ -201404,7 +201411,7 @@ NADA!</string>
         <Item class="Model" referent="2757">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2758">
             <Properties>
@@ -201532,7 +201539,7 @@ NADA!</string>
         <Item class="Model" referent="2766">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uD6SjIz+3trY+AACAPwoAAABDb2xvcl9CdWxiD6SjIz+3trY+AACAPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24PpKMjP7e2tj4AAIA/DQAAAENvbG9yX0xhbXBhZGEPpKMjP7e2tj4AAIA/CwAAAENvbG9yX1ZpZHJvD9vaWj++vT0/AACAPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2767">
             <Properties>
@@ -201661,7 +201668,7 @@ NADA!</string>
         <Item class="Model" referent="2775">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uD7m4OD7n5mY/19ZWPwoAAABDb2xvcl9CdWxiD7m4OD7n5mY/19ZWPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24Pubg4PufmZj/X1lY/DQAAAENvbG9yX0xhbXBhZGEPubg4PufmZj/X1lY/CwAAAENvbG9yX1ZpZHJvD6yrKz/29XU/7+5uPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2776">
             <Properties>
@@ -201790,7 +201797,7 @@ NADA!</string>
         <Item class="Model" referent="2784">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uDwAAgD/f3t4+trU1PwoAAABDb2xvcl9CdWxiDwAAgD/f3t4+trU1PwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24PAACAP9/e3j62tTU/DQAAAENvbG9yX0xhbXBhZGEPAACAP9/e3j62tTU/CwAAAENvbG9yX1ZpZHJvDwAAgD/GxUU/4uFhPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2785">
             <Properties>
@@ -201919,7 +201926,7 @@ NADA!</string>
         <Item class="Model" referent="2793">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uD6SjIz+3trY+AACAPwoAAABDb2xvcl9CdWxiD6SjIz+3trY+AACAPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24PpKMjP7e2tj4AAIA/DQAAAENvbG9yX0xhbXBhZGEPpKMjP7e2tj4AAIA/CwAAAENvbG9yX1ZpZHJvD9vaWj++vT0/AACAPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2794">
             <Properties>
@@ -202048,7 +202055,7 @@ NADA!</string>
         <Item class="Model" referent="2802">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uD7m4OD7n5mY/19ZWPwoAAABDb2xvcl9CdWxiD7m4OD7n5mY/19ZWPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24Pubg4PufmZj/X1lY/DQAAAENvbG9yX0xhbXBhZGEPubg4PufmZj/X1lY/CwAAAENvbG9yX1ZpZHJvD6yrKz/29XU/7+5uPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2803">
             <Properties>
@@ -202177,7 +202184,7 @@ NADA!</string>
         <Item class="Model" referent="2811">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uDwAAgD/f3t4+trU1PwoAAABDb2xvcl9CdWxiDwAAgD/f3t4+trU1PwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24PAACAP9/e3j62tTU/DQAAAENvbG9yX0xhbXBhZGEPAACAP9/e3j62tTU/CwAAAENvbG9yX1ZpZHJvDwAAgD/GxUU/4uFhPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2812">
             <Properties>
@@ -202306,7 +202313,7 @@ NADA!</string>
         <Item class="Model" referent="2820">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2821">
             <Properties>
@@ -202434,7 +202441,7 @@ NADA!</string>
         <Item class="Model" referent="2829">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2830">
             <Properties>
@@ -202562,7 +202569,7 @@ NADA!</string>
         <Item class="Model" referent="2838">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2839">
             <Properties>
@@ -202690,7 +202697,7 @@ NADA!</string>
         <Item class="Model" referent="2847">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2848">
             <Properties>
@@ -202818,7 +202825,7 @@ NADA!</string>
         <Item class="Model" referent="2856">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2857">
             <Properties>
@@ -202946,7 +202953,7 @@ NADA!</string>
         <Item class="Model" referent="2865">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2866">
             <Properties>
@@ -203074,7 +203081,7 @@ NADA!</string>
         <Item class="Model" referent="2874">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2875">
             <Properties>
@@ -203202,7 +203209,7 @@ NADA!</string>
         <Item class="Model" referent="2883">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2884">
             <Properties>
@@ -203330,7 +203337,7 @@ NADA!</string>
         <Item class="Model" referent="2892">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2893">
             <Properties>
@@ -203458,7 +203465,7 @@ NADA!</string>
         <Item class="Model" referent="2901">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2902">
             <Properties>
@@ -203586,7 +203593,7 @@ NADA!</string>
         <Item class="Model" referent="2910">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2911">
             <Properties>
@@ -203714,7 +203721,7 @@ NADA!</string>
         <Item class="Model" referent="2919">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="2920">
             <Properties>
@@ -203842,7 +203849,7 @@ NADA!</string>
         <Item class="Model" referent="2928">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2929">
             <Properties>
@@ -203970,7 +203977,7 @@ NADA!</string>
         <Item class="Model" referent="2937">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2938">
             <Properties>
@@ -204098,7 +204105,7 @@ NADA!</string>
         <Item class="Model" referent="2946">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2947">
             <Properties>
@@ -204226,7 +204233,7 @@ NADA!</string>
         <Item class="Model" referent="2955">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2956">
             <Properties>
@@ -204354,7 +204361,7 @@ NADA!</string>
         <Item class="Model" referent="2964">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2965">
             <Properties>
@@ -204482,7 +204489,7 @@ NADA!</string>
         <Item class="Model" referent="2973">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2974">
             <Properties>
@@ -204610,7 +204617,7 @@ NADA!</string>
         <Item class="Model" referent="2982">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUJhaXJybwkAAABOaWdodEdsb3cCBAAAAEJ1bGIJAAAATmlnaHRTaWduAwE=</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUJhaXJyb1ZpZHJvCQAAAE5pZ2h0R2xvdwIHAAAATGFtcGFkYQkAAABOaWdodFNpZ24DAQsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="2983">
             <Properties>
@@ -204738,7 +204745,7 @@ NADA!</string>
         <Item class="Model" referent="2991">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="2992">
             <Properties>
@@ -204866,7 +204873,7 @@ NADA!</string>
         <Item class="Model" referent="3000">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3001">
             <Properties>
@@ -204994,7 +205001,7 @@ NADA!</string>
         <Item class="Model" referent="3009">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3010">
             <Properties>
@@ -205122,7 +205129,7 @@ NADA!</string>
         <Item class="Model" referent="3018">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3019">
             <Properties>
@@ -205250,7 +205257,7 @@ NADA!</string>
         <Item class="Model" referent="3027">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZVByYWlhCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZVByYWlhVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3028">
             <Properties>
@@ -205378,7 +205385,7 @@ NADA!</string>
         <Item class="Model" referent="3036">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3037">
             <Properties>
@@ -205506,7 +205513,7 @@ NADA!</string>
         <Item class="Model" referent="3045">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3046">
             <Properties>
@@ -205634,7 +205641,7 @@ NADA!</string>
         <Item class="Model" referent="3054">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3055">
             <Properties>
@@ -205762,7 +205769,7 @@ NADA!</string>
         <Item class="Model" referent="3063">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3064">
             <Properties>
@@ -205890,7 +205897,7 @@ NADA!</string>
         <Item class="Model" referent="3072">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3073">
             <Properties>
@@ -206018,7 +206025,7 @@ NADA!</string>
         <Item class="Model" referent="3081">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgwAAABQb3N0ZURlc2VydG8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhEAAABQb3N0ZURlc2VydG9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3082">
             <Properties>
@@ -206146,7 +206153,7 @@ NADA!</string>
         <Item class="Model" referent="3090">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uD6SjIz+3trY+AACAPwoAAABDb2xvcl9CdWxiD6SjIz+3trY+AACAPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24PpKMjP7e2tj4AAIA/DQAAAENvbG9yX0xhbXBhZGEPpKMjP7e2tj4AAIA/CwAAAENvbG9yX1ZpZHJvD9vaWj++vT0/AACAPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="3091">
             <Properties>
@@ -206275,7 +206282,7 @@ NADA!</string>
         <Item class="Model" referent="3099">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uD7m4OD7n5mY/19ZWPwoAAABDb2xvcl9CdWxiD7m4OD7n5mY/19ZWPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24Pubg4PufmZj/X1lY/DQAAAENvbG9yX0xhbXBhZGEPubg4PufmZj/X1lY/CwAAAENvbG9yX1ZpZHJvD6yrKz/29XU/7+5uPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="3100">
             <Properties>
@@ -206404,7 +206411,7 @@ NADA!</string>
         <Item class="Model" referent="3108">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uDwAAgD/f3t4+trU1PwoAAABDb2xvcl9CdWxiDwAAgD/f3t4+trU1PwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24PAACAP9/e3j62tTU/DQAAAENvbG9yX0xhbXBhZGEPAACAP9/e3j62tTU/CwAAAENvbG9yX1ZpZHJvDwAAgD/GxUU/4uFhPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="3109">
             <Properties>
@@ -206533,7 +206540,7 @@ NADA!</string>
         <Item class="Model" referent="3117">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uD6SjIz+3trY+AACAPwoAAABDb2xvcl9CdWxiD6SjIz+3trY+AACAPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24PpKMjP7e2tj4AAIA/DQAAAENvbG9yX0xhbXBhZGEPpKMjP7e2tj4AAIA/CwAAAENvbG9yX1ZpZHJvD9vaWj++vT0/AACAPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="3118">
             <Properties>
@@ -206662,7 +206669,7 @@ NADA!</string>
         <Item class="Model" referent="3126">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uD7m4OD7n5mY/19ZWPwoAAABDb2xvcl9CdWxiD7m4OD7n5mY/19ZWPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24Pubg4PufmZj/X1lY/DQAAAENvbG9yX0xhbXBhZGEPubg4PufmZj/X1lY/CwAAAENvbG9yX1ZpZHJvD6yrKz/29XU/7+5uPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="3127">
             <Properties>
@@ -206791,7 +206798,7 @@ NADA!</string>
         <Item class="Model" referent="3135">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9Jcm9uDwAAgD/f3t4+trU1PwoAAABDb2xvcl9CdWxiDwAAgD/f3t4+trU1PwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1Pw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvCgAAAENvbG9yX0lyb24PAACAP9/e3j62tTU/DQAAAENvbG9yX0xhbXBhZGEPAACAP9/e3j62tTU/CwAAAENvbG9yX1ZpZHJvDwAAgD/GxUU/4uFhPwoAAABDb2xvcl9Hb2xkD+zraz/s62s/9vV1PwsAAABBbHBoYV9WaWRybwYAAAAAAADgPw==</BinaryString>
           </Properties>
           <Item class="Part" referent="3136">
             <Properties>
@@ -206920,7 +206927,7 @@ NADA!</string>
         <Item class="Model" referent="3144">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3145">
             <Properties>
@@ -207048,7 +207055,7 @@ NADA!</string>
         <Item class="Model" referent="3153">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3154">
             <Properties>
@@ -207176,7 +207183,7 @@ NADA!</string>
         <Item class="Model" referent="3162">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3163">
             <Properties>
@@ -207304,7 +207311,7 @@ NADA!</string>
         <Item class="Model" referent="3171">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3172">
             <Properties>
@@ -207432,7 +207439,7 @@ NADA!</string>
         <Item class="Model" referent="3180">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3181">
             <Properties>
@@ -207560,7 +207567,7 @@ NADA!</string>
         <Item class="Model" referent="3189">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgoAAABQb3N0ZU5vYnJlCQAAAE5pZ2h0R2xvdwIEAAAAQnVsYgkAAABOaWdodFNpZ24DAQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZU5vYnJlVmlkcm8JAAAATmlnaHRHbG93AgcAAABMYW1wYWRhCQAAAE5pZ2h0U2lnbgMBCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3190">
             <Properties>
@@ -207688,7 +207695,7 @@ NADA!</string>
         <Item class="Model" referent="3198">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3199">
             <Properties>
@@ -207816,7 +207823,7 @@ NADA!</string>
         <Item class="Model" referent="3207">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3208">
             <Properties>
@@ -207944,7 +207951,7 @@ NADA!</string>
         <Item class="Model" referent="3216">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3217">
             <Properties>
@@ -208072,7 +208079,7 @@ NADA!</string>
         <Item class="Model" referent="3225">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3226">
             <Properties>
@@ -208200,7 +208207,7 @@ NADA!</string>
         <Item class="Model" referent="3234">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3235">
             <Properties>
@@ -208328,7 +208335,7 @@ NADA!</string>
         <Item class="Model" referent="3243">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg8AAABQb3N0ZUZpbmFuY2Vpcm8JAAAATmlnaHRHbG93AgQAAABCdWxiCQAAAE5pZ2h0U2lnbgMB</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhQAAABQb3N0ZUZpbmFuY2Vpcm9WaWRybwkAAABOaWdodEdsb3cCBwAAAExhbXBhZGEJAAAATmlnaHRTaWduAwELAAAAQWxwaGFfVmlkcm8GAAAAAAAA4D8=</BinaryString>
           </Properties>
           <Item class="Part" referent="3244">
             <Properties>
@@ -212555,7 +212562,7 @@ NADA!</string>
         <Item class="Model" referent="3546">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AQAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQ==</BinaryString>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvCwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3547">
             <Properties>
@@ -215268,7 +215275,7 @@ NADA!</string>
         <Item class="Model" referent="3741">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9CdWxiD42MjD6RkJA+tbS0Pg==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvDQAAAENvbG9yX0xhbXBhZGEPjYyMPpGQkD61tLQ+CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3742">
             <Properties>
@@ -216382,7 +216389,7 @@ NADA!</string>
         <Item class="Model" referent="3821">
           <Properties>
             <string name="Name">StreetLamp</string>
-            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAggAAABQb3N0ZVJ1YQoAAABDb2xvcl9CdWxiD42MjD6RkJA+tbS0Pg==</BinaryString>
+            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAg0AAABQb3N0ZVJ1YVZpZHJvDQAAAENvbG9yX0xhbXBhZGEPjYyMPpGQkD61tLQ+CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="3822">
             <Properties>
@@ -303848,7 +303855,7 @@ DONO DA RUA</string>
         <Item class="Model" referent="10217">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQoAAABDb2xvcl9Jcm9uDwAAgD/JyEg/6ehoPg0AAABDb2xvcl9MYW50ZXJuDwAAgD/j4mI/oaAgPw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvCgAAAENvbG9yX0lyb24PAACAP8nISD/p6Gg+DQAAAENvbG9yX0xhbXBhZGEPAACAP+PiYj+hoCA/CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="10218">
             <Properties>
@@ -303961,7 +303968,7 @@ DONO DA RUA</string>
         <Item class="Model" referent="10225">
           <Properties>
             <string name="Name">GardenLamp</string>
-            <BinaryString name="AttributesSerialize">AwAAAAcAAABNb2RlbDNEAgsAAABQb3N0ZUphcmRpbQoAAABDb2xvcl9Jcm9uDwAAgD/JyEg/6ehoPg0AAABDb2xvcl9MYW50ZXJuDwAAgD/j4mI/oaAgPw==</BinaryString>
+            <BinaryString name="AttributesSerialize">BAAAAAcAAABNb2RlbDNEAhAAAABQb3N0ZUphcmRpbVZpZHJvCgAAAENvbG9yX0lyb24PAACAP8nISD/p6Gg+DQAAAENvbG9yX0xhbXBhZGEPAACAP+PiYj+hoCA/CwAAAEFscGhhX1ZpZHJvBgAAAAAAAOA/</BinaryString>
           </Properties>
           <Item class="Part" referent="10226">
             <Properties>

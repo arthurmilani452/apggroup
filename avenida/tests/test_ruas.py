@@ -408,7 +408,7 @@ def test_pictures_on_disk_match_the_scripts():
 
 
 def test_models_are_built_and_light():
-    """Os dez modelos das quatro zonas (art/blender/RuaZonas.py) e o poste do Centro Financeiro (Cofrao.py) estão no models.json, cada um embaixo
+    """Os dez modelos das quatro zonas (RuaZonas.py e, os postes, PostesVidro.py) e o poste do Centro Financeiro estão no models.json, cada um embaixo
     do teto dele e da regra da rua; os dez juntos, no teto de sempre."""
     rows = {r["name"]: r for r in json.load(open(os.path.join(AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8"))}
     for name, limit in ruas.MODELS.items():
