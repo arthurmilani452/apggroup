@@ -6649,13 +6649,13 @@ Config.CofraoPig = {
 -- Near: parado, o corpo desenhado chega perto da coisa até isto (a pessoa continua onde está); Step: em quanto tempo; Extra: o que ainda falta e o braço
 -- estica (um balcão no meio); Floor: um degrau maior que isto no caminho, ele não vai. Turn: vira para a coisa; Walk: solta as pernas quando a pessoa anda, e
 -- as pega de volta quando para; Out: soltou o botão, o corpo volta ao lugar; Back: deu certo, ele volta para o lugar enquanto comemora
--- Proof: completou, espera até isto o malote aparecer para comemorar (sem ele, só para); Far: de mais longe que isto da câmera ninguém vê; Pin: a guarda da
--- peça presa. RateLimit, Slack e Margin: os avisos por segundo, a folga de distância e a guarda do Game/Hands
+-- Proof: completou, espera até isto o malote aparecer para comemorar (sem ele, só para); Linger: o que não tem soquinho (o cofre, as portas) segura a última
+-- pose por isto, até o que vem depois começar; Far: de mais longe que isto da câmera ninguém vê; Pin: a guarda da peça presa. RateLimit, Slack e Margin: os avisos por segundo, a folga de distância e a guarda do Game/Hands
 -- Again e For: o servidor recusou o começo por um instante só (ainda via a pessoa longe, ou ela apertou rápido demais): confere de novo a cada Again s, por
 -- até For s, enquanto o dedo não sair do botão (Shops e Loot). O tempo de segurar não muda
 Config.RobHands = {
 	Near = 5, Step = 0.2, Extra = 0.6, Floor = 0.7, Turn = 0.1, Walk = 0.12, Out = 0.12, Back = 0.3,
-	Proof = 0.4, Far = 90, Pin = 3,
+	Proof = 0.4, Linger = 0.22, Far = 90, Pin = 3,
 	RateLimit = 12, Slack = 8, Margin = 3,
 	Again = 0.06, For = 1,
 }

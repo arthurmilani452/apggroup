@@ -300,9 +300,10 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 	end
 	local lower = H * link(joints, "Root").C0 * root * link(joints, "Root").C1:Inverse()
 	local upper = lower * link(joints, "Waist").C0 * waist * link(joints, "Waist").C1:Inverse()
+	local head = upper * link(joints, "Neck").C0 * neck * link(joints, "Neck").C1:Inverse()
 
 	local T: CFrame? = nil
-	local frames: { [string]: CFrame } = { C = C, D = D, G = G, M = M, B = upper, H = lower }
+	local frames: { [string]: CFrame } = { C = C, D = D, G = G, M = M, B = upper, H = lower, N = head }
 	if act.Cut then
 		frames.O = C * RobPose.CutAt(act, extra and extra.Progress or 0)
 	end
@@ -318,7 +319,7 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		if v[1] == "I" then
 			return Vector3.new(v[2] * size.X / 2, v[3] * size.Y, v[4] * size.Z / 2) * itemScale
 		end
-		return Vector3.new(v[2], v[3], v[4]) * (if v[1] == "M" or v[1] == "B" or v[1] == "H" then s else 1)
+		return Vector3.new(v[2], v[3], v[4]) * (if v[1] == "M" or v[1] == "B" or v[1] == "H" or v[1] == "N" then s else 1)
 	end
 	local function place(v: any): CFrame
 		return frames[v[1]] * CFrame.new(spot(v)) * CFrame.Angles(math.rad(v[5] or 0), math.rad(v[6] or 0), math.rad(v[7] or 0))

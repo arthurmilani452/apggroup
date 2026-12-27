@@ -57,6 +57,7 @@ type Grip = {
 	from: Vector3?, spot: Vector3, offset: Vector3, extra: number, -- de onde a conta foi feita, o ponto, e o passo que o corpo desenhado dá até ela
 	walk: number, turn: number, near: number, -- 0 a 1
 	pinned: BasePart?,
+	wheel: { { part: BasePart, rest: CFrame } }?, spun: number, hand: number?, -- a peça do mundo que a mão gira (Act.Spin), o quanto já girou e onde a mão estava
 }
 
 local hooks: Hooks = {}
@@ -191,12 +192,70 @@ local function layout(grip: Grip, root: BasePart, humanoid: Humanoid, settled: b
 end
 
 ---------------------------------------------------------------------
+-- A roda do cofre: gira com a mão que está nela (Act.Spin)
+---------------------------------------------------------------------
+
+-- as peças dela no modelo que está no lugar da peça do botão: o cofre do salão é desenhado por esta tela (HomeInside), numa pasta do Workspace
+local function wheelOf(grip: Grip): { { part: BasePart, rest: CFrame } }
+	local out = {}
+	local name = grip.act.Spin[3]
+	for _, folder in workspace:GetChildren() do
+		local model = if folder:IsA("Folder") then folder:FindFirstChild("Cofre") else nil
+		if model and model:IsA("Model") and (model:GetPivot().Position - grip.box.Position).Magnitude < grip.size.Magnitude and not model:GetAttribute("SceneOpen") then
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") and string.sub(d.Name, 1, #name) == name then
+					table.insert(out, { part = d, rest = d.CFrame })
+				end
+			end
+			break
+		end
+	end
+	return out
+end
+
+-- de volta ao lugar exato, antes de a porta abrir (o VaultCam conta de onde ela está)
+local function unspin(grip: Grip)
+	for _, w in grip.wheel or {} do
+		w.part.CFrame = w.rest
+	end
+	grip.wheel, grip.hand = {}, nil
+end
+
+local function spin(grip: Grip, stage: RobStage.Stage)
+	local def, state = grip.act.Spin, stage.last
+	if not def or not state or grip.done or grip.walk > 0 then
+		return
+	end
+	local wheel = grip.wheel or wheelOf(grip)
+	grip.wheel = wheel
+	local palm = state.Palms.R.Position - Vector3.new(def[1], def[2], 0)
+	local far = Vector2.new(palm.X, palm.Y).Magnitude
+	if math.abs(palm.Z) > 0.7 or far > 1 or far < 0.2 then -- a mão não está nela
+		grip.hand = nil
+		return
+	end
+	local a = math.atan2(palm.Y, palm.X)
+	if grip.hand then
+		grip.spun += (a - grip.hand + math.pi) % (2 * math.pi) - math.pi
+	end
+	grip.hand = a
+	local turn = stage.frame.Rotation * CFrame.Angles(0, 0, grip.spun) * stage.frame.Rotation:Inverse()
+	for _, w in wheel do
+		w.part.CFrame = CFrame.new(w.rest.Position) * turn * w.rest.Rotation
+	end
+end
+
+---------------------------------------------------------------------
 -- O desenho
 ---------------------------------------------------------------------
 
 -- tira o desenho deste boneco; hard = já (outra cena vai começar nele)
 local function rest(grip: Grip, now: number, hard: boolean?)
 	pin(grip, nil)
+	unspin(grip)
+	if grip.mine and grip.of then
+		grip.of:SetAttribute("HandsBusy", false)
+	end
 	local stage, clip = grip.stage, grip.clip
 	grip.stage, grip.clip, grip.of = nil, nil, nil
 	grip.near, grip.retry = 0, 0
@@ -238,6 +297,9 @@ local function draw(grip: Grip, character: Model, root: BasePart, humanoid: Huma
 				grip.clip()
 			end
 			grip.stage, grip.clip = stage, nil
+			if grip.mine then
+				character:SetAttribute("HandsBusy", true) -- (a lanterna de quem invade uma casa passa para a boca: HomeInside)
+			end
 			return
 		end
 	end
@@ -278,7 +340,9 @@ local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
 
 	local still = steady(grip, character, humanoid, root)
 	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
-	if not grip.from or (feet - grip.from).Magnitude > 0.4 then
+	if grip.done and grip.from and (feet - grip.from).Magnitude > R.Near then
+		return false -- completou e já está em outro lugar (entrou no banco, caiu na cabine da roda-gigante): o gesto ficou para trás
+	elseif not grip.from or (feet - grip.from).Magnitude > 0.4 then
 		reach(grip, feet, flat(root.CFrame.LookVector) or -Vector3.zAxis, root.Size.Y / 2)
 	end
 	if not grip.stage then
@@ -296,20 +360,27 @@ local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
 	if not stage then
 		return grip.done == nil or now - grip.done < 0.1
 	end
-	if grip.mine then
-		pin(grip, if still and grip.near > 0 and (grip.offset * FLAT).Magnitude > 0.3 then root else nil)
+	if grip.mine then -- (o que não tem soquinho solta a pessoa na hora: o servidor pode levá-la dali)
+		local free = grip.done ~= nil and grip.act.Cheer == false
+		pin(grip, if still and not free and grip.near > 0 and (grip.offset * FLAT).Magnitude > 0.3 then root else nil)
 	end
 	stage.frame, stage.home, stage.rig.Low, stage.rig.Twist = layout(grip, root, humanoid)
 	stage.legs = 1 - smooth(grip.walk)
 	if grip.done and not grip.proud then
-		if not grip.act.Proof or carrying(character) > grip.before then
+		if grip.act.Cheer == false then -- outra coisa começa daqui (a porta do cofre abre, uma tela entra): a última pose espera um instante por ela e sai
+			if now - grip.done > R.Linger then
+				return false
+			end
+		elseif not grip.act.Proof or carrying(character) > grip.before then
 			grip.proud = true
 			RobStage.Done(stage, now)
 		elseif now - grip.done > R.Proof then
 			return false -- segurou até o fim, mas não levou nada
 		end
 	end
-	return RobStage.Step(stage, now)
+	local on = RobStage.Step(stage, now)
+	spin(grip, stage)
+	return on
 end
 
 ---------------------------------------------------------------------
@@ -332,6 +403,7 @@ local function begin(who: Player, prompt: ProximityPrompt, since: number, driven
 		since = since, hold = if prompt.HoldDuration > 0 then prompt.HoldDuration else Config.Hacker.Session,
 		before = carrying(who.Character), done = nil, proud = false, stage = nil, clip = nil, of = nil, retry = 0,
 		box = box or CFrame.identity, size = size, from = nil, spot = Vector3.zero, offset = Vector3.zero, extra = 0, walk = 0, turn = 0, near = 0, pinned = nil,
+		wheel = nil, spun = 0, hand = nil,
 	}
 end
 
@@ -341,6 +413,7 @@ local function over(who: Player, prompt: ProximityPrompt, completed: boolean)
 		return
 	elseif completed then
 		grip.done = os.clock()
+		unspin(grip)
 	else
 		rest(grip, os.clock())
 		grips[who] = nil

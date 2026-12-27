@@ -80,6 +80,7 @@ export type Stage = {
 	disc: BasePart?, hole: BasePart?, lamp: PointLight?, key: PointLight?, limbs: { [BasePart]: boolean }, back: { [Instance]: boolean }, held: boolean, filmed: boolean,
 	share: number,
 	home: CFrame?, legs: number, layer: (() -> ())?, -- só no gesto no lugar: o corpo no quadro da coisa, o quanto ele manda nas pernas e quem para o clipe
+	bare: boolean, -- começou sem malote nas costas
 	-- só na cena ao vivo: quando o serviço recomeça, a parte pedida (Cue), a que está passando e desde quando, a pose de antes e os chapéus
 	again: number, cue: { phase: string, at: number }?, part: string, partFrom: number, old: any, oldAt: number, hats: { { weld: Weld, rest: CFrame } },
 }
@@ -425,7 +426,7 @@ function RobStage.Play(spec: Spec): Stage?
 		prop = prop, propAt = propAt, propScale = 1, case = nil, glory = false,
 		disc = nil, hole = nil, lamp = nil, key = nil, limbs = {}, back = {}, held = false, filmed = false,
 		share = if lowGfx() then S.LowShare elseif spec.mine then 1 else S.OtherShare,
-		home = stay and home, legs = 1, layer = nil,
+		home = stay and home, legs = 1, layer = nil, bare = character:FindFirstChild("MaloteBack") == nil,
 		again = spec.begin + act.Enter.Length, cue = nil, part = "", partFrom = 0, old = nil, oldAt = 0, hats = {},
 	}
 	if spec.item then
@@ -774,6 +775,8 @@ local function drawProps(stage: Stage, state: any, phase: string)
 	end
 	if not stage.home then
 		showBack(stage, phase == "Leave" or stage.finished == nil)
+	elseif stage.bare and (stage.finished or (stage.act.Proof and os.clock() - stage.begin >= stage.hold)) then
+		showBack(stage, stage.finished ~= nil and size <= 0.05) -- o malote novo só aparece nas costas quando o saco da mão chega lá
 	end
 end
 
@@ -1034,7 +1037,7 @@ local function advance(stage: Stage, now: number): boolean
 	local C = state.Lift * shake
 	drawRegister(stage, C, state.Drawer)
 	drawProps(stage, state, phase)
-	if stage.item or stage.prop then
+	if stage.item or stage.prop or act.Lines then
 		drawItem(stage, state, at)
 	end
 	if stage.case then

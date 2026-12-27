@@ -4,8 +4,8 @@
 	segundos depois no servidor, e o que o servidor escreve já aparece em todas. Com vários botões por perto só aparece um, o que está mais no meio da câmera,
 	e o que deixa de aparecer solta (a documentação do ProximityPrompt: "only one prompt will be shown", "the camera is pointing at"). Quem usa:
 	tests/roubo_gesto_tela_spec e roubo_gesto_spec.
-	  local w = require(isto)(readFile, exists, load, { lag?, behind?, low?, still?, triggerFirst? })     behind = o servidor vê cada pessoa onde ela estava
-	                                                há tantos segundos; triggerFirst = o estouro do botão chega antes do soltar
+	  local w = require(isto)(readFile, exists, load, { lag?, behind?, low?, still?, triggerFirst?, stride? })     behind = o servidor vê cada pessoa onde ela estava
+	                                                há tantos segundos; triggerFirst = o estouro do botão chega antes do soltar; stride = quem anda mexe as pernas (fotos)
 	  w.person(nome, x, z, { turn?, r6?, bare? }) -> pessoa      { Name, Player, Character, Humanoid, Root }; a primeira é a dona da tela (w.me). bare = as juntas ainda
 	                                                não chegaram (pessoa.joints() as entrega); turn = para onde olha (graus)
 	  w.shop(id, x, y, z) -> loja                   { Model, Register, Prompt }: o caixa de uma loja, ligado no Shops de verdade
@@ -29,6 +29,12 @@ local CFrame, Vector3, Enum = roblox.CFrame, roblox.Vector3, roblox.Enum
 local SCREEN, GAME = "avenida/src/StarterPlayer/StarterPlayerScripts/", "avenida/src/ServerScriptService/Game/"
 local REAL = { RobberyFX = SCREEN, RobStage = SCREEN, BodyAnim = SCREEN, RobHands = SCREEN, PromptFilter = SCREEN, Shops = GAME, Loot = GAME, RateLimit = GAME, Hands = GAME }
 local FPS = 60
+-- um passo de andar, para as fotos (pace de -1 a 1): no jogo é a animação do Roblox
+local STRIDE: { [string]: (number) -> number } = {
+	RightHip = function(p) return 0.62 * p end, LeftHip = function(p) return -0.62 * p end,
+	RightKnee = function(p) return -0.75 * math.max(0, -p) end, LeftKnee = function(p) return -0.75 * math.max(0, p) end,
+	RightShoulder = function(p) return -0.5 * p end, LeftShoulder = function(p) return 0.5 * p end,
+}
 
 ---------------------------------------------------------------- as Instances de mentira
 local function signal(): any
@@ -823,8 +829,9 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			if #one.trail > 90 then
 				table.remove(one.trail, 1)
 			end
+			local pace = if spec.stride and one.speed.Magnitude > 0.1 then math.sin(w.now * 9) else 0
 			for _, j in one.links do -- a animação do Roblox escreve todas as juntas antes de nós
-				j.Transform = CFrame.new()
+				j.Transform = STRIDE[j.Name] and CFrame.Angles(STRIDE[j.Name](pace), 0, 0) or CFrame.new()
 			end
 		end
 		fingers()
