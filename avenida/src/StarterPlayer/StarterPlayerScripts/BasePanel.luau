@@ -1,8 +1,9 @@
 --[[
 	BasePanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Painel "MINHA BASE": uma casa de brinquedo (Toy), com uma janela por melhoria (Casa, Cercado, Farm, Esteira, Fôlego): o desenho, o nível na
-	bolinha, o que o próximo nível dá e o botão com o preço (verde: dá para comprar). No rodapé de tijolo, o cofre enchendo, a renda e a
-	segurança. Com o celular em pé ficam duas janelas por linha. A Esteira mostra o tier (1 a 5) e compra o próximo.
+	Painel "MINHA BASE": a janela é a casa, com telhas e chaminé no alto e o muro de tijolo na grama embaixo. Um cartão por melhoria (Casa, Cercado,
+	Farm, Esteira, Fôlego): o desenho saindo da janela dele, o nível na bolinha e na barra, o que o próximo nível dá e o preço pendurado no pé (verde:
+	dá para comprar). No muro, o cofre enchendo, a renda e a segurança. Com o celular em pé ficam dois por linha. A Esteira mostra o tier (1 a 5) e
+	compra o próximo.
 	  BasePanel.Open(snapshot)   - só abre com o personagem dentro do próprio terreno ou perto da própria esteira; senão avisa GO_HOME
 	  BasePanel.Update(snapshot) - chamado a cada State: recalcula textos, preços e botões
 	  BasePanel.Close()
@@ -29,6 +30,7 @@ local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local RebirthPanel = require(script.Parent:WaitForChild("RebirthPanel"))
 local ShelfPanel = require(script.Parent:WaitForChild("ShelfPanel"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 
 local C = UI.Colors
@@ -46,7 +48,7 @@ local ROWS = {
 	{ Kind = "Stamina", Icon = "folego", Gain = "Stamina" },
 }
 
-type RowUi = { Kind: string, Gain: string, Frame: Frame, Level: TextLabel, Next: TextLabel, Button: TextButton, Price: TextLabel, Machine: ImageLabel? }
+type RowUi = { Kind: string, Gain: string, Frame: Frame, Level: TextLabel, Fill: (number, Color3?, number?) -> (), Next: TextLabel, Button: TextButton, Price: TextLabel, Machine: ImageLabel? }
 
 local latest: any = nil
 local state: { Shell: PanelKit.PanelShell, Rows: { RowUi }, Vault: TextLabel, Fill: (number, Color3?) -> (), Income: TextLabel, Security: TextLabel, Alive: boolean }? = nil
@@ -108,6 +110,14 @@ local function gives(kind: string, level: number): string
 	return tostring(Formulas.MaxStamina(level))
 end
 
+-- até onde a melhoria vai
+local function most(kind: string, level: number): number
+	while Formulas.UpgradeCost(kind, level + 1) do
+		level += 1
+	end
+	return level
+end
+
 local function refresh()
 	local s = state
 	local snap = latest
@@ -129,65 +139,95 @@ local function refresh()
 		if card.Machine then -- a janela mostra a máquina que está na base
 			card.Machine.ImageRectOffset = MintPanel.Offset(MintLook.Stage(snap.Farm or 1, tonumber(snap.MintLook), tonumber(snap.Delivered)))
 		end
+		card.Fill(level / math.max(1, most(card.Kind, level)), if top then C.Action else C.Gain)
 		card.Next.Text = UI.upper(Locale.T("BASE_NEXT_" .. card.Gain, { n = gives(card.Kind, if top then level else level + 1) }))
 		PanelKit.Style(card.Button, card.Price, if valid then "green" else "gray", if top then Locale.T("BASE_MAX") else PanelKit.Money(price or 0))
+		if top then -- pronto: a plaquinha escura com a letra dourada, em vez de um botão desligado
+			Skin.Tone(card.Button, "Noite")
+		end
+		card.Price.TextColor3 = if top then C.Action else C.White
 	end
 end
 
+-- os botões que abrem um álbum, na soleira da janela de cada um
+local ALBUMS: { [string]: { Name: string, Text: string, Open: () -> () } } = {
+	House = { Name = "Shelf", Text = "SHELF_LOOK", Open = function() -- a coleção da estante de troféus
+		ShelfPanel.Open(latest)
+	end },
+	Farm = { Name = "Look", Text = "MINT_LOOK", Open = function() -- trocar o visual da máquina
+		MintPanel.Open(latest)
+	end },
+	Fence = if Config.HomeGuards.On then { Name = "Guards", Text = "GUARDS_LOOK", Open = function() -- quem toma conta: o cachorro do quintal e o segurança do salão
+		GuardPanel.Open(latest)
+	end } else nil :: any,
+}
+
 local function buildCard(list: Instance, order: number, def: any): RowUi
 	local frame = UI.create("Frame", { Name = "Row" .. def.Kind, BackgroundTransparency = 1, ZIndex = 4, Parent = list })
-	-- a janela, com o desenho saindo dela
-	Toy.Image(frame, "Window", "toy_janela_" .. order, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(B.Window, B.Window), ZIndex = 4 })
-	-- a sombra fica atrás da janela: filha dela, sairia por cima da imagem
-	Toy.Shadow(UI.create("Frame", { Name = "Under", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(B.Window, B.Window), BackgroundTransparency = 1, ZIndex = 3, Parent = frame }), 0.62, 6, 6)
+	local paper = Toy.Card(frame, { Name = "Paper", Size = UDim2.new(1, 0, 1, -B.ButtonH // 2), ZIndex = 3 }, B.Tones[def.Kind])
+	Toy.Dots(paper, 96)
+	-- a janela da casa, com o desenho saindo dela
+	Toy.Image(frame, "Window", "toy_janela_" .. order, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(B.Window, B.Window), ZIndex = 4 })
+	local middle = UDim2.new(0.5, 0, 0, 10 + B.Window * 0.45)
 	local machine: ImageLabel? = nil
 	if def.Kind == "Farm" and AssetIds.toy_maquinas then
-		machine = MintPanel.Picture(frame, 1, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, B.Window * 0.47), Size = UDim2.fromOffset(B.Machine, B.Machine), ZIndex = 5 })
+		machine = MintPanel.Picture(frame, 1, { AnchorPoint = Vector2.new(0.5, 0.5), Position = middle, Size = UDim2.fromOffset(B.Machine, B.Machine), ZIndex = 5 })
 	elseif AssetIds[def.Icon] then
-		PanelKit.Sticker(frame, "Icon", def.Icon, UDim2.new(0.5, 0, 0, B.Window * 0.47), B.Icon, 5)
+		PanelKit.Sticker(frame, "Icon", def.Icon, middle, B.Icon, 5)
 	else
 		UI.label({ Name = "Icon", Position = UDim2.fromOffset(20, 30), Size = UDim2.new(1, -40, 0, 60), Text = Locale.T("BASE_ICON_" .. def.Kind), ZIndex = 5, Parent = frame })
 	end
 	local badge = UI.create("Frame", {
-		Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, -B.Window * 0.4, 0, B.Window * 0.12), Size = UDim2.fromOffset(38, 38), BackgroundColor3 = C.Action, ZIndex = 6, Parent = frame,
-	}, { UI.corner(19), UI.border(C.Ink, 3) })
-	local level = UI.label({ Name = "Level", Position = UDim2.fromOffset(4, 5), Size = UDim2.new(1, -8, 1, -10), Text = "", Font = UI.TitleFont, StrokeThickness = 2.5, ZIndex = 7, Parent = badge })
-	local function label(name: string, y: number, h: number, props: { [string]: any }): TextLabel
-		props.Name, props.Position, props.Size, props.Font, props.ZIndex, props.Parent = name, UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, h), UI.TitleFont, 5, frame
-		return UI.label(props)
-	end
-	label("Title", B.Window - 3, 26, { Text = UI.upper(Locale.T("BASE_ROW_" .. def.Kind)), StrokeThickness = 3 })
-	local nextLabel = label("Next", B.Window + 23, 23, { Text = "", TextColor3 = C.Gain, StrokeThickness = 3 })
+		Name = "Badge", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(22, 26), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = C.Action, Skin = false, ZIndex = 7, Parent = frame,
+	}, { UI.corner(99), UI.border(C.Ink, 4) })
+	local level = UI.label({ Name = "Level", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -6, 0, 30), Text = "", Font = UI.TitleFont, StrokeThickness = 3, ZIndex = 8, Parent = badge })
+	local top = B.Window + 20
+	UI.label({ Name = "Title", Position = UDim2.fromOffset(8, top), Size = UDim2.new(1, -16, 0, 32), Text = UI.upper(Locale.T("BASE_ROW_" .. def.Kind)), Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 5, Parent = frame })
+	local _, fill = Toy.Tube(frame, { Name = "Track", Position = UDim2.fromOffset(16, top + 38), Size = UDim2.new(1, -32, 0, B.TubeH), ZIndex = 5 }, C.Gain)
+	local nextLabel = UI.label({
+		Name = "Next", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -B.ButtonH - 7), Size = UDim2.new(1, -24, 0, 36), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.35, Text = "", Font = UI.TitleFont,
+		TextScaled = false, TextSize = 26, TextColor3 = C.Gain, StrokeThickness = 0, ZIndex = 5, Parent = frame,
+	})
+	UI.corner(10).Parent = nextLabel
 	local button: TextButton, price: TextLabel
 	button, price = UI.button({
-		Name = "Upgrade", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, -10, 0, B.ButtonH), BackgroundColor3 = C.Gray, Radius = 16, ZIndex = 5, Parent = frame,
+		Name = "Upgrade", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, -20, 0, B.ButtonH), BackgroundColor3 = C.Gray, ZIndex = 6, Parent = frame,
 	}, "", function()
 		if PanelKit.Buy(button, def.Kind, nil, latest) and frame.Parent then
 			UI.pulse(badge, 0.4) -- subiu de nível
 		end
 	end)
-	if def.Kind == "Farm" then -- trocar o visual: abre o álbum das máquinas (acima do nome, para não tapar o acento dele)
+	local album = ALBUMS[def.Kind]
+	if album then
 		UI.button({
-			Name = "Look", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 17), Size = UDim2.fromOffset(B.LookW, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
-		}, Locale.T("MINT_LOOK"), function()
-			MintPanel.Open(latest)
-		end)
+			Name = album.Name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, B.Window - 18), Size = UDim2.fromOffset(B.LookW, B.LookH), Tone = "Noite", ZIndex = 7, Parent = frame,
+		}, Locale.T(album.Text), album.Open)
+		local hit = UI.create("TextButton", { -- o dedo também acerta no desenho
+			Name = "Hit", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(B.Window, B.Window), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Selectable = false, ZIndex = 6, Parent = frame,
+		})
+		hit.Activated:Connect(album.Open)
 	end
-	if def.Kind == "House" then -- a coleção da estante de troféus
-		UI.button({
-			Name = "Shelf", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 17), Size = UDim2.fromOffset(B.LookW + 14, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
-		}, Locale.T("SHELF_LOOK"), function()
-			ShelfPanel.Open(latest)
-		end)
+	return { Kind = def.Kind, Gain = def.Gain, Frame = frame, Level = level, Fill = fill, Next = nextLabel, Button = button, Price = price, Machine = machine }
+end
+
+-- a casa em volta: as telhas penduradas na faixa, a chaminé atrás dela e, no pé, o muro de tijolo na grama. O muro vem em duas metades, cada uma com a
+-- ponta do seu lado: na tela estreita some o meio, e nada fica espremido
+local function house(shell: PanelKit.PanelShell)
+	local panel = shell.Panel
+	local T, H, W = B.Tiles, B.Chimney, B.Lawn
+	Toy.Image(panel, "Tiles", "toy_telhado", {
+		Position = UDim2.fromOffset(-T.Over, T.Y), Size = UDim2.new(1, 2 * T.Over, 0, T.H), ImageRectOffset = Vector2.new(20, 206 - T.Cut), ImageRectSize = Vector2.new(980, T.Cut), ScaleType = Enum.ScaleType.Stretch, ZIndex = 4,
+	})
+	Toy.Image(panel, "Chimney", "toy_telhado", {
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(H.X, 0, 0, 14), Size = UDim2.fromOffset(H.W, H.H), ImageRectOffset = Vector2.new(H.Rect[1], H.Rect[2]), ImageRectSize = Vector2.new(H.Rect[3], H.Rect[4]), ScaleType = Enum.ScaleType.Stretch, ZIndex = 0,
+	})
+	local left = Toy.Image(panel, "LawnLeft", "toy_grama", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -W.Over, 1, W.Drop), Size = UDim2.new(0.5, W.Over, 0, W.H), ScaleType = Enum.ScaleType.Stretch, ZIndex = 3 })
+	local right = Toy.Image(panel, "LawnRight", "toy_grama", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, W.Over, 1, W.Drop), Size = UDim2.new(0.5, W.Over, 0, W.H), ScaleType = Enum.ScaleType.Stretch, ZIndex = 3 })
+	return function(wide: number) -- a largura da janela
+		local half = math.min(510, math.floor((wide / 2 + W.Over) * 130 / W.H))
+		left.ImageRectOffset, left.ImageRectSize = Vector2.new(0, 0), Vector2.new(half, 130)
+		right.ImageRectOffset, right.ImageRectSize = Vector2.new(1020 - half, 0), Vector2.new(half, 130)
 	end
-	if def.Kind == "Fence" and Config.HomeGuards.On then -- quem toma conta: o cachorro do quintal e o segurança do salão
-		UI.button({
-			Name = "Guards", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, B.Window - 17), Size = UDim2.fromOffset(B.LookW + 14, B.LookH), BackgroundColor3 = C.Purple, Radius = 14, ZIndex = 7, Parent = frame,
-		}, Locale.T("GUARDS_LOOK"), function()
-			GuardPanel.Open(latest)
-		end)
-	end
-	return { Kind = def.Kind, Gain = def.Gain, Frame = frame, Level = level, Next = nextLabel, Button = button, Price = price, Machine = machine }
 end
 
 -- um número do rodapé: o desenho e o valor
@@ -239,8 +279,9 @@ function BasePanel.Open(snapshot: any)
 		end,
 	})
 
-	-- cofre / renda / segurança, no rodapé de tijolo
-	local stats = UI.create("Frame", { Name = "Stats", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, B.StatsH), BackgroundTransparency = 1, ZIndex = 5, Parent = shell.Body })
+	local built = house(shell)
+	-- cofre / renda / segurança, no muro de tijolo
+	local stats = UI.create("Frame", { Name = "Stats", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, B.StatsH - B.Foot + 14), Size = UDim2.new(1, 0, 0, B.StatsH), BackgroundTransparency = 1, ZIndex = 5, Parent = shell.Body })
 	local vault, vaultHost = stat(stats, "Vault", 0.01, 0.5, "cofre", C.White)
 	local track, fill = Toy.Tube(vaultHost, { Name = "Track", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, B.StatsH + 2, 0.5, 0), Size = UDim2.new(1, -B.StatsH - 22, 0, 40), ZIndex = 5 }, C.Action)
 	vault.Size, vault.TextXAlignment = UDim2.new(1, -B.StatsH - 34, 0, 24), Enum.TextXAlignment.Center
@@ -248,7 +289,7 @@ function BasePanel.Open(snapshot: any)
 	local security = stat(stats, "Security", 0.79, 0.2, "escudo", C.White)
 	track:SetAttribute("Full", 0)
 
-	local list = PanelKit.Scroller({ Name = "Rows", Position = UDim2.fromOffset(-6, -6), ZIndex = 3, Parent = shell.Body }, {
+	local list = PanelKit.Scroller({ Name = "Rows", Position = UDim2.fromOffset(-6, B.Top - 6), ZIndex = 3, Parent = shell.Body }, {
 		UI.create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
 	})
 	local rows: { RowUi } = {}
@@ -259,8 +300,9 @@ function BasePanel.Open(snapshot: any)
 		local wide, high = shell.Room()
 		local narrow = shell.Panel.Size.X.Offset < B.NarrowW
 		local cols = if narrow then 2 else #rows
-		local w = if narrow then 200 else (wide - (cols - 1) * B.Gap) // cols
-		list.Size = UDim2.new(1, 12, 0, high - B.StatsH + 2)
+		local w = if narrow then math.min(B.CardW, (wide - B.Gap) // 2) else (wide - (cols - 1) * B.Gap) // cols
+		list.Size = UDim2.new(1, 12, 0, high - B.Top - B.Foot + 12)
+		built(shell.Panel.Size.X.Offset)
 		for i, card in rows do
 			local col, line = (i - 1) % cols, (i - 1) // cols
 			local alone = narrow and i == #rows
@@ -271,20 +313,22 @@ function BasePanel.Open(snapshot: any)
 	end
 	place()
 	shell.Fitted.Event:Connect(place)
-	if type(latest) == "table" and latest.Rebirth then -- a ficha limpa ligada: o carimbo no telhado
-		RebirthPanel.Button(shell, function()
+	if type(latest) == "table" and latest.Rebirth then -- a ficha limpa ligada: o carimbo na faixa, ao lado do X
+		local spot = UI.create("Frame", { Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -B.Stamp.X, 0, B.Stamp.Y), Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, ZIndex = 9, Parent = shell.Panel })
+		local still = { Event = { Connect = function() end } } -- o lugar é o da faixa: ele não acompanha a janela
+		RebirthPanel.Button({ Panel = spot, Fitted = still } :: any, function()
 			return latest
 		end)
-	end
-	if not UI.lessMotion() then
-		for i, card in rows do
-			card.Frame.Visible = false
-			task.delay((i - 1) * B.CardStep, function()
-				card.Frame.Visible = true
-				UI.popIn(card.Frame)
-			end)
+		local stamp = spot:FindFirstChildWhichIsA("GuiButton")
+		if stamp then
+			stamp.Position = UDim2.fromScale(0, 0)
 		end
 	end
+	local frames = {}
+	for i, card in rows do
+		frames[i] = card.Frame
+	end
+	UI.queue(frames, 0.05)
 
 	state = { Shell = shell, Rows = rows, Vault = vault, Fill = fill, Income = income, Security = security, Alive = true }
 	refresh()
