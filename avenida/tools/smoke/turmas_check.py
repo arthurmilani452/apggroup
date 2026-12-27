@@ -503,7 +503,20 @@ LOJAS = r"""
 				local first = list[1].PrimaryPart
 				local register = Workspace.Shops[id].Register.Position
 				local toward = (register - first.Position) * Vector3.new(1, 0, 1)
+				-- a uns 9 studs dele, na direção do caixa; se ali é um móvel, ou tem um no meio, o lado livre mais perto disso
 				local spot = first.Position + (if toward.Magnitude > 9 then toward.Unit * 9 else toward * 0.6)
+				for _, turn in { 0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180 } do
+					local way = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(spot - first.Position)
+					local free = true
+					for k = 1, 6 do
+						local p = first.Position + way * (k / 6)
+						free = free and Step.Free(p.X, p.Y, p.Z)
+					end
+					if free then
+						spot = first.Position + way
+						break
+					end
+				end
 				local who = fake("Ladrao_" .. id, spot)
 				Shops.StartAlarm(id)
 				if id == "Pastelaria" then

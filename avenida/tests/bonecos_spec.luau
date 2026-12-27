@@ -117,6 +117,12 @@ return function(t)
 		return file("GuardBody")
 	end
 
+	-- (as peças de verdade já têm número; aqui quem diz se têm é o teste)
+	local sent = {}
+	for _, one in look.People do
+		sent[one.Model], Config.Models[one.Model] = Config.Models[one.Model], 0
+	end
+
 	-- 1. sem os modelos: o de sempre (aqui, os blocos: o Roblox de mentira não faz R15), sem esperar por quem tem ID 0
 	local GuardBody = load()
 	local old = GuardBody.Build("Officer_2_1", "Novato", 1)

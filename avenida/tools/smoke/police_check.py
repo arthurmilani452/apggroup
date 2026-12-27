@@ -450,7 +450,7 @@ if officer and PO then
 end
 logConn:Disconnect()
 return HttpService:JSONEncode(out)
-"""
+""".replace("local Config = require(Shared.Config)\n", "local Config = require(Shared.Config)\n" + game_check.ONLY_LOADED, 1)
 
 
 def check(result):

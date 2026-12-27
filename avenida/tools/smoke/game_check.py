@@ -401,6 +401,20 @@ def tight(text):
     return "".join(out + [squeeze(text[at:])])
 
 
+# Neste servidor o Models não carrega as peças de gente (a polícia, os seguranças, os atendentes...): com o número delas no Config, quem monta um boneco ficaria
+# esperando por elas. Os que não estão no Models3D contam como não enviados, e nascem com o corpo de antes. Os novos: turmas_check.py (e --com=<conferência>).
+ONLY_LOADED = r"""do
+	local shelf = game:GetService("ServerStorage"):FindFirstChild("Models3D")
+	for name in Config.Models do
+		local kind = string.match(name, "^(%u%l%l)%u")
+		if kind and string.find("Lad Pol Seg Eli Cas Atd Ven Obr Noe", kind, 1, true) and not (shelf and shelf:FindFirstChild(name)) then
+			Config.Models[name] = 0
+		end
+	end
+end
+"""
+
+
 def lua_list(items, indented=()):
     """{ { "nome", [=[fonte]=] }, ... }, com os fontes emagrecidos; os de indented ficam com o recuo (menos os enormes, que vão apertados)."""
     out = []
@@ -601,6 +615,7 @@ end
 
 -- 2) o que o Main faz ao ligar
 local Config = require(Shared.Config)
+Config.GuardLook.Trial.For = 1e9 -- (sem física ninguém anda: a prova dos bonecos novos desistiria deles no meio)
 Config.Loot.Shine.Ouro.Chance, Config.Loot.Shine.ArcoIris.Chance = 0, 0 -- sem sorte aqui: o preço esperado é o normal (o sorteio é do dourados_check)
 Config.Natal.Until = 0 -- o jogo de todo dia, em qualquer data: quem confere o Natal ligado é o natal_check.py
 Config.Clima.Long = 0 -- nem apagão nem neblina no meio da conferência, em qualquer hora: quem confere o clima maluco é o clima_check.py
@@ -663,8 +678,16 @@ end
 out.guards = {{ posts = posts, spawned = countGuards(), seconds = os.clock() - t0, folder = Workspace:FindFirstChild("Guards") ~= nil }}
 -- farda nova (parte C, Task 8): as peças do Blender (Models.Init -> Models3D) em Uniform > <peça> e as letras do colete
 do
-	local g = {{ want = 0, worn = 0, letters = 0, wantLetters = 0 }}
+	local g = {{ want = 0, worn = 0, letters = 0, wantLetters = 0, new = 0, old = 0 }}
 	for _, m in (Workspace:FindFirstChild("Guards") or Instance.new("Folder")):GetChildren() do
+		if m:GetAttribute("Body") then -- os refeitos: a roupa é do próprio boneco
+			g.new += 1
+			continue
+		elseif not Config.GuardLook.Kinds[m:GetAttribute("Kind")] then -- os robôs do Banco são outra coisa
+			g.robots = (g.robots or 0) + 1
+			continue
+		end
+		g.old += 1
 		local look, uniform = Config.GuardLook.Kinds[m:GetAttribute("Kind")], m:FindFirstChild("Uniform")
 		if look and uniform then
 			for _, name in look.Gear or {{}} do
@@ -2913,9 +2936,10 @@ def check(result):
     row(g["folder"] and g["posts"] > 0 and g["spawned"] == g["posts"],
         f"Workspace.Guards: {g['spawned']} seguranças para {g['posts']} postos (em {g['seconds']:.1f} s)")
     gg = g.get("gear") or {}
-    row(gg.get("want", 0) > 0 and gg["worn"] == gg["want"] and gg["letters"] == gg["wantLetters"] > 0,
-        f"farda nova: {gg.get('worn')} de {gg.get('want')} peças do Blender nos seguranças, letras do colete em "
-        f"{gg.get('letters')} de {gg.get('wantLetters')}")
+    # todo tipo de segurança tem o boneco refeito no Config.Models: a farda de antes (o Uniform) só aparece se um deles não carregar
+    row(gg.get("new", 0) > 0 and gg["new"] + gg.get("robots", 0) == g["posts"] and gg.get("old") == 0 and gg["worn"] == gg["want"] and gg["letters"] == gg["wantLetters"],
+        f"os refeitos: {gg.get('new')} seguranças com o boneco novo e {gg.get('robots', 0)} robôs do Banco, nos {g['posts']} postos; {gg.get('old')} com a farda de antes ({gg.get('worn')} de "
+        f"{gg.get('want')} peças, letras do colete em {gg.get('letters')} de {gg.get('wantLetters')})")
     pd = result.get("pedestrians") or {}
     bodies = pd.get("bodies") or []
     row(pd.get("folder") and pd.get("count") == pd.get("want") == len(bodies) == 12 and pd.get("ready") is True,

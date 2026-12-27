@@ -608,7 +608,11 @@ return function(t)
 			end
 		end
 	end
-	w = world({ avatar = true, police = function(me)
+	local none = {}
+	for name in SENT do
+		none[name] = 0
+	end
+	w = world({ avatar = true, ids = none, police = function(me)
 		me.officer("Novato", messy)
 		me.officer("Novato", messy)
 		me.officer("Magrela", messy)
@@ -628,7 +632,7 @@ return function(t)
 	t.eq(#w.space.Police:GetChildren(), 5, "a rua continua com os dela")
 
 	-- 5. o R15 de sempre (enquanto os modelos não vão para o Roblox): como era
-	w = world({ avatar = true, police = function(me)
+	w = world({ avatar = true, ids = none, police = function(me)
 		for _ = 1, 4 do
 			me.officer(nil)
 		end
@@ -693,7 +697,7 @@ return function(t)
 		end
 		t.check(actor.model:FindFirstChild("Saco") ~= nil and actor.run ~= nil, "com o saco, e corre")
 	end
-	w = world({ avatar = false })
+	w = world({ avatar = false, ids = none })
 	robber(w.scene.Actors.Robber, w.rs.PedestrianBodies)
 	local skins: { [string]: boolean } = {}
 	for n = 1, 3 do
@@ -713,7 +717,7 @@ return function(t)
 	t.eq(#w.warns, 0, w.warns[1])
 	-- quem quer que sobre na rua dá um policial e um ladrão com rosto: um servidor com uma pessoa só de cada vez
 	for _, person in Config.PedestrianLook.People do
-		w = world({ avatar = false, models = { Config.PedestrianLook.Body, person.Model } })
+		w = world({ avatar = false, ids = none, models = { Config.PedestrianLook.Body, person.Model } })
 		t.eq(#w.rs.PedestrianBodies:GetChildren(), 1, person.Id)
 		robber(w.scene.Actors.Robber, w.rs.PedestrianBodies)
 		bare(w.scene.Actors.Cop1.model, person.Id)
