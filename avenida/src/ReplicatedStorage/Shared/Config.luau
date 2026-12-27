@@ -5855,6 +5855,13 @@ Config.StaffLook = {
 			Wear = { Torso = { "Barriga", "Shirt" }, Foot = { "Tenis", "Shoes" }, Mouth = {} },
 			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } },
 		},
+		{ -- Quiosque: o salva-vidas galã, de peito e topete enormes (a onda é peruca), perna fina, a marca da regata no bronzeado e a boia de resgate
+			Id = "SalvaVidas", Kind = "SalvaVidas", Name = "Maresia", Model = "SegSalvaVidas", Scale = { 1.2, 0.94 }, Head = 1,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadTopete", "HeadOculos", "HeadOculosLente" },
+			Colors = { Skin = { 196, 116, 68 }, Pants = { 228, 48, 42 } },
+			Wear = { Torso = { "Tronco", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 0.8 },
+		},
 	},
 }
 -- <<< SEGURANÇAS DAS LOJAS PERTO DA PRAÇA -------------------------------------------------------------------------------------------------

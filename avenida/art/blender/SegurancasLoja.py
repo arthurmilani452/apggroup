@@ -1,6 +1,7 @@
 """As pessoas que tomam conta das lojas perto da praça (Config.StaffLook.People): gente que trabalha ali e defende a loja com o que tem na mão.
 
   SegPasteleiro   Seu Pastel, da Pastelaria: redondo, o chapéu de cozinheiro inchado e torto, o bigode de farinha, o avental de óleo e a escumadeira
+  SegSalvaVidas   Maresia, do Quiosque: o salva-vidas galã, de peito e topete enormes e perna fina, a marca da regata no bronzeado e a boia de resgate
 
 O corpo é o do povo da rua (PedCorpo, com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada um; o rótulo diz o membro. As
 contas de cabeça, olho e pano são as dos ladrões rivais (Ladroes.py), no mesmo jeito: aqui se desenha no tamanho FINAL (Medida) e no fim a conta volta para o
@@ -19,12 +20,12 @@ import Ladroes  # noqa: E402
 import lowpoly as lp  # noqa: E402
 from Ladroes import MOUTH, UP, Softer, eye, hem, on_head, wink  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Pedestres import HEAD_Y, HIPS, Loft, add_open, face, fringe, lock, oval, patch, power, wrap  # noqa: E402
+from Pedestres import HEAD_Y, HIPS, Loft, add_open, face, fringe, lock, oval, patch, power, shell, smile, wrap  # noqa: E402
 
 LOJA_TRIS = 1500  # o que é só de cada um, com a arma
 
 # altura, largura e cabeça de cada um: as do Config.StaffLook (o test_segurancas_loja.py confere)
-SIZES = {"Pasteleiro": (0.9, 1.22, 1.06)}
+SIZES = {"Pasteleiro": (0.9, 1.22, 1.06), "SalvaVidas": (1.2, 0.94, 1.0)}
 GRIP, TURN = (1, 1.65, 0), (-90, 0, 0)  # o Tool da ficha: onde fica o cabo no boneco em pé e o giro (deitado, apontando para a frente)
 
 CREAM = lp.rgb(255, 240, 208)
@@ -62,12 +63,13 @@ class Gente(Softer):
 # ajudantes
 # ---------------------------------------------------------------------------
 
-def brows(m, color, x, y, w, thick, calm, angry, lift=0.05, front=0.12, segments=4):
+def brows(m, color, x, y, w, thick, calm, angry, lift=0.05, front=0.12, segments=4, high=0.0):
     """A sobrancelha de sempre (HeadSobra) e a de bravo (HeadBrava), no mesmo lugar: a tela mostra uma ou a outra. calm e angry = quanto a ponta de dentro sobe e
-    a de fora desce (negativo = brava); front = a de bravo passa na frente do olho."""
+    a de fora desce (negativo = brava); front = a de bravo passa na frente do olho; high = quanto a de sempre sobe a mais do lado direito (o galã)."""
     for side in (-1, 1):
         for label, tilt, g in (("HeadSobra", calm, lift), ("HeadBrava", angry, front)):
-            path = [(x - w, y + tilt), (x, y + 0.035), (x + w, y - tilt * 0.8)]
+            up = high if side > 0 and label == "HeadSobra" else 0.0
+            path = [(x - w, y + tilt + up), (x, y + 0.035 + up * 1.4), (x + w, y - tilt * 0.8 + up)]
             m.sweep(label, color, [face(side * a, b, g) for a, b in path], thick, segments=segments if label == "HeadSobra" else 3)
 
 
@@ -233,7 +235,123 @@ def pasteleiro():
     return who.settle(m)
 
 
-PEOPLE = [pasteleiro]
+# ---------------------------------------------------------------------------
+# Maresia
+# ---------------------------------------------------------------------------
+
+def swoosh(m, label, color, rows, n=10):
+    """Uma forma que anda numa curva de lado (a onda do topete): rows = [(z, y, meia largura, meia grossura, x)], da raiz para a ponta."""
+    def shape(bm):
+        spots = [Vector((x, y, z)) for z, y, _, _, x in rows]
+        made = []
+        for k, (p, (_, _, w, t, _)) in enumerate(zip(spots, rows)):
+            way = spots[min(k + 1, len(spots) - 1)] - spots[max(k - 1, 0)]
+            up = Vector((0, -way.z, way.y)).normalized()  # atravessado na curva, no plano de lado
+            made.append([bm.verts.new(p + Vector((w * power(math.sin(2 * math.pi * (i + 0.5) / n), 0.85), 0, 0)) + up * t * power(math.cos(2 * math.pi * (i + 0.5) / n), 0.85)) for i in range(n)])
+        for a, b in zip(made, made[1:]):
+            for i in range(n):
+                bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+        bm.faces.new(made[0])
+        bm.faces.new(made[-1])
+    m.add(label, color, shape)
+
+
+def shades(m, tilt, frame, glass):
+    """O óculos de sol, no quadro `tilt` (a lente olha para -Z)."""
+    for s in (-1, 1):
+        m.add("HeadOculos", frame, lp.shape_prism, tilt @ lp.place((s * 0.32, 0, 0)), outline=oval(0, 0, 0.31, 0.215, 8, s * 6, square=2.8), depth=0.1, plane="XY")
+        patch(m, "HeadOculosLente", glass, oval(s * 0.32, 0, 0.25, 0.155, 8, s * 6, square=2.8), 0.1, where=lambda x, y, g=0.0: tilt @ Vector((x, y, -g)), rings=1, edge=0.054, middle=tuple(tilt @ Vector((0, 0, 1))))
+        m.sweep("HeadOculos", frame, [tilt @ Vector((s * 0.6, 0.02, 0.0)), Vector((s * 0.82, HEAD_Y + 0.42, -0.2)), Vector((s * 0.8, HEAD_Y + 0.22, 0.2))], 0.045, segments=3)
+    m.add("HeadOculos", frame, lp.shape_box, tilt @ lp.place((0, 0.05, 0)), size=(0.12, 0.07, 0.09))
+
+
+def zones(m, rows, paint, middle):
+    """Uma casca só, em volta de um membro, com cada face da cor dela (a marca da regata): rows = voltas de pontos, de baixo para cima, e paint(volta, coluna)
+    -> (rótulo, cor). Sem uma peça por cima da outra: nada fura e nada pisca."""
+    n, groups = len(rows[0]), {}
+    for j in range(len(rows) - 1):
+        for k in range(n):
+            groups.setdefault(paint(j, k), []).append((j, k))
+    for (label, color), faces in groups.items():
+        def shape(bm, faces=faces):
+            made = {}
+
+            def v(j, k):
+                k %= n
+                if (j, k) not in made:
+                    made[j, k] = bm.verts.new(rows[j][k])
+                return made[j, k]
+            for j, k in faces:
+                bm.faces.new((v(j, k), v(j, k + 1), v(j + 1, k + 1), v(j + 1, k)))
+        add_open(m, label, color, shape, middle=middle)
+
+
+def salva_vidas():
+    m, who = Gente("SegSalvaVidas"), Medida("SalvaVidas")
+    skin, pale = lp.rgb(196, 116, 68), lp.rgb(252, 218, 188)
+    honey, brow, red, cream = lp.rgb(248, 176, 62), lp.rgb(92, 52, 30), lp.rgb(228, 48, 42), lp.rgb(255, 253, 248)
+    # o topete é peruca: a onda do mar que nunca quebra. Embaixo, a careca branquinha, onde o sol não pega
+    shell(m, "HeadCareca", pale, (42, 48, 60, 66, 70), 0.015, segments=10, rows=2, tuck=-0.04)
+    shell(m, "HeadTopete", honey, (48, 58, 86, 100, 108), 0.12, segments=10, rows=3, tuck=-0.02, top=0.06)
+    y = HEAD_Y
+    swoosh(m, "HeadTopete", honey, [(0.36, y + 0.4, 0.5, 0.26, 0.0), (0.24, y + 0.96, 0.72, 0.42, 0.02), (-0.02, y + 1.42, 0.8, 0.46, 0.05), (-0.46, y + 1.72, 0.74, 0.4, 0.1), (-0.96, y + 1.68, 0.6, 0.29, 0.17),
+                                    (-1.3, y + 1.38, 0.4, 0.17, 0.25), (-1.36, y + 1.08, 0.12, 0.06, 0.32)], 9)
+    shades(m, lp.place((0, y + 0.76, -0.66), (34, 0, 0)), lp.rgb(46, 214, 200), lp.rgb(44, 38, 60))
+    for s, big in ((-1, 1.0), (1, 1.06)):
+        w, h = 0.205 * big, 0.235 * big
+        on = eye(m, s * 0.225, 0.1, w, h, 0.17, (s * 0.185, 0.07, 0.082, 0.1), n=10)
+        if s > 0:
+            wink(m, skin, s * 0.225, 0.1, w, h, on)
+    brows(m, brow, 0.26, 0.37, 0.17, 0.068, -0.02, -0.1, 0.07, 0.15, high=0.07)
+    # o queixo de galã, o nariz com o creme e o sorriso
+    m.sphere("HeadQueixo", skin, 0.46, (0, y - 0.7, -0.3), scale=(1.2, 0.74, 1.0), segments=7, rings=5)
+    nose = face(0, -0.15)
+    m.sphere("HeadQueixo", skin, 0.2, (0, nose.y, nose.z - 0.1), scale=(1.0, 0.95, 1.2), segments=6, rings=4)
+    m.sphere("HeadCreme", cream, 0.18, (0, nose.y + 0.07, nose.z - 0.23), scale=(1.15, 0.66, 0.85), segments=6, rings=4)
+    for s in (-1, 1):
+        patch(m, "HeadCreme", cream, oval(s * 0.5, -0.15, 0.14, 0.055, 6, s * 10), 0.05, rings=1, edge=0.0)
+    patch(m, "HeadBoca", MOUTH, smile(0.06, -0.41, 0.31, 0.06, 0.16, 6), 0.1, rings=1, edge=0.03)
+    patch(m, "HeadCreme", cream, [(-0.2, -0.365), (0.06, -0.39), (0.32, -0.365), (0.26, -0.465), (0.06, -0.49), (-0.14, -0.465)], 0.13, rings=1, edge=0.11)
+    # o peito de pombo: o bronzeado com o desenho da regata que ele nunca tirou
+    chest = Loft([(2.5, 0.42, 0.34), (2.74, 0.47, 0.41), (3.06, 0.7, 0.62, 0, -0.08), (3.38, 0.95, 0.86, 0, -0.19), (3.68, 1.0, 0.86, 0, -0.18), (3.94, 0.86, 0.54, 0, 0), (4.1, 0.46, 0.32)], 2.6)
+    half = (14, 31, 53, 76, 104, 128, 150, 167)
+    turns = [-14, *half, *(360 - a for a in half[:0:-1])]
+
+    def pecs(a, h):
+        a = abs((a + 180) % 360 - 180)
+        return 0.13 * max(0.0, 1 - ((a - 36) / 32) ** 2) * max(0.0, 1 - ((h - 3.56) / 0.34) ** 2)
+    rows = [[chest.point(a, h, pecs(a, h)) for a in turns] for h, *_ in chest.rings]
+
+    def paint(j, k):
+        a, b = turns[k], turns[k + 1] if k + 1 < len(turns) else 346
+        mid = abs(((a + b) / 2 + 180) % 360 - 180)
+        strap = 31 < mid < 53 or 128 < mid < 150
+        white = j in (1, 2) or j == 3 and (mid < 76 or mid > 128) or j == 4 and strap or j == 5 and strap
+        return ("TorsoMarca", pale) if white else ("TorsoPeito", skin)
+    zones(m, rows, paint, (0, 3.3, 0))
+    cord = [chest.face(0.32, 3.94, 0.03), chest.face(0.2, 3.68, 0.14), chest.face(0.03, 3.4, 0.12)]
+    for s in (-1, 1):
+        m.sweep("TorsoApito", red, [Vector((s * 0.36, 4.1, 0.12)), *(Vector((s * p.x, p.y, p.z)) for p in cord)], 0.036, segments=3)
+    end = chest.face(0.0, 3.26, 0.16)
+    m.sphere("TorsoApito", red, 0.14, tuple(end), scale=(0.7, 1, 1), segments=6, rings=4)
+    m.box("TorsoApito", red, (0.12, 0.1, 0.24), (0, end.y + 0.08, end.z - 0.12), (-14, 0, 0))
+    # o muque: o ombro redondo e a bola do braço
+    for s in (-1, 1):
+        arm = Loft([(2.9, 0, 0, s * 0.88), (2.95, 0.2, 0.2, s * 0.88), (3.12, 0.33, 0.34, s * 0.95), (3.3, 0.38, 0.42, s * 0.98), (3.48, 0.3, 0.34, s * 0.95), (3.74, 0.44, 0.45, s * 1.0), (3.98, 0.34, 0.36, s * 0.92), (4.1, 0, 0, s * 0.8)], 2.2)
+        m.add("ArmRMusculo" if s > 0 else "ArmLMusculo", skin, arm.shape, segments=6)
+        foot, x = "FootRPe" if s > 0 else "FootLPe", s * who.at(0.39, 0, 0).x
+        along(m, foot, skin, x, [(0.36, 0.05, 0.3, 0.13), (0.18, 0.0, 0.44, 0.2), (-0.12, 0.0, 0.38, 0.24), (-0.44, 0.0, 0.26, 0.29), (-0.7, 0.03, 0.19, 0.25)], 7)
+        m.sphere(foot, skin, 0.13, (x - s * 0.14, 0.13, -0.72), segments=5, rings=3)
+    # a boia de resgate: um torpedo laranja, com o cabo e as duas fitas brancas
+    at = who.tool()
+    m.add("HandRBoia", lp.rgb(255, 116, 34), lp.shape_lathe, at, profile=[(0, 0.3), (0.25, 0.34), (0.4, 0.6), (0.43, 1.15), (0.4, 1.75), (0.28, 2.2), (0.1, 2.42), (0, 2.44)], segments=9)
+    m.tube("HandRAlca", cream, [at @ Vector(p) for p in ((0, -0.3, 0), (0, 0.4, 0))], [0.11, 0.1], segments=5, cap_rings=1)
+    for h in (0.78, 1.64):
+        add_open(m, "HandRAlca", cream, lambda bm, h=h: rings(bm, [[at @ Vector((r * math.sin(2 * math.pi * k / 9), h + d, r * math.cos(2 * math.pi * k / 9))) for k in range(9)] for d, r in ((-0.13, 0.445), (0.13, 0.445))]), middle=tuple(at @ Vector((0, h, 0))))
+    return who.settle(m)
+
+
+PEOPLE = [pasteleiro, salva_vidas]
 
 
 def build():
