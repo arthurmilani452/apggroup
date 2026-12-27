@@ -442,7 +442,7 @@ return function(t)
 	t.check(rummage > 4, "o saco não mexe enquanto ele remexe")
 	local body = at("Give", hand)
 	local gives = palm(body, "Right")
-	t.check(gives[3] < -1.25 and math.abs(gives[1]) < 0.95 and gives[2] > 1.6 and gives[2] < 2.1, ("entrega em (%.2f, %.2f, %.2f)"):format(gives[1], gives[2], gives[3]))
+	t.check(gives[3] < -1.25 and math.abs(gives[1]) < 1.05 and gives[2] > 1.6 and gives[2] < 2.1, ("entrega em (%.2f, %.2f, %.2f)"):format(gives[1], gives[2], gives[3]))
 	t.check(select(2, look(body.UpperTorso)) < -20 and select(2, look(at("Give", hand + 0.12).Head)) < -15, "e a reverência?")
 	t.check(select(2, look(at("Give", hand - 0.12).Head)) > -10, "antes de entregar ele olha para a pessoa")
 

@@ -159,7 +159,7 @@ def gift(q, size, color, ribbon, labels, low=0.0, bottom=False, tie=0.4, sides=5
         side = [(-far + lip - e, y0), (-far + lip - e, h - lid)] if low < 0.7 else []
         side += [(-far - e, y1), (-far - e, h - corner), (-far + corner * 0.8, h + e)]
         path = side + [(-z, y) for z, y in side[::-1]]
-        q.forma(band, ribbon, lambda bm, path=path: weave(bm, [[Vector((s * half, y, z)) for s in (-1, 1)] for z, y in path]), rot=(0, turn, 0))
+        q.forma(band, ribbon, lambda bm, path=path: weave(bm, [[Vector((s * half, y, z)) for s in (1, -1)] for z, y in path]), rot=(0, turn, 0))
     if tie:
         bow(q.quadro((0, h + 0.03 * small, 0), rot=(0, 20, 0)), band, ribbon, tie, sides, knot)
 
@@ -208,7 +208,7 @@ def lids(m, on):
         for u in (-0.98, -0.5, 0.0, 0.5, 0.98):
             t = (s * x + w * 1.12 * u - mid) / (PUPIL[2] * 0.92)  # onde está na fresta: -1 a 1
             tall, open_ = math.sqrt(1 - u * u), max(0.0, 1 - t * t) ** 0.5
-            line = -0.08 - 0.26 * min(1.0, t * t)
+            line = -0.08 - 0.19 * min(1.0, t * t)
             cols.append((at(u, tall, 0.03), at(u, line + (tall - line) * 0.55, 0.085), at(u, line + 0.1 * open_, 0.075), at(u, line - 0.1 * open_, 0.075), at(u, -tall, 0.03)))
         for a, b in ((0, 3), (3, 5)):
             add_open(m, "HeadPisca", near(PELE), lambda bm, a=a, b=b, cols=cols: (weave(bm, [c[a:b] for c in cols]), lp.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-3)),
@@ -229,7 +229,7 @@ def whiskers(m, q, label, color, wide, n, sides, where=lambda p: p):
             row.append(q.t @ where(Vector(casca(c, h, lon, top + (low - top) * k, (out + (0.04 * long if out > 0 else 0)) * thin - 0.06 * (1 - thin)))))
     add_open(m, label, color, lambda bm: weave(bm, rows), middle=tuple(q.t @ where(Vector((0, 2.9, -0.2)))))
     for flip in (False, True):
-        roll(m, label, color, [(*(q.t @ where(Vector(p[:3]))), p[3] / SIZE[2]) for p in ((-0.02, 3.08, -1.04, 0.12), (0.22, 3.03, -1.05, 0.14), (0.5, 3.05, -0.94, 0.11), (0.74, 3.28, -0.76, 0.005))], sides, flip)
+        roll(m, label, color, [(*(q.t @ where(Vector(p[:3]))), p[3] / SIZE[2]) for p in ((-0.02, 3.08, -1.04, 0.12), (0.22, 3.03, -1.05, 0.14), (0.5, 3.05, -0.94, 0.11), (0.78, 3.2, -0.72, 0.005))], sides, flip)
 
 
 def beard(m, q):
@@ -256,7 +256,7 @@ def fallen(m, q):
     white = near(NEVE, 2)
     whiskers(m, q, "HeadBarbaCaida", white, 82, 12, 4, lambda p: Vector((p.x * 0.96, 2.36 + (p.y - 3.05) * 0.84, p.z * 0.84 - 0.36)))
     for s in (-1, 1):
-        tie(m, q, "HeadBarbaCaida", white, [(s * x, y, z) for x, y, z in ((0.8, 2.5, -0.5), (0.98, 2.92, -0.26), (1.06, 3.38, 0.05), (0.98, 3.12, 0.24))])
+        tie(m, q, "HeadBarbaCaida", white, [(s * x, y, z) for x, y, z in ((0.74, 2.36, -0.56), (0.98, 2.92, -0.26), (1.06, 3.38, 0.05), (0.98, 3.12, 0.24))])
     x, y, w, h = EYE
     for s in (-1, 1):
         on, n = dome(s * x, y, w, h, LIFT), 10

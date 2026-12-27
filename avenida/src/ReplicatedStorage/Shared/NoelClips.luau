@@ -125,9 +125,11 @@ local function idle(b: Body, u: number)
 	-- 1. o presente no ouvido, e a risada: a pança e os ombros pulam, e o saco pula atrás
 	local listen, shake = during(t, 0.5, 2.0, 0.4), wave(4.5 * (t - 0.95)) * during(t, 0.95, 1.8, 0.15)
 	local laugh, bump = during(t, LAUGH - 0.12, FALLS + 0.1, 0.16), ho(t, LAUGH)
-	root[1] += 3 * laugh + 3 * bump
-	waist[1] += 3 * laugh + 3 * bump
-	neck[1] += 3 * listen + 9 * laugh - 9 * bump
+	root[5] -= 0.04 * laugh
+	root[6] -= 0.36 * laugh + 0.14 * bump -- (a pança vai para a frente e a cabeça fica onde estava: atrás do gorro há uma lâmpada da árvore)
+	root[1] += laugh + 2 * bump
+	waist[1] += 4 * laugh + 5 * bump
+	neck[1] += 3 * listen + 3 * laugh - 11 * bump
 	neck[2] += 10 * listen
 	neck[3] -= 10 * listen + 2 * shake
 	hop(b, 6 * ho(t - 0.09, LAUGH))
@@ -135,7 +137,8 @@ local function idle(b: Body, u: number)
 	local caught = during(t, FALLS, BACK, 0.12)
 	local look = track(t, { { 3.42, 0 }, { 3.64, 1 }, { 4.0, 1 }, { 4.26, -1 }, { 4.6, -1 }, { 4.8, 0 } })
 	root[2] += 9 * look
-	neck[1] += -4 * caught + 9 * hill(t, BACK - 0.1, BACK + 0.35)
+	neck[1] += -4 * caught + 5 * hill(t, BACK - 0.1, BACK + 0.35)
+	root[6] -= 0.16 * hill(t, BACK - 0.1, BACK + 0.35)
 	neck[2] += 30 * look
 	-- 3. o saco pula, e ele: "quieto!"
 	local kick = hill(t, KICK, KICK + 0.3) + 0.6 * hill(t, KICK + 0.32, KICK + 0.56)
@@ -154,7 +157,7 @@ local function idle(b: Body, u: number)
 	carried(b, t, {
 		{ 0, table.unpack(GIFT) }, { 0.45, table.unpack(GIFT) }, { 0.9, 1.46, 2.48, -0.06 }, { 1.85, 1.46, 2.48, -0.06 }, { 2.18, 1.24, 1.84, -0.78 }, { FALLS, 1.24, 1.84, -0.78 },
 		{ FALLS + 0.18, 1.5, 1.74, -0.6, 0, 0, 10 }, { 4.7, 1.5, 1.74, -0.6, 0, 0, 10 }, { 5.3, table.unpack(GIFT) }, { IDLE, table.unpack(GIFT) },
-	}, nil, 0.1 * bump + 0.05 * shake)
+	}, nil, 0.16 * bump + 0.05 * shake)
 	-- a mão da corda: larga quando a barba cai, e é ela que a puxa de volta; depois, dá as cotoveladas
 	rope(b)
 	over(b, during(t, FALLS, 5.7, 0.2), function(o: Body)
@@ -180,14 +183,16 @@ local function greet(b: Body, u: number)
 	-- o corpo cai para o lado do presente, e o braço do saco sobe mais
 	root[3] -= 7 * up - 9 * slip + 8 * bump
 	root[4] += 0.05 * up - 0.14 * bump
-	root[1] += 2 * laugh + 3 * belly
+	root[5] -= 0.04 * laugh
+	root[6] -= 0.1 * up + 0.34 * laugh + 0.12 * belly
+	root[1] += laugh + 2 * belly
 	waist[3] -= 4 * up + 3 * slip - 6 * bump
-	waist[1] += 2 * laugh + 2 * belly
-	neck[1] += 5 * up + 5 * laugh - 7 * belly
+	waist[1] += 3 * laugh + 5 * belly
+	neck[1] += 2 * up + 3 * laugh - 11 * belly
 	neck[3] += 7 * up - 4 * slip
 	hop(b, -10 * slip + 15 * bump + 5 * ho(t - 0.09, 0.9))
-	plant(b, 12 * belly, 0, 6 * up + 20 * bump) -- o peso vai para o outro pé, e a perna do saco dá o empurrão
-	gift(b, GIFT[1], GIFT[2] + 0.1 * belly, GIFT[3])
+	plant(b, 12 * belly, 0, 6 * up + 20 * bump + 5 * laugh) -- o peso vai para o outro pé, e a perna do saco dá o empurrão
+	gift(b, GIFT[1] + 0.16 * up, GIFT[2] + 0.16 * belly, GIFT[3] - 0.14 * laugh)
 	rope(b)
 	over(b, up, function(o: Body)
 		-- o braço esticado, abanando em volta do ombro
@@ -202,30 +207,31 @@ local function give(b: Body, u: number)
 	local t = u * GIVE
 	still(b)
 	local root, waist, neck = b.pose.Root, b.pose.Waist, b.pose.Neck
-	-- vira de lado, para a mão entrar no saco à vista de quem espera; remexe; volta de uma vez
-	local dig = track(t, { { 0, 0 }, { 0.24, 1 }, { 0.64, 1 }, { 0.86, 0 } })
+	-- o quadril traz o saco para o lado e o tronco cai para trás, para a mão entrar nele à vista de quem espera; remexe; volta de uma vez
+	local dig = track(t, { { 0.05, 0 }, { 0.29, 1 }, { 0.64, 1 }, { 0.86, 0 } })
 	local fuss = wave(5.5 * (t - 0.26)) * during(t, 0.26, 0.66, 0.08)
 	local bow, nod = track(t, { { 0.8, 0 }, { 1.04, 1 }, { 1.24, 1 }, { 1.54, 0 } }), hill(t, 0.98, 1.44)
-	root[2] += 58 * dig
+	root[2] += 66 * dig
 	root[3] -= 4 * dig
+	waist[1] += 18 * dig
 	waist[2] -= 20 * dig
-	neck[1] -= 8 * dig - 20 * bow + 18 * nod
-	neck[2] -= 34 * dig
+	neck[1] -= 24 * dig - 20 * bow + 18 * nod
+	neck[2] -= 42 * dig
 	neck[3] -= 6 * dig + 4 * fuss
 	root[1] -= 13 * bow
 	root[5] -= 0.05 * bow
 	root[6] -= 0.12 * bow
 	waist[1] -= 14 * bow
 	hop(b, 9 * math.abs(fuss))
-	plant(b, 0, 30 * dig, 7 * dig)
+	plant(b, 0, 30 * dig, 7 * dig + 6 * math.abs(fuss))
 	if bow > 0 then -- a reverência: um pé atrás
 		Rig.foot(b, "Left", -APART - TOE * math.sin(math.rad(OUT)), 0, 0.3 * bow - TOE * math.cos(math.rad(OUT)), -16 * bow, OUT)
 	end
-	-- a mão vazia passa por trás do quadril, com o cotovelo para fora, e volta com o de sempre
+	-- o presente entra no saco (e sai dele) à frente da mão; depois da entrega, a mão vazia passa por trás do quadril, com o cotovelo para fora, e volta com o de sempre
 	local out = during(t, 1.2, 1.64, 0.14)
 	carried(b, t, {
-		{ 0, table.unpack(GIFT) }, { 0.13, 1.6, 1.72, -0.4, 0, 25 }, { 0.26, 1.2, 1.78, 0.26, 0, 60 }, { 0.64, 1.2, 1.78, 0.26, 0, 60 }, { 0.8, 1.55, 1.8, -0.36, 0, 20 }, { 1.0, 0.84, 1.8, -1.34 },
-		{ 1.2, 0.84, 1.72, -1.34 }, { 1.42, 1.32, 1.5, 0.12 }, { GIVE, table.unpack(GIFT) },
+		{ 0, table.unpack(GIFT) }, { 0.12, 1.62, 1.72, -0.34, 35, 10 }, { 0.21, 1.6, 1.74, 0.3, 85, 20 }, { 0.3, 1.2, 1.78, 0.5, 90, 20 }, { 0.64, 1.2, 1.78, 0.5, 90, 20 }, { 0.8, 1.55, 1.8, -0.36, 0, 20 }, { 1.0, 1.0, 1.62, -1.5, -12 },
+		{ 1.2, 1.0, 1.54, -1.5 }, { 1.42, 1.32, 1.5, 0.12 }, { GIVE, table.unpack(GIFT) },
 	}, { SHOW[1] + 0.7 * out, SHOW[2] + 1.2 * out, SHOW[3] + 0.6 * out }, 0.12 * fuss)
 	rope(b)
 end
