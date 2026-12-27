@@ -514,13 +514,16 @@ end
 -- sobra, e quem conta o amanhã é a folhinha dele
 local function tomorrow(open: any, flat: boolean): Instance?
 	local hang, T = MissionBoard.Foot, Config.UI.Tomorrow.Strip
-	local under = (UI.viewport().Y / UI.currentScale() - open.Panel.Size.Y.Offset) / 2
+	local drop = 6 -- ela desce um pouco mais, para não tapar o contorno da folhinha de hoje
+	local under = (UI.viewport().Y / UI.currentScale() - open.Panel.Size.Y.Offset) / 2 - Config.UI.Panel.Low - drop
 	if not hang or (if flat then T.H else T.HTall) - T.Over > under then
 		return nil
 	end
 	local ok, made = pcall(hang, open.Panel, not flat)
 	if not ok then
 		warn("[MissionBoard] a faixa do amanhã falhou:", made)
+	elseif made then
+		made.Position += UDim2.fromOffset(0, drop)
 	end
 	return if ok then made else nil
 end
