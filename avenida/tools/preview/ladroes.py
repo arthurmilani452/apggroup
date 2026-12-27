@@ -9,6 +9,8 @@ clipes do jogo (Shared/RivalClips, por ladroes.luau), num fundo liso, pelo Cycle
             Corner (o canto dele em volta) e Hold (o que ele tem na mão ali), com --de=CantosRivais
     python3 avenida/tools/preview/ladroes.py <foto.png> --pecas=SacoMaoLeve,SacoPantufa:150 [--giro=205]      os modelos soltos, pousados no chão
     python3 avenida/tools/preview/ladroes.py <tira.png> --tira=MaoLeve:Haul --quadros=8 [--giro=90]     os quadros do clipe lado a lado
+    --turma=policia     em vez dos ladrões, outra turma feita do mesmo jeito (TURMAS: o script do Blender, a ficha no Config e o módulo dos clipes)
+    --cara=bravo        a sobrancelha de bravo da ficha (Angry) no lugar da de sempre (Calm)
 
 É ESTUDO: a luz é a do Blender. A prova é no Roblox.
 """
@@ -25,13 +27,21 @@ import pedestres  # noqa: E402
 from pedestres import LUNE, ROOT, limb_of  # noqa: E402
 
 IDS = ("MaoLeve", "Fumaca", "Pantufa")
+# quem mais é feito do mesmo jeito: o script do Blender (tem um build()), a ficha no Config, o módulo dos clipes e o começo do nome deles
+TURMAS = {
+    "ladroes": ("Ladroes", "RivalLook", "RivalClips", "Lad"),
+    "policia": ("Policiais", "PoliceLook", "PoliceClips", "Pol"),
+    "lojas": ("SegurancasLoja", "StaffLook", "StaffClips", "Seg"),
+    "elite": ("SegurancasElite", "EliteLook", "EliteClips", "Eli"),
+}
+FEAR = ("Scare", "Run", "Bitten")  # os ladrões correm apavorados; a polícia corre brava
 
 
-def ask_lune(asks):
+def ask_lune(asks, turma="ladroes"):
     with tempfile.TemporaryDirectory() as folder:
         a, b = os.path.join(folder, "ida.json"), os.path.join(folder, "volta.json")
         with open(a, "w", encoding="utf-8") as f:
-            json.dump(dict(asks=asks), f)
+            json.dump(dict(asks=asks, look=TURMAS[turma][1], clips=TURMAS[turma][2]), f)
         subprocess.run([LUNE, "run", "avenida/tools/preview/ladroes.luau", a, b], cwd=ROOT, check=True)
         with open(b, encoding="utf-8") as f:
             return json.load(f)
@@ -47,25 +57,25 @@ def turn_of(deg):
 class Palco(pedestres.Studio):
     """O estúdio do povo da rua com os três ladrões, o saco e o que vai na mão."""
 
-    def __init__(self, extra=()):
-        import Ladroes
+    def __init__(self, extra=(), turma="ladroes"):
         import Pedestres
         import lowpoly as lp
 
         self.lp, self.P = lp, Pedestres
-        self.models = {m.name: m for m in [Pedestres.corpo(), *Ladroes.build()]}
+        self.models = {m.name: m for m in [Pedestres.corpo(), *__import__(TURMAS[turma][0]).build()]}
         for script in extra:
             made = __import__(script).build()
             self.models.update({m.name: m for m in (made if isinstance(made, (list, tuple)) else [made])})
         self.mats = {}
 
     def thief(self, data, person, pose, at=(0, 0, 0), yaw=0.0, carry=(), face=""):
-        """carry: as peças da ficha dele que vão na mão (Bag, Tool...), soldadas como no jogo. face: "dor" (o olho fechado) ou "susto"."""
+        """carry: as peças da ficha dele que vão na mão (Bag, Tool...), soldadas como no jogo. face: "dor" (o olho fechado), "susto" ou "bravo"."""
         who = data["look"]["People"][person]
         if who.get("Eyes"):
             data = dict(data, pieces=[[p for p in row if p["piece"] not in ("Olho", "Pupila")] for row in data["pieces"]])
         wink = who.get("Wink", ("HeadPisca", "HeadPiscaRisco"))
-        self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=() if face == "dor" else tuple(wink))
+        hide = (() if face == "dor" else tuple(wink)) + tuple(who.get("Skip", ())) + tuple(who.get("Calm" if face == "bravo" else "Angry", ()))
+        self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=hide)
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         for key in carry:
             bag = who.get("Bag") or {}
@@ -120,14 +130,14 @@ class Palco(pedestres.Studio):
                 self.mesh(g["bm"], g["color"], g["material"], lambda v: Vector((at[0] + scale * (v.x * c + v.z * s), at[1] + scale * v.y, at[2] + scale * (-v.x * s + v.z * c))))
 
 
-def clip_name(data, person, kind):
+def clip_name(data, person, kind, turma="ladroes"):
     """O nome do clipe no BodyClips (RivalClips.Name)."""
-    return "Lad" + person + kind if kind else ""
+    return TURMAS[turma][3] + person + kind if kind else ""
 
 
-def pieces(out, opts):
+def pieces(out, opts, turma="ladroes"):
     """Os modelos soltos (os sacos, os cantos, o monte), um ao lado do outro, pousados no chão."""
-    studio = Palco([m for m in opts.get("de", "").split(",") if m])
+    studio = Palco([m for m in opts.get("de", "").split(",") if m], turma)
     studio.reset()
     rows = [r.split(":") for r in opts["pecas"].split(",")]
     gap = float(opts.get("passo", 3.4))
@@ -145,22 +155,23 @@ def main(argv):
     opts = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in argv if a.startswith("--"))
     args = [a for a in argv if not a.startswith("--")]
     out, who = args[0], args[1:]
-    cast = []
+    cast, turma = [], opts.get("turma", "ladroes")
+    ids = IDS if turma == "ladroes" else tuple(p["Id"] for p in ask_lune([], turma)["look"]["People"])
     if "tira" in opts:
         name, kind = opts["tira"].split(":")
-        length = ask_lune([])["clips"][clip_name(None, name, kind)]
+        length = ask_lune([], turma)["clips"][clip_name(None, name, kind, turma)]
         n = int(opts.get("quadros", 8))
         whole = float(opts.get("ate", length))
         who = [f"{name}:{kind}@{whole * k / n:.4f}" for k in range(n)]
-    for w in who or IDS:
+    for w in who or ids:
         bits = w.split(":")
         kind = bits[1] if len(bits) > 1 and bits[1] else opts.get("clipe", "")
         kind, _, t = kind.partition("@")
-        cast.append((IDS.index(bits[0]), clip_name(None, bits[0], kind), float(t or 0), float(bits[2]) if len(bits) > 2 else float(opts.get("giro", 20))))
+        cast.append((ids.index(bits[0]), clip_name(None, bits[0], kind, turma), float(t or 0), float(bits[2]) if len(bits) > 2 else float(opts.get("giro", 20))))
     if "pecas" in opts:
-        return pieces(out, opts)
-    data = ask_lune([dict(person=p + 1, clip=c, t=t) for p, c, t, _ in cast])
-    studio = Palco([m for m in opts.get("de", "").split(",") if m])
+        return pieces(out, opts, turma)
+    data = ask_lune([dict(person=p + 1, clip=c, t=t) for p, c, t, _ in cast], turma)
+    studio = Palco([m for m in opts.get("de", "").split(",") if m], turma)
     studio.reset()
     gap = float(opts.get("passo", 3.8))
     w, h = (int(v) for v in opts.get("tamanho", "1400x800").split("x"))
@@ -170,9 +181,10 @@ def main(argv):
     carry = [k for k in opts.get("com", "").split(",") if k]  # Bag, Empty, Floor, Tool, Portao, Balcao, Corner, Hold
     for k, (p, clip, t, yaw) in enumerate(cast):
         where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall, 0)
-        kind = clip.removeprefix("Lad" + IDS[p])
+        kind = clip.removeprefix(TURMAS[turma][3] + ids[p])
         hurt = kind == "Hit" or (kind in ("Fall", "Thrown") and t < 0.7)
-        studio.thief(data, p, data["poses"][k], where, yaw, carry, "dor" if hurt else "susto" if kind in ("Scare", "Run", "Bitten") else "")
+        mood = opts.get("cara") or ("susto" if kind in ("Scare", "Panic", *(FEAR if turma == "ladroes" else ())) else "bravo" if turma != "ladroes" and kind in ("Alert", "Run", "SwingA", "SwingB", "Ready", "Fly", "Brace") else "")
+        studio.thief(data, p, data["poses"][k], where, yaw, carry, "dor" if hurt else mood)
     samples = int(opts.get("amostras", 24))
     if lines > 1 or "plana" in opts or "tira" in opts:  # folha de poses: uma linha em cima da outra
         for k in range(lines):

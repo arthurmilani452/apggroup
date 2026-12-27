@@ -6,6 +6,7 @@
 	para o filme da chegada (ladroes_bueiro.py), se pedidos: "lids": [ [Id, "Rise", 0 a 1] ] -> [ [x, y, z, rx, ry, rz] ] (a tampa do bueiro); "clouds": [ [segundo, dura] ] ->
 	[ [ [x, y, z, largura, camada, transparência] ] ] (a nuvem, raio 1); "falls": [segundos] -> [ { lift, tall, wide, landed } ] (a casa caindo do céu, BaseUpRules.New)
 	e sempre "beats" (RivalClips.Beats de cada um) e "show" (Config.Rivals.Show.Sewer)
+	outra turma feita do mesmo jeito (ladroes.py, TURMAS): "look" = o nome da ficha no Config e "clips" = o módulo dos clipes (tem Register(clips, look))
 ]]
 
 local fs = require("@lune/fs")
@@ -26,9 +27,13 @@ end
 local BodyClips = shared("BodyClips")
 local PedRig = shared("PedRig")
 local Config = shared("Config")
-local RivalClips = shared("RivalClips")
-local LOOK = Config.RivalLook
-RivalClips.Register(BodyClips.Clips, LOOK)
+local RivalClips = rules("RivalClips")
+local ask = serde.decode("json", fs.readFile(process.args[1])) :: any
+local LOOK = Config[ask.look or "RivalLook"]
+RivalClips.Register(BodyClips.Clips, Config.RivalLook)
+if ask.clips and ask.clips ~= "RivalClips" then
+	rules(ask.clips).Register(BodyClips.Clips, LOOK)
+end
 
 type CF = { number }
 
@@ -67,7 +72,6 @@ local function solve(person: any, angles: { [string]: { number } }): { [string]:
 	return out
 end
 
-local ask = serde.decode("json", fs.readFile(process.args[1])) :: any
 local poses, pieces, clips = {}, {}, {}
 for i, person in LOOK.People do
 	pieces[i] = PedRig.Pieces(LOOK, person)
@@ -109,7 +113,7 @@ local guest = Config.BaseUp.Guest
 for i, t in ask.falls or {} do
 	falls[i] = BaseUpRules.New(BaseUpRules.Drop() + t, guest.Height, guest.Hop, guest.Spread, false)
 end
-for _, person in LOOK.People do
+for _, person in Config.RivalLook.People do
 	beats[person.Id] = { Rise = RivalClips.Beats(person.Id, "Rise"), Dive = RivalClips.Beats(person.Id, "Dive") }
 end
 fs.writeFile(process.args[2], serde.encode("json", { look = LOOK, pieces = pieces, poses = poses, clips = clips, lids = lids, clouds = clouds, falls = falls, beats = beats,
