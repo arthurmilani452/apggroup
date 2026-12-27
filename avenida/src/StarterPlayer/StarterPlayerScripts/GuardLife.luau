@@ -39,7 +39,7 @@ local BLINK = Config.PedestrianLook.Blink
 local player = Players.LocalPlayer
 
 type Life = {
-	Model: Model, Root: BasePart, Person: any, Look: any, Clips: any,
+	Model: Model, Root: BasePart, Person: any, Look: any, Clips: any, Fast: number,
 	Kind: string?, Halt: (() -> ())?, Walk: { at: number, walks: boolean }?, -- o que o corpo faz agora, e a parte da passada
 	At: Vector3, Speed: number,
 	Down: boolean, Sat: boolean, Since: number, -- caído; já está sentado (a queda tocou); desde quando
@@ -56,9 +56,11 @@ local started, warned = false, false
 -- O corpo
 ---------------------------------------------------------------------
 
+-- nil enquanto a conta deste clipe não ficou pronta (Start as faz aos poucos): feita toda de uma vez, na hora de tocar, ela engasga o jogo
 local function nameOf(life: Life, kind: string): string?
 	local name = life.Clips.Name(life.Person.Id, kind)
-	return if BodyClips.Get(name) then name else nil
+	local clip = BodyClips.Get(name) :: any
+	return if clip and not clip.Make then name else nil
 end
 
 -- as pernas são de quem está correndo: o susto, o golpe e a pancada só mandam nelas com ele parado
@@ -85,7 +87,7 @@ end
 -- parado, andando ou correndo
 local function carry(life: Life, dt: number)
 	local model = life.Model
-	local kind = Crew.Pick({ Speed = life.Speed, Chasing = life.Chasing, Tired = model:GetAttribute("Tired") == true, Now = life.Kind })
+	local kind = Crew.Pick({ Speed = life.Speed, Chasing = life.Chasing, Tired = model:GetAttribute("Tired") == true, Now = life.Kind, Fast = life.Fast })
 	if kind ~= life.Kind then
 		local name = nameOf(life, kind)
 		halt(life)
@@ -258,7 +260,7 @@ local function add(model: Instance)
 		return
 	end
 	lives[model] = {
-		Model = model, Root = root, Person = person, Look = (Config :: any)[lookName], Clips = CLIPS[lookName],
+		Model = model, Root = root, Person = person, Look = (Config :: any)[lookName], Clips = CLIPS[lookName], Fast = (Crew.Fast :: any)[lookName],
 		Kind = nil, Halt = nil, Walk = nil, At = root.Position, Speed = 0, Down = false, Sat = false, Since = 0,
 		Chasing = on(model, "Chasing"), Gloat = on(model, "Gloat"), Arrive = false, Health = tonumber(model:GetAttribute("Health")) or 0, Jumped = -100,
 		Turn = 0, Loud = 0, Shut = 0, Blink = 0, Grim = nil, Wide = false, Closed = false,

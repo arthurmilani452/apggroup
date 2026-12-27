@@ -731,11 +731,11 @@ Config.GuardAI = {
 	PatrolPause = { 1.5, 4 }, -- espera entre um passeio e outro (s)
 	AttackerMemory = 10, -- depois de apanhar, persegue o agressor por 10 s
 	ExtraDownDelay = 2, -- reforço nocauteado fica tonto por este tempo (s) e vai embora
-	PatrolSpeed = 6.5, -- passeando em volta do posto ele anda (studs/s; o Patrol do tipo ganha); correr é só atrás de alguém
+	PatrolSpeed = 5, -- passeando em volta do posto ele anda (studs/s; o Patrol do tipo ganha); correr é só atrás de alguém
 	ReturnSpeed = 11, -- desistiu e volta para o posto: um trote
 	-- Back, o nocaute que se vê até o fim, no mesmo DownTime: fica sentado Sit dele, levanta (Up s) e volta a pé, ainda tonto e sem bater em ninguém, a Speed
 	-- studs/s (até Fast, para chegar Spare s antes). Far = mais longe que isto do posto, foi parar onde não devia: volta de uma vez
-	Back = { Sit = 0.45, Up = 0.9, Speed = 7, Fast = 16, Spare = 1, Far = 90 },
+	Back = { Sit = 0.45, Up = 0.9, Speed = 6, Fast = 16, Spare = 1, Far = 90 },
 	-- Extra, o reforço da câmera: nasce em frente à porta dos fundos, a Step studs dela, e leva Arrive s empurrando a porta e tropeçando; na hora de ir embora volta
 	-- até ela (em até Leave s; Near = já chegou) e some lá dentro. Quem o faz sair de dentro e entrar de volta é a tela (GuardLife, e o StaffDoor na folha da porta):
 	-- Deep = quantos studs para trás do lugar dele, já dentro da parede; In = em quantos segundos sai; Turn = em quantos se vira para ela quando vai embora;

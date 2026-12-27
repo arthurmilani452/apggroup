@@ -7,7 +7,8 @@
 	  Crew.For(config, kind, n) -> (nome da ficha, número da pessoa)?   o n-ésimo daquele tipo: quem tem mais de um corpo vai revezando
 	  Crew.Find(config, id)     -> (pessoa, nome da ficha)?
 	  Crew.Own(person, name)    -> o nome do clipe dela no lugar do que todo mundo usa ("Punch" -> "PolNovatoSwingA"), ou nil
-	  Crew.Pick(state)          -> o que o corpo faz agora ("Idle", "Walk", "Run", "Tired") quando nada mais manda nele
+	  Crew.Pick(state)          -> o que o corpo faz agora ("Idle", "Walk", "Run", "Tired") quando nada mais manda nele. Fast = a partir de que velocidade
+	                               ele corre (Crew.Fast, por turma: a ronda da polícia é mais rápida que o passeio de quem guarda uma loja)
 	E o tempo no chão, que é o do Config.GuardAI.DownTime (a briga não muda): fica sentado, levanta e volta a pé, sem bater em ninguém.
 	  Crew.Down(cfg, total)       -> quantos segundos sentado
 	  Crew.Pace(cfg, dist, left)  -> a que velocidade volta, para chegar antes de acabar o tempo
@@ -20,6 +21,7 @@ local Crew = {}
 
 Crew.Looks = { "PoliceLook", "StaffLook", "EliteLook" }
 Crew.Clips = { PoliceLook = "PoliceClips", StaffLook = "StaffClips", EliteLook = "EliteClips" }
+Crew.Fast = { PoliceLook = 14, StaffLook = 8.5, EliteLook = 8.5 } -- studs/s
 
 -- o clipe de todo mundo -> o jeito dele (dois = um de cada vez)
 local OWN: { [string]: { string } } = {
@@ -27,7 +29,7 @@ local OWN: { [string]: { string } } = {
 	DiveReady = { "Ready" }, Dive = { "Fly" }, DiveDown = { "Down" }, Brace = { "Brace" }, Pant = { "Pant" },
 }
 
-export type State = { Speed: number, Chasing: boolean, Tired: boolean, Now: string? }
+export type State = { Speed: number, Chasing: boolean, Tired: boolean, Now: string?, Fast: number }
 
 function Crew.For(config: any, kind: string, n: number): (string?, number?)
 	local list: { { any } } = {}
@@ -66,15 +68,15 @@ function Crew.Own(kinds: { [string]: any }, name: string, turn: number): string?
 end
 
 -- studs/s. Entre um e outro há uma folga: a velocidade oscilando em volta de um limite não fica trocando de passo
-local MOVE, RUN, SLACK = 0.9, 12.5, 0.5
+local MOVE, SLACK = 0.9, 0.5
 
 function Crew.Pick(s: State): string
 	local moving = s.Now == "Walk" or s.Now == "Run"
 	if s.Speed ~= s.Speed or s.Speed < MOVE + (if moving then -SLACK else SLACK) then
 		return if s.Tired then "Tired" else "Idle"
 	end
-	local fast = RUN + (if s.Now == "Run" then -3 * SLACK else 3 * SLACK)
-	return if s.Speed >= fast or (s.Chasing and s.Speed >= RUN - 4) then "Run" else "Walk"
+	local fast = s.Fast - (if s.Now == "Run" then 3 * SLACK else 0)
+	return if s.Speed >= fast or (s.Chasing and s.Speed >= s.Fast * 0.6) then "Run" else "Walk"
 end
 
 function Crew.Down(cfg: any, total: number): number

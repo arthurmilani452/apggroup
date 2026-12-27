@@ -41,6 +41,7 @@ return function(t)
 		w.person = config.PoliceLook.People[1]
 		-- cada tipo põe um número só dele no pescoço e no quadril: 1 grau = o primeiro da lista
 		local clips = table.clone(BodyClips.Clips)
+		w.clips = clips
 		local mine: any = setmetatable({ Clips = clips, Get = function(name) return clips[name] end }, { __index = BodyClips })
 		local function crew(prefix: string): any
 			local m: any = { Kinds = {} }
@@ -189,6 +190,19 @@ return function(t)
 	w.speed[cop] = nil
 	w.run(0.6)
 	t.eq(w.says(cop, "Neck"), "Idle", "parou")
+	-- a conta de um clipe é feita aos poucos (Start): antes da vez dele ninguém a pede de uma vez, que engasga o jogo
+	local slow = w.clips.PolUmWalk
+	slow.Make = function()
+		error("a conta do clipe inteira, num quadro só")
+	end
+	w.speed[cop] = 6.5
+	w.run(0.4)
+	t.check(w.Life.Lives[cop].Kind == nil, "sem a conta pronta, espera parado")
+	slow.Make = nil
+	w.run(0.6)
+	t.eq(w.says(cop, "Neck"), "Walk", "ficou pronta: anda")
+	w.speed[cop] = nil
+	w.run(0.6)
 
 	---------------------------------------------------------------- viu o ladrão
 	cop:SetAttribute("Chasing", true)
@@ -296,7 +310,7 @@ return function(t)
 	w.run(0.3)
 	extra:SetAttribute("Knocked", true)
 	extra:SetAttribute("Back", true)
-	w.speed[extra] = 9
+	w.speed[extra] = 6
 	w.run(0.5)
 	t.eq(w.says(extra, "Neck"), "Walk")
 

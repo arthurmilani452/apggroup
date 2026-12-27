@@ -231,19 +231,26 @@ return function(t)
 	t.eq(Crew.Own(kinds, "Panic", 1), nil, "quem não tem faz como todo mundo")
 	t.eq(Crew.Own(kinds, "Carry", 1), nil)
 
-	local function pick(speed: number, now: string?, chasing: boolean?, tired: boolean?): string
-		return Crew.Pick({ Speed = speed, Chasing = chasing == true, Tired = tired == true, Now = now })
+	local function pick(speed: number, now: string?, chasing: boolean?, tired: boolean?, look: string?): string
+		return Crew.Pick({ Speed = speed, Chasing = chasing == true, Tired = tired == true, Now = now, Fast = Crew.Fast[look or "StaffLook"] })
+	end
+	for _, name in Crew.Looks do
+		t.check(type(Crew.Fast[name]) == "number" and Crew.Clips[name] ~= nil, name .. ": a partir de que velocidade corre")
 	end
 	t.eq(pick(0), "Idle")
 	t.eq(pick(0, "Idle", false, true), "Tired")
 	t.eq(pick(Config.GuardAI.PatrolSpeed), "Walk", "passeando ele anda")
-	t.eq(pick(Config.GuardAI.ReturnSpeed, "Walk"), "Walk")
-	t.eq(pick(Config.Police.Patrol, "Walk"), "Walk", "a ronda da polícia é andando")
+	t.eq(pick(Config.GuardAI.PatrolSpeed, "Run"), "Walk", "e larga a corrida quando volta a passear")
+	t.eq(pick(Config.GuardAI.ReturnSpeed, "Walk"), "Run", "voltando para o posto, um trote: andando, as pernas não dariam conta")
+	t.eq(pick(Config.Police.Patrol, "Walk", false, false, "PoliceLook"), "Walk", "a ronda da polícia é andando")
+	t.eq(pick(Config.Police.Patrol, "Run", false, false, "PoliceLook"), "Walk", "mesmo depois de correr atrás de alguém")
+	t.eq(pick(Config.Police.Speed[2], "Walk", true, false, "PoliceLook"), "Run")
 	t.eq(pick(Config.Guards.SalvaVidas.Speed, "Walk", true), "Run")
 	t.eq(pick(10, "Walk", true), "Run", "atrás de alguém é correndo, mesmo devagar")
 	t.eq(pick(1.2, "Idle"), "Idle", "a folga: quase parado continua parado")
 	t.eq(pick(0.6, "Walk"), "Walk", "e quem anda não para por um tropeço")
-	t.eq(pick(13, "Run"), "Run")
+	t.eq(pick(7.4, "Run"), "Run", "a velocidade balançando em volta do limite não troca de passo")
+	t.eq(pick(7.4, "Walk"), "Walk")
 	t.eq(pick(0 / 0), "Idle", "velocidade sem sentido: parado")
 
 	---------------------------------------------------------------- o nocaute que se vê até o fim, no mesmo tempo
