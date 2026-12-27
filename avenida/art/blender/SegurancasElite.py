@@ -222,6 +222,9 @@ def pixel(m, who):
     # a jaqueta, os tênis e o teclado
     body = who.loft(TORSO)
     jacket(m, body, 2.66, (4.06, 0.36, 0.33), (3.44, 0.27))
+    # nas costas, a estrela torta da turma
+    star = [((0.26 if i % 2 == 0 else 0.11) * math.sin(math.pi * i / 5 + 0.22), 3.36 + (0.26 if i % 2 == 0 else 0.11) * math.cos(math.pi * i / 5 + 0.22)) for i in range(10)]
+    patch(m, "TorsoLimao", LIME, star, 0.05, where=lambda x, y, g=0.0: body.face(x, y, g, 1), rings=1, edge=0.02, middle=(0, 3.36, 0))
     for s in (-1, 1):
         sneaker(m, who, s, WHITE, LIME_FLAT, 0.31, 0.42, -0.98, 0.86)
     gun = NaMao(m, who)
@@ -531,7 +534,7 @@ def armario(m, who):
         lamp.add("Chama", FLAME, lp.shape_lathe, (x, y + 0.53, 0), profile=[(0, 0), (0.1, 0.14), (0, 0.4)], segments=5)
 
 
-FLAME = lp.rgb(255, 176, 60)
+FLAME, ROSE = lp.rgb(255, 176, 60), lp.rgb(250, 146, 176)
 
 
 def duquesa(m, who):
@@ -591,7 +594,16 @@ def duquesa(m, who):
     # a sombrinha fechada
     stick = NaMao(m, who)
     stick.tube("Cabo", GOLD, [(0.16, -0.34, 0), (0.1, -0.46, 0), (0, -0.4, 0), (0, -0.2, 0), (0, 0.3, 0)], [0.05, 0.055, 0.055, 0.05, 0.05], 5)
-    stick.add("Sombrinha", CREAM, lp.shape_lathe, profile=[(0.06, 0.22), (0.27, 0.32), (0.17, 0.5), (0.24, 0.62), (0.13, 1.2), (0.05, 1.66), (0, 1.7)], segments=8)
+
+    def folds(bm):  # as pregas do pano enrolado, o babado da barra e a fita que amarra
+        rows = [[bm.verts.new((r * (1 if i % 2 else 0.62) * math.sin(math.pi * i / 6), y, r * (1 if i % 2 else 0.62) * math.cos(math.pi * i / 6))) for i in range(12)]
+                for r, y in ((0.33, 0.26), (0.17, 0.52), (0.29, 0.72), (0.06, 1.62))]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(12):
+                bm.faces.new((a[i], a[(i + 1) % 12], b[(i + 1) % 12], b[i]))
+        bm.faces.new(rows[0][::-1])
+        bm.faces.new(rows[-1])
+    stick.add("Sombrinha", ROSE, folds)
     stick.add("Cabo", GOLD, lp.shape_cylinder, (0, 1.76, 0), length=0.3, radius=0.045, radius2=0.01, segments=5)
 
 

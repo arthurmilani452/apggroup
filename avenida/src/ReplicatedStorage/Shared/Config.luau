@@ -5885,7 +5885,7 @@ Config.EliteLook = {
 		{ -- DUQUESA: pequena e pomposa, a saia-balão, a peruca mais alta que ela com a joia espetada e a sombrinha feita espada
 			Id = "Joalheria3", Kind = "Joalheria", Name = "Duquesa", Model = "EliMordomo", Scale = { 0.82, 0.94 }, Head = 1.04,
 			Eyes = true, Wink = { "HeadPisca3", "HeadPiscaRisco3" }, Scream = "HeadBoca3", Calm = { "HeadSobra3" }, Angry = { "HeadBrava3" }, Hat = { "HeadPeruca3", "HeadJoia3", "HeadOuro3" },
-			Colors = { Skin = { 244, 200, 172 }, Shirt = { 150, 26, 62 }, Pants = { 88, 18, 44 }, Socks = { 250, 248, 244 }, Gloves = { 255, 255, 252 }, Shoes = { 48, 36, 42 }, Sole = { 104, 62, 48 } },
+			Colors = { Skin = { 244, 200, 172 }, Shirt = { 150, 26, 62 }, Pants = { 255, 240, 208 }, Socks = { 250, 248, 244 }, Gloves = { 255, 255, 252 }, Shoes = { 48, 36, 42 }, Sole = { 104, 62, 48 } },
 			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Socks" }, Mouth = {} },
 			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.1 }, Skip = {} :: { string },
 		},

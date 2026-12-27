@@ -92990,7 +92990,7 @@
  },
  {
   "name": "EliGamer",
-  "triangles": 4247,
+  "triangles": 4257,
   "limit": 4500,
   "parts": [
    "FootLSola1_A8E03C",
@@ -93356,7 +93356,7 @@
    "TorsoLimao1_96D630_Neon": [
     0.0,
     2.731,
-    -0.022
+    0.005
    ],
    "TorsoLimao2_96D630_Neon": [
     0.0,
@@ -93409,12 +93409,12 @@
     1.0
    ]
   },
-  "drawn": 4247,
+  "drawn": 4257,
   "script": "SegurancasElite.py"
  },
  {
   "name": "EliMordomo",
-  "triangles": 4096,
+  "triangles": 4094,
   "limit": 4500,
   "parts": [
    "FootLFivela1_FFC842",
@@ -93427,7 +93427,7 @@
    "HandRCabo3_FFC842",
    "HandRCastical2_FFC842",
    "HandRChama2_FFB03C_Neon",
-   "HandRSombrinha3_FFF0D0",
+   "HandRSombrinha3_FA92B0",
    "HandRTaca1_D6ECF6",
    "HandRVela2_FFF0D0",
    "HandRVinho1_C4284E",
@@ -93529,10 +93529,10 @@
     1.65,
     -1.562
    ],
-   "HandRSombrinha3_FFF0D0": [
+   "HandRSombrinha3_FA92B0": [
     1.0,
     1.65,
-    -1.021
+    -1.0
    ],
    "HandRTaca1_D6ECF6": [
     1.162,
@@ -93815,7 +93815,7 @@
     1.0
    ]
   },
-  "drawn": 4096,
+  "drawn": 4094,
   "script": "SegurancasElite.py"
  },
  {
