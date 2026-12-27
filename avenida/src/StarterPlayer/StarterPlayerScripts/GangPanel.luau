@@ -569,7 +569,7 @@ local function callPage(body: Frame, w: number, h: number, flat: boolean)
 		local face = cellH - 32
 		disc(card, "Rim", 18 + face / 2, 13 + face / 2, face + 16, C.White, 4, 4)
 		PanelKit.Face(card, one.UserId, UDim2.fromOffset(18, 13), face, 5, face / 2)
-		personName(card, one.DisplayName, 30, { X = face + 40, Y = 0, W = cellW - face - 40 - 192, H = cellH - 8 }, LEFT)
+		personName(card, one.DisplayName, 27, { X = face + 38, Y = 0, W = cellW - face - 38 - 200, H = cellH - 8 }, LEFT)
 		local function waiting(): boolean
 			return called[one.UserId] ~= nil and os.clock() - called[one.UserId] < G.InviteEvery
 		end
