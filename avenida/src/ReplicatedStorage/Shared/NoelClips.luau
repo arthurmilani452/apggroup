@@ -44,14 +44,15 @@ local function still(b: Body)
 	b.pose.Root, b.pose.Waist, b.pose.Neck = { 0, 0, 0, 0, LOW, 0 }, { 0, 0, 0 }, { 0, 0, 0 }
 end
 
--- os dois pés no chão. tip = na ponta deles (graus), com o corpo subindo junto; way = virados para a esquerda dele, em volta do meio
-local function plant(b: Body, tip: number, way: number?)
+-- os dois pés no chão. tip = na ponta deles (graus), com o corpo subindo junto; way = virados para a esquerda dele, em volta do meio; heel = o calcanhar que sobe
+-- com o quadril, quando ele cai para um lado (+ o do lado do saco, - o do presente)
+local function plant(b: Body, tip: number, way: number?, heel: number?)
 	b.pose.Root[5] += TOE * math.sin(math.rad(tip)) / b.tall
 	local turned = way or 0
 	local a = math.rad(turned)
 	for side, k in { Right = 1, Left = -1 } do
 		local w = math.rad(turned - k * OUT)
-		Rig.foot(b, side, k * APART * math.cos(a) - TOE * math.sin(w), 0, -k * APART * math.sin(a) - TOE * math.cos(w), -tip, OUT - k * turned)
+		Rig.foot(b, side, k * APART * math.cos(a) - TOE * math.sin(w), 0, -k * APART * math.sin(a) - TOE * math.cos(w), -tip - math.max(0, -k * (heel or 0)), OUT - k * turned)
 	end
 end
 
@@ -103,13 +104,6 @@ end
 -- as cenas
 ---------------------------------------------------------------------
 
-local function statue(b: Body)
-	still(b)
-	plant(b, 0)
-	gift(b, GIFT[1], GIFT[2], GIFT[3])
-	rope(b)
-end
-
 -- os três "ho" da risada, de a até a + 3 * HO: 0 em cada começo e 1 no meio de cada um
 local HO = 0.35
 local function ho(t: number, a: number): number
@@ -155,7 +149,7 @@ local function idle(b: Body, u: number)
 	neck[1] += 9 * hill(t, KICK, KICK + 0.5) - 4 * turned
 	neck[2] += 46 * turned - 8 * jab
 	neck[3] += 6 * turned
-	plant(b, 13 * bump + 9 * hill(t, FALLS, FALLS + 0.24) + 8 * hill(t, KICK, KICK + 0.4))
+	plant(b, 13 * bump + 9 * hill(t, FALLS, FALLS + 0.24) + 8 * hill(t, KICK, KICK + 0.4), 0, -5 * jab)
 	-- a mão do presente
 	carried(b, t, {
 		{ 0, table.unpack(GIFT) }, { 0.45, table.unpack(GIFT) }, { 0.9, 1.46, 2.48, -0.06 }, { 1.85, 1.46, 2.48, -0.06 }, { 2.18, 1.24, 1.84, -0.78 }, { FALLS, 1.24, 1.84, -0.78 },
@@ -192,10 +186,7 @@ local function greet(b: Body, u: number)
 	neck[1] += 5 * up + 5 * laugh - 7 * belly
 	neck[3] += 7 * up - 4 * slip
 	hop(b, -10 * slip + 15 * bump + 5 * ho(t - 0.09, 0.9))
-	plant(b, 12 * belly)
-	if bump > 0 then -- a perna do saco dá o empurrão, na ponta do pé
-		Rig.foot(b, "Left", -APART - TOE * math.sin(math.rad(OUT)), 0, -TOE * math.cos(math.rad(OUT)), -26 * bump, OUT)
-	end
+	plant(b, 12 * belly, 0, 6 * up + 20 * bump) -- o peso vai para o outro pé, e a perna do saco dá o empurrão
 	gift(b, GIFT[1], GIFT[2] + 0.1 * belly, GIFT[3])
 	rope(b)
 	over(b, up, function(o: Body)
@@ -226,20 +217,21 @@ local function give(b: Body, u: number)
 	root[6] -= 0.12 * bow
 	waist[1] -= 14 * bow
 	hop(b, 9 * math.abs(fuss))
-	plant(b, 0, 30 * dig)
+	plant(b, 0, 30 * dig, 7 * dig)
 	if bow > 0 then -- a reverência: um pé atrás
 		Rig.foot(b, "Left", -APART - TOE * math.sin(math.rad(OUT)), 0, 0.3 * bow - TOE * math.cos(math.rad(OUT)), -16 * bow, OUT)
 	end
+	-- a mão vazia passa por trás do quadril, com o cotovelo para fora, e volta com o de sempre
+	local out = during(t, 1.2, 1.64, 0.14)
 	carried(b, t, {
 		{ 0, table.unpack(GIFT) }, { 0.13, 1.6, 1.72, -0.4, 0, 25 }, { 0.26, 1.2, 1.78, 0.26, 0, 60 }, { 0.64, 1.2, 1.78, 0.26, 0, 60 }, { 0.8, 1.55, 1.8, -0.36, 0, 20 }, { 1.0, 0.84, 1.8, -1.34 },
-		{ 1.2, 0.84, 1.72, -1.34 }, { 1.4, 1.38, 1.6, 0.1 }, { GIVE, table.unpack(GIFT) },
-	}, nil, 0.12 * fuss)
+		{ 1.2, 0.84, 1.72, -1.34 }, { 1.42, 1.32, 1.5, 0.12 }, { GIVE, table.unpack(GIFT) },
+	}, { SHOW[1] + 0.7 * out, SHOW[2] + 1.2 * out, SHOW[3] + 0.6 * out }, 0.12 * fuss)
 	rope(b)
 end
 
 local STYLES: { [string]: { [string]: Fn } } = { Noel = { Idle = idle, Greet = greet, Give = give } }
 NoelClips.Styles = STYLES
-NoelClips.Statue = statue
 
 ---------------------------------------------------------------------
 -- os clipes
