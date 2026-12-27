@@ -1625,8 +1625,18 @@ Config.UI = {
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
 	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 250, HideH = 40, HideY = 16 },
 	Settings = { W = 720, H = 618, RowH = 84, RowGap = 8, Icon = 68, SwitchW = 116, SwitchH = 52, ButtonH = 62 }, -- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião)
-	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
-	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
+	-- os GOLPES (PhonePanel): o mapa da avenida no alto e, embaixo, os cartões da zona escolhida. Zones: a cor da praça e a de cada zona, clara em cima e
+	-- escura embaixo (o bloco do mapa e os cartões dela). Map: H = a altura (TallH, em pé), Road = a pista, Icon = o desenho de cada loja, Face = a cara
+	-- da pessoa, NameH = a faixa do nome (só com bloco de NameFrom para cima), PlazaFrom = o X do mundo em que a praça começa. WideFrom: cartão desta
+	-- largura para cima tem a foto do lado; WantH: a faixa da arma que falta
+	Phone = {
+		W = 1120, H = 640, TallH = 1180, Gap = 14, Tick = 0.5, LineH = 38, CardMax = 640, CardTallH = 420, WideFrom = 440, NameH = 31, PrizeH = 42, ActH = 54, WantH = 54,
+		Map = { H = 184, TallH = 184, Road = 30, Icon = 58, Face = 44, NameH = 30, NameFrom = 110, PlazaFrom = -200 },
+		Zones = {
+			{ "#93A6CC", "#5C6E98" }, { "#8BD96A", "#3F9A48" }, { "#4BDCD4", "#1690A8" }, { "#FFB765", "#D8692B" }, { "#BD7BFF", "#6B31D1" }, { "#FFD75E", "#D6922A" }, { "#86A0DA", "#3F5494" },
+			{ "#D6E6FF", "#7FA0D0" }, { "#FF8A5C", "#9C2F2F" },
+		} :: { { string } },
+	},
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
 	Mint = { W = 900, H = 560, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, NarrowCols = 3, StageW = 290, StageTall = 380, Gap = 10, ButtonH = 58, TileMin = 96 },
 	-- a coleção (ShelfPanel): uma prateleira por loja, com o retrato da loja na ponta. Cell e Cols: os quadros da toy_trofeus; Board: a faixa de cada zona nas toy_prateleira_*
@@ -4619,7 +4629,9 @@ Config.Missions = {
 }
 -- as medidas das telas delas (MissionBoard), em pixels de referência
 Config.UI.Missions = {
-	Tab = 86, TabOff = 66, TabGap = 6, TabSide = 68, -- as placas das abas: a aberta e as outras; TabSide = a folga dos lados quando são três ou mais (o X do painel)
+	-- as abas na faixa do cabeçalho: a altura (a da faixa), onde começam (depois do desenho da janela), a folga do lado do X, a largura máxima e a de
+	-- caber o desenho junto do nome
+	TabH = 66, TabFrom = 100, TabSide = 78, TabGap = 8, TabMax = 250, TabRoomy = 170,
 	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
 	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
 	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)

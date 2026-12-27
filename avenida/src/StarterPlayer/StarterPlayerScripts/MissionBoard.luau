@@ -2,8 +2,8 @@
 	MissionBoard (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Os desenhos das missões do dia: a segunda aba do mural dos GOLPES, o aviso no alto e o cartão de 7 carimbos ("Ladrão Fiel"). Só mostra e
 	chama a função que recebeu: quem pede, espera a vez e toca os sons é o Missions; quem conta, paga e vira o dia é o servidor.
-	  MissionBoard.Tabs(open, aba, pronto, pick, cartao)  as placas penduradas no alto do mural (PhonePanel); pronto = tem prêmio esperando;
-	                                               cartao = com a terceira, MEU CARTÃO (CardPanel)
+	  MissionBoard.Tabs(open, aba, pronto, pick, cartao)  as abas na faixa do cabeçalho (PhonePanel); pronto = tem prêmio esperando;
+	                                               cartao = com a terceira, CARTÃO (CardPanel)
 	  MissionBoard.Mount(open, state, act)         os três papéis e a tira do kit. state = State.Missions (At = quando chegou); act(número ou "Kit")
 	  MissionBoard.Notice(host, order, notice)     o aviso no alto. notice = { Mission | Icon, Title, Text, Items?, Press? }; tocar nele o fecha
 	                                               (e chama Press). Items = os do NatalScreenRules.Items, em figuras, depois do Text
@@ -11,8 +11,7 @@
 	                                               Devolve o painel com Stamped(): o carimbo cai, e o cartão fecha sozinho
 	  MissionBoard.Foot = função(painel, em pé?) -> peça?   o que fica pendurado no pé do quadro com as missões abertas (o Tomorrow põe)
 	  MissionBoard.Badge(parent, size)             a bolinha vermelha com "!"
-	  MissionBoard.Add(aba, texto, curto?, desenho?)  mais uma placa no alto do mural (a página dela fica em PhonePanel.Pages); curto = o nome dela
-	                                               fechada, quando as placas passam de três; desenho = o que ela mostra com o celular em pé
+	  MissionBoard.Add(aba, texto, curto?, desenho?)  mais uma aba (a página dela fica em PhonePanel.Pages); curto = o nome dela quando falta lugar
 	  MissionBoard.Words, Tape e Follow            o texto no papel, a fita crepe e o refazer quando a tela gira, para as outras páginas do mural
 	O nome de cada missão (MISSION_NAME_<tipo>) vai numa fita crepe, de canetão; o que fazer (MISSION_<tipo>), no papel.
 ]]
@@ -26,6 +25,7 @@ local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string 
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MissionRules = require(Shared:WaitForChild("MissionRules"))
+local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -38,16 +38,17 @@ MissionBoard.Foot = nil :: ((panel: GuiObject, tall: boolean) -> Instance?)?
 local C = UI.Colors
 local M = Config.Missions
 local S = Config.UI.Missions
-local ORANGE, PURPLE = Color3.fromHex("#FF8A1F"), Color3.fromHex("#8A4BFF")
+local ORANGE = Color3.fromHex("#FF8A1F")
 local PIN = { "#FF3B4A", "#FFC927", "#2F8DF0" }
 local TAPE, MARKER, INK_RED = Color3.fromHex("#FFEDA6"), Enum.Font.PermanentMarker, Color3.fromHex("#E0263A") -- a fita crepe, o canetão e a tinta do carimbo
 local TEETH = 4 -- os dentes de cada ponta da fita
 local TICK = 5 -- s entre as voltas do relógio das novas
--- cada aba: o nome dela, o texto da placa, o texto curto (fechada, quando são muitas) e o desenho (Shared/AssetIds) da placa bem pequena
+-- cada aba: o nome dela, o texto, o texto curto (quando falta lugar) e o desenho que o jogo já tem. FRESH: o desenho novo dela (PanelBits.Icon)
 local TABS: { { any } } = {
-	{ "Heists", "PHONE_TITLE", nil, "celular" }, { "Missions", "MISSIONS_TITLE", nil, "malote" }, { "Card", "MARK_TITLE", "MARK_TAB", "MeuCartao" },
+	{ "Heists", "PHONE_TITLE", nil, "celular" }, { "Missions", "MISSIONS_TITLE", nil, "malote" }, { "Card", "MARK_TAB", nil, "MeuCartao" },
 }
-local MANY = 3 -- mais placas que isso: as fechadas usam o nome curto
+local FRESH = { Heists = "golpes", Missions = "missoes", Card = "cartao", Gang = "quadrilha" }
+local BODY = Color3.fromHex("#232B57") -- o alto do corpo da janela: a aba aberta é um pedaço dele
 local LEFT, CENTER, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 
 type Box = { X: number, Y: number, W: number, H: number }
@@ -118,21 +119,20 @@ end
 MissionBoard.Words, MissionBoard.Tape, MissionBoard.Follow = words, tape, follow
 
 ---------------------------------------------------------------------
--- As abas: as placas penduradas no alto. A aberta é a grande, laranja; as outras são menores, na cor da moldura. De três em diante elas encolhem
--- juntas até caber, sem passar por baixo do X; com mais de três, as fechadas usam o nome curto e, no celular em pé, só o desenho
+-- As abas, dentro da faixa do cabeçalho, sempre na mesma ordem e no mesmo lugar: a aberta é da cor do corpo da janela e desce até ele, com o nome
+-- grande em dourado (o desenho dela é o da janela); as outras têm o desenho e o nome. Com o celular em pé ficam só os nomes curtos
 ---------------------------------------------------------------------
 function MissionBoard.Add(name: string, key: string, short: string?, icon: string?)
 	table.insert(TABS, { name, key, short, icon })
 end
 
 function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string) -> (), card: boolean?)
-	local title = open.Panel.TitlePlate
-	title.Visible = false
+	open.Panel.TitlePlate.Visible = false
 	local old = open.Panel:FindFirstChild("Tabs")
 	if old then
 		old:Destroy()
 	end
-	local bar = UI.create("Frame", { Name = "Tabs", Size = UDim2.fromScale(1, 0), BackgroundTransparency = 1, ZIndex = 8, Parent = open.Panel })
+	local bar = UI.create("Frame", { Name = "Tabs", Position = UDim2.fromOffset(0, -6), Size = UDim2.new(1, 0, 0, S.TabH), BackgroundTransparency = 1, ZIndex = 8, Parent = open.Panel })
 	local function draw()
 		bar:ClearAllChildren()
 		local tabs = {}
@@ -141,45 +141,38 @@ function MissionBoard.Tabs(open: any, on: string, ready: boolean, pick: (string)
 				table.insert(tabs, tab)
 			end
 		end
-		local wide = open.Panel.Size.X.Offset
-		local narrow, many = wide < Config.UI.Phone.NarrowW, #tabs > MANY
-		local plates, sum = {}, 0
+		local each = math.min(S.TabMax, math.floor((open.Panel.Size.X.Offset - S.TabFrom - S.TabSide - S.TabGap * (#tabs - 1)) / #tabs))
+		local roomy = each >= S.TabRoomy
 		for i, tab in tabs do
-			local mine = tab[1] == on
-			local tall = if mine then S.Tab else S.TabOff
-			local image = if narrow and many and not mine and tab[4] then AssetIds[tab[4]] else nil
-			image = if image ~= "" then image else nil -- sem ID ainda: fica o nome curto
-			local text = if image then "" else Locale.T(if tab[3] and (narrow or (many and not mine)) then tab[3] else tab[2])
-			sum += (if image then 0 else TextService:GetTextSize(text, tall * 0.66, UI.TitleFont, Vector2.new(4000, 400)).X) + tall * 1.24 -- a mesma conta do Toy.Sign
-			plates[i] = { Name = tab[1], Mine = mine, Tall = tall, Text = text, Image = image }
-		end
-		local k = if #tabs > 2 then math.min(1, (wide - 2 * S.TabSide - S.TabGap * (#tabs - 1)) / sum) else 1
-		local made, total = {}, S.TabGap * (#tabs - 1)
-		for i, p in plates do
-			local button = UI.bare({ Name = "Tab" .. p.Name, AnchorPoint = Vector2.new(0, 0.5), ZIndex = if p.Mine then 2 else 1, Parent = bar }, "", function()
-				if not p.Mine then
-					pick(p.Name)
+			local name, mine = tab[1], tab[1] == on
+			local button = UI.bare({ Name = "Tab" .. name, Position = UDim2.fromOffset(S.TabFrom + (i - 1) * (each + S.TabGap), 0), Size = UDim2.fromOffset(each, S.TabH), ZIndex = if mine then 2 else 1, Parent = bar }, "", function()
+				if not mine then
+					pick(name)
 				end
 			end)
-			local tall = math.floor(p.Tall * k)
-			local plate = Toy.Sign(button, p.Text, if p.Mine then ORANGE else PURPLE, UDim2.fromScale(0.5, 0.5), tall, 400, 1)
-			if p.Image then
-				UI.create("ImageLabel", {
-					Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(tall * 0.86, tall * 0.86), BackgroundTransparency = 1, Image = p.Image, ScaleType = Enum.ScaleType.Fit,
-					ZIndex = 4, Parent = plate,
-				})
+			local text = UI.upper(Locale.T(if tab[3] and not roomy then tab[3] else tab[2]))
+			local image = Bits.Icon(FRESH[name] or "", tab[4] or "celular")
+			if mine then
+				UI.create("Frame", { Name = "Flap", Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 1, 2), BackgroundColor3 = BODY, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button }, { UI.corner(16) })
+				UI.create("Frame", { Name = "Root", Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -30), BackgroundColor3 = BODY, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button })
+				local size = math.min(38, math.floor(38 * (each - 28) / Bits.Wide(text, 38)))
+				local label = Bits.Text(button, "Text", text, size, { 8, 8, each - 16, S.TabH - 6 }, { TextXAlignment = CENTER, StrokeThickness = 4, ZIndex = 3 })
+				UI.create("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#FFF6D8"), Color3.fromHex("#FFD23E")), Rotation = 90, Parent = label })
+				Bits.Head(open, text, image)
+			else
+				local plate = UI.create("Frame", { Name = "Plate", Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 1, -20), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.62, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button }, { UI.corner(14) })
+				local side = if roomy then S.TabH - 16 else 0
+				local size = math.min(27, math.floor(27 * (each - side - 22) / Bits.Wide(text, 27)))
+				local long = Bits.Wide(text, size) + 8
+				local x = (each - side - 4 - long) / 2
+				if roomy then
+					PanelKit.Sticker(button, "Icon", image, UDim2.fromOffset(x + side / 2, S.TabH / 2), side, 3)
+				end
+				Bits.Text(button, "Text", text, size, { x + side + 4, 0, long, S.TabH }, { TextXAlignment = CENTER, ZIndex = 3 })
+				if name == "Missions" and ready then
+					Bits.Badge(plate, "!", 34)
+				end
 			end
-			button.Size = UDim2.fromOffset(plate.Size.X.Offset, S.Tab)
-			if p.Name == "Missions" and ready and not p.Mine then
-				MissionBoard.Badge(plate, 40).Position = UDim2.new(1, -8, 0, 6)
-			end
-			made[i] = button
-			total += button.Size.X.Offset
-		end
-		local x = (wide - total) / 2
-		for _, button in made do
-			button.Position = UDim2.fromOffset(math.floor(x), title.Position.Y.Offset)
-			x += button.Size.X.Offset + S.TabGap
 		end
 	end
 	draw()
