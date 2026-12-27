@@ -6239,7 +6239,7 @@ Config.TroopLook = {
 		},
 		Elite = {
 			Body = { Shirt = { 24, 30, 78 }, Gloves = { 255, 196, 46 } },
-			Gear = { ["2C74FF"] = { 24, 30, 78 }, HeadQuepeGala = { 255, 196, 46 }, HeadBrasaoGala = { 92, 214, 255 }, HandRDedos = { 255, 196, 46 }, TorsoGola = { 44, 116, 255 } },
+			Gear = { ["2C74FF"] = { 24, 30, 78 }, HeadQuepeGala = { 255, 196, 46 }, HeadBrasaoGala = { 92, 214, 255 }, HandRDedos = { 255, 196, 46 }, TorsoGolaGala = { 44, 116, 255 } },
 		},
 	},
 	People = {
@@ -6255,7 +6255,7 @@ Config.TroopLook = {
 			Id = "Magrela", Kind = "Magrela", Name = "Cabo Magrela", Model = "Pol2Magrela", Scale = { 1.22, 0.8 }, Head = 0.24, -- (a cabeça de verdade, em cima do pescoço comprido, vem no modelo dela)
 			Skull = { Up = 1.3, Size = 1.3 },
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
-			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala", "HeadSirene", "HeadGiro" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala", "HeadSireneGala", "HeadGiroGala" },
 			Colors = { Skin = { 206, 138, 92 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 255, 252, 244 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
 			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
 			Swing = { Sound = "Hit_TacoMadeira", Volume = 0.4, Speed = 1.3 },
@@ -6281,7 +6281,7 @@ Config.TroopLook = {
 		{ -- o sino: o coque de dois andares com o giroflex, os óculos de ouro, o xale de franja, a bolsa com a algema e o chinelo gigante
 			Id = "Lurdinha", Kind = "Lurdinha", Name = "Dona Lurdinha", Model = "Pol2Lurdinha", Scale = { 0.8, 1 }, Head = 1.06,
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
-			Hat = { "HeadQuepeGala", "HeadAba", "HeadBrasao", "HeadCoque", "HeadSirene", "HeadGiro", "HeadAro" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala", "HeadBrasao", "HeadCoque", "HeadSirene", "HeadGiro", "HeadAro" },
 			Colors = { Skin = { 246, 194, 158 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 246, 194, 158 }, Socks = { 255, 142, 176 }, Gold = { 255, 196, 46 } },
 			Wear = { Torso = { "Miolo", "Shirt" }, Shin = { "Canela", "Socks" }, Foot = { "Bota", "Socks" } },
 			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
