@@ -5,6 +5,7 @@
   PovEstudante    Bia: os dois pompons crespos, o fone enorme, a bola de chiclete, a mochila maior que ela e a meia que caiu
   PovCraque       Juninho: o miojo descolorido, a camisa 10 do pai, a janelinha, o joelho ralado e a bola de gomos (RootBola e RootGomos)
   PovRoqueiro     Zeca: o topete de onze pontas, o olho pintado que escorreu, a jaqueta de rebite, a calça rasgada, a guitarra na mão e o ursinho cor-de-rosa na corrente
+  PovTurista      Walter: o chapelão com a etiqueta do preço, a marca dos óculos no rosto torrado de sol, a camisa de flor aberta, a câmera, a boia de pato e o mapa de cabeça para baixo
 
 O corpo é o de todo mundo (PedCorpo, pintado com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada uma; o rótulo diz o
 membro. É a mesma turma do PovoA.py, com os ajudantes dele: aqui se desenha no tamanho FINAL (Medida) e no fim a conta volta para o boneco padrão, que é o
@@ -23,8 +24,8 @@ import lowpoly as lp  # noqa: E402
 from AtendentesBalcao import curls  # noqa: E402
 from Ladroes import MOUTH, TEETH, eye, lid, stripe, wink  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Pedestres import ARM, BELLY, FORE, HEAD_Y, HIPS, LEG, SHIN, SLEEVE, TORSO, Loft, add_open, around, band, face, loft, oval, patch, shell, skull, smile  # noqa: E402
-from PovoA import RUA_TRIS, flower, hoop, leaves, painted, puff, strand, tub  # noqa: E402
+from Pedestres import BELLY, FORE, HEAD_Y, HIPS, LEG, SHIN, SLEEVE, TORSO, Loft, add_open, around, band, box, face, loft, oval, patch, shell, skull, smile  # noqa: E402
+from PovoA import RUA_TRIS, flower, hoop, leaves, painted, paper, puff, strand, tub  # noqa: E402
 from SegurancasLoja import Gente  # noqa: E402
 
 # altura, largura e cabeça de cada um: as do Config.PedestrianLook (o test_povo_b.py confere)
@@ -490,6 +491,25 @@ def craque():
     return who.settle(m)
 
 
+def coat(m, label, color, body, rows, cols=11):
+    """Um pano aberto na frente (jaqueta, camisa desabotoada): rows = [(altura, quanto fica para fora, graus do meio da frente até a beirada)], de baixo para cima.
+    A barra e as duas beiradas viram para dentro."""
+    def shape(bm):
+        rings = [[bm.verts.new(body.point(gap + (360 - 2 * gap) * i / cols, h, g)) for i in range(cols + 1)] for h, g, gap in rows]
+        for p, q in zip(rings, rings[1:]):
+            for i in range(cols):
+                bm.faces.new((p[i], p[i + 1], q[i + 1], q[i]))
+        for i, s in ((0, 1), (cols, -1)):
+            deep = [bm.verts.new(body.point(s * gap, h, -0.04)) for h, _, gap in rows]
+            for j in range(len(rows) - 1):
+                bm.faces.new((rings[j][i], rings[j + 1][i], deep[j + 1], deep[j]))
+        gap = rows[0][2]
+        low = [bm.verts.new(body.point(gap + (360 - 2 * gap) * i / cols, rows[0][0], -0.08)) for i in range(cols + 1)]
+        for i in range(cols):
+            bm.faces.new((rings[0][i], rings[0][i + 1], low[i + 1], low[i]))
+    add_open(m, label, color, shape, middle=(0, (rows[0][0] + rows[-1][0]) / 2, 0))
+
+
 # ---------------------------------------------------------------------------
 # Zeca, o roqueiro
 # ---------------------------------------------------------------------------
@@ -583,22 +603,7 @@ def roqueiro():
     # a jaqueta de couro sem manga, com a gola em pé, as pontas no ombro e os rebites na lapela; o raio na camiseta
     body = who.loft(TORSO)
     rows = ((2.02, 0.13), (2.3, 0.12), (2.7, 0.08), (3.04, 0.08), (3.26, 0.09), (3.44, 0.08), (3.52, 0.05))
-    gap, cols = 30, 11
-
-    def vest(bm):
-        turns = [gap + (360 - 2 * gap) * i / cols for i in range(cols + 1)]
-        rings = [[bm.verts.new(body.point(q, h * t, g)) for q in turns] for h, g in rows]
-        for p, q in zip(rings, rings[1:]):
-            for i in range(cols):
-                bm.faces.new((p[i], p[i + 1], q[i + 1], q[i]))
-        for i, k in ((0, 1), (cols, -1)):  # a beirada da frente vira para dentro
-            deep = [bm.verts.new(body.point(turns[i], h * t, -0.04)) for h, _ in rows]
-            for j in range(len(rows) - 1):
-                bm.faces.new((rings[j][i], rings[j + 1][i], deep[j + 1], deep[j]))
-        low = [bm.verts.new(body.point(q, rows[0][0] * t, -0.08)) for q in turns]
-        for i in range(cols):
-            bm.faces.new((rings[0][i], rings[0][i + 1], low[i + 1], low[i]))
-    add_open(m, "TorsoColete", leather, vest, middle=(0, 2.8 * t, 0))
+    coat(m, "TorsoColete", leather, body, [(h * t, g, 30) for h, g in rows])
     for s in (-1, 1):
         # a gola: uma aba em pé atrás do pescoço e a lapela pontuda na frente
         flap = [body.point(s * 30, 3.46 * t, 0.07), body.point(s * 42, 3.2 * t, 0.15), body.point(s * 27, 2.96 * t, 0.12), body.point(s * 21, 3.06 * t, 0.1), body.point(s * 17, 3.34 * t, 0.1)]
@@ -637,8 +642,150 @@ def roqueiro():
 
 
 # ---------------------------------------------------------------------------
+# Walter, o turista
+# ---------------------------------------------------------------------------
 
-MAKERS = {"PovVo": vo, "PovEntregador": entregador, "PovEstudante": estudante, "PovCraque": craque, "PovRoqueiro": roqueiro}
+def straw_hat(m, straw, ribbon, y, wide=1.38, n=18):
+    """O chapelão de praia: a copa baixa, a aba larga, virada para cima na frente e atrás (o olho aparece de quem olha de cima), e a fita."""
+    crown = Loft([(y, 0.77, 0.73), (y + 0.24, 0.75, 0.71), (y + 0.52, 0.62, 0.58), (y + 0.6, 0, 0)], 2.3)
+    loft(m, "HeadPalha", straw, crown, 12)
+    band(m, "HeadFita", ribbon, crown, (y + 0.06, y + 0.23), 0.035, 12)
+
+    def ring(r, lift):
+        turns = [2 * math.pi * k / n for k in range(n)]
+        return [Vector((r * math.sin(q), y + 0.05 + lift + (0.07 + 0.13 * math.cos(2 * q)) * (r / wide) ** 2, -r * 0.97 * math.cos(q))) for q in turns]
+    inner, half, rim = ring(0.72, 0.0), ring(1.1, 0.01), ring(wide, 0.0)
+    under = ring(0.72, -0.05)
+    faces = [[p[k], p[(k + 1) % n], q[(k + 1) % n], q[k]] for p, q in ((inner, half), (half, rim), (rim, under)) for k in range(n)]
+    leaves(m, "HeadPalha", straw, faces)
+
+
+def duck_float(m, body, at, yellow, beak, dark, head=38, r=0.25):
+    """A boia de pato na cintura: o pneu, a cabeça virada `head` graus para a direita dele e o rabinho do outro lado."""
+    y, a, b, cz = at
+    tilt = lambda x, z: 0.05 * z - 0.06 * x  # noqa: E731  um pouco torta
+
+    def spot(q, up=0.0, out=0.0):
+        q = math.radians(q)
+        x, z = (a + out) * math.sin(q), cz - (b + out) * math.cos(q)
+        return Vector((x, y + up + tilt(x, z), z))
+    n, k = 14, 7
+    rings = [[spot(360 * i / n, r * math.sin(2 * math.pi * j / k), r * math.cos(2 * math.pi * j / k)) for j in range(k)] for i in range(n)]
+    leaves(m, "TorsoBoia", yellow, [[rings[i][j], rings[i][(j + 1) % k], rings[(i + 1) % n][(j + 1) % k], rings[(i + 1) % n][j]] for i in range(n) for j in range(k)])
+    way = (spot(head, 0, 1) - spot(head)).normalized()
+    side, up = Vector((0, 1, 0)).cross(way), Vector((0, 1, 0))
+    skull_ = spot(head, r + 0.2)
+    m.sphere("TorsoBoia", yellow, 0.3, tuple(skull_), scale=(1, 1.02, 1), segments=8, rings=5)
+    m.sphere("TorsoBico", beak, 0.17, tuple(skull_ + way * 0.31 - up * 0.05), rot=(0, -head, 0), scale=(1.15, 0.36, 1), segments=6, rings=3)
+    for s in (-1, 1):
+        look = (way * 0.72 + side * s * 0.62 + up * 0.32).normalized()
+        x = up.cross(look).normalized()
+        v = look.cross(x)
+        leaves(m, "TorsoCamera", dark, [[skull_ + look * 0.31 + x * 0.052 * math.cos(q) + v * 0.07 * math.sin(q) for q in (2 * math.pi * i / 6 for i in range(6))]])
+    foot, tip = spot(head + 180, r * 0.6), spot(head + 180, r + 0.2, 0.2)
+    rim = [foot + side * 0.2, foot - way * 0.2, foot - side * 0.2, foot + way * 0.2]
+    leaves(m, "TorsoBoia", yellow, [[rim[i], rim[(i + 1) % 4], tip] for i in range(4)])
+
+
+MAP = (0.73, 1.04)  # meia largura e altura do mapa aberto
+
+
+def city_map(m, grip, up, out, paper_, green, blue, red):
+    """O mapa, seguro pelo meio da beirada de baixo: up = para onde ele sobe da mão, out = o lado da capa (o de quem está na frente). O coqueiro da capa está de
+    cabeça para baixo; do lado de dentro, as ruas e o X."""
+    up, out = Vector(up).normalized(), Vector(out).normalized()
+    right, (half, tall) = up.cross(out), MAP
+
+    def at(p, q, w):
+        return Vector(grip) + right * p + up * (q - 0.04) + out * w
+    paper(m, "HandLMapa", paper_, [at(half * (i / 2 - 1), tall / 2, 0.045 if i % 2 else -0.045) for i in range(5)], up * (tall / 2))
+
+    def draw(label, color, shapes, w):
+        """w > 0 = no lado da capa. Cada desenho olha para fora, não importa para que lado foi escrito."""
+        for shape in shapes:
+            area = sum(a * d - b * c for (a, b), (c, d) in zip(shape, shape[1:] + shape[:1]))
+            leaves(m, label, color, [[at(p, q, w) for p, q in shape][::1 if area * w > 0 else -1]])
+
+    def line(points, wide):
+        out_ = []
+        for (a, b), (c, d) in zip(points, points[1:]):
+            k = math.hypot(c - a, d - b)
+            x, y_ = -(d - b) / k * wide, (c - a) / k * wide
+            out_.append([(a - x, b - y_), (c - x, d - y_), (c + x, d + y_), (a + x, b + y_)])
+        return out_
+    disc = lambda p, q, r, n=8: [(p + r * math.cos(2 * math.pi * i / n), q + r * math.sin(2 * math.pi * i / n)) for i in range(n)]  # noqa: E731
+    top = (0.12, 0.3)  # a copa do coqueiro
+    fronds = []
+    for a, far in ((-100, 0.27), (-52, 0.34), (-8, 0.3), (40, 0.33), (92, 0.29)):
+        x, y_ = math.sin(math.radians(a)), -math.cos(math.radians(a))
+        fronds.append([top, (top[0] + (x * 0.55 - y_ * 0.17) * far, top[1] + (y_ * 0.55 + x * 0.17) * far), (top[0] + x * far, top[1] + y_ * far + 0.07), (top[0] + (x * 0.55 + y_ * 0.17) * far, top[1] + (y_ * 0.55 - x * 0.17) * far)])
+    draw("HandLVerde", green, fronds + line([(-0.02, 0.82), (0.06, 0.58), top], 0.035) + [[(-0.34, 0.84), (0.3, 0.84), (0.14, 0.74), (-0.16, 0.73)]], 0.063)
+    draw("HandLAzul", blue, [[(-0.68, 0.98), (0.68, 0.98), (0.68, 0.83), (0.0, 0.855), (-0.68, 0.83)]], 0.06)
+    draw("HandLVermelho", red, [disc(-0.44, 0.26, 0.13)], 0.063)
+    draw("HandLAzul", blue, line([(-0.72, 0.3), (-0.2, 0.42), (0.2, 0.2), (0.72, 0.34)], 0.06), -0.06)
+    draw("HandLVerde", green, [[(-0.6, 0.62), (-0.2, 0.62), (-0.2, 0.9), (-0.6, 0.9)], [(0.3, 0.55), (0.62, 0.55), (0.62, 0.76), (0.3, 0.76)]], -0.06)
+    draw("HandLVermelho", red, line([(-0.5, 0.12), (-0.05, 0.55), (0.42, 0.88)], 0.022) + line([(0.34, 0.8), (0.52, 0.96)], 0.03) + line([(0.52, 0.8), (0.34, 0.96)], 0.03), -0.063)
+
+
+def turista():
+    m, who = Gente("PovTurista", RUA_TRIS), Medida("Turista")
+    skin, burnt, pale, brown = lp.rgb(238, 134, 108), lp.rgb(228, 104, 84), lp.rgb(255, 212, 180), lp.rgb(150, 90, 54)
+    straw, ribbon, shirt, yellow, beak = lp.rgb(246, 210, 128), lp.rgb(236, 74, 82), lp.rgb(20, 168, 176), lp.rgb(255, 214, 66), lp.rgb(255, 132, 40)
+    dark, silver, white = lp.rgb(44, 46, 58), lp.rgb(204, 212, 222), lp.rgb(250, 248, 240)
+    y, t = HEAD_Y, who.tall
+    # a marca branca dos óculos no rosto torrado de sol, o olho de quem se perdeu, o nariz descascando e os dois dentões
+    shell(m, "HeadCabelo", brown, (50, 62, 90, 114, 116), 0.055, segments=12, rows=2, tuck=0.0)
+    for s in (-1, 1):
+        w, h = 0.185, 0.215
+        patch(m, "HeadMarca", pale, [(s * a, b) for a, b in ((0.0, 0.2), (0.1, 0.36), (0.32, 0.4), (0.52, 0.34), (0.6, 0.2), (0.57, 0.0), (0.44, -0.16), (0.26, -0.2), (0.1, -0.12), (0.0, 0.03))][::s], 0.03, rings=2, edge=0.02)
+        leaves(m, "HeadMarca", pale, [[skull(s * a, b, 0.018) for a, b in ((44, 77), (44, 87), (64, 88), (64, 80))][::-s], [skull(s * a, b, 0.018) for a, b in ((64, 80), (64, 88), (86, 90), (86, 83))][::-s]])
+        on = eye(m, s * 0.225, 0.1, w, h, 0.17, (s * 0.235, 0.12, 0.068, 0.084), n=10)
+        if s > 0:
+            wink(m, pale, s * 0.225, 0.1, w, h, on)
+        strand(m, "HeadCabelo", brown, [face(s * a, b, 0.05) for a, b in ((0.07, 0.41), (0.24, 0.41), (0.45, 0.31))], [0.055, 0.05], 0.8, (0, y, 0), 4)
+    nose = face(0, -0.13)
+    m.sphere("HeadNariz", burnt, 0.185, (0, nose.y, nose.z - 0.06), scale=(1.05, 0.9, 1), segments=7, rings=5)
+    patch(m, "HeadBoca", MOUTH, smile(0, -0.42, 0.2, 0.05, 0.17, 8), 0.045, rings=1, edge=-0.01)
+    for a, b in ((-0.125, -0.008), (0.008, 0.125)):
+        patch(m, "HeadDente", TEETH, [(b, -0.365), (a, -0.365), (a, -0.465), (b, -0.465)], 0.07, rings=1, edge=0.045)
+    # o chapelão, com a etiqueta do preço ainda pendurada
+    straw_hat(m, straw, ribbon, 4.64)
+    edge = Vector((-1.2, 4.71, -0.68))
+    tag = [edge + Vector(p) for p in ((-0.01, 0.0, 0.008), (0.01, 0.0, -0.008), (0.01, -0.16, -0.008), (-0.01, -0.16, 0.008))]
+    card = [edge + Vector((a * 0.8, b, -a * 0.6)) for a, b in ((0, -0.13), (0.1, -0.21), (0.1, -0.44), (-0.1, -0.44), (-0.1, -0.21))]
+    for face_ in (tag, card):
+        leaves(m, "HeadMarca", pale, [face_])
+        leaves(m, "HeadMarca", pale, [[p + Vector((0.6, 0, 0.8)) * 0.008 for p in face_][::-1]])
+    # a camisa florida aberta na barriga torrada
+    body = who.loft(BELLY)
+    coat(m, "TorsoCamisa", shirt, body, [(h * t, g, gap) for h, g, gap in ((2.1, 0.09, 52), (2.5, 0.09, 46), (2.95, 0.08, 38), (3.24, 0.08, 30), (3.42, 0.08, 24), (3.5, 0.05, 22))])
+    for s in (-1, 1):
+        flap = [body.point(s * 24, 3.44 * t, 0.07), body.point(s * 47, 3.25 * t, 0.15), body.point(s * 33, 3.0 * t, 0.13), body.point(s * 26, 3.1 * t, 0.11)]
+        leaves(m, "TorsoCamisa", shirt, [flap[::s]])
+    for turn, h, r in ((60, 2.98, 0.19), (-56, 2.94, 0.2), (-112, 2.84, 0.19), (134, 2.78, 0.21), (176, 3.08, 0.21), (-142, 2.9, 0.2)):
+        def on_cloth(x, v, g, turn=turn, h=h):
+            return body.point(turn + math.degrees(x / 0.8), h * t + v, g + 0.085)
+        flower(m, "TorsoBoia", yellow, on_cloth, r, (0, h * t, 0), lift=0.02, turn=turn, petal=((0, 0.55), (14, 0.94), (36, 1.06), (58, 0.94)))
+    # a câmera no peito e a boia de pato, pronta para a praia que ele não acha
+    c = body.face(0, 3.0 * t, 0.12)
+    box(m, "TorsoCamera", dark, (0.52, 0.34, 0.2), tuple(c), bevel=0.05)
+    m.cylinder("TorsoCamera", dark, 0.13, 0.12, (0.03, c.y - 0.01, c.z - 0.15), axis="Z", segments=8, bevel=0.0)
+    ring = [[Vector((0.03 + r * math.cos(q), c.y - 0.01 + r * math.sin(q), c.z - z)) for q in (math.pi * i / 4 for i in range(8))] for r, z in ((0.15, 0.17), (0.085, 0.215))]
+    leaves(m, "TorsoAro", silver, [[ring[0][i], ring[1][i], ring[1][(i + 1) % 8], ring[0][(i + 1) % 8]] for i in range(8)])
+    box(m, "TorsoAro", silver, (0.16, 0.09, 0.14), (-0.14, c.y + 0.2, c.z), bevel=0.0)
+    for s in (-1, 1):
+        m.sweep("TorsoCamera", dark, [Vector((s * 0.25, c.y + 0.1, c.z)), body.point(s * 22, 3.3 * t, 0.05), Vector((s * 0.34, 3.5 * t, 0.0))], 0.03, segments=3)
+    duck_float(m, body, (2.32 * t, 1.03, 0.9, -0.08), yellow, beak, dark)
+    # a meia branca com chinelo e o mapa
+    for s in (-1, 1):
+        around_limb(m, "Shin%sMeia" % ("R" if s > 0 else "L"), white, who.loft(SHIN, s), [(0.34 * t, 0.045), (0.68 * t, 0.045), (0.82 * t, 0.085), (0.85 * t, 0.0)])
+    city_map(m, who.at(-0.99, 1.7, 0), (0, 0, -1), (0, -1, 0), lp.rgb(255, 246, 222), lp.rgb(52, 176, 92), lp.rgb(64, 160, 236), lp.rgb(240, 78, 70))
+    return who.settle(m)
+
+
+# ---------------------------------------------------------------------------
+
+MAKERS = {"PovVo": vo, "PovEntregador": entregador, "PovEstudante": estudante, "PovCraque": craque, "PovRoqueiro": roqueiro, "PovTurista": turista}
 
 
 def build(only=None):

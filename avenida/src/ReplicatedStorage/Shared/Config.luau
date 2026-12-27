@@ -3444,6 +3444,7 @@ Config.Models = {
 	PovMadame = 0,
 	PovRoqueiro = 0,
 	PovSurfista = 0,
+	PovTurista = 0,
 	PovVendedor = 0,
 	PovVo = 0,
 	PredioFinanceiro1 = 121942802253383,
@@ -4087,14 +4088,15 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Turista", Name = "Walter", Model = "PedTurista", Zones = { 2, 3 }, Scale = { 1.03, 1.08 }, Head = 0.98,
-			Colors = { Skin = { 252, 172, 146 }, Shirt = { 250, 248, 240 }, Floral = { 20, 168, 176 }, Pants = { 226, 200, 146 }, Shoes = { 122, 74, 44 } },
+			Id = "Turista", Name = "Walter", Model = "PovTurista", Zones = { 2, 3 }, Scale = { 1.03, 1.08 }, Head = 0.98, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 242, 140, 114 }, Shirt = { 250, 248, 240 }, Floral = { 20, 168, 176 }, Pants = { 226, 200, 146 }, Shoes = { 122, 74, 44 } },
 			Wear = {
-				Torso = { "Barriga", "Shirt" }, Arm = { "Manga", "Floral" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shirt", "Chinelo", "Shoes" },
+				Torso = { "Barriga", "Skin" }, Arm = { "Manga", "Floral" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Shirt", "Chinelo", "Shoes" }, Mouth = {},
 			},
 			Extras = {
-				{ "HeadPalha", "Cylinder", { 0.12, 2.3, 2.3 }, { 0, 0.5, 0 }, { 246, 210, 128 } }, { "HeadPalha", "Cylinder", { 0.5, 1.25, 1.25 }, { 0, 0.78, 0 }, { 246, 210, 128 } },
-				{ "HeadFita", "Cylinder", { 0.16, 1.3, 1.3 }, { 0, 0.62, 0 }, { 236, 74, 82 } }, { "TorsoCamera", "Block", { 0.9, 0.6, 0.5 }, { 0, 0.1, -0.75 }, { 44, 46, 58 } },
+				{ "HeadPalha", "Cylinder", { 0.12, 2.9, 2.8 }, { 0, 0.5, 0 }, { 246, 210, 128 } }, { "HeadPalha", "Cylinder", { 0.5, 1.4, 1.35 }, { 0, 0.78, 0 }, { 246, 210, 128 } },
+				{ "HeadFita", "Cylinder", { 0.16, 1.5, 1.45 }, { 0, 0.62, 0 }, { 236, 74, 82 } }, { "TorsoBoia", "Cylinder", { 0.46, 2.4, 2.1 }, { 0, -0.5, -0.08 }, { 255, 214, 66 } },
+				{ "TorsoBoia", "Ball", { 0.56, 0.58, 0.56 }, { 0.58, 0, -0.76 }, { 255, 214, 66 } }, { "HandLMapa", "Block", { 1.35, 0.05, 1 }, { 0, 0, -0.5 }, { 255, 246, 222 } },
 			},
 		},
 		{

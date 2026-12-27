@@ -15,7 +15,8 @@ HELD = {"Vo": ("HeadBobes", "HeadOculos", "TorsoXale", "HipAvental", "HandRCesta
         "Entregador": ("HeadCapacete", "HeadViseira", "TorsoCaixa", "TorsoTampa", "TorsoFaixa", "TorsoPastel", "HandRPastel", "ForeLCelular", "ShinRJoelheira"),
         "Estudante": ("HeadCabelo", "HeadElastico", "HeadFone", "HeadArco", "TorsoMochila", "TorsoBolso", "TorsoCartolina", "TorsoBroche", "HipSaia", "ShinRMeia", "ShinLMeia"),
         "Craque": ("HeadLoiro", "TorsoCamisa", "TorsoListra", "TorsoNumero", "ArmRCamisa", "ArmLCamisa", "ArmLFaixa", "ShinRMeia", "ShinLMeia", "ShinRCurativo"),
-        "Roqueiro": ("HandLGuitarra", "HandLBraco", "HandLClaro", "HeadMoicano", "HeadPonta", "TorsoColete", "TorsoTacha", "TorsoRaio", "ForeRPulseira", "HipCorrente", "HipUrso", "HipUrsoOlho", "LegRRasgo", "LegLRasgo")}  # o que cada uma leva
+        "Roqueiro": ("HandLGuitarra", "HandLBraco", "HandLClaro", "HeadMoicano", "HeadPonta", "TorsoColete", "TorsoTacha", "TorsoRaio", "ForeRPulseira", "HipCorrente", "HipUrso", "HipUrsoOlho", "LegRRasgo", "LegLRasgo"),
+        "Turista": ("HandLMapa", "HandLVerde", "HandLAzul", "HandLVermelho", "HeadPalha", "HeadFita", "HeadMarca", "TorsoCamisa", "TorsoCamera", "TorsoAro", "TorsoBoia", "TorsoBico", "ShinRMeia", "ShinLMeia")}  # o que cada uma leva
 WHO = tuple(HELD)
 TURMA = povo.Turma("PovoB", HELD, extra=("RootBola", "RootGomos"))
 each = pytest.mark.parametrize("who", WHO)

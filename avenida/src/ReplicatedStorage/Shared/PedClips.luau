@@ -78,6 +78,17 @@ local function hit(u: number, at: number, w: number): number
 	return 0.5 + 0.5 * math.cos(math.pi * d)
 end
 
+-- o ponto f (0 a 1) de uma fila de poses de braço
+local function along(rows: { V }, f: number): V
+	local k = math.clamp(f, 0, 1) * (#rows - 1)
+	local i = math.min(math.floor(k), #rows - 2)
+	local out = table.clone(rows[i + 1])
+	for j, n in rows[i + 2] do
+		out[j] += (n - out[j]) * (k - i)
+	end
+	return out
+end
+
 -- as pernas dobradas no lugar (agachar de leve): b graus na direita e c na esquerda; open = os pés abertos
 local function legs(pose: Pose, b: number, c: number?, open: number?): number
 	local l, o = c or b, open or 0
@@ -177,6 +188,9 @@ local JUGGLE = { Time = 2.2, Fall = 40, Touch = { { 0, 0.38, 1.18, -0.95 }, { 0.
 
 -- o braço esquerdo que segura a guitarra do roqueiro na frente da barriga ({ ombro x, y, z, cotovelo }) e o punho que atravessa o braço dela na mão
 local RIFF: V, NECK: V = { 33, -6, -17.5, 82 }, { -87, 70, 97 }
+
+-- o braço esquerdo do turista virando o mapa de cabeça para baixo na frente do peito: a mão sai da beirada de baixo, passa pela esquerda e acaba na de cima
+local UPSIDE: { V } = { { 50, -48, 18, 57 }, { 26, -40, -13, 76 }, { 32, -32, -25, 85 }, { 52, -45, -28, 79 }, { 95, -65, 4, 58 } }
 
 local STYLES: { [string]: Style } = {
 	-- passinho miúdo, curvada, a cesta no braço e a colher de pau escondida nas costas; para, puxa a colher, ralha com todo mundo e depois bate com ela no bobe,
@@ -350,20 +364,34 @@ local STYLES: { [string]: Style } = {
 			return math.max(during(u, 0.02, 0.36, 0.06), during(u, 0.36, 0.72, 0.06)) * (0.5 - 0.5 * math.cos(6 * TAU * u))
 		end,
 	},
-	-- pé de pato, olhando para todo lado com a mão na câmera; para, agacha e tira foto; foge segurando o chapéu
+	-- pé de pato, olhando para todo lado, o mapa aberto numa mão e a outra na cabeça do pato da boia; para, lê o mapa, vira ele de cabeça para baixo, entorta a
+	-- cabeça junto, coça o queixo e... ué?; foge segurando o chapéu, com o mapa batendo no vento
 	Turista = {
 		Wave = "R",
-		Walk = { Stride = 23, Knee = 8, Lift = 34, Lean = 5, Head = 4, Look = 22, Sway = 5, Side = 0.08, Twist = 6, Out = 14, Slide = 0.9, Max = 2.3, R = { 2, 0, 16, 20, 22 }, L = { 36, -36, 16, 62, 2 } },
-		Flee = { Stride = 42, Knee = 16, Lift = 70, Fly = 0.24, Lean = -6, Head = 8, Sway = 5, Twist = 8, Out = 10, Slide = 0.8, Max = 2.9, R = { 156, 0, 10, 62, 0, 0, 4 }, L = { 90, 0, -46, 50, 40 } },
-		Scare = { R = { 156, 0, 10, 60 }, L = { 150, 0, -40, 14 } },
-		Idle = { 1.9, function(u: number): Pose
-			local low = during(u, 0.08, 0.8, 0.16)
-			local pose: Pose = { Waist = { 3 - 18 * low, 0, 0 }, Neck = { 2 + 10 * low, 0, 9 * low * math.sin(2 * TAU * u) } }
-			pose.Root = { 0, 0, 0, 0, legs(pose, 3 + 22 * low, nil, 6), 0 }
-			arm(pose, "Right", { 38, 36, -16, 62 })
-			arm(pose, "Left", { 38, -36, 16, 62 })
+		Hello = function(w: number): Pose -- por fora da aba do chapéu
+			local pose: Pose = { Neck = { 4, -4, -6 - 2 * w } }
+			arm(pose, "Right", { 84, 0, 60 + 6 * w, 50 - 12 * w })
 			return pose
-		end },
+		end,
+		Walk = { Stride = 23, Knee = 8, Lift = 34, Lean = 4, Head = 2, Look = 22, Sway = 7, Side = 0.09, Twist = 5, Out = 14, Slide = 0.9, Max = 2.3, R = { 9, 37, 36, 103 }, L = { 4.5, 1.6, -25, 88, 2 }, HangL = { 96, 3, -17 } },
+		Flee = { Stride = 42, Knee = 16, Lift = 70, Fly = 0.24, Lean = -6, Head = 8, Sway = 5, Twist = 8, Out = 10, Slide = 0.8, Max = 2.9, R = { 98, 47, 56, 42, 0, 0, 2 }, L = { -10, 0, -44, 30, 26, 0, 8 } },
+		Scare = { R = { 150, 0, 58, 16 }, L = { 150, 0, -58, 16 }, HangL = { 90, 0, -10 } },
+		Idle = { 3.6, function(u: number): Pose
+			local read, flip = during(u, 0, 0.98, 0.09), during(u, 0.2, 0.88, 0.11)
+			local tilt, lost, think = during(u, 0.24, 0.62, 0.09), during(u, 0.5, 0.8, 0.05), during(u, 0.27, 0.88, 0.08)
+			local point = read * (1 - think)
+			local pose: Pose = { Waist = { 4 - 5 * read + 1 * lost, 7 * read, -3 * tilt }, Neck = { 2 - 3 * read + 9 * lost, 5 * read + 25 * lost * math.sin(TAU * (u - 0.5) / 0.3), -25 * tilt } }
+			pose.Root = { 0, 0, 0, 0.04 * tilt, legs(pose, 4 + 3 * tilt, nil, 6), 0 }
+			local tapping = point * math.max(0, math.sin(11 * TAU * u))
+			arm(pose, "Right", { 9 + 45 * point + 71 * think, 37 + 16 * point + 12 * think, 36 - 41 * point - 51 * think, 103 - 37 * point - 31 * think - 6 * tapping })
+			local at = along(UPSIDE, flip)
+			local rest = 1 - read
+			arm(pose, "Left", { 4.5 * rest + at[1] * read, 1.6 * rest + at[2] * read, -25 * rest + at[3] * read, 88 * rest + at[4] * read }, { 96 - 6 * read, 3 * rest - 180 * flip, -17 * rest })
+			return pose
+		end, 54 },
+		Mouth = function(u: number): number -- ué?
+			return math.max(0.34 * during(u, 0.26, 0.5, 0.04), during(u, 0.5, 0.82, 0.04))
+		end,
 	},
 	-- marrento, anda tocando e batendo cabeça; para, cai de joelhos no solo, joga a mão para o céu e levanta num pulo; dá tchau socando o ar; foge com a
 	-- guitarra pelo braço

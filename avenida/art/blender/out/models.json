@@ -98982,6 +98982,190 @@
   "script": "PovoB.py"
  },
  {
+  "name": "PovTurista",
+  "triangles": 1441,
+  "limit": 1450,
+  "parts": [
+   "HandLAzul_40A0EC",
+   "HandLMapa_FFF6DE",
+   "HandLVerde_34B05C",
+   "HandLVermelho_F04E46",
+   "HeadBoca_681C2C",
+   "HeadCabelo_965A36",
+   "HeadDente_FAF6E8",
+   "HeadFita_EC4A52",
+   "HeadMarca_FFD4B4",
+   "HeadNariz_E46854",
+   "HeadOlho_FCFAF4",
+   "HeadPalha_F6D280",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FFD4B4",
+   "HeadPupila_16121A",
+   "Pivot",
+   "ShinLMeia_FAF8F0",
+   "ShinRMeia_FAF8F0",
+   "TorsoAro_CCD4DE",
+   "TorsoBico_FF8428",
+   "TorsoBoia_FFD642",
+   "TorsoCamera_2C2E3A",
+   "TorsoCamisa_14A8B0"
+  ],
+  "part_centers": {
+   "HandLAzul_40A0EC": [
+    -0.991,
+    1.7,
+    -0.482
+   ],
+   "HandLMapa_FFF6DE": [
+    -0.99,
+    1.7,
+    -0.444
+   ],
+   "HandLVerde_34B05C": [
+    -0.999,
+    1.699,
+    -0.413
+   ],
+   "HandLVermelho_F04E46": [
+    -0.976,
+    1.7,
+    -0.466
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.72,
+    -0.549
+   ],
+   "HeadCabelo_965A36": [
+    0.0,
+    4.423,
+    0.03
+   ],
+   "HeadDente_FAF6E8": [
+    0.0,
+    3.785,
+    -0.634
+   ],
+   "HeadFita_EC4A52": [
+    0.0,
+    4.785,
+    0.0
+   ],
+   "HeadMarca_FFD4B4": [
+    -0.272,
+    4.355,
+    -0.406
+   ],
+   "HeadNariz_E46854": [
+    -0.0,
+    4.07,
+    -0.717
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.3,
+    -0.736
+   ],
+   "HeadPalha_F6D280": [
+    0.0,
+    4.933,
+    0.0
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.223,
+    4.275,
+    -0.849
+   ],
+   "HeadPisca_FFD4B4": [
+    0.225,
+    4.3,
+    -0.76
+   ],
+   "HeadPupila_16121A": [
+    0.002,
+    4.32,
+    -0.82
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ShinLMeia_FAF8F0": [
+    -0.381,
+    0.595,
+    0.002
+   ],
+   "ShinRMeia_FAF8F0": [
+    0.381,
+    0.595,
+    0.002
+   ],
+   "TorsoAro_CCD4DE": [
+    -0.019,
+    3.041,
+    -0.775
+   ],
+   "TorsoBico_FF8428": [
+    0.763,
+    2.61,
+    -0.956
+   ],
+   "TorsoBoia_FFD642": [
+    0.0,
+    2.645,
+    -0.074
+   ],
+   "TorsoCamera_2C2E3A": [
+    0.272,
+    3.116,
+    -0.506
+   ],
+   "TorsoCamisa_14A8B0": [
+    0.0,
+    2.8,
+    -0.002
+   ]
+  },
+  "min": [
+   -1.671,
+   -0.05,
+   -1.339
+  ],
+  "max": [
+   1.359,
+   5.24,
+   1.339
+  ],
+  "center": [
+   -0.156,
+   2.595,
+   0.0
+  ],
+  "size": [
+   3.03,
+   5.29,
+   2.677
+  ],
+  "longest": 5.29,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1441,
+  "script": "PovoB.py"
+ },
+ {
   "name": "PovVo",
   "triangles": 1448,
   "limit": 1450,
