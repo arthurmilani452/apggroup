@@ -11,7 +11,7 @@ Luau Execution): o corpo que o servidor monta, a vida dele na tela e o reforço 
 
 Os sistemas são os do jogo, no mapa publicado, com a porta do gerador de agora. Os jogadores são tabelas (nenhum DataStore é tocado) e a tela de uma pessoa anda junto, com
 os módulos de verdade. Os modelos que ainda não têm número entram como dublês: uma caixa no lugar de cada peça. A FÍSICA NÃO RODA na Luau Execution: quem leva cada um até
-onde o Humanoid dele quer ir é um motor deste teste (em linha reta, na velocidade que o servidor pediu), menos na parte reserva, em que ninguém sai do lugar de propósito.
+onde o Humanoid dele quer ir é o motor do passo.py (na velocidade que o servidor pediu, e para nas paredes), menos na parte reserva, em que ninguém sai do lugar de propósito.
 Não exercitado aqui: andar com a física de verdade (é para isso que serve a reserva), como fica na tela e o som.
 """
 import importlib
@@ -26,6 +26,7 @@ sys.path.insert(0, HERE)
 
 import cenas_check  # noqa: E402
 import game_check  # noqa: E402
+import passo  # noqa: E402
 import police_check  # noqa: E402
 import screens_check  # noqa: E402
 
@@ -109,7 +110,7 @@ def server_script(part):
         "local GAME_SOURCES = " + game_check.lua_list(sources),
         f"local SYSTEMS = {{ {names} }}",
         "local CLIENT_SOURCES = " + game_check.lua_list(client_sources()),
-        PREP.replace("--STAND-INS--", stand_ins()), "local DOOR = " + door(), DOOR_IN, head, COMMON.replace("--WORLD--", world()), PARTS[part], END,
+        PREP.replace("--STAND-INS--", stand_ins()), "local DOOR = " + door(), DOOR_IN, head, passo.LUA, COMMON.replace("--WORLD--", world()), PARTS[part], END,
     ])
 
 
@@ -290,6 +291,9 @@ local posts, strays = {}, {} -- de onde cada um saiu, e quem foi visto longe dem
 for _, m in everyone() do posts[m] = m.PrimaryPart.Position end
 r.strays = strays
 RunService.Heartbeat:Connect(function(dt)
+	local bodies = { Workspace:FindFirstChild("Guards"), Workspace:FindFirstChild("Police") } -- (ninguém segura ninguém)
+	for _, p in people do table.insert(bodies, p.Character) end
+	Step.Ignore(bodies)
 	for _, m in if motor then everyone() else {} do
 		local root, h = m.PrimaryPart, m:FindFirstChildOfClass("Humanoid")
 		local post = posts[m]
@@ -299,14 +303,7 @@ RunService.Heartbeat:Connect(function(dt)
 			strays[m.Name] = { at = tostring(root.Position), post = tostring(post), to = h and tostring(h.WalkToPoint), speed = h and h.WalkSpeed, dt = dt, marks = marks, last = strays["_" .. m.Name] }
 		end
 		strays["_" .. m.Name] = tostring(root.Position) .. " a " .. tostring(h and h.WalkSpeed) .. " para " .. tostring(h and h.WalkToPoint)
-		if h and not root.Anchored then
-			local to = h.WalkToPoint
-			local d = Vector3.new(to.X - root.Position.X, 0, to.Z - root.Position.Z)
-			if to.Magnitude > 1 and d.Magnitude > 0.3 then
-				local at = root.Position + d.Unit * math.min(d.Magnitude, h.WalkSpeed * dt)
-				root.CFrame = CFrame.lookAt(at, at + d.Unit)
-			end
-		end
+		if h and not root.Anchored then Step.Walk(root, h, dt) end
 	end
 end)
 

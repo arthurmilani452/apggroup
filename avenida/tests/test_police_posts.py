@@ -69,6 +69,14 @@ def test_post_next_to_lane_of_its_zone(tmp_path):
         assert near and min(near) <= 3.0, (z, min(near, default=None))
 
 
+def test_every_lane_is_on_the_street_side_of_the_limit(tmp_path):
+    """Além de Config.Police.Cut.Street (|z|) é dentro de uma loja: ali o policial marca por onde passou e, sem nada a fazer, sai (Game/Police). A ronda
+    anda pelas pistas: uma pista além do limite faria dele alguém sempre perdido."""
+    street = float(re.search(r"\bCut = \{[^}]*\bStreet = ([\d.]+)", _read("ReplicatedStorage", "Shared", "Config.luau")).group(1))
+    far = [(zone, a, b) for _, a, b, zone in _lanes(_ws(tmp_path)) if zone in ZONES and max(abs(a[2]), abs(b[2])) > street - 2]
+    assert 30 < street < 36 and not far, (street, far[:4])
+
+
 def test_zone_6_post_is_by_the_arch_and_out_of_the_way(tmp_path):
     """O posto do Centro Financeiro fica logo depois do arco, do lado +Z (longe da praça do Banco), e a viatura parada na mão certa: para +X, a
     direita de quem chega, como os carros daquele lado. Entre ela e o começo da esquina da travessa sobram mais de 4 studs, e ela não tapa a pista."""
