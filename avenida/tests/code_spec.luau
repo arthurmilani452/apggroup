@@ -343,8 +343,12 @@ return function(t)
 	t.eq(Strings.pt.PROMPT_CODE, "Tentar a senha", "o botão do porco")
 
 	---------------------------------------------------------------------
-	-- O SERVIDOR (Game/DailyCode.Make), com DataStore, relógio e gente de mentira
+	-- O SERVIDOR (Game/DailyCode.Make), com DataStore, relógio e gente de mentira. Aqui, com a senha sorteada (From = nil), que é o caso difícil: cada
+	-- servidor tiraria uma. Com a conta da data, que é como o jogo está, quem confere é o discord_spec
 	---------------------------------------------------------------------
+	local from = C.From
+	t.eq(from, 20815, "no jogo, desde 28/12/2026 a senha sai da data")
+	C.From = nil
 	local Server = t.require("ServerScriptService/Game/DailyCode")
 	local INCOME = Formulas.FarmIncome(5) -- a máquina de quem joga nestes testes
 	local warned = {}
@@ -839,6 +843,7 @@ return function(t)
 		t.eq(net.writes, writes, "sem ninguém novo, não grava")
 	end
 	t.check(#warned > 0, "as falhas do DataStore avisam no log")
+	C.From = from
 
 	-- o porco se mexendo: toda cena começa e acaba com ele parado no lugar, sem pulo no meio, e a cartola volta para a cabeça
 	do
@@ -958,7 +963,7 @@ return function(t)
 	t.check(string.find(source("ServerScriptService/Game/Data.luau"), "Code = { Day = 0, Tries = {}, Won = false, Total = 0, Marks = 0 }", 1, true) ~= nil, "o save tem o campo novo")
 	t.check(string.find(source("ServerScriptService/Main.server.luau"), 'table.insert(SYSTEMS, "DailyCode")', 1, true) ~= nil, "o servidor liga a senha")
 	local live = source("ServerScriptService/Game/DailyCode.luau")
-	t.check(string.find(live, "Random.new():NextNumber()", 1, true) ~= nil, "o sorteio de verdade não tem semente: o código é público")
+	t.check(string.find(live, "Random.new():NextNumber()", 1, true) ~= nil, "o sorteio, quando ligado, não tem semente: o código é público")
 	t.check(string.find(live, 'StoreSuffix = "_check"', 1, true) ~= nil, "no Studio, outro DataStore")
 	t.check(string.find(live, "DailyCode.OnClosing = system.SettleAll", 1, true) ~= nil, "e é por ele que o Main paga as moedas do chão ao fechar")
 	t.check(string.find(live, "AvenidaDoAssalto_v1", 1, true) == nil and string.find(live, "Config.DataStoreName", 1, true) == nil, "e nunca o dos saves")
