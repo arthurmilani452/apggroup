@@ -93717,5 +93717,189 @@
   },
   "drawn": 1495,
   "script": "SegurancasLoja.py"
+ },
+ {
+  "name": "SegSalvaVidas",
+  "triangles": 1484,
+  "limit": 1500,
+  "parts": [
+   "ArmLMusculo_C47444",
+   "ArmRMusculo_C47444",
+   "FootLPe_C47444",
+   "FootRPe_C47444",
+   "HandRAlca_FFFDF8",
+   "HandRBoia_FF7422",
+   "HeadBoca_681C2C",
+   "HeadBrava_5C341E",
+   "HeadCareca_FCDABC",
+   "HeadCreme_FFFDF8",
+   "HeadOculosLente_2C263C",
+   "HeadOculos_2ED6C8",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_C47444",
+   "HeadPupila_16121A",
+   "HeadQueixo_C47444",
+   "HeadSobra_5C341E",
+   "HeadTopete_F8B03E",
+   "Pivot",
+   "TorsoApito_E4302A",
+   "TorsoMarca_FCDABC",
+   "TorsoPeito_C47444"
+  ],
+  "part_centers": {
+   "ArmLMusculo_C47444": [
+    -1.064,
+    2.917,
+    0.0
+   ],
+   "ArmRMusculo_C47444": [
+    1.064,
+    2.917,
+    0.0
+   ],
+   "FootLPe_C47444": [
+    -0.39,
+    0.183,
+    -0.24
+   ],
+   "FootRPe_C47444": [
+    0.39,
+    0.183,
+    -0.24
+   ],
+   "HandRAlca_FFFDF8": [
+    1.0,
+    1.65,
+    -0.723
+   ],
+   "HandRBoia_FF7422": [
+    1.0,
+    1.65,
+    -1.457
+   ],
+   "HeadBoca_681C2C": [
+    0.06,
+    3.74,
+    -0.606
+   ],
+   "HeadBrava_5C341E": [
+    -0.007,
+    4.565,
+    -0.728
+   ],
+   "HeadCareca_FCDABC": [
+    0.0,
+    4.708,
+    0.134
+   ],
+   "HeadCreme_FFFDF8": [
+    0.0,
+    3.933,
+    -0.684
+   ],
+   "HeadOculosLente_2C263C": [
+    0.0,
+    4.99,
+    -0.705
+   ],
+   "HeadOculos_2ED6C8": [
+    -0.001,
+    4.773,
+    -0.3
+   ],
+   "HeadOlho_FCFAF4": [
+    0.006,
+    4.3,
+    -0.731
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.223,
+    4.272,
+    -0.842
+   ],
+   "HeadPisca_C47444": [
+    0.225,
+    4.3,
+    -0.748
+   ],
+   "HeadPupila_16121A": [
+    0.002,
+    4.27,
+    -0.831
+   ],
+   "HeadQueixo_C47444": [
+    -0.0,
+    3.741,
+    -0.579
+   ],
+   "HeadSobra_5C341E": [
+    -0.001,
+    4.628,
+    -0.639
+   ],
+   "HeadTopete_F8B03E": [
+    0.021,
+    5.071,
+    -0.323
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoApito_E4302A": [
+    0.0,
+    3.016,
+    -0.638
+   ],
+   "TorsoMarca_FCDABC": [
+    0.0,
+    2.75,
+    -0.237
+   ],
+   "TorsoPeito_C47444": [
+    0.0,
+    2.809,
+    -0.237
+   ]
+  },
+  "min": [
+   -1.553,
+   -0.05,
+   -2.596
+  ],
+  "max": [
+   1.553,
+   6.286,
+   0.789
+  ],
+  "center": [
+   0.0,
+   3.118,
+   -0.903
+  ],
+  "size": [
+   3.106,
+   6.336,
+   3.385
+  ],
+  "longest": 6.336,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1484,
+  "script": "SegurancasLoja.py"
  }
 ]

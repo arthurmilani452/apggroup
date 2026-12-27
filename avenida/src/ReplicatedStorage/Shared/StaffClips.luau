@@ -23,7 +23,7 @@ type Fn = Rig.Fn
 local TAU = 2 * math.pi
 local IDLE, MOVE, ACT, HURT = Rig.Idle, Rig.Move, Rig.Act, Rig.Hurt
 local sin, cos, smooth, during, track, turn, mul = Rig.sin, Rig.cos, Rig.smooth, Rig.during, Rig.track, Rig.turn, Rig.mul
-local foot, stand, arm, touch, head, hold, aim = Rig.foot, Rig.stand, Rig.arm, Rig.touch, Rig.head, Rig.hold, Rig.aim
+local foot, stand, arm, hand, touch, head, hold, aim = Rig.foot, Rig.stand, Rig.arm, Rig.hand, Rig.touch, Rig.head, Rig.hold, Rig.aim
 
 local StaffClips = {}
 
@@ -57,6 +57,43 @@ local function tread(u: number, n: number, off: number): (number, number, number
 		return after, after, 1, 0
 	end
 	return before, after, smooth(2 * q), math.sin(TAU * q)
+end
+
+-- 0 nas pontas e 1 no meio de um caminho de 0 a 1 (a mão que faz a curva por fora)
+local function bell(k: number): number
+	return 4 * k * (1 - k)
+end
+
+-- onde está agora um ponto da cabeça (o ponto é o do boneco em pé, x para fora): para levar a mão de um lugar até ele sem parar no meio
+local function spot(b: Body, side: string, x: number, y: number, z: number): (number, number, number)
+	local k, n = if side == "Right" then 1 else -1, 3.4 * b.tall
+	local p = Rig.on(turn(Rig.get(b, "Neck")), { x * k, y - n, z })
+	local r, o = Rig.chest(b)
+	local q = Rig.on(r, { p[1], p[2] + n, p[3] })
+	return (q[1] + o[1]) * k, q[2] + o[2], q[3] + o[3]
+end
+
+-- vários números andando juntos entre quadros marcados: { { quando, a, b, c... }, ... }, macio em cada um
+local function keys(u: number, rows: { V }): ...number
+	local last = rows[1]
+	for _, row in rows do
+		if u <= row[1] then
+			local k = smooth((u - last[1]) / math.max(1e-6, row[1] - last[1]))
+			local out = {}
+			for i = 2, #row do
+				out[i - 1] = last[i] + (row[i] - last[i]) * k
+			end
+			return table.unpack(out)
+		end
+		last = row
+	end
+	return table.unpack(last, 2)
+end
+
+-- o giro de uma arma que aponta para um lado: `up` = quanto ela sobe (90 = em pé, 0 = deitada, negativo = para o chão), `yaw` = para que lado (+ = esquerda dele)
+-- e `roll` = o giro em volta dela mesma
+local function point(up: number, yaw: number, roll: number?): V
+	return mul(turn({ 0, yaw, 0 }), turn({ up - 90, roll or 0, 0 }))
 end
 
 ---------------------------------------------------------------------
@@ -116,17 +153,17 @@ STYLES.Pasteleiro = {
 	},
 	-- viu o ladrão: o pulo com os dois tamancos e a escumadeira apontada para ele
 	Alert = function(b: Body, u: number)
-		local up, point = hop(u, 0.26, 0.24), smooth((u - 0.36) / 0.2)
-		local n = math.sin(5 * TAU * u) * point
-		b.pose.Root = { 0, 0, 0, 0, 0.42 * up - 0.12 * during(u, 0, 0.12, 0.05) - 0.06 * point - 0.03, 0 }
-		b.pose.Waist, b.pose.Neck = { 12 * up - 6 * point, 16 * point, 0 }, { 14 * up + 6 * point, -14 * point, 6 * n }
+		local up, aimed = hop(u, 0.26, 0.24), smooth((u - 0.36) / 0.2)
+		local n = math.sin(5 * TAU * u) * aimed
+		b.pose.Root = { 0, 0, 0, 0, 0.42 * up - 0.12 * during(u, 0, 0.12, 0.05) - 0.06 * aimed - 0.03, 0 }
+		b.pose.Waist, b.pose.Neck = { 12 * up - 6 * aimed, 16 * aimed, 0 }, { 14 * up + 6 * aimed, -14 * aimed, 6 * n }
 		for _, side in { "Right", "Left" } do
 			local k = if side == "Right" then 1 else -1
 			step(b, side, k * (0.5 + 0.34 * up), 0.62 * up * b.tall, -0.06, -30 * up, 16 + 20 * up, 0)
 		end
-		touch(b, "Right", mix(mix(1.3, 1.66, up), 0.94, point), mix(mix(2.2, 3.7, up), 3.1 + 0.05 * n, point), mix(-0.5, -1.24, point), { 1, -0.7, 0.3 })
-		aim(b, "Right", turn({ mix(-20, -58 + 5 * n, point), 0, mix(-40 * up, -8, point) }), b.tool)
-		head(b, "Left", mix(1.3, 0.86, point), mix(3.7, 3.8, point), -0.28, { 1, 0.1, -0.1 }, { 0, 0, 12 })
+		touch(b, "Right", mix(mix(1.3, 1.66, up), 0.94, aimed), mix(mix(2.2, 3.7, up), 3.1 + 0.05 * n, aimed), mix(-0.5, -1.24, aimed), { 1, -0.7, 0.3 })
+		aim(b, "Right", turn({ mix(-20, -58 + 5 * n, aimed), 0, mix(-40 * up, -8, aimed) }), b.tool)
+		head(b, "Left", mix(1.3, 0.86, aimed), mix(3.7, 3.8, aimed), -0.28, { 1, 0.1, -0.1 }, { 0, 0, 12 })
 	end,
 	-- levou uma: a barriga engole, ele encolhe e protege a cara com a escumadeira
 	Hit = function(b: Body, u: number)
@@ -197,12 +234,142 @@ STYLES.Pasteleiro = {
 	},
 }
 
--- MARESIA (rascunho)
+-- MARESIA: peito para a frente, queixo para cima, e tudo em câmera lenta. Ombro a 3,74 e o meio da cabeça a 4,88 do chão; o peito chega a 1,25 na frente dele
 STYLES.SalvaVidas = {
-	Sit = { Root = { 14, 0, 0, 0, -1.52, 0.35 }, Waist = { -6, 0, 0 }, R = { 0.5, 0.1, -1.95, 38, 16 }, L = { 0.72, 0.1, -1.7, 40, 24 }, Hands = { 0.85, 0.5, 0.85 } },
-	Idle = function(b: Body, _: number)
-		Rig.upright(b)
+	Times = { Idle = 5.4, Tired = 1.4 },
+	Sit = {
+		Root = { 16, 0, 0, 0, -1.5, 0.3 }, Waist = { 2, 0, 0 }, R = { 0.74, 0.08, -2.15, 40, 26 }, L = { 0.62, 0.08, -2.0, 34, 20 }, Hands = { 1.3, 0.5, 0.3 },
+		Hold = function(b: Body, a: number, c: number) -- as duas mãos escondendo a careca; a boia fica de pé, feito antena
+			head(b, "Left", 0.42, 5.62 + 0.05 * c, -0.2, { 1, 0.3, -0.3 }, { 0, 0, 40 })
+			head(b, "Right", 0.62, 5.42 - 0.05 * c, -0.3, { 1, 0.3, -0.3 })
+			aim(b, "Right", turn({ 10 + 8 * a, 0, -40 + 6 * c }), b.tool)
+		end,
+	},
+	-- faz pose, incha o muque, dá um beijinho nele e joga o topete
+	Idle = function(b: Body, u: number)
+		local flex, kiss, toss = during(u, 0.24, 0.76, 0.07), during(u, 0.43, 0.66, 0.06), during(u, 0.76, 0.93, 0.07)
+		local w, breath = math.sin(TAU * u), math.sin(4 * TAU * u)
+		local smack = hop(u, 0.52, 0.035) + hop(u, 0.6, 0.035)
+		local pump = math.sin(14 * TAU * u) * during(u, 0.28, 0.42, 0.03)
+		local look = track(u, { { 0, 0 }, { 0.06, -22 }, { 0.15, -22 }, { 0.24, 40 }, { 0.42, 46 }, { 0.48, 62 }, { 0.66, 62 }, { 0.75, 8 }, { 1, 0 } })
+		b.pose.Root = { 0, -6 * flex, 4 - 8 * flex, 0.05 - 0.1 * flex, -0.03 + 0.008 * breath, 0 }
+		b.pose.Waist = { 9 + 2 * breath + 2.5 * pump - 6 * kiss + 5 * toss, 10 * flex - 6 * toss + 1.5 * w, -4 + 9 * flex + 5 * kiss }
+		b.pose.Neck = { 9 - 8 * flex - 8 * kiss + 17 * toss - 5 * smack, look, -3 - 8 * kiss - 14 * toss }
+		stand(b, { 0.5, -b.toe - 0.02, 0, 22 }, { 0.42 + 0.14 * flex, -b.toe - 0.22 * (1 - flex), -10 * (1 - flex), 26 })
+		-- a boia no ombro
+		hold(b, "Right", 1.36, 2.86 + 0.03 * breath, -0.86, { 1, -0.8, 0.5 }, turn({ 34, 0, -15 }), b.tool)
+		-- a esquerda: na cintura; no muque, o punho no alto
+		local x, y, z = mix(0.86, mix(1.36, 1.06, kiss), flex), mix(2.72, mix(4.72, 5.0, kiss) + 0.03 * pump, flex), mix(-0.12, mix(-0.3, -0.7, kiss), flex)
+		touch(b, "Left", x, y, z, { 1, mix(0.25, -0.25 + 0.55 * kiss, flex), mix(0.3, -0.12 - 0.4 * kiss, flex) }, { 0, 0, 24 * flex })
 	end,
+	-- a passarela: um pé na frente do outro, o ombro gingando e o braço aberto de tanto músculo
+	Walk = {
+		Loops = 2, Step = 1.35, Duty = 0.45, Lift = 0.2, Land = 14, Off = -32, Air = -12, Out = 14, Track = 0.55, High = -0.02, Bounce = 0.05, Lean = 9, Head = 7, Nod = -3, Look = 26, Sway = 8, Side = 0.05, Twist = 17,
+		Arms = function(b: Body, _: number, m: number, c: number)
+			hold(b, "Right", 1.38 + 0.04 * m, 2.86 + 0.05 * m, -0.86, { 1, -0.8, 0.5 }, turn({ 34 - 3 * m, 0, -15 - 3 * m }), b.tool)
+			arm(b, "Left", { 4 + 24 * c, 36, 30 + 8 * c }, { 0, 0, -16 })
+		end,
+	},
+	-- a corrida de seriado: passadas enormes e lentas, o peito na frente, o queixo para cima e a cabeça jogando o topete
+	Run = {
+		Loops = 2, Step = 2.15, Duty = 0.17, Lift = 0.5, Land = 14, Off = -52, Air = -34, Out = 4, Track = 0.6, High = -0.02, Bounce = 0.27, Lean = 8, Head = 6, Nod = 6, Look = 20, Sway = 5, Side = 0.04, Twist = 20, Pump = 5,
+		Arms = function(b: Body, _: number, m: number, c: number)
+			-- os braços abertos, um na frente e o outro atrás, com calma
+			hold(b, "Right", 1.42, 2.7 - 0.36 * c * c + 0.12 * m, -0.24 + 0.92 * c, { 1, -0.5, 0.6 }, point(24 - 26 * c, -14 - 8 * m), b.tool)
+			touch(b, "Left", 1.3 - 0.12 * c, 3.1 + 0.5 * c, -0.42 - 0.95 * c, { 1, -0.7, 0.5 }, { 0, 0, 10 })
+		end,
+	},
+	-- viu o ladrão: dá um pulo de galã e aponta a boia, com a mão na cintura
+	Alert = function(b: Body, u: number)
+		local up, aimed = hop(u, 0.24, 0.22), smooth((u - 0.34) / 0.2)
+		local n = math.sin(4 * TAU * u) * aimed
+		b.pose.Root = { 0, -16 * aimed, 0, 0, 0.34 * up - 0.1 * during(u, 0, 0.12, 0.05) - 0.05 * aimed - 0.03, -0.05 * aimed }
+		b.pose.Waist, b.pose.Neck = { 16 * up + 6 * aimed, 14 * aimed, 0 }, { 12 * up + 6 * aimed, 4 * aimed, 5 * n }
+		step(b, "Right", 0.42 + 0.3 * up, 0.5 * up * b.tall, 0.16 * aimed, -30 * up, 14 + 20 * aimed, 0)
+		step(b, "Left", -0.42 - 0.3 * up, 0.5 * up * b.tall, -0.42 * aimed, -30 * up, 14, 0)
+		local x, y, z, lift, side = keys(u, { { 0, 1.3, 2.8, -0.6, 70, -10 }, { 0.22, 1.7, 4.4, -0.1, 110, -30 }, { 0.5, 0.86, 3.7, -1.5, 4, 0 }, { 1, 0.86, 3.72, -1.5, 6, 0 } })
+		hold(b, "Right", x, y, z, { 1, -0.6, 0.3 }, point(lift + 3 * n, side), b.tool)
+		touch(b, "Left", mix(1.5, 0.86, aimed), mix(3.9, 2.72, aimed), -0.12, { 1, 0.2, 0.3 }, { 0, 0, 10 })
+	end,
+	-- a marretada: a boia desce do alto, reta na cabeça do ladrão
+	SwingA = function(b: Body, u: number)
+		local hit, off = smooth(u / 0.18), smooth((u - 0.5) / 0.5)
+		local k = hit * (1 - off)
+		b.pose.Root = { -8 * k, 0, 0, 0, -0.04 - 0.14 * k, -0.18 * k }
+		b.pose.Waist = { mix(16, -26, hit) * (1 - off) + 4 * off, 6 * (1 - k), 0 }
+		b.pose.Neck = { mix(-4, 14, k), 0, 0 }
+		stand(b, { 0.5, -b.toe + 0.42 * k, -14 * k, 14 }, { 0.46, -b.toe - 0.62 * k, 0, 6 })
+		local x, y, z, lift = keys(u, { { 0, 0.86, 4.7, -0.3, 118 }, { 0.18, 0.56, 3.3, -1.66, 2 }, { 0.36, 0.6, 2.7, -1.5, -26 }, { 0.5, 0.62, 2.8, -1.4, -20 }, { 1, 1.2, 2.8, -0.9, 60 } })
+		hold(b, "Right", x, y, z, { 1, -0.5, 0.3 }, point(lift, 6 - 10 * off), b.tool)
+		touch(b, "Left", mix(1.3, 1.5, k), mix(3.4, 3.0, k), mix(-0.8, 0.7, k), { 1, -0.4, 0.5 })
+	end,
+	-- a varrida: roda o corpo inteiro e a boia passa de um lado para o outro
+	SwingB = function(b: Body, u: number)
+		local k, off = smooth(u / 0.18), smooth((u - 0.55) / 0.45)
+		local far = track(u, { { 0, -1 }, { 0.18, 0.1 }, { 0.42, 1 }, { 0.55, 1 }, { 1, 0 } })
+		b.pose.Root = { 0, 34 * far, -4 * far, 0, -0.06 - 0.08 * k * (1 - off), -0.1 * k * (1 - off) }
+		b.pose.Waist = { 4, 30 * far, 0 }
+		b.pose.Neck = { 4, -48 * far, 0 }
+		stand(b, { 0.56, -b.toe + 0.2 * (1 - off), -12 * k * (1 - off), 24 }, { 0.5, -b.toe - 0.36 * k * (1 - off), 0, 10 })
+		local x, y, z, side = keys(u, { { 0, 1.7, 3.2, -0.5, -86 }, { 0.18, 0.86, 3.3, -1.58, -8 }, { 0.42, -0.62, 3.3, -1.44, 78 }, { 0.55, -0.6, 3.2, -1.44, 84 }, { 1, 1.2, 2.8, -0.9, -10 } })
+		hold(b, "Right", x, y, z, { 1, -0.5, 0.3 }, point(mix(2, 50, off), side), b.tool)
+		touch(b, "Left", 1.46, 3.3 - 0.3 * far, 0.2 + 0.6 * far, { 1, -0.4, 0.5 }, { 0, 0, 20 })
+	end,
+	-- levou uma: a mão vai direto no topete ("no cabelo, não!")
+	Hit = function(b: Body, u: number)
+		local k = track(u, { { 0, 0.4 }, { 0.22, 1 }, { 0.55, 0.8 }, { 1, 0 } })
+		b.pose.Root = { 10 * k, -18 * k, -6 * k, 0, -0.03 - 0.1 * k, 0.14 * k }
+		b.pose.Waist = { 14 * k, -14 * k, -10 * k }
+		b.pose.Neck = { 16 * k, -20 * k, -12 * k }
+		step(b, "Right", 0.42, 0, 0.12 * k, 0, 16, 0)
+		step(b, "Left", -0.44 - 0.1 * k, 0.5 * k, -0.3 * k, 10 * k, 16, 0)
+		hold(b, "Right", mix(1.36, 1.6, k), mix(2.86, 3.4, k), mix(-0.86, -0.5, k), { 1, -0.6, 0.4 }, turn({ mix(34, 0, k), 0, mix(-15, -58, k) }), b.tool)
+		head(b, "Left", mix(1.2, 0.7, k), mix(3.4, 5.46, k), mix(-0.6, -0.42, k), { 1, 0.2, -0.3 }, { 0, 0, 24 })
+	end,
+	-- levanta num pulo e ajeita o topete (ou o lugar dele)
+	Up = { { 0, 0 }, { 0.16, 0 }, { 0.66, 1.03 }, { 0.8, 1 } },
+	UpHop = 0.34, UpTime = 0.7,
+	Dust = function(b: Body, k: number, n: number)
+		b.pose.Neck = { 2 + 8 * k, 14 * k, 8 * k }
+		b.pose.Waist = { -3 + 10 * k, 0, 0 }
+		head(b, "Left", 0.5 + 0.14 * n, 5.5 + 0.06 * n, -0.56 + 0.62 * n, { 1, 0.3, -0.2 }, { 0, 0, 30 })
+	end,
+	-- sem fôlego: as mãos no joelho, e uma enxuga a testa sem encostar no topete
+	Tired = function(b: Body, u: number)
+		local puff, wipe = math.sin(2 * TAU * u), during(u, 0.4, 0.92, 0.18)
+		local s = track(u, { { 0.42, 0 }, { 0.56, 0 }, { 0.76, 1 }, { 1, 1 } })
+		b.pose.Root = { -10, 0, 0, 0, -0.17 + 0.015 * puff, 0.16 }
+		b.pose.Waist = { -34 + 5 * puff + 10 * wipe, -6 * wipe, 0 }
+		b.pose.Neck = { 24 - 9 * puff + 6 * wipe, 14 * wipe, 6 * wipe }
+		stand(b, { 0.56, -b.toe + 0.12, 0, 22 }, { 0.56, -b.toe - 0.14, 0, 22 })
+		hold(b, "Right", 0.84, 1.86 + 0.015 * puff, -0.66, { 1, 0.4, 0.4 }, point(-38, -22), b.tool)
+		local x, y, z = spot(b, "Left", mix(0.02, 0.62, s), 5.0, -0.86 + 0.22 * s)
+		hand(b, "Left", mix(0.66, x, wipe) + 0.5 * bell(wipe), mix(1.72 + 0.015 * puff, y, wipe), mix(-0.72, z, wipe) - 0.3 * bell(wipe), { 1, mix(0.4, -0.5, wipe), 0.3 }, { 20 * (1 - wipe), 0, 20 * wipe })
+	end,
+	-- ganhou: o muque dos dois lados, o peito dançando, um beijo em cada braço
+	Gloat = function(b: Body, u: number)
+		local up = smooth(u / 0.12) * (1 - smooth((u - 0.88) / 0.12))
+		local side = track(u, { { 0, 0 }, { 0.14, 0 }, { 0.3, 1 }, { 0.46, 1 }, { 0.62, -1 }, { 0.78, -1 }, { 0.92, 0 }, { 1, 0 } })
+		local dance = math.sin(7 * TAU * u) * up
+		b.pose.Root = { 0, 10 * side, -5 * side, -0.06 * side, -0.03 + 0.03 * math.abs(dance), 0 }
+		b.pose.Waist = { 12 * up + 3 * dance, 12 * side + 5 * dance, 6 * side }
+		b.pose.Neck = { 8 * up - 14 * math.abs(side), 46 * side, -4 * side }
+		stand(b, { 0.62, -b.toe, -10 * math.max(0, side), 26 }, { 0.62, -b.toe, -10 * math.max(0, -side), 26 })
+		local y = mix(2.8, 4.7, up)
+		touch(b, "Left", mix(1.2, 1.36, up), y + 0.1 * side, mix(-0.6, -0.34, up), { 1, -0.3, -0.15 }, { 0, 0, 24 * up })
+		touch(b, "Right", mix(1.2, 1.42, up), y - 0.1 * side, mix(-0.6, -0.34, up), { 1, -0.3, -0.15 })
+		aim(b, "Right", turn({ 12 * up, 0, -26 - 8 * dance }), b.tool)
+	end,
+	-- a onda balança na corrida e quase sai do lugar no susto
+	Hat = {
+		Run = function(u: number): (number, number)
+			return 0.02 + 0.02 * math.cos(4 * TAU * u), 5 * math.sin(4 * TAU * u)
+		end,
+		Alert = function(u: number): (number, number)
+			local up = hop(u, 0.36, 0.22)
+			return 0.34 * up, 8 * up
+		end,
+	},
 }
 
 ---------------------------------------------------------------------
@@ -213,7 +380,7 @@ local GAITS = { Walk = true, Run = true }
 -- o tempo (s; nos andares, o de uma passada), quantos quadros (nos andares, os do beats), quem ganha, a entrada e a saída (s) e se é laço. O tempo do Idle, do
 -- Tired e do que mais a pessoa quiser pode ser só dela (Times)
 local PLAN: { [string]: { Length: number, Count: number, Priority: number, In: number, Out: number, Looped: boolean? } } = {
-	Idle = { Length = 5, Count = 70, Priority = IDLE, In = 0.3, Out = 0.25, Looped = true },
+	Idle = { Length = 5, Count = 72, Priority = IDLE, In = 0.3, Out = 0.25, Looped = true },
 	Walk = { Length = 1, Count = 0, Priority = MOVE, In = 0.2, Out = 0.2, Looped = true },
 	Run = { Length = 1, Count = 0, Priority = MOVE, In = 0.12, Out = 0.2, Looped = true },
 	Alert = { Length = 0.55, Count = 16, Priority = ACT, In = 0.05, Out = 0.15 },
@@ -221,7 +388,7 @@ local PLAN: { [string]: { Length: number, Count: number, Priority: number, In: n
 	SwingB = { Length = 0.5, Count = 20, Priority = ACT, In = 0.03, Out = 0.15 },
 	Hit = { Length = 0.35, Count = 9, Priority = HURT, In = 0.04, Out = 0.14 },
 	Up = { Length = 0.9, Count = 20, Priority = HURT, In = 0.08, Out = 0.2 },
-	Tired = { Length = 1.2, Count = 18, Priority = ACT, In = 0.2, Out = 0.2, Looped = true },
+	Tired = { Length = 1.2, Count = 24, Priority = ACT, In = 0.2, Out = 0.2, Looped = true },
 	Gloat = { Length = 1.6, Count = 30, Priority = ACT, In = 0.12, Out = 0.25 },
 	Panic = { Length = 1.6, Count = 80, Priority = ACT, In = 0.08, Out = 0.25, Looped = true },
 	Shout = { Length = 1.1, Count = 30, Priority = ACT, In = 0.08, Out = 0.2 },

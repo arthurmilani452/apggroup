@@ -291,7 +291,7 @@ def salva_vidas():
     skin, pale = lp.rgb(196, 116, 68), lp.rgb(252, 218, 188)
     honey, brow, red, cream = lp.rgb(248, 176, 62), lp.rgb(92, 52, 30), lp.rgb(228, 48, 42), lp.rgb(255, 253, 248)
     # o topete é peruca: a onda do mar que nunca quebra. Embaixo, a careca branquinha, onde o sol não pega
-    shell(m, "HeadCareca", pale, (42, 48, 60, 66, 70), 0.015, segments=10, rows=2, tuck=-0.04)
+    shell(m, "HeadCareca", pale, (36, 44, 62, 72, 78), 0.012, segments=10, rows=2, tuck=-0.04)
     shell(m, "HeadTopete", honey, (48, 58, 86, 100, 108), 0.12, segments=10, rows=3, tuck=-0.02, top=0.06)
     y = HEAD_Y
     swoosh(m, "HeadTopete", honey, [(0.36, y + 0.4, 0.5, 0.26, 0.0), (0.24, y + 0.96, 0.72, 0.42, 0.02), (-0.02, y + 1.42, 0.8, 0.46, 0.05), (-0.46, y + 1.72, 0.74, 0.4, 0.1), (-0.96, y + 1.68, 0.6, 0.29, 0.17),
@@ -304,10 +304,11 @@ def salva_vidas():
             wink(m, skin, s * 0.225, 0.1, w, h, on)
     brows(m, brow, 0.26, 0.37, 0.17, 0.068, -0.02, -0.1, 0.07, 0.15, high=0.07)
     # o queixo de galã, o nariz com o creme e o sorriso
-    m.sphere("HeadQueixo", skin, 0.46, (0, y - 0.7, -0.3), scale=(1.2, 0.74, 1.0), segments=7, rings=5)
-    nose = face(0, -0.15)
+    for s in (-1, 1):  # (furado no meio)
+        m.sphere("HeadQueixo", skin, 0.31, (s * 0.12, y - 0.67, -0.44), scale=(1.06, 0.8, 0.9), segments=6, rings=4)
+    nose = face(0, -0.19)
     m.sphere("HeadQueixo", skin, 0.2, (0, nose.y, nose.z - 0.1), scale=(1.0, 0.95, 1.2), segments=6, rings=4)
-    m.sphere("HeadCreme", cream, 0.18, (0, nose.y + 0.07, nose.z - 0.23), scale=(1.15, 0.66, 0.85), segments=6, rings=4)
+    m.sphere("HeadCreme", cream, 0.17, (0, nose.y + 0.04, nose.z - 0.25), scale=(1.2, 0.62, 0.8), segments=6, rings=3)
     for s in (-1, 1):
         patch(m, "HeadCreme", cream, oval(s * 0.5, -0.15, 0.14, 0.055, 6, s * 10), 0.05, rings=1, edge=0.0)
     patch(m, "HeadBoca", MOUTH, smile(0.06, -0.41, 0.31, 0.06, 0.16, 6), 0.1, rings=1, edge=0.03)
@@ -319,16 +320,19 @@ def salva_vidas():
 
     def pecs(a, h):
         a = abs((a + 180) % 360 - 180)
-        return 0.13 * max(0.0, 1 - ((a - 36) / 32) ** 2) * max(0.0, 1 - ((h - 3.56) / 0.34) ** 2)
+        return 0.24 * max(0.0, 1 - ((a - 40) / 34) ** 2) * max(0.0, 1 - ((h - 3.54) / 0.34) ** 2) - 0.05 * (a < 20 and 3.3 < h < 3.8)
     rows = [[chest.point(a, h, pecs(a, h)) for a in turns] for h, *_ in chest.rings]
 
     def paint(j, k):
         a, b = turns[k], turns[k + 1] if k + 1 < len(turns) else 346
         mid = abs(((a + b) / 2 + 180) % 360 - 180)
         strap = 31 < mid < 53 or 128 < mid < 150
-        white = j in (1, 2) or j == 3 and (mid < 76 or mid > 128) or j == 4 and strap or j == 5 and strap
+        white = j < 3 or j == 3 and (14 < mid < 76 or mid > 128) or strap
         return ("TorsoMarca", pale) if white else ("TorsoPeito", skin)
     zones(m, rows, paint, (0, 3.3, 0))
+    # sem camisa mesmo: o umbigo e os dois risquinhos da barriga
+    for y, w, h in ((2.69, 0.07, 0.055), (2.9, 0.17, 0.028), (3.1, 0.2, 0.028)):
+        patch(m, "TorsoPeito", skin, oval(0, y, w, h, 6), 0.02, where=chest.face, rings=1, edge=0.012, middle=(0, y, 0))
     cord = [chest.face(0.32, 3.94, 0.03), chest.face(0.2, 3.68, 0.14), chest.face(0.03, 3.4, 0.12)]
     for s in (-1, 1):
         m.sweep("TorsoApito", red, [Vector((s * 0.36, 4.1, 0.12)), *(Vector((s * p.x, p.y, p.z)) for p in cord)], 0.036, segments=3)
@@ -337,17 +341,17 @@ def salva_vidas():
     m.box("TorsoApito", red, (0.12, 0.1, 0.24), (0, end.y + 0.08, end.z - 0.12), (-14, 0, 0))
     # o muque: o ombro redondo e a bola do braço
     for s in (-1, 1):
-        arm = Loft([(2.9, 0, 0, s * 0.88), (2.95, 0.2, 0.2, s * 0.88), (3.12, 0.33, 0.34, s * 0.95), (3.3, 0.38, 0.42, s * 0.98), (3.48, 0.3, 0.34, s * 0.95), (3.74, 0.44, 0.45, s * 1.0), (3.98, 0.34, 0.36, s * 0.92), (4.1, 0, 0, s * 0.8)], 2.2)
+        arm = Loft([(2.88, 0, 0, s * 0.88), (2.94, 0.21, 0.21, s * 0.88), (3.16, 0.35, 0.37, s * 0.95), (3.36, 0.38, 0.42, s * 0.98), (3.52, 0.36, 0.38, s * 0.98), (3.76, 0.46, 0.46, s * 1.0), (3.98, 0.36, 0.37, s * 0.94), (4.12, 0, 0, s * 0.84)], 2.0)
         m.add("ArmRMusculo" if s > 0 else "ArmLMusculo", skin, arm.shape, segments=6)
         foot, x = "FootRPe" if s > 0 else "FootLPe", s * who.at(0.39, 0, 0).x
         along(m, foot, skin, x, [(0.36, 0.05, 0.3, 0.13), (0.18, 0.0, 0.44, 0.2), (-0.12, 0.0, 0.38, 0.24), (-0.44, 0.0, 0.26, 0.29), (-0.7, 0.03, 0.19, 0.25)], 7)
         m.sphere(foot, skin, 0.13, (x - s * 0.14, 0.13, -0.72), segments=5, rings=3)
     # a boia de resgate: um torpedo laranja, com o cabo e as duas fitas brancas
     at = who.tool()
-    m.add("HandRBoia", lp.rgb(255, 116, 34), lp.shape_lathe, at, profile=[(0, 0.3), (0.25, 0.34), (0.4, 0.6), (0.43, 1.15), (0.4, 1.75), (0.28, 2.2), (0.1, 2.42), (0, 2.44)], segments=9)
-    m.tube("HandRAlca", cream, [at @ Vector(p) for p in ((0, -0.3, 0), (0, 0.4, 0))], [0.11, 0.1], segments=5, cap_rings=1)
-    for h in (0.78, 1.64):
-        add_open(m, "HandRAlca", cream, lambda bm, h=h: rings(bm, [[at @ Vector((r * math.sin(2 * math.pi * k / 9), h + d, r * math.cos(2 * math.pi * k / 9))) for k in range(9)] for d, r in ((-0.13, 0.445), (0.13, 0.445))]), middle=tuple(at @ Vector((0, h, 0))))
+    m.add("HandRBoia", lp.rgb(255, 116, 34), lp.shape_lathe, at, profile=[(0, 0.3), (0.25, 0.34), (0.4, 0.6), (0.43, 1.15), (0.4, 1.75), (0.28, 2.2), (0.1, 2.42), (0, 2.44)], segments=8)
+    m.tube("HandRAlca", cream, [at @ Vector(p) for p in ((0, -0.3, 0), (0, 0.34, 0))], [0.11, 0.1], segments=5, cap_rings=1)
+    for h, wide in ((0.78, (0.437, 0.446)), (1.64, (0.438, 0.424))):
+        add_open(m, "HandRAlca", cream, lambda bm, h=h, wide=wide: rings(bm, [[at @ Vector((r * math.cos(2 * math.pi * k / 8), h + d, r * math.sin(2 * math.pi * k / 8))) for k in range(8)] for d, r in zip((-0.13, 0.13), wide)]), middle=tuple(at @ Vector((0, h, 0))))
     return who.settle(m)
 
 

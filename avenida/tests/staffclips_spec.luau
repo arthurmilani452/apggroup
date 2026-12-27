@@ -15,6 +15,7 @@ local FIGHT = { "SwingA", "SwingB", "Tired", "Gloat" } -- quem bate
 -- quem é quem, na ordem da ficha, e o que só ela tem
 local WHO = {
 	{ Id = "Pasteleiro", Kind = "Pasteleiro", Own = { "Panic", "Shout" }, Harmless = true },
+	{ Id = "SalvaVidas", Kind = "SalvaVidas", Own = {} },
 }
 local SPEEDS = { Walk = { 5, 8, 12 }, Run = { 12, 19.5, 27, 31.5, 46 } }
 
