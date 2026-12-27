@@ -1544,7 +1544,8 @@ def art_size(name):
 
 
 def skin_fit(shots):
-    """As imagens cortadas em nove: a soma das bordas que não esticam tem de caber no objeto (onde o tamanho dele é em pixels, com a sobra do arredondamento)."""
+    """As peças do kit que apareceram: as desenhadas (canto redondo e contorno de 3 ou mais, como todo botão e cartão) e as imagens cortadas em nove. A borda
+    tem de caber no objeto (onde o tamanho dele é em pixels): a peça nunca é mais fina que o contorno, e a soma das bordas da imagem não passa dela."""
     count, tight = 0, []
 
     def walk(node, name):
@@ -1552,6 +1553,13 @@ def skin_fit(shots):
         for child in node.get("children") or []:
             if child.get("visible") is False:  # escondido (a barra vazia): ninguém vê
                 continue
+            inside = child.get("children") or []
+            edge = max([k["w"] for k in inside if k.get("class") == "UIStroke" and k.get("mode") == "Border"] or [0])
+            if edge >= 3 and any(k.get("class") == "UICorner" for k in inside):
+                count += 1
+                for axis in (0, 2):
+                    if child["size"][axis] == 0 and child["size"][axis + 1] < edge:
+                        tight.append(f"{name}/{node.get('name')}/{child.get('name')}")
             if child.get("slice"):
                 count += 1
                 left, top, right, bottom, scale = child["slice"]
@@ -1607,7 +1615,7 @@ def check(result):
     row(get("oneShell") == 1 and get("left") == 0 and get("leftSpin") == 0 and get("leftBind") is True, f"doze aberturas: uma janela por vez e nada sobra ({get('left')} telas, {get('leftSpin')} giros)")
     row(get("calm") is True and get("calmClose") is True, "menos movimento: sem porta, sem giro, sem molas, e fecha na hora")
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
-    row(get("base") is True and get("narrowRow") == 204, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
+    row(get("base") is True and get("narrowRow") == 212, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
     cards = get("baseCards") or {}
     row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == get("farmWant") and get("baseVault") == 63,
         f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")

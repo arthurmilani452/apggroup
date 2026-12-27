@@ -1508,7 +1508,7 @@ Config.UI = {
 		Band = { H = 66, Over = 8, Rise = 6, Foot = 5, Radius = 18, Wave = 128, OldWave = 176, WaveFade = 0.88, OldFade = 0.86, Shine = 0.84 },
 		Icon = { Size = 92, Out = 20, Tilt = -8, Delay = 0.06, Spin = 34 }, -- o desenho que sai da faixa, torto; entra depois da janela, girando
 		Title = { Size = 44, Text = { "#FFF6D8", "#FFD23E" }, Stroke = 4 }, -- creme em cima, dourado embaixo; Size: a altura da linha
-		Close = { Text = 0.8, Radius = 14, Tone = { "#FF5A6E", "#E11D3C" } },
+		Close = { Text = 0.8, Radius = 14 }, -- o X, no tom Perigo
 		-- o cartão e o botão: o canto, o contorno, o brilho do alto (quanto da altura, até Gloss px) e a beirada de baixo, que some quando o botão desce
 		Card = { Radius = 14, Edge = 4, Shine = 0.84, ShineH = 0.4, Gloss = 56, Lip = 0.1, LipMin = 3, LipMax = 6 },
 		Tones = { -- de cima para baixo
@@ -1606,10 +1606,7 @@ Config.UI = {
 		PendingOpenWindow = 5, -- pedido de abrir antes do primeiro State vale por tantos segundos
 		ScrimOpacity = 0.35, -- quanto a tela escurece atrás do painel
 		MaxHeightFrac = 0.91, MaxWidthFrac = 0.96, Low = 7,
-		Pad = 16,
 		Radius = 20,
-		HeaderH = 64,
-		TitleSize = 42, -- a letra do título na plaquinha
 		CloseSize = 50,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
