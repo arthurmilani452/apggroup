@@ -608,6 +608,11 @@ function openPick(open: PanelKit.PanelShell, key: string)
 		return if entry.Style then entry.Id == own().Style else kind ~= nil and own()[kind] == entry.Id
 	end
 
+	-- a etiqueta tem a largura da palavra: em inglês "É SEU!" é bem mais comprido
+	local function tagWide(words: string): number
+		return math.max(L.TagW, TextService:GetTextSize(words, 23, UI.TitleFont, Vector2.new(1000, 100)).X + 24)
+	end
+
 	local function refresh()
 		title.Text = picked.Name
 		if skate then
@@ -622,6 +627,7 @@ function openPick(open: PanelKit.PanelShell, key: string)
 			tile.Tag.Visible = on or not entry.Style
 			Skin.Tone(tile.Tag, if on then "Raro" elseif mine then "Comum" else "Dinheiro") -- em uso, já é da pessoa, ou o preço
 			tile.TagText.Text = if on then Locale.T("STYLE_USING") elseif mine then Locale.T("STORE_YOURS") else priceText(sold(entry))
+			tile.Tag.Size = UDim2.fromOffset(tagWide(tile.TagText.Text), L.TagH)
 		end
 		local mine = has(picked)
 		if not mine and not StoreRules.ForSale(S, sold(picked)) then
@@ -721,6 +727,7 @@ function openPick(open: PanelKit.PanelShell, key: string)
 		area.Position, area.Size = UDim2.fromOffset(4, if skate then 30 else 40), UDim2.new(1, -8, 1, if skate then -50 else -112)
 		local top = 8 -- a plaquinha do preço passa um pouco da quina de cima
 		local h = math.min(if cols == 1 then L.RowH else L.TileH, (high - top - L.ButtonH - lines * (L.Gap + 2)) // lines)
+		local tagW = math.max(tagWide(Locale.T("STYLE_USING")), tagWide(Locale.T("STORE_YOURS")))
 		for i, tile in tiles do
 			local alone = i == #tiles and #tiles % cols == 1
 			local w = if cols == 1 or alone then wide - 6 else (wide - 6 - L.Gap) // 2
@@ -728,7 +735,7 @@ function openPick(open: PanelKit.PanelShell, key: string)
 			tile.Button.Size = UDim2.fromOffset(w, h)
 			if not skate then
 				local one = cols == 1 or alone
-				tile.Name.Position, tile.Name.Size = if one then UDim2.new(0, 16, 0.2, 0) else UDim2.new(0, 14, 0.1, 0), if one then UDim2.new(1, -L.TagW - 44, 0.5, 0) else UDim2.new(1, -26, 0, math.min(36, h * 0.44))
+				tile.Name.Position, tile.Name.Size = if one then UDim2.new(0, 16, 0.2, 0) else UDim2.new(0, 14, 0.1, 0), if one then UDim2.new(1, -tagW - 44, 0.5, 0) else UDim2.new(1, -26, 0, math.min(36, h * 0.44))
 				tile.Tag.AnchorPoint = Vector2.new(1, if one then 0.5 else 1)
 				tile.Tag.Position = if one then UDim2.new(1, -14, 0.44, 0) else UDim2.new(1, -8, 1, -5)
 			end
