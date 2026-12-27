@@ -1387,20 +1387,50 @@ Config.Rebirth = {
 
 -- Os mini-jogos da esteira (Shared/TreadmillPlay: as regras; Game/TreadmillReferee: o juiz, no servidor; StarterPlayerScripts/TreadmillGames: a
 -- tela). Só para quem está correndo na própria esteira, um de cada vez; errar ou não jogar não tira nada. Tempos em segundos.
--- First: correu tanto sem parar, vem o primeiro; Every: de um começo ao outro. O prêmio é tempo de corrida a mais na barra: Hit = se acertar tudo,
--- repartido pelos acertos, e mais Perfect no "PERFEITO!" (3,5 s a cada 37,5: no máximo uns 9% a mais para quem joga todos)
+-- Vêm sozinhos (First: correu tanto sem parar, vem o primeiro; Every: de um começo ao outro) ou a pessoa escolhe no quadro do lado da esteira, na hora
+-- que quiser. O prêmio é tempo de corrida a mais na barra: Hit = se acertar tudo, repartido pelos acertos, e mais Perfect no "PERFEITO!" (3,5 s a cada
+-- 37,5: no máximo uns 9% a mais para quem joga todos). O escolhido só paga se já passou Every do último que pagou; antes disso vale a diversão e a medalha
 Config.TreadmillPlay = {
 	First = 12, Every = { 35, 40 }, Hit = 3, Perfect = 0.5,
 	Lead = 0.5, Beat = 0.7, Ready = 1, -- o aviso chega antes do "3"; quanto dura cada número; do fim do "1" até a primeira coisa chegar nele
 	Fly = 1.3, Tail = 2.1, -- cada coisa leva Fly do painel até ele; depois da última, o tempo da festa
+	Idle = 9, -- ninguém tocou em nada até aqui: o jogo vai embora
+	Medals = { 0.6, 0.8, 1 }, -- que parte dos acertos dá o bronze, a prata e o ouro (o ouro é o PERFEITO!)
+	-- o quadro: Rate escolhas por segundo; quem está fora da lona tem Wait segundos para subir (a tela dele sobe por ele), a até Near studs dela
+	Pick = { Rate = 2, Wait = 5, Near = 22 },
+	-- o ouro paga uma vez na vida: o primeiro de cada jogo e, com os seis, o grande (e a coroa no quadro)
+	Prize = { Gold = { Decoder = "Raro", Text = "TREAD_GOLD_PRIZE" }, All = { Decoder = "Epico", Text = "TREAD_CROWN_PRIZE" } },
 	-- o juiz: espera Wait depois de cada coisa (a rede), aceita o toque de até Lag atrás (Ahead: o relógio da tela adiantado), Rate toques por
 	-- segundo; fora da esteira por mais que Grace o jogo acaba
 	Wait = 0.8, Lag = 1.2, Ahead = 0.15, Rate = 10, Most = 60, Grace = 0.8,
-	-- PULA!: o toque vale de Early antes de a coisa chegar no pé até Late depois; Cooldown = o pulo inteiro (segurar o botão não adianta)
-	Hop = { Count = 6, Gaps = { 1.2, 1.45, 1.05 }, Early = 0.46, Late = 0.04, Cooldown = 0.72, Things = { "Cone", "Chinelo", "Banana", "Caramelo" } },
-	-- PEGA!: Rows levas em três faixas (Lane studs do meio), uma a cada Gap; a leva é uma nota, uma coxinha ou uma fila de Line moedas (uma a cada
-	-- LineGap); em Bills delas um boleto vem na faixa em que ele estava. Step = quanto a troca de faixa leva para valer
-	Catch = { Rows = 8, Gap = 0.82, Line = 3, LineGap = 0.2, Lines = 4, Bills = 3, Lane = 1.55, Step = 0.08, Quick = 0.06 },
+	-- PULA!: Count coisas, de Pace[1] a Pace[2] segundos entre uma e outra (acelera; Sway = o quanto varia). O toque vale de Early antes de a coisa
+	-- chegar no pé até Late depois; Cooldown = o pulo inteiro (segurar o botão não adianta); Naps = quantas vezes é o caramelo dormindo
+	Hop = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.06, Early = 0.46, Late = 0.04, Cooldown = 0.72, Naps = 2, Things = { "Cone", "Chinelo", "Banana", "Pneu", "Siri" } },
+	-- PEGA!: Rows levas em três faixas (Lane studs do meio), de Pace[1] a Pace[2] entre uma e outra; a leva é uma coisa ou, em Lines delas, uma fila de
+	-- Line moedas (uma a cada LineGap); em Bills delas um boleto vem na faixa em que ele estava. Step = quanto a troca de faixa leva para valer
+	Catch = {
+		Rows = 16, Pace = { 0.96, 0.72 }, Line = 3, LineGap = 0.2, Lines = 6, Bills = 6, Lane = 1.55, Step = 0.08, Quick = 0.06,
+		Things = { "Nota", "Coxinha", "Pastel" },
+	},
+	-- LASER!: Count feixes; o de baixo pula (1), o de cima abaixa (-1). Flips deles, no fim, trocam de altura no caminho (a FlipAt do voo)
+	Laser = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.05, Early = 0.46, Late = 0.05, Cooldown = 0.66, Same = 3, Flips = 2, FlipAt = 0.42 },
+	-- COFRE!: Locks travas, um toque em cada: o ponteiro sai do alto a Speed graus/s (às vezes ao contrário) e vale se ele está a menos de Half graus do
+	-- meio do verde, que fica a Aim graus de onde ele sai. Slack = o perdão de quem toca um tiquinho depois; Gap = até a próxima; Time = o tempo do cofre
+	Safe = {
+		Locks = 5, Speed = { 128, 158, 192, 232, 278 }, Half = { 33, 28, 24, 21, 18 }, Aim = { 262, 322 }, Slack = 0.03, Gap = 1.15, Time = 26, Tail = 5,
+	},
+	-- CHINELADA!: Count guardas e Dogs caramelos saem de Holes bueiros, de Pace[1] a Pace[2] entre um e outro, e ficam de Stay[1] a Stay[2]. A
+	-- chinela que acertou volta em Quick; a que se perdeu, em Lost (martelar não adianta). Rest = o bueiro descansa
+	Slap = {
+		Holes = 6, Count = 12, Dogs = 4, Pace = { 1.24, 0.8 }, Stay = { 1.5, 0.98 }, Rest = 0.45, Quick = 0.2, Lost = 0.6,
+		Things = { "PolBigode", "PolCoxinha", "PolLurdinha", "PolNovato", "PolMagrela" },
+	},
+	-- PILHA!: Count sacolas; cada uma vai e volta Reach studs para cada lado em Period segundos (cada vez mais rápido). Wide = a largura da primeira, Bed =
+	-- a da carroceria; o que fica para fora do andar de baixo cai; a menos de Perfect do meio encaixa inteira, e a partir de Streak seguidas ela
+	-- engorda Grow. Sobrou menos que Least, cai toda
+	Stack = {
+		Count = 12, Wide = 3.2, Bed = 3.8, Reach = 3.6, Period = { 3.1, 1.9 }, Perfect = 0.2, Least = 0.3, Streak = 3, Grow = 0.35, Gap = 0.8, Time = 28, Tail = 3,
+	},
 }
 
 ---------------------------------------------------------------------
@@ -2363,7 +2393,7 @@ Config.FX.Treadmill.Party = {
 -- segundos. RunX = onde ele corre durante o jogo (mais para trás, para ver o que vem); From, Out = de onde a coisa sai (dentro do painel) e até
 -- onde a lona leva; Late = os outros veem o jogo com esse atraso (o toque de quem joga chega antes)
 Config.FX.TreadmillPlay = {
-	RunX = { Hop = 2.5, Catch = 3.4 }, From = -5.4, -- onde ele corre em cada jogo e de onde as coisas saem, no frame da esteira (o -X é o painel)
+	RunX = { Hop = 2.5, Catch = 3.4, Laser = 2.5, Safe = 3.4, Slap = 0.4, Stack = 0.4 }, From = -5.4, -- onde ele corre em cada jogo e de onde as coisas saem, no frame da esteira (o -X é o painel)
 	Out = 5.2, Late = 0.35, Far = 70, LowFar = 35, Pull = 9, PullMax = 17,
 	-- as quicadas no caminho: { até que parte dele, altura }; a primeira é o arco que sai do painel, da altura High
 	High = 2.4, Bounce = { { 0.3, 1 }, { 0.62, 0.85 }, { 0.9, 0.45 } }, Hover = 1.75, Bob = 0.16, Lean = 36, Sway = 42, Spin = 7,
@@ -2384,7 +2414,11 @@ Config.FX.TreadmillPlay = {
 	Word = { Tall = 1.25, Fat = 0.34, Gap = 0.18, Color = { 255, 214, 60 }, Each = 0.05, Pop = 0.24 },
 	Digit = { Tall = 1.25, Fat = 0.38, Space = 0.55, Colors = { { 255, 92, 92 }, { 255, 214, 60 }, { 104, 236, 128 } } },
 	Score = { Tall = 1.3, Fat = 0.36, Gap = 0.26, Color = { 255, 255, 255 } },
-	Lamp = { Color = { 255, 244, 220 }, Range = 14, Bright = 1.2, Over = { Hop = { -1, 6.6, 3 }, Catch = { 1.5, 9, 0 } } }, -- a luz do jogo, em cima da lona (no frame da esteira, do lado da câmera): de noite dá para ver o que vem
+	-- a luz do jogo, em cima da lona (no frame da esteira, do lado da câmera): de noite dá para ver o que vem
+	Lamp = {
+		Color = { 255, 244, 220 }, Range = 14, Bright = 1.2,
+		Over = { Hop = { -1, 6.6, 3 }, Catch = { 1.5, 9, 0 }, Laser = { -1, 6.6, 3 }, Safe = { 1.5, 8.5, 0 }, Slap = { -1, 8, 0 }, Stack = { -2.5, 7, 11 } },
+	},
 	-- a câmera vira macio (Turn s) para um lugar de onde se vê a lona inteira e no fim volta para onde a pessoa estava olhando; mexeu na câmera no
 	-- meio, ela é da pessoa na hora (Let s). Com "menos movimento", nada disso. X e Y (acima da lona) = o centro da tela; graus: Yaw 0 = bem atrás
 	-- dele, Pitch para baixo; a distância é a dela, entre Near e Most (mais longe que Far, ou em primeira pessoa, fica como está). O PULA! é quase de
@@ -2398,15 +2432,125 @@ Config.FX.TreadmillPlay = {
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
 		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6, Board = { -0.4, 6.8, -2.4 } }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { -2.2, 6.2, -3.7 } },
+		-- os quatro novos têm a distância deles (Far), o ponto que não pode ficar atrás da barra (Foot: x, y acima da lona, z) e, com o celular em pé, o
+		-- que muda (Up). Z = o centro da tela para o lado; Fixed = sempre do mesmo lado (o caminhão da PILHA! fica na esquerda dele)
+		Laser = { Yaw = 60, Pitch = -21, Fov = 56, Far = 14.5, X = 0.6, Y = 3.3, Foot = { 2.5, 0, 2.2 }, Board = { -1.2, 7.3, -3.2 }, Up = { Yaw = 24, Pitch = -26, Far = 17, X = 0, Y = 3.6, Board = { -0.4, 8.6, -3.4 } } },
+		Safe = { Yaw = 0, Pitch = -20, Fov = 56, Far = 16, X = -1, Y = 4.6, Foot = { 1, 0, 0 }, Board = { -2.6, 7.6, -2.6, -8.6, -8.6 }, Up = { Far = 17.5, Y = 5.4, Board = { -3, 11.2, -4.4, 0, -3.9 } } },
+		Slap = { Yaw = 0, Pitch = -50, Fov = 56, Far = 17.5, X = -2.2, Y = 0.6, Foot = { 3, -0.8, 6.2 }, Board = { -3.2, 6, -4.4 }, Up = { Far = 30, X = -2.6, Y = 0.6, Board = { -3.4, 7, -4.4 } } },
+		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
 	-- transparente só na tela de quem está jogando, para não tapar a faixa
-	Crowd = { Side = 5, Back = 2.5, Alpha = 0.75 },
-	Tap = { Hold = 0.14, Swipe = 26, Quick = 0.3 }, -- o dedo: quanto espera para virar toque, quantos pixels viram arrasto, o toque rápido na alavanca
-	Stick = { On = 0.55, Off = 0.3, Again = 0.32, Back = 0.45 }, -- a alavanca: vira faixa, solta, repete; Back = puxada para trás tanto tempo, sai
+	Crowd = { Side = 5, Back = 2.5, Alpha = 0.75, Slap = { -9.5, 5.5, -9, 9 }, Stack = { -9, 5, 3, 24 } }, -- nos dois que usam o palco, quem está dentro desta caixa: x de, até; z de, até
+	-- o dedo: quanto espera para virar toque, quantos pixels viram arrasto, o toque rápido na alavanca; Reach = até quantos pixels do bueiro ainda é nele
+	Tap = { Hold = 0.14, Swipe = 26, Quick = 0.3, Reach = 56 },
+	-- a alavanca: vira faixa, solta, repete; Back = puxada para trás tanto tempo, sai (Long: onde "para baixo" também é do jogo)
+	Stick = { On = 0.55, Off = 0.3, Again = 0.32, Back = 0.45, Long = 1.2 },
+	Aim = { 255, 206, 64 }, Head = 2.6, -- CHINELADA!: o anel de quem joga no controle; até que altura do bueiro o dedo ainda acerta a cabeça
 	Tips = 3, TipTime = 4.6, After = 0.6, -- a plaquinha de como joga, nas primeiras vezes; depois do jogo o pulo não tira da esteira por After
 	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 12, Life = 0.45, Speed = 14, Spread = 80, Size = { 0.65, 0 }, Alpha = 0, Color = { 255, 226, 120 }, Glow = 1, Rise = -8, Drag = 2 },
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.45, Speed = 6, Spread = 70, Size = { 0.5, 1.5 }, Alpha = 0.45, Color = { 236, 232, 240 }, Glow = 0.1, Rise = 2, Drag = 4 },
+}
+-- O QUADRO DOS JOGOS, do lado da esteira (contas no Shared/TreadmillMenu; quem desenha e ouve o clique é o TreadmillPicker; modelo QuadroJogos): a placa
+-- com os seis botões, 2 fileiras de 3, e a medalha de cada um. Studs na escala 1: W x H = a placa, Ears = as orelhas em cima dela, Cols e Rows = de um
+-- botão ao outro, Lift = quanto o botão fica acima do meio da fileira (embaixo dele a medalha), R = o raio, Front = quanto ele sai da placa
+Config.FX.TreadmillMenu = {
+	Model = "QuadroJogos",
+	W = 6, H = 4.7, Ears = 1, Cols = 1.92, Rows = 2.16, Lift = 0.16, R = 0.86, Front = 0.34,
+	-- o tamanho na tela de quem corre com a câmera de sempre (Eye: atrás dele, sem mexer): Finger = o botão nunca fica menor que isto no toque (px); Want =
+	-- que parte da altura da tela ele quer ter (no toque, no mouse, no celular em pé), de Px[1] a Px[2]; Gap = a folga até os botões da tela
+	Eye = { X = 0.4, Y = 5.3, Far = 12.5, Pitch = 17, Fov = 70 }, Finger = 44.5, Want = { Touch = 0.125, Mouse = 0.1, Tall = 0.065 }, Px = { 46, 112 }, Gap = 4,
+	-- o lugar: na grama, logo depois do palco (Ring studs do meio dele, que fica em Middle), a mais de Inner da linha de quem corre (as esteiras vão até
+	-- 4,5); quanto mais estreita a tela, mais para longe ele vai (Deep: o normal e, se o dedo pedir, o máximo), e nunca menor que a escala Least. Ground = o chão; Foot = até onde a placa desce
+	Middle = -2.5, Ring = 10.7, Inner = 4.9, Deep = { 14, 20 }, Least = 0.9, Ground = -0.7, Foot = 1.5,
+	-- a placa é deitada para trás Tilt graus, em cima de um poste em pé que passa Back studs atrás do meio dela e desce Pole (o que sobra fica na terra)
+	Tilt = 17, Back = 0.8, Pole = 6.4,
+	-- onde ele fica para quem passa (e para o dono fora da esteira, com o celular em pé)
+	Stand = { X = 0.5, Y = 4.9, Z = 10.4, K = 1, Yaw = -44 },
+	-- com o celular em pé não cabe nada do lado: enquanto ele corre, o quadro dele fica no alto, por cima da cabeça (Head = até onde ela vai), num braço
+	High = { X = 0.5, Head = 6.6, Mast = 6.6, Wide = 0.92 },
+	-- o botão: afunda Dip em Down s, espera Hold e volta em Back passando um pouquinho; o aro fica aceso Glow s
+	Press = { Dip = 0.3, Down = 0.06, Hold = 0.1, Back = 0.22, Over = 0.18, Glow = 0.32 },
+	Hover = { Up = 0.1, Quick = 14 }, -- o mouse (ou o controle) em cima: ele sai um pouco
+	Deny = { Time = 0.32, Side = 0.14, Turns = 3 }, -- o quadro de outra pessoa: o botão balança e não afunda
+	-- o convite: enquanto o dono corre e ainda não escolheu nada nele nesta visita, a cada Every s os botões pulam um depois do outro
+	Wave = { Every = 8, Each = 0.09, Time = 0.34, Up = 0.2 },
+	Rise = 0.45, Sink = 0.3, Deepest = 11, Hoist = 7, -- aparecer e sumir: sobe da grama (do lado) ou desce do céu (no alto)
+	Turn = { Far = 48, Quick = 7 }, -- o quadro do dono olha para a câmera dele, até esta distância
+	Reach = 21, Tap = { Move = 14, Time = 0.45 }, Pad = 4, -- de onde ainda dá para apertar (studs da lona: menos que o Pick.Near do servidor); o que ainda é um toque; o controle escolhe por Pad s
+	Leap = { Base = 0.34, Each = 0.014, High = 3.4 }, -- o pulo dele para a lona: tempo = Base + Each por stud; High = a altura do arco
+	Colors = {
+		Board = { 24, 30, 62 }, Rim = { 255, 200, 60 }, Light = { 255, 244, 220 }, Ring = { 132, 150, 214 },
+		Hop = { 255, 122, 32 }, Catch = { 226, 146, 58 }, Laser = { 255, 216, 48 }, Safe = { 108, 178, 236 }, Slap = { 255, 78, 96 }, Stack = { 58, 168, 84 },
+	},
+}
+-- O cenário dos quatro mini-jogos novos da esteira (contas no Shared/TreadmillSets; peças no TreadmillToys). Studs no frame da esteira, com y = 0 no tampo do
+-- palco; graus; segundos. O que não é da lona sobe do palco em Rise e desce em Sink
+Config.FX.TreadmillSets = {
+	Rise = 0.75, Sink = 0.5,
+	-- LASER!: a altura do feixe de baixo (pula) e do de cima (abaixa), acima da lona; Slide = em que parte do voo ele troca de altura; Half = a distância dos
+	-- pilares ao meio da lona; Thick = a grossura do miolo e do clarão; Zap = quanto ele fica de raio-x
+	Laser = {
+		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.2, Brass = { 236, 176, 58 }, Thick = { 0.16, 0.44 }, Core = { 255, 238, 230 }, Color = { 255, 44, 60 }, Good = { 104, 236, 128 }, Glow = 0.6,
+		Zap = 0.65,
+	},
+	-- COFRE!: X e Y (acima da lona) = o meio da porta; Deep = de quão fundo ele vem; Hinge = a dobradiça; Ring = onde ficam as travas e quanto recolhem;
+	-- Bolts = o ângulo de cada uma; Lamp = a luz delas (raio, frente, tamanho); Track, Wide, Paint = a trilha do verde (raio, largura, frente) e Arc = cada
+	-- pedaço dele; Hand = a frente do ponteiro. Errou ou acertou, ele para (Hold), volta ao alto (Back) e dá um passinho para trás (Wind) antes de sair.
+	-- No fim: o volante gira (Whirl), a porta abre (OpenAt depois da última trava). Piles = quantas travas pedem cada monte, qual é, e o x e o z dele
+	Safe = {
+		X = -2.6, Y = 5.7, Deep = 11, From = 0.15, Hinge = 3.3, Ring = { 3.6, 0.55 }, Bolts = { -120, -60, 0, 60, 120 }, Lamp = { 3.02, 0.36, 0.5 },
+		Track = 2.2, Wide = 0.78, Paint = 0.3, Arc = 6, Hand = 0.46, Nose = { -0.52, 0.4 }, Eye = { 0.62, 0.5, 0.36 },
+		Hold = 0.35, Back = 0.35, Wind = 14, WindTime = 0.3, Show = 0.55, Flash = 0.4, Open = 116, OpenAt = 1.15, OpenTime = 0.5, Whirl = 0.8, Floor = -2.1,
+		Piles = { { 1, "MonteMoeda", -1.25, 0 }, { 3, "MonteNota", -1.35, 1.5 }, { 5, "MonteOuro", -1.35, -1.45 } },
+		Dark = { 70, 78, 102 }, Green = { 70, 214, 104 }, Now = { 186, 255, 150 }, Gold = { 255, 206, 70 }, Red = { 255, 66, 72 },
+	},
+	-- CHINELADA!: Holes = os três bueiros da esquerda dele, da frente para trás (os outros três são o espelho); R = o raio da tampa. Warn = quanto antes ela
+	-- treme; Out, Down = sair e descer; Lid = quanto a tampa abre; High = a altura do busto do guarda e do caramelo, da beirada para cima. Fly = o voo da
+	-- chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
+	Slap = {
+		Many = 6, Holes = { { -6.2, 6.2 }, { -2.6, 6.7 }, { 1.2, 6.2 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
+		High = { 3, 2.7 },
+		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.7, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
+	},
+	-- PILHA!: At = o meio da carroceria; Bed = o pé da primeira sacola; High, Thick, Wide = o tamanho dela; Rope = o comprimento da corda; Clear = a folga da
+	-- sacola pendurada até o topo da pilha; Fall = a queda; Deep = de quão fundo tudo vem; Show = a sacola nova aparece antes de sair; Gone = o que caiu some;
+	-- Sign = o placar pendurado no guindaste (com o celular deitado e em pé), contado do meio da carroceria e da ponta dele
+	Stack = {
+		At = { -2.5, 6.6 }, Bed = 1.55, High = 0.95, Thick = 1.7, Wide = 3.2, Rope = 5.4, Clear = 1.5, Fall = 0.26, Deep = 15, From = 0.1, Show = 0.4, Shine = 0.45, Gone = 1,
+		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 8.6, -2.6, -0.4 }, { 0, 1.8, -0.6 } },
+	},
+	-- o que cada acontecimento faz (os nomes são os do Sets.Cues): Clip = o corpo dele; Sound = o som, o volume e o tom (só quem joga ouve: toque curto e
+	-- baixo, em resposta a ele; nada fica tocando); Rise = quanto o tom sobe a cada acerto seguido; Puff = "Spark" ou "Dust" e quanto dela; Flash = o placar
+	-- pisca "Good" (verde) ou "Bad" (vermelho); Tally = a conta muda
+	Cues = {
+		Laser = {
+			Jump = { Clip = "BeltHop" }, Duck = { Clip = "BeltDuck" },
+			Hit = { Sound = { "Grab_Comum", 0.26, 1 }, Rise = 0.05, Puff = { "Spark", 0.6 }, Flash = "Good", Tally = true },
+			Zap = { Clip = "BeltZap", Sound = { "Hit_PeDeCabra", 0.26, 1.7 }, Puff = { "Spark", 1.2 }, Flash = "Bad", Tally = true },
+		},
+		Safe = {
+			Hit = { Clip = "BeltYes", Sound = { "Hit_PeDeCabra", 0.3, 1.25 }, Rise = 0.08, Puff = { "Spark", 0.9 }, Flash = "Good", Tally = true },
+			Miss = { Clip = "BeltShrug", Sound = { "Hit_TacoMadeira", 0.28, 0.8 }, Puff = { "Dust", 0.8 }, Flash = "Bad", Tally = true },
+			Bolt = { Sound = { "Boing", 0.12, 1.5 } },
+			Burst = { Sound = { "Tchaching", 0.4, 1 }, Puff = { "Spark", 2 } },
+			Moth = { Clip = "BeltShrug", Sound = { "Slip", 0.28, 0.8 }, Puff = { "Dust", 2 } },
+		},
+		Slap = {
+			Throw = { Clip = { "BeltThrowRight", "BeltThrowLeft" } },
+			Hit = { Sound = { "Hit_Chinelo", 0.4, 1 }, Rise = 0.04, Puff = { "Spark", 0.8 }, Flash = "Good", Tally = true },
+			Lost = { Sound = { "Hit_PeDeCabra", 0.12, 1.5 }, Puff = { "Dust", 0.6 } },
+			Dog = { Clip = "BeltShrug", Sound = { "DogBark", 0.24, 1.2 }, Flash = "Bad", Tally = true },
+		},
+		Stack = {
+			Drop = { Clip = "BeltCall" },
+			Hit = { Sound = { "Hit_TacoMadeira", 0.3, 0.75 }, Puff = { "Dust", 1 }, Flash = "Good", Tally = true },
+			Perfect = { Clip = "BeltYes", Sound = { "Grab_Comum", 0.36, 1 }, Rise = 0.07, Puff = { "Spark", 1.2 }, Flash = "Good", Tally = true },
+			Miss = { Clip = "BeltShrug", Sound = { "RivalUi", 0.24, 1 }, Flash = "Bad", Tally = true },
+		},
+	},
+	Late = 0.6, -- o que aconteceu há mais tempo que isso já não toca (o toque do vizinho que chegou atrasado)
+	Loot = { Count = 16, Low = 6, Speed = { 6, 20 }, Rise = { 14, 26 }, Life = 1.6 }, -- o que voa do cofre com as cinco (menos travas, menos coisa)
 }
 -- A máquina de dinheiro na tela (MintFX; contas no Shared/MintLook): uma nota a cada Every s (do nível 1 ao 10), que sai Push studs pela boca (na
 -- parte PushPart do voo), sobe Rise e cai no monte (PileTop de altura) em Fly s, descansa Rest e some em Fade
@@ -3490,6 +3634,19 @@ Config.Models = {
 	ItemTachoOuro = 95014601515924,
 	ItemVideogame = 76462258712967,
 	JanelaLateral = 115291857152022,
+	JogoBueiro = 0,
+	JogoCabecas = 0,
+	JogoCaminhao = 0,
+	JogoCofre = 0,
+	JogoFocinho = 0,
+	JogoGuindaste = 0,
+	JogoLente = 0,
+	JogoPilar = 0,
+	JogoPonteiro = 0,
+	JogoPorta = 0,
+	JogoSacola = 0,
+	JogoTampa = 0,
+	JogoTrava = 0,
 	LadFumaca = 117505563252427,
 	LadMaoLeve = 96148861574074,
 	LadPantufa = 100172629523955,
@@ -3744,6 +3901,7 @@ Config.Models = {
 	PredioObra3 = 129204366299068,
 	PredioObra4 = 127109130822246,
 	PredioObra5 = 131440487530346,
+	QuadroJogos = 0,
 	Quepe = 79380880224621,
 	QuepePerdido = 84452391203576,
 	QuepeZe = 117863066108283,
@@ -4553,6 +4711,7 @@ Config.Analytics = {
 	PlazaGift = "praca_presente", -- Praça do mês: pegou o presente do dia (valor: quantos dias diferentes neste tema; campo: theme)
 	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
 	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
+	Toy = "minijogo", -- jogou um mini-jogo da esteira até o fim (valor: os acertos; campos: jogo, medalha e veio = do quadro ou sozinho)
 	-- o funil do começo (Shared/FunnelRules, Game/Analytics): os passos de quem nunca jogou, na ordem, um por vez, para o painel Funil do Roblox. A ORDEM não muda depois de
 	-- publicada (o save guarda o número do último). Stay = segundos jogados do último passo; Fresh = com menos tempo de jogo que isto, e sem nada feito, é gente nova (s)
 	Funnel = {

@@ -1176,6 +1176,9 @@ for name, start in
 		TreadmillGames = function()
 			TreadmillGames.Start(gui)
 		end,
+		TreadmillPicker = function() -- o quadro dos jogos, do lado da esteira
+			require(script.Parent:WaitForChild("TreadmillPicker")).Start()
+		end,
 		MuseumGame = MuseumGame.Start,
 		CofraoWorld = Cofrao.World,
 		CofraoGame = function()

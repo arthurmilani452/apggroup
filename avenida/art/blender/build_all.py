@@ -168,7 +168,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # ---- as lojas novas (pacote 28): cada uma com o telhado, a fachada, a sala, o balcão, o que se mexe, os dois móveis e os três itens
            "LojaPetShop",
            # e quem atende nelas
-           "AtendentesNovos"]
+           "AtendentesNovos",
+           # os mini-jogos da esteira: o quadro dos seis botões e as coisas do cofre-porco, dos bueiros, do guindaste e do feixe
+           "Minijogos"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Locale = require(ReplicatedStorage.Shared.Locale)
+local TreadmillPlay = require(ReplicatedStorage.Shared.TreadmillPlay)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 
 local Data = {}
@@ -109,6 +110,9 @@ local function defaultData()
 		Gfx = { Key = "", Level = 0, Times = 0, Hand = false },
 		-- os veículos da corrida (RideRules): as taças ganhas (o que abriu sai delas), qual ele usa ("" = nunca escolheu; "Skate") e quais já viu na garagem
 		Rides = { Cups = 0, Using = "", Seen = {} },
+		-- os seis mini-jogos da esteira (TreadmillPlay): o recorde de cada um (Best[jogo]) e os ouros que já deram o prêmio, uma vez na vida (Gold[jogo] = 1;
+		-- Gold.All = o dos seis). Não estão aqui os que ele ainda não jogou; o TreadmillPlay.Clean conserta o que vier estragado
+		Toys = { Best = {}, Gold = {} },
 	}
 end
 
@@ -128,6 +132,7 @@ end
 
 local function reconcile(data: any)
 	fill(data, defaultData())
+	data.Toys = TreadmillPlay.Clean(data.Toys)
 	TreadmillRules.Migrate(data) -- D-1: o Speed antigo vira níveis da esteira (só com Speed > 0; rodar de novo não muda nada)
 	return data
 end

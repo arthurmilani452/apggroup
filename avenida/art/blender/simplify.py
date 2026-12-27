@@ -96,6 +96,7 @@ DISTANCE = {"MesaEscavacao": 15} | DISTANCE | {name: 15 for name in (
     "BanheiraPet", "CasinhasPet", "RackPranchas", "AraraBoias", "EstanteFosseis", "ParedeTenis", "ProvadorTenis", "PianoVelho", "CristaleiraVelha",
     "CofreMoedas", "MaquinaMoedas")}
 # ---- fim das seis lojas novas
+DISTANCE |= {"QuadroJogos": None, "Jogo": None}  # os mini-jogos da esteira (Minijogos.py): a câmera deles chega de pertinho; já nascem leves
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

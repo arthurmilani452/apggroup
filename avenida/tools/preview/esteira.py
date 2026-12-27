@@ -3,9 +3,12 @@
 Fotos de estudo dos mini-jogos da esteira (Config.TreadmillPlay): a base da prévia, com o corredor, o que vem pela lona, as letras e a câmera.
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
-    python3 avenida/tools/preview/esteira.py mapa.json <pasta> <jogo:semente:segundo[:nada][:en][:e7]> ...   (e7 = no modelo Esteira7)
-        [--tamanho=960x540] [--celular=844x390] [--hora=14.5] [--base=1] [--longe=12.5] [--lado=1] [--yaw= --pitch= --fov=]
-        (jogo = Hop, Catch ou Run: só correndo; --celular = a tela de toque, em pixels: a barra e o dinheiro cobrem mais dela e a câmera desce)
+    python3 avenida/tools/preview/esteira.py mapa.json <pasta> <jogo:semente:segundo[:nada|:misto][:en][:e7]> ...   (e7 = no modelo Esteira7)
+        [--tamanho=960x540] [--celular=844x390] [--hora=14.5] [--base=1] [--longe=12.5] [--lado=1] [--yaw= --pitch= --fov=] [--alvo=x,y,z]
+        [--medalhas=3,2,1,0,0,3] [--de-fora]
+        (jogo = Hop, Catch, Laser, Safe, Slap, Stack ou Run: só correndo; misto = errando de vez em quando; --celular = a tela de toque, em pixels: a
+        barra e o dinheiro cobrem mais dela e a câmera desce; Run mostra o quadro dos jogos, com a câmera de sempre atrás dele e as --medalhas, ou, com
+        --de-fora, no lugar em que os outros veem)
 
 É ESTUDO DE COMPOSIÇÃO: o boneco é de peças redondas e a luz é a da prévia. As contas são as do jogo (esteira.luau lê o TreadmillPlay, o
 TreadmillToys e o Config; as poses são as do BeltClips). A câmera é a do jogo (Play.View). A prova é no Roblox.
@@ -13,6 +16,7 @@ TreadmillToys e o Config; as poses são as do BeltClips). A câmera é a do jogo
 import json
 import math
 import os
+import random
 import subprocess
 import sys
 import tempfile
@@ -60,6 +64,104 @@ def pieces(cf, rows, k=1.0):
         at = mul(cf, place(x * k, y * k, z * k, rx, ry, rz))
         shape = SHAPES[p["Shape"]]
         out.append(part(shape, at, size, hexed(p["Color"]), "Neon" if p.get("Neon") else "SmoothPlastic", radius=0.03 if shape == 5 else 0))
+    return out
+
+
+def grown(cf, rows, k):
+    """As peças de um modelo esticado em cada eixo dele (o TreadmillParts.Stretch)."""
+    out = []
+    for p in rows:
+        x, y, z, rx, ry, rz = p["At"]
+        own = place(0, 0, 0, rx, ry, rz)
+        size = [v * math.sqrt(sum((own[3 + 3 * j + i] * k[j]) ** 2 for j in range(3))) for i, v in enumerate(p["Size"])]
+        shape = SHAPES[p["Shape"]]
+        out.append(part(shape, mul(cf, place(x * k[0], y * k[1], z * k[2], rx, ry, rz)), size, hexed(p["Color"]), "Neon" if p.get("Neon") else "SmoothPlastic", radius=0.05 if shape == 5 else 0))
+    return out
+
+
+def node(row, cf, swaps):
+    """Uma coisa do cenário dos quatro jogos novos: o modelo, se o .fbx já existe, ou as nossas peças. Devolve as peças."""
+    k = [v * row["scale"] for v in (row.get("stretch") or (1, 1, 1))]
+    name = row.get("model")
+    if name and os.path.exists(os.path.join(AVENIDA, "art", "blender", "out", name + ".fbx")):
+        base = row["base"]
+        swaps.append(dict(name=name, model="Jogo/%d" % len(swaps), pos=mul(cf, place(0, row["lift"] * k[1], 0))[:3], rot=cf[3:], yaw=0, scale=[v * base for v in k], colors={},
+                          alphas={other: 1 for other in ONLY.get(name, ()) if other != row.get("only")}, moves=[]))
+        return []
+    out = grown(cf, row["pieces"], k)
+    if row.get("alpha"):
+        for p in out:
+            p[18] = row["alpha"]
+    return out
+
+
+ONLY = dict(JogoCabecas=("Bigode", "Coxinha", "Lurdinha", "Novato", "Magrela", "Caramelo"), JogoSacola=("Verde", "Clara"))  # os rótulos de cada um no modelo que traz vários
+SPARK = dict(Spark=("FFE278", 0.5, 14, 0.45, 12, 2, True), Dust=("ECE8F0", 1.4, 6, 0.45, 7, 4, False))  # cor, tamanho, velocidade, vida, quantas, arrasto, acesa
+
+
+MENU = ("Hop", "Catch", "Laser", "Safe", "Slap", "Stack")
+
+
+def menu(row, frame, swaps):
+    """O quadro dos jogos (o TreadmillPicker): o modelo com um aro por botão, na cor da medalha, ou a placa em blocos. Devolve as peças."""
+    p, k = row["place"], row["place"]["K"]
+    cf = mul(frame, place(p["X"], p["Y"], p["Z"], p["Tilt"], p["Yaw"], 0))
+    if not os.path.exists(os.path.join(AVENIDA, "art", "blender", "out", row["model"] + ".fbx")):
+        out = grown(cf, row["rows"], (k, k, k))
+        for key in row["keys"]:
+            x, y, z, rx, ry, rz = key["thing"]["at"]
+            out += node(dict(key["thing"], scale=key["thing"]["scale"] * k), mul(cf, place(x * k, y * k, z * k, rx, ry, rz)), swaps)
+        return out
+    labels = ["Quadro", "Claro", *MENU, "MolduraLado", "MolduraAlta", "Aro", "AroMedalha", "Coroa"]
+
+    def one(keep, at, colors=None):
+        swaps.append(dict(name=row["model"], model="Jogo/%d" % len(swaps), pos=at[:3], rot=cf[3:], yaw=0, scale=k, colors=colors or {}, alphas={v: 1 for v in labels if v not in keep}, moves=[]))
+    one(["Quadro", "Claro", *MENU, "MolduraAlta" if p["High"] else "MolduraLado"] + (["Coroa"] if row["crown"] else []), cf)
+    first = row["keys"][0]
+    for key in row["keys"]:
+        ring = "AroMedalha" if key["medal"] else "Aro"
+        one([ring], mul(cf, place((key["x"] - first["x"]) * k, (key["y"] - first["y"]) * k, 0)), {ring: hexed(key["color"])})
+    return []
+
+
+def puffs(cue, frame):
+    """As faíscas ou a poeira do acontecimento (o FX.Puff), sorteadas do mesmo jeito em todos os quadros."""
+    kind, share = cue["puff"]
+    color, size, speed, life, count, drag, glow = SPARK[kind]
+    out, rng = [], random.Random(int(cue["seed"] * 1000))
+    for _ in range(math.ceil(count * share)):
+        a, b, v, own = rng.uniform(0, 2 * math.pi), math.radians(rng.uniform(0, 75)), rng.uniform(speed * 0.4, speed), rng.uniform(life * 0.6, life)
+        if cue["age"] >= own:
+            continue
+        far, u = v * (1 - math.exp(-drag * cue["age"])) / drag, cue["age"] / own
+        at = [cue["at"][0] + far * math.sin(b) * math.cos(a), cue["at"][1] + far * math.cos(b), cue["at"][2] + far * math.sin(b) * math.sin(a)]
+        out.append(dict(at=mul(frame, place(*at))[:3], size=size * (1 - u if glow else 0.4 + 0.6 * u) * (1.5 if glow else 1), color=color, alpha=(1 - u) * (1 if glow else 0.5), glow=glow))
+    return out
+
+
+def tossed(cue, frame, toys, swaps):
+    """O que a tela joga no ar: a trava que espirra e o ouro que voa do cofre (o FX.Toss: cai, dá um pulinho e some)."""
+    out, rng = [], random.Random(int(cue["seed"] * 1000) + len(cue["key"]))
+    many = {"Bolt": 1, "Burst": math.ceil(16 * cue["n"] / 5)}.get(cue["what"], 0)
+    for i in range(many):
+        a, fast = rng.uniform(-1.1, 1.1), rng.uniform(6, 20)
+        v = [rng.uniform(5, 11), rng.uniform(8, 16), -cue["at"][2] * 2.4] if cue["what"] == "Bolt" else [fast * math.cos(a), rng.uniform(14, 26), fast * math.sin(a)]
+        at = list(cue["at"]) if cue["what"] == "Bolt" else [cue["at"][0], cue["at"][1] + rng.uniform(-1, 1), rng.uniform(-1.4, 1.4)]
+        spin, life, floor = [rng.uniform(-9, 9) for _ in range(3)], (1.2 if cue["what"] == "Bolt" else 1.6), 0.3
+        if cue["age"] >= life:
+            continue
+        t, turned = 0, 0
+        while t < cue["age"]:
+            dt = min(1 / 60, cue["age"] - t)
+            t += dt
+            v[1] -= 70 * dt
+            at = [p + q * dt for p, q in zip(at, v)]
+            if at[1] < floor:
+                at[1], v, spin = floor, [v[0] * 0.4, abs(v[1]) * 0.35, v[2] * 0.4], [s * 0.4 for s in spin]
+            turned += dt
+        name = "JogoTrava" if cue["what"] == "Bolt" else ("Moeda", "Nota", "Moeda")[(i + 1) % 3]
+        toy = toys[name]
+        out += node(dict(toy, scale=1 if cue["what"] == "Bolt" else 0.8), mul(frame, place(*at, *(math.degrees(s * turned) for s in spin))), swaps)
     return out
 
 
@@ -128,8 +230,8 @@ def main(args):
     for a in asks:
         bits = a.split(":")
         belt_name = next(("Esteira" + b[1:] for b in bits[3:] if b[0] == "e" and b[1:].isdigit()), mat["name"])
-        parsed.append(dict(kind="Hop" if bits[0] == "Run" else bits[0], run=bits[0] == "Run", seed=int(bits[1]), t=float(bits[2]), play="nada" if "nada" in bits else "certo", lang="en" if "en" in bits else "pt", look=side, far=far, screen=screen,
-                           esteira=belt_name))
+        parsed.append(dict(kind="Hop" if bits[0] == "Run" else bits[0], run=bits[0] == "Run", seed=int(bits[1]), t=float(bits[2]), play=next((b for b in bits if b in ("nada", "misto")), "certo"), lang="en" if "en" in bits else "pt", look=side, far=far, screen=screen,
+                           esteira=belt_name, limbs=sizes, medals=[int(v) for v in options["--medalhas"].split(",")] if options.get("--medalhas") else None, stand="--de-fora" in options))
     with tempfile.TemporaryDirectory() as tmp:
         answer = lune("esteira", parsed, tmp)
         V, P, belt = answer["fixos"]["V"], answer["fixos"]["P"], answer["fixos"]["Belt"]
@@ -147,19 +249,32 @@ def main(args):
             missed = [h for h in hits if h["result"] == "Miss" and h["thing"] in ("Cone", "Chinelo", "Banana", "Caramelo", "Boleto") and 0 <= ask["t"] - h["at"] < 0.95]
             if missed:
                 pose.update(clip="BeltTrip", t=ask["t"] - missed[-1]["at"])
-            if ask["t"] > row["last"] + 0.35 and row["perfect"]:
-                pose.update(clip="Escaped", t=min(1.3, ask["t"] - row["last"] - 0.35))
+            if row.get("clip") and not ask["run"]:
+                pose.update(clip=row["clip"]["name"], t=row["clip"]["t"])
+            if row.get("over") is not None and row["perfect"]:
+                pose.update(clip="Escaped", t=min(1.3, row["over"]))
             poses.append(pose)
         rows = []
         for a, ask, row, posed in zip(asks, parsed, answer["quadros"], lune("poses", poses, tmp)):
-            parts, swaps = [], [dict(name=ask["esteira"], model="Jogo/Esteira", pos=mat["pos"], rot=frame[3:], yaw=0, scale=1, colors={}, alphas={}, moves=[])]
+            parts, smoke, swaps = [], [], [dict(name=ask["esteira"], model="Jogo/Esteira", pos=mat["pos"], rot=frame[3:], yaw=0, scale=1, colors={}, alphas={}, moves=[])]
             top = belt["Top"]
             run = 0.4 if ask["run"] else row["runX"]
             z = 0 if ask["run"] else row["lane"] * P["Catch"]["Lane"]
             root = mul(frame, place(run, top + HIP, z, 0, 90))  # de frente para o painel (-X)
-            rows_, _torso = body({"who": "Robber", "bare": True}, root, posed["parts"], sizes)
-            parts += rows_
-            if not ask["run"]:
+            if row.get("bones"):  # o raio-x do LASER!
+                for limb, bones in row["bones"].items():
+                    parts += pieces(mul(root, posed["parts"][limb]), bones)
+            else:
+                parts += body({"who": "Robber", "bare": True}, root, posed["parts"], sizes)[0]
+            for one in row.get("nodes") or []:
+                parts += node(one, mul(mul(root, posed["parts"]["RightHand"]) if one.get("hand") else frame, around(one["at"])), swaps)
+            if row.get("menu"):
+                parts += menu(row["menu"], frame, swaps)
+            for cue in row.get("cues") or []:
+                if cue.get("puff"):
+                    smoke += puffs(cue, frame)
+                parts += tossed(cue, frame, answer["fixos"]["Toys"], swaps)
+            if not ask["run"] and not row.get("nodes"):
                 for thing in row["things"]:
                     x, y, tz, rx, ry, rz = thing["at"]
                     cf, k, lift, age = mul(frame, place(x, top + y, tz, rx, ry, rz)), 1, thing.get("lift") or 0, thing.get("missed")
@@ -186,31 +301,36 @@ def main(args):
                     for lane in (-1, 0, 1):
                         on = lane == row["lane"]
                         parts.append(part(5, mul(frame, place((S["X0"] + S["X1"]) / 2, top + 0.03, lane * P["Catch"]["Lane"])), (S["X1"] - S["X0"], 0.04, S["Width"]), hexed(S["Color"]), "Neon", S["On"] if on else S["Off"], 0, 0.02))
-            view = dict(Yaw=64 * side, Pitch=-15, Fov=70, Far=far, X=run, Y=HIP + 1.5) if ask["run"] else row["view"]
+            view = dict(Yaw=0, Pitch=-17, Fov=70, Far=far, X=run, Y=5.3 - top) if ask["run"] else row["view"]
+            if options.get("--alvo"):
+                view = dict(view, **dict(zip("XYZ", (float(v) for v in options["--alvo"].split(",")))), Far=far)
             yaw, pitch, fov = float(options.get("--yaw") or view["Yaw"]), float(options.get("--pitch") or view["Pitch"]), float(options.get("--fov") or view["Fov"])
             ry, rp, dist = math.radians(yaw), math.radians(-pitch), view["Far"]
             back = (math.cos(rp) * math.cos(ry), math.sin(rp), math.cos(rp) * math.sin(ry))
-            focus = (view["X"], top + view["Y"], 0)
+            focus = (view["X"], top + view["Y"], view.get("Z") or 0)
             pos, look = (mul(frame, place(*(f + b * k for f, b in zip(focus, back))))[:3] for k in (dist, 0))
             lights = []
             if not ask["run"]:  # o placar no poste, de frente para a câmera, e a luz do jogo em cima da lona
                 board, B, L = row["board"], V["Board"], V["Lamp"]
                 k = board["k"]
-                P0, (x0, y0, stem), X = B["Post"], board["at"], [mul(frame, place(*axis))[:3] for axis in ((0, 0, 0), (1, 0, 0))]
-                foot, bend, here = (mul(frame, place(x, top + y, z))[:3] for x, y, z in ((stem, -0.2, -P0[0] * side), (stem, y0 - 0.6, -P0[0] * side), (x0, y0, 0)))
+                P0, X = B["Post"], [mul(frame, place(*axis))[:3] for axis in ((0, 0, 0), (1, 0, 0))]
+                here = mul(frame, place(*board["at"][:3]))[:3]
                 parts += pieces(looking(here, pos), board["plate"], k)
                 parts += pieces(looking(here, pos), board["bulbs"], k)
                 for sign in board["texts"]:
                     parts += text(looking(here, pos), sign, board, k)
-                behind = mul(looking(here, pos), place(0, 0, -0.45 * k))[:3]
-                for low, high_, up in ((foot, bend, [v - u for u, v in zip(*X)]), (bend, behind, (0, 1, 0))):
-                    pipe = mul(looking([(p + q) / 2 for p, q in zip(low, high_)], high_, up), place(0, 0, 0, 0, 90))
-                    parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), P0[1], P0[1]), hexed(B["Frame"]), "SmoothPlastic", 0))
-                parts.append(part(SHAPES["Ball"], place(*bend), [P0[1] * 1.25] * 3, hexed(B["Frame"]), "SmoothPlastic", 0))
+                if board["stem"]:  # no poste; sem ele, pendurado no guindaste
+                    stem, y0, sz = board["at"][3], board["at"][1], board.get("stemZ")
+                    foot, bend = (mul(frame, place(stem, y, -P0[0] * side if sz is None else sz))[:3] for y in (top - 0.2 if sz is None else 0, y0 - 0.6))
+                    behind = mul(looking(here, pos), place(0, 0, -0.45 * k))[:3]
+                    for low, high_, up in ((foot, bend, [v - u for u, v in zip(*X)]), (bend, behind, (0, 1, 0))):
+                        pipe = mul(looking([(p + q) / 2 for p, q in zip(low, high_)], high_, up), place(0, 0, 0, 0, 90))
+                        parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), P0[1], P0[1]), hexed(B["Frame"]), "SmoothPlastic", 0))
+                    parts.append(part(SHAPES["Ball"], place(*bend), [P0[1] * 1.25] * 3, hexed(B["Frame"]), "SmoothPlastic", 0))
                 if "--sem-luz" not in options:
                     over = L["Over"][ask["kind"]]
                     lights.append([*mul(frame, place(over[0], over[1], over[2] * side))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
-            rows.append(dict(name=a.replace(":", "_"), pos=pos, look=look, fov=fov, roll=0, parts=parts, swaps=swaps, lights=lights, cones=[], spots=[]))
+            rows.append(dict(name=a.replace(":", "_"), pos=pos, look=look, fov=fov, roll=0, parts=parts, swaps=swaps, lights=lights, cones=[], spots=[], puffs=smoke))
         cut, path = os.path.join(tmp, "mapa.json"), os.path.join(tmp, "quadros.json")
         with open(cut, "w", encoding="utf-8") as f:
             json.dump(data, f)
