@@ -3432,6 +3432,7 @@ Config.Models = {
 	PosteTorto = 85347194462367,
 	PovDJ = 0,
 	PovExecutivo = 0,
+	PovJardineiro = 0,
 	PovSurfista = 0,
 	PovVendedor = 0,
 	PredioFinanceiro1 = 121942802253383,
@@ -4111,11 +4112,11 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Jardineiro", Name = "Seu Zé", Model = "PedJardineiro", Zones = { 1, 5 }, Scale = { 0.97, 1.06 }, Head = 1,
-			Colors = { Skin = { 198, 144, 102 }, Shirt = { 244, 120, 84 }, Pants = { 54, 100, 176 }, Shoes = { 84, 150, 80 }, Sole = { 60, 110, 62 } },
-			Wear = { Torso = { "Barriga", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Shin = { "Canela", "Shoes" }, Mouth = { "BocaMeia" } },
+			Id = "Jardineiro", Name = "Seu Chico", Model = "PovJardineiro", Zones = { 1, 5 }, Scale = { 0.97, 1.06 }, Head = 1, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 198, 144, 102 }, Shirt = { 244, 120, 84 }, Pants = { 54, 100, 176 }, Gloves = { 246, 214, 142 }, Shoes = { 84, 150, 80 }, Sole = { 60, 110, 62 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Hand = { "Mao", "Gloves" }, Shin = { "Canela", "Shoes" }, Mouth = {} },
 			Extras = {
-				{ "HeadChapeu", "Cylinder", { 0.12, 2.1, 2.1 }, { 0, 0.45, 0 }, { 196, 214, 104 } }, { "HeadChapeu", "Cylinder", { 0.5, 1.3, 1.3 }, { 0, 0.72, 0 }, { 196, 214, 104 } },
+				{ "HeadChapeu", "Cylinder", { 0.12, 2.1, 2.1 }, { 0, 0.45, 0.15 }, { 240, 200, 104 }, { 25, 0, 0 } }, { "HeadChapeu", "Cylinder", { 0.5, 1.3, 1.3 }, { 0, 0.72, 0.26 }, { 240, 200, 104 }, { 25, 0, 0 } },
 				{ "HandRRegador", "Cylinder", { 0.7, 0.7, 0.7 }, { 0, -0.55, 0 }, { 255, 190, 40 } }, { "TorsoVaso", "Cylinder", { 0.7, 0.9, 0.9 }, { -1.3, -0.2, -0.85 }, { 204, 96, 56 } },
 				{ "TorsoFolha", "Block", { 0.4, 1.9, 0.15 }, { -1.3, 1, -0.85 }, { 46, 148, 78 } },
 			},

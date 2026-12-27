@@ -3,6 +3,7 @@
   PovVendedor     Seu Tião, do picolé: a barba branca em cachos com a boca no meio, o boné de gomo com o pano na nuca, o isopor com os picolés espetados na tampa
   PovExecutivo    Norberto, atrasado: a mecha por cima da careca, a olheira, a gravata comprida e torta, o copo de café e a maleta cuspindo papel
   PovDJ           DJ Nati: as tranças que saem do alto como uma fonte, de conta acesa na ponta, o óculos de aro aceso, a jaqueta fofa e a caixa de som de tubo no ombro
+  PovJardineiro   Seu Chico: o chapéu de palha furado jogado para trás, o bigodão, o capim na boca, o macacão com a ferramenta no bolso, o regador e a espada-de-são-jorge
   PovSurfista     Kauã: o cabelo de mechas queimadas de sol, o creme azul no nariz, a bermuda de flor, a mão que só sabe fazer "boa onda" e a prancha
 
 O corpo é o de todo mundo (PedCorpo, pintado com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada uma; o rótulo diz o
@@ -21,7 +22,7 @@ import Ladroes  # noqa: E402
 import lowpoly as lp  # noqa: E402
 from Ladroes import GOLD, MOUTH, TEETH, eye, lid, stripe, wink  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
-from Pedestres import ARM, FORE, HEAD_Y, HIPS, SHORTS, SKULL, TORSO, Loft, add_open, around, brim, face, fringe, oval, patch, power, shell, skull, smile, wrap  # noqa: E402
+from Pedestres import ARM, BELLY, FORE, HEAD_Y, HIPS, LEG, SHORTS, SKULL, TORSO, Loft, add_open, around, band, brim, face, fringe, oval, patch, power, shell, skull, smile, wrap  # noqa: E402
 from SegurancasLoja import Gente  # noqa: E402
 
 RUA_TRIS = 1450  # o que é só de cada um: são 12 de uma vez na tela
@@ -603,8 +604,98 @@ def dj():
 
 
 # ---------------------------------------------------------------------------
+# Seu Chico
+# ---------------------------------------------------------------------------
 
-MAKERS = {"PovSurfista": surfista, "PovVendedor": vendedor, "PovExecutivo": executivo, "PovDJ": dj}
+def jardineiro():
+    m, who = Gente("PovJardineiro", RUA_TRIS), Medida("Jardineiro")
+    skin, gray, straw, ribbon, blush = lp.rgb(194, 139, 97), lp.rgb(214, 210, 208), lp.rgb(240, 200, 104), lp.rgb(122, 54, 40), lp.rgb(222, 112, 84)
+    denim, pocket, brass, steel, coral = lp.rgb(54, 100, 176), lp.rgb(38, 74, 138), lp.rgb(255, 206, 70), lp.rgb(176, 186, 196), lp.rgb(248, 126, 90)
+    clay, leaf, edge, can, red, petal, grass = lp.rgb(204, 96, 56), lp.rgb(46, 148, 78), lp.rgb(236, 226, 112), lp.rgb(255, 190, 40), lp.rgb(236, 90, 60), lp.rgb(255, 128, 176), lp.rgb(150, 200, 72)
+    y, t = HEAD_Y, who.tall
+    # o chapéu de palha jogado para trás: a copa amassada, a aba desfiada, a fita, a flor e o furo de onde sai o cabelo
+    hat = Matrix.Translation(Vector((0, y + 0.38, 0.18))) @ Matrix.Rotation(math.radians(27), 4, "X")
+    crown = [(-0.06, 0.79), (0.26, 0.77), (0.5, 0.58)]
+
+    def on_hat(turn, h, g=0.0):
+        r = Ladroes.curve(crown, h) + g
+        return hat @ Vector((r * math.sin(math.radians(turn)), h, -0.95 * r * math.cos(math.radians(turn))))
+    painted(m, [[on_hat(30 * k, h) for k in range(12)] for h, _ in crown], (None, hat @ Vector((0, 0.56, 0))), lambda j, k: ("HeadChapeu", straw), tuple(hat @ Vector((0, 0.2, 0))))
+
+    def rim(k, r, h):
+        a = 2 * math.pi * k / 12
+        return hat @ Vector((r * math.sin(a), h + 0.05 * math.sin(3 * a + 0.6), -0.95 * r * math.cos(a)))
+    painted(m, [[rim(k, *spot(k)) for k in range(12)] for spot in (lambda k: (0.76, 0.04), lambda k: ((1.2, 1.17, 1.22, 1.03, 1.19, 1.22, 1.18, 1.21, 1.05, 1.2, 1.17, 1.22)[k], 0.0), lambda k: (0.76, -0.06))], (None, None), lambda j, k: ("HeadChapeu", straw), tuple(hat @ Vector((0, 0, 0))))
+    painted(m, [[on_hat(30 * k, h, 0.03) for k in range(12)] for h in (0.03, 0.2)], (None, None), lambda j, k: ("HeadFita", ribbon), tuple(hat @ Vector((0, 0.1, 0))))
+
+    def near(turn, up):
+        return lambda a, b, g=0.0: on_hat(turn + 80 * a, up + b, g)
+    mid = tuple(hat @ Vector((0, 0.2, 0)))
+    patch(m, "HeadFita", ribbon, [(-0.22, 0.0), (-0.11, 0.05), (-0.07, 0.15), (0.05, 0.09), (0.21, 0.11), (0.14, -0.01), (0.18, -0.1), (0.02, -0.07), (-0.12, -0.13)], 0.02, where=near(38, 0.4), rings=1, edge=0.005, middle=mid)
+    for a, lean, up, ahead in ((-9, -0.16, 0.22, 0.02), (0, 0.06, 0.3, -0.08), (9, 0.26, 0.15, -0.12)):
+        root = on_hat(38 + a, 0.4, -0.06)
+        strand(m, "HeadCabelo", gray, [root, root + Vector((0.08 + lean * 0.35, up * 0.85, ahead * 0.3)), root + Vector((0.1 + lean, up, ahead))], [0.065, 0.075], 0.7, mid, 4)
+    flower(m, "HeadFlor", petal, near(-46, 0.13), 0.2, mid, lift=0.1)
+    puff(m, "HeadChapeu", straw, on_hat(-46, 0.13, 0.09), 0.075, on_hat(-46, 0.13, 1) - on_hat(-46, 0.13), n=5)
+    # o cabelo que sobra dos lados e na testa, a sobrancelha de moita e o bigodão de ponta virada
+    fringe(m, "HeadCabelo", gray, (90, 90, 92, 110, 114), 60, 8, sides=(66, 294), grow=(0.03, 0.1, -0.02))
+    for a, b in ((-18, -30), (14, 4)):
+        strand(m, "HeadCabelo", gray, [skull(a, 30, 0.02), skull((a + b) / 2, 43, 0.09), skull(b, 55, 0.05)], [0.13, 0.1], 0.6, None, 5)
+    for s in (-1, 1):
+        w, h = 0.185, 0.21
+        on = eye(m, s * 0.225, 0.13, w, h, 0.16, (s * 0.2 - 0.03, 0.115, 0.08, 0.098), n=9)
+        if s > 0:
+            wink(m, skin, s * 0.225, 0.13, w, h, on)
+        strand(m, "HeadCabelo", gray, [face(s * a, b, 0.055) for a, b in ((0.07, 0.47), (0.23, 0.51), (0.41, 0.44), (0.56, 0.26))], [0.065, 0.095, 0.08], 0.8, (0, y, 0), 5)
+        patch(m, "HeadNariz", blush, oval(s * 0.5, -0.12, 0.12, 0.1, 7), 0.02, rings=1, edge=-0.01)
+        strand(m, "HeadCabelo", gray, [face(s * 0.01, -0.25, 0.1), face(s * 0.2, -0.27, 0.17), face(s * 0.42, -0.38, 0.14), Vector((s * 0.68, y - 0.4, -0.54)), Vector((s * 0.86, y - 0.27, -0.5)), Vector((s * 0.88, y - 0.08, -0.5))], [0.1, 0.15, 0.14, 0.11, 0.07], 0.85, (0, y, 0), 6)
+    nose = face(0, -0.08)
+    m.sphere("HeadNariz", blush, 0.2, (0, nose.y, nose.z - 0.09), scale=(1.1, 0.95, 0.9), segments=7, rings=5)
+    patch(m, "HeadBoca", MOUTH, smile(0, -0.52, 0.22, 0.03, 0.15, 8), 0.06, rings=1, edge=-0.005)
+    patch(m, "HeadDente", TEETH, [(-0.16, -0.5), (0, -0.52), (0.16, -0.5), (0.12, -0.57), (0, -0.59), (-0.12, -0.57)], 0.08, rings=1, edge=0.045)
+    stalk = [face(-0.12, -0.55, 0.06), Vector((-0.34, y - 0.6, -0.98)), Vector((-0.58, y - 0.5, -1.16))]
+    m.sweep("HeadCapim", grass, stalk, 0.024, segments=3)
+    strand(m, "HeadCapim", grass, [stalk[2], stalk[2] + Vector((-0.09, 0.05, -0.05)), stalk[2] + Vector((-0.24, 0.17, -0.1))], [0.03, 0.065], 0.8, (0, y - 0.5, -0.4), 4)
+    # o macacão: o peito, a cintura, a alça com o botão de latão e o bolso cheio de ferramenta
+    belly = who.loft(BELLY)
+    wrap(m, "TorsoMacacao", denim, belly, (-42, 42), [a * t for a in (2.05, 2.26, 2.58, 2.95, 3.06)], 0.06, cols=5)
+    band(m, "TorsoMacacao", denim, belly, (2.05 * t, 2.5 * t), 0.045, 9, (36, 324), 2, middle=(0, 2.3 * t, 0))
+
+    def bib(a, b, g=0.0):
+        return belly.point(a, b * t, g + 0.06)
+    for s in (-1, 1):
+        m.sweep("TorsoMacacao", denim, [bib(s * 33, 2.96, 0.0), bib(s * 36, 3.24, 0.01), who.at(s * 0.46, 3.48, 0.02), belly.point(180 - s * 32, 3.2 * t, 0.04), belly.point(180 - s * 22, 2.44 * t, 0.03)], 0.085, segments=4)
+        puff(m, "TorsoBotao", brass, bib(s * 33, 2.93, 0.02), 0.1, bib(s * 33, 2.93, 1) - bib(s * 33, 2.93), (1, 1, 0.8), n=5)
+    middle = (0, 2.6 * t, 0.4)
+    m.sweep("TorsoFerro", steel, [bib(-9, 2.6, 0.02), bib(-9, 2.98, 0.08)], 0.035, segments=3)  # o ancinho de mão
+    for k in (-1, 0, 1):
+        strand(m, "TorsoFerro", steel, [bib(-9, 2.94, 0.08), bib(-9 + 10 * k, 3.08, 0.1), bib(-9 + 10 * k, 3.2, 0.22)], [0.035, 0.045], 0.8, middle, 3)
+    m.sweep("TorsoVaso", clay, [bib(9, 2.6, 0.01), bib(10, 2.92, 0.07)], 0.05, segments=4)  # o cabo da pazinha
+    puff(m, "TorsoVaso", clay, bib(10, 2.93, 0.07), 0.095, (0.1, 1, 0), n=6)
+    wrap(m, "TorsoBolso", pocket, belly, lambda v: (-17 - 3 * v, 17 + 3 * v), (2.42 * t, 2.8 * t), 0.15, cols=4, rows=1)
+    leg = who.loft(LEG)
+    patch(m, "LegRRemendo", coral, [(-26, 1.62), (24, 1.66), (30, 1.36), (-20, 1.32)], 0.04, where=lambda a, b, g=0.0: leg.point(a, b * t, g), rings=1, edge=0.005, middle=tuple(who.at(0.37, 1.5, 0)))
+    # o vaso na mão esquerda, encostado na barriga, com a espada-de-são-jorge de beirada amarela
+    cx, cz = -1.02, -0.72
+    rows = [[who.at(cx + r * math.sin(2 * math.pi * k / 9), h, cz - r * math.cos(2 * math.pi * k / 9)) for k in range(9)] for h, r in ((2.36, 0.27), (2.82, 0.4), (2.84, 0.47), (3.02, 0.47), (3.02, 0.39))]
+    painted(m, rows, (who.at(cx, 2.35, cz), who.at(cx, 2.96, cz)), lambda j, k: ("TorsoFolha", leaf) if j == 4 else ("TorsoVaso", clay), tuple(who.at(cx, 2.7, cz)))
+    for k, (dx, dz, tall, out, back) in enumerate(((0.0, 0.02, 1.32, 3, 0), (-0.17, 0.1, 1.08, 13, 6), (0.13, -0.1, 0.98, -5, -8), (-0.07, -0.2, 0.86, 8, -15), (0.06, 0.2, 0.9, -3, 15))):
+        at = seat(who.at(cx + dx, 2.94, cz + dz), (back, 0, out)) @ Matrix.Rotation(math.radians(40 * k + 10), 4, "Y")
+        rows = [[at @ (Matrix.Rotation(math.radians(38 * v), 4, "Y") @ Vector((a * 0.165 * w, tall * v, b * 0.05))) for a, b in ((-1, 0), (-0.5, 1), (0.5, 1), (1, 0), (0.5, -1), (-0.5, -1))] for v, w in ((0, 0.72), (0.55, 1.0), (0.82, 0.62))]
+        painted(m, rows, (None, at @ Vector((0, tall, 0))), lambda j, k: ("TorsoFolha", leaf) if k in (1, 4) else ("TorsoBeirada", edge), tuple(at @ Vector((0, tall / 2, 0))))
+    # o regador na mão direita, com o bico para a frente
+    cx = 1.14
+    rows = [[who.at(cx + r * math.sin(2 * math.pi * k / 9), h, 0.06 - r * math.cos(2 * math.pi * k / 9)) for k in range(9)] for h, r in ((0.5, 0.33), (0.58, 0.38), (1.04, 0.31), (1.08, 0.34), (1.18, 0.33))]
+    painted(m, rows, (who.at(cx, 0.49, 0.06), who.at(cx, 1.14, 0.06)), lambda j, k: ("HandRRegador", can), tuple(who.at(cx, 0.8, 0.06)))
+    m.tube("HandRRegador", can, [who.at(cx, 0.72, -0.24), who.at(cx, 0.98, -0.62), who.at(cx, 1.24, -0.88)], [0.1, 0.075, 0.06], segments=5, cap_rings=1)
+    m.cylinder("HandRBico", red, 0.13, 0.19, tuple(who.at(cx, 1.29, -0.94)), (-52, 0, 0), segments=7, radius2=0.12)
+    m.sweep("HandRRegador", can, [who.at(a, b, c) for a, b, c in ((cx, 1.14, -0.2), (1.06, 1.54, -0.14), (1.04, 1.6, 0.1), (cx, 1.22, 0.42), (cx, 0.78, 0.4))], 0.06, segments=4)
+    return who.settle(m)
+
+
+# ---------------------------------------------------------------------------
+
+MAKERS = {"PovSurfista": surfista, "PovVendedor": vendedor, "PovExecutivo": executivo, "PovDJ": dj, "PovJardineiro": jardineiro}
 
 
 def build(only=None):

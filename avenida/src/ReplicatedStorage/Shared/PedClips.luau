@@ -328,20 +328,21 @@ local STYLES: { [string]: Style } = {
 			return pose
 		end },
 	},
-	-- calmo, o vaso no braço e o regador na mão; para e rega o canteiro; foge abraçado na planta
+	-- calmo, o vaso numa mão e o regador na outra; para, rega o canteiro e conversa com a planta; foge abraçado nela
 	Jardineiro = {
 		Wave = "R",
-		Walk = { Stride = 23, Knee = 9, Lift = 34, Lean = -4, Head = 4, Sway = 4, Side = 0.07, Twist = 5, Out = 7, Slide = 0.9, Max = 2.2, R = { 2, 0, 10, 8, 12 }, HangR = 0, L = { 30, -42, 2, 62, 2 } },
-		Flee = { Stride = 42, Knee = 18, Lift = 70, Fly = 0.22, Lean = -10, Head = 10, Sway = 4, Twist = 6, Slide = 0.8, Max = 2.9, R = { 70, 0, 50, 24, 30 }, HangR = 20, L = { 34, -48, 4, 70, 0, 0, 4 } },
-		Scare = { R = { 120, 0, 46, 14 }, L = { 34, -48, 4, 70 } },
-		Idle = { 2.2, function(u: number): Pose
-			local pour = during(u, 0.08, 0.86, 0.14)
-			local pose: Pose = { Waist = { -3 - 9 * pour, -12 * pour, 0 }, Neck = { 2 - 14 * pour, -10 * pour, 0 } }
+		Walk = { Stride = 23, Knee = 9, Lift = 34, Lean = -4, Head = 4, Sway = 4, Side = 0.07, Twist = 5, Out = 7, Slide = 0.9, Max = 2.2, R = { 2, 0, 10, 8, 12 }, HangR = 0, L = { 8, 0, -2, 62, 1 }, HangL = 80 },
+		Flee = { Stride = 42, Knee = 18, Lift = 70, Fly = 0.22, Lean = -10, Head = 10, Sway = 4, Twist = 6, Slide = 0.8, Max = 2.9, R = { 70, 0, 50, 24, 30 }, HangR = 20, L = { 10, 0, -3, 64, 0, 0, 3 }, HangL = 80 },
+		Scare = { R = { 120, 0, 46, 14 }, L = { 8, 0, -2, 62 } },
+		Idle = { 3.6, function(u: number): Pose
+			local pour, talk = during(u, 0.03, 0.54, 0.09), during(u, 0.58, 0.97, 0.08)
+			local yes = talk * math.sin(7 * TAU * u) -- balança a cabeça para a planta
+			local pose: Pose = { Waist = { -3 - 9 * pour, -12 * pour + 8 * talk, -3 * talk }, Neck = { 2 - 14 * pour - 10 * talk + 7 * yes, -10 * pour + 26 * talk, 6 * talk } }
 			pose.Root = { 0, 0, 0, 0, legs(pose, 4 + 5 * pour), 0 }
-			arm(pose, "Right", { 4 + 46 * pour, 0, 10, 8 + 24 * pour }, -42 * pour + 5 * pour * math.sin(3 * TAU * u))
-			arm(pose, "Left", { 30, -42, 2, 62 })
+			arm(pose, "Right", { 4 + 46 * pour, 0, 10, 8 + 24 * pour }, -42 * pour + 5 * pour * math.sin(5 * TAU * u))
+			arm(pose, "Left", { 8, 0, -2, 62 }, 80)
 			return pose
-		end },
+		end, 36 },
 	},
 }
 PedClips.Styles = STYLES
