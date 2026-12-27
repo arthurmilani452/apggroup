@@ -93,6 +93,24 @@ em volta de um item, na cor da raridade. A folha `36_caixa` junta essas fotos e 
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/caixa --caixa=Pastelaria --anel=Pastelaria:3 "cam:186,11,40:195,6.5,50:1" "cam:182,9.5,61:187,4.4,69.5:1"
 ```
 
+### O gesto de cada botão de segurar (pacote 28)
+
+No jogo, quem está com o dedo num botão faz o gesto daquele lugar na hora em que aperta, sem esperar o servidor, parado ou andando, e os outros o veem fazer
+(`StarterPlayerScripts/RobHands`; os desenhos ficam em `Shared/RobGestures`, um por chave de texto do botão, e o que não tem o dele ganha o `Mexe`; o
+aviso para a tela dos outros é o `Game/Hands`). A cena do caixa e das vitrines continua no `RobberyFX`: ela toma o lugar do gesto quando o servidor responde.
+
+`gesto.py` fotografa e filma esses gestos com o código do jogo de verdade: o `telamaos.luau` monta uma tela e um servidor de mentira (o relógio, a rede e o
+dedo) e o `gesto.luau` anota, quadro a quadro, onde está cada pedaço do corpo e cada peça.
+
+```sh
+python3 avenida/tools/preview/gesto.py /tmp/m.json /tmp/gestos cofre 0.3 1.5 2.9 --estudio      # a folha de um lugar (sem --estudio: na cena de verdade)
+python3 avenida/tools/preview/gesto.py /tmp/m.json /tmp/gestos --filme=roubo cofre porta malote caixa --antes=90bb03e   # antes e agora, lado a lado
+```
+
+Um botão de segurar novo não precisa de nada para funcionar. Para ele ter um gesto só dele: o desenho e a linha dele no `Shared/RobGestures`, e o lugar no
+`tests/roubo_gesto_spec.luau`, que passa por todos os botões do jogo e avisa quando aparece um que ele não conhece. `tools/smoke/roubo_check.py --gestos`
+repete a conferência num servidor do Roblox, com um R15 de verdade.
+
 ### Dia e noite (Task 22)
 
 `render.mjs ... --clock=<hora>` (0 a 24) tira todas as fotos na hora dada, como o ciclo do jogo: o sol e o céu seguem a hora e, de

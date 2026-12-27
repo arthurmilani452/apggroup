@@ -1549,6 +1549,7 @@ O dono pediu: "as luminarias tem que ser transparente tambem", "tirar essas beng
 - **Decisão LV3: nenhuma lâmpada pendurada de poste a poste.** Saíram os varais da Praia, do Bairro Nobre e da Cidade Neon. Ficam as bandeirinhas do Bairro e os três varais do beco do Arcade, que vão de parede a parede.
 - **Decisão LV4: a Cidade Neon continua neon, sem ofuscar.** O brilho da zona cai de 1,4 para 0,6 (`Config.Zones[4].Light.Bloom`), as linhas do chão ficam na metade da cor e cada placa, fachada e prédio tem a própria conta (`swap.NEON_DIM`, atributo `NeonDim`, aplicado pelo `Swaps` na hora da troca). Os postes de lá são de metal escuro, com a cor só na lâmpada. Para clarear ou apagar tudo de uma vez, mexa no `Bloom`.
 - **Conferido:** o mapa novo comparado com o de antes, peça por peça: só mudou o que está aqui. As fotos são da prévia; o brilho de verdade é o do Roblox.
+
 ## Pacote 28, os consertos do dono (prontos na cópia de teste; ainda não publicados)
 
 - **Decisão CS1: o Resetar do menu do Roblox volta para a base.** O botão estava desligado. Ele não mata mais o boneco: pede ao servidor, que desfaz o que a pessoa fazia (roubo, hacker, trem, roda, túnel, tirolesa, esconderijo, corrida, casa dos outros), larga o malote na rua com um aviso curto e dá um corpo novo dentro da base, sem espera (`Game/Reset`, `Config.Reset`). Quem está preso continua preso. Entre um e outro, 10 segundos.

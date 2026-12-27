@@ -949,7 +949,10 @@ function HomeInside.Lantern(character: Model, parent: Instance): Lantern?
 	local tip = CFrame.new(0, if hand then 0 else -arm.Size.Y / 2, 0)
 	local back, front = CFrame.new(0, 0, -T.Body[2] * 0.2) * CFrame.Angles(0, math.pi / 2, 0), CFrame.new(0, 0, -T.Body[2] * 0.72) * CFrame.Angles(0, math.pi / 2, 0)
 	local function move()
-		local at = CFrame.new((arm.CFrame * tip).Position) * root.CFrame.Rotation * down
+		local head = if character:GetAttribute("AtWork") == true then character:FindFirstChild("Head") else nil
+		local at = if head and head:IsA("BasePart")
+			then head.CFrame * CFrame.new(0, -0.24, -0.5) -- as duas mãos estão no cofre (RobHands): a lanterna vai na boca
+			else CFrame.new((arm.CFrame * tip).Position) * root.CFrame.Rotation * down
 		grip.CFrame, glass.CFrame = at * back, at * front
 	end
 	move()

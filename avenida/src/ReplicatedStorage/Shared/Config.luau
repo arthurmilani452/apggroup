@@ -6678,4 +6678,25 @@ Config.CofraoPig = {
 }
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------
 
+-- >>> AS MAOS DE QUEM SEGURA ----------------------------------------------------------------------------------------------------------------
+-- O gesto de quem está com o dedo num botão (os desenhos: Shared/RobGestures; a tela: StarterPlayerScripts/RobHands; o aviso para a tela dos outros:
+-- Game/Hands). Distâncias em studs, tempos em segundos.
+-- Near: parado, o corpo desenhado chega perto da coisa até isto (a pessoa continua onde está); Step: em quanto tempo; Extra: o que ainda falta e o braço
+-- estica (um balcão no meio); Floor: um degrau maior que isto no caminho, ele não vai. Turn: vira para a coisa; Walk: solta as pernas quando a pessoa anda, e
+-- as pega de volta quando para; Out: soltou o botão, o corpo volta ao lugar; Back: deu certo, ele volta para o lugar enquanto comemora
+-- Proof: completou, espera até isto o malote aparecer para comemorar (sem ele, só para); Linger: o que não tem soquinho (o cofre, as portas) segura a última
+-- pose por isto, até o que vem depois começar; Far: de mais longe que isto da câmera ninguém vê (FarLow: nos gráficos leves); Pin: a guarda da peça presa.
+-- RateLimit, Slack e Margin: os avisos por segundo, a folga de distância e a guarda do Game/Hands
+-- Again e For: o servidor recusou o começo por um instante só (ainda via a pessoa longe, ou ela apertou rápido demais): confere de novo a cada Again s, por
+-- até For s, enquanto o dedo não sair do botão (Shops e Loot). O tempo de segurar não muda
+-- Resume: o botão apareceu com a tecla (ou o dedo) já apertada: espera isto para ver se o Roblox começa sozinho, e começa por ele (PromptUI)
+Config.RobHands = {
+	Near = 5, Step = 0.2, Extra = 0.6, Floor = 0.7, Turn = 0.1, Walk = 0.12, Out = 0.12, Back = 0.3,
+	Proof = 0.4, Linger = 0.22, Far = 90, FarLow = 55, Pin = 3,
+	RateLimit = 12, Slack = 8, Margin = 3,
+	Again = 0.06, For = 1,
+	Resume = 0.05,
+}
+-- <<< AS MAOS DE QUEM SEGURA ----------------------------------------------------------------------------------------------------------------
+
 return Config
