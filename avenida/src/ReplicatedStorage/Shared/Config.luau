@@ -1516,7 +1516,7 @@ Config.UI = {
 			Dinheiro = { "#6BF08B", "#1FB457" }, Evento = { "#FF7BB8", "#E03682" }, Noite = { "#3B4785", "#272F5E" }, Perigo = { "#FF5A6E", "#E11D3C" },
 		},
 		Bar = { Track = "#0A0D1E", Stripe = 0.86, Slant = 26, Text = 0.72 }, -- a barra: o trilho, as listras inclinadas (a largura de cada uma) e a letra do meio
-		Badge = { Size = 26, Color = "#FF2F4B", Text = 0.8 }, -- a bolinha com número, no que espera a pessoa
+		Badge = { Size = 26, Color = "#FF2F4B", Text = 0.86 }, -- a bolinha com número, no que espera a pessoa
 		Coins = { Count = 7, Size = 34, Time = 0.55, Step = 0.045, Spread = 60 }, -- as moedas que voam até o dinheiro
 		Open = { From = 0.86, Over = 1.03, Up = 0.14, Down = 0.08, Scrim = 0.12, Step = 0.03, Row = 8 }, -- a janela abre crescendo; os cartões entram em fila
 		-- a cor e o desenho de cada janela (o primeiro desenho que tiver ID); quem abre pode mandar outra cor (Color) e outro desenho (Icon)
