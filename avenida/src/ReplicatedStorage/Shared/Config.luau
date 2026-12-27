@@ -1625,12 +1625,12 @@ Config.UI = {
 		-- FERRO-VELHO (JunkShop): a parede de peças, o balcão da escolhida e as quatro abas no pé. No celular a escala é 0,55: texto com 22 ou mais aqui
 		-- dá 12 px na tela
 		Shop = {
-			W = 1040, H = 626, TallH = 1190, NarrowW = 800, -- TallH: altura com o celular em pé; mais estreito que NarrowW, o balcão vai para cima da parede
+			W = 1040, H = 590, TallH = 1190, NarrowW = 800, -- H: com as rodas embaixo, sobram 8 pontos de tela no celular; TallH: em pé; mais estreito que NarrowW, o balcão vai para cima da parede
 			TabH = 58, TabTall = 84, TabIcon = 54, TabGap = 12, TabAir = 26, Gap = 18, Sink = 8, CellGap = 14, -- Sink: quanto as abas descem na margem do pé; TabAir: a folga da etiqueta
 			CardW = 316, CardTall = 356, BuyH = 62, BarStep = 30, TubeH = 25, -- o balcão
 			ChipH = 44, -- a carteira e as Peças, na faixa
 			Magnet = { W = 118, H = 30, Y = 34 }, -- o ímã do guindaste: o meio dele fica em Y
-			Wheel = 60, WheelX = 142, -- as rodas do ônibus, no pé da janela
+			Wheel = 54, WheelX = 142, WheelUp = 10, -- as rodas do ônibus, no pé da janela
 			-- cada desenho por dentro, em partes da altura dele: onde começa, onde acaba, onde a corda pega e onde o ímã pega (sem o quarto número: no começo)
 			Fit = {
 				Soco = { 0.16, 0.84, 0.24, 0.22 }, Chinelo = { 0.09, 0.91, 0.25 }, Estilingue = { 0.04, 0.96, 0.22 }, Pistola = { 0.09, 0.91, 0.18 }, Ferro = { 0.25, 0.75, 0.31 }, Aco = { 0.25, 0.75, 0.3 },
