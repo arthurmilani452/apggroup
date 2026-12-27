@@ -71,11 +71,11 @@ return function(t)
 
 	-- os riscos: só na beirada e fora dos botões
 	local SCREENS = {
-		pc = { W = 1280, H = 720, Touch = false, Scale = 0.8, Inset = 36, Menu = 3, Small = 2, Dock = 80, DockW = 470 },
-		celular = { W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 36, Menu = 3, Small = 2, Dock = 80, DockW = 470 },
-		iphone = { W = 832, H = 440, Touch = true, Scale = 0.55, Inset = 36, Menu = 3, Small = 2, Dock = 80, DockW = 470 },
-		em_pe = { W = 390, H = 844, Touch = true, Scale = 0.55, Inset = 60, Menu = 3, Small = 2, Dock = 80, DockW = 470 },
-		tablet = { W = 1180, H = 820, Touch = true, Scale = 0.9, Inset = 36, Menu = 3, Small = 2, Dock = 80, DockW = 470 },
+		pc = { W = 1280, H = 720, Touch = false, Scale = 0.8, Inset = 36, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
+		celular = { W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 36, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
+		iphone = { W = 832, H = 440, Touch = true, Scale = 0.55, Inset = 36, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
+		em_pe = { W = 390, H = 844, Touch = true, Scale = 0.55, Inset = 60, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
+		tablet = { W = 1180, H = 820, Touch = true, Scale = 0.9, Inset = 36, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
 	}
 	local W = S.Wind
 	t.check(W.Near[2] >= 0.62 and W.Near[1] > W.Near[2], "o risco nunca entra no meio da tela, e entra mais com o vento forte")
@@ -91,6 +91,15 @@ return function(t)
 		local left, right = 0, 0
 		for _, a in ways do
 			if math.cos(a) > 0 then right += 1 else left += 1 end
+			-- o caminho inteiro dele, de pertinho: nem a quina do menor botão (o risco passa por todos estes pontos enquanto corre)
+			local far = math.min(s.W / 2 / math.max(1e-6, math.abs(math.cos(a))), s.H / 2 / math.max(1e-6, math.abs(math.sin(a))))
+			for k = 0, 400 do
+				local r = far * (W.Near[2] + (1.1 - W.Near[2]) * k / 400)
+				local px, py = s.W / 2 + math.cos(a) * r, s.H / 2 + math.sin(a) * r
+				for _, box in rects do
+					t.check(not (px > box.X and px < box.X + box.W and py > box.Y and py < box.Y + box.H), name .. ": nem de passagem pela quina de um botão")
+				end
+			end
 			for k = 0, 9 do
 				for _, seed in { 0, 0.5, 1 } do
 					local x, y, long, see = L.Streak(a, seed, k % 5 / 4, s.W, s.H, if k < 5 then 1 else 0.1)

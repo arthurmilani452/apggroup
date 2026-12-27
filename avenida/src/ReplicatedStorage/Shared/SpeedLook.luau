@@ -106,20 +106,30 @@ local function reach(way: number, w: number, h: number): number
 	return math.min(if c > 1e-6 then w / 2 / c else math.huge, if s > 1e-6 then h / 2 / s else math.huge)
 end
 
+-- o caminho do risco (do centro x, y para o lado c, s, de `from` até `to` px) encosta neste lugar? Conta exata: nem o canto de um botão pequeno escapa
+local function crosses(x: number, y: number, c: number, s: number, from: number, to: number, box: HudLayout.Rect): boolean
+	for _, side in { { x, c, box.X - W.Pad, box.X + box.W + W.Pad }, { y, s, box.Y - W.Pad, box.Y + box.H + W.Pad } } do
+		local at, way, low, high = side[1], side[2], side[3], side[4]
+		if math.abs(way) < 1e-6 then
+			if at <= low or at >= high then
+				return false
+			end
+		else
+			local a, b = (low - at) / way, (high - at) / way
+			from, to = math.max(from, math.min(a, b)), math.min(to, math.max(a, b))
+		end
+	end
+	return from < to
+end
+
 function SpeedLook.Ways(w: number, h: number, rects: { HudLayout.Rect }): { number }
 	local ways = {}
 	for i = 0, FAN - 1 do
 		local way = (i + 0.5) / FAN * 2 * math.pi
 		local c, s, long = math.cos(way), math.sin(way), reach(way, w, h)
 		local free = math.abs(c * long) >= w / 2 * W.Middle
-		for k = 0, 6 do
-			local r = long * (W.Near[2] + (1.1 - W.Near[2]) * k / 6)
-			local x, y = w / 2 + c * r, h / 2 + s * r
-			for _, box in rects do
-				if x > box.X - W.Pad and x < box.X + box.W + W.Pad and y > box.Y - W.Pad and y < box.Y + box.H + W.Pad then
-					free = false
-				end
-			end
+		for _, box in rects do
+			free = free and not crosses(w / 2, h / 2, c, s, long * W.Near[2], long * 1.1, box)
 		end
 		if free then
 			table.insert(ways, way)
