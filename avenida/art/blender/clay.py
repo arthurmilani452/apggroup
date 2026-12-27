@@ -368,10 +368,10 @@ def paint(m, clay, triangles, base, regions=(), cell=0.17, mirror=True):
     return points, faces
 
 
-def spot(clay, p, r, way=None, out=0.06, sides=8, angle=0.0, wide=1.0, wave=0.0, seed=0, sink=0.12, edge=0.76, base=0.0, dome=2.0):
+def spot(clay, p, r, way=None, out=0.06, sides=8, angle=0.0, wide=1.0, wave=0.0, seed=0, sink=0.12, edge=0.76, base=0.0, dome=2.0, skirt=True):
     """Uma pedra lisa assentada na pele, seguindo a curva: (pontos, triângulos). O tampo vai até `edge` do raio e a beirada desce para dentro da pele,
     por isso o contorno sai limpo. `p`: perto da pele, ou de onde o raio `way` sai. `wide` estica para um lado, `angle` gira, `wave` deixa o contorno
-    torto (o sorteio é o `seed`), `base` levanta a pedra inteira (uma em cima da outra), `dome`: quanto o meio é mais alto que o tampo."""
+    torto (o sorteio é o `seed`), `base` levanta a pedra inteira (uma em cima da outra), `dome`: quanto o meio é mais alto que o tampo. Sem `skirt`, só o tampo (em cima de outra pedra)."""
     at = clay.hit(p, way) if way is not None else clay.onto(np.array([p], float))[0]
     if at is None:
         raise ValueError(f"a mancha de {p} não acha a pele")
@@ -391,10 +391,25 @@ def spot(clay, p, r, way=None, out=0.06, sides=8, angle=0.0, wide=1.0, wave=0.0,
     q = clay.onto(q, 3, 0.6)
     rows = q + clay.normal(q) * np.array(high)[:, None]
     tris = [(0, 1 + i, 1 + (i + 1) % sides) for i in range(sides)]
-    for i in range(sides):
+    for i in range(sides if skirt else 0):
         k, b = (i + 1) % sides, 1 + sides
         tris += [(1 + i, b + i, b + k), (1 + i, b + k, 1 + k)]
     return rows, np.array(tris)
+
+
+def rosettes(m, clay, label, dark, middle, rows, pair=True, sides=9, gems=(), gem=None, **kw):
+    """As rosetas da onça: a mancha escura de contorno torto e, dentro dela, o miolo de um tom mais fechado que o pelo. `gems`: as que levam uma pedra
+    da cor `gem` no lugar do miolo."""
+    for k, row in enumerate(rows):
+        more = {"wave": 0.2, "wide": 1.15, **kw, "seed": k, **(row[2] if len(row) > 2 else {})}
+        big = spot(clay, row[0], row[1], sides=sides, dome=1.0, **more)
+        if k in gems:
+            small, color = spot(clay, row[0], row[1] * 0.52, sides=7, **{**more, "base": 0.06, "out": 0.12, "sink": 0.03, "edge": 0.62, "wave": 0.0, "wide": 1.0}), gem
+        else:
+            small, color = spot(clay, row[0], row[1] * 0.56, sides=7, skirt=False, dome=1.0, **{**more, "base": 0.025, "edge": 1.0}), middle
+        for side in (False, True) if pair and abs(row[0][2]) > 0.02 else (False,):
+            lay(m, label, dark, *big, mirror=side)
+            lay(m, label, color, *small, mirror=side)
 
 
 def spots(m, clay, label, color, rows, material="", pair=True, **kw):
@@ -405,4 +420,3 @@ def spots(m, clay, label, color, rows, material="", pair=True, **kw):
         lay(m, label, color, points, faces, material)
         if pair and abs(row[0][2]) > 0.02:
             lay(m, label, color, points, faces, material, mirror=True)
-

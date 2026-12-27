@@ -15,18 +15,12 @@ from Bases import METAL, NEON, rbox  # noqa: E402
 from Esteiras import soft  # noqa: E402
 from EsteirasGuarda import BACK, FRONT, IN, OUT, RAIL, SIDES, TOP_IN, TOP_OUT, Guarda, aim, band, bolt, claw, eye, seated, stroke  # noqa: E402,F401
 from EsteirasNovas import Sub, capsule_between, curve, disc  # noqa: E402,F401
-from clay import Clay, egg, lay, paint, split, spot, spots  # noqa: E402
+from clay import Clay, egg, lay, paint, rosettes, split, spot, spots  # noqa: E402
 
 c = lp.rgb
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ 11
-
-
-def rosettes(m, clay, setting, stone, rows, pair=True, **kw):
-    """As rosetas da onça: a mancha escura de contorno torto e a esmeralda lapidada no meio dela."""
-    spots(m, clay, "Mancha", setting, rows, out=0.06, sides=9, wave=0.17, wide=1.2, dome=1.0, pair=pair, **kw)
-    spots(m, clay, "Pedra", stone, [(p, r * 0.58, *more) for p, r, *more in rows], base=0.06, out=0.11, sink=0.04, sides=7, wave=0.1, wide=1.2, edge=0.64, dome=1.3, pair=pair, **kw)
 
 
 def gem(m, p, n, r, stone, setting, sides=8, tall=0.5, wide=1.0, **mat):
@@ -38,9 +32,10 @@ def gem(m, p, n, r, stone, setting, sides=8, tall=0.5, wide=1.0, **mat):
 
 def onca():
     """A onça de ouro: ela abraça a esteira por trás, com a cabeça em cima do arco, os braços de ouro com faixas e pedras nos corrimãos e as garras no
-    chão. As manchas são esmeraldas deitadas na pele. Do lado da praça, a coleira, as costas pintadas e o rabo enrolado."""
-    gold, light = c(255, 184, 30), c(255, 226, 140)
-    stone, dark, setting, emerald, ivory, glow = c(14, 66, 58), c(10, 24, 28), c(8, 74, 54), c(18, 196, 116), c(255, 248, 228), c(96, 255, 160)
+    chão. O pelo é de onça de verdade (pinta cheia na cara e nos braços, roseta aberta nas costas) e a esmeralda fica nas joias. Do lado da praça, a coleira,
+    as espáduas, a risca da coluna, as coxas e o rabo enrolado."""
+    gold, light, amber = c(255, 184, 30), c(255, 226, 140), c(212, 124, 14)
+    stone, dark, emerald, ivory, glow = c(14, 66, 58), c(10, 28, 28), c(18, 196, 116), c(255, 248, 228), c(96, 255, 160)
     e = Guarda(11, movers={"Orelha": ((-5.3, 12.6, 0), (0, 0, 1)), "Rabo": ((-9.0, 1.0, 0), (0, 1, 0))}, hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3480)
     m = e.m
     e.deck(stone, c(24, 28, 34), gold, stone, rail_mat=METAL, hub_mat={})
@@ -50,7 +45,7 @@ def onca():
     e.screen(dark, gold, **METAL)
     e.motor(stone, gold, vent_mat=METAL)
     for s in SIDES:
-        soft(m, "Saia", stone, (8.4, 0.9, 1.6), (-0.9, 0.45, s * 3.5), 0.5, plane="XZ", bevel=0.18, segments=1, steps=3)
+        soft(m, "Saia", stone, (8.4, 0.9, 1.6), (-0.9, 0.45, s * 3.5), 0.5, plane="XZ", bevel=0.18, segments=1, steps=2)
         rbox(m, "Friso", gold, (6.4, 0.24, 0.12), (-1.2, 0.5, s * 4.3), bevel=0.04, **METAL)
 
     # a cabeça, desenhada no tamanho dela e posta um pouco maior
@@ -68,19 +63,19 @@ def onca():
     h.ball((-2.75, 9.72, 1.38), (0.7, 0.62, 0.8), k=0.3, cut=True, pair=True)
     h.bone((-6.3, 9.8, 0), (-6.7, 7.4, 0), 1.7, 1.7, k=0.7, flat=(1, 1, 1.3))
     h.slice((-5.3, 7.9, 0), (-0.17, -1, 0), k=0.1)
-    paint(top, h, 900, ("Cabeca", gold, "Metal"), [("Cabeca", light, "", egg((-2.55, 8.0, 0), (1.75, 1.12, 1.78)))], cell=0.17)
+    paint(top, h, 860, ("Cabeca", gold, "Metal"), [("Cabeca", light, "", egg((-2.55, 8.0, 0), (1.75, 1.12, 1.78)))], cell=0.17)
     eye(top, h, (1.0, 9.82, 1.45), (-1, -0.02, 0.02), 0.66, glow, dark, gold, wide=1.25, tilt=16, look=0.5, slit=0.24, out=0.07, lid_mat=METAL)
     n = Clay(0.12)
     n.ball((-1.62, 9.12, 0), (0.36, 0.3, 0.64))
     n.ball((-1.6, 8.9, 0), (0.3, 0.32, 0.36))
-    lay(top, "Boca", dark, *n.skin(90, 0.08))
+    lay(top, "Boca", dark, *n.skin(70, 0.08))
     stroke(top, h, "Boca", dark, [(-1.4, 8.75, 0), (-1.45, 8.3, 0)], 0.08, n=2)
     for s in SIDES:
-        stroke(top, h, "Boca", dark, [(-1.5, 8.22, 0), (-1.55, 8.02, 0.5 * s), (-2.0, 8.0, 1.1 * s), (-2.9, 8.35, 1.8 * s)], 0.09)
+        stroke(top, h, "Boca", dark, [(-1.5, 8.22, 0), (-1.55, 8.02, 0.5 * s), (-2.0, 8.0, 1.1 * s), (-2.9, 8.35, 1.8 * s)], 0.09, n=2)
         claw(top, ivory, (-1.8, 8.08, 0.66 * s), 0.72, 0.2, way=(0.1, -1, 0), hook=0.0, label="Dente", segments=7)
-    spots(top, h, "Pedra", emerald, [
-        ((-3.95, 11.8, 0.95), 0.36, dict(angle=60)), ((-3.75, 11.3, 1.85), 0.3, dict(angle=20)), ((-4.15, 9.75, 2.95), 0.38, dict(angle=80)), ((-5.2, 10.7, 3.0), 0.46, dict(angle=70)), ((-4.6, 8.6, 3.2), 0.34),
-        ((-6.4, 11.4, 1.7), 0.46), ((-6.9, 10.0, 2.3), 0.46, dict(angle=40)), ((-7.5, 10.6, 0.0), 0.5)], wide=1.25, wave=0.14)
+    spots(top, h, "Pinta", dark, [
+        ((-3.5, 11.35, 0.95), 0.25, dict(angle=70)), ((-3.6, 11.1, 1.8), 0.23, dict(angle=30)), ((-4.15, 9.75, 2.95), 0.28, dict(angle=80)), ((-3.6, 9.0, 2.75), 0.21), ((-4.6, 8.6, 3.2), 0.27)], wide=1.35, wave=0.14, sides=6, dome=1.2)
+    rosettes(top, h, "Pinta", dark, amber, [((-4.5, 12.1, 0.75), 0.46, dict(angle=80)), ((-5.3, 10.7, 3.0), 0.56, dict(angle=70)), ((-6.5, 11.4, 1.5), 0.58, dict(angle=20)), ((-7.0, 9.8, 2.2), 0.56, dict(angle=140)), ((-7.6, 10.3, 0.0), 0.6, dict(angle=50))])
     spots(top, h, "Boca", dark, [((-1.9, 8.75, 1.02), 0.09), ((-2.2, 8.5, 1.35), 0.09)], out=0.03, sides=5, dome=1)
     # a joia da testa
     at = h.hit((0, 11.05, 0), (-1, 0, 0))
@@ -109,38 +104,41 @@ def onca():
     for x, z in toes:
         a.ball((x, 0.62, z), (0.8, 0.64, 0.42), k=0.09)
     a.slice((0, 0.03, 0), (0, -1, 0))
-    pts, tris = a.skin(470, 0.14, mirror=False)
+    pts, tris = a.skin(440, 0.14, mirror=False)
     for side in (False, True):
         lay(m, "Braco", gold, pts, tris, "Metal", mirror=side)
-    spots(m, a, "Pedra", emerald, [
-        ((-4.8, 8.0, 4.1), 0.48), ((-3.7, 7.0, 3.6), 0.44, dict(angle=40)), ((-4.0, 6.3, 5.1), 0.48), ((-0.7, 4.3, 3.3), 0.38, dict(angle=20)), ((0.1, 3.5, 4.4), 0.38, dict(angle=70)),
-        ((2.3, 2.2, 3.4), 0.36, dict(angle=30)), ((2.7, 1.8, 4.5), 0.34)], wide=1.25, wave=0.14)
+    rosettes(m, a, "Pinta", dark, amber, [((-4.5, 7.8, 4.2), 0.62, dict(angle=20)), ((-3.6, 6.9, 3.4), 0.52, dict(angle=120)), ((-4.0, 6.3, 5.1), 0.62, dict(angle=200))])
+    spots(m, a, "Pinta", dark, [((-0.8, 4.3, 3.2), 0.3, dict(angle=20)), ((-0.5, 4.0, 4.2), 0.33, dict(angle=70)), ((0.3, 3.6, 3.6), 0.31), ((0.0, 3.0, 4.7), 0.3, dict(angle=40)), ((2.25, 2.1, 3.7), 0.31, dict(angle=30))],
+          wide=1.35, wave=0.14, sides=6, dome=1.2)
     for s in SIDES:
         for x, z in toes:
             claw(m, ivory, (x + 0.62, 0.72, s * z), 1.02, 0.23, way=(1, -0.3, 0.04 * s), hook=0.5)
         for p, way, r in (((-2.3, 4.55, s * 3.62), (1, -0.74, 0), 0.96), ((1.35, 2.08, s * 3.67), (1, -0.57, 0), 0.82)):
-            band(m, "Faixa", stone, p, way, r, 0.8, thick=0.1, segments=14, kind="flat")
+            band(m, "Faixa", stone, p, way, r, 0.8, thick=0.1, segments=12, kind="flat")
             for t in (-0.38, 0.38):
                 d = lp.Vector(way).normalized() * t
-                band(m, "Friso", gold, (p[0] + d.x, p[1] + d.y, p[2]), way, r, 0.34, thick=0.22, segments=14, **METAL)
+                band(m, "Friso", gold, (p[0] + d.x, p[1] + d.y, p[2]), way, r, 0.34, thick=0.22, segments=12, **METAL)
             up = lp.Vector((-way[1], way[0], 0)).normalized() * (r + 0.1)
             gem(m, (p[0] + up.x, p[1] + up.y, p[2]), up, 0.38, emerald, gold, **METAL)
 
-    # o corpo sentado atrás do arco
-    b = Clay(0.7)
-    b.ball((-7.1, 4.3, 0), (2.3, 4.3, 3.4))
+    # o corpo sentado atrás do arco: as espáduas, a risca da coluna, a cintura, as coxas e os pés de trás
+    b = Clay(0.55)
+    b.ball((-6.9, 5.0, 0), (2.0, 3.9, 2.75))
     b.ball((-6.8, 7.5, 0), (1.95, 2.2, 2.85))
-    b.ball((-7.2, 1.9, 2.6), (2.1, 1.95, 1.5), pair=True)
-    b.ball((-7.0, 0.5, 0), (2.4, 0.9, 3.4), k=0.4)
-    b.ball((-6.5, 0.6, 3.75), (1.4, 0.7, 0.86), k=0.3, pair=True)
+    b.ball((-7.0, 2.2, 0), (2.35, 2.4, 3.1))
+    b.ball((-7.9, 6.3, 1.45), (1.15, 1.75, 1.2), rot=(14, 0, 0), k=0.28, pair=True)
+    b.ball((-7.2, 1.9, 2.55), (2.05, 2.1, 1.55), k=0.22, pair=True)
+    b.bone((-8.2, 0.5, 2.7), (-6.3, 0.5, 3.8), 0.52, 0.62, k=0.16, pair=True)
+    b.line([(-8.95, 8.3, 0), (-9.35, 6.2, 0), (-9.3, 4.4, 0), (-9.75, 2.4, 0)], [0.3, 0.42, 0.36, 0.3], k=0.35, cut=True)
     b.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
     b.slice((0, 0.03, 0), (0, -1, 0), k=0.02)
-    paint(m, b, 420, ("Corpo", gold, "Metal"), cell=0.22)
-    rosettes(m, b, setting, emerald, [((-11, y, z), r, dict(way=(1, 0, 0), angle=a)) for y, z, r, a in (
-        (6.4, 1.05, 0.64, 20), (5.8, 2.5, 0.56, 60), (4.9, 0.0, 0.66, 90), (4.5, 1.7, 0.66, 10), (3.5, 2.8, 0.56, 70), (3.1, 1.0, 0.68, 40), (1.9, 2.3, 0.62, 0))])
+    paint(m, b, 560, ("Corpo", gold, "Metal"), cell=0.2)
+    marks = [((-11, y, z), r, dict(way=(1, 0, 0), angle=a)) for y, z, r, a in ((6.7, 1.4, 0.68, 40), (5.2, 1.85, 0.68, 150), (3.75, 1.1, 0.64, 260), (3.2, 2.65, 0.7, 20), (1.9, 1.6, 0.66, 110), (1.35, 3.1, 0.56, 200))]
+    rosettes(m, b, "Pinta", dark, amber, marks, gems=(1, 3), gem=emerald)
+    spots(m, b, "Pinta", dark, [((-11, y, z), r, dict(way=(1, 0, 0), angle=a)) for y, z, r, a in ((7.5, 0.5, 0.28, 20), (6.0, 0.6, 0.3, 80), (4.6, 0.55, 0.28, 120), (4.3, 2.5, 0.26, 10), (2.5, 0.55, 0.26, 60))], wide=1.35, wave=0.14, sides=6, dome=1.2)
     # a coleira, com as pedras do lado da praça
     ring = Sub(m, (-6.55, 8.2, 0), (0, 0, -14))
-    ring.torus("Coleira", gold, 2.62, 0.34, segments=22, tube_segments=5, scale=(0.76, 1.0, 1.0), **METAL)
+    ring.torus("Coleira", gold, 2.62, 0.34, segments=20, tube_segments=5, scale=(0.76, 1.0, 1.0), **METAL)
     for deg in (180, 138, 222, 100, 260):
         q = math.radians(deg)
         out = lp.Vector((math.cos(q) / 0.76, 0.12, math.sin(q))).normalized()

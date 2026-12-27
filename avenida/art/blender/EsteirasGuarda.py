@@ -250,7 +250,7 @@ def academia():
     """A esteira nova de academia: branca, azul e cromada, com a barra de anilhas apoiada em cima do arco, os halteres dos lados, a toalha no
     corrimão e a garrafinha. Do lado da praça, a ventoinha do motor."""
     white, blue, navy, red, yellow = c(246, 248, 253), c(26, 112, 240), c(24, 32, 66), c(240, 54, 50), c(255, 202, 40)
-    fan, bar = (-7.0, 3.5, 0), (-5.35, 9.6, 0)
+    fan, bar = (-7.1, 3.35, 0), (-5.35, 9.3, 0)
     e = Guarda(2, movers={"Helice": (fan, (1, 0, 0)), "Barra": (bar, (1, 0, 0))}, hides=("PiscaA", "PiscaB"))
     m = e.m
     e.deck(navy, navy, white, CHROME)
@@ -273,8 +273,8 @@ def academia():
         soft(m, "Sapata", white, (2.0, 1.15, 1.5), (4.0, 0.56, s * RAIL), 0.55, plane="XZ", bevel=0.28, segments=2, steps=2)
         m.prism("Sapata", blue, lp.rounded_outline([(-1.05, -0.8), (1.05, -0.8), (1.05, 0.8), (-1.05, 0.8)], 0.58, 3), 0.28, pos=(4.0, 0.42, s * RAIL), plane="XZ")
         m.tube("Punho", blue, [(x, high(x), s * RAIL) for x in (-0.4, -1.2, -2.0, -2.8)], 0.6, segments=10, cap_rings=1)
-        for x in (-1.0, -1.6, -2.2):
-            band(m, "Argola", navy, (x, high(x), s * RAIL), way(x), 0.6, 0.24, thick=0.1, segments=10, kind="step")
+        for x in (-1.15, -2.0):
+            band(m, "Argola", navy, (x, high(x), s * RAIL), way(x), 0.6, 0.34, thick=0.1, segments=10, kind="step")
         for x in (-0.36, -2.86, 3.72):
             band(m, "Argola", CHROME, (x, high(x), s * RAIL), way(x), 0.5, 0.32, thick=0.19, segments=10, kind="step", **METAL)
         # a perna cromada que segura o corrimão no meio
@@ -319,39 +319,41 @@ def academia():
                 q.lathe("Haltere", color, [(0.0, -0.26), (r * 0.8, -0.26), (r, -0.1), (r, 0.1), (r * 0.8, 0.26), (0.0, 0.26)], segments=10)
                 disc(q, "Haltere", white, r * 0.5, (0, 0.275, 0), segments=8)
 
-    # a barra de anilhas em cima do arco, nos dois ganchos
+    # a barra de anilhas deitada nos ombros do arco, em dois berços gordos
     x, y, _ = bar
     for s in SIDES:
-        m.lathe("Gancho", CHROME, [(0.46, 0.0), (0.38, 0.14), (0.2, 0.22), (0.2, 0.98)], pos=(x, TOP_OUT - 0.05, s * 2.0), segments=8, **METAL)
-        m.sweep("Gancho", CHROME, [(x + 0.42, y + 0.3, s * 2.0), (x + 0.36, y - 0.12, s * 2.0), (x + 0.14, y - 0.38, s * 2.0), (x - 0.14, y - 0.38, s * 2.0), (x - 0.36, y - 0.12, s * 2.0), (x - 0.42, y + 0.3, s * 2.0)], 0.14, segments=5, **METAL)
-    m.cylinder("Barra", CHROME, 6.2, 0.15, pos=bar, axis="Z", segments=8, **METAL)
+        cup = lp.rounded_outline([(-0.75, 0.0), (0.75, 0.0), (0.75, 1.5), (0.38, 1.5), (0.38, 0.86), (-0.38, 0.86), (-0.38, 1.5), (-0.75, 1.5)], [0.02, 0.02, 0.16, 0.16, 0.3, 0.3, 0.16, 0.16], 2)
+        m.prism("Gancho", blue, cup, 0.6, pos=(x, TOP_OUT - 0.1, s * 1.9), plane="XY")
+    m.cylinder("Barra", CHROME, 7.2, 0.24, pos=bar, axis="Z", segments=9, **METAL)
     for s in SIDES:
-        m.cylinder("Barra", CHROME, 2.2, 0.24, pos=(x, y, s * 4.1), axis="Z", segments=10, bevel=0.05, **METAL)
-        m.cylinder("Barra", CHROME, 0.2, 0.4, pos=(x, y, s * 2.96), axis="Z", segments=10, **METAL)
-        wheel_plate(m, "Barra", blue, 1.85, 0.56, x, y, s * 3.36, rim=white, out=s, inside=True, hub=False, segments=20)
-        wheel_plate(m, "Barra", red, 1.46, 0.46, x, y, s * 3.88, rim=white, out=s, hub=False, segments=18)
-        wheel_plate(m, "Barra", yellow, 1.06, 0.4, x, y, s * 4.32, rim=white, out=s, segments=14)
-        m.cylinder("Barra", navy, 0.28, 0.38, pos=(x, y, s * 4.7), axis="Z", segments=8)
+        m.cylinder("Barra", CHROME, 0.34, 0.56, pos=(x, y, s * 3.74), axis="Z", segments=10, bevel=0.08, **METAL)
+        wheel_plate(m, "Barra", blue, 2.1, 0.8, x, y, s * 4.34, rim=white, out=s, inside=True, hub=False, segments=20)
+        wheel_plate(m, "Barra", red, 1.66, 0.62, x, y, s * 5.03, rim=white, out=s, hub=False, segments=18)
+        wheel_plate(m, "Barra", yellow, 1.2, 0.5, x, y, s * 5.58, rim=white, out=s, segments=14)
+        m.lathe("Barra", navy, [(0.46, -0.16), (0.46, 0.14), (0.3, 0.14)], pos=(x, y, s * 5.94), rot=(90 * s, 0, 0), segments=8)
+        m.lathe("Barra", CHROME, [(0.3, 0.0), (0.3, 0.42), (0.22, 0.5), (0.0, 0.5)], pos=(x, y, s * 6.0), rot=(90 * s, 0, 0), segments=9, **METAL)
 
-    # as costas, para a praça: a caixa do motor com a ventoinha, as frestas e as rodinhas de carregar
-    soft(m, "Costas", white, (1.2, 6.9, 6.6), (-6.35, 3.75, 0), 1.3, plane="ZY", bevel=0.36, segments=2, steps=4)
-    soft(m, "Costas", blue, (0.3, 1.05, 5.0), (-6.93, 6.2, 0), 0.45, plane="ZY", bevel=0.12, segments=1, steps=2)
+    # as costas, para a praça: a caixa azul do motor com a chapa preta, a ventoinha de cromo, as frestas e as rodinhas de carregar
+    soft(m, "Costas", blue, (1.2, 6.9, 6.6), (-6.35, 3.75, 0), 1.3, plane="ZY", bevel=0.36, segments=2, steps=4)
+    soft(m, "Costas", navy, (0.3, 6.0, 5.6), (-6.88, 3.75, 0), 0.95, plane="ZY", bevel=0.1, segments=1, steps=3)
     for k in range(3):
-        m.box("Costas", navy, (0.12, 0.17, 3.7), (-7.08, 5.9 + 0.3 * k, 0))
-    m.torus("Ventoinha", CHROME, 1.62, 0.22, pos=(-6.95, fan[1], 0), rot=(0, 0, 90), segments=20, tube_segments=5, **METAL)
-    disc(m, "Ventoinha", navy, 1.55, (-6.97, fan[1], 0), "-X", segments=20)
+        m.box("Costas", CHROME, (0.12, 0.17, 3.7 - 0.5 * k), (-7.06, 6.2 - 0.34 * k, 0), **METAL)
+    for s in SIDES:  # os raios brancos dos cantos de baixo
+        for k in (0, 1):
+            m.box("Costas", white if k == 0 else blue, (0.08, 2.2 - 0.9 * k, 0.34), (-7.05, 1.7 - 0.32 * k, s * (1.95 + 0.42 * k)), (42 * s, 0, 0))
+    m.torus("Ventoinha", CHROME, 1.62, 0.24, pos=(-7.05, fan[1], 0), rot=(0, 0, 90), segments=18, tube_segments=5, **METAL)
+    disc(m, "Ventoinha", blue, 1.55, (-7.06, fan[1], 0), "-X", segments=18)
     for k in range(5):
         a = math.radians(72 * k)
-        m.capsule("Helice", blue, 0.72, 0.17, pos=(-7.1, fan[1] + 0.8 * math.cos(a), 0.8 * math.sin(a)), rot=(72 * k, 0, 0), radius2=0.44, scale=(0.35, 1, 1), segments=6, rings=1)
-    m.dome("Helice", CHROME, 0.38, 0.3, pos=(-7.1, fan[1], 0), rot=(0, 0, 90), segments=10, rings=2, **METAL)
-    m.torus("Ventoinha", CHROME, 0.9, 0.055, pos=(-7.36, fan[1], 0), rot=(0, 0, 90), segments=16, tube_segments=3, **METAL)
-    for a in (0, 60, 120):
-        m.cylinder("Ventoinha", CHROME, 3.2, 0.055, pos=(-7.36, fan[1], 0), rot=(a, 0, 0), segments=4, **METAL)
+        m.capsule("Helice", white, 0.72, 0.17, pos=(-7.18, fan[1] + 0.8 * math.cos(a), 0.8 * math.sin(a)), rot=(72 * k, 0, 0), radius2=0.44, scale=(0.35, 1, 1), segments=6, rings=1)
+    m.dome("Helice", red, 0.4, 0.3, pos=(-7.18, fan[1], 0), rot=(0, 0, 90), segments=10, rings=2)
+    m.torus("Ventoinha", CHROME, 0.98, 0.06, pos=(-7.44, fan[1], 0), rot=(0, 0, 90), segments=16, tube_segments=3, **METAL)
+    for a in (30, 90, 150):
+        m.cylinder("Ventoinha", CHROME, 3.3, 0.06, pos=(-7.44, fan[1], 0), rot=(a, 0, 0), segments=4, **METAL)
     for s in SIDES:
-        m.lathe("Rodinha", navy, [(0.44, -0.2), (0.54, -0.1), (0.54, 0.1), (0.44, 0.2), (0.0, 0.2)], pos=(-6.9, 0.54, s * 2.7), rot=(90 * s, 0, 0), segments=12)
-        m.cylinder("Rodinha", CHROME, 0.46, 0.22, pos=(-6.9, 0.54, s * 2.7), axis="Z", segments=8, **METAL)
-        for y in (1.35, 6.85):
-            m.dome("Parafuso", CHROME, 0.17, 0.1, pos=(-6.94, y, s * 2.7), rot=(0, 0, 90), segments=6, rings=2, **METAL)
+        m.lathe("Rodinha", navy, [(0.44, -0.2), (0.54, -0.1), (0.54, 0.1), (0.44, 0.2), (0.0, 0.2)], pos=(-6.9, 0.54, s * 2.9), rot=(90 * s, 0, 0), segments=12)
+        m.cylinder("Rodinha", CHROME, 0.46, 0.22, pos=(-6.9, 0.54, s * 2.9), axis="Z", segments=8, **METAL)
+        m.dome("Parafuso", CHROME, 0.17, 0.1, pos=(-6.94, 6.85, s * 2.75), rot=(0, 0, 90), segments=6, rings=2, **METAL)
     return e.done()
 
 
