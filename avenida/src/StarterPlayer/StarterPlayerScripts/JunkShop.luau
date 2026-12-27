@@ -1,8 +1,9 @@
 --[[
 	JunkShop (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	O Ferro-Velho: um galpão (Toy, "galpao") com as peças penduradas na parede furada, cada uma com a etiqueta do preço, e quatro abas embaixo
-	(Armas, Pistões, Decodificadores, Fuga). À direita, a peça escolhida em 3D (arrastar gira), as barras dela, com um risco onde está a arma
-	em uso, o que falta e o botão com o preço.
+	O Ferro-Velho: a janela é o ônibus da praça, com as rodas e o para-choque no pé e o bagageiro nas quatro abas (Armas, Pistões, Decodificadores,
+	Fuga). As peças ficam em cartões da cor de cada uma, penduradas num gancho (balançam quando a pessoa toca) e com a etiqueta do preço; os
+	pistões, os decodificadores e a fuga dizem também quantos a pessoa tem. À direita, o ímã do guindaste traz a escolhida em 3D (arrastar gira);
+	embaixo dela, as barras, com um risco onde está a arma em uso, o que falta e o botão com o preço. A carteira e as Peças ficam na faixa.
 	Na primeira vez da sessão a porta de aço bate e sobe; tocar em qualquer lugar pula.
 	  JunkShop.Start()           - liga o ProximityPrompt do balcão (o servidor não faz nada no Triggered: a tela abre o painel)
 	  JunkShop.Open(snapshot)    - abre; fecha sozinho se o jogador passar de Config.Economy.ShopRadius do balcão
@@ -31,6 +32,7 @@ local ShopView = require(Shared:WaitForChild("ShopView"))
 local WeaponBuilder = require(Shared:WaitForChild("WeaponBuilder"))
 
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -40,7 +42,8 @@ local C = UI.Colors
 local P = Config.UI.Panel
 local S = P.Shop
 local T = Locale.T
-local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+local LEFT, RIGHT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right, Enum.TextXAlignment.Center
+local MIDDLE = Vector2.new(0.5, 0.5)
 
 local JunkShop = {}
 JunkShop.Entrance = nil :: ((open: () -> ()) -> ())?
@@ -71,7 +74,7 @@ local function sortedIds(defs: { [string]: any }): { string }
 	return ids
 end
 
--- Icons: nomes dos arquivos de avenida/art/icons (chaves de AssetIds)
+-- Icons: nomes dos arquivos de avenida/art/icons (chaves de AssetIds). Short: o começo da chave do nome no cartão (as armas só têm o desenho)
 local TAB_ICONS = { "taco_madeira", "pistao_aco", "decod_raro", "fumaca" }
 local TABS = {
 	{
@@ -92,6 +95,7 @@ local TABS = {
 		Say = "SHOP_SAY_PISTONS",
 		Points = "SHOP_POINTS",
 		Icons = { Ferro = "pistao_ferro", Aco = "pistao_aco", Blindado = "pistao_blindado" },
+		Short = "HUD_PIS_",
 		Name = function(id: string): string
 			return T("SHOP_PISTON", { name = T("HUD_PIS_" .. id) })
 		end,
@@ -105,6 +109,7 @@ local TABS = {
 		Say = "SHOP_SAY_DECODERS",
 		Points = "SHOP_DEC_POINTS",
 		Icons = { Comum = "decod_comum", Raro = "decod_raro", Epico = "decod_epico" },
+		Short = "HUD_DEC_",
 		Name = function(id: string): string
 			return T("SHOP_DECODER", { name = T("HUD_DEC_" .. id) })
 		end,
@@ -118,6 +123,7 @@ local TABS = {
 		Own = "Escape",
 		Points = "SHOP_ESCAPE_BAG",
 		Icons = { Smoke = "fumaca", Banana = "casca_banana", Skate = "skate" },
+		Short = "ESCAPE_",
 		Name = function(id: string): string
 			return T("ESCAPE_" .. id)
 		end,
@@ -177,32 +183,23 @@ local function clear(parent: Instance, name: string, position: UDim2, size: UDim
 	return UI.create("Frame", { Name = name, Position = position, Size = size, BackgroundTransparency = 1, ZIndex = z or 3, Parent = parent })
 end
 
--- texto das telas novas: sem contorno; `props` completa ou troca
-local function text(parent: Instance, name: string, position: UDim2, size: UDim2, props: { [string]: any }): TextLabel
-	local all: { [string]: any } = {
-		Name = name,
-		Position = position,
-		Size = size,
-		Font = UI.NumberFont,
-		TextColor3 = C.White,
-		TextScaled = true,
-		BackgroundTransparency = 1,
-		Text = "",
-		ZIndex = 6,
-		Parent = parent,
-	}
-	for key, value in props do
-		all[key] = value
-	end
-	return UI.create("TextLabel", all)
+local function place(object: GuiObject, x: number, y: number, w: number, h: number)
+	object.Position, object.Size = UDim2.fromOffset(math.floor(x), math.floor(y)), UDim2.fromOffset(math.floor(w), math.floor(h))
 end
 
--- título: letra de gibi com contorno
-local function headline(parent: Instance, name: string, position: UDim2, size: UDim2, props: { [string]: any }): TextLabel
-	local label = text(parent, name, position, size, props)
-	label.Font = UI.TitleFont
-	UI.create("UIStroke", { Color = C.Ink, Thickness = 4, LineJoinMode = Enum.LineJoinMode.Round, Parent = label })
-	return label
+-- um pedaço liso, sem a roupa do kit: as peças do ônibus e do guindaste
+local function block(parent: Instance, name: string, center: UDim2, w: number, h: number, color: string, radius: number, z: number, edge: number?): Frame
+	return UI.create("Frame", {
+		Name = name, AnchorPoint = MIDDLE, Position = center, Size = UDim2.fromOffset(w, h), BackgroundColor3 = Color3.fromHex(color), BorderSizePixel = 0, Skin = false, ZIndex = z, Parent = parent,
+	}, { UI.corner(radius), if edge then UI.border(C.Ink, edge) else nil } :: { Instance })
+end
+
+local function shade(parent: Instance, name: string, z: number): Frame
+	return UI.create("Frame", { Name = name, BackgroundColor3 = C.Ink, BackgroundTransparency = 0.55, BorderSizePixel = 0, Skin = false, ZIndex = z, Parent = parent }, { UI.corner(12) })
+end
+
+local function hue(id: string): Color3
+	return Color3.fromHex(S.CardColors[id])
 end
 
 -- a arma na mão; de mãos vazias, a melhor que ele tem
@@ -234,18 +231,32 @@ local function showItem(s: any)
 	local look = shownLook(s)
 	s.Title.Text = UI.upper(if look then T("ARM_" .. look.Id) else tab.Name(id))
 	s.Title.TextColor3 = if look then tint(look.Rarity) else C.Action
+	s.Card.BackgroundColor3 = if look then tint(look.Rarity) else hue(id)
 	if tab.Kind == "Weapon" and id ~= "Soco" then
-		item = PanelKit.Stage(s.Stage, WeaponBuilder.Weapon(id, if look then look.Model else nil), S.Spin)
+		item = PanelKit.Stage(s.Hang, WeaponBuilder.Weapon(id, if look then look.Model else nil), S.Spin)
 	else
-		item = UI.icon({ Name = "ItemIcon", Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = s.Stage }, AssetIds[tab.Icons[id]], tab.Name(id))
+		-- o desenho cola no ímã pelo ponto em que se pendura; o deitado (pistão, skate) cresce até encher o lugar
+		local room, fit = s.Hang.Size, S.Fit[id] or S.Fit.Other
+		local grab = fit[4] or fit[1]
+		local size = math.floor(math.min((room.X.Offset - 12) / 0.94, (room.Y.Offset - 10) / (fit[2] - grab)))
+		item = UI.icon({
+			Name = "ItemIcon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, math.floor(8 - grab * size)), Size = UDim2.fromOffset(size, size), ZIndex = 6, Parent = s.Hang,
+		}, AssetIds[tab.Icons[id]], tab.Name(id))
 	end
 	s.Item = item
-	item.AnchorPoint = Vector2.new(0.5, 0.5)
-	local home = UDim2.fromScale(0.5, 0.5)
-	item.Position = home
+	-- o ímã sobe com o cabo vazio e desce com a peça
+	s.Crane.Position = UDim2.new()
 	if not UI.lessMotion() and not s.Intro then
-		item.Position = UDim2.fromScale(0.5, -0.6)
-		TweenService:Create(item, TweenInfo.new(S.Drop, Enum.EasingStyle.Back), { Position = home }):Play()
+		s.Crane.Position = UDim2.fromScale(0, -1)
+		TweenService:Create(s.Crane, TweenInfo.new(S.Drop, Enum.EasingStyle.Back), { Position = UDim2.new() }):Play()
+	end
+end
+
+-- a peça da parede balança no gancho
+local function sway(swing: GuiObject)
+	if not UI.lessMotion() then
+		swing.Rotation = S.Sway
+		TweenService:Create(swing, TweenInfo.new(0.9, Enum.EasingStyle.Elastic), { Rotation = 0 }):Play()
 	end
 end
 
@@ -272,6 +283,7 @@ local function refreshBars(s: any, animate: boolean)
 	if peek then -- o visual que falta: de onde sai e quanto já andou
 		local have, need = ArmRules.Clean(latest.Arms).Miss[peek.Id] or 0, Config.RareArms.Odds[peek.Rarity].Sure
 		local row = s.Rows[1]
+		row.Frame.Visible = true
 		row.Name.Text = UI.upper(T("ARM_TRIES"))
 		row.Value.Text, row.Value.TextColor3 = have .. "/" .. need, C.White
 		row.Mark.Visible = false
@@ -305,8 +317,38 @@ local function refreshBars(s: any, animate: boolean)
 	row.Value.TextColor3 = C.White
 	row.Mark.Visible = false
 	row.Fill(points / best, BAR_COLORS[2], seconds)
+	row.Frame.Visible = not bag or tab.Defs[id].Max ~= nil -- (o skate é um só, para sempre)
 	s.Rows[2].Frame.Visible, s.Rows[3].Frame.Visible = false, false
 	s.Say.Text = if tab.Say then T(tab.Say) else T("SHOP_SAY_" .. id)
+end
+
+-- o nome, a barra e o número dividem a linha: a barra fica com o que os textos deixam. A frase desce até o botão quando não falta nada
+local function fitCard(s: any)
+	local under, says = s.Left.Position.Y.Offset - 6, s.Rows[if s.Rows[1].Frame.Visible then 2 else 1].Frame.Position.Y.Offset + 2
+	if s.Left.Text == "" then
+		under = s.Buy.Position.Y.Offset - 10
+	end
+	s.Under.Size = UDim2.fromOffset(s.Under.Size.X.Offset, under - s.Under.Position.Y.Offset)
+	s.Say.Position = UDim2.fromOffset(s.Say.Position.X.Offset, says + math.floor((under - says - s.Say.Size.Y.Offset) / 2))
+	local names, values = 0, 0
+	for _, row in s.Rows do
+		if row.Frame.Visible then
+			names, values = math.max(names, Bits.Wide(row.Name.Text, 23)), math.max(values, Bits.Wide(row.Value.Text, 25))
+		end
+	end
+	for _, row in s.Rows do
+		row.Name.Size, row.Value.Size = UDim2.fromOffset(names + 6, 23), UDim2.fromOffset(values + 6, 25)
+		row.Track.Position, row.Track.Size = UDim2.new(0, names + 13, 0.5, 0), UDim2.fromOffset(row.Frame.Size.X.Offset - names - values - 28, S.TubeH)
+	end
+end
+
+-- quantos a pessoa tem, no cartão do que se tem mais de um; nil = não conta (arma, skate)
+local function count(tab: any, id: string): string?
+	if tab.Kind == "Weapon" or (tab.Kind == "Escape" and not tab.Defs[id].Max) then
+		return nil
+	end
+	local n = owned(tab, id)
+	return T("SHOP_HAVE", { n = if tab.Kind == "Escape" then T("ESCAPE_COUNT", { n = n, max = tab.Defs[id].Max }) else n })
 end
 
 local function refreshCell(s: any, id: string)
@@ -321,13 +363,21 @@ local function refreshCell(s: any, id: string)
 			missing = Config.Weapons[id].Blueprint == true and not latest.Blueprints[id] -- falta a Planta: só a sombra da arma
 		end
 	elseif tab.Kind == "Escape" and owned(tab, id) >= (tab.Defs[id].Max or 1) then
-		note, color = if tab.Defs[id].Max then T("ESCAPE_COUNT", { n = owned(tab, id), max = tab.Defs[id].Max }) else UI.upper(T("SHOP_OWNED")), MINE
+		note, color = UI.upper(T(if tab.Defs[id].Max then "SHOP_FULL" else "SHOP_OWNED")), MINE
 	else
 		local price = tab.Defs[id].Price
 		note = if price then PanelKit.Money(price) else UI.upper(T("SHOP_HEIST_TAG"))
 	end
 	cell.Note.Text, cell.Note.TextColor3 = note, color
-	cell.Icon.ImageColor3, cell.Icon.ImageTransparency = if missing then C.Ink else C.White, if missing then 0.5 else 0
+	cell.Tag.Size = UDim2.fromOffset(math.min(cell.Button.Size.X.Offset - 10, math.max(S.TagW, (Bits.Wide(note, S.TagText) + 8) / 0.66)), S.TagH)
+	cell.Icon.ImageColor3 = if missing then C.Ink else C.White
+	cell.Button.BackgroundColor3 = if missing then Color3.fromHex(Config.UI.Kit.Line) else hue(id)
+	cell.Plan.Visible = missing
+	local have = count(tab, id)
+	if cell.Have and have then
+		cell.Have.Text = UI.upper(have)
+		cell.Have.TextColor3 = if owned(tab, id) > 0 then C.White else C.Mute
+	end
 	if tab.Kind == "Weapon" then
 		local worn = ArmRules.Worn(latest.Arms, id)
 		cell.Icon.Image = ArmRules.Picture(AssetIds, if worn then worn.Id else nil, tab.Icons[id])
@@ -335,7 +385,7 @@ local function refreshCell(s: any, id: string)
 	for i, one in cell.Stars do
 		one.Visible = i <= star
 	end
-	cell.Glow.Visible = id == s.Id
+	cell.Halo.Visible = id == s.Id
 end
 
 -- as bolinhas dos visuais da arma escolhida: a de sempre e as raras. A que ele usa tem o anel de ouro; a que falta fica na sombra
@@ -351,6 +401,26 @@ local function refreshLooks(s: any)
 	end
 end
 
+-- a carteira e as Peças, na faixa, do tamanho do que dizem; o título fica com o que sobra. Dinheiro comprido demais aparece encurtado ($1.2B)
+local function cash(s: any, n: number): string
+	return if s.Short then PanelKit.Money(n) else money(n)
+end
+
+local function placeWallet(s: any)
+	local w, high = s.Shell.Panel.Size.X.Offset, S.ChipH
+	local y, wallet = Toy.BandY() + Config.UI.Kit.Up - high / 2, latest.Wallet or 0
+	s.Short = Bits.Wide(money(wallet), 31) > w * 0.26
+	local long, short = Bits.Wide(cash(s, wallet), 31) + 6, Bits.Wide(s.Parts.Text, 28) + 6
+	local x = w - P.CloseSize - 30 - long - 24
+	place(s.Purse, x, y, long + 24, high)
+	place(s.Wallet, 12, (high - 31) / 2, long, 31)
+	x -= high + short + 22
+	place(s.Gears, x, y, high + short + 12, high)
+	place(s.Parts, high + 2, (high - 28) / 2, short, 28)
+	local title = s.Shell.Panel.TitlePlate.Title
+	title.Size = UDim2.new(0, x - title.Position.X.Offset - 14, title.Size.Y.Scale, title.Size.Y.Offset)
+end
+
 local function refresh(animate: boolean)
 	local s = state
 	local snap = latest
@@ -360,8 +430,10 @@ local function refresh(animate: boolean)
 	local tab, id = TABS[s.Tab], s.Id
 	local wallet = snap.Wallet or 0
 	if s.Shown ~= wallet then
+		s.Parts.Text = PanelKit.Full(snap.Parts or 0)
+		placeWallet(s)
 		UI.countTo(s.Wallet, s.Shown or wallet, wallet, Config.UI.Delivery.Count, function(n)
-			s.Wallet.Text = money(n)
+			s.Wallet.Text = cash(s, n)
 		end)
 		s.Shown = wallet
 	end
@@ -370,12 +442,12 @@ local function refresh(animate: boolean)
 		refreshCell(s, key)
 	end
 	refreshBars(s, animate)
-
 	refreshLooks(s)
 	if s.Peek then
 		PanelKit.Style(s.Buy, s.BuyText, "gray", UI.upper(T("SHOP_ONLY_HEIST")))
-		s.Left.Text, s.Left.TextColor3 = UI.upper(T("ARM_LOOK_" .. s.Peek.Rarity)), tint(s.Peek.Rarity)
-		s.CostParts.Visible = false
+		s.Left.Text, s.Left.TextColor3 = UI.upper(T("ARM_LOOK_" .. s.Peek.Rarity)), C.White
+		s.CostParts.Visible, s.BuyText.Size = false, s.BuySize
+		fitCard(s)
 		return
 	end
 	-- o botão é o preço; a linha de cima diz o que ele compra ou o que ainda falta
@@ -387,10 +459,13 @@ local function refresh(animate: boolean)
 	local reason = UI.upper(T(view.Key, args))
 	local priced = view.Money > 0
 	PanelKit.Style(s.Buy, s.BuyText, if view.Ok then "green" else "gray", if priced then money(view.Money) else reason)
-	s.Left.Text = if not priced then "" elseif view.Note then reason .. " + " .. UI.upper(T("SHOP_BLUEPRINT")) else reason
+	-- (com o preço no botão verde, "COMPRAR" só aparece nas armas, que não têm a frase que explica a peça)
+	s.Left.Text = if not priced or (view.Ok and tab.Kind ~= "Weapon") then "" elseif view.Note then reason .. " + " .. UI.upper(T("SHOP_BLUEPRINT")) else reason
 	s.Left.TextColor3 = if view.Ok then C.White else C.Orange
-	s.CostParts.Visible = priced and view.Parts > 0
-	s.CostPartsText.Text = tostring(view.Parts)
+	local parts = priced and view.Parts > 0
+	s.CostParts.Visible, s.CostPartsText.Text = parts, tostring(view.Parts)
+	s.BuyText.Size = s.BuySize - UDim2.fromOffset(if parts then 90 else 0, 0) -- o preço chega para o lado e as Peças entram no botão
+	fitCard(s)
 end
 
 -- tocou numa bolinha: o que é dele veste na hora; o que falta só aparece. Um pedido por vez
@@ -442,8 +517,8 @@ local function buildLooks(s: any, id: string)
 		local chip: any = { Def = def }
 		local side = if def then 1 else 0 -- a de sempre à esquerda da arma; as raras à direita, uma embaixo da outra
 		local button, caption = UI.bare({
-			Name = "Look" .. i, AnchorPoint = Vector2.new(side, 0), Position = UDim2.new(side, 0, 0, S.LookTop + math.max(0, i - 1) * (S.LookSize + S.LookGap)), Size = UDim2.fromOffset(S.LookSize, S.LookSize),
-			Radius = S.LookSize // 2, ZIndex = 8, Parent = s.Card,
+			Name = "Look" .. i, AnchorPoint = Vector2.new(side, 0), Position = UDim2.new(side, 10 - 20 * side, 0, S.LookTop + math.max(0, i - 1) * (S.LookSize + S.LookGap)), Size = UDim2.fromOffset(S.LookSize, S.LookSize),
+			Radius = S.LookSize // 2, ZIndex = 8, Parent = s.Stage,
 		}, "", function()
 			pickLook(s, def, chip)
 		end)
@@ -466,6 +541,7 @@ local function choose(s: any, id: string)
 	s.Id, s.Peek = id, nil
 	s.Stamp.Visible = false
 	s.Buy.NextSelectionLeft = s.Entries[id].Button
+	sway(s.Entries[id].Swing)
 	buildLooks(s, id)
 	showItem(s)
 	refresh(true)
@@ -475,44 +551,97 @@ end
 ---------------------------------------------------------------------
 -- Montagem
 ---------------------------------------------------------------------
--- uma peça pendurada na parede furada: o gancho, o desenho e a etiqueta do preço
+local HOOK = 24 -- onde a corda se prende, do alto do cartão
+
+-- uma peça pendurada na parede: o cartão da cor dela, o gancho, o desenho e a etiqueta do preço. Os lugares são do placeCells
 local function buildCell(s: any, order: number, id: string)
 	local tab = TABS[s.Tab]
-	local button, caption = UI.bare({ Name = id, Radius = 22, ZIndex = 4, Parent = s.List }, "", function()
+	local button = Toy.Card(s.List, { Name = id, ZIndex = 4 }, hue(id), function()
+		if s.Id == id then
+			sway(s.Entries[id].Swing)
+		end
 		choose(s, id)
 	end)
 	button:SetAttribute("PressSound", "UiEquip")
-	caption:Destroy()
-	local glow = UI.create("Frame", { Name = "Glow", Position = UDim2.fromOffset(4, 6), Size = UDim2.new(1, -8, 1, -12), BackgroundColor3 = C.White, BackgroundTransparency = 0.62, Skin = false, Visible = false, ZIndex = 4, Parent = button }, {
-		UI.corner(22), UI.border(C.Ink, 8),
-	})
-	UI.create("Frame", { Name = "Gold", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Skin = false, ZIndex = 4, Parent = glow }, { UI.corner(22), UI.border(C.Action, 4.5) })
-	UI.create("Frame", { Name = "Hook", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(11, 24), BackgroundColor3 = Color3.fromHex("#DCE4F2"), Skin = false, ZIndex = 5, Parent = button }, { UI.corner(6), UI.border(C.Ink, 2.5) })
-	local icon = UI.icon({
-		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.86, 0.74), ZIndex = 6, Parent = button,
-	}, AssetIds[tab.Icons[id]], string.sub(tab.Name(id), 1, 2)) :: any
-	local tag = UI.create("Frame", { Name = "Tag", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(S.TagW, S.TagH), Rotation = ({ -5, 4, -3, 5 })[(order - 1) % 4 + 1], BackgroundTransparency = 1, ZIndex = 7, Parent = button })
-	Toy.Slice(tag, "Art", "etiqueta", { ZIndex = 7 }, S.TagH / 48)
-	local note = UI.label({ Name = "Text", Position = UDim2.new(0.26, 0, 0, 7), Size = UDim2.new(0.68, 0, 1, -14), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 8, Parent = tag })
-	local stars = {}
-	for i = 1, Config.Stars.MaxTest do
-		stars[i] = Toy.Image(button, "Star" .. i, "kit_i_estrela", { Image = AssetIds.kit_i_estrela or "", Position = UDim2.new(1, -34 - (i - 1) * 21, 0, 10), Size = UDim2.fromOffset(26, 26), Rotation = 8, ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 8 })
+	Toy.Rays(button, 0.22)
+	local swing = clear(button, "Swing", UDim2.new(), UDim2.new(), 3) -- o meio dele é o gancho: gira em volta dali
+	swing.AnchorPoint = MIDDLE
+	local rope = block(swing, "Rope", UDim2.fromScale(0.5, 0.5), 5, 10, "#F0DCA6", 2, 1, 2.5)
+	rope.AnchorPoint = Vector2.new(0.5, 0)
+	local icon = UI.icon({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = swing }, AssetIds[tab.Icons[id]], string.sub(tab.Name(id), 1, 2)) :: any
+	block(button, "Hook", UDim2.new(0.5, 0, 0, HOOK - 8), 12, 28, "#DCE4F2", 6, 4, 3)
+	local entry: any = { Button = button, Swing = swing, Rope = rope, Icon = icon, Stars = {} }
+	if tab.Short then
+		entry.Name = Bits.Text(button, "Name", UI.upper(T(tab.Short .. id)), 32, { 0, 0, 10, 10 }, { TextXAlignment = CENTER, StrokeThickness = 4, ZIndex = 5 })
 	end
-	s.Entries[id] = { Button = button, Icon = icon, Note = note, Stars = stars, Glow = glow }
+	if tab.Points and tab.Defs[id].Points then -- a força dela em degraus: um aceso por ponto, dos que a melhor tem
+		local best = tab.Defs[tab.Ids[#tab.Ids]].Points
+		entry.Power = shade(button, "Power", 4)
+		entry.Power.Size = UDim2.fromOffset(best * 30 + 10, 30)
+		for i = 1, best do
+			local on = i <= tab.Defs[id].Points
+			block(entry.Power, "Step" .. i, UDim2.new(0, 20 + (i - 1) * 30, 0.5, 0), 22, 16, if on then "#FFCE22" else "#0A0D1E", 5, 5, 2.5).BackgroundTransparency = if on then 0 else 0.4
+		end
+	end
+	if count(tab, id) then
+		entry.Under = shade(button, "Under", 4)
+		entry.Have = Bits.Text(button, "Have", "", Bits.Small + 2, { 0, 0, 10, 10 }, { TextXAlignment = CENTER, ZIndex = 5 })
+	end
+	local tag = UI.create("Frame", { Name = "Tag", AnchorPoint = MIDDLE, Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(S.TagW, S.TagH), Rotation = ({ -4, 3, -3, 4 })[(order - 1) % 4 + 1], BackgroundTransparency = 1, ZIndex = 7, Parent = button })
+	Toy.Slice(tag, "Art", "etiqueta", { ZIndex = 7 }, S.TagH / 48)
+	entry.Tag = tag
+	entry.Note = UI.label({ Name = "Text", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.26, 0.5), Size = UDim2.new(0.68, 0, 0, S.TagText), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 8, Parent = tag })
+	for i = 1, Config.Stars.MaxTest do
+		entry.Stars[i] = PanelKit.Sticker(button, "Star" .. i, "kit_i_estrela", UDim2.new(0, 22, 0, 24 + (i - 1) * 28), 34, 6, -8)
+		entry.Stars[i].Visible = false
+	end
+	entry.Plan = PanelKit.Sticker(button, "Plan", "planta", UDim2.new(1, -26, 0, 30), 56, 6, 10) -- falta achar a Planta dela
+	entry.Halo = UI.create("Frame", { Name = "Halo", Position = UDim2.fromOffset(-7, -7), Size = UDim2.new(1, 14, 1, 14), BackgroundTransparency = 1, Skin = false, Visible = false, ZIndex = 2, Parent = button }, { UI.corner(21), UI.border(C.Action, 6) })
+	s.Entries[id] = entry
 	return button
 end
 
--- sete armas: duas fileiras de quatro; três peças: uma fileira só, maiores
+-- sete armas: quatro em cima e as três mais fortes, maiores, embaixo; três peças: uma fileira só, de cartões altos
 local function placeCells(s: any)
 	local ids = TABS[s.Tab].Ids
-	local many = #ids > 4
-	local cols, lines = if many then 4 else #ids, if many then 2 else 1
-	local w, h = s.List.Size.X.Offset / cols, s.List.Size.Y.Offset / lines
-	local tall = math.min(h, w * 1.25)
+	local top = if #ids > 4 then 4 else #ids
+	local lines = if #ids > 4 then 2 else 1
+	local gapX, gapY = S.CellGap, S.CellGap + 12 -- (a etiqueta passa do pé do cartão)
+	local h = (s.List.Size.Y.Offset - gapY * (lines - 1)) / lines
 	for i, id in ids do
-		local button = s.Entries[id].Button
-		button.Size = UDim2.fromOffset(math.floor(w), math.floor(tall))
-		button.Position = UDim2.fromOffset(math.floor((i - 1) % cols * w), math.floor((i - 1) // cols * h + (h - tall) / 2))
+		local line = if i > top then 2 else 1
+		local n = if line == 1 then top else #ids - top
+		local w = (s.List.Size.X.Offset - gapX * (n - 1)) / n
+		local col = (i - 1) % top
+		local cell = s.Entries[id]
+		place(cell.Button, col * (w + gapX), (line - 1) * (h + gapY), w, h)
+		-- de baixo para cima: a etiqueta, quantos ele tem, o nome; a peça fica com o resto
+		local foot = h - 14 - S.TagH / 2 - 8
+		if cell.Under then
+			place(cell.Under, 12, foot - 38, w - 24, 38)
+			place(cell.Have, 16, foot - 38 + (38 - 24) / 2, w - 32, 24)
+			foot -= 46
+		elseif cell.Name then
+			foot -= 4
+		end
+		if cell.Name then
+			local tall = if Bits.Wide(cell.Name.Text, 32) > w - 20 then 56 else 32 -- o nome comprido em duas linhas
+			place(cell.Name, 10, foot - tall, w - 20, tall)
+			foot -= tall + 4
+		end
+		if cell.Power then
+			foot -= 34
+			cell.Power.Position = UDim2.fromOffset(math.floor((w - cell.Power.Size.X.Offset) / 2), math.floor(foot))
+			foot -= 6
+		end
+		-- a figura desce do gancho pela corda; quanto mais lugar, mais corda
+		local fit = S.Fit[id] or S.Fit.Other
+		local size = math.floor(math.min(w * 0.92, (foot - HOOK) / (fit[2] - fit[1])))
+		local drop = math.floor(math.max(0, foot - HOOK - size * (fit[2] - fit[1])) * 0.6 - fit[1] * size)
+		cell.Swing.Position = UDim2.fromOffset(math.floor(w / 2), HOOK)
+		cell.Swing.Size = UDim2.fromOffset(size, 2 * (drop + size))
+		cell.Icon.Position, cell.Icon.Size = UDim2.new(0.5, 0, 0.5, drop), UDim2.fromOffset(size, size)
+		cell.Rope.Size = UDim2.fromOffset(5, math.max(4, math.floor(drop + fit[3] * size) + 8))
 	end
 end
 
@@ -522,7 +651,7 @@ local function selectTab(s: any, index: number)
 	end
 	s.Tab, s.Id = index, nil
 	for i, b in s.Tabs do
-		b.BackgroundColor3 = if i == index then C.Action else C.Blue
+		b.BackgroundColor3 = if i == index then C.Action else Color3.fromHex(Config.UI.Kit.Line)
 	end
 	for _, entry in s.Entries do
 		entry.Button:Destroy()
@@ -531,15 +660,18 @@ local function selectTab(s: any, index: number)
 	local tab = TABS[index]
 	local first = if index == 1 then ShopView.First(latest) else tab.Ids[1]
 	-- o controle anda pelas peças; da última da fileira vai para o botão de comprar, e de baixo para as abas
+	local cards = {}
 	for i, id in tab.Ids do
 		local button = buildCell(s, i, id)
 		button.NextSelectionDown = if i + 4 > #tab.Ids then s.Tabs[index] else nil
 		if i % 4 == 0 or i == #tab.Ids then
 			button.NextSelectionRight = s.Buy
 		end
+		cards[i] = button
 	end
 	placeCells(s)
 	choose(s, first)
+	UI.queue(cards)
 end
 
 local function stamp(s: any, star: number)
@@ -556,43 +688,45 @@ local function stamp(s: any, star: number)
 	end)
 end
 
--- a coluna da direita: a carteira, a peça grande, o nome, as barras, o que falta e o botão
+-- o balcão: o ímã com a peça grande, o nome, as barras, o que falta e o botão. Os lugares são do placeCard
 local function buildCard(s: any, host: Instance)
-	local card = UI.create("Frame", { Name = "Card", BackgroundTransparency = 1, ZIndex = 4, Parent = host })
+	local card = Toy.Card(host, { Name = "Card", ZIndex = 4 }, C.Blue)
 	s.Card = card
-	local function label(name: string, position: UDim2, size: UDim2, props: { [string]: any }): TextLabel
-		props.Name, props.Position, props.Size, props.Font, props.Text, props.ZIndex, props.Parent = name, position, size, UI.TitleFont, props.Text or "", props.ZIndex or 7, props.Parent or card
+	Toy.Rays(card, 0.26)
+	local function label(name: string, props: { [string]: any }): TextLabel
+		props.Name, props.Font, props.Text, props.ZIndex, props.Parent = name, UI.TitleFont, "", props.ZIndex or 7, props.Parent or card
 		return UI.label(props)
 	end
-	-- a carteira e as Peças, sem caixa
-	local wallet = clear(card, "WalletChip", UDim2.fromScale(0.34, 0), UDim2.new(0.66, 0, 0, S.ChipH), 7)
-	s.Wallet = label("Value", UDim2.new(), UDim2.fromScale(1, 1), { TextColor3 = C.Gain, StrokeThickness = 3.5, TextXAlignment = RIGHT, Parent = wallet })
-	local parts = clear(card, "PartsChip", UDim2.new(), UDim2.new(0.34, 0, 0, S.ChipH), 7)
-	UI.icon({ Name = "Icon", Size = UDim2.fromOffset(S.ChipH + 6, S.ChipH + 6), Position = UDim2.fromOffset(0, -3), ZIndex = 7, Parent = parts }, AssetIds.pecas, T("SHOP_ICON_Parts"))
-	s.Parts = label("Value", UDim2.fromOffset(S.ChipH + 10, 2), UDim2.new(1, -S.ChipH - 10, 1, -4), { StrokeThickness = 3, TextXAlignment = LEFT, Parent = parts })
-
 	-- botão transparente: o fim do arrasto para aqui e não chega ao fundo, que fecharia a loja
-	s.Stage = UI.create("TextButton", { Name = "Stage", Text = "", Selectable = false, AutoButtonColor = false, BackgroundTransparency = 1, ZIndex = 5, Parent = card })
-	s.Stamp = label("Stamp", UDim2.fromScale(0.5, 0.45), UDim2.fromScale(0.94, 0.4), { AnchorPoint = Vector2.new(0.5, 0.5), Rotation = -12, TextColor3 = C.Gain, StrokeThickness = 5, Visible = false, ZIndex = 9, Parent = s.Stage })
-	local foot = S.BuyH + 4 -- tudo daqui para baixo se conta do pé da coluna
-	s.Title = label("Title", UDim2.new(0, 0, 1, -foot - 24 - 3 * S.BarStep - 38), UDim2.new(1, 0, 0, 34), { TextColor3 = C.Action, StrokeThickness = 4 })
+	s.Stage = UI.create("TextButton", { Name = "Stage", Text = "", Selectable = false, AutoButtonColor = false, BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 5, Parent = card })
+	s.Crane = clear(s.Stage, "Crane", UDim2.new(), UDim2.fromScale(1, 1), 5)
+	s.Hang = clear(s.Crane, "Hang", UDim2.new(), UDim2.new(), 5)
+	-- o cabo, a chapa e o ímã: a peça vem grudada nele
+	local M = S.Magnet
+	block(s.Crane, "Cable", UDim2.new(0.5, 0, 0, 0), 9, 2 * M.Y, "#3A3F55", 3, 6, 3)
+	block(s.Crane, "Cap", UDim2.new(0.5, 0, 0, M.Y - 15), M.W * 0.42, 18, "#8C97B5", 7, 6, 3)
+	local magnet = block(s.Crane, "Magnet", UDim2.new(0.5, 0, 0, M.Y), M.W, M.H, "#E8323C", 10, 7, 4)
+	block(magnet, "Shine", UDim2.new(0.5, 0, 0, 7), M.W - 16, 5, "#FF8A8F", 3, 7)
+	block(magnet, "Pole", UDim2.new(0.5, 0, 1, -4), M.W - 10, 8, "#E9EEF8", 4, 7)
+	s.Stamp = label("Stamp", { AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.94, 0.4), Rotation = -12, TextColor3 = C.Gain, StrokeThickness = 5, Visible = false, ZIndex = 9, Parent = s.Stage })
+	s.Under = shade(card, "Under", 5)
+	s.Title = label("Title", { TextColor3 = C.Action, StrokeThickness = 4 })
 	s.Rows = {}
 	for i = 1, 3 do
-		local frame = clear(card, "Row" .. i, UDim2.new(0, 0, 1, -foot - 24 - (4 - i) * S.BarStep), UDim2.new(1, 0, 0, S.BarStep), 6)
-		local name = label("Name", UDim2.fromOffset(0, 2), UDim2.new(0.3, 0, 1, -4), { StrokeThickness = 3, TextXAlignment = LEFT, Parent = frame })
-		local value = label("Value", UDim2.new(0.83, 0, 0, 1), UDim2.new(0.17, 0, 1, -2), { StrokeThickness = 3, TextXAlignment = RIGHT, Parent = frame })
-		local tube, fill = Toy.Tube(frame, { Name = "Track", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.32, 0.5), Size = UDim2.new(0.5, 0, 0, S.TubeH), ZIndex = 6 }, BAR_COLORS[i])
+		local frame = clear(card, "Row" .. i, UDim2.new(), UDim2.new(), 6)
+		local name = label("Name", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), StrokeThickness = 3, TextXAlignment = LEFT, Parent = frame })
+		local value = label("Value", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), StrokeThickness = 3, TextXAlignment = RIGHT, Parent = frame })
+		local tube, fill = Toy.Tube(frame, { Name = "Track", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(200, S.TubeH), ZIndex = 6 }, BAR_COLORS[i])
 		-- onde está a arma em uso
-		local mark = UI.create("Frame", { Name = "Before", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 5, 1, 8), BackgroundColor3 = C.White, Skin = false, Visible = false, ZIndex = 9, Parent = (tube :: any).Room }, { UI.corner(3), UI.border(C.Ink, 2) })
-		s.Rows[i] = { Frame = frame, Name = name, Value = value, Fill = fill, Mark = mark }
+		local mark = UI.create("Frame", { Name = "Before", AnchorPoint = MIDDLE, Size = UDim2.new(0, 5, 1, 8), BackgroundColor3 = C.White, Skin = false, Visible = false, ZIndex = 9, Parent = (tube :: any).Room }, { UI.corner(3), UI.border(C.Ink, 2) })
+		s.Rows[i] = { Frame = frame, Name = name, Value = value, Track = tube, Fill = fill, Mark = mark }
 	end
-	s.Say = label("Say", UDim2.new(0, 0, 1, -foot - 22 - 2 * S.BarStep), UDim2.new(1, 0, 0, 2 * S.BarStep - 2), { StrokeThickness = 2.5, TextWrapped = true, Visible = false })
-	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(25 * math.max(1, UI.currentScale())), Parent = s.Say })
-	s.Left = label("Left", UDim2.new(0, 0, 1, -foot - 23), UDim2.new(1, 0, 0, 23), { StrokeThickness = 3 })
+	s.Say = label("Say", { StrokeThickness = 2.5, TextWrapped = true, Visible = false })
+	s.Say.Font = UI.NumberFont
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(24 * math.max(1, UI.currentScale())), Parent = s.Say })
+	s.Left = label("Left", { StrokeThickness = 3 })
 	local buy: TextButton, buyText: TextLabel
-	buy, buyText = UI.button({
-		Name = "Primary", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, -8, 0, S.BuyH), BackgroundColor3 = C.Off, ZIndex = 6, Parent = card,
-	}, "", function()
+	buy, buyText = UI.button({ Name = "Primary", BackgroundColor3 = C.Off, ZIndex = 6, Parent = card }, "", function()
 		local id, tab = s.Id, TABS[s.Tab]
 		if s.Peek then
 			UI.shake(buy) -- não se vende: só roubando naquele lugar
@@ -608,33 +742,91 @@ local function buildCard(s: any, host: Instance)
 			tell(if bought then "Bought" else "Short", s, id)
 		end
 	end)
-	s.Buy, s.BuyText = buy, buyText
-	-- as Peças que a estrela gasta, numa bolinha na quina do botão
-	s.CostParts = UI.create("Frame", { Name = "CostParts", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 2, 0, 2), Size = UDim2.fromOffset(74, 36), BackgroundColor3 = C.Paper, Skin = false, Visible = false, ZIndex = 9, Parent = buy }, { UI.corner(18), UI.border(C.Ink, 3) })
-	UI.icon({ Name = "Icon", Position = UDim2.fromOffset(4, 2), Size = UDim2.fromOffset(32, 32), ZIndex = 9, Parent = s.CostParts }, AssetIds.pecas, T("SHOP_ICON_Parts"))
-	s.CostPartsText = label("Text", UDim2.fromOffset(38, 5), UDim2.new(1, -44, 1, -10), { TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 9, Parent = s.CostParts })
+	s.Buy, s.BuyText, s.BuySize = buy, buyText, buyText.Size
+	-- as Peças que a estrela gasta, dentro do botão, do lado do preço
+	s.CostParts = UI.create("Frame", { Name = "CostParts", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.45, 0), Size = UDim2.fromOffset(86, 42), BackgroundColor3 = C.Paper, Skin = false, Visible = false, ZIndex = 9, Parent = buy }, { UI.corner(21), UI.border(C.Ink, 3) })
+	UI.icon({ Name = "Icon", Position = UDim2.fromOffset(4, 2), Size = UDim2.fromOffset(38, 38), ZIndex = 9, Parent = s.CostParts }, AssetIds.pecas, T("SHOP_ICON_Parts"))
+	s.CostPartsText = label("Text", { Position = UDim2.fromOffset(44, 7), Size = UDim2.new(1, -52, 1, -14), TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 9, Parent = s.CostParts })
 end
 
--- deitado: a parede de peças à esquerda e a escolhida à direita; em pé: a escolhida em cima e a parede embaixo. As abas ficam no pé da parede
+-- deitado, o ímã fica em cima e os números embaixo; com o celular em pé, um do lado do outro
+local function placeCard(s: any, w: number, h: number, beside: boolean)
+	local pad = 14
+	local x = if beside then math.floor(w * 0.47) else pad
+	local wide = w - x - pad
+	local buy = h - S.BuyH - 16
+	local left = buy - 8 - 24
+	local rows = left - 3 * S.BarStep - 6
+	local title = rows - 40
+	place(s.Buy, x, buy, wide, S.BuyH)
+	place(s.Left, x, left, wide, 24)
+	for i, row in s.Rows do
+		place(row.Frame, x + 8, rows + (i - 1) * S.BarStep, wide - 16, S.BarStep)
+	end
+	place(s.Say, x + 8, rows, wide - 16, 47)
+	place(s.Title, x + 4, title, wide - 8, 34)
+	place(s.Under, x, title - 6, wide, left - title + 4)
+	place(s.Stage, 0, 0, if beside then x else w, if beside then h - 8 else title - 6)
+	local size = s.Stage.Size
+	local top = S.Magnet.Y + S.Magnet.H / 2 - 12 -- a peça encosta no ímã
+	place(s.Hang, 6, top, size.X.Offset - 12, size.Y.Offset - top - 4)
+end
+
+-- a janela é o ônibus: as rodas, atrás das abas, e o para-choque no pé dela, com o farol na frente e a lanterna atrás
+local function bus(panel: GuiObject)
+	for i, x in { UDim.new(0, S.WheelX), UDim.new(1, -S.WheelX) } do
+		local wheel = block(panel, "Wheel" .. i, UDim2.new(x, UDim.new(1, -2)), S.Wheel, S.Wheel, "#3A3F55", 99, 5, 4)
+		local rim = block(wheel, "Rim", UDim2.fromScale(0.5, 0.5), S.Wheel * 0.56, S.Wheel * 0.56, "#DCE4F2", 99, 5, 4)
+		block(rim, "Hub", UDim2.fromScale(0.5, 0.5), S.Wheel * 0.22, S.Wheel * 0.22, "#FFC531", 99, 5, 3)
+	end
+	local bar = block(panel, "Bumper", UDim2.new(0.5, 0, 1, -4), 100, 20, "#C6D0E6", 10, 4, 5)
+	bar.Size = UDim2.new(1, 18, 0, 20)
+	block(bar, "Shine", UDim2.new(0.5, 0, 0, 5), 10, 5, "#F4F7FF", 3, 4).Size = UDim2.new(1, -24, 0, 5)
+	block(bar, "Front", UDim2.new(1, -22, 0.5, 0), 30, 14, "#FFD84A", 7, 5, 3)
+	block(bar, "Back", UDim2.new(0, 22, 0.5, 0), 30, 14, "#FF4351", 7, 5, 3)
+end
+
+local function buildWallet(s: any)
+	s.Gears = shade(s.Shell.Panel, "PartsChip", 7)
+	UI.icon({ Name = "Icon", Size = UDim2.fromOffset(S.ChipH + 6, S.ChipH + 6), Position = UDim2.fromOffset(-6, -3), ZIndex = 7, Parent = s.Gears }, AssetIds.pecas, T("SHOP_ICON_Parts"))
+	s.Parts = Bits.Text(s.Gears, "Parts", "", 28, { 0, 0, 10, 28 }, { ZIndex = 7 })
+	s.Purse = shade(s.Shell.Panel, "WalletChip", 7)
+	s.Wallet = Bits.Text(s.Purse, "Value", "", 31, { 0, 0, 10, 31 }, { TextColor3 = C.Gain, StrokeThickness = 4, TextXAlignment = CENTER, ZIndex = 7 })
+end
+
+-- deitado: a parede de peças à esquerda e o balcão à direita; em pé: o balcão em cima e a parede embaixo. As abas são o bagageiro, no pé
 local function layout(s: any)
 	local wide, high = s.Shell.Room()
 	local narrow = s.Shell.Panel.Size.X.Offset < S.NarrowW
-	local wallW = if narrow then wide else wide - S.CardW - S.Gap
-	local wallY = if narrow then S.CardTall + S.Gap else 0
-	local wallH = high - wallY - S.TabH - 12 -- o desenho da aba passa por cima dela
-	s.List.Position, s.List.Size = UDim2.fromOffset(0, wallY), UDim2.fromOffset(wallW, wallH)
-	s.Card.Position = if narrow then UDim2.fromOffset(wide * 0.08, 0) else UDim2.fromOffset(wide - S.CardW, 2)
-	s.Card.Size = if narrow then UDim2.fromOffset(wide * 0.84, S.CardTall) else UDim2.fromOffset(S.CardW, high + S.Sink - 2)
-	-- a peça começa atrás da carteira: os números ficam nos cantos e ela no meio
-	s.Stage.Position = UDim2.fromOffset(0, 8)
-	s.Stage.Size = UDim2.new(1, 0, 1, -8 - (S.BuyH + 4 + 24 + 3 * S.BarStep + 14)) -- o pé dela fica atrás do nome
-	local tabW = math.min(S.TabW, (wallW - 3 * S.TabGap) / 4)
-	local left = (wallW - 4 * tabW - 3 * S.TabGap) / 2
+	local tabH = if narrow then S.TabTall else S.TabH
+	local top = high + S.Sink - tabH
 	for i, b in s.Tabs do
-		b.Position, b.Size = UDim2.fromOffset(math.floor(left + (i - 1) * (tabW + S.TabGap)), high - S.TabH + S.Sink), UDim2.fromOffset(math.floor(tabW), S.TabH)
+		local w = (wide - 3 * S.TabGap) / 4
+		place(b, (i - 1) * (w + S.TabGap), top, w, tabH)
+		-- com largura, o desenho fica do lado do nome; sem ela, em cima
+		local icon, caption = b:FindFirstChild("Icon") :: GuiObject, s.TabNames[i]
+		local long = math.min(Bits.Wide(caption.Text, 28) + 6, w - (if narrow then 8 else S.TabIcon + 12))
+		local x = if narrow then (w - long) / 2 else (w - S.TabIcon - 4 - long) / 2 + S.TabIcon + 4
+		icon.Position = if narrow then UDim2.new(0.5, 0, 0, 14) else UDim2.new(0, x - 4 - S.TabIcon / 2, 0.5, -5)
+		caption.AnchorPoint = Vector2.new(0, 0.5)
+		caption.Position = UDim2.new(0, x, if narrow then 0.72 else 0.46, 0)
+		caption.Size = UDim2.fromOffset(long, 28)
 	end
-	if s.Tab then
+	local shelf = top - (if narrow then 34 else S.TabAir) -- (a etiqueta da última fileira, ou o desenho da aba)
+	if narrow then
+		place(s.Card, 0, 0, wide, S.CardTall)
+		place(s.List, 0, S.CardTall + S.Gap, wide, shelf - S.CardTall - S.Gap)
+		placeCard(s, wide, S.CardTall, true)
+	else
+		place(s.Card, wide - S.CardW, 0, S.CardW, shelf + 12)
+		place(s.List, 0, 0, wide - S.CardW - S.Gap, shelf)
+		placeCard(s, S.CardW, shelf + 12, false)
+	end
+	placeWallet(s)
+	if s.Id then -- a tela mudou de tamanho com a loja aberta
 		placeCells(s)
+		showItem(s)
+		fitCard(s)
 	end
 end
 
@@ -658,8 +850,8 @@ local function shutter(s: any)
 		ZIndex = 20,
 		Parent = panel.Parent,
 	})
-	-- para dentro da borda redonda do painel: a porta é reta e o canto dela apareceria
-	local frame = clear(panel, "Door", UDim2.fromScale(0.035, 0.2), UDim2.fromScale(0.93, 0.74), 20)
+	-- do pé da faixa ao para-choque, para dentro da borda redonda do painel: a porta é reta e o canto dela apareceria
+	local frame = clear(panel, "Door", UDim2.fromOffset(16, 58), UDim2.new(1, -32, 1, -76), 20)
 	frame.ClipsDescendants = true
 	local door = UI.create("Frame", { Name = "Steel", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Ink, BorderSizePixel = 0, ZIndex = 20, Parent = frame })
 	local slats = 11
@@ -674,7 +866,7 @@ local function shutter(s: any)
 			Parent = door,
 		}, { UI.shine() })
 	end
-	headline(door, "Sign", UDim2.fromScale(0.15, 0.3), UDim2.fromScale(0.7, 0.34), { Text = T("SHOP_TITLE"), TextColor3 = C.Action, Rotation = -4, ZIndex = 22 })
+	Toy.Title(door, UI.upper(T("SHOP_TITLE")), { Name = "Sign", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.7, 0.3), Rotation = -4, ZIndex = 22 })
 
 	local function reveal()
 		if s.Intro then
@@ -723,7 +915,7 @@ function JunkShop.Open(snapshot: any)
 	end
 	latest = snapshot
 
-	local s: any = { Entries = {}, Tabs = {}, Chips = {}, Intro = true }
+	local s: any = { Entries = {}, Tabs = {}, TabNames = {}, Chips = {}, Intro = true }
 	local shell = PanelKit.Shell({
 		Name = "JunkShop",
 		Width = S.W,
@@ -743,19 +935,18 @@ function JunkShop.Open(snapshot: any)
 	s.Intro = not tell("Open", s)
 
 	-- a parede de peças: tudo cabe, sem rolagem
+	bus(shell.Panel)
 	s.List = clear(shell.Body, "Items", UDim2.new(), UDim2.new(), 4)
 	buildCard(s, shell.Body)
+	buildWallet(s)
 	for i, tab in TABS do
 		local b, caption = UI.button({ Name = "Tab" .. i, BackgroundColor3 = C.Blue, ZIndex = 5, Parent = shell.Body }, UI.upper(T(tab.Tab)), function()
 			selectTab(s, i)
 		end)
-		-- o desenho sai por cima da aba e o nome fica embaixo dele
-		if AssetIds[TAB_ICONS[i]] then
-			PanelKit.Sticker(b, "Icon", TAB_ICONS[i], UDim2.new(0.5, 0, 0, 10), S.TabIcon, 6)
-			caption.Position, caption.Size, caption.ZIndex = UDim2.new(0, 4, 1, -34), UDim2.new(1, -8, 0, 24), 7
-		end
+		PanelKit.Sticker(b, "Icon", TAB_ICONS[i], UDim2.new(), S.TabIcon, 6)
+		caption.ZIndex = 7
 		b:SetAttribute("PressSound", "UiTab")
-		s.Tabs[i] = b
+		s.Tabs[i], s.TabNames[i] = b, caption
 	end
 	layout(s)
 	selectTab(s, 1)

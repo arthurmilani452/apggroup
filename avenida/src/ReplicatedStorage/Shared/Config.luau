@@ -1621,12 +1621,22 @@ Config.UI = {
 			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, W = 78, H = 62, Rect = { 780, 0, 110, 88 } }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
 			Tones = { House = "Raro", Fence = "Lendario", Farm = "Dinheiro", Treadmill = "Epico", Stamina = "Evento" },
 		},
-		-- Ferro-Velho: uma arma grande por vez. No celular a escala é 0,55: texto com 22 ou mais aqui dá 12 px na tela
+		-- FERRO-VELHO (JunkShop): a parede de peças, o balcão da escolhida e as quatro abas no pé. No celular a escala é 0,55: texto com 22 ou mais aqui
+		-- dá 12 px na tela
 		Shop = {
-			W = 980, H = 590, TallH = 1080, NarrowW = 800, -- TallH: altura com o celular em pé; mais estreito que NarrowW, a escolhida vai para cima
-			TabW = 124, TabH = 54, TabIcon = 58, TabGap = 10, Gap = 18, Sink = 22, -- Sink: quanto as abas e o botão descem para cima da faixa do pé
-			CardW = 300, CardTall = 500, ChipH = 30, BuyH = 66, BarStep = 29, TubeH = 25, -- a coluna da peça escolhida
-			TagW = 104, TagH = 38, -- a etiqueta do preço
+			W = 1040, H = 626, TallH = 1190, NarrowW = 800, -- TallH: altura com o celular em pé; mais estreito que NarrowW, o balcão vai para cima da parede
+			TabH = 58, TabTall = 84, TabIcon = 54, TabGap = 12, TabAir = 26, Gap = 18, Sink = 8, CellGap = 14, -- Sink: quanto as abas descem na margem do pé; TabAir: a folga da etiqueta
+			CardW = 316, CardTall = 356, BuyH = 62, BarStep = 30, TubeH = 25, -- o balcão
+			ChipH = 44, -- a carteira e as Peças, na faixa
+			Magnet = { W = 118, H = 30, Y = 34 }, -- o ímã do guindaste: o meio dele fica em Y
+			Wheel = 60, WheelX = 142, -- as rodas do ônibus, no pé da janela
+			-- cada desenho por dentro, em partes da altura dele: onde começa, onde acaba, onde a corda pega e onde o ímã pega (sem o quarto número: no começo)
+			Fit = {
+				Soco = { 0.16, 0.84, 0.24, 0.22 }, Chinelo = { 0.09, 0.91, 0.25 }, Estilingue = { 0.04, 0.96, 0.22 }, Pistola = { 0.09, 0.91, 0.18 }, Ferro = { 0.25, 0.75, 0.31 }, Aco = { 0.25, 0.75, 0.3 },
+				Blindado = { 0.26, 0.74, 0.35, 0.3 }, Comum = { 0.04, 0.96, 0.19 }, Raro = { 0.04, 0.96, 0.27 }, Epico = { 0.04, 0.96, 0.08 }, Smoke = { 0.03, 0.97, 0.23 }, Banana = { 0.2, 0.81, 0.22 },
+				Skate = { 0.24, 0.76, 0.38, 0.32 }, Other = { 0.04, 0.96, 0.33 },
+			},
+			TagW = 112, TagH = 42, TagText = 25, Sway = 13, -- a etiqueta do preço; Sway: quantos graus a peça balança
 			CardColors = { -- a cor de cada peça (o cartão da entrega usa)
 				Soco = "#FF9A2E", Chinelo = "#19C7EA", TacoMadeira = "#C5DF1E", PeDeCabra = "#2F8DF0", Estilingue = "#A06BE8", TacoAluminio = "#F04A92", Pistola = "#FF6A5A",
 				Ferro = "#8FA3C8", Aco = "#3A78FF", Blindado = "#FFB020", Comum = "#35D97C", Raro = "#3A78FF", Epico = "#A06BE8",
@@ -1635,7 +1645,7 @@ Config.UI = {
 			DoorFirst = 0.9, DoorNext = 0.2, -- a porta de aço: na primeira vez da sessão bate e sobe; depois sobe direto
 			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
 			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
-			LookSize = 62, LookGap = 6, LookTop = 42, -- as bolinhas dos visuais raros, do lado da arma
+			LookSize = 62, LookGap = 8, LookTop = 14, -- as bolinhas dos visuais raros, do lado da arma
 		},
 		TabTween = 0.25,
 	},

@@ -592,6 +592,7 @@ return {
 		SHOP_YOU_HAVE = "Você tem ${amount}",
 		SHOP_LEFT = "Sobra ${amount}",
 		SHOP_OWNED = "Seu",
+		SHOP_FULL = "Cheio", -- na etiqueta: a mochila já tem o máximo deste
 		SHOP_PLUS_BLUEPRINT = "{price} + Planta",
 		SHOP_STAMP = "É SEU!",
 		SHOP_STAMP_STAR = "★{n}!",
@@ -614,7 +615,7 @@ return {
 		ESCAPE_Smoke = "Bomba de fumaça",
 		ESCAPE_Banana = "Casca de banana",
 		ESCAPE_Skate = "Skate",
-		ESCAPE_COUNT = "{n} de {max}",
+		ESCAPE_COUNT = "{n}/{max}",
 		ESCAPE_MAX = "Você já tem o máximo!",
 		ESCAPE_OWNED = "Você já tem o skate!",
 		-- a fuga em uso (Game/Escape)
@@ -2125,6 +2126,7 @@ return {
 		SHOP_YOU_HAVE = "You have ${amount}",
 		SHOP_LEFT = "Left ${amount}",
 		SHOP_OWNED = "Yours",
+		SHOP_FULL = "Full",
 		SHOP_PLUS_BLUEPRINT = "{price} + Blueprint",
 		SHOP_STAMP = "IT'S YOURS!",
 		SHOP_STAMP_STAR = "★{n}!",
@@ -2147,7 +2149,7 @@ return {
 		ESCAPE_Smoke = "Smoke bomb",
 		ESCAPE_Banana = "Banana peel",
 		ESCAPE_Skate = "Skateboard",
-		ESCAPE_COUNT = "{n} of {max}",
+		ESCAPE_COUNT = "{n}/{max}",
 		ESCAPE_MAX = "You already have the maximum!",
 		ESCAPE_OWNED = "You already have the skateboard!",
 		-- a fuga em uso (Game/Escape)
