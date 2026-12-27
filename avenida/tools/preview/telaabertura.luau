@@ -221,6 +221,16 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any):
 
 	---------------------------------------------------------------- o jogo
 	local clips = table.clone(BodyClips.Clips) -- a corrida dos policiais entra aqui, e não na de verdade (os outros testes a usam)
+	-- e entra nova: um teste que já rodou pode ter registrado as dos policiais na de verdade, e deixado as contas prontas
+	local PoliceClips = load("PoliceClips")
+	for _, person in Config.PoliceLook.People do
+		local prefix = PoliceClips.Name(person.Id, "")
+		for name in BodyClips.Clips do
+			if string.sub(name, 1, #prefix) == prefix then
+				clips[name] = nil
+			end
+		end
+	end
 	local config: any = setmetatable({
 		Models = setmetatable(ids, { __index = Config.Models }), Rivals = { On = false }, Counter = { On = false },
 	}, { __index = Config })
