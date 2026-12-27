@@ -293,14 +293,14 @@ def filme(data, out, only, folder, opts):
 
 # o que cada um faz além de andar: { legenda, bicho, quadro }
 MANIAS = [
-    ("BICA O CHÃO", "Pombo", dict(cast=[((0, 0, 0), 62, [["Walk", 0.06, 0], ["Peck", 0.29, 0]])], eye=(-0.4, 1.15, -3.6), look=(-0.1, 0.62, 0), lens=34)),
-    ("COME TODAS", "Pombo", dict(cast=[((0, 0, 0), 14, [["Walk", 0.56, 0], ["Look", 0.5, 0]], True)], eye=(-1.0, 1.2, -3.6), look=(0, 0.74, 0), lens=32)),
+    ("BICA O CHÃO", "Pombo", dict(cast=[((0.25, 0, 0), 66, [["Walk", 0.06, 0], ["Peck", 0.29, 0]])], eye=(-0.4, 1.2, -3.9), look=(-0.12, 0.42, 0), lens=34)),
+    ("COME TODAS", "Pombo", dict(cast=[((0, 0, 0), 14, [["Walk", 0.56, 0], ["Look", 0.5, 0]], True)], eye=(-1.0, 1.2, -3.6), look=(0, 0.74, 0), lens=35)),
     ("CLAC, CLAC", "Caranguejo", dict(cast=[((0, 0, 0), 34, [["Walk", 0.1, 0], ["Stop", 0.155, 1]])], eye=(-1.2, 1.9, -4.2), look=(0, 0.6, 0), lens=36)),
     ("ESPERA O DONO", "Cachorro", dict(cast=[((0, 0, 0), -16, [["Sit", 1.2, 1]])], eye=(-1.3, 1.6, -4.7), look=(0, 0.95, 0.1), lens=36)),
-    ("COÇA A ORELHA", "Cachorro", dict(cast=[((0, 0, 0), 62, [["Sit", 1.2, 1], ["Scratch", 0.5, 1]])], eye=(-1.3, 1.6, -4.7), look=(0, 0.92, 0.1), lens=36)),
+    ("COÇA A ORELHA", "Cachorro", dict(cast=[((0, 0, 0), -62, [["Sit", 1.2, 1], ["Scratch", 0.5, 1]])], eye=(-1.0, 1.5, -4.7), look=(0.02, 0.88, 0.1), lens=37)),
     ("FAZ POSE", "Gato", dict(cast=[((0, 0, 0), 30, [["Sit", 1.2, 1]])], eye=(-0.9, 1.3, -4.1), look=(0, 0.88, 0.1), lens=36)),
     ("LAMBE A PATA", "Gato", dict(cast=[((0, 0, 0), 38, [["Sit", 1.2, 1], ["Lick", 0.66, 1]])], eye=(-0.9, 1.4, -4.1), look=(0, 0.88, 0.1), lens=36)),
-    ("PROCURA O QUE ROUBAR", "Gaivota", dict(cast=[((0, 0, 0), 30, [["Flap", 0.1, 0.15], ["Glide", 2.9, 1]])], eye=(-1.2, -0.9, -7.2), look=(0, 0.1, 0), lens=44, bank=10)),
+    ("PROCURA O QUE ROUBAR", "Gaivota", dict(cast=[((0, 0, 0), 48, [["Flap", 0.1, 0.15], ["Glide", 8.2, 1]])], eye=(-1.0, -0.7, -6.4), look=(-0.1, 0.0, 0), lens=44, bank=10)),
     ("CAMBALHOTA", "Golfinho", dict(cast=[(0.52, [["Flip", 0.5, 1]])], eye=(12.5, 6.4, -3.5), look=(0, 5.6, 0), lens=42)),
     ("SE DEBATE", "Peixe", dict(cast=[(0.4, [["Leap", 0.32, 1]], 2, (0, 0, 0))], eye=(5.4, 3.7, -2.6), look=(0, 2.85, 0), lens=38)),
 ]
