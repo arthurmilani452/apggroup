@@ -345,7 +345,7 @@ def test_the_same_team(name):
     sheets = [ficha()[who] for who in TRIOS[name]]
     for color in ("Shirt", "Shoes", "Sole"):
         assert len({tuple(numbers(s, color)) for s in sheets}) == 1, color
-    mark = {"EliGamer": "96D630_Neon", "EliMordomo": "FFC842"}[name]
+    mark = {"EliGamer": "70A822_Neon", "EliMordomo": "FFC842"}[name]
     for who in TRIOS[name]:
         mine = {p for p in rows()[name]["parts"] if p != "Pivot" and veste(who, p.split("_")[0])}
         assert any(p.startswith("Torso") and p.split("_", 1)[1] == mark for p in mine), (who, mark, sorted(p for p in mine if p.startswith("Torso")))

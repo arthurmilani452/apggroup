@@ -227,15 +227,15 @@ EliteClips.Styles = STYLES
 
 -- PIXEL: comprido e curvado, joga em tudo. Ombro a 3,74 e cabeça a 4,86 do chão; o teclado tem 2,1 da mão até a ponta
 STYLES.Eletronicos1 = {
-	Sit = { Root = { 10, 0, 0, 0, -1.46, 0.3 }, Waist = { -10, 0, 0 }, R = { 0.45, 0.1, -1.9, 38, 14 }, L = { 0.62, 0.0, -1.3, 0, 20 }, Hands = { 0.85, 0.5, 0.8 } },
+	Sit = { Root = { 10, 0, 0, 0, -1.46, 0.3 }, Waist = { -10, 0, 0 }, R = { 0.42, 0.12, -2.12, 42, 12 }, L = { 0.7, 0.06, -2.02, 32, 28 }, Hands = { 0.85, 0.5, 0.8 } }, -- (as duas pernas esticadas: com o joelho para cima, ele fura o teclado)
 	-- o teclado no colo de quem está tonto (e o dedo ainda procura a tecla)
 	Steady = function(b: Body, u: number, kind: string)
 		local k = if kind == "Fall" then smooth((u - 0.7) / 0.3) else 1 - smooth(u / 0.4)
 		if k > 0.01 then
 			local free = b.pose
 			b.pose = table.clone(free)
-			wear(b, 0.8, 2.62, -0.62, turn({ -74, 0, 90 }))
-			touch(b, "Left", 0.35, 2.85, -0.75, { 1, -0.4, 0.2 }, { -24, 0, 0 })
+			wear(b, 0.86, 2.9, -0.78, turn({ -106, 0, 90 }))
+			touch(b, "Left", 0.35, 3.14, -0.84, { 1, -0.4, 0.2 }, { -24, 0, 0 })
 			local lap = b.pose
 			b.pose = free
 			blend(b, lap, k)
@@ -249,10 +249,10 @@ STYLES.Eletronicos1 = {
 		local knock = math.abs(math.sin(3 * math.pi * math.clamp((u - 0.65) / 0.18, 0, 1)))
 		local s = math.sin(3 * TAU * u) * (1 - lost)
 		b.pose.Root = { 0, 6 * s, 3 * s, 0.11 * s, -0.12 - 0.03 * math.abs(s) - 0.06 * sad, 0 }
-		b.pose.Waist = { -20 + 14 * lost - 14 * knock - 20 * sad, 12 * s, -9 * s }
+		b.pose.Waist = { -14 + 8 * lost - 14 * knock - 20 * sad, 12 * s, -9 * s }
 		b.pose.Neck = { -8 + 16 * lost - 8 * rage - 32 * knock - 24 * sad, 8 * s, -7 * s }
 		stand(b, { 0.4, -0.5, 0, 12 }, { 0.44, -0.62, 0, 14 })
-		wear(b, 0.88, 2.86 + 0.62 * rage - 0.35 * sad + 0.06 * s, -0.9 - 0.3 * rage + 0.2 * sad, turn({ -58 - 16 * rage, 0, 90 }))
+		wear(b, 0.88, 2.86 + 0.62 * rage - 0.35 * sad + 0.06 * s, -0.9 - 0.3 * rage + 0.2 * sad, turn({ -116 + 26 * rage, 0, 90 })) -- inclinado para a frente: quem olha vê as teclas
 		local tap = math.abs(math.sin(13 * TAU * u)) * (1 - lost)
 		local l = glide(rage, { { 0, { 0.42 + 0.34 * math.sin(5 * TAU * u) * (1 - lost), 3.14 - 0.4 * sad + 0.16 * tap, -0.95 } }, { 1, { 1.0, 3.46, -1.2 } } })
 		touch(b, "Left", l[1], l[2], l[3], { 1, -0.6, 0.3 }, { -30 * (1 - rage), 0, 0 })
@@ -433,7 +433,7 @@ STYLES.Eletronicos3 = {
 		foot(b, "Left", -0.34 - 0.2 * two, 0.04 * one, -0.56 + 0.42 * one, -46 * one, 10)
 		local h = glide(u, { { 0, { 1.05, 2.5, -0.6 } }, { 0.1, { 0.95, 3.1, -0.78 } }, { 0.36, { 0.95, 3.16, -0.78 } }, { 0.46, { 1.0, 1.75, -0.62 } }, { 0.58, { 1.0, 1.75, -0.62 } }, { 0.69, { 0.8, 3.16, -0.85 } }, { 0.93, { 0.8, 3.22, -0.85 } }, { 1, { 1.05, 2.5, -0.6 } } })
 		local t = track(u, { { 0, -16 }, { 0.1, -27 }, { 0.36, -27 }, { 0.46, -26 }, { 0.58, -26 }, { 0.69, -24 }, { 0.93, -24 }, { 1, -16 } })
-		wield(b, h[1], h[2], h[3], way(t, -10 * (1 - see) + 6 * two, 0))
+		wield(b, h[1], h[2], h[3], mul(turn({ 0, 0, -16 * (one + two) }), way(t, -10 * (1 - see) + 6 * two, 0))) -- o pau cai para fora: o celular não tapa o rosto
 		-- a outra mão: o sinal de dois dedos do lado do rosto, depois na cintura
 		local l = glide(u, { { 0, { 0.9, 2.1, -0.3 } }, { 0.1, { 0.62, 3.2, -0.72 } }, { 0.36, { 0.62, 3.2, -0.72 } }, { 0.46, { 0.7, 2.3, -0.7 } }, { 0.58, { 0.7, 2.3, -0.7 } }, { 0.7, { 0.72, 1.86, -0.1 } }, { 0.93, { 0.72, 1.86, -0.1 } }, { 1, { 0.9, 2.1, -0.3 } } })
 		touch(b, "Left", l[1], l[2] + 0.05 * click, l[3], { 1, -0.3, 0.4 }, { 0, 0, 20 * one })

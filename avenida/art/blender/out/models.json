@@ -92990,7 +92990,7 @@
  },
  {
   "name": "EliGamer",
-  "triangles": 4235,
+  "triangles": 4211,
   "limit": 4500,
   "parts": [
    "FootLSola1_A8E03C",
@@ -93006,8 +93006,8 @@
    "FootRTenis2_FFFFFC",
    "FootRTenis3_FFFFFC",
    "HandRControle2_FFFFFC",
-   "HandRLuz1_96D630_Neon",
-   "HandRLuz2_96D630_Neon",
+   "HandRLuz1_70A822_Neon",
+   "HandRLuz2_70A822_Neon",
    "HandRPau3_FF5CA8",
    "HandRTecla1_FFFFFC",
    "HandRTeclado1_342E4E",
@@ -93026,11 +93026,11 @@
    "HeadCabelo3_34CCCC",
    "HeadCoque3_34CCCC",
    "HeadDente1_FAF6E8",
-   "HeadElastico3_96D630_Neon",
+   "HeadElastico3_70A822_Neon",
    "HeadFone1_26ACB8",
    "HeadGorro2_2CBCC2",
-   "HeadLuz1_96D630_Neon",
-   "HeadLuz2_96D630_Neon",
+   "HeadLuz1_70A822_Neon",
+   "HeadLuz2_70A822_Neon",
    "HeadOculos3_FF5CA8",
    "HeadOlheira1_E4A096",
    "HeadOlho_FCFAF4",
@@ -93046,15 +93046,15 @@
    "HeadSobra3_207E7E",
    "HipBatata2_FFD654",
    "HipJaqueta3_543496",
-   "HipLimao3_96D630_Neon",
+   "HipLimao3_70A822_Neon",
    "HipPacote2_FF8024",
    "Pivot",
    "TorsoGola1_2CBCC2",
    "TorsoGola2_2CBCC2",
    "TorsoGola3_2CBCC2",
-   "TorsoLimao1_96D630_Neon",
-   "TorsoLimao2_96D630_Neon",
-   "TorsoLimao3_96D630_Neon",
+   "TorsoLimao1_70A822_Neon",
+   "TorsoLimao2_70A822_Neon",
+   "TorsoLimao3_70A822_Neon",
    "TorsoTampa2_CED6E4"
   ],
   "part_centers": {
@@ -93123,12 +93123,12 @@
     0.951,
     -0.0
    ],
-   "HandRLuz1_96D630_Neon": [
+   "HandRLuz1_70A822_Neon": [
     0.835,
     1.746,
     -1.659
    ],
-   "HandRLuz2_96D630_Neon": [
+   "HandRLuz2_70A822_Neon": [
     1.002,
     0.63,
     -0.0
@@ -93223,7 +93223,7 @@
     3.738,
     -0.594
    ],
-   "HeadElastico3_96D630_Neon": [
+   "HeadElastico3_70A822_Neon": [
     0.01,
     4.944,
     0.091
@@ -93238,12 +93238,12 @@
     5.051,
     0.088
    ],
-   "HeadLuz1_96D630_Neon": [
+   "HeadLuz1_70A822_Neon": [
     0.0,
     4.528,
     -0.3
    ],
-   "HeadLuz2_96D630_Neon": [
+   "HeadLuz2_70A822_Neon": [
     0.36,
     5.94,
     0.08
@@ -93314,24 +93314,24 @@
     -0.714
    ],
    "HipBatata2_FFD654": [
-    -0.767,
-    2.247,
-    -0.211
+    -0.837,
+    2.195,
+    -0.156
    ],
    "HipJaqueta3_543496": [
     0.0,
     1.288,
     0.673
    ],
-   "HipLimao3_96D630_Neon": [
+   "HipLimao3_70A822_Neon": [
     0.0,
     0.387,
     0.807
    ],
    "HipPacote2_FF8024": [
-    -0.746,
-    1.816,
-    -0.222
+    -0.814,
+    1.802,
+    -0.19
    ],
    "Pivot": [
     0.0,
@@ -93353,17 +93353,17 @@
     3.4,
     0.046
    ],
-   "TorsoLimao1_96D630_Neon": [
+   "TorsoLimao1_70A822_Neon": [
     0.0,
     2.731,
     0.005
    ],
-   "TorsoLimao2_96D630_Neon": [
+   "TorsoLimao2_70A822_Neon": [
     0.0,
     2.552,
     0.377
    ],
-   "TorsoLimao3_96D630_Neon": [
+   "TorsoLimao3_70A822_Neon": [
     0.006,
     2.752,
     -0.447
@@ -93409,12 +93409,12 @@
     1.0
    ]
   },
-  "drawn": 4235,
+  "drawn": 4211,
   "script": "SegurancasElite.py"
  },
  {
   "name": "EliMordomo",
-  "triangles": 4132,
+  "triangles": 4144,
   "limit": 4500,
   "parts": [
    "FootLFivela1_FFC842",
@@ -93751,22 +93751,22 @@
    ],
    "TorsoColete1_FFF0D0": [
     0.0,
-    2.795,
+    2.852,
     -0.491
    ],
    "TorsoColete2_FFF0D0": [
     0.0,
-    2.795,
+    2.812,
     -0.066
    ],
    "TorsoGalao1_FFC842": [
     0.0,
-    2.82,
+    2.87,
     -0.012
    ],
    "TorsoGalao2_FFC842": [
     0.0,
-    2.821,
+    2.875,
     -0.013
    ],
    "TorsoGalao3_FFC842": [
@@ -93815,7 +93815,7 @@
     1.0
    ]
   },
-  "drawn": 4132,
+  "drawn": 4144,
   "script": "SegurancasElite.py"
  },
  {
