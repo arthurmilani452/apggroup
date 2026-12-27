@@ -73,6 +73,8 @@ FLOATS |= {"ZeGazua", "MalaComum", "MalaRara", "MalaEpica", "MalaLendaria", "Gaz
 FLOATS |= {"MalaAmanha", "LuaAmanha", "LuaAcordada", "MalaEtiqueta"}
 # a corrida (Corrida.py): a capivara pula e levanta o pé, o tênis corre no pé de gente, a fita e o pombo ficam no ar, a garrafinha boia na pista
 FLOATS |= {"CapivaraJuiza", "PomboFotografo", "FitaChegada", "Garrafinha", "TenisOuro"}
+# os veículos da corrida (Veiculos.py): inclinam, pulam e dão pirueta com a pessoa em cima
+FLOATS |= {"VeicBicicleta", "VeicPatinete", "VeicRolima", "VeicHoverboard", "VeicCarrinho", "VeicCapivara", "VeicCaixa"}
 # ---- o Banco Cofrão por dentro (CofraoDentro.py): o piso dele fica 1,2 acima da praça, o relógio na parede e a boca do tubo na fachada, no alto
 FLOATS |= {"CofraoSaguao", "CofraoSala", "CofraoMontanha", "CofraoParede", "CofraoPorta", "CofraoTubo", "CofraoRelogio", "CofraoFuradeira",
            "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro"}
