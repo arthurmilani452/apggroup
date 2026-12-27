@@ -280,6 +280,34 @@ return function(t)
 		end
 	end
 
+	---------------------------------------------------------------- a arma não atravessa a própria cabeça, e a outra mão encosta na testa sem entrar nela
+	local function sunken(person: any, body: { [string]: CF }, p: V): number
+		local c = point(body.Head, { 0, 3.4 * person.Scale[1] + 0.72 * person.Head, 0 })
+		return 0.6 * person.Head - math.sqrt((p[1] - c[1]) ^ 2 + (p[2] - c[2]) ^ 2 + (p[3] - c[3]) ^ 2)
+	end
+	for _, person in LOOK.People do
+		for kind in KINDS do
+			local clip = clipOf(person, kind)
+			local inside, worst, sunk, last = 0, 0, 0, #WEAPONS[person.Id]
+			for i = 0, 80 do
+				local body = at(person, kind, math.min(clip.Length * i / 80, clip.Length - 1e-5))
+				local list, most = weapon(person, body), 0
+				-- (o meio do caminho entre o cabo e cada ponto também conta)
+				for k = 1, last do
+					for _, f in { 0.35, 0.7, 1 } do
+						local a, b = list[1], list[k]
+						most = math.max(most, sunken(person, body, { a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f }))
+					end
+				end
+				inside += if most > 0.16 then 1 else 0
+				worst = math.max(worst, most)
+				sunk = math.max(sunk, sunken(person, body, point(body.LeftHand, palm(person, "Left"))))
+			end
+			t.check(inside <= (if clip.Looped then 0 else 4), ("%s%s: a arma entra %.2f na cabeça, em %d de 81 quadros"):format(person.Id, kind, worst, inside))
+			t.check(sunk < 0.2, ("%s%s: a mão esquerda entra %.2f na cabeça"):format(person.Id, kind, sunk))
+		end
+	end
+
 	---------------------------------------------------------------- a saia da Duquesa é dura (vai no quadril): parada, andando e correndo, o joelho não pode furar o pano
 	local duquesa = LOOK.People[6]
 	local function pokes(body: { [string]: CF }): number
