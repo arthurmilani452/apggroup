@@ -212,7 +212,7 @@ return function(t)
 		end
 	end
 	-- a boca de quem fala sozinho: abre e fecha na mania, e o laço começa e acaba de boca fechada; quem não fala fica sempre igual
-	for _, id in { "Executivo", "Vendedor", "DJ", "Madame", "Jardineiro" } do
+	for _, id in { "Executivo", "Vendedor", "DJ", "Madame", "Jardineiro", "Vo", "Entregador", "Estudante", "Craque", "Roqueiro" } do
 		local most, moves, last = 0, 0, 0
 		for i = 0, 200 do
 			local open = PedClips.Mouth(id, i / 200)

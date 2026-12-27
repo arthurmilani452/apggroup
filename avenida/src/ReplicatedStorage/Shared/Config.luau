@@ -3442,6 +3442,7 @@ Config.Models = {
 	PovExecutivo = 0,
 	PovJardineiro = 0,
 	PovMadame = 0,
+	PovRoqueiro = 0,
 	PovSurfista = 0,
 	PovVendedor = 0,
 	PovVo = 0,
@@ -4097,13 +4098,13 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Roqueiro", Name = "Zeca", Model = "PedRoqueiro", Zones = { 3, 4 }, Scale = { 1.04, 0.92 }, Head = 0.97, Clerk = true,
+			Id = "Roqueiro", Name = "Zeca", Model = "PovRoqueiro", Zones = { 3, 4 }, Scale = { 1.04, 0.92 }, Head = 0.97, Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 240, 198, 172 }, Shirt = { 236, 234, 230 }, Pants = { 62, 78, 128 }, Shoes = { 40, 34, 44 }, Sole = { 86, 80, 92 } },
-			Wear = { Mouth = { "BocaMeia" } },
+			Wear = { Arm = { "Braco", "Skin" }, Fore = { "Antebraco", "Skin" }, Mouth = {} },
 			Extras = {
-				{ "HeadMoicano", "Block", { 0.22, 0.9, 0.5 }, { 0, 0.95, -0.35 }, { 60, 226, 98 } }, { "HeadMoicano", "Block", { 0.22, 1.05, 0.5 }, { 0, 1.05, 0.05 }, { 60, 226, 98 } },
-				{ "HeadMoicano", "Block", { 0.22, 0.9, 0.5 }, { 0, 0.85, 0.45 }, { 60, 226, 98 } }, { "TorsoGuitarra", "Block", { 1.1, 1.5, 0.3 }, { 0.05, -0.1, 0.7 }, { 226, 44, 60 }, { 0, 0, 35 } },
-				{ "TorsoBraco", "Block", { 0.2, 2, 0.15 }, { -0.85, 1.1, 0.72 }, { 190, 130, 80 }, { 0, 0, 35 } },
+				{ "HeadMoicano", "Block", { 1.1, 0.9, 1 }, { 0, 0.9, 0.05 }, { 60, 226, 98 } }, { "HeadPonta", "Block", { 0.6, 0.4, 0.6 }, { 0, 1.5, 0.05 }, { 236, 255, 92 } },
+				{ "TorsoColete", "Block", { 1.56, 1.5, 0.9 }, { 0, -0.05, 0.12 }, { 52, 46, 62 } }, { "HipUrso", "Ball", { 0.36, 0.6, 0.36 }, { -0.88, -0.6, -0.15 }, { 255, 146, 190 } },
+				{ "HandLGuitarra", "Block", { 1.35, 0.25, 1.8 }, { 0, 0, 1.7 }, { 230, 40, 58 }, { 0, 0, -22 } }, { "HandLBraco", "Block", { 0.2, 0.16, 2.2 }, { 0, 0, -0.3 }, { 84, 50, 46 }, { 0, 0, -22 } },
 			},
 		},
 		{
