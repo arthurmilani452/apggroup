@@ -1,7 +1,8 @@
 --[[
 	DeliveryCard (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A entrega é uma cédula: a nota verde de moldura fina com o ENTREGUE! carimbado no estouro de gibi, o item levado e o dinheiro contando. Embaixo dela, uma
-	bandeja escura com os prêmios, cada um na cor dele, pulando um a um; no fim da conta as moedas voam para o dinheiro da pessoa. Some sozinho em Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
+	bandeja escura com os prêmios, cada um na cor dele, pulando um a um; no fim da conta as moedas voam para o dinheiro da pessoa. Some sozinho em
+	Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
 	  DeliveryCard.Show(coluna, ordem, dados, escreverDinheiro) - dados = o "Delivered" do servidor { amount, drops, item?, rarity?, trophy? }
 	                                                              trophy = o item que foi para a estante (Game/Trophies): a tábua embaixo do cartão
 	                                                              revenge = a vingança paga (Game/Revenge): a tábua com o extra e o próximo carimbo
@@ -117,7 +118,7 @@ local function addPrize(card: Instance, i: number, total: number, prize: Prize)
 		Font = UI.TitleFont, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = tile,
 	})
 	local name = text(tile, "Text", UDim2.fromOffset(-gap / 2, side + 4), UDim2.fromOffset(side + gap, D.NameH - 4), { Text = prize.Text, TextColor3 = C.Paper })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 23, Parent = name })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(23 * math.max(1, UI.currentScale())), Parent = name }) -- (o limite é na tela, não no desenho)
 	if UI.lessMotion() then
 		return
 	end

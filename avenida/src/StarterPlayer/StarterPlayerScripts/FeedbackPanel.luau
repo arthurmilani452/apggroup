@@ -1,8 +1,8 @@
 --[[
 	FeedbackPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Painel "Opinião" (abre pelo botão do HUD), no molde dos outros painéis (PanelKit.Shell): o ladrãozinho pergunta e muda de cara
-	com a nota, 5 estrelas grandes na prateleira, um bilhete pautado (até Config.Feedback.MaxChars letras) e ENVIAR. Manda ao servidor pelo remoto SendFeedback; o servidor
-	confere tudo de novo. Mostra "Valeu pela opinião!" ou o motivo do erro num aviso.
+	com a nota, 5 estrelas grandes na prateleira, um bilhete pautado (até Config.Feedback.MaxChars letras) e ENVIAR. Manda ao servidor
+	pelo remoto SendFeedback; o servidor confere tudo de novo. Mostra "Valeu pela opinião!" ou o motivo do erro num aviso.
 	  • FeedbackPanel.Open(estrelas?)   estrelas = já marcadas (a nota rápida, no "O QUE FALTA?")
 ]]
 
@@ -44,7 +44,7 @@ function FeedbackPanel.Open(marked: any?)
 		Name = "Hint", Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -32, 1, -14), BackgroundTransparency = 1, Font = UI.NumberFont, TextScaled = true, TextWrapped = true, TextColor3 = C.Ink,
 		Text = Locale.T("FEEDBACK_HINT"), ZIndex = 5, Parent = balloon,
 	})
-	UI.create("UITextSizeConstraint", { MaxTextSize = 34, Parent = speech })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.max(34, math.ceil(40 * UI.currentScale())), Parent = speech }) -- (o limite é na tela, não no desenho)
 
 	-- estrelas: tocar na N acende de 1 a N
 	local stars = if type(marked) == "number" and marked % 1 == 0 and marked >= 1 and marked <= 5 then marked else 0
