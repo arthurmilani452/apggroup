@@ -571,27 +571,30 @@ def _gorro_natal(a, cab, cai=1):
     a.malha("pompom", poe(v, torta), t, _pelucia(), v)
 
 
-def ladrao(pose, olha=(0.35, 0.0), boca="esperto", saco=None, nome="Ladrao", pontas=True, gorro="touca"):
+ROSTOS = {}  # os rostos que outra foto trouxer (o anuncio.py): {boca: quem desenha, com as mesmas entradas e a mesma resposta do rosto_ladrao}
+
+
+def ladrao(pose, olha=(0.35, 0.0), boca="esperto", saco=None, nome="Ladrao", pontas=True, gorro="touca", touca=(0.0, -7.0), mascara=(0.235, 0.085)):
     """O ladrão do jogo: camisa listrada, máscara, touca de lã (gorro="natal": o gorro vermelho). saco: a matriz (no espaço do tronco) e a escala do saco;
-    None: sem."""
+    None: sem. touca: quanto ela sobe e quanto tomba; mascara: a meia altura da faixa e a altura do meio dela (o olho arregalado pede uma mais larga)."""
     lista = (MARINHO, 0.52, 0.48, -0.11)
     tricot = dict(trama=17.0, forca=0.35, brilho=0.35)
     camisa = _pano("camisa listrada", CREME, lista, **tricot)
     punho = _pano("punho", MARINHO, **tricot)
     calca = _pano("jeans", CALCA, trama=34.0, forca=0.22, brilho=0.12, prega=0.7)
     bainha = _pano("bainha", "5A669E", trama=34.0)
-    rosto, furos = rosto_ladrao(olha, boca, f"rosto_{nome}_{boca}".replace(" ", ""))
+    rosto, furos = ROSTOS.get(boca, rosto_ladrao)(olha, boca, f"rosto_{nome}_{boca}".replace(" ", ""))
     pele = _pele(PELE)
     a = corpo(nome, pose, camisa, calca, punho, bainha, pele, None, tintas.tinta("C8362E", "pano"), tintas.tinta("F4EFE4", "borracha"), punho)
     _cabeca(a, _pele(PELE, rosto))
     cab = a.m["Head"]
     # a máscara: a faixa um tico para fora da cabeça, com os furos dos olhos
-    r, w = RAIO + 0.034, 0.235
+    r, w = RAIO + 0.034, mascara[0]
     per = [(r - 0.03, -w), (r, -w + 0.02), (r + 0.004, -w * 0.5), (r + 0.006, 0), (r + 0.004, w * 0.5), (r, w - 0.02), (r - 0.03, w)]
     n = 160
     v, t = revolve(per, n)
     t = t[(t < len(per) * n).all(axis=1)]  # sem as tampas
-    v = v[:len(per) * n] + (0, 0.085, 0)
+    v = v[:len(per) * n] + (0, mascara[1], 0)
     a.malha("mascara", poe(v, cab), t, _faixa_mask(furos), v, uv=_uv_rosto(v))
     # o nó atrás e as duas pontas ao vento
     if pontas:
@@ -616,7 +619,7 @@ def ladrao(pose, olha=(0.35, 0.0), boca="esperto", saco=None, nome="Ladrao", pon
     per = [(rb - 0.05, 0.255), (rb + 0.015, 0.27), (rb + 0.05, 0.31), (rb + 0.062, 0.40), (rb + 0.052, 0.50), (rb + 0.015, 0.55), (rb - 0.05, 0.565)]
     per = [tuple(p[:2]) for p in malhas.alisa([(x, y, 0) for x, y in per], passo=6, quina=170)]
     v, t = revolve(per, gomo * 10, canela)
-    torta = Matrix.Translation((0, 0.30, 0)) @ giro(-7, 0, -3) @ Matrix.Translation((0, -0.30, 0))
+    torta = Matrix.Translation((0, 0.30 + touca[0], 0)) @ giro(touca[1], 0, -3) @ Matrix.Translation((0, -0.30, 0))
     a.malha("barra da touca", poe(v, cab @ torta), t, lb, v, quina=70)
 
     def canela2(ang, i):
