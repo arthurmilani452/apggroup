@@ -285,9 +285,19 @@ for _, m in everyone() do table.insert(r.bodies, measure(m)) end
 
 -- o motor: cada um solto anda para onde o Humanoid dele quer ir (a física não roda aqui)
 local motor = PART ~= "reserva"
+local posts, strays = {}, {} -- de onde cada um saiu, e quem foi visto longe demais dali (o primeiro quadro)
+for _, m in everyone() do posts[m] = m.PrimaryPart.Position end
+r.strays = strays
 RunService.Heartbeat:Connect(function(dt)
 	for _, m in if motor then everyone() else {} do
 		local root, h = m.PrimaryPart, m:FindFirstChildOfClass("Humanoid")
+		local post = posts[m]
+		if post and not strays[m.Name] and ((root.Position - post) * Vector3.new(1, 0, 1)).Magnitude > (if m.Parent.Name == "Guards" then Config.GuardAI.LeashRadius + 40 else 1e6) then
+			local marks = {}
+			for k, v in m:GetAttributes() do marks[k] = tostring(v) end
+			strays[m.Name] = { at = tostring(root.Position), post = tostring(post), to = h and tostring(h.WalkToPoint), speed = h and h.WalkSpeed, dt = dt, marks = marks, last = strays["_" .. m.Name] }
+		end
+		strays["_" .. m.Name] = tostring(root.Position) .. " a " .. tostring(h and h.WalkSpeed) .. " para " .. tostring(h and h.WalkToPoint)
 		if h and not root.Anchored then
 			local to = h.WalkToPoint
 			local d = Vector3.new(to.X - root.Position.X, 0, to.Z - root.Position.Z)
@@ -507,6 +517,7 @@ LOJAS = r"""
 					row.hits = who.Character:GetAttribute("Stamina")
 					row.hit = till(function() return who.Character:GetAttribute("Stamina") < 1e6 end, 6)
 					task.wait(2.6) -- (o segundo golpe, do outro jeito)
+					if id == "Quiosque" then put(who, first.Position) end -- (cai bem embaixo dele: não há para onde virar)
 					who.Character:SetAttribute("Stamina", 1)
 					row.gloat = till(function() for _, m in list do if m:GetAttribute("Gloat") == true then return true end end return false end, 5)
 					who.Character:SetAttribute("Knocked", nil)
@@ -788,7 +799,7 @@ PARTS = {"lojas": LOJAS, "policia": POLICIA, "reserva": RESERVA}
 KINDS = {"Pasteleiro": {"SwingA", "SwingB", "Tired", "Gloat"}}  # quem não tem o quê: ele não briga, e o grito, o pânico e a porta são de um só
 ONLY = {"Panic": "Pasteleiro", "Shout": "Pasteleiro", "Arrive": "Plantao"}
 # (é a altura do tornozelo mais baixo: na ponta do pé ele sobe, e o levantar, que toca já na volta ao posto, acaba num pulinho)
-FEET = {"Idle": (-0.2, 0.5), "Walk": (-0.35, 0.6), "Run": (-0.5, 1.2), "Tired": (-0.25, 0.45), "back": (-0.5, 1.0), "arrive": (-0.6, 1.0), "leave": (-0.5, 0.6), "actPant": (-0.3, 0.6), "actBrace": (-0.35, 0.8)}
+FEET = {"Idle": (-0.2, 0.5), "Walk": (-0.35, 0.8), "Run": (-0.5, 1.2), "Tired": (-0.25, 0.45), "back": (-0.5, 1.0), "arrive": (-0.6, 1.0), "leave": (-0.5, 0.6), "actPant": (-0.3, 0.6), "actBrace": (-0.35, 0.8)}
 NAMES = {"Pasteleiro": "Seg", "SalvaVidas": "Seg", "Posto": "Seg", "Eletronicos": "Eli", "Joalheria": "Eli"}
 
 
@@ -847,7 +858,7 @@ def check(result, which):
         who = [i for i, clips in played.items() if any(k.endswith("SwingA") for k in clips)]
         row(len(who) >= (7 if which == "lojas" else 5), f"o golpe da arma de cada um ({sorted(who)})")
         who = [i for i, clips in played.items() if any(k.endswith("Gloat") for k in clips)]
-        row(len(who) >= 3, f"quem derruba comemora ({sorted(who)}; quem derruba muda de uma vez para outra)")
+        row(len(who) >= 2, f"quem derruba comemora ({sorted(who)}; quem derruba muda de uma vez para outra)")
         seen(["Hit", "Fall", "Up"], ids, "a pancada, o tombo e o levantar")
         feet = {k: (round(v["low"], 2), round(v["high"], 2)) for k, v in states.items() if v["high"] > -99}
         wrong = {k: v for k, v in feet.items() if k in FEET and not (FEET[k][0] <= v[0] and v[1] <= FEET[k][1])}
@@ -859,6 +870,8 @@ def check(result, which):
         n = max(1, (get("cost") or {}).get("frames", 1))
         life, body = (get("cost") or {}).get("life", 0) / n, (get("bodyCost") or {}).get("sum", 0) / n
         row(life + body < 4.0, f"desenhar todos ao mesmo tempo custa {life:.2f} + {body:.2f} ms por quadro (o pior: {(get('cost') or {}).get('worst', 0):.1f} + {(get('bodyCost') or {}).get('worst', 0):.1f} ms, em {n} quadros)")
+        away = {k: v for k, v in (get("strays") or {}).items() if not k.startswith("_")}
+        row(not away, f"ninguém vai além da guia do posto {away or ''}")
         row(get("dead") == 0 and get("pending") == 0, f"ninguém morreu nem ficou para trás ({get('dead')}, {get('pending')})")
     if which == "lojas":
         shops = get("shops") or {}

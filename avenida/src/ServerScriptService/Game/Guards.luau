@@ -186,6 +186,14 @@ end
 
 local AI = Config.GuardAI
 
+-- de frente para alguém. Bem em cima da pessoa não há para onde virar (o CFrame sairia sem número e o Roblox jogaria a peça para fora do mapa): fica como está
+local function turnTo(root: BasePart, to: Vector3)
+	local way = flat(to - root.Position)
+	if way.Magnitude > 0.05 then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + way)
+	end
+end
+
 -- a que velocidade anda agora (o Humanoid só recebe quando muda)
 local function pace(guard: Guard, speed: number)
 	if guard.humanoid.WalkSpeed ~= speed then
@@ -744,7 +752,7 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 		end
 		if now - (guard.awake :: number) < def.Wake then -- o susto: vira para a pessoa e leva um instante para sair do lugar
 			guard.humanoid:MoveTo(root.Position)
-			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(targetRoot.Position.X, root.Position.Y, targetRoot.Position.Z))
+			turnTo(root, targetRoot.Position)
 			return
 		end
 	elseif guard.awake and now - guard.sawAt > Config.GuardAI.AttackerMemory then
@@ -784,7 +792,7 @@ local function stepGuard(guard: Guard, now: number, alarms: { [string]: boolean 
 					if gloat and target.Character and target.Character:GetAttribute("Knocked") == true then -- derrubou: fica por cima, olhando
 						guard.gloat, guard.ranSince = now + gloat, nil
 						guard.model:SetAttribute("Gloat", true)
-						root.CFrame = CFrame.lookAt(root.Position, Vector3.new(targetRoot.Position.X, root.Position.Y, targetRoot.Position.Z))
+						turnTo(root, targetRoot.Position)
 					end
 				end
 			end

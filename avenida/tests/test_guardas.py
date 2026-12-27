@@ -164,3 +164,12 @@ def test_the_winner_stays_until_the_throw(game):
         assert toss["At"] <= game["Guards"][v["Kind"]]["Gloat"] <= 3
     code = read(SERVER, "Guards.luau")
     assert code.count('SetAttribute("Gloat", true)') == 1 and code.count('SetAttribute("Gloat", nil)') == 2  # liga ao derrubar; solta na hora ou se ele cair
+
+
+def test_nobody_turns_to_the_very_spot_where_he_stands():
+    """Virar para um ponto igual ao seu dá um CFrame sem número, e o Roblox joga a peça para fora do mapa: quem vira para alguém passa pelo `turnTo`."""
+    code = read(SERVER, "Guards.luau")
+    assert code.count("turnTo(root, targetRoot.Position)") == 2
+    assert not re.search(r"lookAt\([^\n]*targetRoot", code)
+    turn = code[code.index("local function turnTo("):]
+    assert "if way.Magnitude > 0.05 then" in turn[:turn.index("\nend\n")]
