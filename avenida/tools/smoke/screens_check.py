@@ -240,10 +240,11 @@ do -- o kit: o botão já nasce vestido, sem esperar imagem nenhuma; as imagens 
 	kit.dressed = fill ~= nil and foot ~= nil and early.BackgroundTransparency == 1 and rim.Transparency == 0
 	Skin.Enable()
 	-- toda camada do vestido que aparecer na tela ou no mundo daqui em diante: quanto ela passa do objeto dela (o disco do marco já ganhou uma de 666 px)
-	kit.giants, kit.widest = {}, 0
+	kit.giants, kit.widest, kit.seen = {}, 0, 0
 	local function measure(label)
 		if (label:IsA("ImageLabel") or label:IsA("Frame")) and string.sub(label.Name, 1, 4) == "Skin" then
 			local grow = math.max(label.Size.X.Offset, label.Size.Y.Offset)
+			kit.seen += 1
 			kit.widest = math.max(kit.widest, if label.Name == "SkinLight" then 0 else grow)
 			if grow > 60 then table.insert(kit.giants, label.Parent:GetFullName() .. " " .. math.floor(grow)) end
 		end
@@ -1593,7 +1594,7 @@ def check(result):
     row(kit.get("dressed") is True, "o botão nasce vestido no estilo do kit, sem esperar imagem")
     row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta o vestido, e a transparência também")
     giants = kit.get("giants") or []
-    row((kit.get("widest") or 0) <= 60 and not giants, f"nenhuma moldura do kit cresce demais (a maior passa {kit.get('widest')} px; gigantes: {giants[:4]})")
+    row((kit.get("seen") or 0) > 300 and (kit.get("widest") or 0) <= 60 and not giants, f"nenhuma camada do kit passa do objeto dela ({kit.get('seen')} medidas; a maior passa {kit.get('widest')} px; gigantes: {giants[:4]})")
     row(get("pinDisc") is True, "o marco em cima do alvo continua um disco pequeno, sem moldura de cartão")
     row(get("museumKit") is True, "a tela do Museu usa o mesmo kit")
     row((get("kitLeft") or 999) < (get("kitHeld") or 0) and (get("kitLeft") or 999) < 60, f"tela destruída sai da lista do kit ({get('kitHeld')} para {get('kitLeft')})")

@@ -1611,9 +1611,9 @@ Config.UI = {
 		CloseSize = 50,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
-		-- MINHA BASE: a casa, com uma janela por melhoria e o cofre no rodapé de tijolo; mais estreito que NarrowW (celular em pé), duas por linha
-		-- MINHA BASE: a janela é a casa. Embaixo da faixa, as telhas (toy_telhado) e a chaminé; no pé, o muro de tijolo e a grama (toy_grama), que passam um pouco
-		-- da janela. Top: onde começam os cartões, embaixo das telhas; Foot: quanto o muro ocupa do miolo
+		-- MINHA BASE: a janela é a casa, com um cartão por melhoria (mais estreito que NarrowW, com o celular em pé, dois por linha). Embaixo da faixa, as telhas
+		-- (toy_telhado) e a chaminé; no pé, o muro de tijolo com o cofre e a grama (toy_grama), que passam um pouco da janela. Top: onde começam os cartões,
+		-- embaixo das telhas; Foot: quanto o muro ocupa do miolo
 		Base = {
 			W = 1060, H = 596, TallH = 1370, NarrowW = 800, Gap = 12, RowGap = 18, CardH = 356, CardW = 290, Top = 36, Foot = 108,
 			Window = 172, Icon = 130, Machine = 152, LookW = 138, LookH = 44, ButtonH = 56, TubeH = 20, StatsH = 58,
@@ -1638,8 +1638,8 @@ Config.UI = {
 		},
 		TabTween = 0.25,
 	},
-	-- a LOJA de Robux: a vitrine com toldo. Com uma página só, as cartelas ficam lado a lado (em pé, duas por linha). Com duas (Big*), as abas em cima,
-	-- a cartela grande de um lado (Hero: quanto da largura; em pé, HeroTall de altura) e as outras em duas colunas. A escolha: o palco com o boneco e a lista
+	-- a LOJA de Robux: a barraca com toldo. Com uma página só, as cartelas ficam lado a lado (em pé, duas por linha). Com duas (Big*), as abas na faixa, a
+	-- cartela grande atravessada (Banner) e as outras embaixo dela, na mesma linha. A escolha: o palco com o boneco e a lista
 	Store = {
 		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 650, BigTallH = 1130, NarrowW = 800, Gap = 14, Spin = 0.9,
 		-- o toldo pendurado na faixa (a imagem toy_toldo, só as listras: Cut = quantas linhas do pé dela): Y e H na janela; Top: onde começa o miolo, embaixo dele
@@ -5644,8 +5644,9 @@ Config.Tomorrow = {
 Config.UI.Tomorrow = {
 	Peek = 24, In = 0.42, Out = 0.24, Cross = 40, Town = 46, -- o X do canto; a altura das casas no pé do céu
 	Note = { W = 404, Head = 58, Row = 66, Slot = 58, Foot = 14, Pad = 14, Eye = 56, Moon = 100 },
-	Case = { W = 404, H = 206, Left = 152, Picture = 178, Halo = 156, Eye = 66, Bar = 54 }, -- os três cartões com a mesma largura: num celular pequeno o canto livre
-	Hello = { W = 404, H = 104, Line = 70, Moon = 118, Leaf = 84 }, -- encolhe quem é largo, e a letra ia junto
+	-- os três cartões têm a mesma largura: num celular pequeno, o canto livre encolhe o que for largo, e a letra vai junto
+	Case = { W = 404, H = 206, Left = 152, Picture = 178, Halo = 156, Eye = 66, Bar = 54 },
+	Hello = { W = 404, H = 104, Line = 70, Moon = 118, Leaf = 84 },
 	Day = { X = 118, Y = 32, Size = 88 }, -- a folhinha na faixa da janela, a X da ponta (do lado do X de fechar)
 	Strip = { H = 64, HTall = 132, Side = 34, Over = 16, Head = 252 },
 }
