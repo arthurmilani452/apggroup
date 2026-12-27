@@ -21,6 +21,12 @@
 	      onde o pombo i está no instante t: o pé, o giro em Y (olhando para onde vai; CFrame.Angles(0, yaw, 0)), o pitch em
 	      volta do X dele (negativo: bicando, a cabeça para baixo) e o giro das asas (0 fechadas; no voo batem cfg.Flap graus
 	      cfg.FlapRate vezes por segundo, positivo para cima)
+	  Flock.Gait = Config.CritterLook.Pombo.Gait liga o passeio do pombo de juntas: em vez de rodar sem parar, ele anda, para (bica ou olha em volta) e
+	  anda de novo, na mesma volta e na mesma velocidade. Sem Gait, tudo como sempre
+	  CritterRules.PigeonAct(f, i, t, cfg) -> (state, u, step, open)      (só com Gait)
+	      o que ele faz, nos nomes do CritterMoves: "Walk" (u = step, o passo), "Peck" e "Look" (u = a parte da parada, de 0 a 1; step = o passo em que
+	      ele parou, sempre com os dois pés no chão), "Fly" (u = as batidas de asa) e "Glide" (u de 0 a 1). open = o quanto a asa está aberta
+	  CritterRules.FlightTilt(f) -> (pitch, roll)    o corpo no ar: empina para subir e para pousar, e deita na curva lá no alto
 	Caranguejos (cfg = Config.Critters.Crabs):
 	  CritterRules.Crabs(area, count, seed, cfg) -> { Crab }
 	      Crab = { U, V (no frame do lugar), Yaw (o giro do corpo em relação ao lugar), Dir (+1 para a direita dele, -1 para a
@@ -48,7 +54,8 @@ local CritterRules = {}
 
 export type Area = { X: number, Y: number, Z: number, HalfX: number, HalfZ: number, Yaw: number }
 export type Bird = { U: number, V: number, Phase: number, Turn: number, Peck: number, Lift: number }
-export type Flock = { Area: Area, Mode: string, U: number, Wait: number, DirX: number, DirZ: number, Birds: { Bird } }
+export type Gait = { Go: number, Stop: number, Ramp: number, Stride: number, Rest: number, Peck: number, Open: number }
+export type Flock = { Area: Area, Mode: string, U: number, Wait: number, DirX: number, DirZ: number, Birds: { Bird }, Gait: Gait? }
 export type Crab = { U: number, V: number, Yaw: number, Dir: number, Speed: number, Left: number, Wait: number }
 
 function CritterRules.Areas(parts: { any }): { Area }
@@ -128,9 +135,35 @@ function CritterRules.Flock(area: Area, count: number, index: number, cfg: any):
 	return { Area = area, Mode = "chao", U = 0, Wait = 0, DirX = 1, DirZ = 0, Birds = birds }
 end
 
+-- o passeio do pombo de juntas: Go vezes o Peck dele andando e Stop vezes parado. Devolve quantos studs ele andou até t, a parte da parada (de 0 a 1; -1 =
+-- andando) e o número da ida. Cada ida tem uma conta certa de meios passos: ele sempre para com os dois pés no chão
+local function stroll(b: Bird, t: number, cfg: any, gait: Gait): (number, number, number)
+	local go, stop = gait.Go * b.Peck, gait.Stop * b.Peck
+	local at = t + b.Phase / (2 * math.pi) * (go + stop)
+	local n = math.floor(at / (go + stop))
+	local r = at - n * (go + stop)
+	local half = gait.Stride / 2
+	local long = half * math.max(1, math.floor(cfg.Wander * math.abs(b.Turn) * (go - gait.Ramp) / half + 0.5))
+	if r >= go then
+		return (n + 1) * long, (r - go) / stop, n
+	end
+	-- sai e para devagar (Ramp s de cada lado)
+	local k = gait.Ramp
+	local u = if r < k then r * r / (2 * k) elseif r > go - k then go - k - (go - r) ^ 2 / (2 * k) else r - k / 2
+	return (n + u / (go - k)) * long, -1, n
+end
+
+-- em qual das paradas ele bica (nas outras olha em volta)
+local function pecks(b: Bird, n: number, gait: Gait): boolean
+	return frac(n, 0.618034, b.Phase) < gait.Peck
+end
+
 -- o pombo no chão: a volta em volta do lugar dele (o ponto e a velocidade, no mundo)
 local function groundAt(f: Flock, b: Bird, t: number, cfg: any): (number, number, number, number)
 	local a = b.Phase + b.Turn * t
+	if f.Gait then
+		a = b.Phase + (stroll(b, t, cfg, f.Gait)) / cfg.Wander * (if b.Turn < 0 then -1 else 1)
+	end
 	local x, z = toWorld(f.Area, b.U + cfg.Wander * math.cos(a), b.V + cfg.Wander * math.sin(a))
 	local vx, vz = turnWorld(f.Area, -cfg.Wander * b.Turn * math.sin(a), cfg.Wander * b.Turn * math.cos(a))
 	return x, z, vx, vz
@@ -195,7 +228,12 @@ function CritterRules.Pigeon(f: Flock, i: number, t: number, cfg: any): (number,
 	local b = f.Birds[i]
 	local a = f.Area
 	local gx, gz, vx, vz = groundAt(f, b, t, cfg)
-	if f.U <= 0 then
+	if f.U <= 0 and f.Gait then
+		-- o de juntas bica com o pescoço; este pitch é só para quando ele anda duro (longe ou com gráficos baixos)
+		local _, rest, n = stroll(b, t, cfg, f.Gait)
+		local dip = if rest >= 0 and pecks(b, n, f.Gait) then math.abs(math.sin(3 * math.pi * rest)) else 0
+		return gx, a.Y, gz, yawOf(vx, vz), -math.rad(cfg.Peck.Angle) * dip, 0
+	elseif f.U <= 0 then
 		-- bica o chão: na parte Peck.Share de cada Peck s abaixa a cabeça e volta
 		local u = ((t + b.Phase / (2 * math.pi) * b.Peck) % b.Peck) / b.Peck
 		local share = cfg.Peck.Share
@@ -223,6 +261,36 @@ function CritterRules.Pigeon(f: Flock, i: number, t: number, cfg: any): (number,
 	end
 	local wing = math.rad(cfg.Flap) * math.sin(2 * math.pi * cfg.FlapRate * t + b.Phase)
 	return x, a.Y + (cfg.Height + b.Lift) * rise, z, yawOf(hx, hz), 0, wing
+end
+
+local FLAPS, SOAR = 6, 4 -- lá no alto: tantas batidas de asa e depois plana pelo tempo de outras tantas
+
+function CritterRules.PigeonAct(f: Flock, i: number, t: number, cfg: any): (string, number, number, number)
+	local b = f.Birds[i]
+	local gait = f.Gait :: Gait
+	if f.U > 0 then
+		local beats = cfg.FlapRate * t + b.Phase / (2 * math.pi)
+		local n = beats % (FLAPS + SOAR)
+		if f.Mode == "longe" and n >= FLAPS then
+			return "Glide", (n - FLAPS) / SOAR, 0, 1
+		end
+		return "Fly", beats, 0, math.min(1, f.U * (if f.Mode == "volta" then cfg.Landing else cfg.TakeOff) / gait.Open)
+	end
+	local walked, rest, n = stroll(b, t, cfg, gait)
+	local step = gait.Rest + walked / gait.Stride
+	if rest < 0 then
+		return "Walk", step, step, 0
+	end
+	return if pecks(b, n, gait) then "Peck" else "Look", rest, step, 0
+end
+
+function CritterRules.FlightTilt(f: Flock): (number, number)
+	if f.Mode == "foge" then
+		return math.rad(34) * (1 - f.U), 0
+	elseif f.Mode == "volta" then
+		return math.rad(20) * (1 - f.U), 0
+	end
+	return 0, math.rad(-16)
 end
 
 ---------------------------------------------------------------------

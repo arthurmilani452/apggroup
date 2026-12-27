@@ -1,0 +1,207 @@
+"""Os bichos da rua e do mar com juntas (art/blender/Bichos.py; Config.CritterLook; o movimento no Shared/CritterMoves): o peso e as peças, as juntas
+iguais no desenho e no jogo, o pé no chão, nenhum buraco nas poses de verdade (as do CritterMoves, pelo Lune), o tamanho dentro do de hoje, o gorro de
+Natal na cabeça nova, e a tela que só usa o modelo novo quando ele chega."""
+import importlib
+import json
+import math
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from test_cadeia_modelos import SHARED, box, build, check_script, check_solid, check_stats, labels, near, parts, points, rows  # noqa: E402
+from test_natal_tela import BAR, TUBE  # noqa: E402
+
+ROOT = os.path.join(HERE, "..", "..")
+CLIENT = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
+# nome: (script, teto de triângulos, máximo de peças sem a Pivot)
+MODELS = {"BicPombo": ("Bichos", 900, 11)}
+# bicho: (o modelo de hoje, as maiores poses: a lista de [estado, t, speed], um por cima do outro)
+WALK = [["Walk", 0.06, 0]]
+KINDS = {
+    "Pombo": ("Pombo", {
+        "anda1": [["Walk", 0.2, 0]], "anda2": [["Walk", 0.45, 0]], "anda3": [["Walk", 0.8, 0]], "bica": WALK + [["Peck", 0.255, 0]], "levanta": WALK + [["Peck", 0.38, 0]],
+        "olha1": WALK + [["Look", 0.2, 0]], "olha2": WALK + [["Look", 0.5, 0]], "entorta": WALK + [["Look", 0.8, 0]], "cima": [["Fly", 0.25, 1]], "meio": [["Fly", 0, 1]],
+        "baixo": [["Fly", 0.75, 1]], "abrindo": [["Fly", 0.1, 0.5]], "plana": [["Glide", 0.5, 1]]}),
+}
+SEA = {"Gaivota", "Golfinho", "Peixe"}  # estes não pisam no chão
+AIR = {"Fly", "Glide"}  # nestes estados ele está no ar: a asa pode descer mais que o pé
+# a cor da cabeça em que o gorro assenta
+HEADS = {"Pombo": "44528A"}
+
+
+def bichos():
+    pytest.importorskip("bpy")
+    return importlib.import_module("Bichos")
+
+
+def feito(name):
+    return build(name, MODELS)
+
+
+def read(*path):
+    with open(os.path.join(*path), encoding="utf-8") as f:
+        return f.read()
+
+
+@pytest.fixture(scope="module")
+def game(tmp_path_factory):
+    """O Config.CritterLook e as poses de KINDS, tirados do jogo pelo Lune: (looks, {(bicho, pose): {rótulo: os 12 números}})."""
+    lune = shutil.which("lune") or next((p for p in [os.path.expanduser("~/.local/bin/lune")] if os.path.exists(p)), None)
+    if not lune:
+        pytest.skip("lune não instalado")
+    tmp = tmp_path_factory.mktemp("bichos")
+    keys = [(kind, name) for kind, (_, poses) in KINDS.items() for name in poses]
+    (tmp / "in.json").write_text(json.dumps([{"kind": kind, "acts": KINDS[kind][1][name]} for kind, name in keys]))
+    subprocess.run([lune, "run", "avenida/tools/preview/bichos.luau", str(tmp / "in.json"), str(tmp / "out.json")], check=True, cwd=ROOT)
+    out = json.loads((tmp / "out.json").read_text())
+    return out["looks"], dict(zip(keys, out["frames"]))
+
+
+def matrix(v):
+    from mathutils import Matrix
+
+    return Matrix(((v[3], v[4], v[5], v[0]), (v[6], v[7], v[8], v[1]), (v[9], v[10], v[11], v[2]), (0, 0, 0, 1)))
+
+
+@pytest.mark.parametrize("name", sorted(MODELS))
+def test_stats(name):
+    check_stats(name, MODELS)
+
+
+def test_script_builds_what_models_json_says():
+    check_script("Bichos", MODELS)
+
+
+@pytest.mark.parametrize("name", sorted(MODELS))
+def test_solid(name):
+    check_solid(name, feito(name))
+
+
+def test_kinds_and_models_match(game):
+    """Cada bicho do Config.CritterLook tem o modelo novo aqui e o de hoje no jogo, e um não pesa mais que o outro."""
+    looks, _ = game
+    assert {k for k, v in looks.items() if isinstance(v, dict)} == set(KINDS)
+    assert {looks[k]["Model"] for k in KINDS} == set(MODELS)
+    for kind, (old, _) in KINDS.items():
+        assert looks[kind]["Old"] == old
+        if old in rows():
+            assert rows()[looks[kind]["Model"]]["triangles"] <= rows()[old]["triangles"], kind
+
+
+@pytest.mark.parametrize("kind", sorted(KINDS))
+def test_joints_are_the_ones_drawn(kind, game):
+    """O ponto e o pai de cada junta são os mesmos no desenho, no models.json e no Config.CritterLook; toda junta tem peça."""
+    look = game[0][kind]
+    B = bichos()
+    if not B.JUNTAS.get(look["Model"]):
+        B.build()
+    drawn = B.JUNTAS[look["Model"]]
+    assert [j["Label"] for j in look["Joints"]] == list(drawn)
+    saved = rows()[look["Model"]]["spin_axes"]
+    for j in look["Joints"]:
+        point, boss = drawn[j["Label"]]
+        assert near(j["At"], point, 1e-4) and j.get("Parent") == boss, (j, point, boss)
+        assert near(saved[j["Label"]]["point"], point, 1e-3), j
+    assert set(drawn) <= labels(look["Model"]), set(drawn) - labels(look["Model"])
+
+
+@pytest.mark.parametrize("kind", sorted(set(KINDS) - SEA))
+def test_feet_on_the_ground(kind, game):
+    """Desenhado, ele pisa no zero; em pose nenhuma uma peça afunda no chão."""
+    look = game[0][kind]
+    m = feito(look["Model"])
+    lo, _ = box(points(m))
+    assert -0.02 <= lo[1] <= 0.02, lo
+    pts = {label: points(m, label) for label in labels(look["Model"])}
+    for name, acts in KINDS[kind][1].items():
+        if acts[-1][0] in AIR:
+            continue
+        frame = game[1][kind, name]
+        low = min((matrix(frame[label]) @ p if label in frame else p).y for label, ps in pts.items() for p in ps)
+        assert low > -0.045, (kind, name, low)
+
+
+@pytest.mark.parametrize("kind", sorted(KINDS))
+def test_no_hole_in_the_real_poses(kind, game):
+    """No modelo que vai para o Roblox (já sem as faces escondidas), quase nenhum raio dá no verso de uma face nas maiores poses do jogo."""
+    import hidden
+    from mathutils import Matrix, Vector
+
+    look = game[0][kind]
+    m = feito(look["Model"])
+    objects = m.realize()
+    m.lighten(objects)
+    turn = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # do quadro do Blender para o do Roblox
+    faces = [(o.name.split("_")[0], [turn @ o.data.vertices[i].co for i in p.vertices]) for o in objects if o.name != "Pivot" for p in o.data.polygons]
+    for name in KINDS[kind][1]:
+        frame = {label: matrix(v) for label, v in game[1][kind, name].items()}
+        triangles = [tuple(frame.get(label, Matrix()) @ p for p in f) for label, f in faces]
+        soup = hidden.Soup(triangles)
+        lo, hi = (Vector(v) for v in box(soup.points))
+        rng, back, total = random.Random(11), [], 0
+        for _ in range(4000):
+            way = Vector([rng.gauss(0, 1) for _ in range(3)]).normalized()
+            eye = (lo + hi) / 2 + way * (hi - lo).length * rng.uniform(0.7, 1.6)
+            a, b, c = triangles[rng.randrange(len(triangles))]
+            u, v = sorted((rng.random(), rng.random()))
+            ray = (a * u + b * (v - u) + c * (1 - v) - eye).normalized()
+            where, _, index, _ = soup.tree.ray_cast(eye, ray)
+            if where is None:
+                continue
+            total += 1
+            if ray.dot(soup.normals[index]) > 0.02:
+                back.append((faces[index][0], round(where.x, 2), round(where.y, 2), round(where.z, 2)))
+        assert total > 3300 and len(back) <= 0.008 * total, f"{kind} {name}: {len(back)} de {total} raios no verso: {back[:12]}"
+
+
+@pytest.mark.parametrize("kind", sorted(HEADS))
+def test_christmas_hat_sits_on_the_new_head(kind, game):
+    """A barra do gorro encosta na cabeça a volta toda (como em test_natal_tela, mas na malha): nem enterrada, nem boiando, e com os olhos de fora."""
+    from mathutils import Vector
+
+    from Caes import casco
+    from LojinhasKit import C
+
+    look = game[0][kind]
+    hat = look["Hat"]
+    m = feito(look["Model"])
+    assert hat["At"][0] == 0 and any(j["Label"] == "Cabeca" for j in look["Joints"])
+    tree = casco(m, "Cabeca", cores=[C(HEADS[kind])])
+    at, a = Vector(hat["At"]), math.radians(hat["Tilt"])
+    r, tube = BAR * hat["Scale"], TUBE * hat["Scale"]
+    for k in range(24):
+        w = 2 * math.pi * k / 24
+        d = Vector((math.cos(w), -math.sin(w) * math.sin(a), math.sin(w) * math.cos(a)))
+        hit = tree.ray_cast(at + d * 3, -d)[0]
+        assert hit is not None, (kind, k)
+        assert -0.75 * tube <= r - (hit - at).length <= 1.1 * tube, (kind, k, r - (hit - at).length, tube)
+
+
+def test_the_old_models_were_not_touched():
+    """O que está no jogo no ar continua igual: os scripts dos bichos de hoje e as linhas deles no models.json não mudaram de rótulo nem de peso."""
+    today = {"Pombo": 1267}
+    for name, triangles in today.items():
+        assert rows()[name]["triangles"] == triangles, name
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ a tela
+
+
+def test_screen_uses_the_joints_only_when_near():
+    """A tela pega o modelo de juntas quando ele existe e o de sempre quando não; as contas das juntas têm um portão só, com a distância, os gráficos
+    baixos e o menos movimento; nenhum laço novo por quadro."""
+    code = re.sub(r"--\[\[.*?\]\]|--[^\n]*", "", read(CLIENT, "Critters.luau"), flags=re.S)
+    source = re.search(r"local function sourceOf\(.*?\nend", code, re.S).group(0)
+    assert "template(look.Model)" in source and "return template(kind), nil" in source
+    gate = re.search(r"local function lively\(.*?\nend", code, re.S).group(0)
+    assert re.search(r"if low or calm or view == nil then\n\t+return false", gate) and "LOOK.Near" in gate and "LookVector" in gate
+    assert code.count("RunService.Heartbeat:Connect(") == 1 and code.count(":BulkMoveTo(") == 1 and "RenderStepped" not in code
+    assert "GetAttribute(\"LessMotion\") == true" in code

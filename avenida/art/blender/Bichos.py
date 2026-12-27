@@ -1,0 +1,180 @@
+"""Os bichos da rua e do mar, com juntas: pombo, caranguejo, cão, gato, gaivota, golfinho e peixe. A origem é o chão, no meio dos pés (nos do mar, o
+meio do corpo); a cara para -Z. E é a esquerda DELE (-X), D a direita (+X). Desenhados parados, olhando reto; cada rótulo de JUNTAS gira em volta do seu
+ponto (o jogo tem os mesmos pontos em Config.CritterLook, e quem faz as contas do movimento é o Shared/CritterMoves).
+
+  BicPombo   peito estufado furta-cor, cabeça pequena de olho vidrado, duas barras na asa, pé coral de quatro dedos. Cabeca é o pescoço inteiro: vai e
+             vem a cada passo e desce sozinha para bicar. AsaE e AsaD são desenhadas FECHADAS: abertas, giram 120 graus em volta de (1, 1, 1)
+
+Rodar: python3 avenida/art/blender/build_all.py Bichos"""
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
+import bmesh  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+
+import Corrida  # noqa: E402
+from Caes import calota, casco, deitada, em_pe, pele  # noqa: E402
+from LojinhasKit import C  # noqa: E402
+from Malas import Peca, Q  # noqa: E402
+
+VIEW = (-0.9, 0.42, -1.25)
+
+JUNTAS = {}  # modelo -> {rótulo: (ponto, com quem ele vai junto ou None)}: o desenho preenche; o models.json grava os pontos (spin_axes)
+
+
+class Bicho(Peca):
+    """Um bicho com juntas: junta() marca o ponto (que vai para o models.json) antes de desenhar a peça. O pai vem antes do filho."""
+
+    def __init__(self, nome, limite, view=VIEW):
+        super().__init__(nome, limite, view=view)
+        JUNTAS[nome] = {}
+
+    def junta(self, rotulo, ponto, pai=None, eixo=(1, 0, 0)):
+        if pai is not None and pai not in JUNTAS[self.name]:
+            raise ValueError(f"{self.name}: {rotulo} veio antes de {pai}")
+        self.spin(rotulo, ponto, eixo)
+        JUNTAS[self.name][rotulo] = (tuple(round(float(c), 4) for c in ponto), pai)
+
+
+def pose(nome, giros):
+    """rótulo -> matriz no quadro do modelo: cada peça mexe em volta do seu ponto e leva as filhas. giros: rótulo -> matriz da junta."""
+    out = {}
+    for rotulo, (ponto, dono) in JUNTAS[nome].items():
+        onde = Matrix.Translation(Vector(ponto))
+        out[rotulo] = (out[dono] if dono else giros.get("", Matrix.Identity(4))) @ onde @ giros.get(rotulo, Matrix.Identity(4)) @ onde.inverted()
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------------------------- 1. o pombo
+
+CINZA, ASA, NOITE = C("9FB2DC"), C("C6D3EE"), C("44528A")
+VERDE, ROXO, CORAL, BRASA = C("2DB48C"), C("8B5BCB"), C("F2686B"), C("FF9A2E")
+
+
+def tubo(q, label, aneis, cor, raiz=None, bico=None):
+    """A pele de uma peça fina e curva (asa, pena, nadadeira, rabo), como a pele() do Caes: voltas de pontos, a cor de cada quadradinho em cor(i, k) (ou uma
+    cor) e os pontos que fecham as pontas. Lá o lado de fora sai do meio de cada volta, e numa volta em meia-lua o meio fica fora da peça (o avesso saía
+    virado para dentro); aqui ele sai do sentido das voltas, conferido no volume."""
+    n, faces = len(aneis[0]), []
+    pinta = cor if callable(cor) else (lambda i, k: cor)
+
+    def p(i, k):
+        return (i, k % n), Vector(aneis[i][k % n])
+    for i in range(len(aneis) - 1):
+        faces += [(pinta(i, k), [p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k)]) for k in range(n)]
+    ultima = len(aneis) - 1
+    if raiz is not None:
+        faces += [(pinta(0, k), [p(0, k + 1), p(0, k), ("raiz", Vector(raiz))]) for k in range(n)]
+    if bico is not None:
+        faces += [(pinta(max(ultima - 1, 0), k), [p(ultima, k), p(ultima, k + 1), ("bico", Vector(bico))]) for k in range(n)]
+    meio = sum((Vector(v) for a in aneis for v in a), Vector()) / (n * len(aneis))
+    volume = sum((v[0][1] - meio).dot((v[j][1] - meio).cross(v[j + 1][1] - meio)) for _, v in faces for j in range(1, len(v) - 1))
+    peles = {}
+    for c, v in faces:
+        verts, bm = peles.setdefault(tuple(c), ({}, bmesh.new()))
+        for key, co in v:
+            if key not in verts:
+                verts[key] = bm.verts.new(co)
+        vs = [verts[key] for key, _ in v]
+        bm.faces.new(vs if volume > 0 else vs[::-1])
+    sub = Corrida.Sub(q.m, label=q.label)
+    sub.at = q.at
+    for c, (_, bm) in peles.items():
+        Corrida.cola(sub, label, c, "", bm)
+
+
+def lamina(q, label, linhas, cor, n=6, bico=None, raiz=None):
+    """Uma peça chata que segue uma linha (asa, pena, nadadeira): linhas [(meio, para onde é a largura, para onde é a face, meia largura, meia
+    grossura[, cava])]; cor(i, k) ou uma cor. cava: quanto as duas beiradas caem para o avesso (a asa abraça o corpo). bico e raiz: os pontos que
+    fecham as pontas."""
+    aneis = []
+    for meio, larg, face, w, t, *cava in linhas:
+        meio, larg = Vector(meio), Vector(larg).normalized()
+        face = Vector(face)
+        face = (face - larg * face.dot(larg)).normalized()
+        volta = []
+        for i in range(n):
+            c, s = math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)
+            volta.append(tuple(meio + larg * w * c + face * (t * s - (cava[0] if cava else 0.0) * c * c)))
+        aneis.append(volta)
+    tubo(q, label, aneis, cor, raiz, bico)
+
+
+def pombo():
+    m = Bicho("BicPombo", 900)
+    q = Q(m)
+    n = 12
+
+    def bicos(anel, d):
+        """A beirada em bicos de pena: um ponto para cima, o outro para baixo."""
+        return [(x, y + (d if i % 2 else -d), z) for i, (x, y, z) in enumerate(anel)]
+    # o corpo, do rabo ao colarinho: as costas e a barriga claras, o peito roxo e o colarinho verde, redondo em cima (aparece quando o pescoço estica)
+    corpo = [em_pe(0.56, 0.60, 0.13, 0.07, 0.09, 8, n=n), em_pe(0.58, 0.41, 0.25, 0.16, 0.2, 8, n=n), em_pe(0.59, 0.15, 0.355, 0.26, 0.29, 10, n=n),
+             em_pe(0.62, -0.09, 0.41, 0.31, 0.35, 18, n=n), bicos(em_pe(0.70, -0.27, 0.405, 0.3, 0.37, 38, n=n), 0.035), bicos(em_pe(0.86, -0.355, 0.33, 0.25, 0.32, 62, n=n), 0.045),
+             em_pe(1.0, -0.375, 0.235, 0.2, 0.2, 84, n=n), em_pe(1.075, -0.38, 0.15, 0.13, 0.13, 90, n=n)]
+    m.junta("Corpo", (0, 0.34, 0))
+    pele(q, "Corpo", corpo, lambda i, k: VERDE if i >= 5 else ROXO if i == 4 else CINZA, pontas=((0, 0.56, 0.64), (0, 1.1, -0.38)))
+    # o rabo: três penas largas
+    for g in (-17, 17, 0):
+        a = math.radians(g)
+        d, l = Vector((math.sin(a), -0.05, math.cos(a))), (math.cos(a), 0, -math.sin(a))
+        r = Vector((0.2 * math.sin(a), 0.575 + (0.02 if g == 0 else 0), 0.5))
+        lamina(q, "Corpo", [(r, l, (0, 1, 0), 0.07, 0.03), (r + d * 0.28, l, (0, 1, 0), 0.105, 0.03), (r + d * 0.43, l, (0, 1, 0), 0.095, 0.025)], CINZA, n=4, bico=tuple(r + d * 0.49))
+
+    # os pés: a canela fina e quatro dedos no chão
+    for s, lado in ((-1, "E"), (1, "D")):
+        x, z = s * 0.145, 0.0
+        m.junta("Pe" + lado, (x, 0.32, z))
+        pele(q, "Pe" + lado, [deitada(0.38, 0.06, 0.06, 0.06, z=z + 0.02, x=x, n=6), deitada(0.05, 0.034, 0.034, 0.034, z=z, x=x, n=6)], CORAL)
+        for g, comp in ((s * 4, 0.24), (s * 38, 0.2), (s * -32, 0.2), (180, 0.14)):
+            a = math.radians(g)
+            d, l = Vector((math.sin(a), 0, -math.cos(a))), (math.cos(a), 0, math.sin(a))
+            c = Vector((x, 0.035, z))
+            lamina(q, "Pe" + lado, [(c - d * 0.03, l, (0, 1, 0), 0.044, 0.035), (c + d * comp * 0.8, l, (0, 1, 0), 0.036, 0.03)], CORAL, n=4, bico=tuple(c + d * comp - Vector((0, 0.012, 0))))
+
+    # as asas fechadas, abraçadas no corpo: ombro redondo, duas barras escuras e a ponta comprida por cima do rabo. Cada volta sai do meio do corpo
+    # naquele z, da beirada de cima (graus) até a de baixo, assenta na pele e engorda t no meio
+    tronco = casco(m, "Corpo")
+    for s, lado in ((-1, "E"), (1, "D")):
+        m.junta("Asa" + lado, (s * 0.31, 0.66, -0.14), "Corpo", (1, s, s))
+        linhas = [(-0.27, 0.70, 26, -12, 0.035), (-0.17, 0.655, 42, -28, 0.06), (0.0, 0.61, 50, -40, 0.068), (0.14, 0.6, 53, -41, 0.066), (0.215, 0.595, 54, -40, 0.062),
+                  (0.31, 0.59, 55, -38, 0.056), (0.385, 0.59, 55, -36, 0.052), (0.46, 0.59, 55, -33, 0.046)]
+        aneis = []
+        for pz, py, cima, baixo, t in linhas:
+            def ponto(f, fora):
+                g = math.radians(cima + (baixo - cima) * f)
+                d, meio = Vector((s * math.cos(g), math.sin(g), 0)), Vector((0, py, pz - 0.12 * (0.5 - f)))
+                pele_em, _, _, _ = tronco.ray_cast(meio + d * 2, -d)
+                return tuple(pele_em + d * fora)
+            aneis.append([ponto(0, -0.012), ponto(0.31, t), ponto(0.69, t), ponto(1, -0.012), ponto(0.69, -0.03), ponto(0.31, -0.03)])
+        aneis.append([(s * x, y, z) for x, y, z in ((0.095, 0.685, 0.62), (0.16, 0.685, 0.65), (0.21, 0.605, 0.7), (0.19, 0.545, 0.73), (0.14, 0.59, 0.7), (0.09, 0.64, 0.65))])
+        tubo(q, "Asa" + lado, aneis, lambda i, k: NOITE if i in (3, 5) or i >= 7 else ASA, (s * 0.375, 0.72, -0.33), (s * 0.11, 0.62, 0.88))
+
+    # a cabeça e o pescoço, que desce até dentro do peito
+    m.junta("Cabeca", (0, 0.88, -0.33), "Corpo")
+    n = 10
+    cabeca = [deitada(0.80, 0.15, 0.15, 0.15, z=-0.34, n=n), deitada(1.07, 0.178, 0.182, 0.178, z=-0.385, n=n), deitada(1.2, 0.2, 0.215, 0.195, z=-0.41, n=n),
+              deitada(1.32, 0.225, 0.24, 0.22, z=-0.425, n=n), deitada(1.445, 0.187, 0.195, 0.185, z=-0.42, n=n), deitada(1.525, 0.1, 0.105, 0.1, z=-0.415, n=n)]
+    pele(q, "Cabeca", cabeca, NOITE, pontas=(None, (0, 1.552, -0.41)))
+    bico = [em_pe(1.265, -0.6, 0.085, 0.065, 0.055, -6, n=6), em_pe(1.252, -0.715, 0.06, 0.052, 0.036, -10, n=6)]
+    pele(q, "Cabeca", bico, BRASA, pontas=(None, (0, 1.21, -0.82)))
+    for s in (-1, 1):
+        c, h = (s * 0.108, 1.335, -0.497), (0.12, 0.12, 0.12)
+        d = (s * 0.7, 0.06, -0.71)
+        calota(q, "Cabeca", BRASA, c, h, d, 70, seg=10, voltas_=2)
+        calota(q, "Cabeca", NOITE, c, h, d, 22, 0.012, seg=8, voltas_=1)
+        calota(q, "Cabeca", NOITE, c, h, (s * 0.3, 0.92, -0.26), 55, 0.016, seg=10, voltas_=2)  # a pálpebra de quem não se impressiona
+    return m
+
+
+def build():
+    return [pombo()]
+
+
+if __name__ == "__main__":
+    lp.run(build)

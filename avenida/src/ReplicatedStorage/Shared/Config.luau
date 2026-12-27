@@ -2947,6 +2947,7 @@ Config.Models = {
 	BaseInflavel = 115296101652677,
 	BecoArcade = 109245334909411,
 	BengalaDoce = 92414920065004,
+	BicPombo = 0,
 	BigodeZe = 126364391767469,
 	BiscoitoOuro = 131120768603226,
 	Boia = 119226248298340,
@@ -6122,5 +6123,33 @@ Config.StaffLook = {
 	},
 }
 -- <<< SEGURANÇAS DAS LOJAS PERTO DA PRAÇA -------------------------------------------------------------------------------------------------
+
+-- >>> BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------
+-- Os bichos da rua e do mar que andam de verdade (art/blender/Bichos.py; as contas do movimento no Shared/CritterMoves). A tela que já existe (Critters e
+-- WorldLife) usa o Model quando ele tem número no Config.Models; sem ele, vale o Old, duro como sempre.
+--   Joints   as juntas, o pai antes do filho: Label = o começo do nome das peças; At = o ponto de giro no modelo (o mesmo do Bichos.py). Sem Parent, vai com
+--            o bicho inteiro. Peça sem junta também
+--   Hat      o gorro de Natal na cabeça nova (como em NatalScreenRules.Hats: a largura, onde e o tombo em graus), que vai junto com a Cabeca
+Config.CritterLook = {
+	Near = 90, -- a mais de tantos studs da câmera o corpo anda duro, sem as contas das juntas
+	Pombo = {
+		Model = "BicPombo", Old = "Pombo",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0.34, 0 } },
+			{ Label = "PeE", At = { -0.145, 0.32, 0 } },
+			{ Label = "PeD", At = { 0.145, 0.32, 0 } },
+			{ Label = "AsaE", Parent = "Corpo", At = { -0.31, 0.66, -0.14 } },
+			{ Label = "AsaD", Parent = "Corpo", At = { 0.31, 0.66, -0.14 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 0.88, -0.33 } },
+		},
+		Hat = { Scale = 0.48, At = { 0, 1.42, -0.39 }, Tilt = 20 },
+		-- o passeio: anda Go vezes o Peck.Period dele e para Stop vezes (na parte Peck das paradas bica; nas outras olha em volta), saindo e parando em Ramp
+		-- s. Stride = o chão de um passo inteiro (o do CritterMoves); Rest = o passo com os dois pés no chão; Open = em quantos s a asa abre
+		Gait = { Go = 2, Stop = 1, Ramp = 0.25, Stride = 0.36, Rest = 0.06, Peck = 0.66, Open = 0.15 },
+		-- um de cada bando come todas: o corpo e as asas esticados assim (largura, altura, comprimento), com a cabeça pequena de sempre
+		Fat = { Labels = { "Corpo", "AsaE", "AsaD" }, Size = { 1.34, 1.06, 1.1 } },
+	},
+}
+-- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------
 
 return Config

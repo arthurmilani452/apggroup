@@ -85,6 +85,7 @@ DISTANCE |= {"CaoCaramelo": None, "CaoSalsicha": None, "CaoMarombeiro": None, "C
 DISTANCE |= {"CaoCristal": None, "CaoAnjo": None, "CaoDragao": None, "CaoCarneiro": None, "CaoGalaxia": None, "BiscoitoOuro": None}  # os raros (Feras.py): a transformação chega pertinho
 DISTANCE |= {"CasinhaCao": 15}  # as casinhas deles (Casinhas.py): o dono para do lado
 DISTANCE |= {"PomboCorreio": None, "Pac": None}  # os presentes do dia (Pacotes.py): a cena da entrega chega de pertinho; já nascem leves
+DISTANCE |= {"Bic": None}  # os bichos da rua e do mar com juntas (Bichos.py): já nascem leves
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 
