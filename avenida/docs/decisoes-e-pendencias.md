@@ -1508,7 +1508,7 @@ O dono pediu: "os npcs tambem temos que arrumar eles todos", "deixarem mais bem 
 - **Decisão NP14: ninguém entra em cena pela metade.** Um boneco montado no servidor chega na tela em pedaços, às vezes em mais de um quadro. O servidor conta as peças dele (atributo `Whole`, `CraftedBody.Count`) e a tela só o usa quando todas chegaram, com um prazo de dez segundos (`BodyAnim.Arrived`). Quem mexer num boneco depois de pronto pode pôr peças, mas não tirar.
 - **Conferido no servidor de teste do Roblox** (`tools/smoke/turmas_check.py` e `volta_check.py`): nascem, andam, perseguem, batem, caem, levantam, voltam; a porta; o corpo de reserva. A volta a pé foi conferida no mapa inteiro, com o caminho calculado pelo Roblox e um motor de teste que para nas paredes: 60 de 60 policiais saíram andando de dez lojas e 20 de 20 seguranças voltaram ao posto, quatro vezes seguidas. Lá não há física nem celular: andar de verdade e o peso num celular fraco só dá para ver jogando.
 
-## O Discord oficial (na cópia de teste em 27/12)
+## O Discord oficial (publicado na versão 420 do lugar)
 
 O dono pediu para ligar o jogo ao Discord: a mesma senha do dia em todos os servidores, saída da data, os horários do Delegado Robô e um recado que um programa de fora possa ler.
 
@@ -1520,3 +1520,5 @@ O dono pediu para ligar o jogo ao Discord: a mesma senha do dia em todos os serv
 - **No dia da publicação** (27/12) vale até a meia-noite a senha que já tinha sido sorteada.
 - **As conferências nunca gravam a senha de verdade:** o `game_check.py` antigo ligava a `DailyCode` com o DataStore do jogo; agora usa o de teste, com o fim `_check`.
 - **Nunca mude depois que o robô estiver usando:** `Config.DailyCode.Formula`, a ORDEM de `Signs` e de `Config.Discord.Names`, e os nomes `DiscordInfo` e `hoje`.
+- **Conferido no servidor de teste do Roblox, na versão 420 ainda escondida:** `senha_check` (66 pontos), `game_check` (292) e `robo_check` (47); na 419, igual a ela menos o conserto da senha gravada por engano, mais doze conferências. O recado foi gravado e lido de volta num DataStore de teste (`DiscordInfo_check`). O resto do mapa e do código é o da versão 418, peça por peça. Volta atrás: 418 (cce8f78).
+- **Só se vê com o tempo:** a virada da meia-noite no jogo no ar e o robô lendo o recado pela Open Cloud (a chave dele é do dono).
