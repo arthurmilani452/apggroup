@@ -2777,12 +2777,17 @@ def _door_reaches(shop_folder):
     return out
 
 
+# O pedreiro do fim da avenida (Config.WorksLook, Place) toma o café dele na calçada, embaixo do bilhete: (x, z) dele e até onde a caneca chega.
+# A pista do povo da rua acaba antes: quem passeia dá meia-volta sem atravessar a caneca (tests/test_pedreiro.py confere os dois lados)
+PEDREIRO = ((1477.3, 26.6), 2.6)
+
+
 def build_walkways(m, shop_folder):
     """A pasta Walkways com as pistas dos pedestres (veja WALK), a partir do mapa `m` e das lojas já montados."""
     folder = Inst("Folder", "Walkways")
     parts = _walk_parts([m, shop_folder])
     floors = [q for q in parts if q[1][-1] <= WALK["step"]]
-    doors = [(("circle", c, r, -1e9, 1e9), r) for c, r in _door_reaches(shop_folder)]
+    doors = [(("circle", c, r, -1e9, 1e9), r) for c, r in [*_door_reaches(shop_folder), PEDREIRO]]
     margin = WALK["body"] + WALK["slack"]
     candidates = []  # (a, b, zona): na praça, o quadrado e o hexágono; nas zonas abertas, a linha de cada calçada
     h = WALK["square"]

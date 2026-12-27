@@ -27,7 +27,6 @@ MODELS = {NAME: ("Pedreiro", HIS[0] + CORNER[0], HIS[1] + CORNER[1])}
 FACE = {"HeadOlho", "HeadPupila", "HeadPisca", "HeadFala"}
 KINDS = {"Idle": 80, "Greet": 32, "Scare": 10, "Hide": 6, "Peek": 14, "Rise": 12}  # tipo: os instantes conferidos
 STREET = ((-30, 14), (-12, 16), (-30, 30), (8, 18))  # de onde olha quem chega: { graus para a esquerda dele (a rua fica à direita), graus para cima }
-LANE = -1.4  # à esquerda dele, de x -1,4 para fora, é a pista do povo da rua
 
 
 def script():
@@ -518,7 +517,7 @@ def around(tmp_path_factory):
 
 
 def test_his_corner_is_on_the_sidewalk(around):
-    """A calçada passa inteira embaixo dele e do canto dele, na altura da ficha; e o canto fica fora da pista do povo da rua, que passa à esquerda dele."""
+    """A calçada passa inteira embaixo dele e do canto dele, na altura da ficha; e a pista do povo da rua acaba antes dele: ninguém atravessa a caneca nem pisa na marmita."""
     solid, lanes = around
     floor = [(lo, hi) for name, lo, hi in solid if name == "Sidewalk"]
     foot = {(round(p.x, 1), round(p.z, 1)) for label, t in dressed(only=lambda label: label.startswith("Stand")) for p in t if p.y < 0.35}
@@ -527,13 +526,16 @@ def test_his_corner_is_on_the_sidewalk(around):
     for x, z in foot:
         tops = [hi[1] for lo, hi in floor if lo[0] <= x <= hi[0] and lo[2] <= z <= hi[2]]
         assert tops and max(tops) == pytest.approx(0, abs=1e-3), ("fora da calçada", (x, z), tops)
-    side = [(lo, hi) for lo, hi in lanes if lo[0] < 3 and hi[0] > -6]
-    assert side and max(hi[0] for lo, hi in side) == pytest.approx(LANE), side
-    corner = box([p for _, t in dressed(only=lambda label: label.startswith("Stand")) for p in t])
-    assert corner[0][0] > LANE + 0.3, ("alguém pisa na marmita", corner)
-    for t, pose in data()["poses"]["Idle"]:  # sentado, só o braço dele passa um pouco da beira da pista
-        out = min(p.x for label, f in scene("Idle", t, pose) if not label.startswith("Stand") for p in f)
-        assert out > LANE - 0.75, (round(t, 2), round(out, 2))
+    from world import PEDREIRO
+
+    x0, _, z0, _ = data()["person"]["Place"]
+    assert PEDREIRO[0] == (x0, z0), "o mapa guarda o lugar de outra pessoa"
+    reach = max(math.hypot(p.x, p.z) for t, pose in data()["poses"]["Idle"] for label, f in scene("Idle", t, pose) if not label.startswith("Stand") for p in f)
+    assert reach <= PEDREIRO[1], ("a caneca vai mais longe do que o mapa sabe", round(reach, 2))
+    assert lanes, "a pista dele sumiu do quadro"
+    for lo, hi in lanes:
+        gap = math.hypot(max(lo[0], -hi[0], 0), max(lo[2], -hi[2], 0))
+        assert gap > PEDREIRO[1] - 0.05, ("alguém atravessa a caneca", [round(v, 1) for v in (*lo, *hi)], round(gap, 2))
 
 
 def test_nothing_of_him_enters_the_map(around):
