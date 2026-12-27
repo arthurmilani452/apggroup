@@ -1693,8 +1693,9 @@ Config.Sounds = {
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Letter = "rbxassetid://90883554771419", Flight = "rbxassetid://78638503329204", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
-	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
-	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
+	-- sons do roubo, do saque, do alarme e do nível (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
+	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez). A Treadmill é o motor da FURADEIRA do Banco (CofraoWorld):
+	-- a esteira não faz barulho (pedido do dono, 27/12)
 	Tchaching = "rbxassetid://89718743243782", Gaveta = "rbxassetid://84692818040006", Notas = "rbxassetid://126496325592583", Heist = "rbxassetid://105192173994003",
 	Grab_Comum = "rbxassetid://135391064115357", Grab_Raro = "rbxassetid://88212677437495", Grab_Epico = "rbxassetid://92942381597645", Grab_Lendario = "rbxassetid://93428287221913",
 	Legendary = "rbxassetid://91720051514286", Treadmill = "rbxassetid://97207150156859", LevelUp = "rbxassetid://95098642950056", ShopClosed = "rbxassetid://127208850853914",
@@ -1703,7 +1704,7 @@ Config.Sounds = {
 	UiEquip = "rbxassetid://103782078864931", UiBuy = "rbxassetid://89718743243782", UiDeny = "rbxassetid://99662041784334", ShutterUp = "rbxassetid://74861613838818",
 	UiVolume = 0.35, -- som de botão é baixo: toca o tempo todo
 	Volume = 0.8,
-	LoopVolume = 0.35, -- os laços longos (sirene, esteira) tocam mais baixo que os sons de uma vez: duram minutos ou horas
+	LoopVolume = 0.35, -- os laços longos (sirene, furadeira do Banco) tocam mais baixo que os sons de uma vez: duram minutos
 	LegendaryGap = 2, -- o som do Lendário toca no máximo uma vez a cada tantos segundos (várias lojas na mesma rodada)
 	MaxDistance = 90, -- o som some com a distância (studs)
 	-- os três ladrões rivais (art/sons/rivais; o rivais.py --ligar põe os IDs): a risada de cada um, na ordem do Config.RivalLook.People, o "úi!" de quem levou uma, o
@@ -4972,7 +4973,7 @@ Config.CofraoLook = {
 	Near = 230, Tick = 0.25, -- mais longe que Near da câmera, só um passo a cada Tick
 }
 
--- o som da furadeira é um laço (ainda sem arquivo: fica o motor da esteira, mais fino); o cuspe do tubo usa o do trampolim
+-- o som da furadeira é um laço (ainda sem arquivo: fica o motor que era da esteira, mais fino); o cuspe do tubo usa o do trampolim
 Config.Sounds.CofraoFura = ""
 Config.Sounds.CofraoSpit = Config.Sounds.Boing
 Config.FX.Shake.CofraoSpit = 0.2

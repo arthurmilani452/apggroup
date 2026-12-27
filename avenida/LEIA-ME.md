@@ -347,7 +347,7 @@ A esteira da base é o item 6b e os efeitos de segurar E (braços, gaveta, notas
 
 **52. Sons da parte D**
 - Faça: ligue o som e jogue: roube o caixa, pegue um item de cada raridade (e veja o Lendário aparecer), deixe uma loja ficar FECHADA, deixe o alarme tocar até acabar, corra na esteira e suba de nível. Teste com fone e no celular.
-- Deve: **sirene** durando o alarme inteiro (sem cortar aos 5 s nem falhar); **tchaching**, **gaveta** e **notas** ao segurar E no caixa; **ASSALTO!** ao roubar; **som de pegar** diferente para Comum, Raro, Épico e Lendário; **som do anúncio do Lendário**; **som da loja ficando FECHADA**; **esteira** tocando quando a lona anda (a sua e a dos vizinhos, até uns 90 studs; para quando ela para); **som de subir de nível** da esteira. Nenhum som alto demais nem repetido por cima de si mesmo (veja se não está alto para quem está longe). A sirene e a esteira tocam mais baixo que os outros, de propósito (duram bastante).
+- Deve: **sirene** durando o alarme inteiro (sem cortar aos 5 s nem falhar); **tchaching**, **gaveta** e **notas** ao segurar E no caixa; **ASSALTO!** ao roubar; **som de pegar** diferente para Comum, Raro, Épico e Lendário; **som do anúncio do Lendário**; **som da loja ficando FECHADA**; a **esteira em silêncio** (nem motor, nem lona, nem passos, a sua e a dos vizinhos: pedido do dono), só com o toque baixo do **nível novo** e os dos mini-jogos. Nenhum som alto demais nem repetido por cima de si mesmo (veja se não está alto para quem está longe). A sirene toca mais baixo que os outros, de propósito (dura bastante).
 - Se falhar: diga o som, o volume (alto, baixo, cortando) e a distância.
 
 ### K. Polícia (fase 3, parte C)

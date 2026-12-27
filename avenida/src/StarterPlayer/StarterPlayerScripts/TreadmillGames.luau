@@ -442,6 +442,7 @@ local function drawSign(show: Show, sign: Sign, t: number, face: CFrame, k: numb
 	return alive
 end
 
+-- os toques do jogo: curtos e baixos (até metade do volume de um efeito), e só para quem joga. A esteira em si não faz barulho nenhum (SoundFX)
 local function sound(show: Show, name: string, volume: number, speed: number?)
 	if show.mine then
 		FX.Sound(name, nil, volume, speed)
@@ -519,10 +520,10 @@ local function stumble(show: Show, n: number, item: any)
 		sound(show, "Boing", 0.5, 1.35)
 		runAway(show, n, -0.7)
 	elseif thing == "Banana" then
-		sound(show, "Slip", 0.7)
+		sound(show, "Slip", 0.5)
 		toss(show, n, Vector3.new(-4, 30, 5 * show.look), 9)
 	elseif thing == "Chinelo" then
-		sound(show, "Hit_Chinelo", 0.7)
+		sound(show, "Hit_Chinelo", 0.5)
 		toss(show, n, Vector3.new(9, 28, 6 * show.look), 14)
 	elseif piece then -- o cone vira chapéu e o boleto monta nas costas
 		sound(show, if thing == "Cone" then "Hit_TacoMadeira" else "Hit_Chinelo", 0.5, 1.2)
@@ -567,7 +568,7 @@ local function cheer(show: Show, t: number)
 	wipe(show, t)
 	write(show, Locale.T("TREAD_PLAY_PERFECT"), V.Word, V.Word.Color, t, show.game.Length - V.Board.Rise, 0)
 	clip(show, "Escaped")
-	sound(show, "Grab_Lendario", 0.7)
+	sound(show, "Grab_Lendario", 0.5)
 	for _, side in { -1, 1 } do
 		FX.Puff(show.frame * CFrame.new(show.game.RunX, BELT.Top + 0.6, side * 2) * CFrame.Angles(math.pi / 2, 0, 0), V.Spark, 1.6)
 	end
@@ -655,7 +656,7 @@ local function draw(show: Show, camera: Camera)
 			sound(show, "Boing", 0.35, 1.15)
 		else
 			clip(show, if show.presses[show.played].V > before then "BeltLeft" else "BeltRight") -- a faixa 1 é a esquerda dele
-			sound(show, "UiTab", 0.8, 1.2)
+			sound(show, "UiTab", 0.5, 1.2)
 		end
 	end
 	-- 3, 2, 1
@@ -664,10 +665,10 @@ local function draw(show: Show, camera: Camera)
 		show.count = count
 		if count then
 			write(show, tostring(count), V.Digit, V.Digit.Colors[count], t, (4 - count) * P.Beat - 0.02, show.beside)
-			sound(show, "UiTab", 1, 1 + 0.12 * (3 - count))
+			sound(show, "UiTab", 0.5, 1 + 0.12 * (3 - count))
 		elseif t >= P.Beat * 3 and not show.went then
 			show.went = true
-			sound(show, "UiEquip", 1)
+			sound(show, "UiEquip", 0.5)
 			tally(show, t)
 		end
 	end

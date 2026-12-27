@@ -9587,8 +9587,9 @@ Config.Sounds = {
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Letter = "rbxassetid://90883554771419", Flight = "rbxassetid://78638503329204", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
-	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
-	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
+	-- sons do roubo, do saque, do alarme e do nível (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
+	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez). A Treadmill é o motor da FURADEIRA do Banco (CofraoWorld):
+	-- a esteira não faz barulho (pedido do dono, 27/12)
 	Tchaching = "rbxassetid://89718743243782", Gaveta = "rbxassetid://84692818040006", Notas = "rbxassetid://126496325592583", Heist = "rbxassetid://105192173994003",
 	Grab_Comum = "rbxassetid://135391064115357", Grab_Raro = "rbxassetid://88212677437495", Grab_Epico = "rbxassetid://92942381597645", Grab_Lendario = "rbxassetid://93428287221913",
 	Legendary = "rbxassetid://91720051514286", Treadmill = "rbxassetid://97207150156859", LevelUp = "rbxassetid://95098642950056", ShopClosed = "rbxassetid://127208850853914",
@@ -9597,7 +9598,7 @@ Config.Sounds = {
 	UiEquip = "rbxassetid://103782078864931", UiBuy = "rbxassetid://89718743243782", UiDeny = "rbxassetid://99662041784334", ShutterUp = "rbxassetid://74861613838818",
 	UiVolume = 0.35, -- som de botão é baixo: toca o tempo todo
 	Volume = 0.8,
-	LoopVolume = 0.35, -- os laços longos (sirene, esteira) tocam mais baixo que os sons de uma vez: duram minutos ou horas
+	LoopVolume = 0.35, -- os laços longos (sirene, furadeira do Banco) tocam mais baixo que os sons de uma vez: duram minutos
 	LegendaryGap = 2, -- o som do Lendário toca no máximo uma vez a cada tantos segundos (várias lojas na mesma rodada)
 	MaxDistance = 90, -- o som some com a distância (studs)
 	-- os três ladrões rivais (art/sons/rivais; o rivais.py --ligar põe os IDs): a risada de cada um, na ordem do Config.RivalLook.People, o "úi!" de quem levou uma, o
@@ -12866,7 +12867,7 @@ Config.CofraoLook = {
 	Near = 230, Tick = 0.25, -- mais longe que Near da câmera, só um passo a cada Tick
 }
 
--- o som da furadeira é um laço (ainda sem arquivo: fica o motor da esteira, mais fino); o cuspe do tubo usa o do trampolim
+-- o som da furadeira é um laço (ainda sem arquivo: fica o motor que era da esteira, mais fino); o cuspe do tubo usa o do trampolim
 Config.Sounds.CofraoFura = ""
 Config.Sounds.CofraoSpit = Config.Sounds.Boing
 Config.FX.Shake.CofraoSpit = 0.2
@@ -50018,14 +50019,11 @@ return SmallLootSpots
 	                                      não vi, a entrada no jogo), closed = o de agora, sinceRound = segundos desde a virada da
 	                                      rodada vista (nil = nenhuma); junto da virada (menos de RoundGrace) não toca
 	  SoundRules.Grab(rarity): string?    o som do item pego, pela raridade ("Grab_" .. raridade); raridade ruim, nil
-	  SoundRules.BeltRunning(speed, distance, range): boolean
-	                                      o laço da esteira: a lona andando (speed em studs/s) e perto (distance <= range)
 ]]
 
 local SoundRules = {}
 
 SoundRules.RoundGrace = 1.5 -- s: a loja que muda junto da virada da rodada é a rodada nova, não um roubo
-SoundRules.BeltMinSpeed = 0.5 -- studs/s: abaixo disso a lona está parada
 
 local RARITIES = { Comum = true, Raro = true, Epico = true, Lendario = true }
 
@@ -50050,10 +50048,6 @@ function SoundRules.Grab(rarity: any): string?
 		return "Grab_" .. rarity
 	end
 	return nil
-end
-
-function SoundRules.BeltRunning(speed: number, distance: number, range: number): boolean
-	return speed == speed and speed >= SoundRules.BeltMinSpeed and distance <= range
 end
 
 return SoundRules
@@ -154288,25 +154282,26 @@ return Skin
 	    para quem estiver perto. Taken voltar a false (a virada da rodada) não toca, nem o valor de quem acabou de entrar;
 	  • ShopClosed: quando o Closed da loja passa de false a true (a 3ª roubada da rodada), na placa FECHADA (ou no caixa); não
 	    toca ao entrar, nem na virada da rodada (RoundEndsAt do Workspace.Shops mudou há pouco), nem quando a loja reabre;
-	  • Treadmill: um laço (FX.Loop) na lona (Workspace.Plots.<Terreno>.Built.Treadmill.Belt) enquanto ela anda (o servidor põe a
-	    AssemblyLinearVelocity só com o dono correndo nela) e a câmera está perto; para quando a lona para, o dono sai ou a câmera
-	    se afasta.
+	  • a esteira NÃO faz barulho (pedido do dono, 27/12: "tira o barulho da esteira"): nem motor, nem lona, para quem corre e para quem passa
+	    perto. O que há aqui dela é o contrário: os passos de quem corre em cima (o laço "Running" que o Roblox põe em cada boneco) ficam mudos
+	    com a lona ligada e voltam quando ele desce. Quem confere: tests/esteira_muda_spec.
 	  • SoundFX.Start()
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared:WaitForChild("Config"))
 local SoundRules = require(Shared:WaitForChild("SoundRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 
 local SoundFX = {}
 
-local CHECK = 0.5 -- s entre as conferências da esteira
+local CHECK = 0.5 -- s entre as conferências de quem está correndo numa esteira
+local player = Players.LocalPlayer
 local started = false
 local lastRound = -math.huge -- o os.clock() da última virada de rodada vista (a primeira leitura não conta)
-local loops: { [BasePart]: Sound } = setmetatable({}, { __mode = "k" }) :: any
+local hushed: { [Instance]: number } = {} -- os passos calados, com o volume de antes
 
 local function watchItem(item: Instance)
 	if not item:IsA("Model") then
@@ -154351,42 +154346,44 @@ local function watchShop(shop: Instance)
 	end
 end
 
-local function beltOf(plot: Instance): BasePart?
-	local built = plot:FindFirstChild("Built")
-	local model = built and built:FindFirstChild("Treadmill")
-	local belt = model and model:FindFirstChild("Belt")
-	return if belt and belt:IsA("BasePart") then belt else nil
+-- o som dos passos de alguém (o do Roblox, na raiz do boneco; AudioPlayer no jeito novo dele)
+local function stepsOf(who: Player?): any
+	local character = who and who.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local steps = root and root:FindFirstChild("Running")
+	return if steps and (steps:IsA("Sound") or steps:IsA("AudioPlayer")) then steps else nil
 end
 
-local function checkBelts()
-	local plots = workspace:FindFirstChild("Plots")
-	local camera = workspace.CurrentCamera
-	if not (plots and camera) then
-		return
-	end
-	local eye = camera.CFrame.Position
-	local seen: { [BasePart]: boolean } = {}
-	for _, plot in plots:GetChildren() do
-		local belt = beltOf(plot)
-		if belt then
-			seen[belt] = true
-			local playing = loops[belt]
-			local want = SoundRules.BeltRunning(if (belt.Parent :: Instance):GetAttribute("Running") == true then SoundRules.BeltMinSpeed else 0, (belt.Position - eye).Magnitude, Config.Sounds.MaxDistance)
-			if want and not playing then
-				local sound = FX.Loop("Treadmill", belt)
-				if sound then
-					loops[belt] = sound
-				end
-			elseif not want and playing then
-				playing:Destroy()
-				loops[belt] = nil
+-- quem corre na esteira corre parado no lugar, e o som do Roblox ligaria e desligaria a cada tranco: mudo enquanto a lona anda com ele em cima. O script
+-- do Roblox só mexe no Playing: o volume fica como a gente deixa, e volta ao de antes na descida
+local function hushSteps()
+	local quiet: { [Instance]: boolean } = {}
+	local function hush(who: Player?)
+		local steps = stepsOf(who)
+		if steps then
+			quiet[steps] = true
+			if not hushed[steps] then
+				hushed[steps] = steps.Volume
+				steps.Volume = 0
 			end
 		end
 	end
-	for belt, sound in loops do
-		if not seen[belt] or not belt.Parent then
-			sound:Destroy()
-			loops[belt] = nil
+	local plots = workspace:FindFirstChild("Plots")
+	for _, plot in if plots then plots:GetChildren() else {} do
+		local built = plot:FindFirstChild("Built")
+		local model = built and built:FindFirstChild("Treadmill")
+		local owner = plot:GetAttribute("Owner")
+		if model and model:GetAttribute("Running") == true and type(owner) == "number" and owner ~= player.UserId then
+			hush(Players:GetPlayerByUserId(owner))
+		end
+	end
+	if player:GetAttribute("Treading") == true then -- a própria pessoa: a tela dela sabe antes do servidor (TreadmillRun)
+		hush(player)
+	end
+	for steps, volume in hushed do
+		if not quiet[steps] then
+			(steps :: any).Volume = volume
+			hushed[steps] = nil
 		end
 	end
 end
@@ -154409,9 +154406,10 @@ function SoundFX.Start()
 	else
 		warn("[SoundFX] Workspace.Shops não existe")
 	end
+	player:GetAttributeChangedSignal("Treading"):Connect(hushSteps)
 	task.spawn(function()
 		while true do
-			local ok, err = pcall(checkBelts)
+			local ok, err = pcall(hushSteps)
 			if not ok then
 				warn("[SoundFX]", err)
 			end
@@ -160174,6 +160172,7 @@ local function drawSign(show: Show, sign: Sign, t: number, face: CFrame, k: numb
 	return alive
 end
 
+-- os toques do jogo: curtos e baixos (até metade do volume de um efeito), e só para quem joga. A esteira em si não faz barulho nenhum (SoundFX)
 local function sound(show: Show, name: string, volume: number, speed: number?)
 	if show.mine then
 		FX.Sound(name, nil, volume, speed)
@@ -160251,10 +160250,10 @@ local function stumble(show: Show, n: number, item: any)
 		sound(show, "Boing", 0.5, 1.35)
 		runAway(show, n, -0.7)
 	elseif thing == "Banana" then
-		sound(show, "Slip", 0.7)
+		sound(show, "Slip", 0.5)
 		toss(show, n, Vector3.new(-4, 30, 5 * show.look), 9)
 	elseif thing == "Chinelo" then
-		sound(show, "Hit_Chinelo", 0.7)
+		sound(show, "Hit_Chinelo", 0.5)
 		toss(show, n, Vector3.new(9, 28, 6 * show.look), 14)
 	elseif piece then -- o cone vira chapéu e o boleto monta nas costas
 		sound(show, if thing == "Cone" then "Hit_TacoMadeira" else "Hit_Chinelo", 0.5, 1.2)
@@ -160299,7 +160298,7 @@ local function cheer(show: Show, t: number)
 	wipe(show, t)
 	write(show, Locale.T("TREAD_PLAY_PERFECT"), V.Word, V.Word.Color, t, show.game.Length - V.Board.Rise, 0)
 	clip(show, "Escaped")
-	sound(show, "Grab_Lendario", 0.7)
+	sound(show, "Grab_Lendario", 0.5)
 	for _, side in { -1, 1 } do
 		FX.Puff(show.frame * CFrame.new(show.game.RunX, BELT.Top + 0.6, side * 2) * CFrame.Angles(math.pi / 2, 0, 0), V.Spark, 1.6)
 	end
@@ -160387,7 +160386,7 @@ local function draw(show: Show, camera: Camera)
 			sound(show, "Boing", 0.35, 1.15)
 		else
 			clip(show, if show.presses[show.played].V > before then "BeltLeft" else "BeltRight") -- a faixa 1 é a esquerda dele
-			sound(show, "UiTab", 0.8, 1.2)
+			sound(show, "UiTab", 0.5, 1.2)
 		end
 	end
 	-- 3, 2, 1
@@ -160396,10 +160395,10 @@ local function draw(show: Show, camera: Camera)
 		show.count = count
 		if count then
 			write(show, tostring(count), V.Digit, V.Digit.Colors[count], t, (4 - count) * P.Beat - 0.02, show.beside)
-			sound(show, "UiTab", 1, 1 + 0.12 * (3 - count))
+			sound(show, "UiTab", 0.5, 1 + 0.12 * (3 - count))
 		elseif t >= P.Beat * 3 and not show.went then
 			show.went = true
-			sound(show, "UiEquip", 1)
+			sound(show, "UiEquip", 0.5)
 			tally(show, t)
 		end
 	end
@@ -161262,7 +161261,7 @@ function TreadmillRun.Level(data: any)
 	local level = math.floor(tonumber(data.level) or 0)
 	local now, before = TreadmillRules.Shown(tonumber(data.speed) or TreadmillRules.Speed(level)), TreadmillRules.Shown(tonumber(data.from) or TreadmillRules.Speed(level - 1))
 	local stage = tonumber(data.stage)
-	FX.Sound(if stage then "Legendary" else "LevelUp") -- só o dono recebe o Event: sem posição
+	FX.Sound(if stage then "Legendary" else "LevelUp", nil, 0.5) -- só o dono recebe o Event: sem posição. Baixo: é o único som dela
 	local screen = gui
 	if not screen then
 		return
