@@ -943,10 +943,8 @@ local ok, err = xpcall(function()
 		Phone.Update(mine)
 		Phone.Toggle()
 		task.wait(1)
-		for _, d in panels:GetDescendants() do -- a foto Minha base é a última do mural
-			if d:IsA("ScrollingFrame") then d.CanvasPosition = Vector2.new(0, 1e4) end
-		end
-		task.wait(0.2)
+		press[find("Tiles").Map.Zone0]() -- a Minha base fica na praça
+		task.wait(0.5)
 		shot("pc_mural")
 		Phone.Toggle()
 		settle()

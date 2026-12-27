@@ -278,7 +278,7 @@ RIG = r"""
 			Card = if card.Visible then card.Number.Text else nil, Caption = if card.Visible then card.Caption.Text else nil, Join = card.Visible and card.Join.Visible, Leave = card.Visible and card.Leave.Visible,
 			Number = if count.Visible and count.Number.Visible then count.Number.Text else nil, Above = if count.Visible then text(count.Above) else "", Line = if count.Visible then count.Line.Text else "",
 			Digits = if watch.Visible then table.concat(cells) else nil, Red = watch.Visible and color == c.Danger, Big = if watch.Visible then watch.Text.Text else "",
-			Under = if watch.Visible then watch.Line.Text .. (if watch.Purse.Visible then "   " .. watch.Purse.Value.Text else "") else "", Extra = if watch.Visible then watch.Extra.Text else "", Dash = c.gui.AvenidaRace.Dash.Visible, Color = color and color:ToHex(),
+			Under = if watch.Visible then watch.Line.Text .. (if watch.Purse.Visible then "   " .. watch.Purse.Value.Text else "") else "", Extra = if watch.Visible and watch.Tag.Visible then watch.Tag.Extra.Text else "", Dash = c.gui.AvenidaRace.Dash.Visible, Color = color and color:ToHex(),
 		}
 		v.Start, v.StartSmall = board(c, C.From)
 		v.Finish, v.FinishSmall = board(c, C.To)
