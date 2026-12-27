@@ -94,7 +94,7 @@ Config.Plots = {
 	TitleTimeout = 24, -- espera pelo TitleDone antes de criar o personagem (s): passa da hora em que a abertura chega na base
 	TitleDoneRate = 2, -- pedidos TitleDone por segundo por jogador
 	SpawnLift = 3, -- o personagem nasce tantos studs acima do ponto Spawn
-	ReloadDelay = 2, -- se o Humanoid morrer (botão Reset), recria o personagem depois disso (s)
+	ReloadDelay = 2, -- se o Humanoid morrer, recria o personagem depois disso (s). O "Redefinir" do menu não passa por aqui (Config.Reset)
 	FallY = -50, -- abaixo disso o jogador volta para a própria base
 	FallCheck = 0.5, -- de quanto em quanto tempo confere a queda (s)
 	GroupCheck = 0.2, -- de quanto em quanto tempo confere quem está dentro de qual terreno (s)
@@ -106,6 +106,16 @@ Config.Plots = {
 	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
 	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
 }
+
+-- >>> RESETAR (Game/Reset): o "Redefinir" do menu do Roblox leva a pessoa para a base dela
+Config.Reset = {
+	Rest = 10, -- o respiro entre um e outro (s)
+	Hold = 1, -- por quanto tempo depois de nascer quem aparecer no ponto da praça é levado para casa (s)
+	Check = 0.1, -- de quanto em quanto tempo olha (s)
+	Near = 25, -- até onde vale "no ponto de nascer da praça" (studs)
+	Rate = 2, -- pedidos por segundo que o servidor escuta de cada um
+}
+-- <<< RESETAR
 
 -- Visual do terreno: peças montadas pelo PlotBuilder (um modelo em ReplicatedStorage/Models3D com o nome certo troca a peça)
 -- Cores em {r, g, b}. W = largura, D = fundo (a partir da porta para dentro), H = altura da parede (os dois andares no 4).
@@ -1359,7 +1369,7 @@ Config.TreadmillPlay = {
 Config.Zones = {
 	{ Name = "Bairro", Biome = "Bairro", Colors = { { 96, 170, 80 }, { 245, 232, 200 }, { 200, 60, 50 } }, Light = { ClockTime = 14.5, Tint = { 248, 244, 255 }, Saturation = 0.25, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Praia", Biome = "Praia", Colors = { { 240, 220, 160 }, { 46, 214, 200 }, { 255, 255, 255 } }, Light = { ClockTime = 13, Tint = { 255, 246, 235 }, Saturation = 0.35, Bloom = 0.8, Fog = 1 } },
-	{ Name = "Deserto", Biome = "Deserto", Colors = { { 235, 150, 70 }, { 190, 100, 70 }, { 90, 150, 80 } }, Light = { ClockTime = 12, Tint = { 255, 235, 215 }, Saturation = 0.3, Bloom = 0.8, Fog = 1.6 } },
+	{ Name = "Deserto", Biome = "Deserto", Colors = { { 235, 150, 70 }, { 190, 100, 70 }, { 90, 150, 80 } }, Light = { ClockTime = 12, Tint = { 255, 235, 215 }, Saturation = 0.3, Bloom = 0.8, Fog = 0.6 } }, -- sol e ar limpo: dá para ver até o fim da rua
 	{ Name = "Cidade Neon", Biome = "Cidade Neon", Colors = { { 22, 22, 32 }, { 163, 91, 255 }, { 46, 230, 214 }, { 255, 111, 181 } }, Light = { ClockTime = 18.5, FixedClock = true, Tint = { 235, 225, 255 }, Saturation = 0.3, Bloom = 0.6, Fog = 1 } }, -- Bloom: o clarão em volta do neon; era 1,4 (dono, 27/12: "tirar um pouco o brilho da cidade neon"; as cores: builder/swap.NEON_DIM)
 	{ Name = "Bairro Nobre", Biome = "Bairro Nobre", Colors = { { 40, 90, 50 }, { 255, 255, 255 }, { 255, 200, 61 } }, Light = { ClockTime = 16.3, Tint = { 255, 236, 205 }, Saturation = 0.3, Bloom = 0.9, Fog = 1, SunRays = 0.2 } },
 	{ Name = "Centro Financeiro", Biome = "Centro Financeiro", Colors = { { 120, 130, 150 }, { 60, 70, 90 } }, Light = { ClockTime = 14, Tint = { 248, 244, 255 }, Saturation = 0.2, Bloom = 0.8, Fog = 1 } },
@@ -1667,6 +1677,7 @@ Config.UI = {
 Config.Sounds = {
 	Siren = "rbxassetid://140694062151992", Pistons = "rbxassetid://103117453857262", Decoder = "rbxassetid://96225184237614", Dizzy = "rbxassetid://111057490981056", Shout = "", Throw = "rbxassetid://71119541246910", Tracer = "rbxassetid://106223342647364", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
 	Alarm = "", -- faixa vermelha de invasão
+	HomeHorn = "", HomeLow = "", -- estão roubando a casa (Config.HomeAlarm): a buzina em dois tons com o sino e o latido, e o toque baixo de depois (art/sons/alarme; o alarme.py --ligar põe os IDs). Vazias até subirem
 	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)
 	Hit_Soco = "rbxassetid://116969760560313", Hit_Chinelo = "rbxassetid://119943431379144", Hit_TacoMadeira = "rbxassetid://97566013570401", Hit_PeDeCabra = "rbxassetid://97242291361451", Hit_Estilingue = "rbxassetid://96236470669787", Hit_TacoAluminio = "rbxassetid://84974162668290", Hit_Pistola = "rbxassetid://121982664104108", Hit_Guard = "rbxassetid://129295823190915",
 	-- os da fuga (F-7). Estes, os Hit_*, Throw, Tracer, Dizzy, Decoder e Pistons têm o .ogg em art/sons/golpes: depois de enviar, o
@@ -1684,8 +1695,9 @@ Config.Sounds = {
 	-- o vidro das vitrines (RobItemsBig; os vidro_*.ogg de art/sons/golpes, que o golpes.py --ligar põe aqui depois de enviar)
 	Letter = "rbxassetid://90883554771419", Flight = "rbxassetid://78638503329204", -- a entrada: uma letra do letreiro acendendo (a tela de carregamento) e o voo da câmera pela avenida (letra.ogg e voo.ogg)
 	Glass_Crack = "rbxassetid://103039693414827", Glass_Break = "rbxassetid://78174410858757", Glass_Cut = "rbxassetid://85035037193188", Glass_Pop = "rbxassetid://83142717892418",
-	-- sons do roubo, do saque, do alarme e da esteira (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
-	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez)
+	-- sons do roubo, do saque, do alarme e do nível (parte D, Task 10: os som_fx_<nome> do Shared/AssetIds, art/sons/fx; a Siren acima
+	-- é a sirene, e a Siren e a Treadmill são laços de 5 s, o resto toca uma vez). A Treadmill é o motor da FURADEIRA do Banco (CofraoWorld):
+	-- a esteira não faz barulho (pedido do dono, 27/12)
 	Tchaching = "rbxassetid://89718743243782", Gaveta = "rbxassetid://84692818040006", Notas = "rbxassetid://126496325592583", Heist = "rbxassetid://105192173994003",
 	Grab_Comum = "rbxassetid://135391064115357", Grab_Raro = "rbxassetid://88212677437495", Grab_Epico = "rbxassetid://92942381597645", Grab_Lendario = "rbxassetid://93428287221913",
 	Legendary = "rbxassetid://91720051514286", Treadmill = "rbxassetid://97207150156859", LevelUp = "rbxassetid://95098642950056", ShopClosed = "rbxassetid://127208850853914",
@@ -1694,7 +1706,7 @@ Config.Sounds = {
 	UiEquip = "rbxassetid://103782078864931", UiBuy = "rbxassetid://89718743243782", UiDeny = "rbxassetid://99662041784334", ShutterUp = "rbxassetid://74861613838818",
 	UiVolume = 0.35, -- som de botão é baixo: toca o tempo todo
 	Volume = 0.8,
-	LoopVolume = 0.35, -- os laços longos (sirene, esteira) tocam mais baixo que os sons de uma vez: duram minutos ou horas
+	LoopVolume = 0.35, -- os laços longos (sirene, furadeira do Banco) tocam mais baixo que os sons de uma vez: duram minutos
 	LegendaryGap = 2, -- o som do Lendário toca no máximo uma vez a cada tantos segundos (várias lojas na mesma rodada)
 	MaxDistance = 90, -- o som some com a distância (studs)
 	-- os três ladrões rivais (art/sons/rivais; o rivais.py --ligar põe os IDs): a risada de cada um, na ordem do Config.RivalLook.People, o "úi!" de quem levou uma, o
@@ -2837,6 +2849,30 @@ Config.AlarmBanner = {
 	Repunch = 10, -- novo soco de FOV/tremida só depois de tantos s
 	BeamWidth = 0.7, BeamColor = { 255, 60, 60 },
 }
+-- O alarme da casa que está sendo roubada: tocou, a rua inteira sabe. Quem decide é o Game/Invasion (as contas, Shared/HomeAlarmRules); a tela do dono é o
+-- Alarm; a sirene no telhado e o som de quem está perto, o HomeSiren. Toca quando alguém de fora entra e há o que roubar, e de novo quando pega a mala; no
+-- meio de uma cena do dono espera a cena acabar. Tempos em segundos.
+--   Horn        quanto dura a buzina (o alarme_buzina.ogg tem isto)      Stay  depois dela, o toque baixo enquanto a pessoa está lá, no máximo isto
+--   PerMinute   buzinas por minuto em cada casa: entrar gasta até uma a menos, e pegar a mala sempre tem a dela
+--   Gap         entre a buzina de uma entrada e a de outra                Again  quem saiu e voltou antes disto não toca de novo
+--   After       a sirene e a faixa ficam isto depois da última buzina     Edge   quanto a beirada vermelha da tela do dono pulsa, no máximo
+--   Volume      da buzina, vezes o dos efeitos: Owner = o dono, de qualquer lugar da avenida; Near = quem está perto (o som vem da casa); Inside = quem está lá
+--               dentro (é o susto do ladrão)                               Low    o do toque baixo                    Fade  para ele aparecer e sumir
+--   Quiet       com o "Som de fundo" desligado nos Ajustes, a buzina toca a isto e o toque baixo não toca
+--   Recheck     de quanto em quanto tempo olha se a cena do dono acabou   Banner e Face   { largura, altura } da faixa do dono e o tamanho da foto de quem é
+--   Sounds      { o nosso, o que toca enquanto o nosso não tem ID, volume, tom } (art/sons/alarme.py)
+--   Siren       a sirene que pula do telhado: Scale = o tamanho; Rise = para subir e descer; Spin = voltas por segundo do espelho; Blink = piscadas por segundo (nunca passe de 3);
+--               Light e Door = { alcance, brilho } da luz dela e da que pisca na frente da casa; Shaft e Wide = os dois fachos; Jump = o pulo das cornetas
+Config.HomeAlarm = {
+	Horn = 3.5, Stay = 22, PerMinute = 3, Gap = 6, Again = 20, After = 8, Edge = 12, Fade = 0.5, Quiet = 0.5, Recheck = 0.4, Banner = { 560, 70 }, Face = 92,
+	Volume = { Owner = 1.15, Near = 1.15, Inside = 0.9 },
+	Low = { Owner = 0.2, Near = 0.4, Inside = 0.28 },
+	Sounds = { Horn = { "HomeHorn", "Siren", 1, 1.12 }, Low = { "HomeLow", "Siren", 0.8, 1 } },
+	Siren = {
+		Scale = 1.2, Rise = 0.4, Spin = 0.8, Blink = 1.4, Light = { 38, 3.4 }, Door = { 26, 2.6 }, Shaft = 18, Wide = 6, Jump = 0.28,
+		Red = { 255, 40, 40 }, Glass = { 222, 14, 28 }, Dark = { 58, 62, 78 }, Trim = { 238, 242, 250 }, Glow = { 255, 236, 214 }, Gold = { 255, 200, 61 }, Lip = { 255, 226, 120 }, Rubber = { 206, 42, 52 },
+	},
+}
 
 -- IDs de animação (do dono; vazio = usa as padrão do Roblox)
 Config.Animations = {
@@ -3773,7 +3809,7 @@ Config.WorldLife = {
 }
 
 -- Clima de cada zona (StarterPlayerScripts/Weather, Task 30): partículas que seguem a câmera, só na tela de cada jogador.
--- Zones é pelo NOME da zona (Config.Zones[i].Name; sem entrada = sem clima: praça, Praia, Cidade Neon e Centro Financeiro).
+-- Zones é pelo NOME da zona (Config.Zones[i].Name; sem entrada = sem clima: praça, Praia, Deserto, Cidade Neon e Centro Financeiro).
 -- Cada efeito: Kind (o nome), Rate (partículas por segundo na caixa inteira), Color {r,g,b}, Size {de, até} (studs), Life {de, até}
 -- (s), Speed {de, até} (studs/s, para baixo; negativo sobe), Wind (studs/s², vento no X), Drop (a altura da caixa acima da câmera) e
 -- Spin (giro, graus/s). Box = a caixa de emissão {x, y, z} (studs) em volta da câmera. LowGfx = a parte da taxa com "gráficos baixos".
@@ -3786,7 +3822,6 @@ Config.Weather = {
 	Zones = {
 		Bairro = LEAVES,
 		["Bairro Nobre"] = LEAVES,
-		Deserto = { Kind = "Poeira", Rate = 36, Color = { 232, 190, 130 }, Size = { 0.6, 1.4 }, Life = { 3, 5 }, Speed = { 0, 0.6 }, Wind = 9, Drop = 14, Spin = 0 },
 		["Montanha Nevada"] = { Kind = "Neve", Rate = 60, Color = { 245, 250, 255 }, Size = { 0.25, 0.5 }, Life = { 6, 9 }, Speed = { 3, 5 }, Wind = 0.8, Drop = 30, Spin = 40 },
 		Vulcao = { Kind = "Cinzas", Rate = 36, Color = { 110, 100, 100 }, Size = { 0.3, 0.7 }, Life = { 5, 8 }, Speed = { 1.5, 3 }, Wind = 1.5, Drop = 30, Spin = 60 },
 	},
@@ -3803,7 +3838,7 @@ Config.Weather = {
 -- Counter = o contador junto do relógio das lojas, só no último minuto; Fade = a luz entra e sai devagar. Quem ainda está na lição não vê nada disto.
 Config.Clima = {
 	Every = 600, Offset = 570, Long = 120, Warn = 12, Counter = 60, Fade = 4,
-	Order = { "Apagao", "Dinheiro", "Pastel", "Apagao", "Pastel", "Dinheiro" },
+	Order = { "Apagao", "Dinheiro" },
 	-- APAGÃO: "não pagaram a conta de luz". Escurece como noite sem lua, a rua apaga quarteirão por quarteirão, de longe para perto (Wave s, em Steps
 	-- vezes), e a câmera e o laser das lojas não funcionam. Light = o alvo do ZoneLight (Clock = a hora; Ambient e Outdoor = o claro da sombra; Moon =
 	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta das lojas); Torch = a lanterna do celular na mão de cada um
@@ -3819,21 +3854,6 @@ Config.Clima = {
 			{ 108.6, -36 }, { 304.1, -36 }, { 614.1, -36 }, { 816.7, 36.2 }, { 1096.8, -36.2 },
 		},
 		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11, Shaft = { Long = 16, Wide = 9, Alpha = 0.84 } },
-	},
-	-- NEBLINA DE PASTEL: o óleo queimou e a fumaça da fritura cobre a rua. A polícia só vê quem está a até Sight studs (normal: Police.ChaseRadius) e
-	-- desiste Lost segundos antes. Smoke = os rolos de fumaça em volta da câmera (Rate por segundo; Low = a parte dele nos gráficos leves); Stove = de
-	-- onde ela sai, no telhado da Pastelaria, à esquerda do letreiro; Burnt = o pastel queimado que o tacho cospe na rua, um a cada Gap s
-	Pastel = {
-		Light = { Tint = { 255, 238, 204 }, Saturation = 0.02, Bloom = 0.5, SunRays = 0, Density = 0.56, Haze = 2.4, Air = { 238, 214, 168 }, Decay = { 206, 164, 104 } },
-		Sight = 20, Lost = 8,
-		Smoke = { Rate = 7, Low = 0.4, Box = { 96, 7, 96 }, Up = 4.5, Size = { 9, 17 }, Life = { 5, 8 }, Speed = { 0.4, 1.4 }, Alpha = 0.72, Color = { 250, 236, 206 } },
-		Stove = { At = { 164, 19.6, 47 }, Near = 420, Rate = 9, Size = { 4, 15 }, Life = { 4, 6 }, Speed = { 9, 13 }, Alpha = 0.35, Color = { 122, 98, 74 } },
-		Burnt = {
-			Model = "ItemPastelGigante", Size = 3, Gap = 2.6, Near = 190, Life = 4.2, To = { X = { 138, 166 }, Z = { -12, 12 } }, Time = 1.5,
-			Color = { 112, 60, 28 }, -- a massa torrada; Paint troca as cores do modelo: a borda de garfo virou carvão e a barquinha pegou fuligem
-			Paint = { E8A03C = { 112, 60, 28 }, FAC86E = { 34, 23, 20 }, E2342E = { 176, 40, 34 }, FAFAFA = { 150, 142, 138 } },
-			Smoke = { Rate = 14, Size = { 1.1, 3.4 }, Life = { 0.6, 1.1 }, Speed = { 0.2, 1 }, Alpha = 0.45, Color = { 74, 60, 50 } }, -- o rastro no ar
-		},
 	},
 	-- CHUVA DE DINHEIRO: o helicóptero da polícia ia devolver o dinheiro e o saco rasgou. Cada um vê e pega as suas notas (Game/NoteRain): Waves vezes,
 	-- uma a cada Gap s, caem Notes na avenida, perto de onde a pessoa está, e ficam Stay s. Todas juntas valem Trips viagem de roubo da zona dela (o
@@ -3860,7 +3880,9 @@ Config.Clima = {
 -- segundos, pelo relógio do servidor; distâncias em studs.
 ---------------------------------------------------------------------
 Config.Race = {
-	Every = 600, Offset = 450, -- no meio do caminho entre dois carros-fortes (150 + 600n); o clima maluco vem depois (570)
+	-- de meia em meia hora (pedido do dono, 27/12): aos 17min30 e aos 47min30 de cada hora. É o meio do caminho entre dois carros-fortes (150 + 600n), com o
+	-- clima maluco logo depois (570 + 600n), e longe da vez do robô gigante do sábado (150 + 1800n), que deixa todo mundo na arena
+	Every = 1800, Offset = 1050,
 	Card = 60, -- o cartãozinho com o CORRER só aparece no último minuto
 	Tick = 10, -- e nos últimos segundos o número pula e faz tique
 	-- a largada: a câmera passa pelos corredores (Line) e vem o 3, 2, 1 (Count). O JÁ! é Line + Count depois da hora
@@ -3886,8 +3908,9 @@ Config.Race = {
 	-- que ainda chega da tela logo depois da perua não conta
 	Check = 0.1, Slack = 45, Loose = 2, Settle = 1,
 	-- o prêmio, em minutos da máquina de dinheiro da pessoa. Join = participou (correu pelo menos JoinPart do caminho) e não chegou a tempo; Own =
-	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso
-	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 3, Rest = 0.25 },
+	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso. Eram 3 quando ela vinha de 10 em 10 minutos (a primeira meia
+	-- hora de jogo); de meia em meia hora, 6 são as três primeiras horas, e ninguém ganha mais do que ganhava (race_spec faz a conta de 1 a 24 horas)
+	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 6, Rest = 0.25 },
 	Memory = "CorridaRecorde", -- o recorde do dia de todos os servidores mora no MemoryStore com este nome e some sozinho
 	Rate = 4, -- pedidos ao remoto Race por segundo por jogador
 	Event = "corrida", -- no Analytics: em que lugar chegou
@@ -4978,7 +5001,7 @@ Config.CofraoLook = {
 	Near = 230, Tick = 0.25, -- mais longe que Near da câmera, só um passo a cada Tick
 }
 
--- o som da furadeira é um laço (ainda sem arquivo: fica o motor da esteira, mais fino); o cuspe do tubo usa o do trampolim
+-- o som da furadeira é um laço (ainda sem arquivo: fica o motor que era da esteira, mais fino); o cuspe do tubo usa o do trampolim
 Config.Sounds.CofraoFura = ""
 Config.Sounds.CofraoSpit = Config.Sounds.Boing
 Config.FX.Shake.CofraoSpit = 0.2
@@ -5903,7 +5926,7 @@ Config.RivalLook = {
 --           Notes = as notas que voam quando o saco cai; Door = a porta da casa abrindo para ele (o jeito do DoorFX); Heap = o monte de sacos, no quadro do palco: x, y, z e
 --           o giro; Peek = no salão, com o dono dentro: de From até To (z do salão) em Walk s, o susto (Stand) e de volta (Back)
 Config.Rivals = {
-	On = true,
+	On = false, -- DESLIGADOS: ninguém nasce, no servidor nem na tela. O código, a ordem e os Ids ficam; ligar de novo é só isto
 	Count = { 3, 2, 1 },
 	Tick = 0.1,
 	Settle = { 3, 8 }, -- quem acabou de se mudar espera isto para sair pela primeira vez (s)

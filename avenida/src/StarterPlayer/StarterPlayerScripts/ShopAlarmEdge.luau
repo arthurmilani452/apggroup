@@ -3,13 +3,14 @@
 	loja com o alarme tocando (parte D, Task 9: o alarme com cara de filme). Só na tela de cada jogador; nunca pega clique nem
 	toque (os quadros não são Active nem Modal) e fica abaixo do HUD (Config.FX.ScreenEdge.DisplayOrder).
 	  • ShopAlarmEdge.Start() - cria a ScreenGui e, a cada Config.FX.ScreenEdge.Check s, confere o personagem
+	  • ShopAlarmEdge.Hold(ligada) - estão roubando a casa da pessoa (o Alarm chama): a mesma borda, em qualquer lugar da avenida
 	Quais lojas: só as com alarme agora (FX.AlarmedShops(), do Siren do FX); sem nenhuma, nada é conferido. Dentro =
 	RobberyRules.Inside(a caixa da loja, a raiz do personagem). A caixa da loja é a união das peças fantasmas da pasta Rooms (o
 	salão, as vitrines e a sala dos fundos: de parede a parede e do piso ao teto; o telhado, a calçada e a porta dos fundos
 	ficam fora); sem a pasta, a caixa do Model inteiro. Medida uma vez por loja.
 	A borda: quatro faixas vermelhas (uma por lado, em degradê da beira para o meio) que pulsam em Period s enquanto o jogador
-	está dentro; com "gráficos baixos" (atributo LowGfx), um pulso calmo (LowPeriod) e mais fraco (LowBright). Some em Fade s ao
-	sair da loja ou quando o alarme acaba.
+	está dentro; com "gráficos baixos" (atributo LowGfx), um pulso calmo (LowPeriod) e mais fraco (LowBright); com "menos movimento",
+	acesa e parada (LowBright). Some em Fade s ao sair da loja ou quando o alarme acaba.
 ]]
 
 local Players = game:GetService("Players")
@@ -35,6 +36,7 @@ local edges: { Frame } = {}
 local tweens: { Tween } = {}
 local showing = false
 local showingLow = false
+local held = false -- a casa da pessoa está sendo roubada
 local token = 0 -- cada mudança troca o número: o sumiço antigo não desliga a borda que voltou
 local started = false
 
@@ -171,11 +173,12 @@ local function setInside(inside: boolean)
 	if inside then
 		layout()
 		g.Enabled = true
-		local bright = if low then E.LowBright else E.Bright
+		local calm = UI.lessMotion()
+		local bright = if low or calm then E.LowBright else E.Bright
 		local period = if low then E.LowPeriod else E.Period
 		tweenAll(TweenInfo.new(E.Fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), bright)
 		task.delay(E.Fade, function()
-			if token == mine then
+			if token == mine and not calm then
 				-- o pulso: do pico ao vale e de volta, sem fim (meio pulso para cada lado)
 				tweenAll(TweenInfo.new(period / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), E.Dim)
 			end
@@ -191,6 +194,10 @@ local function setInside(inside: boolean)
 end
 
 local function check()
+	if held then
+		setInside(true)
+		return
+	end
 	local shops = FX.AlarmedShops()
 	if #shops == 0 then
 		setInside(false)
@@ -208,6 +215,13 @@ local function check()
 		end
 	end
 	setInside(inside)
+end
+
+function ShopAlarmEdge.Hold(on: boolean)
+	held = on
+	if on then
+		setInside(true) -- na hora; quem apaga é a conferência (a pessoa pode estar numa loja com alarme)
+	end
 end
 
 function ShopAlarmEdge.Start()

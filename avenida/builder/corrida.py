@@ -37,7 +37,7 @@ def _label(name, y, h, color, text, key=None):
 def _gui(name, face):
     return Inst("SurfaceGui", name, Face=Token(face), SizingMode=Token(SIZING_PPS), PixelsPerStud=PPS, LightInfluence=0.0, AutoLocalize=False,
                 MaxDistance=260.0, ZIndexBehavior=Token(1), children=[
-                    _label("Caption", 0.05, 0.29, WHITE, "CORRIDA EM", key="RACE_IN"), _label("Time", 0.35, 0.62, YELLOW, "0:00")])
+                    _label("Caption", 0.05, 0.29, WHITE, "CORRIDA EM", key="RACE_IN"), _label("Time", 0.35, 0.62, YELLOW, "30:00")])
 
 
 def build():

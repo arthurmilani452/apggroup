@@ -26,7 +26,7 @@ return function(t)
 		end
 	end)
 
-	part("nunca dois iguais seguidos, nem na emenda da fila; os três aparecem o mesmo tanto", function()
+	part("nunca dois iguais seguidos, nem na emenda da fila; os dois aparecem o mesmo tanto, e a neblina saiu", function()
 		local seen = {}
 		for slot = 0, #C.Order - 1 do
 			local kind = R.Kind(slot)
@@ -34,8 +34,18 @@ return function(t)
 			t.check(C[kind] and C[kind].Light, kind)
 			seen[kind] = (seen[kind] or 0) + 1
 		end
-		t.eq(seen.Apagao, seen.Pastel)
-		t.eq(seen.Pastel, seen.Dinheiro)
+		t.eq(seen.Apagao, seen.Dinheiro)
+		-- a neblina de pastel (a fumaça bege que cobria a rua) foi tirada a pedido do dono: nem na fila, nem nos números, nem nos textos
+		t.eq(seen.Pastel, nil)
+		t.eq(C.Pastel, nil)
+		for kind, spec in C do
+			local light = type(spec) == "table" and spec.Light
+			t.check(not light or (light.Density == nil and light.Haze == nil and light.Air == nil), kind .. ": nenhum clima fecha a vista da rua")
+		end
+		for _, lang in { "pt", "en" } do
+			t.eq(Strings[lang].CLIMA_SOON_Pastel, nil)
+			t.eq(Strings[lang].CLIMA_ON_Pastel, nil)
+		end
 	end)
 
 	part("o próximo é o que o At diz quando chega a hora dele, e o contador só aparece no último minuto", function()
@@ -50,17 +60,6 @@ return function(t)
 			now = start + 1
 		end
 		t.eq(R.Eta(now, nil), nil)
-	end)
-
-	part("só na neblina a polícia enxerga menos e desiste antes; quem já some mais de perto continua sumindo", function()
-		t.eq(R.Sight("Apagao", nil), nil)
-		t.eq(R.Sight(nil, 12), 12)
-		t.eq(R.Sight("Pastel", nil), C.Pastel.Sight)
-		t.eq(R.Sight("Pastel", 9), 9)
-		t.check(C.Pastel.Sight < Config.Police.ChaseRadius)
-		t.eq(R.Lost("Apagao"), 0)
-		t.eq(R.Lost("Pastel"), C.Pastel.Lost)
-		t.check(C.Pastel.Lost < Config.Police.GiveUpAfter)
 	end)
 
 	part("a chuva inteira vale uma viagem de roubo da zona da pessoa, contando a arma dela", function()
@@ -165,7 +164,7 @@ return function(t)
 	-- o aviso do topo tem 404 de largura: com mais de uns 36 sinais a letra fica menor que 22 e some no celular
 	part("os avisos existem nas duas línguas e cabem no aviso do topo com letra que se lê no celular", function()
 		for lang, texts in { pt = Strings.pt, en = Strings.en } do
-			for _, kind in { "Apagao", "Pastel", "Dinheiro" } do
+			for _, kind in { "Apagao", "Dinheiro" } do
 				for _, key in { "CLIMA_SOON_" .. kind, "CLIMA_ON_" .. kind } do
 					t.check(type(texts[key]) == "string" and utf8.len(texts[key]) <= 36, lang .. " " .. key)
 				end

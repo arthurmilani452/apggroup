@@ -30,6 +30,7 @@ table.insert(SIGN_ATTRIBUTES, "RoboParts") -- quantas peças do MINI DELEGADO a 
 table.insert(SIGN_ATTRIBUTES, "Tunnel") -- as paradas do túnel e a obra, no alçapão do Doutor Tatu
 table.insert(SIGN_ATTRIBUTES, "CodePig") -- o melhor porquinho da senha do dia, em cima do cofre
 table.insert(SIGN_ATTRIBUTES, "Malas") -- as malas trancadas e os achados na bancada do Zé Gazua
+table.insert(SIGN_ATTRIBUTES, "Robber") -- quem está lá dentro roubando (Game/Invasion): o dono saiu, ninguém fica marcado
 
 local models: { [number]: Model } = {}
 local bounds: { [number]: BasePart } = {}

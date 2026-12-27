@@ -6,25 +6,26 @@
 	    para quem estiver perto. Taken voltar a false (a virada da rodada) não toca, nem o valor de quem acabou de entrar;
 	  • ShopClosed: quando o Closed da loja passa de false a true (a 3ª roubada da rodada), na placa FECHADA (ou no caixa); não
 	    toca ao entrar, nem na virada da rodada (RoundEndsAt do Workspace.Shops mudou há pouco), nem quando a loja reabre;
-	  • Treadmill: um laço (FX.Loop) na lona (Workspace.Plots.<Terreno>.Built.Treadmill.Belt) enquanto ela anda (o servidor põe a
-	    AssemblyLinearVelocity só com o dono correndo nela) e a câmera está perto; para quando a lona para, o dono sai ou a câmera
-	    se afasta.
+	  • a esteira NÃO faz barulho (pedido do dono, 27/12: "tira o barulho da esteira"): nem motor, nem lona, para quem corre e para quem passa
+	    perto. O que há aqui dela é o contrário: os passos de quem corre em cima (o laço "Running" que o Roblox põe em cada boneco) ficam mudos
+	    com a lona ligada e voltam quando ele desce. Quem confere: tests/esteira_muda_spec.
 	  • SoundFX.Start()
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared:WaitForChild("Config"))
 local SoundRules = require(Shared:WaitForChild("SoundRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 
 local SoundFX = {}
 
-local CHECK = 0.5 -- s entre as conferências da esteira
+local CHECK = 0.5 -- s entre as conferências de quem está correndo numa esteira
+local player = Players.LocalPlayer
 local started = false
 local lastRound = -math.huge -- o os.clock() da última virada de rodada vista (a primeira leitura não conta)
-local loops: { [BasePart]: Sound } = setmetatable({}, { __mode = "k" }) :: any
+local hushed: { [Instance]: number } = {} -- os passos calados, com o volume de antes
 
 local function watchItem(item: Instance)
 	if not item:IsA("Model") then
@@ -69,42 +70,44 @@ local function watchShop(shop: Instance)
 	end
 end
 
-local function beltOf(plot: Instance): BasePart?
-	local built = plot:FindFirstChild("Built")
-	local model = built and built:FindFirstChild("Treadmill")
-	local belt = model and model:FindFirstChild("Belt")
-	return if belt and belt:IsA("BasePart") then belt else nil
+-- o som dos passos de alguém (o do Roblox, na raiz do boneco; AudioPlayer no jeito novo dele)
+local function stepsOf(who: Player?): any
+	local character = who and who.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local steps = root and root:FindFirstChild("Running")
+	return if steps and (steps:IsA("Sound") or steps:IsA("AudioPlayer")) then steps else nil
 end
 
-local function checkBelts()
-	local plots = workspace:FindFirstChild("Plots")
-	local camera = workspace.CurrentCamera
-	if not (plots and camera) then
-		return
-	end
-	local eye = camera.CFrame.Position
-	local seen: { [BasePart]: boolean } = {}
-	for _, plot in plots:GetChildren() do
-		local belt = beltOf(plot)
-		if belt then
-			seen[belt] = true
-			local playing = loops[belt]
-			local want = SoundRules.BeltRunning(if (belt.Parent :: Instance):GetAttribute("Running") == true then SoundRules.BeltMinSpeed else 0, (belt.Position - eye).Magnitude, Config.Sounds.MaxDistance)
-			if want and not playing then
-				local sound = FX.Loop("Treadmill", belt)
-				if sound then
-					loops[belt] = sound
-				end
-			elseif not want and playing then
-				playing:Destroy()
-				loops[belt] = nil
+-- quem corre na esteira corre parado no lugar, e o som do Roblox ligaria e desligaria a cada tranco: mudo enquanto a lona anda com ele em cima. O script
+-- do Roblox só mexe no Playing: o volume fica como a gente deixa, e volta ao de antes na descida
+local function hushSteps()
+	local quiet: { [Instance]: boolean } = {}
+	local function hush(who: Player?)
+		local steps = stepsOf(who)
+		if steps then
+			quiet[steps] = true
+			if not hushed[steps] then
+				hushed[steps] = steps.Volume
+				steps.Volume = 0
 			end
 		end
 	end
-	for belt, sound in loops do
-		if not seen[belt] or not belt.Parent then
-			sound:Destroy()
-			loops[belt] = nil
+	local plots = workspace:FindFirstChild("Plots")
+	for _, plot in if plots then plots:GetChildren() else {} do
+		local built = plot:FindFirstChild("Built")
+		local model = built and built:FindFirstChild("Treadmill")
+		local owner = plot:GetAttribute("Owner")
+		if model and model:GetAttribute("Running") == true and type(owner) == "number" and owner ~= player.UserId then
+			hush(Players:GetPlayerByUserId(owner))
+		end
+	end
+	if player:GetAttribute("Treading") == true then -- a própria pessoa: a tela dela sabe antes do servidor (TreadmillRun)
+		hush(player)
+	end
+	for steps, volume in hushed do
+		if not quiet[steps] then
+			(steps :: any).Volume = volume
+			hushed[steps] = nil
 		end
 	end
 end
@@ -127,9 +130,10 @@ function SoundFX.Start()
 	else
 		warn("[SoundFX] Workspace.Shops não existe")
 	end
+	player:GetAttributeChangedSignal("Treading"):Connect(hushSteps)
 	task.spawn(function()
 		while true do
-			local ok, err = pcall(checkBelts)
+			local ok, err = pcall(hushSteps)
 			if not ok then
 				warn("[SoundFX]", err)
 			end

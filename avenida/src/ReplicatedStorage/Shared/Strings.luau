@@ -188,8 +188,6 @@ return {
 		CLIMA_SOON_Apagao = "Ninguém pagou a conta de luz!",
 		CLIMA_ON_Apagao = "APAGÃO! Câmera e laser desligados.",
 		CLIMA_OFF_Apagao = "Pagaram a conta. A luz voltou!",
-		CLIMA_SOON_Pastel = "O pastel queimou. Lá vem fumaça!",
-		CLIMA_ON_Pastel = "NEBLINA DE PASTEL! Polícia perdida!",
 		CLIMA_SOON_Dinheiro = "Ih, rasgou o saco de dinheiro!",
 		CLIMA_ON_Dinheiro = "CHUVA DE DINHEIRO! Corre pra rua!",
 		LOOT_TAKEN = "Esse item já foi levado!",
@@ -376,6 +374,8 @@ return {
 		DOOR_BROKEN = "Abriram a sua porta! Defenda o cofre!",
 		DOOR_LOCKED = "A porta está trancada: use decodificadores",
 		INVADING = "{name} está invadindo sua casa!",
+		ROBBING = "ESTÃO ROUBANDO SUA CASA!", -- a faixa vermelha do dono, com a foto de quem é (Alarm)
+		ROBBING_WHO = "É {name}! Corre para casa!",
 		GATE_ALARM = "{name} está quebrando o seu portão!",
 		VAULT_ROBBED = "{name} roubou ${amount} do seu cofre!",
 		CAM_REC = "REC",
@@ -1521,6 +1521,10 @@ return {
 		ARM_CHANCE = "ARMA RARA DAQUI",
 		RIVAL_DOG = "Seu cachorro pegou {rival}!",
 		RIVAL_GUARD = "Seu segurança jogou {rival} na rua!",
+		-- resetar volta para casa
+		RESET_BAG = "Você voltou para casa, e o malote ficou na rua!",
+		RESET_JAILED = "Da cadeia ninguém sai resetando!",
+		RESET_WAIT = "Calma! Dá para resetar de novo em {n} s.",
 		-- os nomes que só existiam desenhados em português (frente do inglês)
 		ZONE_7 = "7 · MONTANHA NEVADA",
 		ZONE_8 = "8 · VULCÃO",
@@ -1713,8 +1717,6 @@ return {
 		CLIMA_SOON_Apagao = "Nobody paid the electric bill!",
 		CLIMA_ON_Apagao = "BLACKOUT! Cameras and lasers off.",
 		CLIMA_OFF_Apagao = "Bill paid. The lights are back!",
-		CLIMA_SOON_Pastel = "Somebody left the fryer on!",
-		CLIMA_ON_Pastel = "FRIED FOG! Easier to lose the cops.",
 		CLIMA_SOON_Dinheiro = "Uh-oh, the money bag ripped!",
 		CLIMA_ON_Dinheiro = "MONEY RAIN! Run to the avenue!",
 		LOOT_TAKEN = "That item is already gone!",
@@ -1898,6 +1900,8 @@ return {
 		DOOR_BROKEN = "Your door was broken open! Defend the vault!",
 		DOOR_LOCKED = "The door is locked: use decoders",
 		INVADING = "{name} is breaking into your house!",
+		ROBBING = "YOUR HOUSE IS BEING ROBBED!",
+		ROBBING_WHO = "It's {name}! Run home!",
 		GATE_ALARM = "{name} is breaking your gate!",
 		VAULT_ROBBED = "{name} stole ${amount} from your vault!",
 		CAM_REC = "REC",
@@ -3037,6 +3041,10 @@ return {
 		ARM_CHANCE = "RARE WEAPON HERE",
 		RIVAL_DOG = "Your dog caught {rival}!",
 		RIVAL_GUARD = "Your guard threw {rival} out!",
+		-- resetar volta para casa
+		RESET_BAG = "You're back home, but the loot bag stayed on the street!",
+		RESET_JAILED = "You can't reset your way out of jail!",
+		RESET_WAIT = "Easy! You can reset again in {n}s.",
 		-- os nomes que só existiam desenhados em português (frente do inglês)
 		ZONE_7 = "7 · SNOWY MOUNTAIN",
 		ZONE_8 = "8 · VOLCANO",

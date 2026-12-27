@@ -50,7 +50,7 @@ table.insert(SYSTEMS, "Puddles") -- as poças da Cidade Neon em que o policial e
 table.insert(SYSTEMS, "Maze") -- o labirinto do Bairro Nobre: a Police e os Guards perguntam a ele o que a cerca esconde e por onde se passa
 -- HomeGuards (o cachorro e o segurança de cada casa) depois do Home, do Guards, a quem ele empresta o corpo do segurança, e do Chase
 table.insert(SYSTEMS, "HomeGuards")
--- Race (a corrida da avenida de cada 10 minutos) por último: põe as pessoas na largada e conta a quem as procurava, segurava ou carregava.
+-- Race (a corrida da avenida de cada meia hora) por último: põe as pessoas na largada e conta a quem as procurava, segurava ou carregava.
 table.insert(SYSTEMS, "Race")
 -- Train (o trem do Deserto: a porta que bate na cara da polícia) depois do Chase, da Police e do Guards, a quem ele pergunta quem persegue.
 table.insert(SYSTEMS, "Train")
@@ -72,6 +72,7 @@ table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a ca
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
 table.insert(SYSTEMS, "Gfx") -- a lembrança dos gráficos leves de cada aparelho (quem mede é a tela)
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
+table.insert(SYSTEMS, "Reset") -- resetar volta para casa: por último, porque desfaz o que os outros começaram (e o PlayerRemoving dele não solta nada)
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
