@@ -150,7 +150,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # os cinco seguranças que se compra para a casa (Config.KeeperLook), agora no corpo redondo: os de blocos são o GuardasCasa
            "SegurancasCasa",
            # e a outra metade: a Vó Cida, o entregador, a estudante, o craque, o roqueiro e o turista
-           "PovoB"]
+           "PovoB",
+           # o Ladrão Noel vivo (Config.NoelLook): de perto, ele entra no lugar da estátua dele no pé da árvore da praça (a de longe é a do Natal.py)
+           "LadraoNoel"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

@@ -3313,6 +3313,7 @@ Config.Models = {
 	NinjaCamiseta = 95987914654445,
 	NinjaChinelo = 112622695669833,
 	NinjaCinto = 107686468614463,
+	NoeLadrao = 0,
 	NomeBrinquedosEn = 135261071443109,
 	NomeMuseuEn = 88235412437016,
 	NomePadariaEn = 95720455022116,
@@ -6424,5 +6425,43 @@ Config.KeeperLook = {
 	},
 }
 -- <<< SEGURANÇAS DA CASA -------------------------------------------------------------------------------------------------------------------
+
+-- >>> O LADRÃO NOEL VIVO --------------------------------------------------------------------------------------------------------------------
+-- O primeiro boneco que a pessoa vê: de perto, ele entra no lugar da estátua dele no pé da árvore da praça (Twin: ela some desta tela enquanto ele aparece). A mesma
+-- pessoa, o mesmo tamanho e a mesma pose, com juntas. Mesma ficha do Config.ClerkLook, sem lugar: o dele é o da estátua (Config.Natal.GiverAt). O modelo é o
+-- art/blender/LadraoNoel.py, o jeito é o Shared/NoelClips e quem o põe na praça e toca é o Clerks. Hand = o segundo do Give em que o presente do dia chega na mão da
+-- pessoa: o de mentira some da mão dele e o cartão abre.
+Config.NoelLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{
+			Id = "Noel", Kind = "Noel", Name = "Ladrão Noel", Model = "NoeLadrao", Scale = { 0.665, 1.16 }, Head = 1.32, Twin = { "Natal", "LadraoNoel" }, Hand = 1.05,
+			Eyes = true, Wink = { "HeadPisca" }, Scream = "HeadBoca",
+			Colors = { Skin = { 246, 192, 142 }, Shirt = { 232, 48, 62 }, Fur = { 244, 249, 255 }, Shoes = { 35, 37, 47 } },
+			Wear = {
+				Torso = { "Quadril", "Shirt" }, Hip = { "Quadril", "Shirt" }, Arm = { "Braco", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Shoes" }, Leg = { "Coxa", "Fur" },
+				Shin = { "Canela", "Shoes" }, Foot = { "Canela", "Shoes" }, Mouth = {},
+			},
+			Props = moments({
+				{ "HeadBarba", "Idle", 0, 3.1, 4.84, 99 }, { "HeadBarbaCaida", "Idle", 3.1, 4.84 }, { "HandRPresente HandRFita", "Idle", 0, 99 }, { "HeadPisca", "Idle", 2.05, 3.1 },
+				{ "HipCalombo", "Idle", 6.58, 6.74, 6.88, 7.02 }, { "HipBicho", "Idle", 6.7, 7.5 }, { "HeadBarba HandRPresente HandRFita", "Greet", 0, 99 }, { "HeadPisca", "Greet", 0.9, 1.7 },
+				{ "HeadBarba", "Give", 0, 99 }, { "HandRPresente HandRFita", "Give", 0, 0.24, 0.8, 1.05, 1.58, 99 }, { "HipBicho", "Give", 0.3, 0.72 }, { "HipCalombo", "Give", 0.44, 0.6 },
+				{ "HeadPisca", "Give", 1.05, 1.42 },
+			}, {
+				{ "HipCalombo", "Idle", 6.5, 6.58, 6.82, 6.88 }, { "HipCalombo", "Give", 0.36, 0.44 }, { "HandRPresente HandRFita", "Give", 0.62, 0.8, 1.4, 1.58 },
+			}),
+			Beats = { -- tudo baixinho, e a risada uma vez por volta: ele fica na praça o tempo todo
+				{ Kind = "Idle", At = 2.05, Sound = "RivalRi3", Volume = 0.16, Speed = 0.8 }, { Kind = "Idle", At = 6.5, Sound = "Boing", Volume = 0.1, Speed = 0.75 },
+				{ Kind = "Greet", At = 0.68, Sound = "Boing", Volume = 0.1, Speed = 0.9 }, { Kind = "Greet", At = 0.9, Sound = "RivalRi3", Volume = 0.18, Speed = 0.8 },
+				{ Kind = "Give", At = 0.34, Sound = "UiPress", Volume = 0.1, Speed = 0.7 }, { Kind = "Give", At = 0.78, Sound = "GiftPum", Volume = 0.16, Speed = 1.5 },
+				{ Kind = "Give", At = 1.05, Puff = "RightHand", Color = { 255, 224, 102 } },
+			},
+		},
+	},
+}
+-- <<< O LADRÃO NOEL VIVO --------------------------------------------------------------------------------------------------------------------
 
 return Config
