@@ -161,6 +161,8 @@ return function(t)
 			local clip = BodyClips.Clips[name]
 			t.check(clip ~= nil, "falta o clipe " .. name)
 			t.eq(clip.Looped, kind ~= "Scare", name .. ": repete?")
+			-- os quadros esperam alguém tocar, e sem o Cook: ninguém põe o povo da rua na fila do ClipCook, e o BodyAnim não o tocaria nunca
+			t.check(clip.Make ~= nil and clip.Cook == nil, name .. ": quadros feitos cedo demais, ou só pela fila")
 			for i = 0, 40 do
 				local at = clip.Length * i / 40
 				local pose = BodyClips.Sample(clip, if i == 40 then clip.Length - 1e-6 else at, {})
