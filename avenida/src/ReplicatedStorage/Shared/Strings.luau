@@ -1075,7 +1075,7 @@ return {
 		WHEEL_JUMP = "PULA!",
 		-- o labirinto do Bairro Nobre (builder/labirinto.py): a placa do arco da frente
 		MAZE_SIGN = "JARDIM DA MADAME",
-		-- a linha do PRÓXIMO PRÊMIO, em cima do dinheiro (Shared/NextRules): sempre curtos
+		-- o bilhete do PRÓXIMO PRÊMIO, no MENU (Shared/NextRules): sempre curtos
 		NEXT_MONEY = "Faltam {money}: {name}",
 		NEXT_VAULT = "Pegue no cofre: {name}",
 		NEXT_DONE = "Pronto! {name}",

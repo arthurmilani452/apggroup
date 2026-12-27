@@ -274,7 +274,7 @@ local function build(host: Frame, w: number, h: number)
 end
 
 ---------------------------------------------------------------------
--- Qual prêmio, e se a linha pode aparecer
+-- Qual prêmio
 ---------------------------------------------------------------------
 
 local function collect(): { Rules.Prize }

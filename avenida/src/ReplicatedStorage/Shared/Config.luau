@@ -5130,7 +5130,7 @@ Config.MazeLook = {
 }
 
 ---------------------------------------------------------------------
--- A linha do PRÓXIMO PRÊMIO, em cima da velocidade e do dinheiro (as contas no Shared/NextRules, a tela em StarterPlayerScripts/NextPrize)
+-- O bilhete do PRÓXIMO PRÊMIO, dentro do MENU (as contas no Shared/NextRules, a tela em StarterPlayerScripts/NextPrize)
 ---------------------------------------------------------------------
 Config.NextPrize = {
 	Trip = 45, TripZone = 20, -- (s) uma volta: ir, roubar e levar para casa. A primeira zona e o que cada zona mais longe soma; depois de duas entregas vale a média dela
