@@ -859,6 +859,9 @@ local function beats(parts: { V }, length: number): V
 	return out
 end
 
+-- as contas daqui que também servem para quem trabalha sem loja (WorksClips)
+ClerkClips.Kit = { wave = wave, hill = hill, pass = pass, mix = mix, over = over, posed = posed, spot = spot, beats = beats, GRIP = GRIP }
+
 function ClerkClips.Register(clips: { [string]: any }, look: any)
 	for _, person in look.People do
 		local style = STYLES[person.Id]

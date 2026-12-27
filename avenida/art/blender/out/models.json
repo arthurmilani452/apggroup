@@ -99022,5 +99022,207 @@
   },
   "drawn": 1385,
   "script": "PovoA.py"
+ },
+ {
+  "name": "ObrPedreiro",
+  "triangles": 1899,
+  "limit": 1900,
+  "parts": [
+   "FootRBota_BC7A3E",
+   "HandLCaneca_18A09E",
+   "HandLJorro_60341C",
+   "HandLLuva_F2D096",
+   "HandLVapor_FAFCFF",
+   "HandRColher_A8B4C4",
+   "HandRFio_60341C",
+   "HandRLuva_F2D096",
+   "HandRTampa_FFF4DA",
+   "HandRTermica_18A09E",
+   "HeadCabelo_3A2A28",
+   "HeadCapacete_FABE28",
+   "HeadFala_681C2C",
+   "HeadNariz_E0684E",
+   "HeadOlho_FCFAF4",
+   "HeadPisca_CA8458",
+   "HeadPupila_16121A",
+   "HipTrena_F8C02A",
+   "Pivot",
+   "RootColher_A8B4C4",
+   "StandBalde_F8F8F4",
+   "StandMarmita_A8B4C4",
+   "StandTijolo_D4623A",
+   "TorsoPanca_C88256",
+   "TorsoRegata_F8F4E8",
+   "TorsoSuor_DAD6CA"
+  ],
+  "part_centers": {
+   "FootRBota_BC7A3E": [
+    0.4,
+    0.264,
+    -0.103
+   ],
+   "HandLCaneca_18A09E": [
+    -0.99,
+    1.542,
+    0.007
+   ],
+   "HandLJorro_60341C": [
+    -0.767,
+    1.11,
+    -0.367
+   ],
+   "HandLLuva_F2D096": [
+    -0.97,
+    1.815,
+    0.013
+   ],
+   "HandLVapor_FAFCFF": [
+    -0.961,
+    1.096,
+    -0.675
+   ],
+   "HandRColher_A8B4C4": [
+    0.99,
+    1.583,
+    -0.485
+   ],
+   "HandRFio_60341C": [
+    0.84,
+    1.07,
+    -0.756
+   ],
+   "HandRLuva_F2D096": [
+    0.97,
+    1.815,
+    0.0
+   ],
+   "HandRTampa_FFF4DA": [
+    0.99,
+    1.204,
+    -0.267
+   ],
+   "HandRTermica_18A09E": [
+    0.99,
+    1.086,
+    -0.03
+   ],
+   "HeadCabelo_3A2A28": [
+    0.114,
+    4.284,
+    -0.107
+   ],
+   "HeadCapacete_FABE28": [
+    0.04,
+    4.725,
+    0.229
+   ],
+   "HeadFala_681C2C": [
+    0.0,
+    3.6,
+    -0.473
+   ],
+   "HeadNariz_E0684E": [
+    0.109,
+    4.04,
+    -0.14
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.29,
+    -0.737
+   ],
+   "HeadPisca_CA8458": [
+    0.0,
+    4.29,
+    -0.746
+   ],
+   "HeadPupila_16121A": [
+    0.0,
+    4.29,
+    -0.863
+   ],
+   "HipTrena_F8C02A": [
+    0.106,
+    1.759,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RootColher_A8B4C4": [
+    0.96,
+    1.25,
+    0.623
+   ],
+   "StandBalde_F8F8F4": [
+    0.0,
+    0.475,
+    -0.241
+   ],
+   "StandMarmita_A8B4C4": [
+    0.22,
+    0.143,
+    -1.574
+   ],
+   "StandTijolo_D4623A": [
+    0.336,
+    0.491,
+    -0.215
+   ],
+   "TorsoPanca_C88256": [
+    0.0,
+    2.618,
+    -0.691
+   ],
+   "TorsoRegata_F8F4E8": [
+    0.0,
+    2.749,
+    -0.571
+   ],
+   "TorsoSuor_DAD6CA": [
+    0.0,
+    2.852,
+    -0.63
+   ]
+  },
+  "min": [
+   -1.493,
+   -0.05,
+   -2.011
+  ],
+  "max": [
+   1.512,
+   5.429,
+   1.47
+  ],
+  "center": [
+   0.01,
+   2.69,
+   -0.271
+  ],
+  "size": [
+   3.005,
+   5.479,
+   3.481
+  ],
+  "longest": 5.479,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1899,
+  "script": "Pedreiro.py"
  }
 ]
