@@ -124,7 +124,7 @@ def build_script(body=None):
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in MODULES]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in dict.fromkeys(("PanelBits", *MODULES))]),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in icons_without_id()) + " }",
         "local WEAPONS = {" + ", ".join(f'"{w}"' for w in WEAPONS) + "}",
         'local NATAL_TEXT = game:GetService("HttpService"):JSONDecode(' + game_check.long_string(json.dumps(NATAL_TEXT, ensure_ascii=False)) + ")",
@@ -1544,7 +1544,8 @@ def art_size(name):
 
 
 def skin_fit(shots):
-    """As imagens cortadas em nove: a soma das bordas que não esticam tem de caber no objeto (onde o tamanho dele é em pixels, com a sobra do arredondamento)."""
+    """As peças vestidas pelo kit. Ele veste com camadas (SkinFill), sem imagem: cada uma conta. Onde ainda há imagem cortada em nove, a soma das bordas que
+    não esticam tem de caber no objeto (onde o tamanho dele é em pixels, com a sobra do arredondamento)."""
     count, tight = 0, []
 
     def walk(node, name):
@@ -1552,6 +1553,8 @@ def skin_fit(shots):
         for child in node.get("children") or []:
             if child.get("visible") is False:  # escondido (a barra vazia): ninguém vê
                 continue
+            if child.get("name") == "SkinFill" and not child.get("slice"):
+                count += 1
             if child.get("slice"):
                 count += 1
                 left, top, right, bottom, scale = child["slice"]

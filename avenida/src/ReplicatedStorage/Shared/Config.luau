@@ -1625,12 +1625,12 @@ Config.UI = {
 		-- FERRO-VELHO (JunkShop): a parede de peças, o balcão da escolhida e as quatro abas no pé. No celular a escala é 0,55: texto com 22 ou mais aqui
 		-- dá 12 px na tela
 		Shop = {
-			W = 1040, H = 626, TallH = 1190, NarrowW = 800, -- TallH: altura com o celular em pé; mais estreito que NarrowW, o balcão vai para cima da parede
+			W = 1040, H = 590, TallH = 1190, NarrowW = 800, -- H: com as rodas embaixo, sobram 8 pontos de tela no celular; TallH: em pé; mais estreito que NarrowW, o balcão vai para cima da parede
 			TabH = 58, TabTall = 84, TabIcon = 54, TabGap = 12, TabAir = 26, Gap = 18, Sink = 8, CellGap = 14, -- Sink: quanto as abas descem na margem do pé; TabAir: a folga da etiqueta
 			CardW = 316, CardTall = 356, BuyH = 62, BarStep = 30, TubeH = 25, -- o balcão
 			ChipH = 44, -- a carteira e as Peças, na faixa
 			Magnet = { W = 118, H = 30, Y = 34 }, -- o ímã do guindaste: o meio dele fica em Y
-			Wheel = 60, WheelX = 142, -- as rodas do ônibus, no pé da janela
+			Wheel = 54, WheelX = 142, WheelUp = 10, -- as rodas do ônibus, no pé da janela
 			-- cada desenho por dentro, em partes da altura dele: onde começa, onde acaba, onde a corda pega e onde o ímã pega (sem o quarto número: no começo)
 			Fit = {
 				Soco = { 0.16, 0.84, 0.24, 0.22 }, Chinelo = { 0.09, 0.91, 0.25 }, Estilingue = { 0.04, 0.96, 0.22 }, Pistola = { 0.09, 0.91, 0.18 }, Ferro = { 0.25, 0.75, 0.31 }, Aco = { 0.25, 0.75, 0.3 },
@@ -3971,11 +3971,13 @@ Config.Race = {
 -- A corrida na tela (StarterPlayerScripts/RaceScreen), em unidades da interface (a escala da tela cuida do resto)
 Config.UI.Race = {
 	-- o cartão do último minuto (o lugar é o HudLayout.Race): Drop = a folga na faixa da barra do Roblox (px) e Free = o que os botões dele ocupam nela;
-	-- Gap = longe dos botões da fuga; Icon e Clear = o tênis e o X; Go = o botão CORRER; Lock = o toque duplo não desfaz o que acabou de fazer (s)
-	W = 326, H = 84, Drop = 4, Free = 190, Gap = 10, Icon = 84, Clear = 44, Go = { 110, 54 }, Lock = 0.6, Keys = { "R", "ButtonY" }, Order = 6,
+	-- Gap = longe dos botões da fuga; Icon, Nose e Clear = o tênis, quanto a ponta dele sai do cartão e o X; Go = o botão CORRER; Lock = o toque duplo
+	-- não desfaz o que acabou de fazer (s)
+	W = 326, H = 84, Drop = 4, Free = 190, Gap = 10, Icon = 104, Nose = 16, Clear = 46, Go = { 112, 58 }, Lock = 0.6, Keys = { "R", "ButtonY" }, Order = 6,
 	-- o cronômetro, no alto: na tela larga, na faixa da barra do Roblox (o meio dela é livre); na estreita, embaixo dela. Digit e Dot = a largura de cada
-	-- algarismo e da vírgula (fixas: o número não treme); Hold = quanto o resultado fica depois da chegada (s)
-	Watch = { H = 60, Digit = 41, Dot = 22, Line = 26, Top = 5, Wide = 640, Hold = 6 },
+	-- algarismo e da vírgula (fixas: o número não treme); Goal = a barra do tempo a bater; Hold = quanto o resultado fica depois da chegada (s).
+	-- Board = a placa do resultado: Left = onde começa o que está escrito, depois da medalha (Medal); Tag = a tarja do recorde
+	Watch = { H = 60, Digit = 41, Dot = 22, Line = 24, Goal = { 300, 20 }, Top = 5, Wide = 640, Hold = 6, Board = { W = 520, H = 112, Y = 6, Left = 112, Medal = 132, Tag = { 186, 58 } } },
 	-- o 3, 2, 1, JÁ! e o VOCÊ SAI EM n: Y = altura na tela; o JÁ! some em Gone segundos; Line = a linha pequena embaixo; Word = o quanto o resultado da
 	-- arrancada fica (s)
 	Count = { Size = 170, Go = 190, Out = 110, Line = 34, Y = 0.36, Pop = 0.5, Gone = 0.75, Word = 1, Order = 23 },

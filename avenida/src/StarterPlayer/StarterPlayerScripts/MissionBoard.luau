@@ -266,7 +266,12 @@ local function mission(parent: Instance, i: number, m: any, box: Box, flat: bool
 			end
 		end
 		checked(shot, UDim2.fromScale(0.5, 0.52), math.min(84, glow * 0.62), fresh)
-		Bits.Text(card, "Done", Locale.T("MISSION_DONE"), 36, { x, bar - lift, wide, S.Prize }, { TextXAlignment = align, TextColor3 = C.Gain, StrokeThickness = 4 })
+		-- acabou de ser pago com a janela aberta: o TÁ PAGO! cai como um carimbo
+		local mark = UI.create("Frame", { Name = "Done", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(x + wide / 2, bar - lift + S.Prize / 2), Size = UDim2.fromOffset(wide, S.Prize), BackgroundTransparency = 1, ZIndex = 5, Parent = card })
+		Bits.Text(mark, "Text", Locale.T("MISSION_DONE"), 36, { 0, 0, wide, S.Prize }, { TextXAlignment = align, TextColor3 = C.Gain, StrokeThickness = 4 })
+		if fresh then
+			slam(mark)
+		end
 		return card
 	end
 	if ready then

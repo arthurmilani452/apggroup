@@ -775,11 +775,11 @@ end
 -- a janela é o ônibus: as rodas, atrás das abas, e o para-choque no pé dela, com o farol na frente e a lanterna atrás
 local function bus(panel: GuiObject)
 	for i, x in { UDim.new(0, S.WheelX), UDim.new(1, -S.WheelX) } do
-		local wheel = block(panel, "Wheel" .. i, UDim2.new(x, UDim.new(1, -2)), S.Wheel, S.Wheel, "#3A3F55", 99, 5, 4)
+		local wheel = block(panel, "Wheel" .. i, UDim2.new(x, UDim.new(1, -S.WheelUp)), S.Wheel, S.Wheel, "#3A3F55", 99, 5, 4)
 		local rim = block(wheel, "Rim", UDim2.fromScale(0.5, 0.5), S.Wheel * 0.56, S.Wheel * 0.56, "#DCE4F2", 99, 5, 4)
 		block(rim, "Hub", UDim2.fromScale(0.5, 0.5), S.Wheel * 0.22, S.Wheel * 0.22, "#FFC531", 99, 5, 3)
 	end
-	local bar = block(panel, "Bumper", UDim2.new(0.5, 0, 1, -4), 100, 20, "#C6D0E6", 10, 4, 5)
+	local bar = block(panel, "Bumper", UDim2.new(0.5, 0, 1, -6), 100, 20, "#C6D0E6", 10, 4, 5)
 	bar.Size = UDim2.new(1, 18, 0, 20)
 	block(bar, "Shine", UDim2.new(0.5, 0, 0, 5), 10, 5, "#F4F7FF", 3, 4).Size = UDim2.new(1, -24, 0, 5)
 	block(bar, "Front", UDim2.new(1, -22, 0.5, 0), 30, 14, "#FFD84A", 7, 5, 3)

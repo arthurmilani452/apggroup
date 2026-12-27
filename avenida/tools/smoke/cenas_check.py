@@ -50,7 +50,7 @@ def wanted(name):
 
 def build():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
-    names = [n for n in MODULES if os.path.exists(os.path.join(screens_check.CLIENT, n + ".luau"))]
+    names = [n for n in ("PanelBits", *MODULES) if os.path.exists(os.path.join(screens_check.CLIENT, n + ".luau"))]
     names += [n for n in ("Pedestrians", "Critters", "HomeInside", "HomeScene") if n not in names]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
