@@ -474,6 +474,7 @@ def mochila():
 # ------------------------------------------------------------------------------------------------------------------ as coisas do jogo
 
 VINHO = Cor("#F7909E", "#C23656", "#8B1E40", "#5A122C")
+AZUL_ESCURO = Cor("#86A2FF", "#3E5BD0", "#2A3F9C", "#1B2A6C")
 
 
 def cifrao(ic, x, y, h, cor):
@@ -696,30 +697,39 @@ def minijogos():
     return ic
 
 
+def letra_z(ic, x, y, r, cor):
+    """O Z do sono."""
+    f = quinas([(x + a * r, y + b * r, 0.14 * r) for a, b in ((-1, -1), (1, -1), (1, -0.42), (-0.12, 0.44), (1, 0.44), (1, 1), (-1, 1), (-1, 0.42), (0.12, -0.44), (-1, -0.44))])
+    ic.peca(f, cor, sombra=0.2 * r, luz=0)
+
+
 def guardas():
-    """Os guardas: o caramelo de quepe. Ele anda de cara limpa: é a lei."""
-    ic = Icone(giro=4, tam=248)
+    """Os guardas: o Seu Zé, o porteiro da casa, de quepe torto e bigodão, dormindo em serviço."""
+    ic = Icone(giro=0, tam=248)
     for s in (-1, 1):
-        ic.peca(macia([(128 + s * 62, 96), (128 + s * 98, 92), (128 + s * 118, 134), (128 + s * 106, 186), (128 + s * 78, 178), (128 + s * 62, 130)]), Cor("#C9762A", "#A85A1A", "#7C3E10", CARAMELO.fundo), sombra=8, luz=4)
-    cara = macia([(128, 72), (182, 84), (206, 140), (188, 204), (128, 230), (68, 204), (50, 140), (74, 84)])
-    ic.peca(cara, CARAMELO, sombra=13, luz=6)
-    focinho = macia([(128, 98), (139, 122), (148, 146), (174, 160), (184, 190), (162, 220), (128, 228), (94, 220), (72, 190), (82, 160), (108, 146), (117, 122)])
-    with ic.dentro(cara):
-        ic.pinta(focinho, CREME.base)
-        with ic.dentro(focinho):
-            ic.lua(cara, CREME.sombra, -6, -13)
-    ic.peca(macia([(110, 203, 0), (119, 201), (128, 193, 0), (137, 201), (146, 203, 0), (149, 226), (129, 244), (108, 226)]), ROSA, sombra=6, luz=0, linha=4)
+        ic.peca(oval(112 + s * 78, 140, 18, 21), PELE, sombra=6, luz=3)
+    ic.peca(macia([(112, 62), (172, 82), (192, 138), (178, 200), (112, 238), (46, 200), (32, 138), (52, 82)]), PELE, sombra=13, luz=6)
     for s in (-1, 1):
-        ic.risca(macia([(128, 193), (128 + s * 9, 201), (128 + s * 20, 203), (128 + s * 37, 189)], False), TINTA, 7)
-    ic.pinta(macia([(128, 150), (152, 155), (147, 174), (128, 185), (109, 174), (104, 155)]), TINTA)
-    ic.pinta(oval(118, 160, 6.5, 4, -20), BRANCO)
-    olho(ic, 95, 134, 19, (0.3, 0.3), 0.0)
-    olho(ic, 161, 134, 19, (0.3, 0.3), 0.0)
-    ic.peca(macia([(58, 88, 0), (46, 52), (84, 24), (128, 14), (172, 24), (210, 52), (198, 88, 0)]), AZUL, sombra=9, luz=6)
-    ic.peca(tubo([(60, 88), (128, 76), (196, 88)], 25), NOITE, sombra=6, luz=4)
-    ic.peca(macia([(62, 104, 0), (128, 90), (194, 104, 0), (176, 122), (128, 113), (80, 122)]), CHUMBO, sombra=6, luz=4)
-    ic.peca(estrela(128, 52, 26), OURO, sombra=7, luz=4, fora=False, linha=5)
-    ic.brilho([(66, 62), (74, 48), (88, 38)], 8)
+        ic.risca(macia([(112 + s * 40 - 21, 129), (112 + s * 40, 143), (112 + s * 40 + 21, 129)], False), TINTA, 9)
+    ic.risca(oval(112, 219, 12, 9), TINTA, 10)  # o ronco
+    ic.pinta(oval(112, 219, 12, 9), "#8E1B36")
+    for s in (-1, 1):
+        ic.peca(macia([(112 + s * a, b, *c) for a, b, *c in ((0, 166, 0), (30, 160), (60, 168), (82, 166), (94, 148), (110, 152), (106, 186), (74, 211), (30, 211), (0, 194, 0))]), CREME, sombra=9, luz=0)
+    ic.peca(oval(112, 158, 26, 21), Cor("#FFC6A4", "#F2946C", "#CF6446", "#8E3626"), sombra=7, luz=4, fora=False)
+
+    def q(f):  # o quepe escorregou para o lado
+        return f.gira(9, 112, 70)
+    ic.peca(q(macia([(38, 84, 0), (20, 44), (64, 14), (112, 6), (162, 14), (206, 44), (186, 84, 0)])), AZUL_ESCURO, sombra=10, luz=6)
+    ic.peca(q(tubo([(40, 82), (112, 70), (184, 82)], 26)), NOITE, sombra=6, luz=4)
+    ic.risca(q(macia([(38, 82), (112, 70), (186, 82)], False)), OURO.base, 8)
+    ic.peca(q(macia([(40, 98, 0), (112, 84), (184, 98, 0), (164, 119), (112, 109), (60, 119)])), NOITE, sombra=7, luz=4)
+    escudo = q(quinas([(90, 24, 6), (134, 24, 6), (132, 52, 14), (112, 74, 7), (92, 52, 14)]))
+    ic.peca(escudo, OURO, sombra=6, luz=4, fora=False, linha=5)
+    x, y = q(oval(112, 40, 1)).pontos(1)[0]
+    buraco(ic, x - 1, y, 6, OURO.fundo)
+    letra_z(ic, 219, 76, 15, CREME)
+    letra_z(ic, 238, 26, 21, CREME)
+    ic.brilho([(38, 52), (48, 36), (64, 25)], 9)
     return ic
 
 
