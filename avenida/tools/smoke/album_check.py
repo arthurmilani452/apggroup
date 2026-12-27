@@ -508,6 +508,8 @@ def check_screen(result):
     least = result.get("least") or {}
     for name, one in sorted(least.items()):
         row(one[0] >= LETTER or name in ("tablet", "pc"), f"{name}: a menor letra tem {one[0]} px ({one[1]}: {one[2]} '{one[3]}')")
+    pieces, tight = screens_check.skin_fit(result.get("shots") or {})
+    row(pieces > 60 and not tight, f"as peças do kit cabem em tudo ({pieces} peças; apertadas: {tight[:6]})")
     row((result.get("count") or 0) > 1000 and not result.get("small"), f"{result.get('count')} textos medidos, nenhum abaixo de {LETTER} px {sorted({(x[1], x[2], x[3]) for x in result.get('small') or []}, key=lambda x: x[2])[:12]}")
     row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
     return lines, bad[0]

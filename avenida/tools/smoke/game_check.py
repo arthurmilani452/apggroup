@@ -137,7 +137,7 @@ def read(path):
 
 
 # as tabelas só de dados que saem do Config nas conferências: num servidor de teste ele é escrito por script, e um Source não passa de 200 mil letras (SOURCE_LIMIT)
-APART = ("Models", "PedestrianLook")
+APART = ("Models", "PedestrianLook", "PlotLook")
 
 
 def modules(folder):

@@ -555,6 +555,8 @@ def check_screen(result):
     none = get("none") or [False, 0]
     row(none[0] is True and none[1] < (get("tall") or 0), f"sem troféu novo o cartão é o de sempre ({none[1]} e {get('tall')} px de altura)")
     row(get("left") == 0, "nada sobra na tela")
+    pieces, tight = screens_check.skin_fit(result.get("shots") or {})
+    row(pieces > 60 and not tight, f"as peças do kit cabem em tudo ({pieces} peças; apertadas: {tight[:6]})")
     row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
     return lines, bad[0]
 
