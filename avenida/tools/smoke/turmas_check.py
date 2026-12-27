@@ -6,7 +6,8 @@ Luau Execution): o corpo que o servidor monta, a vida dele na tela e o reforço 
     python3 avenida/tools/smoke/turmas_check.py                   # as três partes ao mesmo tempo
     python3 avenida/tools/smoke/turmas_check.py --parte=lojas     # só uma: lojas (os seguranças e o reforço), policia, ou reserva (eles não andam: o corpo de antes volta)
     python3 avenida/tools/smoke/turmas_check.py --parte=lojas --script   # só escreve o script
-    python3 avenida/tools/smoke/turmas_check.py --com=police_moves_check   # roda outra conferência (a que tem build_script e check) com os bonecos novos no lugar dos de antes
+    python3 avenida/tools/smoke/turmas_check.py --com=police_moves_check   # roda outra conferência (police_check, police_moves_check ou guardas_check) com os bonecos novos no
+                                                                           # lugar dos de antes
 
 Os sistemas são os do jogo, no mapa publicado, com a porta do gerador de agora. Os jogadores são tabelas (nenhum DataStore é tocado) e a tela de uma pessoa anda junto, com
 os módulos de verdade. Os modelos que ainda não têm número entram como dublês: uma caixa no lugar de cada peça. A FÍSICA NÃO RODA na Luau Execution: quem leva cada um até
@@ -35,6 +36,7 @@ CLIENT_FAKES = ("Critters", "HomeInside", "HomeScene", "ZoneLight")
 SCREEN = ("PanelKit", "Skin", "Cutscenes", "GuardLife", "StaffDoor", "PoliceFX", "WeaponFX")
 CLEAN = 'Workspace:FindFirstChild("Drops") }'
 CONFIG = "local P = Config.Police\n"
+LOADED = "local Config = require(Shared.Config)\n"
 
 
 def swap(text, old, new, where):
@@ -894,11 +896,14 @@ def check(result, which):
 def with_crews(name):
     """Outra conferência, com os dublês dos bonecos novos no lugar em que o servidor os procura: é o mesmo julgamento, com o corpo novo."""
     other = importlib.import_module(name)
-    script = other.build_script()
-    if CONFIG not in script:
+    script = getattr(other, "build_script", None) or other.server_script
+    script = script()
+    at = script.rfind(LOADED)  # a última: a da conferência (antes dela só há os módulos do jogo, em texto)
+    if at < 0:
         raise SystemExit(f"o {name} não carrega mais o Config do mesmo jeito (atualize o turmas_check.py)")
+    at += len(LOADED)
     # (neste servidor ninguém anda, porque não há física: sem isto a prova deles desistiria dos corpos novos no meio da conferência)
-    script = PREP.replace("--STAND-INS--", stand_ins()) + script.replace(CONFIG, CONFIG + "\nConfig.GuardLook.Trial.For = 1e9\n", 1)
+    script = PREP.replace("--STAND-INS--", stand_ins()) + script[:at] + "Config.GuardLook.Trial.For = 1e9\n" + script[at:]
     result = game_check.run_one(f"do {name} com os bonecos novos", script, "280s")
     if result is None:
         return 1
