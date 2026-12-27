@@ -331,7 +331,7 @@ def amonite(k, label, cor, r, voltas=2.0, n=12, giro=0.0, grosso=.27, cor2=None,
         pts.append((rr * math.cos(a), rr * math.sin(a)))
         rs.append(r * grosso * (.34 + .66 * t))
     if cor2:
-        k.decal(*cor2, oval(r * .7, r * .7, 10), z=z + .02)
+        k.decal(*cor2, oval(r * .6, r * .6, 10), z=z + .02)
     relevo(k, label, cor, pts, rs, z, alto=1.0, cores=cores)
     k.dome(label, cor, rs[-1] * .98, rs[-1] * .85, pos=(*pts[-1], z), rot=(90, 0, 0), seg=6, rings=1)
 
