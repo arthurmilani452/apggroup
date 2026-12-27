@@ -3310,6 +3310,7 @@ Config.Models = {
 	NinjaCamiseta = 95987914654445,
 	NinjaChinelo = 112622695669833,
 	NinjaCinto = 107686468614463,
+	NoeLadrao = 0,
 	NomeBrinquedosEn = 135261071443109,
 	NomeMuseuEn = 88235412437016,
 	NomePadariaEn = 95720455022116,

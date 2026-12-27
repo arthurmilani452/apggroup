@@ -100384,5 +100384,213 @@
   },
   "drawn": 2589,
   "script": "SegurancasCasa.py"
+ },
+ {
+  "name": "NoeLadrao",
+  "triangles": 2050,
+  "limit": 2050,
+  "parts": [
+   "FootLBota_23252F",
+   "FootRBota_23252F",
+   "ForeLPele_F4F9FF",
+   "ForeRPele_F4F9FF",
+   "HandRFita_FFC83D",
+   "HandRPresente_2BA24C",
+   "HeadBarbaCaida_F6FBFD",
+   "HeadBarba_F5FAFE",
+   "HeadBoca_8E2233",
+   "HeadCabelo_6B3F24",
+   "HeadGorro_E8303E",
+   "HeadMascara_23252F",
+   "HeadNariz_F08A6E",
+   "HeadOlho_FFFFFF",
+   "HeadPele_F4F9FF",
+   "HeadPisca_F8C290",
+   "HipBicho_FFE066",
+   "HipCalombo_BB834A",
+   "HipCifrao_2BA24C",
+   "HipCorda_6E4524",
+   "HipSaco_B98148",
+   "Pivot",
+   "TorsoAzul_2F8BE6",
+   "TorsoCasaco_E8303E",
+   "TorsoCinto_23252F",
+   "TorsoOuro_FFC83D",
+   "TorsoPele_F4F9FF"
+  ],
+  "part_centers": {
+   "FootLBota_23252F": [
+    -0.392,
+    0.511,
+    -0.086
+   ],
+   "FootRBota_23252F": [
+    0.392,
+    0.511,
+    -0.086
+   ],
+   "ForeLPele_F4F9FF": [
+    -0.965,
+    2.02,
+    0.0
+   ],
+   "ForeRPele_F4F9FF": [
+    0.965,
+    2.02,
+    0.0
+   ],
+   "HandRFita_FFC83D": [
+    1.007,
+    1.359,
+    -0.576
+   ],
+   "HandRPresente_2BA24C": [
+    1.007,
+    1.359,
+    -0.457
+   ],
+   "HeadBarbaCaida_F6FBFD": [
+    0.0,
+    3.756,
+    -0.426
+   ],
+   "HeadBarba_F5FAFE": [
+    0.0,
+    3.874,
+    -0.349
+   ],
+   "HeadBoca_8E2233": [
+    0.0,
+    3.81,
+    -0.582
+   ],
+   "HeadCabelo_6B3F24": [
+    0.0,
+    4.158,
+    0.043
+   ],
+   "HeadGorro_E8303E": [
+    0.084,
+    5.103,
+    0.01
+   ],
+   "HeadMascara_23252F": [
+    0.0,
+    4.253,
+    -0.398
+   ],
+   "HeadNariz_F08A6E": [
+    0.0,
+    4.085,
+    -0.775
+   ],
+   "HeadOlho_FFFFFF": [
+    0.0,
+    4.252,
+    -0.732
+   ],
+   "HeadPele_F4F9FF": [
+    0.115,
+    4.518,
+    0.013
+   ],
+   "HeadPisca_F8C290": [
+    0.0,
+    4.252,
+    -0.741
+   ],
+   "HipBicho_FFE066": [
+    -1.197,
+    4.172,
+    0.386
+   ],
+   "HipCalombo_BB834A": [
+    -1.395,
+    2.53,
+    0.581
+   ],
+   "HipCifrao_2BA24C": [
+    -0.635,
+    2.494,
+    1.898
+   ],
+   "HipCorda_6E4524": [
+    -0.728,
+    3.964,
+    0.395
+   ],
+   "HipSaco_B98148": [
+    -0.593,
+    2.765,
+    1.039
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoAzul_2F8BE6": [
+    -1.051,
+    4.522,
+    0.9
+   ],
+   "TorsoCasaco_E8303E": [
+    -0.317,
+    3.449,
+    0.286
+   ],
+   "TorsoCinto_23252F": [
+    0.0,
+    2.357,
+    0.0
+   ],
+   "TorsoOuro_FFC83D": [
+    -0.542,
+    3.541,
+    0.086
+   ],
+   "TorsoPele_F4F9FF": [
+    -0.315,
+    3.313,
+    0.273
+   ]
+  },
+  "min": [
+   -1.627,
+   -0.05,
+   -1.046
+  ],
+  "max": [
+   1.374,
+   5.646,
+   1.998
+  ],
+  "center": [
+   -0.127,
+   2.798,
+   0.476
+  ],
+  "size": [
+   3.001,
+   5.696,
+   3.043
+  ],
+  "longest": 5.696,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 2050,
+  "script": "LadraoNoel.py"
  }
 ]
