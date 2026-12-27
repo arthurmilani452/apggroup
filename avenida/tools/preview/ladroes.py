@@ -35,6 +35,7 @@ TURMAS = {
     "policia": ("Policiais", "PoliceLook", "PoliceClips", "Pol"),
     "lojas": ("SegurancasLoja", "StaffLook", "StaffClips", "Seg"),
     "elite": ("SegurancasElite", "EliteLook", "EliteClips", "Eli"),
+    "casa": ("SegurancasCasa", "KeeperLook", "KeeperClips", "Cas"),
 }
 FEAR = ("Scare", "Run", "Bitten")  # os ladrões correm apavorados; a polícia corre brava
 

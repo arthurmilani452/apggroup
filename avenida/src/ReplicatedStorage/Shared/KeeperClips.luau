@@ -1,0 +1,483 @@
+--!strict
+--[[
+	KeeperClips (ModuleScript em ReplicatedStorage > Shared): o jeito de cada um dos cinco seguranças da casa se mexer (Config.KeeperLook.People, pelo Id). As contas
+	do corpo são as do ClipRig; aqui fica só o que é de cada um. Lógica pura (só números), testada no Lune (tests/keeperclips_spec).
+	  KeeperClips.Kinds                    os tipos: { Idle = true, ... }
+	  KeeperClips.Name(id, kind)           o nome do clipe no BodyClips ("CasZeIdle")
+	  KeeperClips.Rate(person, kind, v)    a velocidade do Walk e do Run para o pé acompanhar o chão a v studs/s (1 nos outros)
+	  KeeperClips.Register(clips, look)    põe os clipes na tabela do BodyClips. As contas de cada um ficam para a primeira vez em que ele toca (ClipRig.Lazy)
+	  KeeperClips.Hat(id, kind, u)         o pulo do chapéu na cabeça, na parte u do clipe (0 a 1): quanto sobe (studs) e quanto inclina (graus)
+	Os tipos: Idle (no posto, a mania dele: o mesmo gesto, a mesma volta e os mesmos instantes do KeeperActs, de onde o HomeKeeper solta o Z do sono, o chinelo na mão
+	e a armadura que range), Walk e Run (laços), Alert (viu o ladrão), SwingA e SwingB (os golpes), Hit (levou uma), Fall (cai e fica sentado, tonto), Up (levanta e se
+	limpa), Tired (bufando), Gloat (por cima de quem caiu, olhando para o chão), Arrive (entra pela porta da rua) e Dust (na porta, depois de jogar alguém para fora).
+	Tudo no tamanho de cada um (Scale): x para a direita dele, y para cima, -z para a frente, studs e graus.
+]]
+
+local Rig = require(script.Parent.ClipRig)
+
+type V = { number }
+type Body = Rig.Body
+type Fn = Rig.Fn
+type Style = { [string]: any }
+
+local TAU = 2 * math.pi
+local IDLE, MOVE, ACT, HURT = Rig.Idle, Rig.Move, Rig.Act, Rig.Hurt -- quem ganha quando dois tocam juntos
+local smooth, during, track, turn, mul, back, on = Rig.smooth, Rig.during, Rig.track, Rig.turn, Rig.mul, Rig.back, Rig.on
+local foot, stand, arm, hand, touch, head, hold, chest, blend = Rig.foot, Rig.stand, Rig.arm, Rig.hand, Rig.touch, Rig.head, Rig.hold, Rig.chest, Rig.blend
+
+local KeeperClips = {}
+
+---------------------------------------------------------------------
+-- ajudas desta turma
+---------------------------------------------------------------------
+
+local function mix(a: number, b: number, k: number): number
+	return a + (b - a) * k
+end
+
+-- sobe de a até b, fica, e desce de c até d (em segundos): os instantes do KeeperActs são escritos assim
+local function hill(t: number, a: number, b: number, c: number, d: number): number
+	return smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)))
+end
+
+-- um pulinho de altura 1 no meio `at`, com `half` de cada lado
+local function hop(u: number, at: number, half: number): number
+	local d = math.abs(u - at)
+	return if d < half then math.cos(math.pi / 2 * d / half) else 0
+end
+
+-- vários números andando juntos entre quadros marcados: { { quando, a, b, c... }, ... }, macio em cada um
+local function keys(u: number, rows: { V }): ...number
+	local last = rows[1]
+	for _, row in rows do
+		if u <= row[1] then
+			local k = smooth((u - last[1]) / math.max(1e-6, row[1] - last[1]))
+			local out = {}
+			for i = 2, #row do
+				out[i - 1] = last[i] + (row[i] - last[i]) * k
+			end
+			return table.unpack(out)
+		end
+		last = row
+	end
+	return table.unpack(last, 2)
+end
+
+-- para onde a ponta da arma vai: tilt (0 = para cima, -90 = para a frente, 180 = para baixo), side (+ = para a esquerda dele) e spin (o giro dela em volta dela)
+local function way(tilt: number, side: number?, spin: number?): V
+	local m = turn({ tilt, 0, 0 })
+	if spin then
+		m = mul(m, turn({ 0, spin, 0 }))
+	end
+	return if side then mul(turn({ 0, side, 0 }), m) else m
+end
+
+-- a mesma arma caída para o lado de fora (graus)
+local function away(out: number, m: V): V
+	return mul(turn({ 0, 0, -out }), m)
+end
+
+local DOWN = { 0.7, -0.8, 0.35 } -- para onde o cotovelo aponta
+
+-- a mão da arma num ponto do mundo. Na arma redonda (Round: a lanterna), que é igual de todo lado, o giro dela em volta dela mesma é o que deixa o punho mais reto:
+-- a mão roda no cabo, como a de gente
+local function wield(b: Body, x: number, y: number, z: number, m: V, pole: V?)
+	hold(b, "Right", x, y, z, pole or DOWN, m, b.tool)
+	for _ = 1, if b.round then 2 else 0 do
+		local arm_ = mul(chest(b), mul(turn(b.pose.RightShoulder), turn(b.pose.RightElbow)))
+		local c = mul(back(turn(b.tool)), mul(back(arm_), m))
+		hold(b, "Right", x, y, z, pole or DOWN, mul(m, turn({ 0, math.deg(math.atan2(c[7] - c[3], c[1] + c[9])), 0 })), b.tool)
+	end
+end
+
+-- a mão da arma indo com o tronco: o ponto e o giro são do boneco em pé
+local function wear(b: Body, x: number, y: number, z: number, m: V, pole: V?)
+	local r, o = chest(b)
+	local p = on(r, { x, y, z })
+	wield(b, p[1] + o[1], p[2] + o[2], p[3] + o[3], mul(r, m), pole)
+end
+
+-- a mão vai com o tronco, mas a arma fica virada para o mesmo lado do mundo, por mais que ele se dobre
+local function bear(b: Body, x: number, y: number, z: number, m: V, pole: V?)
+	local r, o = chest(b)
+	local p = on(r, { x, y, z })
+	wield(b, p[1] + o[1], p[2] + o[2], p[3] + o[3], m, pole)
+end
+
+---------------------------------------------------------------------
+-- o que os cinco fazem do mesmo modo, cada um com os seus números
+---------------------------------------------------------------------
+
+--[[ O golpe: Rows = o que muda em cada instante (T, em segundos; o que falta fica como estava antes):
+	Hand = a mão da arma (mundo); Way = para onde a arma aponta (tilt, side, spin); Pole = para onde o cotovelo aponta; Waist, Neck, Root = como na pose; Left = a outra
+	mão (vai com o tronco) ou, com Both, as duas na arma (a tantos studs uma da outra); Feet = { x e z do pé direito, x e z do esquerdo }; Up = quanto os pés saem do chão.
+	A primeira linha já é a arma lá atrás e a segunda é ela na pessoa. ]]
+local FIELDS = { "Hand", "Way", "Pole", "Waist", "Neck", "Root", "Left", "Feet", "Up" }
+local BLOW = 0.5
+local function blow(g: any): Fn
+	local rows, last = {}, {} :: any
+	for i, row in g.Rows do
+		local full: any = { T = row.T }
+		for _, name in FIELDS do
+			full[name] = row[name] or last[name] or DOWN -- (só o cotovelo pode faltar)
+		end
+		rows[i], last = full, full
+	end
+	return function(b: Body, u: number)
+		local function now(name: string): V
+			local points = {}
+			for i, row in rows do
+				points[i] = { row.T, table.unpack(row[name]) }
+			end
+			return { keys(u * BLOW, points) }
+		end
+		local h, w, f, up = now("Hand"), now("Way"), now("Feet"), now("Up")[1]
+		b.pose.Root, b.pose.Waist, b.pose.Neck = now("Root"), now("Waist"), now("Neck")
+		b.pose.Root[5] += up / b.tall
+		foot(b, "Right", f[1], up, f[2], -34 * math.min(1, up * 3), 10)
+		foot(b, "Left", -f[3], up, f[4], -34 * math.min(1, up * 3), 10)
+		local m = way(w[1], w[2], w[3])
+		wield(b, h[1], h[2], h[3], m, now("Pole"))
+		if g.Both then
+			local d = on(m, { 0, g.Both, 0 })
+			hand(b, "Left", -h[1] - d[1], h[2] + d[2], h[3] + d[3], { 1, -0.5, 0.2 })
+		else
+			local l = now("Left")
+			touch(b, "Left", l[1], l[2], l[3], { 1, -0.6, 0.4 })
+		end
+	end
+end
+-- quando se tira cada quadro do golpe: juntinhos na pancada
+local BEATS: V = { 0, 0.08, 0.16, 0.21, 0.26, 0.33, 0.4, 0.48, 0.56, 0.66, 0.77, 0.88, 1 }
+
+--[[ Levou uma: dobra, vira a cara e o braço voa. g: Back = quanto vai para trás (graus), Fold = quanto a barriga dobra, Turn = para que lado a cara vira, Low = quanto
+	abaixa, Face = a mão livre vai na cara (altura e z dela, no boneco em pé), Weapon(b, k) = a arma ]]
+local function flinch(g: any): Fn
+	return function(b: Body, u: number)
+		local k = track(u, { { 0, 0.45 }, { 0.18, 1 }, { 0.5, 0.82 }, { 1, 0 } })
+		b.pose.Root = { g.Back * k, 12 * k * g.Turn, -5 * k * g.Turn, 0, -g.Low * k - 0.03, 0.12 * k }
+		b.pose.Waist = { -g.Fold * k - 3 * (1 - k), 14 * k * g.Turn, 6 * k * g.Turn }
+		b.pose.Neck = { -8 * k, 30 * k * g.Turn, 15 * k * g.Turn }
+		foot(b, "Right", 0.42 * b.wide, 0, -b.toe + 0.34 * k, -22 * k, 12)
+		foot(b, "Left", -0.42 * b.wide - 0.06 * k, 0, -b.toe - 0.1 * k, 0, 12)
+		head(b, "Left", (g.Side or 0.75) - 0.5 * k, g.Face[1] - 1.2 * (1 - k), g.Face[2] - 0.12, { 1, -0.6, 0 }, { 0, 0, 16 })
+		g.Weapon(b, k)
+	end
+end
+
+-- levanta e se limpa: Up = o ritmo dele; UpTime = a parte do clipe em que ele levanta; Clean(b, q) = o que faz em pé (q de 0 a 1), por cima do corpo parado
+local function rise(style: Style): Fn
+	local up, long = Rig.getUp(style.Sit, style.Up, style.UpHop), style.UpTime or 0.6
+	return function(b: Body, u: number)
+		up(b, math.min(1, u / long))
+		local k = during(u, long - 0.06, 1.02, 0.12) * (1 - smooth((u - 0.94) / 0.06))
+		if k > 0 then
+			local free = b.pose
+			b.pose = table.clone(free)
+			style.Clean(b, math.clamp((u - long) / (1 - long), 0, 1))
+			local clean = b.pose
+			b.pose = free
+			blend(b, clean, k)
+		end
+		style.Steady(b, u, "Up")
+	end
+end
+
+-- entra pela porta da rua: a tela leva o corpo DEEP studs para dentro em INSIDE s, freando, e os pés dão os três passos sem patinar. Depois ficam no chão, lado a lado
+local DEEP, INSIDE, ARRIVE = 3.7, 0.42, 0.9
+local STEPS = { -- { o pé, e de onde a onde ele vai: quando sai, quando pisa, de onde, até onde (studs desde a porta) }
+	{ "Right", { 0, 0.1, -0.7, 2.25 }, { 0.24, 0.42, 2.25, 3.7 } },
+	{ "Left", { 0.1, 0.25, 0.75, 3.7 } },
+}
+local function enter(b: Body, t: number, out: number, lift: number)
+	local left = math.max(0, 1 - t / INSIDE)
+	local gone = DEEP * (1 - left * left)
+	for _, row in STEPS do
+		local side, at, y, k = row[1] :: any, (row[2] :: any)[3], 0, 0
+		for i = 2, #row do
+			local s = row[i] :: any
+			local q = math.clamp((t - s[1]) / (s[2] - s[1]), 0, 1)
+			if q > 0 then
+				at, y, k = mix(s[3], s[4], smooth(q)), lift * math.sin(math.pi * q), q
+			end
+		end
+		local ahead = at - gone
+		foot(b, side, (if side == "Right" then 1 else -1) * 0.42 * b.wide, y, -b.toe - ahead, math.clamp(34 * ahead, -34, 14) - 16 * math.sin(math.pi * k), out)
+	end
+end
+
+---------------------------------------------------------------------
+-- cada um do seu jeito
+---------------------------------------------------------------------
+
+local STYLES: { [string]: Style } = {}
+KeeperClips.Styles = STYLES
+
+-- SEU ZÉ: baixinho, de pança, e com sono. Ombro a 2,75 e o meio da cabeça a 3,84 do chão; a pança chega a 1 na frente dele; a lanterna tem 1,1 da mão até a boca
+STYLES.Ze = {
+	Round = true,
+	Times = { Idle = 4.8 },
+	Counts = { Idle = 84 },
+	Sit = {
+		Root = { 10, 0, 0, 0, -1.48, 0.3 }, Waist = { 4, 0, 0 }, R = { 0.66, 0.06, -1.55, 34, 20 }, L = { 0.74, 0.06, -1.46, 40, 26 }, Hands = { 1.3, 0.42, 0.42 },
+		Hold = function(b: Body, a: number, c: number) -- a lanterna de pé no chão, do lado dele; a outra mão procura o quepe
+			wield(b, 1.42, 0.86, -0.5, away(16 + 4 * a, way(-10, 0, 0)), { 1, 0.3, 0.6 })
+			head(b, "Left", 0.42, 4.62 + 0.04 * c, -0.12, { 1, 0.3, -0.2 }, { 0, 0, 34 })
+		end,
+	},
+	Steady = function() end,
+	-- dorme em pé, o queixo no peito e a mão na pança que sobe e desce a cada ronco; vai tombando, tombando... quase cai, se segura, olha em volta e dorme de novo
+	Idle = function(b: Body, u: number)
+		local t = 4.8 * u
+		local snore = hill(t, 0.7, 1.05, 1.12, 1.5) + hill(t, 1.5, 1.85, 1.92, 2.3) + hill(t, 2.3, 2.65, 2.72, 3.1)
+		local tip = track(t, { { 0, 0 }, { 0.5, 0 }, { 2.7, 0.35 }, { 3.5, 1 }, { 3.66, -0.3 }, { 3.9, 0 }, { 4.8, 0 } })
+		local woke = hill(t, 3.5, 3.66, 3.9, 4.45)
+		local look = track(t, { { 3.6, 0 }, { 3.72, 30 }, { 3.86, 30 }, { 4, -22 }, { 4.12, -22 }, { 4.4, 0 } })
+		local sway = math.sin(TAU * u) * (1 - math.abs(tip))
+		b.pose.Root = { -3 - 3 * tip + 3 * woke, 0, 2.6 * sway + 11 * tip, -0.06 * tip, -0.04 - 0.03 * math.abs(tip) + 0.03 * woke, 0 }
+		b.pose.Waist = { -9 - 4 * tip + 5 * snore + 12 * woke, 0, 1.6 * sway + 5 * tip }
+		b.pose.Neck = { -30 + 5 * snore - 4 * tip + 38 * woke, 5 * sway + look, 7 * sway + 12 * tip }
+		-- o pé que o segura
+		local save = hill(t, 3.5, 3.62, 4.2, 4.5)
+		local lift = 0.2 * (hop(t, 3.56, 0.07) + hop(t, 4.35, 0.12))
+		foot(b, "Right", 0.42 * b.wide, 0, -b.toe + 0.04, -5 * tip, 12)
+		foot(b, "Left", -0.42 * b.wide - 0.3 * save, lift, -b.toe - 0.12 * save, -60 * lift, 12 + 8 * save)
+		-- a lanterna vai caindo para o chão; no susto, aponta para a porta
+		local x, y, z, tilt = mix(1.06, 1.28, woke), mix(1.52, 2.3, woke), mix(-0.34, -0.62, woke), mix(-116 - 16 * tip, -82, woke)
+		bear(b, x, y - 0.05 * tip, z, way(tilt, 4 * sway - 26 * (look / 30) * woke, 0), { 1, -0.6, 0.5 })
+		local rest = 1 - woke
+		touch(b, "Left", mix(1.5, 0.3, rest), mix(2.7, 2.04 + 0.06 * snore, rest), mix(-0.3, -1.12 - 0.05 * snore, rest), { 1, -0.35, 0.35 }, { 0, 0, 30 * rest })
+	end,
+	-- o passeio de quem ainda não acordou: arrasta o sapato, a pança na frente, e a lanterna varre o chão
+	Walk = {
+		Loops = 2, Step = 1.12, Duty = 0.46, Lift = 0.13, Land = 9, Off = -24, Air = -10, Out = 18, Track = 1.08, High = -0.05, Bounce = 0.045, Lean = 5, Head = -13, Nod = 5, Look = 24, Sway = 7, Side = 0.07, Twist = 8,
+		Arms = function(b: Body, _: number, m: number, c: number, look: number)
+			bear(b, 1.24, 1.6 + 0.04 * m, -0.34 - 0.1 * c, way(-108 - 4 * m, 34 * look, 0), { 1, -0.3, 0.8 })
+			arm(b, "Left", { 4 + 24 * c, 26, 22 }, { 0, 0, -14 })
+		end,
+	},
+	-- corre segurando a calça, que o cinto não segura: passinho curto, a pança pula e a lanterna vai na frente
+	Run = {
+		Loops = 4, Step = 1.46, Duty = 0.22, Lift = 0.52, Land = 8, Off = -40, Air = -40, Out = 14, Track = 1.1, High = -0.08, Bounce = 0.13, Lean = 5, Head = 3, Nod = 7, Look = 10, Sway = 10, Side = 0.1, Twist = 9, Pump = -7,
+		Arms = function(b: Body, _: number, m: number, c: number)
+			bear(b, 1.26 + 0.08 * c, 1.9 + 0.12 * m, -0.78 - 0.16 * c, way(-82 - 9 * m, 8 * c, 0), { 1, -0.4, 0.8 })
+			touch(b, "Left", 1.0, 1.86, 0.2, { 1, 0.1, 0.9 }, { 0, 0, 24 })
+		end,
+	},
+	-- estava no meio de um sonho: pula de braço e perna abertos, a lanterna no céu, cai agachado e joga a luz na cara do ladrão
+	Alert = function(b: Body, u: number)
+		local up, down = hop(u, 0.26, 0.24), hop(u, 0.52, 0.1)
+		local aimed = smooth((u - 0.5) / 0.2)
+		local wild = math.sin(7 * TAU * u) * up
+		local from = 1 - smooth(u / 0.16) -- ainda com o queixo no peito
+		b.pose.Root = { 6 * up, 0, 6 * wild, 0, 0.6 * up - 0.14 * down - 0.08 * aimed - 0.03, 0 }
+		b.pose.Waist = { -10 * from + 18 * up - 14 * aimed, -10 * aimed, 0 }
+		b.pose.Neck = { -30 * from + 16 * up + 10 * aimed, 12 * wild + 10 * aimed, 8 * wild }
+		foot(b, "Right", mix(0.44, 0.95, up) * b.wide, 0.62 * up * b.tall, -b.toe + 0.1 * up + 0.24 * aimed, -30 * up, 14 + 16 * up)
+		foot(b, "Left", -mix(0.44, 0.95, up) * b.wide, 0.62 * up * b.tall, -b.toe - 0.1 * up - 0.2 * aimed, -30 * up, 14 + 16 * up)
+		local x, y, z, tilt, out = keys(u, { { 0, 1.1, 1.6, -0.4, -112, 0 }, { 0.24, 1.72, 3.5, -0.2, -8, 46 }, { 0.44, 1.5, 2.9, -0.6, -40, 24 }, { 0.68, 1.12, 2.24, -1.04, -78, 0 }, { 1, 1.12, 2.2, -1.02, -78, 0 } })
+		bear(b, x, y, z, away(out, way(tilt, 0, 0)), { 1, -0.5, 0.4 })
+		local lx, ly, lz = keys(u, { { 0, 0.5, 2.1, -1.1 }, { 0.24, 1.7, 3.4, -0.2 }, { 0.46, 1.6, 2.9, -0.4 }, { 0.7, 1.3, 2.0, -0.5 }, { 1, 1.3, 2.0, -0.5 } })
+		touch(b, "Left", lx, ly, lz, { 1, -0.4, 0.4 })
+	end,
+	-- a porretada de lanterna: do alto da cabeça até o joelho
+	SwingA = { Rows = {
+		{ T = 0, Hand = { 1.62, 3.6, 0.2 }, Way = { 34, -30, 0 }, Waist = { 14, -14, 0 }, Neck = { -4, 10, 0 }, Root = { 4, -6, 0, 0, 0.02, 0.08 }, Left = { 1.3, 2.6, -0.6 }, Feet = { 0.5, -0.4, 0.48, -1.1 }, Up = { 0.1 } },
+		{ T = 0.08, Hand = { 0.5, 2.8, -1.75 }, Way = { -62, 6, 0 }, Waist = { -14, 10, 0 }, Neck = { 4, -6, 0 }, Root = { -4, 6, 0, 0, -0.1, -0.16 }, Left = { 1.4, 2.2, 0.1 }, Up = { 0 } },
+		{ T = 0.14, Hand = { 0.4, 1.8, -1.85 }, Way = { -88, 10, 0 }, Waist = { -30, 16, 0 }, Neck = { 12, -10, 0 }, Root = { -6, 8, 0, 0, -0.2, -0.18 } },
+		{ T = 0.22, Hand = { 0.36, 1.2, -1.72 }, Way = { -100, 12, 0 }, Waist = { -36, 18, 0 }, Neck = { 16, -12, 0 }, Root = { -6, 8, 0, 0, -0.24, -0.16 } },
+		{ T = 0.36, Hand = { 0.9, 1.4, -1.15 }, Way = { -90, 4, 0 }, Pole = { 0.8, -0.6, 0.6 }, Waist = { -14, 4, 0 }, Neck = { 6, -2, 0 }, Root = { 0, 0, 0, 0, -0.1, 0 } },
+		{ T = 0.5, Hand = { 1.24, 1.6, -0.5 }, Way = { -88, 0, 0 }, Pole = { 1, -0.3, 0.8 }, Waist = { -4, 0, 0 }, Neck = { 0, 0, 0 }, Root = { 0, 0, 0, 0, -0.04, 0 }, Left = { 1.15, 1.8, -0.3 }, Feet = { 0.48, -0.74, 0.48, -0.8 } },
+	} },
+	-- a de lado: roda a pança junto, e quase vai embora com ela
+	SwingB = { Rows = {
+		{ T = 0, Hand = { 1.8, 2.7, 0.3 }, Way = { -50, -110, 0 }, Pole = { -0.2, -0.6, 0.8 }, Waist = { 0, -44, 0 }, Neck = { 0, 36, 0 }, Root = { 0, -14, 0, 0.04, -0.06, 0.06 }, Left = { 0.9, 2.7, -0.95 }, Feet = { 0.52, -0.3, 0.5, -1.0 }, Up = { 0 } },
+		{ T = 0.08, Hand = { 0.8, 2.5, -1.68 }, Way = { -78, 16, 0 }, Pole = { 0.6, -0.7, 0.4 }, Waist = { -8, 14, 0 }, Neck = { 0, -10, 0 }, Root = { -2, 10, 0, 0, -0.1, -0.12 }, Left = { 1.3, 2.7, -0.2 } },
+		{ T = 0.14, Hand = { -0.3, 2.5, -1.78 }, Way = { -80, 60, 0 }, Pole = { 0.7, -0.5, 0.2 }, Waist = { -8, 46, 4 }, Neck = { 0, -30, 0 }, Root = { -2, 22, 4, 0, -0.1, -0.1 } },
+		{ T = 0.23, Hand = { -1.2, 2.7, -1.2 }, Way = { -70, 96, 0 }, Waist = { -4, 56, 8 }, Neck = { 0, -44, -4 }, Root = { 0, 30, 7, -0.05, -0.06, 0 }, Left = { 1.5, 2.9, 0.4 }, Feet = { 0.4, -0.75, 0.5, -0.84 } },
+		{ T = 0.36, Hand = { 0.6, 1.7, -1.3 }, Way = { -86, 26, 0 }, Pole = { 1, -0.4, 0.5 }, Waist = { -4, 22, 0 }, Neck = { 0, -16, 0 }, Root = { 0, 10, 0, 0, -0.06, 0 } },
+		{ T = 0.5, Hand = { 1.24, 1.6, -0.5 }, Way = { -88, 0, 0 }, Pole = { 1, -0.3, 0.8 }, Waist = { -4, 0, 0 }, Neck = { 0, 0, 0 }, Root = { 0, 0, 0, 0, -0.04, 0 }, Left = { 1.15, 1.8, -0.3 }, Feet = { 0.48, -0.74, 0.48, -0.8 } },
+	} },
+	Hit = { Back = 12, Fold = 22, Turn = 1, Low = 0.14, Side = 0.85, Face = { 3.7, -1.0 }, Weapon = function(b: Body, k: number)
+		wear(b, 1.24 + 0.4 * k, 1.8 + 1.0 * k, -0.6 + 0.1 * k, away(30 * k, way(-88 + 64 * k, -20 * k, 0)))
+	end },
+	-- balança na pança: uma, duas, e na terceira vai
+	Up = { { 0, 0 }, { 0.14, 0.12 }, { 0.27, 0 }, { 0.44, 0.22 }, { 0.54, 0.09 }, { 0.88, 1 } },
+	UpHop = 0.06, UpTime = 0.68,
+	-- puxa a calça para cima
+	Clean = function(b: Body, q: number)
+		local pull = hop(q, 0.3, 0.26) + hop(q, 0.78, 0.22)
+		b.pose.Root = { 0, 0, 0, 0, -0.03 + 0.05 * pull, 0 }
+		b.pose.Waist, b.pose.Neck = { 6 * pull, 0, 0 }, { -10 + 8 * pull, 0, 0 }
+		touch(b, "Left", 0.98, 1.72 + 0.26 * pull, -0.46, { 1, 0.2, 0.5 }, { 0, 0, 20 })
+	end,
+	-- a idade: uma mão nas costas, a lanterna de bengala na coxa, e a língua de fora
+	Tired = function(b: Body, u: number)
+		local p, w = math.sin(2 * TAU * u), math.sin(TAU * u)
+		b.pose.Root = { 0, 0, 2 * w, 0, -0.12 - 0.02 * p, 0.12 }
+		b.pose.Waist = { -26 + 7 * p, 0, 3 * w }
+		b.pose.Neck = { 12 - 11 * p, 6 * w, 6 * w }
+		stand(b, { 0.54 * b.wide, -b.toe * 0.9, 0, 20 })
+		wield(b, 1.12, 1.24 + 0.02 * p, -0.74, way(-124, -10, 0), { 0.6, -0.2, 0.8 })
+		touch(b, "Left", 0.5, 2.0, 0.94, { 1, 0.3, 0.5 }, { 0, 0, 30 })
+	end,
+	-- agora acordou: dobra por cima da pança, joga a luz na cara de quem caiu e faz "tsc, tsc" com ela
+	Gloat = function(b: Body, u: number)
+		local k = during(u, 0, 1.02, 0.14)
+		local tsc = math.sin(5 * TAU * u) * during(u, 0.3, 0.86, 0.08)
+		b.pose.Root = { -3 * k, 0, 0, 0, -0.05 - 0.05 * k, 0.1 * k }
+		b.pose.Waist = { -6 - 20 * k + 1.5 * tsc, 6 * k, 0 }
+		b.pose.Neck = { -4 - 26 * k, -4 * k + 7 * tsc, 6 * k + 4 * tsc }
+		stand(b, { 0.5 * b.wide, -b.toe + 0.1 * k, 0, 16 }, { 0.5 * b.wide, -b.toe - 0.16 * k, 0, 16 })
+		wield(b, mix(1.24, 1.08, k) + 0.1 * tsc, mix(1.6, 1.42, k), mix(-0.5, -1.0, k), way(-88 - 26 * k, 8 * k + 9 * tsc, 0), { 1, -0.3, 0.8 })
+		touch(b, "Left", mix(1.15, 0.92, k), mix(1.8, 1.96, k), mix(-0.3, 0.3, k), { 1, 0.05, 0.8 * k + 0.2 }, { 0, 0, 30 * k })
+	end,
+	-- entra varrendo tudo com a luz; para, puxa a calça e enche o peito
+	Arrive = function(b: Body, u: number)
+		local t = ARRIVE * u
+		local walk = 1 - smooth((t - 0.32) / 0.14)
+		local look = track(u, { { 0, -24 }, { 0.2, -30 }, { 0.42, 26 }, { 0.6, 0 }, { 1, 0 } })
+		local pull = hop(u, 0.66, 0.15) + 0.7 * hop(u, 0.86, 0.13)
+		b.pose.Root = { -8 * walk, 0, 5 * math.sin(TAU * t / 0.24) * walk, 0, -0.04 - 0.08 * walk + 0.05 * pull, 0 }
+		b.pose.Waist = { -10 * walk + 9 * pull, 0.4 * look, 0 }
+		b.pose.Neck = { -4 * walk + 5 * pull - 3 * (1 - walk), 0.8 * look, 0 }
+		enter(b, t, 14, 0.24)
+		bear(b, 1.24, 1.76 + 0.2 * walk, -0.56 - 0.3 * walk, way(-86 - 8 * walk, 0.9 * look, 0), { 1, -0.3, 0.8 })
+		local x, y, z = keys(u, { { 0, 1.35, 2.2, 0.1 }, { 0.36, 1.35, 2.2, -0.5 }, { 0.54, 0.98, 1.72, -0.46 }, { 1, 0.98, 1.72, -0.46 } })
+		touch(b, "Left", x, y + 0.24 * pull, z, { 1, 0, 0.5 }, { 0, 0, 20 * (1 - walk) })
+	end,
+	-- limpa a mão na pança, dá tchau com ela e apaga o assunto: a lanterna no ombro e a mão no cinto
+	Dust = function(b: Body, u: number)
+		local t = 1.7 * u
+		local rub, bye, done = hill(t, 0, 0.12, 0.44, 0.58), hill(t, 0.46, 0.64, 1.16, 1.36), smooth((t - 1.22) / 0.3)
+		local s, flap = math.sin(TAU * 4 * t) * rub, math.sin(TAU * 3.4 * t) * bye
+		b.pose.Root = { 0, 0, 2 * flap, 0, -0.03, 0 }
+		b.pose.Waist = { -4 - 8 * rub + 6 * done, 0, 0 }
+		b.pose.Neck = { -4 - 14 * rub + 8 * bye, 0, 7 * bye - 3 * flap }
+		stand(b, { 0.48 * b.wide, -b.toe, 0, 16 })
+		local x, y, z, tilt = keys(t, { { 0, 1.24, 1.76, -0.56, -86 }, { 1.2, 1.24, 1.76, -0.56, -86 }, { 1.54, 1.16, 2.5, -0.62, 24 }, { 1.7, 1.16, 2.5, -0.62, 24 } })
+		wear(b, x, y, z, away(16 * done, way(tilt, 0, 0)), { 1, -0.8, 0.3 })
+		local lx, ly, lz = keys(t, { { 0, 0.9, 1.9, -0.6 }, { 0.12, 0.42, 2.2, -1.14 }, { 0.44, 0.42, 2.2, -1.14 }, { 0.64, 1.45, 3.6, -0.5 }, { 1.16, 1.45, 3.6, -0.5 }, { 1.5, 1.0, 1.84, -0.44 }, { 1.7, 1.0, 1.84, -0.44 } })
+		touch(b, "Left", lx + 0.24 * s + 0.2 * flap, ly - 0.14 * s, lz, { 1, -0.5, 0.4 }, { 0, 0, 20 * rub - 22 * flap })
+	end,
+	-- o quepe pula na cabeça
+	Hat = {
+		Alert = function(u: number): (number, number)
+			local up = hop(u, 0.38, 0.26)
+			return 0.55 * up, 14 * up
+		end,
+		Run = function(u: number): (number, number)
+			local up = math.abs(math.sin(4 * TAU * u))
+			return 0.07 * up, 0
+		end,
+		Arrive = function(u: number): (number, number)
+			local up = hop(u, 0.3, 0.2)
+			return 0.12 * up, -6 * up
+		end,
+	},
+}
+
+---------------------------------------------------------------------
+-- os clipes
+---------------------------------------------------------------------
+
+local GAITS = { Walk = true, Run = true }
+-- o tempo (s; nos andares, o de uma passada), quantos quadros (nos andares, os do beats), quem ganha, a entrada e a saída (s) e se é laço. O tempo e os quadros de um
+-- clipe podem ser só da pessoa (Times e Counts): o Idle dura uma volta do KeeperActs.Loop
+local PLAN: { [string]: { Length: number, Count: number, Priority: number, In: number, Out: number, Looped: boolean? } } = {
+	Idle = { Length = 5, Count = 80, Priority = IDLE, In = 0.3, Out = 0.25, Looped = true },
+	Walk = { Length = 1, Count = 0, Priority = MOVE, In = 0.2, Out = 0.2, Looped = true },
+	Run = { Length = 1, Count = 0, Priority = MOVE, In = 0.12, Out = 0.2, Looped = true },
+	Alert = { Length = 0.6, Count = 18, Priority = ACT, In = 0.04, Out = 0.15 },
+	SwingA = { Length = BLOW, Count = 0, Priority = ACT, In = 0.03, Out = 0.16 },
+	SwingB = { Length = BLOW, Count = 0, Priority = ACT, In = 0.03, Out = 0.16 },
+	Hit = { Length = 0.35, Count = 8, Priority = HURT, In = 0.03, Out = 0.12 },
+	Up = { Length = 0.9, Count = 22, Priority = HURT, In = 0.08, Out = 0.2 },
+	Tired = { Length = 1.2, Count = 22, Priority = ACT, In = 0.2, Out = 0.2, Looped = true },
+	Gloat = { Length = 1.6, Count = 30, Priority = ACT, In = 0.12, Out = 0.25 },
+	Arrive = { Length = ARRIVE, Count = 28, Priority = ACT, In = 0.03, Out = 0.12 },
+	Dust = { Length = 1.7, Count = 32, Priority = ACT, In = 0.1, Out = 0.2 },
+}
+local FALL, SPIN = Rig.FallTime, 1.6 -- a queda e uma volta da cabeça tonta (s)
+KeeperClips.FallTime = FALL
+KeeperClips.Kinds = { Fall = true } :: { [string]: boolean }
+for kind in PLAN do
+	KeeperClips.Kinds[kind] = true
+end
+
+-- os quadros de um andar: em cada passo, cinco com o pé no chão e três no ar, o último bem na hora de pisar (com menos, o pé que desce depressa passa do chão)
+local function beats(g: Style): V
+	local out = {}
+	for k = 0, 2 * g.Loops - 1 do
+		local free = 0.5 - g.Duty
+		for _, at in { 0, g.Duty / 4, g.Duty / 2, 0.75 * g.Duty, g.Duty, g.Duty + 0.3 * free, g.Duty + 0.6 * free, g.Duty + 0.87 * free } do
+			table.insert(out, (k * 0.5 + at) / g.Loops)
+		end
+	end
+	table.insert(out, 1)
+	return out
+end
+
+function KeeperClips.Name(id: string, kind: string): string
+	return "Cas" .. id .. kind
+end
+
+function KeeperClips.Register(clips: { [string]: any }, look: any)
+	for _, person in look.People do
+		local style = STYLES[person.Id]
+		if not style then
+			continue
+		end
+		local function new(): Body
+			local b = Rig.New(person)
+			b.round = style.Round
+			return b
+		end
+		for kind, p in PLAN do
+			local fn: Fn, times: V?, plan: any = style[kind], nil, table.clone(p)
+			plan.Length = if style.Times then style.Times[kind] or p.Length else p.Length
+			plan.Count = if style.Counts then style.Counts[kind] or p.Count else p.Count
+			if GAITS[kind] then
+				local g = style[kind]
+				fn, times = Rig.gait(g), beats(g)
+				plan.Loops = g.Loops
+			elseif (kind == "SwingA" or kind == "SwingB") and type(style[kind]) == "table" then
+				fn, times = blow(style[kind]), BEATS
+			elseif kind == "Hit" then
+				fn = flinch(style.Hit)
+			elseif kind == "Up" then
+				fn = rise(style)
+			end
+			clips[KeeperClips.Name(person.Id, kind)] = Rig.Lazy(new, plan, fn, times)
+		end
+		-- a queda e uma volta do tonto, onde ele espera
+		local fall, times = Rig.tumble(style.Sit, SPIN), {}
+		for k = 0, 12 do
+			table.insert(times, FALL * k / 12 / (FALL + SPIN))
+		end
+		for k = 1, 14 do
+			table.insert(times, (FALL + SPIN * k / 14) / (FALL + SPIN))
+		end
+		clips[KeeperClips.Name(person.Id, "Fall")] = Rig.Lazy(new, { Length = FALL + SPIN, Count = 0, Priority = HURT, In = 0.05, Out = 0.2 }, function(b: Body, u: number)
+			fall(b, u)
+			style.Steady(b, u * (FALL + SPIN) / FALL, "Fall")
+		end, times, { HoldFrom = FALL + SPIN * 2 / 14, HoldAt = FALL + SPIN })
+	end
+end
+
+function KeeperClips.Rate(person: any, kind: string, speed: number): number
+	local style = STYLES[person.Id]
+	local g = if style and GAITS[kind] then style[kind] else nil
+	return if g then Rig.rate(g, person.Scale[1], speed) else 1
+end
+
+function KeeperClips.Hat(id: string, kind: string, u: number): (number, number)
+	local style = STYLES[id]
+	local jump = if style and style.Hat then style.Hat[kind] else nil
+	if jump then
+		return jump(u)
+	end
+	return 0, 0
+end
+
+return KeeperClips

@@ -3014,6 +3014,11 @@ Config.Models = {
 	Cartaz = 103995202042663,
 	CartazProcurado = 138839683739255,
 	CartuchoRaro = 101734841518379,
+	CasCavaleiro = 0,
+	CasNeide = 0,
+	CasTonhao = 0,
+	CasTrovao = 0,
+	CasZe = 0,
 	Casa1 = 87849829099867,
 	Casa2 = 87914692071629,
 	Casa3 = 105775094121281,
@@ -6122,5 +6127,30 @@ Config.StaffLook = {
 	},
 }
 -- <<< SEGURANÇAS DAS LOJAS PERTO DA PRAÇA -------------------------------------------------------------------------------------------------
+
+-- >>> SEGURANÇAS DA CASA (o corpo de cada um) --------------------------------------------------------------------------------------------
+-- Os cinco que a pessoa compra para tomar conta da casa dela (Config.Guards, de CasaZe a CasaCavaleiro): as mesmas pessoas de sempre, agora no corpo redondo do
+-- povo da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/SegurancasCasa.py); o jeito de cada um se mexer é o
+-- Shared/KeeperClips. Vida, dano e velocidade continuam no Config.Guards, e a mania de cada um tem os tempos do Shared/KeeperActs.
+--   Eyes, Wink, Scream   como nos ladrões rivais: os olhos do modelo, o olho fechado da pancada e a boca que abre no grito
+--   Calm, Angry   a sobrancelha de sempre e a de bravo: aparece uma ou a outra
+--   Hat    o que voa da cabeça no nocaute (tem cabeça por baixo)
+--   Tool   onde fica o cabo do que ele tem na mão direita (no boneco em pé) e o giro, em graus. Swing = o som do golpe
+Config.KeeperLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- o porteiro dorminhoco: o quepe torto, o bigodão branco, a pança que abriu a camisa, o molho de chaves e a lanternona (que ele usa de porrete)
+			Id = "Ze", Kind = "CasaZe", Name = "Seu Zé", Model = "CasZe", Scale = { 0.88, 1.15 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadQuepe", "HeadPala", "HeadCordao" },
+			Colors = { Skin = { 217, 160, 116 }, Shirt = { 140, 196, 242 }, Pants = { 51, 68, 127 }, Shoes = { 112, 66, 48 }, Sole = { 62, 42, 40 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.1 },
+		},
+	},
+}
+-- <<< SEGURANÇAS DA CASA -------------------------------------------------------------------------------------------------------------------
 
 return Config
