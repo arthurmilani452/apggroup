@@ -435,6 +435,19 @@ return function(t)
 		-- a mania: ele bafora bem em cima da pedra, e a mão da flanela não sai de cima dela enquanto esfrega
 		local mouth, stone = skull(person, at(person, "Idle", 1.36), 0, -0.6, -0.9), held(person, at(person, "Idle", 1.36), 3)[1]
 		t.check(math.sqrt((mouth[1] - stone[1]) ^ 2 + (mouth[2] - stone[2]) ^ 2 + (mouth[3] - stone[3]) ^ 2) < 1.1, "Joalheria: ele bafora longe da pedra")
+		-- a nuvenzinha do bafo nasce no meio da mão que espera ao lado da pedra: perto da boca e acima da bandeja (a da outra mão ficaria escondida embaixo dela)
+		for _, row in person.Beats do
+			if row.Puff then
+				local body = at(person, row.Kind, row.At)
+				local from = point(body[row.Puff], { (if row.Puff == "RightHand" then 1 else -1) * person.Scale[2], 1.65 * person.Scale[1], 0 })
+				local lips, rim = skull(person, body, 0, -0.6, -0.9), -math.huge
+				for _, p in held(person, body, 1) do
+					rim = math.max(rim, p[2])
+				end
+				local gap = math.sqrt((from[1] - lips[1]) ^ 2 + (from[2] - lips[2]) ^ 2 + (from[3] - lips[3]) ^ 2)
+				t.check(gap < 1.25 and from[2] > rim, ("Joalheria: a nuvenzinha do bafo sai a %.1f da boca, %.1f acima da bandeja"):format(gap, from[2] - rim))
+			end
+		end
 		local walked, last = 0, nil :: V?
 		for i = 0, 60 do
 			local body = at(person, "Idle", 1.8 + 1.65 * i / 60)

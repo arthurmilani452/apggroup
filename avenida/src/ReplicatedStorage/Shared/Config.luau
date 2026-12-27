@@ -6053,8 +6053,9 @@ Config.VendorLook = {
 				{ Label = "HandRFlanela", Kind = "Idle", From = 0, To = 4.0 }, { Label = "HandRFlanela", Kind = "Idle", From = 7.35, To = 9 }, { Label = "HandRFlanela", Kind = "Greet", From = 0, To = 9 }, { Label = "HandRFlanela", Kind = "Rise", From = 0.52, To = 9 },
 				{ Label = "HandLBrilho", Kind = "Idle", From = 4.2, To = 4.4, Grow = true }, { Label = "HandLBrilho", Kind = "Idle", From = 4.4, To = 4.75 },
 			},
-			Beats = { -- o bafo na pedra e o tlim do brilho; o glup do diamante e a bandeja batendo na cabeça; e, na volta, o croassã que pula e o diamante cuspido
-				{ Kind = "Idle", At = 1.14, Sound = "Throw", Volume = 0.1, Speed = 0.6 }, { Kind = "Idle", At = 1.3, Puff = "LeftHand", Color = { 235, 248, 255 } },
+			Beats = { -- o bafo na pedra (a nuvenzinha sai da mão que espera ao lado dela: a outra está embaixo da bandeja) e o tlim do brilho; o glup do
+				-- diamante e a bandeja batendo na cabeça; e, na volta, o croassã que pula e o diamante cuspido
+				{ Kind = "Idle", At = 1.14, Sound = "Throw", Volume = 0.1, Speed = 0.6 }, { Kind = "Idle", At = 1.3, Puff = "RightHand", Color = { 235, 248, 255 } },
 				{ Kind = "Idle", At = 4.22, Sound = "UiTab", Volume = 0.16, Speed = 1.9 }, { Kind = "Scare", At = 0.19, Sound = "Hit_Pistola", Volume = 0.22, Speed = 0.55 },
 				{ Kind = "Scare", At = 0.35, Sound = "Hit_TacoAluminio", Volume = 0.14, Speed = 0.9 }, { Kind = "Rise", At = 0.3, Sound = "Boing", Volume = 0.1, Speed = 1.7 },
 				{ Kind = "Rise", At = 0.48, Sound = "Hit_Pistola", Volume = 0.2, Speed = 1.25 },

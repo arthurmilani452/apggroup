@@ -536,8 +536,9 @@ local QUILATE = {
 	-- a bandeja: no descanso, junto do peito para o bafo e a flanela, no alto contra a luz, aberta na reverência e virada na boca
 	Tray = tray({ -1.43, 4.0, -1.6, 0, 0, 85, 0.44, -0.74, 0.51 }), Near = tray({ -0.85, 3.35, -1.7, 0, 0, 90, -0.44, -0.74, 0.51 }), High = tray({ -1.8, 4.7, -1.6, 0, 0, 90, 0.85, -0.34, 0.3 }),
 	Aside = tray({ -2.03, 4.9, -1.22, 0, 0, 120, 0.81, 0.16, 0.57 }), Drink = tray({ -0.42, 4.88, -1.58, 48, 0, 70, 0.8, -0.5, -0.2 }), Spit = tray({ -0.75, 4.35, -1.8, 0, 0, 80, 0.8, -0.5, -0.2 }),
-	-- a flanela: na cintura, nas costas, em cima do diamante e na frente dele, no peito, varrendo e aberta
+	-- a flanela: na cintura, nas costas, pronta ao lado do diamante enquanto ele bafora, em cima dele e na frente, no peito, varrendo e aberta
 	Hip = { 1.4, 3.15, -0.4, 0, -0.6, -0.8, -1, 0, 0, 0.8, 0.1, 0.6 }, Back = { 0.75, 3.1, 0.95, -0.7, -0.5, 0.5, 0, 0.3, -1, 0.9, 0, 0.45 },
+	Ready = { 0.62, 4.3, -1.7, -0.42, -0.58, -0.7, -0.8, -0.1, 0.6, 0.97, 0.15, 0.1 },
 	Top = { -0.2, 4.98, -1.58, -0.84, 0.22, -0.5, -0.25, -0.97, 0, 0.78, -0.31, 0.54 }, Front = { 0.02, 4.72, -1.9, -0.5, 0.46, -0.73, -0.77, -0.6, 0.15, 0.2, -0.95, 0.2 },
 	Heart = { 0.25, 4.0, -1.35, -0.98, -0.17, 0.05, 0, 0.3, 1, 0.98, 0.2, 0 }, Sweep = { 1.2, 3.1, -1.9, 0, -0.45, -0.9, -1, 0, 0.1, 0.9, 0.3, 0 }, Open = { 1.7, 2.5, -1.4, 0.37, -0.92, -0.11, 0.2, 0.2, -1, 0.49, 0.66, -0.57 },
 	-- a mão livre: na ponta do bigode, no monóculo e tapando a boca (a partir do meio da cabeça), e para o alto
@@ -571,10 +572,11 @@ function quilate.Idle(b: Body, u: number)
 	}))
 	stand(b, { 0.4 * b.wide, -b.toe, 0, 14 })
 	lay(b, "Left", plus(mix(mix(QUILATE.Tray, QUILATE.Near, near), QUILATE.High, high), { [2] = 0.05 * ring + 0.1 * flash, [3] = -0.17 * math.min(0, puff), [7] = 0.07 * ring + 0.1 * side, [9] = 0.06 * lap }))
-	local cloth = glide(t, { { 2.3, QUILATE.Top }, { 2.52, QUILATE.Front }, { 3.06, QUILATE.Front }, { 3.28, QUILATE.Top } }) -- (volta por onde foi: o giro do ombro também desfaz)
+	-- espera ao lado da pedra e aí esfrega (volta por onde foi: o giro do ombro também desfaz)
+	local cloth = glide(t, { { 1.55, QUILATE.Ready }, { 1.8, QUILATE.Top }, { 2.3, QUILATE.Top }, { 2.52, QUILATE.Front }, { 3.06, QUILATE.Front }, { 3.28, QUILATE.Top } })
 	local across = Rig.cross({ cloth[4], cloth[5], cloth[6] }, { cloth[7], cloth[8], cloth[9] })
 	cloth = plus(cloth, { [1] = 0.2 * (ring * cloth[4] + lap * across[1]), [2] = 0.2 * (ring * cloth[5] + lap * across[2]), [3] = 0.2 * (ring * cloth[6] + lap * across[3]) })
-	local hand = mix(QUILATE.Hip, cloth, during(t, 1.5, 3.78, 0.28))
+	local hand = mix(QUILATE.Hip, cloth, during(t, 0.98, 3.78, 0.28))
 	hand = arc(hand, QUILATE.Round, QUILATE.Back, during(t, 3.68, 7.78, 0.36))
 	local own = onHead(b, "Right", plus(QUILATE.Curl, { [1] = 0.07 * math.sin(TAU * 1.6 * t), [2] = 0.07 * math.cos(TAU * 1.6 * t), [4] = 0.25 * math.sin(TAU * 1.6 * t) }))
 	lay(b, "Right", arc(hand, QUILATE.Twirl, own, curl))
@@ -643,7 +645,7 @@ local TIMES: { [string]: V } = {
 	Quiosque = clock(8, 0.125, { { 1.0375, 2.1625, 0.0625 }, { 4.2875, 4.9125, 0.0625 }, { 5.45, 5.95, 0.0625 }, { 6.35, 7.6, 0.0834 } }),
 	Posto = clock(8, 0.125, { { 0, 0.75, 0.0834 }, { 4.0, 5.55, 0.0705 }, { 5.7, 7.2, 0.075 }, { 7.25, 8, 0.0834 } }),
 	Eletronicos = clock(8, 0.12, { { 0, 1.1, 0.11 }, { 1.4, 2.1, 0.1 }, { 2.1, 4.1, 0.077 }, { 5.4, 6.8, 0.085 }, { 6.8, 7.4, 0.05 } }),
-	Joalheria = clock(8, 0.13, { { 1.5, 1.8, 0.05 }, { 1.8, 3.5, 0.055 }, { 3.5, 3.8, 0.05 } }),
+	Joalheria = clock(8, 0.13, { { 0.98, 1.3, 0.08 }, { 1.5, 1.8, 0.075 }, { 1.8, 3.5, 0.055 }, { 3.5, 3.8, 0.05 } }),
 }
 
 -- para onde a pessoa fica virada, quando não é direto para a rua (graus, + = para a esquerda dela): o Monsieur Quilate, ao lado do balcão, recebe quem vem pelo
