@@ -15,7 +15,7 @@ return function(t)
 	local function World(saved: string?): any
 		local kit = luau.load(t.readFile("avenida/tools/preview/telacao.luau"), { debugName = "telacao" })()
 		local Instance, signal = kit.Instance, kit.signal
-		local w: any = { warns = {}, toasts = {}, told = {}, beat = signal(), out = signal(), back = signal(), menu = { MenuIsOpen = false } }
+		local w: any = { warns = {}, toasts = {}, told = {}, beat = signal(), out = signal(), back = signal(), menu = { MenuIsOpen = false }, now = 1000, later = {} }
 		local me, body = Instance.new("Player"), Instance.new("Model")
 		local root = Instance.new("Part")
 		root.Name, root.Parent = "HumanoidRootPart", body
@@ -25,7 +25,15 @@ return function(t)
 		if saved then
 			me:SetAttribute("GfxSaved", saved)
 		end
-		local remote = { FireServer = function(_, key, level, hand) table.insert(w.told, { key, level, hand }) end }
+		-- o servidor de verdade joga fora o recado que chega antes de 1 / G.Rate segundos do último (Game/RateLimit)
+		local remote = { FireServer = function(_, key, level, hand)
+			if w.now - (w.heard or 0) < 1 / G.Rate then
+				w.lost = true
+				return
+			end
+			w.heard = w.now
+			table.insert(w.told, { key, level, hand })
+		end }
 		local remotes = { FindFirstChild = function(_, name) return if name == "Gfx" then remote else nil end }
 		local env = setmetatable({
 			script = { Parent = { WaitForChild = function(_, k) return k end } },
@@ -41,7 +49,12 @@ return function(t)
 			end },
 			Enum = roblox.Enum, Vector2 = roblox.Vector2,
 			warn = function(...) table.insert(w.warns, table.concat({ ... } :: any, " ")) end,
-			task = { spawn = function(f, ...) f(...) end, wait = function() error("ninguém espera aqui") end },
+			task = {
+				spawn = function(f, ...) f(...) end,
+				wait = function() error("ninguém espera aqui") end,
+				delay = function(seconds, f) table.insert(w.later, { at = w.now + seconds, go = f }) end,
+			},
+			os = { clock = function() return w.now end },
 			require = function(name: string): any
 				return if name == "PanelKit" then { Toast = function(key, kind) table.insert(w.toasts, key .. ":" .. tostring(kind)) end } else t.require(SHARED .. name)
 			end,
@@ -50,7 +63,13 @@ return function(t)
 		-- joga `seconds` segundos a `fps` quadros por segundo
 		function w.play(seconds: number, fps: number)
 			for _ = 1, math.ceil(seconds * fps) do
+				w.now += 1 / fps
 				w.beat:Fire(1 / fps)
+				for k = #w.later, 1, -1 do
+					if w.later[k].at <= w.now then
+						table.remove(w.later, k).go()
+					end
+				end
 			end
 		end
 		function w.level(): number
@@ -121,6 +140,7 @@ return function(t)
 	w.play(LONG, 20)
 	w.me:SetAttribute("LowGfx", false)
 	t.check(w.level() == 0 and w.me:GetAttribute("LowGfxAuto") == nil and w.me:GetAttribute("LowGfxMore") == nil, "desligou nos Ajustes: tudo volta ao normal")
+	w.play(3, 6)
 	t.check(#w.told == 2 and w.told[2][2] == 0 and w.told[2][3] == true, "e fica guardado que foi a pessoa")
 	w.play(300, 6)
 	t.check(w.level() == 0 and #w.told == 2 and #w.toasts == 1, "o automático não insiste, por pior que esteja")
@@ -130,7 +150,27 @@ return function(t)
 	w.play(G.Rest + 11, 10)
 	t.check(w.level() == 2 and #w.toasts == 1 and w.told[4][2] == 2 and w.told[4][3] == false, "e o segundo degrau chega sem aviso")
 	w.me:SetAttribute("LowGfx", false)
-	t.check(w.level() == 0 and w.me:GetAttribute("LowGfxMore") == nil and w.told[5][2] == 0, "desligar tira os dois")
+	t.check(w.level() == 0 and w.me:GetAttribute("LowGfxMore") == nil, "desligar tira os dois")
+	w.play(5, 60)
+	t.check(#w.told == 5 and w.told[5][2] == 0 and w.told[5][3] == true, "e o servidor fica sabendo")
+	-- ligou, desligou, ligou, desligou: o servidor só ouve um recado a cada 2 s, e o que fica guardado é a última escolha
+	w = World()
+	for _, on in { true, false, true, false } do
+		w.me:SetAttribute("LowGfx", on)
+		w.play(0.3, 60)
+	end
+	t.check(#w.told == 1 and w.told[1][2] == 1, "a primeira vai na hora")
+	w.play(5, 60)
+	t.check(#w.told == 2 and w.told[2][2] == 0 and w.told[2][3] == true, "depois só a última")
+	w.me:SetAttribute("LowGfx", true)
+	t.check(#w.told == 3 and w.told[3][2] == 1 and not w.lost, "mais tarde, na hora de novo, e nenhum recado se perdeu")
+	-- o automático acabou de ligar e a pessoa desliga na mesma hora: a escolha dela não se perde
+	w = World()
+	w.play(LONG, 20)
+	local before = #w.told
+	w.me:SetAttribute("LowGfx", false)
+	w.play(5, 60)
+	t.check(before == 1 and #w.told == 2 and w.told[2][2] == 0 and w.told[2][3] == true and not w.lost, "desligou logo depois do aviso: fica guardado")
 
 	-- o que o servidor lembra
 	w = World("T812x375:1")

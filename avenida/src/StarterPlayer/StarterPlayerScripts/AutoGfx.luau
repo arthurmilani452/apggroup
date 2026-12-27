@@ -34,6 +34,8 @@ local hold = G.Settle -- os segundos de jogo que ainda não contam
 local away = false -- o jogo não está na frente (outra janela)
 local link: RBXScriptConnection? = nil
 local started = false
+local turn = 0 -- quantas vezes a pessoa mexeu na chave
+local free = 0 -- quando o servidor volta a ouvir (ele aceita um recado a cada 1 / G.Rate segundos)
 
 -- este aparelho (nil: a tela ainda não tem tamanho)
 local function device(): string?
@@ -46,8 +48,24 @@ local function tell(hand: boolean)
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local remote, key = remotes and remotes:FindFirstChild("Gfx"), device()
 	if remote and key then
+		free = os.clock() + 1 / G.Rate + 0.5;
 		(remote :: any):FireServer(key, level, hand)
 	end
+end
+
+-- a pessoa mexeu na chave: conta na hora; ligou, desligou e ligou de novo, vai só a última, quando o servidor puder ouvir
+local function tellHand()
+	turn += 1
+	local mine, wait = turn, free - os.clock()
+	if wait <= 0 then
+		tell(true)
+		return
+	end
+	task.delay(wait, function()
+		if mine == turn then
+			tell(true)
+		end
+	end)
 end
 
 local function playing(): boolean
@@ -151,7 +169,7 @@ function AutoGfx.Start()
 		else
 			stop()
 		end
-		tell(true)
+		tellHand()
 	end)
 	UserInputService.WindowFocusReleased:Connect(function()
 		away = true

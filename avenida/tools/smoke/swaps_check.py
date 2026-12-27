@@ -40,7 +40,8 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
      L: na hora K e L voltam (o mesmo clone) e A e H saem, e F (com Pivot_, peça que se mexe) nunca sai; LowGfx desligado:
      tudo volta (o mesmo clone de antes em A) e a parede de H fica com LocalTransparencyModifier 0. E a loja de teste (Fachada, uma
      parede com letreiro e um item que gira, em Workspace.SmallShops, a 600 studs) some e volta inteira com a fachada dela: a parede e o
-     item apagados só na tela, no mesmo lugar, o letreiro com o MaxDistance curto, o atributo Folded; na volta, tudo como estava;
+     item apagados só na tela, no mesmo lugar, o letreiro com o MaxDistance curto, o atributo Folded; na volta, tudo como estava; e o
+    item cujo modelo chega com a loja já apagada (servidor novo) se apaga também;
  12. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
@@ -222,6 +223,11 @@ local gem = newAnchor("Item", "TesteGiro", nil, CFrame.new(606, 0, 94))
 gem:SetAttribute("Pivot_Roda", Vector3.new(0, 3, 0))
 gem:SetAttribute("Axis_Roda", Vector3.new(0, 0, 1))
 gem.Parent = shop
+-- e um que gira, mas cujo modelo chega atrasado, com a loja já apagada de longe
+local slow = newAnchor("ItemTarde", "TesteCullTarde", nil, CFrame.new(602, 0, 94))
+slow:SetAttribute("Pivot_Roda", Vector3.new(0, 3, 0))
+slow:SetAttribute("Axis_Roda", Vector3.new(0, 0, 1))
+slow.Parent = shop
 shop.Parent = Workspace:WaitForChild("SmallShops")
 
 local Swaps = require(GameFolder.Swaps)
@@ -395,7 +401,21 @@ do
 			gui = letters.MaxDistance, folded = shop:GetAttribute("Folded") == true, collide = shop.Parede.CanCollide and shop.Parede.Transparency == 0,
 		}
 	end
-	r.guiFar, r.shopBefore = far, shopNow()
+	-- quanto as peças do modelo atrasado da loja aparecem (nil: ainda não chegou): o menos e o mais apagado
+	local function slowNow()
+		local late = has(slow)
+		if not late then
+			return nil
+		end
+		local least, most = 1, 0
+		for _, d in late:GetDescendants() do
+			if d:IsA("BasePart") then
+				least, most = math.min(least, d.LocalTransparencyModifier), math.max(most, d.LocalTransparencyModifier)
+			end
+		end
+		return { least, most }
+	end
+	r.guiFar, r.shopBefore, r.slowBefore = far, shopNow(), slowNow() == nil
 	r.ready = before.A ~= nil and before.F ~= nil and before.H ~= nil and before.K ~= nil
 	local details = require(ReplicatedStorage.Shared.Config).Details
 	local tiny = details.Size
@@ -421,10 +441,11 @@ do
 	task.wait(2)
 	r.lateSwapped = Lt:GetAttribute("Swapped") == true
 	r.lateHidden = has(Lt) == nil
+	r.slowFar = slowNow()
 	-- a câmera pula para perto de K e L: na hora (a volta toda num quadro)
 	_G.CullTestCamera = { CFrame = CFrame.new(610, 5, 40) }
 	task.wait(0.3)
-	r.shopBack = shopNow()
+	r.shopBack, r.slowBack = shopNow(), slowNow()
 	r.jump = { K = has(K) == before.K, L = has(Lt) ~= nil, A = has(A) == nil, H = has(H) == nil, F = has(F) == before.F }
 	-- desligado: tudo volta
 	fakePlayer:SetAttribute("LowGfx", false)
@@ -560,6 +581,8 @@ def check(out):
         and 0 < away.get("gui", 0) < 1 and away.get("folded") is True and away.get("collide") is True,
         f"gráficos baixos: longe, a fachada leva a loja inteira, só na tela, e a parede continua colidindo ({away})")
     row(home == was and home.get("gui") == cull.get("guiFar"), f"gráficos baixos: perto de novo, a loja volta exatamente como era ({home})")
+    row(cull.get("slowBefore") is True and cull.get("slowFar") == [1, 1] and cull.get("slowBack") == [0, 0],
+        f"gráficos baixos: o modelo que chega com a loja já apagada não fica solto no ar, e de perto aparece (longe {cull.get('slowFar')}, perto {cull.get('slowBack')})")
     off = cull.get("off") or {}
     row(all(off.get(k) for k in ("A", "H", "K", "L", "F")) and cull.get("shellLtmOff") == 0,
         f"gráficos baixos desligado: tudo volta, com o mesmo clone, e a casca de H aparece de novo ({off}, "

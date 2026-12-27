@@ -29,6 +29,8 @@ return function(t)
 			node.LocalTransparencyModifier = 0
 		elseif class == "SurfaceGui" then
 			node.MaxDistance = 1000
+		elseif class == "Model" then
+			node.DescendantAdded = kit.signal()
 		end
 		if parent then
 			node.Parent = parent
@@ -96,6 +98,14 @@ return function(t)
 		function w.on(a: any): boolean
 			return a:FindFirstChild("Model3D") ~= nil
 		end
+		-- uma coisa chega na loja agora (o modelo que o servidor pôs atrasado): o motor avisa por ela e por tudo o que ela traz
+		function w.arrive(node: any, parent: any)
+			node.Parent = parent
+			for _, d in { node, table.unpack(node:GetDescendants()) } do
+				w.shop.DescendantAdded:Fire(d)
+				space.DescendantAdded:Fire(d)
+			end
+		end
 		w.Cull.Start()
 		return w
 	end
@@ -127,6 +137,23 @@ return function(t)
 	t.eq(w.ghost.LocalTransparencyModifier, 1, "o que outro script apagou continua apagado")
 	t.check(w.sign.MaxDistance == 1000 and w.board.MaxDistance == 90 and w.letters.MaxDistance == 0, "cada letreiro com a distância dele")
 	t.eq(w.shop:GetAttribute("Folded"), nil, "e a loja avisa que voltou")
+
+	-- num servidor novo os modelos chegam aos poucos: o que chega com a loja já apagada não fica solto no ar
+	w.look(900)
+	local door, banner = new("Model", "PortaNova"), new("SurfaceGui", "Faixa")
+	local leaf = new("Part", "Folha", door)
+	banner.MaxDistance, banner.Parent = 60, leaf
+	w.arrive(door, w.shop)
+	t.check(leaf.LocalTransparencyModifier == 1 and banner.MaxDistance > 0 and banner.MaxDistance < 1, "a porta e a faixa que chegam atrasadas se apagam também")
+	local chair = new("Part", "Cadeira")
+	w.arrive(chair, w.room)
+	t.eq(chair.LocalTransparencyModifier, 0, "o que chega numa sala com corte próprio é com ela")
+	w.arrive(door, w.shop) -- saiu e voltou com a loja apagada
+	w.look(150)
+	t.check(leaf.LocalTransparencyModifier == 0 and banner.MaxDistance == 60, "de perto, aparecem como são")
+	local bench = new("Part", "Banco")
+	w.arrive(bench, w.shop)
+	t.eq(bench.LocalTransparencyModifier, 0, "com a loja à vista, o que chega aparece")
 
 	-- o que outro script muda enquanto a loja está apagada fica como ele deixou
 	w.look(900)

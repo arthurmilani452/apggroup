@@ -15,7 +15,8 @@
 	    para Parent = nil e volta para a mesma âncora (a mesma peça, com o que o servidor mudar nela enquanto isso);
 	  • quem some leva o que é dele, para não sobrar nada solto no ar: os letreiros (SurfaceGui) da âncora e, quando é a fachada de uma loja
 	    (FRONTS), o resto da loja que não tem corte próprio: as peças em blocos e o que se mexe nela (os itens da vitrine, o letreiro do telhado).
-	    Isso só se apaga desta tela (LocalTransparencyModifier e SurfaceGui.MaxDistance), sem sair do mapa: quem anima a peça não nota. Enquanto
+	    Isso só se apaga desta tela (LocalTransparencyModifier e SurfaceGui.MaxDistance), sem sair do mapa: quem anima a peça não nota. A peça
+	    que chega numa loja já apagada (num servidor novo os modelos chegam aos poucos) se apaga também. Enquanto
 	    dura, a loja tem o atributo Folded (só nesta tela): quem também esconde peça dela (a máscara do Museu, a montanha do Banco) espera
 	    e pinta de novo quando ele sai;
 	  • a colisão nunca muda: a Hitbox e as peças em blocos ficam onde estão, nada é escrito no servidor e nada sai da tela de
@@ -68,6 +69,7 @@ type Entry = {
 	hidden: boolean,
 	clone: Instance?, -- o clone fora do mapa (Parent = nil) enquanto escondida
 	rest: Rest?, -- o que ela apagou junto
+	late: RBXScriptConnection?, -- a loja apagada escuta o que ainda chega nela
 	shells: { BasePart }?, -- a casca quase invisível (achada uma vez, depois da troca)
 	shellsOff: boolean,
 }
@@ -119,6 +121,7 @@ local function consider(inst: Instance)
 		hidden = false,
 		clone = nil,
 		rest = nil,
+		late = nil,
 		shells = nil,
 		shellsOff = false,
 	})
@@ -153,20 +156,39 @@ local function setShells(e: Entry, off: boolean)
 	e.shellsOff = off
 end
 
--- apaga desta tela os letreiros de inst e, com `blocks`, as peças também; a âncora que tem corte próprio cuida do que é dela
+-- apaga desta tela um letreiro ou, com `blocks`, uma peça
+local function fade(inst: Instance, rest: Rest, blocks: boolean)
+	if inst:IsA("SurfaceGui") then
+		if inst.MaxDistance ~= OUT then
+			rest.guis[inst] = inst.MaxDistance
+			inst.MaxDistance = OUT
+		end
+	elseif blocks and inst:IsA("BasePart") and inst.LocalTransparencyModifier < 1 then
+		rest.parts[inst] = inst.LocalTransparencyModifier
+		inst.LocalTransparencyModifier = 1
+	end
+end
+
+-- o mesmo em tudo o que há dentro de inst; a âncora que tem corte próprio cuida do que é dela
 local function dim(inst: Instance, rest: Rest, blocks: boolean)
 	for _, child in inst:GetChildren() do
-		if known[child] then
-			continue
-		elseif child:IsA("SurfaceGui") then
-			rest.guis[child] = child.MaxDistance
-			child.MaxDistance = OUT
-		elseif blocks and child:IsA("BasePart") and child.LocalTransparencyModifier < 1 then
-			rest.parts[child] = child.LocalTransparencyModifier
-			child.LocalTransparencyModifier = 1
+		if not known[child] then
+			fade(child, rest, blocks)
+			dim(child, rest, blocks)
 		end
-		dim(child, rest, blocks)
 	end
+end
+
+-- chegou uma coisa na loja apagada
+local function arrived(shop: Instance, inst: Instance, rest: Rest)
+	local up: Instance? = inst
+	while up and up ~= shop do
+		if known[up] then
+			return -- é de uma âncora com corte próprio
+		end
+		up = up.Parent
+	end
+	fade(inst, rest, true)
 end
 
 -- volta tudo como estava (o que outro script mexeu no meio do caminho fica como ele deixou)
@@ -192,9 +214,13 @@ local function hide(e: Entry)
 			local rest: Rest = { parts = {}, guis = {} }
 			e.rest = rest
 			dim(e.anchor, rest, false)
-			if e.shop then
-				dim(e.shop, rest, true)
-				e.shop:SetAttribute("Folded", true)
+			local shop = e.shop
+			if shop then
+				dim(shop, rest, true)
+				shop:SetAttribute("Folded", true)
+				e.late = shop.DescendantAdded:Connect(function(inst)
+					arrived(shop, inst, rest)
+				end)
 			end
 		end
 	end
@@ -202,9 +228,12 @@ local function hide(e: Entry)
 end
 
 local function show(e: Entry)
-	local clone, rest = e.clone, e.rest
-	e.clone, e.rest = nil, nil
+	local clone, rest, late = e.clone, e.rest, e.late
+	e.clone, e.rest, e.late = nil, nil, nil
 	e.hidden = false
+	if late then
+		late:Disconnect()
+	end
 	if rest then
 		undim(rest)
 		if e.shop then
