@@ -140,10 +140,10 @@ def arara():
     red, ruby, yellow, blue = c(238, 38, 46), c(200, 20, 42), c(255, 208, 40), c(28, 106, 238)
     navy, ivory, ink, white, grey = c(18, 34, 88), c(255, 230, 178), c(34, 32, 48), c(255, 248, 240), c(96, 98, 118)
     tail, tip = (-8.3, 3.8, 0), (3.0, 2.15, 3.62)
-    e = Guarda(6, movers={"Rabo": (tail, (0, 1, 0)), "PontaE": (tip, (0, 0, 1)), "PontaD": ((tip[0], tip[1], -tip[2]), (0, 0, 1))}, keep=("Tela",), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3500)
+    e = Guarda(6, movers={"Rabo": (tail, (0, 1, 0)), "PontaE": (tip, (0, 0, 1)), "PontaD": ((tip[0], tip[1], -tip[2]), (0, 0, 1))}, keep=("Tela", "Bico", "Corpo", "Trilho"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3440)
     m = e.m
     e.deck(navy, c(26, 28, 40), yellow, blue, hub_mat={})
-    e.arch(blue)
+    e.arch(blue, steps=3)
     e.arch(yellow, depth=1.0, x=-5.2, inner=IN - 0.16, low=TOP_IN - 0.16, out=OUT - 0.62, high=TOP_OUT - 0.5, r=1.2, r_in=0.6, bevel=0.1, segments=1, foot=0.4, steps=3, label="Friso")
     e.hollow(navy)
     e.screen(navy, yellow)
@@ -161,12 +161,12 @@ def arara():
     h.ball((-3.6, 10.4, 1.62), (0.8, 0.9, 0.8), k=0.3, cut=True, pair=True)
     h.slice((-5.3, 7.1, 0), (-0.1, -1, 0), k=0.1)
     face = egg((-3.6, 9.75, 1.6), (1.8, 1.65, 1.55), rot=(0, 0, -14), pair=True)
-    paint(top, h, 660, ("Cabeca", red, ""), [("Cabeca", white, "", face)], cell=0.17)
+    paint(top, h, 590, ("Cabeca", red, ""), [("Cabeca", white, "", face)], cell=0.17)
     # o bico: o de cima, claro de ponta escura, faz o gancho na frente do de baixo, que está aberto
     u = Clay(0.25)
     u.line([(-4.4, 10.7, 0), (-3.1, 10.95, 0), (-1.95, 10.55, 0), (-1.2, 9.7, 0), (-1.0, 8.7, 0), (-1.2, 7.95, 0)], [1.05, 1.1, 0.98, 0.72, 0.42, 0.1], flat=(1, 1, 0.98))
     u.bone((-3.6, 9.85, 0.55), (-2.1, 9.6, 0.42), 0.55, 0.36, k=0.3, pair=True)
-    pts, tris = u.skin(250, 0.13)
+    pts, tris = u.skin(230, 0.13)
     pts, inner, outer = split(u, pts, tris, lambda q: q[..., 1] - 8.75 + 0.22 * (q[..., 0] + 1.0))
     lay(top, "Bico", ink, pts, inner)
     lay(top, "Bico", ivory, pts, outer)
@@ -175,13 +175,13 @@ def arara():
     lay(top, "Bico", grey, *b.skin(100, 0.15))
     t = Clay(0.1)
     t.line([(-3.4, 9.0, 0), (-2.1, 8.9, 0)], [0.5, 0.36], flat=(1, 0.7, 1))
-    lay(top, "Lingua", c(255, 120, 130), *t.skin(50, 0.13))
+    lay(top, "Lingua", red, *t.skin(50, 0.13))
     spots(top, u, "Bico", ink, [((-3.1, 11.8, 0.66), 0.17)], out=0.02, sides=6, dome=1)
     gaze(top, h, (0.5, 10.4, 1.76), (-1, 0, 0.0), 0.8, yellow, ink, white, pupil=0.56, look=0.46, out=0.02, lids=0.3, slant=0.3, glint=white)
     # as linhas de peninhas da cara
     for k in range(3):
         for s in SIDES:
-            stroke(top, h, "Cabeca", red, [(-2.75 - 0.12 * k, 9.32 - 0.44 * k, s * (1.7 + 0.1 * k)), (-3.3 - 0.1 * k, 9.1 - 0.44 * k, s * (2.35 + 0.05 * k)), (-4.4 - 0.1 * k, 9.1 - 0.42 * k, s * 2.8)], 0.075, n=2)
+            stroke(top, h, "Risco", red, [(-2.75 - 0.12 * k, 9.32 - 0.44 * k, s * (1.7 + 0.1 * k)), (-3.3 - 0.1 * k, 9.1 - 0.44 * k, s * (2.35 + 0.05 * k)), (-4.4 - 0.1 * k, 9.1 - 0.42 * k, s * 2.8)], 0.075, n=2)
     # o topete, e as penas da nuca até a gola
     fan(top, "Cabeca", red, [((-5.2 - 0.25 * k, 12.2 - 0.06 * k, 0.34 * k), (-6.0 - 0.3 * k, 14.2 - 0.42 * k, 0.86 * k), (-1, 0.4, 0.1 * k), 1.0) for k in range(1, 3)], lift=0.1)
     fan(top, "Cabeca", ruby, [((-5.0, 12.2, 0), (-5.8, 14.4, 0), (-1, 0.3, 0), 1.05)], both=False, lift=0.1)
@@ -250,7 +250,7 @@ def arara():
     o.ball((-7.2, 3.6, 0), (1.9, 2.2, 2.1))
     o.bone((-7.6, 3.2, 0), (-9.4, 1.4, 0), 1.2, 0.8, k=0.5)
     o.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
-    paint(m, o, 260, ("Corpo", red, ""), cell=0.22)
+    paint(m, o, 196, ("Corpo", red, ""), cell=0.22)
     coat(m, o, "Capa", blue, [(4.3, 0.55, 1.9, 1.25, 0.05), (4.45, 1.5, 2.0, 1.25, 0.15), (4.8, 2.3, 2.1, 1.2, 0.2)], belly=0.05)
     coat(m, o, "Capa", yellow, [(5.35, 0.0, 1.8, 1.25, 0), (5.4, 1.05, 1.8, 1.25, 0.08), (5.7, 2.0, 1.9, 1.2, 0.15), (6.1, 2.6, 2.0, 1.1, 0.2)], belly=0.05)
     coat(m, o, "Capa", red, [(6.5, 0.55, 1.8, 1.3, 0.05), (6.6, 1.6, 1.8, 1.3, 0.1), (6.9, 2.5, 1.9, 1.2, 0.2)], belly=0.06)
