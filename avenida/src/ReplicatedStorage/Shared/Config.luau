@@ -1540,8 +1540,8 @@ Config.UI = {
 		BuyQuiet = 0.5, -- depois da resposta do servidor, outro toque em comprar espera isto (toque repetido não compra duas vezes)
 	},
 	-- cartão da entrega: o número conta (Count), os prêmios pulam um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
-	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar. Friend: a foto do amigo que está junto, na ponta, e a altura do "+10%" dele
-	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Face = 66, ArmH = 62, ArmBuyH = 24, Friend = 66, FriendH = 26, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
+	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar. HeadH: a cédula; Drop: a folga da bandeja dos prêmios; Coins: as moedas que voam. Friend: a foto do amigo que está junto, na ponta, e a altura do "+10%" dele
+	Delivery = { W = 620, HeadH = 138, Drop = 9, PlankH = 50, Tile = 92, NameH = 32, Gap = 14, Pad = 14, BurstW = 322, Coins = 7, PartsColor = "#56609A", Face = 66, ArmH = 62, ArmBuyH = 24, Friend = 66, FriendH = 26, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;
@@ -1673,7 +1673,7 @@ Config.UI = {
 	Dance = { Size = 620, W = 190, H = 150, Mid = 178, Radius = 228, Doll = 1.12 },
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
-	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 112, ButtonH = 54, Close = 84, Cross = 56, HideW = 250, HideH = 40, HideY = 16 },
+	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 118, CallH = 36, ButtonH = 56, Close = 84, Cross = 46, HideW = 250, HideH = 40, HideY = 16 },
 	-- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião). Sem os convites a janela encolhe uma linha.
 	-- Com o celular em pé (mais estreito que NarrowW) cada linha tem RowTall: a explicação cabe em duas. Turn: quantos graus a engrenagem da faixa gira a
 	-- cada chave (ela tem oito dentes)
@@ -1719,7 +1719,8 @@ Config.UI = {
 		Hop = 11, HopTime = 0.36, GoW = 128, GoH = 56, Face = 84, Bird = { Size = 104, X = 176, Y = 65, Drop = 46 },
 		Tones = { "Comum", "Comum", "Dinheiro", "Dinheiro", "Raro", "Raro", "Epico", "Epico", "Evento", "Evento", "Lendario", "Lendario" },
 	},
-	Feedback = { W = 680, H = 612, Face = 148, BalloonH = 108, StarSize = 118, StarGap = 6, BoxH = 126, ButtonH = 62 }, -- painel de Opinião (o ladrãozinho que pergunta, estrelas, texto, Enviar)
+	-- painel de Opinião: o ladrãozinho que pergunta, a prateleira das estrelas, o bilhete pautado (Line: a distância das linhas, a da letra) e o Enviar
+	Feedback = { W = 780, H = 648, Face = 164, BalloonH = 112, StarSize = 112, StarGap = 12, StarZoom = 1.6, ShelfH = 128, BoxH = 160, Line = 32, Text = 26, Tape = 168, ButtonW = 330, ButtonH = 66 },
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
 	Touch = { MinPx = 45 }, -- 44 e 1 de folga para o arredondamento do UIScale
