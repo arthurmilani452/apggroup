@@ -907,6 +907,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		Missions.On(kind, data) -- também espera a vez
 	elseif kind == "GiftLate" then
 		Gifts.On(kind, data) -- os presentes de ontem: idem
+	elseif kind == "FriendGift" then
+		(require(script.Parent:WaitForChild("FriendSeat")) :: any).Gift(data) -- os biscoitos do amigo novo: idem
 	elseif kind == "Party" or kind == "VipPose" then
 		local ok, err
 		if kind == "Party" then

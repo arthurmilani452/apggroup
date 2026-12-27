@@ -22,7 +22,7 @@ local Config = require(script.Parent.Config)
 local ArmRules = {}
 
 export type Save = { Own: { [string]: boolean }, On: { [string]: string }, Miss: { [string]: number } }
-export type News = { Id: string, Won: boolean, Have: number, Need: number }
+export type News = { Id: string, Won: boolean, Have: number, Need: number, Buy: string? }
 
 local C = Config.RareArms
 local AT: { [string]: number } = {}

@@ -1485,7 +1485,7 @@ Config.UI = {
 	},
 	-- cartão da entrega: o número conta (Count), os prêmios pulam um a um (Step) e ele some em Life s (ou no toque). Settle: espera o
 	-- aviso de primeira entrega; OrbitGrace: e a volta de câmera dela começar. Friend: a foto do amigo que está junto, na ponta, e a altura do "+10%" dele
-	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Face = 66, ArmH = 62, Friend = 66, FriendH = 26, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
+	Delivery = { W = 640, HeadH = 146, PlankH = 50, Tile = 104, NameH = 32, Gap = 14, Pad = 14, BurstW = 336, PartsColor = "#56609A", Face = 66, ArmH = 62, ArmBuyH = 24, Friend = 66, FriendH = 26, Count = 0.5, Step = 0.14, Life = 4.4, Settle = 0.1, OrbitGrace = 0.7 },
 	TopInset = 58, -- a barra do Roblox ocupa ~58 px no topo
 	Scale = { Min = 0.55, Max = 1.25, RefW = 1280, RefH = 720, SkipMul = 1.8 }, -- UIScale automático (celular/PC); SkipMul: o botão Pular (46 de altura) fica com 46 x 0,55 x 1,8 = 45 pt no celular 844 x 390
 	-- a tela do jogo, sem caixas (as contas de cada lugar no Shared/HudLayout). O meio é do jogo: em cima ficam só os botões e um recado por vez;

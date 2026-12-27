@@ -402,7 +402,10 @@ ROUBO = r"""
 	local def = ShopBook.Find(shop)
 	r.shop = { shop, def.Zone, (box(first).PrimaryPart.Position - Vector3.new(Config.Map.AvenueStartX + def.Start, 3, box(first).PrimaryPart.Position.Z)).Magnitude < 60 }
 	r.haul = till(first, "haul", 9)
-	r.alarm = Shops.AlarmOn(shop)
+	r.alarm = { Shops.AlarmOn(shop), false } -- a luz e a sirene, sem o alarme que chama os seguranças e a polícia: quem está jogando não paga por ele
+	for _, d in workspace:GetDescendants() do
+		if d.Name == "Light" and d:IsA("Light") and d.Enabled and d.Parent.Name == "Alarm" then r.alarm[2] = true end
+	end
 	local worth = math.floor(def.Money * C.People[first].Bag)
 	r.leg = box(first):GetAttribute("Leg")
 	r.running = { system.Actor(first).V, Rules.Flee(C.People[first], nil), system.Actor(first).Bag.Amount == worth }
@@ -617,7 +620,7 @@ def check(result, which):
             f"moram nas três últimas casas vagas, com o canto deles e sem esteira ({homes})")
         row(len(homes) == 3 and all(h[5] is True and h[6] is True for h in homes), "a caixa de cada um dá para acertar e não segura ninguém")
         row(get("jog") is True and get("grab") is True and part("shop", 2) is True, f"o rival {get('robber')} sai e chega numa loja ({get('shop')})")
-        row(get("haul") is True and get("alarm") is True, f"foge, e o alarme da loja toca ({get('leg')})")
+        row(get("haul") is True and get("alarm") == [False, True], f"foge, e a luz e a sirene da loja tocam, sem chamar a polícia ({get('leg')}, {get('alarm')})")
         row(part("running", 0, 0) < 0 and part("running", 2) is True, f"corre para casa com o saco que vale {get('worth')} ({get('running')})")
         row(part("fell", 2) == "down" and part("fell", 3) is True and part("fell", 4) is True and part("fell", 0, 0) >= part("fell", 1, 9), f"cai com as pancadas dele ({get('fell')})")
         row(get("bag") is True and part("bagAt", 0, 99) < 14 and abs(part("bagAt", 1, 99)) < 2, f"o saco cai perto dele, no chão ({get('bagAt')})")

@@ -137,11 +137,26 @@ return function(t)
 	t.check(#w.invites == 2 and last(w) == CANT, "o Roblox não respondeu: a mesma coisa")
 	clean(w, "a primeira tela")
 
+	---------------------------------------------------------------- o State chega a toda hora: só o que muda na telinha a refaz
+	local button = w.find("Primary")
+	local rich = snap({ 11, 13 })
+	rich.Wallet = 99999
+	w.Seat.Update(rich)
+	w.run(0.2)
+	t.check(w.find("Primary") == button and button.Parent ~= nil, "só o dinheiro mudou: o mesmo botão, debaixo do dedo")
+	NAMES[13] = "Duda 2"
+	w.Seat.Update(rich)
+	w.run(0.2)
+	t.check(w.find("Primary") ~= button and w.find("Page").Name2.Text == "Duda 2", "o nome mudou: outra")
+	NAMES[13] = "Duda"
+	clean(w, "o State com ela aberta")
+
 	---------------------------------------------------------------- o prêmio do amigo novo espera a tela livre, diz de quem é e leva aos visuais do cachorro
 	w.busy = true
 	for _, news in { { cookies = 2, name = "Bia", host = true }, { cookies = 2, name = "Leo", host = false }, { cookies = 2, name = "", host = false } } do
-		w.services.ReplicatedStorage.Remotes.Event.OnClientEvent:Fire("FriendGift", news)
+		w.Seat.Gift(news)
 	end
+	w.Seat.Gift(nil)
 	w.run(1)
 	t.eq(#w.notices, 0, "a tela ocupada")
 	w.busy = false
@@ -152,6 +167,16 @@ return function(t)
 	w.notices[1].Press()
 	t.eq(w.gallery, 1, "e tocar leva aos visuais")
 	clean(w, "o prêmio")
+
+	---------------------------------------------------------------- o celular demorou para abrir: o prêmio que chegou antes do lugar existir não se perde
+	w = new("pt", false, true)
+	w.Seat.Gift({ cookies = 2, name = "Leo", host = false })
+	w.run(3)
+	t.eq(#w.notices, 0, "ainda carregando")
+	w.start(snap({}))
+	w.run(1)
+	t.check(#w.notices == 1 and w.notices[1].Text == "Leo chamou você.", "abriu: o aviso")
+	clean(w, "o prêmio que chegou cedo")
 
 	---------------------------------------------------------------- a conta que não pode convidar: sozinha, não vê nada; com um amigo, vê
 	w = new("en", false, false)
@@ -199,5 +224,17 @@ return function(t)
 	t.check(w.find("Bonus", one) == nil and w.find("Friend", one) == nil, "sozinho: o cartão de sempre")
 	one = card({ amount = 60 })
 	t.check(w.find("Bonus", one) == nil, "na invasão também")
+	-- o saco tomado de um ladrão rival: o nome dele não passa por baixo da cara
+	local usual = card({ amount = 60, item = "Anel", rarity = "Raro" })
+	local wide = w.find("Item", usual).Size.X.Offset
+	one = card({ amount = 60, rival = Config.Rivals.People[1].Id })
+	t.eq(w.find("Item", one).Size.X.Offset, wide - Config.UI.Delivery.Face / 2, "a cara dele tem o seu lugar")
+	-- a arma rara saiu e a de base ainda não é dela: uma linha a mais diz o que comprar
+	local plain = card({ amount = 60, arm = { Id = "Picole", Won = true, Have = 3, Need = 15 } })
+	t.check(w.find("Buy", plain) == nil and w.find("Arm", plain) ~= nil, "já tem o taco: só o nome")
+	local short = card({ amount = 60, arm = { Id = "Picole", Won = true, Have = 3, Need = 15, Buy = "TacoMadeira" } })
+	t.eq(w.find("Buy", short).Text, "Para usar, compre no Ferro-Velho: Taco de Madeira")
+	t.eq(short.Size.Y.Offset, plain.Size.Y.Offset + Config.UI.Delivery.ArmBuyH, "o cartão cresce o que ela pede")
+	t.check(w.find("Buy", short).Position.Y.Offset + w.find("Buy", short).Size.Y.Offset <= w.find("Arm", short).Size.Y.Offset, "dentro da tábua")
 	clean(w, "o cartão")
 end

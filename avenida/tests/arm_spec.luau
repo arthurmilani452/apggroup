@@ -88,7 +88,7 @@ return function(t)
 	-- o servidor ---------------------------------------------------------------------------------------------------------------
 	local RareArms = t.require("ServerScriptService/Game/RareArms")
 	local data: any, dice, notes = { Arms = nil }, 0.9, {}
-	local allow, open, ready = true, true, true
+	local allow, open, ready, owns = true, true, true, false
 	local system = RareArms.Make({
 		Ready = function()
 			return ready
@@ -99,6 +99,9 @@ return function(t)
 			end
 			data.Arms = new or data.Arms
 			return data.Arms or {}
+		end,
+		Owns = function(_, weapon)
+			return owns and weapon == "Pistola"
 		end,
 		Random = function()
 			return dice
@@ -124,9 +127,11 @@ return function(t)
 	t.check(first ~= nil and first.Id == "Arara" and not first.Won and first.Have == 1 and first.Need == 60, "a primeira da Joalheria")
 	t.eq(data.Arms.Miss.Arara, 1, "guardada")
 	t.eq(#notes, 0, "sem barulho")
+	t.eq(first.Buy, nil, "não saiu: nada a comprar")
 	dice = 0
 	local won = system.OnDelivered("ana", bag)
 	t.check(won ~= nil and won.Won and won.Have == 2, "saiu na segunda")
+	t.eq(won.Buy, "Pistola", "sem a pistola, o aviso diz o que comprar")
 	t.eq(table.concat(notes, ", "), "veste, arma_rara 2 Arara", "a arma muda na mão e o painel fica sabendo")
 	t.eq(system.Worn("ana", "Pistola").Model, "RaraArara", "o Combat pergunta")
 	t.eq(system.OnDelivered("ana", { Kind = "invasion", ShopId = nil }), nil, "o de uma casa não")
@@ -138,4 +143,8 @@ return function(t)
 	t.check(not system.Wear("ana", "Pistola", "Arara"), "pedidos demais")
 	allow, open = true, false
 	t.check(not system.Wear("ana", "Pistola", "Arara") and system.OnDelivered("ana", bag) == nil, "sem save que grave, nada")
+	open, owns, data.Arms = true, true, nil
+	t.check(system.OnDelivered("ana", bag).Won and system.OnDelivered("ana", bag) == nil and data.Arms.On.Pistola == "Arara", "com a pistola, já veste")
+	data.Arms = nil
+	t.eq(system.OnDelivered("ana", bag).Buy, nil, "e não há nada a comprar")
 end

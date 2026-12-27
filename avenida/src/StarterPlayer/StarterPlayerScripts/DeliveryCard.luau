@@ -192,18 +192,26 @@ local function addRevenge(card: GuiObject, back: any, lift: number, money: (numb
 	end)
 end
 
--- a arma rara daquele lugar: saiu (o nome dela, na cor da raridade) ou o vulto dela e quanto falta para a certeza
+-- a altura da tábua da arma rara: com a arma de base ainda por comprar, uma linha a mais
+local function armHeight(news: any): number
+	return D.ArmH + (if news.Won and type(news.Buy) == "string" then D.ArmBuyH else 0)
+end
+
+-- a arma rara daquele lugar: saiu (o nome dela, na cor da raridade, e o que falta comprar para usá-la) ou o vulto dela e quanto falta para a certeza
 local function addArm(card: GuiObject, news: any, def: any)
 	local glow = Config.Loot.Glow[def.Rarity]
 	local color = Color3.fromRGB(glow[1], glow[2], glow[3])
 	local plate = UI.create("Frame", {
-		Name = "Arm", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -D.Pad - 2), Size = UDim2.new(1, -D.Pad * 2 - 16, 0, D.ArmH - 8), Rotation = 0.6, BackgroundColor3 = if news.Won then color else C.Ink, Skin = false,
+		Name = "Arm", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -D.Pad - 2), Size = UDim2.new(1, -D.Pad * 2 - 16, 0, armHeight(news) - 8), Rotation = 0.6, BackgroundColor3 = if news.Won then color else C.Ink, Skin = false,
 		ZIndex = 4, Parent = card,
 	}, { UI.corner(16), UI.border(C.Ink, 3) })
 	local picture = PanelKit.Sticker(plate, "Icon", if news.Won then "rara_" .. ArmRules.Number(def.Id) :: number else "rara_sombra", UDim2.new(0, 34, 0.5, -3), 74, 6, -8)
 	local dark = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 < 0.6
 	if news.Won then
-		text(plate, "Text", UDim2.fromOffset(76, 4), UDim2.new(1, -92, 1, -8), { Text = Locale.T("ARM_NEW") .. " " .. Locale.T("ARM_" .. def.Id), Font = UI.TitleFont, TextColor3 = if dark then C.White else C.Ink, ZIndex = 5 })
+		text(plate, "Text", UDim2.fromOffset(76, 4), UDim2.new(1, -92, 0, D.ArmH - 16), { Text = Locale.T("ARM_NEW") .. " " .. Locale.T("ARM_" .. def.Id), Font = UI.TitleFont, TextColor3 = if dark then C.White else C.Ink, ZIndex = 5 })
+		if type(news.Buy) == "string" then
+			text(plate, "Buy", UDim2.fromOffset(76, D.ArmH - 14), UDim2.new(1, -92, 0, D.ArmBuyH), { Text = Locale.T("ARM_BUY", { weapon = Locale.T("WEAPON_" .. news.Buy) }), TextColor3 = if dark then C.White else C.Ink, ZIndex = 5 })
+		end
 	else
 		text(plate, "Text", UDim2.fromOffset(76, 8), UDim2.new(0.44, -76, 1, -16), { Text = Locale.T("ARM_CHANCE"), Font = UI.TitleFont, TextColor3 = color:Lerp(C.White, 0.35), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 })
 		local _, fill = Toy.Tube(plate, { Name = "Track", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.46, 0.5), Size = UDim2.new(0.37, 0, 0, 26), ZIndex = 5 }, color)
@@ -230,7 +238,8 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 	if arm and not data.arm.Won and (news or back) then
 		arm = nil
 	end
-	local lift = (if news then D.PlankH else 0) + (if arm then D.ArmH else 0)
+	local armH = if arm then armHeight(data.arm) else 0
+	local lift = (if news then D.PlankH else 0) + armH
 	local card = UI.create("TextButton", {
 		Name = "Delivery",
 		LayoutOrder = order,
@@ -278,7 +287,7 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 			Name = "Tag", Position = UDim2.fromOffset(left + 14, 16), Size = UDim2.fromOffset(D.W - left - 14 - D.Pad, 40), Rotation = 1.2, BackgroundColor3 = color, Skin = if shine then false else { Button = true }, ZIndex = 2, Parent = card,
 		}, { UI.corner(12), UI.border(C.Ink, 3) })
 		local dark = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 < 0.6
-		text(tag, "Item", UDim2.fromOffset(12, 4), UDim2.new(1, -24, 1, -13), { Text = if rival then Locale.T("RIVAL_CARD", { rival = Locale.T("RIVAL_" .. rival.Id) }) else ShineRules.Name(Locale.T, data.item, shine), TextColor3 = if dark then C.White else C.Ink, ZIndex = 3 })
+		text(tag, "Item", UDim2.fromOffset(12, 4), UDim2.new(1, -24 - (if rival then D.Face / 2 else 0), 1, -13), { Text = if rival then Locale.T("RIVAL_CARD", { rival = Locale.T("RIVAL_" .. rival.Id) }) else ShineRules.Name(Locale.T, data.item, shine), TextColor3 = if dark then C.White else C.Ink, ZIndex = 3 })
 		if shine then
 			ShineFX.Band(tag, shine)
 		end
@@ -318,7 +327,7 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		addArm(card, data.arm, arm)
 	end
 	if news then
-		addPlank(card, news, if arm then D.ArmH else 0)
+		addPlank(card, news, armH)
 	end
 	if back then
 		addRevenge(card, back, lift, money)

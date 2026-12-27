@@ -281,7 +281,7 @@ local ok, err = pcall(function()
 	r.landed = look()
 	player:SetAttribute("LessMotion", true)
 	-- os biscoitos do amigo novo: o cartão no canto
-	eventSignal:Fire("FriendGift", { cookies = 2, name = "Leo", host = true })
+	Seat.Gift({ cookies = 2, name = "Leo", host = true }) -- (o ClientMain entrega assim o que chega do servidor)
 	task.wait(0.8)
 	r.gift = host:FindFirstChildWhichIsA("GuiObject", true) ~= nil
 

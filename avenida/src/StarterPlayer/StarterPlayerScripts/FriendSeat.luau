@@ -206,6 +206,13 @@ function FriendSeat.Update(snapshot: any)
 	FriendPanel.Update(ids, can)
 end
 
+-- o prêmio do amigo novo costuma chegar na entrada, antes de este lugar existir: o ClientMain o entrega aqui, e ele espera na fila
+function FriendSeat.Gift(data: any)
+	if type(data) == "table" then
+		table.insert(notices, data)
+	end
+end
+
 function FriendSeat.Start(given: any)
 	local slot = Hud.Slot()
 	if not (Config.Friends.On and slot) then
@@ -217,11 +224,6 @@ function FriendSeat.Start(given: any)
 	FriendSeat.Update(options.State)
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	remotes:WaitForChild("State").OnClientEvent:Connect(FriendSeat.Update)
-	remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: string, data: any)
-		if kind == "FriendGift" and type(data) == "table" then
-			table.insert(notices, data)
-		end
-	end)
 	task.spawn(function() -- algumas contas não podem convidar: para elas, sozinhas, o lugar nem aparece
 		while true do
 			local ok, allowed = pcall(function()

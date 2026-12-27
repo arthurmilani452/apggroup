@@ -3,7 +3,8 @@
 	amigos que estão no servidor, cada um com o quanto ele soma; a vaga é um vulto com o "+", e tocar nela também chama. Embaixo, a regra, os biscoitos do
 	amigo novo e o botão, que abre a janela de convite do próprio Roblox. Quem dá o bônus e os biscoitos é o servidor (Game/Friends).
 	  FriendPanel.Open()           abre
-	  FriendPanel.Update(ids, can) os amigos que estão aqui (UserId) e se o Roblox deixa a pessoa convidar (nil = ainda não respondeu); aberta, se redesenha
+	  FriendPanel.Update(ids, can) os amigos que estão aqui (UserId) e se o Roblox deixa a pessoa convidar (nil = ainda não respondeu); aberta, se redesenha quando
+	                             muda o que se vê
 	  FriendPanel.Invite()         confere com o Roblox e abre a janela dele (o botão do Bando usa a mesma)
 ]]
 
@@ -30,6 +31,7 @@ local player = Players.LocalPlayer
 local ids: { number } = {}
 local can: boolean? = nil
 local shell: any = nil
+local drawn = ""
 local asking = false
 
 function FriendPanel.Invite()
@@ -72,7 +74,19 @@ function FriendPanel.Wheel(parent: Instance, name: string, center: UDim2, side: 
 	return wheel
 end
 
+-- o que se vê nela: quem está aqui, com que nome, e se dá para convidar. O State chega a toda hora (o dinheiro sobe): sem isto as rodas e o botão seriam
+-- refeitos debaixo do dedo
+local function mark(): string
+	local parts = { tostring(can) }
+	for _, id in ids do
+		local who = Players:GetPlayerByUserId(id)
+		table.insert(parts, id .. " " .. (if who then who.DisplayName else ""))
+	end
+	return table.concat(parts, "|")
+end
+
 local function draw()
+	drawn = mark()
 	local body = shell.Body :: Frame
 	local old = body:FindFirstChild("Page")
 	if old then
@@ -149,7 +163,7 @@ end
 
 function FriendPanel.Update(here: { number }, allowed: boolean?)
 	ids, can = here, allowed
-	if shell then
+	if shell and mark() ~= drawn then
 		draw()
 	end
 end
