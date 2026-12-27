@@ -219,7 +219,7 @@ local function house(shell: PanelKit.PanelShell)
 		Position = UDim2.fromOffset(-T.Over, T.Y), Size = UDim2.new(1, 2 * T.Over, 0, T.H), ImageRectOffset = Vector2.new(20, 206 - T.Cut), ImageRectSize = Vector2.new(980, T.Cut), ScaleType = Enum.ScaleType.Stretch, ZIndex = 4,
 	})
 	Toy.Image(panel, "Chimney", "toy_telhado", {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(H.X, 0, 0, 14), Size = UDim2.fromOffset(H.W, H.H), ImageRectOffset = Vector2.new(H.Rect[1], H.Rect[2]), ImageRectSize = Vector2.new(H.Rect[3], H.Rect[4]), ScaleType = Enum.ScaleType.Stretch, ZIndex = 0,
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(H.X, 0, 0, 7), Size = UDim2.fromOffset(H.W, H.H), ImageRectOffset = Vector2.new(H.Rect[1], H.Rect[2]), ImageRectSize = Vector2.new(H.Rect[3], H.Rect[4]), ScaleType = Enum.ScaleType.Stretch, ZIndex = 0,
 	})
 	local left = Toy.Image(panel, "LawnLeft", "toy_grama", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -W.Over, 1, W.Drop), Size = UDim2.new(0.5, W.Over, 0, W.H), ScaleType = Enum.ScaleType.Stretch, ZIndex = 3 })
 	local right = Toy.Image(panel, "LawnRight", "toy_grama", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, W.Over, 1, W.Drop), Size = UDim2.new(0.5, W.Over, 0, W.H), ScaleType = Enum.ScaleType.Stretch, ZIndex = 3 })
