@@ -20,8 +20,9 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import tracos as tr  # noqa: E402
-from tracos import (ACO, AGUA, AZUL, CAPIVARA, CARAMELO, CHUMBO, CREME, ESTOPA, LARANJA, MADEIRA, NOITE, OURO, PELE, PELE_ESCURA, POMBO, ROSA, ROXO,  # noqa: E402,F401
-                    TELHA, TINTA, VERDE, VERMELHO, Cor, Forma, Icone, caixa, caminho, estrela, macia, mistura, onda, oval, quinas, tubo)
+from tracos import (ACO, AGUA, AZUL, CAPIVARA, CARAMELO, CHUMBO, CREME, ESTOPA, LARANJA, MADEIRA, NOITE, OURO, PELE, PELE_ESCURA,  # noqa: E402
+                    POMBO, ROSA, ROXO, TELHA, TINTA, VERDE, VERMELHO, Cor, Forma, Icone, caixa, estrela, macia, mistura, onda,
+                    oval, quinas, tubo)
 
 OUT = os.path.join(HERE, "icons")
 BRANCO = "#FFFFFF"

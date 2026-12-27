@@ -1,12 +1,11 @@
 """
 A oficina do traço: o que o icones_menu.py usa para desenhar os ícones das telas em vetor (curvas de Bézier), do zero, só com números. Não
-abre o Blender. Aqui moram a Forma (um contorno de curvas que se move, gira e estica), as cores de quatro tons e o Icone, que dá o mesmo
+abre o Blender. Aqui moram a Forma (um contorno de curvas que se move e gira), as cores de quatro tons e o Icone, que dá o mesmo
 acabamento a todos os desenhos do pacote:
 
   o contorno      uma linha azul-noite grossa em volta de tudo, da mesma grossura em todos os ícones, com um pouco mais de peso embaixo
   a linha         a mesma tinta, mais fina, onde uma peça passa na frente da outra
   os tons         a cor clareia em cima; a sombra é uma lua dura embaixo e à direita, a luz um fio em cima e à esquerda
-  a onda          nas peças grandes a parte clara termina numa onda, a do calçadão
   o brilho        um só, branco, no canto de cima à esquerda
 
 O quadro é de 256 x 256, com o y para baixo. Quem vira o SVG em PNG é o Chromium do ambiente, como no kit/pecas.py.
@@ -15,7 +14,6 @@ import contextlib
 import json
 import math
 import os
-import re
 import subprocess
 import tempfile
 
@@ -64,9 +62,6 @@ class Forma:
     def __init__(self, voltas):
         self.voltas = [(f, np.asarray(p, float)) for f, p in voltas]
 
-    def __add__(self, outra):
-        return Forma(self.voltas + outra.voltas)
-
     def leva(self, m):
         m = np.asarray(m, float)
         return Forma([(f, p @ m[:, :2].T + m[:, 2]) for f, p in self.voltas])
@@ -77,13 +72,6 @@ class Forma:
     def gira(self, graus, x=128.0, y=128.0):
         c, s = math.cos(math.radians(graus)), math.sin(math.radians(graus))
         return self.leva([[c, -s, x - c * x + s * y], [s, c, y - s * x - c * y]])
-
-    def estica(self, kx, ky=None, x=128.0, y=128.0):
-        ky = kx if ky is None else ky
-        return self.leva([[kx, 0, x - kx * x], [0, ky, y - ky * y]])
-
-    def espelha(self, x=128.0):
-        return self.estica(-1, 1, x, 0)
 
     def d(self):
         partes = []
@@ -168,63 +156,6 @@ def caixa(x, y, w, h, r=12.0):
     return quinas([(x, y, r[0]), (x + w, y, r[1]), (x + w, y + h, r[2]), (x, y + h, r[3])])
 
 
-def caminho(texto):
-    """Um caminho escrito à mão, com as letras do SVG (M L H V C S Q Z, maiúsculas ou minúsculas)."""
-    fichas = re.findall(r"[A-Za-z]|-?\d*\.?\d+", texto)
-    voltas, volta, agora, letra, antes, i = [], [], np.zeros(2), "", None, 0
-
-    def toma(n):
-        nonlocal i
-        v = [float(x) for x in fichas[i:i + n]]
-        i += n
-        return v
-    while i < len(fichas):
-        if fichas[i].isalpha():
-            letra = fichas[i]
-            i += 1
-            if letra in "Zz":
-                if np.hypot(*(volta[0] - agora)) > 1e-6:
-                    volta += _reta(agora, volta[0])
-                voltas.append((True, volta))
-                agora, volta = volta[0], []
-                continue
-        base = agora if letra.islower() else np.zeros(2)
-        tipo = letra.upper()
-        if tipo == "M":
-            if volta:
-                voltas.append((False, volta))
-            agora = base + toma(2)
-            volta, antes, letra = [agora], None, "l" if letra == "m" else "L"
-            continue
-        if not volta:
-            volta = [agora]
-        if tipo == "L":
-            fim = base + toma(2)
-            volta += _reta(agora, fim)
-            antes = None
-        elif tipo in "HV":
-            v = toma(1)[0]
-            fim = agora.copy()
-            fim[0 if tipo == "H" else 1] = v + (base[0 if tipo == "H" else 1])
-            volta += _reta(agora, fim)
-            antes = None
-        elif tipo in "CS":
-            c1 = base + toma(2) if tipo == "C" else (2 * agora - antes if antes is not None else agora)
-            c2, fim = base + toma(2), base + toma(2)
-            volta += [c1, c2, fim]
-            antes = c2
-        elif tipo == "Q":
-            c, fim = base + toma(2), base + toma(2)
-            volta += [agora + (c - agora) * 2 / 3, fim + (c - fim) * 2 / 3, fim]
-            antes = None
-        else:
-            raise ValueError(f"letra {letra!r} no caminho")
-        agora = fim
-    if volta:
-        voltas.append((False, volta))
-    return Forma(voltas)
-
-
 def tubo(pontos, largura, reto=False, pontas=(True, True), passo=3.0):
     """Um tubo que passa pelos pontos. largura: uma só ou uma por ponto. pontas: redondas ou cortadas (no começo, no fim)."""
     meio = Forma([(False, sum((_reta(np.array(a, float), np.array(b, float)) for a, b in zip(pontos, pontos[1:])), [np.array(pontos[0], float)]))]) if reto \
@@ -285,8 +216,8 @@ class Icone:
     """Um desenho do pacote. `peca` põe uma forma com o acabamento inteiro; `dentro` abre um recorte para pintar por cima dela."""
     _corte = 0
 
-    def __init__(self, giro=-6.0, tam=240.0, traco=TRACO, peso=PESO):
-        self.giro, self.tam, self.traco, self.peso = giro, tam, traco, peso
+    def __init__(self, giro=-6.0, tam=240.0):
+        self.giro, self.tam = giro, tam  # a inclinação e o lado maior do desenho pronto, com o contorno
         self.fora, self.corpo, self.defs = [], [], []
 
     # as ferramentas de baixo
@@ -297,19 +228,19 @@ class Icone:
     def poe(self, texto):
         self.corpo.append(texto)
 
-    def pinta(self, forma, cor, opaco=1.0, par=False):
+    def pinta(self, forma, cor, opaco=1.0):
         """Uma mancha de cor chapada, sem acabamento."""
-        self.poe(f'<path d="{forma.d()}" fill="{cor}"' + (f' opacity="{opaco}"' if opaco < 1 else "") + (' fill-rule="evenodd"' if par else "") + "/>")
+        self.poe(f'<path d="{forma.d()}" fill="{cor}"' + (f' opacity="{opaco}"' if opaco < 1 else "") + "/>")
 
-    def risca(self, forma, cor, largura, opaco=1.0):
+    def risca(self, forma, cor, largura):
         """Uma linha de ponta redonda por cima do caminho."""
-        self.poe(f'<path d="{forma.d()}" fill="none" stroke="{cor}" stroke-width="{largura}" stroke-linecap="round" stroke-linejoin="round"'
-                 + (f' opacity="{opaco}"' if opaco < 1 else "") + "/>")
+        self.poe(f'<path d="{forma.d()}" fill="none" stroke="{cor}" stroke-width="{largura}" stroke-linecap="round" stroke-linejoin="round"/>')
 
     @contextlib.contextmanager
-    def dentro(self, forma, par=False):
+    def dentro(self, forma):
+        """O que for desenhado aqui dentro só aparece em cima da forma."""
         nome = self._id("c")
-        self.defs.append(f'<clipPath id="{nome}"><path d="{forma.d()}"' + (' clip-rule="evenodd"' if par else "") + "/></clipPath>")
+        self.defs.append(f'<clipPath id="{nome}"><path d="{forma.d()}"/></clipPath>')
         self.poe(f'<g clip-path="url(#{nome})">')
         yield self
         self.poe("</g>")
@@ -333,9 +264,9 @@ class Icone:
         """A forma entra na silhueta: o contorno grosso passa por fora dela."""
         self.fora.append(forma)
 
-    def peca(self, forma, cor, sombra=10.0, luz=4.5, linha=LINHA, fora=True, grossura=0.0, clareia=0.5, par=False):
+    def peca(self, forma, cor, sombra=10.0, luz=4.5, linha=LINHA, fora=True, grossura=0.0, clareia=0.5):
         """Uma peça com o acabamento inteiro. sombra e luz: a grossura da lua escura e do fio claro (0 = sem). linha: a tinta em volta, onde
-        ela passa na frente de outra. grossura: a beirada de baixo, como a dos botões de brinquedo."""
+        ela passa na frente de outra. grossura: a beirada de baixo, como a dos botões de brinquedo. clareia: quanto o alto da peça clareia."""
         if grossura:
             passos = max(2, int(grossura / 1.5))
             baixo = [forma.move(0.12 * grossura * k / passos, grossura * k / passos) for k in range(1, passos + 1)]
@@ -350,27 +281,18 @@ class Icone:
             self.contorna(forma)
         if linha:
             self.risca(forma, TINTA, 2 * linha)
-        with self.dentro(forma, par):
-            meio = _mistura(cor.base, cor.claro, clareia)
-            self.pinta(forma, self.degrade(forma, meio, cor.base, (0.0, 0.62)) if clareia else cor.base, par=par)
+        with self.dentro(forma):
+            self.pinta(forma, self.degrade(forma, mistura(cor.base, cor.claro, clareia), cor.base, (0.0, 0.62)) if clareia else cor.base)
             if sombra:
                 self.lua(forma, cor.sombra, -0.5 * sombra, -sombra)
             if luz:
                 self.lua(forma, cor.claro, 0.75 * luz, luz)
         return forma
 
-    def projeta(self, de, em, cor, x=3.0, y=9.0, opaco=1.0):
+    def projeta(self, de, em, cor, x, y):
         """A sombra que uma peça joga na outra (a aba no rosto, o telhado na parede)."""
         with self.dentro(em):
-            self.pinta(de.move(x, y), cor, opaco)
-
-    def ondula(self, forma, cor, y, amplitude=7.0, voltas=1.0, fase=0.0, opaco=1.0):
-        """A parte clara de uma peça grande: acima de y, com a beirada em onda (a do calçadão)."""
-        a, b, c, _ = forma.caixa()
-        n = 24
-        linha = [(a - 4 + (c - a + 8) * k / n, y + amplitude * math.sin(2 * math.pi * (voltas * k / n + fase))) for k in range(n + 1)]
-        with self.dentro(forma):
-            self.pinta(macia([(a - 20, b - 20, 0), (c + 20, b - 20, 0), (*linha[-1], 0)] + linha[-2:0:-1] + [(*linha[0], 0)]), cor, opaco)
+            self.pinta(de.move(x, y), cor)
 
     def brilho(self, pontos, largura=9.0, pingo=None):
         """O brilho branco: uma pincelada gordinha no meio e fina nas pontas, e o pingo que vem depois dela."""
@@ -382,25 +304,24 @@ class Icone:
             self.pinta(oval(pingo[0], pingo[1], largura * 0.5), "#FFFFFF")
 
     def svg(self):
+        """O desenho pronto: a silhueta inteira em tinta, engordada para fora, e as peças por cima; tudo inclinado, centrado e do tamanho certo."""
         pontos = np.vstack([f.gira(self.giro).pontos(6) for f in self.fora])
         (x0, y0), (x1, y1) = pontos.min(0), pontos.max(0)
-        k = (self.tam - 2 * self.traco - self.peso) / max(x1 - x0, y1 - y0)
-        dx, dy = LADO / 2 - k * (x0 + x1) / 2, (LADO - self.peso) / 2 - k * (y0 + y1) / 2
+        k = (self.tam - 2 * TRACO - PESO) / max(x1 - x0, y1 - y0)
+        dx, dy = LADO / 2 - k * (x0 + x1) / 2, (LADO - PESO) / 2 - k * (y0 + y1) / 2
         silhueta = "".join(f'<path d="{f.d()}"/>' for f in self.fora)
         lugar = f'transform="translate({dx:.2f} {dy:.2f}) scale({k:.4f}) rotate({self.giro} 128 128)"'
-        tinta = f'<g fill="{TINTA}" stroke="{TINTA}" stroke-width="{2 * self.traco / k:.2f}" stroke-linejoin="round" stroke-linecap="round" {lugar}>{silhueta}</g>'
-        peso = "".join(f'<g transform="translate(0 {self.peso * q / 3:.2f})">{tinta}</g>' for q in (1, 2, 3)) if self.peso else ""
+        tinta = f'<g fill="{TINTA}" stroke="{TINTA}" stroke-width="{2 * TRACO / k:.2f}" stroke-linejoin="round" stroke-linecap="round" {lugar}>{silhueta}</g>'
+        peso = "".join(f'<g transform="translate(0 {PESO * q / 3:.2f})">{tinta}</g>' for q in (1, 2, 3))
         return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{LADO}" height="{LADO}" viewBox="0 0 {LADO} {LADO}"><defs>{"".join(self.defs)}</defs>'
                 f'{peso}{tinta}<g {lugar}>{"".join(self.corpo)}</g></svg>')
 
 
-def _mistura(a, b, t):
+def mistura(a, b, t):
     """A cor entre a e b."""
     p, q = (tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in (a, b))
     return "#%02X%02X%02X" % tuple(round(x + (y - x) * t) for x, y in zip(p, q))
 
-
-mistura = _mistura
 
 _JS = """const {createRequire}=require('module');const {chromium}=createRequire('/opt/')('playwright');const fs=require('fs');(async()=>{
 const b=await chromium.launch();const [lado,nitidez,jobs]=JSON.parse(fs.readFileSync(process.argv[1]));
@@ -409,8 +330,8 @@ for(const [svg,f] of jobs){await p.setContent('<style>body{margin:0}svg{display:
 await b.close()})()"""
 
 
-def fotografa(desenhos, pasta, lado=LADO):
-    """{nome: svg} vira pasta/<nome>.png, lado x lado, com o fundo transparente (e a cor da tinta escondida nele: a beirada não ganha halo)."""
+def fotografa(desenhos, pasta):
+    """{nome: svg} vira pasta/<nome>.png, 256 x 256, com o fundo transparente (e a cor da tinta escondida nele: a beirada não ganha halo)."""
     from PIL import Image
     os.makedirs(pasta, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -421,8 +342,7 @@ def fotografa(desenhos, pasta, lado=LADO):
         for nome in desenhos:
             im = np.asarray(Image.open(os.path.join(tmp, nome + ".png")).convert("RGBA"), float) / 255
             cheio = np.dstack([im[..., :3] * im[..., 3:], im[..., 3]])  # encolhe com a cor já pesada pelo alfa
-            k = cheio.shape[0] // lado
-            pequeno = cheio.reshape(lado, k, lado, k, 4).mean((1, 3))
+            pequeno = cheio.reshape(LADO, NITIDEZ, LADO, NITIDEZ, 4).mean((1, 3))
             alfa = pequeno[..., 3:]
             tinta = np.array([int(TINTA[i:i + 2], 16) for i in (1, 3, 5)]) / 255
             cor = np.where(alfa > 1 / 512, pequeno[..., :3] / np.maximum(alfa, 1e-6), tinta)
