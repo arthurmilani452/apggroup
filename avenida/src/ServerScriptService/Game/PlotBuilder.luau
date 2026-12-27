@@ -1566,7 +1566,7 @@ end
 -- Esteira do Blender: o modelo faz o visual e a lona e o painel em blocos ficam colidindo, quase invisíveis.
 -- a esteira do nível (Shared/TreadmillLook) no lugar dos blocos, com o atributo Stage no modelo; sem ela no grupo, a Esteira de sempre
 local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
-	-- a refeita, se já foi enviada; senão a de sempre (se a nova ainda está carregando, a base é refeita quando ela chega)
+	-- a do guardião ou a refeita, se já foram enviadas; senão a de sempre (se a nova ainda está carregando, a base é refeita quando ela chega)
 	local clone: Instance?, used = nil, ""
 	for _, name in TreadmillLook.Models(stage) do
 		clone, used = swapModel(name, frame, m, false), name
@@ -1577,6 +1577,11 @@ local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
 	if clone then
 		clone:SetAttribute("Stage", stage)
 		clone:SetAttribute("Model3D", used) -- a tela mexe cada peça do jeito do modelo que entrou (TreadmillFX)
+		for _, d in clone:GetDescendants() do -- o guardião fica de olho aberto: quem fecha a pálpebra, por um instante, é a tela
+			if d:IsA("BasePart") and string.sub(d.Name, 1, 9) == "Palpebra_" then
+				d.Transparency = 1
+			end
+		end
 		-- o corpo da frente que não deixa atravessar: caixas quase invisíveis, as desta esteira
 		for _, child in m:GetChildren() do
 			if child.Name == "Body" then

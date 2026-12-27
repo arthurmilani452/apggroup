@@ -338,6 +338,19 @@ Config.PlotLook = {
 			[14] = { { -10.6, -5, 11, 2.9 }, { -8.8, -7, 8.8, 4.6 } }, -- foguete: o casco, e os propulsores do lado
 			[15] = { { -10.4, -5, 6.5, 3.4 }, { -9, -5.6, 11, 1.5 } }, -- dragão: o peito, e o pescoço com a cabeça
 		},
+		-- o das esteiras tradicionais com o guardião em cima do arco (EsteiraGuarda<n>): o corpo sentado atrás do arco, e o arco
+		GuardBodies = {
+			[1] = { { -8.6, -5, 8.2, 2.9 }, { -6.1, -5, 8.2, 4.1 } }, -- velha
+			[2] = { { -7.4, -5, 8.2, 2.9 }, { -6.1, -5, 8.2, 4.1 } }, -- academia
+			[3] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- caramelo
+			[4] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- capivara
+			[5] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- tucano neon
+			[11] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- onça de ouro
+			[12] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- cervo de cristal
+			[13] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- Boitatá
+			[14] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- harpia celestial
+			[15] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- dragão da avenida
+		},
 		-- a tela do painel (parte D, Task 6): o SurfaceGui TreadmillScreen da Console, na placa ScreenBoard em cima do painel,
 		-- no SignPoint (o lugar que o Esteira do Blender deixou livre), virada para quem corre (+X): W de largura (z), H de
 		-- altura e Thick de grossura. A placa é invisível e não colide (o quadro do SurfaceGui faz o visual); na face do painel
@@ -1232,25 +1245,25 @@ Config.Treadmill = {
 		{ Price = 2500000, Rate = 3 },
 		{ Price = 25000000, Rate = 4 },
 	},
-	-- a cara da esteira muda com o nível (Shared/TreadmillLook): uma das 15 do Blender (Esteira1 a Esteira15), uma nova a cada 5 ou 6
-	-- níveis, e uma luz a mais na beirada da lona a cada nível. Color = as luzes e os efeitos, Belt = as setas que rolam na lona. O nome é
-	-- o texto TREAD_NAME_<n>
+	-- a cara da esteira muda com o nível (Shared/TreadmillLook): uma das 15 do Blender (EsteiraGuarda1 a EsteiraGuarda15), uma nova a cada 5
+	-- ou 6 níveis, e uma luz a mais na beirada da lona a cada nível. Color = as luzes e os efeitos, Belt = as setas que rolam na lona. O nome
+	-- é o texto TREAD_NAME_<n>
 	Stages = {
 		{ Level = 0, Color = { 255, 176, 92 }, Belt = { 214, 168, 120 } }, -- velha
 		{ Level = 6, Color = { 60, 190, 255 }, Belt = { 120, 200, 255 } }, -- academia
-		{ Level = 11, Color = { 255, 92, 60 }, Belt = { 255, 214, 50 } }, -- turbo
-		{ Level = 17, Color = { 60, 232, 220 }, Belt = { 255, 170, 190 } }, -- tubarão
-		{ Level = 23, Color = { 255, 60, 190 }, Belt = { 50, 236, 250 } }, -- neon
-		{ Level = 29, Color = { 70, 130, 255 }, Belt = { 255, 200, 61 } }, -- viatura
-		{ Level = 34, Color = { 255, 196, 60 }, Belt = { 255, 240, 214 } }, -- pirata
-		{ Level = 40, Color = { 40, 236, 206 }, Belt = { 255, 140, 36 } }, -- robô
-		{ Level = 46, Color = { 90, 236, 120 }, Belt = { 110, 230, 130 } }, -- cofre
-		{ Level = 51, Color = { 140, 255, 90 }, Belt = { 120, 255, 70 } }, -- OVNI
-		{ Level = 57, Color = { 255, 214, 80 }, Belt = { 255, 214, 80 } }, -- ouro
-		{ Level = 63, Color = { 110, 232, 255 }, Belt = { 200, 150, 255 } }, -- diamante
-		{ Level = 69, Color = { 255, 110, 30 }, Belt = { 255, 130, 40 } }, -- vulcão
-		{ Level = 74, Color = { 170, 120, 255 }, Belt = { 80, 210, 255 } }, -- foguete
-		{ Level = 80, Color = { 255, 200, 50 }, Belt = { 110, 255, 150 } }, -- dragão
+		{ Level = 11, Color = { 255, 170, 60 }, Belt = { 255, 206, 110 } }, -- caramelo
+		{ Level = 17, Color = { 255, 150, 60 }, Belt = { 255, 224, 170 } }, -- capivara
+		{ Level = 23, Color = { 255, 60, 190 }, Belt = { 50, 236, 250 } }, -- tucano neon
+		{ Level = 29, Color = { 255, 66, 60 }, Belt = { 255, 214, 50 } }, -- arara
+		{ Level = 34, Color = { 255, 70, 50 }, Belt = { 255, 190, 60 } }, -- touro bravo
+		{ Level = 40, Color = { 70, 225, 225 }, Belt = { 255, 140, 36 } }, -- tatu-robô
+		{ Level = 46, Color = { 255, 140, 170 }, Belt = { 255, 206, 90 } }, -- porco-cofre
+		{ Level = 51, Color = { 190, 120, 255 }, Belt = { 255, 150, 210 } }, -- boto
+		{ Level = 57, Color = { 255, 214, 80 }, Belt = { 70, 255, 150 } }, -- onça de ouro
+		{ Level = 63, Color = { 120, 235, 255 }, Belt = { 190, 170, 255 } }, -- cervo de cristal
+		{ Level = 69, Color = { 255, 110, 30 }, Belt = { 255, 190, 60 } }, -- Boitatá
+		{ Level = 74, Color = { 255, 225, 120 }, Belt = { 120, 200, 255 } }, -- harpia celestial
+		{ Level = 80, Color = { 190, 90, 255 }, Belt = { 255, 200, 50 } }, -- dragão da avenida
 	},
 	RunRate = 6, -- avisos "estou correndo" por segundo por jogador (o remoto TreadmillRun)
 	RunFresh = 2.5, -- s: sem aviso novo por este tempo, o servidor entende que ele parou
@@ -1832,8 +1845,9 @@ Config.FX.Treadmill = {
 	-- a lona e as pernas NA TELA: do que passa da corrida sem treino, só a parte Share, até Max studs/s (mais que isso, as setas e os pés viram borrão)
 	Roll = { Share = 0.34, Max = 44 },
 	-- as peças que se mexem: Spin = radianos por segundo, Fast = vezes isso correndo, Axis = em que x gira o enfeite de cada esteira (o
-	-- mesmo spin_axes do models.json), Bob = quanto sobe; Glint = brilhos por segundo a mais em cada esteira
-	Move = { Spin = 1.1, Fast = 2.6, Bob = 0.45, BobRate = 2.4, Blink = 2, BlinkAlpha = 0.35, Flame = 22, Axis = { [5] = -5.95, [9] = -7.1, [10] = -6.8, [11] = -5.8, [12] = -5.7, [14] = -7.9 }, Glint = 0.45 },
+	-- mesmo spin_axes do models.json), Bob = quanto sobe; Glint = brilhos por segundo a mais em cada esteira, no corpo, até GlintTop studs do chão;
+	-- Lid = quanto dura a piscada do guardião (s)
+	Move = { Spin = 1.1, Fast = 2.6, Bob = 0.45, BobRate = 2.4, Blink = 2, BlinkAlpha = 0.35, Flame = 22, Axis = { [5] = -5.95, [9] = -7.1, [10] = -6.8, [11] = -5.8, [12] = -5.7, [14] = -7.9 }, Glint = 0.45, GlintTop = 13, Lid = 0.16 },
 	Toward = 0.35, Pull = 2.5, PullMax = 5, Refresh = 1, SparkRate = { 4, 30 },
 	-- subiu, já corre: Rest = até quanto de direcional conta como solto; Feet = a que altura da lona (studs) ainda é "com o pé nela"; Turn = vira
 	-- sozinho para o painel (Rate por segundo, até Dead graus); Hop = pular fora: a velocidade para o lado, por quanto tempo, e o que é "no meio"
@@ -2132,6 +2146,124 @@ Config.FX.Treadmill.New = {
 			{ "Brilho", { 0.2, 1.4, 5.6 }, 1, 4 },
 		},
 		Loose = { { N = 7, Calm = 0, At = { -10.2, 9, 0 }, Mix = { 0.2, 0.2, 0.4 }, Fly = { -4, 0.6, 0 }, Fall = -7, Life = 0.75, Size = 0.75, Color = { 255, 132, 40 }, Alpha = 0.05 } },
+	},
+}
+-- As esteiras com o guardião (EsteiraGuarda<n>, art/blender/EsteirasGuarda*.py), no mesmo formato das de cima. Poucas peças, e com calma: a orelha, o
+-- rabo, a asa, o que ele leva na cabeça. Dois jeitos só delas, sem At nem Axis: Blink (a pálpebra fecha por um instante, uma vez a cada tantos
+-- segundos) e Pulse (a luz que respira: quanto dela some, de 0 a 1). Nenhuma tem som
+Config.FX.Treadmill.Guard = {
+	-- velha: o pombo ronca (sobe e desce devagar), o pompom da touca balança e a engrenagem do motor aberto roda; faísca e fumaça do motor
+	[1] = {
+		Effect = "Esteira_GuardaVelha",
+		Movers = {
+			Pombo = { At = { -5.3, 8.6, 0 }, Axis = { 0, 1, 0 }, Slide = 0.09, Swing = 2, Rate = 0.28, Calm = 0.85 },
+			Touca = { At = { -4.3, 12.9, 0 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 0.45, Calm = 0.6 },
+			Engrenagem = { At = { -7, 3.4, 0.75 }, Axis = { 1, 0, 0 }, Spin = 1.3 },
+		},
+		Puffs = { { "Faisca", { -7.5, 3.4, -0.4 }, 0.6, 6 }, { "Fumaca", { -7.3, 4.6, 0.6 }, 0.8, 6 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Loose = {},
+	},
+	-- academia: o ventilador do motor gira, a barra balança em cima do arco e as luzes do painel piscam
+	[2] = {
+		Effect = "Esteira_GuardaAcademia",
+		Movers = {
+			Helice = { At = { -7.1, 3.35, 0 }, Axis = { 1, 0, 0 }, Spin = 4 },
+			Barra = { At = { -5.35, 9.3, 0 }, Axis = { 1, 0, 0 }, Swing = 1.7, Rate = 0.8, Calm = 0.4 },
+		},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 }, { "Brilho", { -4.6, 8.5, 0 }, 0.3, 1.5 } },
+		Loose = {},
+	},
+	-- caramelo: abana o rabo, mexe as orelhas e pisca
+	[3] = {
+		Effect = "Esteira_GuardaCaramelo",
+		Movers = {
+			OrelhaE = { At = { -5.4, 12.6, 2.3 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 0.5, Calm = 0.5 },
+			OrelhaD = { At = { -5.4, 12.6, -2.3 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 0.5, Phase = 3.14, Calm = 0.5 },
+			Rabo = { At = { -9, 1.7, 0 }, Axis = { 1, 0, 0 }, Swing = 20, Rate = 1.1, Calm = 0.6 },
+			Palpebra = { Blink = 3.4 },
+		},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 12 } },
+		Loose = {},
+	},
+	-- capivara: a laranja balança na cabeça, a orelha mexe, o patinho boia na tina e o vapor sobe
+	[4] = {
+		Effect = "Esteira_GuardaCapivara",
+		Movers = {
+			Laranja = { At = { -5.55, 13, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.4, Calm = 0.6 },
+			Orelha = { At = { -6.4, 11.9, 0 }, Axis = { 0, 0, 1 }, Swing = 9, Rate = 0.6, Calm = 0.4 },
+			Patinho = { At = { -10.1, 3.05, 1.5 }, Axis = { 0, 1, 0 }, Slide = 0.08, Swing = 16, Rate = 0.3, Calm = 0.8 },
+		},
+		Puffs = { { "Fumaca", { -8.9, 3.3, -1.6 }, 1.6, 5 }, { "Fumaca", { -9.3, 3.3, 1 }, 1.6, 5 } },
+		Loose = {},
+	},
+	-- tucano neon: o bico abre e fecha, o rabo mexe e o olho pisca
+	[5] = {
+		Effect = "Esteira_GuardaTucano",
+		Movers = {
+			Bico = { At = { -4.2, 10.27, -0.67 }, Axis = { 0.559193, 0, 0.829038 }, Swing = 3, Rate = 0.6, Calm = 0.4 },
+			Rabo = { At = { -8.2, 2.6, 0 }, Axis = { 0, 0, 1 }, Swing = 5, Rate = 0.45, Calm = 0.6 },
+			Palpebra = { Blink = 3 },
+		},
+		Puffs = { { "Brilho", { -5.4, 13.4, 0 }, 0.6, 4 } },
+		Loose = {},
+	},
+	-- onça de ouro: a orelha, o rabo e o olho que pisca; brilho no ouro
+	[11] = {
+		Effect = "Esteira_GuardaOnca",
+		Movers = {
+			Orelha = { At = { -5.3, 12.6, 0 }, Axis = { 0, 0, 1 }, Swing = 6, Rate = 0.5, Calm = 0.5 },
+			Rabo = { At = { -9, 1, 0 }, Axis = { 0, 1, 0 }, Swing = 12, Rate = 0.35, Calm = 0.7 },
+			Palpebra = { Blink = 4 },
+		},
+		Puffs = { { "Brilho", { -4.4, 12, 0 }, 1, 5 }, { "Brilho", { 3, 1.6, 3.8 }, 0.5, 3 }, { "Brilho", { 3, 1.6, -3.8 }, 0.5, 3 } },
+		Loose = {},
+	},
+	-- cervo de cristal: as pontas da galhada respiram, a orelha e o rabo mexem; o bafo gelado e o brilho nas pontas
+	[12] = {
+		Effect = "Esteira_GuardaCervo",
+		Movers = {
+			Orelha = { At = { -5.9, 12, 0 }, Axis = { 0, 0, 1 }, Swing = 6, Rate = 0.55, Calm = 0.5 },
+			Rabo = { At = { -8.9, 2.4, 0 }, Axis = { 0, 0, 1 }, Swing = 8, Rate = 0.9, Calm = 0.5 },
+			Ponta = { Pulse = 0.55, Rate = 0.3 },
+			Palpebra = { Blink = 3.8 },
+		},
+		Puffs = { { "Brilho", { -5.6, 15.4, 4.4 }, 1, 5 }, { "Brilho", { -5.6, 15.4, -4.4 }, 1, 5 }, { "Fumaca", { -0.4, 9.5, 0 }, 0.4, 3 } },
+		Loose = {},
+	},
+	-- Boitatá: a crista de labaredas dança, a língua treme e as fagulhas sobem
+	[13] = {
+		Effect = "Esteira_GuardaBoitata",
+		Movers = {
+			Chama = { At = { -6.6, 10.8, 0 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.9, Calm = 0.55 },
+			Lingua = { At = { -2.4, 8.9, 0 }, Axis = { 0, 0, 1 }, Swing = 7, Rate = 1.6, Calm = 0.5 },
+			Palpebra = { Blink = 4.2 },
+		},
+		Puffs = { { "Faisca", { -6.8, 12.6, 0 }, 1.5, 12 }, { "Faisca", { 4.6, 0.6, 4 }, 0.6, 6 }, { "Faisca", { 4.6, 0.6, -4 }, 0.6, 6 } },
+		Loose = { { N = 6, Calm = 2, At = { -6.8, 13, 0 }, Mix = { 0.6, 0.4, 2.6 }, Fly = { -0.5, 2.6, 0 }, Fall = 0, Life = 1.3, Size = 0.2, Color = { 255, 176, 60 }, Alpha = 0.05 } },
+	},
+	-- harpia celestial: as asas gigantes batem devagar, a crista levanta e o olho pisca; brilho na auréola
+	[14] = {
+		Effect = "Esteira_GuardaHarpia",
+		Movers = {
+			AsaE = { At = { -7, 7.6, 2.4 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.25, Calm = 0.5 },
+			AsaD = { At = { -7, 7.6, -2.4 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.25, Phase = 3.14159, Calm = 0.5 },
+			Crista = { At = { -6.6, 12.8, 0 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.4, Calm = 0.5 },
+			Palpebra = { Blink = 3.6 },
+		},
+		Puffs = { { "Brilho", { -7.5, 15.6, 0 }, 1.5, 6 }, { "Fumaca", { -8.6, 0.9, 3 }, 0.4, 2 }, { "Fumaca", { -8.6, 0.9, -3 }, 0.4, 2 } },
+		Loose = {},
+	},
+	-- dragão da avenida: as asas batem, o rabo enrola, o olho pisca, a fumaça sai das ventas e a coroa brilha
+	[15] = {
+		Effect = "Esteira_GuardaDragao",
+		Movers = {
+			AsaE = { At = { -7, 7.4, 2.3 }, Axis = { 1, 0, 0 }, Swing = 6, Rate = 0.3, Calm = 0.5 },
+			AsaD = { At = { -7, 7.4, -2.3 }, Axis = { 1, 0, 0 }, Swing = 6, Rate = 0.3, Phase = 3.14159, Calm = 0.5 },
+			Rabo = { At = { -9, 1.2, 0 }, Axis = { 0, 1, 0 }, Swing = 7, Rate = 0.35, Calm = 0.6 },
+			Palpebra = { Blink = 4 },
+		},
+		Puffs = { { "Fumaca", { -0.1, 10.4, 0.9 }, 0.8, 4 }, { "Fumaca", { -0.1, 10.4, -0.9 }, 0.8, 4 }, { "Brilho", { -5, 13.8, 0 }, 1.5, 6 } },
+		Loose = {},
 	},
 }
 -- a festa de subir de nível em volta dela (além do anel e das faíscas): Kick = por quanto tempo a esteira inteira se agita; Star e Dust = o punhado
@@ -3165,6 +3297,17 @@ Config.Models = {
 	EsteiraNova7 = 91565155659364,
 	EsteiraNova8 = 134077354112334,
 	EsteiraNova9 = 80584211192942,
+	-- as tradicionais com o guardião em cima do arco (0: ainda não enviada; fica a EsteiraNova<n>)
+	EsteiraGuarda1 = 0,
+	EsteiraGuarda2 = 0,
+	EsteiraGuarda3 = 0,
+	EsteiraGuarda4 = 0,
+	EsteiraGuarda5 = 0,
+	EsteiraGuarda11 = 0,
+	EsteiraGuarda12 = 0,
+	EsteiraGuarda13 = 0,
+	EsteiraGuarda14 = 0,
+	EsteiraGuarda15 = 0,
 	Estilingue = 107668064787151,
 	EstrelaPancada = 132241778385293,
 	FachadaArcade = 92730288736636,
