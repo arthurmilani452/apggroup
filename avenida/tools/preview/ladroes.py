@@ -45,7 +45,6 @@ TURMAS = {
     "noel": ("LadraoNoel", "NoelLook", "NoelClips", "Noe"),
     "tropa": ("Policia2", "TroopLook", "PoliceClips", "Pol"),
 }
-RANKS = ("Rua", "Tropa", "Elite")  # as patentes da tropa nova: o fim do rótulo diz em qual a peça aparece
 FEAR = ("Scare", "Run", "Bitten")  # os ladrões correm apavorados; a polícia corre brava
 
 
@@ -75,7 +74,7 @@ class Palco(pedestres.Studio):
 
         self.lp, self.P = lp, Pedestres
         self.models = {m.name: m for m in [Pedestres.corpo(), *__import__(TURMAS[turma][0]).build()]}
-        self.rank = "Rua"  # a patente da foto (só a tropa nova tem)
+        self.rank, self.paint = "Rua", {}  # a patente da foto (só a tropa nova tem) e as peças que mudam de cor nela
         self.normals = {id(g["bm"]): m.shade(g) for m in self.models.values() if hasattr(m, "shade") for g in m.groups.values() if not g.get("exact")}
         for script in extra:
             made = __import__(script).build()
@@ -109,17 +108,41 @@ class Palco(pedestres.Studio):
     def dressed(self, data, person):
         """A patente da tropa nova: os rótulos das outras duas e as cores do corpo que mudam nela (Dress)."""
         who = data["look"]["People"][person]
-        off = {g["label"] for g in self.models[who["Model"]].groups.values() if any(g["label"].endswith(r) for r in RANKS if r != self.rank)}
-        paint = ((who.get("Dress") or {}).get(self.rank)) or {}
-        if paint:
-            names = {tuple(c): k for k, c in who["Colors"].items()}
-            row = [dict(p, color=paint.get(names.get(tuple(p.get("color") or ())), p.get("color"))) for p in data["pieces"][person]]
+        shown = (data["look"].get("Ranks") or {}).get("Shown") or {}  # o fim do rótulo -> as patentes em que ele aparece
+        off = {g["label"] for g in self.models[who["Model"]].groups.values() if any(g["label"].endswith(end) and self.rank not in ranks for end, ranks in shown.items())}
+        dress = (data["look"].get("Dress") or {}).get(self.rank) or {}
+        own = (who.get("Dress") or {}).get(self.rank) or {}
+        body, gear = dict(dress.get("Body") or {}, **(own.get("Body") or {})), dict(dress.get("Gear") or {}, **(own.get("Gear") or {}))
+        if body:
+            colors = {k: body.get(k, c) for k, c in who["Colors"].items()}
+            row = [dict(p, color=colors[k]) if k else p for p, k in zip(data["pieces"][person], self.keys(data, person))]
             data = dict(data, pieces=[row if k == person else r for k, r in enumerate(data["pieces"])])
+        self.paint = {}
+        for g in self.models[who["Model"]].groups.values():
+            if not g.get("exact"):
+                to = gear.get(g["label"]) or gear.get(self.lp.hexcolor(g["color"]))
+                if to:
+                    self.paint[id(g["bm"])] = to
         return data, off
+
+    @staticmethod
+    def keys(data, person):
+        """A chave do Colors de cada peça do corpo (a mesma ordem do PedRig.Pieces)."""
+        who, look, out = data["look"]["People"][person], data["look"], []
+        wear = dict(look["Wear"], **(who.get("Wear") or {}))
+        for p in data["pieces"][person]:
+            key = "Skin" if p["piece"] == "Cabeca" else None
+            for part in ("Torso", "Hip", "Arm", "Fore", "Hand", "Leg", "Shin", "Foot"):
+                row = wear[part]
+                for i in range(0, len(row), 2):
+                    if row[i] == p["piece"]:
+                        key = row[i + 1]
+            out.append(key)
+        return out
 
     def mesh(self, bm, color, kind, where):
         """Como no Studio, com as normais macias que o modelo leva para o jogo (Ladroes.Softer.shade), giradas junto com o membro."""
-        super().mesh(bm, color, kind, where)
+        super().mesh(bm, self.paint.get(id(bm), color), kind, where)
         own = self.normals.get(id(bm))
         if own:
             from mathutils import Vector

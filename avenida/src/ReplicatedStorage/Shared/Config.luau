@@ -6217,8 +6217,9 @@ Config.PoliceLook = {
 -- >>> A TROPA NOVA (os mesmos cinco, redesenhados) ----------------------------------------------------------------------------------------
 -- O corpo liso (Pol2Corpo), a farda azul-noite, azul vivo e ouro, e as três patentes do MESMO boneco: quanto mais longe na avenida, mais brava a farda. Vida,
 -- velocidade e dano não mudam. Os Ids são os do PoliceLook: os clipes são os mesmos. Enquanto o modelo novo não chega, fica o de lá (Shared/PoliceDress).
---   Ranks    a patente de cada zona. O rótulo do modelo que acaba em Rua, Tropa ou Elite só aparece naquela patente
---   Dress    por patente, o que muda nas cores do corpo da pessoa
+--   Ranks    Zones = a patente de cada zona; Shown = o fim do rótulo do modelo -> as patentes em que a peça aparece (o que não acaba assim está em todas)
+--   Dress    por patente, as cores que mudam: Body = as do corpo (as chaves do Colors) e Gear = as das peças, pelo rótulo ou pela cor que ele tem no nome (o rótulo
+--            ganha). Assim a mesma malha é azul na rua, preta e aço na tropa e ouro na elite
 Config.TroopLook = {
 	Body = "Pol2Corpo",
 	Rig = Config.PedestrianLook.Rig,
@@ -6227,16 +6228,64 @@ Config.TroopLook = {
 		Torso = { "Tronco", "Shirt" }, Hip = { "Quadril", "Pants" }, Arm = { "Manga", "Shirt" }, Fore = { "Antebraco", "Pants", "Punho", "Gold" }, Hand = { "Luva", "Gloves" },
 		Leg = { "Coxa", "Pants" }, Shin = { "Canela", "Boots", "Cano", "Gold" }, Foot = { "Bota", "Boots", "Solado", "Gold" }, Mouth = {},
 	},
-	Ranks = { [1] = "Rua", [2] = "Rua", [3] = "Rua", [4] = "Tropa", [5] = "Elite", [6] = "Elite" },
+	Ranks = {
+		Zones = { "Rua", "Rua", "Rua", "Tropa", "Elite", "Elite" },
+		Shown = { Rua = { "Rua" }, Tropa = { "Tropa" }, Elite = { "Elite" }, Gala = { "Rua", "Elite" }, Farda = { "Rua", "Tropa" } },
+	},
+	Dress = {
+		Tropa = {
+			Body = { Shirt = { 34, 62, 168 }, Pants = { 28, 32, 58 }, Boots = { 28, 32, 58 }, Gold = { 206, 220, 246 } },
+			Gear = { ["2C74FF"] = { 34, 62, 168 }, ["FFC42E"] = { 206, 220, 246 }, ["E28A14"] = { 132, 150, 196 } },
+		},
+		Elite = {
+			Body = { Shirt = { 24, 30, 78 }, Gloves = { 255, 196, 46 } },
+			Gear = { ["2C74FF"] = { 24, 30, 78 }, HeadQuepeGala = { 255, 196, 46 }, HeadBrasaoGala = { 92, 214, 255 }, HandRDedos = { 255, 196, 46 }, TorsoGola = { 44, 116, 255 } },
+		},
+	},
 	People = {
+		{ -- o cogumelo: o quepe três números maior com a barra de luz, os orelhões, o distintivo do pintinho e o macarrão de piscina
+			Id = "Novato", Kind = "Novato", Name = "Soldado Novato", Model = "Pol2Novato", Scale = { 0.9, 0.86 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala", "HeadSireneGala", "HeadGiroGala" },
+			Colors = { Skin = { 255, 210, 172 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 255, 210, 172 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_Soco", Volume = 0.4, Speed = 1.35 },
+		},
+		{ -- a torre: a gola-luneta, o farol em cima do quepinho, o rabo de cavalo gigante, a meia capa e o binóculo
+			Id = "Magrela", Kind = "Magrela", Name = "Cabo Magrela", Model = "Pol2Magrela", Scale = { 1.22, 0.8 }, Head = 0.24, -- (a cabeça de verdade, em cima do pescoço comprido, vem no modelo dela)
+			Skull = { Up = 1.3, Size = 1.3 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala", "HeadSirene", "HeadGiro" },
+			Colors = { Skin = { 206, 138, 92 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 255, 252, 244 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_TacoMadeira", Volume = 0.4, Speed = 1.3 },
+		},
 		{ -- peito de pombo e perninha fina: o bigode de vassoura, a capa curta e o quepe de asas
 			Id = "Bigode", Kind = "Bigode", Name = "Tenente Vassoura", Model = "Pol2Bigode", Scale = { 1.02, 0.9 }, Head = 1,
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
-			Hat = { "HeadQuepeRua", "HeadAbaRua", "HeadBrasaoRua" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala" },
 			Colors = { Skin = { 150, 94, 62 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 255, 252, 244 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
 			Wear = { Torso = { "Miolo", "Shirt" }, Hip = { "QuadrilFino", "Pants" }, Leg = { "CoxaFina", "Pants" } },
 			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
 			Swing = { Sound = "Hit_TacoAluminio", Volume = 0.35, Speed = 1.25 },
+		},
+		{ -- a bola: a barriga que abriu a farda, o cinturão de campeão de rodízio, o donut de distintivo e a coxinha gigante na mão esquerda
+			Id = "Coxinha", Kind = "Coxinha", Name = "Sargento Coxinha", Model = "Pol2Coxinha", Scale = { 0.97, 1.25 }, Head = 0.98,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeGala", "HeadAbaGala", "HeadBrasaoGala" },
+			Colors = { Skin = { 252, 200, 160 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 252, 200, 160 }, Boots = { 24, 26, 52 }, Gold = { 255, 196, 46 } },
+			Wear = { Torso = { "Miolo", "Shirt" } },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_PeDeCabra", Volume = 0.35, Speed = 0.9 },
+		},
+		{ -- o sino: o coque de dois andares com o giroflex, os óculos de ouro, o xale de franja, a bolsa com a algema e o chinelo gigante
+			Id = "Lurdinha", Kind = "Lurdinha", Name = "Dona Lurdinha", Model = "Pol2Lurdinha", Scale = { 0.8, 1 }, Head = 1.06,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
+			Hat = { "HeadQuepeGala", "HeadAba", "HeadBrasao", "HeadCoque", "HeadSirene", "HeadGiro", "HeadAro" },
+			Colors = { Skin = { 246, 194, 158 }, Shirt = { 44, 116, 255 }, Pants = { 20, 26, 66 }, Gloves = { 246, 194, 158 }, Socks = { 255, 142, 176 }, Gold = { 255, 196, 46 } },
+			Wear = { Torso = { "Miolo", "Shirt" }, Shin = { "Canela", "Socks" }, Foot = { "Bota", "Socks" } },
+			Tool = { At = { 0.99, 1.66, 0 }, Turn = { -90, 0, 0 } },
+			Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1 },
 		},
 	},
 }

@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from Ladroes import EYE, UP, Medida, Softer, dome, hem  # noqa: E402
-from Pedestres import FOOT_X, HEAD_Y, VIEW, Loft, add_open, face, limb_of, lock, oval, patch, shape_skull  # noqa: E402
+from Pedestres import FOOT_X, HEAD_Y, VIEW, Loft, add_open, around, face, limb_of, lock, oval, patch, shape_skull, shell, skull  # noqa: E402
 
 BODY_TRIS = 2600  # as peças do corpo, uma vez só (cada policial veste umas 1.700)
 COP_TRIS = 2200  # o que é só de cada um, em cada patente
@@ -33,6 +33,8 @@ RED, SIREN_BLUE = lp.rgb(255, 46, 60), lp.rgb(40, 150, 255)
 WHITE = lp.rgb(255, 252, 244)
 INK = lp.rgb(16, 16, 30)
 ICE = lp.rgb(92, 214, 255)
+SILVER = lp.rgb(206, 220, 246)
+BLACK = lp.rgb(28, 32, 58)
 
 # ---------------------------------------------------------------------------
 # o corpo
@@ -122,11 +124,12 @@ class Farda(Medida):
 
 
 RANKS = ("Rua", "Tropa", "Elite")
+SHOWN = {"Rua": ("Rua",), "Tropa": ("Tropa",), "Elite": ("Elite",), "Gala": ("Rua", "Elite"), "Farda": ("Rua", "Tropa")}  # o fim do rótulo -> as patentes em que ele aparece
 
 
 def rank_of(label):
-    """A patente em que a peça aparece, pelo fim do rótulo (nada = em todas)."""
-    return next((r for r in RANKS if label.endswith(r)), "")
+    """O fim do rótulo que diz em que patente a peça aparece (nada = em todas)."""
+    return next((r for r in SHOWN if label.endswith(r)), "")
 
 
 class Policial(Softer):
@@ -144,8 +147,8 @@ class Policial(Softer):
         lp.bpy.data.meshes.remove(mesh)
 
     def worn(self, rank):
-        """(triângulos, peças) do que ele veste numa patente."""
-        on = [g for g in self.groups.values() if not g.get("exact") and rank_of(g["label"]) in ("", rank)]
+        """(triângulos, peças) do que se vê dele numa patente: sem o olho fechado e a sobrancelha de bravo, que só aparecem no lugar das outras."""
+        on = [g for g in self.groups.values() if not g.get("exact") and rank in SHOWN.get(rank_of(g["label"]), RANKS) and g["label"] not in ("HeadPisca", "HeadPiscaRisco", "HeadBrava")]
         return sum(len(f.verts) - 2 for g in on for f in g["bm"].faces), len(on)
 
 
@@ -304,12 +307,35 @@ def fist(m, who, color, side=1, y=1.66, r=0.29):
     m.sphere(("HandR" if side > 0 else "HandL") + "Dedos", color, r, tuple(who.at(0.99 * side, y, 0)), scale=(1.0, 0.98, 0.92), segments=8, rings=5)
 
 
-def lamp(m, label, color, at, r=0.2, high=0.26, n=9, rot=(0, 0, 0), foot=GOLD, foot_label=None):
-    """O giroflex: a cúpula de vidro em cima do pé redondo. A cor é uma peça só dela, que a tela acende."""
+def beacon(m, limb, at, r=0.3, high=0.42, rot=(0, 0, 0), n=6, foot=None):
+    """O giroflex: uma cúpula de duas metades, a vermelha (Sirene, à direita dele) e a azul (Giro). foot = (rótulo, cor) do aro de baixo."""
     where = lp.place(at, rot)
-    m.add(label, color, lp.shape_lathe, where, profile=[(r, 0.03), (r * 1.02, high * 0.42), (r * 0.72, high * 0.82), (0, high)], segments=n)
+    prof, middle = [(r, 0.0), (r * 1.03, high * 0.5), (r * 0.7, high * 0.87)], tuple(where @ Vector((0, high * 0.35, 0)))
+    for s, label, color in ((1, "Sirene", RED), (-1, "Giro", SIREN_BLUE)):
+        def half(bm, s=s):
+            made = sheet(bm, [[where @ Vector((s * q * math.sin(math.pi * k / n), y, q * math.cos(math.pi * k / n))) for k in range(n + 1)] for q, y in prof])
+            tip = bm.verts.new(where @ Vector((0, high, 0)))
+            for k in range(n):
+                bm.faces.new((made[-1][k], made[-1][k + 1], tip))
+        add_open(m, limb + label, color, half, middle=middle)
     if foot:
-        m.add(foot_label or label[:5] + "Ouro", foot, lp.shape_lathe, where, profile=[(r * 1.26, -0.05), (r * 1.02, 0.08)], segments=n)
+        path = [(where @ Vector((r * math.sin(q), 0.02, r * math.cos(q))), (where.to_3x3() @ Vector((math.sin(q), 0, math.cos(q)))).normalized(), (where.to_3x3() @ UP).normalized()) for q in (math.pi * k / n for k in range(2 * n))]
+        hem(m, foot[0], foot[1], path, [(0.0, -0.1), (r * 0.3, -0.03), (0.0, 0.09)], middle=tuple(where @ Vector((0, 0, 0))))
+
+
+def tunic(m, t, chest, front, buttons, belt=(2.2, 0.15, 0.11), clasp=(0.25, 0.19), segments=14, grow=0.04, trim=0.055):
+    """A farda por cima do peito: o plastrão azul-noite com o debrum, as duas fileiras de botões, o cinto e a fivela. front = [(altura, meia largura)] de baixo para
+    cima; buttons = [(altura, x)]; belt = (altura, meia altura, quanto sai). As alturas são do boneco padrão."""
+    rows = [(y * t, x) for y, x in front]
+    mid = (0, sum(y for y, _ in rows) / len(rows), chest.at(rows[0][0])[4] + 0.05)
+    panel(m, "TorsoGola", NIGHT, chest, [(y, -x, x) for y, x in rows], cols=4, grow=grow)
+    for s in (-1, 1):
+        piping(m, "TorsoDebrum", GOLD, [chest.face(s * x, y, grow - 0.02) for y, x in rows], mid, trim, 0.08)
+        for y, x in buttons:
+            button(m, "TorsoDebrum", GOLD, chest, s * x, y * t)
+    if belt:
+        ring(m, "TorsoGola", NIGHT, chest, belt[0] * t, belt[1], segments, high=belt[2])
+        buckle(m, "TorsoDebrum", GOLD, (0, belt[0] * t, chest.face(0, belt[0] * t, belt[2] - 0.01).z), *clasp)
 
 
 # ---------------------------------------------------------------------------
@@ -394,6 +420,74 @@ class Quepe:
         high = self.band + (self.tall - self.band) * low
         if badge:
             gem(m, crest, gold, self.plate(high), star(0, 0, badge, tilt), (0, 0), 0.21, low=0.07, deep=-0.2, middle=self.where @ Vector((0, high, 0)))
+
+
+# ---------------------------------------------------------------------------
+# a tropa: o capacete e o colete
+# ---------------------------------------------------------------------------
+
+def helmet(m, line=(50, 62, 98, 114, 118), grow=0.2, visor=(74, 44, 0.62), segments=16):
+    """O capacete liso, com a beirada de aço, e a viseira levantada na testa, que acende (HeadViseiraTropa). line = até onde ele desce (frente, têmpora, lado, atrás da
+    orelha, nuca, em graus do alto da cabeça); visor = (até onde ela abre para cada lado, onde encosta, a altura)."""
+    shell(m, "HeadCapaceteTropa", BLACK, line, grow, segments=segments, rows=4, tuck=-0.05, top=0.08, soft=False)
+    piping(m, "HeadAcoTropa", SILVER, [skull(360 * k / segments, around(line, 360 * k / segments), grow) for k in range(segments)], (0, HEAD_Y, 0), 0.075, 0.07, closed=True)
+    span, foot, tall = visor
+    cols, rows = 8, [[], [], [], []]
+    for k in range(cols + 1):
+        u = 2 * k / cols - 1
+        a = math.radians(span * u)
+        out, base = Vector((math.sin(a), 0, -math.cos(a))), Vector(skull(span * u, foot, grow))
+        top = base + UP * tall * (1 - 0.45 * u * u) + out * 0.2
+        for row, p in zip(rows, (base + out * 0.06, top, top - out * 0.1, base - out * 0.04)):
+            row.append(p)
+
+    def glass(bm):
+        made = sheet(bm, rows)
+        for k in (0, cols):
+            bm.faces.new([r[k] for r in made])
+    m.add("HeadViseiraTropa", ICE, glass)
+    piping(m, "HeadAcoTropa", SILVER, [p.lerp(q, 0.5) for p, q in zip(rows[1], rows[2])], (0, HEAD_Y, 0.2), 0.07, 0.05, low=-0.05, taper=True)
+
+
+def vest(m, body, y, w, h, back=True, strip=True, badge=0.2, lift=0.17):
+    """O colete por cima da farda: a placa da frente e a das costas, a faixa de luz e a estrela de aço. y = o meio dele, w e h = as meias medidas (tamanho final)."""
+    def behind(px, py, g=0.0):
+        return body.face(px, py, g, side=1)
+    for where, k in ((body.face, 1.0), (behind, 1.12))[:2 if back else 1]:
+        patch(m, "TorsoColeteTropa", BLACK, oval(0, y, w * k, h, 14, square=4.4), lift, where=where, rings=2, edge=0.05, middle=(0, y, body.at(y)[4]))
+    if strip:
+        on = plate(body, 0, y - h * 0.62)
+        bar = [(-w * 0.62, 0.05), (w * 0.62, 0.05), (w * 0.62, -0.05), (-w * 0.62, -0.05)]
+        gem(m, "TorsoLuzTropa", ICE, lambda px, py, g=0.0: body.face(px, y - h * 0.62 + py, lift + g), bar, (0, 0), 0.05, low=0.04, deep=-0.06, middle=on(0, 0, -0.5))
+    if badge:
+        gem(m, "TorsoAcoTropa", SILVER, plate(body, 0, y + h * 0.14), star(0, 0, badge), (0, 0), lift + 0.14, low=lift + 0.05, deep=lift - 0.08)
+
+
+# ---------------------------------------------------------------------------
+# a elite: as ombreiras de pontas lapidadas
+# ---------------------------------------------------------------------------
+
+def spike(m, label, color, foot, tip, w, mid=0.32, n=4, turn=45):
+    """Uma ponta lapidada: larga em `mid` do caminho, afiada na ponta."""
+    foot, tip = Vector(foot), Vector(tip)
+    go = (tip - foot).normalized()
+    a = go.cross(Vector((0, 0, 1)) if abs(go.z) < 0.9 else UP).normalized()
+    b = go.cross(a)
+    belt = [foot.lerp(tip, mid) + (a * math.cos(q) + b * math.sin(q)) * w for q in (math.radians(turn + 360 * k / n) for k in range(n))]
+    tris = [t for k in range(n) for t in ((belt[k], belt[(k + 1) % n], tip), (belt[k], belt[(k + 1) % n], foot))]
+    facets(m, label, color, tris, foot.lerp(tip, 0.4))
+
+
+def pauldron(m, at, side, r=0.56, tilt=18, long=1.0, points=3, crystal=0.55):
+    """A ombreira da elite: a cúpula de ouro, as pontas para fora e o cristal em cima."""
+    where = lp.place(at, (0, 0, -side * tilt))
+    m.add("TorsoOmbreiraElite", GOLD, lp.shape_lathe, where, profile=[(r * 0.94, -0.16), (r * 1.04, 0.0), (r * 0.76, 0.24), (0.0, 0.36)], segments=10)
+    for k in range(points):
+        z = 0.0 if points == 1 else 2 * k / (points - 1) - 1
+        up = 0.42 + 0.3 * (1 - abs(z))
+        spike(m, "TorsoOmbreiraElite", GOLD, where @ Vector((side * r * 0.35, 0.04, z * r * 0.6)), where @ Vector((side * (r + 0.62 * long * (1 - 0.2 * abs(z))), up * long, z * r * 1.05)), 0.17)
+    if crystal:
+        spike(m, "TorsoCristalElite", ICE, where @ Vector((0, 0.2, 0)), where @ Vector((side * 0.06, 0.3 + crystal, 0)), 0.15, mid=0.45)
 
 
 # ---------------------------------------------------------------------------
