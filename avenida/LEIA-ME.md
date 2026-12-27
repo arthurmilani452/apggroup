@@ -800,6 +800,11 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: o Ladrão Noel respira, pisca, dá risada de barriga, e a barba de mentira dele escorrega. Quando você chega perto, ele acena. Quando você pega o presente, ele o tira do saco e estende para você, e só então o cartão abre.
 - Se falhar: diga se ele estava parado como uma estátua o tempo todo (nos gráficos leves é assim mesmo).
 
+**127. Quem ficou dentro da loja**
+- Faça: com um malote nas costas, entre numa loja com um policial atrás de você e derrube-o lá dentro, no fundo ou atrás do balcão. Depois espere do lado de fora, olhando a porta. Faça o mesmo numa loja pequena, e também saindo da vista dele sem derrubar.
+- Deve: ele fica sentado, tonto, levanta, dá a volta nos móveis, abre a porta por dentro e sai andando para a calçada. Ninguém some nem aparece de volta na rua do nada, e ninguém fica indo e vindo na porta.
+- Se falhar: diga em que loja foi e em que canto ele ficou parado, ou mande um vídeo curto.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).
