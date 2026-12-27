@@ -3441,6 +3441,7 @@ Config.Models = {
 	PovMadame = 0,
 	PovSurfista = 0,
 	PovVendedor = 0,
+	PovVo = 0,
 	PredioFinanceiro1 = 121942802253383,
 	PredioFinanceiro2 = 140522079735787,
 	PredioNeon1 = 114762964478651,
@@ -4014,13 +4015,13 @@ Config.PedestrianLook = {
 	Often = { [6] = { Executivo = 3 } }, -- o Centro Financeiro é de quem anda de terno
 	People = {
 		{ -- anda em todas
-			Id = "Vo", Name = "Vó Cida", Model = "PedVo", Scale = { 0.84, 0.94 }, Head = 0.98, Clerk = true,
+			Id = "Vo", Name = "Vó Cida", Model = "PovVo", Scale = { 0.84, 0.94 }, Head = 0.98, Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 206, 150, 112 }, Shirt = { 112, 84, 190 }, Pants = { 112, 84, 190 }, Shoes = { 255, 122, 172 }, Sole = { 255, 236, 222 } },
-			Wear = { Torso = { "Barriga", "Shirt" }, Shin = { "Canela", "Skin" } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Shin = { "Canela", "Skin" }, Mouth = {} },
 			Extras = {
 				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.35, 0.1 }, { 200, 198, 210 } }, { "HeadBobes", "Roll", { 0.8, 0.42, 0.42 }, { 0, 0.92, 0 }, { 255, 112, 168 } },
 				{ "HeadBobes", "Roll", { 0.7, 0.4, 0.4 }, { 0, 0.68, -0.52 }, { 255, 112, 168 } }, { "TorsoXale", "Block", { 2.1, 0.7, 1.2 }, { 0, 0.5, 0 }, { 255, 196, 92 } },
-				{ "HandRSacola", "Block", { 0.35, 0.9, 0.95 }, { 0, -0.65, 0 }, { 240, 84, 66 } },
+				{ "HandRCesta", "Block", { 0.6, 0.55, 0.95 }, { 0, -0.75, 0 }, { 232, 176, 104 } }, { "HandLColher", "Block", { 0.14, 0.14, 1.1 }, { 0, 0, -0.45 }, { 232, 176, 104 } },
 			},
 		},
 		{ -- anda em todas

@@ -148,21 +148,32 @@ type Style = {
 }
 
 local STYLES: { [string]: Style } = {
-	-- passinho miúdo, curvada, a mão nas costas; para e dá bronca de dedo em pé; foge rodando a sacola no ar
+	-- passinho miúdo, curvada, a cesta no braço e a colher de pau escondida nas costas; para, puxa a colher, ralha com todo mundo e depois bate com ela no bobe,
+	-- toda prosa; foge de colher para o alto
 	Vo = {
 		Wave = "L",
-		Skirt = true,
-		Walk = { Stride = 15, Knee = 16, Lift = 22, Lean = -16, Head = 14, Sway = 5, Side = 0.07, Twist = 5, Slide = 0.75, Max = 2.5, R = { 6, 0, 9, 6, 6 }, HangR = 0, L = { -24, -112, -6, 78, 3 } },
-		Flee = { Stride = 32, Knee = 18, Lift = 46, Fly = 0.12, Lean = -12, Head = 10, Sway = 6, Side = 0.06, Twist = 8, Slide = 0.7, Max = 3.2, R = { 164, 0, 6, 10, 0, 24 }, L = { 30, 0, -34, 60, 26 } },
-		Scare = { R = { 150, 0, 26, 20 }, L = { 60, 60, 20, 100 } },
-		Idle = { 1.2, function(u: number): Pose
-			local w = math.sin(2 * TAU * u)
-			local pose: Pose = { Waist = { -14, 10, 0 }, Neck = { 12, -6, 6 * w } }
-			pose.Root = { 0, 0, 0, 0, legs(pose, 9), 0 }
-			arm(pose, "Right", { 4, 0, 10, 8 }, 0)
-			arm(pose, "Left", { 60 + 5 * w, 0, -10, 84 + 18 * w })
+		Hello = function(w: number): Pose -- com a colher em pé (o tronco dela vai uns 16 graus para a frente)
+			local pose: Pose = { Neck = { 14, 0, -4 - 3 * w } }
+			arm(pose, "Left", { 117, -14, -56 - 5 * w, 72 }, { 107, 20 * w, 0 })
 			return pose
-		end },
+		end,
+		Skirt = true,
+		Walk = { Stride = 15, Knee = 16, Lift = 22, Lean = -16, Head = 14, Sway = 5, Side = 0.07, Twist = 5, Slide = 0.75, Max = 2.5, R = { 26, 0, 14, 60, 3 }, HangR = { 0, 38, 0 }, L = { -84, -68, -38, 34, 3 }, HangL = { 111, 30, 99 } },
+		Flee = { Stride = 32, Knee = 18, Lift = 46, Fly = 0.12, Lean = -12, Head = 10, Sway = 6, Side = 0.06, Twist = 8, Slide = 0.7, Max = 3.2, R = { 66, 0, 18, 18, 24 }, HangR = { 4, 38, 0 }, L = { 146, 0, -30, 26, 0, 0, 9 }, HangL = { 92, 14, 0 } },
+		Scare = { R = { 84, 0, 46, 14 }, HangR = { 26, 38, 0 }, L = { 150, 0, -30, 20 }, HangL = { 100, 10, 0 } },
+		Idle = { 3.4, function(u: number): Pose
+			local scold, tap = during(u, 0, 0.52, 0.07), during(u, 0.56, 0.98, 0.09)
+			local wag = math.sin(7 * TAU * u) * scold -- a colher vai de um lado para o outro
+			local toc = tap * math.max(0, math.sin(9 * TAU * u))
+			local pose: Pose = { Waist = { -12 - 6 * scold + 10 * tap, 10 * scold - 4 * tap, 0 }, Neck = { 12 + 2 * scold, 4 * scold - 6 * tap + 5 * wag, 12 * tap - 3 * wag } }
+			pose.Root = { 0, 0, 0, 0, legs(pose, 9 - 5 * tap), 0 }
+			arm(pose, "Right", { 26, 0, 14, 60 + 3 * wag }, { 0, 38, 0 })
+			arm(pose, "Left", { 6 + 44 * scold + 102 * tap, 8 * scold + 14 * wag - 5 * tap, -12 - 15 * scold - 63 * tap, 26 + 76 * scold + 41 * tap }, { 20 + 68 * scold + 73 * tap, 8 * scold + 22 * wag - 14 * tap - 16 * toc, 5 * tap })
+			return pose
+		end, 48 },
+		Mouth = function(u: number): number -- a bronca
+			return during(u, 0.02, 0.5, 0.05) * (0.5 - 0.5 * math.cos(14 * TAU * u))
+		end,
 	},
 	-- apressado, de olho no celular; para e procura o número da casa coçando o capacete; foge segurando o capacete
 	Entregador = {
