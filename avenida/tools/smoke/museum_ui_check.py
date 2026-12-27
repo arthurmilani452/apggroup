@@ -216,7 +216,8 @@ local ok, err = pcall(function()
 	local function busy() return marks:GetAttribute("HandsBusy") == true end
 	local playerGui = Instance.new("Folder")
 	playerGui.Name, playerGui.Parent = "FakePlayerGui", ReplicatedStorage
-	local relic = Instance.new("Model")
+	local museum, relic = Instance.new("Model"), Instance.new("Model")
+	relic.Name, relic.Parent = "Relic", museum
 	local mask = Instance.new("Part") mask.Parent = relic
 	local none = { Connect = function() return { Disconnect = function() end } end }
 	local prompts = { Enabled = true }
@@ -235,7 +236,7 @@ local ok, err = pcall(function()
 		ProximityPromptService = prompts,
 		UserInputService = { GetLastInputType = function() return Enum.UserInputType.Keyboard end, TouchEnabled = false, KeyboardEnabled = true, LastInputTypeChanged = none },
 		Players = { LocalPlayer = { WaitForChild = function() return playerGui end, SetAttribute = function(_, k, v) marks:SetAttribute(k, v) end, GetAttribute = function(_, k) return marks:GetAttribute(k) end } },
-		Workspace = { WaitForChild = function() return { WaitForChild = function() return { WaitForChild = function() return relic end } end } end,
+		Workspace = { WaitForChild = function() return { WaitForChild = function() return museum end } end,
 			GetServerTimeNow = function() return workspace:GetServerTimeNow() end },
 		ReplicatedStorage = { WaitForChild = function(_, name) return if name == "Remotes" then fakeRemotes else nil end },
 	}
@@ -290,6 +291,21 @@ local ok, err = pcall(function()
 	r.taken = mask.LocalTransparencyModifier == 1 and late.LocalTransparencyModifier == 1
 	stateFn({ Cooldowns = {} })
 	r.back = mask.LocalTransparencyModifier == 0 and late.LocalTransparencyModifier == 0
+	-- o Museu inteiro apagado de longe (o ModelCull, nos gráficos leves): a máscara levada enquanto isso continua sumida quando ele volta
+	local function fold(on)
+		for _, p in { mask, late } do p.LocalTransparencyModifier = if on then 1 else 0 end
+		museum:SetAttribute("Folded", if on then true else nil)
+		task.wait()
+	end
+	fold(true)
+	stateFn({ Cooldowns = { MuseuSol = now + 125 } })
+	fold(false)
+	r.farTaken = mask.LocalTransparencyModifier == 1 and late.LocalTransparencyModifier == 1
+	fold(true)
+	stateFn({ Cooldowns = {} })
+	r.farDark = mask.LocalTransparencyModifier == 1
+	fold(false)
+	r.farBack = mask.LocalTransparencyModifier == 0 and late.LocalTransparencyModifier == 0
 	playerGui:Destroy()
 
 	-- 4) o Comic.Play com um jogador falso: monta, o corpo corre, acaba sozinho, Pular, polícia
@@ -422,6 +438,9 @@ def check(result):
         ("failKeeps", "quem falhou continua vendo a máscara no pedestal"),
         ("taken", "quem levou a máscara não a vê no pedestal"),
         ("back", "e ela volta quando o museu reabre"),
+        ("farTaken", "gráficos leves: levada com o Museu apagado de longe, a máscara continua sumida quando ele volta"),
+        ("farDark", "e, com ele apagado, nada acende sozinho"),
+        ("farBack", "e reabrindo de longe ela volta junto com ele"),
     ):
         row(r.get(key) is True, text)
     errors = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Comic|Models|Museum)", q["text"])]

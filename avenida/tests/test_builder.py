@@ -2139,9 +2139,10 @@ def test_swap_triangle_budget(tmp_path):
 
 
 def _low_gfx():
-    """Config.LowGfx (o corte dos modelos 3D com "gráficos baixos", StarterPlayerScripts/ModelCull e Shared/CullRules)."""
-    block = re.search(r"^Config\.LowGfx = \{([^}]*)\}", _config(), re.M).group(1)
-    return {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", block)}
+    """Config.LowGfx (o corte dos modelos 3D com "gráficos leves", StarterPlayerScripts/ModelCull e Shared/CullRules): os dois degraus."""
+    block = re.search(r"^Config\.LowGfx = \{(.*?)^\}", _config(), re.M | re.S).group(1)
+    numbers = lambda text: {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", text)}  # noqa: E731
+    return numbers(re.sub(r"\w+ = \{[^}]*\}", "", block)), numbers(re.search(r"More = \{([^}]*)\}", block).group(1))
 
 
 def test_low_gfx_cull_draws_about_one_view(tmp_path):
@@ -2151,9 +2152,11 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
     (Config.Details) somem antes, com qualquer gráfico. A mesma conta do CullRules (Rule, Range e Cullable), feita aqui com o
     maior lado da caixa do models.json na escala da âncora: de cada centro de zona, os triângulos das âncoras que continuam na
     tela ficam no teto por vista (600.000, R-A16d) e bem abaixo do mapa todo (no máximo 60% dele), e o raio é o da conta por
-    vista. As bases e os bichinhos não são âncoras e não entram (a conta por vista acima já os soma)."""
-    low = _low_gfx()
+    vista. As bases e os bichinhos não são âncoras e não entram (a conta por vista acima já os soma). O segundo degrau (More), que
+    só o automático liga (Config.AutoGfx), corta mais perto e nunca desenha mais que o primeiro."""
+    low, more = _low_gfx()
     assert low["ModelCullRange"] == VIEW_RADIUS, low
+    assert 150 <= more["ModelCullRange"] < low["ModelCullRange"] and 4 <= more["SizeFactor"] < low["SizeFactor"], more
     tiny = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"^Config\.Details = \{([^}]*)\}", _config(), re.M).group(1))}
     ws = _workspace(tmp_path)
     stats = _models_json()
@@ -2169,18 +2172,20 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
         size = max(row["max"][i] - row["min"][i] for i in range(3)) * scale
         keep = any(k.startswith("Pivot_") for k in attrs) and not attrs.get("CullMoves")  # CullMoves: quem anima guarda as peças (o porco)
         x, _, z = _pos(_kids(m)["Anchor"])
+        size = max(size, attrs.get("CullSize", 0))  # CullSize: some com o que está preso nela (as torres da tirolesa, com o cabo)
         if "CullAt" in attrs:
-            reach = attrs["CullAt"]
+            reach = (attrs["CullAt"],) * 2
         elif size <= tiny["Size"]:
-            reach = max(tiny["ModelCullRange"], tiny["SizeFactor"] * size)
+            reach = (max(tiny["ModelCullRange"], tiny["SizeFactor"] * size),) * 2
         else:
-            reach = max(low["ModelCullRange"], low["SizeFactor"] * size)
+            reach = tuple(max(cut["ModelCullRange"], cut["SizeFactor"] * size) for cut in (low, more))
         rows.append((x, z, seen_triangles(row), reach, keep))
     total = sum(r[2] for r in rows)
-    drawn = {n: sum(t for x, z, t, reach, keep in rows if keep or math.hypot(x - cx, z - cz) <= reach)
-             for n, (cx, cz) in centres.items()}
+    drawn, least = ({n: sum(t for x, z, t, reach, keep in rows if keep or math.hypot(x - cx, z - cz) <= reach[step])
+                     for n, (cx, cz) in centres.items()} for step in (0, 1))
     assert all(v <= 600000 for v in drawn.values()), (drawn, total)
     assert max(drawn.values()) <= 0.6 * total, (drawn, total)
+    assert all(least[n] < v for n, v in drawn.items()) and sum(least.values()) <= 0.85 * sum(drawn.values()), (least, drawn)
 
 
 def test_shop_sign_text_kept(tmp_path):
@@ -3277,7 +3282,7 @@ def test_pedestrians_wired():
     client = open(os.path.join(src, "StarterPlayer", "StarterPlayerScripts", "ClientMain.client.luau"), encoding="utf-8").read()
     assert re.search(r'local pedestriansLoaded, Pedestrians = pcall\(function\(\)\n\treturn require\(script\.Parent:WaitForChild\("Pedestrians"\)\)', client)
     assert re.search(r"\bPedestrians = Pedestrians\.Start,", client)
-    assert re.search(r"^Config\.Pedestrians = \{ PerPlayer = 12, LowGfx = 6, Outfits = 12, Speed = \{ 4, 6\.5 \}, Pause = \{ 2\.4, 5 \}, "
+    assert re.search(r"^Config\.Pedestrians = \{ PerPlayer = 12, LowGfx = 6, LowMore = 3, Outfits = 12, Speed = \{ 4, 6\.5 \}, Pause = \{ 2\.4, 5 \}, "
                      r"FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 \}", _config(), re.M)
     # revisão final (T34): a pasta dos corpos vai para o ReplicatedStorage com o primeiro corpo pronto (o primeiro jogador num
     # servidor novo não fica sem pedestres), com Ready no fim; a tela espera o resto lendo o Count a cada volta (o servidor
