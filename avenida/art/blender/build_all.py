@@ -162,7 +162,10 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # os veículos da corrida (Config.Rides), que as taças abrem: soldados no boneco pelo Game/Rides e postos para andar pelo Shared/RideMoves
            "Veiculos",
            "VeiculosB",
-           ]
+           # ---- as lojas novas (pacote 28): cada uma com o telhado, a fachada, a sala, o balcão, o que se mexe, os dois móveis e os três itens
+           "LojaPetShop",
+           # e quem atende nelas
+           "AtendentesNovos"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
