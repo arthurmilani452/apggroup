@@ -95671,17 +95671,20 @@
  },
  {
   "name": "Pol2Bigode",
-  "triangles": 2310,
+  "triangles": 3260,
   "limit": 3700,
   "parts": [
    "HandRBastao_141A42",
    "HandRDedos_FFFCF4",
    "HandRPonta_FFC42E",
-   "HeadAbaRua_141A42",
+   "HeadAbaGala_141A42",
+   "HeadAcoTropa_CEDCF6",
    "HeadBigode_FF7A1E",
    "HeadBoca_681C2C",
-   "HeadBrasaoRua_FFC42E",
+   "HeadBrasaoGala_FFC42E",
    "HeadBrava_FB7E22",
+   "HeadCapaceteTropa_1C203A",
+   "HeadEscovaoTropa_FF7A1E",
    "HeadFios_FFBA60",
    "HeadIris_2496FF",
    "HeadNariz_CE7654",
@@ -95689,18 +95692,27 @@
    "HeadPiscaRisco_221C26",
    "HeadPisca_986040",
    "HeadPupila_10101E",
-   "HeadQuepeRua_2C74FF",
+   "HeadQuepeGala_2C74FF",
    "HeadSobra_FD7C20",
+   "HeadViseiraTropa_5CD6FF",
    "Pivot",
+   "TorsoAcoTropa_CEDCF6",
    "TorsoBarraRua_FFC42E",
+   "TorsoCapaElite_141A42",
    "TorsoCapaRua_141A42",
+   "TorsoColeteTropa_1C203A",
    "TorsoDebrum_FFC42E",
-   "TorsoFita_FF2E3C",
+   "TorsoDragonaFarda_FFC42E",
+   "TorsoFitaRua_FF2E3C",
    "TorsoForroRua_2C74FF",
-   "TorsoFranja_E28A14",
+   "TorsoFranjaRua_E28A14",
    "TorsoGiro_2896FF",
    "TorsoGola_141A42",
-   "TorsoPeito_2C74FF"
+   "TorsoLuzTropa_5CD6FF",
+   "TorsoOmbreiraElite_FFC42E",
+   "TorsoOmbroElite_E28A14",
+   "TorsoPeito_2C74FF",
+   "TorsoSirene_FF2E3C"
   ],
   "part_centers": {
    "HandRBastao_141A42": [
@@ -95718,10 +95730,15 @@
     1.66,
     -0.515
    ],
-   "HeadAbaRua_141A42": [
+   "HeadAbaGala_141A42": [
     0.0,
     4.874,
     -0.156
+   ],
+   "HeadAcoTropa_CEDCF6": [
+    0.0,
+    4.462,
+    0.039
    ],
    "HeadBigode_FF7A1E": [
     0.0,
@@ -95733,7 +95750,7 @@
     3.54,
     -0.386
    ],
-   "HeadBrasaoRua_FFC42E": [
+   "HeadBrasaoGala_FFC42E": [
     0.0,
     5.381,
     0.045
@@ -95743,10 +95760,20 @@
     4.668,
     -0.57
    ],
+   "HeadCapaceteTropa_1C203A": [
+    0.0,
+    4.443,
+    0.116
+   ],
+   "HeadEscovaoTropa_FF7A1E": [
+    0.0,
+    4.987,
+    0.26
+   ],
    "HeadFios_FFBA60": [
     0.0,
-    4.007,
-    -0.774
+    3.941,
+    -0.8
    ],
    "HeadIris_2496FF": [
     0.0,
@@ -95778,7 +95805,7 @@
     4.292,
     -0.884
    ],
-   "HeadQuepeRua_2C74FF": [
+   "HeadQuepeGala_2C74FF": [
     0.0,
     5.471,
     0.132
@@ -95788,37 +95815,62 @@
     4.779,
     -0.623
    ],
+   "HeadViseiraTropa_5CD6FF": [
+    0.0,
+    5.229,
+    -0.453
+   ],
    "Pivot": [
     0.0,
     0.0,
     0.0
    ],
+   "TorsoAcoTropa_CEDCF6": [
+    0.0,
+    2.973,
+    -1.679
+   ],
    "TorsoBarraRua_FFC42E": [
     0.0,
     2.38,
-    0.718
+    0.036
+   ],
+   "TorsoCapaElite_141A42": [
+    0.0,
+    1.94,
+    0.94
    ],
    "TorsoCapaRua_141A42": [
     0.0,
     2.39,
     0.744
    ],
+   "TorsoColeteTropa_1C203A": [
+    0.0,
+    2.802,
+    -0.32
+   ],
    "TorsoDebrum_FFC42E": [
     0.0,
-    2.828,
-    -0.473
+    2.688,
+    -1.004
    ],
-   "TorsoFita_FF2E3C": [
-    0.229,
-    3.321,
-    -0.515
+   "TorsoDragonaFarda_FFC42E": [
+    0.0,
+    3.437,
+    -0.044
+   ],
+   "TorsoFitaRua_FF2E3C": [
+    -0.923,
+    2.863,
+    -1.094
    ],
    "TorsoForroRua_2C74FF": [
     0.0,
     2.39,
     0.712
    ],
-   "TorsoFranja_E28A14": [
+   "TorsoFranjaRua_E28A14": [
     0.0,
     3.223,
     -0.044
@@ -95833,31 +95885,51 @@
     2.676,
     -0.449
    ],
+   "TorsoLuzTropa_5CD6FF": [
+    0.0,
+    2.56,
+    -1.184
+   ],
+   "TorsoOmbreiraElite_FFC42E": [
+    0.0,
+    2.44,
+    0.465
+   ],
+   "TorsoOmbroElite_E28A14": [
+    0.0,
+    3.103,
+    -0.044
+   ],
    "TorsoPeito_2C74FF": [
     0.0,
     2.79,
     -0.322
+   ],
+   "TorsoSirene_FF2E3C": [
+    1.27,
+    3.684,
+    -0.044
    ]
   },
   "min": [
-   -1.882,
+   -2.461,
    -0.05,
    -1.886
   ],
   "max": [
-   1.882,
+   2.461,
    6.106,
-   1.327
+   1.719
   ],
   "center": [
    0.0,
    3.028,
-   -0.28
+   -0.084
   ],
   "size": [
-   3.764,
+   4.922,
    6.156,
-   3.213
+   3.605
   ],
   "longest": 6.156,
   "pivot": true,
@@ -95874,7 +95946,7 @@
     1.0
    ]
   },
-  "drawn": 2310,
+  "drawn": 3260,
   "script": "Policia2.py"
  },
  {
@@ -96017,6 +96089,1102 @@
    ]
   },
   "drawn": 1760,
+  "script": "Policia2.py"
+ },
+ {
+  "name": "Pol2Coxinha",
+  "triangles": 2851,
+  "limit": 3700,
+  "parts": [
+   "HandLCoxinha_EC8E2C",
+   "HandLRecheio_FFF8E8",
+   "HandRCassetete_141A42",
+   "HandRDedos_FCC8A0",
+   "HeadAbaGala_141A42",
+   "HeadAcoTropa_CEDCF6",
+   "HeadBoca_681C2C",
+   "HeadBochecha_FFAC8A",
+   "HeadBrasaoGala_FFC42E",
+   "HeadBrava_6C3E2C",
+   "HeadCabelo_683A28",
+   "HeadCapaceteTropa_1C203A",
+   "HeadDente_FFF8E8",
+   "HeadIris_2496FF",
+   "HeadNariz_FA8C70",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FACAA2",
+   "HeadPupila_10101E",
+   "HeadQuepeGala_2C74FF",
+   "HeadSobra_6A3C2A",
+   "HeadViseiraTropa_5CD6FF",
+   "Pivot",
+   "TorsoAcoTropa_CEDCF6",
+   "TorsoBarriga_2C74FF",
+   "TorsoCapaElite_141A42",
+   "TorsoCoberturaRua_FF68AA",
+   "TorsoColeteTropa_1C203A",
+   "TorsoConfeitoRua_FFF8E8",
+   "TorsoDebrum_FFC42E",
+   "TorsoGiro_2896FF",
+   "TorsoGola_141A42",
+   "TorsoLuzTropa_5CD6FF",
+   "TorsoOmbreiraElite_FFC42E",
+   "TorsoPele_FCC8A0",
+   "TorsoSirene_FF2E3C",
+   "TorsoUmbigo_CE8060"
+  ],
+  "part_centers": {
+   "HandLCoxinha_EC8E2C": [
+    -0.99,
+    0.906,
+    -0.1
+   ],
+   "HandLRecheio_FFF8E8": [
+    -0.821,
+    0.977,
+    -0.278
+   ],
+   "HandRCassetete_141A42": [
+    1.002,
+    1.66,
+    -0.36
+   ],
+   "HandRDedos_FCC8A0": [
+    0.99,
+    1.66,
+    0.0
+   ],
+   "HeadAbaGala_141A42": [
+    0.168,
+    4.939,
+    -0.156
+   ],
+   "HeadAcoTropa_CEDCF6": [
+    0.0,
+    4.706,
+    0.147
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.72,
+    -0.901
+   ],
+   "HeadBochecha_FFAC8A": [
+    0.0,
+    3.74,
+    -0.108
+   ],
+   "HeadBrasaoGala_FFC42E": [
+    0.284,
+    5.183,
+    -0.02
+   ],
+   "HeadBrava_6C3E2C": [
+    0.0,
+    4.671,
+    -0.613
+   ],
+   "HeadCabelo_683A28": [
+    0.0,
+    4.452,
+    0.165
+   ],
+   "HeadCapaceteTropa_1C203A": [
+    0.0,
+    4.685,
+    0.13
+   ],
+   "HeadDente_FFF8E8": [
+    0.0,
+    3.783,
+    -0.942
+   ],
+   "HeadIris_2496FF": [
+    0.0,
+    4.35,
+    -0.83
+   ],
+   "HeadNariz_FA8C70": [
+    0.0,
+    4.1,
+    -0.83
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.37,
+    -0.708
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.273,
+    4.363,
+    -0.843
+   ],
+   "HeadPisca_FACAA2": [
+    0.27,
+    4.37,
+    -0.736
+   ],
+   "HeadPupila_10101E": [
+    0.0,
+    4.343,
+    -0.865
+   ],
+   "HeadQuepeGala_2C74FF": [
+    0.278,
+    5.312,
+    0.031
+   ],
+   "HeadSobra_6A3C2A": [
+    0.0,
+    4.756,
+    -0.627
+   ],
+   "HeadViseiraTropa_5CD6FF": [
+    0.0,
+    5.293,
+    -0.412
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoAcoTropa_CEDCF6": [
+    0.0,
+    3.238,
+    -0.94
+   ],
+   "TorsoBarriga_2C74FF": [
+    0.0,
+    2.846,
+    -0.343
+   ],
+   "TorsoCapaElite_141A42": [
+    0.0,
+    1.87,
+    0.66
+   ],
+   "TorsoCoberturaRua_FF68AA": [
+    -0.593,
+    2.895,
+    -0.939
+   ],
+   "TorsoColeteTropa_1C203A": [
+    0.0,
+    2.943,
+    -0.326
+   ],
+   "TorsoConfeitoRua_FFF8E8": [
+    -0.612,
+    2.997,
+    -1.017
+   ],
+   "TorsoDebrum_FFC42E": [
+    0.0,
+    2.504,
+    -0.355
+   ],
+   "TorsoGiro_2896FF": [
+    -0.848,
+    3.502,
+    0.0
+   ],
+   "TorsoGola_141A42": [
+    0.0,
+    2.463,
+    -0.413
+   ],
+   "TorsoLuzTropa_5CD6FF": [
+    0.0,
+    2.701,
+    -1.377
+   ],
+   "TorsoOmbreiraElite_FFC42E": [
+    0.0,
+    2.398,
+    0.495
+   ],
+   "TorsoPele_FCC8A0": [
+    0.0,
+    2.278,
+    -0.345
+   ],
+   "TorsoSirene_FF2E3C": [
+    0.86,
+    3.499,
+    0.0
+   ],
+   "TorsoUmbigo_CE8060": [
+    0.0,
+    2.206,
+    -1.332
+   ]
+  },
+  "min": [
+   -1.68,
+   -0.05,
+   -1.525
+  ],
+  "max": [
+   1.68,
+   5.761,
+   1.184
+  ],
+  "center": [
+   0.0,
+   2.856,
+   -0.17
+  ],
+  "size": [
+   3.36,
+   5.811,
+   2.709
+  ],
+  "longest": 5.811,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 2851,
+  "script": "Policia2.py"
+ },
+ {
+  "name": "Pol2Lurdinha",
+  "triangles": 2914,
+  "limit": 3700,
+  "parts": [
+   "FootLChinelo_FF4254",
+   "ForeLAlgema_FFC42E",
+   "ForeLBolsa_AA2660",
+   "HandRChinelo_FF4254",
+   "HandRDedos_F6C29E",
+   "HandRTira_FFF6E6",
+   "HeadAbaGala_141A42",
+   "HeadAcoTropa_CEDCF6",
+   "HeadBoca_681C2C",
+   "HeadBrasaoGala_FFC42E",
+   "HeadBrasao_FFC42E",
+   "HeadBrava_9A84C2",
+   "HeadCabelo_D6CCEC",
+   "HeadCapaceteTropa_1C203A",
+   "HeadCoque_DBD1F1",
+   "HeadGiro_2896FF",
+   "HeadIris_2496FF",
+   "HeadNariz_FAA08C",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_F8C4A0",
+   "HeadPupila_10101E",
+   "HeadQuepeGala_2C74FF",
+   "HeadSirene_FF2E3C",
+   "HeadSobra_9882C0",
+   "HeadViseiraTropa_5CD6FF",
+   "HipBarra_141A42",
+   "HipOuro_FFC42E",
+   "HipSaia_2C74FF",
+   "Pivot",
+   "TorsoAcoTropa_CEDCF6",
+   "TorsoCapaElite_141A42",
+   "TorsoColeteTropa_1C203A",
+   "TorsoFranjaRua_FFC42E",
+   "TorsoOmbreiraElite_FFC42E",
+   "TorsoXale_141A42"
+  ],
+  "part_centers": {
+   "FootLChinelo_FF4254": [
+    -0.389,
+    0.217,
+    -0.208
+   ],
+   "ForeLAlgema_FFC42E": [
+    -1.044,
+    2.15,
+    1.019
+   ],
+   "ForeLBolsa_AA2660": [
+    -0.97,
+    2.15,
+    0.411
+   ],
+   "HandRChinelo_FF4254": [
+    0.99,
+    1.66,
+    -1.147
+   ],
+   "HandRDedos_F6C29E": [
+    0.99,
+    1.66,
+    0.0
+   ],
+   "HandRTira_FFF6E6": [
+    0.993,
+    1.339,
+    -1.447
+   ],
+   "HeadAbaGala_141A42": [
+    0.0,
+    4.84,
+    -0.126
+   ],
+   "HeadAcoTropa_CEDCF6": [
+    0.0,
+    4.487,
+    0.061
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.69,
+    -0.511
+   ],
+   "HeadBrasaoGala_FFC42E": [
+    0.0,
+    5.032,
+    -0.069
+   ],
+   "HeadBrasao_FFC42E": [
+    0.091,
+    5.088,
+    -0.224
+   ],
+   "HeadBrava_9A84C2": [
+    0.0,
+    4.567,
+    -0.676
+   ],
+   "HeadCabelo_D6CCEC": [
+    0.0,
+    4.428,
+    0.131
+   ],
+   "HeadCapaceteTropa_1C203A": [
+    0.0,
+    4.467,
+    0.117
+   ],
+   "HeadCoque_DBD1F1": [
+    0.0,
+    5.685,
+    0.076
+   ],
+   "HeadGiro_2896FF": [
+    -0.139,
+    6.42,
+    0.009
+   ],
+   "HeadIris_2496FF": [
+    0.0,
+    4.23,
+    -0.789
+   ],
+   "HeadNariz_FAA08C": [
+    -0.0,
+    4.04,
+    -0.742
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.23,
+    -0.635
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.34,
+    4.223,
+    -0.779
+   ],
+   "HeadPisca_F8C4A0": [
+    0.335,
+    4.23,
+    -0.634
+   ],
+   "HeadPupila_10101E": [
+    0.0,
+    4.223,
+    -0.829
+   ],
+   "HeadQuepeGala_2C74FF": [
+    0.0,
+    5.053,
+    0.062
+   ],
+   "HeadSirene_FF2E3C": [
+    0.139,
+    6.42,
+    0.009
+   ],
+   "HeadSobra_9882C0": [
+    0.0,
+    4.609,
+    -0.709
+   ],
+   "HeadViseiraTropa_5CD6FF": [
+    0.0,
+    5.211,
+    -0.445
+   ],
+   "HipBarra_141A42": [
+    0.0,
+    0.85,
+    -0.043
+   ],
+   "HipOuro_FFC42E": [
+    0.0,
+    1.0,
+    -0.028
+   ],
+   "HipSaia_2C74FF": [
+    0.0,
+    1.612,
+    -0.029
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoAcoTropa_CEDCF6": [
+    0.0,
+    2.958,
+    -1.049
+   ],
+   "TorsoCapaElite_141A42": [
+    0.0,
+    1.992,
+    0.86
+   ],
+   "TorsoColeteTropa_1C203A": [
+    0.0,
+    2.718,
+    -0.109
+   ],
+   "TorsoFranjaRua_FFC42E": [
+    0.0,
+    2.651,
+    -0.017
+   ],
+   "TorsoOmbreiraElite_FFC42E": [
+    0.0,
+    2.496,
+    0.279
+   ],
+   "TorsoXale_141A42": [
+    0.0,
+    2.84,
+    -0.003
+   ]
+  },
+  "min": [
+   -1.957,
+   -0.05,
+   -2.46
+  ],
+  "max": [
+   1.957,
+   6.639,
+   1.556
+  ],
+  "center": [
+   0.0,
+   3.294,
+   -0.452
+  ],
+  "size": [
+   3.913,
+   6.689,
+   4.016
+  ],
+  "longest": 6.689,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 2914,
+  "script": "Policia2.py"
+ },
+ {
+  "name": "Pol2Magrela",
+  "triangles": 3084,
+  "limit": 3700,
+  "parts": [
+   "HandLBinoculo_141A42",
+   "HandLLente_8CE2FF",
+   "HandRAnel_FFC42E",
+   "HandRCassetete_141A42",
+   "HandRDedos_FFFCF4",
+   "HeadAbaGala_141A42",
+   "HeadAcoTropa_CEDCF6",
+   "HeadBoca_C4224A",
+   "HeadBrasaoGala_FFC42E",
+   "HeadBrasao_FFC42E",
+   "HeadBrava_8A38AE",
+   "HeadCabelo_8634AA",
+   "HeadCapaceteTropa_1C203A",
+   "HeadGiroGala_2896FF",
+   "HeadGiroTropa_2896FF",
+   "HeadGola_141A42",
+   "HeadIris_2496FF",
+   "HeadNariz_E48C64",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_D08C5E",
+   "HeadPupila_10101E",
+   "HeadQuepeGala_2C74FF",
+   "HeadRosto_CE8A5C",
+   "HeadSireneGala_FF2E3C",
+   "HeadSireneTropa_FF2E3C",
+   "HeadSobra_8836AC",
+   "HeadViseiraTropa_5CD6FF",
+   "Pivot",
+   "TorsoAcoTropa_CEDCF6",
+   "TorsoCapaElite_141A42",
+   "TorsoCapaRua_141A42",
+   "TorsoColeteTropa_1C203A",
+   "TorsoDebrum_FFC42E",
+   "TorsoDragonaRua_FFC42E",
+   "TorsoForroRua_2C74FF",
+   "TorsoGola_141A42",
+   "TorsoLuzTropa_5CD6FF",
+   "TorsoOmbreiraElite_FFC42E",
+   "TorsoOmbroElite_E28A14"
+  ],
+  "part_centers": {
+   "HandLBinoculo_141A42": [
+    -0.99,
+    1.619,
+    -0.522
+   ],
+   "HandLLente_8CE2FF": [
+    -0.99,
+    1.32,
+    -1.05
+   ],
+   "HandRAnel_FFC42E": [
+    0.994,
+    1.66,
+    -1.469
+   ],
+   "HandRCassetete_141A42": [
+    0.99,
+    1.66,
+    -0.775
+   ],
+   "HandRDedos_FFFCF4": [
+    0.99,
+    1.66,
+    0.0
+   ],
+   "HeadAbaGala_141A42": [
+    0.199,
+    12.397,
+    -1.299
+   ],
+   "HeadAcoTropa_CEDCF6": [
+    0.0,
+    10.445,
+    -0.255
+   ],
+   "HeadBoca_C4224A": [
+    0.119,
+    7.318,
+    -2.706
+   ],
+   "HeadBrasaoGala_FFC42E": [
+    0.42,
+    13.193,
+    -0.948
+   ],
+   "HeadBrasao_FFC42E": [
+    0.0,
+    8.793,
+    0.739
+   ],
+   "HeadBrava_8A38AE": [
+    0.0,
+    10.868,
+    -3.115
+   ],
+   "HeadCabelo_8634AA": [
+    -0.732,
+    8.712,
+    2.328
+   ],
+   "HeadCapaceteTropa_1C203A": [
+    0.0,
+    10.364,
+    -0.037
+   ],
+   "HeadGiroGala_2896FF": [
+    0.114,
+    14.985,
+    -0.542
+   ],
+   "HeadGiroTropa_2896FF": [
+    -0.523,
+    14.304,
+    -0.5
+   ],
+   "HeadGola_141A42": [
+    0.0,
+    4.858,
+    -0.05
+   ],
+   "HeadIris_2496FF": [
+    0.0,
+    9.515,
+    -3.819
+   ],
+   "HeadNariz_E48C64": [
+    0.0,
+    8.977,
+    -4.078
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    9.633,
+    -3.37
+   ],
+   "HeadPiscaRisco_221C26": [
+    1.077,
+    9.602,
+    -3.892
+   ],
+   "HeadPisca_D08C5E": [
+    1.069,
+    9.633,
+    -3.473
+   ],
+   "HeadPupila_10101E": [
+    0.0,
+    9.485,
+    -3.96
+   ],
+   "HeadQuepeGala_2C74FF": [
+    0.407,
+    13.506,
+    -0.61
+   ],
+   "HeadRosto_CE8A5C": [
+    0.0,
+    9.121,
+    -0.5
+   ],
+   "HeadSireneGala_FF2E3C": [
+    0.995,
+    14.943,
+    -0.542
+   ],
+   "HeadSireneTropa_FF2E3C": [
+    0.523,
+    14.304,
+    -0.5
+   ],
+   "HeadSobra_8836AC": [
+    0.0,
+    11.168,
+    -3.134
+   ],
+   "HeadViseiraTropa_5CD6FF": [
+    0.0,
+    13.284,
+    -2.245
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoAcoTropa_CEDCF6": [
+    0.0,
+    2.858,
+    -0.805
+   ],
+   "TorsoCapaElite_141A42": [
+    0.0,
+    1.91,
+    0.884
+   ],
+   "TorsoCapaRua_141A42": [
+    -0.487,
+    2.55,
+    0.242
+   ],
+   "TorsoColeteTropa_1C203A": [
+    0.0,
+    2.78,
+    -0.021
+   ],
+   "TorsoDebrum_FFC42E": [
+    0.0,
+    2.634,
+    -0.512
+   ],
+   "TorsoDragonaRua_FFC42E": [
+    -0.021,
+    2.586,
+    0.242
+   ],
+   "TorsoForroRua_2C74FF": [
+    -0.465,
+    2.55,
+    0.231
+   ],
+   "TorsoGola_141A42": [
+    0.0,
+    2.651,
+    -0.003
+   ],
+   "TorsoLuzTropa_5CD6FF": [
+    0.0,
+    2.55,
+    -0.705
+   ],
+   "TorsoOmbreiraElite_FFC42E": [
+    0.0,
+    2.313,
+    0.538
+   ],
+   "TorsoOmbroElite_E28A14": [
+    0.0,
+    3.141,
+    0.0
+   ]
+  },
+  "min": [
+   -4.669,
+   -0.05,
+   -5.871
+  ],
+  "max": [
+   3.854,
+   15.919,
+   8.556
+  ],
+  "center": [
+   -0.408,
+   7.934,
+   1.343
+  ],
+  "size": [
+   8.523,
+   15.969,
+   14.426
+  ],
+  "longest": 15.969,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 3084,
+  "script": "Policia2.py"
+ },
+ {
+  "name": "Pol2Novato",
+  "triangles": 3078,
+  "limit": 3700,
+  "parts": [
+   "ArmLMangaRua_2C74FF",
+   "ArmLOuroRua_FFC42E",
+   "ArmRMangaRua_2C74FF",
+   "ArmROuroRua_FFC42E",
+   "HandRDedos_FFD2AC",
+   "HandRMacarrao_FF5C48",
+   "HeadAbaGala_141A42",
+   "HeadAcoTropa_CEDCF6",
+   "HeadBoca_681C2C",
+   "HeadBrasaoGala_FFC42E",
+   "HeadBrava_C8642C",
+   "HeadCabelo_C46028",
+   "HeadCapaceteTropa_1C203A",
+   "HeadGiroGala_2896FF",
+   "HeadGiroTropa_2896FF",
+   "HeadIris_2496FF",
+   "HeadOlho_FCFAF4",
+   "HeadOrelha_FA9C78",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FDD4AE",
+   "HeadProtetor_FFFAEE",
+   "HeadPupila_10101E",
+   "HeadQuepeGala_2C74FF",
+   "HeadSireneGala_FF2E3C",
+   "HeadSireneTropa_FF2E3C",
+   "HeadSobra_C6622A",
+   "HeadViseiraTropa_5CD6FF",
+   "HipFraldaFarda_2C74FF",
+   "HipOuroFarda_FFC42E",
+   "Pivot",
+   "TorsoBico_FF5C48",
+   "TorsoCapaElite_141A42",
+   "TorsoColeteTropa_1C203A",
+   "TorsoDebrum_FFC42E",
+   "TorsoGola_141A42",
+   "TorsoLuzTropa_5CD6FF",
+   "TorsoOmbreiraElite_FFC42E",
+   "TorsoOmbroElite_E28A14",
+   "TorsoPintinho_FFE24A"
+  ],
+  "part_centers": {
+   "ArmLMangaRua_2C74FF": [
+    -0.941,
+    2.57,
+    0.0
+   ],
+   "ArmLOuroRua_FFC42E": [
+    -0.938,
+    2.24,
+    0.0
+   ],
+   "ArmRMangaRua_2C74FF": [
+    0.941,
+    2.57,
+    0.0
+   ],
+   "ArmROuroRua_FFC42E": [
+    0.938,
+    2.24,
+    0.0
+   ],
+   "HandRDedos_FFD2AC": [
+    0.99,
+    1.66,
+    0.0
+   ],
+   "HandRMacarrao_FF5C48": [
+    1.019,
+    1.165,
+    -1.093
+   ],
+   "HeadAbaGala_141A42": [
+    0.057,
+    5.232,
+    -0.127
+   ],
+   "HeadAcoTropa_CEDCF6": [
+    0.0,
+    4.481,
+    0.053
+   ],
+   "HeadBoca_681C2C": [
+    0.02,
+    3.685,
+    -0.511
+   ],
+   "HeadBrasaoGala_FFC42E": [
+    0.113,
+    5.29,
+    0.124
+   ],
+   "HeadBrava_C8642C": [
+    0.0,
+    4.602,
+    -0.677
+   ],
+   "HeadCabelo_C46028": [
+    0.0,
+    4.6,
+    0.156
+   ],
+   "HeadCapaceteTropa_1C203A": [
+    0.0,
+    4.486,
+    0.156
+   ],
+   "HeadGiroGala_2896FF": [
+    -0.212,
+    5.919,
+    0.097
+   ],
+   "HeadGiroTropa_2896FF": [
+    -0.37,
+    5.58,
+    -0.05
+   ],
+   "HeadIris_2496FF": [
+    0.0,
+    4.25,
+    -0.849
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.25,
+    -0.72
+   ],
+   "HeadOrelha_FA9C78": [
+    -0.008,
+    4.159,
+    -0.14
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.273,
+    4.242,
+    -0.858
+   ],
+   "HeadPisca_FDD4AE": [
+    0.27,
+    4.25,
+    -0.744
+   ],
+   "HeadProtetor_FFFAEE": [
+    0.0,
+    3.904,
+    -0.705
+   ],
+   "HeadPupila_10101E": [
+    0.0,
+    4.242,
+    -0.887
+   ],
+   "HeadQuepeGala_2C74FF": [
+    0.111,
+    5.391,
+    0.166
+   ],
+   "HeadSireneGala_FF2E3C": [
+    0.518,
+    5.855,
+    0.097
+   ],
+   "HeadSireneTropa_FF2E3C": [
+    0.37,
+    5.58,
+    -0.05
+   ],
+   "HeadSobra_C6622A": [
+    0.0,
+    4.674,
+    -0.68
+   ],
+   "HeadViseiraTropa_5CD6FF": [
+    0.0,
+    5.381,
+    -0.526
+   ],
+   "HipFraldaFarda_2C74FF": [
+    0.0,
+    1.91,
+    0.0
+   ],
+   "HipOuroFarda_FFC42E": [
+    0.0,
+    1.62,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoBico_FF5C48": [
+    0.0,
+    2.905,
+    -1.023
+   ],
+   "TorsoCapaElite_141A42": [
+    0.0,
+    1.747,
+    1.232
+   ],
+   "TorsoColeteTropa_1C203A": [
+    0.0,
+    2.77,
+    -0.013
+   ],
+   "TorsoDebrum_FFC42E": [
+    0.0,
+    2.612,
+    -0.596
+   ],
+   "TorsoGola_141A42": [
+    0.0,
+    2.628,
+    -0.235
+   ],
+   "TorsoLuzTropa_5CD6FF": [
+    0.0,
+    2.55,
+    -0.673
+   ],
+   "TorsoOmbreiraElite_FFC42E": [
+    0.0,
+    2.287,
+    0.808
+   ],
+   "TorsoOmbroElite_E28A14": [
+    0.0,
+    2.976,
+    0.0
+   ],
+   "TorsoPintinho_FFE24A": [
+    0.0,
+    2.799,
+    -0.895
+   ]
+  },
+  "min": [
+   -2.268,
+   -0.05,
+   -2.915
+  ],
+  "max": [
+   2.268,
+   6.092,
+   2.319
+  ],
+  "center": [
+   0.0,
+   3.021,
+   -0.298
+  ],
+  "size": [
+   4.535,
+   6.142,
+   5.233
+  ],
+  "longest": 6.142,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 3078,
   "script": "Policia2.py"
  },
  {

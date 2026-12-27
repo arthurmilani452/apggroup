@@ -32,11 +32,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local NatalRules = require(ReplicatedStorage.Shared.NatalRules)
 local PedRig = require(ReplicatedStorage.Shared.PedRig)
 local CraftedBody = require(script.Parent.CraftedBody)
+local PoliceBody = require(script.Parent.PoliceBody)
 
 local PedestrianBodies = {}
 
 local LOOK = Config.PedestrianLook
-local NAMES = { [LOOK] = "Pedestrian", [Config.RivalLook] = "Rival", [Config.PoliceLook] = "Cop" } :: { [any]: string }
+local NAMES = { [LOOK] = "Pedestrian", [Config.RivalLook] = "Rival", [Config.PoliceLook] = "Cop", [Config.TroopLook] = "Cop" } :: { [any]: string }
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- o cilindro do Roblox tem o eixo em X: assim fica em pé
 
 local function rgb(c: { number }): Color3
@@ -201,6 +202,14 @@ local function build(look: any, k: number, deadline: number): Model?
 	end
 	if not person.Extras and not CraftedBody.Find(person.Model, deadline) then
 		return nil -- só existe feito no Blender: sem ID (ou não chegou), fica de fora
+	end
+	local troop = if look == Config.PoliceLook then PoliceBody.Find(person.Id, Config.TroopLook.Ranks.Opening, deadline) else nil
+	if troop then -- os da cena de abertura, na tropa nova, se os modelos dela já chegaram (o Outfit é o número na ficha dela)
+		local body = own(troop.Look, troop.Index, troop.Person, troop.Kit, troop.Gear)
+		if body then
+			PoliceBody.Finish(body, troop)
+			return body
+		end
 	end
 	local kit, gear = CraftedBody.Find(look.Body, deadline), CraftedBody.Find(person.Model, deadline)
 	local model = if kit and gear then own(look, k, person, kit, gear) else nil

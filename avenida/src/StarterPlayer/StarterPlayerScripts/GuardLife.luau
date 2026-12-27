@@ -23,8 +23,10 @@ local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local ClipRig = require(Shared:WaitForChild("ClipRig"))
 local Config = require(Shared:WaitForChild("Config"))
 local Crew = require(Shared:WaitForChild("Crew"))
+local PoliceDress = require(Shared:WaitForChild("PoliceDress"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local ClipCook = require(script.Parent:WaitForChild("ClipCook"))
+local CopLights = require(script.Parent:WaitForChild("CopLights"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Pedestrians = require(script.Parent:WaitForChild("Pedestrians"))
 
@@ -43,6 +45,7 @@ local player = Players.LocalPlayer
 
 type Life = {
 	Model: Model, Root: BasePart, Person: any, Look: any, Clips: any, Fast: number,
+	Base: any, Lights: CopLights.Lights?, -- a ficha de quem os clipes são (na tropa nova, a mesma pessoa no PoliceLook); o que acende quando ele vê o ladrão
 	Kind: string?, Halt: (() -> ())?, Walk: { at: number, walks: boolean }?, -- o que o corpo faz agora, e a parte da passada
 	From: number, -- quando a mania começou
 	At: Vector3, Speed: number,
@@ -183,6 +186,14 @@ local function lids(life: Life, now: number): number
 	return math.max(0.12, math.round(8 * eyes(life.Person.Id, "Idle", u)) / 8)
 end
 
+-- o olho, a viseira e a sirene da tropa nova. De longe (far) ela fica acesa sem piscar
+local function lamps(life: Life, now: number, far: boolean)
+	local lights = life.Lights
+	if lights then
+		CopLights.Set(lights, life.Chasing and not life.Down, if far then nil else CopLights.Beat(now))
+	end
+end
+
 local function face(life: Life, now: number)
 	local grim = life.Chasing and not life.Down
 	if grim ~= life.Grim then
@@ -309,6 +320,7 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, far: numb
 		if not on(life.Model, "Knocked") or on(life.Model, "Back") then -- levantou-se enquanto ninguém olhava: de perto ele já está de pé, e a próxima queda começa do zero
 			life.Down, life.Sat = false, false
 		end
+		lamps(life, now, true)
 		return
 	end
 	news(life, now)
@@ -320,6 +332,7 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, far: numb
 	end
 	hat(life, now)
 	face(life, now)
+	lamps(life, now, false)
 end
 
 ---------------------------------------------------------------------
@@ -335,8 +348,14 @@ local function add(model: Instance)
 	if not (person and lookName and root and root:IsA("BasePart")) then
 		return
 	end
+	local base, look = person, (Config :: any)[lookName]
+	local lights = CopLights.Of(model)
+	if lights then -- da tropa nova: os rótulos do rosto e do quepe são os da ficha dela
+		person, look = PoliceDress.Person(Config, base.Id) or base, Config.TroopLook
+	end
 	lives[model] = {
-		Model = model, Root = root, Person = person, Look = (Config :: any)[lookName], Clips = CLIPS[lookName], Fast = (Crew.Fast :: any)[lookName],
+		Base = base, Lights = lights,
+		Model = model, Root = root, Person = person, Look = look, Clips = CLIPS[lookName], Fast = (Crew.Fast :: any)[lookName],
 		Kind = nil, Halt = nil, Walk = nil, From = 0, At = root.Position, Speed = 0, Down = false, Sat = false, Since = 0,
 		Chasing = on(model, "Chasing"), Gloat = on(model, "Gloat"), Arrive = false, Health = tonumber(model:GetAttribute("Health")) or 0, Jumped = -100,
 		Turn = 0, Loud = 0, Shut = 0, Blink = 0, Grim = nil, Wide = false, Closed = false, Lids = 1,
@@ -500,7 +519,7 @@ function GuardLife.Start()
 		local camera = Workspace.CurrentCamera
 		local eye, near = if camera then camera.CFrame.Position else Vector3.zero, {} :: { [any]: number }
 		for _, life in lives do
-			near[life.Person] = math.min(near[life.Person] or math.huge, (life.Root.Position - eye).Magnitude)
+			near[life.Base] = math.min(near[life.Base] or math.huge, (life.Root.Position - eye).Magnitude)
 		end
 		local best, least = nil, math.huge
 		for _, who in todo do

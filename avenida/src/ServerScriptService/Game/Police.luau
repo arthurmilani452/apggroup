@@ -33,6 +33,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Crew = require(ReplicatedStorage.Shared.Crew)
 local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
+local PoliceDress = require(ReplicatedStorage.Shared.PoliceDress)
 local PoliceMoves = require(ReplicatedStorage.Shared.PoliceMoves)
 local PoliceRules = require(ReplicatedStorage.Shared.PoliceRules)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
@@ -282,7 +283,7 @@ local function spawnOfficer(zone: number, n: number)
 	local id = ("Officer_%d_%d"):format(zone, n)
 	count += 1
 	local who = PoliceMoves.Crew(zone, n)
-	local model = GuardBody.Build(id, if Config.GuardLook.Kinds[who] then who else "Policial", count)
+	local model = GuardBody.Build(id, if Config.GuardLook.Kinds[who] then who else "Policial", count, nil, PoliceDress.Rank(Config, zone))
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model.PrimaryPart :: BasePart
 	humanoid.MaxHealth = math.huge -- Violência Leve: o Humanoid nunca morre; a vida é o atributo Health

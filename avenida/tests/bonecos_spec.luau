@@ -89,7 +89,7 @@ return function(t)
 				plain += 1
 				error("aqui não tem")
 			end },
-			ReplicatedStorage = { Shared = { Config = "Config", Crew = "Crew", Strings = "Strings", PedRig = "PedRig" }, FindFirstChild = function() return nil end },
+			ReplicatedStorage = { Shared = { Config = "Config", Crew = "Crew", Strings = "Strings", PedRig = "PedRig", PoliceDress = "PoliceDress" }, FindFirstChild = function() return nil end },
 			ServerStorage = server,
 		}
 		local function file(name: string): any
@@ -98,9 +98,9 @@ return function(t)
 		end
 		env = setmetatable({
 			game = { GetService = function(_, name) return services[name] or error("serviço " .. name) end },
-			script = { Parent = { CraftedBody = "CraftedBody" } },
+			script = { Parent = { CraftedBody = "CraftedBody", PoliceBody = "PoliceBody" } },
 			require = function(name)
-				return if name == "Config" then fake elseif name == "CraftedBody" then file(name) else t.require(SHARED .. name)
+				return if name == "Config" then fake elseif name == "CraftedBody" or name == "PoliceBody" then file(name) else t.require(SHARED .. name)
 			end,
 			Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Color3 = roblox.Color3, Enum = roblox.Enum, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2,
 			os = { clock = function() return clock end },

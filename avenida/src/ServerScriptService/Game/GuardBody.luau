@@ -36,6 +36,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Crew = require(ReplicatedStorage.Shared.Crew)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local CraftedBody = require(script.Parent.CraftedBody)
+local PoliceBody = require(script.Parent.PoliceBody)
 
 local GuardBody = {}
 
@@ -912,7 +913,7 @@ local deadline: number? = nil -- até quando esperar um modelo que tem ID e aind
 local trial = Crew.Trial(Config.GuardLook.Trial) -- a prova de que eles andam, uma só para a polícia e os seguranças
 local failed: { () -> () } = {}
 
-local function crafted(name: string, kind: string): Model?
+local function crafted(name: string, kind: string, rank: string?): Model?
 	if not Config.GuardLook.Crafted or trial.Sure == false then
 		return nil
 	end
@@ -926,8 +927,12 @@ local function crafted(name: string, kind: string): Model?
 	local person = look.People[k]
 	local untilAt = deadline or os.clock() + Config.GuardLook.ModelWait
 	deadline = untilAt
-	local gear = CraftedBody.Find(person.Model, untilAt)
-	local kit = if gear then CraftedBody.Find(look.Body, untilAt) else nil
+	local troop = if rank then PoliceBody.Find(person.Id, rank, untilAt) else nil -- a tropa nova, se os modelos dela já chegaram
+	if troop then
+		look, person, k = troop.Look, troop.Person, troop.Index
+	end
+	local gear = if troop then troop.Gear else CraftedBody.Find(person.Model, untilAt)
+	local kit = if troop then troop.Kit elseif gear then CraftedBody.Find(look.Body, untilAt) else nil
 	if trial.Sure == false then
 		return nil -- a prova falhou enquanto ele esperava o modelo: no corpo de antes, como os outros
 	end
@@ -937,6 +942,9 @@ local function crafted(name: string, kind: string): Model?
 	end
 	if not (model and root and hip) then
 		return nil
+	end
+	if troop then
+		PoliceBody.Finish(model, troop)
 	end
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -987,8 +995,9 @@ end
 
 -- O boneco do Blender, senão Models3D.<Kind> (com HumanoidRootPart), senão o R15 do Roblox, senão os blocos.
 -- `index` é o número do segurança (1, 2, 3...): escolhe o tom de pele. crew = o Kind da ficha, quando não é o mesmo (o reforço da câmera).
-function GuardBody.Build(name: string, kind: string, index: number, crew: string?): Model
-	local ok, body = pcall(crafted, name, crew or kind)
+-- rank = a patente do policial (PoliceDress.Rank): com ela, o corpo é o da tropa nova (PoliceBody), se os modelos já estão no jogo.
+function GuardBody.Build(name: string, kind: string, index: number, crew: string?, rank: string?): Model
+	local ok, body = pcall(crafted, name, crew or kind, rank)
 	if ok and body then
 		return body
 	elseif not ok then

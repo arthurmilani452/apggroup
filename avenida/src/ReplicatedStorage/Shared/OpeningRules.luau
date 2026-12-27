@@ -319,7 +319,7 @@ end
 
 -- o olho e a boca são da pasta Wear em quem tem Eyes na ficha (a boca é o Scream); o resto do que é do rosto vai junto
 local FACE = {
-	HeadOlho = true, HeadPupila = true, HeadSombra = true, HeadOlheira = true, HeadNariz = true,
+	HeadOlho = true, HeadIris = true, HeadPupila = true, HeadSombra = true, HeadOlheira = true, HeadNariz = true,
 	HeadDente = true, HeadBatom = true, HeadBigode = true, HeadBarba = true,
 }
 

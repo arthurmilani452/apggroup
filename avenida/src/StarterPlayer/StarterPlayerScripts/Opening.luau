@@ -49,6 +49,7 @@ local PoliceClips = require(Shared:WaitForChild("PoliceClips"))
 local Rules = require(Shared:WaitForChild("OpeningRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local ClipCook = require(script.Parent:WaitForChild("ClipCook"))
+local CopLights = require(script.Parent:WaitForChild("CopLights"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local NightLights = require(script.Parent:WaitForChild("NightLights"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -72,6 +73,7 @@ type Actor = {
 	run: AnimationTrack?, idle: AnimationTrack?, playing: AnimationTrack?,
 	clips: { [number]: boolean }, stops: { () -> () },
 	own: Own?, eyes: { [BasePart]: Vector3 }, shut: boolean, -- os olhos e o tamanho deles abertos; se está piscando agora
+	lights: CopLights.Lights?, -- (tropa nova) o olho, a viseira e a sirene, acesos a cena inteira
 }
 type Cop = { model: Model, person: any? }
 -- um modelo da cena: as peças do giroflex (e a luz de cada uma) e as que giram (a hélice), já no lugar delas em volta do eixo
@@ -154,7 +156,7 @@ local function grim(model: Model, person: any): { [BasePart]: Vector3 }
 			if d.Parent and d.Parent.Name == "Wear" then
 				d.Transparency = Rules.Face(person, d.Name) or d.Transparency
 			end
-			if d.Name == "HeadOlho" or d.Name == "HeadPupila" or d.Name == "Olho" or d.Name == "Pupila" then
+			if d.Name == "HeadOlho" or d.Name == "HeadIris" or d.Name == "HeadPupila" or d.Name == "Olho" or d.Name == "Pupila" then
 				eyes[d] = d.Size
 			end
 		end
@@ -179,6 +181,7 @@ local function actorOf(model: Model, parent: Instance, person: any?): Actor?
 		model:Destroy()
 		return nil
 	end
+	local lights = CopLights.Of(model) -- (antes da limpeza, que tira os atributos)
 	clean(model)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local hip = if humanoid then humanoid.HipHeight else tonumber(model:GetAttribute("HipHeight")) or 2
@@ -198,7 +201,7 @@ local function actorOf(model: Model, parent: Instance, person: any?): Actor?
 	root.CFrame = AWAY
 	local actor: Actor = {
 		model = model, root = root, head = head, torso = torso, lift = hip + root.Size.Y / 2, clips = {}, stops = {},
-		own = if person then ownRun(person) else nil, eyes = if person then grim(model, person) else {}, shut = false,
+		own = if person then ownRun(person) else nil, eyes = if person then grim(model, person) else {}, shut = false, lights = lights,
 	}
 	local animator = holder and (holder:FindFirstChildOfClass("Animator") or UI.create("Animator", { Parent = holder }))
 	if animator then
@@ -933,6 +936,9 @@ function Opening.Prepare(budget: number, lens: number?): any?
 					else base * CFrame.new(v3(pos) + Vector3.new(0, actor.lift, 0)) * CFrame.Angles(0, math.rad(yaw), 0)
 				pose(actor, speed, if actor.own then Rules.Beat(shot, look.Who, at, actor.own.per, still) else 0)
 				blink(actor, not still and next(actor.eyes) ~= nil and Rules.Blink(look.Who, at))
+				if actor.lights then
+					CopLights.Set(actor.lights, true, if still then nil else CopLights.Beat(at))
+				end
 				clips(actor, look.Clips, at)
 			end
 		end

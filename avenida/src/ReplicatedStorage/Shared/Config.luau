@@ -6220,7 +6220,16 @@ Config.PoliceLook = {
 --   Ranks    Zones = a patente de cada zona; Shown = o fim do rótulo do modelo -> as patentes em que a peça aparece (o que não acaba assim está em todas)
 --   Dress    por patente, as cores que mudam: Body = as do corpo (as chaves do Colors) e Gear = as das peças, pelo rótulo ou pela cor que ele tem no nome (o rótulo
 --            ganha). Assim a mesma malha é azul na rua, preta e aço na tropa e ouro na elite
+--   Glow     o que acende quando ele vê o ladrão (CopLights): o olho, a íris, a viseira e a sirene (Red e Blue, uma de cada vez, Flash s cada: menos de três piscadas
+--            por segundo). All = todas as patentes; a elite tem o olho de ouro
+--   On       false = todo mundo volta ao corpo do PoliceLook
 Config.TroopLook = {
+	On = true,
+	Glow = {
+		Flash = 0.3,
+		All = { Eye = { 96, 226, 255 }, Iris = { 255, 255, 255 }, Glass = { 96, 226, 255 }, Red = { 255, 36, 48 }, Blue = { 36, 110, 255 } },
+		Elite = { Eye = { 255, 190, 30 }, Iris = { 255, 246, 200 } },
+	},
 	Body = "Pol2Corpo",
 	Rig = Config.PedestrianLook.Rig,
 	Turn = {},
@@ -6230,6 +6239,7 @@ Config.TroopLook = {
 	},
 	Ranks = {
 		Zones = { "Rua", "Rua", "Rua", "Tropa", "Elite", "Elite" },
+		Opening = "Elite", -- a cena de abertura passa no Centro Financeiro
 		Shown = { Rua = { "Rua" }, Tropa = { "Tropa" }, Elite = { "Elite" }, Gala = { "Rua", "Elite" }, Farda = { "Rua", "Tropa" } },
 	},
 	Dress = {
