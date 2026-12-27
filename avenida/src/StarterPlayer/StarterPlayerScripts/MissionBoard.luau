@@ -400,7 +400,7 @@ local function leaf(parent: Instance, day: MissionRules.WeekDay, box: Box, o: Le
 	local head = 28
 	shade(card, "Head", { X = 6, Y = 10, W = w - 12, H = head })
 	local label = if day.Lit then Locale.T("CARD_TODAY") elseif day.Tomorrow then Locale.T("TOMORROW_TITLE") else Locale.T("BACK_DAY") .. " " .. day.Day
-	Bits.Text(card, "Label", UI.upper(label), Bits.Small + 1, { 8, 11, w - 16, head }, { TextXAlignment = CENTER, TextColor3 = if day.Lit then C.Action else C.White })
+	Bits.Text(card, "Label", UI.upper(label), Bits.Small + 1, { 3, 11, w - 6, head }, { TextXAlignment = CENTER, TextColor3 = if day.Lit then C.Action else C.White })
 	if day.Lit then
 		halo(card)
 	end
