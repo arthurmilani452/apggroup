@@ -699,6 +699,124 @@ do
 	}
 end
 
+-- SEU TIQUE (Relojoaria): encosta o relógio no ouvido, sacode, ouve de novo e aprova; cochila em pé e o cuco do bolso acorda ele num pulo; põe o cuco para dentro com
+-- um tapa, suspira e acerta a lupa. Ombro a 3,7 e pescoço a 4,0; o ouvido fica a 5,2 e o bolso a 3,55, do lado esquerdo
+do
+	local X, OUT = 0.5, 14
+	local EAR = { 1.42, 5.0, -0.42 } -- a mão com o relógio no ouvido (vai com a cabeça)
+	local REST = { 1.18, 3.7, -1.12, 0, -10, 10 }
+
+	-- o tronco curvado de velhinho: a cintura para a frente e a cara levantada
+	local function bent(b: Body, s: number, more: number, face: V)
+		b.pose.Root = { 0, 0, 2.2 * s, 0.05 * s, -0.09 - 0.012 * math.abs(s), 0.1 }
+		b.pose.Waist, b.pose.Neck = { -13 + more, 0, -2.8 * s }, { 10 + face[1], face[2], face[3] + s }
+		planted(b, X, OUT)
+	end
+	local function belly(b: Body) -- a mão esquerda no colete
+		touch(b, "Left", 0.42, 3.02, -0.85, { 1, -0.3, 0.3 })
+	end
+	local function home(b: Body)
+		bent(b, 0.6, 0, { 0, 0, 0 })
+		grab(b, "Right", REST[1], REST[2], REST[3], { REST[4], REST[5], REST[6] })
+		belly(b)
+	end
+	local HIDE = {
+		X = X, Out = OUT, Low = { -20, -1.3, 1.0, -34, -14 }, High = { -10, -1.0, 0.55, -14, 22 }, Look = 30,
+		Hands = function(b: Body, _: number, shake: number)
+			local x, y, z = spot(b, "Right", { 1.12, 5.1 + 0.04 * shake, -0.55 }, true)
+			grab(b, "Right", x, y, z, { 0, 0, 40 }, { 1, 0.1, 0.1 })
+			head(b, "Left", 1.0, 5.2 - 0.04 * shake, -0.6, { 1, 0.1, 0 })
+		end,
+	}
+	STYLES.Relojoaria = {
+		Idle = function(b: Body, u: number)
+			local t = u * 8
+			local ear = math.max(during(t, 0.24, 1.28, 0.22), during(t, 2.2, 3.12, 0.22)) -- o relógio no ouvido
+			local shake = during(t, 1.3, 2.14, 0.16)
+			local doubt = during(t, 0.5, 1.36, 0.2)
+			local yes = during(t, 2.5, 3.24, 0.2)
+			local nod = track(t, { { 3.2, 0 }, { 3.86, 0.55 }, { 4.02, 0.6 }, { 4.14, 0.12 }, { 4.3, 0.2 }, { 5.0, 1 }, { 5.3, 1.05 }, { 5.4, 0 } }) -- a cabeça cai, quase acorda e cai de vez
+			local jump = track(t, { { 5.32, 0 }, { 5.44, 1 }, { 5.7, 0.6 }, { 5.84, 0.95 }, { 6.1, 0.5 }, { 6.24, 0.7 }, { 6.5, 0 } })
+			local slap = during(t, 6.24, 6.86, 0.12)
+			local sigh = during(t, 6.6, 7.24, 0.22)
+			local fix = during(t, 7.0, 7.76, 0.2)
+			local s = track(t, { { 0, 0.6 }, { 0.5, 1 }, { 1.3, 0.9 }, { 1.6, -0.3 }, { 2.3, 1 }, { 3.1, 0.6 }, { 4.0, -0.4 }, { 5.2, 0.7 }, { 5.45, 0 }, { 6.5, 0 }, { 7.2, -0.5 }, { 8, 0.6 } })
+			local r = wave(5 * (t - 1.36)) * shake
+			bent(b, s, 6 * doubt - 3 * shake - 2 * nod + 17 * jump - 6 * sigh + 4 * yes, {
+				-2 * ear + 6 * yes + 4 * wave(2 * (t - 2.6)) * yes + 2 * nod + 9 * jump - 8 * sigh + 3 * r + 6 * fix,
+				-9 * ear + 12 * shake - 5 * doubt + 26 * jump * pass(t, 5.5, 5.7) * (1 - fix) + 8 * fix,
+				-11 * ear + 6 * r - (27 + 2 * wave(0.9 * t)) * nod - 6 * jump + 6 * fix,
+			})
+			b.pose.Root[5] += -0.15 * nod + 0.2 * hill(t, 5.34, 5.62) + 0.07 * hill(t, 5.78, 5.98) - 0.04 * sigh - 0.03 * shake
+			b.pose.Root[3] -= 5 * nod
+			b.pose.Waist[3] -= 5 * nod
+			planted(b, X, OUT)
+			local hop = 0.2 * hill(t, 5.36, 5.62)
+			if hop > 0 then
+				foot(b, "Right", X, hop * b.tall, -b.toe, -14 * hop / 0.2, OUT)
+				foot(b, "Left", -X, hop * b.tall, -b.toe, -14 * hop / 0.2, OUT)
+			end
+			-- o relógio: no ouvido, sacudido, no ouvido de novo; cai com o braço no cochilo e voa no susto
+			carried(b, "Right", t, {
+				{ 0, table.unpack(REST) }, { 1.34, table.unpack(REST) }, { 1.44, 1.16, 4.0, -1.3, -6, -10, 4 }, { 2.1, 1.16, 4.0, -1.3, -6, -10, 4 }, { 2.3, table.unpack(REST) }, { 3.1, table.unpack(REST) },
+				{ 3.5, 1.12, 3.75, -1.22, -4, -14, 6 }, { 4.02, 1.24, 3.3, -1.05, 4, -10, 26 }, { 4.16, 1.2, 3.5, -1.1, 0, -10, 14 }, { 5.0, 1.42, 2.85, -0.7, 10, -10, 52 }, { 5.32, 1.42, 2.82, -0.7, 10, -10, 52 },
+				{ 5.46, 1.72, 4.9, -0.7, 10, 0, 30 }, { 6.1, 1.66, 4.7, -0.75, 8, 0, 22 }, { 6.6, 1.24, 3.75, -1.1, 0, -10, 12 }, { 8, table.unpack(REST) },
+			})
+			over(b, ear, function(o: Body)
+				local x, y, z = spot(o, "Right", EAR, true)
+				grab(o, "Right", x, y, z, { 0, -62, -14 }, { 1, -0.4, 0.2 })
+			end)
+			if shake > 0 then
+				over(b, shake, function(o: Body)
+					grab(o, "Right", 1.12 + 0.05 * r, 4.1 + 0.34 * r, -1.28, { -14 * r, -10, 6 + 16 * r })
+				end)
+			end
+			-- a mão esquerda: no colete, pende no sono, voa no susto, tapa o bolso e acerta a lupa
+			belly(b)
+			over(b, during(t, 3.6, 5.36, 0.3), function(o: Body)
+				hand(o, "Left", 1.24, 2.62 - 0.1 * nod, -0.42, { 1, -0.2, 0.6 })
+			end)
+			over(b, during(t, 5.32, 6.3, 0.12), function(o: Body)
+				hand(o, "Left", 1.86, 4.55 + 0.16 * wave(4 * (t - 5.4)), -0.3, { 0.8, -0.6, 0.6 }, { 10, 0, 0 })
+			end)
+			over(b, slap, function(o: Body)
+				touch(o, "Left", 0.52, 3.5 - 0.1 * pass(t, 6.36, 6.46), -0.98, { 1, 0.1, 0.1 })
+			end)
+			over(b, fix, function(o: Body)
+				head(o, "Left", 1.0, 5.15 + 0.05 * wave(3 * (t - 7.1)), -1.42, { 1, -0.4, 0.1 })
+			end)
+		end,
+		-- chega a lupa perto e olha bem quem entrou
+		Greet = function(b: Body, u: number)
+			local t = u * 1.5
+			local k = during(t, 0.03, 1.46, 0.3)
+			local bob = wave(1.7 * (t - 0.5)) * during(t, 0.5, 1.2, 0.16)
+			bent(b, 0.6 - 0.6 * k, -7 * k, { 9 * k + 5 * bob, 6 * k, -9 * k })
+			grab(b, "Right", REST[1], REST[2], REST[3], { REST[4], REST[5], REST[6] })
+			belly(b)
+			over(b, during(t, 0.1, 1.36, 0.24), function(o: Body)
+				head(o, "Left", 1.0, 5.12, -1.4, { 1, -0.4, 0.1 })
+			end)
+		end,
+		Scare = scare(home, hidden(HIDE), {
+			High = 0.42, X = X, Out = OUT,
+			Pose = function(b: Body, u: number)
+				grab(b, "Right", 1.62, 5.0, -0.5, { 10, 0, 24 + 14 * wave(3 * u) }, { 1, 0, 0.3 })
+				hand(b, "Left", 1.62, 5.05, -0.5, { 1, 0, 0.3 }, { 12, 0, 0 })
+			end,
+		}),
+		Hide = hidden(HIDE),
+		Peek = peek(HIDE),
+		Rise = rise(HIDE, home, function(b: Body) -- a lupa no lugar
+			head(b, "Left", 1.0, 5.15, -1.4, { 1, -0.4, 0.1 })
+		end),
+		Plan = {
+			Idle = { Length = 8, Beats = { { 0.5, 5 }, { 1.3, 5 }, { 2.14, 16 }, { 3.2, 11 }, { 4.2, 9 }, { 5.32, 8 }, { 5.7, 9 }, { 6.5, 13 }, { 7.0, 4 }, { 8, 9 } } },
+			Greet = { Length = 1.5 },
+		},
+	}
+end
+
 ---------------------------------------------------------------------
 -- os clipes
 ---------------------------------------------------------------------

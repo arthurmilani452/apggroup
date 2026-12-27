@@ -490,7 +490,88 @@ def arcade():
 PAD = -0.72  # o meio do videogame, a partir da mão direita (studs); a mão esquerda fica a duas vezes isso
 
 
-PEOPLE = {"AtdPadaria": padaria, "AtdSorveteria": sorveteria, "AtdBrinquedos": brinquedos, "AtdArcade": arcade}
+# ---------------------------------------------------------------------------
+# Seu Tique
+# ---------------------------------------------------------------------------
+
+STOOL = 0.5  # o banquinho dele (o Spot.Up da ficha): de cima dele a lupa passa por cima da lente de mesa que há no balcão
+
+
+def relojoaria():
+    m, who = Atendente("AtdRelojoaria"), Balcao("Relojoaria")
+    skin, cloud, black, gold = (252, 206, 178), lp.rgb(255, 252, 246), lp.rgb(58, 46, 56), lp.rgb(255, 196, 62)
+    wine, rosy, cream = (168, 46, 72), lp.rgb(244, 142, 124), lp.rgb(255, 250, 238)
+    # as duas nuvens de cabelo, com as orelhonas na frente, e as sobrancelhas de taturana
+    for s in (-1, 1):
+        for x, y, z, r, rings in ((0.96, 0.12, 0.16, 0.36, 4), (0.9, -0.26, 0.22, 0.27, 3), (1.12, 0.38, 0.12, 0.25, 3)):
+            curls(m, "HeadCabelo", cloud, (s * x, HEAD_Y + y, z), r, segments=6, rings=rings)
+        m.sphere("HeadOrelha", near(skin, 4), 0.22, (s * 0.76, HEAD_Y - 0.06, -0.12), (0, s * -28, 0), (0.5, 1.15, 0.85), segments=6, rings=3)
+    lock(m, "HeadCabelo", cloud, [face(0.1, 0.36, 0.1), face(0.28, 0.45, 0.17), face(0.5, 0.33, 0.12)], [0.05, 0.09, 0.03], 5)
+    lock(m, "HeadCabelo", cloud, [face(-0.06, 0.5, 0.12), face(-0.3, 0.58, 0.2), face(-0.56, 0.42, 0.14)], [0.05, 0.1, 0.03], 5)
+    patch(m, "HeadBrilho", cream, oval(0.0, 0.0, 0.17, 0.09, 8, -20), 0.03, where=lambda x, y, g=0.0: skull(24 + 110 * x, 36 - 90 * y, g), rings=1, edge=0.006, middle=(0, HEAD_Y, 0))
+    # o olho direito, miúdo, e a lupa no esquerdo: o olho ENORME é o vidro dela
+    lens = face(-0.29, 0.07, 0.4)
+
+    def glass(x, y, g=0.0):
+        return Vector((x, HEAD_Y + y, lens.z - g))
+    small, big = (0.26, 0.07, 0.16, 0.2), (-0.29, 0.07, 0.31, 0.32)
+    on = {1: dome(*small, 0.15), -1: dome(*big, 0.14, where=glass)}
+    look(m, on[1], small, (0.24, 0.05, 0.085, 0.11), 0.15, 10)
+    look(m, on[-1], big, (-0.26, 0.05, 0.17, 0.19), 0.14, 14, where=glass)
+    around_lens = [(lens, Vector((math.sin(a), math.cos(a), 0)), Vector((0, 0, -1))) for a in (2 * math.pi * k / 12 for k in range(12))]
+    hem(m, "HeadLupa", black, around_lens, [(0.24, -0.5), (0.27, -0.28), (0.335, -0.06)])
+    hem(m, "HeadAro", gold, around_lens, [(0.33, -0.1), (0.4, -0.02), (0.29, 0.05)])
+    for s, eye, where in ((1, small, face), (-1, big, glass)):
+        x, y, w, h = eye
+        lift = 0.08
+        patch(m, "HeadPisca", near(skin), oval(x, y, w * (1.14 if s > 0 else 0.99), h * (1.16 if s > 0 else 0.99), 9), lift, where=on[s], rings=2, edge=0.03, middle=tuple(on[s](x, y, -0.3)))
+        m.sweep("HeadPiscaRisco", lp.rgb(34, 28, 38), [on[s](x + s * w * u, y + h * v, lift + 0.02) for u, v in ((-0.8, 0.06), (-0.4, -0.2), (0.0, -0.3), (0.4, -0.2), (0.8, 0.06))], 0.036, segments=3)
+    # o narigão fino e caído, as bochechas, a boca murcha e o dente que sobrou
+    nose = face(0, -0.06)
+    m.tube("HeadNariz", rosy, [nose + Vector(p) for p in ((0, 0.12, 0.1), (0, 0.02, -0.12), (0, -0.14, -0.27), (0, -0.27, -0.29))], [0.08, 0.1, 0.13, 0.11], segments=7, cap_rings=1)
+    for s in (-1, 1):
+        patch(m, "HeadNariz", rosy, oval(s * 0.48, -0.27, 0.13, 0.09, 7), 0.03, rings=1, edge=-0.005)
+    patch(m, "HeadBoca", MOUTH, smile(0, -0.47, 0.19, 0.05, 0.1, 6), 0.045, rings=1, edge=0.014)
+    patch(m, "HeadBrilho", cream, [(0.02, -0.53), (0.11, -0.53), (0.12, -0.42), (0.02, -0.43)], 0.075, rings=1, edge=0.05)
+    # o colete aberto no peito, os botões, a corrente do relógio e o bolso do cuco
+    t, body = who.tall, who.loft(TORSO)
+    wrap(m, "TorsoColete", lp.rgb(*wine), body, lambda v: (3 + 34 * v ** 2.2, 357 - 34 * v ** 2.2), [y * t for y in (2.12, 2.4, 2.7, 3.0, 3.24, 3.42)], 0.07, cols=10)
+    for y in (2.36, 2.6, 2.84):
+        m.add("TorsoCorrente", gold, lp.shape_dome, lp.place(tuple(body.face(0.03, y * t, 0.06)), (-90, 0, 0)), radius=0.09, height=0.07, segments=6, rings=1)
+    links = [body.face(x * who.wide, y * t, 0.1) for x, y in ((0.02, 2.84), (-0.12, 2.68), (-0.28, 2.63), (-0.42, 2.7), (-0.5, 2.88))]
+    m.sweep("TorsoCorrente", gold, links, 0.055, segments=4)
+    pocket = body.face(-0.44 * who.wide, 3.02 * t, 0.1)
+    patch(m, "TorsoCorrente", gold, [(-0.6 * who.wide, 2.97 * t), (-0.26 * who.wide, 2.95 * t), (-0.26 * who.wide, 3.01 * t), (-0.6 * who.wide, 3.03 * t)], 0.12, where=body.face, rings=1, edge=0.06)
+    # o cuco: a mola, o passarinho e o bico, tudo nascendo da boca do bolso
+    way = Vector((-0.86, 1.2, -0.76))
+    bird = pocket + way
+    side, up = way.cross(UP).normalized(), way.normalized()
+    other = side.cross(up)
+    coil = [pocket + up * (1.36 * k / 12) + (side * math.cos(1.75 * k) + other * math.sin(1.75 * k)) * 0.15 for k in range(13)]
+    parts = (("TorsoMola", lp.rgb(196, 206, 220), lambda: m.sweep("TorsoMola", lp.rgb(196, 206, 220), coil, 0.045, segments=3), up * 1.36 + Vector((-0.16, 0.12, -0.16))),
+             ("TorsoCuco", lp.rgb(255, 214, 58), lambda: (m.sphere("TorsoCuco", lp.rgb(255, 214, 58), 0.47, tuple(bird), segments=8, rings=5),
+                                                         [m.sphere("TorsoCuco", lp.rgb(255, 214, 58), 0.28, tuple(bird + Vector((s * 0.47, 0.02, 0.06))), (0, 0, s * 38), (0.5, 0.95, 0.8), segments=5, rings=3) for s in (-1, 1)]), way + Vector((-0.66, 0.47, -0.47))),
+             ("TorsoCucoBico", lp.rgb(238, 74, 52), lambda: (m.add("TorsoCucoBico", lp.rgb(238, 74, 52), lp.shape_lathe, lp.place(tuple(bird + Vector((0, -0.04, -0.4))), (-90, 0, 0)), profile=[(0.2, 0.0), (0.15, 0.2), (0, 0.4)], segments=6),
+                                                             [m.sphere("TorsoCucoBico", lp.rgb(238, 74, 52), 0.13, tuple(bird + Vector((0, 0.5 - 0.04 * abs(k), 0.17 * k - 0.02))), (0, 0, 0), (0.7, 1.5, 1), segments=5, rings=2) for k in (-1, 0, 1)]), way + Vector((-0.2, 0.69, -0.8))),
+             ("TorsoCucoOlho", INK, lambda: [m.sphere("TorsoCucoOlho", INK, 0.11, tuple(bird + Vector((s * 0.2, 0.17, -0.38))), segments=5, rings=3) for s in (-1, 1)], way + Vector((-0.31, 0.28, -0.49))))
+    for label, color, draw, far in parts:
+        draw()
+        anchor(m, label, color, pocket, pocket + far)
+    # o relógio de bolso, enorme
+    tool = held(who, 1)
+    dial = tool @ lp.place((0, 0.5, 0))
+    m.add("HandRRelogio", gold, lp.shape_lathe, dial @ lp.place((0, 0, 0), (-90, 0, 0)), profile=[(0, -0.17), (0.42, -0.15), (0.54, -0.02), (0.54, 0.05), (0.44, 0.13)], segments=12)
+    m.add("HandRRelogio", gold, lp.shape_lathe, dial, profile=[(0.1, 0.5), (0.13, 0.66), (0.0, 0.7)], segments=6)
+    m.add("HandRRelogio", gold, lp.shape_torus, dial @ lp.place((0, 0.84, 0), (90, 0, 0)), radius=0.15, tube=0.04, segments=6, tube_segments=3)
+    patch(m, "HandRMostrador", cream, oval(0, 0, 0.45, 0.45, 12), 0.03, where=lambda x, y, g=0.0: dial @ Vector((x, y, -0.13 - g)), rings=1, edge=0.012, middle=tuple(dial @ Vector((0, 0, 0.2))))
+    for turn, inner, outer, w in ((-52, -0.04, 0.25, 0.04), (38, -0.04, 0.35, 0.03)):
+        m.add("HandRPonteiro", INK, lp.shape_box, dial @ lp.place((0, 0, -0.17), (0, 0, turn)) @ lp.place((0, (inner + outer) / 2, 0)), size=(2 * w, outer - inner, 0.03))
+    fist(m, who, lp.rgb(*skin), 1, 1.66, 2)
+    m.box("RootBanco", lp.rgb(178, 106, 58), (2.3, STOOL, 2.0), (0, -STOOL / 2, -0.2), bevel=0.1)
+    return who.settle(m)
+
+
+PEOPLE = {"AtdPadaria": padaria, "AtdSorveteria": sorveteria, "AtdBrinquedos": brinquedos, "AtdArcade": arcade, "AtdRelojoaria": relojoaria}
 
 
 def build(only=None):

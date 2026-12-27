@@ -6208,6 +6208,28 @@ Config.ClerkLook = {
 			},
 			Beats = { { Kind = "Idle", At = 4.08, Puff = "Head", Color = { 255, 150, 204 } }, { Kind = "Idle", At = 4.08, Sound = "GiftPum", Volume = 0.25, Speed = 1.6 } },
 		},
+		{ -- Relojoaria: as duas nuvens de cabelo, a lupa com o olho enorme, o colete com a corrente e o relógio de bolso; cochila em pé e o cuco que mora no bolso acorda ele
+			Id = "Relojoaria", Kind = "Relojoaria", Name = "Seu Tique", Model = "AtdRelojoaria", Scale = { 1.18, 1.16 }, Head = 1.56, Spot = { U = -3.1, Back = 1.6, Up = 0.5 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 252, 206, 178 }, Shirt = { 255, 250, 238 }, Pants = { 104, 74, 66 }, Shoes = { 74, 48, 44 }, Sole = { 48, 34, 36 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Props = {
+				{ Label = "HeadPisca", Kind = "Idle", From = 3.7, To = 5.36 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 3.7, To = 5.36 },
+				{ Label = "TorsoMola", Kind = "Idle", From = 5.3, To = 5.4, Grow = true }, { Label = "TorsoMola", Kind = "Idle", From = 5.4, To = 5.62 },
+				{ Label = "TorsoCuco", Kind = "Idle", From = 5.3, To = 5.4, Grow = true }, { Label = "TorsoCuco", Kind = "Idle", From = 5.4, To = 5.62 },
+				{ Label = "TorsoCucoBico", Kind = "Idle", From = 5.3, To = 5.4, Grow = true }, { Label = "TorsoCucoBico", Kind = "Idle", From = 5.4, To = 5.62 },
+				{ Label = "TorsoCucoOlho", Kind = "Idle", From = 5.3, To = 5.4, Grow = true }, { Label = "TorsoCucoOlho", Kind = "Idle", From = 5.4, To = 5.62 },
+				{ Label = "TorsoMola", Kind = "Idle", From = 5.74, To = 5.83, Grow = true }, { Label = "TorsoMola", Kind = "Idle", From = 5.83, To = 6.02 },
+				{ Label = "TorsoCuco", Kind = "Idle", From = 5.74, To = 5.83, Grow = true }, { Label = "TorsoCuco", Kind = "Idle", From = 5.83, To = 6.02 },
+				{ Label = "TorsoCucoBico", Kind = "Idle", From = 5.74, To = 5.83, Grow = true }, { Label = "TorsoCucoBico", Kind = "Idle", From = 5.83, To = 6.02 },
+				{ Label = "TorsoCucoOlho", Kind = "Idle", From = 5.74, To = 5.83, Grow = true }, { Label = "TorsoCucoOlho", Kind = "Idle", From = 5.83, To = 6.02 },
+				{ Label = "TorsoMola", Kind = "Idle", From = 6.14, To = 6.23, Grow = true }, { Label = "TorsoMola", Kind = "Idle", From = 6.23, To = 6.42 },
+				{ Label = "TorsoCuco", Kind = "Idle", From = 6.14, To = 6.23, Grow = true }, { Label = "TorsoCuco", Kind = "Idle", From = 6.23, To = 6.42 },
+				{ Label = "TorsoCucoBico", Kind = "Idle", From = 6.14, To = 6.23, Grow = true }, { Label = "TorsoCucoBico", Kind = "Idle", From = 6.23, To = 6.42 },
+				{ Label = "TorsoCucoOlho", Kind = "Idle", From = 6.14, To = 6.23, Grow = true }, { Label = "TorsoCucoOlho", Kind = "Idle", From = 6.23, To = 6.42 },
+			},
+			Beats = { { Kind = "Idle", At = 5.3, Sound = "GiftPru", Volume = 0.25, Speed = 1.7 }, { Kind = "Idle", At = 5.74, Sound = "GiftPru", Volume = 0.25, Speed = 1.5 } },
+		},
 	},
 }
 -- <<< ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
