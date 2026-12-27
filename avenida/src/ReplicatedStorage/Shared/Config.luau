@@ -591,6 +591,13 @@ Config.SmallShops = {
 			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 1 },
 		},
 	},
+	Tenis = {
+		Zone = 4, Start = 930, Side = 1, Hold = 4.8, Money = 4400, Reopen = 90, Weapon = "PeDeCabra", Enabled = true,
+		Drops = {
+			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
+			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 2 },
+		},
+	},
 }
 -- O que é igual nas cinco: PerRound = roubos de caixa por rodada (o relógio é o de Config.ShopStock); PromptDistance = alcance do E no caixa e
 -- nos itens (studs: o prédio tem 36 x 28, ninguém pega nada pela parede); RegisterZ = o caixa, a tantos studs do meio da rua; DoorReach = quem
@@ -708,6 +715,7 @@ Config.Loot.Shine = {
 			PetShop = { Roof = { 208, 13.2, -58 }, Board = { 210.5, -36 } },
 			Surf = { Roof = { 483, 13.2, 58 }, Board = { 485.5, 36 } },
 			Fosseis = { Roof = { 729, 13.2, -58 }, Board = { 731.5, -36 } },
+			Tenis = { Roof = { 963, 13.2, 58 }, Board = { 965.5, 36 } },
 		},
 	},
 }
@@ -6029,6 +6037,7 @@ Config.Card = {
 		PetShop = { 6.1, 4.8, 1.06, 0, 0.86 },
 		Surf = { -6.1, 4.8, 1.06, 0, 0.86 },
 		Fosseis = { 6.1, 4.8, 1.06, 0, 0.86 },
+		Tenis = { -6.1, 4.8, 1.06, 0, 0.86 },
 	} :: { [string]: { number } },
 }
 

@@ -222,4 +222,70 @@ Acts.Fosseis = ending("Relojoaria", {
 	},
 })
 
+-- Tênis: pé de vento. Entra rodando num pé só, corre parado de cara para a câmera (os pés somem de tão depressa), para, amarra o cadarço num
+-- puxão, toma distância e a gaveta leva uma voadora de lado
+local RUN_A_R, RUN_A_L = { "B", 1.05, 0.55, -0.85 }, { "B", -1.15, -0.55, 0.45 }
+local RUN_B_R, RUN_B_L = { "B", 1.15, -0.55, 0.45 }, { "B", -1.05, 0.55, -0.85 }
+local LACE_R, LACE_L = { "M", 0.5, 0.8, -1.0 }, { "M", -0.05, 0.9, -0.95 }
+Acts.Tenis = ending("Arcade", {
+	Style = "Sprint",
+	Sounds = {
+		Step = { { "Hit_Chinelo", 0.22, 1.5 } },
+		Burst = { { "Hit_TacoMadeira", 1, 0.8 }, { "Gaveta", 1, 1.05 }, { "Notas", 0.9, 1 } },
+	},
+	Enter = { -- a pirueta
+		Length = 0.55,
+		Keys = {
+			{ T = 0.14, Ease = "In", Arc = 0.2, Mark = { 0.2, -3.2, -3.0, 300 }, Root = { 2, 0, 0, 0, 0, 0 }, Waist = { 2, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", 0.7, 0.3, -1.0 }, L = { "B", -0.7, 0.3, -1.0 }, RF = { "M", 0.2, 0, 0 }, LF = { "M", -0.45, 0.7, 0.1, 10 } },
+			{ T = 0.26, Ease = "Linear", Mark = { 0.1, -3.2, -2.9, 60 }, R = { "B", 0.45, 0.35, -0.95 }, L = { "B", -0.45, 0.35, -0.95 } },
+			{ T = 0.38, Ease = "Out", Mark = { 0, -3.2, -2.8, 180 }, Root = { 4, 0, 6, 0.15, -0.1, 0 }, Neck = { 0, 6, -8 }, R = { "B", 1.55, 1.3, -0.5 }, L = { "B", -1.55, 1.3, -0.5 }, LF = { "M", -0.7, 0, 0.1 }, RF = { "M", 0.6, 0, 0 } },
+			{ T = 0.55, Ease = "InOut", Mark = { 0, -3.2, -2.9, 90 }, Root = { -7, 0, 0, 0, -0.15, 0 }, Waist = { -9, 0, 0 }, Neck = { 12, 0, 0 }, R = RUN_A_R, L = RUN_A_L },
+		},
+		Beats = { { 0.02, "Hop", 0.5 }, { 0.38, "Step", 0.8 } },
+	},
+	Work = { -- corre parado: seis passadas
+		Length = 0.6,
+		Keys = {
+			{ T = 0.1, Ease = "Linear", R = RUN_B_R, L = RUN_B_L, RF = { "M", 0.45, 1.05, -0.55, -10 }, LF = { "M", -0.45, 0, 0.35, -30 }, Root = { -8, 4, 0, 0, 0.02, 0 } },
+			{ T = 0.2, Ease = "Linear", R = RUN_A_R, L = RUN_A_L, RF = { "M", 0.45, 0, 0.35, -30 }, LF = { "M", -0.45, 1.05, -0.55, -10 }, Root = { -8, -4, 0, 0, 0.02, 0 } },
+			{ T = 0.3, Ease = "Linear", R = RUN_B_R, L = RUN_B_L, RF = { "M", 0.45, 1.05, -0.55, -10 }, LF = { "M", -0.45, 0, 0.35, -30 }, Root = { -8, 4, 0, 0, 0.02, 0 } },
+			{ T = 0.4, Ease = "Linear", R = RUN_A_R, L = RUN_A_L, RF = { "M", 0.45, 0, 0.35, -30 }, LF = { "M", -0.45, 1.05, -0.55, -10 }, Root = { -8, -4, 0, 0, 0.02, 0 } },
+			{ T = 0.5, Ease = "Linear", R = RUN_B_R, L = RUN_B_L, RF = { "M", 0.45, 1.05, -0.55, -10 }, LF = { "M", -0.45, 0, 0.35, -30 }, Root = { -8, 4, 0, 0, 0.02, 0 } },
+			{ T = 0.6, Ease = "Linear", Mark = { 0, -3.2, -2.9, 90 }, Root = { -7, 0, 0, 0, -0.15, 0 }, Waist = { -9, 0, 0 }, Neck = { 12, 0, 0 }, R = RUN_A_R, L = RUN_A_L, RF = { "M", 0.6, 0, 0 }, LF = { "M", -0.7, 0, 0.1 } },
+		},
+		Beats = { { 0.1, "Step", 0.4 }, { 0.2, "Step", 0.4 }, { 0.3, "Step", 0.4 }, { 0.4, "Step", 0.4 }, { 0.5, "Step", 0.4 }, { 0.6, "Sweat", 0.9 } },
+	},
+	WorkB = { -- opa: o cadarço. Um joelho dobrado, dois puxões, e de pé
+		Length = 0.8,
+		Keys = {
+			{ T = 0.2, Ease = "Out", Mark = { 0.3, -3.2, -2.9, 90 }, Root = { -16, 0, 0, 0, -1.1, 0 }, Waist = { -36, 0, 0 }, Neck = { 28, 0, 0 }, R = LACE_R, L = LACE_L, RF = { "M", 0.35, 0, -0.75 }, LF = { "M", -0.45, 0.1, 0.75, -40 } },
+			{ T = 0.32, Ease = "Fast", R = { "M", 1.0, 1.15, -0.85 }, L = { "M", -0.55, 1.2, -0.85 } },
+			{ T = 0.42, Ease = "InOut", R = LACE_R, L = LACE_L },
+			{ T = 0.54, Ease = "Fast", Root = { -14, 0, 0, 0, -1.05, 0 }, Waist = { -32, 0, 0 }, Neck = { 24, 0, 0 }, R = { "M", 1.1, 1.25, -0.8 }, L = { "M", -0.65, 1.3, -0.8 } },
+			{ T = 0.8, Ease = "InOut", Mark = { 0, -3.2, -2.9, 90 }, Root = { -7, 0, 0, 0, -0.15, 0 }, Waist = { -9, 0, 0 }, Neck = { 12, 0, 0 }, R = RUN_A_R, L = RUN_A_L, RF = { "M", 0.6, 0, 0 }, LF = { "M", -0.7, 0, 0.1 } },
+		},
+		Beats = { { 0.04, "Bang", 0.8 }, { 0.3, "Hop", 0.3 }, { 0.52, "Hop", 0.3 } },
+	},
+	Last = { -- toma distância... e a voadora, de lado
+		Length = 0.9,
+		Keys = {
+			{ T = 0.28, Ease = "Out", Arc = 0.3, Mark = { 0.2, -3.2, -4.9, 90 }, Root = { -6, 0, 6, 0, -0.4, 0 }, Waist = { -8, 0, 4 }, Neck = { 8, -30, 0 }, R = { "B", 1.3, 0.5, -0.6 }, L = { "B", -0.9, 0.6, -0.9 }, RF = { "M", 0.7, 0, 0 }, LF = { "M", -0.6, 0, 0 } },
+			{ T = 0.48, Ease = "InOut", Root = { -8, 0, 8, 0.1, -0.85, 0 }, Waist = { -12, 0, 6 }, Neck = { 12, -34, 0 }, R = { "B", 1.35, 0.4, -0.5 }, L = { "B", -0.8, 0.7, -0.9 } },
+			{ T = 0.68, Ease = "Out", Mark = { 0.1, -2.1, -4.2, 90 }, Root = { 0, 0, -10, 0, 0, 0 }, Waist = { 0, 0, -6 }, Neck = { 2, -40, 0 }, R = { "B", 1.5, 1.0, -0.3 }, L = { "B", -1.1, 0.7, -0.7 }, RF = { "M", 0.3, 0.8, 0.2, -20 }, LF = { "M", -0.55, 1.2, -0.2, 0 } },
+			{ T = 0.9, Ease = "In", Mark = { 0, -2.1, -3.45, 90 }, Root = { 0, 0, -24, -0.2, 0.05, 0 }, Waist = { 0, 0, -8 }, Neck = { 2, -40, 14 }, R = { "B", 1.6, 1.2, -0.1 }, L = { "B", -1.3, 0.6, -0.5 }, RF = { "M", 0.35, 0.85, 0.35, -30 }, LF = { "C", 0, 0.3, -1.05, 0 } },
+		},
+		Beats = { { 0.04, "Step", 0.5 }, { 0.28, "Step", 0.7 }, { 0.5, "Hop", 1 }, { 0.9, "Burst", 0.8, { 0, 0.4, -0.7 } } },
+	},
+	Shots = {
+		-- de frente, a câmera gira junto com a pirueta
+		{ Phase = "Enter", A = { Pos = { 3.6, 2.6, 2.2 }, Look = { 0, 1.0, -2.6 }, Fov = 52, Roll = 6 }, B = { Pos = { 3.0, 2.3, 2.5 }, Look = { 0, 1.2, -2.6 }, Fov = 48, Roll = 0 }, Ease = "InOut" },
+		-- ele corre na direção da câmera, e ela foge
+		{ Phase = "Work", From = 0, To = 0.36, A = { Pos = { -5.8, 0.5, -3.0 }, Look = { 0, -0.05, -2.4 }, Fov = 57, Roll = -3 }, B = { Pos = { -6.4, 0.3, -3.0 }, Look = { 0, -0.1, -2.4 }, Fov = 56, Roll = 3 }, Ease = "InOut" },
+		-- rente ao chão: o tênis e o cadarço
+		{ Phase = "Work", From = 0.36, To = 1, A = { Pos = { -5.4, -1.5, -4.4 }, Look = { 0, -0.45, -2.4 }, Fov = 60, Roll = 0 }, B = { Pos = { -5.8, -1.1, -4.1 }, Look = { 0, -0.3, -2.4 }, Fov = 59, Roll = 0 }, Ease = "InOut" },
+		-- de lado: a corrida, o pulo, o pé na gaveta
+		{ Phase = "Last", A = { Pos = { -6.6, -0.6, -3.0 }, Look = { 0, -0.3, -2.9 }, Fov = 58, Roll = 4 }, B = { Pos = { -5.6, -0.3, -2.5 }, Look = { 0, 0.3, -2.2 }, Fov = 58, Roll = -4 }, Ease = "InOut" },
+	},
+})
+
 return Acts

@@ -31,6 +31,9 @@ local SmallLootSpots: { LootSpots.Spot } = {
 	{ ShopId = "Fosseis", Slot = 1, Rarity = "Comum", Item = "DenteDino", Position = { X = 751.500, Y = 3.400, Z = -48.500 } },
 	{ ShopId = "Fosseis", Slot = 2, Rarity = "Raro", Item = "OvoRachado", Position = { X = 730.500, Y = 3.400, Z = -48.500 } },
 	{ ShopId = "Fosseis", Slot = 3, Rarity = "Epico", Item = "CranioCristal", Position = { X = 741.000, Y = 3.400, Z = -59.500 } },
+	{ ShopId = "Tenis", Slot = 1, Rarity = "Comum", Item = "CadarcoNeon", Position = { X = 964.500, Y = 3.400, Z = 48.500 } },
+	{ ShopId = "Tenis", Slot = 2, Rarity = "Raro", Item = "TenisFoguete", Position = { X = 985.500, Y = 3.400, Z = 48.500 } },
+	{ ShopId = "Tenis", Slot = 3, Rarity = "Epico", Item = "TenisDiamante", Position = { X = 975.000, Y = 3.400, Z = 59.500 } },
 }
 
 return SmallLootSpots

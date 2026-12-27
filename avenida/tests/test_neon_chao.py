@@ -191,10 +191,11 @@ def _count(m):
 
 
 def test_fewer_signs_and_nothing_loose(sent, before):
-    """Eram 23 letreiros de neon na zona e ficaram 11; os postinhos, as placas e os caixotes soltos saíram todos."""
-    assert _count(before[0]) == dict(NeonLetreiro=6, Outdoor=4, NeonScreen=4, Hologram=3, NeonSign=6, NeonSignPost=6, Crate=8)
-    assert _count(sent[0]) == dict(NeonLetreiro=2, Outdoor=2, NeonScreen=4, Hologram=3, NeonSign=0, NeonSignPost=0, Crate=0)
-    assert [sum(_count(m)[k] for k in SIGNS) for m in (before[0], sent[0])] == [23, 11]
+    """Eram 21 letreiros de neon na zona e ficaram 10; os postinhos, as placas e os caixotes soltos saíram todos. (Eram 23 e 11: o prédio que deu
+    lugar à loja de tênis, em 27/12, levou a placa e o outdoor dele. O holograma foi para outro prédio do quarteirão.)"""
+    assert _count(before[0]) == dict(NeonLetreiro=5, Outdoor=3, NeonScreen=4, Hologram=3, NeonSign=6, NeonSignPost=6, Crate=8)
+    assert _count(sent[0]) == dict(NeonLetreiro=1, Outdoor=2, NeonScreen=4, Hologram=3, NeonSign=0, NeonSignPost=0, Crate=0)
+    assert [sum(_count(m)[k] for k in SIGNS) for m in (before[0], sent[0])] == [21, 10]
 
 
 def test_one_strong_sign_per_front(sent):
@@ -204,7 +205,7 @@ def test_one_strong_sign_per_front(sent):
     holos = [neon_chao._spot(c) for c in z4.children if c.name == "Hologram"]
     outdoors = [neon_chao._spot(c) for c in z4.children if c.name == "Outdoor"]
     towers = [t for t in neon_chao.towers_of(z4) if abs(t["front"]) < neon_chao.FRONT_ROW]
-    assert len(towers) == 9
+    assert len(towers) == 8  # o nono deu lugar à loja de tênis (27/12)
     for t in towers:
         strong = [bool(t["screen"]), bool(t["blade"]), any(neon_chao._over(t, x) and abs(z - t["cz"]) < t["d"] / 2 for x, _, z in holos)]
         assert sum(strong) == 1, (t["cx"], t["cz"], strong)

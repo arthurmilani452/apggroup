@@ -9,7 +9,7 @@ return function(t)
 	-- a lista ---------------------------------------------------------------------------------------------------------
 	t.eq(#R.List, #Big + #Small, "todos os itens das vitrines, das lojas e das lojinhas")
 	local OLD = 41 -- os que já estavam na folha de desenhos (toy_trofeus): a ordem deles nunca muda
-	local LATER = { "PetShop", "Surf", "Fosseis" } -- as lojas de 27/12, na ordem em que entram
+	local LATER = { "PetShop", "Surf", "Fosseis", "Tenis" } -- as lojas de 27/12, na ordem em que entram
 	t.eq(#R.List, OLD + 3 * #LATER, "os 41 de sempre e três de cada loja nova")
 	local five = #C.Tops
 	t.eq(five, 5, "cinco prateleiras; a do Centro Financeiro são as moedas do lado")

@@ -27,7 +27,7 @@ import world  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk  # noqa: E402
 
 FIRST = {"Padaria": 1, "Sorveteria": 2, "Brinquedos": 3, "Arcade": 4, "Relojoaria": 5}  # as de 23/12, uma por zona
-LATER = {"PetShop": 1, "Surf": 2, "Fosseis": 3}  # e as de 27/12, a segunda de cada zona
+LATER = {"PetShop": 1, "Surf": 2, "Fosseis": 3, "Tenis": 4}  # e as de 27/12, a segunda de cada zona
 ZONES = {**FIRST, **LATER}
 IDS = list(ZONES)
 # o enfeite que estava nos terrenos, e nada além dele: (nome, x do meio)
@@ -44,11 +44,14 @@ GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mai
         ("Ruazinha", 198), ("House", 198), ("PicketFence", 192), ("Mailbox", 201),  # a vizinha, que encostava na parede
         ("Ruazinha", 159), ("House", 159), ("Hedge", 154), ("Hedge", 164), ("Mailbox", 162),  # e uma da fileira de trás, pelo peso da vista
         ("BeachHut", 510), ("BeachUmbrella", 494), ("BeachUmbrella", 504), ("BeachChair", 496), ("BeachTowel", 507),  # Surf: o quiosque de enfeite
-        ("Rock", 729), ("DesertPole", 732), ("ParkedCar", 744), ("Rock", 750), ("Tumbleweed", 755)]  # Fosseis: um poste torto e um carro velho
+        ("Rock", 729), ("DesertPole", 732), ("ParkedCar", 744), ("Rock", 750), ("Tumbleweed", 755),  # Fosseis: um poste torto e um carro velho
+        ("NeonTower", 965), ("NeonLetreiro", 955), ("Outdoor", 964), ("Planter", 979)]  # Tenis: um prédio de neon, com o que ele tinha
 # e os únicos lugares que mudaram, (x, z) sem e com as lojinhas: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da
 # praia) foi para trás da Sorveteria
 CRAB_SAND = ("/Map/Critters/Areia", (305, -44), (305, -72))
 PALM = ("RoyalPalm", 1115, 1131)  # e a palmeira-imperial do terreno da Relojoaria foi para o lado dela, inteira
+# e o reflexo no chão molhado (neon_chao.py): o do prédio que deu lugar à Tenis sai, e o do prédio de trás vai até os fundos dela
+SHINE = ("/Map/NeonChao/Reflexo", [(965, 43), (965, 82)], [(965, 79)])
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 
 
@@ -260,7 +263,7 @@ def test_jumps_land_away_and_the_roof_gives_nothing(mapa):
 
 def test_nothing_else_moved(monkeypatch):
     """O mapa sem as lojinhas e com elas: some só o enfeite da lista GONE, e nada mais muda de lugar (nem os postos da polícia, as
-    viaturas, as pistas dos pedestres e os bichinhos, que saem do mapa pronto), fora a CRAB_SAND e a PALM. Os esconderijos
+    viaturas, as pistas dos pedestres e os bichinhos, que saem do mapa pronto), fora a CRAB_SAND, a PALM e o SHINE. Os esconderijos
     da fuga e os carros parados ficam de fora: eles procuram lugar no mapa pronto (test_hideouts.py e test_carros.py)."""
     monkeypatch.setattr(hideouts, "build_hideouts", lambda *_: None)
     monkeypatch.setattr(carros, "grow", lambda *_: [])
@@ -301,9 +304,11 @@ def test_nothing_else_moved(monkeypatch):
     slid = [(path, (round(p[0] + x1 - x0, 4), *p[1:]), size) for path, p, size in moved]
     assert sorted(slid, key=str) == sorted((row for row in new if palm in row[0].split("/")), key=str)
     old, new = [row for row in old if row not in moved], [row for row in new if palm not in row[0].split("/")]
-    lost = [row[0].split("/") for row in old if row[0] != sand]
+    shine, was, now = SHINE
+    assert [sorted((round(p[0]), round(p[2])) for path, p, _ in rows if path == shine) for rows in (old, new)] == [was, now]
+    lost = [row[0].split("/") for row in old if row[0] not in (sand, shine)]
     assert lost and all(names & set(path) for path in lost), [p for p in lost if not names & set(p)]
-    assert [row for row in new if row[0] != sand] == []
+    assert [row for row in new if row[0] not in (sand, shine)] == []
 
 
 # ---------------------------------------------------------------------------------------------------- por dentro
