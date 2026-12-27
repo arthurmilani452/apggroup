@@ -322,7 +322,7 @@ return function(t)
 				t.check(beat.Volume > 0 and beat.Volume <= 0.35 and beat.Speed > 0.4 and beat.Speed < 2.5, id .. ": som alto demais para uma mania que se repete")
 				t.check(string.find(beat.Sound, "Glass") == nil, id .. ": vidro quebrando parece o alarme")
 			else
-				t.check(beat.Puff == "RightHand" or beat.Puff == "LeftHand" or beat.Puff == "Head", id .. ": poeirinha onde?")
+				t.check(beat.Puff == "RightHand" or beat.Puff == "LeftHand", id .. ": a poeirinha sai da mão (a que sai do meio da cabeça fica dentro dela, e ninguém vê)")
 			end
 		end
 	end

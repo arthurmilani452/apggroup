@@ -6166,8 +6166,9 @@ Config.ClerkLook = {
 				{ "HeadLingua", "Idle", 1.08, 1.8 }, { "HeadPisca HeadPiscaRisco", "Idle", 1.88, 2.42 }, { "HeadGelo HeadDentes", "Idle", 2.74, 4.46 },
 				{ "HeadPisca HeadAperto", "Idle", 2.8, 4.42 },
 			}, { { "HeadGelo", "Idle", 2.5, 2.74 } }),
-			Beats = {
-				{ Kind = "Idle", At = 2.5, Puff = "Head", Color = { 190, 232, 255 } }, { Kind = "Idle", At = 4.46, Puff = "Head", Color = { 190, 232, 255 } },
+			Beats = { -- o frio sai da casquinha; quando passa, das duas mãos na testa (da cabeça, a nuvem nasceria dentro dela e ninguém veria)
+				{ Kind = "Idle", At = 2.5, Puff = "LeftHand", Color = { 190, 232, 255 } },
+				{ Kind = "Idle", At = 4.38, Puff = "LeftHand", Color = { 190, 232, 255 } }, { Kind = "Idle", At = 4.38, Puff = "RightHand", Color = { 190, 232, 255 } },
 			},
 		},
 		{ -- Brinquedos: o boné de hélice, a gravata enorme e, na mão esquerda, o fantoche de meia que é a cara dele; os dois discutem e o fantoche morde o narigão
@@ -6192,7 +6193,10 @@ Config.ClerkLook = {
 				{ "HeadTedio", "Idle", 0, 3.2, 6.75, 8 }, { "HeadTedio", "Greet", 0, 1.3 }, { "HeadChiclete", "Idle", 3.7, 4.08 },
 				{ "HeadGrude", "Idle", 4.08, 5.62 }, { "HandLGrude", "Idle", 5.62, 6.42 }, { "HeadPisca HeadPiscaRisco", "Idle", 4.74, 4.94, 5.36, 5.9 },
 			}, { { "HeadChiclete", "Idle", 1.9, 3.7 } }),
-			Beats = { { Kind = "Idle", At = 4.08, Puff = "Head", Color = { 255, 150, 204 } }, { Kind = "Idle", At = 4.08, Sound = "GiftPum", Volume = 0.25, Speed = 1.6 } },
+			Beats = {
+				{ Kind = "Idle", At = 4.08, Sound = "GiftPum", Volume = 0.25, Speed = 1.6 },
+				{ Kind = "Idle", At = 4.08, Puff = "LeftHand", Color = { 255, 150, 204 } }, { Kind = "Idle", At = 4.08, Puff = "RightHand", Color = { 255, 150, 204 } },
+			},
 		},
 		{ -- Relojoaria: as duas nuvens de cabelo, a lupa com o olho enorme, o colete com a corrente e o relógio de bolso; cochila em pé e o cuco que mora no bolso acorda ele
 			Id = "Relojoaria", Kind = "Relojoaria", Name = "Seu Tique", Model = "AtdRelojoaria", Scale = { 1.18, 1.16 }, Head = 1.56, Spot = { U = -3.1, Back = 1.6, Up = 0.5 },
