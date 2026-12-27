@@ -75,6 +75,9 @@ table.insert(SYSTEMS, "Album") -- o álbum de figurinhas: o Carry pergunta quant
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
 table.insert(SYSTEMS, "Rides") -- os veículos que as taças da corrida abrem: a Race dá as taças, e o Escape pergunta a ele de quem é a tecla do skate
 table.insert(SYSTEMS, "Hands") -- quem está com o dedo em qual botão: a tela dos outros faz o gesto dessa pessoa com isso
+-- Crown e Tap (a disputa: a coroa da avenida e o gato da máquina) depois do Bonus, do Economy, do Carry e do Invasion, que perguntam a eles
+table.insert(SYSTEMS, "Crown")
+table.insert(SYSTEMS, "Tap")
 table.insert(SYSTEMS, "Reset") -- resetar volta para casa: por último, porque desfaz o que os outros começaram (e o PlayerRemoving dele não solta nada)
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()

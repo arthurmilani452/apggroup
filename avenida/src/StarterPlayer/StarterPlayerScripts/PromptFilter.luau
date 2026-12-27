@@ -7,6 +7,7 @@
 	      "All"     - todo mundo
 	      "Owner"   - só o dono do terreno PlotIndex (Workspace.Plots.Plot<N>, atributo Owner = UserId)
 	      "Invader" - só quem NÃO é o dono daquele terreno
+	      "Home"    - só o dono e quem é da quadrilha dele
 	    Caixa de loja (Parent com atributo ShopId): some se outro jogador o ocupa (HeldBy), se a loja ainda está
 	    fechada para este jogador (Cooldowns do State, em segundos Unix do servidor) ou se ela ficou sem estoque na
 	    rodada (atributo Closed do caixa, parte D, Task 1), menos para quem está no tutorial (atributo Tutorial do
@@ -68,6 +69,10 @@ local function visibleForMe(prompt: ProximityPrompt): boolean
 		return false
 	end
 	local who = prompt:GetAttribute("For")
+	if who == "Home" then -- frente coroa: a caixinha do gato na parede
+		local plot = plotOf(prompt)
+		return plot ~= nil and (plot:GetAttribute("Owner") == player.UserId or friendly(plot))
+	end
 	if who == "Owner" or who == "Invader" then
 		local plot = plotOf(prompt)
 		local isOwner = plot ~= nil and plot:GetAttribute("Owner") == player.UserId

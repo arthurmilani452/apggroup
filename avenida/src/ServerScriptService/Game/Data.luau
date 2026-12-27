@@ -114,6 +114,10 @@ local function defaultData()
 		-- os seis mini-jogos da esteira (TreadmillPlay): o recorde de cada um (Best[jogo]) e os ouros que já deram o prêmio, uma vez na vida (Gold[jogo] = 1;
 		-- Gold.All = o dos seis). Não estão aqui os que ele ainda não jogou; o TreadmillPlay.Clean conserta o que vier estragado
 		Toys = { Best = {}, Gold = {} },
+		-- a coroa da avenida (CrownRules): quantas vezes ele a tomou, quantos segundos ficou com ela e quando começaram as últimas notas de ouro
+		Crown = { Took = 0, Seconds = 0, Gold = 0 },
+		-- o gato da máquina (TapRules): quantos ele já pôs, quanto trouxeram e desde quando dá para pôr outro
+		Tap = { Put = 0, Brought = 0, Ready = 0 },
 	}
 end
 

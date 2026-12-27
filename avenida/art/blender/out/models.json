@@ -110615,5 +110615,227 @@
   "drawn": 9406,
   "near": 5052,
   "script": "EsteirasGuarda3.py"
+ },
+ {
+  "name": "CoroaAvenida",
+  "triangles": 2971,
+  "limit": 3000,
+  "parts": [
+   "Forro_8E1A38",
+   "Forro_C8264A",
+   "Olho_FFFFFF",
+   "Onda_181E3E",
+   "Onda_FFF6E2",
+   "Ouro_E0901C",
+   "Ouro_FFC22E",
+   "Ouro_FFE07A",
+   "Pedra_1FB866",
+   "Pedra_2F7FF0",
+   "Pedra_94F0BC",
+   "Pedra_96CCFF",
+   "Pedra_E8304A",
+   "Pedra_FF8E98",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Forro_8E1A38": [
+    0.0,
+    0.81,
+    0.0
+   ],
+   "Forro_C8264A": [
+    0.0,
+    4.0,
+    0.0
+   ],
+   "Olho_FFFFFF": [
+    -0.0,
+    3.263,
+    0.0
+   ],
+   "Onda_181E3E": [
+    0.0,
+    2.765,
+    0.0
+   ],
+   "Onda_FFF6E2": [
+    0.0,
+    1.58,
+    0.0
+   ],
+   "Ouro_E0901C": [
+    0.0,
+    5.025,
+    0.0
+   ],
+   "Ouro_FFC22E": [
+    0.0,
+    3.685,
+    0.0
+   ],
+   "Ouro_FFE07A": [
+    0.0,
+    6.087,
+    0.0
+   ],
+   "Pedra_1FB866": [
+    0.0,
+    4.55,
+    2.706
+   ],
+   "Pedra_2F7FF0": [
+    0.0,
+    4.55,
+    -2.706
+   ],
+   "Pedra_94F0BC": [
+    0.0,
+    4.55,
+    2.876
+   ],
+   "Pedra_96CCFF": [
+    0.0,
+    4.55,
+    -2.876
+   ],
+   "Pedra_E8304A": [
+    0.0,
+    5.5,
+    0.0
+   ],
+   "Pedra_FF8E98": [
+    -0.0,
+    5.5,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -5.644,
+   -0.05,
+   -6.384
+  ],
+  "max": [
+   5.644,
+   8.83,
+   6.384
+  ],
+  "center": [
+   0.0,
+   4.39,
+   0.0
+  ],
+  "size": [
+   11.288,
+   8.88,
+   12.769
+  ],
+  "longest": 12.769,
+  "pivot": true,
+  "drawn": 2994,
+  "script": "Disputa.py"
+ },
+ {
+  "name": "CoroaCabeca",
+  "triangles": 976,
+  "limit": 1000,
+  "parts": [
+   "Forro_8E1A38",
+   "Forro_C8264A",
+   "Olho_FFFFFF",
+   "Onda_181E3E",
+   "Onda_FFF6E2",
+   "Ouro_E0901C",
+   "Ouro_FFC22E",
+   "Ouro_FFE07A",
+   "Pedra_2F7FF0",
+   "Pedra_E8304A",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Forro_8E1A38": [
+    0.0,
+    0.12,
+    0.0
+   ],
+   "Forro_C8264A": [
+    0.0,
+    0.48,
+    0.0
+   ],
+   "Olho_FFFFFF": [
+    0.0,
+    0.62,
+    -0.879
+   ],
+   "Onda_181E3E": [
+    0.0,
+    0.478,
+    -0.036
+   ],
+   "Onda_FFF6E2": [
+    0.0,
+    0.25,
+    0.0
+   ],
+   "Ouro_E0901C": [
+    0.0,
+    0.65,
+    -0.038
+   ],
+   "Ouro_FFC22E": [
+    0.0,
+    0.55,
+    -0.014
+   ],
+   "Ouro_FFE07A": [
+    0.0,
+    0.937,
+    -0.082
+   ],
+   "Pedra_2F7FF0": [
+    0.142,
+    0.68,
+    0.205
+   ],
+   "Pedra_E8304A": [
+    -0.144,
+    0.68,
+    0.202
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.969,
+   -0.05,
+   -1.011
+  ],
+  "max": [
+   0.969,
+   1.355,
+   0.86
+  ],
+  "center": [
+   0.0,
+   0.653,
+   -0.075
+  ],
+  "size": [
+   1.937,
+   1.405,
+   1.871
+  ],
+  "longest": 1.937,
+  "pivot": true,
+  "drawn": 976,
+  "script": "Disputa.py"
  }
 ]

@@ -92,6 +92,7 @@ FLOATS |= {"PodaPombo", "PodaGato", "PodaCapivara", "QuepePerdido"}  # o labirin
 FLOATS |= {"Porquinho", "PlacaCartao", "BandeiraQuadrilha"}
 # ---- fim da senha, do cartão e da quadrilha
 FLOATS |= {"CartazProcurado", "CarimboGigante", "MarcaCarimbo"}  # a vingança (Vinganca.py): no alto do portão, e o carimbo no ar
+FLOATS |= {"CoroaAvenida", "CoroaCabeca"}  # a disputa (Disputa.py): em cima do telhado, voando, e na cabeça
 # o Delegado Robô (Robo.py): ele cai do céu e levanta o pé, a rosquinha rola, as peças ficam no ar. O buraco, a rachadura e o mini ficam no chão
 FLOATS |= {"DelegadoRobo", "Rosquinha", "PecaSirene", "PecaDistintivo", "PecaBigode", "PecaBateria", "PecaPezinho"}
 # ---- a cadeia (Cadeia.py): o buraco da cela desce do chão, o Sargento pula quando acorda, a ferramenta vai na mão e o ladrilho da flor sobe do buraco

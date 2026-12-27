@@ -934,13 +934,17 @@ local function onVaultBegan(index: number, player: Player)
 end
 
 -- dá o malote; se der erro no meio, vale o que ficou (malote nas costas = dinheiro entregue)
-local function giveBag(player: Player, amount: number, owner: Player): boolean
+local function giveBag(player: Player, amount: number, owner: Player, index: number): boolean
 	local carry = Registry.Carry
 	if not carry then
 		return false
 	end
 	-- Revenge: o dono está marcado por ter roubado este jogador? O extra viaja no registro, à parte, e só vale na entrega
-	local ok, given = pcall(carry.Give, player, { Kind = "invasion", Amount = amount, VictimId = owner.UserId, Revenge = hook("Revenge", "Extra", player, owner, amount) })
+	-- Crown (frente coroa): é a base da coroa? A marca vai no registro, e quem entregar o saco em casa leva a coroa
+	local ok, given = pcall(carry.Give, player, {
+		Kind = "invasion", Amount = amount, VictimId = owner.UserId,
+		Revenge = hook("Revenge", "Extra", player, owner, amount), Crown = hook("Crown", "Mark", player, index),
+	})
 	if ok then
 		return given == true
 	end
@@ -980,7 +984,7 @@ local function tryVaultSteal(index: number, player: Player): boolean
 		return false
 	end
 	ownerData.Vault -= amount -- sai do cofre na hora (GDD 6.2)
-	if not giveBag(player, amount, st.owner) then
+	if not giveBag(player, amount, st.owner, index) then
 		ownerData.Vault += amount -- devolve exatamente o que saiu
 		r.StoleThisOpening[player.UserId] = nil
 		return false
@@ -1093,6 +1097,7 @@ local function attachPrompts(index: number)
 			onVaultTriggered(index, player)
 		end)
 	end
+	hook("Tap", "OnPlot", index) -- frente coroa: o botão PUXAR UM GATO na máquina de dinheiro
 end
 
 -- Chamado pelo Plots.Rebuild depois de recriar o Built: prompts e estado visual de novo, sem duplicar nada
@@ -1126,6 +1131,30 @@ end
 ---------------------------------------------------------------------
 -- Consultas e saída
 ---------------------------------------------------------------------
+
+-- >>> COROA E GATO (frente coroa): o gato da máquina (Game/Tap) usa as mesmas travas do cofre
+-- quem segurou o botão da máquina em `at` está dentro da casa, com a porta aberta (ou sem trava nenhuma) e sem nada que a proteja? Com o malote nas
+-- costas também vale: ele não carrega nada. (false, a chave do aviso)
+function Invasion.CanTap(index: number, player: Player, at: Vector3): (boolean, string?)
+	local st, plot, root = stateOf(index), plotModel(index), rootOf(player)
+	local ownerData = if st then dataOf(st.owner) else nil
+	if not (st and plot and root and ownerData and dataOf(player)) or player == st.owner or isKnocked(player) or racing(player) then
+		return false, nil
+	end
+	if not Registry.Plots.IsInside(player, plot) or (root.Position - at).Magnitude > Config.Tap.Near + Inv.DistanceSlack then
+		return false, nil
+	end
+	local now = serverNow()
+	local why = blockedBy(st, now, player)
+	if why then
+		return false, why
+	end
+	if securityOf(ownerData) > 0 and not (st.rules.Open and now < st.rules.OpenUntil) then
+		return false, "DOOR_LOCKED"
+	end
+	return true, nil
+end
+-- <<< COROA E GATO
 
 -- O cofre está trancado pelo alarme? (decodificador trabalhando ou porta aberta; o Economy.Collect pergunta)
 function Invasion.VaultLocked(owner: Player): boolean

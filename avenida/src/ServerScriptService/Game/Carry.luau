@@ -810,6 +810,14 @@ local function deliver(player: Player, state: Carrier)
 				warn("[Carry] Revenge.OnDelivered falhou:", got)
 			end
 		end
+		if Registry.Crown and Registry.Crown.OnDelivered then -- frente coroa: o saco veio da base da coroa: ela é de quem o entregou
+			local fine, got = pcall(Registry.Crown.OnDelivered, player, m)
+			if fine then
+				payload.crown = got
+			else
+				warn("[Carry] Crown.OnDelivered falhou:", got)
+			end
+		end
 		if Registry.Feedback and Registry.Feedback.Ask then -- a nota rápida: esta entrega é a hora de perguntar? (quase sempre não)
 			local fine, got = pcall(Registry.Feedback.Ask, player, amount)
 			payload.rate = if fine then got else nil
