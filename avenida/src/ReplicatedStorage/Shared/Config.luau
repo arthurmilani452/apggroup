@@ -1774,8 +1774,9 @@ Config.UI = {
 			Outfits = "#E0457B", Dances = "#8A4BFF", Trails = "#13A7A0",
 		},
 	},
-	-- a roda de danças: o tamanho dela, de cada plaquinha (W x H) e do meio; em pé ou baixinha, encolhe até caber
-	Dance = { Size = 620, W = 190, H = 150, Mid = 178, Radius = 228, Doll = 1.12 },
+	-- a roda de danças: o tamanho dela com o cabeçalho (HeadW x HeadH, que entra Tuck no guarda-sol), a borda (Rim) com as lampadinhas, cada rodinha (Side;
+	-- com sete ou mais, Small), a do meio (Mid) e a que distância do meio elas ficam (Radius; Wide, com sete ou mais). Doll: o quanto o boneco enche o quadro
+	Dance = { Color = "#E0457B", Size = 628, HeadW = 430, HeadH = 66, Tuck = 34, Rim = 22, Bulbs = 28, Side = 150, Small = 136, Mid = 190, Radius = 200, Wide = 212, Lip = 7, NameW = 196, NameH = 30, Doll = 1.12 },
 	-- o cartão pequeno do lado: a oferta na hora certa e o "Provando" (StoreOffer; o lugar, OfferRules.Spot). Y: a altura do meio dele na tela; no
 	-- celular deitado, Body é a metade do boneco (o meio da tela é dele) e Gap a folga até os botões do alto
 	Offer = { W = 340, H = 236, TryH = 190, Y = 0.43, Margin = 26, Body = 62, Gap = 5, Pic = 118, CallH = 36, ButtonH = 56, Close = 84, Cross = 46, HideW = 250, HideH = 40, HideY = 16 },
@@ -1795,20 +1796,29 @@ Config.UI = {
 			{ "#FFD75E", "#D6922A", "#FFBE33" }, { "#86A0DA", "#3F5494", "#5F7ED0" }, { "#D6E6FF", "#7FA0D0", "#8FB6EA" }, { "#FF8A5C", "#9C2F2F", "#E8573C" },
 		} :: { { string } },
 	},
-	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
-	Mint = { W = 900, H = 560, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, NarrowCols = 3, StageW = 290, StageTall = 380, Gap = 10, ButtonH = 58, TileMin = 96 },
+	-- o visual da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) em cima da esteira (BeltH) com as notas (NoteW; uma volta em
+	-- BeltTime s), as que abrem pelo nível e a prateleira das entregas, com a barra (CountH). Cell: o quadrado de cada uma na toy_maquinas
+	Mint = { W = 980, H = 602, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, StageW = 322, StageTall = 440, StageMost = 660, Gap = 10, ButtonH = 66, BeltH = 58, NoteW = 74, BeltTime = 2.6, CountH = 34 },
 	-- a coleção (ShelfPanel): uma prateleira por loja, com o retrato da loja na ponta. Cell e Cols: os quadros da toy_trofeus; Board: a faixa de cada zona nas toy_prateleira_*
 	Shelf = { W = 900, H = 580, TallH = 1140, NarrowW = 800, Cell = 146, Cols = 7, Board = { 1024, 202 }, BoardEdge = 20, Top = 18, TabH = 58, Gap = 8, FootH = 46, FootTall = 84, Tag = 30, TagTall = 50, LetterW = 13, CardStep = 0.035 },
-	-- a ficha limpa (RebirthPanel): a foto com a fila das cinco peças de um lado; do outro, o que vai, o que fica e o que ganha; embaixo o carimbo
-	Rebirth = { W = 900, H = 640, TallH = 980, NarrowW = 800, Cell = 256, Gap = 8, Photo = 262, PhotoH = 291, Slot = 48, FootH = 74, FootTall = 150, Icon = 58, Step = 0.07 },
+	-- a ficha limpa (RebirthPanel): deitada, a pasta (File de largura) de um lado e, do outro, o que ganha (o que sobra), as duas turmas (List: o que vai e o
+	-- que fica, em Cols colunas) e o pé (Foot); em pé, tudo em fila. Photo: a foto; Stamp e Tool: o carimbo na folha e no botão; Chip: o
+	-- cartãozinho do que falta; Grow: quanto cresce cada peça de ouro (as duas largas e baixas pareciam pequenas)
+	Rebirth = {
+		W = 1120, H = 640, TallH = 1050, NarrowW = 800, Cell = 256, Gap = 12, File = 366, FileTall = 312, Photo = { 262, 291 }, PhotoTall = { 254, 282 }, Lines = 9, Flap = 40,
+		Slot = 58, Stamp = 112, Mark = 300, Tool = 132, Slip = { 600, 260 }, List = 220, Head = 30, Icon = 58, Cols = 3, Foot = 98, FootTall = 164, Chip = 56, Grow = { 1, 1.32, 1.32, 1, 1 }, Step = 0.05,
+	},
 	-- GUARDAS DA CASA (GuardPanel): um cartão para o cachorro e outro para o segurança; em pé, um em cima do outro. HeadH: a faixa do lugar e das bolinhas;
 	-- FootH e FootShort: do nome até o pé, com o próximo e sem ele; ArtFrac: quanto da largura o desenho pega; Colors: a cor do cartão com cada um; NameColors: os botões da lista de nomes
 	Guards = {
-		W = 980, H = 640, TallH = 1130, NarrowW = 800, Gap = 12, Head = "#FF8A1F", HeadH = 48, FootH = 172, FootShort = 146, ArtFrac = { Dog = 0.58, Guard = 0.62 }, TagW = 168, TagH = 34, Dot = 20, TubeH = 26, BarStep = 60,
-		Next = 88, ButtonH = 58, PenW = 92, PenH = 42, PickTop = 12,
+		W = 980, H = 640, TallH = 1180, NarrowW = 800, Gap = 14, Pad = 8, Steps = 4, PickTop = 6,
+		-- o cartão: em cima, a cena (o que sobra de FootH, ou de FootShort quando não há próximo): a casa, com o telhado RoofUp acima dela e passando RoofOut
+		-- da largura; quem mora nela (Art: quantas vezes a largura da casa); e a coluna das estrelas e da força (Column: o menos que ela tem). Pickets: as tábuas da cerca, na janela mais larga
+		FootH = 154, FootShort = 118, RoofUp = 26, RoofOut = 0.12, Art = 0.96, Column = 152, Pickets = 20, RopeW = 118, TagW = 156, TagH = 36, Star = 30, TubeW = 160, TubeH = 23, BarStep = 58,
+		Next = 98, ButtonH = 62, PenW = 170, PenH = 46,
 		-- os visuais raros: o botão no pé dos cartões (com o celular em pé, embaixo do placar) e a galeria: Bar, a faixa do voltar e dos biscoitos; o
 		-- primeiro cartão é o de sempre. LookOver: quanto o bicho desce por trás do nome (ele é que tem de ser grande). LookColors: a cor de cada cartão
-		LooksW = 346, LooksH = 54, ScoreH = 30, Bar = 58, BackW = 178, JarW = 128, LookCols = 3, LookTall = 2, LookButton = 50, LookName = 28, LookOver = 32,
+		LooksW = 346, LooksH = 56, ScoreH = 50, Bar = 66, BackW = 178, JarW = 158, LookCols = 3, LookTall = 2, LookButton = 50, LookName = 28, LookOver = 32,
 		LookColors = { "#8E9BFF", "#4CC8F0", "#FFC24A", "#FF6A4D", "#C27BFF", "#4B3BB8" },
 		Colors = {
 			Dog = { "#4CC8F0", "#FF7A5C", "#FFB52E", "#5B7CFF", "#9A4DFF" },
@@ -5953,11 +5963,14 @@ Config.Card = {
 	Look = { Near = 160, Low = 90, Read = 110, Tick = 0.5, Light = 0.3, Prompt = 6, Hand = 0.14, Arc = { 0.6, 2.4 }, Spin = 2.5, Trail = 0.16, Swing = { 8, 1.9, 1.2 }, Life = 4.5, NoticeMax = 640 },
 	Sounds = { Throw = { "Throw", 0.5, 1.4 }, Stick = { "Hit_TacoMadeira", 0.55, 1.7 } } :: { [string]: { any } }, -- som, volume e velocidade: os que o jogo já tem
 	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.4, Speed = 5, Spread = 80, Size = { 0.3, 1.1 }, Alpha = 0.35, Color = { 238, 222, 196 }, Glow = 0.1, Rise = 1, Drag = 4 }, -- a poeirinha do "tac"
-	-- a tela MEU CARTÃO (StarterPlayerScripts/CardPanel), em pixels da referência: um papel com o cartão grande (Big), o feito, a conta, as bolinhas
-	-- (Dot; Step = o passo, para o lado e para baixo) e a tira do próximo prêmio (Strip); e os 12, em Cols colunas. Com o aparelho deitado o papel é
-	-- a coluna da esquerda, de Left de largura; em pé ele fica em cima, com TallTop de altura e o cartão do tamanho BigTall. Flip = a virada do cartão
-	-- grande (s); Tick = de quanto em quanto tempo olha as portas (s)
-	Panel = { Left = 318, Big = { 212, 146 }, BigTall = { 336, 231 }, Dot = 30, Step = { 50, 32 }, Strip = 84, Cols = 4, Gap = 8, TallTop = 520, Name = 25, Bar = 31, Flip = 0.5, Tick = 0.5, CardStep = 0.025 },
+	-- a tela MEU CARTÃO (StarterPlayerScripts/CardPanel), em pixels da referência: a mesa com o cartão grande (Big), o feito, a conta com as bolinhas (Dot;
+	-- em pé, DotTall; Map = a altura que o tapete delas precisa) e o botão do próximo prêmio (Strip); e os 12, em Cols colunas. Com o aparelho deitado a mesa é a coluna da esquerda, de Left de
+	-- largura; em pé ela fica em cima, com TallTop de altura e o cartão do tamanho BigTall. Coins = as moedas largadas do lado do cartão (-1 = à
+	-- esquerda; quanto da folga dali; a altura, de -0,5 a 0,5 dele; o tamanho). Flip = a virada do cartão grande (s); Tick = de quanto em quanto tempo olha as portas (s)
+	Panel = {
+		Left = 408, Big = { 298, 205 }, BigTall = { 336, 231 }, Dot = 40, DotTall = 44, Map = 153, Strip = 98, Cols = 4, Gap = 10, TallTop = 586, Name = 26, Bar = 34, Flip = 0.5, Tick = 0.5, CardStep = 0.025,
+		Coins = { { -1, 0.6, 0.4, 40 }, { -1, 0.46, 0.24, 32 }, { 1, 0.5, -0.4, 38 } },
+	},
 	-- o lugar de cada uma, visto da rua: quanto para a ESQUERDA do meio da porta, a altura do meio dela, quanto as costas saem da linha da frente
 	-- (Front, a distância até o meio da rua; no Banco, a soleira) e, se precisar, o giro para o lado da porta (graus) e o tamanho (1 = inteiro).
 	-- Medido com raios na fachada de verdade, uma a uma: nenhuma tapa vitrine, letreiro, alarme ou a placa FECHADA (tests/test_cartao.py)
@@ -6026,9 +6039,12 @@ Config.Gang = {
 	Rate = 4, -- pedidos por segundo por jogador
 	Event = { New = "quadrilha_criada", Join = "quadrilha_entrou", Chest = "quadrilha_bau" }, -- Analytics (o valor do baú é o nível)
 }
--- as medidas da tela dela (GangPanel), em pixels de referência: a tela deitada e, com Tall, a em pé
+-- as medidas da tela dela (GangPanel), em pixels de referência (Tall = com o celular em pé). A mesa redonda: Den = a largura do cartão dela; Ring = a
+-- distância dos lugares até o meio, para o lado e para cima; Seat = { largura, altura } de um lugar, com a foto Face. Montar: Left = a cena da bandeira;
+-- Row = cada palavra do nome; Dots = as cores; os emblemas ficam com o que sobra. Foot = o botão do pé
 Config.UI.Gang = {
-	Top = 18, TopTall = 34, Row = 78, RowTall = 104, Left = 292, Flag = 204, FlagTall = 330, Seat = 106, SeatTall = 136, Foot = 78, FootTall = 96,
+	Den = 604, DenTall = 536, Table = 336, Emblem = 174, Ring = { 206, 196 }, RingTall = { 220, 194 }, Seat = { 186, 144 }, Face = 88, Name = 50, Place = 42,
+	Left = 320, LeftTall = 306, Row = 72, RowTall = 88, Dots = 64, DotsTall = 74, Gap = 10, Foot = 86,
 	Card = { W = 440, H = 176, Button = 66, Life = 30 }, -- o cartãozinho de convite (Life: quanto fica na tela, em s)
 }
 
@@ -6473,8 +6489,9 @@ Config.Friends = {
 	Event = "amigo_junto", -- Analytics: um amigo no mesmo servidor (valor: com quantos ele está agora)
 	EventNew = "amigo_novo", -- Analytics: alguém que veio por convite terminou a lição
 }
--- a telinha do convite: as quatro rodas (a pessoa e até três amigos), o papel com a regra, a linha do biscoito e o botão
-Config.UI.Friends = { W = 760, H = 574, Top = 16, Seat = 124, NameH = 26, TagW = 78, TagH = 34, PaperH = 70, Cookie = 64, ButtonW = 330, ButtonH = 72, Gap = 10 }
+-- a janela do convite: a praia com as quatro cadeiras (a pessoa e até três amigos; Face = a foto de quem senta), a regra, a barra do bônus com a placa de
+-- cada amigo (MarkW), o cartão do biscoito e o botão; mais estreita que NarrowW (celular em pé), o botão fica embaixo do cartão
+Config.UI.Friends = { W = 790, H = 590, TallH = 716, NarrowW = 700, BeachH = 254, SeatW = 158, SeatH = 194, Face = 92, FaceY = 22, Rim = 9, NameH = 28, RuleH = 30, BarH = 42, MarkW = 96, Cookie = 92, ButtonW = 322, Icon = 92 }
 
 -- Os seis seguranças das lojas ricas: o trio do fliperama (Eletrônicos) e o trio de mordomos (Joalheria). Os modelos são do art/blender/SegurancasElite.py e
 -- o jeito de cada um se mexer é do Shared/EliteClips. É uma ficha como a dos ladrões (Config.RivalLook), e mais:
