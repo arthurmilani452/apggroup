@@ -4,16 +4,17 @@
 	- parado, andando e correndo pela velocidade no chão; o susto e o golpe não param as pernas de quem corre;
 	- bravo, boca aberta e olho fechado na hora certa, e a cara volta ao normal;
 	- cai do jeito dele, fica sentado, levanta quando o servidor diz (Back) e volta a pé; quem chegou depois do tombo já o encontra sentado;
-	- escorregou: levanta antes de o servidor o soltar; longe da câmera, nada disso custa nada; com "menos movimento" ele continua andando.
+	- escorregou: levanta antes de o servidor o soltar; longe da câmera, nada disso custa nada; com "menos movimento" ele continua andando;
+	- o chapéu pula no susto, no pânico e na corrida, e volta exatamente para o lugar dele.
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local SHARED, SCREEN = "ReplicatedStorage/Shared/", "avenida/src/StarterPlayer/StarterPlayerScripts/"
-local KINDS = { "Idle", "Walk", "Run", "Alert", "SwingA", "SwingB", "Hit", "Fall", "Up", "Tired", "Gloat", "Ready", "Arrive" }
-local LOOPS = { Idle = true, Walk = true, Run = true, Tired = true }
-local OVER = { Alert = 3, SwingA = 3, SwingB = 3, Hit = 3, Gloat = 3, Ready = 3, Arrive = 3, Up = 4, Fall = 4 }
+local KINDS = { "Idle", "Walk", "Run", "Alert", "SwingA", "SwingB", "Hit", "Fall", "Up", "Tired", "Gloat", "Ready", "Arrive", "Panic" }
+local LOOPS = { Idle = true, Walk = true, Run = true, Tired = true, Panic = true }
+local OVER = { Alert = 3, SwingA = 3, SwingB = 3, Hit = 3, Gloat = 3, Ready = 3, Arrive = 3, Panic = 3, Up = 4, Fall = 4 }
 local TIME = { Alert = 0.55, SwingA = 0.5, SwingB = 0.5, Hit = 0.35, Up = 0.9, Gloat = 1.6, Ready = 0.45, Arrive = 0.9, Fall = 1.6 }
 
 return function(t)
@@ -37,8 +38,10 @@ return function(t)
 		local function person(id: string): any
 			return { Id = id, Kind = "Novato", Scale = { 1, 1 }, Wink = { "HeadPisca" }, Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Scream = "HeadBoca", Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.2 }, Wear = {} }
 		end
-		local config: any = setmetatable({ PoliceLook = { People = { person("Um") } }, StaffLook = { People = { person("Dois") } }, EliteLook = { People = {} } }, { __index = Config })
+		local config: any = setmetatable({ PoliceLook = { People = { person("Um") } }, StaffLook = { People = { person("Dois") } }, -- (o de chapéu)
+			 EliteLook = { People = {} } }, { __index = Config })
 		w.person = config.PoliceLook.People[1]
+		config.StaffLook.People[1].Hat = { "HeadGorro" }
 		-- cada tipo põe um número só dele no pescoço e no quadril: 1 grau = o primeiro da lista
 		local clips = table.clone(BodyClips.Clips)
 		w.clips = clips
@@ -49,6 +52,12 @@ return function(t)
 				m.Kinds[kind] = true
 			end
 			m.Name = function(id, kind) return prefix .. id .. kind end
+			if prefix == "Seg" then
+				m.Hat = function(_, kind, u)
+					w.phase = u
+					return if kind == "Alert" then 0.5 elseif kind == "Panic" then 0.6 elseif kind == "Run" then 0.1 else 0, 0
+				end
+			end
 			m.Rate = function(_, kind, speed) return if kind == "Walk" then speed / 4 elseif kind == "Run" then speed / 8 else 1 end
 			m.Register = function(into, look)
 				for _, who in look.People do
@@ -138,6 +147,8 @@ return function(t)
 			for _, label in { "HeadPisca", "HeadSobra", "HeadBrava" } do
 				part(label, wear).Transparency = if label == "HeadSobra" then 0 else 1
 			end
+			local weld = Instance.new("Weld")
+			weld.C0, weld.Parent = CFrame.new(0, 1, 0), part("HeadGorro", wear)
 			m:SetAttribute("Body", body)
 			m:SetAttribute("Health", 100)
 			m.Parent = w.space:FindFirstChild(folder)
@@ -353,6 +364,40 @@ return function(t)
 	w.run(2)
 	t.check(math.abs(off(fresh) + 6) < 0.02, ("e some no fundo, sem passar dele (%.2f)"):format(off(fresh)))
 	fresh.Parent = nil
+	t.eq(#w.warns, 0, table.concat(w.warns, "\n"))
+
+	---------------------------------------------------------------- o chapéu pula na cabeça, e volta para o lugar
+	local capped = w.new("Guards", "Dois", 26)
+	local function up(): number
+		return capped.Wear.HeadGorro:FindFirstChildOfClass("Weld").C0.Position.Y - 1
+	end
+	w.run(0.5)
+	t.eq(up(), 0, "no posto, quieto")
+	capped:SetAttribute("Chasing", true)
+	w.run(0.1)
+	t.check(math.abs(up() - 0.5) < 1e-6, ("o susto o faz pular (%.2f)"):format(up()))
+	w.run(TIME.Alert)
+	t.eq(up(), 0, "acabou o susto: no lugar")
+	w.speed[capped] = 24
+	w.run(0.6)
+	local phase = w.phase
+	w.run(0.1)
+	t.check(math.abs(up() - 0.1) < 1e-6 and w.phase > phase, "correndo, quica com a passada")
+	w.speed[capped] = nil
+	capped:SetAttribute("Chasing", false)
+	w.run(1)
+	t.eq(up(), 0, "parou")
+	w.Anim.Play(capped, "Panic", { seconds = 2 })
+	w.run(1.9)
+	t.eq(w.says(capped, "Neck"), "Panic")
+	t.check(math.abs(up() - 0.6) < 1e-6, "o pânico inteiro")
+	w.run(0.4)
+	t.eq(up(), 0)
+	w.Anim.Play(capped, "Panic", { seconds = 5 })
+	w.run(0.3)
+	capped:SetAttribute("Knocked", true)
+	w.run(0.1)
+	t.eq(up(), 0, "caiu: quem o faz voar agora é o nocaute")
 	t.eq(#w.warns, 0, table.concat(w.warns, "\n"))
 
 	---------------------------------------------------------------- longe não custa nada; o corpo de sempre fica com o soco de sempre

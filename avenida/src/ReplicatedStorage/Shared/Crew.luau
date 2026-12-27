@@ -9,6 +9,7 @@
 	  Crew.Own(person, name)    -> o nome do clipe dela no lugar do que todo mundo usa ("Punch" -> "PolNovatoSwingA"), ou nil
 	  Crew.Pick(state)          -> o que o corpo faz agora ("Idle", "Walk", "Run", "Tired") quando nada mais manda nele. Fast = a partir de que velocidade
 	                               ele corre (Crew.Fast, por turma: a ronda da polícia é mais rápida que o passeio de quem guarda uma loja)
+	  Crew.Hat(clips, id, kind, u) -> quanto o chapéu pula e inclina na cabeça, na parte u do clipe
 	E o tempo no chão, que é o do Config.GuardAI.DownTime (a briga não muda): fica sentado, levanta e volta a pé, sem bater em ninguém.
 	  Crew.Down(cfg, total)       -> quantos segundos sentado
 	  Crew.Pace(cfg, dist, left)  -> a que velocidade volta, para chegar antes de acabar o tempo
@@ -77,6 +78,15 @@ function Crew.Pick(s: State): string
 	end
 	local fast = s.Fast - (if s.Now == "Run" then 3 * SLACK else 0)
 	return if s.Speed >= fast or (s.Chasing and s.Speed >= s.Fast * 0.6) then "Run" else "Walk"
+end
+
+-- studs e graus, com u de 0 a 1. Quem não diz o seu (Clips.Hat) dá um pulo só, no susto, quando o corpo já está descendo
+function Crew.Hat(clips: any, id: string, kind: string, u: number): (number, number)
+	if clips.Hat then
+		return clips.Hat(id, kind, u)
+	end
+	local up = if kind == "Alert" then math.max(0, 1 - ((u - 0.42) / 0.24) ^ 2) else 0
+	return 0.42 * up, 9 * up
 end
 
 function Crew.Down(cfg: any, total: number): number

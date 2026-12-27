@@ -68,7 +68,8 @@ return function(t)
 		local config: any = setmetatable({
 			ClerkLook = { People = { { Id = "Padaria", Kind = "Padaria", Spot = { U = 2.6, Back = 1.6, Up = 0 } } } },
 			VendorLook = { People = {
-				{ Id = "Posto", Kind = "Posto", Spot = { U = 8, Back = 1.6, Up = 2.2 }, Props = { { Label = "HeadBola", Kind = "Idle", From = 2, To = 3, Grow = true } },
+				{ Id = "Posto", Kind = "Posto", Spot = { U = 8, Back = 1.6, Up = 2.2 }, Props = { { Label = "HeadBola", Kind = "Idle", From = 2, To = 3, Grow = true },
+						{ Label = "HeadPalito", Kind = "Idle", From = 3, To = 4 }, { Label = "HeadPalito", Kind = "Idle", From = 2, To = 3, Grow = true } },
 					Beats = { { Kind = "Idle", At = 3, Sound = "Pop", Volume = 0.3, Speed = 1.2 }, { Kind = "Idle", At = 4, Puff = "RightHand", Color = { 1, 2, 3 } } } },
 				{ Id = "SemLoja", Kind = "Nada", Spot = { U = 0, Back = 0, Up = 0 } },
 			} },
@@ -145,6 +146,7 @@ return function(t)
 			local wear = Instance.new("Folder")
 			wear.Name, wear.Parent = "Wear", m
 			part("HeadBola", wear).Size = Vector3.new(1, 1, 1)
+			part("HeadPalito", wear).Size = Vector3.new(1, 1, 1)
 			if stand then
 				local s = Instance.new("Model")
 				s.Name, s.Parent = "Stand", m
@@ -238,14 +240,16 @@ return function(t)
 
 	-- a bola de chiclete: aparece, cresce e some; o estouro e a poeirinha na hora
 	w = World(); posto = w.Clerks.Lives.Posto
-	local ball = posto.Model:FindFirstChild("Wear"):FindFirstChild("HeadBola")
+	local ball, stick = posto.Model:FindFirstChild("Wear"):FindFirstChild("HeadBola"), posto.Model:FindFirstChild("Wear"):FindFirstChild("HeadPalito")
 	t.eq(ball.Transparency, 1, "nasce escondida")
 	w.run(2.1)
 	local small = ball.Size.X
 	t.check(ball.Transparency == 0 and small < 0.6, ("no trecho dela aparece, pequena (%.2f)"):format(small))
 	w.run(0.8)
 	t.check(ball.Size.X > small + 0.2 and ball.Size.X <= 1.001, "e cresce")
+	t.check(stick.Transparency == 0 and stick.Size.X < 1, "a peça de dois trechos, no primeiro")
 	w.run(0.3)
+	t.check(stick.Transparency == 0 and stick.Size.X == 1, "e no segundo, que vem antes na ficha: não some, e do tamanho dela")
 	t.check(ball.Transparency == 1 and #w.sounds == 1 and w.sounds[1][1] == "Pop" and math.abs(w.sounds[1][4] - 503) < 0.06, "estoura na hora, com o som")
 	w.run(1)
 	t.check(#w.puffs == 1 and w.puffs[1][1] == 1, "e a poeirinha da mão")
