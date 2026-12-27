@@ -33,6 +33,9 @@
 	  Leap  t = de 0 a 1 do salto; speed = o quanto ele se arqueia (1): sai da água batendo a cauda, dobra o corpo no alto, dá tchau com a nadadeira e
 	        estica para furar a água
 	  Flip  igual, mas dá uma cambalhota inteira para a frente, encolhido
+	Peixe (igual, no mesmo arco):
+	  Leap  t = de 0 a 1 do salto; speed = o quanto ele se debate (1): o corpo dobra para um lado e para o outro, a cauda atrás, as nadadeiras do peito
+	        batem de susto e a crista levanta fora da água
 	  • CritterMoves.Gaze(bicho, giro, quanto, out)
 	      olha para o lado: giro em radianos (positivo = para a esquerda dele); quanto = de 0 (olha para onde estava olhando) a 1. O caranguejo só mexe as
 	      pupilas; o cachorro vira a cabeça e olha para cima, para a cara de gente
@@ -576,6 +579,28 @@ function ACTS.Golfinho.Flip(t, speed, out)
 	dolphin(t, speed * DOLPHIN.Tuck, out)
 	-- uma volta inteira para a frente, no ar
 	out.Corpo = CFrame.Angles(-PI2 * smooth(ramp(t, 0.16, 0.84)), 0, 0)
+end
+
+---------------------------------------------------------------------
+-- peixe
+---------------------------------------------------------------------
+
+-- em graus. Beats: quantas vezes ele se debate no salto; Head, Tail e Fin: o quanto a frente, a metade de trás e o rabo vão para cada lado; Roll: o tombo
+-- de lado no alto (mostra o lado do corpo de cima e de longe); Paddle: as nadadeiras do peito, Flaps vezes; Crest: a crista deitada na água
+local FISH = { Beats = 4, Head = 13, Tail = 30, Fin = 34, Roll = 28, Paddle = 40, Flaps = 6, Crest = 48 }
+ACTS.Peixe = {}
+
+function ACTS.Peixe.Leap(t, speed, out)
+	local air = smooth(ramp(t, 0.1, 0.3)) * (1 - smooth(ramp(t, 0.75, 0.95)))
+	local much = (0.45 + 0.55 * air) * speed
+	local beat = PI2 * FISH.Beats * t
+	out.Corpo = CFrame.Angles(0, math.rad(FISH.Head) * much * math.sin(beat), 0) * CFrame.Angles(0, 0, math.rad(FISH.Roll) * air * math.sin(PI2 * (t - 0.2)) * speed)
+	out.Cauda = CFrame.Angles(0, math.rad(-FISH.Tail) * much * math.sin(beat - 0.7), 0)
+	out.Rabo = CFrame.Angles(0, math.rad(-FISH.Fin) * much * math.sin(beat - 1.7), 0)
+	local paddle = math.rad(FISH.Paddle) * air * math.sin(PI2 * FISH.Flaps * t) * speed
+	out.NadadeiraD = CFrame.Angles(0, 0, paddle)
+	out.NadadeiraE = CFrame.Angles(0, 0, -paddle)
+	out.Crista = CFrame.Angles(math.rad(FISH.Crest) * (1 - air) * speed, 0, 0)
 end
 
 ---------------------------------------------------------------------

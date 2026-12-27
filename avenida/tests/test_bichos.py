@@ -23,7 +23,7 @@ ROOT = os.path.join(HERE, "..", "..")
 CLIENT = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
 # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
 MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14), "BicCao": ("Bichos", 1500, 14), "BicGato": ("Bichos", 1400, 14),
-          "BicGaivota": ("Bichos", 900, 14), "BicGolfinho": ("Bichos", 1300, 14)}
+          "BicGaivota": ("Bichos", 900, 14), "BicGolfinho": ("Bichos", 1300, 14), "BicPeixe": ("Bichos", 700, 14)}
 # bicho: (o modelo de hoje, ou None (a gaivota de hoje é de peças simples, feita pela tela), as maiores poses: a lista de [estado, t, speed], um por cima do outro)
 WALK = [["Walk", 0.06, 0]]
 KINDS = {
@@ -48,6 +48,9 @@ KINDS = {
     "Golfinho": ("Golfinho", {
         "sai": [["Leap", 0.03, 1]], "dobra": [["Leap", 0.3, 1]], "alto": [["Leap", 0.45, 1]], "tchau": [["Leap", 0.55, 1]], "desce": [["Leap", 0.75, 1]], "fura": [["Leap", 0.97, 1]],
         "vira1": [["Flip", 0.35, 1]], "vira2": [["Flip", 0.5, 1]], "vira3": [["Flip", 0.65, 1]]}),
+    "Peixe": ("Peixe", {
+        "sai": [["Leap", 0.04, 1]], "dobra1": [["Leap", 0.31, 1]], "dobra2": [["Leap", 0.38, 1]], "dobra3": [["Leap", 0.44, 1]], "dobra4": [["Leap", 0.56, 1]], "dobra5": [["Leap", 0.69, 1]],
+        "fura": [["Leap", 0.97, 1]]}),
 }
 SEA = {"Gaivota", "Golfinho", "Peixe"}  # estes não pisam no chão
 AIR = {"Fly", "Glide"}  # nestes estados ele está no ar: a asa pode descer mais que o pé
@@ -239,6 +242,16 @@ def test_christmas_hat_sits_on_the_new_head(kind, game):
         hit = tree.ray_cast(at + d * (r + 0.08), -d)[0]
         assert hit is not None, (kind, k)
         assert -0.75 * tube <= r - (hit - at).length <= 1.1 * tube, (kind, k, r - (hit - at).length, tube)
+
+
+def test_the_school_paints_real_parts(game):
+    """O que a tela pinta em cada peixe do cardume existe no modelo: as escamas (a frente e a metade de trás) e as nadadeiras; o resto (faixas, olhos, boca) fica."""
+    tones = game[0]["Peixe"]["Paint"]
+    got = {tone: {p.split("_")[0] for p in parts("BicPeixe") if p.endswith("_" + tone)} for tone in tones}
+    fins = max(tones, key=tones.get)
+    assert got.pop(fins) == {"Crista", "Cauda", "Rabo", "NadadeiraE", "NadadeiraD"} and tones[fins] > 0
+    assert list(got.values()) == [{"Corpo", "Cauda"}] and min(tones.values()) == 0
+    assert not {k for k, look in game[0].items() if isinstance(look, dict) and "Paint" in look} - {"Peixe"}
 
 
 def test_the_old_models_were_not_touched():

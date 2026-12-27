@@ -2952,6 +2952,7 @@ Config.Models = {
 	BicGaivota = 0,
 	BicGato = 0,
 	BicGolfinho = 0,
+	BicPeixe = 0,
 	BicPombo = 0,
 	BigodeZe = 126364391767469,
 	BiscoitoOuro = 131120768603226,
@@ -6250,6 +6251,20 @@ Config.CritterLook = {
 			{ Label = "Cauda", Parent = "Ponta", At = { 0, 0, 3.7 } },
 		},
 		Flip = 0.3,
+	},
+	-- o peixe (na tela WorldLife): Paint = o que a tela pinta em cada um do cardume (Config.WorldLife.Fish.Colors), pela cor que está no nome da peça, e o
+	-- quanto escurece: as escamas na cor, as nadadeiras mais escuras
+	Peixe = {
+		Model = "BicPeixe", Old = "Peixe",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0, 0.05 } },
+			{ Label = "Cauda", Parent = "Corpo", At = { 0, 0, 0.05 } },
+			{ Label = "Crista", Parent = "Corpo", At = { 0, 0.66, -0.42 } },
+			{ Label = "Rabo", Parent = "Cauda", At = { 0, 0, 0.98 } },
+			{ Label = "NadadeiraE", Parent = "Corpo", At = { -0.44, -0.16, -0.46 } },
+			{ Label = "NadadeiraD", Parent = "Corpo", At = { 0.44, -0.16, -0.46 } },
+		},
+		Paint = { FF8E1E = 0, E2591C = 0.28 },
 	},
 }
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------

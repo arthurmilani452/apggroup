@@ -97483,6 +97483,185 @@
   "script": "Bichos.py"
  },
  {
+  "name": "BicPeixe",
+  "triangles": 658,
+  "limit": 700,
+  "parts": [
+   "Cauda_E2591C",
+   "Cauda_F8FBFD",
+   "Cauda_FF8E1E",
+   "Corpo_2A2233",
+   "Corpo_F8FBFD",
+   "Corpo_FF6B86",
+   "Corpo_FF8E1E",
+   "Crista_E2591C",
+   "NadadeiraD_E2591C",
+   "NadadeiraE_E2591C",
+   "Pivot",
+   "Rabo_E2591C"
+  ],
+  "part_centers": {
+   "Cauda_E2591C": [
+    0.0,
+    -0.6,
+    0.473
+   ],
+   "Cauda_F8FBFD": [
+    0.0,
+    0.07,
+    0.53
+   ],
+   "Cauda_FF8E1E": [
+    0.0,
+    0.085,
+    0.36
+   ],
+   "Corpo_2A2233": [
+    0.0,
+    0.25,
+    -1.185
+   ],
+   "Corpo_F8FBFD": [
+    0.0,
+    0.085,
+    -0.815
+   ],
+   "Corpo_FF6B86": [
+    0.0,
+    -0.1,
+    -1.365
+   ],
+   "Corpo_FF8E1E": [
+    0.0,
+    0.085,
+    -0.655
+   ],
+   "Crista_E2591C": [
+    0.0,
+    0.78,
+    -0.073
+   ],
+   "NadadeiraD_E2591C": [
+    0.69,
+    -0.269,
+    -0.14
+   ],
+   "NadadeiraE_E2591C": [
+    -0.69,
+    -0.269,
+    -0.14
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_E2591C": [
+    0.0,
+    0.0,
+    1.284
+   ]
+  },
+  "min": [
+   -0.98,
+   -0.9,
+   -1.47
+  ],
+  "max": [
+   0.98,
+   1.1,
+   1.668
+  ],
+  "center": [
+   0.0,
+   0.1,
+   0.099
+  ],
+  "size": [
+   1.96,
+   2.0,
+   3.138
+  ],
+  "longest": 3.138,
+  "pivot": true,
+  "spin_axes": {
+   "Cauda": {
+    "point": [
+     0.0,
+     0.0,
+     0.05
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.05
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Crista": {
+    "point": [
+     0.0,
+     0.66,
+     -0.42
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "NadadeiraD": {
+    "point": [
+     0.44,
+     -0.16,
+     -0.46
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "NadadeiraE": {
+    "point": [
+     -0.44,
+     -0.16,
+     -0.46
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     0.0,
+     0.0,
+     0.98
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 694,
+  "script": "Bichos.py"
+ },
+ {
   "name": "BicPombo",
   "triangles": 844,
   "limit": 900,

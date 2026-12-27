@@ -17,6 +17,9 @@ ponto (o jogo tem os mesmos pontos em Config.CritterLook, e quem faz as contas d
              tela só deixa numa de cada bando
   BicGolfinho o do cordão de ouro: barriga clara, boca aberta na risada, covinha e medalha. O corpo são quatro pedaços que dobram um no outro (Cabeca,
              Corpo, Rabo e Ponta; em cada dobra uma meia bola fecha o vão, e no pescoço o cordão cobre), a Cauda deitada e as nadadeiras
+  BicPeixe   o assustado: alto e fino, de olho arregalado, sobrancelha de aflito e a boca em "ó". O Corpo e a Cauda dobram um no outro para os lados, o Rabo
+             em garfo atrás, a Crista de espinhos que levanta e as nadadeiras do peito. As escamas e as nadadeiras são pintadas pela tela em cada peixe
+             (Paint, no Config.CritterLook); as faixas, os olhos e a boca ficam
 
 Rodar: python3 avenida/art/blender/build_all.py Bichos"""
 import math
@@ -620,8 +623,55 @@ def golfinho():
     return m
 
 
+# -------------------------------------------------------------------------------------------------------------------------------- 7. o peixe
+
+# as duas primeiras são as que a tela troca em cada peixe do cardume (Paint, no Config.CritterLook)
+ESCAMA, BARBATANA, BEICO = C("FF8E1E"), C("E2591C"), C("FF6B86")
+
+
+def peixe():
+    m = Bicho("BicPeixe", 700)
+    q = Q(m)
+    n = 12
+    # o corpo alto e fino em dois pedaços que dobram para os lados, cada um com a sua faixa branca
+    m.junta("Corpo", (0, 0, 0.05))
+    frente_ = [em_pe(-0.06, -1.27, 0.21, 0.24, 0.20, 0, n=n), em_pe(0.0, -1.0, 0.38, 0.48, 0.42, 0, n=n), em_pe(0.02, -0.62, 0.48, 0.70, 0.60, 0, n=n), em_pe(0.03, -0.36, 0.50, 0.77, 0.66, 0, n=n),
+               em_pe(0.03, 0.05, 0.48, 0.77, 0.66, 0, n=n)]
+    pele(q, "Corpo", frente_, lambda i, k: NATA if i == 2 else ESCAMA, pontas=((0, -0.08, -1.36), (0, 0.03, 0.05)))
+    m.junta("Cauda", (0, 0, 0.05), "Corpo")
+    tras = [em_pe(0.03, 0.05 - 0.36, 0.33, 0.53, 0.45, 0, n=n), em_pe(0.03, 0.05, 0.48, 0.77, 0.66, 0, n=n), em_pe(0.03, 0.42, 0.38, 0.60, 0.52, 0, n=n), em_pe(0.02, 0.64, 0.29, 0.44, 0.40, 0, n=n),
+            em_pe(0.0, 0.98, 0.13, 0.22, 0.22, 0, n=n)]
+    pele(q, "Cauda", tras, lambda i, k: NATA if i == 2 else ESCAMA, pontas=((0, 0.03, -0.42), (0, 0, 1.14)))
+
+    # a cara de susto: olho arregalado de pupila miúda, sobrancelha lá em cima e a boca em "ó"
+    for s in (-1, 1):
+        c, h, d = (s * 0.27, 0.27, -0.97), (0.30, 0.32, 0.30), (s * 0.72, 0.10, -0.69)
+        bola(q, "Corpo", NATA, c, h, n=10, voltas_=3, eixo=d)
+        calota(q, "Corpo", TINTA, c, h, (s * 0.60, 0.10, -0.79), 26, 0.024, seg=8, voltas_=1, saia=0.03)
+        calota(q, "Corpo", NATA, c, h, (s * 0.60, 0.26, -0.80), 9, 0.034, seg=5, voltas_=1)
+        membro(q, "Corpo", [(s * 0.19, 0.655, -1.13), (s * 0.40, 0.625, -1.03)], [0.045, 0.05], TINTA, n=4, raiz=(s * 0.07, 0.72, -1.10), bico=(s * 0.56, 0.50, -0.94))
+    beico = [[(r * math.cos(w), -0.10 + r * math.sin(w), z) for w in (2 * math.pi * k / 8 for k in range(8))] for r, z in ((0.16, -1.26), (0.21, -1.38), (0.16, -1.47), (0.09, -1.42))]
+    tubo(q, "Corpo", beico, BEICO)
+    calota(q, "Corpo", TINTA, (0, -0.10, -1.38), (0.12, 0.12, 0.05), (0, 0, -1), 88, 0.0, seg=8, voltas_=1)
+
+    # as nadadeiras: a crista de espinhos (levanta no susto), as do peito, a de baixo e o rabo em garfo
+    m.junta("Crista", (0, 0.66, -0.42), "Corpo")
+    for z, y, alto in ((-0.40, 0.66, 0.44), (-0.16, 0.68, 0.40), (0.08, 0.62, 0.32)):
+        lamina(q, "Crista", [((0, y + 0.02, z), (0, -0.2, 1), (1, 0, 0), 0.19, 0.045), ((0, y + alto * 0.62, z + 0.2), (0, -0.2, 1), (1, 0, 0), 0.10, 0.03)], BARBATANA, n=4, raiz=(0, y - 0.16, z - 0.02), bico=(0, y + alto, z + 0.36))
+    lamina(q, "Cauda", [((0, -0.46, 0.34), (0, 0.25, 1), (1, 0, 0), 0.20, 0.045), ((0, -0.72, 0.56), (0, 0.25, 1), (1, 0, 0), 0.11, 0.03)], BARBATANA, n=4, raiz=(0, -0.3, 0.26), bico=(0, -0.90, 0.80))
+    m.junta("Rabo", (0, 0, 0.98), "Cauda")
+    for s in (-1, 1):
+        lamina(q, "Rabo", [((0, s * 0.10, 1.12), (0, 1, 0.1 * s), (1, 0, 0), 0.18, 0.07), ((0, s * 0.33, 1.34), (0, 0.9, -0.6 * s), (1, 0, 0), 0.27, 0.055), ((0, s * 0.60, 1.50), (0, 0.6, -0.8 * s), (1, 0, 0), 0.21, 0.04)],
+               BARBATANA, n=6, raiz=(0, s * 0.02, 0.90), bico=(0, s * 0.84, 1.66))
+        lado = "E" if s < 0 else "D"
+        m.junta("Nadadeira" + lado, (s * 0.44, -0.16, -0.46), "Corpo")
+        lamina(q, "Nadadeira" + lado, [((s * 0.52, -0.20, -0.38), (0, 0.8, 0.45), (1, 0, -0.5 * s), 0.13, 0.04), ((s * 0.78, -0.30, -0.06), (0, 0.8, 0.45), (1, 0, -0.5 * s), 0.21, 0.03)], BARBATANA, n=5,
+               raiz=(s * 0.40, -0.16, -0.50), bico=(s * 0.98, -0.40, 0.22))
+    return m
+
+
 def build():
-    return [pombo(), caranguejo(), cao(), gato(), gaivota(), golfinho()]
+    return [pombo(), caranguejo(), cao(), gato(), gaivota(), golfinho(), peixe()]
 
 
 if __name__ == "__main__":

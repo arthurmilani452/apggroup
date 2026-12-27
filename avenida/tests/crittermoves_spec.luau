@@ -40,6 +40,7 @@ local STATES = {
 	Gato = { Walk = 5, Trot = 5, Sit = 0, Lick = 0 },
 	Gaivota = { Flap = 1, Glide = 0 },
 	Golfinho = { Leap = 0, Flip = 0 },
+	Peixe = { Leap = 0 },
 }
 -- quem vai por cima de um Walk
 local OVER = {
@@ -566,6 +567,45 @@ return function(t)
 		end
 		t.check(math.abs(turned - 2 * math.pi) < 1e-3, "a cambalhota dá " .. math.deg(turned) .. " graus")
 		t.check(LOOK.Golfinho.Flip > 0 and LOOK.Golfinho.Flip < 0.5, "a cambalhota é de vez em quando")
+	end
+
+	-- o peixe: no ar o corpo dobra para um lado e para o outro (o C de peixe assustado), as nadadeiras do peito batem juntas e a crista só levanta fora da água
+	do
+		local NOSE, TAIL, SPIKE = Vector3.new(0, -0.1, -1.46), Vector3.new(0, 0, 1.6), Vector3.new(0, 1.1, -0.04)
+		local swaps, side, most, bow = 0, 0, 0, 0
+		for i = 30, 74 do
+			local at = frames("Peixe", posed("Peixe", "Leap", i / 100))
+			local body = at.Corpo:Inverse()
+			local tail = (body * at.Rabo * TAIL).X
+			most = math.max(most, math.abs(tail))
+			if math.abs(tail) > 0.2 and math.sign(tail) ~= side then
+				swaps, side = swaps + 1, math.sign(tail)
+			end
+			if ((at.Corpo * NOSE).X > 0) == ((at.Rabo * TAIL).X > 0) then
+				bow += 1
+			end
+			local up = CFrame.new(0, 0, 0.05):Inverse() * at.Corpo
+			t.check(math.abs(math.deg(math.asin(up.LookVector.Y))) < 12, "o peixe empina no meio do salto")
+		end
+		t.check(swaps >= 3 and most > 0.55, `o corpo não dobra: {swaps} viradas, até {most}`)
+		t.check(bow > 5, "a cabeça e o rabo nunca vão para o mesmo lado (o corpo em C)")
+		local flaps, last, way = 0, nil, 0
+		for i = 0, 200 do
+			local out = posed("Peixe", "Leap", i / 200)
+			local right, left = out.NadadeiraD.RightVector.Y, out.NadadeiraE.RightVector.Y
+			t.check(math.abs(right + left) < 1e-6, "as nadadeiras do peito não batem juntas")
+			local go = if last then math.sign(right - last) else 0
+			if go ~= 0 and go ~= way then
+				flaps, way = flaps + 1, go
+			end
+			last = right
+		end
+		t.check(flaps >= 10, "as nadadeiras batem só " .. flaps)
+		local function crest(u: number): number
+			local at = frames("Peixe", posed("Peixe", "Leap", u))
+			return (at.Corpo:Inverse() * at.Crista * SPIKE).Y
+		end
+		t.check(crest(0) < crest(0.5) - 0.25 and math.abs(crest(1) - crest(0)) < 1e-6, `a crista: {crest(0)} na água, {crest(0.5)} no alto`)
 	end
 
 	-- o passeio com o dono (CR.PetStep), num pedestre de verdade (o WalkPlan)
