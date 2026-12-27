@@ -248,25 +248,27 @@ local function place(tile: Tile, box: { number })
 	local beside = w >= S.WideFrom
 	local bottom = h - pad - 6
 	local shotW = if beside then math.floor(w * 0.52) else w - 2 * pad
-	local shotH = if beside then bottom - pad else bottom - pad - S.ActH - S.PrizeH - S.NameH - 20
+	local name = UI.upper(RouteGuide.Name(tile.Goal))
+	local most = if beside then 40 else S.NameH
+	local room = (if beside then w - shotW - 3 * pad - 10 else shotW) - 6
+	-- em duas linhas: do lado da foto, ou o nome comprido de quem roubou a pessoa
+	local two = string.find(name, " ") ~= nil and (beside or tile.Wanted and Bits.Wide(name, most) > room)
+	local nameH = if beside or two then 2 * most else most
+	local shotH = if beside then bottom - pad else bottom - pad - S.ActH - nameH - (if tile.Wanted then 16 else S.PrizeH + 20)
 	button.Shot.Position, button.Shot.Size = UDim2.fromOffset(pad, pad), UDim2.fromOffset(shotW, shotH)
 	local x, wide = if beside then 2 * pad + shotW + 8 else pad, if beside then w - shotW - 3 * pad - 10 else w - 2 * pad
 	local y = if beside then pad + 4 else pad + shotH + 6
 	local actH = if beside then S.ActH + 8 else S.ActH
 	button.Act.Position, button.Act.Size = UDim2.fromOffset(x, bottom - actH), UDim2.fromOffset(wide, actH)
 	local align = if beside then LEFT else CENTER
-	local name = UI.upper(RouteGuide.Name(tile.Goal))
-	local most = if beside then 40 else S.NameH
-	local lines = if beside and string.find(name, " ") then 2 else 1
-	local letter = if lines == 2 then most else math.min(most, math.floor(most * (wide - 6) / Bits.Wide(name, most)))
-	local nameH = if beside then 2 * most else most
-	Bits.Text(button, "Title", name, letter, { x, y, wide, nameH }, { Lines = lines, TextXAlignment = align })
+	local letter = if two then most else math.min(most, math.floor(most * room / Bits.Wide(name, most)))
+	Bits.Text(button, "Title", name, letter, { x, y, wide, nameH }, { Lines = if two then 2 else 1, TextXAlignment = align })
 	local top = y + nameH + (if beside then 8 else 4)
-	local room = bottom - actH - top - 10
+	room = bottom - actH - top - 10
 	if heist then
 		Bits.Text(button, "Prize", "$" .. PanelKit.Full(heist.Money), if beside then 60 else S.PrizeH, { x, top, wide, if beside then room else S.PrizeH }, { TextColor3 = C.Gain, StrokeThickness = 4, TextXAlignment = align })
 	elseif not tile.Wanted then -- a base e o Ferro-Velho: para que servem
-		Bits.Text(button, "Prize", Locale.T("PHONE_ABOUT_" .. tile.Goal), if beside then 25 else Bits.Small, { x, top, wide, if beside then room else S.PrizeH }, { Font = UI.NumberFont, StrokeThickness = 2, Lines = if beside then 4 else 2, TextXAlignment = align })
+		Bits.Text(button, "Prize", Locale.T("PHONE_ABOUT_" .. tile.Goal), if beside then 25 else Bits.Small, { x, top, wide, if beside then room else S.PrizeH + 4 }, { Font = UI.NumberFont, StrokeThickness = 2, Lines = if beside then 4 else 2, TextXAlignment = align })
 	end
 	local want = tile.Weapon
 	if want and heist then
@@ -288,7 +290,7 @@ local function wantedCard(parent: Instance, wanted: any): Tile
 	tile.Shot.Visible = false
 	shot.BackgroundTransparency, shot.BackgroundColor3 = 0, Color3.fromHex("#D9B17E")
 	if PhonePanel.Portrait then
-		PhonePanel.Portrait(shot, wanted.Id, { Size = UDim2.fromScale(1, 1), ZIndex = 1 })
+		PhonePanel.Portrait(shot, wanted.Id, { Size = UDim2.new(1, 0, 1, -34), ZIndex = 1 }) -- inteiro, em cima da faixa do que ele levou
 	end
 	local took = slab(shot, "Took", UDim2.new(0, 0, 1, -42), UDim2.new(1, 0, 0, 42), C.Ink, 4, { BackgroundTransparency = 0.2 }, { UI.corner(10) })
 	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -16, 0, 28), Text = Locale.T("REVENGE_TOOK", { amount = PanelKit.Full(wanted.Took) }), Font = UI.TitleFont, TextColor3 = Color3.fromHex("#FF97A3"), StrokeThickness = 3, ZIndex = 2, Parent = took })
@@ -472,14 +474,16 @@ local function heists(open: PanelKit.PanelShell)
 		refresh(tiles, map)
 	end
 
-	-- a linha da zona: o nome, as sirenes do perigo e, na outra ponta, a corrida e o robô (a mesma conta da placa da praça)
-	local function line(y: number, wide: number, tall: boolean)
+	-- a linha da zona: o nome, as sirenes do perigo e, na outra ponta, a corrida e o robô (a mesma conta da placa da praça). Em pé não cabe tudo de um
+	-- lado ao outro: os recados descem para a linha de baixo. Devolve a altura que ocupou
+	local function line(y: number, wide: number, tall: boolean): number
 		local old = page:FindFirstChild("Zone")
 		if old then
 			old:Destroy()
 		end
 		race, robo = nil, nil
-		local row = UI.create("Frame", { Name = "Zone", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(wide, S.LineH), BackgroundTransparency = 1, ZIndex = 4, Parent = page })
+		local high = if tall then 2 * S.LineH else S.LineH
+		local row = UI.create("Frame", { Name = "Zone", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(wide, high), BackgroundTransparency = 1, ZIndex = 4, Parent = page })
 		local middle = S.LineH / 2
 		local x = Bits.Line(row, "Name", nil, if zone == PLAZA then Locale.T("PHONE_PLAZA") else Locale.T("ZONE_" .. zone), 34, 2, middle, 3) + 14
 		local danger = 0 -- o do golpe mais perigoso dela
@@ -488,26 +492,28 @@ local function heists(open: PanelKit.PanelShell)
 				danger = math.max(danger, tile.Heist.Danger)
 			end
 		end
+		local step = math.min(41, (wide - x - 40) / math.max(danger - 1, 1))
 		for i = 1, danger do
-			PanelKit.Sticker(row, "Danger" .. i, "sirene", UDim2.fromOffset(x + 18 + (i - 1) * 41, middle - 3), 42, 3)
+			PanelKit.Sticker(row, "Danger" .. i, "sirene", UDim2.fromOffset(x + 18 + (i - 1) * step, middle - 3), 42, 3)
 		end
-		-- um recado só, para a linha não encher: no dia do robô, ele; nos outros, a corrida. Na praça (com a tela deitada), os dois
+		-- um recado só, para a linha não encher: no dia do robô, ele; nos outros, a corrida. Na praça, os dois
 		local now = workspace:GetServerTimeNow()
 		local robot = Config.Robo.Enabled and (RoboRules.Board(now) == "today" or workspace:FindFirstChild("DelegadoRobo") ~= nil)
-		local size, right = Bits.Small + 2, wide
+		local size, at = Bits.Small + 2, if tall then 2 else wide
 		local function put(name: string, image: string, sample: string, color: Color3): TextLabel
-			right -= Bits.Wide(sample, size) + 8 + math.floor(size * 1.5) + 6
-			local _, label = Bits.Line(row, name, image, sample, size, right, middle, 3, color)
-			right -= 24
+			local long = Bits.Wide(sample, size) + 8 + math.floor(size * 1.5) + 6
+			local _, label = Bits.Line(row, name, image, sample, size, if tall then at else at - long, high - middle, 3, color)
+			at += (if tall then 1 else -1) * (long + 24)
 			return label
 		end
-		local both = zone == PLAZA and not tall
+		local both = zone == PLAZA
 		if Config.Robo.Enabled and (robot or both) then
 			robo = put("Robo", "robo", roboLine(now), C.White)
 		end
 		if not robot or both then
 			race = put("Race", Bits.Icon("corrida", "tenis"), Locale.T("RACE_IN") .. " 00:00", C.Gold)
 		end
+		return high
 	end
 
 	local draw: (boolean) -> ()
@@ -532,9 +538,9 @@ local function heists(open: PanelKit.PanelShell)
 			end
 		end
 		map.Pick(zone)
-		line(mapH + 14, wide, tall)
-		-- os cartões da zona numa fila que enche a largura (em pé, dois por linha, e o que sobra sozinho enche a dele)
-		local top, gap = mapH + 14 + S.LineH + 10, S.Gap
+		local under = mapH + 14 + line(mapH + 14, wide, tall)
+		-- os cartões da zona numa fila que enche a largura; em pé, um embaixo do outro
+		local top, gap = under + 10, S.Gap
 		local mine: { Tile } = {}
 		for _, tile in tiles do
 			tile.Button.Visible = tile.Zone == zone
@@ -542,16 +548,15 @@ local function heists(open: PanelKit.PanelShell)
 				table.insert(mine, tile)
 			end
 		end
-		local cols = if tall then 2 else math.max(1, #mine)
-		local w = math.min(S.CardMax, (wide - gap * (cols - 1)) / cols)
+		local cols = if tall then 1 else math.max(1, #mine)
+		local w = if tall then wide else math.min(S.CardMax, (wide - gap * (cols - 1)) / cols)
 		local rows = math.ceil(#mine / cols)
 		local h = if tall then math.min(S.CardTallH, (high - top - gap * (rows - 1)) / rows) else high - top
 		local from = (wide - cols * w - (cols - 1) * gap) / 2
 		local cards = {}
 		for i, tile in mine do
 			local col, row = (i - 1) % cols, (i - 1) // cols
-			local alone = tall and i == #mine and col == 0
-			place(tile, { from + col * (w + gap), top + row * (h + gap), if alone then wide else w, h })
+			place(tile, { from + col * (w + gap), top + row * (h + gap), w, h })
 			cards[i] = tile.Button
 		end
 		update()
