@@ -421,7 +421,7 @@ def fuga(tam=TAM):
     pos = chao_da_cabeca(pose, alvo, yaw, tomba)
     w = onde(pose, tuple(pos), yaw, tomba)
     # a mão direita aberta na cara da lente: sai da frente!
-    pose = agarra(pose, w, "Right", q.lugar(0.198, 0.262, 2.50), eixos("Right", q.rumo(-0.30, 0.95, -0.22), q.rumo(0.16, -0.22, -1)), (0, 0, 0), (0.5, -1, 0.2))
+    pose = agarra(pose, w, "Right", q.lugar(0.208, 0.262, 2.50), eixos("Right", q.rumo(-0.30, 0.95, -0.22), q.rumo(0.16, -0.22, -1)), (0, 0, 0), (0.5, -1, 0.2))
     pose = novas.maos(pose, tuple(pos), yaw, tomba, None, q.lugar(0.700, 0.330, 3.75), cot_e=(-0.8, -0.7, 0.2))
     a = bloco.ladrao(pose, olha=(0.0, 0.0), boca="grito", **ARREGALA)
     troca_mao(a, "Right", "aberta", 1.12)
@@ -568,8 +568,8 @@ def amigo(tam=TAM):
     pe = q.chao(0.900, 4.1)
     grana.monte((pe.x, 0.1, pe.z), 5.2, 4.25, semente=9, macos=120, soltas=14)
     dono(q, q.lugar(0.815, 0.330, 3.95))
-    cao = q.lugar(0.605, 0.325, 3.75)
-    mapa.modelo("CaoCaramelo", (cao.x, cao.y - 1.84 * 0.95, cao.z), q.encara(cao, 4), 0.95, True,
+    cao = q.lugar(0.605, 0.300, 3.75)
+    mapa.modelo("CaoCaramelo", (cao.x, cao.y - 1.84 * 0.86, cao.z), q.encara(cao, 4), 0.86, True,
                 moves=[{"label": "OlhoE", "axis": "x", "deg": 100, "pivot": (-0.2337, 1.8365, -0.9075), "offset": (0, 0, 0)}])
     p = a.ponto("Head")
     todos = [*a.objs, *pendura.objs]
