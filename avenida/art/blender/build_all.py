@@ -138,6 +138,7 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # os cinco policiais da avenida (Config.PoliceLook): o que é só de cada um, com a arma na mão, no corpo do povo da rua
            "Policiais",
            "Policia2",  # a tropa nova: os mesmos cinco, redesenhados
+           "Onca",  # a fera da polícia (Config.BeastLook)
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles",
            # as pessoas que tomam conta das lojas perto da praça (Config.StaffLook): o corpo de cada uma e o que ela tem na mão

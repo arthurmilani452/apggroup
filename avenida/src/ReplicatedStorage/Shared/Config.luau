@@ -6308,6 +6308,45 @@ Config.TroopLook = {
 }
 -- <<< A TROPA NOVA ------------------------------------------------------------------------------------------------------------------------
 
+-- >>> A FERA DA POLÍCIA (a onça-pintada da tropa) --------------------------------------------------------------------------------------------
+-- Uma onça de armadura azul-noite e ouro no lugar de UM dos dois policiais que correm no Bairro Nobre e no Centro Financeiro. Para o servidor ela é esse policial: a
+-- mesma vida, velocidade, dano, volta, bote, banana e fumaça. Muda o corpo (BeastBody) e o jeito de se mexer (BeastClips). Enquanto o modelo não chega, fica o policial.
+--   Zones    a zona -> qual dos dois policiais dela é a onça
+--   Rig      o esqueleto (BeastRig), em studs, com o bicho em pé e o focinho para -Z: { a junta, a mãe, o osso, onde gira }; a que acaba em R tem a do outro lado no
+--            espelho. Root = o lugar do HumanoidRootPart, no meio do corpo. Toe e Heel = onde a pata da frente e a de trás encostam no chão, na ponta e no calcanhar. Os mesmos lugares do
+--            art/blender/Onca.py: o que muda aqui muda lá
+--   On       false = volta o policial
+Config.BeastLook = {
+	On = true,
+	Zones = { [5] = 2, [6] = 2 },
+	Rig = {
+		Root = { 0, 3, 0.5 },
+		Joints = {
+			{ "RootJoint", "HumanoidRootPart", "UpperTorso", { 0, 2.5, 1.6 } },
+			{ "Spine", "UpperTorso", "LowerTorso", { 0, 2.55, 1.85 } },
+			{ "Nape", "UpperTorso", "Head", { 0, 3.5, -0.95 } },
+			{ "Jaw", "Head", "Jaw", { 0, 3.66, -1.85 } },
+			{ "TailA", "LowerTorso", "TailA", { 0, 2.84, 4.2 } },
+			{ "TailB", "TailA", "TailB", { 0, 2.18, 5.88 } },
+			{ "FrontR", "UpperTorso", "RightUpperArm", { 0.98, 2.85, 0.02 } },
+			{ "ForeR", "RightUpperArm", "RightLowerArm", { 1.08, 1.68, 0.4 } },
+			{ "PawR", "RightLowerArm", "RightHand", { 1.1, 0.62, 0.02 } },
+			{ "HindR", "LowerTorso", "RightUpperLeg", { 0.9, 2.65, 3.28 } },
+			{ "ShankR", "RightUpperLeg", "RightLowerLeg", { 1.07, 1.58, 2.82 } },
+			{ "HockR", "RightLowerLeg", "RightFoot", { 1.07, 0.72, 3.58 } },
+		},
+		Toe = { -1.18, 2.38 }, Heel = { -0.05, 3.1 },
+	},
+	People = {
+		{
+			Id = "Onca", Kind = "Onca", Name = "Onça da Tropa", Model = "PolOnca", Scale = { 1, 1 }, Eyes = true, Hat = {}, Wear = { Mouth = {} },
+			Swing = { Sound = "DogBite", Volume = 0.5, Speed = 0.7 },
+			Voice = { Ready = { Sound = "DogGrowl", Volume = 0.9, Speed = 0.62 }, Down = { Sound = "DogWhine", Volume = 0.6, Speed = 0.7 } }, -- (no lugar do apito)
+		},
+	},
+}
+-- <<< A FERA DA POLÍCIA ----------------------------------------------------------------------------------------------------------------------
+
 -- >>> SEGURANÇAS DAS LOJAS PERTO DA PRAÇA (o corpo de cada um) ----------------------------------------------------------------------------
 -- As pessoas que tomam conta da Pastelaria, do Quiosque e do Posto, e o reforço que sai pela porta dos fundos: gente que trabalha ali e defende a loja com o
 -- que tem na mão. O corpo é o do povo da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/SegurancasLoja.py); o jeito de

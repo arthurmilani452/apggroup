@@ -10,6 +10,8 @@ clipes do jogo (Shared/RivalClips, por ladroes.luau), num fundo liso, pelo Cycle
     python3 avenida/tools/preview/ladroes.py <foto.png> --pecas=SacoMaoLeve,SacoPantufa:150 [--giro=205]      os modelos soltos, pousados no chão
     python3 avenida/tools/preview/ladroes.py <tira.png> --tira=MaoLeve:Haul --quadros=8 [--giro=90]     os quadros do clipe lado a lado
     --turma=policia     em vez dos ladrões, outra turma feita do mesmo jeito (TURMAS: o script do Blender, a ficha no Config e o módulo dos clipes)
+    --turma=tropa       a tropa nova: --patente=Rua, Tropa ou Elite (uma para todos, ou uma para cada um, com vírgula) e --aceso (viu o ladrão: o olho, a viseira e a
+                        sirene acesos)
     --cara=bravo        a sobrancelha de bravo da ficha (Angry) no lugar da de sempre (Calm)
     --semchapeu         sem as peças do Hat da ficha no Fall e no Up (o chapéu voou no nocaute): a cabeça que fica embaixo. O pulo do chapéu na cabeça (a função
                         Hat do módulo dos clipes, se ele tiver) entra sozinho nas fotos
@@ -75,6 +77,7 @@ class Palco(pedestres.Studio):
         self.lp, self.P = lp, Pedestres
         self.models = {m.name: m for m in [Pedestres.corpo(), *__import__(TURMAS[turma][0]).build()]}
         self.rank, self.paint = "Rua", {}  # a patente da foto (só a tropa nova tem) e as peças que mudam de cor nela
+        self.lit, self.neon = False, {}  # viu o ladrão (--aceso): os olhos, a viseira e a sirene acesos
         self.normals = {id(g["bm"]): m.shade(g) for m in self.models.values() if hasattr(m, "shade") for g in m.groups.values() if not g.get("exact")}
         for script in extra:
             made = __import__(script).build()
@@ -123,7 +126,22 @@ class Palco(pedestres.Studio):
                 to = gear.get(g["label"]) or gear.get(self.lp.hexcolor(g["color"]))
                 if to:
                     self.paint[id(g["bm"])] = to
+        self.neon = {}
+        glow = data["look"].get("Glow") if self.lit else None
+        for g in self.models[who["Model"]].groups.values() if glow else ():
+            lamp = self.lamp(g["label"])
+            to = (glow.get(self.rank) or {}).get(lamp) or glow["All"].get(lamp)
+            if to and not g.get("exact"):
+                self.neon[id(g["bm"])] = to
         return data, off
+
+    @staticmethod
+    def lamp(label):
+        """O que a peça acende quando ele vê o ladrão (como o PoliceDress.Lamp)."""
+        for part, lamp in (("HeadOlho", "Eye"), ("HeadIris", "Iris"), ("Viseira", "Glass"), ("Luz", "Glass"), ("Sirene", "Red"), ("Giro", "Blue")):
+            if part in label:
+                return lamp
+        return None
 
     @staticmethod
     def keys(data, person):
@@ -142,7 +160,8 @@ class Palco(pedestres.Studio):
 
     def mesh(self, bm, color, kind, where):
         """Como no Studio, com as normais macias que o modelo leva para o jogo (Ladroes.Softer.shade), giradas junto com o membro."""
-        super().mesh(bm, self.paint.get(id(bm), color), kind, where)
+        lit = self.neon.get(id(bm))
+        super().mesh(bm, lit or self.paint.get(id(bm), color), "Neon" if lit else kind, where)
         own = self.normals.get(id(bm))
         if own:
             from mathutils import Vector
@@ -275,7 +294,7 @@ def main(argv):
     tall = float(opts.get("alto", 7.2))
     carry = [k for k in opts.get("com", "").split(",") if k]  # Bag, Empty, Floor, Tool, Portao, Balcao, Corner, Hold
     for k, (p, clip, t, yaw) in enumerate(cast):
-        studio.stand, studio.rank = "estrado" in opts, ranks[k % len(ranks)]
+        studio.stand, studio.rank, studio.lit = "estrado" in opts, ranks[k % len(ranks)], "aceso" in opts
         up = (data["look"]["People"][p].get("Spot") or {}).get("Up", 0) if studio.stand else 0
         where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall + up, 0)
         kind = clip.removeprefix(TURMAS[turma][3] + ids[p])

@@ -99,7 +99,12 @@ local ROOT_TALL = 2 -- altura da HumanoidRootPart do boneco padrão (studs): os 
 local R6_PIVOT = CFrame.new(0, -1, 0) -- no R6 a junta da raiz fica no meio do tronco; os clipes giram o corpo pelo quadril
 local ON_KNOCK = { Dizzy = true, Slip = true, SkateFall = true } -- o que pode tocar em quem está nocauteado
 local KNOCK_FADE = 0.12
-local LEGS = { Root = true, RightHip = true, RightKnee = true, RightAnkle = true, LeftHip = true, LeftKnee = true, LeftAnkle = true }
+local LEGS: { [string]: boolean } = { Root = true, RightHip = true, RightKnee = true, RightAnkle = true, LeftHip = true, LeftKnee = true, LeftAnkle = true }
+-- a onça da tropa (Shared/BeastRig): correndo, a raiz, a espinha e as quatro pernas são do galope, e a patada é só da cabeça
+for _, joint in { "Front", "Fore", "Paw", "Hind", "Shank", "Hock" } do
+	LEGS[joint .. "R"], LEGS[joint .. "L"] = true, true
+end
+LEGS.Spine = true
 
 local localPlayer = Players.LocalPlayer
 local bodies: { [Model]: Body } = {}
@@ -307,7 +312,7 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 						cf = rest:Inverse() * cf * rest
 					end
 					local under = wanted[name] or baseOf(joint)
-					local w = if LEGS[name] then weight * legs else weight
+					local w = if LEGS[name] or (name == "RootJoint" and not body.r6) then weight * legs else weight
 					wanted[name] = if w >= 1 then cf else under:Lerp(cf, w)
 				end
 			end

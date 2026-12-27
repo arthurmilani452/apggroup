@@ -35,6 +35,7 @@ local CLIPS: { [string]: any } = {
 	StaffLook = require(Shared:WaitForChild("StaffClips")),
 	EliteLook = require(Shared:WaitForChild("EliteClips")),
 	KeeperLook = require(Shared:WaitForChild("KeeperClips")),
+	BeastLook = require(Shared:WaitForChild("BeastClips")), -- a onça da tropa
 }
 
 local GuardLife = {}
@@ -350,8 +351,9 @@ local function add(model: Instance)
 	end
 	local base, look = person, (Config :: any)[lookName]
 	local lights = CopLights.Of(model)
-	if lights then -- da tropa nova: os rótulos do rosto e do quepe são os da ficha dela
-		person, look = PoliceDress.Person(Config, base.Id) or base, Config.TroopLook
+	local troop = if lights then PoliceDress.Person(Config, base.Id) else nil
+	if troop then -- da tropa nova: os rótulos do rosto e do quepe são os da ficha dela (a onça também acende, mas a ficha é a dela mesma)
+		person, look = troop, Config.TroopLook
 	end
 	lives[model] = {
 		Base = base, Lights = lights,
