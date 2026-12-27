@@ -4658,9 +4658,13 @@ Config.UI.Missions = {
 	-- as abas na faixa do cabeçalho: a altura (a da faixa), onde começam (depois do desenho da janela), a folga do lado do X, a largura máxima e a de
 	-- caber o desenho junto do nome
 	TabH = 66, TabFrom = 100, TabSide = 78, TabGap = 8, TabMax = 250, TabRoomy = 170,
-	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
+	-- a página: a folga entre os cartões, a largura do cartão do kit (KitTall: a altura dele com o celular em pé) e, dentro deles, a linha do nome, a do
+	-- que fazer (duas linhas), a barra, o prêmio, o botão PEGAR e as bolinhas do kit
+	Gap = 14, Kit = 204, KitTall = 118, Name = 30, What = 50, Bar = 36, Prize = 46, Take = 58, Dot = 44,
+	-- a fila dos dias: a altura, a folga, e quantas folhinhas comuns valem a de hoje (com o botão) e a última (o prêmio maior)
+	Days = 122, DayGap = 10, DayOpen = 1.6, DayLast = 1.3,
 	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
-	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
+	Card = { W = 900, H = 560, TallH = 880, Gap = 12, Foot = 78, FootTall = 150, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
 }
 
 ---------------------------------------------------------------------

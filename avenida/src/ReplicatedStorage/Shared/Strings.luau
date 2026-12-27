@@ -292,7 +292,8 @@ return {
 		MISSION_Esteira = "Corra {n} s\nna sua esteira",
 		MISSION_NAME_Melhorar = "Faz um puxadinho",
 		MISSION_Melhorar = "Melhore algo\nna sua base",
-		MISSION_TAKE = "É MEU!",
+		MISSION_TAKE = "PEGAR",
+		MISSION_NOEL = "BUSCAR", -- o presente do Natal: o botão leva até o Ladrão Noel
 		MISSION_DONE = "TÁ PAGO!",
 		MISSION_GOT = "{what} no bolso!",
 		MISSION_LATER = "Calma! Tenta de novo.",
@@ -301,10 +302,8 @@ return {
 		MISSION_LATE_SUB = "De ontem:",
 		MISSIONS_NEWS = "MISSÕES DO DIA!", -- o aviso de quem acabou o tutorial
 		MISSIONS_NEWS_SUB = "Cada uma paga ${amount}",
-		MISSIONS_KIT = "Fez as 3?\nKit malandro:",
-		MISSIONS_KIT_PAID = "Kit malandro:\njá é seu!",
 		MISSIONS_KIT_NAME = "Kit malandro",
-		MISSIONS_NEXT = "Fornada nova em {time}",
+		MISSIONS_NEXT = "Fornada nova em\n{time}",
 		MISSIONS_HOURS = "{h} h {m} min",
 		MISSIONS_MINUTES = "{m} min",
 		-- o cartão de 7 carimbos, o cartão fidelidade do ladrão
@@ -1829,7 +1828,8 @@ return {
 		MISSION_Esteira = "Run {n} s on\nyour treadmill",
 		MISSION_NAME_Melhorar = "Duct tape deluxe",
 		MISSION_Melhorar = "Upgrade part\nof your base",
-		MISSION_TAKE = "MINE!",
+		MISSION_TAKE = "CLAIM",
+		MISSION_NOEL = "GO!",
 		MISSION_DONE = "PAID!",
 		MISSION_GOT = "{what} in your pocket!",
 		MISSION_LATER = "Easy! Try again.",
@@ -1838,10 +1838,8 @@ return {
 		MISSION_LATE_SUB = "Yesterday:",
 		MISSIONS_NEWS = "DAILY MISSIONS!",
 		MISSIONS_NEWS_SUB = "Each one pays ${amount}",
-		MISSIONS_KIT = "Did all 3?\nTrickster kit:",
-		MISSIONS_KIT_PAID = "Trickster kit:\nall yours!",
 		MISSIONS_KIT_NAME = "Trickster kit",
-		MISSIONS_NEXT = "Fresh batch in {time}",
+		MISSIONS_NEXT = "Fresh batch in\n{time}",
 		MISSIONS_HOURS = "{h} h {m} min",
 		MISSIONS_MINUTES = "{m} min",
 		-- o cartão de 7 carimbos, o cartão fidelidade do ladrão
