@@ -1726,12 +1726,22 @@ Config.UI = {
 			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, Rect = { 780, 0, 110, 88 }, Show = 64, Min = 0.3, Max = 0.62, Clear = 8 }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
 			Tones = { House = "Raro", Fence = "Lendario", Farm = "Dinheiro", Treadmill = "Epico", Stamina = "Evento" },
 		},
-		-- Ferro-Velho: uma arma grande por vez. No celular a escala é 0,55: texto com 22 ou mais aqui dá 12 px na tela
+		-- FERRO-VELHO (JunkShop): a parede de peças, o balcão da escolhida e as quatro abas no pé. No celular a escala é 0,55: texto com 22 ou mais aqui
+		-- dá 12 px na tela
 		Shop = {
-			W = 980, H = 590, TallH = 1080, NarrowW = 800, -- TallH: altura com o celular em pé; mais estreito que NarrowW, a escolhida vai para cima
-			TabW = 124, TabH = 54, TabIcon = 58, TabGap = 10, Gap = 18, Sink = 22, -- Sink: quanto as abas e o botão descem para cima da faixa do pé
-			CardW = 300, CardTall = 500, ChipH = 30, BuyH = 66, BarStep = 29, TubeH = 25, -- a coluna da peça escolhida
-			TagW = 104, TagH = 38, -- a etiqueta do preço
+			W = 1040, H = 590, TallH = 1190, NarrowW = 800, -- H: com as rodas embaixo, sobram 8 pontos de tela no celular; TallH: em pé; mais estreito que NarrowW, o balcão vai para cima da parede
+			TabH = 58, TabTall = 84, TabIcon = 54, TabGap = 12, TabAir = 26, Gap = 18, Sink = 8, CellGap = 14, -- Sink: quanto as abas descem na margem do pé; TabAir: a folga da etiqueta
+			CardW = 316, CardTall = 356, BuyH = 62, BarStep = 30, TubeH = 25, -- o balcão
+			ChipH = 44, -- a carteira e as Peças, na faixa
+			Magnet = { W = 118, H = 30, Y = 34 }, -- o ímã do guindaste: o meio dele fica em Y
+			Wheel = 54, WheelX = 142, WheelUp = 10, -- as rodas do ônibus, no pé da janela
+			-- cada desenho por dentro, em partes da altura dele: onde começa, onde acaba, onde a corda pega e onde o ímã pega (sem o quarto número: no começo)
+			Fit = {
+				Soco = { 0.16, 0.84, 0.24, 0.22 }, Chinelo = { 0.09, 0.91, 0.25 }, Estilingue = { 0.04, 0.96, 0.22 }, Pistola = { 0.09, 0.91, 0.18 }, Ferro = { 0.25, 0.75, 0.31 }, Aco = { 0.25, 0.75, 0.3 },
+				Blindado = { 0.26, 0.74, 0.35, 0.3 }, Comum = { 0.04, 0.96, 0.19 }, Raro = { 0.04, 0.96, 0.27 }, Epico = { 0.04, 0.96, 0.08 }, Smoke = { 0.03, 0.97, 0.23 }, Banana = { 0.2, 0.81, 0.22 },
+				Skate = { 0.24, 0.76, 0.38, 0.32 }, Other = { 0.04, 0.96, 0.33 },
+			},
+			TagW = 112, TagH = 42, TagText = 25, Sway = 13, -- a etiqueta do preço; Sway: quantos graus a peça balança
 			CardColors = { -- a cor de cada peça (o cartão da entrega usa)
 				Soco = "#FF9A2E", Chinelo = "#19C7EA", TacoMadeira = "#C5DF1E", PeDeCabra = "#2F8DF0", Estilingue = "#A06BE8", TacoAluminio = "#F04A92", Pistola = "#FF6A5A",
 				Ferro = "#8FA3C8", Aco = "#3A78FF", Blindado = "#FFB020", Comum = "#35D97C", Raro = "#3A78FF", Epico = "#A06BE8",
@@ -1740,7 +1750,7 @@ Config.UI = {
 			DoorFirst = 0.9, DoorNext = 0.2, -- a porta de aço: na primeira vez da sessão bate e sobe; depois sobe direto
 			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
 			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
-			LookSize = 62, LookGap = 6, LookTop = 42, -- as bolinhas dos visuais raros, do lado da arma
+			LookSize = 62, LookGap = 8, LookTop = 14, -- as bolinhas dos visuais raros, do lado da arma
 		},
 		TabTween = 0.25,
 	},
@@ -1773,8 +1783,18 @@ Config.UI = {
 	-- Com o celular em pé (mais estreito que NarrowW) cada linha tem RowTall: a explicação cabe em duas. Turn: quantos graus a engrenagem da faixa gira a
 	-- cada chave (ela tem oito dentes)
 	Settings = { W = 860, H = 616, NarrowW = 760, RowTall = 118, RowH = 80, RowGap = 11, Icon = 86, SwitchW = 132, SwitchH = 56, ButtonH = 63, Turn = 45 },
-	-- os Golpes: o mural com a foto de cada loja. Em pé (mais estreito que NarrowW) cabem duas por linha
-	Phone = { W = 900, H = 560, TallH = 1180, NarrowW = 800, Cols = 4, NarrowCols = 2, Photo = 0.76, NarrowPhoto = 1.06, Gap = 8, CardStep = 0.03, Tick = 0.5 },
+	-- os GOLPES (PhonePanel): o mapa da avenida no alto e, embaixo, os cartões da zona escolhida. Zones: a praça e cada zona: a cor do alto e a do pé do
+	-- bloco do mapa e a dos cartões dela. Map: H = a altura (TallH, em pé), Road = a pista, Icon = o desenho de cada loja, Face = a cara
+	-- da pessoa, NameH = a faixa do nome (só com bloco de NameFrom para cima), PlazaFrom = o X do mundo em que a praça começa. WideFrom: cartão desta
+	-- largura para cima tem a foto do lado; WantH: a faixa da arma que falta
+	Phone = {
+		W = 1120, H = 640, TallH = 1180, Gap = 14, Tick = 0.5, LineH = 38, CardMax = 640, CardTallH = 420, WideFrom = 440, NameH = 31, PrizeH = 42, ActH = 54, WantH = 54,
+		Map = { H = 184, TallH = 184, Road = 30, Icon = 58, Face = 44, NameH = 30, NameFrom = 110, PlazaFrom = -200 },
+		Zones = {
+			{ "#93A6CC", "#5C6E98", "#7F94C2" }, { "#8BD96A", "#3F9A48", "#5DC24F" }, { "#4BDCD4", "#1690A8", "#25BCC6" }, { "#FFB765", "#D8692B", "#FF8F33" }, { "#BD7BFF", "#6B31D1", "#9A52F7" },
+			{ "#FFD75E", "#D6922A", "#FFBE33" }, { "#86A0DA", "#3F5494", "#5F7ED0" }, { "#D6E6FF", "#7FA0D0", "#8FB6EA" }, { "#FF8A5C", "#9C2F2F", "#E8573C" },
+		} :: { { string } },
+	},
 	-- o álbum da máquina de dinheiro (MintPanel): a escolhida grande (StageW; em pé, StageTall de altura) e as 15 figurinhas. Cell: o quadrado de cada uma na toy_maquinas
 	Mint = { W = 900, H = 560, TallH = 1120, NarrowW = 800, Cell = 256, Cols = 5, NarrowCols = 3, StageW = 290, StageTall = 380, Gap = 10, ButtonH = 58, TileMin = 96 },
 	-- a coleção (ShelfPanel): uma prateleira por loja, com o retrato da loja na ponta. Cell e Cols: os quadros da toy_trofeus; Board: a faixa de cada zona nas toy_prateleira_*
@@ -4347,11 +4367,13 @@ Config.Race = {
 -- A corrida na tela (StarterPlayerScripts/RaceScreen), em unidades da interface (a escala da tela cuida do resto)
 Config.UI.Race = {
 	-- o cartão do último minuto (o lugar é o HudLayout.Race): Drop = a folga na faixa da barra do Roblox (px) e Free = o que os botões dele ocupam nela;
-	-- Gap = longe dos botões da fuga; Icon e Clear = o tênis e o X; Go = o botão CORRER; Lock = o toque duplo não desfaz o que acabou de fazer (s)
-	W = 326, H = 84, Drop = 4, Free = 190, Gap = 10, Icon = 84, Clear = 44, Go = { 110, 54 }, Lock = 0.6, Keys = { "R", "ButtonY" }, Order = 6,
+	-- Gap = longe dos botões da fuga; Icon, Nose e Clear = o tênis, quanto a ponta dele sai do cartão e o X; Go = o botão CORRER; Lock = o toque duplo
+	-- não desfaz o que acabou de fazer (s)
+	W = 326, H = 84, Drop = 4, Free = 190, Gap = 10, Icon = 104, Nose = 16, Clear = 46, Go = { 112, 58 }, Lock = 0.6, Keys = { "R", "ButtonY" }, Order = 6,
 	-- o cronômetro, no alto: na tela larga, na faixa da barra do Roblox (o meio dela é livre); na estreita, embaixo dela. Digit e Dot = a largura de cada
-	-- algarismo e da vírgula (fixas: o número não treme); Hold = quanto o resultado fica depois da chegada (s)
-	Watch = { H = 60, Digit = 41, Dot = 22, Line = 26, Top = 5, Wide = 640, Hold = 6 },
+	-- algarismo e da vírgula (fixas: o número não treme); Goal = a barra do tempo a bater; Hold = quanto o resultado fica depois da chegada (s).
+	-- Board = a placa do resultado: Left = onde começa o que está escrito, depois da medalha (Medal); Tag = a tarja do recorde
+	Watch = { H = 60, Digit = 41, Dot = 22, Line = 24, Goal = { 300, 20 }, Top = 5, Wide = 640, Hold = 6, Board = { W = 520, H = 112, Y = 6, Left = 112, Medal = 132, Tag = { 186, 58 } } },
 	-- o 3, 2, 1, JÁ! e o VOCÊ SAI EM n: Y = altura na tela; o JÁ! some em Gone segundos; Line = a linha pequena embaixo; Word = o quanto o resultado da
 	-- arrancada fica (s)
 	Count = { Size = 170, Go = 190, Out = 110, Line = 34, Y = 0.36, Pop = 0.5, Gone = 0.75, Word = 1, Order = 23 },
@@ -5062,10 +5084,16 @@ Config.Missions = {
 }
 -- as medidas das telas delas (MissionBoard), em pixels de referência
 Config.UI.Missions = {
-	Tab = 86, TabOff = 66, TabGap = 6, TabSide = 68, -- as placas das abas: a aberta e as outras; TabSide = a folga dos lados quando são três ou mais (o X do painel)
-	Top = 18, TopTall = 30, Gap = 13, GapTall = 22, Strip = 76, StripTall = 126, StripReady = 186, RowMax = 290, Take = 74,
+	-- as abas na faixa do cabeçalho: a altura (a da faixa), onde começam (depois do desenho da janela), a folga do lado do X, a largura máxima e a de
+	-- caber o desenho junto do nome
+	TabH = 66, TabFrom = 100, TabSide = 78, TabGap = 8, TabMax = 250, TabRoomy = 170,
+	-- a página: a folga entre os cartões, a largura do cartão do kit (KitTall: a altura dele com o celular em pé) e, dentro deles, a linha do nome, a do
+	-- que fazer (duas linhas), a barra, o prêmio, o botão PEGAR e as bolinhas do kit
+	Gap = 14, Kit = 204, KitTall = 118, Name = 30, What = 50, Bar = 36, Prize = 46, Take = 58, Dot = 44,
+	-- a fila dos dias: a altura, a folga, e quantas folhinhas comuns valem a de hoje (com o botão) e a última (o prêmio maior)
+	Days = 122, DayGap = 10, DayOpen = 1.6, DayLast = 1.3,
 	Notice = { W = 424, H = 86, Pad = 9, Life = 7 },
-	Card = { W = 900, H = 560, TallH = 880, Color = "#2F8DF0", Back = "#FFC927", Gap = 14, Foot = 84, FootTall = 176, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
+	Card = { W = 900, H = 560, TallH = 880, Gap = 12, Foot = 78, FootTall = 150, Take = 260, Stay = 1.4 }, -- Stay: quanto o cartão fica na tela depois do carimbo (s)
 }
 
 ---------------------------------------------------------------------

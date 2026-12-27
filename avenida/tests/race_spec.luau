@@ -330,7 +330,11 @@ return function(t)
 			t.check(not hit(card, { X = w * 0.4, Y = h * 0.36, W = w * 0.2, H = h * 0.3 }), name .. ": no meio")
 			-- o cronômetro: no alto, longe do meio
 			local top = H.RaceWatch(screen)
-			t.check(top >= 0 and top + (D.Watch.H + D.Watch.Line) * k <= h * 0.3, name .. ": o cronômetro no alto")
+			t.check(top >= 0 and top + (D.Watch.H + D.Watch.Goal[2] + D.Watch.Line + 8) * k <= h * 0.3, name .. ": o cronômetro no alto, com a barra do tempo a bater")
+			-- a placa do resultado: cabe no alto, com a tarja saindo pela quina, sem descer até o boneco
+			local board = D.Watch.Board
+			t.check((board.W + 24) * k <= w and top + (board.Y + board.H) * k <= h * 0.3 and top + (board.Y + 25 - board.Tag[2] / 2 - 6) * k >= 0, name .. ": a placa do resultado")
+			t.check(board.Left + 4 * D.Watch.Digit + 2 * D.Watch.Dot + 14 + 56 + 80 <= board.W, "o tempo e o dinheiro cabem na mesma linha")
 		end
 	end)
 

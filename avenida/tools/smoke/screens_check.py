@@ -124,7 +124,7 @@ def build_script(body=None):
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in MODULES]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in dict.fromkeys(("PanelBits", *MODULES))]),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in icons_without_id()) + " }",
         "local WEAPONS = {" + ", ".join(f'"{w}"' for w in WEAPONS) + "}",
         'local NATAL_TEXT = game:GetService("HttpService"):JSONDecode(' + game_check.long_string(json.dumps(NATAL_TEXT, ensure_ascii=False)) + ")",
@@ -781,13 +781,26 @@ task.spawn(function() ok, err = pcall(function()
 	for _, c in tiles:GetChildren() do
 		if c:IsA("TextButton") and c.Tag.Visible then table.insert(r.pick, c.Name) end
 	end
-	-- a lista é maior que a tela e rola até o último quadro
-	local floor = 0
-	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then floor = math.max(floor, c.AbsolutePosition.Y + c.AbsoluteSize.Y) end end
-	r.scrolls = tiles:IsA("ScrollingFrame") and tiles.ScrollingEnabled and tiles.AutomaticCanvasSize == Enum.AutomaticSize.Y
-	r.scrollNeeds = floor > tiles.AbsolutePosition.Y + tiles.AbsoluteSize.Y
-	r.have = { tiles.Posto.Weapon.Visible, tiles.Joalheria.Weapon.Visible, tiles.Joalheria.Weapon.Icon.Visible }
-	local function act(name) return tiles[name]:FindFirstChild("TextLabel").Text end
+	-- o mapa no alto: tocar numa zona mostra os golpes dela. Cada um mora numa zona só e cabe inteiro na página, sem rolar
+	r.zones = { counts = {}, twice = {}, out = {}, opened = tiles.Posto.Visible and not tiles.Base.Visible }
+	local seen, page = {}, tiles.Parent.Size
+	for zone = 0, Config.Map.ActiveZones do
+		press[tiles.Map["Zone" .. zone]]() task.wait(0.4)
+		local count = 0
+		for _, c in tiles:GetChildren() do
+			if c:IsA("TextButton") and c.Visible then
+				count += 1
+				if seen[c.Name] then table.insert(r.zones.twice, c.Name) end
+				seen[c.Name] = true
+				local x, y = c.Position.X.Offset, c.Position.Y.Offset
+				if x < -1 or x + c.Size.X.Offset > page.X.Offset + 1 or y < tiles.Map.Size.Y.Offset or y + c.Size.Y.Offset > page.Y.Offset + 1 then table.insert(r.zones.out, c.Name) end
+			end
+		end
+		table.insert(r.zones.counts, count)
+	end
+	press[tiles.Map.Zone1]() task.wait(0.4)
+	r.have = { tiles.Posto.Shot.Weapon.Visible, tiles.Joalheria.Shot.Weapon.Visible, tiles.Joalheria.Shot.Weapon.Icon.Visible }
+	local function act(name) return tiles[name].Act.Text.Text end
 	r.act = act("Posto")
 	shops.Eletronicos:SetAttribute("Stock", 0) shops.Eletronicos:SetAttribute("Closed", true)
 	task.wait(Config.UI.Phone.Tick + 0.1)
@@ -802,7 +815,7 @@ task.spawn(function() ok, err = pcall(function()
 	r.phoneClosed = panels:FindFirstChild("PhoneScrim") == nil and playerGui:FindFirstChild("AvenidaRouteFly") == nil
 	Phone.Toggle() task.wait(0.4)
 	tiles = find("Tiles")
-	r.actStop = act("Posto")
+	r.actStop = act("Posto") == Locale.T("PHONE_CANCEL") and tiles.Posto.Tag.Visible and tiles.Posto.Tag.TagText.Text -- a etiqueta diz que ela é a da vez; o botão agora para
 	press[tiles.Posto]()
 	r.tapStops = Route.Marked() == nil and act("Posto")
 	Phone.Toggle()
@@ -1610,7 +1623,7 @@ def check(result):
     row(get("oneShell") == 1 and get("left") == 0 and get("leftSpin") == 0 and get("leftBind") is True, f"doze aberturas: uma janela por vez e nada sobra ({get('left')} telas, {get('leftSpin')} giros)")
     row(get("calm") is True and get("calmClose") is True, "menos movimento: sem porta, sem giro, sem molas, e fecha na hora")
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
-    row(get("base") is True and get("narrowRow") == 212, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
+    row(get("base") is True and get("narrowRow") == 202, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
     cards = get("baseCards") or {}
     row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == get("farmWant") and get("baseVault") == 63,
         f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")
@@ -1635,7 +1648,9 @@ def check(result):
     row(get("chased") == "Polícia atrás de você!" and get("carryBack") is True, f"a polícia avisa no cartão, e sem o malote volta a rota escolhida ({get('chased')})")
     row(get("arrived") == "CHEGOU!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
     row(get("tiles") == 14 and get("pick") == ["Posto"] and get("have") == [False, True, True], f"o celular tem doze golpes e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('tiles')}, {get('pick')}, {get('have')})")
-    row(get("scrolls") is True and get("scrollNeeds") is True, f"o mural rola até a última foto ({get('scrolls')}, passa da tela {get('scrollNeeds')})")
+    zones = get("zones") or {}
+    row(len(zones.get("counts") or []) == 7 and sum(zones["counts"]) == 14 and min(zones["counts"]) >= 1 and not zones.get("twice") and not zones.get("out") and zones.get("opened") is True,
+        f"o mapa abre na zona da sugestão; cada golpe mora numa zona só e cabe inteiro, sem rolar ({zones})")
     row(get("smallRoute") == "BRINQUEDOS" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
         f"a rota chega no caixa da lojinha pela rua; esgotada, ela fecha e a grande da zona não ({get('smallRoute')}, {get('smallInside')} dentro de prédio, {get('smallClosed')} / {get('bigOpen')})")
     c = get("chip") or {}

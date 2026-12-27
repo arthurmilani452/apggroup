@@ -328,15 +328,24 @@ return function(t)
 	t.eq(w.sys.Card(w.player).Stamp .. ":" .. w.sys.Card(w.player).Income, "0:" .. INCOME, "no primeiro segundo do dia 7 ele abre, vazio")
 	w = world(save(), { now = at(-2, 12) })
 	t.eq(tostring(w.sys.Card(w.player)), "nil", "29 de dezembro: nada")
+	-- a fila dos dias da tela: só leitura, e continua sabendo quantos são depois do carimbo de hoje
+	local function days7(): string
+		w.sys.OnLoaded(w.player)
+		local week = w.sys.State(w.player).Days
+		return if week then week.Stamp .. ":" .. tostring(week.Open) else "nil"
+	end
+	t.eq(days7(), "nil", "no Natal a fila é a do Noel")
 	-- uma semana inteira, com uma falta no meio
 	w = world(save())
 	local days, total = {}, 0
 	for i, day in { 7, 8, 9, 13, 14, 15, 16, 17 } do
 		w.now = at(day, 9)
 		t.eq(w.sys.Card(w.player).Stamp, (i - 1) % 7, "quantos já tem antes do carimbo")
+		t.eq(days7(), (i - 1) % 7 .. ":true", "a fila dos dias, antes")
 		ok, got = w.sys.Take(w.player, "Card")
 		t.eq(tostring(ok) .. got.stamp, "true" .. (i - 1) % 7 + 1, "carimba o próximo")
 		t.eq(tostring(w.take("Card")) .. tostring(w.sys.Card(w.player)), "falsenil", "um por dia")
+		t.eq(days7(), (i - 1) % 7 + 1 .. ":false", "e depois")
 		table.insert(days, items(got.items))
 		total += 1
 	end

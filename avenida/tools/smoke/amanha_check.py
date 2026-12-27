@@ -261,7 +261,7 @@ local ok, err = xpcall(function()
 	Workspace:SetAttribute("Natal", true)
 	Config.Natal.Until = now() + 12 * 86400 -- (o mês do Natal pode já ter passado quando isto roda)
 	local input = _G.Tela.UserInputService
-	local VIEWS = { pc = { 1280, 720, false }, celular = { 812, 375, true }, empe = { 375, 812, true }, pequeno = { 667, 375, true } }
+	local VIEWS = { pc = { 1280, 720, false }, monitor = { 1920, 1080, false }, celular = { 812, 375, true }, empe = { 375, 812, true }, pequeno = { 667, 375, true } }
 
 	---------------------------------------------------------------------
 	-- uma entrada no jogo: todos os módulos em folha, ligados como no ClientMain
@@ -531,16 +531,18 @@ local ok, err = xpcall(function()
 		T.Note.Stay = full
 		W.Phone.Show("Missions")
 		task.wait(0.6)
-		local bar = playerGui.AvenidaPanels:FindFirstChild("Tomorrow", true)
+		local bar, week = playerGui.AvenidaPanels:FindFirstChild("Tomorrow", true), playerGui.AvenidaPanels:FindFirstChild("Days", true)
 		if bar then
 			local a = place(bar)
 			table.insert(r.strip, { name, a[1] >= 0 and a[4] <= view.Y + 0.5, math.floor(view.Y - a[4]), words(bar) })
+		elseif week then -- onde ela não cabe embaixo da janela, quem conta o amanhã é a folhinha dele, na fila dos dias
+			table.insert(r.strip, { name, table.find(words(week), Locale.T("TOMORROW_TITLE")) ~= nil, "folhinha", words(week) })
 		end
 		photo("quadro_" .. name)
 		W.Panel.CloseCurrent()
 		settle()
 	end
-	enter("pc")
+	enter("monitor") -- (na tela de 720 de altura não sobra lugar embaixo da janela)
 	W.send(state())
 	W.Phone.Show("Missions")
 	task.wait(0.6)
@@ -700,7 +702,9 @@ def check_screen(result):
     row(get("film") == ["Note > Case", True, "Case", "Note"], f"a mala do amanhã e o bilhete nunca estão juntos: com ele na tela ela espera; com ele na fila ela passa na frente, e ele fica para a próxima entrega ({get('film')})")
     n = get("noteWords") or []
     row(n[:1] == ["AMANHÃ"] and len(n) == 7, f"no máximo três coisas, cada uma com o resto dela ({n})")
-    row(len(get("strip") or []) == 6 and all(s[1] for s in get("strip")), f"a faixa no pé do quadro de missões cabe nas seis telas ({get('strip')})")
+    strip = get("strip") or []
+    row(len(strip) == 6 and all(s[1] for s in strip) and [s[0] for s in strip if s[2] != "folhinha"] == ["empe", "empe_en"],
+        f"o amanhã está no quadro de missões nas seis telas: em pé, na faixa do pé; deitado, na folhinha dele ({strip})")
     row(get("stripPc") == ["AMANHÃ", "$1.440", get("stripPc")[2], "até $11.520"] and re.fullmatch(r"(HOJE, )?\d+:\d\d", get("stripPc")[2]) if len(get("stripPc") or []) == 4 else False, f"e diz tudo em três números ({get('stripPc')})")
     row(len(get("stripPc") or []) == 4 and get("stripGone") is True, f"no computador também, e a outra aba a leva embora ({get('stripPc')}, {get('stripGone')})")
     places = get("room") or []

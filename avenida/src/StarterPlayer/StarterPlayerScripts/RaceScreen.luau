@@ -5,8 +5,10 @@
 	    para desistir. Nos 10 segundos finais o número pula e faz um tique baixinho. Não aparece na lição, com malote, com polícia atrás ou numa cena
 	  • Na largada, no meio: 3, 2, 1, JÁ!, cada um estourando com o apito. Quem é rápido lê quanto dá de vantagem e VOCÊ SAI EM 8, até o 3, 2, 1 dele.
 	    A arrancada (Espaço, A no controle, ou o botão no lugar do de atacar) só existe nessa hora
-	  • Correndo: o próprio tempo no alto e, embaixo, pequeno, o tempo a bater. Nos 15 segundos finais do limite, vermelho e para trás
-	  • Chegou: o número para no tempo que o servidor marcou e vira o resultado (o lugar, o dinheiro e, se for, o recorde); some sozinho
+	  • Correndo: o próprio tempo no alto e, embaixo, a barra que enche até o tempo a bater. Nos 15 segundos finais do limite, vermelho e para trás
+	  • Chegou: o número para no tempo que o servidor marcou e vai para a placa do resultado (a medalha, o lugar, o dinheiro e, se for, o recorde
+	    na tarja); some sozinha
+	O cartão e a placa têm o quadriculado da bandeirada no fundo.
 	Enquanto a pessoa corre, o resto da tela some (Config.UI.Race.Hide), e volta por qualquer motivo que a corrida dela acabe.
 	As cenas são do RaceScene: ele põe em RaceScreen.After[aviso] o que tem de vir depois da parte daqui (na largada, a câmera já virada para a rua).
 	  RaceScreen.Start(onBottom)  - monta e liga tudo; onBottom(px) = até onde o cronômetro desce (os avisos do alto ficam embaixo dele)
@@ -28,11 +30,13 @@ local Config = require(Shared:WaitForChild("Config"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RaceRules = require(Shared:WaitForChild("RaceRules"))
+local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -48,14 +52,20 @@ local C = UI.Colors
 local CENTER = Vector2.new(0.5, 0.5)
 local DASH = "CorridaArrancada" -- o nome da ação nas teclas
 local AIM = Vector3.new(13, 5, 0) -- a câmera atrás de quem larga (ele olha para -X, para a praça)
+local PLACES: { string | Color3 } = { "Lendario", "Comum", Color3.fromHex("#D98A4E") } -- a placa do resultado na cor da medalha: ouro, prata e bronze
+local PASSED = Color3.fromHex(Config.UI.Kit.Tones.Comum[1]) -- a barra quando o tempo a bater já passou
 
 local player = Players.LocalPlayer
 
-type Card = { Frame: Frame, Rim: (Color3) -> (), Caption: TextLabel, Number: TextLabel, Join: TextButton, Leave: TextButton, Signed: boolean? }
-type Watch = { Frame: Frame, Digits: (string, Color3) -> (), Text: TextLabel, Line: TextLabel, Extra: TextLabel }
+type Card = { Frame: Frame, Back: any, Caption: TextLabel, Number: TextLabel, Join: TextButton, Leave: TextButton, Signed: boolean? }
+type Watch = {
+	Frame: Frame, Row: Frame, Digits: (string, Color3) -> (), Text: TextLabel, Line: TextLabel, Extra: TextLabel, Tag: Frame, -- Tag: a tarja do recorde (o texto dela é o Extra)
+	Goal: Frame, Level: (number, Color3?, number?) -> (), Mark: number, -- a barra do tempo a bater e até onde ela já foi pintada
+	Board: any, Medal: ImageLabel, Purse: Frame, Money: TextLabel, Shown: Result?, -- a placa do resultado e o que está nela agora
+}
 type Count = { Box: Frame, Star: ImageLabel, Number: TextLabel, Above: TextLabel, Line: TextLabel }
 type Word = { Text: string, Color: Color3, Until: number }
-type Result = { Digits: string?, Text: string?, Color: Color3, Line: string, Extra: string?, Until: number }
+type Result = { Digits: string?, Text: string?, Tone: string | Color3, Medal: string, Line: string, Money: string, Extra: string?, Until: number }
 
 local gui: ScreenGui? = nil
 local card: Card, watch: Watch, count: Count, dash: TextButton
@@ -103,46 +113,57 @@ local function join()
 	ask("Join")
 end
 
+-- o quadriculado da bandeirada, no tom do próprio cartão: forte na ponta do desenho e sumindo para o outro lado
+local function checkers(host: GuiObject, side: number, rows: number, columns: number)
+	for row = 0, rows - 1 do
+		for column = row % 2, columns - 1, 2 do
+			UI.create("Frame", {
+				Name = "Check", Position = UDim2.fromOffset(4 + column * side, 4 + row * side), Size = UDim2.fromOffset(side, side), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.7 + 0.3 * column / columns,
+				BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = host,
+			})
+		end
+	end
+end
+
+local function letters(parent: Instance, name: string, x: number, y: number, w: number, h: number, color: Color3, stroke: number): TextLabel
+	return UI.label({
+		Name = name, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), Text = "", Font = UI.TitleFont, TextColor3 = color, StrokeThickness = stroke, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5, Parent = parent,
+	})
+end
+
 local function buildCard(screen: ScreenGui)
-	local frame = UI.create("Frame", { Name = "Card", AnchorPoint = CENTER, Size = UDim2.fromOffset(R.W, R.H), Visible = false, Parent = screen })
-	local rim = Toy.Plate(frame, C.Action)
-	-- o tênis pula para fora da placa
+	local frame = UI.create("Frame", { Name = "Card", AnchorPoint = CENTER, Size = UDim2.fromOffset(R.W, R.H), BackgroundTransparency = 1, Visible = false, Parent = screen })
+	local back = Toy.Card(frame, { Name = "Back", Size = UDim2.fromScale(1, 1), ZIndex = 1 }, "Lendario")
+	checkers(back, 19, 4, 14)
+	-- o tênis já vai saindo do cartão
 	Toy.Image(frame, "Icon", if AssetIds.corrida then "corrida" else "tenis", {
-		AnchorPoint = CENTER, Position = UDim2.new(0, R.Icon * 0.42, 0.5, -4), Size = UDim2.fromOffset(R.Icon, R.Icon), Rotation = -8, ScaleType = Enum.ScaleType.Fit, ZIndex = 4,
+		AnchorPoint = CENTER, Position = UDim2.new(0, R.Icon * 0.46 - R.Nose, 0.5, -3), Size = UDim2.fromOffset(R.Icon, R.Icon), Rotation = -8, ScaleType = Enum.ScaleType.Fit, ZIndex = 4,
 	})
-	local left = math.floor(R.Icon * 0.92)
-	local caption = UI.label({
-		Name = "Caption", Position = UDim2.fromOffset(left, 9), Size = UDim2.new(1, -left - R.Clear, 0, 23), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = frame,
-	})
-	local number = UI.label({
-		Name = "Number", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(left, 54), Size = UDim2.fromOffset(112, 44), Text = "", Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3.5,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = frame,
-	})
+	local left = math.floor(R.Icon * 0.95) - R.Nose
+	local caption = letters(frame, "Caption", left, 8, 100, 24, C.White, 3)
+	local number = letters(frame, "Number", left, 32, 112, 44, C.White, 4)
 	local go = UI.button({
-		Name = "Join", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -11, 0.5, -1), Size = UDim2.fromOffset(R.Go[1], R.Go[2]), BackgroundColor3 = C.Green, ZIndex = 4, Parent = frame,
+		Name = "Join", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, -2), Size = UDim2.fromOffset(R.Go[1], R.Go[2]), BackgroundColor3 = C.Buy, ZIndex = 4, Parent = frame,
 	}, Locale.T("RACE_JOIN"), join)
 	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
-		UI.label({ Name = "Key", AnchorPoint = CENTER, Position = UDim2.new(1, -4, 0, 3), Size = UDim2.fromOffset(26, 26), Text = R.Keys[1], Font = UI.TitleFont, TextColor3 = C.Action, StrokeThickness = 3.5, ZIndex = 6, Parent = go })
+		local key = Toy.Card(go, { Name = "Key", AnchorPoint = CENTER, Position = UDim2.new(1, -4, 0, 1), Size = UDim2.fromOffset(28, 28), Radius = 8, Edge = 3, ZIndex = 6 }, "Noite")
+		UI.label({ Name = "Text", AnchorPoint = CENTER, Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(24, 21), Text = R.Keys[1], Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 0, ZIndex = 7, Parent = key })
 	end
-	local leave = UI.bare({
-		Name = "Leave", AnchorPoint = CENTER, Position = UDim2.new(1, -28, 0.5, -1), Size = UDim2.fromOffset(R.Clear, R.Clear), ZIndex = 5, Parent = frame,
-	}, "", function()
+	local leave = UI.cross({ Name = "Leave", AnchorPoint = CENTER, Position = UDim2.new(1, -32, 0.5, -2), Size = UDim2.fromOffset(R.Clear, R.Clear), ZIndex = 5, Parent = frame }, function()
 		if card.Signed and os.clock() >= lockUntil then
 			lockUntil = os.clock() + R.Lock
 			ask("Leave")
 		end
 	end)
-	Toy.Image(leave, "Cross", "toy_xis", { AnchorPoint = CENTER, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.05, 1.05), ScaleType = Enum.ScaleType.Fit, ZIndex = 5 })
-	card = { Frame = frame, Rim = rim, Caption = caption, Number = number, Join = go, Leave = leave, Signed = nil }
+	card = { Frame = frame, Back = back, Caption = caption, Number = number, Join = go, Leave = leave, Signed = nil }
 end
 
 -- o número em casas de largura fixa: correndo, um algarismo não empurra o outro
-local function digits(parent: Instance): (string, Color3) -> ()
-	local row = UI.create("Frame", { Name = "Digits", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(0, W.H), BackgroundTransparency = 1, Parent = parent })
+local function digits(parent: Instance): (Frame, (string, Color3) -> ())
+	local row = UI.create("Frame", { Name = "Digits", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(0, W.H), BackgroundTransparency = 1, ZIndex = 5, Parent = parent })
 	local cells: { TextLabel } = {}
 	local shown, tint = "", C.White
-	return function(text: string, color: Color3)
+	return row, function(text: string, color: Color3)
 		if text ~= shown then
 			local x = 0
 			for i = 1, math.max(#text, #cells) do
@@ -172,13 +193,26 @@ local function digits(parent: Instance): (string, Color3) -> ()
 end
 
 local function buildWatch(screen: ScreenGui)
-	local frame = UI.create("Frame", { Name = "Watch", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(640, W.H + 2 * W.Line + 4), BackgroundTransparency = 1, Visible = false, Parent = screen })
+	local B = W.Board
+	local frame = UI.create("Frame", { Name = "Watch", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(640, B.Y + B.H), BackgroundTransparency = 1, Visible = false, Parent = screen })
 	UI.autoScale(frame)
-	local function text(name: string, y: number, h: number, color: Color3): TextLabel
-		return UI.label({ Name = name, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.new(1, 0, 0, h), Text = "", Font = UI.TitleFont, TextColor3 = color, StrokeThickness = 3, Parent = frame })
-	end
+	local row, paint = digits(frame)
+	-- correndo: embaixo do número, a barra que enche até o tempo a bater
+	local tube, level = Toy.Tube(frame, { Name = "Goal", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, W.H + 1), Size = UDim2.fromOffset(W.Goal[1], W.Goal[2]), Visible = false, ZIndex = 1 }, C.Buy)
+	-- chegou: a placa, com a medalha saindo pela ponta
+	local x = 320 - B.W / 2
+	local board = Toy.Card(frame, { Name = "Board", Position = UDim2.fromOffset(x, B.Y), Size = UDim2.fromOffset(B.W, B.H), Visible = false, ZIndex = 1 }, "Lendario")
+	checkers(board, 25, 4, 16)
+	local medal = Toy.Image(board, "Medal", "corrida", { AnchorPoint = CENTER, Position = UDim2.new(0, B.Medal * 0.34, 0.5, 2), Size = UDim2.fromOffset(B.Medal, B.Medal), Rotation = -8, ScaleType = Enum.ScaleType.Fit, ZIndex = 4 })
+	local purse = UI.create("Frame", { Name = "Purse", AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.5, BorderSizePixel = 0, Skin = false, ZIndex = 4, Parent = frame }, { UI.corner(12) })
+	PanelKit.Sticker(purse, "Icon", "malote", UDim2.new(0, 24, 0.5, 0), 48, 5, -8)
+	-- a tarja do recorde, na quina de cima
+	local tag = Toy.Card(frame, { Name = "Tag", AnchorPoint = CENTER, Position = UDim2.fromOffset(x + B.W - B.Tag[1] / 2 + 8, B.Y + 25), Size = UDim2.fromOffset(B.Tag[1], B.Tag[2]), Rotation = 4, Radius = 12, ZIndex = 6 }, C.Ink)
+	local extra = letters(tag, "Extra", 10, 4, B.Tag[1] - 20, B.Tag[2] - 12, C.Action, 0)
+	extra.TextXAlignment = Enum.TextXAlignment.Center
 	watch = {
-		Frame = frame, Digits = digits(frame), Text = text("Text", 0, W.H, C.White), Line = text("Line", W.H, W.Line, C.White), Extra = text("Extra", W.H + W.Line + 2, W.Line, C.Gain),
+		Frame = frame, Row = row, Digits = paint, Text = letters(frame, "Text", x + B.Left, B.Y + 12, B.W - B.Left - 20, 42, C.White, 5), Line = letters(frame, "Line", 0, 0, 640, W.Line, C.White, 3),
+		Extra = extra, Tag = tag, Goal = tube, Level = level, Mark = -1, Board = board, Medal = medal, Purse = purse, Money = letters(purse, "Value", 46, 6, 100, 30, C.Gain, 3.5), Shown = nil,
 	}
 end
 
@@ -329,10 +363,10 @@ local function paintCard(shown: RaceRules.Shown)
 		local signed = shown.Signed
 		local was = card.Signed
 		card.Signed = signed
-		card.Rim(if signed then C.Gain else C.Action)
+		Skin.Tone(card.Back, if signed then "Dinheiro" else "Lendario")
 		card.Join.Visible, card.Leave.Visible = not signed, signed
 		card.Caption.Text = Locale.T(if signed then "RACE_SIGNED" else "RACE_IN")
-		card.Caption.Size = UDim2.fromOffset(if signed then R.W - R.Icon - R.Clear - 6 else R.W - R.Icon - R.Go[1] - 16, 23)
+		card.Caption.Size = UDim2.fromOffset(R.W - card.Caption.Position.X.Offset - (if signed then R.Clear + 16 else R.Go[1] + 13), 24)
 		if signed and was == false then
 			lockUntil = os.clock() + R.Lock
 			FX.Sound("UiEquip")
@@ -416,13 +450,39 @@ local function paintCount(shown: RaceRules.Shown, now: number, go: number?)
 end
 
 -- o tempo a bater: o recorde de hoje; sem ele, o melhor da própria pessoa
-local function goal(): string
+local function goal(): (string, number)
 	local lang = Locale.Language()
 	local record = tonumber(Workspace:GetAttribute("RaceRecord"))
 	if record then
-		return `{Locale.T("RACE_RECORD")} {RaceRules.Watch(record, lang)}`
+		return `{Locale.T("RACE_RECORD")} {RaceRules.Watch(record, lang)}`, record
 	end
-	return if me.Best > 0 then `{Locale.T("RACE_MINE")} {RaceRules.Watch(me.Best, lang)}` else ""
+	return if me.Best > 0 then `{Locale.T("RACE_MINE")} {RaceRules.Watch(me.Best, lang)}` else "", me.Best
+end
+
+-- a placa do resultado (done) ou a barra do tempo a bater (nil): cada peça no lugar dela
+local function arrange(done: Result?)
+	local B = W.Board
+	local left = 320 - B.W / 2 + B.Left
+	watch.Shown = done
+	watch.Goal.Visible = false
+	watch.Board.Visible, watch.Purse.Visible, watch.Tag.Visible = done ~= nil, done ~= nil and done.Money ~= "", done ~= nil and done.Extra ~= nil
+	watch.Row.AnchorPoint = Vector2.new(if done then 0 else 0.5, 0)
+	watch.Row.Position = if done then UDim2.fromOffset(left, B.Y + 48) else UDim2.fromScale(0.5, 0)
+	local line = watch.Line
+	line.TextXAlignment = if done then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+	line.Position = if done then UDim2.fromOffset(left, B.Y + 11) else UDim2.fromOffset(0, W.H + W.Goal[2] + 6)
+	line.Size = if done then UDim2.fromOffset(B.W - B.Left - 20, 36) else UDim2.fromOffset(640, W.Line)
+	if not done then
+		return
+	end
+	watch.Digits(done.Digits or "", C.White)
+	watch.Text.Text, watch.Line.Text, watch.Extra.Text, watch.Money.Text = done.Text or "", done.Line, done.Extra or "", done.Money
+	Skin.Tone(watch.Board, done.Tone)
+	watch.Medal.Image = AssetIds[done.Medal]
+	local x = if done.Digits then watch.Row.Size.X.Offset + 14 else 0
+	local wide = math.min(Bits.Wide(done.Money, 30) + 6, B.W - B.Left - x - 68)
+	watch.Money.Size = UDim2.fromOffset(wide, 30)
+	watch.Purse.Size, watch.Purse.Position = UDim2.fromOffset(wide + 56, 42), UDim2.fromOffset(left + x, B.Y + 48 + W.H / 2)
 end
 
 local function paintWatch(shown: RaceRules.Shown, now: number, racing: boolean)
@@ -432,27 +492,34 @@ local function paintWatch(shown: RaceRules.Shown, now: number, racing: boolean)
 	end
 	local time = shown.Watch
 	watch.Frame.Visible = time ~= nil or done ~= nil
-	local lines = 0
+	if watch.Shown ~= done then
+		arrange(done)
+	end
+	local tall = W.H + 8
 	if time then
 		local last = shown.Last
 		watch.Digits(if last then RaceRules.Clock(last) else RaceRules.Watch(time, Locale.Language()), if last then C.Danger else C.White)
-		local line = goal()
+		local line, best = goal()
 		say(watch.Text, "")
-		say(watch.Line, line, C.White)
+		say(watch.Line, line)
 		say(watch.Extra, "")
-		lines = if line == "" then 0 else 1
+		watch.Goal.Visible = line ~= ""
+		if line ~= "" then
+			tall += W.Goal[2] + W.Line
+			local mark = math.floor(math.min(1, time / best) * W.Goal[1] / 2) * 2 / W.Goal[1] -- de dois em dois pontos: não mexe na tela a cada quadro
+			if mark ~= watch.Mark then
+				watch.Mark = mark
+				watch.Level(mark, if mark == 1 then PASSED else C.Buy)
+			end
+		end
 	elseif done then
-		watch.Digits(done.Digits or "", done.Color)
-		say(watch.Text, done.Text or "", done.Color)
-		say(watch.Line, done.Line, C.White)
-		say(watch.Extra, done.Extra or "")
-		lines = if done.Extra then 2 elseif done.Line == "" then 0 else 1
+		tall = W.Board.Y + W.Board.H + 8
 	end
 	local down = 0
 	if watch.Frame.Visible then
 		local top = topOf(racing)
 		watch.Frame.Position = UDim2.new(0.5, 0, 0, top)
-		down = top + (W.H + lines * (W.Line + 2) + 4) * UI.currentScale()
+		down = top + tall * UI.currentScale()
 	end
 	if math.abs(down - bottom) > 0.5 then
 		bottom = down
@@ -566,13 +633,15 @@ function heard.RaceDash(data: any)
 end
 
 local function money(n: any): string
-	return if (tonumber(n) or 0) > 0 then "+$" .. SceneKit.Money(n) else ""
+	local paid = tonumber(n) or 0
+	return if paid > 0 then "+" .. PrizeWords.Money(math.floor(paid)) else ""
 end
 
 function heard.RaceFinish(data: any)
 	local rank, paid = Locale.T("RACE_PLACE", { place = data.Place }), money(data.Money)
+	local step = tonumber(data.Place) or 0 -- o degrau do pódio
 	result = {
-		Digits = RaceRules.Watch(data.Time, Locale.Language()), Color = C.Action, Line = if paid == "" then rank else `{rank}   {paid}`,
+		Digits = RaceRules.Watch(data.Time, Locale.Language()), Tone = PLACES[step] or "Raro", Medal = if PLACES[step] and AssetIds["medalha_" .. step] then "medalha_" .. step else "corrida", Line = rank, Money = paid,
 		Extra = if data.Record then Locale.T("RACE_NEW_RECORD") elseif data.Beat then Locale.T("RACE_NEW_BEST") else nil, Until = RaceScreen.Now() + W.Hold,
 	}
 	UI.pulse(watch.Frame, 0.25)
@@ -581,7 +650,7 @@ end
 
 function heard.RaceOut(data: any)
 	if data.Why == "time" then
-		result = { Text = Locale.T("RACE_TIME_UP"), Color = C.Danger, Line = money(data.Money), Until = RaceScreen.Now() + W.Hold }
+		result = { Text = Locale.T("RACE_TIME_UP"), Tone = "Perigo", Medal = "corrida", Line = "", Money = money(data.Money), Until = RaceScreen.Now() + W.Hold }
 		UI.pulse(watch.Frame, 0.2)
 	end
 end
@@ -594,6 +663,7 @@ function RaceScreen.Start(bottomChanged: ((number) -> ())?)
 	local screen = newScreen("AvenidaRace", R.Order)
 	buildCard(screen)
 	buildWatch(screen)
+	arrange(nil)
 	buildDash(screen)
 	buildCount(newScreen("AvenidaRaceCount", K.Order))
 	gui = screen

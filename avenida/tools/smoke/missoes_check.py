@@ -291,7 +291,7 @@ local ok, err = pcall(function()
 	task.wait(0.4)
 	r.landed = mark ~= nil and math.abs(mark.Slam.Scale - 1) < 0.01
 	-- o relógio das novas anda sozinho
-	local clockNow = find("Next").Text
+	local clockNow = string.gsub(find("Next").Text, "\n", " ")
 	r.clock = clockNow
 	Phone.Toggle() settle()
 	player:SetAttribute("LessMotion", true)
