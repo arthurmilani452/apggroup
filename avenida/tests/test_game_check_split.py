@@ -81,6 +81,30 @@ def test_the_packed_script_carries_the_same_text(monkeypatch):
         assert rest.count("\0") == len(texts) and re.sub(r"\n+", "\n", rest) != ""
 
 
+def test_near_the_limit_only_what_nobody_asks_for_stays_out(monkeypatch):
+    """Perto do limite do envio saem os módulos do Shared que a conferência não pede; quem outro módulo pede, ou é pedido por um nome guardado em tabela, fica."""
+    tool = game_check.luau_exec
+    items = [("Config", "return {}"), ("Crew", 'local Config = require(script.Parent.Config)\nreturn { Clips = "Clips" }'), ("Clips", "return 1\n\n"),
+             ("Acts", 'for _, g in { "ActsBig" } do\n\tprint(require((script.Parent :: any)[g]))\nend'), ("ActsBig", "return 2"), ("Loose", "return 3")]
+    tail = ('\nlocal GAME_SOURCES = {\n\t{ "Guards", [[local Crew = require(Shared.Crew)\nrequire(Shared:WaitForChild("Acts"))]] },\n}\n'
+            'for _, n in { "Loose" } do print(n) end\n')
+    script = "local SHARED_SOURCES = " + game_check.lua_list(items) + tail
+    out, gone = tool.lean(script)
+    assert gone == ["Clips"] and out.endswith(tail) and out.count("\n") == script.count("\n")
+    assert '"Clips", [' not in out and all(f'"{n}", [' in out for n in ("Config", "Crew", "Acts", "ActsBig", "Loose"))
+    assert tool.lean("return 1") == ("return 1", [])
+    assert tool.pack(script) == script  # pequeno: vai inteiro
+    monkeypatch.setattr(tool, "LEAN_FROM", 0)
+    assert tool.pack(script) == out
+    monkeypatch.undo()
+    # a conferência que leva o jogo inteiro cabe, com folga
+    import critters_check
+    whole = critters_check.build_script()
+    left = tool.lean(whole)[1]
+    assert "Config" not in left and "Crew" not in left and "PoliceClips" in left and "WeaponClips" in left
+    assert len(tool.pack(whole).encode("utf-8")) < game_check.SENT_LIMIT
+
+
 def test_the_checks_script_carries_what_the_server_asks_for():
     """Do Shared, a corrida das conferências leva tudo o que os sistemas pedem (e o que esses pedem); o que é só das telas fica fora."""
     inside = set(between(game_check.build_checks_script(), "SHARED_SOURCES", "GAME_SOURCES"))

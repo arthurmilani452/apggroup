@@ -142,7 +142,7 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # as pessoas que tomam conta das lojas perto da praça (Config.StaffLook): o corpo de cada uma e o que ela tem na mão
            "SegurancasLoja",
            # os cinco atendentes das lojas pequenas (Config.ClerkLook): um em cada balcão, com a mania dele
-           "AtendentesBalcao"]
+           "AtendentesBalcao",
            # metade do povo da rua, refeita: o surfista, o vendedor de picolé, o executivo, a DJ, o jardineiro e a madame (o corpo é o PedCorpo, do Pedestres.py)
            "PovoA"]
 

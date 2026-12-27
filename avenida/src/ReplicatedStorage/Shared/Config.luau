@@ -940,7 +940,7 @@ Config.GuardLook = {
 	-- Jump = mais que tantos studs num quadro não é andar; First = os clipes de cada um, na ordem em que as contas são feitas (ClipCook)
 	Life = {
 		Smooth = 0.12, Legs = { 2, 7 }, Yell = 0.7, Again = 4, Wince = 0.35, Late = 0.35, Slip = 2.5, Up = 0.7, Jump = 12,
-		First = { "Idle", "Walk", "Run", "Alert", "SwingA", "Hit", "Fall", "Up", "SwingB", "Tired", "Gloat", "Ready", "Fly", "Down", "Brace", "Pant", "Panic", "Shout", "Arrive" },
+		First = { "Idle", "Walk", "Run", "Alert", "SwingA", "Hit", "Fall", "Up", "SwingB", "Tired", "Gloat", "Ready", "Fly", "Down", "Brace", "Pant", "Panic", "Shout", "Arrive", "Dust" },
 	},
 	BuildTimeout = 5, -- (s) se o Roblox não montar o R15 nesse tempo (ou der erro), usa o corpo de blocos antigo
 	SlowRetryAfter = 60, -- (s) depois de uma demora, os próximos saem de blocos por este tempo; depois tenta o R15 de novo

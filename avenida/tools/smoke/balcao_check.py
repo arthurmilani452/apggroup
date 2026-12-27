@@ -230,7 +230,9 @@ def check(result):
     row(all(p["shown"] and p["doing"] == "Idle" for p in places.values()), f"na mania dele ({ {k: p['doing'] for k, p in places.items() if p['doing'] != 'Idle'} or 'todos'})")
     row(not any(p["inside"] for p in places.values()), f"ninguém nasce dentro de um móvel ({ {k: p['inside'][:3] for k, p in places.items() if p['inside']} or 'nenhum'})")
     row(not any(p["missing"] for p in places.values()), f"as peças, os sons e os clipes da ficha existem ({ {k: p['missing'] for k, p in places.items() if p['missing']} or 'todos'})")
-    row(all(p["head"] - p["top"] > 0.8 for k, p in places.items() if k in shops and p.get("top")), f"o rosto aparece por cima do balcão ({ {k: round(p['head'] - p['top'], 2) for k, p in places.items() if p.get('top')} })")
+    # (quem fica do lado do balcão, no tapete de quem entra, não tem o que passar por cima)
+    behind = [k for k in shops if places.get(k, {}).get("top") and abs(places[k]["rel"][0]) < places[k]["size"][0] / 2]
+    row(all(places[k]["head"] - places[k]["top"] > 0.8 for k in behind), f"o rosto aparece por cima do balcão ({ {k: round(places[k]['head'] - places[k]['top'], 2) for k in behind} }; na frente dele: {sorted(set(shops) - set(behind)) or 'ninguém'})")
     greet, after = get("greet") or {}, get("after") or {}
     row(greet and all(v == "Greet" for v in greet.values()), f"cumprimenta quem chega ({ {k: v for k, v in greet.items() if v != 'Greet'} or 'todos'})")
     row(after and all(v == "Idle" for v in after.values()), f"e volta para o que fazia ({ {k: v for k, v in after.items() if v != 'Idle'} or 'todos'})")
@@ -242,7 +244,6 @@ def check(result):
     row(all((seen.get(k) or {}).get("Peek") for k in shops), f"espia no meio ({ {k: (seen.get(k) or {}).get('Peek', 0) for k in shops} } quadros)")
     row(all(calm.get(k) in ("Idle", "Rise") for k in shops) and all((seen.get(k) or {}).get("Rise") for k in shops), f"acabou: levanta e volta à mania ({ {k: calm.get(k) for k in shops} })")
     # quem fica em cima de um caixote (o Tio Pipo) se esconde atrás do que está em cima do balcão: a cabeça passa um pouco do tampo, mas desce tanto quanto as outras
-    behind = [k for k in shops if places.get(k, {}).get("top") and abs(places[k]["rel"][0]) < places[k]["size"][0] / 2]
     low = {k: round((high.get(k) or {}).get("Hide", 99) - places[k]["top"], 2) for k in behind}
     drop = {k: round((high.get(k) or {}).get("Idle", 0) - (high.get(k) or {}).get("Hide", 99), 2) for k in behind}
     row(len(behind) > 0 and all(low[k] < 0.8 and drop[k] > 2.5 for k in behind), f"escondido, a cabeça some atrás do balcão (acima do tampo: {low}; desceu: {drop})")
