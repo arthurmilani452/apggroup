@@ -34,6 +34,12 @@ OURO, ROSA = rgb(255, 190, 56), rgb(250, 124, 146)
 
 
 # ------------------------------------------------------------------------------------------------- os bichos da casa
+def folha(k, label, cor, o):
+    """Uma folha que se vê dos dois lados (nadadeira, fita). Uma face por chamada: na mesma, a segunda seria "a mesma face" e não entrava."""
+    for t in (1, -1):
+        k.faces(label, cor, [o[::t]])
+
+
 def pato(k, s=1.0, seg=9, mascara=True, bico=True, asas=True):
     """O pato de borracha, com a base em y = 0 e de frente para +z (uns 2,4 s de altura)."""
     q = k.at((0, 0, 0), (0, 0, 0), s)
@@ -310,7 +316,7 @@ def sacos(k):
         q = p.at((u, y, z), (0, g, 0))
         q.ball("Saco", cor, 1.0, pos=(0, alto / 2, 0), scale=(larg / 2 * 1.02, alto / 2 * 1.04, fundo / 2), seg=9, rings=4)
         for s in (-1, 1):  # as pontas costuradas
-            q.faces("Saco", cor, [o[::t] for t in (1, -1) for o in ([(s * larg * .47, alto * .3, .6), (s * larg * .56, alto * .16, .62), (s * larg * .56, alto * .84, -.62), (s * larg * .47, alto * .7, -.6)],)])
+            folha(q, "Saco", cor, [(s * larg * .47, alto * .3, .6), (s * larg * .56, alto * .16, .62), (s * larg * .56, alto * .84, -.62), (s * larg * .47, alto * .7, -.6)])
         c = Casca(q, larg / 2 * 1.02, alto / 2 * 1.08, fundo / 2, pos=(0, alto / 2, 0))
         o = osso(1.5, .13, .22, 2)
         c.k.faces("Osso", CREME, [[c.p(x / larg * 116, 8 + (yy - 0) / alto * 100, 1.05) for x, yy in o]])
@@ -443,7 +449,7 @@ def gato(k):
 def teto(k):
     nk.forro(k, CLARO)
     for z in (6.4, 18.6):
-        k.faces("Azulejo", CREME, [[(-X, ya, z + za), (-X, yb, z + zb), (X, yb, z + zb), (X, ya, z + za)] for (ya, za), (yb, zb) in
+        k.faces("Azulejo", CREME, [[(X, ya, z + za), (X, yb, z + zb), (-X, yb, z + zb), (-X, ya, z + za)] for (ya, za), (yb, zb) in
                                     zip([(H, -.6), (H - .4, -.55), (H - .55, -.4), (H - .55, .4), (H - .4, .55)], [(H - .4, -.55), (H - .55, -.4), (H - .55, .4), (H - .4, .55), (H, .6)])])
         for x in (-8.6, 8.6):  # a luminária é uma tigela de cachorro de cabeça para baixo
             globo(k, (x, H - .52, z), .68, .3, tampa=[(0, 0), (.68, -.06), (1.02, -.78), (.6, -.74)], cor_tampa=VERMELHO, seg=7)
@@ -574,11 +580,10 @@ def vivo():
     k = nk.Kit(m).at(RODA, (0, 180, 0))  # +z para a porta
     n, R = 16, RAIO
     an = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
-    for z, s in ((.66, 1), (-.66, -1)):  # os dois aros
+    for z in (.66, -.66):  # os dois aros: a roda fica encostada na parede, então os dois olham para a porta
         for (ra, za), (rb, zb) in (((R + .2, -.12), (R + .12, .12)), ((R + .12, .12), (R - .1, .12)), ((R - .1, .12), (R - .16, -.12))):
-            loops = [[(ra * an[i][0], ra * an[i][1], z + s * za), (ra * an[(i + 1) % n][0], ra * an[(i + 1) % n][1], z + s * za),
-                      (rb * an[(i + 1) % n][0], rb * an[(i + 1) % n][1], z + s * zb), (rb * an[i][0], rb * an[i][1], z + s * zb)] for i in range(n)]
-            k.faces("Roda", AMARELO, [o[::s] for o in loops])
+            k.faces("Roda", AMARELO, [[(ra * an[i][0], ra * an[i][1], z + za), (ra * an[(i + 1) % n][0], ra * an[(i + 1) % n][1], z + za),
+                                       (rb * an[(i + 1) % n][0], rb * an[(i + 1) % n][1], z + zb), (rb * an[i][0], rb * an[i][1], z + zb)] for i in range(n)])
     for i in range(n):  # as tabuinhas
         c, t = an[i]
         q = k.at((R * c, R * t, 0), (0, 0, math.degrees(math.atan2(t, c))))
@@ -701,7 +706,7 @@ def casinhas():
     pombo(F.at((w - .1, y0 + h + .22, z1 + .02), (0, -16, 0)))
     # a parabólica
     F.tube("Moldura", CREME, [(2.3, y + .5, -.5), (2.3, y + 1.2, -.5)], .1, seg=4, caps=0)
-    roda(F.at((2.3, y + 1.38, -.4), (58, 24, 0)), "Moldura", CREME, [(0, -.12), (.46, .02), (.74, .28)], 8)
+    roda(F.at((2.3, y + 1.38, -.4), (58, 24, 0)), "Moldura", CREME, [(.74, .28), (.46, .02), (0, -.12)], 8)
     F.ball("Telha", VERMELHO, .13, pos=(2.42, y + 1.48, -.02), seg=4, rings=2)
     return nk.pronto(m)
 
@@ -738,12 +743,12 @@ def aquario_bravo():
         c.disco("Item", OLHO, l * 27, 20, .24, .26, 1.05, 8)
         c.disco("Item", TINTA, l * 24, 18, .11, .13, 1.08, 6)
         q.at(c.p(l * 27, 46, 1.06), (-30, l * 14, l * 24)).box("Item", TINTA, (.54, .16, .14))  # a sobrancelha
-        q.faces("Item", AMARELO, [o[::t] for t in (1, -1) for o in ([(l * .66, -.1, .1), (l * 1.18, .22, .3), (l * 1.22, -.22, .34), (l * .9, -.42, .3)],)])
+        folha(q, "Item", AMARELO, [(l * .66, -.1, .1), (l * 1.18, .22, .3), (l * 1.22, -.22, .34), (l * .9, -.42, .3)])
     c.disco("Item", TINTA, 0, -20, .34, .15, 1.04, 8)
     for x in (-.2, 0, .2):
         px, py, pz = c.p(math.degrees(x / .72), -14, 1.07)
         q.faces("Item", OLHO, [[(px - .09, py, pz), (px, py - .17, pz), (px + .09, py, pz)]])
-    q.faces("Item", AMARELO, [o[::t] for t in (1, -1) for o in ([(0, .55, .2), (0, .5, -.5), (0, 1.02, -.42), (0, .92, -.05)],)])
+    folha(q, "Item", AMARELO, [(0, .55, .2), (0, .5, -.5), (0, 1.02, -.42), (0, .92, -.05)])
     for x, y, z in ((1.0, 2.0, .4), (-1.1, 1.95, .1)):
         F.lathe("Item", CLARO, [(0, -.12), (.1, 0), (0, .18)], pos=(x, y, z), seg=4)
     return nk.pronto(m)
@@ -757,7 +762,7 @@ def osso_de_ouro():
     nk.osso3d(q, "Item", OURO, (0, -1.02, 0), (0, 1.02, 0), .37, .47, seg=6, rings=4, mat=METAL)
     for s in (-1, 1):  # o laço
         q.at((s * .4, .02, .44), (0, s * -14, s * 16)).ball("Item", VERMELHO, 1.0, scale=(.38, .26, .15), seg=6, rings=3)
-        q.faces("Item", VERMELHO2, [o[::t] for t in (1, -1) for o in ([(0, 0, .46), (s * .16, -.6, .5), (s * .32, -.48, .52), (s * .46, -.6, .48)],)])
+        folha(q, "Item", VERMELHO2, [(0, 0, .46), (s * .16, -.6, .5), (s * .32, -.48, .52), (s * .46, -.6, .48)])
     roda(q, "Item", VERMELHO, [(.42, -.14), (.46, 0), (.42, .14)], 7)
     q.ball("Item", VERMELHO2, .17, pos=(0, .02, .54), seg=5, rings=3)
     nk.faisca(F, "Item", rgb(255, 244, 190), (.98, 1.1, .3), .3)
