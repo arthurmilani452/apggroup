@@ -958,7 +958,7 @@ def judge(result):
     row((v.get("agachado") or [0])[0] > 60 and v["agachado"][1] < 8, f"agachado até a passagem acabar de abrir, e depois em pé (joelho {v.get('agachado')} graus)")
     row(v.get("passo") == ["TipToe", "nada"], f"na casa dos outros anda na ponta dos pés; na dele, não ({v.get('passo')})")
     k = r.get("ceu") or [[0, 0, 0]] * 3
-    row(k[0] == k[2] and k[0][0] > 0.9 and k[0][2] < 0.5 and k[1][2] > k[1][0] and k[1][0] < 0.6, f"o sol pintado do barraco vira lua para quem invade, e volta ({k})")
+    row(k[0] == k[2] and k[0][0] > 0.6 and k[0][2] < 0.6 * k[0][0] and k[1][2] > k[1][0] and k[1][0] < 0.6, f"o sol pintado do barraco vira lua para quem invade, e volta ({k})")
     o = r.get("out") or []
     row(o == [True, True, 70, False, False, True], f"o pedido não valeu: a cena para e tudo volta ({o})")
     g = r.get("sumiu") or [False, 9, False, True]

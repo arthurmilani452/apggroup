@@ -84,7 +84,7 @@ end
 
 local system = RareArms.Make({
 	Ready = function(player)
-		return Registry.Tutorial.Step(player) > Config.Tutorial.Steps
+		return Registry.Tutorial ~= nil and Registry.Tutorial.Step(player) > Config.Tutorial.Steps
 	end,
 	Save = function(player, new)
 		local profile = Registry.Data.Get(player)
