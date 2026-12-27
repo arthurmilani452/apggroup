@@ -583,7 +583,7 @@ def terno_tonhao(m, who):
     body = Loft([(2.3, 0.84, 0.63), (2.6, 0.79, 0.62, 0, -0.02), (3.0, 0.94, 0.72, 0, -0.06), (3.4, 1.2, 0.86, 0, -0.1), (3.74, 1.36, 0.89, 0, -0.1), (4.02, 1.22, 0.74, 0, -0.05), (4.2, 0.74, 0.52), (4.28, 0.34, 0.32)], 2.6)
     m.add("TorsoTerno", SUIT, body.shape, segments=14)
     for s in (-1, 1):  # o trapézio
-        m.sphere("TorsoTerno", SUIT, 1.0, (s * 0.58, 4.16, 0.06), (0, 0, -s * 24), (0.62, 0.31, 0.48), segments=6, rings=4)
+        m.sphere("TorsoTerno", SUIT, 1.0, (s * 0.62, 4.14, 0.12), (0, 0, -s * 24), (0.6, 0.3, 0.42), segments=6, rings=4)
     neck = [(4.2, 0.34), (4.02, 0.38), (3.74, 0.31), (3.4, 0.18), (3.0, 0.03)]  # o V da camisa, nas mesmas alturas das voltas do peito
 
     def shirt(bm):
@@ -605,8 +605,8 @@ def terno_tonhao(m, who):
     puffy(m, "TorsoGravata", Casa.GRAVATA, body.face, [(3.96, 0.08), (3.74, 0.125), (3.45, 0.17), (3.18, 0.02)], 0.14)
     # o cordão com o cadeado
     n = 11
-    line = [body.face(-0.6 * math.cos(math.pi * i / n), 4.05 - 0.83 * math.sin(math.pi * i / n) ** 0.8, 0.12) for i in range(n + 1)]
-    line = [(-0.46, 4.34, -0.3)] + line + [(0.46, 4.34, -0.3)]
+    line = [body.face(-0.54 * math.cos(math.pi * i / n), 4.05 - 0.83 * math.sin(math.pi * i / n) ** 0.8, 0.13) for i in range(n + 1)]
+    line = [(-0.47, 4.36, -0.14)] + line + [(0.47, 4.36, -0.14)]
     m.tube("TorsoCordao", GOLD, line, [0.055 if i % 2 else 0.088 for i in range(n + 3)], segments=4, cap_rings=1)
     lock_at = Quadro(m, lp.place(tuple(body.face(0, 3.1, 0.2)), (4, 0, 0)))
     lock_at.add("TorsoCordao", GOLD, lp.shape_box, (0, -0.05, 0), size=(0.36, 0.3, 0.15), bevel=0.06, segments=1)
@@ -622,10 +622,10 @@ def terno_tonhao(m, who):
 def braco_tonhao(m, who, s):
     """O braço que não fecha: o ombro de armário e o muque dentro da manga, o antebraço de marinheiro, o punho da camisa (que é o do corpo) e a mãozona."""
     arm, fore = ("ArmR", "ForeR") if s > 0 else ("ArmL", "ForeL")
-    sleeve = Loft([(2.9, 0, 0, s * 1.19), (2.95, 0.31, 0.33, s * 1.2), (3.16, 0.47, 0.5, s * 1.26), (3.36, 0.55, 0.58, s * 1.32), (3.54, 0.57, 0.59, s * 1.37), (3.78, 0.72, 0.72, s * 1.39), (4.04, 0.655, 0.65, s * 1.33),
-                   (4.24, 0.42, 0.44, s * 1.23), (4.35, 0, 0, s * 1.12)], 2.1)
+    sleeve = Loft([(2.9, 0, 0, s * 1.19), (2.95, 0.31, 0.33, s * 1.2), (3.16, 0.47, 0.5, s * 1.26), (3.36, 0.55, 0.58, s * 1.32), (3.54, 0.57, 0.59, s * 1.37), (3.78, 0.69, 0.71, s * 1.42), (4.04, 0.585, 0.61, s * 1.4),
+                   (4.23, 0.37, 0.4, s * 1.31), (4.33, 0, 0, s * 1.22)], 2.1)
     m.add(arm + "Manga", SUIT, sleeve.shape, segments=10)
-    beef = Loft([(2.42, 0, 0, s * 1.1), (2.45, 0.26, 0.27, s * 1.1), (2.64, 0.34, 0.36, s * 1.13), (2.9, 0.42, 0.45, s * 1.17), (3.08, 0.39, 0.42, s * 1.18), (3.26, 0.22, 0.24, s * 1.18), (3.3, 0, 0, s * 1.18)], 2.1)
+    beef = Loft([(2.42, 0, 0, s * 1.1), (2.45, 0.26, 0.27, s * 1.1), (2.64, 0.34, 0.36, s * 1.13), (2.9, 0.42, 0.45, s * 1.17), (3.08, 0.39, 0.42, s * 1.15), (3.24, 0.27, 0.28, s * 1.05), (3.3, 0, 0, s * 1.03)], 2.1)
     m.add(fore + "Manga", SUIT, beef.shape, segments=8)
     solta(m, "HandRMao" if s > 0 else "HandLMao", SKIN_TONHAO, who, s, 1.42, segments=6)
 
@@ -633,7 +633,7 @@ def braco_tonhao(m, who, s):
 def perna_tonhao(m, who, s):
     """A perna de quem pula o treino de perna: a calça ficou curta, a meia branca aparece, e o sapato de bico, engraxado."""
     x = s * who.at(0.39, 0, 0).x
-    leg = Loft([(0.8, 0, 0, x), (0.82, 0.29, 0.3, x), (0.91, 0.325, 0.335, x), (1.42, 0.275, 0.285, x), (1.54, 0, 0, x)], 2.2)
+    leg = Loft([(0.8, 0, 0, x), (0.82, 0.29, 0.3, x), (0.91, 0.325, 0.335, x), (1.47, 0.285, 0.295, x), (1.6, 0, 0, x)], 2.2)
     m.add(("ShinR" if s > 0 else "ShinL") + "Calca", SUIT, leg.shape, segments=8)
     Loja.along(m, ("FootR" if s > 0 else "FootL") + "Sapato", Casa.C("17161F"), x, [(0.5, 0.08, 0.36, 0.2), (0.38, 0.0, 0.5, 0.31), (-0.14, 0.0, 0.52, 0.36), (-0.62, 0.01, 0.33, 0.35), (-0.94, 0.09, 0.22, 0.14)], 8)
 
@@ -843,7 +843,7 @@ def perna_trovao(m, who, s):
     stripe(m, leg + "Raio", RAIO1, thigh, 1.46, 0.075, cols=8, grow=0.06)
     raio(m, leg + "Raio", RAIO1, lambda u, v, g=0.0: thigh.point(s * 62 - math.degrees(u / 0.38), v, g), 0.0, 1.76, 0.4, 1.0, 0.055)
     x = who.at(s * 0.38, 0, 0).x
-    pad = Loft([(0.96, 0.3, 0.315, x, 0), (1.01, 0.345, 0.37, x, -0.02), (1.17, 0.36, 0.45, x, -0.07), (1.33, 0.375, 0.41, x, -0.02), (1.38, 0.345, 0.375, x, 0)], 2.2)
+    pad = Loft([(0.96, 0.305, 0.32, x, 0), (1.01, 0.36, 0.385, x, -0.02), (1.17, 0.36, 0.45, x, -0.07), (1.33, 0.375, 0.41, x, -0.02), (1.38, 0.345, 0.375, x, 0)], 2.2)
     band(m, shin + "Joelheira", FAIXA, pad, [0.96, 1.01, 1.17, 1.33, 1.38], grow=0, cols=8)
 
     def lid_(bm):  # a tampa de cima: com o joelho dobrado se vê a joelheira por dentro
