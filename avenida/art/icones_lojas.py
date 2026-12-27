@@ -45,9 +45,9 @@ ICONS = {
     "item_aquario_bravo": base.item_da_fuga(LojaPetShop.aquario_bravo, (-.3, .22, -1.35)),
     "item_osso_ouro": base.item_da_fuga(LojaPetShop.osso_de_ouro, (-.3, .16, -1.35)),
     "loja_petshop": lojinha(LojaPetShop, LojaPetShop.AGUA, LojaPetShop.VERMELHO, 1.25),
-    "item_pe_de_pato": base.item_da_fuga(LojaSurf.pe_de_pato, (-.35, .28, -1.3)),
+    "item_pe_de_pato": base.liso(LojaSurf.pe_de_pato, (-.35, .28, -1.3)),
     "item_prancha_tubarao": base.item_da_fuga(LojaSurf.prancha_tubarao, (-.3, .16, -1.35)),
-    "item_concha_perola": base.item_da_fuga(LojaSurf.concha_perola, (-.25, .3, -1.35)),
+    "item_concha_perola": base.liso(LojaSurf.concha_perola, (-.25, .3, -1.35)),
     "loja_surf": lojinha(LojaSurf, LojaSurf.AREIA, LojaSurf.CORAL, 1.2),
 }
 

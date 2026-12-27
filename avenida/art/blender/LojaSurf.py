@@ -379,8 +379,8 @@ def paredes(k):
         for nome, cor, lo, hi, m in (("Agua3", AGUA3, lambda z: 0.0, g, 2), ("Agua2", AGUA2, g, lambda z: 1.0, 1)):
             for i in range(m):
                 la, lb = (lambda z: lo(z) + (hi(z) - lo(z)) * i / m), (lambda z: lo(z) + (hi(z) - lo(z)) * (i + 1) / m)
-                k.faces(nome, cor, [[p(b, la(b)), p(a, la(a)), p(a, lb(a)), p(b, lb(b))][::s] for a, b in zip(zs, zs[1:])])
-        k.faces("Espuma", OLHO, [[p(b, g(b) - .02), p(a, g(a) - .02), p(a, g(a) + .035), p(b, g(b) + .035)][::s] for a, b in zip(zs, zs[1:])])
+                k.faces(nome, cor, [[p(b, la(b)), p(a, la(a)), p(a, lb(a)), p(b, lb(b))][::-s] for a, b in zip(zs, zs[1:])])
+        k.faces("Espuma", OLHO, [[p(b, g(b) - .02), p(a, g(a) - .02), p(a, g(a) + .035), p(b, g(b) + .035)][::-s] for a, b in zip(zs, zs[1:])])
 
 
 def teto(k):
@@ -809,7 +809,7 @@ def rack():
     m = nk.movel("RackPranchas", LOJA)
     F = rua(m)
     F.box("Madeira", MADEIRA, (7.95, .5, 2.7), pos=(0, .25, -.1), r=.1)
-    F.tube("Madeira", MADEIRA, [(-3.96, 3.6, .1), (3.96, 3.6, .1)], .19, seg=6, caps=1)
+    F.tube("Madeira", MADEIRA, [(-3.82, 3.6, .1), (3.82, 3.6, .1)], .19, seg=6, caps=1)
     for x in (-3.8, 3.8):
         F.box("Madeira2", MADEIRA2, (.32, 4.1, .34), pos=(x, 2.4, -.95))
         F.box("Madeira2", MADEIRA2, (.3, .34, 1.3), pos=(x, 3.6, -.42))
@@ -857,11 +857,11 @@ def rack():
 def arara():
     """As boias penduradas (a de salva-vidas, a rosquinha que alguém provou e o flamingo) e o siri que enche tudo no pulmão."""
     m = nk.movel("AraraBoias", LOJA)
-    F = rua(m)
-    F.tube("Madeira", MADEIRA, [(-3.86, 6.9, -.4), (3.86, 6.9, -.4)], .18, seg=5, caps=1)
+    F = rua(m).at((0, 0, -.12))
+    F.tube("Madeira", MADEIRA, [(-3.8, 6.9, -.4), (3.8, 6.9, -.4)], .18, seg=5, caps=1)
     for x in (-3.5, 3.5):
         F.tube("Madeira", MADEIRA, [(x, .2, -.5), (x, 7.3, -.42)], .17, seg=5, caps=0)
-        F.lathe("Madeira2", MADEIRA2, [(.62, 0), (0, .56)], pos=(x, 0, -.5), seg=7)
+        F.lathe("Madeira2", MADEIRA2, [(.55, 0), (0, .56)], pos=(x, 0, -.5), seg=7)
     boia(F, "Coral", [CORAL, CORAL, CREME], 1.0, .42, 12, 3, pos=(-2.2, 5.3, .0), rot=(0, 0, 15))
     # a rosquinha: a calda rosa, o granulado e a dentada
     def massa(i, j):
@@ -905,13 +905,13 @@ LARANJA = rgb(255, 146, 44)
 def nadadeira(q, giro=0.0):
     """Um pé de pato de verdade: a sapata amarela, a boca do pé e a pata de três dedos com a pele no meio. A sola para trás."""
     q = q.at((0, 0, 0), (0, 0, giro))
-    beira = [(-.34, .5, .1), (-.86, 1.82, .16), (-.45, 1.68, -.02), (0, 2.16, .2), (.45, 1.68, -.02), (.86, 1.82, .16), (.34, .5, .1)]
-    meio = [(-.36, .9, .16), (-.36, .95, .16), (-.14, .95, .1), (0, 1.02, .16), (.14, .95, .1), (.36, .95, .16), (.36, .9, .16)]
-    volta_ = lambda p: (p[0], p[1], p[2] - .13)  # noqa: E731 - o mesmo ponto, do lado da sola
-    for i in range(6):
-        a, b, c, d = meio[i], meio[i + 1], beira[i + 1], beira[i]
-        q.faces("Item", LARANJA, [[a, b, c, d], [volta_(p) for p in (a, d, c, b)], [d, c, volta_(c), volta_(d)]])
-    q.ball("Item", AMARELO, 1.0, pos=(0, .56, .1), scale=(.42, .54, .34), seg=8, rings=4)
+    beira = [(-.36, .55, .06), (-.86, 1.6, .12), (-.76, 1.93, .16), (-.42, 1.7, -.03), (-.18, 2.1, .18)]
+    beira += [(-x, y, z) for x, y, z in beira[::-1]]
+    n = len(beira) - 1
+    meio = [(-.22 * math.cos(math.pi * i / n), .6 + .3 * math.sin(math.pi * i / n), .14) for i in range(n + 1)]
+    volta_ = lambda p: (p[0], p[1], p[2] - .14)  # noqa: E731 - o mesmo ponto, do lado da sola
+    q.faces("Item", LARANJA, [f for i in range(n) for a, b, c, d in [(meio[i], meio[i + 1], beira[i + 1], beira[i])] for f in ([a, b, c, d], [volta_(p) for p in (a, d, c, b)], [d, c, volta_(c), volta_(d)])])
+    q.ball("Item", AMARELO, 1.0, pos=(0, .56, .1), scale=(.43, .56, .35), seg=8, rings=3)
     q.at((0, .74, .41), (-20, 0, 0)).decal("Item", TINTA, oval(.2, .17, 7), z=.03)
 
 
@@ -957,7 +957,9 @@ def prancha_tubarao():
             q.decal("Item", TUBA2, rect(.24, .05, l * .46, 1.52 - .11 * i), z=.002)
     F.at((0, 1.3, -.1), (0, -90, 0)).prism("Item", TUBA2, [(-.1, -.46), (-.1, .46), (-.46, .2), (-.78, -.36)], .14)  # a barbatana, nas costas
     q.decal("Item", CORAL, [(-.06, .4), (.06, .4), (.06, 1.76), (-.06, 1.76)], z=.004)  # a listra de prancha
-    F.tube("Item", AMARELO, [(-.3, .3, .2), (-.6, .1, .44), (.4, .06, .56), (.74, .07, .16)], .06, seg=4, caps=0)  # a cordinha
+    F.wire("Item", AMARELO, [(-.3, .34, .16), (-.66, .12, .4), (-.1, .08, .66), (.52, .14, .58)], .065, seg=4)  # a cordinha e a tornozeleira
+    for perfil in ([(.25, -.11), (.25, .11)], [(.2, .11), (.2, -.11)]):
+        roda(F.at((.74, .22, .56), (38, 0, -10)), "Item", CORAL, perfil, 6)
     return nk.pronto(m)
 
 
@@ -965,7 +967,7 @@ def concha_perola():
     """Épico: a concha abriu e a pérola, de máscara, foi pega no pulo."""
     m = nk.item("ConchaPerola", LOJA)
     F = rua(m).at((0, 0, .12))
-    fora_, dentro_, fio = rgb(206, 116, 190), rgb(255, 216, 214), OURO
+    fora_, dentro_, fio = rgb(206, 116, 190), rgb(255, 180, 194), OURO
 
     def valva(q, r, n=8):
         """Meia concha: o leque de gomos, por fora e por dentro, com o beiço de ouro. Aberta para +y; a dobradiça em z = 0 e a borda em +z."""

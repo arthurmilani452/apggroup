@@ -443,7 +443,7 @@ def gato(k):
 def teto(k):
     nk.forro(k, CLARO)
     for z in (6.4, 18.6):
-        k.faces("Azulejo", CREME, [[(-X, ya, z + za), (-X, yb, z + zb), (X, yb, z + zb), (X, ya, z + za)] for (ya, za), (yb, zb) in
+        k.faces("Azulejo", CREME, [[(X, ya, z + za), (X, yb, z + zb), (-X, yb, z + zb), (-X, ya, z + za)] for (ya, za), (yb, zb) in
                                     zip([(H, -.6), (H - .4, -.55), (H - .55, -.4), (H - .55, .4), (H - .4, .55)], [(H - .4, -.55), (H - .55, -.4), (H - .55, .4), (H - .4, .55), (H, .6)])])
         for x in (-8.6, 8.6):  # a luminária é uma tigela de cachorro de cabeça para baixo
             globo(k, (x, H - .52, z), .68, .3, tampa=[(0, 0), (.68, -.06), (1.02, -.78), (.6, -.74)], cor_tampa=VERMELHO, seg=7)
@@ -574,11 +574,10 @@ def vivo():
     k = nk.Kit(m).at(RODA, (0, 180, 0))  # +z para a porta
     n, R = 16, RAIO
     an = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
-    for z, s in ((.66, 1), (-.66, -1)):  # os dois aros
+    for z in (.66, -.66):  # os dois aros: a roda fica encostada na parede, então os dois olham para a porta
         for (ra, za), (rb, zb) in (((R + .2, -.12), (R + .12, .12)), ((R + .12, .12), (R - .1, .12)), ((R - .1, .12), (R - .16, -.12))):
-            loops = [[(ra * an[i][0], ra * an[i][1], z + s * za), (ra * an[(i + 1) % n][0], ra * an[(i + 1) % n][1], z + s * za),
-                      (rb * an[(i + 1) % n][0], rb * an[(i + 1) % n][1], z + s * zb), (rb * an[i][0], rb * an[i][1], z + s * zb)] for i in range(n)]
-            k.faces("Roda", AMARELO, [o[::s] for o in loops])
+            k.faces("Roda", AMARELO, [[(ra * an[i][0], ra * an[i][1], z + za), (ra * an[(i + 1) % n][0], ra * an[(i + 1) % n][1], z + za),
+                                       (rb * an[(i + 1) % n][0], rb * an[(i + 1) % n][1], z + zb), (rb * an[i][0], rb * an[i][1], z + zb)] for i in range(n)])
     for i in range(n):  # as tabuinhas
         c, t = an[i]
         q = k.at((R * c, R * t, 0), (0, 0, math.degrees(math.atan2(t, c))))
