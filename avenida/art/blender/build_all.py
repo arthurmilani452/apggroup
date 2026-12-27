@@ -133,6 +133,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "PortaReforco",
            # os seis seguranças das lojas ricas (Config.EliteLook): o trio do fliperama e o trio de mordomos
            "SegurancasElite",
+           # os cinco policiais da avenida (Config.PoliceLook): o que é só de cada um, com a arma na mão, no corpo do povo da rua
+           "Policiais",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles"]
 
