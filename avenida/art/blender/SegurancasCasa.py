@@ -622,8 +622,8 @@ def terno_tonhao(m, who):
 def braco_tonhao(m, who, s):
     """O braço que não fecha: o ombro de armário e o muque dentro da manga, o antebraço de marinheiro, o punho da camisa (que é o do corpo) e a mãozona."""
     arm, fore = ("ArmR", "ForeR") if s > 0 else ("ArmL", "ForeL")
-    sleeve = Loft([(2.9, 0, 0, s * 1.19), (2.95, 0.31, 0.33, s * 1.2), (3.16, 0.47, 0.5, s * 1.26), (3.36, 0.55, 0.58, s * 1.32), (3.54, 0.57, 0.59, s * 1.37), (3.78, 0.69, 0.71, s * 1.42), (4.04, 0.585, 0.61, s * 1.4),
-                   (4.23, 0.37, 0.4, s * 1.31), (4.33, 0, 0, s * 1.22)], 2.1)
+    sleeve = Loft([(2.9, 0, 0, s * 1.19), (2.95, 0.31, 0.33, s * 1.2), (3.16, 0.52, 0.54, s * 1.31), (3.36, 0.62, 0.64, s * 1.38), (3.54, 0.65, 0.66, s * 1.44), (3.78, 0.76, 0.76, s * 1.49), (4.04, 0.65, 0.65, s * 1.47),
+                   (4.24, 0.42, 0.44, s * 1.37), (4.36, 0, 0, s * 1.26)], 2.1)
     m.add(arm + "Manga", SUIT, sleeve.shape, segments=10)
     beef = Loft([(2.42, 0, 0, s * 1.1), (2.45, 0.26, 0.27, s * 1.1), (2.64, 0.34, 0.36, s * 1.13), (2.9, 0.42, 0.45, s * 1.17), (3.08, 0.39, 0.42, s * 1.15), (3.24, 0.27, 0.28, s * 1.05), (3.3, 0, 0, s * 1.03)], 2.1)
     m.add(fore + "Manga", SUIT, beef.shape, segments=8)
