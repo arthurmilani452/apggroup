@@ -157,10 +157,11 @@ def treadmill_stages():
     return len(stages)
 
 
-def hud_counters():
-    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "Hud.luau"), encoding="utf-8").read()
-    m = re.search(r"local COUNTERS = \{([^}]*)\}", text)
-    assert m, "COUNTERS do Hud não achado"
+def menu_tiles():
+    """Os ladrilhos do MENU (cada um tem o nome dele escrito embaixo do desenho)."""
+    text = open(os.path.join(SHARED, "MenuRules.luau"), encoding="utf-8").read()
+    m = re.search(r"MenuRules\.Tiles = \{([^}]*)\}", text)
+    assert m, "MenuRules.Tiles não achado"
     return re.findall(r'"(\w+)"', m.group(1))
 
 
@@ -270,7 +271,7 @@ def prefix_rules():
         "CLIMA_ON_": clima,
         "HUD_DEC_": config_ids("Decoders", True),
         "HUD_PIS_": config_ids("Pistons", True),
-        "HUD_ICON_": hud_counters(),
+        "MENU_": menu_tiles(),
         "TUT_": [str(n) for n in range(1, config_number("Tutorial", "Steps") + 1)],
         # as duas metades do nome da quadrilha (GangBadge.Name)
         "GANG_A_": gang_words("First"),

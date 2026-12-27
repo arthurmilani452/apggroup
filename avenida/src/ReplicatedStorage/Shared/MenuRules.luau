@@ -74,8 +74,9 @@ function MenuRules.Waiting(state: any, more: { [string]: number }?): ({ [string]
 	end
 	local s = box(state)
 	local missions = box(s.Missions)
-	for _, m in box(missions.List) do
-		if number(m.Have) >= number(m.Goal) and m.Paid ~= true then
+	for _, mission in box(missions.List) do
+		local m = box(mission)
+		if number(m.Goal) > 0 and number(m.Have) >= m.Goal and m.Paid ~= true then
 			add("Missions", 1)
 		end
 	end
