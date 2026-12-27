@@ -2515,6 +2515,7 @@ def build_zipline(m, pl):
         D(top, "TowerLadder", u, y0 + (T["deck"] + zipline.LADDER["up"]) / 2, w, 0.28, T["deck"] + zipline.LADDER["up"], 0.22,
           LADDER_WOOD, "Wood", ry, exact=True)
     anchor(top, "TorreTirolesa", x, y0, z, ry=ry)
+    top.attributes["CullSize"] = zipline.CULL_SIZE
     hitboxes(top, zipline.tower_solids(), x, y0, z, ry)
     hold.add(top)
     u, w = L(tx, tz)
@@ -2531,6 +2532,7 @@ def build_zipline(m, pl):
     D(low, "LowBeam", u, by0 + W["top"] - W["beam"] / 2, w, 2 * W["post"] + 1.0, W["beam"], 0.9, (255, 204, 40),
       "SmoothPlastic", bry, exact=True)
     anchor(low, "TorreTirolesaBaixa", bx, by0, bz, ry=bry)
+    low.attributes["CullSize"] = zipline.CULL_SIZE
     hitboxes(low, zipline.low_solids(), bx, by0, bz, bry)
     hold.add(low)
     # o cabo e os pontos do servidor

@@ -1036,6 +1036,7 @@ def hologram(parent, k, x, y0, z, ry=0.0):
     anchor(m, name, x, y0, z, ry=ry, alphas=neon.ALPHAS[name], parts=neon.SPIN[name])
     m.attributes["Spin"] = neon.spin_attribute(name)
     m.attributes["Hover"] = neon.hover_attribute(name)
+    m.attributes["CullMoves"] = True  # com gráficos leves some de longe, como o prédio embaixo dele (CullRules)
     parent.add(m)
     return m
 
@@ -1061,6 +1062,7 @@ def searchlight(parent, x, y0, z, ry, phase, scale=1.0):
     ghost = anchor(m, "Holofote", x, y0, z, ry=ry, scale=scale, parts=neon.SPIN["Holofote"])
     ghost.add(Inst("Attachment", "Beam", CFrame=CF(0, py, 0)))
     m.attributes["Sky"] = float(phase)
+    m.attributes["CullMoves"] = True  # com gráficos leves some de longe, como o prédio embaixo dele (CullRules)
     parent.add(m)
     return m
 

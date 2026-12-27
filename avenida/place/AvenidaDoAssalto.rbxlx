@@ -16741,9 +16741,12 @@ return CrowdRules
 	                                       que se mexe (Pivot_<Rótulo>: a roda-gigante, o relógio, o semáforo, a lona do
 	                                       trampolim, os itens das vitrines...). Essas ficam sempre: a Vida no mapa e o FX guardam
 	                                       o pivô parado delas. Só com o atributo CullMoves a que se mexe também some: quem a anima
-	                                       guarda as peças, e acha de novo as que voltarem (o Barão Toucinho, CodePig).
+	                                       guarda as peças, e acha de novo as que voltarem (o Barão Toucinho, CodePig; o
+	                                       holograma e o holofote no telhado de um prédio, que sem ele ficariam no ar).
 	  • Range(size, cfg)                -> até onde a âncora aparece: cfg.ModelCullRange, ou cfg.SizeFactor vezes o tamanho do
 	                                       modelo (o maior lado, em studs; nil se o modelo ainda não chegou), o que for maior.
+	                                       O atributo CullSize da âncora faz as vezes do tamanho, se for maior que ele: as torres
+	                                       da tirolesa, que seguram um cabo de 220 studs (o cabo nunca some).
 	  • Rule(size, low, at, crowd)      -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
 	                                       Config.Details; o resto, os do Config.LowGfx com gráficos baixos, e nil (nunca some)
 	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo. `at` = o atributo
@@ -105577,7 +105580,7 @@ end
 -- a montanha do fundo: as camadas que já foram somem só nesta tela
 local function shrink(b: any, count: number)
 	local model = layers ~= count and b.Model:FindFirstChild("Mountain")
-	if not model then
+	if not model or b.Model:GetAttribute("Folded") == true then -- (o Banco apagado de longe, ModelCull: pinta quando ele voltar)
 		return
 	end
 	local fewer = layers ~= nil and count < (layers :: number)
@@ -132666,6 +132669,11 @@ return Missions
 	  • o que some é o clone Model3D (o modelo do Blender que o Swaps põe na âncora) de cada âncora que o Shared/CullRules aceita
 	    (Cullable: as com peça que se mexe, Pivot_<Rótulo>, ficam sempre), com a folga CullMargin para não piscar na borda. O clone vai
 	    para Parent = nil e volta para a mesma âncora (a mesma peça, com o que o servidor mudar nela enquanto isso);
+	  • quem some leva o que é dele, para não sobrar nada solto no ar: os letreiros (SurfaceGui) da âncora e, quando é a fachada de uma loja
+	    (FRONTS), o resto da loja que não tem corte próprio: as peças em blocos e o que se mexe nela (os itens da vitrine, o letreiro do telhado).
+	    Isso só se apaga desta tela (LocalTransparencyModifier e SurfaceGui.MaxDistance), sem sair do mapa: quem anima a peça não nota. Enquanto
+	    dura, a loja tem o atributo Folded (só nesta tela): quem também esconde peça dela (a máscara do Museu, a montanha do Banco) espera
+	    e pinta de novo quando ele sai;
 	  • a colisão nunca muda: a Hitbox e as peças em blocos ficam onde estão, nada é escrito no servidor e nada sai da tela de
 	    outro jogador;
 	  • LowGfx desligado: o que ele escondia volta na hora;
@@ -132700,20 +132708,28 @@ local L = Config.LowGfx
 local D = Config.Details
 local player = Players.LocalPlayer
 
+local SHOPS = { Shops = true, SmallShops = true, BigHeists = true } -- as pastas das lojas no Workspace
+local FRONTS = { Shell = true, Fachada = true } -- a âncora do prédio de cada loja
+local OUT = 0.5 -- o MaxDistance de um letreiro apagado (0 seria sem limite)
+
+type Rest = { parts: { [BasePart]: number }, guis: { [SurfaceGui]: number } } -- o que foi apagado, e como estava
 type Entry = {
 	anchor: Model,
 	x: number,
 	z: number,
 	size: number?, -- o maior lado do modelo (studs); nil até o modelo aparecer
 	at: number?, -- o CullAt da âncora: o que é de dentro só aparece a até aqui
+	far: number, -- o CullSize da âncora: conta como se o modelo fosse deste tamanho (a torre que se vê de longe), ou 0
+	shop: Instance?, -- a loja inteira, se esta âncora é a fachada dela
 	hidden: boolean,
 	clone: Instance?, -- o clone fora do mapa (Parent = nil) enquanto escondida
+	rest: Rest?, -- o que ela apagou junto
 	shells: { BasePart }?, -- a casca quase invisível (achada uma vez, depois da troca)
 	shellsOff: boolean,
 }
 
 local entries: { Entry } = {}
-local known: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local known: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- as âncoras já vistas: true = tem corte próprio
 local started = false
 local broken = false
 local low = false
@@ -132734,26 +132750,31 @@ local function consider(inst: Instance)
 		end
 		return
 	end
-	if known[inst] or not inst:IsA("Model") or type(inst:GetAttribute("Model3D")) ~= "string" then
+	if known[inst] ~= nil or not inst:IsA("Model") or type(inst:GetAttribute("Model3D")) ~= "string" then
 		return
 	end
 	local ghost = inst:FindFirstChild("Anchor")
 	if not (ghost and ghost:IsA("BasePart")) then
 		return -- entra quando a Anchor chegar
 	end
-	known[inst] = true
-	if not CullRules.Cullable(inst:GetAttributes()) then
+	known[inst] = CullRules.Cullable(inst:GetAttributes())
+	if not known[inst] then
 		return
 	end
-	local p = ghost.Position
+	local p, far = ghost.Position, inst:GetAttribute("CullSize")
+	local shop = if FRONTS[inst.Name] then inst.Parent else nil
+	local folder = shop and shop.Parent
 	table.insert(entries, {
 		anchor = inst :: Model,
 		x = p.X,
 		z = p.Z,
 		size = nil,
 		at = inst:GetAttribute("CullAt") :: any,
+		far = if type(far) == "number" and far > 0 then far else 0,
+		shop = if folder and SHOPS[folder.Name] and folder.Parent == Workspace then shop else nil,
 		hidden = false,
 		clone = nil,
+		rest = nil,
 		shells = nil,
 		shellsOff = false,
 	})
@@ -132788,19 +132809,64 @@ local function setShells(e: Entry, off: boolean)
 	e.shellsOff = off
 end
 
+-- apaga desta tela os letreiros de inst e, com `blocks`, as peças também; a âncora que tem corte próprio cuida do que é dela
+local function dim(inst: Instance, rest: Rest, blocks: boolean)
+	for _, child in inst:GetChildren() do
+		if known[child] then
+			continue
+		elseif child:IsA("SurfaceGui") then
+			rest.guis[child] = child.MaxDistance
+			child.MaxDistance = OUT
+		elseif blocks and child:IsA("BasePart") and child.LocalTransparencyModifier < 1 then
+			rest.parts[child] = child.LocalTransparencyModifier
+			child.LocalTransparencyModifier = 1
+		end
+		dim(child, rest, blocks)
+	end
+end
+
+-- volta tudo como estava (o que outro script mexeu no meio do caminho fica como ele deixou)
+local function undim(rest: Rest)
+	for part, was in rest.parts do
+		if part.LocalTransparencyModifier == 1 then
+			part.LocalTransparencyModifier = was
+		end
+	end
+	for gui, was in rest.guis do
+		if gui.MaxDistance == OUT then
+			gui.MaxDistance = was
+		end
+	end
+end
+
 local function hide(e: Entry)
 	local clone = e.anchor:FindFirstChild("Model3D")
 	if clone then
 		e.clone = clone
 		clone.Parent = nil
+		if not e.rest then
+			local rest: Rest = { parts = {}, guis = {} }
+			e.rest = rest
+			dim(e.anchor, rest, false)
+			if e.shop then
+				dim(e.shop, rest, true)
+				e.shop:SetAttribute("Folded", true)
+			end
+		end
 	end
 	e.hidden = true
 end
 
 local function show(e: Entry)
-	local clone = e.clone
-	e.clone = nil
+	local clone, rest = e.clone, e.rest
+	e.clone, e.rest = nil, nil
 	e.hidden = false
+	if rest then
+		undim(rest)
+		if e.shop then
+			e.shop:SetAttribute("Folded", nil)
+		end
+	end
 	if clone then
 		-- a âncora destruída trava o Parent: o pcall segura e o clone vai embora com ela
 		pcall(function()
@@ -132815,7 +132881,7 @@ local function visit(e: Entry, eye: Vector3)
 		local clone = e.clone or anchor:FindFirstChild("Model3D")
 		if clone and clone:IsA("Model") then
 			local s = clone:GetExtentsSize()
-			e.size = math.max(s.X, s.Y, s.Z)
+			e.size = math.max(s.X, s.Y, s.Z, e.far)
 		end
 	end
 	setShells(e, low)
@@ -133533,6 +133599,10 @@ local relicHidden = false
 local relicUntil = 0
 
 local function paintRelic(anchor: Instance)
+	local museum = anchor.Parent
+	if museum and museum:GetAttribute("Folded") == true then
+		return -- o Museu inteiro está apagado de longe (ModelCull): pinta quando ele voltar
+	end
 	for _, d in anchor:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.LocalTransparencyModifier = if relicHidden then 1 else 0
@@ -133587,6 +133657,9 @@ function MuseumGame.Start()
 		if d:IsA("BasePart") then
 			d.LocalTransparencyModifier = if relicHidden then 1 else 0
 		end
+	end)
+	museum:GetAttributeChangedSignal("Folded"):Connect(function()
+		paintRelic(anchor)
 	end)
 	remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		local list = type(snapshot) == "table" and snapshot.Cooldowns
@@ -267244,7 +267317,7 @@ ESTÁ NA TV</string>
         <Item class="Model" referent="7520">
           <Properties>
             <string name="Name">Hologram</string>
-            <BinaryString name="AttributesSerialize">BwAAAAcAAABNb2RlbDNEAgoAAABIb2xvZ3JhbWExCgAAAEFscGhhX0hvbG8GMzMzMzMz0z8LAAAAQWxwaGFfRmVpeGUGzczMzMzM5D8KAAAAUGl2b3RfSG9sbxEAAAAAAADQQAAAAAAJAAAAQXhpc19Ib2xvEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABIb2xvOjgFAAAASG92ZXICCAAAAEhvbG86MC42</BinaryString>
+            <BinaryString name="AttributesSerialize">CAAAAAcAAABNb2RlbDNEAgoAAABIb2xvZ3JhbWExCgAAAEFscGhhX0hvbG8GMzMzMzMz0z8LAAAAQWxwaGFfRmVpeGUGzczMzMzM5D8KAAAAUGl2b3RfSG9sbxEAAAAAAADQQAAAAAAJAAAAQXhpc19Ib2xvEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABIb2xvOjgFAAAASG92ZXICCAAAAEhvbG86MC42CQAAAEN1bGxNb3ZlcwMB</BinaryString>
           </Properties>
           <Item class="Part" referent="7521">
             <Properties>
@@ -267319,7 +267392,7 @@ ESTÁ NA TV</string>
         <Item class="Model" referent="7525">
           <Properties>
             <string name="Name">Hologram</string>
-            <BinaryString name="AttributesSerialize">BwAAAAcAAABNb2RlbDNEAgoAAABIb2xvZ3JhbWEyCgAAAEFscGhhX0hvbG8GMzMzMzMz0z8LAAAAQWxwaGFfRmVpeGUGzczMzMzM5D8KAAAAUGl2b3RfSG9sbxEAAAAAAADQQAAAAAAJAAAAQXhpc19Ib2xvEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABIb2xvOjgFAAAASG92ZXICCAAAAEhvbG86MC42</BinaryString>
+            <BinaryString name="AttributesSerialize">CAAAAAcAAABNb2RlbDNEAgoAAABIb2xvZ3JhbWEyCgAAAEFscGhhX0hvbG8GMzMzMzMz0z8LAAAAQWxwaGFfRmVpeGUGzczMzMzM5D8KAAAAUGl2b3RfSG9sbxEAAAAAAADQQAAAAAAJAAAAQXhpc19Ib2xvEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABIb2xvOjgFAAAASG92ZXICCAAAAEhvbG86MC42CQAAAEN1bGxNb3ZlcwMB</BinaryString>
           </Properties>
           <Item class="Part" referent="7526">
             <Properties>
@@ -267394,7 +267467,7 @@ ESTÁ NA TV</string>
         <Item class="Model" referent="7530">
           <Properties>
             <string name="Name">Hologram</string>
-            <BinaryString name="AttributesSerialize">BwAAAAcAAABNb2RlbDNEAgoAAABIb2xvZ3JhbWEzCgAAAEFscGhhX0hvbG8GMzMzMzMz0z8LAAAAQWxwaGFfRmVpeGUGzczMzMzM5D8KAAAAUGl2b3RfSG9sbxEAAAAAAADQQAAAAAAJAAAAQXhpc19Ib2xvEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABIb2xvOjgFAAAASG92ZXICCAAAAEhvbG86MC42</BinaryString>
+            <BinaryString name="AttributesSerialize">CAAAAAcAAABNb2RlbDNEAgoAAABIb2xvZ3JhbWEzCgAAAEFscGhhX0hvbG8GMzMzMzMz0z8LAAAAQWxwaGFfRmVpeGUGzczMzMzM5D8KAAAAUGl2b3RfSG9sbxEAAAAAAADQQAAAAAAJAAAAQXhpc19Ib2xvEQAAAAAAAIA/AAAAAAQAAABTcGluAgYAAABIb2xvOjgFAAAASG92ZXICCAAAAEhvbG86MC42CQAAAEN1bGxNb3ZlcwMB</BinaryString>
           </Properties>
           <Item class="Part" referent="7531">
             <Properties>
@@ -267469,7 +267542,7 @@ ESTÁ NA TV</string>
         <Item class="Model" referent="7535">
           <Properties>
             <string name="Name">Searchlight</string>
-            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAggAAABIb2xvZm90ZQwAAABNb2RlbDNEU2NhbGUG2J+jY2FQ+z8MAAAAUGl2b3RfQ2FiZWNhEQAAAAAAAAAAAAAAAAsAAABBeGlzX0NhYmVjYREAAAAAAACAPwAAAAADAAAAU2t5BgAAAAAAgEHA</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAggAAABIb2xvZm90ZQwAAABNb2RlbDNEU2NhbGUG2J+jY2FQ+z8MAAAAUGl2b3RfQ2FiZWNhEQAAAAAAAAAAAAAAAAsAAABBeGlzX0NhYmVjYREAAAAAAACAPwAAAAADAAAAU2t5BgAAAAAAgEHACQAAAEN1bGxNb3ZlcwMB</BinaryString>
           </Properties>
           <Item class="Part" referent="7536">
             <Properties>
@@ -267564,7 +267637,7 @@ ESTÁ NA TV</string>
         <Item class="Model" referent="7542">
           <Properties>
             <string name="Name">Searchlight</string>
-            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAggAAABIb2xvZm90ZQwAAABNb2RlbDNEU2NhbGUGyxgT7sUYAUAMAAAAUGl2b3RfQ2FiZWNhEQAAAAAAAAAAAAAAAAsAAABBeGlzX0NhYmVjYREAAAAAAACAPwAAAAADAAAAU2t5BgAAAAAAgEFA</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAggAAABIb2xvZm90ZQwAAABNb2RlbDNEU2NhbGUGyxgT7sUYAUAMAAAAUGl2b3RfQ2FiZWNhEQAAAAAAAAAAAAAAAAsAAABBeGlzX0NhYmVjYREAAAAAAACAPwAAAAADAAAAU2t5BgAAAAAAgEFACQAAAEN1bGxNb3ZlcwMB</BinaryString>
           </Properties>
           <Item class="Part" referent="7543">
             <Properties>
@@ -267659,7 +267732,7 @@ ESTÁ NA TV</string>
         <Item class="Model" referent="7549">
           <Properties>
             <string name="Name">Searchlight</string>
-            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAggAAABIb2xvZm90ZQwAAABNb2RlbDNEU2NhbGUGe9pl1Vwx+T8MAAAAUGl2b3RfQ2FiZWNhEQAAAAAAAAAAAAAAAAsAAABBeGlzX0NhYmVjYREAAAAAAACAPwAAAAADAAAAU2t5BgAAAAAAACjA</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAggAAABIb2xvZm90ZQwAAABNb2RlbDNEU2NhbGUGe9pl1Vwx+T8MAAAAUGl2b3RfQ2FiZWNhEQAAAAAAAAAAAAAAAAsAAABBeGlzX0NhYmVjYREAAAAAAACAPwAAAAADAAAAU2t5BgAAAAAAACjACQAAAEN1bGxNb3ZlcwMB</BinaryString>
           </Properties>
           <Item class="Part" referent="7550">
             <Properties>
@@ -267754,7 +267827,7 @@ ESTÁ NA TV</string>
         <Item class="Model" referent="7556">
           <Properties>
             <string name="Name">Searchlight</string>
-            <BinaryString name="AttributesSerialize">BQAAAAcAAABNb2RlbDNEAggAAABIb2xvZm90ZQwAAABNb2RlbDNEU2NhbGUGeIG3FiUI+T8MAAAAUGl2b3RfQ2FiZWNhEQAAAAAAAAAAAAAAAAsAAABBeGlzX0NhYmVjYREAAAAAAACAPwAAAAADAAAAU2t5BgAAAAAAAChA</BinaryString>
+            <BinaryString name="AttributesSerialize">BgAAAAcAAABNb2RlbDNEAggAAABIb2xvZm90ZQwAAABNb2RlbDNEU2NhbGUGeIG3FiUI+T8MAAAAUGl2b3RfQ2FiZWNhEQAAAAAAAAAAAAAAAAsAAABBeGlzX0NhYmVjYREAAAAAAACAPwAAAAADAAAAU2t5BgAAAAAAAChACQAAAEN1bGxNb3ZlcwMB</BinaryString>
           </Properties>
           <Item class="Part" referent="7557">
             <Properties>
@@ -285382,7 +285455,7 @@ SEM TAXA</string>
         <Item class="Model" referent="8815">
           <Properties>
             <string name="Name">TorreAlta</string>
-            <BinaryString name="AttributesSerialize">AQAAAAcAAABNb2RlbDNEAg0AAABUb3JyZVRpcm9sZXNh</BinaryString>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAg0AAABUb3JyZVRpcm9sZXNhCAAAAEN1bGxTaXplBgAAAAAAAFlA</BinaryString>
           </Properties>
           <Item class="Part" referent="8816">
             <Properties>
@@ -285715,7 +285788,7 @@ SEM TAXA</string>
         <Item class="Model" referent="8838">
           <Properties>
             <string name="Name">TorreBaixa</string>
-            <BinaryString name="AttributesSerialize">AQAAAAcAAABNb2RlbDNEAhIAAABUb3JyZVRpcm9sZXNhQmFpeGE=</BinaryString>
+            <BinaryString name="AttributesSerialize">AgAAAAcAAABNb2RlbDNEAhIAAABUb3JyZVRpcm9sZXNhQmFpeGEIAAAAQ3VsbFNpemUGAAAAAAAAWUA=</BinaryString>
           </Properties>
           <Item class="Part" referent="8839">
             <Properties>

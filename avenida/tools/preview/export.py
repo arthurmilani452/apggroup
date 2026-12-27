@@ -103,6 +103,7 @@ import xml.etree.ElementTree as ET
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 SHOP_FOLDERS = ("Shops", "SmallShops")  # as pastas das lojas de roubar: as grandes e as lojinhas
+SHOP_ROOTS = (*SHOP_FOLDERS, "BigHeists")  # e as dos golpes grandes (o Banco e o Museu)
 PART_CLASSES = {"Part": None, "SpawnLocation": None, "Seat": None, "WedgePart": 3, "CornerWedgePart": 4, "TrussPart": None}
 MATERIAL_NAMES = {
     256: "Plastic", 272: "SmoothPlastic", 288: "Neon", 512: "Wood", 528: "WoodPlanks", 784: "Marble", 800: "Slate",
@@ -206,10 +207,13 @@ class Exporter:
         self.parts, self.lights, self.texts = [], [], []
         self.glows = []
         self.swaps = []
+        self.loose = {}  # {índice em parts: o caminho da loja} das peças em blocos de uma loja que ficam fora das âncoras
         self.checker = []
         self.textures, self.images = [], {}  # images: {url: nome} do Shared/AssetIds embutido no lugar
         self.pictures, self.pools = [], []
         self.model = None  # caminho do Model de âncora em que o walk está
+        self.swap = None  # a troca dessa âncora (o caminho se repete: há várias placas com o mesmo nome na mesma pasta)
+        self.tags = 0  # quantas trocas já têm letreiro ou figura: o número (tag) que liga um ao outro
         self.door_angle = None  # Config.ShopDoors.Angle (graus), do Config embutido: as folhas da porta das lojas
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
         self.closed = {}  # parte D, Task 1: a placa FECHADA de cada loja, acesa (só com render.mjs --fechada)
@@ -239,6 +243,8 @@ class Exporter:
         if transparency < 0.999:
             if path[-1] == "Roof" and path[1] in ("Shops", "SmallShops"):
                 self.roofs[len(self.parts)] = path[2]
+            if not self.model and len(path) > 3 and path[1] in SHOP_ROOTS:  # some junto com a fachada (--grafico)
+                self.loose[len(self.parts)] = "/".join(path[:3])
             if attributes(props).get("NightGlow") is True:
                 self.glows.append(len(self.parts))
             self.parts.append([shape, *[round(v, 3) for v in p], *[round(v, 5) for v in r], *[round(v, 3) for v in size],
@@ -316,8 +322,8 @@ class Exporter:
     def closed_sign(self, item, props, here):
         """A placa FECHADA de uma loja (Workspace/Shops/<Id>/FechadoSign): vai para closed[<Id>] como o servidor a acende (a
         peça visível, a SurfaceGui e a luz ligadas), fora das listas da foto."""
-        saved = self.parts, self.texts, self.lights
-        self.parts, self.texts, self.lights = [], [], []
+        saved = self.parts, self.texts, self.lights, self.loose
+        self.parts, self.texts, self.lights, self.loose = [], [], [], {}
         try:
             frame = self.part(item, {k: v for k, v in props.items() if k != "Transparency"}, here)
             for child in item.findall("Item"):
@@ -330,19 +336,21 @@ class Exporter:
                                         num(cp.get("Brightness"), 1)])
             self.closed[here[-2]] = dict(parts=self.parts, texts=self.texts, lights=self.lights)
         finally:
-            self.parts, self.texts, self.lights = saved
+            self.parts, self.texts, self.lights, self.loose = saved
 
     def swap_model(self, item, here):
         """Âncora de troca: anota name/pos/yaw/scale a partir da peça Anchor e anda nos filhos com self.model marcado."""
         attrs = attributes(props_of(item))
         ghost = next((c for c in item.findall("Item") if c.get("class") in PART_CLASSES and name_of(c) == "Anchor"), None)
         outer, self.model = self.model, "/".join(here)  # uma âncora pode ficar dentro de outra (o vendedor do Ferro-Velho): cada uma troca por si
+        around, self.swap = self.swap, None
         if ghost is not None:
             p, r = cframe(props_of(ghost)["CFrame"])
             self.swaps.append(dict(name=attrs["Model3D"], model=self.model, pos=[round(v, 3) for v in p],
                                    yaw=round(math.degrees(math.atan2(r[2], r[8])), 3), scale=attrs.get("Model3DScale", 1),
                                    colors={k[6:]: f"{v:06X}" for k, v in attrs.items() if k.startswith("Color_") and isinstance(v, int)},
                                    alphas={k[6:]: v for k, v in attrs.items() if k.startswith("Alpha_") and isinstance(v, float)}))
+            self.swap = self.swaps[-1]
             door = self.door_leaf(here, p, r)
             if door:
                 self.swaps[-1]["door"] = door
@@ -358,6 +366,8 @@ class Exporter:
                 self.swaps[-1]["stays"] = True
             if isinstance(attrs.get("CullAt"), (int, float)):  # de dentro de uma loja ou de um vagão: até onde aparece
                 self.swaps[-1]["near"] = attrs["CullAt"]
+            if isinstance(attrs.get("CullSize"), (int, float)):  # conta como se fosse deste tamanho (as torres da tirolesa)
+                self.swaps[-1]["big"] = attrs["CullSize"]
             if isinstance(attrs.get("Traffic"), (int, float)):  # o semáforo (Task 32): a fase
                 self.swaps[-1]["traffic"] = int(attrs["Traffic"])
             if abs(r[3]) > 1e-6:  # inclinada em volta do Z do modelo (CFrame.Angles(0, yaw, tilt): R10 = sen(tilt))
@@ -366,7 +376,7 @@ class Exporter:
             for child in item.findall("Item"):
                 self.walk(child, here)
         finally:
-            self.model = outer
+            self.model, self.swap = outer, around
 
     def door_leaf(self, here, p, r):
         """Folha da porta da frente de uma loja (Workspace/Shops/<Id>/FrontDoor/Leaf<n>, Task 19): {shop, turn}, com turn o
@@ -508,10 +518,18 @@ class Exporter:
         elif cls == "SurfaceGui" and frame is not None:
             only_block = self.model and attributes(props).get("BlockOnly") is True  # a troca pelo modelo tira (Swaps.Apply)
             shine = attributes(props).get("Shine") is True
+            seen = len(self.texts), len(self.pictures)
             if not only_block and (props.get("Enabled") is None or props["Enabled"].text != "false"):  # desligada não aparece (como no Roblox)
                 self.gui(item, frame, pool=shine, shine=shine)
             elif attributes(props).get("NightPool") is True:
                 self.gui(item, frame, pool=True)
+            rows = self.texts[seen[0]:] + self.pictures[seen[1]:]
+            shop = "/".join(here[:3]) if len(here) > 3 and here[1] in SHOP_ROOTS else None
+            if rows and self.swap is not None and "tag" not in self.swap:
+                self.tags += 1
+                self.swap["tag"] = self.tags
+            for row in rows:  # some com o modelo, ou com a loja (--grafico)
+                row.update({"of": self.swap["tag"]} if self.swap is not None else {}, **({"shop": shop} if shop else {}))
             return
         elif cls == "Texture" and frame is not None:
             self.texture(item, frame)
@@ -800,9 +818,12 @@ def empty_plaza(data, stage):
     statue = {s["model"] for s in data["swaps"] if s["name"] == "EstatuaMascote"}
     data["swaps"] = [s for s in data["swaps"] if s["model"] not in statue]
     keep = [k for k, p in enumerate(data["parts"]) if not (len(p) > 20 and p[20] in statue)]
-    moved = {old: new for new, old in enumerate(keep)}  # os glows apontam para o número da peça
+    moved = {old: new for new, old in enumerate(keep)}  # os glows, as peças soltas das lojas e as do caixa apontam para o número da peça
     data["parts"] = [data["parts"][k] for k in keep]
     data["glows"] = [moved[k] for k in data["glows"] if k in moved]
+    data["loose"] = {moved[k]: shop for k, shop in data["loose"].items() if k in moved}
+    for rob in data["robbery"]["shops"].values():
+        rob["hide"] = [moved[k] for k in rob["hide"] if k in moved]
     for s in data["swaps"]:
         if s["name"] == "Chafariz":
             s.update(name=stage, alphas={}, colors={})
@@ -853,7 +874,7 @@ def export(place, out_path, bases=True, xmas=False, month=None):
                 terrain=ground, swaps=ex.swaps, glows=ex.glows, checker=ex.checker, textures=ex.textures, bases=built["plots"] if built else None,
                 pictures=ex.pictures, pools=ex.pools, life=ex.life, pedestrians=pedestrians(place), weather=weather(root),
                 critters=critters(place), closed=ex.closed, alarms=dict(shops=ex.alarms, siren=siren_config(root)),
-                sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)), cull=cull_config(root))
+                sirens=ex.sirens, posts=ex.posts, robbery=dict(shops=ex.robbery, config=robbery_config(root)), cull=cull_config(root), loose=ex.loose)
     if xmas:
         dress(data, natal(root, data["swaps"]), ex.roofs)
     if month:

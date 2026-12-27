@@ -13,6 +13,11 @@
 	  • o que some é o clone Model3D (o modelo do Blender que o Swaps põe na âncora) de cada âncora que o Shared/CullRules aceita
 	    (Cullable: as com peça que se mexe, Pivot_<Rótulo>, ficam sempre), com a folga CullMargin para não piscar na borda. O clone vai
 	    para Parent = nil e volta para a mesma âncora (a mesma peça, com o que o servidor mudar nela enquanto isso);
+	  • quem some leva o que é dele, para não sobrar nada solto no ar: os letreiros (SurfaceGui) da âncora e, quando é a fachada de uma loja
+	    (FRONTS), o resto da loja que não tem corte próprio: as peças em blocos e o que se mexe nela (os itens da vitrine, o letreiro do telhado).
+	    Isso só se apaga desta tela (LocalTransparencyModifier e SurfaceGui.MaxDistance), sem sair do mapa: quem anima a peça não nota. Enquanto
+	    dura, a loja tem o atributo Folded (só nesta tela): quem também esconde peça dela (a máscara do Museu, a montanha do Banco) espera
+	    e pinta de novo quando ele sai;
 	  • a colisão nunca muda: a Hitbox e as peças em blocos ficam onde estão, nada é escrito no servidor e nada sai da tela de
 	    outro jogador;
 	  • LowGfx desligado: o que ele escondia volta na hora;
@@ -47,20 +52,28 @@ local L = Config.LowGfx
 local D = Config.Details
 local player = Players.LocalPlayer
 
+local SHOPS = { Shops = true, SmallShops = true, BigHeists = true } -- as pastas das lojas no Workspace
+local FRONTS = { Shell = true, Fachada = true } -- a âncora do prédio de cada loja
+local OUT = 0.5 -- o MaxDistance de um letreiro apagado (0 seria sem limite)
+
+type Rest = { parts: { [BasePart]: number }, guis: { [SurfaceGui]: number } } -- o que foi apagado, e como estava
 type Entry = {
 	anchor: Model,
 	x: number,
 	z: number,
 	size: number?, -- o maior lado do modelo (studs); nil até o modelo aparecer
 	at: number?, -- o CullAt da âncora: o que é de dentro só aparece a até aqui
+	far: number, -- o CullSize da âncora: conta como se o modelo fosse deste tamanho (a torre que se vê de longe), ou 0
+	shop: Instance?, -- a loja inteira, se esta âncora é a fachada dela
 	hidden: boolean,
 	clone: Instance?, -- o clone fora do mapa (Parent = nil) enquanto escondida
+	rest: Rest?, -- o que ela apagou junto
 	shells: { BasePart }?, -- a casca quase invisível (achada uma vez, depois da troca)
 	shellsOff: boolean,
 }
 
 local entries: { Entry } = {}
-local known: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local known: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- as âncoras já vistas: true = tem corte próprio
 local started = false
 local broken = false
 local low = false
@@ -81,26 +94,31 @@ local function consider(inst: Instance)
 		end
 		return
 	end
-	if known[inst] or not inst:IsA("Model") or type(inst:GetAttribute("Model3D")) ~= "string" then
+	if known[inst] ~= nil or not inst:IsA("Model") or type(inst:GetAttribute("Model3D")) ~= "string" then
 		return
 	end
 	local ghost = inst:FindFirstChild("Anchor")
 	if not (ghost and ghost:IsA("BasePart")) then
 		return -- entra quando a Anchor chegar
 	end
-	known[inst] = true
-	if not CullRules.Cullable(inst:GetAttributes()) then
+	known[inst] = CullRules.Cullable(inst:GetAttributes())
+	if not known[inst] then
 		return
 	end
-	local p = ghost.Position
+	local p, far = ghost.Position, inst:GetAttribute("CullSize")
+	local shop = if FRONTS[inst.Name] then inst.Parent else nil
+	local folder = shop and shop.Parent
 	table.insert(entries, {
 		anchor = inst :: Model,
 		x = p.X,
 		z = p.Z,
 		size = nil,
 		at = inst:GetAttribute("CullAt") :: any,
+		far = if type(far) == "number" and far > 0 then far else 0,
+		shop = if folder and SHOPS[folder.Name] and folder.Parent == Workspace then shop else nil,
 		hidden = false,
 		clone = nil,
+		rest = nil,
 		shells = nil,
 		shellsOff = false,
 	})
@@ -135,19 +153,64 @@ local function setShells(e: Entry, off: boolean)
 	e.shellsOff = off
 end
 
+-- apaga desta tela os letreiros de inst e, com `blocks`, as peças também; a âncora que tem corte próprio cuida do que é dela
+local function dim(inst: Instance, rest: Rest, blocks: boolean)
+	for _, child in inst:GetChildren() do
+		if known[child] then
+			continue
+		elseif child:IsA("SurfaceGui") then
+			rest.guis[child] = child.MaxDistance
+			child.MaxDistance = OUT
+		elseif blocks and child:IsA("BasePart") and child.LocalTransparencyModifier < 1 then
+			rest.parts[child] = child.LocalTransparencyModifier
+			child.LocalTransparencyModifier = 1
+		end
+		dim(child, rest, blocks)
+	end
+end
+
+-- volta tudo como estava (o que outro script mexeu no meio do caminho fica como ele deixou)
+local function undim(rest: Rest)
+	for part, was in rest.parts do
+		if part.LocalTransparencyModifier == 1 then
+			part.LocalTransparencyModifier = was
+		end
+	end
+	for gui, was in rest.guis do
+		if gui.MaxDistance == OUT then
+			gui.MaxDistance = was
+		end
+	end
+end
+
 local function hide(e: Entry)
 	local clone = e.anchor:FindFirstChild("Model3D")
 	if clone then
 		e.clone = clone
 		clone.Parent = nil
+		if not e.rest then
+			local rest: Rest = { parts = {}, guis = {} }
+			e.rest = rest
+			dim(e.anchor, rest, false)
+			if e.shop then
+				dim(e.shop, rest, true)
+				e.shop:SetAttribute("Folded", true)
+			end
+		end
 	end
 	e.hidden = true
 end
 
 local function show(e: Entry)
-	local clone = e.clone
-	e.clone = nil
+	local clone, rest = e.clone, e.rest
+	e.clone, e.rest = nil, nil
 	e.hidden = false
+	if rest then
+		undim(rest)
+		if e.shop then
+			e.shop:SetAttribute("Folded", nil)
+		end
+	end
 	if clone then
 		-- a âncora destruída trava o Parent: o pcall segura e o clone vai embora com ela
 		pcall(function()
@@ -162,7 +225,7 @@ local function visit(e: Entry, eye: Vector3)
 		local clone = e.clone or anchor:FindFirstChild("Model3D")
 		if clone and clone:IsA("Model") then
 			local s = clone:GetExtentsSize()
-			e.size = math.max(s.X, s.Y, s.Z)
+			e.size = math.max(s.X, s.Y, s.Z, e.far)
 		end
 	end
 	setShells(e, low)

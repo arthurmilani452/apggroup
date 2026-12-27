@@ -5,9 +5,12 @@
 	                                       que se mexe (Pivot_<Rótulo>: a roda-gigante, o relógio, o semáforo, a lona do
 	                                       trampolim, os itens das vitrines...). Essas ficam sempre: a Vida no mapa e o FX guardam
 	                                       o pivô parado delas. Só com o atributo CullMoves a que se mexe também some: quem a anima
-	                                       guarda as peças, e acha de novo as que voltarem (o Barão Toucinho, CodePig).
+	                                       guarda as peças, e acha de novo as que voltarem (o Barão Toucinho, CodePig; o
+	                                       holograma e o holofote no telhado de um prédio, que sem ele ficariam no ar).
 	  • Range(size, cfg)                -> até onde a âncora aparece: cfg.ModelCullRange, ou cfg.SizeFactor vezes o tamanho do
 	                                       modelo (o maior lado, em studs; nil se o modelo ainda não chegou), o que for maior.
+	                                       O atributo CullSize da âncora faz as vezes do tamanho, se for maior que ele: as torres
+	                                       da tirolesa, que seguram um cabo de 220 studs (o cabo nunca some).
 	  • Rule(size, low, at, crowd)      -> com que números esta âncora some agora: o miúdo (até Config.Details.Size), sempre os do
 	                                       Config.Details; o resto, os do Config.LowGfx com gráficos baixos, e nil (nunca some)
 	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo. `at` = o atributo

@@ -196,6 +196,10 @@ local relicHidden = false
 local relicUntil = 0
 
 local function paintRelic(anchor: Instance)
+	local museum = anchor.Parent
+	if museum and museum:GetAttribute("Folded") == true then
+		return -- o Museu inteiro está apagado de longe (ModelCull): pinta quando ele voltar
+	end
 	for _, d in anchor:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.LocalTransparencyModifier = if relicHidden then 1 else 0
@@ -250,6 +254,9 @@ function MuseumGame.Start()
 		if d:IsA("BasePart") then
 			d.LocalTransparencyModifier = if relicHidden then 1 else 0
 		end
+	end)
+	museum:GetAttributeChangedSignal("Folded"):Connect(function()
+		paintRelic(anchor)
 	end)
 	remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		local list = type(snapshot) == "table" and snapshot.Cooldowns

@@ -741,19 +741,30 @@ async function placeSwaps(swaps, made = []) {
 
 // --grafico: as contas do CullRules (Rule e Range) para cada modelo do mapa, da câmera desta foto
 const standing = [];
+const tied = []; // [o desenho, a tag da troca e o caminho da loja que o levam junto quando somem]
+const shopOf = (path) => (/^Workspace\/(Shops|SmallShops|BigHeists)\//.test(path) ? path.split('/').slice(0, 3).join('/') : null);
 function cullFrom(eye) {
 	if (GRAPHICS === null) return;
 	const { details: D } = DATA.cull;
 	const low = GRAPHICS === 'normal' ? null : DATA.cull[GRAPHICS];
+	const gone = new Set();
 	let off = 0;
 	for (const inst of standing) {
 		const s = inst.userData.swap, box = MODEL_BOXES[s.name].size;
-		const size = Math.max(...box.map((v, i) => v * (Array.isArray(s.scale) ? s.scale[i] : s.scale)));
+		const size = Math.max(s.big || 0, ...box.map((v, i) => v * (Array.isArray(s.scale) ? s.scale[i] : s.scale)));
 		const cfg = s.near ? { ModelCullRange: s.near, SizeFactor: 0 } : size <= D.Size ? D : low;
 		const far = s.stays || !cfg ? Infinity : Math.max(cfg.ModelCullRange, size * cfg.SizeFactor);
 		inst.visible = Math.hypot(s.pos[0] - eye.x, s.pos[2] - eye.z) <= far;
-		if (!inst.visible) off++;
+		if (inst.visible) continue;
+		off++;
+		if (s.tag) gone.add(s.tag);
+		if (/\/(Shell|Fachada)$/.test(s.model) && shopOf(s.model)) gone.add(shopOf(s.model)); // a fachada leva a loja
 	}
+	for (const inst of standing) {
+		const s = inst.userData.swap;
+		if (s.stays && inst.visible && gone.has(shopOf(s.model))) (inst.visible = false), off++;
+	}
+	for (const [mesh, of, shop] of tied) mesh.visible = !gone.has(of) && !gone.has(shop);
 	console.log(`${GRAPHICS}: ${standing.length - off} modelos na tela, ${off} longe demais`);
 }
 
@@ -843,6 +854,7 @@ async function pictureLayer(list) {
 		plane.quaternion.setFromRotationMatrix(basis.makeBasis(u, v, new THREE.Vector3().crossVectors(u, v)));
 		plane.position.set(...f.c);
 		plane.renderOrder = 2;
+		if (f.of || f.shop) tied.push([plane, f.of, f.shop]);
 		scene.add(plane);
 	}
 }
@@ -1557,14 +1569,14 @@ async function load() {
 		}
 		const [shape, , , , , , , , , , , , , , , , , mat, tr, cast] = p;
 		const t = Math.round(tr * 20) / 20;
-		const key = `${shape}|${mat}|${t}|${cast}`;
+		const key = `${shape}|${mat}|${t}|${cast}|${(GRAPHICS !== null && (DATA.loose || {})[index]) || ''}`;
 		if (!groups.has(key)) groups.set(key, []);
 		groups.get(key).push(p);
 	}
 	const m4 = new THREE.Matrix4();
 	const col = new THREE.Color();
 	for (const [key, list] of groups) {
-		const [shape, mat, t, cast] = key.split('|');
+		const [shape, mat, t, cast, shop] = key.split('|');
 		const im = new THREE.InstancedMesh(GEO[shape], material(mat, Number(t)), list.length);
 		list.forEach((p, i) => {
 			const [, x, y, z, r0, r1, r2, r3, r4, r5, r6, r7, r8] = p;
@@ -1579,6 +1591,7 @@ async function load() {
 		im.receiveShadow = mat !== 'Neon';
 		im.computeBoundingSphere();
 		if (Number(t) > 0) im.renderOrder = 1;
+		if (shop) tied.push([im, null, shop]);
 		scene.add(im);
 	}
 	if (DATA.texts.some((t) => t.hand)) {
@@ -1588,7 +1601,12 @@ async function load() {
 	}
 	await loadFaces(DATA.texts);
 	await loadPictures(DATA.texts);
-	for (const t of DATA.texts) if (t.text || t.img || t.bg !== undefined) scene.add(textMesh(t));
+	for (const t of DATA.texts) {
+		if (!(t.text || t.img || t.bg !== undefined)) continue;
+		const mesh = textMesh(t);
+		if (t.of || t.shop) tied.push([mesh, t.of, t.shop]);
+		scene.add(mesh);
+	}
 	if (DATA.terrain) for (const mesh of terrainMeshes(DATA.terrain)) scene.add(mesh);
 	await loadSkyTextures();
 	await checkerLayer(DATA.checker || []);

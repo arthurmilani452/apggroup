@@ -131,7 +131,7 @@ end
 -- a montanha do fundo: as camadas que já foram somem só nesta tela
 local function shrink(b: any, count: number)
 	local model = layers ~= count and b.Model:FindFirstChild("Mountain")
-	if not model then
+	if not model or b.Model:GetAttribute("Folded") == true then -- (o Banco apagado de longe, ModelCull: pinta quando ele voltar)
 		return
 	end
 	local fewer = layers ~= nil and count < (layers :: number)

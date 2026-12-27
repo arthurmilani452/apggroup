@@ -66,6 +66,10 @@ ROOF_HIT = 0.6  # a grossura das Hitboxes das águas (para baixo da face de cima
 LADDER_COUNT = {"House": 2, "NeonTower": 2}
 MIN_CLEAR = 40.0  # studs livres entre a tirolesa (as pontas e o cabo) ou uma escada e qualquer base ou loja
 
+# com gráficos leves as torres contam como se tivessem este tamanho (o atributo CullSize, Shared/CullRules): o cabo entre elas nunca some, e de longe
+# ele ficaria preso no ar
+CULL_SIZE = 100.0
+
 MODELS = {
     "TorreTirolesa": dict(tris=4000),
     "TorreTirolesaBaixa": dict(tris=1500),
