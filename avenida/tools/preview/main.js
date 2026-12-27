@@ -632,6 +632,13 @@ function dye(inst, s) {
 			o.material = modelMaterial(hex, m ? m[2] || 'Plastic' : 'Plastic');
 		});
 	}
+	// a cor que está no nome da peça, trocada por outra (só nos filmes: o cardume, Config.CritterLook.Peixe.Paint)
+	for (const [tone, hex] of Object.entries(s.tones || {})) {
+		inst.traverse((o) => {
+			const m = o.isMesh && FBX_NAME.exec(o.name);
+			if (m && m[1] === tone) o.material = modelMaterial(hex, m[2] || 'Plastic');
+		});
+	}
 	// Alpha_<Rótulo> da âncora: as malhas <Rótulo>_... ficam com essa transparência (o vidro dos interiores, como o Swaps)
 	for (const [label, alpha] of Object.entries(s.alphas || {})) {
 		inst.traverse((o) => {

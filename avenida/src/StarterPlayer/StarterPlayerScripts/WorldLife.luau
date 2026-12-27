@@ -29,8 +29,10 @@
 	  • Fountain (o chafariz da praça): cada Attachment Jato da Anchor (o gerador põe: Style, Reach, Rise, Drop) vira o arco de
 	             água (WorldLifeRules.Jet): as gotas (ParticleEmitter) e, nos estilos com Beam, o fio d'água (Beam na mesma
 	             parábola, a textura correndo);
-	  • Gulls    (uma peça fantasma em cima do mar, quantas): as gaivotas (peças simples, na pasta WorldLife) voam em círculo,
-	             sobem e descem, inclinam na curva e batem as asas de vez em quando;
+	  • Gulls    (uma peça fantasma em cima do mar, quantas): as gaivotas (na pasta WorldLife) voam em círculo, sobem e descem,
+	             inclinam na curva e batem as asas de vez em quando. Com o modelo de juntas (Config.CritterLook.Gaivota) no
+	             Models3D, as asas dobram no pulso, a cabeça olha em volta e uma em cada OneIn leva um chinelo no bico; sem ele,
+	             são as de peças simples;
 	  • Print    (a máquina de dinheiro das bases, Task 27: "Nota:1.2"): a peça <rótulo> sai pelo eixo dela a cada tantos
 	             segundos e brilhos verdes voam dela.
 	  As peças que se mexem são os Models <rótulo> que o Swaps monta no clone Model3D (Pivot_/Axis_ da âncora; o UpVector do
@@ -45,7 +47,9 @@
 	             sorteado, espirrando água ao sair e ao entrar;
 	  • Dolphin  (igual, longe da areia): o golfinho (o clone do Golfinho) salta a cada 30 a 60 s.
 	  Os clones são feitos uma vez (no máximo School peixes ou um golfinho por peça fantasma) e reaproveitados em todo salto;
-	  sem o modelo no Models3D, ninguém salta (tenta de novo a cada Retry s).
+	  sem o modelo no Models3D, ninguém salta (tenta de novo a cada Retry s). Se o modelo de juntas (Config.CritterLook) já
+	  chegou, é ele que salta: o corpo dobra no arco, as nadadeiras e a cauda batem e, de vez em quando, o golfinho dá uma
+	  cambalhota. As juntas só andam perto e na frente da câmera (lively); o arco, os tempos e as cores são os mesmos.
 	Task 32 (rua com mais detalhe) põe:
 	  • Traffic  (a âncora do Semaforo, a fase: 0 ou 1): das lâmpadas Vermelho, Amarelo e Verde (os Models que o Swaps junta no
 	             clone; sem o modelo, as peças em blocos com esses nomes) só fica acesa a da vez (WorldLifeRules.TrafficLamp no
@@ -88,6 +92,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local DayCycle = require(Shared:WaitForChild("DayCycle"))
 local R = require(Shared:WaitForChild("WorldLifeRules"))
+local CM = require(Shared:WaitForChild("CritterMoves"))
+local CritterRig = require(Shared:WaitForChild("CritterRig"))
 
 local WorldLife = {}
 
@@ -109,6 +115,7 @@ local seen: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local counts: { [string]: number } = {}
 local low = false
 local calm = false -- menos movimento (os Ajustes ou o aparelho): o que gira, balança ou pisca fica parado
+local view: CFrame? = nil -- a câmera neste quadro
 local localFolder: Folder? = nil
 
 local function rgb(c: { number }): Color3
@@ -305,6 +312,140 @@ local function placeGull(g: Gull, body: CFrame, wing: number, tip: number)
 	end
 end
 
+-- Os bichos de juntas daqui (a gaivota, e os do mar mais embaixo): o modelo do Config.CritterLook, o esqueleto (CritterRig) e as poses (CritterMoves).
+-- Com rig: as peças, a junta de cada uma, o lugar dela na junta (near) e no bicho parado (still) e onde ela vai ficar (frames). Sem rig é o modelo de hoje
+type Puppet = {
+	model: Model, rig: CritterRig.Rig?, parts: { BasePart }, joint: { number }, near: { CFrame }, still: { CFrame }, frames: { CFrame },
+}
+
+local LOOK = Config.CritterLook
+local FADE = 15 -- studs: chegando no limite de longe, as juntas vão parando (nada de tranco)
+
+local function modelNamed(name: string): Model?
+	local models = ReplicatedStorage:FindFirstChild("Models3D")
+	local found = models and models:FindFirstChild(name)
+	return if found and found:IsA("Model") then found else nil
+end
+
+-- a cópia de um modelo para a tela: a origem na peça Pivot (o meio do corpo), nada colide, toca, entra em consulta nem faz sombra
+local function seaClone(template: Model): Model
+	local m = template:Clone()
+	local pivot = m:FindFirstChild("Pivot", true)
+	if pivot and pivot:IsA("BasePart") then
+		m.WorldPivot = pivot.CFrame
+		pivot:Destroy()
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+			d.CastShadow = false
+		end
+	end
+	return m
+end
+
+-- o quanto as juntas de quem está em `at` aparecem: 1 perto da câmera, indo a 0 até o limite dele (Near da ficha, ou o de todos); 0 atrás dela, com
+-- "gráficos baixos" e com menos movimento
+local function lively(look: any, at: Vector3): number
+	if low or calm or view == nil then
+		return 0
+	end
+	local way = at - view.Position
+	if way:Dot(view.LookVector) < -8 then
+		return 0
+	end
+	return math.clamp(((look.Near or LOOK.Near) - way.Magnitude) / FADE, 0, 1)
+end
+
+-- a pose de agora do esqueleto vira a de parado
+local function settle(b: Puppet)
+	local rig = b.rig
+	if rig then
+		CritterRig.Solve(rig, CFrame.new())
+		for i, j in b.joint do
+			b.still[i] = if j == 0 then b.near[i] else rig.frames[j] * b.near[i]
+		end
+	end
+end
+
+-- monta o bicho de juntas `kind` do modelo dele, k vezes o tamanho; without = o rótulo de uma peça que este não tem
+local function puppet(kind: string, source: Model, k: number, without: string?): Puppet
+	local m = seaClone(source)
+	m.Name = kind
+	if k ~= 1 then
+		m:ScaleTo(m:GetScale() * k)
+	end
+	local rig = CritterRig.New(LOOK[kind], Vector3.one * k)
+	local b: Puppet = { model = m, rig = rig, parts = {}, joint = {}, near = {}, still = {}, frames = {} }
+	local origin = m.WorldPivot
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			local j = CritterRig.Joint(rig, d.Name)
+			if without and rig.names[j] == without then
+				d:Destroy()
+			else
+				table.insert(b.parts, d)
+				table.insert(b.joint, j)
+				table.insert(b.near, CritterRig.Near(rig, j, origin:ToObjectSpace(d.CFrame)))
+			end
+		end
+	end
+	settle(b)
+	return b
+end
+
+-- o modelo de hoje, sem juntas
+local function plain(source: Model): Puppet
+	return { model = seaClone(source), parts = {}, joint = {}, near = {}, still = {}, frames = {} }
+end
+
+-- põe o bicho em cf, na pose de agora do esqueleto (posed) ou parado
+local function placePuppet(b: Puppet, cf: CFrame, posed: boolean)
+	local rig = b.rig
+	if not rig then
+		b.model:PivotTo(cf)
+		return
+	end
+	if posed then
+		CritterRig.Solve(rig, cf)
+		for i, j in b.joint do
+			b.frames[i] = (if j == 0 then cf else rig.frames[j]) * b.near[i]
+		end
+	else
+		for i, place in b.still do
+			b.frames[i] = cf * place
+		end
+	end
+	Workspace:BulkMoveTo(b.parts, b.frames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- a gaivota de juntas número n: parada é planando, e uma em cada OneIn leva o que roubou no bico
+local function gullPuppet(source: Model, n: number): Puppet
+	local look = LOOK.Gaivota
+	local b = puppet("Gaivota", source, W.Gulls.Size, if n % look.OneIn == 1 then nil else look.Extra)
+	if b.rig then
+		CM.Pose("Gaivota", "Flap", 0, 0, b.rig.pose)
+		settle(b)
+	end
+	return b
+end
+
+-- o voo dela no instante t: perto, bate e plana (a mesma batida da de peças), olhando em volta; longe, plana parada
+local function flyGull(b: Puppet, cf: CFrame, t: number, plan: any)
+	local much = lively(LOOK.Gaivota, cf.Position)
+	if b.rig and much > 0 then
+		local beats, open = R.GullBeat(t, plan)
+		CM.Pose("Gaivota", "Flap", beats, open * much, b.rig.pose)
+		CM.Pose("Gaivota", "Glide", t + 7 * plan.phase, if plan.w > 0 then much else -much, b.rig.pose)
+	end
+	placePuppet(b, cf, much > 0)
+end
+
 -- o Attachment no ponto p com o eixo X (o Axis, por onde o Beam curva e o ParticleEmitter Right solta) na direção dir, dentro
 -- de `holder` (uma peça)
 local function axisAttachment(holder: BasePart, name: string, p: Vector3, dir: Vector3, side: Vector3): Attachment
@@ -461,34 +602,14 @@ end
 
 local sea = Random.new() -- o sorteio dos saltos (só da tela)
 
--- o clone de um bicho do mar (o Peixe ou o Golfinho do Models3D): a origem na peça Pivot (o meio do corpo), nada colide,
--- toca, entra em consulta nem faz sombra
-local function seaClone(template: Model): Model
-	local m = template:Clone()
-	local pivot = m:FindFirstChild("Pivot", true)
-	if pivot and pivot:IsA("BasePart") then
-		m.WorldPivot = pivot.CFrame
-		pivot:Destroy()
-	end
-	for _, d in m:GetDescendants() do
-		if d:IsA("LuaSourceContainer") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanTouch = false
-			d.CanQuery = false
-			d.CastShadow = false
-		end
-	end
-	return m
-end
+-- o que o cardume pinta no modelo de hoje, e o quanto cada peça escurece (o de juntas diz as dele em Paint, pela cor que está no nome da peça)
+local PAINT = { Corpo = 0, Barbatana = 0.18 }
 
--- pinta as peças <rótulo>_ do clone (o corpo e as nadadeiras de cada peixe)
-local function paint(m: Model, label: string, color: Color3)
-	local prefix = label .. "_"
+-- pinta as peças <tag>_... ou ..._<tag> do clone (o corpo e as nadadeiras de cada peixe)
+local function paint(m: Model, tag: string, color: Color3)
+	local prefix, suffix = tag .. "_", "_" .. tag
 	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then
+		if d:IsA("BasePart") and (string.sub(d.Name, 1, #prefix) == prefix or string.sub(d.Name, -#suffix) == suffix) then
 			d.Color = color
 		end
 	end
@@ -540,27 +661,36 @@ local function hideLeap(e: Entry)
 	e.jump = nil
 	e.next = nil
 	for _, c in e.pool do
-		c.Parent = nil
+		c.model.Parent = nil
 	end
 end
 
 -- começa um salto: o ponto, o rumo e quantos (o cardume); os clones que faltam são feitos aqui, no máximo School (ou um) por
--- entrada; sem o modelo no Models3D devolve nil
+-- entrada; sem o modelo no Models3D (nem o de juntas nem o de hoje) devolve nil
 local function startLeap(e: Entry, model: string, L: any, t: number): any
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	local template = models and models:FindFirstChild(model)
-	if not (template and template:IsA("Model")) then
+	local look = LOOK[model]
+	local jointed = look and modelNamed(look.Model)
+	local template = jointed or modelNamed(model)
+	if not template then
 		return nil
+	end
+	if e.source ~= template then
+		-- chegou o de juntas: os clones do de hoje saem
+		for _, c in e.pool do
+			c.model:Destroy()
+		end
+		e.pool, e.source = {}, template
 	end
 	local n = if L.School then sea:NextInteger(1, L.School) else 1
 	for k = #e.pool + 1, n do
-		e.pool[k] = seaClone(template)
+		e.pool[k] = if jointed then puppet(model, jointed, 1) else plain(template)
 	end
 	if L.Colors then
 		for k = 1, n do
 			local c = rgb(L.Colors[sea:NextInteger(1, #L.Colors)])
-			paint(e.pool[k], "Corpo", c)
-			paint(e.pool[k], "Barbatana", c:Lerp(Color3.new(0, 0, 0), 0.18))
+			for tag, dark in if jointed then look.Paint else PAINT do
+				paint(e.pool[k].model, tag, c:Lerp(Color3.new(0, 0, 0), dark))
+			end
 		end
 	end
 	local dx, dz = R.LeapDir(sea:NextNumber(), sea:NextNumber(), L.Turn)
@@ -569,14 +699,16 @@ local function startLeap(e: Entry, model: string, L: any, t: number): any
 		at = e.spots[sea:NextInteger(1, #e.spots)],
 		dir = Vector3.new(dx, 0, dz),
 		side = Vector3.new(-dz, 0, dx),
+		look = look,
+		act = if look and look.Flip and sea:NextNumber() < look.Flip then "Flip" else "Leap", -- a cambalhota, de vez em quando
 		n = n,
 		out = {},
 		back = {},
 	}
 end
 
--- anda o salto: cada bicho no arco (o nariz seguindo a curva), respingos ao sair e ao entrar; false quando todos voltaram
-local function stepLeap(e: Entry, L: any, j: any, t: number): boolean
+-- anda o salto: cada bicho no arco (o nariz seguindo a curva, e o corpo dobrando se ele tem juntas), respingos ao sair e ao entrar; false quando todos voltaram
+local function stepLeap(e: Entry, model: string, L: any, j: any, t: number): boolean
 	local uOut, uIn = R.LeapSurface(L)
 	local running = false
 	for k = 1, j.n do
@@ -585,16 +717,20 @@ local function stepLeap(e: Entry, L: any, j: any, t: number): boolean
 		local u = (t - j.start - delay) / L.Time
 		if u < 0 then
 			running = true
-			body.Parent = nil
+			body.model.Parent = nil
 		elseif u > 1 then
-			body.Parent = nil
+			body.model.Parent = nil
 		else
 			running = true
 			local along, up, pitch = R.Leap(u, L)
 			local ground = j.at + j.side * side + j.dir * (along - L.Length / 2)
 			local p = ground + Vector3.new(0, up, 0)
-			body:PivotTo(CFrame.lookAt(p, p + j.dir * math.cos(pitch) + Vector3.yAxis * math.sin(pitch)))
-			body.Parent = folder()
+			local much = if body.rig then lively(j.look, p) else 0
+			if much > 0 then
+				CM.Pose(model, j.act, u, much, body.rig.pose)
+			end
+			placePuppet(body, CFrame.lookAt(p, p + j.dir * math.cos(pitch) + Vector3.yAxis * math.sin(pitch)), much > 0)
+			body.model.Parent = folder()
 			local cross = j.at + j.side * side + j.dir * (L.Length * (if u < 0.5 then uOut else uIn) - L.Length / 2)
 			if u >= uOut and not j.out[k] then
 				j.out[k] = true
@@ -636,14 +772,14 @@ local function leaper(model: string, L: any)
 				e.jump = startLeap(e, model, L, t)
 				e.next = if e.jump then t + R.LeapGap(sea:NextNumber(), L.Every) else t + W.Retry
 			end
-			if e.jump and not stepLeap(e, L, e.jump, t) then
+			if e.jump and not stepLeap(e, model, L, e.jump, t) then
 				e.jump = nil
 			end
 		end,
 		sleep = hideLeap,
 		drop = function(e: Entry)
 			for _, c in e.pool do
-				c:Destroy()
+				c.model:Destroy()
 			end
 			e.pool = {}
 			local holder = e.splash and e.splash.Parent
@@ -1103,23 +1239,40 @@ local HANDLERS: { [string]: any } = {
 					e.plans[i] = R.GullPlan((e.index - 1) * e.count + i, e.count, W.Gulls)
 				end
 			end
+			if not e.source and t >= (e.look or 0) then
+				-- o modelo de juntas chegou? as de peças simples saem, e as novas entram no lugar
+				e.look = t + W.Retry
+				e.source = modelNamed(LOOK.Gaivota.Model)
+				if e.source then
+					for i, bird in e.birds do
+						bird.model:Destroy()
+						e.birds[i] = nil
+					end
+				end
+			end
 			local spot = (e.inst :: BasePart).Position
 			for i, plan in e.plans do
+				local n = (e.index - 1) * e.count + i
 				local bird = e.birds[i]
-				if not R.Shown((e.index - 1) * e.count + i, low, LOW_EVERY) then
+				if not R.Shown(n, low, LOW_EVERY) then
 					if bird then
 						bird.model.Parent = nil
 					end
 					continue
 				end
 				if not bird then
-					bird = makeGull()
+					bird = if e.source then gullPuppet(e.source, n) else makeGull()
 					e.birds[i] = bird
 				end
 				local x, y, z, vx, vy, vz, bank = R.Gull(t, plan)
 				local at = spot + Vector3.new(x, y, z)
-				local wing, tip = R.GullWing(t, plan)
-				placeGull(bird, CFrame.lookAt(at, at + Vector3.new(vx, vy, vz)) * CFrame.Angles(0, 0, bank), wing, tip)
+				local cf = CFrame.lookAt(at, at + Vector3.new(vx, vy, vz)) * CFrame.Angles(0, 0, bank)
+				if bird.rig then
+					flyGull(bird, cf, t, plan)
+				else
+					local wing, tip = R.GullWing(t, plan)
+					placeGull(bird, cf, wing, tip)
+				end
 				bird.model.Parent = folder()
 			end
 		end,
@@ -1463,6 +1616,7 @@ local function step()
 	if not camera then
 		return
 	end
+	view = camera.CFrame
 	local eye = camera.CFrame.Position
 	local t = os.clock() - t0
 	low = player:GetAttribute("LowGfx") == true

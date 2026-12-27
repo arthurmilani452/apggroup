@@ -16,6 +16,9 @@
 	As contas são do Shared/CritterRules (testado no Lune); aqui só se monta e mexe. Os modelos são o Pombo, o Caranguejo, o
 	Cachorro e o Gato de ReplicatedStorage.Models3D (o Models do servidor carrega pelo Config.Models), postos pela peça Pivot (o
 	chão, no meio do bicho); sem o modelo, um bichinho de blocos, trocado pelo modelo quando ele chega (procura a cada Retry s).
+	Bicho de juntas (Config.CritterLook: o modelo novo, quando ele tem número): perna, asa, pescoço e rabo se mexem de verdade, nas contas do
+	Shared/CritterMoves. Cada junta é um CFrame a mais, e a peça dela vai junto. As contas das juntas só rodam perto da câmera e na frente dela
+	(CritterLook.Near); longe, com gráficos baixos ou com menos movimento, o corpo anda duro como sempre (só a asa de quem voa continua batendo).
 	No Natal (o atributo Natal do Workspace, posto pelo servidor) cada um põe o gorro: as peças do modelo GorroNatal, uma por cor, entram
 	na lista de peças do bicho, na cabeça dele (NatalScreenRules.Hats), e andam no mesmo BulkMoveTo. Sem gorro com gráficos baixos,
 	no bichinho de blocos e enquanto o GorroNatal não chega.
@@ -37,6 +40,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CR = require(Shared:WaitForChild("CritterRules"))
+local CM = require(Shared:WaitForChild("CritterMoves"))
+local CritterRig = require(Shared:WaitForChild("CritterRig"))
 local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local WorldLifeRules = require(Shared:WaitForChild("WorldLifeRules"))
 
@@ -44,6 +49,7 @@ local Critters = {}
 
 local C = Config.Critters
 local P, K, PET = C.Pigeons, C.Crabs, C.Pets
+local LOOK = Config.CritterLook
 local TICK = 1 / 30 -- 30 passos por segundo
 local MAX_STEP = 0.25 -- um quadro muito longo (a tela travou) anda no máximo isto (s)
 local CRAB_SEED = 20261218
@@ -73,16 +79,22 @@ local FALLBACK = {
 	},
 }
 
--- um bicho na tela: as peças e onde cada uma fica em relação ao pivô (o pé); as asas (o pombo) giram na dobradiça
-type Body = { model: Model, real: boolean, hat: boolean, parts: { BasePart }, offsets: { CFrame }, wing: { number } }
-type Holder = { kind: string, body: Body?, shown: boolean }
--- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen)
-type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean, jump: number? }
+-- um bicho na tela: as peças e onde cada uma fica em relação ao pivô (o pé); as asas do pombo de hoje giram na dobradiça. source = o modelo de que ele foi
+-- copiado ("" = blocos). Com rig (o esqueleto do bicho de juntas): joint = a junta de cada peça (0 = nenhuma) e near = onde ela fica em relação à junta
+type Body = {
+	model: Model, source: string, hat: boolean, parts: { BasePart }, offsets: { CFrame }, wing: { number },
+	rig: CritterRig.Rig?, joint: { number }, near: { CFrame },
+}
+type Holder = { kind: string, body: Body?, shown: boolean, fat: boolean?, go: number?, gaze: number? }
+-- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen); mood = o passeio do de juntas (CR.PetStep)
+type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean, jump: number?, mood: CR.Stroller? }
 
 local folder: Folder? = nil
 local conn: RBXScriptConnection? = nil
 local started = false
 local low = false
+local calm = false -- menos movimento
+local view: CFrame? = nil -- a câmera neste passo
 
 local flocks: { { f: CR.Flock, birds: { Holder }, first: number } } = {}
 local beaches: { { area: CR.Area, crabs: { CR.Crab }, bodies: { Holder }, first: number } } = {}
@@ -123,6 +135,16 @@ local function template(kind: string): Model?
 	return if found and found:IsA("Model") then found else nil
 end
 
+-- o modelo deste bicho: o de juntas, se ele já chegou; senão o de sempre (nil = blocos)
+local function sourceOf(kind: string): (Model?, any)
+	local look = LOOK[kind]
+	local new = look and template(look.Model)
+	if new then
+		return new, look
+	end
+	return template(kind), nil
+end
+
 -- uma cópia do modelo com o pivô na peça Pivot dele (que sai), sem script nenhum
 local function copy(source: Model): Model
 	local model = source:Clone()
@@ -148,22 +170,31 @@ local function hatOn(): boolean
 	return not low and Workspace:GetAttribute("Natal") == true and template("GorroNatal") ~= nil
 end
 
--- o gorro vira peças do bicho: na cabeça, caído para trás, no tamanho dela
-local function addHat(body: Body, kind: string)
-	local spot, source = NatalScreenRules.Hats[kind], template("GorroNatal")
+-- põe a peça na lista do corpo: `place` é onde ela fica em relação ao pivô (o pé), e joint, de que junta ela é
+local function attach(body: Body, part: BasePart, place: CFrame, wing: number, joint: number)
+	table.insert(body.parts, part)
+	table.insert(body.offsets, place)
+	table.insert(body.wing, wing)
+	if body.rig then
+		table.insert(body.joint, joint)
+		table.insert(body.near, CritterRig.Near(body.rig, joint, place))
+	end
+end
+
+-- o gorro vira peças do bicho: na cabeça, caído para trás, no tamanho dela. No de juntas ele vai com a Cabeca; push = o quanto ela saiu do lugar (o gordo)
+local function addHat(body: Body, spot: any, joint: number, push: Vector3)
+	local source = template("GorroNatal")
 	if not (spot and source) then
 		return
 	end
 	local hat = copy(source)
 	hat:ScaleTo(hat:GetScale() * spot.Scale)
 	local origin = hat.WorldPivot
-	local seat = CFrame.new(spot.At[1], spot.At[2], spot.At[3]) * CFrame.Angles(math.rad(spot.Tilt), 0, 0)
+	local seat = CFrame.new(spot.At[1], spot.At[2], spot.At[3]) * CFrame.Angles(math.rad(spot.Tilt), 0, 0) + push
 	for _, d in hat:GetDescendants() do
 		if d:IsA("BasePart") then
 			quiet(d)
-			table.insert(body.parts, d)
-			table.insert(body.offsets, seat * origin:ToObjectSpace(d.CFrame))
-			table.insert(body.wing, 0)
+			attach(body, d, seat * origin:ToObjectSpace(d.CFrame), 0, joint)
 		end
 	end
 	for _, part in body.parts do
@@ -172,13 +203,19 @@ local function addHat(body: Body, kind: string)
 	hat:Destroy()
 end
 
-local function build(kind: string): Body
-	local source = template(kind)
+-- estica a peça nos eixos do modelo (as peças vêm em pé, mas podem vir viradas de 90 em 90 graus)
+local function stretch(part: BasePart, place: CFrame, by: Vector3)
+	local function along(axis: Vector3): number
+		return math.abs(axis.X) * by.X + math.abs(axis.Y) * by.Y + math.abs(axis.Z) * by.Z
+	end
+	part.Size *= Vector3.new(along(place.RightVector), along(place.UpVector), along(place.LookVector))
+end
+
+local function build(kind: string, fat: boolean?): Body
+	local source, look = sourceOf(kind)
 	local model: Model
-	local real = false
 	if source then
 		model = copy(source)
-		real = true
 	else
 		model = Instance.new("Model")
 		for i, spec in FALLBACK[kind] or FALLBACK.Pombo do
@@ -197,19 +234,43 @@ local function build(kind: string): Body
 	end
 	model.Name = kind
 	local origin = model.WorldPivot
-	local body: Body = { model = model, real = real, hat = real and hatOn(), parts = {}, offsets = {}, wing = {} }
+	local plump = if fat and look and look.Fat then look.Fat else nil
+	local by = if plump then Vector3.new(plump.Size[1], plump.Size[2], plump.Size[3]) else Vector3.one
+	local rig = if look then CritterRig.New(look, by) else nil
+	local body: Body = {
+		model = model, source = if source then source.Name else "", hat = source ~= nil and hatOn(), parts = {}, offsets = {}, wing = {}, rig = rig, joint = {}, near = {},
+	}
+	local head, push = 0, Vector3.zero
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			quiet(d)
-			table.insert(body.parts, d)
-			table.insert(body.offsets, origin:ToObjectSpace(d.CFrame))
-			-- a asa do pombo: +1 a direita (AsaD), -1 a esquerda (AsaE); 0 o resto
-			local side = if string.sub(d.Name, 1, 5) == "AsaD_" then 1 elseif string.sub(d.Name, 1, 5) == "AsaE_" then -1 else 0
-			table.insert(body.wing, side)
+			local place = origin:ToObjectSpace(d.CFrame)
+			local label = string.match(d.Name, "^([^_]+)_") or d.Name
+			if rig then
+				local j = table.find(rig.names, label) or 0
+				if plump and table.find(plump.Labels, label) then
+					stretch(d, place, by)
+					place = place.Rotation + place.Position * by
+				elseif plump and j > 0 then
+					local at = look.Joints[j].At
+					place += rig.at[j] - Vector3.new(at[1], at[2], at[3])
+				end
+				attach(body, d, place, 0, j)
+			else
+				-- a asa do pombo: +1 a direita (AsaD), -1 a esquerda (AsaE); 0 o resto
+				attach(body, d, place, if label == "AsaD" then 1 elseif label == "AsaE" then -1 else 0, 0)
+			end
 		end
 	end
 	if body.hat then
-		addHat(body, kind)
+		if rig then
+			head = if look.Hat then table.find(rig.names, look.Hat.On or "Cabeca") or 0 else 0
+			if head > 0 then
+				local at = look.Joints[head].At
+				push = rig.at[head] - Vector3.new(at[1], at[2], at[3])
+			end
+		end
+		addHat(body, if rig then look.Hat else NatalScreenRules.Hats[kind], head, push)
 	end
 	return body
 end
@@ -218,7 +279,7 @@ end
 local function bodyOf(h: Holder): Body
 	local body = h.body
 	if not body then
-		body = build(h.kind)
+		body = build(h.kind, h.fat)
 		h.body = body
 	end
 	return body :: Body
@@ -248,13 +309,24 @@ local moveFrames: { CFrame } = {}
 local hingeR = CFrame.new(P.Hinge[1], P.Hinge[2], P.Hinge[3])
 local hingeL = CFrame.new(-P.Hinge[1], P.Hinge[2], P.Hinge[3])
 
-local function place(h: Holder, cf: CFrame, wing: number)
+-- posed: no bicho de juntas, a pose do rig vale (sem ela, ele anda duro)
+local function place(h: Holder, cf: CFrame, wing: number, posed: boolean?)
 	if not h.shown then
 		return
 	end
 	local body = bodyOf(h)
 	if body.model.Parent == nil then
 		body.model.Parent = localFolder()
+	end
+	local rig = body.rig
+	if rig and posed then
+		CritterRig.Solve(rig, cf)
+		for i, part in body.parts do
+			local j = body.joint[i]
+			table.insert(moveParts, part)
+			table.insert(moveFrames, (if j == 0 then cf else rig.frames[j]) * body.near[i])
+		end
+		return
 	end
 	local flapR = if wing ~= 0 then hingeR * CFrame.Angles(0, 0, wing) * hingeR:Inverse() else nil
 	local flapL = if wing ~= 0 then hingeL * CFrame.Angles(0, 0, -wing) * hingeL:Inverse() else nil
@@ -297,6 +369,20 @@ local function far(eye: Vector3?, x: number, y: number, z: number): boolean
 	return eye ~= nil and (x - eye.X) ^ 2 + (y - eye.Y) ^ 2 + (z - eye.Z) ^ 2 > C.Range * C.Range
 end
 
+-- perto da câmera e na frente dela: só aí as contas das juntas rodam
+local function lively(x: number, y: number, z: number): boolean
+	if low or calm or view == nil then
+		return false
+	end
+	local way = Vector3.new(x, y, z) - view.Position
+	return way.Magnitude < LOOK.Near and way:Dot(view.LookVector) > -8
+end
+
+-- vai de `from` até `to` sem pular: no máximo `step` por vez
+local function toward(from: number, to: number, step: number): number
+	return from + math.clamp(to - from, -step, step)
+end
+
 local scare: { X: number, Z: number, Reach: number, Until: number }? = nil
 
 function Critters.Scare(x: number, z: number, reach: number, seconds: number)
@@ -310,14 +396,28 @@ local function stepPigeons(eye: Vector3?, now: number, dt: number)
 		if not far(eye, a.X, a.Y, a.Z) then
 			local loud = boo ~= nil and (a.X - boo.X) ^ 2 + (a.Z - boo.Z) ^ 2 < boo.Reach ^ 2
 			CR.FlockStep(g.f, if loud then { { a.X, a.Y, a.Z } } else threats, now, dt, P)
+			local flying = g.f.U > 0
+			local live = flying or lively(a.X, a.Y, a.Z)
 			for i, h in g.birds do
 				if h.shown then
 					local x, y, z, yaw, pitch, wing = CR.Pigeon(g.f, i, now, P)
 					local cf = CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0)
-					if pitch ~= 0 then
+					local rig = bodyOf(h).rig
+					if rig and live then
+						local act, u, step, how = CR.PigeonAct(g.f, i, now, P)
+						if flying then
+							local tilt, roll = CR.FlightTilt(g.f)
+							cf *= CFrame.Angles(tilt, 0, roll)
+						else
+							CM.Pose("Pombo", "Walk", step, how, rig.pose) -- (parado, os pés ficam onde ele parou)
+						end
+						if act ~= "Walk" then
+							CM.Pose("Pombo", act, u, how, rig.pose)
+						end
+					elseif pitch ~= 0 then
 						cf = cf * HIP * CFrame.Angles(pitch, 0, 0) * HIP:Inverse()
 					end
-					place(h, cf, wing)
+					place(h, cf, wing, live)
 				end
 			end
 		end
@@ -328,10 +428,35 @@ local function stepCrabs(eye: Vector3?, now: number, dt: number)
 	for _, b in beaches do
 		local a = b.area
 		if not far(eye, a.X, a.Y, a.Z) then
+			local live = lively(a.X, a.Y, a.Z)
 			for i, c in b.crabs do
-				local x, y, z, yaw, moving = CR.CrabStep(c, a, dt, rand, K)
 				local h = b.bodies[i]
-				if h.shown then
+				local rig = if h.shown then bodyOf(h).rig else nil
+				local seen, gaze = false, 0
+				if rig then
+					seen, gaze = CR.CrabShy(c, a, threats, dt, LOOK.Caranguejo.Shy)
+				end
+				local x, y, z, yaw, moving = CR.CrabStep(c, a, dt, rand, K)
+				if rig and live then
+					local pose = rig.pose
+					local go = toward(h.go or 0, if moving then 1 else 0, (if moving then 20 else 7) * dt)
+					h.go, h.gaze = go, toward(h.gaze or 0, gaze, 9 * dt)
+					yaw = CR.CrabFace(c, yaw, dt, LOOK.Caranguejo)
+					CM.Pose("Caranguejo", "Walk", (c.Went or 0) / CM.Stride("Caranguejo", "Walk") + 0.37 * i, go, pose)
+					CM.Pose("Caranguejo", "Spin", (c.Spun or 0) / CM.Stride("Caranguejo", "Spin"), c.Spin or 0, pose)
+					CM.Tread(c, x, z, yaw, dt, pose)
+					if go < 1 then
+						CM.Pose("Caranguejo", "Stop", now + 1.7 * i, 1 - go, pose)
+					end
+					if (c.Fear or 0) > 0 then
+						CM.Pose("Caranguejo", "Threat", now + i, c.Fear :: number, pose)
+					end
+					if seen then
+						CM.Gaze("Caranguejo", h.gaze :: number, 1, pose)
+					end
+					place(h, CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0), 0, true)
+				elseif h.shown then
+					c.Face, c.Feet = nil, nil -- longe, vira de uma vez, como sempre
 					-- andando, balança de um lado para o outro e quica de leve
 					local wob = if moving then math.sin(now * 14 + i) else 0
 					place(h, CFrame.new(x, y + 0.04 * math.abs(wob), z) * CFrame.Angles(0, yaw, math.rad(7) * wob), 0)
@@ -339,6 +464,31 @@ local function stepCrabs(eye: Vector3?, now: number, dt: number)
 			end
 		end
 	end
+end
+
+-- os studs de um passo inteiro de cada bicho, do parado (0) à corrida (3)
+local strides: { [string]: (number) -> number } = {}
+for _, kind in PET.Kinds do
+	strides[kind] = function(go: number): number
+		return if go > 1 then CM.Stride(kind, "Trot", go - 1) else CM.Stride(kind, "Walk")
+	end
+end
+
+-- o cachorro e o gato de juntas: andam, trotam e correm conforme o chão que passa; o dono para, sentam
+local function stepStroller(p: Pet, rig: CritterRig.Rig, id: number, w: any, lane: any, now: number, dt: number)
+	local look = LOOK[p.kind]
+	local tx, ty, tz, yaw = CR.PetSpot(w, lane, PET)
+	local m = p.mood
+	if m == nil then
+		m = CR.Stroller(p.x, p.z, yaw)
+		p.mood = m
+	end
+	local s = m :: CR.Stroller
+	local ox, oz = lane.A[1] + (lane.B[1] - lane.A[1]) * w.T, lane.A[3] + (lane.B[3] - lane.A[3]) * w.T
+	CR.PetStep(s, tx, tz, yaw, ox, oz, dt, rand, PET, look, strides[p.kind])
+	p.x, p.y, p.z = s.X, ty, s.Z
+	CM.Stroll(p.kind, s, look.Rest.Habit, now + id, dt, rig.pose)
+	place(p, CFrame.new(p.x, p.y + (p.jump or 0), p.z) * CFrame.Angles(0, s.Yaw, 0), 0, true)
 end
 
 local function stepPets(pedestrians: any, now: number, dt: number)
@@ -365,6 +515,12 @@ local function stepPets(pedestrians: any, now: number, dt: number)
 			if not awake then
 				return -- o dono está longe da câmera e parado: o bicho também
 			end
+			local rig = bodyOf(p).rig
+			if rig and lively(p.x, p.y, p.z) then
+				stepStroller(p, rig, id, w, lane, now, dt)
+				return
+			end
+			p.mood = nil -- longe: anda duro, sem conta de junta nenhuma
 			local tx, ty, tz, yaw = CR.PetSpot(w, lane, PET)
 			local dx, dz = tx - p.x, tz - p.z
 			local d = math.sqrt(dx * dx + dz * dz)
@@ -406,17 +562,23 @@ local function applyLow()
 	end
 end
 
--- o modelo que chegou depois: troca o bichinho de blocos por ele. E o gorro que é para pôr ou tirar
+-- o modelo que chegou depois: troca o bichinho por ele (os blocos pelo modelo, o de sempre pelo de juntas). E o gorro que é para pôr ou tirar
 local function upgrade()
 	local hat = hatOn()
+	local names: { [string]: string } = {}
+	for kind in FALLBACK do
+		local source = sourceOf(kind)
+		names[kind] = if source then source.Name else ""
+	end
 	local function check(h: any)
 		local body = h.body
-		if body and (if body.real then body.hat ~= hat else template(h.kind) ~= nil) then
+		if body and (body.source ~= names[h.kind] or (body.source ~= "" and body.hat ~= hat)) then
 			drop(h)
 			show(h, h.shown)
 		end
 	end
 	for _, g in flocks do
+		g.f.Gait = if names.Pombo == LOOK.Pombo.Model then LOOK.Pombo.Gait else nil -- o de juntas passeia, para e bica; o de sempre roda sem parar
 		for _, h in g.birds do
 			check(h)
 		end
@@ -501,7 +663,7 @@ function Critters.Start(pedestrians: any)
 	for k, area in pigeonAreas do
 		local g = { f = CR.Flock(area, P.PerFlock, k, P), birds = {}, first = count }
 		for i = 1, P.PerFlock do
-			g.birds[i] = { kind = "Pombo", body = nil, shown = true }
+			g.birds[i] = { kind = "Pombo", body = nil, shown = true, fat = i == (k * 2) % P.PerFlock + 1 } -- um gordo em cada bando
 		end
 		count += P.PerFlock
 		table.insert(flocks, g)
@@ -516,6 +678,7 @@ function Critters.Start(pedestrians: any)
 		table.insert(beaches, b)
 	end
 	applyLow()
+	upgrade()
 	player:GetAttributeChangedSignal("LowGfx"):Connect(function()
 		pcall(applyLow)
 	end)
@@ -535,7 +698,9 @@ function Critters.Start(pedestrians: any)
 				upgrade()
 			end
 			local camera = Workspace.CurrentCamera
-			local eye = if camera then camera.CFrame.Position else nil
+			view = if camera then camera.CFrame else nil
+			local eye = if view then view.Position else nil
+			calm = player:GetAttribute("LessMotion") == true
 			readThreats()
 			table.clear(moveParts)
 			table.clear(moveFrames)

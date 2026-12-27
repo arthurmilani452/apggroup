@@ -39,6 +39,8 @@
 	  • Gull(t, plan)                      -> x, y, z (em volta do ponto), vx, vy, vz (a direção do voo) e bank (o giro em volta
 	                                          da frente: para dentro da volta)
 	  • GullWing(t, plan)                  -> o giro (radianos, para cima) da asa e o da ponta em relação à asa
+	  • GullBeat(t, plan)                  -> a mesma batida para a gaivota de juntas (CritterMoves): quantas batidas já foram e o quanto a
+	                                          asa bate agora (0 = planando, 1 = tudo)
 	  • PrintStep(t, every, out)           -> n, slide: o número da nota (uma a cada `every` s) e quanto ela já saiu (0 a 1: sai
 	                                          na parte `out` do ciclo e fica toda para fora até a próxima)
 	Task 31 (mar mais vivo: os peixes, o golfinho e a espuma da Praia; L = Config.WorldLife.Fish ou .Dolphin):
@@ -337,12 +339,17 @@ function WorldLifeRules.Gull(t: number, p: any): (number, number, number, number
 	return p.cx + p.r * c, y, p.cz + p.r * s, vx, vy, vz, bank
 end
 
-function WorldLifeRules.GullWing(t: number, p: any): (number, number)
+function WorldLifeRules.GullBeat(t: number, p: any): (number, number)
 	local u = ((t + p.phase / (2 * math.pi) * p.cycle) % p.cycle) / p.cycle
-	if u >= p.share then
+	return p.rate * t, if u >= p.share then 0 else math.sin(math.pi * u / p.share)
+end
+
+function WorldLifeRules.GullWing(t: number, p: any): (number, number)
+	local beats, much = WorldLifeRules.GullBeat(t, p)
+	if much == 0 then
 		return p.glide, p.tip -- planando
 	end
-	local beat = math.sin(math.pi * u / p.share) * math.sin(2 * math.pi * p.rate * t)
+	local beat = much * math.sin(2 * math.pi * beats)
 	return p.glide + p.flap * beat, p.tip - 0.5 * p.flap * beat
 end
 

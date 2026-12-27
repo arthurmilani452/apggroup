@@ -2955,6 +2955,13 @@ Config.Models = {
 	BaseInflavel = 115296101652677,
 	BecoArcade = 109245334909411,
 	BengalaDoce = 92414920065004,
+	BicCao = 0,
+	BicCaranguejo = 0,
+	BicGaivota = 0,
+	BicGato = 0,
+	BicGolfinho = 0,
+	BicPeixe = 0,
+	BicPombo = 0,
 	BigodeZe = 126364391767469,
 	BiscoitoOuro = 131120768603226,
 	Boia = 119226248298340,
@@ -6463,5 +6470,153 @@ Config.NoelLook = {
 	},
 }
 -- <<< O LADRÃO NOEL VIVO --------------------------------------------------------------------------------------------------------------------
+
+-- >>> BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------
+-- Os bichos da rua e do mar que andam de verdade (art/blender/Bichos.py; as contas do movimento no Shared/CritterMoves). A tela que já existe (Critters e
+-- WorldLife) usa o Model quando ele tem número no Config.Models; sem ele, vale o Old, duro como sempre.
+--   Joints   as juntas, o pai antes do filho: Label = o começo do nome das peças; At = o ponto de giro no modelo (o mesmo do Bichos.py). Sem Parent, vai com
+--            o bicho inteiro. Peça sem junta também
+--   Hat      o gorro de Natal na cabeça nova (como em NatalScreenRules.Hats: a largura, onde e o tombo em graus), que vai junto com a junta On (Cabeca)
+Config.CritterLook = {
+	Near = 90, -- a mais de tantos studs da câmera o corpo anda duro, sem as contas das juntas (a ficha pode ter o seu)
+	Pombo = {
+		Model = "BicPombo", Old = "Pombo",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0.34, 0 } },
+			{ Label = "PeE", At = { -0.145, 0.32, 0 } },
+			{ Label = "PeD", At = { 0.145, 0.32, 0 } },
+			{ Label = "AsaE", Parent = "Corpo", At = { -0.31, 0.66, -0.14 } },
+			{ Label = "AsaD", Parent = "Corpo", At = { 0.31, 0.66, -0.14 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 0.88, -0.33 } },
+		},
+		Hat = { Scale = 0.48, At = { 0, 1.42, -0.39 }, Tilt = 20 },
+		-- o passeio: anda Go vezes o Peck.Period dele e para Stop vezes (na parte Peck das paradas bica; nas outras olha em volta), saindo e parando em Ramp
+		-- s. Stride = o chão de um passo inteiro (o do CritterMoves); Rest = o passo com os dois pés no chão; Open = em quantos s a asa abre
+		Gait = { Go = 2, Stop = 1, Ramp = 0.25, Stride = 0.36, Rest = 0.06, Peck = 0.66, Open = 0.15 },
+		-- um de cada bando come todas: o corpo e as asas esticados assim (largura, altura, comprimento), com a cabeça pequena de sempre
+		Fat = { Labels = { "Corpo", "AsaE", "AsaD" }, Size = { 1.34, 1.06, 1.1 } },
+	},
+	Caranguejo = {
+		Model = "BicCaranguejo", Old = "Caranguejo",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0.42, 0.05 } },
+			{ Label = "Olhos", Parent = "Corpo", At = { 0, 1.04, -0.36 } },
+			{ Label = "Pata1E", At = { -0.56, 0.42, -0.1 } },
+			{ Label = "Pata1D", At = { 0.56, 0.42, -0.1 } },
+			{ Label = "Pata2E", At = { -0.56, 0.42, 0.12 } },
+			{ Label = "Pata2D", At = { 0.56, 0.42, 0.12 } },
+			{ Label = "Pata3E", At = { -0.56, 0.42, 0.31 } },
+			{ Label = "Pata3D", At = { 0.56, 0.42, 0.31 } },
+			{ Label = "GarraE", Parent = "Corpo", At = { -0.56, 0.47, -0.26 } },
+			{ Label = "DedoE", Parent = "GarraE", At = { -0.7808, 0.7736, -0.72 } },
+			{ Label = "GarraD", Parent = "Corpo", At = { 0.56, 0.47, -0.26 } },
+			{ Label = "DedoD", Parent = "GarraD", At = { 0.872, 0.899, -0.91 } },
+		},
+		Hat = { On = "Corpo", Scale = 0.4, At = { -0.225, 1.182, -0.33 }, Tilt = 12 }, -- num olho só: o casco é largo demais para um gorro
+		-- quem chega: a See studs ele olha; a Near levanta as garras (em Rise s) e corre de lado Run vezes mais rápido, de cara para a pessoa (torto Off
+		-- graus, virando até Turn graus por segundo), até ela ficar a Far; aí bufa parado Huff s e baixa as garras. Encurralado na beira da areia, para
+		-- e encara a pessoa por Bay s antes de tentar o outro lado
+		Shy = { See = 16, Near = 5, Far = 8, Rise = 0.22, Run = 1.3, Off = 35, Turn = 260, Huff = 1.1, Bay = 0.9 },
+		Turn = 170, -- parou calmo: vira no lugar, com passinhos, tantos graus por segundo (os 70 do Config.Critters.Crabs cabem na parada mais curta)
+	},
+	Cachorro = {
+		Model = "BicCao", Old = "Cachorro",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0.93, 0.36 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 1.22, -0.58 } },
+			{ Label = "Lingua", Parent = "Cabeca", At = { -0.05, 1.245, -1.1 } },
+			{ Label = "Orelhas", Parent = "Cabeca", At = { 0, 1.76, -0.62 } },
+			{ Label = "Rabo", Parent = "Corpo", At = { 0, 1.08, 0.56 } },
+			-- as coxas não são filhas do corpo: quem manda é o pé, e a conta já sabe para onde o corpo levou o quadril
+			{ Label = "CoxaFE", At = { -0.2, 0.95, -0.36 } },
+			{ Label = "CanelaFE", Parent = "CoxaFE", At = { -0.2, 0.5, -0.4 } },
+			{ Label = "CoxaTE", At = { -0.2, 0.93, 0.36 } },
+			{ Label = "CanelaTE", Parent = "CoxaTE", At = { -0.21, 0.54, 0.255 } },
+			{ Label = "CoxaFD", At = { 0.2, 0.95, -0.36 } },
+			{ Label = "CanelaFD", Parent = "CoxaFD", At = { 0.2, 0.5, -0.4 } },
+			{ Label = "CoxaTD", At = { 0.2, 0.93, 0.36 } },
+			{ Label = "CanelaTD", Parent = "CoxaTD", At = { 0.21, 0.54, 0.255 } },
+		},
+		Hat = { Scale = 0.7, At = { 0, 1.8, -0.66 }, Tilt = 10 },
+		-- o passeio: abaixo de Still studs/s está parado; de Slow a Full vai do passo ao trote e de Run a Top, do trote à corrida, mudando no máximo Shift
+		-- desses degraus por segundo. Change = quantas vezes por segundo o passo aparece inteiro (arrancando) e some (parando). Turn = quantos graus vira por segundo (virando no lugar, as patas andam Girth studs por radiano);
+		-- Burst = o quanto acelera, e Catch = quantos studs/s a mais que o lugar dele, quando ficou para trás
+		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Shift = 6, Change = { 14, 8 }, Turn = 420, Girth = 0.5, Burst = 26, Catch = 3 },
+		-- o dono parou: After s depois ele senta (em Down s; levanta em Up) e, com Owner, olha para a cara do dono; Habit = a mania dele, que dura For s e vem
+		-- de Every[1] a Every[2] s depois de sentar (chamado no meio dela, larga em Drop s)
+		Rest = { After = 0.4, Down = 0.4, Up = 0.17, Owner = true, Habit = "Scratch", For = 1.8, Drop = 0.3, Every = { 0.9, 5 } },
+	},
+	Gato = {
+		Model = "BicGato", Old = "Gato",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0.74, 0.32 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 1.03, -0.55 } },
+			{ Label = "OrelhaE", Parent = "Cabeca", At = { -0.21, 1.45, -0.56 } },
+			{ Label = "OrelhaD", Parent = "Cabeca", At = { 0.21, 1.45, -0.56 } },
+			{ Label = "Rabo", Parent = "Corpo", At = { 0, 0.86, 0.47 } },
+			{ Label = "Ponta", Parent = "Rabo", At = { 0, 1.39, 0.715 } },
+			{ Label = "PataFE", At = { -0.115, 0.74, -0.33 } },
+			{ Label = "PataTE", At = { -0.135, 0.6, 0.31 } },
+			{ Label = "PataFD", At = { 0.115, 0.74, -0.33 } },
+			{ Label = "PataTD", At = { 0.135, 0.6, 0.31 } },
+		},
+		Hat = { Scale = 0.6, At = { 0, 1.478, -0.575 }, Tilt = 10 },
+		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Shift = 6, Change = { 14, 8 }, Turn = 420, Girth = 0.4, Burst = 26, Catch = 3 },
+		-- sem Owner: ele não olha para o dono, olha para longe
+		Rest = { After = 0.5, Down = 0.45, Up = 0.15, Habit = "Lick", For = 2.8, Drop = 0.3, Every = { 0.5, 3 } },
+	},
+	-- a gaivota (na tela WorldLife): desenhada com 6,6 studs de asa a asa, como a de peças (o Config.WorldLife.Gulls.Size estica). Near = o dela: voa alto,
+	-- longe da areia, e a asa batendo é o que se vê da rua. Extra = a peça que só uma em cada OneIn delas leva no bico (o chinelo)
+	Gaivota = {
+		Model = "BicGaivota", Near = 200,
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0, 0 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 0.26, -0.98 } },
+			{ Label = "AsaE", Parent = "Corpo", At = { -0.3, 0.14, -0.1 } },
+			{ Label = "PontaE", Parent = "AsaE", At = { -1.5, 0.14, -0.5 } },
+			{ Label = "AsaD", Parent = "Corpo", At = { 0.3, 0.14, -0.1 } },
+			{ Label = "PontaD", Parent = "AsaD", At = { 1.5, 0.14, -0.5 } },
+			{ Label = "Cauda", Parent = "Corpo", At = { 0, 0.04, 0.95 } },
+			{ Label = "Chinelo", Parent = "Cabeca", At = { 0, 0.27, -1.9 } },
+		},
+		Extra = "Chinelo", OneIn = 3,
+	},
+	-- o golfinho (na tela WorldLife): do tamanho do de hoje. Near = o dele: salta longe da areia. Flip = de quantos saltos em cada 1 ele dá a cambalhota
+	Golfinho = {
+		Model = "BicGolfinho", Old = "Golfinho", Near = 260,
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0, 0 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 0, -1.75 } },
+			{ Label = "NadadeiraE", Parent = "Corpo", At = { -0.84, -0.46, -1.15 } },
+			{ Label = "NadadeiraD", Parent = "Corpo", At = { 0.84, -0.46, -1.15 } },
+			{ Label = "Rabo", Parent = "Corpo", At = { 0, 0, 1.12 } },
+			{ Label = "Ponta", Parent = "Rabo", At = { 0, 0, 2.6 } },
+			{ Label = "Cauda", Parent = "Ponta", At = { 0, 0, 3.7 } },
+		},
+		Flip = 0.3,
+	},
+	-- o peixe (na tela WorldLife): Paint = o que a tela pinta em cada um do cardume (Config.WorldLife.Fish.Colors), pela cor que está no nome da peça, e o
+	-- quanto escurece: as escamas na cor, as nadadeiras mais escuras
+	Peixe = {
+		Model = "BicPeixe", Old = "Peixe",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0, 0.05 } },
+			{ Label = "Cauda", Parent = "Corpo", At = { 0, 0, 0.05 } },
+			{ Label = "Crista", Parent = "Corpo", At = { 0, 0.66, -0.42 } },
+			{ Label = "Rabo", Parent = "Cauda", At = { 0, 0, 0.98 } },
+			{ Label = "NadadeiraE", Parent = "Corpo", At = { -0.44, -0.16, -0.46 } },
+			{ Label = "NadadeiraD", Parent = "Corpo", At = { 0.44, -0.16, -0.46 } },
+		},
+		Paint = { FF8E1E = 0, E2591C = 0.28 },
+	},
+}
+
+-- O porco do telhado do Banco Cofrão (CofraoWorld), de perto: a cada Every s fecha os olhos por Time s (o branco deles fica da cor da máscara, Shut), e por
+-- Gulp s quando engole a moeda (Config.CofraoLook.Pig); aí, e no meio do caminho até a próxima, abana as orelhas (graus)
+Config.CofraoPig = {
+	Every = 3.7, Time = 0.13, Gulp = 0.45, Shut = { 26, 40, 82 },
+	Ears = { Time = 0.8, Flaps = 2, Angle = 14 },
+}
+-- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------
 
 return Config
