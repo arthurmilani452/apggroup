@@ -661,15 +661,15 @@ def test_three_different_laughs():
 
 @needs_ffmpeg
 def test_the_fall_lands_with_the_sound():
-    """O PUM cai na hora em que ele bate no chão (LANDS, no meio do FallTime do RivalClips), e os dois pés do plim-plim têm o mesmo tempo entre um e o outro."""
+    """O PUM cai na hora em que ele bate no chão (LANDS, no meio do FallTime do ClipRig), e os dois pés do plim-plim têm o mesmo tempo entre um e o outro."""
     rate = rivais.make.RATE
     x = _hear("cai")[:, 0]
     step = int(0.01 * rate)
     loud = [float(np.sqrt(np.mean(x[i:i + step] ** 2))) for i in range(0, len(x) - step, step)]
     jump = max(range(3, len(loud)), key=lambda i: loud[i] - loud[i - 2]) * 0.01
     assert abs(jump - rivais.LANDS) <= 0.03, jump
-    with open(os.path.join(SHARED, "RivalClips.luau"), encoding="utf-8") as f:
-        assert rivais.LANDS < float(re.search(r"^RivalClips\.FallTime = ([\d.]+)", f.read(), re.M).group(1)) == rivais.SITS
+    with open(os.path.join(SHARED, "ClipRig.luau"), encoding="utf-8") as f:
+        assert rivais.LANDS < float(re.search(r"^ClipRig\.FallTime = ([\d.]+)", f.read(), re.M).group(1)) == rivais.SITS
     y = _hear("passos")[:, 0]
     first, second = (np.max(np.abs(y[int(a * rate):int(b * rate)])) for a, b in ((0, 0.05), (rivais.STEP, rivais.STEP + 0.05)))
     quiet = np.max(np.abs(y[int((rivais.STEP - 0.05) * rate):int((rivais.STEP - 0.005) * rate)]))
