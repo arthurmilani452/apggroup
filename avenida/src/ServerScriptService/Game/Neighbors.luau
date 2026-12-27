@@ -19,7 +19,8 @@
 	  Neighbors.Stolen(player, dono, valor) - o malote saiu: a conta do dia, o recado e a medição
 	  Neighbors.Avenged(player, m)          - o malote de um vizinho chegou com a vingança paga: a medição
 	  Neighbors.PlotOf(id)                  - o número do terreno em que está a casa desta pessoa (que está fora), ou nil
-	  Neighbors.Bases()                     - as casas de pé: { { Plot = número do terreno, Id, Name, Income } }
+	  Neighbors.Bases()                     - as casas de pé: { { Plot = número do terreno, Id, Name, Income, Level } }. Income = a máquina pura
+	                                          (Formulas.FarmIncome); Level = o nível da esteira
 	  Neighbors.Back(player)                - quem invadiu a casa dele enquanto estava fora: { { Id, Name } }, ou nil (o cartão da volta)
 	  Neighbors.Make(deps)                  - as mesmas regras com o relógio, os terrenos e os DataStores de fora (o spec do Lune usa falsos)
 ]]
@@ -30,6 +31,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local RevengeRules = require(ReplicatedStorage.Shared.RevengeRules)
 local Rules = require(ReplicatedStorage.Shared.NeighborRules)
+local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local NeighborStore = require(script.Parent.NeighborStore)
 local Registry = require(script.Parent.Registry)
 
@@ -509,10 +511,11 @@ function Neighbors.Make(deps: Deps)
 		return homes[index]
 	end
 
-	function system.Bases(): { { Plot: number, Id: number, Name: string, Income: number } }
+	function system.Bases(): { { Plot: number, Id: number, Name: string, Income: number, Level: number } }
 		local list = {}
 		for index, home in homes do
-			table.insert(list, { Plot = index, Id = home.Ghost.UserId, Name = home.Ghost.DisplayName, Income = Formulas.FarmIncome(home.Record.Farm) })
+			local ghost = home.Ghost
+			table.insert(list, { Plot = index, Id = ghost.UserId, Name = ghost.DisplayName, Income = Formulas.FarmIncome(home.Record.Farm), Level = TreadmillRules.LevelOf(ghost.Data) })
 		end
 		table.sort(list, function(a, b)
 			return a.Plot < b.Plot
