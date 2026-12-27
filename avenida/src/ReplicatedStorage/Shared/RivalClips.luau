@@ -439,7 +439,7 @@ local function slid(u: number, a: number, b: number, c: number, d: number): V
 	return { SLID[1] * k, SLID[2] * math.sin(math.pi * k), SLID[3] * k, 0, 46 * k, 0 }
 end
 
-local HAT = { 0.22, 2.56, -9 } -- a tampa em cima do gorro do Pantufa, entalado: o lado, a altura e a inclinação
+local HAT = { 0.22, 2.86, -9 } -- a tampa em cima do gorro do Pantufa, entalado: o lado, a altura e a inclinação
 
 -- a tampa voa de `from` studs do chão e cai no buraco: gira `turns` voltas e passa por trás dele. w = 0 a 1
 local function flung(w: number, from: number, high: number, turns: number, side: number): V
@@ -644,11 +644,11 @@ STYLES.MaoLeve = {
 			local deep = track(u, { { 0, -7.6 }, { 0.14, -7.6 }, { 0.26, -4.1 }, { 0.57, -4.1 }, { 0.66, -5 }, { 1, -5 } })
 			local look = track(u, { { 0.28, 0 }, { 0.33, 50 }, { 0.41, 50 }, { 0.46, -50 }, { 0.55, -50 }, { 0.6, 0 } })
 			if u < 0.68 then
-				local rest = math.max(0, 6.35 + deep)
+				local rest = math.max(0, 6.8 + deep) -- pousada no pompom do gorro
 				local shake = math.sin(26 * TAU * u) * during(u, 0.02, 0.12, 0.02)
 				return { 0, rest + 0.07 * math.abs(shake), 0, 0, look * math.min(1, rest), 5 * shake + 7 * math.min(1, rest) }
 			end
-			return flung(math.clamp((u - 0.68) / 0.3, 0, 1), 1.35, 5.4, 2, 1.2)
+			return flung(math.clamp((u - 0.68) / 0.3, 0, 1), 1.8, 5.4, 2, 1.2)
 		end,
 		Dive = function(u: number): V
 			return slid(u, 0.02, 0.16, 0.88, 0.99)

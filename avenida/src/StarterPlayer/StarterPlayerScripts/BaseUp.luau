@@ -279,7 +279,7 @@ local function skirt(rig: Rig, row: any)
 		local a = (i + random:NextNumber(-0.3, 0.3)) / (row.Puffs + 3) * 2 * math.pi
 		local side = Vector3.new(math.cos(a), 0, math.sin(a))
 		local edge = math.min(size.X / 2 / math.max(0.01, math.abs(side.X)), size.Z / 2 / math.max(0.01, math.abs(side.Z)))
-		FX.Puff(rig.frame * CFrame.lookAt(side * edge * 0.94 + Vector3.yAxis * 0.4, side * edge * 2 + Vector3.yAxis * (edge * 0.35)), B.Dust)
+		FX.Puff(rig.frame * CFrame.lookAt(side * edge * 0.94 + Vector3.yAxis * 0.4, side * edge * 2 + Vector3.yAxis * (edge * 0.35)), row.Dust or B.Dust)
 	end
 end
 

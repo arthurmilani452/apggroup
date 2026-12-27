@@ -52,7 +52,7 @@ local player = Players.LocalPlayer
 type View = {
 	Box: Model, Who: any, Person: any, Body: Model, Rest: Model, Root: BasePart, Lift: number, -- Rest = o corpo parado que o servidor montou
 	Text: string, Leg: Rules.Leg?, Route: Rules.Route?, Since: number, Was: string,
-	At: Vector3, Yaw: number, Slide: Vector3, Shown: boolean, Hall: boolean, -- Hall = está no salão, na frente da dona
+	At: Vector3, Yaw: number, Slide: Vector3, Fell: Vector3?, Shown: boolean, Hall: boolean, -- Fell = de onde ele despenca, derrubado no alto; Hall = está no salão, na frente da dona
 	Base: string?, Rate: number, Halt: (() -> ())?, Walk: any?, -- Base = o clipe do corpo; Walk = o andar do Roblox ("menos movimento")
 	Sack: Model?, Grip: string?, Tool: Model?, Toy: Model?, Scared: boolean, Steps: Sound?, Mark: { Point: Attachment, Gui: BillboardGui, Picture: ImageLabel }?,
 	Heap: Model?, Pile: number, Health: number, Cues: { { any } }, Blink: number, Peek: string?, -- Tool = o pé de cabra; Toy = o que ele tem na mão no canto dele
@@ -208,7 +208,7 @@ local function make(box: Model): View?
 	body.Parent = FX.Folder()
 	local view: View = {
 		Box = box, Who = who, Person = LOOK.People[number], Body = body, Rest = source, Root = root, Lift = lift,
-		Text = "", Leg = nil, Route = nil, Since = os.clock(), Was = "", At = Vector3.zero, Yaw = 0, Slide = Vector3.zero, Shown = false, Hall = false,
+		Text = "", Leg = nil, Route = nil, Since = os.clock(), Was = "", At = Vector3.zero, Yaw = 0, Slide = Vector3.zero, Fell = nil, Shown = false, Hall = false,
 		Base = nil, Rate = 1, Halt = nil, Walk = nil, Sack = nil, Grip = nil, Tool = nil, Toy = nil, Scared = false, Steps = nil, Mark = nil, Heap = nil, Pile = 0,
 		Health = tonumber(box:GetAttribute("Health")) or 0, Cues = {}, Blink = 0, Peek = nil, Lodge = nil, House = nil,
 	}
@@ -674,6 +674,9 @@ end
 
 local function place(view: View, leg: Rules.Leg, route: Rules.Route, now: number): (Vector3, number?)
 	local t = now - leg.T
+	if leg.Kind == "thrown" then
+		t = math.min(t, C.Raid.Thrown) -- bateu no chão: espera ali o servidor dizer que caiu
+	end
 	local s = Rules.Where(route, leg.S, leg.V, t)
 	local x, y, z, dx, dz = Rules.At(route, s)
 	local yaw: number? = nil
@@ -754,8 +757,9 @@ local function step(view: View, dt: number, eye: Vector3)
 		if at and view.Shown and not view.Hall then
 			local gap = view.At - at
 			view.Slide = if gap.Magnitude <= S.Leap then gap else Vector3.zero
+			view.Fell = if leg.Kind == "down" and gap.Y > 1 and gap.Magnitude <= S.Leap * 3 then gap else nil -- no meio do salto por cima do portão
 		else
-			view.Slide = Vector3.zero
+			view.Slide, view.Fell = Vector3.zero, nil
 		end
 		if at and (view.Hall or not view.Shown) then
 			view.At = at
@@ -780,7 +784,13 @@ local function step(view: View, dt: number, eye: Vector3)
 		mark(view, clock, math.huge)
 		return
 	end
-	view.Slide *= math.exp(-dt / S.Slide)
+	if view.Fell then
+		local u = math.min((clock - view.Since) / S.Land, 1)
+		view.Slide = view.Fell * (1 - u * u)
+		view.Fell = if u < 1 then view.Fell else nil
+	else
+		view.Slide *= math.exp(-dt / S.Slide)
+	end
 	view.At = at + view.Slide
 	if yaw then
 		local gap = math.atan2(math.sin(yaw - view.Yaw), math.cos(yaw - view.Yaw))

@@ -264,11 +264,37 @@ return function(t)
 	end)
 	t.check(top > S.Flight * 0.8, "voa pela porta: " .. top)
 	t.eq(#w.doors, 2, "que abriu de novo")
-	t.check(w.till(k, "down", 2, check), "e se espatifa")
-	w.run(0.1, check)
+	top = -math.huge
+	t.check(w.till(k, "down", 2, function()
+		check()
+		top = math.max(top, w.at(k).Y)
+	end), "e se espatifa")
+	w.run(0.1, function()
+		check()
+		top = math.max(top, w.at(k).Y)
+	end)
+	t.check(top < 1, "no chão, sem subir de novo pelo portão: " .. top)
 	t.eq(w.clip(k), "Dizzy", "já no chão, tonto")
 	t.check(base ~= nil, "saiu pela porta")
 	clean(w, "segurança")
+
+	w, check, k = raid({ Fence = 3 }) -- derrubado bem em cima do portão: despenca até o chão, sem pular de um quadro para o outro
+	w.system.Actor(k).Health = 1
+	w.till(k, "inside", 20, check)
+	t.check(w.till(k, "haul", 10, check), "saiu com o saco")
+	t.check(w.run(20, function() check() return w.at(k).Y > 13 end), "vai pulando o portão")
+	local peak = w.at(k).Y
+	t.eq(w.system.Hurt(k, 5, 11), true, "uma pancada lá no alto")
+	w.step(1 / 60)
+	t.check(math.abs(w.at(k).Y - peak) < 1.5, `ainda lá em cima: {peak}, {w.at(k).Y}`)
+	local was, leap = w.at(k).Y, 0
+	w.run(S.Land + 0.03, function()
+		leap = math.max(leap, math.abs(w.at(k).Y - was))
+		was = w.at(k).Y
+	end)
+	t.check(was < 0.6, "no chão: " .. was)
+	t.check(leap < 1.8, "caindo, e não de um pulo só: " .. leap)
+	clean(w, "caiu do portão")
 
 	w, check, k = raid({ Inside = true }) -- a dona está no salão
 	w.me:SetAttribute("HomeIn", 1)

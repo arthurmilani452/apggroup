@@ -1635,8 +1635,9 @@ local function buildRival(ctx: Ctx, id: string)
 	local m = model(ctx.built, "Den")
 	local x, y, z, yaw = RivalRules.Stage()
 	local frame = ctx.base * CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0)
-	swapModel(corner.Model, frame, m, false)
-	solidBoxes(m, frame, corner.Solid, 1)
+	if swapModel(corner.Model, frame, m, false) then -- sem o canto (o modelo não veio), nada de caixa invisível no caminho
+		solidBoxes(m, frame, corner.Solid, 1)
+	end
 end
 
 -- O nível subiu: troca só o modelo da esteira que já está na base (a lona e o painel que colidem e a tela ficam, então quem corre

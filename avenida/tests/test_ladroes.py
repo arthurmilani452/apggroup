@@ -646,7 +646,8 @@ def test_the_link_of_the_sounds():
 def test_sounds_short_and_not_loud(name):
     x = _hear(name)
     got = rivais.make.measure(x)
-    low, high = (-29, -25) if name == "passos" else (-19, -17)
+    # os passos, bem baixinhos; a tampa de ferro e a rolha são um estalo só: quem manda é o pico, e elas ficam abaixo dos outros
+    low, high = {"passos": (-29, -25), "tampa": (-23.5, -19), "rolha": (-21, -18)}.get(name, (-19, -17))
     assert x.shape[1] == 1 and low <= got["I"] <= high and got["TP"] <= -2.5, (name, got)
     assert 0.35 <= len(x) / rivais.make.RATE <= 1.6, name
 

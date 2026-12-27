@@ -159,7 +159,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 
 	---------------------------------------------------------------- o servidor
 	local vacant = { [7] = true, [6] = true, [5] = true, [4] = true, [3] = true, [2] = true }
-	w.people = { { Id = 11, X = 200, Z = 30, Speed = 24, Zone = 1, Ready = true } }
+	w.people = { { Id = 11, X = 200, Z = 30, Speed = 24, Zone = 1, Done = true, Ready = true } }
 	local character = Instance.new("Model")
 	part(character, "HumanoidRootPart", 200, 3, 30)
 	character.Parent = space
@@ -420,7 +420,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 	end
 	function w.crowd(n: number)
 		for i = 2, n do
-			w.people[i] = { Id = 10 + i, X = -900, Z = 0, Speed = 24, Zone = 1, Ready = true }
+			w.people[i] = { Id = 10 + i, X = -900, Z = 0, Speed = 24, Zone = 1, Done = true, Ready = true }
 		end
 	end
 	function w.home(k: number?, each: ((any) -> ())?): boolean

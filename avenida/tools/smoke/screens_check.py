@@ -107,6 +107,18 @@ def shared_sources():
     return items
 
 
+def shared_used(*texts):
+    """Só os módulos do Shared que estes textos chamam, e os que eles chamam: as conferências grandes precisam caber no limite do envio."""
+    items, used, pending = dict(shared_sources()), set(), list(texts)
+    while pending:
+        text = pending.pop()
+        for name in items:
+            if name not in used and re.search(rf'(?:\("|Shared\.|Parent\.){name}\b', text):
+                used.add(name)
+                pending.append(items[name])
+    return [(n, t) for n, t in shared_sources() if n in used]
+
+
 def build_script(body=None):
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry")]
     return "\n".join([

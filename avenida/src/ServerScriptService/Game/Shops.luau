@@ -43,6 +43,7 @@ local stations: { [string]: Station } = {}
 local posts: { [string]: Post } = {}
 local cooldowns: { [number]: { [string]: number } } = {} -- [UserId][loja] = os.time() em que reabre (sobrevive a sair e voltar)
 local alarmUntil: { [string]: number } = {} -- [loja] = os.clock() em que o alarme acaba
+local lightUntil: { [string]: number } = {} -- o mesmo, da luz e da sirene (que também tocam sem alarme: o roubo de um ladrão rival)
 local nextToken = 0
 
 ---------------------------------------------------------------------
@@ -87,9 +88,14 @@ local function alarmLight(station: Post): Light?
 	return light
 end
 
-local function alarmOn(station: Post)
+-- show = só a luz e a sirene, sem chamar segurança nem polícia: é o de quem não é jogador (Game/Rivals), e ninguém paga por ele
+local function alarmOn(station: Post, show: boolean?)
 	local duration = Config.Alarm.Duration
-	alarmUntil[station.id] = os.clock() + duration -- vale a partir do início mais recente
+	local until_ = os.clock() + duration -- vale a partir do início mais recente
+	lightUntil[station.id] = until_
+	if not show then
+		alarmUntil[station.id] = until_
+	end
 	local light = alarmLight(station)
 	if light then
 		light.Enabled = true
@@ -97,9 +103,8 @@ local function alarmOn(station: Post)
 	if station.alarm and Registry.Remotes then
 		Registry.Remotes.Effect:FireAllClients("Siren", station.alarm, { duration = duration })
 	end
-	local until_ = alarmUntil[station.id]
 	task.delay(duration, function()
-		if alarmUntil[station.id] == until_ then -- ninguém reiniciou o alarme nesse meio tempo
+		if lightUntil[station.id] == until_ then -- ninguém reiniciou o alarme nesse meio tempo
 			local l = alarmLight(station)
 			if l then
 				l.Enabled = false
@@ -114,11 +119,11 @@ function Shops.AlarmOn(shopId: string): boolean
 	return untilAt ~= nil and os.clock() < untilAt
 end
 
--- Liga o alarme de fora (lasers da joalheria): mesmo efeito de começar a segurar o caixa
-function Shops.StartAlarm(shopId: string)
+-- Liga o alarme de fora (lasers da joalheria): mesmo efeito de começar a segurar o caixa. show = só a luz e a sirene
+function Shops.StartAlarm(shopId: string, show: boolean?)
 	local station: Post? = stations[shopId] or posts[shopId]
 	if station then
-		alarmOn(station)
+		alarmOn(station, show)
 	end
 end
 

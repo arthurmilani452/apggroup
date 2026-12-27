@@ -7919,7 +7919,7 @@ Config.Sounds = {
 	MaxDistance = 90, -- o som some com a distância (studs)
 	-- os três ladrões rivais (art/sons/rivais; o rivais.py --ligar põe os IDs): a risada de cada um, na ordem do Config.RivalLook.People, o "úi!" de quem levou uma, o
 	-- tombo (o PUM cai em 0,42 s do Fall), a nuvem da Dona Fumaça e os dois pés na ponta (plim... plim, 0,24 s entre um e o outro). Vazias até os sons subirem
-	RivalRi1 = "", RivalRi2 = "", RivalRi3 = "", RivalUi = "", RivalCai = "", RivalFumaca = "", RivalPassos = "",
+	RivalRi1 = "", RivalRi2 = "", RivalRi3 = "", RivalUi = "", RivalCai = "", RivalFumaca = "", RivalPassos = "", RivalTampa = "", RivalRolha = "",
 }
 
 -- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo
@@ -8685,6 +8685,9 @@ Config.BaseUp = {
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
 		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
 	},
+	-- a casa inteira de um ladrão rival, que cai do céu e some com ele; mais longe que Far, só aparece. Dust = a poeirona da batida, em volta do terreno todo
+	Guest = { Height = 70, Hop = 2.4, Spread = 0.04, Puffs = 17, Far = 330,
+		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 1.1, Speed = 21, Spread = 34, Size = { 3.2, 9.5 }, Alpha = 0.22, Color = { 238, 222, 196 }, Glow = 0.05, Rise = 3, Drag = 3.4 } },
 	-- a máquina de dinheiro dentro de casa: a tela pisca em Cut s (na ida e na volta), a câmera olha a antiga Look s antes do tremor; quem entra em
 	-- casa com uma festa esperando a vê Wait s depois de a cena da porta acabar. A nova brota com Small do tamanho e termina de crescer em Sprout
 	-- da queda. Part = quanto do anel e das notas; Out e Up = as notas, sem passar da parede nem do teto
@@ -11990,7 +11993,7 @@ Config.Rivals = {
 	On = true,
 	Count = { 3, 2, 1 },
 	Tick = 0.1,
-	Settle = { 6, 14 }, -- quem acabou de se mudar espera isto para sair pela primeira vez (s)
+	Settle = { 3, 8 }, -- quem acabou de se mudar espera isto para sair pela primeira vez (s)
 	Rest = { 14, 26 }, -- descanso entre um roubo e outro (s)
 	Won = { 24, 40 }, -- o de quem conseguiu levar o saco para casa
 	Heavy = 20, -- dano de arma que vale por duas pancadas
@@ -12004,7 +12007,10 @@ Config.Rivals = {
 	},
 	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Trip = 15, Tiptoe = 42 },
 	Stage = { At = { 17, 56 }, Up = 0.7, Yaw = 80.72, Radius = 10 },
-	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = -2, Side = 1.75, Locks = 1.8, Porch = { -0.3, 0.5, 0.5, 1.35 }, Floor = 0.37, Sway = 0.8, Wave = 21 },
+	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = -2, Side = 1.75, Locks = 1.8, Porch = { -0.3, 0.5, 0.5, 1.35 }, Floor = 0.37, Sway = 0.8, Wave = 21, Hole = 2.3 },
+	-- chega e vai embora pelo bueiro da primeira quadra: o primeiro First s depois de a pessoa estar pronta, e os outros um de cada vez, a cada Gap s; Rise e Dive = saindo
+	-- e entrando nele (s). A casa levanta quando ele está a Near studs da calçada dela, e some quando ele já se afastou Away
+	Arrive = { First = 8, Gap = 7, Rise = 3, Dive = 1.4, Near = 26, Away = 12 },
 	Near = 330, Indoors = 80, Push = 14, Pile = 3,
 	Hit = { 3, 5.4, 3 }, -- a caixa invisível em que se bate (studs)
 	Raid = {
@@ -12021,6 +12027,18 @@ Config.Rivals = {
 		Door = { Way = { Locks = { 0, 0.1 }, LockFor = 0.5, Door = { 0.05, 0.3 }, Open = 1 }, Seconds = 1.1 },
 		Heap = { -12.4, -0.78, -3.6, -20 },
 		Peek = { From = -0.4, To = -5.4, Walk = 1.15, Stand = 0.5, Back = 0.75 },
+		-- o bueiro (Shared/RivalClips, o Lid e os Beats): Pit = os discos do buraco { largura, altura do asfalto, cor }; Moved = tampa fora do lugar mais que isto: aparece o
+		-- buraco; Calm = os sons de "menos movimento"; Beats = o que se ouve: { som, volume, afinação, onde ("hole" ou "foot"), quanta poeira }
+		Sewer = {
+			Pit = { { 2.96, 0.02, { 74, 82, 104 } }, { 2.5, 0.035, { 36, 40, 54 } }, { 2.28, 0.05, { 9, 10, 17 } } }, Moved = 0.04,
+			Cloud = { Radius = 3.6, Seconds = 1.9 }, Work = 0.002, Late = 0.15,
+			Calm = { Rise = { { 0.02, "slide" }, { 0.97, "clang" } }, Dive = { { 0.02, "slide" }, { 0.97, "clang" } } },
+			Beats = {
+				rattle = { "RivalTampa", 0.3, 1.5, "hole", 0 }, slide = { "SewerIn", 0.6, 1.15, "hole", 0 }, clang = { "RivalTampa", 0.75, 1, "hole", 0.5 }, bonk = { "RivalTampa", 0.5, 1.3, "hole", 0 },
+				spring = { "Boing", 0.6, 1.1, "hole", 1 }, cork = { "RivalRolha", 0.9, 0.9, "hole", 0.8 }, hop = { "Boing", 0.4, 1.3, "foot", 0.5 }, gulp = { "RivalRolha", 0.6, 0.6, "hole", 0.6 },
+				land = { "Hit_Guard", 0.35, 1.15, "foot", 0.7 }, thud = { "Hit_Guard", 0.75, 0.7, "foot", 1.4 }, push = { "RivalUi", 0.55, 0.85, "hole", 0 },
+			},
+		},
 	},
 }
 
@@ -33531,13 +33549,21 @@ return RevengeRules
 --[[
 	RivalClips (ModuleScript em ReplicatedStorage > Shared): o jeito de cada ladrão rival se mexer (Config.RivalLook.People, pelo Id). Lógica pura (só números,
 	testada no Lune), no formato do PedClips: escreve os clipes no BodyClips, e quem toca é o BodyAnim. Um ID em Config.Animations com o mesmo nome ganha.
-	  RivalClips.Register(clips, look)      cria em BodyClips.Clips os clipes de todo mundo: Lad<Id><tipo>
+	  RivalClips.Register(clips, look, pause?)  cria em BodyClips.Clips os clipes de todo mundo: Lad<Id><tipo>. São mais de mil e quinhentas poses: pause() é chamada depois de
+	                                        cada uma, para a tela fazer isso aos poucos
 	  RivalClips.Name(id, kind)             o nome do clipe
 	  RivalClips.Rate(person, kind, speed)  a velocidade do clipe para o pé não patinar a `speed` studs/s (Jog, Sneak, Haul e Run; os outros, 1)
 	  RivalClips.Kinds                      os tipos: { Sneak = true, ... }
 	Os tipos: Jog (indo roubar, abaixado e aprontando), Sneak (chegando na ponta do pé), Haul (fugindo com o saco no ombro), Run (fugindo sem ele, apavorado),
 	Grab (enchendo o saco no balcão), Pry (no portão, com o pé de cabra), Hit (levou uma, sem soltar o saco), Fall (cai sentado e fica tonto), Dizzy (só o tonto,
-	em laço), Up (levanta), Angry, Laugh, Bitten (com o cachorro na calça), Thrown (voando pela porta), Rest (no canto dele) e Scare (o susto).
+	em laço), Up (levanta), Angry, Laugh, Bitten (com o cachorro na calça), Thrown (voando pela porta), Rest (no canto dele), Scare (o susto), Rise (sai do
+	bueiro) e Dive (mergulha nele).
+	No Rise o buraco fica RivalClips.Hole studs atrás de onde ele cai em pé; no Dive, à mesma distância na frente. O que está abaixo do chão, o chão esconde.
+	  RivalClips.Lid(id, kind, u)           onde está a tampa do bueiro em cada parte (0 a 1) do Rise e do Dive, a partir do meio do buraco, no quadro dele:
+	                                        { x, y, z, giro x, y, z } (studs, graus); no lugar dela, tudo 0
+	  RivalClips.Beats(id, kind)            o que se ouve no Rise e no Dive: { { parte (0 a 1), o quê }, ... }, na ordem (Config.Rivals.Show.Sewer.Beats)
+	  RivalClips.Calm(kind, u)              o mesmo Rise e Dive sem clipe, para "menos movimento" e para quem está longe: quanto o corpo parado sobe (studs), quanto anda
+	                                        no eixo dele (z) e onde está a tampa
 	Fall espera no tonto (HoldFrom e HoldAt): BodyAnim.Play(model, nome, { seconds = RivalClips.FallTime + o tempo tonto }); quem não sabe o tempo toca o Fall e
 	emenda o Dizzy. O Up começa sentado, como o Fall acaba.
 	O que vai com ele está na ficha: o saco na mão (Bag; no Jog, vazio: Bag.Empty) ou em pé no chão, do lado dele (Bag.Floor, no Grab e no Laugh), o pé de cabra
@@ -33899,6 +33925,76 @@ local function blend(b: Body, to: Pose, k: number)
 end
 
 ---------------------------------------------------------------------
+-- o bueiro (o Rise e o Dive)
+---------------------------------------------------------------------
+
+local HOLE = 2.3
+RivalClips.Hole = HOLE
+
+-- põe as pernas e os braços sem procurar o chão: { quadril, para fora, joelho, pé } (graus) e os do arm
+local function limbs(b: Body, right: V, left: V, r: V, l: V)
+	for side, k in { Right = 1, Left = -1 } do
+		local v = if k == 1 then right else left
+		b.pose[side .. "Hip"], b.pose[side .. "Knee"], b.pose[side .. "Ankle"] = { v[1], 0, v[2] * k }, { -v[3], 0, 0 }, { v[4], 0, 0 }
+	end
+	arm(b, "Right", r)
+	arm(b, "Left", l)
+end
+
+-- a forma do corpo entre duas, sem sair do lugar
+local function between(b: Body, from: (b: Body) -> (), to: (b: Body) -> (), k: number)
+	b.pose = {}
+	to(b)
+	local last = b.pose
+	b.pose = {}
+	from(b)
+	blend(b, last, k)
+end
+
+-- leva o corpo inteiro: y e z em studs (y negativo = dentro do buraco) e o giro dele
+local function carry(b: Body, y: number, z: number, yaw: number?, roll: number?)
+	local r = b.pose.Root
+	b.pose.Root = { r[1], r[2] + (yaw or 0), r[3] + (roll or 0), r[4] or 0, (r[5] or 0) + y / b.tall, (r[6] or 0) + z / b.tall }
+end
+
+-- pendurado no buraco, reto e de braços para cima (é como cabe)
+local function hang(b: Body)
+	b.pose.Root, b.pose.Waist, b.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }
+	limbs(b, { 4, 1, 8, -14 }, { 4, 1, 8, -14 }, { 172, 4, 8 }, { 172, 4, 8 })
+end
+
+-- em pé depois do pulo: `low` = agachado (0 a 1), os braços soltos para os lados
+local function landed(low: number, wide: number, out: number): (b: Body) -> ()
+	return function(b: Body)
+		b.pose.Root = { 0, 0, 0, 0, -0.04 - 0.42 * low, 0.04 * low }
+		b.pose.Waist, b.pose.Neck = { -3 - 20 * low, 0, 0 }, { 2 + 16 * low, 0, 0 }
+		stand(b, { wide * b.wide, -b.toe, 0, out })
+		arm(b, "Right", { 8 + 26 * low, 12 + 34 * low, 20 + 14 * low })
+		arm(b, "Left", { 8 + 26 * low, 12 + 34 * low, 20 + 14 * low })
+	end
+end
+
+-- a altura de quem salta de `from` até o chão, puxado para cima por `pull` (a curva passa perto da metade dele)
+local function spring(q: number, from: number, pull: number, to: number?): number
+	return from * (1 - q) ^ 2 + 2 * pull * (1 - q) * q + (to or 0) * q * q
+end
+
+-- a tampa escorrega para o lado (de `a` a `b`) e volta ao lugar (de `c` a `d`), virando um pouco
+local SLID = { 2.75, 0.1, 0.2 }
+local function slid(u: number, a: number, b: number, c: number, d: number): V
+	local k = math.min(smooth((u - a) / (b - a)), 1 - smooth((u - c) / (d - c)))
+	return { SLID[1] * k, SLID[2] * math.sin(math.pi * k), SLID[3] * k, 0, 46 * k, 0 }
+end
+
+local HAT = { 0.22, 2.86, -9 } -- a tampa em cima do gorro do Pantufa, entalado: o lado, a altura e a inclinação
+
+-- a tampa voa de `from` studs do chão e cai no buraco: gira `turns` voltas e passa por trás dele. w = 0 a 1
+local function flung(w: number, from: number, high: number, turns: number, side: number): V
+	local arc = math.sin(math.pi * w)
+	return { side * arc, from * (1 - w) + 4 * high * w * (1 - w), 2.6 * arc, 360 * turns * w, 0, 14 * arc }
+end
+
+---------------------------------------------------------------------
 -- cada um do seu jeito
 ---------------------------------------------------------------------
 
@@ -34048,6 +34144,63 @@ STYLES.MaoLeve = {
 		touch(b, "Left", 0.18 + 0.1 * peek, 3.2 - 0.05 * peek, -1.02 + 0.25 * peek, { 1, -0.7, 0.2 }, { 34, 0, 0 })
 		touch(b, "Right", 0.12 + 0.4 * go + 0.1 * peek, 3.42 + 0.1 * go - 0.2 * peek, -1.12 + 0.1 * go + 0.3 * peek, { 1, -0.7, 0.2 }, { 20, 0, -20 * go })
 	end,
+	-- só os olhos na beirada, as luvas segurando e a tampa de chapéu; confere os dois lados e salta que nem mola
+	Rise = function(b: Body, u: number)
+		local q = math.clamp((u - 0.68) / 0.24, 0, 1)
+		local deep = track(u, { { 0, -7.6 }, { 0.14, -7.6 }, { 0.26, -4.1 }, { 0.57, -4.1 }, { 0.66, -5 }, { 1, -5 } })
+		local look = track(u, { { 0.28, 0 }, { 0.33, 50 }, { 0.41, 50 }, { 0.46, -50 }, { 0.55, -50 }, { 0.6, 0 } })
+		if q < 0.55 then
+			between(b, hang, function(o: Body)
+				o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 10, 0, 0 }, { 16, 0, 0 }
+				limbs(o, { 46, 32, 96, -26 }, { 46, 32, 96, -26 }, { 160, 34, 16 }, { 160, 34, 16 })
+			end, smooth(q / 0.4))
+		else
+			between(b, function(o: Body)
+				o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 10, 0, 0 }, { 16, 0, 0 }
+				limbs(o, { 46, 32, 96, -26 }, { 46, 32, 96, -26 }, { 160, 34, 16 }, { 160, 34, 16 })
+			end, landed(track(u, { { 0.88, 0.2 }, { 0.93, 1 }, { 1, 0.1 } }), 0.42, 12), smooth((q - 0.62) / 0.34))
+		end
+		carry(b, if q <= 0 then deep else spring(q, -5, 7.4), HOLE * (1 - smooth((q - 0.26) / 0.7)), 0.24 * look)
+		b.pose.Neck[2] += 0.76 * look
+		if q < 0.3 then -- as luvas na beirada
+			local free = b.pose
+			b.pose = table.clone(free)
+			hand(b, "Right", 1.22, 0.34, HOLE - 0.42, { 1, 0.6, 0.6 }, { -50, 0, 0 })
+			hand(b, "Left", 1.22, 0.34, HOLE - 0.42, { 1, 0.6, 0.6 }, { -50, 0, 0 })
+			blend(b, free, smooth(q / 0.28))
+		end
+	end,
+	-- de cabeça, com as pernas de pau esperneando para fora antes de sumir
+	Dive = function(b: Body, u: number)
+		local p, slip = math.clamp((u - 0.18) / 0.44, 0, 1), smooth((u - 0.78) / 0.12)
+		local kick = math.sin(5 * TAU * u) * during(u, 0.6, 0.86, 0.06)
+		between(b, landed(track(u, { { 0, 0 }, { 0.13, 1 }, { 0.22, 0.2 } }), 0.42, 12), function(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 0, 0, 0 }, { 8, 0, 0 }
+			limbs(o, { 6 + 44 * kick, 4, 14 + 22 * math.abs(kick), -40 }, { 6 - 44 * kick, 4, 14 + 22 * math.abs(kick), -40 }, { 174, 4, 6 }, { 174, 4, 6 })
+		end, smooth(p / 0.4))
+		b.pose.Root[1] -= 180 * smooth((p - 0.06) / 0.86)
+		carry(b, spring(p, 0, 6.2, -2.6) - 4.6 * slip, -HOLE * smooth(p / 0.72))
+	end,
+	Beats = {
+		Rise = { { 0.02, "rattle" }, { 0.07, "rattle" }, { 0.68, "spring" }, { 0.925, "land" }, { 0.98, "clang" } },
+		Dive = { { 0.02, "slide" }, { 0.18, "hop" }, { 0.8, "gulp" }, { 0.985, "clang" } },
+	},
+	Lid = {
+		-- treme, sobe na cabeça dele, e voa quando ele salta
+		Rise = function(u: number): V
+			local deep = track(u, { { 0, -7.6 }, { 0.14, -7.6 }, { 0.26, -4.1 }, { 0.57, -4.1 }, { 0.66, -5 }, { 1, -5 } })
+			local look = track(u, { { 0.28, 0 }, { 0.33, 50 }, { 0.41, 50 }, { 0.46, -50 }, { 0.55, -50 }, { 0.6, 0 } })
+			if u < 0.68 then
+				local rest = math.max(0, 6.8 + deep) -- pousada no pompom do gorro
+				local shake = math.sin(26 * TAU * u) * during(u, 0.02, 0.12, 0.02)
+				return { 0, rest + 0.07 * math.abs(shake), 0, 0, look * math.min(1, rest), 5 * shake + 7 * math.min(1, rest) }
+			end
+			return flung(math.clamp((u - 0.68) / 0.3, 0, 1), 1.8, 5.4, 2, 1.2)
+		end,
+		Dive = function(u: number): V
+			return slid(u, 0.02, 0.16, 0.88, 0.99)
+		end,
+	},
 	-- um salto de mola: recolhe as pernas e já está de pé, conferindo se está inteiro
 	Up = { { 0, 0 }, { 0.3, 0.34 }, { 0.62, 1 } },
 	UpHop = 0.5,
@@ -34194,6 +34347,57 @@ STYLES.Fumaca = {
 		touch(b, "Right", 1.16, 2.32, -0.72, { 1, -0.9, 0.1 }, { 20, 26 + 30 * fan, 0 })
 		touch(b, "Left", 1.52, 2.46, 0.14 + 0.26 * math.sin(2 * TAU * u), { 1, 0.3, 0.6 }, { 60, 0, 0 })
 	end,
+	-- sobe na coluna de fumaça de braços cruzados, que nem vampira; abre os braços, dá uma volta no ar e pousa
+	Rise = function(b: Body, u: number)
+		local open, q = smooth((u - 0.5) / 0.12), math.clamp((u - 0.68) / 0.22, 0, 1)
+		local function up(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 2 + 8 * open, 0, 0 }, { 2 + 10 * open, 0, 0 }
+			limbs(o, { 10 * open, 1, 4 + 30 * open, -34 }, { 0, 1, 4, -34 }, { 118, 62, 26 }, { 118, 62, 26 })
+			local free = o.pose
+			o.pose = table.clone(free)
+			touch(o, "Right", -0.34, 2.42, -0.66, { 1, -0.7, -0.1 })
+			touch(o, "Left", -0.34, 2.26, -0.6, { 1, -0.7, -0.1 })
+			blend(o, free, open)
+		end
+		between(b, up, function(o: Body)
+			landed(track(u, { { 0.84, 0.1 }, { 0.92, 0.7 }, { 1, 0 } }), 0.38, 8)(o)
+			o.pose.Root[3], o.pose.Waist[3], o.pose.Neck[1] = -7, 9, 12
+			local free = o.pose
+			o.pose = table.clone(free)
+			touch(o, "Left", 0.84, 1.84, -0.1, { 1, 0.1, 0.7 }, { 30, 0, 30 })
+			blend(o, free, 0)
+		end, smooth((q - 0.55) / 0.45))
+		local sway = math.sin(3 * TAU * u) * during(u, 0.24, 0.7, 0.1)
+		carry(b, track(u, { { 0, -6 }, { 0.2, -6 }, { 0.6, 0.5 }, { 0.68, 0.6 } }) * (1 - q) + 1.7 * math.sin(math.pi * q) * (1 - 0.3 * q), HOLE * (1 - smooth(q / 0.92)), -360 * smooth(q / 0.95), 3 * sway)
+	end,
+	-- um pulinho com meia-volta, fica em cima da fumaça, dá tchauzinho e afunda
+	Dive = function(b: Body, u: number)
+		local q, sink = math.clamp((u - 0.1) / 0.28, 0, 1), smooth((u - 0.56) / 0.36)
+		local wave, tuck = math.sin(4.5 * TAU * u) * during(u, 0.36, 0.95, 0.06), smooth((u - 0.62) / 0.12) -- e o braço recolhe para caber no buraco
+		between(b, landed(track(u, { { 0, 0 }, { 0.07, 0.8 }, { 0.14, 0 } }), 0.38, 8), function(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 5, 0, -4 }, { 10, 0, 8 }
+			limbs(o, { 0, 1, 4, -30 }, { 8, 1, 26, -34 }, { 34 + 138 * tuck, (92 + 16 * wave) * (1 - tuck) + 4, 58 - 48 * tuck }, { 10, 8, 10 }) -- (a mão passa do cabelo: senão ninguém vê o tchau)
+			o.pose.RightWrist = { 0, 0, 30 * wave }
+		end, smooth(q / 0.6))
+		carry(b, 1.5 * math.sin(math.pi * q) + 0.25 * smooth((q - 0.8) / 0.2) - 6.4 * sink, -HOLE * smooth(q), 180 * smooth(q))
+	end,
+	Beats = {
+		Rise = { { 0.02, "smoke" }, { 0.1, "slide" }, { 0.52, "laugh" }, { 0.915, "land" }, { 0.98, "clang" } },
+		Dive = { { 0.02, "slide" }, { 0.5, "smoke" }, { 0.99, "clang" } },
+	},
+	Lid = {
+		-- a fumaça empurra a tampa: ela sobe tremendo, escorrega de lado e volta sozinha
+		Rise = function(u: number): V
+			local v = slid(u, 0.08, 0.22, 0.88, 0.98)
+			local boil = math.sin(20 * TAU * u) * during(u, 0.01, 0.2, 0.03)
+			v[2] += 0.5 * during(u, 0.03, 0.2, 0.06) + 0.08 * math.abs(boil)
+			v[6] += 5 * boil
+			return v
+		end,
+		Dive = function(u: number): V
+			return slid(u, 0, 0.12, 0.9, 1)
+		end,
+	},
 	-- levanta sem pressa, bate a poeira do quadril e ajeita o cabelo
 	Up = { { 0, 0 }, { 0.16, 0.06 }, { 0.6, 0.92 }, { 0.74, 1 } },
 	UpHop = 0,
@@ -34349,6 +34553,71 @@ STYLES.Pantufa = {
 		local scratch = math.sin(14 * TAU * u) * during(u, 0.56, 0.92, 0.05)
 		touch(b, "Left", 0.6 + 0.09 * scratch, 2.2, -1.34, { 1, 0.1, 0.4 })
 	end,
+	-- entala na barriga, com a tampa na cabeça: empurra uma, duas, três vezes, e sai que nem rolha
+	Rise = function(b: Body, u: number)
+		local q = math.clamp((u - 0.7) / 0.21, 0, 1)
+		local push = track(u, { { 0.3, 0 }, { 0.38, 1 }, { 0.43, 0.1 }, { 0.51, 1.15 }, { 0.56, 0.1 }, { 0.65, 1.5 }, { 0.7, 0 } })
+		local twist = math.sin(4.2 * TAU * (u - 0.3)) * during(u, 0.3, 0.7, 0.05)
+		local function star(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 12, 0, 0 }, { 10, 0, 0 }
+			limbs(o, { 34, 40, 36, 10 }, { 34, 40, 36, 10 }, { 128, 62, 20 }, { 128, 62, 20 })
+		end
+		if q < 0.55 then
+			between(b, hang, star, smooth(q / 0.42))
+		else
+			between(b, star, landed(track(u, { { 0.86, 0.2 }, { 0.92, 1.1 }, { 0.96, 0.4 }, { 1, 0.1 } }), 0.6, 16), smooth((q - 0.6) / 0.38))
+		end
+		local deep = track(u, { { 0, -6.6 }, { 0.15, -6.6 }, { 0.26, -2.7 }, { 1, -2.7 } }) + 0.32 * push
+		carry(b, if q <= 0 then deep else spring(q, -2.7, 6.2), HOLE * (1 - smooth((q - 0.2) / 0.76)), 15 * twist, 6 * twist)
+		b.pose.Neck[1] += 10 * push * (1 - math.min(1, 3 * q))
+		if q < 0.3 then -- as mãos empurrando o chão, dos dois lados
+			local free = b.pose
+			b.pose = table.clone(free)
+			local out = 1.05 + 0.57 * smooth((u - 0.21) / 0.05)
+			hand(b, "Right", out, 0.3, HOLE - 0.3, { 1, 0.8, 0.5 }, { -60, 0, 0 })
+			hand(b, "Left", out, 0.3, HOLE - 0.3, { 1, 0.8, 0.5 }, { -60, 0, 0 })
+			blend(b, free, smooth(q / 0.26))
+		end
+	end,
+	-- bola de canhão: abraça os joelhos, entala de braços para cima, rebola e escorrega
+	Dive = function(b: Body, u: number)
+		local p, slip = math.clamp((u - 0.15) / 0.38, 0, 1), smooth((u - 0.76) / 0.12)
+		local wriggle = math.sin(6 * TAU * (u - 0.53)) * during(u, 0.53, 0.8, 0.04)
+		local function ball(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 8, 0, 0, 0, 0, 0 }, { -18, 0, 0 }, { -10, 0, 0 }
+			limbs(o, { 112, 14, 118, 0 }, { 112, 14, 118, 0 }, { 62, 10, 44 }, { 62, 10, 44 })
+		end
+		if p < 0.5 then
+			between(b, landed(track(u, { { 0, 0 }, { 0.12, 1.1 }, { 0.2, 0.2 } }), 0.6, 16), ball, smooth(p / 0.42))
+		else
+			between(b, ball, hang, smooth((p - 0.56) / 0.38))
+		end
+		carry(b, spring(p, 0, 7.6, -2.5) - 0.18 * math.abs(wriggle) - 4.2 * slip, -HOLE * smooth(p / 0.74), 16 * wriggle, 6 * wriggle)
+	end,
+	Beats = {
+		Rise = { { 0.03, "rattle" }, { 0.09, "rattle" }, { 0.12, "cork" }, { 0.3, "bonk" }, { 0.36, "push" }, { 0.49, "push" }, { 0.62, "push" }, { 0.7, "cork" }, { 0.915, "thud" }, { 0.98, "clang" } },
+		Dive = { { 0.02, "slide" }, { 0.15, "hop" }, { 0.53, "push" }, { 0.78, "gulp" }, { 0.99, "clang" } },
+	},
+	Lid = {
+		-- duas cabeçadas por baixo, salta, cai na cabeça dele e fica de chapéu; na saída voa de novo
+		Rise = function(u: number): V
+			if u < 0.12 then
+				local knock = math.abs(math.sin(2 * math.pi * u / 0.12))
+				return { 0, 0.34 * knock, 0, 0, 0, 7 * knock * (if u < 0.06 then 1 else -1) }
+			elseif u < 0.3 then
+				local w = (u - 0.12) / 0.18
+				return { HAT[1] * w, HAT[2] * w + 4 * 1.6 * w * (1 - w), 0, 360 * w, 0, HAT[3] * w }
+			elseif u < 0.7 then
+				local push = track(u, { { 0.3, 0 }, { 0.38, 1 }, { 0.43, 0.1 }, { 0.51, 1.15 }, { 0.56, 0.1 }, { 0.65, 1.5 }, { 0.7, 0 } })
+				local twist = math.sin(4.2 * TAU * (u - 0.3)) * during(u, 0.3, 0.7, 0.05)
+				return { HAT[1] - 0.35 * twist, HAT[2] + 0.32 * push, 0, 0, 15 * twist, HAT[3] + 6 * twist }
+			end
+			return flung(math.clamp((u - 0.7) / 0.28, 0, 1), HAT[2], 4.6, 2, -1.3)
+		end,
+		Dive = function(u: number): V
+			return slid(u, 0.02, 0.14, 0.9, 1)
+		end,
+	},
 	-- balança para pegar embalo, uma, duas, e na terceira a barriga leva ele para a frente
 	Up = { { 0, 0 }, { 0.14, 0.12 }, { 0.26, -0.06 }, { 0.42, 0.22 }, { 0.52, 0.1 }, { 0.84, 1 } },
 	UpHop = 0,
@@ -34364,6 +34633,7 @@ local PALM = { MaoLeve = 0.5 } -- do punho até o meio da mão (a luvona é maio
 local GAITS = { Jog = true, Sneak = true, Haul = true, Run = true }
 RivalClips.Kinds = {
 	Jog = true, Sneak = true, Haul = true, Run = true, Grab = true, Pry = true, Hit = true, Fall = true, Dizzy = true, Up = true, Angry = true, Laugh = true, Bitten = true, Thrown = true, Rest = true, Scare = true,
+	Rise = true, Dive = true,
 } :: { [string]: boolean }
 
 -- o tempo (s; nos andares, o de uma passada), quantos quadros (nos andares, os do beats), quem ganha, a entrada e a saída (s) e se é laço
@@ -34383,6 +34653,8 @@ local PLAN: { [string]: { Length: number, Count: number, Priority: number, In: n
 	Thrown = { Length = 0.6, Count = 12, Priority = HURT, In = 0.06, Out = 0.12, Looped = true },
 	Rest = { Length = 5, Count = 60, Priority = IDLE, In = 0.4, Out = 0.3, Looped = true },
 	Scare = { Length = 0.45, Count = 15, Priority = HURT, In = 0.04, Out = 0.14 },
+	Rise = { Length = 3, Count = 72, Priority = ACT, In = 0, Out = 0.2 }, -- (já começa lá embaixo)
+	Dive = { Length = 1.4, Count = 42, Priority = ACT, In = 0.08, Out = 0 }, -- (acaba lá embaixo, e fica: o HoldAt)
 }
 local FALL, SPIN = RivalClips.FallTime, 1.6 -- a queda e uma volta da cabeça tonta (s)
 
@@ -34442,7 +34714,7 @@ local function bake(p: any, marks: { Mark }, more: any?): any
 	return clip
 end
 
-local function plain(person: any, p: any, fn: Fn, times: V?): any
+local function plain(person: any, p: any, fn: Fn, times: V?, pause: (() -> ())?): any
 	local marks = {}
 	local at: V = times or {}
 	if not times then
@@ -34453,6 +34725,9 @@ local function plain(person: any, p: any, fn: Fn, times: V?): any
 	local length = p.Length * (p.Loops or 1)
 	for k, u in at do
 		table.insert(marks, { t = length * u, pose = pose(person, fn, if p.Looped and k == #at then 0 else u) })
+		if pause then
+			pause()
+		end
 	end
 	return bake(p, marks)
 end
@@ -34525,7 +34800,7 @@ local function rise(style: Style): Fn
 	end
 end
 
-function RivalClips.Register(clips: { [string]: any }, look: any)
+function RivalClips.Register(clips: { [string]: any }, look: any, pause: (() -> ())?)
 	for _, person in look.People do
 		local style = STYLES[person.Id]
 		if not style then
@@ -34548,18 +34823,46 @@ function RivalClips.Register(clips: { [string]: any }, look: any)
 			else
 				fn = style[kind]
 			end
-			clips[RivalClips.Name(person.Id, kind)] = plain(person, plan, fn, times)
+			local clip = plain(person, plan, fn, times, pause)
+			if kind == "Dive" then
+				clip.HoldAt = clip.Length
+			end
+			clips[RivalClips.Name(person.Id, kind)] = clip
 		end
 		-- a queda e uma volta do tonto, onde ele espera
 		local fall, marks = tumble(style), {}
 		for k = 0, 12 do
 			table.insert(marks, { t = FALL * k / 12, pose = pose(person, fall, FALL * k / 12 / (FALL + SPIN)) })
+			if pause then
+				pause()
+			end
 		end
 		for k = 1, 14 do
 			table.insert(marks, { t = FALL + SPIN * k / 14, pose = pose(person, fall, (FALL + SPIN * k / 14) / (FALL + SPIN)) })
+			if pause then
+				pause()
+			end
 		end
 		clips[RivalClips.Name(person.Id, "Fall")] = bake({ Priority = HURT, In = 0.05, Out = 0.2 }, marks, { HoldFrom = FALL + SPIN * 2 / 14, HoldAt = FALL + SPIN })
 	end
+end
+
+function RivalClips.Lid(id: string, kind: string, u: number): V
+	local style = STYLES[id]
+	local fn = if style then style.Lid[kind] else nil
+	return if fn then fn(math.clamp(u, 0, 1)) else { 0, 0, 0, 0, 0, 0 }
+end
+
+function RivalClips.Beats(id: string, kind: string): { { any } }
+	local style = STYLES[id]
+	return if style and style.Beats[kind] then style.Beats[kind] else {}
+end
+
+function RivalClips.Calm(kind: string, u: number): (number, number, V)
+	if kind == "Rise" then
+		return -8 * (1 - smooth((u - 0.16) / 0.44)), HOLE * (1 - smooth((u - 0.58) / 0.28)), slid(u, 0, 0.14, 0.88, 0.99)
+	end
+	return -8 * smooth((u - 0.34) / 0.5), -HOLE * smooth(u / 0.34), slid(u, 0, 0.2, 0.86, 0.99)
 end
 
 -- quantas passadas por segundo o clipe dá para o pé acompanhar o chão
@@ -34584,11 +34887,13 @@ return RivalClips
 	RivalRules (ModuleScript em ReplicatedStorage > Shared): as contas dos ladrões rivais (Config.Rivals). Puro: só números, testado no Lune. O servidor (Game/Rivals)
 	diz em que rota, em que ponto dela e a que velocidade cada um está; cada tela (Rivals) faz a mesma conta e desenha o corpo ali.
 	  RivalRules.Read(texto)                  as trilhas do Map.Trilhas (builder/trilhas.py): { [nome] = { { x, y, z } } }
-	  RivalRules.Route(livro, rota)           a rota pronta: rota = "loja:<casa dele>:<loja>" ou o que o Raid escreve; livro = { Lines, Plots, People }, com Plots[i] = { X, Y, Z, Rx, Rz, Bx, Bz } (o meio do terreno e os eixos dele: a direita e a frente) e
+	  RivalRules.Route(livro, rota)           a rota pronta: rota = "loja:<casa dele>:<loja>", "bueiro:<casa dele>:rua" (por onde ele chega e vai embora) ou o que o Raid escreve; livro = { Lines, Plots, People }, com Plots[i] = { X, Y, Z, Rx, Rz, Bx, Bz } (o meio do terreno e os eixos dele: a direita e a frente) e
 	                                          People[i] = quem mora ali -> { Points, S, Length, Street, Hop, High } (S = quanto andou até cada ponto; Street = onde ele
 	                                          chega na rua; Hop = de onde até onde vai o salto e High = a altura dele)
 	  RivalRules.Raid(casa dele, casa)        a rota de quem vai roubar uma casa: "casa:<casa dele>:<casa da pessoa>:<cercado>:<nível da casa>:<1 se tem trava>"; casa =
 	                                          { Plot, Fence, Level?, Security? }
+	  RivalRules.Arrival(casa dele)           a rota do bueiro da primeira quadra até o canto dele (o começo dela, S = 0, é o canto)
+	  RivalRules.Hole(rota)                   o meio do buraco, na rota do bueiro: x, y, z
 	  RivalRules.Say(perna) / Leg(texto)      a perna de agora escrita no atributo Leg, e lida de volta: { Key, S, T, V, Kind, Bag } ("rota|ponto|hora|velocidade|
 	                                          jeito|saco"; saco = "", "loja" ou "casa"; o dono da casa vem na rota)
 	  RivalRules.Act(jeito, tem saco?, antes)   o que a tela mostra: o clipe do corpo e o que toca por cima dele (os do RivalClips; nil = ele não aparece)
@@ -34637,6 +34942,7 @@ end
 
 local ACTS: { [string]: { string } } = {
 	rest = { "Rest" }, jog = { "Jog" }, sneak = { "Sneak" }, grab = { "Grab" }, haul = { "Haul" }, down = { "Fall" }, up = { "Up" }, angry = { "Angry" }, won = { "Laugh" },
+	rise = { "Rise" }, come = { "Jog" }, gone = { "Jog" }, dive = { "Dive" }, -- sai do bueiro, vem para casa, vai embora e mergulha nele
 	pry = { "Pry" }, scare = { "Run", "Scare" }, thrown = { "Thrown" }, bitten = { "Bitten" }, run = { "Run" },
 }
 
@@ -34722,6 +35028,10 @@ function RivalRules.Raid(home: number, house: { Plot: number, Fence: number, Lev
 	return string.format("casa:%d:%d:%d:%d:%d", home, house.Plot, house.Fence, house.Level or 1, if (house.Security or 0) > 0 then 1 else 0)
 end
 
+function RivalRules.Arrival(home: number): string
+	return "bueiro:" .. home .. ":rua"
+end
+
 function RivalRules.Route(book: Book, key: any): Route?
 	local kind, home, target, fence, level, locks = string.match(if type(key) == "string" then key else "", "^(%a+):(%d+):(%w+):?(%d*):?(%d*):?(%d*)$")
 	local index = tonumber(home) or 0
@@ -34745,8 +35055,8 @@ function RivalRules.Route(book: Book, key: any): Route?
 	end
 	local street = #points + 1
 	local hop: { number }? = nil
-	if kind == "loja" then
-		local out, shop = book.Lines["Casa" .. index], book.Lines["Loja_" .. target]
+	if kind == "loja" or kind == "bueiro" then
+		local out, shop = book.Lines["Casa" .. index], book.Lines[if kind == "loja" then "Loja_" .. target else "Bueiro"]
 		if not out or not shop then
 			return nil
 		end
@@ -34793,6 +35103,12 @@ function RivalRules.Route(book: Book, key: any): Route?
 		Hop = if hop then { S[hop[1]], S[hop[2]] } else nil,
 		High = W.High[(tonumber(fence) or 0) + 1] or W.High[#W.High],
 	}
+end
+
+function RivalRules.Hole(route: Route): (number, number, number)
+	local a, b = route.Points[#route.Points - 1], route.Points[#route.Points]
+	local run = math.max(math.sqrt((b[1] - a[1]) ^ 2 + (b[3] - a[3]) ^ 2), 1e-6)
+	return b[1] + (b[1] - a[1]) / run * C.Way.Hole, b[2], b[3] + (b[3] - a[3]) / run * C.Way.Hole
 end
 
 function RivalRules.At(route: Route, s: number): (number, number, number, number, number)
@@ -44435,12 +44751,13 @@ return {
 		RIVAL_MaoLeve = "MÃO LEVE",
 		RIVAL_Fumaca = "DONA FUMAÇA",
 		RIVAL_Pantufa = "BETO PANTUFA",
-		RIVAL_ROB = "{shop}: {rival} fugiu com o saco! Corra atrás!",
+		RIVAL_COMES = "{rival} saiu do bueiro da avenida!",
+		RIVAL_ROB = "{rival} fugiu com o saco! Pega!",
 		RIVAL_FELL = "{rival} largou o saco. É seu!",
-		RIVAL_STOLE = "{rival} levou ${amount} do seu cofre! Corra atrás!",
-		RIVAL_SCARED = "{rival} deu de cara com você e fugiu!",
+		RIVAL_STOLE = "{rival} levou ${amount} do cofre!",
+		RIVAL_SCARED = "{rival} levou um susto e fugiu!",
 		RIVAL_BACK = "Você recuperou tudo, e mais ${amount}!",
-		RIVAL_LOST = "{rival} escapou com ${amount} do seu cofre!",
+		RIVAL_LOST = "{rival} escapou com ${amount}!",
 		RIVAL_CARD = "TOMADO DE {rival}!",
 		-- as armas raras (Config.RareArms): só a cara da arma muda
 		ARM_Pastel = "Pastel de Vento",
@@ -44460,8 +44777,8 @@ return {
 		FRIEND_TITLE = "CHAMAR AMIGO",
 		FRIEND_YOU = "VOCÊ",
 		FRIEND_RULE = "Cada amigo aqui com você: +{p}% em cada loja roubada, para os dois!",
-		FRIEND_NOW_ONE = "Com um amigo aqui, você ganha +{p}% em cada loja roubada!",
-		FRIEND_NOW = "Com {n} amigos aqui, você ganha +{p}% em cada loja roubada!",
+		FRIEND_NOW_ONE = "Com um amigo aqui: +{p}% em cada loja roubada!",
+		FRIEND_NOW = "Com {n} amigos aqui: +{p}% em cada loja roubada!",
 		FRIEND_NEW = "Amigo novo no jogo? Quando ele terminar a lição, {n} biscoitos de ouro para cada um.",
 		FRIEND_PROMPT = "Chame um amigo: +{p}% para os dois!",
 		FRIEND_CANT = "O Roblox não deixa esta conta mandar convites.",
@@ -45949,12 +46266,13 @@ return {
 		RIVAL_MaoLeve = "LIGHT FINGERS",
 		RIVAL_Fumaca = "MADAME SMOKE",
 		RIVAL_Pantufa = "SLIPPER STAN",
-		RIVAL_ROB = "{shop}: {rival} ran off with the bag! Get after them!",
+		RIVAL_COMES = "{rival} came out of the sewer!",
+		RIVAL_ROB = "{rival} got the bag! After them!",
 		RIVAL_FELL = "{rival} dropped the bag. It's yours!",
-		RIVAL_STOLE = "{rival} took ${amount} from your vault! After them!",
-		RIVAL_SCARED = "{rival} bumped into you and ran away!",
+		RIVAL_STOLE = "{rival} stole ${amount} from you!",
+		RIVAL_SCARED = "{rival} got spooked and ran!",
 		RIVAL_BACK = "You got it all back, plus ${amount}!",
-		RIVAL_LOST = "{rival} got away with ${amount} from your vault!",
+		RIVAL_LOST = "{rival} got away with ${amount}!",
 		RIVAL_CARD = "TAKEN FROM {rival}!",
 		ARM_Pastel = "Puffy Pastry",
 		ARM_Picole = "Giant Popsicle",
@@ -45973,8 +46291,8 @@ return {
 		FRIEND_TITLE = "INVITE A FRIEND",
 		FRIEND_YOU = "YOU",
 		FRIEND_RULE = "Each friend here with you: +{p}% on every shop you rob, for both of you!",
-		FRIEND_NOW_ONE = "With a friend here, you earn +{p}% on every shop you rob!",
-		FRIEND_NOW = "With {n} friends here, you earn +{p}% on every shop you rob!",
+		FRIEND_NOW_ONE = "A friend here: +{p}% on every shop you rob!",
+		FRIEND_NOW = "{n} friends here: +{p}% on every shop you rob!",
 		FRIEND_NEW = "Friend new to the game? When they finish the lesson, you both get {n} golden treats.",
 		FRIEND_PROMPT = "Bring a friend: +{p}% for both!",
 		FRIEND_CANT = "Roblox does not let this account send invites.",
@@ -72132,7 +72450,7 @@ local bounds: { [number]: BasePart } = {}
 local insets: { [number]: number } = {} -- studs da borda da Bounds até "dentro do cercado" (teste estrito)
 local halls: { [number]: CFrame } = {} -- o frame da casa por dentro de cada base (Shared/HomeLayout; vazio com Config.Home.On = false)
 local ownerOf: { [number]: Player } = {}
-local guestOf: { [number]: string } = {} -- o ladrão rival que mora numa casa vaga (Plots.Lodge)
+local guestOf: { [number]: string } = {} -- o ladrão rival com quem está um terreno vago (Plots.Lodge)
 local indexOf: { [Player]: number } = {}
 local charGroup: { [Model]: string } = {} -- grupo de colisão atual de cada personagem
 
@@ -72431,28 +72749,35 @@ function Plots.SkinKennel(player: Player)
 	end
 end
 
--- A casa vaga mais longe para um ladrão rival (Game/Rivals): montada com estes níveis, sem dono e com o nome dele no portão. nil = não há casa
-function Plots.Lodge(id: string, data: any): number?
+-- O terreno vago mais longe para um ladrão rival (Game/Rivals): fica guardado, ainda sem casa, enquanto ele vem andando. nil = não há
+function Plots.Lodge(id: string): number?
 	local free: number? = nil
 	for index in models do
 		if not ownerOf[index] and not guestOf[index] and (free == nil or index > free) then
 			free = index
 		end
 	end
-	if not free then
-		return nil
+	if free then
+		guestOf[free] = id
 	end
-	local plot = models[free]
+	return free
+end
+
+-- Ele está chegando: a casa levanta com estes níveis, sem dono e com o nome dele no portão. false = o terreno já não é dele, ou não deu para montar
+function Plots.Raise(index: number, data: any): boolean
+	local plot, id = models[index], guestOf[index]
+	if not plot or not id then
+		return false
+	end
 	local all = table.clone(data)
 	all.Rival = id
-	local built = PlotBuilder.Build(plot, free, all)
+	local built = PlotBuilder.Build(plot, index, all)
 	if not built then
-		return nil
+		return false
 	end
-	guestOf[free] = id
 	built.Parent = plot
 	plot:SetAttribute("Rival", id)
-	return free
+	return true
 end
 
 function Plots.Vacate(index: number)
@@ -75980,7 +76305,7 @@ end
 
 local system = RareArms.Make({
 	Ready = function(player)
-		return Registry.Tutorial.Step(player) > Config.Tutorial.Steps
+		return Registry.Tutorial ~= nil and Registry.Tutorial.Step(player) > Config.Tutorial.Steps
 	end,
 	Save = function(player, new)
 		local profile = Registry.Data.Get(player)
@@ -76547,13 +76872,15 @@ return Revenge
 	- Cada um anda sempre em cima de uma rota (builder/trilhas.py), então nunca atravessa parede. O servidor guarda só "em que ponto estava, a que horas e a que
 	  velocidade": cada tela faz a mesma conta e desenha o corpo liso. Aqui, uma caixa invisível (IsGuard, Rival = o Id) anda junto: é nela que se bate.
 	- Nunca gastam o estoque das lojas, nunca ficam na frente do caixa, e o dinheiro do saco é o deles: ninguém perde um assalto por causa deles.
+	- Ninguém aparece do nada: cada um sai do bueiro da primeira quadra (um de cada vez), corre até o terreno vago, e a casa levanta quando ele está chegando. Com mais
+	  gente no servidor ele volta para o bueiro, e a casa some quando ele se afasta.
 	- A casa de alguém: só de quem já perdeu o escudo de novato, não está protegido, já terminou a lição, tem dinheiro que valha a pena e não está sendo invadido. O
 	  cachorro morde, o segurança joga na rua, e o dono no salão assusta. O que ele leva é pouco, e quem recupera ganha um tanto a mais.
 	- O atributo Leg do corpo diz tudo à tela, de uma vez só (RivalRules.Say): a rota, o ponto, a hora, a velocidade, o que ele está fazendo e o saco.
 	  Rivals.Make(deps)                  - as mesmas regras com o relógio, a sorte, as pessoas e o mundo de fora (o spec do Lune usa falsos)
 	  Rivals.Hurt(corpo, dano, quem)     - o golpe (o Combat chama); true = acertou
 	  Rivals.Bodies / Slip               - para a fuga (Escape): a casca de banana derruba o rival também
-	  Rivals.Yield()                     - precisam de uma casa agora (o Plots, quando não há vaga): o último deles devolve a dele, e diz qual é
+	  Rivals.Yield()                     - precisam de uma casa agora (o Plots, quando não há vaga): o último deles devolve o terreno, e diz qual é
 	  Rivals.OnPlayerRemoving(pessoa)    - o que um deles tirou do cofre dela volta antes de o save ser gravado
 ]]
 
@@ -76582,14 +76909,16 @@ export type Actor = {
 	Seen: boolean, Prey: boolean, Loud: boolean, -- Seen = já pisou no quintal; Prey = o cachorro percebeu e vai atrás; Loud = a sirene da casa está ligada por ele
 	Met: boolean, -- deu de cara com o dono no salão, ao entrar
 	Pile: number, -- quantos sacos ele já levou para casa (o monte no quintal)
+	Lot: boolean, Built: boolean, Gone: boolean, -- Lot = o terreno é dele; Built = a casa já levantou; Gone = está indo embora
 }
 export type Deps = {
 	Now: () -> number,
 	Random: () -> number,
 	Book: () -> any, -- { Lines, Plots }: as trilhas e os terrenos
 	People: () -> { Person },
-	Lodge: (who: any) -> number?, -- uma casa vaga para ele; nil = não há
-	Vacate: (index: number, who: any) -> (),
+	Lodge: (who: any) -> number?, -- guarda um terreno vago para ele; nil = não há
+	Raise: (index: number, who: any) -> boolean, -- ele chegou: a casa levanta. false = não deu
+	Vacate: (index: number, who: any) -> (), -- o terreno volta a ser de quem chegar
 	Draw: (actor: Actor, x: number, y: number, z: number, dx: number, dz: number) -> (),
 	Remove: (actor: Actor) -> (),
 	Busy: (shopId: string) -> boolean, -- alguém está roubando ali
@@ -76604,7 +76933,7 @@ export type Deps = {
 }
 
 -- o que ele pode estar fazendo sem ninguém poder bater nele
-local AWAY = { rest = true, inside = true, smoke = true, down = true, up = true, thrown = true, won = true }
+local AWAY = { rest = true, inside = true, smoke = true, down = true, up = true, thrown = true, won = true, rise = true, dive = true }
 
 function Rivals.Make(deps: Deps)
 	local system = {}
@@ -76614,6 +76943,7 @@ function Rivals.Make(deps: Deps)
 	local told: { [any]: number } = {}
 	local lastShop: string? = nil
 	local clock = deps.Now()
+	local turn: number? = nil -- quando o próximo pode sair do bueiro (nil = não é hora de ladrão)
 
 	local function between(range: { number }): number
 		return range[1] + (range[2] - range[1]) * deps.Random()
@@ -76676,11 +77006,15 @@ function Rivals.Make(deps: Deps)
 		end
 	end
 
-	-- vai embora de mãos abanando
+	-- vai embora de mãos abanando: para casa, ou para o bueiro se ele já não mora aqui
 	local function leave(a: Actor, kind: string)
 		quiet(a)
 		a.Prey = false
-		go(a, kind, -Rules.Trip(a.Who, where(a, clock)))
+		if a.Gone then
+			go(a, "gone", Rules.Trip(a.Who, a.Route.Length))
+		else
+			go(a, kind, -Rules.Trip(a.Who, where(a, clock)))
+		end
 	end
 
 	local function flee(a: Actor, people: { Person })
@@ -76707,6 +77041,59 @@ function Rivals.Make(deps: Deps)
 		a.Prey = false
 		spill(a)
 		go(a, "down", 0, C.Down)
+	end
+
+	---------------------------------------------------------------------
+	-- Chegar e ir embora
+	---------------------------------------------------------------------
+
+	-- o terreno volta a ser de quem chegar (a casa, se já levantou, some)
+	local function empty(a: Actor)
+		if a.Lot then
+			a.Lot, a.Built = false, false
+			homes[a.Home] = nil
+			deps.Vacate(a.Home, a.Who)
+		end
+	end
+
+	-- some já, esteja onde estiver
+	local function evict(k: number)
+		local a = actors[k]
+		if not a then
+			return
+		end
+		actors[k] = nil
+		quiet(a)
+		local m = a.Bag
+		if m and m.VictimId ~= nil then
+			a.Bag = nil
+			deps.Back(m.VictimId, m.Amount) -- foi embora no meio da fuga: nada se perde
+		else
+			spill(a)
+		end
+		deps.Remove(a)
+		empty(a)
+	end
+
+	-- hora de ir embora, para quem está em casa ou ainda chegando: volta correndo para o bueiro
+	local function depart(a: Actor)
+		local key = Rules.Arrival(a.Home)
+		if a.Key == key or route(a, key) then
+			a.Gone = true
+			go(a, "gone", Rules.Trip(a.Who, a.Route.Length))
+		else
+			evict(a.Index)
+		end
+	end
+
+	-- o bueiro é um só: outro deles está saindo ou entrando nele agora?
+	local function taken(me: Actor?): boolean
+		for _, a in actors do
+			if a ~= me and (a.Kind == "rise" or a.Kind == "dive") then
+				return true
+			end
+		end
+		return false
 	end
 
 	---------------------------------------------------------------------
@@ -76836,6 +77223,17 @@ function Rivals.Make(deps: Deps)
 		local s = where(a, clock)
 		local kind, till = a.Kind, a.Till
 		local over = till ~= nil and clock >= till
+		if a.Lot and a.Gone then
+			if s >= a.Route.Street + C.Arrive.Away then
+				empty(a) -- já se afastou: a casa some atrás dele
+			end
+		elseif a.Lot and not a.Built and s <= a.Route.Street + C.Arrive.Near then
+			a.Built = deps.Raise(a.Home, a.Who) -- está chegando: a casa levanta
+			if not a.Built then
+				depart(a)
+				return
+			end
+		end
 		if kind == "rest" then
 			if over then
 				plan(a, people)
@@ -76911,7 +77309,7 @@ function Rivals.Make(deps: Deps)
 				if a.Bag then
 					flee(a, people)
 				else
-					go(a, "run", -Rules.Trip(a.Who, s)) -- apanhou antes de roubar: desiste
+					leave(a, "run") -- apanhou antes de roubar: desiste
 				end
 			end
 		elseif kind == "bitten" or kind == "angry" then
@@ -76931,8 +77329,33 @@ function Rivals.Make(deps: Deps)
 				a.Health = a.Who.Health
 				go(a, "angry", 0, C.Angry) -- bate o pé e sacode o punho para quem o derrubou
 			end
-		elseif s <= 0 then -- run, scare: chegou em casa
-			home(a)
+		elseif kind == "rise" then
+			if over then
+				if a.Gone then
+					go(a, "dive", 0, C.Arrive.Dive) -- a vaga acabou enquanto ele saía
+				else
+					go(a, "come", -Rules.Trip(a.Who, a.Route.Length))
+				end
+			end
+		elseif kind == "gone" then
+			if s >= a.Route.Length then
+				if taken(a) then
+					go(a, "angry", 0, C.Angry) -- tem outro no bueiro: bate o pé e espera a vez
+				else
+					go(a, "dive", 0, C.Arrive.Dive)
+				end
+			end
+		elseif kind == "dive" then
+			if over then
+				turn = clock + C.Arrive.Gap -- a tampa fecha antes de alguém sair de novo
+				evict(a.Index)
+			end
+		elseif s <= 0 then -- come, run, scare: chegou em casa
+			if kind == "come" then
+				rest(a, between(C.Settle))
+			else
+				home(a)
+			end
 		end
 	end
 
@@ -76950,25 +77373,6 @@ function Rivals.Make(deps: Deps)
 	-- Quem mora aqui agora
 	---------------------------------------------------------------------
 
-	local function evict(k: number)
-		local a = actors[k]
-		if not a then
-			return
-		end
-		actors[k] = nil
-		quiet(a)
-		local m = a.Bag
-		if m and m.VictimId ~= nil then
-			a.Bag = nil
-			deps.Back(m.VictimId, m.Amount) -- foi embora no meio da fuga: nada se perde
-		else
-			spill(a)
-		end
-		deps.Remove(a)
-		homes[a.Home] = nil
-		deps.Vacate(a.Home, a.Who)
-	end
-
 	local function settle(people: { Person })
 		local ready = false
 		for _, person in people do
@@ -76977,28 +77381,43 @@ function Rivals.Make(deps: Deps)
 		local want = if ready then Rules.Count(#people) else 0
 		for k = #C.People, 1, -1 do
 			local a = actors[k]
-			if a and k > want and (a.Kind == "rest" or a.Kind == "won") then -- com mais gente, ele se muda quando está em casa
-				evict(k)
+			if a and k > want and not a.Gone and (a.Kind == "rest" or a.Kind == "won" or a.Kind == "come") then -- com mais gente, ele se muda quando está em casa
+				depart(a)
 			end
 		end
+		if want == 0 then
+			turn = nil
+		elseif turn == nil then
+			turn = clock + C.Arrive.First
+		end
 		for k = 1, want do -- o primeiro fica com a última casa: as de perto do começo são de quem chega
-			if not actors[k] then
-				local who = C.People[k]
-				local index = deps.Lodge(who)
-				if index then
-					homes[index] = who
-					local first = "loja:" .. index .. ":" .. Config.Tutorial.TargetShop
-					local way = path(first)
-					if way then
-						local new: Actor = {
-							Who = who, Index = k, Home = index, Key = first, Route = way, Kind = "", S = 0, T = clock, V = 0, Since = clock, Till = nil,
-							Health = who.Health, Smokes = who.Smokes, Safe = 0, Bag = nil, Goal = nil, Plot = 0, Shop = nil, Seen = false, Prey = false, Loud = false, Met = false, Pile = 0,
-						}
-						actors[k] = new
-						rest(new, between(C.Settle) + (k - 1) * 5) -- um de cada vez
-					else
-						homes[index] = nil
-						deps.Vacate(index, who)
+			if actors[k] or clock < (turn :: number) or taken() then
+				continue
+			end
+			local who = C.People[k]
+			local index = deps.Lodge(who)
+			if not index then
+				return
+			end
+			homes[index] = who
+			local key = Rules.Arrival(index)
+			local way = path(key)
+			if not way then
+				homes[index] = nil
+				deps.Vacate(index, who)
+				return
+			end
+			local first = next(actors) == nil
+			actors[k] = {
+				Who = who, Index = k, Home = index, Key = key, Route = way, Kind = "rise", S = way.Length, T = clock, V = 0, Since = clock, Till = clock + C.Arrive.Rise,
+				Health = who.Health, Smokes = who.Smokes, Safe = 0, Bag = nil, Goal = nil, Plot = 0, Shop = nil, Seen = false, Prey = false, Loud = false, Met = false, Pile = 0,
+				Lot = true, Built = false, Gone = false,
+			}
+			turn = clock + C.Arrive.Gap -- um de cada vez
+			if first then
+				for _, person in people do
+					if person.Ready then
+						deps.Tell(person.Id, "RIVAL_COMES", who)
 					end
 				end
 			end
@@ -77027,9 +77446,15 @@ function Rivals.Make(deps: Deps)
 			local ok, err = pcall(step, a, people)
 			if not ok then
 				Rivals.Warn("[Rivals] " .. a.Who.Id .. ":", err)
-				rest(a, C.Rest[2]) -- um erro nunca o deixa parado no meio da rua
+				if a.Built and actors[k] == a then
+					rest(a, C.Rest[2]) -- um erro nunca o deixa parado no meio da rua
+				else
+					evict(k)
+				end
 			end
-			ok, err = pcall(draw, actors[k])
+			if actors[k] then
+				ok, err = pcall(draw, a)
+			end
 			if not ok then
 				Rivals.Warn("[Rivals] o corpo de " .. a.Who.Id .. ":", err)
 			end
@@ -77106,9 +77531,19 @@ function Rivals.Make(deps: Deps)
 		clock = deps.Now()
 		for k = #C.People, 1, -1 do
 			local a = actors[k]
-			if a then
+			if a and a.Lot then
 				local index = a.Home
-				evict(k)
+				if a.Kind == "rise" then
+					a.Gone = true -- mal saiu e já perdeu a vaga
+				elseif a.Kind == "rest" or a.Kind == "won" or a.Kind == "come" then
+					depart(a)
+				elseif not a.Gone then
+					evict(k) -- na rua, trabalhando: some numa nuvem, e o saco fica
+				end
+				empty(a) -- a casa some já; ele vai embora a pé
+				if actors[k] then
+					draw(a)
+				end
 				return index
 			end
 		end
@@ -77325,7 +77760,7 @@ local function tell(id: any, what: string, who: any, value: any?)
 	end
 	Registry.Remotes.NotifyPlayer(player, what, {
 		rival = who.Id, shop = if what == "RIVAL_ROB" then value else nil, amount = if type(value) == "number" then math.floor(value) else nil,
-	}, if GOOD[what] then "good" else "bad")
+	}, if GOOD[what] then "good" elseif what == "RIVAL_COMES" then "info" else "bad")
 end
 
 function Rivals.Hurt(model: Instance, amount: number, attacker: Player?): boolean
@@ -77400,7 +77835,10 @@ function Rivals.Init()
 		Book = book,
 		People = people,
 		Lodge = function(who)
-			return Registry.Plots.Lodge(who.Id, { House = who.House, Fence = who.Fence, Farm = 1 })
+			return Registry.Plots.Lodge(who.Id)
+		end,
+		Raise = function(index, who)
+			return Registry.Plots.Raise(index, { House = who.House, Fence = who.Fence, Farm = 1 })
 		end,
 		Vacate = function(index)
 			Registry.Plots.Vacate(index)
@@ -85625,6 +86063,7 @@ return BaseSign
 	  BaseUp.Before(tipo, id, state) -> função(ok)?   o PanelKit.Buy avisa que vai pedir a compra: guarda a cópia da peça de agora
 	  BaseUp.Bought(dados)                            o servidor confirmou (Event "Bought")
 	  BaseUp.Play(tipo, nível, filma?)                a festa agora, na própria base (as conferências)
+	  BaseUp.Guest(plot, chega?, com?) -> larga()     a casa inteira de um ladrão rival: cai do céu quando ele chega, treme e some numa nuvem quando ele se vai
 ]]
 
 local Debris = game:GetService("Debris")
@@ -85685,12 +86124,12 @@ local function myPlot(): Instance?
 	return nil
 end
 
--- as peças desta compra que estão na base agora
+-- as peças desta compra que estão na base agora ("Guest": tudo, a casa de um ladrão rival)
 local function sources(plot: Instance, kind: string): { Instance }
 	local list = {}
 	local built = plot:FindFirstChild("Built")
 	for _, child in if built then built:GetChildren() else {} do
-		if BaseUpRules.Mine(kind, child.Name) then
+		if kind == "Guest" or BaseUpRules.Mine(kind, child.Name) then
 			table.insert(list, child)
 		end
 	end
@@ -85717,10 +86156,14 @@ local function frameOf(plot: Instance, kind: string): CFrame?
 	return if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
 end
 
-local function rigOf(plot: Instance, kind: string): Rig?
+-- with = o que mais vai junto (o monte de sacos do ladrão)
+local function rigOf(plot: Instance, kind: string, with: Instance?): Rig?
 	local base, from = frameOf(plot, kind), sources(plot, kind)
 	if not base then
 		return nil
+	end
+	if with then
+		table.insert(from, with)
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "BaseUpRig"
@@ -85880,8 +86323,26 @@ local function puff(rig: Rig, row: any)
 	FX.Sound("Smoke", rig.frame.Position, 0.5, 1.1)
 end
 
+-- a poeira sai pela beirada, para fora
+local function skirt(rig: Rig, row: any)
+	local size = rig.size
+	for i = 1, row.Puffs + 3 do
+		local a = (i + random:NextNumber(-0.3, 0.3)) / (row.Puffs + 3) * 2 * math.pi
+		local side = Vector3.new(math.cos(a), 0, math.sin(a))
+		local edge = math.min(size.X / 2 / math.max(0.01, math.abs(side.X)), size.Z / 2 / math.max(0.01, math.abs(side.Z)))
+		FX.Puff(rig.frame * CFrame.lookAt(side * edge * 0.94 + Vector3.yAxis * 0.4, side * edge * 2 + Vector3.yAxis * (edge * 0.35)), row.Dust or B.Dust)
+	end
+end
+
 local function impact(show: Show, rig: Rig)
 	local at, size, row = rig.frame.Position, rig.size, show.row
+	if show.kind == "Guest" then -- a casa de um ladrão não é festa de ninguém: só o baque e a poeira
+		FX.Sound("Boing", at, 0.5, 0.7)
+		local root = PanelKit.RootPart()
+		Juice.Shake(B.Quake * 0.7 * math.clamp(1.2 - (if root then (root.Position - at).Magnitude else math.huge) / 90, 0, 1), 0.3)
+		skirt(rig, row)
+		return
+	end
 	local yours = FX.Template("MelhoriaBase", rig.frame, 3) -- o efeito do dono, se houver, entra no lugar da poeira, do anel e das notas
 	SceneKit.Flash(at + Vector3.yAxis * (size.Y * 0.5 + 2), B.Light, math.max(size.X, size.Z) + 14)
 	local pitch = if show.kind == "House" then 0.78 elseif show.kind == "Fence" then 0.9 else 1.05
@@ -85901,12 +86362,7 @@ local function impact(show: Show, rig: Rig)
 	if yours then
 		return
 	end
-	for i = 1, row.Puffs + 3 do -- a poeira sai pela beirada, para fora
-		local a = (i + random:NextNumber(-0.3, 0.3)) / (row.Puffs + 3) * 2 * math.pi
-		local side = Vector3.new(math.cos(a), 0, math.sin(a))
-		local edge = math.min(size.X / 2 / math.max(0.01, math.abs(side.X)), size.Z / 2 / math.max(0.01, math.abs(side.Z)))
-		FX.Puff(rig.frame * CFrame.lookAt(side * edge * 0.94 + Vector3.yAxis * 0.4, side * edge * 2 + Vector3.yAxis * (edge * 0.35)), B.Dust)
-	end
+	skirt(rig, row)
 	FX.Puff(rig.frame * CFrame.new(0, size.Y * 0.55, 0), B.Spark)
 	local note, part = B.Note, 1
 	if show.home then -- no salão as paredes estão perto
@@ -86005,12 +86461,14 @@ end
 
 local function run(show: Show, lead: number)
 	show.stage = "playing"
-	local new = show.new :: Rig
-	place(new, AWAY, 1, 1)
-	new.folder.Parent = FX.Folder()
-	local root = PanelKit.RootPart()
-	local rel = if root then new.frame:PointToObjectSpace(root.Position) else Vector3.one * 1e4
-	show.inside = not show.film and math.abs(rel.X) < new.size.X / 2 and math.abs(rel.Z) < new.size.Z / 2 and math.abs(rel.Y) < 60 and show.kind ~= "Fence"
+	local new = show.new
+	if new then -- (a casa do ladrão que vai embora não tem outra no lugar)
+		place(new, AWAY, 1, 1)
+		new.folder.Parent = FX.Folder()
+		local root = PanelKit.RootPart()
+		local rel = if root then new.frame:PointToObjectSpace(root.Position) else Vector3.one * 1e4
+		show.inside = not show.film and math.abs(rel.X) < new.size.X / 2 and math.abs(rel.Z) < new.size.Z / 2 and math.abs(rel.Y) < 60 and show.kind ~= "Fence"
+	end
 	show.t0 = os.clock() + lead - early(show)
 	table.insert(show.links, RunService.PreRender:Connect(function()
 		local ok, err = pcall(step, show, os.clock() - show.t0)
@@ -86196,11 +86654,15 @@ local function launch(show: Show)
 	end
 end
 
-local function open(kind: string, plot: Instance): Show
-	local show: Show = {
-		kind = kind, level = 0, plot = plot, row = BaseUpRules.Kind(kind), stage = "asked", film = false, home = homeOf(plot, kind), old = nil, new = nil, t0 = 0, puffed = false,
+local function blank(kind: string, plot: Instance, row: any): Show
+	return {
+		kind = kind, level = 0, plot = plot, row = row, stage = "asked", film = false, home = homeOf(plot, kind), old = nil, new = nil, t0 = 0, puffed = false,
 		hit = false, inside = false, hidden = {}, off = {}, links = {},
 	}
+end
+
+local function open(kind: string, plot: Instance): Show
+	local show = blank(kind, plot, BaseUpRules.Kind(kind))
 	current = show
 	table.insert(show.links, plot.ChildAdded:Connect(function(child)
 		if child.Name ~= "Built" or show.stage == "done" then
@@ -86340,6 +86802,71 @@ function BaseUp.Play(kind: string, level: number, film: boolean?): boolean
 	return true
 end
 
+---------------------------------------------------------------------
+-- A casa de um ladrão rival (Rivals): ninguém compra, ela chega e vai embora com ele
+---------------------------------------------------------------------
+
+-- com "menos movimento", gráficos baixos ou de muito longe, a casa só aparece (e só some)
+local function dull(plot: Instance): boolean
+	local base, camera = frameOf(plot, "Guest"), workspace.CurrentCamera
+	return SceneKit.Still() or SceneKit.Low() or base == nil or camera == nil or ((base :: CFrame).Position - camera.CFrame.Position).Magnitude > B.Guest.Far
+end
+
+-- coming = espera a casa nascer neste terreno vago, e ela cai do céu; senão, guarda como ela é agora (with = o que mais vai junto) e, quando o servidor a tirar, ela
+-- treme e some numa nuvem. Devolve a função que larga tudo: a de verdade aparece, se houver
+function BaseUp.Guest(plot: Instance, coming: boolean, with: Instance?): () -> ()
+	local show = blank("Guest", plot, B.Guest)
+	local function go()
+		local ok, err = pcall(run, show, 0)
+		if not ok then
+			warn("[BaseUp]", err)
+			finish(show)
+		end
+	end
+	-- a casa chega inteira antes de o nome dele entrar no terreno
+	local function land()
+		if show.stage == "asked" and plot:FindFirstChild("Built") and plot:GetAttribute("Rival") ~= nil then
+			show.stage = "waiting"
+			show.new = if next(show.hidden) then rigOf(plot, "Guest") else nil
+			if show.new then
+				go()
+			else
+				finish(show)
+			end
+		end
+	end
+	if coming then
+		table.insert(show.links, plot:GetAttributeChangedSignal("Rival"):Connect(land))
+	elseif not dull(plot) then
+		show.old = rigOf(plot, "Guest", with)
+	end
+	table.insert(show.links, plot.ChildAdded:Connect(function(child)
+		if child.Name ~= "Built" then
+			return
+		elseif not coming or show.stage ~= "asked" then
+			finish(show) -- a base de alguém nasceu no meio do efeito: a de verdade manda
+			return
+		end
+		if not dull(plot) then
+			cover(show)
+		end
+		land()
+	end))
+	table.insert(show.links, plot.ChildRemoved:Connect(function(child)
+		if child.Name ~= "Built" then
+			return
+		elseif coming or show.stage ~= "asked" or not show.old then
+			finish(show)
+			return
+		end
+		(show.old :: Rig).folder.Parent = FX.Folder()
+		go()
+	end))
+	return function()
+		finish(show)
+	end
+end
+
 -- a festa de agora (as conferências): "asked", "waiting", "playing", "later" (espera a pessoa entrar em casa) ou nil
 function BaseUp.Stage(): string?
 	local show = current or later
@@ -86365,6 +86892,7 @@ return BaseUp
 	  • BodyAnim.Play(character, clip, opts?) -> stop?  toca o clipe `clip` no boneco e devolve a função que para (nil = não tocou:
 	                                                    boneco sem juntas, clipe que não existe, nocauteado, morto)
 	      opts: speed, looped, seconds (dura isso: o laço para lá, o resto estica ou espera caído no chão);
+	            from (já se passaram tantos segundos: entra no meio; só nos clipes por código);
 	            lean() (radianos: tomba o corpo inteiro para o lado, + = esquerda; o skate nas curvas);
 	            at (fica parado na pose desse segundo até alguém parar: a cena de abertura com "menos movimento");
 	            pose(now) (o giro de cada junta vem de fora, a cada quadro, no lugar do desenho do clipe; a junta que ele não der fica com quem
@@ -86412,6 +86940,7 @@ export type Options = {
 	speed: number?,
 	looped: boolean?,
 	seconds: number?,
+	from: number?,
 	lean: (() -> number)?,
 	at: number?,
 	pose: ((now: number) -> { [string]: CFrame }?)?,
@@ -86849,7 +87378,7 @@ function BodyAnim.Play(character: Model, name: string, opts: Options?): (() -> (
 	local layer: Layer = {
 		name = name,
 		clip = clip,
-		start = now,
+		start = now - (options.from or 0),
 		opts = options,
 		order = serial,
 		stopAt = nil,
@@ -132320,6 +132849,8 @@ return RevengeWorld
 	Shared/RivalClips). O servidor (Game/Rivals) só diz em que rota, em que ponto dela, a que horas e a que velocidade cada um está (o atributo Leg de
 	Workspace.Rivals.Rival_<Id>, uma caixa invisível em que se bate): aqui a mesma conta (Shared/RivalRules) põe o corpo no lugar a cada quadro, liso.
 	- O servidor mudou de ideia no meio do passo (apanhou, viu alguém): o corpo escorrega até o lugar novo em vez de pular (Show.Slide).
+	- Ninguém aparece do nada: cada um sai do bueiro da primeira quadra do seu jeito (o Rise), com a tampa de verdade se mexendo (só nesta tela), e a casa dele cai do céu
+	  quando ele chega ao terreno (BaseUp.Guest). Na hora de ir embora, a casa some numa nuvem e ele mergulha no bueiro (o Dive).
 	- Ninguém tem texto em cima: só a figurinha do saco, pequena, em quem está carregando, e o contorno dourado de todo mundo que carrega (Highlights).
 	- Com "menos movimento", o andar é o do Roblox e nada voa; com gráficos baixos, menos longe e sem notas.
 	  Rivals.Start()          liga (o ClientMain chama)
@@ -132358,7 +132889,9 @@ local S = C.Show
 local LOOK = Config.RivalLook
 local BLINK = Config.PedestrianLook.Blink
 local AWAY = CFrame.new(0, 4000, 0)
-local GRIP = { jog = "Empty", sneak = "Empty", grab = "Floor", haul = "Hand", won = "Floor" } -- como vai o saco em cada jeito
+local GRIP = { jog = "Empty", sneak = "Empty", grab = "Floor", haul = "Hand", won = "Floor", rise = "Empty", come = "Empty", gone = "Empty", dive = "Empty" } -- como vai o saco em cada jeito
+local SEWER = { rise = "Rise", dive = "Dive" } -- saindo do bueiro e entrando nele
+local HOLD = 3 -- depois de mergulhar ele fica lá embaixo até o servidor o tirar (s)
 local UP = Vector3.new(0, 1, 0)
 local player = Players.LocalPlayer
 
@@ -132369,19 +132902,26 @@ type View = {
 	Base: string?, Rate: number, Halt: (() -> ())?, Walk: any?, -- Base = o clipe do corpo; Walk = o andar do Roblox ("menos movimento")
 	Sack: Model?, Grip: string?, Tool: Model?, Toy: Model?, Scared: boolean, Steps: Sound?, Mark: { Point: Attachment, Gui: BillboardGui, Picture: ImageLabel }?,
 	Heap: Model?, Pile: number, Health: number, Cues: { { any } }, Blink: number, Peek: string?, -- Tool = o pé de cabra; Toy = o que ele tem na mão no canto dele
+	Lodge: string?, House: (() -> ())?, -- a casa dele: "here" = já mora, "come" = vai cair do céu, "gone" = vai sumir; House = larga o efeito dela
 }
+type Hole = { View: View, At: Vector3, Lid: Model, Pit: Model, Real: { [BasePart]: number } } -- Real = a tampa do mapa, escondida, e como ela estava
 
 local views: { [Model]: View } = {}
 Rivals.Views = views
 local bodies: { [number]: Model } = {} -- os que o servidor montou, pelo número da pessoa
 local lines: { [string]: any }? = nil
 local started, warned = false, false
-
-RivalClips.Register(BodyClips.Clips, LOOK)
+local ready = false -- os clipes já estão prontos?
+local hole: Hole? = nil -- o bueiro, enquanto alguém passa por ele (o servidor deixa um de cada vez)
 
 ---------------------------------------------------------------------
 -- O mundo
 ---------------------------------------------------------------------
+
+-- o efeito da casa mora no BaseUp, que só é carregado na hora (a entrada do jogo não espera por ele); a conferência troca
+function Rivals.House(plot: Instance, coming: boolean, with: Instance?): () -> ()
+	return (require(script.Parent:WaitForChild("BaseUp")) :: any).Guest(plot, coming, with)
+end
 
 local function plotOf(index: number): (Instance?, CFrame?)
 	local plots = Workspace:FindFirstChild("Plots")
@@ -132516,7 +133056,7 @@ local function make(box: Model): View?
 		Box = box, Who = who, Person = LOOK.People[number], Body = body, Rest = source, Root = root, Lift = lift,
 		Text = "", Leg = nil, Route = nil, Since = os.clock(), Was = "", At = Vector3.zero, Yaw = 0, Slide = Vector3.zero, Shown = false, Hall = false,
 		Base = nil, Rate = 1, Halt = nil, Walk = nil, Sack = nil, Grip = nil, Tool = nil, Toy = nil, Scared = false, Steps = nil, Mark = nil, Heap = nil, Pile = 0,
-		Health = tonumber(box:GetAttribute("Health")) or 0, Cues = {}, Blink = 0, Peek = nil,
+		Health = tonumber(box:GetAttribute("Health")) or 0, Cues = {}, Blink = 0, Peek = nil, Lodge = nil, House = nil,
 	}
 	local tool, toy = view.Person.Tool, view.Person.Corner.Hold
 	view.Sack, view.Tool, view.Toy = FX.Made(view.Person.Bag.Model), FX.Made(tool.Model), FX.Made(toy.Model)
@@ -132546,9 +133086,148 @@ local function still(view: View)
 	hush(view)
 end
 
+-- a risada de cada um: a ordem das pessoas
+local function laugh(view: View): string
+	local n = table.find(C.People, view.Who) or 1
+	return "RivalRi" .. n
+end
+
+local function ground(view: View): CFrame
+	return CFrame.new(view.At + UP * 0.2) * CFrame.Angles(math.pi / 2, 0, 0) -- (o jato do Puff sai para a frente: aqui, para cima)
+end
+
+---------------------------------------------------------------------
+-- O bueiro: a tampa do mapa some só nesta tela, e uma igual faz o que o jeito de cada um manda (RivalClips.Lid)
+---------------------------------------------------------------------
+
+local function lidAt(at: Vector3): Instance?
+	local map = Workspace:FindFirstChild("Map")
+	local decor = map and map:FindFirstChild("AvenueDecor")
+	for _, model in if decor then decor:GetChildren() else {} do
+		local rim = if model.Name == "RoadManhole" then model:FindFirstChild("Manhole") else nil
+		if rim and rim:IsA("BasePart") and (rim.Position - at).Magnitude < 1 then
+			return model
+		end
+	end
+	return nil
+end
+
+-- fecha: a tampa do mapa volta a aparecer
+local function shut(view: View)
+	local h = hole
+	if h and h.View == view then
+		hole = nil
+		h.Lid:Destroy()
+		h.Pit:Destroy()
+		for part, was in h.Real do
+			part.LocalTransparencyModifier = was
+		end
+	end
+end
+
+local function open(view: View, at: Vector3): Hole
+	if hole then
+		shut((hole :: Hole).View)
+	end
+	local real = lidAt(at)
+	local lid, pit = Instance.new("Model"), Instance.new("Model")
+	local h: Hole = { View = view, At = at, Lid = lid, Pit = pit, Real = {} }
+	lid.Name, pit.Name = "RivalLid", "RivalPit"
+	for _, part in if real then real:GetDescendants() else {} do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local copy = part:Clone()
+			copy.Anchored, copy.CanCollide, copy.CanTouch, copy.CanQuery = true, false, false, false
+			copy.LocalTransparencyModifier = 0
+			copy.Parent = lid
+			h.Real[part] = part.LocalTransparencyModifier
+		end
+	end
+	if not next(h.Real) then -- o mapa sem a tampa (não acontece): um disco de ferro no lugar
+		FX.Block(lid, Vector3.new(0.16, 2.8, 2.8), { 78, 88, 112 }, Enum.PartType.Cylinder).CFrame = CFrame.new(at + UP * 0.08) * CFrame.Angles(0, 0, math.pi / 2)
+	end
+	lid.WorldPivot = CFrame.new(at)
+	for _, disc in S.Sewer.Pit do
+		FX.Block(pit, Vector3.new(0.06, disc[1], disc[1]), disc[3], Enum.PartType.Cylinder).CFrame = CFrame.new(at + UP * (disc[2] - 0.03)) * CFrame.Angles(0, 0, math.pi / 2)
+	end
+	lid.Parent = FX.Folder()
+	return h
+end
+
+-- v = onde a tampa está, no quadro do corpo dele: { x, y, z, giro x, y, z }
+local function sewer(view: View, route: Rules.Route, v: { number })
+	local h = hole
+	if not h or h.View ~= view then
+		h = open(view, Vector3.new(Rules.Hole(route)))
+		hole = h
+	end
+	local this = h :: Hole
+	for part in this.Real do
+		part.LocalTransparencyModifier = 1
+	end
+	local turn = CFrame.Angles(0, view.Yaw, 0)
+	this.Lid:PivotTo(CFrame.new(this.At) * turn * CFrame.new(v[1], v[2], v[3]) * CFrame.Angles(math.rad(v[4]), math.rad(v[5]), math.rad(v[6])) * turn:Inverse())
+	this.Pit.Parent = if math.abs(v[1]) + math.abs(v[2]) + math.abs(v[3]) > S.Sewer.Moved then FX.Folder() else nil
+end
+
+-- o que se ouve e a poeira de cada batida (RivalClips.Beats)
+local function thump(view: View, what: string)
+	local h = hole
+	local at = if h and h.View == view then h.At else view.At
+	if what == "laugh" then
+		FX.Sound(laugh(view), at + UP * 4, 0.8)
+		return
+	elseif what == "smoke" then
+		local cloud = S.Sewer.Cloud
+		FX.Play("Smoke", at, { seconds = cloud.Seconds, radius = cloud.Radius, colors = S.Cloud.Colors, sound = "RivalFumaca" })
+		return
+	end
+	local row = S.Sewer.Beats[what]
+	if row[4] == "foot" then
+		at = view.At
+	end
+	FX.Sound(row[1], at + UP, row[2], row[3])
+	if row[5] > 0 and not SceneKit.Still() then
+		FX.Puff(CFrame.new(at + UP * 0.2) * CFrame.Angles(math.pi / 2, 0, 0), S.Dust, row[5])
+	end
+end
+
+---------------------------------------------------------------------
+-- A casa dele: cai do céu quando ele chega ao terreno, e some numa nuvem quando ele já vai longe (BaseUp.Guest)
+---------------------------------------------------------------------
+
+local function lodge(view: View, leg: Rules.Leg)
+	local going = leg.Kind == "gone" or leg.Kind == "dive"
+	if view.Lodge == "gone" or (view.Lodge ~= nil and not going) then
+		return
+	end
+	local plot = plotOf(tonumber(view.Box:GetAttribute("Home")) or 0)
+	if not plot then
+		return
+	end
+	local built = plot:GetAttribute("Rival") == view.Who.Id
+	if view.House then
+		view.House()
+		view.House = nil
+	end
+	if going then
+		view.Lodge = "gone"
+		view.House = if built then Rivals.House(plot, false, view.Heap) else nil
+	else
+		view.Lodge = if built then "here" else "come"
+		view.House = if built then nil else Rivals.House(plot, true)
+	end
+end
+
 local function drop(view: View)
 	views[view.Box] = nil
 	still(view)
+	shut(view)
+	if view.House and view.Lodge == "come" then
+		view.House() -- (indo embora, a casa acaba de sumir sozinha)
+	end
+	if view.Shown and not (view.Leg and view.Leg.Kind == "dive") and not SceneKit.Still() then -- tirado no meio do caminho: some numa nuvem
+		FX.Puff(ground(view), S.Dust, 1.5)
+	end
 	for _, thing in { view.Sack or false, view.Tool or false, view.Toy or false, view.Heap or false, view.Body } do
 		if thing then
 			thing:Destroy()
@@ -132561,7 +133240,7 @@ end
 ---------------------------------------------------------------------
 
 -- o clipe do corpo, no passo certo para o pé não patinar
-local function play(view: View, clip: string?, speed: number, seconds: number?)
+local function play(view: View, clip: string?, speed: number, seconds: number?, from: number?)
 	if not clip then
 		still(view)
 		return
@@ -132575,7 +133254,7 @@ local function play(view: View, clip: string?, speed: number, seconds: number?)
 	end
 	Pedestrians.Stride(view.Walk, nil)
 	view.Base, view.Rate = clip, rate
-	view.Halt = BodyAnim.Play(view.Body, RivalClips.Name(view.Who.Id, clip), if seconds then { seconds = seconds } else { speed = rate })
+	view.Halt = BodyAnim.Play(view.Body, RivalClips.Name(view.Who.Id, clip), if seconds then { seconds = seconds, from = from } else { speed = rate })
 end
 
 local function over(view: View, clip: string)
@@ -132596,10 +133275,6 @@ local function head(view: View): () -> Vector3?
 	return function(): Vector3?
 		return if view.Shown and part and part:IsA("BasePart") and part.Parent then part.Position else nil
 	end
-end
-
-local function ground(view: View): CFrame
-	return CFrame.new(view.At + UP * 0.2) * CFrame.Angles(math.pi / 2, 0, 0) -- (o jato do Puff sai para a frente: aqui, para cima)
 end
 
 local function cloud(view: View, size: number)
@@ -132626,12 +133301,6 @@ local function door(key: string)
 	end
 end
 
--- a risada de cada um: a ordem das pessoas
-local function laugh(view: View): string
-	local n = table.find(C.People, view.Who) or 1
-	return "RivalRi" .. n
-end
-
 -- o que acontece na hora em que ele muda de jeito. fresh = mudou agora, e não antes de ele aparecer nesta tela
 local function changed(view: View, leg: Rules.Leg, was: Rules.Leg?, fresh: boolean)
 	local kind, before = leg.Kind, if was then was.Kind else ""
@@ -132648,7 +133317,18 @@ local function changed(view: View, leg: Rules.Leg, was: Rules.Leg?, fresh: boole
 	local function cue(after: number, fn: () -> ())
 		table.insert(view.Cues, { after, fn })
 	end
-	if kind == "haul" and before == "grab" then
+	local pass = SEWER[kind]
+	if pass then
+		local gone = Workspace:GetServerTimeNow() - leg.T
+		for _, beat in if SceneKit.Still() then S.Sewer.Calm[pass] else RivalClips.Beats(view.Who.Id, pass) do
+			local after = beat[1] * C.Arrive[pass] - gone
+			if after > -S.Sewer.Late then
+				cue(after, function()
+					thump(view, beat[2])
+				end)
+			end
+		end
+	elseif kind == "haul" and before == "grab" then
 		FX.Sound(laugh(view), at, 0.7, 1.06)
 	elseif kind == "haul" and before == "smoke" then
 		cloud(view, 0.6)
@@ -132700,7 +133380,12 @@ local function apply(view: View, leg: Rules.Leg, was: Rules.Leg?)
 	view.Body:SetAttribute("Carrying", if leg.Bag ~= "" then 1 else nil) -- o contorno dourado
 	view.Body:SetAttribute("Hidden", if base then nil else true)
 	if not SceneKit.Still() or leg.Kind == "rest" then -- (sentado no canto dele, ele só respira: vale também com "menos movimento")
-		play(view, base, math.abs(leg.V), if leg.Kind == "down" and base == "Fall" then C.Down elseif leg.Kind == "up" then C.Up else nil)
+		local pass = SEWER[leg.Kind]
+		if pass then
+			play(view, base, 0, C.Arrive[pass] + (if pass == "Dive" then HOLD else 0), math.max(0, Workspace:GetServerTimeNow() - leg.T))
+		else
+			play(view, base, math.abs(leg.V), if leg.Kind == "down" and base == "Fall" then C.Down elseif leg.Kind == "up" then C.Up else nil)
+		end
 		if top and was then
 			over(view, top)
 		end
@@ -132755,7 +133440,8 @@ function Rivals.Mine(view: View): boolean
 end
 
 local function heap(view: View)
-	local n = tonumber(view.Box:GetAttribute("Pile")) or 0
+	local plot = plotOf(tonumber(view.Box:GetAttribute("Home")) or 0)
+	local n = if plot and plot:GetAttribute("Rival") == view.Who.Id then tonumber(view.Box:GetAttribute("Pile")) or 0 else 0 -- (o monte vai embora com a casa)
 	if n == view.Pile then
 		return
 	end
@@ -132840,8 +133526,10 @@ local function place(view: View, leg: Rules.Leg, route: Rules.Route, now: number
 	if leg.V ~= 0 then
 		local side = if leg.V < 0 then -1 else 1
 		yaw = yawOf(dx * side, dz * side)
-	elseif leg.Kind == "grab" or leg.Kind == "pry" then
-		yaw = yawOf(dx, dz) -- de frente para o balcão, ou para a porta
+	elseif leg.Kind == "grab" or leg.Kind == "pry" or leg.Kind == "dive" then
+		yaw = yawOf(dx, dz) -- de frente para o balcão, para a porta ou para o bueiro
+	elseif leg.Kind == "rise" then
+		yaw = yawOf(-dx, -dz) -- de costas para o bueiro de onde saiu, já virado para casa
 	elseif leg.Kind == "rest" or leg.Kind == "won" then
 		local _, frame = plotOf(tonumber(string.match(leg.Key, "^%a+:(%d+)")) or 0)
 		local _, _, _, turn = Rules.Spot(view.Who)
@@ -132891,6 +133579,9 @@ local function step(view: View, dt: number, eye: Vector3)
 		view.Leg = leg
 	end
 	local leg, route = view.Leg, view.Route
+	if leg then
+		lodge(view, leg)
+	end
 	heap(view)
 	if not (leg and route) then
 		view.Root.CFrame = AWAY
@@ -132917,7 +133608,7 @@ local function step(view: View, dt: number, eye: Vector3)
 			view.Yaw = yaw or view.Yaw
 		end
 		if new then
-			changed(view, leg, was, was ~= nil)
+			changed(view, leg, was, was ~= nil or (leg.Kind == "rise" and now - leg.T < 1)) -- (saindo do bueiro ele acabou mesmo de aparecer)
 		end
 		apply(view, leg, was)
 	end
@@ -132941,11 +133632,28 @@ local function step(view: View, dt: number, eye: Vector3)
 		local gap = math.atan2(math.sin(yaw - view.Yaw), math.cos(yaw - view.Yaw))
 		view.Yaw += math.clamp(gap, -S.Turn * dt, S.Turn * dt)
 	end
-	view.Root.CFrame = CFrame.new(view.At + UP * view.Lift) * CFrame.Angles(0, view.Yaw, 0)
-	view.Shown = true
 	local far = (view.At - eye).Magnitude
+	local lift, ahead = 0, 0
+	local pass = SEWER[leg.Kind]
+	local calm = pass ~= nil and (SceneKit.Still() or not ready or far > (if low() then Config.BodyAnim.FarLow else Config.BodyAnim.Far) - 5) -- sem clipe: o corpo parado sobe e desce
+	if pass then
+		local u = math.clamp((now - leg.T) / C.Arrive[pass], 0, 1)
+		local lid: { number }
+		if calm then
+			lift, ahead, lid = RivalClips.Calm(pass, u)
+		else
+			lid = RivalClips.Lid(view.Who.Id, pass, u)
+		end
+		sewer(view, route, lid)
+	else
+		shut(view)
+	end
+	view.Root.CFrame = CFrame.new(view.At + UP * (view.Lift + lift)) * CFrame.Angles(0, view.Yaw, 0) * CFrame.new(0, 0, ahead)
+	view.Shown = true
 	if far <= (if low() then S.Low else S.Far) then
-		if SceneKit.Still() and leg.Kind ~= "rest" then
+		if calm then
+			plain(view, 0)
+		elseif SceneKit.Still() and leg.Kind ~= "rest" then
 			plain(view, speed)
 		elseif not view.Base and not hall then
 			apply(view, leg, nil) -- chegou perto (ou o "menos movimento" foi desligado): volta ao jeito de agora
@@ -133031,6 +133739,18 @@ function Rivals.Start()
 		take(body)
 	end
 	RunService.PreRender:Connect(Rivals.Step)
+	-- os clipes deles são muitas contas: um pouquinho por quadro, para a entrada do jogo não engasgar. Quem aparecer antes disso anda sem clipe
+	local since = os.clock()
+	RivalClips.Register(BodyClips.Clips, LOOK, function()
+		if os.clock() - since > S.Sewer.Work then
+			task.wait()
+			since = os.clock()
+		end
+	end)
+	ready = true
+	for _, view in views do
+		view.Base = nil -- agora há clipe: o próximo quadro toca o de cada um
+	end
 end
 
 return Rivals
@@ -290551,7 +291271,8 @@ DONO DA RUA</string>
       <Item class="StringValue" referent="10246">
         <Properties>
           <string name="Name">Trilhas</string>
-          <string name="Value">Casa1=-15.0,0.00,91.7;39.5,0.00,39.5;44.0,0.12,23.0;54.0,0.17,0.0
+          <string name="Value">Bueiro=54.0,0.17,0.0;116.1,0.12,-6.7;116.6,0.52,-6.8;122.1,0.55,-7.4;122.6,0.12,-7.4;137.0,0.12,-9.0;142.0,0.12,-9.0
+Casa1=-15.0,0.00,91.7;39.5,0.00,39.5;44.0,0.12,23.0;54.0,0.17,0.0
 Casa1_2=-15.0,0.00,91.7;-57.5,0.10,99.6
 Casa1_3=-15.0,0.00,91.7;-55.6,0.00,77.5;-58.6,0.00,74.5;-60.1,0.00,73.0;-64.6,0.00,70.0;-99.6,0.10,57.5
 Casa1_4=-15.0,0.00,91.7;-115.0,0.10,0.0

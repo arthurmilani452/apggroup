@@ -37,6 +37,7 @@ local insets: { [number]: number } = {} -- studs da borda da Bounds até "dentro
 local halls: { [number]: CFrame } = {} -- o frame da casa por dentro de cada base (Shared/HomeLayout; vazio com Config.Home.On = false)
 local ownerOf: { [number]: Player } = {}
 local guestOf: { [number]: string } = {} -- o ladrão rival com quem está um terreno vago (Plots.Lodge)
+local guestHome: { [number]: any } = {} -- os níveis da casa que já levantou para ele (Plots.Raise)
 local indexOf: { [Player]: number } = {}
 local charGroup: { [Model]: string } = {} -- grupo de colisão atual de cada personagem
 
@@ -361,7 +362,12 @@ function Plots.Raise(index: number, data: any): boolean
 	if not built then
 		return false
 	end
+	local old = plot:FindFirstChild("Built")
+	if old then
+		old:Destroy() -- a mesma casa outra vez, agora com um modelo que faltava
+	end
 	built.Parent = plot
+	guestHome[index] = data
 	plot:SetAttribute("Rival", id)
 	return true
 end
@@ -371,7 +377,7 @@ function Plots.Vacate(index: number)
 	if not plot or not guestOf[index] then
 		return
 	end
-	guestOf[index] = nil
+	guestOf[index], guestHome[index] = nil, nil
 	plot:SetAttribute("Rival", nil)
 	local built = plot:FindFirstChild("Built")
 	if built then
@@ -537,10 +543,21 @@ function Plots.Init()
 			task.defer(function()
 				-- a lista primeiro: o Rebuild pode esperar, e um jogador que entra ou sai no meio mexe no ownerOf
 				local due: { Player } = {}
-				for index, player in ownerOf do
+				local function late(index: number): boolean
 					local built = models[index] and models[index]:FindFirstChild("Built")
-					if built and PlotBuilder.Waits(built, template.Name) then
+					return built ~= nil and PlotBuilder.Waits(built, template.Name)
+				end
+				for index, player in ownerOf do
+					if late(index) then
 						table.insert(due, player)
+					end
+				end
+				for index, home in table.clone(guestHome) do -- e as dos ladrões rivais (o Raise não espera por nada)
+					if late(index) then
+						local ok, err = pcall(Plots.Raise, index, home)
+						if not ok then
+							warn("[Plots] refazer a casa do ladrão com o modelo " .. template.Name .. " falhou:", err)
+						end
 					end
 				end
 				for _, player in due do

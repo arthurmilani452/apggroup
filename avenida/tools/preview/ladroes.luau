@@ -3,6 +3,9 @@
 	fotos do ladroes.py.   lune run avenida/tools/preview/ladroes entrada.json saida.json     (rode da pasta do repositório)
 	entrada: { "asks": [ { "person": 1, "clip": "nome", "t": 0.2, "base": { junta: [x, y, z em graus, px, py, pz] } } ] }
 	saída:   { "look": o Config.RivalLook, "pieces": as peças do PedCorpo de cada um, "poses": [ { membro: [x, y, z, r00..r22] } ], "clips": { nome: segundos } }
+	para o filme da chegada (ladroes_bueiro.py), se pedidos: "lids": [ [Id, "Rise", 0 a 1] ] -> [ [x, y, z, rx, ry, rz] ] (a tampa do bueiro); "clouds": [ [segundo, dura] ] ->
+	[ [ [x, y, z, largura, camada, transparência] ] ] (a nuvem, raio 1); "falls": [segundos] -> [ { lift, tall, wide, landed } ] (a casa caindo do céu, BaseUpRules.New)
+	e sempre "beats" (RivalClips.Beats de cada um) e "show" (Config.Rivals.Show.Sewer)
 ]]
 
 local fs = require("@lune/fs")
@@ -14,13 +17,18 @@ local SHARED = "avenida/src/ReplicatedStorage/Shared/"
 local function shared(name: string): any
 	return luau.load(fs.readFile(SHARED .. name .. ".luau"), { debugName = name })()
 end
+-- os que chamam outros módulos do Shared
+local function rules(name: string): any
+	local parent = setmetatable({}, { __index = function(_, other) return other end })
+	return luau.load(fs.readFile(SHARED .. name .. ".luau"), { debugName = name, environment = { script = { Parent = parent }, require = shared } :: any })()
+end
 
 local BodyClips = shared("BodyClips")
 local PedRig = shared("PedRig")
-local LOOK = shared("Config").RivalLook
-if fs.isFile(SHARED .. "RivalClips.luau") then
-	shared("RivalClips").Register(BodyClips.Clips, LOOK)
-end
+local Config = shared("Config")
+local RivalClips = shared("RivalClips")
+local LOOK = Config.RivalLook
+RivalClips.Register(BodyClips.Clips, LOOK)
 
 type CF = { number }
 
@@ -82,4 +90,27 @@ for _, a in ask.asks do
 	end
 	table.insert(poses, solve(person, angles))
 end
-fs.writeFile(process.args[2], serde.encode("json", { look = LOOK, pieces = pieces, poses = poses, clips = clips }))
+local lids, clouds, falls, beats = {}, {}, {}, {}
+for i, v in ask.lids or {} do
+	lids[i] = RivalClips.Lid(v[1], v[2], v[3])
+end
+local Escape = rules("EscapeFxRules")
+local smoke, list = Config.FX.Escape.Smoke, Escape.Cloud(Config.FX.Escape.Smoke.Balls)
+for i, v in ask.clouds or {} do
+	local balls = {}
+	for k, b in list do
+		local size, gone = Escape.Puff(v[1], v[2], b.Order * smoke.Stagger, smoke, false)
+		balls[k] = { b.X, b.Y * (0.6 + 0.4 * size) + gone * 0.25, b.Z, 2 * b.R * size, b.Layer, if size <= 0 then 1 else smoke.Alpha + (1 - smoke.Alpha) * gone }
+	end
+	clouds[i] = balls
+end
+local BaseUpRules = rules("BaseUpRules")
+local guest = Config.BaseUp.Guest
+for i, t in ask.falls or {} do
+	falls[i] = BaseUpRules.New(BaseUpRules.Drop() + t, guest.Height, guest.Hop, guest.Spread, false)
+end
+for _, person in LOOK.People do
+	beats[person.Id] = { Rise = RivalClips.Beats(person.Id, "Rise"), Dive = RivalClips.Beats(person.Id, "Dive") }
+end
+fs.writeFile(process.args[2], serde.encode("json", { look = LOOK, pieces = pieces, poses = poses, clips = clips, lids = lids, clouds = clouds, falls = falls, beats = beats,
+	show = Config.Rivals.Show, fall = Config.BaseUp.Fall, guest = guest, sounds = Config.Rivals.Show.Sewer.Beats }))

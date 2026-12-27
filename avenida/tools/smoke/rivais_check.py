@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
 Confere os LADRÕES RIVAIS (Config.Rivals) num servidor do Roblox de verdade (Open Cloud, Luau Execution): as trilhas no mapa com a colisão de verdade, as casas vagas,
-o roubo da loja, a queda e o saco no chão, a tentativa numa casa (o cachorro, o segurança, o roubo e a volta com o bônus) e a mudança quando chega gente.
+a chegada pelo bueiro e a casa que cai do céu, o roubo da loja, a queda e o saco no chão, a tentativa numa casa (o cachorro, o segurança, o roubo e a volta com o
+bônus) e a volta para o bueiro quando chega gente.
 
     python3 avenida/tools/smoke/rivais_check.py                  # roda as três partes ao mesmo tempo e julga
-    python3 avenida/tools/smoke/rivais_check.py --parte=roubo    # só uma: roubo (as trilhas e a loja), casa (a tentativa na casa de alguém) ou gente (a mudança e os corpos)
+    python3 avenida/tools/smoke/rivais_check.py --parte=roubo    # só uma: roubo (as trilhas, a chegada e a loja), casa (a tentativa na casa de alguém) ou gente (a mudança e os corpos)
     python3 avenida/tools/smoke/rivais_check.py --parte=roubo --script   # só escreve o script
 
 Os sistemas são os do jogo (Shops, ShopDoors, Economy, Plots, Home, Invasion, Carry, Combat, Guards, HomeGuards, PedestrianBodies e Rivals), no mapa publicado com as
@@ -52,8 +53,13 @@ def stand_ins():
 
 
 def client_sources():
-    names = screens_check.with_needs(("PanelKit", "Rivals"))
-    names += tuple(n for n in CLIENT_FAKES if n not in names)
+    names, pending = [], ["PanelKit", "Rivals", *CLIENT_FAKES]
+    while pending:  # o que um dublê chamaria não entra
+        name = pending.pop(0)
+        if name not in names and os.path.exists(os.path.join(screens_check.CLIENT, name + ".luau")):
+            names.append(name)
+            if name not in CLIENT_FAKES:
+                pending += re.findall(r'require\(script\.Parent:WaitForChild\("(\w+)"\)\)', screens_check.client_source(name))
     return [(n, (cenas_check if n in CLIENT_FAKES else screens_check).client_source(n)) for n in names]
 
 
@@ -107,6 +113,7 @@ COMMON = r"""
 	Registry.Analytics = { Log = function(_, name, value) table.insert(events, { kind = "log " .. name, amount = value }) end }
 	-- só neste teste: quase não descansam, e ninguém bate por sorte
 	C.Settle, C.Rest, C.Won = { 0.3, 0.4 }, { 0.6, 0.7 }, { 0.6, 0.7 }
+	C.Arrive.First, C.Arrive.Gap = 0.5, 0.2 -- e vêm um logo atrás do outro
 	C.Tell = 0.5
 	local system = RV.System()
 	r.system = system ~= nil and Workspace:FindFirstChild("Rivals") ~= nil
@@ -187,9 +194,54 @@ SCREEN = r"""
 	Drawn.Start()
 	local kinds, lastAt = {}, {}
 	local frameNo = 0
+	-- a tampa do mapa, a que se mexe no lugar dela, o buraco, e a casa que cai
+	local Effects = require(screen.Client.FX).Folder()
+	local iron = {}
+	for _, model in Workspace.Map.AvenueDecor:GetChildren() do
+		local rim = if model.Name == "RoadManhole" then model:FindFirstChild("Manhole") else nil
+		if rim and (rim.Position - Vector3.new(144.3, rim.Position.Y, -9)).Magnitude < 1.5 then
+			for _, p in model:GetDescendants() do if p:IsA("BasePart") and p.Transparency < 1 then table.insert(iron, p) end end
+		end
+	end
+	local sewer = { iron = #iron, open = 0, both = 0, pit = 0, high = 0, parts = 0 }
+	local fall = { rigs = 0, parts = 0, seen = 0, real = 0, high = 0, low = 99 }
+	local lastRig = nil
 	RunService.Heartbeat:Connect(function(dt)
 		frameNo += 1
 		local eye = nil
+		local lid, rig = Effects:FindFirstChild("RivalLid"), Effects:FindFirstChild("BaseUpRig")
+		if lid then
+			sewer.open += 1
+			sewer.pit += if Effects:FindFirstChild("RivalPit") then 1 else 0
+			for _, p in iron do sewer.both = math.max(sewer.both, 1 - p.LocalTransparencyModifier) end
+			local first, n = lid:FindFirstChildWhichIsA("BasePart", true), 0
+			for _, p in lid:GetDescendants() do if p:IsA("BasePart") then n += 1 end end
+			sewer.parts = n
+			if first then sewer.high = math.max(sewer.high, first.Position.Y) end
+		end
+		if rig then
+			if rig ~= lastRig then
+				lastRig = rig
+				fall.rigs += 1
+				local n = 0
+				for _, p in rig:GetChildren() do n += 1 end
+				fall.parts = math.max(fall.parts, n)
+			end
+			fall.seen += 1
+			local p = rig:FindFirstChildWhichIsA("BasePart")
+			if p and p.Position.Y > -100 then
+				fall.high, fall.low = math.max(fall.high, p.Position.Y), math.min(fall.low, p.Position.Y)
+			end
+			for _, plot in Workspace.Plots:GetChildren() do -- enquanto a cópia cai, a casa de verdade não aparece
+				local built = if plot:GetAttribute("Rival") and frameNo % 5 == 0 then plot:FindFirstChild("Built") else nil
+				local anchors = built and plot:FindFirstChild("Anchors")
+				if built and p and anchors and ((p.Position - anchors.Position) * Vector3.new(1, 0, 1)).Magnitude < 45 then
+					for _, q in built:GetDescendants() do
+						if q:IsA("BasePart") and q.Transparency < 0.9 and q.LocalTransparencyModifier < 1 then fall.real += 1 end
+					end
+				end
+			end
+		end
 		for box, view in Drawn.Views do
 			local leg = view.Leg
 			if leg then
@@ -261,7 +313,15 @@ SCREEN_END = r"""
 	end
 	local count = {}
 	for _, name in screen.sounds do count[name] = (count[name] or 0) + 1 end
-	r.screen = { kinds = kinds, cost = cost, sounds = count }
+	local ghost = 0 -- no fim, tudo de volta: a tampa e as casas aparecem
+	for _, plot in Workspace.Plots:GetChildren() do
+		local built = if plot:GetAttribute("Rival") then plot:FindFirstChild("Built") else nil
+		for _, q in if built then built:GetDescendants() else {} do
+			if q:IsA("BasePart") and q.Transparency < 0.9 and q.LocalTransparencyModifier >= 1 then ghost += 1 end
+		end
+	end
+	for _, p in iron do if Effects:FindFirstChild("RivalLid") == nil and p.LocalTransparencyModifier ~= 0 then ghost += 1 end end
+	r.screen = { kinds = kinds, cost = cost, sounds = count, sewer = sewer, fall = fall, ghost = ghost }
 """
 
 ROUBO = r"""
@@ -303,7 +363,7 @@ ROUBO = r"""
 		r.ground, r.wall = ground, wall
 	end
 
-	-- 2) na lição a praça é só da pessoa; depois os três se mudam para as últimas casas
+	-- 2) na lição a praça é só da pessoa; depois os três saem do bueiro, um de cada vez, e se mudam para as últimas casas
 	local ana, a = join("Ana", { House = 2, Fence = 1, Farm = 5, Vault = 0, Wallet = 1000 })
 	mine(ana)
 	ana.attrs.Tutorial = 3
@@ -311,9 +371,16 @@ ROUBO = r"""
 	task.wait(1.2)
 	r.lesson = #Workspace.Rivals:GetChildren()
 	ana.attrs.Tutorial = 6
-	r.three = waitFor(function() return #Workspace.Rivals:GetChildren() == 3 end, 4)
-	r.homes = {}
+	r.rise = { till(1, "rise", 4) }
+	if system.Actor(1) then
+		local from, home = box(1).PrimaryPart.Position, system.Actor(1).Home
+		r.rise = { true, ((from - Vector3.new(142, 0, -9)) * Vector3.new(1, 0, 1)).Magnitude, #Workspace.Rivals:GetChildren(), Plots.Models()[home]:GetAttribute("Rival") == nil, builtOf(home) == nil, noted("Ana RIVAL_COMES") }
+	end
+	local t0 = os.clock()
+	r.homes, r.took = {}, {}
 	for k, who in C.People do
+		waitFor(function() local actor = system.Actor(k) return actor ~= nil and actor.Built == true end, 45)
+		r.took[k] = os.clock() - t0
 		local actor, model = system.Actor(k), Workspace.Rivals:FindFirstChild("Rival_" .. who.Id)
 		local plot = actor and Plots.Models()[actor.Home]
 		local root = model and model.PrimaryPart
@@ -324,6 +391,7 @@ ROUBO = r"""
 	end
 
 	-- 3) a volta de um deles: o chão embaixo da caixa, a porta que abre, o alarme, e o saco
+	r.three = #Workspace.Rivals:GetChildren() == 3
 	local first = nil
 	r.jog = waitFor(function() for k = 1, 3 do if kind(k) == "jog" then first = k return true end end return false end, 6)
 	first = first or 1
@@ -434,16 +502,26 @@ CASA = r"""
 
 GENTE = r"""
 	-- 6) o servidor encheu: cada um que chega ganha a casa na hora, e no fim a praça é das pessoas
+	C.Settle = { 900, 900 } -- ficam em casa até a turma chegar: quem está na rua, trabalhando, some numa nuvem na hora
 	join("Ana", { House = 2 })
-	r.three = waitFor(function() return #Workspace.Rivals:GetChildren() == 3 end, 4)
+	r.three = waitFor(function()
+		for k = 1, 3 do local actor = system.Actor(k) if not (actor and actor.Built) then return false end end
+		return true
+	end, 90)
 	r.crowd = {}
 	for _, name in { "Beto", "Caio", "Davi", "Edu", "Fabi", "Gil" } do
 		local _, index = join(name, { House = 1 })
 		table.insert(r.crowd, index ~= nil)
 	end
-	r.empty = waitFor(function() return #Workspace.Rivals:GetChildren() == 0 end, 5)
 	r.owners = {}
 	for i, plot in Plots.Models() do r.owners[i] = plot:GetAttribute("Owner") ~= nil and plot:GetAttribute("Rival") == nil end
+	local seen = {}
+	r.empty = waitFor(function()
+		for k = 1, 3 do local q = kind(k) if q then seen[q .. k] = true end end
+		return #Workspace.Rivals:GetChildren() == 0
+	end, 75)
+	r.left = {}
+	for k = 1, 3 do r.left[k] = { seen["gone" .. k] == true, seen["dive" .. k] == true } end
 
 	-- 7) os corpos: o servidor monta os três (aqui a reserva, enquanto os modelos não foram enviados)
 	local People = Config.PedestrianLook.People
@@ -473,8 +551,9 @@ LOOKS = {
     "rest": ({"Rest"}, None), "jog": ({"Jog"}, "Empty"), "sneak": ({"Sneak"}, "Empty"), "grab": ({"Grab"}, "Floor"), "haul": ({"Haul"}, "Hand"), "hit": (None, None),
     "down": ({"Fall", "Dizzy"}, None), "up": ({"Up"}, None), "angry": ({"Angry"}, None), "won": ({"Laugh"}, "Floor"), "pry": ({"Pry"}, None), "run": ({"Run"}, None),
     "scare": ({"Scare"}, None), "bitten": ({"Bitten"}, None), "thrown": ({"Thrown"}, None), "smoke": (None, None), "inside": (None, None),
+    "rise": ({"Rise"}, "Empty"), "come": ({"Jog"}, "Empty"), "gone": ({"Jog"}, "Empty"), "dive": ({"Dive"}, "Empty"),
 }
-WALK = ("jog", "sneak", "haul", "run", "angry")  # anda, ou pula de raiva: a sola não afunda nem flutua
+WALK = ("jog", "sneak", "haul", "run", "angry", "come", "gone")  # anda, ou pula de raiva: a sola não afunda nem flutua
 STAND = ("grab", "pry", "won")
 
 
@@ -483,7 +562,7 @@ def show(result, which, row):
     screen = result["r"].get("screen") or {}
     kinds = screen.get("kinds") or {}
     row(result["r"].get("bodiesReady") is True and kinds, f"a tela liga e desenha ({len(kinds)} jeitos vistos: {', '.join(sorted(kinds))}; {result['r'].get('standIns')} modelos de dublê)")
-    want = {"roubo": ("rest", "jog", "grab", "haul", "down"), "casa": ("rest", "pry", "inside", "bitten", "thrown", "down", "haul")}[which]
+    want = {"roubo": ("rise", "come", "rest", "jog", "grab", "haul", "down"), "casa": ("rise", "come", "rest", "pry", "inside", "bitten", "thrown", "down", "haul")}[which]
     row(all(kinds.get(k, {}).get("n", 0) > 0 for k in want), f"passou por todos os jeitos desta parte ({[k for k in want if not kinds.get(k)] or 'todos'})")
     wrong = []
     for kind, k in kinds.items():
@@ -500,6 +579,11 @@ def show(result, which, row):
     feet = {k: (round(v["low"], 2), round(v["high"], 2)) for k, v in kinds.items() if k in WALK + STAND and v["high"] > -99}
     row(feet and all(-0.6 < a and b < (1.6 if k in WALK else 0.8) for k, (a, b) in feet.items()), f"o pé não afunda nem voa ({feet})")
     row(all(v["solid"] == 0 and v["anchored"] == 0 for v in kinds.values()), "nada no corpo dele esbarra, recebe clique nem fica preso no ar")
+    lid, fall = screen.get("sewer") or {}, screen.get("fall") or {}
+    row(lid.get("iron", 0) > 0 and lid.get("parts") == lid.get("iron") and lid.get("open", 0) > 60 and lid.get("pit", 0) > 20 and lid.get("both", 1) < 0.01 and lid.get("high", 0) > 3,
+        f"a tampa do mapa dá lugar a uma igual, que voa, e aparece o buraco ({lid})")
+    row(fall.get("rigs") == 3 and fall.get("high", 0) > 40 and fall.get("low", 99) < 30 and fall.get("real", 1) == 0, f"as três casas caem do céu, uma vez cada, sem a de verdade aparecer antes ({fall})")
+    row(screen.get("ghost") == 0, f"no fim, a tampa e as casas estão no lugar, à vista ({screen.get('ghost')} peças sumidas)")
     haul = kinds.get("haul") or {}
     row(haul.get("mark", 0) > 0.5 * max(1, haul.get("shown", 0)) and not any(v["mark"] > 2 for k, v in kinds.items() if k in ("rest", "jog", "angry")), f"a figurinha do saco só em quem carrega ({ {k: v['mark'] for k, v in kinds.items()} })")
     row((kinds.get("rest") or {}).get("toy", 0) > 0 and all(v["toy"] <= 2 for k, v in kinds.items() if k != "rest"), "no canto dele, com a coisa dele na mão; na rua, sem ela")
@@ -525,7 +609,9 @@ def check(result, which):
     if which == "roubo":
         row(part("trails", 0, 0) >= 38 and part("trails", 1, 0) > 3000 and not get("ground"), f"as {part('trails', 0)} trilhas têm chão embaixo ({get('trails')}) {get('ground') or ''}")
         row(not get("wall"), f"nada sólido no caminho, fora as portas {get('wall') or ''}")
-        row(get("lesson") == 0 and get("three") is True, f"na lição ninguém; depois os três ({get('lesson')}, {get('three')})")
+        row(get("lesson") == 0 and part("rise", 0) is True and part("rise", 1, 9) < 0.1 and part("rise", 2) == 1 and part("rise", 3) is True and part("rise", 4) is True and part("rise", 5) is True,
+            f"na lição ninguém; depois o primeiro sai do bueiro, sozinho, com o terreno dele ainda vago ({get('lesson')}, {get('rise')})")
+        row(get("three") is True and all(b > a for a, b in zip([0, *(get("took") or [])], get("took") or [])), f"os três chegam, um de cada vez (em {[round(t) for t in get('took') or []]} s)")
         homes = get("homes") or []
         row(len(homes) == 3 and [h[:3] for h in homes] == [[7, 0, "MaoLeve"], [6, 0, "Fumaca"], [5, 0, "Pantufa"]] and all(h[3] is True and h[4] is True for h in homes),
             f"moram nas três últimas casas vagas, com o canto deles e sem esteira ({homes})")
@@ -551,6 +637,7 @@ def check(result, which):
     else:
         row(get("three") is True and get("crowd") == [True] * 6 and get("empty") is True and all((get("owners") or [False])),
             f"chegou gente: a casa é da pessoa na hora, e eles vão embora ({get('three')}, {get('crowd')}, {get('empty')}, {get('owners')})")
+        row(get("left") == [[True, True]] * 3, f"correndo até o bueiro, e mergulhando nele ({get('left')})")
         bodies = get("bodies") or []
         row(get("published") is True and sorted(b[1] for b in bodies) == ["Fumaca", "MaoLeve", "Pantufa"] and all(b[2] and b[3] is True and b[4] and b[5] == 0 for b in bodies),
             f"os três corpos no ReplicatedStorage ({bodies})")

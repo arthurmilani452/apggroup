@@ -55,11 +55,12 @@ def client_source(name):
 def build_script():
     players = 'game:GetService("Players")'
     server = [(n, t.replace(players, "(_G.Tela.Players :: any)")) for n, t in game_check.modules(game_check.GAME) if n in SERVER]
-    names = screens_check.with_needs(CLIENT)
+    client = [(n, client_source(n)) for n in screens_check.with_needs(CLIENT)]
+    shared = screens_check.shared_used(*(t for _, t in client + server), museum_check.HEAD, arvore(), BODY)
     return "\n".join([
-        "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
+        "local SHARED_SOURCES = " + game_check.lua_list(shared),
         "local GAME_SOURCES = " + game_check.lua_list(server),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in names]),
+        "local CLIENT_SOURCES = " + game_check.lua_list(client),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in screens_check.icons_without_id()) + " }",
         "local TREE = " + game_check.lua_inst(cofrao_check.bank_tree()),
         "local ART = " + art(),

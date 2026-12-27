@@ -27,7 +27,7 @@ return function(t)
 	end
 	lines.Bueiro = { { 54, 0.2, 0 }, { 137, 0.1, -9 }, { 142, 0.1, -9 } }
 
-	local function world(people)
+	local function world(people, map)
 		local w = { now = 1000, people = people, roll = 0.5, log = {}, houses = {}, vacant = { [7] = true, [6] = true, [5] = true, [4] = true, [3] = true, [2] = true }, busy = {}, spilled = {}, body = {},
 			doors = {}, sirens = {}, vault = {}, gone = {}, raise = true, hole = 0 }
 		local function note(...)
@@ -36,7 +36,7 @@ return function(t)
 		w.sys = Rivals.Make({
 			Now = function() return w.now end,
 			Random = function() return w.roll end,
-			Book = function() return { Lines = lines, Plots = plots } end,
+			Book = function() return { Lines = map or lines, Plots = plots } end,
 			People = function() return w.people end,
 			Lodge = function(who)
 				for i = 7, 1, -1 do
@@ -71,7 +71,12 @@ return function(t)
 				return amount
 			end,
 			Back = function(p, amount) w.vault[p] = (w.vault[p] or 0) + amount end,
-			Tell = function(p, what, who, value) note("recado", p, what, who.Id, tostring(value)) end,
+			Tell = function(p, what, who, value)
+				note("recado", p, what, who.Id, tostring(value))
+				if what == w.trip then
+					error("de propósito")
+				end
+			end,
 		})
 		function w.run(seconds, each)
 			local till = w.now + seconds
@@ -109,14 +114,14 @@ return function(t)
 		return w
 	end
 	local function person(id, x, z, speed, zone, ready)
-		return { Id = id, X = x, Z = z, Speed = speed or 24, Zone = zone or 1, Ready = ready ~= false }
+		return { Id = id, X = x, Z = z, Speed = speed or 24, Zone = zone or 1, Done = ready ~= false, Ready = ready ~= false }
 	end
 
 	-- só aparecem quando alguém já terminou a lição ----------------------------------------------------------------------------
 	local w = world({ person("ana", 200, 40, 24, 1, false) })
 	w.run(30)
 	t.eq(w.sys.Actor(1), nil, "na lição, a praça fica só da pessoa")
-	w.people[1].Ready = true
+	w.people[1].Done, w.people[1].Ready = true, true
 	w.run(C.Arrive.First - 0.5)
 	t.eq(w.sys.Actor(1), nil, "acabou a lição: um respiro antes")
 
@@ -415,6 +420,58 @@ return function(t)
 	house.till(house.k, "rest")
 	t.eq(#house.spilled, 0, "e não sobra saco")
 
+	-- derrubado bem em cima do portão, ele cai no chão: ninguém fica deitado no ar
+	local function high(r) -- no meio do salto?
+		local who = r.sys.Actor(r.k)
+		local at, hop = Rules.Where(who.Route, who.S, who.V, r.now - who.T), who.Route.Hop
+		return hop ~= nil and at > hop[1] + 4 and at < hop[2] - 4, at, hop
+	end
+	local function floor(r)
+		local who = r.sys.Actor(r.k)
+		return r.body[who.Who.Id].Y
+	end
+	house = raid({ Fence = 3 })
+	t.check(house.run(60, function() return (high(house)) end), "vai pular o portão")
+	t.check(floor(house) > 5, "e está lá no alto: " .. floor(house))
+	t.eq(house.sys.Slip(house.k), true, "uma banana, bem ali")
+	local _, spot, gap = high(house)
+	t.check(spot == gap[1] or spot == gap[2], "cai de um lado ou do outro do portão")
+	t.check(floor(house) < 1, "no chão: " .. floor(house))
+	house = raid({ Fence = 3 })
+	house.run(60, function() return (high(house)) end)
+	local pace = house.sys.Actor(house.k).V
+	house.sys.Actor(house.k).Health = 9
+	house.sys.Hurt(house.k, 5, "ana")
+	t.eq(house.sys.Actor(house.k).V, pace, "apanhou no meio do salto: não fica parado no ar")
+
+	-- voou pela porta: para no quintal, e não no meio do salto
+	house = raid({ Guard = 1, Fence = 3 }, 0.3)
+	t.check(house.till(house.k, "down", 90), "o segurança joga, e ele cai")
+	t.check(floor(house) < 1, "no chão: " .. floor(house))
+
+	-- a mordida logo depois do portão: ele arrasta o cachorro sem subir pelo portão
+	house = raid({ Dog = 1, Fence = 3 }, 0.3)
+	t.check(house.run(60, function() return #house.sys.Yard(1) > 0 end), "caiu no quintal")
+	t.eq(house.sys.Bitten(house.sys.Yard(1)[1].Id), true, "e o cachorro já pega")
+	local worst = 0
+	house.run(C.Raid.Bite - 0.15, function() worst = math.max(worst, floor(house)) return false end)
+	t.eq(house.sys.Actor(house.k).Kind, "bitten", "com ele na calça")
+	t.check(worst < 1, "os dois no chão: " .. worst)
+
+	-- um erro no meio do caminho nunca some com o dinheiro de ninguém, nem deixa a sirene tocando
+	local strict, warned = Rivals.Warn, 0
+	Rivals.Warn = function() warned += 1 end
+	house = raid({})
+	house.trip = "RIVAL_STOLE"
+	t.check(house.run(60, function() return house.said("RIVAL_STOLE") > 0 end), "tirou do cofre, e aí deu erro")
+	t.eq(warned, 1, "que fica registrado")
+	t.eq(house.vault.ana, 0, "o dinheiro volta na hora")
+	t.eq(house.sirens.ana, false, "a sirene para")
+	t.eq(house.sys.Actor(house.k).Kind, "rest", "e ele volta ao canto dele")
+	house.run(30)
+	t.eq(#house.spilled, 0, "sem saco nenhum")
+	Rivals.Warn = strict
+
 	-- nunca antes da hora, e nunca com o cofre vazio
 	w = world({ person("ana", 195, 50, 40) })
 	w.houses.ana = { Plot = 1, Fence = 2, Vault = 1e5, Income = 100, Security = 10, Dog = 0, Guard = 0, Inside = false }
@@ -508,6 +565,22 @@ return function(t)
 	t.eq(w.sys.Yield(), 7, "mal saiu e a vaga acabou")
 	t.eq(w.sys.Actor(1).Kind, "rise", "ele termina de sair")
 	t.check(w.till(1, "dive", C.Arrive.Rise + 0.3), "e entra de novo")
+
+	-- quem está renascendo fica um instante sem corpo: a turma não faz as malas por isso
+	w = world({ person("ana", 195, 50) })
+	w.run(40)
+	t.eq(w.said("levanta"), 3, "os três moram aqui")
+	w.people[1].Ready = false
+	w.run(8)
+	t.eq(w.said("muda"), 0, "ninguém se muda")
+	t.eq(w.said("RIVAL_COMES"), 1, "e ninguém avisa que chegou de novo")
+	w.people[1].Ready = true
+
+	-- um mapa sem o caminho do bueiro: não fica montando e desmontando
+	w = world({ person("ana", 195, 50) }, {})
+	w.run(60)
+	t.eq(w.sys.Actor(1), nil, "sem caminho, sem ladrão")
+	t.check(w.said("mora") <= 60 / C.Arrive.First + 1, "e tenta só de vez em quando: " .. w.said("mora"))
 
 	-- sem casa vaga ninguém aparece
 	w = world({ person("ana", 195, 50) })

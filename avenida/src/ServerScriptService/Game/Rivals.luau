@@ -32,7 +32,7 @@ local R = C.Raid
 
 Rivals.Warn = warn -- o spec troca
 
-export type Person = { Id: any, X: number, Z: number, Speed: number, Zone: number, Ready: boolean } -- Ready = em pé, com a lição terminada
+export type Person = { Id: any, X: number, Z: number, Speed: number, Zone: number, Done: boolean, Ready: boolean } -- Done = já terminou a lição; Ready = e está em pé, no mapa
 export type House = { Plot: number, Fence: number, Level: number?, Vault: number, Income: number, Security: number, Dog: number, Guard: number, Inside: boolean } -- Inside = o dono está no salão
 export type Actor = {
 	Who: any, Index: number, Home: number, Key: string, Route: Rules.Route,
@@ -130,6 +130,32 @@ function Rivals.Make(deps: Deps)
 		go(a, "rest", 0, seconds)
 	end
 
+	-- no alto do salto por cima do portão? (de onde até onde vai o salto)
+	local function aloft(a: Actor): { number }?
+		local hop, s = a.Route.Hop, where(a, clock)
+		return if hop and s > hop[1] and s < hop[2] then hop else nil
+	end
+
+	-- derrubado lá em cima, cai no chão, do lado mais perto
+	local function land(a: Actor)
+		local hop = aloft(a)
+		if hop then
+			local s = where(a, clock)
+			a.S, a.T, a.V = if s - hop[1] < hop[2] - s then hop[1] else hop[2], clock, 0
+		end
+	end
+
+	-- o que ele levava do cofre de alguém volta para lá
+	local function refund(a: Actor): boolean
+		local m = a.Bag
+		if m and m.VictimId ~= nil then
+			a.Bag = nil
+			deps.Back(m.VictimId, m.Amount)
+			return true
+		end
+		return false
+	end
+
 	-- a sirene da casa que ele estava tentando
 	local function quiet(a: Actor)
 		if a.Goal ~= nil and a.Loud then
@@ -171,6 +197,7 @@ function Rivals.Make(deps: Deps)
 	local function fall(a: Actor)
 		quiet(a)
 		a.Prey = false
+		land(a)
 		spill(a)
 		go(a, "down", 0, C.Down)
 	end
@@ -196,11 +223,7 @@ function Rivals.Make(deps: Deps)
 		end
 		actors[k] = nil
 		quiet(a)
-		local m = a.Bag
-		if m and m.VictimId ~= nil then
-			a.Bag = nil
-			deps.Back(m.VictimId, m.Amount) -- foi embora no meio da fuga: nada se perde
-		else
+		if not refund(a) then -- foi embora no meio da fuga: nada se perde
 			spill(a)
 		end
 		deps.Remove(a)
@@ -450,6 +473,7 @@ function Rivals.Make(deps: Deps)
 			end
 		elseif kind == "thrown" then
 			if over then
+				land(a)
 				go(a, "down", 0, C.Down)
 			end
 		elseif kind == "down" then
@@ -506,9 +530,9 @@ function Rivals.Make(deps: Deps)
 	---------------------------------------------------------------------
 
 	local function settle(people: { Person })
-		local ready = false
+		local ready = false -- (quem está renascendo, sem corpo por um instante, conta: a turma não se muda por isso)
 		for _, person in people do
-			ready = ready or person.Ready
+			ready = ready or person.Done
 		end
 		local want = if ready then Rules.Count(#people) else 0
 		for k = #C.People, 1, -1 do
@@ -537,6 +561,7 @@ function Rivals.Make(deps: Deps)
 			if not way then
 				homes[index] = nil
 				deps.Vacate(index, who)
+				turn = clock + C.Arrive.First -- mapa sem o caminho: tenta de novo só daqui a pouco
 				return
 			end
 			local first = next(actors) == nil
@@ -578,6 +603,8 @@ function Rivals.Make(deps: Deps)
 			local ok, err = pcall(step, a, people)
 			if not ok then
 				Rivals.Warn("[Rivals] " .. a.Who.Id .. ":", err)
+				pcall(quiet, a) -- a sirene para e o dinheiro da pessoa volta, aconteça o que acontecer
+				pcall(refund, a)
 				if a.Built and actors[k] == a then
 					rest(a, C.Rest[2]) -- um erro nunca o deixa parado no meio da rua
 				else
@@ -609,7 +636,7 @@ function Rivals.Make(deps: Deps)
 			end
 		else
 			quiet(a)
-			go(a, "hit", (if a.V == 0 then -a.Who.Out else a.V) * C.Stagger.Keep, C.Stagger.Time)
+			go(a, "hit", (if a.V == 0 then -a.Who.Out else a.V) * (if aloft(a) then 1 else C.Stagger.Keep), C.Stagger.Time) -- no meio do salto não perde o passo: cai onde ia cair
 		end
 		draw(a)
 		return true
@@ -646,7 +673,9 @@ function Rivals.Make(deps: Deps)
 			if a.Who.User == user and a.Prey and (a.Kind == "jog" or a.Kind == "sneak" or a.Kind == "pry") then
 				quiet(a)
 				deps.Tell(a.Goal, "RIVAL_DOG", a.Who)
-				go(a, "bitten", -a.Who.Out * R.Drag, R.Bite)
+				local hop = a.Route.Hop
+				local yard = if hop then math.max(0, where(a, clock) - hop[2]) / R.Bite else math.huge -- com o cachorro na calça ele não chega a pular o portão
+				go(a, "bitten", -math.min(a.Who.Out * R.Drag, yard), R.Bite)
 				draw(a)
 				return true
 			end
@@ -688,8 +717,7 @@ function Rivals.Make(deps: Deps)
 		for _, a in actors do
 			local m = a.Bag
 			if m and m.VictimId == id then
-				a.Bag = nil
-				deps.Back(id, m.Amount)
+				refund(a)
 				leave(a, "run")
 			elseif a.Goal == id then
 				quiet(a)
@@ -762,9 +790,10 @@ local function people(): { Person }
 		local root, character = rootOf(player), player.Character
 		local at = if root then root.Position else Vector3.new(1e6, 0, 0) -- sem corpo ainda: conta como gente, e longe de tudo
 		local speed = character and character:GetAttribute("BaseWalkSpeed") -- a da esteira: o turbo da loja e o skate são vantagem de quem corre atrás
+		local done = dataOf(player) ~= nil and Registry.Tutorial.Step(player) > Config.Tutorial.Steps
 		table.insert(list, {
 			Id = player.UserId, X = at.X, Z = at.Z, Speed = if type(speed) == "number" then speed else Config.Treadmill.Base, Zone = PoliceRules.ZoneAt(at.X, at.Z),
-			Ready = root ~= nil and dataOf(player) ~= nil and Registry.Tutorial.Step(player) > Config.Tutorial.Steps,
+			Done = done, Ready = done and root ~= nil,
 		})
 	end
 	return list
@@ -797,7 +826,7 @@ local function houseOf(id: any): House?
 	local invasion = Registry.Invasion
 	if invasion.ShieldLeft(player) > 0 or serverNow() < (tonumber(data.ProtectedUntil) or 0) or invasion.Busy(index) then
 		return nil
-	elseif (Registry.Jail and Registry.Jail.IsJailed(player)) or (Registry.Race and Registry.Race.IsRacing(player)) then
+	elseif (Registry.Jail and Registry.Jail.IsJailed(player)) or (Registry.Race and Registry.Race.IsRacing(player)) or (Registry.Wheel and Registry.Wheel.IsRiding(player)) then
 		return nil -- quem não pode correr atrás não é roubado
 	end
 	local house = Config.House[data.House] or Config.House[1]
@@ -857,9 +886,14 @@ local function take(id: any, amount: number): number
 	end
 	local got = math.min(amount, tonumber(data.Vault) or 0)
 	data.Vault -= got
-	Registry.Plots.SetSignAttributes(player)
-	Registry.Economy.Push(player)
-	Registry.Analytics.Log(player, C.EventRaid, math.floor(got), { fim = "levou" })
+	local ok, err = pcall(function() -- já saiu do cofre: nada daqui para baixo pode impedir o ladrão de ficar com o saco (e a pessoa, de tomar de volta)
+		Registry.Plots.SetSignAttributes(player)
+		Registry.Economy.Push(player)
+		Registry.Analytics.Log(player, C.EventRaid, math.floor(got), { fim = "levou" })
+	end)
+	if not ok then
+		warn("[Rivals] a placa e a tela de quem foi roubado:", err)
+	end
 	return got
 end
 
@@ -993,7 +1027,7 @@ function Rivals.Init()
 			end
 		end,
 		Alarm = function(shopId)
-			Registry.Shops.StartAlarm(shopId)
+			Registry.Shops.StartAlarm(shopId, true)
 		end,
 		Spill = function(m, x, y, z)
 			Registry.Carry.Spill(m, Vector3.new(x, y + 3, z))
