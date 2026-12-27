@@ -69,6 +69,7 @@ table.insert(SYSTEMS, "Friends") -- o chamar amigo: quem é amigo de quem aqui (
 table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a cada entrega, e o Combat, que cara tem cada arma
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
 table.insert(SYSTEMS, "Gfx") -- a lembrança dos gráficos leves de cada aparelho (quem mede é a tela)
+table.insert(SYSTEMS, "Album") -- o álbum de figurinhas: o Carry pergunta quanto o item paga a mais e conta a ele o que foi para a estante
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()

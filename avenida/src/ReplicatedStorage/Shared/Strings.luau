@@ -444,6 +444,10 @@ return {
 		SHELF_BETTER = "TROCOU POR UM MAIS CHIQUE!",
 		SHELF_DONE = "PRATELEIRA FECHADA! +{prize}",
 		SHELF_FULL = "ESTANTE DE OURO! +{prize}",
+		-- o álbum de figurinhas (a tela da estante)
+		ALBUM_TOOK = "Esse prêmio você já levou",
+		ALBUM_NOT_FULL = "Ainda falta figurinha nessa página",
+		-- fim do álbum
 		REBIRTH_TITLE = "FICHA LIMPA", -- o renascer
 		REBIRTH_FILE = "FICHA Nº 171",
 		REBIRTH_CRIME_1 = "crime: roubar pastel", -- um por ficha limpa, da zona 1 à 5; a lenda não deve nada
@@ -1966,6 +1970,10 @@ return {
 		SHELF_BETTER = "SWAPPED FOR A FANCIER ONE!",
 		SHELF_DONE = "SHELF FULL! +{prize}",
 		SHELF_FULL = "GOLDEN SHELF! +{prize}",
+		-- the sticker album (the shelf screen)
+		ALBUM_TOOK = "You already took this prize",
+		ALBUM_NOT_FULL = "This page is still missing stickers",
+		-- end of the album
 		REBIRTH_TITLE = "CLEAN RECORD", -- the rebirth
 		REBIRTH_FILE = "FILE No. 171",
 		REBIRTH_CRIME_1 = "crime: pastry theft",

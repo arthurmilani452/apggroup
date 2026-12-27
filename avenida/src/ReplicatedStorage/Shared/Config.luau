@@ -1298,6 +1298,21 @@ Config.Trophies = {
 }
 
 ---------------------------------------------------------------------
+-- ÁLBUM DE FIGURINHAS (Shared/AlbumRules, Game/Album, StarterPlayerScripts/ShelfPanel e AlbumFX)
+---------------------------------------------------------------------
+-- A estante vira também um álbum: uma página por loja, tirada das vitrines (loja nova vira página sozinha), e cada item entregue cola a figurinha
+-- dele. Página fechada paga a mais, para sempre, em cada item de vitrine entregue (nunca no caixa): Page por cento a de loja grande e a de lojinha
+-- (três figurinhas e nenhum Lendário), mais Gold com todas douradas ou arco-íris, até Cap no álbum todo. É por fora do bônus de dinheiro. Os
+-- números são da conta do caminho até a base completa, que não pode encurtar mais de 2% nem para quem joga bem e escolhe as figurinhas
+-- (tests/album_spec). Prize = o decodificador que cada página dá uma vez, pela zona (zona sem número aqui usa o último)
+Config.Album = {
+	Page = { Big = 2, Small = 1 }, Gold = 1, Cap = 25,
+	Prize = { Big = { "Comum", "Comum", "Raro", "Raro", "Epico" }, Small = { "Comum", "Comum", "Comum", "Raro", "Raro" } },
+	Rate = 3, -- pedidos de pegar por segundo por jogador
+	Event = "album_pagina", EventPrize = "album_premio", -- Analytics: a página que fechou (valor = quantas ele já tem) e o prêmio pego
+}
+
+---------------------------------------------------------------------
 -- FICHA LIMPA, o renascer (Shared/RebirthRules, Game/Rebirth, StarterPlayerScripts/RebirthPanel e GoldLook)
 ---------------------------------------------------------------------
 -- Quem já comprou tudo que a base vende (Need) e juntou Price[vez] pode limpar a ficha: dinheiro, casa, cercado, máquina, travas e armas voltam

@@ -733,6 +733,8 @@ local function deliver(player: Player, state: Carrier)
 
 	-- o que veio das lojas rende mais para quem tem bônus (Game/Bonus); o dinheiro do cofre de outro jogador, não
 	local paid = if Registry.Bonus and m.Kind ~= "invasion" then Registry.Bonus.Pay(player, "Rob", m.Amount) else m.Amount
+	-- as páginas fechadas do álbum pagam a mais no item de vitrine, por fora do bônus (nunca no caixa)
+	paid += if m.Kind == "loot" and Registry.Album then Registry.Album.Extra(player, m.Amount) else 0
 	if Registry.Economy then
 		Registry.Economy.AddWallet(player, paid)
 	end
@@ -774,6 +776,7 @@ local function deliver(player: Player, state: Carrier)
 		if m.Kind == "loot" then
 			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
 			payload.trophy = if Registry.Trophies then Registry.Trophies.OnDelivered(player, m.Item, m.Shine) else nil -- a primeira vez vai para a estante
+			payload.album = if Registry.Album then Registry.Album.OnDelivered(player, payload.trophy) else nil -- e a figurinha dela para o álbum
 		end
 		if Registry.Malas then -- a mala trancada vai para a bancada do Zé Gazua
 			local kept, got = pcall(Registry.Malas.OnDelivered, player, m)

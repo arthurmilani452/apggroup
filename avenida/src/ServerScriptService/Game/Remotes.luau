@@ -47,6 +47,7 @@ Remotes.Gfx = make("RemoteEvent", "Gfx") -- jogador -> servidor: (aparelho, degr
 Remotes.Gifts = make("RemoteFunction", "Gifts") -- jogador -> servidor: (número do presente) -> (ok, { items, k }?) os presentes por tempo de jogo
 -- jogador -> servidor: ("State" | "Create" | "Invite" | "Answer" | "Leave" | "Kick" | "NoInvite", ...) -> (ok, reasonKey?, args?, estado) a quadrilha
 Remotes.Gangs = make("RemoteFunction", "Gangs")
+Remotes.Album = make("RemoteFunction", "Album") -- jogador -> servidor: (loja) -> (ok, { prize } | reasonKey?) o prêmio de uma página fechada do álbum
 
 folder.Parent = ReplicatedStorage
 

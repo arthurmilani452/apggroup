@@ -122,6 +122,7 @@ function Economy.Snapshot(player: Player): any
 		Natal = if Registry.Natal and Registry.Natal.State then Registry.Natal.State(player) else nil, -- { Count, Ready, NextAt }: só com o evento
 		Plaza = if Registry.PlazaMonth and Registry.PlazaMonth.State then Registry.PlazaMonth.State(player) else nil, -- { Theme, Count, Of, Ready, NextAt, Mine, Reach }: só com um tema valendo
 		Trophies = if Registry.Trophies then Registry.Trophies.State(player) else nil, -- os troféus num texto (TrophyRules.Encode)
+		Album = if Registry.Album then Registry.Album.State(player) else nil, -- { Took, Wait, Percent }: o álbum; Wait = os prêmios de página esperando (o selo do menu)
 		Night = if Registry.NightVault then Registry.NightVault.State(player) else nil, -- { Money, Away }: só com o cofre da noite esperando
 		Rebirth = if Registry.Rebirth then Registry.Rebirth.State(player) else nil, -- { Count }: só com a ficha limpa ligada
 		Tunnel = if Registry.Tunnel then Registry.Tunnel.State(player) else nil, -- { Level, Digging, Saves, Wait? }: o túnel da casa
