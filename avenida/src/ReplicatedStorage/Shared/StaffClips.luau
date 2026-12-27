@@ -678,17 +678,19 @@ local CUP = { -90, 0, 0 } -- o quadro da caneca na mão esquerda (como o Tool, n
 local function mug(b: Body, x: number, y: number, z: number, tip: number, side: number, pole: V?)
 	hold(b, "Left", x, y, z, pole or { 1, -0.6, 0.4 }, turn({ tip, 0, side }), CUP)
 end
+local SAVED = { 2.1, 3.05, 0.05 } -- sentado no chão, a caneca salva: de braço aberto, longe do rosto
 STYLES.Plantao = {
 	Times = { Idle = 6, Tired = 1.3 }, Counts = { Idle = 110 },
 	Sit = {
 		Root = { 14, 0, 0, 0, -1.5, 0.3 }, Waist = { 2, 0, 0 }, R = { 0.72, 0.06, -1.84, 42, 26 }, L = { 0.66, 0.06, -1.92, 34, 16 }, Hands = { 1.2, 0.5, 0.3 },
 		Hold = function(b: Body, a: number, c: number) -- caiu, mas salvou o café
-			mug(b, 1.66, 2.66 + 0.05 * c, -0.3 - 0.08 * a, 6 * c, -8 * a)
+			b.pose.Neck[3] -= 18 * math.max(0, a) -- a cabeça tonta balança pouco para o lado da caneca: quase encosta e volta
+			mug(b, SAVED[1], SAVED[2] + 0.05 * c, SAVED[3] - 0.08 * a, 6 * c, -8 * a)
 			hold(b, "Right", 1.34, 0.42, -0.3, { 1, 0.2, 0.7 }, point(3, -24), b.tool)
 		end,
 	},
 	FallHold = function(b: Body, k: number)
-		local x, y, z = keys(k, { { 0, 1.0, 2.4, -0.86 }, { 0.42, 1.42, 3.5, -0.6 }, { 0.8, 1.64, 3.0, -0.34 }, { 1, 1.66, 2.71, -0.3 } })
+		local x, y, z = keys(k, { { 0, 1.0, 2.4, -0.86 }, { 0.36, 1.95, 3.3, -0.5 }, { 0.72, 2.1, 2.7, -0.1 }, { 1, SAVED[1], SAVED[2] + 0.05, SAVED[3] } })
 		mug(b, x, y, z, 26 * bell(math.min(1, k * 1.2)), 0)
 	end,
 	-- espreguiça, dá um gole e cochila em pé: a cabeça cai, cai, cai... e ele acorda num tranco
@@ -784,7 +786,7 @@ STYLES.Plantao = {
 	UpHop = 0, UpTime = 0.72,
 	UpHold = function(b: Body, u: number)
 		local k = smooth((u - 0.08) / 0.8)
-		mug(b, mix(1.66, 1.04, k), mix(2.71, 2.4, k) + 0.5 * bell(k), mix(-0.3, -0.86, k), 0, 0)
+		mug(b, mix(SAVED[1], 1.04, k), mix(SAVED[2] + 0.05, 2.4, k) + 0.25 * bell(k), mix(SAVED[3], -0.86, k), 0, 0)
 		hold(b, "Right", mix(1.34, 1.22, k), mix(0.42, 2.02, k), mix(-0.3, -0.42, k), { 1, mix(0.2, -0.3, k), 0.7 }, point(mix(3, -20, k), mix(-24, -6, k)), b.tool)
 	end,
 	Dust = function(b: Body, k: number, n: number)
