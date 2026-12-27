@@ -11971,8 +11971,9 @@ Config.RivalLook = {
 --           mais longe que seja; Tiptoe = nos últimos tantos studs ele vai na ponta dos pés, na velocidade dele
 --   Stage   o palco de fora do muro (os números do builder/bases.py, STAGE; tests/test_trilhas.py confere): At e Up no quadro do terreno, Yaw em graus
 --   Way     no quadro do terreno, a linha do meio: Front = na frente do portão, From e To = de onde ele salta e onde cai por cima do portão, High = a altura do salto
---           por cercado (sem cerca, 1, 2, 3; passa de Config.Fence.Height), Door = a face da porta da casa (ele para a Gate studs dela: Config.RivalLook); Sway = o vaivém
---           de quem corre na avenida (studs, a cada Wave studs)
+--           por cercado (sem cerca, 1, 2, 3; passa de Config.Fence.Height), Door = a face da porta da casa (ele para a Gate studs dela: Config.RivalLook) e Side = quanto
+--           para o lado, na fresta da fechadura; Locks = quanto as travas saem da porta (com elas, ele para no meio e na frente delas), Porch = até onde vai o degrau ou a varanda de cada nível de casa e Floor = a altura dele;
+--           Sway = o vaivém de quem corre na avenida (studs, a cada Wave studs)
 --   Near    escolhe uma loja a até tanto da pessoa (studs, na avenida); Indoors = nos últimos tantos studs da rota ele abre a porta que estiver a Push studs; Pile = quantos
 --           sacos cabem no monte do quintal dele
 --   Raid    a tentativa de roubar uma casa: After = minutos de jogo antes da primeira, Every = o intervalo (min), Vault e Income = o que leva: a menor parte entre isto do
@@ -12003,7 +12004,7 @@ Config.Rivals = {
 	},
 	Speed = { Min = 16.5, Max = 54, Alone = 24, Watch = 95, Trip = 15, Tiptoe = 42 },
 	Stage = { At = { 17, 56 }, Up = 0.7, Yaw = 80.72, Radius = 10 },
-	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = -2, Sway = 0.8, Wave = 21 },
+	Way = { Front = 45, From = 42, To = 26, High = { 2.6, 5.4, 15.4, 15.4 }, Door = -2, Side = 1.75, Locks = 1.8, Porch = { -0.3, 0.5, 0.5, 1.35 }, Floor = 0.37, Sway = 0.8, Wave = 21 },
 	Near = 330, Indoors = 80, Push = 14, Pile = 3,
 	Hit = { 3, 5.4, 3 }, -- a caixa invisível em que se bate (studs)
 	Raid = {
@@ -12018,7 +12019,7 @@ Config.Rivals = {
 		Cloud = { Radius = 6.5, Seconds = 1.7, Colors = { { 118, 74, 190 }, { 168, 120, 236 }, { 214, 186, 255 } } },
 		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 180, Size = { 0.8, 2.8 }, Alpha = 0.45, Color = { 236, 226, 206 }, Glow = 0, Rise = 1, Drag = 4 },
 		Door = { Way = { Locks = { 0, 0.1 }, LockFor = 0.5, Door = { 0.05, 0.3 }, Open = 1 }, Seconds = 1.1 },
-		Heap = { 12.6, -0.78, -3.4, 20 },
+		Heap = { -12.4, -0.78, -3.6, -20 },
 		Peek = { From = -0.4, To = -5.4, Walk = 1.15, Stand = 0.5, Back = 0.75 },
 	},
 }
@@ -34583,10 +34584,11 @@ return RivalClips
 	RivalRules (ModuleScript em ReplicatedStorage > Shared): as contas dos ladrões rivais (Config.Rivals). Puro: só números, testado no Lune. O servidor (Game/Rivals)
 	diz em que rota, em que ponto dela e a que velocidade cada um está; cada tela (Rivals) faz a mesma conta e desenha o corpo ali.
 	  RivalRules.Read(texto)                  as trilhas do Map.Trilhas (builder/trilhas.py): { [nome] = { { x, y, z } } }
-	  RivalRules.Route(livro, rota)           a rota pronta: rota = "loja:<casa dele>:<loja>" ou "casa:<casa dele>:<casa da pessoa>:<cercado dela>"; livro = { Lines,
-	                                          Plots, People }, com Plots[i] = { X, Y, Z, Rx, Rz, Bx, Bz } (o meio do terreno e os eixos dele: a direita e a frente) e
+	  RivalRules.Route(livro, rota)           a rota pronta: rota = "loja:<casa dele>:<loja>" ou o que o Raid escreve; livro = { Lines, Plots, People }, com Plots[i] = { X, Y, Z, Rx, Rz, Bx, Bz } (o meio do terreno e os eixos dele: a direita e a frente) e
 	                                          People[i] = quem mora ali -> { Points, S, Length, Street, Hop, High } (S = quanto andou até cada ponto; Street = onde ele
 	                                          chega na rua; Hop = de onde até onde vai o salto e High = a altura dele)
+	  RivalRules.Raid(casa dele, casa)        a rota de quem vai roubar uma casa: "casa:<casa dele>:<casa da pessoa>:<cercado>:<nível da casa>:<1 se tem trava>"; casa =
+	                                          { Plot, Fence, Level?, Security? }
 	  RivalRules.Say(perna) / Leg(texto)      a perna de agora escrita no atributo Leg, e lida de volta: { Key, S, T, V, Kind, Bag } ("rota|ponto|hora|velocidade|
 	                                          jeito|saco"; saco = "", "loja" ou "casa"; o dono da casa vem na rota)
 	  RivalRules.Act(jeito, tem saco?, antes)   o que a tela mostra: o clipe do corpo e o que toca por cima dele (os do RivalClips; nil = ele não aparece)
@@ -34716,8 +34718,12 @@ function RivalRules.Corner(id: any): any
 	return who and lookOf(who).Corner
 end
 
+function RivalRules.Raid(home: number, house: { Plot: number, Fence: number, Level: number?, Security: number? }): string
+	return string.format("casa:%d:%d:%d:%d:%d", home, house.Plot, house.Fence, house.Level or 1, if (house.Security or 0) > 0 then 1 else 0)
+end
+
 function RivalRules.Route(book: Book, key: any): Route?
-	local kind, home, target, fence = string.match(if type(key) == "string" then key else "", "^(%a+):(%d+):(%w+):?(%d*)$")
+	local kind, home, target, fence, level, locks = string.match(if type(key) == "string" then key else "", "^(%a+):(%d+):(%w+):?(%d*):?(%d*):?(%d*)$")
 	local index = tonumber(home) or 0
 	local plot, who = book.Plots[index], book.People[index]
 	if not plot or not who then
@@ -34761,7 +34767,14 @@ function RivalRules.Route(book: Book, key: any): Route?
 		add(world(theirs, 0, 0, W.From))
 		hop = { #points, #points + 1 }
 		add(world(theirs, 0, 0, W.To))
-		add(world(theirs, 0, 0.2, W.Door + lookOf(who).Gate)) -- cada um fica à distância certa para forçar a porta
+		-- cada um fica à distância certa para forçar a porta (ou as travas dela), com o pé no degrau se couber nele
+		local reach, side = W.Door + lookOf(who).Gate, W.Side
+		if locks == "1" then
+			reach, side = reach + W.Locks, 0
+		end
+		local edge = W.Porch[tonumber(level) or 1] or W.Porch[#W.Porch]
+		add(world(theirs, side, 0.1, reach + 1.2)) -- o último passo é de frente para a porta
+		add(world(theirs, side, if reach - 0.35 < edge then W.Floor else 0.1, reach))
 	else
 		return nil
 	end
@@ -76561,7 +76574,7 @@ local R = C.Raid
 Rivals.Warn = warn -- o spec troca
 
 export type Person = { Id: any, X: number, Z: number, Speed: number, Zone: number, Ready: boolean } -- Ready = em pé, com a lição terminada
-export type House = { Plot: number, Fence: number, Vault: number, Income: number, Security: number, Dog: number, Guard: number, Inside: boolean } -- Inside = o dono está no salão
+export type House = { Plot: number, Fence: number, Level: number?, Vault: number, Income: number, Security: number, Dog: number, Guard: number, Inside: boolean } -- Inside = o dono está no salão
 export type Actor = {
 	Who: any, Index: number, Home: number, Key: string, Route: Rules.Route,
 	Kind: string, S: number, T: number, V: number, Since: number, Till: number?, -- a perna de agora: o ponto, a hora e a velocidade; Till = quando o jeito acaba
@@ -76723,7 +76736,7 @@ function Rivals.Make(deps: Deps)
 
 	local function plan(a: Actor, people: { Person })
 		local goal, house = victim(people)
-		if goal ~= nil and house and route(a, string.format("casa:%d:%d:%d", a.Home, house.Plot, house.Fence)) then
+		if goal ~= nil and house and route(a, Rules.Raid(a.Home, house)) then
 			a.Goal, a.Plot = goal, house.Plot
 			due[goal] = clock + between(R.Every) * 60
 			go(a, "jog", Rules.Trip(a.Who, a.Route.Length))
@@ -77223,7 +77236,7 @@ local function houseOf(id: any): House?
 	local house = Config.House[data.House] or Config.House[1]
 	local guards = HomeGuardRules.Clean(data.Guards)
 	return {
-		Plot = index, Fence = math.floor(tonumber(data.Fence) or 0), Vault = tonumber(data.Vault) or 0, Income = Formulas.FarmIncome(math.floor(tonumber(data.Farm) or 1)),
+		Plot = index, Fence = math.floor(tonumber(data.Fence) or 0), Level = math.floor(tonumber(data.House) or 1), Vault = tonumber(data.Vault) or 0, Income = Formulas.FarmIncome(math.floor(tonumber(data.Farm) or 1)),
 		Security = Formulas.Security(data.Pistons or {}, house.Slots), Dog = if Registry.HomeGuards.Awake(index) then guards.Dog else 0, Guard = guards.Guard,
 		Inside = Registry.Home.InsideOf(player) == index,
 	}
@@ -101885,7 +101898,7 @@ local function draw()
 		local label = UI.create("TextLabel", {
 			Name = name, Position = at, Size = size, BackgroundTransparency = 1, Font = UI.NumberFont, TextScaled = true, TextWrapped = true, TextColor3 = C.Ink, Text = text, TextXAlignment = align, ZIndex = 6, Parent = parent,
 		})
-		UI.create("UITextSizeConstraint", { MaxTextSize = most, Parent = label })
+		UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(most * math.max(1, UI.currentScale())), Parent = label }) -- o limite é em pixels da tela: na TV cresce com o resto
 	end
 	local n = #ids
 	words(paper, "Rule", Locale.T(if n == 0 then "FRIEND_RULE" elseif n == 1 then "FRIEND_NOW_ONE" else "FRIEND_NOW", { n = n, p = Rules.Percent(math.max(n, 1)) }), UDim2.fromOffset(16, 5), UDim2.new(1, -32, 1, -10), 29, Enum.TextXAlignment.Center)
@@ -114716,7 +114729,7 @@ local function buildCard(s: any, host: Instance)
 		s.Rows[i] = { Frame = frame, Name = name, Value = value, Fill = fill, Mark = mark }
 	end
 	s.Say = label("Say", UDim2.new(0, 0, 1, -foot - 22 - 2 * S.BarStep), UDim2.new(1, 0, 0, 2 * S.BarStep - 2), { StrokeThickness = 2.5, TextWrapped = true, Visible = false })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 25, Parent = s.Say })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(25 * math.max(1, UI.currentScale())), Parent = s.Say })
 	s.Left = label("Left", UDim2.new(0, 0, 1, -foot - 23), UDim2.new(1, 0, 0, 23), { StrokeThickness = 3 })
 	local buy: TextButton, buyText: TextLabel
 	buy, buyText = UI.button({
