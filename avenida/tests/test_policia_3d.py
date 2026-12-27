@@ -357,7 +357,7 @@ def olhos(who, pose, yaw, up):
     return seen
 
 
-# tipo: em quantos dos olhares (três câmeras, à altura de quem joga) dá para ver pelo menos um olho
+# tipo: em quantos dos olhares (três câmeras à altura de quem joga e uma de cima, onde a câmera do jogo costuma ficar) dá para ver pelo menos um olho
 SEEN = {"Idle": 0.9, "Walk": 0.9, "Run": 0.95, "Alert": 0.9, "SwingA": 0.8, "SwingB": 0.9, "Ready": 0.9, "Brace": 0.95, "Tired": 0.9, "Gloat": 0.9}
 
 
@@ -367,12 +367,12 @@ def test_the_eyes_always_show(who):
     script()
     bad = []
     for kind, least in SEEN.items():
-        looks = [(t, yaw, olhos(who, pose, yaw, 10)) for t, pose in poses()[who, kind] for yaw in (0, -35, 35)]
+        looks = [(t, (yaw, up), olhos(who, pose, yaw, up)) for t, pose in poses()[who, kind] for yaw, up in ((0, 10), (-35, 10), (35, 10), (0, 30))]
         part = sum(1 for look in looks if look[2]) / len(looks)
         if who == "Magrela" and kind == "Idle":
             least = 0.6  # a mania dela é olhar de binóculo
         if part < least:
-            bad.append((kind, round(part, 2), [(round(t, 2), yaw) for t, yaw, n in looks if not n]))
+            bad.append((kind, round(part, 2), [(round(t, 2), view) for t, view, n in looks if not n]))
     assert not bad, bad
 
 
