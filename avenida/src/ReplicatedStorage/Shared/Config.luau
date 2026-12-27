@@ -5852,7 +5852,7 @@ Config.EliteLook = {
 			Eyes = true, Wink = { "HeadPisca1", "HeadPiscaRisco1" }, Scream = "HeadBoca1", Calm = { "HeadSobra1" }, Angry = { "HeadBrava1" }, Hat = { "HeadFone1", "HeadLuz1" },
 			Colors = { Skin = { 250, 214, 184 }, Shirt = { 84, 52, 150 }, Cuff = { 44, 188, 194 }, Pants = { 44, 38, 74 }, Shoes = { 255, 255, 255 }, Sole = { 168, 224, 60 } },
 			Wear = { Fore = { "Antebraco", "Cuff" }, Mouth = {} },
-			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.25 }, Skip = {} :: { string },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 135, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.25 }, Skip = {} :: { string },
 		},
 		{ -- BATERIA: largo e bochechudo, o gorro com antena, a pilha gigante nas costas e o joystick no fio
 			Id = "Eletronicos2", Kind = "Eletronicos", Name = "Bateria", Model = "EliGamer", Scale = { 0.98, 1.26 }, Head = 1.06,
@@ -5866,7 +5866,7 @@ Config.EliteLook = {
 			Eyes = true, Wink = { "HeadPisca3", "HeadPiscaRisco3" }, Scream = "HeadBoca3", Calm = { "HeadSobra3" }, Angry = { "HeadBrava3" }, Hat = { "HeadCoque3", "HeadElastico3", "HeadOculos3" },
 			Colors = { Skin = { 238, 182, 142 }, Shirt = { 84, 52, 150 }, Cuff = { 44, 188, 194 }, Pants = { 44, 38, 74 }, Shoes = { 255, 255, 255 }, Sole = { 168, 224, 60 } },
 			Wear = { Fore = { "Antebraco", "Cuff" }, Mouth = {} },
-			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.2 }, Skip = {} :: { string },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, -45, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.2 }, Skip = {} :: { string },
 		},
 		{ -- JARBAS: comprido e de nariz em pé, o monóculo, o bigodinho e a bandeja com a taça que nunca cai
 			Id = "Joalheria1", Kind = "Joalheria", Name = "Jarbas", Model = "EliMordomo", Scale = { 1.22, 0.8 }, Head = 0.96,
