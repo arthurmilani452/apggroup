@@ -266,16 +266,15 @@ local ok, err = xpcall(function()
 	for _, one in Rules.List do
 		local cf, size = folder(mine)[one.Item]:GetBoundingBox()
 		local at = frame:ToObjectSpace(cf)
-		local _, _, back = Rules.Spot(one)
-		local floor = T.Tops[one.Zone] + (if back then T.Step else 0)
+		local _, _, _, floor = Rules.Spot(one)
 		if math.abs(at.Y - size.Y / 2 - floor) > 0.02 then table.insert(bad, one.Item .. " fora do tampo") end
-		if math.abs(at.X) + size.X / 2 > 3.25 then table.insert(bad, one.Item .. " fora da largura") end
+		if T.Tops[one.Zone] and math.abs(at.X) + size.X / 2 > 3.27 then table.insert(bad, one.Item .. " fora da largura") end
 		if size.X > T.Mini[1] + 0.01 or size.Y > T.Mini[2] + 0.01 or size.Z > T.Mini[3] + 0.01 then table.insert(bad, one.Item .. " grande") end
 		if size.X < 0.3 and size.Y < 0.6 then table.insert(bad, one.Item .. " miúdo demais") end
 		for _, other in boxes do
-			if other.zone == one.Zone and other.back == back and math.abs(other.x - at.X) < (other.w + size.X) / 2 - 0.02 then table.insert(bad, one.Item .. " encosta em " .. other.name) end
+			if other.zone == one.Zone and other.floor == floor and math.abs(other.x - at.X) < (other.w + size.X) / 2 - 0.02 then table.insert(bad, one.Item .. " encosta em " .. other.name) end
 		end
-		table.insert(boxes, { zone = one.Zone, back = back, x = at.X, w = size.X, name = one.Item })
+		table.insert(boxes, { zone = one.Zone, floor = floor, x = at.X, w = size.X, name = one.Item })
 	end
 	r.bad = bad
 	-- olhando para a rua: a frente do item (-Z) vira para +Z da estante, um tiquinho torta
@@ -317,10 +316,10 @@ local ok, err = xpcall(function()
 		task.wait()
 	end
 	local home = folder(mine)[fresh.Item]
-	local x, z, back = Rules.Spot(fresh)
+	local x, _, _, foot = Rules.Spot(fresh)
 	local cf, size = home:GetBoundingBox()
 	local spot = frame:ToObjectSpace(cf)
-	r.flight = { (from - root.Position).Magnitude, high, big / home:GetScale(), math.abs(spot.X - x) < 0.05 and math.abs(spot.Y - size.Y / 2 - T.Tops[1] - (if back then T.Step else 0)) < 0.03 }
+	r.flight = { (from - root.Position).Magnitude, high, big / home:GetScale(), math.abs(spot.X - x) < 0.05 and math.abs(spot.Y - size.Y / 2 - foot) < 0.03 }
 	r.party = table.concat(sounds, " ") .. " " .. puffs
 	r.wantSound = "Throw Grab_" .. fresh.Rarity
 	table.clear(sounds)

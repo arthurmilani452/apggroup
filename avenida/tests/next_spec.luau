@@ -170,7 +170,8 @@ return function(t)
 	one = find(Rules.All(snap({ Trophies = TrophyRules.Encode(items) }), pace(), NOW), "Shelf1")
 	t.eq(one.Key .. " " .. one.N, "NEXT_SHELFS 2", "FALTAM 2")
 	t.eq(one.What[1], "NEXT_SHELF_1", "do bairro")
-	t.eq(one.Have .. "/" .. one.Need, "6/8", "a barra")
+	local shelf = #TrophyRules.Zone(1)
+	t.eq(one.Have .. "/" .. one.Need, (shelf - 2) .. "/" .. shelf, "a barra")
 	t.eq(one.Seconds, 2 * TRIP, "duas voltas")
 	items.PaoFrances = 1
 	one = find(Rules.All(snap({ Trophies = TrophyRules.Encode(items) }), pace(), NOW), "Shelf1")
@@ -191,6 +192,13 @@ return function(t)
 	t.check(closed.Ready and closed.Seconds == 0 and closed.Have == closed.Need and closed.Go == "Shelf", "barra cheia, e o toque leva à estante")
 	t.eq(Rules.Closed(closed, full).Id, "Shelf1", "enquanto ela estiver na linha")
 	t.eq(Rules.Closed(one, snap({ Trophies = TrophyRules.Encode({ Broa = 1 }) })), nil, "faltando item, não")
+	-- quem fechou o bairro antes da loja nova: já ganhou o prêmio, então as peças dela não viram objetivo
+	items.PaoFrances = nil
+	local old = snap({ Trophies = TrophyRules.Encode(items, { ["1"] = true }) })
+	t.eq(find(Rules.All(old, pace(), NOW), "Shelf1"), nil, "a que já pagou não volta para a lista")
+	t.check(find(Rules.All(old, pace(), NOW), "Shelf2") ~= nil, "a lista segue para a praia")
+	t.eq(Rules.Closed(one, old).Id, "Shelf1", "e continua contando como fechada")
+	items.PaoFrances = 1
 	t.eq(Rules.Closed(farm, full), nil, "os outros prêmios já dizem sozinhos que ficaram prontos")
 	t.eq(Rules.Closed(nil, full), nil, "sem linha")
 	t.eq(Rules.Closed(one, nil), nil, "nem sem o State")

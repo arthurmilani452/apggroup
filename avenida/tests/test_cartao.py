@@ -1,4 +1,4 @@
-"""As 12 plaquinhas do cartão do ladrão (builder/cartao.py, Config.Card): uma ao lado da porta de cada golpe, na altura do peito, no mesmo lugar que as
+"""As plaquinhas do cartão do ladrão (builder/cartao.py, Config.Card): uma ao lado da porta de cada golpe, na altura do peito, no mesmo lugar que as
 regras (Shared/CardRules) calculam; só um ponto por plaquinha no arquivo do lugar, sem colisão; fora do vão da porta; com o cartão à vista de quem
 passa na calçada, sem nada na frente; e a conta de peças e de triângulos."""
 import math
@@ -48,7 +48,7 @@ def _frame(model):
 
 
 def test_one_plaque_for_each_heist(spots):
-    assert set(spots) == set(ALL) and len(spots) == 12
+    assert set(spots) == set(ALL) and len(spots) == len(common.SHOPS) + len(small_shops.SHOPS) + 2  # o Museu e o Cofrão
     for sid, model in spots.items():
         assert model.get("class") == "Model" and _attrs(model)["Model3D"] == cartao.MODEL, sid
         parts = _parts(model)

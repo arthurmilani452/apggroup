@@ -1,7 +1,8 @@
 --[[
 	RobActs: o roubo do caixa de cada loja, em dados: o que o corpo faz, onde as mãos encostam, as batidas e as câmeras. Quem faz a conta de
-	cada instante é o Shared/RobPose (lá está o que é cada parte: Enter, Work, Last, Grab e Leave). Puro. As cenas estão em dois módulos: o
-	RobActsBig (as cinco lojas grandes: ele sobe no balcão) e o RobActsSmall (as cinco lojinhas: ele fica no chão, na frente do caixa).
+	cada instante é o Shared/RobPose (lá está o que é cada parte: Enter, Work, Last, Grab e Leave). Puro. As cenas estão em três módulos: o
+	RobActsBig (as cinco lojas grandes: ele sobe no balcão), o RobActsSmall (as cinco lojinhas: ele fica no chão, na frente do caixa) e o
+	RobActsNew (as lojinhas de 27/12).
 
 	Tudo no quadro do caixa: a origem no meio da base dele, -Z a frente (a rua), +X e -X os lados, +Y para cima, em studs. Cada quadro (Keys):
 	  T, Ease        o segundo e a curva até ele (Linear, In, Out, InOut, Hold, Back = passa e volta, Fast = quase tudo no começo, Slam = no fim)
@@ -83,7 +84,7 @@ RobActs.Tools = {
 }
 
 RobActs.Acts = {} :: { [string]: any }
-for _, group in { "RobActsBig", "RobActsSmall" } do
+for _, group in { "RobActsBig", "RobActsSmall", "RobActsNew" } do
 	for shopId, act in require((script.Parent :: any)[group]) :: any do
 		RobActs.Acts[shopId] = act
 	end

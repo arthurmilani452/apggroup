@@ -1,4 +1,5 @@
--- As cinco lojinhas (Config.SmallShops): números, dinheiro por minuto contra a loja grande da zona, estoque de 2, itens, celular e rota
+-- As lojinhas (Config.SmallShops), as cinco primeiras e as de 27/12: números, dinheiro por minuto contra a loja grande da zona, estoque de 2, itens, celular
+-- e rota. A segunda lojinha de uma zona tem a mesma conta da primeira
 return function(t)
 	local Config = t.require("ReplicatedStorage/Shared/Config")
 	local ShopBook = t.require("ReplicatedStorage/Shared/ShopBook")
@@ -20,23 +21,33 @@ return function(t)
 			bigOf[shop.Zone] = id
 		end
 	end
-	local ids = { "Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria" }
-	local money = { Padaria = 35, Sorveteria = 165, Brinquedos = 800, Arcade = 4400, Relojoaria = 22000 }
+	local first = { "Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria" }
+	local later = { PetShop = 1, Surf = 2, Fosseis = 3 } -- as de 27/12 e a zona de cada uma
+	local money = { 35, 165, 800, 4400, 22000 }
+	local ids, zoneOf = table.clone(first), {}
+	for zone, id in first do
+		zoneOf[id] = zone
+	end
+	for id, zone in later do
+		table.insert(ids, id)
+		zoneOf[id] = zone
+	end
 	local count = 0
 	for id in Config.SmallShops do
 		count += 1
-		t.check(table.find(ids, id) ~= nil, id .. " não é uma das cinco")
+		t.check(zoneOf[id] ~= nil, id .. " não é uma das combinadas")
 		t.eq(Config.Shops[id], nil, id .. " fica fora de Config.Shops (uma loja grande por zona)")
 		t.eq(Config.BigHeists[id], nil)
 	end
-	t.eq(count, 5)
+	t.eq(count, #ids)
 
 	-- um número por zona, na conta combinada: 55% do dinheiro, 60% do segurar, a mesma arma e a mesma espera
-	for zone, id in ids do
+	for _, id in ids do
+		local zone = zoneOf[id]
 		local small, big = Config.SmallShops[id], Config.Shops[bigOf[zone]]
 		t.eq(small.Zone, zone, id .. " na zona " .. zone)
 		t.eq(small.Enabled, true)
-		t.eq(small.Money, money[id])
+		t.eq(small.Money, money[zone])
 		t.check(math.abs(small.Hold - big.Hold * 0.6) < 1e-9, id .. ": segurar 60% da loja grande")
 		t.eq(small.Reopen, big.Reopen)
 		t.eq(small.Weapon, big.Weapon)
@@ -78,8 +89,8 @@ return function(t)
 		end
 		return out
 	end
-	for zone, id in ids do
-		local big = bigOf[zone]
+	for _, id in ids do
+		local big = bigOf[zoneOf[id]]
 		local a = rates(Config.SmallShops[id], ShopBook.PerRound(id), spotsOf(SmallSpots, id))
 		local b = rates(Config.Shops[big], ShopBook.PerRound(big), spotsOf(LootSpots, big))
 		for name, value in a do
@@ -89,7 +100,8 @@ return function(t)
 	end
 
 	-- prêmios: só Peças e Decodificador Comum, com chance e quantidade até as da loja grande
-	for zone, id in ids do
+	for _, id in ids do
+		local zone = zoneOf[id]
 		local best = { Decoder = 0, Parts = 0 }
 		local most = 0
 		for _, d in Config.Shops[bigOf[zone]].Drops do
@@ -123,13 +135,20 @@ return function(t)
 	t.eq(ShopBook.PerRound("Posto"), 3)
 	t.eq(ShopBook.PromptDistance("Padaria"), SS.PromptDistance)
 	t.eq(ShopBook.PromptDistance("Posto"), Config.Robbery.PromptDistance)
-	t.eq(ShopBook.InZone(1), "Padaria")
-	t.eq(ShopBook.InZone(6), nil)
+	-- a linha do estoque na tela mostra uma lojinha por zona: a primeira, sempre a mesma
+	for zone, id in first do
+		t.eq(ShopBook.InZone(zone), id)
+		t.eq(ShopBook.SmallIn(zone)[1], id)
+	end
+	for id, zone in later do
+		t.check(table.find(ShopBook.SmallIn(zone), id) == #ShopBook.SmallIn(zone), id .. ": a última da zona dela")
+	end
+	t.eq(ShopBook.InZone(7), nil)
 	t.eq(ShopBook.ItemModel("Padaria", "PaoFrances"), "PaoFrances")
 	t.eq(ShopBook.ItemModel("Pastelaria", "Coxinha"), "ItemCoxinha")
 	t.eq(ShopBook.ItemModel(nil, "Coxinha"), "ItemCoxinha")
 	local open = ShopBook.Ids()
-	t.eq(#open, 10, "as cinco grandes abertas e as cinco lojinhas")
+	t.eq(#open, 5 + #ids, "as cinco grandes abertas e as lojinhas")
 	t.eq(table.find(open, "Banco"), nil, "loja desligada fica fora")
 
 	-- o estoque: a grande 3, a lojinha 2, na mesma rodada; devolver nunca passa do cheio de cada uma
@@ -164,7 +183,7 @@ return function(t)
 		end
 		t.eq(table.concat(names, " "), "Comum Raro Epico", id)
 	end
-	t.eq(#SmallSpots, 15)
+	t.eq(#SmallSpots, 3 * #ids)
 	local all = table.clone(LootSpots)
 	table.move(SmallSpots, 1, #SmallSpots, #all + 1, all)
 	for index = 1, 40 do
@@ -183,23 +202,30 @@ return function(t)
 	t.check(LootRules.Restore(state, "Arcade", 3, 3), "a polícia devolve")
 	t.eq(LootRules.Value(Config.SmallShops.Arcade.Money, "Epico"), 17600)
 
-	-- o celular: os doze golpes em ordem de prêmio; a lista de antes e a sugestão continuam só com os golpes de antes
+	-- o celular: todos os golpes em ordem de prêmio (as duas lojinhas da zona pagam igual: primeiro a mais perto da praça); a lista de antes e a sugestão
+	-- continuam só com os golpes de antes
 	local list, names = HeistBook.All(), {}
 	for i, h in list do
 		names[i] = h.Id
-		t.check(i == 1 or h.Money > list[i - 1].Money, "do que paga menos ao que paga mais")
+		local last = list[i - 1]
+		t.check(i == 1 or h.Money > last.Money or (h.Money == last.Money and h.At.X > last.At.X), "do que paga menos ao que paga mais: " .. h.Id)
 		t.eq(h.Folder, ShopBook.Folder(h.Id))
 		t.eq(h.Small == true, Config.SmallShops[h.Id] ~= nil)
 	end
-	t.eq(table.concat(names, " "), "Padaria Pastelaria Sorveteria Quiosque Brinquedos MuseuSol Posto Arcade Eletronicos Relojoaria Joalheria Cofrao")
+	local want = "Padaria PetShop Pastelaria Sorveteria Surf Quiosque Brinquedos Fosseis MuseuSol Posto Arcade Eletronicos Relojoaria Joalheria Cofrao"
+	t.eq(table.concat(names, " "), want)
 	t.eq(#HeistBook.List(), 7, "as cinco lojas grandes, o Museu e o Banco")
-	-- cada golpe tem o seu desenho, e o desenho existe no Roblox
+	-- cada golpe tem o seu desenho, e o desenho existe no Roblox; o das lojas de 27/12 (loja_<nome>) ainda espera o envio: até lá, o de loja
 	local AssetIds = t.require("ReplicatedStorage/Shared/AssetIds")
 	local seen = {}
 	for _, heist in list do
-		t.eq(seen[heist.Icon], nil)
-		t.check(AssetIds[heist.Icon], heist.Icon)
-		seen[heist.Icon] = true
+		t.check((AssetIds[heist.Icon] or "") ~= "", heist.Icon)
+		if later[heist.Id] and AssetIds["loja_" .. string.lower(heist.Id)] == "" then
+			t.eq(heist.Icon, "loja", heist.Id .. ": sem o desenho dela, o de loja")
+		else
+			t.eq(seen[heist.Icon], nil)
+			seen[heist.Icon] = true
+		end
 	end
 	local arcade = HeistBook.Find("Arcade")
 	t.eq(arcade.Money, 4400)
@@ -220,7 +246,7 @@ return function(t)
 	-- a rota: entra e sai pela porta da lojinha; de fora dela, ninguém é mandado para a porta errada
 	t.eq(#RouteRules.Doors(), 7)
 	local doors = RouteRules.AllDoors()
-	t.eq(#doors, 12)
+	t.eq(#doors, 7 + #ids)
 	local lane = Config.Route.Lane
 	for _, id in ids do
 		local at = HeistBook.Find(id).At

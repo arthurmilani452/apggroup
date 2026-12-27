@@ -1379,13 +1379,13 @@ end
 
 -- Os momentos da estante: cada prateleira é Pobre<zona> até a zona ficar completa, e aí Rico<zona> com o Enfeite<zona>; com todas, os pés viram de
 -- Ouro. O rótulo das peças miúdas leva Perto na frente (BaseNear)
-local function shelfKeeps(label: string, items: any): boolean
+local function shelfKeeps(label: string, items: any, paid: any): boolean
 	local kind, zone = string.match(string.gsub(label, "^Perto", ""), "^(%a+)(%d*)$")
 	if zone ~= nil and zone ~= "" then
-		local done = TrophyRules.Done(items, tonumber(zone))
+		local done = TrophyRules.Closed(items, paid, tonumber(zone))
 		return if kind == "Pobre" then not done else done
 	elseif kind == "Poste" or kind == "Ouro" then
-		return TrophyRules.Done(items) == (kind == "Ouro")
+		return TrophyRules.Closed(items, paid) == (kind == "Ouro")
 	end
 	return true
 end
@@ -1393,38 +1393,41 @@ end
 local function buildShelf(ctx: Ctx, data: any)
 	local T = Config.Trophies
 	local items = data.Trophies and data.Trophies.Items
+	local paid = data.Trophies and data.Trophies.Paid -- quem já ganhou o prêmio da zona fica com a prateleira fechada
 	local m = Instance.new("Model")
 	m.Name = "Shelf"
 	local x, y, z, yaw = TrophyRules.At()
 	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw), 0)
 	local ghost: Opts = { alpha = 1, shadow = false, exact = true }
+	local deco: Opts = { exact = true, shadow = false }
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", ghost)
 	local clone = swapModel("Estante", ctx.base * cf, m, false)
 	if clone then
 		clone:SetAttribute("Stage", TrophyRules.Count(items)) -- o miúdo só de perto (BaseNear)
 		for _, part in clone:GetDescendants() do
-			if part:IsA("BasePart") and not shelfKeeps(string.match(part.Name, "^[^_%.]+") or "", items) then
+			if part:IsA("BasePart") and not shelfKeeps(string.match(part.Name, "^[^_%.]+") or "", items, paid) then
 				part:Destroy()
 			end
 		end
 	else -- sem o modelo no grupo: as tábuas
-		local all = TrophyRules.Done(items)
-		local deco: Opts = { exact = true, shadow = false }
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				cyl(ctx, m, "Post", cf * CFrame.new(sx * 3.32, 4.31, sz * 0.78) * UP, 8.62, 0.28, if all then T.Gold elseif sx < 0 then { 216, 194, 90 } else { 233, 237, 242 }, if all then "Metal" else "SmoothPlastic", deco)
-			end
+		local all = TrophyRules.Closed(items, paid)
+		for _, sx in { -1, 1 } do -- um pé de cada lado: a base inteira tem teto de peças (plotbuilder_spec)
+			cyl(ctx, m, "Post", cf * CFrame.new(sx * 3.32, 4.31, 0) * UP, 8.62, 0.4, if all then T.Gold elseif sx < 0 then { 216, 194, 90 } else { 233, 237, 242 }, if all then "Metal" else "SmoothPlastic", deco)
 		end
 		for zone, top in T.Tops do
 			local color = Config.Zones[zone].Colors[if zone == 4 then 2 else 1]
-			local done = TrophyRules.Done(items, zone)
+			local done = TrophyRules.Closed(items, paid, zone)
 			put(ctx, m, "Plank", Vector3.new(6.5, 0.16, 2), cf * CFrame.new(0, top - 0.08, 0), if done then color else { 224, 167, 102 }, "SmoothPlastic", deco)
 			put(ctx, m, "Riser", Vector3.new(5.5, T.Step, 0.9), cf * CFrame.new(0, top + T.Step / 2, -0.5), if done then color else { 185, 123, 66 }, "SmoothPlastic", deco)
 		end
 		put(ctx, m, "Panel", Vector3.new(6.36, 7.9, 0.08), cf * CFrame.new(0, 4.5, -0.97), { 201, 154, 99 }, "SmoothPlastic", deco)
-		for i, high in { 9.42, 8.93 } do
-			put(ctx, m, "Sign", Vector3.new(4.5, 0.5, 0.14), cf * CFrame.new(0, high, 0.92) * CFrame.Angles(0, 0, if i == 1 then 0.02 else -0.014), if all then T.Gold else { 224, 167, 102 }, "SmoothPlastic", deco)
-		end
+		put(ctx, m, "Sign", Vector3.new(4.5, 1, 0.14), cf * CFrame.new(0, 9.17, 0.92), if all then T.Gold else { 224, 167, 102 }, "SmoothPlastic", deco)
+	end
+	-- a do Centro Financeiro, com o modelo ou sem ele: as três moedas encostadas no pé, de papelão pintado até a zona fechar e aí de ouro
+	local rich = TrophyRules.Closed(items, paid, #T.Tops + 1)
+	for _, top in T.Side.Tops do
+		local wide, thick = T.Side.Coin[1], T.Side.Coin[2]
+		cyl(ctx, m, "Coin", cf * CFrame.new(T.Side.X, top - thick / 2, T.Side.Z) * UP, thick, wide, if rich then T.Gold else { 201, 154, 99 }, if rich then "Metal" else "SmoothPlastic", deco)
 	end
 	put(ctx, m, "Board", Vector3.new(T.Board[4], T.Board[5], 0.05), cf * CFrame.new(T.Board[1], T.Board[2], T.Board[3]), { 255, 255, 255 }, "SmoothPlastic", ghost)
 	-- a única peça que segura quem anda (e golpe e tiro): quase invisível, do tamanho do corpo do modelo

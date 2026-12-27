@@ -213,6 +213,8 @@ class Exporter:
         self.pictures, self.pools = [], []
         self.model = None  # caminho do Model de âncora em que o walk está
         self.swap = None  # a troca dessa âncora (o caminho se repete: há várias placas com o mesmo nome na mesma pasta)
+        with open(os.path.join(HERE, "..", "..", "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+            self.drawn = {row["name"] for row in json.load(f)}  # os modelos que já existem: sem o dela, a âncora continua em blocos
         self.tags = 0  # quantas trocas já têm letreiro ou figura: o número (tag) que liga um ao outro
         self.door_angle = None  # Config.ShopDoors.Angle (graus), do Config embutido: as folhas da porta das lojas
         self.marks = dict(plots=[], shops={}, zones=[], spawn=None, barrier=None, arch=None)
@@ -518,7 +520,7 @@ class Exporter:
             elif attributes(props).get("NightLight") is True:
                 self.lights.append([*row, 1])
         elif cls == "SurfaceGui" and frame is not None:
-            only_block = self.model and attributes(props).get("BlockOnly") is True  # a troca pelo modelo tira (Swaps.Apply)
+            only_block = self.swap and self.swap["name"] in self.drawn and attributes(props).get("BlockOnly") is True  # a troca pelo modelo tira (Swaps.Apply)
             shine = attributes(props).get("Shine") is True
             seen = len(self.texts), len(self.pictures)
             if not only_block and (props.get("Enabled") is None or props["Enabled"].text != "false"):  # desligada não aparece (como no Roblox)

@@ -33,7 +33,7 @@ def test_the_tools_match_the_blender_models():
         # sem o modelo enviado, a ferramenta tem de ter a versão em peças (Blocks)
         assert re.search(rf"^\t{name} = \d+,$", config, re.M) or "Blocks = {" in tool, f"{name} não está no Config.Models"
         seen.add(name)
-    acts = "".join((SHARED / (name + ".luau")).read_text(encoding="utf-8") for name in ("RobActsBig", "RobActsSmall", "RobItemsBig", "RobItemsSmall", "RobItemsHack"))
+    acts = "".join((SHARED / (name + ".luau")).read_text(encoding="utf-8") for name in ("RobActsBig", "RobActsSmall", "RobActsNew", "RobItemsBig", "RobItemsSmall", "RobItemsHack"))
     used = set(re.findall(r'^\t(?:Model|Prop) = "(\w+)"', acts, re.M))
     used |= set(re.findall(r'^\t{1,2}(?:Model|Prop) = "(\w+)"', (SHARED / "RobGestures.luau").read_text(encoding="utf-8"), re.M))
     assert used <= seen and seen <= used, f"ferramentas: nas cenas {sorted(used)}, em RobActs.Tools {sorted(seen)}"

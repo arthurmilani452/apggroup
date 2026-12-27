@@ -1,5 +1,5 @@
-"""As cinco lojinhas (docs/superpowers/plans/2026-12-23-avenida-lojinhas.md) no mapa: o terreno, a entrada, o alcance do E, os números do
-Config iguais aos do gerador e o resto do mapa no mesmo lugar."""
+"""As lojinhas (docs/superpowers/plans/2026-12-23-avenida-lojinhas.md; as novas, uma a mais por zona, no pacote de 27/12) no mapa: o terreno, a
+entrada, o alcance do E, os números do Config iguais aos do gerador e o resto do mapa no mesmo lugar."""
 import math
 import os
 import re
@@ -26,8 +26,11 @@ import trampolines  # noqa: E402
 import world  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk  # noqa: E402
 
-IDS = ["Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria"]
-# o enfeite que estava nos cinco terrenos, e nada além dele: (nome, x do meio)
+FIRST = {"Padaria": 1, "Sorveteria": 2, "Brinquedos": 3, "Arcade": 4, "Relojoaria": 5}  # as de 23/12, uma por zona
+LATER = {"PetShop": 1, "Surf": 2, "Fosseis": 3}  # e as de 27/12, a segunda de cada zona
+ZONES = {**FIRST, **LATER}
+IDS = list(ZONES)
+# o enfeite que estava nos terrenos, e nada além dele: (nome, x do meio)
 GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mailbox", 123), ("Bench", 112),  # Padaria
         ("Ruazinha", 107), ("House", 107), ("Mailbox", 110), ("PicketFence", 101), ("PicketFence", 113),  # a casinha de trás: a ruazinha
         ("BeachHut", 314), ("Palm", 295), ("Palm", 301), ("Palm", 308), ("Palm", 319), ("Sandcastle", 292),  # Sorveteria
@@ -35,7 +38,13 @@ GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mai
         ("ParkedCar", 822), ("ParkedCar", 828), ("ParkedCar", 841), ("ParkedCar", 848),  # Arcade
         ("ParkingLine", 819), ("ParkingLine", 825), ("ParkingLine", 832), ("ParkingLine", 838), ("ParkingLine", 845), ("ParkingLine", 851),
         ("Bench", 1110),  # Relojoaria
-        ("FlowerBed", 1101), ("TopiaryArch", 1092), ("LawnStump", 1087)]
+        ("FlowerBed", 1101), ("TopiaryArch", 1092), ("LawnStump", 1087),
+        ("Ruazinha", 224), ("House", 224), ("Hedge", 219), ("Hedge", 229), ("Mailbox", 227), ("PicketFence", 204),  # PetShop: a casinha da frente
+        ("Ruazinha", 211), ("House", 211), ("FlowerBed", 221),  # a de trás dela, com o canteiro
+        ("Ruazinha", 198), ("House", 198), ("PicketFence", 192), ("Mailbox", 201),  # a vizinha, que encostava na parede
+        ("Ruazinha", 159), ("House", 159), ("Hedge", 154), ("Hedge", 164), ("Mailbox", 162),  # e uma da fileira de trás, pelo peso da vista
+        ("BeachHut", 510), ("BeachUmbrella", 494), ("BeachUmbrella", 504), ("BeachChair", 496), ("BeachTowel", 507),  # Surf: o quiosque de enfeite
+        ("Rock", 729), ("DesertPole", 732), ("ParkedCar", 744), ("Rock", 750), ("Tumbleweed", 755)]  # Fosseis: um poste torto e um carro velho
 # e os únicos lugares que mudaram, (x, z) sem e com as lojinhas: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da
 # praia) foi para trás da Sorveteria
 CRAB_SAND = ("/Map/Critters/Areia", (305, -44), (305, -72))
@@ -77,12 +86,12 @@ def _small_number(key):
 
 # ---------------------------------------------------------------------------------------------------- a pasta e o Config
 
-def test_five_small_shops_in_their_own_folder(mapa):
+def test_small_shops_in_their_own_folder(mapa):
     ws, _, models, _ = mapa
     assert list(models) == IDS
     big = next(i for i in ws.findall("Item") if _name(i) == "Shops")
     assert {_name(i) for i in big.findall("Item")} == set(common.SHOPS), "lojinha não entra em Workspace.Shops"
-    for zone, sid in enumerate(IDS, 1):
+    for sid, zone in ZONES.items():
         attrs = _attrs(models[sid])
         assert attrs["ShopId"] == sid and attrs["Zone"] == zone
         kids = {_name(i) for i in models[sid].findall("Item")}
@@ -379,21 +388,24 @@ def test_block_sign_leaves_with_the_blocks(mapa):
 def test_part_count_per_shop(mapa):
     """Cada lojinha tem no máximo 58 peças, com a base da lâmpada de alarme (o mapa inteiro tem teto, test_part_budget). Eram 46: a sala, o
     balcão e o que se mexe entraram em três âncoras, cada uma com o ponto dela, a versão em blocos e o que colide (seis móveis na Sorveteria
-    e no Arcade). E o ponto do nome em inglês (invisível, nomes_ingles.py)."""
+    e no Arcade). E o ponto do nome em inglês (invisível, nomes_ingles.py). As de 27/12 vão até 84: a versão em blocos delas é a que abre
+    a loja enquanto o modelo não chega, então o marco, os móveis e os itens têm forma (três a quinze peças redondas), e não um bloco só."""
     _, _, models, _ = mapa
     counts = {sid: sum(1 for p in _walk(models[sid]) if p.get("class") in PART_CLASSES) for sid in IDS}
-    assert max(counts.values()) <= 58, counts
+    assert max(counts[sid] for sid in FIRST) <= 58 and max(counts[sid] for sid in LATER) <= 84, counts
 
 
 def test_models_follow_the_contract():
     """O modelo do contrato que já está no models.json respeita o máximo de triângulos que a conta por vista supôs."""
-    from test_blender_models import rows
+    from test_blender_models import rows, seen
     stats = rows()
     names = small.max_triangles()
-    assert len(names) == 5 * 7 + sum(len(small.rooms(sid)) for sid in IDS)
+    assert len(names) == len(IDS) * 7 + sum(len(small.rooms(sid)) for sid in IDS)
     for name, limit in names.items():
         if name in stats:
             assert stats[name]["triangles"] <= limit, (name, stats[name]["triangles"], limit)
+            if name in small.letters():  # o nome nas duas línguas no mesmo modelo: a tela mostra uma, e a conta da vista contou com isso
+                assert seen(stats[name]) <= limit - small.LETTERS, (name, seen(stats[name]), stats[name].get("languages"))
 
 
 def test_moving_parts_match_the_models(mapa):
@@ -430,7 +442,7 @@ def test_gears_of_the_clock_shop_mesh(mapa):
 
 # ---------------------------------------------------------------------------------------------------- a sala, o balcão e o que se mexe
 
-QUOTA = dict(Sala=5500, Mesao=1500, Vivo=900)  # triângulos por loja (o Vivo é a soma dos que ela tiver)
+QUOTA = dict(Sala=5500, Mesao=1500, Vivo=900)  # triângulos por loja (o Vivo é a soma dos que ela tiver); as de 27/12 têm o limite de cada uma
 COUNTER = ((0.0, 1.45, small.REGISTER_D), (8.0, 2.9, 3.0))  # o balcão que colide: centro (u, y, d) e tamanho, os de sempre
 TOP = ((0.0, 3.05, small.REGISTER_D), (8.6, 0.3, 3.2))  # e o tampo dele
 
@@ -466,7 +478,7 @@ def test_room_counter_and_mover_have_their_own_anchors(mapa):
         assert set(rooms) == set(small.rooms(sid)) and {f"{k}{sid}" for k in QUOTA} <= set(rooms), (sid, set(rooms))
         for kind, most in QUOTA.items():
             limits = [t for name, t in small.max_triangles().items() if name.startswith(kind + sid)]
-            assert limits and sum(limits) == most, (sid, kind, limits)
+            assert limits and sum(limits) == (most if sid in FIRST else small.SHOPS[sid]["limits"][kind]) <= most, (sid, kind, limits)
         for name, model in rooms.items():
             attrs, ghost = _attrs(model), _child(model, "Anchor")
             assert _pos(ghost) == pytest.approx((small.center_x(sid), small.Y0, s * small.EDGE)), name

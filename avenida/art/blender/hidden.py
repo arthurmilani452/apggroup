@@ -60,6 +60,12 @@ FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNev
 FLOATS |= {"TelhadoPadaria", "TelhadoSorveteria", "TelhadoBrinquedos", "TelhadoArcade", "TelhadoRelojoaria",
            "PaoFrances", "BoloMorango", "SonhoOuro", "Picole", "MilkShake", "SorveteDiamante", "Piao", "RoboCorda", "UrsoGigante",
            "FichasArcade", "CartuchoRaro", "PeluciaGarra", "Despertador", "RelogioCuco", "RelogioBolso"}
+# ---- as seis lojas de 27/12 (LojasNovasKit.py e Loja*.py): o marco no telhado e o item no pedestal, e o vidro da lâmpada, que deixa ver a luz dentro
+FLOATS |= {"TelhadoPetShop", "TelhadoSurf", "TelhadoFosseis", "TelhadoTenis", "TelhadoAntiquario", "TelhadoCambio",
+           "Coleira", "AquarioBravo", "OssoOuro", "PeDePato", "PranchaTubarao", "ConchaPerola", "DenteDino", "OvoRachado", "CranioCristal",
+           "CadarcoNeon", "TenisFoguete", "TenisDiamante", "VasoRachado", "QuadroCapivara", "CoroaRei", "Cofrinho", "BarraOuro", "MoedaGigante"}
+SEE_THROUGH |= {"Globo"}
+# ---- fim das seis lojas de 27/12
 # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, vistos da rua, de baixo para cima
 FLOATS |= {"LetreiroPastelaria", "LetreiroQuiosque", "LetreiroPosto", "LetreiroEletronicos", "LetreiroJoalheria"}
 # o Banco Cofrão (Cofrao.py): o porco fica no telhado e o nome no frontão, vistos de baixo; o prédio e a praça têm a origem na soleira e o
