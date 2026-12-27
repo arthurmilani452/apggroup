@@ -150,6 +150,13 @@ local function rest(b: Body, s: number, x: number, out: number)
 	stand(b, { x, -b.toe - 0.1 * math.max(0, -s), 0, out + 10 * math.max(0, -s) }, { x, -b.toe - 0.1 * math.max(0, s), 0, out + 10 * math.max(0, s) })
 end
 
+-- só as pernas: { quadril para a frente, para fora, joelho, tornozelo }
+local function legs(b: Body, right: V, left: V)
+	for side, v in { Right = right, Left = left } do
+		b.pose[side .. "Hip"], b.pose[side .. "Knee"], b.pose[side .. "Ankle"] = { v[1], 0, if side == "Right" then v[2] else -v[2] }, { -v[3], 0, 0 }, { v[4] or 0, 0, 0 }
+	end
+end
+
 -- no ar: os pés a `y` studs do chão
 local function air(b: Body, x: number, y: number, z: number, pitch: number, out: number)
 	foot(b, "Right", x, y, z, pitch, out)
@@ -158,9 +165,10 @@ end
 
 local OUT, WING, ELBOW = { 0.8, -0.6, 0.5 }, { 1, 0.1, 0.4 }, { 1, -0.5, 0.2 } -- para onde aponta o cotovelo
 
--- a arma na mão direita, em (x, y, z): `up` graus acima do chão e virada `left` graus para a esquerda (90 em pé, 0 para a frente)
-local function arming(b: Body, x: number, y: number, z: number, up: number, left: number, pole: V?)
-	hold(b, "Right", x, y, z, pole or OUT, turn({ up - 90, 0, left }), b.tool)
+-- a arma na mão direita, em (x, y, z): `up` graus acima do chão e virada `left` graus para a esquerda (90 em pé, 0 para a frente); roll = rodada nela mesma
+local function arming(b: Body, x: number, y: number, z: number, up: number, left: number, pole: V?, roll: number?)
+	local m = turn({ up - 90, 0, left })
+	hold(b, "Right", x, y, z, pole or OUT, if roll then mul(m, turn({ 0, roll, 0 })) else m, b.tool)
 end
 
 -- os dedos (e o que sai deles) apontando para `d`, no quadro do boneco
@@ -170,6 +178,14 @@ local function finger(b: Body, side: string, d: V)
 	z = if Rig.dot(z, z) < 0.05 then { 0, 1, 0 } else Rig.unit(z)
 	local x = Rig.cross(y, z)
 	aim(b, side, { x[1], y[1], z[1], x[2], y[2], z[2], x[3], y[3], z[3] })
+end
+
+-- em pé, carregando as coisas do jeito dele (Carry): é daí que ele cai e é aí que ele acaba de levantar
+local function standing(style: Style): (b: Body) -> ()
+	return function(b: Body)
+		upright(b)
+		style.Carry(b)
+	end
 end
 
 ---------------------------------------------------------------------
@@ -201,6 +217,20 @@ end
 
 -- o voo: sai como o aviso acabou, sobe um pouco e cai de barriga. Low = a altura no chão (a barriga de cada um), Pitch, Arch e Stare = o corpo, as costas e a cabeça
 -- na chegada; Limbs(b, u) = braços e pernas
+-- a palma da mão também não entra no chão: o corpo sobe o que falta
+local function palms(b: Body)
+	local r, o = Rig.chest(b)
+	local low = 0.17
+	for _, side in { "Right", "Left" } do
+		local k = if side == "Right" then 1 else -1
+		local up = mul(r, turn(get(b, side .. "Shoulder")))
+		local shoulder, elbow = on(r, { 0.8 * b.wide * k, 3.12 * b.tall, 0 }), on(up, { 0.17 * b.wide * k, -0.6 * b.tall, 0 })
+		local palm = on(mul(up, turn(get(b, side .. "Elbow"))), { 0, -0.6 * b.tall - b.palm, 0 })
+		low = math.min(low, o[2] + shoulder[2] + elbow[2] + palm[2])
+	end
+	b.pose.Root[5] += (0.17 - low) / b.tall
+end
+
 local function fly(r: any): Fn
 	return function(b: Body, u: number)
 		local y = if u < 0.6 then track(u, { { 0, 0 }, { 0.24, 0.5 }, { 0.6, 0.34 } }) else 0.34 + (r.Low - 0.34) * ((u - 0.6) / 0.4) ^ 2
@@ -208,6 +238,9 @@ local function fly(r: any): Fn
 		b.pose.Waist = { track(u, { { 0, -20 }, { 0.24, 6 }, { 1, r.Arch } }), 0, 0 }
 		b.pose.Neck = { track(u, { { 0, 30 }, { 0.3, 38 }, { 1, r.Stare } }), 0, 0 }
 		r.Limbs(b, u)
+		if u < 0.3 then
+			float(b) -- o pé que empurra o chão
+		end
 	end
 end
 
@@ -223,9 +256,10 @@ local function squat(b: Body)
 	limbs(b, { 62, 4, 90, 42 }, { 62, 4, 90, 42 }, { 34, 14, 40 }, { 34, 14, 40 })
 end
 
--- de cara no chão: começa onde o voo acabou, quica, fica deitado (Lie(b, w): w vai e volta enquanto ele espera) e levanta. Bounce e Tilt = o quique
+-- de cara no chão: começa onde o voo acabou, quica, fica deitado (Lie(b, w): w vai e volta enquanto ele espera) e levanta. Bounce e Tilt = o quique; Keep = o que
+-- ele não larga nem para levantar
 local function down(r: any): Fn
-	local flight = fly(r)
+	local flight, stood = fly(r), standing(r)
 	return function(b: Body, u: number)
 		local t = u * DOWN
 		r.Lie(b, wave((t - 0.62) / 0.24) * during(t, 0.36, 1, 0.12))
@@ -241,11 +275,15 @@ local function down(r: any): Fn
 		elseif t > 0.92 then
 			b.pose = mix(b.pose, posed(b, four), smooth((t - 0.92) / 0.24))
 			b.pose = mix(b.pose, posed(b, squat), smooth((t - 1.12) / 0.24))
-			b.pose = mix(b.pose, posed(b, upright), smooth((t - 1.32) / 0.27))
-			if t > 1.1 then
+			b.pose = mix(b.pose, posed(b, stood), smooth((t - 1.32) / 0.27))
+			if t > 1 then
 				float(b)
 			end
+			if r.Keep then
+				over(b, smooth((t - 0.92) / 0.2) * (1 - smooth((t - 1.32) / 0.27)), r.Keep)
+			end
 		end
+		palms(b)
 	end
 end
 
@@ -264,13 +302,13 @@ end
 
 -- a queda: cada um cai do seu jeito (Drop(b, k, no ar, quicando)) e acaba sentado e tonto. Fold = em que parte da queda o corpo dobra para sentar
 local function tumble(style: Style): Fn
-	local sit: Sit, fold: V = style.Sit, style.Fold
+	local sit: Sit, fold: V, stood = style.Sit, style.Fold, standing(style)
 	return function(b: Body, u: number)
 		local t = u * (FALL + SPIN)
 		local k = math.clamp(t / FALL, 0, 1)
 		dizzy(b, sit, math.max(0, t - FALL) / SPIN, smooth((t - FALL * 0.86) / 0.3))
 		if k < 1 then
-			b.pose = mix(posed(b, upright), b.pose, smooth((k - fold[1]) / (fold[2] - fold[1])))
+			b.pose = mix(posed(b, stood), b.pose, smooth((k - fold[1]) / (fold[2] - fold[1])))
 			style.Drop(b, k, hill(k, 0, 0.62), hill(k, 0.62, 1))
 			float(b)
 		end
@@ -282,6 +320,7 @@ local function rise(style: Style): Fn
 	local up = Rig.getUp(style.Sit, style.Up, style.UpHop)
 	return function(b: Body, u: number)
 		up(b, u)
+		over(b, smooth((u - 0.5) / 0.2), style.Carry)
 		over(b, during(u, 0.56, 0.99, 0.11), function(o: Body)
 			style.Clean(o, u)
 		end)
@@ -303,6 +342,20 @@ local function stride(g: any): Fn
 	end
 end
 
+-- os quadros do passo: os do beats; com Long (perna comprida), mais um logo que o pé pisa e outro antes de sair, senão a sola afunda entre um e outro
+local function steps(g: any): V
+	local out = Rig.beats(g)
+	if g.Long then
+		for k = 0, 2 * g.Loops - 1 do
+			for _, at in { 0.125, 0.875 } do
+				table.insert(out, (k * 0.5 + at * g.Duty) / g.Loops)
+			end
+		end
+		table.sort(out)
+	end
+	return out
+end
+
 ---------------------------------------------------------------------
 -- cada um do seu jeito
 ---------------------------------------------------------------------
@@ -315,38 +368,48 @@ do
 	local function hat(b: Body) -- a mão esquerda na aba, em cima da orelha
 		head(b, "Left", 1.02, 4.12, -0.2, { 1, -0.2, 0 })
 	end
-	local function noodle(b: Body, wobble: number) -- o macarrão largado na frente
+	local SIDE = -75 -- o macarrão é mole: assim ele pende para fora, e não na frente do rosto
+	local function noodle(b: Body, wobble: number) -- largado na frente
 		arm(b, "Right", { 14, 13, 38 }, { wobble, 0, 0 })
 	end
 	local bote = {
 		Tip = 18, Low = 0.13, Puff = 12, Fold = 42, Stare = 50, Roll = 4,
 		Arms = function(b: Body, up: number, low: number, shake: number)
-			arm(b, "Right", { 20 + 130 * up - 96 * low, 12 + 34 * up + 34 * low, 30 - 10 * low + 4 * shake })
+			arm(b, "Right", { 20 + 130 * up - 96 * low, 12 + 50 * up + 34 * low, 30 - 10 * low + 4 * shake })
 			arm(b, "Left", { 20 + 130 * up - 96 * low, 12 + 34 * up + 34 * low, 30 - 10 * low - 4 * shake })
 		end,
-		-- nadando no ar: agarra o macarrão com as duas mãos, feito na piscina, e bate as pernas
+		-- nadando no ar: o macarrão na frente e as pernas batendo; no fim ele deita para o lado, que o chão está perto
 		Pitch = -92, Arch = 12,
 		Limbs = function(b: Body, u: number)
 			local kick = wave(2.5 * u) * (1 - smooth((u - 0.8) / 0.2))
 			local up = smooth(u / 0.24)
-			limbs(b, { 30 * (1 - up) - 8 + 26 * kick, 5, 24 + 14 * kick, -34 }, { -10 - 26 * kick, 5, 24 - 14 * kick, -34 }, { -40 + 204 * up, 12 - 16 * up, 12 }, { -40 + 204 * up, 12 - 16 * up, 12 })
+			legs(b, { 30 * (1 - up) - 8 + 26 * kick, 5, 24 + 14 * kick, -34 }, { -10 - 26 * kick, 5, 24 - 14 * kick, -34 })
+			arm(b, "Right", { -40 + 200 * up, 12 + 12 * up, 12 }, { -84 * up, 0, 90 * smooth((u - 0.6) / 0.4) })
+			arm(b, "Left", { -40 + 204 * up, 12 - 4 * up, 12 })
 		end,
 	}
 	STYLES.Novato = {
+		Carry = function(b: Body)
+			noodle(b, 0)
+			arm(b, "Left", { 6, 9, 16 })
+		end,
+		Keep = function(b: Body) -- de quatro, o macarrão deitado no chão
+			b.pose.RightWrist = { 4, 0, 90 }
+		end,
 		Sit = {
 			Root = { 6, 0, 0, 0, -1.43, 0.2 }, Waist = { -10, 0, 0 }, R = { 0.66, 0.08, -1.2, 34, -14 }, L = { 0.66, 0.08, -1.2, 34, -14 }, Hands = { 0.8, 0.42, 0.45 },
 			Hold = function(b: Body, a: number, c: number) -- os joelhos juntos, o macarrão pendurado e a mão no quepe, que não para
 				knees(b, 34)
-				arming(b, 0.92, 0.62, -0.5, 64 + 6 * a, -14 + 8 * c)
+				arming(b, 1.05, 0.86, -0.5, 68 + 6 * a, -18 + 8 * c, nil, SIDE)
 				hat(b)
 			end,
 		},
-		-- marcha de quem acabou de aprender: joelho lá em cima, braço duro, o macarrão no ombro feito fuzil
+		-- marcha de quem acabou de aprender: joelho lá em cima, braço duro, o macarrão em pé do lado feito fuzil
 		Walk = {
 			Loops = 2, Step = 1.7, Duty = 0.26, Lift = 0.55, Land = -10, Off = -40, Air = -34, Track = 0.9, High = 0.01, Bounce = 0.11, Lean = 6, Head = -2, Nod = 6, Look = 30, Sway = 5, Twist = 8, Knock = 12,
 			Arms = function(b: Body, _: number, m: number, c: number)
 				arm(b, "Left", { 8 + 54 * c, 10, 10 })
-				arming(b, 0.86, 2.02 + 0.05 * m, -0.55, 82, -8 + 5 * m)
+				arming(b, 1.1, 1.84 + 0.05 * m, -0.42, 84, -8 + 6 * m, nil, SIDE)
 			end,
 		},
 		-- os joelhos batendo um no outro, os pés para dentro, uma mão no quepe e o macarrão rodando
@@ -386,20 +449,20 @@ do
 			b.pose.Neck = { 12 * up, -10 * point, 6 * wave(6 * u) * point }
 			air(b, 0.4 + 0.14 * up, (0.7 * up + 0.4 * up) * b.tall, -b.toe + 0.3 * up, -34 * up, -18 * up)
 			knees(b, 34 * up + 16 * point)
-			arm(b, "Right", { 30 + 130 * smooth(u / 0.2) - 60 * point, 14 + 24 * up, 40 - 20 * up }, { 16 * wave(4 * u), 0, 0 })
+			arm(b, "Right", { 30 + 110 * smooth(u / 0.2) - 150 * point, 14 + 46 * smooth(u / 0.2) - 20 * point, 40 - 20 * up }, { 16 * wave(4 * u), 0, 0 })
 			arm(b, "Left", { 30 + 110 * up * (1 - point) + 62 * point, 10 + 30 * up * (1 - point), 40 - 36 * point }, { 0, 0, 5 * wave(8 * u) * point })
 		end,
 		-- fecha os olhos, vira a cara e bate com as duas mãos: o macarrão quica
 		SwingA = strike({
-			{ 0, { 0.4, 3.95, 0.1, 128, 4 }, { 14, 0, 0 }, { 8, -10, 0 } },
-			{ 0.16, { 0.16, 2.85, -1.2, -6, 8 }, { -30, 0, 0 }, { 16, -42, 6 } },
-			{ 0.3, { 0.16, 3.25, -1.15, 46, 8 }, { -22, 0, 0 }, { 12, -42, 6 } },
-			{ 0.44, { 0.16, 2.85, -1.2, 0, 8 }, { -28, 0, 0 }, { 16, -38, 6 } },
-			{ 0.58, { 0.2, 3.1, -1.15, 28, 6 }, { -22, 0, 0 }, { 10, -20, 2 } },
-			{ 1, { 0.7, 2.1, -0.7, 50, 0 }, { -4, 0, 0 }, { 2, 0, 0 } },
+			{ 0, { 1.3, 3.85, -0.1, 104, -20 }, { 14, -14, 0 }, { 8, 6, 0 } },
+			{ 0.16, { 0.16, 2.5, -1.25, -6, 8 }, { -28, 0, 0 }, { 18, -42, 6 } },
+			{ 0.3, { 0.16, 3.1, -1.12, 62, 8 }, { -12, 0, 0 }, { 10, -42, 6 } },
+			{ 0.44, { 0.16, 2.5, -1.25, 0, 8 }, { -26, 0, 0 }, { 18, -38, 6 } },
+			{ 0.58, { 0.2, 2.75, -1.2, 26, 6 }, { -20, 0, 0 }, { 12, -20, 2 } },
+			{ 1, { 0.95, 1.95, -0.7, 44, -8 }, { -4, 0, 0 }, { 2, 0, 0 } },
 		}, function(b: Body, u: number)
 			local v = b.pose.Waist
-			hand(b, "Left", -0.12 + 0.6 * smooth((u - 0.6) / 0.4), 2.75 + 0.04 * (v[1] + 30), -1.12 + 0.02 * (v[1] + 30), { 0.6, -1, 0.2 })
+			hand(b, "Left", -0.12 + 0.7 * smooth((u - 0.6) / 0.4), 2.4 + 0.045 * (v[1] + 28), -1.16 + 0.02 * (v[1] + 28), { 0.6, -1, 0.2 })
 		end),
 		-- espanador: roda o corpo para um lado e para o outro
 		SwingB = strike({
@@ -408,7 +471,7 @@ do
 			{ 0.28, { -0.55, 2.85, -0.95, 0, 74 }, { -4, 46, 0 }, { 4, -34, 0 } },
 			{ 0.46, { 0.4, 2.95, -1.25, 6, -6 }, { -10, -4, 0 }, { 6, 2, 0 } },
 			{ 0.6, { 1.45, 2.95, -0.35, 14, -78 }, { 0, -38, 0 }, { 4, 28, 0 } },
-			{ 1, { 0.75, 2.1, -0.65, 50, 0 }, { -4, 0, 0 }, { 2, 0, 0 } },
+			{ 1, { 0.95, 1.95, -0.7, 44, -8 }, { -4, 0, 0 }, { 2, 0, 0 } },
 		}, function(b: Body, u: number)
 			arm(b, "Left", { 30 + 40 * hill(u, 0, 0.9), 70 * hill(u, -0.2, 1), 30 })
 		end),
@@ -419,7 +482,7 @@ do
 			stand(b, { 0.42, -0.6, -10 * k, -16 * k })
 			knees(b, 36 * k)
 			head(b, "Left", 1.0, 3.95, -0.3, { 1, -0.2, 0 })
-			arming(b, 0.85, 2.6 + 0.6 * k, -0.7, 60 + 30 * k, -40 * k)
+			arming(b, 1.05 + 0.4 * k, 2.1 + 0.5 * k, -0.7, 50 + 24 * k, -46 * k, nil, SIDE * k)
 		end,
 		Fold = { 0.02, 0.62 },
 		-- desmonta feito macarrão: os joelhos dobram e o corpo balança até sentar
@@ -430,8 +493,10 @@ do
 			b.pose.Neck[3] += 34 * math.sin(3.4 * math.pi * k + 0.6) * (1 - k)
 			b.pose.Root[5] += 0.12 * bump
 			knees(b, 30 * high)
-			b.pose.RightShoulder[1] += 96 * high
 			b.pose.LeftShoulder[1] += 30 * high
+			over(b, high, function(o: Body)
+				arming(o, 1.75, 2.9 - 1.1 * k, -0.3, 50 + 40 * math.sin(3.4 * math.pi * k), -48, nil, SIDE)
+			end)
 		end,
 		Up = { { 0, 0 }, { 0.18, 0.16 }, { 0.26, 0.08 }, { 0.56, 1 } }, UpHop = 0.18,
 		-- empurra o quepe para cima com a mão e estufa o peito, como se nada fosse
@@ -442,27 +507,30 @@ do
 		-- mãos no joelho, os joelhos se segurando um no outro e o quepe pesando
 		Tired = function(b: Body, u: number)
 			local puff = wave(u)
-			b.pose.Root, b.pose.Waist, b.pose.Neck = { -6, 0, 0, 0, -0.27 + 0.03 * puff, 0.14 }, { -44 + 8 * puff, 0, 0 }, { -6 + 16 * puff, 0, 5 * puff }
+			b.pose.Root, b.pose.Waist, b.pose.Neck = { -6, 0, 0, 0, -0.27 + 0.03 * puff, 0.14 }, { -38 + 6 * puff, 0, 0 }, { 29 + 8 * puff, 0, 6 * puff }
 			stand(b, { 0.5, -0.62, 0, -16 })
 			knees(b, 30)
 			hand(b, "Left", 0.4, 1.32 + 0.02 * puff, -0.66, { 1, 0.4, 0.4 })
 			arming(b, 0.42, 1.36 + 0.02 * puff, -0.68, 34 + 5 * puff, -30, { 1, 0.4, 0.4 })
 		end,
-		-- pula, pula, com o macarrão de helicóptero
+		-- pula, pula, com o macarrão rodando do lado feito hélice
 		Gloat = function(b: Body, u: number)
 			local on_ = during(u, 0, 0.98, 0.08)
 			local hop = math.abs(wave(1.5 * u)) * on_
 			b.pose.Root, b.pose.Waist, b.pose.Neck = { 0, 14 * wave(1.5 * u) * on_, 0, 0, 0.5 * hop - 0.1 * on_, 0 }, { 10 * hop, 0, 0 }, { 8 * hop, 0, 10 * wave(1.5 * u) * on_ }
 			air(b, 0.38 + 0.3 * hop, 0.5 * hop * b.tall, -b.toe + 0.2 * hop, -36 * hop, 10)
 			knees(b, 24 * hop)
-			arm(b, "Left", { 20 + 140 * on_, 14 + 16 * hop, 24 })
-			arm(b, "Right", { 20 + 138 * on_ + 22 * wave(4 * u) * on_, 14 + 22 * math.cos(4 * TAU * u) * on_, 24 })
+			noodle(b, 0)
+			arm(b, "Left", { 6 + 154 * on_, 9 + 20 * hop + 6 * on_, 16 + 8 * on_ })
+			over(b, on_, function(o: Body)
+				arming(o, 1.52, 3.2 + 0.5 * hop * b.tall, -0.15, 90 + 720 * smooth((u - 0.06) / 0.88), -16)
+			end)
 		end,
 		Brace = {
 			Wide = 0.78, Sway = 8, Side = 0.2, Low = 0.3, Step = 0.16, Lean = -10, Stare = 12,
 			Arms = function(b: Body, s: number, c: number)
 				knees(b, 26 + 6 * c)
-				arm(b, "Right", { 26, 86 + 8 * s, 14 }, { 10 * c, 0, 0 })
+				arming(b, 1.9, 2.75 + 0.16 * s, -0.3, 14 + 6 * c, -82)
 				arm(b, "Left", { 26, 86 - 8 * s, 14 })
 			end,
 		},
@@ -471,7 +539,9 @@ do
 		-- deitado de barriga, birra: bate as pernas e o macarrão
 		Lie = function(b: Body, w: number)
 			b.pose.Root, b.pose.Waist, b.pose.Neck = { -90, 0, 0, 0, -1.24, 0 }, { 6, 0, 0 }, { 40, 0, 10 * w }
-			limbs(b, { -4, 10, 34 + 34 * w, -20 }, { -4, 10, 34 - 34 * w, -20 }, { 150 + 8 * w, 40, 24 }, { 150 - 8 * w, 40, 24 })
+			legs(b, { -4, 10, 34 + 34 * w, -20 }, { -4, 10, 34 - 34 * w, -20 })
+			arm(b, "Right", { 160 + 6 * w, 24, 12 }, { -84 + 12 * w, 0, 90 })
+			arm(b, "Left", { 150 - 8 * w, 40, 24 })
 		end,
 	}
 end
@@ -493,13 +563,27 @@ do
 			arm(b, "Left", { 10 + 60 * up - 60 * low, 14 + 86 * up + 62 * low, 30 - 24 * up - 20 * low - 3 * shake })
 		end,
 		Pitch = -92, Arch = 8,
-		-- reta feito flecha: um braço na frente, o outro junto do corpo
+		-- reta feito flecha: o cassetete é a ponta, o outro braço vai junto do corpo
 		Limbs = function(b: Body, u: number)
 			local up = smooth(u / 0.26)
-			limbs(b, { 40 * (1 - up) - 8, 3, 40 * (1 - up) + 4, -44 }, { -14 + 5 * wave(3 * u) * (1 - u), 3, 6, -44 }, { -40 + 210 * up, 14 - 10 * up, 6 }, { -40 + 34 * up, 12, 8 })
+			legs(b, { 40 * (1 - up) - 8, 3, 40 * (1 - up) + 4, -44 }, { -14 + 5 * wave(3 * u) * (1 - u), 3, 6, -44 })
+			arm(b, "Right", { -40 + 208 * up, 60 - 50 * up, 6 }, { -86 * up, 0, 0 })
+			arm(b, "Left", { -40 + 44 * up, 60 - 40 * up, 8 }, { -86 * up, 0, 0 })
 		end,
 	}
+	local function scope(b: Body) -- o binóculo na altura do umbigo
+		touch(b, "Left", 0.28, 2.7, -0.95, ELBOW)
+		finger(b, "Left", { 0.5, 0.1, -1 })
+	end
+	local function wings(b: Body, flap: number) -- os braços para trás feito asa, com o cassetete e o binóculo na ponta
+		arm(b, "Right", { -50 + 6 * flap, 42 + 17 * flap, 18 }, { -80, 0, 0 })
+		arm(b, "Left", { -50 + 6 * flap, 42 + 17 * flap, 18 }, { -80, 0, 0 })
+	end
 	STYLES.Magrela = {
+		Carry = function(b: Body)
+			arm(b, "Right", { 4, 10, 14 }, { -8, 0, 0 })
+			scope(b)
+		end,
 		Sit = {
 			Root = { 14, 0, 0, 0, -1.5, 0.35 }, Waist = { -8, 0, 0 }, R = { 0.42, 0.1, -2.1, 42, 10 }, L = { 0.62, 0.1, -1.75, 40, 22 }, Hands = { 0.85, 0.46, 0.8 },
 			Hold = function(b: Body, a: number, c: number) -- o pescoço roda feito mola
@@ -509,20 +593,18 @@ do
 		},
 		-- passo comprido sem pressa, a cabeça indo e vindo feito pomba
 		Walk = {
-			Loops = 2, Step = 2.05, Duty = 0.26, Lift = 0.5, Land = -18, Off = -44, Air = -30, Track = 0.5, High = -0.03, Bounce = 0.1, Lean = -4, Head = 0, Nod = 9, Look = 40, Peer = 8, Sway = 4, Twist = 8,
+			Loops = 2, Step = 1.85, Duty = 0.26, Lift = 0.5, Land = -18, Off = -44, Air = -30, Track = 0.5, High = -0.05, Bounce = 0.1, Lean = -4, Head = 0, Nod = 9, Look = 40, Peer = 8, Sway = 4, Twist = 8,
 			Arms = function(b: Body, _: number, m: number, c: number)
 				arm(b, "Right", { 6 - 30 * c, 10, 16 }, { -10 * c, 0, 0 })
 				touch(b, "Left", 0.3, 2.75 + 0.05 * m, -0.95, ELBOW)
 				finger(b, "Left", { 0.5, 0.1, -1 })
 			end,
 		},
-		-- avestruz: pernão para a frente, o corpo deitado, o pescoço esticado e as asas dobradas batendo
+		-- avestruz: pernão para a frente, o corpo deitado, o pescoço esticado que vai e vem e as asas batendo
 		Run = {
-			Loops = 2, Step = 2.35, Duty = 0.19, Lift = 0.9, Land = -14, Off = -56, Air = -78, Track = 0.5, High = -0.03, Bounce = 0.24, Lean = -34, Head = 20, Nod = 11, Look = 10, Sway = 3, Twist = 6,
+			Loops = 2, Long = true, Step = 2.12, Duty = 0.19, Lift = 0.9, Land = -12, Off = -50, Air = -78, Track = 0.5, High = -0.1, Bounce = 0.24, Lean = -34, Head = 12, Nod = 11, Look = 10, Sway = 3, Twist = 6,
 			Arms = function(b: Body, u: number)
-				local flap = wave(2 * u)
-				arm(b, "Right", { -34 + 6 * flap, 50 + 16 * flap, 96 }, { 20, 0, 0 })
-				arm(b, "Left", { -34 + 6 * flap, 50 + 16 * flap, 96 }, { 20, 0, 0 })
+				wings(b, wave(2 * u))
 			end,
 		},
 		-- o binóculo no olho: confere um lado, confere o outro
@@ -535,8 +617,7 @@ do
 			b.pose.Waist = { -2 - 5 * spy, 30 * look, -3 * s }
 			b.pose.Neck = { 2 - 6 * bob + 5 * during(u, 0.88, 0.99, 0.05), 20 * look, -5 * look }
 			arm(b, "Right", { 4, 10, 14 }, { -8, 0, 0 })
-			touch(b, "Left", 0.28, 2.7, -0.95, ELBOW)
-			finger(b, "Left", { 0.5, 0.1, -1 })
+			scope(b)
 			over(b, spy, glasses)
 		end,
 		-- o pescoço espicha para trás, as pernas abrem no ar, e o cassetete comprido aponta
@@ -547,8 +628,8 @@ do
 			local y = 0.6 * up * b.tall
 			foot(b, "Right", 0.33, y + 0.5 * up, -b.toe - 0.9 * up, 24 * up, 6)
 			foot(b, "Left", -0.33, y + 0.3 * up, -b.toe + 0.9 * up, -60 * up, 6)
-			arm(b, "Left", { 20 + 90 * up, 14 + 60 * up, 60 - 40 * up })
-			arm(b, "Right", { 20 + 90 * up * (1 - point) + 66 * point, 14 + 60 * up * (1 - point), 40 - 36 * point }, { -80 * point, 0, 0 })
+			arm(b, "Left", { 20 + 90 * up - 60 * point, 14 + 60 * up + 20 * point, 60 - 40 * up })
+			arm(b, "Right", { 20 + 90 * up * (1 - point) + 78 * point, 14 + 60 * up * (1 - point), 40 - 36 * point }, { -80 * point, 0, 60 * up * (1 - point) })
 		end,
 		-- chicotada lá do alto, e o pescoço vai junto
 		SwingA = strike({
@@ -563,14 +644,14 @@ do
 		-- esgrima: em guarda, uma estocada, duas estocadas
 		SwingB = strike({
 			{ 0, { 0.75, 3.55, -0.3, 6, 0 }, { 6, -36, 0 }, { 4, 32, 0 } },
-			{ 0.16, { 0.25, 3.65, -1.75, 2, 4 }, { -20, 22, 0 }, { 8, -20, 0 } },
+			{ 0.16, { 0.2, 3.6, -2.5, 2, 4 }, { -24, 30, 0 }, { 12, -26, 0 } },
 			{ 0.32, { 0.6, 3.6, -0.9, 8, 0 }, { 0, -14, 0 }, { 4, 12, 0 } },
-			{ 0.46, { 0.25, 3.75, -1.75, 6, 4 }, { -20, 24, 0 }, { 8, -22, 0 } },
+			{ 0.46, { 0.2, 3.8, -2.5, 6, 4 }, { -24, 32, 0 }, { 12, -28, 0 } },
 			{ 0.62, { 0.5, 3.6, -1.2, 40, 0 }, { -6, 0, 0 }, { 4, 0, 0 } },
 			{ 1, { 0.75, 2.5, -0.6, 30, 0 }, { -6, 0, 0 }, { 4, 0, 0 } },
 		}, function(b: Body, u: number)
 			local up = 1 - smooth((u - 0.6) / 0.4)
-			arm(b, "Left", { -20 * up, 14 + 74 * up, 20 + 80 * up }, { 30 * up, 0, 0 })
+			arm(b, "Left", { -34 * up, 14 + 92 * up, 20 + 46 * up }, { -50 * up, 0, 0 })
 		end),
 		-- o pescoço chicoteia para trás e volta
 		Hit = function(b: Body, u: number)
@@ -601,10 +682,10 @@ do
 			b.pose.Waist[1] = -14
 			hand(b, "Left", 0.34, 2.05 + 0.18 * wave(5 * u), -0.55, ELBOW)
 		end,
-		-- dobrada no meio, o pescoço pendurado até o joelho
+		-- dobrada no meio, só o pescoço ainda olha para a frente
 		Tired = function(b: Body, u: number)
 			local puff = wave(u)
-			b.pose.Root, b.pose.Waist, b.pose.Neck = { -8, 0, 0, 0, -0.17 + 0.02 * puff, 0.16 }, { -58 + 8 * puff, 0, 0 }, { -22 + 13 * puff, 0, 8 * wave(u + 0.2) }
+			b.pose.Root, b.pose.Waist, b.pose.Neck = { -8, 0, 0, 0, -0.17 + 0.02 * puff, 0.16 }, { -54 + 8 * puff, 0, 0 }, { 26 + 12 * puff, 0, 9 * wave(u + 0.2) }
 			stand(b, { 0.36, -0.6, 0, 8 })
 			hand(b, "Left", 0.4, 1.75 + 0.02 * puff, -0.52, WING)
 			arming(b, 0.42, 1.78 + 0.02 * puff, -0.55, -20, -36, WING)
@@ -616,23 +697,28 @@ do
 			b.pose.Root, b.pose.Waist, b.pose.Neck = { 0, 16 * s, 0, 0, -0.1 * full + 0.05 * peck, 0 }, { -20 * full - 6 * peck, 0, 0 }, { 14 * full + 20 * peck, 0, 6 * s }
 			foot(b, "Right", 0.36, 0.7 * math.max(0, s), -b.toe - 0.1, -20 * math.max(0, s), 10)
 			foot(b, "Left", -0.36, 0.7 * math.max(0, -s), -b.toe - 0.1, -20 * math.max(0, -s), 10)
-			arm(b, "Right", { -16 * full, 12 + 54 * full + 20 * peck, 24 + 80 * full })
-			arm(b, "Left", { -16 * full, 12 + 54 * full + 20 * peck, 24 + 80 * full })
+			arm(b, "Right", { 4, 10, 14 }, { -8, 0, 0 })
+			scope(b)
+			over(b, full, function(o: Body)
+				wings(o, 1.4 * peck)
+			end)
 		end,
 		Brace = {
 			Wide = 0.95, Sway = 6, Side = 0.18, Low = 0.26, Step = 0.16, Lean = -8, Stare = 6,
 			Arms = function(b: Body, s: number, c: number)
 				b.pose.Neck[3] = 20 * s
-				arm(b, "Right", { 10, 92 + 12 * s, 6 }, { -20, 0, 0 })
-				arm(b, "Left", { 10, 92 - 12 * s, 6 }, { 10 * c, 0, 0 })
+				arming(b, 2.3, 3.8 + 0.34 * s, -0.3, 6 + 4 * c, -84)
+				hold(b, "Left", 2.3, 3.8 - 0.34 * s, -0.3, OUT, turn({ -84 - 4 * c, 0, 84 }), b.tool)
 			end,
 		},
 		Bote = bote,
-		Low = -1.36, Stare = 26, Bounce = 0.24, Tilt = 10,
+		Low = -1.36, Stare = 46, Bounce = 0.24, Tilt = 10,
 		-- estirada no chão inteiro, a cabeça levanta e cai
 		Lie = function(b: Body, w: number)
-			b.pose.Root, b.pose.Waist, b.pose.Neck = { -91, 0, 0, 0, -1.4, 0 }, { 2, 0, 0 }, { 12 + 9 * w, 0, 6 * w }
-			limbs(b, { -2, 12, 4 + 8 * math.max(0, w), -50 }, { -2, 12, 30 - 26 * w, -40 }, { 168, 12, 8 }, { 20, 26, 10 })
+			b.pose.Root, b.pose.Waist, b.pose.Neck = { -91, 0, 0, 0, -1.4, 0 }, { 2, 0, 0 }, { 42 + 8 * w, 0, 7 * w }
+			legs(b, { -2, 12, 4 + 8 * math.max(0, w), -50 }, { -2, 12, 30 - 26 * w, -40 })
+			arm(b, "Right", { 168, 12, 8 }, { -86, 0, 0 })
+			arm(b, "Left", { 4, 22, 10 }, { -86, 0, 0 })
 		end,
 	}
 end
@@ -654,10 +740,16 @@ do
 		Limbs = function(b: Body, u: number)
 			local up, flap = smooth(u / 0.24), wave(4 * u) * (1 - smooth((u - 0.8) / 0.2))
 			b.pose.Neck[3] = 10 * flap
-			limbs(b, { 36 * (1 - up) - 10, 5, 34 * (1 - up) + 10, -40 }, { -14, 5, 14, -40 }, { -50 + 58 * up, 16 + 66 * up + 26 * flap, 10 }, { -50 + 58 * up, 16 + 66 * up + 26 * flap, 10 })
+			legs(b, { 36 * (1 - up) - 10, 5, 34 * (1 - up) + 10, -40 }, { -14, 5, 14, -40 })
+			arm(b, "Right", { -50 + 58 * up, 16 + 66 * up + 26 * flap, 10 }, { -84 * up, 0, 0 })
+			arm(b, "Left", { -50 + 58 * up, 16 + 66 * up + 26 * flap, 10 })
 		end,
 	}
 	STYLES.Bigode = {
+		Carry = function(b: Body)
+			arm(b, "Left", { -4, 18, 34 }, { 0, 0, 20 })
+			arming(b, 0.98, 2.35, -0.95, 62, 0)
+		end,
 		Sit = {
 			Root = { 8, 0, 0, 0, -1.44, 0.25 }, Waist = { 2, 0, 0 }, R = { 0.72, 0.1, -1.4, 34, 26 }, L = { 0.72, 0.1, -1.4, 34, 26 }, Hands = { 1.0, 0.44, 0.45 },
 			Hold = function(b: Body, a: number, c: number) -- o bigode murcha para um lado e para o outro
@@ -680,7 +772,7 @@ do
 			Arms = function(b: Body, u: number, m: number)
 				b.pose.Neck[3] = 17 * m
 				arm(b, "Left", { -20 + 8 * m, 36 + 12 * m, 14 }, { 0, 0, 62 })
-				arming(b, 0.6, 3.7 + 0.06 * m, -1.3, 34 + 8 * wave(2 * u), 6)
+				arming(b, 1.0, 2.95 + 0.06 * m, -1.3, 26 + 8 * wave(2 * u), -6)
 			end,
 		},
 		-- penteia o bigode duas vezes, admira, e gira o cassetete para lá e para cá
@@ -762,7 +854,7 @@ do
 		-- mãos na cintura, o peito enche e murcha, e o bigode acompanha
 		Tired = function(b: Body, u: number)
 			local puff = wave(u)
-			b.pose.Root, b.pose.Waist, b.pose.Neck = { -4, 0, 0, 0, -0.2 + 0.05 * puff, 0.1 }, { -30 + 17 * puff, 0, 0 }, { 6 + 13 * puff, 0, 9 * wave(2 * u) }
+			b.pose.Root, b.pose.Waist, b.pose.Neck = { -4, 0, 0, 0, -0.2 + 0.05 * puff, 0.1 }, { -28 + 17 * puff, 0, 0 }, { 19 + 9 * puff, 0, 10 * wave(2 * u) }
 			stand(b, { 0.46, -0.62, 0, 14 })
 			hand(b, "Left", 0.5, 1.46 + 0.02 * puff, -0.55, WING)
 			arming(b, 0.52, 1.5 + 0.02 * puff, -0.58, -14, -40, WING)
@@ -774,13 +866,13 @@ do
 			b.pose.Waist, b.pose.Neck = { 16 * spin - 46 * bow, 0, 0 }, { 6 * spin + 16 * bow, 0, 16 * wave(5 * u) * spin }
 			stand(b, { 0.34, -b.toe, 0, 14 }, { 0.34, -b.toe - 0.5 * bow, 22 * bow, 14 })
 			arm(b, "Left", { -14 + 40 * bow, 30 + 50 * bow, 20 })
-			arming(b, 0.75 - 0.35 * bow, 4.2 - 1.75 * bow, -0.75 - 0.45 * bow, 80 - 1080 * smooth(u / 0.56) + 1080 - 74 * bow, 30 * bow)
+			arming(b, 1.95 - 1.55 * bow, 3.7 - 1.25 * bow, -0.3 - 0.9 * bow, 80 - 1080 * smooth(u / 0.56) + 1080 - 74 * bow, -24 + 54 * bow)
 		end,
 		Brace = {
 			Wide = 0.7, Sway = 6, Side = 0.2, Low = 0.22, Step = 0.14, Lean = 12, Stare = -2,
 			Arms = function(b: Body, s: number, c: number)
 				b.pose.Neck[3] = 16 * s
-				arm(b, "Right", { 14, 80 + 8 * s, 20 }, { -50, 0, 0 })
+				arm(b, "Right", { 14, 80 + 8 * s, 20 }, { -80, 0, 0 })
 				arm(b, "Left", { 14, 80 - 8 * s, 20 }, { 0, 0, -50 - 10 * c })
 			end,
 		},
@@ -789,7 +881,9 @@ do
 		-- em cima do peito feito gangorra: ora a cabeça, ora os pés
 		Lie = function(b: Body, w: number)
 			b.pose.Root, b.pose.Waist, b.pose.Neck = { -88 + 7 * w, 0, 0, 0, -0.78, 0 }, { 6, 0, 0 }, { 22 - 6 * w, 0, 12 * w }
-			limbs(b, { -10, 14, 18, -30 }, { -10, 14, 18, -30 }, { 30, 74 + 8 * w, 16 }, { 30, 74 - 8 * w, 16 })
+			legs(b, { -10, 14, 18, -30 }, { -10, 14, 18, -30 })
+			arm(b, "Right", { 14, 80 + 8 * w, 10 }, { -84, 0, 0 })
+			arm(b, "Left", { 14, 80 - 8 * w, 10 })
 		end,
 	}
 end
@@ -817,7 +911,18 @@ do
 			limbs(b, { 36 * (1 - up) - 6 + 12 * n, 10 + 16 * up, 30, -24 }, { -6 - 12 * n, 10 + 16 * up, 30, -24 }, { -40 + 130 * up, 20 + 56 * up + 10 * n, 14 }, { 128 + 36 * up, 40 - 12 * up, 16 })
 		end,
 	}
+	local function snack(b: Body) -- a coxinha na altura do peito, com a ponta para cima
+		touch(b, "Left", 1.12, 2.62, -1.12, { 1, -0.7, 0.2 })
+		finger(b, "Left", { 0.4, 1, -0.2 })
+	end
 	STYLES.Coxinha = {
+		Carry = function(b: Body)
+			arm(b, "Right", { 4, 20, 22 })
+			snack(b)
+		end,
+		Keep = function(b: Body)
+			save(b, 0)
+		end,
 		Sit = {
 			Root = { 18, 0, 0, 0, -1.4, 0.3 }, Waist = { -6, 0, 0 }, R = { 0.95, 0.1, -1.55, 32, 26 }, L = { 0.95, 0.1, -1.55, 32, 26 }, Hands = { 1.4, 0.44, 0.45 },
 			Hold = function(b: Body, a: number, c: number) -- tonto, mas a coxinha está salva
@@ -852,8 +957,7 @@ do
 			b.pose.Waist = { 5 - 7 * wipe + 1.5 * wave(3 * u), 0, -3 * s }
 			b.pose.Neck = { 2 - 12 * chomp - 16 * wipe + 3 * chew, 10 * eat + 8 * during(u, 0.88, 0.98, 0.04), 7 * chomp + 3 * chew }
 			arm(b, "Right", { 4, 20, 22 })
-			touch(b, "Left", 1.12, 2.62, -1.12, { 1, -0.7, 0.2 })
-			finger(b, "Left", { 0.4, 1, -0.2 })
+			snack(b)
 			over(b, eat, bite)
 			over(b, wipe, function(o: Body)
 				local q = wave(9 * u)
@@ -967,7 +1071,7 @@ do
 		Tip = 20, Low = 0.1, Puff = 16, Fold = 40, Stare = 56, Roll = 5,
 		-- arma o chinelo lá atrás, feito arremessadora
 		Arms = function(b: Body, up: number, low: number, shake: number)
-			arm(b, "Right", { 40 + 120 * up - 20 * low, 16 + 14 * up + 50 * low, 60 - 36 * up - 30 * low }, { 20 * low + 6 * shake, 0, 0 })
+			arm(b, "Right", { 8 + 152 * up + 12 * low, 22 + 8 * up + 44 * low, 56 - 32 * up - 26 * low }, { 20 * low + 6 * shake, 0, 0 })
 			arm(b, "Left", { 20 + 60 * up - 60 * low, 14 + 40 * up + 50 * low, 90 - 40 * up - 60 * low })
 		end,
 		Pitch = -91, Arch = 10,
@@ -975,10 +1079,16 @@ do
 		Limbs = function(b: Body, u: number)
 			local up, run = smooth(u / 0.24), 1 - smooth((u - 0.82) / 0.18)
 			local n = wave(4 * u) * run
-			limbs(b, { -6 + 30 * n + 10 * run, 4, 30 + 26 * n, -26 }, { -6 - 30 * n + 10 * run, 4, 30 - 26 * n, -26 }, { 20 + 148 * up, 20 - 12 * up, 8 }, { -30 + 8 * up, 24, 40 })
+			legs(b, { -6 + 30 * n + 10 * run, 4, 30 + 26 * n, -26 }, { -6 - 30 * n + 10 * run, 4, 30 - 26 * n, -26 })
+			arm(b, "Right", { 20 + 148 * up, 20 - 8 * up, 8 }, { -78 * up, 0, 0 })
+			arm(b, "Left", { -30 + 8 * up, 24, 40 })
 		end,
 	}
 	STYLES.Lurdinha = {
+		Carry = function(b: Body)
+			bag(b, 0)
+			arm(b, "Right", { 8, 22, 56 })
+		end,
 		Sit = {
 			Root = { 2, 0, 0, 0, -1.4, 0.15 }, Waist = { -4, 0, 0 }, R = { 0.42, 0.08, -1.3, 26, 8 }, L = { 0.42, 0.08, -1.3, 26, 8 }, Hands = { 1.0, 0.42, 0.25 },
 			Hold = function(b: Body, a: number, c: number) -- tonta, e ainda ameaça com o chinelo
@@ -988,7 +1098,7 @@ do
 		},
 		-- passinho apressado, o chinelo escondido nas costas e o olho em todo mundo
 		Walk = {
-			Loops = 3, Step = 1.5, Duty = 0.25, Lift = 0.32, Land = -6, Off = -36, Air = -18, Track = 0.8, High = -0.02, Bounce = 0.08, Lean = -14, Head = 8, Look = 44, Peer = 8, Sway = 6, Twist = 6,
+			Loops = 3, Step = 1.4, Duty = 0.26, Lift = 0.18, Land = -4, Off = -34, Air = -14, Track = 0.8, High = -0.02, Bounce = 0.08, Lean = -14, Head = 8, Look = 44, Peer = 8, Sway = 6, Twist = 6,
 			Arms = function(b: Body, _: number, m: number, c: number)
 				bag(b, 10 * c)
 				arm(b, "Right", { -30 + 3 * m, 10, 40 }, { 30, 0, 40 })
@@ -996,7 +1106,7 @@ do
 		},
 		-- máquina de costura: o corpo lá na frente, a perna que não se vê e o chinelo no alto, sacudindo
 		Run = {
-			Loops = 2, Step = 1.55, Duty = 0.2, Lift = 0.42, Land = -12, Off = -40, Air = -40, Track = 0.75, High = -0.07, Bounce = 0.11, Lean = -29, Head = 25, Nod = 4, Look = 0, Sway = 5, Twist = 7,
+			Loops = 2, Step = 1.55, Duty = 0.2, Lift = 0.26, Land = -12, Off = -46, Air = -50, Track = 0.75, High = -0.07, Bounce = 0.11, Lean = -29, Head = 25, Nod = 4, Look = 0, Sway = 5, Twist = 7,
 			Arms = function(b: Body, u: number, _: number, c: number)
 				arm(b, "Right", { 158 + 16 * wave(u), 14, 22 - 14 * wave(u) }, { 14 * wave(u), 0, 0 })
 				bag(b, 26 * c)
@@ -1013,12 +1123,12 @@ do
 			b.pose.Waist = { -6 - 3 * slap, 0, -3 * s }
 			b.pose.Neck = { 2 - 8 * fix - 5 * slap + 3 * hit, 8 * fix, 17 * fix - 6 * slap }
 			bag(b, 0)
-			arm(b, "Right", { 14, 12, 60 })
+			arm(b, "Right", { 8, 22, 56 })
 			over(b, fix, lenses)
 			over(b, slap, function(o: Body)
-				touch(o, "Left", 0.1, 1.86, -0.86, { 1, -0.6, 0.3 })
+				touch(o, "Left", 0.12, 1.66, -0.94, { 1, -0.6, 0.3 })
 				finger(o, "Left", { 0.8, 0.1, -0.6 })
-				hold(o, "Right", 0.82, 2.2 + 0.1 * (1 - hit), -0.92, { 1, -0.2, 0.4 }, turn({ -24, 0, 66 - 44 * hit }), o.tool)
+				hold(o, "Right", 0.95, 1.98, -0.98, { 1, -0.2, 0.4 }, turn({ -62, 0, 84 - 42 * hit }), o.tool)
 			end)
 		end,
 		-- os dois pés saem do chão, o chinelo sobe e o dedo aponta: "VEM CÁ!"
@@ -1036,7 +1146,7 @@ do
 			{ 0.16, { 0.5, 2.5, -1.08, -4, 10 }, { -32, 8, 0 }, { 22, -6, 0 } },
 			{ 0.3, { 0.4, 1.75, -1.0, -50, 14 }, { -44, 10, 0 }, { 32, -8, 0 } },
 			{ 0.5, { 0.5, 2.0, -1.0, -20, 10 }, { -32, 6, 0 }, { 26, -4, 0 } },
-			{ 1, { 0.9, 2.2, -0.6, 76, 0 }, { -10, 0, 0 }, { 8, 0, 0 } },
+			{ 1, { 1.0, 1.9, -0.65, 54, -6 }, { -10, 0, 0 }, { 8, 0, 0 } },
 		}, function(b: Body, u: number)
 			bag(b, -40 * hill(u, 0, 0.7))
 		end),
@@ -1047,7 +1157,7 @@ do
 			{ 0.28, { -0.3, 2.5, -0.85, 6, 76 }, { -6, 42, 0 }, { 8, -34, 0 } },
 			{ 0.46, { 0.5, 2.65, -1.08, 12, 0 }, { -10, -4, 0 }, { 10, 4, 0 } },
 			{ 0.58, { 1.5, 2.75, -0.3, 22, -80 }, { 0, -38, 0 }, { 8, 32, 0 } },
-			{ 1, { 0.9, 2.2, -0.6, 76, 0 }, { -10, 0, 0 }, { 8, 0, 0 } },
+			{ 1, { 1.0, 1.9, -0.65, 54, -6 }, { -10, 0, 0 }, { 8, 0, 0 } },
 		}, function(b: Body, u: number)
 			bag(b, 24 * wave(1.6 * u) * (1 - u))
 		end),
@@ -1058,7 +1168,7 @@ do
 			foot(b, "Right", 0.42, 0.3 * hill(u, 0, 0.5), -b.toe, 0, 10)
 			foot(b, "Left", -0.36, 0, -b.toe - 0.05, 0, 8)
 			lenses(b)
-			arm(b, "Right", { 30 + 60 * k, 16 + 30 * k, 70 })
+			arm(b, "Right", { 8 - 4 * k, 22 + 44 * k, 56 - 30 * k })
 		end,
 		Fold = { 0.12, 0.58 },
 		-- puxaram a cadeira: cai sentada, dura, e quica
@@ -1096,12 +1206,12 @@ do
 			foot(b, "Left", -0.38, 0, -b.toe, 0, 6)
 			foot(b, "Right", 0.44, 0, -b.toe - 0.2, 26 * tap, 18)
 			touch(b, "Left", 0.86, 1.72, -0.1, { 1, 0.1, 0.7 })
-			arm(b, "Right", { 20 + 84 * full, 12 + 12 * wag, 60 + 6 * wag }, { 0, 0, 22 * wag })
+			arm(b, "Right", { 8 + 92 * full, 22 + 4 * full + 16 * wag, 56 + 10 * full + 8 * wag }, { 0, 0, 30 * wag })
 		end,
 		Brace = {
-			Wide = 0.66, Sway = 7, Side = 0.2, Low = 0.16, Step = 0.2, Lean = -12, Stare = 14,
+			Wide = 0.5, Sway = 8, Side = 0.16, Low = 0.1, Step = 0.1, Lean = -12, Stare = 14,
 			Arms = function(b: Body, s: number, c: number)
-				arm(b, "Right", { 60, 80 + 8 * s, 46 }, { 12 * c, 0, 0 })
+				arming(b, 1.75, 2.7 + 0.14 * s, -0.3, 60 + 12 * c, -58)
 				arm(b, "Left", { 20, 84 - 8 * s, 40 })
 			end,
 		},
@@ -1109,8 +1219,10 @@ do
 		Low = -0.95, Stare = 34, Bounce = 0.26, Tilt = 14,
 		-- de bruços, batendo o chinelo no chão de raiva
 		Lie = function(b: Body, w: number)
-			b.pose.Root, b.pose.Waist, b.pose.Neck = { -94, 0, 0, 0, -0.98, 0 }, { 2, 0, 0 }, { 36, 0, 8 * w }
-			limbs(b, { -2, 8, 40 + 30 * w, -20 }, { -2, 8, 40 - 30 * w, -20 }, { 164 + 14 * w, 16, 12 }, { 120, 50, 50 })
+			b.pose.Root, b.pose.Waist, b.pose.Neck = { -94, 0, 0, 0, -0.98, 0 }, { 2, 0, 0 }, { 38, 0, 8 * w }
+			legs(b, { -2, 8, 40 + 30 * w, -20 }, { -2, 8, 40 - 30 * w, -20 })
+			arm(b, "Right", { 166 + 6 * w, 12, 10 }, { -62 + 24 * w, 0, 0 })
+			arm(b, "Left", { 120, 50, 50 })
 		end,
 	}
 end
@@ -1166,7 +1278,7 @@ end
 -- quem faz cada tipo
 local function makerOf(style: Style, kind: string): (Fn, V?)
 	if GAITS[kind] then
-		return stride(style[kind]), Rig.beats(style[kind])
+		return stride(style[kind]), steps(style[kind])
 	elseif kind == "SwingA" or kind == "SwingB" then
 		return style[kind], SWING
 	elseif kind == "Fall" then
@@ -1178,7 +1290,7 @@ local function makerOf(style: Style, kind: string): (Fn, V?)
 	elseif kind == "Brace" then
 		return brace(style.Brace), nil
 	elseif kind == "Fly" or kind == "Down" then
-		local r = { Low = style.Low, Stare = style.Stare, Pitch = style.Bote.Pitch, Arch = style.Bote.Arch, Limbs = style.Bote.Limbs, Lie = style.Lie, Bounce = style.Bounce, Tilt = style.Tilt }
+		local r = { Carry = style.Carry, Keep = style.Keep, Low = style.Low, Stare = style.Stare, Pitch = style.Bote.Pitch, Arch = style.Bote.Arch, Limbs = style.Bote.Limbs, Lie = style.Lie, Bounce = style.Bounce, Tilt = style.Tilt }
 		return if kind == "Fly" then fly(r) else down(r), nil
 	end
 	return style[kind], nil

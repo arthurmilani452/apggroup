@@ -602,8 +602,8 @@ def lurdinha():
         trim.append((shawl.point(turn, levels[0], -0.2), shawl.point(turn, levels[0], 0.02) - UP * (0.2 if k % 2 else 0.05), shawl.point(turn, levels[0] + 0.05, 0.015)))
     add_open(m, "TorsoFranja", GOLD, lambda bm: sheet(bm, [[p[j] for p in trim] for j in range(3)]), middle=(0, 2.6 * t, 0))
     patch(m, "TorsoFranja", GOLD, star(0, 3.08 * t, 0.21), 0.14, where=shawl.face, rings=1, edge=0.03)
-    skirt = Loft([(0.66, 0.7, 0.62), (0.62, 0.92, 0.82), (0.9, 0.9, 0.8), (1.4, 0.78, 0.68), (1.76, 0.6, 0.5)], 2.15)
-    add_open(m, "HipSaia", DEEP, lambda bm: sheet(bm, [[skirt.point(30 * i, y, g) for i in range(13)] for y, g in ((0.7, -0.3), (0.62, 0.0), (0.9, 0.0), (1.4, 0.0), (1.76, 0.0))]), middle=(0, 1.2, 0))
+    skirt = Loft([(0.6, 0.99, 1.03), (0.92, 0.96, 1.02), (1.4, 0.8, 0.76), (1.76, 0.6, 0.5)], 2.15)
+    add_open(m, "HipSaia", DEEP, lambda bm: sheet(bm, [[skirt.point(30 * i, y, g) for i in range(13)] for y, g in ((0.68, -0.3), (0.6, 0.0), (0.9, 0.0), (1.4, 0.0), (1.76, 0.0))]), middle=(0, 1.2, 0))
     # a bolsa no braço esquerdo, com a algema pendurada: pende para trás do braço caído, que é para baixo quando ele dobra
     x, y = -0.95 * who.wide, 2.2 * t
     m.box("ForeLBolsa", plum, (0.3, 0.72, 0.56), (x, y - 0.04, 0.74), (4, 0, 0), bevel=0.1, segments=1)
