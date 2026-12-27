@@ -337,14 +337,26 @@ local function crane(): { Piece } -- a origem é a ponta, de onde sai a corda; o
 	return out
 end
 
+-- a cabeça do busto olha para cima (Slap.Chin): roda no pescoço, a pivot de altura; as peças dela são as first primeiras
+local function nod(rows: { Piece }, first: number, pivot: number): { Piece }
+	local deg = Config.FX.TreadmillSets.Slap.Chin
+	local c, s = math.cos(math.rad(deg)), math.sin(math.rad(deg))
+	for i = 1, first do
+		local at = rows[i].At
+		local y, z = at[2] - pivot, at[3]
+		rows[i].At = { at[1], pivot + y * c - z * s, y * s + z * c, at[4] + deg, at[5], at[6] }
+	end
+	return rows
+end
+
 local BLUE_CAP = { 36, 122, 246 }
 local function guard(skin: { number }, hair: { number }): { Piece } -- o busto: o pé dele é a beirada do bueiro
-	return {
+	return nod({
 		row("Ball", { 1.9, 1.8, 1.8 }, { 0, 1.5, 0 }, skin), row("Cylinder", { 0.6, 2, 2 }, { 0, 2.4, 0, 90 }, BLUE_CAP), row("Ball", { 2.3, 0.7, 2.2 }, { 0, 2.7, 0 }, BLUE_CAP), row("Block", { 1.6, 0.14, 0.9 }, { 0, 2.12, -1 }, INK),
 		row("Ball", { 0.44, 0.44, 0.2 }, { 0, 2.55, -1 }, GOLD), row("Ball", { 1.3, 0.4, 0.4 }, { 0, 1.1, -0.84 }, hair),
 		row("Ball", { 0.44, 0.54, 0.2 }, { -0.4, 1.7, -0.8 }, WHITE), row("Ball", { 0.44, 0.54, 0.2 }, { 0.4, 1.7, -0.8 }, WHITE), row("Ball", { 0.2, 0.26, 0.12 }, { -0.4, 1.68, -0.92 }, INK), row("Ball", { 0.2, 0.26, 0.12 }, { 0.4, 1.68, -0.92 }, INK),
 		row("Ball", { 2.3, 1.2, 1.3 }, { 0, 0.3, 0 }, BLUE_CAP), row("Ball", { 0.7, 0.4, 0.6 }, { -0.95, 0.24, -0.75 }, WHITE), row("Ball", { 0.7, 0.4, 0.6 }, { 0.95, 0.24, -0.75 }, WHITE),
-	}
+	}, 10, 0.95)
 end
 
 local function sack(cloth: { number }): { Piece } -- a sacola de dinheiro deitada: as duas tiras e a moeda dos dois lados
@@ -441,11 +453,14 @@ local MADE: { [string]: () -> { Piece } } = {
 		local coat, cream, ear = { 226, 148, 60 }, { 255, 240, 214 }, { 150, 84, 40 }
 		local out = {
 			row("Ball", { 1.9, 1.8, 1.7 }, { 0, 1.6, 0 }, coat), row("Ball", { 1, 0.8, 1 }, { 0, 1.25, -0.8 }, cream), row("Ball", { 0.44, 0.34, 0.3 }, { 0, 1.52, -1.26 }, INK), row("Ball", { 0.44, 0.7, 0.2 }, { 0, 0.82, -1 }, { 255, 116, 144 }),
-			row("Ball", { 1.8, 1.4, 1.3 }, { 0, 0.3, 0.1 }, coat),
 		}
 		for _, k in { -1, 1 } do
 			table.insert(out, spun("Ball", { 0.6, 1.2, 0.3 }, { k * 0.95, 1.9, 0, 0, 0, k * 24 }, ear))
 			table.insert(out, row("Ball", { 0.36, 0.44, 0.2 }, { k * 0.42, 1.95, -0.74 }, INK))
+		end
+		nod(out, #out, 0.8)
+		table.insert(out, row("Ball", { 1.8, 1.4, 1.3 }, { 0, 0.3, 0.1 }, coat))
+		for _, k in { -1, 1 } do
 			table.insert(out, row("Ball", { 0.6, 0.4, 0.8 }, { k * 0.8, 0.2, -0.85 }, cream))
 		end
 		return out

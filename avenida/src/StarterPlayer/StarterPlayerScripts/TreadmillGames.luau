@@ -357,7 +357,7 @@ local function buildBoard(show: Show)
 		table.insert(bulbs, bulb)
 	end
 	plate.Parent = show.folder
-	local fat = B.Post[2]
+	local fat = B.Post[3]
 	local post, arm = FX.Block(show.folder, Vector3.new(1, fat, fat), B.Frame, Enum.PartType.Cylinder), FX.Block(show.folder, Vector3.new(1, fat, fat), B.Frame, Enum.PartType.Cylinder)
 	local elbow = FX.Block(show.folder, Vector3.new(fat, fat, fat) * 1.25, B.Frame, Enum.PartType.Ball)
 	post.Name, elbow.Name, arm.Name = "Poste", "Poste", "Poste"
@@ -384,19 +384,20 @@ local function drawBoard(show: Show, t: number, camera: Camera): (CFrame, number
 	local B, still = V.Board, UI.lessMotion()
 	local board = show.board :: Board
 	local eye, aspect = camera.CFrame, camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
-	local spot = Sets.Board(show.game, show.presses, t, aspect)
+	local spot = Sets.Board(show.game, show.presses, t, aspect, show.look)
 	local stem = spot.StemX
 	local out = math.min(spring(math.clamp((t + P.Lead) / B.Rise, 0, 1)), smooth(math.clamp((Play.EndsAt(show.game, show.presses) - t) / B.Rise, 0, 1)))
 	local s = if still or not stem then 1 else math.max(out, 0.04)
 	local here = show.frame * Vector3.new(spot.X, spot.Y, spot.Z)
 	local foot, elbow = here, here
-	if stem then -- no poste; sem ele, pendurado no guindaste
-		local side = spot.StemZ or -B.Post[1] * show.look -- o poste fica do lado de lá da câmera
-		foot = show.frame * Vector3.new(stem, if spot.StemZ then 0 else BELT.Top - 0.2, side)
-		elbow = foot:Lerp(show.frame * Vector3.new(stem, spot.Y - 0.6, side), s)
-		here = elbow + (here - show.frame * Vector3.new(stem, spot.Y - 0.6, side)) * s
+	if stem and spot.StemZ then -- no poste, na beirada do palco; sem ele, pendurado no guindaste
+		foot = show.frame * Vector3.new(stem, 0, spot.StemZ)
+		local top = show.frame * Vector3.new(stem, spot.Y - 0.6, spot.StemZ)
+		elbow = foot:Lerp(top, s)
+		here = elbow + (here - top) * s
 	end
-	local k = math.max(1, math.floor(Play.Fit(B.W, (here - eye.Position):Dot(eye.LookVector), camera.FieldOfView, aspect) * s * 50 + 0.5)) / 50
+	local fit = math.min(spot.K, Play.Fit(B.W, (here - eye.Position):Dot(eye.LookVector), camera.FieldOfView, aspect))
+	local k = math.max(1, math.floor(fit * s * 50 + 0.5)) / 50
 	local face = CFrame.lookAt(here, eye.Position, eye.UpVector) * CFrame.Angles(0, math.pi, 0)
 	if math.abs(board.size - k) > 0.01 then
 		board.size = k
@@ -405,7 +406,8 @@ local function drawBoard(show: Show, t: number, camera: Camera): (CFrame, number
 	board.plate:PivotTo(face)
 	if stem then
 		pipe(board.post, foot, elbow, show.frame.XVector)
-		pipe(board.arm, elbow, (face * CFrame.new(0, 0, -0.45 * k)).Position, Vector3.yAxis)
+		local grip = Sets.Grip(k, if (here - elbow).Magnitude > 0.01 then (here - elbow).Unit:Dot(face.LookVector) else 1)
+		pipe(board.arm, elbow, (face * CFrame.new(0, 0, grip)).Position, Vector3.yAxis)
 		board.elbow.CFrame = CFrame.new(elbow)
 	elseif board.post.Parent then
 		board.post.Parent, board.arm.Parent, board.elbow.Parent = nil, nil, nil

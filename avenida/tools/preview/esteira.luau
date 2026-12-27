@@ -147,7 +147,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 			end
 		end
 	end
-	local row: any = { things = {}, kind = ask.kind, t = t, lane = Play.LaneAt(presses, t), zone = { Play.Zone(game) }, hits = {}, good = game.Good, last = game.Last }
+	local row: any = { things = {}, kind = ask.kind, t = t, lane = if ask.kind == "Catch" then Play.LaneAt(presses, t) else 0, zone = { Play.Zone(game) }, hits = {}, good = game.Good, last = game.Last }
 	for _, press in presses do
 		if press.T <= t then
 			row.press = press
@@ -244,11 +244,10 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	if row.view then
 		row.view.Y += row.lift or 0
 	end
-	local spot = Sets.Board(game, presses, t, w / h) -- a altura é do palco
+	local spot = Sets.Board(game, presses, t, w / h, ask.look or 1) -- a altura é do palco
 	local _, depth = Play.Height(row.view, spot.X, spot.Y - Config.PlotLook.Treadmill.Belt.Top, spot.Z)
-	row.board.at, row.board.k = { spot.X, spot.Y, spot.Z, spot.StemX, spot.StemZ }, Play.Fit(V.Board.W, depth, row.view.Fov, w / h)
-	row.board.stem = spot.StemX ~= nil
-	row.board.stemZ = spot.StemZ
+	row.board.at, row.board.k = { spot.X, spot.Y, spot.Z }, math.min(spot.K, Play.Fit(V.Board.W, depth, row.view.Fov, w / h))
+	row.board.stem = spot.StemX and { spot.StemX, spot.StemZ }
 	table.insert(out, row)
 end
 local loose = {} -- o que a tela joga no ar

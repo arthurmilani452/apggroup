@@ -133,10 +133,10 @@ function Menu.Above(screen: HudLayout.Screen): Place
 	local roof = at.CenterTop -- os recados do alto da tela; só as orelhas passam
 	-- o alto da cabeça de quem corre, na tela
 	local dx, dy = M.Eye.X - EYE.X, H.Head - EYE.Y
-	local head = screen.H / 2 - (dy * COS - dx * SIN) * f / (-dx * COS - dy * SIN)
+	local head = screen.H / 2 - (dy * COS - dx * SIN) * f / (-dx * COS - dy * SIN) - M.Gap
 	local s = math.clamp(M.Want.Tall * screen.H, M.Px[1], M.Px[2]) / (2 * M.R)
 	s = math.min(s, screen.W * H.Wide / M.W, (head - roof) / M.H)
-	local y = math.min(roof + (M.Ears + M.H / 2) * s, head - M.H / 2 * s)
+	local y = head - M.H / 2 * s -- rente à cabeça: por cima da placa sobra o olho do guardião
 	local depth = (EYE.X - H.X) / (COS + (screen.H / 2 - y) / f * SIN)
 	local px, py, pz = through(screen, screen.W / 2, y, depth)
 	return { X = px, Y = py, Z = pz, Yaw = -90, Tilt = M.Tilt, K = s * depth / f, High = true }
@@ -239,7 +239,7 @@ function Menu.Rows(): { Row }
 	end
 	local y, z = plumb(0.6 - M.Pole / 2, M.Back)
 	add("PosteLado", "Cylinder", { M.Pole + 1.2, 0.5, 0.5 }, { 0, y, z, -M.Tilt, 0, 90 }, C.Rim)
-	local far = M.High.Mast / 0.6 -- o mastro fica fora da tela, do lado esquerdo de quem corre
+	local far = M.High.Mast -- o mastro fica fora da tela, do lado esquerdo de quem corre
 	y, z = plumb(0, 0.6)
 	add("BracoAlta", "Cylinder", { far, 0.4, 0.4 }, { far / 2, y, z }, C.Rim)
 	y, z = plumb(-8, 0.6)

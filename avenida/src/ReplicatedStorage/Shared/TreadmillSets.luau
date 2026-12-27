@@ -5,7 +5,8 @@
 	com a MESMA conta. Puro, sem serviços do Roblox (tests/treadmill_sets_spec). Os números são do Config.FX.TreadmillSets; as peças, do TreadmillToys.
 	Medidas em studs no frame da esteira: o painel fica no -X, o +Z é a esquerda de quem corre e y = 0 é o tampo do palco (a lona está em Belt.Top).
 	  LASER!      dois pilares de museu vêm pela lona com o feixe entre eles; alguns trocam de altura no caminho
-	  COFRE!      o cofre sobe da lona, com a porta redonda e a cara de porco dela; o ponteiro anda na trilha, o verde é onde vale, e no fim a porta abre
+	  COFRE!      o porco-cofre sobe da lona, na frente do guardião da esteira; o ponteiro anda na trilha da porta dele, o verde é onde vale, e no fim a
+	              porta salta feito rolha, dá a volta por cima e cai na beirada do palco, tonta
 	  CHINELADA!  seis bueiros no palco; a tampa treme, abre, e sai a cabeça; a chinela voa da mão dele até ela
 	  PILHA!      o guindaste balança a sacola em cima do caminhãozinho; o que fica para fora cai rolando
 
@@ -16,7 +17,10 @@
 	  Sets.Score(game, presses, t): number             o que o placar mostra: igual ao Play.Score, contado na hora em que se VÊ (a chinela chega, a
 	                                                   sacola cai)
 	  Sets.Lift(game, presses, t): number              quanto a PILHA! já cresceu: a câmera sobe junto (0 nos outros)
-	  Sets.Board(game, presses, t, aspect): Spot       onde fica o placar: { X, Y, Z } e o pé do poste { StemX, StemZ } (nil = pendurado no guindaste)
+	  Sets.Board(game, presses, t, aspect, look?): Spot   onde fica o placar: { X, Y, Z }, o tamanho K e o pé do poste { StemX, StemZ } (nil = pendurado no
+	                                                   guindaste). look = de que lado está a câmera (1 = a esquerda dele): o placar fica do lado de lá
+	  Sets.Grip(k, along): number                      onde o braço do poste acaba, para trás do meio da placa de tamanho k: encostado nas costas dela, sem
+	                                                   furar a frente. along = o cosseno entre o braço e a frente da placa
 	  Sets.Hole(h): (number, number)                   CHINELADA!: o x e o z do bueiro h: 1 a 3 à esquerda dele, da frente para trás; 4 a 6 à direita
 	  Sets.Aim(x, y, spots, reach): number?            CHINELADA!: qual dos seis pontos da tela ({ { X, Y } }) é o do toque em (x, y), a até reach
 	  Sets.Toward(row, side): number                   CHINELADA!: o bueiro da fileira row (-1 frente, 0 meio, 1 trás) do lado side (1 esquerda, -1 direita)
@@ -40,7 +44,7 @@ export type Node = {
 	Shape: string?, Size: { number }?, Color: { number }?, Neon: boolean?, Alpha: number?, Hand: boolean?,
 }
 export type Cue = { Key: string, At: number, What: string, X: number, Y: number, Z: number, N: number, Side: number?, Streak: number? }
-export type Spot = { X: number, Y: number, Z: number, StemX: number?, StemZ: number? }
+export type Spot = { X: number, Y: number, Z: number, K: number, StemX: number?, StemZ: number? }
 
 local function part(t: number, from: number, time: number): number
 	return math.clamp((t - from) / time, 0, 1)
@@ -82,7 +86,22 @@ local function beamAt(item: any, s: number): number
 end
 
 local function laser(game: any, presses: { any }, t: number, still: boolean): { any }
-	local L, list = S.Laser, {}
+	local L, X, list = S.Laser, V.Cross, {}
+	-- a faixa de pedestre onde o feixe vai passar, a mesma do PULA!: o feixe pisou nela, é a hora
+	local showing = part(t, -P.Lead, 0.4) * (1 - part(t, math.min(game.Last + 0.4, Play.EndsAt(game, presses) - 0.4), 0.39))
+	if showing > 0 then
+		local a, b = Play.Zone(game)
+		local near = false
+		for _, item in game.Items do
+			near = near or (t >= item.At - P.Laser.Early and t <= item.At + P.Laser.Late)
+		end
+		for k = 1, X.Bars do
+			table.insert(list, {
+				Key = "faixa" .. k, Shape = "Block", Size = { b - a, X.High, X.Width }, Color = if near then X.Now else X.Color, Neon = near, Alpha = 1 - showing * (1 - (if near then X.Fade else 0)),
+				At = { (a + b) / 2, TOP + X.High / 2, (k - (X.Bars + 1) / 2) * X.Step, 0, 0, 0 },
+			} :: any)
+		end
+	end
 	for n, item in game.Items do
 		local way = Play.Way(t, item, game.RunX)
 		if way.S <= 0 or way.X >= V.Out then
@@ -94,6 +113,9 @@ local function laser(game: any, presses: { any }, t: number, still: boolean): { 
 		local judged = if past >= 0 then Play.Judge(game, item, presses) else nil
 		-- passou por ele: o feixe apaga (acertou: some no meio; errou: estoura e pisca antes)
 		local light = if judged == "Hit" then 1 - part(past, 0, 0.16) elseif judged == "Miss" then (if past < L.Zap and (still or math.floor(past * 20) % 2 == 0) then 1.6 else 0) else 1
+		-- a cor vai com a altura: vermelho embaixo (pula), azul em cima (abaixa)
+		local share = math.clamp((beamAt(item, way.S) - L.Low) / (L.High - L.Low), 0, 1)
+		local tone = if judged == "Hit" then L.Good else { L.Red[1] + (L.Blue[1] - L.Red[1]) * share, L.Red[2] + (L.Blue[2] - L.Red[2]) * share, L.Red[3] + (L.Blue[3] - L.Red[3]) * share }
 		for _, k in { -1, 1 } do
 			local z = k * L.Half
 			table.insert(list, { Key = "pe" .. n .. k, Thing = "JogoPilar", At = { way.X, TOP, z, 0, 0, 0 }, Scale = grow } :: any)
@@ -101,12 +123,16 @@ local function laser(game: any, presses: { any }, t: number, still: boolean): { 
 				Key = "haste" .. n .. k, Shape = "Cylinder", Size = { math.max(0.1, high), L.Pole, L.Pole }, Color = L.Brass, At = { way.X, TOP + high / 2, z, 0, 0, 90 },
 			} :: any)
 			table.insert(list, { Key = "olho" .. n .. k, Thing = "JogoLente", At = { way.X, TOP + high, z, 0, if k > 0 then 0 else 180, 0 }, Scale = grow } :: any)
+			if light > 0 then -- a luz saindo da lente, na cor do feixe
+				local ball = L.Thick[3] * grow * math.min(1.3, light)
+				table.insert(list, { Key = "brilho" .. n .. k, Shape = "Ball", Size = { ball, ball, ball }, Color = tone, Neon = true, At = { way.X, TOP + high, z - k * 0.36, 0, 0, 0 } } :: any)
+			end
 		end
 		if light > 0 then
 			local long, soft = 2 * L.Half - 0.5, if still then 0 else 0.03 * math.sin(t * 9 + n)
-			for _, ray in { { "miolo", L.Thick[1], L.Core, 0 }, { "clarao", L.Thick[2] + soft, L.Color, L.Glow } } do
+			for _, ray in { { "miolo", L.Thick[1], L.Core, 0 }, { "clarao", L.Thick[2] + soft, tone, L.Glow } } do
 				table.insert(list, {
-					Key = ray[1] .. n, Shape = "Cylinder", Size = { math.max(0.1, long * math.min(1, light)), ray[2] * light, ray[2] * light }, Color = if judged == "Hit" then L.Good else ray[3],
+					Key = ray[1] .. n, Shape = "Cylinder", Size = { math.max(0.1, long * math.min(1, light)), ray[2] * light, ray[2] * light }, Color = ray[3],
 					Neon = true, Alpha = ray[4], At = { way.X, TOP + high, 0, 0, 90, 0 },
 				} :: any)
 			end
@@ -119,11 +145,48 @@ end
 -- COFRE!
 ---------------------------------------------------------------------
 
--- um ponto da porta vista de frente (right e up do meio dela, front para quem corre), com ela aberta em turn graus: a dobradiça fica à esquerda
-local function leaf(y: number, turn: number, right: number, up: number, front: number): (number, number, number)
+-- a porta agora: onde está o meio dela e como está virada, em graus (a conta do Toys.Place). Fechada, olha para quem corre
+type Door = { X: number, Y: number, Z: number, Rx: number, Ry: number, Rz: number }
+
+-- um ponto da porta vista de frente: right e up do meio dela, front para fora, na escala do desenho
+local function leaf(door: Door, right: number, up: number, front: number): (number, number, number)
+	local k = S.Safe.Size
+	local rx, ry, rz = math.rad(door.Rx), math.rad(door.Ry), math.rad(door.Rz)
+	local x, y, z = -right * k, up * k, -front * k
+	x, y = x * math.cos(rz) - y * math.sin(rz), x * math.sin(rz) + y * math.cos(rz)
+	y, z = y * math.cos(rx) - z * math.sin(rx), y * math.sin(rx) + z * math.cos(rx)
+	return door.X + x * math.cos(ry) + z * math.sin(ry), door.Y + y, door.Z - x * math.sin(ry) + z * math.cos(ry)
+end
+
+-- a porta no instante age (segundos depois da última trava): incha com o ouro, salta feito rolha por cima, à esquerda dele, quica na beirada do palco e
+-- fica encostada nela, balançando feito moeda. y = a altura do meio do cofre agora; sunk = quanto o cenário já desceu
+local function doorAt(y: number, sunk: number, age: number, still: boolean): Door
 	local K = S.Safe
-	local a, from = math.rad(turn), right + K.Hinge
-	return K.X + from * math.sin(a) + front * math.cos(a), y + up, K.Hinge - from * math.cos(a) + front * math.sin(a)
+	local door: Door = { X = K.X, Y = y, Z = 0, Rx = 0, Ry = -90, Rz = 0 }
+	if age <= 0 then
+		return door
+	end
+	if still then -- com "menos movimento" ela só desce, feito porta de loja
+		door.X += K.Swell * part(age, K.OpenAt - 0.3, 0.3)
+		door.Y -= 7 * K.Size * smooth(part(age, K.OpenAt, K.Fly))
+		return door
+	end
+	local u = part(age, K.OpenAt, K.Fly)
+	door.X += K.Swell * over(part(age, K.OpenAt - 0.32, 0.26))
+	door.Rz = 5 * math.sin(age * 58) * part(age, K.OpenAt - 0.4, 0.4) * (1 - u) ^ 2
+	if u > 0 then
+		local L, swing = K.Land, smooth(u)
+		local after = age - K.OpenAt - K.Fly
+		local hop = part(after, 0, K.Hop)
+		door.X += (L[1] - door.X) * u + 4 * K.Arc[1] * u * (1 - u)
+		door.Y += (L[2] - sunk - door.Y) * u + 4 * K.Arc[2] * u * (1 - u) + 4 * K.Arc[3] * hop * (1 - hop)
+		door.Z = L[3] * u
+		local rest = math.max(0, after - K.Hop)
+		door.Rx = (L[4] + 360 * K.Turns) * swing + (if after > K.Hop then 9 * math.exp(-4.5 * rest) * math.sin(rest * 21) else 0)
+		door.Ry += (L[5] + 90) * swing
+		door.Rz += L[6] * swing + 14 * hop * (1 - hop)
+	end
+	return door
 end
 
 -- os graus do ponteiro agora: parado onde a pessoa tocou, voltando para o alto e, antes de sair, um passinho para trás (é a deixa do lado)
@@ -151,29 +214,32 @@ local function safe(game: any, presses: { any }, t: number, still: boolean): { a
 	end
 	local last = run.Results[#run.Results]
 	local age = t - ending -- desde que acabou (< 0: ainda valendo)
-	local open = K.Open * over(part(age, K.OpenAt, K.OpenTime))
 	local shake = if still or not last then 0 else 0.09 * jolt(t - last.At, 46, 7)
-	local y = TOP + K.Y - (1 - up) * K.Deep + shake
-	local face = -90 - open
-	table.insert(list, { Key = "cofre", Thing = "JogoCofre", At = { K.X, y, 0, 0, -90, 0 } } :: any)
-	local x0, y0, z0 = leaf(y, open, 0, 0, 0)
-	table.insert(list, { Key = "porta", Thing = "JogoPorta", At = { x0, y0, z0, 0, face, 0 } } :: any)
+	local sunk = (1 - up) * K.Deep
+	local y = TOP + K.Y - sunk + shake
+	local size = K.Size
+	table.insert(list, { Key = "cofre", Thing = "JogoCofre", At = { K.X, y, 0, 0, -90, 0 }, Scale = size } :: any)
+	local door = doorAt(y, sunk, age, still)
+	-- uma coisa presa na porta: em (right, up, front) dela, virada spin graus a mais no eixo dela
+	local function pin(right: number, high: number, front: number, spin: number): { number }
+		local x1, y1, z1 = leaf(door, right, high, front)
+		return { x1, y1, z1, door.Rx, door.Ry, door.Rz + spin }
+	end
+	table.insert(list, { Key = "porta", Thing = "JogoPorta", At = pin(0, 0, 0, 0), Scale = size } :: any)
 	-- o focinho é o volante: meia volta em cada trava, e duas voltas no fim
 	local spin = 720 * smooth(part(age, K.OpenAt - K.Whirl, K.Whirl))
 	for _, r in run.Results do
 		spin += if r.Hit then 180 * smooth(part(t, r.At, 0.35)) else 0
 	end
-	local nx, ny, nz = leaf(y, open, 0, K.Nose[1], K.Nose[2])
-	table.insert(list, { Key = "focinho", Thing = "JogoFocinho", At = { nx, ny, nz, 0, face, spin } } :: any)
-	-- os olhos seguem o ponteiro, e na hora do pânico arregalam
+	table.insert(list, { Key = "focinho", Thing = "JogoFocinho", At = pin(0, K.Nose[1], K.Nose[2], spin), Scale = size } :: any)
+	-- os olhos seguem o ponteiro, na hora do pânico arregalam e, depois do voo, rodam de tontura
 	local hand = handAt(game, run, t, still)
+	local dizzy = age > K.OpenAt + 0.1 and not still
 	local wide = 1 + 0.22 * (if last then math.max(0, 1 - (t - last.At) / 0.5) else 0) + (if age > 0 then 0.18 else 0)
 	for _, k in { -1, 1 } do
-		local ex, ey, ez = leaf(y, open, k * K.Eye[1], K.Eye[2], K.Eye[3])
-		table.insert(list, { Key = "olho" .. k, Shape = "Ball", Size = { 0.62 * wide, 0.7 * wide, 0.3 }, Color = { 255, 252, 244 }, At = { ex, ey, ez, 0, face, 0 } } :: any)
-		local a = math.rad(hand)
-		local px, py, pz = leaf(y, open, k * K.Eye[1] + 0.13 * math.sin(a), K.Eye[2] + 0.14 * math.cos(a), K.Eye[3] + 0.13)
-		table.insert(list, { Key = "pupila" .. k, Shape = "Ball", Size = { 0.3, 0.34, 0.16 }, Color = { 28, 26, 40 }, At = { px, py, pz, 0, face, 0 } } :: any)
+		table.insert(list, { Key = "olho" .. k, Shape = "Ball", Size = { 0.62 * wide * size, 0.7 * wide * size, 0.3 * size }, Color = { 255, 252, 244 }, At = pin(k * K.Eye[1], K.Eye[2], K.Eye[3], 0) } :: any)
+		local a = if dizzy then age * 9 * k else math.rad(hand)
+		table.insert(list, { Key = "pupila" .. k, Shape = "Ball", Size = { 0.3 * size, 0.34 * size, 0.16 * size }, Color = { 28, 26, 40 }, At = pin(k * K.Eye[1] + 0.13 * math.sin(a), K.Eye[2] + 0.14 * math.cos(a), K.Eye[3] + 0.13, 0) } :: any)
 	end
 	-- as cinco travas em volta: a que abriu recolhe e acende verde; a que emperrou acende vermelho e, no fim, espirra longe (a tela joga)
 	for n = 1, #game.Items do
@@ -182,11 +248,11 @@ local function safe(game: any, presses: { any }, t: number, still: boolean): { a
 		if not (r and not r.Hit and age > K.OpenAt - 0.12) then
 			local b = K.Bolts[n]
 			local far = K.Ring[1] - (if r and r.Hit then K.Ring[2] * over(part(since, 0.05, 0.22)) else 0) + (if r and not r.Hit and not still then 0.07 * jolt(since, 60, 6) else 0)
-			local bx, by, bz = leaf(y, open, far * math.sin(math.rad(b)), far * math.cos(math.rad(b)), 0)
-			table.insert(list, { Key = "trava" .. n, Thing = "JogoTrava", At = { bx, by, bz, 0, face, b } } :: any)
-			local lx, ly, lz = leaf(y, open, K.Lamp[1] * math.sin(math.rad(b)), K.Lamp[1] * math.cos(math.rad(b)), K.Lamp[2])
+			table.insert(list, { Key = "trava" .. n, Thing = "JogoTrava", At = pin(far * math.sin(math.rad(b)), far * math.cos(math.rad(b)), 0, b), Scale = size } :: any)
+			local lamp = K.Lamp[3] * size
 			table.insert(list, {
-				Key = "luz" .. n, Shape = "Ball", Size = { K.Lamp[3], K.Lamp[3], K.Lamp[3] }, Neon = r ~= nil, Color = if not r then K.Dark elseif r.Hit then K.Green else K.Red, At = { lx, ly, lz, 0, face, 0 },
+				Key = "luz" .. n, Shape = "Ball", Size = { lamp, lamp, lamp }, Neon = r ~= nil, Color = if not r then K.Dark elseif r.Hit then K.Green else K.Red,
+				At = pin(K.Lamp[1] * math.sin(math.rad(b)), K.Lamp[1] * math.cos(math.rad(b)), K.Lamp[2], 0),
 			} :: any)
 		end
 	end
@@ -198,7 +264,7 @@ local function safe(game: any, presses: { any }, t: number, still: boolean): { a
 	local lock = game.Items[stage]
 	if shown and lock then
 		local r = run.Results[stage]
-		local many = math.ceil(2 * lock.Half / K.Arc)
+		local many = math.ceil(2 * lock.Half / K.Step)
 		local each = 2 * lock.Half / many
 		local turn = if r then nil else (lock.Lane * hand - lock.Aim + 180) % 360 - 180
 		local inside = turn ~= nil and t >= run.Since and math.abs(turn) <= lock.Half
@@ -206,25 +272,23 @@ local function safe(game: any, presses: { any }, t: number, still: boolean): { a
 			local a = lock.Lane * (lock.Aim - lock.Half + (i - 0.5) * each)
 			local pop = if r then 1 - part(t, r.At + K.Flash * 0.5, K.Flash * 0.5) else over(part(t, run.Since - K.Show + i * 0.02, 0.16))
 			local far = K.Track + (if r and r.Hit then 0.5 * part(t, r.At, K.Flash) else 0)
-			local gx, gy, gz = leaf(y, open, far * math.sin(math.rad(a)), far * math.cos(math.rad(a)), K.Paint)
 			if pop > 0.03 then
 				table.insert(list, {
-					Key = "verde" .. i, Shape = "Block", Size = { 2 * far * math.sin(math.rad(each / 2)) + 0.03, K.Wide * pop, 0.14 }, Neon = inside or r ~= nil,
-					Color = if r and r.Hit then K.Gold elseif r then K.Red elseif inside then K.Now else K.Green, At = { gx, gy, gz, 0, face, a },
+					Key = "verde" .. i, Shape = "Block", Size = { (2 * far * math.sin(math.rad(each / 2)) + 0.03) * size, K.Wide * pop * size, 0.14 * size }, Neon = inside or r ~= nil,
+					Color = if r and r.Hit then K.Gold elseif r then K.Red elseif inside then K.Now else K.Green, At = pin(far * math.sin(math.rad(a)), far * math.cos(math.rad(a)), K.Paint, a),
 				} :: any)
 			end
 		end
 	end
 	if t >= FIRST - K.Show then
-		local hx, hy, hz = leaf(y, open, 0, 0, K.Hand)
-		table.insert(list, { Key = "ponteiro", Thing = "JogoPonteiro", At = { hx, hy, hz, 0, face, hand + 3 * spin * (if age > 0 then 1 else 0) }, Scale = math.max(0.05, over(part(t, FIRST - K.Show, 0.2))) } :: any)
+		table.insert(list, { Key = "ponteiro", Thing = "JogoPonteiro", At = pin(0, 0, K.Hand, hand + 3 * spin * (if age > 0 then 1 else 0)), Scale = size * math.max(0.05, over(part(t, FIRST - K.Show, 0.2))) } :: any)
 	end
 	-- lá dentro: o ouro, conforme quantas abriram; sem nenhuma, só poeira e a traça (a tela solta)
 	if age > K.OpenAt - 0.05 and run.Hits > 0 then
 		local share = 0.5 + 0.5 * run.Hits / #game.Items
 		for i, pile in K.Piles do
 			if run.Hits >= pile[1] then
-				table.insert(list, { Key = "monte" .. i, Thing = pile[2], At = { K.X + pile[3], y + K.Floor, pile[4], 0, -90, 0 }, Scale = share } :: any)
+				table.insert(list, { Key = "monte" .. i, Thing = pile[2], At = { K.X + pile[3] * size, y + K.Floor * size, pile[4] * size, 0, -90, 0 }, Scale = share * size } :: any)
 			end
 		end
 	end
@@ -522,20 +586,22 @@ local CUES: { [string]: (any, { any }) -> { any } } = {
 	Safe = function(game, presses)
 		local K, list = S.Safe, {}
 		local run, ending = Play.Run(game, presses), Play.OverAt(game, presses)
+		local shut = doorAt(TOP + K.Y, 0, 0, true)
 		for n, r in run.Results do
 			local a = math.rad(r.Turn)
-			local x, y, z = leaf(TOP + K.Y, 0, K.Track * math.sin(a), K.Track * math.cos(a), K.Hand)
+			local x, y, z = leaf(shut, K.Track * math.sin(a), K.Track * math.cos(a), K.Hand)
 			add(list, "trava" .. n, r.At, if r.Hit then "Hit" else "Miss", x, y, z, n)
 		end
 		if game.Items[run.Stage] == nil or #presses > 0 then
 			for n, r in run.Results do
 				if not r.Hit then
 					local b = math.rad(K.Bolts[n])
-					local x, y, z = leaf(TOP + K.Y, 0, K.Ring[1] * math.sin(b), K.Ring[1] * math.cos(b), 0.3)
+					local x, y, z = leaf(shut, K.Ring[1] * math.sin(b), K.Ring[1] * math.cos(b), 0.3)
 					add(list, "solta" .. n, ending + K.OpenAt - 0.12, "Bolt", x, y, z, n)
 				end
 			end
-			add(list, "abre", ending + K.OpenAt + 0.1, if run.Hits > 0 then "Burst" else "Moth", K.X + 0.6, TOP + K.Y - 0.6, 0, run.Hits)
+			add(list, "abre", ending + K.OpenAt + 0.02, if run.Hits > 0 then "Burst" else "Moth", K.X + 0.6, TOP + K.Y - 0.6, 0, run.Hits)
+			add(list, "cai", ending + K.OpenAt + K.Fly, "Clang", K.Land[1], 0.4, K.Land[3], run.Hits)
 		end
 		return list
 	end,
@@ -590,15 +656,22 @@ function Sets.Score(game: any, presses: { any }, t: number): number
 	return math.max(0, good - bad)
 end
 
-function Sets.Board(game: any, presses: { any }, t: number, aspect: number): Spot
+function Sets.Board(game: any, presses: { any }, t: number, aspect: number, look: number?): Spot
+	local squeeze = if aspect < 1 then 1 else math.min(1, aspect / V.Board.Wide)
 	if game.Kind == "Stack" then -- pendurado no guindaste: sobe com ele
 		local K = S.Stack
 		local up = risen(t, K.From, Play.EndsAt(game, presses))
 		local spot = if aspect < 1 then K.Sign[2] else K.Sign[1]
-		return { X = K.At[1] + spot[1], Y = hookAt(Sets.Lift(game, presses, t)) - (1 - up) * K.Deep + spot[2], Z = K.At[2] + spot[3] }
+		return { X = K.At[1] + spot[1] * squeeze, Y = hookAt(Sets.Lift(game, presses, t)) - (1 - up) * K.Deep + spot[2], Z = K.At[2] + spot[3], K = squeeze }
 	end
-	local at = Play.Spot(game.Kind, aspect).Board
-	return { X = at[1], Y = TOP + at[2], Z = at[4] or 0, StemX = at[3], StemZ = at[5] }
+	local camera = Play.Spot(game.Kind, aspect)
+	local at, side = camera.Board, if camera.Yaw == 0 then 1 else (look or 1) -- quem vê por trás tem o placar sempre à direita
+	local post = camera.Post or (if aspect < 1 then V.Board.PostUp else V.Board.Post)
+	return { X = at[1], Y = TOP + at[2], Z = at[3] * side * squeeze, K = at[4] * squeeze, StemX = post[1], StemZ = post[2] * side }
+end
+
+function Sets.Grip(k: number, along: number): number
+	return -(0.12 + V.Board.Thick * 0.8) * k - V.Board.Post[3] / 2 * math.sqrt(math.max(0, 1 - along * along))
 end
 
 return Sets
