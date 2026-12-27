@@ -1,6 +1,6 @@
 """
-O ícone e as capas novas do jogo: fotos da nossa cena de verdade. O mapa (mapa.py), o ladrão e a polícia em blocos (bloco.py) e o letreiro da praça
-aceso, no fim de tarde. Nada é colado por cima: o nome é o letreiro.
+O ícone e as capas novas do jogo: fotos da nossa cena de verdade. O mapa (mapa.py), o ladrão em blocos (bloco.py; no ícone sem o nome, o policial também), os
+policiais da capa da fuga (policia.py, os bonecos do jogo) e o letreiro da praça aceso, no fim de tarde. Nada é colado por cima: o nome é o letreiro.
 
     bash .../bl.sh novas.py icone            os dois ícones com o nome e o ícone sem o nome
     bash .../bl.sh novas.py fuga pt en       a capa da fuga nas duas línguas (salto, casa, natal: as outras)
@@ -26,6 +26,7 @@ import estudio as e
 import grana
 import malhas
 import mapa
+import policia
 import revela
 import tintas
 from bloco import giro
@@ -316,19 +317,10 @@ def plaquinha(centro, alto=3.9, giro_=-3.0, corda=2.6, texto="BETA"):
 # as capas
 # ---------------------------------------------------------------------------------------------------------------------
 
-def tira(q, x, fundo, fase, pele, corpo=(1, 1, 1), boca="grita", bracos=None, vira=6, lado=-1, sirene=0.8, **luz):
-    """Um policial correndo na direção da lente, no chão da coluna x a `fundo` studs."""
-    pernas = {k: v for k, v in bloco.corrida(fase, 12, 0.95).items() if any(j in k for j in ("Hip", "Knee", "Ankle"))}
-    c = bloco.policia({**PEGA, **pernas, **(bracos or {})}, pele=pele, boca=boca, nome=f"Policial{round(x * 100)}")
-    p = tuple(q.chao(x, fundo))
-    c.poe(p, q.encara(p, vira), corpo=corpo)
-    luz_do_boneco(q, c, **{"chave": 260, "contorno": 1400, **luz}, sirene=sirene, lado=lado)
-    return c
-
-
 def fuga(lingua="pt", tam=(1920, 1080)):
     """A principal: a rua molhada do fim de tarde, o ladrão fugindo para a lente com o saco, e a polícia atrás, embaixo do letreiro aceso."""
     olho = (-8.0, 2.0, 2.0)
+    gente = policia.corpos()
     q = Quadro(olho, _mira(olho, 10, 11.0), 54, tam)
     m = rua(q.olho, q.mira, q.campo, tam, lingua, {"sem": (*mapa.SO_NOME, "Plaquinha", "Tenis"), "move": (-6, -13.6, 0)}, sem=("LetreiroPastelaria",),
             sol=0.50)
@@ -346,10 +338,12 @@ def fuga(lingua="pt", tam=(1920, 1080)):
                        (q.chao(0.505, 10, 0.75), (-52, 20, 12), 0.9, 0.35, 1.0, 5), (q.chao(0.33, 9.6, 0.85), (-58, -30, -8), 0.9, 0.35, 1.0, 6),
                        (q.chao(0.455, 14, 1.0), (-40, 60, 20), 0.9, 0.35, 1.0, 7)])  # as três últimas ainda estão caindo, no rastro dele
     luz_do_boneco(q, a, 380, 3200, 1.4, lado=-1, junto=voa)
-    solto = {"LeftShoulder": (-30, 0, -12), "LeftElbow": (80, 0, 0)}
-    tira(q, 0.150, 14, 0.6, "FFD6B4", (1.2, 0.98, 1.22), chave=170, bracos=solto)
-    tira(q, 0.395, 17.5, 2.6, "8C5C3C", (0.86, 1.1, 0.9), bracos=solto)
-    tira(q, 0.292, 24, 4.0, "EAB892", boca="serio", bracos={**solto, "RightShoulder": (60, 0, 12), "RightElbow": (80, 0, 0)})
+    for nome, chave in (("Coxinha", 170), ("Bigode", 320), ("Lurdinha", 200)):
+        c = policia.corre(q, gente[nome], **policia.FUGA[nome])
+        luz_do_boneco(q, c, chave, 1400, 0.8, lado=-1)
+        # mais vermelho na beirada, que a farda azul engole o da sirene; menos na mão esquerda, para a coxinha ficar dourada
+        p, quem = c.ponto("Head", (0, -0.6, 0)), [o for o in c.objs if " HandL" not in o.name]
+        mapa.painel(tuple(p - q.r * 3.6 + Vector((0, 1.6, 0)) + q.f * 3), tuple(p), 4600, VERMELHO, 1.2, so=quem)
     viatura(q.chao(0.04, 27), -98)
     viatura(q.chao(0.51, 33), -84)
     plaquinha((35.0, 10.2, 11.3))
@@ -749,6 +743,8 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     todas = ("icone", "fuga", "entrada", "salto", "casa", "natal")
     quais, linguas = [a_ for a_ in args if a_ in todas] or todas, [a_ for a_ in args if a_ in ("pt", "en")] or ("pt", "en")
+    if "fuga" in quais:
+        policia.corpos()  # antes da primeira cena: quem prepara as malhas cheias do mapa muda as formas do lowpoly
     for q_ in quais:
         if q_ == "entrada":
             for l_, t_ in ((l_, t_) for l_ in linguas for t_ in ("normal", "neve")):

@@ -92,7 +92,7 @@ Segunda opção: **Simulação > Tycoon**, pela base e pela farm. O Roblox só d
 | Ícone (512 x 512) | `novas/icone_pt.png` | o ladrão de corpo de blocos com o saco de dinheiro, o letreiro da avenida e a luz da polícia atrás |
 | Ícone em inglês | `novas/icone_en.png` | o mesmo com ROB THE AVENUE |
 | Página, 1ª (até 6 de janeiro) | `novas/capa_natal_pt.png` | a praça com neve, a árvore acesa e o ladrão com o saco de presentes |
-| Página, 2ª (a 1ª depois de 6 de janeiro) | `novas/capa_fuga_pt.png` | a fuga: o ladrão corre na frente do letreiro, três policiais e a viatura atrás |
+| Página, 2ª (a 1ª depois de 6 de janeiro) | `novas/capa_fuga_pt.png` | a fuga: o ladrão corre na frente do letreiro, e atrás vêm o Sargento Coxinha, o Tenente Vassoura, a Dona Lurdinha e as viaturas |
 | Página, 3ª | `novas/capa_salto_pt.png` | o assalto: ele salta para fora da joalheria com o diamante |
 | Página, 4ª | `novas/capa_casa_pt.png` | a casa: ele em cima do dinheiro, com a máquina jogando notas |
 | As mesmas em inglês | `novas/capa_*_en.png` | com ROB THE AVENUE |
