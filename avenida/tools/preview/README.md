@@ -107,6 +107,16 @@ node avenida/tools/preview/render.mjs /tmp/m.json /tmp/dia --clock=14 zona1 nobr
 node avenida/tools/preview/render.mjs /tmp/m.json /tmp/noite --clock=23 zona1 nobre aereo
 ```
 
+### O que cada gráfico desenha
+
+`--grafico=normal`, `leve` ou `maisleve` tira a foto só com o que o celular desenha dali: o jogo normal (sem o miúdo de longe), os
+gráficos leves dos Ajustes (300 studs) e o segundo degrau do automático (200). É a mesma regra do jogo (`Shared/CullRules` e
+`StarterPlayerScripts/ModelCull`), com a loja inteira sumindo junto da fachada. Sem a opção, o mapa inteiro aparece.
+
+```sh
+node avenida/tools/preview/render.mjs /tmp/m.json /tmp/leve --grafico=leve zona1 nobre
+```
+
 ### Céu de desenho (Task 29)
 
 O fundo da prévia é o céu de verdade do jogo: as 6 faces de `avenida/art/ceu` (`make.py`; o render serve a pasta em `/ceu/`), em três

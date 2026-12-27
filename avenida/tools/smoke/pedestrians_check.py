@@ -620,6 +620,41 @@ end
 fakePlayer:SetAttribute("LowGfx", false)
 task.wait(1.2)
 out.highCount = #Workspace.Pedestrians:GetChildren()
+-- ligados pelo próprio jogo (LowGfxAuto): quem sobra sai do fim da lista, e só quando ninguém está vendo; e o segundo degrau
+do
+	local r = { low = P.LowGfx, more = P.LowMore }
+	out.auto = r
+	local function last()
+		local n, who = 0, nil
+		B.Each(function(k, _, _, _, model)
+			if k > n then
+				n, who = k, model
+			end
+		end)
+		return n, who
+	end
+	local eyeAt = camera.CFrame.Position
+	local _, tail = last()
+	r.before = last()
+	fakePlayer:SetAttribute("LowGfxAuto", true)
+	fakePlayer:SetAttribute("LowGfx", true)
+	for _ = 1, 15 do -- olhando para o último da lista
+		camera.CFrame = CFrame.lookAt(eyeAt, tail:GetPivot().Position)
+		task.wait(0.1)
+	end
+	r.watched, r.tail = last(), tail.Parent ~= nil
+	camera.CFrame = CFrame.new(eyeAt) * CFrame.Angles(math.rad(89), 0, 0) -- olhando para o céu
+	task.wait(1.5)
+	r.away = last()
+	fakePlayer:SetAttribute("LowGfxMore", true)
+	task.wait(1.5)
+	r.moreNow = last()
+	for _, name in { "LowGfx", "LowGfxMore", "LowGfxAuto" } do
+		fakePlayer:SetAttribute(name, nil)
+	end
+	task.wait(1.2)
+	r.back = last()
+end
 
 for _, f in { Workspace:FindFirstChild("Pedestrians"), ReplicatedStorage:FindFirstChild("PedestrianBodies"), store } do
 	f:Destroy()
@@ -704,6 +739,11 @@ def check(out):
     row(ran and all(f["speed"] > out["fleeSpeed"] * 0.7 or f["atEnd"] for f in ran), "menos movimento: no alarme corre direto (" + ", ".join(f"{f['speed']:.1f}" + (" na ponta" if f["atEnd"] else "") for f in ran) + ")")
     row(out["lowCount"] == out["lowGfx"] and out["highCount"] == out["perPlayer"],
         f"gráficos baixos: {out['lowCount']} bonecos (LowGfx {out['lowGfx']}); de volta: {out['highCount']}")
+    a = out.get("auto") or {}
+    row(a.get("before") == out["perPlayer"] == a.get("watched") and a.get("tail") is True and a.get("away") == a.get("low") and a.get("moreNow") == a.get("more")
+        and a.get("back") == out["perPlayer"],
+        f"ligados pelo jogo: ninguém some à vista ({a.get('watched')} de {a.get('before')}); sem ninguém olhando ficam {a.get('away')}, no segundo degrau "
+        f"{a.get('moreNow')}, e desligado voltam {a.get('back')}")
     z4 = [z for z in out["zone4"] if z["cam"] < out["range"] - 20]
     row(len(z4) >= 1 and all(z["near"] and z["laneD"] < 0.05 for z in z4),
         f"câmera na zona 4: os {len(z4)} de perto nas pistas de Near(4) (zonas {sorted({z['zone'] for z in z4})})")

@@ -474,6 +474,34 @@ for _, gm in (Workspace:FindFirstChild("WorldLife") or Instance.new("Folder")):G
 	if gm.Name == "Gaivota" then out.lowGulls += 1 end
 end
 
+-- ligados pelo próprio jogo (LowGfxAuto): a gaivota que sobra só sai quando ninguém está vendo
+do
+	local r = {}
+	out.auto = r
+	local function gulls()
+		local n = 0
+		for _, gm in (Workspace:FindFirstChild("WorldLife") or Instance.new("Folder")):GetChildren() do
+			n += if gm.Name == "Gaivota" then 1 else 0
+		end
+		return n
+	end
+	fakePlayer:SetAttribute("LowGfx", false)
+	camera.CFrame = CFrame.lookAt(O + Vector3.new(0, 30, 120), O + Vector3.new(0, 30, 0))
+	task.wait(0.4)
+	r.before = gulls()
+	fakePlayer:SetAttribute("LowGfxAuto", true)
+	fakePlayer:SetAttribute("LowGfx", true)
+	task.wait(1)
+	r.watched = gulls()
+	camera.CFrame = CFrame.lookAt(O + Vector3.new(0, 30, 120), O + Vector3.new(0, 30, 400)) -- de costas para elas
+	task.wait(0.4)
+	r.away = gulls()
+	fakePlayer:SetAttribute("LowGfx", false)
+	task.wait(0.4)
+	r.back = gulls()
+	fakePlayer:SetAttribute("LowGfxAuto", nil)
+end
+
 task.wait(0.2)
 logConn:Disconnect()
 root:Destroy()
@@ -550,6 +578,9 @@ def check(out):
         f"máquina: a Nota sai pelo eixo dela de {s['notaMin']:.2f} até {s['notaMax']:.2f} studs (Slide 0,8), com os brilhos")
     row(out["farJets"] == 0 and out["farGulls"] == 0, f"longe da câmera: jatos desligados e gaivotas fora ({out['farJets']}, {out['farGulls']})")
     row(out["lowJets"] == 1 and out["lowGulls"] == 2, f"gráficos baixos: metade dos jatos ({out['lowJets']} de 2) e das gaivotas ({out['lowGulls']} de 3)")
+    a = out.get("auto") or {}
+    row([a.get(k) for k in ("before", "watched", "away", "back")] == [3, 3, 2, 3],
+        f"ligados pelo jogo: nenhuma gaivota some à vista ({a.get('watched')} de {a.get('before')}); de costas ficam {a.get('away')}; de volta: {a.get('back')}")
     row(not out["logs"], "nenhum erro nem aviso no LogService" + ("" if not out["logs"] else ": " + " | ".join(out["logs"][:3])))
     return failures
 

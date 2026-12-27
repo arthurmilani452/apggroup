@@ -445,10 +445,8 @@ local function refresh()
 			ped.walker = w
 		end
 	end
-	for k = #peds, n + 1, -1 do -- mudou de zona: quem ficou na de trás não está mais à vista
-		if not set[peds[k].walker.Lane] then
-			dropPed(table.remove(peds, k) :: Ped)
-		end
+	while #peds > n and not set[peds[#peds].walker.Lane] do -- mudou de zona: quem ficou na de trás não está mais à vista (sempre do fim da lista)
+		dropPed(table.remove(peds) :: Ped)
 	end
 	zone, nearSet = z, set
 end

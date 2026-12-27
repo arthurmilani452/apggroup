@@ -109,7 +109,7 @@ PLACE = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
 REMOTES = {
     "State": "RemoteEvent", "Buy": "RemoteFunction", "Attack": "RemoteEvent", "Effect": "UnreliableRemoteEvent",
     "Event": "RemoteEvent", "Notify": "RemoteEvent", "Alarm": "RemoteEvent", "TitleDone": "RemoteEvent",
-    "SendFeedback": "RemoteFunction", "HeistKey": "RemoteEvent",
+    "SendFeedback": "RemoteFunction", "HeistKey": "RemoteEvent", "Gfx": "RemoteEvent",
 }
 # chaves do StateSnapshot (plano) que o Economy.Snapshot tem de mandar
 SNAPSHOT_KEYS = (

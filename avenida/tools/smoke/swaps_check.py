@@ -38,7 +38,9 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
      (a casca a WallModelAlpha) fica com LocalTransparencyModifier 1, colidindo e com a mesma Transparency; o modelo de L chega
      atrasado (LoadAsset lento) com L longe: o Swaps troca e o ModelCull tira o clone do mapa; a câmera pula para perto de K e
      L: na hora K e L voltam (o mesmo clone) e A e H saem, e F (com Pivot_, peça que se mexe) nunca sai; LowGfx desligado:
-     tudo volta (o mesmo clone de antes em A) e a parede de H fica com LocalTransparencyModifier 0;
+     tudo volta (o mesmo clone de antes em A) e a parede de H fica com LocalTransparencyModifier 0. E a loja de teste (Fachada, uma
+     parede com letreiro e um item que gira, em Workspace.SmallShops, a 600 studs) some e volta inteira com a fachada dela: a parede e o
+     item apagados só na tela, no mesmo lugar, o letreiro com o MaxDistance curto, o atributo Folded; na volta, tudo como estava;
  12. nenhum erro nem aviso no LogService.
 A chave da API não aparece aqui: o proxy de rede põe o cabeçalho (veja luau_exec.py). Nunca imprima cabeçalhos.
 """
@@ -210,6 +212,17 @@ onlyBlock.Parent = H.Wall
 -- gráficos baixos (item 11): K longe, com o modelo pronto; L longe, com o modelo atrasado
 local K = newAnchor("K", "TesteSwap", nil, CFrame.new(610, 0, 20))
 local Lt = newAnchor("L", "TesteCullTarde", nil, CFrame.new(610, 0, 60))
+-- a loja de teste, longe: a fachada, a parede com um letreiro e o item que gira
+local shop = Instance.new("Model")
+shop.Name = "TesteLoja"
+newAnchor("Fachada", "TesteSwap", nil, CFrame.new(610, 0, 90)).Parent = shop
+newPart(shop, "Parede", Vector3.new(6, 4, 1), CFrame.new(610, 2, 95))
+Instance.new("SurfaceGui").Parent = shop.Parede
+local gem = newAnchor("Item", "TesteGiro", nil, CFrame.new(606, 0, 94))
+gem:SetAttribute("Pivot_Roda", Vector3.new(0, 3, 0))
+gem:SetAttribute("Axis_Roda", Vector3.new(0, 0, 1))
+gem.Parent = shop
+shop.Parent = Workspace:WaitForChild("SmallShops")
 
 local Swaps = require(GameFolder.Swaps)
 local t0 = os.clock()
@@ -372,6 +385,17 @@ do
 		return anchor:FindFirstChild("Model3D")
 	end
 	local before = { A = has(A), F = has(F), H = has(H), K = has(K) }
+	local letters = shop.Parede:FindFirstChildOfClass("SurfaceGui")
+	local far = letters.MaxDistance
+	local function shopNow()
+		local jewel = has(gem)
+		local piece = jewel and jewel:FindFirstChildWhichIsA("BasePart", true)
+		return {
+			front = has(shop.Fachada) ~= nil, wall = shop.Parede.LocalTransparencyModifier, item = piece and piece.LocalTransparencyModifier or -1,
+			gui = letters.MaxDistance, folded = shop:GetAttribute("Folded") == true, collide = shop.Parede.CanCollide and shop.Parede.Transparency == 0,
+		}
+	end
+	r.guiFar, r.shopBefore = far, shopNow()
 	r.ready = before.A ~= nil and before.F ~= nil and before.H ~= nil and before.K ~= nil
 	local details = require(ReplicatedStorage.Shared.Config).Details
 	local tiny = details.Size
@@ -386,6 +410,7 @@ do
 	r.farHidden = has(K) == nil and before.K ~= nil and before.K.Parent == nil
 	r.farHitbox = K:FindFirstChild("Hitbox") ~= nil and K.Hitbox.CanCollide and K.Hitbox.Parent == K
 	r.farSwapped = K:GetAttribute("Swapped") == true
+	r.shopFar = shopNow()
 	local wall = H:FindFirstChild("Wall")
 	r.shellLtm = wall and wall.LocalTransparencyModifier or -1
 	r.shellCollide = wall ~= nil and wall.CanCollide
@@ -399,6 +424,7 @@ do
 	-- a câmera pula para perto de K e L: na hora (a volta toda num quadro)
 	_G.CullTestCamera = { CFrame = CFrame.new(610, 5, 40) }
 	task.wait(0.3)
+	r.shopBack = shopNow()
 	r.jump = { K = has(K) == before.K, L = has(Lt) ~= nil, A = has(A) == nil, H = has(H) == nil, F = has(F) == before.F }
 	-- desligado: tudo volta
 	fakePlayer:SetAttribute("LowGfx", false)
@@ -426,6 +452,7 @@ out.a.childModels = aModels
 task.wait(0.5)
 logConn:Disconnect()
 root:Destroy()
+shop:Destroy()
 models:Destroy()
 return HttpService:JSONEncode(out)
 """,
@@ -528,6 +555,11 @@ def check(out):
     jump = cull.get("jump") or {}
     row(all(jump.get(k) for k in ("K", "L", "A", "H", "F")),
         f"gráficos baixos: a câmera pula para K e L: K e L voltam (o mesmo clone), A e H saem, F (peça que se mexe) fica ({jump})")
+    was, away, home = (cull.get(k) or {} for k in ("shopBefore", "shopFar", "shopBack"))
+    row(was.get("front") and was.get("wall") == 0 and was.get("item") == 0 and away.get("front") is False and away.get("wall") == 1 and away.get("item") == 1
+        and 0 < away.get("gui", 0) < 1 and away.get("folded") is True and away.get("collide") is True,
+        f"gráficos baixos: longe, a fachada leva a loja inteira, só na tela, e a parede continua colidindo ({away})")
+    row(home == was and home.get("gui") == cull.get("guiFar"), f"gráficos baixos: perto de novo, a loja volta exatamente como era ({home})")
     off = cull.get("off") or {}
     row(all(off.get(k) for k in ("A", "H", "K", "L", "F")) and cull.get("shellLtmOff") == 0,
         f"gráficos baixos desligado: tudo volta, com o mesmo clone, e a casca de H aparece de novo ({off}, "

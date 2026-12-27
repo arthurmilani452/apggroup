@@ -192,8 +192,8 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 - Faça: com outro jogador invadindo a sua porta, olhe a tela do dono.
 - Deve: faixa vermelha pulsando "Fulano está invadindo sua casa!" no topo (os avisos descem para baixo dela, sem cobrir), seta vermelha até a porta, soco de FOV (+8 por 0,25 s) e tremida pequena, sem perder o controle nem mudar a câmera. Some quando a invasão acaba e sozinha em 60 s.
 
-**27. Gráficos baixos**
-- Faça: toque em Ajustes (ao lado do botão Base) e ligue "Gráficos baixos".
+**27. Gráficos leves** (antes, "Gráficos baixos")
+- Faça: toque em Ajustes (ao lado do botão Base) e ligue "Gráficos leves".
 - Deve: ligado, não aparecem partículas nem luzes de efeito, o Bloom e o SunRays saem e os contornos caem para 8; sons, estrelas, balões, anel e avisos continuam. Desligar volta tudo.
 - "Menos movimento" (a terceira linha): ligado, os painéis e os botões param de balançar, tremer e crescer; sons, cores e números continuam. Quem já pede menos movimento no aparelho começa com ele ligado.
 
@@ -804,6 +804,11 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Faça: com um malote nas costas, entre numa loja com um policial atrás de você e derrube-o lá dentro, no fundo ou atrás do balcão. Depois espere do lado de fora, olhando a porta. Faça o mesmo numa loja pequena, e também saindo da vista dele sem derrubar.
 - Deve: ele fica sentado, tonto, levanta, dá a volta nos móveis, abre a porta por dentro e sai andando para a calçada. Ninguém some nem aparece de volta na rua do nada, e ninguém fica indo e vindo na porta.
 - Se falhar: diga em que loja foi e em que canto ele ficou parado, ou mande um vídeo curto.
+
+**128. Os gráficos leves que ligam sozinhos**
+- Faça: num celular que engasga, jogue uns 30 segundos seguidos na rua, sem abrir painel. Depois saia do jogo e entre de novo duas vezes. Num celular bom, jogue do mesmo jeito.
+- Deve: no celular fraco, depois de uns 10 segundos de engasgo aparece uma vez, no canto, "Gráficos leves ligados. Muda nos Ajustes.", a chave dos Ajustes fica ligada e o jogo solta. O que está longe sai aos poucos, de longe para perto, e ninguém some na sua frente. Na terceira entrada ele já começa leve, sem aviso. Desligar nos Ajustes vale para sempre naquele aparelho. No celular bom, nada aparece e nada muda.
+- Se falhar: diga o modelo do celular, em que lugar do mapa estava e se o aviso apareceu.
 
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:

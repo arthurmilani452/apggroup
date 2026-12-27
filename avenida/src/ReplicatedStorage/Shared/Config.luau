@@ -3980,7 +3980,7 @@ Config.FX.Race = {
 -- Pedestres nas calçadas (Task 34, spec A.5): gente andando nas calçadas e na praça, só na tela de cada jogador
 -- (StarterPlayerScripts/Pedestrians; as contas no Shared/WalkPlan; as pistas são as peças Lane da pasta Map.Walkways). Puro
 -- enfeite: sem colisão, toque nem consulta; não mexem no jogo, nos seguranças nem na polícia. PerPlayer pedestres por jogador
--- (LowGfx com "gráficos baixos") nas pistas da zona dele, das vizinhas e da praça, com Outfits roupas; andam de Speed[1] a
+-- (LowGfx com "gráficos leves", LowMore no segundo degrau deles) nas pistas da zona dele, das vizinhas e da praça, com Outfits roupas; andam de Speed[1] a
 -- Speed[2] studs/s, param de Pause[1] a Pause[2] s na ponta da pista e, com o alarme de uma loja (Remotes.Effect "Siren") a
 -- até FleeRadius studs (da porta da frente da loja), correm para longe a FleeSpeed studs/s por FleeTime s.
 Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, LowMore = 3, Outfits = 12, Speed = { 4, 6.5 }, Pause = { 2.4, 5 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }

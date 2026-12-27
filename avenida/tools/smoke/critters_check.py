@@ -175,7 +175,7 @@ local CR = require(Shared.CritterRules)
 local WalkPlan = require(Shared.WalkPlan)
 local C = Config.Critters
 local P, K, PET = C.Pigeons, C.Crabs, C.Pets
-out.perFlock, out.perArea, out.retry, out.petSide = P.PerFlock, K.PerArea, C.Retry, PET.Side
+out.perFlock, out.perArea, out.retry, out.petSide, out.range = P.PerFlock, K.PerArea, C.Retry, PET.Side, C.Range
 
 local function areasOf(name)
 	local list = {}
@@ -503,6 +503,43 @@ out.lowPigeons = shown("Pombo")
 fakePlayer:SetAttribute("LowGfx", false)
 task.wait(0.5)
 out.backPigeons = shown("Pombo")
+do -- ligados pelo próprio jogo (LowGfxAuto): quem sobra só sai quando ninguém está vendo
+	local r = {}
+	out.auto = r
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, 45, 1), Vector3.zero)
+	task.wait(0.5)
+	local eye, seen = camera.CFrame, {}
+	r.gone, r.goneFar = 0, {}
+	local rest = {}
+	for m, item in snap() do -- os que dá para ver: no quadro e a menos de Range (o bando de mais longe está parado: sai na hora)
+		local d = Vector3.new(item.x, item.bottom, item.z) - eye.Position -- (pela caixa: o BulkMoveTo não leva o pivô do Model junto)
+		if item.kind == "Pombo" then
+			local sight = d.Magnitude < C.Range and d.Unit:Dot(eye.LookVector) > math.cos(math.rad(55))
+			table.insert(if sight then seen else rest, m)
+			rest[m] = d.Magnitude
+		end
+	end
+	r.before, r.inView = shown("Pombo"), #seen
+	fakePlayer:SetAttribute("LowGfxAuto", true)
+	fakePlayer:SetAttribute("LowGfx", true)
+	task.wait(1)
+	for _, m in seen do
+		r.gone += if m.Parent == nil then 1 else 0
+	end
+	for _, m in rest do
+		if typeof(m) == "Instance" and m.Parent == nil then
+			table.insert(r.goneFar, math.floor(rest[m]))
+		end
+	end
+	camera.CFrame = CFrame.new(0, 8, 0) * CFrame.Angles(math.rad(89), 0, 0) -- olhando para o céu
+	task.wait(0.5)
+	r.away = shown("Pombo")
+	fakePlayer:SetAttribute("LowGfx", false)
+	task.wait(0.5)
+	r.back = shown("Pombo")
+	fakePlayer:SetAttribute("LowGfxAuto", nil)
+	camera.CFrame = CFrame.new(0, 8, 0)
+end
 
 -- 7) o Natal: o gorro (de mentira: a barra e a copa) chega com os bichos já na tela
 local Hats = require(Shared.NatalScreenRules).Hats
@@ -636,6 +673,12 @@ def check(out):
     row(sorted(p["id"] for p in out["after"]) == [4], "o dono some (só 7 pedestres): o bicho dele some junto")
     row(out["lowPigeons"] == out["allPigeons"] // 2 and out["backPigeons"] == out["allPigeons"],
         f"gráficos baixos: {out['lowPigeons']} de {out['allPigeons']} pombos; de volta: {out['backPigeons']}")
+    a = out.get("auto") or {}
+    gone = a.get("goneFar") or []
+    row(a.get("inView", 0) >= 6 and a.get("gone") == 0 and all(d > out["range"] for d in gone) and a.get("before") == a.get("back") == out["allPigeons"]
+        and a.get("away") == out["lowPigeons"],
+        f"ligados pelo jogo: dos {a.get('inView')} pombos à vista somem {a.get('gone')} (na hora, só os de longe: {gone} studs); sem ninguém olhando ficam "
+        f"{a.get('away')} de {a.get('before')}; de volta: {a.get('back')}")
     hats = out["hats"]
     row(out["hatsWaiting"]["Pombo"]["on"] == 0, "o evento ligado e o GorroNatal ainda não chegou: sem gorro, e nada quebra")
     row(all(h["n"] >= 1 and h["on"] == h["n"] and h["pivots"] == 0 and h["solid"] == 0 for h in hats.values()) and len(hats) == 4,
