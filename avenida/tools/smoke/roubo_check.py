@@ -26,7 +26,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "PromptFilter", "PromptUI", "Wayfinder",
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "ClipCook", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "PromptFilter", "PromptUI", "Wayfinder",
            "RobCase", "ShineFX", "RobStage", "RobberyScene", "RobberyFX", "VaultLock")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 

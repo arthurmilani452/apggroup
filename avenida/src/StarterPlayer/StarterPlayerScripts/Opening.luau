@@ -5,7 +5,10 @@
 	joalheria com o saco, foge, a casca de banana roda uma viatura, o helicóptero caça, ele some no bueiro, sai na frente da própria base,
 	comemora, e a câmera dá a volta até virar a do jogo. É sempre no mesmo fim de tarde; a hora de verdade volta aos poucos depois do fim.
 	Só na tela deste jogador: nada vai ao servidor por aqui e nada muda no save. Os atores são cópias (o avatar de quem joga, com a máscara de
-	ladrão, e os policiais do mapa) guardadas numa pasta própria; o mapa é o de verdade, só com a porta da joalheria aberta enquanto dura.
+	ladrão, e os policiais) guardadas numa pasta própria; o mapa é o de verdade, só com a porta da joalheria aberta enquanto dura.
+	Os policiais são três pessoas diferentes (Config.Opening.Crew), dos corpos que o servidor deixa prontos (ReplicatedStorage.PoliceBodies) ou, sem eles, dos que
+	estão na rua: cada um com a cara de bravo, piscando, e com a corrida dele (Shared/PoliceClips; as contas passam na frente da fila do ClipCook, antes da cena).
+	O boneco que não é do Blender corre com a animação do Roblox; sem policial nenhum, um corpo de rua de farda azul e quepe faz o papel.
 	  Opening.Dusk(ligado, segundos?)        o fim de tarde da cena e do título: segura a hora e as luzes acesas; desligado, as duas voltam ao
 	                                         jogo, na hora ou em tantos segundos
 	  local scene = Opening.Prepare(prazo, lente?)  monta tudo (espera até `prazo` s); nil = não deu, e o título segue sem ela. lente = a do jogo
@@ -39,9 +42,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
+local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
+local Crew = require(Shared:WaitForChild("Crew"))
+local PoliceClips = require(Shared:WaitForChild("PoliceClips"))
 local Rules = require(Shared:WaitForChild("OpeningRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local ClipCook = require(script.Parent:WaitForChild("ClipCook"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local NightLights = require(script.Parent:WaitForChild("NightLights"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -58,11 +65,15 @@ local RED, BLUE = Color3.fromRGB(255, 40, 40), Color3.fromRGB(40, 90, 255)
 local CLOUD, SPARK, LIGHT = Color3.fromRGB(242, 239, 234), Color3.fromRGB(255, 194, 70), Color3.fromRGB(255, 243, 200)
 local STRIP = { "LuaSourceContainer", "Sound", "BillboardGui", "Highlight", "Tool", "ProximityPrompt", "ParticleEmitter", "Trail", "ForceField" }
 
+-- a corrida de um policial do Blender: o clipe, o segundo dele (o BodyAnim lê a cada passo), as passadas por stud, se as contas estavam prontas no corte e o que para
+type Own = { run: string, walk: { at: number, walks: boolean }, per: number, on: boolean, halt: (() -> ())? }
 type Actor = {
 	model: Model, root: BasePart, head: BasePart, torso: BasePart, lift: number,
 	run: AnimationTrack?, idle: AnimationTrack?, playing: AnimationTrack?,
 	clips: { [number]: boolean }, stops: { () -> () },
+	own: Own?, eyes: { [BasePart]: Vector3 }, shut: boolean, -- os olhos e o tamanho deles abertos; se está piscando agora
 }
+type Cop = { model: Model, person: any? }
 -- um modelo da cena: as peças do giroflex (e a luz de cada uma) e as que giram (a hélice), já no lugar delas em volta do eixo
 type Prop = {
 	model: Model,
@@ -131,8 +142,37 @@ local function track(animator: Animator, id: string): AnimationTrack?
 	return nil
 end
 
--- um modelo vira ator (ou nil, se faltar parte do corpo)
-local function actorOf(model: Model, parent: Instance): Actor?
+-- o rosto de quem persegue: bravo, de olho aberto e sem gritar, esteja como estiver o boneco copiado (piscando, assustado, de sobrancelha calma). Devolve os olhos
+local function grim(model: Model, person: any): { [BasePart]: Vector3 }
+	local eyes = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local tall = tonumber(d:GetAttribute("Tall")) -- a altura de sempre da peça: a tela a guarda antes de mexer (Pedestrians)
+			if tall then
+				d.Size = Vector3.new(d.Size.X, tall, d.Size.Z)
+			end
+			if d.Parent and d.Parent.Name == "Wear" then
+				d.Transparency = Rules.Face(person, d.Name) or d.Transparency
+			end
+			if d.Name == "HeadOlho" or d.Name == "HeadPupila" or d.Name == "Olho" or d.Name == "Pupila" then
+				eyes[d] = d.Size
+			end
+		end
+	end
+	return eyes
+end
+
+-- a corrida que é só dele, ou nil (quem não é do Blender)
+local function ownRun(person: any): Own?
+	local name = PoliceClips.Name(person.Id, "Run")
+	if not BodyClips.Get(name) then
+		return nil
+	end
+	return { run = name, walk = { at = 1, walks = true }, per = PoliceClips.Rate(person, "Run", 20) / 20, on = false }
+end
+
+-- um modelo vira ator (ou nil, se faltar parte do corpo). person = a ficha de quem é, para o policial
+local function actorOf(model: Model, parent: Instance, person: any?): Actor?
 	local root, head = model:FindFirstChild("HumanoidRootPart"), model:FindFirstChild("Head")
 	local torso = model:FindFirstChild("UpperTorso")
 	if not (root and root:IsA("BasePart") and head and head:IsA("BasePart") and torso and torso:IsA("BasePart")) then
@@ -156,7 +196,10 @@ local function actorOf(model: Model, parent: Instance): Actor?
 		end
 	end
 	root.CFrame = AWAY
-	local actor: Actor = { model = model, root = root, head = head, torso = torso, lift = hip + root.Size.Y / 2, clips = {}, stops = {} }
+	local actor: Actor = {
+		model = model, root = root, head = head, torso = torso, lift = hip + root.Size.Y / 2, clips = {}, stops = {},
+		own = if person then ownRun(person) else nil, eyes = if person then grim(model, person) else {}, shut = false,
+	}
 	local animator = holder and (holder:FindFirstChildOfClass("Animator") or UI.create("Animator", { Parent = holder }))
 	if animator then
 		actor.run, actor.idle = track(animator, Config.Animations.Guard.Run), track(animator, Config.Animations.Guard.Idle)
@@ -197,21 +240,33 @@ local function prop(name: string): Model?
 	return model
 end
 
--- um corpo de rua do servidor (PedestrianBodies) de tamanho normal, sem a tralha da pessoa (a pasta Wear): a reserva dos dois papéis
-local function streetBody(): Model?
+-- um corpo de rua do servidor (PedestrianBodies) para fazer um papel, e a ficha de quem é: o de tamanho mais perto do normal entre os que ainda não estão na cena
+-- (`taken`). Vai sem a tralha da pessoa: da pasta Wear só fica o que é do rosto (os olhos e a boca de quem tem Eyes na ficha são dela)
+local function streetBody(taken: { [Instance]: boolean }): (Model?, any)
 	local list = ReplicatedStorage:FindFirstChild("PedestrianBodies")
+	local best: Model?, who: any, least = nil, nil, math.huge
 	for _, body in if list then list:GetChildren() else {} do
 		local look = Config.PedestrianLook.People[tonumber(body:GetAttribute("Outfit")) or 0]
-		if body:IsA("Model") and look and look.Scale[1] == 1 and look.Scale[2] == 1 then
-			local copy = body:Clone()
-			local things = copy:FindFirstChild("Wear")
-			if things then
-				things:Destroy()
-			end
-			return copy
+		local far = if look then math.abs(look.Scale[1] - 1) + math.abs(look.Scale[2] - 1) else math.huge
+		if taken[body] then
+			far += 10 -- só se repete quando não há mais ninguém
+		end
+		if body:IsA("Model") and far < least then
+			best, who, least = body, look, far
 		end
 	end
-	return nil
+	if not best then
+		return nil, nil
+	end
+	taken[best] = true
+	local copy = best:Clone()
+	local things = copy:FindFirstChild("Wear")
+	for _, d in if things then things:GetChildren() else {} do
+		if not Rules.Keeps(who, d.Name) then
+			d:Destroy()
+		end
+	end
+	return copy, who
 end
 
 -- o avatar de quem joga, no tamanho normal do Roblox e sem o que taparia a máscara e o saco
@@ -225,37 +280,55 @@ local function avatar(): Model?
 	return if ok and typeof(model) == "Instance" and model:IsA("Model") then model else nil
 end
 
--- a máscara de ladrão: a faixa preta com os olhos brancos
+-- a máscara de ladrão: a faixa preta com os olhos brancos. No corpo de rua (a reserva), que tem a cabeça redonda e os olhos de verdade, ela é um anel que passa por
+-- trás dos olhos dele
 local function mask(actor: Actor)
 	local H = actor.head.Size
 	local group = Instance.new("Model")
 	local function bit(size: Vector3, at: Vector3, color: Color3)
 		piece(group, "Mascara", size, color).CFrame = CFrame.new(at)
 	end
-	bit(Vector3.new(H.X * 1.03, H.Y * 0.32, H.Z * 1.03), Vector3.zero, INK)
-	for _, side in { -1, 1 } do
-		bit(Vector3.new(H.X * 0.23, H.Y * 0.2, 0.05), Vector3.new(side * H.X * 0.2, 0, -H.Z * 0.525), WHITE)
-		bit(Vector3.new(H.X * 0.1, H.Y * 0.13, 0.05), Vector3.new(side * H.X * 0.18, -H.Y * 0.01, -H.Z * 0.55), INK)
+	if actor.model:FindFirstChild("Olho") or actor.model:FindFirstChild("HeadOlho", true) then
+		piece(group, "Mascara", Vector3.new(H.Y * 0.32, H.X * 0.92, H.X * 0.92), INK, nil, Enum.PartType.Cylinder).CFrame = CFrame.new(0, 0, H.Z * 0.04) * DISC
+	else
+		bit(Vector3.new(H.X * 1.03, H.Y * 0.32, H.Z * 1.03), Vector3.zero, INK)
+		for _, side in { -1, 1 } do
+			bit(Vector3.new(H.X * 0.23, H.Y * 0.2, 0.05), Vector3.new(side * H.X * 0.2, 0, -H.Z * 0.525), WHITE)
+			bit(Vector3.new(H.X * 0.1, H.Y * 0.13, 0.05), Vector3.new(side * H.X * 0.18, -H.Y * 0.01, -H.Z * 0.55), INK)
+		end
 	end
 	group.WorldPivot = CFrame.identity
 	group.Name, group.Parent = "Mascara", actor.model
 	wear(group, actor.head, CFrame.new(0, H.Y * 0.1, 0))
 end
 
--- um policial: a cópia de um que está na rua; sem nenhum pronto, um corpo de rua de farda azul e quepe
-local function officers(count: number): { Model }
-	local out = {}
-	local police = Workspace:FindFirstChild("Police")
-	for _, m in if police then police:GetChildren() else {} do
-		if #out < count and m:IsA("Model") and string.sub(m.Name, 1, 8) == "Officer_" and m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("UpperTorso") then
-			local archivable = m.Archivable
-			m.Archivable = true
-			table.insert(out, m:Clone())
-			m.Archivable = archivable
+-- os policiais da cena (Config.Opening.Crew), gente diferente: os corpos que o servidor deixa prontos, que estão limpos; no papel de quem faltar, um dos que estão na
+-- rua agora; e sem mais nenhum, um corpo de rua de farda azul e quepe
+local function officers(count: number, taken: { [Instance]: boolean }): { Cop }
+	local found: { Model }, ids: { any } = {}, {}
+	local ready, street = ReplicatedStorage:FindFirstChild("PoliceBodies"), Workspace:FindFirstChild("Police")
+	for _, m in if ready then ready:GetChildren() else {} do
+		if m:IsA("Model") and m:FindFirstChild("UpperTorso") then
+			table.insert(found, m)
+			table.insert(ids, m:GetAttribute("Person") or false)
 		end
 	end
+	for _, m in if street then street:GetChildren() else {} do
+		if m:IsA("Model") and string.sub(m.Name, 1, 8) == "Officer_" and m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("UpperTorso") then
+			table.insert(found, m)
+			table.insert(ids, m:GetAttribute("Body") or false)
+		end
+	end
+	local out: { Cop } = {}
+	for _, i in Rules.Crew(O.Crew, ids, count) do
+		local m, person = found[i], Crew.Find(Config, ids[i])
+		local archivable = m.Archivable
+		m.Archivable = true
+		table.insert(out, { model = m:Clone(), person = person })
+		m.Archivable = archivable
+	end
 	while #out < count do
-		local body = streetBody()
+		local body, who = streetBody(taken)
 		if not body then
 			break
 		end
@@ -269,9 +342,9 @@ local function officers(count: number): { Model }
 		local head, cap = body:FindFirstChild("Head"), prop("Quepe")
 		if cap and head and head:IsA("BasePart") then
 			cap.Parent = body
-			wear(cap, head, CFrame.new(0, head.Size.Y / 2, 0))
+			wear(cap, head, CFrame.new(0, head.Size.Y * 0.56, head.Size.Z * 0.04)) -- a aba em cima dos olhos, sem os tapar
 		end
-		table.insert(out, body)
+		table.insert(out, { model = body, person = who })
 	end
 	return out
 end
@@ -459,7 +532,41 @@ function Opening.Prepare(budget: number, lens: number?): any?
 	folder.Name = "OpeningScene"
 	folder.Parent = Workspace
 
-	-- o avatar vem do Roblox: espera até o prazo, com folga para o resto
+	-- a corrida de cada policial são contas (PoliceClips): elas passam na frente de tudo na fila (ClipCook) e ficam prontas enquanto o resto baixa
+	local cops = if lowGfx then O.Cops - 1 else O.Cops
+	local runs: { string } = {}
+	local function raw(): any -- o próximo clipe dos policiais que ainda está sem as contas
+		for _, name in runs do
+			local clip = BodyClips.Get(name) :: any
+			if clip and clip.Make then
+				return clip
+			end
+		end
+		return nil
+	end
+	local function hurry(names: { string })
+		runs = names
+		ClipCook.Add(function(): (any, number?)
+			return raw(), -1
+		end)
+	end
+	PoliceClips.Register(BodyClips.Clips, Config.PoliceLook)
+	local real, crew = Config.GuardLook.Crafted, {} -- real = os três têm modelo no Roblox: o servidor os põe em PoliceBodies
+	for i = 1, cops do
+		local person = Crew.Find(Config, O.Crew[i])
+		real = real and person ~= nil and (Config.Models[person.Model] or 0) ~= 0
+		crew[i] = PoliceClips.Name(O.Crew[i], "Run")
+	end
+	if real then
+		hurry(crew)
+	end
+	-- num servidor que acabou de nascer eles ainda podem estar chegando, e na rua não haver polícia que baste
+	local function coming(): boolean
+		local ready, street = ReplicatedStorage:FindFirstChild("PoliceBodies"), Workspace:FindFirstChild("Police")
+		return real and not (ready and ready:GetAttribute("Ready")) and #(if street then street:GetChildren() else {}) < cops
+	end
+
+	-- o avatar vem do Roblox: espera por ele (e pelos policiais) até o prazo, com folga para o resto
 	local body: Model?, answered = nil, false
 	task.spawn(function()
 		local got = avatar()
@@ -471,12 +578,13 @@ function Opening.Prepare(budget: number, lens: number?): any?
 		end
 		body, answered = got, true
 	end)
-	while not answered and os.clock() < deadline - budget * 0.25 do
+	while (not answered or coming()) and os.clock() < deadline - budget * 0.25 do
 		task.wait()
 	end
 	answered = true
 	local actors: { [string]: Actor } = {}
-	local source = body or streetBody()
+	local taken: { [Instance]: boolean } = {} -- os corpos de rua que já fazem um papel
+	local source = body or streetBody(taken)
 	local robber = source and actorOf(source, folder)
 	if not robber then
 		folder:Destroy()
@@ -491,9 +599,15 @@ function Opening.Prepare(budget: number, lens: number?): any?
 		bag.Parent = robber.model
 		wear(bag, robber.torso, CFrame.new(v3(O.Bag.At)))
 	end
-	for i, model in officers(if lowGfx then O.Cops - 1 else O.Cops) do
-		actors["Cop" .. i] = actorOf(model, folder)
+	local names = {}
+	for i, cop in officers(cops, taken) do
+		local actor = actorOf(cop.model, folder, cop.person)
+		actors["Cop" .. i] = actor :: any
+		if actor and actor.own then
+			table.insert(names, actor.own.run)
+		end
 	end
+	hurry(names)
 
 	-- os modelos, um de cada chave
 	local props: { [string]: Prop } = {}
@@ -574,13 +688,13 @@ function Opening.Prepare(budget: number, lens: number?): any?
 		theme = UI.create("Sound", { Name = "OpeningTheme", SoundId = AssetIds.som_entrada_tema, Volume = O.Theme.Volume, Parent = SoundService })
 	end
 
-	-- o que ainda está baixando chega antes da primeira imagem, se der tempo
+	-- o que ainda está baixando (e as contas que faltam) chega antes da primeira imagem, se der tempo
 	local loaded = false
 	task.spawn(function()
 		pcall(ContentProvider.PreloadAsync, ContentProvider, { folder :: Instance, theme :: any })
 		loaded = true
 	end)
-	while not loaded and os.clock() < deadline do
+	while (not loaded or raw()) and os.clock() < deadline do
 		task.wait()
 	end
 
@@ -601,8 +715,9 @@ function Opening.Prepare(budget: number, lens: number?): any?
 	local late: number? = nil -- quanto a troca atrasou, à espera do boneco de verdade (nil = ainda não foi)
 	local revealed, captionOn = false, false
 
-	-- correndo ou parado, na velocidade do passo dele
-	local function pose(actor: Actor, speed: number)
+	-- correndo ou parado, na velocidade do passo dele. A corrida do policial do Blender (at = o segundo do clipe dela) vai por cima da do Roblox: é a de baixo que se vê
+	-- em quem ainda não tem as contas prontas
+	local function pose(actor: Actor, speed: number, at: number)
 		local want = if speed > 1 then actor.run else actor.idle
 		if want ~= actor.playing then
 			if actor.playing then
@@ -618,6 +733,25 @@ function Opening.Prepare(budget: number, lens: number?): any?
 			want.TimePosition = want.Length * 0.25 -- no meio da passada, de pernas abertas
 		elseif want and want == actor.run then
 			want:AdjustSpeed(math.clamp(speed / Config.Animations.Guard.RunRef, 0.8, 1.7))
+		end
+		local own = actor.own
+		if own then
+			own.walk.at = at
+			if speed > 1 and own.on then
+				own.halt = own.halt or BodyAnim.Play(actor.model, own.run, own.walk)
+			elseif own.halt then
+				own.halt()
+				own.halt = nil
+			end
+		end
+	end
+
+	local function blink(actor: Actor, shut: boolean)
+		if shut ~= actor.shut then
+			actor.shut = shut
+			for eye, size in actor.eyes do
+				eye.Size = if shut then Vector3.new(size.X, size.Y * 0.12, size.Z) else size
+			end
 		end
 	end
 
@@ -710,6 +844,9 @@ function Opening.Prepare(budget: number, lens: number?): any?
 			table.clear(actor.stops)
 			table.clear(actor.clips)
 			actor.root.CFrame = AWAY
+			if actor.own then
+				actor.own.on = not (BodyClips.Get(actor.own.run) :: any).Make -- (só troca de corrida no corte: no meio do quadro, seria um pulo)
+			end
 		end
 		for _, made in props do
 			made.model:PivotTo(AWAY)
@@ -787,7 +924,8 @@ function Opening.Prepare(budget: number, lens: number?): any?
 				actor.root.CFrame = if shot.Swap and revealed
 					then AWAY
 					else base * CFrame.new(v3(pos) + Vector3.new(0, actor.lift, 0)) * CFrame.Angles(0, math.rad(yaw), 0)
-				pose(actor, speed)
+				pose(actor, speed, if actor.own then Rules.Beat(shot, look.Who, at, actor.own.per, still) else 0)
+				blink(actor, not still and next(actor.eyes) ~= nil and Rules.Blink(look.Who, at))
 				clips(actor, look.Clips, at)
 			end
 		end
@@ -953,6 +1091,9 @@ function Opening.Prepare(budget: number, lens: number?): any?
 		for _, actor in actors do
 			for _, stop in actor.stops do
 				pcall(stop)
+			end
+			if actor.own and actor.own.halt then
+				pcall(actor.own.halt)
 			end
 		end
 		local eye = Workspace.CurrentCamera

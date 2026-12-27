@@ -6,6 +6,8 @@
 	- Os atendentes dos balcões (Config.ClerkLook e VendorLook; o pedreiro, WorksLook; e o Ladrão Noel, NoelLook, só enquanto o Natal está no ar) também, em
 	  ReplicatedStorage.ClerkBodies, VendorBodies, WorksBodies e NoelBodies (a tela é o Clerks), com o estrado deles (Stand)
 	  dentro do modelo. Eles não têm reserva: sem o modelo do Blender, o balcão fica como era.
+	- Os policiais da cena de abertura (Config.Opening.Crew: três do Config.PoliceLook) também, em ReplicatedStorage.PoliceBodies (a tela é o Opening): a cena é a
+	  primeira coisa que se vê, e num servidor que acabou de nascer ela passa antes de haver polícia na rua. Sem os modelos, a cena copia os da rua.
 	- Um corpo por pessoa de Config.PedestrianLook.People (Config.Pedestrians.Outfits corpos). Com os modelos do Blender em ServerStorage.Models3D (as peças do Body, que
 	  todos dividem, e o Model da pessoa), quem veste e pinta o boneco é o CraftedBody: um R15 de 15 peças com a cara (Olho, Pupila, BocaRiso, Susto...) e, na pasta
 	  Wear, o que é só da pessoa.
@@ -34,7 +36,7 @@ local CraftedBody = require(script.Parent.CraftedBody)
 local PedestrianBodies = {}
 
 local LOOK = Config.PedestrianLook
-local NAMES = { [LOOK] = "Pedestrian", [Config.RivalLook] = "Rival" } :: { [any]: string }
+local NAMES = { [LOOK] = "Pedestrian", [Config.RivalLook] = "Rival", [Config.PoliceLook] = "Cop" } :: { [any]: string }
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- o cilindro do Roblox tem o eixo em X: assim fica em pé
 
 local function rgb(c: { number }): Color3
@@ -209,13 +211,16 @@ local function build(look: any, k: number, deadline: number): Model?
 	return model or (if person.Extras then reserve(look, k, person) else nil)
 end
 
--- os primeiros `want` corpos de uma ficha, na pasta `name` do ReplicatedStorage
-local function publish(name: string, look: any, want: number, deadline: number)
+-- os primeiros `want` corpos de uma ficha (only = só os destes Ids), na pasta `name` do ReplicatedStorage
+local function publish(name: string, look: any, want: number, deadline: number, only: { string }?)
 	local folder = Instance.new("Folder")
 	folder.Name = name
 	folder:SetAttribute("Count", want) -- enquanto monta: todos; no fim, os que montaram
 	local count = 0
 	for k = 1, want do
+		if only and not table.find(only, look.People[k].Id) then
+			continue
+		end
 		local ok, body = pcall(build, look, k, deadline)
 		if ok and body then
 			body.Parent = folder
@@ -236,6 +241,9 @@ local function publish(name: string, look: any, want: number, deadline: number)
 end
 
 function PedestrianBodies.Init()
+	if Config.GuardLook.Crafted then -- numa thread só deles: um modelo atrasado não segura o povo da rua
+		task.spawn(publish, "PoliceBodies", Config.PoliceLook, #Config.PoliceLook.People, os.clock() + LOOK.ModelWait, Config.Opening.Crew)
+	end
 	task.spawn(function()
 		local deadline = os.clock() + LOOK.ModelWait
 		publish("PedestrianBodies", LOOK, Config.Pedestrians.Outfits, deadline)

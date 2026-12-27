@@ -1339,6 +1339,9 @@ function PoliceClips.Register(clips: { [string]: any }, look: any, pause: (() ->
 			return Rig.New(person)
 		end
 		for kind, row in PLAN do
+			if clips[PoliceClips.Name(person.Id, kind)] then
+				continue -- a cena de abertura (Opening) já registrou, e pode ter feito as contas
+			end
 			local fn, times = makerOf(style, kind)
 			local plan: any = table.clone(row)
 			if GAITS[kind] then

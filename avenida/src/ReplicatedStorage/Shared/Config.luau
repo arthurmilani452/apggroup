@@ -2724,7 +2724,7 @@ Config.Opening = {
 				{ Who = "Robber", Path = { { 0, 1162, 0.12, 1 }, { 1.25, 1138, 0.12, -1.2 }, { 2.5, 1114, 0.12, 0.6 } } },
 				{ Who = "Cop1", Path = { { 0, 1174, 0.12, 4.2 }, { 2.5, 1124.5, 0.12, 4.2 } } },
 				{ Who = "Cop2", Path = { { 0, 1177.5, 0.12, -1 }, { 2.5, 1128, 0.12, -1.4 } } },
-				{ Who = "Cop3", Path = { { 0, 1181, 0.12, 2 }, { 2.5, 1132, 0.12, 1.6 } } },
+				{ Who = "Cop3", Path = { { 0, 1178.6, 0.12, 2.9 }, { 2.5, 1129.6, 0.12, 2.5 } } },
 			},
 			Props = {
 				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1197, 0.12, 6.5, 62 }, { 0.7, 1175, 0.12, 12, 58 }, { 1.4, 1154, 0.12, 11.4, 80 }, { 2.5, 1130.5, 0.12, 10.4, 92 } } },
@@ -2814,6 +2814,9 @@ Config.Opening = {
 		},
 	},
 }
+-- quem são os policiais da cena, na ordem dos papéis (Cop1, Cop2, Cop3): Ids do Config.PoliceLook de silhuetas bem diferentes ("gráficos leves": só os primeiros).
+-- O servidor deixa os corpos deles prontos (PedestrianBodies: ReplicatedStorage.PoliceBodies), para a cena não depender de quem está na rua
+Config.Opening.Crew = { "Coxinha", "Lurdinha", "Magrela" }
 
 -- "ASSALTO!" na tela quando o malote vai para a mão (parte D, Task 7): texto grande entra, segura e some; soco de FOV e tremida
 Config.HeistTitle = { Size = 84, Pop = 0.2, Hold = 0.8, Fade = 0.35, Fov = 10, FovTime = 0.12, Shake = 0.7, ShakeTime = 0.4, DisplayOrder = 22, Y = 0.3 }
