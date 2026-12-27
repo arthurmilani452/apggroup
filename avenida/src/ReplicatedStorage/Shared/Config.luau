@@ -1598,13 +1598,14 @@ Config.UI = {
 		},
 	},
 	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
-	-- Painéis (Base e Ferro-Velho): tamanhos em pixels de referência (1280 x 720); no celular deitado o painel usa até MaxHeightFrac da altura
+	-- Painéis: tamanhos em pixels de referência (1280 x 720). A janela usa até MaxHeightFrac da altura e MaxWidthFrac da largura, e desce Low do meio da tela,
+	-- porque o desenho sai por cima da faixa: no celular deitado sobram 8 pontos de tela em cima e embaixo, contando o desenho
 	Panel = {
 		DisplayOrder = 10, -- ScreenGui dos painéis (acima do HUD, que é 0)
 		ToastDisplayOrder = 20, -- avisos ficam acima dos painéis
 		PendingOpenWindow = 5, -- pedido de abrir antes do primeiro State vale por tantos segundos
 		ScrimOpacity = 0.35, -- quanto a tela escurece atrás do painel
-		MaxHeightFrac = 0.96,
+		MaxHeightFrac = 0.91, MaxWidthFrac = 0.96, Low = 7,
 		Pad = 16,
 		Radius = 20,
 		HeaderH = 64,
@@ -1618,7 +1619,7 @@ Config.UI = {
 		Base = {
 			W = 1060, H = 596, TallH = 1370, NarrowW = 800, Gap = 12, RowGap = 18, CardH = 356, CardW = 290, Top = 36, Foot = 108,
 			Window = 172, Icon = 130, Machine = 152, LookW = 138, LookH = 44, ButtonH = 56, TubeH = 20, StatsH = 58,
-			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, W = 78, H = 62, Rect = { 780, 0, 110, 88 } }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
+			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, W = 64, H = 49, Rect = { 780, 0, 110, 88 } }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
 			Tones = { House = "Raro", Fence = "Lendario", Farm = "Dinheiro", Treadmill = "Epico", Stamina = "Evento" },
 		},
 		-- FERRO-VELHO (JunkShop): a parede de peças, o balcão da escolhida e as quatro abas no pé. No celular a escala é 0,55: texto com 22 ou mais aqui
@@ -1652,12 +1653,12 @@ Config.UI = {
 	-- a LOJA de Robux: a vitrine com toldo. Com uma página só, as cartelas ficam lado a lado (em pé, duas por linha). Com duas (Big*), as abas em cima,
 	-- a cartela grande de um lado (Hero: quanto da largura; em pé, HeroTall de altura) e as outras em duas colunas. A escolha: o palco com o boneco e a lista
 	Store = {
-		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 690, BigTallH = 1130, NarrowW = 800, Gap = 14, Spin = 0.9,
+		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 650, BigTallH = 1130, NarrowW = 800, Gap = 14, Spin = 0.9,
 		-- o toldo pendurado na faixa (a imagem toy_toldo, só as listras: Cut = quantas linhas do pé dela): Y e H na janela; Top: onde começa o miolo, embaixo dele
-		Awning = { Y = 2, H = 104, Cut = 96, Over = 5, Shade = 30 }, Top = 38, NoteH = 24,
+		Awning = { Y = 2, H = 104, Cut = 96, Over = 5, Shade = 30 }, Top = 37, NoteH = 24, NoteLow = 10, -- NoteLow: quanto o aviso do pé desce na margem
 		TabW = 196, TabH = 48, TabX = 46, TabTall = 54, -- as duas abas ficam na faixa, até TabX da ponta do miolo; com o celular em pé, embaixo do toldo
 		-- a cartela grande atravessa a janela: a figura, o que é e o preço do lado (BuyW x BuyH). Em pé (BannerTall) o preço desce
-		Banner = { H = 172, Tall = 262, Pic = 250, PicTall = 226, Title = 48, BuyW = 262, BuyH = 76, BuyTall = 66 },
+		Banner = { H = 160, Tall = 262, Pic = 250, PicTall = 226, Title = 46, BuyW = 262, BuyH = 76, BuyTall = 66 },
 		CardH = 318, SmallH = 262, SmallTallH = 300, ButtonH = 56, Words = 52, WordsThin = 76, ThinW = 214, Pill = 30, -- Words: a altura do que ela dá (ThinW: mais estreita que isto, três linhas); Pill: por quanto tempo
 		StageW = 330, StageTall = 330, TileH = 128, RowH = 128, TagW = 108, TagH = 40, -- a lista: a altura de cada uma (duas por linha; uma por linha) e a plaquinha do preço
 		SwapEvery = 1.6, LookEvery = 3.2, -- no cartão, o skate troca de estilo a cada tantos s; o boneco, de roupa, dança ou rastro
@@ -1678,7 +1679,7 @@ Config.UI = {
 	-- painel de Ajustes (5 linhas: gráficos, som, setas, movimento e convites; embaixo, o botão da opinião). Sem os convites a janela encolhe uma linha.
 	-- Com o celular em pé (mais estreito que NarrowW) cada linha tem RowTall: a explicação cabe em duas. Turn: quantos graus a engrenagem da faixa gira a
 	-- cada chave (ela tem oito dentes)
-	Settings = { W = 860, H = 644, NarrowW = 760, RowTall = 118, RowH = 84, RowGap = 12, Icon = 90, SwitchW = 132, SwitchH = 56, ButtonH = 64, Turn = 45 },
+	Settings = { W = 860, H = 616, NarrowW = 760, RowTall = 118, RowH = 80, RowGap = 11, Icon = 86, SwitchW = 132, SwitchH = 56, ButtonH = 63, Turn = 45 },
 	-- os GOLPES (PhonePanel): o mapa da avenida no alto e, embaixo, os cartões da zona escolhida. Zones: a praça e cada zona: a cor do alto e a do pé do
 	-- bloco do mapa e a dos cartões dela. Map: H = a altura (TallH, em pé), Road = a pista, Icon = o desenho de cada loja, Face = a cara
 	-- da pessoa, NameH = a faixa do nome (só com bloco de NameFrom para cima), PlazaFrom = o X do mundo em que a praça começa. WideFrom: cartão desta
@@ -1720,12 +1721,12 @@ Config.UI = {
 	-- esquenta com o tempo (o último é dourado). Foot: quanto o tempo, a barra ou o PEGAR ocupam no pé (no cartão de 150 de largura); Drop: quanto eles passam
 	-- do cartão; Art: a embalagem, em partes da largura; Hop e HopTime: o pulinho da que está pronta; Bird: o pombo pousado na faixa
 	Gifts = {
-		W = 1040, H = 624, TallH = 1210, NarrowW = 800, Cols = 6, TallCols = 3, Gap = 12, FootH = 84, FootGap = 12, Art = 0.9, Foot = 42, Drop = 12, Mark = 27, Chip = 34, ChipText = 27,
-		Hop = 11, HopTime = 0.36, GoW = 128, GoH = 56, Face = 84, Bird = { Size = 104, X = 176, Y = 65, Drop = 46 },
+		W = 1040, H = 600, TallH = 1210, NarrowW = 800, Cols = 6, TallCols = 3, Gap = 12, FootH = 84, FootGap = 12, Art = 0.9, Foot = 42, Drop = 12, Mark = 27, Chip = 34, ChipText = 27,
+		Hop = 11, HopTime = 0.36, GoW = 128, GoH = 56, Face = 84, Bird = { Size = 92, X = 176, Y = 64, Drop = 46 },
 		Tones = { "Comum", "Comum", "Dinheiro", "Dinheiro", "Raro", "Raro", "Epico", "Epico", "Evento", "Evento", "Lendario", "Lendario" },
 	},
 	-- painel de Opinião: o ladrãozinho que pergunta, a prateleira das estrelas, o bilhete pautado (Line: a distância das linhas, a da letra) e o Enviar
-	Feedback = { W = 780, H = 648, Face = 164, BalloonH = 112, StarSize = 112, StarGap = 12, StarZoom = 1.6, ShelfH = 128, BoxH = 160, Line = 32, Text = 26, Tape = 168, ButtonW = 330, ButtonH = 66 },
+	Feedback = { W = 780, H = 616, Face = 164, BalloonH = 112, StarSize = 112, StarGap = 12, StarZoom = 1.6, ShelfH = 124, BoxH = 156, Line = 32, Text = 26, Tape = 168, ButtonW = 330, ButtonH = 66 },
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
 	Touch = { MinPx = 45 }, -- 44 e 1 de folga para o arredondamento do UIScale
@@ -5680,11 +5681,11 @@ Config.Tomorrow = {
 -- as medidas dos cartões dela (TomorrowCard), em pixels de referência. Peek = quanto a lua passa do papel; Strip.Over = quanto a faixa encosta na
 -- moldura do quadro de missões, de onde ela pende (não tira espaço de nada que já estava lá)
 Config.UI.Tomorrow = {
-	Peek = 24, In = 0.42, Out = 0.24,
-	Note = { W = 404, Head = 58, Row = 64, Foot = 8, Pad = 14, Eye = 52, Moon = 96 },
-	Case = { W = 456, H = 218, Left = 184, Picture = 196, Eye = 74, Bar = 46 },
-	Hello = { W = 456, H = 104, Line = 54, Moon = 118, Leaf = 78 },
-	Day = { X = 30, Y = 22, Size = 92 },
+	Peek = 24, In = 0.42, Out = 0.24, Cross = 40, Town = 46, -- o X do canto; a altura das casas no pé do céu
+	Note = { W = 404, Head = 58, Row = 66, Slot = 58, Foot = 14, Pad = 14, Eye = 56, Moon = 100 },
+	Case = { W = 456, H = 200, Left = 184, Picture = 200, Halo = 146, Eye = 74, Bar = 54 },
+	Hello = { W = 456, H = 104, Line = 54, Moon = 118, Leaf = 80 },
+	Day = { X = 118, Y = 28, Size = 88 }, -- a folhinha na faixa da janela, a X da ponta (do lado do X de fechar)
 	Strip = { H = 64, HTall = 132, Side = 34, Over = 16, Head = 252 },
 }
 
