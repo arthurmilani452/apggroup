@@ -35,6 +35,7 @@ TURMAS = {
     "policia": ("Policiais", "PoliceLook", "PoliceClips", "Pol"),
     "lojas": ("SegurancasLoja", "StaffLook", "StaffClips", "Seg"),
     "elite": ("SegurancasElite", "EliteLook", "EliteClips", "Eli"),
+    "ruaa": ("PovoA", "PedestrianLook", "PedClips", "Ped"),
 }
 FEAR = ("Scare", "Run", "Bitten")  # os ladrões correm apavorados; a polícia corre brava
 
@@ -195,7 +196,7 @@ def main(argv):
         where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall, 0)
         kind = clip.removeprefix(TURMAS[turma][3] + ids[p])
         hurt = kind == "Hit" or (kind in ("Fall", "Thrown") and t < 0.7)
-        mood = opts.get("cara") or ("susto" if kind in ("Scare", "Panic", *(FEAR if turma == "ladroes" else ())) else "bravo" if turma != "ladroes" and kind in ("Alert", "Run", "SwingA", "SwingB", "Ready", "Fly", "Brace") else "")
+        mood = opts.get("cara") or ("susto" if kind in ("Scare", "Panic", "Susto", "Fuga", *(FEAR if turma == "ladroes" else ())) else "bravo" if turma != "ladroes" and kind in ("Alert", "Run", "SwingA", "SwingB", "Ready", "Fly", "Brace") else "")
         studio.bare, studio.hop = "semchapeu" in opts and kind in ("Fall", "Up"), tuple((data.get("hats") or {}).get(str(k + 1), (0.0, 0.0)))
         studio.thief(data, p, data["poses"][k], where, yaw, carry, "dor" if hurt else mood)
     samples = int(opts.get("amostras", 24))

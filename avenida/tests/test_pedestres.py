@@ -60,14 +60,18 @@ def test_labels_match_the_game():
     for name in PEOPLE:
         assert all(LIMB.match(label) for label in _labels(name)), (name, sorted(_labels(name)))
         assert re.search(rf"^\t{name} = \d+,$", text, re.M), f"{name}: ponha {name} = 0 (ou a ID) no Config.Models"
-        assert look.count(f'Model = "{name}"') == 1, name
+        # quem já foi refeito (PovoA.py) veste o Pov*; o Ped* dele continua no jogo, sem uso
+        assert look.count(f'Model = "{name}"') + look.count(f'Model = "Pov{name[3:]}"') == 1, name
     assert re.search(rf"^\t{BODY} = \d+,$", text, re.M) and f'Body = "{BODY}"' in look
     kit = _labels(BODY)
     worn = {"Cabeca", "Olho", "Pupila", "Susto"}
     for block in re.findall(r"\b(Mouth|Torso|Hip|Arm|Fore|Hand|Leg|Shin|Foot) = \{ ([^{}]*) \}", look):
         names = re.findall(r'"(\w+)"', block[1])
         worn |= set(names if block[0] == "Mouth" else names[::2])
-    assert worn == kit, (sorted(worn - kit), sorted(kit - worn))
+    # as bocas do corpo só ficam sem dono quando todo mundo tem a boca no modelo (Mouth = {})
+    own = look.count("Mouth = {},") + look.count("Mouth = {} ")
+    spare = {"BocaRiso", "Dentes", "BocaMeia"} if own >= len(PEOPLE) - 1 else set()
+    assert worn <= kit and kit - worn <= spare, (sorted(worn - kit), sorted(kit - worn))
     # a boca que grita e a bola existem no modelo de quem as tem
     for person in re.findall(r"^\t\t\{(.*?)^\t\t\},", look, re.S | re.M):
         model = re.search(r'Model = "(\w+)"', person).group(1)

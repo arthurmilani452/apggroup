@@ -138,7 +138,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles",
            # as pessoas que tomam conta das lojas perto da praça (Config.StaffLook): o corpo de cada uma e o que ela tem na mão
-           "SegurancasLoja"]
+           "SegurancasLoja",
+           # metade do povo da rua, refeita: o surfista, o vendedor de picolé, o executivo, a DJ, o jardineiro e a madame (o corpo é o PedCorpo, do Pedestres.py)
+           "PovoA"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

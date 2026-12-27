@@ -3430,6 +3430,7 @@ Config.Models = {
 	PostePraia = 82434995650282,
 	PosteRua = 111104278027175,
 	PosteTorto = 85347194462367,
+	PovSurfista = 0,
 	PredioFinanceiro1 = 121942802253383,
 	PredioFinanceiro2 = 140522079735787,
 	PredioNeon1 = 114762964478651,
@@ -4047,12 +4048,15 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Surfista", Name = "Kauã", Model = "PedSurfista", Zones = { 2 }, Scale = { 1.05, 1 }, Head = 0.97,
+			Id = "Surfista", Name = "Kauã", Model = "PovSurfista", Zones = { 2 }, Scale = { 1.05, 1 }, Head = 0.97, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 208, 138, 86 }, Pants = { 255, 98, 84 }, Shoes = { 24, 186, 196 } },
-			Wear = { Torso = { "Tronco", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" } },
+			Wear = {
+				Torso = { "Tronco", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {},
+			},
 			Extras = {
 				{ "HeadCabelo", "Ball", { 1.5, 1.1, 1.5 }, { 0, 0.38, 0.12 }, { 232, 184, 96 } }, { "HeadCabelo", "Block", { 1.2, 1.1, 0.4 }, { 0, -0.35, 0.62 }, { 232, 184, 96 } },
-				{ "HandRPrancha", "Block", { 0.25, 1.3, 4.6 }, { 0.62, 0.4, 0 }, { 255, 246, 224 } }, { "HandRFaixa", "Block", { 0.28, 0.35, 4.62 }, { 0.62, 0.4, 0 }, { 255, 98, 84 } },
+				{ "HandRPrancha", "Block", { 0.22, 1.15, 4.7 }, { -0.35, 0.4, 0 }, { 255, 246, 224 }, { -9, -2, 15 } },
+				{ "HandRFaixa", "Block", { 0.25, 0.35, 4.72 }, { -0.35, 0.4, 0 }, { 255, 98, 84 }, { -9, -2, 15 } },
 			},
 		},
 		{

@@ -96262,5 +96262,189 @@
   },
   "drawn": 1484,
   "script": "SegurancasLoja.py"
+ },
+ {
+  "name": "PovSurfista",
+  "triangles": 1386,
+  "limit": 1450,
+  "parts": [
+   "ArmLTatuagem_1C5464",
+   "HandLDedo_CC8653",
+   "HandRParafina_FFFFFF",
+   "HandRPrancha_18BAC4",
+   "HandRPrancha_FF6254",
+   "HandRPrancha_FFF0CE",
+   "HeadBoca_681C2C",
+   "HeadCabelo_7C4A26",
+   "HeadCreme_96F0E8",
+   "HeadDente_FAF6E8",
+   "HeadMecha_FFCC5C",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_C88250",
+   "HeadPupila_16121A",
+   "HipCos_FFF0CE",
+   "LegLBarra_18BAC4",
+   "LegLFlor_FFF0CE",
+   "LegRBarra_18BAC4",
+   "LegRFlor_FFF0CE",
+   "Pivot",
+   "TorsoColar_FFF0CE",
+   "TorsoUmbigo_965A36"
+  ],
+  "part_centers": {
+   "ArmLTatuagem_1C5464": [
+    -0.861,
+    2.88,
+    0.0
+   ],
+   "HandLDedo_CC8653": [
+    -0.989,
+    1.529,
+    -0.04
+   ],
+   "HandRParafina_FFFFFF": [
+    0.493,
+    2.191,
+    1.124
+   ],
+   "HandRPrancha_18BAC4": [
+    0.611,
+    2.094,
+    -0.008
+   ],
+   "HandRPrancha_FF6254": [
+    0.665,
+    2.087,
+    -0.035
+   ],
+   "HandRPrancha_FFF0CE": [
+    0.611,
+    2.094,
+    0.37
+   ],
+   "HeadBoca_681C2C": [
+    0.02,
+    3.775,
+    -0.57
+   ],
+   "HeadCabelo_7C4A26": [
+    0.0,
+    4.104,
+    0.071
+   ],
+   "HeadCreme_96F0E8": [
+    0.007,
+    4.07,
+    -0.656
+   ],
+   "HeadDente_FAF6E8": [
+    0.02,
+    3.828,
+    -0.644
+   ],
+   "HeadMecha_FFCC5C": [
+    0.0,
+    4.119,
+    0.128
+   ],
+   "HeadOlho_FCFAF4": [
+    0.005,
+    4.32,
+    -0.726
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.233,
+    4.293,
+    -0.84
+   ],
+   "HeadPisca_C88250": [
+    0.235,
+    4.32,
+    -0.746
+   ],
+   "HeadPupila_16121A": [
+    0.002,
+    4.32,
+    -0.831
+   ],
+   "HipCos_FFF0CE": [
+    0.0,
+    2.043,
+    -0.061
+   ],
+   "LegLBarra_18BAC4": [
+    -0.391,
+    1.447,
+    0.011
+   ],
+   "LegLFlor_FFF0CE": [
+    -0.418,
+    1.57,
+    -0.0
+   ],
+   "LegRBarra_18BAC4": [
+    0.391,
+    1.447,
+    0.011
+   ],
+   "LegRFlor_FFF0CE": [
+    0.419,
+    1.57,
+    -0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoColar_FFF0CE": [
+    -0.0,
+    3.131,
+    -0.214
+   ],
+   "TorsoUmbigo_965A36": [
+    0.004,
+    2.5,
+    -0.459
+   ]
+  },
+  "min": [
+   -1.127,
+   -0.05,
+   -2.427
+  ],
+  "max": [
+   1.076,
+   5.277,
+   2.411
+  ],
+  "center": [
+   -0.026,
+   2.614,
+   -0.008
+  ],
+  "size": [
+   2.203,
+   5.327,
+   4.838
+  ],
+  "longest": 5.327,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1386,
+  "script": "PovoA.py"
  }
 ]
