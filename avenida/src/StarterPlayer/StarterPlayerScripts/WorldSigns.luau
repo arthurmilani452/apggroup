@@ -134,7 +134,8 @@ local function buildPlot(plot: Model)
 		if not owned then
 			return
 		end
-		setText(vaultLabel, UI.upper(Locale.T("SIGN_VAULT", { amount = Format.Short(tonumber(plot:GetAttribute("Vault")) or 0) })))
+		-- a casa de um vizinho que está fora do jogo (Game/Neighbors): quanto ele tem não se mostra a ninguém
+		setText(vaultLabel, if plot:GetAttribute("Away") == true then "" else UI.upper(Locale.T("SIGN_VAULT", { amount = Format.Short(tonumber(plot:GetAttribute("Vault")) or 0) })))
 		local now = nowTime()
 		local protectedLeft = (tonumber(plot:GetAttribute("ProtectedUntil")) or 0) - now
 		local shieldLeft = (tonumber(plot:GetAttribute("ShieldUntil")) or 0) - now

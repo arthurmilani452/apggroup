@@ -118,6 +118,8 @@ local function defaultData()
 		Crown = { Took = 0, Seconds = 0, Gold = 0 },
 		-- o gato da máquina (TapRules): quantos ele já pôs, quanto trouxeram e desde quando dá para pôr outro
 		Tap = { Put = 0, Brought = 0, Ready = 0 },
+		-- os vizinhos (NeighborRules): as casas de quem está fora do jogo que ele já invadiu no dia Day (os ids)
+		Neighbors = { Day = 0, Done = {} },
 	}
 end
 

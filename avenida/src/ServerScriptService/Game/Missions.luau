@@ -7,7 +7,8 @@
 	  Missions.Count(player, tipo, quanto)  - o que o servidor viu: "Caixas" (Shops e Museum: o caixa, não o item da vitrine), "Melhorar"
 	                                          (Economy: o que se compra na base). Uma missão nova só precisa chamar isto com o nome dela
 	  Missions.Delivered(player, m, quanto) - a entrega na base (Carry): "Vitrine" e "Dinheiro". O que saiu da base de outro jogador não
-	                                          conta: dois amigos roubariam um ao outro só para fechar a missão
+	                                          conta: dois amigos roubariam um ao outro só para fechar a missão. O da casa de um vizinho que está
+	                                          fora do jogo conta: é o jogo que paga, e cada um só pode ser invadido uma vez por dia
 	  Missions.Run(player, segundos)        - "Esteira": correndo de verdade na esteira dela (Treadmill)
 	  Missions.Chased(quem)                 - "Fuga": quem a polícia persegue agora, a cada passo dela (Police). Despistou quem ficou na
 	                                          lista Escape.Chase s e continua fora dela há Escape.Clear s, de pé, com o mesmo personagem
@@ -130,7 +131,7 @@ function Missions.Make(deps: Deps)
 	end
 
 	function system.Delivered(player: any, m: any, amount: number)
-		if m.Kind ~= "loot" and not (m.Kind == "shop" and m.ShopId) then
+		if m.Kind ~= "loot" and not (m.Kind == "shop" and m.ShopId) and not m.Neighbor then
 			return
 		end
 		if m.Kind == "loot" then

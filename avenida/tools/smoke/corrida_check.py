@@ -93,7 +93,7 @@ local ok, err = xpcall(function()
 	Registry.Data = { Get = function(p) return p.profile end }
 	Registry.RateLimit = { Allow = function() return true end }
 	local lots, logs = {}, {}
-	Registry.Plots = { Of = function() return nil end, Models = function() return lots end, OwnerOf = function(plot) return plot.owner end,
+	Registry.Plots = { Of = function() return nil end, Models = function() return lots end, OwnerOf = function(plot) return plot.owner end, HolderOf = function(plot) return plot.owner end,
 		IsInside = function(p, plot) return plot.inside == p end, IndexOf = function() return nil end }
 	local ranked = {}
 	Registry.Ranking = { Earned = function(p, n) ranked[p] = (ranked[p] or 0) + n end }

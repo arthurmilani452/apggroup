@@ -6531,6 +6531,41 @@ Config.Friends = {
 -- cada amigo (MarkW), o cartão do biscoito e o botão; mais estreita que NarrowW (celular em pé), o botão fica embaixo do cartão
 Config.UI.Friends = { W = 790, H = 590, TallH = 716, NarrowW = 700, BeachH = 254, SeatW = 158, SeatH = 194, Face = 92, FaceY = 22, Rim = 9, NameH = 28, RuleH = 30, BarH = 42, MarkW = 96, Cookie = 92, ButtonW = 322, Icon = 92 }
 
+-- >>> VIZINHOS (Shared/NeighborRules, Game/Neighbors e Game/NeighborStore): com pouca gente no servidor, algumas vagas da praça viram a casa de jogadores de
+-- verdade que estão fora do jogo, com o nome no portão. Dá para invadir e para se vingar. Quem está fora não perde nada: o dinheiro da invasão é do jogo.
+--   Store, Notes   os dois DataStores (o nome é para sempre): a ficha do que se vê da rua, guardada quando a pessoa sai; e o recado de quem invadiu
+--   Count          quantas casas com 1, 2, 3... pessoas no servidor; acabou a lista, nenhuma. Sempre sobra pelo menos um terreno livre
+--   Roles          quem aparece, na ordem: Aim = quanto a base dele passa (ou não) da sua, em pontos de Weight. Um degrau da máquina vale Weight.Farm
+Config.Neighbors = {
+	On = true,
+	Store = "Vizinhos_v1", Notes = "VizinhosRecados_v1",
+	Count = { 3, 3, 2, 2, 1 },
+	Roles = { { Id = "Melhor", Aim = 9 }, { Id = "Parecido", Aim = 0 }, { Id = "Fraco", Aim = -12 } } :: { { Id: string, Aim: number } },
+	Weight = { Farm = 10, House = 6, Fence = 4, Tier = 3, Dog = 2, Guard = 2 } :: { [string]: number },
+	Among = 4, -- sorteia um entre os tantos mais certos para a vaga: nem todo servidor tem os mesmos vizinhos
+	Keep = 30, Days = 21, -- cada nível de máquina guarda as últimas tantas casas, por tantos dias
+	Every = 600, -- (s) quem está jogando também é guardado de tanto em tanto, caso o servidor caia
+	Reads = 3, Cache = 300, -- leituras do DataStore por busca, e por quanto tempo (s) o que foi lido vale
+	Tick = 2, First = 1, Gap = 1.4, -- (s) o passo do servidor; a espera depois que alguém entra ou sai; e de uma casa à outra
+	Again = 45, -- (s) não achou vizinho: procura de novo
+	PerDay = 6, -- vizinhos por dia para cada pessoa, e cada um uma vez só
+	Swap = 300, -- (s) a casa que todo mundo daqui já invadiu hoje fica mais isto e troca de dono, com ninguém por perto
+	Near = 34, -- (studs) "por perto": da beira do terreno
+	Pile = 0.6, -- a pilha de dinheiro que se vê no cofre dele: esta parte do que caberia. É só enfeite: ninguém sabe (nem leva) o que ele tem
+	Recados = 5, -- quantos recados esperam por quem está fora
+	-- a placa do portão (PlotBuilder), do lado esquerdo do caminho e virada para ele: At = do meio do portão, em studs (x para a direita de quem chega, z para a
+	-- praça); W, H, Y = a tábua e a altura do meio dela; Tag = a plaquinha "fora do jogo" (x, y, largura, altura); Body = a caixa que não deixa atravessar
+	Plate = {
+		At = { -11, 2.7 }, Yaw = 9, W = 7.6, H = 3.1, Y = 4.4,
+		Tag = { 0.5, 2.1, 3.7, 0.8 }, Tilt = -4, Body = { 7.8, 7, 0.7 },
+		Ink = { 28, 82, 168 }, Paper = { 252, 249, 240 }, TagInk = { 96, 54, 22 },
+		Far = 120, -- (studs) de mais longe que isto, a escrita some
+	},
+	Event = "vizinho", -- Analytics: invadiu um vizinho (valor: quanto levou; campo: a zona que pagou)
+	EventRevenge = "vizinho_vinganca", -- Analytics: a vingança num vizinho pagou (valor: o extra)
+}
+-- <<< VIZINHOS
+
 -- Os seis seguranças das lojas ricas: o trio do fliperama (Eletrônicos) e o trio de mordomos (Joalheria). Os modelos são do art/blender/SegurancasElite.py e
 -- o jeito de cada um se mexer é do Shared/EliteClips. É uma ficha como a dos ladrões (Config.RivalLook), e mais:
 --   Kind    de que loja é (Config.Guards)

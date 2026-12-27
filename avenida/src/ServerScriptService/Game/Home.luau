@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
+local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local Registry = require(script.Parent.Registry)
 
 local C = Config.Home
@@ -328,9 +329,10 @@ local function humanoidOf(player: Player): Humanoid?
 	return player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 end
 
-local function ownerOf(index: number): Player?
+-- quem está jogando, ou o vizinho que está fora do jogo (Game/Neighbors): a casa dele também tem gente entrando
+local function ownerOf(index: number): any?
 	local plot = Registry.Plots and Registry.Plots.Models()[index]
-	return if plot then Registry.Plots.OwnerOf(plot) else nil
+	return if plot then Registry.Plots.HolderOf(plot) else nil
 end
 
 local function bodyOf(player: Player, index: number): Body?
@@ -384,7 +386,7 @@ local function place(player: Player, index: number, inside: boolean, side: numbe
 end
 
 -- A porta fechou com malote no chão do salão. O de invasão fica: volta para o cofre da vítima, como sempre (o tempo dele, ou o dono pega). Os outros
--- vão para a frente da porta, senão ninguém os alcança. all = a base ficou sem dono: vão todos
+-- (e o da casa de um vizinho que está fora do jogo) vão para a frente da porta, senão ninguém os alcança. all = a base ficou sem dono: vão todos
 local function sweep(index: number, all: boolean)
 	local room, folder = rooms[index], workspace:FindFirstChild("Drops")
 	if not (room and folder) then
@@ -392,7 +394,7 @@ local function sweep(index: number, all: boolean)
 	end
 	local n = 0
 	for _, bag in folder:GetChildren() do
-		if bag:IsA("Model") and (all or bag:GetAttribute("Kind") ~= "invasion") then
+		if bag:IsA("Model") and (all or bag:GetAttribute("Kind") ~= "invasion" or bag:GetAttribute("Neighbor") == true) then
 			local at = room.frame:PointToObjectSpace(bag:GetPivot().Position)
 			if HomeRules.InRoom(at.X, at.Y, at.Z) then
 				n += 1
@@ -547,12 +549,12 @@ end
 -- O Plots chama com o Built novo e quando o visual da máquina troca: o ENTRAR do dono na porta, o nível da casa e quem está no lugar da máquina
 function Home.OnPlot(player: Player)
 	local index = Registry.Plots and Registry.Plots.IndexOf(player)
-	local profile = Registry.Data and Registry.Data.Get(player)
+	local data = if index then Registry.Plots.SaveOf(player) else nil
 	local room = if index then rooms[index] else nil
-	if index and room and profile then
-		setPrompt(streetDoor(index), "EnterPrompt", index, true)
+	if index and room and data then
+		setPrompt(streetDoor(index), "EnterPrompt", index, not NeighborRules.Away(player)) -- a do vizinho não tem quem entre como dono
 		local before = room.level
-		setLevel(room, HomeRules.Level(profile.Data.House))
+		setLevel(room, HomeRules.Level(data.House))
 		if system and room.level ~= before and room.full then
 			system.OnLevel(index)
 		end
@@ -657,6 +659,9 @@ function Home.Init()
 			end
 		end,
 		Friend = function(a, b)
+			if NeighborRules.Away(b) then
+				return Registry.Neighbors.Friend(a, b)
+			end
 			return Registry.Gangs ~= nil and Registry.Gangs.Same(a, b)
 		end,
 		Sweep = sweep,

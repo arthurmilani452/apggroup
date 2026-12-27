@@ -5,8 +5,9 @@
 	  Tomorrow.OnLoaded(player)      - o save chegou (o Main chama antes da Economy, que mexe no LastSeen): conta o dia e lembra se ele voltou
 	  Tomorrow.OnDelivered(player)   - a entrega já conta no save (o Carry chama depois das Malas, que guardam a do próprio malote primeiro):
 	                                   { Kind, Slot, Ready, Find? } se esta é a da mala do amanhã; nil nas outras
-	  Tomorrow.State(player)         - { Days, Back, Gift, Night, Turn } para o State: os dias dele, se é a primeira entrada de um dia novo, o
-	                                   presente de amanhã, quanto junta uma noite inteira e a hora da virada
+	  Tomorrow.State(player)         - { Days, Back, Gift, Night, Turn, Raid? } para o State: os dias dele, se é a primeira entrada de um dia novo, o
+	                                   presente de amanhã, quanto junta uma noite inteira e a hora da virada. Raid = quem invadiu a casa dele
+	                                   enquanto ele estava fora: { { Id, Name } }, o mais novo primeiro (Game/Neighbors)
 	  Tomorrow.Make(deps)            - as mesmas regras com o relógio, o perfil e os envios de fora (o spec do Lune usa falsos)
 ]]
 
@@ -139,7 +140,13 @@ function Tomorrow.OnLoaded(player: Player)
 end
 
 Tomorrow.OnDelivered = system.OnDelivered
-Tomorrow.State = system.State
+Tomorrow.State = function(player: Player): any?
+	local state = system.State(player)
+	if state and Registry.Neighbors then
+		state.Raid = Registry.Neighbors.Back(player) -- a linha do cartão da volta (NeighborNote, na tela)
+	end
+	return state
+end
 Tomorrow.OnPlayerRemoving = system.OnPlayerRemoving
 
 function Tomorrow.Init() end -- quem o chama é o Main (na entrada) e o Carry (na entrega)

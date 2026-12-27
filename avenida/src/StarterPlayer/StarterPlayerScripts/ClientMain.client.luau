@@ -452,6 +452,22 @@ local Tunnel = (function(): any
 	end
 	return module
 end)()
+-- >>> VIZINHOS (Config.Neighbors): quem invadiu a casa da pessoa enquanto ela estava fora, na linha do cartão da volta (uma variável só: veja o Tunnel)
+local NeighborNote = (function(): any
+	local loaded, module = pcall(function()
+		return require(script.Parent:WaitForChild("NeighborNote")) :: any
+	end)
+	if not loaded then
+		warn("[ClientMain] NeighborNote falhou ao carregar:", module)
+		return { SetSnapshot = function() end }
+	end
+	local before = NightCard.Extra
+	NightCard.Extra = function()
+		return module.Line(before)
+	end
+	return module
+end)()
+-- <<< VIZINHOS
 -- a loja de Robux e o que ela mostra na tela de todos (a festa, as danças, os rastros), a oferta na hora certa e a roda de danças
 local storeLoaded, StorePanel = pcall(function()
 	return require(script.Parent:WaitForChild("StorePanel"))
@@ -614,6 +630,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	pcall(Tomorrow.SetSnapshot, snapshot) -- antes dos que se abrem sozinhos: num dia novo, eles esperam a vez
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
+	NeighborNote.SetSnapshot(snapshot)
 	NightCard.SetSnapshot(snapshot) -- com dinheiro no cofre da noite, o cartão entra na fila
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(Gifts.SetSnapshot, snapshot) -- os presentes por tempo de jogo e os biscoitos de ouro

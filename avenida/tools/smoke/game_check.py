@@ -640,8 +640,8 @@ for _, name in SYSTEMS do
 	local t0 = os.clock()
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
-		if name == "Ranking" or name == "DailyCode" then
-			Registry[name].StoreSuffix = "_check" -- uma conferência nunca toca no ranking nem na senha do dia de verdade (o DiscordInfo segue a DailyCode)
+		if Registry[name].StoreSuffix then
+			Registry[name].StoreSuffix = "_check" -- uma conferência nunca toca nos DataStores de verdade: o ranking, as quadrilhas, a senha do dia (o DiscordInfo segue a DailyCode) e os vizinhos
 		end
 		Registry[name].Init()
 	end)
