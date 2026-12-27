@@ -731,7 +731,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: a tela fecha, a câmera vai até ele, ele come o biscoito e se transforma, e quem está em volta também vê. Voltar ao de sempre não custa nada. A força dele continua a mesma.
 - Se falhar: diga qual visual era e onde o cachorro estava.
 
-### X. Os ladrões rivais, as armas raras e chamar amigo (na cópia de teste)
+### X. Os ladrões rivais, as armas raras e chamar amigo (publicados na versão 418 do lugar)
 
 **114. Os ladrões rivais**
 - Faça: entre sozinho num servidor, com a lição já feita, e fique na praça uns 10 segundos olhando para a avenida. Depois ande por ela: quando um ladrão sair correndo de uma loja com um saco, corra atrás e bata nele até cair. Pegue o saco e leve para casa.
@@ -753,7 +753,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: com o amigo no servidor, a carinha dele aparece ali com "+10%", e o cartão da entrega mostra o a mais. Amigo que nunca jogou: quando ele termina a lição, cada um ganha 2 biscoitos de ouro.
 - Se falhar: diga se a janela do Roblox abriu e se o amigo entrou no mesmo servidor.
 
-### Y. Os policiais, os seguranças e o povo do jogo, refeitos (na cópia de teste)
+### Y. Os policiais, os seguranças e o povo do jogo, refeitos (publicados na versão 418 do lugar)
 
 **118. Cada um com o seu jeito**
 - Faça: ande pela avenida das zonas 2 a 6 sem malote e chegue perto de cada policial. Depois entre nas cinco lojas grandes e fique um pouco olhando cada segurança.

@@ -683,7 +683,7 @@ do
 		if m:GetAttribute("Body") then -- os refeitos: a roupa é do próprio boneco
 			g.new += 1
 			continue
-		elseif not Config.GuardLook.Kinds[m:GetAttribute("Kind")] then -- os robôs do Banco são outra coisa
+		elseif (Config.GuardLook.Kinds[m:GetAttribute("Kind")] or {{}}).Outfit == "Robot" then -- os caixas eletrônicos que guardam o Banco são outra coisa
 			g.robots = (g.robots or 0) + 1
 			continue
 		end

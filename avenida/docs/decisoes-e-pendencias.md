@@ -1447,7 +1447,7 @@ O dono mostrou fotos de jogos do gênero (os doze presentes por tempo, os bichos
 - **Envio:** 19 modelos, 35 imagens e 7 sons novos, todos com nome próprio; nada que a versão 416 usa mudou, e a volta atrás é ela.
 - **Só se vê com gente jogando:** se o pessoal fica mais tempo por causa deles (hoje são de 4 a 5 minutos por pessoa), se o pombo atrapalha, e o peso dos cinco visuais num celular fraco.
 
-## Os ladrões rivais, as armas raras e chamar amigo (26/12/2026, na cópia de teste)
+## Os ladrões rivais, as armas raras e chamar amigo (publicados na versão 418 do lugar)
 
 Metade das vezes quem estava jogando estava sozinho no servidor. O dono viu a lista do que os jogos grandes fazem para segurar o pessoal e disse "Começar os três". Nada aqui se vende.
 
@@ -1483,10 +1483,10 @@ Metade das vezes quem estava jogando estava sozinho no servidor. O dono viu a li
 - **Decisão FN1: nove passos, só para quem é novo** (`Config.Analytics.Funnel`): de "Entrou no jogo" a "Jogou 10 minutos". Aparece no Creator Hub, em Analytics ⟩ Funnels, e mostra em que ponto cada pessoa para. A ordem dos passos não muda depois de publicada, e o save guarda o último em `Stats.Funnel`.
 
 - **Conferido no servidor do Roblox:** `rivais_check.py` (60 pontos, em três partes: as trilhas com a colisão de verdade, a chegada e a volta pelo bueiro, o roubo, a queda, a tentativa na casa, a mudança quando chega gente e o corpo na tela, quadro a quadro), `raras_check.py` (19 pontos: a cena em cada canto dos sete quintais) e `amigos_check.py` (51 pontos: a amizade, o prêmio, a certeza na 15ª entrega, o visual na mão, pedidos errados recusados, o funil, e as telas em seis tamanhos e duas línguas).
-- **Falta enviar, quando o dono disser sim:** 21 modelos, 16 imagens e 19 sons, todos com nome novo. Até lá os ladrões aparecem com o corpo comum e as armas raras na versão por código.
+- **Enviado com o sim do dono:** 21 modelos, 16 imagens e 19 sons, todos com nome novo; nada que a versão 417 usa mudou, e a volta atrás é ela.
 - **Só se vê com gente jogando:** se os ladrões seguram quem está sozinho, a janela de convite do Roblox, a amizade de verdade, o volume dos sons e o peso num celular fraco. O texto do prêmio na janela de convite do Roblox só se escreve à mão, no Creator Hub (Engagement ⟩ Referral Rewards).
 
-## Os policiais e os seguranças novos (27/12/2026, na cópia de teste)
+## Os policiais, os seguranças e o povo do jogo, refeitos (publicados na versão 418 do lugar)
 
 O dono pediu: "os npcs tambem temos que arrumar eles todos", "deixarem mais bem feitos". Os cinco policiais, os onze seguranças das lojas e os cinco seguranças que se compra para a casa deixam de ser o boneco de bloco com uniforme e viram pessoas feitas no Blender, no nível dos três ladrões. Os números da briga não mudam: vida, dano, velocidade de perseguição, tempo entre golpes e os 20 segundos no chão são os de sempre.
 
