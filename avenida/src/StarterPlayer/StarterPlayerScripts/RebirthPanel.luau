@@ -406,9 +406,9 @@ function RebirthPanel.Open(snapshot: any)
 	for i, step in Rules.Steps(snapshot) do
 		local chip = Toy.Card(foot, { Name = step.Kind, Size = UDim2.fromOffset(140, L.Chip), Radius = 14, ZIndex = 6 }, "Noite")
 		local fillChip = filler(chip, "#6CC4FF", "#2F86F2")
-		PanelKit.Sticker(chip, "Icon", STEP_ICON[step.Kind], UDim2.new(0, 30, 0.5, -5), L.Chip + 12, 4)
-		local text = UI.label({ Name = "Text", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 60, 0.5, -2), Size = UDim2.new(1, -70, 0, 30), Text = "", Font = UI.TitleFont, StrokeThickness = 3.5, ZIndex = 4, Parent = chip })
-		chips[i] = { Frame = chip, Text = text, Fill = fillChip, Check = Bits.Check(chip, UDim2.new(1, -8, 0, 4), 30, 5) }
+		PanelKit.Sticker(chip, "Icon", STEP_ICON[step.Kind], UDim2.new(0, 28, 0.5, -5), L.Chip + 12, 4)
+		local text = UI.label({ Name = "Text", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 57, 0.5, -1), Size = UDim2.new(1, -75, 0, 30), Text = "", Font = UI.TitleFont, StrokeThickness = 3.5, ZIndex = 4, Parent = chip })
+		chips[i] = { Frame = chip, Text = text, Fill = fillChip, Check = Bits.Check(chip, UDim2.new(1, -7, 0, 3), 27, 5) } -- (menor que o número: não encosta no fim dele)
 	end
 	local bar = Toy.Card(foot, { Name = "Bar", Size = UDim2.fromOffset(400, 90), Radius = 18, ZIndex = 6 }, "Dinheiro")
 	local fill = filler(bar, "#FFE36B", "#FFAE1F")
@@ -462,7 +462,7 @@ function RebirthPanel.Open(snapshot: any)
 			note.Position, note.Size = UDim2.fromOffset(from, footH / 2 + 8), UDim2.fromOffset(gw - from - 24, 28)
 		else
 			note.TextXAlignment, note.TextColor3 = Enum.TextXAlignment.Left, C.White
-			note.Position, note.Size = UDim2.fromOffset(4, 2), UDim2.fromOffset(gw - 8, 28)
+			note.Position, note.Size = UDim2.fromOffset(4, 0), UDim2.fromOffset(gw - 8, 28)
 		end
 		-- o que falta: numa fila só; em pé, o dinheiro vai para a de baixo
 		local row = if flat then #chips else #chips - 1
@@ -471,7 +471,7 @@ function RebirthPanel.Open(snapshot: any)
 		for i, chip in chips do
 			local alone = i > row
 			local w = if alone then gw elseif i == #chips then unit * 1.7 else unit
-			chip.Frame.Position, chip.Frame.Size = UDim2.fromOffset(if alone then 0 else x, 38 + (if alone then L.Chip + gap else 0)), UDim2.fromOffset(w, L.Chip)
+			chip.Frame.Position, chip.Frame.Size = UDim2.fromOffset(if alone then 0 else x, 41 + (if alone then L.Chip + gap else 0)), UDim2.fromOffset(w, L.Chip)
 			x += w + gap
 		end
 	end
