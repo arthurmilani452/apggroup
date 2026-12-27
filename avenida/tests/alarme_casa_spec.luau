@@ -292,6 +292,7 @@ return function(t)
 			Plots = {
 				Models = function() return plots end, SetSignAttributes = quiet, IsInside = function() return true end, PlayersInside = function() return {} end,
 				OwnerOf = function(plot) return owners[table.find(plots, plot) :: number] end,
+				HolderOf = function(plot) return owners[table.find(plots, plot) :: number] end, -- quem tem a casa, mesmo fora do jogo
 				IndexOf = function(p) for index, one in owners do if one == p then return index end end return nil end,
 			},
 			Data = { Get = function(p) return p.profile end, PlayTimeNow = function(p) return w.over[p] or 1e6 end },
@@ -304,6 +305,7 @@ return function(t)
 			Home = { PlayerList = function() return w.players end, InsideOf = function(p) return w.inside[p] end, OnDoor = quiet },
 			Carry = { IsCarrying = function(p) return w.bag[p] == true end, Give = function(p) w.bag[p] = true return true end },
 			Gangs = { Same = function(a, b) return w.gang == a or w.gang == b end },
+			Neighbors = { Friend = function() return false end, Refuse = quiet },
 			Economy = { Push = quiet },
 		}
 		local loop
@@ -408,6 +410,19 @@ return function(t)
 			w.pass(5)
 			t.check(w.horns(1) == 0 and #w.sent == 0 and w.plots[1]:GetAttribute("Robber") == nil, "quieto: " .. why)
 		end
+	end
+	do -- a casa de quem não está no jogo (o dono é só uma ficha, sem Parent): a rua escuta e vê a sirene, e ninguém é chamado
+		local w = server()
+		local dora, beto = w.join("Dora", 9, 1), w.join("Beto", 2, 2)
+		table.remove(w.players, table.find(w.players, dora))
+		dora.Parent, dora.Neighbor, dora.Data = nil, true, dora.profile.Data
+		w.inside[beto] = 1
+		w.pass(1)
+		t.check(w.horns(1) == 1 and w.plots[1]:GetAttribute("Robber") == 2 and w.plots[1]:GetAttribute("Alarm") == true, "casa de quem está fora: a rua escuta")
+		t.eq(#w.sent, 0, "e nenhum aviso para quem não está")
+		w.inside[beto] = nil
+		w.pass(C.After + 1)
+		t.check(w.plots[1]:GetAttribute("Alarm") == false and w.plots[1]:GetAttribute("Robber") == nil and #w.sent == 0, "saiu: apaga do mesmo jeito")
 	end
 	do -- quem mora lá dentro não prende a dona num alarme sem fim, e quem sai do jogo também não
 		local w = server()
