@@ -650,6 +650,9 @@ function Neighbors.Init()
 			Now = os.time,
 			Wait = task.wait,
 			Log = warn,
+			Real = function(id)
+				return id > 0 or Neighbors.StoreSuffix ~= "" -- os ids de teste são negativos: nos DataStores do jogo, só gente de verdade
+			end,
 		}),
 	})
 

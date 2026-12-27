@@ -285,6 +285,15 @@ return function(t)
 	t.eq(ids(other.Take(7)), "2 1", "os recados esperam por quem está fora")
 	t.eq(#other.Take(7), 0, "e são lidos uma vez só")
 	t.eq(d.data[C.Notes].u_7, nil)
+	-- gente inventada (os ids de teste são negativos) nunca entra nos DataStores do jogo
+	local picky = NeighborStore.Make({ Open = d.Open, Now = clock, Wait = function() end, Log = function() d.log += 1 end, Real = function(id) return id > 0 end })
+	d.writes = 0
+	t.eq(picky.Save(Rules.Record(-7, "Teste", save(), 9999, now)), true, "para quem chama, deu certo")
+	t.eq(picky.Tell(-7, { Id = 1, Name = "Ana", Took = 35, At = now }), true)
+	t.eq(picky.Tell(7, { Id = -1, Name = "Teste", Took = 35, At = now }), true)
+	t.eq(d.writes, 0, "e nada foi gravado")
+	picky.Save(record(7))
+	t.check(d.writes > 0, "gente de verdade é")
 
 	-- O SERVIDOR ----------------------------------------------------------------------------------------------------------------------
 	Neighbors.Warn = function(...)
@@ -592,6 +601,7 @@ return function(t)
 	t.check(loaded ~= nil and assign ~= nil and loaded < assign, "a casa dele sai antes de ele ganhar o terreno")
 	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Game/Data.luau"), "Neighbors = { Day = 0, Done = {} }", 1, true) ~= nil, "o campo do save tem padrão")
 	t.eq(Neighbors.StoreSuffix, "", "no jogo, os nomes de verdade")
+	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Game/Neighbors.luau"), 'return id > 0 or Neighbors.StoreSuffix ~= ""', 1, true) ~= nil, "e só gente de verdade neles")
 	local function has(path, scope, text, msg)
 		local code = string.gsub(t.readFile("avenida/src/ServerScriptService/Game/" .. path), "%-%-[^\n]*", "")
 		local body = string.match(code, "function " .. scope .. "%(.-\nend\n")

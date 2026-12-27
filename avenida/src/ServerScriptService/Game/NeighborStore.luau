@@ -26,6 +26,7 @@ export type Deps = {
 	Now: () -> number, -- segundos Unix
 	Wait: (seconds: number) -> (),
 	Log: (...any) -> (),
+	Real: ((id: number) -> boolean)?, -- esta pessoa pode ser gravada? (sem isto: todas)
 }
 
 local C = Config.Neighbors
@@ -125,7 +126,15 @@ function NeighborStore.Make(deps: Deps)
 		return false
 	end
 
+	-- gente inventada nunca é gravada: para quem chama, é como se tivesse dado certo
+	local function made(id: number): boolean
+		return deps.Real ~= nil and not deps.Real(id)
+	end
+
 	function store.Save(record: Rules.Record, times: number?): boolean
+		if made(record.Id) then
+			return true
+		end
 		known[record.Id] = { At = deps.Now(), One = record }
 		local band = Rules.Band(record.Farm)
 		local before: any = nil
@@ -160,6 +169,9 @@ function NeighborStore.Make(deps: Deps)
 	end
 
 	function store.Tell(id: number, note: Rules.Note, times: number?): boolean
+		if made(id) or made(note.Id) then
+			return true
+		end
 		return insist(times, function()
 			return (change(C.Notes, keyOf(id), function(old)
 				return Rules.AddNote(old, note, deps.Now())
