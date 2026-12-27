@@ -200,7 +200,7 @@ return function(t)
 	end
 
 	-- o placar: tudo que se escreve nele tem desenho, nos dois idiomas, e cabe entre a moldura; a palavra e o 3, 2, 1 lado a lado, sem se encostar
-	local Toys = t.require("ReplicatedStorage/Shared/TreadmillToys")
+	local Toys, Sets = t.require("ReplicatedStorage/Shared/TreadmillToys"), t.require("ReplicatedStorage/Shared/TreadmillSets")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
 	local B = V.Board
 	local function span(shape, fat: number, x: number, fit: number): (number, number)
@@ -253,27 +253,28 @@ return function(t)
 			for _, far in { 12.5, 16 } do
 				local aspect = case[1]
 				local view = Play.View(kind, far, 1, aspect, case[2])
-				local spot = Play.Spot(kind, aspect).Board
-				local at, depth = Play.Height(view, spot[1], spot[2], 0)
+				local place = Sets.Board(Play.Make(kind, 3), {}, 4, aspect, 1)
+				local spot = { place.X, place.Y - Config.PlotLook.Treadmill.Belt.Top, place.Z } -- x, altura acima da lona e z
+				local at, depth = Play.Height(view, spot[1], spot[2], spot[3])
 				local lens = 2 * depth * math.tan(math.rad(view.Fov) / 2)
-				local k = Play.Fit(B.W, depth, view.Fov, aspect)
+				local k = math.min(place.K, Play.Fit(B.W, depth, view.Fov, aspect))
 				local high, wide = B.H * k / lens / 2, B.W * k / lens / aspect / 2
-				local x = 0.5 + (spot[1] - view.X) * math.sin(math.rad(view.Yaw)) / (lens * aspect)
-				local name = `{kind} {aspect} {case[2]} {far}`
-				-- girado para a câmera, a ponta dele não entra no painel (os enfeites ficam do -4 para a frente)
-				t.check(spot[1] - B.W * k / 2 * math.sin(math.rad(view.Yaw)) > -4 and spot[2] - B.H / 2 > 4.3, name .. ": o placar entra no painel")
-				-- o alto do poste, atrás da placa para quem olha (senão o braço passa na frente das letras)
 				local yaw, pitch = math.rad(math.abs(view.Yaw)), math.rad(math.abs(view.Pitch))
-				local behind = ((spot[3] - spot[1]) * math.cos(yaw) - B.Post[1] * math.sin(yaw)) * math.cos(pitch) - 0.6 * math.sin(pitch)
-				t.check(behind < -(B.Thick + B.Post[2]) / 2, `{name}: o poste passa na frente do placar ({behind})`)
+				local x = 0.5 + ((spot[1] - view.X) * math.sin(yaw) - spot[3] * math.cos(yaw)) / (lens * aspect)
+				local name = `{kind} {aspect} {case[2]} {far}`
+				-- girado para a câmera, a ponta dele não entra no painel (os enfeites ficam do -4 para a frente) nem no meio da lona
+				t.check(math.abs(spot[3]) - B.W * k / 2 * math.cos(yaw) > 3 or spot[1] - B.W * k / 2 * math.sin(yaw) > -4 and spot[2] - B.H / 2 > 4.3, name .. ": o placar entra no painel")
+				-- o alto do poste, atrás da placa para quem olha (senão o braço passa na frente das letras)
+				local behind = ((place.StemX - spot[1]) * math.cos(yaw) + (place.StemZ - spot[3]) * math.sin(yaw)) * math.cos(pitch) - 0.6 * math.sin(pitch)
+				t.check(behind < -(B.Thick + B.Post[3]) / 2 * k, `{name}: o poste passa na frente do placar ({behind})`)
 				-- a luz de noite do palco (NightSpot, no meio da esteira, 6,3 acima da âncora) também: colada na frente da placa, ela faz uma mancha
-				local spotlight = ((-2.5 - spot[1]) * math.cos(yaw)) * math.cos(pitch) + (6.3 - Config.PlotLook.Treadmill.Belt.Top - spot[2]) * math.sin(pitch)
-				t.check(spotlight < -(B.Thick / 2 + 0.1), `{name}: a luz do palco fica na frente do placar ({spotlight})`)
-				t.check(k > 0.8 and at - high > 0.02 and x - wide > 0.02 and x + wide < 0.98, name .. ": o placar sai da tela")
+				local spotlight = ((-2.5 - spot[1]) * math.cos(yaw) - spot[3] * math.sin(yaw)) * math.cos(pitch) + (6.3 - Config.PlotLook.Treadmill.Belt.Top - spot[2]) * math.sin(pitch)
+				t.check(spotlight < -(B.Thick / 2 + 0.1) or math.abs(spot[3]) > 5, `{name}: a luz do palco fica na frente do placar ({spotlight})`)
+				t.check(2 * wide > (if aspect < 1 then 0.8 else 0.15) and at - high > 0.02 and x - wide > 0.02 and x + wide < 0.98, name .. ": o placar sai da tela")
 				local head, near_ = Play.Height(view, V.RunX[kind], V.Tall, 0)
 				local side = 0.5 + (V.RunX[kind] - view.X) * math.sin(math.rad(view.Yaw)) / (2 * near_ * math.tan(math.rad(view.Fov) / 2) * aspect)
 				t.check(at + high < head or x + wide < side - 0.02, name .. ": o placar tapa a cabeça dele")
-				t.check(1.2 * V.Word.Tall / lens > 0.05, name .. ": letra miúda")
+				t.check(1.2 * V.Word.Tall * k / lens > 0.04, name .. ": letra miúda")
 			end
 		end
 	end

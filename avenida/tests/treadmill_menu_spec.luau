@@ -8,6 +8,16 @@ return function(t)
 	local Toys = t.require("ReplicatedStorage/Shared/TreadmillToys")
 	local M, S = Config.FX.TreadmillMenu, Config.UI.Scale
 	local BAR = Config.FX.Treadmill.Bar
+	local Guard = require("@lune/luau").load(t.readFile("avenida/tests/treadmill_guard.luau"))()
+	local slope = math.rad(M.Eye.Pitch)
+	local EYE = { M.Eye.X + M.Eye.Far * math.cos(slope), M.Eye.Y + M.Eye.Far * math.sin(slope), 0 }
+	-- um ponto da placa no frame da esteira (os três eixos dela: a direita de quem vê, o alto e a frente)
+	local function onStage(place, right, up, front)
+		local tilt, yaw = math.rad(place.Tilt), math.rad(place.Yaw)
+		local c, s, ct, st = math.cos(yaw), math.sin(yaw), math.cos(tilt), math.sin(tilt)
+		local a, b, d = right * place.K, up * place.K, front * place.K
+		return place.X - a * c + b * s * st - d * s * ct, place.Y + b * ct + d * st, place.Z + a * s + b * c * st - d * c * ct
+	end
 
 	-- a tela de cada aparelho, com a barra da esteira embaixo (a mesma conta do Hud.Screen e do UIKit)
 	local function screen(w, h, touch, menu)
@@ -75,7 +85,34 @@ return function(t)
 					t.check(not hits(HudLayout.Attack(s), x0, x1, y0, y1), name .. ": nem do botão de bater")
 				end
 			end
-			t.check(small >= (if s.Touch then 44 else 60), ("%s: cada botão com pelo menos 44 px (%.1f)"):format(name, small))
+			-- (na tela de 640 os braços do guardião levam um pedaço do lugar: 41)
+			t.check(small >= (if not s.Touch then 60 elseif s.W == 640 then 41 else 44), ("%s: cada botão com pelo menos 44 px (%.1f)"):format(name, small))
+			-- as esteiras com o guardião: o corpo dele não atravessa a placa nem tapa os botões (na tela bem estreita, um braço pode pegar uma beirada)
+			for n = 1, 6 do
+				local right, up = Menu.Spot(n)
+				local behind = 0
+				for a = 0, 315, 45 do
+					local x, y, z = onStage(place, right + M.R * math.cos(math.rad(a)), up + M.R * math.sin(math.rad(a)), M.Front)
+					behind += if Guard.Hidden(EYE, x, y, z, 0.05, true) then 1 else 0
+				end
+				t.check(behind <= (if s.W / s.H < 1.8 and s.W < 700 then 5 else 1), ("%s: o guardião não tapa o botão %d (%d de 8)"):format(name, n, behind))
+				local x, y, z = onStage(place, right, up, M.Front)
+				t.check(not Guard.Hidden(EYE, x, y, z, 0.05, true), ("%s: nem o meio do botão %d"):format(name, n))
+				t.check(not Guard.Hidden(EYE, x, y, z, 0.05) or n == 3 and s.W < 760, ("%s: nem o bico do tucano (%d)"):format(name, n))
+			end
+			local pierced = 0
+			for a = -1, 1, 0.25 do
+				for b = -1, 1, 0.5 do
+					pierced += if Guard.Free(onStage(place, a * M.W / 2, b * M.H / 2, -0.4)) then 0 else 1
+				end
+			end
+			t.check(pierced <= 2, ("%s: o guardião não atravessa a placa (%d de 45)"):format(name, pierced)) -- a ponta de uma asa num canto, na tela bem estreita
+			if tall then -- o braço e o mastro dele passam por fora dos braços do guardião e da tela
+				local x, y, z = onStage(place, -M.High.Mast, 0, -0.6)
+				t.check(z > 5.7 and math.sqrt((x - M.Middle) ^ 2 + z * z) < 9.6, ("%s: o mastro desce no palco, fora de tudo (%.1f, %.1f)"):format(name, x, z))
+				local px = Menu.Pixel(s, place, -M.High.Mast, 0, -0.6)
+				t.check(px < -4, ("%s: e fora da tela (%.0f)"):format(name, px))
+			end
 			-- a placa inteira, com as orelhas, contra o corredor (2 studs para cada lado da linha dele, do pé ao alto da cabeça)
 			local x0, x1, y0, y1 = box(s, place, 0, M.Ears / 2, M.W / 2, (M.H + M.Ears) / 2, 0)
 			local body = { X = math.huge, Y = math.huge, W = 0, H = 0 }

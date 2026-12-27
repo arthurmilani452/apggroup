@@ -3,9 +3,9 @@
 Fotos de estudo dos mini-jogos da esteira (Config.TreadmillPlay): a base da prévia, com o corredor, o que vem pela lona, as letras e a câmera.
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
-    python3 avenida/tools/preview/esteira.py mapa.json <pasta> <jogo:semente:segundo[:nada|:misto][:en][:e7]> ...   (e7 = no modelo Esteira7)
+    python3 avenida/tools/preview/esteira.py mapa.json <pasta> <jogo:semente:segundo[:nada|:misto][:en][:e7|:g7]> ...   (e7 = no modelo Esteira7; g7 = no EsteiraGuarda7)
         [--tamanho=960x540] [--celular=844x390] [--hora=14.5] [--base=1] [--longe=12.5] [--lado=1] [--yaw= --pitch= --fov=] [--alvo=x,y,z]
-        [--medalhas=3,2,1,0,0,3] [--de-fora]
+        [--medalhas=3,2,1,0,0,3] [--de-fora] [--modelos=<pasta com os .fbx das esteiras que ainda não estão aqui>]
         (jogo = Hop, Catch, Laser, Safe, Slap, Stack ou Run: só correndo; misto = errando de vez em quando; --celular = a tela de toque, em pixels: a
         barra e o dinheiro cobrem mais dela e a câmera desce; Run mostra o quadro dos jogos, com a câmera de sempre atrás dele e as --medalhas, ou, com
         --de-fora, no lugar em que os outros veem)
@@ -229,7 +229,7 @@ def main(args):
     parsed = []
     for a in asks:
         bits = a.split(":")
-        belt_name = next(("Esteira" + b[1:] for b in bits[3:] if b[0] == "e" and b[1:].isdigit()), mat["name"])
+        belt_name = next(({"e": "Esteira", "g": "EsteiraGuarda"}[b[0]] + b[1:] for b in bits[3:] if b[0] in "eg" and b[1:].isdigit()), mat["name"])
         parsed.append(dict(kind="Hop" if bits[0] == "Run" else bits[0], run=bits[0] == "Run", seed=int(bits[1]), t=float(bits[2]), play=next((b for b in bits if b in ("nada", "misto")), "certo"), lang="en" if "en" in bits else "pt", look=side, far=far, screen=screen,
                            esteira=belt_name, limbs=sizes, medals=[int(v) for v in options["--medalhas"].split(",")] if options.get("--medalhas") else None, stand="--de-fora" in options))
     with tempfile.TemporaryDirectory() as tmp:
@@ -313,20 +313,19 @@ def main(args):
             if not ask["run"]:  # o placar no poste, de frente para a câmera, e a luz do jogo em cima da lona
                 board, B, L = row["board"], V["Board"], V["Lamp"]
                 k = board["k"]
-                P0, X = B["Post"], [mul(frame, place(*axis))[:3] for axis in ((0, 0, 0), (1, 0, 0))]
+                fat, X = B["Post"][2], [mul(frame, place(*axis))[:3] for axis in ((0, 0, 0), (1, 0, 0))]
                 here = mul(frame, place(*board["at"][:3]))[:3]
                 parts += pieces(looking(here, pos), board["plate"], k)
                 parts += pieces(looking(here, pos), board["bulbs"], k)
                 for sign in board["texts"]:
                     parts += text(looking(here, pos), sign, board, k)
-                if board["stem"]:  # no poste; sem ele, pendurado no guindaste
-                    stem, y0, sz = board["at"][3], board["at"][1], board.get("stemZ")
-                    foot, bend = (mul(frame, place(stem, y, -P0[0] * side if sz is None else sz))[:3] for y in (top - 0.2 if sz is None else 0, y0 - 0.6))
+                if board.get("stem"):  # no poste; sem ele, pendurado no guindaste
+                    foot, bend = (mul(frame, place(board["stem"][0], y, board["stem"][1]))[:3] for y in (0, board["at"][1] - 0.6))
                     behind = mul(looking(here, pos), place(0, 0, -0.45 * k))[:3]
                     for low, high_, up in ((foot, bend, [v - u for u, v in zip(*X)]), (bend, behind, (0, 1, 0))):
                         pipe = mul(looking([(p + q) / 2 for p, q in zip(low, high_)], high_, up), place(0, 0, 0, 0, 90))
-                        parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), P0[1], P0[1]), hexed(B["Frame"]), "SmoothPlastic", 0))
-                    parts.append(part(SHAPES["Ball"], place(*bend), [P0[1] * 1.25] * 3, hexed(B["Frame"]), "SmoothPlastic", 0))
+                        parts.append(part(SHAPES["Cylinder"], pipe, (math.dist(low, high_), fat, fat), hexed(B["Frame"]), "SmoothPlastic", 0))
+                    parts.append(part(SHAPES["Ball"], place(*bend), [fat * 1.25] * 3, hexed(B["Frame"]), "SmoothPlastic", 0))
                 if "--sem-luz" not in options:
                     over = L["Over"][ask["kind"]]
                     lights.append([*mul(frame, place(over[0], over[1], over[2] * side))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
@@ -336,8 +335,19 @@ def main(args):
             json.dump(data, f)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(rows, f)
-        with turn():
-            subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), cut, out, "--tamanho=" + size, "--quadros=" + path, "--clock=" + (options.get("--hora") or "14.5")], cwd=AVENIDA, check=True)
+        # as esteiras que ainda não estão aqui, emprestadas de outra pasta só enquanto a foto sai
+        ours, lent = os.path.join(AVENIDA, "art", "blender", "out"), []
+        for name in {ask["esteira"] for ask in parsed} if options.get("--modelos") else ():
+            there, here_ = (os.path.join(d, name + ".fbx") for d in (options["--modelos"], ours))
+            if os.path.exists(there) and not os.path.exists(here_):
+                os.symlink(there, here_)
+                lent.append(here_)
+        try:
+            with turn():
+                subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), cut, out, "--tamanho=" + size, "--quadros=" + path, "--clock=" + (options.get("--hora") or "14.5")], cwd=AVENIDA, check=True)
+        finally:
+            for link in lent:
+                os.unlink(link)
 
 
 if __name__ == "__main__":

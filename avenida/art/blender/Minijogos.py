@@ -93,7 +93,7 @@ def folha(m, label, color, linhas, material="", fecha=False, vira=FRENTE, longe=
 QUADRO_TRIS = 1800  # o que aparece de uma vez: a placa, uma moldura, os seis botões com o aro da medalha e a coroa (test_minijogos.py)
 # as medidas do Config.FX.TreadmillMenu (o teste confere)
 W, H, COLS, FILAS, LIFT, R = 6.0, 4.7, 1.92, 2.16, 0.16, 0.86
-TILT, ATRAS, POSTE, MASTRO = 17, 0.8, 6.4, 6.6
+TILT, ATRAS, POSTE, MASTRO = 17, 0.8, 6.4, 13.2
 CORES = {"Hop": (255, 122, 32), "Catch": (226, 146, 58), "Laser": (255, 216, 48), "Safe": (108, 178, 236), "Slap": (255, 78, 96), "Stack": (58, 168, 84)}
 ARO = lp.rgb(132, 150, 214)
 
@@ -156,7 +156,7 @@ def moldura(m, label, sul):
         a, b = prumo(0.55, 0.36)
         por(m, label, OURO, lp.shape_sweep, points=[(0, a, -b), pts[1], (0, *[(pts[1][k] + (pts[2][k] - pts[1][k]) * 0.1) for k in (1, 2)]), pts[2]], radius=[0.3, 0.27, 0.23, 0.23], segments=8, caps=False)
     else:
-        longe = MASTRO / 0.6
+        longe = MASTRO
         a, b = prumo(0.2, 0.6)
         por(m, label, OURO, lp.shape_sweep, points=[(1.4, a, -b), (-longe, a, -b)], radius=0.2, segments=6)
         y0, z0 = prumo(0.9, 0.6)

@@ -1872,8 +1872,9 @@ Config.FX.Treadmill = {
 	-- o passo, na conta do "+10/passo" da etiqueta: o que a barra enche em Every s, vezes Points (só para o número ser bonito)
 	Step = { Every = 0.4, Points = 25 },
 	-- a placa de melhorar o treino, em cima do palco, do lado do caminho do portão e virada para quem sai dele (no frame da esteira, que olha
-	-- para o centro da praça): só o dono vê. Longe de todas as esteiras, dos holofotes e das pedras por onde se chega (tests/test_bases.py)
-	Sign = { X = 0.25, Z = -8, Turn = 160, W = 5, H = 3.1, Up = 3.1, Far = 70 },
+	-- para o centro da praça): só o dono vê. Longe de todas as esteiras, dos holofotes e das pedras por onde se chega (tests/test_bases.py). Num
+	-- mini-jogo ela desce Sink, para dentro do palco
+	Sign = { X = 0.25, Z = -8, Turn = 160, W = 5, H = 3.1, Up = 3.1, Far = 70, Sink = 7.4 },
 	Tag = { W = 260, H = 74, Up = 1.4, Far = 90 }, -- o nome e o "+10/passo" em cima de cada esteira
 	-- a barra de baixo, só para quem está em cima da esteira (fica no lugar das armas): a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
 	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2 },
@@ -2176,20 +2177,21 @@ Config.FX.Treadmill.Party = {
 -- segundos. RunX = onde ele corre durante o jogo (mais para trás, para ver o que vem); From, Out = de onde a coisa sai (dentro do painel) e até
 -- onde a lona leva; Late = os outros veem o jogo com esse atraso (o toque de quem joga chega antes)
 Config.FX.TreadmillPlay = {
-	RunX = { Hop = 2.5, Catch = 3.4, Laser = 2.5, Safe = 3.4, Slap = 0.4, Stack = 0.4 }, From = -5.4, -- onde ele corre em cada jogo e de onde as coisas saem, no frame da esteira (o -X é o painel)
+	RunX = { Hop = 2.5, Catch = 3.4, Laser = 2.5, Safe = 3.9, Slap = 0.4, Stack = 1.6 }, From = -5.4, -- onde ele corre em cada jogo e de onde as coisas saem, no frame da esteira (o -X é o painel)
 	Out = 5.2, Late = 0.35, Far = 70, LowFar = 35, Pull = 9, PullMax = 17,
 	-- as quicadas no caminho: { até que parte dele, altura }; a primeira é o arco que sai do painel, da altura High
 	High = 2.4, Bounce = { { 0.3, 1 }, { 0.62, 0.85 }, { 0.9, 0.45 } }, Hover = 1.75, Bob = 0.16, Lean = 36, Sway = 42, Spin = 7,
 	-- a faixa de pedestre na frente dele, no PULA!: pisou nela, pula. É do tamanho do tempo que vale
 	Cross = { Bars = 5, Width = 0.52, Step = 0.94, High = 0.05, Color = { 246, 246, 250 }, Now = { 96, 240, 140 }, Fade = 0.25 },
 	Strip = { Width = 1.36, X0 = -3.9, X1 = 4.6, Color = { 120, 220, 255 }, Off = 0.93, On = 0.74 }, -- as três faixas do PEGA!
-	-- o placar da esteira: a única coisa escrita em volta de quem corre. Quando vem um mini-jogo ele sobe num poste (Post: na beirada da lona, do lado de
-	-- lá da câmera; z e a grossura), vira de frente para quem olha e, no fim, desce. Mostra a palavra com o 3, 2, 1 do lado, depois quantos já foram
-	-- (3/6) e, no fim, PERFEITO!. O lugar dele é o Board da câmera de cada jogo, embaixo. W x H = a placa, Rim = o cano da moldura, Room = a largura para as letras, Rise = o tempo de subir,
+	-- o placar da esteira: a única coisa escrita em volta de quem corre. Quando vem um mini-jogo ele sobe num poste (Post: o x e o z do pé, na beirada do
+	-- palco, do lado de lá da câmera, e a grossura), vira de frente para quem olha e, no fim, desce. Numa tela mais quadrada que Wide ele encolhe e chega
+	-- para o meio na mesma conta. Mostra a palavra com o 3, 2, 1 do lado, depois
+	-- quantos já foram (3/6) e, no fim, PERFEITO!. O lugar dele é o Board da câmera de cada jogo, embaixo. W x H = a placa, Rim = o cano da moldura, Room = a largura para as letras, Rise = o tempo de subir,
 	-- Edge = até onde da tela ela vai (o celular em pé). As lâmpadas (Bulbs em cima e dos lados) correm em volta, Pace por segundo, e piscam Flash s:
 	-- verde acertou, vermelho errou
 	Board = {
-		Post = { 2.75, 0.46 },
+		Post = { -1.2, -9.05, 0.46 }, Wide = 1.78,
 		W = 8.3, H = 2.5, Thick = 0.4, Rim = 0.42, Room = 7.3, Rise = 0.35, Edge = 0.92, Bulbs = { 7, 2 }, Bulb = 0.36, Pace = 4, Flash = 0.4,
 		Color = { 36, 24, 74 }, Frame = { 255, 150, 40 }, On = { 255, 246, 200 }, Off = { 196, 96, 24 }, Good = { 104, 236, 128 }, Bad = { 255, 72, 72 },
 	},
@@ -2200,26 +2202,26 @@ Config.FX.TreadmillPlay = {
 	-- a luz do jogo, em cima da lona (no frame da esteira, do lado da câmera): de noite dá para ver o que vem
 	Lamp = {
 		Color = { 255, 244, 220 }, Range = 14, Bright = 1.2,
-		Over = { Hop = { -1, 6.6, 3 }, Catch = { 1.5, 9, 0 }, Laser = { -1, 6.6, 3 }, Safe = { 1.5, 8.5, 0 }, Slap = { -1, 8, 0 }, Stack = { -2.5, 7, 11 } },
+		Over = { Hop = { 2, 7.4, 3 }, Catch = { 3, 9, 0 }, Laser = { 3, 7.6, 2 }, Safe = { 3.4, 9, 0 }, Slap = { 2.6, 9, 0 }, Stack = { -2.5, 7, 11 } },
 	},
 	-- a câmera vira macio (Turn s) para um lugar de onde se vê a lona inteira e no fim volta para onde a pessoa estava olhando; mexeu na câmera no
 	-- meio, ela é da pessoa na hora (Let s). Com "menos movimento", nada disso. X e Y (acima da lona) = o centro da tela; graus: Yaw 0 = bem atrás
-	-- dele, Pitch para baixo; a distância é a dela, entre Near e Most (mais longe que Far, ou em primeira pessoa, fica como está). O PULA! é quase de
-	-- lado (do lado em que a pessoa já está); o PEGA!, e tudo com o celular em pé (a lente Tall), é do alto, por trás. A esteira não conta com nada em
-	-- volta dela: se tem muro, casa ou poste no caminho, a câmera vai para o outro lado, ou para a Skin studs dele; sobrando menos que Least, ela fica
-	-- com a pessoa. Gente passando não conta (Crowd). No celular deitado a barra e o dinheiro cobrem o quarto de baixo da tela: a lente abre (até
-	-- Wide) e a câmera desce o que faltar para a faixa e os pés ficarem em cima deles. Tall = o alto da cabeça dele;
-	-- Board = o meio do placar (x, altura) e o x do poste, sempre atrás dele: por cima do que vem pela lona, na frente do painel e dos enfeites, longe
-	-- da cabeça dele
+	-- dele, Pitch para baixo; a distância é a dela, entre Near e Most (mais longe que Far, ou em primeira pessoa, fica como está), ou a do jogo (Far).
+	-- O PULA! e o LASER! são de lado e do alto (do lado em que a pessoa já está), para o braço do guardião da esteira não tapar o que vem; os outros,
+	-- por trás; com o celular em pé (a lente Tall) muda o que está no Up. A esteira não conta com nada em volta dela: se tem muro, casa ou poste no
+	-- caminho, a câmera vai para o outro lado, ou para a Skin studs dele; sobrando menos que Least, ela fica com a pessoa. Gente passando não conta
+	-- (Crowd). No celular deitado a barra e o dinheiro cobrem o quarto de baixo da tela: a lente abre (até Wide) e a câmera desce o que faltar para a
+	-- faixa e os pés (ou o ponto Foot: x, y acima da lona, z) ficarem em cima deles. Z = o centro da tela para o lado; Fixed = sempre do mesmo lado (o
+	-- caminhão da PILHA! fica na esquerda dele). Tall = o alto da cabeça dele. Board = o meio do placar (x, altura, z do lado de lá da câmera) e o
+	-- tamanho: deitado, na beirada do palco, do lado direito da tela; em pé, no alto, na frente da cara do guardião (o corpo dele vai até x 2,6)
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6, Board = { -0.4, 6.8, -2.4 } }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { -2.2, 6.2, -3.7 } },
-		-- os quatro novos têm a distância deles (Far), o ponto que não pode ficar atrás da barra (Foot: x, y acima da lona, z) e, com o celular em pé, o
-		-- que muda (Up). Z = o centro da tela para o lado; Fixed = sempre do mesmo lado (o caminhão da PILHA! fica na esquerda dele)
-		Laser = { Yaw = 60, Pitch = -21, Fov = 56, Far = 14.5, X = 0.6, Y = 3.3, Foot = { 2.5, 0, 2.2 }, Board = { -1.2, 7.3, -3.2 }, Up = { Yaw = 24, Pitch = -26, Far = 17, X = 0, Y = 3.6, Board = { -0.4, 8.6, -3.4 } } },
-		Safe = { Yaw = 0, Pitch = -20, Fov = 56, Far = 16, X = -1, Y = 4.6, Foot = { 1, 0, 0 }, Board = { -2.6, 7.6, -2.6, -8.6, -8.6 }, Up = { Far = 17.5, Y = 5.4, Board = { -3, 11.2, -4.4, 0, -3.9 } } },
-		Slap = { Yaw = 0, Pitch = -50, Fov = 56, Far = 17.5, X = -2.2, Y = 0.6, Foot = { 3, -0.8, 6.2 }, Board = { -3.2, 6, -4.4 }, Up = { Far = 30, X = -2.6, Y = 0.6, Board = { -3.4, 7, -4.4 } } },
+		Hop = { Yaw = 40, Pitch = -48, Fov = 56, X = 1, Y = 4, Board = { 0.4, 5.2, -9.4, 0.86 } },
+		Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { 0.2, 6.1, -5.6, 0.8 }, Up = { Board = { 3.4, 10, 0, 1 } } },
+		Laser = { Yaw = 20, Pitch = -32, Fov = 56, Far = 14.5, X = 0.4, Y = 3.6, Foot = { 2.5, 0, 2.2 }, Board = { -0.2, 6.3, -7.7, 0.8 }, Up = { Far = 17, X = 0, Y = 3.6, Board = { 5, 9.9, 1.9, 1 } } },
+		Safe = { Yaw = 0, Pitch = -26, Fov = 56, Far = 14.5, X = 0.8, Y = 4.6, Foot = { 1, 0, 0 }, Board = { -0.4, 8.4, -7.8, 0.86 }, Up = { Far = 16.5, Y = 5.4, Board = { 3.4, 11.1, 0, 1 } } },
+		Slap = { Yaw = 0, Pitch = -50, Fov = 56, Far = 17.5, X = -2.2, Y = 0.6, Foot = { 3, -0.8, 6.2 }, Board = { -0.6, 7.2, -6.8, 0.76 }, Up = { Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 } } },
 		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
@@ -2243,15 +2245,16 @@ Config.FX.TreadmillMenu = {
 	-- o tamanho na tela de quem corre com a câmera de sempre (Eye: atrás dele, sem mexer): Finger = o botão nunca fica menor que isto no toque (px); Want =
 	-- que parte da altura da tela ele quer ter (no toque, no mouse, no celular em pé), de Px[1] a Px[2]; Gap = a folga até os botões da tela
 	Eye = { X = 0.4, Y = 5.3, Far = 12.5, Pitch = 17, Fov = 70 }, Finger = 44.5, Want = { Touch = 0.125, Mouse = 0.1, Tall = 0.065 }, Px = { 46, 112 }, Gap = 4,
-	-- o lugar: na grama, logo depois do palco (Ring studs do meio dele, que fica em Middle), a mais de Inner da linha de quem corre (as esteiras vão até
-	-- 4,5); quanto mais estreita a tela, mais para longe ele vai (Deep: o normal e, se o dedo pedir, o máximo), e nunca menor que a escala Least. Ground = o chão; Foot = até onde a placa desce
-	Middle = -2.5, Ring = 10.7, Inner = 4.9, Deep = { 14, 20 }, Least = 0.9, Ground = -0.7, Foot = 1.5,
+	-- o lugar: na grama, logo depois do palco (Ring studs do meio dele, que fica em Middle), a mais de Inner da linha de quem corre (os braços do guardião
+	-- da esteira vão até 5,6); quanto mais estreita a tela, mais para longe ele vai (Deep: o normal e, se o dedo pedir, o máximo), e nunca menor que a escala Least. Ground = o chão; Foot = até onde a placa desce
+	Middle = -2.5, Ring = 10.7, Inner = 5.7, Deep = { 14, 20 }, Least = 0.9, Ground = -0.7, Foot = 1.5,
 	-- a placa é deitada para trás Tilt graus, em cima de um poste em pé que passa Back studs atrás do meio dela e desce Pole (o que sobra fica na terra)
 	Tilt = 17, Back = 0.8, Pole = 6.4,
 	-- onde ele fica para quem passa (e para o dono fora da esteira, com o celular em pé)
 	Stand = { X = 0.5, Y = 4.9, Z = 10.4, K = 1, Yaw = -44 },
-	-- com o celular em pé não cabe nada do lado: enquanto ele corre, o quadro dele fica no alto, por cima da cabeça (Head = até onde ela vai), num braço
-	High = { X = 0.5, Head = 6.6, Mast = 6.6, Wide = 0.92 },
+	-- com o celular em pé não cabe nada do lado: enquanto ele corre, o quadro dele fica por cima da cabeça (Head = até onde ela vai), mais perto da câmera
+	-- que o focinho do guardião da esteira, na ponta de um braço de Mast (na escala da placa) que passa por fora de tudo
+	High = { X = 3.2, Head = 6.6, Mast = 13.2, Wide = 0.92 },
 	-- o botão: afunda Dip em Down s, espera Hold e volta em Back passando um pouquinho; o aro fica aceso Glow s
 	Press = { Dip = 0.3, Down = 0.06, Hold = 0.1, Back = 0.22, Over = 0.18, Glow = 0.32 },
 	Hover = { Up = 0.1, Quick = 14 }, -- o mouse (ou o controle) em cima: ele sai um pouco
@@ -2271,28 +2274,32 @@ Config.FX.TreadmillMenu = {
 -- palco; graus; segundos. O que não é da lona sobe do palco em Rise e desce em Sink
 Config.FX.TreadmillSets = {
 	Rise = 0.75, Sink = 0.5,
-	-- LASER!: a altura do feixe de baixo (pula) e do de cima (abaixa), acima da lona; Slide = em que parte do voo ele troca de altura; Half = a distância dos
-	-- pilares ao meio da lona; Thick = a grossura do miolo e do clarão; Zap = quanto ele fica de raio-x
+	-- LASER!: a altura do feixe de baixo (vermelho: pula) e do de cima (azul: abaixa), acima da lona; Slide = em que parte do voo ele troca de altura (e
+	-- de cor); Half = a distância dos pilares ao meio da lona; Thick = a grossura do miolo, do clarão e da bola de luz na lente; Zap = quanto ele fica de
+	-- raio-x
 	Laser = {
-		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.2, Brass = { 236, 176, 58 }, Thick = { 0.16, 0.44 }, Core = { 255, 238, 230 }, Color = { 255, 44, 60 }, Good = { 104, 236, 128 }, Glow = 0.6,
-		Zap = 0.65,
+		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.24, Brass = { 236, 176, 58 }, Thick = { 0.2, 0.62, 0.42 }, Core = { 255, 246, 240 }, Red = { 255, 36, 56 }, Blue = { 30, 150, 255 },
+		Good = { 104, 236, 128 }, Glow = 0.38, Zap = 0.65,
 	},
-	-- COFRE!: X e Y (acima da lona) = o meio da porta; Deep = de quão fundo ele vem; Hinge = a dobradiça; Ring = onde ficam as travas e quanto recolhem;
-	-- Bolts = o ângulo de cada uma; Lamp = a luz delas (raio, frente, tamanho); Track, Wide, Paint = a trilha do verde (raio, largura, frente) e Arc = cada
-	-- pedaço dele; Hand = a frente do ponteiro. Errou ou acertou, ele para (Hold), volta ao alto (Back) e dá um passinho para trás (Wind) antes de sair.
-	-- No fim: o volante gira (Whirl), a porta abre (OpenAt depois da última trava). Piles = quantas travas pedem cada monte, qual é, e o x e o z dele
+	-- COFRE!: X e Y (acima da lona) = o meio da porta, na frente da cara do guardião; Size = o tamanho (os outros números são do desenho, em tamanho 1);
+	-- Deep = de quão fundo ele vem; Ring = onde ficam as travas e quanto recolhem; Bolts = o ângulo de cada uma; Lamp = a luz delas (raio, frente,
+	-- tamanho); Track, Wide, Paint = a trilha do verde (raio, largura, frente) e Step = os graus de cada pedaço dele; Hand = a frente do ponteiro. Errou ou acertou,
+	-- ele para (Hold), volta ao alto (Back) e dá um passinho para trás (Wind) antes de sair. No fim: o volante gira (Whirl), a porta incha (Swell) e
+	-- salta (OpenAt depois da última trava), voa Fly s até Land (x, y, z e como fica virada) por cima (Arc: para a frente, para o alto e a quicada, que
+	-- dura Hop), com Turns voltas. Piles = quantas travas pedem cada monte, qual é, e o x e o z dele
 	Safe = {
-		X = -2.6, Y = 5.7, Deep = 11, From = 0.15, Hinge = 3.3, Ring = { 3.6, 0.55 }, Bolts = { -120, -60, 0, 60, 120 }, Lamp = { 3.02, 0.36, 0.5 },
-		Track = 2.2, Wide = 0.78, Paint = 0.3, Arc = 6, Hand = 0.46, Nose = { -0.52, 0.4 }, Eye = { 0.62, 0.5, 0.36 },
-		Hold = 0.35, Back = 0.35, Wind = 14, WindTime = 0.3, Show = 0.55, Flash = 0.4, Open = 116, OpenAt = 1.15, OpenTime = 0.5, Whirl = 0.8, Floor = -2.1,
-		Piles = { { 1, "MonteMoeda", -1.25, 0 }, { 3, "MonteNota", -1.35, 1.5 }, { 5, "MonteOuro", -1.35, -1.45 } },
+		X = 0.85, Y = 5.4, Size = 0.9, Deep = 12, From = 0.15, Ring = { 3.6, 0.55 }, Bolts = { -120, -60, 0, 60, 120 }, Lamp = { 3.02, 0.36, 0.5 },
+		Track = 2.2, Wide = 0.78, Paint = 0.3, Hand = 0.46, Nose = { -0.52, 0.4 }, Eye = { 0.62, 0.5, 0.36 },
+		Hold = 0.35, Back = 0.35, Wind = 14, WindTime = 0.3, Show = 0.55, Flash = 0.4, OpenAt = 1.15, Whirl = 0.8, Swell = 0.4, Floor = -2.1,
+		Fly = 0.8, Hop = 0.3, Turns = 1, Arc = { 0.9, 5.6, 0.9 }, Land = { 0.6, 1.7, 11.6, 58, -150, 24 },
+		Piles = { { 1, "MonteMoeda", -1.25, 0 }, { 3, "MonteNota", -1.35, 1.5 }, { 5, "MonteOuro", -1.35, -1.45 } }, Step = 6,
 		Dark = { 70, 78, 102 }, Green = { 70, 214, 104 }, Now = { 186, 255, 150 }, Gold = { 255, 206, 70 }, Red = { 255, 66, 72 },
 	},
 	-- CHINELADA!: Holes = os três bueiros da esquerda dele, da frente para trás (os outros três são o espelho); R = o raio da tampa. Warn = quanto antes ela
 	-- treme; Out, Down = sair e descer; Lid = quanto a tampa abre; High = a altura do busto do guarda e do caramelo, da beirada para cima. Fly = o voo da
 	-- chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
 	Slap = {
-		Many = 6, Holes = { { -6.2, 6.2 }, { -2.6, 6.7 }, { 1.2, 6.2 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
+		Many = 6, Holes = { { -4.6, 6.8 }, { -1.2, 7.1 }, { 1.8, 5.9 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
 		High = { 3, 2.7 },
 		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.7, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
 	},
@@ -2301,7 +2308,7 @@ Config.FX.TreadmillSets = {
 	-- Sign = o placar pendurado no guindaste (com o celular deitado e em pé), contado do meio da carroceria e da ponta dele
 	Stack = {
 		At = { -2.5, 6.6 }, Bed = 1.55, High = 0.95, Thick = 1.7, Wide = 3.2, Rope = 5.4, Clear = 1.5, Fall = 0.26, Deep = 15, From = 0.1, Show = 0.4, Shine = 0.45, Gone = 1,
-		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 8.6, -2.6, -0.4 }, { 0, 1.8, -0.6 } },
+		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 8.6, -2.6, 0.5 }, { 0, 1.8, 0.5 } },
 	},
 	-- o que cada acontecimento faz (os nomes são os do Sets.Cues): Clip = o corpo dele; Sound = o som, o volume e o tom (só quem joga ouve: toque curto e
 	-- baixo, em resposta a ele; nada fica tocando); Rise = quanto o tom sobe a cada acerto seguido; Puff = "Spark" ou "Dust" e quanto dela; Flash = o placar
@@ -2318,6 +2325,7 @@ Config.FX.TreadmillSets = {
 			Bolt = { Sound = { "Boing", 0.12, 1.5 } },
 			Burst = { Sound = { "Tchaching", 0.4, 1 }, Puff = { "Spark", 2 } },
 			Moth = { Clip = "BeltShrug", Sound = { "Slip", 0.28, 0.8 }, Puff = { "Dust", 2 } },
+			Clang = { Sound = { "Hit_PeDeCabra", 0.22, 0.7 }, Puff = { "Dust", 1.6 } },
 		},
 		Slap = {
 			Throw = { Clip = { "BeltThrowRight", "BeltThrowLeft" } },

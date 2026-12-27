@@ -658,11 +658,11 @@ function Play.Way(t: number, item: Item, runX: number): Way
 end
 
 function Play.Zone(game: Game): (number, number)
-	local pace = (game.RunX - V.From) / P.Fly
-	if game.Kind ~= "Hop" then
+	local pace, W = (game.RunX - V.From) / P.Fly, P[game.Kind]
+	if game.Kind ~= "Hop" and game.Kind ~= "Laser" then
 		return game.RunX, game.RunX
 	end
-	return game.RunX - P.Hop.Early * pace, game.RunX + P.Hop.Late * pace
+	return game.RunX - W.Early * pace, game.RunX + W.Late * pace
 end
 
 function Play.Pull(offset: number): number
@@ -670,7 +670,7 @@ function Play.Pull(offset: number): number
 end
 
 -- com o celular em pé: o que o Up de cada jogo diz, por cima do resto
-local upright: { [string]: any } = { Hop = V.Camera.Catch }
+local upright: { [string]: any } = {}
 for _, kind in KINDS do
 	local spot = V.Camera[kind]
 	if spot.Up then
@@ -681,6 +681,7 @@ for _, kind in KINDS do
 		upright[kind] = mixed
 	end
 end
+upright.Hop = upright.Catch -- em pé, o PULA! é visto de cima, igual ao PEGA!
 
 function Play.Spot(kind: string, aspect: number): any
 	return if aspect < 1 then upright[kind] or V.Camera[kind] else V.Camera[kind]

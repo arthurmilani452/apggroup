@@ -117,6 +117,9 @@ return function(t)
 			local ray = byKey(Sets.Scene(game, {}, item.At - 0.001))["miolo" .. n]
 			t.check(ray and near(ray.At[1], game.RunX, 0.02), "chega nele na hora")
 			t.check(near(ray.At[2], TOP + (if item.Lane > 0 then L.Low else L.High), 0.001), "na altura certa")
+			local glow = byKey(Sets.Scene(game, {}, item.At - P.Laser.Early))["clarao" .. n].Color
+			local tone = if item.Lane > 0 then L.Red else L.Blue
+			t.check(near(glow[1], tone[1], 1) and near(glow[2], tone[2], 1) and near(glow[3], tone[3], 1), "vermelho pula, azul abaixa: na hora de tocar a cor já é a certa")
 			if item.Flip then
 				local before = byKey(Sets.Scene(game, {}, item.At - P.Fly * (1 - P.Laser.FlipAt) - 0.01))["miolo" .. n]
 				t.check(near(before.At[2], TOP + (if item.Lane > 0 then L.High else L.Low), 0.001), "o que troca sai na outra altura")
@@ -124,10 +127,22 @@ return function(t)
 		end
 	end
 
+	do -- a faixa de pedestre dele: do tamanho do tempo que vale, e acende quando é a hora
+		local game = Play.Make("Laser", 3)
+		local item = game.Items[1]
+		local a, b = Play.Zone(game)
+		t.check(near(Play.Way(item.At - P.Laser.Early, item, game.RunX).X, a) and near(Play.Way(item.At + P.Laser.Late, item, game.RunX).X, b), "a faixa é o tempo que vale")
+		local rest, now = byKey(Sets.Scene(game, {}, item.At - P.Laser.Early - 0.05)).faixa1, byKey(Sets.Scene(game, {}, item.At - P.Laser.Early + 0.02)).faixa1
+		t.check(near(now.At[1], (a + b) / 2) and near(now.Size[1], b - a) and now.At[2] < TOP + 0.1, "deitada na lona")
+		t.check(same(rest.Color, V.Cross.Color) and same(now.Color, V.Cross.Now), "acende na hora do toque")
+		t.eq(byKey(Sets.Scene(game, {}, Play.EndsAt(game, {}) - 0.01)).faixa1, nil)
+	end
+
 	---------------------------------------------------------------------
 	-- COFRE!: o ponteiro e o verde estão onde a regra diz; a porta só abre no fim
 	---------------------------------------------------------------------
 	local K = S.Safe
+	t.check(near(K.Y, 6 * K.Size, 0.01), "o porco-cofre pisa na lona (o modelo tem 6 studs do pé ao meio da porta: SAFE_Y do Minijogos.py)")
 	-- o ângulo, na porta fechada, de uma coisa da cena (0 = no alto, sentido do relógio para quem joga)
 	local function turnOf(node)
 		return math.deg(math.atan2(-node.At[3], node.At[2] - TOP - K.Y)) % 360
@@ -154,15 +169,36 @@ return function(t)
 				end
 			end
 			t.check(many >= 3 and near((math.deg(math.atan2(sx, sy)) - lock.Lane * lock.Aim + 180) % 360 - 180, 0, 0.5), "o meio do verde é o da regra")
-			t.check(map.porta and near(map.porta.At[5] % 360, 270), "fechada enquanto tem trava")
+			t.check(map.porta and near(map.porta.At[5] % 360, 270) and near(map.porta.At[1], K.X), "fechada enquanto tem trava")
 			t.check(Play.Accept(game, presses, goal, 0), "no meio do verde")
 			t.eq(Play.Run(game, presses).Results[n].Hit, true)
 		end
 		local over = Play.OverAt(game, presses)
-		t.check(near(byKey(Sets.Scene(game, presses, over + 0.5)).porta.At[5] % 360, 270), "o volante gira antes de a porta abrir")
-		local wide = byKey(Sets.Scene(game, presses, over + K.OpenAt + K.OpenTime + 0.1))
-		t.check(near(wide.porta.At[5], -90 - K.Open, 0.01), "e aí ela abre inteira")
+		local shut = byKey(Sets.Scene(game, presses, over + 0.5)).porta.At
+		t.check(near(shut[1], K.X, 0.01) and near(shut[2], TOP + K.Y, 0.2) and near(shut[3], 0, 0.01), "o volante gira antes de a tampa saltar")
+		local wide = byKey(Sets.Scene(game, presses, over + K.OpenAt + K.Fly + K.Hop + 0.05))
+		t.check(near(wide.porta.At[1], K.Land[1], 0.01) and near(wide.porta.At[2], K.Land[2], 0.05) and near(wide.porta.At[3], K.Land[3], 0.01), "e aí ela cai na beirada do palco, do lado")
+		t.check(math.sqrt((wide.porta.At[2] - TOP - K.Y) ^ 2 + (wide.porta.At[3]) ^ 2) > 2 * 3.1 * K.Size, "e o buraco fica livre")
 		t.check(wide.monte1 and wide.monte2 and wide.monte3, "as cinco: todo o ouro lá dentro")
+		-- no voo ela não encosta em quem corre (1 stud para cada lado, até a cabeça) nem entra na lona
+		for i = 0, 60 do
+			local map = byKey(Sets.Scene(game, presses, over + K.OpenAt + (K.Fly + K.Hop) * i / 60))
+			local at = map.porta.At
+			local rx, ry = math.rad(at[4]), math.rad(at[5])
+			for a = 0, 345, 15 do
+				for _, r in { 1.6 * K.Size, 3.1 * K.Size } do
+					local lx, ly = r * math.sin(math.rad(a)), r * math.cos(math.rad(a))
+					local y1, z1 = ly * math.cos(rx), ly * math.sin(rx)
+					local x, y, z = at[1] + lx * math.cos(ry) + z1 * math.sin(ry), at[2] + y1, at[3] - lx * math.sin(ry) + z1 * math.cos(ry)
+					local dx, dz = math.max(0, math.abs(x - game.RunX) - 0.9), math.max(0, math.abs(z) - 1)
+					t.check(dx > 0 or dz > 0 or y > TOP + 5.6, string.format("a tampa não passa por dentro dele (%.2f: %.1f %.1f %.1f)", i / 60, x, y, z))
+					t.check(y > TOP or math.abs(z) > BELT.Half, "nem da lona")
+				end
+			end
+		end
+		-- com "menos movimento" ela só desce
+		local calm = byKey(Sets.Scene(game, presses, over + K.OpenAt + K.Fly, true)).porta.At
+		t.check(near(calm[1], K.X, 0.6) and near(calm[3], 0, 0.01) and calm[2] < TOP + K.Y - 6 * K.Size, "sem voo com menos movimento")
 	end
 	do -- nenhuma trava: abre do mesmo jeito, vazio, e as travas espirram
 		local game = Play.Make("Safe", 3)
@@ -177,11 +213,12 @@ return function(t)
 		for _, cue in Sets.Cues(game, presses) do
 			what[cue.What] = (what[cue.What] or 0) + 1
 		end
-		t.check(same(what, { Miss = 5, Bolt = 5, Moth = 1 }), "cinco erros, cinco travas que espirram e a traça")
+		t.check(same(what, { Miss = 5, Bolt = 5, Moth = 1, Clang = 1 }), "cinco erros, cinco travas que espirram, a traça e a tampa no chão")
 	end
 
 	---------------------------------------------------------------------
-	-- CHINELADA!: os bueiros moram no palco, longe da lona, das placas e dos holofotes; a cabeça fica para fora enquanto vale
+	-- CHINELADA!: os bueiros moram no palco, longe da lona e dos holofotes (a placa de melhorar o treino sai de cena durante o jogo: TreadmillRun); a
+	-- cabeça fica para fora enquanto vale
 	---------------------------------------------------------------------
 	local C = S.Slap
 	t.eq(C.Many, P.Slap.Holes)
@@ -190,7 +227,7 @@ return function(t)
 		t.check(math.sqrt((x + 2.5) ^ 2 + z * z) + C.R + 0.25 <= 8.8, "dentro do tampo do palco")
 		t.check(math.abs(z) - C.R - 0.25 > BELT.Half + 1.4, "fora da lona e das hastes dela")
 		t.eq(math.sign(z), if h <= 3 then 1 else -1)
-		for _, foot in { { -1.25, -7.45 }, { 1.75, -8.55 }, { -6.9, 8.26 }, { -6.9, -8.26 }, { 1.9, 8.26 }, { 1.9, -8.26 } } do -- os pés da placa e os holofotes
+		for _, foot in { { -6.9, 8.26 }, { -6.9, -8.26 }, { -2.5, 9.35 }, { -2.5, -9.35 }, { 1.9, 8.26 }, { 1.9, -8.26 }, { V.Board.Post[1], V.Board.Post[2] } } do -- os holofotes e o poste do placar
 			t.check(math.sqrt((x - foot[1]) ^ 2 + (z - foot[2]) ^ 2) > C.R + 0.3, `o bueiro {h} não pisa em nada`)
 		end
 		for other = h + 1, C.Many do
@@ -319,7 +356,17 @@ return function(t)
 	---------------------------------------------------------------------
 	-- cabe na tela: deitado (812 x 375) e em pé (390 x 844), com a barra e o dinheiro embaixo
 	---------------------------------------------------------------------
-	local SCREENS = { { 812, 375, 0.76 }, { 390, 844, 0.8 }, { 1920, 1080, 0.82 } }
+	-- as esteiras com o guardião atrás do arco (tests/treadmill_guard.luau)
+	local Guard = luau.load(t.readFile("avenida/tests/treadmill_guard.luau"))()
+	local reach = Guard.Reach
+	local function eyeOf(view)
+		local p, a = math.rad(-view.Pitch), math.rad(view.Yaw)
+		return view.X + view.Far * math.cos(p) * math.cos(a), TOP + view.Y + view.Far * math.sin(p), view.Z + view.Far * math.cos(p) * math.sin(a)
+	end
+	local function hidden(view, x, y, z, slack)
+		return Guard.Hidden({ eyeOf(view) }, x, y, z, slack)
+	end
+	local SCREENS = { { 812, 375, 0.76 }, { 390, 844, 0.8 }, { 1920, 1080, 0.82 }, { 1280, 720, 0.82 }, { 1024, 768, 0.82 } }
 	-- onde um ponto cai na tela (0 a 1 em cada lado), pela conta da câmera
 	local function onScreen(view, aspect, x, y, z)
 		local high, depth = Play.Height(view, x, y - TOP, z)
@@ -355,10 +402,10 @@ return function(t)
 		do -- COFRE!: a porta inteira com as travas
 			local view = Play.View("Safe", 14, 1, aspect, ledge)
 			for a = 0, 330, 30 do
-				local r = K.Ring[1] + 0.4
+				local r = (K.Ring[1] + 0.4) * K.Size
 				fits("Safe", view, "a porta", K.X, TOP + K.Y + r * math.cos(math.rad(a)), -r * math.sin(math.rad(a)))
 			end
-			fits("Safe", view, "a cabeça dele", 3.4, TOP + 5.4, 0, 0.97)
+			fits("Safe", view, "a cabeça dele", V.RunX.Safe, TOP + 5.4, 0, 0.97)
 		end
 		do -- LASER!: o feixe de baixo e o de cima, e ele inteiro
 			local view = Play.View("Laser", 14, 1, aspect, ledge)
@@ -379,35 +426,103 @@ return function(t)
 			end
 			fits("Stack", view, "o gancho", B.At[1], B.Bed + B.Clear + B.High + 1.5, B.At[2])
 		end
-		-- o placar aparece inteiro, e não tapa ele nem o jogo
-		for _, kind in NEW do
-			local view = Play.View(kind, 14, 1, aspect, ledge)
-			local game = Play.Make(kind, 2)
-			local spot = Sets.Board(game, {}, 4, aspect)
-			local sx, sy, depth = onScreen(view, aspect, spot.X, spot.Y, spot.Z)
-			local k = Play.Fit(V.Board.W, depth, view.Fov, aspect)
-			local tall = 2 * depth * math.tan(math.rad(view.Fov) / 2)
-			local halfW, halfH = V.Board.W * k / 2 / (tall * aspect), V.Board.H * k / 2 / tall
-			t.check(sx - halfW > 0.02 and sx + halfW < 0.98 and sy - halfH > 0 and sy + halfH < 1, string.format("%s %dx%d: o placar cabe (%.2f..%.2f, %.2f..%.2f)", kind, w, h, sx - halfW, sx + halfW, sy - halfH, sy + halfH))
-			local function clear(name, x, y, z)
-				local px, py = onScreen(view, aspect, x, y, z)
-				t.check(px < sx - halfW or px > sx + halfW or py < sy - halfH or py > sy + halfH, string.format("%s %dx%d: o placar não tapa %s (%.2f, %.2f)", kind, w, h, name, px, py))
-			end
-			clear("ele", V.RunX[kind], TOP + 5, 0)
-			if kind == "Slap" then
-				for hole = 1, 6 do
-					local x, z = Sets.Hole(hole)
-					clear("a cabeça " .. hole, x, C.High[1] - 0.6, z)
-				end
-			elseif kind == "Safe" then
-				for a = 0, 330, 30 do
-					clear("a porta", K.X, TOP + K.Y + 3.4 * math.cos(math.rad(a)), -3.4 * math.sin(math.rad(a)))
-				end
-			elseif kind == "Stack" then
-				for _, side in { -1, 0, 1 } do
-					clear("a sacola", B.At[1] + side * (P.Stack.Reach + B.Wide / 2), B.Bed + B.Clear + B.High / 2, B.At[2])
+		-- o que vale o jogo: aparece com qualquer guardião atrás do arco
+		local WATCH = {
+			Hop = { { 2, 0 }, { 1, 0 }, { 0, 0 }, { 2, 1.5 }, { 1, 1.5 }, { 2, -1.5 }, { 1, -1.5 } },
+			Catch = { { 2, 0 }, { 0, 0 }, { -2, 0 }, { 2, 1.55 }, { 0, 1.55 }, { -2, 1.55 }, { 2, -1.55 }, { 0, -1.55 }, { -2, -1.55 } },
+			Laser = { { 2, 1.9 }, { 1, 1.9 }, { 0, 1.9 }, { -1, 1.9 }, { 2, -1.9 }, { 1, -1.9 }, { 0, -1.9 }, { -1, -1.9 } },
+		}
+		for kind, spots_ in WATCH do
+			for _, zoom in { 12.5, 16 } do
+				local view = Play.View(kind, zoom, 1, aspect, ledge)
+				for _, spot in spots_ do
+					t.check(not hidden(view, spot[1], TOP + (if kind == "Laser" then L.Low else 0.2), spot[2]), string.format("%s %dx%d: o guardião não tapa a lona em (%.1f, %.1f)", kind, w, h, spot[1], spot[2]))
 				end
 			end
+		end
+		for hole = 1, 6 do
+			local x, z = Sets.Hole(hole)
+			t.check(not hidden(Play.View("Slap", 14, 1, aspect, ledge), x, 1.8, z), `{w}x{h}: o guardião não tapa a cara do bueiro {hole}`)
+		end
+		for a = 0, 330, 30 do
+			local r = K.Track * K.Size
+			t.check(not hidden(Play.View("Safe", 14, 1, aspect, ledge), K.X, TOP + K.Y + r * math.cos(math.rad(a)), r * math.sin(math.rad(a))), `{w}x{h}: o guardião não tapa a trilha do cofre a {a} graus`)
+		end
+		-- o placar aparece inteiro, na frente do guardião (nada atravessa ele), e não tapa quem corre nem o jogo. Do outro lado da câmera, é o espelho
+		for _, kind in Play.Kinds do
+			for _, case in { { 1, 12.5 }, { 1, 16 }, { -1, 14 } } do
+				local look = case[1]
+				local view = Play.View(kind, case[2], look, aspect, ledge)
+				local game = Play.Make(kind, 2)
+				local spot = Sets.Board(game, {}, 4, aspect, look)
+				local sx, sy, depth = onScreen(view, aspect, spot.X, spot.Y, spot.Z)
+				local k = math.min(spot.K, Play.Fit(V.Board.W, depth, view.Fov, aspect))
+				local tall = 2 * depth * math.tan(math.rad(view.Fov) / 2)
+				local halfW, halfH = V.Board.W * k / 2 / (tall * aspect), V.Board.H * k / 2 / tall
+				local name = string.format("%s %dx%d%s", kind, w, h, if look < 0 then " do outro lado" else "")
+				t.check(sx - halfW > 0.02 and sx + halfW < 0.98, string.format("%s: o placar cabe de lado a lado (%.2f..%.2f)", name, sx - halfW, sx + halfW))
+				local roof = if aspect < 1 then 0.165 elseif w <= 900 then 0.02 else 0.05 -- em pé, embaixo dos botões do alto da tela
+				t.check(sy - halfH > roof and sy + halfH < 0.6, string.format("%s: e de cima a baixo (%.2f..%.2f)", name, sy - halfH, sy + halfH))
+				t.check(halfW * 2 * w > 120, name .. ": e dá para ler")
+				if aspect > 1 then
+					t.check(sx - halfW > 0.12, name .. ": longe dos botões da esquerda da tela")
+				end
+				-- o poste sobe por trás dela: na frente, o braço dele cortava as letras
+				if spot.StemX and spot.StemZ then
+					local yaw, pitch = math.rad(view.Yaw), math.rad(-view.Pitch)
+					local behind = ((spot.StemX - spot.X) * math.cos(yaw) + (spot.StemZ - spot.Z) * math.sin(yaw)) * math.cos(pitch) - 0.6 * math.sin(pitch)
+					t.check(behind < -(V.Board.Thick + V.Board.Post[3]) / 2 * k, string.format("%s: o poste passa na frente do placar (%.2f)", name, behind))
+				end
+				-- a placa no mundo, virada para o olho
+				local ex, ey, ez = eyeOf(view)
+				local fx, fy, fz = ex - spot.X, ey - spot.Y, ez - spot.Z
+				local flat = math.sqrt(fx * fx + fz * fz)
+				local far = math.sqrt(flat * flat + fy * fy)
+				for _, a in { -1, -0.5, 0, 0.5, 1 } do
+					for _, b in { -1, 0, 1 } do
+						local u, v = a * V.Board.W * k / 2, b * V.Board.H * k / 2
+						local x, y, z = spot.X - fz / flat * u - fx / flat * fy / far * v, spot.Y + flat / far * v, spot.Z + fx / flat * u - fz / flat * fy / far * v
+						if kind == "Stack" then -- o da PILHA! fica pendurado no guindaste, do lado: mais para fora que a asa de qualquer um
+							t.check(x > reach(y, z) and x > -4 or z > 6.7, string.format("%s: o guardião não atravessa o placar (%.1f, %.1f, %.1f)", name, x, y, z))
+						else
+							t.check(x > reach(y, z), string.format("%s: o guardião não atravessa o placar (%.1f, %.1f, %.1f)", name, x, y, z))
+							if look > 0 or view.Yaw == 0 then -- visto do lado de lá, o bico do tucano pode ficar na frente de um canto
+								t.check(not hidden(view, x, y, z, 0.05), string.format("%s: nem fica na frente dele (%.1f, %.1f, %.1f)", name, x, y, z))
+							end
+						end
+					end
+				end
+				local function clear(what, x, y, z)
+					local px, py = onScreen(view, aspect, x, y, z)
+					t.check(px < sx - halfW or px > sx + halfW or py < sy - halfH or py > sy + halfH, string.format("%s: o placar não tapa %s (%.2f, %.2f)", name, what, px, py))
+				end
+				clear("ele", V.RunX[kind], TOP + 5.4, 0)
+				if WATCH[kind] then
+					for _, at in WATCH[kind] do
+						clear("a lona", at[1], TOP + (if kind == "Laser" then L.High else 1.4), at[2] * look)
+					end
+				elseif kind == "Slap" then
+					for hole = 1, 6 do
+						local x, z = Sets.Hole(hole)
+						clear("a cabeça " .. hole, x, C.High[1] - 0.6, z)
+					end
+				elseif kind == "Safe" then
+					for a = 0, 330, 30 do
+						clear("a porta", K.X, TOP + K.Y + 3.4 * K.Size * math.cos(math.rad(a)), -3.4 * K.Size * math.sin(math.rad(a)))
+					end
+				elseif kind == "Stack" then
+					for _, side in { -1, 0, 1 } do
+						clear("a sacola", B.At[1] + side * (P.Stack.Reach + B.Wide / 2), B.Bed + B.Clear + B.High / 2, B.At[2])
+					end
+				end
+			end
+		end
+	end
+	-- o porco-cofre fica na frente da cara do guardião: nada dela passa pela porta (por fora dela, o braço e o focinho podem abraçar o cofre)
+	for y = TOP + K.Y - 2.8 * K.Size, TOP + K.Y + 2.8 * K.Size, 0.1 do
+		local wide = math.sqrt(math.max(0, (2.8 * K.Size) ^ 2 - (y - TOP - K.Y) ^ 2))
+		for z = 0, wide, 0.1 do
+			t.check(reach(y, z) <= K.X, string.format("o guardião não atravessa a porta (y %.1f, z %.1f: %.1f)", y, z, reach(y, z)))
 		end
 	end
 end
