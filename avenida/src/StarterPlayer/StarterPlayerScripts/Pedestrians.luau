@@ -16,7 +16,8 @@
 	    a tela espera mais BodyWait s pelos outros (até o Count, ou o Ready do servidor) e segue com os que chegaram;
 	  - as pistas são as peças fantasmas Lane do Workspace.Map.Walkways (o gerador, world.build_walkways); as contas (pistas,
 	    sorteio, passo, fuga) são do Shared/WalkPlan (testado no Lune);
-	  - Config.Pedestrians.PerPlayer pedestres (LowGfx com "gráficos baixos", o atributo LowGfx do jogador) nas pistas de
+	  - Config.Pedestrians.PerPlayer pedestres (LowGfx com "gráficos baixos", o atributo LowGfx do jogador; LowMore no segundo degrau do
+	    AutoGfx; quando é ele que liga, quem sobra vai embora quando ninguém está olhando) nas pistas de
 	    WalkPlan.Near da zona onde a câmera está (Workspace.Zones; fora delas, a praça): ao mudar de zona, quem ainda está
 	    perto fica e os outros renascem nas pistas que entraram agora (longe da vista), trocando de pessoa se ela não é de lá;
 	  - um laço só (RunService.Heartbeat) a 30 passos por segundo move todos pelo CFrame da HumanoidRootPart ancorada e escolhe
@@ -37,6 +38,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
+local GfxRules = require(Shared:WaitForChild("GfxRules"))
 local GuardPose = require(Shared:WaitForChild("GuardPose"))
 local PedClips = require(Shared:WaitForChild("PedClips"))
 local PedRig = require(Shared:WaitForChild("PedRig"))
@@ -52,6 +54,7 @@ local ANIM = Config.Animations.Guard
 local TICK = 1 / 30 -- 30 passos por segundo
 local MAX_STEP = 0.25 -- um quadro muito longo (a tela travou) anda no máximo isto (s)
 local CHECK_EVERY = 0.5 -- de quanto em quanto tempo confere a zona e os gráficos baixos (s)
+local UNSEEN = 6 -- a folga em volta de quem vai embora sem ninguém ver (studs: o corpo e o cachorro dele)
 local POSES = { "Idle", "Walk", "Run" }
 
 PedClips.Register(BodyClips.Clips, LOOK)
@@ -169,9 +172,14 @@ local function zoneAt(position: Vector3): number
 	return 0
 end
 
-local function eye(): Vector3?
+local function view(): CFrame?
 	local camera = Workspace.CurrentCamera
-	return if camera then camera.CFrame.Position else nil
+	return if camera then camera.CFrame else nil
+end
+
+local function eye(): Vector3?
+	local cf = view()
+	return if cf then cf.Position else nil
 end
 
 ---------------------------------------------------------------------
@@ -384,7 +392,20 @@ local function dropPed(ped: Ped)
 end
 
 local function wanted(): number
-	return if player:GetAttribute("LowGfx") == true then P.LowGfx else P.PerPlayer
+	if player:GetAttribute("LowGfx") ~= true then
+		return P.PerPlayer
+	end
+	return if player:GetAttribute("LowGfxMore") == true then P.LowMore else P.LowGfx
+end
+
+-- ninguém vê este pedestre agora?
+local function unseen(ped: Ped): boolean
+	local cf = view()
+	if not cf then
+		return true
+	end
+	local d, look = ped.root.Position - cf.Position, cf.LookVector
+	return GfxRules.Unseen(d.X, d.Y, d.Z, look.X, look.Y, look.Z, UNSEEN)
 end
 
 -- confere a zona da câmera e os gráficos baixos: os pedestres certos nas pistas certas
@@ -392,7 +413,13 @@ local function refresh()
 	local at = eye()
 	local z = if at then zoneAt(at) else math.max(zone, 0)
 	local n = wanted()
-	if z == zone and n == #peds then
+	-- gráficos leves: sobrou gente. Ligados à mão, saem na hora (a tela dos Ajustes está na frente); pelo AutoGfx, um por um, do fim da lista (o número
+	-- de cada um é o do cachorro dele) e só quando ninguém está vendo
+	local wait = player:GetAttribute("LowGfxAuto") == true
+	while #peds > n and (not wait or unseen(peds[#peds])) do
+		dropPed(table.remove(peds) :: Ped)
+	end
+	if z == zone and #peds >= n then
 		return
 	end
 	local near = WalkPlan.Near(lanes, z)
@@ -418,8 +445,10 @@ local function refresh()
 			ped.walker = w
 		end
 	end
-	for k = #peds, n + 1, -1 do
-		dropPed(table.remove(peds, k) :: Ped)
+	for k = #peds, n + 1, -1 do -- mudou de zona: quem ficou na de trás não está mais à vista
+		if not set[peds[k].walker.Lane] then
+			dropPed(table.remove(peds, k) :: Ped)
+		end
 	end
 	zone, nearSet = z, set
 end

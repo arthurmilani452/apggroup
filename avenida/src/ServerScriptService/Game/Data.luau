@@ -105,6 +105,8 @@ local function defaultData()
 		Arms = { Own = {}, On = {}, Miss = {} }, -- as armas raras (ArmRules): as que já são dele, a que cada arma está usando e as entregas seguidas sem ela
 		-- o chamar amigo (FriendRules): quem o chamou para o jogo, se o prêmio dele já saiu, se falta o de quem chamou; e os amigos que ELE trouxe: no dia Day e na vida
 		Friends = { By = 0, Paid = false, Owe = false, Day = 0, N = 0, Total = 0 },
+		-- os gráficos leves (GfxRules): o aparelho que precisou, o degrau (0 = desligados à mão), em quantas visitas engasgou e se foi a pessoa que escolheu
+		Gfx = { Key = "", Level = 0, Times = 0, Hand = false },
 	}
 end
 

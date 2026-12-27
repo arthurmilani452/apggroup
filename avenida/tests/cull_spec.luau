@@ -34,6 +34,12 @@ return function(t)
 	t.eq(Rules.Rule(D.Size + 0.1, true), L, "e com os baixos, na conta de sempre")
 	t.eq(Rules.Rule(nil, false), nil, "modelo que ainda não chegou: fica")
 	t.eq(Rules.Rule(0 / 0, false), nil, "tamanho NaN: fica")
+	-- o segundo degrau, ou a distância que ainda está fechando: a tabela que o ModelCull manda, só para o que não é miúdo nem de dentro
+	local other = { ModelCullRange = 700, SizeFactor = 5, CullMargin = 30 }
+	t.eq(Rules.Rule(D.Size + 0.1, other), other, "vale a tabela mandada")
+	t.eq(Rules.Rule(1.8, other), D, "o miúdo não muda")
+	t.eq(Rules.Range(4, Rules.Rule(4, other, 60)), 60, "nem o de dentro de uma loja")
+	t.eq(Rules.Rule(nil, other), other, "modelo que ainda não chegou: também")
 	t.check(D.Size <= 5 and D.ModelCullRange >= 150 and D.ModelCullRange < L.ModelCullRange, "só o que tem poucos pixels")
 	t.check(D.CullMargin >= 20 and D.CullMargin <= L.CullMargin, "com folga: não pisca na beira")
 	t.eq(Rules.Range(4, D), D.ModelCullRange, "todo miúdo na mesma distância")
@@ -169,8 +175,8 @@ return function(t)
 	t.check(main:find("ModelCull = { Start = function() end }", 1, true) ~= nil, "sem o módulo, um substituto vazio")
 	t.check(main:find("ModelCull = ModelCull.Start,", 1, true) ~= nil, "o ModelCull liga com os outros do mundo na tela")
 	local cull = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ModelCull.luau")
-	t.check(cull:find('GetAttributeChangedSignal("LowGfx")', 1, true) ~= nil, "liga e desliga ao vivo")
-	t.check(cull:find("CullRules.Rule(e.size, low, e.at, next(crowd) ~= nil)", 1, true) ~= nil, "a regra de cada um (o miúdo, sempre) é do CullRules")
+	t.check(cull:find('for _, name in { "LowGfx", "LowGfxMore" } do\n\t\tplayer:GetAttributeChangedSignal(name)', 1, true) ~= nil, "liga, desliga e sobe de degrau ao vivo")
+	t.check(cull:find("CullRules.Rule(e.size, cut, e.at, next(crowd) ~= nil)", 1, true) ~= nil, "a regra de cada um (o miúdo, sempre) é do CullRules")
 	-- (os dois caminhos por inteiro: o game_check embute no script os arquivos que acha assim)
 	local big = {
 		Robo = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/RoboFight.luau"),

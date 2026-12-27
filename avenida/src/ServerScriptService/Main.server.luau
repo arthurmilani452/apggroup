@@ -68,6 +68,7 @@ table.insert(SYSTEMS, "Gifts") -- os doze presentes por tempo de jogo de cada di
 table.insert(SYSTEMS, "Friends") -- o chamar amigo: quem é amigo de quem aqui (o Bonus pergunta a ele) e o prêmio do amigo novo
 table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a cada entrega, e o Combat, que cara tem cada arma
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
+table.insert(SYSTEMS, "Gfx") -- a lembrança dos gráficos leves de cada aparelho (quem mede é a tela)
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
@@ -192,6 +193,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Friends then
 		Registry.Friends.OnLoaded(player) -- veio por um convite? Depois do Tutorial, que diz se ele é novo
+	end
+	if Registry.Gfx then
+		step("Gfx.OnLoaded", Registry.Gfx.OnLoaded, player) -- o aparelho dele já precisou dos gráficos leves? Antes do Loaded, que a tela espera
 	end
 	if Registry.Store then
 		task.spawn(step, "Store.OnLoaded", Registry.Store.OnLoaded, player) -- pergunta ao Roblox: não segura a entrada

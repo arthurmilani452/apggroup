@@ -13,7 +13,9 @@
 	                                       com os normais. O modelo que ainda não chegou (size nil) não é miúdo. `at` = o atributo
 	                                       CullAt da âncora, do que fica DENTRO de uma loja ou de um vagão: aparece só a até `at`
 	                                       studs da câmera, com qualquer gráfico e qualquer tamanho. `crowd` = um grandão está na
-	                                       rua (ModelCull.Crowd): o miúdo some mais perto, a Config.Details.Crowd.
+	                                       rua (ModelCull.Crowd): o miúdo some mais perto, a Config.Details.Crowd. `low` também
+	                                       pode ser a tabela a usar no lugar do Config.LowGfx (o segundo degrau dele, ou a
+	                                       distância que ainda está fechando).
 	  • Hidden(dx, dz, size, was, cfg)  -> a âncora fica escondida agora? (dx, dz) vai da câmera até a âncora, no chão; was =
 	                                       escondida antes. Com histerese: aparece a até Range, some só passando de
 	                                       Range + cfg.CullMargin; entre os dois fica como estava (não pisca na borda).
@@ -67,7 +69,7 @@ local rooms: { [number]: any } = {}
 -- o miúdo enquanto um grandão está na rua
 local CROWD = { ModelCullRange = Config.Details.Crowd, SizeFactor = Config.Details.SizeFactor, CullMargin = Config.Details.CullMargin }
 
-function CullRules.Rule(size: number?, low: boolean, at: number?, crowd: boolean?): any?
+function CullRules.Rule(size: number?, low: any, at: number?, crowd: boolean?): any?
 	if type(at) == "number" and at > 0 then -- (NaN não é maior que zero)
 		local room = rooms[at]
 		if room == nil then
@@ -79,7 +81,7 @@ function CullRules.Rule(size: number?, low: boolean, at: number?, crowd: boolean
 	if type(size) == "number" and size > 0 and size <= Config.Details.Size then
 		return if crowd then CROWD else Config.Details
 	end
-	return if low then Config.LowGfx else nil
+	return if low == true then Config.LowGfx elseif low then low else nil
 end
 
 function CullRules.Hidden(dx: number, dz: number, size: number?, was: boolean, cfg: any): boolean

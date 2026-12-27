@@ -2,8 +2,9 @@
 	SettingsPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Painel pequeno de Ajustes (abre pelo botão do HUD), no mesmo molde dos outros painéis (PanelKit.Shell). Cinco linhas com uma chave
 	que desliza, cada uma liga e desliga uma coisa só na tela do jogador, lembrada na sessão por um atributo do jogador:
-	  - "Gráficos baixos" (atributo LowGfx; o FX, os Highlights e o ZoneLight leem esse atributo, e o ModelCull tira da tela os
-	    modelos 3D longe da câmera), desligado no começo;
+	  - "Gráficos leves" (atributo LowGfx; o FX, os Highlights e o ZoneLight leem esse atributo, e o ModelCull tira da tela os
+	    modelos 3D longe da câmera), desligado no começo. Num aparelho que engasga o AutoGfx o liga sozinho; a chave daqui manda mais, e a
+	    escolha fica guardada para a próxima visita;
 	  - "Som de fundo" (atributo AmbienceOff; o Ambience lê: o som de cada lugar some e volta em Config.Ambience.Fade s), ligado no
 	    começo. Os efeitos (FX.Sound, o Boing do trampolim) não mudam.
 	  - "Setas do caminho" (atributo RouteOff; o RouteGuide lê: o cartão da rota e o marco continuam), ligado no começo;
@@ -33,8 +34,9 @@ local player = Players.LocalPlayer
 
 local SLIDE = TweenInfo.new(Config.UI.Motion.ReleaseTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
--- uma linha: o desenho no quadro colorido, título, explicação e a chave (verde e na direita quando isOn()); o clique chama toggle e repinta
-local function addRow(body: Instance, index: number, image: string, color: Color3, titleKey: string, descKey: string, isOn: () -> boolean, toggle: () -> ())
+-- uma linha: o desenho no quadro colorido, título, explicação e a chave (verde e na direita quando isOn()); o clique chama toggle e repinta.
+-- watch = o atributo do jogador que também muda por fora (o sistema, o AutoGfx): a chave acompanha
+local function addRow(body: Instance, index: number, image: string, color: Color3, titleKey: string, descKey: string, isOn: () -> boolean, toggle: () -> (), watch: string?)
 	local row = UI.create("Frame", {
 		Name = titleKey,
 		Position = UDim2.fromOffset(0, (index - 1) * (S.RowH + S.RowGap)),
@@ -91,8 +93,8 @@ local function addRow(body: Instance, index: number, image: string, color: Color
 		Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(S.SwitchH - 10, S.SwitchH - 10), BackgroundColor3 = C.Paper, ZIndex = 5, Parent = button,
 	}, { UI.corner(13), UI.border(C.Ink, 2) })
 	paint(false)
-	if titleKey == "SETTINGS_MOTION" then
-		local changed = player:GetAttributeChangedSignal("LessMotion"):Connect(function()
+	if watch then
+		local changed = player:GetAttributeChangedSignal(watch):Connect(function()
 			paint(false)
 		end)
 		row.Destroying:Once(function()
@@ -114,7 +116,7 @@ function SettingsPanel.Open()
 		return player:GetAttribute("LowGfx") == true
 	end, function()
 		player:SetAttribute("LowGfx", player:GetAttribute("LowGfx") ~= true)
-	end)
+	end, "LowGfx")
 	-- som de fundo: ligado é o padrão (sem o atributo); o botão grava AmbienceOff
 	addRow(body, 2, "som", C.Purple, "SETTINGS_AMBIENCE", "SETTINGS_AMBIENCE_DESC", function()
 		return player:GetAttribute("AmbienceOff") ~= true
@@ -129,7 +131,7 @@ function SettingsPanel.Open()
 	addRow(body, 4, "calma", C.Blue, "SETTINGS_MOTION", "SETTINGS_MOTION_DESC", UI.lessMotion, function()
 		player:SetAttribute("LessMotionManual", true)
 		player:SetAttribute("LessMotion", not UI.lessMotion())
-	end)
+	end, "LessMotion")
 	local rows = 4
 	local invites = SettingsPanel.Invites
 	if invites then

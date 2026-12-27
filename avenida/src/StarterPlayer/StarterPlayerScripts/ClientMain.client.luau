@@ -1108,6 +1108,9 @@ for name, start in
 		end,
 		Ambience = Ambience.Start,
 		ModelCull = ModelCull.Start,
+		AutoGfx = function() -- mede se o aparelho está engasgando e, aí sim, liga os gráficos leves sozinho
+			(require(script.Parent:WaitForChild("AutoGfx")) :: any).Start()
+		end,
 		ShopAlarmEdge = ShopAlarmEdge.Start,
 		BodyAnim = BodyAnim.Start,
 		WeaponFX = WeaponFX.Start,

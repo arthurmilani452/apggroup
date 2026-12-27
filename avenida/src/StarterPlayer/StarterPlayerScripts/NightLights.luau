@@ -240,9 +240,13 @@ function NightLights.Start()
 	end
 	Workspace.DescendantAdded:Connect(consider)
 	player:GetAttributeChangedSignal("LowGfx"):Connect(function()
-		for _, light in lights do
+		local slow = lowGfx() and player:GetAttribute("LowGfxAuto") == true -- pelo AutoGfx, as lâmpadas se apagam uma a uma
+		for i, light in lights do
 			if light.Parent then
 				setLight(light)
+				if slow and i % 2 == 0 then
+					task.wait()
+				end
 			end
 		end
 	end)

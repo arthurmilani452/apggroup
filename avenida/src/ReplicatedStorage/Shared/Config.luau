@@ -3983,7 +3983,7 @@ Config.FX.Race = {
 -- (LowGfx com "gráficos baixos") nas pistas da zona dele, das vizinhas e da praça, com Outfits roupas; andam de Speed[1] a
 -- Speed[2] studs/s, param de Pause[1] a Pause[2] s na ponta da pista e, com o alarme de uma loja (Remotes.Effect "Siren") a
 -- até FleeRadius studs (da porta da frente da loja), correm para longe a FleeSpeed studs/s por FleeTime s.
-Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, Outfits = 12, Speed = { 4, 6.5 }, Pause = { 2.4, 5 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }
+Config.Pedestrians = { PerPlayer = 12, LowGfx = 6, LowMore = 3, Outfits = 12, Speed = { 4, 6.5 }, Pause = { 2.4, 5 }, FleeRadius = 60, FleeTime = 6, FleeSpeed = 14 }
 -- O povo da rua (quem monta os corpos: ServerScriptService/Game/PedestrianBodies; quem anda com eles: StarterPlayerScripts/Pedestrians; as contas:
 -- Shared/PedRig; o jeito de cada um se mexer: Shared/PedClips). Cada pessoa é um boneco com as juntas do R15 (Rig: o boneco em pé, o chão em 0 e a frente
 -- para -Z) feito das peças do modelo Body, que todos dividem, pintadas com as cores dela, mais o modelo só dela (Model: cabelo, roupa de volume e a
@@ -4229,7 +4229,26 @@ Config.Critters = {
 -- volta no mapa em menos de 1 s; a câmera que anda mais que CullMargin numa volta faz olhar todas de uma vez). A colisão nunca
 -- muda (a Hitbox e as peças em blocos ficam); as âncoras com peça que se mexe (Pivot_<Rótulo>) não somem; a casca quase
 -- invisível das lojas e das portas (Config.Combat.WallModelAlpha, que colide e segura tiro no servidor) some só da tela.
-Config.LowGfx = { ModelCullRange = 300, SizeFactor = 6, CullMargin = 40, CullPerFrame = 40 }
+-- More = o segundo degrau, só do automático (Config.AutoGfx): o mesmo corte, mais perto. Ease = quando ele liga sozinho, a distância vai fechando de
+-- From studs até a dela em Time segundos: o mais longe some primeiro, em vez de tudo de uma vez.
+Config.LowGfx = {
+	ModelCullRange = 300, SizeFactor = 6, CullMargin = 40, CullPerFrame = 40,
+	More = { ModelCullRange = 200, SizeFactor = 5, CullMargin = 30 },
+	Ease = { From = 1200, Time = 6 },
+}
+
+-- Os GRÁFICOS LEVES QUE LIGAM SOZINHOS (as contas no Shared/GfxRules, a medida na StarterPlayerScripts/AutoGfx, a lembrança no Game/Gfx). O Roblox já baixa
+-- a qualidade sozinho, mas nunca desenha a menos de 500 studs: num aparelho que mesmo assim engasga, o jogo liga o LowGfx por conta própria.
+--   Quadro lento = mais de Slow segundos (menos de 25 por segundo; quem trava em 30 para poupar a bateria não conta). A cada Window segundos de jogo a janela
+--   é ruim se Share do tempo foi em quadro lento (vale 2 se a média passou de Awful), e boa se não (desconta 1). Com Need pontos, sobe um degrau: o LowGfx e,
+--   se continuar, o LowGfxMore. Um quadro de Gone segundos ou mais é o app que foi para trás, ou o mapa chegando: a janela recomeça.
+--   Settle = os primeiros segundos com o boneco na mão não contam; Rest = nem os de depois de um degrau; Back = nem os de quem voltou para o app.
+--   Sure = em quantas visitas o mesmo aparelho precisa engasgar para já entrar leve; a escolha à mão nos Ajustes vale na hora, vale sempre e fica guardada.
+--   Rate = recados por segundo que o servidor aceita; Event = o nome no analytics (valor: o degrau; campos: como ligou e se é tela de toque).
+Config.AutoGfx = {
+	Enabled = true, Slow = 0.04, Window = 2, Share = 0.5, Awful = 0.08, Need = 5, Gone = 1, Settle = 8, Rest = 8, Back = 3, Top = 2, Sure = 2,
+	Rate = 0.5, Event = "grafico_leve",
+}
 
 -- O miúdo de longe (o mesmo ModelCull, com qualquer gráfico): flor, arbusto, cone, pedra e banco, com o maior lado de até Size studs, somem da
 -- tela a ModelCullRange studs da câmera (com a folga CullMargin). A essa distância um banco tem uns 7 pixels num celular: ninguém sente falta, e

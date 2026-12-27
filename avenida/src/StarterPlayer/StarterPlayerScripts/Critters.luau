@@ -26,7 +26,8 @@
 	  - um laço só (RunService.Heartbeat) a 30 passos por segundo, e um Workspace:BulkMoveTo por passo para todas as peças;
 	  - bando ou trecho de areia a mais de Config.Critters.Range studs da câmera fica parado, sem conta nenhuma; o bicho de um
 	    pedestre longe da câmera também (o pedestre fica parado);
-	  - "gráficos baixos" (atributo LowGfx do jogador): fica 1 em cada Config.Critters.LowGfx pombos e caranguejos;
+	  - "gráficos baixos" (atributo LowGfx do jogador): fica 1 em cada Config.Critters.LowGfx pombos e caranguejos (ligados pelo AutoGfx, os
+	    outros vão embora um por um, quando ninguém está olhando para eles);
 	  - o laço roda num pcall: um erro avisa uma vez, tira os bichinhos e não derruba nada da tela; os cachorros e gatos dos
 	    pedestres rodam num pcall só deles (revisão final): um erro neles avisa uma vez e tira só eles, e os pombos e
 	    caranguejos continuam.
@@ -42,6 +43,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local CR = require(Shared:WaitForChild("CritterRules"))
 local CM = require(Shared:WaitForChild("CritterMoves"))
 local CritterRig = require(Shared:WaitForChild("CritterRig"))
+local GfxRules = require(Shared:WaitForChild("GfxRules"))
 local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local WorldLifeRules = require(Shared:WaitForChild("WorldLifeRules"))
 
@@ -85,7 +87,7 @@ type Body = {
 	model: Model, source: string, hat: boolean, parts: { BasePart }, offsets: { CFrame }, wing: { number },
 	rig: CritterRig.Rig?, joint: { number }, near: { CFrame },
 }
-type Holder = { kind: string, body: Body?, shown: boolean, fat: boolean?, go: number?, gaze: number? }
+type Holder = { kind: string, body: Body?, shown: boolean, fat: boolean?, go: number?, gaze: number?, leaving: boolean? }
 -- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen); mood = o passeio do de juntas (CR.PetStep)
 type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean, jump: number?, mood: CR.Stroller? }
 
@@ -311,6 +313,13 @@ local hingeL = CFrame.new(-P.Hinge[1], P.Hinge[2], P.Hinge[3])
 
 -- posed: no bicho de juntas, a pose do rig vale (sem ela, ele anda duro)
 local function place(h: Holder, cf: CFrame, wing: number, posed: boolean?)
+	if h.leaving and view then -- sobra nos gráficos leves: sai quando ninguém está vendo
+		local d, look = cf.Position - view.Position, view.LookVector
+		if GfxRules.Unseen(d.X, d.Y, d.Z, look.X, look.Y, look.Z, 3) then
+			h.leaving = nil
+			show(h, false)
+		end
+	end
 	if not h.shown then
 		return
 	end
@@ -547,17 +556,26 @@ local function stepPets(pedestrians: any, now: number, dt: number)
 	end
 end
 
--- gráficos baixos: fica 1 em cada C.LowGfx pombos e caranguejos (a contagem passa por todos, bando por bando)
+-- gráficos baixos: fica 1 em cada C.LowGfx pombos e caranguejos (a contagem passa por todos, bando por bando). Pelo AutoGfx, quem sobra perto da câmera
+-- só fica marcado: o `place` o tira quando ninguém está vendo
 local function applyLow()
 	low = player:GetAttribute("LowGfx") == true
+	local wait, eye = low and player:GetAttribute("LowGfxAuto") == true, if view then view.Position else nil
+	local function choose(h: Holder, n: number, a: CR.Area)
+		local stays = WorldLifeRules.Shown(n, low, C.LowGfx)
+		h.leaving = if not stays and wait and h.shown and not far(eye, a.X, a.Y, a.Z) then true else nil
+		if not h.leaving then
+			show(h, stays)
+		end
+	end
 	for _, g in flocks do
 		for i, h in g.birds do
-			show(h, WorldLifeRules.Shown(g.first + i, low, C.LowGfx))
+			choose(h, g.first + i, g.f.Area)
 		end
 	end
 	for _, b in beaches do
 		for i, h in b.bodies do
-			show(h, WorldLifeRules.Shown(b.first + i, low, C.LowGfx))
+			choose(h, b.first + i, b.area)
 		end
 	end
 end

@@ -15,7 +15,9 @@
 	    para Parent = nil e volta para a mesma âncora (a mesma peça, com o que o servidor mudar nela enquanto isso);
 	  • a colisão nunca muda: a Hitbox e as peças em blocos ficam onde estão, nada é escrito no servidor e nada sai da tela de
 	    outro jogador;
-	  • LowGfx desligado: o que ele escondia volta na hora.
+	  • LowGfx desligado: o que ele escondia volta na hora;
+	  • quando quem liga é o AutoGfx (o atributo LowGfxAuto), a distância vai fechando aos poucos (Config.LowGfx.Ease): some primeiro o mais
+	    longe, e não tudo de uma vez. O segundo degrau dele (LowGfxMore) usa os números de Config.LowGfx.More.
 	Como fica leve:
 	  - a primeira varredura do Workspace monta a lista das âncoras aos poucos (Config.Details.Scan peças por quadro; as que chegam
 	    depois entram pelo DescendantAdded; a que sai do mapa sai da lista, com o clone de volta nela);
@@ -37,6 +39,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CullRules = require(Shared:WaitForChild("CullRules"))
+local GfxRules = require(Shared:WaitForChild("GfxRules"))
 
 local ModelCull = {}
 
@@ -61,6 +64,8 @@ local known: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local started = false
 local broken = false
 local low = false
+local cut: any = nil -- os números do corte dos gráficos leves agora (nil: desligados)
+local closing: { goal: any, from: number, at: number, rule: any }? = nil -- a distância ainda está fechando
 local crowd: { [string]: boolean } = {} -- os grandões que estão na rua agora
 local cursor = 1
 local cycleEye: Vector3? = nil
@@ -161,7 +166,7 @@ local function visit(e: Entry, eye: Vector3)
 		end
 	end
 	setShells(e, low)
-	local rule = CullRules.Rule(e.size, low, e.at, next(crowd) ~= nil)
+	local rule = CullRules.Rule(e.size, cut, e.at, next(crowd) ~= nil)
 	if rule and CullRules.Hidden(e.x - eye.X, e.z - eye.Z, e.size, e.hidden, rule) then
 		-- escondendo agora, ou o modelo chegou atrasado numa âncora já escondida
 		if not e.hidden or (e.clone == nil and anchor:FindFirstChild("Model3D") ~= nil) then
@@ -178,11 +183,26 @@ local function eyeNow(): Vector3?
 	return if camera then camera.CFrame.Position else nil
 end
 
+-- a distância que está fechando anda um pouco; no fim ficam os números certos
+local function close()
+	local c = closing
+	if not c then
+		return
+	end
+	local elapsed = os.clock() - c.at
+	if elapsed >= L.Ease.Time then
+		cut, closing = c.goal, nil
+	else
+		c.rule.ModelCullRange = GfxRules.Range(elapsed, c.from, c.goal.ModelCullRange, L.Ease.Time)
+	end
+end
+
 local function step()
 	local eye = eyeNow()
 	if not eye or #entries == 0 then
 		return
 	end
+	close()
 	local todo = math.min(L.CullPerFrame, #entries)
 	local last = cycleEye
 	if last == nil or (eye - last).Magnitude > D.CullMargin then
@@ -235,7 +255,7 @@ local function run()
 		if not ok then
 			warn("[ModelCull] parou:", err)
 			broken = true
-			low = false
+			low, cut, closing = false, nil, nil
 			stopLoop()
 			pcall(restoreAll)
 		end
@@ -249,12 +269,20 @@ local function run()
 	end
 end
 
--- os gráficos baixos ligados ou desligados: o que muda de regra é olhado de novo (desligou: tudo na hora; ligou: na próxima volta, sem travar
--- o quadro do clique nos Ajustes)
+-- os gráficos baixos ligados, desligados ou um degrau acima: o que muda de regra é olhado de novo (desligou: tudo na hora; ligou: na próxima
+-- volta, sem travar o quadro do clique nos Ajustes)
 local function apply()
 	local on = player:GetAttribute("LowGfx") == true and not broken
-	if on == low then
+	local goal: any = if not on then nil elseif player:GetAttribute("LowGfxMore") == true then L.More else L
+	if goal == (if closing then closing.goal else cut) then
 		return
+	end
+	if goal and conn and player:GetAttribute("LowGfxAuto") == true then
+		local from = if cut then cut.ModelCullRange else L.Ease.From
+		local rule = { ModelCullRange = from, SizeFactor = goal.SizeFactor, CullMargin = goal.CullMargin }
+		cut, closing = rule, { goal = goal, from = from, at = os.clock(), rule = rule }
+	else
+		cut, closing = goal, nil
 	end
 	low = on
 	if not on then
@@ -279,12 +307,14 @@ function ModelCull.Start()
 		return
 	end
 	started = true
-	player:GetAttributeChangedSignal("LowGfx"):Connect(function()
-		local ok, err = pcall(apply)
-		if not ok then
-			warn("[ModelCull]", err)
-		end
-	end)
+	for _, name in { "LowGfx", "LowGfxMore" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			local ok, err = pcall(apply)
+			if not ok then
+				warn("[ModelCull]", err)
+			end
+		end)
+	end
 	apply()
 	task.spawn(run)
 end

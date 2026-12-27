@@ -8,7 +8,7 @@
 	Config.Lighting.ZoneFade s, e ao sair volta.
 	O céu de desenho (Task 29, art/ceu): o Sky do Lighting troca as 6 imagens pela fase da hora (DayCycle.SkyPhase: dia, tarde ou noite;
 	as IDs são as ceu_<face>, ceu_tarde_<face> e ceu_noite_<face> do AssetIds), porque o Sky do Roblox não escurece sozinho à noite.
-	"Gráficos baixos": desliga o Bloom e o SunRays.
+	"Gráficos baixos": desliga o Bloom e o SunRays (ligados pelo AutoGfx, o brilho vai sumindo em Config.Lighting.ZoneFade s).
 	  • ZoneLight.Start()
 	  • ZoneLight.Current() -> número da zona onde o jogador está agora (0 = praça)
 	  • ZoneLight.Hold(hora?, segundos?) - a abertura e o título são sempre no mesmo fim de tarde: segura a ClockTime nessa hora; nil devolve ao
@@ -126,14 +126,27 @@ local function zoneAt(position: Vector3): number
 	return 0
 end
 
--- gráficos baixos: sem Bloom e sem SunRays
+-- gráficos baixos: sem Bloom e sem SunRays. Pelo AutoGfx o brilho vai sumindo antes de desligar
+local fading: { [string]: boolean } = {}
 local function applyGfx()
 	local want = player:GetAttribute("LowGfx") ~= true
-	for _, class in { "BloomEffect", "SunRaysEffect" } do
-		local effect = Lighting:FindFirstChildWhichIsA(class)
-		if effect and (effect :: any).Enabled ~= want then
-			(effect :: any).Enabled = want
+	for class, key in { BloomEffect = "Bloom", SunRaysEffect = "SunRays" } do
+		local effect: any = Lighting:FindFirstChildWhichIsA(class)
+		if not effect or effect.Enabled == want or fading[class] then
+			continue
+		elseif want or player:GetAttribute("LowGfxAuto") ~= true then
+			effect.Enabled = want
+			continue
 		end
+		fading[class] = true
+		local out = TweenService:Create(effect, TweenInfo.new(L.ZoneFade, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Intensity = 0 })
+		out:Play()
+		task.delay(L.ZoneFade, function() -- desligado, ele volta à força da zona: quem religar nos Ajustes o vê como era
+			out:Cancel()
+			fading[class] = nil
+			effect.Enabled = player:GetAttribute("LowGfx") ~= true
+			effect.Intensity = target(math.max(current, 0))[key]
+		end)
 	end
 end
 

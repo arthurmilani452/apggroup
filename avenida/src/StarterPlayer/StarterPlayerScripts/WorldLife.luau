@@ -72,7 +72,7 @@
 	    quando a imagem muda;
 	  - o que se mexe é achado uma vez e guardado (com o pivô de quando parado): nada de GetDescendants por quadro; o que
 	    ainda não chegou é procurado de novo a cada Config.WorldLife.Retry s; o neon só é escrito quando acende ou apaga;
-	  - "gráficos baixos" (atributo LowGfx do jogador): sem vapor, metade dos feixes e dos carros voadores e (LowGfx.Every) metade
+	  - "gráficos baixos" (atributo LowGfx do jogador; pelo AutoGfx, o que sobra sai aos poucos, sem ninguém ver): sem vapor, metade dos feixes e dos carros voadores e (LowGfx.Every) metade
 	    das gaivotas, dos jatos, dos balanços, dos barcos, dos letreiros piscando e das máquinas de dinheiro; e (Task 31) a
 	    espuma parada e metade dos pontos de salto dos peixes e do golfinho. Os semáforos (Task 32) continuam trocando.
 	Para pôr um efeito novo: uma entrada em HANDLERS com o nome do atributo e as funções add (monta a entrada; devolve nil se
@@ -94,6 +94,7 @@ local DayCycle = require(Shared:WaitForChild("DayCycle"))
 local R = require(Shared:WaitForChild("WorldLifeRules"))
 local CM = require(Shared:WaitForChild("CritterMoves"))
 local CritterRig = require(Shared:WaitForChild("CritterRig"))
+local GfxRules = require(Shared:WaitForChild("GfxRules"))
 
 local WorldLife = {}
 
@@ -114,12 +115,22 @@ local entries: { Entry } = {}
 local seen: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local counts: { [string]: number } = {}
 local low = false
+local wait = false -- foi o AutoGfx que ligou os gráficos baixos: o que sobra sai aos poucos, sem ninguém ver
 local calm = false -- menos movimento (os Ajustes ou o aparelho): o que gira, balança ou pisca fica parado
 local view: CFrame? = nil -- a câmera neste quadro
 local localFolder: Folder? = nil
 
 local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+-- o que sobra nos gráficos baixos já pode sair da tela? Na hora, se foi a pessoa que os ligou; pelo AutoGfx, só quando ninguém está vendo
+local function leaves(at: Vector3, size: number): boolean
+	if not wait or not view then
+		return true
+	end
+	local d, look = at - view.Position, view.LookVector
+	return GfxRules.Unseen(d.X, d.Y, d.Z, look.X, look.Y, look.Z, size)
 end
 
 -- a peça fantasma Anchor de uma âncora (o ponto e o giro no chão)
@@ -151,6 +162,7 @@ end
 -- Task 24 ----------------------------------------------------------
 
 local LOW_EVERY = W.LowGfx.Every
+local BEAM_OUT = 2 -- em quantos segundos um facho do céu se apaga quando os gráficos leves ligam sozinhos
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 
 -- o ponto da entrada: a Anchor da âncora, o pivô do Model ou a peça
@@ -759,7 +771,7 @@ local function leaper(model: string, L: any)
 			return { pos = inst.Position, spots = spots, pool = {} }
 		end,
 		step = function(e: Entry, t: number)
-			if not R.Shown(e.index, low, LOW_EVERY) then
+			if not R.Shown(e.index, low, LOW_EVERY) and not (wait and e.jump) then -- (o salto que já começou termina)
 				if e.next then
 					hideLeap(e)
 				end
@@ -969,14 +981,17 @@ local HANDLERS: { [string]: any } = {
 		end,
 		step = function(e: Entry, t: number)
 			local on = not (low and e.index % W.LowGfx.BeamsEvery ~= 0)
-			e.beam.Enabled = on
-			if not on then
+			-- pelo AutoGfx o facho vai se apagando (ele é só luz: com o brilho a zero, some)
+			e.lit = if on then 1 elseif wait then math.max(0, (e.lit or 1) - (t - (e.last or t)) / BEAM_OUT) else 0
+			e.last = t
+			e.beam.Enabled = e.lit > 0
+			if e.lit <= 0 then
 				return
 			end
 			local yaw = R.SkyYaw(t, e.phase, W.Sky.Swing, W.Sky.Period)
 			local x, y, z = R.SkyDir(yaw, W.Sky.Tilt)
 			e.tip.Position = e.start.Position + Vector3.new(x, y, z) * W.Sky.Length
-			e.beam.Brightness = W.Sky.Day + (W.Sky.Night - W.Sky.Day) * R.Night(Lighting.ClockTime)
+			e.beam.Brightness = (W.Sky.Day + (W.Sky.Night - W.Sky.Day) * R.Night(Lighting.ClockTime)) * e.lit
 			local head = e.part or mover(e.inst, "Cabeca")
 			if head then
 				if e.part ~= head then
@@ -1254,7 +1269,7 @@ local HANDLERS: { [string]: any } = {
 			for i, plan in e.plans do
 				local n = (e.index - 1) * e.count + i
 				local bird = e.birds[i]
-				if not R.Shown(n, low, LOW_EVERY) then
+				if not R.Shown(n, low, LOW_EVERY) and (not bird or bird.model.Parent == nil or leaves(spot + Vector3.new(R.Gull(t, plan)), 4)) then
 					if bird then
 						bird.model.Parent = nil
 					end
@@ -1517,7 +1532,7 @@ local ROUTES = {
 			car = WorldLife.PrepareCar(template, e.inst)
 			e.car = car
 		end
-		if hidden then
+		if hidden and (car.Parent == nil or leaves(car:GetPivot().Position, 12)) then
 			car.Parent = nil
 			return
 		end
@@ -1620,6 +1635,7 @@ local function step()
 	local eye = camera.CFrame.Position
 	local t = os.clock() - t0
 	low = player:GetAttribute("LowGfx") == true
+	wait = low and player:GetAttribute("LowGfxAuto") == true
 	calm = player:GetAttribute("LessMotion") == true
 	local i = 1
 	while i <= #entries do
