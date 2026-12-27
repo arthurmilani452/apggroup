@@ -21,7 +21,7 @@ from test_atendentes_balcao import LIMB, R15, SIDED, _tree, area  # noqa: E402
 from test_cadeia_modelos import SHARED, box, build, check_script, check_stats, labels, rows  # noqa: E402
 
 NAME, STATUE = "NoeLadrao", "LadraoNoel"
-MODELS = {NAME: ("LadraoNoel", 2050, 26)}  # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
+MODELS = {NAME: ("LadraoNoel", 2032, 26)}  # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
 NATAL = {STATUE: ("Natal", 0, 0), "ArvoreNatal": ("Natal", 0, 0)}
 FACE = {"HeadOlho", "HeadPisca", "HeadBoca", "HeadBarba", "HeadBarbaCaida"}
 KINDS = {"Idle": 104, "Greet": 32, "Give": 34}  # tipo: os instantes conferidos
@@ -276,8 +276,10 @@ def test_dressed_without_holes():
     from mathutils import Vector
 
     states = []
-    for label, kind, a, b, _ in moments():
-        on = lit(kind, (a + min(b, data()["long"][kind])) / 2) | {label}
+    for _, kind, a, b, _ in moments():
+        now = (a + min(b, data()["long"][kind])) / 2
+        on = {label for label, k, since, to, _ in moments() if k == kind and since <= now < to}  # com as que ainda crescem
+        assert ("HandRPresente" in on) == ("HandRFita" in on), "a fita e o presente aparecem juntos"
         if on not in states:
             states.append(on)
     for on in states:
@@ -321,6 +323,31 @@ def test_nothing_is_loose():
         if gap > 0.05:
             loose.append((label, round(gap, 3), [round(v, 2) for v in middle(piece)]))
     assert not loose, loose
+
+
+def test_the_money_sign_lies_on_the_sack():
+    """O cifrão é uma fita sem beirada: deitado no pano do saco, parece pintado; solto dele, de lado aparecia voando."""
+    from mathutils import Vector
+
+    faces = dressed(only=lambda label: label in ("HipCifrao", "HipSaco"))
+    sack = _tree([t for label, t in faces if label == "HipSaco"])
+    gaps = []
+    for a, b, c in (t for label, t in faces if label == "HipCifrao"):
+        for p in (a + (b - a) * i / 8 + (c - a) * j / 8 for i in range(9) for j in range(9 - i)):
+            gaps.append(sack.ray_cast(p + Vector((0, 0, 2)), Vector((0, 0, -1)), 4)[3] - 2)
+    assert len(gaps) > 500 and min(gaps) > 0 and max(gaps) < 0.04, (len(gaps), round(min(gaps), 3), round(max(gaps), 3))
+
+
+def test_the_boots_open_only_at_the_sole():
+    """O cano fecha em volta da canela (da mesma cor). Aberto, a perna que se inclina no aceno passava por ele, e a borda sobrava dos lados, em dentes."""
+    for boot in ("FootRBota", "FootLBota"):
+        edges = {}
+        for _, t in dressed(only=lambda label, boot=boot: label == boot):
+            corners = [tuple(round(v, 3) for v in p) for p in t]
+            for pair in zip(corners, (*corners[1:], corners[0])):
+                edges.setdefault(frozenset(pair), []).append(max(p[1] for p in pair))
+        loose = [high for (high, *more) in edges.values() if not more]
+        assert len(loose) == 8 and max(loose) < 0.05, (boot, len(loose), loose)
 
 
 def test_the_wink_covers_the_eyes():
