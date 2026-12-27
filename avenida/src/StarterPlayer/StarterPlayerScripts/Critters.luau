@@ -41,6 +41,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CR = require(Shared:WaitForChild("CritterRules"))
 local CM = require(Shared:WaitForChild("CritterMoves"))
+local CritterRig = require(Shared:WaitForChild("CritterRig"))
 local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local WorldLifeRules = require(Shared:WaitForChild("WorldLifeRules"))
 
@@ -78,14 +79,11 @@ local FALLBACK = {
 	},
 }
 
--- o esqueleto do bicho de juntas: o nome de cada uma, o pai (0 = o bicho inteiro), o pulo do ponto do pai até o dela, a pose (o CritterMoves escreve) e onde
--- ela está neste passo
-type Rig = { names: { string }, parent: { number }, at: { Vector3 }, hop: { CFrame }, pose: { [string]: CFrame }, frames: { CFrame } }
 -- um bicho na tela: as peças e onde cada uma fica em relação ao pivô (o pé); as asas do pombo de hoje giram na dobradiça. source = o modelo de que ele foi
--- copiado ("" = blocos). Com rig: joint = a junta de cada peça (0 = nenhuma) e near = onde ela fica em relação à junta
+-- copiado ("" = blocos). Com rig (o esqueleto do bicho de juntas): joint = a junta de cada peça (0 = nenhuma) e near = onde ela fica em relação à junta
 type Body = {
 	model: Model, source: string, hat: boolean, parts: { BasePart }, offsets: { CFrame }, wing: { number },
-	rig: Rig?, joint: { number }, near: { CFrame },
+	rig: CritterRig.Rig?, joint: { number }, near: { CFrame },
 }
 type Holder = { kind: string, body: Body?, shown: boolean, fat: boolean?, go: number?, gaze: number? }
 -- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen); mood = o passeio do de juntas (CR.PetStep)
@@ -179,7 +177,7 @@ local function attach(body: Body, part: BasePart, place: CFrame, wing: number, j
 	table.insert(body.wing, wing)
 	if body.rig then
 		table.insert(body.joint, joint)
-		table.insert(body.near, if joint == 0 then place else CFrame.new(-body.rig.at[joint]) * place)
+		table.insert(body.near, CritterRig.Near(body.rig, joint, place))
 	end
 end
 
@@ -203,20 +201,6 @@ local function addHat(body: Body, spot: any, joint: number, push: Vector3)
 		part.Parent = body.model
 	end
 	hat:Destroy()
-end
-
--- o esqueleto, do Config.CritterLook. fat: os pontos das juntas acompanham o corpo esticado (os pés só se afastam: a perna continua do mesmo tamanho)
-local function rigOf(look: any, fat: Vector3): Rig
-	local rig: Rig = { names = {}, parent = {}, at = {}, hop = {}, pose = {}, frames = {} }
-	for j, spec in look.Joints do
-		local at = Vector3.new(spec.At[1], spec.At[2], spec.At[3])
-		at *= if string.sub(spec.Label, 1, 2) == "Pe" then Vector3.new(fat.X, 1, fat.Z) else fat
-		local up = if spec.Parent then table.find(rig.names, spec.Parent) or 0 else 0
-		rig.names[j], rig.parent[j], rig.at[j] = spec.Label, up, at
-		rig.hop[j] = CFrame.new(if up == 0 then at else at - rig.at[up])
-		rig.pose[spec.Label], rig.frames[j] = CFrame.new(), CFrame.new()
-	end
-	return rig
 end
 
 -- estica a peça nos eixos do modelo (as peças vêm em pé, mas podem vir viradas de 90 em 90 graus)
@@ -252,7 +236,7 @@ local function build(kind: string, fat: boolean?): Body
 	local origin = model.WorldPivot
 	local plump = if fat and look and look.Fat then look.Fat else nil
 	local by = if plump then Vector3.new(plump.Size[1], plump.Size[2], plump.Size[3]) else Vector3.one
-	local rig = if look then rigOf(look, by) else nil
+	local rig = if look then CritterRig.New(look, by) else nil
 	local body: Body = {
 		model = model, source = if source then source.Name else "", hat = source ~= nil and hatOn(), parts = {}, offsets = {}, wing = {}, rig = rig, joint = {}, near = {},
 	}
@@ -336,15 +320,11 @@ local function place(h: Holder, cf: CFrame, wing: number, posed: boolean?)
 	end
 	local rig = body.rig
 	if rig and posed then
-		local frames, pose = rig.frames, rig.pose
-		for j, name in rig.names do
-			local up = rig.parent[j]
-			frames[j] = (if up == 0 then cf else frames[up]) * rig.hop[j] * pose[name]
-		end
+		CritterRig.Solve(rig, cf)
 		for i, part in body.parts do
 			local j = body.joint[i]
 			table.insert(moveParts, part)
-			table.insert(moveFrames, (if j == 0 then cf else frames[j]) * body.near[i])
+			table.insert(moveFrames, (if j == 0 then cf else rig.frames[j]) * body.near[i])
 		end
 		return
 	end
@@ -489,7 +469,7 @@ for _, kind in PET.Kinds do
 end
 
 -- o cachorro e o gato de juntas: andam, trotam e correm conforme o chão que passa; o dono para, sentam
-local function stepStroller(p: Pet, rig: Rig, id: number, w: any, lane: any, now: number, dt: number)
+local function stepStroller(p: Pet, rig: CritterRig.Rig, id: number, w: any, lane: any, now: number, dt: number)
 	local look = LOOK[p.kind]
 	local tx, ty, tz, yaw = CR.PetSpot(w, lane, PET)
 	local m = p.mood

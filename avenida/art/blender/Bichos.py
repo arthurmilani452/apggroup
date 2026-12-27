@@ -12,6 +12,9 @@ ponto (o jogo tem os mesmos pontos em Config.CritterLook, e quem faz as contas d
              o cão senta)
   BicGato    o gato de fraque: preto de peito, luva e ponta de rabo brancos, gravata-borboleta e olho verde a meio pau de quem não deve nada a ninguém. As
              patas (PataFE a PataTD) são uma peça só e correm por dentro do corpo; Rabo e Ponta fazem o S; cada orelha gira sozinha
+  BicGaivota a rabugenta: sobrancelha caída, bico de gancho, costas cinza e a mão da asa escura, de pontas de pena. Desenhada voando, de asa aberta e
+             reta: AsaE e AsaD giram no ombro, PontaE e PontaD no pulso (na beirada da frente). Chinelo é o que ela roubou na praia, pendurado no bico: a
+             tela só deixa numa de cada bando
 
 Rodar: python3 avenida/art/blender/build_all.py Bichos"""
 import math
@@ -468,8 +471,70 @@ def gato():
     return m
 
 
+# ------------------------------------------------------------------------------------------------------------------------------ 5. a gaivota
+
+NEVE, PRATA, BREU, GEMA = C("FFFBF2"), C("A7B6CB"), C("30333F"), C("FFAE2B")
+SOLA, TIRA = C("2FC46B"), C("FFE14A")
+
+
+def gaivota():
+    m = Bicho("BicGaivota", 900)
+    q = Q(m)
+    n = 10
+    # o corpo de barriga estufada, com as costas cinza entre as asas
+    m.junta("Corpo", (0, 0, 0))
+    corpo = [em_pe(0.04, 1.02, 0.13, 0.07, 0.08, 0, n=n), em_pe(0.0, 0.66, 0.29, 0.19, 0.23, 0, n=n), em_pe(-0.03, 0.15, 0.42, 0.28, 0.37, 0, n=n),
+             em_pe(-0.01, -0.36, 0.42, 0.29, 0.41, 8, n=n), em_pe(0.09, -0.76, 0.32, 0.26, 0.34, 22, n=n), em_pe(0.22, -1.0, 0.23, 0.2, 0.22, 34, n=n)]
+    pele(q, "Corpo", corpo, lambda i, k: PRATA if i in (1, 2) and k in (3, 4, 5, 6) else NEVE, pontas=((0, 0.05, 1.14), (0, 0.32, -1.1)))
+    # os pés de pato, encolhidos debaixo do rabo
+    for s in (-1, 1):
+        lamina(q, "Corpo", [((s * 0.12, -0.21, 0.66), (1, 0, 0), (0, 1, 0.2), 0.035, 0.03), ((s * 0.17, -0.18, 1.2), (1, 0, 0), (0, 1, 0.2), 0.125, 0.02)],
+               GEMA, n=4, raiz=(s * 0.12, -0.2, 0.6), bico=(s * 0.175, -0.17, 1.24))
+
+    # a cabeça: a bola achatada em cima, o bico de gancho e o olho amarelo debaixo da sobrancelha
+    m.junta("Cabeca", (0, 0.26, -0.98), "Corpo")
+    n = 12
+    cranio = [deitada(0.12, 0.17, 0.18, 0.17, z=-1.2, n=n), deitada(0.23, 0.30, 0.31, 0.29, z=-1.22, n=n), deitada(0.40, 0.345, 0.345, 0.33, z=-1.23, n=n), deitada(0.57, 0.31, 0.30, 0.31, z=-1.22, n=n),
+              deitada(0.67, 0.18, 0.17, 0.19, z=-1.2, n=n)]
+    pele(q, "Cabeca", cranio, NEVE, pontas=((0, 0.08, -1.19), (0, 0.70, -1.19)))
+    n = 8
+    pele(q, "Cabeca", [em_pe(0.36, -1.46, 0.155, 0.10, 0.075, 0, n=n), em_pe(0.355, -1.72, 0.115, 0.085, 0.055, 0, n=n), em_pe(0.325, -1.95, 0.085, 0.085, 0.07, -14, n=n)], GEMA, pontas=(None, (0, 0.17, -2.05)))
+    pele(q, "Cabeca", [em_pe(0.265, -1.44, 0.12, 0.03, 0.07, 0, n=6), em_pe(0.235, -1.70, 0.08, 0.025, 0.045, 0, n=6)], GEMA, pontas=(None, (0, 0.215, -1.86)))
+    for s in (-1, 1):
+        c, h, d = (s * 0.165, 0.44, -1.40), (0.15, 0.14, 0.14), (s * 0.72, 0.04, -0.7)
+        calota(q, "Cabeca", GEMA, c, h, d, 66, 0.0, seg=10, voltas_=2, saia=0.03)
+        calota(q, "Cabeca", BREU, c, h, (s * 0.64, -0.02, -0.77), 30, 0.014, seg=8, voltas_=1, saia=0.03)
+        calota(q, "Cabeca", NEVE, c, h, (s * 0.64 - 0.18, 0.14, -0.77), 9, 0.02, seg=5, voltas_=1)
+        # a sobrancelha brava, caída para o bico
+        membro(q, "Cabeca", [(s * 0.09, 0.465, -1.605), (s * 0.205, 0.55, -1.545), (s * 0.325, 0.59, -1.375)], [(0.04, 0.036), (0.052, 0.046), (0.04, 0.036)], BREU, n=5, raiz=(s * 0.03, 0.42, -1.60), bico=(s * 0.37, 0.59, -1.27))
+
+    # as asas abertas: o braço cinza e a mão escura, de pontas de pena
+    for s, lado in ((-1, "E"), (1, "D")):
+        def asa(x, y, z, w, t):
+            return ((s * x, y, z), (0, 0, 1), (0, 1, 0), w, t)
+        m.junta("Asa" + lado, (s * 0.3, 0.14, -0.1), "Corpo")
+        lamina(q, "Asa" + lado, [asa(0.24, 0.13, 0.05, 0.50, 0.085), asa(0.85, 0.15, -0.10, 0.47, 0.065), asa(1.50, 0.14, -0.22, 0.38, 0.055)], PRATA, n=6, raiz=(s * 0.1, 0.12, 0.05), bico=(s * 1.54, 0.14, -0.2))
+        # o pulso fica na beirada da frente: a mão dobra para trás sem abrir a asa ali. Ela nasce estreita, dentro da ponta do braço
+        m.junta("Ponta" + lado, (s * 1.5, 0.14, -0.5), "Asa" + lado)
+        lamina(q, "Ponta" + lado, [asa(1.44, 0.14, -0.25, 0.15, 0.028), asa(1.6, 0.14, -0.215, 0.345, 0.046), asa(2.1, 0.14, -0.14, 0.305, 0.042), asa(2.75, 0.14, 0.09, 0.17, 0.03)], BREU, n=6, raiz=(s * 1.4, 0.14, -0.25), bico=(s * 3.3, 0.14, 0.46))
+        for x0, z0, x1, z1 in ((1.75, 0.10, 2.02, 0.50), (2.15, 0.12, 2.52, 0.56), (2.5, 0.16, 2.95, 0.58)):
+            lamina(q, "Ponta" + lado, [((s * x0, 0.135, z0), (s * (z1 - z0), 0, -(x1 - x0)), (0, 1, 0), 0.13, 0.022)], BREU, n=4, raiz=(s * (2 * x0 - x1), 0.135, 2 * z0 - z1), bico=(s * x1, 0.135, z1))
+
+    # o rabo em leque
+    m.junta("Cauda", (0, 0.04, 0.95), "Corpo")
+    lamina(q, "Cauda", [((0, 0.05, 0.86), (1, 0, 0), (0, 1, 0), 0.12, 0.05), ((0, 0.05, 1.3), (1, 0, 0), (0, 1, 0), 0.25, 0.035), ((0, 0.05, 1.62), (1, 0, 0), (0, 1, 0), 0.36, 0.025)], NEVE, n=6, raiz=(0, 0.05, 0.8), bico=(0, 0.05, 1.68))
+
+    # o chinelo roubado na praia, pendurado no bico pela tira
+    m.junta("Chinelo", (0, 0.27, -1.9), "Cabeca")
+    sola = [(-0.105, 0.38), (0.02, 0.44), (0.125, 0.37), (0.175, 0.2), (0.165, 0.0), (0.13, -0.2), (0.145, -0.42), (0.08, -0.55), (-0.06, -0.55), (-0.13, -0.42), (-0.12, -0.2), (-0.16, 0.0), (-0.17, 0.2)]
+    tubo(q, "Chinelo", [[(x, y, z - 1.9 - 0.06 * y) for z, y in sola] for x in (-0.175, -0.085)], SOLA, raiz=(-0.175, -0.05, -1.9), bico=(-0.085, -0.05, -1.9))
+    for z in (-0.135, 0.14):
+        membro(q, "Chinelo", [(-0.015, 0.25, -1.905), (-0.02, 0.10, z * 0.6 - 1.905)], [0.034, 0.04], TIRA, n=4, raiz=(-0.1, 0.30, -1.91), bico=(-0.1, -0.09, z - 1.895))
+    return m
+
+
 def build():
-    return [pombo(), caranguejo(), cao(), gato()]
+    return [pombo(), caranguejo(), cao(), gato(), gaivota()]
 
 
 if __name__ == "__main__":

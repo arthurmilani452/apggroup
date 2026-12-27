@@ -96814,6 +96814,221 @@
   "script": "Bichos.py"
  },
  {
+  "name": "BicGaivota",
+  "triangles": 857,
+  "limit": 900,
+  "parts": [
+   "AsaD_A7B6CB",
+   "AsaE_A7B6CB",
+   "Cabeca_30333F",
+   "Cabeca_FFAE2B",
+   "Cabeca_FFFBF2",
+   "Cauda_FFFBF2",
+   "Chinelo_2FC46B",
+   "Chinelo_FFE14A",
+   "Corpo_A7B6CB",
+   "Corpo_FFAE2B",
+   "Corpo_FFFBF2",
+   "Pivot",
+   "PontaD_30333F",
+   "PontaE_30333F"
+  ],
+  "part_centers": {
+   "AsaD_A7B6CB": [
+    0.82,
+    0.131,
+    -0.025
+   ],
+   "AsaE_A7B6CB": [
+    -0.82,
+    0.131,
+    -0.025
+   ],
+   "Cabeca_30333F": [
+    0.0,
+    0.492,
+    -1.455
+   ],
+   "Cabeca_FFAE2B": [
+    0.0,
+    0.367,
+    -1.699
+   ],
+   "Cabeca_FFFBF2": [
+    0.0,
+    0.39,
+    -1.237
+   ],
+   "Cauda_FFFBF2": [
+    0.0,
+    0.05,
+    1.24
+   ],
+   "Chinelo_2FC46B": [
+    -0.13,
+    -0.055,
+    -1.906
+   ],
+   "Chinelo_FFE14A": [
+    -0.045,
+    0.105,
+    -1.892
+   ],
+   "Corpo_A7B6CB": [
+    0.0,
+    0.167,
+    0.156
+   ],
+   "Corpo_FFAE2B": [
+    0.0,
+    -0.2,
+    0.92
+   ],
+   "Corpo_FFFBF2": [
+    0.0,
+    -0.015,
+    0.008
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PontaD_30333F": [
+    2.35,
+    0.14,
+    0.01
+   ],
+   "PontaE_30333F": [
+    -2.35,
+    0.14,
+    0.01
+   ]
+  },
+  "min": [
+   -3.3,
+   -0.55,
+   -2.082
+  ],
+  "max": [
+   3.3,
+   0.7,
+   1.68
+  ],
+  "center": [
+   0.0,
+   0.075,
+   -0.201
+  ],
+  "size": [
+   6.6,
+   1.25,
+   3.762
+  ],
+  "longest": 6.6,
+  "pivot": true,
+  "spin_axes": {
+   "AsaD": {
+    "point": [
+     0.3,
+     0.14,
+     -0.1
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "AsaE": {
+    "point": [
+     -0.3,
+     0.14,
+     -0.1
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cabeca": {
+    "point": [
+     0.0,
+     0.26,
+     -0.98
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Cauda": {
+    "point": [
+     0.0,
+     0.04,
+     0.95
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Chinelo": {
+    "point": [
+     0.0,
+     0.27,
+     -1.9
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Corpo": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "PontaD": {
+    "point": [
+     1.5,
+     0.14,
+     -0.5
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "PontaE": {
+    "point": [
+     -1.5,
+     0.14,
+     -0.5
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 896,
+  "script": "Bichos.py"
+ },
+ {
   "name": "BicGato",
   "triangles": 1303,
   "limit": 1400,

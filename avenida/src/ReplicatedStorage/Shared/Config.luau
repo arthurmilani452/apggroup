@@ -2949,6 +2949,7 @@ Config.Models = {
 	BengalaDoce = 92414920065004,
 	BicCao = 0,
 	BicCaranguejo = 0,
+	BicGaivota = 0,
 	BicGato = 0,
 	BicPombo = 0,
 	BigodeZe = 126364391767469,
@@ -6134,7 +6135,7 @@ Config.StaffLook = {
 --            o bicho inteiro. Peça sem junta também
 --   Hat      o gorro de Natal na cabeça nova (como em NatalScreenRules.Hats: a largura, onde e o tombo em graus), que vai junto com a junta On (Cabeca)
 Config.CritterLook = {
-	Near = 90, -- a mais de tantos studs da câmera o corpo anda duro, sem as contas das juntas
+	Near = 90, -- a mais de tantos studs da câmera o corpo anda duro, sem as contas das juntas (a ficha pode ter o seu)
 	Pombo = {
 		Model = "BicPombo", Old = "Pombo",
 		Joints = {
@@ -6218,6 +6219,22 @@ Config.CritterLook = {
 		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Change = { 14, 8 }, Turn = 420, Girth = 0.4, Burst = 26, Catch = 3 },
 		-- sem Owner: ele não olha para o dono, olha para longe
 		Rest = { After = 0.5, Down = 0.45, Up = 0.22, Habit = "Lick", For = 2.8, Drop = 0.3, Every = { 0.5, 3 } },
+	},
+	-- a gaivota (na tela WorldLife): desenhada com 6,6 studs de asa a asa, como a de peças (o Config.WorldLife.Gulls.Size estica). Near = o dela: voa alto,
+	-- longe da areia, e a asa batendo é o que se vê da rua. Extra = a peça que só uma em cada OneIn delas leva no bico (o chinelo)
+	Gaivota = {
+		Model = "BicGaivota", Near = 200,
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0, 0 } },
+			{ Label = "Cabeca", Parent = "Corpo", At = { 0, 0.26, -0.98 } },
+			{ Label = "AsaE", Parent = "Corpo", At = { -0.3, 0.14, -0.1 } },
+			{ Label = "PontaE", Parent = "AsaE", At = { -1.5, 0.14, -0.5 } },
+			{ Label = "AsaD", Parent = "Corpo", At = { 0.3, 0.14, -0.1 } },
+			{ Label = "PontaD", Parent = "AsaD", At = { 1.5, 0.14, -0.5 } },
+			{ Label = "Cauda", Parent = "Corpo", At = { 0, 0.04, 0.95 } },
+			{ Label = "Chinelo", Parent = "Cabeca", At = { 0, 0.27, -1.9 } },
+		},
+		Extra = "Chinelo", OneIn = 3,
 	},
 }
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------

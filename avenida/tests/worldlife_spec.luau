@@ -339,6 +339,12 @@ return function(t)
 			local wing, tip = R.GullWing(tt, p)
 			t.check(math.abs(wing - p.glide) <= p.flap + 1e-9, "a asa bate até Flap")
 			t.check(math.abs(tip - p.tip) <= p.flap / 2 + 1e-9, "a ponta acompanha")
+			-- a batida da gaivota de juntas é a mesma, e começa e acaba devagar
+			local beats, much = R.GullBeat(tt, p)
+			t.check(near(wing, p.glide + p.flap * much * math.sin(2 * math.pi * beats), 1e-6), "a mesma batida")
+			t.check(much >= 0 and much <= 1 and near(beats, G.FlapRate * tt, 1e-6), "o quanto ela bate")
+			local _, soon = R.GullBeat(tt + 1 / 60, p)
+			t.check(math.abs(soon - much) < 0.05, "a asa para de repente")
 			if near(wing, p.glide, 1e-9) then
 				gliding = true
 			else

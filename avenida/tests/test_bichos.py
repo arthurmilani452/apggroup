@@ -22,8 +22,9 @@ from test_natal_tela import BAR, TUBE  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 CLIENT = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
 # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
-MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14), "BicCao": ("Bichos", 1500, 14), "BicGato": ("Bichos", 1400, 14)}
-# bicho: (o modelo de hoje, as maiores poses: a lista de [estado, t, speed], um por cima do outro)
+MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14), "BicCao": ("Bichos", 1500, 14), "BicGato": ("Bichos", 1400, 14),
+          "BicGaivota": ("Bichos", 900, 14)}
+# bicho: (o modelo de hoje, ou None (a gaivota de hoje é de peças simples, feita pela tela), as maiores poses: a lista de [estado, t, speed], um por cima do outro)
 WALK = [["Walk", 0.06, 0]]
 KINDS = {
     "Pombo": ("Pombo", {
@@ -41,6 +42,9 @@ KINDS = {
         "anda1": [["Walk", 0.12, 1]], "anda2": [["Walk", 0.62, 1]], "trota1": [["Trot", 0.05, 1]], "trota2": [["Trot", 0.3, 1]], "trota3": [["Trot", 0.55, 1]], "corre1": [["Trot", 0.15, 2]],
         "corre2": [["Trot", 0.42, 2]], "corre3": [["Trot", 0.7, 2]], "sentando": [["Sit", 0.8, 0.5]], "senta": [["Sit", 0.8, 1]], "lambe": [["Sit", 0.8, 1], ["Lick", 0.3, 1]],
         "lava1": [["Sit", 0.8, 1], ["Lick", 0.62, 1]], "lava2": [["Sit", 0.8, 1], ["Lick", 0.72, 1]]}),
+    "Gaivota": (None, {
+        "sobe": [["Flap", 0, 1]], "sobe2": [["Flap", 0.13, 1]], "cima": [["Flap", 0.25, 1]], "desce": [["Flap", 0.5, 1]], "baixo": [["Flap", 0.75, 1]], "plana": [["Flap", 0, 0]],
+        "olha1": [["Flap", 0, 0], ["Glide", 2.6, 1]], "olha2": [["Flap", 0, 0], ["Glide", 7.9, -1]]}),
 }
 SEA = {"Gaivota", "Golfinho", "Peixe"}  # estes não pisam no chão
 AIR = {"Fly", "Glide"}  # nestes estados ele está no ar: a asa pode descer mais que o pé
@@ -104,7 +108,7 @@ def test_kinds_and_models_match(game):
     assert {k for k, v in looks.items() if isinstance(v, dict)} == set(KINDS)
     assert {looks[k]["Model"] for k in KINDS} == set(MODELS)
     for kind, (old, _) in KINDS.items():
-        assert looks[kind]["Old"] == old
+        assert looks[kind].get("Old") == old
         if kind in FLOCKS:
             assert rows()[looks[kind]["Model"]]["triangles"] <= rows()[old]["triangles"], kind
 
@@ -254,3 +258,17 @@ def test_screen_uses_the_joints_only_when_near():
     assert re.search(r"if low or calm or view == nil then\n\t+return false", gate) and "LOOK.Near" in gate and "LookVector" in gate
     assert code.count("RunService.Heartbeat:Connect(") == 1 and code.count(":BulkMoveTo(") == 1 and "RenderStepped" not in code
     assert "GetAttribute(\"LessMotion\") == true" in code
+
+
+def test_sea_screen_uses_the_joints_only_when_near():
+    """A tela do mar (WorldLife): a gaivota de juntas quando o modelo chega e a de peças simples enquanto não; as contas das juntas têm um portão só, com a
+    distância, os gráficos baixos, o menos movimento e a frente da câmera; nenhum laço novo por quadro."""
+    code = re.sub(r"--\[\[.*?\]\]|--[^\n]*", "", read(CLIENT, "WorldLife.luau"), flags=re.S)
+    gate = re.search(r"local function lively\(.*?\nend", code, re.S).group(0)
+    assert re.search(r"if low or calm or view == nil then\n\t+return 0\n", gate) and "look.Near or LOOK.Near" in gate and "LookVector" in gate
+    gulls = re.search(r"\n\tGulls = \{.*?\n\t\},", code, re.S).group(0)
+    assert "if e.source then gullPuppet(e.source, n) else makeGull()" in gulls and "R.GullWing(t, plan)" in gulls and "t + W.Retry" in gulls
+    fly = re.search(r"local function flyGull\(.*?\nend", code, re.S).group(0)
+    assert re.search(r"local much = lively\(.*?if b\.rig and much > 0 then.*?CM\.Pose", fly, re.S)
+    assert code.count("CM.Pose(") == fly.count("CM.Pose(") + 1  # a outra é a da gaivota parada, uma vez, ao montar
+    assert code.count("RunService.Heartbeat:Connect(") == 1 and code.count(":BulkMoveTo(") == 1 and "RenderStepped" not in code

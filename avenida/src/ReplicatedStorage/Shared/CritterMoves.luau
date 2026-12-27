@@ -25,6 +25,10 @@
 	  Scratch t = de 0 a 1, a coçada inteira: a pata de trás sobe na orelha; speed = o quanto ela aparece (chamado no meio, ele larga: de 1 a 0)
 	Gato (Walk, Trot e Sit como no cachorro; ele anda de nariz em pé, rebolando, e o rabo faz um S):
 	  Lick    como o Scratch: lambe a pata da frente e passa ela na cara
+	Gaivota (desenhada de asa aberta e reta; quem voa em círculo é o WorldLifeRules.Gull):
+	  Flap  t = as batidas de asa; speed = o quanto ela bate (0 = plana): a mão da asa vem atrasada, dobra na subida e estica na descida
+	  Glide t = o relógio (s); speed = o quanto dele aparece, com o sinal do lado da curva (de -1 a 1; + = a direita dela): POR CIMA do Flap: olha para
+	        baixo de um lado e do outro, as asas tremem no vento e o rabo torce para a curva. Com os dois em 0 ela plana parada (a pose de longe)
 	  • CritterMoves.Gaze(bicho, giro, quanto, out)
 	      olha para o lado: giro em radianos (positivo = para a esquerda dele); quanto = de 0 (olha para onde estava olhando) a 1. O caranguejo só mexe as
 	      pupilas; o cachorro vira a cabeça e olha para cima, para a cara de gente
@@ -488,6 +492,48 @@ function ACTS.Gato.Lick(t, speed, out)
 	out.Cabeca = out.Cabeca:Lerp(down:Lerp(side, wash), on)
 	-- a orelha do lado da pata deita quando ela passa
 	out.OrelhaD = out.OrelhaD:Lerp(CFrame.Angles(math.rad(26), math.rad(-20), math.rad(-22)), wash * on)
+end
+
+---------------------------------------------------------------------
+-- gaivota
+---------------------------------------------------------------------
+
+-- em graus. Rise e Tip: a asa planando (o braço para cima, a mão para baixo: o M dela); Beat: o quanto o braço bate; Bend: o quanto a mão atrasa; Fold: o
+-- quanto a mão vai para trás na subida; Twist: a beirada da frente para baixo na descida
+local GULL = { Rise = 13, Tip = -17, Beat = 34, Bend = 27, Fold = 20, Twist = 12 }
+ACTS.Gaivota = {}
+
+function ACTS.Gaivota.Flap(t, speed, out)
+	local up, going = math.sin(PI2 * t), math.cos(PI2 * t)
+	local arm = math.rad(GULL.Rise + GULL.Beat * up * speed)
+	local hand = math.rad(GULL.Tip - GULL.Bend * going * speed)
+	local fold = math.rad(GULL.Fold) * math.max(going, 0) * speed
+	local twist = math.rad(GULL.Twist) * going * speed
+	out.AsaD = CFrame.Angles(0, 0, arm) * CFrame.Angles(twist, 0, 0)
+	out.AsaE = CFrame.Angles(0, 0, -arm) * CFrame.Angles(twist, 0, 0)
+	out.PontaD = CFrame.Angles(0, 0, hand) * CFrame.Angles(0, -fold, 0)
+	out.PontaE = CFrame.Angles(0, 0, -hand) * CFrame.Angles(0, fold, 0)
+	-- a asa desce, o corpo sobe; a cabeça fica parada no ar
+	local bob = -0.11 * up * speed
+	out.Corpo = CFrame.new(0, bob, 0) * CFrame.Angles(math.rad(3) * going * speed, 0, 0)
+	out.Cabeca = CFrame.new(0, -0.8 * bob, 0) * CFrame.Angles(math.rad(-3) * going * speed, 0, 0)
+	out.Cauda = CFrame.Angles(math.rad(-6 - 7 * going * speed), 0, 0)
+	out.Chinelo = CFrame.Angles(math.rad(14 + 9 * going * speed), 0, 0)
+end
+
+function ACTS.Gaivota.Glide(t, speed, out)
+	-- olha para baixo, de um lado e do outro, procurando o que roubar
+	local cycle = t / 5.3
+	local side = if math.floor(cycle) % 2 == 0 then 1 else -1
+	local much = math.abs(speed)
+	local look = hold(cycle % 1, 0.3, 0.38, 0.72, 0.8) * side * much
+	out.Cabeca = out.Cabeca * CFrame.Angles(0, math.rad(38) * look, 0) * CFrame.Angles(math.rad(-16) * math.abs(look), 0, math.rad(10) * look)
+	-- as asas tremem no vento, uma de cada vez; o rabo torce para o lado da curva
+	local gust = math.rad(2.5) * much
+	out.AsaD = out.AsaD * CFrame.Angles(0, 0, gust * math.sin(1.9 * t))
+	out.AsaE = out.AsaE * CFrame.Angles(0, 0, gust * math.sin(2.3 * t + 1))
+	out.Cauda = out.Cauda * CFrame.Angles(0, math.rad(8) * speed, math.rad(-20) * speed)
+	out.Chinelo = CFrame.Angles(0, 0, math.rad(9) * math.sin(2.7 * t) * much) * out.Chinelo
 end
 
 ---------------------------------------------------------------------

@@ -1,5 +1,6 @@
 --[[
-	Os bichos com juntas: o Shared/CritterMoves (as poses) com as juntas do Config.CritterLook, e o passeio novo do pombo no Shared/CritterRules.
+	Os bichos com juntas: o Shared/CritterMoves (as poses) com as juntas do Config.CritterLook, o esqueleto das telas (Shared/CritterRig) e o passeio novo
+	do pombo no Shared/CritterRules.
 	  - cada estado só escreve em junta que existe, com giro de verdade, e o que é ciclo emenda (o quadro do fim é o do começo);
 	  - o pé não patina: enquanto ele está no chão, o ponto que pisa fica parado no mundo, em qualquer velocidade e quando ela muda no meio do passo;
 	  - o pé que volta passa por cima do chão, e nenhum afunda;
@@ -37,14 +38,27 @@ local STATES = {
 	Caranguejo = { Walk = 1, Stop = 0, Threat = 0 },
 	Cachorro = { Walk = 1, Trot = 1, Sit = 0, Scratch = 0 },
 	Gato = { Walk = 5, Trot = 5, Sit = 0, Lick = 0 },
+	Gaivota = { Flap = 1, Glide = 0 },
 }
 -- quem vai por cima de um Walk
-local OVER = { Pombo = { Peck = true, Look = true }, Caranguejo = { Stop = true, Threat = true }, Cachorro = { Scratch = true }, Gato = { Lick = true } }
-local UNDER = { Cachorro = "Sit", Gato = "Sit" } -- no lugar do Walk
+local OVER = {
+	Pombo = { Peck = true, Look = true }, Caranguejo = { Stop = true, Threat = true }, Cachorro = { Scratch = true }, Gato = { Lick = true }, Gaivota = { Glide = true },
+}
+local UNDER = { Cachorro = "Sit", Gato = "Sit", Gaivota = "Flap" } -- no lugar do Walk
 
 -- os pontos da sola de um pé (um, ou uma lista)
 local function points(sole: { any }): { { number } }
 	return if type(sole[1]) == "table" then sole else { sole } :: any
+end
+
+-- a ficha da gaivota: o que só uma leva é uma junta dela, e sobra gaivota sem
+local function look_ok(look: any): boolean
+	for _, j in look.Joints do
+		if j.Label == look.Extra then
+			return look.OneIn >= 2
+		end
+	end
+	return false
 end
 
 return function(t)
@@ -52,6 +66,7 @@ return function(t)
 	local Config = t.require("ReplicatedStorage/Shared/Config")
 	local CM = t.require("ReplicatedStorage/Shared/CritterMoves")
 	local CR = t.require("ReplicatedStorage/Shared/CritterRules")
+	local Rig = t.require("ReplicatedStorage/Shared/CritterRig")
 	local LOOK = Config.CritterLook
 
 	local function fresh(kind: string): { [string]: any }
@@ -95,7 +110,32 @@ return function(t)
 			known[j.Label] = true
 		end
 		t.check(type(Config.Models[look.Model]) == "number", kind .. ": " .. look.Model .. " fora do Config.Models")
-		t.check((Config.Models[look.Old] or 0) > 0, kind .. ": sem o modelo de hoje")
+		-- a gaivota de hoje é de peças simples, feita pela tela: não tem modelo
+		t.check(if kind == "Gaivota" then look.Old == nil else (Config.Models[look.Old] or 0) > 0, kind .. ": sem o modelo de hoje")
+
+		-- o esqueleto da tela dá a mesma conta, em qualquer lugar; esticado, os pontos vão junto
+		do
+			local rig, big = Rig.New(look), Rig.New(look, Vector3.new(1, 1, 1) * 1.5)
+			local spot = CFrame.new(3, 4, -5) * CFrame.Angles(0.3, 1.1, -0.2)
+			for state in states do
+				local pose = posed(kind, state, 0.3)
+				local want = frames(kind, pose)
+				for label, cf in pose do
+					rig.pose[label] = cf
+				end
+				Rig.Solve(rig, spot)
+				for j, spec in look.Joints do
+					local place = CFrame.new(0.4, 0.2, -0.3) * CFrame.Angles(0, 0.4, 0)
+					local got = rig.frames[j] * Rig.Near(rig, j, place)
+					t.check(gap(got, spot * want[spec.Label] * place) < 1e-3, `{kind} {state}: a junta {spec.Label} fora do lugar`)
+					t.eq(Rig.Joint(rig, spec.Label .. "_FFFFFF"), j, "a junta da peça")
+					local tall = if string.sub(spec.Label, 1, 2) == "Pe" then 1 else 1.5
+					t.check((big.at[j] - Vector3.new(1.5 * spec.At[1], tall * spec.At[2], 1.5 * spec.At[3])).Magnitude < 1e-4, "o ponto esticado")
+				end
+			end
+			t.eq(Rig.Joint(rig, "Nada_FFFFFF"), 0, "peça sem junta")
+			t.check(gap(Rig.Near(rig, 0, spot), spot) < 1e-6, "sem junta, o lugar é o do bicho")
+		end
 
 		for state, loop in states do
 			t.check(CM.Has(kind, state), kind .. " não sabe " .. state)
@@ -428,6 +468,55 @@ return function(t)
 			local at = frames("Gato", posed("Gato", "Walk", i / 40, 1))
 			t.check((at.Cabeca * Vector3.new(0, 1.16, -0.96)).Y > 1.18, "o nariz em pé")
 		end
+	end
+
+	-- a gaivota: as duas asas iguais, o pulso dobra na subida e estica na descida, a cabeça quase não mexe batendo, e com tudo em 0 ela plana parada
+	do
+		local WRIST, TIP = Vector3.new(1.5, 0.14, -0.5), Vector3.new(3.3, 0.14, 0.46) -- o pulso, na beirada da frente, e a ponta da asa
+		local EYE = Vector3.new(0, 0.44, -1.4)
+		local top, floor, bent, open = -9, 9, 0, 9
+		local still = frames("Gaivota", posed("Gaivota", "Flap", 0, 0))
+		for i = 0, 40 do
+			local u = i / 40
+			local at = frames("Gaivota", posed("Gaivota", "Flap", u, 1))
+			local right, left = at.PontaD * TIP, at.PontaE * Vector3.new(-TIP.X, TIP.Y, TIP.Z)
+			t.check((right - Vector3.new(-left.X, left.Y, left.Z)).Magnitude < 1e-4, "as asas não batem juntas")
+			top, floor = math.max(top, right.Y), math.min(floor, right.Y)
+			-- o quanto a mão está dobrada para baixo em relação ao braço, no meio da subida e no meio da descida
+			local arm, hand = at.AsaD.RightVector, at.PontaD.RightVector
+			local fold = math.deg(math.acos(math.clamp(arm:Dot(hand), -1, 1)))
+			if u < 0.05 then
+				bent = math.max(bent, fold)
+			elseif math.abs(u - 0.5) < 0.03 then
+				open = math.min(open, fold)
+			end
+			t.check((at.Cabeca * EYE - EYE).Magnitude < 0.12, "a cabeça sacode com a asa")
+			t.check((at.AsaD * WRIST - at.PontaD * WRIST).Magnitude < 1e-3, "a mão solta do braço")
+			-- parada: nem a batida nem o relógio mexem em nada
+			local rest = frames("Gaivota", posed("Gaivota", "Flap", u, 0))
+			local pose = posed("Gaivota", "Flap", u, 0)
+			CM.Pose("Gaivota", "Glide", 9 * u, 0, pose)
+			local calm_ = frames("Gaivota", pose)
+			for label in still do
+				t.check(gap(rest[label], still[label]) < 1e-4 and gap(calm_[label], still[label]) < 1e-4, "planando parada, " .. label .. " mexe")
+			end
+		end
+		t.check(top > 1.6 and floor < -1 and bent > 35 and open < 15, `a ponta vai de {floor} a {top}, o pulso dobra {bent} e estica até {open}`)
+		t.check((still.AsaD * WRIST).Y > 0.35 and (still.PontaD * TIP).Y < (still.AsaD * WRIST).Y + 0.05, "planando, a asa faz um M")
+		-- o rabo torce para o lado da curva, e ela olha para os dois lados
+		local a, b = posed("Gaivota", "Flap", 0, 0), posed("Gaivota", "Flap", 0, 0)
+		CM.Pose("Gaivota", "Glide", 0, 1, a)
+		CM.Pose("Gaivota", "Glide", 0, -1, b)
+		t.check(a.Cauda.UpVector.X > 0.2 and b.Cauda.UpVector.X < -0.2, "o rabo na curva")
+		local sides = {}
+		for i = 0, 110 do
+			local pose = posed("Gaivota", "Flap", 0, 0)
+			CM.Pose("Gaivota", "Glide", i / 10, 1, pose)
+			local x = pose.Cabeca.LookVector.X
+			sides[if x > 0.4 then "d" elseif x < -0.4 then "e" else "-"] = true
+		end
+		t.check(sides.d and sides.e, "não olha para os dois lados")
+		t.check(look_ok(LOOK.Gaivota), "a peça do bico (Extra) é uma junta, uma em cada OneIn")
 	end
 
 	-- o passeio com o dono (CR.PetStep), num pedestre de verdade (o WalkPlan)
