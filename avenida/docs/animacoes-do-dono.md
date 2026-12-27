@@ -294,6 +294,11 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Esteira_GuardaCaramelo` | Poeirinha saindo da lona, como cachorro correndo na terra. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_GuardaCapivara` | Vapor subindo da tina de água quente. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_GuardaTucano` | Brilho cor-de-rosa e azul em volta do bico aceso. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaArara` | Peninhas vermelhas, amarelas e azuis caindo das asas. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaTouro` | Fumaça bufando das ventas e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaTatu` | Faísca nas duas engrenagens em cima da tela. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaPorco` | Brilho na moeda da cabeça e moedinhas pulando em volta. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaBoto` | Brilho em volta da lua e névoa em cima da água roxa. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_GuardaOnca` | Brilho no ouro da cabeça e nas garras da frente. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_GuardaCervo` | Bafo gelado saindo do focinho e brilho nas pontas da galhada. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_GuardaBoitata` | Fagulhas subindo da crista de fogo e das poças de lava. **Fica ligado** | no meio da esteira, no chão | sempre ligado |

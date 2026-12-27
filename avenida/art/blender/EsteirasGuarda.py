@@ -24,16 +24,14 @@ import numpy as np  # noqa: E402
 import lowpoly as lp  # noqa: E402
 from Bases import CHROME, METAL, NEON, layout, rbox  # noqa: E402
 from Esteiras import soft  # noqa: E402
-from EsteirasNovas import FABRIC, Sub, capsule_between, curve, disc  # noqa: E402
+from EsteirasNovas import Sub, capsule_between, curve, disc  # noqa: E402
 from clay import Clay, egg, either, lay, paint, split, spots  # noqa: E402
-
-import bases  # noqa: E402
 
 c = lp.rgb
 VIEW = (1.6, 0.75, 0.55)  # a prévia olha de trás de quem corre
 DRAWN = 10600  # como desenhada; o que vale para o jogo é o que sobra depois da limpeza (hidden e simplify): até bases.ESTEIRA_TRIS
 FAR = 3480  # o que fica de longe, como desenhado: depois da limpeza cabe em bases.LONGE_TRIS
-KEEP = {"Olho", "Lona", "Cabeca", "Arco", "Fundo", "Braco"}
+KEEP = {"Olho", "Lona", "Cabeca", "Arco", "Fundo", "Braco", "Vulto"}
 IN, OUT, TOP_IN, TOP_OUT = 2.65, 4.15, 7.2, 8.25  # o arco: a metade da largura por dentro e por fora, a altura por dentro e por fora
 BACK, FRONT = -6.1, -4.6  # e de onde até onde ele vai na corrida
 RAIL = 3.3  # o meio de cada corrimão
@@ -227,6 +225,12 @@ def eye(m, clay, p, way, r, iris, liner, lid, wide=1.15, tilt=0.0, look=0.55, wh
             s.dome("Cabeca", lid, r * 1.18, r * 1.12, pos=(-0.06, r * 0.2, 0), rot=(0, 0, -6), scale=(0.56, 1, wide), segments=12, rings=3, **(lid_mat or {}))
         else:
             bowl("Palpebra", lid, r * 1.12, x=0.02, deep=0.62, wide=wide, seg=10, rings=2, **(lid_mat or {}))
+
+
+def shade(m, color, at, size, segments=7, rings=5, **mat):
+    """O vulto do corpo: uma bola simples escondida dentro do desenho de perto. De longe o corpo detalhado some (Perto) e é ela que segura o rabo e a
+    cabeça no lugar."""
+    m.sphere("Vulto", color, 1.0, pos=at, scale=size, segments=segments, rings=rings, **mat)
 
 
 def head(m, y=7.62, k=1.2, x=-5.2, turn=0.0):
@@ -463,13 +467,13 @@ def caramelo():
     smile = Clay(0.1)
     smile.line(grin, [r + 0.07 for r in wide])
     mouth = smile.field
-    paint(top, h, 960, ("Cabeca", fur, ""), [("Boca", nose, "", mouth), ("Cabeca", cream, "", egg((-2.3, 8.5, 0), (1.75, 1.35, 1.7)))], cell=0.16)
-    eye(top, h, (1.0, 10.02, 1.2), (-1, 0, 0), 0.74, c(126, 66, 22), nose, fur, wide=0.98, tilt=-8, look=0.8, slit=0.66, white=c(255, 255, 255), out=0.06, glow=False, big=0.84)
+    paint(top, h, 920, ("Cabeca", fur, ""), [("Cabeca", nose, "", mouth), ("Cabeca", cream, "", egg((-2.3, 8.5, 0), (1.75, 1.35, 1.7)))], cell=0.16)
+    eye(top, h, (1.0, 10.02, 1.2), (-1, 0, 0), 0.74, c(126, 66, 22), nose, fur, wide=0.98, tilt=-8, look=0.8, slit=0.66, white=c(255, 255, 255), out=0.06, glow=False, big=0.84, segments=10)
     spots(top, h, "Boca", cream, [((-3.3, 11.05, 1.1), 0.3, dict(angle=15))], wide=1.5, sides=7, dome=1.2)
     n = Clay(0.15)
     n.ball((-1.95, 9.5, 0), (0.5, 0.42, 0.66))
     n.ball((-1.85, 9.25, 0), (0.36, 0.3, 0.36))
-    lay(top, "Boca", nose, *n.skin(80, 0.09))
+    lay(top, "Cabeca", nose, *n.skin(70, 0.09))
     top.dome("Boca", c(255, 255, 255), 0.13, 0.06, pos=(-1.51, 9.7, 0.24), rot=(0, 0, -60), segments=6, rings=1)
     stroke(top, h, "Boca", nose, [(-1.9, 8.95, 0), (-1.95, 8.6, 0)], 0.07, n=2)
     # a língua, de lado
@@ -522,6 +526,7 @@ def caramelo():
     saddle = either(egg((-9.0, 6.1, 0), (2.2, 2.3, 1.9)), egg((-9.0, 3.9, 0), (2.0, 2.0, 1.1)))
     socks = egg((-6.4, 0.3, 3.75), (1.3, 0.62, 0.95), pair=True)
     paint(m, b, 540, ("Corpo", fur, ""), [("Corpo", cream, "", socks), ("Corpo", back, "", saddle)], cell=0.2)
+    shade(m, fur, (-7.0, 4.3, 0), (1.55, 4.1, 2.2))
     # o rabo em gancho, de ponta branca
     pts, rad = curve([(-8.4, 1.6, 0), (-9.7, 2.2, 0), (-10.7, 3.5, 0), (-10.8, 5.0, 0), (-9.9, 5.9, 0), (-9.1, 5.4, 0)], [0.55, 0.66, 0.72, 0.68, 0.52, 0.2], n=2)
     m.tube("Rabo", fur, pts[:-3], rad[:-3], segments=9, cap_rings=0)
@@ -559,7 +564,7 @@ def capivara():
     wood, wood2, line, brass = c(236, 184, 116), c(214, 156, 90), c(150, 98, 52), c(226, 172, 62)
     orange, leaf, white, blue, water, duck = c(255, 146, 24), c(74, 168, 60), c(255, 255, 255), c(60, 150, 235), c(84, 206, 222), c(255, 214, 44)
     fruit, boat = (-5.55, 13.0, 0), (-10.1, 3.05, 1.5)
-    e = Guarda(4, movers={"Laranja": (fruit, (1, 0, 0)), "Orelha": ((-6.4, 11.9, 0), (0, 0, 1)), "Patinho": (boat, (0, 1, 0))}, hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE)
+    e = Guarda(4, movers={"Laranja": (fruit, (1, 0, 0)), "Orelha": ((-6.4, 11.9, 0), (0, 0, 1)), "Patinho": (boat, (0, 1, 0))}, keep=("Tina", "Agua"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3420)
     m = e.m
     e.deck(line, black, wood, wood2, hub_mat={})
     e.arch(wood, r=1.5)
@@ -590,9 +595,10 @@ def capivara():
     h.ball((-3.3, 7.95, 0), (1.35, 0.6, 1.1), k=0.25)
     h.ball((-4.7, 11.0, 1.45), (0.8, 0.62, 0.75), k=0.35, pair=True)
     h.bone((-6.6, 9.8, 0), (-7.0, 6.6, 0), 1.75, 1.75, k=0.6, flat=(1, 1, 1.3))
+    h.ball((-5.6, 12.2, 0), (0.8, 0.36, 0.7), k=0.15)  # dentro da toalhinha: de longe é nele que a laranja senta
     h.slice((-5.3, 7.2, 0), (0.0, -1, 0), k=0.1)
     snout = either(egg((-1.7, 9.9, 0), (0.95, 0.85, 1.35)), egg((-1.75, 9.0, 0), (0.75, 0.75, 0.55)))
-    paint(top, h, 750, ("Cabeca", fur, ""), [("Boca", dark, "", snout), ("Cabeca", pale, "", egg((-2.2, 7.9, 0), (2.0, 0.92, 1.9)))], cell=0.17)
+    paint(top, h, 750, ("Cabeca", fur, ""), [("Cabeca", dark, "", snout), ("Cabeca", pale, "", egg((-2.2, 7.9, 0), (2.0, 0.92, 1.9)))], cell=0.17)
     eye(top, h, (1.0, 10.95, 1.62), (-1, 0, 0), 0.66, dark, black, fur, wide=1.12, look=0.62, slit=0.62, out=0.1, glow=False, half=True)
     spots(top, h, "Boca", black, [((-1.9, 10.05, 0.58), 0.27, dict(angle=60))], wide=1.4, out=0.03, sides=7, dome=1)
     stroke(top, h, "Boca", black, [(-1.9, 9.3, 0), (-1.95, 8.72, 0)], 0.07, n=2)
@@ -678,6 +684,7 @@ def capivara():
     b.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
     b.slice((0, 2.8, 0), (0, -1, 0), k=0.02)
     paint(m, b, 360, ("Corpo", fur, ""), cell=0.21)
+    shade(m, fur, (-7.85, 5.4, 0), (1.55, 3.6, 2.2))
     return e.done()
 
 
@@ -692,7 +699,7 @@ def tucano():
     pink, cyan = c(255, 64, 190), c(64, 232, 255)
     orange, yellow, white, blue = c(255, 128, 24), c(255, 212, 54), c(255, 255, 255), c(38, 128, 255)
     jaw, tail = (-4.2, 10.27, -0.67), (-8.2, 2.6, 0)  # a dobradiça do bico vira junto com a cabeça
-    e = Guarda(5, movers={"Bico": (jaw, (round(math.sin(math.radians(34)), 6), 0, round(math.cos(math.radians(34)), 6))), "Rabo": (tail, (0, 0, 1))}, hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE)
+    e = Guarda(5, movers={"Bico": (jaw, (round(math.sin(math.radians(34)), 6), 0, round(math.cos(math.radians(34)), 6))), "Rabo": (tail, (0, 0, 1))}, keep=("Bicao", "Cano"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3420)
     m = e.m
     e.deck(night, deep, violet, violet, hub_mat={})
     e.arch(violet)
@@ -708,7 +715,7 @@ def tucano():
             k = 0.5 if color == cyan else 0.62
             arc = [(x, top - k + k * math.sin(a), z - k + k * math.cos(a)) for a in (0, math.pi / 4, math.pi / 2)]
             line = [(x, 0.9, z)] + arc
-            light(line + [(px, py, -pz) for px, py, pz in line[::-1]], color, n=0)
+            light(line + [(px, py, -pz) for px, py, pz in line[::-1]], color, n=0, label="Cano")
     for s in SIDES:
         soft(m, "Saia", night, (8.6, 0.9, 1.6), (-0.9, 0.45, s * 3.5), 0.5, plane="XZ", bevel=0.18, segments=1, steps=2)
         light([(-4.4, 0.62, s * 4.33), (2.6, 0.62, s * 4.33)], pink, n=0)
@@ -783,6 +790,7 @@ def tucano():
                 (pink, [(-8.8, 6.6, 1.0), (-9.2, 5.0, 1.9), (-9.1, 3.6, 2.3), (-8.4, 2.2, 2.1)]),
                 (cyan, [(-9.0, 5.6, 0.85), (-9.2, 4.2, 1.5), (-8.9, 2.9, 1.75), (-8.4, 1.7, 1.55)]))):
             stroke(m, b, "Neon", color, [(x, y, z * s) for x, y, z in line], 0.1, n=2, **NEON)
+    shade(m, night, (-7.0, 4.4, 0), (1.5, 4.1, 2.1))
     for dz, reach, low in ((0.0, -11.2, 0.75), (0.62, -10.7, 0.62), (-0.62, -10.7, 0.62)):
         feather(m, "Rabo", night, [(-8.1, 2.5, dz * 0.7), (-9.5, 1.5, dz * 1.2), (reach, low, dz * 2.3)], 0.62, 0.2, up=(0.5, 1, 0), tip=cyan if dz == 0 else pink, cut=0.72, **NEON)
     return e.done()

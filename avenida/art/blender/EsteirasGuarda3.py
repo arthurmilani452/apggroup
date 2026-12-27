@@ -15,8 +15,8 @@ import numpy as np  # noqa: E402
 import lowpoly as lp  # noqa: E402
 from Bases import METAL, NEON, rbox  # noqa: E402
 from Esteiras import soft  # noqa: E402
-from EsteirasGuarda import BACK, FRONT, IN, OUT, RAIL, SIDES, TOP_IN, TOP_OUT, Guarda, aim, band, bolt, claw, eye, feather, head, limbs, seated, shape_band, stroke  # noqa: E402,F401
-from EsteirasNovas import Sub, capsule_between, curve, disc  # noqa: E402,F401
+from EsteirasGuarda import BACK, FRONT, IN, OUT, SIDES, TOP_IN, TOP_OUT, Guarda, aim, band, claw, eye, feather, head, limbs, seated, shade, shape_band, stroke  # noqa: E402
+from EsteirasNovas import Sub, curve, disc  # noqa: E402
 from clay import Clay, egg, lay, paint, rosettes, split, spot, spots  # noqa: E402
 
 c = lp.rgb
@@ -41,7 +41,7 @@ def onca():
     e = Guarda(11, movers={"Orelha": ((-5.3, 12.6, 0), (0, 0, 1)), "Rabo": ((-9.0, 1.0, 0), (0, 1, 0))}, hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3480)
     m = e.m
     e.deck(stone, c(24, 28, 34), gold, stone, rail_mat=METAL, hub_mat={})
-    e.arch(stone, segments=2, steps=4)
+    e.arch(stone, segments=2, steps=3)
     e.arch(gold, depth=1.0, x=-5.2, inner=IN - 0.16, low=TOP_IN - 0.16, out=OUT - 0.5, high=TOP_OUT - 0.4, r=1.3, r_in=0.6, bevel=0.1, segments=1, foot=0.4, steps=3, label="Friso", **METAL)
     e.hollow(dark)
     e.screen(dark, gold, **METAL)
@@ -70,7 +70,7 @@ def onca():
     n = Clay(0.12)
     n.ball((-1.62, 9.12, 0), (0.36, 0.3, 0.64))
     n.ball((-1.6, 8.9, 0), (0.3, 0.32, 0.36))
-    lay(top, "Boca", dark, *n.skin(70, 0.08))
+    lay(top, "Cabeca", dark, *n.skin(70, 0.08))
     stroke(top, h, "Boca", dark, [(-1.4, 8.75, 0), (-1.45, 8.3, 0)], 0.08, n=2)
     for s in SIDES:
         stroke(top, h, "Boca", dark, [(-1.5, 8.22, 0), (-1.55, 8.02, 0.5 * s), (-2.0, 8.0, 1.1 * s), (-2.9, 8.35, 1.8 * s)], 0.09, n=2)
@@ -106,7 +106,7 @@ def onca():
     for x, z in toes:
         a.ball((x, 0.62, z), (0.8, 0.64, 0.42), k=0.09)
     a.slice((0, 0.03, 0), (0, -1, 0))
-    pts, tris = a.skin(440, 0.14, mirror=False)
+    pts, tris = a.skin(424, 0.14, mirror=False)
     for side in (False, True):
         lay(m, "Braco", gold, pts, tris, "Metal", mirror=side)
     rosettes(m, a, "Pinta", dark, amber, [((-4.5, 7.8, 4.2), 0.62, dict(angle=20)), ((-3.6, 6.9, 3.4), 0.52, dict(angle=120)), ((-4.0, 6.3, 5.1), 0.62, dict(angle=200))])
@@ -145,6 +145,7 @@ def onca():
         q = math.radians(deg)
         out = lp.Vector((math.cos(q) / 0.76, 0.12, math.sin(q))).normalized()
         gem(ring, (2.62 * 0.76 * math.cos(q) + 0.3 * out.x, 0.04, 2.62 * math.sin(q) + 0.3 * out.z), out, 0.4 if deg != 180 else 0.56, emerald, gold, **METAL)
+    shade(m, gold, (-7.0, 4.4, 0), (1.55, 4.2, 2.3), **METAL)
     # o rabo
     pts, rad = curve([(-8.2, 1.3, -0.1), (-9.6, 0.85, 0.6), (-10.6, 1.6, 1.6), (-10.7, 3.1, 1.95), (-10.1, 4.4, 1.7), (-10.1, 5.7, 1.4)], [0.62, 0.6, 0.56, 0.52, 0.5, 0.5], n=3)
     m.tube("Rabo", gold, pts[:-3], rad[:-3], segments=9, cap_rings=0, **METAL)
@@ -186,7 +187,7 @@ def cervo():
     cristais que nascem do chão dos dois lados."""
     ice, light, deep, night = c(134, 204, 255), c(222, 244, 255), c(58, 124, 232), c(20, 40, 92)
     lilac, snow, glow = c(176, 156, 255), c(255, 255, 255), c(130, 245, 255)
-    e = Guarda(12, movers={"Orelha": ((-5.9, 12.0, 0), (0, 0, 1)), "Rabo": ((-8.9, 2.4, 0), (0, 0, 1))}, hides=("Palpebra", "Ponta"), sharp=math.radians(13))
+    e = Guarda(12, movers={"Orelha": ((-5.9, 12.0, 0), (0, 0, 1)), "Rabo": ((-8.9, 2.4, 0), (0, 0, 1))}, keep=("Galho",), hides=("Palpebra", "Ponta"), sharp=math.radians(13))
     m = e.m
     e.deck(deep, night, light, deep, hub_mat={})
     e.arch(deep, segments=1, steps=2, r=1.5)
@@ -235,12 +236,12 @@ def cervo():
         # a galhada: o tronco e os galhos, cada um com a ponta acesa
         trunk = [(-5.5, 11.7, 0.75), (-5.9, 12.25, 1.7), (-6.1, 12.8, 2.8), (-5.9, 13.5, 3.7), (-5.3, 14.3, 4.05)]
         pts, rad = curve([(x, y, z * s) for x, y, z in trunk], [0.44, 0.42, 0.37, 0.3, 0.2], n=2)
-        top.tube("Galho", light, pts, rad, segments=6, cap_rings=0)
+        top.tube("Galho", lilac, pts, rad, segments=6, cap_rings=0)
         branches = [((-5.7, 12.0, 1.15), (-4.8, 12.4, 1.0), (-4.5, 13.3, 0.8)), ((-6.0, 12.5, 2.1), (-6.1, 13.3, 1.8), (-5.8, 14.4, 1.7)), ((-6.05, 13.0, 3.0), (-6.3, 13.8, 2.8), (-6.0, 14.9, 2.85)), ((-5.95, 13.2, 3.5), (-6.3, 13.3, 4.3), (-6.4, 13.8, 5.0))]
         tips = [(trunk[-2], trunk[-1])]
         for q in branches:
             q = [(x, y, z * s) for x, y, z in q]
-            top.tube("Galho", light, q, [0.32, 0.25, 0.16], segments=5, cap_rings=0)
+            top.tube("Galho", lilac, q, [0.32, 0.25, 0.16], segments=5, cap_rings=0)
             tips.append((q[1], q[2]))
         for k, (a, b) in enumerate(tips):
             b = b if k else (b[0], b[1], b[2] * s)
@@ -331,7 +332,7 @@ def serpent(m, points, radii, step, plates, lava, segments=10, label="Braco", fl
         s = Sub(m)
         s.at = aim(tuple((p + q) / 2), tuple(way)) @ lp.place(rot=(0, 0, -90))
         half = way.length / 2
-        s.add(label, plates[k % len(plates)], shape_band, None, "", profile=[(thick(t) * 1.02, -half * 1.05), (thick(u) * (1.0 + flare), half * 0.78)], segments=segments)
+        s.add(label, plates[k % len(plates)], shape_band, None, "", profile=[(thick(t) * 1.02, -half * 1.05), (thick(u) * (1.0 + flare), half * 0.84)], segments=segments)
 
 
 def flame(m, label, p, q, bend, w, color, core=None, up=(1, 0, 0), sides=SIDES, **mat):
@@ -350,11 +351,11 @@ def boitata():
     """O Boitatá, a cobra de fogo da lenda: o corpo de placas de pedra com lava nas frestas faz os dois corrimãos e mergulha nas poças da frente; atrás,
     os anéis enrolados; em cima do arco, os olhos enormes acesos e a crista de labaredas."""
     stone, ash, crimson, night = c(58, 44, 60), c(92, 70, 86), c(206, 44, 34), c(28, 20, 30)
-    lava, fire, core, ivory = c(255, 112, 26), c(255, 134, 24), c(255, 222, 84), c(255, 244, 220)
-    e = Guarda(13, movers={"Chama": ((-6.6, 10.8, 0), (0, 0, 1)), "Lingua": ((-2.4, 8.9, 0), (0, 0, 1))}, keep=("Chama",), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3240)
+    lava, fire, core, ivory = c(238, 80, 12), c(255, 134, 24), c(255, 222, 84), c(255, 244, 220)
+    e = Guarda(13, movers={"Chama": ((-6.6, 10.8, 0), (0, 0, 1)), "Lingua": ((-2.4, 8.9, 0), (0, 0, 1))}, keep=("Chama",), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3300)
     m = e.m
     e.deck(stone, night, ash, stone, hub_mat={})
-    e.arch(stone)
+    e.arch(stone, steps=3)
     e.hollow(night)
     e.screen(night, crimson)
     e.motor(stone, lava, vent_mat=NEON)
@@ -410,7 +411,7 @@ def boitata():
     glow.line(grin[1:-1], [0.2, 0.29, 0.29, 0.29, 0.2])
     # a tampa escura da cabeça: a linha passa por cima dos olhos e desce para a nuca
     cap = lambda q: 10.62 - 0.42 * np.clip(-q[..., 0] - 4.2, 0, 3) + 0.1 * np.sin(5 * q[..., 2]) - q[..., 1] + 0.5 * np.clip(q[..., 0] + 2.6, 0, 2)
-    paint(top, h, 700, ("Cabeca", crimson, ""), [("Boca", lava, "Neon", glow.field), ("Cabeca", stone, "", cap), ("Cabeca", fire, "", egg((-3.0, 7.9, 0), (2.4, 0.78, 2.1)))], cell=0.17)
+    paint(top, h, 700, ("Cabeca", crimson, ""), [("Cabeca", lava, "Neon", glow.field), ("Cabeca", stone, "", cap), ("Cabeca", fire, "", egg((-3.0, 7.9, 0), (2.4, 0.78, 2.1)))], cell=0.17)
     eye(top, h, (1.0, 10.1, 1.6), (-1, 0, 0), 0.92, core, night, crimson, wide=1.05, tilt=15, look=0.5, slit=0.24, out=0.1)
     for s in SIDES:
         claw(top, ivory, (-1.75, 8.72, 0.78 * s), 1.05, 0.25, way=(0.12, -1, 0.04 * s), hook=-0.1, label="Dente", segments=7)
@@ -418,9 +419,9 @@ def boitata():
     rows = [((-3.0, 12, 0.0), 0.4), ((-3.9, 12.5, 0.75), 0.42), ((-4.2, 12.5, 0.0), 0.46), ((-5.2, 13, 0.55), 0.46), ((-5.4, 13, 1.5), 0.44), ((-6.4, 12.6, 0.0), 0.48), ((-6.4, 12.4, 1.1), 0.46)]
     spots(top, h, "Placa", ash, [(p, r, dict(way=(0, -1, 0))) for p, r in rows], sides=6, dome=1.5, out=0.09, wide=1.1)
     # a língua partida
-    top.tube("Lingua", c(255, 70, 90), curve([(-2.2, 8.5, 0), (-1.2, 8.44, 0), (-0.4, 8.6, 0)], n=2), [0.17, 0.17, 0.16, 0.14, 0.12], segments=6, cap_rings=1)
-    for s in SIDES:
-        top.tube("Lingua", c(255, 70, 90), curve([(-0.45, 8.6, 0), (0.0, 8.68, 0.16 * s), (0.4, 8.56, 0.38 * s)], n=2), [0.12, 0.1, 0.09, 0.06, 0.03], segments=5, cap_rings=1)
+    top.tube("Lingua", c(255, 70, 90), curve([(-2.2, 8.5, 0), (-1.25, 8.52, 0), (-0.78, 8.08, 0)], n=2), [0.18, 0.2, 0.2, 0.18, 0.15], segments=6, cap_rings=1)
+    for s in SIDES:  # pendurada: de frente, quem corre vê as duas pontas
+        top.tube("Lingua", c(255, 70, 90), curve([(-0.8, 8.14, 0.02 * s), (-0.64, 7.8, 0.16 * s), (-0.44, 7.5, 0.42 * s)], n=2), [0.15, 0.13, 0.11, 0.08, 0.02], segments=4, cap_rings=0)
     # a crista de labaredas, em leque
     for k, (deg, tall, w) in enumerate(((0, 5.0, 0.95), (24, 4.5, 0.85), (-24, 4.5, 0.85), (48, 3.7, 0.78), (-48, 3.7, 0.78), (72, 2.9, 0.66), (-72, 2.9, 0.66))):
         q = math.radians(deg)
@@ -440,10 +441,10 @@ def harpia():
     white, pearl, sky, blue, navy = c(255, 255, 255), c(206, 220, 246), c(120, 190, 255), c(66, 122, 230), c(30, 44, 96)
     gold, light, glow = c(255, 192, 44), c(255, 232, 150), c(110, 236, 255)
     root, quill = (-7.0, 7.6, 2.4), ((0.0, 0.5), (0.5, 0.96), (0.82, 0.9), (1.0, 0.0))
-    e = Guarda(14, movers={"AsaE": (root, (1, 0, 0)), "AsaD": ((root[0], root[1], -root[2]), (1, 0, 0)), "Crista": ((-6.6, 12.8, 0), (0, 0, 1))}, hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3300)
+    e = Guarda(14, movers={"AsaE": (root, (1, 0, 0)), "AsaD": ((root[0], root[1], -root[2]), (1, 0, 0)), "Crista": ((-6.6, 12.8, 0), (0, 0, 1))}, keep=("Bico",), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3300)
     m = e.m
     e.deck(blue, navy, gold, white, rail_mat=METAL, hub_mat={})
-    e.arch(white)
+    e.arch(white, steps=3)
     e.arch(gold, depth=1.0, x=-5.2, inner=IN - 0.16, low=TOP_IN - 0.16, out=OUT - 0.6, high=TOP_OUT - 0.46, r=1.24, r_in=0.6, bevel=0.1, segments=1, foot=0.4, steps=3, label="Friso", **METAL)
     e.hollow(navy)
     e.screen(navy, gold, **METAL)
@@ -468,13 +469,13 @@ def harpia():
     mask = lambda q: 10.9 - q[..., 1] + 0.75 * np.clip(q[..., 0] + 5.6, 0, 3) - 0.2 * np.abs(q[..., 2])
     # a faixa azul que sai do olho e vai fechando para a nuca, de cada lado
     stripe = lambda q: np.maximum(np.abs(q[..., 1] - 10.05 + 0.16 * (q[..., 0] + 3.6)) - np.clip(0.62 + 0.16 * (q[..., 0] + 5.2), 0.05, 0.86), np.maximum(1.15 - np.abs(q[..., 2]), -6.9 - q[..., 0]))
-    paint(top, h, 480, ("Cabeca", white, ""), [("Cabeca", blue, "", stripe), ("Cabeca", sky, "", mask)], cell=0.17)
+    paint(top, h, 450, ("Cabeca", white, ""), [("Cabeca", blue, "", stripe), ("Cabeca", sky, "", mask)], cell=0.17)
     eye(top, h, (1.0, 10.2, 1.32), (-1, 0, 0), 0.66, glow, navy, white, wide=1.1, tilt=16, look=0.5, slit=0.58, out=0.08)
     # o bico de gancho
     k = Clay(0.2)
     k.line([(-3.9, 9.85, 0), (-2.75, 10.0, 0), (-1.75, 9.45, 0), (-1.55, 8.35, 0)], [1.0, 0.9, 0.6, 0.1], flat=(1, 1, 0.76))
     k.bone((-3.7, 9.05, 0), (-2.35, 8.75, 0), 0.62, 0.36, k=0.05, flat=(1, 0.7, 0.9))
-    paint(top, k, 180, ("Bico", gold, "Metal"), cell=0.13)
+    paint(top, k, 130, ("Bico", gold, "Metal"), cell=0.13)
     # a crista dupla
     for s in SIDES:
         for i, (dz, tall, out) in enumerate(((0.85, 2.5, 1.0), (1.2, 2.0, 1.75), (1.5, 1.2, 2.3))):
@@ -505,7 +506,7 @@ def harpia():
             for a, b in cover:
                 feather(m, label, sky, [at(a[0] + 0.3 * side, a[1], a[2]), at(b[0] + 0.24 * side, b[1], b[2])], 1.04, 0.2, up=(1, 0, 0), shape=((0.0, 0.6), (0.62, 1.0), (0.88, 0.66), (1.0, 0.0)))
         for y, z, r in ((9.4, 3.35, 0.72), (12.3, 4.3, 0.52)):
-            m.torus(label, gold, r + 0.02, 0.13, pos=at(-7.1, y, z), rot=(28 * s if y < 11 else 8 * s, 0, 0), segments=8, tube_segments=4)
+            m.torus(label, gold, r + 0.02, 0.13, pos=at(-7.1, y, z), rot=(28 * s if y < 11 else 8 * s, 0, 0), segments=8, tube_segments=3)
 
     # as pernas: a coxa de pena, a canela de ouro e as garras
     a = Clay(0.35)
@@ -520,7 +521,7 @@ def harpia():
     a.slice((0, 0.03, 0), (0, -1, 0))
     # a calça de penas: branca, com uma volta azul e a barra recortada em cima da canela de ouro
     scallop = lambda q: 0.32 * np.sin(5 * np.arctan2(q[..., 1] - 4.2, q[..., 2] - 3.6))
-    limbs(m, a, 340, gold, "Metal", regions=[(white, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 6.35 + scallop(q)), (sky, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 5.25 + scallop(q)),
+    limbs(m, a, 294, gold, "Metal", regions=[(white, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 6.35 + scallop(q)), (sky, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 5.25 + scallop(q)),
                                              (white, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 4.3 + scallop(q))])
     for s in SIDES:
         for x, y, z in toes:
@@ -536,6 +537,7 @@ def harpia():
     b.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
     b.slice((0, 0.03, 0), (0, -1, 0), k=0.02)
     paint(m, b, 280, ("Corpo", white, ""), cell=0.21)
+    shade(m, white, (-7.0, 4.4, 0), (1.5, 4.1, 2.1))
     for i, (y, zs, color) in enumerate(((3.0, (-1.8, -0.6, 0.6, 1.8), sky), (4.1, (-2.2, -1.1, 0.0, 1.1, 2.2), blue), (5.2, (-1.9, -0.65, 0.65, 1.9), sky), (6.3, (-2.2, -1.1, 0.0, 1.1, 2.2), blue), (7.4, (-1.7, -0.6, 0.6, 1.7), sky))):
         for z in zs:
             p = b.hit((-12, y, z), (1, 0, 0))
@@ -598,12 +600,12 @@ def dragao():
     """O dragão da avenida, a última: o céu da noite com estrelas no couro, chifres e coroa de ouro, as asas abertas para cima, os braceletes de pedra e
     o rabo de espinhos virado para a praça. Na saia, a faixa amarela da avenida."""
     purple, deep, night, pink = c(112, 58, 214), c(58, 30, 130), c(22, 14, 52), c(236, 78, 214)
-    gold, light, ivory, star, glow = c(255, 188, 38), c(255, 230, 140), c(255, 246, 224), c(190, 244, 255), c(255, 226, 92)
+    gold, ivory, star, glow = c(255, 188, 38), c(255, 246, 224), c(190, 244, 255), c(255, 226, 92)
     root = (-7.0, 7.4, 2.3)
-    e = Guarda(15, movers={"AsaE": (root, (1, 0, 0)), "AsaD": ((root[0], root[1], -root[2]), (1, 0, 0)), "Rabo": ((-9.0, 1.2, 0), (0, 1, 0))}, hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3380)
+    e = Guarda(15, movers={"AsaE": (root, (1, 0, 0)), "AsaD": ((root[0], root[1], -root[2]), (1, 0, 0)), "Rabo": ((-9.0, 1.2, 0), (0, 1, 0))}, keep=("Chifre",), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3300)
     m = e.m
     e.deck(night, night, gold, deep, rail_mat=METAL, hub_mat={})
-    e.arch(deep)
+    e.arch(deep, steps=3)
     e.arch(gold, depth=1.0, x=-5.2, inner=IN - 0.16, low=TOP_IN - 0.16, out=OUT - 0.6, high=TOP_OUT - 0.46, r=1.24, r_in=0.6, bevel=0.1, segments=1, foot=0.4, steps=3, label="Friso", **METAL)
     e.hollow(night)
     e.screen(night, gold, **METAL)
@@ -630,7 +632,7 @@ def dragao():
     h.slice((-5.3, 7.4, 0), (0, -1, 0), k=0.1)
     mouth = Clay(0.1)
     mouth.line(grin, [0.16, 0.24, 0.26, 0.26, 0.26, 0.24, 0.16])
-    paint(top, h, 660, ("Cabeca", purple, ""), [("Boca", night, "", mouth.field), ("Cabeca", pink, "", egg((-2.9, 7.8, 0), (2.3, 0.8, 2.0)))], cell=0.17)
+    paint(top, h, 640, ("Cabeca", purple, ""), [("Cabeca", night, "", mouth.field), ("Cabeca", pink, "", egg((-2.9, 7.8, 0), (2.3, 0.8, 2.0)))], cell=0.17)
     eye(top, h, (1.0, 10.02, 1.5), (-1, 0, 0), 0.8, glow, night, purple, wide=1.12, tilt=17, look=0.5, slit=0.22, out=0.09)
     for s in SIDES:
         claw(top, ivory, (-1.7, 8.72, 0.76 * s), 0.92, 0.23, way=(0.12, -1, 0.04 * s), hook=-0.1, label="Dente", segments=7)
@@ -638,10 +640,10 @@ def dragao():
         # os chifres de ouro, com os anéis
         horn = [(-5.8, 11.2, 1.25), (-6.7, 12.3, 2.2), (-7.0, 13.7, 2.95), (-6.6, 15.0, 3.2), (-5.7, 15.8, 3.1)]
         pts, rad = curve([(x, y, z * s) for x, y, z in horn], [0.74, 0.66, 0.52, 0.34, 0.05], n=2)
-        top.tube("Chifre", gold, pts, rad, segments=8, cap_rings=0, **METAL)
+        top.tube("Chifre", gold, pts, rad, segments=7, cap_rings=0, **METAL)
         for i in (1, 2, 3, 5):
             d = [v - u for u, v in zip(pts[i - 1], pts[i + 1])]
-            band(top, "Chifre", light, pts[i], d, rad[i], 0.3, thick=0.1, segments=8)
+            band(top, "Anel", ivory, pts[i], d, rad[i], 0.3, thick=0.1, segments=8)
         # as barbatanas da bochecha
         for i, (dy, reach, w) in enumerate(((0.9, 2.3, 0.6), (0.1, 2.5, 0.62), (-0.7, 2.0, 0.52))):
             a0 = (-5.7, 9.7 + dy * 0.6, 1.9 * s)
@@ -668,7 +670,7 @@ def dragao():
     for x, z in toes:
         a.ball((x, 0.62, z), (0.8, 0.64, 0.42), k=0.09)
     a.slice((0, 0.03, 0), (0, -1, 0))
-    limbs(m, a, 340, purple, regions=[(deep, "", lambda q: 2.2 - q[..., 0] + 0.2 * np.sin(4 * q[..., 2])), (deep, "", lambda q: q[..., 1] + 0.7 * q[..., 0] - 1.55 - 0.3 * np.sin(1.9 * q[..., 0]))])
+    limbs(m, a, 286, purple, regions=[(deep, "", lambda q: 2.2 - q[..., 0] + 0.2 * np.sin(4 * q[..., 2])), (deep, "", lambda q: q[..., 1] + 0.7 * q[..., 0] - 1.55 - 0.3 * np.sin(1.9 * q[..., 0]))])
     for s in SIDES:
         for x, z in toes:
             claw(m, gold, (x + 0.62, 0.72, s * z), 1.05, 0.25, way=(1, -0.3, 0.04 * s), hook=0.5, **METAL)
@@ -693,15 +695,15 @@ def dragao():
         shoulder, wrist = (-6.9, 7.0, 2.0), (-7.2, 12.6, 4.2)
         tips = [(-7.6, 17.3, 4.9), (-7.9, 15.6, 7.3), (-7.9, 12.3, 7.8), (-7.7, 9.0, 6.9)]
         pts, rad = curve([at(*shoulder), at(-7.2, 9.6, 3.5), at(*wrist)], [0.72, 0.56, 0.4], n=2)
-        m.tube(label, purple, pts, rad, segments=8, cap_rings=1)
+        m.tube(label, purple, pts, rad, segments=7, cap_rings=1)
         for q in tips:
             mid = [(u + v) / 2 + d for u, v, d in zip(wrist, q, (0.12, 0.12, 0.0))]
-            m.tube(label, gold, [at(*wrist), at(*mid), at(*q)], [0.28, 0.2, 0.04], segments=6, cap_rings=0, **METAL)
+            m.tube(label, gold, [at(*wrist), at(*mid), at(*q)], [0.28, 0.2, 0.04], segments=5, cap_rings=0, **METAL)
         low = (-7.2, 7.0, 4.4)
         for u, v in list(zip(tips, tips[1:])) + [(tips[-1], low)]:
             for color, span, rows in ((deep, (0.12, 0.52), 2), (pink, (0.52, 1.0), 3)):
                 m.add(label, color, shape_membrane, None, "", root=at(*wrist), a=at(*u), b=at(*v), bulge=-0.35, thick=0.1, span=span, rows=rows)
-        claw(m, gold, at(-7.1, 12.7, 4.2), 1.3, 0.3, way=(0.25, 1, -0.45 * s), hook=-0.3, label=label, **METAL)
+        claw(m, gold, at(-7.1, 12.7, 4.2), 1.3, 0.3, way=(0.25, 1, -0.45 * s), hook=-0.3, label=label, segments=5, **METAL)
 
     # o corpo sentado, a barriga de estrelas e a fileira de espinhos
     b = Clay(0.5)
@@ -718,9 +720,10 @@ def dragao():
         p = b.hit((-12, y, z), (1, 0, 0))
         q = seated(m, p, b.normal(p[None])[0])
         q.add("Estrela", star, shape_star, None, "Neon", r=r * 2.1, inner=0.36, high=0.12)
+    shade(m, purple, (-7.0, 4.4, 0), (1.5, 4.1, 2.2))
     tail = [(-8.4, 1.5, -0.2), (-9.8, 1.0, 0.8), (-10.6, 1.4, 2.0), (-10.3, 2.4, 3.0), (-9.8, 3.8, 3.3), (-10.1, 5.0, 3.2)]
     pts, rad = curve(tail, [0.95, 0.88, 0.74, 0.58, 0.42, 0.26], n=3)
-    m.tube("Rabo", purple, pts, rad, segments=9, cap_rings=1)
+    m.tube("Rabo", purple, pts, rad, segments=7, cap_rings=1)
     for i in (2, 5, 8, 11):
         p = lp.Vector(pts[i])
         feather(m, "Rabo", gold, [tuple(p + lp.Vector((0, rad[i] * 0.6, 0))), tuple(p + lp.Vector((-0.5, rad[i] + 0.75, 0)))], 0.34, 0.16, up=(0, 0, 1) if i < 5 else (1, 0, 0), shape=((0.0, 1.0), (0.5, 0.62), (1.0, 0.0)), **METAL)
