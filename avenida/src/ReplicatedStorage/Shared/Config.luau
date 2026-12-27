@@ -3435,6 +3435,11 @@ Config.Models = {
 	-- >>> A TROPA NOVA (Policia2.py): 0 enquanto o modelo não foi enviado; até lá, os Pol... de cima
 	Pol2Bigode = 0,
 	Pol2Corpo = 0,
+	Pol2Coxinha = 0,
+	Pol2Lurdinha = 0,
+	Pol2Magrela = 0,
+	Pol2Novato = 0,
+	PolOnca = 0, -- (a fera: Onca.py)
 	-- <<< A TROPA NOVA
 	Pombo = 130665807344654,
 	PomboCorreio = 72126408243596,
