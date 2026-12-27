@@ -8,7 +8,7 @@ Fotos e filme de estudo do gesto de quem está com o dedo num botão (Shared/Rob
         som; --antes = cada lugar dividido em dois: o jogo daquele commit de um lado e o de agora do outro
     lugares: os do PLACES, aqui embaixo
     opções: --cam=<nome>[,<nome>...] (as do CAMS) ou x,y,z:x,y,z[:lente] no quadro do lugar (mais de uma: separadas por ;); --estudio = só o chão e a coisa (rápido); --outro = visto por
-        outra pessoa; --antes=<commit> na folha = o jogo daquele commit; --tamanho=640x480; --fps=24; --partes=3; --limpo = cada foto sozinha, sem o relógio
+        outra pessoa; --antes=<commit> na folha = o jogo daquele commit; --tamanho=640x480; --fps=30; --partes=3; --limpo = cada foto sozinha, sem o relógio
 
 É ESTUDO: o boneco é de peças redondas (no jogo é o avatar de quem joga), a luz é a da prévia, a poeira e o brilho são discos no lugar das partículas. O
 relógio, a rede e o dedo são de mentira; os gestos, as contas e o tempo são os do jogo. A prova é no Roblox.
@@ -49,7 +49,7 @@ PLACES = dict(
                pecas=[("Cofre", 0, 3.885, -2.52, 0, 2.1)], mundo="salao", porta=True, roda=[1.37, 0.1, 2.5], camera=((7.4, 6.6, 8.2), (0.2, 3.5, 0), 44)),
     porta=dict(titulo="PORTA COM DECODIFICADOR", chave="PROMPT_DECODER", segurar=1, tamanho=[4, 6, 0.4], em=place(0, 3.4, -0.2), pessoa=[0.4, 2.7, 4], depois=1.2, pecas=[("Porta", 0, 3.4, -0.2, 0, 1)], mundo="terreno", camera=((3.2, 6.6, 7.2), (0, 3.6, 0.6), 48)),
     malote=dict(titulo="MALOTE NO CHÃO", chave="PROMPT_PICKUP", segurar=0.5, tamanho=[1.4, 1.7, 0.9], em=place(0, 0.95, 0), pessoa=[0.3, 2.6, 6], depois=1.4, leva=True, pecas=[("Malote", 0, 0.9, 0, 20, 1)], mundo="rua", camera=((-6.5, 3.6, -4.5), (0.2, 2.6, 1.2), 44)),
-    caixa=dict(titulo="CAIXA, ANDANDO", chave="PROMPT_ROB", loja="Pastelaria", tamanho=[6, 4.4, 3.2], em=place(0, 3.2, -1.6), pessoa=[-3.4, 2.4, -20], anda=[1.7, 0], depois=1.0, mundo="caixa", pecas=[], camera=((-8.5, 7.5, 12.5), (0.6, 5.4, -0.6), 44)),
+    caixa=dict(titulo="CAIXA, ANDANDO", chave="PROMPT_ROB", loja="Pastelaria", tamanho=[6, 4.4, 3.2], em=place(0, 3.2, -1.6), pessoa=[-3.4, 2.4, -20], anda=[1.7, 0], depois=1.0, mundo="caixa", pecas=[], camera=((-8.5, 7.5, 12.5), (0.4, 4.1, -0.6), 50)),
     meucofre=dict(titulo="MEU COFRE", chave="PROMPT_COLLECT", segurar=0.5, tamanho=[6.72, 6.3, 5.04], em=place(0, 3.885, -2.52), pessoa=[0.5, 2.4, 4], depois=1.7, segue=["GrabCash", 1.5],
                   pecas=[("Cofre", 0, 3.885, -2.52, 0, 2.1)], mundo="salao", porta=True, roda=[1.37, 0.1, 2.5]),
     museu=dict(titulo="MÁSCARA DO MUSEU", chave="PROMPT_MUSEUM", segurar=1, tamanho=[3.6, 5.3, 3.6], em=place(0, 2.65, -1.8), pessoa=[0.3, 2.4, 4], depois=0.6, pecas=[], mundo="estudio"),
@@ -273,6 +273,11 @@ def ask_of(spec):
     return dict({k: spec[k] for k in keys if k in spec}, espera=spec.get("espera", 0.3))
 
 
+def hold_of(rows):
+    """Quanto se segura, pelo que foi gravado."""
+    return next(f["t"] / f["cheio"] for f in reversed(rows) if f.get("cheio"))
+
+
 def views(text):
     out = []
     for name in re.split(r";|,(?=[a-z])", text):
@@ -347,7 +352,7 @@ def bar(photo, f, spec, label, title, fresh):
 
 
 def film(base, folder, names, opts, tmp, sizes):
-    fps = int(opts.get("fps", 24))
+    fps = 60 // max(1, int(60 / int(opts.get("fps", 30)) + 0.5)) # o mundo de mentira anda a 60: só os divisores dele passam na velocidade do jogo (30, 20, 15)
     size = opts.get("tamanho", "640x720")
     w, h = map(int, size.split("x"))
     done = os.path.join(tmp, "pronto")
@@ -357,13 +362,13 @@ def film(base, folder, names, opts, tmp, sizes):
     for name in names:
         spec, scene, at, info = stage(base, name, opts, tmp)
         sides = [("ANTES", old, False), ("AGORA", None, True)] if old else [(None, None, True)]
-        shots = []
+        shots, asked = [], ask_of(dict(spec, espera=0.5)) # os dois lados com o mesmo pedido: o tempo de segurar de cada um é o do jogo dele
         for label, code, fresh in sides:
-            ask = dict(fps=fps, lugares=[ask_of(dict(spec, espera=0.5))])
+            ask = dict(fps=fps, lugares=[asked])
             if code:
                 ask["antes"] = code
             rows = abertura.lune("gesto", ask, tmp)[0]
-            spec.setdefault("segurar", spec.get("segurar") or 4)
+            spec["segurar"] = hold_of(rows)
             cam = views(opts["cam"])[0][1] if "cam" in opts else spec.get("camera") or CAMS["perto"]
             frames = [frame_of(f, at, spec, sizes, cam, info) for f in rows]
             files = render(scene, frames, at, tmp, size, info, int(opts.get("partes", 3)), "%s%d" % (name, fresh))
