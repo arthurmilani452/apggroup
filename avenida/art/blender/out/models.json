@@ -93011,7 +93011,7 @@
    "HandRPau3_FF5CA8",
    "HandRTecla1_FFFFFC",
    "HandRTeclado1_342E4E",
-   "HandRTela3_78ECFF_Neon",
+   "HandRTela3_78ECFF",
    "HeadAparelho1_7888A8",
    "HeadBoca1_681C2C",
    "HeadBoca2_681C2C",
@@ -93148,7 +93148,7 @@
     1.65,
     -1.195
    ],
-   "HandRTela3_78ECFF_Neon": [
+   "HandRTela3_78ECFF": [
     1.0,
     1.65,
     -2.261

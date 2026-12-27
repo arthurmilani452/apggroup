@@ -35,7 +35,7 @@ LIME, TEAL = lp.rgb(150, 214, 48), lp.rgb(44, 188, 194)  # o limão aceso (Neon,
 WINE, CREAM, WIG = lp.rgb(150, 26, 62), lp.rgb(255, 240, 208), lp.rgb(243, 239, 238)
 SILVER = lp.rgb(206, 214, 228)
 GEAR = lp.rgb(38, 172, 184)  # o headset e os óculos
-GLOW = {LIME, lp.rgb(120, 236, 255), lp.rgb(255, 176, 60)}  # as cores que saem de Neon
+GLOW = {LIME, lp.rgb(255, 176, 60)}  # as cores que saem de Neon: o friso e a chama (a tela do celular, grande e do lado do rosto, ofuscava)
 
 SOLO = re.compile(r"Head(Olho|Pupila|Pisca|PiscaRisco|Boca|Dente|Sobra|Brava)\d?$")  # a tela mexe em cada um destes sozinho
 
