@@ -506,8 +506,17 @@ if door then
 	local o = door.Position
 	local s3 = snap()
 	camera.CFrame = CFrame.new(o.X, 6, 0)
-	task.wait(0.3)
-	s3 = snap()
+	-- a rua é comprida e são doze: espera até haver dois na frente da loja, com o clipe próprio (se ninguém passar em 60 s, a conferência diz)
+	local wait0 = os.clock()
+	repeat
+		task.wait(0.3)
+		s3 = snap()
+		local here = 0
+		for _, r in s3 do
+			here += if r.acting and math.sqrt((r.pos.X - o.X) ^ 2 + (r.pos.Z - o.Z) ^ 2) < P.FleeRadius - 4 then 1 else 0
+		end
+	until here >= 2 or os.clock() - wait0 > 60
+	out.waited = os.clock() - wait0
 	local from = {} -- a distância na hora do alarme (quem está perto da beirada do raio já passou dela quando a corrida é medida)
 	for m, r in s3 do
 		from[m] = math.sqrt((r.pos.X - o.X) ^ 2 + (r.pos.Z - o.Z) ^ 2)
@@ -681,7 +690,7 @@ def check(out):
     flee = [f for f in out.get("flee", []) if f["cam"] < out["range"] - 20]
     inside = [f for f in flee if f["from"] <= out["fleeRadius"]]
     outside = [f for f in flee if out["fleeRadius"] + 2 < f["from"] < 999]
-    row(len(inside) >= 2, f"{len(inside)} bonecos a até FleeRadius ({out['fleeRadius']}) da porta da Pastelaria")
+    row(len(inside) >= 2, f"{len(inside)} bonecos a até FleeRadius ({out['fleeRadius']}) da porta da Pastelaria (esperou {out.get('waited', 0):.0f} s)")
     row(all((f["speed"] > out["fleeSpeed"] * 0.7 and f["d1"] > f["d0"]) or f["atEnd"] for f in inside),
         "os de perto correm para longe da porta (" + ", ".join(f"{f['speed']:.1f} studs/s, {f['d0']:.0f}->{f['d1']:.0f}"
                                                          + (" na ponta" if f["atEnd"] else "") for f in inside) + ")")
