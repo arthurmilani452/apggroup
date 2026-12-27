@@ -84,8 +84,8 @@ def _boca_susto(f):
     f.forma([(-0.285, -0.268), (-0.140, -0.248), (0.140, -0.248), (0.285, -0.268), (0.334, -0.340), (0.338, -0.418), (0.290, -0.440), (0.150, -0.420),
              (-0.150, -0.420), (-0.290, -0.440), (-0.338, -0.418), (-0.334, -0.340)], DENTE, 0.018)
     _risco(f, [(-0.345, -0.350), (-0.170, -0.336), (0.0, -0.332), (0.170, -0.336), (0.345, -0.350)], 0.018, GOELA)
-    for x in (-0.255, -0.155, -0.052, 0.052, 0.155, 0.255):
-        _risco(f, [(x, -0.246), (x * 1.04, -0.434)], 0.013, GOELA)
+    for x, alto in ((-0.255, -0.272), (-0.155, -0.246), (-0.052, -0.246), (0.052, -0.246), (0.155, -0.246), (0.255, -0.272)):
+        _risco(f, [(x, alto), (x * 1.04, -0.430)], 0.013, GOELA)
 
 
 def _boca_grito(f):
@@ -93,8 +93,7 @@ def _boca_grito(f):
     f.forma([(-0.150, -0.190), (0.150, -0.190), (0.255, -0.255), (0.310, -0.380), (0.285, -0.500), (0.180, -0.548), (0.0, -0.556), (-0.180, -0.548),
              (-0.285, -0.500), (-0.310, -0.380), (-0.255, -0.255)], GOELA, 0.022)
     f.forma([(-0.140, -0.202), (0.140, -0.202), (0.232, -0.262), (0.205, -0.302), (0.0, -0.312), (-0.205, -0.302), (-0.232, -0.262)], DENTE, 0.012)
-    f.forma(_oval(0.0, -0.520, 0.185, 0.080), LINGUA)
-    f.forma([(-0.330, -0.560), (0.330, -0.560), (0.330, -0.600), (-0.330, -0.600)], (0, 0, 0, 0))
+    f.forma(_oval(0.0, -0.480, 0.168, 0.058), LINGUA)
 
 
 def _boca_choro(f):
@@ -105,7 +104,7 @@ def _boca_choro(f):
     f.forma([(-0.215, -0.485), (-0.200, -0.370), (-0.120, -0.265), (0.0, -0.235), (0.120, -0.265), (0.200, -0.370), (0.215, -0.485), (0.150, -0.505),
              (0.070, -0.478), (0.0, -0.500), (-0.070, -0.478), (-0.150, -0.505)], GOELA, 0.018)
     f.forma([(-0.118, -0.290), (0.0, -0.254), (0.118, -0.290), (0.130, -0.318), (0.0, -0.298), (-0.130, -0.318)], DENTE, 0.008)
-    f.forma(_oval(0.0, -0.452, 0.105, 0.038), LINGUA)
+    f.forma(_oval(0.0, -0.438, 0.105, 0.036), LINGUA)
 
 
 def _boca_triste(f):
@@ -394,14 +393,14 @@ def flagra(tam=TAM):
     for lado, s in (("Right", -1), ("Left", 1)):  # a mão direita dele fica na esquerda da foto; a palma deita na ladeira de baixo da pedra
         fora = q.r * (s * 0.80) - CIMA * 0.52 + q.f * 0.05
         gira = eixos(lado, q.rumo(s * 0.20, 0.42, -0.72), -fora)
-        toca = ponta + CIMA * (1.24 * k) + q.r * (s * 1.28 * k)
+        toca = ponta + CIMA * (1.12 * k) + q.r * (s * 1.18 * k)
         pose = agarra(pose, w, lado, toca, gira, (-0.225 if lado == "Right" else 0.225, 0.02, 0), (-s * 0.22, -1, 0.15))
     a = bloco.ladrao(pose, olha=(0.0, 0.0), boca="susto", **ARREGALA)
     for lado in ("Right", "Left"):
         troca_mao(a, lado, "joia")
     a.poe(tuple(pos), yaw, tomba=tomba)
     joia = novas.diamante(Matrix.Translation(ponta) @ Matrix.Rotation(math.radians(q.encara(ponta, 12)), 4, "Y") @ giro(-8, 0, 4), k)
-    joia[0].data.materials[0] = novas.gema("1478E6", "C8F6FF", 0.80)
+    joia[0].data.materials[0] = novas.gema("0F62DC", "B4F0FF", 1.05)
     # a luz: o diamante por baixo, um resto de luz na frente para a pele continuar pele, e a lanterna no contorno
     p, meio = a.ponto("Head"), ponta + CIMA * (1.8 * k)
     corpo = [o for o in a.objs if not any(r in o.name for r in (" mao", " dedo", " polegar"))]  # de perto demais a luz lavaria os dedos
@@ -427,8 +426,8 @@ def flagra(tam=TAM):
     mira = (q.lugar(0.60, 0.50, 1.2) - pega).normalized()
     z = -mira
     x = CIMA.cross(z).normalized()
-    m = Matrix.Translation(pega) @ Matrix((x, z.cross(x), z)).transposed().to_4x4() @ Matrix.Scale(1.35, 4)
-    poe_modelo("LanternaZe", m, acesas={"Luz": ((255, 244, 206), 30.0, 5.0)})
+    m = Matrix.Translation(pega) @ Matrix((x, z.cross(x), z)).transposed().to_4x4() @ Matrix.Scale(1.18, 4)
+    poe_modelo("LanternaZe", m, acesas={"Luz": ((255, 244, 206), 20.0, 5.0)})
     lente = m @ Vector((0, 0, -1.05))
     feixe(lente, lente + (q.lugar(0.40, 0.66, 4.9) - lente).normalized() * 5.6, 0.36, 2.0, (255, 232, 184), 1.3, 3.0)
     ombro = c.ponto("Head")
@@ -778,7 +777,7 @@ def _mascara(pts, tam, k, macio):
     return np.asarray(im.resize(tam, Image.BOX).filter(ImageFilter.GaussianBlur(macio)), np.float32)[..., None] / 255
 
 
-def nada_tudo(tam=TAM, amostras=44):
+def nada_tudo(tam=TAM, amostras=30):
     """3. NADA x TUDO: o mesmo rosto dos dois lados do raio, com uma moeda e com a montanha. A pergunta: como ele saiu de um para o outro?"""
     k = tam[0] / TAM[0]
     meia = (int(round(1100 * k)), tam[1])
@@ -813,7 +812,7 @@ CENAS = {"flagra": ("1_flagra", flagra), "fuga": ("2_fuga", fuga), "nada_tudo": 
 ESTUDOS = os.path.join(mapa.TMP, "anuncio")
 
 
-def fotografa(qual, amostras=44, estudo=False):
+def fotografa(qual, amostras=30, estudo=False):
     nome, cena = CENAS[qual]
     tam, pasta = ((640, 360), ESTUDOS) if estudo else (TAM, PRONTAS)
     amostras = 20 if estudo else amostras
