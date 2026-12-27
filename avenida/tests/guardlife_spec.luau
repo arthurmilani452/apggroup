@@ -108,7 +108,7 @@ return function(t)
 					ReplicatedStorage = { WaitForChild = function() return { WaitForChild = function(_, name) return name end } end },
 				} :: any)[service] or error("a tela pediu o serviço " .. service)
 			end },
-			workspace = proxy, Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Enum = roblox.Enum,
+			workspace = proxy, Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Enum = roblox.Enum, Color3 = roblox.Color3,
 			os = { clock = function() return w.now end },
 			math = setmetatable({ random = function() return 0.5 end }, { __index = math }),
 			task = {
@@ -138,8 +138,8 @@ return function(t)
 			return self:FindFirstChild(name)
 		end
 
-		-- um boneco: raiz, cabeça, as duas juntas que os clipes mexem e a cara. O que estiver em `late` só chega quando chamarem a segunda função
-		function w.new(folder: string, body: string?, x: number?, late: { string }?, marks: { [string]: any }?): (any, () -> ())
+		-- um boneco: raiz, cabeça, as duas juntas que os clipes mexem e a cara. O que estiver em `late` só chega quando chamarem a segunda função; `more` = outras peças
+		function w.new(folder: string, body: string?, x: number?, late: { string }?, marks: { [string]: any }?, more: { string }?): (any, () -> ())
 			local m = Instance.new("Model")
 			local function part(name: string, parent: any): any
 				local p = Instance.new("Part")
@@ -157,6 +157,10 @@ return function(t)
 			wear.Name, wear.Parent = "Wear", m
 			for _, label in { "HeadPisca", "HeadSobra", "HeadBrava" } do
 				part(label, wear).Transparency = if label == "HeadSobra" then 0 else 1
+			end
+			for _, label in more or {} do
+				local p = part(label, wear)
+				p.Material, p.Color = roblox.Enum.Material.SmoothPlastic, roblox.Color3.new(0.2, 0.3, 0.4)
 			end
 			local weld = Instance.new("Weld")
 			weld.C0, weld.Parent = CFrame.new(0, 1, 0), part("HeadGorro", wear)
@@ -599,6 +603,62 @@ return function(t)
 		knock(v, m, false)
 		v.run(1)
 		t.eq(v.says(m, "Neck"), "Fall", "sem o aviso, senta")
+		t.eq(#v.warns, 0, table.concat(v.warns, "\n"))
+	end
+
+	---------------------------------------------------------------- o que acende na tropa nova: o olho e a sirene, só de quem está vendo o ladrão
+	do
+		local NEON, flash = roblox.Enum.Material.Neon, Config.TroopLook.Glow.Flash
+		local v = World()
+		local m = v.new("Police", "Um", 0, nil, { Dress = "Rua" }, { "HeadOlho", "HeadPupila", "TorsoSirene", "TorsoGiro" })
+		local plain = v.new("Police", "Um", 4, nil, nil, { "HeadOlho" })
+		local wear = m.Wear
+		local function lit(label: string): boolean
+			return wear:FindFirstChild(label).Material == NEON
+		end
+		-- quantas vezes a vermelha acende em tantos segundos
+		local function blinks(seconds: number): number
+			local n, was = 0, lit("TorsoSirene")
+			for _ = 1, math.round(seconds * 60) do
+				v.run(1 / 60)
+				local is = lit("TorsoSirene")
+				n += if is and not was then 1 else 0
+				t.check(is or lit("TorsoGiro"), "uma das duas está sempre acesa")
+				was = is
+			end
+			return n
+		end
+		v.run(0.5)
+		t.check(not lit("HeadOlho") and not lit("TorsoSirene") and not lit("TorsoGiro"), "na ronda, tudo apagado")
+		m:SetAttribute("Chasing", true)
+		plain:SetAttribute("Chasing", true)
+		v.run(0.1)
+		t.check(lit("HeadOlho") and not lit("HeadPupila"), "viu o ladrão: o olho acende, a pupila não")
+		t.check(plain.Wear.HeadOlho.Material ~= NEON, "quem não é da tropa nova não acende")
+		local n = blinks(3)
+		t.check(n >= 4 and n / 3 < 3 and math.abs(n - 3 / (2 * flash)) <= 1, `a sirene alterna, e são menos de três piscadas por segundo ({n} em 3 s)`)
+		for _, mark in { "LessMotion", "LowGfx" } do
+			v.me:SetAttribute(mark, true)
+			v.run(0.05)
+			t.check(blinks(1.5) == 0 and lit("TorsoSirene") and lit("TorsoGiro") and lit("HeadOlho"), mark .. ": acesa, sem piscar")
+			v.me:SetAttribute(mark, nil)
+		end
+		v.eye = Vector3.new(0, 10, Config.BodyAnim.Far + 60)
+		v.run(0.05)
+		t.check(blinks(1) == 0 and lit("HeadOlho") and lit("TorsoSirene") and lit("TorsoGiro"), "de longe, acesa sem piscar: a tela não gasta com ela")
+		v.eye = Vector3.new(0, 10, 0)
+		m:SetAttribute("Health", 0)
+		m:SetAttribute("Knocked", true)
+		v.run(0.2)
+		t.check(not lit("HeadOlho") and not lit("TorsoSirene") and not lit("TorsoGiro"), "caiu: apaga")
+		m:SetAttribute("Knocked", false)
+		m:SetAttribute("Health", 100)
+		v.run(0.2)
+		t.check(lit("HeadOlho"), "levantou e ainda o vê: acende de novo")
+		m:SetAttribute("Chasing", false)
+		v.run(0.1)
+		t.check(not lit("HeadOlho") and not lit("TorsoSirene") and not lit("TorsoGiro"), "perdeu o ladrão: apaga")
+		t.check(wear.HeadOlho.Material == roblox.Enum.Material.SmoothPlastic and math.abs(wear.HeadOlho.Color.R - 0.2) < 0.01, "e volta ao que era")
 		t.eq(#v.warns, 0, table.concat(v.warns, "\n"))
 	end
 end
