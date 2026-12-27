@@ -151,7 +151,12 @@ local ok, err = pcall(function()
 					local p = at + way * long * (k / 4 - 0.5)
 					local rim = math.max(math.abs(p.X - view.X / 2) / (view.X / 2), math.abs(p.Y - view.Y / 2) / (view.Y / 2))
 					near = math.min(near, rim)
-					for _, q in rects do if p.X > q.X + 1 and p.X < q.X + q.W - 1 and p.Y > q.Y + 1 and p.Y < q.Y + q.H - 1 then over += 1 end end
+					for i, q in rects do
+						if p.X > q.X + 1 and p.X < q.X + q.W - 1 and p.Y > q.Y + 1 and p.Y < q.Y + q.H - 1 then
+							over += 1
+							r.where = ("lugar %d, %.1f px para dentro, risco de %.0f px no ângulo %.0f"):format(i, math.min(p.X - q.X, q.X + q.W - p.X, p.Y - q.Y, q.Y + q.H - p.Y), long, c.Rotation)
+						end
+					end
 				end
 			end
 		end
@@ -496,7 +501,7 @@ def check(result):
     row((q.get("streaks") or 0) >= 4, f"e o vento chega ({q.get('streaks')} riscos na tela)")
     row(-9 < (q.get("waist") or 0) < -2 and (q.get("neck") or 0) > 2, f"o corpo inclina para a frente (cintura {f(q.get('waist'))}, raiz {f(q.get('root'))}) e a cabeça continua reta (pescoço {f(q.get('neck'))})")
     rim = r.get("rim") or [0, 9]
-    row(rim[0] >= 0.63 and rim[1] == 0, f"nenhum risco no meio da tela (o mais de dentro a {f(rim[0])} da borda) nem atrás de botão ({rim[1]})")
+    row(rim[0] >= 0.63 and rim[1] == 0, f"nenhum risco no meio da tela (o mais de dentro a {f(rim[0])} da borda) nem atrás de botão ({rim[1]}{", " + r["where"] if r.get("where") else ""})")
     other = [x for x in rim[2:] if x[3] > 0]
     row(len(other) >= 12 and all(x[1] >= 0.63 and x[2] == 0 for x in other), f"em toda tela, com o vento na beirada e fora dos botões ({len(other)} fotos, o mais de dentro {f(min([x[1] for x in other] or [0]))})")
     d = r.get("dust") or [0, ""]
