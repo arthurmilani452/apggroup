@@ -11740,7 +11740,9 @@ Config.Clima = {
 -- segundos, pelo relógio do servidor; distâncias em studs.
 ---------------------------------------------------------------------
 Config.Race = {
-	Every = 600, Offset = 450, -- no meio do caminho entre dois carros-fortes (150 + 600n); o clima maluco vem depois (570)
+	-- de meia em meia hora (pedido do dono, 27/12): aos 17min30 e aos 47min30 de cada hora. É o meio do caminho entre dois carros-fortes (150 + 600n), com o
+	-- clima maluco logo depois (570 + 600n), e longe da vez do robô gigante do sábado (150 + 1800n), que deixa todo mundo na arena
+	Every = 1800, Offset = 1050,
 	Card = 60, -- o cartãozinho com o CORRER só aparece no último minuto
 	Tick = 10, -- e nos últimos segundos o número pula e faz tique
 	-- a largada: a câmera passa pelos corredores (Line) e vem o 3, 2, 1 (Count). O JÁ! é Line + Count depois da hora
@@ -11766,8 +11768,9 @@ Config.Race = {
 	-- que ainda chega da tela logo depois da perua não conta
 	Check = 0.1, Slack = 45, Loose = 2, Settle = 1,
 	-- o prêmio, em minutos da máquina de dinheiro da pessoa. Join = participou (correu pelo menos JoinPart do caminho) e não chegou a tempo; Own =
-	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso
-	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 3, Rest = 0.25 },
+	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso. Eram 3 quando ela vinha de 10 em 10 minutos (a primeira meia
+	-- hora de jogo); de meia em meia hora, 6 são as três primeiras horas, e ninguém ganha mais do que ganhava (race_spec faz a conta de 1 a 24 horas)
+	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 6, Rest = 0.25 },
 	Memory = "CorridaRecorde", -- o recorde do dia de todos os servidores mora no MemoryStore com este nome e some sozinho
 	Rate = 4, -- pedidos ao remoto Race por segundo por jogador
 	Event = "corrida", -- no Analytics: em que lugar chegou
@@ -85343,7 +85346,7 @@ return Puddles
         <Properties>
           <string name="Name">Race</string>
           <string name="Source"><![CDATA[--[[
-	Race (servidor): a CORRIDA DO CAMBURÃO (Config.Race; as contas no Shared/RaceRules). De 10 em 10 minutos a perua velha leva quem apertou CORRER até
+	Race (servidor): a CORRIDA DO CAMBURÃO (Config.Race; as contas no Shared/RaceRules). De meia em meia hora a perua velha leva quem apertou CORRER até
 	o fim da avenida, e todo mundo corre de volta até a boca da praça só com as pernas. Aqui se decide quem larga, quem chegou, o tempo, o empurrão,
 	a garrafinha, o prêmio e o recorde; os pórticos, a capivara, as cenas e os números são da tela de cada um (RaceScreen, RaceScene, RaceFX).
 	  Race.Step(now)           - um passo (o laço chama; a conferência ao vivo também)
@@ -94058,7 +94061,7 @@ table.insert(SYSTEMS, "Puddles") -- as poças da Cidade Neon em que o policial e
 table.insert(SYSTEMS, "Maze") -- o labirinto do Bairro Nobre: a Police e os Guards perguntam a ele o que a cerca esconde e por onde se passa
 -- HomeGuards (o cachorro e o segurança de cada casa) depois do Home, do Guards, a quem ele empresta o corpo do segurança, e do Chase
 table.insert(SYSTEMS, "HomeGuards")
--- Race (a corrida da avenida de cada 10 minutos) por último: põe as pessoas na largada e conta a quem as procurava, segurava ou carregava.
+-- Race (a corrida da avenida de cada meia hora) por último: põe as pessoas na largada e conta a quem as procurava, segurava ou carregava.
 table.insert(SYSTEMS, "Race")
 -- Train (o trem do Deserto: a porta que bate na cara da polícia) depois do Chase, da Police e do Guards, a quem ele pergunta quem persegue.
 table.insert(SYSTEMS, "Train")
@@ -185786,7 +185789,7 @@ return ZoneTitle
                 <token name="Font">32</token>
                 <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0.35</YS><YO>0</YO></UDim2>
                 <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.62</YS><YO>0</YO></UDim2>
-                <string name="Text">0:00</string>
+                <string name="Text">30:00</string>
                 <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.156863</B></Color3>
                 <bool name="TextScaled">true</bool>
                 <int name="ZIndex">2</int>
@@ -185825,7 +185828,7 @@ return ZoneTitle
                 <token name="Font">32</token>
                 <UDim2 name="Position"><XS>0.04</XS><XO>0</XO><YS>0.35</YS><YO>0</YO></UDim2>
                 <UDim2 name="Size"><XS>0.92</XS><XO>0</XO><YS>0.62</YS><YO>0</YO></UDim2>
-                <string name="Text">0:00</string>
+                <string name="Text">30:00</string>
                 <Color3 name="TextColor3"><R>1</R><G>0.839216</G><B>0.156863</B></Color3>
                 <bool name="TextScaled">true</bool>
                 <int name="ZIndex">2</int>

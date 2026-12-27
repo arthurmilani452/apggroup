@@ -50,7 +50,7 @@ table.insert(SYSTEMS, "Puddles") -- as poças da Cidade Neon em que o policial e
 table.insert(SYSTEMS, "Maze") -- o labirinto do Bairro Nobre: a Police e os Guards perguntam a ele o que a cerca esconde e por onde se passa
 -- HomeGuards (o cachorro e o segurança de cada casa) depois do Home, do Guards, a quem ele empresta o corpo do segurança, e do Chase
 table.insert(SYSTEMS, "HomeGuards")
--- Race (a corrida da avenida de cada 10 minutos) por último: põe as pessoas na largada e conta a quem as procurava, segurava ou carregava.
+-- Race (a corrida da avenida de cada meia hora) por último: põe as pessoas na largada e conta a quem as procurava, segurava ou carregava.
 table.insert(SYSTEMS, "Race")
 -- Train (o trem do Deserto: a porta que bate na cara da polícia) depois do Chase, da Police e do Guards, a quem ele pergunta quem persegue.
 table.insert(SYSTEMS, "Train")

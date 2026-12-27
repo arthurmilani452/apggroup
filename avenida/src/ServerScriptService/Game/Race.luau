@@ -1,5 +1,5 @@
 --[[
-	Race (servidor): a CORRIDA DO CAMBURÃO (Config.Race; as contas no Shared/RaceRules). De 10 em 10 minutos a perua velha leva quem apertou CORRER até
+	Race (servidor): a CORRIDA DO CAMBURÃO (Config.Race; as contas no Shared/RaceRules). De meia em meia hora a perua velha leva quem apertou CORRER até
 	o fim da avenida, e todo mundo corre de volta até a boca da praça só com as pernas. Aqui se decide quem larga, quem chegou, o tempo, o empurrão,
 	a garrafinha, o prêmio e o recorde; os pórticos, a capivara, as cenas e os números são da tela de cada um (RaceScreen, RaceScene, RaceFX).
 	  Race.Step(now)           - um passo (o laço chama; a conferência ao vivo também)

@@ -626,7 +626,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Se falhar: diga a cor da mala, o tempo que faltava e o que apareceu.
 
 **94. A Corrida do Camburão** (sozinho e com outra pessoa)
-- Faça: espere o cartão da corrida, no último minuto antes dela, e aperte CORRER. Toque na hora do JÁ!, passe pelas garrafinhas e corra até a praça.
+- Faça: a corrida sai de meia em meia hora, aos 17min30 e aos 47min30 de cada hora (a placa da praça conta quanto falta). Espere o cartão dela, no último minuto, e aperte CORRER. Toque na hora do JÁ!, passe pelas garrafinhas e corra até a praça.
 - Deve: a perua leva você até a largada, vem o 3, 2, 1, e o cronômetro corre no alto. Ninguém bate em você nem rouba no meio. Na chegada a fita arrebenta em câmera lenta e aparecem o tempo, o lugar e o prêmio; depois o pódio enche na calçada da praça e a capivara põe a medalha nos três primeiros, que fica no peito até a próxima corrida. Quem tem o recorde do dia anda de tênis dourado. Quem desiste volta para onde estava.
 - Se falhar: diga se foi na largada, no meio ou na chegada, e com quantas pessoas.
 

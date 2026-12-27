@@ -3846,7 +3846,9 @@ Config.Clima = {
 -- segundos, pelo relógio do servidor; distâncias em studs.
 ---------------------------------------------------------------------
 Config.Race = {
-	Every = 600, Offset = 450, -- no meio do caminho entre dois carros-fortes (150 + 600n); o clima maluco vem depois (570)
+	-- de meia em meia hora (pedido do dono, 27/12): aos 17min30 e aos 47min30 de cada hora. É o meio do caminho entre dois carros-fortes (150 + 600n), com o
+	-- clima maluco logo depois (570 + 600n), e longe da vez do robô gigante do sábado (150 + 1800n), que deixa todo mundo na arena
+	Every = 1800, Offset = 1050,
 	Card = 60, -- o cartãozinho com o CORRER só aparece no último minuto
 	Tick = 10, -- e nos últimos segundos o número pula e faz tique
 	-- a largada: a câmera passa pelos corredores (Line) e vem o 3, 2, 1 (Count). O JÁ! é Line + Count depois da hora
@@ -3872,8 +3874,9 @@ Config.Race = {
 	-- que ainda chega da tela logo depois da perua não conta
 	Check = 0.1, Slack = 45, Loose = 2, Settle = 1,
 	-- o prêmio, em minutos da máquina de dinheiro da pessoa. Join = participou (correu pelo menos JoinPart do caminho) e não chegou a tempo; Own =
-	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso
-	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 3, Rest = 0.25 },
+	-- bateu o próprio tempo. As primeiras Full do dia pagam cheio; as outras, Rest disso. Eram 3 quando ela vinha de 10 em 10 minutos (a primeira meia
+	-- hora de jogo); de meia em meia hora, 6 são as três primeiras horas, e ninguém ganha mais do que ganhava (race_spec faz a conta de 1 a 24 horas)
+	Prize = { Places = { 2.5, 1.8, 1.4 }, Finish = 0.9, Join = 0.4, JoinPart = 0.4, Own = 0.5, Full = 6, Rest = 0.25 },
 	Memory = "CorridaRecorde", -- o recorde do dia de todos os servidores mora no MemoryStore com este nome e some sozinho
 	Rate = 4, -- pedidos ao remoto Race por segundo por jogador
 	Event = "corrida", -- no Analytics: em que lugar chegou
