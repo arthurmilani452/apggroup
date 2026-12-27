@@ -898,8 +898,8 @@ def star(r, inner=0.5, points=5):
 
 def boto():
     """O boto da lenda: o boto cor-de-rosa de chapéu branco e gravata, com a lua cheia nascendo atrás dele e a água roxa em volta. As mangas do paletó
-    branco são os corrimãos, com o punho de ouro e as nadadeiras no chão. Do lado da praça, a lua com as nuvens, o paletó, a cauda saindo da água e as
-    vitórias-régias."""
+    branco são os corrimãos, com o punho de ouro e as nadadeiras no chão. Do lado da praça, um boto saltando na frente da lua, as nuvens, o paletó, a
+    cauda saindo da água e as vitórias-régias."""
     pink, blush, white, night = c(255, 128, 180), c(255, 212, 226), c(255, 250, 246), c(56, 32, 118)
     water, moon, crater, leaf = c(124, 76, 230), c(232, 218, 255), c(190, 168, 240), c(74, 178, 92)
     gold, ink, glow = c(255, 200, 70), c(36, 20, 60), c(204, 128, 255)
