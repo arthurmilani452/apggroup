@@ -252,6 +252,7 @@ local function cell(parent: Instance, id: string, x: number, y: number, w: numbe
 			end
 		end
 		ring.Color, ring.Thickness = if using then C.Action else C.Ink, if using then 5 else 4
+		button.ZIndex = if using then 5 else 4 -- a beirada dele passa por cima dos vizinhos
 		Skin.Tone(button, if using then "Lendario" elseif own then CardArt.Color(id) else "Noite")
 		if own then
 			Skin.Tone(tag, if using then "Noite" else "Dinheiro");

@@ -1,7 +1,7 @@
 --[[
 	GangPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	A QUADRILHA na tela: a terceira aba do mural dos GOLPES (montar o bando, ou o bando com os 6 lugares e o baú da semana), o cartãozinho de convite e
-	os avisos dela. Só mostra e pede (Remotes.Gangs): quem decide tudo é o Game/Gangs. As cenas são do GangFX.
+	A QUADRILHA na tela: a última aba do mural dos GOLPES (montar o bando, ou o bando em volta da mesa redonda e o baú da semana), o cartãozinho de convite
+	e os avisos dela. Só mostra e pede (Remotes.Gangs): quem decide tudo é o Game/Gangs. As cenas são do GangFX.
 	  GangPanel.Start({ Host, Order })         liga: Host = a coluna dos avisos; Order() = o próximo lugar nela. Com a linha do PRÓXIMO PRÊMIO no jogo
 	                                           (NextPrize), o próximo baú entra nela sozinho
 	  GangPanel.Mount(open)                    desenha a página dentro do mural (PhonePanel.Pages.Gang)
@@ -23,10 +23,12 @@ local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local GangBadge = require(script.Parent:WaitForChild("GangBadge"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
 local FriendPanel = require(script.Parent:WaitForChild("FriendPanel"))
+local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local PhonePanel = require(script.Parent:WaitForChild("PhonePanel"))
 local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
 local SettingsPanel = require(script.Parent:WaitForChild("SettingsPanel"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
@@ -39,6 +41,7 @@ local G = Config.Gang
 local S = Config.UI.Gang
 local LEFT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
 local GOLD, PURPLE, WOOD = Color3.fromHex("#FFC927"), Color3.fromHex("#8A4BFF"), Color3.fromHex("#C98F57")
+local MIDDLE = Vector2.new(0.5, 0.5)
 
 type Box = { X: number, Y: number, W: number, H: number }
 
@@ -125,73 +128,74 @@ end
 ---------------------------------------------------------------------
 -- Peças da página
 ---------------------------------------------------------------------
-local words, tape = MissionBoard.Words, MissionBoard.Tape
-
 local function look(): any
 	return { A = G.First[draft[1]], B = G.Second[draft[2]], Emblem = G.Emblems[draft[3]], Color = draft[4] }
 end
 
--- um texto claro direto na cortiça (as `words` são tinta no papel)
-local function chalk(parent: Instance, name: string, text: string, size: number, box: Box, props: { [string]: any }?): TextLabel
-	local all = props or {}
-	all.Name, all.Text, all.Position, all.Size, all.Parent = name, text, UDim2.fromOffset(box.X, box.Y + (box.H - size) / 2), UDim2.fromOffset(box.W, size), parent
-	all.TextColor3, all.StrokeThickness, all.TextXAlignment, all.ZIndex = all.TextColor3 or C.White, all.StrokeThickness or 4, all.TextXAlignment or CENTER, all.ZIndex or 5
-	return UI.label(all)
-end
-
--- o nome de uma pessoa: do tamanho certo para ler; comprido demais, acaba em reticências
-local function personName(parent: Instance, text: string, size: number, box: Box, align: Enum.TextXAlignment)
-	UI.label({
-		Name = "Name", Position = UDim2.fromOffset(box.X, box.Y), Size = UDim2.fromOffset(box.W, box.H), Text = text, TextScaled = false, TextSize = size, TextTruncate = Enum.TextTruncate.AtEnd, Font = UI.NumberFont, TextColor3 = C.Ink, StrokeThickness = 0,
-		TextXAlignment = align, ZIndex = 5, Parent = parent,
-	})
-end
-
 local function button(parent: Instance, name: string, box: Box, color: Color3, text: string, act: () -> ()): TextButton
 	local btn, label = UI.button({ Name = name, Position = UDim2.fromOffset(box.X, box.Y), Size = UDim2.fromOffset(box.W, box.H), BackgroundColor3 = color, ZIndex = 5, Parent = parent }, text, act)
-	label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, -1), UDim2.new(1, -22, 0, math.floor(math.min(box.H * 0.6, 46)))
+	label.AnchorPoint, label.Position, label.Size = MIDDLE, UDim2.new(0.5, 0, 0.5, -1), UDim2.new(1, -22, 0, math.floor(math.min(box.H * 0.6, 46)))
 	return btn
 end
 
-local function paper(parent: Instance, name: string, box: Box, props: { [string]: any }?): Frame
-	local all = props or {}
-	all.Name, all.Position, all.Size = name, UDim2.fromOffset(box.X, box.Y), UDim2.fromOffset(box.W, box.H)
-	all.BackgroundColor3, all.Skin, all.ZIndex, all.Parent = all.BackgroundColor3 or C.White, false, all.ZIndex or 4, parent
-	return UI.create("Frame", all, { UI.corner(16), UI.border(C.Ink, 3) })
+-- o nome de uma pessoa, claro: do tamanho certo para ler; comprido demais, acaba em reticências
+local function personName(parent: Instance, text: string, size: number, box: Box, align: Enum.TextXAlignment)
+	UI.label({
+		Name = "Who", Position = UDim2.fromOffset(box.X, box.Y), Size = UDim2.fromOffset(box.W, box.H), Text = text, TextScaled = false, TextSize = size, TextTruncate = Enum.TextTruncate.AtEnd, Font = UI.NumberFont, TextColor3 = C.White, StrokeThickness = 3,
+		TextXAlignment = align, ZIndex = 6, Parent = parent,
+	})
+end
+
+local function disc(parent: Instance, name: string, x: number, y: number, size: number, color: Color3, z: number, line: number?): Frame
+	return UI.create("Frame", {
+		Name = name, AnchorPoint = MIDDLE, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size), BackgroundColor3 = color, BorderSizePixel = 0, Skin = false, ZIndex = z, Parent = parent,
+	}, if line then { UI.corner(999), UI.border(C.Ink, line) } else { UI.corner(999) })
+end
+
+-- um cartão grande com os raios saindo do meio
+local function den(parent: Instance, name: string, box: Box, tone: string | Color3): any
+	local card = Toy.Card(parent, { Name = name, Position = UDim2.fromOffset(box.X, box.Y), Size = UDim2.fromOffset(box.W, box.H), Radius = 18, ZIndex = 4 }, tone)
+	UI.corner(18).Parent = Toy.Image(card, "Rays", "kit_raios", { Size = UDim2.new(1, 0, 1, -6), ImageTransparency = 0.85, ScaleType = Enum.ScaleType.Crop, ZIndex = 1 })
+	return card
 end
 
 ---------------------------------------------------------------------
--- Montar o bando
+-- Montar o bando: a bandeira fincada no morro, as duas palavras do nome, os 12 emblemas e as 8 cores, tudo à vista
 ---------------------------------------------------------------------
 
--- uma fila que rola de lado; `fill(cell, i)` desenha cada quadradinho
-local function strip(parent: Instance, name: string, box: Box, count: number, slot: number, fill: (cell: TextButton, i: number) -> ())
-	local list = UI.create("ScrollingFrame", {
-		Name = name, Position = UDim2.fromOffset(box.X, box.Y), Size = UDim2.fromOffset(box.W, box.H), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.fromOffset(count * box.H, 0),
-		ScrollBarThickness = 0, ClipsDescendants = true, ZIndex = 4, Parent = parent,
-	})
-	local picks = {}
+-- quem está escolhido na fila ganha a beirada dourada e o certo
+local function pick(cell: any, on: boolean)
+	local ring = cell:FindFirstChildOfClass("UIStroke") :: UIStroke
+	ring.Color, ring.Thickness = if on then C.Action else C.Ink, if on then 5 else 4
+	cell.ZIndex = if on then 6 else 5 -- a beirada dele passa por cima dos vizinhos
+	local check = cell:FindFirstChild("Check")
+	if on and not check then
+		Bits.Check(cell, UDim2.new(1, -8, 0, 8), 30, 6)
+	elseif check and not on then
+		check:Destroy()
+	end
+end
+
+-- os quadradinhos de uma escolha; `fill(cell, i)` desenha cada um. Devolve quem marca o escolhido
+local function grid(parent: Instance, name: string, box: Box, cols: number, gap: number, tones: { string | Color3 }, slot: number, fill: (cell: any, i: number, w: number, h: number) -> ()): () -> ()
+	local rows = math.ceil(#tones / cols)
+	local w, h = (box.W - gap * (cols - 1)) / cols, (box.H - gap * (rows - 1)) / rows
+	local cells = {}
 	local function mark()
-		for i, pick in picks do
-			pick.Visible = i == draft[slot]
-		end
-		-- a escolhida fica à vista (o SORTEAR pode cair fora do pedaço que aparece)
-		local x, left = (draft[slot] - 1) * box.H, list.CanvasPosition.X
-		if x < left or x + box.H > left + box.W then
-			list.CanvasPosition = Vector2.new(math.clamp(x - box.W / 2 + box.H / 2, 0, math.max(0, count * box.H - box.W)), 0)
+		for i, cell in cells do
+			pick(cell, i == draft[slot])
 		end
 	end
-	for i = 1, count do
-		local cell = UI.bare({ Name = name .. i, Position = UDim2.fromOffset((i - 1) * box.H + 4, 4), Size = UDim2.fromOffset(box.H - 8, box.H - 8), ZIndex = 4, Parent = list }, "", function()
+	for i, tone in tones do
+		local cell = Toy.Card(parent, { Name = name .. i, Position = UDim2.fromOffset(box.X + (i - 1) % cols * (w + gap), box.Y + (i - 1) // cols * (h + gap)), Size = UDim2.fromOffset(w, h), Radius = 14, ZIndex = 5 }, tone, function()
 			draft[slot] = i
 			mark()
-			UI.pulse(picks[i], 1.12)
 			if hooks.Paint then
 				hooks.Paint()
 			end
 		end)
-		picks[i] = UI.create("Frame", { Name = "Pick", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -2, 1, -2), BackgroundColor3 = C.White, Skin = false, ZIndex = 4, Parent = cell }, { UI.corner(20), UI.border(C.Ink, 4) })
-		fill(cell, i)
+		cells[i] = cell
+		fill(cell, i, w, h)
 	end
 	mark()
 	return mark
@@ -199,14 +203,14 @@ end
 
 -- uma palavra do nome, com uma seta de cada lado
 local function wheel(parent: Instance, name: string, box: Box, list: { string }, slot: number, say: (id: string) -> string): () -> ()
-	local side = box.H
-	local plate = paper(parent, name, { X = box.X + side + 6, Y = box.Y + 4, W = box.W - 2 * side - 12, H = box.H - 8 })
-	local text = UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -24, 0, math.min(46, box.H * 0.58)), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 5, Parent = plate })
+	local side = math.floor(box.H * 1.16)
+	local plate = Toy.Card(parent, { Name = name, Position = UDim2.fromOffset(box.X + side + 8, box.Y), Size = UDim2.fromOffset(box.W - 2 * side - 16, box.H), Radius = 14, ZIndex = 4 }, "Noite")
+	local text = UI.label({ Name = "Text", AnchorPoint = MIDDLE, Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.new(1, -24, 0, math.min(46, box.H * 0.6)), Text = "", Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 5, Parent = plate })
 	local function show()
 		text.Text = say(list[draft[slot]])
 	end
 	for i, step in { -1, 1 } do
-		local arrow = UI.button({ Name = name .. (if step < 0 then "Back" else "Next"), Position = UDim2.fromOffset(if i == 1 then box.X else box.X + box.W - side, box.Y + 2), Size = UDim2.fromOffset(side, side - 4), BackgroundColor3 = C.Action, ZIndex = 5, Parent = parent }, "", function()
+		local arrow = UI.button({ Name = name .. (if step < 0 then "Back" else "Next"), Position = UDim2.fromOffset(if i == 1 then box.X else box.X + box.W - side, box.Y), Size = UDim2.fromOffset(side, box.H), BackgroundColor3 = C.Action, ZIndex = 5, Parent = parent }, "", function()
 			draft[slot] = (draft[slot] - 1 + step) % #list + 1
 			show()
 			UI.pulse(plate, 1.06)
@@ -214,43 +218,83 @@ local function wheel(parent: Instance, name: string, box: Box, list: { string },
 				hooks.Paint()
 			end
 		end)
-		local mark = PanelKit.Sticker(arrow, "Arrow", "toy_seta", UDim2.fromScale(0.5, 0.48), side * 0.56, 6, if step < 0 then -90 else 90)
-		mark.ImageColor3 = C.White
+		PanelKit.Sticker(arrow, "Arrow", "toy_seta", UDim2.fromScale(0.5, 0.46), box.H * 0.62, 6, if step < 0 then -90 else 90)
 	end
 	show()
 	return show
 end
 
 local function makePage(body: Frame, w: number, h: number, flat: boolean)
-	local top = if flat then S.Top else S.TopTall
 	local need = if state then state.Need or 0 else 0
-	local row, gap = if flat then S.Row else S.RowTall, if flat then 3 else 12
+	local gap = S.Gap
+	local foot = h - S.Foot
 	local left = if flat then S.Left else w
-	local flagH = if flat then S.Flag else S.FlagTall
-	local _, paint = GangBadge.Flag(body, { Position = UDim2.fromOffset(if flat then 0 else (w - flagH * 1.3) / 2, top - 8), Size = UDim2.fromOffset(if flat then left else math.floor(flagH * 1.3), flagH), ZIndex = 4 })
-	local label = UI.create("Frame", { Name = "NameRoom", Position = UDim2.fromOffset(0, top + flagH - 34), Size = UDim2.fromOffset(left, 52), BackgroundTransparency = 1, ZIndex = 9, Parent = body })
-	local shows = {}
-	hooks.Paint = function()
-		paint(look())
-		label:ClearAllChildren()
-		tape(label, "Name", GangBadge.Name(look()), UDim2.fromScale(0.5, 0.5), math.min(left - 14, if flat then 290 else 460), if flat then 46 else 58, -1.4, 9)
+	local tall = if flat then foot - gap - 4 else S.LeftTall
+	-- a cena: o céu, o morro e a bandeira fincada nele
+	local sky = UI.create("Frame", { Name = "Sky", Size = UDim2.fromOffset(left, tall), BackgroundColor3 = C.White, ClipsDescendants = true, Skin = false, ZIndex = 4, Parent = body }, {
+		UI.corner(18), UI.border(C.Ink, 4), UI.create("UIGradient", { Color = ColorSequence.new(Color3.fromHex("#4FBDFF"), Color3.fromHex("#D6F5FF")), Rotation = 90 }),
+	})
+	UI.corner(18).Parent = Toy.Image(sky, "Rays", "kit_raios", { Size = UDim2.fromScale(1, 1), ImageTransparency = 0.72, ScaleType = Enum.ScaleType.Crop, ZIndex = 1 })
+	local flagW = if flat then left - 34 else math.floor(w * 0.46)
+	local flagH = math.floor(flagW * 0.8)
+	local ground = if flat then flagH - 4 else tall - 62 -- onde o morro começa
+	UI.create("Frame", { Name = "Hill", Position = UDim2.fromOffset(0, ground), Size = UDim2.fromOffset(left, tall - ground), BackgroundColor3 = Color3.fromHex("#46B85A"), BorderSizePixel = 0, Skin = false, ZIndex = 2, Parent = sky }, {
+		UI.corner(18), UI.create("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex("#B9C9BE")), Rotation = 90 }),
+	})
+	local bushes = math.ceil(left / 56)
+	for i = 0, bushes do -- o mato na beirada
+		disc(sky, "Bush", 26 + (left - 52) * i / bushes, ground + 10 + (i % 2) * 6, 52 + (i * 17) % 22, Color3.fromHex(if i % 2 == 0 then "#46B85A" else "#53C768"), 1)
 	end
-	local x, y, wide = if flat then left + 18 else 0, if flat then top - 4 else top + flagH + 72, if flat then w - left - 18 else w
+	local _, paint = GangBadge.Flag(sky, { Position = UDim2.fromOffset(if flat then 14 else 20, 14), Size = UDim2.fromOffset(flagW, flagH), ZIndex = 4 })
+	local signX, signY, signW, signH = if flat then 12 else flagW + 40, if flat then ground + 10 else 26, if flat then left - 24 else w - flagW - 58, if flat then 86 else 100
+	local sign = Toy.Card(sky, { Name = "Sign", Position = UDim2.fromOffset(signX, signY), Size = UDim2.fromOffset(signW, signH), Rotation = -1.6, Radius = 14, ZIndex = 9 }, GangBadge.Color(look()))
+	local written = Toy.Title(sign, "", { Name = "Name", AnchorPoint = MIDDLE, Position = UDim2.new(0.5, 0, 0.5, -3), Size = UDim2.new(1, -20, 1, -18), TextWrapped = true, ZIndex = 5 })
+	Bits.Text(sky, "Pitch", Locale.T("GANG_PITCH"), 26, { signX, signY + signH + 6, signW, if flat then tall - signY - signH - 14 else ground - signY - signH - 12 }, { Lines = if flat then 4 else 5, Font = UI.NumberFont, TextWrapped = true, TextXAlignment = CENTER, ZIndex = 6 })
+
+	local x, wide = if flat then left + gap + 6 else 0, if flat then w - left - gap - 6 else w
+	local y = if flat then 0 else tall + gap + 4
+	local row = if flat then S.Row else S.RowTall
+	local shows = {}
 	table.insert(shows, wheel(body, "First", { X = x, Y = y, W = wide, H = row }, G.First, 1, function(id)
 		return Locale.T("GANG_A_" .. id)
 	end))
-	table.insert(shows, wheel(body, "Second", { X = x, Y = y + row + gap, W = wide, H = row }, G.Second, 2, function(id)
+	y += row + gap
+	table.insert(shows, wheel(body, "Second", { X = x, Y = y, W = wide, H = row }, G.Second, 2, function(id)
 		return Locale.T("GANG_B_" .. id)
 	end))
-	table.insert(shows, strip(body, "Emblem", { X = x, Y = y + 2 * (row + gap), W = wide, H = row }, #G.Emblems, 3, function(cell, i)
-		GangBadge.Draw(cell, { Emblem = G.Emblems[i], Color = 5 }, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.84), ZIndex = 5 })
+	y += row + gap + 4
+	local dots = if flat then S.Dots else S.DotsTall
+	local dark = table.create(#G.Emblems, "Noite") :: { any }
+	local room = foot - gap - 4 - dots - gap - 4 - y
+	local badges: { Frame } = {}
+	local spots: { { any } } = {}
+	table.insert(shows, grid(body, "Emblem", { X = x, Y = y, W = wide, H = room }, if flat then 6 else 4, gap, dark, 3, function(cell, i, _, high)
+		spots[i] = { cell, high - 14 }
 	end))
-	table.insert(shows, strip(body, "Color", { X = x, Y = y + 3 * (row + gap), W = wide, H = row }, #G.Colors, 4, function(cell, i)
-		UI.create("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.74, 0.74), BackgroundColor3 = Color3.fromHex(G.Colors[i]), Skin = false, ZIndex = 5, Parent = cell }, { UI.corner(99), UI.border(C.Ink, 4) })
-	end))
-	local foot = if flat then h - row else y + 4 * (row + gap)
-	local mixW = if flat then left - 60 else math.floor(w * 0.34)
-	button(body, "Mix", { X = if flat then 30 else 0, Y = foot, W = mixW, H = row - 4 }, PURPLE, Locale.T("GANG_MIX"), function()
+	y += room + gap + 4
+	local tints = {}
+	for i, hex in G.Colors do
+		tints[i] = Color3.fromHex(hex)
+	end
+	table.insert(shows, grid(body, "Color", { X = x, Y = y, W = wide, H = dots }, #G.Colors, gap, tints, 4, function() end))
+	local tinted = 0
+	hooks.Paint = function()
+		local l = look()
+		paint(l)
+		Skin.Tone(sign, GangBadge.Color(l))
+		written.Text = GangBadge.Name(l)
+		if tinted ~= l.Color then -- os 12 emblemas já aparecem na cor escolhida
+			tinted = l.Color
+			for i, spot in spots do
+				if badges[i] then
+					badges[i]:Destroy()
+				end
+				badges[i] = GangBadge.Draw(spot[1], { Emblem = G.Emblems[i], Color = l.Color }, { AnchorPoint = MIDDLE, Position = UDim2.new(0.5, 0, 0.5, -3), Size = UDim2.fromOffset(spot[2], spot[2]), ZIndex = 3 })
+			end
+		end
+	end
+	local mixW = if flat then left else math.floor(w * 0.34)
+	button(body, "Mix", { X = 0, Y = foot, W = mixW, H = S.Foot }, PURPLE, Locale.T("GANG_MIX"), function()
 		for slot, list in { G.First, G.Second, G.Emblems, G.Colors } :: { { any } } do
 			draft[slot] = math.random(#list)
 		end
@@ -259,10 +303,12 @@ local function makePage(body: Frame, w: number, h: number, flat: boolean)
 		end
 		hooks.Paint()
 	end)
-	local go = { X = if flat then x else mixW + 14, Y = foot, W = if flat then wide else w - mixW - 14, H = row - 4 }
+	local go = { X = if flat then x else mixW + 14, Y = foot, W = if flat then wide else w - mixW - 14, H = S.Foot }
 	if need > 0 then
-		local plate = paper(body, "Need", go, { BackgroundColor3 = Color3.fromHex("#FFF3C9") })
-		words(plate, "Text", plural("GANG_NEED", need), if flat then 28 else 32, { X = 14, Y = 0, W = go.W - 28, H = go.H }, { TextXAlignment = CENTER, ZIndex = 5 })
+		local plate, fill = Toy.Tube(body, { Name = "Need", Position = UDim2.fromOffset(go.X, go.Y + 8), Size = UDim2.fromOffset(go.W, go.H - 16), ZIndex = 5 }, C.Blue, plural("GANG_NEED", need))
+		fill((G.MinDelivered - need) / G.MinDelivered)
+		local text = plate:FindFirstChild("Text") :: TextLabel
+		text.Size, text.TextWrapped, text.Font = UDim2.new(1, -28, 0, if flat then 34 else 58), true, UI.NumberFont
 	else
 		button(body, "Primary", go, C.Buy, Locale.T("GANG_MAKE"), function()
 			local l = look()
@@ -273,38 +319,28 @@ local function makePage(body: Frame, w: number, h: number, flat: boolean)
 			end, "Create", l.A, l.B, l.Emblem, l.Color)
 		end)
 	end
-	local say = if flat then { X = 4, Y = top + flagH + 24, W = left - 8, H = math.min(84, foot - top - flagH - 40) } else { X = 0, Y = top + flagH + 20, W = w, H = 48 }
-	UI.label({ Name = "Pitch", Position = UDim2.fromOffset(say.X, say.Y), Size = UDim2.fromOffset(say.W, say.H), Text = Locale.T("GANG_PITCH"), TextWrapped = true, TextColor3 = C.White, StrokeThickness = 3, TextXAlignment = CENTER, ZIndex = 5, Parent = body })
 	hooks.Paint()
 end
 
 ---------------------------------------------------------------------
--- O bando: a bandeira, os 6 lugares, o baú da semana
+-- O bando: a mesa redonda vista de cima, com o emblema no meio e os 6 lugares em roda; do lado, o baú da semana
 ---------------------------------------------------------------------
+local AROUND = { { 0, -1 }, { 1, -0.53 }, { 1, 0.53 }, { 0, 1 }, { -1, 0.53 }, { -1, -0.53 } } -- os lugares em roda, a partir da cabeceira
 
 local function invite()
 	calling = true
 	redraw()
 end
 
-local function seat(parent: Instance, i: number, member: any, box: Box)
-	local place = { Name = "Seat" .. i, Position = UDim2.fromOffset(box.X, box.Y), Size = UDim2.fromOffset(box.W, box.H), ZIndex = 4, Parent = parent } :: { [string]: any }
-	if not member then
-		-- lugar vago: só a marca no mural, apagada. Para o chefe, tocar nele também chama gente
-		local free: GuiObject
-		if state.Boss then
-			free = UI.bare(place, "", invite)
-		else
-			place.BackgroundTransparency = 1
-			free = UI.create("Frame", place)
-		end
-		UI.create("Frame", { Name = "Mark", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.8, Skin = false, ZIndex = 4, Parent = free }, { UI.corner(16) })
-		words(free, "Text", Locale.T("GANG_SEAT"), 28, { X = 0, Y = 0, W = box.W, H = box.H }, { TextXAlignment = CENTER, TextTransparency = 0.35, ZIndex = 5 })
-		return
-	end
-	local mine = member.Id == player.UserId
+-- um lugar, com o meio em (x, y): a foto redonda, os pontos na semana e o nome. Dourada, a da pessoa
+local function seat(parent: Instance, i: number, member: any, x: number, y: number, first: boolean): GuiObject
+	local w, h, face = S.Seat[1], S.Seat[2], S.Face
+	local place = { Name = "Seat" .. i, AnchorPoint = MIDDLE, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), ZIndex = 5, Parent = parent } :: { [string]: any }
+	local mine = member and member.Id == player.UserId
 	local card: GuiObject
-	if state.Boss and not mine then
+	if state.Boss and not member then -- lugar vago: para o chefe, tocar nele também chama gente
+		card = UI.bare(place, "", invite)
+	elseif state.Boss and not mine then
 		card = UI.bare(place, "", function()
 			UI.confirm((page :: any).Open.Panel, Locale.T("GANG_KICK_ASK", { name = member.Name }), Locale.T("GANG_KICK_SAY"), Locale.T("GANG_KICK"), C.Danger, function()
 				ask(nil, "Kick", member.Id)
@@ -314,23 +350,49 @@ local function seat(parent: Instance, i: number, member: any, box: Box)
 		place.BackgroundTransparency = 1
 		card = UI.create("Frame", place)
 	end
-	paper(card, "Paper", { X = 0, Y = 0, W = box.W, H = box.H }, { BackgroundColor3 = if mine then Color3.fromHex("#FFF0B8") else C.White, ZIndex = 4 })
-	-- em cima o retrato e os pontos; embaixo, de ponta a ponta, o nome
-	local pad, line = 7, math.floor(box.H * 0.28)
-	local size = box.H - 2 * pad - line
-	PanelKit.Face(card, member.Id, UDim2.fromOffset(pad, pad), size, 5, 12)
-	UI.label({
-		Name = "Points", Position = UDim2.fromOffset(pad + size + 6, pad + size * 0.14), Size = UDim2.fromOffset(box.W - size - 3 * pad - 6, size * 0.76), Text = tostring(member.Points), Font = UI.TitleFont, TextColor3 = if member.Points > 0 then C.Buy else Color3.fromHex("#B9BFD3"),
-		StrokeThickness = if member.Points > 0 then 4 else 0, ZIndex = 5, Parent = card,
-	})
-	personName(card, member.Name, math.floor(line * 0.86), { X = pad + 2, Y = box.H - pad - line + 4, W = box.W - 2 * pad - 4, H = line }, LEFT)
+	local cx, cy = w / 2, face / 2 + 8
+	local tape = UI.create("Frame", { Name = "Plate", Position = UDim2.fromOffset(0, h - 34), Size = UDim2.fromOffset(w, 32), BackgroundColor3 = C.Ink, BackgroundTransparency = if member then 0.12 else 0.5, BorderSizePixel = 0, Skin = false, ZIndex = 5, Parent = card }, { UI.corner(12) })
+	if not member then
+		local hole = disc(card, "Hole", cx, cy, face, C.Ink, 4)
+		hole.BackgroundTransparency = 0.45
+		UI.create("UIStroke", { Color = C.White, Thickness = 3, Transparency = 0.45, Parent = hole })
+		local mask = PanelKit.Sticker(card, "Mask", "cara_3", UDim2.fromOffset(cx, cy + 2), face * 0.8, 5)
+		mask.ImageColor3, mask.ImageTransparency = Color3.new(), 0.45
+		if state.Boss then
+			local plus = Toy.Card(card, { Name = "Plus", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(cx + face * 0.36, cy + face * 0.3), Size = UDim2.fromOffset(42, 42), Radius = 21, Edge = 3, ZIndex = 7 }, "Dinheiro")
+			for _, bar in { { 20, 7 }, { 7, 20 } } do
+				UI.create("Frame", { Name = "Bar", AnchorPoint = MIDDLE, Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.fromOffset(bar[1], bar[2]), BackgroundColor3 = C.White, BorderSizePixel = 0, Skin = false, ZIndex = 3, Parent = plus }, { UI.corner(3) })
+			end
+		end
+		Bits.Text(tape, "Text", Locale.T("GANG_SEAT"), 24, { 4, 0, w - 8, 32 }, { TextXAlignment = CENTER, TextTransparency = if state.Boss then 0 else 0.35 })
+		return card
+	end
+	disc(card, "Rim", cx, cy, face + 18, if mine then C.Action else C.White, 4, 4)
+	PanelKit.Face(card, member.Id, UDim2.fromOffset(cx - face / 2, cy - face / 2), face, 5, face / 2)
+	Bits.Tag(card, "Points", tostring(member.Points), if member.Points > 0 then "Dinheiro" else "Comum", UDim2.fromOffset(cx + face * 0.5, cy + face * 0.34), 38, 7)
+	personName(tape, member.Name, Bits.Small, { X = 4, Y = 1, W = w - 8, H = 30 }, CENTER)
 	if member.Boss then
-		local tag = UI.create("Frame", { Name = "Boss", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pad + size * 0.42, 9), Size = UDim2.fromOffset(74, 25), Rotation = -7, BackgroundColor3 = GOLD, Skin = false, ZIndex = 8, Parent = card }, { UI.corner(9), UI.border(C.Ink, 3) })
-		UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -8, 0, 20), Text = Locale.T("GANG_BOSS"), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 9, Parent = tag })
+		Bits.Tag(card, "Boss", Locale.T("GANG_BOSS"), "Lendario", UDim2.fromOffset(cx - face * 0.66, cy - face * 0.36), 34, 8, -8)
+	end
+	if first then -- quem mais fez pontos na semana
+		PanelKit.Sticker(card, "First", "medalha_1", UDim2.fromOffset(cx + face * 0.5, cy - face * 0.3), 50, 8, 8)
 	end
 	if member.Here and not mine then -- está neste servidor agora
-		UI.create("Frame", { Name = "Here", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(pad + size - 3, pad + size - 3), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = Color3.fromHex("#4BE06A"), Skin = false, ZIndex = 8, Parent = card }, { UI.corner(99), UI.border(C.Ink, 3) })
+		disc(card, "Here", cx - face * 0.4, cy + face * 0.34, 24, Color3.fromHex("#4BE06A"), 8, 3)
 	end
+	return card
+end
+
+-- a mesa: a madeira, o pano da cor do bando, o emblema grande e os pontos da semana
+local function roundTable(parent: Instance, x: number, y: number, size: number, mine: any)
+	local color = GangBadge.Color(mine)
+	disc(parent, "Shade", x, y + 12, size + 8, C.Ink, 1).BackgroundTransparency = 0.72
+	local rim = disc(parent, "Rim", x, y, size, WOOD, 2, 4)
+	UI.create("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromHex("#B98F72")), Rotation = 90, Parent = rim })
+	local cloth = disc(parent, "Cloth", x, y, size - 46, Skin.Deep(Skin.Deep(color)), 2, 3)
+	disc(cloth, "Line", (size - 46) / 2, (size - 46) / 2, size - 74, color, 1).BackgroundTransparency = 0.72
+	GangBadge.Draw(parent, mine, { Name = "Big", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(x, y - 12), Size = UDim2.fromOffset(S.Emblem, S.Emblem), ZIndex = 3 }, state.Crown)
+	Bits.Tag(parent, "Total", plural("GANG_POINTS", state.Points or 0), "Lendario", UDim2.fromOffset(x, y + S.Emblem * 0.44), 42, 4)
 end
 
 -- um baú de madeira com a fita de ouro (sem a imagem do contrato); `open` = já abriu
@@ -362,45 +424,57 @@ local function ladder(parent: Instance, box: Box)
 	local points = state.Points or 0
 	local level, count = GangRules.Level(points), #G.Chest
 	local bar = UI.create("Frame", { Name = "Ladder", Position = UDim2.fromOffset(box.X, box.Y), Size = UDim2.fromOffset(box.W, box.H), BackgroundTransparency = 1, ZIndex = 4, Parent = parent })
-	local line = 30 -- embaixo de cada baú, o que ele paga
-	local size = math.min(box.H - line, 104)
-	local head = math.min(92, size + 12)
-	local mid, tube = math.floor(size * 0.6), math.floor(size * 0.46)
-	local x0, x1 = head - 30, box.W - size / 2 - 6
-	local step = (x1 - x0 - 30) / count
+	local line = 26 -- embaixo de cada baú, o que ele paga
+	local step = box.W / count
+	local size = math.min(box.H - line - 4, step - 6, 104)
+	local mid, tube = math.floor(size * 0.6), 32
 	local before = if level > 0 then G.Chest[level].Points else 0
 	local after = if level < count then G.Chest[level + 1].Points else before
 	local part = if after > before then (points - before) / (after - before) else 0
-	local wide = x1 - x0 + size / 2
-	local _, fill = Toy.Tube(bar, { Name = "Progress", Position = UDim2.fromOffset(x0, mid - tube / 2), Size = UDim2.fromOffset(wide, tube), ZIndex = 4 }, C.Buy)
-	fill(if level >= count then 1 else (30 + (level + part) * step) / wide)
+	local have = if level >= count then box.W elseif level == 0 then part * step / 2 else (level - 0.5 + part) * step
+	local _, fill = Toy.Tube(bar, { Name = "Progress", Position = UDim2.fromOffset(0, mid - tube / 2), Size = UDim2.fromOffset(box.W, tube), ZIndex = 4 }, C.Buy)
+	fill(have / box.W)
 	for i, goal in G.Chest do
-		local x, open, paid = x0 + 30 + i * step, i <= level, i <= (state.Took or 0)
+		local x, open, paid = (i - 0.5) * step, i <= level, i <= (state.Took or 0)
 		local it = chest(bar, "Chest" .. i, UDim2.fromOffset(x, size / 2), size, open, 6)
 		if i == level + 1 then
 			UI.pulse(it, 1.12) -- o próximo dá um pulinho quando a página abre
 		end
 		if not open then -- quantos pontos ele pede, na frente dele
-			UI.label({ Name = "Goal" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, size * 0.76), Size = UDim2.fromOffset(size * 0.92, size * 0.42), Text = tostring(goal.Points), Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 9, Parent = bar })
+			UI.label({ Name = "Goal" .. i, AnchorPoint = MIDDLE, Position = UDim2.fromOffset(x, size * 0.74), Size = UDim2.fromOffset(size * 0.96, math.max(26, size * 0.4)), Text = tostring(goal.Points), Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 9, Parent = bar })
 		end
 		UI.label({
-			Name = "Worth" .. i, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x, size + 2), Size = UDim2.fromOffset(step - 4, line - 3), Text = if paid then Locale.T("CARD_TAKEN") else PanelKit.Money(state.Worth and state.Worth[i] or 0), Font = UI.TitleFont,
-			TextColor3 = if paid then C.White else GOLD, StrokeThickness = 4, ZIndex = 9, Parent = bar,
+			Name = "Worth" .. i, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x, size + 3), Size = UDim2.fromOffset(step - 2, line - 1), Text = if paid then Locale.T("CARD_TAKEN") else PanelKit.Money(state.Worth and state.Worth[i] or 0), Font = UI.TitleFont,
+			TextColor3 = if paid then C.White else GOLD, StrokeThickness = 3.5, ZIndex = 9, Parent = bar,
 		})
 	end
-	local ball = UI.create("Frame", { Name = "Points", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(0, mid), Size = UDim2.fromOffset(head, head), BackgroundColor3 = C.Action, Skin = false, ZIndex = 8, Parent = bar }, { UI.corner(99), UI.border(C.Ink, 4) })
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -14, 0, head * 0.5), Text = tostring(points), Font = UI.TitleFont, StrokeThickness = 4, ZIndex = 9, Parent = ball })
 end
 
--- as duas linhas do pé: o que falta para o próximo baú e o que falta para mim (ou o relógio da semana)
-local function lines(open: any, parent: Instance, box: Box, flat: boolean)
-	local goal, left = GangRules.Next(state.Points or 0)
+-- o cartão da semana: o próximo baú, quanto falta, o que ele paga, a fila dos 5 e o relógio (ou o que falta para mim)
+local function loot(open: any, parent: Instance, box: Box)
+	local card = den(parent, "Loot", box, "Epico")
+	local points = state.Points or 0
+	local level, goal, left = GangRules.Level(points), GangRules.Next(points)
+	local rail = 132 -- a altura da fila dos baús
+	local top = box.H - 8 - 38 - rail -- o que sobra em cima dela
+	local size = math.min(top - 6, box.W * 0.42, 210)
+	local cx, cy = 12 + size / 2, top / 2 + 2
+	chest(card, "Next", UDim2.fromOffset(cx, cy), size, goal == nil, 3)
+	local x = size + 24
+	local wide = box.W - x - 14
+	local prize = if goal then state.Worth and state.Worth[level + 1] or 0 else 0
+	local lines = if wide > 330 then 2 else 3
+	local say = 34 * lines
+	local y = (top - say - (if prize > 0 then 56 else 0)) / 2 + 4
+	Bits.Text(card, "Left", if goal then plural("GANG_LEFT", left) else Locale.T("GANG_ALL"), 34, { x, y, wide, say }, { Lines = lines, TextWrapped = true, StrokeThickness = 4, ZIndex = 5 })
+	if prize > 0 then
+		local _, money = Bits.Line(card, "Prize", "malote", PanelKit.Money(prize), 36, x, y + say + 32, 5, C.Gain);
+		(money:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 4
+	end
+	ladder(card, { X = 12, Y = top + 2, W = box.W - 24, H = rail })
+	local under = Bits.Text(card, "Under", "", 25, { 14, box.H - 8 - 36, box.W - 28, 32 }, { Font = UI.NumberFont, TextXAlignment = CENTER, StrokeThickness = 3.5, ZIndex = 5 })
 	local mine = G.MinPoints - (state.Mine or 0)
-	local first = if goal then plural("GANG_LEFT", left) else Locale.T("GANG_ALL")
-	local big, small = if flat then 34 else 42, if flat then 27 else 34
-	UI.label({ Name = "Left", Position = UDim2.fromOffset(box.X, box.Y), Size = UDim2.fromOffset(box.W, big), Text = first, Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 4, TextXAlignment = LEFT, ZIndex = 5, Parent = parent })
-	local under = UI.label({ Name = "Under", Position = UDim2.fromOffset(box.X, box.Y + big + 5), Size = UDim2.fromOffset(box.W, small), Text = "", TextColor3 = C.White, StrokeThickness = 3, TextXAlignment = LEFT, ZIndex = 5, Parent = parent })
-	if mine > 0 and GangRules.Level(state.Points or 0) > (state.Took or 0) or mine > 0 and goal then
+	if mine > 0 and (goal or level > (state.Took or 0)) then
 		under.Text, under.TextColor3 = plural("GANG_MINE", mine), GOLD
 		return
 	end
@@ -412,45 +486,50 @@ local function lines(open: any, parent: Instance, box: Box, flat: boolean)
 	end)
 end
 
-local function gangPage(open: any, body: Frame, w: number, h: number, flat: boolean)
+local function gangPage(open: any, body: Frame, w: number, h: number, flat: boolean, fresh: boolean)
 	local mine = GangRules.Decode(state.Look)
-	local top = if flat then S.Top else S.TopTall
 	if not mine then -- a ficha ainda não chegou do servidor
-		words(body, "Wait", Locale.T("LOADING"), 40, { X = 0, Y = 0, W = w, H = h }, { TextXAlignment = CENTER, ZIndex = 4 })
+		Bits.Text(body, "Wait", Locale.T("LOADING"), 40, { 0, 0, w, h }, { TextXAlignment = CENTER, ZIndex = 4 })
 		return
 	end
-	local flagW, flagH = if flat then 236 else 280, if flat then 160 else 230
-	local _, paint = GangBadge.Flag(body, { Position = UDim2.fromOffset(0, top - 12), Size = UDim2.fromOffset(flagW, flagH), ZIndex = 4 })
-	paint(mine, state.Crown)
-	local side = if flat then { X = 0, Y = top + flagH - 38, W = flagW, H = 44 } else { X = flagW + 18, Y = top + 34, W = w - flagW - 18, H = 64 }
-	tape(body, "Name", GangBadge.Name(mine), UDim2.fromOffset(side.X + side.W / 2, side.Y + side.H / 2), side.W - 4, side.H, -1.4, 9)
+	local tw, th = if flat then S.Den else w, if flat then h else S.DenTall
+	-- o nome vem antes dos lugares: é ele que quem procura "Name" acha primeiro
+	local x, wide = if flat then tw + 16 else 0, if flat then w - tw - 16 else w
+	local y = if flat then 0 else th + 14
+	Toy.Title(body, GangBadge.Name(mine), { Name = "Name", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide, S.Name), TextXAlignment = CENTER, ZIndex = 5 })
+	y += S.Name + 6
 	-- o lugar no placar da praça
-	local placeH = if flat then 42 else 60
-	local plate = UI.create("Frame", { Name = "Place", Position = UDim2.fromOffset(side.X + 6, side.Y + side.H + 8), Size = UDim2.fromOffset(side.W - 12, placeH), BackgroundColor3 = if state.Place then GOLD else C.White, Skin = false, ZIndex = 5, Parent = body }, { UI.corner(12), UI.border(C.Ink, 3) })
-	words(plate, "Text", if state.Place then Locale.T("GANG_PLACE", { n = state.Place }) else Locale.T("GANG_PLACE_LEFT", { n = state.Short or 1 }), if flat then 27 else 34, { X = 8, Y = 0, W = side.W - 28, H = placeH }, { Font = UI.TitleFont, TextXAlignment = CENTER, ZIndex = 6 })
+	local rank = if state.Place then Locale.T("GANG_PLACE", { n = state.Place }) else Locale.T("GANG_PLACE_LEFT", { n = state.Short or 1 })
+	Bits.Tag(body, "Place", rank, if state.Place then "Lendario" else "Noite", UDim2.fromOffset(x + wide / 2, y + S.Place / 2), S.Place, 5)
+	y += S.Place + 12
 
-	local foot = h - (if flat then S.Foot else S.FootTall)
-	local buttonH = (if flat then S.Foot else S.FootTall) - 4
-	local seatsX, seatsY, cols = if flat then flagW + 16 else 0, if flat then top - 10 else top + flagH + 16, if flat then 3 else 2
-	local rows, gap = math.ceil(G.Size / cols), if flat then 9 else 12
-	local seatW, seatH = math.floor((w - seatsX - gap * (cols - 1)) / cols), if flat then S.Seat else S.SeatTall
-	for i = 1, G.Size do
-		seat(body, i, state.Members[i], { X = seatsX + (i - 1) % cols * (seatW + gap), Y = seatsY + (i - 1) // cols * (seatH + gap), W = seatW, H = seatH })
+	local room = den(body, "Den", { X = 0, Y = 0, W = tw, H = th }, GangBadge.Color(mine))
+	local cx, cy = tw / 2, th / 2 - 3
+	roundTable(room, cx, cy, S.Table, mine)
+	local best, who = 0, 0
+	for i, member in state.Members do
+		if member.Points > best then
+			best, who = member.Points, i
+		end
 	end
-	local under = seatsY + rows * (seatH + gap)
-	local textH = if flat then 0 else 92
-	ladder(body, { X = 0, Y = under + (if flat then 0 else 14), W = w, H = math.min(if flat then 120 else 150, foot - textH - under - (if flat then 4 else 28)) })
-
-	local callW, leaveW = if flat then 190 else math.floor(w * 0.6), if flat then 118 else math.floor(w * 0.36)
-	local call = state.Boss and #state.Members < G.Size
-	lines(open, body, { X = 0, Y = if flat then foot + 5 else foot - textH, W = if flat then w - leaveW - (if call then callW + 12 else 0) - 20 else w, H = buttonH }, flat)
-	button(body, "Leave", { X = w - leaveW, Y = foot + 2, W = leaveW, H = buttonH }, C.Gray, Locale.T("GANG_LEAVE"), function()
+	local ring = if flat then S.Ring else S.RingTall
+	local seats = {}
+	for i = 1, G.Size do
+		seats[i] = seat(room, i, state.Members[i], cx + AROUND[i][1] * ring[1], cy + AROUND[i][2] * ring[2], i == who and #state.Members > 1)
+	end
+	if fresh then
+		UI.queue(seats, 0.05)
+	end
+	button(room, "Leave", { X = 14, Y = th - 78, W = 128, H = 60 }, C.Gray, Locale.T("GANG_LEAVE"), function()
 		UI.confirm(open.Panel, Locale.T("GANG_LEAVE_ASK"), Locale.T("GANG_LEAVE_SAY"), Locale.T("GANG_LEAVE"), C.Danger, function()
 			ask(nil, "Leave")
 		end)
 	end)
+	local call = state.Boss and #state.Members < G.Size
+	loot(open, body, { X = x, Y = y, W = wide, H = h - y - (if call then S.Foot + 14 else 0) })
 	if call then
-		button(body, "Primary", { X = if flat then w - leaveW - 12 - callW else 0, Y = foot + 2, W = callW, H = buttonH }, C.Buy, Locale.T("GANG_CALL"), invite)
+		local btn = button(body, "Primary", { X = x, Y = h - S.Foot, W = wide, H = S.Foot }, C.Buy, Locale.T("GANG_CALL"), invite)
+		PanelKit.Sticker(btn, "Icon", "amigo_mais", UDim2.new(0.5, -Bits.Wide(Locale.T("GANG_CALL"), 46) / 2 - 58, 0.5, -4), S.Foot - 6, 6, -6)
 	end
 end
 
@@ -458,9 +537,8 @@ end
 -- Chamar quem?
 ---------------------------------------------------------------------
 local function callPage(body: Frame, w: number, h: number, flat: boolean)
-	local top = if flat then S.Top else S.TopTall
-	chalk(body, "Title", Locale.T("GANG_CALL_WHO"), 42, { X = 4, Y = top - 6, W = w - 180, H = 60 }, { Font = UI.TitleFont, TextXAlignment = LEFT })
-	button(body, "Return", { X = w - 158, Y = top - 8, W = 158, H = 66 }, C.Gray, Locale.T("GANG_BACK"), function()
+	Toy.Title(body, Locale.T("GANG_CALL_WHO"), { Name = "Title", Position = UDim2.fromOffset(4, 10), Size = UDim2.fromOffset(w - 200, 48), TextXAlignment = LEFT, ZIndex = 5 })
+	button(body, "Return", { X = w - 180, Y = 0, W = 180, H = 68 }, C.Gray, Locale.T("GANG_BACK"), function()
 		calling = false
 		redraw()
 	end)
@@ -470,26 +548,34 @@ local function callPage(body: Frame, w: number, h: number, flat: boolean)
 			table.insert(people, one)
 		end
 	end
-	local y = top + 72
+	local y = 82
 	if #people == 0 then
-		UI.label({ Name = "None", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(w / 2, y + 30), Size = UDim2.fromOffset(w * 0.86, 96), Text = Locale.T("GANG_CALL_NONE"), TextWrapped = true, TextColor3 = C.White, StrokeThickness = 3, ZIndex = 5, Parent = body })
-		button(body, "Friend", { X = (w - 360) / 2, Y = y + 150, W = 360, H = 82 }, C.Buy, Locale.T("GANG_FRIEND_CALL"), function()
+		local card = den(body, "Alone", { X = 0, Y = y, W = w, H = if flat then h - y else 560 }, "Raro")
+		local tall = card.Size.Y.Offset
+		local art = if flat then math.min(tall - 40, 340) else 240
+		PanelKit.Sticker(card, "Art", Bits.Icon("quadrilha", "Quadrilha"), UDim2.fromOffset(if flat then 40 + art / 2 else w / 2, if flat then tall / 2 - 4 else 30 + art / 2), art, 3, -4)
+		local tx, tw = if flat then art + 80 else 30, if flat then w - art - 120 else w - 60
+		local ty = if flat then tall / 2 - 134 else art + 50
+		Bits.Text(card, "None", Locale.T("GANG_CALL_NONE"), 34, { tx, ty, tw, 140 }, { Lines = 4, Font = UI.NumberFont, TextWrapped = true, TextXAlignment = CENTER, StrokeThickness = 4, ZIndex = 5 })
+		button(card, "Friend", { X = tx + (tw - 420) / 2, Y = ty + 158, W = 420, H = 90 }, C.Buy, Locale.T("GANG_FRIEND_CALL"), function()
 			FriendPanel.Invite() -- a janela de convite do próprio Roblox
 		end)
 		return
 	end
 	local cols = if flat then 2 else 1
 	local list = PanelKit.Scroller({ Name = "People", Position = UDim2.fromOffset(-6, y), Size = UDim2.fromOffset(w + 12, h - y), ZIndex = 3, Parent = body }, {})
-	local cellW, cellH = math.floor((w - 14 * (cols - 1)) / cols), 98
+	local cellW, cellH = math.floor((w - 14 * (cols - 1)) / cols), 108
 	for i, one in people do
-		local card = paper(list, "Person" .. i, { X = 6 + (i - 1) % cols * (cellW + 14), Y = 4 + (i - 1) // cols * (cellH + 10), W = cellW, H = cellH })
-		PanelKit.Face(card, one.UserId, UDim2.fromOffset(10, 10), cellH - 20, 5, 12)
-		personName(card, one.DisplayName, 28, { X = cellH, Y = 0, W = cellW - cellH - 172, H = cellH }, LEFT)
+		local card = Toy.Card(list, { Name = "Person" .. i, Position = UDim2.fromOffset(6 + (i - 1) % cols * (cellW + 14), 6 + (i - 1) // cols * (cellH + 12)), Size = UDim2.fromOffset(cellW, cellH), Radius = 16, ZIndex = 4 }, "Raro")
+		local face = cellH - 32
+		disc(card, "Rim", 18 + face / 2, 13 + face / 2, face + 16, C.White, 4, 4)
+		PanelKit.Face(card, one.UserId, UDim2.fromOffset(18, 13), face, 5, face / 2)
+		personName(card, one.DisplayName, 30, { X = face + 40, Y = 0, W = cellW - face - 40 - 192, H = cellH - 8 }, LEFT)
 		local function waiting(): boolean
 			return called[one.UserId] ~= nil and os.clock() - called[one.UserId] < G.InviteEvery
 		end
 		local btn: TextButton
-		btn = button(card, "Call", { X = cellW - 168, Y = 11, W = 158, H = cellH - 22 }, C.Buy, Locale.T(if waiting() then "GANG_CALLED" else "GANG_CALL"), function()
+		btn = button(card, "Call", { X = cellW - 186, Y = 14, W = 172, H = cellH - 34 }, C.Buy, Locale.T(if waiting() then "GANG_CALLED" else "GANG_CALL"), function()
 			if waiting() then
 				return
 			end
@@ -510,19 +596,21 @@ end
 function GangPanel.Mount(open: any)
 	local body = UI.create("Frame", { Name = "Gang", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3, Parent = open.Body })
 	calling = false
+	local fresh = true -- os lugares só entram em fila na primeira vez
 	local function draw()
 		body:ClearAllChildren()
 		hooks.Paint = nil
 		local w, h = open.Room()
 		local flat = w > h
 		if not state then
-			words(body, "Wait", Locale.T("LOADING"), 40, { X = 0, Y = 0, W = w, H = h }, { TextXAlignment = CENTER, ZIndex = 4 })
+			Bits.Text(body, "Wait", Locale.T("LOADING"), 40, { 0, 0, w, h }, { TextXAlignment = CENTER, ZIndex = 4 })
 		elseif not state.Id then
 			makePage(body, w, h, flat)
 		elseif calling and state.Boss then
 			callPage(body, w, h, flat)
 		else
-			gangPage(open, body, w, h, flat)
+			gangPage(open, body, w, h, flat, fresh)
+			fresh = false
 		end
 	end
 	page = { Open = open, Draw = draw, Body = body }
@@ -550,11 +638,12 @@ function GangPanel.Card(notice: any)
 		old:Destroy()
 	end
 	local K = S.Card
-	local card = UI.create("Frame", { Name = "GangCall", LayoutOrder = hooks.Order(), Size = UDim2.fromOffset(K.W, K.H), Skin = false, Active = true, Parent = host })
-	Toy.Plate(card, GangBadge.Color(mine), 0.62)
-	GangBadge.Draw(card, mine, { Position = UDim2.fromOffset(16, 12), Size = UDim2.fromOffset(74, 74), Rotation = -6, ZIndex = 3 })
-	UI.label({ Name = "Who", Position = UDim2.fromOffset(104, 14), Size = UDim2.new(1, -122, 0, 34), Text = UI.upper(Locale.T("GANG_INVITE", { name = notice.Name })), Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, TextXAlignment = LEFT, ZIndex = 3, Parent = card })
-	UI.label({ Name = "Gang", Position = UDim2.fromOffset(104, 52), Size = UDim2.new(1, -122, 0, 30), Text = GangBadge.Name(mine), Font = UI.TitleFont, TextColor3 = GangBadge.Color(mine), StrokeThickness = 3, TextXAlignment = LEFT, ZIndex = 3, Parent = card })
+	local card = Toy.Card(host, { Name = "GangCall", LayoutOrder = hooks.Order(), Size = UDim2.fromOffset(K.W, K.H), Radius = 18, Active = true }, GangBadge.Color(mine))
+	UI.corner(18).Parent = Toy.Image(card, "Rays", "kit_raios", { Size = UDim2.new(1, 0, 1, -6), ImageTransparency = 0.82, ScaleType = Enum.ScaleType.Crop, ZIndex = 1 })
+	disc(card, "Patch", 56, 47, 72, C.Paper, 2, 4)
+	GangBadge.Draw(card, mine, { AnchorPoint = MIDDLE, Position = UDim2.fromOffset(56, 47), Size = UDim2.fromOffset(68, 68), Rotation = -6, ZIndex = 3 })
+	Toy.Title(card, UI.upper(Locale.T("GANG_INVITE", { name = notice.Name })), { Name = "Who", Position = UDim2.fromOffset(106, 14), Size = UDim2.new(1, -122, 0, 36), TextXAlignment = LEFT, ZIndex = 3 })
+	Bits.Text(card, "Gang", GangBadge.Name(mine), 30, { 106, 54, K.W - 122, 30 }, { StrokeThickness = 3.5 })
 	local half = (K.W - 32 - 12) / 2
 	local answered = false
 	local function answer(yes: boolean)
@@ -574,10 +663,10 @@ function GangPanel.Card(notice: any)
 			answered = false
 		end
 	end
-	button(card, "No", { X = 16, Y = K.H - 16 - K.Button, W = half, H = K.Button }, C.Gray, Locale.T("GANG_NO"), function()
+	button(card, "No", { X = 16, Y = K.H - 18 - K.Button, W = half, H = K.Button }, C.Gray, Locale.T("GANG_NO"), function()
 		answer(false)
 	end)
-	button(card, "Yes", { X = 28 + half, Y = K.H - 16 - K.Button, W = half, H = K.Button }, C.Buy, Locale.T("GANG_YES"), function()
+	button(card, "Yes", { X = 28 + half, Y = K.H - 18 - K.Button, W = half, H = K.Button }, C.Buy, Locale.T("GANG_YES"), function()
 		answer(true)
 	end)
 	UISound.Play("UiOpen")

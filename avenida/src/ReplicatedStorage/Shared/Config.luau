@@ -5609,9 +5609,12 @@ Config.Gang = {
 	Rate = 4, -- pedidos por segundo por jogador
 	Event = { New = "quadrilha_criada", Join = "quadrilha_entrou", Chest = "quadrilha_bau" }, -- Analytics (o valor do baú é o nível)
 }
--- as medidas da tela dela (GangPanel), em pixels de referência: a tela deitada e, com Tall, a em pé
+-- as medidas da tela dela (GangPanel), em pixels de referência (Tall = com o celular em pé). A mesa redonda: Den = a largura do cartão dela; Ring = a
+-- distância dos lugares até o meio, para o lado e para cima; Seat = { largura, altura } de um lugar, com a foto Face. Montar: Left = a cena da bandeira;
+-- Row = cada palavra do nome; Dots = as cores; os emblemas ficam com o que sobra. Foot = o botão do pé
 Config.UI.Gang = {
-	Top = 18, TopTall = 34, Row = 78, RowTall = 104, Left = 292, Flag = 204, FlagTall = 330, Seat = 106, SeatTall = 136, Foot = 78, FootTall = 96,
+	Den = 604, DenTall = 536, Table = 336, Emblem = 186, Ring = { 206, 196 }, RingTall = { 220, 194 }, Seat = { 186, 144 }, Face = 88, Name = 50, Place = 42,
+	Left = 320, LeftTall = 306, Row = 72, RowTall = 88, Dots = 64, DotsTall = 74, Gap = 10, Foot = 86,
 	Card = { W = 440, H = 176, Button = 66, Life = 30 }, -- o cartãozinho de convite (Life: quanto fica na tela, em s)
 }
 
