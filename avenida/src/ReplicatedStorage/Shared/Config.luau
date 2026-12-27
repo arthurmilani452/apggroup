@@ -2925,6 +2925,11 @@ Config.Models = {
 	ArvoreFlorida = 137332001741209,
 	ArvoreNatal = 120720664441859,
 	ArvoreRedonda = 91273719945955,
+	AtdArcade = 0,
+	AtdBrinquedos = 0,
+	AtdPadaria = 0,
+	AtdRelojoaria = 0,
+	AtdSorveteria = 0,
 	Avental = 102854892950354,
 	Balanco = 98555808759576,
 	Balaustrada = 113487400152508,
@@ -6122,5 +6127,104 @@ Config.StaffLook = {
 	},
 }
 -- <<< SEGURANÇAS DAS LOJAS PERTO DA PRAÇA -------------------------------------------------------------------------------------------------
+
+-- >>> ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
+-- Um atrás de cada balcão pequeno, com a cara da loja: fica na mania dele, cumprimenta quem chega e, no assalto, leva um susto, se esconde e espia. O corpo é o do povo
+-- da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/AtendentesBalcao.py); o jeito de cada um se mexer é o Shared/ClerkClips; quem
+-- põe na loja e toca é o Clerks (StarterPlayerScripts), com os números do Config.Counter.
+--   Kind    a loja (o Id dela)
+--   Spot    onde fica: U = para a direita de quem sai da loja, Back = quanto atrás do balcão, Up = quanto sobe do chão (studs)
+--   Eyes, Scream   como nos outros: os olhos do modelo e a boca que abre no susto
+--   Props   a peça que só aparece num trecho de um clipe (segundos); Grow = ela cresce até o tamanho dela. A hora é a mesma do ClerkClips
+--   Beats   o som (um nome do Config.Sounds, baixinho) e a poeirinha de cada momento
+-- as Props escritas curto: { "as peças", o clipe, de, até, de, até, ... } vira uma linha por peça e por trecho; growing = as que crescem (Grow)
+local function moments(rows: { any }, growing: { any }?): { any }
+	local out = {}
+	for i, list in { rows, growing or {} } do
+		for _, row in list do
+			for label in string.gmatch(row[1], "%S+") do
+				for k = 3, #row, 2 do
+					table.insert(out, { Label = label, Kind = row[2], From = row[k], To = row[k + 1], Grow = i == 2 or nil })
+				end
+			end
+		end
+	end
+	return out
+end
+Config.ClerkLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- Padaria: o barrigão, a boina, o lápis na orelha e o bigodão de ponta enfarinhada; bate a farinha das mãos, joga o pãozinho e pega com a boina
+			Id = "Padaria", Kind = "Padaria", Name = "Seu Manuel", Model = "AtdPadaria", Scale = { 1.28, 1.34 }, Head = 1.5, Spot = { U = 2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 248, 192, 152 }, Shirt = { 255, 250, 240 }, Pants = { 74, 84, 116 }, Shoes = { 96, 62, 48 }, Sole = { 62, 44, 42 } },
+			Wear = { Torso = { "Barriga", "Shirt" }, Mouth = {} },
+			Props = moments({
+				{ "HandRPao", "Idle", 1.76, 3.2, 5.44, 6.2 }, { "RootPao", "Idle", 3.56, 3.68 },
+				{ "RootPaoB", "Idle", 3.68, 3.74 }, { "RootPaoC", "Idle", 3.74, 3.8 }, { "HeadPao", "Idle", 3.8, 5.44 }, { "HeadPisca HeadPiscaRisco", "Idle", 4.3, 5.06 },
+			}, { { "RootPao", "Idle", 3.2, 3.56 } }),
+			Beats = {
+				{ Kind = "Idle", At = 0.42, Puff = "RightHand" }, { Kind = "Idle", At = 0.72, Puff = "RightHand" }, { Kind = "Idle", At = 1.02, Puff = "RightHand" },
+				{ Kind = "Greet", At = 0.3, Puff = "RightHand" },
+			},
+		},
+		{ -- Sorveteria: três bolas na cabeça (dois coques e o chapéu de sorvete derretendo), a casquinha numa mão e a colherona na outra; lambe e congela o cérebro
+			Id = "Sorveteria", Kind = "Sorveteria", Name = "Sandrinha", Model = "AtdSorveteria", Scale = { 1.24, 1.14 }, Head = 1.5, Spot = { U = -2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 206, 138, 96 }, Shirt = { 255, 132, 172 }, Pants = { 128, 226, 188 }, Shoes = { 255, 250, 244 }, Sole = { 255, 132, 172 } },
+			Wear = { Arm = { "Manga", "Pants" }, Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Mouth = {} },
+			Props = moments({
+				{ "HeadLingua", "Idle", 1.08, 1.8 }, { "HeadPisca HeadPiscaRisco", "Idle", 1.88, 2.42 }, { "HeadGelo HeadDentes", "Idle", 2.74, 4.46 },
+				{ "HeadPisca HeadAperto", "Idle", 2.8, 4.42 },
+			}, { { "HeadGelo", "Idle", 2.5, 2.74 } }),
+			Beats = { -- o frio sai da casquinha; quando passa, das duas mãos na testa (da cabeça, a nuvem nasceria dentro dela e ninguém veria)
+				{ Kind = "Idle", At = 2.5, Puff = "LeftHand", Color = { 190, 232, 255 } },
+				{ Kind = "Idle", At = 4.38, Puff = "LeftHand", Color = { 190, 232, 255 } }, { Kind = "Idle", At = 4.38, Puff = "RightHand", Color = { 190, 232, 255 } },
+			},
+		},
+		{ -- Brinquedos: o boné de hélice, a gravata enorme e, na mão esquerda, o fantoche de meia que é a cara dele; os dois discutem e o fantoche morde o narigão
+			Id = "Brinquedos", Kind = "Brinquedos", Name = "Tio Pipo", Model = "AtdBrinquedos", Scale = { 1.34, 1.2 }, Head = 1.46, Spot = { U = -2.2, Back = 1.6, Up = 0.9 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 252, 204, 170 }, Shirt = { 255, 244, 222 }, Pants = { 58, 74, 132 }, Shoes = { 142, 86, 54 }, Sole = { 84, 54, 44 } },
+			Wear = { Mouth = {} },
+			Props = moments({ -- a boca do fantoche é a mão que abre (HandLFala e HandLQueixo); a dele é a HeadFala
+				{ "HandLFala HandLQueixo", "Idle", 0.22, 0.36, 0.5, 0.62, 0.78, 1, 2.24, 2.36, 2.5, 2.62, 2.76, 2.88, 3.04, 3.3, 3.52, 3.7, 6.74, 6.9 },
+				{ "HandLFala HandLQueixo", "Greet", 0.3, 0.44, 0.58, 0.7, 0.84, 1.02 }, { "HandLFala HandLQueixo", "Scare", 0.05, 0.5 },
+				{ "HandLFala HandLQueixo", "Peek", 0.62, 0.8, 1.5, 1.7 },
+				{ "HeadFala", "Idle", 1.2, 1.34, 1.48, 1.6, 1.76, 1.96, 2.37, 2.49, 2.63, 2.75, 2.89, 3.03, 3.2, 3.5, 3.72, 4.94 },
+				{ "HeadPisca HeadPiscaRisco", "Idle", 5.5, 6.5 },
+			}),
+		},
+		{ -- Arcade: o cabelão descolorido com um olho só de fora, o moletom e o fone no pescoço; não larga o videogame, e a bola de chiclete cresce até estourar na cara
+			Id = "Arcade", Kind = "Arcade", Name = "Cabelo", Model = "AtdArcade", Scale = { 1.26, 1.1 }, Head = 1.5, Spot = { U = -2.9, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 240, 178, 136 }, Shirt = { 255, 120, 46 }, Pants = { 62, 56, 96 }, Shoes = { 255, 250, 244 }, Sole = { 40, 206, 214 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Props = moments({
+				{ "HeadTedio", "Idle", 0, 3.2, 6.75, 8 }, { "HeadTedio", "Greet", 0, 1.3 }, { "HeadChiclete", "Idle", 3.7, 4.08 },
+				{ "HeadGrude", "Idle", 4.08, 5.62 }, { "HandLGrude", "Idle", 5.62, 6.42 }, { "HeadPisca HeadPiscaRisco", "Idle", 4.74, 4.94, 5.36, 5.9 },
+			}, { { "HeadChiclete", "Idle", 1.9, 3.7 } }),
+			Beats = {
+				{ Kind = "Idle", At = 4.08, Sound = "GiftPum", Volume = 0.25, Speed = 1.6 },
+				{ Kind = "Idle", At = 4.08, Puff = "LeftHand", Color = { 255, 150, 204 } }, { Kind = "Idle", At = 4.08, Puff = "RightHand", Color = { 255, 150, 204 } },
+			},
+		},
+		{ -- Relojoaria: as duas nuvens de cabelo, a lupa com o olho enorme, o colete com a corrente e o relógio de bolso; cochila em pé e o cuco que mora no bolso acorda ele
+			Id = "Relojoaria", Kind = "Relojoaria", Name = "Seu Tique", Model = "AtdRelojoaria", Scale = { 1.18, 1.16 }, Head = 1.56, Spot = { U = -3.1, Back = 1.6, Up = 0.5 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 252, 206, 178 }, Shirt = { 255, 250, 238 }, Pants = { 104, 74, 66 }, Shoes = { 74, 48, 44 }, Sole = { 48, 34, 36 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Props = moments({
+				{ "HeadPisca HeadPiscaRisco", "Idle", 3.7, 5.36 },
+				{ "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.4, 5.62, 5.83, 6.02, 6.23, 6.42 },
+			}, { { "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.3, 5.4, 5.74, 5.83, 6.14, 6.23 } }),
+			Beats = { { Kind = "Idle", At = 5.3, Sound = "GiftPru", Volume = 0.25, Speed = 1.7 }, { Kind = "Idle", At = 5.74, Sound = "GiftPru", Volume = 0.25, Speed = 1.5 } },
+		},
+	},
+}
+-- <<< ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
 
 return Config
