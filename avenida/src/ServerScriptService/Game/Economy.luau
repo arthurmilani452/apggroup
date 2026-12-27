@@ -137,6 +137,7 @@ function Economy.Snapshot(player: Player): any
 		Looks = LookRules.Clean(data.Looks), -- { Cookies, Own, On }: os biscoitos de ouro e os visuais raros do cachorro
 		Arms = ArmRules.Clean(data.Arms), -- { Own, On, Miss }: as armas raras
 		Friends = if Registry.Friends then Registry.Friends.State(player) else nil, -- { Ids }: os amigos dele que estão neste servidor
+		Tap = if Registry.Tap and Registry.Tap.State then Registry.Tap.State(player) else nil, -- { Ready, On?, Bite? }: a corda do gatinho, o gato dele e o que está na máquina dele
 	}
 end
 
@@ -408,9 +409,18 @@ local function farmTick()
 			local data = dataOf(player)
 			if data and type(data.Vault) == "number" then
 				local cap = capOf(player, data)
+				local printed = incomeOf(player, data) * Config.Economy.FarmTick
+				if Registry.Tap and Registry.Tap.Pull then -- frente coroa: tem um gato na máquina? A parte dele sai antes de cair no cofre
+					local fine, pulled = pcall(Registry.Tap.Pull, player, printed / Config.Economy.FarmTick, Config.Economy.FarmTick)
+					if fine then
+						printed -= math.clamp(pulled, 0, printed)
+					else
+						warn("[Economy] Tap.Pull falhou:", pulled)
+					end
+				end
 				if data.Vault < cap then
 					local before = data.Vault
-					data.Vault = math.min(cap, data.Vault + incomeOf(player, data) * Config.Economy.FarmTick)
+					data.Vault = math.min(cap, data.Vault + printed)
 					earned(player, data.Vault - before)
 					Economy.Push(player)
 				end

@@ -1,0 +1,278 @@
+-- A COROA DA AVENIDA: as contas (Shared/CrownRules), o servidor (Game/Crown, com bases e envios de mentira) e onde ela entra no jogo.
+return function(t)
+	local R = t.require("ReplicatedStorage/Shared/CrownRules")
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local C = Config.Crown
+	local T0 = 1798200000
+
+	-- os números do contrato -------------------------------------------------------------------------------------------------
+	t.eq(C.Bonus, 1.1, "10% a mais na máquina")
+	t.eq(C.Rest, 120, "2 minutos sem poder ser tomada de novo")
+	t.eq(C.Fly, 3, "o voo leva 3 s")
+	t.check(C.Scene <= 3, "a cena de quem ganhou dura no máximo 3 s")
+	t.check(C.Gold / C.GoldEvery <= 0.25, "nota de ouro no máximo um quarto do tempo: sempre, a base completa sairia 3,4% mais cedo")
+	t.eq(#C.Seat, #Config.PlotLook.House, "um lugar no telhado para cada casa")
+
+	-- sem dono, vai para quem mais imprime ----------------------------------------------------------------------------------------
+	local function base(plot, income, over)
+		local b = { Plot = plot, Id = 100 + plot, Name = "P" .. plot, Income = income, Since = plot }
+		for k, v in over or {} do
+			b[k] = v
+		end
+		return b
+	end
+	t.eq(R.Best({}), nil, "ninguém: sem coroa")
+	t.eq(R.Best({ base(1, 8), base(2, 55), base(3, 30) }).Plot, 2, "a máquina que mais imprime")
+	t.eq(R.Best({ base(1, 55, { Neighbor = true }), base(2, 55) }).Plot, 2, "empate com o vizinho: gente de verdade")
+	t.eq(R.Best({ base(1, 55, { Since = 9 }), base(2, 55, { Since = 3 }) }).Plot, 2, "empate: quem está há mais tempo no servidor")
+	t.eq(R.Best({ base(4, 55, { Since = 3 }), base(2, 55, { Since = 3 }) }).Plot, 2, "empate em tudo: o terreno de número menor (toda vez o mesmo)")
+	t.eq(R.Best({ base(1, 8), base(2, 190, { Off = true }) }).Plot, 1, "de novato ou na lição ainda não concorre")
+	t.eq(R.Best({ base(1, 0 / 0), base(2, 2) }).Plot, 2, "conta torta não ganha")
+
+	-- o estado: quem está com ela -------------------------------------------------------------------------------------------------
+	local s = R.New()
+	t.eq(R.Settle(s, {}, T0), false, "sem ninguém nada muda")
+	t.eq(s.Plot, nil, "sem dono")
+	t.eq(R.Settle(s, { base(1, 8), base(2, 55) }, T0), true, "ganhou dono")
+	t.eq(s.Plot .. " " .. s.Id .. " " .. s.Name .. " " .. s.How .. " " .. tostring(s.From), "2 102 P2 best nil", "a melhor máquina, vinda de lugar nenhum")
+	t.eq(R.Settle(s, { base(1, 350), base(2, 55) }, T0 + 60), false, "alguém passou dele: a coroa não sai sozinha, tem de ser tomada")
+	t.eq(R.Settle(s, { base(1, 8), base(3, 4) }, T0 + 90), true, "o dono saiu do jogo")
+	t.eq(s.Plot .. " " .. s.From .. " " .. s.How, "1 2 best", "a próxima melhor; e o voo sai do telhado de antes")
+	t.eq(R.Settle(s, { base(5, 8, { Id = 101 }) }, T0 + 95), true, "a mesma pessoa em outro terreno")
+	t.eq(s.Plot .. " " .. s.Id .. " " .. s.From, "5 101 1", "a coroa vai junto")
+	t.eq(R.Settle(s, {}, T0 + 100), true, "todos saíram")
+	t.eq(tostring(s.Plot) .. " " .. tostring(s.Id), "nil nil", "sem dono de novo")
+
+	-- tomar: a marca no malote e a entrega -------------------------------------------------------------------------------------------
+	s = R.New()
+	R.Settle(s, { base(1, 8), base(2, 55) }, T0)
+	t.eq(R.Mark(s, 1, 103, T0 + 500), nil, "roubou outra base: o malote é comum")
+	t.eq(R.Mark(s, 2, 102, T0 + 500), nil, "o próprio dono, nunca")
+	t.eq(R.Mark(s, 2, 103, T0 + 119), nil, "acabou de trocar: 2 minutos de descanso")
+	local mark = R.Mark(s, 2, 103, T0 + 120)
+	t.check(mark ~= nil, "passou o descanso: o malote leva a marca")
+	t.eq(R.RestLeft(s, T0 + 30), 90, "quanto falta do descanso")
+	t.eq(R.RestLeft(s, T0 + 500), 0, "nada")
+	t.eq(R.Takes(s, mark, 103), true, "chegou em casa: leva")
+	t.eq(R.Takes(s, mark, 104), true, "outra pessoa pegou do chão e entregou: é dela")
+	t.eq(R.Takes(s, mark, 102), false, "o dono de volta com o malote: fica como está")
+	for _, bad in { false, "1", 0 / 0, 99, -1 } :: { any } do
+		t.eq(R.Takes(s, bad, 103), false, "marca torta: " .. tostring(bad))
+	end
+	t.eq(R.Takes(s, nil, 103), false, "sem marca")
+	local other = R.Mark(s, 2, 104, T0 + 121) -- dois ladrões na mesma invasão
+	R.Take(s, base(3, 4), T0 + 200)
+	t.eq(s.Plot .. " " .. s.Id .. " " .. s.From .. " " .. s.How, "3 103 2 took", "a coroa voa da casa de antes para a de quem entregou, mesmo com a máquina pior")
+	t.eq(R.RestLeft(s, T0 + 200), 120, "e descansa")
+	t.eq(R.Takes(s, other, 104), false, "o segundo malote da mesma invasão chegou tarde: só o dinheiro")
+	-- o dono desistiu e saiu com o ladrão no caminho: a coroa foi para outra base, e a marca continua valendo
+	s = R.New()
+	R.Settle(s, { base(1, 8), base(2, 55) }, T0)
+	mark = R.Mark(s, 2, 103, T0 + 300)
+	R.Settle(s, { base(1, 8) }, T0 + 310)
+	t.eq(s.Plot, 1, "passou para a próxima")
+	t.eq(R.Takes(s, mark, 103), true, "sair do jogo não salva a coroa de quem já foi roubado")
+
+	-- as notas de ouro: um quarto de cada hora ------------------------------------------------------------------------------------------
+	local start, stop = R.Gold(0, T0)
+	t.eq(start - T0 .. " " .. stop - T0, "0 900", "a primeira vez: começa já, 15 minutos")
+	start, stop = R.Gold(T0, T0 + 899)
+	t.eq(start - T0 .. " " .. stop - T0, "0 900", "ainda valendo")
+	start, stop = R.Gold(T0, T0 + 3599)
+	t.eq(start - T0 .. " " .. stop - T0, "0 900", "acabou, e a hora ainda não virou")
+	start, stop = R.Gold(T0, T0 + 3600)
+	t.eq(start - T0 .. " " .. stop - T0, "3600 4500", "uma hora depois: de novo")
+	start = R.Gold(T0 + 9999, T0)
+	t.eq(start, T0, "relógio do futuro no save: começa agora")
+	local on = 0
+	local last = 0
+	for sec = 0, 6 * 3600 - 1, 10 do -- seis horas com a coroa na cabeça
+		local a, b = R.Gold(last, T0 + sec)
+		last = a
+		on += if T0 + sec < b then 10 else 0
+	end
+	t.eq(on, 6 * 900, "em seis horas seguidas: uma hora e meia de nota de ouro")
+
+	-- o save ----------------------------------------------------------------------------------------------------------------------------
+	for name, raw in { nada = false, texto = "lixo", vazio = {}, torto = { Took = -3, Seconds = 0 / 0, Gold = "x" } } :: { [string]: any } do
+		local c = R.Clean(if raw == false then nil else raw)
+		t.eq(c.Took .. " " .. c.Seconds .. " " .. c.Gold, "0 0 0", "save " .. name)
+	end
+	local c = R.Clean({ Took = 4.7, Seconds = 90.5, Gold = T0 })
+	t.eq(c.Took .. " " .. c.Seconds .. " " .. c.Gold - T0, "4 90.5 0", "o que presta fica")
+
+	-- o voo: do telhado ao telhado, por cima da praça -----------------------------------------------------------------------------------
+	local x, y, z = R.Arc(-100, 20, 0, 0, 30, 100, 0)
+	t.eq(x .. " " .. y .. " " .. z, "-100 20 0", "sai do telhado de antes")
+	x, y, z = R.Arc(-100, 20, 0, 0, 30, 100, 1)
+	t.eq(x .. " " .. y .. " " .. z, "0 30 100", "e pousa no novo")
+	local top, before = 0, -math.huge
+	for i = 0, 40 do
+		local ax, ay = R.Arc(-100, 20, 0, 0, 30, 100, i / 40)
+		top = math.max(top, ay)
+		t.check(ax >= before, "sempre para a frente")
+		before = ax
+	end
+	t.check(top > 60 and top < 110, "passa alto, sem sumir no céu: " .. top)
+	x, y, z = R.Arc(-100, 20, 0, 0, 30, 100, 7)
+	t.eq(x .. " " .. y .. " " .. z, "0 30 100", "depois do fim fica no lugar")
+	local _, near = R.Arc(0, 20, 0, 60, 20, 0, 0.5)
+	local _, far = R.Arc(0, 20, 0, 300, 20, 0, 0.5)
+	t.check(near < far, "casas vizinhas: um pulo mais baixo")
+
+	-- o servidor, com as bases e os envios de mentira ---------------------------------------------------------------------------------------
+	local Crown = t.require("ServerScriptService/Game/Crown")
+	Crown.Warn = function() end
+	local A, B, X = { UserId = 1, DisplayName = "Ana" }, { UserId = 2, DisplayName = "Beto" }, { UserId = 3, DisplayName = "Xico" }
+	local function world()
+		local w: any = { log = {}, now = T0, gang = false, income = { [1] = 8, [2] = 55, [3] = 4 }, here = { A, B, X }, off = {}, neighbors = {} }
+		w.profiles = {}
+		for _, who in { A, B, X } do
+			w.profiles[who.UserId] = { Data = { Farm = 1, Crown = { Took = 0, Seconds = 0, Gold = 0 } }, CanSave = true, Final = false }
+		end
+		w.system = Crown.Make({
+			Profile = function(who) return w.profiles[who.UserId] end,
+			Now = function() return w.now end,
+			Bases = function()
+				local out = table.clone(w.neighbors)
+				for i, who in w.here do
+					table.insert(out, { Plot = who.UserId, Id = who.UserId, Name = who.DisplayName, Income = w.income[who.UserId], Since = i, Player = who, Off = w.off[who.UserId] })
+				end
+				return out
+			end,
+			Same = function() return w.gang end,
+			Changed = function(state, prev)
+				table.insert(w.log, (state.Name or "ninguém") .. " " .. (state.How or "") .. " de " .. (prev.Name or "ninguém"))
+				if w.broken then error("caiu") end
+			end,
+			Show = function(state, gold)
+				w.shown = tostring(state.Plot) .. " " .. (if gold > w.now then "ouro" else "verde")
+				if w.broken then error("caiu") end
+			end,
+		})
+		function w.go(seconds)
+			for _ = 1, seconds do
+				w.now += 1
+				w.system.Tick(1)
+			end
+		end
+		-- o que o Invasion e o Carry fazem: a marca vai no registro do malote; na entrega, o Crown diz se a coroa veio junto
+		function w.rob(thief, plot)
+			return { Kind = "invasion", Amount = 100, Crown = w.system.Mark(thief, plot) }
+		end
+		function w.save(who)
+			return w.profiles[who.UserId].Data.Crown
+		end
+		return w
+	end
+
+	local w = world()
+	w.go(C.Settle - 1)
+	t.eq(w.system.Holder(), nil, "servidor abrindo: espera todo mundo carregar")
+	w.go(2)
+	t.eq(w.system.Holder(), B, "a melhor máquina")
+	t.eq(table.concat(w.log, ","), "Beto best de ninguém", "a tela sabe")
+	t.eq(w.system.Times(B, "Farm") .. " " .. w.system.Times(B, "Rob") .. " " .. w.system.Times(A, "Farm"), "1.1 1 1", "só a máquina dele, e só ela, rende 10% a mais")
+	t.eq(w.shown, "2 ouro", "a tela recebe a base e as notas de ouro")
+	w.go(C.Gold)
+	t.eq(w.system.Times(B, "Farm"), 1, "acabaram as notas de ouro")
+	w.go(C.GoldEvery - C.Gold)
+	t.eq(w.system.Times(B, "Farm"), 1.1, "e uma hora depois elas voltam")
+	t.eq(w.save(B).Took, 0, "ganhar sem roubar não conta como tomada")
+	t.check(w.save(B).Seconds >= 3600, "o tempo com ela vai para o save")
+	t.eq(w.save(A).Seconds, 0, "o dos outros não")
+
+	w = world()
+	w.go(C.Settle + 1)
+	local m = w.rob(A, 2)
+	t.eq(m.Crown, nil, "acabou de pousar: 2 minutos de descanso")
+	w.go(C.Rest)
+	t.eq(w.rob(A, 3).Crown, nil, "a casa do Xico não tem coroa")
+	m = w.rob(A, 2)
+	t.check(m.Crown ~= nil, "a Ana roubou a casa coroada")
+	t.eq(w.system.Holder(), B, "com o saco na rua, a coroa ainda é dele")
+	local got = w.system.OnDelivered(A, m)
+	t.eq(got.From .. " " .. got.Count, "Beto 1", "entregou: a coroa é dela")
+	t.eq(w.system.Holder(), A, "dona nova")
+	t.eq(w.log[#w.log], "Ana took de Beto", "e todo mundo vê o voo")
+	t.eq(w.save(A).Took .. " " .. w.save(B).Took, "1 0", "no save")
+	t.eq(w.system.OnDelivered(A, m), nil, "o mesmo malote de novo: nada")
+	t.eq(w.save(A).Took, 1, "conta uma vez só")
+	t.eq(w.rob(B, 1).Crown, nil, "o Beto tem de esperar os 2 minutos")
+	w.go(C.Rest)
+	m = w.rob(B, 1)
+	t.eq(w.system.OnDelivered(X, m).Count, 1, "o Beto caiu e o Xico levou o saco para casa: a coroa é do Xico")
+	t.eq(w.system.Holder(), X, "quem entrega leva")
+	t.eq(w.system.OnDelivered(A, { Kind = "shop", Amount = 5 }), nil, "malote de loja")
+	t.eq(w.system.OnDelivered(A, nil), nil, "sem registro")
+
+	-- a quadrilha: ninguém tira a coroa de um amigo pegando o saco do chão
+	w = world()
+	w.go(C.Settle + C.Rest + 1)
+	m = w.rob(A, 2)
+	w.gang = true
+	t.eq(w.system.OnDelivered(X, m), nil, "o Xico é da quadrilha do Beto")
+	t.eq(w.system.Holder(), B, "a coroa fica")
+	-- novato (escudo) ou na lição: entrega, recebe o dinheiro, mas ainda não carrega a coroa (ninguém poderia invadir a casa dele)
+	w = world()
+	w.off[1] = true
+	w.go(C.Settle + C.Rest + 1)
+	m = w.rob(A, 2)
+	t.eq(m.Crown, nil, "de escudo: o malote é comum")
+	w.off[1] = nil
+	m = w.rob(A, 2)
+	w.off[1] = true
+	t.eq(w.system.OnDelivered(A, m), nil, "nem na entrega")
+	-- o dono saiu: vai para a próxima melhor na hora
+	w = world()
+	w.go(C.Settle + 1)
+	w.here = { A, X }
+	w.go(1)
+	t.eq(w.system.Holder(), A, "a próxima melhor")
+	-- sozinho com os vizinhos: a coroa pode estar na casa de um deles, e dá para ir buscar
+	w = world()
+	w.here = { A }
+	w.neighbors = { { Plot = 5, Id = 900, Name = "Vizinho", Income = 15, Neighbor = true } }
+	w.go(C.Settle + C.Rest + 1)
+	t.eq(w.system.Holder(), nil, "nenhum jogador daqui está com ela")
+	t.eq(w.system.Where(), 5, "ela está na casa do vizinho")
+	m = w.rob(A, 5)
+	t.eq(w.system.OnDelivered(A, m).From, "Vizinho", "a Ana foi buscar")
+	t.eq(w.system.Holder(), A, "e trouxe")
+	w.go(3 * 3600)
+	t.eq(w.system.Holder(), A, "e fica com ela enquanto ninguém tomar")
+	-- save que não carregou ou só de leitura: não ganha nem perde nada
+	w = world()
+	w.profiles[1].CanSave = false
+	w.go(C.Settle + C.Rest + 1)
+	m = w.rob(A, 2)
+	t.eq(if m.Crown then w.system.OnDelivered(A, m) else nil, nil, "save só de leitura: não toma")
+	w = world()
+	w.profiles[2].Data.Crown = nil
+	w.go(C.Settle + 5)
+	t.check(w.save(B).Seconds > 0, "save antigo, sem o campo: ele aparece")
+	-- a tela caiu no meio: a regra não
+	w = world()
+	w.broken = true
+	w.go(C.Settle + C.Rest + 1)
+	m = w.rob(A, 2)
+	t.eq(w.system.OnDelivered(A, m).Count, 1, "o envio falhou e a coroa trocou mesmo assim")
+
+	-- onde ela entra no jogo --------------------------------------------------------------------------------------------------------------
+	local function code(path)
+		return t.readFile("avenida/src/" .. path)
+	end
+	local invasion = code("ServerScriptService/Game/Invasion.luau")
+	local give = string.match(invasion, "local function giveBag.-\nend\n") or ""
+	t.check(string.find(give, 'Crown = hook("Crown", "Mark", player, index)', 1, true) ~= nil, "a marca vai no registro do malote da invasão")
+	local carry = code("ServerScriptService/Game/Carry.luau")
+	local deliver = string.match(carry, "local function deliver%(.-\nend\n") or ""
+	local revenge, crown = string.find(deliver, "Registry.Revenge.OnDelivered", 1, true), string.find(deliver, "Registry.Crown.OnDelivered", 1, true)
+	t.check(revenge ~= nil and crown ~= nil and crown > revenge, "na entrega, logo depois da vingança")
+	t.check(string.find(deliver, "payload.crown", 1, true) ~= nil, "e vai no aviso da entrega")
+	local main = code("ServerScriptService/Main.server.luau")
+	local at, reset = string.find(main, 'table.insert(SYSTEMS, "Crown")', 1, true), string.find(main, 'table.insert(SYSTEMS, "Reset")', 1, true)
+	t.check(at ~= nil and reset ~= nil and at < reset, "liga antes do Reset, que é o último")
+	local data = code("ServerScriptService/Game/Data.luau")
+	t.check(string.find(data, "Crown = { Took = 0, Seconds = 0, Gold = 0 }", 1, true) ~= nil, "o campo novo do save tem padrão")
+end

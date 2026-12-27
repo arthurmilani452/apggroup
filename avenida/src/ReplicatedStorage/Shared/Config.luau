@@ -6641,4 +6641,46 @@ Config.CofraoPig = {
 }
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------
 
+-- >>> COROA, GATO E SAPATO DE OURO (frente coroa) ---------------------------------------------------------------------------------------------
+-- A disputa de cada servidor, em cima do que só este jogo tem: a base, a máquina de dinheiro e a esteira. Quem decide é o servidor (Game/Crown e
+-- Game/Tap); as contas estão em Shared/CrownRules, TapRules e DisputeRules. Nada disto se vende.
+-- A COROA: uma por servidor, em cima do telhado de quem está com ela. Sem dono, vai para a máquina que mais imprime; com dono, só sai se alguém
+-- roubar o cofre dali e entregar o saco em casa.
+--   Bonus, Gold, GoldEvery   enquanto está com ela, a máquina solta NOTA DE OURO (vezes Bonus) por Gold segundos a cada GoldEvery. Não é o tempo todo
+--                            de propósito: sempre, a base completa sairia 3,4% mais cedo (o limite da disputa inteira é 2%)
+--   Rest                     depois de trocar de casa, tanto tempo sem poder ser tomada de novo (s)
+--   Settle                   quanto o servidor que abriu espera para dar a primeira (s): todo mundo carrega antes
+--   Fly, Arc                 o voo de um telhado ao outro: quanto dura (s), e a altura do meio dele ({ o mínimo, mais tanto por stud de distância })
+--   Scene                    a cena de quem ganhou (s)
+Config.Crown = {
+	On = true,
+	Bonus = 1.1, Gold = 15 * 60, GoldEvery = 3600,
+	Rest = 120, Settle = 15, Tick = 1,
+	Fly = 3, Arc = { 22, 0.15 }, Scene = 3,
+	-- onde ela paira em cada casa, no frame da casa (studs): { a altura do pé dela, para a frente (+Z, a praça), o tamanho }
+	Seat = { { 13.5, 0, 1 }, { 15.5, 0, 1 }, { 17.5, 0, 1 }, { 25, 0, 1.15 } },
+	Event = "coroa_tomada", -- Analytics (valor: quantas a pessoa já tomou; campo: de = jogador ou vizinho)
+}
+-- O GATO: puxar luz do vizinho. O gatinho mecânico mascarado morde a máquina de quem foi invadido e manda uma parte do que ela imprime para o cofre
+-- de quem o pôs, até acabar o tempo ou o dono arrancar o fio.
+--   Share, Cap      a parte da máquina da vítima; e o teto, em partes da máquina do PRÓPRIO ladrão (senão um novato rouba uma mansão e pula o começo)
+--   Last            quanto ele trabalha (s)
+--   Hold, CutHold   segurar para pôr, e para arrancar (s)
+--   Wind, MinWind   ele é de corda: depois de voltar, descansa Wind segundos por segundo da própria máquina que trouxe (cheio no teto, 80 minutos;
+--                   arrancado logo, quase nada), no mínimo MinWind. É o que segura a conta do jogo inteiro
+--   Near, CutNear   a que distância do botão da máquina, e da caixinha, ele ainda vale (studs), fora a folga do Config.Invasion.DistanceSlack
+--   Point           o botão, no frame da máquina: na frente dela (+X), na altura da mão
+--   Box, BoxSize    a caixinha de luz na parede da frente da casa de quem tem um gato, por nível: { X, a altura do meio }, no frame da casa (a porta
+--                   da rua, no chão); e o tamanho dela. É por ela que o fio sai, e é nela que o dono o arranca
+Config.Tap = {
+	On = true,
+	Share = 0.2, Cap = 0.4, Last = 300,
+	Hold = 2, CutHold = 1, Near = 9, CutNear = 10,
+	Wind = 40, MinWind = 120, Tick = 1,
+	Point = { 4.2, 3, 0 },
+	Box = { { -5.2, 4.4 }, { -5.6, 5 }, { -5.9, 6.2 }, { -5.9, 7.2 } }, BoxSize = { 2.3, 2.4, 0.9 },
+	Event = "gato_fim", -- Analytics (valor: quanto trouxe; campo: como = cortado, tempo ou saiu)
+}
+-- <<< COROA, GATO E SAPATO DE OURO --------------------------------------------------------------------------------------------------------------
+
 return Config

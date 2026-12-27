@@ -107,6 +107,10 @@ local function defaultData()
 		Friends = { By = 0, Paid = false, Owe = false, Day = 0, N = 0, Total = 0 },
 		-- os gráficos leves (GfxRules): o aparelho que precisou, o degrau (0 = desligados à mão), em quantas visitas engasgou e se foi a pessoa que escolheu
 		Gfx = { Key = "", Level = 0, Times = 0, Hand = false },
+		-- a coroa da avenida (CrownRules): quantas vezes ele a tomou, quantos segundos ficou com ela e quando começaram as últimas notas de ouro
+		Crown = { Took = 0, Seconds = 0, Gold = 0 },
+		-- o gato da máquina (TapRules): quantos ele já pôs, quanto trouxeram e desde quando dá para pôr outro
+		Tap = { Put = 0, Brought = 0, Ready = 0 },
 	}
 end
 
