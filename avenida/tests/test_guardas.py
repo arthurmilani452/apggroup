@@ -165,7 +165,10 @@ def test_the_winner_stays_until_the_throw(game):
     for v in game["HomeGuards"]["Guard"]["Levels"]:
         assert toss["At"] <= game["Guards"][v["Kind"]]["Gloat"] <= 3
     code = read(SERVER, "Guards.luau")
-    assert code.count('SetAttribute("Gloat", true)') == 1 and code.count('SetAttribute("Gloat", nil)') == 2  # liga ao derrubar; solta na hora ou se ele cair
+    # liga ao derrubar e solta na hora; o que estiver no meio (comemorando, bufando, chegando) o settle solta quando ele cai (tests/volta_spec.luau)
+    assert code.count('SetAttribute("Gloat", true)') == 1 and code.count('SetAttribute("Gloat", nil)') == 1
+    settle = code[code.index("local function settle("):]
+    assert '"Gloat"' in settle[:settle.index("\nend\n")] and code.count("settle(guard)") >= 2
 
 
 def test_nobody_turns_to_the_very_spot_where_he_stands():
