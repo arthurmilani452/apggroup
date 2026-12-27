@@ -722,6 +722,24 @@ def _interior(shop, shop_id, xc, pal):
     _loot_spots(shop, shop_id)
     _loot_items(shop, shop_id)
     _vault_lock(shop, shop_id)
+    if shop_id in interiors.STAFF_DOOR["shops"]:
+        _staff_door(shop, shop_id, xc)
+
+
+def _staff_door(shop, shop_id, xc):
+    """A porta da sala das câmeras (interiors.STAFF_DOOR): encostada na face de dentro da parede do fundo, em frente à BackDoor e olhando para a loja. Só enfeite,
+    sem colisão: quem anda é o segurança, e a tela o desenha atravessando o escuro do vão."""
+    s, k, spec = SIDE[shop_id], scale(shop_id), interiors.STAFF_DOOR
+    x, z = xc + 12 * k, s * (EDGE + (D0 - 1) * k)
+    model = Inst("Model", "PortaReforco")
+    anchor(model, "PortaReforco", x, FLOOR_TOP, z, ry=0 if s > 0 else 180, parts={"Folha": (spec["hinge"], (0, 1, 0))})
+    model.attributes["CullAt"] = interiors.CULL_AT
+    for name, bx, by, bz, sx, sy, sz, color, mat in spec["blocks"]:
+        decor.D(model, name, x + s * bx, FLOOR_TOP + by, z + s * bz, sx, sy, sz, color, mat, exact=True, shadow=False)
+    lamp = spec["lamp"]
+    ghost = common.ghost(model, "Abajur", x + s * lamp["at"][0], FLOOR_TOP + lamp["at"][1], z + s * lamp["at"][2], 0.2, 0.2, 0.2, CastShadow=False)
+    decor.light(ghost, lamp["color"], lamp["range"], lamp["brightness"])
+    shop.add(model)
 
 
 def _room(shop, shop_id, xc):

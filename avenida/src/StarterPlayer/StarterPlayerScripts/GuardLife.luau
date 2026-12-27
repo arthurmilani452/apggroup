@@ -4,7 +4,9 @@
 	  • parado, andando ou correndo pela velocidade no chão, com a mania e o passo de cada um (o pé não patina)
 	  • Chasing    viu o ladrão: o pulo de susto, o grito e a sobrancelha de bravo; Health caiu: levou uma e fecha o olho
 	  • Knocked    cai do jeito dele e fica sentado, tonto; Back: levanta e volta a pé
-	  • Gloat, Tired, Arrive   comemora, bufa, sai pela porta dos fundos
+	  • Gloat, Tired   comemora, bufa
+	  • Arrive, Leave  o reforço: sai de dentro da porta dos fundos, e entra nela de volta (Leave = quantos studs faltam até sumir lá dentro). O lugar dele, no
+	                   servidor, é em frente à porta: quem anda esse pedaço é só o desenho
 	  • o que o jogo pede pelo nome de todo mundo (o soco, o bote, o tombo na banana, o pânico) sai do jeito dele, pelo BodyAnim.Swap, e a arma com o som dela
 	Os clipes são dos módulos da turma (PoliceClips, StaffClips, EliteClips) e as contas de cada um são feitas aos poucos, depois que o jogo entrou.
 	  • GuardLife.Start()   liga      • GuardLife.Step(dt)   um quadro      • GuardLife.Lives   quem está vivo: { [Model] = ... } (as conferências leem)
@@ -32,7 +34,7 @@ local CLIPS: { [string]: any } = {
 
 local GuardLife = {}
 
-local L = Config.GuardLook.Life
+local L, AI = Config.GuardLook.Life, Config.GuardAI
 local BLINK = Config.PedestrianLook.Blink
 local player = Players.LocalPlayer
 
@@ -43,6 +45,7 @@ type Life = {
 	Down: boolean, Sat: boolean, Since: number, -- caído; já está sentado (a queda tocou); desde quando
 	Chasing: boolean, Gloat: boolean, Arrive: boolean, Health: number, Jumped: number, -- como estava no quadro anterior; quando levou o último susto
 	Turn: number, Loud: number, Shut: number, Blink: number, Grim: boolean?, Wide: boolean, Closed: boolean, -- o golpe da vez; até quando grita e fica de olho fechado
+	Shift: CFrame, Came: number?, Went: number?, Facing: CFrame, Swivel: CFrame, -- a porta dos fundos (doorway): o desenho fora do lugar, desde quando, e para onde olhava
 }
 
 local lives: { [Model]: Life } = {}
@@ -189,6 +192,35 @@ local function news(life: Life, now: number)
 	life.Gloat, life.Arrive = gloat, arrive
 end
 
+-- o pedaço que só o desenho anda: de dentro da parede para o lugar dele, tropeçando, e do lugar dele para dentro
+local function doorway(life: Life, now: number)
+	local X = AI.Extra
+	local leave = tonumber(life.Model:GetAttribute("Leave"))
+	local function shift(): CFrame
+		return life.Shift
+	end
+	if leave then
+		if not life.Went then -- o servidor o virou de uma vez para a porta: aqui ele se vira em Turn s
+			life.Went, life.Swivel = now, life.Root.CFrame.Rotation:Inverse() * life.Facing
+			BodyAnim.Shift(life.Model, shift)
+		end
+		local t = now - (life.Went :: number)
+		life.Shift = CFrame.new(0, 0, -math.min(leave, t * AI.Back.Speed)) * life.Swivel:Lerp(CFrame.identity, math.min(1, t / X.Turn))
+		life.Speed = AI.Back.Speed -- anda parado no lugar: o passo é o da velocidade de volta
+	elseif life.Came then
+		local left = math.max(0, 1 - (now - life.Came) / X.In)
+		life.Shift = CFrame.new(0, 0, X.Deep * left ^ 2)
+		if left == 0 then
+			life.Came = nil
+			BodyAnim.Shift(life.Model, nil)
+		end
+	elseif on(life.Model, "Arrive") and not life.Arrive then
+		life.Came, life.Shift = now, CFrame.new(0, 0, X.Deep)
+		BodyAnim.Shift(life.Model, shift)
+	end
+	life.Facing = life.Root.CFrame.Rotation
+end
+
 local function step(life: Life, now: number, dt: number, eye: Vector3, far: number)
 	local at = life.Root.Position
 	local moved = Vector3.new(at.X - life.At.X, 0, at.Z - life.At.Z).Magnitude
@@ -196,9 +228,10 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, far: numb
 	if moved < L.Jump then -- (mais que isto num quadro só: foi posto noutro lugar)
 		life.Speed += (moved / math.max(dt, 1e-3) - life.Speed) * math.min(1, dt / L.Smooth)
 	end
+	doorway(life, now)
 	if (at - eye).Magnitude > far then
 		halt(life)
-		life.Chasing, life.Health = on(life.Model, "Chasing"), tonumber(life.Model:GetAttribute("Health")) or 0
+		life.Chasing, life.Arrive, life.Health = on(life.Model, "Chasing"), on(life.Model, "Arrive"), tonumber(life.Model:GetAttribute("Health")) or 0
 		return
 	end
 	news(life, now)
@@ -229,7 +262,9 @@ local function add(model: Instance)
 		Kind = nil, Halt = nil, Walk = nil, At = root.Position, Speed = 0, Down = false, Sat = false, Since = 0,
 		Chasing = on(model, "Chasing"), Gloat = on(model, "Gloat"), Arrive = false, Health = tonumber(model:GetAttribute("Health")) or 0, Jumped = -100,
 		Turn = 0, Loud = 0, Shut = 0, Blink = 0, Grim = nil, Wide = false, Closed = false,
+		Shift = CFrame.identity, Came = nil, Went = nil, Facing = root.CFrame.Rotation, Swivel = CFrame.identity,
 	}
+	doorway(lives[model], os.clock())
 end
 
 function GuardLife.Step(dt: number)
@@ -302,8 +337,19 @@ function GuardLife.Start()
 				return
 			end
 			folder.ChildAdded:Connect(function(child)
+				-- o reforço nasce atrás da porta: até o desenho dele ir para lá, ninguém o vê parado em frente a ela
+				local veil = if on(child, "Arrive") then child:GetDescendants() else {}
+				local function hide(share: number)
+					for _, d in veil do
+						if d:IsA("BasePart") then
+							d.LocalTransparencyModifier = share
+						end
+					end
+				end
+				hide(1)
 				task.wait() -- os atributos e as peças chegam com o boneco
 				add(child)
+				hide(0)
 			end)
 			for _, child in folder:GetChildren() do
 				add(child)

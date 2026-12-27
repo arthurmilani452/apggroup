@@ -1963,6 +1963,9 @@ def _view_points():
     return out
 
 
+FOUND_LATE = {"PortaReforco"}  # some de longe e tem peça que se mexe: quem a mexe procura a folha na hora de abrir (StaffDoor), não a guarda
+
+
 def _budget_numbers(ws, crowd=False):
     """A conta do test_swap_triangle_budget (abaixo tem a explicação) do Workspace `ws`: {"pior por zona" (de cada vista, o pior ponto:
     (triângulos, x, z)), "pior" (o pior ponto de todos), "por zona" (o centro de cada zona, para comparar), "bases por zona" (o que as
@@ -1981,7 +1984,7 @@ def _budget_numbers(ws, crowd=False):
         size = stats[attrs["Model3D"]].get("longest", 1e9) * (max(scale) if isinstance(scale, tuple) else scale)
         x, _, z = _pos(_kids(m)["Anchor"])
         if "CullAt" in attrs:  # o que fica dentro de uma loja: some da tela a CullAt studs da porta, com qualquer gráfico
-            assert not any(k.startswith("Pivot_") for k in attrs), (attrs["Model3D"], "peça que se mexe nunca some: âncora separada")
+            assert attrs["Model3D"] in FOUND_LATE or not any(k.startswith("Pivot_") for k in attrs), (attrs["Model3D"], "peça que se mexe nunca some: âncora separada")
             rooms[(attrs["Model3D"], round(x, 2), round(z, 2))] = attrs["CullAt"] + tiny["CullMargin"]
         elif size <= tiny["Size"] and not any(k.startswith("Pivot_") for k in attrs):
             details.add((attrs["Model3D"], round(x, 2), round(z, 2)))

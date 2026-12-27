@@ -9,6 +9,7 @@ para o fundo, y acima do topo do piso (FLOOR_TOP)."""
 import json
 import math
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -25,6 +26,8 @@ import build  # noqa: E402
 import common  # noqa: E402
 import interiors  # noqa: E402
 import shops  # noqa: E402
+
+CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "ReplicatedStorage", "Shared", "Config.luau")
 
 EPS = 1e-6
 NEON = common.M["Neon"]
@@ -210,12 +213,35 @@ def _gameplay(sid, shop):
 
 
 def _spawn_point(g):
-    """Onde nasce o reforço que entra pela porta dos fundos (Guards.spawnExtra: 4 studs da porta, na direção do caixa)."""
-    door, reg = g["BackDoor"], g["Register"]
-    du, dd = (door[0] + door[1]) / 2, (door[4] + door[5]) / 2
-    ru, rd = (reg[0] + reg[1]) / 2, (reg[4] + reg[5]) / 2
-    n = math.hypot(ru - du, rd - dd)
-    return du + 4 * (ru - du) / n, dd + 4 * (rd - dd) / n
+    """Onde nasce o reforço que entra pela porta dos fundos (Guards.backDoorSpot): bem em frente a ela, a Config.GuardAI.Extra.Step studs, reto para dentro."""
+    door = g["BackDoor"]
+    step = float(re.search(r"Extra = \{ Step = ([\d.]+),", open(CONFIG, encoding="utf-8").read()).group(1))
+    return (door[0] + door[1]) / 2, (door[4] + door[5]) / 2 - step
+
+
+def test_staff_door_is_on_the_back_wall(built):
+    """A porta da sala das câmeras (interiors.STAFF_DOOR): encostada na face de dentro da parede do fundo, em frente à BackDoor e olhando para a loja; o reforço
+    nasce no chão livre em frente a ela, de corpo inteiro fora da parede, e Deep studs para trás disso já está dentro da parede (some)."""
+    models, _ = built
+    deep = float(re.search(r"Extra = \{.*?Deep = ([\d.]+),", open(CONFIG, encoding="utf-8").read()).group(1))
+    for sid in interiors.LAYOUT:
+        shop = models[sid]
+        home = next((c for c in shop.children if c.name == "PortaReforco"), None)
+        assert (home is not None) == (sid in interiors.STAFF_DOOR["shops"]) == any(c.name == "Cameras" for c in shop.children), sid  # só quem tem câmera chama reforço
+        if home is None:
+            continue
+        g = _gameplay(sid, shop)
+        wall, (su, sd) = g["BackWall"][4], _spawn_point(g)
+        at = _shop_box(sid, _kid(home, "Anchor"))
+        assert abs((at[0] + at[1]) / 2 - su) < EPS and abs((at[4] + at[5]) / 2 - wall) < 0.05, (sid, at, su, wall)
+        assert wall - sd > 1.6 and sd + deep - wall > 1.0, (sid, sd, wall)
+        front = [_shop_box(sid, p) for p in home.children if p.name in ("Folha", "Fundo", "BatenteE", "BatenteD", "BatenteT")]
+        assert len(front) == 5 and all(b[4] > wall - 1.0 and b[5] < wall + EPS for b in front), front
+        # a folha aberta (108 graus) e o reforço não batem em nada que colide
+        half = interiors.STAFF_DOOR["hinge"][0]
+        for it in interiors.LAYOUT[sid]:
+            if it["solid"]:
+                assert not _overlap(_foot(interiors.box(it)), (su - half - 1.5, su + half + 1.5, wall - 2 * half - 0.3, wall)), it["name"]
 
 
 def test_layout_keeps_gameplay_clear(built):

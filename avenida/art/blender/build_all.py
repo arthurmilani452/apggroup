@@ -129,6 +129,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Ladroes",
            # o canto da casa de cada um deles e o monte de sacos roubados
            "CantosRivais",
+           # a porta da sala das câmeras, por onde entra e sai o segurança de reforço
+           "PortaReforco",
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles"]
 

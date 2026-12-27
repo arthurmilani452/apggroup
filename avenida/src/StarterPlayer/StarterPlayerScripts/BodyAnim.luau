@@ -13,6 +13,8 @@
 	  • BodyAnim.Reserve(character, joints) -> release  essas juntas são de outro módulo (os braços do RobberyFX)
 	  • BodyAnim.Pose(character, joints?, weight?)      o corpo inteiro vem de fora (a cena do roubo, o RobStage), quadro a quadro: o Transform de cada
 	                                                    junta e o peso dele por cima do que estava tocando; nil = devolve o boneco
+	  • BodyAnim.Shift(character, shift?)               o corpo inteiro desenhado fora do lugar dele, por cima de tudo o que toca: shift() dá o CFrame, no
+	                                                    quadro da raiz (o reforço saindo de dentro da porta: GuardLife); nil = de volta ao lugar
 	  • BodyAnim.Live[clip]                             uma função que dá a pose do clipe ao vivo, no lugar do desenho dele (o BagLife, no malote)
 	  • BodyAnim.Swap(character, clip, opts)            uma função: quem tem jeito próprio (os policiais e os seguranças, GuardLife) toca o clipe dele no lugar do que foi
 	                                                    pedido; devolve o nome e as opções, ou nil. Um clipe com Down = true pode tocar em quem está nocauteado
@@ -87,6 +89,7 @@ type Body = {
 	reserved: { [string]: number },
 	driven: { [string]: CFrame }?, -- a pose que veio de fora (BodyAnim.Pose) e o peso dela
 	weight: number,
+	shift: (() -> CFrame)?, -- (BodyAnim.Shift; só no R15)
 }
 
 local ROOT_TALL = 2 -- altura da HumanoidRootPart do boneco padrão (studs): os deslocamentos dos clipes são dele
@@ -313,6 +316,10 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 			wanted[name] = if body.weight >= 1 then cf else (wanted[name] or baseOf(joint)):Lerp(cf, body.weight)
 		end
 	end
+	local hip = body.joints.Root
+	if body.shift and hip then
+		wanted.Root = body.shift() * (wanted.Root or baseOf(hip))
+	end
 	for name, joint in body.joints do
 		local cf = wanted[name]
 		if cf then
@@ -321,7 +328,7 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 			restore(joint)
 		end
 	end
-	return #body.layers > 0 or next(body.reserved) ~= nil or body.driven ~= nil
+	return #body.layers > 0 or next(body.reserved) ~= nil or body.driven ~= nil or body.shift ~= nil
 end
 
 local function step()
@@ -583,6 +590,14 @@ function BodyAnim.Pose(character: Model, joints: { [string]: CFrame }?, weight: 
 	body.driven, body.weight = joints, weight or 1
 	if joints then
 		stepBody(body, os.clock(), nil, 0)
+	end
+end
+
+function BodyAnim.Shift(character: Model, shift: (() -> CFrame)?)
+	local body = if shift then bodyOf(character) else bodies[character]
+	if body then
+		body.shift = shift
+		stepBody(body, os.clock(), nil, 0) -- já neste quadro
 	end
 end
 

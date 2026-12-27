@@ -92989,6 +92989,177 @@
   "script": "CantosRivais.py"
  },
  {
+  "name": "PortaReforco",
+  "triangles": 1053,
+  "limit": 1300,
+  "parts": [
+   "Batente_39426E",
+   "Batente_5B6699",
+   "Batente_8C98CC",
+   "Folha_20243F",
+   "Folha_2A2E48",
+   "Folha_39426E",
+   "Folha_5FF0FF_Neon",
+   "Folha_8C98CC",
+   "Folha_B3202F",
+   "Folha_FF3B4E",
+   "Folha_FFB62E",
+   "Folha_FFD36B",
+   "Fundo_0C0F1E",
+   "Fundo_20243F",
+   "Fundo_5FF0FF_Neon",
+   "Fundo_7CFFB0_Neon",
+   "Fundo_B28CFF_Neon",
+   "Fundo_FF5FC8_Neon",
+   "Luz_FF3B4E",
+   "Luz_FF9AA5",
+   "Pivot",
+   "Tapete_7A4BD6",
+   "Tapete_FF8FC4"
+  ],
+  "part_centers": {
+   "Batente_39426E": [
+    0.0,
+    4.07,
+    -0.34
+   ],
+   "Batente_5B6699": [
+    0.0,
+    4.0,
+    -0.3
+   ],
+   "Batente_8C98CC": [
+    0.016,
+    4.3,
+    -0.645
+   ],
+   "Folha_20243F": [
+    0.0,
+    0.95,
+    -0.51
+   ],
+   "Folha_2A2E48": [
+    0.0,
+    5.05,
+    -0.51
+   ],
+   "Folha_39426E": [
+    1.158,
+    3.45,
+    -0.643
+   ],
+   "Folha_5FF0FF_Neon": [
+    0.0,
+    5.05,
+    -0.52
+   ],
+   "Folha_8C98CC": [
+    1.8,
+    3.45,
+    -0.52
+   ],
+   "Folha_B3202F": [
+    0.0,
+    3.133,
+    -0.91
+   ],
+   "Folha_FF3B4E": [
+    0.0,
+    2.95,
+    -0.91
+   ],
+   "Folha_FFB62E": [
+    0.0,
+    3.59,
+    -0.34
+   ],
+   "Folha_FFD36B": [
+    0.0,
+    1.797,
+    -0.812
+   ],
+   "Fundo_0C0F1E": [
+    0.0,
+    3.59,
+    -0.06
+   ],
+   "Fundo_20243F": [
+    -0.1,
+    3.55,
+    -0.1
+   ],
+   "Fundo_5FF0FF_Neon": [
+    -1.05,
+    5.5,
+    -0.1
+   ],
+   "Fundo_7CFFB0_Neon": [
+    0.5,
+    4.5,
+    -0.1
+   ],
+   "Fundo_B28CFF_Neon": [
+    -0.95,
+    4.45,
+    -0.1
+   ],
+   "Fundo_FF5FC8_Neon": [
+    0.55,
+    5.62,
+    -0.1
+   ],
+   "Luz_FF3B4E": [
+    0.0,
+    8.45,
+    -0.34
+   ],
+   "Luz_FF9AA5": [
+    -0.199,
+    8.529,
+    -0.674
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tapete_7A4BD6": [
+    0.0,
+    0.08,
+    -1.75
+   ],
+   "Tapete_FF8FC4": [
+    0.0,
+    0.13,
+    -1.75
+   ]
+  },
+  "min": [
+   -3.1,
+   -0.05,
+   -2.7
+  ],
+  "max": [
+   3.1,
+   8.78,
+   0.28
+  ],
+  "center": [
+   0.0,
+   4.365,
+   -1.21
+  ],
+  "size": [
+   6.2,
+   8.83,
+   2.98
+  ],
+  "longest": 8.83,
+  "pivot": true,
+  "drawn": 1254,
+  "script": "PortaReforco.py"
+ },
+ {
   "name": "NomeBrinquedosEn",
   "triangles": 704,
   "limit": 2500,

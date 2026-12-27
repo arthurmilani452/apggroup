@@ -50,6 +50,7 @@ type Guard = {
 	sitUntil: number, -- (nocauteado) sentado e tonto até aqui
 	back: number?, -- (nocauteado) levantou: volta a pé a partir daqui
 	leaving: boolean?, -- o reforço indo embora: vai até a porta dos fundos e some por ela
+	gone: number?, -- já está passando por ela: quando some
 	arrive: number?, -- o reforço chegando: empurrando a porta até aqui
 	crafted: boolean, -- o boneco feito no Blender: tem jeito de comemorar e de cansar
 	ranSince: number?, -- desde quando corre atrás de alguém
@@ -220,6 +221,9 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 	end
 	-- raiz exatamente em chão + HipHeight + raiz.Size.Y/2 (a HipHeight é a do boneco: o pé fica no chão)
 	cf = GuardBody.Place(model, cf)
+	if extra then
+		model:SetAttribute("Arrive", true) -- antes de aparecer: a tela já o recebe do lado de dentro da porta
+	end
 	model.Parent = folder
 	giveToServer(root)
 	local okAnim, anim = pcall(GuardBody.LoadAnim, model) -- precisa estar no Workspace
@@ -241,6 +245,7 @@ local function spawnGuard(shopId: string, name: string, kind: string, cf: CFrame
 		sitUntil = 0,
 		back = nil,
 		leaving = nil,
+		gone = nil,
 		arrive = nil,
 		crafted = model:GetAttribute("Body") ~= nil,
 		ranSince = nil,
@@ -569,7 +574,8 @@ local function backDoorSpot(shop: Shop?, step: number): (Vector3?, Vector3?)
 		return nil, nil
 	end
 	local inward = if shop.register then flat(shop.register.Position - door.Position) else Vector3.zero
-	local dir = if inward.Magnitude > 0.1 then inward.Unit else Vector3.new(0, 0, 1)
+	-- reto para dentro da loja (as lojas são alinhadas com o mapa): bem em frente à porta
+	local dir = if math.abs(inward.X) > math.abs(inward.Z) then Vector3.new(math.sign(inward.X), 0, 0) else Vector3.new(0, 0, if inward.Z < 0 then -1 else 1)
 	return Vector3.new(door.Position.X, door.Position.Y - door.Size.Y / 2, door.Position.Z) + dir * step, dir
 end
 
@@ -583,12 +589,25 @@ local function stepBack(guard: Guard, now: number)
 	local goal = guard.post
 	if guard.leaving then
 		local shop = shops[guard.shopId]
-		local spot = backDoorSpot(shop, AI.Extra.Step)
-		if not spot or flatDist(guard.root.Position, spot) <= AI.Extra.Near or now >= wakes + AI.Extra.Leave then
-			if shop and shop.backDoor then
+		local spot, dir = backDoorSpot(shop, AI.Extra.Step)
+		local gone = guard.gone
+		if gone then
+			if now >= gone then
+				removeGuard(guard)
+			end
+			return
+		elseif not spot or flatDist(guard.root.Position, spot) <= AI.Extra.Near or now >= wakes + AI.Extra.Leave then
+			guard.gone = now
+			local at = guard.root.Position
+			local to = if spot and dir then Vector3.new(spot.X, at.Y, spot.Z) - dir * AI.Extra.Deep else at
+			local dist = (to - at).Magnitude
+			if shop and shop.backDoor and dist > 0.1 and dist < AI.Extra.Reach then -- parado, de frente para a porta: a tela o faz andar para dentro dela
+				guard.gone = now + dist / AI.Back.Speed
+				guard.root.Anchored = true
+				guard.root.CFrame = CFrame.lookAt(at, to)
+				guard.model:SetAttribute("Leave", dist)
 				effect("BackDoor", shop.backDoor, { out = true })
 			end
-			removeGuard(guard)
 			return
 		end
 		goal = spot
@@ -808,7 +827,7 @@ end
 ---------------------------------------------------------------------
 
 local function spawnExtra(shop: Shop)
-	local door, register = shop.backDoor, shop.register
+	local door = shop.backDoor
 	if not door then
 		return
 	end
@@ -821,12 +840,12 @@ local function spawnExtra(shop: Shop)
 	if count + shop.pendingExtras >= Config.Cameras.MaxExtra then
 		return
 	end
-	local at = backDoorSpot(shop, AI.Extra.Step)
-	if not at then
+	local at, dir = backDoorSpot(shop, AI.Extra.Step)
+	if not (at and dir) then
 		return
 	end
 	shop.extras += 1
-	local cf = spawnCFrame(at.X, at.Y, at.Z, if register then register.Position else nil)
+	local cf = spawnCFrame(at.X, at.Y, at.Z, at + dir)
 	local name = shop.id .. "_Extra" .. shop.extras
 	-- o corpo R15 é pedido ao Roblox (pode ceder): monta fora do laço da IA, contando como pendente até nascer
 	shop.pendingExtras += 1
@@ -837,7 +856,6 @@ local function spawnExtra(shop: Shop)
 			warn("[Guards] reforço " .. name .. " falhou:", guard)
 		elseif guard then
 			guard.arrive = os.clock() + AI.Extra.Arrive
-			guard.model:SetAttribute("Arrive", true)
 			effect("BackDoor", door)
 		end
 	end)

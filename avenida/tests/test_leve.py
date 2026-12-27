@@ -353,8 +353,8 @@ def test_parts_in_game_budget(anchors):
 
 
 # nomes que os scripts procuram em OUTRO lugar (no corpo de alguém, no modelo já trocado, numa peça que fica) e que também batizam um bloco que some
-HOMONIMOS = {"Areia", "Beam", "Board", "Body", "Botao", "Caixa", "Counter", "Dome", "Door", "Farol", "Frame", "Handle", "Head", "Item", "Mark", "Mountain", "Olho", "Ring",
-             "Roof", "Screen", "Stand", "Step", "Wheel"}
+HOMONIMOS = {"Areia", "Beam", "Board", "Body", "Botao", "Caixa", "Counter", "Dome", "Door", "Farol", "Folha", "Frame", "Handle", "Head", "Item", "Mark", "Mountain", "Olho",
+             "Ring", "Roof", "Screen", "Stand", "Step", "Wheel"}  # (Folha: a da porta do reforço; o modelo dela tem uma com o mesmo nome)
 
 
 def test_names_the_game_looks_for_survive_the_swap(anchors):

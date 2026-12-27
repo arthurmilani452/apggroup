@@ -888,6 +888,11 @@ handlers.Shout = function(_, part)
 	end
 end
 
+-- a porta da sala das câmeras, por onde entra e sai o reforço (o StaffDoor usa este módulo: o require fica para a hora)
+handlers.BackDoor = function(_, part, extra)
+	require(script.Parent:WaitForChild("StaffDoor")).Open(part, extra ~= nil and extra.out == true)
+end
+
 -- Câmera de segurança: cone vermelho (Beam) e luz enquanto vê alguém. spots[câmera] = { instâncias }
 local spots: { [Instance]: { Instance } } = setmetatable({}, weak) :: any
 handlers.CameraSpot = function(_, part, extra, fancy)

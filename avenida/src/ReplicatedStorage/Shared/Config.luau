@@ -736,9 +736,11 @@ Config.GuardAI = {
 	-- Back, o nocaute que se vê até o fim, no mesmo DownTime: fica sentado Sit dele, levanta (Up s) e volta a pé, ainda tonto e sem bater em ninguém, a Speed
 	-- studs/s (até Fast, para chegar Spare s antes). Far = mais longe que isto do posto, foi parar onde não devia: volta de uma vez
 	Back = { Sit = 0.45, Up = 0.9, Speed = 7, Fast = 16, Spare = 1, Far = 90 },
-	-- Extra, o reforço da câmera: nasce a Step studs da porta dos fundos, leva Arrive s empurrando a porta e tropeçando, e na hora de ir embora volta por ela
-	-- (em até Leave s; Near = já está nela)
-	Extra = { Step = 3, Arrive = 0.9, Leave = 14, Near = 2.4 },
+	-- Extra, o reforço da câmera: nasce em frente à porta dos fundos, a Step studs dela, e leva Arrive s empurrando a porta e tropeçando; na hora de ir embora volta
+	-- até ela (em até Leave s; Near = já chegou) e some lá dentro. Quem o faz sair de dentro e entrar de volta é a tela (GuardLife, e o StaffDoor na folha da porta):
+	-- Deep = quantos studs para trás do lugar dele, já dentro da parede; In = em quantos segundos sai; Turn = em quantos se vira para ela quando vai embora;
+	-- Reach = de mais longe que isto não vai até ela: some
+	Extra = { Step = 4.6, Arrive = 0.9, Leave = 14, Near = 2.4, Deep = 3.7, In = 0.42, Turn = 0.25, Reach = 14 },
 	Gloat = 1.6, -- (s) derrubou alguém: comemora parado, do jeito dele (os da casa têm o deles no Config.Guards)
 	Tired = { After = 2.5, For = 1.6 }, -- correu mais de After s e perdeu a pessoa: bufa For s, com as mãos no joelho, antes de voltar
 	StuckTime = 1.5, -- sem sair do lugar por este tempo (s): tenta o caminho com PathfindingService
@@ -1708,7 +1710,7 @@ Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = 
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
+	Shake = { Default = 0.25, BackDoor = 0, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
 		Tchaching = 0, Gaveta = 0, Notas = 0, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
 		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
@@ -2533,6 +2535,15 @@ Config.VaultCam = {
 		},
 	},
 	Open = { Turn = 112, Time = 0.3, Life = 1.7, Grab = 1.1, Light = { Color = { 255, 212, 110 }, Brightness = 7, Range = 18, Angle = 110 }, Notes = 7 },
+}
+
+-- A porta da sala das câmeras (StarterPlayerScripts/StaffDoor), por onde o reforço entra e sai. Tudo em segundos: escancara em Fast, fica até Hold, fecha em Close e
+-- assenta em Settle; na volta dele abre em Slow e fica até HoldOut. Turn = quantos graus; Half = a meia largura da folha; Light = quanto a luz de cima pisca, Blink vezes por
+-- segundo; Far = studs da câmera; Bang = a pancada (volume e rapidez do som quando abre e quando fecha)
+Config.StaffDoor = {
+	Turn = 108, Half = 2.3, Fast = 0.16, Hold = 1.15, Slow = 0.3, HoldOut = 1.3, Close = 0.3, Settle = 0.5, Light = 3, Blink = 2.6, Far = 140, Shake = 0.25,
+	Bang = { Sound = "Hit_PeDeCabra", Open = { 0.45, 0.7 }, Shut = { 0.35, 0.55 } },
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 9, Life = 0.6, Speed = 9, Spread = 45, Size = { 0.6, 2 }, Alpha = 0.45, Color = { 210, 214, 240 }, Glow = 0.1, Rise = 1, Drag = 4 },
 }
 
 -- Os atendentes dos balcões (StarterPlayerScripts/Clerks; as contas no Shared/CounterRules): um por loja, com a cara e a mania dele (as fichas são o Config.ClerkLook,
@@ -3382,6 +3393,7 @@ Config.Models = {
 	Portao2 = 100937678142816,
 	Portao3 = 132053813289475,
 	PortaoMansao = 91760554258666,
+	PortaReforco = 0,
 	PorticoChegada = 102383849419498,
 	PorticoLargada = 74952068318382,
 	PorticoMurcho = 136596071117092,

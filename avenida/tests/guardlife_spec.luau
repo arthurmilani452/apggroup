@@ -52,8 +52,8 @@ return function(t)
 			m.Register = function(into, look)
 				for _, who in look.People do
 					for n, kind in KINDS do
-						local pose = { Neck = { n, 0, 0 }, RightHip = { n, 0, 0 }, Waist = { 0, 0, 0 } }
-						local last = { Neck = pose.Neck, RightHip = pose.RightHip, Waist = { 40, 0, 0 } } -- a cintura mexe: dá para ver se o clipe corre
+						local pose = { Neck = { n, 0, 0 }, RightHip = { n, 0, 0 }, Waist = { 0, 0, 0 }, Root = { 0, 0, 0 } }
+						local last = { Neck = pose.Neck, RightHip = pose.RightHip, Waist = { 40, 0, 0 }, Root = pose.Root } -- a cintura mexe: dá para ver se o clipe corre
 						into[m.Name(who.Id, kind)] = {
 							Length = TIME[kind] or 1, Looped = LOOPS[kind], Priority = OVER[kind] or if kind == "Idle" then 0.5 else 1, In = 0.05, Out = 0.05,
 							HoldAt = if kind == "Fall" then 1.2 else nil, Keys = { { T = 0, Pose = pose }, { T = TIME[kind] or 1, Pose = last } },
@@ -128,7 +128,7 @@ return function(t)
 			local root = part("HumanoidRootPart", m)
 			root.Size, root.CFrame = Vector3.new(2, 2, 1), CFrame.new(x or 0, 3, 0)
 			part("Head", m)
-			for _, joint in { "Neck", "RightHip", "Waist" } do
+			for _, joint in { "Neck", "RightHip", "Waist", "Root" } do
 				local j = Instance.new("Motor6D")
 				j.Name, j.Transform, j.Parent = joint, CFrame.identity, m
 			end
@@ -299,6 +299,47 @@ return function(t)
 	w.speed[extra] = 9
 	w.run(0.5)
 	t.eq(w.says(extra, "Neck"), "Walk")
+
+	---------------------------------------------------------------- a porta dos fundos: o servidor o põe em frente a ela; quem sai de dentro (e volta para dentro) é o desenho
+	local X, AI = Config.GuardAI.Extra, Config.GuardAI
+	local function off(m: any): number -- quantos studs o desenho está para trás do lugar dele (+Z = as costas dele, a porta)
+		return m:FindFirstChild("Root").Transform.Position.Z
+	end
+	local fresh = w.new("Guards", "Dois", 18)
+	fresh:SetAttribute("Arrive", true)
+	w.run(1 / 60)
+	t.check(off(fresh) > X.Deep * 0.7, ("nasce lá dentro (%.2f)"):format(off(fresh)))
+	local before, most = off(fresh), 0
+	for _ = 1, math.round(X.In * 60) do
+		w.run(1 / 60)
+		t.check(off(fresh) <= before + 1e-6, "só vem para a frente")
+		most = math.max(most, before - off(fresh)); before = off(fresh)
+	end
+	t.check(most < 0.7, ("sem salto (%.2f studs num quadro)"):format(most))
+	t.check(math.abs(off(fresh)) < 0.02, "e para no lugar dele")
+	t.eq(w.says(fresh, "Neck"), "Arrive")
+	w.run(1)
+	t.eq(w.says(fresh, "Neck"), "Idle")
+	-- viu alguém no meio do tropeço: o susto por cima não o puxa de volta para o lugar
+	local hasty = w.new("Guards", "Dois", 22)
+	hasty:SetAttribute("Arrive", true)
+	w.run(0.1)
+	local inside = off(hasty)
+	hasty:SetAttribute("Chasing", true)
+	w.run(1 / 60)
+	t.check(inside > 1 and inside - off(hasty) < 0.7, ("o susto o acompanha (%.2f → %.2f)"):format(inside, off(hasty)))
+	w.run(X.In)
+	t.check(math.abs(off(hasty)) < 0.02)
+	-- a volta: parado no lugar (o servidor o prendeu), anda para dentro da parede
+	fresh:SetAttribute("Arrive", nil)
+	fresh:SetAttribute("Leave", 6)
+	w.run(0.5)
+	t.eq(w.says(fresh, "Neck"), "Walk", "indo embora, com o passo de quem anda")
+	t.check(math.abs(off(fresh) + 0.5 * AI.Back.Speed) < 0.3, ("na velocidade de volta (%.2f)"):format(off(fresh)))
+	w.run(2)
+	t.check(math.abs(off(fresh) + 6) < 0.02, ("e some no fundo, sem passar dele (%.2f)"):format(off(fresh)))
+	fresh.Parent = nil
+	t.eq(#w.warns, 0, table.concat(w.warns, "\n"))
 
 	---------------------------------------------------------------- longe não custa nada; o corpo de sempre fica com o soco de sempre
 	w.eye = Vector3.new(0, 10, Config.BodyAnim.Far + 60)

@@ -387,6 +387,19 @@ def _both(*boxes):
     return [*boxes, *((-b[1], -b[0], *b[2:]) for b in boxes)]
 
 
+# a porta da sala das câmeras (o modelo PortaReforco), na parede do fundo das lojas que chamam reforço, bem em frente à BackDoor: por ela o segurança entra e sai
+# na tela (StaffDoor e GuardLife). hinge = a dobradiça da folha no frame do modelo (PortaReforco.py: DOBRADICA). Os blocos são a reserva: (rótulo, x, y, z,
+# largura, altura, fundura, cor, material), no mesmo frame, com a frente em -Z. lamp = a luminária em cima dela, numa peça fantasma: atrás das caixas do
+# estoque nenhuma luz da loja chega
+STAFF_DOOR = dict(
+    shops=("Eletronicos",), hinge=(2.3, 0.0, -0.34), lamp=dict(at=(0.0, 8.6, -2.6), color=(255, 206, 150), range=17, brightness=1.5),
+    blocks=[
+        ("BatenteE", 2.7, 4.0, -0.3, 0.8, 8.0, 0.6, (91, 102, 153), "Metal"), ("BatenteD", -2.7, 4.0, -0.3, 0.8, 8.0, 0.6, (91, 102, 153), "Metal"),
+        ("BatenteT", 0.0, 7.55, -0.3, 4.6, 0.9, 0.6, (91, 102, 153), "Metal"), ("Fundo", 0.0, 3.55, -0.06, 4.6, 7.1, 0.05, (12, 15, 30), "SmoothPlastic"),
+        ("Folha", 0.0, 3.6, -0.34, 4.5, 6.9, 0.3, (255, 182, 46), "SmoothPlastic"), ("Luz", 0.0, 8.35, -0.34, 0.9, 0.7, 0.9, (255, 59, 78), "SmoothPlastic"),
+    ],
+)
+
 # o que colide em volta do Counter (u0, u1, y0, y1, d0, d1). Atrás, os lugares do atendente que aparece com o alarme ficam vazios
 # (CrowdRules.Spots: 1,5 atrás do balcão, a 5,6, 8,2 e 10,8 do meio); na Joalheria a tampa aberta do porta-joias ocupa os dois do meio, e a caixa dela
 # manda o atendente para o de 10,8, senão ele apareceria dentro do espelho
