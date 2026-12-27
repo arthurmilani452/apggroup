@@ -7,13 +7,15 @@
 	  Toys.Text(text, look): Glyphs     as letras, uma tabela por letra: { Rows = peças, X = o meio dela }; look = { Tall, Fat, Gap, Color }. Letra que não
 	                                    existe vira espaço. Glyphs.Width = a largura inteira
 	  Toys.Beside(word, digit, space): (number, number)   o meio de cada um, no placar, com a palavra e o número lado a lado (as larguras deles)
+	  Toys.Medal(n): peças              a medalha com a fita: 1 = bronze, 2 = prata, 3 = ouro (1,3 stud de disco, com o meio na origem)
+	  Toys.WithMedal(shape, n, tall): Glyphs   um texto (Toys.Text) com a medalha n do lado direito, os dois centrados juntos; tall = a altura das letras
 	  Toys.Board(look): (peças, peças)  o placar (Config.FX.TreadmillPlay.Board): a placa com a moldura de cano, e as lâmpadas, em volta e na ordem
 	  Toys.Has(text): boolean           dá para escrever isso em balão?
 	  Toys.Rows(thing): peças           a coisa em peças: o boleto (1,8 x 2,9 studs, com código de barras, cara feia e pés), a moeda de pé (1,1 stud) e,
 	                                    enquanto o modelo do Blender não chega na tela, uma versão simples das outras
 	  Toys.Known(thing): boolean        existe um desenho com esse nome (as que não existem viram um cone)?
 	  Toys.Bones(limb, size): peças     os ossos de um membro do R15 (o raio-x do LASER!), do tamanho dele, com a frente no -Z como o corpo
-	  Toys.Models                       os modelos do Blender que cada coisa usa: { Model, Scale, Lift (sobe ou afunda) }
+	  Toys.Models                       os modelos do Blender que cada coisa usa: { Model, Scale, Lift (sobe ou afunda), Only? (só as peças de quem) }
 	  Toys.Place(item, way, n, t, look): { x, y, z, rx, ry, rz }   onde a coisa de número n está no instante t, no frame da esteira (x para o painel é
 	                                    -X, y acima da lona), e o giro em graus: CFrame.new(x, y, z) * Angles(0, ry, 0) * Angles(rx, 0, rz). O modelo entra
 	                                    com o -Z dele para a frente, e as peças daqui com o +Z. look = de que lado a câmera está (1 ou -1): o caramelo
@@ -45,8 +47,10 @@ Toys.Models = {
 	JogoCaminhao = { Model = "JogoCaminhao", Scale = 1, Lift = 0 }, JogoGuindaste = { Model = "JogoGuindaste", Scale = 1, Lift = 0 }, JogoSacola = { Model = "JogoSacola", Scale = 1, Lift = 0 },
 	Estrela = { Model = "EstrelaPancada", Scale = 1, Lift = 0 },
 	MonteMoeda = { Model = "CofraoPilhaMoeda", Scale = 0.8, Lift = 0 }, MonteNota = { Model = "CofraoPilhaNota", Scale = 0.8, Lift = 0 }, MonteOuro = { Model = "CofraoPilhaOuro", Scale = 0.8, Lift = 0 },
-	PolBigode = { Model = "PolBigode", Scale = 1, Lift = 0 }, PolCoxinha = { Model = "PolCoxinha", Scale = 1, Lift = 0 }, PolLurdinha = { Model = "PolLurdinha", Scale = 1, Lift = 0 },
-	PolNovato = { Model = "PolNovato", Scale = 1, Lift = 0 }, PolMagrela = { Model = "PolMagrela", Scale = 1, Lift = 0 },
+	-- os bustos da CHINELADA! vêm num modelo só: Only = o começo do rótulo das peças de cada um
+	PolBigode = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Bigode" }, PolCoxinha = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Coxinha" },
+	PolLurdinha = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Lurdinha" }, PolNovato = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Novato" },
+	PolMagrela = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Magrela" }, CaraCaramelo = { Model = "JogoCabecas", Scale = 1, Lift = 0, Only = "Caramelo" },
 }
 
 -- as letras num quadrado de altura 1 (o y sobe): cada traço é uma linha que passa pelos pontos
@@ -331,12 +335,13 @@ local function crane(): { Piece } -- a origem é a ponta, de onde sai a corda; o
 	return out
 end
 
-local SKIN, BLUE_CAP = { 236, 178, 132 }, { 36, 82, 190 }
-local function guard(hair: { number }): { Piece } -- só a cabeça e os ombros: o resto fica dentro do bueiro
+local BLUE_CAP = { 36, 122, 246 }
+local function guard(skin: { number }, hair: { number }): { Piece } -- o busto: o pé dele é a beirada do bueiro
 	return {
-		row("Ball", { 2, 2, 2 }, { 0, 4.5, 0 }, SKIN), row("Cylinder", { 0.7, 2.1, 2.1 }, { 0, 5.4, 0, 90 }, BLUE_CAP), row("Block", { 1.7, 0.16, 0.9 }, { 0, 5.1, -1.1 }, INK), row("Ball", { 1.3, 0.4, 0.4 }, { 0, 4.1, -0.95 }, hair),
-		row("Ball", { 0.44, 0.5, 0.2 }, { -0.42, 4.7, -0.9 }, WHITE), row("Ball", { 0.44, 0.5, 0.2 }, { 0.42, 4.7, -0.9 }, WHITE), row("Ball", { 0.2, 0.24, 0.12 }, { -0.42, 4.7, -1.02 }, INK), row("Ball", { 0.2, 0.24, 0.12 }, { 0.42, 4.7, -1.02 }, INK),
-		row("Block", { 2.4, 1.9, 1.2 }, { 0, 2.7, 0 }, BLUE_CAP),
+		row("Ball", { 1.9, 1.8, 1.8 }, { 0, 1.5, 0 }, skin), row("Cylinder", { 0.6, 2, 2 }, { 0, 2.4, 0, 90 }, BLUE_CAP), row("Ball", { 2.3, 0.7, 2.2 }, { 0, 2.7, 0 }, BLUE_CAP), row("Block", { 1.6, 0.14, 0.9 }, { 0, 2.12, -1 }, INK),
+		row("Ball", { 0.44, 0.44, 0.2 }, { 0, 2.55, -1 }, GOLD), row("Ball", { 1.3, 0.4, 0.4 }, { 0, 1.1, -0.84 }, hair),
+		row("Ball", { 0.44, 0.54, 0.2 }, { -0.4, 1.7, -0.8 }, WHITE), row("Ball", { 0.44, 0.54, 0.2 }, { 0.4, 1.7, -0.8 }, WHITE), row("Ball", { 0.2, 0.26, 0.12 }, { -0.4, 1.68, -0.92 }, INK), row("Ball", { 0.2, 0.26, 0.12 }, { 0.4, 1.68, -0.92 }, INK),
+		row("Ball", { 2.3, 1.2, 1.3 }, { 0, 0.3, 0 }, BLUE_CAP), row("Ball", { 0.7, 0.4, 0.6 }, { -0.95, 0.24, -0.75 }, WHITE), row("Ball", { 0.7, 0.4, 0.6 }, { 0.95, 0.24, -0.75 }, WHITE),
 	}
 end
 
@@ -401,19 +406,32 @@ local MADE: { [string]: () -> { Piece } } = {
 		return out
 	end,
 	PolBigode = function()
-		return guard({ 255, 142, 52 })
+		return guard({ 124, 78, 54 }, { 255, 142, 52 })
 	end,
 	PolCoxinha = function()
-		return guard({ 92, 54, 40 })
+		return guard({ 248, 196, 156 }, { 92, 54, 40 })
 	end,
 	PolLurdinha = function()
-		return guard({ 208, 200, 228 })
+		return guard({ 240, 188, 152 }, { 208, 200, 228 })
 	end,
 	PolNovato = function()
-		return guard({ 170, 92, 44 })
+		return guard({ 252, 204, 168 }, { 170, 92, 44 })
 	end,
 	PolMagrela = function()
-		return guard({ 108, 50, 122 })
+		return guard({ 190, 126, 84 }, { 108, 50, 122 })
+	end,
+	CaraCaramelo = function()
+		local coat, cream, ear = { 226, 148, 60 }, { 255, 240, 214 }, { 150, 84, 40 }
+		local out = {
+			row("Ball", { 1.9, 1.8, 1.7 }, { 0, 1.6, 0 }, coat), row("Ball", { 1, 0.8, 1 }, { 0, 1.25, -0.8 }, cream), row("Ball", { 0.44, 0.34, 0.3 }, { 0, 1.52, -1.26 }, INK), row("Ball", { 0.44, 0.7, 0.2 }, { 0, 0.82, -1 }, { 255, 116, 144 }),
+			row("Ball", { 1.8, 1.4, 1.3 }, { 0, 0.3, 0.1 }, coat),
+		}
+		for _, k in { -1, 1 } do
+			table.insert(out, spun("Ball", { 0.6, 1.2, 0.3 }, { k * 0.95, 1.9, 0, 0, 0, k * 24 }, ear))
+			table.insert(out, row("Ball", { 0.36, 0.44, 0.2 }, { k * 0.42, 1.95, -0.74 }, INK))
+			table.insert(out, row("Ball", { 0.6, 0.4, 0.8 }, { k * 0.8, 0.2, -0.85 }, cream))
+		end
+		return out
 	end,
 }
 
@@ -443,6 +461,39 @@ function Toys.Bones(limb: string, size: { number }): { Piece }
 		table.insert(out, row("Ball", { w * 0.42, w * 0.34, w * 0.34 }, { 0, k * h * 0.4, 0 }, BONE))
 	end
 	return out
+end
+
+-- o disco, a borda e o brilho de cada medalha
+Toys.Tones = { { { 214, 128, 62 }, { 160, 86, 38 }, { 246, 178, 116 } }, { { 206, 214, 230 }, { 138, 148, 172 }, { 250, 252, 255 } }, { { 255, 200, 48 }, { 214, 140, 24 }, { 255, 238, 150 } } }
+
+function Toys.Medal(n: number): { Piece }
+	local tone = Toys.Tones[math.clamp(n, 1, 3)]
+	local out = {
+		spun("Block", { 0.34, 0.8, 0.1 }, { -0.24, 0.62, -0.08, 0, 0, 22 }, { 226, 58, 70 }), spun("Block", { 0.34, 0.8, 0.1 }, { 0.24, 0.62, -0.08, 0, 0, -22 }, { 60, 130, 246 }),
+		spun("Cylinder", { 0.2, 1.3, 1.3 }, { 0, -0.1, 0, 0, 90, 0 }, tone[2]), spun("Cylinder", { 0.28, 1.06, 1.06 }, { 0, -0.1, 0, 0, 90, 0 }, tone[1]),
+	}
+	for k = 1, n do -- um ponto para o bronze, dois para a prata, três para o ouro
+		local a = if n == 3 then (k - 1) / 3 * 2 * math.pi else 0
+		local x, y = if n == 2 then (k - 1.5) * 0.44 elseif n == 3 then -0.24 * math.sin(a) else 0, if n == 3 then 0.24 * math.cos(a) else 0
+		table.insert(out, row("Ball", { 0.3, 0.3, 0.14 }, { x, y - 0.1, 0.16 }, tone[3]))
+	end
+	return out
+end
+
+function Toys.WithMedal(shape: any, n: number, tall: number): any
+	local wide, space = 1.3, 0.3
+	local glyphs = {}
+	for i, glyph in shape.Glyphs do
+		glyphs[i] = { Rows = glyph.Rows, X = glyph.X - (wide + space) / 2 }
+	end
+	local rows = {}
+	for i, piece in Toys.Medal(n) do -- as letras têm o pé na origem: a medalha também
+		local at = table.clone(piece.At)
+		at[2] += tall / 2
+		rows[i] = { Shape = piece.Shape, Size = piece.Size, At = at, Color = piece.Color, Neon = piece.Neon }
+	end
+	table.insert(glyphs, { Rows = rows, X = (shape.Width + space) / 2 })
+	return { Glyphs = glyphs, Width = shape.Width + space + wide }
 end
 
 function Toys.Rows(thing: string): { Piece }

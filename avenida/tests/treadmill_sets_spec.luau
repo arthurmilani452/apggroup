@@ -208,12 +208,10 @@ return function(t)
 		for n, item in game.Items do
 			local x, z = Sets.Hole(item.Lane)
 			t.eq(byKey(Sets.Scene(game, {}, item.At - 0.1))["cara" .. n], nil)
-			local show = if item.Bad then C.Show[2] else C.Show[1]
-			local tall = C.Tall[item.Thing]
 			for _, part in { 0.45, 0.75 } do -- no meio do tempo dele, a cabeça está toda para fora
 				local head = byKey(Sets.Scene(game, {}, item.At + item.Stay * part, true))["cara" .. n]
 				t.check(head and near(head.At[1], x) and near(head.At[3], z), "no bueiro da regra")
-				t.check(near(head.At[2] + tall * head.Stretch[2] * head.Scale, show, 0.15), "para fora por inteiro")
+				t.check(near(head.At[2], 0, 0.05), "para fora por inteiro")
 			end
 			t.eq(byKey(Sets.Scene(game, {}, item.At + item.Stay + C.Down))["cara" .. n], nil)
 		end
@@ -228,7 +226,7 @@ return function(t)
 		local x, z = Sets.Hole(item.Lane)
 		local first, last = byKey(Sets.Scene(game, presses, at + 0.001)).chinela1, byKey(Sets.Scene(game, presses, at + C.Fly - 0.001)).chinela1
 		t.check(near(first.At[1], game.RunX - 0.4, 0.2) and math.abs(first.At[3]) < 1.2, "sai da mão dele")
-		t.check(math.abs(last.At[1] - x) < 0.8 and math.abs(last.At[3] - z) < 0.8 and near(last.At[2], C.Show[1] - 0.5, 0.2), "e chega na cara")
+		t.check(math.abs(last.At[1] - x) < 0.8 and math.abs(last.At[3] - z) < 0.8 and near(last.At[2], C.High[1] - 0.5, 0.2), "e chega na cara")
 		t.check(byKey(Sets.Scene(game, presses, at + C.Fly + 0.1)).estrela1 ~= nil, "vê estrela")
 		t.eq(byKey(Sets.Scene(game, presses, at + C.Fly + C.Stun + C.Down + 0.05)).cara1, nil)
 		t.eq(byKey(Sets.Scene(game, presses, at + 0.1)).namao, nil) -- a mão fica vazia até a próxima
@@ -344,7 +342,7 @@ return function(t)
 			for hole = 1, 6 do
 				local x, z = Sets.Hole(hole)
 				local px, py = fits("Slap", view, "o bueiro " .. hole, x, 0, z, 0.97)
-				local _, top = fits("Slap", view, "a cabeça " .. hole, x, C.Show[1] + 0.2, z)
+				local _, top = fits("Slap", view, "a cabeça " .. hole, x, C.High[1] + 0.2, z)
 				at[hole] = { X = px, Y = (py + top) / 2 }
 			end
 			for a = 1, 6 do
@@ -399,7 +397,7 @@ return function(t)
 			if kind == "Slap" then
 				for hole = 1, 6 do
 					local x, z = Sets.Hole(hole)
-					clear("a cabeça " .. hole, x, C.Show[1] - 0.6, z)
+					clear("a cabeça " .. hole, x, C.High[1] - 0.6, z)
 				end
 			elseif kind == "Safe" then
 				for a = 0, 330, 30 do

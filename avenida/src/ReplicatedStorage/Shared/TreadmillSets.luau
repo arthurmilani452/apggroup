@@ -309,17 +309,17 @@ local function slap(game: any, presses: { any }, t: number, still: boolean): { a
 		if up <= 0.02 then
 			continue
 		end
-		local tall, show, scale = K.Tall[item.Thing], if item.Bad then K.Show[2] else K.Show[1], if item.Bad then K.Scale[2] else K.Scale[1]
+		local tall = if item.Bad then K.High[2] else K.High[1] -- o busto sai do buraco: o pé dele é a beirada
 		local flat = if bump and not item.Bad then 1 - 0.42 * math.exp(-7 * bump) * math.cos(bump * 24) else 1 - 0.2 * jolt(t - item.At, 22, 6)
 		-- olha para quem corre, meio de lado; procura para um lado e para o outro; e balança depois da pancada
 		local look = if item.Bad then 16 * math.sin(t * 16) else 20 * math.sin((t - item.At) * 6 + n)
 		local tilt = if bump and not item.Bad then 22 * math.exp(-3 * bump) * math.cos(bump * 17) else 0
 		table.insert(list, {
-			Key = "cara" .. n, Thing = item.Thing, Scale = scale, Stretch = { 1 / math.sqrt(flat), flat, 1 / math.sqrt(flat) },
-			At = { x, show * up - tall * scale * flat, z, 0, -90 + side * 24 + (if still then 0 else look), if still then 0 else tilt * side },
+			Key = "cara" .. n, Thing = if item.Bad then "CaraCaramelo" else item.Thing, Stretch = { 1 / math.sqrt(flat), flat, 1 / math.sqrt(flat) },
+			At = { x, -tall * (1 - up), z, 0, -90 + side * 24 + (if still then 0 else look), if still then 0 else tilt * side },
 		} :: any)
 		if bump and not item.Bad and bump < K.Stars then
-			table.insert(list, { Key = "estrela" .. n, Thing = "Estrela", Scale = 1.15 * over(part(bump, 0, 0.12)) * (1 - part(bump, K.Stars - 0.12, 0.12)) + 0.02, At = { x + 0.9, show + 0.5, z, 0, 90, 40 * bump } } :: any)
+			table.insert(list, { Key = "estrela" .. n, Thing = "Estrela", Scale = 1.15 * over(part(bump, 0, 0.12)) * (1 - part(bump, K.Stars - 0.12, 0.12)) + 0.02, At = { x + 0.9, tall + 0.5, z, 0, 90, 40 * bump } } :: any)
 		end
 	end
 	for h = 1, K.Many do
@@ -346,7 +346,7 @@ local function slap(game: any, presses: { any }, t: number, still: boolean): { a
 		local x, z = Sets.Hole(press.V)
 		local side = math.sign(z)
 		local x0, y0, z0 = game.RunX - 0.4, TOP + K.Hand, side * 0.9
-		local x1, y1, z1 = x + 0.5, (if n then K.Show[if game.Items[n].Bad then 2 else 1] - 0.5 else 0.5), z - side * 0.2
+		local x1, y1, z1 = x + 0.5, (if n then K.High[if game.Items[n].Bad then 2 else 1] - 0.5 else 0.5), z - side * 0.2
 		local at: { number }?
 		if a < K.Fly then
 			local u = a / K.Fly
@@ -355,7 +355,7 @@ local function slap(game: any, presses: { any }, t: number, still: boolean): { a
 			local up, bump = headAt(game, presses, by, n, t)
 			if up > 0.05 and bump then
 				local dog = game.Items[n].Bad
-				at = { x + (if dog then 1.55 else 0.75), (K.Show[if dog then 2 else 1] - (if dog then 1.15 else 0.35)) * up - (1 - up) * 1.2, z, if dog then 0 else 62, if dog then 0 else 90, if dog then 8 * math.sin(t * 16) else 0 }
+				at = { x + (if dog then 1.55 else 0.75), (K.High[if dog then 2 else 1] - (if dog then 1.15 else 0.35)) * up - (1 - up) * 1.2, z, if dog then 0 else 62, if dog then 0 else 90, if dog then 8 * math.sin(t * 16) else 0 }
 			end
 		else
 			local b = a - K.Fly
@@ -540,7 +540,7 @@ local CUES: { [string]: (any, { any }) -> { any } } = {
 		for k, press in presses do
 			local n, x, z = struck[k], Sets.Hole(press.V)
 			add(list, "joga" .. k, press.T, "Throw", game.RunX, TOP + K.Hand, 0, k, math.sign(z))
-			add(list, "bate" .. k, press.T + K.Fly, if not n then "Lost" elseif game.Items[n].Bad then "Dog" else "Hit", x, if n then K.Show[1] else 0.3, z, k, math.sign(z))
+			add(list, "bate" .. k, press.T + K.Fly, if not n then "Lost" elseif game.Items[n].Bad then "Dog" else "Hit", x, if n then K.High[1] else 0.3, z, k, math.sign(z))
 		end
 		return list
 	end,

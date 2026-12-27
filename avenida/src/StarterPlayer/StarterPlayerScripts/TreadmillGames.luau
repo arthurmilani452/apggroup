@@ -7,16 +7,24 @@
 	    escorrega e o caramelo, que dormia, acorda e sai pulando. Ninguém perde nada e a corrida continua;
 	  • PEGA!: notas, coxinhas e moedas em três faixas, e o boleto para desviar: A e D ou as setas, o direcional ou a alavanca do controle, tocar (ou
 	    arrastar o dedo) para um lado. Aqui o lado não sai da esteira; puxar para trás por um instante sai;
+	  • LASER!: feixes de museu: o de baixo pula (metade de cima da tela, W, seta, espaço, alavanca), o de cima abaixa (metade de baixo, S, Ctrl);
+	  • COFRE!: o cofre sobe na frente dele e o ponteiro roda: um toque no verde abre cada trava;
+	  • CHINELADA!: os guardas põem a cabeça para fora dos bueiros do palco: tocar neles (ou apontar com a alavanca e A) joga a chinela;
+	  • PILHA!: o guindaste balança a sacola em cima do caminhãozinho: um toque solta, e a câmera sobe junto com a pilha.
+	    O cenário destes quatro é do TreadmillStage; aqui ficam o placar, a câmera e os toques dos seis;
 	  • quem está perto vê tudo na esteira do vizinho, um tiquinho atrasado (Late), com o boneco dele pulando na hora certa (atributo Act).
 	O que se escreve fica todo no placar da própria esteira, em 3D (Toys.Board): ele sobe num poste, vira de frente para quem olha, mostra
-	PULA! ou PEGA! com o 3, 2, 1, conta os acertos (3/6) e, no fim, diz PERFEITO!. Em volta do corredor não tem texto nenhum: o resto é o boneco, as
-	coisas, as faíscas e o som. Nada aqui decide prêmio: quem enche a barra é o servidor.
+	o nome do jogo com o 3, 2, 1, conta os acertos (3/6) e, no fim, diz PERFEITO! ou RECORDE!, com a medalha do lado. Em volta do corredor não tem texto
+	nenhum: o resto é o boneco, as coisas, as faíscas e o som. O som é só resposta a ele, curto e baixo: nada toca sozinho nem fica tocando. Nada aqui
+	decide prêmio: quem enche a barra é o servidor.
 	  TreadmillGames.Start(screenGui)
+	  TreadmillGames.Busy(model) -> boolean          tem um jogo nessa esteira agora (o quadro dos jogos desce)
 	  TreadmillGames.Hold(model) -> (busy, x?, z?)   para a TreadmillRun: busy = o pulo agora é do jogo, não de sair; x e z = onde segurar o corredor,
 	                                                 no frame da esteira (nil: no meio da lona)
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -29,12 +37,15 @@ local Config = require(Shared:WaitForChild("Config"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Play = require(Shared:WaitForChild("TreadmillPlay"))
+local Sets = require(Shared:WaitForChild("TreadmillSets"))
 local Toys = require(Shared:WaitForChild("TreadmillToys"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local TreadmillFX = require(script.Parent:WaitForChild("TreadmillFX"))
+local TreadmillParts = require(script.Parent:WaitForChild("TreadmillParts"))
+local TreadmillStage = require(script.Parent:WaitForChild("TreadmillStage"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local TreadmillGames = {}
@@ -44,12 +55,32 @@ for name, clip in BeltClips do -- o pulinho, o tropeço e a troca de faixa entra
 end
 
 local P, V = Config.TreadmillPlay, Config.FX.TreadmillPlay
+local CUES = Config.FX.TreadmillSets.Cues
 local BELT = Config.PlotLook.Treadmill.Belt
 local BAR = Config.FX.Treadmill.Bar
 local C = UI.Colors
 local LENS = 70 -- a lente de sempre do Roblox
-local JUMP, LANES, LENS_STEP = "AvenidaEsteiraPulo", "AvenidaEsteiraFaixa", "AvenidaEsteiraCamera"
-local WORDS = { Hop = "TREAD_PLAY_HOP", Catch = "TREAD_PLAY_CATCH" }
+local JUMP, KEYS, LENS_STEP = "AvenidaEsteiraPulo", "AvenidaEsteiraTeclas", "AvenidaEsteiraCamera"
+local WORDS = {
+	Hop = "TREAD_PLAY_HOP", Catch = "TREAD_PLAY_CATCH", Laser = "TREAD_PLAY_LASER", Safe = "TREAD_PLAY_SAFE", Slap = "TREAD_PLAY_SLAP", Stack = "TREAD_PLAY_STACK",
+}
+-- a plaquinha de como joga: { teclado e mouse, com o dedo, com o controle }; o que falta é igual ao primeiro
+local TIPS: { [string]: { string } } = {
+	Hop = { "TREAD_TIP_HOP", "TREAD_TIP_HOP_TOUCH" },
+	Catch = { "TREAD_TIP_CATCH", "TREAD_TIP_CATCH_TOUCH", "TREAD_TIP_CATCH_PAD" },
+	Laser = { "TREAD_TIP_LASER", "TREAD_TIP_LASER_TOUCH", "TREAD_TIP_LASER_PAD" },
+	Safe = { "TREAD_TIP_SAFE" }, Slap = { "TREAD_TIP_SLAP" }, Stack = { "TREAD_TIP_STACK" },
+}
+-- para onde cada tecla aponta na tela: { lado (-1 esquerda), altura (1 = em cima) }
+local WAYS: { [Enum.KeyCode]: { number } } = {
+	[Enum.KeyCode.A] = { -1, 0 }, [Enum.KeyCode.Left] = { -1, 0 }, [Enum.KeyCode.DPadLeft] = { -1, 0 },
+	[Enum.KeyCode.D] = { 1, 0 }, [Enum.KeyCode.Right] = { 1, 0 }, [Enum.KeyCode.DPadRight] = { 1, 0 },
+	[Enum.KeyCode.W] = { 0, 1 }, [Enum.KeyCode.Up] = { 0, 1 }, [Enum.KeyCode.DPadUp] = { 0, 1 },
+	[Enum.KeyCode.S] = { 0, -1 }, [Enum.KeyCode.Down] = { 0, -1 }, [Enum.KeyCode.DPadDown] = { 0, -1 },
+	[Enum.KeyCode.LeftControl] = { 0, -1 }, [Enum.KeyCode.C] = { 0, -1 }, [Enum.KeyCode.ButtonB] = { 0, -1 },
+}
+local BACK = { [Enum.KeyCode.S] = true, [Enum.KeyCode.Down] = true, [Enum.KeyCode.DPadDown] = true }
+local turnBy, fromRows, make = TreadmillParts.Turn, TreadmillParts.FromRows, TreadmillParts.Make
 
 type Piece = {
 	item: any, body: Model, lift: number, scale: number, shadow: BasePart, landed: number,
@@ -60,16 +91,20 @@ type Sign = { glyphs: any, spec: any, x: number, fit: number, born: number, till
 type Board = { plate: Model, bulbs: { BasePart }, post: BasePart, elbow: BasePart, arm: BasePart, size: number, beat: number, lit: { number }?, flash: number, tone: { number }? }
 type Show = {
 	model: Model, frame: CFrame, id: number, game: any, start: number, mine: boolean, runner: Player?, folder: Folder,
-	presses: { any }, acts: number, played: number, pieces: { [number]: Piece }, used: { [number]: boolean }, judged: number, hits: number, combo: number,
+	presses: { any }, played: number, pieces: { [number]: Piece }, used: { [number]: boolean }, judged: number, hits: number, combo: number,
 	signs: { Sign }, board: Board?, beside: number, marks: { BasePart }, count: number?, went: boolean, cheered: boolean, look: number, -- beside: o lugar do 3, 2, 1
+	best: number, stage: TreadmillStage.Stage?, act: any, -- best: o recorde de antes; stage: o cenário, nos quatro novos; act: os toques do vizinho, como vieram
 }
 -- a câmera do jogo: yaw, lift = de que lado do centro at ela fica (radianos, no frame da esteira); home = de onde a pessoa olhava; w = quanto já é nossa
-type Ride = { frame: CFrame, yaw: number, lift: number, far: number, lens: number, at: Vector3, home: { number }?, w: number, goal: number, rate: number, last: Vector3?, center: Vector3, dist: number }
+type Ride = {
+	frame: CFrame, yaw: number, lift: number, far: number, lens: number, at: Vector3, home: { number }?, w: number, goal: number, rate: number, last: Vector3?, center: Vector3, dist: number,
+	up: number, -- up: quanto o centro já subiu com a pilha
+}
 
 local player = Players.LocalPlayer
 local gui: ScreenGui? = nil
 local tip: TextLabel? = nil
-local shield: TextButton? = nil -- com o dedo, no PEGA!: segura o toque para a câmera não girar junto (a área do direcional fica livre)
+local shield: TextButton? = nil -- com o dedo, nos que têm lado: segura o toque para a câmera não girar junto (a área do direcional fica livre)
 local remote: RemoteEvent? = nil
 local shows: { [Model]: Show } = {}
 local ended: { [Model]: number } = {} -- o jogo que já acabou de desenhar: não volta enquanto o atributo não muda
@@ -79,12 +114,15 @@ local own: Show? = nil
 local pulled = 0
 local quietTill = 0
 local holding = false -- o pulo do Roblox está preso
+local backSince: number? = nil -- a tecla de voltar está apertada desde (no LASER! e na CHINELADA! ela é do jogo: só sai quem segura)
+local jumpGone: GuiObject? = nil -- o botão de pular do celular, escondido
 local askedAt = 0
 local seen: { [string]: number } = {}
 local tipTill = 0
 local ride: Ride? = nil
 local fingers: { [any]: { x: number, y: number, at: number, stick: boolean, done: boolean } } = {}
-local stick = { dir = 0, again = 0 }
+local stick = { dir = 0, again = 0, row = 0 }
+local aimed: { side: number, row: number, ring: BasePart }? = nil -- CHINELADA! no controle e nas teclas: o bueiro da vez
 local random = Random.new()
 
 local function clockNow(): number
@@ -107,10 +145,6 @@ end
 local function spring(u: number): number
 	local k = u - 1
 	return if u >= 1 then 1 else 1 + 2.7 * k * k * k + 1.7 * k * k
-end
-
-local function turnBy(rx: number, ry: number, rz: number): CFrame
-	return CFrame.Angles(0, math.rad(ry), 0) * CFrame.Angles(math.rad(rx), 0, math.rad(rz))
 end
 
 local function bodyOf(show: Show): (Model?, BasePart?, BasePart?)
@@ -204,42 +238,6 @@ end
 -- As peças: o que vem pela lona e as letras do placar
 ---------------------------------------------------------------------
 
-local function fromRows(rows: { any }): Model
-	local model = Instance.new("Model")
-	for _, row in rows do
-		local size = Vector3.new(row.Size[1], row.Size[2], row.Size[3])
-		local round = row.Shape == "Ball"
-		local even = round and size.X == size.Y and size.Y == size.Z
-		local part = FX.Block(model, size, row.Color, if even then Enum.PartType.Ball elseif row.Shape == "Cylinder" then Enum.PartType.Cylinder else nil)
-		if round and not even then -- a bola do Roblox é sempre redonda: achatada, só com a malha
-			local mesh = Instance.new("SpecialMesh")
-			mesh.MeshType = Enum.MeshType.Sphere
-			mesh.Parent = part
-		end
-		part.CFrame = CFrame.new(row.At[1], row.At[2], row.At[3]) * turnBy(row.At[4], row.At[5], row.At[6])
-	end
-	model.WorldPivot = CFrame.identity
-	return model
-end
-
--- o modelo do Blender, com o pivô na origem do desenho (as nossas peças enquanto ele não chega); o quanto sobe e a escala
-local function make(thing: string): (Model, number, number)
-	local row = Toys.Models[thing]
-	local model = if row then FX.Prop(row.Model) else nil
-	if not (row and model) then
-		return fromRows(Toys.Rows(thing)), 0, 1
-	end
-	local at = model:GetBoundingBox()
-	local pivot = model:FindFirstChild("Pivot", true)
-	if pivot and pivot:IsA("BasePart") then
-		at = pivot.CFrame
-		pivot:Destroy()
-	end
-	model.PrimaryPart = nil
-	model.WorldPivot = at
-	return model, row.Lift, model:GetScale() * row.Scale
-end
-
 local function newPiece(show: Show, item: any): Piece
 	local body, lift, scale = make(item.Thing)
 	body.Name = "Coisa" .. item.Thing
@@ -310,12 +308,20 @@ local function stepRunaways()
 	end
 end
 
--- escreve no placar, com o meio em x
-local function write(show: Show, text: string, spec: any, tone: { number }, born: number, till: number, x: number)
+-- escreve no placar, com o meio em x; medal (1 a 3) = com a medalha do lado
+local function write(show: Show, text: string, spec: any, tone: { number }, born: number, till: number, x: number, medal: number?)
 	local look = table.clone(spec)
 	look.Color = tone
 	local shape = Toys.Text(UI.upper(text), look)
+	if medal and medal > 0 then
+		shape = Toys.WithMedal(shape, medal, spec.Tall)
+	end
 	table.insert(show.signs, { glyphs = shape.Glyphs, spec = spec, x = x, fit = math.min(1, V.Board.Room / shape.Width), born = born, till = till, made = {}, sizes = {} })
+end
+
+-- até quando o que está escrito fica: o placar desce no fim do jogo
+local function lastLook(show: Show): number
+	return Play.EndsAt(show.game, show.presses) - V.Board.Rise
 end
 
 local function wipe(show: Show, t: number)
@@ -333,7 +339,7 @@ end
 -- quantos já foram: o número pula a cada acerto
 local function tally(show: Show, t: number, tone: { number }?)
 	wipe(show, t)
-	write(show, show.hits .. "/" .. show.game.Good, V.Score, V.Score.Color, t, show.game.Length - V.Board.Rise, 0)
+	write(show, show.hits .. "/" .. show.game.Good, V.Score, V.Score.Color, t, lastLook(show), 0)
 	if tone then
 		blink(show, t, tone)
 	end
@@ -378,13 +384,18 @@ local function drawBoard(show: Show, t: number, camera: Camera): (CFrame, number
 	local B, still = V.Board, UI.lessMotion()
 	local board = show.board :: Board
 	local eye, aspect = camera.CFrame, camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
-	local spot, side = Play.Spot(show.game.Kind, aspect).Board, -B.Post[1] * show.look -- o poste fica do lado de lá da câmera
-	local foot, bend = show.frame * Vector3.new(spot[3], BELT.Top - 0.2, side), show.frame * Vector3.new(spot[3], BELT.Top + spot[2] - 0.6, side)
-	local top = show.frame * Vector3.new(spot[1], BELT.Top + spot[2], 0)
-	local out = math.min(spring(math.clamp((t + P.Lead) / B.Rise, 0, 1)), smooth(math.clamp((show.game.Length - t) / B.Rise, 0, 1)))
-	local s = if still then 1 else math.max(out, 0.04)
-	local elbow = foot:Lerp(bend, s)
-	local here = elbow + (top - bend) * s
+	local spot = Sets.Board(show.game, show.presses, t, aspect)
+	local stem = spot.StemX
+	local out = math.min(spring(math.clamp((t + P.Lead) / B.Rise, 0, 1)), smooth(math.clamp((Play.EndsAt(show.game, show.presses) - t) / B.Rise, 0, 1)))
+	local s = if still or not stem then 1 else math.max(out, 0.04)
+	local here = show.frame * Vector3.new(spot.X, spot.Y, spot.Z)
+	local foot, elbow = here, here
+	if stem then -- no poste; sem ele, pendurado no guindaste
+		local side = spot.StemZ or -B.Post[1] * show.look -- o poste fica do lado de lá da câmera
+		foot = show.frame * Vector3.new(stem, if spot.StemZ then 0 else BELT.Top - 0.2, side)
+		elbow = foot:Lerp(show.frame * Vector3.new(stem, spot.Y - 0.6, side), s)
+		here = elbow + (here - show.frame * Vector3.new(stem, spot.Y - 0.6, side)) * s
+	end
 	local k = math.max(1, math.floor(Play.Fit(B.W, (here - eye.Position):Dot(eye.LookVector), camera.FieldOfView, aspect) * s * 50 + 0.5)) / 50
 	local face = CFrame.lookAt(here, eye.Position, eye.UpVector) * CFrame.Angles(0, math.pi, 0)
 	if math.abs(board.size - k) > 0.01 then
@@ -392,9 +403,13 @@ local function drawBoard(show: Show, t: number, camera: Camera): (CFrame, number
 		board.plate:ScaleTo(k)
 	end
 	board.plate:PivotTo(face)
-	pipe(board.post, foot, elbow, show.frame.XVector)
-	pipe(board.arm, elbow, (face * CFrame.new(0, 0, -0.45 * k)).Position, Vector3.yAxis)
-	board.elbow.CFrame = CFrame.new(elbow)
+	if stem then
+		pipe(board.post, foot, elbow, show.frame.XVector)
+		pipe(board.arm, elbow, (face * CFrame.new(0, 0, -0.45 * k)).Position, Vector3.yAxis)
+		board.elbow.CFrame = CFrame.new(elbow)
+	elseif board.post.Parent then
+		board.post.Parent, board.arm.Parent, board.elbow.Parent = nil, nil, nil
+	end
 	-- as lâmpadas correm em volta e piscam a cada acerto (ou tropeço); no PERFEITO!, em verde
 	local lit = if t < board.flash + B.Flash then board.tone elseif show.cheered and show.hits >= show.game.Good then B.Good else nil
 	local beat = if still then 0 else math.floor(t * B.Pace) % 2
@@ -516,23 +531,29 @@ local function stumble(show: Show, n: number, item: any)
 		FX.Puff(up(head.Position), V.Spark, 0.7)
 	end
 	if thing == "Caramelo" then
-		sound(show, "Boing", 0.5, 1.35)
+		sound(show, "Boing", 0.2, 1.35)
 		runAway(show, n, -0.7)
 	elseif thing == "Banana" then
-		sound(show, "Slip", 0.7)
+		sound(show, "Slip", 0.3)
 		toss(show, n, Vector3.new(-4, 30, 5 * show.look), 9)
 	elseif thing == "Chinelo" then
-		sound(show, "Hit_Chinelo", 0.7)
+		sound(show, "Hit_Chinelo", 0.32)
 		toss(show, n, Vector3.new(9, 28, 6 * show.look), 14)
+	elseif thing == "Pneu" then -- borracha: quica nele e sai rolando pelo ar
+		sound(show, "Boing", 0.22, 0.8)
+		toss(show, n, Vector3.new(3, 34, 7 * show.look), 7)
+	elseif thing == "Siri" then -- beliscou e foi embora de costas
+		sound(show, "RivalUi", 0.22, 1.1)
+		toss(show, n, Vector3.new(6, 24, 8 * show.look), 10)
 	elseif piece then -- o cone vira chapéu e o boleto monta nas costas
-		sound(show, if thing == "Cone" then "Hit_TacoMadeira" else "Hit_Chinelo", 0.5, 1.2)
+		sound(show, if thing == "Cone" then "Hit_TacoMadeira" else "Hit_Chinelo", 0.28, 1.2)
 		piece.worn = clockNow()
 	end
 end
 
 local function react(show: Show, n: number, item: any, result: string, t: number)
+	show.hits = Sets.Score(show.game, show.presses, t)
 	if result == "Hit" then
-		show.hits += 1
 		show.combo += 1
 		local pitch = 1 + math.min(show.combo, 12) * 0.05
 		local piece = show.pieces[n]
@@ -543,9 +564,9 @@ local function react(show: Show, n: number, item: any, result: string, t: number
 			if item.Thing ~= "Moeda" or show.combo % P.Catch.Line == 1 then
 				clip(show, "BeltGrab")
 			end
-			sound(show, if item.Thing == "Nota" then "Notas" else "Grab_Comum", 0.45, pitch)
+			sound(show, if item.Thing == "Nota" then "Notas" else "Grab_Comum", 0.24, pitch)
 		else
-			sound(show, "Grab_Comum", 0.5, pitch)
+			sound(show, "Grab_Comum", 0.26, pitch)
 			FX.Puff(up((show.frame * CFrame.new(show.game.RunX, BELT.Top + 0.4, 0)).Position), V.Spark)
 		end
 		tally(show, t, V.Board.Good)
@@ -553,21 +574,28 @@ local function react(show: Show, n: number, item: any, result: string, t: number
 		show.combo = 0
 		if show.game.Kind == "Hop" or item.Bad then
 			stumble(show, n, item)
-			blink(show, t, V.Board.Bad)
+			tally(show, t, V.Board.Bad)
 		end
 	end
 end
 
 local function cheer(show: Show, t: number)
 	show.cheered = true
-	if show.hits < show.game.Good then
-		tally(show, t) -- a conta final, mais um pulinho
+	local medal = Play.Medal(show.game.Kind, show.hits)
+	local perfect, record = show.hits >= show.game.Good, show.hits > show.best and (show.best > 0 or medal > 0)
+	wipe(show, t)
+	if not perfect then -- a conta final (ou o recorde), com a medalha que deu
+		local text = if record then Locale.T("TREAD_PLAY_RECORD") else show.hits .. "/" .. show.game.Good
+		write(show, text, if record then V.Word else V.Score, if record then V.Word.Color else V.Score.Color, t, lastLook(show), 0, medal)
+		if medal > 0 then
+			clip(show, "BeltYes")
+			sound(show, "Grab_Raro", 0.28)
+		end
 		return
 	end
-	wipe(show, t)
-	write(show, Locale.T("TREAD_PLAY_PERFECT"), V.Word, V.Word.Color, t, show.game.Length - V.Board.Rise, 0)
+	write(show, Locale.T("TREAD_PLAY_PERFECT"), V.Word, V.Word.Color, t, lastLook(show), 0, medal)
 	clip(show, "Escaped")
-	sound(show, "Grab_Lendario", 0.7)
+	sound(show, "Grab_Lendario", 0.36)
 	for _, side in { -1, 1 } do
 		FX.Puff(show.frame * CFrame.new(show.game.RunX, BELT.Top + 0.6, side * 2) * CFrame.Angles(math.pi / 2, 0, 0), V.Spark, 1.6)
 	end
@@ -643,19 +671,20 @@ local function press(show: Show, value: number): boolean
 	return true
 end
 
+-- quanto tempo depois da última coisa vem a festa: no COFRE! a porta tem de abrir antes, e na PILHA! a sacola tem de cair
+local PARTY = { Hop = 0.3, Catch = 0.35, Laser = 0.3, Safe = Config.FX.TreadmillSets.Safe.OpenAt + 0.25, Slap = 0.35, Stack = Config.FX.TreadmillSets.Stack.Fall + 0.35 }
+
 local function draw(show: Show, camera: Camera)
 	local t = clockNow() - show.start - (if show.mine then 0 else V.Late)
-	local kind = show.game.Kind
-	-- os toques: o pulinho ou a troca de faixa do boneco
+	local kind, game_, stage = show.game.Kind, show.game, show.stage
+	-- os toques do PULA! e do PEGA!: o pulinho ou a troca de faixa do boneco (os dos outros são do TreadmillStage). Sem som: ele é do acerto
 	while show.played < #show.presses and show.presses[show.played + 1].T <= t do
 		show.played += 1
 		local before = if show.played > 1 then show.presses[show.played - 1].V else 0
 		if kind == "Hop" then
 			clip(show, "BeltHop")
-			sound(show, "Boing", 0.35, 1.15)
-		else
+		elseif kind == "Catch" then
 			clip(show, if show.presses[show.played].V > before then "BeltLeft" else "BeltRight") -- a faixa 1 é a esquerda dele
-			sound(show, "UiTab", 0.8, 1.2)
 		end
 	end
 	-- 3, 2, 1
@@ -664,10 +693,8 @@ local function draw(show: Show, camera: Camera)
 		show.count = count
 		if count then
 			write(show, tostring(count), V.Digit, V.Digit.Colors[count], t, (4 - count) * P.Beat - 0.02, show.beside)
-			sound(show, "UiTab", 1, 1 + 0.12 * (3 - count))
 		elseif t >= P.Beat * 3 and not show.went then
 			show.went = true
-			sound(show, "UiEquip", 1)
 			tally(show, t)
 		end
 	end
@@ -677,24 +704,38 @@ local function draw(show: Show, camera: Camera)
 			table.remove(show.signs, i)
 		end
 	end
-	drawMarks(show, t)
-	for n, item in show.game.Items do
-		local way = Play.Way(t, item, show.game.RunX)
-		if way.S > 0 and not show.used[n] then
-			local piece = show.pieces[n]
-			if not piece then
-				piece = newPiece(show, item)
-				show.pieces[n] = piece
+	if stage then -- os quatro novos: o cenário anda, e o que aconteceu mexe no placar
+		for _, cue in stage.Step(show.presses, t, UI.lessMotion()) do
+			local what = CUES[kind][cue.What]
+			if what.Tally then
+				show.hits = Sets.Score(game_, show.presses, t)
+				tally(show, t, V.Board[what.Flash])
 			end
-			drawPiece(show, n, piece, way, t)
+		end
+	else
+		drawMarks(show, t)
+		for n, item in game_.Items do
+			local way = Play.Way(t, item, game_.RunX)
+			if way.S > 0 and not show.used[n] then
+				local piece = show.pieces[n]
+				if not piece then
+					piece = newPiece(show, item)
+					show.pieces[n] = piece
+				end
+				drawPiece(show, n, piece, way, t)
+			end
+		end
+		while show.judged < #game_.Items and t >= Play.JudgeAt(game_, game_.Items[show.judged + 1]) do
+			show.judged += 1
+			local item = game_.Items[show.judged]
+			react(show, show.judged, item, Play.Judge(game_, item, show.presses), t)
 		end
 	end
-	local items = show.game.Items
-	while show.judged < #items and t >= Play.JudgeAt(show.game, items[show.judged + 1]) do
-		show.judged += 1
-		react(show, show.judged, items[show.judged], Play.Judge(show.game, items[show.judged], show.presses), t)
+	if show.mine and ride and ride.goal == 1 then -- a câmera sobe com a pilha
+		ride.up = Sets.Lift(game_, show.presses, t)
 	end
-	if show.judged == #items and not show.cheered and t >= show.game.Last + 0.35 then
+	if not show.cheered and #show.presses > 0 and t >= Play.OverAt(game_, show.presses) + PARTY[kind] then
+		show.hits = Sets.Score(game_, show.presses, t)
 		cheer(show, t)
 	end
 end
@@ -729,7 +770,7 @@ local function steer(dt: number)
 	yaw += ((r.yaw - yaw + math.pi) % (2 * math.pi) - math.pi) * u
 	lift += (r.lift - lift) * u
 	local far = (camera.CFrame.Position - focus).Magnitude
-	r.center, r.dist = focus:Lerp(r.at, u), far + (r.far - far) * u
+	r.center, r.dist = focus:Lerp(r.at + Vector3.new(0, r.up, 0), u), far + (r.far - far) * u
 	local back = r.frame:VectorToWorldSpace(Vector3.new(math.cos(lift) * math.cos(yaw), math.sin(lift), math.cos(lift) * math.sin(yaw)))
 	camera.CFrame = CFrame.lookAt(r.center + back * r.dist, r.center)
 	camera.FieldOfView = LENS + (r.lens - LENS) * u
@@ -743,16 +784,20 @@ end
 -- quanto a câmera pode se afastar do centro da tela, até a distância que ela quer
 local function room(show: Show, view: any): number
 	local rp, ry, skin = math.rad(-view.Pitch), math.rad(view.Yaw), V.Camera.Skin
-	local from = (show.frame * CFrame.new(view.X, BELT.Top + view.Y, 0)).Position
+	local from = (show.frame * CFrame.new(view.X, BELT.Top + view.Y, view.Z)).Position
 	local back = show.frame:VectorToWorldSpace(Vector3.new(math.cos(rp) * math.cos(ry), math.sin(rp), math.cos(rp) * math.sin(ry)))
 	local hit = firm(show, from, back * (view.Far + skin))
 	return if hit then math.min(view.Far, (hit - from).Magnitude - skin) else view.Far
 end
 
 local function aim(show: Show)
-	local camera = workspace.CurrentCamera
-	if not camera or UI.lessMotion() or camera.CameraType ~= Enum.CameraType.Custom or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+	local camera, still = workspace.CurrentCamera, UI.lessMotion()
+	if not camera or (still and not show.stage) or camera.CameraType ~= Enum.CameraType.Custom or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
 		return -- com a trava de mira o boneco vira junto com a câmera: nela ninguém mexe
+	end
+	local fixed = Play.Spot(show.game.Kind, 2).Fixed == true
+	if fixed then -- o caminhão da PILHA! só tem um lado
+		show.look = 1
 	end
 	local eye, screen = camera.ViewportSize, Hud.Screen(Vector2.new(BAR.W, BAR.H))
 	local pile = HudLayout.Of(screen)
@@ -763,7 +808,7 @@ local function aim(show: Show)
 		return seat, if seat then room(show, seat) else 0
 	end
 	local view, free = from(show.look)
-	if view and view.Yaw ~= 0 and free < view.Far then -- tem muro desse lado
+	if view and view.Yaw ~= 0 and not fixed and free < view.Far then -- tem muro desse lado
 		local twin, more = from(-show.look)
 		if more > free then
 			view, free, show.look = twin, more, -show.look
@@ -777,8 +822,9 @@ local function aim(show: Show)
 	local yaw, lift = sideOf(show.frame, camera.CFrame.LookVector)
 	local wide = math.abs((math.rad(view.Yaw) - yaw + math.pi) % (2 * math.pi) - math.pi)
 	ride = {
-		frame = show.frame, yaw = math.rad(view.Yaw), lift = math.rad(-view.Pitch), far = view.Far, lens = view.Fov, at = (show.frame * CFrame.new(view.X, BELT.Top + view.Y, 0)).Position,
-		home = if old then old.home else { yaw, lift }, w = if old then old.w else 0, goal = 1, rate = 1 / (V.Camera.Turn * (0.6 + wide / 2.6)), last = nil, center = Vector3.zero, dist = 0,
+		frame = show.frame, yaw = math.rad(view.Yaw), lift = math.rad(-view.Pitch), far = view.Far, lens = view.Fov, at = (show.frame * CFrame.new(view.X, BELT.Top + view.Y, view.Z)).Position,
+		home = if old then old.home else { yaw, lift }, w = if old then old.w else 0, goal = 1, last = nil, center = Vector3.zero, dist = 0, up = 0,
+		rate = if still then 1e3 else 1 / (V.Camera.Turn * (0.6 + wide / 2.6)), -- com "menos movimento", os que precisam da câmera cortam em vez de virar
 	}
 	if not old then
 		RunService:BindToRenderStep(LENS_STEP, Enum.RenderPriority.Camera.Value + 1, steer)
@@ -796,7 +842,7 @@ local function letGo()
 	local r, camera = ride, workspace.CurrentCamera
 	if r and camera and r.home and r.last then
 		r.yaw, r.lift = sideOf(r.frame, r.last)
-		r.at, r.far, r.lens = r.center, r.dist, camera.FieldOfView
+		r.at, r.far, r.lens, r.up = r.center, r.dist, camera.FieldOfView, 0
 		r.home, r.w, r.goal, r.rate = nil, 1, 0, 1 / V.Camera.Let
 	end
 end
@@ -816,12 +862,44 @@ local function shiftOnScreen(show: Show, side: number)
 	shift(show, if right > 0 then side else -side)
 end
 
+-- CHINELADA! no controle e nas teclas: o anel de ouro diz para qual bueiro a chinela vai
+local function point(show: Show, side: number, row: number)
+	local hole = Sets.Toward(row, side)
+	local at = aimed
+	if not at then
+		at = { side = side, row = row, ring = FX.Block(show.folder, Vector3.new(0.08, 3.5, 3.5), V.Aim, Enum.PartType.Cylinder) }
+		at.ring.Name, at.ring.Material = "Mira", Enum.Material.Neon
+		aimed = at
+	end
+	local x, z = Sets.Hole(hole)
+	at.side, at.row = side, row
+	at.ring.CFrame = show.frame * CFrame.new(x, 0.05, z) * CFrame.Angles(0, 0, math.pi / 2)
+end
+
+local function unpoint()
+	if aimed then
+		aimed.ring:Destroy()
+		aimed = nil
+	end
+end
+
+-- o botão de pular (a barra de espaço, o A, o do celular): no que tem um toque só, é ele; no LASER!, pula; na CHINELADA!, joga onde está o anel
 local function hop()
 	local now = os.clock()
-	local fresh = now - askedAt > 0.1 -- segurar conta uma vez só
+	local fresh, show = now - askedAt > 0.1, own -- segurar conta uma vez só
 	askedAt = now
-	if fresh and own and own.game.Kind == "Hop" then
-		press(own, 0)
+	if not (fresh and show) then
+		return
+	elseif show.game.Kind == "Laser" then
+		press(show, 1)
+	elseif show.game.Kind == "Slap" then
+		if aimed then
+			press(show, Sets.Toward(aimed.row, aimed.side))
+		else
+			point(show, 1, 0)
+		end
+	elseif show.game.Kind ~= "Catch" then
+		press(show, 0)
 	end
 end
 
@@ -860,10 +938,58 @@ local function halfOf(x: number): number
 	return if x < (if camera then camera.ViewportSize.X else 0) / 2 then -1 else 1
 end
 
+-- LASER!: a metade de cima da tela pula (1), a de baixo abaixa (-1). O toque vem sem a faixa de cima do Roblox
+local function levelOf(y: number): number
+	local camera = workspace.CurrentCamera
+	local inset = GuiService:GetGuiInset()
+	return if y + inset.Y < (if camera then camera.ViewportSize.Y else 0) / 2 then 1 else -1
+end
+
+-- CHINELADA!: o bueiro mais perto do dedo, contando do buraco ao alto da cabeça (nil = longe de todos)
+local function holeAt(show: Show, x: number, y: number): number?
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return nil
+	end
+	local spots, finger = {}, Vector2.new(x, y)
+	for h = 1, P.Slap.Holes do
+		local hx, hz = Sets.Hole(h)
+		local low, high = camera:WorldToScreenPoint(show.frame * Vector3.new(hx, 0, hz)), camera:WorldToScreenPoint(show.frame * Vector3.new(hx, V.Head, hz))
+		local a, way = Vector2.new(low.X, low.Y), Vector2.new(high.X - low.X, high.Y - low.Y)
+		local at = a + way * math.clamp((finger - a):Dot(way) / math.max(1, way:Dot(way)), 0, 1)
+		spots[h] = if low.Z > 0 then { X = at.X, Y = at.Y } else { X = -1e4, Y = -1e4 }
+	end
+	return Sets.Aim(x, y, spots, math.max(V.Tap.Reach, camera.ViewportSize.Y * 0.16))
+end
+
+-- um toque (ou clique) num lugar da tela: o que ele é em cada jogo. O PEGA! com o dedo espera para saber se é arrasto
+local function touched(show: Show, x: number, y: number, finger: boolean)
+	local kind = show.game.Kind
+	if kind == "Laser" then
+		press(show, levelOf(y))
+	elseif kind == "Slap" then
+		local hole = holeAt(show, x, y)
+		unpoint()
+		if hole then
+			press(show, hole)
+		end
+	elseif kind == "Catch" then
+		if not finger then
+			shiftOnScreen(show, halfOf(x))
+		end
+	else
+		press(show, 0)
+	end
+end
+
+local function free(kind: string): boolean -- nestes a câmera continua dela: arrastar gira
+	return kind ~= "Catch" and kind ~= "Laser" and kind ~= "Slap"
+end
+
 local function began(input: InputObject, processed: boolean)
 	local show = own
 	local touch = input.UserInputType == Enum.UserInputType.Touch
-	if show and show.game.Kind == "Hop" and (input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.Right) then
+	if show and free(show.game.Kind) and (input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.Right) then
 		letGo() -- as setas giram a câmera do Roblox
 	end
 	if not show or not (touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
@@ -874,11 +1000,7 @@ local function began(input: InputObject, processed: boolean)
 	if button or (processed and not thumb and not mine) then
 		return
 	end
-	if show.game.Kind == "Hop" then
-		press(show, 0)
-	elseif not touch then
-		shiftOnScreen(show, halfOf(x))
-	end
+	touched(show, x, y, touch)
 	if touch then
 		fingers[input] = { x = x, y = y, at = os.clock(), stick = thumb and not mine, done = false }
 	end
@@ -890,12 +1012,12 @@ local function moved(input: InputObject)
 		return
 	elseif finger and not finger.done and not finger.stick then
 		local dx, dy = input.Position.X - finger.x, input.Position.Y - finger.y
-		if show.game.Kind == "Hop" then
+		if free(show.game.Kind) then
 			if math.sqrt(dx * dx + dy * dy) > V.Tap.Swipe * 1.5 then -- arrastou: está girando a câmera
 				finger.done = true
 				letGo()
 			end
-		elseif math.abs(dx) > V.Tap.Swipe and math.abs(dx) > math.abs(dy) then
+		elseif show.game.Kind == "Catch" and math.abs(dx) > V.Tap.Swipe and math.abs(dx) > math.abs(dy) then
 			finger.done = true
 			shiftOnScreen(show, math.sign(dx))
 		end
@@ -918,19 +1040,42 @@ local function lifted(input: InputObject)
 	end
 end
 
--- a cada quadro: o dedo parado vira toque, a alavanca vira faixa, e puxar para trás sai
+-- a cada quadro: o dedo parado vira toque, a alavanca vira o que o jogo pede, e puxar para trás sai
 local function watchInput(show: Show, dt: number)
+	local kind = show.game.Kind
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local move = if humanoid then humanoid.MoveDirection else Vector3.zero
-	local camera = workspace.CurrentCamera
-	local ahead = if camera then camera.CFrame.LookVector * Vector3.new(1, 0, 1) else -show.frame.RightVector
-	-- para trás é a tecla S, o direcional para baixo: na direção de quem olha
-	pulled = if ahead.Magnitude > 0.05 and -move:Dot(ahead.Unit) > V.Stick.On and math.abs(move:Dot(ahead.Unit:Cross(Vector3.yAxis))) < 0.6 then pulled + dt else 0
-	if show.game.Kind ~= "Catch" then
+	local camera, now = workspace.CurrentCamera, os.clock()
+	local flat = if camera then camera.CFrame.LookVector * Vector3.new(1, 0, 1) else -show.frame.RightVector
+	local ahead = if flat.Magnitude > 0.05 then flat.Unit else -show.frame.RightVector
+	local fore, right = move:Dot(ahead), move:Dot(ahead:Cross(Vector3.yAxis))
+	local pad = string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
+	-- para trás é a tecla S, o direcional para baixo: na direção de quem olha. Onde "para baixo" é do jogo, sai quem segura mais
+	local long = kind == "Laser" or kind == "Slap"
+	pulled = if -fore > V.Stick.On and math.abs(right) < 0.6 then pulled + dt / (if long then V.Stick.Long else V.Stick.Back) else 0
+	if backSince and now - backSince >= V.Stick.Long then
+		pulled = 1
+	end
+	if long then
+		if not pad then
+			return -- com o dedo e com o teclado, quem manda é o toque e a tecla
+		elseif kind == "Laser" then
+			local row = if math.abs(fore) >= V.Stick.On then math.sign(fore) elseif math.abs(fore) < V.Stick.Off then 0 else stick.row
+			if row ~= stick.row then
+				stick.row = row
+				if row ~= 0 then
+					press(show, row)
+				end
+			end
+		elseif move.Magnitude >= V.Stick.On then
+			local old = aimed
+			point(show, if math.abs(right) > 0.25 then -math.sign(right) elseif old then old.side else 1, if fore > 0.42 then -1 elseif fore < -0.42 then 1 else 0)
+		end
+		return
+	elseif kind ~= "Catch" then
 		return
 	end
-	local now = os.clock()
 	for _, finger in fingers do
 		if not finger.done and not finger.stick and now - finger.at >= V.Tap.Hold then
 			finger.done = true
@@ -952,12 +1097,39 @@ local function watchInput(show: Show, dt: number)
 	end
 end
 
+-- as teclas que durante o jogo são dele
+local function keysOf(kind: string): { Enum.KeyCode }
+	local list = {}
+	for key, way in WAYS do
+		local only = key == Enum.KeyCode.LeftControl or key == Enum.KeyCode.C or key == Enum.KeyCode.ButtonB -- só abaixam
+		if (kind == "Catch" and way[1] ~= 0) or (kind == "Laser" and way[2] ~= 0) or (kind == "Slap" and not only) then
+			table.insert(list, key)
+		end
+	end
+	return list
+end
+
 local function onKey(_, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+	local key = input.KeyCode
 	if state ~= Enum.UserInputState.Begin then
+		if BACK[key] then
+			backSince = nil
+		end
 		return Enum.ContextActionResult.Pass -- soltou: o andar do Roblox precisa saber (a tecla podia estar apertada desde antes)
-	elseif own then
-		local key = input.KeyCode
-		shiftOnScreen(own, if key == Enum.KeyCode.A or key == Enum.KeyCode.Left or key == Enum.KeyCode.DPadLeft then -1 else 1)
+	end
+	local show, way = own, WAYS[key]
+	if show and way then
+		if BACK[key] then
+			backSince = os.clock()
+		end
+		if show.game.Kind == "Catch" then
+			shiftOnScreen(show, way[1])
+		elseif show.game.Kind == "Laser" then
+			press(show, way[2])
+		elseif show.game.Kind == "Slap" then
+			local old = aimed
+			point(show, if way[1] ~= 0 then -way[1] elseif old then old.side else 1, if way[1] ~= 0 then (if old then old.row else 0) else math.clamp((if old then old.row else 0) - way[2], -1, 1))
+		end
 	end
 	return Enum.ContextActionResult.Sink
 end
@@ -979,12 +1151,8 @@ local function explain(kind: string)
 	if not label or seen[kind] > V.Tips then
 		return
 	end
-	local last = UserInputService:GetLastInputType()
-	local key = if kind == "Hop"
-		then (if last == Enum.UserInputType.Touch then "TREAD_TIP_HOP_TOUCH" else "TREAD_TIP_HOP")
-		elseif last == Enum.UserInputType.Touch then "TREAD_TIP_CATCH_TOUCH"
-		elseif string.find(last.Name, "Gamepad") then "TREAD_TIP_CATCH_PAD"
-		else "TREAD_TIP_CATCH"
+	local last, tips = UserInputService:GetLastInputType(), TIPS[kind]
+	local key = (if last == Enum.UserInputType.Touch then tips[2] elseif string.find(last.Name, "Gamepad") then tips[3] else nil) or tips[1]
 	label.Text = Locale.T(key)
 	label.Visible = true
 	tipTill = os.clock() + V.TipTime
@@ -994,32 +1162,52 @@ local function explain(kind: string)
 	end
 end
 
+-- no celular, o botão de pular do Roblox mora em cima de onde se toca no LASER! e na CHINELADA!: sai durante o jogo
+local function hideJump()
+	local list = player:FindFirstChildOfClass("PlayerGui")
+	local touch = list and list:FindFirstChild("TouchGui")
+	local button = touch and touch:FindFirstChild("JumpButton", true)
+	if button and button:IsA("GuiObject") and button.Visible then
+		button.Visible = false
+		jumpGone = button
+	end
+end
+
 local function takeOver(show: Show)
-	own, pulled = show, 0
+	local kind = show.game.Kind
+	own, pulled, backSince = show, 0, nil
 	table.clear(fingers)
-	stick.dir = 0
+	stick.dir, stick.row = 0, 0
 	if not holding then
 		holding = true
 		RunService:BindToRenderStep(JUMP, Enum.RenderPriority.Input.Value + 1, holdJump)
 	end
-	if show.game.Kind == "Catch" then
-		ContextActionService:BindActionAtPriority(LANES, onKey, false, Enum.ContextActionPriority.High.Value + 10,
-			Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
+	if not free(kind) then
+		ContextActionService:BindActionAtPriority(KEYS, onKey, false, Enum.ContextActionPriority.High.Value + 10, table.unpack(keysOf(kind)))
 		if shield then
 			shield.Visible = UserInputService.TouchEnabled
 		end
+		if kind ~= "Catch" then
+			hideJump()
+		end
 	end
 	aim(show)
-	explain(show.game.Kind)
+	explain(kind)
 end
 
 local function giveBack()
 	own = nil
 	quietTill = os.clock() + V.After
-	ContextActionService:UnbindAction(LANES)
+	backSince = nil
+	ContextActionService:UnbindAction(KEYS)
 	table.clear(fingers)
+	unpoint()
 	if shield then
 		shield.Visible = false
+	end
+	if jumpGone then
+		jumpGone.Visible = true
+		jumpGone = nil
 	end
 	if tip then
 		tip.Visible = false
@@ -1030,6 +1218,9 @@ end
 local function close(show: Show)
 	shows[show.model] = nil
 	ended[show.model] = show.id
+	if show.stage then
+		show.stage.Drop()
+	end
 	show.folder:Destroy()
 	if own == show then
 		giveBack()
@@ -1043,13 +1234,24 @@ local function open(model: Model, belt: BasePart, call: any, runner: Player?)
 	local frame = TreadmillFX.FrameOf(belt)
 	local camera = workspace.CurrentCamera
 	local mine = runner == player
+	local game_ = Play.Make(call.Kind, call.Seed)
 	local show: Show = {
-		model = model, frame = frame, id = call.Id, game = Play.Make(call.Kind, call.Seed), start = call.Start, mine = mine, runner = runner, folder = folder,
-		presses = {}, acts = 0, played = 0, pieces = {}, used = {}, judged = 0, hits = 0, combo = 0, signs = {}, board = nil, beside = 0, marks = {}, count = nil, went = false, cheered = false,
+		model = model, frame = frame, id = call.Id, game = game_, start = call.Start, mine = mine, runner = runner, folder = folder,
+		presses = {}, played = 0, pieces = {}, used = {}, judged = 0, hits = 0, combo = 0, signs = {}, board = nil, beside = 0, marks = {}, count = nil, went = false, cheered = false,
 		look = if camera and frame:PointToObjectSpace(camera.CFrame.Position).Z < 0 then -1 else 1,
+		best = Play.DecodeToys(model:GetAttribute("Toys")).Best[call.Kind] or 0, stage = nil, act = nil,
 	}
 	shows[model] = show
-	buildMarks(show)
+	if call.Kind == "Hop" or call.Kind == "Catch" then
+		buildMarks(show)
+	else
+		show.stage = TreadmillStage.New({
+			Frame = frame, Folder = folder, Game = game_, Mine = mine,
+			Body = function(): Model?
+				return (bodyOf(show))
+			end,
+		})
+	end
 	buildBoard(show)
 	local word = Locale.T(WORDS[call.Kind])
 	local at, beside = Toys.Beside(Toys.Text(UI.upper(word), V.Word).Width, Toys.Text("3", V.Digit).Width, V.Digit.Space)
@@ -1057,16 +1259,26 @@ local function open(model: Model, belt: BasePart, call: any, runner: Player?)
 	write(show, word, V.Word, V.Word.Color, V.Board.Rise * 0.6 - P.Lead, P.Beat * 3, at)
 	if mine then
 		takeOver(show)
+	else -- quem chega no meio do jogo do vizinho vê dali para a frente: o que já passou não acontece de novo
+		show.presses = Play.DecodePresses(model:GetAttribute("Act"))
+		local t = clockNow() - show.start - V.Late
+		while show.played < #show.presses and show.presses[show.played + 1].T < t - 0.2 do
+			show.played += 1
+		end
+		while not show.stage and show.judged < #game_.Items and Play.JudgeAt(game_, game_.Items[show.judged + 1]) < t - 0.2 do
+			show.judged += 1
+			show.used[show.judged] = true
+		end
+		show.hits = Sets.Score(game_, show.presses, t)
 	end
 end
 
--- o toque que o servidor aceitou, na esteira dos outros
+-- os toques que o servidor aceitou, na esteira dos outros
 local function follow(show: Show)
 	local act = show.model:GetAttribute("Act")
-	local n, value, at = string.match(if type(act) == "string" then act else "", "^(%d+);(%-?%d+);(%d+%.?%d*)$")
-	if n and tonumber(n) :: number > show.acts then
-		show.acts = tonumber(n) :: number
-		Play.Accept(show.game, show.presses, (tonumber(at) :: number) - show.start, tonumber(value))
+	if act ~= show.act then
+		show.act = act
+		show.presses = Play.DecodePresses(act)
 	end
 end
 
@@ -1096,10 +1308,10 @@ local function scan()
 		end
 		alive[model] = true
 		if show then
-			if clockNow() - show.start - V.Late > show.game.Length then
+			if clockNow() - show.start - V.Late > Play.EndsAt(show.game, show.presses) then
 				close(show)
 			end
-		elseif ended[model] ~= call.Id and clockNow() - call.Start < P.Beat * 3 then -- chegou no meio de um: espera o próximo
+		elseif ended[model] ~= call.Id and (runner ~= player or clockNow() - call.Start < P.Beat * 3) then
 			open(model, belt, call, runner)
 		end
 	end
@@ -1108,6 +1320,10 @@ local function scan()
 			close(show)
 		end
 	end
+end
+
+function TreadmillGames.Busy(model: Model): boolean
+	return shows[model] ~= nil
 end
 
 function TreadmillGames.Hold(model: Model?): (boolean, number?, number?)
@@ -1127,7 +1343,7 @@ local function step(dt: number)
 	for _, show in table.clone(shows) do
 		if show.mine then
 			watchInput(show, dt)
-			if pulled >= V.Stick.Back then -- puxou para trás um instante: saiu do jogo, e a lona solta
+			if pulled >= 1 then -- puxou para trás um instante: saiu do jogo, e a lona solta
 				close(show)
 				continue
 			end

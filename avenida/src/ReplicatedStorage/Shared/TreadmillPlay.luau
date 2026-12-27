@@ -32,7 +32,7 @@
 	  Play.Perfect(game, tally): boolean      o PERFEITO!
 	  Play.Score(game, tally): number         o que vale para o recorde: os acertos menos o que não podia
 	  Play.OverAt(game, presses): number      quando a última coisa foi julgada (no COFRE! e na PILHA!, também quando o tempo acaba)
-	  Play.EndsAt(game, presses): number      quando o jogo sai, com a festa (acabou antes, sai antes)
+	  Play.EndsAt(game, presses): number      quando o jogo sai, com a festa (acabou antes, sai antes; ninguém tocou em nada, sai no Idle)
 	  Play.Idle(presses, t): boolean          ninguém tocou em nada: o jogo vai embora
 	  Play.Worth(game): (number, number)      quanto vale cada acerto e o "PERFEITO!", em segundos de corrida
 	  Play.PaysAt(last, roll): number         a partir de quando um jogo paga de novo (last = o começo do último que pagou; roll de 0 a 1)
@@ -529,7 +529,8 @@ end
 
 function Play.EndsAt(game: Game, presses: { Press }): number
 	local S = STAGED[game.Kind]
-	return if S then Play.OverAt(game, presses) + S.Tail else game.Length
+	local last = if S then Play.OverAt(game, presses) + S.Tail else game.Length
+	return if #presses == 0 then math.min(last, P.Idle) else last
 end
 
 function Play.Idle(presses: { Press }, t: number): boolean

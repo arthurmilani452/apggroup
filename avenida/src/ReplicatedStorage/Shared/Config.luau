@@ -2225,8 +2225,11 @@ Config.FX.TreadmillPlay = {
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
 	-- transparente só na tela de quem está jogando, para não tapar a faixa
 	Crowd = { Side = 5, Back = 2.5, Alpha = 0.75, Slap = { -9.5, 5.5, -9, 9 }, Stack = { -9, 5, 3, 24 } }, -- nos dois que usam o palco, quem está dentro desta caixa: x de, até; z de, até
-	Tap = { Hold = 0.14, Swipe = 26, Quick = 0.3 }, -- o dedo: quanto espera para virar toque, quantos pixels viram arrasto, o toque rápido na alavanca
-	Stick = { On = 0.55, Off = 0.3, Again = 0.32, Back = 0.45 }, -- a alavanca: vira faixa, solta, repete; Back = puxada para trás tanto tempo, sai
+	-- o dedo: quanto espera para virar toque, quantos pixels viram arrasto, o toque rápido na alavanca; Reach = até quantos pixels do bueiro ainda é nele
+	Tap = { Hold = 0.14, Swipe = 26, Quick = 0.3, Reach = 56 },
+	-- a alavanca: vira faixa, solta, repete; Back = puxada para trás tanto tempo, sai (Long: onde "para baixo" também é do jogo)
+	Stick = { On = 0.55, Off = 0.3, Again = 0.32, Back = 0.45, Long = 1.2 },
+	Aim = { 255, 206, 64 }, Head = 2.6, -- CHINELADA!: o anel de quem joga no controle; até que altura do bueiro o dedo ainda acerta a cabeça
 	Tips = 3, TipTime = 4.6, After = 0.6, -- a plaquinha de como joga, nas primeiras vezes; depois do jogo o pulo não tira da esteira por After
 	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 12, Life = 0.45, Speed = 14, Spread = 80, Size = { 0.65, 0 }, Alpha = 0, Color = { 255, 226, 120 }, Glow = 1, Rise = -8, Drag = 2 },
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.45, Speed = 6, Spread = 70, Size = { 0.5, 1.5 }, Alpha = 0.45, Color = { 236, 232, 240 }, Glow = 0.1, Rise = 2, Drag = 4 },
@@ -2253,11 +2256,11 @@ Config.FX.TreadmillSets = {
 		Dark = { 70, 78, 102 }, Green = { 70, 214, 104 }, Now = { 186, 255, 150 }, Gold = { 255, 206, 70 }, Red = { 255, 66, 72 },
 	},
 	-- CHINELADA!: Holes = os três bueiros da esquerda dele, da frente para trás (os outros três são o espelho); R = o raio da tampa. Warn = quanto antes ela
-	-- treme; Out, Down = sair e descer; Lid = quanto a tampa abre; Show e Scale = quanto do guarda (e do caramelo) aparece e o tamanho; Tall = a altura de
-	-- cada um. Fly = o voo da chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
+	-- treme; Out, Down = sair e descer; Lid = quanto a tampa abre; High = a altura do busto do guarda e do caramelo, da beirada para cima. Fly = o voo da
+	-- chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
 	Slap = {
 		Many = 6, Holes = { { -6.2, 6.2 }, { -2.6, 6.7 }, { 1.2, 6.2 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
-		Show = { 3, 2.6 }, Scale = { 1, 1 }, Tall = { PolBigode = 5.74, PolCoxinha = 5.54, PolLurdinha = 5.8, PolNovato = 5.87, PolMagrela = 5.8, Caramelo = 3.4 },
+		High = { 3, 2.7 },
 		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.7, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
 	},
 	-- PILHA!: At = o meio da carroceria; Bed = o pé da primeira sacola; High, Thick, Wide = o tamanho dela; Rope = o comprimento da corda; Clear = a folga da
@@ -2267,6 +2270,37 @@ Config.FX.TreadmillSets = {
 		At = { -2.5, 6.6 }, Bed = 1.55, High = 0.95, Thick = 1.7, Wide = 3.2, Rope = 5.4, Clear = 1.5, Fall = 0.26, Deep = 15, From = 0.1, Show = 0.4, Shine = 0.45, Gone = 1,
 		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 8.6, -2.6, -0.4 }, { 0, 1.8, -0.6 } },
 	},
+	-- o que cada acontecimento faz (os nomes são os do Sets.Cues): Clip = o corpo dele; Sound = o som, o volume e o tom (só quem joga ouve: toque curto e
+	-- baixo, em resposta a ele; nada fica tocando); Rise = quanto o tom sobe a cada acerto seguido; Puff = "Spark" ou "Dust" e quanto dela; Flash = o placar
+	-- pisca "Good" (verde) ou "Bad" (vermelho); Tally = a conta muda
+	Cues = {
+		Laser = {
+			Jump = { Clip = "BeltHop" }, Duck = { Clip = "BeltDuck" },
+			Hit = { Sound = { "Grab_Comum", 0.26, 1 }, Rise = 0.05, Puff = { "Spark", 0.6 }, Flash = "Good", Tally = true },
+			Zap = { Clip = "BeltZap", Sound = { "Hit_PeDeCabra", 0.26, 1.7 }, Puff = { "Spark", 1.2 }, Flash = "Bad", Tally = true },
+		},
+		Safe = {
+			Hit = { Clip = "BeltYes", Sound = { "Hit_PeDeCabra", 0.3, 1.25 }, Rise = 0.08, Puff = { "Spark", 0.9 }, Flash = "Good", Tally = true },
+			Miss = { Clip = "BeltShrug", Sound = { "Hit_TacoMadeira", 0.28, 0.8 }, Puff = { "Dust", 0.8 }, Flash = "Bad", Tally = true },
+			Bolt = { Sound = { "Boing", 0.12, 1.5 } },
+			Burst = { Sound = { "Tchaching", 0.4, 1 }, Puff = { "Spark", 2 } },
+			Moth = { Clip = "BeltShrug", Sound = { "Slip", 0.28, 0.8 }, Puff = { "Dust", 2 } },
+		},
+		Slap = {
+			Throw = { Clip = { "BeltThrowRight", "BeltThrowLeft" } },
+			Hit = { Sound = { "Hit_Chinelo", 0.4, 1 }, Rise = 0.04, Puff = { "Spark", 0.8 }, Flash = "Good", Tally = true },
+			Lost = { Sound = { "Hit_PeDeCabra", 0.12, 1.5 }, Puff = { "Dust", 0.6 } },
+			Dog = { Clip = "BeltShrug", Sound = { "DogBark", 0.24, 1.2 }, Flash = "Bad", Tally = true },
+		},
+		Stack = {
+			Drop = { Clip = "BeltCall" },
+			Hit = { Sound = { "Hit_TacoMadeira", 0.3, 0.75 }, Puff = { "Dust", 1 }, Flash = "Good", Tally = true },
+			Perfect = { Clip = "BeltYes", Sound = { "Grab_Comum", 0.36, 1 }, Rise = 0.07, Puff = { "Spark", 1.2 }, Flash = "Good", Tally = true },
+			Miss = { Clip = "BeltShrug", Sound = { "RivalUi", 0.24, 1 }, Flash = "Bad", Tally = true },
+		},
+	},
+	Late = 0.6, -- o que aconteceu há mais tempo que isso já não toca (o toque do vizinho que chegou atrasado)
+	Loot = { Count = 16, Low = 6, Speed = { 6, 20 }, Rise = { 14, 26 }, Life = 1.6 }, -- o que voa do cofre com as cinco (menos travas, menos coisa)
 }
 -- A máquina de dinheiro na tela (MintFX; contas no Shared/MintLook): uma nota a cada Every s (do nível 1 ao 10), que sai Push studs pela boca (na
 -- parte PushPart do voo), sobe Rise e cai no monte (PileTop de altura) em Fly s, descansa Rest e some em Fade
