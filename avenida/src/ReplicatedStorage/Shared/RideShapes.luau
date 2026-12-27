@@ -36,6 +36,37 @@ return {
 			{ Name = "Pombo_8FA6DC", At = { 0, 2.6, 1.86 }, Size = { 0.7, 1, 0.9 }, Color = { 143, 166, 220 } },
 		},
 	},
+	Patinete = {
+		Joints = {
+			{ Label = "Guidao", At = { 0, 1.3, -1.6366 } },
+			{ Label = "RodaF", At = { 0, 0.44, -1.8 }, Parent = "Guidao" },
+			{ Label = "Catavento", At = { -1.16, 4.06, -1.2386 }, Parent = "Guidao" },
+			{ Label = "Pato", At = { 0, 3.4, -1.4976 }, Parent = "Guidao" },
+			{ Label = "Ponta", At = { 0.1, 2.1, -1.3546 }, Parent = "Guidao" },
+			{ Label = "Tabua", At = { 0, 1.05, -1.6841 } },
+			{ Label = "RodaT", At = { 0, 0.33, 1.7 }, Parent = "Tabua" },
+			{ Label = "Freio", At = { 0, 0.68, 1.16 }, Parent = "Tabua" },
+		},
+		Points = {
+			MaoD = { At = { 0.98, 3.42, -1.22 }, On = "Guidao" },
+			MaoE = { At = { -0.98, 3.42, -1.22 }, On = "Guidao" },
+			PeE = { At = { -0.03, 0.5, -0.42 }, On = "Tabua" },
+			PeD = { At = { 0.03, 0.5, 0.74 }, On = "Tabua" },
+			PeFreio = { At = { 0, 0.86, 1.62 }, On = "Freio" },
+		},
+		Blocks = {
+			{ Name = "RodaF_22253C", At = { 0, 0.44, -1.8 }, Size = { 0.26, 0.88, 0.88 }, Color = { 34, 37, 60 } },
+			{ Name = "RodaT_9BE33C", At = { 0, 0.33, 1.7 }, Size = { 0.4, 0.66, 0.66 }, Color = { 155, 227, 60 } },
+			{ Name = "Tabua_FF3F86", At = { 0, 0.43, 0.2 }, Size = { 1, 0.24, 2.7 }, Color = { 255, 63, 134 } },
+			{ Name = "Tabua_FF3F86", At = { 0, 0.8, -1.42 }, Size = { 0.36, 0.9, 0.5 }, Color = { 255, 63, 134 } },
+			{ Name = "Freio_2F7BFF", At = { 0, 0.76, 1.66 }, Size = { 0.72, 0.16, 1.2 }, Color = { 47, 123, 255 } },
+			{ Name = "Guidao_EDBE7C", At = { 0, 2.5, -1.4086 }, Size = { 0.22, 2.3, 0.6 }, Color = { 237, 190, 124 } },
+			{ Name = "Guidao_EDBE7C", At = { 0, 3.43, -1.23 }, Size = { 2.5, 0.2, 0.24 }, Color = { 237, 190, 124 } },
+			{ Name = "Pato_FFD23E", At = { 0, 3.6, -1.5976 }, Size = { 0.72, 0.62, 0.86 }, Color = { 255, 210, 62 } },
+			{ Name = "Pato_FFD23E", At = { 0, 4.05, -1.7976 }, Size = { 0.62, 0.62, 0.62 }, Color = { 255, 210, 62 } },
+			{ Name = "Catavento_2F7BFF", At = { -1.16, 4.06, -1.2386 }, Size = { 0.76, 0.76, 0.12 }, Color = { 47, 123, 255 } },
+		},
+	},
 	Hoverboard = {
 		Joints = {
 			{ Label = "Corpo", At = { 0, 0.86, 0 } },
