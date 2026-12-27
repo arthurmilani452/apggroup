@@ -266,7 +266,10 @@ SERVER = r"""
 	local crowd = {}
 	for n = 1, 7 do crowd[n] = person("Gente" .. n, { House = 1, Farm = 1 }) end
 	local full = Neighbors.Bases()
-	local last = full[1].Plot
+	local last = 0 -- uma casa sem pistão (a porta abre para qualquer um): qual vizinho está em qual terreno é sorteio
+	for _, base in full do
+		if last == 0 and doorPrompt(base.Plot, "RaidPrompt") then last = base.Plot end
+	end
 	r.entered = goIn(back, last, "RaidPrompt")
 	local seats, stays = {}, nil
 	local taken = {}
