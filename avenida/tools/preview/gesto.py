@@ -7,7 +7,7 @@ Fotos e filme de estudo do gesto de quem está com o dedo num botão (Shared/Rob
     python3 avenida/tools/preview/gesto.py mapa.json <pasta> --filme=<nome> <lugar> ... [--antes=<commit>]   o filme desses lugares, um depois do outro, com o
         som; --antes = cada lugar dividido em dois: o jogo daquele commit de um lado e o de agora do outro
     lugares: os do PLACES, aqui embaixo
-    opções: --cam=<nome>[,<nome>...] (as do CAMS) ou x,y,z:x,y,z[:lente] no quadro do lugar; --estudio = só o chão e a coisa (rápido); --outro = visto por
+    opções: --cam=<nome>[,<nome>...] (as do CAMS) ou x,y,z:x,y,z[:lente] no quadro do lugar (mais de uma: separadas por ;); --estudio = só o chão e a coisa (rápido); --outro = visto por
         outra pessoa; --antes=<commit> na folha = o jogo daquele commit; --tamanho=640x480; --fps=24; --partes=3; --limpo = cada foto sozinha, sem o relógio
 
 É ESTUDO: o boneco é de peças redondas (no jogo é o avatar de quem joga), a luz é a da prévia, a poeira e o brilho são discos no lugar das partículas. O
@@ -43,13 +43,13 @@ CAMS = dict(
 )
 
 # cada lugar: chave, segurar e tamanho = os do botão no jogo; em = o meio da peça dele no quadro do lugar; pessoa = x, z e giro (0 = olhando para -Z);
-# mundo(mapa) = o mapa da foto e onde o quadro do lugar fica nele; peças = os modelos parados { nome, x, y, z, giro, escala }; titulo = o nome no filme
+# mundo(mapa) = o mapa da foto e onde o quadro do lugar fica nele; camera = a do filme; peças = os modelos parados { nome, x, y, z, giro, escala }; titulo = o nome no filme
 PLACES = dict(
     cofre=dict(titulo="COFRE DA CASA", chave="PROMPT_STEAL", segurar=3, tamanho=[6.72, 6.3, 5.04], em=place(0, 3.885, -2.52), pessoa=[0.5, 2.4, 4], depois=1.7, segue=["GrabCash", 1.5],
-               pecas=[("Cofre", 0, 3.885, -2.52, 0, 2.1)], mundo="salao", porta=True, roda=[1.37, 0.1, 2.5]),
-    porta=dict(titulo="PORTA COM DECODIFICADOR", chave="PROMPT_DECODER", segurar=1, tamanho=[4, 6, 0.4], em=place(0, 3.4, -0.2), pessoa=[0.4, 2.7, 4], depois=1.2, pecas=[("Porta", 0, 3.4, -0.2, 0, 1)], mundo="terreno"),
-    malote=dict(titulo="MALOTE NO CHÃO", chave="PROMPT_PICKUP", segurar=0.5, tamanho=[1.4, 1.7, 0.9], em=place(0, 0.95, 0), pessoa=[0.3, 2.6, 6], depois=1.4, leva=True, pecas=[("Malote", 0, 0.9, 0, 20, 1)], mundo="rua"),
-    caixa=dict(titulo="CAIXA, ANDANDO", chave="PROMPT_ROB", loja="Pastelaria", tamanho=[6, 4.4, 3.2], em=place(0, 3.2, -1.6), pessoa=[-3.4, 2.4, -20], anda=[1.7, 0], depois=1.0, mundo="caixa", pecas=[]),
+               pecas=[("Cofre", 0, 3.885, -2.52, 0, 2.1)], mundo="salao", porta=True, roda=[1.37, 0.1, 2.5], camera=((7.4, 6.6, 8.2), (0.2, 3.5, 0), 44)),
+    porta=dict(titulo="PORTA COM DECODIFICADOR", chave="PROMPT_DECODER", segurar=1, tamanho=[4, 6, 0.4], em=place(0, 3.4, -0.2), pessoa=[0.4, 2.7, 4], depois=1.2, pecas=[("Porta", 0, 3.4, -0.2, 0, 1)], mundo="terreno", camera=((3.2, 6.6, 7.2), (0, 3.6, 0.6), 48)),
+    malote=dict(titulo="MALOTE NO CHÃO", chave="PROMPT_PICKUP", segurar=0.5, tamanho=[1.4, 1.7, 0.9], em=place(0, 0.95, 0), pessoa=[0.3, 2.6, 6], depois=1.4, leva=True, pecas=[("Malote", 0, 0.9, 0, 20, 1)], mundo="rua", camera=((-6.5, 3.6, -4.5), (0.2, 2.6, 1.2), 44)),
+    caixa=dict(titulo="CAIXA, ANDANDO", chave="PROMPT_ROB", loja="Pastelaria", tamanho=[6, 4.4, 3.2], em=place(0, 3.2, -1.6), pessoa=[-3.4, 2.4, -20], anda=[1.7, 0], depois=1.0, mundo="caixa", pecas=[], camera=((-8.5, 7.5, 12.5), (0.6, 5.4, -0.6), 44)),
     meucofre=dict(titulo="MEU COFRE", chave="PROMPT_COLLECT", segurar=0.5, tamanho=[6.72, 6.3, 5.04], em=place(0, 3.885, -2.52), pessoa=[0.5, 2.4, 4], depois=1.7, segue=["GrabCash", 1.5],
                   pecas=[("Cofre", 0, 3.885, -2.52, 0, 2.1)], mundo="salao", porta=True, roda=[1.37, 0.1, 2.5]),
     museu=dict(titulo="MÁSCARA DO MUSEU", chave="PROMPT_MUSEUM", segurar=1, tamanho=[3.6, 5.3, 3.6], em=place(0, 2.65, -1.8), pessoa=[0.3, 2.4, 4], depois=0.6, pecas=[], mundo="estudio"),
@@ -116,10 +116,16 @@ def world(base, spec):
         pos, size = info["register"]["pos"], info["register"]["size"]
         out = roubo.near(dict(base), pos[0], pos[2], 62)
         out["parts"] = [p for p in base["parts"] if abs(p[1] - pos[0]) < 62 + min(60, max(p[13:16]) / 2) and abs(p[3] - pos[2]) < 62 + min(60, max(p[13:16]) / 2)]
+        hidden = [base["parts"][i] for i in info["hide"]]
+        out["parts"] = [p for p in out["parts"] if not any(p is h for h in hidden)]
         out["robbery"] = None
-        at = place(pos[0], roubo.FLOOR, pos[2] - size[2] / 2, 0, 180 if pos[2] > 0 else 0)
+        side = 1 if pos[2] > 0 else -1
+        at = place(pos[0], roubo.FLOOR, pos[2] - side * size[2] / 2, 0, 180 if pos[2] > 0 else 0)
         spec["tamanho"], spec["em"] = size, place(0, pos[1] - roubo.FLOOR, -size[2] / 2)
-        return out, at, dict(zone=1, dentro=True)
+        scale = max(size[0], size[2]) / 4
+        spec["caixa"] = [0, pos[1] - roubo.FLOOR - size[1] / 2 + 1.1 * scale, -size[2] / 2 - 0.045 * scale, scale]
+        lamp = mul(at, place(-4, 9, 12))  # a prévia deixa o salão da loja mais escuro que o jogo: uma luz do lado de cá do balcão
+        return out, at, dict(zone=1, luzes=[[*lamp[:3], 0xFFE9C4, 34, 1.6]])
     if kind == "salao":  # o salão de dentro da casa, com o cofre grande
         return None, None, None
     return studio(base, spec)
@@ -140,7 +146,8 @@ def house(base, tmp, level=2):
     fixed = [s for s in swaps if s["name"] != "Cofre"]
     scene["swaps"], scene["parts"] = fixed, scene["parts"] + parts
     clock = str(data["fixed"]["inside"]["Raid"]["Clock"])
-    return scene, place(L["Vault"]["X"], top, L["Vault"]["Z"] + 2.52), dict(zone=1, luzes=lights, hora=clock, lanterna=data["fixed"]["scene"]["Torch"], dentro=True)
+    lights.append([L["Vault"]["X"] + 3, top + 9, L["Vault"]["Z"] + 12, 0xCFE0FF, 30, 1.5])  # a prévia deixa o salão mais escuro que o jogo: uma luz do lado de cá
+    return scene, place(L["Vault"]["X"], top, L["Vault"]["Z"] + 2.52), dict(zone=1, luzes=lights, hora=clock, lanterna=data["fixed"]["scene"]["Torch"])
 
 
 # ------------------------------------------------------------------ um quadro
@@ -177,15 +184,19 @@ def frame_of(f, at, spec, sizes, cam, info):
     taken = f["costas"] or (spec.get("leva") and f["t"] > spec["segurar"] + 0.1)
     for name, x, y, z, yaw, scale in spec["pecas"]:
         if not (spec.get("leva") and name == "Malote" and taken):
-            moves = {}
+            moves = {k: place(0, 0, 0) for k in ("Door", "Bolt", "Wheel")} if spec.get("porta") else {}
             if spec.get("porta") and f["t"] > spec["segurar"] + 0.12:  # a porta do cofre se abre na dobradiça da esquerda (VaultCam)
                 u = min(1, (f["t"] - spec["segurar"] - 0.12) / 0.3)
                 hinge = mul(mul(place(-1.35, 0, 1.0), place(0, 0, 0, 0, -105 * u * (2 - u))), place(1.35, 0, -1.0))
-                moves = {k: hinge for k in ("Door", "Bolt", "Wheel")}
+                moves = {k: hinge for k in moves}
             elif f.get("roda"):
                 cx, cy = spec["roda"][0] / scale, spec["roda"][1] / scale
-                moves = {"Wheel": mul(place(cx, cy, 0, 0, 0, f["roda"]), place(-cx, -cy, 0))}
+                moves["Wheel"] = mul(place(cx, cy, 0, 0, 0, f["roda"]), place(-cx, -cy, 0))
             models.append(dict(name=name, at=mul(at, place(x, y, z, 0, yaw)), scale=scale, moves=moves))
+    if spec.get("caixa"):  # a gaveta do caixa, como no RobberyFX (DrawerOut e Holding.DrawerTime)
+        x, y, z, scale = spec["caixa"]
+        u = min(1, max(0, f["t"] - 0.1) / 0.25) if f.get("cheio") is not None else 0
+        models.append(dict(name="Caixa", at=mul(at, place(x, y, z, 0, 180)), scale=scale, moves={"Gaveta": [0, 0, -0.8 * u]}))
     if f["costas"]:
         models.append(dict(name="Malote", at=mul(torso, place(0, -0.1, 1.05)), scale=1, moves={}))
     p, q, fov = cam
@@ -264,7 +275,7 @@ def ask_of(spec):
 
 def views(text):
     out = []
-    for name in re.split(r",(?=[a-z])", text):
+    for name in re.split(r";|,(?=[a-z])", text):
         if name in CAMS:
             out.append((name, CAMS[name]))
         else:
