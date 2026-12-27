@@ -19,7 +19,7 @@ Remotes.Attack = make("RemoteEvent", "Attack") -- jogador -> servidor: (weaponId
 Remotes.Effect = make("UnreliableRemoteEvent", "Effect") -- servidor -> jogadores: (name, at, extra?) pode perder um, tanto faz
 Remotes.Event = make("RemoteEvent", "Event") -- servidor -> jogador: (kind, data) não pode se perder
 Remotes.Notify = make("RemoteEvent", "Notify") -- servidor -> jogador(es): (chave do texto, args, "info"|"good"|"bad")
-Remotes.Alarm = make("RemoteEvent", "Alarm") -- servidor -> dono: (active, invaderName?, plotIndex?)
+Remotes.Alarm = make("RemoteEvent", "Alarm") -- servidor -> dono: (active, invaderName?, plotIndex?, { Id, Horn }?) o último: estão roubando a casa (Config.HomeAlarm)
 Remotes.TitleDone = make("RemoteEvent", "TitleDone") -- jogador -> servidor: () saiu da tela de título
 Remotes.HeistKey = make("RemoteEvent", "HeistKey") -- jogador -> servidor: (step, key) o símbolo apertado no Museu do Sol
 Remotes.HackKey = make("RemoteEvent", "HackKey") -- jogador -> servidor: (id, step, a, b?) o aparelho que abre a vitrine do Lendário; step "stop" = fechou

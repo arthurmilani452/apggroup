@@ -21,6 +21,8 @@
 	travas já soltaram), LocksBusy (tem decodificador trabalhando) e DoorOpen. A colisão é a peça Door, aqui.
 	Com a casa por dentro (Config.Home.On, Game/Home) a porta da rua nunca abre girando nem perde a colisão: "aberta" quer dizer que os de fora
 	podem entrar (o atributo DoorFree do Built, e o INVADIR no lugar do decodificador), e o cofre fica no salão. O resto é igual.
+	- Estão roubando a casa (Config.HomeAlarm): alguém de fora lá dentro, com o que roubar e podendo. As telas leem o terreno: Robber (o UserId de quem está
+	  lá dentro; nil = ninguém) e Horn (quantas buzinas já tocaram: mudou, toca). O dono recebe também o Remotes.Alarm com { Id, Horn }.
 ]]
 
 local Players = game:GetService("Players")
@@ -31,6 +33,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local HomeAlarmRules = require(ReplicatedStorage.Shared.HomeAlarmRules)
 local InvasionRules = require(ReplicatedStorage.Shared.InvasionRules)
 local Registry = require(script.Parent.Registry)
 
@@ -52,6 +55,7 @@ type State = {
 	doorShown: boolean?, -- último estado aplicado na porta (nil = aplicar de novo)
 	shieldUntil: number, -- último ShieldUntil escrito (-1 = escrever de novo)
 	shieldWarned: boolean,
+	siren: any, -- HomeAlarmRules.new(): quem está roubando a casa agora e as buzinas do último minuto
 }
 
 local Inv = Config.Invasion
@@ -237,6 +241,7 @@ local function stateOf(index: number): State?
 		doorShown = nil,
 		shieldUntil = -1,
 		shieldWarned = false,
+		siren = HomeAlarmRules.new(),
 	}
 	states[index] = fresh
 	return fresh
@@ -332,6 +337,50 @@ local function updateAlarm(index: number, st: State, now: number)
 	end
 	if st.owner.Parent and Registry.Remotes then
 		Registry.Remotes.Alarm:FireClient(st.owner, false)
+	end
+end
+
+-- estão roubando a casa: who = quem está lá dentro (nil = saiu); horn = a buzina toca agora. O alarme fica ligado enquanto a pessoa estiver lá e After s
+-- depois da buzina (o updateAlarm desliga)
+local function robbing(index: number, st: State, who: Player?, horn: boolean, now: number)
+	local plot = plotModel(index)
+	if plot then
+		plot:SetAttribute("Robber", if who then who.UserId else nil)
+		if horn then
+			plot:SetAttribute("Horn", (tonumber(plot:GetAttribute("Horn")) or 0) + 1)
+		end
+	end
+	if not who then
+		return
+	end
+	st.alarm = true
+	st.alarmUntil = math.max(st.alarmUntil, now + (if horn then Config.HomeAlarm.After else 2 * Inv.Tick))
+	if plot then
+		plot:SetAttribute("Alarm", true)
+	end
+	if st.owner.Parent and Registry.Remotes then
+		Registry.Remotes.Alarm:FireClient(st.owner, true, who.DisplayName, index, { Id = who.UserId, Horn = horn })
+	end
+end
+
+-- a cada volta do laço: quem é de fora e está lá dentro (Game/Home), e se veio roubar: há o que levar, a casa não está protegida, não é da quadrilha do
+-- dono, não está de mala na mão nem já levou a desta abertura
+local function stepSiren(index: number, st: State, data: any, now: number)
+	local home = Registry.Home
+	local inside, people = {}, {}
+	for _, player in if home then home.PlayerList() else {} do
+		if player ~= st.owner and home.InsideOf(player) == index then
+			people[player.UserId] = player
+			inside[player.UserId] = Formulas.StealAmount(data.Vault) > 0 and not isCarrying(player) and not st.rules.StoleThisOpening[player.UserId] and blockedBy(st, now, player) == nil
+		end
+	end
+	local before = st.siren.Who
+	local rang = HomeAlarmRules.Step(st.siren, inside, now)
+	local who = st.siren.Who
+	if rang or who ~= before then
+		robbing(index, st, if who then people[who] else nil, rang ~= nil, now)
+	elseif who then
+		st.alarmUntil = math.max(st.alarmUntil, now + 2 * Inv.Tick)
 	end
 end
 
@@ -790,6 +839,7 @@ local function stepPlot(index: number, now: number, dt: number)
 	refreshDoor(index, st, security)
 	showLocks(index, st, now)
 	stepGate(index, st, now, dt)
+	stepSiren(index, st, data, now)
 	updateAlarm(index, st, now)
 end
 
@@ -842,7 +892,7 @@ local function openUnlocked(index: number, st: State, player: Player, ownerData:
 	r.Removed = 0
 	r.StoleThisOpening = {}
 	st.pending = true
-	if now - st.vaultAlarmAt >= Config.Gate.AlarmEvery then
+	if st.siren.Who == nil and now - st.vaultAlarmAt >= Config.Gate.AlarmEvery then -- com a buzina da entrada, o dono já sabe
 		st.vaultAlarmAt = now
 		raiseAlarm(index, st, player, "INVADING")
 	end
@@ -939,9 +989,7 @@ local function tryVaultSteal(index: number, player: Player): boolean
 		st.pending = false
 		r.OpenUntil = now + Inv.OpenFor -- o roubo vale como abertura inteira: fecha com proteção
 	end
-	if not st.alarm then
-		raiseAlarm(index, st, player, nil) -- o aviso ao dono é o VAULT_ROBBED logo abaixo
-	end
+	robbing(index, st, player, HomeAlarmRules.Grab(st.siren, player.UserId, now), now) -- a buzina de novo; o aviso escrito ao dono é o VAULT_ROBBED logo abaixo
 	local shown = math.floor(amount)
 	notify(st.owner, "VAULT_ROBBED", { name = player.DisplayName, amount = shown }, "bad")
 	notify(player, "YOU_STOLE", { amount = shown }, "good")

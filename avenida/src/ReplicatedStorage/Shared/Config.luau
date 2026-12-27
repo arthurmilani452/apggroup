@@ -1676,6 +1676,7 @@ Config.UI = {
 Config.Sounds = {
 	Siren = "rbxassetid://140694062151992", Pistons = "rbxassetid://103117453857262", Decoder = "rbxassetid://96225184237614", Dizzy = "rbxassetid://111057490981056", Shout = "", Throw = "rbxassetid://71119541246910", Tracer = "rbxassetid://106223342647364", CameraSpot = "", Laser = "", CashRain = "", BagGlow = "",
 	Alarm = "", -- faixa vermelha de invasão
+	HomeHorn = "", HomeLow = "", -- estão roubando a casa (Config.HomeAlarm): a buzina em dois tons com o sino e o latido, e o toque baixo de depois (art/sons/alarme; o alarme.py --ligar põe os IDs). Vazias até subirem
 	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)
 	Hit_Soco = "rbxassetid://116969760560313", Hit_Chinelo = "rbxassetid://119943431379144", Hit_TacoMadeira = "rbxassetid://97566013570401", Hit_PeDeCabra = "rbxassetid://97242291361451", Hit_Estilingue = "rbxassetid://96236470669787", Hit_TacoAluminio = "rbxassetid://84974162668290", Hit_Pistola = "rbxassetid://121982664104108", Hit_Guard = "rbxassetid://129295823190915",
 	-- os da fuga (F-7). Estes, os Hit_*, Throw, Tracer, Dizzy, Decoder e Pistons têm o .ogg em art/sons/golpes: depois de enviar, o
@@ -2846,6 +2847,30 @@ Config.AlarmBanner = {
 	RespawnWait = 0.5, -- espera o corpo novo antes de refazer a seta (s)
 	Repunch = 10, -- novo soco de FOV/tremida só depois de tantos s
 	BeamWidth = 0.7, BeamColor = { 255, 60, 60 },
+}
+-- O alarme da casa que está sendo roubada: tocou, a rua inteira sabe. Quem decide é o Game/Invasion (as contas, Shared/HomeAlarmRules); a tela do dono é o
+-- Alarm; a sirene no telhado e o som de quem está perto, o HomeSiren. Toca quando alguém de fora entra e há o que roubar, e de novo quando pega a mala; no
+-- meio de uma cena do dono espera a cena acabar. Tempos em segundos.
+--   Horn        quanto dura a buzina (o alarme_buzina.ogg tem isto)      Stay  depois dela, o toque baixo enquanto a pessoa está lá, no máximo isto
+--   PerMinute   buzinas por minuto em cada casa: entrar gasta até uma a menos, e pegar a mala sempre tem a dela
+--   Gap         entre a buzina de uma entrada e a de outra                Again  quem saiu e voltou antes disto não toca de novo
+--   After       a sirene e a faixa ficam isto depois da última buzina     Edge   quanto a beirada vermelha da tela do dono pulsa, no máximo
+--   Volume      da buzina, vezes o dos efeitos: Owner = o dono, de qualquer lugar da avenida; Near = quem está perto (o som vem da casa); Inside = quem está lá
+--               dentro (é o susto do ladrão)                               Low    o do toque baixo                    Fade  para ele aparecer e sumir
+--   Quiet       com o "Som de fundo" desligado nos Ajustes, a buzina toca a isto e o toque baixo não toca
+--   Recheck     de quanto em quanto tempo olha se a cena do dono acabou   Banner e Face   { largura, altura } da faixa do dono e o tamanho da foto de quem é
+--   Sounds      { o nosso, o que toca enquanto o nosso não tem ID, volume, tom } (art/sons/alarme.py)
+--   Siren       a sirene que pula do telhado: Scale = o tamanho; Rise = para subir e descer; Spin = voltas por segundo do espelho; Blink = piscadas por segundo (nunca passe de 3);
+--               Light e Door = { alcance, brilho } da luz dela e da que pisca na frente da casa; Shaft e Wide = os dois fachos; Jump = o pulo das cornetas
+Config.HomeAlarm = {
+	Horn = 3.5, Stay = 22, PerMinute = 3, Gap = 6, Again = 20, After = 8, Edge = 12, Fade = 0.5, Quiet = 0.5, Recheck = 0.4, Banner = { 560, 70 }, Face = 92,
+	Volume = { Owner = 1.15, Near = 1.15, Inside = 0.9 },
+	Low = { Owner = 0.2, Near = 0.4, Inside = 0.28 },
+	Sounds = { Horn = { "HomeHorn", "Siren", 1, 1.12 }, Low = { "HomeLow", "Siren", 0.8, 1 } },
+	Siren = {
+		Scale = 1.2, Rise = 0.4, Spin = 0.8, Blink = 1.4, Light = { 38, 3.4 }, Door = { 26, 2.6 }, Shaft = 18, Wide = 6, Jump = 0.28,
+		Red = { 255, 40, 40 }, Dark = { 58, 62, 78 }, Trim = { 238, 242, 250 }, Glow = { 255, 236, 214 }, Gold = { 255, 200, 61 }, Lip = { 255, 226, 120 }, Rubber = { 206, 42, 52 },
+	},
 }
 
 -- IDs de animação (do dono; vazio = usa as padrão do Roblox)

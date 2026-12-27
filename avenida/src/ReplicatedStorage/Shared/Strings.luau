@@ -374,6 +374,8 @@ return {
 		DOOR_BROKEN = "Abriram a sua porta! Defenda o cofre!",
 		DOOR_LOCKED = "A porta está trancada: use decodificadores",
 		INVADING = "{name} está invadindo sua casa!",
+		ROBBING = "ESTÃO ROUBANDO SUA CASA!", -- a faixa vermelha do dono, com a foto de quem é (Alarm)
+		ROBBING_WHO = "É {name}! Corre para casa!",
 		GATE_ALARM = "{name} está quebrando o seu portão!",
 		VAULT_ROBBED = "{name} roubou ${amount} do seu cofre!",
 		CAM_REC = "REC",
@@ -1898,6 +1900,8 @@ return {
 		DOOR_BROKEN = "Your door was broken open! Defend the vault!",
 		DOOR_LOCKED = "The door is locked: use decoders",
 		INVADING = "{name} is breaking into your house!",
+		ROBBING = "YOUR HOUSE IS BEING ROBBED!",
+		ROBBING_WHO = "It's {name}! Run home!",
 		GATE_ALARM = "{name} is breaking your gate!",
 		VAULT_ROBBED = "{name} stole ${amount} from your vault!",
 		CAM_REC = "REC",

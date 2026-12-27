@@ -187,6 +187,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
    - Casa com segurança 0 (sem pistão) tem a porta sempre destrancada para invasores. Mesmo assim o roubo só vale se a base não estiver protegida.
 4. **Cofre.** No salão, o invasor segura E no cofre por **3 s** e sai com um **malote de 40%** do cofre naquele momento. O valor sai do cofre na hora.
    - Cada invasor pega um malote por abertura. Um segundo invasor pega 40% do que sobrou.
+   - **A casa grita:** no segundo em que alguém entra para roubar, e de novo quando pega a mala, toca uma buzina que o dono escuta de qualquer lugar da avenida; a sirene pula do telhado, e a tela do dono mostra a foto de quem é. No máximo três por minuto em cada casa.
    - Cofre abaixo de $10 não dá malote **(decisão minha)**.
    - Enquanto um decodificador está trabalhando ou a porta está destrancada, o cofre fica **trancado pelo alarme**: nem o dono consegue recolher **(decisão minha)**. Sem isso, o dono esvaziaria o cofre antes do invasor e a invasão nunca daria nada.
 5. **Fuga.** Ver o malote (seção 8).
