@@ -65,8 +65,7 @@ Kit.LEG = 2.1924 -- da junta do quadril à sola, no boneco padrão
 Kit.HIP = 0.498 -- do meio do quadril a cada perna
 
 -- o desenho de um veículo, de qualquer dos arquivos que o Blender escreve (o B é o da outra metade dos veículos)
-local more = script.Parent:FindFirstChild("RideShapesB")
-local extra = (if more then require(more) else {}) :: any
+local extra = require(script.Parent.RideShapesB) :: any
 function Kit.Shape(id: string): Shape?
 	return RideShapes[id] or extra[id]
 end

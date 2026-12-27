@@ -35,9 +35,8 @@ export type Pose = {
 }
 
 local acts: { [string]: Kit.Act } = {}
-for _, name in { "RideMovesA", "RideMovesB" } do
-	local from = script.Parent:FindFirstChild(name)
-	for id, act in (if from then require(from) else {}) :: any do
+for _, half in { require(script.Parent.RideMovesA), require(script.Parent.RideMovesB) } :: { any } do
+	for id, act in half do
 		acts[id] = act
 	end
 end
