@@ -92,7 +92,7 @@ class Quepe:
         return self.point(math.degrees(math.asin(max(-0.98, min(0.98, x / wide)))), y, g)
 
     def draw(self, m, color=BLUE, segments=16, visor=(0.3, 60, 0.1), badge=0.17, cloth="HeadQuepe", low=0.42):
-        """O pano, a faixa com o fundo, a aba, o cordão e a estrela. Sem `cloth`, só a faixa e a aba. low = a altura da estrela no pano."""
+        """O pano, a faixa com o fundo, a aba, o cordão e a estrela. Sem `cloth`, só a faixa (com tampa, no lugar do fundo) e a aba. low = a altura da estrela no pano."""
         middle = tuple(self.where @ Vector((0, self.band, 0)))
         turns = [360 * (i + 0.5) / segments for i in range(segments)]
 
@@ -107,7 +107,7 @@ class Quepe:
                 bm.faces.new((row[i], row[(i + 1) % segments], tip))
         if cloth:
             add_open(m, cloth, color, rings, middle=middle, levels=[r[0] for r in self.rows[1:]], end=self.tall + self.peak / 2 + 0.05)
-        add_open(m, "HeadAba", NIGHT, rings, middle=middle, levels=[0, self.band + 0.02], end=-0.02, grow=0.035)
+        add_open(m, "HeadAba", NIGHT, rings, middle=middle, levels=[0, self.band + 0.02], end=-0.02 if cloth else self.band + 0.08, grow=0.035)
         long, span, drop = visor
 
         def shade(bm):
@@ -567,13 +567,19 @@ def lurdinha():
     a, b = Vector((0.92, HEAD_Y + 1.5, -0.14)), Vector((-0.94, HEAD_Y + 0.9, -0.02))
     m.tube("HeadCaneta", red, [a, a.lerp(b, 0.16), a.lerp(b, 0.17), a.lerp(b, 0.9), b], [0.09, 0.09, 0.065, 0.065, 0.012], segments=4, cap_rings=1)
     # os óculos fundo de garrafa: o aro, os vidros e o olho enorme atrás deles
+    def lens(x, y, g=0.0):  # no meio, o vidro fica na frente do rosto; a beirada dele encosta na pele, sem vão atrás
+        return Vector((x, HEAD_Y + y, face(0, 0.02).z - g)) if g > 0 else face(x, y, g)
     for s in (-1, 1):
         ring = [face(0, 0.02, 0.17) + Vector((s * 0.335 + 0.31 * math.cos(q), 0.31 * math.sin(q), 0.07 * abs(math.cos(q)))) for q in (2 * math.pi * k / 10 for k in range(10))]
         m.loop("HeadAba", NIGHT, ring, 0.055, normal=(0, 0, 1), segments=3)
-        patch(m, "HeadLente", lp.rgb(150, 226, 255), oval(s * 0.335, 0.02, 0.3, 0.3, 10), 0.16, where=lambda x, y, g=0.0: Vector((x, HEAD_Y + y, face(0, 0.02).z - g)), rings=1, edge=0.13, middle=(0, HEAD_Y, 0))
+        patch(m, "HeadLente", lp.rgb(150, 226, 255), oval(s * 0.335, 0.02, 0.3, 0.3, 10), 0.16, where=lens, rings=1, edge=-0.02, middle=(0, HEAD_Y, 0))
 
-    def glass(x, y, g=0.0):
-        return Vector((x, HEAD_Y + y, face(0, 0.02).z - 0.1 - g))
+    def glass(x, y, g=0.0):  # a beirada do olho (g = 0,02) entra no vidro, que é um cone do meio até a pele
+        if g > 0.021:
+            return Vector((x, HEAD_Y + y, face(0, 0.02).z - 0.1 - g))
+        mx, my = math.copysign(0.335, x), 0.02
+        far = max(1e-6, math.hypot(x - mx, y - my) / 0.3)
+        return lens(mx, my, 0.15).lerp(lens(mx + (x - mx) / far, my + (y - my) / far, -0.02), far)
     for s in (-1, 1):
         ball = (s * 0.335, 0.02, 0.24, 0.24)
 
@@ -602,8 +608,8 @@ def lurdinha():
         trim.append((shawl.point(turn, levels[0], -0.2), shawl.point(turn, levels[0], 0.02) - UP * (0.2 if k % 2 else 0.05), shawl.point(turn, levels[0] + 0.05, 0.015)))
     add_open(m, "TorsoFranja", GOLD, lambda bm: sheet(bm, [[p[j] for p in trim] for j in range(3)]), middle=(0, 2.6 * t, 0))
     patch(m, "TorsoFranja", GOLD, star(0, 3.08 * t, 0.21), 0.14, where=shawl.face, rings=1, edge=0.03)
-    skirt = Loft([(0.6, 0.99, 1.03), (0.92, 0.96, 1.02), (1.4, 0.8, 0.76), (1.76, 0.6, 0.5)], 2.15)
-    add_open(m, "HipSaia", DEEP, lambda bm: sheet(bm, [[skirt.point(30 * i, y, g) for i in range(13)] for y, g in ((0.68, -0.3), (0.6, 0.0), (0.9, 0.0), (1.4, 0.0), (1.76, 0.0))]), middle=(0, 1.2, 0))
+    skirt = Loft([(0.6, 1.0, 1.04), (0.95, 1.0, 1.06), (1.42, 0.9, 0.95), (1.78, 0.6, 0.52)], 2.15)  # o joelho cabe embaixo dela na corrida
+    add_open(m, "HipSaia", DEEP, lambda bm: sheet(bm, [[skirt.point(30 * i, y, g) for i in range(13)] for y, g in ((0.68, -0.3), (0.6, 0.0), (0.95, 0.0), (1.42, 0.0), (1.78, 0.0))]), middle=(0, 1.2, 0))
     # a bolsa no braço esquerdo, com a algema pendurada: pende para trás do braço caído, que é para baixo quando ele dobra
     x, y = -0.95 * who.wide, 2.2 * t
     m.box("ForeLBolsa", plum, (0.3, 0.72, 0.56), (x, y - 0.04, 0.74), (4, 0, 0), bevel=0.1, segments=1)
