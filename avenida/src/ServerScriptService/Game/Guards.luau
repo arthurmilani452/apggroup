@@ -539,7 +539,9 @@ local function pickTarget(guard: Guard, now: number, alarm: boolean): (Player?, 
 		return nil, nil
 	end
 	local sight = Config.Guards[guard.kind].Sight
-	local best, bestRoot, bestDist = nil, nil, if sight and not guard.awake then sight else Config.GuardAI.ChaseRadius
+	-- o reforço foi chamado por causa de alguém: vai atrás em qualquer canto da loja (a porta dele fica no fundo, a uns 50 studs do caixa)
+	local reach = if guard.extra then AI.LeashRadius elseif sight and not guard.awake then sight else AI.ChaseRadius
+	local best, bestRoot, bestDist = nil, nil, reach
 	for _, player in prey or Players:GetPlayers() do
 		local root = validTarget(guard, player)
 		if root then

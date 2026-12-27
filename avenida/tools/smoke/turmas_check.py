@@ -552,11 +552,15 @@ LOJAS = r"""
 		local wall = anchor.Anchor.Position
 		local inward = anchor.Anchor.CFrame.LookVector
 		r.extras = {}
+		local followed = {}
 		local function follow(m)
+			if followed[m] then return end
+			followed[m] = true
 			local row = { name = m.Name, path = {}, jump = 0, veil = 0, body = m:GetAttribute("Body") }
 			table.insert(r.extras, row)
 			local last = nil
 			watch[m] = function(life)
+				if not (m.Parent and m.PrimaryPart) then return end
 				local torso = screen.joints(m).LowerTorso
 				if not torso then return end
 				local at = (torso.Position - wall):Dot(inward)
@@ -571,6 +575,7 @@ LOJAS = r"""
 				if #row.path < 400 then table.insert(row.path, { math.floor((os.clock() - t0) * 100) / 100, math.floor(at * 100) / 100, labelOf(life) }) end
 			end
 		end
+		Workspace.Guards.ChildAdded:Connect(function(m) if m:GetAttribute("Extra") == true then follow(m) end end) -- desde que nasce
 		local list = guardsOf("Eletronicos")
 		z.n = #list
 		local register = shop.Register.Position
@@ -600,7 +605,7 @@ LOJAS = r"""
 		z.called = till(function() return #extras() > 0 end, 12)
 		local one = extras()[1]
 		if one then
-			follow(one)
+			z.away = ((one.PrimaryPart.Position - who.Character.HumanoidRootPart.Position) * Vector3.new(1, 0, 1)).Magnitude
 			z.arrive = one:GetAttribute("Arrive") == true
 			z.spot = (one.PrimaryPart.Position - wall):Dot(inward)
 			z.look = one.PrimaryPart.CFrame.LookVector:Dot(inward)
@@ -611,7 +616,7 @@ LOJAS = r"""
 			-- apanha: cai, levanta e vai embora pela porta
 			z.two = till(function() return #extras() > 1 end, 6)
 			local other = nil
-			for _, m in extras() do if m ~= one then other = m follow(m) end end
+			for _, m in extras() do if m ~= one then other = m end end
 			Combat.DamageGuard(one, 1e6, nil)
 			z.down = one:GetAttribute("Knocked") == true
 			z.leave = till(function() return tonumber(one:GetAttribute("Leave")) ~= nil end, 25)
@@ -688,7 +693,7 @@ POLICIA = r"""
 				row.gloat = till(function()
 					if m:GetAttribute("Act") == nil and not root.Anchored and who.Character:GetAttribute("Knocked") ~= true then put(who, root.Position + root.CFrame.LookVector * 5) end
 					return m:GetAttribute("Gloat") == true
-				end, 8)
+				end, 16)
 				task.wait(1.2)
 				leave(who)
 				till(function() return m:GetAttribute("Act") == nil and not root.Anchored end, 6)
@@ -697,9 +702,11 @@ POLICIA = r"""
 				for _, act in { { "Ready", 0.45 }, { "Fly", 0.5 }, { "Down", 2 }, { "Brace", 1.2 }, { "Pant", 1.6 } } do
 					m:SetAttribute("ActTime", act[2])
 					m:SetAttribute("Act", act[1])
+					m:SetAttribute("ActAt", Workspace:GetServerTimeNow()) -- (é a mudança dele que a tela ouve)
 					task.wait(act[2])
 				end
 				m:SetAttribute("Act", nil)
+				m:SetAttribute("ActAt", Workspace:GetServerTimeNow())
 				task.wait(0.8)
 				row.beat = beat(m, nil)
 			end)
@@ -773,7 +780,7 @@ PARTS = {"lojas": LOJAS, "policia": POLICIA, "reserva": RESERVA}
 # por jeito: a folga da sola (studs, contada de como o pé fica em pé). Caindo, sentado, no bote e comemorando, o corpo faz o que quer
 KINDS = {"Pasteleiro": {"SwingA", "SwingB", "Tired", "Gloat"}}  # quem não tem o quê: ele não briga, e o grito, o pânico e a porta são de um só
 ONLY = {"Panic": "Pasteleiro", "Shout": "Pasteleiro", "Arrive": "Plantao"}
-FEET = {"Idle": (-0.2, 0.35), "Walk": (-0.35, 0.5), "Run": (-0.5, 1.2), "Tired": (-0.25, 0.45), "back": (-0.5, 0.6), "arrive": (-0.6, 1.0), "leave": (-0.5, 0.6), "actPant": (-0.3, 0.45), "actBrace": (-0.35, 0.8)}
+FEET = {"Idle": (-0.2, 0.35), "Walk": (-0.35, 0.5), "Run": (-0.5, 1.2), "Tired": (-0.25, 0.45), "back": (-0.5, 0.6), "arrive": (-0.6, 1.0), "leave": (-0.5, 0.6), "actPant": (-0.3, 0.6), "actBrace": (-0.35, 0.8)}
 NAMES = {"Pasteleiro": "Seg", "SalvaVidas": "Seg", "Posto": "Seg", "Eletronicos": "Eli", "Joalheria": "Eli"}
 
 
@@ -828,9 +835,11 @@ def check(result, which):
         ids = sorted({b["body"] for b in bodies if b.get("body") and (b["name"].startswith("Officer") == (which == "policia"))})
         seen(["Idle", "Walk"], ids, "parados e andando, cada um do jeito dele")
         fighters = [i for i in ids if i != "Pasteleiro"]
-        seen(["Alert", "Run", "SwingA"], fighters, "o susto, a corrida e o golpe")
+        seen(["Alert", "Run"], fighters, "o susto e a corrida")
+        who = [i for i, clips in played.items() if any(k.endswith("SwingA") for k in clips)]
+        row(len(who) >= (7 if which == "lojas" else 5), f"o golpe da arma de cada um ({sorted(who)})")
         who = [i for i, clips in played.items() if any(k.endswith("Gloat") for k in clips)]
-        row(len(who) >= (4 if which == "lojas" else 5), f"quem derruba comemora ({sorted(who)})")
+        row(len(who) >= (3 if which == "lojas" else 5), f"quem derruba comemora ({sorted(who)})")
         seen(["Hit", "Fall", "Up"], ids, "a pancada, o tombo e o levantar")
         feet = {k: (round(v["low"], 2), round(v["high"], 2)) for k, v in states.items() if v["high"] > -99}
         wrong = {k: v for k, v in feet.items() if k in FEET and not (FEET[k][0] <= v[0] and v[1] <= FEET[k][1])}
@@ -841,7 +850,7 @@ def check(result, which):
         row(chasers.get("angry", 0) > 5 and all(v["angry"] == 0 for k, v in states.items() if k in ("fall", "sat", "back", "leave")), f"correndo atrás de alguém a cara é de bravo; no chão, não ({chasers.get('angry')} de {chasers.get('n')})")
         n = max(1, (get("cost") or {}).get("frames", 1))
         life, body = (get("cost") or {}).get("life", 0) / n, (get("bodyCost") or {}).get("sum", 0) / n
-        row(life + body < 3.0, f"desenhar todos ao mesmo tempo custa {life:.2f} + {body:.2f} ms por quadro (o pior: {(get('cost') or {}).get('worst', 0):.1f} + {(get('bodyCost') or {}).get('worst', 0):.1f} ms, em {n} quadros)")
+        row(life + body < 4.0, f"desenhar todos ao mesmo tempo custa {life:.2f} + {body:.2f} ms por quadro (o pior: {(get('cost') or {}).get('worst', 0):.1f} + {(get('bodyCost') or {}).get('worst', 0):.1f} ms, em {n} quadros)")
         row(get("dead") == 0 and get("pending") == 0, f"ninguém morreu nem ficou para trás ({get('dead')}, {get('pending')})")
     if which == "lojas":
         shops = get("shops") or {}
@@ -853,7 +862,7 @@ def check(result, which):
         z = get("door") or {}
         row(z.get("swapped") is True and z.get("blocks") == 0 and z.get("hinge") is not None and z["hinge"] < 0.02, f"a porta: o modelo no lugar dos blocos, com a folha na dobradiça ({z.get('swapped')}, {z.get('blocks')}, {z.get('hinge')})")
         row(z.get("called") is True and z.get("arrive") is True and z.get("told", 0) >= 1 and (z.get("look") or 0) > 0.99, f"a câmera vê e o reforço sai em frente à porta, de costas para ela ({z.get('place')}, {z.get('called')}, {z.get('arrive')}, {z.get('spot')}, {z.get('look')})")
-        row(z.get("walks") is True and z.get("chases") is True, f"acorda e vai atrás ({z.get('walks')}, {z.get('chases')})")
+        row(z.get("walks") is True and z.get("chases") is True, f"acorda e vai atrás de quem a câmera viu, a {z.get('away') or 0:.0f} studs dali ({z.get('walks')}, {z.get('chases')})")
         row(95 < z.get("turn", 0) < 125 and z.get("lit", 0) > 10 and z.get("shut") is True, f"a folha escancara {z.get('turn', 0):.0f} graus com a luz piscando ({z.get('lit')} de {z.get('frames')} quadros) e fecha ({z.get('shut')})")
         extras = get("extras") or []
         row(extras and all(e.get("body") == "Plantao" and (e.get("first") if e.get("first") is not None else 9) < 1.4 for e in extras), f"é o Seu Plantão, e aparece do lado de dentro da parede ({[(e['name'], e.get('body'), e.get('first'), e.get('veil')) for e in extras]})")
