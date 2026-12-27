@@ -205,7 +205,30 @@ return function(t)
 		end
 		t.check(PedClips.Rate(person, "Walk", P.Speed[1]) <= PedClips.Rate(person, "Walk", P.Speed[2]), person.Id .. ": mais depressa, passo mais lento")
 		t.eq(PedClips.Rate(person, "Idle", 0), 1, person.Id .. ": a mania tem o tempo dela")
-		t.check(BodyClips.Clips[PedClips.Name(person.Id, "Wave")] ~= nil, person.Id .. " sem tchau")
+		local wave = BodyClips.Clips[PedClips.Name(person.Id, "Wave")]
+		t.check(wave ~= nil, person.Id .. " sem tchau")
+		for joint in BodyClips.Sample(wave, wave.Length / 2, {}) do -- as pernas continuam andando
+			t.check(joint == "Neck" or joint:match("Shoulder$") or joint:match("Elbow$") or joint:match("Wrist$"), person.Id .. ": o tchau mexe em " .. joint)
+		end
+	end
+	-- quem dá tchau com a mão ocupada não vira o que está nela: o copo do Norberto e o regador do Seu Chico (para onde fica o "em pé" de cada um, no quadro da mão)
+	for id, up in { Executivo = { 0, 0, -1 }, Jardineiro = { 0, 1, 0 } } do
+		local wave = BodyClips.Clips[PedClips.Name(id, "Wave")]
+		for _, kind in { "Walk", "Idle" } do
+			local under = BodyClips.Clips[PedClips.Name(id, kind)]
+			for i = 0, 24 do
+				local pose = BodyClips.Sample(under, under.Length * i / 25, {})
+				for joint, v in BodyClips.Sample(wave, wave.Length * i / 25, {}) do
+					pose[joint] = v
+				end
+				local p = up
+				for _, name in { "RightWrist", "RightElbow", "RightShoulder", "Waist", "Root" } do
+					local v = pose[name] or { 0, 0, 0 }
+					p = rotate(turn(v[1], v[2], v[3]), p)
+				end
+				t.check(p[2] > 0.88, ("%s: o que leva fica torto no tchau (%.2f)"):format(id, p[2]))
+			end
+		end
 	end
 	-- quem manda em quem: a mania embaixo, o tchau por cima dela, a fuga e o susto por cima de tudo, e tudo abaixo do nocaute
 	local clips = BodyClips.Clips
