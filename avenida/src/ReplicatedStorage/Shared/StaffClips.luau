@@ -662,6 +662,183 @@ STYLES.Posto2 = {
 	end,
 }
 
+-- SEU PLANTÃO: acorda, cochila e protege o café. Ombro a 3,18, a boca a 3,82 e o meio da cabeça a 4,3 do chão; a caneca fica meio stud para dentro da mão
+local CUP = { -90, 0, 0 } -- o quadro da caneca na mão esquerda (como o Tool, na direita)
+-- a mão da caneca em (x, y, z), com ela em pé (`tip` = quanto vira para a boca dele, `side` = para dentro)
+local function mug(b: Body, x: number, y: number, z: number, tip: number, side: number, pole: V?)
+	hold(b, "Left", x, y, z, pole or { 1, -0.6, 0.4 }, turn({ tip, 0, side }), CUP)
+end
+STYLES.Plantao = {
+	Times = { Idle = 6, Tired = 1.3 }, Counts = { Idle = 110 },
+	Sit = {
+		Root = { 14, 0, 0, 0, -1.5, 0.3 }, Waist = { 2, 0, 0 }, R = { 0.72, 0.06, -1.84, 42, 26 }, L = { 0.66, 0.06, -1.92, 34, 16 }, Hands = { 1.2, 0.5, 0.3 },
+		Hold = function(b: Body, a: number, c: number) -- caiu, mas salvou o café
+			mug(b, 1.66, 2.66 + 0.05 * c, -0.3 - 0.08 * a, 6 * c, -8 * a)
+			hold(b, "Right", 1.34, 0.42, -0.3, { 1, 0.2, 0.7 }, point(3, -24), b.tool)
+		end,
+	},
+	FallHold = function(b: Body, k: number)
+		local x, y, z = keys(k, { { 0, 1.0, 2.4, -0.86 }, { 0.42, 1.42, 3.5, -0.6 }, { 0.8, 1.64, 3.0, -0.34 }, { 1, 1.66, 2.71, -0.3 } })
+		mug(b, x, y, z, 26 * bell(math.min(1, k * 1.2)), 0)
+	end,
+	-- espreguiça, dá um gole e cochila em pé: a cabeça cai, cai, cai... e ele acorda num tranco
+	Idle = function(b: Body, u: number)
+		local yawn, sip = during(u, 0.03, 0.27, 0.07), during(u, 0.29, 0.49, 0.06)
+		local doze = smooth((u - 0.52) / 0.34) * (1 - smooth((u - 0.872) / 0.026))
+		local drop = track(u, { { 0.52, 0 }, { 0.6, 0.42 }, { 0.65, 0.24 }, { 0.73, 0.72 }, { 0.77, 0.56 }, { 0.862, 1.1 }, { 0.872, 1.1 }, { 0.9, -0.34 }, { 0.95, 0.06 }, { 1, 0 } })
+		local jolt, shake = hop(u, 0.905, 0.045), math.sin(TAU * (u - 0.9) / 0.034) * during(u, 0.9, 0.985, 0.03)
+		local w, breath, snore = math.sin(TAU * u), math.sin(5 * TAU * u), math.sin(TAU * (u - 0.52) / 0.115) * doze
+		b.pose.Root = { -7 * doze, 4 * yawn, 2 * w + 5 * doze, 0.04 * w + 0.05 * doze, -0.03 + 0.03 * yawn - 0.13 * doze + 0.1 * jolt, 0.02 * doze }
+		b.pose.Waist = { 3 + 1.5 * breath + 11 * yawn + 3 * sip - 13 * doze + 10 * jolt, 6 * yawn, -4 * yawn - 4 * doze }
+		b.pose.Neck = { -3 + 17 * yawn + 14 * sip - 40 * drop + 2 * snore, -8 * yawn + 30 * shake, 3 * w + 9 * yawn + 15 * doze }
+		stand(b, { 0.42, -b.toe, -8 * yawn, 14 }, { 0.42, -b.toe - 0.08, -8 * yawn, 16 })
+		-- o controle espreguiça lá no alto; depois vai escorregando da mão
+		local x, y, z = mix(1.22, 1.5, yawn), 2.02 + 1.92 * yawn - 0.3 * doze + 0.5 * jolt, mix(-0.42, 0.06, yawn) - 0.06 * doze
+		hold(b, "Right", x, y, z, { 1, mix(-0.3, 0.2, yawn), 0.6 }, point(mix(-22 - 22 * doze + 60 * jolt, 104, yawn), mix(-6, -20, yawn)), b.tool)
+		-- a caneca: até a boca no gole; no cochilo ela vai virando
+		mug(b, mix(1.02, 0.5, sip) - 0.02 * doze, 2.36 + 1.24 * sip + 0.05 * breath * (1 - sip) - 0.16 * doze + 0.62 * jolt - 0.1 * yawn, mix(-0.88, -1.1, sip) + 0.1 * yawn, 52 * sip - 30 * doze - 8 * jolt, 8 * snore)
+	end,
+	-- sonâmbulo: a pantufa arrasta, a bota bate, a cabeça pende e o controle vai pendurado
+	Walk = {
+		Loops = 2, Step = 1.05, Duty = 0.47, Lift = 0.2, Land = 4, Off = -14, Air = 4, Out = 15, Track = 1.02, High = -0.07, Bounce = 0.035, Lean = -7, Head = -12, Nod = 9, Look = 7, Sway = 8, Side = 0.11, Twist = 7,
+		Vary = function(g: any, u: number)
+			g.Lift = if u < 0.5 then 0.27 else 0.1
+		end,
+		Arms = function(b: Body, _: number, m: number, c: number)
+			hold(b, "Right", 1.24, 1.8, -0.14 + 0.26 * c, { 1, -0.1, 0.4 }, point(-26 + 13 * c, -10 - 6 * m), b.tool)
+			mug(b, 1.02, 2.3 + 0.06 * m, -0.9, 5 * c, 7 * m)
+		end,
+	},
+	-- acordando no meio da corrida: um passo leve, um pesado, e a cada dois ele tropeça, vai de cara e se salva; o café, sempre em pé
+	Run = {
+		Loops = 2, Step = 2.0, Duty = 0.22, Lift = 0.6, Land = 10, Off = -38, Air = -26, Out = 12, Track = 0.95, High = -0.04, Bounce = 0.2, Lean = -14, Head = 8, Nod = 9, Look = 0, Sway = 9, Side = 0.12, Twist = 13, Pump = -4,
+		Vary = function(g: any, u: number, lap: number)
+			local trip = during(lap, 0.44, 0.9, 0.17)
+			g.Lift = if u < 0.5 then 0.42 else 0.82
+			g.Lean, g.Head, g.High, g.Sway = -14 - 24 * trip, 8 + 20 * trip, -0.04 - 0.12 * trip, 9 + 7 * trip
+		end,
+		Arms = function(b: Body, _: number, m: number, c: number)
+			local trip = during(b.lap, 0.44, 0.9, 0.17)
+			hold(b, "Right", 1.5 - 0.1 * trip, 3.5 + 0.1 * m - 0.5 * trip, -0.1 + 0.2 * c - 0.62 * trip, { 1, -0.3, 0.4 }, point(76 + 16 * c - 42 * trip, -16 + 10 * m, 180), b.tool)
+			mug(b, 1.36 + 0.12 * trip, 2.72 - 0.14 * m + 0.5 * trip, -0.86 - 0.12 * c - 0.1 * trip, 10 * c - 12 * trip, 9 * m)
+		end,
+	},
+	-- acordou! O pulo com o fone voando, e ele aperta o controle na direção do ladrão: clique, clique, não desliga
+	Alert = function(b: Body, u: number)
+		local up, aimed = hop(u, 0.23, 0.21), smooth((u - 0.4) / 0.18)
+		local click = hop(u, 0.68, 0.07) + hop(u, 0.86, 0.07)
+		b.pose.Root = { 0, 20 * aimed, 0, 0, 0.44 * up - 0.12 * during(u, 0, 0.12, 0.05) - 0.12 * aimed - 0.03, 0 }
+		b.pose.Waist, b.pose.Neck = { 14 * up - 6 * aimed, 12 * aimed, 0 }, { 16 * up + 2 * aimed - 4 * click, -30 * aimed, 9 * aimed * (1 - click) }
+		step(b, "Right", 0.42 + 0.34 * up, 0.62 * up * b.tall, -0.3 * aimed, 14 * up, 16 + 14 * up, 0)
+		step(b, "Left", -0.44 - 0.34 * up, 0.62 * up * b.tall, 0.3 * aimed, 14 * up, 18 + 14 * up, 0)
+		local x, y, z, lift = keys(u, { { 0, 1.22, 2.0, -0.4, -30 }, { 0.24, 1.6, 3.7, -0.1, 84 }, { 0.58, 0.62, 3.0, -1.3, 2 }, { 1, 0.62, 3.0, -1.3, 2 } })
+		hold(b, "Right", x, y + 0.08 * click, z - 0.12 * click, { 1, -0.6, 0.3 }, point(lift - 7 * click, 0), b.tool)
+		mug(b, mix(1.04, 1.4, up), 2.4 + 1.1 * up, mix(-0.88, -0.5, up), -14 * up, 0)
+	end,
+	-- a controlada: de cima para baixo, feito chinelo em barata
+	SwingA = function(b: Body, u: number)
+		local hit, off = smooth(u / 0.18), smooth((u - 0.48) / 0.52)
+		local k = hit * (1 - off)
+		b.pose.Root = { -10 * k, 14 * (1 - off), 0, 0, -0.05 - 0.14 * k, -0.24 * k }
+		b.pose.Waist, b.pose.Neck = { mix(16, -24, hit) * (1 - off), mix(-14, 14, hit) * (1 - off), 0 }, { mix(-6, 16, k), -14 * (1 - off), 0 }
+		step(b, "Right", 0.4, 0, 0.1 - 0.62 * k, 0, 10, 0)
+		step(b, "Left", -0.44, 0, -0.06 + 0.4 * k, -24 * k, 20, 0)
+		local x, y, z, lift = keys(u, { { 0, 1.02, 4.0, 0.16, 138 }, { 0.18, 0.5, 3.0, -1.56, 2 }, { 0.34, 0.5, 2.5, -1.5, -22 }, { 0.48, 0.52, 2.56, -1.44, -16 }, { 1, 1.22, 2.05, -0.44, -20 } })
+		hold(b, "Right", x, y, z, { 1, -0.4, 0.3 }, point(lift, 2), b.tool)
+		mug(b, mix(1.1, 1.5, k), mix(2.4, 2.8, k), mix(-0.86, 0.1, k), 0, -10 * k)
+	end,
+	-- a de lado: roda o corpo todo no pé da pantufa, com a caneca indo do outro lado para não derramar
+	SwingB = function(b: Body, u: number)
+		local off = smooth((u - 0.56) / 0.44)
+		local far = track(u, { { 0, -1 }, { 0.18, 0.14 }, { 0.42, 1 }, { 0.56, 1 }, { 1, 0 } })
+		b.pose.Root = { 0, 40 * far, 3 * far, 0, -0.08 * (1 - off) - 0.03, -0.06 * (1 - off) }
+		b.pose.Waist, b.pose.Neck = { -6 * (1 - off), 34 * far, 0 }, { 6, -58 * far, 8 * (1 - off) }
+		step(b, "Right", 0.42, 0, -0.16 * (1 - off), -16 * math.max(0, far), 12, 20 * far)
+		step(b, "Left", -0.46, 0, 0.16 * (1 - off), -16 * math.max(0, -far), 16, 14 * far)
+		local x, y, z, side = keys(u, { { 0, 1.5, 3.3, 0.1, -104 }, { 0.18, 0.56, 3.0, -1.4, -4 }, { 0.42, -0.42, 2.8, -1.12, 76 }, { 0.56, -0.44, 2.8, -1.08, 82 }, { 1, 1.22, 2.05, -0.44, -6 } })
+		hold(b, "Right", x, y, z, { 1, -0.6, 0.3 }, point(mix(8, -20, off), side), b.tool)
+		mug(b, mix(1.04, 1.44, 1 - off), mix(2.4, 2.86, 1 - off), mix(-0.86, 0.36 * far - 0.3, 1 - off), 0, -12 * (1 - off))
+	end,
+	-- levou uma: roda, a caneca vai lá no alto e ele olha para ela, não para quem bateu
+	Hit = function(b: Body, u: number)
+		local k = track(u, { { 0, 0.42 }, { 0.2, 1 }, { 0.6, 0.6 }, { 1, 0 } })
+		b.pose.Root = { 6 * k, -14 * k, -9 * k, 0.06 * k, -0.03 - 0.1 * k, 0.12 * k }
+		b.pose.Waist, b.pose.Neck = { 12 * k, -12 * k, -12 * k }, { 16 * k, 34 * k, -8 * k }
+		step(b, "Right", 0.42, 0, 0.12 * k, 0, 14, 0)
+		step(b, "Left", -0.44 - 0.14 * k, 0.44 * k, -0.2 * k, 14 * k, 18, 0)
+		hold(b, "Right", mix(1.22, 1.62, k), mix(2.05, 2.5, k), mix(-0.44, -0.3, k), { 1, -0.3, 0.4 }, point(mix(-20, 40, k), mix(-6, -50, k)), b.tool)
+		mug(b, mix(1.04, 1.36, k), mix(2.4, 3.72, k), mix(-0.86, -0.66, k), -24 * k, 16 * k)
+	end,
+	-- levanta com a caneca na frente, reta, e confere se sobrou café
+	Up = { { 0, 0 }, { 0.16, 0 }, { 0.4, 0.34 }, { 0.5, 0.28 }, { 0.84, 1 } },
+	UpHop = 0, UpTime = 0.72,
+	UpHold = function(b: Body, u: number)
+		local k = smooth((u - 0.08) / 0.8)
+		mug(b, mix(1.66, 1.04, k), mix(2.71, 2.4, k) + 0.5 * bell(k), mix(-0.3, -0.86, k), 0, 0)
+		hold(b, "Right", mix(1.34, 1.22, k), mix(0.42, 2.02, k), mix(-0.3, -0.42, k), { 1, mix(0.2, -0.3, k), 0.7 }, point(mix(3, -20, k), mix(-24, -6, k)), b.tool)
+	end,
+	Dust = function(b: Body, k: number, n: number)
+		b.pose.Waist, b.pose.Neck = { -6 * k, 8 * k, 0 }, { -16 * k, 16 * k, -6 * k }
+		mug(b, 1.0, 2.96 + 0.05 * n, -1.02, 14, 0)
+		hold(b, "Right", 1.22, 2.02, -0.42, { 1, -0.3, 0.6 }, point(-20, -6), b.tool)
+	end,
+	-- bufando, com a mão do controle no joelho, e vira o resto do café para aguentar
+	Tired = function(b: Body, u: number)
+		local puff, gulp = math.sin(2 * TAU * u), during(u, 0.4, 0.94, 0.2)
+		b.pose.Root = { -9, 0, 3, 0.05, -0.18 + 0.02 * puff, 0.22 }
+		b.pose.Waist = { -24 + 7 * puff + 13 * gulp, 5 * gulp, -3 }
+		b.pose.Neck = { 12 - 11 * puff * (1 - gulp) + 14 * gulp, 5 * gulp, 4 }
+		stand(b, { 0.5, -b.toe + 0.12, 0, 18 }, { 0.52, -b.toe - 0.02, 0, 22 })
+		hold(b, "Right", 0.98, 1.62 + 0.02 * puff, -0.72, { 1, 0.4, 0.5 }, point(-8, -16), b.tool)
+		mug(b, mix(1.12, 0.52, gulp) + 0.22 * bell(gulp), mix(1.96 + 0.04 * puff, 3.34, gulp), mix(-0.86, -1.48, gulp), 48 * gulp - 6 * (1 - gulp), 0)
+	end,
+	-- aponta para o caído, clique: desligou. Brinda com o café e bebe
+	Gloat = function(b: Body, u: number)
+		local off, cheer, sip = during(u, 0, 0.42, 0.1), during(u, 0.4, 0.74, 0.09), during(u, 0.72, 0.99, 0.09)
+		local click = hop(u, 0.22, 0.06) + hop(u, 0.36, 0.05)
+		local bob = math.abs(math.sin(TAU * (u - 0.4) / 0.2)) * cheer
+		b.pose.Root = { 0, 10 * off, -4 * cheer, 0, -0.03 + 0.07 * bob, 0 }
+		b.pose.Waist, b.pose.Neck = { -12 * off + 10 * cheer + 5 * sip, 10 * off - 8 * cheer, 0 }, { -10 * off + 12 * cheer + 12 * sip - 4 * click, -16 * off + 12 * cheer, 10 * off - 8 * cheer }
+		stand(b, { 0.44, -b.toe - 0.2 * off, -22 * bob, 14 }, { 0.44, -b.toe, -22 * bob, 16 })
+		local x, y, z, lift = 1.22 - 0.56 * off + 0.1 * cheer, 2.02 + 0.66 * off + 0.1 * cheer, -0.42 - 0.84 * off + 0.1 * cheer, -20 - 14 * off
+		hold(b, "Right", x, y + 0.08 * click, z - 0.12 * click, { 1, -0.4, 0.5 }, point(lift - 8 * click, -6 + 6 * off), b.tool)
+		mug(b, 1.04 + 0.3 * cheer - 0.54 * sip, 2.4 + (1.62 + 0.12 * bob) * cheer + 1.2 * sip, -0.86 + 0.2 * cheer - 0.24 * sip, 50 * sip - 6 * cheer, -6 * cheer)
+	end,
+	-- sai pela porta dos fundos: empurra com o ombro, a porta cede, ele vai de cara, o café pula e aí ele acorda
+	Arrive = function(b: Body, u: number)
+		local push, trip = 1 - smooth((u - 0.2) / 0.16), during(u, 0.2, 0.74, 0.17)
+		local bang, wake = hop(u, 0.17, 0.06), smooth((u - 0.7) / 0.18)
+		local yaw = -58 * push
+		local shake = math.sin(TAU * (u - 0.74) / 0.13) * during(u, 0.72, 1.02, 0.08)
+		b.pose.Root = { -8 * push - 22 * trip, yaw, 9 * push, 0, -0.05 - 0.1 * push - 0.2 * trip, -0.18 * push - 0.16 * trip + 0.1 * bang }
+		b.pose.Waist = { -8 * push - 26 * trip + 6 * bang, -8 * push + 10 * math.sin(TAU * u) * trip, 12 * push }
+		b.pose.Neck = { -14 * push + 26 * trip + 4 * wake, 50 * push + 26 * shake, 10 * push }
+		-- os pés: finca um atrás para empurrar; depois dois passinhos catando cavaco
+		local r, l = during(u, 0.24, 0.48, 0.1), during(u, 0.44, 0.7, 0.1)
+		step(b, "Right", mix(0.36, 0.42, smooth(u / 0.5)), 0.42 * r, keys(u, { { 0, 0.52 }, { 0.22, 0.56 }, { 0.48, -0.62 }, { 0.7, -0.5 }, { 0.9, -0.08 }, { 1, 0 } }), -30 * push - 20 * r, 12, yaw * 0.7)
+		step(b, "Left", -0.42, 0.42 * l, keys(u, { { 0, -0.5 }, { 0.3, -0.4 }, { 0.46, 0.66 }, { 0.72, -0.1 }, { 1, 0 } }), -26 * during(u, 0.36, 0.6, 0.08), 16, yaw * 0.7)
+		local x, y, z, lift, side = keys(u, { { 0, 1.0, 2.5, -0.5, 60, 20 }, { 0.2, 1.0, 2.6, -0.5, 66, 20 }, { 0.42, 1.56, 3.3, -0.3, 60, -40 }, { 0.62, 1.5, 2.9, -0.9, 20, -20 }, { 1, 1.22, 2.05, -0.44, -20, -6 } })
+		hold(b, "Right", x, y, z, { 1, -0.4, 0.5 }, point(lift, side), b.tool)
+		local mx, my, mz, tip = keys(u, { { 0, 0.94, 2.5, -0.9, 0 }, { 0.18, 0.9, 2.5, -0.9, -6 }, { 0.44, 1.14, 3.1, -1.5, -46 }, { 0.62, 1.1, 3.3, -1.3, -20 }, { 0.84, 1.02, 2.5, -0.94, 6 }, { 1, 1.04, 2.4, -0.86, 0 } })
+		mug(b, mx, my, mz, tip, 0)
+	end,
+	-- o fone pula no susto e no tropeço
+	Hat = {
+		Alert = function(u: number): (number, number)
+			local up = hop(u, 0.34, 0.22)
+			return 0.36 * up, 16 * up
+		end,
+		Run = function(u: number): (number, number)
+			local up = hop(u, 0.66, 0.16)
+			return 0.12 * up, -8 * up
+		end,
+		Arrive = function(u: number): (number, number)
+			local up = hop(u, 0.34, 0.16)
+			return 0.2 * up, -14 * up
+		end,
+	},
+}
+
 ---------------------------------------------------------------------
 -- os clipes
 ---------------------------------------------------------------------
@@ -742,10 +919,14 @@ function StaffClips.Register(clips: { [string]: any }, look: any, pause: (() -> 
 			plan.Length = if style.Times and style.Times[kind] then style.Times[kind] else p.Length
 			plan.Count = if style.Counts and style.Counts[kind] then style.Counts[kind] else p.Count
 			if GAITS[kind] then
-				local go = Rig.gait(it)
 				fn = function(b: Body, loop: number)
 					b.lap = loop -- para o que dá uma volta no laço inteiro, e não a cada passada
-					go(b, loop)
+					local g = it
+					if it.Vary then -- quem manca ou tropeça: os números mudam no caminho (menos os do chão: Loops, Step e Duty)
+						g = table.clone(it)
+						it.Vary(g, loop * it.Loops % 1, loop)
+					end
+					Rig.gait(g)(b, loop)
 				end
 				times, plan.Loops = Rig.beats(it), it.Loops
 			elseif kind == "Up" then

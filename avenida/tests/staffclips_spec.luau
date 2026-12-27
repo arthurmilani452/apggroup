@@ -18,6 +18,7 @@ local WHO = {
 	{ Id = "SalvaVidas", Kind = "SalvaVidas", Own = {} },
 	{ Id = "Posto1", Kind = "Posto", Own = {} },
 	{ Id = "Posto2", Kind = "Posto", Own = {} },
+	{ Id = "Plantao", Kind = "Extra", Own = { "Arrive" } },
 }
 local SPEEDS = { Walk = { 5, 8, 12 }, Run = { 12, 19.5, 27, 31.5, 46 } }
 

@@ -93719,8 +93719,192 @@
   "script": "SegurancasLoja.py"
  },
  {
+  "name": "SegPlantao",
+  "triangles": 1500,
+  "limit": 1500,
+  "parts": [
+   "FootRBico_FF8424",
+   "FootROlho_28202C",
+   "FootRPantufa_FFD43E",
+   "HandLCafe_703E24",
+   "HandLCaneca_FFF0D0",
+   "HandRBotao_FF3E3E",
+   "HandRControle_3A304E",
+   "HandRTecla_FCFAF6",
+   "HeadBoca_681C2C",
+   "HeadBrava_4A3238",
+   "HeadCabelo_4A3238",
+   "HeadFone_FF549E",
+   "HeadNariz_E89680",
+   "HeadOlheira_B68486",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_F4CCAC",
+   "HeadPupila_16121A",
+   "HeadSobra_4A3238",
+   "Pivot",
+   "ShinLBota_5C3E36",
+   "TorsoCobertorListra_FFCE68",
+   "TorsoCobertor_6A3E92"
+  ],
+  "part_centers": {
+   "FootRBico_FF8424": [
+    0.39,
+    0.382,
+    -0.91
+   ],
+   "FootROlho_28202C": [
+    0.39,
+    0.588,
+    -0.817
+   ],
+   "FootRPantufa_FFD43E": [
+    0.39,
+    0.558,
+    -0.131
+   ],
+   "HandLCafe_703E24": [
+    -0.5,
+    1.548,
+    -0.3
+   ],
+   "HandLCaneca_FFF0D0": [
+    -0.635,
+    1.65,
+    -0.07
+   ],
+   "HandRBotao_FF3E3E": [
+    1.0,
+    1.701,
+    -2.047
+   ],
+   "HandRControle_3A304E": [
+    1.0,
+    1.65,
+    -0.925
+   ],
+   "HandRTecla_FCFAF6": [
+    1.0,
+    1.829,
+    -1.2
+   ],
+   "HeadBoca_681C2C": [
+    0.08,
+    3.685,
+    -0.558
+   ],
+   "HeadBrava_4A3238": [
+    -0.004,
+    4.632,
+    -0.698
+   ],
+   "HeadCabelo_4A3238": [
+    0.18,
+    4.71,
+    0.027
+   ],
+   "HeadFone_FF549E": [
+    0.02,
+    4.357,
+    -0.186
+   ],
+   "HeadNariz_E89680": [
+    0.321,
+    4.072,
+    -0.346
+   ],
+   "HeadOlheira_B68486": [
+    0.005,
+    4.23,
+    -0.687
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.28,
+    -0.731
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.238,
+    4.253,
+    -0.846
+   ],
+   "HeadPisca_F4CCAC": [
+    0.24,
+    4.28,
+    -0.748
+   ],
+   "HeadPupila_16121A": [
+    0.002,
+    4.21,
+    -0.815
+   ],
+   "HeadSobra_4A3238": [
+    -0.003,
+    4.65,
+    -0.616
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ShinLBota_5C3E36": [
+    -0.385,
+    0.745,
+    0.019
+   ],
+   "TorsoCobertorListra_FFCE68": [
+    -0.035,
+    2.224,
+    0.52
+   ],
+   "TorsoCobertor_6A3E92": [
+    -0.035,
+    2.224,
+    0.269
+   ]
+  },
+  "min": [
+   -1.109,
+   -0.05,
+   -2.399
+  ],
+  "max": [
+   1.404,
+   5.562,
+   1.369
+  ],
+  "center": [
+   0.147,
+   2.756,
+   -0.515
+  ],
+  "size": [
+   2.513,
+   5.612,
+   3.767
+  ],
+  "longest": 5.612,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1500,
+  "script": "SegurancasLoja.py"
+ },
+ {
   "name": "SegPosto",
-  "triangles": 2525,
+  "triangles": 2609,
   "limit": 3000,
   "parts": [
    "HandLLuvaB_FFCA3A",
@@ -93788,7 +93972,7 @@
     -4.952
    ],
    "HandREspumaA_FCFAF6": [
-    1.004,
+    1.005,
     1.55,
     -5.167
    ],
@@ -93929,7 +94113,7 @@
    ],
    "TorsoFaixa_FAF0D6": [
     0.0,
-    2.445,
+    2.48,
     0.0
    ],
    "TorsoGola_FF8028": [
@@ -93951,7 +94135,7 @@
   "min": [
    -1.329,
    -0.05,
-   -5.405
+   -5.393
   ],
   "max": [
    1.976,
@@ -93961,14 +94145,14 @@
   "center": [
    0.324,
    2.838,
-   -1.274
+   -1.268
   ],
   "size": [
    3.305,
    5.775,
-   8.262
+   8.25
   ],
-  "longest": 8.262,
+  "longest": 8.25,
   "pivot": true,
   "attach": {
    "part": "R15",
@@ -93983,7 +94167,7 @@
     1.0
    ]
   },
-  "drawn": 2525,
+  "drawn": 2609,
   "script": "SegurancasLoja.py"
  },
  {

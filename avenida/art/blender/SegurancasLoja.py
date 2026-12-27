@@ -5,6 +5,8 @@
   SegPosto        os dois frentistas do Posto, com o mesmo macacão (o rótulo que acaba em A é só do primeiro e o que acaba em B, só da segunda: Skip na ficha):
                   Seu Gasosa, comprido, de boné virado e bigodinho, com o rodo de limpar vidro feito lança, e Calibra, baixinha e forte, de bandana, trança e
                   luvona, com a pistola da bomba e um pedaço da mangueira
+  SegPlantao      Seu Plantão, o reforço: estava vendo as câmeras lá atrás e cochilou. O fone torto, a olheira, o cobertor xadrez amarrado no pescoço, uma
+                  pantufa de pato e uma bota, a caneca derramando e o controle remoto gigante
 
 O corpo é o do povo da rua (PedCorpo, com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada um; o rótulo diz o membro. As
 contas de cabeça, olho e pano são as dos ladrões rivais (Ladroes.py), no mesmo jeito: aqui se desenha no tamanho FINAL (Medida) e no fim a conta volta para o
@@ -29,7 +31,7 @@ from Pedestres import HEAD_Y, HIPS, Loft, TORSO, WHITE, add_open, around, band, 
 LOJA_TRIS = 1500  # o que é só de cada um, com a arma
 
 # altura, largura e cabeça de cada um: as do Config.StaffLook (o test_segurancas_loja.py confere)
-SIZES = {"Pasteleiro": (0.9, 1.22, 1.06), "SalvaVidas": (1.2, 0.94, 1.0), "Posto1": (1.2, 0.84, 0.98), "Posto2": (0.82, 1.18, 1.04)}
+SIZES = {"Pasteleiro": (0.9, 1.22, 1.06), "SalvaVidas": (1.2, 0.94, 1.0), "Posto1": (1.2, 0.84, 0.98), "Posto2": (0.82, 1.18, 1.04), "Plantao": (1.02, 1.0, 1.04)}
 GRIP, TURN = (1, 1.65, 0), (-90, 0, 0)  # o Tool da ficha: onde fica o cabo no boneco em pé e o giro (deitado, apontando para a frente)
 
 CREAM = lp.rgb(255, 240, 208)
@@ -401,8 +403,8 @@ def macacao(m):
     m.who = Medida()
     # as duas faixas claras, coladas no pano: a do peito e a da cintura, que tapa a emenda da calça
     band(m, "TorsoFaixa", CREME, TORSO, [2.66, 2.83], 0.022, cols=12, sides=(15, 375))
-    waist = Loft([(2.06, 0.664, 0.468), (2.15, 0.662, 0.47), (2.27, 0.625, 0.458)], 2.5)
-    band(m, "TorsoFaixa", CREME, waist, [2.06, 2.16, 2.28], 0.0, cols=12, sides=(15, 375))
+    waist = Loft([(2.13, 0.67, 0.476), (2.23, 0.668, 0.478), (2.36, 0.63, 0.462)], 2.5)
+    band(m, "TorsoFaixa", CREME, waist, [2.13, 2.24, 2.36], 0.0, cols=12, sides=(15, 375))
     # a gola aberta, com as duas pontas
     collar = [(Vector((0.36 * math.sin(a), 3.4, 0.31 * math.cos(a) + 0.01)), Vector((math.sin(a), 0, math.cos(a))), UP) for a in (math.radians(-140 + 35 * k) for k in range(9))]
     hem(m, "TorsoGola", ORANGE, collar, [(0.16, -0.12), (0.2, 0.02), (0.02, 0.14)], closed=False, middle=(0, 3.4, 0.05))
@@ -463,7 +465,7 @@ def gasosa(m, on):
     m.add("HandRBorrachaA", GREASE, lp.shape_box, at @ lp.place((0, top + 0.26, 0.1)), size=(1.64, 0.42, 0.07))
     m.add("HandREsponjaA", YELLOW, lp.shape_box, at @ lp.place((0, top + 0.26, -0.1)), size=(1.44, 0.34, 0.28), bevel=0.08)
     for x, h, z, r in ((-0.44, 0.42, -0.14, 0.17), (-0.18, 0.5, -0.1, 0.13), (0.42, 0.44, -0.12, 0.2)):
-        m.sphere("HandREspumaA", WHITE, r, tuple(at @ Vector((x, top + h, z))), segments=6, rings=4)
+        m.sphere("HandREspumaA", WHITE, r, tuple(at @ Vector((x, top + h, z))), segments=8, rings=5)
 
 
 def luvona(m, who, side):
@@ -537,7 +539,155 @@ def posto():
     return Medida().settle(m)
 
 
-PEOPLE = [pasteleiro, salva_vidas, posto]
+# ---------------------------------------------------------------------------
+# Seu Plantão
+# ---------------------------------------------------------------------------
+
+def plaid(m, label, base, line, grid, rows, cols, thick, middle):
+    """O cobertor xadrez: grid = linhas de pontos do lado de fora, da gola para a barra; rows e cols = as faixas que são listra (na cor `line`, no rótulo que acaba
+    em Listra). O avesso é liso e tem menos pontos."""
+    out = [[Vector(p) for p in row] for row in grid]
+    inner = [[p - Vector((p.x - middle[0], 0, p.z - middle[1])).normalized() * thick for p in row] for row in out]
+    down, wide = len(out) - 1, len(out[0]) - 1
+
+    def cells(bm, spots):
+        made = {}
+
+        def v(j, i):
+            if (j, i) not in made:
+                made[j, i] = bm.verts.new(out[j][i])
+            return made[j, i]
+        for j, i in spots:
+            bm.faces.new((v(j, i), v(j, i + 1), v(j + 1, i + 1), v(j + 1, i)))
+
+    def blocks(marks, n):
+        """Os pedaços entre as listras: [[0], [2, 3], ...]."""
+        groups = [[]]
+        for k in range(n):
+            if k in marks:
+                groups.append([])
+            else:
+                groups[-1].append(k)
+        return [g for g in groups if g]
+
+    def back(bm):
+        few_j, few_i = sorted({round(down * k / 3) for k in range(4)}), sorted({round(wide * k / 4) for k in range(5)})
+        for a, b in zip(few_j, few_j[1:]):
+            for c, d in zip(few_i, few_i[1:]):
+                bm.faces.new([bm.verts.new(inner[j][i]) for j, i in ((a, d), (a, c), (b, c), (b, d))])
+        lp.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+
+    def rim(bm, u, w):
+        a, b = [[bm.verts.new(p) for p in row] for row in (u, w)]
+        for k in range(len(a) - 1):
+            bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+    # cada quadrado é uma ilha: um por vez, para todos olharem para fora
+    half = down // 2
+    for js in blocks(rows, down):
+        for is_ in blocks(cols, wide):
+            add_open(m, label, base, cells, middle=(middle[0], out[js[0]][0].y, middle[1]), spots=[(j, i) for j in js for i in is_])
+    add_open(m, label + "Listra", line, cells, middle=(middle[0], out[half][0].y, middle[1]), spots=[(j, i) for j in range(down) for i in range(wide) if j in rows or i in cols])
+    add_open(m, label, base, back, middle=(0, out[half][0].y, 20))
+    # as beiradas: a dos lados olha para longe do pano e a de baixo, para o chão
+    for i, beside in ((0, 1), (wide, wide - 1)):
+        add_open(m, label, base, rim, middle=tuple(out[half][i] + (out[half][beside] - out[half][i]) * 3), u=[row[i] for row in out], w=[row[i] for row in inner])
+    add_open(m, label, base, rim, middle=(middle[0], out[down][0].y + 9, out[down][wide // 2].z), u=out[down], w=inner[down])
+
+
+def pato(m, who, yellow, orange):
+    """A pantufa de pato, no pé direito: cobre o sapato inteiro, com a cabeça na ponta, o bico e o topetinho."""
+    x = who.at(0.39, 0, 0).x
+    m.sphere("FootRPantufa", yellow, 1, (x, 0.33, -0.04), scale=(0.44, 0.27, 0.66), segments=7, rings=4)
+    m.sphere("FootRPantufa", yellow, 1, (x, 0.47, -0.54), scale=(0.39, 0.38, 0.36), segments=8, rings=5)
+    lock(m, "FootRPantufa", yellow, [(x, 0.8, -0.5), (x + 0.03, 0.98, -0.4), (x + 0.17, 1.06, -0.27)], [0.11, 0.1, 0.02], 3)
+    m.sphere("FootRBico", orange, 1, (x, 0.39, -0.91), (8, 0, 0), (0.25, 0.08, 0.2), segments=6, rings=3)
+
+    def on(u, v, g=0.0):
+        return Vector((x + u, 0.47 + v, -0.54 - 0.36 * math.sqrt(max(0.02, 1 - (u / 0.39) ** 2 - (v / 0.38) ** 2)) - g))
+    for s in (-1, 1):
+        patch(m, "FootROlho", lp.rgb(40, 32, 44), oval(s * 0.17, 0.13, 0.058, 0.09, 6), 0.035, where=on, rings=1, edge=-0.02, middle=(x, 0.47, -0.4))
+
+
+def studs(m, label, color, at, spots, w, h, tall=0.07, n=4):
+    """Botões saltados na barriga do controle (+Z do quadro dele), sem o fundo: spots = [(x, y)]."""
+    for x, y in spots:
+        def shape(bm, x=x, y=y):
+            turns = [2 * math.pi * (k + 0.5) / n for k in range(n)]
+            reach = 1 / math.cos(math.pi / n)
+            rings_ = [[bm.verts.new(at @ Vector((x + w * k * reach * math.cos(t), y + h * k * reach * math.sin(t), z))) for t in turns] for k, z in ((1.0, 0.13), (0.8, 0.165 + tall))]
+            for i in range(n):
+                bm.faces.new((rings_[0][i], rings_[0][(i + 1) % n], rings_[1][(i + 1) % n], rings_[1][i]))
+            bm.faces.new(rings_[1])
+        add_open(m, label, color, shape, middle=tuple(at @ Vector((x, y, 0))))
+
+
+def plantao():
+    m, who = Gente("SegPlantao"), Medida("Plantao")
+    skin, warm, tired, hair = lp.rgb(244, 204, 172), lp.rgb(232, 150, 128), lp.rgb(182, 132, 134), lp.rgb(74, 50, 56)
+    night, line, pink = lp.rgb(106, 62, 146), lp.rgb(255, 206, 104), lp.rgb(255, 84, 158)
+    y = HEAD_Y
+    # o cabelo de travesseiro: amassado de um lado e em pé do outro
+    shell(m, "HeadCabelo", hair, (46, 60, 84, 100, 108), 0.07, segments=10, rows=2, tuck=-0.02)
+    for a, b, c, thick in ((skull(128, 26, -0.06), (0.14, 0.42, 0.02), (0.5, 0.66, -0.06), 0.28), (skull(-172, 24, -0.06), (-0.04, 0.42, 0.14), (-0.34, 0.58, 0.4), 0.27), (skull(108, 62, -0.04), (0.3, 0.08, 0.06), (0.52, 0.36, 0.08), 0.22),
+                           (skull(26, 24, 0.0), (-0.16, 0.02, -0.28), (-0.44, -0.14, -0.42), 0.2)):
+        lock(m, "HeadCabelo", hair, [a, a + Vector(b), a + Vector(c)], [thick, thick * 0.8, 0.03], 5)
+    # o olho pesado: a olheira embaixo e a pálpebra caída, mais de um lado
+    for s, low, cut in ((-1, -0.01, 0.12), (1, 0.03, 0.36)):
+        x, h, w, tall = s * 0.24, 0.08, 0.215, 0.25
+        patch(m, "HeadOlheira", tired, oval(x, h - 0.11, w * 1.12, tall * 1.06, 9), 0.035, rings=1, edge=0.0)
+        on = eye(m, x, h, w, tall, 0.18, (s * 0.2, low, 0.082, 0.1), n=10)
+        lid(m, "HeadOlheira", tired, x, h, w, tall, on, cut, 0.03, 0.035, 7)
+        if s > 0:
+            wink(m, skin, x, h, w, tall, on)
+    brows(m, hair, 0.26, 0.44, 0.16, 0.055, 0.07, -0.12, 0.06, 0.15, segments=3)
+    nose = face(0, -0.17)
+    m.sphere("HeadNariz", warm, 0.18, (0, nose.y, nose.z - 0.09), scale=(1.1, 0.92, 1.0), segments=7, rings=4)
+    m.sphere("HeadNariz", warm, 0.2, (0.74, y - 0.12, 0.06), scale=(0.5, 1.0, 0.8), segments=5, rings=4)
+    patch(m, "HeadBoca", MOUTH, smile(0.08, -0.46, 0.2, 0.02, 0.13, 6), 0.055, rings=1, edge=0.022)
+    # o fone que escorregou: uma concha no queixo, a outra na têmpora, e o microfone perdido na bochecha
+    arc = [skull(90 if a > 0 else -90, abs(a), 0.16) for a in (-112, -78, -44, -14, 16, 46, 72)]
+    m.sweep("HeadFone", pink, arc, 0.08, segments=4, caps=False)
+    for a in (-112, 72):
+        bun(m, "HeadFone", pink, 0.3, 0.3, tuple(skull(90 if a > 0 else -90, abs(a), 0.12)), (0, 0, 90 - a), segments=7)
+    m.tube("HeadFone", pink, [skull(-90, 112, 0.18) + Vector((0, -0.08, -0.2)), face(-0.66, -0.42, 0.26), face(-0.46, -0.44, 0.14)], [0.05, 0.05, 0.05], segments=3, cap_rings=1)
+    m.sphere("HeadFone", pink, 0.1, tuple(face(-0.42, -0.44, 0.13)), segments=5, rings=3)
+    # o cobertor xadrez amarrado no pescoço, feito capa de herói
+    cape = Loft([(1.06, 1.16, 1.18, 0, 0.12), (1.7, 1.12, 0.98, 0, 0.08), (2.4, 1.06, 0.78, 0, 0.04), (2.95, 1.04, 0.62), (3.3, 1.02, 0.54), (3.42, 0.9, 0.54), (3.53, 0.56, 0.52)], 2.4)
+    heights = (3.53, 3.42, 3.28, 2.86, 2.72, 2.04, 1.9, 1.24, 1.1)
+    open_at = [(1.1, 116), (2.3, 112), (2.86, 106), (3.1, 88), (3.28, 38), (3.42, 12), (3.53, 6)]
+    across = (-1, -0.72, -0.6, -0.2, -0.05, 0.05, 0.2, 0.6, 0.72, 1)
+    grid = []
+    for h in heights:
+        fall, turns = max(0.0, (3.1 - h) / 2) ** 1.5, [180 + u * (180 - curve(open_at, h)) for u in across]
+        over = 0.07 * (h > 3.2)  # (por cima do ombro ele sobe um pouco, para a manga caber embaixo)
+        grid.append([cape.point(t, h, 0.1 * fall * math.sin(8.5 * u + 0.6)) + Vector((0, over * abs(math.sin(math.radians(t))) - 0.16 * fall * abs(u) ** 3, 0)) for u, t in zip(across, turns)])
+    plaid(m, "TorsoCobertor", night, line, grid, (3, 5, 7), (1, 4, 7), 0.08, (0, 0))
+    knot = Vector((0.0, 3.34, -0.58))
+    m.sphere("TorsoCobertor", night, 0.18, tuple(knot), scale=(1.1, 0.9, 0.9), segments=5, rings=4)
+    for dx, dy in ((-0.34, -0.42), (0.26, -0.52)):
+        lock(m, "TorsoCobertor", night, [knot, knot + Vector((dx * 0.6, dy * 0.45, -0.1)), knot + Vector((dx, dy, -0.02))], [0.08, 0.15, 0.05], 4)
+    # uma pantufa de pato e uma bota: vestiu no escuro
+    pato(m, who, lp.rgb(255, 212, 62), lp.rgb(255, 132, 36))
+    boot, x = lp.rgb(92, 62, 54), -who.at(0.385, 0, 0).x
+    m.add("ShinLBota", boot, lambda bm: rings(bm, [[Vector((x + r * math.sin(2 * math.pi * k / 7), h, r * 1.06 * math.cos(2 * math.pi * k / 7))) for k in range(7)] for r, h in ((0.25, 0.4), (0.33, 0.98), (0.37, 1.12), (0.2, 1.08))]))
+    # a caneca, na mão esquerda pela asa, com o café pulando para fora e escorrendo
+    mid = lp.place(tuple(who.at(-1, 1.65, 0)), (-90, 0, 0)) @ lp.place((0.5, 0.06, 0))
+    coffee = lp.rgb(112, 62, 36)
+    m.add("HandLCaneca", CREAM, lp.shape_lathe, mid, profile=[(0, -0.32), (0.28, -0.32), (0.34, -0.2), (0.34, 0.34), (0.28, 0.34), (0.27, 0.14)], segments=8)
+    m.sweep("HandLCaneca", CREAM, [mid @ Vector(p) for p in ((-0.3, 0.2, 0), (-0.56, 0.2, 0), (-0.56, -0.18, 0), (-0.3, -0.18, 0))], 0.07, segments=4, caps=False)
+    add_open(m, "HandLCafe", coffee, lambda bm: bm.faces.new([bm.verts.new(mid @ Vector((0.29 * math.cos(2 * math.pi * k / 8), 0.2, 0.29 * math.sin(2 * math.pi * k / 8)))) for k in range(8)]), middle=tuple(mid @ Vector((0, 0, 0))))
+    lock(m, "HandLCafe", coffee, [mid @ Vector(p) for p in ((-0.02, 0.2, 0.02), (0.08, 0.44, -0.19), (0.16, 0.36, -0.36), (0.17, 0.0, -0.4))], [0.16, 0.15, 0.12, 0.1], 5)
+    # o controle remoto gigante, de barriga (os botões) para +Z
+    at, dark, red = who.tool(), lp.rgb(58, 48, 78), lp.rgb(255, 62, 62)
+    slab = Loft([(-0.42, 0.16, 0.11), (0.3, 0.2, 0.14), (0.66, 0.35, 0.16), (2.16, 0.42, 0.17), (2.27, 0.34, 0.1)], 4)
+    m.add("HandRControle", dark, slab.shape, at, segments=8)
+    m.sphere("HandRBotao", red, 0.16, tuple(at @ Vector((0, 2.26, 0))), segments=6, rings=3)
+    studs(m, "HandRBotao", red, at, ((0, 1.88),), 0.16, 0.16, 0.1, 6)
+    studs(m, "HandRTecla", WHITE, at, [(u, v) for u in (-0.17, 0.17) for v in (1.48, 1.2, 0.92)], 0.12, 0.095)
+    return who.settle(m)
+
+
+PEOPLE = [pasteleiro, salva_vidas, posto, plantao]
 
 
 def build():

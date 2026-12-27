@@ -3437,6 +3437,7 @@ Config.Models = {
 	SebeQuina = 75093141417199,
 	SebeReta = 127032121958640,
 	SegPasteleiro = 0,
+	SegPlantao = 0,
 	SegPosto = 0,
 	SegSalvaVidas = 0,
 	Semaforo = 136669977910617,
@@ -5885,6 +5886,14 @@ Config.StaffLook = {
 			Colors = { Skin = { 240, 184, 146 }, Shirt = { 46, 150, 84 }, Pants = { 46, 150, 84 }, Shoes = { 78, 56, 58 }, Sole = { 48, 40, 46 } },
 			Wear = { Arm = { "Braco", "Skin" }, Mouth = {} },
 			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_PeDeCabra", Volume = 0.45, Speed = 1.2 },
+		},
+		{ -- o reforço, que estava vendo as câmeras lá atrás e cochilou: o fone torto, a olheira, o cobertor xadrez de capa, uma pantufa de pato e uma bota, a caneca
+			-- de café na esquerda e o controle remoto gigante na direita. (Kind "Extra": quem sai pela porta dos fundos, seja qual for a loja)
+			Id = "Plantao", Kind = "Extra", Name = "Seu Plantão", Model = "SegPlantao", Scale = { 1.02, 1 }, Head = 1.04,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadFone" },
+			Colors = { Skin = { 244, 204, 172 }, Shirt = { 255, 240, 212 }, Pants = { 112, 208, 192 }, Shoes = { 92, 62, 54 }, Sole = { 62, 46, 50 } },
+			Wear = { Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.1 },
 		},
 	},
 }
