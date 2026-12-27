@@ -4,6 +4,7 @@ Confere os ATENDENTES DOS BALCÕES (PedestrianBodies, CraftedBody, Clerks, Count
 servidor monta, o lugar de cada um atrás do balcão da loja publicada, o cumprimento, o susto, o esconderijo, a espiada e a volta, e quanto isso custa por quadro.
 
     python3 avenida/tools/smoke/balcao_check.py            # roda e julga
+    python3 avenida/tools/smoke/balcao_check.py --noel     # o Ladrão Noel da praça: entra no lugar da estátua dele, acena e dá o presente
     python3 avenida/tools/smoke/balcao_check.py --script   # só escreve o script
 
 Os jogadores são tabelas (nenhum DataStore é tocado) e as lojas são as do lugar publicado. Os modelos que ainda não têm número entram como dublês (turmas_check): uma caixa
@@ -24,6 +25,7 @@ import screens_check  # noqa: E402
 import turmas_check  # noqa: E402
 
 CREWS = ("AtendentesBalcao.py", "AtendentesBarraca.py", "Pedreiro.py")
+NOEL_CREW = ("LadraoNoel.py",)
 GAME = ("Models", "Registry", "PedestrianBodies", "CraftedBody", "GuardBody")
 SCREEN = ("PanelKit", "Skin", "Cutscenes", "Clerks")
 
@@ -39,17 +41,18 @@ def client_sources():
     return [(n, (cenas_check if n in turmas_check.CLIENT_FAKES else screens_check).client_source(n)) for n in names]
 
 
-def build_script():
-    turmas_check.CREWS = CREWS
+def build_script(noel=False):
+    turmas_check.CREWS = NOEL_CREW if noel else CREWS
+    body = NOEL if noel else BODY
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
     client = client_sources()
-    texts = [t for _, t in game + client] + [BODY, turmas_check.world()]
-    crews = [n for n in ("ClerkClips", "VendorClips", "WorksClips") if os.path.exists(os.path.join(game_check.SHARED, n + ".luau"))]
+    texts = [t for _, t in game + client] + [body, turmas_check.world()]
+    crews = [n for n in ("ClerkClips", "VendorClips", "WorksClips", "NoelClips") if os.path.exists(os.path.join(game_check.SHARED, n + ".luau"))]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_used(*texts, *(f'("{n}")' for n in crews))),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list(client),
-        turmas_check.PREP.replace("--STAND-INS--", turmas_check.stand_ins()), museum_check.HEAD, turmas_check.world(), BODY, "return HttpService:JSONEncode(out)",
+        turmas_check.PREP.replace("--STAND-INS--", turmas_check.stand_ins()), museum_check.HEAD, turmas_check.world(), body, "return HttpService:JSONEncode(out)",
     ])
 
 
@@ -212,6 +215,221 @@ for kind, life in Clerks.Lives do r.low[kind] = life.Shown or life.Model.Parent 
 attributes:SetAttribute("LowGfx", nil)
 """
 
+# O Ladrão Noel da praça: a estátua é a do mapa (aqui, um dublê com a âncora no lugar que o Game/Natal dá), e o vivo só entra no lugar dela com as contas prontas
+NOEL = r"""
+local C, BodyClips = Config.Counter, require(Shared.BodyClips)
+local function round(n) return math.round(n * 100) / 100 end
+local person = Config.NoelLook.People[1]
+r.id, r.kind = person.Id, person.Kind
+
+local at = Config.Natal.GiverAt
+local floor = CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(0, math.rad(Config.Natal.GiverTurn), 0)
+local map = Workspace:FindFirstChild("Map")
+r.published = map ~= nil and map:FindFirstChild("Natal") ~= nil
+if not map then map = Instance.new("Folder") map.Name, map.Parent = "Map", Workspace end
+local natal = Instance.new("Folder")
+natal.Name = "Natal"
+local statue = Instance.new("Model")
+statue.Name = "LadraoNoel"
+statue:SetAttribute("Model3D", "LadraoNoel")
+local function bit(name, offset, size, alpha)
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Anchored, p.CanCollide, p.CanQuery, p.Transparency, p.CastShadow = name, size, true, false, false, alpha, alpha == 0
+	p.CFrame = floor * CFrame.new(offset)
+	p.Parent = statue
+	return p
+end
+bit("Anchor", Vector3.zero, Vector3.one, 1)
+local coat = bit("Casaco", Vector3.new(0, 2.4, 0), Vector3.new(2, 4.8, 2), 0)
+local gift = bit("Presente", Vector3.new(0, 2.5, -1.4), Vector3.one, 0)
+statue.Parent = natal
+natal.Parent = map
+local function veiled() return { coat.LocalTransparencyModifier, gift.LocalTransparencyModifier, coat.CastShadow } end
+
+-- o servidor monta o corpo dele, porque é Natal
+Config.Pedestrians.Outfits, Config.Rivals.On = 0, false
+r.season = require(Shared.NatalRules).Active(Config.Natal, os.time())
+require(GameFolder.PedestrianBodies).Init()
+local t0 = os.clock()
+local function box() return ReplicatedStorage:FindFirstChild("NoelBodies") end
+while not (box() and box():GetAttribute("Ready")) and os.clock() - t0 < 40 do task.wait() end
+r.bodies = {}
+for _, m in if box() then box():GetChildren() else {} do
+	local wear, joints = m:FindFirstChild("Wear"), 0
+	for _, d in m:GetDescendants() do if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then joints += 1 end end
+	table.insert(r.bodies, { m:GetAttribute("Person"), wear and #wear:GetChildren() or 0, joints })
+end
+
+-- a tela de quem nasce na praça: a 20 studs dele, olhando para ele
+local all = {}
+_G.Tela.Players.GetPlayers = function() return all end
+local near, far = floor * CFrame.new(0, 6, -20), floor * CFrame.new(0, 8, -(C.Far + 30))
+look(CFrame.lookAt(near.Position, floor.Position + Vector3.new(0, 3, 0)))
+local Clerks = require(Client.Clerks)
+local Cook = require(Client.ClipCook)
+local cost = { n = 0, sum = 0, worst = 0 }
+local realStep = Clerks.Step
+Clerks.Step = function(dt)
+	local t = os.clock()
+	realStep(dt)
+	local ms = (os.clock() - t) * 1000
+	cost.n += 1 cost.sum += ms cost.worst = math.max(cost.worst, ms)
+end
+task.spawn(BodyAnim.Start)
+Clerks.Start()
+
+-- enquanto as contas não ficam prontas, é a estátua; e nunca os dois nem nenhum
+local both, none, waited = 0, 0, 0
+local function life() return Clerks.Lives[person.Kind] end
+local watching = RealRun.Heartbeat:Connect(function()
+	local l = life()
+	if not l then return end
+	local alive, stone = l.Model.Parent ~= nil and l.Shown, coat.LocalTransparencyModifier < 1
+	if alive and stone then both += 1 elseif not alive and not stone then none += 1 end
+	if not alive then waited += 1 end
+end)
+local t1 = os.clock()
+while not (life() and life().Shown) and os.clock() - t1 < 40 do task.wait() end
+r.came = round(os.clock() - t1)
+while Cook.Busy() and os.clock() - t1 < 40 do task.wait() end
+local l = life()
+assert(l, "o Noel não entrou na tela")
+r.shown, r.veil, r.doing = l.Shown, veiled(), l.Kind
+r.place = round((l.Root.Position * Vector3.new(1, 0, 1) - floor.Position * Vector3.new(1, 0, 1)).Magnitude)
+r.front = round(l.Root.CFrame.LookVector:Dot(floor.LookVector))
+r.missing = {}
+local wear = l.Model:FindFirstChild("Wear")
+for _, prop in person.Props do if not (wear and wear:FindFirstChild(prop.Label)) then table.insert(r.missing, prop.Label) end end
+for _, beat in person.Beats do if beat.Sound and Config.Sounds[beat.Sound] == nil then table.insert(r.missing, "som " .. beat.Sound) end end
+for _, k in { "Idle", "Greet", "Give" } do
+	local clip = BodyClips.Get(l.Clips.Name(person.Id, k))
+	if not clip or clip.Make then table.insert(r.missing, "clipe " .. k) end
+end
+-- as peças que chegam depois na estátua (o modelo no lugar dos blocos) também somem
+local late = bit("Gorro", Vector3.new(0, 5, 0), Vector3.one, 0)
+during(0.2)
+r.late = late.LocalTransparencyModifier
+
+-- uma volta da mania: a barba no lugar ou caída, nunca as duas nem nenhuma; e a sola no chão
+local function on(label)
+	for _, p in wear:GetChildren() do if p.Name == label and p:IsA("BasePart") and p.Transparency < 0.5 then return true end end
+	return false
+end
+local beard = { up = 0, down = 0, both = 0, none = 0 }
+local low, high = math.huge, -math.huge
+local function sole()
+	local y = math.huge
+	for _, name in { "LeftFoot", "RightFoot" } do
+		local foot = l.Model:FindFirstChild(name)
+		if foot then
+			local cf, half = bodyNow(l.Model)[name], foot.Size / 2
+			for _, x in { -1, 1 } do for _, z in { -1, 1 } do y = math.min(y, (cf * Vector3.new(x * half.X, -half.Y, z * half.Z)).Y) end end
+		end
+	end
+	return y - floor.Position.Y
+end
+cost.n, cost.sum, cost.worst = 0, 0, 0
+local t2 = os.clock()
+while os.clock() - t2 < 8.5 do
+	during(0.05)
+	if l.Kind == "Idle" then
+		local up, down = on("HeadBarba"), on("HeadBarbaCaida")
+		local k = if up and down then "both" elseif up then "up" elseif down then "down" else "none"
+		beard[k] += 1
+		local y = sole()
+		low, high = math.min(low, y), math.max(high, y)
+	end
+end
+r.beard, r.sole = beard, { round(low), round(high) }
+r.cost = { frames = cost.n, mean = round(cost.sum / math.max(1, cost.n)), worst = round(cost.worst) }
+
+-- alguém chega: ele acena
+local body = Instance.new("Model")
+local root = Instance.new("Part")
+root.Name, root.Size, root.Anchored, root.CanQuery, root.CanCollide, root.Transparency = "HumanoidRootPart", Vector3.new(2, 2, 1), true, false, false, 1
+root.CFrame = floor * CFrame.new(0, 3, -9)
+root.Parent = body
+Instance.new("Humanoid").Parent = body
+body.PrimaryPart, body.Parent = root, stage
+all[1] = { UserId = 7001, Character = body, GetAttribute = function() return nil end, Name = "Freguesa" }
+during(0.5)
+r.greet = l.Kind
+during(3.4)
+r.after = l.Kind
+
+-- o presente do dia: ele tira do saco e a mão chega na pessoa no segundo que a tela espera (Natal.Hand)
+r.hand = Clerks.Act(person.Kind, "Give")
+local trail, t3 = {}, os.clock()
+while l.Kind == "Give" and os.clock() - t3 < 6 do
+	table.insert(trail, { round(l.Clock.at), on("HandRPresente") })
+	task.wait()
+end
+r.trail, r.gave = trail, l.Kind
+r.none = Clerks.Act("Ninguem", "Give") == nil
+
+-- longe: a estátua volta, inteira e com a sombra; de perto outra vez, o vivo
+all[1] = nil
+look(CFrame.lookAt(far.Position, floor.Position))
+during(0.3)
+r.far = { l.Shown, l.Model.Parent ~= nil, veiled(), Clerks.Act(person.Kind, "Give") == nil }
+look(CFrame.lookAt(near.Position, floor.Position))
+during(0.3)
+r.back = { l.Shown, veiled() }
+-- "menos movimento": parado na primeira pose, com a barba no lugar
+attributes:SetAttribute("LessMotion", true)
+during(4)
+r.still = { l.Shown, on("HeadBarba"), on("HeadBarbaCaida"), on("HandRPresente") }
+attributes:SetAttribute("LessMotion", nil)
+-- gráficos leves: só a estátua
+attributes:SetAttribute("LowGfx", true)
+during(0.3)
+r.low = { l.Shown, veiled() }
+attributes:SetAttribute("LowGfx", nil)
+watching:Disconnect()
+r.both, r.nobody, r.waited = both, none, waited
+"""
+
+
+def check_noel(result):
+    lines, bad = [], [0]
+    get = result["r"].get
+
+    def row(ok, text):
+        bad[0] += 0 if ok else 1
+        lines.append(("ok     " if ok else "FALHOU ") + text)
+
+    row(get("season") is True, "hoje é Natal no jogo: o servidor monta o Noel")
+    bodies = get("bodies") or []
+    row(len(bodies) == 1 and bodies[0][1] > 6 and bodies[0][2] >= 15, f"um corpo só, com as juntas e o que é dele ({bodies})")
+    row(get("shown") is True and get("came", 99) < 12, f"entra no lugar da estátua assim que as contas ficam prontas ({get('came')} s; antes, {get('waited')} quadros de estátua)")
+    row(get("both") == 0 and get("nobody") == 0, f"nunca os dois, nunca nenhum ({get('both')}, {get('nobody')} quadros)")
+    veil = get("veil") or []
+    row(veil[:2] == [1, 1] and veil[2:] == [False] and get("late") == 1, f"a estátua some inteira, com a sombra, e a peça que chega depois também ({veil}, {get('late')})")
+    row(get("place", 9) < 0.05 and get("front", 0) > 0.99, f"no pé da estátua, de frente para o mesmo lado ({get('place')} studs, {get('front')})")
+    row(not get("missing"), f"as peças, os sons e os clipes da ficha existem ({get('missing') or 'todos'})")
+    beard = get("beard") or {}
+    row(beard.get("up", 0) > 50 and beard.get("down", 0) > 15 and beard.get("both") == 0 and beard.get("none") == 0, f"a barba no lugar ou caída, uma de cada vez ({beard})")
+    sole = get("sole") or [-9, 9]
+    row(-0.2 < sole[0] and sole[1] < 0.75, f"a sola no chão durante a mania ({sole})")
+    row(get("greet") == "Greet" and get("after") == "Idle", f"acena para quem chega e volta à mania ({get('greet')}, {get('after')})")
+    hand, trail = get("hand") or 0, get("trail") or []
+    held = [t for t, on in trail if on]
+    bare = [t for t, on in trail if not on]
+    row(0.9 < hand < 1.3 and get("gave") == "Idle" and get("none") is True, f"dá o presente: a mão chega em {hand} s, e depois ele volta à mania ({get('gave')})")
+    row(any(0.7 < t < hand - 0.05 for t in held) and any(hand + 0.05 < t < hand + 0.4 for t in bare) and not any(hand + 0.05 < t < hand + 0.3 for t in held),
+        f"o presente sai do saco, chega na mão e some dela na hora do cartão (na mão: {held[:1]} a {[t for t in held if t < hand][-1:]}; de volta: {[t for t in held if t > hand][:1]})")
+    far, back = get("far") or [], get("back") or []
+    row(far[:2] == [False, False] and far[2] == [0, 0, True] and far[3] is True, f"de longe volta a estátua, com a sombra ({far})")
+    row(back[:1] == [True] and back[1][:2] == [1, 1], f"de perto, ele outra vez ({back})")
+    row(get("still") == [True, True, False, True], f"com menos movimento, a primeira pose, de barba e presente ({get('still')})")
+    low = get("low") or []
+    row(low[:1] == [False] and low[1] == [0, 0, True], f"nos gráficos leves, só a estátua ({low})")
+    cost = get("cost") or {}
+    row(cost.get("frames", 0) > 60 and cost.get("mean", 9) < 0.3, f"custa pouco: {cost.get('mean')} ms por quadro, no pior {cost.get('worst')} ms")
+    errors = [q["text"][:240] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Clerks|PedestrianBodies|BodyAnim|ClipCook|FX)\]", q["text"])]
+    row(not errors, f"nenhum erro na Saída {errors[:4] if errors else ''}")
+    return lines, bad[0]
+
 
 def check(result):
     lines, bad = [], [0]
@@ -258,17 +476,18 @@ def check(result):
 
 
 def main():
-    script = build_script()
+    noel = "--noel" in sys.argv
+    script = build_script(noel)
     if "--script" in sys.argv:
         print(script)
         return 0
-    result = game_check.run_one("dos atendentes", script, "200s")
+    result = game_check.run_one("do Ladrão Noel" if noel else "dos atendentes", script, "200s")
     if result is None:
         return 1
     if "--dump" in sys.argv:
         with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False, indent=1)
-    lines, bad = check(result)
+    lines, bad = (check_noel if noel else check)(result)
     print("\n".join(lines))
     print(f"\n{sum(1 for x in lines if x.startswith('ok'))} ok, {bad} falharam")
     return 1 if bad else 0
