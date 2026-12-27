@@ -7,6 +7,7 @@
 	  Clerks.Step(dt)       um quadro
 	  Clerks.Head(loja)     a cabeça de quem atende nesta loja, se ele está à vista: o grito do alarme sai dele (Crowd); nil = loja sem atendente
 	  Clerks.Lives          { [Id da loja] = quem atende } (as conferências leem)
+	O pedreiro do fim da avenida (Config.WorksLook, WorksClips, WorksBodies) é um deles sem loja: na ficha, Place = { x, y, z, para onde olha (graus) } em vez do Spot.
 	Na ficha: Kind = o Id da loja; Spot = { U, Back, Up }; Props = { { Label, Kind, From, To, Grow } } (a peça que só aparece nesse trecho do clipe; Grow = cresce até o
 	tamanho dela); Beats = { { Kind, At, Sound, Volume, Speed } ou { Kind, At, Puff = "RightHand", Color } } (o som e a poeirinha de cada momento).
 ]]
@@ -36,6 +37,9 @@ local CREWS = {
 	{ Look = "VendorLook", Bodies = "VendorBodies", Clips = function(): any
 		return require(Shared:WaitForChild("VendorClips"))
 	end },
+	{ Look = "WorksLook", Bodies = "WorksBodies", Clips = function(): any
+		return require(Shared:WaitForChild("WorksClips"))
+	end },
 }
 local SHOPS = { "Shops", "SmallShops" }
 
@@ -46,7 +50,7 @@ local BLINK = Config.PedestrianLook.Blink
 
 type Prop = { Rows: { any }, Parts: { BasePart }, On: any? } -- a peça, os trechos em que ela aparece e em qual deles está agora
 type Life = {
-	Model: Model, Root: BasePart, Head: BasePart?, Stand: Model?, Person: any, Look: any, Clips: any, Shop: Instance, Register: Instance?, Items: Instance?,
+	Model: Model, Root: BasePart, Head: BasePart?, Stand: Model?, Person: any, Look: any, Clips: any, Shop: Instance?, Register: Instance?, Items: Instance?,
 	At: Vector3, Mind: any, Alarm: number, Think: number, Near: BasePart?, -- onde fica, o que decide, até quando o alarme o segura, quem está perto
 	Kind: string?, Halt: (() -> ())?, Clock: { at: number }, Long: number, Loop: boolean, -- o clipe de agora e em que segundo ele está
 	Props: { Prop }, Turn: Vector3, Wide: boolean?, Blink: number, Shown: boolean,
@@ -194,7 +198,7 @@ local function robber(life: Life): (number | string)?
 	for _, item in if life.Items and not by then life.Items:GetChildren() else {} do
 		by = by or holder(item)
 	end
-	local rivals = if by then nil else Workspace:FindFirstChild("Rivals")
+	local rivals = if by or not life.Shop then nil else Workspace:FindFirstChild("Rivals")
 	for _, box in if rivals then rivals:GetChildren() else {} do
 		local leg = RivalRules.Leg(box:GetAttribute("Leg"))
 		if leg and leg.Kind == "grab" and ((box :: Model):GetPivot().Position - life.At).Magnitude < C.Rival then
@@ -312,12 +316,27 @@ local function shopOf(id: string): Instance?
 	return nil
 end
 
-local function hire(source: Instance, look: any, clips: any)
-	local person = if look then look.People[tonumber(source:GetAttribute("Outfit")) or 0] else nil
-	local shop = if person then shopOf(person.Kind) else nil
+-- o chão dele, de frente para onde olha
+local function floorOf(person: any, shop: Instance?): CFrame?
+	local place = person.Place
+	if place then
+		return CFrame.new(place[1], place[2], place[3]) * CFrame.Angles(0, math.rad(place[4]), 0)
+	end
 	local counter = shop and shop:FindFirstChild("Counter")
 	local center = shop and shop:FindFirstChild("FrontDoor") and (shop:FindFirstChild("FrontDoor") :: Instance):FindFirstChild("Center")
-	if not (shop and person and counter and counter:IsA("BasePart") and center and center:IsA("BasePart")) or lives[shop.Name] then
+	if not (counter and counter:IsA("BasePart") and center and center:IsA("BasePart")) then
+		return nil
+	end
+	local p, s = counter.Position, counter.Size
+	local x, y, z, ox, oz = Rules.Spot({ p.X, p.Y, p.Z, s.X, s.Y, s.Z }, { center.Position.X, center.Position.Z }, person.Spot)
+	return CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(x + ox, y, z + oz))
+end
+
+local function hire(source: Instance, look: any, clips: any)
+	local person = if look then look.People[tonumber(source:GetAttribute("Outfit")) or 0] else nil
+	local shop = if person and not person.Place then shopOf(person.Kind) else nil
+	local floor = if person then floorOf(person, shop) else nil
+	if not (person and floor) or lives[person.Kind] then
 		return
 	end
 	local model = source:Clone() :: Model
@@ -325,9 +344,6 @@ local function hire(source: Instance, look: any, clips: any)
 	if not (root and root:IsA("BasePart")) then
 		return
 	end
-	local p, s = counter.Position, counter.Size
-	local x, y, z, ox, oz = Rules.Spot({ p.X, p.Y, p.Z, s.X, s.Y, s.Z }, { center.Position.X, center.Position.Z }, person.Spot)
-	local floor = CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(x + ox, y, z + oz))
 	root.CFrame = floor * CFrame.new(0, (tonumber(model:GetAttribute("HipHeight")) or 2) + root.Size.Y / 2, 0)
 	model.Name = "Clerk_" .. person.Kind
 	local stand = model:FindFirstChild("Stand")
@@ -358,11 +374,11 @@ local function hire(source: Instance, look: any, clips: any)
 	local head = model:FindFirstChild("Head")
 	local life: Life = {
 		Model = model, Root = root, Head = if head and head:IsA("BasePart") then head else nil, Stand = if stand and stand:IsA("Model") then stand else nil,
-		Person = person, Look = look, Clips = clips, Shop = shop, Register = shop:FindFirstChild("Register"), Items = shop:FindFirstChild("LootItems"),
-		At = Vector3.new(x, y + 3, z), Mind = Rules.New(os.clock()), Alarm = 0, Think = 0, Near = nil,
+		Person = person, Look = look, Clips = clips, Shop = shop, Register = shop and shop:FindFirstChild("Register"), Items = shop and shop:FindFirstChild("LootItems"),
+		At = floor.Position + Vector3.new(0, 3, 0), Mind = Rules.New(os.clock()), Alarm = 0, Think = 0, Near = nil,
 		Kind = nil, Halt = nil, Clock = { at = 0 }, Long = 1, Loop = false, Props = list, Turn = Vector3.zero, Wide = nil, Blink = 0, Shown = false,
 	}
-	lives[shop.Name], byModel[model] = life, life
+	lives[person.Kind], byModel[model] = life, life
 end
 
 -- o alarme de uma loja (o mesmo aviso que o Crowd escuta)

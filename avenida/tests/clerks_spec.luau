@@ -73,6 +73,7 @@ return function(t)
 					Beats = { { Kind = "Idle", At = 3, Sound = "Pop", Volume = 0.3, Speed = 1.2 }, { Kind = "Idle", At = 4, Puff = "RightHand", Color = { 1, 2, 3 } } } },
 				{ Id = "SemLoja", Kind = "Nada", Spot = { U = 0, Back = 0, Up = 0 } },
 			} },
+			WorksLook = { People = { { Id = "Pedreiro", Kind = "Obra", Place = { 1477.3, 0.3, 26.6, 90 } } } },
 		}, { __index = Config })
 		local clips = table.clone(BodyClips.Clips)
 		local mine: any = setmetatable({ Clips = clips, Get = function(name) return clips[name] end, Add = function(more) for k, v in more do clips[k] = v end end }, { __index = BodyClips })
@@ -156,9 +157,10 @@ return function(t)
 		body("ClerkBodies", 1, "Padaria")
 		body("VendorBodies", 1, "Posto", true)
 		body("VendorBodies", 2, "SemLoja")
+		body("WorksBodies", 1, "Pedreiro", true)
 
 		local made: { [string]: any } = {
-			Config = config, BodyClips = mine, ClerkClips = crew("Atd"), VendorClips = crew("Ven"),
+			Config = config, BodyClips = mine, ClerkClips = crew("Atd"), VendorClips = crew("Ven"), WorksClips = crew("Obr"),
 			FX = { Sound = function(name, _, volume, speed) table.insert(w.sounds, { name, volume, speed, w.now }) end, Puff = function(_, kind) table.insert(w.puffs, { kind.Color[1], w.now }) end },
 			Pedestrians = { Face = function(_, on) table.insert(w.faces, on) end, Eyes = function() end },
 			Cutscenes = { Busy = function() return w.film end },
@@ -308,6 +310,28 @@ return function(t)
 	rivals.Parent = nil; rivals.Parent = w.space
 	w.run(0.5)
 	t.eq(w.says("Posto"), "Idle", "o que rouba outra loja não o assusta")
+
+	-- o pedreiro do fim da avenida: sem loja, no lugar da ficha dele, virado para quem vem; cumprimenta, e assalto nenhum é com ele
+	w = World()
+	local obra = w.Clerks.Lives.Obra
+	t.check((obra.Root.CFrame.Position - Vector3.new(1477.3, 0.3 + 3.4, 26.6)).Magnitude < 0.01 and obra.Root.CFrame.LookVector.X < -0.99, "no lugar dele, olhando para a avenida")
+	t.check((obra.Stand.at.Position - Vector3.new(1477.3, 0.3, 26.6)).Magnitude < 0.01, "o balde no chão")
+	w.eye = Vector3.new(1450, 9, 20)
+	w.run(0.2)
+	t.eq(w.says("Obra"), "Idle")
+	local visitor = w.player(8, Vector3.new(1467, 3, 24))
+	w.run(0.4)
+	t.eq(w.says("Obra"), "Greet", "chegou alguém: finge que trabalha")
+	w.run(1.5)
+	w.effect.OnClientEvent:Fire("Siren", w.posto:FindFirstChild("Alarm"), {})
+	w.posto:FindFirstChild("Register"):SetAttribute("HeldBy", 8)
+	rivals.Parent = nil; rivals.Parent = w.space
+	thief:PivotTo(CFrame.new(1470, 3, 20)); thief:SetAttribute("Leg", "loja|10.0|1.0|0.0|grab|")
+	w.run(1)
+	t.eq(w.says("Obra"), "Idle", "assalto nenhum é com ele")
+	visitor.root.CFrame = CFrame.new(0, 3, 0)
+	t.eq(#w.warns, 0, w.warns[1])
+	w = World()
 
 	-- longe, no meio de tudo: solta o corpo; e nada disso avisou erro
 	posto = w.Clerks.Lives.Posto
