@@ -18,10 +18,11 @@ from LojasNovasKit import (BALCAO_D, GLASS, METAL, NEON, OLHO, TINTA, VIDRO, H, 
 
 LOJA = "Antiquario"
 rgb = lp.rgb
-NOG, NOG2, NOG3 = rgb(166, 102, 62), rgb(126, 74, 48), rgb(82, 48, 38)  # a madeira: mel, nogueira e a sombra dela
-VINHO, VINHO2 = rgb(158, 42, 60), rgb(104, 28, 46)
+NOG, NOG2, NOG3 = rgb(196, 124, 72), rgb(150, 90, 56), rgb(100, 58, 44)  # a madeira: mel, nogueira e a sombra dela (o jogo escurece as cores: aqui são mais claras)
+VINHO, VINHO2 = rgb(176, 46, 66), rgb(116, 32, 54)
 OURO, OURO2 = rgb(238, 178, 66), rgb(180, 118, 44)
 CREME, CREME2 = rgb(238, 218, 180), rgb(206, 178, 134)
+LETRA = rgb(255, 240, 192)  # a do letreiro, que fica quase sempre na sombra
 MUSGO, MUSGO2 = rgb(98, 118, 78), rgb(70, 88, 62)
 RATO, ROSA = rgb(150, 144, 160), rgb(236, 146, 140)
 AZUL = rgb(64, 98, 156)
@@ -105,7 +106,7 @@ def corneta(k):
     k.faces("Ouro", OURO, [[p(5, i), p(5, i + 1), p(5, i + 1, d), p(5, i, d)] for i in range(32)])
     pele("Ouro", OURO, (4,), False, d)
     pele("Vinho", VINHO, (2, 3), False, d)
-    k.faces("Tinta", TINTA, [[p(2, i, d) for i in range(0, 16, 2)]])
+    k.faces("Tinta", TINTA, [[p(2, i, d) for i in range(1, 16, 2)]])  # a garganta escura: pelos pontos de fora do anel, para não sobrar fresta
 
 
 def renda(k, u0, u1, v, w, bico=1.1, desce=1.0, cor=CREME):
@@ -330,7 +331,7 @@ def letreiro(m, F):
         q = F.at((s * 10.5, fk.PLACA_V, w1))
         leque(q, "Ouro", OURO, .72, 360, 6, .24, .7)
         q.dome("Vinho", VINHO, .2, .16, pos=(0, 0, .2), rot=(90, 0, 0), seg=6, rings=1)
-    nk.nome(m, "TREM VELHO", "OLD STUFF", "Shrikhand-Regular", 1.72, CREME, OURO2, largura=18.4, w=w1, fundo=.3, recuo=.07, grossura=0, tol=.05, tol_borda=.13)
+    nk.nome(m, "TREM VELHO", "OLD STUFF", "Shrikhand-Regular", 1.72, LETRA, OURO2, largura=18.4, w=w1, fundo=.3, recuo=.07, grossura=0, tol=.05, tol_borda=.13)
 
 
 # ------------------------------------------------------------------------------------------------- a sala
@@ -599,7 +600,7 @@ def bicicleta(k):
             q.decal("Ouro2", OURO2, [(-r * c - s * e, -r * s + c * e), (-r * c + s * e, -r * s - c * e), (r * c + s * e, r * s - c * e), (r * c - s * e, r * s + c * e)], z=.02 * i)
         losango(q, "Ouro", OURO, .24, (0, 0, .04))
     aro(-.9, .1, 2.0, 15, 4)
-    aro(2.35, -1.35, .62, 8, 2)
+    aro(2.35, -1.35, .62, 7, 2)
     w.tube("Vinho", VINHO, [(-.9, .1, .22), (-.8, 2.35, .22), (.5, 2.0, .22), (1.6, .3, .22), (2.35, -1.35, .22)], .13, seg=4)
     w.tube("Ouro2", OURO2, [(-1.35, 2.75, .5), (-.8, 2.5, .22), (-1.1, 2.75, -.1)], .1, seg=3)
     w.ball("Nogueira", NOG, 1.0, pos=(.1, 2.42, .22), rot=(0, 0, -12), scale=(.55, .16, .26), seg=6, rings=3)
@@ -615,15 +616,15 @@ def cadeira(k, cor=("Vinho", VINHO)):
     for x in (-.75, .75):
         for z in (-.7, .7):
             k.tube("Nogueira2", NOG2, [(x * 1.12, .05, z * 1.12), (x, 1.85, z)], [.09, .14], seg=4, caps=0)
-    k.torus("Nogueira2", NOG2, .72, .12, pos=(0, 3.2, -.9), rot=(80, 0, 0), scale=(1, 1, 1.15), seg=9, tseg=3)
+    k.torus("Nogueira2", NOG2, .72, .12, pos=(0, 3.2, -.9), rot=(80, 0, 0), scale=(1, 1, 1.15), seg=8, tseg=3)
     q = k.at((0, 3.2, -.9), (-10, 0, 0))
-    o = oval(.64, .76, 9)
+    o = oval(.64, .76, 8)
     q.decal(*cor, o, z=0)
     q.faces(*cor, [[(x, y, -.02) for x, y in o][::-1]])
 
 
 def teto(k):
-    nk.forro(k, CREME2, "Creme2")
+    nk.forro(k, NOG, "Nogueira")
     for z in (6.2, 19.4):
         k.faces("Nogueira2", NOG2, [[(-X, ya, z + za), (-X, yb, z + zb), (X, yb, z + zb), (X, ya, z + za)] for (ya, za), (yb, zb) in
                                     (((H, -.55), (H - .42, -.5)), ((H - .42, -.5), (H - .6, -.3)), ((H - .6, -.3), (H - .6, .3)), ((H - .6, .3), (H - .42, .5)), ((H - .42, .5), (H, .55)))])
@@ -654,7 +655,8 @@ def gato(w, u, y):
 
 def lustre(k):
     """O lustre torto: cinco braços com a lâmpada no vidro, e o rato pendurado que entortou tudo. y = 0 no teto."""
-    roda(k, "Creme", CREME, [(.3, -.42), (1.3, -.2), (2.35, 0)], 12)
+    roda(k, "Ouro", OURO, [(.3, -.46), (1.3, -.26)], 8)
+    roda(k, "Nogueira2", NOG2, [(1.16, -.26), (2.35, 0)], 12)
     q = k.at((0, -.35, 0), (0, 0, -7))
     roda(q, "Ouro", OURO, [(0, -2.45), (.5, -1.85), (.18, -1.5), (.36, -1.0), (.13, -.5), (.13, 0)], 6)
     for i in range(5):
