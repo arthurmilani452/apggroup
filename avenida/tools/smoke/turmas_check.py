@@ -785,7 +785,8 @@ PARTS = {"lojas": LOJAS, "policia": POLICIA, "reserva": RESERVA}
 # por jeito: a folga da sola (studs, contada de como o pé fica em pé). Caindo, sentado, no bote e comemorando, o corpo faz o que quer
 KINDS = {"Pasteleiro": {"SwingA", "SwingB", "Tired", "Gloat"}}  # quem não tem o quê: ele não briga, e o grito, o pânico e a porta são de um só
 ONLY = {"Panic": "Pasteleiro", "Shout": "Pasteleiro", "Arrive": "Plantao"}
-FEET = {"Idle": (-0.2, 0.5), "Walk": (-0.35, 0.5), "Run": (-0.5, 1.2), "Tired": (-0.25, 0.45), "back": (-0.5, 0.6), "arrive": (-0.6, 1.0), "leave": (-0.5, 0.6), "actPant": (-0.3, 0.6), "actBrace": (-0.35, 0.8)}
+# (é a altura do tornozelo mais baixo: na ponta do pé ele sobe, e o levantar, que toca já na volta ao posto, acaba num pulinho)
+FEET = {"Idle": (-0.2, 0.5), "Walk": (-0.35, 0.6), "Run": (-0.5, 1.2), "Tired": (-0.25, 0.45), "back": (-0.5, 1.0), "arrive": (-0.6, 1.0), "leave": (-0.5, 0.6), "actPant": (-0.3, 0.6), "actBrace": (-0.35, 0.8)}
 NAMES = {"Pasteleiro": "Seg", "SalvaVidas": "Seg", "Posto": "Seg", "Eletronicos": "Eli", "Joalheria": "Eli"}
 
 
