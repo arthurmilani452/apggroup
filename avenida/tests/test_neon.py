@@ -430,7 +430,8 @@ def test_string_lights_are_varal_anchors(mapa):
     longo dela (o X do modelo na corda), esticada no X (a corda / VARAL["length"]) e no Y (a queda / VARAL["sag"])."""
     mp, _, _ = mapa
     holders = _varal_holders(mp)
-    assert len(holders) >= 18
+    # só no beco do Arcade, de parede a parede: os da avenida, de poste a poste, saíram a pedido do dono (27/12: "aquelas luz que estao nos postes")
+    assert len(holders) == 3
     inside = {id(p) for m in holders for p in _walk(m)}
     loose = [p.name for p in _walk(mp) if p.name in ("LightBulb", "LightCable") and id(p) not in inside]
     assert loose == []

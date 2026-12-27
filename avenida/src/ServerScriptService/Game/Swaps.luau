@@ -17,6 +17,8 @@
 	  cada eixo do frame do modelo (a cerca viva, o canteiro e a pedra esticam no tamanho do bloco, Task 19b).
 	- Transparência por âncora: cada atributo Alpha_<Rótulo> (número) deixa essas peças com essa Transparency (o vidro dos
 	  interiores das lojas: o material Glass do Roblox só deixa ver o que tem atrás com Transparency acima de 0).
+	- Brilho por âncora: o atributo NeonDim (número, de 0 a 1) escurece todas as peças de Neon do clone, cada uma na cor dela (no Neon a
+	  cor é a própria luz): a Cidade Neon com menos brilho sem trocar nenhum modelo. Vale depois dos Color_<Rótulo>.
 	- Peças que se mexem (a roda-gigante, as pás do moinho, os ponteiros do relógio, a lona do trampolim): cada atributo
 	  Pivot_<Rótulo> (Vector3: o ponto no frame do modelo, na escala 1) com o Axis_<Rótulo> (Vector3: o eixo) junta as
 	  peças <Rótulo>_... do clone num Model filho chamado <Rótulo>, com o pivô no ponto (já na escala e no giro da âncora)
@@ -74,6 +76,16 @@ local function recolor(anchor: Model, clone: Model)
 						d.Transparency = math.clamp(value :: number, 0, 1)
 					end
 				end
+			end
+		end
+	end
+	local dim = anchor:GetAttribute("NeonDim")
+	if type(dim) == "number" then
+		local k = math.clamp(dim, 0, 1)
+		for _, d in clone:GetDescendants() do
+			if d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+				local c = d.Color
+				d.Color = Color3.new(c.R * k, c.G * k, c.B * k)
 			end
 		end
 	end

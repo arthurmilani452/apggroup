@@ -1523,3 +1523,13 @@ O dono disse "Fazer gráficos leves", o sim à pergunta "Posso fazer os gráfico
 - **Conferido no servidor de teste do Roblox:** `swaps_check` (uma loja inteira some e volta igual, e a parede apagada segura), `pedestrians_check`, `critters_check` e `worldlife_check` (à vista ninguém some), `museum_check`, `cofrao_check` e `game_check`.
 - **Só se vê num celular fraco de verdade:** quantos quadros por segundo a mais ele ganha, e se 10 segundos de engasgo é o tempo certo. O evento `grafico_leve` no Creator Hub conta em quantos aparelhos ligou.
 - **Nunca mude depois de publicar:** o campo `Gfx` do save (`Key`, `Level`, `Times`, `Hand`).
+
+## Luminárias de vidro, praça sem enfeite demais e Cidade Neon com menos brilho (na cópia de teste; ainda não publicados)
+
+O dono pediu: "as luminarias tem que ser transparente tambem", "tirar essas bengalas na base, e tirar um pouco o brilho da cidade neon e tirar aquelas luz que estao nos postes que estao feias".
+
+- **Decisão LV1: todo globo de luz é vidro com a lâmpada dentro** (`decor.GLASS`, atributo `Alpha_Vidro`): os sete postes, a praça, os quintais, a lanterna da porta das casas e os globos da Mansão por dentro. A coluna, a colisão e a luz de cada poste são as de antes.
+- **Decisão LV2: o Natal da praça fica com a árvore, o Ladrão Noel e os 2 bonecos de neve.** Saíram as 14 bengalas da boca dos caminhos das bases e os 8 varais que iam da árvore aos postes (`Config.Natal.Scene`). Os modelos ficam no Roblox: a versão no ar e a volta atrás os usam.
+- **Decisão LV3: nenhuma lâmpada pendurada de poste a poste.** Saíram os varais da Praia, do Bairro Nobre e da Cidade Neon. Ficam as bandeirinhas do Bairro e os três varais do beco do Arcade, que vão de parede a parede.
+- **Decisão LV4: a Cidade Neon continua neon, sem ofuscar.** O brilho da zona cai de 1,4 para 0,6 (`Config.Zones[4].Light.Bloom`), as linhas do chão ficam na metade da cor e cada placa, fachada e prédio tem a própria conta (`swap.NEON_DIM`, atributo `NeonDim`, aplicado pelo `Swaps` na hora da troca). Os postes de lá são de metal escuro, com a cor só na lâmpada. Para clarear ou apagar tudo de uma vez, mexa no `Bloom`.
+- **Conferido:** o mapa novo comparado com o de antes, peça por peça: só mudou o que está aqui. As fotos são da prévia; o brilho de verdade é o do Roblox.

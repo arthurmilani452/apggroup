@@ -1360,7 +1360,7 @@ Config.Zones = {
 	{ Name = "Bairro", Biome = "Bairro", Colors = { { 96, 170, 80 }, { 245, 232, 200 }, { 200, 60, 50 } }, Light = { ClockTime = 14.5, Tint = { 248, 244, 255 }, Saturation = 0.25, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Praia", Biome = "Praia", Colors = { { 240, 220, 160 }, { 46, 214, 200 }, { 255, 255, 255 } }, Light = { ClockTime = 13, Tint = { 255, 246, 235 }, Saturation = 0.35, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Deserto", Biome = "Deserto", Colors = { { 235, 150, 70 }, { 190, 100, 70 }, { 90, 150, 80 } }, Light = { ClockTime = 12, Tint = { 255, 235, 215 }, Saturation = 0.3, Bloom = 0.8, Fog = 1.6 } },
-	{ Name = "Cidade Neon", Biome = "Cidade Neon", Colors = { { 22, 22, 32 }, { 163, 91, 255 }, { 46, 230, 214 }, { 255, 111, 181 } }, Light = { ClockTime = 18.5, FixedClock = true, Tint = { 235, 225, 255 }, Saturation = 0.35, Bloom = 1.4, Fog = 1 } },
+	{ Name = "Cidade Neon", Biome = "Cidade Neon", Colors = { { 22, 22, 32 }, { 163, 91, 255 }, { 46, 230, 214 }, { 255, 111, 181 } }, Light = { ClockTime = 18.5, FixedClock = true, Tint = { 235, 225, 255 }, Saturation = 0.3, Bloom = 0.6, Fog = 1 } }, -- Bloom: o clarão em volta do neon; era 1,4 (dono, 27/12: "tirar um pouco o brilho da cidade neon"; as cores: builder/swap.NEON_DIM)
 	{ Name = "Bairro Nobre", Biome = "Bairro Nobre", Colors = { { 40, 90, 50 }, { 255, 255, 255 }, { 255, 200, 61 } }, Light = { ClockTime = 16.3, Tint = { 255, 236, 205 }, Saturation = 0.3, Bloom = 0.9, Fog = 1, SunRays = 0.2 } },
 	{ Name = "Centro Financeiro", Biome = "Centro Financeiro", Colors = { { 120, 130, 150 }, { 60, 70, 90 } }, Light = { ClockTime = 14, Tint = { 248, 244, 255 }, Saturation = 0.2, Bloom = 0.8, Fog = 1 } },
 	{ Name = "Montanha Nevada", Biome = "Montanha Nevada", Colors = { { 240, 245, 255 }, { 140, 170, 210 } }, Light = { ClockTime = 12, Tint = { 235, 245, 255 }, Saturation = 0.1, Bloom = 0.8, Fog = 1.4 } },
@@ -4335,20 +4335,11 @@ Config.Natal = {
 	GiverHit = { 2.4, 5 }, -- a colisão dele, a única do Natal: um cilindro invisível em pé (diâmetro, altura)
 	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
 	-- os enfeites da praça: modelo, x, y, z, giro em graus, escala. Ângulo na praça: x = r cos(a), z = r sin(a); a avenida está em 0
-	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Os varais descem do alto da árvore até os postes de
-	-- jardim (30, 105, 135, 165, 195, 225, 255 e 285 graus); as bengalas, em par na boca de cada caminho das bases (raio 46,5, a 5,2 do
-	-- eixo), com o gancho (o -X do modelo) para dentro do caminho; os bonecos de neve no gramado (raio 52): um a 62 graus, ao lado do
-	-- painel TOP DA SEMANA, e o outro a 255, entre os dois últimos caminhos (em 298 agora é o Ferro-Velho), de frente para a árvore. No gramado o pé fica em -0,15, como as árvores e os postes do gerador
+	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Só os bonecos de neve, no gramado (raio 52): um a 62
+	-- graus, ao lado do painel TOP DA SEMANA, e o outro a 255, entre os dois últimos caminhos (em 298 agora é o Ferro-Velho), de frente
+	-- para a árvore. O pé fica em -0,15, como as árvores e os postes do gerador. Dono, 27/12: "tirar essas bengalas na base" e "tirar
+	-- aquelas luz que estao nos postes que estao feias": as bengalas na boca dos caminhos e os varais da árvore aos postes saíram
 	Scene = {
-		{ "VaralNatal", 0, 0.3, 0, -30, 1 }, { "VaralNatal", 0, 0.3, 0, -105, 1 }, { "VaralNatal", 0, 0.3, 0, -135, 1 }, { "VaralNatal", 0, 0.3, 0, -165, 1 },
-		{ "VaralNatal", 0, 0.3, 0, 165, 1 }, { "VaralNatal", 0, 0.3, 0, 105, 1 }, { "VaralNatal", 0, 0.3, 0, 75, 1 }, { "VaralNatal", 0, 0.3, 0, 135, 1 },
-		{ "BengalaDoce", -5.2, -0.15, 46.5, 180, 1 }, { "BengalaDoce", 5.2, -0.15, 46.5, 0, 1 },
-		{ "BengalaDoce", -27.75, -0.15, 37.67, 150, 1 }, { "BengalaDoce", -18.75, -0.15, 42.87, -30, 1 },
-		{ "BengalaDoce", -42.87, -0.15, 18.75, 120, 1 }, { "BengalaDoce", -37.67, -0.15, 27.75, -60, 1 },
-		{ "BengalaDoce", -46.5, -0.15, -5.2, 90, 1 }, { "BengalaDoce", -46.5, -0.15, 5.2, -90, 1 },
-		{ "BengalaDoce", -37.67, -0.15, -27.75, 60, 1 }, { "BengalaDoce", -42.87, -0.15, -18.75, -120, 1 },
-		{ "BengalaDoce", -18.75, -0.15, -42.87, 30, 1 }, { "BengalaDoce", -27.75, -0.15, -37.67, -150, 1 },
-		{ "BengalaDoce", 5.2, -0.15, -46.5, 0, 1 }, { "BengalaDoce", -5.2, -0.15, -46.5, 180, 1 },
 		{ "BonecoNeve", 24.41, -0.15, 45.91, 28, 1 }, { "BonecoNeve", -13.46, -0.15, -50.23, 195, 1 },
 	} :: { { any } },
 	-- a árvore de noite: luzes quentes em volta dela (as lâmpadas de Neon brilham, mas não iluminam). Acendem e apagam com os postes
@@ -4358,7 +4349,7 @@ Config.Natal = {
 		At = { { 10, 9, 10 }, { -10, 9, 10 }, { -10, 9, -10 }, { 10, 9, -10 }, { 0, 24, 11 }, { 0, 24, -11 } },
 	},
 	PlazaSound = "som_bairro", -- o som de fundo da praça no evento: a árvore está no lugar do chafariz (a caixinha de música toca por cima)
-	NeedsTree = { VaralNatal = true }, -- sem a árvore (o modelo não chegou), estes não entram: ficariam pendurados no nada
+	NeedsTree = {} :: { [string]: boolean }, -- modelo = true: sem a árvore (o modelo não chegou), ele não entra (ficaria pendurado no nada)
 	-- a neve do chão: as regiões do xadrez (Workspace.Map.Checker, builder/ground.py) que passam a usar a imagem e o tom claro da
 	-- montanha; a areia da Praia e do Deserto, o Vulcão e a Cidade Neon ficam (a neve das folhas e dos telhados: NatalRules.SnowColor)
 	Snow = {

@@ -27,6 +27,23 @@ NIGHT_LABELS = {"JanelaLateral": "Vidro"}
 NIGHT_BOARDS = {**{f"Poste{zone}Vidro": "Lampada" for zone in ("Bairro", "Praia", "Deserto", "Nobre", "Financeiro")}, "Bandeirinhas": "Lampada",
                 "PalcoEsteira": "Lampada",
                 "CofraoPraca": "Lampada", "CofraoPredio": "Lampada", "PisoPraca": "Lampada"}
+# O brilho da Cidade Neon (dono, 27/12: "tirar um pouco o brilho da cidade neon"). No Neon do Roblox a cor é a própria luz: o atributo
+# NeonDim da âncora diz o tanto dela que fica em toda peça de Neon do clone (Swaps). Quem ofusca mais (o contorno das lojas, os telões)
+# desce mais; as linhas do chão descem na cor (NEON_LINES, com world.road_lines, walk_neon e dashes). O clarão em volta é o Bloom da
+# zona (Config.Zones[4].Light). O semáforo e o que fica dentro das lojas não mudam: lá a luz é o sinal
+NEON_DIM = {
+    "FachadaEletronicos": 0.55, "LetreiroEletronicos": 0.8, "FachadaArcade": 0.6, "TelhadoArcade": 0.6, "BecoArcade": 0.8,
+    "PredioNeon1": 0.85, "PredioNeon2": 0.85, "TorreHorizonte": 0.8, "TorreNeon": 0.8,
+    "RuaMeioFioNeon": 0.8, "RuaMeioFioQuinaNeon": 0.8, "RuaMeioFioCurtoNeon": 0.8,
+    "TelaoNeon": 0.6, "Outdoor": 0.65, "LetreiroNeon": 0.65, "Holofote": 0.65, "BarracaLanche": 0.7,
+    "Holograma1": 0.65, "Holograma2": 0.65, "Holograma3": 0.65, "ArcoNeon": 0.85,
+}
+NEON_LINES = 0.5
+
+
+def soft(rgb, k=NEON_LINES):
+    """A cor de um neon com menos brilho: o tanto k dela."""
+    return tuple(round(c * k) for c in rgb)
 
 
 def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, parts=None, tilt=0.0):
@@ -49,6 +66,8 @@ def anchor(model, name, x, y0, z, ry=0.0, scale=1.0, colors=None, alphas=None, p
         model.attributes["NightGlow"] = NIGHT_LABELS.get(name) or NIGHT_BOARDS[name]
         if name in NIGHT_BOARDS:
             model.attributes["NightSign"] = True
+    if name in NEON_DIM:
+        model.attributes["NeonDim"] = NEON_DIM[name]
     if isinstance(scale, (tuple, list)):
         if any(s != 1 for s in scale):
             model.attributes["Model3DScale"] = V3(*(float(s) for s in scale))

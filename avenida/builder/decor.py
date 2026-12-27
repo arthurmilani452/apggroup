@@ -17,7 +17,7 @@ import enfeites
 import nature
 from common import ANCHORS, BALL, BOXES, CYL, MAP, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, part, vary
 from rbxlx import CF, Color, Content, Inst, Token, UDim2
-from swap import anchor, hitbox
+from swap import anchor, hitbox, soft
 
 # O chão é terreno com a superfície em TERRAIN["Top"] (-0,05; medido no motor: -0,047). Os props que ficam em pé no
 # chão começam 0,1 ABAIXO dela (FLOOR = -0,15: enterrados um pouco, nada flutua); o que é só uma camada fina por cima
@@ -111,11 +111,13 @@ def sign(parent, name, cx, cy, cz, sx, sy, sz, color, text, text_color, ry=0.0, 
 # ------------------------------------------------------------------ postes
 
 GLASS = {"Vidro": 0.5}  # o globo das luminárias: transparente, com a lâmpada aparecendo dentro
+NEON_POLE, NEON_TRIM = (58, 54, 96), (120, 112, 176)  # o poste da Cidade Neon: o ferro e os frisos, no roxo-noite da calçada dela
 
 
 def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), neon=None, lit=True, h=12.0, model=None):
     """Poste da calçada no lado `side` (+1/-1 em Z): base e coluna sólidas, braço e lanterna sobre a guia.
-    neon = cor: na Cidade Neon a coluna é de neon e a luz tem a cor dela.
+    neon = cor: na Cidade Neon o ferro é escuro (NEON_POLE) e só a lâmpada, dentro do vidro, tem a cor dela (dono, 27/12: "tirar aquelas
+    luz que estao nos postes que estao feias": a coluna inteira acesa saiu).
     Âncora do modelo PosteRuaVidro (desenhado com h = 12 e o braço para -Z, o de side = +1; side = -1 gira 180): Color_Iron,
     Color_Lampada, Color_Vidro e Color_Gold repintam o ferro e a luz da variante neon. O globo é de vidro (GLASS), com a lâmpada
     dentro. model: o poste da zona (ruas.LAMPS), no mesmo frame e já nas
@@ -124,9 +126,9 @@ def street_lamp(parent, x, z, side, y0=SIDEWALK, glow=WARM, pole=(64, 66, 78), n
     D(m, "Base", x, y0 + 0.5, z, 1.6, 1.0, 1.6, pole, "Metal", shadow=False)
     colors = {}
     if neon:
-        C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, neon, "Neon", exact=True, shadow=False)
-        glow = neon
-        colors = {"Iron": neon, "Lampada": neon, "Vidro": tuple(int(c + (255 - c) * 0.6) for c in neon), "Gold": (235, 235, 245)}
+        C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, NEON_POLE, "Metal", exact=True)
+        glow = soft(neon, 0.8)
+        colors = {"Iron": NEON_POLE, "Lampada": glow, "Vidro": tuple(int(c + (255 - c) * 0.6) for c in neon), "Gold": NEON_TRIM}
     else:
         C(m, "Pole", x, y0 + 1 + h / 2, z, h, 0.7, pole, "Metal")
         if not model and tuple(pole) != (64, 66, 78):

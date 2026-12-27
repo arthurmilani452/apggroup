@@ -73,13 +73,12 @@ TRUNK = {"ArvoreRedonda": 1.3, "Coqueiro": 1.3, "Cacto": 1.4}  # o tronco que co
 BEDS = ((1, 1085.0), (1, 1125.0), (-1, 1075.0), (-1, 1155.0))  # canteiro no pé da palmeira do Bairro Nobre (o meio é o do tronco)
 BED = dict(z=38.6, scale=1.0, flowers={"Flor": (255, 111, 181), "Flor2": (255, 200, 61), "Flor3": (255, 255, 255)})
 
-SEED = 111  # a semente das lâmpadas dos varais (common.reseed; veja world.PART_SEEDS)
+SEED = 111  # a semente desta parte (common.reseed; veja world.PART_SEEDS)
 # De poste a poste, por cima da pista (do poste do lado +Z em x ao mais perto dele do lado -Z, uns 10 antes), sempre no alto (TOP acima da
-# calçada)
+# calçada): só as bandeirinhas. Os varais de lâmpada saíram (dono, 27/12: "tirar aquelas luz que estao nos postes que estao feias")
 TOP = 12.9
 STRING = dict(length=44.0, sag=2.2, flags=18)  # o desenho da Bandeirinhas: a corda, quanto cai e quantas bandeirinhas
 FLAGS = (145.0,)  # um varal só, entre a Padaria e a Pastelaria: não passa na frente do letreiro de nenhuma
-LIGHTS = {425.0: ((255, 214, 150), (255, 196, 96)), 1145.0: ((255, 226, 170), (255, 208, 120))}
 SWAY = dict(Bandeirinhas=3.0, VaralRoupa="Roupa:9")  # graus (a Vida no mapa balança)
 
 LAUNDRY = dict(half=4.0, top=4.7)  # o varal de roupa: meia distância entre os paus e a altura da corda
@@ -242,8 +241,8 @@ def _flags(parent, xa, top, lamp_z):
 
 
 def build(asset_ids=None):
-    """Model StreetZones: as árvores, os varais, as peças únicas e as poças de luz, no fim do mapa. O sorteio do mapa sai como entrou (os
-    varais sorteiam a cor das lâmpadas em blocos: da semente deles, à parte)."""
+    """Model StreetZones: as árvores, as bandeirinhas, as peças únicas e as poças de luz, no fim do mapa. O sorteio do mapa sai como entrou (o
+    desta parte é da semente dela)."""
     from common import RNG, reseed
     state = RNG.getstate()
     reseed(SEED)
@@ -255,7 +254,6 @@ def build(asset_ids=None):
 
 def _build(ids):
     import decor
-    import props
     import travessas
     from common import MAP, box
     from rbxlx import Color, Content, Inst, Token, UDim2
@@ -269,8 +267,6 @@ def _build(ids):
     top = decor.SIDEWALK + TOP
     for xa in FLAGS:
         _flags(out, xa, top, lamp_z)
-    for xa, cols in LIGHTS.items():
-        props.string_lights(out, (xa, top, lamp_z), (across(xa), top, -lamp_z), list(cols))
     for side, x in BEDS:
         props_bed(out, x, side * BED["z"], BED["scale"])
     for name, n, side, x, z, turn, s in ONES:

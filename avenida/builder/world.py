@@ -89,7 +89,7 @@ import zipline
 from common import ANCHORS, BOXES, GAP, MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Color, Content, Inst, Int, Token, UDim2
-from swap import anchor, hitbox, hitboxes
+from swap import anchor, hitbox, hitboxes, soft
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
 ROAD = 0.12  # topo da pista
@@ -1751,7 +1751,7 @@ def road_lines(ave, n, a, b):
     """A linha da borda (a da zona, ruas.GROUND) num trecho da avenida, rente à sarjeta; na Cidade Neon, de neon ciano."""
     G, neon = ruas.GROUND.get(n), n == 4
     for k in (-1, 1):
-        D(ave, "LaneLine", (a + b) / 2, ROAD + 0.025, k * travessas.LINE, b - a, 0.05, 0.5, (46, 230, 214) if neon else G["line"] if G else (240, 240, 235),
+        D(ave, "LaneLine", (a + b) / 2, ROAD + 0.025, k * travessas.LINE, b - a, 0.05, 0.5, soft((46, 230, 214)) if neon else G["line"] if G else (240, 240, 235),
           "Neon" if neon else "SmoothPlastic", exact=True, shadow=False)
 
 
@@ -1763,7 +1763,7 @@ def walk_neon(ave, a, b):
         x = a
         for c0, c1 in sorted(cuts) + [(b, b)]:
             if c0 - x > 1:
-                D(ave, "WalkNeon", (x + c0) / 2, SIDEWALK - 0.15, k * (WALK1 + 0.15), c0 - x, 0.5, 0.3, (163, 91, 255), "Neon", exact=True, shadow=False)
+                D(ave, "WalkNeon", (x + c0) / 2, SIDEWALK - 0.15, k * (WALK1 + 0.15), c0 - x, 0.5, 0.3, soft((163, 91, 255)), "Neon", exact=True, shadow=False)
             x = c1
 
 
@@ -1798,8 +1798,9 @@ def dashes(ave, crossings):
             continue
         n = zone_of(x)
         if n == 4:
-            D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 111, 181), "Neon", exact=True, shadow=False)
-            D(ave, "DashGlow", x, ROAD + 0.02, 0, 9, 0.02, 1.6, (255, 111, 181), "Neon", exact=True, shadow=False, transparency=0.7)
+            pink = soft((255, 111, 181), 0.6)
+            D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, pink, "Neon", exact=True, shadow=False)
+            D(ave, "DashGlow", x, ROAD + 0.02, 0, 9, 0.02, 1.6, pink, "Neon", exact=True, shadow=False, transparency=0.8)
         else:
             D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, ruas.GROUND[n]["dash"] if n in ruas.GROUND else (255, 215, 80), exact=True, shadow=False)
     end = X0 + MAP["AvenueLength"]
@@ -2074,7 +2075,7 @@ def street_plan(pl):
                     if clear and b - a > 6:
                         out.append(("balustrade", n, side, a, b))
                     a = b + 6
-        if n == 4:
+        if n == 4:  # os varais de lâmpada saíram (dono, 27/12: "tirar aquelas luz que estao nos postes"): só gastam o sorteio deles
             out.append(("strings", n, 0, x0, None))
     return out
 
@@ -2127,7 +2128,7 @@ def build_street(plan):
         elif kind == "balustrade":
             piece(props.balustrade)(m, x, estica.X(extra), side * (WALK1 + 0.45), FLOOR)
         else:
-            neon_strings(m, n)
+            neon_strings(Inst("Model", "Fora"), n)
     financeiro.street(m)  # a calçada da zona 6, com lugar por conta
     return m
 

@@ -351,6 +351,8 @@ class Exporter:
                                    colors={k[6:]: f"{v:06X}" for k, v in attrs.items() if k.startswith("Color_") and isinstance(v, int)},
                                    alphas={k[6:]: v for k, v in attrs.items() if k.startswith("Alpha_") and isinstance(v, float)}))
             self.swap = self.swaps[-1]
+            if attrs.get("NeonDim") is not None:  # o tanto da cor que fica nas peças de Neon dele (a Cidade Neon com menos brilho)
+                self.swaps[-1]["dim"] = attrs["NeonDim"]
             door = self.door_leaf(here, p, r)
             if door:
                 self.swaps[-1]["door"] = door
