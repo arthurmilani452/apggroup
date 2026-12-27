@@ -18,6 +18,7 @@
 	      p:Point(nome, junto?)    um ponto do desenho (RideShapes.Points) onde ele está agora, com a virada `junto` por cima
 	      p.Hips = CFrame          o meio dos dois quadris. Em pé, LEG acima da sola
 	      p.Floor = número?        em pé: a altura (Y) de onde ele pisa; a perna mais curta ou mais comprida sobe e desce o quadril a partir daí. nil = sentado
+	      p.Deck = CFrame?         o mesmo, quando o chão dele tomba ou vira de cabeça para baixo junto com o veículo (o lombo da prancha): vale no lugar do Floor
 	      p.Waist, p.Neck          os giros da cintura e do pescoço
 	      p.Right, p.Left          a SOLA de cada pé: o meio dela, com o -Z para a ponta do pé
 	      p.RightOn, p.LeftOn      1 = este pé tem de encostar (o quadril desce se a perna não chega); 0 = está solto no ar
@@ -50,7 +51,7 @@ export type Rider = {
 }
 export type Plan = {
 	rig: any, shape: Shape, Base: CFrame, Turn: { [string]: CFrame },
-	Hips: CFrame, Floor: number?, Waist: CFrame, Neck: CFrame,
+	Hips: CFrame, Floor: number?, Deck: CFrame?, Waist: CFrame, Neck: CFrame,
 	Right: CFrame, Left: CFrame, RightOn: number, LeftOn: number, RightKnee: number, LeftKnee: number,
 	RightHand: Vector3?, LeftHand: Vector3?, RightGrip: number, LeftGrip: number, RightArm: { number }, LeftArm: { number }, RightElbow: Vector3?, LeftElbow: Vector3?,
 	Set: (Plan) -> (), Of: (Plan, string?, CFrame) -> CFrame, Point: (Plan, string, CFrame?) -> CFrame,
@@ -158,7 +159,7 @@ function Kit.Clear(p: Plan)
 		p.Turn[label] = NONE
 	end
 	p.Base, p.Waist, p.Neck = NONE, NONE, NONE
-	p.Hips, p.Floor = CFrame.new(0, Kit.LEG, 0), nil
+	p.Hips, p.Floor, p.Deck = CFrame.new(0, Kit.LEG, 0), nil, nil
 	p.Right, p.Left = CFrame.new(Kit.HIP, 0, 0), CFrame.new(-Kit.HIP, 0, 0)
 	p.RightOn, p.LeftOn, p.RightKnee, p.LeftKnee = 1, 1, 0, 0
 	p.RightHand, p.LeftHand, p.RightGrip, p.LeftGrip, p.RightElbow, p.LeftElbow = nil, nil, 1, 1, nil, nil

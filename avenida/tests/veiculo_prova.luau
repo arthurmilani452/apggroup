@@ -3,7 +3,7 @@
 	    prova(t, { "Bicicleta", ... })
 	Monta o boneco R15 de verdade (tools/preview/boneco_r15.json) em quatro corpos, anda um percurso inteiro (parado, arranca, corre, curva, pula, cai, freia,
 	para) e mede no boneco MONTADO, não na conta: o pé e a mão que têm de encostar encostam, nada pula de um quadro para o outro, nenhum pé fura o chão.
-	Devolve o pior de cada medida, por veículo.
+	Devolve o pior de cada medida, por veículo, e rigOf(tamanho, pernas) -> o corpo para o RideMoves.Solve.
 ]]
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
@@ -169,5 +169,5 @@ return function(t, ids: { string }, lax: { [string]: any }?)
 		end
 		report[id] = worst
 	end
-	return report
+	return report, rigOf
 end

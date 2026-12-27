@@ -36,4 +36,28 @@ return {
 			{ Name = "Pombo_8FA6DC", At = { 0, 2.6, 1.86 }, Size = { 0.7, 1, 0.9 }, Color = { 143, 166, 220 } },
 		},
 	},
+	Hoverboard = {
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0.86, 0 } },
+			{ Label = "AsaE", At = { -0.74, 0.86, 0 }, Parent = "Corpo" },
+			{ Label = "AsaD", At = { 0.74, 0.86, 0 }, Parent = "Corpo" },
+			{ Label = "Rabo", At = { 0, 0.88, 1.95 }, Parent = "Corpo" },
+			{ Label = "Ponta", At = { 0, 0.92, 2.8 }, Parent = "Rabo" },
+		},
+		Points = {
+			PeE = { At = { -0.04, 1.155, -0.88 }, On = "Corpo" },
+			PeD = { At = { -0.04, 1.155, 0.9 }, On = "Corpo" },
+		},
+		Blocks = {
+			{ Name = "Corpo_5B3FE4", At = { 0, 0.86, -0.3 }, Size = { 1.8, 0.42, 4.2 }, Color = { 91, 63, 228 } },
+			{ Name = "AsaE_5B3FE4", At = { -1.4, 0.88, -0.1 }, Size = { 1.7, 0.24, 1.9 }, Color = { 91, 63, 228 } },
+			{ Name = "AsaD_5B3FE4", At = { 1.4, 0.88, -0.1 }, Size = { 1.7, 0.24, 1.9 }, Color = { 91, 63, 228 } },
+			{ Name = "Rabo_5B3FE4", At = { 0, 0.9, 2.4 }, Size = { 0.24, 0.22, 1.1 }, Color = { 91, 63, 228 } },
+			{ Name = "Ponta_38F0FF", At = { 0, 1.6, 3.2 }, Size = { 0.42, 0.5, 0.42 }, Color = { 56, 240, 255 } },
+			{ Name = "Corpo_FFD23E", At = { 0, 1.1, -0.88 }, Size = { 1.4, 0.16, 1.1 }, Color = { 255, 210, 62 } },
+			{ Name = "Corpo_FFD23E", At = { 0, 1.1, 0.9 }, Size = { 1.4, 0.16, 1.1 }, Color = { 255, 210, 62 } },
+			{ Name = "Corpo_FFFFFF", At = { -0.48, 1.2, -1.95 }, Size = { 0.42, 0.42, 0.3 }, Color = { 255, 255, 255 } },
+			{ Name = "Corpo_FFFFFF", At = { 0.48, 1.2, -1.95 }, Size = { 0.42, 0.42, 0.3 }, Color = { 255, 255, 255 } },
+		},
+	},
 }

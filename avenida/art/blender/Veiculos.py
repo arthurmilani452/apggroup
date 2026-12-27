@@ -2,6 +2,8 @@
 
   VeicBicicleta   a cargueira da padaria: roda pequena na frente e grande atrás, cesta trançada de pão quentinho, buzina de fom-fom, fitinha no guidão, para-barro de
                   calçadão e, na garupa, um pombo mascarado que vai de carona comendo o pão
+  VeicHoverboard  a ARRAIA: a prancha que flutua é uma arraia-pintada de máscara e dente de ouro. Bate as asas, sobe-se nela por dois chinelos gigantes e o rabo
+                  leva uma lâmpada de vidro acesa por dentro. Embaixo, dois anéis de luz e a cara de sorriso da barriga, que aparece na pirueta
 
 Quadro de todos: a origem no chão, no meio; a frente para -Z, a direita para +X. Desenhados no tamanho do boneco R15 padrão (o quadril a 2,19 do chão): o servidor
 estica para quem é maior ou menor. O que se mexe tem rótulo só dele: junta() marca o ponto do giro e com quem a peça vai junto. ponto() marca onde o corpo da pessoa
@@ -136,6 +138,28 @@ def paralama(q, label, cor, eixo, raio, de, ate, larg, n=9, alto=0.07):
         aneis.append([tuple(Vector(eixo) + d * r + Vector((x * larg * k, 0, 0))) for x, r in
                       ((-0.5, raio - alto), (-0.26, raio + alto), (0.26, raio + alto), (0.5, raio - alto))])
     q.aberta(label, cor, shape_aneis, aneis=aneis, tampa0=True, tampa1=True)
+
+
+def mancha(q, label, cor, tree, x, z, rx, rz=None, giro=0.0, n=8, sobe=0.014, de_baixo=False, material=""):
+    """Uma pinta que acompanha a superfície (casco()): cada ponto da volta assenta nela, `sobe` para fora. de_baixo: na barriga."""
+    lado = -1 if de_baixo else 1
+
+    def pousa(px, pz):
+        p, normal, _, _ = tree.ray_cast(Vector((px, 9.0 * lado, pz)), Vector((0, -lado, 0)))
+        if p is None:
+            p, normal, _, _ = tree.find_nearest(Vector((px, 0.9, pz)))
+        if normal.y * lado < 0:
+            normal = -normal
+        return p + normal * sobe
+    rz, g = rz or rx, math.radians(giro)
+    volta = [(rx * math.cos(2 * math.pi * k / n), rz * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    bm = bmesh.new()
+    meio = bm.verts.new(pousa(x, z))
+    borda = [bm.verts.new(pousa(x + u * math.cos(g) - v * math.sin(g), z + u * math.sin(g) + v * math.cos(g))) for u, v in volta]
+    for k in range(n):
+        f = (meio, borda[(k + 1) % n], borda[k])
+        bm.faces.new(f if lado > 0 else f[::-1])
+    Corrida.cola(q.m, q.label or label, cor, material, bm)
 
 
 def shape_pao(bm, perfil, seg, chato, inteiro):
@@ -324,9 +348,118 @@ def bicicleta():
     return m
 
 
+# ----------------------------------------------------------------------------------------------------------------------------- 2. o hoverboard
+
+ROXO, LILAS, BARRIGA = C("5B3FE4"), C("C9BBFF"), C("E9E4FF")
+CIANO, AMARELO, VERDE = C("38F0FF"), C("FFD23E"), C("1FB25A")
+TAMPO = 1.04  # a altura de onde se pisa: a prancha flutua
+
+
+def chinelo(q, label, onde, giro):
+    """O chinelo gigante colado no lombo: a sola grossa amarela e a tira verde em V, com folga para o pé passar por dentro. O bico é o v +."""
+    p = Q(q, onde, (0, giro, 0))
+    meia = [(0.0, 0.80), (0.27, 0.77), (0.47, 0.60), (0.56, 0.32), (0.53, 0.0), (0.45, -0.30), (0.44, -0.52), (0.31, -0.74)]  # do bico ao calcanhar
+    sola = Corrida.curva([(u, v, 0) for u, v in meia] + [(0.0, -0.80, 0)] + [(-u * (0.94 if v > 0 else 1.0), v, 0) for u, v in meia[:0:-1]], 1)
+    p.aberta(label, AMARELO, shape_placa, rot=(-90, 0, 0), contorno=[(u, v) for u, v, _ in sola], fundo=0.13, borda=0.045, costas=False)
+    for s in (-1, 1):
+        cano(p, label, VERDE, macio([(0.0, 0.09, -0.58), (s * 0.12, 0.28, -0.54), (s * 0.50, 0.37, -0.20), (s * 0.55, 0.09, 0.22)], 2), [0.06, 0.075, 0.08, 0.095, 0.10, 0.09, 0.08], 4)
+
+
+def hoverboard():
+    """A ARRAIA. O lombo é reto no meio (y = TAMPO); as asas nascem dele e batem, a cabeça levanta um pouco e o rabo fino sai atrás com a lâmpada na ponta."""
+    m = Veiculo("VeicHoverboard", view=(-0.95, 0.85, -1.25), liso=100)
+    m.junta("Corpo", (0, 0.86, 0))
+    for s, l in ((-1, "E"), (1, "D")):
+        m.junta("Asa" + l, (s * 0.74, 0.86, 0.0), "Corpo", (0, 0, 1))
+    m.junta("Rabo", (0, 0.88, 1.95), "Corpo", (0, 1, 0))
+    m.junta("Ponta", (0, 0.92, 2.80), "Rabo", (0, 1, 0))
+    q = Q(m)
+
+    # o corpo: voltas atravessadas, de trás para a frente (z, meia largura, as costas, a barriga, a altura do meio)
+    linhas = [(2.10, 0.12, 0.085, 0.08, 0.89), (1.80, 0.28, 0.15, 0.12, 0.88), (1.45, 0.54, 0.178, 0.17, 0.862), (1.05, 0.76, 0.18, 0.21, 0.86), (0.35, 0.90, 0.18, 0.24, 0.86),
+              (-0.50, 0.93, 0.18, 0.245, 0.86), (-1.15, 0.92, 0.185, 0.235, 0.86), (-1.58, 0.88, 0.215, 0.22, 0.865), (-1.98, 0.79, 0.25, 0.20, 0.88), (-2.28, 0.63, 0.22, 0.175, 0.89), (-2.44, 0.44, 0.14, 0.12, 0.89)]
+    n = 18
+    aneis = [em_pe(y, z, a, cima, baixo, 0, n=n, e=2.7, eb=2.2) for z, a, cima, baixo, y in linhas]
+
+    def cor(i, k):
+        if k < 4 or k >= n - 4:
+            return BARRIGA
+        return TINTA if i == 7 else ROXO  # a máscara: a faixa escura na altura dos olhos
+    pele(q, "Corpo", aneis, cor, pontas=((0, 0.89, 2.20), (0, 0.89, -2.50)))
+    corpo = casco(m, "Corpo")
+
+    # a cara: o olho de sapo em cima da máscara, o sorriso torto com um dente de ouro, os dois chifrinhos moles de arraia
+    for s in (-1, 1):
+        q.dome("Corpo", TINTA, 0.31, 0.34, pos=(s * 0.46, 1.02, -1.76), rot=(-6, 0, s * -8), segments=10, rings=3)
+        o = Q(q, (s * 0.485, 1.20, -1.92), (26, s * -14, 0))
+        o.dome("Corpo", BRANCO, 0.245, 0.16, rot=(-90, 0, 0), scale=(1, 1, 1.1), segments=13, rings=3)
+        o.dome("Corpo", TINTA, 0.135, 0.07, pos=(s * -0.035, -0.015, -0.118), rot=(-90, 0, 0), scale=(1, 1, 1.1), segments=10, rings=2)
+        o.dome("Corpo", BRANCO, 0.044, 0.03, pos=(s * -0.035 + 0.045, 0.035, -0.172), rot=(-90, 0, 0), segments=5, rings=1)
+        # a pálpebra pesada de malandra
+        o.add("Corpo", ROXO, lp.shape_dome, lp.place((0, 0.075, 0.03), (-14, 0, s * 9)) @ Matrix.Diagonal((1.0, 1.0, 0.86, 1.0)), radius=0.275, height=0.225, segments=11, rings=2)
+        cano(q, "Corpo", ROXO, macio([(s * 0.50, 0.90, -2.10), (s * 0.60, 0.92, -2.46), (s * 0.56, 0.95, -2.78), (s * 0.40, 0.96, -2.96)], 2), [0.16, 0.17, 0.165, 0.15, 0.135, 0.11, 0.08], 5)
+        ovo(q, "Corpo", LILAS, (s * 0.385, 0.96, -2.97), (0.095, 0.095, 0.095), seg=7, aneis=4)
+    sorriso = macio([(-0.47, 0.99, -2.40), (-0.34, 0.87, -2.475), (-0.10, 0.815, -2.505), (0.16, 0.83, -2.505), (0.36, 0.90, -2.47), (0.48, 1.03, -2.385)], 2)
+    cano(q, "Corpo", TINTA, sorriso, 0.045, 4, (True, True))
+    for x, y, cor_, giro in ((-0.21, 0.755, BRANCO, 8), (0.25, 0.775, OURO, -10)):
+        ovo(q, "Corpo", cor_, (x, y, -2.50), (0.088, 0.115, 0.055), (0, 0, giro), seg=7, aneis=4)
+
+    # os chinelos: é neles que se sobe
+    chinelo(q, "Corpo", (-0.04, TAMPO - 0.02, -0.88), -68)
+    chinelo(q, "Corpo", (-0.04, TAMPO - 0.02, 0.90), -94)
+
+    # as asas: voltas em pé, da raiz (dentro do corpo) para a ponta, que vira para cima
+    estacoes = [(0.60, 0.86, -1.50, 1.12, 0.165), (0.95, 0.86, -1.36, 1.02, 0.135), (1.28, 0.865, -1.05, 0.90, 0.105), (1.60, 0.885, -0.62, 0.84, 0.08), (1.88, 0.92, -0.14, 0.84, 0.056), (2.10, 0.98, 0.32, 0.86, 0.034)]
+    na = 10
+    for s, l in ((-1, "E"), (1, "D")):
+        asa = "Asa" + l
+        voltas_ = []
+        for x, y, z0, z1, h in estacoes:
+            c, r = (z0 + z1) / 2, (z1 - z0) / 2
+            voltas_.append([(s * x, y + h * math.sin(2 * math.pi * k / na) * (0.9 if math.sin(2 * math.pi * k / na) < 0 else 1.0), c - r * math.cos(2 * math.pi * k / na)) for k in range(na)])
+        pele(q, asa, voltas_, lambda i, k: ROXO if k < na // 2 else BARRIGA, pontas=(None, (s * 2.20, 1.02, 0.68)))
+        cano(q, asa, CIANO, [(s * x, y, z0 - 0.005) for x, y, z0, z1, h in estacoes] + [(s * 2.20, 1.02, 0.66)], [0.05, 0.05, 0.05, 0.046, 0.04, 0.034, 0.02], 4, material="Neon")
+        pele_ = casco(m, asa)
+        for x, z, r in ((1.14, -0.60, 0.135), (1.12, 0.46, 0.155), (1.46, -0.14, 0.12), (1.52, 0.46, 0.10), (1.80, 0.27, 0.08), (1.18, -0.06, 0.07)):
+            mancha(q, asa, LILAS, pele_, s * x, z, r, n=11 if r > 0.09 else 8)
+    for x, z, r in ((0.08, -1.38, 0.075), (-0.60, 0.0, 0.10), (0.60, 0.03, 0.09), (-0.16, 1.70, 0.06)):
+        mancha(q, "Corpo", LILAS, corpo, x, z, r, n=9)
+
+    # a cara da barriga: só aparece na pirueta (ou para quem está embaixo)
+    for s in (-1, 1):
+        mancha(q, "Corpo", TINTA, corpo, s * 0.30, -1.50, 0.075, 0.10, n=7, de_baixo=True)
+        for i in range(3):
+            mancha(q, "Corpo", ROXO, corpo, s * (0.50 - 0.05 * i), -0.62 + 0.20 * i, 0.16, 0.035, s * 14, n=6, de_baixo=True)
+    cano(q, "Corpo", TINTA, macio([(-0.34, 0.655, -1.26), (-0.18, 0.625, -1.14), (0.18, 0.625, -1.14), (0.34, 0.655, -1.26)], 2), 0.03, 4)
+    # os dois anéis de luz que fazem ela flutuar
+    for z in (-0.35, 0.95):
+        q.torus("Luz", CIANO, 0.36, 0.05, pos=(0, 0.625 if z < 0 else 0.655, z), segments=15, tube_segments=3, **NEON)
+
+    # o rabo e a lâmpada: o vidro é transparente, e lá dentro está o fio aceso
+    cano(q, "Rabo", ROXO, macio([(0, 0.89, 1.92), (0, 0.885, 2.35), (0, 0.92, 2.84)], 2), [0.13, 0.105, 0.09, 0.08, 0.072], 6)
+    cano(q, "Ponta", ROXO, macio([(0, 0.915, 2.78), (0, 1.02, 3.10), (0, 1.27, 3.28), (0, 1.50, 3.24)], 2), [0.072, 0.066, 0.062, 0.058, 0.055, 0.05, 0.05], 6)
+    luz = Q(q, (0, 1.49, 3.245), (-10, 0, 0))
+    luz.lathe("Ponta", OURO, [(0.0, -0.02), (0.10, 0.0), (0.085, 0.05), (0.105, 0.09), (0.10, 0.17), (0.0, 0.17)], segments=8)
+    luz.lathe("Ponta", CIANO, [(0.0, 0.15), (0.035, 0.18), (0.055, 0.30), (0.095, 0.40), (0.075, 0.50), (0.0, 0.54)], segments=7, **NEON)
+    luz.lathe("Ponta", C("CFF8FF"), [(0.085, 0.15), (0.12, 0.23), (0.205, 0.34), (0.225, 0.45), (0.175, 0.57), (0.09, 0.635), (0.0, 0.65)], segments=10, **VIDRO)
+
+    m.ponto("PeE", (-0.04, TAMPO + 0.115, -0.88), "Corpo")
+    m.ponto("PeD", (-0.04, TAMPO + 0.115, 0.90), "Corpo")
+    m.reserva("Corpo", ROXO, (0, 0.86, -0.3), (1.8, 0.42, 4.2))
+    m.reserva("AsaE", ROXO, (-1.4, 0.88, -0.1), (1.7, 0.24, 1.9))
+    m.reserva("AsaD", ROXO, (1.4, 0.88, -0.1), (1.7, 0.24, 1.9))
+    m.reserva("Rabo", ROXO, (0, 0.9, 2.4), (0.24, 0.22, 1.1))
+    m.reserva("Ponta", CIANO, (0, 1.6, 3.2), (0.42, 0.5, 0.42))
+    m.reserva("Corpo", AMARELO, (0, 1.10, -0.88), (1.4, 0.16, 1.1))
+    m.reserva("Corpo", AMARELO, (0, 1.10, 0.90), (1.4, 0.16, 1.1))
+    m.reserva("Corpo", BRANCO, (-0.48, 1.2, -1.95), (0.42, 0.42, 0.3))
+    m.reserva("Corpo", BRANCO, (0.48, 1.2, -1.95), (0.42, 0.42, 0.3))
+    return m
+
+
 # --------------------------------------------------------------------------------------------------------------------------------- o arquivo do jogo
 
-MODELOS = [("Bicicleta", bicicleta)]
+MODELOS = [("Bicicleta", bicicleta), ("Hoverboard", hoverboard)]
 
 
 def luau(valor):

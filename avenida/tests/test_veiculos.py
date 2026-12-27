@@ -15,6 +15,7 @@ SHARED = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared")
 # nome -> (triângulos, peças, as juntas que o movimento procura, os pontos do corpo)
 CONTRATO = {
     "VeicBicicleta": (2500, 24, {"Guidao", "RodaF", "RodaT", "Pedivela", "PedalD", "PedalE", "FitaA", "FitaB", "FitaC", "Pombo"}, {"PeD", "PeE", "MaoD", "MaoE", "Assento"}),
+    "VeicHoverboard": (2500, 24, {"Corpo", "AsaE", "AsaD", "Rabo", "Ponta"}, {"PeD", "PeE"}),
 }
 
 
@@ -58,6 +59,13 @@ def test_shapes_file_is_what_the_drawing_says():
     """As juntas e os pontos que o jogo usa são os do desenho de agora: mexeu no Veiculos.py, rode o build_all.py Veiculos."""
     veiculos = _script()
     assert _read(SHARED, "RideShapes.luau") == veiculos.texto()
+
+
+def test_the_tail_lamp_is_glass_with_the_light_inside():
+    """Luminária nova tem o vidro transparente e a lâmpada acesa aparecendo dentro: o vidro em volta, o neon no miolo, na mesma junta."""
+    parts = _rows()["VeicHoverboard"]["parts"]
+    assert any(p.startswith("Ponta_") and p.endswith("_Glass") for p in parts) and any(p.startswith("Ponta_") and p.endswith("_Neon") for p in parts), parts
+    assert "_Glass$" in _read(SHARED, "RideModel.luau"), "quem deixa o vidro transparente é o RideModel"
 
 
 @pytest.mark.parametrize("name", CONTRATO)
