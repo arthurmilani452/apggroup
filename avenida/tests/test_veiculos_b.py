@@ -16,6 +16,10 @@ SHARED = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared")
 CONTRATO = {
     "VeicRolima": (2500, 24, {"Eixo", "RodaF", "RodaT", "CordaD", "CordaE", "Freio", "Haste", "Bandeira", "BandeiraP", "CataVento", "Porco"},
                    {"PeD", "PeE", "MaoD", "MaoE", "Alavanca", "Assento"}),
+    "VeicCarrinho": (2500, 24, {"RodaT", "GarfoD", "GarfoE", "RodaD", "RodaE", "Extintor", "Melancia", "Panela", "Compras"},
+                     {"PeD", "PeE", "MaoD", "MaoE", "Jato"}),
+    "VeicCapivara": (4000, 24, {"Cabeca", "Orelhas", "Oculos", "Tangerina", "Redeas", "Fita", "PernaFD", "PataFD", "PernaTD", "PataTD", "PernaFE", "PataFE", "PernaTE", "PataTE"},
+                     {"PeD", "PeE", "MaoD", "MaoE", "Assento"}),
 }
 
 
