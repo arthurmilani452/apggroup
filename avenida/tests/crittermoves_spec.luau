@@ -739,17 +739,7 @@ return function(t)
 				doing = m.Habit ~= nil
 				t.check(not doing or m.Sit > 0.9, "a mania é sentado")
 				-- nenhuma peça pula de um quadro para o outro: nem trocando de passo, nem sentando, nem com a mania cortada no meio
-				if m.Sit > 0 then
-					CM.Pose(kind, "Sit", k / 30, m.Sit, pose)
-					CM.Gaze(kind, m.Gaze, m.Sit, pose)
-					if m.Habit then
-						CM.Pose(kind, look.Rest.Habit, m.Habit, m.Keen, pose)
-					end
-				elseif m.Go > 1 then
-					CM.Pose(kind, "Trot", m.Step, m.Go - 1, pose)
-				else
-					CM.Pose(kind, "Walk", m.Step, m.Go, pose)
-				end
+				CM.Stroll(kind, m, look.Rest.Habit, k / 30, 1 / 30, pose)
 				local at = frames(kind, pose)
 				if last then
 					for label in at do
@@ -774,6 +764,83 @@ return function(t)
 				t.check(math.sqrt((m.X - tx) ^ 2 + (m.Z - tz) ^ 2) < 4, "fica para trás na corrida")
 			end
 			t.check(top > 2.8, kind .. " não corre: " .. top)
+		end
+	end
+
+	-- arrancando, parando, mudando de passo e virando para trás: a pata que está no chão fica onde pisou, no mundo, em qualquer velocidade de tela. O dono
+	-- vai e volta numa pista curta, para no meio dela e às vezes corre
+	for _, kind in { "Cachorro", "Gato" } do
+		local look = LOOK[kind]
+		local function stride(go: number): number
+			return if go > 1 then CM.Stride(kind, "Trot", go - 1) else CM.Stride(kind, "Walk")
+		end
+		for _, fps in { 60, 30, 20 } do
+			local lane = { A = { 0, 3, 0 }, B = { 27, 3, 0 }, Zone = 1, PetSide = 1 }
+			local w = { Lane = 1, T = 0.1, Dir = 1, Speed = 5, Wait = 0, FleeLeft = 0, Outfit = 1 }
+			local seed = 11
+			local function dice(a: number, b: number): number
+				seed = (seed * 9301 + 49297) % 233280
+				return a + (b - a) * seed / 233280
+			end
+			local tx, _, tz, yaw = CR.PetSpot(w, lane, PET)
+			local m = CR.Stroller(tx, tz, yaw)
+			local pose = fresh(kind)
+			local before: { [string]: { number } } = {}
+			local steps, still, turned, home, low_ = 0, 0, 0, 0, 0
+			for k = 1, fps * 90 do
+				local clock = k / fps
+				if clock % 15 < 1 / fps then
+					WalkPlan.Flee(w, lane, w.T * 27 - 5 * w.Dir, 0, WALK)
+				end
+				-- anda, para 1,5 s, anda: a cada 4 s
+				if clock % 4 > 1.5 or w.FleeLeft > 0 then
+					WalkPlan.Step(w, lane, 1 / fps, dice, WALK)
+				end
+				tx, _, tz, yaw = CR.PetSpot(w, lane, PET)
+				local was = m.Yaw
+				CR.PetStep(m, tx, tz, yaw, w.T * 27, 0, 1 / fps, dice, PET, look, stride)
+				CM.Stroll(kind, m, look.Rest.Habit, clock, 1 / fps, pose)
+				turned += math.abs((m.Yaw - was + math.pi) % (2 * math.pi) - math.pi)
+				local at = frames(kind, pose)
+				local world = CFrame.new(m.X, 0, m.Z) * CFrame.Angles(0, m.Yaw, 0)
+				local touching = 0
+				for label, sole in SOLES[kind] do
+					local floor = false
+					for n, p in points(sole) do
+						local spot = world * (at[label] * Vector3.new(p[1], p[2], p[3]))
+						t.check(spot.Y > -0.012, `{kind} a {fps}: {label} afunda {spot.Y} no quadro {k}`)
+						local key = label .. n
+						local b = before[key]
+						if spot.Y < 0.004 then
+							floor = true
+							-- numa pisada inteira, menos o quadro em que ela chega e o em que ela já está saindo do chão
+							if b and b[4] < 0 then
+								before[key] = { spot.X, spot.Z, 0, 0 }
+							elseif b then
+								local slid = b[3] + b[4]
+								t.check(slid < 0.03, `{kind} a {fps}: {label} patina {slid} numa pisada (quadro {k - 1}, Go {m.Go}, Amp {m.Amp})`)
+								steps += 1
+								before[key] = { spot.X, spot.Z, slid, math.sqrt((spot.X - b[1]) ^ 2 + (spot.Z - b[2]) ^ 2) }
+							else
+								before[key] = { spot.X, spot.Z, 0, -1 }
+							end
+						else
+							before[key] = nil :: any
+						end
+						-- parado há um tempinho (antes de sentar), as quatro patas já voltaram para o lugar delas
+						if m.Go == 0 and m.Sit == 0 and m.Still > 0.34 then
+							still += 1
+							local q = at[label] * Vector3.new(p[1], p[2], p[3])
+							home += if math.abs(q.X - p[1]) < 0.035 and math.abs(q.Z - p[3]) < 0.035 and q.Y < 0.02 then 1 else 0
+						end
+					end
+					touching += if floor then 1 else 0
+				end
+				low_ += if touching == 0 and m.Go > 0 and m.Go < 1.5 then 1 else 0
+			end
+			t.check(steps > fps * 90 and turned > 15 and still > 5, `{kind} a {fps}: {steps} pisadas, virou {turned}, parado {still}`)
+			t.check(home == still, `{kind} a {fps}: ao parar, {still - home} de {still} patas fora do lugar`)
+			t.check(low_ < 0.05 * fps * 90, `{kind} a {fps}: andando devagar, {low_} quadros sem pata no chão`)
 		end
 	end
 end

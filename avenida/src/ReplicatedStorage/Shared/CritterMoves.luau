@@ -27,6 +27,9 @@
 	  Scratch t = de 0 a 1, a coçada inteira: a pata de trás sobe na orelha; speed = o quanto ela aparece (chamado no meio, ele larga: de 1 a 0)
 	Gato (Walk, Trot e Sit como no cachorro; ele anda de nariz em pé, rebolando, e o rabo faz um S):
 	  Lick    como o Scratch: lambe a pata da frente e passa ela na cara
+	  • CritterMoves.Stroll(bicho, m, mania, relógio, dt, out)      (só o Cachorro e o Gato, uma vez por quadro, depois do CritterRules.PetStep)
+	      a pose de agora de quem passeia com o dono (m = o do PetStep; mania = o estado dela: Scratch ou Lick): sentado, com a mania, ou no passo em que ele
+	      estiver. Aqui a pata que está no chão fica onde pisou, no mundo, mesmo quando ele arranca, para, muda de passo ou vira (guarda isso em m.Feet)
 	Gaivota (desenhada de asa aberta e reta; quem voa em círculo é o WorldLifeRules.Gull):
 	  Flap  t = as batidas de asa; speed = o quanto ela bate (0 = plana): a mão da asa vem atrasada, dobra na subida e estica na descida
 	  Glide t = o relógio (s); speed = o quanto dele aparece, com o sinal do lado da curva (de -1 a 1; + = a direita dela): POR CIMA do Flap: olha para
@@ -286,6 +289,15 @@ local DOG: { Gait } = {
 	{ Reach = 0.28, Duty = 0.42, Lift = 0.13, Push = 26, Fold = 26, Bob = 0.04, Rear = 0, TE = 0, FE = 0.5, TD = 0.5, FD = 0 },
 	{ Reach = 0.4, Duty = 0.3, Lift = 0.17, Push = 32, Fold = 30, Bob = 0.07, Rear = 8, TE = 0, FE = 0.52, TD = 0.9, FD = 0.4 },
 }
+-- as patas: a fase dela no Gait (Leg), as juntas dela, onde ela pisa parada (X, Z), o quanto pisa para trás (Back) e para o meio (In) disso andando, e com
+-- qual ela anda em par
+type Paw = { Leg: string, Top: string, Low: string?, X: number, Z: number, Back: number, In: number?, Pair: number }
+local DOG_PAWS: { Paw } = {
+	{ Leg = "FE", Top = "CoxaFE", Low = "CanelaFE", X = -0.2, Z = -0.53, Back = 0.02, Pair = 1 },
+	{ Leg = "FD", Top = "CoxaFD", Low = "CanelaFD", X = 0.2, Z = -0.53, Back = 0.02, Pair = 2 },
+	{ Leg = "TE", Top = "CoxaTE", Low = "CanelaTE", X = -0.21, Z = 0.27, Back = 0.09, Pair = 2 },
+	{ Leg = "TD", Top = "CoxaTD", Low = "CanelaTD", X = 0.21, Z = 0.27, Back = 0.09, Pair = 1 },
+}
 STRIDE.Cachorro = { Walk = 2 * DOG[1].Reach / DOG[1].Duty }
 ACTS.Cachorro = {}
 
@@ -300,10 +312,29 @@ local function strideOf(list: { Gait }, run: number): number
 	return 2 * mix(a.Reach, b.Reach, u) / mix(a.Duty, b.Duty, u)
 end
 
--- run: 0 = anda, 1 = trota, 2 = corre; amp: de 0 (parado de pé) a 1
-local function dogGait(t: number, run: number, amp: number, out: { [string]: CFrame })
+-- para onde o passo leva a pata (o quanto para o lado e para trás) e em que parte dele ela está (a do chão e a do ar, como no pace)
+local function stepOf(list: { Gait }, paw: Paw, t: number, run: number, amp: number): (number, number, number, number)
+	local a, b, u = between(list, run)
+	local at, ground, air = pace(t + mix((a :: any)[paw.Leg], (b :: any)[paw.Leg], u), mix(a.Duty, b.Duty, u))
+	local dx = -math.sign(paw.X) * (paw.In or 0) * (1 - 0.6 * math.max(run - 1, 0)) * amp
+	return dx, (at * mix(a.Reach, b.Reach, u) + paw.Back) * amp, ground, air
+end
+
+-- Uma pisada: a pata que está no chão (Down) fica onde pisou, no mundo (X, Z), com o bicho arrancando, parando, mudando de passo ou virando. DX e DZ = o
+-- quanto ela está fora do lugar que o passo pede; no ar ela acerta isso (Air = em que parte do ar ela estava). Longe demais, ou ele parou, ela dá um passinho
+-- só dela até o lugar (Fix, de 0 a 1), e Up é a altura dele
+type Foot = { X: number, Z: number, Down: boolean, DX: number, DZ: number, Air: number, Fix: number?, Up: number }
+type Feet = { [string]: Foot }
+
+-- a pata que pisou mais para o lado (dx) do que o ombro está: a perna inclina no ombro (a h do chão), e a ponta dela continua no chão
+local function leaned(h: number, dx: number): CFrame
+	return CFrame.new(0, math.sqrt(h * h - dx * dx) - h, 0) * CFrame.Angles(0, 0, math.asin(math.clamp(dx / h, -0.5, 0.5)))
+end
+
+-- run: 0 = anda, 1 = trota, 2 = corre; amp: de 0 (parado de pé) a 1; feet = as pisadas dele (nil: só o passo, sem corrigir nada)
+local function dogGait(t: number, run: number, amp: number, out: { [string]: CFrame }, feet: Feet?)
 	local a, b, u = between(DOG, run)
-	local reach, duty = mix(a.Reach, b.Reach, u), mix(a.Duty, b.Duty, u)
+	local duty = mix(a.Duty, b.Duty, u)
 	local lift, push, fold = mix(a.Lift, b.Lift, u) * amp, mix(a.Push, b.Push, u) * amp, mix(a.Fold, b.Fold, u) * amp
 	local fast = math.max(run - 1, 0)
 	-- o corpo: mais baixo no meio do apoio; correndo, ele empina e mergulha
@@ -314,18 +345,20 @@ local function dogGait(t: number, run: number, amp: number, out: { [string]: CFr
 	out.Corpo = CFrame.new(0, by, 0) * CFrame.Angles(rear, math.rad(2.5) * roll, math.rad(2) * roll)
 	local fy, fz = carried(DOG_FRONT.HY, DOG_FRONT.HZ, DOG_BODY.Y, DOG_BODY.Z, rear, by, 0)
 
-	local function foot(l: Limb, phase: number, hy: number, hz: number, back: number): (CFrame, CFrame)
-		local at, ground, air = pace(t + phase, duty)
-		local dz = (at * reach + back) * amp
-		if ground >= 0 then
-			return limb(l, hy, hz, 0, dz, -push * smooth(ramp(ground, 0.45, 1)))
+	for i, paw in DOG_PAWS do
+		local front = i <= 2
+		local l = if front then DOG_FRONT else DOG_BACK
+		local _, dz, ground, air = stepOf(DOG, paw, t, run, amp)
+		local up = if ground >= 0 then 0 else lift * math.sin(math.pi * air)
+		local tilt = if ground >= 0 then -push * smooth(ramp(ground, 0.45, 1)) else -push * (1 - air) - fold * math.sin(math.pi * air)
+		local f = if feet then feet[paw.Leg] else nil
+		if f then
+			dz, up, tilt = dz + f.DZ, up + f.Up, tilt - 220 * f.Up
 		end
-		return limb(l, hy, hz, lift * math.sin(math.pi * air), dz, -push * (1 - air) - fold * math.sin(math.pi * air))
+		local thigh, shin = limb(l, if front then fy else by, if front then fz else 0, up, dz, tilt)
+		out[paw.Top] = if f then leaned(l.HY - up, f.DX) * thigh else thigh
+		out[paw.Low :: string] = shin
 	end
-	out.CoxaFE, out.CanelaFE = foot(DOG_FRONT, mix(a.FE, b.FE, u), fy, fz, 0.02)
-	out.CoxaFD, out.CanelaFD = foot(DOG_FRONT, mix(a.FD, b.FD, u), fy, fz, 0.02)
-	out.CoxaTE, out.CanelaTE = foot(DOG_BACK, mix(a.TE, b.TE, u), by, 0, 0.09)
-	out.CoxaTD, out.CanelaTD = foot(DOG_BACK, mix(a.TD, b.TD, u), by, 0, 0.09)
 
 	-- a cabeça fica no lugar enquanto o corpo balança; a orelha e a língua chegam atrasadas
 	local late = math.sin(2 * beat - 0.9) * amp
@@ -410,6 +443,13 @@ local CAT: { Gait } = {
 	{ Reach = 0.28, Duty = 0.43, Lift = 0.1, Push = 0, Fold = 9, Bob = 0.025, Rear = 0, TE = 0, FE = 0.5, TD = 0.5, FD = 0 },
 	{ Reach = 0.35, Duty = 0.3, Lift = 0.12, Push = 0, Fold = 10, Bob = 0.05, Rear = 9, TE = 0, FE = 0.52, TD = 0.92, FD = 0.42 },
 }
+-- (passarela: um pé na frente do outro)
+local CAT_PAWS: { Paw } = {
+	{ Leg = "FE", Top = "PataFE", X = -0.115, Z = -0.372, Back = 0.02, In = 0.045, Pair = 1 },
+	{ Leg = "FD", Top = "PataFD", X = 0.115, Z = -0.372, Back = 0.02, In = 0.045, Pair = 2 },
+	{ Leg = "TE", Top = "PataTE", X = -0.135, Z = 0.337, Back = 0.05, In = 0.045, Pair = 2 },
+	{ Leg = "TD", Top = "PataTD", X = 0.135, Z = 0.337, Back = 0.05, In = 0.045, Pair = 1 },
+}
 STRIDE.Gato = { Walk = 2 * CAT[1].Reach / CAT[1].Duty }
 ACTS.Gato = {}
 
@@ -420,15 +460,15 @@ end
 
 -- A pata que sai do quadril (o corpo levou ele hy e hz) e vai até o pé: corre por dentro do corpo quando os dois chegam perto, e por isso nunca se solta dele.
 -- Com o pé atrás, quem fica no chão é a ponta do dedo; com ele na frente, o calcanhar
-local function post(l: Post, dx: number, fy: number, fz: number, hy: number, hz: number, fold: number): CFrame
+local function post(l: Post, dx: number, fy: number, fz: number, hy: number, hz: number, fold: number, lean: number?): CFrame
 	local mid = (l.SZ + l.EZ) / 2
 	local tilt = math.atan2(l.HZ + hz - mid - fz, l.HY + hy - fy) - math.atan2(l.HZ - mid, l.HY) - math.rad(fold)
-	return stood(l, dx, fy, fz, CFrame.Angles(tilt, 0, 0), if tilt > 0 then l.EZ else l.SZ)
+	return stood(l, dx, fy, fz, CFrame.Angles(0, 0, lean or 0) * CFrame.Angles(tilt, 0, 0), if tilt > 0 then l.EZ else l.SZ)
 end
 
-local function catGait(t: number, run: number, amp: number, out: { [string]: CFrame })
+local function catGait(t: number, run: number, amp: number, out: { [string]: CFrame }, feet: Feet?)
 	local a, b, u = between(CAT, run)
-	local reach, duty = mix(a.Reach, b.Reach, u), mix(a.Duty, b.Duty, u)
+	local duty = mix(a.Duty, b.Duty, u)
 	local lift, fold = mix(a.Lift, b.Lift, u) * amp, mix(a.Fold, b.Fold, u) * amp
 	local fast = math.max(run - 1, 0)
 	local beat = PI2 * (t - duty / 2)
@@ -441,17 +481,17 @@ local function catGait(t: number, run: number, amp: number, out: { [string]: CFr
 	local fy, fz = carried(CAT_FRONT.HY, CAT_FRONT.HZ, CAT_BODY.Y, CAT_BODY.Z, rear, by, 0)
 	local ry, rz = carried(CAT_BACK.HY, CAT_BACK.HZ, CAT_BODY.Y, CAT_BODY.Z, rear, by, 0)
 
-	-- passarela: um pé na frente do outro (narrow = o quanto cada um vai para o meio)
-	local narrow = 0.045 * amp * (1 - 0.6 * fast)
-	local function foot(l: Post, side: number, phase: number, hy: number, hz: number, back: number): CFrame
-		local at, ground, air = pace(t + phase, duty)
+	for i, paw in CAT_PAWS do
+		local l, hy, hz = if i <= 2 then CAT_FRONT else CAT_BACK, if i <= 2 then fy else ry, if i <= 2 then fz else rz
+		local dx, dz, ground, air = stepOf(CAT, paw, t, run, amp)
 		local up = if ground < 0 then math.sin(math.pi * air) else 0
-		return post(l, -side * narrow, (lift + math.max(hy, 0)) * up, (at * reach + back) * amp, hy, hz, fold * up)
+		local high, lean = (lift + math.max(hy, 0)) * up, 0
+		local f = if feet then feet[paw.Leg] else nil
+		if f then
+			dx, dz, high, lean = dx + f.DX, dz + f.DZ, high + f.Up, math.atan2(f.DX, l.HY)
+		end
+		out[paw.Top] = post(l, dx, high, dz, hy, hz, fold * up, lean)
 	end
-	out.PataFE = foot(CAT_FRONT, -1, mix(a.FE, b.FE, u), fy, fz, 0.02)
-	out.PataFD = foot(CAT_FRONT, 1, mix(a.FD, b.FD, u), fy, fz, 0.02)
-	out.PataTE = foot(CAT_BACK, -1, mix(a.TE, b.TE, u), ry, rz, 0.05)
-	out.PataTD = foot(CAT_BACK, 1, mix(a.TD, b.TD, u), ry, rz, 0.05)
 
 	-- o nariz em pé, que não balança com o corpo
 	out.Cabeca = CFrame.Angles(-0.85 * rear + math.rad(9 - 7 * fast) * amp + math.rad(1.5) * math.sin(2 * beat) * amp, math.rad(-4) * sway, math.rad(-4) * sway)
@@ -512,7 +552,8 @@ function ACTS.Gato.Lick(t, speed, out)
 	local rub = if t > 0.55 and t < 0.83 then math.sin(PI2 * 2 * (t - 0.55) / 0.28) else 0
 	local paw = MOUTH:Lerp(CHEEK, wash)
 	local lifted = stood(CAT_FRONT, paw.X, paw.Y + 0.03 * lap + 0.06 * rub, paw.Z - CAT_FRONT.SZ, CFrame.Angles(0, 0, math.rad(-20) * wash) * CFrame.Angles(math.rad(mix(123, 126, wash)), 0, 0), CAT_FRONT.SZ)
-	out.PataFD = out.PataFD:Lerp(lifted, on)
+	-- (primeiro ela sai do chão, encolhendo no ombro; depois vai)
+	out.PataFD = CFrame.new(0, 0.07 * hold(on, 0, 0.1, 0.5, 1), 0) * out.PataFD:Lerp(lifted, on)
 	local pitch = -CAT_SIT.Pitch
 	local down = CFrame.Angles(math.rad(pitch - 20 + 7 * lap), math.rad(-6), 0)
 	local side = CFrame.Angles(math.rad(pitch - 22 + 5 * rub), math.rad(6), math.rad(-24 - 5 * rub))
@@ -621,6 +662,96 @@ function ACTS.Peixe.Leap(t, speed, out)
 	out.NadadeiraD = CFrame.Angles(0, 0, paddle)
 	out.NadadeiraE = CFrame.Angles(0, 0, -paddle)
 	out.Crista = CFrame.Angles(math.rad(FISH.Crest) * (1 - air) * speed, 0, 0)
+end
+
+---------------------------------------------------------------------
+-- as pisadas do cão e do gato
+---------------------------------------------------------------------
+
+-- o passinho de acerto: quanto dura (s) e sobe; Far e Side = o quanto a pata pode ficar para trás (partes do Reach) e para o lado (studs) do lugar dela
+-- andando, e Near = parado
+local FIX = { Time = 0.12, Up = 0.07, Far = 0.6, Side = 0.14, Near = 0.03, Late = 0.3 } -- Late: já passou dessa parte do ar? então é um passinho
+
+local function plant(kind: string, m: any, dt: number): Feet
+	local cat = kind == "Gato"
+	local list, paws = if cat then CAT else DOG, if cat then CAT_PAWS else DOG_PAWS
+	local feet: Feet = m.Feet or {}
+	m.Feet = feet
+	local run, amp = math.max(m.Go - 1, 0), m.Amp
+	local lastRun, lastAmp = m.LastRun or run, m.LastAmp or amp
+	m.LastRun, m.LastAmp = run, amp
+	local far = FIX.Far * mix(list[1].Reach, list[3].Reach, run / 2)
+	local c, s = math.cos(m.Yaw), math.sin(m.Yaw)
+	local busy = 0 -- parando, um par acerta as patas e depois o outro
+	for _, paw in paws do
+		local f = feet[paw.Leg]
+		busy = if f and f.Fix then paw.Pair else busy
+	end
+	for _, paw in paws do
+		local f = feet[paw.Leg]
+		if not f then
+			f = { X = 0, Z = 0, Down = false, DX = 0, DZ = 0, Air = 0, Up = 0 }
+			feet[paw.Leg] = f
+		end
+		local gx, gz, ground, air = stepOf(list, paw, m.Step, run, amp)
+		local px, pz = paw.X + gx, paw.Z + gz
+		local lands = ground >= 0 or amp <= 0 -- nesta hora, o lugar dela é o chão
+		local fix = f.Fix
+		local held = f.Down
+		if held then
+			local wx, wz = f.X - m.X, f.Z - m.Z
+			local dx, dz = wx * c - wz * s - px, wx * s + wz * c - pz
+			local side, off = math.abs(dx), math.sqrt(dx * dx + dz * dz)
+			if off > 1 then
+				f.DX, f.DZ, f.Down, held = 0, 0, false, false -- o dono renasceu em outra pista, e ele junto
+			elseif not lands and not (lastAmp <= 0 and air > FIX.Late) then
+				f.Down, f.Air, held = false, 0, false -- sai do chão com o passo, a partir da pisada
+			else
+				f.DX, f.DZ = dx, dz
+				if not lands or if m.Halt then off > FIX.Near and (busy == 0 or busy == paw.Pair) else dz > far or dz < -1.5 * far or side > FIX.Side then
+					f.Down, fix, busy = false, 0, paw.Pair
+				end
+			end
+		end
+		if not held and (lastRun ~= run or lastAmp ~= amp) then
+			-- o passo mudou com a pata no ar: ela continua de onde estava, e só o lugar aonde vai é que muda
+			local x, z = stepOf(list, paw, m.Step, lastRun, lastAmp)
+			f.DX, f.DZ = f.DX + x - gx, f.DZ + z - gz
+		end
+		if not f.Down then
+			if fix or (m.Halt and amp > 0) then
+				-- (parou com ela no ar: ela desce no lugar dela)
+				local from = fix or 0
+				local now = math.min(1, from + dt / FIX.Time)
+				local left = (1 - now) / (1 - from)
+				f.DX, f.DZ, f.Up = f.DX * left, f.DZ * left, FIX.Up * math.sin(math.pi * now)
+				f.Fix, f.Air = if now < 1 then now else nil, math.max(air, 0)
+				lands = lands and now >= 1
+			elseif not lands then
+				local left = (1 - air) / (1 - if air < f.Air then 0 else f.Air)
+				f.DX, f.DZ, f.Air = f.DX * left, f.DZ * left, air
+			end
+			if lands then
+				local x, z = px + f.DX, pz + f.DZ
+				f.X, f.Z, f.Down, f.Air = m.X + x * c + z * s, m.Z - x * s + z * c, true, 0
+			end
+		end
+	end
+	return feet
+end
+
+function CritterMoves.Stroll(kind: string, m: any, habit: string, clock: number, dt: number, out: { [string]: CFrame })
+	if m.Sit > 0 then
+		m.Feet = nil
+		CritterMoves.Pose(kind, "Sit", clock, m.Sit, out)
+		CritterMoves.Gaze(kind, m.Gaze, m.Sit, out)
+		if m.Habit then
+			CritterMoves.Pose(kind, habit, m.Habit, m.Keen, out)
+		end
+		return
+	end
+	local gait = if kind == "Gato" then catGait else dogGait
+	gait(m.Step, math.max(m.Go - 1, 0), m.Amp, out, plant(kind, m, dt))
 end
 
 ---------------------------------------------------------------------

@@ -6196,13 +6196,13 @@ Config.CritterLook = {
 			{ Label = "CanelaTD", Parent = "CoxaTD", At = { 0.21, 0.54, 0.255 } },
 		},
 		Hat = { Scale = 0.7, At = { 0, 1.8, -0.66 }, Tilt = 10 },
-		-- o passeio: abaixo de Still studs/s está parado; de Slow a Full vai do passo ao trote e de Run a Top, do trote à corrida, mudando no máximo Change
-		-- desses degraus por segundo (subindo e descendo). Turn = quantos graus vira por segundo (virando no lugar, as patas andam Girth studs por radiano);
+		-- o passeio: abaixo de Still studs/s está parado; de Slow a Full vai do passo ao trote e de Run a Top, do trote à corrida, mudando no máximo Shift
+		-- desses degraus por segundo. Change = quantas vezes por segundo o passo aparece inteiro (arrancando) e some (parando). Turn = quantos graus vira por segundo (virando no lugar, as patas andam Girth studs por radiano);
 		-- Burst = o quanto acelera, e Catch = quantos studs/s a mais que o lugar dele, quando ficou para trás
-		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Change = { 14, 8 }, Turn = 420, Girth = 0.5, Burst = 26, Catch = 3 },
+		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Shift = 6, Change = { 14, 8 }, Turn = 420, Girth = 0.5, Burst = 26, Catch = 3 },
 		-- o dono parou: After s depois ele senta (em Down s; levanta em Up) e, com Owner, olha para a cara do dono; Habit = a mania dele, que dura For s e vem
 		-- de Every[1] a Every[2] s depois de sentar (chamado no meio dela, larga em Drop s)
-		Rest = { After = 0.4, Down = 0.4, Up = 0.2, Owner = true, Habit = "Scratch", For = 1.8, Drop = 0.3, Every = { 0.9, 5 } },
+		Rest = { After = 0.4, Down = 0.4, Up = 0.17, Owner = true, Habit = "Scratch", For = 1.8, Drop = 0.3, Every = { 0.9, 5 } },
 	},
 	Gato = {
 		Model = "BicGato", Old = "Gato",
@@ -6219,9 +6219,9 @@ Config.CritterLook = {
 			{ Label = "PataTD", At = { 0.135, 0.6, 0.31 } },
 		},
 		Hat = { Scale = 0.6, At = { 0, 1.478, -0.575 }, Tilt = 10 },
-		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Change = { 14, 8 }, Turn = 420, Girth = 0.4, Burst = 26, Catch = 3 },
+		Gait = { Still = 0.25, Slow = 2, Full = 4, Run = 9, Top = 13, Shift = 6, Change = { 14, 8 }, Turn = 420, Girth = 0.4, Burst = 26, Catch = 3 },
 		-- sem Owner: ele não olha para o dono, olha para longe
-		Rest = { After = 0.5, Down = 0.45, Up = 0.22, Habit = "Lick", For = 2.8, Drop = 0.3, Every = { 0.5, 3 } },
+		Rest = { After = 0.5, Down = 0.45, Up = 0.15, Habit = "Lick", For = 2.8, Drop = 0.3, Every = { 0.5, 3 } },
 	},
 	-- a gaivota (na tela WorldLife): desenhada com 6,6 studs de asa a asa, como a de peças (o Config.WorldLife.Gulls.Size estica). Near = o dela: voa alto,
 	-- longe da areia, e a asa batendo é o que se vê da rua. Extra = a peça que só uma em cada OneIn delas leva no bico (o chinelo)

@@ -484,18 +484,7 @@ local function stepStroller(p: Pet, rig: CritterRig.Rig, id: number, w: any, lan
 	local ox, oz = lane.A[1] + (lane.B[1] - lane.A[1]) * w.T, lane.A[3] + (lane.B[3] - lane.A[3]) * w.T
 	CR.PetStep(s, tx, tz, yaw, ox, oz, dt, rand, PET, look, strides[p.kind])
 	p.x, p.y, p.z = s.X, ty, s.Z
-	local pose = rig.pose
-	if s.Sit > 0 then
-		CM.Pose(p.kind, "Sit", now + id, s.Sit, pose)
-		CM.Gaze(p.kind, s.Gaze, s.Sit, pose)
-		if s.Habit then
-			CM.Pose(p.kind, look.Rest.Habit, s.Habit :: number, s.Keen, pose)
-		end
-	elseif s.Go > 1 then
-		CM.Pose(p.kind, "Trot", s.Step, s.Go - 1, pose)
-	else
-		CM.Pose(p.kind, "Walk", s.Step, s.Go, pose)
-	end
+	CM.Stroll(p.kind, s, look.Rest.Habit, now + id, dt, rig.pose)
 	place(p, CFrame.new(p.x, p.y + (p.jump or 0), p.z) * CFrame.Angles(0, s.Yaw, 0), 0, true)
 end
 

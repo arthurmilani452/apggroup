@@ -56,6 +56,7 @@
 	  CritterRules.PetStep(m, tx, tz, yaw, ox, oz, dt, rand, cfg, look, stride)      (só no bicho de juntas; look = o CritterLook dele)
 	      anda dt s atrás do lugar (tx, tz), virado para yaw, sem pular nem virar de uma vez. O dono (ox, oz) parou: ele senta, olha para o dono e, de vez
 	      em quando, faz a mania dele; o dono foi: ele levanta e corre até alcançar. Muda m: X, Z, Yaw; Go = 0 parado, 1 anda, 2 trota, 3 corre;
+	      Amp = o quanto o passo aparece (0 a 1: cresce quando ele arranca e some quando ele para, que é o Halt);
 	      Step = o passo (stride(Go) = os studs de um passo inteiro); Sit = o quanto já sentou; Habit = a mania, de 0 a 1 (nil: não está fazendo);
 	      Keen = o quanto dela aparece (1; chamado no meio, vai a 0);
 	      Gaze = para que lado a cabeça olha (radianos, + para a esquerda dele)
@@ -76,8 +77,9 @@ export type Crab = {
 }
 
 export type Stroller = {
-	X: number, Z: number, Yaw: number, Speed: number, Go: number, Step: number, Still: number, Sit: number, Next: number, Gaze: number, Habit: number?,
-	Keen: number, ToX: number, ToZ: number, -- o lugar dele no passo passado
+	X: number, Z: number, Yaw: number, Speed: number, Go: number, Amp: number, Halt: boolean, Step: number, Still: number, Sit: number, Next: number,
+	Gaze: number, Habit: number?, Keen: number, ToX: number, ToZ: number, -- o lugar dele no passo passado
+	Feet: any, -- onde cada pata pisou (é do CritterMoves.Stroll)
 }
 
 function CritterRules.Areas(parts: { any }): { Area }
@@ -542,7 +544,9 @@ function CritterRules.PetSpot(w: any, lane: any, cfg: any): (number, number, num
 end
 
 function CritterRules.Stroller(x: number, z: number, yaw: number): Stroller
-	return { X = x, Z = z, Yaw = yaw, Speed = 0, Go = 0, Step = 0, Still = 0, Sit = 0, Next = 0, Keen = 1, Gaze = 0, ToX = x, ToZ = z }
+	return {
+		X = x, Z = z, Yaw = yaw, Speed = 0, Go = 0, Amp = 0, Halt = true, Step = 0, Still = 0, Sit = 0, Next = 0, Keen = 1, Gaze = 0, ToX = x, ToZ = z, Feet = nil,
+	}
 end
 
 local function wrap(a: number): number
@@ -564,7 +568,7 @@ function CritterRules.PetStep(
 		m.X, m.Z, m.Yaw, dx, dz, d = tx, tz, yaw, 0, 0, 0 -- o dono renasceu em outra pista
 	end
 	-- sentado ele não desliza: primeiro levanta, depois acelera até alcançar o lugar, um pouco mais rápido que ele
-	local up = m.Sit < 0.35
+	local up = m.Sit <= 0
 	local chase = math.sqrt((tx - m.ToX) ^ 2 + (tz - m.ToZ) ^ 2) / dt + gait.Catch
 	local reach = if up then math.min(cfg.Follow, chase, m.Speed + gait.Burst * dt) * dt else 0
 	m.ToX, m.ToZ = tx, tz
@@ -585,7 +589,14 @@ function CritterRules.PetStep(
 	if speed > gait.Still then
 		want = 1 + math.clamp((speed - gait.Slow) / (gait.Full - gait.Slow), 0, 1) + math.clamp((speed - gait.Run) / (gait.Top - gait.Run), 0, 1)
 	end
-	m.Go = toward(m.Go, want, gait.Change[if want > m.Go then 1 else 2] * dt)
+	-- parando, o passo some (Amp) no jeito em que ele estava: não passa pelos outros até chegar no parado
+	m.Halt = want == 0
+	m.Amp = toward(m.Amp, if m.Halt then 0 else 1, gait.Change[if m.Halt then 2 else 1] * dt)
+	if not m.Halt then
+		m.Go = if m.Go < 1 then 1 else toward(m.Go, want, gait.Shift * dt)
+	elseif m.Amp <= 0 then
+		m.Go = 0
+	end
 	m.Step += walked / stride(m.Go)
 
 	-- parado: senta, e a mania vem de vez em quando. Se o dono chama no meio dela, ele larga (Keen vai a zero, da pose em que estava)
