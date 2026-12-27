@@ -248,7 +248,7 @@ local function place(tile: Tile, box: { number })
 	local beside = w >= S.WideFrom
 	local bottom = h - pad - 6
 	local shotW = if beside then math.floor(w * 0.52) else w - 2 * pad
-	local shotH = if beside then bottom - pad else bottom - pad - S.ActH - S.PrizeH - S.NameH - 14
+	local shotH = if beside then bottom - pad else bottom - pad - S.ActH - S.PrizeH - S.NameH - 20
 	button.Shot.Position, button.Shot.Size = UDim2.fromOffset(pad, pad), UDim2.fromOffset(shotW, shotH)
 	local x, wide = if beside then 2 * pad + shotW + 8 else pad, if beside then w - shotW - 3 * pad - 10 else w - 2 * pad
 	local y = if beside then pad + 4 else pad + shotH + 6
@@ -489,7 +489,7 @@ local function heists(open: PanelKit.PanelShell)
 			end
 		end
 		for i = 1, danger do
-			PanelKit.Sticker(row, "Danger" .. i, "sirene", UDim2.fromOffset(x + 18 + (i - 1) * 35, middle - 3), 42, 3)
+			PanelKit.Sticker(row, "Danger" .. i, "sirene", UDim2.fromOffset(x + 18 + (i - 1) * 41, middle - 3), 42, 3)
 		end
 		-- um recado só, para a linha não encher: no dia do robô, ele; nos outros, a corrida. Na praça (com a tela deitada), os dois
 		local now = workspace:GetServerTimeNow()
