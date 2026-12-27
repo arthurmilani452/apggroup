@@ -6146,6 +6146,22 @@ Config.ClerkLook = {
 				{ Kind = "Greet", At = 0.3, Puff = "RightHand" },
 			},
 		},
+		{ -- Sorveteria: três bolas na cabeça (dois coques e o chapéu de sorvete derretendo), a casquinha numa mão e a colherona na outra; lambe e congela o cérebro
+			Id = "Sorveteria", Kind = "Sorveteria", Name = "Sandrinha", Model = "AtdSorveteria", Scale = { 1.24, 1.14 }, Head = 1.5, Spot = { U = -2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 206, 138, 96 }, Shirt = { 255, 132, 172 }, Pants = { 128, 226, 188 }, Shoes = { 255, 250, 244 }, Sole = { 255, 132, 172 } },
+			Wear = { Arm = { "Manga", "Pants" }, Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Mouth = {} },
+			Props = {
+				{ Label = "HeadLingua", Kind = "Idle", From = 1.08, To = 1.8 },
+				{ Label = "HeadPisca", Kind = "Idle", From = 1.88, To = 2.42 }, { Label = "HeadPiscaRisco", Kind = "Idle", From = 1.88, To = 2.42 },
+				{ Label = "HeadGelo", Kind = "Idle", From = 2.5, To = 2.74, Grow = true }, { Label = "HeadGelo", Kind = "Idle", From = 2.74, To = 4.46 },
+				{ Label = "HeadDentes", Kind = "Idle", From = 2.74, To = 4.46 },
+				{ Label = "HeadPisca", Kind = "Idle", From = 2.8, To = 4.42 }, { Label = "HeadAperto", Kind = "Idle", From = 2.8, To = 4.42 },
+			},
+			Beats = {
+				{ Kind = "Idle", At = 2.5, Puff = "Head", Color = { 190, 232, 255 } }, { Kind = "Idle", At = 4.46, Puff = "Head", Color = { 190, 232, 255 } },
+			},
+		},
 	},
 }
 -- <<< ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------

@@ -21,9 +21,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Ladroes import MOUTH, Medida, Softer, dome, hem  # noqa: E402,F401
-from Pedestres import BELLY, HEAD_Y, SLEEVE, TORSO, Loft, add_open, face, fringe, lock, oval, patch, shell, smile, wrap  # noqa: E402,F401
-from Policiais import look, near  # noqa: E402
+from Ladroes import MOUTH, Medida, Softer, dome, hem, sheet  # noqa: E402
+from Pedestres import HEAD_Y, TORSO, Loft, add_open, band, face, fringe, lock, oval, patch, shell, skull, smile, wrap  # noqa: E402
+from Policiais import fist, look, near  # noqa: E402
 
 CLERK_TRIS = 1500
 
@@ -64,15 +64,18 @@ def eyes(m, x, y, w, h, lift, pupil, n=12):
     return out
 
 
-def shut(m, skin, on, x, y, w, h, line, thick=0.036):
+def shut(m, skin, on, x, y, w, h, line, thick=0.036, extra=()):
     """Os dois olhos fechados, por cima dos abertos: a pálpebra (HeadPisca) e o risco dela (HeadPiscaRisco). line = [(u, v)] do lado de dentro para o de fora, em
-    partes do olho: um arco para cima (contente), para baixo (dormindo) ou um bico (apertado). A cor é um tiquinho diferente da pele: vira uma peça solta."""
+    partes do olho: um arco para cima (contente), para baixo (dormindo) ou um bico (apertado). A cor é um tiquinho diferente da pele: vira uma peça solta.
+    extra = outros riscos para a mesma pálpebra: [(rótulo, cor, line)]."""
     for s in (-1, 1):
         patch(m, "HeadPisca", near(skin), oval(s * x, y, w * 1.13, h * 1.15, 9), 0.08, where=on[s], rings=2, edge=0.03, middle=tuple(on[s](s * x, y, -0.3)))
-        m.sweep("HeadPiscaRisco", lp.rgb(34, 28, 38), [on[s](s * (x + w * u), y + h * v, 0.085) for u, v in line], thick, segments=3)
+        for label, color, path in ((("HeadPiscaRisco", lp.rgb(34, 28, 38), line),) + tuple(extra)):
+            m.sweep(label, color, [on[s](s * (x + w * u), y + h * v, 0.1) for u, v in path], thick, segments=3)
 
 
 HAPPY = ((-0.82, -0.22), (-0.45, 0.24), (0.0, 0.42), (0.45, 0.24), (0.82, -0.22))
+TIGHT = ((0.86, 0.56), (0.16, 0.3), (-0.56, 0.0), (0.16, -0.3), (0.86, -0.56))
 
 
 # ---------------------------------------------------------------------------
@@ -164,7 +167,156 @@ def padaria():
     return who.settle(m)
 
 
-PEOPLE = {"AtdPadaria": padaria}
+# ---------------------------------------------------------------------------
+# Sandrinha
+# ---------------------------------------------------------------------------
+
+def held(who, side, rot=(-90, 0, 0), y=1.66):
+    """O quadro do que está na mão: para cima no quadro = para a frente no boneco em pé (o antebraço levantado deixa a coisa em pé). É o grip {-90, 0, 0} do ClipRig.hold."""
+    return lp.place(tuple(who.at(side * 0.99, y, 0)), rot)
+
+
+def curls(m, label, color, pos, r, seed=1, segments=7, rings=4, bump=0.1):
+    """Um coque crespo: uma bola de caroços."""
+    def shape(bm):
+        c, rows = Vector(pos), []
+        for j in range(rings + 1):
+            down = math.pi * j / rings
+            if j in (0, rings):
+                rows.append([bm.verts.new(c + Vector((0, r * math.cos(down), 0)))])
+                continue
+            rows.append([bm.verts.new(c + Vector((math.sin(down) * math.sin(a), math.cos(down), math.sin(down) * math.cos(a))) * r * (1 + (bump if (k + j + seed) % 2 else -bump * 0.6)))
+                         for k, a in ((k, 2 * math.pi * (k + 0.5 * (j % 2)) / segments) for k in range(segments))])
+        for a, b in zip(rows, rows[1:]):
+            for k in range(segments):
+                i = (k + 1) % segments
+                bm.faces.new((a[0], b[k], b[i]) if len(a) == 1 else (a[k], a[i], b[0]) if len(b) == 1 else (a[k], a[i], b[i], b[k]))
+    m.add(label, color, shape)
+
+
+def scoop(m, label, color, where, r, edge, thick=0.1):
+    """Uma bola de sorvete derretendo na cabeça: a bola (de raio r, no quadro `where`), o pé de quem saiu da colher e a beirada que escorre pelo crânio.
+    edge = até onde cada coluna desce (graus a partir do topo da cabeça); duas iguais lado a lado fazem um pingo gordo."""
+    cols = len(edge)
+
+    def shape(bm):
+        turns = [2 * math.pi * i / cols for i in range(cols)]
+        rows = [[bm.verts.new(where @ Vector((0, r * 0.98, 0)))]]
+        for w, y, lump in ((0.7, 0.68, 0), (1.0, 0.16, 0), (0.97, -0.22, 0), (1.13, -0.4, 0.07)):
+            rows.append([bm.verts.new(where @ Vector((r * k * math.sin(a), r * y, -r * k * math.cos(a)))) for i, a in enumerate(turns) for k in (w + lump * (1, 0.2, -0.8)[i % 3],)])
+        rows.append([bm.verts.new(skull(math.degrees(a), e, thick)) for a, e in zip(turns, edge)])
+        rows.append([bm.verts.new(skull(math.degrees(a), e + 5, -0.03)) for a, e in zip(turns, edge)])
+        for a, b in zip(rows, rows[1:]):
+            for i in range(cols):
+                j = (i + 1) % cols
+                bm.faces.new((a[0], b[i], b[j]) if len(a) == 1 else (a[i], b[i], b[j], a[j]))
+    add_open(m, label, color, shape, middle=(0, HEAD_Y + 0.5, 0))
+
+
+def syrup(m, label, color, where, r, edge, top=0.045):
+    """A calda em cima dessa bola: a tampa, com as mesmas colunas dela e a beirada escorrida. edge = a altura da beirada em cada coluna (partes de r)."""
+    cols = len(edge)
+
+    def shape(bm):
+        turns = [2 * math.pi * i / cols for i in range(cols)]
+
+        def at(a, w, y):
+            return bm.verts.new(where @ Vector(((r * w + top) * math.sin(a), r * y + top * max(0.0, y), -(r * w + top) * math.cos(a))))
+        pole = at(0, -top / r, 1.02)
+        mid = [at(a, 0.7, 0.7) for a in turns]
+        low = [at(a, 0.7 + 0.3 * (0.68 - y) / 0.52, y) for a, y in zip(turns, edge)]
+        for i in range(cols):
+            j = (i + 1) % cols
+            bm.faces.new((pole, mid[i], mid[j]))
+            bm.faces.new((mid[i], low[i], low[j], mid[j]))
+    add_open(m, label, color, shape, middle=tuple(where @ Vector((0, 0, 0))))
+
+
+def spike(m, label, color, foot, tip, r, sides=4, twist=0.0):
+    """Uma ponta de gelo: do pé (centro e raio) até o bico."""
+    foot, tip = Vector(foot), Vector(tip)
+    go = (tip - foot).normalized()
+    a = go.cross(Vector((0.3, 0.1, 1))).normalized()
+    b = go.cross(a)
+
+    def shape(bm):
+        ring = [bm.verts.new(foot + (a * math.cos(t) + b * math.sin(t)) * r) for t in (2 * math.pi * k / sides + twist for k in range(sides))]
+        end = bm.verts.new(tip)
+        for k in range(sides):
+            bm.faces.new((ring[k], ring[(k + 1) % sides], end))
+        bm.faces.new(ring[::-1])
+    m.add(label, color, shape)
+
+
+def sorveteria():
+    m, who = Atendente("AtdSorveteria"), Balcao("Sorveteria")
+    skin, brown, mint, pink = (206, 138, 96), lp.rgb(76, 42, 38), lp.rgb(128, 226, 188), lp.rgb(255, 132, 172)
+    white, ice, blush = lp.rgb(255, 250, 244), lp.rgb(150, 220, 255), lp.rgb(222, 104, 88)
+    # o cabelo: a raiz em volta da cabeça e dois coques crespos na altura da orelha
+    fringe(m, "HeadCabelo", brown, (58, 64, 84, 104, 112), 36, 9, (52, 308), (0.02, 0.09, -0.02))
+    for s in (-1, 1):
+        curls(m, "HeadCabelo", brown, (s * 0.97, HEAD_Y + 0.22, 0.14), 0.42, segments=6)
+    # o chapéu: uma bola de menta derretendo na cabeça, com calda de chocolate e a cereja
+    hat = lp.place((0.03, HEAD_Y + 1.02, 0.05), (6, 0, -7))
+    scoop(m, "HeadChapeu", mint, hat, 0.72, (48, 63, 66, 50, 82, 80, 50, 60, 62, 50, 64, 60, 50, 88, 86, 50))
+    syrup(m, "HeadCabelo", brown, hat, 0.72, (0.5, 0.2, 0.2, 0.52, 0.5, 0.26, 0.28, 0.54, 0.5, 0.22, 0.24, 0.52, 0.34, 0.32, 0.54, 0.52))
+    m.sphere("HeadCereja", lp.rgb(222, 38, 56), 0.21, tuple(hat @ Vector((0, 0.88, 0))), segments=6, rings=4)
+    m.sweep("HeadCabelo", brown, [hat @ Vector((0, 1.03, 0)), hat @ Vector((-0.03, 1.2, 0.0)), hat @ Vector((-0.13, 1.34, 0.0))], 0.032, segments=3)
+    # a cara: olhos com cílios, as bochechas e o sorrisão; as outras caras (contente, apertada, dente batendo) são dos momentos dela
+    on = eyes(m, 0.26, 0.07, 0.205, 0.265, 0.2, (0.03, 0.0, 0.105, 0.14))
+    shut(m, skin, on, 0.26, 0.07, 0.205, 0.265, HAPPY, 0.034, (("HeadAperto", lp.rgb(35, 29, 39), TIGHT),))
+    for s in (-1, 1):
+        rim = [on[s](s * (0.26 + 0.205 * u), 0.07 + 0.265 * v, 0.02) for u, v in ((-0.55, 0.82), (0.2, 1.0), (0.88, 0.52))]
+        m.sweep("HeadCabelo", brown, rim + [rim[-1] + Vector((s * 0.13, 0.07, 0.0))], 0.034, segments=3)
+        lock(m, "HeadCabelo", brown, [face(s * 0.12, 0.5, 0.07), face(s * 0.28, 0.51, 0.08), face(s * 0.44, 0.42, 0.05)], [0.03, 0.05, 0.025], 3)
+        patch(m, "HeadRosto", blush, oval(s * 0.5, -0.2, 0.13, 0.09, 7), 0.03, rings=1, edge=-0.005)
+    nose = face(0, -0.13)
+    m.sphere("HeadRosto", blush, 0.1, (0, nose.y, nose.z - 0.03), scale=(1.15, 0.85, 0.9), segments=6, rings=4)
+    patch(m, "HeadBoca", MOUTH, smile(0, -0.37, 0.22, 0.045, 0.17, 6), 0.05, rings=1, edge=0.014)
+    for y in (-0.36, -0.475):
+        patch(m, "HeadDentes", lp.rgb(255, 253, 248), [(-0.24, y - 0.045), (-0.2, y + 0.05), (0.2, y + 0.05), (0.24, y - 0.045)], 0.085, rings=1, edge=0.05)
+    tongue = [face(-0.03, -0.45, -0.04), face(-0.1, -0.46, 0.16), face(-0.27, -0.42, 0.3), face(-0.45, -0.31, 0.34)]
+    m.tube("HeadLingua", lp.rgb(240, 76, 96), tongue, [0.1, 0.13, 0.135, 0.12], segments=5, cap_rings=2)
+    # o gelo que toma a cabeça: os pinguelinhos na testa e as pontas para todo lado
+    for turn, long in ((-66, 0.2), (-40, 0.3), (-17, 0.2), (8, 0.36), (32, 0.22), (58, 0.3), (82, 0.2)):
+        a = skull(turn, 49, 0.2)
+        spike(m, "HeadGelo", ice, a, a + Vector((0, -long - 0.12, 0)), 0.11, 4)
+    for turn, down, long in ((-62, 20, 0.62), (-20, 74, 0.44), (48, 28, 0.66), (12, 62, 0.4), (150, 40, 0.6), (-140, 34, 0.56), (70, 78, 0.5), (-84, 72, 0.5)):
+        d = Vector((math.sin(math.radians(down)) * math.sin(math.radians(turn)), math.cos(math.radians(down)), -math.sin(math.radians(down)) * math.cos(math.radians(turn))))
+        c = hat @ Vector((0, 0.05, 0))
+        spike(m, "HeadGelo", ice, c + d * 0.6, c + d * (0.72 + long), 0.17, 4)
+    # o uniforme: listra em pé, gola branca redonda e o laço
+    body = who.loft(TORSO)
+    levels = [y * who.tall for y in (2.28, 2.6, 2.98, 3.22, 3.4)]
+    for turn in (-168, -120, -72, -24, 24, 72, 120, 168):
+        band(m, "TorsoListra", mint, body, levels, 0.022, cols=1, sides=(turn - 12, turn + 12), middle=(0, 2.9 * who.tall, 0))
+    ring = [(Vector((0.36 * who.wide * math.sin(a), 3.4 * who.tall, 0.33 * who.wide * math.cos(a))), Vector((math.sin(a), 0, math.cos(a))), UP) for a in (2 * math.pi * k / 8 for k in range(8))]
+    hem(m, "TorsoGola", white, ring, [(0.12, -0.12), (0.18, 0.0), (0.02, 0.09)])
+    for s in (-1, 1):
+        patch(m, "TorsoGola", white, oval(s * 0.33 * who.wide, 3.26 * who.tall, 0.3 * who.wide, 0.17 * who.tall, 8, s * -14), 0.1, where=body.face, rings=1, edge=0.05)
+        a = body.face(0, 3.14 * who.tall, 0.17)
+        m.add("TorsoListra", mint, lp.shape_sphere, lp.place(tuple(a + Vector((s * 0.24, 0.03, 0.0))), (0, 0, s * 18), (1.3, 1.0, 0.62)), radius=0.2, segments=5, rings=3)
+    m.sphere("TorsoListra", mint, 0.1, tuple(body.face(0, 3.14 * who.tall, 0.22)), segments=5, rings=3)
+    # a saia de babado
+    skirt = Loft([(1.42 * who.tall, 0.98, 0.86), (1.9 * who.tall, 0.8, 0.62), (2.24 * who.tall, 0.66, 0.5)], 2.2)
+    rows = [(1.5 * who.tall, -0.14), (1.42 * who.tall, 0.0), (2.2 * who.tall, 0.02)]
+    add_open(m, "HipSaia", white, lambda bm: sheet(bm, [[skirt.point(30 * i, y, g + (0.07 if i % 2 and y < 1.6 * who.tall else 0.0)) for i in range(13)] for y, g in rows]), middle=(0, 1.8 * who.tall, 0))
+    # a colherona e a casquinha dela
+    tool = held(who, 1)
+    steel, wafer = lp.rgb(204, 214, 228), lp.rgb(232, 170, 96)
+    m.tube("HandRCabo", near(pink, 2), [tool @ Vector((0, y, 0)) for y in (-0.42, -0.1, 0.42)], [0.13, 0.115, 0.14], segments=5, cap_rings=1)
+    m.tube("HandRColher", steel, [tool @ Vector((0, y, 0)) for y in (0.44, 0.9)], [0.085, 0.07], segments=5, cap_rings=1)
+    m.add("HandRColher", steel, lp.shape_lathe, tool @ lp.place((0, 1.32, 0), (-62, 0, 0)), profile=[(0, -0.5), (0.34, -0.38), (0.5, -0.02), (0.46, 0.04), (0.3, -0.22), (0, -0.33)], segments=8)
+    cone = held(who, -1)
+    m.add("HandLCasca", wafer, lp.shape_lathe, cone, profile=[(0, -0.68), (0.3, 0.2), (0.4, 0.3), (0.36, 0.42)], segments=8)
+    m.add("HandLSorvete", near(pink, 1), lp.shape_lathe, cone, profile=[(0.47, 0.42), (0.42, 0.56), (0.43, 0.76), (0.28, 1.03), (0, 1.14)], segments=8)
+    m.tube("HandLSorvete", near(pink, 1), [cone @ Vector((0.05, 0.46, -0.36)), cone @ Vector((0.06, 0.24, -0.35)), cone @ Vector((0.05, 0.08, -0.3))], [0.09, 0.07, 0.085], segments=4, cap_rings=1)
+    fist(m, who, lp.rgb(*skin), 1, 1.66, 2)
+    fist(m, who, lp.rgb(*skin), -1, 1.66, 2)
+    return who.settle(m)
+
+
+PEOPLE = {"AtdPadaria": padaria, "AtdSorveteria": sorveteria}
 
 
 def build(only=None):

@@ -27,6 +27,7 @@ type Pose = Rig.Pose
 type Style = { [string]: any }
 
 local TAU = 2 * math.pi
+local NECK = 3.4 -- a junta do pescoço no boneco padrão
 local smooth, during, track = Rig.smooth, Rig.during, Rig.track
 local foot, stand, arm, hand, touch, head = Rig.foot, Rig.stand, Rig.arm, Rig.hand, Rig.touch, Rig.head
 local float, get = Rig.float, Rig.get
@@ -112,6 +113,39 @@ local function along(b: Body, side: string, t: number, points: { V }, at: any, p
 	at(b, side, last[2], last[3], last[4], pole, wrist)
 end
 
+-- o ponto do corpo em pé (x para fora do lado), já onde o tronco (ou a cabeça) o levou
+local function spot(b: Body, side: string, p: V, onHead: boolean?): (number, number, number)
+	local k = if side == "Right" then 1 else -1
+	local r, o = Rig.chest(b)
+	local q = { p[1] * k, p[2], p[3] }
+	if onHead then
+		local n = NECK * b.tall
+		local h = Rig.on(Rig.turn(get(b, "Neck")), { q[1], q[2] - n, q[3] })
+		q = { h[1], h[2] + n, h[3] }
+	end
+	q = Rig.on(r, q)
+	return (q[1] + o[1]) * k, q[2] + o[2], q[3] + o[3]
+end
+
+-- a mão num ponto do mundo com a coisa que ela segura em pé, caída `tilt` graus: { para trás, girada, para fora } (o grip é o quadro `held` do desenho)
+local GRIP = { -90, 0, 0 }
+local function grab(b: Body, side: string, x: number, y: number, z: number, tilt: V, pole: V?)
+	local k = if side == "Right" then 1 else -1
+	Rig.hold(b, side, x, y, z, pole or { 1, -0.5, 0.3 }, Rig.turn({ tilt[1], (tilt[2] or 0) * k, -(tilt[3] or 0) * k }), GRIP)
+end
+
+-- o mesmo num caminho: { { quando, x, y, z, para trás, girada, para fora }, ... }
+local function carried(b: Body, side: string, t: number, points: { V }, pole: V?)
+	local function value(i: number): number
+		local list = {}
+		for n, p in points do
+			list[n] = { p[1], p[i] or 0 }
+		end
+		return track(t, list)
+	end
+	grab(b, side, value(2), value(3), value(4), { value(5), value(6), value(7) }, pole)
+end
+
 ---------------------------------------------------------------------
 -- o corpo
 ---------------------------------------------------------------------
@@ -161,6 +195,51 @@ local function scare(from: (b: Body) -> (), low: (b: Body, u: number) -> (), jum
 	end
 end
 
+-- encolhido atrás do balcão, sentado nos calcanhares, com as mãos na cabeça: up = quanto levanta para espiar (0 a 1), look = para onde olha. Low e High = { inclina o
+-- corpo, desce, vai para trás, dobra a cintura, a cabeça }; Look = quanto a cabeça vira (graus); Hands(b, up, shake)
+local function crouch(b: Body, c: any, up: number, look: number, shake: number, slow: number)
+	local function at(i: number): number
+		return c.Low[i] + (c.High[i] - c.Low[i]) * up
+	end
+	b.pose.Root = { at(1) + slow, 0, 1.4 * shake, 0.02 * shake, at(2), at(3) }
+	b.pose.Waist = { at(4), 0, -1.2 * shake }
+	b.pose.Neck = { at(5) + 2 * slow, 3 * shake + c.Look * look, 0 }
+	planted(b, c.X, c.Out + 10, 30 - 6 * up)
+	c.Hands(b, up, shake)
+end
+
+local function hidden(c: any): Fn
+	return function(b: Body, u: number)
+		crouch(b, c, 0, 0, wave(5 * u), wave(u))
+	end
+end
+
+-- espia: sobe até o olho passar do balcão, olha para os dois lados e abaixa
+local function peek(c: any): Fn
+	return function(b: Body, u: number)
+		local t = u * 2.2
+		local look = track(t, { { 0.5, 0 }, { 0.72, 1 }, { 1.0, 1 }, { 1.26, -1 }, { 1.56, -1 }, { 1.7, 0 } })
+		crouch(b, c, track(t, { { 0.05, 0 }, { 0.5, 1 }, { 1.62, 1 }, { 1.86, 0 } }), look, 0, 0)
+	end
+end
+
+-- levanta e se ajeita: fix(b) = o gesto de pôr o chapéu no lugar
+local function rise(c: any, home: (b: Body) -> (), fix: (b: Body) -> ()): Fn
+	return function(b: Body, u: number)
+		local t = u * 0.9
+		local up, k = pass(t, 0.02, 0.42), during(t, 0.3, 0.76, 0.13)
+		b.pose = mix(posed(b, function(o: Body)
+			hidden(c)(o, 0)
+		end), posed(b, home), up)
+		b.pose.Root[5] += 0.05 * hill(t, 0.36, 0.56)
+		b.pose.Waist[1] += 8 * k
+		b.pose.Neck[1] += 4 * k
+		b.pose.Neck[3] = (b.pose.Neck[3] or 0) + 7 * wave(3 * (t - 0.34)) * k
+		planted(b, c.X, c.Out + 10 * (1 - up), 30 * (1 - up))
+		over(b, k, fix)
+	end
+end
+
 local STYLES: { [string]: Style } = {}
 ClerkClips.Styles = STYLES
 
@@ -183,19 +262,13 @@ do
 		b.pose.Waist, b.pose.Neck = { 3, 0, 0 }, { 0, 0, 0 }
 		wiped(b)
 	end
-	-- encolhido: a barriga não deixa dobrar, então ele senta e puxa a boina para baixo; up = quanto levanta para espiar
-	local function crouch(b: Body, up: number, look: number, shake: number, slow: number)
-		b.pose.Root = { -20 + 12 * up + slow, 0, 1.4 * shake, 0.02 * shake, -1.3 + 0.52 * up, 1.12 - 0.62 * up }
-		b.pose.Waist = { -28 + 12 * up, 0, -1.2 * shake }
-		b.pose.Neck = { -20 + 32 * up + 2 * slow, 3 * shake + 34 * look, 0 }
-		planted(b, X, OUT + 10, 30 - 6 * up)
-		for _, side in { "Right", "Left" } do
-			head(b, side, 1.0, 5.85 + (if side == "Right" then 0.03 else -0.03) * shake, -0.45, { 1, 0.1, -0.2 })
-		end
-	end
-	local function low(b: Body, u: number)
-		crouch(b, 0, 0, wave(5 * u), wave(u))
-	end
+	local HIDE = { -- a barriga não deixa dobrar: ele senta e puxa a boina para baixo
+		X = X, Out = OUT, Low = { -20, -1.3, 1.12, -28, -20 }, High = { -8, -0.78, 0.5, -16, 12 }, Look = 34,
+		Hands = function(b: Body, _: number, shake: number)
+			head(b, "Right", 1.0, 5.85 + 0.03 * shake, -0.45, { 1, 0.1, -0.2 })
+			head(b, "Left", 1.0, 5.85 - 0.03 * shake, -0.45, { 1, 0.1, -0.2 })
+		end,
+	}
 	local CLAPS = { 0.42, 0.72, 1.02 } -- quando as mãos se encontram (s)
 
 	STYLES.Padaria = {
@@ -274,35 +347,113 @@ do
 				hand(o, "Left", 2.3, 4.7, -0.85, { 0.6, -1, 0.3 }, { 24, 0, 0 })
 			end)
 		end,
-		Scare = scare(home, low, {
+		Scare = scare(home, hidden(HIDE), {
 			High = 0.42, X = X, Out = OUT,
 			Pose = function(b: Body, u: number)
 				hand(b, "Right", 1.55, 6.1, -0.5 + 0.1 * wave(3 * u), { 1, 0, 0.3 }, { 14, 0, 0 })
 				hand(b, "Left", 1.55, 6.1, -0.5 - 0.1 * wave(3 * u), { 1, 0, 0.3 }, { 14, 0, 0 })
 			end,
 		}),
-		Hide = low,
-		Peek = function(b: Body, u: number)
-			local t = u * 2.2
-			crouch(b, track(t, { { 0.05, 0 }, { 0.5, 1 }, { 1.62, 1 }, { 1.86, 0 } }), track(t, { { 0.5, 0 }, { 0.72, 1 }, { 1.0, 1 }, { 1.26, -1 }, { 1.56, -1 }, { 1.7, 0 } }), 0, 0)
+		Hide = hidden(HIDE),
+		Peek = peek(HIDE),
+		Rise = rise(HIDE, home, function(b: Body) -- a boina no lugar, com as duas mãos
+			head(b, "Right", 1.0, 6.1, -0.45, { 1, 0.1, 0 })
+			head(b, "Left", 1.0, 6.1, -0.45, { 1, 0.1, 0 })
+		end),
+	}
+end
+
+-- SANDRINHA (Sorveteria): a lambida comprida, o "hmmm", e o cérebro congela; depois desconfia do sorvete, mas não resiste. Ombro a 3,9 e pescoço a 4,2; a boca fica a
+-- 4,8 e a bola da casquinha 0,75 acima da mão
+do
+	local X, OUT = 0.5, 12
+	local SCOOP, CONE = { 1.34, 3.85, -1.0, 6, 0, 18 }, { 0.98, 3.95, -1.3, -6, 0, 10 }
+	local function home(b: Body)
+		rest(b, 0.6, X, OUT)
+		grab(b, "Right", SCOOP[1], SCOOP[2], SCOOP[3], { SCOOP[4], SCOOP[5], SCOOP[6] })
+		grab(b, "Left", CONE[1], CONE[2], CONE[3], { CONE[4], CONE[5], CONE[6] })
+	end
+	-- as mãos na cabeça, com a colher e a casquinha espetadas para fora como duas antenas
+	local function antennas(b: Body, y: number, z: number, out: number, shake: number)
+		for side, k in { Right = 1, Left = -1 } do
+			local px, py, pz = spot(b, side, { 1.12, y + 0.04 * k * shake, z }, true)
+			grab(b, side, px, py, pz, { 4, 0, out + 5 * k * shake }, { 1, 0.1, 0.1 })
+		end
+	end
+	local HIDE = {
+		X = X, Out = OUT, Low = { -20, -1.3, 1.0, -34, -14 }, High = { -6, -0.62, 0.3, -8, 10 }, Look = 30,
+		Hands = function(b: Body, _: number, shake: number)
+			antennas(b, 5.5, -0.6, 38, shake)
 		end,
-		Rise = function(b: Body, u: number)
-			local t = u * 0.9
-			local up, fix = pass(t, 0.02, 0.42), during(t, 0.3, 0.74, 0.12)
-			b.pose = mix(posed(b, function(o: Body)
-				low(o, 0)
-			end), posed(b, home), up)
-			b.pose.Root[5] += 0.05 * hill(t, 0.36, 0.56)
-			b.pose.Waist[1] += 8 * fix
-			b.pose.Neck[1] += 4 * fix
-			b.pose.Neck[3] = 7 * wave(3 * (t - 0.34)) * fix
-			planted(b, X, OUT + 10 * (1 - up), 30 * (1 - up))
-			-- a boina no lugar, com as duas mãos
-			over(b, fix, function(o: Body)
-				head(o, "Right", 1.0, 6.1, -0.45, { 1, 0.1, 0 })
-				head(o, "Left", 1.0, 6.1, -0.45, { 1, 0.1, 0 })
+	}
+	STYLES.Sorveteria = {
+		Idle = function(b: Body, u: number)
+			local t = u * 7
+			local lick, up = during(t, 0.72, 1.92, 0.3), pass(t, 1.12, 1.72)
+			local yum = during(t, 1.78, 2.5, 0.2)
+			local stiff = during(t, 2.47, 2.86, 0.07)
+			local cold = during(t, 2.66, 4.52, 0.17)
+			local relief = during(t, 4.42, 5.3, 0.24)
+			local doubt = during(t, 5.2, 6.35, 0.26)
+			local shake = wave(5 * (t - 2.7)) * cold * (1 - 0.45 * pass(t, 3.7, 4.4))
+			local s = track(t, { { 0, 0.6 }, { 0.7, -0.8 }, { 1.9, -0.8 }, { 2.1, 1 }, { 2.32, -1 }, { 2.5, 0 }, { 4.5, 0 }, { 4.9, 0.8 }, { 5.6, 1 }, { 6.3, 0.9 }, { 6.7, -0.4 }, { 7, 0.6 } })
+			b.pose.Root = { 0, 0, 2.6 * s + 1.2 * shake, 0.06 * s + 0.02 * shake, -0.052 + 0.06 * stiff - 0.07 * cold - 0.05 * relief + 0.03 * yum, 0 }
+			b.pose.Waist = {
+				-2 - 5 * lick + 6 * yum + 9 * stiff - 5 * cold + 5 * hill(t, 4.4, 4.8) - 7 * hill(t, 4.75, 5.3) + 5 * doubt,
+				7 * lick - 8 * doubt, -3.2 * s - 1.6 * shake,
+			}
+			b.pose.Neck = {
+				2 + lick * (-13 + 25 * up) + 7 * yum + 8 * stiff + 2 * cold + 12 * hill(t, 4.4, 4.85) - 9 * hill(t, 4.75, 5.3) + 6 * doubt,
+				10 * during(t, 0.1, 0.9, 0.3) + 17 * lick + 4 * shake + 22 * doubt,
+				0.6 + 8 * during(t, 0.1, 0.9, 0.3) + 9 * lick + 6 * wave(2.2 * (t - 1.8)) * yum + 3 * shake - 12 * doubt + 5 * hill(t, 6.3, 6.95),
+			}
+			planted(b, X, OUT)
+			-- a colherona: no alto, do lado; no "hmmm" ela balança e na bronca aponta para o sorvete
+			carried(b, "Right", t, {
+				{ 0, table.unpack(SCOOP) }, { 0.8, 1.36, 3.9, -0.98, 6, 0, 22 }, { 1.85, 1.36, 3.9, -0.98, 6, 0, 22 }, { 2.1, 1.42, 4.15, -0.95, 8, 0, 4 }, { 2.3, 1.42, 4.0, -0.95, 8, 0, 28 }, { 2.5, 1.34, 3.85, -1.0, 6, 0, 18 },
+				{ 4.55, 1.34, 3.85, -1.0, 6, 0, 18 }, { 5.0, 1.34, 3.5, -0.98, 0, 0, 24 }, { 5.3, 1.32, 3.7, -1.0, 0, 0, 16 }, { 5.55, 0.62, 4.2, -1.45, -14, 0, -46 }, { 5.72, 0.62, 4.1, -1.4, -14, 0, -28 }, { 5.9, 0.62, 4.2, -1.45, -14, 0, -46 },
+				{ 6.1, 0.66, 4.15, -1.4, -10, 0, -30 }, { 6.6, 1.28, 3.9, -1.05, 4, 0, 10 }, { 7, table.unpack(SCOOP) },
+			})
+			-- a casquinha: chega na língua e desce enquanto a cabeça sobe; na bronca fica bem longe
+			carried(b, "Left", t, {
+				{ 0, table.unpack(CONE) }, { 0.45, 1.0, 4.1, -1.3, -6, 0, 8 }, { 1.08, 1.42, 4.32, -1.22, 0, 0, 4 }, { 1.72, 1.36, 3.9, -1.24, 0, 0, 2 }, { 2.05, 1.05, 3.95, -1.3, -6, 0, 12 }, { 2.5, 1.0, 3.95, -1.3, -6, 0, 10 },
+				{ 4.55, 1.0, 3.95, -1.3, -6, 0, 10 }, { 5.0, 1.12, 3.6, -1.2, -6, 0, 12 }, { 5.45, 1.62, 4.0, -1.15, -4, 0, 16 }, { 6.25, 1.66, 4.05, -1.12, -4, 0, 16 }, { 6.65, 0.94, 4.1, -1.35, -8, 0, 4 }, { 7, table.unpack(CONE) },
+			})
+			over(b, cold, function(o: Body)
+				antennas(o, 5.42, -0.72, 26, shake)
 			end)
 		end,
+		-- a varinha de condão no alto e a casquinha oferecida
+		Greet = function(b: Body, u: number)
+			local t = u * 1.4
+			local k, w = during(t, 0.02, 1.36, 0.28), wave(2.6 * (t - 0.24))
+			rest(b, 0.6 - 1.4 * k, X, OUT)
+			b.pose.Root[5] += 0.05 * hill(t, 0.14, 0.5) * k
+			b.pose.Waist = { -2 + 3 * k, 0, -3.2 * (0.6 - 1.4 * k) }
+			b.pose.Neck = { 2 + track(t, { { 0.3, 0 }, { 0.5, -9 }, { 0.72, 5 }, { 1.1, 4 }, { 1.35, 0 } }), 0, 0.6 + 9 * k }
+			planted(b, X, OUT)
+			carried(b, "Left", t, { { 0, table.unpack(CONE) }, { 0.4, 0.5, 4.15, -1.62, -8, 0, 0 }, { 1.0, 0.5, 4.15, -1.62, -8, 0, 0 }, { 1.4, table.unpack(CONE) } })
+			carried(b, "Right", t, { { 0, table.unpack(SCOOP) }, { 0.3, 1.62, 4.7, -0.75, 6, 0, 14 }, { 1.05, 1.62, 4.7, -0.75, 6, 0, 14 }, { 1.4, table.unpack(SCOOP) } })
+			over(b, during(t, 0.24, 1.1, 0.14), function(o: Body)
+				grab(o, "Right", 1.62 + 0.1 * w, 4.7, -0.75, { 6, 0, 14 + 20 * w })
+			end)
+		end,
+		Scare = scare(home, hidden(HIDE), {
+			High = 0.46, X = X, Out = OUT,
+			Pose = function(b: Body, u: number)
+				grab(b, "Right", 1.5, 5.3, -0.55, { 10, 0, 30 + 12 * wave(3 * u) }, { 1, 0, 0.3 })
+				grab(b, "Left", 1.5, 5.3, -0.55, { 10, 0, 30 - 12 * wave(3 * u) }, { 1, 0, 0.3 })
+			end,
+		}),
+		Hide = hidden(HIDE),
+		Peek = peek(HIDE),
+		Rise = rise(HIDE, home, function(b: Body) -- dá um tapinha no chapéu com a colher
+			local x, y, z = spot(b, "Right", { 1.25, 6.35, -0.5 }, true)
+			grab(b, "Right", x, y, z, { 0, 0, -55 }, { 1, 0.1, 0 })
+		end),
+		Plan = {
+			Idle = { Length = 7, Beats = { { 1.08, 9 }, { 1.8, 6 }, { 2.46, 8 }, { 2.82, 7 }, { 4.42, 32 }, { 5.2, 7 }, { 6.2, 11 }, { 7, 8 } } },
+		},
 	}
 end
 

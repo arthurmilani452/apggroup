@@ -96350,7 +96350,7 @@
    "HeadPiscaRisco_221C26": [
     0.008,
     4.361,
-    -0.852
+    -0.867
    ],
    "HeadPisca_FAC29A": [
     0.007,
@@ -96439,6 +96439,190 @@
    ]
   },
   "drawn": 1495,
+  "script": "AtendentesBalcao.py"
+ },
+ {
+  "name": "AtdSorveteria",
+  "triangles": 1498,
+  "limit": 1500,
+  "parts": [
+   "HandLCasca_E8AA60",
+   "HandLDedos_CE8A60",
+   "HandLSorvete_FE85AD",
+   "HandRCabo_FD86AE",
+   "HandRColher_CCD6E4",
+   "HandRDedos_CE8A60",
+   "HeadAperto_231D27",
+   "HeadBoca_681C2C",
+   "HeadCabelo_4C2A26",
+   "HeadCereja_DE2638",
+   "HeadChapeu_80E2BC",
+   "HeadDentes_FFFDF8",
+   "HeadGelo_96DCFF",
+   "HeadLingua_F04C60",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_D08C62",
+   "HeadPupila_16121A",
+   "HeadRosto_DE6858",
+   "HipSaia_FFFAF4",
+   "Pivot",
+   "TorsoGola_FFFAF4",
+   "TorsoListra_80E2BC"
+  ],
+  "part_centers": {
+   "HandLCasca_E8AA60": [
+    -0.99,
+    1.66,
+    0.114
+   ],
+   "HandLDedos_CE8A60": [
+    -0.985,
+    1.577,
+    0.0
+   ],
+   "HandLSorvete_FE85AD": [
+    -0.99,
+    1.66,
+    -0.5
+   ],
+   "HandRCabo_FD86AE": [
+    0.99,
+    1.649,
+    -0.004
+   ],
+   "HandRColher_CCD6E4": [
+    0.99,
+    1.758,
+    -0.924
+   ],
+   "HandRDedos_CE8A60": [
+    0.985,
+    1.577,
+    0.0
+   ],
+   "HeadAperto_231D27": [
+    0.001,
+    4.269,
+    -0.811
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.767,
+    -0.592
+   ],
+   "HeadCabelo_4C2A26": [
+    0.0,
+    5.221,
+    0.009
+   ],
+   "HeadCereja_DE2638": [
+    0.137,
+    6.089,
+    0.142
+   ],
+   "HeadChapeu_80E2BC": [
+    -0.024,
+    5.022,
+    -0.013
+   ],
+   "HeadDentes_FFFDF8": [
+    0.0,
+    3.785,
+    -0.628
+   ],
+   "HeadGelo_96DCFF": [
+    0.02,
+    5.481,
+    -0.101
+   ],
+   "HeadLingua_F04C60": [
+    -0.254,
+    3.804,
+    -0.711
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.27,
+    -0.741
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.007,
+    4.301,
+    -0.867
+   ],
+   "HeadPisca_D08C62": [
+    0.007,
+    4.27,
+    -0.753
+   ],
+   "HeadPupila_16121A": [
+    0.0,
+    4.27,
+    -0.863
+   ],
+   "HeadRosto_DE6858": [
+    0.006,
+    4.034,
+    -0.556
+   ],
+   "HipSaia_FFFAF4": [
+    0.0,
+    1.81,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoGola_FFFAF4": [
+    0.0,
+    3.284,
+    0.0
+   ],
+   "TorsoListra_80E2BC": [
+    0.0,
+    2.84,
+    -0.104
+   ]
+  },
+  "min": [
+   -1.402,
+   -0.05,
+   -1.537
+  ],
+  "max": [
+   1.429,
+   6.574,
+   0.814
+  ],
+  "center": [
+   0.013,
+   3.262,
+   -0.362
+  ],
+  "size": [
+   2.831,
+   6.624,
+   2.351
+  ],
+  "longest": 6.624,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1498,
   "script": "AtendentesBalcao.py"
  }
 ]
