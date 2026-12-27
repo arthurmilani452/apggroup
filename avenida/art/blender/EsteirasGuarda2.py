@@ -601,7 +601,7 @@ def tatu():
     way = (b - a) / np.linalg.norm(b - a)
     for s in SIDES:
         side = (1, 1, s)
-        plates(m, "Braco", (a * side, way * side), [(steel if k % 2 == 0 else slate, 0.9 + 1.16 * k, 2.2 + 1.16 * k, 1.02 - 0.055 * k, copper) for k in range(6)])
+        plates(m, "Braco", (a * side, way * side), [(steel if k % 2 == 0 else slate, 0.9 + 1.16 * k, 2.2 + 1.16 * k, 1.02 - 0.055 * k, copper) for k in range(6)], sides=11)
         # o ombro redondo com a rodela, e o punho
         m.sphere("Ombro", ink, 1.2, pos=(-4.4, 6.6, s * 3.8), segments=11, rings=6)
         capsule_between(m, "Ombro", ink, (1.0, 2.45, s * 3.6), (2.3, 1.45, s * 3.6), 0.72, segments=10, rings=2)
@@ -673,12 +673,13 @@ def tatu():
     twice(top, "Orelha", copper, pts, inner, "Metal")
     twice(top, "Orelha", steel, pts, outer, "Metal")
     for s in SIDES:
-        top.sphere("Orelha", glow, 0.2, pos=(-5.75, 14.72, s * 2.13), segments=6, rings=4, **NEON)
+        top.sphere("Orelha", glow, 0.2, pos=(-5.75, 14.72, s * 2.13), segments=6, rings=3, **NEON)
         top.cylinder("Rodela", ink, 0.5, 0.4, pos=(-5.75, 11.9, s * 1.35), rot=(16 * s, 0, 0), segments=8)
 
     # o casco: o escudo de cima, as sete cintas em V e o escudo de baixo, cada um com a beirada de cobre
     def rim(y, arc):
-        lay(m, "Casco", copper, *sheet([hoop(y + 0.05, 0.07, arc), hoop(y - 0.15, 0.1, arc), hoop(y - 0.17, -0.18, arc)]), "Metal")
+        rows = [hoop(y + 0.05, 0.07, arc), hoop(y - 0.15, 0.1, arc)]
+        lay(m, "Casco", copper, *sheet(rows + ([hoop(y - 0.17, -0.18, arc)] if y > 7 else [])), "Metal")  # a de baixo ninguém vê por baixo
     lay(m, "Casco", slate, *sheet([hoop(y, dip=d) for y, d in ((14.75, 0), (14.2, 0), (13.2, 0.1), (11.9, 0.4), (10.4, 0.6))]), "Metal")
     rim(10.4, RING)
     for k, y in enumerate((9.5, 8.6, 7.7, 6.8, 5.9, 5.0, 4.1)):
@@ -711,7 +712,7 @@ def tatu():
     for k in range(6):
         p, q = along(path, k / 6.2), along(path, (k + 1) / 6.2)
         d = q - p
-        plates(m, "Rabo", (p, d), [(steel if k % 2 == 0 else slate, 0.0, float(np.linalg.norm(d)) + 0.12, 0.82 - 0.1 * k, copper)], sides=9, flare=0.05, lip=0.16, edge="Rabo")
+        plates(m, "Rabo", (p, d), [(steel if k % 2 == 0 else slate, 0.0, float(np.linalg.norm(d)) + 0.12, 0.82 - 0.1 * k, copper)], sides=8, flare=0.05, lip=0.16, edge="Rabo")
     m.sphere("Rabo", glow, 0.27, pos=tuple(along(path, 1.0)), segments=7, rings=4, **NEON)
     return e.done()
 
@@ -755,15 +756,15 @@ def stack(m, color, x, z, r, count, seed=0, sides=9, thick=0.32, **mat):
 def porco():
     """O porco-cofre de ouro rosado: a moeda entrando na fenda da cabeça, o disco do segredo em volta do focinho e os olhos acesos. As patas gordinhas
     são os corrimãos, com pulseira de ouro e casco. Do lado da praça, a porta do cofre com o volante, o rabo de mola e as pilhas de moedas."""
-    rose, deep, gold = c(250, 154, 134), c(214, 84, 104), c(255, 196, 56)
+    rose, deep, gold = c(242, 142, 114), c(200, 62, 88), c(255, 196, 56)
     wine, ink, pale, glow = c(128, 32, 76), c(58, 18, 44), c(255, 216, 194), c(255, 226, 96)
     high, big = 7.9, 1.2
     nose, purse, door = put(high, big, (-1.4, 8.95, 0)), put(high, big, (-5.4, 12.95, 0)), (-9.45, 4.7, 0)
-    e = Guarda(9, movers={"Disco": (nose, (1, -0.06, 0)), "Moeda": (purse, (0, 1, 0)), "Orelha": (put(high, big, (-5.2, 11.7, 0)), (0, 0, 1)), "Volante": (door, (-1, 0.06, 0))},
+    e = Guarda(9, movers={"Disco": (nose, (1, 0, 0)), "Moeda": (purse, (0, 1, 0)), "Orelha": (put(high, big, (-5.2, 11.7, 0)), (0, 0, 1)), "Volante": (door, (-1, 0, 0))},
                keep=("Casco", "Corpo", "Porta"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3460)
     m = e.m
-    e.deck(wine, c(44, 18, 36), gold, gold, rail_mat=METAL)
     e.arch(wine, segments=1, steps=3)
+    e.deck(wine, c(44, 18, 36), gold, gold, rail_mat=METAL)
     e.arch(gold, depth=1.0, x=-5.2, inner=IN - 0.16, low=TOP_IN - 0.16, out=OUT - 0.62, high=TOP_OUT - 0.5, r=1.2, r_in=0.6, bevel=0.1, segments=1, foot=0.4, steps=3, label="Friso", **METAL)
     e.hollow(ink)
     e.screen(ink, gold, **METAL)
@@ -771,14 +772,12 @@ def porco():
     for s in SIDES:
         soft(m, "Saia", wine, (8.6, 0.9, 1.6), (-0.9, 0.45, s * 3.5), 0.5, plane="XZ", bevel=0.18, segments=1, steps=2)
 
-    # as patas gordinhas: os corrimãos, com as dobras
-    a = Clay(0.09)
-    a.line([(-5.2, 6.5, 3.75), (-3.4, 5.4, 3.66), (-1.5, 3.95, 3.6), (0.5, 2.55, 3.6), (1.9, 1.7, 3.64)], [1.0, 0.95, 0.85, 0.8, 0.8])
-    a.ball((-4.35, 6.35, 3.82), (1.9, 1.62, 1.28), rot=(0, 0, -35), k=0.3)
-    a.ball((-1.55, 4.0, 3.6), (1.2, 1.16, 1.18), rot=(0, 0, -35))
-    a.ball((0.05, 2.9, 3.6), (0.95, 1.1, 1.13), rot=(0, 0, -35))
-    a.ball((1.75, 1.7, 3.62), (0.9, 1.0, 1.08), rot=(0, 0, -35))
-    a.ball((2.3, 1.3, 3.62), (0.8, 0.86, 0.9))
+    # as patas gordinhas: os corrimãos, com a dobra do cotovelo
+    a = Clay(0.16)
+    a.line([(-5.2, 6.5, 3.75), (-3.4, 5.4, 3.66), (-1.6, 4.05, 3.6), (0.4, 2.65, 3.6), (1.7, 1.75, 3.62)], [1.0, 1.0, 0.92, 0.8, 0.72])
+    a.ball((-4.35, 6.35, 3.82), (1.95, 1.7, 1.3), rot=(0, 0, -35), k=0.3)
+    a.ball((-1.3, 3.85, 3.6), (1.3, 1.0, 1.06), rot=(0, 0, -35), k=0.08)
+    a.line([(1.7, 1.75, 3.62), (2.55, 1.1, 3.62), (2.72, 0.56, 3.62)], [0.72, 0.6, 0.5])
     pts, tris = a.skin(230, 0.15, mirror=False)
     twice(m, "Braco", rose, pts, tris, "Metal")
 
@@ -792,17 +791,17 @@ def porco():
     h.bone((-3.15, 11.35, 0.9), (-3.9, 11.55, 2.2), 0.4, 0.34, k=0.35, pair=True)
     h.ball((-2.95, 10.6, 1.62), (0.6, 0.66, 0.74), k=0.3, cut=True, pair=True)
     h.bone((-6.2, 9.6, 0), (-7.0, 6.8, 0), 1.7, 1.95, k=0.5, flat=(1, 1, 1.12))
-    h.slice((-1.4, 8.95, 0), (1, -0.06, 0), k=0.1)
+    h.slice((-1.4, 8.95, 0), (1, 0, 0), k=0.1)
     h.slice((-5.3, 7.2, 0), (-0.12, -1, 0), k=0.1)
-    paint(top, h, 500, ("Cabeca", rose, "Metal"), cell=0.18)
+    paint(top, h, 480, ("Cabeca", rose, "Metal"), cell=0.18)
     gaze(top, h, (1, 10.66, 1.74), (-1, 0, 0.02), 0.76, glow, ink, rose, pupil=0.56, look=0.5, out=0.03, lids=0.42, slant=0.2, glow=True, glint=pale, lid_mat=METAL, segments=11)
     spots(top, h, "Bochecha", deep, [((1, 9.1, 2.65), 0.4, dict(way=(-1, 0, 0)))], sides=9, out=0.03, wide=1.2, dome=1.0)
     for s in SIDES:
         stroke(top, h, "Boca", ink, [(-1.9, 7.92, 0), (-2.1, 7.92, 0.7 * s), (-2.7, 8.1, 1.5 * s), (-3.2, 8.6, 2.3 * s)], 0.1, n=2)
     # o disco do segredo gira em volta do focinho; o focinho fica parado
     q = Sub(top)
-    q.at = aim((-1.4, 8.95, 0), (1, -0.06, 0)) @ lp.place(rot=(0, 0, -90))
-    q.lathe("Disco", gold, [(0.86, 0.0), (0.92, 0.36), (1.02, 0.44), (1.34, 0.44), (1.48, 0.26), (1.48, -0.2)], segments=18, **METAL)
+    q.at = aim((-1.4, 8.95, 0), (1, 0, 0)) @ lp.place(rot=(0, 0, -90))
+    q.lathe("Disco", gold, [(0.88, 0.0), (0.96, 0.42), (1.34, 0.44), (1.48, 0.24), (1.48, -0.2)], segments=17, **METAL)
     for k in range(8):
         a0 = 2 * math.pi * k / 8
         q.box("Disco", ink, (0.34 if k % 2 == 0 else 0.22, 0.06, 0.12), (1.18 * math.cos(a0), 0.46, 1.18 * math.sin(a0)), (0, -math.degrees(a0), 0))
@@ -827,14 +826,20 @@ def porco():
     top.tube("Costura", gold, [tuple(q) for q in seam], 0.3, segments=6, cap_rings=1, **METAL)
     for q in seam[1:-1]:
         spike(top, pale, q + (-0.27, 0.05, 0), (-1, 0.15, 0), 0.17, 0.13, label="Rebite", segments=6, **METAL)
+    seam = [h.onto(np.array([q]))[0] for q in ((-4.6, 12.3, 0), (-3.7, 11.7, 0), (-3.1, 11.0, 0), (-2.6, 10.2, 0))]
+    top.tube("Costura", gold, [tuple(q) for q in seam], 0.24, segments=6, cap_rings=1, **METAL)
+    for q in seam[:-1]:
+        n = h.normal(q[None])[0]
+        spike(top, pale, q + n * 0.22, n, 0.15, 0.12, label="Rebite", segments=6, **METAL)
 
     # o casco e as pulseiras de ouro
     twice(m, "Casco", deep, *hooves())
     way = np.array((1, -0.7, 0)) / math.hypot(1, 0.7)
     up = np.array((-way[1], way[0], 0))
     for s in SIDES:
-        for p, r, w in (((-2.75, 4.95, s * 3.64), 1.05, 0.72), ((0.92, 2.3, s * 3.6), 0.92, 0.5)):
+        for p, r, w in (((-2.75, 4.95, s * 3.64), 1.08, 0.72), ((1.1, 2.18, s * 3.61), 0.86, 1.1)):
             band(m, "Pulseira", gold, p, way, r, w, thick=0.16, segments=12, kind="step", **METAL)
+        band(m, "Pulseira", deep, (1.1, 2.18, s * 3.61), way, 0.94, 0.4, thick=0.14, segments=12, kind="flat")
         medal(m, "Pulseira", gold, deep, np.array((-2.75, 4.95, s * 3.64)) + up * 1.18, up + (0.45, 0, 0), 0.66)
 
     # o corpo redondo
@@ -845,10 +850,10 @@ def porco():
     b.ball((-7.3, 1.5, 2.9), (1.9, 1.6, 1.5), k=0.22, pair=True)
     b.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
     b.slice((0, 0.03, 0), (0, -1, 0), k=0.02)
-    paint(m, b, 290, ("Corpo", rose, "Metal"), cell=0.24)
+    paint(m, b, 270, ("Corpo", rose, "Metal"), cell=0.24)
     # a porta do cofre com o volante
     d = Sub(m)
-    d.at = aim(door, (-1, 0.06, 0)) @ lp.place(rot=(0, 0, -90))
+    d.at = aim(door, (-1, 0, 0)) @ lp.place(rot=(0, 0, -90))
     d.lathe("Porta", gold, [(2.7, -0.9), (2.7, 0.1), (2.5, 0.3), (2.12, 0.3), (2.02, 0.1)], segments=20, **METAL)
     d.lathe("Porta", wine, [(2.06, 0.12), (1.6, 0.26), (1.5, 0.14), (0.0, 0.14)], segments=18)
     for k in range(8):
@@ -892,134 +897,146 @@ def star(r, inner=0.5, points=5):
 
 def boto():
     """O boto da lenda: o boto cor-de-rosa de chapéu branco e gravata, com a lua cheia nascendo atrás dele e a água roxa em volta. As mangas do paletó
-    branco são os corrimãos, com o punho de ouro e as nadadeiras no chão. Do lado da praça, a lua, o paletó e a cauda saindo da água."""
-    pink, blush, white, night = c(255, 136, 186), c(255, 206, 224), c(255, 250, 246), c(56, 32, 118)
-    water, moon, crater = c(124, 76, 230), c(255, 238, 188), c(238, 208, 140)
-    gold, ink, glow, rosy = c(255, 200, 70), c(36, 20, 60), c(204, 128, 255), c(255, 96, 150)
-    high, big = 8.0, 1.2
-    cap, disk, tail = (-5.7, 11.9, 0), (-9.7, 10.0, 0), (-9.0, 0.8, 0)
-    e = Guarda(10, movers={"Chapeu": (put(high, big, (-7.2, 11.6, 0)), (0, 0, 1)), "Lua": (disk, (1, 0, 0)), "Cauda": (tail, (0, 1, 0))}, keep=("Corpo", "Nadadeira", "Onda"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3500)
+    branco são os corrimãos, com o punho de ouro e as nadadeiras no chão. Do lado da praça, a lua com as nuvens, o paletó, a cauda saindo da água e as
+    vitórias-régias."""
+    pink, blush, white, night = c(255, 128, 180), c(255, 212, 226), c(255, 250, 246), c(56, 32, 118)
+    water, moon, crater, leaf = c(124, 76, 230), c(255, 243, 204), c(250, 226, 168), c(74, 178, 92)
+    gold, ink, glow = c(255, 200, 70), c(36, 20, 60), c(204, 128, 255)
+    high, big = 7.9, 1.2
+    disk, tail = (-9.9, 12.3, 0), (-8.9, 1.2, 0)
+    e = Guarda(10, movers={"Chapeu": (put(high, big, (-6.9, 11.7, 0)), (0, 0, 1)), "Lua": (disk, (1, 0, 0)), "Cauda": (tail, (0, 1, 0))}, keep=("Corpo", "Onda"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3480)
     m = e.m
-    e.deck(night, c(30, 18, 48), gold, gold, rail_mat=METAL)
     e.arch(night, segments=1, steps=3)
+    e.deck(night, c(30, 18, 48), gold, gold, rail_mat=METAL)
     e.arch(gold, depth=1.0, x=-5.2, inner=IN - 0.16, low=TOP_IN - 0.16, out=OUT - 0.62, high=TOP_OUT - 0.5, r=1.2, r_in=0.6, bevel=0.1, segments=1, foot=0.4, steps=3, label="Friso", **METAL)
     e.hollow(ink)
     e.screen(ink, gold, **METAL)
     e.motor(water, white)
-    for s in SIDES:  # as estrelas do arco
-        for y, z, r in ((6.95, 3.42, 0.42), (5.75, 3.6, 0.26), (4.75, 3.25, 0.34)):
-            m.prism("Estrela", gold, star(r), 0.14, pos=(FRONT + 0.04, y, s * z), rot=(14 * s, 0, 0), plane="ZY", **METAL)
 
-    # as mangas: os corrimãos, com o punho e a nadadeira
-    a = Clay(0.2)
-    a.line([(-5.2, 6.5, 3.72), (-3.4, 5.35, 3.64), (-1.5, 3.95, 3.58), (0.4, 2.6, 3.58), (1.5, 1.85, 3.6)], [1.1, 1.05, 0.95, 0.94, 1.0])
-    a.ball((-4.5, 6.4, 3.8), (1.8, 1.65, 1.25), rot=(0, 0, -32), k=0.3)
-    a.ball((-1.9, 4.2, 3.6), (0.8, 1.12, 1.1), rot=(0, 0, -34))
-    a.ball((-0.7, 3.35, 3.58), (0.7, 1.06, 1.06), rot=(0, 0, -34))
-    a.line([(1.5, 1.85, 3.6), (2.5, 1.2, 3.62), (2.7, 0.8, 3.64)], [0.8, 0.7, 0.55])
-    pts, tris = a.skin(240, 0.15, mirror=False)
+    # as mangas: os corrimãos, com as dobras do pano
+    a = Clay(0.16)
+    a.line([(-5.2, 6.5, 3.72), (-3.4, 5.35, 3.64), (-1.5, 3.95, 3.58), (0.6, 2.5, 3.6)], [1.1, 1.06, 0.98, 1.0])
+    a.ball((-4.5, 6.4, 3.8), (1.85, 1.68, 1.3), rot=(0, 0, -32), k=0.3)
+    a.ball((-2.0, 4.3, 3.6), (0.9, 1.16, 1.14), rot=(0, 0, -34))
+    a.ball((-0.75, 3.4, 3.58), (0.75, 1.1, 1.1), rot=(0, 0, -34))
+    a.line([(0.6, 2.5, 3.6), (1.6, 1.8, 3.62), (3.1, 0.5, 3.8)], [0.8, 0.44, 0.3])
+    pts, tris = a.skin(214, 0.15, mirror=False)
     twice(m, "Braco", white, pts, tris)
 
-    # a cabeça: a testa redonda, o bico comprido e o sorriso
+    # a cabeça: a testa bem redonda e o bico comprido e fino, com a boca clara embaixo
     top = crown(m, high, big)
-    h = Clay(0.45)
-    h.ball((-5.4, 10.0, 0), (2.3, 2.15, 2.25))
-    h.ball((-4.15, 10.35, 0), (1.6, 1.4, 1.65))
-    h.ball((-4.4, 9.1, 1.3), (1.4, 1.2, 1.12), pair=True)
-    h.bone((-3.4, 9.25, 0), (-0.55, 9.0, 0), 1.05, 0.56, k=0.35, flat=(1, 0.72, 1.12))
-    h.bone((-3.7, 8.5, 0), (-1.0, 8.42, 0), 0.95, 0.48, k=0.16, flat=(1, 0.66, 1.08))
+    h = Clay(0.4)
+    h.ball((-5.5, 9.9, 0), (2.25, 2.1, 2.3))
+    h.ball((-4.35, 10.5, 0), (1.55, 1.25, 1.6), k=0.35)
+    h.ball((-4.5, 9.0, 1.2), (1.4, 1.15, 1.1), pair=True)
+    h.line([(-3.7, 9.3, 0), (-2.4, 8.8, 0), (-1.1, 8.36, 0), (-0.2, 8.2, 0)], [0.98, 0.68, 0.52, 0.42], flat=(1, 0.84, 1.1), k=0.3)
+    h.line([(-3.9, 8.45, 0), (-2.5, 8.08, 0), (-1.3, 7.76, 0), (-0.55, 7.68, 0)], [0.9, 0.56, 0.42, 0.3], flat=(1, 0.8, 1.08), k=0.12)
     h.bone((-6.2, 9.6, 0), (-7.0, 6.8, 0), 2.0, 2.3, k=0.8)
     h.slice((-5.3, 7.3, 0), (-0.12, -1, 0), k=0.1)
-    low = either(egg((-2.0, 8.2, 0), (2.4, 0.6, 1.5)), egg((-4.0, 7.9, 0), (2.4, 1.2, 1.9)))
-    paint(top, h, 620, ("Cabeca", pink, ""), [("Cabeca", blush, "", low)], cell=0.17)
-    gaze(top, h, (1, 10.0, 1.72), (-1, 0, 0.02), 0.62, glow, ink, pink, pupil=0.52, look=0.46, out=0.03, lids=0.34, slant=-0.12, glow=True, glint=white)
+    low = either(egg((-1.9, 7.75, 0), (2.7, 0.55, 1.6), rot=(0, 0, -16)), egg((-4.4, 7.7, 0), (2.4, 1.3, 2.0)))
+    paint(top, h, 540, ("Cabeca", pink, ""), [("Cabeca", blush, "", low)], cell=0.16)
+    gaze(top, h, (1, 9.95, 1.72), (-1, 0, 0.02), 0.62, glow, ink, pink, pupil=0.54, look=0.42, out=0.03, lids=0.36, slant=-0.1, glow=True, glint=white)
     for s in SIDES:
-        stroke(top, h, "Boca", ink, [(-0.1, 8.74, 0), (-0.7, 8.72, 0.55 * s), (-2.0, 8.74, 0.95 * s), (-3.1, 8.8, 1.5 * s), (-3.75, 9.25, 2.2 * s)], 0.085, n=2)
-        stroke(top, h, "Boca", night, [(-2.9, 11.1, 1.0 * s), (-3.1, 11.3, 1.55 * s), (-3.7, 11.15, 2.1 * s)], 0.14, n=2)
-    spots(top, h, "Bochecha", rosy, [((1, 9.25, 2.05), 0.36, dict(way=(-1, 0, 0)))], sides=9, out=0.03, wide=1.25, dome=1.0)
-    # o chapéu branco de aba larga, um pouco de lado
-    hat = Sub(top, cap, (9, 0, -10), label="Chapeu")
-    w = Clay(0.3)
-    w.ball((0, 0.0, 0), (2.75, 0.24, 2.85))
-    w.ring((0, 0.1, 0), 2.62, 0.2, k=0.2)
-    w.ball((0, 0.8, 0), (1.66, 1.5, 1.85), k=0.35)
-    w.bone((-0.5, 2.5, 0), (1.5, 2.2, 0), 0.34, 0.42, k=0.4, cut=True)
-    pts, tris = w.skin(520, 0.15)
-    pts, inner, outer = split(w, pts, tris, lambda q: np.maximum(np.abs(q[..., 1] - 0.62) - 0.26, np.hypot(q[..., 0], q[..., 2]) - 2.1))
-    lay(hat, "Chapeu", water, pts, inner)
-    lay(hat, "Chapeu", white, pts, outer)
+        stroke(top, h, "Boca", night, [(0.1, 7.92, 0.05 * s), (-0.7, 7.96, 0.5 * s), (-2.0, 8.4, 0.74 * s), (-3.0, 8.66, 1.25 * s), (-3.55, 9.2, 2.0 * s)], 0.07, n=2)
+        stroke(top, h, "Boca", night, [(-2.95, 11.0, 1.0 * s), (-3.15, 11.26, 1.55 * s), (-3.75, 11.1, 2.1 * s)], 0.14, n=2)
+    # o chapéu branco de aba larga, um pouco de lado, com a fita roxa
+    hat = Sub(top, (-5.6, 11.75, 0), (8, 0, -9), label="Chapeu")
+    hat.lathe("Chapeu", white, [(1.7, -0.04), (2.4, -0.06), (3.12, 0.3), (2.96, 0.4), (2.3, 0.16), (1.78, 0.2)], segments=17)
+    w = Clay(0.25)
+    w.bone((0, 0.3, 0), (0, 1.75, 0), 1.86, 1.62, flat=(0.94, 0.62, 1.04))
+    w.bone((-0.9, 2.95, 0), (1.9, 2.75, 0), 0.4, 0.56, k=0.4, cut=True)
+    w.slice((0, 0.1, 0), (0, -1, 0), k=0.02)
+    lay(hat, "Chapeu", white, *w.skin(170, 0.15))
+    hat.add("Chapeu", water, shape_band, None, profile=[(2.02, 0.16), (1.98, 0.8), (1.76, 0.88)], segments=17)
     # a gravata-borboleta em cima da tela
     g = Clay(0.12)
     g.ball((-4.3, 7.72, 0.85), (0.3, 0.52, 0.72), pair=True)
     g.bone((-4.3, 7.72, 0), (-4.3, 7.72, 0.7), 0.2, 0.3, pair=True)
-    lay(m, "Gravata", water, *g.skin(130, 0.12))
+    lay(m, "Gravata", water, *g.skin(120, 0.12))
     m.sphere("Gravata", gold, 0.28, pos=(-4.1, 7.72, 0), segments=8, rings=5, **METAL)
 
-    # o punho e as nadadeiras
+    # o punho da camisa, o do paletó e as nadadeiras
     way = np.array((1, -0.69, 0)) / math.hypot(1, 0.69)
     up = np.array((-way[1], way[0], 0))
     for s in SIDES:
-        p = np.array((1.15, 2.1, s * 3.6))
-        band(m, "Punho", water, p, way, 1.0, 1.0, thick=0.12, segments=12, kind="step")
+        p = np.array((0.9, 2.3, s * 3.6))
+        band(m, "Punho", water, p, way, 1.04, 1.0, thick=0.14, segments=12, kind="step")
         for t in (-0.52, 0.52):
-            band(m, "Punho", gold, p + way * t, way, 1.04, 0.24, thick=0.14, segments=12, **METAL)
-        spike(m, gold, p + up * 1.1, up, 0.26, 0.2, label="Punho", segments=8, **METAL)
-    f = Clay(0.2)
-    f.bone((1.7, 1.6, 3.62), (3.2, 0.72, 3.8), 0.86, 0.95, flat=(1, 0.62, 1.1))
-    f.bone((3.0, 0.7, 3.8), (4.5, 0.36, 4.3), 0.95, 0.34, flat=(1, 0.42, 1.15))
+            band(m, "Punho", gold, p + way * t, way, 1.08, 0.24, thick=0.16, segments=12, **METAL)
+        band(m, "Punho", white, p + way * 0.86, way, 0.84, 0.6, thick=0.12, segments=12, kind="step")
+        for t in (-0.24, 0.24):
+            spike(m, gold, p + up * 1.16 + way * t, up, 0.2, 0.17, label="Punho", segments=7, **METAL)
+    f = Clay(0.16)
+    f.line([(1.6, 1.8, 3.62), (2.5, 1.16, 3.7), (3.5, 0.6, 4.0)], [0.76, 0.96, 0.9], flat=(1, 0.66, 1.1))
+    f.bone((3.3, 0.62, 3.9), (4.7, 0.3, 4.72), 0.8, 0.2, flat=(1, 0.5, 1.1))
+    f.bone((3.1, 0.62, 3.6), (4.5, 0.3, 3.5), 0.7, 0.24, flat=(1, 0.5, 1.1))
     f.slice((0, 0.03, 0), (0, -1, 0))
-    twice(m, "Nadadeira", pink, *f.skin(160, 0.14, mirror=False))
-    for z0, z1 in ((3.35, 3.75), (3.95, 4.4)):
-        lines(m, f, "Nadadeira", rosy, [(2.6, 1.5, z0), (3.3, 1.1, (z0 + z1) / 2), (4.0, 0.7, z1)], 0.07)
+    twice(m, "Nadadeira", pink, *f.skin(140, 0.13, mirror=False))
 
-    # a água roxa dos lados, com a espuma nas cristas
-    crest = [(-5.6, 0.9), (-4.9, 1.5), (-4.2, 1.75), (-3.5, 1.35), (-2.9, 0.95), (-2.2, 1.3), (-1.5, 1.62), (-0.8, 1.2), (-0.2, 0.8), (0.4, 1.05), (1.0, 1.22), (1.6, 0.85), (2.1, 0.5)]
-    for s in SIDES:
-        m.prism("Onda", water, [(-5.6, 0.0)] + [(2.3, 0.0)] + crest[::-1], 1.5, pos=(0, 0, s * 4.15), plane="XY", bevel=0.14)
-        m.tube("Espuma", white, [(x, y + 0.02, s * 4.78) for x, y in crest], [0.14 + 0.1 * max(0.0, y - 0.8) for _, y in crest], segments=6, cap_rings=1)
-
-    # o corpo: o paletó branco, com a costura, a martingale e os botões de ouro
+    # o corpo: o paletó branco, com a costura, o cinto e os botões de ouro
     b = Clay(0.5)
     b.ball((-6.9, 7.2, 0), (1.95, 1.9, 3.15))
     b.ball((-7.0, 5.2, 0), (2.05, 3.2, 2.95))
     b.ball((-7.1, 2.9, 0), (2.15, 2.4, 3.0))
     b.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
     b.slice((0, 0.4, 0), (0, -1, 0), k=0.02)
-    paint(m, b, 340, ("Corpo", white, ""), cell=0.22)
-    m.tube("Costura", blush, [tuple(back(b, y, 0)) for y in (6.6, 5.6, 4.4, 3.2, 2.0)], 0.08, segments=4, cap_rings=1)
-    belt = [tuple(back(b, 4.0, z, 0.04)) for z in np.linspace(-2.1, 2.1, 7)]
-    m.tube("Costura", water, belt, 0.3, segments=6, cap_rings=1)
+    paint(m, b, 290, ("Corpo", white, ""), cell=0.22)
+    m.tube("Costura", gold, [tuple(back(b, y, 0)) for y in (7.4, 6.4, 5.4, 4.4, 3.4, 2.4)], 0.08, segments=4, cap_rings=1, **METAL)
+    belt = [tuple(back(b, 5.0, z, 0.04)) for z in np.linspace(-2.2, 2.2, 7)]
+    m.tube("Costura", gold, belt, 0.3, segments=6, cap_rings=1, **METAL)
     for s in SIDES:
-        spike(m, gold, back(b, 4.0, s * 1.5, 0.3), (-1, 0, 0.3 * s), 0.3, 0.2, label="Costura", segments=8, **METAL)
-    # a lua cheia, com as crateras dos dois lados, e as nuvens
-    r = 4.45
-    m.lathe("Lua", moon, [(0.0, -0.7), (r * 0.5, -0.62), (r * 0.85, -0.36), (r, 0.0), (r * 0.85, 0.36), (r * 0.5, 0.62), (0.0, 0.7)], pos=disk, rot=(0, 0, -90), segments=26)
-    for y, z, q in ((1.9, 1.7, 0.95), (-0.6, -2.3, 1.05), (2.3, -1.4, 0.55), (-1.9, 1.3, 0.75), (0.2, 3.2, 0.5), (0.5, 0.3, 0.6)):
-        far = math.hypot(y, z)
-        x = 0.7 - 0.36 * (far / r) ** 2 * 1.6
+        spike(m, water, back(b, 5.0, s * 1.6, 0.3), (-1, 0, 0.3 * s), 0.34, 0.2, label="Costura", segments=8)
+    # a lua cheia atrás do chapéu, com as manchas dela
+    r = 5.2
+    m.lathe("Lua", moon, [(0.0, -0.42), (r * 0.6, -0.33), (r * 0.92, -0.17), (r, 0.0), (r * 0.92, 0.17), (r * 0.6, 0.33), (0.0, 0.42)], pos=disk, rot=(0, 0, -90), segments=26)
+    face = Clay()
+    face.ball(disk, (0.42, r, r))
+    for k, (y, z, q) in enumerate(((2.4, 1.5, 1.1), (-0.6, -2.7, 1.15), (2.4, -1.9, 0.62), (-1.7, 1.1, 0.8), (0.3, 3.5, 0.66), (0.5, -0.5, 0.5), (4.2, -0.4, 0.44), (-0.8, 2.6, 0.4))):
         for t in SIDES:
-            if t > 0 and far < 2.2:
-                continue
-            u = Sub(m, (disk[0] + t * x, disk[1] + y, z), (0, 0, -90 * t), label="Lua")
-            u.lathe("Lua", crater, [(q, -0.12), (q * 0.94, 0.1), (q * 0.74, 0.1), (q * 0.66, -0.02), (0.0, -0.06)], segments=9)
+            if t < 0 or math.hypot(y, z) > 3.3:  # na frente, o chapéu tapa as do meio
+                p = (disk[0] + 3 * t, disk[1] + y, z)
+                lay(m, "Lua", crater, *spot(face, p, q, way=(-t, 0, 0), out=0.035, sides=10, wave=0.08, seed=k, edge=0.92, dome=0.5))
+    # as nuvens que abraçam a lua, com as estrelas
     n = Clay(0.2)
-    for x, y, z, q in ((-8.9, 6.5, 2.4, 0.9), (-9.1, 6.9, 3.5, 1.05), (-9.0, 6.6, 4.5, 0.8), (-9.2, 6.2, 3.2, 0.8)):
-        n.ball((x, y, z), (q, q * 0.8, q))
-    twice(m, "Nuvem", water, *n.skin(110, 0.17, mirror=False))
-    # a água em volta do corpo e a cauda
-    def wave(wide, deep, lift=0.0):
-        out = []
-        for deg in turns:
-            u, v = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-            out.append((-6.3 - (deep if u > 0 else 0.3) * u, lift * (1.35 + 0.42 * math.cos(5 * math.radians(deg))), wide * v))
-        return out
-    turns = tuple(range(-108, 109, 12))
-    lay(m, "Onda", water, *sheet([wave(3.5, 2.7, 0.72), wave(4.0, 3.2, 1.0), wave(4.75, 3.95, 0.5), wave(4.9, 4.15, 0.0)]))
-    m.tube("Espuma", white, wave(3.98, 3.16, 1.03), 0.22, segments=6, cap_rings=1)
-    k = Clay(0.3)
-    k.line([(-8.8, 0.5, 0), (-9.9, 1.3, 0), (-10.4, 2.6, 0)], [0.95, 0.62, 0.42])
-    k.ball((-10.6, 3.3, 1.15), (0.28, 0.72, 1.4), rot=(30, 0, 0), pair=True)
-    lay(m, "Cauda", pink, *k.skin(230, 0.14))
+    for x, y, z, q in ((-9.5, 8.0, 2.5, 0.95), (-9.7, 8.6, 3.8, 1.2), (-9.4, 8.3, 4.9, 0.7), (-9.8, 7.7, 3.5, 0.85), (-9.5, 7.6, 1.5, 0.7)):
+        n.ball((x, y, z), (q * 0.9, q * 0.8, q))
+    twice(m, "Nuvem", water, *n.skin(130, 0.17, mirror=False))
+    for x, y, z, q, tilt in ((-10.55, 8.25, 2.35, 0.62, 12), (-10.5, 9.0, 4.0, 0.42, -14)):
+        for s in SIDES:
+            m.prism("Estrela", gold, star(q), 0.24, pos=(x, y, s * z), rot=(tilt * s, 0, 0), plane="ZY", **METAL)
+
+    # a água em volta: uma onda só, que abraça os lados e as costas, com a espuma na crista
+    turns = np.radians(np.linspace(-90, 90, 17))
+    sides = np.linspace(1.7, -6.3, 11)[:-1]
+
+    def shore(out, high, back_=None):
+        """Uma volta da água: `out` studs para fora do pé da esteira (`back_`, nas costas) e `high` da altura da crista naquele ponto."""
+        far = out if back_ is None else back_
+        line = [(float(x), -4.15 - out) for x in sides] + [(-6.3 - (2.9 + far) * math.cos(t), (4.15 + far) * math.sin(t)) for t in turns] + [(float(x), 4.15 + out) for x in sides[::-1]]
+        mid = (len(line) - 1) / 2
+        return [(x, high * (1.2 + 0.34 * math.cos(0.79 * (k - mid))) * min(1.0, 0.25 + (1.7 - x) / 2), z) for k, (x, z) in enumerate(line)]
+    lay(m, "Onda", water, *sheet([shore(-1.0, 0.6, -1.9), shore(0.1, 1.0), shore(0.62, 0.62), shore(1.15, 0.0)]))
+    top_line = shore(0.1, 1.0)
+    m.tube("Espuma", white, top_line, [0.12 + 0.2 * max(0.0, y - 0.7) for _, y, _ in top_line], segments=5, cap_rings=1)
+    # a cauda que sai da água, virada para a praça
+    k = Clay(0.25)
+    k.line([(-8.6, 0.4, 0), (-9.7, 1.2, 0), (-10.1, 2.5, 0), (-10.1, 3.4, 0)], [1.0, 0.72, 0.46, 0.36])
+    k.line([(-10.1, 3.2, 0.1), (-10.2, 4.0, 1.0), (-10.15, 4.15, 2.0), (-9.95, 3.7, 2.9)], [0.6, 0.66, 0.46, 0.08], flat=(0.4, 1, 1), pair=True)
+    lay(m, "Cauda", pink, *k.skin(180, 0.13))
+    for x, z, q in ((-9.6, 0.9, 0.42), (-10.2, 0.45, 0.34), (-9.7, -0.95, 0.38), (-10.3, -0.4, 0.3)):
+        m.sphere("Espuma", white, q, pos=(x, 0.95, z), segments=7, rings=4)
+    # as vitórias-régias na beira da água, uma com a flor aberta
+    for x, z, r, turn in ((-9.25, 4.0, 1.25, 10), (-8.95, -4.25, 1.1, -20), (-10.25, -2.75, 0.72, 40)):
+        pad = Sub(m, (x, 0.5, z), (0, turn, -5))
+        pad.lathe("Folha", leaf, [(0.0, 0.0), (r * 0.84, 0.02), (r * 0.96, 0.26), (r, 0.22), (r * 0.9, -0.12), (r * 0.5, -0.4)], segments=13)
+    flower = Sub(m, (-9.25, 0.58, 4.0), (0, 0, -5))
+    for count, reach, high, w, color, shift in ((8, 0.98, 0.42, 0.52, pink, 0.0), (6, 0.66, 0.74, 0.44, blush, 0.5)):
+        for k in range(count):
+            t = 2 * math.pi * (k + shift) / count
+            u = np.array((math.cos(t), 0.0, math.sin(t)))
+            points, faces = plume(u * 0.12, u * reach + (0, high, 0), np.array((0, 1.0, 0)) - u * 0.4, w, thick=0.1, belly=-0.12, shape=LOCK)
+            lay(flower, "Flor", color, points, faces)
+    flower.sphere("Flor", gold, 0.22, pos=(0, 0.24, 0), segments=7, rings=4)
     return e.done()
 
 
