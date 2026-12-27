@@ -28,7 +28,7 @@ import Veiculos as V  # noqa: E402
 from Caes import deitada, em_pe, pele  # noqa: E402
 from LojinhasKit import C, shape_almofada, shape_leque  # noqa: E402
 from Malas import Q, shape_aneis  # noqa: E402
-from Veiculos import BRANCO, CREME, OURO, TINTA, VERMELHO, Veiculo, cano, fita, macio, ovo, shape_anel  # noqa: E402
+from Veiculos import BRANCO, CREME, OURO, TINTA, VERMELHO, Veiculo, cano, fita, macio, ovo, pneu, shape_anel  # noqa: E402
 
 SHAPES = os.path.join(os.path.dirname(V.SHAPES), "RideShapesB.luau")
 
@@ -57,8 +57,8 @@ def rolamento(q, label, onde, raio, lado, aco, escuro, seg=18, bolas=7, larg=0.3
     meio, gordo = (fora + miolo) / 2, min((fora - miolo) / 2, math.pi * (fora + miolo) / 2 / bolas * 0.94)
     for i in range(bolas):
         a = 2 * math.pi * i / bolas
-        q.dome(label, aco, gordo, gordo * 0.75, pos=(onde[0] + lado * (w - 0.07), onde[1] + meio * math.cos(a), onde[2] + meio * math.sin(a)), rot=(0, 0, -90 * lado), segments=6, rings=1)
-    q.dome(label, aco, miolo, 0.12, pos=(onde[0] + lado * (w - 0.07), onde[1], onde[2]), rot=(0, 0, -90 * lado), segments=8, rings=2)
+        q.dome(label, aco, gordo, gordo * 0.75, pos=(onde[0] + lado * (w - 0.07), onde[1] + meio * math.cos(a), onde[2] + meio * math.sin(a)), rot=(0, 0, -90 * lado), segments=8, rings=1)
+    q.dome(label, aco, miolo, 0.09, pos=(onde[0] + lado * (w - 0.07), onde[1], onde[2]), rot=(0, 0, -90 * lado), segments=12, rings=1)
 
 
 def mascara(larg, alto):
@@ -151,8 +151,8 @@ def rolima():
 
     # as rodas de rolamento
     for s in (-1, 1):
-        rolamento(q, "RodaF", (s * b["bitola_f"], *ex[1:]), b["raio_f"], s, ACO, TINTA, seg=16, bolas=6, larg=0.30, aba=0.08, chato=False)
-        rolamento(q, "RodaT", (s * b["bitola_t"], *tr[1:]), b["raio_t"], s, ACO, TINTA, seg=18, bolas=7, larg=0.36, aba=0.10)
+        rolamento(q, "RodaF", (s * b["bitola_f"], *ex[1:]), b["raio_f"], s, ACO, TINTA, seg=20, bolas=6, larg=0.30, aba=0.08, chato=False)
+        rolamento(q, "RodaT", (s * b["bitola_t"], *tr[1:]), b["raio_t"], s, ACO, TINTA, seg=20, bolas=7, larg=0.36, aba=0.10)
 
     # o eixo da frente, que a pessoa vira com os pés: o caibro, os dois apoios de pé e as cunhas que os seguram
     tabua(q, "Eixo", MADEIRA, [(-1.32, -0.16), (1.32, -0.16), (1.32, 0.16), (-1.32, 0.16)], 0.28, 0.54, 0.06, pos=(0, 0, ex[2]))
@@ -311,13 +311,13 @@ def shape_laco(bm, pontos, raio, lados):
         bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
 
 
-def roda(q, label, onde, raio, larg, cor, cubo, seg=16):
-    """A rodinha de borracha, gorda e redonda, com o cubo estufado dos lados."""
-    w = larg / 2
-    q.aberta(label, cor, shape_anel, onde, perfil=[(-w * 0.9, raio * 0.52), (-w, raio - 0.07), (0, raio), (w, raio - 0.07), (w * 0.9, raio * 0.52)], dentro=(0, raio * 0.6), seg=seg, fecha=False)
+def roda(q, label, onde, raio, larg, cor, cubo, seg=20):
+    """A rodinha de borracha, gorda e bem redonda, com o cubo estufado dos lados (um bico só, bem aberto: a sombra macia faz a curva)."""
+    pneu(q, label, cor, onde, raio, larg * 0.54, seg=seg)
+    rente = larg * 0.3275 + raio * 0.096 + 0.006  # a parede do pneu no lugar em que o cubo encosta, e um fio para fora
     for s in (-1, 1):
         fora = s * onde[0] > 0  # do lado de dentro, onde quase ninguém olha, o cubo é um disco
-        q.dome(label, cubo, raio * 0.56, 0.07 if fora else 0.03, pos=(onde[0] + s * w * 0.86, onde[1], onde[2]), rot=(0, 0, -90 * s), segments=9 if fora else 7, rings=2 if fora else 1)
+        q.dome(label, cubo, raio * 0.56, 0.07 if fora else 0.03, pos=(onde[0] + s * rente, onde[1], onde[2]), rot=(0, 0, -90 * s), segments=16 if fora else 8, rings=1)
 
 
 def melancia(m, onde, panela):
@@ -330,15 +330,15 @@ def melancia(m, onde, panela):
     pele(q, "Melancia", aneis, lambda i, k: TINTA if i == 3 else VERDE2 if k % 3 == 1 else VERDE, pontas=((0, y0 + 0.02, 0), (0, y0 + 1.70, 0)))
     for s in (-1, 1):
         olho = Q(q, (s * 0.235, y0 + 1.15, -0.565), (6, s * -20, 0))
-        olho.dome("Melancia", BRANCO, 0.185, 0.10, rot=(-90, 0, 0), scale=(1, 1, 1.12), segments=9, rings=2)
-        olho.dome("Melancia", TINTA, 0.10, 0.05, pos=(s * -0.03, 0.0, -0.08), rot=(-90, 0, 0), segments=7, rings=1)
+        olho.dome("Melancia", BRANCO, 0.185, 0.10, rot=(-90, 0, 0), scale=(1, 1, 1.12), segments=11, rings=2)
+        olho.dome("Melancia", TINTA, 0.10, 0.035, pos=(s * -0.03, 0.0, -0.094), rot=(-90, 0, 0), segments=10, rings=1)
     boca = [(-0.17, 0.0), (-0.09, -0.055), (0.0, -0.075), (0.09, -0.055), (0.17, 0.0)]
     fita(q, "Melancia", TINTA, [(x, y0 + 0.80 + y, -0.668 + 0.35 * x * x) for x, y in boca], 0.055, (0, 0, -1), 1.0, costas=False)
     for fim, meio in (((0.42, y0 + 0.92, 1.02), (0.20, y0 + 1.12, 0.82)), ((0.10, y0 + 0.86, 1.06), (0.08, y0 + 1.06, 0.84))):
         fita(q, "Melancia", TINTA, [(0.06, y0 + 1.14, 0.60), meio, fim], 0.17, (0.4, 0.5, 1), 1.0)
     # a panela, de boca para baixo
     p = Q(m, panela, (-7, 0, 5), label="Panela")
-    p.lathe("Panela", ACO, [(0.0, 0.42), (0.36, 0.39), (0.50, 0.27), (0.54, -0.06), (0.60, -0.10), (0.50, -0.13), (0.0, -0.02)], segments=10)
+    p.lathe("Panela", ACO, [(0.0, 0.46), (0.36, 0.43), (0.50, 0.31), (0.56, -0.01), (0.67, -0.05), (0.56, -0.09), (0.0, 0.02)], segments=12)
     cano(p, "Panela", ACO, [(0.46, 0.06, 0.20), (0.80, 0.10, 0.36), (1.12, 0.07, 0.52)], [0.06, 0.055, 0.09], 4, (False, True))
 
 
@@ -395,14 +395,14 @@ def carrinho():
     cano(q, "Corpo", OURO, [(-0.90, 1.08, -2.70), (-0.80, 1.08, -2.88), (-0.52, 1.08, -2.98), (0.52, 1.08, -2.98), (0.80, 1.08, -2.88), (0.90, 1.08, -2.70)], [0.09, 0.14, 0.14, 0.14, 0.14, 0.09], 6, (True, True))
     for s in (-1, 1):  # os faróis, em cima do para-choque
         f = Q(q, (s * 0.50, 1.36, -2.92), (6, s * -6, 0))
-        f.dome("Corpo", OURO, 0.20, 0.20, rot=(90, 0, 0), segments=9, rings=2)
-        f.dome("Corpo", CREME, 0.18, 0.09, rot=(-90, 0, 0), segments=9, rings=2)
+        f.dome("Corpo", OURO, 0.20, 0.20, rot=(90, 0, 0), segments=12, rings=1)
+        f.dome("Corpo", CREME, 0.18, 0.09, rot=(-90, 0, 0), segments=12, rings=2)
 
     # as rodas: as de trás fixas; as da frente no garfo que gira (a direita é a bamba)
     for s, l in ((1, "D"), (-1, "E")):
-        roda(q, "RodaT", (s * b["bitola_t"], *b["tras"][1:]), b["raio_t"], 0.28, TINTA, OURO, seg=15)
+        roda(q, "RodaT", (s * b["bitola_t"], *b["tras"][1:]), b["raio_t"], 0.28, TINTA, OURO, seg=22)
         x, y, z = s * b["frente"][0], *b["frente"][1:]
-        roda(q, "Roda" + l, (x, y, z), b["raio_f"], 0.22, TINTA, OURO, seg=13)
+        roda(q, "Roda" + l, (x, y, z), b["raio_f"], 0.22, TINTA, OURO)
         g = "Garfo" + l
         q.dome(g, ACO, 0.15, 0.12, pos=(x, 0.66, b["pino"][2]), segments=7, rings=1)
         for k in (-1, 1):
@@ -413,7 +413,7 @@ def carrinho():
     tanque = ((-1.66, 0.09), (-1.60, 0.20), (-1.42, 0.30), (0.22, 0.30), (0.40, 0.22), (0.50, 0.12))
     e.aberta("Extintor", VERMELHO, shape_aneis, aneis=[Corrida.volta((0, z, 0), 10, r, r) for z, r in tanque], rot=(90, 0, 0), tampa0=True)
     e.aberta("Extintor", CREME, shape_anel, (0, 0, -0.55), (0, 90, 0), perfil=[(-0.26, 0.315), (0.26, 0.315)], dentro=(0, 0), seg=10, fecha=False)
-    e.aberta("Extintor", TINTA, shape_aneis, aneis=[Corrida.volta((0, z, 0), 10, r, r) for z, r in ((0.46, 0.11), (0.80, 0.11), (1.36, 0.30), (1.32, 0.24), (1.0, 0.05))], rot=(90, 0, 0))
+    e.aberta("Extintor", TINTA, shape_aneis, aneis=[Corrida.volta((0, z, 0), 10, r, r) for z, r in ((0.46, 0.11), (0.80, 0.11), (1.36, 0.30), (1.0, 0.004))], rot=(90, 0, 0))
     fita(e, "Extintor", TINTA, [(0, 0.08, 0.56), (0, 0.24, 0.62), (0, 0.27, 0.98)], 0.13, (0, 1, -0.4), 1.0)
     cano(e, "Extintor", TINTA, [(0.08, 0.02, 0.62), (0.30, 0.05, 0.62), (0.42, 0.0, 0.40), (0.34, -0.06, -0.05)], 0.05, 3)
 
@@ -421,7 +421,7 @@ def carrinho():
     baguete = Q(q, (-0.58, 2.92, -0.74), (-80, -14, 0))
     pontas = ((-1.24, 0.09), (-1.16, 0.20), (-0.96, 0.265), (0.96, 0.265), (1.16, 0.20), (1.24, 0.09))
     baguete.aberta("Compras", PAO, shape_aneis, aneis=[Corrida.volta((0, z, 0), 8, r, r) for z, r in pontas], rot=(90, 0, 0), tampa0=True, tampa1=True)
-    for lado in (0, 125, 235):
+    for lado in (0, 180):  # os talhos: uma fileira para a frente, outra para quem vem atrás
         for i in range(3):
             corte = Q(baguete, (0, 0, (i - 1) * 0.60 + lado * 0.0012), (0, 0, lado))
             Q(corte, (0, 0.235, 0), (0, 50, 0), (0.075, 0.05, 0.24)).dome("Compras", CREME, 1.0, 1.0, segments=6, rings=1)
