@@ -122,6 +122,11 @@ function CraftedBody.Assemble(look: any, person: any, kit: Instance, gear: Insta
 		end
 		p.Parent = model
 	end
+	local skull = person.Skull
+	if skull and limbs.Head then -- pescoço comprido: a cabeça de verdade vem no modelo, Up studs acima. O Head vai para o lugar e o tamanho dela, invisível
+		limbs.Head.Size, limbs.Head.Transparency = Vector3.one * skull.Size, 1 -- (é por ele que se acham o "!", as estrelas de quem está tonto e o bafo de quem bufa)
+		limbs.Head.CFrame += Vector3.new(0, skull.Up, 0)
+	end
 	for _, j in PedRig.Joints(look.Rig) do
 		local a, b = limbs[j.parent], limbs[j.child]
 		if not (a and b) then

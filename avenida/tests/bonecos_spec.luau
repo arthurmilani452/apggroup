@@ -31,7 +31,10 @@ return function(t)
 		return row
 	end
 	local look = table.clone(rivals)
-	look.People = { person(1, "Novato", { Skip = { "HeadPompom" } }), person(2, "Joalheria"), person(3, "Joalheria"), person(3, "Extra", { Id = "Outro" }) }
+	look.People = {
+		person(1, "Novato", { Skip = { "HeadPompom" } }), person(2, "Joalheria"), person(3, "Joalheria"), person(3, "Extra", { Id = "Outro" }),
+		person(1, "Magrela", { Id = "Girafa", Skull = { Up = 1.15, Size = 1.25 } }),
+	}
 	local fake: any = setmetatable({ PoliceLook = look, StaffLook = false, EliteLook = false }, { __index = Config })
 
 	---------------------------------------------------------------- quem é quem
@@ -154,6 +157,13 @@ return function(t)
 	t.eq(GuardBody.LoadAnim(body), nil, "quem anima é a tela")
 	GuardBody.SetPose(nil, "Walk", 1)
 	t.eq(GuardBody.Build("Loja_Extra1", "Eletronicos", 9, "Extra"):GetAttribute("Body"), "Outro", "o reforço da câmera é outra pessoa")
+	-- pescoço comprido: o Head vai, invisível, para onde está a cabeça de verdade; nada do que aparece sai do lugar, e o pescoço dobra no mesmo ponto
+	local girl = GuardBody.Build("Officer_3_2", "Magrela", 1)
+	t.check(girl.Head.Transparency == 1 and math.abs(girl.Head.Size.Y - 1.25) < 1e-4, "do tamanho da cabeça dela")
+	t.check((girl.Head.CFrame.Position - body.Head.CFrame.Position - Vector3.new(0, 1.15, 0)).Magnitude < 1e-3, "no alto do pescoço")
+	t.check((girl.Wear.HeadTouca.CFrame.Position - body.Wear.HeadTouca.CFrame.Position).Magnitude < 1e-3, "o que aparece fica onde estava")
+	local neck, same = girl:FindFirstChild("Neck", true), body:FindFirstChild("Neck", true)
+	t.check(((neck.Part1.CFrame * neck.C1).Position - (same.Part1.CFrame * same.C1).Position).Magnitude < 1e-3 and ((neck.Part0.CFrame * neck.C0).Position - (neck.Part1.CFrame * neck.C1).Position).Magnitude < 1e-3, "e o pescoço dobra no mesmo ponto")
 
 	-- 3. desligado, ou faltando o modelo da pessoa: o de sempre
 	Config.GuardLook.Crafted = false

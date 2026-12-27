@@ -390,4 +390,34 @@ return function(t)
 	calm.run(0.1)
 	t.check(calm.says(guard, "Neck") == "Idle" and math.abs(waist() - one) < 1e-4, "a mania, sim")
 	t.eq(#calm.warns, 0, table.concat(calm.warns, "\n"))
+
+	---------------------------------------------------------------- longe, menos desenhos; mas quem tem animação do Roblox tocando é desenhado sempre
+	do
+		local function draws(away: number, playing: boolean?): number
+			local v = World()
+			local m = v.new("Police", "Um", away)
+			local h = Instance.new("Humanoid")
+			h.Health, h.Parent = 100, m
+			local animator = Instance.new("Animator")
+			animator.Parent = h
+			function animator.GetPlayingAnimationTracks()
+				return if playing then { {} } else {}
+			end
+			v.run(1)
+			local joint = m:FindFirstChild("Waist")
+			local before, count = nil :: any, 0
+			for _ = 1, 60 do
+				v.run(1 / 60)
+				local x = select(1, joint.Transform:ToOrientation())
+				count += if before and math.abs(x - before) > 1e-6 then 1 else 0
+				before = x
+			end
+			return count
+		end
+		local near, far, farther = draws(10), draws(70), draws(110)
+		t.check(near >= 58, ("de perto, todos os quadros (%d)"):format(near))
+		t.check(far >= 28 and far <= 32, ("a 70 studs, um sim, outro não (%d)"):format(far))
+		t.check(farther >= 13 and farther <= 17, ("a 110, um em cada quatro (%d)"):format(farther))
+		t.check(draws(70, true) >= 58, "com uma animação do Roblox por baixo, todos")
+	end
 end

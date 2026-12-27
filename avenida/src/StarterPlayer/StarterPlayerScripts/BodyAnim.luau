@@ -332,7 +332,21 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 	return #body.layers > 0 or next(body.reserved) ~= nil or body.driven ~= nil or body.shift ~= nil
 end
 
--- de longe, um quadro sim, outro não (ou menos). Só em quem ninguém mais mexe: o Animator do Roblox reescreve as juntas a cada quadro, e um quadro sem nós
+-- ninguém mais mexe nele: sem animação do Roblox tocando, e com a junta como nós a deixamos
+local function alone(body: Body): boolean
+	local animator = if body.humanoid then body.humanoid:FindFirstChildOfClass("Animator") else body.character:FindFirstChildOfClass("AnimationController")
+	if animator and (not animator:IsA("Animator") or #animator:GetPlayingAnimationTracks() > 0) then
+		return false
+	end
+	for _, joint in body.joints do
+		if joint.wrote then
+			return joint.inst.Transform:FuzzyEq(joint.wrote, 1e-4)
+		end
+	end
+	return false
+end
+
+-- de longe, um quadro sim, outro não (ou menos). Só em quem está sozinho com a gente: o Animator do Roblox reescreve as juntas a cada quadro, e um quadro sem nós
 -- apareceria com a animação de baixo
 local function rests(body: Body, now: number, eye: Vector3?, rows: { { number } }): boolean
 	if not eye then
@@ -341,8 +355,7 @@ local function rests(body: Body, now: number, eye: Vector3?, rows: { { number } 
 	local away = (body.root.Position - eye).Magnitude
 	for _, row in rows do
 		if away >= row[1] then
-			local humanoid = body.humanoid
-			return now - body.drawn < row[2] and not (humanoid and humanoid:FindFirstChildOfClass("Animator")) and not body.character:FindFirstChildOfClass("AnimationController")
+			return now - body.drawn < row[2] and alone(body)
 		end
 	end
 	return false

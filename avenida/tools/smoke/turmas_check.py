@@ -893,7 +893,11 @@ def check(result, which):
 def with_crews(name):
     """Outra conferência, com os dublês dos bonecos novos no lugar em que o servidor os procura: é o mesmo julgamento, com o corpo novo."""
     other = importlib.import_module(name)
-    script = PREP.replace("--STAND-INS--", stand_ins()) + other.build_script()
+    script = other.build_script()
+    if CONFIG not in script:
+        raise SystemExit(f"o {name} não carrega mais o Config do mesmo jeito (atualize o turmas_check.py)")
+    # (neste servidor ninguém anda, porque não há física: sem isto a prova deles desistiria dos corpos novos no meio da conferência)
+    script = PREP.replace("--STAND-INS--", stand_ins()) + script.replace(CONFIG, CONFIG + "\nConfig.GuardLook.Trial.For = 1e9\n", 1)
     result = game_check.run_one(f"do {name} com os bonecos novos", script, "280s")
     if result is None:
         return 1
