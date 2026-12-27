@@ -100,7 +100,7 @@ UIKit.TitleFont = Enum.Font.LuckiestGuy -- títulos, botões e números: gordinh
 UIKit.NumberFont = Enum.Font.FredokaOne -- textos pequenos
 
 
-UIKit.Radius = 12
+UIKit.Radius = KIT.Card.Radius
 
 local C = UIKit.Colors
 
