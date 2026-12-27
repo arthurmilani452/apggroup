@@ -235,6 +235,24 @@ return function(t)
 	end
 
 	-------------------------------------------------------------------
+	-- 9) soltou um tiquinho antes do fim: a tela espera um instante para saber se foi até o fim, e mesmo assim as mãos param na hora
+	-------------------------------------------------------------------
+	for _, friend in { false, true } do
+		local w = World()
+		local me = w.person("Eu", 0, if friend then 14 else 5, {})
+		local who = if friend then w.person("Outra", 0, 5, {}) else me
+		local vault = w.thing("Cofre", "PROMPT_STEAL", 3, Vector3.new(4.5, 4.2, 3.4), CFrame.new(0, 2.1, 0))
+		w.start()
+		w.press(vault, who)
+		w.play(3 - 0.04)
+		w.release(vault, who)
+		if friend then
+			w.play(w.lag) -- (o aviso do servidor chega agora)
+		end
+		done(if friend then "cofre, um amigo que soltou a um tiquinho do fim" else "cofre, soltou a um tiquinho do fim", w, who)
+	end
+
+	-------------------------------------------------------------------
 	-- o que já não era problema (continua não sendo)
 	-------------------------------------------------------------------
 	for _, spec in { { low = true }, { still = true } } do

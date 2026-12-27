@@ -55,7 +55,7 @@ type Grip = {
 	before: number, -- o que ele já levava
 	done: number?, proud: boolean, -- completou, e já está comemorando
 	sure: boolean, -- o botão estourou mesmo (o soltar que chega no fim do tempo pode ser só o dedo que subiu um tiquinho antes)
-	stage: RobStage.Stage?, clip: (() -> ())?, of: Model?, retry: number, -- o desenho (ou o clipe do R6), em que boneco, e quando tentar de novo
+	stage: RobStage.Stage?, clip: ((number?) -> ())?, of: Model?, retry: number, -- o desenho (ou o clipe do R6), em que boneco, e quando tentar de novo
 	box: CFrame, size: Vector3, -- a peça do botão
 	from: Vector3?, spot: Vector3, offset: Vector3, extra: number, -- de onde a conta foi feita, o ponto, e o passo que o corpo desenhado dá até ela
 	walk: number, turn: number, near: number, -- 0 a 1
@@ -263,13 +263,15 @@ local function rest(grip: Grip, now: number, hard: boolean?)
 	local stage, clip = grip.stage, grip.clip
 	grip.stage, grip.clip, grip.of = nil, nil, nil
 	grip.near, grip.retry = 0, 0
+	-- soltou na última hora: o que se esperou para saber se ia até o fim sai do tempo de voltar
+	local out = R.Out - (if grip.done and not grip.sure then math.min(now - grip.done, R.Out / 2) else 0)
 	if clip then
-		clip()
+		clip(out)
 	end
 	if stage and hard then
 		RobStage.Stop(stage)
 	elseif stage then
-		RobStage.Leave(stage, now, R.Out)
+		RobStage.Leave(stage, now, out)
 		table.insert(fading, stage)
 	end
 end

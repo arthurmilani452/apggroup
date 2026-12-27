@@ -79,7 +79,7 @@ export type Stage = {
 	prop: Model?, propAt: CFrame, propScale: number, case: RobCase.Case?, glory: boolean, -- case = o vidro da vitrine; glory = os raios já apareceram
 	disc: BasePart?, hole: BasePart?, lamp: PointLight?, key: PointLight?, limbs: { [BasePart]: boolean }, back: { [Instance]: boolean }, held: boolean, filmed: boolean,
 	share: number,
-	home: CFrame?, legs: number, layer: (() -> ())?, -- só no gesto no lugar: o corpo no quadro da coisa, o quanto ele manda nas pernas e quem para o clipe
+	home: CFrame?, legs: number, layer: ((number?) -> ())?, -- só no gesto no lugar: o corpo no quadro da coisa, o quanto ele manda nas pernas e quem para o clipe
 	bare: boolean, -- começou sem malote nas costas
 	-- só na cena ao vivo: quando o serviço recomeça, a parte pedida (Cue), a que está passando e desde quando, a pose de antes e os chapéus
 	again: number, cue: { phase: string, at: number }?, part: string, partFrom: number, old: any, oldAt: number, hats: { { weld: Weld, rest: CFrame } },
@@ -564,7 +564,7 @@ function RobStage.Leave(stage: Stage, now: number, time: number?)
 	end
 	stage.leaving, stage.leaveTime = now, time or S.Back
 	if stage.layer then
-		stage.layer() -- o clipe sai sozinho (o Out dele)
+		stage.layer(time) -- o clipe sai sozinho
 	end
 	free(stage)
 	settle(stage)

@@ -1053,7 +1053,7 @@ def check_gestures(r, row):
         row(g["gap"] < 0.06, f"{g['key']}, {who}: as mãos e o tronco do boneco caem onde a conta manda (erro de {g['gap']:.3f} stud)")
         row(g["free"] or part > 0.3, f"{g['key']}, {who}: encosta na coisa ({part:.0%} do tempo)")
         late = g.get("late", 0)
-        row(isinstance(g["stop"], (int, float)) and g["stop"] is not True and g["stop"] <= 0.17 and g["free2"] is True and late is not False and late <= 0.2,
+        row(isinstance(g["stop"], (int, float)) and g["stop"] is not True and g["stop"] <= 0.17 and g["free2"] is True and late is not False and late <= 0.17,
             f"{g['key']}, {who}: soltou, para em {g['stop']:.3f} s e o boneco fica solto" + (f" (a um tiquinho do fim, {late:.3f} s)" if late else ""))
         row(g["calm"] is True and g["left"] == 0, f"{g['key']}, {who}: no fim o corpo volta e não sobra peça ({g['left']})")
     old, crowd = r.get("oldBody") or [0, 9], r.get("crowd") or [0, 99, 99, 0]

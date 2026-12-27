@@ -28,7 +28,8 @@
 	  • BodyAnim.Busy(character)                        algo que manda mais que o boneco parado está tocando? (malote, golpe, queda, dança: a
 	                                                    Priority 1 para cima, ou a cena do roubo) O LiveBody pergunta antes de cada mania
 	Um clipe novo (uma dancinha, por exemplo) é só isto: a tabela dele no Shared/BodyClips, o nome no Config.Animations (vazio, o lugar do ID) e
-	BodyAnim.Play(boneco, "NomeDoClipe"). A função devolvida para antes da hora; sem chamar, ele acaba sozinho (o que repete, só parando).
+	BodyAnim.Play(boneco, "NomeDoClipe"). A função devolvida para antes da hora, em stop(segundos) ou no Out do clipe; sem chamar, ele acaba sozinho (o que
+	repete, só parando).
 	  • BodyAnim.Start()                                carrega os IDs e liga as poses que seguem atributo: Carrying (malote) e Knocked
 	Qual toca (contrato B):
 	  1) o ID em Config.Animations[<clip>], feito no Moon Animator ou no editor do Roblox, pelo Animator. O do boneco de um jogador é
@@ -515,7 +516,7 @@ function BodyAnim.Busy(character: Model): boolean
 	return false
 end
 
-function BodyAnim.Play(character: Model, asked: string, given: Options?): (() -> ())?
+function BodyAnim.Play(character: Model, asked: string, given: Options?): ((number?) -> ())?
 	local name, opts = asked, given
 	if BodyAnim.Swap and typeof(character) == "Instance" then
 		local own, more = BodyAnim.Swap(character :: any, asked, given)
@@ -582,9 +583,9 @@ function BodyAnim.Play(character: Model, asked: string, given: Options?): (() ->
 		end
 		return a.order < b.order
 	end)
-	return function()
+	return function(time: number?)
 		if not layer.stopAt then
-			layer.stopAt = os.clock()
+			layer.stopAt, layer.stopTime = os.clock(), time or layer.stopTime
 		end
 	end
 end
