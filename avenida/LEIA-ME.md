@@ -775,6 +775,11 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: o painel fecha, a porta da rua abre por dentro e ele entra por ela e vai para o lado do cofre. Se já havia um, o de antes sai pela mesma porta primeiro.
 - Se falhar: diga em qual casa foi, e se ele apareceu de repente no posto.
 
+**122. Quem atende no balcão**
+- Faça: entre nas cinco lojas pequenas, no Quiosque, no Posto, na loja de eletrônicos e na Joalheria, e chegue perto do balcão. Depois roube uma pelo caixa e fique olhando quem atende.
+- Deve: cada loja tem a sua pessoa, com a roupa da loja, fazendo a mania dela. Quando você chega perto, ela te cumprimenta. No roubo ela leva um susto, se esconde, espia no meio e só levanta quando tudo acaba. Ela não apanha, não bate e não atrapalha ninguém.
+- Se falhar: diga em que loja foi e se a pessoa estava dentro de um móvel, flutuando ou de frente para a parede.
+
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:
 - **`ReplicatedStorage > Models3D`:** um Model com o nome exato troca a peça (uma MeshPart sozinha também serve para as peças do terreno e para as armas; o `Malote`, a `Caixa` e os seguranças precisam ser um Model). Nomes: `Casa1` a `Casa4`, `Cerca1` a `Cerca3`, `Farm`, `Cofre`, `Porta` (a porta da casa), `TravaFerro`, `TravaAco`, `TravaBlindado` e `TravaVazia` (as travas da porta, uma por vaga de pistão), `Malote`, o id de cada arma (`Soco`, `Chinelo`, `TacoMadeira`, `PeDeCabra`, `Estilingue`, `TacoAluminio`, `Pistola`) e o tipo de cada segurança (`Pasteleiro`, `SalvaVidas`, `Posto`, `Eletronicos`, `Joalheria`; o modelo de segurança precisa de `HumanoidRootPart` e troca o personagem R15 de uniforme inteiro; só anda animado se for um R15 com `Humanoid > Animator`) e `Caixa` (a caixa registradora das lojas). Scripts que vierem junto são ignorados. Gere o modelo no gerador de 3D do Studio ou importe `.glb`/`.fbx` (os do Blender estão prontos: veja a seção abaixo).

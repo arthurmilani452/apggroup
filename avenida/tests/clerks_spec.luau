@@ -394,4 +394,13 @@ return function(t)
 	w.eye = Vector3.new(0, 9, 0); w.run(0.2)
 	t.check(posto.Kind == nil and posto.Model.Parent == nil)
 	t.eq(#w.warns, 0, w.warns[1])
+
+	-- quem já fica virado para um lado (o Monsieur Quilate): a cabeça desconta o que o corpo virou
+	w = World(); posto = w.Clerks.Lives.Posto
+	posto.Person.Face = -math.deg(math.atan2(7, 9.6))
+	w.run(0.2)
+	w.player(7, Vector3.new(730, 3, 58))
+	w.run(2)
+	t.check(math.abs(posto.Turn.Y) < 0.03, ("o corpo já está de frente para a pessoa: o pescoço fica reto (%.2f)"):format(posto.Turn.Y))
+	posto.Person.Face = nil
 end

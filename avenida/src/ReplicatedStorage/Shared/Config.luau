@@ -6018,6 +6018,8 @@ end
 -- art/blender/AtendentesBarraca.py e o jeito de cada um se mexer é do Shared/VendorClips. É uma ficha como a dos seguranças (sem arma), e mais:
 --   Kind    a loja dele
 --   Spot    onde ele fica, a partir do meio do balcão: U = para a direita de quem sai da loja, Back = quanto atrás do balcão, Up = quanto o estrado sobe
+--   Face    para onde a pessoa fica virada, quando não é direto para a rua (graus, + = para a esquerda dela). O Monsieur Quilate, ao lado do balcão, recebe quem
+--           vem pelo tapete do meio da loja; de frente para a rua, o diamante ficaria entre a cara dele e o freguês
 --   Props   as peças que só aparecem num trecho de um clipe (segundos do clipe)
 --   Beats   o som (baixinho) e a poeirinha de cada momento
 Config.VendorLook = {
@@ -6065,7 +6067,7 @@ Config.VendorLook = {
 			},
 		},
 		{ -- MONSIEUR QUILATE: magrelo e metido, a cabeça servida na gola de tufos, o monóculo, o bigode de arame e um diamante do tamanho da cabeça na bandeja
-			Id = "Joalheria", Kind = "Joalheria", Name = "Monsieur Quilate", Model = "VenJoalheria", Scale = { 1.44, 1.16 }, Head = 1.3,
+			Id = "Joalheria", Kind = "Joalheria", Name = "Monsieur Quilate", Model = "VenJoalheria", Scale = { 1.44, 1.16 }, Head = 1.3, Face = 24,
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 255, 222, 196 }, Shirt = { 152, 112, 236 }, Pants = { 84, 54, 156 }, Socks = { 255, 253, 248 }, Gloves = { 255, 253, 248 }, Shoes = { 62, 40, 84 }, Sole = { 255, 196, 60 } },
 			Wear = { Arm = { "Braco", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Gloves" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Socks" }, Mouth = {} },

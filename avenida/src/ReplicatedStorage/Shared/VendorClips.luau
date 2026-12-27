@@ -648,10 +648,6 @@ local TIMES: { [string]: V } = {
 	Joalheria = clock(8, 0.13, { { 0.98, 1.3, 0.08 }, { 1.5, 1.8, 0.075 }, { 1.8, 3.5, 0.055 }, { 3.5, 3.8, 0.05 } }),
 }
 
--- para onde a pessoa fica virada, quando não é direto para a rua (graus, + = para a esquerda dela): o Monsieur Quilate, ao lado do balcão, recebe quem vem pelo
--- tapete do meio da loja; de frente para a rua, o diamante ficaria entre a cara dele e o freguês
-local FACES: { [string]: number } = { Joalheria = 24 }
-
 local PLAN: { [string]: Rig.Plan } = {
 	Idle = { Length = 8, Count = 88, Priority = Rig.Idle, In = 0.3, Out = 0.25, Looped = true },
 	Greet = { Length = 1.4, Count = 20, Priority = Rig.Act, In = 0.15, Out = 0.25 },
@@ -684,7 +680,7 @@ function VendorClips.Register(clips: { [string]: any }, look: any)
 			return b
 		end
 		for kind, plan in PLAN do
-			local act, yaw = style[kind], FACES[person.Id]
+			local act, yaw = style[kind], person.Face -- (a ficha diz para onde ela fica virada, quando não é direto para a rua)
 			if act then
 				local function turned(b: Body, u: number)
 					act(b, u)

@@ -161,7 +161,7 @@ local function gaze(life: Life, dt: number)
 	local goal = Vector3.zero
 	local near = life.Near
 	if near and near.Parent and life.Head and (life.Kind == "Idle" or life.Kind == "Greet" or life.Kind == "Give") then
-		local to = life.Root.CFrame:PointToObjectSpace(near.Position + Vector3.new(0, 1.5 - (life.Head.Position.Y - life.Root.Position.Y), 0))
+		local to = (life.Root.CFrame * CFrame.Angles(0, math.rad(life.Person.Face or 0), 0)):PointToObjectSpace(near.Position + Vector3.new(0, 1.5 - (life.Head.Position.Y - life.Root.Position.Y), 0))
 		local flat = math.sqrt(to.X * to.X + to.Z * to.Z)
 		if to.Z < 0 and flat > 1 then
 			local turn, tilt = math.rad(G.Turn), math.rad(G.Tilt)
