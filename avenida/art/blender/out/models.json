@@ -28694,6 +28694,1104 @@
   "script": "EsteirasGuarda.py"
  },
  {
+  "name": "EsteiraGuarda10",
+  "triangles": 6948,
+  "limit": 10600,
+  "parts": [
+   "Arco_382076",
+   "Braco_FFFAF6",
+   "Cabeca_FF80B4",
+   "Cabeca_FFD4E2",
+   "Cauda_FF80B4",
+   "Chapeu_7C4CE6",
+   "Chapeu_FFFAF6",
+   "Fundo_24143C",
+   "Lona_1E1230",
+   "Lua_FAE2A8",
+   "Lua_FFF3CC",
+   "Olho_CC80FF_Neon",
+   "Onda_7C4CE6",
+   "Palpebra_FF80B4",
+   "Perto_24143C",
+   "Perto_382076",
+   "Perto_4AB25C",
+   "Perto_7C4CE6",
+   "Perto_FF80B4",
+   "Perto_FFC846",
+   "Perto_FFC846_Metal",
+   "Perto_FFD4E2",
+   "Perto_FFFAF6",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Arco_382076": [
+    -0.55,
+    4.125,
+    0.0
+   ],
+   "Braco_FFFAF6": [
+    -2.869,
+    4.65,
+    0.0
+   ],
+   "Cabeca_FF80B4": [
+    -4.161,
+    10.634,
+    0.0
+   ],
+   "Cabeca_FFD4E2": [
+    -2.642,
+    8.564,
+    0.0
+   ],
+   "Cauda_FF80B4": [
+    -9.083,
+    2.044,
+    0.0
+   ],
+   "Chapeu_7C4CE6": [
+    -5.494,
+    13.698,
+    0.056
+   ],
+   "Chapeu_FFFAF6": [
+    -5.504,
+    14.409,
+    0.05
+   ],
+   "Fundo_24143C": [
+    -4.25,
+    6.04,
+    0.0
+   ],
+   "Lona_1E1230": [
+    0.385,
+    0.4,
+    0.0
+   ],
+   "Lua_FAE2A8": [
+    -9.936,
+    13.368,
+    0.148
+   ],
+   "Lua_FFF3CC": [
+    -9.9,
+    12.3,
+    0.0
+   ],
+   "Olho_CC80FF_Neon": [
+    -3.498,
+    10.971,
+    0.0
+   ],
+   "Onda_7C4CE6": [
+    -4.325,
+    0.77,
+    0.0
+   ],
+   "Palpebra_FF80B4": [
+    -3.424,
+    10.978,
+    0.0
+   ],
+   "Perto_24143C": [
+    -4.09,
+    8.057,
+    0.0
+   ],
+   "Perto_382076": [
+    -1.235,
+    10.406,
+    0.0
+   ],
+   "Perto_4AB25C": [
+    -9.396,
+    0.456,
+    -0.061
+   ],
+   "Perto_7C4CE6": [
+    -4.432,
+    5.044,
+    0.0
+   ],
+   "Perto_FF80B4": [
+    -2.659,
+    1.156,
+    0.0
+   ],
+   "Perto_FFC846": [
+    -9.229,
+    0.819,
+    4.011
+   ],
+   "Perto_FFC846_Metal": [
+    -2.565,
+    4.674,
+    0.0
+   ],
+   "Perto_FFD4E2": [
+    -9.202,
+    0.965,
+    4.0
+   ],
+   "Perto_FFFAF6": [
+    -4.133,
+    5.811,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -10.948,
+   -0.541,
+   -5.596
+  ],
+  "max": [
+   5.54,
+   17.5,
+   5.596
+  ],
+  "center": [
+   -2.704,
+   8.479,
+   0.0
+  ],
+  "size": [
+   16.488,
+   18.041,
+   11.192
+  ],
+  "longest": 18.041,
+  "pivot": true,
+  "spin_axes": {
+   "Cauda": {
+    "point": [
+     -8.9,
+     1.2,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Chapeu": {
+    "point": [
+     -7.12,
+     13.06,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Lua": {
+    "point": [
+     -9.9,
+     12.3,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 7614,
+  "near": 3786,
+  "script": "EsteirasGuarda2.py"
+ },
+ {
+  "name": "EsteiraGuarda6",
+  "triangles": 7899,
+  "limit": 10600,
+  "parts": [
+   "Arco_1C6AEE",
+   "Bico_222030",
+   "Bico_606276",
+   "Bico_FFE6B2",
+   "Braco_EE262E",
+   "Cabeca_C8142A",
+   "Cabeca_FFF8F0",
+   "Corpo_122258",
+   "Lona_1A1C28",
+   "Palpebra_FFF8F0",
+   "Perto_1C6AEE",
+   "Perto_222030",
+   "Perto_606276",
+   "Perto_C8142A",
+   "Perto_EE262E",
+   "Perto_FFD028",
+   "Perto_FFF8F0",
+   "Pivot",
+   "PontaD_1C6AEE",
+   "PontaD_FFD028",
+   "PontaE_1C6AEE",
+   "PontaE_FFD028",
+   "Rabo_1C6AEE",
+   "Rabo_EE262E",
+   "Rabo_FFD028",
+   "Trilho_FFD028"
+  ],
+  "part_centers": {
+   "Arco_1C6AEE": [
+    -5.35,
+    4.125,
+    0.0
+   ],
+   "Bico_222030": [
+    -1.933,
+    11.069,
+    0.0
+   ],
+   "Bico_606276": [
+    -3.001,
+    9.391,
+    0.0
+   ],
+   "Bico_FFE6B2": [
+    -2.364,
+    11.612,
+    0.0
+   ],
+   "Braco_EE262E": [
+    -2.923,
+    7.865,
+    0.0
+   ],
+   "Cabeca_C8142A": [
+    -5.452,
+    15.097,
+    0.0
+   ],
+   "Cabeca_FFF8F0": [
+    -3.465,
+    10.917,
+    0.0
+   ],
+   "Corpo_122258": [
+    -0.2,
+    3.75,
+    0.0
+   ],
+   "Lona_1A1C28": [
+    0.385,
+    0.4,
+    0.0
+   ],
+   "Palpebra_FFF8F0": [
+    -3.742,
+    11.7,
+    0.0
+   ],
+   "Perto_1C6AEE": [
+    -1.942,
+    4.539,
+    0.0
+   ],
+   "Perto_222030": [
+    -4.083,
+    9.669,
+    0.0
+   ],
+   "Perto_606276": [
+    -4.923,
+    8.133,
+    0.0
+   ],
+   "Perto_C8142A": [
+    -2.724,
+    6.624,
+    0.0
+   ],
+   "Perto_EE262E": [
+    -2.605,
+    7.334,
+    0.0
+   ],
+   "Perto_FFD028": [
+    -2.685,
+    4.842,
+    0.0
+   ],
+   "Perto_FFF8F0": [
+    -3.587,
+    11.939,
+    0.229
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "PontaD_1C6AEE": [
+    4.479,
+    1.644,
+    -4.115
+   ],
+   "PontaD_FFD028": [
+    3.694,
+    2.072,
+    -3.83
+   ],
+   "PontaE_1C6AEE": [
+    4.479,
+    1.644,
+    4.115
+   ],
+   "PontaE_FFD028": [
+    3.694,
+    2.072,
+    3.83
+   ],
+   "Rabo_1C6AEE": [
+    -9.776,
+    2.195,
+    0.0
+   ],
+   "Rabo_EE262E": [
+    -10.074,
+    2.462,
+    0.0
+   ],
+   "Rabo_FFD028": [
+    -9.977,
+    2.33,
+    0.0
+   ],
+   "Trilho_FFD028": [
+    0.15,
+    6.685,
+    0.0
+   ]
+  },
+  "min": [
+   -11.673,
+   -0.06,
+   -8.412
+  ],
+  "max": [
+   6.014,
+   16.404,
+   8.412
+  ],
+  "center": [
+   -2.83,
+   8.172,
+   0.0
+  ],
+  "size": [
+   17.687,
+   16.464,
+   16.825
+  ],
+  "longest": 17.687,
+  "pivot": true,
+  "spin_axes": {
+   "PontaD": {
+    "point": [
+     3.0,
+     2.15,
+     -3.62
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "PontaE": {
+    "point": [
+     3.0,
+     2.15,
+     3.62
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     -8.3,
+     3.8,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8277,
+  "near": 4691,
+  "script": "EsteirasGuarda2.py"
+ },
+ {
+  "name": "EsteiraGuarda7",
+  "triangles": 7743,
+  "limit": 10600,
+  "parts": [
+   "Arco_D62026",
+   "Argola_FFBE28_Metal",
+   "Braco_42313A",
+   "Cabeca_96502A",
+   "Cabeca_EEBEA4",
+   "Chifre_FFBE28_Metal",
+   "Corpo_5C101E",
+   "Fundo_201920",
+   "Lona_1C181E",
+   "Olho_FF6828_Neon",
+   "Orelha_42313A",
+   "Orelha_EEBEA4",
+   "Palpebra_42313A",
+   "Perto_201920",
+   "Perto_5C101E",
+   "Perto_96502A",
+   "Perto_D62026",
+   "Perto_FFBE28_Metal",
+   "Perto_FFF0D4",
+   "Pivot",
+   "Rabo_42313A",
+   "Rabo_96502A"
+  ],
+  "part_centers": {
+   "Arco_D62026": [
+    -7.051,
+    4.125,
+    0.0
+   ],
+   "Argola_FFBE28_Metal": [
+    0.44,
+    8.65,
+    0.0
+   ],
+   "Braco_42313A": [
+    -3.517,
+    7.081,
+    0.0
+   ],
+   "Cabeca_96502A": [
+    -8.526,
+    11.138,
+    0.0
+   ],
+   "Cabeca_EEBEA4": [
+    -0.811,
+    9.252,
+    0.0
+   ],
+   "Chifre_FFBE28_Metal": [
+    -1.108,
+    8.203,
+    -0.012
+   ],
+   "Corpo_5C101E": [
+    0.0,
+    0.35,
+    0.0
+   ],
+   "Fundo_201920": [
+    -4.179,
+    6.108,
+    0.0
+   ],
+   "Lona_1C181E": [
+    0.385,
+    0.4,
+    0.0
+   ],
+   "Olho_FF6828_Neon": [
+    -3.022,
+    10.987,
+    0.0
+   ],
+   "Orelha_42313A": [
+    -5.465,
+    11.817,
+    0.0
+   ],
+   "Orelha_EEBEA4": [
+    -5.197,
+    11.816,
+    0.0
+   ],
+   "Palpebra_42313A": [
+    -2.885,
+    10.985,
+    0.0
+   ],
+   "Perto_201920": [
+    -2.306,
+    8.032,
+    0.0
+   ],
+   "Perto_5C101E": [
+    -9.33,
+    5.057,
+    0.0
+   ],
+   "Perto_96502A": [
+    -3.585,
+    7.765,
+    0.008
+   ],
+   "Perto_D62026": [
+    -0.991,
+    4.268,
+    0.0
+   ],
+   "Perto_FFBE28_Metal": [
+    -2.754,
+    7.116,
+    0.0
+   ],
+   "Perto_FFF0D4": [
+    -2.739,
+    11.153,
+    0.19
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_42313A": [
+    -9.913,
+    1.817,
+    -1.027
+   ],
+   "Rabo_96502A": [
+    -10.354,
+    0.932,
+    -2.885
+   ]
+  },
+  "min": [
+   -11.16,
+   -0.06,
+   -7.126
+  ],
+  "max": [
+   5.54,
+   16.386,
+   7.102
+  ],
+  "center": [
+   -2.81,
+   8.163,
+   -0.012
+  ],
+  "size": [
+   16.7,
+   16.446,
+   14.228
+  ],
+  "longest": 16.7,
+  "pivot": true,
+  "spin_axes": {
+   "Argola": {
+    "point": [
+     0.35,
+     9.2,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Orelha": {
+    "point": [
+     -5.4,
+     12.1,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     -9.2,
+     1.9,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8280,
+  "near": 4555,
+  "script": "EsteirasGuarda2.py"
+ },
+ {
+  "name": "EsteiraGuarda8",
+  "triangles": 7699,
+  "limit": 10600,
+  "parts": [
+   "Arco_5C7092_Metal",
+   "Braco_B6C6DA_Metal",
+   "Casco_F68A30_Metal",
+   "Corpo_22283A",
+   "EngrenagemD_F68A30_Metal",
+   "EngrenagemE_F68A30_Metal",
+   "Lona_1B1E2A",
+   "Olho_50ECEC_Neon",
+   "Orelha_50ECEC_Neon",
+   "Orelha_B6C6DA_Metal",
+   "Orelha_F68A30_Metal",
+   "Palpebra_22283A",
+   "Perto_22283A",
+   "Perto_5C7092_Metal",
+   "Perto_B6C6DA_Metal",
+   "Perto_ECF3FA_Metal",
+   "Perto_F68A30_Metal",
+   "Pivot",
+   "Rabo_50ECEC_Neon",
+   "Rabo_5C7092_Metal",
+   "Rabo_B6C6DA_Metal",
+   "Rabo_F68A30_Metal"
+  ],
+  "part_centers": {
+   "Arco_5C7092_Metal": [
+    -3.981,
+    7.375,
+    0.0
+   ],
+   "Braco_B6C6DA_Metal": [
+    -3.221,
+    6.945,
+    0.0
+   ],
+   "Casco_F68A30_Metal": [
+    -7.81,
+    5.255,
+    0.0
+   ],
+   "Corpo_22283A": [
+    -0.2,
+    6.373,
+    0.0
+   ],
+   "EngrenagemD_F68A30_Metal": [
+    -4.5,
+    7.72,
+    -2.294
+   ],
+   "EngrenagemE_F68A30_Metal": [
+    -4.5,
+    7.725,
+    2.299
+   ],
+   "Lona_1B1E2A": [
+    0.385,
+    0.4,
+    0.0
+   ],
+   "Olho_50ECEC_Neon": [
+    -3.199,
+    11.824,
+    0.0
+   ],
+   "Orelha_50ECEC_Neon": [
+    -5.74,
+    16.884,
+    0.0
+   ],
+   "Orelha_B6C6DA_Metal": [
+    -5.819,
+    15.043,
+    0.0
+   ],
+   "Orelha_F68A30_Metal": [
+    -5.461,
+    15.133,
+    0.0
+   ],
+   "Palpebra_22283A": [
+    -3.086,
+    11.763,
+    0.0
+   ],
+   "Perto_22283A": [
+    -3.286,
+    7.25,
+    0.024
+   ],
+   "Perto_5C7092_Metal": [
+    -0.9,
+    5.379,
+    0.0
+   ],
+   "Perto_B6C6DA_Metal": [
+    -6.908,
+    7.18,
+    0.0
+   ],
+   "Perto_ECF3FA_Metal": [
+    -2.518,
+    6.761,
+    0.0
+   ],
+   "Perto_F68A30_Metal": [
+    -2.321,
+    7.509,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_50ECEC_Neon": [
+    -10.0,
+    3.2,
+    2.413
+   ],
+   "Rabo_5C7092_Metal": [
+    -10.384,
+    1.994,
+    1.047
+   ],
+   "Rabo_B6C6DA_Metal": [
+    -10.004,
+    1.741,
+    0.819
+   ],
+   "Rabo_F68A30_Metal": [
+    -10.415,
+    2.018,
+    0.935
+   ]
+  },
+  "min": [
+   -11.468,
+   -0.23,
+   -6.028
+  ],
+  "max": [
+   5.54,
+   17.124,
+   6.028
+  ],
+  "center": [
+   -2.964,
+   8.447,
+   0.0
+  ],
+  "size": [
+   17.008,
+   17.354,
+   12.056
+  ],
+  "longest": 17.354,
+  "pivot": true,
+  "spin_axes": {
+   "EngrenagemD": {
+    "point": [
+     -4.5,
+     7.72,
+     -2.3
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "EngrenagemE": {
+    "point": [
+     -4.5,
+     7.72,
+     2.3
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Orelha": {
+    "point": [
+     -5.7,
+     12.9,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Rabo": {
+    "point": [
+     -9.0,
+     2.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8284,
+  "near": 4488,
+  "script": "EsteirasGuarda2.py"
+ },
+ {
+  "name": "EsteiraGuarda9",
+  "triangles": 7743,
+  "limit": 10600,
+  "parts": [
+   "Arco_80204C",
+   "Braco_F28E72_Metal",
+   "Casco_C83E58",
+   "Disco_3A122C",
+   "Disco_FFC438_Metal",
+   "Focinho_FFD8C2",
+   "Fundo_3A122C",
+   "Lona_2C1224",
+   "Moeda_C83E58",
+   "Moeda_FFC438_Metal",
+   "Olho_FFE260_Neon",
+   "Orelha_C83E58",
+   "Orelha_F28E72_Metal",
+   "Palpebra_F28E72_Metal",
+   "Perto_3A122C",
+   "Perto_80204C",
+   "Perto_C83E58",
+   "Perto_F28E72_Metal",
+   "Perto_FFC438_Metal",
+   "Perto_FFD8C2",
+   "Perto_FFD8C2_Metal",
+   "Pivot",
+   "Porta_FFC438_Metal",
+   "Volante_C83E58",
+   "Volante_FFC438_Metal"
+  ],
+  "part_centers": {
+   "Arco_80204C": [
+    -2.355,
+    4.125,
+    0.0
+   ],
+   "Braco_F28E72_Metal": [
+    -3.261,
+    6.937,
+    0.0
+   ],
+   "Casco_C83E58": [
+    2.974,
+    0.789,
+    0.0
+   ],
+   "Disco_3A122C": [
+    0.032,
+    9.76,
+    0.0
+   ],
+   "Disco_FFC438_Metal": [
+    -0.376,
+    9.745,
+    0.0
+   ],
+   "Focinho_FFD8C2": [
+    -0.304,
+    9.76,
+    0.0
+   ],
+   "Fundo_3A122C": [
+    -4.142,
+    6.561,
+    0.0
+   ],
+   "Lona_2C1224": [
+    0.385,
+    0.4,
+    0.0
+   ],
+   "Moeda_C83E58": [
+    -5.32,
+    14.56,
+    0.0
+   ],
+   "Moeda_FFC438_Metal": [
+    -5.32,
+    14.56,
+    0.0
+   ],
+   "Olho_FFE260_Neon": [
+    -3.094,
+    11.798,
+    0.0
+   ],
+   "Orelha_C83E58": [
+    -4.39,
+    13.311,
+    0.0
+   ],
+   "Orelha_F28E72_Metal": [
+    -4.308,
+    13.188,
+    0.0
+   ],
+   "Palpebra_F28E72_Metal": [
+    -2.976,
+    11.82,
+    0.0
+   ],
+   "Perto_3A122C": [
+    -2.842,
+    9.384,
+    0.005
+   ],
+   "Perto_80204C": [
+    -0.9,
+    0.81,
+    0.0
+   ],
+   "Perto_C83E58": [
+    -3.813,
+    5.379,
+    0.0
+   ],
+   "Perto_F28E72_Metal": [
+    -9.893,
+    1.394,
+    0.047
+   ],
+   "Perto_FFC438_Metal": [
+    -2.003,
+    6.98,
+    0.009
+   ],
+   "Perto_FFD8C2": [
+    -2.801,
+    12.098,
+    0.214
+   ],
+   "Perto_FFD8C2_Metal": [
+    -6.043,
+    8.257,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_FFC438_Metal": [
+    -9.15,
+    4.7,
+    0.0
+   ],
+   "Volante_C83E58": [
+    -10.124,
+    4.526,
+    0.0
+   ],
+   "Volante_FFC438_Metal": [
+    -9.99,
+    4.586,
+    0.0
+   ]
+  },
+  "min": [
+   -10.873,
+   -0.06,
+   -5.44
+  ],
+  "max": [
+   5.54,
+   16.048,
+   5.457
+  ],
+  "center": [
+   -2.667,
+   7.994,
+   0.009
+  ],
+  "size": [
+   16.413,
+   16.108,
+   10.897
+  ],
+  "longest": 16.413,
+  "pivot": true,
+  "spin_axes": {
+   "Disco": {
+    "point": [
+     -0.52,
+     9.76,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Moeda": {
+    "point": [
+     -5.32,
+     14.56,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Orelha": {
+    "point": [
+     -5.08,
+     13.06,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "Volante": {
+    "point": [
+     -9.45,
+     4.7,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8280,
+  "near": 4475,
+  "script": "EsteirasGuarda2.py"
+ },
+ {
   "name": "EsteiraGuarda11",
   "triangles": 8258,
   "limit": 10600,
@@ -101242,220 +102340,220 @@
   "script": "Pedreiro.py"
  },
  {
-  "name": "CasZe",
-  "triangles": 2584,
+  "name": "CasCavaleiro",
+  "triangles": 2589,
   "limit": 2600,
   "parts": [
-   "ArmLBarra_6BA6DC",
-   "ArmRBarra_6BA6DC",
-   "FootRDedo_D9A074",
-   "HandLMao_D9A074",
-   "HandRBorracha_24202E",
-   "HandRLanterna_FFC52E",
-   "HandRLuz_FFF6C2_Neon",
-   "HandRMao_D9A074",
-   "HeadBigode_FAFAFF",
+   "FootLSapato_D0801E",
+   "FootRSapato_D0801E",
+   "ForeLBeira_D0801E",
+   "ForeLBrasao_8A3FFC",
+   "ForeLCano_F7B730",
+   "ForeRCano_F7B730",
+   "HandRCabo_4E1FA3",
+   "HandRMao_D0801E",
+   "HandRMartelo_F7B730",
+   "HeadBeirada_D0801E",
    "HeadBoca_681C2C",
-   "HeadBrava_FAFAFF",
-   "HeadCaneta_2F6BFF",
-   "HeadCordao_FFC53D",
-   "HeadNariz_E3886B",
-   "HeadOlho_FCFAF4",
-   "HeadPala_23264A",
+   "HeadBrava_C65A28",
+   "HeadCabelo_C65A28",
+   "HeadDente_FFFFFF",
+   "HeadElmo_F7B730",
+   "HeadFresta_1C1430",
+   "HeadOlho_A9F6FF",
+   "HeadPena_8A3FFC",
+   "HeadPena_B47BFF",
    "HeadPiscaRisco_221C26",
-   "HeadPisca_D9A074",
-   "HeadPupila_16121A",
-   "HeadQuepe_33447F",
-   "HeadSobra_FAFAFF",
-   "HipChave_C9D2E0",
-   "HipCinto_7A4A2C",
-   "HipFivela_FFC53D",
+   "HeadPisca_EAB892",
+   "HeadPupila_1C1430",
+   "HeadSobra_C65A28",
+   "HipChapa_F7B730",
+   "HipPano_4E1FA3",
    "Pivot",
-   "TorsoBotao_FFF6E6",
-   "TorsoCafe_A9713F",
-   "TorsoGravata_33447F",
-   "TorsoPele_D9A074",
-   "TorsoRadinho_F0463C",
-   "TorsoVista_6BA6DC"
+   "ShinLJoelheira_D0801E",
+   "ShinRJoelheira_D0801E",
+   "TorsoBeirada_D0801E",
+   "TorsoBrasao_8A3FFC",
+   "TorsoCouraca_F7B730"
   ],
   "part_centers": {
-   "ArmLBarra_6BA6DC": [
-    -0.932,
-    2.58,
-    0.0
+   "FootLSapato_D0801E": [
+    -0.39,
+    0.258,
+    -0.293
    ],
-   "ArmRBarra_6BA6DC": [
-    0.932,
-    2.58,
-    0.0
+   "FootRSapato_D0801E": [
+    0.39,
+    0.258,
+    -0.293
    ],
-   "FootRDedo_D9A074": [
-    0.391,
-    0.2,
-    -0.56
+   "ForeLBeira_D0801E": [
+    -1.324,
+    2.218,
+    0.009
    ],
-   "HandLMao_D9A074": [
-    -0.952,
-    1.521,
-    -0.075
-   ],
-   "HandRBorracha_24202E": [
-    1.0,
-    1.65,
-    -0.783
-   ],
-   "HandRLanterna_FFC52E": [
-    1.0,
-    1.65,
-    -0.17
-   ],
-   "HandRLuz_FFF6C2_Neon": [
-    1.009,
-    1.65,
-    -0.883
-   ],
-   "HandRMao_D9A074": [
-    0.995,
-    1.699,
+   "ForeLBrasao_8A3FFC": [
+    -1.502,
+    2.158,
     -0.06
    ],
-   "HeadBigode_FAFAFF": [
+   "ForeLCano_F7B730": [
+    -1.134,
+    2.21,
+    0.027
+   ],
+   "ForeRCano_F7B730": [
+    0.935,
+    2.322,
+    0.009
+   ],
+   "HandRCabo_4E1FA3": [
+    1.0,
+    1.65,
+    -0.345
+   ],
+   "HandRMao_D0801E": [
+    1.012,
+    1.491,
+    -0.506
+   ],
+   "HandRMartelo_F7B730": [
+    1.013,
+    1.642,
+    -1.293
+   ],
+   "HeadBeirada_D0801E": [
     0.0,
-    4.371,
-    -0.066
+    4.605,
+    0.045
    ],
    "HeadBoca_681C2C": [
     0.0,
-    3.65,
-    -0.502
+    3.733,
+    -0.576
    ],
-   "HeadBrava_FAFAFF": [
+   "HeadBrava_C65A28": [
     0.0,
-    4.568,
-    -0.642
+    4.474,
+    -0.718
    ],
-   "HeadCaneta_2F6BFF": [
-    0.913,
-    4.408,
-    -0.058
+   "HeadCabelo_C65A28": [
+    -0.005,
+    4.433,
+    0.114
    ],
-   "HeadCordao_FFC53D": [
-    0.059,
-    5.264,
-    -0.06
+   "HeadDente_FFFFFF": [
+    0.0,
+    3.755,
+    -0.631
    ],
-   "HeadNariz_E3886B": [
-    -0.0,
-    4.202,
-    -0.371
+   "HeadElmo_F7B730": [
+    0.0,
+    4.201,
+    -0.074
    ],
-   "HeadOlho_FCFAF4": [
+   "HeadFresta_1C1430": [
+    0.0,
+    4.164,
+    -0.648
+   ],
+   "HeadOlho_A9F6FF": [
     0.004,
-    4.3,
-    -0.741
+    4.33,
+    -0.746
    ],
-   "HeadPala_23264A": [
-    0.076,
-    5.121,
-    -0.163
+   "HeadPena_8A3FFC": [
+    0.0,
+    5.886,
+    0.588
+   ],
+   "HeadPena_B47BFF": [
+    0.0,
+    5.753,
+    0.459
    ],
    "HeadPiscaRisco_221C26": [
-    0.228,
-    4.273,
-    -0.858
+    0.244,
+    4.304,
+    -0.874
    ],
-   "HeadPisca_D9A074": [
-    0.23,
-    4.3,
-    -0.767
+   "HeadPisca_EAB892": [
+    0.245,
+    4.33,
+    -0.771
    ],
-   "HeadPupila_16121A": [
-    0.002,
-    4.255,
-    -0.836
+   "HeadPupila_1C1430": [
+    0.003,
+    4.295,
+    -0.86
    ],
-   "HeadQuepe_33447F": [
-    -0.009,
-    5.36,
-    0.113
+   "HeadSobra_C65A28": [
+    -0.003,
+    4.567,
+    -0.716
    ],
-   "HeadSobra_FAFAFF": [
+   "HipChapa_F7B730": [
     0.0,
-    4.661,
-    -0.618
+    1.933,
+    -0.011
    ],
-   "HipChave_C9D2E0": [
-    0.874,
-    1.32,
-    -0.343
-   ],
-   "HipCinto_7A4A2C": [
-    0.061,
-    2.011,
-    -0.044
-   ],
-   "HipFivela_FFC53D": [
-    0.403,
-    1.502,
-    -0.435
+   "HipPano_4E1FA3": [
+    0.0,
+    1.892,
+    0.0
    ],
    "Pivot": [
     0.0,
     0.0,
     0.0
    ],
-   "TorsoBotao_FFF6E6": [
-    -0.254,
-    3.149,
-    -0.653
+   "ShinLJoelheira_D0801E": [
+    -0.385,
+    0.875,
+    -0.043
    ],
-   "TorsoCafe_A9713F": [
-    0.207,
-    2.49,
-    -0.725
+   "ShinRJoelheira_D0801E": [
+    0.385,
+    0.875,
+    -0.043
    ],
-   "TorsoGravata_33447F": [
-    -0.055,
-    3.029,
-    -0.606
-   ],
-   "TorsoPele_D9A074": [
+   "TorsoBeirada_D0801E": [
     0.0,
-    2.204,
-    -0.544
+    2.792,
+    -0.088
    ],
-   "TorsoRadinho_F0463C": [
-    -0.339,
-    3.125,
-    -0.504
+   "TorsoBrasao_8A3FFC": [
+    0.0,
+    2.675,
+    -0.083
    ],
-   "TorsoVista_6BA6DC": [
-    0.001,
-    2.791,
-    -0.566
+   "TorsoCouraca_F7B730": [
+    0.0,
+    2.885,
+    -0.133
    ]
   },
   "min": [
-   -1.238,
+   -1.73,
    -0.05,
-   -1.122
+   -1.718
   ],
   "max": [
-   1.426,
-   5.923,
-   1.156
+   1.516,
+   6.572,
+   1.219
   ],
   "center": [
-   0.094,
-   2.936,
-   0.017
+   -0.107,
+   3.261,
+   -0.249
   ],
   "size": [
-   2.664,
-   5.973,
-   2.278
+   3.246,
+   6.622,
+   2.937
   ],
-  "longest": 5.973,
+  "longest": 6.622,
   "pivot": true,
   "attach": {
    "part": "R15",
@@ -101470,7 +102568,7 @@
     1.0
    ]
   },
-  "drawn": 2584,
+  "drawn": 2589,
   "script": "SegurancasCasa.py"
  },
  {
@@ -102170,220 +103268,220 @@
   "script": "SegurancasCasa.py"
  },
  {
-  "name": "CasCavaleiro",
-  "triangles": 2589,
+  "name": "CasZe",
+  "triangles": 2584,
   "limit": 2600,
   "parts": [
-   "FootLSapato_D0801E",
-   "FootRSapato_D0801E",
-   "ForeLBeira_D0801E",
-   "ForeLBrasao_8A3FFC",
-   "ForeLCano_F7B730",
-   "ForeRCano_F7B730",
-   "HandRCabo_4E1FA3",
-   "HandRMao_D0801E",
-   "HandRMartelo_F7B730",
-   "HeadBeirada_D0801E",
+   "ArmLBarra_6BA6DC",
+   "ArmRBarra_6BA6DC",
+   "FootRDedo_D9A074",
+   "HandLMao_D9A074",
+   "HandRBorracha_24202E",
+   "HandRLanterna_FFC52E",
+   "HandRLuz_FFF6C2_Neon",
+   "HandRMao_D9A074",
+   "HeadBigode_FAFAFF",
    "HeadBoca_681C2C",
-   "HeadBrava_C65A28",
-   "HeadCabelo_C65A28",
-   "HeadDente_FFFFFF",
-   "HeadElmo_F7B730",
-   "HeadFresta_1C1430",
-   "HeadOlho_A9F6FF",
-   "HeadPena_8A3FFC",
-   "HeadPena_B47BFF",
+   "HeadBrava_FAFAFF",
+   "HeadCaneta_2F6BFF",
+   "HeadCordao_FFC53D",
+   "HeadNariz_E3886B",
+   "HeadOlho_FCFAF4",
+   "HeadPala_23264A",
    "HeadPiscaRisco_221C26",
-   "HeadPisca_EAB892",
-   "HeadPupila_1C1430",
-   "HeadSobra_C65A28",
-   "HipChapa_F7B730",
-   "HipPano_4E1FA3",
+   "HeadPisca_D9A074",
+   "HeadPupila_16121A",
+   "HeadQuepe_33447F",
+   "HeadSobra_FAFAFF",
+   "HipChave_C9D2E0",
+   "HipCinto_7A4A2C",
+   "HipFivela_FFC53D",
    "Pivot",
-   "ShinLJoelheira_D0801E",
-   "ShinRJoelheira_D0801E",
-   "TorsoBeirada_D0801E",
-   "TorsoBrasao_8A3FFC",
-   "TorsoCouraca_F7B730"
+   "TorsoBotao_FFF6E6",
+   "TorsoCafe_A9713F",
+   "TorsoGravata_33447F",
+   "TorsoPele_D9A074",
+   "TorsoRadinho_F0463C",
+   "TorsoVista_6BA6DC"
   ],
   "part_centers": {
-   "FootLSapato_D0801E": [
-    -0.39,
-    0.258,
-    -0.293
+   "ArmLBarra_6BA6DC": [
+    -0.932,
+    2.58,
+    0.0
    ],
-   "FootRSapato_D0801E": [
-    0.39,
-    0.258,
-    -0.293
+   "ArmRBarra_6BA6DC": [
+    0.932,
+    2.58,
+    0.0
    ],
-   "ForeLBeira_D0801E": [
-    -1.324,
-    2.218,
-    0.009
+   "FootRDedo_D9A074": [
+    0.391,
+    0.2,
+    -0.56
    ],
-   "ForeLBrasao_8A3FFC": [
-    -1.502,
-    2.158,
-    -0.06
+   "HandLMao_D9A074": [
+    -0.952,
+    1.521,
+    -0.075
    ],
-   "ForeLCano_F7B730": [
-    -1.134,
-    2.21,
-    0.027
-   ],
-   "ForeRCano_F7B730": [
-    0.935,
-    2.322,
-    0.009
-   ],
-   "HandRCabo_4E1FA3": [
+   "HandRBorracha_24202E": [
     1.0,
     1.65,
-    -0.345
+    -0.783
    ],
-   "HandRMao_D0801E": [
-    1.012,
-    1.491,
-    -0.506
+   "HandRLanterna_FFC52E": [
+    1.0,
+    1.65,
+    -0.17
    ],
-   "HandRMartelo_F7B730": [
-    1.013,
-    1.642,
-    -1.293
+   "HandRLuz_FFF6C2_Neon": [
+    1.009,
+    1.65,
+    -0.883
    ],
-   "HeadBeirada_D0801E": [
+   "HandRMao_D9A074": [
+    0.995,
+    1.699,
+    -0.06
+   ],
+   "HeadBigode_FAFAFF": [
     0.0,
-    4.605,
-    0.045
+    4.371,
+    -0.066
    ],
    "HeadBoca_681C2C": [
     0.0,
-    3.733,
-    -0.576
+    3.65,
+    -0.502
    ],
-   "HeadBrava_C65A28": [
+   "HeadBrava_FAFAFF": [
     0.0,
-    4.474,
-    -0.718
+    4.568,
+    -0.642
    ],
-   "HeadCabelo_C65A28": [
-    -0.005,
-    4.433,
-    0.114
+   "HeadCaneta_2F6BFF": [
+    0.913,
+    4.408,
+    -0.058
    ],
-   "HeadDente_FFFFFF": [
-    0.0,
-    3.755,
-    -0.631
+   "HeadCordao_FFC53D": [
+    0.059,
+    5.264,
+    -0.06
    ],
-   "HeadElmo_F7B730": [
-    0.0,
-    4.201,
-    -0.074
+   "HeadNariz_E3886B": [
+    -0.0,
+    4.202,
+    -0.371
    ],
-   "HeadFresta_1C1430": [
-    0.0,
-    4.164,
-    -0.648
-   ],
-   "HeadOlho_A9F6FF": [
+   "HeadOlho_FCFAF4": [
     0.004,
-    4.33,
-    -0.746
+    4.3,
+    -0.741
    ],
-   "HeadPena_8A3FFC": [
-    0.0,
-    5.886,
-    0.588
-   ],
-   "HeadPena_B47BFF": [
-    0.0,
-    5.753,
-    0.459
+   "HeadPala_23264A": [
+    0.076,
+    5.121,
+    -0.163
    ],
    "HeadPiscaRisco_221C26": [
-    0.244,
-    4.304,
-    -0.874
+    0.228,
+    4.273,
+    -0.858
    ],
-   "HeadPisca_EAB892": [
-    0.245,
-    4.33,
-    -0.771
+   "HeadPisca_D9A074": [
+    0.23,
+    4.3,
+    -0.767
    ],
-   "HeadPupila_1C1430": [
-    0.003,
-    4.295,
-    -0.86
+   "HeadPupila_16121A": [
+    0.002,
+    4.255,
+    -0.836
    ],
-   "HeadSobra_C65A28": [
-    -0.003,
-    4.567,
-    -0.716
+   "HeadQuepe_33447F": [
+    -0.009,
+    5.36,
+    0.113
    ],
-   "HipChapa_F7B730": [
+   "HeadSobra_FAFAFF": [
     0.0,
-    1.933,
-    -0.011
+    4.661,
+    -0.618
    ],
-   "HipPano_4E1FA3": [
-    0.0,
-    1.892,
-    0.0
+   "HipChave_C9D2E0": [
+    0.874,
+    1.32,
+    -0.343
+   ],
+   "HipCinto_7A4A2C": [
+    0.061,
+    2.011,
+    -0.044
+   ],
+   "HipFivela_FFC53D": [
+    0.403,
+    1.502,
+    -0.435
    ],
    "Pivot": [
     0.0,
     0.0,
     0.0
    ],
-   "ShinLJoelheira_D0801E": [
-    -0.385,
-    0.875,
-    -0.043
+   "TorsoBotao_FFF6E6": [
+    -0.254,
+    3.149,
+    -0.653
    ],
-   "ShinRJoelheira_D0801E": [
-    0.385,
-    0.875,
-    -0.043
+   "TorsoCafe_A9713F": [
+    0.207,
+    2.49,
+    -0.725
    ],
-   "TorsoBeirada_D0801E": [
+   "TorsoGravata_33447F": [
+    -0.055,
+    3.029,
+    -0.606
+   ],
+   "TorsoPele_D9A074": [
     0.0,
-    2.792,
-    -0.088
+    2.204,
+    -0.544
    ],
-   "TorsoBrasao_8A3FFC": [
-    0.0,
-    2.675,
-    -0.083
+   "TorsoRadinho_F0463C": [
+    -0.339,
+    3.125,
+    -0.504
    ],
-   "TorsoCouraca_F7B730": [
-    0.0,
-    2.885,
-    -0.133
+   "TorsoVista_6BA6DC": [
+    0.001,
+    2.791,
+    -0.566
    ]
   },
   "min": [
-   -1.73,
+   -1.238,
    -0.05,
-   -1.718
+   -1.122
   ],
   "max": [
-   1.516,
-   6.572,
-   1.219
+   1.426,
+   5.923,
+   1.156
   ],
   "center": [
-   -0.107,
-   3.261,
-   -0.249
+   0.094,
+   2.936,
+   0.017
   ],
   "size": [
-   3.246,
-   6.622,
-   2.937
+   2.664,
+   5.973,
+   2.278
   ],
-  "longest": 6.622,
+  "longest": 5.973,
   "pivot": true,
   "attach": {
    "part": "R15",
@@ -102398,7 +103496,7 @@
     1.0
    ]
   },
-  "drawn": 2589,
+  "drawn": 2584,
   "script": "SegurancasCasa.py"
  },
  {
