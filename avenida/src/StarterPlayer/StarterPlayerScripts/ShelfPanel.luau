@@ -374,7 +374,7 @@ local function show(snapshot: any, first: string?)
 			text(go, "Call", words, { AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, if narrow then 0.32 else 0.34), Size = UDim2.new(1, -20, 0, if narrow then 28 else 33), ZIndex = 5 })
 			text(go, "Where", Locale.T("SHOP_" .. call.ShopId), { AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, if narrow then 0.74 else 0.72), Size = UDim2.new(1, -20, 0, if narrow then 22 else 25), Font = UI.NumberFont, ZIndex = 5 })
 			if #waiting > 0 then
-				local _, mark = Toy.Badge(go)
+				local _, mark = Toy.Badge(go, nil, if #waiting > 9 then 38 else nil) -- dois algarismos pedem uma bola maior
 				mark(#waiting)
 			end
 		end
@@ -405,7 +405,9 @@ local function show(snapshot: any, first: string?)
 			UI.create("Frame", { Name = "Dark", Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = shot }, {
 				UI.corner(9), UI.create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.95), NumberSequenceKeypoint.new(1, 0.15) }) }),
 			})
-			text(tile, "ShopName", UI.upper(Locale.T("SHOP_" .. page.ShopId)), { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -17), Size = UDim2.new(1, -18, 0, 26) })
+			local shop = UI.upper(Locale.T("SHOP_" .. page.ShopId))
+			local tall = if string.find(shop, " ", 1, true) then 50 else 26 -- o nome comprido ("ICE CREAM SHOP") sobe para duas linhas
+			text(tile, "ShopName", shop, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -17), Size = UDim2.new(1, -18, 0, tall), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom })
 			if waits then
 				Toy.Sign(tile, Locale.T("ALBUM_TAKE"), C.Buy, UDim2.new(0.5, 0, 0, 34), A.Tag + 6, tw - 10, 5)
 				local _, mark = Toy.Badge(tile, UDim2.new(1, -6, 0, 6), 32)

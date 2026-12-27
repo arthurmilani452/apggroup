@@ -428,7 +428,7 @@ return {
 		SHELF_TAB_5 = "NOBRE",
 		SHELF_GOAL = "Fechou a prateleira, levou: {prize} e {what}",
 		SHELF_GOT = "Prateleira fechada! Olha {what} na estante",
-		SHELF_ALL = "Fechou TUDO! O Caramelo de ouro subiu na estante",
+		SHELF_ALL = "Fechou TUDO! O Caramelo de ouro é seu",
 		SHELF_DECO_1 = "a pipa",
 		SHELF_DECO_2 = "o guarda-sol",
 		SHELF_DECO_3 = "o cacto de óculos",
@@ -1977,7 +1977,7 @@ return {
 		SHELF_TAB_5 = "UPTOWN",
 		SHELF_GOAL = "Fill it up and get {prize} plus {what}",
 		SHELF_GOT = "Shelf full! Go check out {what} on it",
-		SHELF_ALL = "ALL of it! Golden Caramelo is on top of the shelf",
+		SHELF_ALL = "ALL of it! The golden Caramelo is yours",
 		SHELF_DECO_1 = "the kite",
 		SHELF_DECO_2 = "the beach umbrella",
 		SHELF_DECO_3 = "the cool cactus",
@@ -1997,7 +1997,7 @@ return {
 		ALBUM_TITLE = "STICKER ALBUM",
 		ALBUM_PAGES = "{n} OF {all} PAGES",
 		ALBUM_ALL = "ALBUM COMPLETE!",
-		ALBUM_BONUS = "on every item", -- under the "+2%"
+		ALBUM_BONUS = "every item", -- under the "+2%"
 		ALBUM_UPTO = "UP TO +{n}%",
 		ALBUM_LEFT = "{n} TO GO",
 		ALBUM_LEFT_1 = "JUST 1 TO GO!",
