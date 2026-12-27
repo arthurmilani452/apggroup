@@ -72616,7 +72616,8 @@ end
 local function computePathAsync(guard: Guard, goal: Vector3)
 	guard.pathBusy = true
 	task.spawn(function()
-		local ok, waypoints = pcall(Route.Find, guard.root.Position, goal, guard.model:GetAttribute("Chasing") == true, clearLine)
+		local home = goal == guard.post -- (um ponto do passeio pode cair dentro de um móvel: não vale procurar tanto)
+		local ok, waypoints = pcall(Route.Find, guard.root.Position, goal, guard.model:GetAttribute("Chasing") == true, if home then clearLine else nil)
 		guard.pathBusy = false
 		if ok and guard.model.Parent and (guard.back or not guard.knocked) then -- (nocauteado que já levantou volta a pé)
 			guard.waypoints = waypoints
@@ -78635,7 +78636,10 @@ function Models.Init()
 	local names = {}
 	local asleep = PlazaMonthRules.Asleep(Config.PlazaMonth, Config.Natal, Costume.Pieces, os.time())
 	for name in Config.Models do
-		if not asleep[name] and not ModelNames.Redone(Config.Models, name) then
+		if ModelNames.Redone(Config.Models, name) then
+			continue -- o de antes: ninguém o usa
+		end
+		if not asleep[name] then
 			table.insert(names, name)
 		end
 	end
@@ -84153,6 +84157,7 @@ local function aiStep()
 				Route.Mark(o.trail, o.root.Position)
 			else
 				table.clear(o.trail)
+				o.trail[1] = o.root.Position -- (de onde ele sai da rua, se sair)
 				o.snags = 0
 			end
 			local ok, err = pcall(stepOfficer, o, now, ctx)
@@ -88524,7 +88529,7 @@ return Robo
           <string name="Name">Route</string>
           <string name="Source"><![CDATA[--[[
 	Route: o caminho a pé de um boneco do servidor (Police, Guards).
-	  Route.Find(from, to, leap, clear, back?): { PathWaypoint }?   pelo PathfindingService (cede enquanto o Roblox calcula); nil = não há; o primeiro ponto é de onde ele parte
+	  Route.Find(from, to, leap, clear?, back?): { PathWaypoint }?  pelo PathfindingService (cede enquanto o Roblox calcula); nil = não há; o primeiro ponto é de onde ele parte
 	  Route.Next(way, index, at, clear): number                     o ponto do caminho a seguir agora (além do último = chegou)
 	  Route.Fits(clear, a, b): boolean                              um corpo vai reto de a até b?
 	  Route.Mark(trail, at)                                         guarda por onde ele entrou num lugar (a cada passo); as voltas que deu lá dentro não ficam
@@ -88532,7 +88537,8 @@ return Robo
 	- leap = está atrás de alguém: pode pular por cima dos móveis, como o ladrão pulou. Quem só volta para o lugar dele dá a volta. Não havendo volta (numa
 	  passagem estreita, atrás de um balcão, um corpo cabe e o PathfindingService acha que não), vai por onde veio (back); sem ele, aí pula.
 	- clear(a, b) = nada na linha de a até b (com a folga de 1,5 stud no fim que o clearLine dos dois tem).
-	- Encostado num canto, o Roblox não acha de onde partir. Então tenta de um passo para dentro, em volta dele (não dando, de dois), e esse passo vira o começo.
+	- Encostado num canto, o Roblox não acha de onde partir. Quem precisa chegar (dá o clear) tenta então de um passo para dentro, em volta dele (não dando, de
+	  dois), e esse passo vira o começo. São muitas contas: quem passeia, ou está atrás de alguém que subiu num telhado, não faz isso a cada vez.
 ]]
 
 local PathfindingService = game:GetService("PathfindingService")
@@ -88575,13 +88581,13 @@ function Route.Fits(clear: Clear, a: Vector3, b: Vector3): boolean
 end
 
 -- de um passo para dentro, em volta dele
-local function aside(from: Vector3, to: Vector3, leap: boolean, clear: Clear): Way?
+local function aside(from: Vector3, to: Vector3, clear: Clear): Way?
 	for _, step in ASIDE do
 		for k = 1, WAYS do
 			local angle = k * math.pi * 2 / WAYS
 			local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
 			if Route.Fits(clear, from, from + dir * (step + SLACK)) then
-				local way = ask(from + dir * step, to, leap)
+				local way = ask(from + dir * step, to, false)
 				if way then
 					table.insert(way, 1, way[1]) -- (quem segue o caminho começa pelo segundo ponto: aqui, o próprio passo)
 					return way
@@ -88592,11 +88598,11 @@ local function aside(from: Vector3, to: Vector3, leap: boolean, clear: Clear): W
 	return nil
 end
 
-function Route.Find(from: Vector3, to: Vector3, leap: boolean, clear: Clear, back: Way?): Way?
+function Route.Find(from: Vector3, to: Vector3, leap: boolean, clear: Clear?, back: Way?): Way?
 	if leap then
-		return ask(from, to, true) or aside(from, to, true, clear)
+		return ask(from, to, true)
 	end
-	return ask(from, to, false) or back or aside(from, to, false, clear) or ask(from, to, true)
+	return ask(from, to, false) or back or (if clear then aside(from, to, clear) else nil) or ask(from, to, true)
 end
 
 function Route.Next(way: Way, index: number, at: Vector3, clear: Clear): number
@@ -88669,7 +88675,8 @@ return Route
 	  ShopDoors.IsOpen(shopId): boolean
 	  ShopDoors.PushFor(shopId, from?): number     segurança empurrando: abre se estiver fechada; devolve a espera (ou 0)
 	  ShopDoors.Blocks(shopId, from, to): boolean  porta fechada entre `from` (ao alcance dela) e `to`?
-	  ShopDoors.Way(from, to): Vector3             aonde andar agora para chegar a `to`: atravessando uma porta, o meio do vão
+	  ShopDoors.Way(from, to): Vector3             aonde andar agora para chegar a `to`: atravessando uma porta, o meio do vão. Só quando `to` é dentro
+	                                               da loja dela, ou na rua para quem está lá dentro (e não atrás do prédio)
 	  ShopDoors.Step(now, people?)                 um passo do laço (fecha sozinha, tutorial); people: { position,
 	                                               tutorial? } (sem ela, os jogadores de verdade)
 ]]
@@ -88707,6 +88714,8 @@ type Door = {
 	out: Vector3, -- para fora da loja (para a pista), no chão
 	across: Vector3, -- ao longo da porta
 	half: number, -- meia largura do vão
+	wide: number, -- a loja, vista da porta: até onde vai para os lados
+	deep: number, -- e para dentro
 	reach: number, -- alcance (o do DoorPrompt)
 	prompt: ProximityPrompt?,
 	leaves: { Leaf },
@@ -88850,6 +88859,21 @@ function ShopDoors.Blocks(shopId: string, from: Vector3, to: Vector3): boolean
 	return ((from - c):Dot(door.out) > 0) ~= ((to - c):Dot(door.out) > 0)
 end
 
+-- a loja medida da porta: a pasta Rooms, de parede a parede (sem ela, não tem fim)
+local function measure(shop: Model, door: Door)
+	local rooms = shop:FindFirstChild("Rooms")
+	for _, p in if rooms then rooms:GetChildren() else {} do
+		if p:IsA("BasePart") then
+			local d, h = flat(p.Position - door.center.Position), p.Size / 2
+			door.wide = math.max(door.wide, math.abs(d:Dot(door.across)) + math.abs(door.across.X) * h.X + math.abs(door.across.Z) * h.Z)
+			door.deep = math.max(door.deep, -d:Dot(door.out) + math.abs(door.out.X) * h.X + math.abs(door.out.Z) * h.Z)
+		end
+	end
+	if door.deep == 0 then
+		door.wide, door.deep = math.huge, math.huge
+	end
+end
+
 function ShopDoors.Way(from: Vector3, to: Vector3): Vector3
 	for _, door in doors do
 		local c = door.center.Position
@@ -88857,6 +88881,9 @@ function ShopDoors.Way(from: Vector3, to: Vector3): Vector3
 			continue -- noutro andar (o telhado, o esgoto)
 		end
 		local goal = flat(to - c):Dot(door.out)
+		if goal < 0 and (-goal > door.deep or math.abs(flat(to - c):Dot(door.across)) > door.wide) then
+			continue -- vai para trás do prédio, e não para dentro dele: a porta não leva lá
+		end
 		local side = math.sign(goal) -- o lado para onde ele vai
 		local passed = flat(from - c):Dot(door.out) * side -- quanto já passou da linha da porta (negativo: ainda não chegou)
 		local along = flat(from - c):Dot(door.across)
@@ -88941,6 +88968,8 @@ local function setup(shop: Model)
 		out = out,
 		across = Vector3.new(-out.Z, 0, out.X),
 		half = 0,
+		wide = 0,
+		deep = 0,
 		reach = if prompt and prompt:IsA("ProximityPrompt") then prompt.MaxActivationDistance else 8,
 		prompt = if prompt and prompt:IsA("ProximityPrompt") then prompt else nil,
 		leaves = {},
@@ -88950,6 +88979,7 @@ local function setup(shop: Model)
 		openedAt = 0,
 		nearAt = 0,
 	}
+	measure(shop, door)
 	for _, name in LEAVES do
 		local leafModel = model:FindFirstChild(name)
 		local hinge = leafModel and leafModel:FindFirstChild("Hinge")
