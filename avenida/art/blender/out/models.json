@@ -28689,7 +28689,7 @@
  },
  {
   "name": "EsteiraGuarda6",
-  "triangles": 7899,
+  "triangles": 7927,
   "limit": 10600,
   "parts": [
    "Arco_1C6AEE",
@@ -28741,13 +28741,13 @@
     0.0
    ],
    "Braco_EE262E": [
-    -2.923,
+    -1.742,
     7.865,
     0.0
    ],
    "Cabeca_C8142A": [
-    -5.452,
-    15.097,
+    -7.442,
+    8.502,
     0.0
    ],
    "Cabeca_FFF8F0": [
@@ -28911,7 +28911,7 @@
     ]
    }
   },
-  "drawn": 8277,
+  "drawn": 8297,
   "near": 4691,
   "script": "EsteirasGuarda2.py"
  },
@@ -28929,7 +28929,7 @@
    "Corpo_5C101E",
    "Fundo_201920",
    "Lona_1C181E",
-   "Olho_FF6828_Neon",
+   "Olho_F0700A_Neon",
    "Orelha_42313A",
    "Orelha_EEBEA4",
    "Palpebra_42313A",
@@ -28989,7 +28989,7 @@
     0.4,
     0.0
    ],
-   "Olho_FF6828_Neon": [
+   "Olho_F0700A_Neon": [
     -3.022,
     10.987,
     0.0
@@ -29121,7 +29121,7 @@
  },
  {
   "name": "EsteiraGuarda8",
-  "triangles": 7699,
+  "triangles": 7700,
   "limit": 10600,
   "parts": [
    "Arco_5C7092_Metal",
@@ -29332,7 +29332,7 @@
    }
   },
   "drawn": 8284,
-  "near": 4488,
+  "near": 4489,
   "script": "EsteirasGuarda2.py"
  },
  {
@@ -29341,7 +29341,7 @@
   "limit": 10600,
   "parts": [
    "Arco_80204C",
-   "Braco_F28E72_Metal",
+   "Braco_FFA09A_Metal",
    "Casco_C83E58",
    "Disco_3A122C",
    "Disco_FFC438_Metal",
@@ -29350,14 +29350,14 @@
    "Lona_2C1224",
    "Moeda_C83E58",
    "Moeda_FFC438_Metal",
-   "Olho_FFE260_Neon",
+   "Olho_EEB01E_Neon",
    "Orelha_C83E58",
-   "Orelha_F28E72_Metal",
-   "Palpebra_F28E72_Metal",
+   "Orelha_FFA09A_Metal",
+   "Palpebra_FFA09A_Metal",
    "Perto_3A122C",
    "Perto_80204C",
    "Perto_C83E58",
-   "Perto_F28E72_Metal",
+   "Perto_FFA09A_Metal",
    "Perto_FFC438_Metal",
    "Perto_FFD8C2",
    "Perto_FFD8C2_Metal",
@@ -29372,7 +29372,7 @@
     4.125,
     0.0
    ],
-   "Braco_F28E72_Metal": [
+   "Braco_FFA09A_Metal": [
     -3.261,
     6.937,
     0.0
@@ -29417,7 +29417,7 @@
     14.56,
     0.0
    ],
-   "Olho_FFE260_Neon": [
+   "Olho_EEB01E_Neon": [
     -3.094,
     11.798,
     0.0
@@ -29427,12 +29427,12 @@
     13.311,
     0.0
    ],
-   "Orelha_F28E72_Metal": [
+   "Orelha_FFA09A_Metal": [
     -4.308,
     13.188,
     0.0
    ],
-   "Palpebra_F28E72_Metal": [
+   "Palpebra_FFA09A_Metal": [
     -2.976,
     11.82,
     0.0
@@ -29452,7 +29452,7 @@
     5.379,
     0.0
    ],
-   "Perto_F28E72_Metal": [
+   "Perto_FFA09A_Metal": [
     -9.893,
     1.394,
     0.047
@@ -29571,7 +29571,7 @@
  },
  {
   "name": "EsteiraGuarda10",
-  "triangles": 6948,
+  "triangles": 7353,
   "limit": 10600,
   "parts": [
    "Arco_382076",
@@ -29583,8 +29583,8 @@
    "Chapeu_FFFAF6",
    "Fundo_24143C",
    "Lona_1E1230",
-   "Lua_FAE2A8",
-   "Lua_FFF3CC",
+   "Lua_BEA8F0",
+   "Lua_E8DAFF",
    "Olho_CC80FF_Neon",
    "Onda_7C4CE6",
    "Palpebra_FF80B4",
@@ -29645,12 +29645,12 @@
     0.4,
     0.0
    ],
-   "Lua_FAE2A8": [
+   "Lua_BEA8F0": [
     -9.936,
     13.368,
     0.148
    ],
-   "Lua_FFF3CC": [
+   "Lua_E8DAFF": [
     -9.9,
     12.3,
     0.0
@@ -29671,8 +29671,8 @@
     0.0
    ],
    "Perto_24143C": [
-    -4.09,
-    8.057,
+    -7.011,
+    8.795,
     0.0
    ],
    "Perto_382076": [
@@ -29691,8 +29691,8 @@
     0.0
    ],
    "Perto_FF80B4": [
-    -2.659,
-    1.156,
+    -3.028,
+    7.602,
     0.0
    ],
    "Perto_FFC846": [
@@ -29706,9 +29706,9 @@
     0.0
    ],
    "Perto_FFD4E2": [
-    -9.202,
-    0.965,
-    4.0
+    -9.732,
+    6.65,
+    1.184
    ],
    "Perto_FFFAF6": [
     -4.133,
@@ -29781,8 +29781,8 @@
     ]
    }
   },
-  "drawn": 7614,
-  "near": 3786,
+  "drawn": 8042,
+  "near": 4191,
   "script": "EsteirasGuarda2.py"
  },
  {
