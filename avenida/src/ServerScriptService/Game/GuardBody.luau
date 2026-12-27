@@ -955,6 +955,7 @@ local function crafted(name: string, kind: string): Model?
 	model.PrimaryPart = root
 	model:SetAttribute("Body", person.Id)
 	model:SetAttribute("Outfit", k)
+	CraftedBody.Count(model)
 	return model
 end
 

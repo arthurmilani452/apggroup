@@ -25,7 +25,7 @@ return function(t)
 	local L = Config.GuardLook.Life
 
 	local function World(spec: any?): any
-		local w: any = { now = 500, later = {}, warns = {}, faces = {}, eyes = {}, sounds = {}, eye = Vector3.new(0, 10, 0), space = Instance.new("Folder") }
+		local w: any = { now = 500, later = {}, asleep = {}, warns = {}, faces = {}, eyes = {}, sounds = {}, eye = Vector3.new(0, 10, 0), space = Instance.new("Folder") }
 		function Node:IsDescendantOf(other: any): boolean
 			local up = self.Parent
 			while up do
@@ -112,7 +112,13 @@ return function(t)
 			os = { clock = function() return w.now end },
 			math = setmetatable({ random = function() return 0.5 end }, { __index = math }),
 			task = {
-				spawn = function(f) f() end, wait = function() end,
+				spawn = function(f, ...) f(...) end,
+				wait = function() -- quem espera volta no fim do quadro; fora dos testes de quem chega em pedaços, ninguém espera
+					if w.slow then
+						table.insert(w.asleep, coroutine.running())
+						coroutine.yield()
+					end
+				end,
 				delay = function(seconds, fn) table.insert(w.later, { w.now + seconds, fn }) end,
 			},
 			typeof = function(v) return if type(v) == "table" and rawget(v, "kids") then "Instance" else type(v) end,
@@ -132,8 +138,8 @@ return function(t)
 			return self:FindFirstChild(name)
 		end
 
-		-- um boneco: raiz, cabeça, as duas juntas que os clipes mexem e a cara
-		function w.new(folder: string, body: string?, x: number?): any
+		-- um boneco: raiz, cabeça, as duas juntas que os clipes mexem e a cara. O que estiver em `late` só chega quando chamarem a segunda função
+		function w.new(folder: string, body: string?, x: number?, late: { string }?, marks: { [string]: any }?): (any, () -> ())
 			local m = Instance.new("Model")
 			local function part(name: string, parent: any): any
 				local p = Instance.new("Part")
@@ -156,9 +162,27 @@ return function(t)
 			weld.C0, weld.Parent = CFrame.new(0, 1, 0), part("HeadGorro", wear)
 			m:SetAttribute("Body", body)
 			m:SetAttribute("Health", 100)
+			m:SetAttribute("Whole", #m:GetDescendants())
+			for key, value in marks or {} do
+				m:SetAttribute(key, value)
+			end
+			m.DescendantAdded = signal()
+			local rest = {}
+			for _, name in late or {} do
+				local piece = m:FindFirstChild(name)
+				piece.Parent = nil
+				table.insert(rest, piece)
+			end
 			m.Parent = w.space:FindFirstChild(folder)
-			w.space:FindFirstChild(folder).ChildAdded:Fire(m)
-			return m
+			coroutine.wrap(function()
+				w.space:FindFirstChild(folder).ChildAdded:Fire(m)
+			end)()
+			return m, function()
+				for _, piece in rest do
+					piece.Parent = m
+					m.DescendantAdded:Fire(piece)
+				end
+			end
 		end
 		w.speed = {} :: { [any]: number }
 		function w.run(seconds: number)
@@ -176,6 +200,12 @@ return function(t)
 				end
 				before:Fire()
 				frames:Fire(dt)
+				local awake = w.asleep
+				w.asleep = {}
+				for _, thread in awake do
+					local ok, err = coroutine.resume(thread)
+					t.check(ok, tostring(err))
+				end
 			end
 		end
 		-- quem manda na junta: o tipo do clipe (o ângulo é o número dele)
@@ -495,5 +525,80 @@ return function(t)
 		t.check(far >= 28 and far <= 32, ("a 70 studs, um sim, outro não (%d)"):format(far))
 		t.check(farther >= 13 and farther <= 17, ("a 110, um em cada quatro (%d)"):format(farther))
 		t.check(draws(70, true) >= 58, "com uma animação do Roblox por baixo, todos")
+	end
+
+	---------------------------------------------------------------- o boneco novo chega na tela em pedaços: só entra na conta inteiro
+	do
+		local v = World()
+		v.slow = true
+		local late, rest = v.new("Police", "Um", 0, { "HumanoidRootPart", "Neck", "Wear" })
+		v.run(3 / 60)
+		t.check(v.Life.Lives[late] == nil, "pela metade, ainda não")
+		rest()
+		v.speed[late] = 24
+		v.run(1)
+		t.eq(v.says(late, "Neck"), "Run", "chegou o resto: corre com as pernas dele, em vez de deslizar duro até ser apagado")
+		-- o reforço nasce parado em frente à porta: pela metade, escondido; inteiro, já aparece lá dentro
+		local spare, more = v.new("Guards", "Dois", 18, { "Head", "Root" }, { Arrive = true })
+		v.run(3 / 60)
+		t.check(v.Life.Lives[spare] == nil and spare.HumanoidRootPart.LocalTransparencyModifier == 1, "o reforço pela metade: escondido")
+		more()
+		t.eq(spare.Head.LocalTransparencyModifier, 1, "e a peça que chega depois também")
+		v.run(1 / 60)
+		t.eq(spare.Head.LocalTransparencyModifier, 0, "inteiro: aparece")
+		t.check(off(spare) > X.Deep * 0.7, ("e já lá dentro (%.2f)"):format(off(spare)))
+		-- a peça que nunca chega não o deixa de fora para sempre
+		local torn = v.new("Police", "Um", 40, { "Head" })
+		v.run(Config.BodyAnim.Arrive - 0.2)
+		t.check(v.Life.Lives[torn] == nil)
+		v.run(0.4)
+		t.eq(v.says(torn, "Neck"), "Idle", "passou o prazo: vai com o que tem")
+		t.eq(#v.warns, 0, table.concat(v.warns, "\n"))
+	end
+
+	---------------------------------------------------------------- caiu ou se levantou longe da câmera: de perto ele está como o servidor diz
+	do
+		local far, near = Vector3.new(0, 10, Config.BodyAnim.Far + 60), Vector3.new(0, 10, 0)
+		local function knock(v: any, m: any, told: boolean)
+			m:SetAttribute("Health", 0)
+			m:SetAttribute("Knocked", true)
+			if told then
+				v.Anim.Play(m, "Dizzy", { seconds = 20 })
+			end
+		end
+		local function heal(m: any)
+			m:SetAttribute("Knocked", false)
+			m:SetAttribute("Health", 100)
+		end
+		-- caiu de perto, a câmera foi embora e ele se levantou: na volta já está de pé, em vez de se levantar do chão outra vez
+		local v = World()
+		local m = v.new("Police", "Um")
+		v.run(0.5)
+		knock(v, m, true)
+		v.run(1.5)
+		t.eq(v.says(m, "Neck"), "Fall")
+		v.eye = far
+		v.run(1)
+		heal(m)
+		v.run(3)
+		v.eye = near
+		v.run(0.3)
+		t.eq(v.says(m, "Neck"), "Idle", "a câmera voltou: de pé")
+		-- caiu e se levantou longe; depois cai de perto e o aviso da queda se perde: a tela o senta do mesmo jeito
+		v = World()
+		m = v.new("Police", "Um")
+		v.run(0.5)
+		v.eye = far
+		v.run(0.5)
+		knock(v, m, true)
+		v.run(3)
+		heal(m)
+		v.run(1)
+		v.eye = near
+		v.run(1)
+		knock(v, m, false)
+		v.run(1)
+		t.eq(v.says(m, "Neck"), "Fall", "sem o aviso, senta")
+		t.eq(#v.warns, 0, table.concat(v.warns, "\n"))
 	end
 end

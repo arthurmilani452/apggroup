@@ -2559,7 +2559,7 @@ Config.StaffDoor = {
 
 -- Os atendentes dos balcões (StarterPlayerScripts/Clerks; as contas no Shared/CounterRules): um por loja, com a cara e a mania dele (as fichas são o Config.ClerkLook,
 -- das lojinhas, e o Config.VendorLook, das lojas grandes). Só a tela de quem está perto os desenha; nos gráficos leves, nunca. Nada do roubo muda por causa deles.
---   Far     studs da câmera ao balcão até onde ele aparece       Near   alguém a tantos studs dele: cumprimenta
+--   Far     studs da câmera ao balcão até onde ele aparece; à vista, só some Slack studs depois, para não piscar na beira        Near   alguém a tantos studs dele: cumprimenta
 --   Again   (s) quem foi embora e voltou depois disto é cumprimentado de novo        Grudge   (s) quem acabou de roubar e fica por perto o deixa escondido
 --   Peek    escondido, espia a cada tantos segundos              Calm   (s) sem roubo, sem alarme e sem o ladrão por perto: levanta
 --   Alarm   (s) quanto o alarme (que dura mais) o segura escondido            Rival  um ladrão rival enchendo o saco a tantos studs dele: é assalto
@@ -2567,7 +2567,7 @@ Config.StaffDoor = {
 --   Gaze    a cabeça acompanha quem está a Far studs: até Turn graus para o lado e Tilt para cima ou para baixo, Share do caminho, na rapidez Speed
 --   Puff    a poeirinha (a farinha do padeiro): a cor vem da ficha
 Config.Counter = {
-	On = true, Far = 85, Near = 14, Again = 25, Grudge = 40, Peek = { 2.5, 5 }, Calm = 3, Alarm = 14, Rival = 40, Think = 0.1,
+	On = true, Far = 85, Slack = 8, Near = 14, Again = 25, Grudge = 40, Peek = { 2.5, 5 }, Calm = 3, Alarm = 14, Rival = 40, Think = 0.1,
 	Time = { Greet = 1.4, Scare = 0.5, Peek = 2.2, Rise = 0.9 },
 	Gaze = { Far = 26, Turn = 50, Tilt = 14, Share = 0.6, Speed = 5 },
 	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.7, Speed = 2.2, Spread = 60, Size = { 0.35, 1.1 }, Alpha = 0.35, Glow = 0.1, Rise = 0.6, Drag = 3 },
@@ -2888,9 +2888,10 @@ end
 -- desenho a cada tantos segundos (RestLow com gráficos baixos)
 -- O ClipCook (as contas dos corpos novos): Cook = quanto trabalha por quadro (s); Rank = cada clipe mais raro de alguém espera como se ele estivesse tantos studs
 -- mais longe; Gone = e quem ainda não está no mapa, como se estivesse a tantos
+-- Arrive = quanto a tela espera, no máximo, as peças de um boneco que acaba de chegar (s): ele vem do servidor em pedaços
 Config.BodyAnim = {
 	Far = 130, FarLow = 70, PreloadTime = 6, Rest = { { 90, 1 / 18 }, { 50, 1 / 32 } }, RestLow = { { 50, 1 / 18 }, { 25, 1 / 32 } },
-	Cook = 0.002, Rank = 40, Gone = 900,
+	Cook = 0.002, Rank = 40, Gone = 900, Arrive = 10,
 }
 
 -- Modelos 3D do Blender (avenida/art/blender) enviados pela Open Cloud: nome -> ID do Model (0 = não enviado).

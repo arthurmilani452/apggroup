@@ -288,7 +288,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 			currentScale = function() return 1 end,
 		},
 		ClipCook = { Next = function() return nil end, Add = function(ask) ask() end }, -- os clipes já prontos
-		BodyAnim = { Play = function(model, clip, extra)
+		BodyAnim = { Arrived = function() return true end, Play = function(model, clip, extra)
 			local row = { who = model:GetAttribute("Person"), clip = clip, extra = extra, on = true }
 			note(w.clips, row)
 			return function() row.on = false end
@@ -320,7 +320,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 		end },
 		Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Vector2 = roblox.Vector2, Color3 = roblox.Color3, Enum = roblox.Enum, UDim2 = roblox.UDim2,
 		os = { clock = function() return w.now end },
-		task = { delay = function(seconds, fn) table.insert(w.later, { w.now + seconds, fn }) end },
+		task = { spawn = function(f, ...) f(...) end, delay = function(seconds, fn) table.insert(w.later, { w.now + seconds, fn }) end },
 		warn = function(...) table.insert(w.warns, table.concat({ ... }, " ")) end,
 	}, { __index = getfenv() }) :: any
 	env.require = function(name: any): any

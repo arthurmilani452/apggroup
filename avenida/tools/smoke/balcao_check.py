@@ -86,7 +86,7 @@ for _, row in looks do
 	for _, m in if f then f:GetChildren() else {} do
 		local wear, joints = m:FindFirstChild("Wear"), 0
 		for _, d in m:GetDescendants() do if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then joints += 1 end end
-		table.insert(r.bodies, { m:GetAttribute("Person"), wear and #wear:GetChildren() or 0, joints, m:FindFirstChild("Stand") ~= nil, m:GetAttribute("HipHeight") })
+		table.insert(r.bodies, { m:GetAttribute("Person"), wear and #wear:GetChildren() or 0, joints, m:FindFirstChild("Stand") ~= nil, m:GetAttribute("HipHeight"), m:GetAttribute("Whole") == #m:GetDescendants() })
 	end
 end
 
@@ -257,7 +257,7 @@ r.bodies = {}
 for _, m in if box() then box():GetChildren() else {} do
 	local wear, joints = m:FindFirstChild("Wear"), 0
 	for _, d in m:GetDescendants() do if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then joints += 1 end end
-	table.insert(r.bodies, { m:GetAttribute("Person"), wear and #wear:GetChildren() or 0, joints })
+	table.insert(r.bodies, { m:GetAttribute("Person"), wear and #wear:GetChildren() or 0, joints, m:GetAttribute("Whole") == #m:GetDescendants() })
 end
 
 -- a tela de quem nasce na praça: a 20 studs dele, olhando para ele
@@ -400,7 +400,7 @@ def check_noel(result):
 
     row(get("season") is True, "hoje é Natal no jogo: o servidor monta o Noel")
     bodies = get("bodies") or []
-    row(len(bodies) == 1 and bodies[0][1] > 6 and bodies[0][2] >= 15, f"um corpo só, com as juntas e o que é dele ({bodies})")
+    row(len(bodies) == 1 and bodies[0][1] > 6 and bodies[0][2] >= 15 and bodies[0][3] is True, f"um corpo só, com as juntas e o que é dele, e a contagem das peças certa ({bodies})")
     row(get("shown") is True and get("came", 99) < 12, f"entra no lugar da estátua assim que as contas ficam prontas ({get('came')} s; antes, {get('waited')} quadros de estátua)")
     row(get("both") == 0 and get("nobody") == 0, f"nunca os dois, nunca nenhum ({get('both')}, {get('nobody')} quadros)")
     veil = get("veil") or []
@@ -444,7 +444,7 @@ def check(result):
     shops = [k for k in wanted if k != "Obra"]
     row(len(wanted) > 0 and sorted(places) == wanted, f"um atendente em cada balcão ({len(places)} de {len(wanted)}: {sorted(set(wanted) ^ set(places)) or 'todos'})")
     bodies = get("bodies") or []
-    row(len(bodies) == len(wanted) and all(b[1] > 4 and b[2] >= 15 for b in bodies), f"o corpo de cada um, com as juntas e o que é dele ({[[b[0], b[1], b[2]] for b in bodies]})")
+    row(len(bodies) == len(wanted) and all(b[1] > 4 and b[2] >= 15 and b[5] is True for b in bodies), f"o corpo de cada um, com as juntas e o que é dele, e a contagem das peças certa ({[[b[0], b[1], b[2]] for b in bodies]})")
     row(all(p["shown"] and p["doing"] == "Idle" for p in places.values()), f"na mania dele ({ {k: p['doing'] for k, p in places.items() if p['doing'] != 'Idle'} or 'todos'})")
     row(not any(p["inside"] for p in places.values()), f"ninguém nasce dentro de um móvel ({ {k: p['inside'][:3] for k, p in places.items() if p['inside']} or 'nenhum'})")
     row(not any(p["missing"] for p in places.values()), f"as peças, os sons e os clipes da ficha existem ({ {k: p['missing'] for k, p in places.items() if p['missing']} or 'todos'})")

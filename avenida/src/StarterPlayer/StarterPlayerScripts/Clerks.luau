@@ -5,10 +5,10 @@
 	de cada um dos módulos ClerkClips e VendorClips. Os corpos o servidor monta em ReplicatedStorage (PedestrianBodies: ClerkBodies e VendorBodies).
 	  Clerks.Start()        liga (o ClientMain chama)
 	  Clerks.Step(dt)       um quadro
-	  Clerks.Head(loja)     a cabeça de quem atende nesta loja, se ele está à vista: o grito do alarme sai dele (Crowd); nil = loja sem atendente
+	  Clerks.Head(loja)     a cabeça de quem atende nesta loja, se ele está à vista: o grito do alarme sai dele (Crowd); nil = loja sem atendente, ou ele não aparece agora
 	  Clerks.Act(id, kind)  faz um clipe dele agora, uma vez (o presente do Noel), se ele está à vista -> em que segundo a coisa chega na mão da pessoa (Hand, na
 	                        ficha), ou nil: ele não está aqui
-	  Clerks.Lives          { [Id da loja] = quem atende } (as conferências leem)
+	  Clerks.Lives          { [Id da loja] = quem atende }, à vista ou não (o Crowd e as conferências leem)
 	O pedreiro do fim da avenida (Config.WorksLook, WorksClips, WorksBodies) é um deles sem loja: na ficha, Place = { x, y, z, para onde olha (graus) } em vez do Spot.
 	O Ladrão Noel da praça (Config.NoelLook, NoelClips, NoelBodies) também: Twin = { pasta do Map, Model3D } é a estátua dele no mapa, e o lugar é o dela. A estátua
 	continua lá (a colisão, o prompt e quem está longe ou nos gráficos leves); some só desta tela enquanto ele está vivo aqui.
@@ -90,8 +90,8 @@ end
 local function play(life: Life, kind: string, from: number?): boolean
 	local name = life.Clips.Name(life.Person.Id, kind)
 	local clip = BodyClips.Get(name) :: any
-	if not clip then
-		return false -- as contas dele ainda não ficaram prontas
+	if not clip or clip.Make then
+		return false -- as contas dele ainda estão na fila (ClipCook): continua no que estava fazendo, e o step tenta de novo
 	end
 	halt(life)
 	local clock = { at = from or 0 }
@@ -281,7 +281,7 @@ local function show(life: Life, on: boolean, now: number)
 end
 
 local function step(life: Life, now: number, dt: number, eye: Vector3, low: boolean)
-	local on = not low and (life.At - eye).Magnitude < C.Far and (not life.Twin or (life.Twin:IsDescendantOf(Workspace) and (life.Shown or ready(life))))
+	local on = not low and (life.At - eye).Magnitude < (if life.Shown then C.Far + C.Slack else C.Far) and (not life.Twin or (life.Twin:IsDescendantOf(Workspace) and (life.Shown or ready(life))))
 	if on ~= life.Shown then
 		show(life, on, now)
 	end
@@ -292,7 +292,7 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, low: bool
 		life.Think = now + C.Think
 		think(life, now)
 	end
-	if not life.Kind then
+	if life.Kind ~= life.Mind.Do then
 		play(life, life.Mind.Do, if life.Mind.Do == "Idle" and not life.Twin then math.random() * 3 else nil) -- (a mania de quem tem estátua começa na pose dela)
 	end
 	local before = life.Clock.at
@@ -474,12 +474,16 @@ function Clerks.Start()
 				end
 				local clips = crew.Clips()
 				clips.Register(BodyClips.Clips, look)
+				local function whole(body: Instance)
+					BodyAnim.Arrived(body) -- a cópia sai deste corpo: ele tem de estar inteiro
+					hire(body, look, clips)
+				end
 				bodies.ChildAdded:Connect(function(body)
 					task.wait()
-					hire(body, look, clips)
+					whole(body)
 				end)
 				for _, body in bodies:GetChildren() do
-					hire(body, look, clips)
+					task.spawn(whole, body)
 				end
 				-- as contas dos clipes, na fila: primeiro os de quem está na loja mais perto
 				local todo: { { Shop: string, List: { any }, At: number } } = {}

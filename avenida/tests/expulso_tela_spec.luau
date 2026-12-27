@@ -14,6 +14,11 @@ return function(t)
 	local KeeperActs = t.require("ReplicatedStorage/Shared/KeeperActs")
 	local T = Config.HomeGuards.Toss
 	local HIP = CFrame.new(0, -0.9, 0)
+	-- a conta do SceneKit que põe em radianos uma pose em graus é a do jogo
+	local kit = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/SceneKit.luau")
+	local from = string.find(kit, "function SceneKit.Rad", 1, true) :: number
+	local _, till = string.find(kit, "\nend\n", from, true)
+	local Rad = luau.load("local SceneKit = {}\n" .. string.sub(kit, from, till) .. "\nreturn SceneKit.Rad", { debugName = "SceneKit.Rad" })()
 
 	local function world(name: string): any
 		local w: any = { now = 50, still = false, low = false, films = {}, poses = {}, sounds = {}, puffs = {}, doors = {}, bubbles = {}, moods = {}, warns = {}, later = {}, shakes = 0, stopped = 0, statues = {} }
@@ -85,7 +90,7 @@ return function(t)
 			HomeScene = { Quiet = false }, Juice = { Shake = function() w.shakes += 1 end }, KnockFX = { Stop = function() w.stopped += 1 end },
 			Mood = { Pop = function(kind) table.insert(w.moods, kind); return true end },
 			SceneKit = {
-				Still = function() return w.still end, Low = function() return w.low end, Rad = function(pose) return pose end,
+				Still = function() return w.still end, Low = function() return w.low end, Rad = Rad,
 				Bubble = function(at, called) table.insert(w.bubbles, { at = at, name = called }) end,
 				Statue = function(_, folder)
 					local statue = { Folder = folder, Places = {} }
@@ -355,6 +360,28 @@ return function(t)
 		w.run(0.5)
 		t.check(#w.moods == 1 and #w.poses == 0, "o susto, e ninguém mexe no corpo dele")
 		t.eq(w.FX.GuardSwing(model), nil, "o golpe é o dele")
+		t.eq(#w.warns, 0, tostring(w.warns[1]))
+	end
+
+	---------------------------------------------------------------- na porta, limpando as mãos: o jeito do feito no Blender já vem em radianos (GuardLife.Act) e o da reserva em graus (KeeperActs)
+	for _, own in { true, false } do
+		local w = world("HomeToss")
+		w.own = own
+		w.keeper("CasaTonhao")
+		w.me.Character:SetAttribute("Knocked", true)
+		w.me.Character:SetAttribute("Tossed", 1)
+		w.run(0.3)
+		w.effect:Fire("Home", w.me.Character, { step = "toss", plot = 1, by = 1, time = T.Fly })
+		w.run(3)
+		local top = 0
+		for _, place in w.statues[1].Places do
+			for name, v in place.pose do
+				if name ~= "Kind" then
+					top = math.max(top, math.abs(v[1]), math.abs(v[2]), math.abs(v[3]))
+				end
+			end
+		end
+		t.check(top > 1 and top < math.pi, ("%s: o maior giro dele é de %.1f graus"):format(if own then "o do Blender" else "o da reserva", math.deg(top)))
 		t.eq(#w.warns, 0, tostring(w.warns[1]))
 	end
 end

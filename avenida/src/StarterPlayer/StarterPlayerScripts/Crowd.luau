@@ -108,6 +108,8 @@ function Crowd.Clerk(shop: Instance): boolean
 	if own then -- a loja tem o atendente dela, e ele já se escondeu: aqui só sai o grito
 		draw("Grito", own)
 		return true
+	elseif Clerks.Lives[shop.Name] then
+		return true -- tem, e está longe demais para aparecer: ninguém da rua sobe no lugar dele
 	end
 	local bodies = ReplicatedStorage:FindFirstChild("PedestrianBodies")
 	local list = if bodies then bodies:GetChildren() else {}

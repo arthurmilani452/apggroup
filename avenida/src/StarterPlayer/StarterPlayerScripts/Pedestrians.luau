@@ -103,7 +103,7 @@ end
 
 -- os corpos do servidor (em ordem de roupa); {} se a pasta não aparecer em BodyWait s. A pasta aparece com o primeiro corpo
 -- pronto (num servidor novo, o resto ainda está montando): espera mais BodyWait s até ter Count corpos (o servidor baixa o Count
--- para os que montou quando acaba) ou o Ready, e segue com os que chegaram
+-- para os que montou quando acaba) ou o Ready, e segue com os que chegaram (o último deles pode estar chegando: BodyAnim.Arrived)
 local function loadBodies(): { Model }
 	local source = ReplicatedStorage:WaitForChild("PedestrianBodies", LOOK.BodyWait)
 	if not source then
@@ -119,6 +119,7 @@ local function loadBodies(): { Model }
 	end
 	local out = {}
 	for _, m in source:GetChildren() do
+		BodyAnim.Arrived(m, deadline - os.clock())
 		local root = m:FindFirstChild("HumanoidRootPart")
 		if m:IsA("Model") and root and root:IsA("BasePart") and type(m:GetAttribute("HipHeight")) == "number" then
 			table.insert(out, m)

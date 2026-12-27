@@ -20,6 +20,8 @@
 	                                                    pedido; devolve o nome e as opções, ou nil. Um clipe com Down = true pode tocar em quem está nocauteado
 	  • BodyAnim.Links(character, names)                o encaixe (C0 e C1) dessas juntas; nil se faltar alguma
 	  • BodyAnim.Taken(character)                       alguém está com o corpo ou com os braços dele (Pose ou Reserve)
+	  • BodyAnim.Whole(model), BodyAnim.Arrived(model, limit?)   um boneco montado no servidor chega na tela em pedaços: já estão todas as peças que ele contou
+	                                                    (CraftedBody.Count)? O segundo espera por elas, no máximo limit segundos (sem ele, Config.BodyAnim.Arrive)
 	  • BodyAnim.HasId(clip, character?)                existe um ID do dono do jogo para esse clipe
 	  • BodyAnim.Busy(character)                        algo que manda mais que o boneco parado está tocando? (malote, golpe, queda, dança: a
 	                                                    Priority 1 para cima, ou a cena do roubo) O LiveBody pergunta antes de cada mania
@@ -637,6 +639,21 @@ function BodyAnim.Shift(character: Model, shift: (() -> CFrame)?)
 		body.shift = shift
 		stepBody(body, os.clock(), nil, 0) -- já neste quadro
 	end
+end
+
+function BodyAnim.Whole(model: Instance): boolean
+	return #model:GetDescendants() >= (tonumber(model:GetAttribute("Whole")) or 0)
+end
+
+function BodyAnim.Arrived(model: Instance, limit: number?): boolean
+	local deadline = os.clock() + (limit or Config.BodyAnim.Arrive)
+	while not BodyAnim.Whole(model) do
+		if os.clock() >= deadline or model.Parent == nil then
+			return false
+		end
+		task.wait()
+	end
+	return true
 end
 
 -- outro módulo é dono deste corpo agora (a cena do roubo, os braços de quem segura E): o WeaponFX tira a arma da mão

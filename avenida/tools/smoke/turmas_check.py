@@ -248,7 +248,8 @@ local function measure(m)
 	local root, h = m.PrimaryPart, m:FindFirstChildOfClass("Humanoid")
 	local person, look = Crew.Find(Config, m:GetAttribute("Body"))
 	local row = { name = m.Name, kind = m:GetAttribute("Who") or m:GetAttribute("Kind"), body = m:GetAttribute("Body"), outfit = m:GetAttribute("Outfit"), look = look, crew = person and person.Kind,
-		rig = h and h.RigType.Name, hip = h and h.HipHeight, animator = h ~= nil and h:FindFirstChildOfClass("Animator") ~= nil, alive = h ~= nil and h.Health > 0, joints = 0, wear = 0, bad = {}, limbs = 0 }
+		rig = h and h.RigType.Name, hip = h and h.HipHeight, animator = h ~= nil and h:FindFirstChildOfClass("Animator") ~= nil, alive = h ~= nil and h.Health > 0, joints = 0, wear = 0, bad = {}, limbs = 0,
+		whole = m:GetAttribute("Whole"), pieces = #m:GetDescendants() }
 	local wear = m:FindFirstChild("Wear")
 	for _, d in m:GetDescendants() do
 		if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
@@ -788,7 +789,12 @@ r.states, r.played, r.cost, r.bodyCost = states, played, cost, bodyCost
 r.told, r.sounds = told, #screen.sounds
 r.end_ = { #all("Guards"), #all("Police") }
 r.dead = 0
-for _, m in everyone() do local h = m:FindFirstChildOfClass("Humanoid") if h and h.Health <= 0 then r.dead += 1 end end
+r.short = {} -- a tela espera por tantas peças (Whole): quem perdesse uma pelo caminho a faria esperar à toa
+for _, m in everyone() do
+	local h, want = m:FindFirstChildOfClass("Humanoid"), m:GetAttribute("Whole")
+	if h and h.Health <= 0 then r.dead += 1 end
+	if want and #m:GetDescendants() < want then table.insert(r.short, m.Name) end
+end
 logConn:Disconnect()
 return HttpService:JSONEncode(out)
 """
@@ -821,6 +827,8 @@ def check(result, which):
         f"quinze membros e quinze juntas, e o Humanoid vivo ({[(b['name'], b.get('rig'), b.get('limbs'), b.get('joints')) for b in bodies if b.get('limbs') != 15 or b.get('joints') != 15] or len(bodies)})")
     row(all(not b.get("bad") for b in bodies), f"só a raiz esbarra e pesa; a roupa não recebe tiro, e nada está solto ({[(b['name'], b['bad'][:4]) for b in bodies if b.get('bad')] or 'nenhuma peça errada'})")
     row(all(0 < (b.get("wear") or 0) <= 24 for b in bodies), f"as peças de cada um: { {b['body']: b.get('wear') for b in bodies if b.get('body')} }")
+    row(all(b.get("whole") and b["pieces"] >= b["whole"] for b in bodies) and not get("short"),
+        f"a tela sabe quantas peças esperar de cada um, e ninguém tem menos que isso ({[(b['name'], b.get('whole'), b.get('pieces')) for b in bodies if (b.get('whole') or 9e9) > b.get('pieces', 0)] or sorted({b['whole'] for b in bodies})}, {get('short') or 'nem no fim'})")
     row(all(b.get("floor") is not None and abs(b["floor"]) < 0.06 for b in bodies), f"a sola no chão de onde nasceu ({[(b['name'], b.get('floor')) for b in bodies if b.get('floor') is None or abs(b['floor']) >= 0.06] or 'todas'})")
     lack = {who: [k for k in kinds if k not in KINDS.get(who, ()) and ONLY.get(k, who) == who] for who, kinds in (get("clips") or {"?": ["?"]}).items()}
     row(not any(lack.values()), f"todos os jeitos de cada um existem e estão prontos ({ {k: v for k, v in lack.items() if v} or len(lack) })")

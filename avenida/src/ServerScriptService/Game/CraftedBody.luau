@@ -7,6 +7,7 @@
 	  CraftedBody.Find(name, deadline?) -> Instance?     o modelo no servidor (ModelNames.ServerOnly); o que tem ID e ainda está chegando, espera até deadline
 	  CraftedBody.Stand(gear) -> Model?     o estrado de quem trabalha em cima de alguma coisa (os rótulos que começam por Stand): ancorado, com a origem no pé da pessoa
 	  CraftedBody.Weld(limb, piece, offset), CraftedBody.Wear(model) -> Folder
+	  CraftedBody.Count(model)     o último passo, antes de pôr no mundo: diz à tela (atributo Whole) quantas peças esperar, porque um boneco chega nela em pedaços (BodyAnim.Arrived)
 	Quem divide o modelo com outro diz em Skip os rótulos que não usa. O olho fechado (Wink), a sobrancelha de bravo (Angry) e as peças de um momento só (Props) nascem escondidos.
 ]]
 
@@ -39,6 +40,10 @@ function CraftedBody.Wear(model: Model): Folder
 	folder.Name = "Wear"
 	folder.Parent = model
 	return folder
+end
+
+function CraftedBody.Count(model: Model)
+	model:SetAttribute("Whole", #model:GetDescendants())
 end
 
 function CraftedBody.Find(name: string, deadline: number?): Instance?

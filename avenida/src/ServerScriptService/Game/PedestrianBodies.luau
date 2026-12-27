@@ -223,6 +223,7 @@ local function publish(name: string, look: any, want: number, deadline: number, 
 		end
 		local ok, body = pcall(build, look, k, deadline)
 		if ok and body then
+			CraftedBody.Count(body)
 			body.Parent = folder
 			count += 1
 			if folder.Parent == nil then

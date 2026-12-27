@@ -403,7 +403,7 @@ local function stepPigeons(eye: Vector3?, now: number, dt: number)
 					local x, y, z, yaw, pitch, wing = CR.Pigeon(g.f, i, now, P)
 					local cf = CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0)
 					local rig = bodyOf(h).rig
-					if rig and live then
+					if rig and live and g.f.Gait then -- (o modelo que acabou de chegar anda como o de sempre até o próximo upgrade)
 						local act, u, step, how = CR.PigeonAct(g.f, i, now, P)
 						if flying then
 							local tilt, roll = CR.FlightTilt(g.f)

@@ -21,8 +21,9 @@ return function(t)
 	local Config, BodyClips = t.require(SHARED .. "Config"), t.require(SHARED .. "BodyClips")
 	local C = Config.Counter
 
-	local function World(party: boolean?): any
-		local w: any = { now = 500, later = {}, warns = {}, faces = {}, sounds = {}, puffs = {}, eye = Vector3.new(715, 9, 50), low = false, still = false, film = false }
+	-- `late` = de quem é o corpo que chega na tela aos pedaços: o resto dele só com w.rest()
+	local function World(party: boolean?, late: string?): any
+		local w: any = { now = 500, later = {}, asleep = {}, warns = {}, faces = {}, sounds = {}, puffs = {}, eye = Vector3.new(715, 9, 50), low = false, still = false, film = false }
 		w.space, w.store = Instance.new("Folder"), Instance.new("Folder")
 		function Node:IsDescendantOf(other: any): boolean
 			local up = self.Parent
@@ -157,6 +158,14 @@ return function(t)
 				local s = Instance.new("Model")
 				s.Name, s.Parent = "Stand", m
 			end
+			m:SetAttribute("Whole", #m:GetDescendants())
+			if id == late then
+				local head = m:FindFirstChild("Head")
+				head.Parent, wear.Parent = nil, nil
+				function w.rest()
+					head.Parent, wear.Parent = m, m
+				end
+			end
 			m.Parent = f
 		end
 		body("ClerkBodies", 1, "Padaria")
@@ -199,7 +208,17 @@ return function(t)
 			workspace = w.space, Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Enum = roblox.Enum,
 			os = { clock = function() return w.now end },
 			math = setmetatable({ random = function() return 0 end }, { __index = math }),
-			task = { spawn = function(f) f() end, wait = function() end, defer = function(f, ...) f(...) end, delay = function(s, fn) table.insert(w.later, { w.now + s, fn }) end },
+			task = {
+				spawn = function(f, ...)
+					local ok, err = coroutine.resume(coroutine.create(f), ...)
+					t.check(ok, tostring(err))
+				end,
+				wait = function() -- quem espera volta no fim do quadro
+					table.insert(w.asleep, coroutine.running())
+					coroutine.yield()
+				end,
+				defer = function(f, ...) f(...) end, delay = function(s, fn) table.insert(w.later, { w.now + s, fn }) end,
+			},
 			typeof = function(v) return if type(v) == "table" and rawget(v, "kids") then "Instance" else type(v) end,
 			warn = function(...) table.insert(w.warns, table.concat({ ... } :: any, " ")) end,
 		}, { __index = getfenv() })
@@ -222,6 +241,12 @@ return function(t)
 				end
 				before:Fire()
 				frames:Fire(1 / 60)
+				local awake = w.asleep
+				w.asleep = {}
+				for _, thread in awake do
+					local ok, err = coroutine.resume(thread)
+					t.check(ok, tostring(err))
+				end
 			end
 		end
 		function w.player(id: number, at: any): any
@@ -230,7 +255,7 @@ return function(t)
 			table.insert(w.people, p)
 			return p
 		end
-		w.Clerks = env.require("Clerks")
+		w.Clerks, w.env = env.require("Clerks"), env
 		w.Clerks.Start()
 		function w.says(id: string): string
 			local m = w.Clerks.Lives[id].Model
@@ -420,4 +445,105 @@ return function(t)
 	w.run(0.5)
 	t.check(w.says("Posto") == "Greet" and tray.Transparency == 0, "e chega na hora dela")
 	t.eq(#w.warns, 0, w.warns[1])
+
+	-- as contas do susto ainda na fila (ClipCook) quando o assalto começa: ele segue na mania dele, vivo, e se encolhe assim que ficam prontas
+	w = World(); posto = w.Clerks.Lives.Posto
+	w.run(0.3)
+	local cooking = {}
+	for _, kind in { "Scare", "Hide", "Peek" } do
+		local clip = w.clips["VenPosto" .. kind]
+		clip.Cook, clip.Make = true, function() end
+		table.insert(cooking, clip)
+	end
+	w.posto:FindFirstChild("Register"):SetAttribute("HeldBy", 7)
+	local stiff = 0
+	for _ = 1, 120 do
+		w.run(1 / 60)
+		stiff += if w.says("Posto") == "Idle" then 0 else 1
+	end
+	t.eq(stiff, 0, "nenhum quadro duro, sem clipe nenhum")
+	for _, clip in cooking do
+		clip.Make = nil
+	end
+	w.run(0.1)
+	t.eq(w.says("Posto"), "Hide", "ficaram prontas: encolhido")
+	-- e o cartão do presente não espera pelo gesto que não está pronto
+	w = World(true)
+	w.eye = Vector3.new(0, 9, 30); w.run(0.5)
+	w.clips.NoeNoelGive.Make = function() end
+	t.eq(w.Clerks.Act("Noel", "Give"), nil)
+	t.eq(w.says("Noel"), "Idle", "e ele continua na mania dele")
+
+	-- a câmera balançando na beira dos 85 studs: ele não pisca
+	w = World(); posto = w.Clerks.Lives.Posto
+	local flips, was = 0, nil
+	for k = 1, 120 do
+		w.eye = posto.At + Vector3.new(0, 0, -(C.Far + (if k % 2 == 0 then 0.5 else -0.5)))
+		w.run(1 / 60)
+		flips += if was ~= nil and posto.Shown ~= was then 1 else 0
+		was = posto.Shown
+	end
+	t.check(flips <= 1 and posto.Shown, ("trocas na beira: %d"):format(flips))
+	w.eye = posto.At + Vector3.new(0, 0, -(C.Far + C.Slack + 1)); w.run(0.1)
+	t.check(not posto.Shown, "mais longe que isso, some")
+
+	-- o corpo que chega na tela em pedaços: a cópia só sai dele inteiro
+	w = World(false, "Posto")
+	w.run(0.2)
+	t.check(w.Clerks.Lives.Posto == nil and w.Clerks.Lives.Padaria ~= nil, "o do Posto ainda está chegando")
+	w.rest(); w.run(0.2)
+	posto = w.Clerks.Lives.Posto
+	t.check(posto ~= nil and posto.Head ~= nil and posto.Model:FindFirstChild("Wear") ~= nil and w.says("Posto") == "Idle", "chegou o resto: está no balcão, completo")
+	t.eq(#w.warns, 0, w.warns[1])
+
+	-- o alarme com a câmera longe demais para o atendente aparecer: ninguém da rua sobe no balcão dele (o Crowd de verdade)
+	do
+		w = World()
+		local env, fx = w.env, Instance.new("Folder")
+		fx.Parent = w.space
+		local people, someone = Instance.new("Folder"), Instance.new("Model")
+		people.Name, people.Parent = "PedestrianBodies", w.store
+		someone:SetAttribute("Outfit", 1); someone:SetAttribute("HipHeight", 2.4)
+		for _, name in { "HumanoidRootPart", "Head" } do
+			local p = Instance.new("Part")
+			p.Name, p.Parent = name, someone
+		end
+		someone.Parent = people
+		rawset(w.space, "Raycast", function(_, from) return { Position = Vector3.new(from.X, 0.3, from.Z) } end)
+		rawset(w.space, "GetPartBoundsInBox", function() return {} end)
+		local FX = env.require("FX")
+		FX.Folder = function() return fx end
+		FX.Block = function(parent, size)
+			local p = Instance.new("Part")
+			p.Size, p.Parent = size, parent
+			return p
+		end
+		local crowd = setmetatable(table.clone(env), nil) :: any
+		for key, value in {
+			RaycastParams = { new = function() return {} end }, OverlapParams = { new = function() return {} end },
+			task = { delay = function() end, wait = function() end, spawn = function() end },
+			game = { GetService = function(_, service)
+				if service ~= "ReplicatedStorage" then
+					return env.game:GetService(service)
+				end
+				local function find(_, name)
+					return if name == "Shared" then { WaitForChild = function(_, k) return k end } else w.store:FindFirstChild(name)
+				end
+				return { WaitForChild = find, FindFirstChild = find }
+			end },
+			require = function(name) return if name == "Mood" then { Pop = function() return true end } else env.require(name) end,
+			setmetatable = function(a) return a end, -- (as tabelas fracas dele)
+		} :: { [string]: any } do
+			crowd[key] = value
+		end
+		local Crowd = luau.load(luau.compile(t.readFile(SCREEN .. "Crowd.luau")), { debugName = "Crowd", environment = crowd })()
+		w.eye = w.Clerks.Lives.Posto.At + Vector3.new(0, 0, -(C.Far + 5))
+		w.run(0.2)
+		t.check(not w.Clerks.Lives.Posto.Shown and w.Clerks.Head(w.posto) == nil, "longe demais para ele aparecer")
+		t.eq(Crowd.Clerk(w.posto), true)
+		t.eq(fx:FindFirstChild("CrowdClerk"), nil, "e ninguém da rua no lugar dele")
+		w.Clerks.Lives.Posto = nil -- (a loja sem atendente: aí sim, sobe alguém)
+		t.eq(Crowd.Clerk(w.posto), true)
+		t.check(fx:FindFirstChild("CrowdClerk") ~= nil, "a loja sem atendente continua com o povo da rua")
+	end
 end

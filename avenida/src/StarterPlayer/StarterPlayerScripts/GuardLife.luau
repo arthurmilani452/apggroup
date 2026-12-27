@@ -306,6 +306,9 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, far: numb
 		life.Hop = nil
 		hat(life, now)
 		life.Chasing, life.Arrive, life.Health = on(life.Model, "Chasing"), on(life.Model, "Arrive"), tonumber(life.Model:GetAttribute("Health")) or 0
+		if not on(life.Model, "Knocked") or on(life.Model, "Back") then -- levantou-se enquanto ninguém olhava: de perto ele já está de pé, e a próxima queda começa do zero
+			life.Down, life.Sat = false, false
+		end
 		return
 	end
 	news(life, now)
@@ -435,23 +438,41 @@ function GuardLife.Start()
 			if not folder then
 				return
 			end
+			-- o boneco novo chega em pedaços, em mais de um quadro: só entra na conta inteiro
+			local function whole(child: Instance)
+				BodyAnim.Arrived(child)
+				if child:GetAttribute("Body") then
+					child:WaitForChild("HumanoidRootPart", 10)
+				end
+				add(child)
+			end
 			folder.ChildAdded:Connect(function(child)
+				if not on(child, "Arrive") then
+					task.wait() -- os atributos chegam com o boneco
+					whole(child)
+					return
+				end
 				-- o reforço nasce atrás da porta: até o desenho dele ir para lá, ninguém o vê parado em frente a ela
-				local veil = if on(child, "Arrive") then child:GetDescendants() else {}
-				local function hide(share: number)
-					for _, d in veil do
-						if d:IsA("BasePart") then
-							d.LocalTransparencyModifier = share
-						end
+				local function veil(d: Instance, share: number)
+					if d:IsA("BasePart") then
+						d.LocalTransparencyModifier = share
 					end
 				end
-				hide(1)
-				task.wait() -- os atributos e as peças chegam com o boneco
-				add(child)
-				hide(0)
+				local late = child.DescendantAdded:Connect(function(d)
+					veil(d, 1)
+				end)
+				for _, d in child:GetDescendants() do
+					veil(d, 1)
+				end
+				task.wait()
+				whole(child)
+				late:Disconnect()
+				for _, d in child:GetDescendants() do
+					veil(d, 0)
+				end
 			end)
 			for _, child in folder:GetChildren() do
-				add(child)
+				task.spawn(whole, child)
 			end
 		end)
 	end

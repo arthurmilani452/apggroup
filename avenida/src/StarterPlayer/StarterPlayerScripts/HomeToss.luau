@@ -108,6 +108,11 @@ local function cue(flight: Flight, row: { any }, body: Vector3)
 	end
 end
 
+-- a reserva de quem não tem o corpo do Blender: o KeeperActs dá graus, e o GuardLife.Act, radianos
+local function dust(t: number): { [string]: { number } }
+	return SceneKit.Rad(KeeperActs.Dust(t))
+end
+
 -- o segurança na porta: uma cópia dele, só nesta tela (o de verdade está no salão)
 local function keeperAt(flight: Flight, index: number)
 	local keeper = keeperOf(index)
@@ -119,7 +124,7 @@ local function keeperAt(flight: Flight, index: number)
 	folder.Parent = FX.Folder()
 	flight.Folder = folder
 	flight.Guard = SceneKit.Statue(keeper, folder)
-	flight.Dust = GuardLife.Act(keeper, "Dust") or KeeperActs.Dust
+	flight.Dust = GuardLife.Act(keeper, "Dust") or dust
 end
 
 local function fly(character: Model, index: number, own: boolean): Flight?
@@ -135,7 +140,7 @@ local function fly(character: Model, index: number, own: boolean): Flight?
 		end
 	end
 	KnockFX.Stop(character) -- o nocaute do salão acaba aqui: o corpo é desta cena
-	local flight: Flight = { Character = character, Root = root, Hip = links.Root.C0, Frame = frame, T0 = os.clock(), Said = 0, Guard = nil, Dust = KeeperActs.Dust, Folder = nil, Mine = own }
+	local flight: Flight = { Character = character, Root = root, Hip = links.Root.C0, Frame = frame, T0 = os.clock(), Said = 0, Guard = nil, Dust = dust, Folder = nil, Mine = own }
 	table.insert(flights, flight)
 	keeperAt(flight, index)
 	DoorFX.Pass(plot, T.Door, BEATS.Slam - Config.Home.Scene.Shut)
@@ -163,7 +168,7 @@ local function step(flight: Flight, now: number): boolean
 	if keeper then
 		-- vem do escuro até a soleira, limpa as mãos quando a pessoa bate no chão, e entra dando tchau enquanto a porta fecha
 		local come = math.clamp((t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((t - BEATS.Slam + 0.52) / 0.28, 0, 1))
-		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), SceneKit.Rad(flight.Dust(math.max(0, t - BEATS.Dust))))
+		keeper.Place(flight.Frame * CFrame.new(0, Config.HomeGuards.Toss.Floor, -4.6 + 3.4 * come) * CFrame.Angles(0, math.pi, 0), flight.Dust(math.max(0, t - BEATS.Dust)))
 	end
 	return true
 end

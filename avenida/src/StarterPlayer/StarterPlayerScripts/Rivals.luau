@@ -896,12 +896,13 @@ function Rivals.Start()
 	local function take(body: Instance)
 		local number = body:GetAttribute("Outfit")
 		if body:IsA("Model") and type(number) == "number" then
+			BodyAnim.Arrived(body) -- quem aparece na rua é uma cópia deste: ele tem de estar inteiro
 			bodies[number] = body
 		end
 	end
 	source.ChildAdded:Connect(take)
 	for _, body in source:GetChildren() do
-		take(body)
+		task.spawn(take, body)
 	end
 	RunService.PreRender:Connect(Rivals.Step)
 	-- os clipes deles são muitas contas: vão para a fila (com pressa só se há algum deles na praça). Quem aparecer antes disso anda sem clipe
