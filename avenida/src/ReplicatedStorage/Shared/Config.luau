@@ -6240,13 +6240,13 @@ Config.WorksLook = {
 	People = {
 		{ -- baixinho, barrigudo e bigodudo, no balde virado: enche a caneca, assopra, toma, olha a hora e derrama tudo no pé do chinelo. Chegou alguém: esconde a caneca
 			-- nas costas (o vapor entrega) e trabalha no ar
-			Id = "Pedreiro", Kind = "Obra", Name = "Seu Pedro", Model = "ObrPedreiro", Scale = { 1.1, 1.34 }, Head = 1.46, Place = { 1477.3, 0.3, 26.6, 90 },
+			Id = "Pedreiro", Kind = "Obra", Name = "Seu Pedro", Model = "ObrPedreiro", Scale = { 0.9, 1.1 }, Head = 1.2, Place = { 1477.3, 0.3, 26.6, 90 },
 			Eyes = true, Wink = { "HeadPisca" }, Scream = "HeadFala",
 			Colors = { Skin = { 200, 130, 86 }, Shirt = { 246, 242, 230 }, Pants = { 58, 104, 170 }, Glove = { 240, 206, 148 }, Shoes = { 60, 190, 90 } },
 			Wear = { Torso = { "Barriga", "Shirt" }, Arm = { "Braco", "Skin" }, Hand = { "Mao", "Glove" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
 			Props = moments({
 				{ "HandRTermica HandRTampa RootColher", "Idle", 0, 9 }, { "HandRFio", "Idle", 0.6, 1.24 }, { "HandLVapor", "Idle", 1.1, 1.98 }, { "HeadPisca", "Idle", 2.46, 3.86 },
-				{ "HandLJorro", "Idle", 4.6, 5 }, { "HandRTermica HandRTampa", "Greet", 0, 0.2, 2.04, 9 }, { "HandLVapor", "Greet", 0.3, 1.9 }, { "HandRColher", "Greet", 0.62, 1.76 },
+				{ "HandLJorro", "Idle", 4.6, 5 }, { "HandRTermica HandRTampa", "Greet", 0, 0.3, 1.96, 9 }, { "HandLVapor", "Greet", 0.3, 1.9 }, { "HandRColher", "Greet", 0.62, 1.76 },
 				{ "RootColher", "Greet", 0, 0.62, 1.76, 9 }, { "HandRTermica HandRTampa RootColher", "Scare", 0, 9 }, { "HandRTermica HandRTampa RootColher", "Hide", 0, 9 },
 				{ "HandRTermica HandRTampa RootColher", "Peek", 0, 9 }, { "HandRTermica HandRTampa RootColher", "Rise", 0, 9 },
 			}, { { "HandRFio", "Idle", 0.48, 0.6 }, { "HandLJorro", "Idle", 4.42, 4.6 } }),

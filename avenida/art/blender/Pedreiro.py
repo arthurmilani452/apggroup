@@ -4,9 +4,9 @@
                   morsa, a regata suada curta demais para a pança, a cueca aparecendo na calça que cai, a trena, as luvas de raspa, uma bota e um chinelo. Numa mão a
                   garrafa térmica, na outra a caneca de café e o relógio
 
-O corpo é o do povo da rua (PedCorpo, com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só dele; o rótulo diz o membro. Como nos atendentes, se
-desenha no tamanho FINAL dele (Obra) e no fim a conta volta para o boneco padrão.
-O que começa por Stand é o canto dele (o balde, a marmita e os tijolos): fica no chão, fora do corpo, em studs de verdade, com a origem no pé dele e a frente para -Z.
+O corpo é o do povo da rua (PedCorpo, com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só dele; o rótulo diz o membro. Aqui tudo é desenhado num
+tamanho só (DRAWN, o mesmo dos pontos do Shared/WorksClips) e no fim a conta volta para o boneco padrão; quem diz o tamanho dele na rua é a ficha (SIZE).
+O que começa por Stand é o canto dele (o balde, a marmita e os tijolos): fica no chão, fora do corpo, com a origem no pé dele e a frente para -Z, e sai em studs de verdade.
 Os que só aparecem num momento (Props da ficha) nascem invisíveis: o olho fechado (HeadPisca; o risco dele é o de baixo do olho, que está sempre lá), o vapor, o café que
 cai da garrafa (HandRFio) e da caneca (HandLJorro), a colher de pedreiro da mão (HandRColher) e a que descansa em cima dos tijolos (RootColher), a garrafa.
 Os fios de café são retos no mundo: foram desenhados com a mão na pose em que ele os derrama (POUR e SPILL, as mesmas do Shared/WorksClips).
@@ -27,9 +27,12 @@ from Policiais import near  # noqa: E402
 WORKS_TRIS, WORKS_PARTS = 1500, 22  # o que é só dele, com o que ele segura
 STAND_TRIS, STAND_COLORS = 400, 3  # o canto dele, por fora dessa conta
 
-SIZE = (1.1, 1.34, 1.46)  # altura, largura e cabeça: as do Config.WorksLook (o test_pedreiro.py confere)
+DRAWN = (1.1, 1.34, 1.46)  # altura, largura e cabeça em que tudo aqui é desenhado
+SIZE = (0.9, 1.1, 1.2)  # as do Config.WorksLook (o test_pedreiro.py confere): ele e o canto dele encolhem por igual, e ele fica baixinho perto de quem passa
+SMALL = SIZE[0] / DRAWN[0]
 SEAT = Vector((0, 1.16, 0.95))  # o meio do assento do balde
 PILE = Vector((1.24, 0, 0.96))  # os tijolos, na mão direita dele, entre o balde e o meio-fio (que começa em x 1,75)
+TRAY = Vector((0.26, 0, -1.92))  # a marmita, na frente dos pés: à esquerda dele, de x -1,4 para fora, passa o povo da rua (a pista Lane do Map.Walkways)
 
 YELLOW, DARK, SKIN = lp.rgb(250, 190, 40), lp.rgb(58, 42, 40), (200, 130, 86)
 ROSY, SHIRT, SWEAT = lp.rgb(224, 104, 78), (246, 242, 230), lp.rgb(218, 214, 202)
@@ -39,14 +42,14 @@ STEEL, WHITE, BRICK = lp.rgb(168, 180, 196), lp.rgb(248, 248, 244), lp.rgb(212, 
 
 
 class Obra(Medida):
-    """O tamanho dele (a Medida dos ladrões)."""
+    """O tamanho do desenho (a Medida dos ladrões)."""
 
     def __init__(self):
-        self.tall, self.wide, self.head = SIZE
+        self.tall, self.wide, self.head = DRAWN
 
 
 class Pedreiro(Softer):
-    """A pessoa com a sombra macia dos ladrões; o que é Stand não junta com o corpo nem muda de tamanho."""
+    """A pessoa com a sombra macia dos ladrões; o que é Stand não junta com o corpo."""
 
     def __init__(self):
         super().__init__("ObrPedreiro")
@@ -63,9 +66,9 @@ class Pedreiro(Softer):
 
     def finish(self, who):
         for g in self.groups.values():
-            if not g["label"].startswith(("Stand", "Head")):
-                for v in g["bm"].verts:
-                    v.co = Vector((v.co.x / who.wide, v.co.y / who.tall, v.co.z / who.wide))
+            stand = g["label"].startswith("Stand")
+            for v in g["bm"].verts if stand or not g["label"].startswith("Head") else []:
+                v.co = v.co * SMALL if stand else Vector((v.co.x / who.wide, v.co.y / who.tall, v.co.z / who.wide))
         self.pivot()
         return self
 
@@ -255,7 +258,7 @@ def body(m, who):
 MUG = Vector((0, 0.06, -0.62))  # o meio da caneca na mão esquerda
 FLASK = Vector((0, 0.08, -0.62))  # o meio da garrafa na mão direita
 POUR, SPILL = (-6, 0, -98), (0, 12, -156)  # a garrafa derramando e a caneca de cabeça para baixo: { para trás, girada, para fora }, as poses do WorksClips
-FALL, DROP = 0.85, 1.95  # o tamanho do fio da garrafa até a caneca e do que cai da caneca no pé (studs)
+FALL, DROP = 0.9, 1.95  # o tamanho do fio da garrafa até a caneca e do que cai da caneca no pé (studs)
 
 
 def falling(tilt, side):
@@ -317,7 +320,7 @@ def flask(m, who):
     # o fio de café: sai da tampa e cai reto no mundo com a garrafa na pose POUR
     down, edge = falling(POUR, 1)
     lip = Vector((0, 0.9, 0)) + edge * 0.2
-    m.sweep("HandRFio", lp.rgb(*COFFEE), [at @ (lip + down * FALL * k) for k in (-0.08, 0.2, 1)], [0.13, 0.09, 0.07], segments=5, caps=False)
+    m.sweep("HandRFio", lp.rgb(*COFFEE), [at @ (lip + down * FALL * k) for k in (-0.06, 0.14, 1)], [0.15, 0.115, 0.095], segments=5, caps=False)
     anchor(m, "HandRFio", lp.rgb(*COFFEE), at @ lip, at @ (lip + down * FALL))
 
 
@@ -361,9 +364,9 @@ def corner(m):
     for k, (dx, dz, turn) in enumerate(((0.0, 0.0, 5), (0.03, -0.04, -15), (-0.03, 0.03, 8))):
         m.box("StandTijolo", BRICK, BRICK_SIZE, (PILE.x + dx, BRICK_SIZE[1] * (k + 0.5), PILE.z + dz), (0, turn, 0), bevel=0.055)
     # a marmita aberta: o arroz e a linguiça
-    tray = lp.place((-1.95, 0, -0.35), (0, 22, 0))
-    turnip(m, "StandMarmita", STEEL, tray @ lp.place((0, 0, 0), (0, 0, 0), (1.25, 1, 0.9)), [(0.44, 0.0), (0.5, 0.3), (0.58, 0.33), (0.47, 0.27)], 11)
-    turnip(m, "StandBalde", WHITE, tray @ lp.place((-0.02, 0.2, 0.0), (0, 0, 0), (1.2, 1, 0.88)), [(0.48, 0.03), (0.34, 0.2), (0.0, 0.26)], 9)
+    tray = lp.place(tuple(TRAY), (0, -16, 0))
+    turnip(m, "StandMarmita", STEEL, tray @ lp.place((0, 0, 0), (0, 0, 0), (1.25, 1, 0.9)), [(0.44, 0.0), (0.5, 0.3), (0.58, 0.325), (0.47, 0.35)], 11)
+    turnip(m, "StandBalde", WHITE, tray @ lp.place((-0.02, 0.2, 0.0), (0, 0, 0), (1.2, 1, 0.88)), [(0.5, 0.14), (0.36, 0.22), (0.0, 0.27)], 9)
     m.tube("StandTijolo", BRICK, [tray @ Vector(p) for p in ((-0.3, 0.44, -0.17), (-0.02, 0.5, -0.26), (0.32, 0.4, -0.16))], [0.1, 0.12, 0.1], segments=6, cap_rings=1)
 
 
