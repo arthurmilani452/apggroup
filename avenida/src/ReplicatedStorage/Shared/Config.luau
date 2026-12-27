@@ -5861,7 +5861,7 @@ Config.PoliceLook = {
 			Swing = { Sound = "Hit_Soco", Volume = 0.4, Speed = 1.35 },
 		},
 		{ -- a girafa: perna e pescoço compridos, o quepinho em cima do rabo de cavalo, o nariz pontudo e o binóculo
-			Id = "Magrela", Kind = "Magrela", Name = "Cabo Magrela", Model = "PolMagrela", Scale = { 1.22, 0.8 }, Head = 0.92,
+			Id = "Magrela", Kind = "Magrela", Name = "Cabo Magrela", Model = "PolMagrela", Scale = { 1.22, 0.8 }, Head = 0.24, -- (a cabeça de verdade, em cima do pescoço comprido, vem no modelo dela)
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" },
 			Hat = { "HeadQuepe", "HeadAba", "HeadBrasao" },
 			Colors = { Skin = { 190, 126, 84 }, Shirt = { 36, 122, 246 }, Pants = { 24, 70, 178 }, Shoes = { 46, 42, 66 }, Sole = { 255, 200, 66 } },

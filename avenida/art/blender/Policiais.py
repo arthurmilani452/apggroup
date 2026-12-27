@@ -27,7 +27,7 @@ from Pedestres import HEAD_Y, SLEEVE, TORSO, Loft, add_open, face, lock, oval, p
 POLICE_TRIS = 1500
 
 # altura, largura e cabeça de cada um: as do Config.PoliceLook (o test_policia_3d.py confere)
-SIZES = {"Novato": (0.9, 0.86, 1.06), "Magrela": (1.22, 0.8, 0.92), "Bigode": (1.02, 0.9, 1.0), "Coxinha": (0.97, 1.25, 0.98), "Lurdinha": (0.8, 1.0, 1.06)}
+SIZES = {"Novato": (0.9, 0.86, 1.06), "Magrela": (1.22, 0.8, 0.24), "Bigode": (1.02, 0.9, 1.0), "Coxinha": (0.97, 1.25, 0.98), "Lurdinha": (0.8, 1.0, 1.06)}
 
 # a farda é a mesma em todos: o azul vivo, o azul fundo, o quase preto e o ouro
 BLUE = lp.rgb(36, 122, 246)
@@ -317,10 +317,52 @@ def novato():
 # Cabo Magrela
 # ---------------------------------------------------------------------------
 
+# O pescoço de girafa: a junta do pescoço fica no ombro e o corpo do povo da rua não sabe esticar. Então a cabeça dele encolhe (SIZES) e some dentro do pescoço
+# comprido, que vem no modelo dela com a cabeça de verdade em cima: desenhada no tamanho de sempre, vai para o lugar no fim (raise_head)
+GIRAFFE = (0.92, Vector((0, 0.52, -0.14)))  # o tamanho da cabeça e quanto ela sobe e vai para a frente (studs)
+NECK_Y = 3.4
+
+
+def giraffe(p, who):
+    """O ponto p (no tamanho final) antes de a cabeça subir."""
+    size, up = GIRAFFE
+    return Vector((0, NECK_Y, 0)) + (Vector(p) - Vector((0, NECK_Y * who.tall, 0)) - up) / size
+
+
+def raise_head(m, who):
+    size, up = GIRAFFE
+    for g in m.groups.values():
+        if g["label"].startswith("Head"):
+            for v in g["bm"].verts:
+                v.co = Vector((0, NECK_Y, 0)) + ((v.co - Vector((0, NECK_Y, 0))) * size + up) / who.head
+
+
 def magrela():
     m, who = Policial("PolMagrela"), Farda("Magrela")
     skin, hair = (190, 126, 84), (108, 50, 122)
-    dark = lp.rgb(*hair)
+    dark, tan = lp.rgb(*hair), lp.rgb(*skin)
+    # o pescoço comprido, o crânio (só do cabelo para baixo) e as orelhas
+    low = NECK_Y * who.tall
+    rings = [((0, low - 0.12, 0), 0.36), ((0, low + 0.06, 0), 0.27), ((0, low + 0.3, -0.03), 0.225), ((0, low + 0.6, -0.1), 0.205), ((0, low + 0.8, -0.14), 0.2)]
+
+    def column(bm):
+        rows = [[bm.verts.new(giraffe((x + r * math.sin(a), y, z - r * math.cos(a)), who)) for a in (2 * math.pi * k / 8 for k in range(8))] for (x, y, z), r in rings]
+        for a, b in zip(rows, rows[1:]):
+            for k in range(8):
+                bm.faces.new((a[k], a[(k + 1) % 8], b[(k + 1) % 8], b[k]))
+    add_open(m, "HeadPescoco", tan, column, middle=tuple(giraffe((0, low + 0.3, -0.05), who)))
+
+    def bare(bm):
+        rows = [[bm.verts.new(skull(30 * (k + 0.5), down)) for k in range(12)] for down in (30, 58, 86, 112, 136, 158)]
+        for a, b in zip(rows, rows[1:]):
+            for k in range(12):
+                bm.faces.new((a[k], a[(k + 1) % 12], b[(k + 1) % 12], b[k]))
+        chin = bm.verts.new(skull(0, 180))
+        for k in range(12):
+            bm.faces.new((rows[-1][k], rows[-1][(k + 1) % 12], chin))
+    add_open(m, "HeadPescoco", tan, bare, middle=(0, HEAD_Y, 0))
+    for s in (-1, 1):
+        m.sphere("HeadPescoco", tan, 0.2, (s * 0.71, HEAD_Y - 0.08, 0.06), scale=(0.55, 1, 0.8), segments=6, rings=3)
     # o cabelo puxado para trás e o rabo de cavalo, que sai alto e voa
     shell(m, "HeadCabelo", dark, (36, 52, 78, 104, 116), 0.07, segments=12, rows=2, tuck=-0.03)
     tail = [((-0.06, 0.6, 0.36), 0.15, 0.15), ((-0.3, 1.0, 0.58), 0.24, 0.24), ((-0.74, 1.16, 0.82), 0.32, 0.3), ((-1.12, 0.84, 1.02), 0.35, 0.33), ((-1.28, 0.3, 1.14), 0.32, 0.29), ((-1.2, -0.2, 1.24), 0.25, 0.22)]
@@ -329,35 +371,40 @@ def magrela():
     Quepe((0.05, 0.76, -0.12), (0.36, 0.35), (0.53, 0.5), 0.12, 0.3, 0.12, (2, -11)).draw(m, visor=(0.24, 64, 0.05), badge=0.15, segments=12)
     # os olhos de girafa, com os cílios compridos, e o narigão pontudo
     at = eyes(m, skin, 0.25, 0.12, 0.2, 0.27, 0.19, (0.04, 0.03, 0.085, 0.12))
-    for s in (-1, 1):
-        for u, v, dx, dy in ((0.62, 0.8, 0.12, 0.14), (0.9, 0.48, 0.17, 0.07), (1.0, 0.1, 0.17, 0.0)):
-            root = at[s](s * (0.25 + 0.2 * u * 0.95), 0.12 + 0.27 * v * 0.95, 0.0)
-            lock(m, "HeadCabelo", dark, [root, root + Vector((s * dx, dy, -0.07))], [0.045, 0.016], 3)
+
+    def lashes(bm):
+        for s in (-1, 1):
+            for u, v, dx, dy in ((0.62, 0.8, 0.13, 0.16), (0.9, 0.48, 0.19, 0.08), (1.0, 0.1, 0.19, 0.0)):
+                root = at[s](s * (0.25 + 0.19 * u), 0.12 + 0.257 * v, 0.0)
+                tip = bm.verts.new(root + Vector((s * dx, dy, -0.08)))
+                foot = [bm.verts.new(root + Vector((0.05 * math.cos(a), 0.05 * math.sin(a), 0.02))) for a in (0.5, 2.6, 4.7)]
+                for i in range(3):
+                    bm.faces.new((foot[i], foot[(i + 1) % 3], tip))
+                bm.faces.new(foot)
+    m.add("HeadCabelo", dark, lashes)
     brows(m, hair, 0.27, 0.5, 0.13, 0.042, (0.0, -0.02, 0.06), (-0.14, 0.06, 0.0), 0.1)
     nose = face(0, -0.1)
-    lock(m, "HeadNariz", lp.rgb(206, 128, 92), [Vector((0, nose.y + 0.05, nose.z + 0.06)), Vector((0, nose.y, nose.z - 0.18)), Vector((0, nose.y - 0.03, nose.z - 0.46)), Vector((0, nose.y, nose.z - 0.62))], [0.15, 0.13, 0.085, 0.04], 7)
+    lock(m, "HeadNariz", lp.rgb(206, 128, 92), [Vector((0, nose.y + 0.05, nose.z + 0.06)), Vector((0, nose.y, nose.z - 0.18)), Vector((0, nose.y - 0.03, nose.z - 0.46)), Vector((0, nose.y, nose.z - 0.62))], [0.15, 0.13, 0.085, 0.04], 6)
     patch(m, "HeadBoca", lp.rgb(150, 36, 58), smile(0.03, -0.43, 0.17, 0.03, 0.1, 6), 0.05, rings=1, edge=0.0)
-    # o pescoço de girafa: em pé fica escondido na cabeça; os clipes é que a levantam
+    raise_head(m, who)
     body = who.loft(TORSO)
-    low = 3.3 * who.tall
-    neck = Loft([(low + 0.02, 0.36, 0.34), (low + 0.2, 0.27, 0.27), (low + 0.36, 0.21, 0.21), (low + 0.86, 0.2, 0.2)], 2)
-    m.add("TorsoPescoco", lp.rgb(*skin), neck.shape, segments=8)
     collar(m, who, body)
     belt(m, who, body)
     patch(m, "TorsoDistintivo", GOLD, star(-0.3, 3.0 * who.tall, 0.17), 0.1, where=body.face, rings=1, edge=0.03)
     for s in (-1, 1):  # as joelheiras
         knee = who.at(0.38 * s, 1.09, -0.12)
-        m.sphere(("ShinR" if s > 0 else "ShinL") + "Joelheira", GOLD, 1, tuple(knee), scale=(0.23, 0.25, 0.2), segments=8, rings=4)
-    # o cassetete comprido na direita e o binóculo na esquerda
+        m.sphere(("ShinR" if s > 0 else "ShinL") + "Joelheira", GOLD, 1, tuple(knee), scale=(0.23, 0.25, 0.2), segments=8, rings=3)
+    # o cassetete comprido na direita; na esquerda, o binóculo de cabo (sem o cabo, a mão não chegava no olho)
     grip = who.at(0.99, 1.66, 0)
-    m.lathe("HandRCassetete", NIGHT, [(0, -0.42), (0.11, -0.4), (0.12, -0.32), (0.075, -0.26), (0.075, 0.3), (0.12, 0.33), (0.12, 0.42), (0.085, 0.47), (0.105, 1.55), (0, 1.66)], tuple(grip), (-90, 0, 0), segments=7)
-    fist(m, who, lp.rgb(*skin))
+    m.lathe("HandRCassetete", NIGHT, [(0, -0.42), (0.12, -0.38), (0.075, -0.26), (0.075, 0.3), (0.125, 0.36), (0.085, 0.47), (0.105, 1.55), (0, 1.66)], tuple(grip), (-90, 0, 0), segments=6)
+    fist(m, who, tan)
     grip = who.at(-0.99, 1.66, 0)
-    for x in (0.0, 0.36):
-        m.lathe("HandLBinoculo", NIGHT, [(0, -0.3), (0.11, -0.3), (0.13, -0.05), (0.13, 0.14), (0.19, 0.2), (0.19, 0.42), (0.15, 0.42)], tuple(grip + Vector((x, 0, 0))), (-90, 0, 0), segments=8)
-        patch(m, "HandLLente", lp.rgb(140, 226, 255), oval(0, 0, 0.145, 0.145, 7), 0.05, where=lambda a, b, g=0.0, x=x: grip + Vector((x + a, b, -0.39 - g)), rings=1, edge=0.0, middle=tuple(grip))
-    m.box("HandLBinoculo", NIGHT, (0.3, 0.1, 0.24), tuple(grip + Vector((0.18, 0.02, -0.02))))
-    fist(m, who, lp.rgb(*skin), -1)
+    m.cylinder("HandLBinoculo", NIGHT, 0.95, 0.06, tuple(grip + Vector((0, 0, -0.28))), (-90, 0, 0), segments=5)
+    for x in (-0.19, 0.19):
+        far = grip + Vector((x, 0, -0.84))
+        m.lathe("HandLBinoculo", NIGHT, [(0, 0.3), (0.13, 0.3), (0.13, -0.08), (0.2, -0.18), (0.2, -0.38), (0, -0.36)], tuple(far), segments=7)
+        patch(m, "HandLLente", lp.rgb(140, 226, 255), oval(0, 0, 0.155, 0.155, 7), 0.05, where=lambda a, b, g=0.0, far=far: far + Vector((a, -0.37 - g, b)), rings=1, edge=0.0, middle=tuple(far))
+    fist(m, who, tan, -1)
     return who.settle(m)
 
 
