@@ -30,6 +30,7 @@ Remotes.TreadmillRun = make("RemoteEvent", "TreadmillRun") -- jogador -> servido
 Remotes.Rebirth = make("RemoteFunction", "Rebirth") -- jogador -> servidor: ("Start" | "Stamp") -> (ok, reasonKey?, quantas?) a ficha limpa
 Remotes.NightVault = make("RemoteFunction", "NightVault") -- jogador -> servidor: () -> (ok, quanto?) pegar o cofre da noite
 Remotes.TreadmillPlay = make("RemoteEvent", "TreadmillPlay") -- jogador -> servidor: (número do jogo, hora do toque, valor) um toque no mini-jogo da esteira (o TreadmillReferee confere)
+Remotes.TreadmillPick = make("RemoteEvent", "TreadmillPick") -- jogador -> servidor: (jogo) um botão do quadro dos jogos, do lado da esteira dele (Treadmill.OnPick)
 Remotes.Escape = make("RemoteFunction", "Escape") -- jogador -> servidor: ("Smoke" | "Banana" | "Skate" | "Leave") -> (ok, reasonKey?) a fuga
 Remotes.Malas = make("RemoteFunction", "Malas") -- jogador -> servidor: (lugar na bancada) -> (ok, prêmio | reasonKey?) abrir uma mala trancada
 Remotes.Tunnel = make("RemoteFunction", "Tunnel") -- jogador -> servidor: ("Dig" | "Ride", parada) -> (ok, { Stop, ... } | reasonKey?) cavar ou viajar | ("Seen") -> (ok, parada inaugurada?)

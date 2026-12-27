@@ -11,7 +11,9 @@ return function(t)
 	local Shared = setmetatable({}, { __index = function(_, name) return name end })
 	local w: any = { clock = 100, under = nil, notices = {} }
 	local plots: any, saves: any = {}, {}
+	local picks: any, allow = {}, true -- o que o juiz recebeu do quadro
 	local Registry: any = {
+		RateLimit = { Allow = function(_, what) return what ~= "TreadmillPick" or allow end },
 		Data = { Get = function(player) return saves[player] end },
 		Plots = { Of = function(player) return plots[player] end },
 		Remotes = { NotifyPlayer = function(player, key, args, kind) table.insert(w.notices, { player = player, key = key, args = args, kind = kind }) end },
@@ -28,7 +30,11 @@ return function(t)
 			game = { GetService = function(_, name) return services[name] end },
 			require = function(name)
 				return if name == "Registry" then Registry elseif name == "PlotBuilder" then { SkinTreadmill = function() end }
-					elseif name == "TreadmillReferee" then { Drop = function() end, Step = function() return 0 end, Forget = function() end } -- sem mini-jogo
+					elseif name == "TreadmillReferee" then { -- sem mini-jogo: só anota
+						Drop = function() end, Forget = function() end,
+						Step = function(player) table.insert(picks, { step = player }) return 0 end,
+						Pick = function(player, kind) table.insert(picks, { player = player, kind = kind }) return kind == "Hop" end,
+					}
 					else t.require("ReplicatedStorage/Shared/" .. name)
 			end,
 			RaycastParams = { new = function() return {} end },
@@ -119,6 +125,64 @@ return function(t)
 	t.eq(#w.notices, 3, "passado o GuestGap, sobe outra vez: avisa (parado também)")
 	t.eq(saves[ana].Data.Treadmill.Bar, bar, "correr na dos outros não enche a barra da Ana")
 	t.check(T.GuestGap >= 10, "GuestGap: sem encher a tela de aviso")
+
+	---------------------------------------------------------------- o quadro dos jogos
+	-- o botão: só o dono, de pé e perto da esteira dele; aceito, um passo na hora (quem já está na lona começa sem esperar o laço)
+	Treadmill.OnPlot(ana)
+	Treadmill.OnPlot(beto)
+	local root = ana.Character:FindFirstChild("HumanoidRootPart")
+	local humanoid = ana.Character:FindFirstChild("Humanoid")
+	local function pick(player: any, kind: any): number
+		picks = {}
+		Treadmill.OnPick(player, kind)
+		return #picks
+	end
+	t.eq(pick(ana, "Hop"), 2, "escolheu: o juiz e um passo")
+	t.check(picks[1].player == ana and picks[1].kind == "Hop" and picks[2].step == ana, "na esteira dela")
+	t.eq(pick(ana, "Dance"), 1, "jogo que não existe: o juiz recusa e não tem passo")
+	root.Position = anaBelt.Position + roblox.Vector3.new(0, 0, Config.TreadmillPlay.Pick.Near + 1)
+	t.eq(pick(ana, "Hop"), 0, "de longe não vale")
+	root.Position = anaBelt.Position + roblox.Vector3.new(0, 0, Config.TreadmillPlay.Pick.Near - 1)
+	t.eq(pick(ana, "Hop"), 2, "do lado vale")
+	humanoid.Health = 0
+	t.eq(pick(ana, "Hop"), 0, "caído não vale")
+	humanoid.Health = 100
+	allow = false
+	t.eq(pick(ana, "Hop"), 0, "pedindo demais não vale")
+	allow = true
+	t.eq(pick({ Name = "sem base" }, "Hop"), 0, "quem não tem esteira")
+	anaBelt.Parent = nil
+	t.eq(pick(ana, "Hop"), 0, "a base sendo refeita")
+	anaBelt.Parent = "mapa"
+	-- as medalhas dela ficam no modelo da esteira: o quadro de todo mundo lê dali
+	local tread = plots[ana]:FindFirstChild("Built"):FindFirstChild("Treadmill")
+	saves[ana].Data.Toys = { Best = { Hop = 5 }, Gold = { Safe = 1 } }
+	step(ana, anaBelt, true)
+	t.eq(tread.attrs.Toys, "5;0;0;5;0;0;0", "os recordes no modelo")
+	saves[ana].Data.Toys = nil
+	step(ana, anaBelt, true)
+	t.eq(tread.attrs.Toys, "0;0;0;0;0;0;0", "save sem o campo")
+
+	---------------------------------------------------------------- o save: o campo dos mini-jogos
+	-- as funções de verdade do Data.luau (o módulo inteiro usa serviços do Roblox)
+	local source = t.readFile("avenida/src/ServerScriptService/Game/Data.luau")
+	local function piece(name: string): string
+		local from = string.find(source, "local function " .. name .. "(", 1, true) :: number
+		local _, to = string.find(source, "\nend\n", from, true)
+		return string.sub(source, from, to)
+	end
+	local reconcile = luau.load(piece("defaultData") .. piece("fill") .. piece("reconcile") .. "return reconcile", {
+		environment = setmetatable({
+			TreadmillRules = t.require("ReplicatedStorage/Shared/TreadmillRules"), TreadmillPlay = t.require("ReplicatedStorage/Shared/TreadmillPlay"),
+		}, { __index = getfenv() }) :: any,
+	})()
+	local old = reconcile({ Wallet = 5 })
+	t.check(old.Wallet == 5 and next(old.Toys.Best) == nil and next(old.Toys.Gold) == nil, "save de antes dos seis jogos: ganha o campo vazio")
+	local mine = reconcile({ Toys = { Best = { Hop = 9, Dance = 3, Safe = 1e9 }, Gold = { Hop = 1 } } })
+	t.check(mine.Toys.Best.Hop == 9 and mine.Toys.Best.Dance == nil and mine.Toys.Best.Safe == Config.TreadmillPlay.Safe.Locks and mine.Toys.Gold.Hop == 1, "o dele fica, saneado")
+	t.check(type(reconcile({ Toys = "lixo" }).Toys.Best) == "table", "estragado: volta ao vazio")
+	-- a ficha limpa não devolve o prêmio de uma vez na vida
+	t.check(not table.find(t.require("ReplicatedStorage/Shared/RebirthRules").Reset, "Toys"), "a ficha limpa não mexe nas medalhas")
 
 	for _, lang in { "pt", "en" } do
 		local text = Strings[lang].TREAD_OTHER

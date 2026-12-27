@@ -1335,20 +1335,50 @@ Config.Rebirth = {
 
 -- Os mini-jogos da esteira (Shared/TreadmillPlay: as regras; Game/TreadmillReferee: o juiz, no servidor; StarterPlayerScripts/TreadmillGames: a
 -- tela). Só para quem está correndo na própria esteira, um de cada vez; errar ou não jogar não tira nada. Tempos em segundos.
--- First: correu tanto sem parar, vem o primeiro; Every: de um começo ao outro. O prêmio é tempo de corrida a mais na barra: Hit = se acertar tudo,
--- repartido pelos acertos, e mais Perfect no "PERFEITO!" (3,5 s a cada 37,5: no máximo uns 9% a mais para quem joga todos)
+-- Vêm sozinhos (First: correu tanto sem parar, vem o primeiro; Every: de um começo ao outro) ou a pessoa escolhe no quadro do lado da esteira, na hora
+-- que quiser. O prêmio é tempo de corrida a mais na barra: Hit = se acertar tudo, repartido pelos acertos, e mais Perfect no "PERFEITO!" (3,5 s a cada
+-- 37,5: no máximo uns 9% a mais para quem joga todos). O escolhido só paga se já passou Every do último que pagou; antes disso vale a diversão e a medalha
 Config.TreadmillPlay = {
 	First = 12, Every = { 35, 40 }, Hit = 3, Perfect = 0.5,
 	Lead = 0.5, Beat = 0.7, Ready = 1, -- o aviso chega antes do "3"; quanto dura cada número; do fim do "1" até a primeira coisa chegar nele
 	Fly = 1.3, Tail = 2.1, -- cada coisa leva Fly do painel até ele; depois da última, o tempo da festa
+	Idle = 9, -- ninguém tocou em nada até aqui: o jogo vai embora
+	Medals = { 0.6, 0.8, 1 }, -- que parte dos acertos dá o bronze, a prata e o ouro (o ouro é o PERFEITO!)
+	-- o quadro: Rate escolhas por segundo; quem está fora da lona tem Wait segundos para subir (a tela dele sobe por ele), a até Near studs dela
+	Pick = { Rate = 2, Wait = 5, Near = 22 },
+	-- o ouro paga uma vez na vida: o primeiro de cada jogo e, com os seis, o grande (e a coroa no quadro)
+	Prize = { Gold = { Decoder = "Raro", Text = "TREAD_GOLD_PRIZE" }, All = { Decoder = "Epico", Text = "TREAD_CROWN_PRIZE" } },
 	-- o juiz: espera Wait depois de cada coisa (a rede), aceita o toque de até Lag atrás (Ahead: o relógio da tela adiantado), Rate toques por
 	-- segundo; fora da esteira por mais que Grace o jogo acaba
 	Wait = 0.8, Lag = 1.2, Ahead = 0.15, Rate = 10, Most = 60, Grace = 0.8,
-	-- PULA!: o toque vale de Early antes de a coisa chegar no pé até Late depois; Cooldown = o pulo inteiro (segurar o botão não adianta)
-	Hop = { Count = 6, Gaps = { 1.2, 1.45, 1.05 }, Early = 0.46, Late = 0.04, Cooldown = 0.72, Things = { "Cone", "Chinelo", "Banana", "Caramelo" } },
-	-- PEGA!: Rows levas em três faixas (Lane studs do meio), uma a cada Gap; a leva é uma nota, uma coxinha ou uma fila de Line moedas (uma a cada
-	-- LineGap); em Bills delas um boleto vem na faixa em que ele estava. Step = quanto a troca de faixa leva para valer
-	Catch = { Rows = 8, Gap = 0.82, Line = 3, LineGap = 0.2, Lines = 4, Bills = 3, Lane = 1.55, Step = 0.08, Quick = 0.06 },
+	-- PULA!: Count coisas, de Pace[1] a Pace[2] segundos entre uma e outra (acelera; Sway = o quanto varia). O toque vale de Early antes de a coisa
+	-- chegar no pé até Late depois; Cooldown = o pulo inteiro (segurar o botão não adianta); Naps = quantas vezes é o caramelo dormindo
+	Hop = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.06, Early = 0.46, Late = 0.04, Cooldown = 0.72, Naps = 2, Things = { "Cone", "Chinelo", "Banana", "Pneu", "Siri" } },
+	-- PEGA!: Rows levas em três faixas (Lane studs do meio), de Pace[1] a Pace[2] entre uma e outra; a leva é uma coisa ou, em Lines delas, uma fila de
+	-- Line moedas (uma a cada LineGap); em Bills delas um boleto vem na faixa em que ele estava. Step = quanto a troca de faixa leva para valer
+	Catch = {
+		Rows = 16, Pace = { 0.96, 0.72 }, Line = 3, LineGap = 0.2, Lines = 6, Bills = 6, Lane = 1.55, Step = 0.08, Quick = 0.06,
+		Things = { "Nota", "Coxinha", "Pastel" },
+	},
+	-- LASER!: Count feixes; o de baixo pula (1), o de cima abaixa (-1). Flips deles, no fim, trocam de altura no caminho (a FlipAt do voo)
+	Laser = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.05, Early = 0.46, Late = 0.05, Cooldown = 0.66, Same = 3, Flips = 2, FlipAt = 0.42 },
+	-- COFRE!: Locks travas, um toque em cada: o ponteiro sai do alto a Speed graus/s (às vezes ao contrário) e vale se ele está a menos de Half graus do
+	-- meio do verde, que fica a Aim graus de onde ele sai. Slack = o perdão de quem toca um tiquinho depois; Gap = até a próxima; Time = o tempo do cofre
+	Safe = {
+		Locks = 5, Speed = { 128, 158, 192, 232, 278 }, Half = { 33, 28, 24, 21, 18 }, Aim = { 262, 322 }, Slack = 0.03, Gap = 1.15, Time = 26, Tail = 5,
+	},
+	-- CHINELADA!: Count guardas e Dogs caramelos saem de Holes bueiros, de Pace[1] a Pace[2] entre um e outro, e ficam de Stay[1] a Stay[2]. A
+	-- chinela que acertou volta em Quick; a que se perdeu, em Lost (martelar não adianta). Rest = o bueiro descansa
+	Slap = {
+		Holes = 6, Count = 12, Dogs = 4, Pace = { 1.24, 0.8 }, Stay = { 1.5, 0.98 }, Rest = 0.45, Quick = 0.2, Lost = 0.6,
+		Things = { "PolBigode", "PolCoxinha", "PolLurdinha", "PolNovato", "PolMagrela" },
+	},
+	-- PILHA!: Count sacolas; cada uma vai e volta Reach studs para cada lado em Period segundos (cada vez mais rápido). Wide = a largura da primeira, Bed =
+	-- a da carroceria; o que fica para fora do andar de baixo cai; a menos de Perfect do meio encaixa inteira, e a partir de Streak seguidas ela
+	-- engorda Grow. Sobrou menos que Least, cai toda
+	Stack = {
+		Count = 12, Wide = 3.2, Bed = 3.8, Reach = 3.6, Period = { 3.1, 1.9 }, Perfect = 0.2, Least = 0.3, Streak = 3, Grow = 0.35, Gap = 0.8, Time = 28, Tail = 3,
+	},
 }
 
 ---------------------------------------------------------------------
@@ -4276,6 +4306,7 @@ Config.Analytics = {
 	PlazaGift = "praca_presente", -- Praça do mês: pegou o presente do dia (valor: quantos dias diferentes neste tema; campo: theme)
 	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
 	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
+	Toy = "minijogo", -- jogou um mini-jogo da esteira até o fim (valor: os acertos; campos: jogo, medalha e veio = do quadro ou sozinho)
 	-- o funil do começo (Shared/FunnelRules, Game/Analytics): os passos de quem nunca jogou, na ordem, um por vez, para o painel Funil do Roblox. A ORDEM não muda depois de
 	-- publicada (o save guarda o número do último). Stay = segundos jogados do último passo; Fresh = com menos tempo de jogo que isto, e sem nada feito, é gente nova (s)
 	Funnel = {

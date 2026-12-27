@@ -15,28 +15,33 @@ return function(t)
 			for i, item in g.Items do
 				t.check(item.At == same.Items[i].At and item.Thing == same.Items[i].Thing and item.Lane == same.Items[i].Lane, "a mesma semente tem de dar o mesmo jogo")
 			end
-			-- começa depois do 3, 2, 1 (a primeira já sai do painel com o "1" na tela) e dura de 9 a 13 s com a festa
+			-- começa depois do 3, 2, 1 (a primeira já sai do painel com o "1" na tela) e dura de 20 a 25 s com a festa
 			t.check(g.Items[1].At >= P.Beat * 3 + 0.8 and g.Items[1].At - P.Fly > 0, "a primeira coisa não pode atropelar o 3, 2, 1")
-			t.check(g.Length > 9 and g.Length < 13.5, kind .. ": duração " .. g.Length)
-			t.check(g.Length + P.First < P.Every[1], "um jogo não pode encostar no outro")
+			t.check(g.Length > 19.8 and g.Length < 25, kind .. ": duração " .. g.Length)
 		end
 	end
 
-	-- PULA!: seis coisas, começa no cone, um caramelo só, nunca duas iguais seguidas, e o pulo inteiro cabe entre uma e outra
+	-- PULA!: começa no cone, o caramelo dorme Naps vezes (nunca no começo), nunca duas iguais seguidas, o pulo inteiro cabe entre uma e outra, e acelera
 	for seed = 1, 400 do
 		local g = Play.Make("Hop", seed)
 		t.eq(#g.Items, P.Hop.Count)
 		t.eq(g.Good, P.Hop.Count)
 		t.eq(g.Items[1].Thing, "Cone")
-		local dogs = 0
+		t.check(g.Items[2].Thing ~= "Caramelo", "o caramelo, só depois de aprender")
+		local dogs, kinds, count = 0, {}, 0
 		for i, item in g.Items do
 			dogs += if item.Thing == "Caramelo" then 1 else 0
+			count += if kinds[item.Thing] then 0 else 1
+			kinds[item.Thing] = true
 			if i > 1 then
 				t.check(item.Thing ~= g.Items[i - 1].Thing, "duas iguais seguidas")
 				t.check(item.At - g.Items[i - 1].At > P.Hop.Cooldown + 0.2, "não dá tempo de pular de novo")
 			end
 		end
-		t.eq(dogs, 1)
+		t.eq(dogs, P.Hop.Naps)
+		t.check(count >= 4, "variedade: " .. count)
+		local n = #g.Items
+		t.check(g.Items[n].At - g.Items[n - 3].At < g.Items[4].At - g.Items[1].At - 0.6, "o ritmo acelera")
 		-- na hora certa, todos; ninguém tocou, nenhum
 		local presses = {}
 		for _, item in g.Items do
@@ -94,6 +99,7 @@ return function(t)
 			end
 		end
 		t.check(still < game.Good * seed, "parado não pega tudo")
+		t.check(Play.Tally(game, {}, 1e4).Hits <= game.Good * 0.5, "parado no meio leva metade")
 	end
 	t.check(bumped > 200, "o boleto tem de passar pelo meio também")
 
@@ -125,7 +131,6 @@ return function(t)
 	t.eq(Play.NextAt(100, 95, 0), 95 + P.Every[1])
 	t.eq(Play.NextAt(100, 95, 1), 95 + P.Every[2])
 	t.eq(Play.NextAt(200, 95, 1), 200 + P.First)
-	t.check(Play.Kind(0) == "Hop" and Play.Kind(1) == "Catch" and Play.Kind(2) == "Hop", "um de cada vez")
 
 	-- o atributo vai e volta; texto estragado não vira jogo
 	local call = Play.Decode(Play.Encode(12, "Catch", 2147483646, 1766600000.125))
@@ -292,7 +297,7 @@ return function(t)
 	for thing in made do
 		t.check(#Toys.Rows(thing) > 0 and (Toys.Models[thing] == nil or Config.Models[Toys.Models[thing].Model] ~= nil), thing .. ": modelo que não existe")
 	end
-	for _, thing in { "Cone", "Chinelo", "Banana", "Caramelo", "Nota", "Coxinha", "Moeda", "Boleto" } do
+	for _, thing in { "Cone", "Chinelo", "Banana", "Pneu", "Siri", "Caramelo", "Nota", "Coxinha", "Pastel", "Moeda", "Boleto" } do
 		t.check(made[thing], thing .. " nunca aparece")
 	end
 	for _, piece in Toys.Rows("Boleto") do
