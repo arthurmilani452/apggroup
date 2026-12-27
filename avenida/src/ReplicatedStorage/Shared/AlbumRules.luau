@@ -40,6 +40,17 @@ function AlbumRules.Build(list: { TrophyRules.Trophy }): { Page }
 		end
 		table.insert(page.Items, trophy)
 	end
+	table.sort(pages, function(a, b)
+		if a.Zone ~= b.Zone then
+			return a.Zone < b.Zone
+		elseif a.Big ~= b.Big then
+			return a.Big
+		end
+		return a.Items[1].Index < b.Items[1].Index
+	end)
+	for i, page in pages do
+		page.Index = i
+	end
 	return pages
 end
 

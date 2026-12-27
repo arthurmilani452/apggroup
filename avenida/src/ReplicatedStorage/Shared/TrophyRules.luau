@@ -26,7 +26,7 @@ local SmallLootSpots = require(script.Parent.SmallLootSpots)
 
 local TrophyRules = {}
 
-export type Trophy = { Index: number, Zone: number, Place: number, ShopId: string, Item: string, Rarity: string, Model: string }
+export type Trophy = { Index: number, Zone: number, Place: number, ShopId: string, Item: string, Rarity: string, Model: string, Icon: string? }
 export type Items = { [string]: number }
 export type Best = { Trophy: Trophy, Finish: number, Worth: number }
 

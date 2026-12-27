@@ -55,6 +55,14 @@ return function(t)
 	end
 	t.eq(table.concat(names, " "), "Pastelaria1G Padaria2 PetShop2 Cambio1", "cada loja na página dela, na ordem em que aparece")
 	t.check(Config.Decoders[A.Prize(made[4])] ~= nil, "a zona que ainda não tem prêmio no Config usa o último")
+	-- a loja que chega depois entra no fim da lista dos troféus (o save é por lugar), mas a página dela fica na zona dela
+	made = A.Build({ one(1, 1, "Pastelaria", "a"), one(2, 1, "Padaria", "b"), one(3, 2, "Quiosque", "c"), one(4, 6, "Cambio", "d"), one(5, 1, "PetShop", "e"), one(6, 1, "PetShop", "f") })
+	names = {}
+	for i, page in made do
+		t.eq(page.Index, i, "o número acompanha")
+		names[i] = page.ShopId .. #page.Items
+	end
+	t.eq(table.concat(names, " "), "Pastelaria1 Padaria1 PetShop2 Quiosque1 Cambio1", "por zona, venha a lista como vier")
 
 	-- quanto falta numa página ----------------------------------------------------------------------------------------------
 	local function look(page, items)
