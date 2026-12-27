@@ -84,8 +84,9 @@ def _boca_susto(f):
     f.forma([(-0.285, -0.268), (-0.140, -0.248), (0.140, -0.248), (0.285, -0.268), (0.334, -0.340), (0.338, -0.418), (0.290, -0.440), (0.150, -0.420),
              (-0.150, -0.420), (-0.290, -0.440), (-0.338, -0.418), (-0.334, -0.340)], DENTE, 0.018)
     _risco(f, [(-0.345, -0.350), (-0.170, -0.336), (0.0, -0.332), (0.170, -0.336), (0.345, -0.350)], 0.018, GOELA)
-    for x, alto in ((-0.255, -0.272), (-0.155, -0.246), (-0.052, -0.246), (0.052, -0.246), (0.155, -0.246), (0.255, -0.272)):
-        _risco(f, [(x, alto), (x * 1.04, -0.430)], 0.013, GOELA)
+    for x, alto, baixo in ((-0.255, -0.257, -0.445), (-0.155, -0.244, -0.433), (-0.052, -0.244, -0.433), (0.052, -0.244, -0.433), (0.155, -0.244, -0.433),
+                           (0.255, -0.257, -0.445)):
+        _risco(f, [(x, alto), (x * 1.04, baixo)], 0.013, GOELA)
 
 
 def _boca_grito(f):
@@ -438,7 +439,7 @@ def flagra(tam=TAM):
         if "cabeca" in o.name.lower() or "mascara" in o.name:
             o.visible_glossy = False
     # o policial: a silhueta de quepe, a farda azul raspada de luz e a lanterna erguida na altura do ombro
-    c = policia.corre(q, gente["Bigode"], x=0.835, fundo=7.6, vira=12, tomba=(-3, 0), olha=(-4, -3, 0), grita=(1.1, 1.2, 0),
+    c = policia.corre(q, gente["Bigode"], x=0.818, fundo=7.6, vira=12, tomba=(-3, 0), olha=(-4, -3, 0), grita=(1.1, 1.2, 0),
                       pernas=policia._pernas(8, 6, 0, -6, 6, 0, 5), piso=0.0,
                       bracos={"Right": dict(mao=(-0.62, 0.78, -0.75, 0.86), cot=(-1, -0.8, 0.2), cabo=(-0.42, -0.02, -1)),
                                         "Left": dict(mao=(0.45, -0.9, -0.2, 0.92), cot=(1, -0.2, 0.3), dedos=(0.1, -1, -0.1))})
@@ -546,16 +547,16 @@ def _tudo(tam):
     mapa.modelo("Porta", (-162.4, 3.5, 0), 90, 1, True)
     mapa.sol((-0.90, 0.24, 0.42), 1.2, (255, 180, 104), 4)
     pose = {"Root": (2, 0, 0), "Waist": (4, 0, 0), "Neck": (2, 0, -5)}
-    alvo = q.lugar(0.573, 0.465, 4.9)
+    alvo = q.lugar(0.576, 0.450, 5.25)
     yaw, tomba = q.encara(alvo, -4), (0, 0)
     pos = chao_da_cabeca(pose, alvo, yaw, tomba)
     w = onde(pose, tuple(pos), yaw, tomba)
     # os dois punhos no alto, um de cada lado da coroa, com a palma para a lente
-    altos = (("Right", 0.262, 0.690), ("Left", 0.872, 0.700))
+    altos = (("Right", 0.294, 0.672), ("Left", 0.858, 0.682))
     for lado, x, y in altos:
         s = -1 if lado == "Right" else 1
         gira = eixos(lado, q.rumo(s * 0.16, 1, 0.0), q.rumo(-s * 0.10, 0.05, -1))
-        pose = agarra(pose, w, lado, q.lugar(x, y, 5.05), gira, (0, 0, 0), (-s * 1.0, -0.5, 0.2))
+        pose = agarra(pose, w, lado, q.lugar(x, y, 5.40), gira, (0, 0, 0), (-s * 1.0, -0.5, 0.2))
     a = bloco.ladrao(pose, olha=(0.0, 0.0), boca="rico", touca=(0.105, -2.0), mascara=(0.275, 0.060))
     for lado in ("Right", "Left"):
         troca_mao(a, lado, "punho", 1.08)
