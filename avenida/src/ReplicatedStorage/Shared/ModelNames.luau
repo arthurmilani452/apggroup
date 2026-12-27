@@ -9,8 +9,8 @@
 	  ModelNames.FitSizes(config)           -> { [nome do modelo] = maior lado em studs } das peças que cada um troca
 	  ModelNames.ServerOnly(nome)           -> fica só no servidor (ServerStorage > Models3D)? As esteiras (Esteira<n> e EsteiraNova<n>), as
 	                                           máquinas de dinheiro (Maquina1 a Maquina15) dos níveis: cada tela recebe só as que estão nas bases; o
-	                                           povo da rua (PedCorpo, PedVo...) e os ladrões rivais (LadMaoLeve...): a tela recebe os corpos já montados
-	                                           (PedestrianBodies); e o miolo
+	                                           que é de gente (BODIES: PedCorpo e o povo da rua, os ladrões rivais, a polícia, os seguranças, os atendentes): a tela recebe os
+	                                           corpos já montados (PedestrianBodies, GuardBody); e o miolo
 	                                           do Banco Cofrão (o cofre por dentro, a montanha, o relógio, as pilhas, a furadeira e as peças dos
 	                                           robôs): quem o entrega, quando o golpe existe, é o servidor do golpe. O DELEGADO ROBÔ, a rosquinha e
 	                                           os buracos dele também: o Game/Robo os empresta às telas do aviso até ele ir embora
@@ -23,6 +23,9 @@ local ModelNames = {}
 
 -- o miolo do Banco Cofrão (com o CofraoPilha... e o CofraoRobo...). O saguão, a parede, a porta e o tubo se veem da rua: vão para todos
 local BANK = { CofraoSala = true, CofraoMontanha = true, CofraoRelogio = true, CofraoFuradeira = true }
+
+-- a peça que é só de uma pessoa: as três primeiras letras do nome dizem a turma
+local BODIES = { Ped = true, Pov = true, Lad = true, Pol = true, Seg = true, Eli = true, Cas = true, Atd = true, Ven = true }
 
 local ROBO = { DelegadoRobo = true, Rosquinha = true, BuracoPe = true, Rachadura = true } -- o robô do sábado (o mini e as peças dele moram nas casas: vão para todos)
 
@@ -37,7 +40,7 @@ end
 
 function ModelNames.ServerOnly(name: string): boolean
 	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
-		or string.match(name, "^Ped%u") ~= nil or string.match(name, "^Lad%u") ~= nil or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
+		or BODIES[string.match(name, "^(%u%l%l)%u") or ""] == true or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
 end
 
 function ModelNames.FitScale(longest: number, target: number): number
