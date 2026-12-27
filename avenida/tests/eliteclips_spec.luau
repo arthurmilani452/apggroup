@@ -308,6 +308,24 @@ return function(t)
 		end
 	end
 
+	---------------------------------------------------------------- o punho não dobra para trás: a manga passaria por cima da mão, e a arma pareceria colada nas costas dela
+	for _, person in LOOK.People do
+		for _, kind in { "Idle", "Walk", "Run", "Tired", "Gloat" } do
+			local clip = clipOf(person, kind)
+			for _, side in { "Right", "Left" } do
+				local sum, worst = 0, 0
+				for i = 0, 59 do
+					local body = at(person, kind, clip.Length * i / 60)
+					local fore, fist = body[side .. "LowerArm"].r, body[side .. "Hand"].r
+					local bend = math.deg(math.acos(math.clamp(fore[2] * fist[2] + fore[5] * fist[5] + fore[8] * fist[8], -1, 1)))
+					sum += bend / 60
+					worst = math.max(worst, bend)
+				end
+				t.check(sum < 120 and worst < 134, ("%s%s: o punho (%s) dobra %.0f graus (em média, %.0f)"):format(person.Id, kind, side, worst, sum))
+			end
+		end
+	end
+
 	---------------------------------------------------------------- a saia da Duquesa é dura (vai no quadril): parada, andando e correndo, o joelho não pode furar o pano
 	local duquesa = LOOK.People[6]
 	local function pokes(body: { [string]: CF }): number

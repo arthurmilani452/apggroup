@@ -13,6 +13,7 @@ clipes do jogo (Shared/RivalClips, por ladroes.luau), num fundo liso, pelo Cycle
     --cara=bravo        a sobrancelha de bravo da ficha (Angry) no lugar da de sempre (Calm)
     --semchapeu         sem as peças do Hat da ficha no Fall e no Up (o chapéu voou no nocaute): a cabeça que fica embaixo. O pulo do chapéu na cabeça (a função
                         Hat do módulo dos clipes, se ele tiver) entra sozinho nas fotos
+    --estrado           o atendente em cima do estrado dele (as peças Stand..., paradas no chão); as peças do Props da ficha só aparecem no trecho delas
 
 É ESTUDO: a luz é a do Blender. A prova é no Roblox.
 """
@@ -36,6 +37,7 @@ TURMAS = {
     "lojas": ("SegurancasLoja", "StaffLook", "StaffClips", "Seg"),
     "elite": ("SegurancasElite", "EliteLook", "EliteClips", "Eli"),
     "balcao": ("AtendentesBalcao", "ClerkLook", "ClerkClips", "Atd"),
+    "barraca": ("AtendentesBarraca", "VendorLook", "VendorClips", "Ven"),
     "ruaa": ("PovoA", "PedestrianLook", "PedClips", "Ped"),
 }
 FEAR = ("Scare", "Run", "Bitten")  # os ladrões correm apavorados; a polícia corre brava
@@ -74,6 +76,7 @@ class Palco(pedestres.Studio):
 
     bare, hop = False, (0.0, 0.0)  # sem chapéu; o pulo dele na cabeça: quanto sobe (studs) e quanto inclina (graus)
     now = ("", 0.0)  # o tipo e o segundo do clipe: as peças de momento da ficha (Props) só aparecem na hora delas
+    stand = False  # com o estrado (as peças Stand..., que ficam no chão)
 
     def moments(self, look, who):
         """As peças de momento agora, como na tela (Clerks): as escondidas, as que aparecem e, para as que crescem (Grow), o tamanho em volta do meio da caixa delas."""
@@ -104,8 +107,11 @@ class Palco(pedestres.Studio):
         wink = who.get("Wink", ("HeadPisca", "HeadPiscaRisco"))
         hide = (() if face == "dor" else tuple(wink)) + tuple(who.get("Skip", ())) + tuple(who.get("Calm" if face == "bravo" else "Angry", ())) + (tuple(who.get("Hat", ())) if self.bare else ())
         off, on, grow = self.moments(data["look"], who)
-        self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=(set(hide) - on) | off, props={**(self.hat_props(who) or {}), **grow})
+        floor = [g for g in self.models[who["Model"]].groups.values() if g["label"].startswith("Stand")]
+        self.actor(data, person, pose, at, yaw, scared=face == "susto", hide=(set(hide) - on) | off | {g["label"] for g in floor}, props={**(self.hat_props(who) or {}), **grow})
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        for g in floor if self.stand else ():
+            self.mesh(g["bm"], g["color"], g["material"], lambda v: (at[0] + v.x * c + v.z * s, at[1] + v.y, at[2] - v.x * s + v.z * c))
         for key in carry:
             bag = who.get("Bag") or {}
             row = dict(bag.get("Empty") or {}, Model=bag.get("Model")) if key == "Empty" else (who.get("Corner") or {}).get("Hold") if key == "Hold" else who.get(key)
@@ -209,7 +215,9 @@ def main(argv):
     tall = float(opts.get("alto", 7.2))
     carry = [k for k in opts.get("com", "").split(",") if k]  # Bag, Empty, Floor, Tool, Portao, Balcao, Corner, Hold
     for k, (p, clip, t, yaw) in enumerate(cast):
-        where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall, 0)
+        studio.stand = "estrado" in opts
+        up = (data["look"]["People"][p].get("Spot") or {}).get("Up", 0) if studio.stand else 0
+        where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall + up, 0)
         kind = clip.removeprefix(TURMAS[turma][3] + ids[p])
         hurt = kind == "Hit" or (kind in ("Fall", "Thrown") and t < 0.7)
         mood = opts.get("cara") or ("susto" if kind in ("Scare", "Panic", "Hide", "Peek", "Susto", "Fuga", *(FEAR if turma == "ladroes" else ())) else "bravo" if turma != "ladroes" and kind in ("Alert", "Run", "SwingA", "SwingB", "Ready", "Fly", "Brace") else "")

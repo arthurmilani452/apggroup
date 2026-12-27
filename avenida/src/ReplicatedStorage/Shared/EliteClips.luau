@@ -276,7 +276,7 @@ STYLES.Eletronicos1 = {
 	Walk = {
 		Loops = 2, Step = 1.3, Duty = 0.42, Lift = 0.15, Land = 14, Off = -26, Air = -14, Track = 0.85, High = -0.1, Bounce = 0.05, Lean = -20, Head = 8, Nod = 5, Look = 30, Sway = 2, Twist = 5,
 		Arms = function(b: Body, _: number, _: number, c: number)
-			wear(b, 0.98, 3.1, -0.62, way(44, -8, 180), { 0.8, -0.8, 0 })
+			wear(b, 1.02, 3.42, -0.62, way(44, 6, 180), { 0.8, -0.8, 0 }) -- deitado em cima do ombro, sem furar a jaqueta
 			arm(b, "Left", { 24 + 16 * c, 3, 8 }, { 8 * c, 0, 0 })
 		end,
 	},
@@ -298,8 +298,8 @@ STYLES.Eletronicos1 = {
 		{ T = 0.08, Hand = { 0.42, 3.5, -1.42 }, Way = { -90, 0, -90 }, Waist = { -14, 16, 0 }, Neck = { 6, -8, 0 }, Root = { 0, 6, 0, 0, -0.2, -0.16 }, Left = { 1.1, 2.9, -0.2 } },
 		{ T = 0.14, Hand = { -0.55, 3.55, -1.25 }, Way = { -90, 78, -90 }, Waist = { -12, 46, 0 }, Neck = { 4, -30, 0 } },
 		{ T = 0.21, Hand = { -0.95, 3.75, -0.55 }, Way = { -74, 132, -90 }, Waist = { -8, 56, 0 }, Neck = { 4, -40, 0 }, Left = { 1.2, 2.7, 0.3 } },
-		{ T = 0.33, Hand = { 0.1, 3.3, -1.1 }, Way = { -66, 60, -60 }, Waist = { -10, 20, 0 }, Neck = { 4, -14, 0 }, Root = { 0, 0, 0, 0, -0.12, 0 } },
-		{ T = 0.5, Hand = { 0.86, 2.6, -0.6 }, Way = { -70, 10, 0 }, Waist = { -6, 0, 0 }, Neck = { 2, 0, 0 }, Root = { 0, 0, 0, 0, -0.06, 0 }, Left = { 0.9, 2.4, -0.3 }, Feet = { 0.4, -0.4, 0.42, -0.6 } },
+		{ T = 0.33, Hand = { 0.1, 3.3, -1.1 }, Way = { -66, 60, -150 }, Waist = { -10, 20, 0 }, Neck = { 4, -14, 0 }, Root = { 0, 0, 0, 0, -0.12, 0 } },
+		{ T = 0.5, Hand = { 0.86, 2.6, -0.6 }, Way = { -70, 10, -180 }, Waist = { -6, 0, 0 }, Neck = { 2, 0, 0 }, Root = { 0, 0, 0, 0, -0.06, 0 }, Left = { 0.9, 2.4, -0.3 }, Feet = { 0.4, -0.4, 0.42, -0.6 } },
 	} },
 	-- a de quem perdeu: com as duas mãos, de cima para baixo, até quase quebrar
 	SwingB = { Both = 0.42, Rows = {
@@ -311,10 +311,10 @@ STYLES.Eletronicos1 = {
 		{ T = 0.5, Hand = { 0.7, 2.7, -0.7 }, Way = { -70, 0, 180 }, Waist = { -8, 0, 0 }, Neck = { 4, 0, 0 }, Root = { 0, 0, 0, 0, -0.06, 0 }, Feet = { 0.4, -0.4, 0.42, -0.6 } },
 	} },
 	Hit = { Back = 14, Fold = 26, Turn = 1, Low = 0.16, Face = { 4.9, -1.0 }, Weapon = function(b: Body, k: number)
-		wear(b, 1.0 + 0.5 * k, 2.6 + 0.9 * k, -0.6, way(-70 + 30 * k, -40 * k, 0))
+		wear(b, 1.0 + 0.5 * k, 2.6 + 0.9 * k, -0.6, way(-70 + 30 * k, -40 * k, 180))
 	end },
 	Tired = { Fold = 48, Low = 0.24, Puff = 2, Knee = { 0.5, 1.5, -0.62 }, Brow = { 0.15, 5.2, -0.95 }, Weapon = function(b: Body, p: number)
-		wield(b, 0.62, 2.22 + 0.02 * p, -1.05, way(180, 0, 0), { 1, 0.4, 0.4 }) -- o teclado de bengala
+		wield(b, 0.62, 2.22 + 0.02 * p, -1.05, way(180, 0, -30), { 0.35, 0.2, 1 }) -- o teclado de bengala
 	end },
 	-- ganhou! O teclado para o alto, pulinho e soco no ar
 	Gloat = function(b: Body, u: number)
@@ -324,7 +324,7 @@ STYLES.Eletronicos1 = {
 		b.pose.Waist, b.pose.Neck = { 8 * k, 0, 6 * math.sin(3 * math.pi * u) * k }, { 12 * k, 0, 0 }
 		foot(b, "Right", 0.42, 0.33 * hop * b.tall, -0.55, -34 * hop, 10)
 		foot(b, "Left", -0.42, 0.33 * hop * b.tall, -0.55, -34 * hop, 10)
-		wear(b, 0.95, 2.7 + 2.3 * k, -0.5 + 0.1 * k, way(-70 + 70 * k, 0, 180 * k))
+		wear(b, 0.95, 2.7 + 2.3 * k, -0.5 + 0.1 * k, way(-70 + 70 * k, 0, 180))
 		touch(b, "Left", 1.0, 2.6 + (1.5 + 0.7 * hop) * k, -0.55, { 1, -0.8, 0.1 })
 	end,
 	Dust = { { 0, { 0.3, 3.4, -0.62 } }, { 0.45, { 0.3, 3.2, -0.62 } }, { 0.6, { 0.45, 2.3, -0.5 } }, { 1, { 0.45, 2.1, -0.5 } } },
@@ -401,7 +401,7 @@ STYLES.Eletronicos2 = {
 		{ T = 0.5, Hand = { 1.6, 2.4, -0.35 }, Way = { -180, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, Root = { 0, 0, 0, 0, -0.05, 0 }, Left = { 1.4, 2.0, -0.2 }, Feet = { 0.56, -0.84, 0.56, -0.84 } },
 	} },
 	Hit = { Back = 8, Fold = 18, Turn = -1, Low = 0.12, Face = { 3.9, -1.05 }, Weapon = function(b: Body, k: number)
-		wear(b, 1.6 + 0.2 * k, 2.4 + 0.5 * k, -0.35, way(180 - 60 * k, 50 * k, 0), { 1, -0.6, 0.6 })
+		wear(b, 1.6 + 0.2 * k, 2.4 + 0.5 * k, -0.35, way(180 - 70 * k, 90 * k, 0), { 1, -0.6, 0.6 })
 	end },
 	Tired = { Fold = 34, Low = 0.24, Puff = 2, Knee = { 0.72, 1.28, -0.8 }, Brow = { 0.15, 4.45, -1.12 }, Weapon = function(b: Body, p: number)
 		wield(b, 0.95, 1.5 + 0.02 * p, -0.95, way(-142, 0, 0), { 1, 0.3, 0.5 }) -- o joystick pousado no chão
@@ -415,7 +415,7 @@ STYLES.Eletronicos2 = {
 		stand(b, { 0.64, -0.84, 0, 18 })
 		local slap = math.abs(math.sin(4 * math.pi * u)) * k
 		touch(b, "Left", 0.42 + 0.3 * slap, 2.6 + 0.1 * slap, -0.98 - 0.5 * slap, { 1, -0.4, 0.2 })
-		wear(b, 1.62, 2.4 + 0.5 * k, -0.35, way(180 + 30 * math.sin(3 * TAU * u) * k, 0, 0), { 1, -0.6, 0.6 })
+		wear(b, 1.62, 2.4 + 0.15 * k, -0.35, way(180 + 30 * math.sin(3 * TAU * u) * k, 0, 0), { 1, -0.6, 0.6 })
 	end,
 	Dust = { { 0, { 0.4, 2.8, -1.02 } }, { 0.5, { 0.5, 2.5, -1.02 } }, { 0.7, { 1.05, 1.9, 0.2 } }, { 1, { 1.05, 1.8, 0.3 } } },
 	-- pega embalo uma vez, duas, e vai
@@ -469,7 +469,7 @@ STYLES.Eletronicos3 = {
 		Arms = function(b: Body, _: number, m: number)
 			-- m = 1: empurrando com a direita; o braço direito cruza na frente e o esquerdo voa para trás
 			local r, l = 0.5 + 0.5 * m, 0.5 - 0.5 * m
-			wear(b, 1.05 - 0.85 * r, 2.3 + 0.1 * r, 0.75 - 1.84 * r, way(64 + 6 * r, 10 + 62 * r, 0), { 1, -0.3, 0.4 }) -- o pau de selfie abre para o lado, feito asa
+			wear(b, 1.05 - 0.85 * r, 2.3 + 0.1 * r, 0.75 - 1.84 * r, way(64 + 6 * r, 10 + 62 * r, -45), { 1, -0.3, 0.4 }) -- o pau de selfie abre para o lado, feito asa
 			touch(b, "Left", 1.05 - 0.85 * l, 2.3 + 0.1 * l, 0.75 - 1.84 * l, { 1, -0.3, 0.4 })
 		end,
 	},
@@ -478,27 +478,27 @@ STYLES.Eletronicos3 = {
 	end },
 	-- a raquetada com o celular
 	SwingA = { Rows = {
-		{ T = 0, Hand = { 1.05, 2.6, 0.4 }, Way = { -84, -145, -90 }, Waist = { 0, -44, 0 }, Neck = { 2, 38, 0 }, Root = { 0, -10, 6, 0.06, -0.12, 0.06 }, Left = { 0.8, 2.6, -0.7 }, Feet = { 0.4, -0.1, 0.42, -0.95 }, Up = { 0 } },
-		{ T = 0.08, Hand = { 0.35, 2.7, -0.95 }, Way = { -88, 0, -90 }, Waist = { -10, 16, 0 }, Neck = { 6, -8, 0 }, Root = { 0, 8, 0, 0, -0.18, -0.14 }, Left = { 1.2, 2.3, 0.1 } },
-		{ T = 0.14, Hand = { -0.25, 2.62, -1.05 }, Way = { -92, 74, -90 }, Waist = { -8, 48, 0 }, Neck = { 4, -34, 0 } },
-		{ T = 0.21, Hand = { -0.6, 2.5, -0.8 }, Way = { -92, 118, -90 }, Waist = { -4, 60, 0 }, Neck = { 4, -44, 0 }, Root = { 0, 14, -6, 0, -0.08, -0.1 }, Left = { 1.2, 2.5, 0.4 } },
-		{ T = 0.34, Hand = { 0.8, 2.2, -0.85 }, Way = { -84, 10, -50 }, Waist = { -6, 14, 0 }, Neck = { 2, -10, 0 }, Root = { 0, 0, 0, 0, -0.06, 0 } },
+		{ T = 0, Hand = { 1.05, 2.6, 0.4 }, Way = { -84, -145, 90 }, Waist = { 0, -44, 0 }, Neck = { 2, 38, 0 }, Root = { 0, -10, 6, 0.06, -0.12, 0.06 }, Left = { 0.8, 2.6, -0.7 }, Feet = { 0.4, -0.1, 0.42, -0.95 }, Up = { 0 } },
+		{ T = 0.08, Hand = { 0.35, 2.7, -0.95 }, Way = { -88, 0, 90 }, Waist = { -10, 16, 0 }, Neck = { 6, -8, 0 }, Root = { 0, 8, 0, 0, -0.18, -0.14 }, Left = { 1.2, 2.3, 0.1 } },
+		{ T = 0.14, Hand = { -0.25, 2.62, -1.05 }, Way = { -92, 74, 90 }, Waist = { -8, 48, 0 }, Neck = { 4, -34, 0 } },
+		{ T = 0.21, Hand = { -0.6, 2.5, -0.8 }, Way = { -92, 118, 90 }, Waist = { -4, 60, 0 }, Neck = { 4, -44, 0 }, Root = { 0, 14, -6, 0, -0.08, -0.1 }, Left = { 1.2, 2.5, 0.4 } },
+		{ T = 0.34, Hand = { 0.8, 2.2, -0.85 }, Way = { -84, 10, 60 }, Waist = { -6, 14, 0 }, Neck = { 2, -10, 0 }, Root = { 0, 0, 0, 0, -0.06, 0 } },
 		{ T = 0.5, Hand = { 1.05, 2.5, -0.6 }, Way = { -16, -10, 0 }, Waist = { 0, 0, 0 }, Neck = { 2, 0, 0 }, Left = { 0.9, 2.1, -0.3 }, Feet = { 0.36, -0.6, 0.36, -0.6 } },
 	} },
 	-- pula e bate de cima: o celular na testa
 	SwingB = { Rows = {
-		{ T = 0, Hand = { 0.7, 3.6, 0.1 }, Way = { 60, 0, 0 }, Waist = { 14, 0, 0 }, Neck = { 0, 0, 0 }, Root = { 6, 0, 0, 0, -0.02, 0.06 }, Left = { 1.0, 3.3, -0.4 }, Feet = { 0.4, -0.3, 0.4, -0.8 }, Up = { 0.5 } },
-		{ T = 0.08, Hand = { 0.3, 3.05, -0.95 }, Way = { -78, 0, 0 }, Waist = { -20, 6, 0 }, Neck = { 12, -4, 0 }, Root = { 0, 0, 0, 0, -0.06, -0.14 }, Up = { 0.42 } },
-		{ T = 0.13, Hand = { 0.28, 2.2, -1.25 }, Way = { -104, 0, 0 }, Waist = { -34, 8, 0 }, Neck = { 18, -4, 0 }, Left = { 1.2, 2.2, 0.4 }, Up = { 0.2 } },
-		{ T = 0.2, Hand = { 0.28, 1.75, -1.3 }, Way = { -118, 0, 0 }, Waist = { -38, 8, 0 }, Root = { 0, 0, 0, 0, -0.34, -0.1 }, Up = { 0 } },
-		{ T = 0.28, Hand = { 0.4, 2.0, -1.3 }, Way = { -96, 0, 0 } },
+		{ T = 0, Hand = { 1.0, 3.6, 0.1 }, Way = { 60, 8, 45 }, Waist = { 14, 0, 0 }, Neck = { 0, 0, 0 }, Root = { 6, 0, 0, 0, -0.02, 0.06 }, Left = { 1.0, 3.3, -0.4 }, Feet = { 0.4, -0.3, 0.4, -0.8 }, Up = { 0.5 } },
+		{ T = 0.08, Hand = { 0.3, 3.05, -0.95 }, Way = { -78, 0, 45 }, Waist = { -20, 6, 0 }, Neck = { 12, -4, 0 }, Root = { 0, 0, 0, 0, -0.06, -0.14 }, Up = { 0.42 } },
+		{ T = 0.13, Hand = { 0.28, 2.2, -1.25 }, Way = { -104, 0, 45 }, Waist = { -34, 8, 0 }, Neck = { 18, -4, 0 }, Left = { 1.2, 2.2, 0.4 }, Up = { 0.2 } },
+		{ T = 0.2, Hand = { 0.28, 1.75, -1.3 }, Way = { -118, 0, 45 }, Waist = { -38, 8, 0 }, Root = { 0, 0, 0, 0, -0.34, -0.1 }, Up = { 0 } },
+		{ T = 0.28, Hand = { 0.4, 2.0, -1.3 }, Way = { -96, 0, 45 } },
 		{ T = 0.5, Hand = { 1.05, 2.5, -0.6 }, Way = { -16, -10, 0 }, Waist = { 0, 0, 0 }, Neck = { 2, 0, 0 }, Root = { 0, 0, 0, 0, -0.06, 0 }, Left = { 0.9, 2.1, -0.3 }, Feet = { 0.36, -0.6, 0.36, -0.6 } },
 	} },
 	Hit = { Back = 16, Fold = 22, Turn = 1, Low = 0.2, Face = { 3.55, -0.98 }, Weapon = function(b: Body, k: number)
 		wear(b, 0.85 + 0.25 * k, 2.3 + 0.3 * k, -0.65 + 0.3 * k, way(-30 + 50 * k, -50 * k, 0))
 	end },
 	Tired = { Fold = 42, Low = 0.22, Puff = 2, Knee = { 0.48, 1.0, -0.6 }, Brow = { 0.15, 3.88, -1.02 }, Weapon = function(b: Body, p: number)
-		wield(b, 1.0, 1.55 + 0.02 * p, -0.6, away(38, way(-14, 0, 0)), { 1, -0.2, 0.4 }) -- ainda filmando, de braço caído
+		wield(b, 1.2, 1.95 + 0.02 * p, -0.8, away(34, way(-14, 0, 0)), { 1, -0.9, 0.4 }) -- ainda filmando
 	end },
 	-- a selfie com quem caiu: agacha, junta o rosto e faz o sinal
 	Gloat = function(b: Body, u: number)
@@ -507,7 +507,7 @@ STYLES.Eletronicos3 = {
 		b.pose.Root = { 0, 20 * k, -6 * k, -0.1 * k, -0.06 - 0.26 * k + 0.08 * click, 0 }
 		b.pose.Waist, b.pose.Neck = { -16 * k, 12 * k, -8 * k }, { 24 * k, -14 * k, -18 * k + 6 * click }
 		stand(b, { 0.42, -0.6, 0, 16 }, { 0.46, -0.7, 0, 18 })
-		wield(b, 1.05 + 0.25 * k, 2.3 + 0.4 * k, -0.7 - 0.1 * k, away(22 * k, way(-22 - 4 * k, -10, 0)))
+		wield(b, 1.05 + 0.2 * k, 2.3 + 0.1 * k, -0.7 - 0.1 * k, away(22 * k, way(-22 - 4 * k, -10, 0)))
 		touch(b, "Left", 0.9 - 0.24 * k, 2.1 + 1.05 * k, -0.3 - 0.42 * k, { 1, -0.4, 0.3 }, { 0, 0, 20 * k })
 	end,
 	Dust = { { 0, { 0.3, 2.3, -0.62 } }, { 0.5, { 0.35, 2.1, -0.62 } }, { 0.65, { 0.7, 1.5, 0.3 } }, { 1, { 0.7, 1.4, 0.35 } } },
@@ -539,11 +539,11 @@ STYLES.Joalheria1 = {
 		b.pose.Waist = { -11 * rub - 25 * see + 7 * proud, -8 * rub - 12 * see + 6 * proud, 0 }
 		b.pose.Neck = { -15 * rub - 10 * see + 17 * proud, -10 * rub - 8 * see + 22 * math.sin(TAU * (u - 0.68) / 0.27) * proud, 14 * look * see }
 		stand(b, { 0.32, -0.6, 0, 22 }, { 0.32, -0.5, 0, 24 })
-		local t = glide(u, { { 0, { 0.95, 3.5, -1.26 } }, { 0.66, { 0.95, 3.5, -1.26 } }, { 0.76, { 1.5, 4.42, -0.5 } }, { 0.88, { 1.5, 4.42, -0.5 } }, { 0.97, { 0.95, 3.5, -1.26 } }, { 1, { 0.95, 3.5, -1.26 } } })
+		local t = glide(u, { { 0, { 0.84, 3.62, -1.04 } }, { 0.36, { 0.84, 3.62, -1.04 } }, { 0.45, { 0.96, 3.56, -1.36 } }, { 0.66, { 0.96, 3.56, -1.36 } }, { 0.76, { 1.5, 4.42, -0.5 } }, { 0.88, { 1.5, 4.42, -0.5 } }, { 0.97, { 0.84, 3.62, -1.04 } }, { 1, { 0.84, 3.62, -1.04 } } }) -- perto do peito, com o cotovelo embaixo dela
 		wield(b, t[1], t[2], t[3], LEVEL, { 0.9, -1, 0 })
 		-- a outra mão: roda em volta da taça, vai direto torcer a ponta do bigode e some atrás das costas (por fora: por dentro ela passaria no quadril)
 		local out, twist = during(u, -0.1, 0.7, 0.07) + during(u, 0.94, 1.1, 0.06), smooth((u - 0.36) / 0.08) * (if u > 0.8 then 0 else 1)
-		local rag = { -0.78 - 0.34 * math.cos(r), 3.72, -1.24 + 0.34 * math.sin(r) }
+		local rag = { -0.56 - 0.28 * math.cos(r), 3.84, -1.08 + 0.3 * math.sin(r) }
 		local curl = onHead(b, 0.42 + 0.06 * math.cos(3 * r), 4.72 + 0.06 * math.sin(3 * r), -0.98)
 		local at, open = {}, 0.35 * math.sin(math.pi * twist)
 		for i = 1, 3 do
@@ -593,7 +593,7 @@ STYLES.Joalheria1 = {
 		serve(b, 0.84, 0.56 + 0.24 * k, -0.42)
 	end },
 	Tired = { Fold = 42, Low = 0.2, Puff = 2, Knee = { 0.42, 1.5, -0.62 }, Brow = { 0.12, 5.2, -0.95 }, Weapon = function(b: Body, p: number)
-		serve(b, 0.72, -0.4 - 0.04 * p, 0.1)
+		serve(b, 0.96, 0.32 - 0.04 * p, -0.16) -- ele não aguenta mais, mas a bandeja não desce
 	end },
 	-- passa o pano na bandeja e balança a cabeça: francamente
 	Gloat = function(b: Body, u: number)
@@ -602,8 +602,8 @@ STYLES.Joalheria1 = {
 		b.pose.Root = { 0, 0, 0, 0, -0.04, 0 }
 		b.pose.Waist, b.pose.Neck = { 3 - 6 * k, -4 * k, 0 }, { 8 + 4 * k, 17 * math.sin(5 * TAU * u) * k, 0 }
 		stand(b, { 0.32, -0.55, 0, 22 })
-		wield(b, 1.46 - 0.72 * k, 4.36 - 0.6 * k, -0.52 - 0.82 * k, LEVEL, { 0.9, -1, 0 })
-		local l = glide(k, { { 0, { 1.0, 2.5, -0.1 } }, { 0.4, { 0.7, 3.2, -1.1 } }, { 1, { -0.62 - 0.36 * math.cos(r), 3.98, -1.32 + 0.36 * math.sin(r) } } })
+		wield(b, 1.46 - 0.62 * k, 4.36 - 0.6 * k, -0.52 - 0.52 * k, LEVEL, { 0.9, -1, 0 })
+		local l = glide(k, { { 0, { 1.0, 2.5, -0.1 } }, { 0.4, { 0.7, 3.2, -1.1 } }, { 1, { -0.56 - 0.3 * math.cos(r), 3.98, -1.08 + 0.3 * math.sin(r) } } })
 		hand(b, "Left", l[1], l[2], l[3], { 1, -0.3, 0.4 }, { -34 * k, 0, 0 })
 	end,
 	Dust = { { 0, { -0.5, 3.62, -0.5 } }, { 0.5, { -0.5, 3.7, -0.5 } }, { 0.65, { 0.2, 3.0, -0.6 } }, { 1, { 0.2, 2.7, -0.6 } } },
@@ -672,11 +672,11 @@ STYLES.Joalheria2 = {
 	end },
 	-- a de tacape: o castiçal inteiro, de um lado ao outro
 	SwingA = { Rows = {
-		{ T = 0, Hand = { 1.9, 3.3, 0.55 }, Way = { -84, -150, 0 }, Waist = { 2, -46, 0 }, Neck = { 0, 38, 0 }, Root = { 0, -10, 0, 0.08, -0.1, 0.06 }, Left = { 1.2, 2.9, -0.9 }, Feet = { 0.62, -0.2, 0.66, -1.25 }, Up = { 0 } },
-		{ T = 0.08, Hand = { 0.6, 3.2, -1.6 }, Way = { -88, 0, 0 }, Waist = { -12, 16, 0 }, Neck = { 6, -10, 0 }, Root = { 0, 8, 0, -0.04, -0.18, -0.16 } },
-		{ T = 0.14, Hand = { -0.5, 3.2, -1.6 }, Way = { -88, 70, 0 }, Waist = { -12, 44, 0 }, Neck = { 6, -30, 0 }, Left = { 1.6, 2.8, 0.1 } },
-		{ T = 0.22, Hand = { -0.9, 3.3, -1.0 }, Way = { -80, 136, 0 }, Waist = { -8, 58, 0 }, Neck = { 4, -42, 0 }, Left = { 1.6, 2.7, 0.4 } },
-		{ T = 0.35, Hand = { 0.8, 2.7, -1.25 }, Way = { -50, 50, 0 }, Waist = { -8, 14, 0 }, Neck = { 2, -8, 0 }, Root = { 0, 0, 0, 0, -0.08, 0 } },
+		{ T = 0, Hand = { 1.9, 3.3, 0.55 }, Way = { -84, -150, 90 }, Waist = { 2, -46, 0 }, Neck = { 0, 38, 0 }, Root = { 0, -10, 0, 0.08, -0.1, 0.06 }, Left = { 1.2, 2.9, -0.9 }, Feet = { 0.62, -0.2, 0.66, -1.25 }, Up = { 0 } },
+		{ T = 0.08, Hand = { 0.6, 3.2, -1.6 }, Way = { -88, 0, 90 }, Waist = { -12, 16, 0 }, Neck = { 6, -10, 0 }, Root = { 0, 8, 0, -0.04, -0.18, -0.16 } },
+		{ T = 0.14, Hand = { -0.5, 3.2, -1.6 }, Way = { -88, 70, 90 }, Waist = { -12, 44, 0 }, Neck = { 6, -30, 0 }, Left = { 1.6, 2.8, 0.1 } },
+		{ T = 0.22, Hand = { -0.9, 3.3, -1.0 }, Way = { -80, 136, 90 }, Waist = { -8, 58, 0 }, Neck = { 4, -42, 0 }, Left = { 1.6, 2.7, 0.4 } },
+		{ T = 0.35, Hand = { 0.8, 2.7, -1.25 }, Way = { -50, 50, 90 }, Waist = { -8, 14, 0 }, Neck = { 2, -8, 0 }, Root = { 0, 0, 0, 0, -0.08, 0 } },
 		{ T = 0.5, Hand = { 1.65, 2.5, -0.7 }, Way = { -8, 0, 0 }, Waist = { -4, 0, 0 }, Neck = { 2, 0, 0 }, Root = { 0, 0, 0, 0, -0.05, 0 }, Left = { 1.45, 2.05, -0.2 }, Feet = { 0.6, -0.86, 0.6, -0.86 } },
 	} },
 	-- a de martelo: vem de trás do ombro com o corpo inteiro, e o chão que se cuide
@@ -734,7 +734,7 @@ STYLES.Joalheria3 = {
 		b.pose.Waist = { 5 * fan - 7 * size + 6 * hmpf, 6 * size - 10 * hmpf, -3 * side }
 		b.pose.Neck = { 9 * fan + 3 * math.sin(9 * TAU * u) * fan - 6 * size + 13 * scan * size + 15 * hmpf, -14 * math.sin(TAU * u / 0.42) * fan + 14 * size - 34 * hmpf, 7 * size - 6 * hmpf }
 		stand(b, { 0.3, -0.6, 0, 20 }, { 0.34, -0.66, 0, 22 })
-		wield(b, 1.28, 1.98, -0.36, way(180), { 1, -0.3, 0.6 })
+		wield(b, 1.28, 1.98, -0.36, way(180, 0, 180), { 0.5, -0.3, 1 })
 		-- a outra mão: leque, na cintura, e o tchauzinho de quem manda embora
 		local flap = math.sin(11 * TAU * u)
 		local l = glide(u, {
@@ -747,7 +747,7 @@ STYLES.Joalheria3 = {
 	Walk = {
 		Loops = 2, Step = 0.95, Duty = 0.38, Lift = 0.17, Land = -14, Off = -38, Air = -20, Out = 12, Track = 0.55, High = 0.04, Bounce = 0.05, Lean = 6, Head = 9, Look = 30, Sway = 9, Side = 0.05, Twist = 6,
 		Arms = function(b: Body, u: number, m: number)
-			wear(b, 0.92, 2.05 + 0.03 * m, -0.6, way(26, 14), { 1, -0.8, 0.2 })
+			wear(b, 0.92, 2.05 + 0.03 * m, -0.6, way(26, 14, 45), { 1, -0.8, 0.2 })
 			touch(b, "Left", 1.2, 2.3 + 0.1 * math.sin(2 * TAU * u), -0.35, { 0.6, -1, 0.3 }, { -40 + 16 * math.sin(2 * TAU * u), 0, 34 })
 		end,
 	},
@@ -756,38 +756,38 @@ STYLES.Joalheria3 = {
 		Loops = 4, Step = 1.1, Duty = 0.115, Lift = 0.17, Land = -10, Off = -34, Air = -24, Track = 0.6, High = 0.02, Bounce = 0.09, Lean = -14, Head = 8, Nod = 9, Look = 8, Sway = 8, Side = 0.06, Twist = 6,
 		Arms = function(b: Body, u: number, m: number)
 			local a = math.sin(TAU * u)
-			wear(b, 1.22, 3.4 + 0.14 * a, -0.16, way(-26 + 18 * a, -66), { 1, -0.5, 0.1 })
+			wear(b, 1.22, 3.4 + 0.14 * a, -0.16, way(-26 + 18 * a, -66, 135), { 1, -0.5, 0.1 })
 			touch(b, "Left", 0.98, 1.5 + 0.05 * m, -0.34, { 1, 0.1, 0.5 }, { 10, 0, 0 })
 		end,
 	},
 	Alert = { High = 0.56, Low = 0.14, Lean = -12, Weapon = function(b: Body, up: number, k: number)
-		wear(b, 1.05, 2.2 + 0.8 * up, -0.55 - 0.1 * k, way(-20 - 20 * k, -20))
+		wear(b, 1.05, 2.2 + 0.8 * up, -0.55 - 0.1 * k, way(-20 - 20 * k, -20, 70))
 	end },
 	-- esgrima: a estocada, e mais uma para garantir
 	SwingA = { Pole = { 1, -0.6, 0.6 }, Rows = {
-		{ T = 0, Hand = { 1.0, 2.5, 0.6 }, Way = { -84, -12, 0 }, Waist = { 2, -60, 0 }, Neck = { 4, 44, 0 }, Root = { 0, -14, 0, 0, -0.06, 0.12 }, Left = { 1.2, 2.9, 0.2 }, Feet = { 0.3, -0.8, 0.42, -0.1 }, Up = { 0 } },
-		{ T = 0.08, Hand = { 0.3, 2.2, -1.36 }, Way = { -88, 4, 0 }, Waist = { -12, 12, 0 }, Neck = { 8, -6, 0 }, Root = { 0, -4, 0, 0, -0.26, -0.3 }, Left = { 1.1, 3.0, 0.6 }, Feet = { 0.3, -1.55, 0.42, 0.1 } },
-		{ T = 0.15, Hand = { 0.3, 2.2, -1.4 }, Way = { -88, 4, 0 }, Waist = { -14, 14, 0 }, Neck = { 10, -8, 0 } },
-		{ T = 0.23, Hand = { 0.8, 2.2, -0.6 }, Way = { -86, 0, 0 }, Waist = { -4, -22, 0 }, Neck = { 6, 18, 0 }, Root = { 0, -8, 0, 0, -0.16, -0.12 } },
-		{ T = 0.29, Hand = { 0.3, 2.3, -1.36 }, Way = { -84, 4, 0 }, Waist = { -12, 12, 0 }, Neck = { 8, -6, 0 }, Root = { 0, -4, 0, 0, -0.24, -0.26 } },
-		{ T = 0.5, Hand = { 1.0, 2.05, -0.55 }, Way = { -58, -8, 0 }, Waist = { 2, 0, 0 }, Neck = { 8, 0, 0 }, Root = { 0, 0, 0, 0, -0.04, 0 }, Left = { 1.0, 1.9, 0 }, Feet = { 0.3, -0.62, 0.32, -0.62 } },
+		{ T = 0, Hand = { 1.0, 2.5, 0.6 }, Way = { -84, -12, 20 }, Waist = { 2, -60, 0 }, Neck = { 4, 44, 0 }, Root = { 0, -14, 0, 0, -0.06, 0.12 }, Left = { 1.2, 2.9, 0.2 }, Feet = { 0.3, -0.8, 0.42, -0.1 }, Up = { 0 } },
+		{ T = 0.08, Hand = { 0.3, 2.2, -1.36 }, Way = { -88, 4, 110 }, Waist = { -12, 12, 0 }, Neck = { 8, -6, 0 }, Root = { 0, -4, 0, 0, -0.26, -0.3 }, Left = { 1.1, 3.0, 0.6 }, Feet = { 0.3, -1.55, 0.42, 0.1 } },
+		{ T = 0.15, Hand = { 0.3, 2.2, -1.4 }, Way = { -88, 4, 110 }, Waist = { -14, 14, 0 }, Neck = { 10, -8, 0 } },
+		{ T = 0.23, Hand = { 0.8, 2.2, -0.6 }, Way = { -86, 0, 110 }, Waist = { -4, -22, 0 }, Neck = { 6, 18, 0 }, Root = { 0, -8, 0, 0, -0.16, -0.12 } },
+		{ T = 0.29, Hand = { 0.3, 2.3, -1.36 }, Way = { -84, 4, 110 }, Waist = { -12, 12, 0 }, Neck = { 8, -6, 0 }, Root = { 0, -4, 0, 0, -0.24, -0.26 } },
+		{ T = 0.5, Hand = { 1.0, 2.05, -0.55 }, Way = { -58, -8, 110 }, Waist = { 2, 0, 0 }, Neck = { 8, 0, 0 }, Root = { 0, 0, 0, 0, -0.04, 0 }, Left = { 1.0, 1.9, 0 }, Feet = { 0.3, -0.62, 0.32, -0.62 } },
 	} },
 	-- a bengalada: duas, na ponta do pé, porque ela não alcança
 	SwingB = { Pole = { 1, -0.4, 0.3 }, Rows = {
-		{ T = 0, Hand = { 1.1, 3.5, 0.1 }, Way = { 50, 14, 0 }, Waist = { 12, -10, 0 }, Neck = { 0, 8, 0 }, Root = { 4, 0, 0, 0, 0.04, 0.06 }, Left = { 0.95, 1.6, -0.3 }, Feet = { 0.32, -0.4, 0.32, -0.8 }, Up = { 0.3 } },
-		{ T = 0.045, Hand = { 1.05, 3.4, -0.7 }, Way = { -14, -10, 0 } },
-		{ T = 0.08, Hand = { 0.36, 2.9, -1.3 }, Way = { -74, 0, 0 }, Waist = { -16, 8, 0 }, Neck = { 12, -6, 0 }, Root = { 0, 0, 0, 0, -0.02, -0.14 }, Up = { 0.2 } },
-		{ T = 0.13, Hand = { 0.3, 2.3, -1.3 }, Way = { -100, 0, 0 }, Waist = { -24, 10, 0 }, Neck = { 16, -8, 0 }, Root = { 0, 0, 0, 0, -0.1, -0.14 }, Up = { 0.02 } },
-		{ T = 0.22, Hand = { 1.1, 3.4, -0.45 }, Way = { 14, 0, 0 }, Waist = { 4, -6, 0 }, Neck = { 4, 4, 0 }, Root = { 2, 0, 0, 0, 0.02, 0 }, Up = { 0.12 } },
-		{ T = 0.265, Hand = { 0.95, 3.2, -1.0 }, Way = { -40, 0, 0 } },
-		{ T = 0.31, Hand = { 0.3, 2.3, -1.3 }, Way = { -102, 0, 0 }, Waist = { -26, 10, 0 }, Neck = { 18, -8, 0 }, Root = { 0, 0, 0, 0, -0.12, -0.14 }, Up = { 0 } },
-		{ T = 0.5, Hand = { 1.0, 2.05, -0.55 }, Way = { -58, -8, 0 }, Waist = { 2, 0, 0 }, Neck = { 8, 0, 0 }, Root = { 0, 0, 0, 0, -0.04, 0 }, Left = { 1.0, 1.9, 0 }, Feet = { 0.3, -0.62, 0.32, -0.62 } },
+		{ T = 0, Hand = { 1.1, 3.5, 0.1 }, Way = { 50, 14, 45 }, Waist = { 12, -10, 0 }, Neck = { 0, 8, 0 }, Root = { 4, 0, 0, 0, 0.04, 0.06 }, Left = { 0.95, 1.6, -0.3 }, Feet = { 0.32, -0.4, 0.32, -0.8 }, Up = { 0.3 } },
+		{ T = 0.045, Hand = { 1.05, 3.4, -0.7 }, Way = { -14, -10, 45 } },
+		{ T = 0.08, Hand = { 0.36, 2.9, -1.3 }, Way = { -74, 0, 45 }, Waist = { -16, 8, 0 }, Neck = { 12, -6, 0 }, Root = { 0, 0, 0, 0, -0.02, -0.14 }, Up = { 0.2 } },
+		{ T = 0.13, Hand = { 0.3, 2.3, -1.3 }, Way = { -100, 0, 45 }, Waist = { -24, 10, 0 }, Neck = { 16, -8, 0 }, Root = { 0, 0, 0, 0, -0.1, -0.14 }, Up = { 0.02 } },
+		{ T = 0.22, Hand = { 1.1, 3.4, -0.45 }, Way = { 14, 0, 45 }, Waist = { 4, -6, 0 }, Neck = { 4, 4, 0 }, Root = { 2, 0, 0, 0, 0.02, 0 }, Up = { 0.12 } },
+		{ T = 0.265, Hand = { 0.95, 3.2, -1.0 }, Way = { -40, 0, 45 } },
+		{ T = 0.31, Hand = { 0.3, 2.3, -1.3 }, Way = { -102, 0, 45 }, Waist = { -26, 10, 0 }, Neck = { 18, -8, 0 }, Root = { 0, 0, 0, 0, -0.12, -0.14 }, Up = { 0 } },
+		{ T = 0.5, Hand = { 1.0, 2.05, -0.55 }, Way = { -58, -8, 45 }, Waist = { 2, 0, 0 }, Neck = { 8, 0, 0 }, Root = { 0, 0, 0, 0, -0.04, 0 }, Left = { 1.0, 1.9, 0 }, Feet = { 0.3, -0.62, 0.32, -0.62 } },
 	} },
 	Hit = { Back = 15, Fold = 14, Turn = -1, Low = 0.16, Face = { 3.5, -1.0 }, Weapon = function(b: Body, k: number)
-		wear(b, 1.0 + 0.25 * k, 2.1 + 0.4 * k, -0.6, way(-50 + 40 * k, -30 * k))
+		wear(b, 1.0 + 0.25 * k, 2.1 + 0.4 * k, -0.6, way(-50 + 40 * k, -30 * k, 45))
 	end },
 	Tired = { Fold = 24, Low = 0.16, Puff = 3, Knee = { -0.42, 2.12, -1.0 }, Brow = { 0.12, 3.8, -0.98 }, Weapon = function(b: Body, p: number)
-		wield(b, 0.5, 1.96 + 0.01 * p, -1.02, way(180), { 1, -0.1, 0.5 })
+		wield(b, 0.5, 1.96 + 0.01 * p, -1.02, way(180, 0, 150), { 1, -0.1, 0.5 })
 	end },
 	-- ri com a mão na frente da boca, de corpo inteiro
 	Gloat = function(b: Body, u: number)
@@ -797,7 +797,7 @@ STYLES.Joalheria3 = {
 		b.pose.Waist, b.pose.Neck = { 11 * k - 5 * ho, -8 * k, 0 }, { 15 * k - 7 * ho, -6 * k, -9 * k }
 		stand(b, { 0.32, -0.62, 0, 20 })
 		head(b, "Left", 0.72 - 0.4 * k, 2.9 + 0.32 * k, -0.7 - 0.36 * k, { 1, -0.5, 0.1 }, { 40 * k, 0, 0 })
-		wield(b, 1.28, 1.98, -0.36, way(180), { 1, -0.3, 0.6 })
+		wield(b, 1.28, 1.98, -0.36, way(180, 0, 180), { 0.5, -0.3, 1 })
 	end,
 	Dust = { { 0, { 0.85, 1.75, -0.42 } }, { 0.5, { 0.95, 1.55, -0.36 } }, { 0.66, { 0.3, 2.3, -0.56 } }, { 1, { 0.3, 2.2, -0.56 } } },
 	Up = { { 0, 0 }, { 0.2, 0.06 }, { 0.7, 1 } },

@@ -100,10 +100,12 @@ class Pano:
 
 
 class NaMao:
-    """A arma na mão direita, desenhada em pé: o cabo na origem, a ponta para +Y (na mão, com o braço caído, ela aponta para a frente)."""
+    """A arma na mão direita, desenhada em pé: o cabo na origem, a ponta para +Y (na mão, com o braço caído, ela aponta para a frente).
+    at e turn são os do Tool da ficha dele (o giro na ordem do Roblox: x, depois y, depois z)."""
 
     def __init__(self, m, who, at=(1, 1.65, 0), turn=(-90, 0, 0)):
-        self.m, self.to = m, lp.place(tuple(who.at(*at)), turn)
+        x, y, z = turn
+        self.m, self.to = m, lp.place(tuple(who.at(*at)), (x, 0, 0)) @ lp.place(rot=(0, y, 0)) @ lp.place(rot=(0, 0, z))
 
     def add(self, label, color, shape, pos=(0, 0, 0), rot=(0, 0, 0), **kw):
         self.m.add("HandR" + label, color, shape, self.to @ lp.place(pos, rot), **kw)
@@ -246,7 +248,7 @@ def pixel(m, who):
     patch(m, "TorsoLimao", LIME, star, 0.05, where=lambda x, y, g=0.0: body.face(x, y, g, 1), rings=1, edge=0.02, middle=(0, 3.36, 0))
     for s in (-1, 1):
         sneaker(m, who, s, WHITE, LIME_FLAT, 0.31, 0.42, -0.98, 0.86)
-    gun = NaMao(m, who)
+    gun = NaMao(m, who, turn=(-90, 135, 0))  # o punho reto de quem segura uma tábua pela ponta
     gun.add("Teclado", dark, lp.shape_box, (0, 0.98, 0), size=(0.86, 2.3, 0.16), bevel=0.05)
 
     def keys(cells):
@@ -368,7 +370,7 @@ def bugada(m, who):
     for s in (-1, 1):
         sneaker(m, who, s, WHITE, LIME_FLAT, 0.29, 0.38, -0.8, 0.66, wheels=True, around_it=8)
     # o pau de selfie, com o celular de orelhinha aceso na ponta
-    stick = NaMao(m, who)
+    stick = NaMao(m, who, turn=(-90, -45, 0))
     stick.tube("Pau", frame, [(0, -0.3, 0), (0, 0.4, 0)], [0.1, 0.09], 6)
     stick.tube("Pau", frame, [(0, 0.3, 0), (0, 1.7, 0)], [0.05, 0.045], 4)
     stick.add("Pau", frame, lp.shape_box, (0, 2.08, 0), size=(0.72, 1.12, 0.16), bevel=0.06)

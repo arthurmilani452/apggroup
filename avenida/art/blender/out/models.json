@@ -93295,8 +93295,8 @@
     -0.0
    ],
    "HandRLuz1_70A822_Neon": [
-    0.835,
-    1.746,
+    1.203,
+    1.671,
     -1.659
    ],
    "HandRLuz2_70A822_Neon": [
@@ -93305,13 +93305,13 @@
     -0.0
    ],
    "HandRPau3_FF5CA8": [
-    1.0,
-    1.634,
+    0.993,
+    1.658,
     -1.326
    ],
    "HandRTecla1_FFFFFC": [
-    1.0,
-    1.746,
+    1.086,
+    1.591,
     -1.488
    ],
    "HandRTeclado1_342E4E": [
@@ -93988,6 +93988,778 @@
   },
   "drawn": 4144,
   "script": "SegurancasElite.py"
+ },
+ {
+  "name": "VenEletronicos",
+  "triangles": 1874,
+  "limit": 1900,
+  "parts": [
+   "HandLCapa_84D830",
+   "HandLDedo_DEA070",
+   "HandLTela_E2FCFF",
+   "HandRCapa_FF7A28",
+   "HandRDedo_DEA070",
+   "HandRTela_E2FCFF",
+   "HeadBoca_681C2C",
+   "HeadCabelo_38242C",
+   "HeadCelular_FF4094",
+   "HeadDente_FAF6E8",
+   "HeadFone_14CECC",
+   "HeadOlho_FCFAF4",
+   "HeadPalpebra_B66C4A",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_DEA070",
+   "HeadPupila_16121A",
+   "HeadSobra_38242C",
+   "HeadTela_E2FCFF",
+   "HeadTopete_FFEC96",
+   "HeadToque_FFE846",
+   "Pivot",
+   "StandBotao_FFE8BE",
+   "StandCaixa_9E603A",
+   "StandTela_7ECEBE",
+   "TorsoCamisa_FAF8FF",
+   "TorsoGravata_FF4094"
+  ],
+  "part_centers": {
+   "HandLCapa_84D830": [
+    -0.753,
+    1.41,
+    -0.0
+   ],
+   "HandLDedo_DEA070": [
+    -0.824,
+    1.394,
+    0.1
+   ],
+   "HandLTela_E2FCFF": [
+    -0.764,
+    1.41,
+    -0.0
+   ],
+   "HandRCapa_FF7A28": [
+    0.753,
+    1.41,
+    -0.0
+   ],
+   "HandRDedo_DEA070": [
+    0.815,
+    1.398,
+    0.1
+   ],
+   "HandRTela_E2FCFF": [
+    0.764,
+    1.41,
+    -0.0
+   ],
+   "HeadBoca_681C2C": [
+    0.02,
+    3.79,
+    -0.567
+   ],
+   "HeadCabelo_38242C": [
+    0.0,
+    4.244,
+    -0.119
+   ],
+   "HeadCelular_FF4094": [
+    -1.0,
+    3.6,
+    -0.166
+   ],
+   "HeadDente_FAF6E8": [
+    0.02,
+    3.821,
+    -0.63
+   ],
+   "HeadFone_14CECC": [
+    0.0,
+    4.39,
+    -0.25
+   ],
+   "HeadOlho_FCFAF4": [
+    0.004,
+    4.26,
+    -0.724
+   ],
+   "HeadPalpebra_B66C4A": [
+    0.002,
+    4.47,
+    -0.659
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.253,
+    4.232,
+    -0.831
+   ],
+   "HeadPisca_DEA070": [
+    0.255,
+    4.26,
+    -0.734
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.245,
+    -0.832
+   ],
+   "HeadSobra_38242C": [
+    0.006,
+    4.687,
+    -0.604
+   ],
+   "HeadTela_E2FCFF": [
+    -0.954,
+    3.6,
+    -0.169
+   ],
+   "HeadTopete_FFEC96": [
+    0.056,
+    5.215,
+    -0.256
+   ],
+   "HeadToque_FFE846": [
+    -1.417,
+    4.017,
+    -0.24
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "StandBotao_FFE8BE": [
+    -0.04,
+    -1.532,
+    0.621
+   ],
+   "StandCaixa_9E603A": [
+    0.0,
+    -1.25,
+    0.075
+   ],
+   "StandTela_7ECEBE": [
+    -0.38,
+    -1.25,
+    1.685
+   ],
+   "TorsoCamisa_FAF8FF": [
+    0.0,
+    2.937,
+    -0.422
+   ],
+   "TorsoGravata_FF4094": [
+    0.0,
+    2.793,
+    -0.496
+   ]
+  },
+  "min": [
+   -1.73,
+   -2.8,
+   -1.45
+  ],
+  "max": [
+   1.65,
+   5.971,
+   1.77
+  ],
+  "center": [
+   -0.04,
+   1.585,
+   0.16
+  ],
+  "size": [
+   3.38,
+   8.771,
+   3.22
+  ],
+  "longest": 8.771,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1874,
+  "script": "AtendentesBarraca.py"
+ },
+ {
+  "name": "VenJoalheria",
+  "triangles": 1506,
+  "limit": 1900,
+  "parts": [
+   "HandLBandeja_D0DAEA",
+   "HandLBrilho_FFF4AA",
+   "HandLDiamante_70CEFF",
+   "HandLDiamante_DEF8FF",
+   "HandLTampa_D0DAEA",
+   "HandRDedo_FFFDF8",
+   "HandRFlanela_FF7C20",
+   "HeadBoca_681C2C",
+   "HeadBochecha_70CEFF",
+   "HeadBochecha_FFDEC4",
+   "HeadCabelo_62302C",
+   "HeadNariz_F0B89E",
+   "HeadOlho_FCFAF4",
+   "HeadOuro_FFC842",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FFDEC4",
+   "HeadPupila_16121A",
+   "HeadTopete_E28A36",
+   "HeadTopete_FFD07A",
+   "Pivot",
+   "TorsoCasaca_9870EC",
+   "TorsoGola_FFFDF8",
+   "TorsoOuro_FFC842"
+  ],
+  "part_centers": {
+   "HandLBandeja_D0DAEA": [
+    -0.681,
+    1.476,
+    0.0
+   ],
+   "HandLBrilho_FFF4AA": [
+    0.552,
+    1.407,
+    -0.69
+   ],
+   "HandLDiamante_70CEFF": [
+    -0.095,
+    1.476,
+    0.0
+   ],
+   "HandLDiamante_DEF8FF": [
+    -0.095,
+    1.476,
+    0.0
+   ],
+   "HandLTampa_D0DAEA": [
+    0.164,
+    1.483,
+    0.0
+   ],
+   "HandRDedo_FFFDF8": [
+    1.165,
+    1.45,
+    0.271
+   ],
+   "HandRFlanela_FF7C20": [
+    0.845,
+    1.299,
+    0.0
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.7,
+    -0.543
+   ],
+   "HeadBochecha_70CEFF": [
+    0.0,
+    3.7,
+    -0.728
+   ],
+   "HeadBochecha_FFDEC4": [
+    -0.576,
+    3.846,
+    -0.428
+   ],
+   "HeadCabelo_62302C": [
+    0.008,
+    4.361,
+    -0.028
+   ],
+   "HeadNariz_F0B89E": [
+    0.038,
+    4.247,
+    -0.874
+   ],
+   "HeadOlho_FCFAF4": [
+    0.049,
+    4.27,
+    -0.705
+   ],
+   "HeadOuro_FFC842": [
+    0.29,
+    4.28,
+    -0.844
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.279,
+    4.242,
+    -0.815
+   ],
+   "HeadPisca_FFDEC4": [
+    0.28,
+    4.27,
+    -0.709
+   ],
+   "HeadPupila_16121A": [
+    0.018,
+    4.242,
+    -0.815
+   ],
+   "HeadTopete_E28A36": [
+    0.0,
+    4.982,
+    -0.3
+   ],
+   "HeadTopete_FFD07A": [
+    0.0,
+    5.126,
+    -0.307
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoCasaca_9870EC": [
+    0.0,
+    1.569,
+    0.246
+   ],
+   "TorsoGola_FFFDF8": [
+    0.0,
+    2.79,
+    0.019
+   ],
+   "TorsoOuro_FFC842": [
+    -0.009,
+    2.532,
+    -0.477
+   ]
+  },
+  "min": [
+   -1.172,
+   -0.05,
+   -1.293
+  ],
+  "max": [
+   1.457,
+   5.597,
+   1.205
+  ],
+  "center": [
+   0.142,
+   2.773,
+   -0.044
+  ],
+  "size": [
+   2.629,
+   5.647,
+   2.498
+  ],
+  "longest": 5.647,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1506,
+  "script": "AtendentesBarraca.py"
+ },
+ {
+  "name": "VenPosto",
+  "triangles": 1863,
+  "limit": 1900,
+  "parts": [
+   "ForeLLuva_FFCC30",
+   "ForeRLuva_FFCC30",
+   "HandLLuva_FFCC30",
+   "HandRLuva_FFCC30",
+   "HeadAba_24BAC2",
+   "HeadBoca_681C2C",
+   "HeadBone_FF4A92",
+   "HeadCabelo_EC6C24",
+   "HeadDente_FAF6E8",
+   "HeadFrente_FFFCF4",
+   "HeadGraxa_705454",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FFD0AC",
+   "HeadPupila_16121A",
+   "HeadSarda_E88A64",
+   "HeadSobra_BE4C18",
+   "Pivot",
+   "StandPneu_34323C",
+   "StandRisca_FFFCF4",
+   "StandTabua_DEA460",
+   "TorsoBlusa_FF4A92",
+   "TorsoGola_FFF0D2"
+  ],
+  "part_centers": {
+   "ForeLLuva_FFCC30": [
+    -0.97,
+    2.1,
+    0.0
+   ],
+   "ForeRLuva_FFCC30": [
+    0.97,
+    2.1,
+    0.0
+   ],
+   "HandLLuva_FFCC30": [
+    -0.992,
+    1.512,
+    0.0
+   ],
+   "HandRLuva_FFCC30": [
+    0.992,
+    1.512,
+    0.0
+   ],
+   "HeadAba_24BAC2": [
+    0.0,
+    4.937,
+    -0.522
+   ],
+   "HeadBoca_681C2C": [
+    0.02,
+    3.78,
+    -0.571
+   ],
+   "HeadBone_FF4A92": [
+    0.593,
+    4.488,
+    0.048
+   ],
+   "HeadCabelo_EC6C24": [
+    0.518,
+    4.225,
+    0.01
+   ],
+   "HeadDente_FAF6E8": [
+    -0.01,
+    3.812,
+    -0.631
+   ],
+   "HeadFrente_FFFCF4": [
+    0.0,
+    4.987,
+    -0.429
+   ],
+   "HeadGraxa_705454": [
+    -0.52,
+    3.974,
+    -0.452
+   ],
+   "HeadOlho_FCFAF4": [
+    0.004,
+    4.26,
+    -0.724
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.253,
+    4.233,
+    -0.831
+   ],
+   "HeadPisca_FFD0AC": [
+    0.255,
+    4.26,
+    -0.734
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.245,
+    -0.83
+   ],
+   "HeadSarda_E88A64": [
+    0.021,
+    4.213,
+    -0.658
+   ],
+   "HeadSobra_BE4C18": [
+    -0.0,
+    4.61,
+    -0.648
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "StandPneu_34323C": [
+    0.0,
+    -1.74,
+    0.0
+   ],
+   "StandRisca_FFFCF4": [
+    0.0,
+    -1.74,
+    0.0
+   ],
+   "StandTabua_DEA460": [
+    0.0,
+    -0.05,
+    0.0
+   ],
+   "TorsoBlusa_FF4A92": [
+    0.0,
+    2.89,
+    -0.046
+   ],
+   "TorsoGola_FFF0D2": [
+    0.0,
+    2.879,
+    -0.018
+   ]
+  },
+  "min": [
+   -1.69,
+   -3.4,
+   -1.69
+  ],
+  "max": [
+   2.0,
+   5.375,
+   1.69
+  ],
+  "center": [
+   0.155,
+   0.987,
+   0.0
+  ],
+  "size": [
+   3.69,
+   8.775,
+   3.38
+  ],
+  "longest": 8.775,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1863,
+  "script": "AtendentesBarraca.py"
+ },
+ {
+  "name": "VenQuiosque",
+  "triangles": 1801,
+  "limit": 1900,
+  "parts": [
+   "ArmLFolha_289242",
+   "ArmRFolha_289242",
+   "HandLAbano_F0AC52",
+   "HandRCanudo_FF5496",
+   "HandRCoco_78C43C",
+   "HandRPolpa_FFFAE2",
+   "HeadBanana_FFD034",
+   "HeadBoca_681C2C",
+   "HeadBochecha_CC684E",
+   "HeadCabelo_3A221E",
+   "HeadDente_FAF6E8",
+   "HeadFita_FF702C",
+   "HeadFolha_289242",
+   "HeadOlho_FCFAF4",
+   "HeadPalha_F4CA70",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_965E3E",
+   "HeadPupila_16121A",
+   "HeadSobra_3A221E",
+   "HipFolha_289242",
+   "Pivot",
+   "StandFita_FF702C",
+   "StandGelo_96E0F8",
+   "StandIsopor_FAFCFF",
+   "TorsoFolha_289242",
+   "TorsoNervura_8ECC42"
+  ],
+  "part_centers": {
+   "ArmLFolha_289242": [
+    -1.047,
+    3.122,
+    0.0
+   ],
+   "ArmRFolha_289242": [
+    1.047,
+    3.158,
+    0.0
+   ],
+   "HandLAbano_F0AC52": [
+    -0.992,
+    1.182,
+    -0.445
+   ],
+   "HandRCanudo_FF5496": [
+    0.325,
+    1.77,
+    -0.51
+   ],
+   "HandRCoco_78C43C": [
+    0.479,
+    1.65,
+    0.005
+   ],
+   "HandRPolpa_FFFAE2": [
+    0.326,
+    1.65,
+    -0.308
+   ],
+   "HeadBanana_FFD034": [
+    0.322,
+    5.187,
+    -0.427
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.765,
+    -0.555
+   ],
+   "HeadBochecha_CC684E": [
+    0.0,
+    4.013,
+    -0.56
+   ],
+   "HeadCabelo_3A221E": [
+    0.0,
+    4.581,
+    0.048
+   ],
+   "HeadDente_FAF6E8": [
+    0.0,
+    3.808,
+    -0.624
+   ],
+   "HeadFita_FF702C": [
+    0.0,
+    4.343,
+    0.099
+   ],
+   "HeadFolha_289242": [
+    -0.013,
+    5.218,
+    -0.339
+   ],
+   "HeadOlho_FCFAF4": [
+    0.004,
+    4.27,
+    -0.729
+   ],
+   "HeadPalha_F4CA70": [
+    0.0,
+    4.343,
+    0.072
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.248,
+    4.243,
+    -0.836
+   ],
+   "HeadPisca_965E3E": [
+    0.25,
+    4.27,
+    -0.741
+   ],
+   "HeadPupila_16121A": [
+    0.003,
+    4.25,
+    -0.832
+   ],
+   "HeadSobra_3A221E": [
+    0.0,
+    4.687,
+    -0.632
+   ],
+   "HipFolha_289242": [
+    0.0,
+    1.529,
+    -0.037
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "StandFita_FF702C": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "StandGelo_96E0F8": [
+    0.226,
+    -1.045,
+    -1.32
+   ],
+   "StandIsopor_FAFCFF": [
+    0.0,
+    -0.9,
+    0.0
+   ],
+   "TorsoFolha_289242": [
+    0.0,
+    2.529,
+    -0.098
+   ],
+   "TorsoNervura_8ECC42": [
+    0.0,
+    2.476,
+    -0.215
+   ]
+  },
+  "min": [
+   -1.65,
+   -1.8,
+   -1.667
+  ],
+  "max": [
+   1.671,
+   6.059,
+   1.35
+  ],
+  "center": [
+   0.01,
+   2.129,
+   -0.159
+  ],
+  "size": [
+   3.321,
+   7.859,
+   3.017
+  ],
+  "longest": 7.859,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1801,
+  "script": "AtendentesBarraca.py"
  },
  {
   "name": "PolBigode",

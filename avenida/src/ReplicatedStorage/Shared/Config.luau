@@ -3599,6 +3599,10 @@ Config.Models = {
 	VasoFinanceiro = 125740839573031,
 	VelaGarrafa = 92865915353068,
 	Veleiro = 137654462642565,
+	VenEletronicos = 0,
+	VenJoalheria = 0,
+	VenPosto = 0,
+	VenQuiosque = 0,
 	Ventosa = 135736112844143,
 	VestidoNeide = 114659569080237,
 	Viatura = 108796154512369,
@@ -5950,7 +5954,7 @@ Config.EliteLook = {
 			Eyes = true, Wink = { "HeadPisca1", "HeadPiscaRisco1" }, Scream = "HeadBoca1", Calm = { "HeadSobra1" }, Angry = { "HeadBrava1" }, Hat = { "HeadFone1", "HeadLuz1" },
 			Colors = { Skin = { 250, 214, 184 }, Shirt = { 84, 52, 150 }, Cuff = { 44, 188, 194 }, Pants = { 44, 38, 74 }, Shoes = { 255, 255, 255 }, Sole = { 168, 224, 60 } },
 			Wear = { Fore = { "Antebraco", "Cuff" }, Mouth = {} },
-			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.25 }, Skip = {} :: { string },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 135, 0 } }, Swing = { Sound = "Hit_TacoMadeira", Volume = 0.5, Speed = 1.25 }, Skip = {} :: { string },
 		},
 		{ -- BATERIA: largo e bochechudo, o gorro com antena, a pilha gigante nas costas e o joystick no fio
 			Id = "Eletronicos2", Kind = "Eletronicos", Name = "Bateria", Model = "EliGamer", Scale = { 0.98, 1.26 }, Head = 1.06,
@@ -5964,7 +5968,7 @@ Config.EliteLook = {
 			Eyes = true, Wink = { "HeadPisca3", "HeadPiscaRisco3" }, Scream = "HeadBoca3", Calm = { "HeadSobra3" }, Angry = { "HeadBrava3" }, Hat = { "HeadCoque3", "HeadElastico3", "HeadOculos3" },
 			Colors = { Skin = { 238, 182, 142 }, Shirt = { 84, 52, 150 }, Cuff = { 44, 188, 194 }, Pants = { 44, 38, 74 }, Shoes = { 255, 255, 255 }, Sole = { 168, 224, 60 } },
 			Wear = { Fore = { "Antebraco", "Cuff" }, Mouth = {} },
-			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.2 }, Skip = {} :: { string },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, -45, 0 } }, Swing = { Sound = "Hit_Chinelo", Volume = 0.5, Speed = 1.2 }, Skip = {} :: { string },
 		},
 		{ -- JARBAS: comprido e de nariz em pé, o monóculo, o bigodinho e a bandeja com a taça que nunca cai
 			Id = "Joalheria1", Kind = "Joalheria", Name = "Jarbas", Model = "EliMordomo", Scale = { 1.22, 0.8 }, Head = 0.96,
@@ -6009,6 +6013,86 @@ for model, labels in { -- o que há em cada modelo: o número no fim do rótulo 
 		end
 	end
 end
+
+-- Os quatro atendentes das lojas grandes (Quiosque, Posto, Eletrônicos e Joalheria), um em cada balcão: a tela é o StarterPlayerScripts/Clerks. Os modelos são do
+-- art/blender/AtendentesBarraca.py e o jeito de cada um se mexer é do Shared/VendorClips. É uma ficha como a dos seguranças (sem arma), e mais:
+--   Kind    a loja dele
+--   Spot    onde ele fica, a partir do meio do balcão: U = para a direita de quem sai da loja, Back = quanto atrás do balcão, Up = quanto o estrado sobe
+--   Props   as peças que só aparecem num trecho de um clipe (segundos do clipe)
+--   Beats   o som (baixinho) e a poeirinha de cada momento
+Config.VendorLook = {
+	Body = "PedCorpo",
+	Rig = Config.PedestrianLook.Rig,
+	Turn = Config.PedestrianLook.Turn,
+	Wear = Config.PedestrianLook.Wear,
+	People = {
+		{ -- DONA NALVA: grandona e feliz, a fruteira no chapéu de palha, o vestido de folha de bananeira, o coco e o abano
+			Id = "Quiosque", Kind = "Quiosque", Name = "Dona Nalva", Model = "VenQuiosque", Scale = { 1.36, 1.5 }, Head = 1.4,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" },
+			Colors = { Skin = { 150, 94, 62 }, Pants = { 40, 146, 66 }, Shoes = { 255, 112, 44 } },
+			Wear = { Torso = { "Barriga", "Skin" }, Arm = { "Braco", "Skin" }, Leg = { "Coxa", "Skin" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
+			Spot = { U = 7.4, Back = 1.6, Up = 1.8 },
+			Beats = { -- sacode o coco no ouvido (duas vezes), vira de cabeça para baixo e, no susto, o pulo
+				{ Kind = "Idle", At = 1.2, Sound = "UiPress", Volume = 0.1, Speed = 0.7 }, { Kind = "Idle", At = 1.7, Sound = "UiPress", Volume = 0.1, Speed = 0.7 },
+				{ Kind = "Idle", At = 4.45, Sound = "UiPress", Volume = 0.1, Speed = 0.7 }, { Kind = "Idle", At = 5.15, Sound = "Slip", Volume = 0.08, Speed = 1.5 },
+				{ Kind = "Scare", At = 0.05, Sound = "Boing", Volume = 0.18, Speed = 1.3 },
+			},
+		},
+		{ -- ROSINHA: o balcão é um jipe e ela dirige. O Spot põe as mãos no volante dele: mudou o Spot, elas vão junto (VendorClips)
+			Id = "Posto", Kind = "Posto", Name = "Rosinha", Model = "VenPosto", Scale = { 1.5, 1.4 }, Head = 1.4,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" },
+			Colors = { Skin = { 255, 208, 172 }, Shirt = { 66, 116, 196 }, Pants = { 52, 74, 132 }, Glove = { 255, 204, 48 }, Shoes = { 255, 74, 146 }, Sole = { 255, 252, 244 } },
+			Wear = { Torso = { "Tronco", "Shirt" }, Arm = { "Braco", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Glove" }, Leg = { "Coxa", "Pants" }, Shin = { "Canela", "Pants" }, Mouth = {} },
+			Spot = { U = -7.6, Back = 2.15, Up = 3.4 },
+			Beats = { -- o pneu cantando na freada, a buzina (o queixo, duas vezes), a buzina da cordinha no cumprimento e, no susto, o pulo
+				{ Kind = "Idle", At = 3.88, Sound = "Slip", Volume = 0.07, Speed = 1.3 }, { Kind = "Idle", At = 4.88, Sound = "UiDeny", Volume = 0.16, Speed = 0.9 },
+				{ Kind = "Idle", At = 5.3, Sound = "UiDeny", Volume = 0.16, Speed = 0.9 }, { Kind = "Greet", At = 0.38, Sound = "UiDeny", Volume = 0.16, Speed = 1.15 },
+				{ Kind = "Greet", At = 0.78, Sound = "UiDeny", Volume = 0.16, Speed = 1.15 }, { Kind = "Scare", At = 0.05, Sound = "Boing", Volume = 0.18, Speed = 1.45 },
+			},
+		},
+		{ -- WELLINGTON: vendedor de topete descolorido, um celular em cada mão e outro colado no ombro. Fala em todos ao mesmo tempo e se enrola
+			Id = "Eletronicos", Kind = "Eletronicos", Name = "Wellington", Model = "VenEletronicos", Scale = { 1.5, 1.32 }, Head = 1.4,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" },
+			Colors = { Skin = { 222, 160, 112 }, Shirt = { 250, 248, 255 }, Pants = { 60, 50, 110 }, Shoes = { 255, 200, 50 }, Sole = { 255, 255, 255 } },
+			Wear = { Mouth = {} },
+			Spot = { U = 8.0, Back = 1.7, Up = 2.8 },
+			Props = { { Label = "HeadToque", Kind = "Idle", From = 6.85, To = 7.42, Grow = true } }, -- os riscos do celular do ombro tocando
+			Beats = { -- o do ombro toca (duas vezes), as pistolinhas do cumprimento, o pulo do susto e a foto que ele tira de si mesmo quando levanta
+				{ Kind = "Idle", At = 6.87, Sound = "UiEquip", Volume = 0.1, Speed = 1.4 }, { Kind = "Idle", At = 7.14, Sound = "UiEquip", Volume = 0.1, Speed = 1.4 },
+				{ Kind = "Greet", At = 0.42, Sound = "UiPress", Volume = 0.12, Speed = 1.2 }, { Kind = "Greet", At = 0.68, Sound = "UiPress", Volume = 0.12, Speed = 1.2 },
+				{ Kind = "Greet", At = 0.94, Sound = "UiPress", Volume = 0.14, Speed = 1.35 }, { Kind = "Scare", At = 0.05, Sound = "Boing", Volume = 0.18, Speed = 1.4 },
+				{ Kind = "Rise", At = 0.52, Sound = "UiPress", Volume = 0.12, Speed = 1.7 },
+			},
+		},
+		{ -- MONSIEUR QUILATE: magrelo e metido, a cabeça servida na gola de tufos, o monóculo, o bigode de arame e um diamante do tamanho da cabeça na bandeja
+			Id = "Joalheria", Kind = "Joalheria", Name = "Monsieur Quilate", Model = "VenJoalheria", Scale = { 1.44, 1.16 }, Head = 1.3,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 255, 222, 196 }, Shirt = { 152, 112, 236 }, Pants = { 84, 54, 156 }, Socks = { 255, 253, 248 }, Gloves = { 255, 253, 248 }, Shoes = { 62, 40, 84 }, Sole = { 255, 196, 60 } },
+			Wear = { Arm = { "Braco", "Shirt" }, Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Gloves" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Socks" }, Mouth = {} },
+			Spot = { U = 15.8, Back = -9.6, Up = 0 },
+			Props = {
+				{ Label = "HeadTopete", Kind = "Idle", From = 0, To = 9 }, { Label = "HeadTopete", Kind = "Greet", From = 0, To = 9 }, { Label = "HeadTopete", Kind = "Scare", From = 0, To = 0.35 },
+				{ Label = "HeadTopete", Kind = "Rise", From = 0.3, To = 0.48, Grow = true }, { Label = "HeadTopete", Kind = "Rise", From = 0.48, To = 9 },
+				{ Label = "HandLBandeja", Kind = "Idle", From = 0, To = 9 }, { Label = "HandLBandeja", Kind = "Greet", From = 0, To = 9 }, { Label = "HandLBandeja", Kind = "Scare", From = 0, To = 0.35 },
+				{ Label = "HandLBandeja", Kind = "Rise", From = 0.27, To = 9 },
+				{ Label = "HandLTampa", Kind = "Scare", From = 0.35, To = 9 }, { Label = "HandLTampa", Kind = "Hide", From = 0, To = 9 }, { Label = "HandLTampa", Kind = "Peek", From = 0, To = 9 }, { Label = "HandLTampa", Kind = "Rise", From = 0, To = 0.27 },
+				{ Label = "HandLDiamante", Kind = "Idle", From = 0, To = 9 }, { Label = "HandLDiamante", Kind = "Greet", From = 0, To = 9 }, { Label = "HandLDiamante", Kind = "Scare", From = 0, To = 0.2 },
+				{ Label = "HandLDiamante", Kind = "Rise", From = 0.48, To = 0.6, Grow = true }, { Label = "HandLDiamante", Kind = "Rise", From = 0.6, To = 9 },
+				{ Label = "HeadBochecha", Kind = "Scare", From = 0.18, To = 0.28, Grow = true }, { Label = "HeadBochecha", Kind = "Scare", From = 0.28, To = 9 }, { Label = "HeadBochecha", Kind = "Hide", From = 0, To = 9 },
+				{ Label = "HeadBochecha", Kind = "Peek", From = 0, To = 9 }, { Label = "HeadBochecha", Kind = "Rise", From = 0, To = 0.5 },
+				{ Label = "HandRFlanela", Kind = "Idle", From = 0, To = 4.0 }, { Label = "HandRFlanela", Kind = "Idle", From = 7.35, To = 9 }, { Label = "HandRFlanela", Kind = "Greet", From = 0, To = 9 }, { Label = "HandRFlanela", Kind = "Rise", From = 0.52, To = 9 },
+				{ Label = "HandLBrilho", Kind = "Idle", From = 4.2, To = 4.4, Grow = true }, { Label = "HandLBrilho", Kind = "Idle", From = 4.4, To = 4.75 },
+			},
+			Beats = { -- o bafo na pedra (a nuvenzinha sai da mão que espera ao lado dela: a outra está embaixo da bandeja) e o tlim do brilho; o glup do
+				-- diamante e a bandeja batendo na cabeça; e, na volta, o croassã que pula e o diamante cuspido
+				{ Kind = "Idle", At = 1.14, Sound = "Throw", Volume = 0.1, Speed = 0.6 }, { Kind = "Idle", At = 1.3, Puff = "RightHand", Color = { 235, 248, 255 } },
+				{ Kind = "Idle", At = 4.22, Sound = "UiTab", Volume = 0.16, Speed = 1.9 }, { Kind = "Scare", At = 0.19, Sound = "Hit_Pistola", Volume = 0.22, Speed = 0.55 },
+				{ Kind = "Scare", At = 0.35, Sound = "Hit_TacoAluminio", Volume = 0.14, Speed = 0.9 }, { Kind = "Rise", At = 0.3, Sound = "Boing", Volume = 0.1, Speed = 1.7 },
+				{ Kind = "Rise", At = 0.48, Sound = "Hit_Pistola", Volume = 0.2, Speed = 1.25 },
+			},
+		},
+	},
+}
 
 -- >>> POLÍCIA NOVA (o corpo de cada um) -------------------------------------------------------------------------------------------------------
 -- Os cinco policiais da avenida. O corpo é o do povo da rua (mesmo formato do Config.PedestrianLook e do Config.RivalLook: as peças do Body pintadas, mais o
