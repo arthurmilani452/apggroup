@@ -21,6 +21,7 @@ local PedRig = shared("PedRig")
 local LOOK = shared("Config").PedestrianLook
 local PedClips = shared("PedClips")
 PedClips.Register(BodyClips.Clips, LOOK)
+LOOK.Often = nil -- a tabela que começa no 6 não vira JSON, e a foto não precisa dela
 
 type CF = { number }
 

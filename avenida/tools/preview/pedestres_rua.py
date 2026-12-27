@@ -147,7 +147,8 @@ def main(argv):
             studio = Baker()
             for k, (name, (who, clip, _, x, z, yaw)) in enumerate(cast):
                 model = "Rua%d" % k
-                studio.bake(os.path.join(folder, model + ".fbx"), posed, ids.index(who), posed["poses"][k], scared=clip in ("Susto", "Fuga"), props=pedestres.ball(posed["balls"][k]))
+                studio.bake(os.path.join(folder, model + ".fbx"), posed, ids.index(who), posed["poses"][k], scared=clip in ("Susto", "Fuga"),
+                            hide=look["People"][ids.index(who)].get("Wink", ()), props=pedestres.ball(posed["balls"][k]))
                 frames[name]["models"].append(dict(name=model, at=abertura.place(x, WALK, z, 0, yaw), scale=1, moves={}))
         plan = os.path.join(folder, "mapa.json")
         with open(plan, "w", encoding="utf-8") as f:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Fotos de estudo do povo da rua (Config.PedestrianLook): os modelos do avenida/art/blender/Pedestres.py vestidos, pintados e nas poses dos clipes do jogo
-(pedestres.luau), num fundo liso, pelo Cycles.
+Fotos de estudo do povo da rua (Config.PedestrianLook): os modelos do avenida/art/blender/Pedestres.py (e os refeitos, PovoA.py e PovoB.py) vestidos, pintados e
+nas poses dos clipes do jogo (pedestres.luau), num fundo liso, pelo Cycles.
 
     python3 avenida/tools/preview/pedestres.py <foto.png> [quem ...] [--clipe=Nome@segundo] [--tamanho=1400x800] [--amostras=24] [--giro=20] [--longe=0] [--linhas=1]
     quem = Id[:clipe@segundo[:giro]]     sem ninguém, a turma toda; --longe=40 = a câmera a 40 studs, como se vê da rua;
@@ -21,7 +21,8 @@ AVENIDA = os.path.abspath(os.path.join(HERE, "..", ".."))
 ROOT = os.path.dirname(AVENIDA)
 LUNE = os.path.expanduser("~/.local/bin/lune")
 sys.path.insert(0, os.path.join(AVENIDA, "art", "blender"))
-SUSTO, EYES = "Susto", ("Olho", "Pupila")
+SUSTO, EYES = "Susto", ("Olho", "Pupila", "HeadOlho", "HeadPupila")
+HALVES = ("PovoA", "PovoB")  # o povo refeito, uma metade em cada arquivo do Blender
 WIDE, SCREAM = 1.22, 2.2  # Config.PedestrianLook.Scare: os olhos arregalados e a boca do Scream
 
 
@@ -54,7 +55,7 @@ class Studio:
 
         self.lp, self.P = lp, Pedestres
         self.models = {}
-        for m in Pedestres.build(only):
+        for m in [m for made in (Pedestres, *(__import__(h) for h in HALVES if os.path.exists(os.path.join(AVENIDA, "art", "blender", h + ".py")))) for m in made.build(only)]:
             self.models[m.name] = m
         self.mats = {}
 
@@ -121,6 +122,8 @@ class Studio:
         kit = self.models["PedCorpo"].groups
         mouth = who.get("Wear", {}).get("Mouth", look["Wear"]["Mouth"])
         for piece in data["pieces"][person]:
+            if who.get("Eyes") and piece["piece"] in EYES:  # os olhos dele vêm no modelo só dele
+                continue
             if piece["piece"] in (mouth if scared else (SUSTO,)) or (scared and piece["piece"] == SUSTO and who.get("Scream")):
                 continue
             for g in kit.values():
@@ -131,7 +134,7 @@ class Studio:
             if g.get("exact") or g["label"] in hide:
                 continue
             limb = limb_of(g["label"])
-            tall = (self.middle(g["bm"]), SCREAM) if scared and g["label"] == who.get("Scream") else None
+            tall = (self.middle(g["bm"]), SCREAM if g["label"] == who.get("Scream") else WIDE) if scared and g["label"] in (who.get("Scream"), *EYES) else None
             self.mesh(g["bm"], g["color"], g["material"], lambda v, limb=limb, tall=tall, move=(props or {}).get(g["label"]): world(limb, v, move=move, tall=tall))
 
     @staticmethod
@@ -230,7 +233,7 @@ def main(argv):
     for k, (p, clip, _, yaw) in enumerate(cast):
         where = ((row - 1) / 2 * gap - (k % row) * gap, (lines - 1 - k // row) * tall, 0)
         fear = clip.startswith("Ped") and ("Susto" in clip or "Fuga" in clip)
-        studio.actor(data, p, data["poses"][k], where, yaw, scared=fear, props=ball(data["balls"][k]))
+        studio.actor(data, p, data["poses"][k], where, yaw, scared=fear, hide=look["People"][p].get("Wink", ()), props=ball(data["balls"][k]))
     samples = int(opts.get("amostras", 24))
     if lines > 1 or "plana" in opts:  # folha de poses: uma linha em cima da outra
         for k in range(lines):
