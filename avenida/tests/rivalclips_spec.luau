@@ -7,8 +7,9 @@
 local KINDS = {
 	Jog = { 2, 4, true }, Sneak = { 2, 4, true }, Haul = { 1, 4, true }, Run = { 1, 4, true }, Grab = { 2.2, 2.6, true }, Pry = { 1.1, 1.3, true }, Hit = { 0.38, 0.46, false },
 	Fall = { 1.5, 3, false }, Dizzy = { 0.7, 2, true }, Up = { 0.75, 0.85, false }, Angry = { 1.5, 1.7, false }, Laugh = { 2.1, 2.3, false }, Bitten = { 0.7, 0.9, true },
-	Thrown = { 0.5, 0.7, true }, Rest = { 4, 6, true }, Scare = { 0.4, 0.5, false },
+	Thrown = { 0.5, 0.7, true }, Rest = { 4, 6, true }, Scare = { 0.4, 0.5, false }, Rise = { 2.9, 3.1, false }, Dive = { 1.35, 1.45, false },
 }
+local SEWER = { Rise = 1, Dive = -1 } -- o bueiro: de que lado dele fica o buraco (o resto do teste do chão não vale: ele entra nele)
 local STEPS = { "Jog", "Sneak", "Haul", "Run" }
 local SPEEDS = { 16, 20, 30, 42, 54 } -- da primeira à última zona; a ponta do pé só vai até 20
 local FORMS = { Ball = true, Block = true, Cylinder = true, Roll = true }
@@ -145,6 +146,9 @@ return function(t)
 			t.check(RivalClips.Kinds[kind] and clip ~= nil, "falta o clipe " .. name)
 			t.check(clip.Length >= rule[1] and clip.Length <= rule[2], ("%s dura %.2f s"):format(name, clip.Length))
 			t.eq(clip.Looped, rule[3], name .. ": repete?")
+			if SEWER[kind] then
+				continue
+			end
 			local lowest, hips, palms = math.huge, math.huge, math.huge
 			for i = 0, 80 do
 				local when = math.min(clip.Length * i / 80, clip.Length - 1e-5)
@@ -177,6 +181,64 @@ return function(t)
 			end
 		end
 	end
+
+	---------------------------------------------------------------- o bueiro: só passa do chão dentro do buraco, começa (ou acaba) escondido, cai em pé no lugar certo, e a tampa sai da frente
+	local W = Config.Rivals.Way
+	t.eq(RivalClips.Hole, W.Hole, "o buraco fica onde a rota diz")
+	for _, person in LOOK.People do
+		local up, side = person.Scale[1], person.Scale[2]
+		for kind, k in SEWER do
+			local clip = clipOf(person, kind)
+			t.check(math.abs(clip.Length - Config.Rivals.Arrive[kind]) < 1e-6, person.Id .. kind .. ": o servidor espera outro tanto")
+			local function points(when: number): { V }
+				local body = at(person, kind, math.min(when, clip.Length - 1e-5))
+				local list = { point(body.Head, { 0, 3.4 * up + 0.65, 0 }), point(body.UpperTorso, { 0, 2.8 * up, 0 }), point(body.LowerTorso, { 0, 1.8 * up, 0 }) }
+				for name, s in { Right = 1, Left = -1 } do
+					table.insert(list, point(body[name .. "Hand"], palm(person, name)))
+					table.insert(list, point(body[name .. "LowerArm"], { 0.95 * side * s, 2.45 * up, 0 }))
+					table.insert(list, point(body[name .. "LowerLeg"], { 0.38 * side * s, 1.1 * up, 0 }))
+					for _, d in { -0.66, 0.3 } do
+						table.insert(list, point(body[name .. "Foot"], { 0.39 * side * s, 0, d * side }))
+					end
+				end
+				return list
+			end
+			local worst, where = 0, ""
+			for i = 0, 150 do
+				local when = clip.Length * i / 150
+				local lid = RivalClips.Lid(person.Id, kind, i / 150)
+				local through = false
+				for _, p in points(when) do
+					local far = math.sqrt(p[1] ^ 2 + (p[3] - k * W.Hole) ^ 2)
+					if p[2] < -0.12 and far > worst then
+						worst, where = far, ("%.2f s"):format(when)
+					end
+					through = through or (math.abs(p[2]) < 0.35 and far < 1.1)
+				end
+				t.check(not through or lid[2] > 0.3 or math.abs(lid[1]) > 2, ("%s%s em %.2f: passa por dentro da tampa"):format(person.Id, kind, when))
+				t.check(lid[2] > -0.02, person.Id .. kind .. ": a tampa entra no chão")
+			end
+			t.check(worst < 1.45, ("%s%s: atravessa a rua a %.2f do meio do buraco (%s)"):format(person.Id, kind, worst, where))
+			local hidden, stood = if k == 1 then points(0) else points(clip.Length), if k == 1 then points(clip.Length) else points(0)
+			for _, p in hidden do
+				t.check(p[2] < -0.3, person.Id .. kind .. ": dá para ver ele quando devia estar lá embaixo")
+			end
+			t.check(hidden[1][2] < -2.3, person.Id .. kind .. ": o chapéu fica de fora")
+			t.check(math.abs(stood[3][1]) < 0.2 and math.abs(stood[3][3]) < 0.35, person.Id .. kind .. ": em pé fora do lugar")
+			local lowest = math.min(sole(person, at(person, kind, if k == 1 then clip.Length - 1e-5 else 0), "Right"), (sole(person, at(person, kind, if k == 1 then clip.Length - 1e-5 else 0), "Left")))
+			t.check(lowest > -0.07 and lowest < 0.12, ("%s%s: em pé a %.2f do chão"):format(person.Id, kind, lowest))
+			for _, u in { 0, 1 } do
+				local lid = RivalClips.Lid(person.Id, kind, u)
+				for n, v in lid do
+					t.check(math.abs(if n > 3 then (v + 180) % 360 - 180 else v) < 0.05, ("%s%s: a tampa fora do lugar no %s (%d: %.2f)"):format(person.Id, kind, if u == 0 then "começo" else "fim", n, v))
+				end
+			end
+		end
+		t.eq(clipOf(person, "Rise").In, 0, "já começa lá embaixo")
+		t.eq(clipOf(person, "Dive").Out, 0, "e acaba lá embaixo")
+		t.eq(clipOf(person, "Dive").HoldAt, clipOf(person, "Dive").Length, "onde espera")
+	end
+	t.eq(#RivalClips.Lid("Ninguem", "Rise", 0.5), 6, "quem não existe não mexe na tampa")
 
 	---------------------------------------------------------------- o pé não patina, de 16 a 54 studs por segundo
 	for _, person in LOOK.People do

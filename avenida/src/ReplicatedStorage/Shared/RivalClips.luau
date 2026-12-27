@@ -8,7 +8,11 @@
 	  RivalClips.Kinds                      os tipos: { Sneak = true, ... }
 	Os tipos: Jog (indo roubar, abaixado e aprontando), Sneak (chegando na ponta do pé), Haul (fugindo com o saco no ombro), Run (fugindo sem ele, apavorado),
 	Grab (enchendo o saco no balcão), Pry (no portão, com o pé de cabra), Hit (levou uma, sem soltar o saco), Fall (cai sentado e fica tonto), Dizzy (só o tonto,
-	em laço), Up (levanta), Angry, Laugh, Bitten (com o cachorro na calça), Thrown (voando pela porta), Rest (no canto dele) e Scare (o susto).
+	em laço), Up (levanta), Angry, Laugh, Bitten (com o cachorro na calça), Thrown (voando pela porta), Rest (no canto dele), Scare (o susto), Rise (sai do
+	bueiro) e Dive (mergulha nele).
+	No Rise o buraco fica RivalClips.Hole studs atrás de onde ele cai em pé; no Dive, à mesma distância na frente. O que está abaixo do chão, o chão esconde.
+	  RivalClips.Lid(id, kind, u)           onde está a tampa do bueiro em cada parte (0 a 1) do Rise e do Dive, a partir do meio do buraco, no quadro dele:
+	                                        { x, y, z, giro x, y, z } (studs, graus); no lugar dela, tudo 0
 	Fall espera no tonto (HoldFrom e HoldAt): BodyAnim.Play(model, nome, { seconds = RivalClips.FallTime + o tempo tonto }); quem não sabe o tempo toca o Fall e
 	emenda o Dizzy. O Up começa sentado, como o Fall acaba.
 	O que vai com ele está na ficha: o saco na mão (Bag; no Jog, vazio: Bag.Empty) ou em pé no chão, do lado dele (Bag.Floor, no Grab e no Laugh), o pé de cabra
@@ -370,6 +374,76 @@ local function blend(b: Body, to: Pose, k: number)
 end
 
 ---------------------------------------------------------------------
+-- o bueiro (o Rise e o Dive)
+---------------------------------------------------------------------
+
+local HOLE = 2.3
+RivalClips.Hole = HOLE
+
+-- põe as pernas e os braços sem procurar o chão: { quadril, para fora, joelho, pé } (graus) e os do arm
+local function limbs(b: Body, right: V, left: V, r: V, l: V)
+	for side, k in { Right = 1, Left = -1 } do
+		local v = if k == 1 then right else left
+		b.pose[side .. "Hip"], b.pose[side .. "Knee"], b.pose[side .. "Ankle"] = { v[1], 0, v[2] * k }, { -v[3], 0, 0 }, { v[4], 0, 0 }
+	end
+	arm(b, "Right", r)
+	arm(b, "Left", l)
+end
+
+-- a forma do corpo entre duas, sem sair do lugar
+local function between(b: Body, from: (b: Body) -> (), to: (b: Body) -> (), k: number)
+	b.pose = {}
+	to(b)
+	local last = b.pose
+	b.pose = {}
+	from(b)
+	blend(b, last, k)
+end
+
+-- leva o corpo inteiro: y e z em studs (y negativo = dentro do buraco) e o giro dele
+local function carry(b: Body, y: number, z: number, yaw: number?, roll: number?)
+	local r = b.pose.Root
+	b.pose.Root = { r[1], r[2] + (yaw or 0), r[3] + (roll or 0), r[4] or 0, (r[5] or 0) + y / b.tall, (r[6] or 0) + z / b.tall }
+end
+
+-- pendurado no buraco, reto e de braços para cima (é como cabe)
+local function hang(b: Body)
+	b.pose.Root, b.pose.Waist, b.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }
+	limbs(b, { 4, 1, 8, -14 }, { 4, 1, 8, -14 }, { 172, 4, 8 }, { 172, 4, 8 })
+end
+
+-- em pé depois do pulo: `low` = agachado (0 a 1), os braços soltos para os lados
+local function landed(low: number, wide: number, out: number): (b: Body) -> ()
+	return function(b: Body)
+		b.pose.Root = { 0, 0, 0, 0, -0.04 - 0.42 * low, 0.04 * low }
+		b.pose.Waist, b.pose.Neck = { -3 - 20 * low, 0, 0 }, { 2 + 16 * low, 0, 0 }
+		stand(b, { wide * b.wide, -b.toe, 0, out })
+		arm(b, "Right", { 8 + 26 * low, 12 + 34 * low, 20 + 14 * low })
+		arm(b, "Left", { 8 + 26 * low, 12 + 34 * low, 20 + 14 * low })
+	end
+end
+
+-- a altura de quem salta de `from` até o chão, puxado para cima por `pull` (a curva passa perto da metade dele)
+local function spring(q: number, from: number, pull: number, to: number?): number
+	return from * (1 - q) ^ 2 + 2 * pull * (1 - q) * q + (to or 0) * q * q
+end
+
+-- a tampa escorrega para o lado (de `a` a `b`) e volta ao lugar (de `c` a `d`), virando um pouco
+local SLID = { 2.75, 0.1, 0.2 }
+local function slid(u: number, a: number, b: number, c: number, d: number): V
+	local k = math.min(smooth((u - a) / (b - a)), 1 - smooth((u - c) / (d - c)))
+	return { SLID[1] * k, SLID[2] * math.sin(math.pi * k), SLID[3] * k, 0, 46 * k, 0 }
+end
+
+local HAT = { 0.22, 2.56, -9 } -- a tampa em cima do gorro do Pantufa, entalado: o lado, a altura e a inclinação
+
+-- a tampa voa de `from` studs do chão e cai no buraco: gira `turns` voltas e passa por trás dele. w = 0 a 1
+local function flung(w: number, from: number, high: number, turns: number, side: number): V
+	local arc = math.sin(math.pi * w)
+	return { side * arc, from * (1 - w) + 4 * high * w * (1 - w), 2.6 * arc, 360 * turns * w, 0, 14 * arc }
+end
+
+---------------------------------------------------------------------
 -- cada um do seu jeito
 ---------------------------------------------------------------------
 
@@ -519,6 +593,59 @@ STYLES.MaoLeve = {
 		touch(b, "Left", 0.18 + 0.1 * peek, 3.2 - 0.05 * peek, -1.02 + 0.25 * peek, { 1, -0.7, 0.2 }, { 34, 0, 0 })
 		touch(b, "Right", 0.12 + 0.4 * go + 0.1 * peek, 3.42 + 0.1 * go - 0.2 * peek, -1.12 + 0.1 * go + 0.3 * peek, { 1, -0.7, 0.2 }, { 20, 0, -20 * go })
 	end,
+	-- só os olhos na beirada, as luvas segurando e a tampa de chapéu; confere os dois lados e salta que nem mola
+	Rise = function(b: Body, u: number)
+		local q = math.clamp((u - 0.68) / 0.24, 0, 1)
+		local deep = track(u, { { 0, -7.6 }, { 0.14, -7.6 }, { 0.26, -4.1 }, { 0.57, -4.1 }, { 0.66, -5 }, { 1, -5 } })
+		local look = track(u, { { 0.28, 0 }, { 0.33, 50 }, { 0.41, 50 }, { 0.46, -50 }, { 0.55, -50 }, { 0.6, 0 } })
+		if q < 0.55 then
+			between(b, hang, function(o: Body)
+				o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 10, 0, 0 }, { 16, 0, 0 }
+				limbs(o, { 46, 32, 96, -26 }, { 46, 32, 96, -26 }, { 160, 34, 16 }, { 160, 34, 16 })
+			end, smooth(q / 0.4))
+		else
+			between(b, function(o: Body)
+				o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 10, 0, 0 }, { 16, 0, 0 }
+				limbs(o, { 46, 32, 96, -26 }, { 46, 32, 96, -26 }, { 160, 34, 16 }, { 160, 34, 16 })
+			end, landed(track(u, { { 0.88, 0.2 }, { 0.93, 1 }, { 1, 0.1 } }), 0.42, 12), smooth((q - 0.62) / 0.34))
+		end
+		carry(b, if q <= 0 then deep else spring(q, -5, 7.4), HOLE * (1 - smooth((q - 0.26) / 0.7)), 0.24 * look)
+		b.pose.Neck[2] += 0.76 * look
+		if q < 0.3 then -- as luvas na beirada
+			local free = b.pose
+			b.pose = table.clone(free)
+			hand(b, "Right", 1.22, 0.34, HOLE - 0.42, { 1, 0.6, 0.6 }, { -50, 0, 0 })
+			hand(b, "Left", 1.22, 0.34, HOLE - 0.42, { 1, 0.6, 0.6 }, { -50, 0, 0 })
+			blend(b, free, smooth(q / 0.28))
+		end
+	end,
+	-- de cabeça, com as pernas de pau esperneando para fora antes de sumir
+	Dive = function(b: Body, u: number)
+		local p, slip = math.clamp((u - 0.18) / 0.44, 0, 1), smooth((u - 0.78) / 0.12)
+		local kick = math.sin(5 * TAU * u) * during(u, 0.6, 0.86, 0.06)
+		between(b, landed(track(u, { { 0, 0 }, { 0.13, 1 }, { 0.22, 0.2 } }), 0.42, 12), function(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 0, 0, 0 }, { 8, 0, 0 }
+			limbs(o, { 6 + 44 * kick, 4, 14 + 22 * math.abs(kick), -40 }, { 6 - 44 * kick, 4, 14 + 22 * math.abs(kick), -40 }, { 174, 4, 6 }, { 174, 4, 6 })
+		end, smooth(p / 0.4))
+		b.pose.Root[1] -= 180 * smooth((p - 0.06) / 0.86)
+		carry(b, spring(p, 0, 6.2, -2.6) - 4.6 * slip, -HOLE * smooth(p / 0.72))
+	end,
+	Lid = {
+		-- treme, sobe na cabeça dele, e voa quando ele salta
+		Rise = function(u: number): V
+			local deep = track(u, { { 0, -7.6 }, { 0.14, -7.6 }, { 0.26, -4.1 }, { 0.57, -4.1 }, { 0.66, -5 }, { 1, -5 } })
+			local look = track(u, { { 0.28, 0 }, { 0.33, 50 }, { 0.41, 50 }, { 0.46, -50 }, { 0.55, -50 }, { 0.6, 0 } })
+			if u < 0.68 then
+				local rest = math.max(0, 6.35 + deep)
+				local shake = math.sin(26 * TAU * u) * during(u, 0.02, 0.12, 0.02)
+				return { 0, rest + 0.07 * math.abs(shake), 0, 0, look * math.min(1, rest), 5 * shake + 7 * math.min(1, rest) }
+			end
+			return flung(math.clamp((u - 0.68) / 0.3, 0, 1), 1.35, 5.4, 2, 1.2)
+		end,
+		Dive = function(u: number): V
+			return slid(u, 0.02, 0.16, 0.88, 0.99)
+		end,
+	},
 	-- um salto de mola: recolhe as pernas e já está de pé, conferindo se está inteiro
 	Up = { { 0, 0 }, { 0.3, 0.34 }, { 0.62, 1 } },
 	UpHop = 0.5,
@@ -665,6 +792,53 @@ STYLES.Fumaca = {
 		touch(b, "Right", 1.16, 2.32, -0.72, { 1, -0.9, 0.1 }, { 20, 26 + 30 * fan, 0 })
 		touch(b, "Left", 1.52, 2.46, 0.14 + 0.26 * math.sin(2 * TAU * u), { 1, 0.3, 0.6 }, { 60, 0, 0 })
 	end,
+	-- sobe na coluna de fumaça de braços cruzados, que nem vampira; abre os braços, dá uma volta no ar e pousa
+	Rise = function(b: Body, u: number)
+		local open, q = smooth((u - 0.5) / 0.12), math.clamp((u - 0.68) / 0.22, 0, 1)
+		local function up(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 2 + 8 * open, 0, 0 }, { 2 + 10 * open, 0, 0 }
+			limbs(o, { 10 * open, 1, 4 + 30 * open, -34 }, { 0, 1, 4, -34 }, { 118, 62, 26 }, { 118, 62, 26 })
+			local free = o.pose
+			o.pose = table.clone(free)
+			touch(o, "Right", -0.34, 2.42, -0.66, { 1, -0.7, -0.1 })
+			touch(o, "Left", -0.34, 2.26, -0.6, { 1, -0.7, -0.1 })
+			blend(o, free, open)
+		end
+		between(b, up, function(o: Body)
+			landed(track(u, { { 0.84, 0.1 }, { 0.92, 0.7 }, { 1, 0 } }), 0.38, 8)(o)
+			o.pose.Root[3], o.pose.Waist[3], o.pose.Neck[1] = -7, 9, 12
+			local free = o.pose
+			o.pose = table.clone(free)
+			touch(o, "Left", 0.84, 1.84, -0.1, { 1, 0.1, 0.7 }, { 30, 0, 30 })
+			blend(o, free, 0)
+		end, smooth((q - 0.55) / 0.45))
+		local sway = math.sin(3 * TAU * u) * during(u, 0.24, 0.7, 0.1)
+		carry(b, track(u, { { 0, -6 }, { 0.2, -6 }, { 0.6, 0.5 }, { 0.68, 0.6 } }) * (1 - q) + 1.7 * math.sin(math.pi * q) * (1 - 0.3 * q), HOLE * (1 - smooth(q / 0.92)), -360 * smooth(q / 0.95), 3 * sway)
+	end,
+	-- um pulinho com meia-volta, fica em cima da fumaça, dá tchauzinho e afunda
+	Dive = function(b: Body, u: number)
+		local q, sink = math.clamp((u - 0.1) / 0.28, 0, 1), smooth((u - 0.56) / 0.36)
+		local wave, tuck = math.sin(4.5 * TAU * u) * during(u, 0.36, 0.95, 0.06), smooth((u - 0.62) / 0.12) -- e o braço recolhe para caber no buraco
+		between(b, landed(track(u, { { 0, 0 }, { 0.07, 0.8 }, { 0.14, 0 } }), 0.38, 8), function(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 5, 0, -4 }, { 10, 0, 8 }
+			limbs(o, { 0, 1, 4, -30 }, { 8, 1, 26, -34 }, { 34 + 138 * tuck, (92 + 16 * wave) * (1 - tuck) + 4, 58 - 48 * tuck }, { 10, 8, 10 }) -- (a mão passa do cabelo: senão ninguém vê o tchau)
+			o.pose.RightWrist = { 0, 0, 30 * wave }
+		end, smooth(q / 0.6))
+		carry(b, 1.5 * math.sin(math.pi * q) + 0.25 * smooth((q - 0.8) / 0.2) - 6.4 * sink, -HOLE * smooth(q), 180 * smooth(q))
+	end,
+	Lid = {
+		-- a fumaça empurra a tampa: ela sobe tremendo, escorrega de lado e volta sozinha
+		Rise = function(u: number): V
+			local v = slid(u, 0.08, 0.22, 0.88, 0.98)
+			local boil = math.sin(20 * TAU * u) * during(u, 0.01, 0.2, 0.03)
+			v[2] += 0.5 * during(u, 0.03, 0.2, 0.06) + 0.08 * math.abs(boil)
+			v[6] += 5 * boil
+			return v
+		end,
+		Dive = function(u: number): V
+			return slid(u, 0, 0.12, 0.9, 1)
+		end,
+	},
 	-- levanta sem pressa, bate a poeira do quadril e ajeita o cabelo
 	Up = { { 0, 0 }, { 0.16, 0.06 }, { 0.6, 0.92 }, { 0.74, 1 } },
 	UpHop = 0,
@@ -820,6 +994,67 @@ STYLES.Pantufa = {
 		local scratch = math.sin(14 * TAU * u) * during(u, 0.56, 0.92, 0.05)
 		touch(b, "Left", 0.6 + 0.09 * scratch, 2.2, -1.34, { 1, 0.1, 0.4 })
 	end,
+	-- entala na barriga, com a tampa na cabeça: empurra uma, duas, três vezes, e sai que nem rolha
+	Rise = function(b: Body, u: number)
+		local q = math.clamp((u - 0.7) / 0.21, 0, 1)
+		local push = track(u, { { 0.3, 0 }, { 0.38, 1 }, { 0.43, 0.1 }, { 0.51, 1.15 }, { 0.56, 0.1 }, { 0.65, 1.5 }, { 0.7, 0 } })
+		local twist = math.sin(4.2 * TAU * (u - 0.3)) * during(u, 0.3, 0.7, 0.05)
+		local function star(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 0, 0, 0, 0, 0, 0 }, { 12, 0, 0 }, { 10, 0, 0 }
+			limbs(o, { 34, 40, 36, 10 }, { 34, 40, 36, 10 }, { 128, 62, 20 }, { 128, 62, 20 })
+		end
+		if q < 0.55 then
+			between(b, hang, star, smooth(q / 0.42))
+		else
+			between(b, star, landed(track(u, { { 0.86, 0.2 }, { 0.92, 1.1 }, { 0.96, 0.4 }, { 1, 0.1 } }), 0.6, 16), smooth((q - 0.6) / 0.38))
+		end
+		local deep = track(u, { { 0, -6.6 }, { 0.15, -6.6 }, { 0.26, -2.7 }, { 1, -2.7 } }) + 0.32 * push
+		carry(b, if q <= 0 then deep else spring(q, -2.7, 6.2), HOLE * (1 - smooth((q - 0.2) / 0.76)), 15 * twist, 6 * twist)
+		b.pose.Neck[1] += 10 * push * (1 - math.min(1, 3 * q))
+		if q < 0.3 then -- as mãos empurrando o chão, dos dois lados
+			local free = b.pose
+			b.pose = table.clone(free)
+			local out = 1.05 + 0.57 * smooth((u - 0.21) / 0.05)
+			hand(b, "Right", out, 0.3, HOLE - 0.3, { 1, 0.8, 0.5 }, { -60, 0, 0 })
+			hand(b, "Left", out, 0.3, HOLE - 0.3, { 1, 0.8, 0.5 }, { -60, 0, 0 })
+			blend(b, free, smooth(q / 0.26))
+		end
+	end,
+	-- bola de canhão: abraça os joelhos, entala de braços para cima, rebola e escorrega
+	Dive = function(b: Body, u: number)
+		local p, slip = math.clamp((u - 0.15) / 0.38, 0, 1), smooth((u - 0.76) / 0.12)
+		local wriggle = math.sin(6 * TAU * (u - 0.53)) * during(u, 0.53, 0.8, 0.04)
+		local function ball(o: Body)
+			o.pose.Root, o.pose.Waist, o.pose.Neck = { 8, 0, 0, 0, 0, 0 }, { -18, 0, 0 }, { -10, 0, 0 }
+			limbs(o, { 112, 14, 118, 0 }, { 112, 14, 118, 0 }, { 62, 10, 44 }, { 62, 10, 44 })
+		end
+		if p < 0.5 then
+			between(b, landed(track(u, { { 0, 0 }, { 0.12, 1.1 }, { 0.2, 0.2 } }), 0.6, 16), ball, smooth(p / 0.42))
+		else
+			between(b, ball, hang, smooth((p - 0.56) / 0.38))
+		end
+		carry(b, spring(p, 0, 7.6, -2.5) - 0.18 * math.abs(wriggle) - 4.2 * slip, -HOLE * smooth(p / 0.74), 16 * wriggle, 6 * wriggle)
+	end,
+	Lid = {
+		-- duas cabeçadas por baixo, salta, cai na cabeça dele e fica de chapéu; na saída voa de novo
+		Rise = function(u: number): V
+			if u < 0.12 then
+				local knock = math.abs(math.sin(2 * math.pi * u / 0.12))
+				return { 0, 0.34 * knock, 0, 0, 0, 7 * knock * (if u < 0.06 then 1 else -1) }
+			elseif u < 0.3 then
+				local w = (u - 0.12) / 0.18
+				return { HAT[1] * w, HAT[2] * w + 4 * 1.6 * w * (1 - w), 0, 360 * w, 0, HAT[3] * w }
+			elseif u < 0.7 then
+				local push = track(u, { { 0.3, 0 }, { 0.38, 1 }, { 0.43, 0.1 }, { 0.51, 1.15 }, { 0.56, 0.1 }, { 0.65, 1.5 }, { 0.7, 0 } })
+				local twist = math.sin(4.2 * TAU * (u - 0.3)) * during(u, 0.3, 0.7, 0.05)
+				return { HAT[1] - 0.35 * twist, HAT[2] + 0.32 * push, 0, 0, 15 * twist, HAT[3] + 6 * twist }
+			end
+			return flung(math.clamp((u - 0.7) / 0.28, 0, 1), HAT[2], 4.6, 2, -1.3)
+		end,
+		Dive = function(u: number): V
+			return slid(u, 0.02, 0.14, 0.9, 1)
+		end,
+	},
 	-- balança para pegar embalo, uma, duas, e na terceira a barriga leva ele para a frente
 	Up = { { 0, 0 }, { 0.14, 0.12 }, { 0.26, -0.06 }, { 0.42, 0.22 }, { 0.52, 0.1 }, { 0.84, 1 } },
 	UpHop = 0,
@@ -835,6 +1070,7 @@ local PALM = { MaoLeve = 0.5 } -- do punho até o meio da mão (a luvona é maio
 local GAITS = { Jog = true, Sneak = true, Haul = true, Run = true }
 RivalClips.Kinds = {
 	Jog = true, Sneak = true, Haul = true, Run = true, Grab = true, Pry = true, Hit = true, Fall = true, Dizzy = true, Up = true, Angry = true, Laugh = true, Bitten = true, Thrown = true, Rest = true, Scare = true,
+	Rise = true, Dive = true,
 } :: { [string]: boolean }
 
 -- o tempo (s; nos andares, o de uma passada), quantos quadros (nos andares, os do beats), quem ganha, a entrada e a saída (s) e se é laço
@@ -854,6 +1090,8 @@ local PLAN: { [string]: { Length: number, Count: number, Priority: number, In: n
 	Thrown = { Length = 0.6, Count = 12, Priority = HURT, In = 0.06, Out = 0.12, Looped = true },
 	Rest = { Length = 5, Count = 60, Priority = IDLE, In = 0.4, Out = 0.3, Looped = true },
 	Scare = { Length = 0.45, Count = 15, Priority = HURT, In = 0.04, Out = 0.14 },
+	Rise = { Length = 3, Count = 72, Priority = ACT, In = 0, Out = 0.2 }, -- (já começa lá embaixo)
+	Dive = { Length = 1.4, Count = 42, Priority = ACT, In = 0.08, Out = 0 }, -- (acaba lá embaixo, e fica: o HoldAt)
 }
 local FALL, SPIN = RivalClips.FallTime, 1.6 -- a queda e uma volta da cabeça tonta (s)
 
@@ -1019,7 +1257,11 @@ function RivalClips.Register(clips: { [string]: any }, look: any)
 			else
 				fn = style[kind]
 			end
-			clips[RivalClips.Name(person.Id, kind)] = plain(person, plan, fn, times)
+			local clip = plain(person, plan, fn, times)
+			if kind == "Dive" then
+				clip.HoldAt = clip.Length
+			end
+			clips[RivalClips.Name(person.Id, kind)] = clip
 		end
 		-- a queda e uma volta do tonto, onde ele espera
 		local fall, marks = tumble(style), {}
@@ -1031,6 +1273,12 @@ function RivalClips.Register(clips: { [string]: any }, look: any)
 		end
 		clips[RivalClips.Name(person.Id, "Fall")] = bake({ Priority = HURT, In = 0.05, Out = 0.2 }, marks, { HoldFrom = FALL + SPIN * 2 / 14, HoldAt = FALL + SPIN })
 	end
+end
+
+function RivalClips.Lid(id: string, kind: string, u: number): V
+	local style = STYLES[id]
+	local fn = if style then style.Lid[kind] else nil
+	return if fn then fn(math.clamp(u, 0, 1)) else { 0, 0, 0, 0, 0, 0 }
 end
 
 -- quantas passadas por segundo o clipe dá para o pé acompanhar o chão
