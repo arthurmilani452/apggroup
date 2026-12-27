@@ -169,6 +169,45 @@ def test_script_builds_what_models_json_says():
     check_script("Policiais", MODELS)
 
 
+@pytest.mark.parametrize("name", sorted(MODELS))
+def test_the_file_is_what_the_script_draws(name):
+    """O FBX que vai para o Roblox, lido de volta: os triângulos do desenho, no mesmo lugar e virados para o mesmo lado (o Roblox não desenha o avesso)."""
+    script()
+    import bmesh
+    import bpy
+    import lowpoly as lp
+    from mathutils import Matrix, Vector
+    from mathutils.kdtree import KDTree
+
+    drawn = []
+    for g in build(name, MODELS).groups.values():
+        bm = g["bm"].copy()
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        bm.normal_update()
+        drawn += [(f.calc_center_median(), f.normal.copy(), g["label"]) for f in bm.faces if f.calc_area() > 1e-6]
+        bm.free()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(HERE, "..", "art", "blender", "out", name + ".fbx"))
+    back = lp.ROBLOX_TO_BLENDER.inverted() @ lp.ROBLOX_IMPORT_TURN @ Matrix.Scale(100, 4)  # o arquivo sai 100 vezes menor e de costas, como o Roblox espera
+    filed = []
+    for o in bpy.context.scene.objects:
+        for face in o.data.polygons if o.type == "MESH" else []:
+            pts = [back @ (o.matrix_world @ o.data.vertices[i].co) for i in face.vertices]
+            assert len(pts) == 3, "o arquivo vai em triângulos"
+            filed.append((sum(pts, Vector()) / 3, (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalized()))
+    assert len(filed) == rows()[name]["triangles"]
+    tree = KDTree(len(filed))
+    for i, (middle, _) in enumerate(filed):
+        tree.insert(middle, i)
+    tree.balance()
+    wrong = []
+    for middle, normal, label in drawn:
+        near = [normal.dot(filed[i][1]) for _, i, d in tree.find_n(middle, 8) if d < 0.03]
+        if not near or max(near) < 0.5:
+            wrong.append((label, "do avesso" if near else "não está no arquivo", [round(v, 2) for v in middle]))
+    assert not wrong, (len(wrong), wrong[:8])
+
+
 @pytest.mark.parametrize("who", PESSOAS)
 def test_the_sheet_and_the_drawing_agree(who):
     """O tamanho da ficha é o do desenho; os rótulos do rosto e do que voa existem no modelo; e tudo começa pelo membro."""
