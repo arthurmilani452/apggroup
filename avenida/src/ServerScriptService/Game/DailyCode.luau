@@ -1,13 +1,14 @@
 --[[
 	DailyCode (servidor): a SENHA DO DIA do BARÃO TOUCINHO, o porco-cofre da praça (Config.DailyCode; as contas no Shared/CodeRules).
-	A senha é a mesma no mundo inteiro: o primeiro servidor do dia sorteia e grava no DataStore dela, os outros leem. O repositório do jogo é público,
-	então ela nunca sai de uma conta: sai do Random do Roblox. A tela só recebe as cores de cada palpite; a senha, só depois do fim.
+	A senha é a mesma no mundo inteiro: sai da data (CodeRules.OfDay, a conta que o robô do Discord também faz), o primeiro servidor do dia grava no
+	DataStore dela e os outros leem. Com Config.DailyCode.Fixed = false ela volta a ser sorteada. A tela só recebe as cores de cada palpite; a senha, só
+	depois do fim.
 	  DailyCode.Init()                 - o botão do porco, o dia, o placar do mundo e o RemoteFunction DailyCode
 	  DailyCode.State(player)          - o CodeRules.State para o Economy.Snapshot (nil antes de o save carregar)
 	  DailyCode.Try(player, day, list) - um palpite: { Ok, Why?, Result?, Money?, State } (Result = o do CodeRules.Try; Money = quanto o porco espirra)
 	  DailyCode.Make(deps)             - as regras com o DataStore, o relógio e a gente de fora (o code_spec usa falsos)
-	O DataStore (Store, uma chave por dia) guarda { Code, Opened }. Leu uma vez, este servidor não pergunta mais naquele dia. Não deu: joga com uma
-	senha só dele (Own), que não conta para o placar do mundo, e só troca pela do mundo enquanto ninguém daqui tentou.
+	O DataStore (Store, uma chave por dia) guarda { Code, Opened }. Leu uma vez, este servidor não pergunta mais naquele dia. Não deu: segue sozinho
+	(Own), sem o placar do mundo, até a rede voltar. A senha que já está lá sempre vale mais que a daqui, mas só troca enquanto ninguém daqui tentou.
 	O prêmio são moedas de verdade no chão (Game/NoteRain), e cada dólar é pago uma vez: a tentativa entra no save antes de tudo, o que a pessoa não
 	pega fica anotado aqui (owed) e vai para a carteira quando a chuva acaba, quando ela sai ou quando o servidor fecha.
 ]]
@@ -40,8 +41,9 @@ export type Deps = {
 	Paid: (player: any) -> (), -- recebeu tudo: gravar o save
 	Done: (player: any, result: Rules.Result, money: number) -> (), -- a tentativa já está no save: placar, aviso e State
 	Turned: () -> (), -- o dia virou ou a senha chegou: a tela de todo mundo
+	Known: ((day: number, code: string) -> ())?, -- a senha do mundo para este dia: o recado do Discord (Game/DiscordInfo)
 }
--- a senha de um dia neste servidor. Own = sorteada só aqui; Used = alguém daqui já tentou; Opened = a última conta do mundo; Add = os daqui que ainda
+-- a senha de um dia neste servidor. Own = ainda não falou com o mundo; Used = alguém daqui já tentou; Opened = a última conta do mundo; Add = os daqui que ainda
 -- não foram somados lá
 type Today = { Day: number, Code: string?, Own: boolean, Used: boolean, Opened: number?, Add: number }
 
@@ -67,9 +69,13 @@ function DailyCode.Make(deps: Deps)
 	-- A senha do dia
 	---------------------------------------------------------------------
 
+	local function fresh(day: number): string
+		return if C.Fixed then Rules.OfDay(day) else Rules.Draw(deps.Rand)
+	end
+
 	-- lê a do mundo, ou grava a primeira. O UpdateAsync chama a função de novo se outro servidor gravou no meio: vale a última resposta
 	local function read(mine: Today): boolean
-		local first = { Code = Rules.Draw(deps.Rand), Opened = 0 }
+		local first = { Code = if C.Fixed and mine.Code then mine.Code else fresh(mine.Day), Opened = 0 }
 		local found: any = nil
 		local ok, err = pcall(function()
 			deps.Store():UpdateAsync(Rules.Key(mine.Day), function(old: any): any
@@ -85,7 +91,13 @@ function DailyCode.Make(deps: Deps)
 			DailyCode.Warn("[DailyCode] a senha de " .. Rules.Key(mine.Day) .. " não veio:", err)
 			return false
 		end
+		if mine.Used and found.Code ~= mine.Code then
+			return false -- alguém daqui já tentou com outra: a daqui fica até a meia-noite
+		end
 		mine.Code, mine.Own, mine.Opened = found.Code, false, math.max(0, math.floor(tonumber(found.Opened) or 0))
+		if deps.Known then
+			after("o recado do Discord", deps.Known, mine.Day, found.Code)
+		end
 		return true
 	end
 
@@ -101,8 +113,8 @@ function DailyCode.Make(deps: Deps)
 		end
 		pending -= 1
 		if today == mine and not mine.Code then
-			mine.Code, mine.Own = Rules.Draw(deps.Rand), true
-			DailyCode.Warn("[DailyCode] sem DataStore: hoje este servidor joga com uma senha só dele")
+			mine.Code, mine.Own = fresh(mine.Day), true
+			DailyCode.Warn("[DailyCode] sem DataStore: por enquanto este servidor segue sem o placar do mundo")
 		end
 		if today == mine then
 			after("a senha nova", deps.Turned)
@@ -182,11 +194,17 @@ function DailyCode.Make(deps: Deps)
 
 	function system.Flush()
 		local mine = today
-		if mine.Own and not mine.Used then
-			if read(mine) then -- o DataStore voltou e ninguém daqui tentou com a nossa: agora é a do mundo
-				after("a senha do mundo", deps.Turned)
+		if mine.Own then
+			if not mine.Code or (mine.Used and not C.Fixed) then
+				return
 			end
-			return
+			if not read(mine) then
+				return
+			end
+			after("a senha do mundo", deps.Turned) -- o DataStore voltou: agora é a do mundo
+			if mine.Add == 0 then
+				return
+			end
 		end
 		flush(mine)
 	end
@@ -448,6 +466,11 @@ local function start()
 		end,
 		Turned = function()
 			each(Registry.Economy.Push)
+		end,
+		Known = function(day, code)
+			if Registry.DiscordInfo then
+				Registry.DiscordInfo.Day(day, code)
+			end
 		end,
 	})
 	DailyCode.Try = system.Try

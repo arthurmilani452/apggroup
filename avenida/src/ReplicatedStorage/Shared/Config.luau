@@ -5320,8 +5320,12 @@ Config.DailyCode = {
 	-- os oito desenhos, na ordem das teclas. O save guarda os palpites de hoje pelo número daqui: nunca troque a ordem nem passe de nove
 	Signs = { "Coxinha", "Pastel", "Pombo", "Diamante", "Chave", "Colher", "Mascara", "Nota" },
 	Slots = 4, Tries = 6, -- quatro janelas na barriga, sem desenho repetido
-	-- a senha do dia mora num DataStore só dela, uma chave por dia: o primeiro servidor sorteia e grava, os outros leem. Nunca mude o nome.
-	-- Again = os intervalos entre as tentativas de ler (s); acabaram, este servidor joga com uma senha só dele e o dia não conta para o mundo.
+	-- Fixed = a senha sai de uma conta da data (CodeRules.OfDay): a mesma em todo servidor, até sem DataStore, e o robô do Discord oficial faz a mesma
+	-- conta (dono, 27/12). O código do jogo é público, então quem souber ler descobre as dos dias que vêm; false = o sorteio secreto de antes.
+	-- Formula = { vezes, mais, primo }: depois que o robô do Discord estiver usando, nunca mude
+	Fixed = true, Formula = { 7919, 5413, 1000003 },
+	-- a senha que vale mora num DataStore só dela, uma chave por dia: o primeiro servidor grava, os outros leem. Nunca mude o nome.
+	-- Again = os intervalos entre as tentativas de ler (s); acabaram, este servidor segue sozinho e o dia só conta para o mundo quando a rede voltar.
 	-- Flush = de quanto em quanto tempo ele soma no placar do mundo quantos abriram aqui (s)
 	Store = "SenhaDoDia_v1", Again = { 2, 5, 10 }, Flush = 180,
 	-- o prêmio de quem abre na 1ª, 2ª ... 6ª, em minutos da máquina de dinheiro da pessoa; Lose = o consolo de quem não abriu; Floor = o piso de cada
@@ -5386,6 +5390,14 @@ Config.DailyCode = {
 		Gold = { Rim = { 255, 186, 40 }, Face = { 255, 222, 96 }, Dark = { 196, 118, 20 } },
 		Pink = { Rim = { 255, 120, 168 }, Face = { 255, 190, 214 }, Dark = { 176, 52, 104 } },
 	},
+}
+-- O DISCORD OFICIAL (Game/DiscordInfo): a cada virada do dia, o recado que o robô de lá lê pela Open Cloud (a senha do dia e a próxima vinda do Delegado
+-- Robô). O jogo só grava: nunca decide nada com o que está lá.
+Config.Discord = {
+	Enabled = true,
+	Store = "DiscordInfo", Key = "hoje", -- o DataStore e a chave que o robô lê: nunca mude os nomes
+	Names = { "Coxinha", "Pastel", "Pombo", "Diamante", "Chave", "Colher", "Máscara", "Nota" }, -- como se escreve cada desenho da senha, na ordem do Config.DailyCode.Signs
+	Again = 120, -- de quanto em quanto tempo confere se falta gravar (a rede falhou, ou o Delegado já veio e a próxima vinda é outra), em segundos
 }
 do -- quando as moedas saem do focinho, contando da resposta do servidor: as quatro janelas viram, ela lê, e ele espirra (ou ri)
 	local S, R = Config.DailyCode.Scene, Config.DailyCode.Rain

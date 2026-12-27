@@ -59,6 +59,8 @@ table.insert(SYSTEMS, "Revenge") -- a vingança: o Invasion e o Carry contam a e
 table.insert(SYSTEMS, "Jail") -- a delegacia: quem a polícia derruba com malote vai para a cela, e o malote fica apreendido até ela decidir
 -- Robo: o DELEGADO ROBÔ dos sábados, que toma o lugar de um carro-forte. Depois do Combat, que pergunta onde ele está
 table.insert(SYSTEMS, "Robo")
+-- DiscordInfo (o recado que o robô do Discord oficial lê) antes da DailyCode, que conta a ele a senha de cada dia.
+table.insert(SYSTEMS, "DiscordInfo")
 -- DailyCode (a senha do dia: o porco-cofre da praça) depois do NoteRain, que solta as moedas, do Plots e do Economy, com quem fala.
 table.insert(SYSTEMS, "DailyCode")
 table.insert(SYSTEMS, "Cards") -- o cartão do ladrão: a marca de quem roubou por último na porta de cada loja. O Shops, o Hacker, a Missions, o Escape e o Carry o avisam
