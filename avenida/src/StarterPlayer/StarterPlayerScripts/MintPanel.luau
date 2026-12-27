@@ -121,9 +121,10 @@ function MintPanel.Open(snapshot: any)
 	UI.corner(14).Parent = Toy.Image(stage, "Glow", "kit_raios", { Size = UDim2.new(1, 0, 1, -6), ImageTransparency = 0.84, ScaleType = Enum.ScaleType.Crop, ZIndex = 4 })
 	local title = Toy.Title(stage, "", { Name = "Title", Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 0, 36), ZIndex = 8 })
 	local track = belt(stage, L.StageMost)
-	track.AnchorPoint, track.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -L.ButtonH - 58)
-	local big = MintPanel.Picture(stage, picked, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.ButtonH - 58 - L.BeltH + 26), Size = UDim2.new(1, -8, 1, -L.ButtonH - L.BeltH - 82), ZIndex = 7 })
-	local need = UI.label({ Name = "Need", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.ButtonH - 24), Size = UDim2.new(1, -20, 0, 27), Text = "", Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3, ZIndex = 8, Parent = stage })
+	local low = L.ButtonH + 65 -- do pé do cartão até a esteira: o botão e a linha do que ela rende
+	track.AnchorPoint, track.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -low)
+	local big = MintPanel.Picture(stage, picked, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 26 - low - L.BeltH), Size = UDim2.new(1, -8, 1, -low - L.BeltH - 24), ZIndex = 7 })
+	local need = UI.label({ Name = "Need", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.ButtonH - 28), Size = UDim2.new(1, -20, 0, 27), Text = "", Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3, ZIndex = 8, Parent = stage })
 	local action: TextButton, actionText: TextLabel
 	local paint: () -> ()
 	action, actionText = UI.button({
@@ -143,7 +144,9 @@ function MintPanel.Open(snapshot: any)
 	local list = UI.create("Frame", { Name = "Tiles", BackgroundTransparency = 1, ZIndex = 4, Parent = panel.Body })
 	local shelf = UI.create("Frame", { Name = "Shelf", BackgroundColor3 = Color3.fromHex("#0F1330"), Skin = false, ZIndex = 1, Parent = list }, { UI.corner(16), UI.border(C.Ink, 3) })
 	PanelKit.Sticker(shelf, "Bag", "malote", UDim2.fromOffset(30, 24), 58, 4, -8)
-	local _, fill, count = Toy.Tube(shelf, { Name = "Count", Position = UDim2.fromOffset(58, 9), Size = UDim2.new(1, -70, 0, L.CountH), ZIndex = 2 }, C.Action, "")
+	-- a conta escrita de um lado e a barra do outro: a letra não tapa o que já encheu
+	local count = UI.label({ Name = "Count", Position = UDim2.fromOffset(64, 9 + (L.CountH - 27) / 2), Size = UDim2.new(0.5, -56, 0, 27), Text = "", Font = UI.TitleFont, TextXAlignment = Enum.TextXAlignment.Left, StrokeThickness = 3, ZIndex = 3, Parent = shelf })
+	local _, fill = Toy.Tube(shelf, { Name = "Bar", Position = UDim2.new(0.5, 18, 0, 9), Size = UDim2.new(0.5, -32, 0, L.CountH), ZIndex = 2 }, C.Action)
 	local loose: { Tile }, shelved: { Tile } = {}, {} -- as do nível e as das entregas
 	local tiles: { Tile }, cards = {}, {}
 	for n in STAGES do
@@ -202,7 +205,7 @@ function MintPanel.Open(snapshot: any)
 			tile.Lock.Visible = not mineToo and what == "Delivered"
 			tile.Tag.Visible = tile.Stage == using
 		end
-		(count :: TextLabel).Text = UI.upper(Locale.T("MINT_OPEN_Delivered", { n = goal, have = math.min(have, goal) }))
+		count.Text = UI.upper(Locale.T("MINT_OPEN_Delivered", { n = goal, have = math.min(have, goal) }))
 		fill(have / goal)
 	end
 

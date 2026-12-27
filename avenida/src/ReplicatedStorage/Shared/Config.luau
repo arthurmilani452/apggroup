@@ -1705,8 +1705,8 @@ Config.UI = {
 		W = 980, H = 640, TallH = 1180, NarrowW = 800, Gap = 14, Pad = 8, Steps = 4, PickTop = 6,
 		-- o cartão: em cima, a cena (o que sobra de FootH, ou de FootShort quando não há próximo): a casa, com o telhado RoofUp acima dela e passando RoofOut
 		-- da largura; quem mora nela (Art: quantas vezes a largura da casa); e a coluna das estrelas e da força (Column: o menos que ela tem). Pickets: as tábuas da cerca, na janela mais larga
-		FootH = 142, FootShort = 116, RoofUp = 26, RoofOut = 0.12, Art = 0.96, Column = 152, Pickets = 20, RopeW = 118, TagW = 156, TagH = 36, Star = 30, TubeW = 160, TubeH = 26, BarStep = 60,
-		Next = 92, ButtonH = 62, PenW = 170, PenH = 46,
+		FootH = 154, FootShort = 118, RoofUp = 26, RoofOut = 0.12, Art = 0.96, Column = 152, Pickets = 20, RopeW = 118, TagW = 156, TagH = 36, Star = 30, TubeW = 160, TubeH = 23, BarStep = 58,
+		Next = 98, ButtonH = 62, PenW = 170, PenH = 46,
 		-- os visuais raros: o botão no pé dos cartões (com o celular em pé, embaixo do placar) e a galeria: Bar, a faixa do voltar e dos biscoitos; o
 		-- primeiro cartão é o de sempre. LookOver: quanto o bicho desce por trás do nome (ele é que tem de ser grande). LookColors: a cor de cada cartão
 		LooksW = 346, LooksH = 56, ScoreH = 50, Bar = 66, BackW = 178, JarW = 158, LookCols = 3, LookTall = 2, LookButton = 50, LookName = 28, LookOver = 32,

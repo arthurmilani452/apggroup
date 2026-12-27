@@ -195,7 +195,7 @@ local function buildCard(body: Instance, side: any, rename: () -> ()): Card
 		say.Position, say.Size = UDim2.fromOffset(16, pad + viewH + 7), UDim2.fromOffset(wide - 32, 26)
 		wheel.Position, wheel.Size = UDim2.new(0, 14, 1, -13), UDim2.fromOffset(L.Next, L.Next)
 		local left = if hasNext then L.Next + 24 else 12
-		coming.Position, coming.Size = UDim2.new(0, left + 4, 1, -13 - L.Next), UDim2.fromOffset(wide - left - 20, 26)
+		coming.Position, coming.Size = UDim2.new(0, left + 4, 1, -49 - L.ButtonH), UDim2.fromOffset(wide - left - 20, 26)
 		button.Position, button.Size = UDim2.new(1, -12, 1, -13), UDim2.fromOffset(wide - left - 12, L.ButtonH)
 	end
 	local card = { Frame = frame } :: any
