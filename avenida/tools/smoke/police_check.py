@@ -16,7 +16,7 @@ A FÍSICA NÃO RODA na Luau Execution: ninguém anda de verdade. Então as confe
 DECISÕES do laço da IA (atributo Chasing, o Chased do Chase, o Humanoid.WalkToPoint), e o policial só chega ao carregador
 porque o check põe o carregador (PivotTo) ao lado dele. O que corre de verdade, pelo código do jogo: o golpe do policial
 (Combat.DamagePlayer com "police"), o nocaute, o Carry.Drop que recupera o malote, o aviso e o log, o tempo de queda do
-policial e a volta ao posto.
+policial, e ele levantando e apontando de volta para o posto (o atributo Back).
 """
 import json
 import os
@@ -429,12 +429,15 @@ if officer and PO then
 		officer:PivotTo(home)
 		task.wait(0.3)
 
-		-- 8) o policial nocauteado volta em DownTime s no posto
+		-- 8) o policial nocauteado: senta tonto, levanta (Back) e vai a pé para o posto; vale de novo em DownTime s (aqui, sem física, ele não sai do lugar)
 		officer:PivotTo(home + Vector3.new(0, 0, if home.Z > 0 then -10 else 10))
 		task.wait(0.3)
 		local hit = Combat.DamageGuard(officer, 1000, nil)
 		local t1 = os.clock()
 		r.officerKnocked = hit and officer:GetAttribute("Knocked") == true and root.Anchored
+		r.officerBack = waitFor(function() return officer:GetAttribute("Back") == true end, P.DownTime) and { os.clock() - t1 } or nil
+		task.wait(Config.GuardAI.Back.Up + 0.6)
+		r.backWalks = { not root.Anchored, officer:GetAttribute("Knocked") == true, (officer.Humanoid.WalkToPoint - spawnAt[officer]).Magnitude, officer.Humanoid.WalkSpeed }
 		r.officerWake = waitFor(function() return officer:GetAttribute("Knocked") == false end, P.DownTime + 8)
 		r.downSeconds = os.clock() - t1
 		r.atPost = (root.Position - spawnAt[officer]).Magnitude
@@ -527,9 +530,13 @@ def check(result):
             f"policial perdido volta: caiu do mundo e voltou ao posto ({r.get('fellBack')}), arremessado para a praça e voltou "
             f"({r.get('flungBack')}), solto ({r.get('lostFree')}); modelo apagado é refeito no posto ({r.get('rebuilt')}, no posto "
             f"{r.get('rebuiltAtPost')}, {r.get('rebuiltTotal')} policiais)")
+        back, walks = (r.get("officerBack") or [99])[0], r.get("backWalks") or [False, False, 99, 0]
+        row(4 < back < result["downTime"] * 0.6 and walks[0] is True and walks[1] is True and walks[2] < 2.5 and 6 < walks[3] < 17,
+            f"o policial nocauteado senta tonto, levanta aos {round(back, 1)} s e vai a pé para o posto, ainda fora da briga (solto {walks[0]}, nocauteado {walks[1]}, "
+            f"anda para {round(walks[2], 1)} studs do posto a {round(walks[3], 1)} studs/s)")
         row(r.get("officerKnocked") is True and r.get("officerWake") is True and r.get("healthBack") is True and r.get("free") is True
-            and abs((r.get("downSeconds") or 0) - result["downTime"]) <= 3 and r.get("atPost", 99) < 2,
-            f"o policial nocauteado volta em DownTime s ({result['downTime']}) no posto, de pé e com a vida cheia "
+            and abs((r.get("downSeconds") or 0) - result["downTime"]) <= 3 and r.get("atPost", 99) < 11,
+            f"e vale de novo em DownTime s ({result['downTime']}), de pé e com a vida cheia, sem pular para o posto "
             f"(caiu {r.get('officerKnocked')}, levou {round(r.get('downSeconds') or 0, 1)} s, a {round(r.get('atPost') or 0, 2)} studs do posto, "
             f"vida {r.get('healthBack')}, solto {r.get('free')})")
     errors = [l for l in result["logs"] if not any(t in l["text"] for t in ("erro de prop", "volta ao posto", "refazendo no posto"))  # o erro de propósito (7f) e os avisos do policial perdido (7g)
