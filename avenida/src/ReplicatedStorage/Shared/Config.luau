@@ -6747,9 +6747,11 @@ Config.FX.Rides = {
 	Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.6, Speed = 8, Spread = 180, Size = { 1, 3 }, Alpha = 0.15, Color = { 255, 250, 244 }, Glow = 0.1, Rise = 3, Drag = 4 },
 	-- a luz que cai no chão (só nos gráficos altos, só de perto): em que peça, onde, cor, alcance e força
 	Glow = { Hoverboard = { Part = "Corpo", Color = { 70, 235, 255 }, Range = 7, Brightness = 1.1 } } :: { [string]: { Part: string, Color: { number }, Range: number, Brightness: number } },
-	-- os sons, pelo nome no Config.Sounds (vazio = mudo): os avisos do jeito de andar (RideMoves: Horn, Twirl...) e o laço de cada um enquanto anda
-	Sounds = { Horn = "VeicBuzina", Twirl = "VeicGira", Spin = "VeicGira", Pop = "VeicPula", Land = "VeicCai", Brake = "VeicFreia" } :: { [string]: string },
-	Loops = { Bicicleta = "VeicCorrente", Patinete = "VeicRodinha", Rolima = "VeicRolima", Hoverboard = "VeicZumbido", Carrinho = "VeicJato" } :: { [string]: string },
+	-- os sons, pelo nome no Config.Sounds (vazio = mudo): os avisos do jeito de andar (RideMoves: Horn, Twirl...) e o laço de cada um enquanto anda; Hush = o
+	-- aviso que não toca naquele veículo (as patadas da capivara já são o laço dela)
+	Sounds = { Horn = "VeicBuzina", Twirl = "VeicGira", Spin = "VeicGira", Pop = "VeicPula", Land = "VeicCai", Brake = "VeicFreia", Push = "VeicPasso", Step = "VeicPasso", Jet = "VeicDispara" } :: { [string]: string },
+	Loops = { Bicicleta = "VeicCorrente", Patinete = "VeicRodinha", Rolima = "VeicRolima", Hoverboard = "VeicZumbido", Carrinho = "VeicJato", Capivara = "VeicGalope" } :: { [string]: string },
+	Hush = { Capivara = "Step" } :: { [string]: string },
 }
 -- A CENA DE QUEM ABRIU (RideScene; as contas no Shared/RideCut), em segundos desde o aviso do servidor e em studs do boneco padrão, no quadro da pessoa (a frente
 -- dela é o -Z). A caixa cai Back studs atrás: vem a Fast studs/s com o guarda-sol fechado (Shut = o quanto dele se vê) e, no Open, a High studs do chão, ele abre;
@@ -6773,9 +6775,13 @@ Config.FX.Rides.Scene = {
 	Ring = { Color = { 255, 236, 190 }, Time = 0.4, Grow = 2.4 }, Flash = { Color = { 255, 226, 140 }, Brightness = 7, Time = 0.35 },
 	Bits = { Count = 46, Low = 14, Size = { 0.16, 0.7, 0.16 }, Side = 13, Up = { 12, 26 }, Fall = 34, Slow = 1, Colors = { { 255, 224, 122 }, { 255, 224, 122 }, { 238, 61, 61 }, { 255, 224, 122 }, { 34, 178, 88 }, { 255, 252, 244 }, { 255, 198, 52 } } },
 }
--- vazias até os sons subirem: subir e descer, a buzina, a voltinha, o pulo, o pouso, a freada, os laços de andar e, na cena, a caixa caindo e abrindo
-for _, name in { "VeicSobe", "VeicDobra", "VeicBuzina", "VeicGira", "VeicPula", "VeicCai", "VeicFreia", "VeicCorrente", "VeicRodinha", "VeicRolima", "VeicZumbido", "VeicJato", "VeicCaixaCai", "VeicCaixaAbre", "VeicTaca" } do
-	Config.Sounds[name] = ""
+-- os sons (art/sons/veiculos.py; o --ligar dele põe aqui os som_veiculos_<nome> do Shared/AssetIds). Vazias até subirem: subir e descer, a buzina, a voltinha, o
+-- pulo, o pouso, a freada, o pé no chão, o extintor, os laços de andar e, na cena, a caixa caindo e abrindo e as taças
+for name, id in {
+	VeicSobe = "", VeicDobra = "", VeicBuzina = "", VeicGira = "", VeicPula = "", VeicCai = "", VeicFreia = "", VeicPasso = "", VeicDispara = "", VeicCorrente = "", VeicRodinha = "", VeicRolima = "",
+	VeicZumbido = "", VeicJato = "", VeicGalope = "", VeicCaixaCai = "", VeicCaixaAbre = "", VeicTaca = "",
+} do
+	Config.Sounds[name] = id
 end
 Config.UI.Kit.Windows.RidePanel = { "#E8323C", "mi_garagem", "skate" } -- a janela da garagem
 -- <<< VEÍCULOS DA CORRIDA ------------------------------------------------------------------------------------------------------------------------

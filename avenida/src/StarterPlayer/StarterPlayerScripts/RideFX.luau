@@ -230,7 +230,7 @@ local function rideOf(model: Model, id: string): Ride?
 		dress(near, low)
 		if near and not input.Still then
 			for name in rider.Events do
-				if X.Sounds[name] then
+				if X.Sounds[name] and X.Hush[id] ~= name then
 					FX.Sound(X.Sounds[name], root.Position, if name == "Land" then math.min(1, rider.Events.Land) else 1)
 				end
 			end
