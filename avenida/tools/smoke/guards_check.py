@@ -122,11 +122,12 @@ LAGGY_CALL = ("pcall(function() task.wait(0.3) "
 
 def inline_body(var="GuardBody", call=None):
     src = open(os.path.join(GAME, "GuardBody.luau"), encoding="utf-8").read()
-    for old in ("require(ReplicatedStorage.Shared.Config)", "require(ReplicatedStorage.Shared.Strings)"):
+    # (o boneco do Blender fica de fora: sem as fichas dele no Config daqui, é o corpo de sempre que nasce, que é o que este check confere)
+    for old, new in (("require(ReplicatedStorage.Shared.Config)", "Config"), ("require(ReplicatedStorage.Shared.Strings)", "Strings"),
+                     ("require(ReplicatedStorage.Shared.Crew)", "Crew"), ("require(script.Parent.CraftedBody)", "nil :: any")):
         if old not in src:
             raise SystemExit(f"GuardBody.luau não tem mais {old!r}: atualize o guards_check.py")
-    src = src.replace("require(ReplicatedStorage.Shared.Config)", "Config")
-    src = src.replace("require(ReplicatedStorage.Shared.Strings)", "Strings")
+        src = src.replace(old, new)
     src = src.replace("export type", "type")
     if call:
         if CALL not in src:
@@ -136,8 +137,12 @@ def inline_body(var="GuardBody", call=None):
 
 
 def inline_pose():
-    src = open(os.path.join(SHARED, "GuardPose.luau"), encoding="utf-8").read()
-    return "local GuardPose = (function()\n" + src.replace("export type", "type") + "\nend)()"
+    """Os módulos puros que o GuardBody e o Guards usam: Shared/GuardPose e Shared/Crew."""
+    out = []
+    for name in ("GuardPose", "Crew"):
+        src = open(os.path.join(SHARED, name + ".luau"), encoding="utf-8").read()
+        out.append(f"local {name} = (function()\n" + src.replace("--!strict\n", "").replace("export type", "type") + "\nend)()")
+    return "\n".join(out)
 
 
 def inline_guards(body="GuardBody"):
@@ -145,7 +150,7 @@ def inline_guards(body="GuardBody"):
     Init."""
     src = open(os.path.join(GAME, "Guards.luau"), encoding="utf-8").read()
     for old, new in (("require(ReplicatedStorage.Shared.Config)", "Config"),
-                     ("require(ReplicatedStorage.Shared.GuardPose)", "GuardPose"),
+                     ("require(ReplicatedStorage.Shared.GuardPose)", "GuardPose"), ("require(ReplicatedStorage.Shared.Crew)", "Crew"),
                      ("require(script.Parent.GuardBody)", body),
                      ("require(script.Parent.Registry)", "{}"),
                      ("require(script.Parent.Chase)", "Chase"),
@@ -658,7 +663,7 @@ def pose_script():
     fallback = ", ".join(f'"{k}"' for k in FALLBACK)
     return "\n".join([config_blocks(), inline_shared("Strings"), inline_shared("ModelNames"), inline_models(),
                       "local GEAR_IDS = { " + ", ".join(f"{n} = {i}" for n, i in gear_ids().items()) + " }",
-                      GEAR_LOAD, inline_body(), f"""
+                      GEAR_LOAD, inline_pose(), inline_body(), f"""
 local HttpService = game:GetService("HttpService")
 local FLOOR_Y = {FLOOR_Y}
 local function v3(v) return {{ v.X, v.Y, v.Z }} end

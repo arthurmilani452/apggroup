@@ -161,7 +161,6 @@ return function(t)
 	Config.GuardLook.Crafted = true
 	local gear = store:FindFirstChild(one.Model)
 	gear.Parent = nil
-	local before = #warnings
 	t.eq(GuardBody.Build("X", "Novato", 1):GetAttribute("Body"), nil)
 	-- com ID, e atrasado: espera um pouco, uma vez só
 	Config.Models[one.Model] = 7
@@ -181,7 +180,46 @@ return function(t)
 		end
 	end
 	t.eq(load().Build("X", "Novato", 1):GetAttribute("Body"), nil, "modelo incompleto: a reserva")
-	t.check(#warnings >= before, "")
+	local function told(text: string): number -- (o Roblox de mentira não faz R15, e o GuardBody avisa a cada vez: esses não contam)
+		local n = 0
+		for _, line in warnings do
+			n += if string.find(line, text, 1, true) then 1 else 0
+		end
+		return n
+	end
+	t.eq(told("não montou (fica o de sempre)"), 0, "e sem erro no caminho")
+
+	---------------------------------------------------------------- a prova: no jogo de verdade eles têm de andar
+	local rules = Config.GuardLook.Trial
+	local trial = Crew.Trial(rules)
+	for i = 1, 40 do
+		t.eq(trial.Step("A", 0.2, i * 0.05, 0, 1), nil, "devagar demais: ainda não se sabe")
+	end
+	t.eq(trial.Step("B", 0.2, 10, 5, 1), nil)
+	t.eq(trial.Step("B", 0.2, 10, 5 + rules.Go + 0.1, 0.1), nil, "arrastado no chão não é andar")
+	t.eq(trial.Step("B", 0.2, 10, 5 + rules.Go + 0.1, 1), true, "um que anda em pé vale por todos")
+	t.eq(trial.Step("A", 60, 0, 0, 1), true, "e não muda mais")
+	trial = Crew.Trial(rules)
+	t.eq(trial.Step("A", rules.For + 0.1, 0, 0, 1), nil, "um só travado pode ser um móvel no caminho")
+	t.eq(trial.Step("A", rules.For + 0.1, 0, 0, 1), nil, "o mesmo não conta duas vezes")
+	t.eq(trial.Step("B", rules.For + 0.1, 0, 0, 1), false, "dois, ninguém anda")
+	-- no GuardBody: avisa quem manda neles, uma vez, e o próximo já sai no corpo de antes
+	kit:Destroy()
+	model(look.Body).Parent = store
+	GuardBody = load()
+	local a, b = GuardBody.Build("A", "Joalheria", 1), GuardBody.Build("B", "Joalheria", 2)
+	local block = Instance.new("Model") -- o corpo de antes não faz prova
+	local calls = 0
+	GuardBody.OnFail(function() calls += 1 end)
+	for _, m in { block, a, block, a, a } do
+		GuardBody.Walked(m, a.PrimaryPart, rules.For + 0.1)
+	end
+	t.eq(calls, 0)
+	GuardBody.Walked(b, b.PrimaryPart, rules.For + 0.1)
+	GuardBody.Walked(b, b.PrimaryPart, rules.For + 0.1)
+	t.eq(calls, 1)
+	t.eq(GuardBody.Build("C", "Joalheria", 3):GetAttribute("Body"), nil, "o corpo de antes")
+	t.eq(told("não saíram do lugar"), 1, "e fica escrito no registro do servidor")
 
 	---------------------------------------------------------------- o jeito próprio e o que o corpo faz
 	local kinds = { SwingA = true, SwingB = true, Fall = true, Ready = true }

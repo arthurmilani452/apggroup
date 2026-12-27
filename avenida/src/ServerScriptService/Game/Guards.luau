@@ -273,6 +273,18 @@ local function removeGuard(guard: Guard)
 	guard.model:Destroy()
 end
 
+-- os bonecos do Blender não andaram neste servidor (GuardBody.OnFail): cada um volta ao posto no corpo de antes
+local function rebuild()
+	for _, guard in table.clone(guards) do
+		if guard.crafted then
+			local floor = guard.spawnCF * CFrame.new(0, -guard.humanoid.HipHeight - guard.root.Size.Y / 2, 0)
+			local name = guard.model.Name
+			removeGuard(guard)
+			task.spawn(spawnGuard, guard.shopId, name, guard.kind, floor, guard.extra) -- (o corpo R15 é pedido ao Roblox: pode demorar)
+		end
+	end
+end
+
 ---------------------------------------------------------------------
 -- Nocaute e volta
 ---------------------------------------------------------------------
@@ -408,7 +420,9 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 	if now - guard.lastStepAt > Config.GuardAI.Tick * 3 then
 		guard.lastPos = pos
 		guard.lastMoveAt = now
+		guard.lastStepAt = now
 	end
+	GuardBody.Walked(guard.model, guard.root, now - guard.lastStepAt)
 	guard.lastStepAt = now
 	-- travado (não saiu do lugar): pula e libera um cálculo de caminho
 	if now - guard.lastMoveAt >= Config.GuardAI.StuckTime then
@@ -1139,6 +1153,7 @@ function Guards.Init()
 		folder.Parent = Workspace
 	end
 
+	GuardBody.OnFail(rebuild)
 	-- um laço só para todos os seguranças e câmeras
 	task.spawn(function()
 		while true do

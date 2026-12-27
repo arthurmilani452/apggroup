@@ -429,6 +429,8 @@ end
 
 -- os segundos do nocaute em que o corpo bate no chão (o som)
 HitShow.Thumps = { Soco = { 1.04 }, Chinelo = { 0.66, 0.86 }, TacoMadeira = { 0.66, 1.08 }, PeDeCabra = { 0.54, 1.36 }, Estilingue = { 1.62 }, TacoAluminio = { 0.13, 1.76 }, Pistola = { 1.38 } } :: { [string]: { number } }
+-- o segundo em que o corpo já está no chão e ainda não se levantou: o boneco do Blender (que fica sentado, tonto, e só depois levanta) sai do nocaute daqui
+HitShow.Floor = { Soco = 1.5, Chinelo = 1.45, TacoMadeira = 1.4, PeDeCabra = 1.86, Estilingue = 1.9, TacoAluminio = 1.8, Pistola = 1.92 } :: { [string]: number }
 
 function HitShow.Cap(t: number, time: number, tall: number): { number }
 	local u = clamp(t / time)

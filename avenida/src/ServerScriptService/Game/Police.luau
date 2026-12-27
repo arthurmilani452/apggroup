@@ -532,7 +532,9 @@ local function moveToward(o: Officer, goal: Vector3, now: number)
 	if now - o.lastStepAt > AI.Tick * 3 then
 		o.lastPos = pos -- estava parado: o relógio de "travado" começa agora
 		o.lastMoveAt = now
+		o.lastStepAt = now
 	end
+	GuardBody.Walked(o.model, o.root, now - o.lastStepAt)
 	o.lastStepAt = now
 	if now - o.lastMoveAt >= AI.StuckTime then
 		if (pos - o.lastPos).Magnitude < 1 then
@@ -1189,6 +1191,15 @@ function Police.Init()
 			local okReport, errReport = pcall(report)
 			if not okReport then
 				warn("[Police] erro ao avisar o Chase:", errReport)
+			end
+		end
+	end)
+
+	-- os bonecos do Blender não andaram neste servidor: o passo da IA vê que o corpo sumiu e refaz cada um no posto, no corpo de antes
+	GuardBody.OnFail(function()
+		for model in officers do
+			if model:GetAttribute("Body") then
+				model:Destroy()
 			end
 		end
 	end)

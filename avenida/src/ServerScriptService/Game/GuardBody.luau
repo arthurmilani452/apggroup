@@ -2,7 +2,8 @@
 	GuardBody: o corpo de cada segurança (Task 23, GDD 7.3). Quem cuida da IA é o Guards.
 	- Primeiro, o boneco feito no Blender (CraftedBody), para quem tem ficha no Config.PoliceLook, StaffLook ou EliteLook (Shared/Crew diz quem é quem): o corpo do
 	  povo da rua com o que é só da pessoa, e um Humanoid R15 que anda com ele. O atributo Body (o Id da pessoa) diz à tela (GuardLife) que é ela quem anima:
-	  aqui não toca nada. Sem os modelos (ID 0, ou os que não chegaram em Config.GuardLook.ModelWait s), vale tudo o que está escrito abaixo.
+	  aqui não toca nada. Sem os modelos (ID 0, ou os que não chegaram em Config.GuardLook.ModelWait s), vale tudo o que está escrito abaixo; e também se, no
+	  jogo de verdade, eles não andarem (GuardBody.Walked, a prova do Crew.Trial): quem manda neles refaz cada um no corpo de antes (GuardBody.OnFail).
 	- Personagem R15 de verdade do Roblox: Players:CreateHumanoidModelFromDescription, com as cores do corpo do
 	  HumanoidDescription por tipo (Config.GuardLook) e um tom de pele pelo número do segurança. Depois, peça por
 	  peça: mãos na cor da pele (ou da luva) e antebraço/canela em manga curta/bermuda, quadril da cor da calça, sapato.
@@ -908,9 +909,11 @@ end
 
 local made: { [string]: number } = {} -- quantos já saíram de cada tipo: quem tem mais de um corpo vai revezando
 local deadline: number? = nil -- até quando esperar um modelo que tem ID e ainda não chegou
+local trial = Crew.Trial(Config.GuardLook.Trial) -- a prova de que eles andam, uma só para a polícia e os seguranças
+local failed: { () -> () } = {}
 
 local function crafted(name: string, kind: string): Model?
-	if not Config.GuardLook.Crafted then
+	if not Config.GuardLook.Crafted or trial.Sure == false then
 		return nil
 	end
 	local n = (made[kind] or 0) + 1
@@ -953,6 +956,25 @@ local function crafted(name: string, kind: string): Model?
 	model:SetAttribute("Body", person.Id)
 	model:SetAttribute("Outfit", k)
 	return model
+end
+
+-- um passo (dt segundos) de quem quer andar: o Guards e a Police chamam enquanto a prova não acaba
+function GuardBody.Walked(model: Model, root: BasePart, dt: number)
+	if trial.Sure ~= nil or model:GetAttribute("Body") == nil then
+		return
+	end
+	local at = root.CFrame
+	if trial.Step(model, dt, at.X, at.Z, at.UpVector.Y) == false then
+		warn("[GuardBody] os bonecos novos não saíram do lugar: este servidor volta ao corpo de antes")
+		for _, fn in failed do
+			task.spawn(fn)
+		end
+	end
+end
+
+-- fn: os bonecos novos não andaram, e quem manda neles tem de refazer os seus
+function GuardBody.OnFail(fn: () -> ())
+	table.insert(failed, fn)
 end
 
 ---------------------------------------------------------------------

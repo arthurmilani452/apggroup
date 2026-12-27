@@ -694,7 +694,7 @@ def scene_sources():
 
 
 def build_cena(body):
-    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry", "GuardBody", "PedestrianBodies")]
+    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry", "GuardBody", "CraftedBody", "PedestrianBodies")]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),

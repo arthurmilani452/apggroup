@@ -1,7 +1,8 @@
 --[[
 	KnockFX (ModuleScript em StarterPlayer > StarterPlayerScripts): o nocaute de desenho animado, um jeito por arma, só na tela. O servidor já derrubou
 	(o atributo Knocked, a raiz presa no lugar): aqui o corpo roda feito pião, cai feito tábua, voa, vira de ponta-cabeça, afunda feito prego ou leva
-	choque, e termina na pose do tonto (o clipe Dizzy), no mesmo lugar em que o servidor deixou.
+	choque, e termina na pose do tonto (o clipe Dizzy), no mesmo lugar em que o servidor deixou. O policial e o segurança feitos no Blender não se levantam no
+	fim: do chão (HitShow.Floor) passam direto para o tonto deles, que é sentado.
 	  • KnockFX.Start(opts)                  toca o nocaute. opts = { Victim, Weapon, From (onde está quem bateu), Pause, Light, Job }
 	  • KnockFX.Wait(victim, job, segundos)  o aviso chegou antes da pancada: a vítima espera em pé
 	  • KnockFX.Flash(victim, job)           pisca clara (o acerto que não derruba)
@@ -32,6 +33,7 @@ export type Opts = { Victim: Model, Weapon: string, From: Vector3, Pause: number
 
 local FLOOR = 3.19 -- do chão à raiz no boneco dos quadros
 local IN, OUT, TURN = 0.05, 0.25, 0.35 -- entra num instante; no fim solta para o tonto, já virado como o servidor deixou
+local SIT = 0.45 -- do chão para sentado (quem tem Body): vira e senta de uma vez
 local GLOWS = 4 -- corpos brilhando ao mesmo tempo
 local HATS = { Hat = true, Cap = true }
 
@@ -248,6 +250,9 @@ function KnockFX.Start(opts: Opts): boolean
 	local way = root.CFrame:VectorToObjectSpace(opts.From - root.Position)
 	local yaw = if math.abs(way.X) + math.abs(way.Z) > 0.05 then math.atan2(-way.X, -way.Z) else 0 -- o -Z dos quadros é quem bateu
 	local length = move.Length
+	local down = if victim:GetAttribute("Body") then HitShow.Floor[weapon] else nil
+	local last = if down then down + SIT else length -- até quando o corpo é do nocaute; as peças ficam até o fim dele
+	local over = math.max(length, last) + opts.Pause
 	local floor = root.Position.Y - s - humanoid.HipHeight
 	local base = CFrame.new(root.Position.X, floor + FLOOR, root.Position.Z) * root.CFrame.Rotation * CFrame.Angles(0, yaw, 0)
 	local board = HitPieces.Board()
@@ -271,13 +276,13 @@ function KnockFX.Start(opts: Opts): boolean
 	end
 	local function frame(t: number): boolean
 		local up = (victim:GetAttribute("Knocked") ~= true and t > 0.5) or (root.Position - base.Position).Magnitude > 60 -- levantou antes da hora, ou foi levado (a cadeia)
-		if live[victim] ~= me or not victim.Parent or not root.Parent or t >= length + opts.Pause or up then
+		if live[victim] ~= me or not victim.Parent or not root.Parent or t >= over or up then
 			stop()
 			return false
 		end
 		local e = math.max(0, t - opts.Pause)
 		if not own then
-			local pose = BodyClips.Sample(clip, e, out)
+			local pose = BodyClips.Sample(clip, if down then math.min(e, down) else e, out)
 			for joint, v in pose do
 				joints[joint] = CFrame.new(v[4] * s, v[5] * s, v[6] * s) * CFrame.Angles(v[1], v[2], v[3])
 			end
@@ -285,9 +290,10 @@ function KnockFX.Start(opts: Opts): boolean
 				local k = if math.floor(t * 60) % 2 == 0 then 0.07 else -0.07
 				joints.Root = CFrame.new(k, 0, k * 0.6) * (joints.Root or CFrame.identity)
 			end
-			local u = math.clamp((e - (length - TURN)) / TURN, 0, 1)
+			local turn = if down then SIT else TURN
+			local u = math.clamp((e - (last - turn)) / turn, 0, 1)
 			joints.Root = CFrame.Angles(0, yaw * (1 - u * u * (3 - 2 * u)), 0) * (joints.Root or CFrame.identity)
-			BodyAnim.Pose(victim, joints, math.min(1, t / IN) * math.clamp((length - e) / OUT, 0, 1))
+			BodyAnim.Pose(victim, joints, math.min(1, t / IN) * math.clamp((last - e) / (if down then SIT else OUT), 0, 1))
 		end
 		local look = HitShow.Look(weapon, t)
 		if look.Flash > 0 then

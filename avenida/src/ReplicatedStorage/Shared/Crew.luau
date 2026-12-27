@@ -11,6 +11,9 @@
 	E o tempo no chão, que é o do Config.GuardAI.DownTime (a briga não muda): fica sentado, levanta e volta a pé, sem bater em ninguém.
 	  Crew.Down(cfg, total)       -> quantos segundos sentado
 	  Crew.Pace(cfg, dist, left)  -> a que velocidade volta, para chegar antes de acabar o tempo
+	A prova do corpo novo, no jogo de verdade (é montado peça por peça e tem de andar como o do Roblox):
+	  Crew.Trial(cfg) -> prova: Step(who, dt, x, z, up) a cada passo de quem QUER andar; Sure = true (o primeiro que andou, em pé, vale por todos), false (Fail
+	                     deles ficaram For segundos sem sair do lugar: o GuardBody volta ao corpo de antes) ou nil (ainda não se sabe)
 ]]
 
 local Crew = {}
@@ -80,6 +83,34 @@ end
 
 function Crew.Pace(cfg: any, dist: number, left: number): number
 	return math.clamp(dist / math.max(0.5, left - cfg.Spare), cfg.Speed, cfg.Fast)
+end
+
+-- up = quanto a raiz está em pé (1 = de pé, 0 = deitada)
+function Crew.Trial(cfg: any): any
+	local trial: any = { Sure = nil }
+	local seen: { [any]: { Time: number, X: number, Z: number } } = {}
+	local failed = 0
+	function trial.Step(who: any, dt: number, x: number, z: number, up: number): boolean?
+		local row = seen[who]
+		if not row then
+			row = { Time = 0, X = x, Z = z }
+			seen[who] = row
+		end
+		if trial.Sure ~= nil or row.Time > cfg.For then
+			return trial.Sure -- já se sabe, ou este já falhou
+		end
+		row.Time += dt
+		if up >= cfg.Up and math.sqrt((x - row.X) ^ 2 + (z - row.Z) ^ 2) >= cfg.Go then
+			trial.Sure = true
+		elseif row.Time > cfg.For then
+			failed += 1
+			if failed >= cfg.Fail then
+				trial.Sure = false
+			end
+		end
+		return trial.Sure
+	end
+	return trial
 end
 
 return Crew

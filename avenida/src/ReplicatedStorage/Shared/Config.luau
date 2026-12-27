@@ -929,6 +929,9 @@ Config.Escape = {
 Config.GuardLook = {
 	Crafted = true, -- os bonecos feitos no Blender (Config.PoliceLook, StaffLook e EliteLook); false = o R15 do Roblox com uniforme
 	ModelWait = 20, -- (s) quanto esperar, no começo do servidor, por um modelo deles que tem ID e ainda não chegou
+	-- a prova deles (Shared/Crew): o primeiro que anda Go studs em pé (Up = quanto) resolve; se Fail deles querem andar por For s e não saem do lugar, este
+	-- servidor volta sozinho ao corpo de antes
+	Trial = { For = 6, Go = 3, Up = 0.7, Fail = 2 },
 	-- Life, eles na tela (StarterPlayerScripts/GuardLife), em segundos: Smooth alisa a velocidade medida; Legs = de tantos a tantos studs/s o susto, o golpe e a
 	-- pancada soltam as pernas de quem corre; Yell = a boca aberta no susto; Again = o susto não se repete antes disto; Wince = o olho fechado da pancada;
 	-- Late = passou isto e a queda não tocou (quem chegou depois): já sentado; Slip = o tombo sem tempo dito, e Up = quanto antes do fim dele levanta;
