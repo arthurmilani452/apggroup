@@ -1512,15 +1512,41 @@ Config.UI = {
 		Ciano = "#2EE6D6", Cinza = "#6B7591", Roxo = "#A35BFF", Laranja = "#FF9F43", Rosa = "#FF6FB5",
 		Preto = "#000000", Sombra = "#070B18", Branco = "#FFFFFF",
 		-- telas novas (Ferro-Velho, entrega e o topo dos painéis): tinta, noite, papel, e uma cor para cada recado
-		Tinta = "#0E1027", Noite = "#171B39", NoiteClara = "#242C54", Escolhido = "#3B4785", Papel = "#FFF5DA",
-		Acao = "#FFCE22", Ganho = "#50F994", Compra = "#4FE266", Perigo = "#FF3455", Desligado = "#BFC5DB", Apagado = "#A9B4DE", Trilho = "#05060F", Hoje = "#56609A",
+		Tinta = "#0A0D1E", Noite = "#171B39", NoiteClara = "#242C54", Escolhido = "#3B4785", Papel = "#FFF5DA",
+		Acao = "#FFCE22", Ganho = "#50F994", Compra = "#4FE266", Perigo = "#FF3455", Desligado = "#8D95B2", Apagado = "#A9B4DE", Trilho = "#05060F", Hoje = "#56609A",
+	},
+	-- O KIT "CALÇADÃO": a cara de toda janela, cartão, botão, barra e selo (Skin, Toy, PanelKit e UIKit desenham com isto). Medidas no desenho de 1280 x 720
+	Kit = {
+		Ink = "#0A0D1E", Body = { "#232B57", "#151A3A" }, Line = "#3A4580", -- o contorno; o corpo da janela, de cima para baixo; a linha de luz por dentro
+		Edge = 5, LineIn = 8, Side = 22, Up = 76, Down = 22, -- o contorno da janela, a folga até a linha de luz e as margens do miolo (Up conta a faixa)
+		-- a faixa do cabeçalho: a altura, quanto ela passa da janela dos lados e em cima, a beirada escura do pé, as ondas do calçadão e a luz inclinada
+		Band = { H = 66, Over = 8, Rise = 6, Foot = 5, Radius = 18, Wave = 128, OldWave = 176, WaveFade = 0.88, OldFade = 0.86, Shine = 0.84 },
+		Icon = { Size = 92, Out = 20, Tilt = -8, Delay = 0.06, Spin = 34 }, -- o desenho que sai da faixa, torto; entra depois da janela, girando
+		Title = { Size = 44, Text = { "#FFF6D8", "#FFD23E" }, Stroke = 4 }, -- creme em cima, dourado embaixo; Size: a altura da linha
+		Close = { Text = 0.8, Radius = 14, Tone = { "#FF5A6E", "#E11D3C" } },
+		-- o cartão e o botão: o canto, o contorno, o brilho do alto (quanto da altura, até Gloss px) e a beirada de baixo, que some quando o botão desce
+		Card = { Radius = 14, Edge = 4, Shine = 0.84, ShineH = 0.4, Gloss = 56, Lip = 0.1, LipMin = 3, LipMax = 6 },
+		Tones = { -- de cima para baixo
+			Comum = { "#8FA3C8", "#5C6E98" }, Raro = { "#4FB4FF", "#1F6FE0" }, Epico = { "#C27BFF", "#7B34E0" }, Lendario = { "#FFD84A", "#FF9A1F" },
+			Dinheiro = { "#6BF08B", "#1FB457" }, Evento = { "#FF7BB8", "#E03682" }, Noite = { "#3B4785", "#272F5E" }, Perigo = { "#FF5A6E", "#E11D3C" },
+		},
+		Bar = { Track = "#0A0D1E", Stripe = 0.86, Slant = 26, Text = 0.72 }, -- a barra: o trilho, as listras inclinadas (a largura de cada uma) e a letra do meio
+		Badge = { Size = 26, Color = "#FF2F4B", Text = 0.86 }, -- a bolinha com número, no que espera a pessoa
+		Coins = { Count = 7, Size = 34, Time = 0.55, Step = 0.045, Spread = 60 }, -- as moedas que voam até o dinheiro
+		Open = { From = 0.86, Over = 1.03, Up = 0.14, Down = 0.08, Scrim = 0.12, Step = 0.03, Row = 8 }, -- a janela abre crescendo; os cartões entram em fila
+		-- a cor e o desenho de cada janela (o primeiro desenho que tiver ID); quem abre pode mandar outra cor (Color) e outro desenho (Icon)
+		Windows = {
+			BasePanel = { "#FF7A2F", "mi_base", "casa" }, Store = { "#FF3F8E", "mi_loja", "loja" }, GiftPanel = { "#2F8DF0", "mi_presentes", "presente" }, Settings = { "#2FA8FF", "mi_ajustes", "ajustes" },
+			Feedback = { "#A35BFF", "opiniao" }, NightCard = { "#5B49E6", "calma" }, Phone = { "#FF8A1F", "mi_golpes", "celular" }, JunkShop = { "#FF4351", "mi_ferro_velho", "pecas" },
+			GuardPanel = { "#FF8A1F", "mi_guardas", "cao_1" }, MintPanel = { "#A35BFF", "mi_dinheiro", "farm" }, MalaPanel = { "#2FA84F", "mi_mala", "mala_comum" }, RebirthPanel = { "#E8323C", "mi_renascer", "MeuCartao" },
+			Friends = { "#2FA8FF", "mi_amigos", "amigos" }, ShelfPanel = { "#8A4BFF", "mi_album", "vitrine" }, DayCard = { "#FF8A1F", "mi_missoes", "medalha_1" }, NatalGift = { "#E8323C", "noel" }, TunnelMap = { "#2FA84F", "tunel" },
+		} :: { [string]: { string } },
 	},
 	-- o toque dos botões e o abrir e fechar (as contas ficam em Shared/MotionRules)
 	Motion = {
 		Hover = 1.02, -- mouse em cima
 		Press = 0.96, -- apertado
-		Sink = 2, -- quantos px o que está dentro do botão desce ao apertar
-		SkinSink = 4, -- o mesmo, no botão vestido com o kit (o Skin): ele afunda na chapa de baixo
+		Sink = 2, -- quantos px o que está dentro do botão desce ao apertar (o botão vestido desce a beirada dele: Kit.Card.Lip)
 		Lip = 0.1, -- a beirada escura de baixo do botão, em partes da altura; some ao apertar
 		PressTime = 0.07,
 		ReleaseTime = 0.12,
@@ -1592,7 +1618,7 @@ Config.UI = {
 		DisplayOrder = 10, -- ScreenGui dos painéis (acima do HUD, que é 0)
 		ToastDisplayOrder = 20, -- avisos ficam acima dos painéis
 		PendingOpenWindow = 5, -- pedido de abrir antes do primeiro State vale por tantos segundos
-		ScrimOpacity = 0.62, -- fundo escuro atrás do painel
+		ScrimOpacity = 0.35, -- quanto a tela escurece atrás do painel
 		MaxHeightFrac = 0.96,
 		Pad = 16,
 		Radius = 20,
