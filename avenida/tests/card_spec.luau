@@ -44,7 +44,7 @@ return function(t)
 	end
 
 	-- as lojas de 27/12, na zona de cada uma; com elas a zona e a avenida pedem mais portas
-	local LATER = { PetShop = 1 }
+	local LATER = { PetShop = 1, Surf = 2 }
 	local ALL = 12
 	for _ in LATER do
 		ALL += 1
@@ -184,11 +184,15 @@ return function(t)
 		eq(nxt.Zone, 6)
 		take(owners, 6, ANA)
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 33 }), 100) :: any
-		eq({ nxt.Zone, nxt.Left }, { 2, R.Total(2) }, "a Praia inteira")
+		local least = 2 -- a zona inteira de menos portas, fora o Bairro e o Centro (empate: a primeira)
+		for zone = 3, 5 do
+			least = if R.Total(zone) < R.Total(least) then zone else least
+		end
+		eq({ nxt.Zone, nxt.Left }, { least, R.Total(least) }, "a zona inteira de menos portas")
 		-- cobriram a Padaria com o prêmio do Bairro já pago hoje: o que falta é o prêmio que ainda não veio
 		R.Put(owners, "Padaria", BIA)
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 33 }), 100) :: any
-		eq(nxt.Zone, 2)
+		eq(nxt.Zone, least)
 		-- as seis zonas pagas: a conta vira a da avenida
 		local left = ALL - R.Total(1) - R.Total(6) + 1
 		nxt = R.Next(owners, 1, mark({ Day = 100, Zones = 63 }), 100) :: any

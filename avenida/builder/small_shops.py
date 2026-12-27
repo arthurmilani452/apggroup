@@ -43,7 +43,11 @@ ITEM_BLOCK = (1.8, 2.4, 1.8)  # o item na versão em blocos (o contrato pede uns
 FURNITURE_U = 11.0
 NIGHT_TONE = 0.66  # o quanto do branco das letras do nome sobra aceso à noite (NightLights): creme quente que se lê de longe
 GOLD, DOG = (255, 204, 64), (150, 88, 48)
+SEA, SEA_LIGHT, FOAM, SHARK = (24, 132, 206), (58, 182, 236), (246, 252, 255), (104, 132, 160)
+BONE, COIN = (246, 236, 206), (236, 168, 38)
 MARK_D = 6.0  # o meio do marco do telhado: perto da rua, com o fundo dele (até 8) em cima do telhado
+
+NEXT_LIMITS = dict(Telhado=1500, Fachada=3000, Movel=600, Item=350, Sala=4800, Mesao=1300, Vivo=700)  # o combinado com a arte, da Surf em diante
 
 SHOPS = {
     "Padaria": dict(
@@ -97,6 +101,9 @@ SHOPS = {
     #   yard     até quantos studs atrás da parede do fundo sai o que era do quintal da casa que saiu (YARD)
     #   homes    o x das casinhas do Bairro que saem junto, além das que perdem a ruazinha: a vizinha que encostava na parede da loja (198) e uma da
     #            fileira de trás (159), porque a vista mais pesada do mapa fica ali perto e, tapada pela da frente, ela pesa mais do que aparece
+    #   hangs    (nome, x) do que estava pendurado no prédio que saiu, do lado de fora do terreno
+    #   slide    quanto anda o que não pode sair (SLIDE), quando o passo de sempre cairia noutro lugar ruim
+    #   desk     o que fica em cima do balcão, na versão em blocos (o Mesao)
     "PetShop": dict(
         zone=1, side=-1, start=175,
         wall=(190, 228, 120), trim=(116, 76, 52), floor=(206, 238, 240), roof=(94, 150, 70), counter=(64, 176, 190),
@@ -117,6 +124,30 @@ SHOPS = {
                             ("cylz", (0, 5.8, -1.4), (0.3, 2.9), (74, 44, 40))),
         },
         lamp=(236, 250, 255), yard=22.0, homes=(159.0, 198.0), limits=dict(Telhado=1300, Fachada=2800, Movel=550, Item=330, Sala=4500, Mesao=1100, Vivo=600),
+    ),
+    "Surf": dict(
+        zone=2, side=1, start=450,
+        wall=(255, 228, 150), trim=(20, 130, 200), floor=(250, 232, 196), roof=(14, 96, 160), counter=(255, 128, 84),
+        sign="ONDA BRABA", text=(255, 255, 255),
+        items=(("PeDePato", (255, 200, 46)), ("PranchaTubarao", (104, 132, 160)), ("ConchaPerola", (255, 160, 184))),
+        furniture=(("RackPranchas", (8, 8.5, 3), (178, 118, 66)), ("AraraBoias", (8, 7.5, 3.5), (255, 128, 84))),
+        # a onda vem quebrando para o -x (de onde chega quem vem da praça): o corpo, a crista que enrola e a espuma; embaixo dela, na prancha
+        # amarela, o tubarão em pé, de óculos escuros
+        mark=(("cylx", (0.6, 1.6, 0.6), (20.0, 3.2), SEA), ("cylz", (5.2, 5.0, 0.6), (6.6, 10.0), SEA), ("cylz", (3.0, 10.2, 0.4), (5.8, 7.4), SEA_LIGHT), ("cylz", (-1.6, 12.2, 0.2), (5.0, 4.4), SEA_LIGHT),
+              ("cylz", (-5.0, 11.9, 0.0), (4.4, 3.0), SEA_LIGHT), ("ball", (-6.6, 10.9, 0.0), 2.2, FOAM), ("ball", (-3.6, 13.8, 0.2), 2.2, FOAM), ("ball", (0.8, 14.3, 0.4), 2.6, FOAM), ("ball", (-10.0, 1.5, 0.2), 2.6, FOAM),
+              ("box", (-4.2, 3.5, -2.0), (8.6, 0.5, 2.4), (255, 210, 60)), ("cyl", (-3.4, 5.6, -1.9), (3.9, 2.8), SHARK), ("ball", (-3.7, 7.9, -2.1), 3.3, SHARK), ("cylx", (-5.5, 7.4, -2.2), (2.4, 2.0), SHARK),
+              ("box", (-4.6, 8.5, -2.3), (1.9, 0.8, 3.3), (24, 26, 34))),
+        front=(("cylx", (0, 9.5, -1.0), (34.6, 1.5), (255, 255, 255)), ("cyl", (-17.3, 6.0, -0.4), (12.0, 1.9), (255, 128, 84)), ("cyl", (17.3, 6.0, -0.4), (12.0, 1.9), (255, 128, 84))),
+        blocks={
+            "PeDePato": (("cylz", (-0.7, 0.85, 0), (0.35, 1.5), (255, 200, 46)), ("cylz", (0.7, 0.85, 0), (0.35, 1.5), (255, 200, 46)), ("ball", (-0.62, 1.95, 0), 0.95, (40, 60, 90)), ("ball", (0.62, 1.95, 0), 0.95, (40, 60, 90))),
+            "PranchaTubarao": (("cyl", (0, 1.3, 0), (1.7, 1.0), SHARK), ("ball", (0, 2.15, 0), 1.0, SHARK), ("ball", (0, 0.45, 0), 1.0, (240, 246, 250))),
+            "ConchaPerola": (("cyl", (0, 0.4, 0), (0.6, 2.2), (255, 160, 184)), ("cylz", (0, 1.45, 0.75), (0.5, 2.2), (255, 160, 184)), ("ball", (0, 1.15, -0.05), 1.0, (252, 248, 255))),
+            "RackPranchas": (("box", (0, 4.2, 0.9), (8, 8.4, 1.1), (178, 118, 66), "solid"), ("cyl", (-2.6, 4.3, -0.3), (7.6, 1.8), (255, 210, 60), "solid"), ("cyl", (0, 4.3, -0.3), (7.6, 1.8), (240, 84, 84), "solid"),
+                             ("cyl", (2.6, 4.3, -0.3), (7.6, 1.8), (46, 170, 230), "solid")),
+            "AraraBoias": (("box", (0, 3.7, 1.2), (8, 7.4, 1.0), (20, 130, 200), "solid"), ("cylz", (-2.0, 3.0, 0.0), (1.4, 3.7), (240, 84, 84), "solid"), ("cylz", (2.0, 3.0, 0.0), (1.4, 3.7), (255, 210, 60), "solid"),
+                           ("cylz", (-2.0, 3.0, -0.75), (0.2, 1.6), (20, 130, 200)), ("cylz", (2.0, 3.0, -0.75), (0.2, 1.6), (20, 130, 200))),
+        },
+        lamp=(255, 244, 210), limits=NEXT_LIMITS,
     ),
 }
 # O máximo de triângulos de cada modelo no contrato: a conta por vista usa isto enquanto o modelo não está no models.json
@@ -187,6 +218,9 @@ ROOMS = {
     "PetShop": dict(
         solids=(("FoodBags", (-15.7, 1.8, 17.8), (2.6, 3.6, 7.6), (255, 190, 90)), ("FishTanks", (15.7, 3.6, 17.8), (2.6, 7.2, 7.6), (86, 178, 214))),
         vivo={"VivoPetShop": dict(rpm=8, label="Roda", at=(0.0, 8.4, 25.6), axis=(0.0, 0.0, 1.0), block=("cylz", (0, 8.4, 25.9), (1.2, 4.6), (255, 176, 66)))}),
+    "Surf": dict(
+        solids=(("Bench", (-15.7, 1.2, 17.8), (2.6, 2.4, 7.6), (255, 210, 60)), ("WetsuitRack", (15.9, 3.9, 17.8), (2.2, 5.4, 7.0), (44, 52, 70))),
+        vivo={"VivoSurf": dict(rpm=4, label="Ciranda", at=(0.0, 10.2, 11.0), axis=(0.0, 1.0, 0.0), block=("cyl", (0, 10.2, 11.0), (0.3, 4.4), (104, 132, 160)))}),
 }
 BACKWARDS = {name for room in ROOMS.values() for name, move in room["vivo"].items() if move["rpm"] < 0}
 _MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "out", "models.json")
@@ -216,6 +250,7 @@ MOVES.update({name: _spin_of(name, spec) for room in ROOMS.values() for name, sp
 # modelo no models.json não há peça para mexer
 MARK_MOVES = {
     "TelhadoPetShop": dict(Sway={"Rabo": 14, "Orelha": 6}),
+    "TelhadoSurf": dict(Sway={"Tubarao": 6}),
 }
 
 
@@ -235,7 +270,7 @@ LETTERS = 700  # triângulos de cada nome em 3D na fachada de duas línguas (let
 YARD = ("FlowerBed", "Flowers")  # as flores do quintal de uma casinha que saiu: sem a casa, ficavam soltas atrás da loja
 PAINT = ("ParkingLine",)  # as vagas pintadas do estacionamento são peças soltas, não um Model
 SLIDE = {"RoyalPalm": 16.0}  # este não sai: anda isto ao longo da avenida (o Bairro Nobre tem de ter as sete palmeiras-imperiais)
-CANOPY = {"Palm": 7.0}  # e a árvore do lado de fora cuja copa entraria pelo telhado: o raio da copa do modelo dela
+CANOPY = {"Palm": 7.0, "BeachUmbrella": 4.5, "BeachChair": 4.0}  # e o do lado de fora cuja copa entraria pelo prédio: o raio dela
 
 
 def center_x(sid):
@@ -362,17 +397,20 @@ def _slide(inst, dx):
 
 
 def _in_lot(name, x, z):
-    """O enfeite `name` com o pé em (x, z) fica no terreno de uma lojinha (o pé, ou a copa dele), ou na calçada, na frente da porta dela?"""
+    """A lojinha em cujo terreno fica o enfeite `name` com o pé em (x, z) (o pé, ou a copa dele), ou na calçada, na frente da porta dela; None
+    se nenhuma."""
     margin = CANOPY.get(name, CLEAR["margin"])
     for sid, spec in SHOPS.items():
         u, d = abs(x - center_x(sid)), spec["side"] * z
         if u <= W / 2 + margin and EDGE - PORCH <= d <= EDGE + DEPTH + margin:
-            return True
+            return sid
         if u <= CLEAR["door"] and CLEAR["walk"] <= d <= EDGE:
-            return True
+            return sid
         if name in YARD and u <= W / 2 + margin and EDGE + DEPTH <= d <= EDGE + DEPTH + spec.get("yard", 0):
-            return True
-    return False
+            return sid
+        if d > 0 and any(name == what and abs(x - where) < 1.0 for what, where in spec.get("hangs", ())):
+            return sid
+    return None
 
 
 def _home(path):
@@ -399,13 +437,13 @@ def clear(m):
             return _home(prop) is not None
         if prop.name in HOME and any(abs(spot[0] - x) < HOME_LOT[0] and HOME_LOT[1] < spot[1] * s - door < HOME_LOT[2] for x, s, door in homes):
             return True
-        return (prop.cls == "Model" or prop.name in PAINT) and _in_lot(prop.name, *spot)
+        return (prop.cls == "Model" or prop.name in PAINT) and _in_lot(prop.name, *spot) is not None
 
     gone = []
     for group in m.children:
         for prop in [p for p in group.children if goes(p)]:
             if prop.name in SLIDE:
-                _slide(prop, SLIDE[prop.name])
+                _slide(prop, SHOPS[_in_lot(prop.name, *_spot_of(prop))].get("slide", SLIDE)[prop.name])
                 continue
             gone.append((prop.name, *_spot_of(prop)))
             _forget(prop)
@@ -484,6 +522,7 @@ def _rooms(shop, sid, spec, at, block, face):
     shop.add(table)
     block(table, "Front", 0, 1.45, REGISTER_D, (8, 2.9, 3), spec["counter"], collide=False, CanTouch=False, CanQuery=False)
     block(table, "CounterTop", 0, 3.05, REGISTER_D, (8.6, 0.3, 3.2), spec["trim"])
+    _shapes(table, "Desk", spec.get("desk", ()), at, face)
     for model, kind in ((room, "Sala"), (table, "Mesao")):
         _swap(model, f"{kind}{sid}", at(0, 0, 0), face, alphas=_alphas(sid))
         model.attributes["CullAt"] = interiors.CULL_AT  # da rua, de longe, ninguém vê lá dentro (ModelCull)

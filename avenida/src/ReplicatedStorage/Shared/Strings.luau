@@ -1539,6 +1539,16 @@ return {
 		CRIME_AquarioBravo = "tomou bronca de um peixe",
 		ITEM_OssoOuro = "Osso de ouro",
 		CRIME_OssoOuro = "enterrou a prova no quintal",
+		SHOP_Surf = "Loja de Surfe",
+		SIGN_Surf = "ONDA BRABA",
+		MARK_AT_Surf = "na Loja de Surfe",
+		CRIME_Surf = "deu um caldo no caixa",
+		ITEM_PeDePato = "Pé de pato",
+		CRIME_PeDePato = "fugiu fazendo plaf, plaf, plaf",
+		ITEM_PranchaTubarao = "Prancha tubarão",
+		CRIME_PranchaTubarao = "pegou onda sem pagar",
+		ITEM_ConchaPerola = "Concha de pérola",
+		CRIME_ConchaPerola = "ouviu o mar e depois a sirene",
 		-- fim das seis lojas
 	},
 	en = {
@@ -3070,6 +3080,16 @@ return {
 		CRIME_AquarioBravo = "got yelled at by a fish",
 		ITEM_OssoOuro = "Golden bone",
 		CRIME_OssoOuro = "buried the evidence in the yard",
+		SHOP_Surf = "Surf Shop",
+		SIGN_Surf = "WILD WAVE",
+		MARK_AT_Surf = "at the Surf Shop",
+		CRIME_Surf = "wiped out the cash register",
+		ITEM_PeDePato = "Flippers",
+		CRIME_PeDePato = "ran away going flap, flap, flap",
+		ITEM_PranchaTubarao = "Shark board",
+		CRIME_PranchaTubarao = "caught a wave without paying",
+		ITEM_ConchaPerola = "Pearl shell",
+		CRIME_ConchaPerola = "heard the sea, then the siren",
 		-- fim das seis lojas
 	},
 }

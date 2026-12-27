@@ -27,7 +27,7 @@ import world  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk  # noqa: E402
 
 FIRST = {"Padaria": 1, "Sorveteria": 2, "Brinquedos": 3, "Arcade": 4, "Relojoaria": 5}  # as de 23/12, uma por zona
-LATER = {"PetShop": 1}  # e as de 27/12, a segunda de cada zona
+LATER = {"PetShop": 1, "Surf": 2}  # e as de 27/12, a segunda de cada zona
 ZONES = {**FIRST, **LATER}
 IDS = list(ZONES)
 # o enfeite que estava nos terrenos, e nada além dele: (nome, x do meio)
@@ -42,7 +42,8 @@ GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mai
         ("Ruazinha", 224), ("House", 224), ("Hedge", 219), ("Hedge", 229), ("Mailbox", 227), ("PicketFence", 204),  # PetShop: a casinha da frente
         ("Ruazinha", 211), ("House", 211), ("FlowerBed", 221),  # a de trás dela, com o canteiro
         ("Ruazinha", 198), ("House", 198), ("PicketFence", 192), ("Mailbox", 201),  # a vizinha, que encostava na parede
-        ("Ruazinha", 159), ("House", 159), ("Hedge", 154), ("Hedge", 164), ("Mailbox", 162)]  # e uma da fileira de trás, pelo peso da vista
+        ("Ruazinha", 159), ("House", 159), ("Hedge", 154), ("Hedge", 164), ("Mailbox", 162),  # e uma da fileira de trás, pelo peso da vista
+        ("BeachHut", 510), ("BeachUmbrella", 494), ("BeachUmbrella", 504), ("BeachChair", 496), ("BeachTowel", 507)]  # Surf: o quiosque de enfeite
 # e os únicos lugares que mudaram, (x, z) sem e com as lojinhas: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da
 # praia) foi para trás da Sorveteria
 CRAB_SAND = ("/Map/Critters/Areia", (305, -44), (305, -72))
@@ -386,11 +387,11 @@ def test_block_sign_leaves_with_the_blocks(mapa):
 def test_part_count_per_shop(mapa):
     """Cada lojinha tem no máximo 58 peças, com a base da lâmpada de alarme (o mapa inteiro tem teto, test_part_budget). Eram 46: a sala, o
     balcão e o que se mexe entraram em três âncoras, cada uma com o ponto dela, a versão em blocos e o que colide (seis móveis na Sorveteria
-    e no Arcade). E o ponto do nome em inglês (invisível, nomes_ingles.py). As de 27/12 vão até 76: a versão em blocos delas é a que abre
-    a loja enquanto o modelo não chega, então o marco, os móveis e os itens têm forma (três a sete peças redondas), e não um bloco só."""
+    e no Arcade). E o ponto do nome em inglês (invisível, nomes_ingles.py). As de 27/12 vão até 84: a versão em blocos delas é a que abre
+    a loja enquanto o modelo não chega, então o marco, os móveis e os itens têm forma (três a quinze peças redondas), e não um bloco só."""
     _, _, models, _ = mapa
     counts = {sid: sum(1 for p in _walk(models[sid]) if p.get("class") in PART_CLASSES) for sid in IDS}
-    assert max(counts[sid] for sid in FIRST) <= 58 and max(counts[sid] for sid in LATER) <= 76, counts
+    assert max(counts[sid] for sid in FIRST) <= 58 and max(counts[sid] for sid in LATER) <= 84, counts
 
 
 def test_models_follow_the_contract():

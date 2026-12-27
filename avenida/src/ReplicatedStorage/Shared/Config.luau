@@ -553,6 +553,13 @@ Config.SmallShops = {
 		Zone = 1, Start = 175, Side = -1, Hold = 1.8, Money = 35, Reopen = 20, Weapon = "Soco", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
 	},
+	Surf = {
+		Zone = 2, Start = 450, Side = 1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Drops = {
+			{ Kind = "Decoder", Id = "Comum", Chance = 0.10, Count = 1 },
+			{ Kind = "Parts", Id = "Parts", Chance = 0.5, Count = 1 },
+		},
+	},
 }
 -- O que é igual nas cinco: PerRound = roubos de caixa por rodada (o relógio é o de Config.ShopStock); PromptDistance = alcance do E no caixa e
 -- nos itens (studs: o prédio tem 36 x 28, ninguém pega nada pela parede); RegisterZ = o caixa, a tantos studs do meio da rua; DoorReach = quem
@@ -668,6 +675,7 @@ Config.Loot.Shine = {
 			Arcade = { Roof = { 822.4, 13.2, 45 }, Board = { 821.8, 36 } },
 			Relojoaria = { Roof = { 1092.6, 13.2, -49.5 }, Board = { 1093, -36 } },
 			PetShop = { Roof = { 208, 13.2, -58 }, Board = { 210.5, -36 } },
+			Surf = { Roof = { 483, 13.2, 58 }, Board = { 485.5, 36 } },
 		},
 	},
 }
@@ -5500,6 +5508,7 @@ Config.Card = {
 		MuseuSol = { 6.6, 4.7, 1.72 },
 		Cofrao = { 12.95, 4.9, 7, 28 },
 		PetShop = { 6.1, 4.8, 1.06, 0, 0.86 },
+		Surf = { -6.1, 4.8, 1.06, 0, 0.86 },
 	} :: { [string]: { number } },
 }
 

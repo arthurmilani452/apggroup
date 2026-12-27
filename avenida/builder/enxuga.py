@@ -26,7 +26,7 @@ SHAPES = {"SpecialMesh", "BlockMesh", "CylinderMesh"}
 # lugar no arquivo às peças das seis lojas novas
 MIUDO = {"Flores", "Canteiro", "TufoFlores", "Toco", "Arbusto1", "Arbusto2", "Arbusto3", "PlantaPraia", "Vaso", "Cone", "Pedra1", "Pedra2", "Pedra3",
          "PedraDeserto1", "PedraDeserto2", "BolaMato", "Ossada", "CaixaCorreio", "CadeiraPraia", "CasteloAreia", "GuardaSol", "ToalhaPraia",
-         "VaralLuz", "JanelaLateral", "ArCondicionado", "Calha", "Cartaz"}
+         "VaralLuz", "JanelaLateral", "ArCondicionado", "Calha", "Cartaz", "CaixaLuz"}
 
 
 def live_models():

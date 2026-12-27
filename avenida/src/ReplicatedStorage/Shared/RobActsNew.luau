@@ -87,4 +87,72 @@ Acts.PetShop = ending("Padaria", {
 	},
 })
 
+-- Surf: o balcão é o mar. De lado, os joelhos dobrados e os braços abertos, a onda leva ele e ele bate o quadril no caixa; quase cai, roda os
+-- braços, se segura; agacha, pula virando no ar e o último encontrão abre a gaveta. Vai embora surfando
+local ARM_OUT_R, ARM_OUT_L = { "B", 1.75, 0.75, -0.3 }, { "B", -1.75, 0.75, -0.3 }
+Acts.Surf = ending("Arcade", {
+	Style = "Surf",
+	Sounds = {
+		Hit = { { "Hit_Soco", 0.5, 0.8 } },
+		Burst = { { "Hit_Soco", 0.8, 0.6 }, { "Gaveta", 1, 1 }, { "Notas", 0.9, 1 } },
+	},
+	Enter = { -- pula para a "prancha" e acha o equilíbrio
+		Length = 0.5,
+		Keys = {
+			{ T = 0.18, Ease = "Out", Arc = 0.45, Mark = { 0, -3.2, -2.95, 90 }, Root = { -6, 0, 0, 0, -0.55, 0 }, Waist = { -8, 0, 0 }, Neck = { 6, 0, 0 }, R = ARM_OUT_R, L = ARM_OUT_L, RF = { "M", 0.95, 0, 0.15 }, LF = { "M", -0.95, 0, -0.1 } },
+			{ T = 0.34, Ease = "InOut", Root = { -6, 0, 9, -0.2, -0.65, 0 }, Waist = { -8, 0, -6 }, Neck = { 6, 8, -4 }, R = { "B", 1.6, 1.25, -0.3 }, L = { "B", -1.7, 0.4, -0.35 } },
+			{ T = 0.5, Ease = "InOut", Root = { -6, 0, -11, 0.3, -0.6, 0 }, Waist = { -8, 0, 7 }, Neck = { 6, 8, 5 }, R = { "B", 1.7, 0.4, -0.35 }, L = { "B", -1.6, 1.25, -0.3 } },
+		},
+		Beats = { { 0.02, "Hop", 0.6 }, { 0.18, "Step", 0.5 } },
+	},
+	Work = { -- vem a onda: o quadril no caixa, e volta
+		Length = 0.55,
+		Keys = {
+			{ T = 0.2, Ease = "Slam", Mark = { 0, -3.2, -2.5, 90 }, Root = { -4, 0, 13, -0.42, -0.35, 0 }, Waist = { -6, 0, -10 }, Neck = { 4, 8, -6 }, R = { "B", 1.5, 1.45, -0.25 }, L = { "B", -1.5, 1.35, -0.45 } },
+			{ T = 0.3, Ease = "Out", Root = { -5, 0, 4, -0.1, -0.5, 0 }, Waist = { -7, 0, -3 }, R = ARM_OUT_R, L = ARM_OUT_L },
+			{ T = 0.55, Ease = "InOut", Mark = { 0, -3.2, -2.95, 90 }, Root = { -6, 0, -11, 0.3, -0.6, 0 }, Waist = { -8, 0, 7 }, Neck = { 6, 8, 5 }, R = { "B", 1.7, 0.4, -0.35 }, L = { "B", -1.6, 1.25, -0.3 } },
+		},
+		Beats = { { 0.2, "Hit", 0.45, { 0, 0.7, -0.9 } } },
+	},
+	WorkB = { -- escorregou! roda os braços num pé só, e se segura
+		Length = 0.6,
+		Keys = {
+			{ T = 0.12, Ease = "Out", Root = { 8, 0, -20, 0.45, -0.3, 0 }, Waist = { 8, 0, 6 }, Neck = { -6, 8, 10 }, R = { "B", 1.45, 1.8, 0.1 }, L = { "B", -1.6, 0.1, -0.7 }, LF = { "M", -1.25, 0.75, -0.25, 20 } },
+			{ T = 0.22, Ease = "Linear", R = { "B", 1.6, 0.1, -0.7 }, L = { "B", -1.45, 1.8, 0.1 }, Root = { 8, 0, -16, 0.45, -0.3, 0 } },
+			{ T = 0.32, Ease = "Linear", R = { "B", 1.45, 1.8, 0.1 }, L = { "B", -1.6, 0.1, -0.7 }, Root = { 6, 0, -20, 0.45, -0.3, 0 }, LF = { "M", -1.3, 0.85, -0.2, 24 } },
+			{ T = 0.42, Ease = "Linear", R = { "B", 1.6, 0.1, -0.7 }, L = { "B", -1.45, 1.8, 0.1 }, Neck = { 0, 8, 6 } },
+			{ T = 0.6, Ease = "InOut", Root = { -6, 0, -11, 0.3, -0.6, 0 }, Waist = { -8, 0, 7 }, Neck = { 6, 8, 5 }, R = { "B", 1.7, 0.4, -0.35 }, L = { "B", -1.6, 1.25, -0.3 }, LF = { "M", -0.95, 0, -0.1 } },
+		},
+		Beats = { { 0.1, "Bang", 0.8 }, { 0.2, "Sweat", 0.9 }, { 0.36, "Sweat", 0.8 }, { 0.58, "Step", 0.5 } },
+	},
+	Last = { -- lá vem a grande: agacha, pula virando no ar e o outro lado do quadril acerta em cheio
+		Length = 0.8,
+		Keys = {
+			{ T = 0.3, Ease = "InOut", Mark = { 0, -3.2, -3.15, 90 }, Root = { -14, 0, -4, 0.1, -1.0, 0 }, Waist = { -14, 0, 0 }, Neck = { 16, 10, 0 }, R = { "B", 1.5, 0.1, 0.5 }, L = { "B", -1.5, 0.1, 0.5 }, RF = { "M", 0.95, 0, 0.15 }, LF = { "M", -0.95, 0, -0.1 } },
+			{ T = 0.4, Ease = "Linear", Root = { -15, 0, -4, 0.1, -1.05, 0 } },
+			{ T = 0.68, Ease = "Linear", Arc = 1.1, Mark = { 0, -3.2, -2.7, 268 }, Root = { 2, 0, -6, 0.2, -0.05, 0 }, Waist = { 4, 0, 4 }, Neck = { 2, -8, 0 }, R = { "B", 1.4, 1.7, -0.2 }, L = { "B", -1.4, 1.7, -0.2 }, RF = { "M", 0.6, 0.3, 0.3, -30 }, LF = { "M", -0.6, 0.3, 0.3, -30 } },
+			{ T = 0.8, Ease = "In", Mark = { 0, -3.2, -2.5, 268 }, Root = { -4, 0, -14, 0.42, -0.4, 0 }, Waist = { -6, 0, 10 }, Neck = { 4, -8, 6 }, R = { "B", 1.5, 1.3, -0.45 }, L = { "B", -1.5, 1.45, -0.25 }, RF = { "M", 0.95, 0, 0 }, LF = { "M", -0.95, 0, 0.1 } },
+		},
+		Beats = { { 0.42, "Hop", 1 }, { 0.8, "Burst", 0.7, { 0, 0.5, -0.7 } } },
+	},
+	Leave = { -- surfando, de lado
+		Length = 0.46,
+		Keys = {
+			{ T = 0.02, Ease = "Hold", Bag = 0 },
+			{ T = 0.12, Ease = "Out", Root = { -6, 70, 0, 0, -0.5, 0 }, Waist = { -8, 0, 0 }, Neck = { 4, -50, 0 }, R = ARM_OUT_R, L = ARM_OUT_L, RF = { "M", 0.3, 0, 0.8 }, LF = { "M", -0.3, 0, -0.8 } },
+			{ T = 0.36, Ease = "Linear", Mark = "Home", Root = { -6, 70, 7, 0, -0.45, 0 }, R = { "B", 1.6, 1.2, -0.3 }, L = { "B", -1.7, 0.35, -0.35 } },
+			{ T = 0.46, Ease = "Out", Root = { 0, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { 0, 0, 0 }, R = { "B", 1.5, -1, -0.3 }, L = { "B", -1.5, -1, -0.3 }, RF = { "M", 0.5, 0, 0 }, LF = { "M", -0.5, 0, 0 }, Drawer = 0 },
+		},
+		Beats = { { 0, "Hop", 0.4 }, { 0.36, "Step", 0.4 } },
+	},
+	Shots = {
+		-- ele olha para a câmera, os braços abertos, e a câmera balança junto com o mar
+		{ Phase = "Enter", A = { Pos = { -5.4, 1.5, -2.2 }, Look = { 0, 0.7, -2.4 }, Fov = 54, Roll = 6 }, B = { Pos = { -5.0, 1.3, -2.1 }, Look = { 0, 0.7, -2.3 }, Fov = 54, Roll = -5 }, Ease = "InOut" },
+		{ Phase = "Work", From = 0, To = 0.5, A = { Pos = { -5.0, 1.0, -1.8 }, Look = { 0, 0.7, -2.1 }, Fov = 54, Roll = -5 }, B = { Pos = { -4.6, 0.9, -1.7 }, Look = { 0, 0.7, -2.1 }, Fov = 54, Roll = 5 }, Ease = "InOut" },
+		{ Phase = "Work", From = 0.5, To = 1, A = { Pos = { -4.2, 2.0, 1.6 }, Look = { 0, 0.9, -2.5 }, Fov = 54, Roll = 5 }, B = { Pos = { -4.4, 1.9, 1.2 }, Look = { 0, 0.9, -2.5 }, Fov = 54, Roll = -6 }, Ease = "InOut" },
+		-- rente ao chão: o pulo que vira no ar
+		{ Phase = "Last", A = { Pos = { -5.6, -1.6, -3.4 }, Look = { 0, 0.2, -2.7 }, Fov = 58, Roll = -4 }, B = { Pos = { -4.8, -1.2, -3.2 }, Look = { 0, 0.8, -2.2 }, Fov = 60, Roll = 6 }, Ease = "InOut" },
+	},
+})
+
 return Acts
