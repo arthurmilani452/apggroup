@@ -319,7 +319,7 @@ def salva_vidas():
         on = eye(m, s * 0.225, 0.1, w, h, 0.17, (s * 0.185, 0.07, 0.082, 0.1), n=10)
         if s > 0:
             wink(m, skin, s * 0.225, 0.1, w, h, on)
-    brows(m, brow, 0.26, 0.37, 0.17, 0.068, -0.02, -0.1, 0.07, 0.15, high=0.07)
+    brows(m, brow, 0.26, 0.37, 0.17, 0.068, -0.02, -0.13, 0.07, 0.15, high=0.07)
     # o queixo de galã, o nariz com o creme e o sorriso
     for s in (-1, 1):  # (furado no meio)
         m.sphere("HeadQueixo", skin, 0.31, (s * 0.12, y - 0.67, -0.44), scale=(1.06, 0.8, 0.9), segments=6, rings=4)

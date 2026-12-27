@@ -78,8 +78,9 @@ def wears(who):
 _dressed, _corpo = {}, {}
 
 
-def vestido(who, without=frozenset()):
-    """Ela de pé, do tamanho do jogo, como fica no posto (sem o que começa invisível nem o que estiver em `without`): [(rótulo, [3 pontos])]."""
+def vestido(who, without=frozenset(), showing=frozenset()):
+    """Ela de pé, do tamanho do jogo, como fica no posto (sem o que começa invisível nem o que estiver em `without`; `showing` = o que a tela acendeu):
+    [(rótulo, [3 pontos])]."""
     if who not in _dressed:
         S = script()
         P = sys.modules["Pedestres"]
@@ -113,7 +114,7 @@ def vestido(who, without=frozenset()):
             if g["label"] in mine:
                 add(g["label"], [[v.co for v in f.verts] for f in g["bm"].faces])
         _dressed[who] = out
-    gone = without | hidden(who)
+    gone = without | hidden(who) - showing
     return [(label, t) for label, t in _dressed[who] if label not in gone]
 
 
@@ -136,6 +137,7 @@ def test_the_file_is_what_the_script_draws(name):
     import bpy
     import lowpoly as lp
     from mathutils import Matrix, Vector
+    script()
     from mathutils.kdtree import KDTree
 
     drawn = []
@@ -231,6 +233,7 @@ def test_nothing_below_the_ground(who):
 
 def backs(parts, seed, above=None):
     """Quantos raios, de volta dela, dão no verso de uma face (o Roblox não desenha o verso: ali apareceria um buraco)."""
+    script()
     from mathutils import Vector
 
     triangles, labels = [t for _, t in parts], [label for label, _ in parts]
@@ -278,6 +281,7 @@ def test_a_head_under_the_hat(who):
 @pytest.mark.parametrize("who", WHO)
 def test_nothing_is_loose(who):
     """Toda peça encosta no corpo ou em outra peça do mesmo membro: nada boiando em volta dela."""
+    script()
     from mathutils import Vector
 
     parts = {}
@@ -312,6 +316,7 @@ def test_nothing_is_loose(who):
 @pytest.mark.parametrize("who", WHO)
 def test_the_eyes_are_always_in_sight(who):
     """De frente, um pouco de cima e dos dois lados, a pupila é a primeira coisa que se vê: nem o chapéu, nem o óculos, nem a sobrancelha tapam."""
+    script()
     from mathutils import Vector
 
     parts = vestido(who)
@@ -330,8 +335,36 @@ def test_the_eyes_are_always_in_sight(who):
 
 
 @pytest.mark.parametrize("who", WHO)
+def test_the_brows_can_be_read(who):
+    """A sobrancelha de sempre e a de bravo aparecem de frente, inteiras, sem sumir embaixo do cabelo, da franja ou do chapéu: é por elas que se vê que ele ficou bravo."""
+    script()
+    from mathutils import Vector
+
+    calm, angry = names(who, "Calm"), names(who, "Angry")
+    slope = {}
+    for mood, show, hide in (("calmo", calm, angry), ("bravo", angry, calm)):
+        parts = vestido(who, without=hide, showing=show)
+        tree, labels = _tree([t for _, t in parts]), [label for label, _ in parts]
+        for side in (-1, 1):
+            mine = [(sum((Vector(p) for p in t), Vector()) / 3, t) for label, t in parts if label in show and side * sum(p[0] for p in t) > 0]
+            front = [c for c, t in mine if (Vector(t[1]) - Vector(t[0])).cross(Vector(t[2]) - Vector(t[0])).normalized().z < -0.4]
+            assert len(front) >= 4, (who, mood, side, len(front))
+            seen = 0
+            for c in front:
+                _, _, index, _ = tree.ray_cast(c + Vector((0, 0, -6)), Vector((0, 0, 1)))
+                seen += index is not None and labels[index] in show
+            assert seen > 0.75 * len(front), (who, mood, side, seen, len(front))
+            points_ = [Vector(p) for _, t in mine for p in t]
+            inner, outer = min(points_, key=lambda p: side * p.x), max(points_, key=lambda p: side * p.x)
+            slope[mood, side] = (inner.y - outer.y) / abs(inner.x - outer.x)
+    for side in (-1, 1):
+        assert slope["bravo", side] < -0.25 and slope["calmo", side] > slope["bravo", side] + 0.35, (who, slope)
+
+
+@pytest.mark.parametrize("who", WHO)
 def test_the_wink_covers_the_eye(who):
     """O olho fechado fica na frente do olho direito inteiro: quando ele aparece, a pupila some. O esquerdo continua aberto."""
+    script()
     from mathutils import Vector
 
     m = build(model_of(who), MODELS)
@@ -347,6 +380,7 @@ def test_the_wink_covers_the_eye(who):
 @pytest.mark.parametrize("who", WHO)
 def test_the_tool_is_in_the_hand(who):
     """O cabo passa por dentro da mão fechada e a arma aparece dos dois lados dela: ele segura de verdade."""
+    script()
     from mathutils import Vector
 
     S = script()
