@@ -1,7 +1,8 @@
 --[[
 	DanceWheel (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	A roda de danças: o boneco da própria pessoa dançando em cada plaquinha (Doll). Todo mundo tem o VENTILADOR e o VARAL; as outras aparecem
-	quando estão à venda, com o preço na quina, e tocar nelas é provar (StoreOffer.Try). No meio, a do VIP. Quem tem o VIP ganha também a pose.
+	A roda de danças: um guarda-sol visto de cima, com o boneco da própria pessoa dançando em cada rodinha (Doll). Todo mundo tem o VENTILADOR e o VARAL;
+	as outras aparecem quando estão à venda, com o preço na quina, e tocar nelas é provar (StoreOffer.Try). No meio, no palco dourado, a do VIP. Quem tem o
+	VIP ganha também a pose.
 	Abre no botão DANÇA do canto ou na tecla H; toca numa e a roda sai da frente. Só pede: quem confere e avisa os outros é o servidor.
 	  DanceWheel.Toggle() / Open() / Close()
 	  DanceWheel.Start(playerGui)
@@ -30,7 +31,7 @@ local DanceWheel = {}
 local C = UI.Colors
 local L = Config.UI.Dance
 local S = Config.Store
-local COLORS = { "#2FA8FF", "#FF7A1F", "#E0457B", "#13A7A0", "#8A4BFF", "#1FA85A", "#FF4F7B" }
+local COLORS = { "#2FA8FF", "#FF7A1F", "#FFC02E", "#13A7A0", "#4E5BF2", "#1FA85A", "#FF5A4D" } -- nenhuma rosa: rosa é o guarda-sol
 local POSE = "VipPose" -- não é uma dança: é a pose com o brilho dourado, de quem tem o VIP
 
 type Slot = { Id: string, Name: string, Clip: string, Mine: boolean, Color: string }
@@ -58,34 +59,40 @@ local function pick(slot: Slot)
 	end
 end
 
-local function plate(parent: Instance, slot: Slot, at: Vector2, w: number, h: number, tilt: number)
-	local color = Color3.fromHex(slot.Color)
-	local button, name = UI.button({
-		Name = slot.Id, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, at.X, 0.5, at.Y), Size = UDim2.fromOffset(w, h), Rotation = tilt, BackgroundColor3 = color, Skin = false, Radius = 18, ZIndex = 3, Parent = parent,
-	}, slot.Name, function()
-		pick(slot)
-	end)
-	Skin.When(function()
-		if button.Parent then
-			button.BackgroundTransparency = 1;
-			(button:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-			Toy.Shadow(button, 0.6, 7)
-			Toy.Slice(button, "Art", "cartela", { ZIndex = 3 }, 0.46, color)
-		end
-	end)
-	name.AnchorPoint, name.Position, name.Size, name.ZIndex = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -6, 0, 28), 8
-	-- o boneco passa um pouco da beirada de cima
-	local area = UI.create("Frame", { Name = "Area", Position = UDim2.fromOffset(4, -14), Size = UDim2.new(1, -8, 1, -18), BackgroundTransparency = 1, ZIndex = 4, Parent = button })
+-- um disco: a cor de baixo aparecendo embaixo (o que dá o volume), o degradê, os raios e o fio claro por dentro. `target` já é redondo
+local function dress(target: GuiObject, color: Color3)
+	local top, bottom = Skin.Pair(color)
+	target.BackgroundColor3 = Skin.Deep(bottom)
+	UI.create("Frame", { Name = "Fill", Size = UDim2.new(1, 0, 1, -L.Lip), BackgroundColor3 = C.White, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = target }, { UI.corner(999), UI.create("UIGradient", { Color = ColorSequence.new(top, bottom), Rotation = 90 }) })
+	UI.corner(999).Parent = Toy.Image(target, "Rays", "kit_raios", { Size = UDim2.new(1, 0, 1, -L.Lip), ImageTransparency = 0.82, ScaleType = Enum.ScaleType.Crop, ZIndex = 2 })
+	UI.create("Frame", { Name = "Line", Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -14 - L.Lip), BackgroundTransparency = 1, Skin = false, ZIndex = 2, Parent = target }, { UI.corner(999), UI.border(top:Lerp(C.White, 0.45), 2.5) })
+end
+
+-- o boneco dançando, que passa da beirada de cima; sem corpo ainda, um desenho no lugar
+local function dancer(button: Instance, slot: Slot, side: number)
+	local area = UI.create("Frame", { Name = "Area", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -L.NameH * 0.7), Size = UDim2.fromOffset(side * 1.04, side * 0.98), BackgroundTransparency = 1, ZIndex = 4, Parent = button })
 	local doll = Doll.New(area, { Clip = slot.Clip, Costume = StorePanel.Own().Outfit, Fill = L.Doll, ZIndex = 5 })
 	if doll then
 		doll.View.Active = false -- o toque é do botão
 	else
-		UI.create("ImageLabel", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), BackgroundTransparency = 1, Image = AssetIds.festa or "", ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = area })
+		PanelKit.Sticker(area, "Icon", "danca", UDim2.fromScale(0.5, 0.52), side * 0.86, 5)
 	end
+end
+
+-- a rodinha de uma dança. `room`: a largura do nome (não pode pegar no da vizinha)
+local function plate(parent: Instance, slot: Slot, at: UDim2, side: number, room: number, middle: boolean?)
+	local button, name = UI.button({
+		Name = slot.Id, AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(side, side), BackgroundColor3 = Color3.fromHex(slot.Color), Skin = false, Radius = 999, ZIndex = 4, Parent = parent,
+	}, slot.Name, function()
+		pick(slot)
+	end)
+	dress(button, Color3.fromHex(slot.Color))
+	name.AnchorPoint, name.Position, name.Size, name.ZIndex = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, if middle then 2 else 8), UDim2.fromOffset(room, if middle then L.NameH + 6 else L.NameH), 8
+	dancer(button, slot, side)
 	if not slot.Mine then
 		local sold = OfferRules.For(S, slot.Id)
-		local tag = UI.create("Frame", { Name = "Price", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -6), Size = UDim2.fromOffset(82, 32), BackgroundColor3 = C.Action, Skin = false, Rotation = 6, ZIndex = 8, Parent = button }, { UI.corner(11), UI.border(C.Ink, 3) })
-		local price = UI.label({ Name = "Text", Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -12, 1, -6), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 9, Parent = tag })
+		local tag = Toy.Card(button, { Name = "Price", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, side * 0.37, 0.5, -side * 0.37), Size = UDim2.fromOffset(88, 38), Rotation = 6, Radius = 12, Edge = 3, ZIndex = 8 }, C.Action)
+		local price = UI.label({ Name = "Text", Position = UDim2.fromOffset(6, 3), Size = UDim2.new(1, -12, 1, -10), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 9, Parent = tag })
 		price.Text = StorePanel.Price(sold, function()
 			if price.Parent then
 				price.Text = StorePanel.Price(sold)
@@ -93,6 +100,33 @@ local function plate(parent: Instance, slot: Slot, at: Vector2, w: number, h: nu
 		end)
 	end
 	return button
+end
+
+-- o guarda-sol: a borda creme com as lampadinhas (apagadas: só enfeite) e o pano rosa listrado
+local function parasol(parent: Instance)
+	local size = L.Size - L.HeadH + L.Tuck
+	local disc = UI.create("Frame", { Name = "Disc", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(size, size), BackgroundColor3 = Color3.fromHex("#FFF1D2"), Skin = false, ZIndex = 1, Parent = parent }, { UI.corner(999), UI.border(C.Ink, 5) })
+	for i = 1, L.Bulbs do
+		local turn = i * 2 * math.pi / L.Bulbs
+		UI.create("Frame", {
+			Name = "Bulb", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.cos(turn) * (size - L.Rim) / 2, 0.5, math.sin(turn) * (size - L.Rim) / 2), Size = UDim2.fromOffset(11, 11),
+			BackgroundColor3 = if i % 2 == 0 then C.Action else Color3.fromHex(L.Color), Skin = false, ZIndex = 1, Parent = disc,
+		}, { UI.corner(99) })
+	end
+	local top, bottom = Skin.Pair(Color3.fromHex(L.Color))
+	local cloth = UI.create("Frame", { Name = "Cloth", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -2 * L.Rim, 1, -2 * L.Rim), BackgroundColor3 = C.White, Skin = false, ZIndex = 2, Parent = disc }, { UI.corner(999), UI.border(C.Ink, 3), UI.create("UIGradient", { Color = ColorSequence.new(top, bottom), Rotation = 90 }) })
+	UI.corner(999).Parent = Toy.Image(cloth, "Rays", "kit_raios", { Size = UDim2.fromScale(1, 1), ImageTransparency = 0.8, ScaleType = Enum.ScaleType.Crop, ZIndex = 1 })
+end
+
+-- o cabeçalho pequeno: a mesma faixa das janelas, com o desenho saindo dela, o título e o X
+local function head(parent: Instance)
+	local B, size = Config.UI.Kit.Band, Config.UI.Kit.Icon.Size
+	local top = UI.create("Frame", { Name = "Head", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(L.HeadW, L.HeadH), BackgroundTransparency = 1, ZIndex = 9, Parent = parent })
+	Toy.Band(top, { Name = "Band", Size = UDim2.fromScale(1, 1), ZIndex = 1 }, Color3.fromHex(L.Color))
+	local middle = (L.HeadH - B.Foot) / 2
+	Toy.Title(top, Locale.T("STORE_Dances"), { Name = "Title", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(74, middle), Size = UDim2.new(1, -154, 0, 40), ZIndex = 3 })
+	PanelKit.Sticker(top, "Icon", if (AssetIds.mi_dancas or "") ~= "" then "mi_dancas" else "danca", UDim2.fromOffset(24, middle), size, 4, -6)
+	UI.cross({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -Config.UI.Panel.CloseSize / 2 - 10, 0, middle), ZIndex = 5, Parent = top }, DanceWheel.Close)
 end
 
 local function slots(): ({ Slot }, Slot?)
@@ -127,19 +161,30 @@ function DanceWheel.Open()
 	scrim = shade
 	shade.Activated:Connect(DanceWheel.Close)
 	local ring, middle = slots()
-	local wheel = UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(L.Size, L.Size), BackgroundTransparency = 1, Parent = shade })
+	local wheel = UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(L.Size, L.Size), BackgroundTransparency = 1, Parent = shade })
 	UI.autoScale(wheel)
-	local first = if #ring == 2 then 180 else -90 -- duas: uma de cada lado
-	-- com sete ou oito, a roda abre um pouco e as plaquinhas encolhem: nenhuma pega na outra
-	local k = if #ring > 6 then 0.86 else 1
+	parasol(wheel)
+	head(wheel)
+	-- o meio do guarda-sol. A volta começa entre duas danças: em cima fica o cabeçalho, e com duas é uma de cada lado
+	local middleY = L.Size - (L.Size - L.HeadH + L.Tuck) / 2
+	local crowd = #ring > 6 -- com sete ou oito, as rodinhas encolhem e a volta abre: nenhuma pega na outra
+	local side, out = if crowd then L.Small else L.Side, if crowd then L.Wide else L.Radius
+	local room = math.min(L.NameW, 2 * out * math.sin(math.pi / math.max(2, #ring)) - 8)
 	local buttons: { TextButton } = {}
 	for i, slot in ring do
-		local turn = math.rad(first + (i - 1) * 360 / #ring)
-		local out = L.Radius * (if #ring > 6 then 1.06 else 1)
-		table.insert(buttons, plate(wheel, slot, Vector2.new(math.cos(turn), math.sin(turn)) * out, L.W * k, L.H * k, if i % 2 == 0 then 1.6 else -1.6))
+		local turn = math.rad(-90 + (i - 0.5) * 360 / #ring)
+		table.insert(buttons, plate(wheel, slot, UDim2.new(0.5, math.cos(turn) * out, 0, middleY + math.sin(turn) * out + (if crowd then 3 else -8)), side, room))
 	end
+	-- o palco do meio, com o aro dourado
+	local at = UDim2.new(0.5, 0, 0, middleY - 4)
+	local gold, amber = Skin.Pair(Color3.fromHex(S.Vip.Gold))
+	UI.create("Frame", { Name = "Stage", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(L.Mid + 28, L.Mid + 28), BackgroundColor3 = C.White, Skin = false, ZIndex = 3, Parent = wheel }, { UI.corner(999), UI.border(C.Ink, 4), UI.create("UIGradient", { Color = ColorSequence.new(gold, amber), Rotation = 90 }) })
 	if middle then
-		table.insert(buttons, plate(wheel, middle, Vector2.zero, L.Mid, L.Mid, 0))
+		local stage = plate(wheel, middle, at, L.Mid, L.NameW, true)
+		PanelKit.Sticker(stage, "Crown", "vip", UDim2.new(0.5, -L.Mid * 0.36, 0.5, -L.Mid * 0.37), 66, 8, -16)
+		table.insert(buttons, stage)
+	else -- sem a do VIP à venda: o ladrão dançando, só de enfeite
+		PanelKit.Sticker(wheel, "Dancer", "danca", at, L.Mid * 1.15, 4)
 	end
 	if not UI.lessMotion() then
 		for i, button in buttons do
