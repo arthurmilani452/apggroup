@@ -1,6 +1,7 @@
 """O que os testes das duas metades do povo da rua têm em comum (test_povo_a.py e test_povo_b.py: art/blender/PovoA.py e PovoB.py, Config.PedestrianLook): a ficha
 de cada pessoa, ela vestida com o corpo de todos, e as conferências, que recebem a turma. Não é um teste: quem roda são os dois arquivos."""
 import importlib
+import math
 import os
 import re
 import sys
@@ -68,6 +69,18 @@ def pieces(faces):
     return list(out.values())
 
 
+def cut(pts):
+    """Uma face em triângulos virados para o mesmo lado que ela. O leque só serve para a que não tem canto para dentro (o corpo da guitarra tem)."""
+    if len(pts) > 4:
+        from mathutils import Vector
+        from mathutils.geometry import normal, tessellate_polygon
+
+        flat = [Vector(p) for p in pts]
+        out, face = [[pts[i] for i in t] for t in tessellate_polygon([flat])], normal(flat)
+        return [t if (Vector(t[1]) - Vector(t[0])).cross(Vector(t[2]) - Vector(t[0])).dot(face) > 0 else t[::-1] for t in out]
+    return [[pts[0], pts[i], pts[i + 1]] for i in range(1, len(pts) - 1)]
+
+
 _corpo = {}
 
 
@@ -100,8 +113,7 @@ class Turma:
 
             def add(label, faces, k=1):
                 for f in faces:
-                    pts = [place(label, v, k) for v in (f if k > 0 else f[::-1])]
-                    out.extend((label, [pts[0], pts[i], pts[i + 1]]) for i in range(1, len(pts) - 1))
+                    out.extend((label, t) for t in cut([place(label, v, k) for v in (f if k > 0 else f[::-1])]))
             add("Head(corpo)", _corpo["Cabeca"])
             for spot, worn in roupa(who).items():
                 for piece in worn[::2] if spot in SPOTS else []:
@@ -148,6 +160,33 @@ class Turma:
         """De nenhum lado se vê o verso de uma face (o Roblox não desenha o verso: ali apareceria um buraco)."""
         bad, total = backs(self.vestido(who), 5)
         assert total > 7000 and len(bad) <= 0.006 * total, (len(bad), total, bad[:14])
+
+    def nothing_inside_out(self, who):
+        """Membro por membro, sem os outros na frente: de trás de cada face do que é dela não se vê o lado de fora. O que vai na mão vira para todo lado (o mapa em
+        pé fica deitado, e o desenho do avesso só apareceria na mania); no resto não vale olhar de baixo (a barra da saia e a do paletó são abertas), e a cabeça
+        fica por cima da gola."""
+        self.script()
+        from mathutils import Vector
+
+        limbs = {}
+        for label, t in self.vestido(who):
+            limbs.setdefault(re.match(r"Head|Torso|Hip|Root|[A-Z][a-z]+[RL]", label).group(0), []).append((label, [Vector(p) for p in t]))
+        limbs["Torso"] += [row for row in limbs["Head"] if row[0] == "Head(corpo)"]
+        wrong = {}
+        for limb, faces in limbs.items():
+            tree = _tree([t for _, t in faces])
+            for label, (a, b, c) in faces:
+                n = (b - a).cross(c - a)
+                if "(corpo)" in label or n.length < 2e-5:
+                    continue
+                area, n, mid = n.length / 2, n.normalized(), (a + b + c) / 3
+                u = n.orthogonal().normalized()
+                v = n.cross(u)
+                cone = [-n] + [(u * math.cos(q) + v * math.sin(q)) * 0.66 - n * 0.75 for q in (k * math.pi / 4 for k in range(8))]
+                free = [d for d in cone if tree.ray_cast(mid + d * 0.004, d, 9)[0] is None and (limb[:4] in ("Hand", "Fore") or d.y > -0.35)]
+                if len(free) >= 4:
+                    wrong[label] = wrong.get(label, 0) + area
+        assert not [k for k, v in wrong.items() if v > 0.08], {k: round(v, 3) for k, v in wrong.items()}
 
     def nothing_is_loose(self, who):
         """Toda peça encosta no corpo ou em outra peça do mesmo membro: nada boiando em volta dela."""

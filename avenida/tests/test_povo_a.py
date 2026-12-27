@@ -49,6 +49,11 @@ def test_dressed_without_holes(who):
 
 
 @each
+def test_nothing_inside_out(who):
+    TURMA.nothing_inside_out(who)
+
+
+@each
 def test_nothing_is_loose(who):
     TURMA.nothing_is_loose(who)
 

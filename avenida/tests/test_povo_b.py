@@ -47,6 +47,11 @@ def test_dressed_without_holes(who):
 
 
 @each
+def test_nothing_inside_out(who):
+    TURMA.nothing_inside_out(who)
+
+
+@each
 def test_nothing_is_loose(who):
     TURMA.nothing_is_loose(who)
 
@@ -59,6 +64,20 @@ def test_the_eyes_are_always_in_sight(who):
 @each
 def test_the_wink_covers_the_eye(who):
     TURMA.the_wink_covers_the_eye(who)
+
+
+def test_the_ball():
+    """A bola do Juninho é redonda no tamanho dele, está no chão e os gomos vão com ela: a tela põe o meio da RootBola onde o PedClips.Ball diz."""
+    def box(label):
+        pts = [p for name, t in TURMA.vestido("Craque") if name == label for p in t]
+        return [(min(p[k] for p in pts), max(p[k] for p in pts)) for k in range(3)]
+    ball, spots = box("RootBola"), box("RootGomos")
+    tall, wide, _ = TURMA.script().SIZES["Craque"]
+    for (lo, hi), (a, b), size in zip(ball, spots, (wide, tall, wide)):
+        assert hi - lo == pytest.approx(0.84 * size, abs=0.05), "o raio de 0,42 do PedClips.Ball"
+        assert (lo + hi) / 2 == pytest.approx((a + b) / 2, abs=0.03) and lo - 0.03 < a and b < hi + 0.03, "os gomos fora do lugar"
+    assert abs(ball[1][0]) < 0.03, "a bola fora do chão"
+    assert 'Ball = "Bola"' in povo.SHEETS["Craque"]
 
 
 def test_silhouettes():
