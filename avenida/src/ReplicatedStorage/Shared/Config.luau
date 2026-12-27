@@ -5859,7 +5859,7 @@ Config.EliteLook = {
 			Eyes = true, Wink = { "HeadPisca2", "HeadPiscaRisco2" }, Scream = "HeadBoca2", Calm = { "HeadSobra2" }, Angry = { "HeadBrava2" }, Hat = { "HeadGorro2", "HeadLuz2" },
 			Colors = { Skin = { 166, 108, 74 }, Shirt = { 84, 52, 150 }, Cuff = { 44, 188, 194 }, Pants = { 44, 38, 74 }, Shoes = { 255, 255, 255 }, Sole = { 168, 224, 60 } },
 			Wear = { Torso = { "Barriga", "Shirt" }, Fore = { "Antebraco", "Cuff" }, Mouth = {} },
-			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Soco", Volume = 0.55, Speed = 0.9 }, Skip = {} :: { string },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { 180, 0, 0 } }, Swing = { Sound = "Hit_Soco", Volume = 0.55, Speed = 0.9 }, Skip = {} :: { string },
 		},
 		{ -- BUGADA: pequena, os dois coques de orelha de robô, os óculos redondos, a jaqueta arrastando e o pau de selfie
 			Id = "Eletronicos3", Kind = "Eletronicos", Name = "Bugada", Model = "EliGamer", Scale = { 0.8, 0.92 }, Head = 1.1,

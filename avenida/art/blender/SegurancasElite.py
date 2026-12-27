@@ -297,16 +297,16 @@ def bateria(m, who):
     m.add("HipPacote", orange, bag.shape, segments=8)
     for dx, dz, turn in ((-0.12, 0, 20), (0.08, -0.03, -25)):
         m.prism("HipBatata", lp.rgb(255, 214, 84), [(-0.13, -0.1), (0.13, -0.1), (0, 0.16)], 0.05, (x + dx, y + 0.36, z + dz), (0, 0, turn), plane="XY")
-    # o joystick no fio
-    pad = NaMao(m, who)
-    pad.tube("Controle", WHITE, [(0, -0.12, 0), (0.05, 0.4, 0.02), (-0.04, 0.85, 0), (0, 1.2, 0)], [0.06, 0.05, 0.05, 0.05], 4)
-    half = [(0.34, 1.1), (0.58, 1.22), (0.68, 1.52), (0.62, 1.94), (0.44, 1.98), (0.3, 1.66)]
-    pad.add("Controle", WHITE, lp.shape_slab, outline=[(0, 1.14)] + half + [(0, 1.6)] + [(-u, v) for u, v in half[::-1]], depth=0.38, plane="XY", bevel=0.1, segments=1)
+    # o joystick no fio, que pende da mão
+    pad = NaMao(m, who, turn=(180, 0, 0))
+    pad.tube("Controle", WHITE, [(0, -0.12, 0), (0.05, 0.24, 0.02), (-0.04, 0.5, 0), (0, 0.78, 0)], [0.07, 0.05, 0.05, 0.05], 4)
+    half = [(0.34, 0.68), (0.58, 0.8), (0.68, 1.1), (0.62, 1.52), (0.44, 1.56), (0.3, 1.24)]
+    pad.add("Controle", WHITE, lp.shape_slab, outline=[(0, 0.72)] + half + [(0, 1.18)] + [(-u, v) for u, v in half[::-1]], depth=0.38, plane="XY", bevel=0.1, segments=1)
     for f in (-1, 1):
         def flat(u, v, g=0.0, f=f):
             return (u, v, f * (0.19 + g))
-        pad.patch("Luz", LIME, plus(-0.34, 1.42, 0.15, 0.055), 0.05, flat, middle=(-0.34, 1.42, 0))
-        for u, v in ((0.42, 1.34), (0.28, 1.5)):
+        pad.patch("Luz", LIME, plus(-0.34, 1.0, 0.15, 0.055), 0.05, flat, middle=(-0.34, 1.0, 0))
+        for u, v in ((0.42, 0.92), (0.28, 1.08)):
             pad.patch("Luz", LIME, oval(u, v, 0.075, 0.075, 6), 0.05, flat, middle=(u, v, 0))
 
 
