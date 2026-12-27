@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 
 from test_cadeia_modelos import SHARED, box, build, check_script, check_stats, labels, rows  # noqa: E402
 
-MODELO = {"Ze": "CasZe", "Neide": "CasNeide", "Tonhao": "CasTonhao", "Trovao": "CasTrovao"}
+MODELO = {"Ze": "CasZe", "Neide": "CasNeide", "Tonhao": "CasTonhao", "Trovao": "CasTrovao", "Cavaleiro": "CasCavaleiro"}
 TODOS = tuple(MODELO)
 KIND = {"Ze": "CasaZe", "Neide": "CasaNeide", "Tonhao": "CasaTonhao", "Trovao": "CasaTrovao", "Cavaleiro": "CasaCavaleiro"}
 EACH = (2600, 30)  # triângulos e peças de cada um, com a arma (é um por casa; o boneco de blocos ia até 3.600)
@@ -24,7 +24,7 @@ LIMB = re.compile(r"^(Head|Torso|Hip|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL])[A-Z][A
 SPOTS = ("Torso", "Hip", "Arm", "Fore", "Hand", "Leg", "Shin", "Foot")
 NECK = 3.4
 # até onde vai a arma para lá e para cá do cabo, e a meia largura dela (studs): os pontos do WEAPONS no keeperclips_spec.luau. A mão que fecha nela não conta
-ARMAS = {"Ze": (1.08, 0.66, 0.49), "Neide": (1.61, 0.44, 0.36)}
+ARMAS = {"Ze": (1.08, 0.66, 0.49), "Neide": (1.61, 0.44, 0.36), "Cavaleiro": (2.0, 0.78, 0.5)}
 MAO = {"HandRMao"}
 SEM_CHAPEU = {"Trovao"}  # a máscara de lutador não sai nunca
 SEM_ARMA = {"Tonhao", "Trovao"}

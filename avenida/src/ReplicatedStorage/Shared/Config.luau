@@ -6172,6 +6172,14 @@ Config.KeeperLook = {
 			Wear = { Arm = { "Braco", "Shirt" }, Hand = { "Mao", "Shirt" }, Shin = { "Canela", "Shoes" }, Mouth = {} },
 			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_Soco", Volume = 0.65, Speed = 1.05 },
 		},
+		{ -- a armadura inteira e, dentro dela, um ruivo dentuço de cabelo amassado: o elmo de penacho voa quando ele cai. O coxote e a canela são do corpo, em ouro; o escudo vai
+			-- no antebraço esquerdo e o martelão (um batedor de bife gigante) na mão direita
+			Id = "Cavaleiro", Kind = "CasaCavaleiro", Name = "Cavaleiro Dourado", Model = "CasCavaleiro", Scale = { 1.2, 1.16 }, Head = 1,
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca", Calm = { "HeadSobra" }, Angry = { "HeadBrava" }, Hat = { "HeadElmo", "HeadBeirada", "HeadFresta", "HeadPena" },
+			Colors = { Skin = { 234, 184, 146 }, Shirt = { 78, 31, 163 }, Pants = { 78, 31, 163 }, Shoes = { 208, 128, 30 }, Boots = { 247, 183, 48 }, Gloves = { 208, 128, 30 } },
+			Wear = { Arm = { "Manga", "Shirt" }, Fore = { "Antebraco", "Gloves" }, Hand = { "Mao", "Gloves" }, Leg = { "Bermuda", "Boots" }, Shin = { "Canela", "Boots" }, Foot = { "Pe", "Shoes" }, Mouth = {} },
+			Tool = { At = { 1, 1.65, 0 }, Turn = { -90, 0, 0 } }, Swing = { Sound = "Hit_TacoAluminio", Volume = 0.7, Speed = 0.8 },
+		},
 	},
 }
 -- <<< SEGURANÇAS DA CASA -------------------------------------------------------------------------------------------------------------------

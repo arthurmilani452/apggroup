@@ -5,7 +5,7 @@
 	Os modelos do Blender são conferidos no test_segurancas_casa.py.
 ]]
 
-local IDS = { "Ze", "Neide", "Tonhao", "Trovao" } -- a ordem dos níveis da casa
+local IDS = { "Ze", "Neide", "Tonhao", "Trovao", "Cavaleiro" } -- a ordem dos níveis da casa
 -- tipo = { duração mínima, máxima, repete? }
 local KINDS = {
 	Idle = { 1.5, 7.5, true }, Walk = { 1, 4, true }, Run = { 1, 4, true }, Alert = { 0.55, 0.65, false }, SwingA = { 0.45, 0.55, false }, SwingB = { 0.45, 0.55, false },
@@ -24,6 +24,7 @@ type CF = { r: V, o: V }
 local WEAPONS: { [string]: { V } } = {
 	Ze = { { 0, 0.5, 0 }, { 0.3, 0.75, 0 }, { -0.3, 0.75, 0 }, { 0.46, 0.9, 0 }, { -0.46, 0.9, 0 }, { 0, 1.05, 0 }, { 0, -0.62, 0 } }, -- a lanternona
 	Neide = { { 0, 0.6, 0 }, { 0, 1.1, 0 }, { 0, 1.6, 0 }, { 0.36, 0.56, 0 }, { -0.34, 0.56, 0 }, { 0.3, 1.36, 0 }, { -0.29, 1.36, 0 }, { 0.18, 0.52, 0.28 }, { -0.18, 0.52, 0.28 }, { 0, -0.42, 0 } }, -- o chinelo
+	Cavaleiro = { { 0, 1.5, -0.785 }, { 0, 1.5, 0.68 }, { 0, 2, -0.3 }, { 0, 2, 0.3 }, { 0.5, 1.5, -0.3 }, { -0.5, 1.5, -0.3 }, { 0.5, 1.5, 0.3 }, { -0.5, 1.5, 0.3 }, { 0, 0.9, 0 }, { 0, -0.78, 0 } }, -- o martelão: as duas caras, em volta, o cabo e a bolota
 }
 -- quem bate com o corpo: { membro, ponto no boneco padrão em pé } do que chega na pessoa em cada golpe
 local BLOWS: { [string]: { [string]: { { any } } } } = {
@@ -38,6 +39,9 @@ local BLOWS: { [string]: { [string]: { { any } } } } = {
 -- boneco padrão: a canela e a coxa
 local SKIRT = { { 0.88, 1.12, 1.02, 0 }, { 0.98, 1.08, 0.98, 0 }, { 1.08, 1.06, 0.96, 0 }, { 1.4, 0.92, 0.82, -0.03 }, { 1.74, 0.75, 0.65, -0.06 } }
 local LEG = { LowerLeg = { { 0.39, 0.5, -0.18 }, { 0.38, 0.86, -0.23 }, { 0.38, 1.08, -0.23 }, { 0.56, 0.86, -0.15 } }, UpperLeg = { { 0.38, 1.12, -0.24 }, { 0.37, 1.5, -0.31 }, { 0.57, 1.12, -0.15 } } }
+
+-- a beirada do escudo do Cavaleiro (ForeLBeira), no boneco padrão
+local SHIELD = { { -1.52, 2.72, -0.65 }, { -1.51, 2.15, -0.78 }, { -1.4, 1.89, -0.73 }, { -1.23, 1.65, -0.65 }, { -1.38, 2.83, -0.21 }, { -1.23, 2.71, 0.29 }, { -1.04, 1.62, -0.21 } }
 
 -- giro x, depois y, depois z, como as juntas do BodyAnim (CFrame.Angles)
 local function turn(x: number, y: number, z: number): V
@@ -250,6 +254,35 @@ return function(t)
 		end
 		t.check(gaze(at(people.Ze, "Idle", 3.7))[2] > -0.15, "o Zé não acorda no tranco")
 		t.check(gaze(at(people.Ze, "Idle", 4.7))[2] < -0.35, "o Zé não dorme de novo")
+	end
+
+	if people.Cavaleiro then -- o punho no peito da armadura na hora do rangido, e longe dele antes; e a cabeça abaixa junto
+		local person = people.Cavaleiro
+		local function chest(when: number): number -- quanto o meio da mão está na frente do brasão do peito
+			local body = at(person, "Idle", when)
+			return far(palm(person, body, "Right"), spot(person, body, "UpperTorso", { 0.2, 2.78, -1.12 }))
+		end
+		for _, when in beats("Cavaleiro") do
+			t.check(chest(when + 0.02) < 0.5, ("o punho do Cavaleiro não bate no peito no rangido de %.1f s (%.2f)"):format(when, chest(when + 0.02)))
+			t.check(chest(when - 0.8) > 0.8, ("o punho do Cavaleiro já está no peito antes do rangido de %.1f s (%.2f)"):format(when, chest(when - 0.8)))
+			t.check(chest(when) < chest(when - 0.2) - 0.1, ("o punho do Cavaleiro não vai para o peito no rangido de %.1f s"):format(when))
+		end
+		-- CLANG: o martelão bate no escudo no susto (0,41 s) e, duas vezes, na porta (0,19 e 0,42 s), e abre bem entre uma pancada e outra
+		local function clang(kind: string, when: number): number
+			local body, near = at(person, kind, when), 99
+			local list = weapon(person, body)
+			for _, rim in SHIELD do
+				local p = spot(person, body, "LeftLowerArm", rim)
+				for k = 1, 9 do -- (as duas caras, em volta e o cabo, sem a bolota)
+					near = math.min(near, far(list[k], p))
+				end
+			end
+			return near
+		end
+		for _, row in { { "Alert", 0.41, 0.2 }, { "Dust", 0.19, 0.3 }, { "Dust", 0.42, 0.3 } } do
+			t.check(clang(row[1], row[2]) < 0.45, ("o martelão do Cavaleiro não chega no escudo no %s, em %.2f s (%.2f)"):format(row[1], row[2], clang(row[1], row[2])))
+			t.check(clang(row[1], row[3]) > 1.2, ("o martelão do Cavaleiro não abre antes da pancada no escudo, no %s (%.2f)"):format(row[1], clang(row[1], row[3])))
+		end
 	end
 
 	if people.Neide then -- o chinelo na palma da outra mão em cada tapa, e longe dela antes

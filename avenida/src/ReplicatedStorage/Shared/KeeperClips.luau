@@ -135,8 +135,9 @@ end
 	mão (vai com o tronco) ou, com Both, as duas na arma (a tantos studs uma da outra); Feet = { x e z do pé direito, x e z do esquerdo }; Up = quanto os pés saem do chão.
 	Com Open ele bate de mão vazia: as duas ficam no mundo (Hand e Left), com o rumo dos dedos e da palma de cada uma (Fingers e Palm, LFingers e LPalm).
 	Com Air ele bate voando: cada pé tem o seu lugar (RFoot e LFoot = { x para fora, altura, z da ponta, inclinação }) em vez de Feet e Up.
+	Com Shield o outro braço vai pelos ângulos (Arm = para a frente, para fora, o cotovelo, para dentro), que são os que mandam para onde o escudo olha.
 	A primeira linha já é a arma lá atrás e a segunda é ela na pessoa. ]]
-local FIELDS = { "Hand", "Way", "Pole", "Waist", "Neck", "Root", "Left", "Feet", "Up", "Fingers", "Palm", "LFingers", "LPalm", "RFoot", "LFoot" }
+local FIELDS = { "Hand", "Way", "Pole", "Waist", "Neck", "Root", "Left", "Feet", "Up", "Fingers", "Palm", "LFingers", "LPalm", "RFoot", "LFoot", "Arm" }
 local BLOW = 0.5
 local function blow(g: any): Fn
 	local rows, last = {}, {} :: any
@@ -176,7 +177,9 @@ local function blow(g: any): Fn
 		end
 		local m = way(w[1], w[2], w[3])
 		wield(b, h[1], h[2], h[3], m, now("Pole"))
-		if g.Both then
+		if g.Shield then
+			arm(b, "Left", now("Arm"))
+		elseif g.Both then
 			local d = on(m, { 0, g.Both, 0 })
 			hand(b, "Left", -h[1] - d[1], h[2] + d[2], h[3] + d[3], { 1, -0.5, 0.2 })
 		else
@@ -969,6 +972,200 @@ STYLES.Trovao = {
 		})
 		lay(b, "Left", lx + 0.17 * s, ly, lz, { gx, gy, -0.05 }, { 0.1, qy, qz }, { 1, -0.2, 0.7 }, true)
 	end,
+}
+
+-- CAVALEIRO DOURADO: a armadura pesa, e ele acha lindo. Ombro a 3,74 do chão e a 0,93 do meio, o meio do elmo a 4,88 (o penacho passa de 6,5); o peito chega a 1,1 na
+-- frente dele e o braço alcança 1,76. O martelão tem 1,5 da mão até o meio do barril, que tem 0,78 para cada lado: em pé (way(0)) a cara de pinos olha para a frente;
+-- deitado para a frente (way(-90)), para o chão
+local SHIELD = { 33, 0, 49, 44 } -- o braço do escudo na frente do peito: para a frente, para fora, o cotovelo, para dentro
+local REST = { 1.24, 2.02, -0.44, -136 } -- o martelão descansando no chão, na frente: a mão, e para onde ele aponta
+STYLES.Cavaleiro = {
+	Times = { Idle = 7.2 },
+	Counts = { Idle = 90 },
+	Sit = {
+		Root = { 12, 0, 0, 0, -1.48, 0.3 }, Waist = { 0, 0, 0 }, R = { 0.84, 0.06, -1.98, 34, 18 }, L = { 0.94, 0.06, -1.84, 44, 26 }, Hands = { 1.5, 0.46, 0.1 },
+		Hold = function(b: Body, a: number, c: number) -- o martelão no chão, em pé na cara de pinos, vira braço de cadeira; o escudo encosta do outro lado
+			wield(b, 1.56, 0.84 + 0.02 * a, -0.5, way(-90, -12, 0), { 1, 0.3, 0.7 })
+			arm(b, "Left", { 24 + 3 * a, 26 + 3 * c, 40, 20 })
+		end,
+	},
+	Steady = function() end,
+	-- de guarda, o escudo na frente e o martelão descansando no chão: vigia um lado, vigia o outro; aí o martelão vai para o ombro, o punho bate no peito, e a armadura range
+	Idle = function(b: Body, u: number)
+		local t = 7.2 * u
+		local breath, sway = math.sin(2 * TAU * u), math.sin(TAU * u)
+		local salute, clank = hill(t, 4, 4.7, 5.2, 6), hop(t, 5.18, 0.12)
+		local look = track(t, { { 0, 0 }, { 0.6, 0 }, { 1.2, 22 }, { 2, 22 }, { 2.7, -20 }, { 3.4, -20 }, { 4, 0 }, { 7.2, 0 } })
+		b.pose.Root = { 0, 0, 1.2 * sway, 0.03 * sway, -0.06 + 0.012 * breath - 0.03 * clank, 0 }
+		b.pose.Waist = { 2 + breath - 3 * salute - 2 * clank, 8 * salute, 0 }
+		b.pose.Neck = { 2 - breath - 10 * salute, look - 8 * salute, 0 }
+		stand(b, { 0.66, -b.toe + 0.14, 0, 14 }, { 0.66, -b.toe - 0.18, 0, 10 })
+		local x, y, z, tilt, side, out = keys(t, {
+			{ 0, REST[1], REST[2], REST[3], REST[4], 4, 0 }, { 3.96, REST[1], REST[2], REST[3], REST[4], 4, 0 }, { 4.34, 1.44, 2.66, -0.98, -70, 0, 24 }, { 4.68, 0.62, 3.1, -1.52, 4, -16, 52 },
+			{ 4.9, 0.66, 3.14, -1.66, 0, -16, 52 }, { 5.1, 0.44, 3.08, -1.34, 6, -16, 54 }, { 5.24, 0.46, 3.08, -1.36, 6, -16, 54 }, { 5.62, 1.44, 2.6, -0.98, -76, 0, 22 },
+			{ 6.02, REST[1], REST[2], REST[3], REST[4], 4, 0 }, { 7.2, REST[1], REST[2], REST[3], REST[4], 4, 0 },
+		})
+		wear(b, x, y + 0.012 * breath, z, away(out, way(tilt, side, 0)), { 1, -0.6, 0.5 })
+		arm(b, "Left", { SHIELD[1] + breath, SHIELD[2] + 10 * salute, SHIELD[3], SHIELD[4] - 14 * salute })
+	end,
+	-- a marcha: peito para fora, joelho alto, o martelão em pé do lado, como num desfile
+	Walk = {
+		Loops = 2, Step = 1.5, Duty = 0.38, Lift = 0.4, Land = 8, Off = -22, Air = 6, Out = 8, Track = 1.05, High = 0, Bounce = 0.07, Lean = -2, Head = 3, Nod = 2, Look = 14, Sway = 5, Side = 0.07, Twist = 5,
+		Arms = function(b: Body, _: number, m: number, c: number)
+			wear(b, 1.42, 2.7 + 0.08 * m, -0.92, away(16 + 3 * c, way(-4 + 5 * m, 0, 0)), { 1, -0.8, 0.4 })
+			arm(b, "Left", { SHIELD[1] + 4 * c, SHIELD[2], SHIELD[3] + 3 * m, SHIELD[4] })
+		end,
+	},
+	-- a investida: a cabeça baixa, o escudo na frente como um aríete e o martelão já lá no alto
+	Run = {
+		Loops = 2, Step = 2.2, Duty = 0.16, Lift = 0.56, Land = 8, Off = -44, Air = -50, Out = 8, Track = 1.0, High = 0, Bounce = 0.24, Lean = -25, Head = 15, Nod = -6, Look = 0, Sway = 8, Side = 0.08, Twist = 9, Pump = 7,
+		Arms = function(b: Body, _: number, m: number, c: number)
+			wear(b, 1.5 + 0.05 * c, 4.4 + 0.12 * m, 0.02, away(8, way(68 + 9 * m, 0, 0)), { 1, -0.2, 0.2 })
+			arm(b, "Left", { 46 + 5 * c, -2, 42 + 4 * m, 58 })
+		end,
+	},
+	-- o elmo pula com ele; abre os braços e fecha: CLANG, o martelão no escudo
+	Alert = function(b: Body, u: number)
+		local up, open, clang = hop(u, 0.2, 0.2), hill(u, 0, 0.3, 0.36, 0.6), hop(u, 0.68, 0.12)
+		local set = smooth((u - 0.4) / 0.3)
+		local shake = math.sin(12 * TAU * u) * hill(u, 0.6, 0.66, 0.74, 0.96)
+		b.pose.Root = { 5 * open - 3 * set, 0, 0, 0, 0.3 * up - 0.1 * set - 0.06 * clang - 0.03, 0 }
+		b.pose.Waist = { 14 * open - 10 * set - 4 * clang, 6 * set + 3 * shake, 0 }
+		b.pose.Neck = { 8 * open + 6 * set, -6 * set + 5 * shake, 2 * shake }
+		local x = mix(0.66, 0.84, math.max(up, set))
+		foot(b, "Right", x, 0.3 * up * b.tall, -b.toe + 0.14 + 0.2 * set, -28 * up, 14 + 6 * set)
+		foot(b, "Left", -x, 0.3 * up * b.tall, -b.toe - 0.18 - 0.1 * set, -28 * up, 12 + 6 * set)
+		local hx, hy, hz, tilt, side, spin, out = keys(u, {
+			{ 0, REST[1], REST[2], REST[3], REST[4], 4, 0, 0 }, { 0.32, 1.8, 3.0, -0.95, -12, -25, 0, 20 }, { 0.62, 1.15, 2.35, -1.3, -40, 48, 0, 0 }, { 0.72, 1.2, 2.4, -1.28, -36, 42, 0, 2 },
+			{ 1, 1.4, 2.6, -1.0, -20, 4, 0, 14 },
+		})
+		wear(b, hx, hy, hz, away(out, way(tilt, side, spin)), { 1, -0.7, 0.4 })
+		local a, c, d, e = keys(u, { { 0, SHIELD[1], SHIELD[2], SHIELD[3], SHIELD[4] }, { 0.32, 14, 44, 44, 0 }, { 0.62, 44, -4, 44, 58 }, { 0.72, 42, -2, 44, 56 }, { 1, 36, 0, 48, 48 } })
+		arm(b, "Left", { a, c, d + 4 * shake, e })
+	end,
+	-- a martelada: de lá de cima até o chão tremer
+	SwingA = { Shield = true, Rows = {
+		{ T = 0, Hand = { 1.3, 4.76, 0.6 }, Way = { 74, -8, 0 }, Pole = { 1, -0.2, -0.5 }, Waist = { 13, -12, 0 }, Neck = { -6, 9, 0 }, Root = { 5, -6, 0, 0, 0.04, 0.08 }, Arm = { 40, 6, 50, 40 }, Feet = { 0.62, -0.56, 0.62, -1.36 }, Up = { 0.12 } },
+		{ T = 0.08, Hand = { 0.56, 3.36, -2.2 }, Way = { -52, 4, 0 }, Pole = { 0.5, -1, 0.1 }, Waist = { -11, 10, 0 }, Neck = { 5, -6, 0 }, Root = { -4, 6, 0, 0, -0.07, -0.14 }, Arm = { 10, 30, 50, 10 }, Up = { 0 } },
+		{ T = 0.14, Hand = { 0.5, 2.14, -2.3 }, Way = { -86, 6, 0 }, Waist = { -27, 14, 0 }, Neck = { 14, -9, 0 }, Root = { -5, 8, 0, 0, -0.18, -0.16 }, Arm = { -8, 34, 44, 0 } },
+		{ T = 0.2, Hand = { 0.46, 1.4, -1.98 }, Way = { -108, 8, 0 }, Waist = { -36, 16, 0 }, Neck = { 20, -11, 0 }, Root = { -6, 8, 0, 0, -0.26, -0.14 } },
+		{ T = 0.25, Hand = { 0.5, 1.68, -1.96 }, Way = { -99, 8, 0 }, Waist = { -31, 14, 0 }, Neck = { 17, -10, 0 }, Root = { -5, 7, 0, 0, -0.2, -0.12 } },
+		{ T = 0.38, Hand = { 0.96, 1.96, -1.0 }, Way = { -124, 6, 0 }, Pole = { 1, -0.6, 0.5 }, Waist = { -14, 4, 0 }, Neck = { 8, -3, 0 }, Root = { 0, 2, 0, 0, -0.12, 0 }, Arm = { 24, 10, 48, 30 } },
+		{ T = 0.5, Hand = { REST[1], REST[2], REST[3] - 0.1 }, Way = { REST[4], 4, 0 }, Waist = { 0, 0, 0 }, Neck = { 2, 0, 0 }, Root = { 0, 0, 0, 0, -0.07, 0 }, Arm = SHIELD, Feet = { 0.66, -0.7, 0.66, -0.94 } },
+	} },
+	-- a de lado: o escudo abre a porta e o martelão passa varrendo
+	SwingB = { Shield = true, Rows = {
+		{ T = 0, Hand = { 1.86, 3.16, 0.3 }, Way = { -66, -96, 90 }, Pole = { 0.7, -0.6, 1 }, Waist = { 4, -44, 0 }, Neck = { 0, 36, 0 }, Root = { 2, -18, 0, 0, -0.04, 0.06 }, Arm = { 44, 0, 50, 44 }, Feet = { 0.6, -0.3, 0.66, -1.34 }, Up = { 0.08 } },
+		{ T = 0.08, Hand = { 0.24, 3.2, -2.28 }, Way = { -58, -28, 70 }, Pole = { 0.4, -1, 0.1 }, Waist = { -7, 22, 0 }, Neck = { 4, -18, 0 }, Root = { -4, 14, 0, 0, -0.1, -0.14 }, Arm = { 0, 48, 50, -10 }, Up = { 0 } },
+		{ T = 0.15, Hand = { -0.7, 3.0, -2.24 }, Way = { -72, 6, 80 }, Waist = { -9, 44, 3 }, Neck = { 4, -36, 0 }, Root = { -4, 22, 0, 0, -0.14, -0.14 }, Arm = { -16, 56, 46, -20 } },
+		{ T = 0.24, Hand = { -1.1, 2.76, -1.9 }, Way = { -86, 44, 90 }, Waist = { -10, 52, 4 }, Neck = { 6, -42, 0 }, Root = { -4, 26, 0, 0, -0.16, -0.12 } },
+		{ T = 0.38, Hand = { 0.7, 2.3, -1.56 }, Way = { -104, 16, 30 }, Pole = { 1, -0.6, 0.5 }, Waist = { -6, 14, 0 }, Neck = { 4, -10, 0 }, Root = { 0, 6, 0, 0, -0.1, 0 }, Arm = { 10, 26, 48, 14 } },
+		{ T = 0.5, Hand = { REST[1], REST[2], REST[3] - 0.1 }, Way = { REST[4], 4, 0 }, Waist = { 0, 0, 0 }, Neck = { 2, 0, 0 }, Root = { 0, 0, 0, 0, -0.07, 0 }, Arm = SHIELD, Feet = { 0.66, -0.7, 0.66, -0.94 } },
+	} },
+	-- levou uma: a armadura vira sino, e ele se esconde atrás do escudo
+	Hit = { Back = 9, Fold = 9, Turn = -1, Low = 0.1, Face = { 4.2, -1.3 }, Weapon = function(b: Body, k: number)
+		wear(b, mix(1.24, 1.6, k), mix(2.1, 2.3, k), mix(-0.5, -0.3, k), away(26 * k, way(mix(-130, -84, k), 0, 0)), { 1, -0.5, 0.6 })
+		arm(b, "Left", { SHIELD[1] + 26 * k, -6 * k, SHIELD[3] + 18 * k, SHIELD[4] + 4 * k })
+	end },
+	-- tenta uma vez e o peso o senta de novo; na segunda vai
+	Up = { { 0, 0 }, { 0.2, 0.4 }, { 0.34, 0.1 }, { 0.72, 1 } },
+	UpHop = 0.06, UpTime = 0.66,
+	-- chacoalha a armadura inteira, feito cachorro molhado
+	Clean = function(b: Body, q: number)
+		local shake = math.sin(TAU * 3.5 * q) * (1 - q)
+		b.pose.Root = { 0, 6 * shake, 0, 0, -0.08, 0 }
+		b.pose.Waist, b.pose.Neck = { -2, 16 * shake, 0 }, { 0, -26 * shake, 0 }
+		stand(b, { 0.72, -b.toe, 0, 18 })
+		wear(b, 1.4, 2.1, -0.5, away(10 + 12 * shake, way(-124, 0, 0)), { 1, -0.4, 0.6 })
+		arm(b, "Left", { 18, 22 + 14 * shake, 44, 20 })
+	end,
+	-- a armadura pesa: o martelão no chão, o corpo dobrado em cima dele, e bufa pela grade
+	Tired = function(b: Body, u: number)
+		local p, sway = math.sin(2 * TAU * u), math.sin(TAU * u)
+		b.pose.Root = { -3, 0, 2 * sway, 0.03 * sway, -0.12 - 0.02 * p, 0.06 }
+		b.pose.Waist = { -20 + 7 * p, 6, 2 * sway }
+		b.pose.Neck = { 7 + 9 * p, -4 + 7 * sway, -3 * sway }
+		stand(b, { 0.76, -b.toe + 0.16, 0, 22 }, { 0.76, -b.toe - 0.12, 0, 16 })
+		wield(b, 1.0, 1.82 + 0.02 * p, -1.24, way(-125, 8, 0), { 1, -0.5, 0.5 })
+		arm(b, "Left", { 20 - 6 * p, 12 + 3 * sway, 22, 10 })
+	end,
+	-- arma cavaleiro quem caiu: o martelão num ombro, por cima, no outro ombro... e levanta-te, ladrão de galinha
+	Gloat = function(b: Body, u: number)
+		local t = 1.6 * u
+		local k = during(u, 0, 1.02, 0.12)
+		local tap = hop(t, 0.42, 0.1) + hop(t, 0.84, 0.1)
+		local side = keys(t, { { 0, 0 }, { 0.36, 1 }, { 0.5, 1 }, { 0.78, -1 }, { 0.92, -1 }, { 1.2, 0 }, { 1.6, 0 } })
+		b.pose.Root = { -2, 0, 0, 0, -0.09 - 0.03 * tap, 0 }
+		b.pose.Waist = { 2 - 10 * k - 3 * tap, 7 * side, 0 }
+		b.pose.Neck = { 2 - 22 * k, 5 * side, 5 * side }
+		stand(b, { 0.7, -b.toe + 0.2, 0, 16 }, { 0.7, -b.toe - 0.26, 0, 10 })
+		local x, y, z, tilt, turned, out = keys(t, {
+			{ 0, REST[1], REST[2], REST[3], REST[4], 4, 0 }, { 0.3, 0.66, 3.0, -1.66, -76, 34, 0 }, { 0.42, 0.5, 2.6, -1.72, -106, 36, 0 }, { 0.62, 0.84, 3.24, -1.66, -58, 6, 0 }, { 0.84, 1.16, 2.6, -1.66, -106, -18, 0 },
+			{ 1.0, 1.1, 2.9, -1.5, -80, -8, 4 }, { 1.24, 1.42, 2.7, -0.96, -6, 0, 18 }, { 1.6, 1.42, 2.66, -0.94, -4, 0, 18 },
+		})
+		bear(b, x, y, z, away(out, way(tilt, turned, 0)), { 0.8, -1, 0.2 })
+		arm(b, "Left", { SHIELD[1], SHIELD[2] + 6 * k, SHIELD[3], SHIELD[4] - 6 * k })
+	end,
+	-- abaixa o penacho para passar na porta, endireita, joga a cabeça para o elmo voltar ao lugar e planta o martelão: chegou
+	Arrive = function(b: Body, u: number)
+		local t = ARRIVE * u
+		local duck, tall, jerk, plant = 1 - smooth((u - 0.3) / 0.16), smooth((u - 0.4) / 0.2), hop(u, 0.66, 0.1), hop(u, 0.88, 0.09)
+		b.pose.Root = { -5 * duck, 0, 0, 0, -0.07 - 0.1 * duck + 0.03 * tall - 0.05 * plant, 0 }
+		b.pose.Waist = { -16 * duck + 6 * tall - 4 * plant, 0, 0 }
+		b.pose.Neck = { -16 * duck + 2 * tall + 13 * jerk, 0, -4 * jerk }
+		enter(b, t, 12, 0.34)
+		local x, y, z, tilt, out = keys(u, { { 0, 1.3, 2.3, -0.9, -92, 0 }, { 0.36, 1.3, 2.3, -0.9, -92, 0 }, { 0.62, 1.42, 2.8, -0.96, -20, 16 }, { 0.72, 1.42, 2.84, -0.96, -16, 16 }, { 0.88, REST[1], REST[2], REST[3], REST[4], 0 }, { 1, REST[1], REST[2], REST[3], REST[4], 0 } })
+		wear(b, x, y, z, away(out, way(tilt, 2, 0)), { 1, -0.7, 0.4 })
+		arm(b, "Left", { SHIELD[1] + 6 * duck, SHIELD[2], SHIELD[3] + 6 * duck, SHIELD[4] })
+	end,
+	-- CLANG, CLANG: comemora batendo o martelão no escudo, acena com ele lá no alto e volta para a guarda
+	Dust = function(b: Body, u: number)
+		local t = 1.7 * u
+		local bye = hill(t, 0.48, 0.66, 1.14, 1.32)
+		local clang, flap = hop(t, 0.19, 0.08) + hop(t, 0.42, 0.08), math.sin(TAU * 3 * t) * bye
+		b.pose.Root = { 0, 0, 1.5 * flap, 0, -0.06 - 0.05 * clang, 0 }
+		b.pose.Waist = { 4 - 7 * clang + 2 * bye, 9 * clang, 0 }
+		b.pose.Neck = { 5 - 4 * clang + 2 * bye, -4 * clang, 5 * bye - 2 * flap }
+		stand(b, { 0.7, -b.toe + 0.06, 0, 16 }, { 0.7, -b.toe - 0.08, 0, 12 })
+		local x, y, z, tilt, side, out = keys(t, {
+			{ 0, REST[1], REST[2], REST[3], REST[4], 4, 0 }, { 0.08, 1.6, 2.6, -0.9, -46, 0, 10 }, { 0.17, 1.12, 2.5, -1.3, -40, 48, 0 }, { 0.2, 1.12, 2.5, -1.3, -40, 48, 0 }, { 0.3, 1.66, 2.8, -1.0, -34, 0, 14 },
+			{ 0.4, 1.12, 2.5, -1.3, -40, 48, 0 }, { 0.43, 1.12, 2.5, -1.3, -40, 48, 0 }, { 0.68, 1.6, 4.36, -0.6, -4, 0, 12 }, { 1.14, 1.6, 4.36, -0.6, -4, 0, 12 },
+			{ 1.36, 1.44, 2.7, -0.9, -80, 0, 8 }, { 1.56, REST[1], REST[2], REST[3], REST[4], 4, 0 }, { 1.7, REST[1], REST[2], REST[3], REST[4], 4, 0 },
+		})
+		wear(b, x + 0.14 * flap, y, z, away(out + 20 * flap, way(tilt, side, 0)), { 1, mix(-0.7, -0.1, bye), 0.5 })
+		local front, open, elbow, inward = keys(t, {
+			{ 0, SHIELD[1], SHIELD[2], SHIELD[3], SHIELD[4] }, { 0.08, 30, 16, 48, 30 }, { 0.17, 44, -4, 44, 58 }, { 0.2, 44, -4, 44, 58 }, { 0.3, 30, 18, 48, 28 }, { 0.4, 44, -4, 44, 58 }, { 0.43, 44, -4, 44, 58 },
+			{ 0.66, SHIELD[1], SHIELD[2], SHIELD[3], SHIELD[4] }, { 1.7, SHIELD[1], SHIELD[2], SHIELD[3], SHIELD[4] },
+		})
+		arm(b, "Left", { front, open, elbow, inward })
+	end,
+	-- o elmo é um número maior
+	Hat = {
+		Idle = function(u: number): (number, number)
+			local up = hop(7.2 * u, 5.2, 0.16)
+			return 0.06 * up, -2 * up
+		end,
+		Alert = function(u: number): (number, number)
+			local up = hop(u, 0.3, 0.24) + 0.08 * hop(u, 0.74, 0.1) -- pula tanto que aparece quem está lá dentro
+			return 0.88 * up, -5 * up
+		end,
+		Run = function(u: number): (number, number)
+			local up = math.abs(math.sin(2 * TAU * u))
+			return 0.06 * up, 1.5 * up
+		end,
+		Hit = function(u: number): (number, number)
+			local up = hop(u, 0.4, 0.38)
+			return 0.16 * up, 4 * up
+		end,
+		Arrive = function(u: number): (number, number)
+			local up = 0.4 * hop(u, 0.2, 0.18) + hop(u, 0.68, 0.12)
+			return 0.16 * up, -3 * up
+		end,
+		Dust = function(u: number): (number, number)
+			local up = hop(1.7 * u, 0.22, 0.08) + hop(1.7 * u, 0.45, 0.08)
+			return 0.07 * up, -1.5 * up
+		end,
+	},
 }
 
 ---------------------------------------------------------------------

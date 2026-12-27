@@ -24,15 +24,15 @@ import GuardasCasa as Casa  # noqa: E402
 import lowpoly as lp  # noqa: E402
 import SegurancasLoja as Loja  # noqa: E402
 from GuardasCasa import C, COURO, CREAM, GOLD, INK, WHITE  # noqa: E402
-from Ladroes import EYE, MOUTH, PUPIL, UP, curve, dome, eye, hem, lid, stripe, wink  # noqa: E402
+from Ladroes import EYE, MOUTH, PUPIL, UP, curve, dome, eye, hem, lid, on_head, stripe, wink  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Pedestres import BELLY, FORE, HEAD_Y, HIPS, LEG, Loft, SHIN, SLEEVE, TORSO, add_open, band, face, fringe, lock, oval, patch, shell, skull, wrap  # noqa: E402
+from Pedestres import BELLY, FORE, HEAD_Y, HIPS, LEG, Loft, SHIN, SLEEVE, TORSO, add_open, band, clear, face, fringe, lock, oval, patch, shell, skull, wrap  # noqa: E402
 from SegurancasElite import NaMao, brows, eyes  # noqa: E402
 
 CASA_TRIS = 2600  # o que é só de cada um, com a arma: é um por casa (o boneco de blocos tinha até 3.600)
 
 # altura, largura e cabeça de cada um: as do Config.KeeperLook (o test_segurancas_casa.py confere)
-SIZES = {"Ze": (0.88, 1.15, 1.06), "Neide": (0.8, 0.94, 1.06), "Tonhao": (1.22, 1.1, 0.92), "Trovao": (1.04, 1.24, 1.02), "Cavaleiro": (1.2, 1.08, 1.0)}
+SIZES = {"Ze": (0.88, 1.15, 1.06), "Neide": (0.8, 0.94, 1.06), "Tonhao": (1.22, 1.1, 0.92), "Trovao": (1.04, 1.24, 1.02), "Cavaleiro": (1.2, 1.16, 1.0)}
 GRIP, TURN = (1, 1.65, 0), (-90, 0, 0)  # o Tool da ficha: onde fica o cabo no boneco em pé e o giro (deitado, apontando para a frente)
 
 
@@ -48,7 +48,7 @@ class Gente(Loja.Gente):
 
     def __init__(self, name):
         super().__init__(name, CASA_TRIS)
-        self.rounded = ("HandRMao", "HandLMao")
+        self.rounded = ("HandRMao", "HandLMao", "HeadPena")
 
 
 class Quadro:
@@ -133,6 +133,18 @@ def punho(m, label, color, who, side, hold=0.17, k=1.0, segments=6):
         z = i * thick * 1.86
         m.tube(label, color, [on(28, z), on(-48, z, 1.06), on(-122, z, 1.04), on(long, z)], [thick * 0.96, thick * 1.04, thick, thick * 0.86], segments=segments, cap_rings=1)
     m.tube(label, color, [on(52, -0.2 * k, 1.05), on(98, -0.36 * k, 1.1), on(158, -0.38 * k, 1.12)], [thick * 1.1, thick * 1.08, thick * 0.86], segments=segments, cap_rings=1)
+
+
+def torno(bm, profile, segments, at=None):
+    """O torno sem tampa embaixo (e, sem raio 0 no fim, sem tampa em cima): para o que encosta em outra coisa. perfil = [(raio, y)]; at = onde fica."""
+    ring = [(math.sin(2 * math.pi * k / segments), math.cos(2 * math.pi * k / segments)) for k in range(segments)]
+    rows = [[bm.verts.new((r * a, y, r * b)) for a, b in ring] if r else bm.verts.new((0, y, 0)) for r, y in profile]
+    for a, b in zip(rows, rows[1:]):
+        for k in range(segments):
+            j = (k + 1) % segments
+            bm.faces.new((a[k], a[j], b[j], b[k]) if isinstance(b, list) else (a[k], a[j], b))
+    if at is not None:
+        lp.bmesh.ops.transform(bm, matrix=at, verts=bm.verts)
 
 
 def solta(m, label, color, who, side, k=1.0, segments=6, curl=1.0, palm=(6, 4)):
@@ -835,7 +847,251 @@ def trovao():
     return who.settle(m)
 
 
-PEOPLE = [ze, neide, tonhao, trovao]
+# ---------------------------------------------------------------------------
+# Cavaleiro Dourado
+# ---------------------------------------------------------------------------
+
+ROXO, ROXO2, ROXO3, ESCURO = Casa.ROXO, Casa.ROXO2, Casa.ROXO3, Casa.ESCURO
+OURO, OURO2 = C("F7B730"), C("D0801E")  # o ouro de antes era de metal, que escurece: sem ele, a mesma cor pede um tom mais fundo
+CIANO, RUIVO, PALIDO = C("A9F6FF"), C("C65A28"), Casa.GUARDAS["CasaCavaleiro"]["Skin"]
+VOLTAS = (-76, -57, -38, -19, 0, 19, 38, 57, 76, 108, 144, 180, 216, 252)  # as colunas do elmo: oito vãos na frente, na fresta, e seis atrás
+
+
+def fresta(turn, up):
+    """A beirada de cima (up = 1) e a de baixo (-1) da fresta do elmo, em altura do rosto: alta no meio de cada olho, fechando nas pontas e no nariz."""
+    a = abs((turn + 180) % 360 - 180)
+    return 0.125 + up * 0.28 * max(0.0, 1 - (min(a, 76) / 76) ** 5) - (0.085 if up > 0 else -0.05) * math.exp(-(a / 11) ** 2)
+
+
+def elmo(m):
+    """O elmo de penacho, com a fresta aberta de verdade: atrás dela é escuro, e os olhos dele ficam na frente do escuro. Sai inteiro quando ele cai."""
+    n = len(VOLTAS)
+
+    def helmet(bm):
+        far = [0.13 + 0.05 * min(1.0, max(0.0, abs((t + 180) % 360 - 180) - 57) / 40) for t in VOLTAS]
+        lines = [lambda t: 0.69, lambda t: 0.52, lambda t: fresta(t, 1) if abs(t) <= 76 else 0.25, lambda t: fresta(t, -1) if abs(t) <= 76 else -0.06, lambda t: -0.42, lambda t: -0.76]
+        # (a folga a mais de cada fileira: em cima e atrás o elmo passa por fora do cabelo; embaixo ele abre a boca)
+        more = [(0.04, 0.055), (0.01, 0.02), (0, 0), (0, 0.07), (0, 0.065), (0.05, 0.05)]
+        grid = [[bm.verts.new(on_head(t, line(t), g + more[j][abs(t - 180) < 100])) for t, g in zip(VOLTAS, far)] for j, line in enumerate(lines)]
+        pole = bm.verts.new((0, HEAD_Y + 0.98, 0))
+        for k in range(n):
+            bm.faces.new((pole, grid[0][k], grid[0][(k + 1) % n]))
+        for j, (a, b) in enumerate(zip(grid, grid[1:])):
+            for k in range(n):
+                if j != 2 or k >= 8:
+                    bm.faces.new((a[k], b[k], b[(k + 1) % n], a[(k + 1) % n]))
+    add_open(m, "HeadElmo", OURO, helmet, middle=(0, HEAD_Y, 0))
+
+    def dark(bm):
+        a, c, b = ([bm.verts.new(on_head(t, y(t), 0.055)) for t in VOLTAS[:9]] for y in (lambda t: fresta(t, 1) + 0.04, lambda t: 0.125, lambda t: fresta(t, -1) - 0.04))
+        for up, low in ((a, c), (c, b)):
+            for k in range(8):
+                bm.faces.new((up[k], low[k], low[k + 1], up[k + 1]))
+    add_open(m, "HeadFresta", ESCURO, dark, middle=(0, HEAD_Y, 0))
+    for up in (1, -1):
+        path = []
+        for t in VOLTAS[:9]:
+            p = on_head(t, fresta(t, up), 0.105)
+            path.append((p, (on_head(t, fresta(t, up), 0.3) - p).normalized(), UP * up))
+        hem(m, "HeadBeirada", OURO2, path, [(-0.09, 0.0), (0.09, 0.0), (0.0, 0.12)], closed=False, middle=(0, HEAD_Y + fresta(20, up) - 0.2 * up, 0))
+
+    # o focinho com a grade, por onde ele bufa
+    at, size = Vector((0, HEAD_Y - 0.34, -0.55)), Vector((0.46, 0.33, 0.52))
+    Quadro(m, lp.place(tuple(at), (-90, 0, 0), (size.x, size.z, size.y))).open("HeadElmo", OURO, lambda bm: torno(bm, [(1.0, 0.0), (0.866, 0.5), (0.5, 0.866), (0.0, 1.0)], 9), (0, 0, 0))
+
+    def snout(x, y, g=0.0):
+        u, v = x / size.x, y / size.y
+        w = math.sqrt(max(0.02, 1 - u * u - v * v))
+        return at + Vector((x, y, -size.z * w)) + Vector((u, v, -w)).normalized() * g
+    for x, tall in ((-0.24, 0.1), (-0.12, 0.15), (0.0, 0.165), (0.12, 0.15), (0.24, 0.1)):
+        def slot(bm):
+            rows = [[bm.verts.new(snout(x + w * s, tall * h - 0.03, 0.014)) for s in (-1, 1)] for h, w in ((1, 0.012), (0.45, 0.034), (-0.45, 0.034), (-1, 0.012))]
+            for a, b in zip(rows, rows[1:]):
+                bm.faces.new((a[0], a[1], b[1], b[0]))
+        add_open(m, "HeadFresta", ESCURO, slot, middle=tuple(at))
+
+    # a crista, os pinos da viseira, o bocal e o penacho
+    puffy(m, "HeadBeirada", OURO2, lambda x, y, g=0.0: skull(180 if y < 0 else 0, abs(y), 0.15 + 0.07 * min(1.0, max(0.0, -y) / 50) + g) + Vector((x, 0, 0)),
+          [(48, 0.04), (30, 0.1), (0.1, 0.12), (-36, 0.12), (-70, 0.1), (-104, 0.04)], 0.1, edge=-0.06)
+    for s in (-1, 1):
+        q = Quadro(m, lp.place((s * 0.79, HEAD_Y - 0.02, 0.03), (0, 0, -s * 90)))
+        q.open("HeadBeirada", OURO2, lambda bm: torno(bm, [(0.23, 0.0), (0.0, 0.17)], 7), (0, -0.3, 0))
+    Quadro(m, lp.place((0, HEAD_Y + 0.95, 0.04))).open("HeadBeirada", OURO2, lambda bm: torno(bm, [(0.2, -0.06), (0.12, 0.08), (0.18, 0.22)], 7), (0, 0.08, 0))
+    for x, k, color, fat in ((0.0, 1.06, ROXO, 0.33), (-0.25, 0.8, ROXO2, 0.26), (0.25, 0.8, ROXO2, 0.26)):
+        arc = [(0.3, 0.0, 0.0), (1.0, 0.69, 0.1), (1.6, 0.94, 0.54), (2.1, 0.76, 0.95), (2.4, 0.17, 1.08)]  # (para o lado, para cima, para trás)
+        m.tube("HeadPena", color, [(x * side, HEAD_Y + 1.09 + up * k, 0.04 + back_ * k) for side, up, back_ in arc], [0.09, fat * 0.8, fat, fat * 0.78, 0.03], segments=6, cap_rings=1)
+
+
+def cara_cavaleiro(m):
+    """Quem está lá dentro: olho arregalado (na fresta ele brilha azulado, como sempre), sobrancelha ruiva, dentuço, e o cabelo amassado pelo elmo."""
+    x0, y0, w, h = 0.245, 0.13, 0.205, 0.235
+    for s in (-1, 1):
+        patch(m, "HeadOlho", CIANO, oval(s * x0, y0, w, h, 11), 0.2, rings=2, edge=0.03)
+        on = dome(s * x0, y0, w, h, 0.2)
+        middle = tuple(on(s * x0, y0, -0.3))
+        patch(m, "HeadPupila", ESCURO, oval(s * 0.2, y0 - 0.035, 0.09, 0.115, 9), 0.02, where=on, rings=1, edge=0.006, middle=middle)
+        patch(m, "HeadOlho", CIANO, oval(s * 0.2 - 0.03, y0 + 0.012, 0.032, 0.04, 5), 0.034, where=on, rings=1, edge=0.024, middle=middle)
+    wink(m, PALIDO, x0, y0, w, h, on)
+    brows(m, RUIVO, {1: [(0.45, 0.3), (0.28, 0.42), (0.08, 0.41)], -1: [(0.45, 0.3), (0.27, 0.36), (0.08, 0.33)]}, [(0.44, 0.41), (0.25, 0.29), (0.06, 0.12)], 0.072, 0.13, segments=4)
+    patch(m, "HeadBoca", MOUTH, [(-0.2, -0.4), (0.0, -0.385), (0.2, -0.4), (0.16, -0.5), (0.0, -0.55), (-0.16, -0.5)], 0.05, rings=1, edge=0.01)
+    for s in (-1, 1):
+        patch(m, "HeadDente", WHITE, [(s * 0.004, -0.39), (s * 0.1, -0.395), (s * 0.09, -0.49), (s * 0.012, -0.5)], 0.085, rings=1, edge=0.05)
+
+    # o cabelo achatado pelo elmo: colado na cabeça, com as pontas grudadas na testa e na nuca, cada uma para um lado
+    tips = ((0, 47), (22, 63), (44, 50), (66, 68), (92, 92), (122, 116), (150, 106), (180, 122), (210, 106), (238, 117), (268, 93), (294, 62), (316, 70), (338, 54))
+
+    def hair(bm):
+        rows = [[bm.verts.new(skull(t + skew, low * v, g)) for t, low in tips] for v, g, skew in ((0.45, 0.025, 0), (0.86, 0.025, 5), (1.0, -0.03, 9))]
+        pole = bm.verts.new(skull(0, 0, 0.05))
+        n = len(tips)
+        over = [bm.faces.new((pole, rows[0][k], rows[0][(k + 1) % n])) for k in range(n)]
+        for a, b in zip(rows, rows[1:]):
+            made = [bm.faces.new((a[k], b[k], b[(k + 1) % n], a[(k + 1) % n])) for k in range(n)]
+            over += made if b is rows[1] else []
+        clear(over)
+    add_open(m, "HeadCabelo", RUIVO, hair, middle=(0, HEAD_Y, 0))
+
+
+def volante(q, label, color, r, spot, knobs=6, middle=True):
+    """O volante do cofre: um X de quatro braços com a bolota em cada ponta e uma no meio, na chapa de frente para -z."""
+    x, y, z = spot
+    cross = []
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        for da, far in ((-45, 0.26), (-13, 0.84), (13, 0.84)):
+            cross.append((x + r * far * math.cos(a + math.radians(da)), y + r * far * math.sin(a + math.radians(da))))
+    sticker(q.m, label, color, cross, lambda u, v, g=0.0: q.p(u, v, z - g), 0.055, 0.72)
+    for k in range(5 if middle else 4):
+        a, far, fat = math.radians(45 + 90 * k), 0.0 if k == 4 else r * 0.86, r * (0.4 if k == 4 else 0.3)
+        knob = Quadro(q.m, q.at @ lp.place((x + far * math.cos(a), y + far * math.sin(a), z), (-90, 0, 0)))
+        knob.open(label, color, lambda bm: torno(bm, [(fat, 0.0), (0.0, fat * 0.45 + 0.05)], knobs), (0, -0.2, 0))
+
+
+COURACA = Loft([(2.7, 0.8, 0.66, 0, -0.03), (3.06, 0.9, 0.84, 0, -0.09), (3.48, 0.96, 0.86, 0, -0.08), (3.82, 0.9, 0.68, 0, -0.02), (4.04, 0.62, 0.52)], 2.4)
+
+
+def couraca(m):
+    """O peitoral estufado com o brasão do cofre, o gorjal, o cinto e as ombreiras redondas (vão com o tronco: o braço gira dentro delas). Atrás, ele é aberto e vem
+    amarrado, feito tênis."""
+    band(m, "TorsoCouraca", OURO, COURACA, [r[0] for r in COURACA.rings], grow=0, cols=12)
+    neck = Loft([(3.86, 0.84, 0.66), (3.99, 0.93, 0.74), (4.12, 0.8, 0.65), (4.18, 0.58, 0.5)], 2.3)
+    band(m, "TorsoBeirada", OURO2, neck, [r[0] for r in neck.rings], grow=0, cols=10)
+    belt = Loft([(2.52, 0.78, 0.6), (2.66, 0.93, 0.77, 0, -0.03), (2.82, 0.84, 0.68, 0, -0.04)], 2.5)
+    band(m, "TorsoBeirada", OURO2, belt, [r[0] for r in belt.rings], grow=0, cols=10)
+    front = Quadro(m, lp.place((0, 3.32, -0.955), (2, 0, 0)))
+    front.open("TorsoBrasao", ROXO, lambda bm: torno(bm, [(0.42, 0.0), (0.0, 0.07)], 12, lp.place((0, 0, 0.03), (-90, 0, 0))), (0, 0, 0.5))
+
+    def ring(bm):
+        rows = [[bm.verts.new((r * math.cos(2 * math.pi * k / 12), r * math.sin(2 * math.pi * k / 12), z)) for k in range(12)] for r, z in ((0.39, -0.01), (0.46, -0.1), (0.55, 0.1))]
+        for a, b in zip(rows, rows[1:]):
+            for k in range(12):
+                bm.faces.new((a[k], a[(k + 1) % 12], b[(k + 1) % 12], b[k]))
+    front.open("TorsoBeirada", OURO2, ring, (0, 0, 0.6))
+    volante(front, "TorsoCouraca", OURO, 0.36, (0, 0, -0.02))
+    def stone(at):
+        Quadro(m, at).open("TorsoBrasao", ROXO, lambda bm: torno(bm, [(0.17, -0.03), (0.0, 0.13)], 7), (0, -0.3, 0))
+    stone(lp.place((0, 2.66, -0.77), (-90, 0, 0)))
+    for s in (-1, 1):
+        q = Quadro(m, lp.place((s * 1.04, 3.7, 0), (0, 0, -s * 14)))
+        q.open("TorsoCouraca", OURO, lambda bm: torno(bm, [(0.61, -0.08), (0.57, 0.2), (0.36, 0.44), (0.0, 0.54)], 9), (0, 0, 0))
+        q.open("TorsoBeirada", OURO2, lambda bm: torno(bm, [(0.42, -0.26), (0.69, -0.17), (0.6, -0.02)], 9), (0, 0, 0))
+        stone(q.at @ lp.place((s * 0.56, 0.19, 0), (0, 0, -s * 72)))
+
+    # as costas: o vão roxo, o cadarço e o laço
+    def back_(x, y, g=0.0):
+        return COURACA.face(x, y, g, 1)
+    ribbon(m, "TorsoBrasao", ROXO, back_, [(3.74, -0.1, 0.1), (3.48, -0.18, 0.18), (3.06, -0.18, 0.18), (2.84, -0.1, 0.1)], 0.03)
+    m.sweep("TorsoBeirada", OURO2, [back_(x, y, 0.055) for x, y in ((-0.25, 2.98), (0.25, 3.14), (-0.25, 3.3), (0.25, 3.46), (-0.25, 3.6))], 0.036, segments=3)
+    for s in (-1, 1):
+        puffy(m, "TorsoBeirada", OURO2, lambda x, y, g=0.0: back_(s * y, 3.6 + 0.36 * y + x, g + 0.03), [(0.0, 0.03), (0.2, 0.11), (0.38, 0.02)], 0.1)
+
+
+def saiote(m):
+    """O pano roxo de pregas e, por cima, as chapas redondas de ouro."""
+    n = 12
+    lines = [(2.6, 0.74, 0.56, 0), (2.28, 0.92, 0.75, 0.02), (1.94, 1.03, 0.87, 0.05), (1.96, 0.86, 0.7, 0)]
+
+    def pano(bm):
+        rows = [[bm.verts.new(Loft([(y, w, d), (y + 1, w, d)], 2.2).point(360 * (i + 0.5) / n, y, wave * (1 if i % 2 else -1))) for i in range(n)] for y, w, d, wave in lines]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(n):
+                bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    add_open(m, "HipPano", ROXO3, pano, middle=(0, 2.25, 0))
+    skirt = Loft([(1.9, 1.06, 0.91), (2.3, 0.94, 0.77), (2.66, 0.8, 0.62)], 2.2)
+    for a in (0, 50, -50, 104, -104, 156, -156):
+        puffy(m, "HipChapa", OURO, lambda x, y, g=0.0: skirt.point(a + x, y, g + 0.006), [(2.64, 19), (2.36, 23), (2.12, 21), (2.0, 11)], 0.08, flat=True)
+
+
+def braco_cavaleiro(m, who, s):
+    """A cotoveleira e o cano da manopla; no esquerdo, o escudo preso no antebraço, com o brasão."""
+    fore = "ForeR" if s > 0 else "ForeL"
+    e, f = who.at(s * 0.935, 2.52, 0), who.at(s * 0.965, 2.05, 0)
+    # (de fundo chato, para a beirada cortar o braço numa linha limpa; o alto fechado some dentro da manga, e o cotovelo dobra sem abrir)
+    Quadro(m, lp.place((e.x, e.y, 0.01))).open(fore + "Cano", OURO, lambda bm: torno(bm, [(0.2, -0.21), (0.4, -0.17), (0.46, 0.05), (0.0, 0.28)], 8), (0, 0, 0))
+    Quadro(m, lp.place((f.x, 0, 0))).open(fore + "Cano", OURO, lambda bm: torno(bm, [(0.21, 2.27), (0.29, 2.34), (0.38, 2.64), (0.22, 2.65)], 7), (0, 2.5, 0))
+    if s > 0:
+        return
+    # com o antebraço atravessado na frente do corpo, o alto dele é a frente do braço caído e a cara dele é o lado de fora; um pouco torto na correia, para olhar mais
+    # para a frente e menos para o céu
+    q = Quadro(m, lp.Matrix(((0, 0, 1, -1.6), (-1, 0, 0, 2.62), (0, -1, 0, -0.04), (0, 0, 0, 1))) @ lp.place((0, 0, 0), (-18, -15, 0)))
+    outline = [(-0.66, 0.68), (-0.33, 0.8), (0.0, 0.87), (0.33, 0.8), (0.66, 0.68), (0.75, 0.13), (0.57, -0.46), (0.0, -1.03), (-0.57, -0.46), (-0.75, 0.13)]
+
+    def bent(x, y, f_=0.0):
+        return (x, y, 0.24 * x * x - f_)
+    for label, color, k, deep, high in (("Beira", OURO2, 1.0, -0.12, 0.05), ("Cano", OURO, 0.86, 0.0, 0.12)):
+        edge = [bent(x * k * 0.97, y * k * 0.97, high) for x, y in outline]
+        q.open(fore + label, color, lambda bm: Casa.shape_escudo(bm, [bent(x * k, y * k, deep) for x, y in outline], edge, bent(0, 0, high + 0.05), bent(0, 0, -0.12) if k == 1.0 else None), (0, 0, 0))
+
+    def plate_(x, y, g=0.0):
+        """O ponto (x, y) da chapa de ouro (um leque de triângulos do meio até a beirada), g para fora."""
+        for a, b in zip(edge, edge[1:] + edge[:1]):
+            d = a[0] * b[1] - a[1] * b[0]
+            u, v = (x * b[1] - y * b[0]) / d, (a[0] * y - a[1] * x) / d
+            if u >= -1e-6 and v >= -1e-6:
+                break
+        return q.p(x, y, -0.17 * (1 - u - v) + a[2] * u + b[2] * v - g)
+    patch(m, fore + "Brasao", ROXO, oval(0, 0.08, 0.4, 0.4, 10), 0.05, where=plate_, rings=1, edge=0.02, middle=tuple(q.p(0, 0, 1)))
+    volante(q, fore + "Cano", OURO, 0.33, (0, 0.08, -0.2), knobs=5, middle=False)
+
+
+def martelao(m, who):
+    """O martelão: um batedor de bife gigante de ouro. A cara de pinos é a de baixo, a que bate."""
+    q = NaMao(m, who, GRIP, TURN)
+    q.tube("Cabo", ROXO3, [(0, -0.5, 0), (0, 1.3, 0)], [0.13, 0.13], segments=6)
+    q.add("Mao", OURO2, lp.shape_lathe, profile=[(0.0, -0.78), (0.2, -0.65), (0.2, -0.48), (0.0, -0.36)], segments=6)
+    head = lp.place((0, 1.5, 0), (-90, 0, 0)) @ lp.place((0, 0, 0), (0, 90, 0))  # o barril deitado: a cara de pinos para -z (e a cinta com as quinas em cima das dele)
+    q.add("Martelo", OURO, lp.shape_lathe, (0, 1.5, 0), (-90, 0, 0), profile=[(0.0, -0.66), (0.44, -0.63), (0.5, -0.36), (0.39, -0.22), (0.39, 0.22), (0.5, 0.36), (0.45, 0.65), (0.0, 0.68)], segments=9)
+    q.open("Mao", OURO2, lambda bm: torno(bm, [(0.37, -0.13), (0.46, 0.0), (0.37, 0.13)], 9, head), (0, 1.5, 0))
+    for x, y in ((0, 0), (0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25)):
+        q.open("Mao", OURO2, lambda bm: torno(bm, [(0.14, -0.02), (0.0, 0.13)], 5, lp.place((x, 1.5 + y, -0.655), (-90, 0, 0))), (x, 1.5 + y, 0))
+    punho(m, "HandRMao", OURO2, who, 1, hold=0.145, k=1.16, segments=5)
+
+
+def perna_cavaleiro(m, who, s):
+    """A joelheira, a quina da canela e o sapato de ferro pontudo (o coxote e a canela são do corpo, em ouro)."""
+    shin, name = ("ShinR", "FootR") if s > 0 else ("ShinL", "FootL")
+    k = who.at(s * 0.385, 1.1, 0)
+    Quadro(m, lp.place((k.x, k.y, -0.05), (0, 0, 0), (0.43, 1, 0.47))).open(shin + "Joelheira", OURO2, lambda bm: torno(bm, [(0.5, -0.22), (0.96, -0.17), (1.0, 0.05), (0.7, 0.22), (0.0, 0.28)], 8), (0, 0, 0))
+    greave = who.loft(SHIN, s)
+    puffy(m, shin + "Joelheira", OURO2, lambda x, y, g=0.0: greave.point(x, y, g), [(1.14, 13), (0.8, 13), (0.5, 5)], 0.09)
+    x = who.at(s * 0.39, 0, 0).x
+    Loja.along(m, name + "Sapato", OURO2, x, [(0.34, 0.0, 0.42, 0.2), (0.14, 0.0, 0.6, 0.32), (-0.3, 0.0, 0.44, 0.36), (-0.66, 0.02, 0.29, 0.25), (-1.02, 0.18, 0.25, 0.03)], 7, 2.3)
+
+
+def cavaleiro():
+    m, who = Gente("CasCavaleiro"), Medida("Cavaleiro")
+    cara_cavaleiro(m)
+    elmo(m)
+    couraca(m)
+    saiote(m)
+    martelao(m, who)
+    for s in (-1, 1):
+        braco_cavaleiro(m, who, s)
+        perna_cavaleiro(m, who, s)
+    return who.settle(m)
+
+
+PEOPLE = [ze, neide, tonhao, trovao, cavaleiro]
 
 
 def build():
