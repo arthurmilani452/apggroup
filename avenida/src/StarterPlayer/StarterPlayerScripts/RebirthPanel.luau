@@ -75,7 +75,7 @@ end
 local function hand(parent: Instance, name: string, text: string, color: Color3, max: number, props: { [string]: any }): TextLabel
 	props.Name, props.Text, props.TextColor3, props.Parent = name, text, color, parent
 	props.Font, props.TextScaled, props.BackgroundTransparency = Enum.Font.PermanentMarker, true, 1
-	return UI.create("TextLabel", props, { UI.create("UITextSizeConstraint", { MaxTextSize = max }) })
+	return UI.create("TextLabel", props, { UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(max * math.max(1, UI.currentScale())) }) }) -- (o limite é na tela, não no desenho)
 end
 
 -- o xis de quem vai embora: a bolinha escura na quina, com os dois riscos nascendo um depois do outro. Do tamanho do certo de quem fica

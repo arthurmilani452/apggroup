@@ -2,8 +2,8 @@
 	GuardPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	GUARDAS DA CASA (Config.HomeGuards): um cartão para o cachorro do quintal, que sai da casinha dele, e outro para o segurança do salão, na porta com o
 	toldo e o tapete. Cada um mostra quem mora ali (ou o primeiro, para quem ainda não tem ninguém), com o nome na tábua, a força dele em barrinhas, o vulto
-	do próximo e o botão com o preço. O nome do cachorro se escolhe numa lista pronta. Comprou o cachorro: o painel fecha, para a pessoa ver a caixa chegar no quintal (HomeDogs); e o segurança, com ela dentro do salão: ele está
-	chegando pela porta (StaffDoor).
+	do próximo e o botão com o preço. O nome do cachorro se escolhe numa lista pronta. Comprou o cachorro: o painel fecha, para a pessoa ver a caixa
+	chegar no quintal (HomeDogs); e o segurança, com ela dentro do salão: ele está chegando pela porta (StaffDoor).
 	VISUAIS RAROS: a galeria, no lugar dos cartões. O de sempre e os cinco que se levam com biscoitos de ouro (os dos presentes por tempo de jogo); só
 	mudam o jeito do cachorro. Trocou: se der para filmar (GuardPanel.Stage, do HomeDogs), o painel sai da frente da transformação.
 	Quem confere é o servidor (Buy "Dog" e "Guard", as regras no PurchaseRules; Remotes.HomeGuards "Name" e "Look", as do LookRules).
@@ -271,7 +271,7 @@ local function buildNames(body: Instance, done: () -> ()): (Frame, (number, numb
 			end
 			done()
 		end)
-		UI.create("UITextSizeConstraint", { MaxTextSize = 30, Parent = text })
+		UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(30 * math.max(1, UI.currentScale())), Parent = text }) -- (o limite é na tela, não no desenho)
 		buttons[n] = button
 	end
 	local function paint()
