@@ -177,7 +177,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		local tall = if view.Y > view.X then opts.TallHeight or opts.Height else opts.Height
 		local w = math.min(opts.Width, math.floor(P.MaxWidthFrac * view.X / scale))
 		local h = math.min(tall, math.floor(P.MaxHeightFrac * view.Y / scale))
-		panel.Position, panel.Size = UDim2.new(0.5, 0, 0.5, math.floor(P.Low * scale)), UDim2.fromOffset(w, h)
+		panel.Position, panel.Size = UDim2.new(0.5, 0, 0.5, math.floor((opts.Low or P.Low) * scale)), UDim2.fromOffset(w, h)
 		aspect.AspectRatio = w / h
 		room = fit(w, h)
 		body.Position, body.Size = UDim2.fromOffset(room.X, room.Y), UDim2.fromOffset(room.W, room.H)

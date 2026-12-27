@@ -218,13 +218,19 @@ local function house(shell: PanelKit.PanelShell)
 	Toy.Image(panel, "Tiles", "toy_telhado", {
 		Position = UDim2.fromOffset(-T.Over, T.Y), Size = UDim2.new(1, 2 * T.Over, 0, T.H), ImageRectOffset = Vector2.new(20, 206 - T.Cut), ImageRectSize = Vector2.new(980, T.Cut), ScaleType = Enum.ScaleType.Stretch, ZIndex = 4,
 	})
-	Toy.Image(panel, "Chimney", "toy_telhado", {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(H.X, 0, 0, 7), Size = UDim2.fromOffset(H.W, H.H), ImageRectOffset = Vector2.new(H.Rect[1], H.Rect[2]), ImageRectSize = Vector2.new(H.Rect[3], H.Rect[4]), ScaleType = Enum.ScaleType.Stretch, ZIndex = 0,
+	local stack = Toy.Image(panel, "Chimney", "toy_telhado", {
+		AnchorPoint = Vector2.new(0.5, 0), ImageRectOffset = Vector2.new(H.Rect[1], H.Rect[2]), ImageRectSize = Vector2.new(H.Rect[3], H.Rect[4]), ScaleType = Enum.ScaleType.Stretch, ZIndex = 0,
 	})
 	local left = Toy.Image(panel, "LawnLeft", "toy_grama", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -W.Over, 1, W.Drop), Size = UDim2.new(0.5, W.Over, 0, W.H), ScaleType = Enum.ScaleType.Stretch, ZIndex = 3 })
 	local right = Toy.Image(panel, "LawnRight", "toy_grama", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, W.Over, 1, W.Drop), Size = UDim2.new(0.5, W.Over, 0, W.H), ScaleType = Enum.ScaleType.Stretch, ZIndex = 3 })
-	return function(wide: number) -- a largura da janela
-		local half = math.min(510, math.floor((wide / 2 + W.Over) * 130 / W.H))
+	return function(size: UDim2) -- o tamanho da janela
+		-- da chaminé aparecem sempre o chapéu e um palmo de tijolo (Show); o que muda, com a folga até a beira da tela, é o tamanho dela
+		local scale, kit = UI.currentScale(), Config.UI.Kit
+		local top = -kit.Band.Rise - kit.Edge / scale -- a beirada da faixa (o contorno não encolhe junto com a janela)
+		local free = (UI.viewport().Y / scale - size.Y.Offset) / 2 + B.Low + top - H.Clear / scale
+		local k = math.clamp(free / H.Show, H.Min, H.Max)
+		stack.Position, stack.Size = UDim2.new(H.X, 0, 0, top - H.Show * k), UDim2.fromOffset(H.Rect[3] * k, H.Rect[4] * k)
+		local half = math.min(510, math.floor((size.X.Offset / 2 + W.Over) * 130 / W.H))
 		left.ImageRectOffset, left.ImageRectSize = Vector2.new(0, 0), Vector2.new(half, 130)
 		right.ImageRectOffset, right.ImageRectSize = Vector2.new(1020 - half, 0), Vector2.new(half, 130)
 	end
@@ -269,6 +275,7 @@ function BasePanel.Open(snapshot: any)
 		Width = B.W,
 		Height = B.H,
 		TallHeight = B.TallH,
+		Low = B.Low,
 		Title = Locale.T("BASE_TITLE"),
 		Theme = "casa",
 		OnClose = function()
@@ -302,7 +309,7 @@ function BasePanel.Open(snapshot: any)
 		local cols = if narrow then 2 else #rows
 		local w = if narrow then math.min(B.CardW, (wide - B.Gap) // 2) else (wide - (cols - 1) * B.Gap) // cols
 		list.Size = UDim2.new(1, 12, 0, high - B.Top - B.Foot + 12)
-		built(shell.Panel.Size.X.Offset)
+		built(shell.Panel.Size)
 		for i, card in rows do
 			local col, line = (i - 1) % cols, (i - 1) // cols
 			local alone = narrow and i == #rows
