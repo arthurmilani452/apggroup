@@ -2,8 +2,9 @@
 	PanelKit (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Peças em comum dos painéis grandes (Base e Ferro-Velho), para os dois terem a mesma cara:
 	  • PanelKit.Init(playerGui, toast)  - cria o ScreenGui dos painéis e guarda a função de aviso do ClientMain
-	  • PanelKit.Shell(opts)             - a tela escurece (toque fecha) + a janela "Calçadão" (Toy.Build): faixa com o título, o desenho que sai dela e o X + Esc; só
-	                                       uma janela por vez. A cor e o desenho vêm do Config.UI.Kit.Windows pelo Name (ou de Color e Icon). Fecha descendo em
+	  • PanelKit.Shell(opts)             - a tela escurece (toque fecha) + a janela "Calçadão" (Toy.Build): faixa com o título, o desenho que sai
+	                                       dela e o X + Esc; só uma janela por vez. A cor e o desenho vêm do Config.UI.Kit.Windows pelo Name (ou de
+	                                       Color e Icon). Fecha descendo em
 	                                       Config.UI.Motion.CloseTime (sem receber toque; abrir outra termina na hora). No controle, começa no botão
 	                                       "Primary" e volta para quem abriu
 	  • PanelKit.Plate(...)              - o quadro colorido com os raios de gibi; PanelKit.Sticker(...): o desenho solto por cima dele

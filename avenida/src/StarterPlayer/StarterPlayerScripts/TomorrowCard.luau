@@ -1,6 +1,7 @@
 --[[
 	TomorrowCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os desenhos do AMANHÃ (Config.UI.Tomorrow). O cartão é o céu da noite, com as
-	casas da avenida no pé; a lua de touca da mala do amanhã fica com a cabeça para fora, e cada prêmio mora numa janelinha redonda acesa. Só desenha: quando cada um aparece é do Tomorrow.
+	casas da avenida no pé; a lua de touca da mala do amanhã fica com a cabeça para fora, e cada prêmio mora numa janelinha redonda acesa. Só desenha:
+	quando cada um aparece é do Tomorrow.
 	  TomorrowCard.Note(linhas, opt) -> cartão        o bilhete do amanhã: as linhas do TomorrowRules.Lines, no máximo três
 	  TomorrowCard.Case(mala, opt) -> cartão          ganhou a mala do amanhã: ela, o vulto e o nome do que tem dentro, e quando abre
 	  TomorrowCard.Hello(dias, linha?, opt) -> cartão "VOCÊ VOLTOU!", o dia da pessoa na folhinha e, embaixo, o que espera por ela: linha(parent, y, altura)

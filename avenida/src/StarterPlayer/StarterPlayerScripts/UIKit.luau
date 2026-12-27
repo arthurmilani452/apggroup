@@ -665,7 +665,6 @@ function UIKit.confirm(parent: Instance, title: string, body: string, yesText: s
 		shade:Destroy()
 	end
 	UIKit.button({
-		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.fromOffset(room.X, room.Y + room.H - A.Button),
 		Size = UDim2.fromOffset((room.W - A.Gap) / 2, A.Button),
 		BackgroundColor3 = C.Gray,

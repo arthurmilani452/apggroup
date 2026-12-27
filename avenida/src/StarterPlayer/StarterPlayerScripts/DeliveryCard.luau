@@ -1,7 +1,8 @@
 --[[
 	DeliveryCard (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A entrega é uma cédula: a nota verde de moldura fina com o ENTREGUE! carimbado no estouro de gibi, o item levado e o dinheiro contando. Embaixo dela, uma
-	bandeja escura com os prêmios, cada um na cor dele, pulando um a um; no fim da conta as moedas voam para o dinheiro da pessoa. Some sozinho em Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
+	bandeja escura com os prêmios, cada um na cor dele, pulando um a um; no fim da conta as moedas voam para o dinheiro da pessoa. Some sozinho em
+	Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
 	  DeliveryCard.Show(coluna, ordem, dados, escreverDinheiro) - dados = o "Delivered" do servidor { amount, drops, item?, rarity?, trophy? }
 	                                                              trophy = o item que foi para a estante (Game/Trophies): a tábua embaixo do cartão
 	                                                              revenge = a vingança paga (Game/Revenge): a tábua com o extra e o próximo carimbo

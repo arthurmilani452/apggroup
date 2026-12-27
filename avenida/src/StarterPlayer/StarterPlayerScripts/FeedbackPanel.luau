@@ -1,8 +1,8 @@
 --[[
 	FeedbackPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Painel "Opinião" (abre pelo botão do HUD), no molde dos outros painéis (PanelKit.Shell): o ladrãozinho pergunta e muda de cara
-	com a nota, 5 estrelas grandes na prateleira, um bilhete pautado (até Config.Feedback.MaxChars letras) e ENVIAR. Manda ao servidor pelo remoto SendFeedback; o servidor
-	confere tudo de novo. Mostra "Valeu pela opinião!" ou o motivo do erro num aviso.
+	com a nota, 5 estrelas grandes na prateleira, um bilhete pautado (até Config.Feedback.MaxChars letras) e ENVIAR. Manda ao servidor
+	pelo remoto SendFeedback; o servidor confere tudo de novo. Mostra "Valeu pela opinião!" ou o motivo do erro num aviso.
 	  • FeedbackPanel.Open(estrelas?)   estrelas = já marcadas (a nota rápida, no "O QUE FALTA?")
 ]]
 
