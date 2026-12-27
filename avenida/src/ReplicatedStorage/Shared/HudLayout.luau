@@ -19,6 +19,7 @@
 	                            deitado. Ali ele pisa nos dois botões ou no dinheiro? Chega mais perto do boneco. Nem assim (o celular estreito)? Fica no
 	                            lugar da LOJA, que sai enquanto ele está na tela (o Hud cuida disso)
 	  HudLayout.Hit(a, b)    -> um lugar pisa no outro?
+	  HudLayout.Stacked(tela) -> os botões tomam a lateral inteira? Não mais: do lado esquerdo está livre tudo o que fica em cima do Menu (Row)
 	  HudLayout.Attack(tela) -> o quadrado do botão de atacar (só no toque), em cima do pulo do Roblox
 	  HudLayout.Race(tela)   -> o cartão da corrida (o último minuto): no toque, na ponta direita da faixa da barra do Roblox (o lugar do relógio do
 	                            canto, que sai); no computador, embaixo à direita, em cima dos botões da fuga (o alto é da lista de jogadores)
@@ -130,6 +131,11 @@ end
 
 function HudLayout.Hit(a: Rect, b: Rect): boolean
 	return a.X < b.X + b.W and b.X < a.X + a.W and a.Y < b.Y + b.H and b.Y < a.Y + a.H
+end
+
+-- quem pergunta é o que mora do lado esquerdo e quer saber se desvia para o lado ou para cima deles (o quadro dos jogos da esteira)
+function HudLayout.Stacked(_: Screen): boolean
+	return false
 end
 
 function HudLayout.Attack(s: Screen): Rect

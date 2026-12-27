@@ -103,6 +103,7 @@ return function(t)
 	local phone = HudLayout.Of({ W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 58, Dock = 0, DockW = 0 })
 	t.check(phone.Stats.X <= 12 and phone.Stats.Y > 381 * 0.6 and phone.Stats.Y + phone.Stats.H <= 381 - 93, "no celular o dinheiro fica no canto de baixo à esquerda, em cima do direcional")
 	t.check(phone.Row.X <= 12 and phone.Row.X + phone.Row.W < 750 * 0.16 and phone.Row.Y > 58 + 100, "os botões na altura do dedo, e o canto de cima vazio")
+	t.check(HudLayout.Stacked(phone) == false and HudLayout.Stacked(pc) == false, "os botões não tomam mais a lateral: quem pergunta (o quadro dos jogos da esteira) sabe")
 	-- o menor celular deitado (320 px de altura): a velocidade e o dinheiro ficam onde estavam, e os botões ainda cabem embaixo da barra do Roblox
 	local low = HudLayout.Of({ W = 568, H = 320, Touch = true, Scale = 0.55, Inset = 58, Dock = 0, DockW = 0 })
 	t.check(low.Stats.H == L.Touch.StatsH * 0.55 and low.Stats.Y + low.Stats.H == 320 - L.Stick.Small, "a velocidade e o dinheiro continuam no lugar deles")
