@@ -153,7 +153,7 @@ def _arco(pc, qc, r, a0, a1, n=7):
 GESTOS = {
     "aberta": ([(0.0, 0.06), (-0.02, 0.36), (0.03, 0.64)], (-17, -5, 7, 20), [(0.02, -0.12, 0.16), (0.07, 0.02, 0.44), (0.10, 0.20, 0.62)]),
     "barra": ([(0.0, 0.04), (0.08, 0.20)] + _arco(0.43, 0.02, 0.290, 118, -42), (0, 0, 0, 0),
-              [(0.08, 0.02, 0.20), (0.16, 0.18, 0.38), (0.30, 0.31, 0.53), (0.44, 0.35, 0.66)]),
+              [(0.10, -0.12, 0.16), (0.22, -0.26, 0.27), (0.45, -0.30, 0.28), (0.64, -0.23, 0.27)]),
     "joia": ([(0.0, 0.06), (0.03, 0.34), (0.15, 0.55), (0.30, 0.66)], (-7, -2, 3, 9), [(0.08, -0.10, 0.18), (0.22, 0.04, 0.46), (0.40, 0.20, 0.52)]),
     "borda": ([(0.02, 0.06), (0.00, 0.30), (0.07, 0.46), (0.26, 0.54), (0.50, 0.54)], (-5, -1, 3, 7), [(0.10, -0.10, 0.18), (0.13, 0.04, 0.44), (0.16, 0.18, 0.56)]),
     "concha": ([(0.0, 0.06), (0.02, 0.34), (0.12, 0.54), (0.26, 0.64)], (-4, -1, 2, 5), [(0.06, -0.12, 0.18), (0.16, 0.02, 0.44), (0.30, 0.16, 0.52)]),
@@ -247,7 +247,7 @@ def feixe(de, para, r0, r1, cor, forca=1.0, some=1.6):
     return o
 
 
-def clareira(centro, raio, forca=10.0):
+def clareira(centro, raio, forca=6.5):
     """O clarão de ouro lá de dentro do cofre: um disco de luz de verdade (ilumina o saguão), branco no meio e laranja na beira."""
     n, m = 96, 24
     vs = [mapa.P(centro[0] + raio * j / m * math.cos(2 * math.pi * k / n), centro[1] + raio * j / m * math.sin(2 * math.pi * k / n), centro[2])
@@ -348,7 +348,7 @@ def flagra(tam=TAM):
     mapa.abre()
     for n in ("SalaoJoalheria", "BalcaoJoalheria", "PisoJoalheria"):
         mapa.modelo(n)
-    mapa._ceu(0.06)
+    mapa._ceu(0.13)
     # o diamante no colo, com a ponta para baixo, e a cabeça dele logo em cima
     k = 0.36
     ponta = q.lugar(0.405, -0.070, 3.0)
@@ -425,6 +425,7 @@ def fuga(tam=TAM):
     pose = novas.maos(pose, tuple(pos), yaw, tomba, None, q.lugar(0.700, 0.330, 3.75), cot_e=(-0.8, -0.7, 0.2))
     a = bloco.ladrao(pose, olha=(0.0, 0.0), boca="grito", **ARREGALA)
     troca_mao(a, "Right", "aberta", 1.12)
+    troca_mao(a, "Left", "punho", 1.10)
     a.poe(tuple(pos), yaw, tomba=tomba)
     novas.saco(a, q, 1.08, (-0.80, 0.42, 0.12), lado="Left", vira=4, corda=False)
     voa = bloco.notas([(q.lugar(0.610, 0.150, 2.9), (15, 60, 28), 0.9, 0.35, 1.0, 1), (q.lugar(0.940, 0.330, 4.4), (-20, 110, 36), 0.9, 0.35, 1.0, 3),
@@ -574,7 +575,7 @@ def amigo(tam=TAM):
     todos = [*a.objs, *pendura.objs]
     novas.luz_do_boneco(q, a, 0, 0, 0, fundo=0)
     mapa.painel(tuple(p - q.r * 1.5 - CIMA * 0.2 - q.f * 5.5), tuple(p), 620, (255, 214, 160), 2.6, so=a.objs)
-    mapa.painel(tuple(p - q.r * 1.5 + CIMA * 1.2 - q.f * 5.5), tuple(p - CIMA * 0.6), 260, (255, 214, 160), 2.6, so=pendura.objs)
+    mapa.painel(tuple(p - q.r * 1.5 + CIMA * 1.2 - q.f * 5.5), tuple(p - CIMA * 0.6), 170, (255, 214, 160), 2.6, so=pendura.objs)
     mapa.painel(tuple(p - q.r * 5.4 + CIMA * 4.0 + q.f * 4.4), tuple(p), 5200, LUAR, 2.0, so=todos)
     mapa.painel(tuple(p + q.r * 5.4 + CIMA * 4.0 + q.f * 4.4), tuple(p), 4200, LUAR, 2.0, so=todos)
     mapa.painel(tuple(q.lugar(1.05, 1.15, 2.2)), tuple(q.lugar(0.76, 0.22, 3.6)), 66, (255, 206, 130), 1.6, menos=todos)
@@ -649,7 +650,7 @@ def cofre(tam=TAM):
     mapa.painel(tuple(pos + Vector((-3, 5, -8))), tuple(pos + CIMA * 3), 60, (120, 140, 255), 2.0, so=a.objs)
     novas.doura(0.45)
     q.aponta(1.0, tuple(a.ponto("Head")))
-    return dict(vinheta=0.30, sat=1.18, contraste=1.26, brilho=1.0)
+    return dict(vinheta=0.30, sat=1.18, contraste=1.26, brilho=0.45)
 
 
 def saco_vazio(a, lado="Right", k=1.4):
@@ -762,7 +763,7 @@ CENAS = {"flagra": ("1_flagra", flagra), "fuga": ("2_fuga", fuga), "nada_tudo": 
 ESTUDOS = os.path.join(mapa.TMP, "anuncio")
 
 
-def fotografa(qual, amostras=96, estudo=False):
+def fotografa(qual, amostras=72, estudo=False):
     nome, cena = CENAS[qual]
     tam, pasta = ((640, 360), ESTUDOS) if estudo else (TAM, PRONTAS)
     amostras = 20 if estudo else amostras
