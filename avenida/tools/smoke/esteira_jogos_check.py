@@ -144,7 +144,7 @@ local ok, err = pcall(function()
 	TELA.BodyAnim = { Play = function(who, name) table.insert(clips, { who = who, name = name, at = now }) return function() end end }
 	TELA.Hud = { Screen = function(dock)
 		local w, h, S = camera.ViewportSize.X, camera.ViewportSize.Y, Config.UI.Scale
-		return { W = w, H = h, Touch = TELA.Phone == true, Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Menu = 3, Small = 2, Dock = dock.Y, DockW = dock.X }
+		return { W = w, H = h, Touch = TELA.Phone == true, Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Dock = dock.Y, DockW = dock.X }
 	end, Dock = function() end }
 	local overGui = {}
 	playerGui:SetAttribute("Fake", true)

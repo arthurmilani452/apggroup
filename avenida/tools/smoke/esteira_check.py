@@ -103,7 +103,7 @@ local ok, err = pcall(function()
 	_G.Tela.UserInputService.JumpRequest = leap
 	local docked = nil
 	_G.Tela.Hud = {
-		Screen = function(dock) return { W = 1280, H = 720, Touch = false, Scale = UIKit.currentScale(), Inset = 58, Menu = 3, Small = 3, Dock = dock.Y, DockW = dock.X } end,
+		Screen = function(dock) return { W = 1280, H = 720, Touch = false, Scale = UIKit.currentScale(), Inset = 58, Dock = dock.Y, DockW = dock.X } end,
 		Dock = function(_, size) docked = size end,
 	}
 

@@ -857,7 +857,7 @@ task.spawn(function() ok, err = pcall(function()
 	Hud.Mount(hudGui)
 	Hud.Update(rich)
 	r.hud = 0
-	for _, c in hudGui.Left:GetChildren() do if c:IsA("TextButton") and c:FindFirstChild("Icon") and c.Icon:IsA("ImageLabel") then r.hud += 1 end end
+	for _, c in hudGui.Left:GetChildren() do if c:IsA("TextButton") and c:FindFirstChild("Icon") then r.hud += 1 end end
 	-- o canto de cima à direita: a loja grande da zona e a lojinha; no tutorial só a grande. O tempo, só quando alguma não está cheia
 	player:SetAttribute("Tutorial", 6)
 	task.wait(0.35)
@@ -893,21 +893,15 @@ task.spawn(function() ok, err = pcall(function()
 	r.chip.full = stock.Big.Visible and not stock.Timer.Visible
 	shops.Posto:SetAttribute("Stock", was[1]) little.Brinquedos:SetAttribute("Stock", was[2])
 	local opened = {}
-	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnStore", "OnDance", "OnGifts" } do Hud[name] = function() table.insert(opened, name) end end
-	for _, name in { "Base", "Phone", "Settings", "Store", "Dance", "Gifts" } do press[hudGui.Left[name]]() end
+	for _, name in { "OnMenu", "OnStore" } do Hud[name] = function() table.insert(opened, name) end end
+	for _, name in { "Menu", "Store" } do press[hudGui.Left[name]]() end
 	r.hudPress = table.concat(opened, " ")
-	-- as fichas: escondidas, menos um instante quando uma muda e perto de uma porta que pede uma
-	local function tokens() local t = {} for _, n in { "Comum", "Raro", "Epico", "Parts" } do table.insert(t, if hudGui.Right[n].Visible then hudGui.Right[n].Count.Text else "-") end return table.concat(t, " ") end
+	-- a ficha das peças: escondida, menos um instante quando elas mudam (os decodificadores moram na bolsinha do cinto)
+	local function tokens() return if hudGui.Right.Parts.Visible then hudGui.Right.Parts.Count.Text else "-" end
 	r.tokens = { tokens() }
 	Hud.Update(snapshot({ Wallet = 84200, Parts = 17, Decoders = { Comum = 3, Raro = 1 } }))
 	table.insert(r.tokens, tokens())
-	local prompt = Instance.new("ProximityPrompt")
-	prompt:SetAttribute("ActionKey", "PROMPT_DECODER")
-	_G.Tela.ProximityPromptService.PromptShown:Fire(prompt)
 	Hud.Update(rich)
-	table.insert(r.tokens, tokens())
-	_G.Tela.ProximityPromptService.PromptHidden:Fire(prompt)
-	prompt:Destroy()
 	-- o fôlego: só quando gasta; cheio de novo, some
 	r.breath = { hudGui.Stamina.Visible }
 	body:SetAttribute("Stamina", 40)
@@ -1665,8 +1659,8 @@ def check(result):
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
-    row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnStore OnDance OnGifts" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
-    row(get("tokens") == ["- - - -", "- - - 17", "3 1 - 14"], f"as fichas ficam escondidas: só a que mudou aparece um instante, e perto de uma porta que pede uma aparecem as que ele tem ({get('tokens')})")
+    row(get("hud") == 2 and get("hudPress") == "OnMenu OnStore" and get("stockHidden") is True, f"só dois botões na tela, MENU e LOJA, com desenho, e abrem o que dizem ({get('hud')}, {get('hudPress')})")
+    row(get("tokens") == ["-", "17"], f"a ficha das peças fica escondida e só aparece um instante quando elas mudam ({get('tokens')})")
     row(get("breath") == [False, True, False], f"o fôlego só aparece quando gasta, e some cheio ({get('breath')})")
     arms = get("arms") or {}
     row(arms.get("robloxBar") is True and arms.get("alone") is True and arms.get("shown") is True and arms.get("row") == "Soco Chinelo TacoMadeira PeDeCabra Estilingue TacoAluminio Pistola",
@@ -1690,8 +1684,8 @@ def check(result):
     row(len(seen) >= 18 and not clash, f"nada em cima de nada em {len(seen)} fotos, com as armas, a fuga, o direcional e o pulo do Roblox ({clash[:8]})")
     low = {n: q["Stats"][0] <= 14 and q["Stats"][1] >= q["h"] * 0.6 for n, q in seen.items() if "Stats" in q}
     row(len(low) >= 18 and all(low.values()), f"o dinheiro e a velocidade ficam no canto de baixo à esquerda em toda tela ({[n for n, ok in low.items() if not ok]})")
-    tall = {n: q["Left"][3] - q["Left"][1] > q["Left"][2] - q["Left"][0] and q["Left"][0] <= 14 for n, q in seen.items() if "Left" in q and q["w"] > q["h"]}
-    row(len(tall) >= 12 and all(tall.values()), f"com a tela deitada os botões ficam um embaixo do outro, na lateral ({[n for n, ok in tall.items() if not ok]})")
+    wide = {n: q["Left"][3] - q["Left"][1] < q["Left"][2] - q["Left"][0] and q["Left"][0] <= 14 for n, q in seen.items() if "Left" in q}
+    row(len(wide) >= 12 and all(wide.values()), f"os dois botões ficam um do lado do outro, na lateral ({[n for n, ok in wide.items() if not ok]})")
     row(get("escapeRows") == 3 and get("escapeName") == "CASCA DE BANANA" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
     row(get("barCalls") == "Smoke Skate Smoke", f"toque, tecla e controle pedem ao servidor; o que ele não tem não pede ({get('barCalls')})")

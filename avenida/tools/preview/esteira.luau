@@ -103,7 +103,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	local w, h, touch = ask.screen[1], ask.screen[2], ask.screen[3]
 	local S, BAR = Config.UI.Scale, Config.FX.Treadmill.Bar
 	local pile = HudLayout.Of({
-		W = w, H = h, Touch = touch, Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Menu = 3, Small = 2, Dock = BAR.H, DockW = BAR.W,
+		W = w, H = h, Touch = touch, Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Dock = BAR.H, DockW = BAR.W,
 	}).Breath
 	row.view, row.runX = Play.View(ask.kind, ask.far or 12.5, ask.look or 1, w / h, (pile.Y + pile.H) / h), game.RunX
 	local spot = Play.Spot(ask.kind, w / h).Board
