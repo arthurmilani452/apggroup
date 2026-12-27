@@ -225,7 +225,14 @@ return function(t)
 		w.press(w.tile(name))
 		w.run(0.5)
 		t.check(w.Menu.IsOpen() and #w.opened == 0 and #w.toasts == before + 1 and last(w) == Strings.pt.MENU_LOCKED, name .. ": trancado")
+		t.check(w.tile(name).Lock.Visible and w.tile(name).Lock.Image ~= "", name .. ": com o cadeado")
 	end
+	t.check(not w.tile("Base").Lock.Visible and not w.tile("Heists").Lock.Visible, "os que a lição usa, sem cadeado")
+	w.send(snap())
+	for _, name in { "Gifts", "Missions", "Album", "Gang", "Friends", "Card" } do
+		t.check(not w.tile(name).Lock.Visible, name .. ": acabou a lição, destrancou")
+	end
+	w.send(snap({ Tutorial = 2 }))
 	w.press(w.tile("Base"))
 	w.run(0.5)
 	t.check(w.opened[1] == "Base" and not w.Menu.IsOpen(), "a BASE abre: é ela que a lição pede")
@@ -280,6 +287,34 @@ return function(t)
 	w.send(snap({ Blueprints = { Pistola = true } }))
 	t.check(w.find("Plan", w.window().Body.Bag) ~= nil and count("Plan") == "x1", "achou a planta de uma arma: o bolso dela")
 	clean(w, "a mochila")
+
+	---------------------------------------------------------------- o bilhete do próximo prêmio: pronto, o papel inteiro se toca, fecha o MENU e leva até lá
+	w = new({ state = snap({ Missions = { Left = 900, Kit = "wait", List = { { Kind = "Heists", Goal = 3, Have = 3, Paid = false, Money = 500 } } } }) })
+	t.check(w.Next.Now() == nil, "com o MENU fechado ele não anda")
+	w.open()
+	local ticket = w.window().Body.Next.Ticket
+	t.check(w.Next.Now() ~= nil and w.Next.Now().Ready == true and ticket.Take.Visible and ticket.Tap.Visible, "a missão pronta")
+	t.check(ticket.Tap.Size.X.Scale == 1 and ticket.Tap.Size.Y.Scale == 1, "o dedo acerta em qualquer lugar do papel")
+	t.eq(ticket.Text.Text, "PRONTO! MISSÃO +$500")
+	w.press(ticket.Tap)
+	w.run(0.6)
+	t.check(w.opened[1] == "Phone Missions" and not w.Menu.IsOpen(), "leva até as missões")
+	w.send(snap())
+	w.open()
+	ticket = w.window().Body.Next.Ticket
+	w.run(2)
+	t.check(not ticket.Take.Visible and not ticket.Tap.Visible and ticket.Bar.Visible, "o que ainda falta: a barra, sem botão")
+	clean(w, "o bilhete")
+
+	---------------------------------------------------------------- no controle: abriu, a escolha já está na BASE
+	w = new()
+	w.services.UserInputService.PreferredInput = roblox.Enum.PreferredInput.Gamepad
+	w.open()
+	t.check(w.services.GuiService.SelectedObject == w.tile("Base"), "a BASE vem escolhida")
+	w.Menu.Close()
+	w.run(1)
+	t.eq(w.services.GuiService.SelectedObject, nil, "fechou: solta")
+	clean(w, "no controle")
 
 	---------------------------------------------------------------- a bolsinha do cinto: sempre à vista, com o que ela tem; sem nenhum, some
 	w = new()

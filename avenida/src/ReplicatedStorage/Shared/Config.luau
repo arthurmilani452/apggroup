@@ -1568,6 +1568,7 @@ Config.UI = {
 		Cols = 6, NarrowCols = 3, Gap = 14, RowGap = 24, Radius = 18,
 		First = 0.54, -- quanto da altura dos ladrilhos é da primeira fila (a de baixo é mais calma)
 		Art = 0.94, Out = 14, Name = 30, NameLow = 27, Badge = 38, Tag = 30, TagW = 72, -- o desenho (em partes da largura) e até quanto ele passa do alto; as letras; a bolinha; a plaquinha
+		Lock = 0.46, -- o cadeado do que espera o fim da lição, em partes do desenho
 		-- embaixo: a mochila (Deep = o fundo dos bolsos; Zip = o zíper; Big = o bolso de um decodificador, perto dos outros; Count = o número) e o bilhete do próximo prêmio
 		BagH = 138, Deep = "#4A2614", Zip = 16, Big = 1.3, Count = 31, TicketW = 392, TicketH = 130,
 		Look = 0.25, Fight = 3, -- (s) de quanto em quanto tempo ela confere se ainda pode ficar aberta; e por quanto tempo uma pancada levada vale como briga

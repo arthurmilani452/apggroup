@@ -28,6 +28,7 @@ local Hud = require(script.Parent:WaitForChild("Hud"))
 local NextPrize = require(script.Parent:WaitForChild("NextPrize"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local filmed, Cutscenes = pcall(function() -- se as cenas não carregarem, o MENU abre assim mesmo: ele é a porta de tudo
@@ -44,7 +45,7 @@ local TONES = Config.UI.Kit.Tones :: { [string]: { string } } -- Comum, Raro e E
 local OLD = { Base = "OnBase", Heists = "OnPhone", Gifts = "OnGifts", Dance = "OnDance", Settings = "OnSettings" } -- o nome de antes, no Hud
 local player = Players.LocalPlayer
 
-type Tile = { Button: TextButton, Icon: GuiObject, Mark: (string) -> (), Pill: Frame, Tag: TextLabel }
+type Tile = { Button: TextButton, Icon: GuiObject, Mark: (string) -> (), Pill: Frame, Tag: TextLabel, Lock: ImageLabel, Shut: boolean }
 type Pocket = { Host: Frame, Icon: GuiObject, Count: TextLabel }
 
 local snapshot: any = nil
@@ -95,6 +96,11 @@ local function press(name: string)
 	end
 end
 
+local function toneOf(name: string): string | Color3
+	local look = M.Looks[name]
+	return look.Tone or Color3.fromHex(look.Color)
+end
+
 local function paint()
 	local waiting = Hud.Waiting()
 	local locked = MenuRules.Locked(snapshot)
@@ -103,10 +109,14 @@ local function paint()
 	for name, one in tiles do
 		one.Mark(MenuRules.Mark(waiting[name] or 0))
 		local shut = locked[name] == true
-		if one.Icon:IsA("ImageLabel") then
-			one.Icon.ImageColor3 = if shut then Color3.fromRGB(70, 78, 120) else C.White
+		if one.Shut ~= shut then -- trancado: a cor da noite, o desenho no escuro e o cadeado
+			one.Shut, one.Lock.Visible = shut, shut
+			Skin.Tone(one.Button, if shut then "Noite" else toneOf(name))
+			one.Button:SetAttribute("State", if shut then "gray" else nil)
+			if one.Icon:IsA("ImageLabel") then
+				one.Icon.ImageColor3 = if shut then Color3.fromRGB(70, 78, 120) else C.White
+			end
 		end
-		one.Button:SetAttribute("State", if shut then "gray" else nil)
 		local text = tags[name] or ""
 		if name == "Gifts" and gifts and gifts.Ready <= 0 then
 			text = gifts.Text -- quanto falta para o próximo
@@ -140,7 +150,7 @@ local function tile(host: Frame, name: string, order: number, x: number, y: numb
 	local look = M.Looks[name]
 	local button = Toy.Card(host, {
 		Name = name, AnchorPoint = MIDDLE, Position = UDim2.fromOffset(x + w / 2, y + h / 2), Size = UDim2.fromOffset(w, h), Radius = M.Radius, ZIndex = 2,
-	}, if look.Tone then look.Tone else Color3.fromHex(look.Color), function()
+	}, toneOf(name), function()
 		press(name)
 	end)
 	local letters = if high then M.Name else M.NameLow
@@ -159,7 +169,11 @@ local function tile(host: Frame, name: string, order: number, x: number, y: numb
 		Name = "Tag", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(wide / 2 + 2, 14), Size = UDim2.fromOffset(wide, M.Tag), Rotation = -6, BackgroundColor3 = if name == "Gifts" then C.Ink else C.Buy, Skin = false, Visible = false, ZIndex = 5, Parent = button,
 	}, { UI.corner(M.Tag), UI.border(C.Ink, 3) })
 	local tag = UI.label({ Name = "Text", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -4, 0, 24), Font = UI.TitleFont, Text = "", StrokeThickness = 2.5, ZIndex = 6, Parent = pill })
-	tiles[name] = { Button = button, Icon = icon, Mark = show, Pill = pill, Tag = tag }
+	local lock = Toy.Image(button, "Lock", "mi_cadeado", {
+		AnchorPoint = MIDDLE, Position = icon.Position + UDim2.fromOffset(art * 0.3, art * 0.22), Size = UDim2.fromOffset(art * M.Lock, art * M.Lock), Rotation = 6, ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 3,
+	})
+	lock.Image = MenuRules.Picture({ "mi_cadeado", "kit_i_cadeado" })
+	tiles[name] = { Button = button, Icon = icon, Mark = show, Pill = pill, Tag = tag, Lock = lock, Shut = false }
 	return button
 end
 
