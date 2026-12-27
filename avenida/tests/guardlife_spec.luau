@@ -107,7 +107,7 @@ return function(t)
 		env.require = function(name: string): any
 			if made[name] == nil then
 				local path = SCREEN .. name .. ".luau"
-				made[name] = if name == "BodyAnim" or name == "GuardLife" then luau.load(luau.compile(t.readFile(path)), { debugName = name, environment = env })() else t.require(SHARED .. name)
+				made[name] = if name == "BodyAnim" or name == "GuardLife" or name == "ClipCook" then luau.load(luau.compile(t.readFile(path)), { debugName = name, environment = env })() else t.require(SHARED .. name)
 			end
 			return made[name]
 		end

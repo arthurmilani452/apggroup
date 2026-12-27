@@ -287,6 +287,7 @@ return function(readFile: (string) -> string, load: (string) -> any, loadServer:
 			end,
 			currentScale = function() return 1 end,
 		},
+		ClipCook = { Next = function() return nil end, Add = function(ask) ask() end }, -- os clipes já prontos
 		BodyAnim = { Play = function(model, clip, extra)
 			local row = { who = model:GetAttribute("Person"), clip = clip, extra = extra, on = true }
 			note(w.clips, row)

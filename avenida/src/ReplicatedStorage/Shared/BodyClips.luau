@@ -15,6 +15,7 @@
 	  • BodyClips.Add(clips)                                   - junta os clipes de outro módulo (as armas, Shared/WeaponMoves)
 	  • BodyClips.Cursor(clip, elapsed, seconds, speed, looped) - o segundo dentro do clipe, o peso (0 a 1) e se já acabou
 	  • BodyClips.Sample(clip, t, out?)                        - { [junta] = { rx, ry, rz, px, py, pz } } em radianos e studs
+	  • BodyClips.Pack(clip)                                   - deixa pronto para tocar; o clipe calculado (ClipRig) vai para um bloco só de números e larga os Keys
 	  • BodyClips.R6(joint)                                    - o nome da junta no boneco R6 (nil = não existe: cotovelo, joelho...)
 	  • BodyClips.ToR6(pose, out?)                             - a pose do Sample nas juntas do R6
 	  • BodyClips.ForWeapon(weaponId, kind)                    - o clipe do golpe de cada arma
@@ -33,6 +34,7 @@ export type Clip = {
 	HoldFrom: number?,
 	Keys: { Key },
 	Make: (() -> { Key })?, -- os quadros feitos por conta, na primeira vez que alguém toca (as armas, Shared/WeaponMoves)
+	Cook: boolean?, -- a conta é grande: quem a faz é a fila do ClipCook, aos poucos; antes disso ninguém toca o clipe
 }
 type Point = { t: number, ease: string, v: { number } }
 
@@ -1969,9 +1971,171 @@ local function sampleTrack(track: { Point }, t: number, length: number, looped: 
 	end
 end
 
+--[[ Os clipes calculados (ClipRig) têm todas as juntas em todos os quadros. Em tabelas, os dos seguranças e da polícia ocupavam 38 MB, e a cada quadro do jogo o
+	instante era procurado uma vez por junta. Aqui cada um é um bloco só de números (todos juntos, uns 2 MB) e o instante é procurado uma vez só.
+	Em cada quadro, na ordem de `names`: três giros em radianos e, na junta que sai do lugar, mais três números em studs (wide = 6) ]]
+type Packed = {
+	n: number, times: { number }, line: { boolean }, names: { string }, wide: { number }, row: number, data: buffer, length: number, ring: boolean,
+}
+local packs: { [any]: Packed } = {}
+local read = buffer.readf32
+
+local function pack(clip: Clip): Packed?
+	local rows: { { t: number, line: boolean, pose: { [string]: { number } } } } = {}
+	for _, key in clip.Keys do
+		local ease = key.Ease or "Linear"
+		if ease ~= "Spline" and ease ~= "Linear" then
+			return nil
+		end
+		table.insert(rows, { t = key.T, line = ease == "Linear", pose = key.Pose })
+	end
+	if #rows == 0 then
+		return nil
+	end
+	local hold = clip.HoldAt
+	if hold then -- o quadro da espera, como no build
+		local at = #rows + 1
+		while at > 1 and rows[at - 1].t > hold do
+			at -= 1
+		end
+		local before = rows[at - 1]
+		if before and before.t < hold then
+			table.insert(rows, at, { t = hold, line = true, pose = before.pose })
+		end
+	end
+	local names: { string } = {}
+	for joint in rows[1].pose do
+		table.insert(names, joint)
+	end
+	table.sort(names)
+	local wide: { number }, row = table.create(#names, 3), 0
+	for _, r in rows do
+		local count = 0
+		for _ in r.pose do
+			count += 1
+		end
+		if count ~= #names then
+			return nil -- junta que só aparece em alguns quadros: continua em tabelas
+		end
+		for j, joint in names do
+			local v = r.pose[joint]
+			if not v then
+				return nil
+			elseif (v[4] or 0) ~= 0 or (v[5] or 0) ~= 0 or (v[6] or 0) ~= 0 then
+				wide[j] = 6
+			end
+		end
+	end
+	for _, w in wide do
+		row += w * 4
+	end
+	local data, at = buffer.create(row * #rows), 0
+	local times: { number }, line: { boolean } = {}, {}
+	for i, r in rows do
+		times[i], line[i] = r.t, r.line
+		for j, joint in names do
+			local v = r.pose[joint]
+			for k = 1, wide[j] do
+				buffer.writef32(data, at, if k <= 3 then math.rad(v[k]) else v[k] or 0)
+				at += 4
+			end
+		end
+	end
+	return { n = #rows, times = times, line = line, names = names, wide = wide, row = row, data = data, length = clip.Length, ring = clip.Looped == true and #rows > 2 }
+end
+
+-- a mesma conta do sampleTrack (Linear e a curva de Hermite), escrita como quanto cada quadro pesa: o de trás (w0), os dois em volta do instante e o da frente (w3)
+local function samplePack(p: Packed, t: number, pose: { [string]: { number } })
+	local times, n, row, data = p.times, p.n, p.row, p.data
+	local i, hi = 1, n
+	while i < hi do
+		local mid = (i + hi + 1) // 2
+		if times[mid] <= t then
+			i = mid
+		else
+			hi = mid - 1
+		end
+	end
+	local a = (i - 1) * row
+	local b, before, after = a, a, a
+	local wa, wb, w0, w3 = 1, 0, 0, 0
+	local ta = times[i]
+	if i < n and t > ta then
+		local tb = times[i + 1]
+		local span = tb - ta
+		local u = (t - ta) / span
+		b = a + row
+		if p.line[i + 1] then
+			wa, wb = 1 - u, u
+		else
+			local u2, u3 = u * u, u * u * u
+			local ka, kb = u3 - 2 * u2 + u, u3 - u2 -- quanto pesa a velocidade em cada ponta
+			wb = 3 * u2 - 2 * u3
+			wa = 1 - wb
+			if i > 1 or p.ring then
+				ka *= span / (tb - (if i > 1 then times[i - 1] else times[n - 1] - p.length))
+				before = (if i > 1 then i - 2 else n - 2) * row
+				w0 -= ka
+			else
+				wa -= ka
+			end
+			wb += ka
+			if i + 2 <= n or p.ring then
+				kb *= span / ((if i + 2 <= n then times[i + 2] else times[2] + p.length) - ta)
+				after = (if i + 2 <= n then i + 1 else 1) * row
+				w3 += kb
+			else
+				wb += kb
+			end
+			wa -= kb
+		end
+	end
+	local wide = p.wide
+	for j, name in p.names do
+		local v = pose[name]
+		if not v then
+			v = table.create(6, 0)
+			pose[name] = v
+		end
+		v[1] = read(data, a) * wa + read(data, b) * wb + read(data, before) * w0 + read(data, after) * w3
+		v[2] = read(data, a + 4) * wa + read(data, b + 4) * wb + read(data, before + 4) * w0 + read(data, after + 4) * w3
+		v[3] = read(data, a + 8) * wa + read(data, b + 8) * wb + read(data, before + 8) * w0 + read(data, after + 8) * w3
+		a, b, before, after = a + 12, b + 12, before + 12, after + 12
+		if wide[j] == 3 then
+			v[4], v[5], v[6] = 0, 0, 0
+		else
+			v[4] = read(data, a) * wa + read(data, b) * wb + read(data, before) * w0 + read(data, after) * w3
+			v[5] = read(data, a + 4) * wa + read(data, b + 4) * wb + read(data, before + 4) * w0 + read(data, after + 4) * w3
+			v[6] = read(data, a + 8) * wa + read(data, b + 8) * wb + read(data, before + 8) * w0 + read(data, after + 8) * w3
+			a, b, before, after = a + 12, b + 12, before + 12, after + 12
+		end
+	end
+end
+
+function BodyClips.Pack(clip: Clip)
+	if packs[clip] then
+		return
+	end
+	if clip.Make then
+		clip.Keys, clip.Make = clip.Make(), nil
+	end
+	local p = pack(clip)
+	if p then
+		packs[clip], built[clip] = p, nil
+		(clip :: any).Keys = nil
+	else
+		BodyClips.Tracks(clip)
+	end
+end
+
 -- a pose no segundo `t` do clipe. `out` (opcional) é a tabela da última vez, reaproveitada para não criar lixo a cada quadro
 function BodyClips.Sample(clip: Clip, t: number, out: { [string]: { number } }?): { [string]: { number } }
 	local pose = out or {}
+	local packed = packs[clip]
+	if packed then
+		samplePack(packed, t, pose)
+		return pose
+	end
 	for joint, track in BodyClips.Tracks(clip) do
 		local v = pose[joint]
 		if not v then

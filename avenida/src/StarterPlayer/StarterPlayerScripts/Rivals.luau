@@ -29,6 +29,7 @@ local PedRig = require(Shared:WaitForChild("PedRig"))
 local RivalClips = require(Shared:WaitForChild("RivalClips"))
 local Rules = require(Shared:WaitForChild("RivalRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local ClipCook = require(script.Parent:WaitForChild("ClipCook"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Mood = require(script.Parent:WaitForChild("Mood"))
@@ -903,18 +904,26 @@ function Rivals.Start()
 		take(body)
 	end
 	RunService.PreRender:Connect(Rivals.Step)
-	-- os clipes deles são muitas contas: um pouquinho por quadro, para a entrada do jogo não engasgar. Quem aparecer antes disso anda sem clipe
-	local since = os.clock()
-	RivalClips.Register(BodyClips.Clips, LOOK, function()
-		if os.clock() - since > S.Sewer.Work then
-			task.wait()
-			since = os.clock()
+	-- os clipes deles são muitas contas: vão para a fila (com pressa só se há algum deles na praça). Quem aparecer antes disso anda sem clipe
+	RivalClips.Register(BodyClips.Clips, LOOK)
+	local list, at = {}, 1
+	for kind in RivalClips.Kinds do
+		for _, person in LOOK.People do
+			table.insert(list, BodyClips.Get(RivalClips.Name(person.Id, kind)))
 		end
-	end)
-	ready = true
-	for _, view in views do
-		view.Base = nil -- agora há clipe: o próximo quadro toca o de cada um
 	end
+	ClipCook.Add(function(): (any, number?)
+		local left = ClipCook.Next(list, at)
+		if left then
+			at = left
+			return list[left], if next(views) then S.Hurry else Config.BodyAnim.Gone
+		end
+		ready = true
+		for _, view in views do
+			view.Base = nil -- agora há clipe: o próximo quadro toca o de cada um
+		end
+		return nil
+	end)
 end
 
 return Rivals

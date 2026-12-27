@@ -90,6 +90,7 @@ type Body = {
 	driven: { [string]: CFrame }?, -- a pose que veio de fora (BodyAnim.Pose) e o peso dela
 	weight: number,
 	shift: (() -> CFrame)?, -- (BodyAnim.Shift; só no R15)
+	drawn: number, -- quando foi desenhado pela última vez (BodyAnim.Rest)
 }
 
 local ROOT_TALL = 2 -- altura da HumanoidRootPart do boneco padrão (studs): os deslocamentos dos clipes são dele
@@ -164,7 +165,7 @@ local function newBody(character: Model): Body?
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local scale = root.Size.Y / ROOT_TALL
-	return { character = character, root = root, humanoid = humanoid, r6 = r6, scale = scale, joints = joints, layers = {}, reserved = {}, driven = nil, weight = 0 }
+	return { character = character, root = root, humanoid = humanoid, r6 = r6, scale = scale, joints = joints, layers = {}, reserved = {}, driven = nil, weight = 0, drawn = 0 }
 end
 
 local function writeJoint(joint: Joint, value: CFrame)
@@ -331,13 +332,34 @@ local function stepBody(body: Body, now: number, eye: Vector3?, far: number): bo
 	return #body.layers > 0 or next(body.reserved) ~= nil or body.driven ~= nil or body.shift ~= nil
 end
 
+-- de longe, um quadro sim, outro não (ou menos). Só em quem ninguém mais mexe: o Animator do Roblox reescreve as juntas a cada quadro, e um quadro sem nós
+-- apareceria com a animação de baixo
+local function rests(body: Body, now: number, eye: Vector3?, rows: { { number } }): boolean
+	if not eye then
+		return false
+	end
+	local away = (body.root.Position - eye).Magnitude
+	for _, row in rows do
+		if away >= row[1] then
+			local humanoid = body.humanoid
+			return now - body.drawn < row[2] and not (humanoid and humanoid:FindFirstChildOfClass("Animator")) and not body.character:FindFirstChildOfClass("AnimationController")
+		end
+	end
+	return false
+end
+
 local function step()
 	local now = os.clock()
 	local camera = workspace.CurrentCamera
 	local eye = camera and camera.CFrame.Position
 	local low = localPlayer ~= nil and localPlayer:GetAttribute("LowGfx") == true
 	local far = if low then Config.BodyAnim.FarLow else Config.BodyAnim.Far
+	local rows = if low then Config.BodyAnim.RestLow else Config.BodyAnim.Rest
 	for _, body in bodies do
+		if rests(body, now, eye, rows) then
+			continue
+		end
+		body.drawn = now
 		local ok, alive = pcall(stepBody, body, now, eye, far)
 		if not ok and not warned then
 			warned = true
@@ -486,6 +508,9 @@ function BodyAnim.Play(character: Model, asked: string, given: Options?): (() ->
 	local clip = BodyClips.Get(name)
 	if not clip or typeof(character) ~= "Instance" or not character:IsA("Model") or not character:IsDescendantOf(game) then
 		return nil
+	end
+	if clip.Cook and clip.Make then
+		return nil -- as contas dele ainda estão na fila (ClipCook): feitas todas de uma vez, aqui, elas engasgariam o jogo
 	end
 	if fallen(character) and not onKnock(name, clip) then
 		return nil

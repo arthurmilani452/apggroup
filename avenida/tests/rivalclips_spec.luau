@@ -99,6 +99,11 @@ return function(t)
 
 	---------------------------------------------------------------- as contas do corpo
 	RivalClips.Register(BodyClips.Clips, LOOK)
+	for _, clip in BodyClips.Clips do
+		if clip.Cook then
+			t.require("ReplicatedStorage/Shared/ClipRig").Warm(clip) -- (no jogo quem faz as contas é o ClipCook)
+		end
+	end
 	-- onde fica cada membro na pose: o giro e o deslocamento do boneco em pé (o do clipe é do boneco padrão: o BodyAnim multiplica pela altura)
 	local function solve(person: any, pose: any): { [string]: CF }
 		local up, side = person.Scale[1], person.Scale[2]

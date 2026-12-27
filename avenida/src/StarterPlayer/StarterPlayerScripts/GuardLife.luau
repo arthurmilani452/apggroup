@@ -23,6 +23,7 @@ local ClipRig = require(Shared:WaitForChild("ClipRig"))
 local Config = require(Shared:WaitForChild("Config"))
 local Crew = require(Shared:WaitForChild("Crew"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local ClipCook = require(script.Parent:WaitForChild("ClipCook"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Pedestrians = require(script.Parent:WaitForChild("Pedestrians"))
 
@@ -56,7 +57,7 @@ local started, warned = false, false
 -- O corpo
 ---------------------------------------------------------------------
 
--- nil enquanto a conta deste clipe não ficou pronta (Start as faz aos poucos): feita toda de uma vez, na hora de tocar, ela engasga o jogo
+-- nil enquanto a conta deste clipe não ficou pronta (a fila do ClipCook as faz aos poucos)
 local function nameOf(life: Life, kind: string): string?
 	local name = life.Clips.Name(life.Person.Id, kind)
 	local clip = BodyClips.Get(name) :: any
@@ -359,37 +360,42 @@ function GuardLife.Start()
 		end)
 	end
 	RunService.PreRender:Connect(GuardLife.Step)
-	-- as contas de cada clipe: um pouquinho por quadro, para a entrada do jogo não engasgar; primeiro os de todo dia
-	local since = os.clock()
-	local function pause()
-		if os.clock() - since > L.Work then
-			task.wait()
-			since = os.clock()
-		end
-	end
+	-- as contas de cada clipe vão para a fila (ClipCook): primeiro os de quem está perto, e de cada um os de todo dia antes dos raros
+	local todo: { { Person: any, List: { any }, At: number } } = {}
 	for name, clips in CLIPS do
 		local look = (Config :: any)[name]
 		if look then
-			clips.Register(BodyClips.Clips, look, pause)
+			clips.Register(BodyClips.Clips, look)
 			for _, person in look.People do
-				local fall = BodyClips.Get(clips.Name(person.Id, "Fall")) :: any
-				if fall then
-					fall.Down = true -- pode tocar em quem está nocauteado (BodyAnim)
+				local list = {}
+				for _, kind in L.First do
+					local clip = BodyClips.Get(clips.Name(person.Id, kind)) :: any
+					if clip then
+						table.insert(list, clip)
+						clip.Down = if kind == "Fall" then true else clip.Down -- pode tocar em quem está nocauteado (BodyAnim)
+					end
 				end
+				table.insert(todo, { Person = person, List = list, At = 1 })
 			end
 		end
 	end
-	for _, kind in L.First do
-		for name, clips in CLIPS do
-			local look = (Config :: any)[name]
-			for _, person in if look then look.People else {} do
-				local clip = BodyClips.Get(clips.Name(person.Id, kind))
-				if clip then
-					ClipRig.Warm(clip, pause)
-				end
+	ClipCook.Add(function(): (any, number?)
+		local camera = Workspace.CurrentCamera
+		local eye, near = if camera then camera.CFrame.Position else Vector3.zero, {} :: { [any]: number }
+		for _, life in lives do
+			near[life.Person] = math.min(near[life.Person] or math.huge, (life.Root.Position - eye).Magnitude)
+		end
+		local best, least = nil, math.huge
+		for _, who in todo do
+			local at = ClipCook.Next(who.List, who.At)
+			who.At = at or #who.List + 1
+			local score = if at then (near[who.Person] or Config.BodyAnim.Gone) + Config.BodyAnim.Rank * at else math.huge
+			if score < least then
+				best, least = who.List[who.At], score
 			end
 		end
-	end
+		return best, least
+	end)
 end
 
 return GuardLife

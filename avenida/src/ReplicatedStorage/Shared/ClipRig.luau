@@ -18,7 +18,8 @@
 	  tumble(sit, spin), getUp(sit, up, hop)   a queda até ficar sentado e tonto (dura ClipRig.Fall + spin s); levantar dali
 	  ClipRig.Plain(new, plan, fn, times?, pause?)   o clipe pronto do BodyClips. new = quem faz o corpo; plan = { Length, Count, Priority, In, Out, Looped?, Loops? }
 	  ClipRig.Bake(plan, marks, more?)    o mesmo, com os quadros já prontos: { { t, pose }, ... }
-	  ClipRig.Lazy(new, plan, fn, times?, more?)     o clipe que só faz as contas na primeira vez em que toca (são muitas: um celular fraco sente)
+	  ClipRig.Lazy(new, plan, fn, times?, more?)     o clipe que deixa as contas para depois (são muitas: um celular fraco sente). Na tela quem as faz é a fila
+	                                      do ClipCook, e até lá o BodyAnim é como se não tivesse o clipe (Cook)
 	  ClipRig.Warm(clip, pause)           faz já as contas de um Lazy, aos poucos (pause depois de cada pose)
 ]]
 
@@ -84,20 +85,22 @@ local function track(u: number, points: { V }): number
 	return last[2]
 end
 
+-- (as contas daqui até o hand são escritas número a número, sem tabelas no meio do caminho: são milhares de poses, e o celular sente)
 -- giro x, depois y, depois z (graus), como as juntas do BodyAnim e o CFrame.Angles
 local function turn(v: V): V
-	local cx, sx, cy, sy, cz, sz = cos(v[1]), sin(v[1]), cos(v[2]), sin(v[2]), cos(v[3]), sin(v[3])
+	local x, y, z = math.rad(v[1]), math.rad(v[2]), math.rad(v[3])
+	local cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
 	return { cy * cz, -cy * sz, sy, cx * sz + sx * sy * cz, cx * cz - sx * sy * sz, -sx * cy, sx * sz - cx * sy * cz, sx * cz + cx * sy * sz, cx * cy }
 end
 
 local function mul(a: V, b: V): V
-	local o = table.create(9, 0)
-	for r = 0, 2 do
-		for c = 1, 3 do
-			o[r * 3 + c] = a[r * 3 + 1] * b[c] + a[r * 3 + 2] * b[3 + c] + a[r * 3 + 3] * b[6 + c]
-		end
-	end
-	return o
+	local a1, a2, a3, a4, a5, a6, a7, a8, a9 = a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]
+	local b1, b2, b3, b4, b5, b6, b7, b8, b9 = b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9]
+	return {
+		a1 * b1 + a2 * b4 + a3 * b7, a1 * b2 + a2 * b5 + a3 * b8, a1 * b3 + a2 * b6 + a3 * b9,
+		a4 * b1 + a5 * b4 + a6 * b7, a4 * b2 + a5 * b5 + a6 * b8, a4 * b3 + a5 * b6 + a6 * b9,
+		a7 * b1 + a8 * b4 + a9 * b7, a7 * b2 + a8 * b5 + a9 * b8, a7 * b3 + a8 * b6 + a9 * b9,
+	}
 end
 
 local function back(m: V): V
@@ -132,17 +135,14 @@ end
 -- como ficam o quadril (depois do Root) e o tronco (depois da cintura): o giro e para onde vai cada ponto do boneco em pé
 local function pelvis(b: Body): (V, V)
 	local r = get(b, "Root")
-	local m = turn(r)
-	local at = on(m, { 0, -ROOT * b.tall, 0 })
-	return m, { at[1] + (r[4] or 0) * b.tall, at[2] + (ROOT + (r[5] or 0)) * b.tall, at[3] + (r[6] or 0) * b.tall }
+	local m, t = turn(r), b.tall
+	return m, { (r[4] or 0) * t - m[2] * ROOT * t, (ROOT + (r[5] or 0)) * t - m[5] * ROOT * t, (r[6] or 0) * t - m[8] * ROOT * t }
 end
 
 local function chest(b: Body): (V, V)
 	local m, o = pelvis(b)
-	local w = turn(get(b, "Waist"))
-	local y = WAIST * b.tall
-	local a, c = on(m, { 0, y, 0 }), on(mul(m, w), { 0, -y, 0 })
-	return mul(m, w), { o[1] + a[1] + c[1], o[2] + a[2] + c[2], o[3] + a[3] + c[3] }
+	local r, y = mul(m, turn(get(b, "Waist"))), WAIST * b.tall
+	return r, { o[1] + (m[2] - r[2]) * y, o[2] + (m[5] - r[5]) * y, o[3] + (m[8] - r[8]) * y }
 end
 
 ---------------------------------------------------------------------
@@ -154,22 +154,26 @@ local function foot(b: Body, side: string, x: number, y: number, z: number, pitc
 	local k = if side == "Right" then 1 else -1
 	local p, w = pitch or 0, -(yaw or 0) * k
 	local m, o = pelvis(b)
-	local f = mul(turn({ 0, w, 0 }), turn({ p, 0, 0 }))
+	local pr, wr = math.rad(p), math.rad(w)
+	local cp, sp, cw, sw = math.cos(pr), math.sin(pr), math.cos(wr), math.sin(wr)
+	local f = { cw, sw * sp, sw * cp, 0, cp, -sp, -sw, cw * sp, cw * cp } -- o giro w, depois o p
 	-- da ponta (ou do calcanhar, se ele é que encosta) até o tornozelo
-	local tip = on(f, { 0, -ANKLE * b.tall, -b.toe })
-	local lift = math.max(-tip[2], ANKLE * b.tall * cos(p) + 0.55 * b.toe * sin(p))
-	local a = on(back(m), { x - tip[1] - o[1], y + lift - o[2], z - tip[3] - o[3] })
-	local v = { a[1] - HIP[1] * b.wide * k, a[2] - HIP[2] * b.tall, a[3] }
+	local ay, az = -ANKLE * b.tall, -b.toe
+	local lift = math.max(-(f[5] * ay + f[6] * az), ANKLE * b.tall * cp + 0.55 * b.toe * sp)
+	local dx, dy, dz = x - (f[2] * ay + f[3] * az) - o[1], y + lift - o[2], z - (f[8] * ay + f[9] * az) - o[3]
+	local v1 = m[1] * dx + m[4] * dy + m[7] * dz - HIP[1] * b.wide * k
+	local v2 = m[2] * dx + m[5] * dy + m[8] * dz - HIP[2] * b.tall
+	local v3 = m[3] * dx + m[6] * dy + m[9] * dz
 	local l1, l2 = THIGH * b.tall, SHIN * b.tall
-	local far = math.sqrt(dot(v, v))
+	local far = math.sqrt(v1 * v1 + v2 * v2 + v3 * v3)
 	local d = math.clamp(far, 0.32 * b.tall, l1 + l2 - 0.004)
 	local bend = 180 - math.deg(math.acos(math.clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1)))
 	local down, behind = l1 + l2 * cos(bend), l2 * sin(bend)
-	local open = math.deg(math.asin(math.clamp(v[1] * d / math.max(far, 1e-6) / down, -0.8, 0.8)))
-	local hip = math.deg(math.atan2(-v[3], -v[2]) + math.atan2(behind, down * cos(open)))
-	b.pose[side .. "Hip"], b.pose[side .. "Knee"] = { hip, 0, open }, { -bend, 0, 0 }
-	local leg = mul(m, mul(turn({ hip, 0, open }), turn({ -bend, 0, 0 })))
-	b.pose[side .. "Ankle"] = angles(mul(back(leg), f))
+	local open = math.deg(math.asin(math.clamp(v1 * d / math.max(far, 1e-6) / down, -0.8, 0.8)))
+	local hip = math.deg(math.atan2(-v3, -v2) + math.atan2(behind, down * cos(open)))
+	local thigh, knee = { hip, 0, open }, { -bend, 0, 0 }
+	b.pose[side .. "Hip"], b.pose[side .. "Knee"] = thigh, knee
+	b.pose[side .. "Ankle"] = angles(mul(back(mul(m, mul(turn(thigh), turn(knee)))), f))
 	return math.max(0, far - (l1 + l2 - 0.004))
 end
 
@@ -191,28 +195,41 @@ end
 local function hand(b: Body, side: string, x: number, y: number, z: number, pole: V?, wrist: V?)
 	local k = if side == "Right" then 1 else -1
 	local m, o = chest(b)
-	local p = on(back(m), { x * k - o[1], y - o[2], z - o[3] })
-	local s = { p[1] - SHOULDER[1] * b.wide * k, p[2] - SHOULDER[2] * b.tall, p[3] }
+	local dx, dy, dz = x * k - o[1], y - o[2], z - o[3]
+	local sx = m[1] * dx + m[4] * dy + m[7] * dz - SHOULDER[1] * b.wide * k
+	local sy = m[2] * dx + m[5] * dy + m[8] * dz - SHOULDER[2] * b.tall
+	local sz = m[3] * dx + m[6] * dy + m[9] * dz
 	local l1, l2 = ARM * b.tall, FORE * b.tall + b.palm
-	local bendTo = if pole then { pole[1] * k, pole[2], pole[3] } else { 0.6 * k, -1, 0.35 }
-	local hinge = { 1, 0, 0 }
-	local u, w, elbow = { 0, -1, 0 }, { 0, 0, -1 }, 0
-	for _ = 1, 5 do -- o braço nasce um pouco de lado: a conta se acerta em poucas voltas
-		local off = 0.19 * b.wide * k
-		local v = { s[1] - hinge[1] * off, s[2] - hinge[2] * off, s[3] - hinge[3] * off }
-		local dir = unit(v)
-		local d = math.clamp(math.sqrt(dot(v, v)), math.abs(l1 - l2) + 0.05, l1 + l2 - 0.01)
-		local along = dot(bendTo, dir)
-		local e = unit({ bendTo[1] - dir[1] * along, bendTo[2] - dir[2] * along, bendTo[3] - dir[3] * along })
-		local a = math.acos(math.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1))
-		u = { dir[1] * math.cos(a) + e[1] * math.sin(a), dir[2] * math.cos(a) + e[2] * math.sin(a), dir[3] * math.cos(a) + e[3] * math.sin(a) }
-		local f = unit({ dir[1] * d - u[1] * l1, dir[2] * d - u[2] * l1, dir[3] * d - u[3] * l1 })
-		local c = math.clamp(dot(u, f), -1, 1)
-		elbow = math.deg(math.acos(c))
-		w = unit({ f[1] - u[1] * c, f[2] - u[2] * c, f[3] - u[3] * c })
-		hinge = cross(u, w)
+	local bx, by, bz = 0.6 * k, -1, 0.35
+	if pole then
+		bx, by, bz = pole[1] * k, pole[2], pole[3]
 	end
-	b.pose[side .. "Shoulder"] = angles({ hinge[1], -u[1], -w[1], hinge[2], -u[2], -w[2], hinge[3], -u[3], -w[3] })
+	local off, least, most = 0.19 * b.wide * k, math.abs(l1 - l2) + 0.05, l1 + l2 - 0.01
+	local hx, hy, hz = 1, 0, 0 -- a dobradiça do cotovelo
+	local ux, uy, uz, wx, wy, wz, c = 0, -1, 0, 0, 0, -1, 1
+	for _ = 1, 5 do -- o braço nasce um pouco de lado: a conta se acerta em poucas voltas
+		local vx, vy, vz = sx - hx * off, sy - hy * off, sz - hz * off
+		local long = math.sqrt(vx * vx + vy * vy + vz * vz)
+		local n = math.max(1e-6, long)
+		vx, vy, vz = vx / n, vy / n, vz / n
+		local d = math.clamp(long, least, most)
+		local along = bx * vx + by * vy + bz * vz
+		local ex, ey, ez = bx - vx * along, by - vy * along, bz - vz * along
+		n = math.max(1e-6, math.sqrt(ex * ex + ey * ey + ez * ez))
+		local ca = math.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)
+		local sa = math.sqrt(1 - ca * ca) / n
+		ux, uy, uz = vx * ca + ex * sa, vy * ca + ey * sa, vz * ca + ez * sa
+		local fx, fy, fz = vx * d - ux * l1, vy * d - uy * l1, vz * d - uz * l1
+		n = math.max(1e-6, math.sqrt(fx * fx + fy * fy + fz * fz))
+		fx, fy, fz = fx / n, fy / n, fz / n
+		c = math.clamp(ux * fx + uy * fy + uz * fz, -1, 1)
+		wx, wy, wz = fx - ux * c, fy - uy * c, fz - uz * c
+		n = math.max(1e-6, math.sqrt(wx * wx + wy * wy + wz * wz))
+		wx, wy, wz = wx / n, wy / n, wz / n
+		hx, hy, hz = uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx
+	end
+	local elbow = math.deg(math.acos(c))
+	b.pose[side .. "Shoulder"] = angles({ hx, -ux, -wx, hy, -uy, -wy, hz, -uz, -wz })
 	b.pose[side .. "Elbow"] = { math.min(elbow, 145), 0, 0 }
 	b.pose[side .. "Wrist"] = if wrist then { wrist[1], (wrist[2] or 0) * k, (wrist[3] or 0) * k } else { 0, 0, 0 }
 end
@@ -405,16 +422,14 @@ local function near(before: V?, v: V): V
 	if not before then
 		return v
 	end
-	local function close(a: number, to: number): number
-		return a + 360 * math.round((to - a) / 360)
+	local x, y, z, bx, by, bz = v[1], v[2], v[3], before[1], before[2], before[3]
+	local ax, ay, az = x + 360 * math.round((bx - x) / 360), y + 360 * math.round((by - y) / 360), z + 360 * math.round((bz - z) / 360)
+	x, y, z = x + 180, 180 - y, z + 180 -- o outro jeito de escrever o mesmo giro
+	local cx, cy, cz = x + 360 * math.round((bx - x) / 360), y + 360 * math.round((by - y) / 360), z + 360 * math.round((bz - z) / 360)
+	if math.abs(cx - bx) + math.abs(cy - by) + math.abs(cz - bz) < math.abs(ax - bx) + math.abs(ay - by) + math.abs(az - bz) - 1e-6 then
+		ax, ay, az = cx, cy, cz
 	end
-	local a = { close(v[1], before[1]), close(v[2], before[2]), close(v[3], before[3]) }
-	local c = { close(v[1] + 180, before[1]), close(180 - v[2], before[2]), close(v[3] + 180, before[3]) }
-	local function far(q: V): number
-		return math.abs(q[1] - before[1]) + math.abs(q[2] - before[2]) + math.abs(q[3] - before[3])
-	end
-	local best = if far(c) < far(a) - 1e-6 then c else a
-	return if v[4] then { best[1], best[2], best[3], v[4], v[5], v[6] } else best
+	return if v[4] then { ax, ay, az, v[4], v[5], v[6] } else { ax, ay, az }
 end
 
 local function pose(new: New, fn: Fn, u: number): Pose
@@ -531,7 +546,7 @@ end
 ---------------------------------------------------------------------
 
 function ClipRig.Lazy(new: New, p: any, fn: Fn, times: V?, more: any?): any
-	local clip: any = { Length = p.Length * (p.Loops or 1), Looped = p.Looped or false, Priority = p.Priority, In = p.In, Out = p.Out }
+	local clip: any = { Length = p.Length * (p.Loops or 1), Looped = p.Looped or false, Priority = p.Priority, In = p.In, Out = p.Out, Cook = true }
 	for k, v in more or {} do
 		clip[k] = v
 	end

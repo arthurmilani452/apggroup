@@ -18,11 +18,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
-local ClipRig = require(Shared:WaitForChild("ClipRig"))
 local Config = require(Shared:WaitForChild("Config"))
 local RivalRules = require(Shared:WaitForChild("RivalRules"))
 local Rules = require(Shared:WaitForChild("CounterRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
+local ClipCook = require(script.Parent:WaitForChild("ClipCook"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Pedestrians = require(script.Parent:WaitForChild("Pedestrians"))
@@ -374,13 +374,6 @@ function Clerks.Start()
 	f.Name = "Clerks"
 	f.Parent = Workspace
 	folder = f
-	local since = os.clock()
-	local function pause()
-		if os.clock() - since > Config.GuardLook.Life.Work then
-			task.wait()
-			since = os.clock()
-		end
-	end
 	for _, crew in CREWS do
 		local look = (Config :: any)[crew.Look]
 		if look and #look.People > 0 then
@@ -390,7 +383,7 @@ function Clerks.Start()
 					return -- sem os modelos: no alarme sobe alguém da rua, como antes (Crowd)
 				end
 				local clips = crew.Clips()
-				clips.Register(BodyClips.Clips, look, pause)
+				clips.Register(BodyClips.Clips, look)
 				bodies.ChildAdded:Connect(function(body)
 					task.wait()
 					hire(body, look, clips)
@@ -398,14 +391,29 @@ function Clerks.Start()
 				for _, body in bodies:GetChildren() do
 					hire(body, look, clips)
 				end
-				for _, kind in { "Idle", "Greet", "Scare", "Hide", "Peek", "Rise" } do
-					for _, person in look.People do
-						local clip = BodyClips.Get(clips.Name(person.Id, kind))
-						if clip then
-							ClipRig.Warm(clip, pause)
+				-- as contas dos clipes, na fila: primeiro os de quem está na loja mais perto
+				local todo: { { Shop: string, List: { any }, At: number } } = {}
+				for _, person in look.People do
+					local list = {}
+					for _, kind in { "Idle", "Greet", "Scare", "Hide", "Peek", "Rise" } do
+						table.insert(list, BodyClips.Get(clips.Name(person.Id, kind)))
+					end
+					table.insert(todo, { Shop = person.Kind, List = list, At = 1 })
+				end
+				ClipCook.Add(function(): (any, number?)
+					local camera = Workspace.CurrentCamera
+					local eye = if camera then camera.CFrame.Position else Vector3.zero
+					local best, least = nil, math.huge
+					for _, who in todo do
+						local at, life = ClipCook.Next(who.List, who.At), lives[who.Shop]
+						who.At = at or #who.List + 1
+						local score = if at then (if life then (life.At - eye).Magnitude else Config.BodyAnim.Gone) + Config.BodyAnim.Rank * at else math.huge
+						if score < least then
+							best, least = who.List[who.At], score
 						end
 					end
-				end
+					return best, least
+				end)
 			end)
 		end
 	end

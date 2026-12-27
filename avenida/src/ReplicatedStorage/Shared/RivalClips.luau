@@ -2,8 +2,8 @@
 --[[
 	RivalClips (ModuleScript em ReplicatedStorage > Shared): o jeito de cada ladrão rival se mexer (Config.RivalLook.People, pelo Id). Lógica pura (só números,
 	testada no Lune), no formato do PedClips: escreve os clipes no BodyClips, e quem toca é o BodyAnim. Um ID em Config.Animations com o mesmo nome ganha.
-	  RivalClips.Register(clips, look, pause?)  cria em BodyClips.Clips os clipes de todo mundo: Lad<Id><tipo>. São mais de mil e quinhentas poses: pause() é chamada depois de
-	                                        cada uma, para a tela fazer isso aos poucos
+	  RivalClips.Register(clips, look)      cria em BodyClips.Clips os clipes de todo mundo: Lad<Id><tipo>. São mais de mil e quinhentas poses: as contas ficam para a fila
+	                                        do ClipCook, aos poucos (ClipRig.Lazy)
 	  RivalClips.Name(id, kind)             o nome do clipe
 	  RivalClips.Rate(person, kind, speed)  a velocidade do clipe para o pé não patinar a `speed` studs/s (Jog, Sneak, Haul e Run; os outros, 1)
 	  RivalClips.Kinds                      os tipos: { Sneak = true, ... }
@@ -783,7 +783,7 @@ local function bodyOf(person: any): Body
 	return b
 end
 
-function RivalClips.Register(clips: { [string]: any }, look: any, pause: (() -> ())?)
+function RivalClips.Register(clips: { [string]: any }, look: any)
 	for _, person in look.People do
 		local style = STYLES[person.Id]
 		if not style then
@@ -809,27 +809,19 @@ function RivalClips.Register(clips: { [string]: any }, look: any, pause: (() -> 
 			else
 				fn = style[kind]
 			end
-			local clip = Rig.Plain(new, plan, fn, times, pause)
-			if kind == "Dive" then
-				clip.HoldAt = clip.Length
-			end
-			clips[RivalClips.Name(person.Id, kind)] = clip
+			clips[RivalClips.Name(person.Id, kind)] = Rig.Lazy(new, plan, fn, times, if kind == "Dive" then { HoldAt = plan.Length } else nil)
 		end
 		-- a queda e uma volta do tonto, onde ele espera
-		local fall, marks = Rig.tumble(style.Sit, SPIN), {}
+		local whole, times = FALL + SPIN, {}
 		for k = 0, 12 do
-			table.insert(marks, { t = FALL * k / 12, pose = Rig.pose(new, fall, FALL * k / 12 / (FALL + SPIN)) })
-			if pause then
-				pause()
-			end
+			table.insert(times, FALL * k / 12 / whole)
 		end
 		for k = 1, 14 do
-			table.insert(marks, { t = FALL + SPIN * k / 14, pose = Rig.pose(new, fall, (FALL + SPIN * k / 14) / (FALL + SPIN)) })
-			if pause then
-				pause()
-			end
+			table.insert(times, (FALL + SPIN * k / 14) / whole)
 		end
-		clips[RivalClips.Name(person.Id, "Fall")] = Rig.Bake({ Priority = HURT, In = 0.05, Out = 0.2 }, marks, { HoldFrom = FALL + SPIN * 2 / 14, HoldAt = FALL + SPIN })
+		clips[RivalClips.Name(person.Id, "Fall")] = Rig.Lazy(new, { Length = whole, Count = 26, Priority = HURT, In = 0.05, Out = 0.2 }, Rig.tumble(style.Sit, SPIN), times, {
+			HoldFrom = FALL + SPIN * 2 / 14, HoldAt = whole,
+		})
 	end
 end
 

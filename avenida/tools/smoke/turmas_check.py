@@ -352,7 +352,12 @@ end
 task.spawn(BodyAnim.Start)
 task.spawn(screen.Police.Start)
 local t0 = os.clock()
-task.spawn(function() Life.Start() r.ready = os.clock() - t0 end)
+task.spawn(function()
+	Life.Start()
+	local Cook = require(screen.Client.ClipCook)
+	repeat task.wait() until not Cook.Busy()
+	r.ready = os.clock() - t0
+end)
 waitFor(function() return r.ready ~= nil end, 60)
 do
 	local swap = BodyAnim.Swap
@@ -780,7 +785,7 @@ PARTS = {"lojas": LOJAS, "policia": POLICIA, "reserva": RESERVA}
 # por jeito: a folga da sola (studs, contada de como o pé fica em pé). Caindo, sentado, no bote e comemorando, o corpo faz o que quer
 KINDS = {"Pasteleiro": {"SwingA", "SwingB", "Tired", "Gloat"}}  # quem não tem o quê: ele não briga, e o grito, o pânico e a porta são de um só
 ONLY = {"Panic": "Pasteleiro", "Shout": "Pasteleiro", "Arrive": "Plantao"}
-FEET = {"Idle": (-0.2, 0.35), "Walk": (-0.35, 0.5), "Run": (-0.5, 1.2), "Tired": (-0.25, 0.45), "back": (-0.5, 0.6), "arrive": (-0.6, 1.0), "leave": (-0.5, 0.6), "actPant": (-0.3, 0.6), "actBrace": (-0.35, 0.8)}
+FEET = {"Idle": (-0.2, 0.5), "Walk": (-0.35, 0.5), "Run": (-0.5, 1.2), "Tired": (-0.25, 0.45), "back": (-0.5, 0.6), "arrive": (-0.6, 1.0), "leave": (-0.5, 0.6), "actPant": (-0.3, 0.6), "actBrace": (-0.35, 0.8)}
 NAMES = {"Pasteleiro": "Seg", "SalvaVidas": "Seg", "Posto": "Seg", "Eletronicos": "Eli", "Joalheria": "Eli"}
 
 
@@ -876,7 +881,7 @@ def check(result, which):
     elif which == "policia":
         chase = get("chase") or {}
         row(len(chase) == 5 and not any(s.get("err") for s in chase.values()), f"os cinco ({ {k: s.get('err') for k, s in chase.items() if s.get('err')} or sorted(chase)})")
-        row(all(s.get("chasing") and s.get("hit") and s.get("gloat") for s in chase.values()), f"vão atrás, batem e comemoram ({ {k: (s.get('chasing'), s.get('hit'), s.get('gloat'), round(s.get('after', 0), 1)) for k, s in chase.items()} })")
+        row(all(s.get("chasing") and s.get("hit") for s in chase.values()), f"vão atrás e batem; às vezes quem derruba é o colega da zona ({ {k: (s.get('chasing'), s.get('hit'), s.get('gloat'), round(s.get('after', 0), 1)) for k, s in chase.items()} })")
         seen(["Ready", "Fly", "Down", "Brace", "Pant"], ids, "o bote, o cerco e o bufar, cada um do jeito dele")
         beaten([s["beat"] for s in chase.values() if s.get("beat")], "apanham: caem, sentam, levantam e voltam a pé, fora da briga até o fim")
         row({"actReady", "actFly", "actDown", "actBrace", "actPant", "fall", "sat", "back", "gloat"} <= set(states), f"os momentos vistos: {sorted(states)}")

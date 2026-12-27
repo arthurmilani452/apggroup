@@ -937,9 +937,9 @@ Config.GuardLook = {
 	-- Life, eles na tela (StarterPlayerScripts/GuardLife), em segundos: Smooth alisa a velocidade medida; Legs = de tantos a tantos studs/s o susto, o golpe e a
 	-- pancada soltam as pernas de quem corre; Yell = a boca aberta no susto; Again = o susto não se repete antes disto; Wince = o olho fechado da pancada;
 	-- Late = passou isto e a queda não tocou (quem chegou depois): já sentado; Slip = o tombo sem tempo dito, e Up = quanto antes do fim dele levanta;
-	-- Jump = mais que tantos studs num quadro não é andar; Work = quanto faz de contas por quadro; First = os clipes feitos primeiro
+	-- Jump = mais que tantos studs num quadro não é andar; First = os clipes de cada um, na ordem em que as contas são feitas (ClipCook)
 	Life = {
-		Smooth = 0.12, Legs = { 2, 7 }, Yell = 0.7, Again = 4, Wince = 0.35, Late = 0.35, Slip = 2.5, Up = 0.7, Jump = 12, Work = 0.002,
+		Smooth = 0.12, Legs = { 2, 7 }, Yell = 0.7, Again = 4, Wince = 0.35, Late = 0.35, Slip = 2.5, Up = 0.7, Jump = 12,
 		First = { "Idle", "Walk", "Run", "Alert", "SwingA", "Hit", "Fall", "Up", "SwingB", "Tired", "Gloat", "Ready", "Fly", "Down", "Brace", "Pant", "Panic", "Shout", "Arrive" },
 	},
 	BuildTimeout = 5, -- (s) se o Roblox não montar o R15 nesse tempo (ou der erro), usa o corpo de blocos antigo
@@ -2870,8 +2870,14 @@ for name, id in {
 end
 
 -- O BodyAnim (animações do corpo): só mexe em boneco até Far studs da câmera (FarLow com gráficos baixos); PreloadTime = segundos
--- que um ID do dono tem para carregar antes de a versão por código ficar no lugar dele
-Config.BodyAnim = { Far = 130, FarLow = 70, PreloadTime = 6 }
+-- que um ID do dono tem para carregar antes de a versão por código ficar no lugar dele. Rest = de longe ninguém vê todos os quadros: a partir de tantos studs, um
+-- desenho a cada tantos segundos (RestLow com gráficos baixos)
+-- O ClipCook (as contas dos corpos novos): Cook = quanto trabalha por quadro (s); Rank = cada clipe mais raro de alguém espera como se ele estivesse tantos studs
+-- mais longe; Gone = e quem ainda não está no mapa, como se estivesse a tantos
+Config.BodyAnim = {
+	Far = 130, FarLow = 70, PreloadTime = 6, Rest = { { 90, 1 / 18 }, { 50, 1 / 32 } }, RestLow = { { 50, 1 / 18 }, { 25, 1 / 32 } },
+	Cook = 0.002, Rank = 40, Gone = 900,
+}
 
 -- Modelos 3D do Blender (avenida/art/blender) enviados pela Open Cloud: nome -> ID do Model (0 = não enviado).
 -- Com ID, o servidor carrega o modelo (InsertService) em ReplicatedStorage > Models3D com esse nome e o jogo
@@ -5821,18 +5827,19 @@ Config.Rivals = {
 	Tell = 45, Hear = 120,
 	Event = "rival_saco", EventRaid = "rival_invasao", -- Analytics
 	Show = {
-		Wait = 90, Far = 260, Low = 130, Turn = 10, Slide = 0.1, Leap = 9, Land = 0.41, Flight = 6.5, Glare = 45, Notes = 12,
+		Wait = 90, Hurry = 60, Far = 260, Low = 130, Turn = 10, Slide = 0.1, Leap = 9, Land = 0.41, Flight = 6.5, Glare = 45, Notes = 12,
 		Mark = { Size = 42, Least = 28, Most = 50, High = 0.9, Far = 170, Pulse = 0.07 },
 		Cloud = { Radius = 6.5, Seconds = 1.7, Colors = { { 118, 74, 190 }, { 168, 120, 236 }, { 214, 186, 255 } } },
 		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.6, Speed = 11, Spread = 180, Size = { 0.8, 2.8 }, Alpha = 0.45, Color = { 236, 226, 206 }, Glow = 0, Rise = 1, Drag = 4 },
 		Door = { Way = { Locks = { 0, 0.1 }, LockFor = 0.5, Door = { 0.05, 0.3 }, Open = 1 }, Seconds = 1.1 },
 		Heap = { -12.4, -0.78, -3.6, -20 },
 		Peek = { From = -0.4, To = -5.4, Walk = 1.15, Stand = 0.5, Back = 0.75 },
+		-- Hurry = com alguém na praça, as contas dos clipes deles passam na frente das de quem está a mais de tantos studs (ClipCook)
 		-- o bueiro (Shared/RivalClips, o Lid e os Beats): Pit = os discos do buraco { largura, altura do asfalto, cor }; Moved = tampa fora do lugar mais que isto: aparece o
 		-- buraco; Calm = os sons de "menos movimento"; Beats = o que se ouve: { som, volume, afinação, onde ("hole" ou "foot"), quanta poeira }
 		Sewer = {
 			Pit = { { 2.96, 0.02, { 74, 82, 104 } }, { 2.5, 0.035, { 36, 40, 54 } }, { 2.28, 0.05, { 9, 10, 17 } } }, Moved = 0.04,
-			Cloud = { Radius = 3.6, Seconds = 1.9 }, Work = 0.002, Late = 0.15,
+			Cloud = { Radius = 3.6, Seconds = 1.9 }, Late = 0.15,
 			Calm = { Rise = { { 0.02, "slide" }, { 0.97, "clang" } }, Dive = { { 0.02, "slide" }, { 0.97, "clang" } } },
 			Beats = {
 				rattle = { "RivalTampa", 0.3, 1.5, "hole", 0 }, slide = { "SewerIn", 0.6, 1.15, "hole", 0 }, clang = { "RivalTampa", 0.75, 1, "hole", 0.5 }, bonk = { "RivalTampa", 0.5, 1.3, "hole", 0 },
