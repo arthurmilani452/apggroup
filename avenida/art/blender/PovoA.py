@@ -1,6 +1,7 @@
 """Metade do povo da rua (Config.PedestrianLook.People), refeita: seis pessoas que passeiam na calçada e o que é só de cada uma.
 
   PovVendedor     Seu Tião, do picolé: a barba branca em cachos com a boca no meio, o boné de gomo com o pano na nuca, o isopor com os picolés espetados na tampa
+  PovExecutivo    Norberto, atrasado: a mecha por cima da careca, a olheira, a gravata comprida e torta, o copo de café e a maleta cuspindo papel
   PovSurfista     Kauã: o cabelo de mechas queimadas de sol, o creme azul no nariz, a bermuda de flor, a mão que só sabe fazer "boa onda" e a prancha
 
 O corpo é o de todo mundo (PedCorpo, pintado com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada uma; o rótulo diz o
@@ -17,9 +18,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import Ladroes  # noqa: E402
 import lowpoly as lp  # noqa: E402
-from Ladroes import GOLD, MOUTH, TEETH, eye, stripe, wink  # noqa: E402
+from Ladroes import GOLD, MOUTH, TEETH, eye, lid, stripe, wink  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
-from Pedestres import ARM, HEAD_Y, HIPS, SHORTS, SKULL, TORSO, add_open, around, brim, face, oval, patch, power, shell, skull, smile  # noqa: E402
+from Pedestres import ARM, FORE, HEAD_Y, HIPS, SHORTS, SKULL, TORSO, Loft, add_open, around, brim, face, fringe, oval, patch, power, shell, skull, smile, wrap  # noqa: E402
 from SegurancasLoja import Gente  # noqa: E402
 
 RUA_TRIS = 1450  # o que é só de cada um: são 12 de uma vez na tela
@@ -68,6 +69,19 @@ def strand(m, label, color, path, widths, thick=0.5, middle=None, n=6):
     m.add(label, color, shape)
 
 
+def bend(points, n):
+    """Uma curva macia que passa pelos pontos, com n lugares: a mecha que levanta, a trança."""
+    p = [Vector(a) for a in points]
+    p = [p[0] * 2 - p[1], *p, p[-1] * 2 - p[-2]]
+    out = []
+    for i in range(n):
+        u = (len(p) - 3) * i / (n - 1)
+        k = min(int(u), len(p) - 4)
+        a, b, c, d, t = *p[k:k + 4], u - k
+        out.append(0.5 * (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t ** 3))
+    return out
+
+
 def ball(turn, down, grow):
     """Como o skull, mas numa bola achatada de verdade: o cabelo cheio não copia a testa quadrada do crânio."""
     a, d = math.radians(turn), math.radians(down)
@@ -109,6 +123,33 @@ def mane(m, label, color, under, arc, drops, line=3, fat=0.22, bump=0.07, flick=
     add_open(m, *under, lambda bm: sheet(bm, back), middle=(0, HEAD_Y - 0.6, 3.0))
 
 
+def leaves(m, label, color, faces):
+    """Faces soltas, cada uma do lado em que foi escrita (sem o Blender decidir): folhas de papel, a casca pintada."""
+    bm, made = lp.bmesh.new(), {}
+    for f in faces:
+        for p in f:
+            if tuple(p) not in made:
+                made[tuple(p)] = bm.verts.new(p)
+        bm.faces.new([made[tuple(p)] for p in f])
+    mesh = lp.bpy.data.meshes.new("tmp")
+    bm.to_mesh(mesh)
+    bm.free()
+    m.join(label, color, "", mesh)
+
+
+def paper(m, label, color, line, wide, thin=0.012):
+    """Uma folha dobrada: line = os pontos do meio dela, de uma ponta à outra, e wide = o vetor de meia largura. Aparece dos dois lados."""
+    line, wide = [Vector(p) for p in line], Vector(wide)
+    faces = []
+    for a, b in zip(line, line[1:]):
+        up = (b - a).cross(wide).normalized() * thin
+        faces.append([a - wide + up, a + wide + up, b + wide + up, b - wide + up])
+        faces.append([b - wide - up, b + wide - up, a + wide - up, a - wide - up])
+    if faces and (faces[0][1] - faces[0][0]).cross(faces[0][2] - faces[0][0]).dot((line[1] - line[0]).cross(wide)) < 0:
+        faces = [f[::-1] for f in faces]
+    leaves(m, label, color, faces)
+
+
 def painted(m, rows, tips, paint, middle):
     """Uma casca só, com cada face da cor dela (a prancha, o boné de gomo, o picolé de dois sabores): rows = voltas de pontos, tips = os pontos que fecham o começo e
     o fim (None = aberta), paint(volta, coluna) -> (rótulo, cor), com a volta de -1 (o começo) até a última, e middle = o meio dela, de onde as faces olham para
@@ -126,16 +167,7 @@ def painted(m, rows, tips, paint, middle):
     for what, f in faces:
         groups.setdefault(what, []).append(f if side > 0 else f[::-1])
     for (label, color), mine in groups.items():
-        bm, made = lp.bmesh.new(), {}
-        for f in mine:
-            for p in f:
-                if tuple(p) not in made:
-                    made[tuple(p)] = bm.verts.new(p)
-            bm.faces.new([made[tuple(p)] for p in f])
-        mesh = lp.bpy.data.meshes.new("tmp")
-        bm.to_mesh(mesh)
-        bm.free()
-        m.join(label, color, "", mesh)
+        leaves(m, label, color, mine)
 
 
 def puff(m, label, color, pos, r, out, scale=(1, 1, 1), n=7, turn=0.0):
@@ -375,8 +407,73 @@ def vendedor():
 
 
 # ---------------------------------------------------------------------------
+# Norberto
+# ---------------------------------------------------------------------------
 
-MAKERS = {"PovSurfista": surfista, "PovVendedor": vendedor}
+def executivo():
+    m, who = Gente("PovExecutivo", RUA_TRIS), Medida("Executivo")
+    skin, tired, hair = lp.rgb(240, 194, 160), lp.rgb(214, 152, 138), lp.rgb(74, 46, 34)
+    suit, dark, white, red = lp.rgb(52, 62, 104), lp.rgb(34, 40, 74), lp.rgb(250, 250, 248), lp.rgb(228, 40, 52)
+    case, flap, gold, coffee, cream = lp.rgb(150, 88, 48), lp.rgb(108, 58, 32), GOLD, lp.rgb(96, 56, 34), lp.rgb(255, 246, 226)
+    y, t = HEAD_Y, who.tall
+    # o cabelo só dos lados e as mechas compridas que tentam tapar a careca (uma delas já desistiu)
+    fringe(m, "HeadCabelo", hair, (100, 100, 100, 116, 120), 58, 10, sides=(64, 296), grow=(-0.01, 0.12, 0.1, -0.02))
+    for k, d in enumerate((14, 28, 42)):  # d = a distância do alto para a testa: a pele aparece no meio delas
+        strand(m, "HeadCabelo", hair, [skull(-84, 64, 0.06), skull(-60, 38 + 5 * k, 0.035), skull(-18, d + 2, 0.035), skull(36, d + 5, 0.03), skull(70, 46 + 4 * k, 0.035), skull(82, 62 + 4 * k, 0.06)], [0.055, 0.06, 0.06, 0.06, 0.045], 0.7, None, 5)
+    strand(m, "HeadCabelo", hair, bend([skull(-80, 54, 0.02), (-0.6, y + 0.86, 0.02), (-0.3, y + 1.26, 0.02), (0.14, y + 1.36, 0.0), (0.42, y + 1.12, -0.03), (0.38, y + 0.94, -0.05)], 9), [0.09, 0.1, 0.105, 0.105, 0.1, 0.09, 0.075, 0.055], 0.42, (-0.1, y + 0.6, 0), 5)
+    # os olhos de quem não dormiu, a sobrancelha aflita, o nariz comprido e a boca torta
+    for s, big in ((-1, 1.08), (1, 0.98)):
+        w, h = 0.195 * big, 0.225 * big
+        on = eye(m, s * 0.225, 0.12, w, h, 0.17, (s * 0.2, 0.09, 0.074, 0.092), n=10)
+        if s > 0:
+            wink(m, skin, s * 0.225, 0.12, w, h, on)
+        lid(m, "HeadOlheira", tired, s * 0.225, 0.12, w, h, on, 0.42, slant=0.02, n=7)
+        patch(m, "HeadOlheira", tired, [(s * 0.225 + w * u, 0.12 + h * v) for u, v in ((-0.95, -0.5), (-0.55, -0.9), (0, -1.05), (0.55, -0.9), (0.95, -0.5), (0.8, -1.05), (0, -1.5), (-0.8, -1.05))], 0.05, rings=1, edge=0.03)
+        strand(m, "HeadCabelo", hair, [face(s * a, b, 0.05) for a, b in ((0.08, 0.53), (0.22, 0.5), (0.36, 0.42), (0.48, 0.3))], [0.045, 0.06, 0.05], 0.7, (0, y, 0), 5)
+    nose = face(0, -0.1)
+    m.lathe("HeadNariz", lp.rgb(248, 176, 150), [(0, -0.2), (0.12, -0.15), (0.155, -0.04), (0.11, 0.12), (0.05, 0.28), (0, 0.32)], (0, nose.y - 0.03, nose.z - 0.1), (16, 0, 0), segments=7)
+    patch(m, "HeadBoca", MOUTH, [(-0.22, -0.6), (-0.19, -0.5), (-0.09, -0.44), (0.05, -0.43), (0.17, -0.48), (0.23, -0.57), (0.12, -0.61), (-0.02, -0.59), (-0.12, -0.63)], 0.05, rings=1, edge=-0.005)
+    patch(m, "HeadDente", TEETH, [(-0.17, -0.505), (-0.08, -0.455), (0.05, -0.445), (0.15, -0.49), (0.14, -0.535), (0.04, -0.51), (-0.08, -0.52), (-0.15, -0.555)], 0.07, rings=1, edge=0.035)
+    # o paletó aberto com a lapela, o colarinho aberto, o cinto e o punho da camisa
+    body = who.loft(TORSO)
+    coat = Loft([(a * t, w * who.wide, d * who.wide, 0, 0, 2.5) for a, w, d in ((1.6, 0.74, 0.54), (2.1, 0.68, 0.48), (2.6, 0.66, 0.48), (2.98, 0.74, 0.48), (3.22, 0.72, 0.44), (3.42, 0.52, 0.35), (3.52, 0.3, 0.27))])
+
+    def cloth(a, b, g=0.0):
+        return coat.point(a, b * t, g)
+    wrap(m, "TorsoPaleto", suit, coat, lambda v: (27 - 5 * v, 333 + 5 * v), [a * t for a in (1.6, 2.1, 2.98, 3.23, 3.42, 3.5)], 0.05, cols=11)
+    for s in (-1, 1):
+        patch(m, "TorsoLapela", dark, [(s * a, b) for a, b in ((23, 2.42), (24, 2.8), (24, 3.2), (34, 3.46), (56, 3.44), (54, 3.3), (43, 3.22), (56, 3.14), (45, 2.78))], 0.1, where=cloth, rings=1, edge=0.07, middle=(0, 2.9 * t, 0.4))
+        patch(m, "TorsoCamisa", white, [(s * a, b * t) for a, b in ((0.03, 3.33), (0.17, 3.47), (0.32, 3.42), (0.25, 3.14))], 0.1, where=body.face, rings=1, edge=0.06, middle=(0, 3.2 * t, 0.4))
+        stripe(m, "Fore%sPunho" % ("L" if s < 0 else "R"), white, who.loft(FORE, s), 1.9 * t, 0.06, 8, 0.04)
+    patch(m, "TorsoLapela", dark, [(-31, 2.05), (-31, 2.2), (0, 2.2), (31, 2.2), (31, 2.05), (0, 2.05)], -0.01, where=cloth, rings=1, edge=-0.075, middle=(0, 2.05 * t, 0.4))
+    # a gravata frouxa: o nó torto e a tira comprida, que entorta e levanta a ponta
+    knot = body.face(0.02, 3.2 * t, 0.06)
+    puff(m, "TorsoGravata", red, knot, 0.12, (0, 0, -1), (1.0, 1.0, 0.9), n=6)
+    tie = [body.face(0.02, 3.18 * t, 0.09), body.face(0.05, 2.98 * t, 0.13), body.face(-0.01, 2.66 * t, 0.15), body.face(-0.1, 2.36 * t, 0.17), Vector((-0.22, 2.06 * t, -0.64)), Vector((-0.35, 1.82 * t, -0.82)), Vector((-0.4, 1.72 * t, -0.96))]
+    strand(m, "TorsoGravata", red, tie, [0.06, 0.1, 0.125, 0.15, 0.175, 0.17], 0.22, (0, 2.5 * t, 3), 6)
+    # o café, deitado no boneco em pé: com o antebraço para a frente ele fica em pé
+    cup = who.at(0.8, 1.68, 0)
+    rows = [[cup + Vector((r * math.cos(math.pi * k / 4), r * math.sin(math.pi * k / 4), z)) for k in range(8)] for z, r in ((0.14, 0.13), (-0.1, 0.15), (-0.34, 0.175), (-0.42, 0.18), (-0.43, 0.205), (-0.5, 0.19))]
+    painted(m, rows, (cup + Vector((0, 0, 0.15)), cup + Vector((0, 0, -0.52))), lambda j, k: ("HandRTampa", coffee) if j in (1, 3, 4, 5) else ("HandRCopo", cream), tuple(cup + Vector((0, 0, -0.2))))
+    # a maleta de canto redondo cuspindo papel, com a alça na mão, e o relógio
+    hold = who.at(-1.06, 0.94, 0)
+    rows = [[hold + Vector((x, 0.5 * k * power(math.cos(2 * math.pi * i / 12), 0.42), 0.72 * k * power(math.sin(2 * math.pi * i / 12), 0.42))) for i in range(12)] for x, k in ((-0.2, 0.88), (-0.15, 1.0), (0.15, 1.0), (0.2, 0.88))]
+    painted(m, rows, (hold + Vector((-0.21, 0, 0)), hold + Vector((0.21, 0, 0))), lambda j, k: ("HandLMaleta", flap if k in (0, 1, 2, 9, 10, 11) else case), tuple(hold))
+    m.sweep("HandLMaleta", flap, [hold + Vector((0, a, b)) for a, b in ((0.44, -0.25), (0.68, -0.18), (0.68, 0.18), (0.44, 0.25))], 0.06, segments=5)
+    for z in (-0.42, 0.42):
+        for s in (-1, 1):
+            puff(m, "HandLFecho", gold, hold + Vector((s * 0.17, 0.0, z)), 0.1, (s, 0, 0), (1.0, 1.0, 0.7), n=5)
+    for z, tilt, up in ((0.52, 0.18, 0.3), (0.36, -0.12, 0.2), (-0.5, -0.24, 0.26)):
+        paper(m, "HandLPapel", white, [hold + Vector((0.02 * a, 0.36 + up * b, z + tilt * c)) for a, b, c in ((0, 0, 0), (1, 0.6, 0.4), (5, 1.15, 1.2))], (0.03, 0.05 * tilt / abs(tilt), -0.17))
+    fore = who.loft(FORE, -1)
+    stripe(m, "ForeLRelogio", gold, fore, 2.06 * t, 0.045, 8, 0.05)
+    puff(m, "ForeLRelogio", gold, fore.point(0, 2.06 * t, 0.02), 0.14, (0, 0, -1), (1, 1, 0.6), n=7)
+    return who.settle(m)
+
+
+# ---------------------------------------------------------------------------
+
+MAKERS = {"PovSurfista": surfista, "PovVendedor": vendedor, "PovExecutivo": executivo}
 
 
 def build(only=None):

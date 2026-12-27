@@ -96264,6 +96264,190 @@
   "script": "SegurancasLoja.py"
  },
  {
+  "name": "PovExecutivo",
+  "triangles": 1330,
+  "limit": 1450,
+  "parts": [
+   "ForeLPunho_FAFAF8",
+   "ForeLRelogio_FFC842",
+   "ForeRPunho_FAFAF8",
+   "HandLFecho_FFC842",
+   "HandLMaleta_6C3A20",
+   "HandLMaleta_965830",
+   "HandLPapel_FAFAF8",
+   "HandRCopo_FFF6E2",
+   "HandRTampa_603822",
+   "HeadBoca_681C2C",
+   "HeadCabelo_4A2E22",
+   "HeadDente_FAF6E8",
+   "HeadNariz_F8B096",
+   "HeadOlheira_D6988A",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_F0C2A0",
+   "HeadPupila_16121A",
+   "Pivot",
+   "TorsoCamisa_FAFAF8",
+   "TorsoGravata_E42834",
+   "TorsoLapela_22284A",
+   "TorsoPaleto_343E68"
+  ],
+  "part_centers": {
+   "ForeLPunho_FAFAF8": [
+    -0.977,
+    1.9,
+    0.0
+   ],
+   "ForeLRelogio_FFC842": [
+    -0.965,
+    2.06,
+    -0.037
+   ],
+   "ForeRPunho_FAFAF8": [
+    0.977,
+    1.9,
+    0.0
+   ],
+   "HandLFecho_FFC842": [
+    -1.06,
+    0.94,
+    0.0
+   ],
+   "HandLMaleta_6C3A20": [
+    -1.06,
+    1.273,
+    0.0
+   ],
+   "HandLMaleta_965830": [
+    -1.06,
+    0.711,
+    0.0
+   ],
+   "HandLPapel_FAFAF8": [
+    -1.006,
+    1.43,
+    -0.03
+   ],
+   "HandRCopo_FFF6E2": [
+    0.8,
+    1.68,
+    -0.147
+   ],
+   "HandRTampa_603822": [
+    0.8,
+    1.68,
+    -0.337
+   ],
+   "HeadBoca_681C2C": [
+    0.005,
+    3.67,
+    -0.511
+   ],
+   "HeadCabelo_4A2E22": [
+    0.0,
+    4.67,
+    0.064
+   ],
+   "HeadDente_FAF6E8": [
+    -0.01,
+    3.7,
+    -0.579
+   ],
+   "HeadNariz_F8B096": [
+    0.008,
+    4.128,
+    -0.78
+   ],
+   "HeadOlheira_D6988A": [
+    -0.01,
+    4.269,
+    -0.688
+   ],
+   "HeadOlho_FCFAF4": [
+    -0.01,
+    4.32,
+    -0.732
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.223,
+    4.295,
+    -0.847
+   ],
+   "HeadPisca_F0C2A0": [
+    0.225,
+    4.32,
+    -0.757
+   ],
+   "HeadPupila_16121A": [
+    0.002,
+    4.29,
+    -0.831
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "TorsoCamisa_FAFAF8": [
+    0.0,
+    3.305,
+    -0.387
+   ],
+   "TorsoGravata_E42834": [
+    -0.192,
+    2.506,
+    -0.751
+   ],
+   "TorsoLapela_22284A": [
+    0.0,
+    2.755,
+    -0.389
+   ],
+   "TorsoPaleto_343E68": [
+    0.0,
+    2.55,
+    0.019
+   ]
+  },
+  "min": [
+   -1.321,
+   -0.05,
+   -1.044
+  ],
+  "max": [
+   1.155,
+   5.588,
+   0.985
+  ],
+  "center": [
+   -0.083,
+   2.769,
+   -0.03
+  ],
+  "size": [
+   2.475,
+   5.638,
+   2.029
+  ],
+  "longest": 5.638,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1330,
+  "script": "PovoA.py"
+ },
+ {
   "name": "PovSurfista",
   "triangles": 1386,
   "limit": 1450,

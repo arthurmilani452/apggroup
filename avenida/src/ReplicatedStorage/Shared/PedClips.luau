@@ -175,22 +175,22 @@ local STYLES: { [string]: Style } = {
 			return pose
 		end },
 	},
-	-- passadas compridas; para, olha o relógio e bate o pé; foge com a maleta de telhado
+	-- passadas compridas com o café em pé; para, olha o relógio batendo o pé e dá um gole; foge abraçado na maleta
 	Executivo = {
 		Wave = "R",
-		Walk = { Stride = 34, Knee = 5, Lift = 46, Bounce = 0.02, Lean = -11, Head = 8, Sway = 1.5, Twist = 8, Slide = 0.9, Max = 2.4, R = { 14, 0, -4, 74, 4 }, HangR = 0, L = { 4, 0, -8, 12, 24 }, HangL = 0 },
-		Flee = { Stride = 50, Knee = 14, Lift = 86, Fly = 0.34, Lean = -16, Head = 12, Twist = 8, Slide = 0.8, Max = 2.8, R = { 20, 0, 30, 60, 40 }, L = { 142, 0, 2, 44, 0, 0, 3 }, HangL = 92 },
+		Walk = { Stride = 34, Knee = 5, Lift = 46, Bounce = 0.02, Lean = -11, Head = 8, Sway = 1.5, Twist = 8, Slide = 0.9, Max = 2.4, R = { 14, 0, -4, 74, 4 }, HangR = 90, L = { 4, 0, -8, 12, 24 }, HangL = 0 },
+		Flee = { Stride = 50, Knee = 14, Lift = 86, Fly = 0.34, Lean = -16, Head = 12, Twist = 8, Slide = 0.8, Max = 2.8, R = { 20, 0, 30, 60, 40 }, L = { 36, -26, 12, 104, 3, 0, 3 }, HangL = { 4, -64, 0 } },
 		Scare = { R = { 96, 0, 50, 20 }, L = { 142, 0, -20, 40 } },
-		Idle = { 1.8, function(u: number): Pose
-			local up = during(u, 0.05, 0.72, 0.12)
-			local tap = math.max(0, math.sin(6 * TAU * u))
-			local pose: Pose = { Waist = { -5, 8 * up, 0 }, Neck = { 4 - 24 * up, 16 * up + 16 * (1 - up) * math.sin(3 * TAU * u), 0 } }
+		Idle = { 3.2, function(u: number): Pose
+			local up, sip = during(u, 0.04, 0.5, 0.09), during(u, 0.56, 0.94, 0.1)
+			local tap = math.max(0, math.sin(9 * TAU * u)) * during(u, 0.02, 0.6, 0.06)
+			local pose: Pose = { Waist = { -5 + 8 * sip, 6 * up, 0 }, Neck = { 4 - 22 * up + 8 * sip, 14 * up + 12 * (1 - up) * (1 - sip) * math.sin(4 * TAU * u), 0 } }
 			pose.Root = { 0, 0, 0, 0.03, legs(pose, 0), 0 }
 			pose.RightAnkle = { 22 * tap, 0, 0 }
-			arm(pose, "Right", { 14, 0, -4, 74 }, 0)
-			arm(pose, "Left", { 8 + 58 * up, 0, -8 + 22 * up, 10 + 58 * up }, 0)
+			arm(pose, "Right", { 14 + 54 * sip, 34 * sip, -4 - 3 * sip, 74 - 10 * sip }, { 90 + 35 * sip, 17 * sip, -33 * sip })
+			arm(pose, "Left", { 6 + 68 * up, -36 * up, -8 + 28 * up, 12 + 21 * up }, 0)
 			return pose
-		end },
+		end, 32 },
 	},
 	-- saltitando no ritmo do fone; para e dança; foge de braços para trás, igual desenho
 	Estudante = {

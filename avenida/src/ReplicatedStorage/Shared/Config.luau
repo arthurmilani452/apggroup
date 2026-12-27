@@ -3430,6 +3430,7 @@ Config.Models = {
 	PostePraia = 82434995650282,
 	PosteRua = 111104278027175,
 	PosteTorto = 85347194462367,
+	PovExecutivo = 0,
 	PovSurfista = 0,
 	PovVendedor = 0,
 	PredioFinanceiro1 = 121942802253383,
@@ -4022,9 +4023,9 @@ Config.PedestrianLook = {
 			},
 		},
 		{ -- anda em todas
-			Id = "Executivo", Name = "Norberto", Model = "PedExecutivo", Scale = { 1.09, 0.92 }, Head = 0.94, Clerk = true,
+			Id = "Executivo", Name = "Norberto", Model = "PovExecutivo", Scale = { 1.09, 0.92 }, Head = 0.94, Clerk = true, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 244, 200, 166 }, Shirt = { 250, 250, 248 }, Pants = { 52, 62, 104 }, Shoes = { 66, 40, 34 }, Sole = { 34, 28, 32 } },
-			Wear = { Arm = { "Manga", "Pants" }, Fore = { "Antebraco", "Pants" }, Mouth = { "BocaMeia" } },
+			Wear = { Arm = { "Manga", "Pants" }, Fore = { "Antebraco", "Pants" }, Mouth = {} },
 			Extras = {
 				{ "HeadCabelo", "Block", { 1.3, 0.5, 1.3 }, { 0, 0.5, 0.06 }, { 74, 50, 38 } }, { "TorsoGravata", "Block", { 0.36, 1.1, 0.06 }, { 0, 0.1, -0.54 }, { 236, 56, 64 } },
 				{ "HandLMaleta", "Block", { 0.35, 0.9, 1.3 }, { 0, -0.65, 0 }, { 150, 88, 48 } },
