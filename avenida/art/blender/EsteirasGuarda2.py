@@ -361,7 +361,7 @@ def touro():
     hide, light, red, gold = c(66, 49, 58), c(238, 190, 164), c(214, 32, 38), c(255, 190, 40)
     leather, ink, bone, wine, glow = c(150, 80, 42), c(32, 25, 32), c(255, 240, 212), c(92, 16, 30), c(255, 104, 40)
     ring, tail = (0.35, 9.2, 0), (-9.2, 1.9, 0)
-    e = Guarda(7, movers={"Argola": (ring, (0, 0, 1)), "Orelha": ((-5.4, 12.1, 0), (0, 0, 1)), "Rabo": (tail, (0, 1, 0))}, keep=("Chifre", "Casco", "Corpo", "Manta"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3460)
+    e = Guarda(7, movers={"Argola": (ring, (0, 0, 1)), "Orelha": ((-5.4, 12.1, 0), (0, 0, 1)), "Rabo": (tail, (0, 1, 0))}, keep=("Chifre", "Casco", "Corpo", "Manta"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3350)
     m = e.m
     e.deck(wine, c(28, 24, 30), gold, gold, rail_mat=METAL)
     e.arch(red, segments=1, steps=3)
@@ -396,7 +396,7 @@ def touro():
     h.ball((-2.95, 9.75, 1.5), (0.7, 0.6, 0.75), k=0.25, cut=True, pair=True)
     h.bone((-6.2, 9.8, 0), (-7.3, 6.8, 0), 2.0, 2.4, k=0.8, flat=(1, 1, 1.1))
     h.slice((-5.3, 7.1, 0), (-0.15, -1, 0), k=0.1)
-    paint(top, h, 560, ("Cabeca", hide, ""), [("Cabeca", light, "", egg((-1.4, 8.2, 0), (1.7, 1.5, 2.1), rot=(0, 0, -14))), ("Topete", leather, "", egg((-7.9, 9.6, 0), (1.7, 3.1, 1.7)))], cell=0.17)
+    paint(top, h, 560, ("Cabeca", hide, ""), [("Cabeca", light, "", egg((-1.4, 8.2, 0), (1.7, 1.5, 2.1), rot=(0, 0, -14))), ("Cabeca", leather, "", egg((-7.9, 9.6, 0), (1.7, 3.1, 1.7)))], cell=0.17)
     gaze(top, h, (0.5, 9.85, 1.5), (-1, 0, 0.03), 0.66, glow, ink, hide, pupil=0.5, wide=1.15, look=0.5, out=0.03, lids=0.24, slant=0.42, glow=True, glint=bone)
     spots(top, h, "Boca", ink, [((0.5, 8.92, 0.98), 0.36, dict(way=(-1, 0, 0), angle=-35))], sides=10, wide=1.3, out=0.02, edge=0.86, dome=1.0)
     for s in SIDES:
@@ -761,7 +761,7 @@ def porco():
     high, big = 7.9, 1.2
     nose, purse, door = put(high, big, (-1.4, 8.95, 0)), put(high, big, (-5.4, 12.95, 0)), (-9.45, 4.7, 0)
     e = Guarda(9, movers={"Disco": (nose, (1, 0, 0)), "Moeda": (purse, (0, 1, 0)), "Orelha": (put(high, big, (-5.2, 11.7, 0)), (0, 0, 1)), "Volante": (door, (-1, 0, 0))},
-               keep=("Casco", "Corpo", "Porta"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3460)
+               keep=("Casco", "Corpo", "Porta", "Focinho"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3460)
     m = e.m
     e.arch(wine, segments=1, steps=3)
     e.deck(wine, c(44, 18, 36), gold, gold, rail_mat=METAL)
@@ -805,7 +805,7 @@ def porco():
     for k in range(8):
         a0 = 2 * math.pi * k / 8
         q.box("Disco", ink, (0.34 if k % 2 == 0 else 0.22, 0.06, 0.12), (1.18 * math.cos(a0), 0.46, 1.18 * math.sin(a0)), (0, -math.degrees(a0), 0))
-    q.dome("Focinho", pale, 0.92, 0.36, segments=14, rings=3)
+    q.dome("Focinho", pale, 0.92, 0.36, segments=12, rings=2)
     for s in SIDES:
         q.dome("Boca", ink, 0.19, 0.06, pos=(0.02, 0.31, s * 0.33), rot=(12 * s, 0, 0), scale=(1.75, 1, 1), segments=8, rings=2)
     # as orelhas dobradas para a frente
@@ -919,7 +919,7 @@ def boto():
     a.ball((-4.5, 6.4, 3.8), (1.85, 1.68, 1.3), rot=(0, 0, -32), k=0.3)
     a.ball((-2.0, 4.3, 3.6), (0.9, 1.16, 1.14), rot=(0, 0, -34))
     a.ball((-0.75, 3.4, 3.58), (0.75, 1.1, 1.1), rot=(0, 0, -34))
-    a.line([(0.6, 2.5, 3.6), (1.6, 1.8, 3.62), (3.1, 0.5, 3.8)], [0.8, 0.44, 0.3])
+    a.line([(0.6, 2.5, 3.6), (1.7, 1.7, 3.64), (3.1, 0.62, 3.84)], [0.84, 0.62, 0.44])
     pts, tris = a.skin(214, 0.15, mirror=False)
     twice(m, "Braco", white, pts, tris)
 
