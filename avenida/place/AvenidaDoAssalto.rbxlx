@@ -13808,7 +13808,7 @@ Config.RivalLook = {
 --           Notes = as notas que voam quando o saco cai; Door = a porta da casa abrindo para ele (o jeito do DoorFX); Heap = o monte de sacos, no quadro do palco: x, y, z e
 --           o giro; Peek = no salão, com o dono dentro: de From até To (z do salão) em Walk s, o susto (Stand) e de volta (Back)
 Config.Rivals = {
-	On = true,
+	On = false, -- DESLIGADOS: ninguém nasce, no servidor nem na tela. O código, a ordem e os Ids ficam; ligar de novo é só isto
 	Count = { 3, 2, 1 },
 	Tick = 0.1,
 	Settle = { 3, 8 }, -- quem acabou de se mudar espera isto para sair pela primeira vez (s)

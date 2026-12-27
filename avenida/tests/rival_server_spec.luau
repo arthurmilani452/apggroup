@@ -1,5 +1,5 @@
 -- Os ladrões rivais no servidor (Game/Rivals.Make) com relógio, pessoas, casas e sorte falsos: a volta inteira de um roubo, a queda, a fumaça, a casa de alguém e a mudança.
-return function(t)
+local function spec(t)
 	local Rivals = t.require("ServerScriptService/Game/Rivals")
 	local Rules = t.require("ReplicatedStorage/Shared/RivalRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
@@ -589,4 +589,16 @@ return function(t)
 	t.eq(w.sys.Actor(1), nil, "praça cheia: nenhum rival")
 	t.eq(w.sys.Hurt(1, 5, "ana"), false, "e bater em ninguém não faz nada")
 	t.eq(w.sys.Slip(1), false, "nem a banana")
+end
+
+-- desligados no jogo (rivais_desligados_spec.luau): aqui eles ligam só durante o teste, para as regras continuarem inteiras se um dia voltarem
+return function(t)
+	local C = t.require("ReplicatedStorage/Shared/Config").Rivals
+	local was = C.On
+	C.On = true
+	local ok, err = pcall(spec, t)
+	C.On = was
+	if not ok then
+		error(err, 0)
+	end
 end

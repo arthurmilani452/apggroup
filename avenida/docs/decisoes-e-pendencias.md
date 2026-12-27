@@ -1452,6 +1452,7 @@ O dono mostrou fotos de jogos do gênero (os doze presentes por tempo, os bichos
 Metade das vezes quem estava jogando estava sozinho no servidor. O dono viu a lista do que os jogos grandes fazem para segurar o pessoal e disse "Começar os três". Nada aqui se vende.
 
 ### Os ladrões rivais
+- **DESLIGADOS (pedido do dono, depois da versão 418):** `Config.Rivals.On = false`. Ninguém nasce, no servidor nem na tela, e ninguém fala deles. O código, os sons, as figuras, a ordem e os `Id` ficam guardados: ligar de novo é só trocar essa linha. O `tests/rivais_desligados_spec.luau` e o `rivais_check.py` conferem que nada nasce; os testes das regras deles ligam só durante o teste.
 - **Decisão LR1: três ladrões nossos quando o servidor está vazio.** Com 1 pessoa são três, com 2 são dois, com 3 é um; com 4 ou mais, nenhum (`Config.Rivals.Count`). Só entram depois que alguém do servidor acabou a lição.
 - **Decisão LR2: cada um é uma figura, não um boneco comum.** Mão Leve (verde, comprido e ligeiro), Dona Fumaça (roxa, cabelo enorme, some numa nuvem uma vez por fuga) e Beto Pantufa (laranja, barrigudo, de roupão, com o saco maior). O corpo, o jeito de andar, a risada e o canto da casa são de cada um.
 - **Decisão LR3: moram nas casas vagas e saem na hora em que alguém precisa delas.** Usam as últimas casas da praça. Quem entra no jogo nunca espera por causa deles.
