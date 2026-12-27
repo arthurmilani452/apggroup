@@ -422,7 +422,7 @@ local function leaf(parent: Instance, day: MissionRules.WeekDay, box: Box, o: Le
 		end
 	end
 	local line = 28
-	local act = if open and word then 40 else 0 -- com o botão, a figura fica de um lado e o resto do outro
+	local act = if open and word then 38 else 0 -- com o botão, a figura fica de um lado e o resto do outro
 	local area = if act > 0 then { X = 8, Y = head + 10, W = w * 0.42, H = h - head - 20 } else { X = 8, Y = head + 10, W = w - 16, H = h - head - 20 - line }
 	local slot = area.W / #shown
 	local size = math.min(area.H, slot * 1.1)
@@ -440,11 +440,18 @@ local function leaf(parent: Instance, day: MissionRules.WeekDay, box: Box, o: Le
 	local price = { TextXAlignment = CENTER, TextColor3 = if list[1].Money then C.Gain else C.White, StrokeThickness = 4 }
 	if act > 0 then
 		local x = area.X + area.W + 4
-		Bits.Text(card, "Amount", list[1].Text, line, { x, head + 11, w - x - 10, line }, price)
-		local button = Toy.Card(card, { Name = "Act", Position = UDim2.fromOffset(x, h - 12 - act), Size = UDim2.fromOffset(w - x - 12, act), Radius = 12, ZIndex = 4 }, "Dinheiro")
+		Bits.Text(card, "Amount", list[1].Text, line, { x, head + 12, w - x - 10, line }, price)
+		local button = Toy.Card(card, { Name = "Act", Position = UDim2.fromOffset(x, h - 8 - act), Size = UDim2.fromOffset(w - x - 12, act), Radius = 12, ZIndex = 4 }, "Dinheiro")
 		Bits.Text(button, "Text", word :: string, act * 0.62, { 4, 0, w - x - 20, act - 5 }, { TextXAlignment = CENTER })
 	else
-		Bits.Text(card, "Amount", list[1].Text, line - 3, { 6, h - 10 - line, w - 12, line }, price)
+		local each = #shown > 1 -- no último dia, cada figura com a palavra dela embaixo; onde não cabe, só o dinheiro
+		for _, item in shown do
+			each = each and Bits.Wide(item.Text, line - 3) <= slot
+		end
+		for i, item in if each then shown else { list[1] } do
+			local x, wide = if each then area.X + slot * (i - 1) - 3 else 6, if each then slot + 6 else w - 12
+			Bits.Text(card, if i == 1 then "Amount" else "Amount" .. i, item.Text, line - 3, { x, h - 10 - line, wide, line }, { TextXAlignment = CENTER, TextColor3 = if item.Money then C.Gain else C.White, StrokeThickness = 4 })
+		end
 	end
 	return card
 end
@@ -507,13 +514,16 @@ end
 -- sobra, e quem conta o amanhã é a folhinha dele
 local function tomorrow(open: any, flat: boolean): Instance?
 	local hang, T = MissionBoard.Foot, Config.UI.Tomorrow.Strip
-	local under = (UI.viewport().Y / UI.currentScale() - open.Panel.Size.Y.Offset) / 2
+	local drop = 6 -- ela desce um pouco mais, para não tapar o contorno da folhinha de hoje
+	local under = (UI.viewport().Y / UI.currentScale() - open.Panel.Size.Y.Offset) / 2 - Config.UI.Panel.Low - drop
 	if not hang or (if flat then T.H else T.HTall) - T.Over > under then
 		return nil
 	end
 	local ok, made = pcall(hang, open.Panel, not flat)
 	if not ok then
 		warn("[MissionBoard] a faixa do amanhã falhou:", made)
+	elseif made then
+		made.Position += UDim2.fromOffset(0, drop)
 	end
 	return if ok then made else nil
 end
