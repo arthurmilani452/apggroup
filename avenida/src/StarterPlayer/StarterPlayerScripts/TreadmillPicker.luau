@@ -111,7 +111,7 @@ local function pieces(folder: Model): { [string]: { Piece } }
 	end
 	for _, row in Menu.Rows() do
 		local size = Vector3.new(row.Size[1], row.Size[2], row.Size[3])
-		local part = FX.Block(folder, size, color(row.Color), if row.Shape == "Cylinder" then Enum.PartType.Cylinder elseif row.Shape == "Ball" then Enum.PartType.Ball else nil)
+		local part = FX.Block(folder, size, row.Color, if row.Shape == "Cylinder" then Enum.PartType.Cylinder elseif row.Shape == "Ball" then Enum.PartType.Ball else nil)
 		part.Name = row.Part
 		put(row.Part, { part = part, at = CFrame.new(row.At[1], row.At[2], row.At[3]) * Parts.Turn(row.At[4], row.At[5], row.At[6]), size = size })
 	end

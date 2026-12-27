@@ -388,7 +388,7 @@ return function(t)
 			local k = Play.Fit(V.Board.W, depth, view.Fov, aspect)
 			local tall = 2 * depth * math.tan(math.rad(view.Fov) / 2)
 			local halfW, halfH = V.Board.W * k / 2 / (tall * aspect), V.Board.H * k / 2 / tall
-			t.check(sx - halfW > 0 and sx + halfW < 1 and sy - halfH > 0 and sy + halfH < 1, string.format("%s %dx%d: o placar cabe (%.2f..%.2f, %.2f..%.2f)", kind, w, h, sx - halfW, sx + halfW, sy - halfH, sy + halfH))
+			t.check(sx - halfW > 0.02 and sx + halfW < 0.98 and sy - halfH > 0 and sy + halfH < 1, string.format("%s %dx%d: o placar cabe (%.2f..%.2f, %.2f..%.2f)", kind, w, h, sx - halfW, sx + halfW, sy - halfH, sy + halfH))
 			local function clear(name, x, y, z)
 				local px, py = onScreen(view, aspect, x, y, z)
 				t.check(px < sx - halfW or px > sx + halfW or py < sy - halfH or py > sy + halfH, string.format("%s %dx%d: o placar não tapa %s (%.2f, %.2f)", kind, w, h, name, px, py))

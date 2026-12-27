@@ -2217,7 +2217,7 @@ Config.FX.TreadmillPlay = {
 		Hop = { Yaw = 58, Pitch = -33, Fov = 56, X = 1.6, Y = 4.6, Board = { -0.4, 6.8, -2.4 } }, Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { -2.2, 6.2, -3.7 } },
 		-- os quatro novos têm a distância deles (Far), o ponto que não pode ficar atrás da barra (Foot: x, y acima da lona, z) e, com o celular em pé, o
 		-- que muda (Up). Z = o centro da tela para o lado; Fixed = sempre do mesmo lado (o caminhão da PILHA! fica na esquerda dele)
-		Laser = { Yaw = 60, Pitch = -21, Fov = 56, Far = 14.5, X = 0.6, Y = 3.3, Foot = { 2.5, 0, 2.2 }, Board = { -1.2, 7.3, -3.2 }, Up = { Yaw = 24, Pitch = -26, Far = 17, X = 0, Y = 3.6, Board = { -1.6, 8.6, -3.4 } } },
+		Laser = { Yaw = 60, Pitch = -21, Fov = 56, Far = 14.5, X = 0.6, Y = 3.3, Foot = { 2.5, 0, 2.2 }, Board = { -1.2, 7.3, -3.2 }, Up = { Yaw = 24, Pitch = -26, Far = 17, X = 0, Y = 3.6, Board = { -0.4, 8.6, -3.4 } } },
 		Safe = { Yaw = 0, Pitch = -20, Fov = 56, Far = 16, X = -1, Y = 4.6, Foot = { 1, 0, 0 }, Board = { -2.6, 7.6, -2.6, -8.6, -8.6 }, Up = { Far = 17.5, Y = 5.4, Board = { -3, 11.2, -4.4, 0, -3.9 } } },
 		Slap = { Yaw = 0, Pitch = -50, Fov = 56, Far = 17.5, X = -2.2, Y = 0.6, Foot = { 3, -0.8, 6.2 }, Board = { -3.2, 6, -4.4 }, Up = { Far = 30, X = -2.6, Y = 0.6, Board = { -3.4, 7, -4.4 } } },
 		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
