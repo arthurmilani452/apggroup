@@ -1,7 +1,8 @@
 --[[
 	DeliveryCard (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A entrega é uma cédula: a nota verde de moldura fina com o ENTREGUE! carimbado no estouro de gibi, o item levado e o dinheiro contando. Embaixo dela, uma
-	bandeja escura com os prêmios, cada um na cor dele, pulando um a um; no fim da conta as moedas voam para o dinheiro da pessoa. Some sozinho em Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
+	bandeja escura com os prêmios, cada um na cor dele, pulando um a um; no fim da conta as moedas voam para o dinheiro da pessoa. Some sozinho em
+	Config.UI.Delivery.Life s, ou no toque. Fica na coluna dos avisos (abaixo do objetivo e do relógio das lojas), sem cobrir a tela.
 	  DeliveryCard.Show(coluna, ordem, dados, escreverDinheiro) - dados = o "Delivered" do servidor { amount, drops, item?, rarity?, trophy? }
 	                                                              trophy = o item que foi para a estante (Game/Trophies): a tábua embaixo do cartão
 	                                                              revenge = a vingança paga (Game/Revenge): a tábua com o extra e o próximo carimbo
@@ -117,7 +118,7 @@ local function addPrize(card: Instance, i: number, total: number, prize: Prize)
 		Font = UI.TitleFont, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = tile,
 	})
 	local name = text(tile, "Text", UDim2.fromOffset(-gap / 2, side + 4), UDim2.fromOffset(side + gap, D.NameH - 4), { Text = prize.Text, TextColor3 = C.Paper })
-	UI.create("UITextSizeConstraint", { MaxTextSize = 23, Parent = name })
+	UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(23 * math.max(1, UI.currentScale())), Parent = name }) -- (o limite é na tela, não no desenho)
 	if UI.lessMotion() then
 		return
 	end
@@ -290,11 +291,12 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 		local glow = if rival then rival.Color else Config.Loot.Glow[data.rarity] or { 255, 255, 255 }
 		local shine = if rival then nil else ShineRules.Of(data.shine)
 		local color = if shine then C.White else Color3.fromRGB(glow[1], glow[2], glow[3])
+		local long = if rival then 34 else 0 -- "TOMADO DE..." é comprido: a etiqueta entra um pouco por baixo do estouro
 		local tag = UI.create("Frame", {
-			Name = "Tag", Position = UDim2.fromOffset(left + 10, 14), Size = UDim2.fromOffset(D.W - left - 24 - D.Pad, 40), Rotation = 1.2, BackgroundColor3 = color, Skin = if shine then false else { Button = true }, ZIndex = 4, Parent = card,
+			Name = "Tag", Position = UDim2.fromOffset(left + 10 - long, 14), Size = UDim2.fromOffset(D.W - left - 24 - D.Pad + long, 40), Rotation = 1.2, BackgroundColor3 = color, Skin = if shine then false else { Button = true }, ZIndex = 4, Parent = card,
 		}, { UI.corner(12), UI.border(C.Ink, 3) })
 		local dark = color.R * 0.299 + color.G * 0.587 + color.B * 0.114 < 0.6
-		text(tag, "Item", UDim2.fromOffset(12, 4), UDim2.new(1, -24 - (if rival then D.Face / 2 else 0), 1, -13), { Text = if rival then Locale.T("RIVAL_CARD", { rival = Locale.T("RIVAL_" .. rival.Id) }) else ShineRules.Name(Locale.T, data.item, shine), TextColor3 = if dark then C.White else C.Ink, ZIndex = 3 })
+		text(tag, "Item", UDim2.fromOffset(if rival then 8 else 12, 4), UDim2.new(1, if rival then -20 - D.Face / 2 else -24, 1, -13), { Text = if rival then Locale.T("RIVAL_CARD", { rival = Locale.T("RIVAL_" .. rival.Id) }) else ShineRules.Name(Locale.T, data.item, shine), TextColor3 = if dark then C.White else C.Ink, ZIndex = 3 })
 		if shine then
 			ShineFX.Band(tag, shine)
 		end

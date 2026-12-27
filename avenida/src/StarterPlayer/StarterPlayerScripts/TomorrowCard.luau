@@ -1,6 +1,7 @@
 --[[
 	TomorrowCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os desenhos do AMANHÃ (Config.UI.Tomorrow). O cartão é o céu da noite, com as
-	casas da avenida no pé; a lua de touca da mala do amanhã fica com a cabeça para fora, e cada prêmio mora numa janelinha redonda acesa. Só desenha: quando cada um aparece é do Tomorrow.
+	casas da avenida no pé; a lua de touca da mala do amanhã fica com a cabeça para fora, e cada prêmio mora numa janelinha redonda acesa. Só desenha:
+	quando cada um aparece é do Tomorrow.
 	  TomorrowCard.Note(linhas, opt) -> cartão        o bilhete do amanhã: as linhas do TomorrowRules.Lines, no máximo três
 	  TomorrowCard.Case(mala, opt) -> cartão          ganhou a mala do amanhã: ela, o vulto e o nome do que tem dentro, e quando abre
 	  TomorrowCard.Hello(dias, linha?, opt) -> cartão "VOCÊ VOLTOU!", o dia da pessoa na folhinha e, embaixo, o que espera por ela: linha(parent, y, altura)
@@ -129,9 +130,9 @@ local function sheet(parent: Instance, days: number, center: UDim2, size: number
 	local band = size * 0.42
 	UI.create("Frame", { Name = "Band", Size = UDim2.new(1, 0, 0, band), BackgroundColor3 = RED, BorderSizePixel = 0, Skin = false, ZIndex = z + 1, Parent = leaf }, { UI.corner(14) })
 	UI.create("Frame", { Name = "Edge", Position = UDim2.fromOffset(0, band - 14), Size = UDim2.new(1, 0, 0, 14), BackgroundColor3 = RED, BorderSizePixel = 0, Skin = false, ZIndex = z + 1, Parent = leaf }) -- o pé da faixa é reto
-	for i = 0, 1 do -- as argolas
+	for i = 0, 1 do -- as argolas, uma de cada lado da palavra
 		UI.create("Frame", {
-			Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.28 + 0.44 * i, 0, 0, 0), Size = UDim2.fromOffset(size * 0.1, size * 0.24), BackgroundColor3 = C.White, Skin = false, ZIndex = z + 3, Parent = leaf,
+			Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.18 + 0.64 * i, 0, 0, 1), Size = UDim2.fromOffset(size * 0.1, size * 0.24), BackgroundColor3 = C.White, Skin = false, ZIndex = z + 3, Parent = leaf,
 		}, { UI.corner(99), UI.border(C.Ink, 3) })
 	end
 	local word = UI.upper(Locale.T("BACK_DAY"))
@@ -279,22 +280,23 @@ function TomorrowCard.Case(mala: any, opt: Options): Card
 	local K = U.Case
 	local frame, card = open("Case", K.W, U.Peek + K.H, opt)
 	paper(frame, U.Peek)
-	-- a mala num clarão
-	plain(frame, "Halo", UDim2.fromOffset(K.Left / 2 + 4 - K.Halo / 2, U.Peek + 8), UDim2.fromOffset(K.Halo, K.Halo), GLOW[2], 0.76, 99, 4)
-	MalaModel.Picture(frame, "Mala" .. mala.Kind, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(K.Left / 2 + 4, U.Peek + 74), Size = UDim2.fromOffset(K.Picture, K.Picture), Rotation = -4, ZIndex = 6 })
-	local x = K.Left + 8
-	Toy.Title(frame, UI.upper(Locale.T("MALA_NAME_" .. mala.Kind)), { Name = "Title", Position = UDim2.fromOffset(x, U.Peek + 12), Size = UDim2.fromOffset(K.W - x - 36, 40), TextXAlignment = LEFT, StrokeThickness = 4.5, ZIndex = 6 })
+	Toy.Title(frame, UI.upper(Locale.T("MALA_NAME_" .. mala.Kind)), { Name = "Title", Position = UDim2.fromOffset(20, U.Peek + 11), Size = UDim2.fromOffset(K.W - 20 - 44, 42), TextXAlignment = LEFT, StrokeThickness = 4.5, ZIndex = 6 })
+	-- a mala num clarão, embaixo do nome
+	local middle = U.Peek + 62 + K.Eye / 2
+	plain(frame, "Halo", UDim2.fromOffset(K.Left / 2 + 6 - K.Halo / 2, middle - K.Halo / 2 + 2), UDim2.fromOffset(K.Halo, K.Halo), DUSK, 0.25, 99, 4)
+	MalaModel.Picture(frame, "Mala" .. mala.Kind, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(K.Left / 2 + 6, middle + 6), Size = UDim2.fromOffset(K.Picture, K.Picture), Rotation = -4, ZIndex = 6 })
+	local x = K.Left + 6
 	-- o que tem dentro: o vulto e o nome
-	local eye = window(frame, "Find", x + K.Eye / 2, U.Peek + 60 + K.Eye / 2, K.Eye)
+	local eye = window(frame, "Find", x + K.Eye / 2, middle, K.Eye)
 	if mala.Find then
 		model(eye, "Achado" .. mala.Find, 0.84, SHADE)
 	else
 		sticker(eye, "malote", 0.86) -- já tem os oito achados: vem mais dinheiro
 	end
 	local name = if mala.Find then Locale.T("ACHADO_" .. mala.Find) else Locale.T("MALA_FIND_MORE", { n = math.floor(Config.Malas.Twice * 100 + 0.5) })
-	slot(frame, "FindSlot", x + K.Eye / 2, U.Peek + 60 + K.Eye / 2, K.W - x - K.Eye / 2 - 16, K.Eye - 6)
-	local from = x + K.Eye + 11
-	text(frame, "FindName", name, from, U.Peek + 60 + (K.Eye - 56) / 2, K.W - from - 24, 56, { TextWrapped = true })
+	slot(frame, "FindSlot", x + K.Eye / 2, middle, K.W - x - K.Eye / 2 - 16, K.Eye - 4)
+	local from = x + K.Eye + 9
+	text(frame, "FindName", name, from, middle - 28, K.W - from - 22, 56, { TextWrapped = true })
 	-- quando abre: a placa dourada pendurada no pé
 	local bar = Toy.Card(frame, { Name = "When", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 10), Size = UDim2.new(1, -36, 0, K.Bar), ZIndex = 7 }, "Lendario")
 	text(bar, "WhenText", UI.upper(Locale.T("TOMORROW_OPENS", { when = when(mala.Ready) })), 16, (K.Bar - 34) / 2 - 2, K.W - 68, 34, { TextXAlignment = CENTER, StrokeThickness = 3.5, ZIndex = 3 })
@@ -307,9 +309,9 @@ function TomorrowCard.Hello(days: number, line: Drawer?, opt: Options): Card
 	local more = if line then H.Line + 12 else 0
 	local frame, card = open("Hello", H.W, U.Peek + H.H + more, opt)
 	paper(frame, U.Peek, H.H - 14)
-	moon(frame, true, 62, U.Peek + 40, H.Moon, 6)
-	Toy.Title(frame, UI.upper(Locale.T("BACK_TITLE")), { Name = "Title", Position = UDim2.fromOffset(122, U.Peek + (H.H - 48) / 2), Size = UDim2.fromOffset(H.W - 122 - 134, 48), StrokeThickness = 4.5, ZIndex = 6 })
-	sheet(frame, days, UDim2.fromOffset(H.W - 78, U.Peek + H.H / 2 - 4), H.Leaf, 5, 6)
+	moon(frame, true, 60, U.Peek + 40, H.Moon, 6)
+	Toy.Title(frame, UI.upper(Locale.T("BACK_TITLE")), { Name = "Title", Position = UDim2.fromOffset(114, U.Peek + 7), Size = UDim2.fromOffset(H.W - 114 - 126, H.H - 18), TextWrapped = true, StrokeThickness = 4.5, ZIndex = 6 })
+	sheet(frame, days, UDim2.fromOffset(H.W - 68, U.Peek + H.H / 2 - 1), H.Leaf, 5, 6)
 	if line then
 		local host = UI.create("Frame", { Name = "Line", Position = UDim2.fromOffset(14, U.Peek + H.H), Size = UDim2.new(1, -28, 0, H.Line), BackgroundTransparency = 1, ZIndex = 5, Parent = frame })
 		line(host, 0, H.Line)
@@ -322,7 +324,7 @@ function TomorrowCard.Noel(parent: Instance, y: number, tall: number)
 	local plate = Toy.Card(parent, { Name = "NoelNote", Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, tall), ZIndex = 4 }, "Perigo")
 	Toy.Rays(plate, 0.18)
 	PanelKit.Sticker(plate, "Icon", "noel", UDim2.new(0, tall * 0.8, 0.5, -2), tall * 1.3, 6, -6)
-	text(plate, "NoelText", Locale.T("BACK_NOEL"), tall * 1.55, (tall - tall * 0.58) / 2, 0, tall * 0.58, { Size = UDim2.new(1, -tall * 1.55 - 16, 0, tall * 0.58) })
+	text(plate, "NoelText", Locale.T("BACK_NOEL"), tall * 1.5, 5, 0, 0, { Size = UDim2.new(1, -tall * 1.5 - 14, 1, -14), TextWrapped = true })
 end
 
 function TomorrowCard.Day(panel: Instance, days: number)

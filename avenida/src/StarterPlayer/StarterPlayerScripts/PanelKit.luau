@@ -2,8 +2,9 @@
 	PanelKit (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	Peças em comum dos painéis grandes (Base e Ferro-Velho), para os dois terem a mesma cara:
 	  • PanelKit.Init(playerGui, toast)  - cria o ScreenGui dos painéis e guarda a função de aviso do ClientMain
-	  • PanelKit.Shell(opts)             - a tela escurece (toque fecha) + a janela "Calçadão" (Toy.Build): faixa com o título, o desenho que sai dela e o X + Esc; só
-	                                       uma janela por vez. A cor e o desenho vêm do Config.UI.Kit.Windows pelo Name (ou de Color e Icon). Fecha descendo em
+	  • PanelKit.Shell(opts)             - a tela escurece (toque fecha) + a janela "Calçadão" (Toy.Build): faixa com o título, o desenho que sai
+	                                       dela e o X + Esc; só uma janela por vez. A cor e o desenho vêm do Config.UI.Kit.Windows pelo Name (ou de
+	                                       Color e Icon). Fecha descendo em
 	                                       Config.UI.Motion.CloseTime (sem receber toque; abrir outra termina na hora). No controle, começa no botão
 	                                       "Primary" e volta para quem abriu
 	  • PanelKit.Plate(...)              - o quadro colorido com os raios de gibi; PanelKit.Sticker(...): o desenho solto por cima dele
@@ -176,7 +177,7 @@ function PanelKit.Shell(opts: { [string]: any }): PanelShell
 		local tall = if view.Y > view.X then opts.TallHeight or opts.Height else opts.Height
 		local w = math.min(opts.Width, math.floor(P.MaxWidthFrac * view.X / scale))
 		local h = math.min(tall, math.floor(P.MaxHeightFrac * view.Y / scale))
-		panel.Position, panel.Size = UDim2.new(0.5, 0, 0.5, math.floor(P.Low * scale)), UDim2.fromOffset(w, h)
+		panel.Position, panel.Size = UDim2.new(0.5, 0, 0.5, math.floor((opts.Low or P.Low) * scale)), UDim2.fromOffset(w, h)
 		aspect.AspectRatio = w / h
 		room = fit(w, h)
 		body.Position, body.Size = UDim2.fromOffset(room.X, room.Y), UDim2.fromOffset(room.W, room.H)
