@@ -27,7 +27,7 @@ def _kinds():
 
 
 KINDS = _kinds()
-FLAT = ("aba", "balao")  # as duas que continuam no desenho de art/kit/pecas.py; a chapa e o painel vêm do estilo de brinquedo
+FLAT = ("balao",)  # só o balão de fala continua no desenho de art/kit/pecas.py; botão, cartão e janela são quadros do próprio jogo (estilo "Calçadão")
 
 
 def _toys():
@@ -50,14 +50,10 @@ def _pecas(folder=KIT):
 
 def test_skin_uses_the_numbers_of_the_drawing():
     p = _pecas()
-    assert set(KINDS) == {"chapa", "aba", "balao", "painel"} == set(p.MARGEM)
+    assert set(KINDS) == set(FLAT) <= set(p.MARGEM)
     for name in FLAT:
         kind = KINDS[name]
         assert kind["Edge"] == p.MARGEM[name] and kind["Over"] == p.SOBRA[name] and kind["Radius"] == p.RAIO[name], name
-    toy = _pecas(os.path.join(ROOT, "art", "telas3d")).medidas("corpo")
-    for name in ("chapa", "painel"):
-        kind = KINDS[name]
-        assert (kind["W"], kind["H"], kind["Edge"]) == (toy["W"], toy["H"], toy["Edge"]) and kind["Over"] == (round(toy["Over"] * toy["Px"]),) * 4, name
 
 
 def test_toy_uses_the_numbers_of_the_3d_drawing():
