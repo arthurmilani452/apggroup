@@ -24,10 +24,10 @@ import GuardasCasa as Casa  # noqa: E402
 import lowpoly as lp  # noqa: E402
 import SegurancasLoja as Loja  # noqa: E402
 from GuardasCasa import C, COURO, CREAM, GOLD, INK, WHITE  # noqa: E402
-from Ladroes import EYE, MOUTH, PUPIL, UP, curve, dome, eye, hem, lid, on_head, stripe, wink  # noqa: E402
+from Ladroes import EYE, MOUTH, PUPIL, UP, dome, hem, lid, on_head, stripe, wink  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Pedestres import BELLY, FORE, HEAD_Y, HIPS, LEG, Loft, SHIN, SLEEVE, TORSO, add_open, band, clear, face, fringe, lock, oval, patch, shell, skull, wrap  # noqa: E402
-from SegurancasElite import NaMao, brows, eyes  # noqa: E402
+from Pedestres import BELLY, FORE, HEAD_Y, LEG, Loft, SHIN, SLEEVE, TORSO, add_open, band, clear, face, fringe, lock, oval, patch, shell, skull, wrap  # noqa: E402
+from SegurancasElite import NaMao, brows  # noqa: E402
 
 CASA_TRIS = 2600  # o que é só de cada um, com a arma: é um por casa (o boneco de blocos tinha até 3.600)
 
@@ -118,6 +118,26 @@ def puffy(m, label, color, where, rows, high=0.05, flat=False, edge=-0.012):
     add_open(m, label, color, shape, middle=tuple(Vector(where(0, y, 0)) * 2 - Vector(where(0, y, 1))))
 
 
+def olho(m, x, y, w, h, lift, pupil, white=EYE, dark=PUPIL):
+    """O olho saltado dos ladrões (Ladroes.eye), com a pupila um fio mais para fora: aqui o branco é mais boleado e aparecia por cima da beirada dela."""
+    patch(m, "HeadOlho", white, oval(x, y, w, h, 11), lift, rings=2, edge=0.02)
+    on = dome(x, y, w, h, lift)
+    pupila(m, white, dark, on, pupil, tuple(on(x, y, -0.3)))
+    return on
+
+
+def pupila(m, white, dark, on, pupil, middle):
+    """A pupila (x, y, meia largura, meia altura) em cima do branco `on` e o brilho dela."""
+    x, y, w, h = pupil
+    patch(m, "HeadPupila", dark, oval(x, y, w, h, 9), 0.034, where=on, rings=1, edge=0.019, middle=middle)
+    patch(m, "HeadOlho", white, oval(x - w * 0.36, y + h * 0.36, w * 0.34, h * 0.34, 5), 0.049, where=on, rings=1, edge=0.039, middle=middle)
+
+
+def pisca(m, skin, x, y, w, h, on):
+    """O olho fechado da pancada (Ladroes.wink), por cima da pupila mais alta."""
+    wink(m, skin, x, y, w, h, lambda a, b, g=0.0: on(a, b, g + 0.014))
+
+
 def punho(m, label, color, who, side, hold=0.17, k=1.0, segments=6):
     """A mão fechada no cabo: as costas da mão, três dedos que dão a volta por baixo do cabo e o dedão que passa por cima. O cabo (de raio `hold`, ou de meia
     largura e meia altura, se for chato como o chinelo) corre de trás para a frente, no lugar do Tool da ficha."""
@@ -162,7 +182,7 @@ def solta(m, label, color, who, side, k=1.0, segments=6, curl=1.0, palm=(6, 4)):
 # Seu Zé
 # ---------------------------------------------------------------------------
 
-SKIN_ZE, LILAC = Casa.PELE_ZE, C("2B2F55")
+SKIN_ZE = Casa.PELE_ZE
 
 
 def quepe(m):
@@ -219,9 +239,9 @@ def cara_ze(m):
     warm, white, y = C("E3886B"), Casa.PELO, HEAD_Y
     for s, cut, low in ((-1, 0.08, 0.02), (1, 0.42, 0.05)):
         x, h, w, tall = s * 0.23, 0.1, 0.2, 0.24
-        on = eye(m, x, h, w, tall, 0.17, (s * 0.19, h - 0.08 + low, 0.082, 0.095), n=11)
+        on = olho(m, x, h, w, tall, 0.17, (s * 0.19, h - 0.08 + low, 0.082, 0.095))
         lid(m, "HeadNariz", warm, x, h, w, tall, on, cut, 0.03, 0.055, 7, 1.15)
-    wink(m, SKIN_ZE, x, h, w, tall, on)
+    pisca(m, SKIN_ZE, x, h, w, tall, on)
     # as sobrancelhas de escova, uma mais alta que a outra
     for s, up in ((-1, -0.03), (1, 0.05)):
         lock(m, "HeadSobra", white, [face(s * 0.06, 0.38 + up, 0.05), face(s * 0.27, 0.48 + up, 0.08), face(s * 0.52, 0.36 + up, 0.06)], [0.085, 0.12, 0.045], 5)
@@ -392,15 +412,12 @@ def cara_neide(m):
         rim = [(s * a, b) for a, b in cat]
         on = bulge(rim if s < 0 else rim[::-1], 0.13)
         patch(m, "HeadOlho", EYE, rim, 0.13, rings=2, edge=0.0)
-        mid = tuple(on(s * 0.27, 0.06, -0.3))
-        patch(m, "HeadPupila", PUPIL, oval(s * 0.215, 0.05, 0.09, 0.108, 9), 0.024, where=on, rings=1, edge=0.008, middle=mid)
-        patch(m, "HeadOlho", EYE, oval(s * 0.215 - 0.032, 0.088, 0.032, 0.036, 5), 0.04, where=on, rings=1, edge=0.03, middle=mid)
+        pupila(m, EYE, PUPIL, on, (s * 0.215, 0.05, 0.09, 0.108), tuple(on(s * 0.27, 0.06, -0.3)))
         m.loop("HeadOculos", MINT, [face(a, b, 0.05 + 0.05 * (abs(a) > 0.5)) for a, b in rim], 0.044, normal=(0, 0, 1), segments=4)
         m.sweep("HeadOculos", MINT, [face(s * 0.56, 0.27, 0.07), skull(s * 66, 72, 0.12)], 0.036, segments=3, caps=False)
         if s > 0:
-            wide = [((a - 0.27) * 1.0 + 0.27, (b - 0.06) * 1.0 + 0.06) for a, b in cat]
-            patch(m, "HeadPisca", SKIN_NEIDE, wide, 0.21, rings=2, edge=0.02)
-            shut = bulge(wide[::-1], 0.21)
+            patch(m, "HeadPisca", SKIN_NEIDE, cat, 0.22, rings=2, edge=0.03)
+            shut = bulge(cat[::-1], 0.22)
             m.sweep("HeadPiscaRisco", lp.rgb(34, 28, 38), [shut(u, v, 0.012) for u, v in ((0.1, 0.1), (0.26, -0.03), (0.44, 0.12))], 0.034, segments=3)
         # as sobrancelhas: desconfiada (uma mais alta) e furiosa
         up = 0.07 if s > 0 else -0.02
@@ -526,10 +543,10 @@ SKIN_TONHAO, SHADE_TONHAO, SUIT, SATIN, ROSE = Casa.PELE_TONHAO, C("B5784F"), Ca
 def cara_tonhao(m):
     """A cabecinha careca: os óculos escuros escorregaram e ele olha por cima deles; a sobrancelha grossa, o cavanhaque, o palito, o curativo e o ponto na orelha."""
     y = HEAD_Y
-    on = eyes(m, 0.225, 0.17, 0.19, 0.22, 0.15, (0.18, 0.16, 0.08, 0.1))
     for s in (-1, 1):
-        lid(m, "HeadNariz", SHADE_TONHAO, s * 0.225, 0.17, 0.19, 0.22, dome(s * 0.225, 0.17, 0.19, 0.22, 0.15), 0.5, slant=0.03, n=7)
-    wink(m, SKIN_TONHAO, 0.225, 0.17, 0.19, 0.22, on)
+        on = olho(m, s * 0.225, 0.17, 0.19, 0.22, 0.15, (s * 0.18, 0.16, 0.08, 0.1))
+        lid(m, "HeadNariz", SHADE_TONHAO, s * 0.225, 0.17, 0.19, 0.22, on, 0.5, slant=0.03, n=7)
+    pisca(m, SKIN_TONHAO, 0.225, 0.17, 0.19, 0.22, on)
     brows(m, INK, [(0.47, 0.46), (0.26, 0.5), (0.06, 0.39)], [(0.47, 0.57), (0.26, 0.44), (0.045, 0.27)], 0.1, 0.12, segments=5)
     m.sphere("HeadNariz", SHADE_TONHAO, 0.135, (0, y - 0.1, -0.72), scale=(1.35, 0.9, 1.0), segments=6, rings=4)
     for down, z, w in ((0.14, 0.5, 0.5), (0.42, 0.4, 0.43)):  # as dobrinhas da nuca
@@ -563,10 +580,10 @@ def cara_tonhao(m):
 
 def terno_tonhao(m, who):
     """O terno que não cabe: o peito de armário, a camisa em V com a gravata, a lapela de cetim, o cordão de ouro com o cadeado, o lencinho e, atrás, o meio-cinto."""
-    body = Loft([(2.3, 0.84, 0.63), (2.6, 0.79, 0.62, 0, -0.02), (3.0, 0.9, 0.7, 0, -0.06), (3.4, 1.1, 0.83, 0, -0.1), (3.74, 1.22, 0.86, 0, -0.1), (4.02, 1.08, 0.7, 0, -0.05), (4.2, 0.66, 0.5), (4.28, 0.34, 0.32)], 2.6)
+    body = Loft([(2.3, 0.84, 0.63), (2.6, 0.79, 0.62, 0, -0.02), (3.0, 0.94, 0.72, 0, -0.06), (3.4, 1.2, 0.86, 0, -0.1), (3.74, 1.36, 0.89, 0, -0.1), (4.02, 1.22, 0.74, 0, -0.05), (4.2, 0.74, 0.52), (4.28, 0.34, 0.32)], 2.6)
     m.add("TorsoTerno", SUIT, body.shape, segments=14)
     for s in (-1, 1):  # o trapézio
-        m.sphere("TorsoTerno", SUIT, 1.0, (s * 0.52, 4.14, 0.06), (0, 0, -s * 24), (0.53, 0.28, 0.45), segments=6, rings=4)
+        m.sphere("TorsoTerno", SUIT, 1.0, (s * 0.58, 4.16, 0.06), (0, 0, -s * 24), (0.62, 0.31, 0.48), segments=6, rings=4)
     neck = [(4.2, 0.34), (4.02, 0.38), (3.74, 0.31), (3.4, 0.18), (3.0, 0.03)]  # o V da camisa, nas mesmas alturas das voltas do peito
 
     def shirt(bm):
@@ -605,8 +622,8 @@ def terno_tonhao(m, who):
 def braco_tonhao(m, who, s):
     """O braço que não fecha: o ombro de armário e o muque dentro da manga, o antebraço de marinheiro, o punho da camisa (que é o do corpo) e a mãozona."""
     arm, fore = ("ArmR", "ForeR") if s > 0 else ("ArmL", "ForeL")
-    sleeve = Loft([(2.9, 0, 0, s * 1.19), (2.95, 0.31, 0.33, s * 1.2), (3.16, 0.44, 0.48, s * 1.23), (3.36, 0.48, 0.54, s * 1.25), (3.54, 0.47, 0.52, s * 1.27), (3.76, 0.6, 0.63, s * 1.27), (3.98, 0.6, 0.62, s * 1.2),
-                   (4.17, 0.43, 0.46, s * 1.09), (4.29, 0, 0, s * 0.98)], 2.1)
+    sleeve = Loft([(2.9, 0, 0, s * 1.19), (2.95, 0.31, 0.33, s * 1.2), (3.16, 0.47, 0.5, s * 1.26), (3.36, 0.55, 0.58, s * 1.32), (3.54, 0.57, 0.59, s * 1.37), (3.78, 0.72, 0.72, s * 1.39), (4.04, 0.655, 0.65, s * 1.33),
+                   (4.24, 0.42, 0.44, s * 1.23), (4.35, 0, 0, s * 1.12)], 2.1)
     m.add(arm + "Manga", SUIT, sleeve.shape, segments=10)
     beef = Loft([(2.42, 0, 0, s * 1.1), (2.45, 0.26, 0.27, s * 1.1), (2.64, 0.34, 0.36, s * 1.13), (2.9, 0.42, 0.45, s * 1.17), (3.08, 0.39, 0.42, s * 1.18), (3.26, 0.22, 0.24, s * 1.18), (3.3, 0, 0, s * 1.18)], 2.1)
     m.add(fore + "Manga", SUIT, beef.shape, segments=8)
@@ -658,7 +675,10 @@ def forrado(m, label, color, lining, inner, rows, thick, middle):
         bm = lp.bmesh.new()
         made = {}
         for face_ in faces:
-            vs = [made.setdefault(tuple(p), None) or made.__setitem__(tuple(p), bm.verts.new(p)) or made[tuple(p)] for p in face_]
+            for p in face_:
+                if tuple(p) not in made:
+                    made[tuple(p)] = bm.verts.new(p)
+            vs = [made[tuple(p)] for p in face_]
             bm.faces.new(vs[::-1] if flip else vs)
         mesh = lp.bpy.data.meshes.new("pano")
         bm.to_mesh(mesh)
@@ -689,7 +709,9 @@ def crista(m, label, color, valleys, tips, half=0.15):
                 a, b = valleys[k], valleys[k + 1]
                 low = foot(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), 0)
                 fat = bm.verts.new((s * half, low.y + (HEAD_Y + tip[1] - low.y) * 0.36, low.z + (tip[0] - low.z) * 0.36))
-                top = tops[k] if len(tops) > k else tops.append(bm.verts.new(at(tip))) or tops[k]
+                if len(tops) <= k:
+                    tops.append(bm.verts.new(at(tip)))
+                top = tops[k]
                 for f in ((ridge[k], top, fat), (top, ridge[k + 1], fat), (ridge[k], fat, base[k]), (fat, ridge[k + 1], base[k + 1]), (fat, base[k + 1], base[k])):
                     bm.faces.new(f if s > 0 else f[::-1])
     tops = []
@@ -699,7 +721,6 @@ def crista(m, label, color, valleys, tips, half=0.15):
 def cara_trovao(m):
     """A máscara: o azul dela é a cabeça do corpo (a cor Skin da ficha). Aqui, o fogo em volta dos olhos, o raio da testa, a crista, a boca aberta com o bigodinho e o
     dente de ouro, e o cadarço da nuca."""
-    y = HEAD_Y
     x0, y0, w, h = 0.235, 0.09, 0.2, 0.24
     for s in (-1, 1):
         fire = [(-0.225, -0.08), (-0.13, -0.27), (0.06, -0.31), (0.22, -0.2), (0.27, 0.02), (0.2, 0.24), (0.0, 0.27), (-0.17, 0.16)]
@@ -711,11 +732,11 @@ def cara_trovao(m):
             k = min(int(v), len(way) - 2)
             return skull(s * (way[k][0] + (way[k + 1][0] - way[k][0]) * (v - k)), way[k][1] + (way[k + 1][1] - way[k][1]) * (v - k) - u, g)
         puffy(m, "HeadRaio", RAIO1, temple, [(0, 14), (1, 15), (2, 11), (3, 6), (4, 0.5)], 0.06, edge=0.004)
-        on = eye(m, s * x0, y0, w, h, 0.17, (s * 0.185, y0 - 0.045, 0.085, 0.105), n=11)
+        on = olho(m, s * x0, y0, w, h, 0.17, (s * 0.185, y0 - 0.045, 0.085, 0.105))
         # a testa franzida da máscara: a pálpebra vai com a sobrancelha
         lid(m, "HeadSobra", AZUL2, s * x0, y0, w, h, on, 0.42, slant=-0.05, n=7)
         lid(m, "HeadBrava", AZUL2, s * x0, y0, w, h, on, 0.24, slant=-0.12, n=7)
-    wink(m, RAIO1, x0, y0, w, h, on)
+    pisca(m, RAIO1, x0, y0, w, h, on)
     brows(m, AZUL2, [(0.52, 0.42), (0.28, 0.37), (0.05, 0.22)], [(0.55, 0.56), (0.28, 0.37), (0.03, 0.09)], 0.088, 0.13, segments=5)
     raio(m, "HeadRaio", RAIO1, face, 0.0, 0.44, 0.5, 0.95, 0.06)
     crista(m, "HeadRaio", RAIO1, [(-0.42, 0.66), (-0.33, 1.02), (0.14, 1.08), (0.48, 0.86), (0.56, 0.5)], [(-0.68, 1.2), (-0.14, 1.52), (0.46, 1.4), (0.84, 1.0)])
@@ -926,12 +947,8 @@ def cara_cavaleiro(m):
     """Quem está lá dentro: olho arregalado (na fresta ele brilha azulado, como sempre), sobrancelha ruiva, dentuço, e o cabelo amassado pelo elmo."""
     x0, y0, w, h = 0.245, 0.13, 0.205, 0.235
     for s in (-1, 1):
-        patch(m, "HeadOlho", CIANO, oval(s * x0, y0, w, h, 11), 0.2, rings=2, edge=0.03)
-        on = dome(s * x0, y0, w, h, 0.2)
-        middle = tuple(on(s * x0, y0, -0.3))
-        patch(m, "HeadPupila", ESCURO, oval(s * 0.2, y0 - 0.035, 0.09, 0.115, 9), 0.02, where=on, rings=1, edge=0.006, middle=middle)
-        patch(m, "HeadOlho", CIANO, oval(s * 0.2 - 0.03, y0 + 0.012, 0.032, 0.04, 5), 0.034, where=on, rings=1, edge=0.024, middle=middle)
-    wink(m, PALIDO, x0, y0, w, h, on)
+        on = olho(m, s * x0, y0, w, h, 0.2, (s * 0.2, y0 - 0.035, 0.09, 0.115), CIANO, ESCURO)
+    pisca(m, PALIDO, x0, y0, w, h, on)
     brows(m, RUIVO, {1: [(0.45, 0.3), (0.28, 0.42), (0.08, 0.41)], -1: [(0.45, 0.3), (0.27, 0.36), (0.08, 0.33)]}, [(0.44, 0.41), (0.25, 0.29), (0.06, 0.12)], 0.072, 0.13, segments=4)
     patch(m, "HeadBoca", MOUTH, [(-0.2, -0.4), (0.0, -0.385), (0.2, -0.4), (0.16, -0.5), (0.0, -0.55), (-0.16, -0.5)], 0.05, rings=1, edge=0.01)
     for s in (-1, 1):
