@@ -5,10 +5,11 @@ Confere a estante de troféus num servidor do Roblox de verdade (Open Cloud, Lua
     python3 avenida/tools/smoke/estante_check.py                  # as três
     python3 avenida/tools/smoke/estante_check.py --servidor       # Trophies, Plots e PlotBuilder de verdade: a estante de cada momento e o prêmio
     python3 avenida/tools/smoke/estante_check.py --mundo          # as miniaturas (TrophyShelf): o lugar, a sombra, o voo, os vizinhos, o celular fraco
-    python3 avenida/tools/smoke/estante_check.py --tela           # a coleção em sete telas, o botão da BASE e a tábua do cartão da entrega
+    python3 avenida/tools/smoke/estante_check.py --tela           # o botão da BASE que abre o álbum e a tábua do cartão da entrega
     python3 avenida/tools/smoke/estante_check.py --dump <a.json>  # também grava a árvore das telas, para o estudo de composição
     python3 avenida/tools/smoke/estante_check.py --script         # só escreve os scripts
 
+A coleção na tela virou o álbum de figurinhas: quem confere é o album_check.
 O jogador é uma tabela e o Data é um gravador: nenhum DataStore é tocado. Os modelos são caixas com o tamanho e os nomes dos do Blender (models.json).
 Não exercitado: o desenho dos modelos no Roblox, o som e um celular de verdade.
 """
@@ -427,78 +428,17 @@ return HttpService:JSONEncode(out)
 SCREEN = r"""
 local ok, err = xpcall(function()
 	local Rules, Panel = require(Shared.TrophyRules), require(Client.ShelfPanel)
-	local All = #Rules.List
 	local function items(fn) local t = {} for _, one in Rules.List do local v = fn(one) if v then t[one.Item] = v end end return Rules.Encode(t) end
 	local some = items(function(one) return if one.Zone == 1 then (if one.Index == 4 then 2 elseif one.Index == 2 then 3 else 1) elseif one.Zone == 2 and one.Index % 2 == 0 then 1 else nil end)
-	local full = items(function() return 1 end)
-	local none = items(function() return nil end)
-	local function text(name) local o = find(name) return o and (if o:IsA("TextLabel") then o.Text else o.Text.Text) end
-	local function cells() local n = { have = 0, miss = 0, shops = 0, star = 0 } for _, d in panels:GetDescendants() do
-		if d.Name == "Picture" and Rules.Of(d.Parent.Name) then local t = d.Parent.Tag.Text.Text if t == Locale.T("SHELF_MISSING") then n.miss += 1 else n.have += 1 end if d.Parent:FindFirstChild("Star") then n.star += 1 end end
-		if d.Name == "Shop" then n.shops += 1 end end return n end
 	Locale.Set("pt")
-	-- 1) abre na primeira prateleira que falta; as abas contam; as figurinhas são as da zona, na ordem
-	Panel.Open(snapshot({ Trophies = some }))
-	settle()
-	r.first = { text("Goal"), find("Goal").Total.Text, cells(), find("Zone1").Count.Text, find("Zone2").Count.Text }
-	r.boards = 0
-	for _, c in find("Zone1").Parent:GetChildren() do if string.sub(c.Name, 1, 5) == "Board" then r.boards += 1 end end
-	-- 2) trocar de aba; um State igual não refaz; um novo refaz sem piscar
-	tap("Zone1")
-	settle()
-	r.one = { text("Goal"), cells() }
-	local keep = find("Board1")
-	Panel.Update(snapshot({ Trophies = some, Wallet = 5 }))
-	r.same = find("Board1") == keep
-	Panel.Update(snapshot({ Trophies = full }))
-	r.fresh = find("Board1") ~= keep and text("Goal")
-	PanelKit.CloseCurrent()
-	settle()
-	Panel.Update(snapshot({ Trophies = some }))
-	r.closed = find("Board1") == nil
-	-- 3) pelo cartão da casa, no painel da BASE
+	-- 1) o álbum abre pelo cartão da casa, no painel da BASE
 	require(Client.BasePanel).Open(snapshot({ Trophies = some }))
 	task.wait(0.8)
 	press[find("RowHouse").Shelf]()
 	settle()
-	r.fromBase = find("ShelfPanelScrim") ~= nil and find("Board1") ~= nil
+	r.fromBase = find("ShelfPanelScrim") ~= nil and find("Page1") ~= nil and Panel ~= nil
 	PanelKit.CloseCurrent()
 	settle()
-	-- save antigo, sem o campo
-	Panel.Open(snapshot())
-	settle()
-	r.old = cells().miss == #Rules.Zone(1) and text("Goal")
-	PanelKit.CloseCurrent()
-	settle()
-	-- 4) as fotos
-	local VIEWS = { pc = { 1280, 720, "pt" }, pc_en = { 1280, 720, "en" }, celular = { 750, 381, "pt" }, celular_en = { 750, 381, "en" }, empe = { 390, 844, "pt" }, empe_en = { 390, 844, "en" }, tablet = { 1375, 1032, "pt" } }
-	out.fit = {}
-	for name, v in VIEWS do
-		view = Vector2.new(v[1], v[2])
-		Locale.Set(v[3])
-		for _, one in { { "falta", some, 2 }, { "pronta", some, 1 } } do
-			if one[1] == "falta" or string.find(name, "_en") == nil then
-				Panel.Open(snapshot({ Trophies = one[2] }), one[3])
-				task.wait(1.2)
-				shot(name .. "_" .. one[1])
-				if one[1] == "falta" then
-					local tab, cell = find("Zone1"), find("Shop").Parent
-					out.fit[name] = { tab.Size.X.Offset, tab.Size.Y.Offset, cell.Size.Y.Offset, find("Goal").Text.Text }
-				end
-				PanelKit.CloseCurrent()
-				settle()
-			end
-		end
-	end
-	view = Vector2.new(1280, 720)
-	Locale.Set("pt")
-	for z = 3, 5 do
-		Panel.Open(snapshot({ Trophies = if z == 5 then full else some }), z)
-		task.wait(1.2)
-		shot("pc_zona" .. z)
-		PanelKit.CloseCurrent()
-		settle()
-	end
 	for _, s in { { "base", 1280, 720 }, { "celular_base", 750, 381 }, { "empe_base", 390, 844 } } do
 		view = Vector2.new(s[2], s[3])
 		require(Client.BasePanel).Open(snapshot({ Trophies = some }))
@@ -507,7 +447,7 @@ local ok, err = xpcall(function()
 		PanelKit.CloseCurrent()
 		settle()
 	end
-	-- 5) o cartão da entrega com a tábua: novo, trocado, prateleira fechada
+	-- 2) o cartão da entrega com a tábua: novo, trocado, prateleira fechada
 	view = Vector2.new(1280, 720)
 	local column = Instance.new("Frame")
 	column.Position, column.Size, column.BackgroundTransparency, column.Parent = UDim2.fromOffset(0, 96), UDim2.new(1, 0, 1, -96), 1, panels
@@ -529,7 +469,6 @@ local ok, err = xpcall(function()
 	r.none = { deliver(4, nil) == nil, card().Size.Y.Offset }
 	column:Destroy()
 	r.left = #panels:GetChildren()
-	r.count = { #Rules.Zone(1), #Rules.Zone(2), All }
 end, function(e) return debug.traceback(tostring(e), 2) end)
 r.err = if ok then nil else tostring(err)
 task.wait(0.2)
@@ -610,24 +549,13 @@ def check_screen(result):
     r = result["r"]
     get = r.get
     row(not get("err"), f"tudo monta sem erro {get('err') or ''}")
-    zones = get("count") or [7, 7, 41]
-    first = get("first") or ["", "", {}, "", ""]
-    c = first[2]
-    row(first[0] == "Fechou a prateleira, levou: $300 e o guarda-sol" and first[3] == f"{zones[0]}/{zones[0]}" and c.get("have", 0) + c.get("miss", 0) == zones[1] and c.get("shops") == 2 and get("boards") == 2,
-        f"abre na primeira prateleira que falta, com o prêmio dela ({first})")
-    one = get("one") or ["", {}]
-    row(one[0] == "Prateleira fechada! Olha a pipa na estante" and one[1].get("have") == zones[0] and one[1].get("star") == 2, f"a aba da zona fechada; o de ouro e o de arco-íris com estrela ({one})")
-    row(get("same") is True and get("fresh") == "Fechou TUDO! O Caramelo de ouro subiu na estante" and get("closed") is True, f"State igual não refaz; troféu novo refaz ({get('fresh')})")
-    row(get("fromBase") is True, "o botão COLEÇÃO do cartão da casa abre a coleção")
-    row(get("old") == "Fechou a prateleira, levou: $60 e a pipa", f"save antigo, sem o campo, abre com tudo em sombra ({get('old')})")
-    fit = result.get("fit") or {}
-    row(len(fit) == 7 and all(v[0] >= 44 and v[1] >= 45 and v[2] >= 90 for v in fit.values()), f"as sete telas: abas no tamanho do dedo ({ {k: v[:3] for k, v in fit.items()} })")
+    row(get("fromBase") is True, "o botão do cartão da casa abre o álbum")
     row(get("plank") == [f"FOI PRA ESTANTE! 3/7", "TROCOU POR UM MAIS CHIQUE!", "PRATELEIRA FECHADA! +$60"], f"a tábua no cartão da entrega ({get('plank')})")
     none = get("none") or [False, 0]
     row(none[0] is True and none[1] < (get("tall") or 0), f"sem troféu novo o cartão é o de sempre ({none[1]} e {get('tall')} px de altura)")
     row(get("left") == 0, "nada sobra na tela")
-    sliced, tight = screens_check.skin_fit(result.get("shots") or {})
-    row(sliced > 60 and not tight, f"as bordas do kit cabem em tudo ({sliced} imagens; apertadas: {tight[:6]})")
+    pieces, tight = screens_check.skin_fit(result.get("shots") or {})
+    row(pieces > 60 and not tight, f"as peças do kit cabem em tudo ({pieces} peças; apertadas: {tight[:6]})")
     row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
     return lines, bad[0]
 

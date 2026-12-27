@@ -75,6 +75,7 @@ local function defaultData()
 		-- Praça do mês (PlazaMonthRules): o tema da conta, o dia do último presente, quantos dias diferentes e os prêmios ganhos (para sempre)
 		Plaza = { Theme = "", Day = 0, Count = 0, Own = {} },
 		Trophies = { Items = {}, Paid = {} }, -- estante: cada item já entregue e o acabamento dele, e as zonas ("1" a "5") que já pagaram o prêmio
+		Album = { Took = {} }, -- álbum de figurinhas (AlbumRules): as lojas que já deram o prêmio da página. As figurinhas são os Trophies.Items
 		Night = { Money = 0, Away = 0 }, -- cofre da noite: o que espera o botão do cartão e os segundos que contaram (NightRules)
 		Rebirth = { Count = 0, Left = 0 }, -- ficha limpa (RebirthRules): quantas vezes e o dinheiro que ficou para trás (o ranking continua contando)
 		Missions = { Day = 0, List = {}, Kit = false }, -- as missões do dia: List = { { Kind, Goal, Have, Paid } } (Shared/MissionRules)

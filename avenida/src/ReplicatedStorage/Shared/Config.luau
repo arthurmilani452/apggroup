@@ -1350,6 +1350,21 @@ Config.Trophies = {
 }
 
 ---------------------------------------------------------------------
+-- ÁLBUM DE FIGURINHAS (Shared/AlbumRules, Game/Album, StarterPlayerScripts/ShelfPanel e AlbumFX)
+---------------------------------------------------------------------
+-- A estante vira também um álbum: uma página por loja, tirada das vitrines (loja nova vira página sozinha), e cada item entregue cola a figurinha
+-- dele. Página fechada paga a mais, para sempre, em cada item de vitrine entregue (nunca no caixa): Page por cento a de loja grande e a de lojinha
+-- (três figurinhas e nenhum Lendário), mais Gold com todas douradas ou arco-íris, até Cap no álbum todo. É por fora do bônus de dinheiro. Os
+-- números são da conta do caminho até a base completa, que não pode encurtar mais de 2% nem para quem joga bem e escolhe as figurinhas
+-- (tests/album_spec). Prize = o decodificador que cada página dá uma vez, pela zona (zona sem número aqui usa o último)
+Config.Album = {
+	Page = { Big = 2, Small = 1 }, Gold = 1, Cap = 25,
+	Prize = { Big = { "Comum", "Comum", "Raro", "Raro", "Epico" }, Small = { "Comum", "Comum", "Comum", "Raro", "Raro" } },
+	Rate = 3, -- pedidos de pegar por segundo por jogador
+	Event = "album_pagina", EventPrize = "album_premio", -- Analytics: a página que fechou (valor = quantas ele já tem) e o prêmio pego
+}
+
+---------------------------------------------------------------------
 -- FICHA LIMPA, o renascer (Shared/RebirthRules, Game/Rebirth, StarterPlayerScripts/RebirthPanel e GoldLook)
 ---------------------------------------------------------------------
 -- Quem já comprou tudo que a base vende (Need) e juntou Price[vez] pode limpar a ficha: dinheiro, casa, cercado, máquina, travas e armas voltam
@@ -1839,6 +1854,26 @@ Config.UI = {
 	-- celular: todo botão (painéis, abas, X, Base, Ajustes) pega o toque numa área de pelo menos MinPx px na tela,
 	-- já com o UIScale (a área invisível cresce em volta do botão; o desenho não muda)
 	Touch = { MinPx = 45 }, -- 44 e 1 de folga para o arredondamento do UIScale
+}
+
+-- O ÁLBUM DE FIGURINHAS na tela (ShelfPanel) e a cena de colar (AlbumFX). Medidas no desenho de 1280 x 720; no celular em pé (janela mais
+-- estreita que NarrowW) a coluna da loja vai para cima das figurinhas
+Config.UI.Album = {
+	W = 1080, H = 624, TallH = 1240, NarrowW = 800, Gap = 10, Between = 14, -- Between = o espaço entre as figurinhas (e entre as páginas, na capa)
+	Side = 284, SideTall = 250, Spine = 28, Rings = 7, -- a coluna da loja (ou da capa) e as argolas que seguram as páginas
+	Photo = 150, PhotoMin = 104, WaitH = 338, Tube = 38, Nav = 66, Take = 68, Foot = 84, FootTall = 148, GoW = 196, -- a foto da loja (PhotoMin e WaitH: o menor que ela fica, e o que a coluna precisa embaixo dela com o PEGAR), a barra, os botões de virar a página, o PEGAR, o "onde achar" e o botão da rota
+	Cols = 4, ColsTall = 3, -- as páginas na capa
+	Sticker = { Max = { 236, 300 }, Edge = 7, NameH = 38, NameFrom = 150, Letter = 28, Tilt = 0.7 }, -- a figurinha: a borda branca e a faixa do nome (só de NameFrom de altura para cima)
+	Tag = 36, Fan = { 122, 150 }, -- "TEM AGORA"; as três melhores da pessoa, abertas em leque na capa
+	Paper = { "#33407C", "#222B5B" }, Card = "#FFFCF2", Hole = "#4F5D9E", Shade = "#0B1030", -- a folha da página; o papel da figurinha; o lugar vazio e a sombra do que falta
+	Cover = "#8A4BFF", CoverLine = "#FFD23E", -- a capa e o fio dourado dela
+	Zones = { "#52B85A", "#1FBFC4", "#F2873A", "#9A5BFF", "#E9A92B", "#4F8FD6" }, -- a cor da coluna da loja, por zona
+	Tick = 0.5, -- de quanto em quanto tempo a tela olha a vitrine da loja (s)
+	-- a cena de colar (AlbumFX): a folha W x H que entra pela beirada da tela com a figurinha (Card). Wait = depois da entrega; Time = até estar
+	-- colada; Hold = parada; Out = saindo; Late = com a tela ocupada, espera até isto e deixa para lá (s). Edge = longe da quina, em px, no celular deitado
+	Paste = { W = 280, H = 136, Card = { 88, 106 }, Edge = 6, Margin = 14, Gap = 12, Wait = 0.35, Time = 0.6, Hold = 1.7, Out = 0.2, Late = 12, DisplayOrder = 8 },
+	-- a festa da página fechada: o cartão na coluna dos avisos. Life = sai sozinho (o prêmio continua no álbum); Late = quanto espera a vez (s)
+	Party = { W = 640, H = 244, Card = { 88, 106 }, Life = 9, Late = 120, Confetti = 60 },
 }
 
 -- Sons (rbxassetid://...; vazio = mudo). A chave é o nome do efeito (Remotes.Effect) ou do aviso.

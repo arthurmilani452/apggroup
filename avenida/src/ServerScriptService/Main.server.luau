@@ -71,6 +71,7 @@ table.insert(SYSTEMS, "Friends") -- o chamar amigo: quem é amigo de quem aqui (
 table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a cada entrega, e o Combat, que cara tem cada arma
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
 table.insert(SYSTEMS, "Gfx") -- a lembrança dos gráficos leves de cada aparelho (quem mede é a tela)
+table.insert(SYSTEMS, "Album") -- o álbum de figurinhas: o Carry pergunta quanto o item paga a mais e conta a ele o que foi para a estante
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
 table.insert(SYSTEMS, "Rides") -- os veículos que as taças da corrida abrem: a Race dá as taças, e o Escape pergunta a ele de quem é a tecla do skate
 table.insert(SYSTEMS, "Hands") -- quem está com o dedo em qual botão: a tela dos outros faz o gesto dessa pessoa com isso

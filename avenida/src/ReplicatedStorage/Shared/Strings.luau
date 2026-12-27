@@ -432,7 +432,7 @@ return {
 		MINT_SIGN_GAIN = "{now}/s > {next}/s",
 		MINT_SIGN_MAX = "MÁQUINA NO MÁXIMO",
 		MINT_FULL = "COFRE CHEIO!",
-		SHELF_LOOK = "COLEÇÃO", -- a estante de troféus
+		SHELF_LOOK = "ÁLBUM", -- o álbum de figurinhas (e a estante de casa)
 		SHELF_TITLE = "MINHAS RELÍQUIAS",
 		SHELF_TAB_1 = "BAIRRO",
 		SHELF_TAB_2 = "PRAIA",
@@ -442,7 +442,7 @@ return {
 		SHELF_TAB_6 = "CENTRO",
 		SHELF_GOAL = "Fechou a prateleira, levou: {prize} e {what}",
 		SHELF_GOT = "Prateleira fechada! Olha {what} na estante",
-		SHELF_ALL = "Fechou TUDO! O Caramelo de ouro subiu na estante",
+		SHELF_ALL = "Fechou TUDO! O Caramelo de ouro é seu",
 		SHELF_DECO_1 = "a pipa",
 		SHELF_DECO_2 = "o guarda-sol",
 		SHELF_DECO_3 = "o cacto de óculos",
@@ -459,6 +459,33 @@ return {
 		SHELF_BETTER = "TROCOU POR UM MAIS CHIQUE!",
 		SHELF_DONE = "PRATELEIRA FECHADA! +{prize}",
 		SHELF_FULL = "ESTANTE DE OURO! +{prize}",
+		-- o álbum de figurinhas (a tela da estante)
+		ALBUM_TITLE = "ÁLBUM DE FIGURINHAS",
+		ALBUM_PAGES = "{n} DE {all} PÁGINAS",
+		ALBUM_ALL = "ÁLBUM COMPLETO!",
+		ALBUM_BONUS = "em todo item", -- embaixo do "+2%"
+		ALBUM_UPTO = "ATÉ +{n}%",
+		ALBUM_LEFT = "FALTAM {n}",
+		ALBUM_LEFT_1 = "FALTA SÓ 1!",
+		ALBUM_COVER = "CAPA",
+		ALBUM_NEXT = "PRÓXIMA",
+		ALBUM_GOAL = "FECHOU, LEVOU",
+		ALBUM_TAKE = "PEGAR",
+		ALBUM_CLOSED = "PÁGINA FECHADA!",
+		ALBUM_GILD = "TUDO DOURADO",
+		ALBUM_GOLDEN = "PÁGINA DOURADA!",
+		ALBUM_NOW = "TEM AGORA",
+		ALBUM_WHERE = "ONDE ACHAR: {zone}",
+		ALBUM_IS_NOW = "Está na vitrine. Corre!",
+		ALBUM_IS_BACK = "Já levaram. Volta em {time}",
+		ALBUM_IS_MAYBE = "Essa é difícil: talvez em {time}",
+		ALBUM_SHELF = "ESTANTE DE CASA: {have}/{all}",
+		ALBUM_TOOK = "Esse prêmio você já levou",
+		ALBUM_NOT_FULL = "Ainda falta figurinha nessa página",
+		ALBUM_FOREVER = "em todo item, para sempre", -- na festa, do lado do "+2%"
+		ALBUM_DONE = "FECHOU!", -- a folha do canto, quando a figurinha que faltava cola
+		ALBUM_SHINY = "DOURADA!",
+		-- fim do álbum
 		REBIRTH_TITLE = "FICHA LIMPA", -- o renascer
 		REBIRTH_FILE = "FICHA Nº 171",
 		REBIRTH_CRIME_1 = "crime: roubar pastel", -- um por ficha limpa, da zona 1 à 5; a lenda não deve nada
@@ -2086,7 +2113,7 @@ return {
 		MINT_SIGN_GAIN = "{now}/s > {next}/s",
 		MINT_SIGN_MAX = "MACHINE MAXED OUT",
 		MINT_FULL = "VAULT FULL!",
-		SHELF_LOOK = "SHELF", -- the trophy shelf
+		SHELF_LOOK = "ALBUM", -- the sticker album (and the shelf at home)
 		SHELF_TITLE = "MY TREASURES",
 		SHELF_TAB_1 = "SUBURB",
 		SHELF_TAB_2 = "BEACH",
@@ -2096,7 +2123,7 @@ return {
 		SHELF_TAB_6 = "DOWNTOWN",
 		SHELF_GOAL = "Fill it up and get {prize} plus {what}",
 		SHELF_GOT = "Shelf full! Go check out {what} on it",
-		SHELF_ALL = "ALL of it! Golden Caramelo is on top of the shelf",
+		SHELF_ALL = "ALL of it! The golden Caramelo is yours",
 		SHELF_DECO_1 = "the kite",
 		SHELF_DECO_2 = "the beach umbrella",
 		SHELF_DECO_3 = "the cool cactus",
@@ -2113,6 +2140,33 @@ return {
 		SHELF_BETTER = "SWAPPED FOR A FANCIER ONE!",
 		SHELF_DONE = "SHELF FULL! +{prize}",
 		SHELF_FULL = "GOLDEN SHELF! +{prize}",
+		-- the sticker album (the shelf screen)
+		ALBUM_TITLE = "STICKER ALBUM",
+		ALBUM_PAGES = "{n} OF {all} PAGES",
+		ALBUM_ALL = "ALBUM COMPLETE!",
+		ALBUM_BONUS = "every item", -- under the "+2%"
+		ALBUM_UPTO = "UP TO +{n}%",
+		ALBUM_LEFT = "{n} TO GO",
+		ALBUM_LEFT_1 = "JUST 1 TO GO!",
+		ALBUM_COVER = "COVER",
+		ALBUM_NEXT = "NEXT",
+		ALBUM_GOAL = "FILL IT, GET IT",
+		ALBUM_TAKE = "CLAIM",
+		ALBUM_CLOSED = "PAGE COMPLETE!",
+		ALBUM_GILD = "ALL GOLDEN",
+		ALBUM_GOLDEN = "GOLDEN PAGE!",
+		ALBUM_NOW = "IN STOCK",
+		ALBUM_WHERE = "WHERE: {zone}",
+		ALBUM_IS_NOW = "It's on display. Go get it!",
+		ALBUM_IS_BACK = "Someone took it. Back in {time}",
+		ALBUM_IS_MAYBE = "This one is rare: maybe in {time}",
+		ALBUM_SHELF = "HOME SHELF: {have}/{all}",
+		ALBUM_TOOK = "You already took this prize",
+		ALBUM_NOT_FULL = "This page is still missing stickers",
+		ALBUM_FOREVER = "on every item, forever", -- at the party, next to the "+2%"
+		ALBUM_DONE = "COMPLETE!", -- the corner sheet, when the missing sticker lands
+		ALBUM_SHINY = "GOLDEN!",
+		-- end of the album
 		REBIRTH_TITLE = "CLEAN RECORD", -- the rebirth
 		REBIRTH_FILE = "FILE No. 171",
 		REBIRTH_CRIME_1 = "crime: pastry theft",

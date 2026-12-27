@@ -49,6 +49,7 @@ Remotes.Reset = make("RemoteEvent", "Reset") -- jogador -> servidor: () o "Redef
 Remotes.Gifts = make("RemoteFunction", "Gifts") -- jogador -> servidor: (número do presente) -> (ok, { items, k }?) os presentes por tempo de jogo
 -- jogador -> servidor: ("State" | "Create" | "Invite" | "Answer" | "Leave" | "Kick" | "NoInvite", ...) -> (ok, reasonKey?, args?, estado) a quadrilha
 Remotes.Gangs = make("RemoteFunction", "Gangs")
+Remotes.Album = make("RemoteFunction", "Album") -- jogador -> servidor: (loja) -> (ok, { prize } | reasonKey?) o prêmio de uma página fechada do álbum
 
 Remotes.Rides = make("RemoteFunction", "Rides") -- jogador -> servidor: ("Use", veículo | "Skate") | ("Go") pulou a cena | ("Seen") abriu a garagem -> (ok, reasonKey?)
 

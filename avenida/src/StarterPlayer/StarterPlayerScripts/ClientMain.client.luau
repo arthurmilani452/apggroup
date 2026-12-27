@@ -1559,3 +1559,18 @@ task.spawn(function()
 		warn("[ClientMain] Stride falhou:", err)
 	end
 end)
+-- o álbum de figurinhas: a figurinha colando no canto a cada item novo entregue, e a festa da página fechada
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("AlbumFX")) :: any).Start({
+			Host = toastHost,
+			Order = function()
+				toastCount += 1
+				return toastCount
+			end,
+		})
+	end)
+	if not ok then
+		warn("[ClientMain] AlbumFX falhou:", err)
+	end
+end)
