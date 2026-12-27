@@ -129,8 +129,10 @@ return function(t)
 	t.check(sheet(w) == nil, "e some")
 	clean(w, "menos movimento")
 
-	---------------------------------------------------------------- o canto: inteira na tela, longe do ATACAR, da fuga e dos dedos, em todo tamanho
-	for _, size in { { 812, 375, true }, { 667, 375, true }, { 844, 390, true }, { 375, 812, true }, { 1024, 768, true }, { 1280, 720, false }, { 1366, 768, false }, { 1920, 1080, false } } do
+	---------------------------------------------------------------- o canto: inteira na tela, longe do ATACAR, da fuga, dos dedos, do dinheiro e do cartão da entrega, em todo tamanho
+	for _, size in {
+		{ 812, 375, true }, { 667, 375, true }, { 844, 390, true }, { 375, 812, true }, { 390, 844, true }, { 360, 640, true }, { 1024, 768, true }, { 820, 1180, true }, { 1280, 720, false }, { 1366, 768, false }, { 1920, 1080, false },
+	} do
 		w = new(size)
 		w.Fx.Paste(news().album)
 		w.run(PASTE.Time)
@@ -138,8 +140,10 @@ return function(t)
 		local box = { X = book.Position.X.Offset - PASTE.W * k, Y = book.Position.Y.Offset, W = PASTE.W * k, H = PASTE.H * k }
 		local label = size[1] .. "x" .. size[2]
 		t.check(box.X >= 0 and box.Y >= 0 and box.X + box.W <= size[1] and box.Y + box.H <= size[2], label .. ": inteira na tela")
-		local L = w.shared("HudLayout")
-		local taken = { escape = L.EscapeRect(w.screen, 3) }
+		local L, D = w.shared("HudLayout"), w.shared("Config").UI.Delivery
+		local of = L.Of(w.screen)
+		local card = { X = (size[1] - D.W * k) / 2, Y = of.CenterTop, W = D.W * k, H = (D.HeadH + D.Drop + D.Tile + D.NameH + D.PlankH + D.Pad) * k } -- com prêmio e a tábua da estante
+		local taken = { escape = L.EscapeRect(w.screen, 3), delivery = card, money = of.Stats, prize = of.Prize }
 		if size[3] then
 			taken.attack, taken.thumbs = L.Attack(w.screen), L.Thumbs(w.screen)
 		else

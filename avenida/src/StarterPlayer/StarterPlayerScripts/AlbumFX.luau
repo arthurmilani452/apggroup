@@ -1,6 +1,6 @@
 --[[
 	AlbumFX (ModuleScript em StarterPlayer > StarterPlayerScripts): a figurinha colando no álbum e a festa da página fechada.
-	  • a cada item novo entregue (o `album` do evento "Delivered", do Game/Album), uma folha do álbum entra pela beirada direita, a figurinha cai, cola,
+	  • a cada item novo entregue (o `album` do evento "Delivered", do Game/Album), uma folha do álbum entra pela beirada da tela, a figurinha cai, cola,
 	    e a conta da página sobe. Em Config.UI.Album.Paste.Time s está colada; a folha fica um instante e sai. Não segura nada: não é botão, o dedo passa
 	    por ela, a câmera não muda, e com fuga, alarme ou cena na tela ela some
 	  • a página fechou (ou ficou toda dourada): quando a pessoa está livre (ScreenTurn), o cartão da festa entra na coluna dos avisos, com o PEGAR do
@@ -80,15 +80,21 @@ end
 -- A figurinha colando
 ---------------------------------------------------------------------
 
--- a quina de cima à direita da folha, em px. No celular deitado, o alto da tela, na beirada (embaixo dali moram o ATACAR e o pulo); nas outras telas,
--- embaixo à direita, em cima dos botões daquele canto (no computador, o alto é do placar do Roblox)
-local function spot(): Vector2
+-- a quina de cima à direita da folha, em px, e de que lado ela entra (1 = da direita, -1 = da esquerda). No celular deitado, o alto da tela, na beirada
+-- (embaixo dali moram o ATACAR e o pulo); no celular em pé, a beirada esquerda, embaixo do cartão da entrega (a direita é da fuga e do ATACAR); nas outras
+-- telas, embaixo à direita, em cima dos botões daquele canto (no computador, o alto é do placar do Roblox)
+local function spot(): (Vector2, number)
 	local s = Hud.Screen()
-	if s.Touch and s.W > s.H and s.H <= Config.UI.Escape.SmallScreen then
-		return Vector2.new(s.W - P.Edge, P.Edge)
+	if s.Touch and math.min(s.W, s.H) <= Config.UI.Escape.SmallScreen then
+		if s.W > s.H then
+			return Vector2.new(s.W - P.Edge, P.Edge), 1
+		end
+		local D = Config.UI.Delivery
+		local card = D.HeadH + D.Drop + D.Tile + D.NameH + D.PlankH + D.Pad
+		return Vector2.new(P.Edge + P.W * s.Scale, HudLayout.Of(s).CenterTop + (card + P.Gap) * s.Scale), -1
 	end
 	local foot = math.min(HudLayout.EscapeRect(s, 3).Y, if s.Touch then HudLayout.Attack(s).Y else HudLayout.Race(s).Y)
-	return Vector2.new(s.W - P.Margin * s.Scale, foot - (P.Gap + P.H) * s.Scale)
+	return Vector2.new(s.W - P.Margin * s.Scale, foot - (P.Gap + P.H) * s.Scale), 1
 end
 
 function AlbumFX.Paste(news: any): ScreenGui?
@@ -105,8 +111,8 @@ function AlbumFX.Paste(news: any): ScreenGui?
 	local trophy, still = trophyOf(page, news.item), UI.lessMotion()
 
 	-- a folha presa na capa roxa, com as argolas
-	local home = spot()
-	local at, away = UDim2.fromOffset(home.X, home.Y), UDim2.fromOffset(home.X + (P.W + 60) * UI.currentScale(), home.Y)
+	local home, side = spot()
+	local at, away = UDim2.fromOffset(home.X, home.Y), UDim2.fromOffset(home.X + side * (P.W + 60) * UI.currentScale(), home.Y)
 	local book = Toy.Card(screen, { Name = "Book", AnchorPoint = Vector2.new(1, 0), Position = if still then at else away, Size = UDim2.fromOffset(P.W, P.H) }, Color3.fromHex(A.Cover))
 	UI.autoScale(book)
 	local paper = UI.create("Frame", { Name = "Paper", Position = UDim2.fromOffset(15, 7), Size = UDim2.new(1, -23, 1, -19), BackgroundColor3 = WHITE, Skin = false, ZIndex = 2, Parent = book }, {

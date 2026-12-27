@@ -406,8 +406,8 @@ local function show(snapshot: any, first: string?)
 				UI.corner(9), UI.create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.95), NumberSequenceKeypoint.new(1, 0.15) }) }),
 			})
 			local shop = UI.upper(Locale.T("SHOP_" .. page.ShopId))
-			local tall = if string.find(shop, " ", 1, true) then 50 else 26 -- o nome comprido ("ICE CREAM SHOP") sobe para duas linhas
-			text(tile, "ShopName", shop, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -17), Size = UDim2.new(1, -18, 0, tall), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom })
+			local nameH = if string.find(shop, " ", 1, true) then 50 else 26 -- o nome comprido ("ICE CREAM SHOP") sobe para duas linhas
+			text(tile, "ShopName", shop, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -17), Size = UDim2.new(1, -18, 0, nameH), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom })
 			if waits then
 				Toy.Sign(tile, Locale.T("ALBUM_TAKE"), C.Buy, UDim2.new(0.5, 0, 0, 34), A.Tag + 6, tw - 10, 5)
 				local _, mark = Toy.Badge(tile, UDim2.new(1, -6, 0, 6), 32)
@@ -428,9 +428,10 @@ local function show(snapshot: any, first: string?)
 	local function side(parent: Frame, page: AlbumRules.Page, look: AlbumRules.Look, waits: boolean, w: number, h: number, narrow: boolean)
 		local card = Toy.Card(parent, { Name = "Shop", Size = UDim2.fromOffset(w, h), ZIndex = 2 }, Color3.fromHex(A.Zones[page.Zone] or A.Zones[#A.Zones]))
 		local half = if narrow then w / 2 else w
-		UI.border(INK, 3).Parent = photo(card, page.ShopId, { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(half - 24, A.Photo), ZIndex = 1 }, 10)
-		Toy.Title(card, UI.upper(Locale.T("SHOP_" .. page.ShopId)), { Name = "ShopName", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(half / 2, 10 + A.Photo), Size = UDim2.fromOffset(half - 52, 40), ZIndex = 4 })
-		local tubeY = A.Photo + 38
+		local photoH = if waits and not narrow then math.clamp(h - A.WaitH, A.PhotoMin, A.Photo) else A.Photo -- na janela baixa do celular, a foto dá o lugar para o PEGAR
+		UI.border(INK, 3).Parent = photo(card, page.ShopId, { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(half - 24, photoH), ZIndex = 1 }, 10)
+		Toy.Title(card, UI.upper(Locale.T("SHOP_" .. page.ShopId)), { Name = "ShopName", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(half / 2, 10 + photoH), Size = UDim2.fromOffset(half - 52, 40), ZIndex = 4 })
+		local tubeY = photoH + 38
 		local _, fill = Toy.Tube(card, { Name = "Progress", Position = UDim2.fromOffset(12, tubeY), Size = UDim2.fromOffset(half - 24, A.Tube), ZIndex = 3 }, if look.Full then C.Buy else C.Action, look.Have .. "/" .. look.All)
 		fill(look.Have / look.All)
 
