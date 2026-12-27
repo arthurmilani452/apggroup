@@ -481,6 +481,15 @@ def luvona(m, who, side):
     m.add(hand + "LuvaB", YELLOW, cuff)
 
 
+def bore(m, label, color, tube, radius, n=6):
+    """O furo escuro na ponta (cortada reta) de um cano: `tube` = os pontos dele, do começo para a ponta."""
+    way = (tube[-1] - tube[-2]).normalized()
+    side = way.cross(Vector((0, 1, 0)) if abs(way.y) < 0.9 else Vector((1, 0, 0))).normalized()
+    up, at = way.cross(side), tube[-1] + way * 0.006
+    ring = [at + (side * math.cos(2 * math.pi * k / n) + up * math.sin(2 * math.pi * k / n)) * radius for k in range(n)]
+    add_open(m, label, color, lambda bm: bm.faces.new([bm.verts.new(p) for p in ring]), middle=tuple(tube[-2]))
+
+
 def calibra(m, on):
     who = m.who = Medida("Posto2")
     skin, warm, hair, pink, y = lp.rgb(240, 184, 146), lp.rgb(236, 146, 112), lp.rgb(116, 52, 44), lp.rgb(255, 122, 168), HEAD_Y
@@ -518,7 +527,7 @@ def calibra(m, on):
     brows(m, lp.rgb(84, 34, 36), 0.25, 0.425, 0.15, 0.062, 0.05, -0.13, 0.06, 0.15, mark="B")
     for s in (-1, 1):
         luvona(m, who, s)
-    # a pistola da bomba: o punho, o bico de metal, a guarda do gatilho e o pedaço de mangueira arrancado
+    # a pistola da bomba: o punho, o bico de metal, a guarda do gatilho e o pedaço de mangueira arrancado (as duas pontas cortadas retas, com o furo: não pode parecer faca)
     at = who.tool()
 
     def pos(*rows):
@@ -526,9 +535,12 @@ def calibra(m, on):
     m.tube("HandRBombaB", lp.rgb(226, 54, 46), pos((0, -0.42, 0.0), (0, 0.42, 0.0), (0, 0.86, 0.04)), [0.17, 0.2, 0.25], segments=7, cap_rings=1)
     m.sweep("HandRBombaB", lp.rgb(226, 54, 46), pos((0, 0.6, -0.14), (0, 0.5, -0.5), (0, -0.2, -0.5), (0, -0.38, -0.1)), 0.06, segments=4)
     m.add("HandRMangueiraB", GREASE, lp.shape_cylinder, at @ lp.place((0, 1.0, 0.04)), length=0.16, radius=0.34, segments=8)
-    m.tube("HandRBicoB", STEEL, pos((0, 0.95, 0.04), (0, 1.38, 0.1), (0, 1.7, -0.03), (0, 1.9, -0.28)), [0.12, 0.115, 0.11, 0.105], segments=6, cap_rings=1)
+    spout, end = pos((0, 0.95, 0.04), (0, 1.32, 0.08), (0, 1.62, -0.08), (0, 1.74, -0.42)), pos((0.63, -1.05, -0.85), (0.76, -0.84, -0.9))
+    m.sweep("HandRBicoB", STEEL, spout, [0.13, 0.12, 0.12, 0.135], segments=6)
+    bore(m, "HandRMangueiraB", GREASE, spout, 0.095)
     m.tube("HandRMangueiraB", GREASE, pos((0, -0.36, 0), (0.0, -0.74, 0.05), (0.06, -1.12, -0.06), (0.18, -1.36, -0.34), (0.38, -1.34, -0.68), (0.64, -1.04, -0.86)), [0.12] + [0.13] * 5, segments=5, cap_rings=1)
-    m.tube("HandRBicoB", STEEL, pos((0.63, -1.05, -0.85), (0.76, -0.84, -0.9)), [0.18, 0.18], segments=6, cap_rings=1)
+    m.sweep("HandRBicoB", STEEL, end, 0.18, segments=6)
+    bore(m, "HandRMangueiraB", GREASE, end, 0.12)
 
 
 def posto():
