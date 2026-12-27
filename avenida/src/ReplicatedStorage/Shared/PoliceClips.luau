@@ -1163,7 +1163,8 @@ do
 			b.pose.Root = { 0, 0, 0, 0, 0.5 * up - 0.14 * during(u, 0, 0.12, 0.05) - 0.05 * point, 0 }
 			b.pose.Waist, b.pose.Neck = { 10 * up - 18 * point, -12 * point, 0 }, { 6 * up + 12 * point, 10 * point, 5 * wave(5 * u) * point }
 			air(b, 0.36, (0.5 * up + 0.12 * up) * b.tall, -b.toe, -30 * up, 6)
-			arm(b, "Right", { 40 + 124 * smooth(u / 0.22) + 10 * wave(5 * u) * point, 14, 50 - 30 * smooth(u / 0.22) })
+			local arise = smooth(u / 0.22)
+			arm(b, "Right", { 40 + 112 * arise + 10 * wave(5 * u) * point, 14 + 14 * arise, 50 - 34 * arise }, { -64 * arise, 0, 0 }) -- o chinelo em pé, lá no alto
 			arm(b, "Left", { 20 + 66 * point, 12 * (1 - point), 90 - 84 * point })
 		end,
 		-- a chinelada clássica, de cima
