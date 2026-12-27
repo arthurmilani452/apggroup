@@ -13,6 +13,13 @@
 	  Look  t = de 0 a 1, a parada inteira      olha para um lado, para o outro, e entorta a cabeça
 	  Fly   t = as batidas de asa; speed = de 0 (asa fechada) a 1 (aberta)
 	  Glide t = de 0 a 1, o voo parado          speed como no Fly
+	Caranguejo (Stop e Threat vão POR CIMA de um Walk no mesmo quadro):
+	  Walk   t = o passo, e anda de lado: para a direita dele t cresce, para a esquerda diminui; speed = de 0 (parado: a pata que estava no ar desce onde
+	         está) a 1. As seis patas em onda, da frente para trás, e um lado sempre no contratempo do outro
+	  Stop   t = o relógio (s); speed = o quanto já parou (de 0 a 1): belisca o ar, ora com uma garra, ora com a outra, e olha em volta
+	  Threat t = o relógio (s); speed = o quanto as garras já subiram (de 0 a 1)
+	  • CritterMoves.Gaze(bicho, giro, quanto, out)
+	      quem tem Olhos olha para o lado: giro em radianos (positivo = para a esquerda dele); quanto = de 0 (olha para onde estava olhando) a 1
 ]]
 
 local CritterMoves = {}
@@ -131,6 +138,80 @@ function ACTS.Pombo.Glide(t, speed, out)
 end
 
 ---------------------------------------------------------------------
+-- caranguejo
+---------------------------------------------------------------------
+
+-- HipX, HipY = o ombro da pata; ToeX = onde a ponta dela pega no chão; Swing = o quanto a ponta vai para cada lado; Hold = as garras de guarda, em graus
+local CRAB = { Duty = 0.58, Swing = 0.155, Lift = 0.17, HipX = 0.56, HipY = 0.42, ToeX = 1.12, Hold = 20, Eye = 0.07 }
+-- a onda: cada pata sai um terço de passo depois da outra, e um lado fica no contratempo do outro
+local LEGS = {
+	{ Label = "Pata1D", Side = 1, Phase = 0 }, { Label = "Pata2D", Side = 1, Phase = 0.33 }, { Label = "Pata3D", Side = 1, Phase = 0.67 },
+	{ Label = "Pata1E", Side = -1, Phase = 0.5 }, { Label = "Pata2E", Side = -1, Phase = 0.83 }, { Label = "Pata3E", Side = -1, Phase = 0.17 },
+}
+STRIDE.Caranguejo = { Walk = 2 * CRAB.Swing / CRAB.Duty }
+ACTS.Caranguejo = {}
+
+-- a pata é uma peça só: gira no ombro e desliza um pouco para dentro ou para fora do casco, para a ponta ficar certinha onde tem de estar
+local function crabLeg(side: number, dx: number, lift: number): CFrame
+	local vx, vy = side * (CRAB.ToeX - CRAB.HipX), -CRAB.HipY
+	local wx, wy = vx + dx, vy + lift
+	local turn = math.atan2(wy, wx) - math.atan2(vy, vx)
+	local c, s = math.cos(turn), math.sin(turn)
+	return CFrame.new(wx - (c * vx - s * vy), wy - (s * vx + c * vy), 0) * CFrame.Angles(0, 0, turn)
+end
+
+function ACTS.Caranguejo.Walk(t, speed, out)
+	for _, leg_ in LEGS do
+		local at, _, air = pace(t + leg_.Phase, CRAB.Duty)
+		local up = if air >= 0 then CRAB.Lift * math.sin(math.pi * air) * speed else 0
+		out[leg_.Label] = crabLeg(leg_.Side, -at * CRAB.Swing, up)
+	end
+	local rock = math.sin(PI2 * t) * speed
+	out.Corpo = CFrame.new(0, 0.03 * math.abs(rock), 0) * CFrame.Angles(math.rad(3), 0, math.rad(3.5) * rock)
+	out.GarraD = CFrame.Angles(math.rad(CRAB.Hold + 7 * rock), 0, 0)
+	out.GarraE = CFrame.Angles(math.rad(CRAB.Hold - 7 * rock), 0, 0)
+	out.DedoD, out.DedoE = CFrame.Angles(math.rad(6), 0, 0), CFrame.Angles(math.rad(6), 0, 0)
+	out.Olhos = REST
+end
+
+-- clac, clac: duas beliscadas rápidas, uma vez a cada `every` s (de 0 a 1)
+local function clack(t: number, every: number): number
+	local u = (t % every) / 0.62
+	return if u < 1 then math.abs(math.sin(PI2 * u)) else 0
+end
+
+function ACTS.Caranguejo.Stop(t, speed, out)
+	local right, left = clack(t, 2.9), clack(t + 1.3, 3.7)
+	local breath = math.sin(1.9 * t)
+	out.Corpo = out.Corpo:Lerp(CFrame.new(0, 0.012 * breath, 0) * CFrame.Angles(math.rad(3 + 1.2 * breath), 0, 0), speed)
+	out.GarraD = out.GarraD:Lerp(CFrame.Angles(math.rad(CRAB.Hold + 14 * right + 2 * breath), 0, 0), speed)
+	out.GarraE = out.GarraE:Lerp(CFrame.Angles(math.rad(CRAB.Hold + 14 * left - 2 * breath), 0, 0), speed)
+	out.DedoD = out.DedoD:Lerp(CFrame.Angles(math.rad(6 + 34 * right), 0, 0), speed)
+	out.DedoE = out.DedoE:Lerp(CFrame.Angles(math.rad(6 + 34 * left), 0, 0), speed)
+	-- olha para um lado, para a frente e para o outro
+	local side = math.clamp(2.4 * math.sin(0.9 * t), -1, 1) * math.clamp(3 * math.sin(0.37 * t), 0, 1)
+	out.Olhos = CFrame.new(CRAB.Eye * side * speed, 0, 0.012 * math.abs(side) * speed)
+end
+
+function ACTS.Caranguejo.Threat(t, speed, out)
+	local shake = math.sin(17 * t)
+	local snap = math.abs(math.sin(8.5 * t))
+	out.Corpo = out.Corpo:Lerp(CFrame.new(0, 0.05, 0.03) * CFrame.Angles(math.rad(15), 0, math.rad(2) * shake), speed)
+	out.GarraD = out.GarraD:Lerp(CFrame.Angles(0, 0, math.rad(-20)) * CFrame.Angles(math.rad(74 + 5 * shake), 0, 0), speed)
+	out.GarraE = out.GarraE:Lerp(CFrame.Angles(0, 0, math.rad(20)) * CFrame.Angles(math.rad(74 - 5 * shake), 0, 0), speed)
+	out.DedoD = out.DedoD:Lerp(CFrame.Angles(math.rad(8 + 38 * snap), 0, 0), speed)
+	out.DedoE = out.DedoE:Lerp(CFrame.Angles(math.rad(46 - 38 * snap), 0, 0), speed)
+end
+
+---------------------------------------------------------------------
+
+function CritterMoves.Gaze(kind: string, yaw: number, amount: number, out: { [string]: CFrame })
+	if kind == "Caranguejo" then
+		-- as pupilas não giram: andam para o lado dentro do branco (uns 50 graus já é o canto do olho)
+		local side = -math.clamp(yaw / 0.9, -1, 1)
+		out.Olhos = out.Olhos:Lerp(CFrame.new(CRAB.Eye * side, 0, 0.012 * math.abs(side)), amount)
+	end
+end
 
 function CritterMoves.Stride(kind: string, state: string): number
 	return STRIDE[kind][state]

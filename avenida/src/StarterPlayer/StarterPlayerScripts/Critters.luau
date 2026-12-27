@@ -87,7 +87,7 @@ type Body = {
 	model: Model, source: string, hat: boolean, parts: { BasePart }, offsets: { CFrame }, wing: { number },
 	rig: Rig?, joint: { number }, near: { CFrame },
 }
-type Holder = { kind: string, body: Body?, shown: boolean, fat: boolean? }
+type Holder = { kind: string, body: Body?, shown: boolean, fat: boolean?, go: number?, gaze: number? }
 -- o bicho de um pedestre: onde está agora (corre atrás do lugar dele) e se o pedestre ainda existe (seen)
 type Pet = { kind: string, body: Body?, shown: boolean, x: number, y: number, z: number, seen: boolean, jump: number? }
 
@@ -96,6 +96,7 @@ local conn: RBXScriptConnection? = nil
 local started = false
 local low = false
 local calm = false -- menos movimento
+local view: CFrame? = nil -- a câmera neste passo
 
 local flocks: { { f: CR.Flock, birds: { Holder }, first: number } } = {}
 local beaches: { { area: CR.Area, crabs: { CR.Crab }, bodies: { Holder }, first: number } } = {}
@@ -279,7 +280,7 @@ local function build(kind: string, fat: boolean?): Body
 	end
 	if body.hat then
 		if rig then
-			head = table.find(rig.names, "Cabeca") or 0
+			head = if look.Hat then table.find(rig.names, look.Hat.On or "Cabeca") or 0 else 0
 			if head > 0 then
 				local at = look.Joints[head].At
 				push = rig.at[head] - Vector3.new(at[1], at[2], at[3])
@@ -389,12 +390,17 @@ local function far(eye: Vector3?, x: number, y: number, z: number): boolean
 end
 
 -- perto da câmera e na frente dela: só aí as contas das juntas rodam
-local function lively(view: CFrame?, x: number, y: number, z: number): boolean
+local function lively(x: number, y: number, z: number): boolean
 	if low or calm or view == nil then
 		return false
 	end
 	local way = Vector3.new(x, y, z) - view.Position
 	return way.Magnitude < LOOK.Near and way:Dot(view.LookVector) > -8
+end
+
+-- vai de `from` até `to` sem pular: no máximo `step` por vez
+local function toward(from: number, to: number, step: number): number
+	return from + math.clamp(to - from, -step, step)
 end
 
 local scare: { X: number, Z: number, Reach: number, Until: number }? = nil
@@ -403,7 +409,7 @@ function Critters.Scare(x: number, z: number, reach: number, seconds: number)
 	scare = { X = x, Z = z, Reach = reach, Until = os.clock() + seconds }
 end
 
-local function stepPigeons(view: CFrame?, eye: Vector3?, now: number, dt: number)
+local function stepPigeons(eye: Vector3?, now: number, dt: number)
 	local boo = if scare and os.clock() < scare.Until then scare else nil
 	for _, g in flocks do
 		local a = g.f.Area
@@ -411,7 +417,7 @@ local function stepPigeons(view: CFrame?, eye: Vector3?, now: number, dt: number
 			local loud = boo ~= nil and (a.X - boo.X) ^ 2 + (a.Z - boo.Z) ^ 2 < boo.Reach ^ 2
 			CR.FlockStep(g.f, if loud then { { a.X, a.Y, a.Z } } else threats, now, dt, P)
 			local flying = g.f.U > 0
-			local live = flying or lively(view, a.X, a.Y, a.Z)
+			local live = flying or lively(a.X, a.Y, a.Z)
 			for i, h in g.birds do
 				if h.shown then
 					local x, y, z, yaw, pitch, wing = CR.Pigeon(g.f, i, now, P)
@@ -440,10 +446,31 @@ local function stepCrabs(eye: Vector3?, now: number, dt: number)
 	for _, b in beaches do
 		local a = b.area
 		if not far(eye, a.X, a.Y, a.Z) then
+			local live = lively(a.X, a.Y, a.Z)
 			for i, c in b.crabs do
-				local x, y, z, yaw, moving = CR.CrabStep(c, a, dt, rand, K)
 				local h = b.bodies[i]
-				if h.shown then
+				local rig = if h.shown then bodyOf(h).rig else nil
+				local seen, gaze = false, 0
+				if rig then
+					seen, gaze = CR.CrabShy(c, a, threats, dt, LOOK.Caranguejo.Shy)
+				end
+				local x, y, z, yaw, moving = CR.CrabStep(c, a, dt, rand, K)
+				if rig and live then
+					local pose = rig.pose
+					local go = toward(h.go or 0, if moving then 1 else 0, 7 * dt)
+					h.go, h.gaze = go, toward(h.gaze or 0, gaze, 9 * dt)
+					CM.Pose("Caranguejo", "Walk", (c.Went or 0) / CM.Stride("Caranguejo", "Walk") + 0.37 * i, go, pose)
+					if go < 1 then
+						CM.Pose("Caranguejo", "Stop", now + 1.7 * i, 1 - go, pose)
+					end
+					if (c.Fear or 0) > 0 then
+						CM.Pose("Caranguejo", "Threat", now + i, c.Fear :: number, pose)
+					end
+					if seen then
+						CM.Gaze("Caranguejo", h.gaze :: number, 1, pose)
+					end
+					place(h, CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0), 0, true)
+				elseif h.shown then
 					-- andando, balança de um lado para o outro e quica de leve
 					local wob = if moving then math.sin(now * 14 + i) else 0
 					place(h, CFrame.new(x, y + 0.04 * math.abs(wob), z) * CFrame.Angles(0, yaw, math.rad(7) * wob), 0)
@@ -654,13 +681,13 @@ function Critters.Start(pedestrians: any)
 				upgrade()
 			end
 			local camera = Workspace.CurrentCamera
-			local view = if camera then camera.CFrame else nil
+			view = if camera then camera.CFrame else nil
 			local eye = if view then view.Position else nil
 			calm = player:GetAttribute("LessMotion") == true
 			readThreats()
 			table.clear(moveParts)
 			table.clear(moveFrames)
-			stepPigeons(view, eye, now, dt)
+			stepPigeons(eye, now, dt)
 			stepCrabs(eye, now, dt)
 			if petsOn then
 				local mark = #moveParts

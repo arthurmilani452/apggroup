@@ -22,7 +22,7 @@ from test_natal_tela import BAR, TUBE  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 CLIENT = os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts")
 # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
-MODELS = {"BicPombo": ("Bichos", 900, 11)}
+MODELS = {"BicPombo": ("Bichos", 900, 11), "BicCaranguejo": ("Bichos", 1100, 14)}
 # bicho: (o modelo de hoje, as maiores poses: a lista de [estado, t, speed], um por cima do outro)
 WALK = [["Walk", 0.06, 0]]
 KINDS = {
@@ -30,11 +30,14 @@ KINDS = {
         "anda1": [["Walk", 0.2, 0]], "anda2": [["Walk", 0.45, 0]], "anda3": [["Walk", 0.8, 0]], "bica": WALK + [["Peck", 0.255, 0]], "levanta": WALK + [["Peck", 0.38, 0]],
         "olha1": WALK + [["Look", 0.2, 0]], "olha2": WALK + [["Look", 0.5, 0]], "entorta": WALK + [["Look", 0.8, 0]], "cima": [["Fly", 0.25, 1]], "meio": [["Fly", 0, 1]],
         "baixo": [["Fly", 0.75, 1]], "abrindo": [["Fly", 0.1, 0.5]], "plana": [["Glide", 0.5, 1]]}),
+    "Caranguejo": ("Caranguejo", {
+        "anda1": [["Walk", 0.05, 1]], "anda2": [["Walk", 0.3, 1]], "anda3": [["Walk", 0.55, 1]], "anda4": [["Walk", 0.8, 1]], "belisca1": [["Walk", 0.1, 0], ["Stop", 0.155, 1]],
+        "belisca2": [["Walk", 0.1, 0], ["Stop", 2.55, 1]], "ameaca1": [["Walk", 0.1, 0], ["Threat", 0.185, 1]], "ameaca2": [["Walk", 0.6, 1], ["Threat", 0.37, 1]]}),
 }
 SEA = {"Gaivota", "Golfinho", "Peixe"}  # estes não pisam no chão
 AIR = {"Fly", "Glide"}  # nestes estados ele está no ar: a asa pode descer mais que o pé
-# a cor da cabeça em que o gorro assenta
-HEADS = {"Pombo": "44528A"}
+# a peça e a cor em que o gorro assenta (o do caranguejo vai num olho só)
+HEADS = {"Pombo": ("Cabeca", "44528A"), "Caranguejo": ("Corpo", "EE4B2E")}
 
 
 def bichos():
@@ -173,21 +176,22 @@ def test_christmas_hat_sits_on_the_new_head(kind, game):
     look = game[0][kind]
     hat = look["Hat"]
     m = feito(look["Model"])
-    assert hat["At"][0] == 0 and any(j["Label"] == "Cabeca" for j in look["Joints"])
-    tree = casco(m, "Cabeca", cores=[C(HEADS[kind])])
+    label, color = HEADS[kind]
+    assert hat.get("On", "Cabeca") == label and any(j["Label"] == label for j in look["Joints"])
+    tree = casco(m, label, cores=[C(color)])
     at, a = Vector(hat["At"]), math.radians(hat["Tilt"])
     r, tube = BAR * hat["Scale"], TUBE * hat["Scale"]
     for k in range(24):
         w = 2 * math.pi * k / 24
         d = Vector((math.cos(w), -math.sin(w) * math.sin(a), math.sin(w) * math.cos(a)))
-        hit = tree.ray_cast(at + d * 3, -d)[0]
+        hit = tree.ray_cast(at + d * (r + 0.08), -d)[0]
         assert hit is not None, (kind, k)
         assert -0.75 * tube <= r - (hit - at).length <= 1.1 * tube, (kind, k, r - (hit - at).length, tube)
 
 
 def test_the_old_models_were_not_touched():
     """O que está no jogo no ar continua igual: os scripts dos bichos de hoje e as linhas deles no models.json não mudaram de rótulo nem de peso."""
-    today = {"Pombo": 1267}
+    today = {"Pombo": 1267, "Caranguejo": 1393}
     for name, triangles in today.items():
         assert rows()[name]["triangles"] == triangles, name
 

@@ -4,6 +4,9 @@ ponto (o jogo tem os mesmos pontos em Config.CritterLook, e quem faz as contas d
 
   BicPombo   peito estufado furta-cor, cabeça pequena de olho vidrado, duas barras na asa, pé coral de quatro dedos. Cabeca é o pescoço inteiro: vai e
              vem a cada passo e desce sozinha para bicar. AsaE e AsaD são desenhadas FECHADAS: abertas, giram 120 graus em volta de (1, 1, 1)
+  BicCaranguejo  siri valentão: casco largo de beirada recortada, olhos no talo de pálpebra brava, bigode e uma garra bem maior que a outra. Pata1E (a da
+             frente) a Pata3D; GarraE e GarraD giram no ombro e DedoE e DedoD (o dedo de cima, claro) abrem em cima delas; Olhos são só as pupilas,
+             duas bolinhas que andam para o lado por dentro do branco
 
 Rodar: python3 avenida/art/blender/build_all.py Bichos"""
 import math
@@ -18,7 +21,7 @@ import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import Corrida  # noqa: E402
-from Caes import calota, casco, deitada, em_pe, pele  # noqa: E402
+from Caes import BRANCO, TINTA, calota, casco, deitada, em_pe, pele  # noqa: E402
 from LojinhasKit import C  # noqa: E402
 from Malas import Peca, Q  # noqa: E402
 
@@ -105,6 +108,36 @@ def lamina(q, label, linhas, cor, n=6, bico=None, raiz=None):
     tubo(q, label, aneis, cor, raiz, bico)
 
 
+def membro(q, label, pontos, raios, cor, n=6, raiz=None, bico=None, cima=(0, 1, 0)):
+    """Um tubo que passa pelos pontos (perna, garra, rabo): em cada um o raio, ou (para os lados, para cima e para baixo). raiz e bico: os pontos que fecham
+    as pontas (sem eles, a ponta fica aberta: só quando está enterrada)."""
+    aneis = []
+    for i, r in enumerate(raios):
+        a, b = Vector(pontos[max(i - 1, 0)]), Vector(pontos[min(i + 1, len(pontos) - 1)])
+        t = (b - a).normalized()
+        lado = t.cross(Vector(cima)).normalized()
+        alto = lado.cross(t)
+        rx, ry = r if isinstance(r, tuple) else (r, r)
+        aneis.append([tuple(Vector(pontos[i]) + lado * rx * math.cos(w) + alto * ry * math.sin(w)) for w in (2 * math.pi * (k + 0.5) / n for k in range(n))])
+    tubo(q, label, aneis, cor, raiz, bico)
+
+
+def bola(q, label, cor, c, h, n=8, voltas_=3, eixo=(0, 1, 0)):
+    """Uma bola (ou ovo de meios-eixos h) com os polos no `eixo`."""
+    h = Vector(h if isinstance(h, tuple) else (h, h, h))
+    e = Vector(eixo).normalized()
+    a = e.orthogonal().normalized()
+    b = e.cross(a)
+
+    def p(d):
+        return (c[0] + h.x * d.x, c[1] + h.y * d.y, c[2] + h.z * d.z)
+    aneis = []
+    for i in range(voltas_):
+        f = math.pi * (i + 1) / (voltas_ + 1)
+        aneis.append([p(e * math.cos(f) + (a * math.cos(w) + b * math.sin(w)) * math.sin(f)) for w in (2 * math.pi * k / n for k in range(n))])
+    tubo(q, label, aneis, cor, p(e), p(-e))
+
+
 def pombo():
     m = Bicho("BicPombo", 900)
     q = Q(m)
@@ -172,8 +205,83 @@ def pombo():
     return m
 
 
+# -------------------------------------------------------------------------------------------------------------------------- 2. o caranguejo
+
+CASCO, GARRA, PATA, CREME = C("EE4B2E"), C("FF6B3D"), C("C93A26"), C("FFE9C6")
+
+
+def caranguejo():
+    m = Bicho("BicCaranguejo", 1100)
+    q = Q(m)
+    n = 16
+
+    def volta_(y, a, f, b, bico=0.0, espinho=0.0):
+        """Uma volta do casco: mais larga na frente que atrás, a beirada recortada (bico) e o espinho de siri dos dois lados."""
+        out = []
+        for i, (x, yy, z) in enumerate(deitada(y, a, f, b, n=n, e=2.3)):
+            k = 1 + (bico if i % 2 else -bico)
+            x, z = x * k * (1 - 0.34 * z), z * k + 0.05
+            if i in (n // 4, 3 * n // 4):
+                x, z, yy = x + math.copysign(espinho, x), z - 0.4 * espinho, yy + 0.3 * espinho
+            out.append((x, yy - 0.13 * z, z))
+        return out
+    m.junta("Corpo", (0, 0.42, 0.05))
+    casca = [volta_(0.25, 0.40, 0.27, 0.25), volta_(0.35, 0.62, 0.42, 0.37), volta_(0.46, 0.75, 0.52, 0.44, 0.05, 0.17), volta_(0.60, 0.65, 0.44, 0.38), volta_(0.71, 0.4, 0.27, 0.24)]
+    pele(q, "Corpo", casca, lambda i, k: CREME if i < 2 else CASCO, pontas=((0, 0.22, 0.05), (0, 0.755, 0.05)))
+    costas = casco(m, "Corpo")
+    # as pintas das costas
+    for x, z, r in ((0, 0.17, 0.085), (-0.24, 0.05, 0.06), (0.24, 0.05, 0.06)):
+        roda_ = [costas.ray_cast(Vector((x + r * c, 3, z + r * s)), Vector((0, -1, 0)))[0] + Vector((0, 0.01, 0)) for c, s in
+                 ((math.cos(2 * math.pi * k / 7), math.sin(2 * math.pi * k / 7)) for k in range(7))]
+        pele(q, "Corpo", [[tuple(p_) for p_ in roda_]], CREME, pontas=(None, tuple(sum(roda_, Vector()) / 7 + Vector((0, 0.008, 0)))), centros=[(x, 0, z)])
+
+    # os olhos no talo: a bola clara e a pálpebra são do corpo; as pupilas (uma peça só) são botões grossos, que andam para o lado dentro do branco
+    m.junta("Olhos", (0, 1.04, -0.36), "Corpo")
+    r = 0.185
+    for s in (-1, 1):
+        c = (s * 0.225, 1.04, -0.36)
+        membro(q, "Corpo", [(s * 0.2, 0.6, -0.27), (s * 0.215, 0.95, -0.34)], [0.09, 0.065], CASCO, n=6, cima=(0, 0, 1))
+        bola(q, "Corpo", CREME, c, r, n=12, voltas_=3, eixo=(0, 0, 1))
+        calota(q, "Corpo", CASCO, c, (r, r, r), (s * -0.34, 0.9, -0.3), 68, 0.024, seg=10, voltas_=2)
+
+        def roda_(raio, z, x=0.0, y=0.0, k=11):
+            return [(c[0] - s * 0.012 + x + raio * math.cos(w), c[1] - 0.02 + y + raio * math.sin(w), c[2] + z) for w in (2 * math.pi * j / k for j in range(k))]
+        tubo(q, "Olhos", [roda_(0.105, -0.05), roda_(0.1, -0.165)], TINTA, bico=(c[0] - s * 0.012, c[1] - 0.02, c[2] - 0.196))
+        tubo(q, "Olhos", [roda_(0.034, -0.16, 0.042, 0.034, 6), roda_(0.03, -0.196, 0.042, 0.034, 6)], BRANCO, bico=(c[0] - s * 0.012 + 0.042, c[1] + 0.014, c[2] - 0.204))
+
+    # o bigode, embaixo dos olhos
+    for s in (-1, 1):
+        fio = []
+        for x, y in ((0.0, 0.55), (0.11, 0.515), (0.24, 0.5), (0.34, 0.565)):
+            p_, _, _, _ = costas.ray_cast(Vector((s * x, y, -3)), Vector((0, 0, 1)))
+            fio.append(tuple(p_ + Vector((0, 0, -0.03))))
+        membro(q, "Corpo", fio, [(0.035, 0.045), (0.05, 0.072), (0.045, 0.06), (0.024, 0.028)], CREME, n=5, bico=(s * 0.4, 0.645, fio[-1][2] + 0.03))
+
+    # as patas: do casco ao joelho e daí ao chão, em leque
+    for i, (z, dz) in enumerate(((-0.1, -0.13), (0.12, 0.05), (0.31, 0.24))):
+        for s, lado in ((-1, "E"), (1, "D")):
+            label = f"Pata{i + 1}{lado}"
+            m.junta(label, (s * 0.56, 0.42, z), None, (0, 0, 1))
+            membro(q, label, [(s * 0.4, 0.4, z - 0.1 * dz), (s * 0.86, 0.6, z + 0.45 * dz), (s * 0.99, 0.5, z + 0.65 * dz), (s * 1.09, 0.2, z + 0.9 * dz)],
+                   [0.08, 0.105, 0.095, 0.065], PATA, n=5, bico=(s * 1.12, 0, z + dz))
+
+    # as garras: o braço, a palma gorda com o dedo de baixo, e o dedo de cima, que abre
+    for s, lado, g in ((-1, "E", 0.92), (1, "D", 1.3)):
+        ombro = Vector((s * 0.56, 0.47, -0.26))
+
+        def p(x, y, z):
+            return tuple(ombro + Vector((s * x, y, z)) * g)
+        m.junta("Garra" + lado, tuple(ombro), "Corpo")
+        membro(q, "Garra" + lado, [p(-0.16, -0.05, 0.1), p(0.2, 0.02, -0.06), p(0.27, 0.12, -0.2)], [0.095 * g, 0.1 * g, 0.075 * g], GARRA, n=6)
+        membro(q, "Garra" + lado, [p(0.28, 0.13, -0.26), p(0.27, 0.18, -0.42), p(0.23, 0.13, -0.6), p(0.17, 0.09, -0.74)],
+               [(0.15 * g, 0.16 * g), (0.18 * g, 0.24 * g), (0.14 * g, 0.155 * g), (0.09 * g, 0.09 * g)], GARRA, n=7, bico=p(0.04, 0.19, -0.92), raiz=p(0.29, 0.1, -0.17))
+        m.junta("Dedo" + lado, p(0.24, 0.33, -0.5), "Garra" + lado)
+        membro(q, "Dedo" + lado, [p(0.25, 0.27, -0.42), p(0.23, 0.39, -0.57), p(0.16, 0.38, -0.75)], [(0.11 * g, 0.1 * g), (0.125 * g, 0.1 * g), (0.085 * g, 0.075 * g)], CREME, n=6, bico=p(0.04, 0.23, -0.93))
+    return m
+
+
 def build():
-    return [pombo()]
+    return [pombo(), caranguejo()]
 
 
 if __name__ == "__main__":

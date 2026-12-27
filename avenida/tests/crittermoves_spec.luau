@@ -11,14 +11,22 @@ local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 -- onde cada pé pega no chão com o bicho desenhado parado (a ponta do dedo, no do pombo: o calcanhar levanta antes)
 local SOLES = {
 	Pombo = { PeE = { -0.145, 0, -0.17 }, PeD = { 0.145, 0, -0.17 } },
+	Caranguejo = {
+		Pata1E = { -1.12, 0, -0.23 }, Pata1D = { 1.12, 0, -0.23 }, Pata2E = { -1.12, 0, 0.17 }, Pata2D = { 1.12, 0, 0.17 },
+		Pata3E = { -1.12, 0, 0.55 }, Pata3D = { 1.12, 0, 0.55 },
+	},
 }
+-- para onde o corpo anda no Walk (os outros vão para a frente, -Z) e quantos pés ficam no chão, no mínimo
+local WAY = { Caranguejo = { 1, 0 } }
+local STAND = { Pombo = 1, Caranguejo = 3 }
 -- os estados e o t de um ciclo (nil = não é ciclo: vai de 0 a 1)
 local STATES = {
 	Pombo = { Walk = 1, Peck = 0, Look = 0, Fly = 1, Glide = 0 },
+	Caranguejo = { Walk = 1, Stop = 0, Threat = 0 },
 }
 -- quem vai por cima de um Walk
-local OVER = { Pombo = { Peck = true, Look = true } }
-local SPEEDS = { Pombo = { 0.175, 0.35 } } -- studs/s, a mais devagar e a mais rápida
+local OVER = { Pombo = { Peck = true, Look = true }, Caranguejo = { Stop = true, Threat = true } }
+local SPEEDS = { Pombo = { 0.175, 0.35 }, Caranguejo = { 1.5, 3.9 } } -- studs/s, a mais devagar e a mais rápida
 
 return function(t)
 	t.env.CFrame, t.env.Vector3 = CFrame, Vector3
@@ -101,18 +109,19 @@ return function(t)
 		for state in { Walk = true, Trot = true } do
 			if SOLES[kind] and states[state] then
 				local slow, fast = SPEEDS[kind][1], SPEEDS[kind][2]
+				local way = WAY[kind] or { 0, -1 }
 				local stride = CM.Stride(kind, state)
 				local walked, down, before = 0, {}, {}
 				local pose = fresh(kind)
 				for i = 1, 1200 do
 					local speed = slow + (fast - slow) * (0.5 + 0.5 * math.sin(i / 37))
 					walked += speed / 30
-					CM.Pose(kind, state, walked / stride, speed, pose)
+					CM.Pose(kind, state, walked / stride, if kind == "Caranguejo" then 1 else speed, pose)
 					local at = frames(kind, pose)
 					local touching = 0
 					for label, sole in SOLES[kind] do
 						local p = at[label] * Vector3.new(sole[1], sole[2], sole[3])
-						local x, y, z = p.X, p.Y, p.Z - walked -- o corpo anda para -Z
+						local x, y, z = p.X + way[1] * walked, p.Y, p.Z + way[2] * walked
 						t.check(y > -0.02, `{kind} {state}: {label} afunda {y}`)
 						local ground = y < 0.004
 						if ground then
@@ -125,7 +134,7 @@ return function(t)
 						end
 						before[label] = if ground then { x, z } else nil
 					end
-					t.check(touching >= 1 or state == "Trot", `{kind} {state}: nenhum pé no chão no quadro {i}`)
+					t.check(touching >= STAND[kind] or state == "Trot", `{kind} {state}: só {touching} pés no chão no quadro {i}`)
 				end
 				for label in SOLES[kind] do
 					t.check((down[label] or 0) > 300, `{kind} {state}: {label} quase não pisa ({down[label]})`)
@@ -238,4 +247,93 @@ return function(t)
 		end
 	end
 	t.check((acts.fogeFly or 0) > 20 and acts.fogeGlide == nil and (acts.longeFly or 0) > 60 and (acts.longeGlide or 0) > 40, "o voo")
+
+	---------------------------------------------------------------------
+	-- o caranguejo
+	---------------------------------------------------------------------
+	local K, shy = Config.Critters.Crabs, LOOK.Caranguejo.Shy
+	local TOP = Vector3.new(0.6, 0.7, -1.4) -- a ponta da garra grande, desenhada
+	t.check((frames("Caranguejo", posed("Caranguejo", "Threat", 0.2, 1)).GarraD * TOP).Y > 1.5, "a garra sobe na ameaça")
+	t.check((frames("Caranguejo", posed("Caranguejo", "Stop", 1.2, 1)).GarraD * TOP).Y < 1.35, "a garra fica baixa quando ele está calmo")
+	-- as duas garras abrem e fecham
+	for _, finger in { "DedoE", "DedoD" } do
+		local low_, high = 9, -9
+		for i = 0, 200 do
+			local _, y = posed("Caranguejo", "Stop", i / 20, 1)[finger]:ToEulerAnglesXYZ()
+			local x = posed("Caranguejo", "Stop", i / 20, 1)[finger]:ToEulerAnglesXYZ()
+			low_, high = math.min(low_, x), math.max(high, x)
+			t.check(math.abs(y) < 1e-3, "o dedo só abre e fecha")
+		end
+		t.check(high - low_ > math.rad(25), finger .. " não abre")
+	end
+	-- parado, nenhuma pata fica no ar, em qualquer ponto do passo
+	for i = 0, 40 do
+		local pose = fresh("Caranguejo")
+		CM.Pose("Caranguejo", "Walk", i / 40, 0, pose)
+		local at = frames("Caranguejo", pose)
+		for label, sole in SOLES.Caranguejo do
+			t.check(math.abs((at[label] * Vector3.new(sole[1], sole[2], sole[3])).Y) < 1e-3, "pata no ar com ele parado")
+		end
+	end
+	-- as pupilas vão para o lado de quem chega e não saem do branco
+	for _, yaw in { -3, -1, -0.4, 0, 0.4, 1, 3 } do
+		local pose = posed("Caranguejo", "Stop", 0, 1)
+		CM.Gaze("Caranguejo", yaw, 1, pose)
+		local x = pose.Olhos.Position.X
+		t.check(math.abs(x) <= 0.071 and (yaw == 0 or x * yaw < 0), "o olhar para " .. yaw)
+	end
+
+	-- o susto: só de perto; garras para cima, corre de lado sem sair da areia e de olho na pessoa, e se acalma quando ela vai embora
+	local sand = { X = -30, Y = 2, Z = 40, HalfX = 9, HalfZ = 6, Yaw = 0.7 }
+	local function rand(a: number, b: number): number
+		return (a + b) / 2
+	end
+	for seed = 1, 6 do
+		local c = CR.Crabs(sand, 1, seed, K)[1]
+		local x, _, z = CR.CrabStep(c, sand, 0, rand, K)
+		local seen, gaze = CR.CrabShy(c, sand, { { x + 5.3, 5, z } }, 1 / 30, shy)
+		t.check(seen and (c.Fear or 0) == 0 and not c.Scared, "a 5,3 studs ele só olha")
+		seen = CR.CrabShy(c, sand, { { x + 20, 5, z } }, 1 / 30, shy)
+		t.check(not seen, "a 20 studs ele nem olha")
+		CR.CrabShy(c, sand, { { x + 1, 12, z } }, 1 / 30, shy)
+		t.check(not c.Scared, "quem passa por cima não assusta")
+		local px, pz = x + 3, z + 1
+		local ran, sideways, looks, inside = 0, true, 0, true
+		for k = 1, 30 * 6 do
+			_, gaze = CR.CrabShy(c, sand, { { px, 5, pz } }, 1 / 30, shy)
+			local nx, _, nz, yaw = CR.CrabStep(c, sand, 1 / 30, rand, K)
+			local dx, dz = nx - x, nz - z
+			local d = math.sqrt(dx * dx + dz * dz)
+			ran += d
+			sideways = sideways and math.abs(-math.sin(yaw) * dx - math.cos(yaw) * dz) < 0.02 + 0.1 * d
+			inside = inside and CR.Inside(sand, nx, nz, 0)
+			t.check(d * 30 < K.Speed[2] * shy.Run + 0.01, "corre demais: " .. d * 30)
+			if k > 30 and math.abs(gaze) < math.rad(shy.Off + 25) then
+				looks += 1
+			end
+			if k == 10 then
+				t.check(c.Fear == 1, "as garras já subiram")
+			end
+			x, z = nx, nz
+			-- a pessoa vai atrás dele
+			px, pz = px + math.clamp(x + 2.5 - px, -0.1, 0.1), pz + math.clamp(z - pz, -0.1, 0.1)
+		end
+		t.check(ran > 6 and sideways and inside, `foge de lado, na areia ({ran}, {sideways}, {inside})`)
+		t.check(looks > 100, "de cara para a pessoa: " .. looks)
+		for _ = 1, 30 * 3 do
+			CR.CrabShy(c, sand, { { x + 40, 5, z } }, 1 / 30, shy)
+			CR.CrabStep(c, sand, 1 / 30, rand, K)
+		end
+		t.check(c.Fear == 0 and not c.Scared and c.Hurry == nil, "calmo de novo")
+	end
+	-- c.Went é o que ele andou de lado, com o sinal do lado
+	do
+		local c = CR.Crabs(sand, 1, 3, K)[1]
+		c.Wait, c.Left = 0, 5
+		local x, _, z = CR.CrabStep(c, sand, 0, rand, K)
+		local went = c.Went or 0
+		local nx, _, nz, yaw = CR.CrabStep(c, sand, 0.1, rand, K)
+		local right = math.cos(yaw) * (nx - x) - math.sin(yaw) * (nz - z)
+		t.check(math.abs((c.Went or 0) - went - right) < 1e-6 and math.abs(right) > 0.05, "o Went")
+	end
 end

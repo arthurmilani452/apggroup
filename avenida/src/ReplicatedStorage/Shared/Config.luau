@@ -2947,6 +2947,7 @@ Config.Models = {
 	BaseInflavel = 115296101652677,
 	BecoArcade = 109245334909411,
 	BengalaDoce = 92414920065004,
+	BicCaranguejo = 0,
 	BicPombo = 0,
 	BigodeZe = 126364391767469,
 	BiscoitoOuro = 131120768603226,
@@ -6129,7 +6130,7 @@ Config.StaffLook = {
 -- WorldLife) usa o Model quando ele tem número no Config.Models; sem ele, vale o Old, duro como sempre.
 --   Joints   as juntas, o pai antes do filho: Label = o começo do nome das peças; At = o ponto de giro no modelo (o mesmo do Bichos.py). Sem Parent, vai com
 --            o bicho inteiro. Peça sem junta também
---   Hat      o gorro de Natal na cabeça nova (como em NatalScreenRules.Hats: a largura, onde e o tombo em graus), que vai junto com a Cabeca
+--   Hat      o gorro de Natal na cabeça nova (como em NatalScreenRules.Hats: a largura, onde e o tombo em graus), que vai junto com a junta On (Cabeca)
 Config.CritterLook = {
 	Near = 90, -- a mais de tantos studs da câmera o corpo anda duro, sem as contas das juntas
 	Pombo = {
@@ -6148,6 +6149,27 @@ Config.CritterLook = {
 		Gait = { Go = 2, Stop = 1, Ramp = 0.25, Stride = 0.36, Rest = 0.06, Peck = 0.66, Open = 0.15 },
 		-- um de cada bando come todas: o corpo e as asas esticados assim (largura, altura, comprimento), com a cabeça pequena de sempre
 		Fat = { Labels = { "Corpo", "AsaE", "AsaD" }, Size = { 1.34, 1.06, 1.1 } },
+	},
+	Caranguejo = {
+		Model = "BicCaranguejo", Old = "Caranguejo",
+		Joints = {
+			{ Label = "Corpo", At = { 0, 0.42, 0.05 } },
+			{ Label = "Olhos", Parent = "Corpo", At = { 0, 1.04, -0.36 } },
+			{ Label = "Pata1E", At = { -0.56, 0.42, -0.1 } },
+			{ Label = "Pata1D", At = { 0.56, 0.42, -0.1 } },
+			{ Label = "Pata2E", At = { -0.56, 0.42, 0.12 } },
+			{ Label = "Pata2D", At = { 0.56, 0.42, 0.12 } },
+			{ Label = "Pata3E", At = { -0.56, 0.42, 0.31 } },
+			{ Label = "Pata3D", At = { 0.56, 0.42, 0.31 } },
+			{ Label = "GarraE", Parent = "Corpo", At = { -0.56, 0.47, -0.26 } },
+			{ Label = "DedoE", Parent = "GarraE", At = { -0.7808, 0.7736, -0.72 } },
+			{ Label = "GarraD", Parent = "Corpo", At = { 0.56, 0.47, -0.26 } },
+			{ Label = "DedoD", Parent = "GarraD", At = { 0.872, 0.899, -0.91 } },
+		},
+		Hat = { On = "Corpo", Scale = 0.4, At = { -0.225, 1.182, -0.33 }, Tilt = 12 }, -- num olho só: o casco é largo demais para um gorro
+		-- quem chega: a See studs ele olha; a Near levanta as garras (em Rise s) e corre de lado Run vezes mais rápido, de cara para a pessoa (torto Off
+		-- graus, virando até Turn graus por segundo), até ela ficar a Far; aí bufa parado Huff s e baixa as garras
+		Shy = { See = 16, Near = 5, Far = 8, Rise = 0.22, Run = 1.3, Off = 35, Turn = 260, Huff = 1.1 },
 	},
 }
 -- <<< BICHOS COM JUNTAS ---------------------------------------------------------------------------------------------------------------------

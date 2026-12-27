@@ -34,7 +34,10 @@
 	      sempre os mesmos para a mesma semente
 	  CritterRules.CrabStep(c, area, dt, rand, cfg) -> (x, y, z, yaw, moving)
 	      anda dt s de lado (no eixo X do corpo) sem sair do lugar (o corpo, cfg.Radius, fica dentro: na beira, volta); depois
-	      de Left s para rand(cfg.Pause) s, vira até cfg.Turn graus e sorteia o lado
+	      de Left s para rand(cfg.Pause) s, vira até cfg.Turn graus e sorteia o lado. c.Went soma o que ele andou de lado (studs, + para a direita dele)
+	  CritterRules.CrabShy(c, area, threats, dt, shy) -> (seen, gaze)      (só no caranguejo de juntas, antes do CrabStep; shy = CritterLook.Caranguejo.Shy)
+	      quem chega a shy.Near: ele se assusta (c.Fear sobe até 1: as garras no alto) e corre de lado, virado para a pessoa, até ela ficar a shy.Far; aí
+	      bufa shy.Huff s parado. seen = tem alguém a shy.See; gaze = para que lado olhar (radianos, + para a esquerda dele)
 	Cachorros e gatos (cfg = Config.Critters.Pets; os pedestres são os do Shared/WalkPlan):
 	  CritterRules.PetFor(id, cfg) -> string?      o bicho do pedestre de número id: 1 em cada cfg.Every, os cfg.Kinds em roda
 	  CritterRules.PetSpot(w, lane, cfg) -> (x, y, z, yaw, mode)
@@ -56,7 +59,10 @@ export type Area = { X: number, Y: number, Z: number, HalfX: number, HalfZ: numb
 export type Bird = { U: number, V: number, Phase: number, Turn: number, Peck: number, Lift: number }
 export type Gait = { Go: number, Stop: number, Ramp: number, Stride: number, Rest: number, Peck: number, Open: number }
 export type Flock = { Area: Area, Mode: string, U: number, Wait: number, DirX: number, DirZ: number, Birds: { Bird }, Gait: Gait? }
-export type Crab = { U: number, V: number, Yaw: number, Dir: number, Speed: number, Left: number, Wait: number }
+export type Crab = {
+	U: number, V: number, Yaw: number, Dir: number, Speed: number, Left: number, Wait: number,
+	Went: number?, Fear: number?, Scared: boolean?, Hurry: number?, -- Went: o CrabStep; os outros: o CrabShy
+}
 
 function CritterRules.Areas(parts: { any }): { Area }
 	local out: { Area } = {}
@@ -337,11 +343,12 @@ function CritterRules.CrabStep(c: Crab, area: Area, dt: number, rand: (number, n
 		moving = true
 		local hu, hv = room(area, cfg)
 		-- de lado: o X do corpo (girado Yaw no lugar) é (cos, -sen) no frame do lugar
-		local d = c.Dir * c.Speed * dt
+		local d = c.Dir * c.Speed * (c.Hurry or 1) * dt
 		local du, dv = math.cos(c.Yaw) * d, -math.sin(c.Yaw) * d
 		local k = math.min(fits(c.U, du, hu), fits(c.V, dv, hv))
 		c.U = math.clamp(c.U + du * k, -hu, hu)
 		c.V = math.clamp(c.V + dv * k, -hv, hv)
+		c.Went = (c.Went or 0) + d * k
 		if k < 1 then
 			c.Dir = -c.Dir -- bateu na beira da areia: volta
 		end
@@ -355,6 +362,45 @@ function CritterRules.CrabStep(c: Crab, area: Area, dt: number, rand: (number, n
 	end
 	local x, z = toWorld(area, c.U, c.V)
 	return x, area.Y, z, area.Yaw + c.Yaw, moving
+end
+
+function CritterRules.CrabShy(c: Crab, area: Area, threats: { { number } }, dt: number, shy: any): (boolean, number)
+	local x, z = toWorld(area, c.U, c.V)
+	local best, dx, dz = math.huge, 0, 0
+	for _, th in threats do
+		if math.abs(th[2] - area.Y) <= shy.Far then
+			local d = math.sqrt((th[1] - x) ^ 2 + (th[3] - z) ^ 2)
+			if d < best then
+				best, dx, dz = d, th[1] - x, th[3] - z
+			end
+		end
+	end
+	local seen = best < shy.See
+	local yaw = area.Yaw + c.Yaw
+	local gaze = if seen then (yawOf(dx, dz) - yaw + math.pi) % (2 * math.pi) - math.pi else 0
+	local scared = c.Scared == true
+	if best < shy.Near and not scared then
+		-- o susto: primeiro as garras, parado; depois corre, para o lado de lá
+		c.Scared, scared = true, true
+		c.Wait, c.Hurry = shy.Rise, shy.Run
+		c.Dir = if gaze > 0 then 1 else -1
+	elseif scared and best > shy.Far then
+		c.Scared, scared = false, false
+		c.Wait, c.Hurry = shy.Huff, nil
+	end
+	local fear = c.Fear or 0
+	if scared then
+		fear = math.min(fear + dt / shy.Rise, 1)
+		c.Left = math.max(c.Left, 0.5) -- não para enquanto a pessoa está ali
+		-- de cara para ela, torto Off graus: correndo de lado, vai embora sem dar as costas
+		c.Yaw += math.clamp(gaze - c.Dir * math.rad(shy.Off), -math.rad(shy.Turn) * dt, math.rad(shy.Turn) * dt)
+	elseif c.Wait <= 0 then
+		fear = 0 -- voltou a andar
+	elseif c.Wait < 0.3 * shy.Huff then
+		fear = math.min(fear, c.Wait / (0.3 * shy.Huff))
+	end
+	c.Fear = fear
+	return seen, gaze
 end
 
 ---------------------------------------------------------------------
