@@ -244,20 +244,23 @@ local STYLES: { [string]: Style } = {
 			return pose
 		end, 32 },
 	},
-	-- barriga para a frente segurando o isopor; para e grita o pregão com a mão na boca; foge abraçado no isopor
+	-- barriga para a frente segurando o isopor; para, grita o pregão para um lado e para o outro com a mão na boca e ajeita o peso num pulinho; foge abraçado nele
 	Vendedor = {
 		Wave = "R",
 		Walk = { Stride = 23, Knee = 10, Lift = 34, Lean = 6, Head = -2, Sway = 4, Side = 0.08, Twist = 4, Out = 10, Slide = 0.9, Max = 2.3, R = { 42, 0, 6, 34, 3 }, L = { 42, 0, -6, 34, 3 } },
 		Flee = { Stride = 42, Knee = 18, Lift = 66, Fly = 0.24, Lean = 3, Head = 4, Sway = 4, Twist = 4, Slide = 0.75, Max = 3, R = { 60, 6, -4, 26, 0, 0, 5 }, L = { 60, -6, 4, 26, 0, 0, 5 } },
 		Scare = { R = { 70, 0, 6, 20 }, L = { 70, 0, -6, 20 } },
-		Idle = { 1.6, function(u: number): Pose
-			local call = 0.5 - 0.5 * math.cos(2 * TAU * u)
-			local pose: Pose = { Waist = { 7 + 4 * call, 16 * math.sin(TAU * u), 0 }, Neck = { 4 + 9 * call, 18 * math.sin(TAU * u), 0 } }
-			pose.Root = { 0, 0, 0, 0, legs(pose, 5, 5, 4), 0 }
-			arm(pose, "Right", { 66 + 4 * call, 0, -14, 122 })
-			arm(pose, "Left", { 42, 0, -6, 34 })
+		Idle = { 3, function(u: number): Pose
+			local one, two, hop = during(u, 0.02, 0.36, 0.08), during(u, 0.36, 0.72, 0.08), during(u, 0.8, 0.98, 0.08)
+			local shout, side = math.max(one, two), one - two
+			local call = shout * (0.5 - 0.5 * math.cos(6 * TAU * u)) -- o peito enche a cada palavra
+			local dip = during(u, 0.72, 0.88, 0.07) -- dobra o joelho, sobe com o isopor e assenta
+			local pose: Pose = { Waist = { 6 + 4 * call - 8 * dip + 5 * hop, 15 * side, 0 }, Neck = { 3 + 9 * call - 6 * dip, 16 * side, 4 * side } }
+			pose.Root = { 0, 0, 0, 0, legs(pose, 5 + 17 * dip * (1 - hop), nil, 4), 0 }
+			arm(pose, "Right", { 42 + 26 * shout + 8 * dip, 0, 6 - 20 * shout, 34 + 88 * shout + 6 * call })
+			arm(pose, "Left", { 42 + 8 * dip, 0, -6, 34 })
 			return pose
-		end },
+		end, 30 },
 	},
 	-- pé de pato, olhando para todo lado com a mão na câmera; para, agacha e tira foto; foge segurando o chapéu
 	Turista = {

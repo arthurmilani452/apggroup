@@ -1,5 +1,6 @@
 """Metade do povo da rua (Config.PedestrianLook.People), refeita: seis pessoas que passeiam na calçada e o que é só de cada uma.
 
+  PovVendedor     Seu Tião, do picolé: a barba branca em cachos com a boca no meio, o boné de gomo com o pano na nuca, o isopor com os picolés espetados na tampa
   PovSurfista     Kauã: o cabelo de mechas queimadas de sol, o creme azul no nariz, a bermuda de flor, a mão que só sabe fazer "boa onda" e a prancha
 
 O corpo é o de todo mundo (PedCorpo, pintado com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada uma; o rótulo diz o
@@ -16,9 +17,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import Ladroes  # noqa: E402
 import lowpoly as lp  # noqa: E402
-from Ladroes import MOUTH, TEETH, UP, eye, hem, stripe, wink  # noqa: E402
+from Ladroes import GOLD, MOUTH, TEETH, eye, stripe, wink  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
-from Pedestres import ARM, HEAD_Y, HIPS, SHORTS, SKULL, TORSO, add_open, face, oval, patch, shell, smile  # noqa: E402
+from Pedestres import ARM, HEAD_Y, HIPS, SHORTS, SKULL, TORSO, add_open, around, brim, face, oval, patch, power, shell, skull, smile  # noqa: E402
 from SegurancasLoja import Gente  # noqa: E402
 
 RUA_TRIS = 1450  # o que é só de cada um: são 12 de uma vez na tela
@@ -108,19 +109,22 @@ def mane(m, label, color, under, arc, drops, line=3, fat=0.22, bump=0.07, flick=
     add_open(m, *under, lambda bm: sheet(bm, back), middle=(0, HEAD_Y - 0.6, 3.0))
 
 
-def painted(m, rows, tips, paint):
-    """Uma casca fechada só, com cada face da cor dela (a prancha): rows = voltas de pontos, tips = os dois pontos que fecham as pontas e paint(volta, coluna)
-    -> (rótulo, cor), com a volta de -1 (a primeira ponta) até a última. Nada fica por cima de nada, então nada pisca."""
-    n, last = len(rows[0]), len(rows) - 1
-
-    def at(j, k):
-        return tips[0] if j < 0 else tips[1] if j > last else rows[j][k % n]
-    faces = [((j, k), [at(j, k), at(j, k + 1), at(j + 1, k + 1), at(j + 1, k)]) for j in range(-1, last + 1) for k in range(n)]
-    faces = [(spot, f[1:] if spot[0] < 0 else f[:3] if spot[0] == last else f) for spot, f in faces]
-    size = sum(f[0].dot(f[i].cross(f[i + 1])) for _, f in faces for i in range(1, len(f) - 1))  # o lado de fora é o mesmo para todas: o do volume
-    groups = {}
-    for spot, f in faces:
-        groups.setdefault(paint(*spot), []).append(f if size > 0 else f[::-1])
+def painted(m, rows, tips, paint, middle):
+    """Uma casca só, com cada face da cor dela (a prancha, o boné de gomo, o picolé de dois sabores): rows = voltas de pontos, tips = os pontos que fecham o começo e
+    o fim (None = aberta), paint(volta, coluna) -> (rótulo, cor), com a volta de -1 (o começo) até a última, e middle = o meio dela, de onde as faces olham para
+    fora. Nada fica por cima de nada, então nada pisca."""
+    n, last, groups = len(rows[0]), len(rows) - 1, {}
+    ends = [Vector(t) if t else None for t in tips]
+    faces = []
+    for j in range(-1, last + 1):
+        for k in range(n):
+            a, b = (None, None) if j < 0 else (rows[j][k], rows[j][(k + 1) % n]), (None, None) if j == last else (rows[j + 1][(k + 1) % n], rows[j + 1][k])
+            f = [ends[0], *b] if j < 0 else [*a, ends[1]] if j == last else [*a, *b]
+            if f[0] is not None and f[-1] is not None:
+                faces.append((paint(j, k), [Vector(p) for p in f]))
+    side = sum((f[1] - f[0]).cross(f[2] - f[0]).dot(sum(f, Vector()) / len(f) - Vector(middle)) for _, f in faces)  # o lado de fora é o mesmo para todas
+    for what, f in faces:
+        groups.setdefault(what, []).append(f if side > 0 else f[::-1])
     for (label, color), mine in groups.items():
         bm, made = lp.bmesh.new(), {}
         for f in mine:
@@ -132,6 +136,30 @@ def painted(m, rows, tips, paint):
         bm.to_mesh(mesh)
         bm.free()
         m.join(label, color, "", mesh)
+
+
+def puff(m, label, color, pos, r, out, scale=(1, 1, 1), n=7, turn=0.0):
+    """Meia bola, com o alto virado para `out` e a beirada enfiada no vizinho: um cacho de barba, um tufo de pelo. scale = (largura, altura, para fora)."""
+    z = Vector(out).normalized()
+    x = Vector((0, 1, 0)).cross(z).normalized() if abs(z.y) < 0.95 else Vector((1, 0, 0))
+    y = z.cross(x)
+
+    def shape(bm):
+        rows = [[bm.verts.new(Vector(pos) + (x * (math.cos(a) * scale[0]) + y * (math.sin(a) * scale[1])) * r * math.cos(b) + z * (r * scale[2] * math.sin(b)))
+                 for a in (2 * math.pi * k / n + turn for k in range(n))] for b in (-0.25, 0.75)]
+        top = bm.verts.new(Vector(pos) + z * r * scale[2])
+        for k in range(n):
+            q = (k + 1) % n
+            bm.faces.new((rows[0][k], rows[0][q], rows[1][q], rows[1][k]))
+            bm.faces.new((rows[1][k], rows[1][q], top))
+    add_open(m, label, color, shape, middle=tuple(Vector(pos) - z * r))
+
+
+def tub(cx, cz, w, d, n=12, square=5.0):
+    """O contorno de uma caixa de canto redondo, visto de cima: y -> os pontos (meia largura w, meio fundo d); k estica."""
+    def ring(y, k=1.0):
+        return [Vector((cx + w * k * power(math.sin(2 * math.pi * i / n), 2 / square), y, cz - d * k * power(math.cos(2 * math.pi * i / n), 2 / square))) for i in range(n)]
+    return ring
 
 
 def flower(m, label, color, where, r, middle, lift=0.03, turn=0.0, petal=((0, 0.5), (17, 0.96), (55, 0.96))):
@@ -173,7 +201,7 @@ def board(m, at, half, wide, cream, coral, teal):
     skin = [[spot(u, a, b, t) for a, b in ring] for u, _, t in rows]
     deck = [teal, teal, cream, cream, cream, coral, cream, teal, coral, coral, coral]  # do rabo à ponta
     keel = [cream, teal, teal, teal, teal, cream, coral, cream, teal, teal, teal]
-    painted(m, skin, (at @ Vector((bend(-1), 0, half)), at @ Vector((bend(1), 0, -half))), lambda j, k: ("HandRPrancha", (deck if k < 4 else keel)[j + 1]))
+    painted(m, skin, (at @ Vector((bend(-1), 0, half)), at @ Vector((bend(1), 0, -half))), lambda j, k: ("HandRPrancha", (deck if k < 4 else keel)[j + 1]), tuple(at @ Vector((0, 0, 0))))
     # a flor grande e a parafina, onde o pé pisa
     flower(m, "HandRPrancha", coral, lambda x, y, g=0.0: spot(-0.02 - x / half, y / (wide * 0.98), -1.06, bow=0) + (at.to_3x3() @ Vector((-g, 0, 0))), 0.36, tuple(at @ Vector((1, 0, 0))), 0.035, 90, ((0, 0.42), (13, 0.88), (36, 1.04), (59, 0.88)))
     for x, y, r in ((-0.36, 0.14, 0.13), (-0.46, -0.16, 0.17), (-0.6, 0.1, 0.12)):
@@ -254,8 +282,101 @@ def surfista():
 
 
 # ---------------------------------------------------------------------------
+# Seu Tião
+# ---------------------------------------------------------------------------
 
-MAKERS = {"PovSurfista": surfista}
+def picole(m, at, colors, stick, tall=0.62, w=0.2, d=0.115, n=6):
+    """Um picolé gordo em pé no quadro `at` (o pé do palito): colors = (embaixo, em cima), (rótulo, cor) de cada metade."""
+    rows = [[at @ Vector((w * k * math.cos(2 * math.pi * i / n), 0.16 + tall * h, d * k * math.sin(2 * math.pi * i / n))) for i in range(n)] for h, k in ((0.0, 0.9), (0.5, 1.0), (0.82, 0.88), (0.96, 0.52))]
+    painted(m, rows, (at @ Vector((0, 0.15, 0)), at @ Vector((0, 0.16 + tall, 0))), lambda j, k: colors[0 if j < 1 else 1], tuple(at @ Vector((0, 0.16 + tall / 2, 0))))
+    m.sweep(*stick, [at @ Vector((0, -0.06, 0)), at @ Vector((0, 0.24, 0))], 0.05, segments=4)
+
+
+def vendedor():
+    m, who = Gente("PovVendedor", RUA_TRIS), Medida("Vendedor")
+    skin, white, orange, foam = lp.rgb(98, 62, 44), lp.rgb(246, 244, 240), lp.rgb(255, 122, 28), lp.rgb(250, 252, 255)
+    pink, lime, sun, choco, wood = lp.rgb(255, 84, 134), lp.rgb(120, 210, 70), lp.rgb(255, 206, 56), lp.rgb(98, 54, 34), lp.rgb(232, 190, 130)
+    aqua, navy, green = lp.rgb(86, 204, 228), lp.rgb(58, 68, 140), lp.rgb(40, 150, 90)
+    y, t = HEAD_Y, who.tall
+    # o boné: gomos branco e laranja, o botão, a aba levantada (o olho fica livre) e o pano que cobre a nuca
+    line = (50, 58, 76, 80, 80)
+    rows = [[skull(30 * k - 30, around(line, 30 * k - 30) * u, g) for k in range(12)] for u, g in ((1.0, 0.03), (0.94, 0.11), (0.6, 0.14), (0.28, 0.13))]
+    painted(m, rows, (None, (0, y + 0.95, 0)), lambda j, k: (("HeadBone", foam) if k // 2 % 2 else ("HeadAba", orange)), (0, y, 0))
+    m.sphere("HeadAba", orange, 0.09, (0, y + 0.96, 0), scale=(1, 0.7, 1), segments=6, rings=3)
+    brim(m, "HeadAba", orange, 49, 0.46, grow=0.12, span=68, drop=-0.1, cols=6)
+
+    for turn in (90, 150, 210):  # o pano da nuca segue os gomos: uma prega em cada um
+        def flap(bm, turn=turn):
+            rows = []
+            for i in range(3):
+                a = turn + 30 * i
+                rows.append([bm.verts.new(p) for p in (skull(a, 62, 0.13), skull(a, 88, 0.16 + 0.05 * (i % 2)), skull(a, 90, 0.34 if i % 2 else 0.18) + Vector((0, -0.5 - 0.06 * (i % 2), 0.02)), skull(a, 100, 0.02))])
+            for a, b in zip(rows, rows[1:]):
+                for r in range(3):
+                    bm.faces.new((a[r], b[r], b[r + 1], a[r + 1]))
+            for a in ([rows[0]] if turn == 90 else [rows[-1]] if turn == 210 else []):
+                bm.faces.new(a[1:])
+        add_open(m, *(("HeadBone", foam) if turn == 150 else ("HeadAba", orange)), flap, middle=(0, y, 0))
+    # os olhos, o narigão e a sobrancelha de vovô
+    for s, big in ((-1, 1.04), (1, 1.0)):
+        w, h = 0.19 * big, 0.215 * big
+        on = eye(m, s * 0.225, 0.14, w, h, 0.17, (s * 0.19, 0.13, 0.08, 0.098), n=10)
+        if s > 0:
+            wink(m, skin, s * 0.225, 0.14, w, h, on)
+        strand(m, "HeadBarba", white, [face(s * a, b, 0.07) for a, b in ((0.08, 0.5), (0.24, 0.53), (0.42, 0.43), (0.57, 0.24))], [0.06, 0.09, 0.075], 0.8, (0, y, 0), 5)
+    nose = face(0, -0.08)
+    m.sphere("HeadNariz", lp.rgb(134, 82, 58), 0.2, (0, nose.y, nose.z - 0.08), scale=(1.12, 0.86, 0.9), segments=7, rings=5)
+    # a barba: cacho por cacho, de orelha a orelha; o bigode por cima e, no meio, o sorriso com o dente de ouro
+    for s in (-1, 1):
+        for turn, down, grow, r in ((87, 80, 0.0, 0.17), (80, 103, 0.03, 0.27), (56, 122, 0.05, 0.33)):
+            p = skull(s * turn, down, grow - 0.06)
+            puff(m, "HeadBarba", white, p, r, p - Vector((0, y + 0.1, 0.1)), n=8, turn=turn)
+        puff(m, "HeadBarba", white, (s * 0.27, y - 0.72, -0.42), 0.31, (s * 0.5, -0.3, -1), n=8, turn=0.3)
+        strand(m, "HeadBarba", white, [face(s * a, b, g) for a, b, g in ((0.02, -0.2, 0.08), (0.2, -0.2, 0.14), (0.4, -0.3, 0.13), (0.56, -0.24, 0.1), (0.66, -0.1, 0.06))], [0.09, 0.13, 0.12, 0.08], 0.8, (0, y, 0), 6)
+    puff(m, "HeadBarba", white, (0, y - 0.94, -0.44), 0.33, (0, -0.5, -1), n=8)
+    patch(m, "HeadBoca", MOUTH, smile(0, -0.42, 0.25, 0.05, 0.19, 8), 0.17, rings=1, edge=0.05)
+    patch(m, "HeadDente", TEETH, [(-0.2, -0.36), (0, -0.4), (0.2, -0.365), (0.17, -0.46), (0, -0.49), (-0.17, -0.46)], 0.195, rings=1, edge=0.16)
+    patch(m, "HeadOuro", GOLD, [(0.05, -0.395), (0.14, -0.38), (0.125, -0.49), (0.055, -0.495)], 0.21, rings=1, edge=0.18)
+    # o isopor: a caixa de canto redondo, a tampa laranja um pouco torta e os picolés espetados nela
+    cx, cz, y0, y1 = 0.0, -1.1, 1.6, 2.5
+    ring = tub(cx, cz, 0.92, 0.54)
+    painted(m, [ring(y0, 0.9), ring(y0 + 0.1), ring(y1 - 0.02, 1.0)], ((cx, y0 - 0.02, cz), None), lambda j, k: ("TorsoIsopor", foam), (cx, 2.1, cz))
+    skew = lp.place((cx, 0, cz), (0, 4, 1.0))
+    top = tub(0, 0, 0.92, 0.54)
+    painted(m, [[skew @ p for p in top(yy, k)] for yy, k in ((y1 - 0.09, 0.98), (y1 - 0.07, 1.12), (y1 + 0.1, 1.13), (y1 + 0.18, 1.03))], (None, skew @ Vector((0, y1 + 0.2, 0))), lambda j, k: ("TorsoTampa", orange), (cx, y1, cz))
+    stick = ("TorsoPalito", wood)
+    P, L, S, C = ("TorsoPicole1", pink), ("TorsoPicole2", lime), ("TorsoPicole3", sun), ("TorsoPicole4", choco)
+    for x, z, tilt, yaw, tall, colors in ((-0.62, -0.12, 9, 12, 0.5, (P, P)), (-0.2, -0.24, -5, -8, 0.6, (S, C)), (0.24, -0.1, 5, 10, 0.52, (L, L)), (0.63, -0.22, -10, -14, 0.56, (P, S))):
+        picole(m, seat((cx + x, y1 + 0.17, cz + z), (0, yaw, tilt)), colors, stick, tall)
+
+    def front(a, b, g=0.0):
+        return Vector((cx + a, 2.04 + b, cz - 0.545 * (1 - 0.1 * (a / 0.8) ** 2) - g))
+    patch(m, "TorsoAdesivo", aqua, oval(0, 0, 0.42, 0.36, 14), 0.03, where=front, rings=1, edge=0.01, middle=(cx, 2.1, cz))
+    patch(m, "TorsoPicole1", pink, [(-0.13, -0.08), (0.13, -0.08), (0.13, 0.14), (0.08, 0.24), (0, 0.27), (-0.08, 0.24), (-0.13, 0.14)], 0.05, where=front, rings=1, edge=0.035, middle=(cx, 2.1, cz))
+    patch(m, "TorsoPalito", wood, [(-0.035, -0.26), (0.035, -0.26), (0.035, -0.07), (-0.035, -0.07)], 0.045, where=front, rings=1, edge=0.035, middle=(cx, 2.1, cz))
+    # a correia no pescoço, a toalha no ombro e a pochete
+    for s in (-1, 1):
+        m.sweep("TorsoCorreia", green, [Vector((s * 0.9, y1 - 0.1, cz + 0.2)), Vector((s * 0.66, 3.02 * t, -0.62)), Vector((s * 0.42, 3.44 * t, -0.2)), Vector((s * 0.16, 3.56 * t, 0.3))], 0.055, segments=4)
+    body = who.loft(TORSO)
+    spots = [(x, up * t, side, k) for x, up, side, k in ((-0.42, 2.66, -1, 1.1), (-0.44, 3.0, -1, 1.0), (-0.45, 3.26, -1, 1.0), (-0.45, 3.26, 1, 1.0), (-0.42, 2.94, 1, 1.05), (-0.36, 2.5, 1, 1.3))]
+
+    def towel(bm):
+        rows = [[bm.verts.new(body.face(x + a * k, up + a * (k - 1), g * k * k, side)) for a, g in ((-0.17, 0.0), (-0.15, 0.09), (0.15, 0.09), (0.17, 0.0))] for x, up, side, k in spots]
+        for a, b in zip(rows, rows[1:]):
+            for r in range(3):
+                bm.faces.new((a[r], a[r + 1], b[r + 1], b[r]))
+        bm.faces.new(rows[0])
+        bm.faces.new(rows[-1])
+    add_open(m, "TorsoToalha", aqua, towel, middle=(-0.44, 2.9, 0))
+    hips = who.loft(HIPS)
+    stripe(m, "HipPochete", navy, hips, 2.06 * t, 0.07, 10, 0.05)
+    m.sphere("HipPochete", navy, 0.3, (0.44, 1.98 * t, 0.44), rot=(0, 32, 0), scale=(1.3, 0.78, 0.62), segments=8, rings=5)
+    return who.settle(m)
+
+
+# ---------------------------------------------------------------------------
+
+MAKERS = {"PovSurfista": surfista, "PovVendedor": vendedor}
 
 
 def build(only=None):

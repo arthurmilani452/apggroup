@@ -3431,6 +3431,7 @@ Config.Models = {
 	PosteRua = 111104278027175,
 	PosteTorto = 85347194462367,
 	PovSurfista = 0,
+	PovVendedor = 0,
 	PredioFinanceiro1 = 121942802253383,
 	PredioFinanceiro2 = 140522079735787,
 	PredioNeon1 = 114762964478651,
@@ -4060,7 +4061,7 @@ Config.PedestrianLook = {
 			},
 		},
 		{
-			Id = "Vendedor", Name = "Seu Tião", Model = "PedVendedor", Zones = { 1, 2 }, Scale = { 0.98, 1 }, Head = 0.98, Scream = "HeadBoca",
+			Id = "Vendedor", Name = "Seu Tião", Model = "PovVendedor", Zones = { 1, 2 }, Scale = { 0.98, 1 }, Head = 0.98, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 104, 68, 48 }, Shirt = { 255, 236, 120 }, Pants = { 246, 246, 240 }, Shoes = { 40, 150, 90 } },
 			Wear = { Fore = { "Antebraco", "Shirt" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Foot = { "Pe", "Skin", "Chinelo", "Shoes" }, Mouth = {} },
 			Extras = {

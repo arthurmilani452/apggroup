@@ -16,11 +16,11 @@ from test_ladroes import _tree, numbers  # noqa: E402
 from test_segurancas_loja import SPOTS, backs  # noqa: E402
 
 TRIS, PARTS = 1450, 22  # do que é só de cada uma (o corpo é o de todos)
-WHO = ("Surfista",)
+WHO = ("Surfista", "Vendedor")
 MODELS = {"Pov" + who: ("PovoA", TRIS, PARTS) for who in WHO}
 LIMB = re.compile(r"^(Head|Torso|Hip|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL])[A-Z][A-Za-z0-9]*$")
 WINK = ["HeadPisca", "HeadPiscaRisco"]
-HELD = {"Surfista": "HandRPrancha"}  # o que cada uma leva na mão
+HELD = {"Surfista": ("HandRPrancha",), "Vendedor": ("TorsoIsopor", "TorsoTampa", "TorsoPicole1")}  # o que cada uma leva
 
 
 def _text():
@@ -122,8 +122,7 @@ def test_the_sheet_and_the_drawing_agree(who):
         assert set(pieces if spot == "Mouth" else pieces[::2]) <= kit, (spot, pieces)
         for color in pieces[1::2] if spot != "Mouth" else []:
             assert re.search(rf"\b{color} = \{{ \d+, \d+, \d+ \}}", sheet), (spot, color)
-    if who in HELD:
-        assert HELD[who] in got, "o que vai na mão"
+    assert set(HELD[who]) <= got, "o que ela leva"
 
 
 def test_no_name_twice():
