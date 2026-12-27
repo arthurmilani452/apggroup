@@ -25,8 +25,13 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 LUNE = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
 # nome: (teto de triângulos, os rótulos). O que não se mexe sozinho e é da mesma cor sai numa peça só: a Bola vai com o Ouro, a Mascara com a Onda
 CROWN = {"Ouro", "Bola", "Onda", "Pedra", "Forro", "Mascara", "Olho"}
-MODELS = {"CoroaAvenida": (3000, CROWN), "CoroaCabeca": (1000, CROWN)}
+CAT = {"Corpo", "Cabeca", "Queixo", "Pisca", "PataFE", "PataFD", "PataTE", "PataTD", "Rabo", "Chave"}
+MODELS = {"CoroaAvenida": (3000, CROWN), "CoroaCabeca": (1000, CROWN), "GatoMaquina": (3000, CAT), "CaixaGato": (1200, {"Caixa", "Fundo", "Porta"}),
+          "PataGato": (640, {"Pata"}), "NotaFio": (420, {"Nota"})}
 JOINED = {"Bola", "Mascara"}
+PARTS = {"GatoMaquina": 36}  # as peças de cada um: o resto fica em até 14
+# de onde se vê cada um (a direção do meio dele até o olho): os da parede, só de fora dela; a nota, de lado e de cima (as pontas dela estão dentro do fio)
+SEEN = {"CaixaGato": lambda way: way.z < -0.1, "PataGato": lambda way: way.z < -0.1, "NotaFio": lambda way: abs(way.z) < 0.6 and way.y > -0.2}
 _cache = {}
 
 
@@ -67,7 +72,7 @@ def test_stats(name):
     assert row["script"] == "Disputa.py" and row["pivot"] is True and row["part_centers"]["Pivot"] == [0, 0, 0]
     assert row["limit"] == limit and row["triangles"] <= row["drawn"] <= limit, (row["limit"], row["drawn"], row["triangles"])
     parts = [p for p in row["parts"] if p != "Pivot"]
-    assert {p.split("_")[0] for p in parts} == labels - JOINED and len(parts) <= 14, parts
+    assert {p.split("_")[0] for p in parts} == labels - JOINED and len(parts) <= PARTS.get(name, 14), parts
 
 
 def test_script_builds_what_models_json_says():
@@ -102,8 +107,10 @@ def test_no_face_is_inside_out(name):
     tree = BVHTree.FromPolygons(spots, [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(faces))])
     lo, hi = (Vector(v) for v in _box(spots))
     rng, bad, total = random.Random(7), [], 0
-    for _ in range(9000):
+    for _ in range(9000 if name not in SEEN else 24000):
         way = Vector([rng.gauss(0, 1) for _ in range(3)]).normalized()
+        if name in SEEN and not SEEN[name](way):
+            continue
         eye = (lo + hi) / 2 + way * (hi - lo).length * rng.uniform(0.8, 1.6)
         a, b, c = faces[rng.randrange(len(faces))][2]
         u, v = sorted((rng.random(), rng.random()))
@@ -127,6 +134,40 @@ def test_crown_stands_on_its_foot(name, tall, wide):
     eyes = _points(m, "Olho")
     assert min(p.z for p in eyes) < 0 and (max(p.z for p in eyes) > 0) == (name == "CoroaAvenida")
     assert abs(sum(p.x for p in eyes)) < 1e-3 * len(eyes), "a cara no meio"
+
+
+# as juntas do gatinho, as do Config.TapLook.Cat: cada uma tem de cair dentro da peça que gira nela e encostada na peça que a segura
+def _tap_look():
+    text = _config()
+    return text[text.index("\nConfig.TapLook = {"):]
+
+
+def test_the_cat_stands_and_its_joints_hold():
+    m = _built()["GatoMaquina"]
+    lo, hi = _box(_points(m))
+    assert -0.06 <= lo[1] <= 0.02 and 2.2 <= hi[1] <= 2.6, (lo, hi)
+    assert max(p.z for p in _points(m, "Pisca")) < 0 and min(p.z for p in _points(m, "Rabo")) > 0, "a frente é -Z e o rabo fica atrás"
+    joints = re.findall(r'\{ Label = "(\w+)", Parent = "(\w+)", At = \{ ([^}]*) \} \}', _tap_look())
+    assert {j[0] for j in joints} == CAT - {"Corpo"}, "toda peça que se mexe tem a junta dela"
+    for label, parent, at in joints:
+        x, y, z = (float(v) for v in at.split(","))
+        for who, slack in ((label, 0.12), (parent, 0.2)):
+            a, b = _box(_points(m, who))
+            assert all(a[k] - slack <= v <= b[k] + slack for k, v in enumerate((x, y, z))), (label, who, (x, y, z), a, b)
+
+
+def test_the_box_fits_the_server_part_and_the_cat_head():
+    """A caixinha do modelo é a do servidor (Config.Tap.BoxSize, o botão ARRANCAR), as costas na parede, e a cabeça do gatinho passa no buraco da porta."""
+    text = _config()
+    wide, tall, deep = (float(v) for v in re.search(r"BoxSize = \{ ([^}]*) \}", text[text.index("\nConfig.Tap = {"):]).group(1).split(","))
+    m = _built()["CaixaGato"]
+    lo, hi = _box(_points(m, "Porta", "Fundo"))
+    assert abs(hi[0] - lo[0] - wide) < 0.2 and abs(hi[1] - lo[1] - tall) < 0.2 and -deep - 0.15 <= lo[2] and hi[2] <= 0.1, (lo, hi)
+    look = _tap_look()
+    scale, up = (float(re.search(rf"\b{k} = ([\d.]+)", look).group(1)) for k in ("HeadScale", "HoleUp"))
+    ring = min(math.hypot(p.x, p.y - up) for p in _points(m, "Porta") if p.z < -0.7)
+    skull = [p for p in _points(_built()["GatoMaquina"], "Cabeca") if abs(p.x) < 0.7 and p.y < 2.0]  # sem os bigodes, que dobram
+    assert ring >= 0.78 and max(abs(p.x) for p in skull) * scale <= ring + 0.02, (ring, scale)
 
 
 def test_fallback_has_the_same_measures(tmp_path):
