@@ -553,7 +553,7 @@ def main():
     if "--script" in sys.argv:
         print(script)
         return 0
-    result = game_check.run_one("da esteira", script, "120s")
+    result = game_check.run_one("da esteira", script, "240s")  # são trinta esteiras, uma por uma
     if result is None:
         return 1
     lines, bad = check(result)

@@ -150,7 +150,7 @@ def test_the_body_is_a_real_treadmill_on_both_sides(drawn):
     import numpy as np
 
     for name, verts in drawn.items():
-        side = [np.array([(x, y, z * s) for label, x, y, z in verts if y < 8 and 2.6 < z * s <= WIDE]) for s in (-1, 1)]
+        side = [np.array([(x, y, z * s) for _, x, y, z in verts if y < 8 and 2.6 < z * s <= WIDE]) for s in (-1, 1)]
         for one, other in (side, side[::-1]):
             alone = [np.abs(other - p).max(axis=1).min() > 0.5 for p in one]
             assert sum(alone) <= 0.2 * len(alone), (name, sum(alone), len(alone))

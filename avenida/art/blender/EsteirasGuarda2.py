@@ -175,7 +175,8 @@ def arara():
     h.ball((-3.6, 10.4, 1.62), (0.8, 0.9, 0.8), k=0.3, cut=True, pair=True)
     h.slice((-5.3, 7.1, 0), (-0.1, -1, 0), k=0.1)
     face = egg((-3.6, 9.75, 1.6), (1.8, 1.65, 1.55), rot=(0, 0, -14), pair=True)
-    paint(top, h, 590, ("Cabeca", red, ""), [("Cabeca", white, "", face)], cell=0.17)
+    # a nuca e as costas são mais escuras que as penas de cima delas: na sombra, é o que mostra cada pena
+    paint(top, h, 590, ("Cabeca", red, ""), [("Cabeca", white, "", face), ("Cabeca", ruby, "", lambda q: np.maximum(q[..., 0] + 6.5, q[..., 1] - 11.6))], cell=0.17)
     # o bico: o de cima, claro de ponta escura, faz o gancho na frente do de baixo, que está aberto
     u = Clay(0.25)
     u.line([(-4.4, 10.7, 0), (-3.1, 10.95, 0), (-1.95, 10.55, 0), (-1.2, 9.7, 0), (-1.0, 8.7, 0), (-1.2, 7.95, 0)], [1.05, 1.1, 0.98, 0.72, 0.42, 0.1], flat=(1, 1, 0.98))
@@ -257,10 +258,10 @@ def arara():
     o.ball((-7.2, 3.6, 0), (1.9, 2.2, 2.1))
     o.bone((-7.6, 3.2, 0), (-9.4, 1.4, 0), 1.2, 0.8, k=0.5)
     o.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
-    paint(m, o, 196, ("Corpo", red, ""), cell=0.22)
+    paint(m, o, 196, ("Corpo", ruby, ""), cell=0.22)
     coat(m, o, "Capa", blue, [(4.3, 0.55, 1.9, 1.25, 0.05), (4.45, 1.5, 2.0, 1.25, 0.15), (4.8, 2.3, 2.1, 1.2, 0.2)], belly=0.05)
     coat(m, o, "Capa", yellow, [(5.35, 0.0, 1.8, 1.25, 0), (5.4, 1.05, 1.8, 1.25, 0.08), (5.7, 2.0, 1.9, 1.2, 0.15), (6.1, 2.6, 2.0, 1.1, 0.2)], belly=0.05)
-    coat(m, o, "Capa", red, [(6.5, 0.55, 1.8, 1.3, 0.05), (6.6, 1.6, 1.8, 1.3, 0.1), (6.9, 2.5, 1.9, 1.2, 0.2)], belly=0.06)
+    coat(m, o, "Capa", ruby, [(6.5, 0.55, 1.8, 1.3, 0.05), (6.6, 1.6, 1.8, 1.3, 0.1), (6.9, 2.5, 1.9, 1.2, 0.2)], belly=0.06)
     coat(m, o, "Capa", red, [(7.6, 0.0, 1.8, 1.35, 0), (7.6, 1.1, 1.8, 1.35, 0.1), (7.8, 2.15, 1.9, 1.25, 0.2)], belly=0.06)
     # as penas de trás das asas, que fecham os lados do arco
     for color, x, high, low, w, zs in ((blue, -6.35, 6.6, 2.6, 1.1, (3.05, 3.75, 4.4)), (yellow, -6.5, 7.0, 4.5, 1.05, (3.0, 3.7, 4.4)), (red, -6.65, 7.7, 5.9, 1.05, (2.95, 3.65, 4.3))):
@@ -359,7 +360,7 @@ def touro():
     corrimãos, com a braçadeira de couro cheia de tachas e o casco de ouro. Do lado da praça, a coleira de espinhos, a manta vermelha com a ferradura
     e a franja de ouro, e o rabo de tufo."""
     hide, light, red, gold = c(66, 49, 58), c(238, 190, 164), c(214, 32, 38), c(255, 190, 40)
-    leather, ink, bone, wine, glow = c(150, 80, 42), c(32, 25, 32), c(255, 240, 212), c(92, 16, 30), c(255, 104, 40)
+    leather, ink, bone, wine, glow = c(150, 80, 42), c(32, 25, 32), c(255, 240, 212), c(92, 16, 30), c(240, 112, 10)
     ring, tail = (0.35, 9.2, 0), (-9.2, 1.9, 0)
     e = Guarda(7, movers={"Argola": (ring, (0, 0, 1)), "Orelha": ((-5.4, 12.1, 0), (0, 0, 1)), "Rabo": (tail, (0, 1, 0))}, keep=("Chifre", "Casco", "Corpo", "Manta"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3350)
     m = e.m
@@ -756,8 +757,8 @@ def stack(m, color, x, z, r, count, seed=0, sides=9, thick=0.32, **mat):
 def porco():
     """O porco-cofre de ouro rosado: a moeda entrando na fenda da cabeça, o disco do segredo em volta do focinho e os olhos acesos. As patas gordinhas
     são os corrimãos, com pulseira de ouro e casco. Do lado da praça, a porta do cofre com o volante, o rabo de mola e as pilhas de moedas."""
-    rose, deep, gold = c(242, 142, 114), c(200, 62, 88), c(255, 196, 56)
-    wine, ink, pale, glow = c(128, 32, 76), c(58, 18, 44), c(255, 216, 194), c(255, 226, 96)
+    rose, deep, gold = c(255, 160, 154), c(200, 62, 88), c(255, 196, 56)
+    wine, ink, pale, glow = c(128, 32, 76), c(58, 18, 44), c(255, 216, 194), c(238, 176, 30)
     high, big = 7.9, 1.2
     nose, purse, door = put(high, big, (-1.4, 8.95, 0)), put(high, big, (-5.4, 12.95, 0)), (-9.45, 4.7, 0)
     e = Guarda(9, movers={"Disco": (nose, (1, 0, 0)), "Moeda": (purse, (0, 1, 0)), "Orelha": (put(high, big, (-5.2, 11.7, 0)), (0, 0, 1)), "Volante": (door, (-1, 0, 0))},
@@ -897,10 +898,10 @@ def star(r, inner=0.5, points=5):
 
 def boto():
     """O boto da lenda: o boto cor-de-rosa de chapéu branco e gravata, com a lua cheia nascendo atrás dele e a água roxa em volta. As mangas do paletó
-    branco são os corrimãos, com o punho de ouro e as nadadeiras no chão. Do lado da praça, a lua com as nuvens, o paletó, a cauda saindo da água e as
-    vitórias-régias."""
+    branco são os corrimãos, com o punho de ouro e as nadadeiras no chão. Do lado da praça, um boto saltando na frente da lua, as nuvens, o paletó, a
+    cauda saindo da água e as vitórias-régias."""
     pink, blush, white, night = c(255, 128, 180), c(255, 212, 226), c(255, 250, 246), c(56, 32, 118)
-    water, moon, crater, leaf = c(124, 76, 230), c(255, 243, 204), c(250, 226, 168), c(74, 178, 92)
+    water, moon, crater, leaf = c(124, 76, 230), c(232, 218, 255), c(190, 168, 240), c(74, 178, 92)
     gold, ink, glow = c(255, 200, 70), c(36, 20, 60), c(204, 128, 255)
     high, big = 7.9, 1.2
     disk, tail = (-9.9, 12.3, 0), (-8.9, 1.2, 0)
@@ -986,6 +987,8 @@ def boto():
     m.tube("Costura", gold, belt, 0.3, segments=6, cap_rings=1, **METAL)
     for s in SIDES:
         spike(m, water, back(b, 5.0, s * 1.6, 0.3), (-1, 0, 0.3 * s), 0.34, 0.2, label="Costura", segments=8)
+        for path in (((7.5, 2.7), (6.7, 2.2), (5.9, 1.8), (5.3, 1.6)), ((4.7, 1.6), (3.8, 1.75), (2.9, 2.05), (1.9, 2.5))):
+            m.tube("Costura", gold, [tuple(back(b, y, s * z)) for y, z in path], 0.07, segments=4, cap_rings=1, **METAL)
     # a lua cheia atrás do chapéu, com as manchas dela
     r = 5.2
     m.lathe("Lua", moon, [(0.0, -0.42), (r * 0.6, -0.33), (r * 0.92, -0.17), (r, 0.0), (r * 0.92, 0.17), (r * 0.6, 0.33), (0.0, 0.42)], pos=disk, rot=(0, 0, -90), segments=26)
@@ -996,6 +999,20 @@ def boto():
             if t < 0 or math.hypot(y, z) > 3.3:  # na frente, o chapéu tapa as do meio
                 p = (disk[0] + 3 * t, disk[1] + y, z)
                 lay(m, "Lua", crater, *spot(face, p, q, way=(-t, 0, 0), out=0.035, sides=10 if q > 0.6 else 8, wave=0.08, seed=k, edge=0.92, dome=0.5))
+    # o boto saltando na frente da lua, para quem passa na praça saber quem ele é
+    x = -10.46
+    j = Clay(0.22)
+    j.line([(x, 10.6, -2.9), (x, 11.5, -2.4), (x, 12.85, -1.35), (x, 13.5, 0.05), (x, 13.15, 1.35), (x, 12.55, 2.1)], [0.2, 0.36, 0.78, 0.98, 0.9, 0.7], flat=(0.5, 1, 1))
+    j.line([(x, 12.35, 2.3), (x, 11.75, 2.85), (x, 11.05, 3.4)], [0.5, 0.3, 0.2], flat=(0.6, 1, 1))
+    j.bone((x, 14.1, -0.2), (x, 15.1, -1.05), 0.56, 0.12, flat=(0.4, 1, 1))
+    j.bone((x - 0.15, 12.7, 0.9), (x - 0.25, 11.3, 0.3), 0.42, 0.16, flat=(0.4, 1, 1))
+    for y, z in ((10.95, -4.3), (9.45, -2.05)):
+        j.bone((x, 10.6, -2.9), (x, y, z), 0.44, 0.12, flat=(0.4, 1, 1), k=0.12)
+    j.slice((x + 0.3, 0, 0), (1, 0, 0))
+    pts, light, dark = split(j, *j.skin(250, 0.13, mirror=False), egg((x, 11.0, 0.3), (3, 1.75, 2.6)))
+    lay(m, "Salto", pink, pts, dark)
+    lay(m, "Salto", blush, pts, light)
+    m.sphere("Salto", ink, 0.14, pos=(x - 0.36, 12.75, 2.15), segments=6, rings=4)
     # as nuvens que abraçam a lua, com as estrelas
     n = Clay(0.2)
     for x, y, z, q in ((-9.5, 8.0, 2.5, 0.95), (-9.7, 8.6, 3.8, 1.2), (-9.4, 8.3, 4.9, 0.7), (-9.8, 7.7, 3.5, 0.85), (-9.5, 7.6, 1.5, 0.7)):
