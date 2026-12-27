@@ -3436,6 +3436,7 @@ Config.Models = {
 	PosteRua = 111104278027175,
 	PosteTorto = 85347194462367,
 	PovDJ = 0,
+	PovEntregador = 0,
 	PovExecutivo = 0,
 	PovJardineiro = 0,
 	PovMadame = 0,
@@ -4025,12 +4026,12 @@ Config.PedestrianLook = {
 			},
 		},
 		{ -- anda em todas
-			Id = "Entregador", Name = "Jeferson", Model = "PedEntregador", Scale = { 1, 1 }, Head = 1,
+			Id = "Entregador", Name = "Jeferson", Model = "PovEntregador", Scale = { 1, 1 }, Head = 1, Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
 			Colors = { Skin = { 150, 98, 64 }, Shirt = { 232, 60, 52 }, Pants = { 46, 54, 84 }, Shoes = { 40, 42, 54 }, Sole = { 250, 250, 246 } },
-			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Shoes" }, Mouth = { "BocaMeia" } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Shoes" }, Mouth = {} },
 			Extras = {
 				{ "HeadCapacete", "Ball", { 1.6, 1.2, 1.5 }, { 0, 0.42, 0.16 }, { 255, 122, 28 } }, { "TorsoCaixa", "Block", { 2, 1.8, 1.4 }, { 0, 0.3, 1.25 }, { 255, 122, 28 } },
-				{ "TorsoTampa", "Block", { 2.1, 0.25, 1.5 }, { 0, 1.3, 1.25 }, { 38, 44, 66 } },
+				{ "TorsoTampa", "Block", { 2.1, 0.25, 1.5 }, { 0, 1.3, 1.25 }, { 38, 44, 66 } }, { "HandRPastel", "Block", { 0.25, 0.45, 1 }, { 0, -0.35, 0 }, { 246, 180, 74 } },
 			},
 		},
 		{ -- anda em todas

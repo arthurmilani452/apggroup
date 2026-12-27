@@ -175,22 +175,33 @@ local STYLES: { [string]: Style } = {
 			return during(u, 0.02, 0.5, 0.05) * (0.5 - 0.5 * math.cos(14 * TAU * u))
 		end,
 	},
-	-- apressado, de olho no celular; para e procura o número da casa coçando o capacete; foge segurando o capacete
+	-- apressado, com o pastel do cliente perto da boca; para, olha para um lado e para o outro, morde, mastiga e o celular do braço treme: susto;
+	-- dá tchau com o pastel escondido atrás, embaixo da caixa; foge segurando o capacete
 	Entregador = {
 		Wave = "L",
-		Walk = { Stride = 28, Knee = 8, Lift = 48, Bounce = 0.03, Lean = -7, Head = -17, Sway = 2, Twist = 9, Slide = 0.9, Max = 2.4, R = { 46, 0, -10, 72, 3 }, L = { 0, 0, -8, 28, 32 } },
-		Flee = { Stride = 46, Knee = 16, Lift = 80, Fly = 0.3, Lean = -15, Head = 14, Twist = 12, Slide = 0.8, Max = 2.8, R = { 12, 0, 8, 72, 46 }, L = { 158, 0, -4, 66, 0, 0, 4 } },
-		Scare = { R = { 130, 0, 34, 30 }, L = { 158, 0, -6, 66 } },
-		Idle = { 2.4, function(u: number): Pose
-			local up = during(u, 0.36, 0.98, 0.1)
-			local look = math.sin(TAU * (u - 0.36) / 0.62) * up
-			local pose: Pose = { Waist = { -4 + 6 * up, 12 * look, 0 }, Neck = { -20 + 32 * up, 34 * look, 0 } }
-			pose.Root = { 0, 0, 0, 0, legs(pose, 2), 0 }
-			arm(pose, "Right", { 46 - 14 * up, 0, -10, 74 })
-			local tap = math.sin(5 * TAU * u) * up
-			arm(pose, "Left", { 6 + 146 * up, 0, -10 + 4 * up, 16 + 56 * up + 8 * tap })
+		Hello = function(w: number): Pose -- a cara de quem não fez nada
+			local pose: Pose = { Neck = { 10, -6, -7 + 2 * w } }
+			arm(pose, "Right", { 54, 96, -87, 23 }, { 180, 72, 178 })
+			arm(pose, "Left", { 150, 0, -26 - 9 * w, 26 })
 			return pose
-		end },
+		end,
+		Walk = { Stride = 28, Knee = 8, Lift = 48, Bounce = 0.03, Lean = -7, Head = 2, Sway = 2, Twist = 7, Slide = 0.9, Max = 2.4, R = { 37, 68, 6, 52, 2 }, HangR = { 180, 84, 6 }, L = { 0, 0, -12, 36, 32 } },
+		Flee = { Stride = 46, Knee = 16, Lift = 80, Fly = 0.3, Lean = -15, Head = 14, Twist = 12, Slide = 0.8, Max = 2.8, R = { 30, 0, 10, 84, 34 }, L = { 158, 0, -4, 66, 0, 0, 4 } },
+		Scare = { R = { 130, 0, 34, 30 }, L = { 158, 0, -6, 66 } },
+		Idle = { 3.4, function(u: number): Pose
+			local spy, bite, buzz = during(u, 0, 0.3, 0.05), during(u, 0.3, 0.46, 0.05), during(u, 0.7, 0.98, 0.035)
+			local chew = during(u, 0.42, 0.72, 0.05) * math.sin(TAU * (u - 0.42) / 0.075)
+			local side = math.sin(TAU * u / 0.3) * spy -- um lado, o outro
+			local shake = buzz * during(u, 0.7, 0.86, 0.03) * math.sin(40 * TAU * u)
+			local pose: Pose = { Waist = { -5 - 5 * spy - 5 * bite + 5 * buzz, 12 * side + 6 * buzz, 0 }, Neck = { 2 - 4 * bite + 3 * chew - 12 * buzz, 30 * side - 6 * bite + 14 * buzz, 4 * chew } }
+			pose.Root = { 0, 0, 0, 0, legs(pose, 3 + 9 * spy) + 0.05 * math.abs(shake), 0 }
+			arm(pose, "Right", { 37 - 13 * spy + 65 * bite - 27 * buzz, 68 + 11 * bite - 17 * buzz, 6 + 8 * spy - 36 * bite + 5 * buzz, 52 - 6 * spy - 28 * buzz }, { 180, 84, 6 })
+			arm(pose, "Left", { 2 + 16 * buzz, -69 * buzz, -12 - 10 * buzz, 26 + 62 * buzz + 5 * shake })
+			return pose
+		end, 48 },
+		Mouth = function(u: number): number -- abre para morder e depois mastiga
+			return math.max(during(u, 0.27, 0.42, 0.04), during(u, 0.44, 0.7, 0.03) * math.max(0, math.sin(TAU * (u - 0.44) / 0.075)))
+		end,
 	},
 	-- passadas compridas com o café em pé; para, olha o relógio batendo o pé e dá um gole; dá tchau levantando o copo; foge abraçado na maleta
 	Executivo = {

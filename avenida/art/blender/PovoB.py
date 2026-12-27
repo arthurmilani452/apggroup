@@ -1,6 +1,7 @@
 """A outra metade do povo da rua (Config.PedestrianLook.People), refeita: seis pessoas que passeiam na calçada e o que é só de cada uma.
 
-  PovVo           Vó Cida: a coroa de bobes com o cabelo enrolado neles, o olho enorme atrás do óculos fundo de garrafa, o xale de crochê, o avental e a cesta da feira
+  PovVo           Vó Cida: a coroa de bobes com o cabelo enrolado neles, o olho enorme atrás do óculos fundo de garrafa, o xale de crochê, o avental, a cesta da feira e a colher de pau
+  PovEntregador   Jeferson: o capacete aberto com a viseira levantada, a caixa maior que ele com a tampa mal fechada e o pastel do cliente, já mordido, na mão
 
 O corpo é o de todo mundo (PedCorpo, pintado com as cores da pessoa: leia o cabeçalho do Pedestres.py) e o que está aqui é só de cada uma; o rótulo diz o
 membro. É a mesma turma do PovoA.py, com os ajudantes dele: aqui se desenha no tamanho FINAL (Medida) e no fim a conta volta para o boneco padrão, que é o
@@ -17,9 +18,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import Ladroes  # noqa: E402
 import lowpoly as lp  # noqa: E402
 from AtendentesBalcao import curls  # noqa: E402
-from Ladroes import MOUTH, TEETH, eye, wink  # noqa: E402
+from Ladroes import MOUTH, TEETH, eye, stripe, wink  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Pedestres import BELLY, HEAD_Y, SLEEVE, Loft, add_open, band, face, loft, oval, patch, shell, skull, smile  # noqa: E402
+from Pedestres import BELLY, FORE, HEAD_Y, SLEEVE, TORSO, Loft, add_open, around, band, face, loft, oval, patch, shell, skull, smile  # noqa: E402
 from PovoA import RUA_TRIS, flower, hoop, leaves, painted, puff, strand, tub  # noqa: E402
 from SegurancasLoja import Gente  # noqa: E402
 
@@ -163,8 +164,124 @@ def vo():
 
 
 # ---------------------------------------------------------------------------
+# Jeferson, o entregador
+# ---------------------------------------------------------------------------
 
-MAKERS = {"PovVo": vo}
+def pastel(m, label, color, at, along, up, k, deep, sides=2, bite=None, crust=True):
+    """Um pastel de feira de meia-lua: a beirada amassada de garfo e o recheio estufado. along = a borda reta, up = para onde vai a curva, k = o meio comprimento,
+    deep = a barriga; sides=1 é só o desenho dele, em relevo numa parede (visto do lado de along x up); bite = o rótulo e a cor do recheio que aparece na mordida;
+    crust=False: o que mal aparece, sem a beirada."""
+    at, a, b = Vector(at), Vector(along).normalized(), Vector(up).normalized()
+    n, count = a.cross(b), 11 if crust else 7
+    edge = [(1.0, -0.06)] + [(math.cos(t) * r, 0.8 * math.sin(t) * r + 0.02) for t, r in ((math.pi * (j + 0.6) / (count + 0.2), 1.0 if j % 2 else 0.93 if bite else 0.86) for j in range(count))] + [(-1.0, -0.06), (0.0, -0.13)]
+    if bite:  # a dentada: um arco para dentro da curva, com o recheio aparecendo
+        scoop = [(0.58 + 0.27 * math.cos(t), 0.6 + 0.27 * math.sin(t)) for t in (math.radians(d) for d in (285, 238, 192, 148))]
+        edge = [*[p for p in edge if p[0] > 0.8 and p[1] >= 0], *scoop, *[p for p in edge if p[0] < 0.35 and p[1] > 0], *edge[-2:]]
+        edge = [(1.0, -0.06), *edge]
+        puff(m, *bite, at + (a * 0.44 + b * 0.46) * k, 0.24 * k, a * 0.6 + b * 0.5, (0.62, 1.15, 0.8), n=6)
+    c, mid = len(edge), (sum(x for x, _ in edge) / len(edge), sum(q for _, q in edge) / len(edge))
+    for way in (1, -1)[:sides]:
+        rim = [at + (a * x + b * q) * k for x, q in edge]
+        fat = [at + (a * (mid[0] + (x - mid[0]) * 0.76) + b * (mid[1] + (q - mid[1]) * 0.72)) * k + n * (deep * 0.75 * way) for x, q in edge] if crust else rim
+        top = at + (a * mid[0] + b * mid[1]) * k + n * (deep * way)
+        leaves(m, label, color, ([[rim[i], rim[(i + 1) % c], fat[(i + 1) % c], fat[i]][::way] for i in range(c)] if crust else []) + [[fat[i], fat[(i + 1) % c], top][::way] for i in range(c)])
+
+
+def entregador():
+    m, who = Gente("PovEntregador", RUA_TRIS), Medida("Entregador")
+    skin, warm, hair, orange, glass = lp.rgb(144, 92, 60), lp.rgb(160, 100, 68), lp.rgb(40, 34, 40), lp.rgb(255, 122, 28), lp.rgb(96, 168, 214)
+    lid_, shine, gold, cream, glow = lp.rgb(38, 44, 66), lp.rgb(226, 246, 92), lp.rgb(246, 180, 74), lp.rgb(255, 244, 214), lp.rgb(120, 226, 255)
+    y = HEAD_Y
+    # o capacete aberto, com a beirada de borracha, a listra, a viseira levantada e a tira solta no queixo
+    line = (42, 56, 108, 122, 126)
+    shell(m, "HeadCapacete", orange, line, 0.17, segments=14, rows=3, top=0.03, tuck=-0.02, soft=False)
+    turns = [360 * i / 14 for i in range(-4, 5)]  # nas mesmas quinas do capacete
+    rim = [[skull(t, around(line, t) + d, g) for t in turns] for d, g in ((-4, 0.205), (4.5, 0.165), (6, -0.02))]
+    leaves(m, "HeadPreto", hair, [[a[i], a[i + 1], b[i + 1], b[i]] for a, b in zip(rim, rim[1:]) for i in range(8)])
+    stripes = [[skull(t, d, g) + Vector((x, 0, 0)) for x in (-0.13, 0.13)] for t, d, g in ((0, 43, 0.2), (0, 28, 0.215), (0, 13, 0.225), (180, 12, 0.225), (180, 42, 0.215), (180, 84, 0.2), (180, 125, 0.195))]
+    leaves(m, "HeadBranco", TEETH, [[q[0], q[1], p[1], p[0]] for p, q in zip(stripes, stripes[1:])])
+    cols, up = 6, math.radians(58)
+    plate = {}
+    for i in range(cols + 1):  # a viseira fechada, mais estreita perto da orelha, girada para cima em volta dela
+        a = math.radians(-84 + 168 * i / cols)
+        for j, h in enumerate((-0.15 * math.cos(a) ** 0.6, 0.36 * math.cos(a) ** 0.6)):
+            for k, r in enumerate((1.12, 1.08)):
+                plate[i, j, k] = Vector(((r - 0.14) * math.sin(a), y + 0.06 + h * math.cos(up) + r * math.cos(a) * math.sin(up), h * math.sin(up) - r * math.cos(a) * math.cos(up)))
+    leaves(m, "HeadViseira", glass, [f for i in range(cols) for f in ([plate[i, 0, 0], plate[i, 1, 0], plate[i + 1, 1, 0], plate[i + 1, 0, 0]], [plate[i + 1, 0, 1], plate[i + 1, 1, 1], plate[i, 1, 1], plate[i, 0, 1]],
+                                                                   *([plate[i, j, 1 - j], plate[i, j, j], plate[i + 1, j, j], plate[i + 1, j, 1 - j]] for j in (0, 1)))])
+    for s in (-1, 1):
+        puff(m, "HeadPreto", hair, (s * 0.9, y + 0.1, -0.06), 0.13, (s, 0, 0), (1, 1, 0.6), n=6)
+        m.sweep("HeadPreto", hair, [skull(s * 84, 110, 0.08), skull(s * 66, 128, 0.05), skull(s * 34, 146, 0.05)] + ([Vector((0.05, y - 0.8, -0.42)), Vector((-0.02, y - 0.96, -0.5))] if s < 0 else [Vector((-0.02, y - 0.8, -0.42))]), 0.035, segments=3)
+    # a cara de quem não fez nada: a sobrancelha aflita, o olho para o lado, a bochecha cheia e o farelo em volta da boca
+    for s in (-1, 1):
+        w, h = 0.195, 0.22
+        on = eye(m, s * 0.225, 0.11, w, h, 0.17, (s * 0.215 + 0.055, 0.11, 0.08, 0.1), n=10)
+        if s > 0:
+            wink(m, skin, s * 0.225, 0.11, w, h, on)
+        strand(m, "HeadPreto", hair, [face(s * a, b, 0.05) for a, b in ((0.07, 0.5), (0.22, 0.49), (0.37, 0.42), (0.48, 0.33))], [0.05, 0.065, 0.05], 0.7, (0, y, 0), 4)
+    nose = face(0, -0.09)
+    m.sphere("HeadNariz", warm, 0.18, (0, nose.y, nose.z - 0.07), scale=(1.15, 0.85, 0.9), segments=7, rings=4)
+    puff(m, "HeadNariz", warm, face(0.4, -0.34, -0.1), 0.33, (0.62, -0.14, -0.8), (1.0, 0.86, 0.74), n=8)
+    patch(m, "HeadBoca", MOUTH, smile(-0.05, -0.43, 0.19, 0.035, 0.11, 6), 0.05, rings=1, edge=-0.01)
+    patch(m, "HeadBranco", TEETH, [(-0.19, -0.405), (-0.05, -0.43), (0.09, -0.405), (0.07, -0.45), (-0.05, -0.475), (-0.17, -0.45)], 0.075, rings=1, edge=0.04)
+    patch(m, "HeadPreto", hair, oval(-0.05, -0.68, 0.12, 0.08, 7), 0.05, rings=1)
+    for a, b, r in ((-0.3, -0.4, 0.05), (-0.21, -0.57, 0.06), (0.09, -0.6, 0.055), (0.16, -0.31, 0.045)):
+        puff(m, "HeadFarelo", gold, face(a, b, 0.01), r, face(a, b, 1) - face(a, b, 0), (1, 1, 0.9), n=4, turn=a * 9)
+    # a jaqueta: a gola em pé, o zíper, a faixa que brilha no farol e as tiras da caixa
+    band(m, "TorsoTampa", lid_, TORSO, (3.34, 3.54), 0.07, 10)
+    zipper = [TORSO.face(x, h, 0.03) for h in (2.2, 2.75, 3.36) for x in (-0.035, 0.035)]
+    leaves(m, "TorsoDisco", cream, [[zipper[i], zipper[i + 2], zipper[i + 3], zipper[i + 1]] for i in (0, 2)])
+    band(m, "TorsoFaixa", shine, TORSO, (2.44, 2.64), 0.035, 12)
+    band(m, "TorsoTampa", lid_, TORSO, (2.02, 2.24), 0.05, 12)
+    for s in (-1, 1):
+        strand(m, "TorsoTampa", lid_, [TORSO.point(s * 58, 2.3, 0.02), TORSO.point(s * 40, 2.7, 0.05), TORSO.point(s * 36, 3.1, 0.06), Vector((s * 0.5, 3.46, -0.06)), Vector((s * 0.52, 3.4, 0.5))], [0.09, 0.1, 0.1, 0.1], 0.4, (0, 2.9, 0.1), 4)
+    # a caixa maior que ele, com o pastel desenhado atrás e dos lados, a faixa e o fecho aberto
+    z, top = 1.16, 3.66
+    ring = tub(0, z, 1.04, 0.7, 12, 5.0)
+    rows = [ring(h, k) for h, k in ((1.98, 0.86), (2.08, 1.0), (top, 1.0), (top + 0.06, 0.94))]
+    painted(m, rows, (Vector((0, 1.98, z)), Vector((0, top - 0.06, z))), lambda j, k: ("TorsoTampa", lid_) if j >= 3 else ("TorsoCaixa", orange), (0, 2.9, z))
+    belt = tub(0, z, 1.068, 0.728, 12, 5.0)
+    leaves(m, "TorsoFaixa", shine, [[a[i], b[i], b[(i + 1) % 12], a[(i + 1) % 12]] for a, b in ((belt(2.2), belt(2.36)),) for i in range(12)])
+    for at, along, k in (((0, 2.98, z + 0.7), (1, 0, 0), 0.6), ((1.04, 2.88, z), (0, 0, -1), 0.44), ((-1.04, 2.98, z), (0, 0, 1), 0.44)):
+        at, along = Vector(at), Vector(along)
+        out = along.cross(Vector((0, 1, 0)))
+        disc = [at + (along * math.cos(t) + Vector((0, math.sin(t), 0))) * k for t in (2 * math.pi * i / 10 for i in range(10))]
+        leaves(m, "TorsoDisco", cream, [[disc[i], disc[(i + 1) % 10], at + out * 0.06] for i in range(10)])
+        pastel(m, "TorsoPastel", gold, at + out * 0.04 - Vector((0, 0.26 * k, 0)), along, (0, 1, 0), k * 0.82, 0.09, sides=1)
+    # a tampa mal fechada, com os pastéis do cliente aparecendo, e a alça
+    hinge, tilt = Vector((-1.04, top + 0.03, z)), math.radians(17)
+
+    def swing(v):
+        d = Vector(v) - hinge
+        return hinge + Vector((d.x * math.cos(tilt) - d.y * math.sin(tilt), d.x * math.sin(tilt) + d.y * math.cos(tilt), d.z))
+    cap = tub(0, z, 1.1, 0.76, 12, 5.0)
+    rows = [[swing(p) for p in cap(top + h, k)] for h, k in ((0.02, 0.94), (0.02, 1.0), (0.28, 1.0), (0.38, 0.88))]
+    painted(m, rows, (swing((0, top + 0.06, z)), swing((0, top + 0.4, z))), lambda j, k: ("TorsoTampa", lid_), tuple(swing((0, top + 0.2, z))))
+    m.sweep("TorsoTampa", lid_, [swing((a, top + b, z)) for a, b in ((-0.42, 0.34), (-0.34, 0.62), (0.34, 0.62), (0.42, 0.34))], 0.07, segments=4)
+    for a, b, turn, lean in ((0.72, -0.3, 0.5, 0.3), (0.7, 0.32, -0.35, 0.45), (0.22, 0.5, 0.1, 0.2)):
+        pastel(m, "TorsoPastel", gold, (a, top + 0.02, z + b), (1, 0.1, turn), (lean, 1, 0.12), 0.4, 0.12, crust=False)
+    m.box("TorsoTampa", lid_, (0.08, 0.34, 0.26), (1.07, top - 0.16, z), bevel=0)
+    # o pastel mordido na mão direita, no papel, e o celular no braço esquerdo
+    grip = Vector((0.99, 1.7, 0))
+    base = grip + Vector((0, -0.18, 0))
+    pastel(m, "HandRPastel", gold, base, (0, 0, -1), (0, -1, 0), 0.58, 0.15, bite=("HandRPapel", cream))
+    for way in (1, -1):  # o papel: um bolso dos dois lados
+        fold = [base + Vector((way * q, -b * 0.58, c * 0.58)) for q, b, c in ((0.1, -0.2, 0.2), (0.1, -0.2, -0.2), (0.17, 0.3, -0.42), (0.21, 0.2, 0), (0.17, 0.34, 0.42))]
+        leaves(m, "HandRPapel", cream, [fold[::-way]])
+    fore = who.loft(FORE, -1)
+    stripe(m, "ForeLCelular", lid_, fore, 2.2, 0.12, 8, 0.03)
+    c = fore.point(-76, 2.2, 0.05)
+    m.box("ForeLCelular", lid_, (0.1, 0.52, 0.32), tuple(c), (0, 14, -4), bevel=0.03)
+    m.box("ForeLTela", glow, (0.03, 0.42, 0.24), tuple(c + Vector((-0.05, 0, -0.012))), (0, 14, -4), bevel=0, material="Neon")
+    # a joelheira
+    for s in (-1, 1):
+        puff(m, "Shin%sJoelheira" % ("L" if s < 0 else "R"), orange, (s * 0.38, 1.1, -0.15), 0.27, (0, 0.06, -1), (0.9, 1.0, 0.75), n=7)
+    return who.settle(m)
+
+
+# ---------------------------------------------------------------------------
+
+MAKERS = {"PovVo": vo, "PovEntregador": entregador}
 
 
 def build(only=None):

@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import povo  # noqa: E402
 import test_povo_a  # noqa: E402
 
-HELD = {"Vo": ("HeadBobes", "HeadOculos", "TorsoXale", "HipAvental", "HandRCesta", "HandRTrama", "HandLColher")}  # o que cada uma leva
+HELD = {"Vo": ("HeadBobes", "HeadOculos", "TorsoXale", "HipAvental", "HandRCesta", "HandRTrama", "HandLColher"),
+        "Entregador": ("HeadCapacete", "HeadViseira", "TorsoCaixa", "TorsoTampa", "TorsoFaixa", "TorsoPastel", "HandRPastel", "ForeLCelular", "ShinRJoelheira")}  # o que cada uma leva
 WHO = tuple(HELD)
 TURMA = povo.Turma("PovoB", HELD, extra=("RootBola", "RootGomos"))
 each = pytest.mark.parametrize("who", WHO)
