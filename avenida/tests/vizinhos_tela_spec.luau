@@ -41,7 +41,7 @@ return function(t)
 	w.back(BIA)
 	local what, who = w.texts(w.Note.Line(function() return bag end))
 	t.eq(what, "INVADIRAM A SUA CASA!")
-	t.eq(who, "Foi Bia. Nada sumiu!")
+	t.eq(who, "Nada sumiu! Foi Bia")
 	t.eq(w.Note.Line(function() return bag end), bag, "a próxima linha já é a da mala")
 	w.back(BIA)
 	w.run(60)
@@ -53,7 +53,15 @@ return function(t)
 	w.back(NINA, LEO, BIA)
 	what, who = w.texts(w.Note.Line(nil))
 	t.eq(what, "YOUR HOUSE GOT RAIDED!")
-	t.eq(who, "Nina and 2 more. Nothing lost!")
+	t.eq(who, "All safe! Nina +2")
+
+	-- nome comprido: a linha corta (no cartão pequeno do celular a letra sumiria), sem partir um acento no meio
+	for name, cut in { ["Leozinho_da_Rua_12"] = "Leozinho_da_R…", ["Joãozinho_do_Pão"] = "Joãozinho_do_…", ["Quatorze_letra"] = "Quatorze_letra" } do
+		w = new()
+		w.back({ Id = 14, Name = name })
+		_, who = w.texts(w.Note.Line(nil))
+		t.eq(who, "Nada sumiu! Foi " .. cut)
+	end
 
 	-- voltou logo, sem cartão nenhum: um aviso pequeno, com a tela livre
 	w = new()
