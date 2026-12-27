@@ -277,10 +277,10 @@ def shape_feather(bm, points, width, thick, stations, up):
             bm.faces.new([v for k, v in enumerate(corners) if v not in corners[:k]])
 
 
-def feather(m, label, color, points, width, thick=0.16, up=(1, 0, 0), tip=None, cut=0.66, **mat):
-    """A pena do começo ao fim de `points` (2 ou 3 pontos). `up`: para onde o lado chato olha. `tip`: a cor da ponta, que começa em `cut`."""
+def feather(m, label, color, points, width, thick=0.16, up=(1, 0, 0), tip=None, cut=0.66, shape=((0.0, 0.45), (0.3, 0.86), (0.66, 1.0), (0.88, 0.7), (1.0, 0.0)), **mat):
+    """A pena do começo ao fim de `points` (2 ou 3 pontos). `up`: para onde o lado chato olha. `tip`: a cor da ponta, que começa em `cut`. `shape`: a
+    largura em cada altura (a da pena é gorda perto da ponta; a da labareda, perto do pé)."""
     path = curve(points, n=4) if len(points) > 2 else [points[0], points[1]]
-    shape = [(0.0, 0.45), (0.3, 0.86), (0.66, 1.0), (0.88, 0.7), (1.0, 0.0)]
     if tip is None:
         m.add(label, color, shape_feather, None, mat.get("material", ""), points=path, width=width, thick=thick, stations=shape, up=up)
         return
