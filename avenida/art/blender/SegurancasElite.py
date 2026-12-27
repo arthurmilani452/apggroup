@@ -83,6 +83,22 @@ def worn(m, n):
     return [(g["label"], sum(len(f.verts) - 2 for f in g["bm"].faces)) for g in m.groups.values() if not g.get("exact") and (g["label"][-1] == str(n) or not g["label"][-1].isdigit())]
 
 
+class Pano:
+    """Recebe as formas do striped e guarda cada face virada como foi desenhada: num pano solto, o acerto automático das normais (o do Model.add) às vezes vira o
+    avesso e as beiradas para dentro, e ali se veria um buraco."""
+
+    def __init__(self, m):
+        self.m = m
+
+    def add(self, label, color, shape, **kw):
+        bm = lp.bmesh.new()
+        shape(bm, **kw)
+        mesh = lp.bpy.data.meshes.new("pano")
+        bm.to_mesh(mesh)
+        bm.free()
+        self.m.join(label, color, "", mesh)
+
+
 class NaMao:
     """A arma na mão direita, desenhada em pé: o cabo na origem, a ponta para +Y (na mão, com o braço caído, ela aponta para a frente)."""
 
@@ -176,7 +192,7 @@ def sneaker(m, who, s, main, sole, w, back, front, high, wheels=False, around_it
     m.tube(foot + "Sola", sole, tongue, [0.1, 0.13, 0.1], segments=4, cap_rings=1)
     if wheels:  # as rodinhas do patins, só desenhadas
         for u in (-0.62, 0.0, 0.62):
-            patch(m, foot + "Sola", sole, oval(z + u * d, 0.1, 0.11, 0.1, 7), 0.06, where=lambda zz, y, g=0.0: Vector((x + s * (1.06 * w + g), y, zz)), rings=1, edge=0.0, middle=(x, 0.1, z))
+            patch(m, foot + "Sola", sole, oval(z + u * d, 0.1, 0.11, 0.1, 7), 0.06, where=lambda zz, y, g=0.0: Vector((x + s * (1.06 * w + g), y, zz)), rings=1, edge=-0.09, middle=(x, 0.1, z))
 
 
 def pixel(m, who):
@@ -289,7 +305,7 @@ def bateria(m, who):
         a = x / 0.64
         return where @ Vector((0.64 * math.sin(a) + g * math.sin(a), y, front * (0.64 + g) * math.cos(a)))
     for k in range(3):  # a luzinha da carga
-        patch(m, "TorsoLimao", LIME, oval(0, -0.9 + 0.5 * k, 0.3, 0.17, 6, square=3), 0.05, where=side, rings=1, edge=0.02, middle=tuple(where @ Vector((0, -0.9 + 0.5 * k, 0))))
+        patch(m, "TorsoLimao", LIME, oval(0, -0.9 + 0.5 * k, 0.3, 0.17, 6, square=3), 0.05, where=side, rings=1, edge=-0.06, middle=tuple(where @ Vector((0, -0.9 + 0.5 * k, 0))))
     for s in (-1, 1):  # as alças
         m.sweep("TorsoTampa", SILVER, [body.point(s * 44, 2.3, 0.0), body.point(s * 36, 2.8, 0.06), Vector((s * 0.66, 3.36, -0.06)), Vector((s * 0.6, 3.2, 0.66))], 0.09, segments=3)
     for s in (-1, 1):
@@ -338,7 +354,7 @@ def bugada(m, who):
     jacket(m, body, 1.8, (2.72, 0.38, 0.34), (2.28, 0.28), 0.95, waist=False)
     skirt = Loft([(0.2, 0.86, 0.95, 0, 0.16), (0.7, 0.78, 0.8, 0, 0.12), (1.3, 0.68, 0.6, 0, 0.04), (1.86, 0.58, 0.44, 0, 0)], 2.2)
     turns = [62 + 236 * i / 9 for i in range(10)]
-    striped(m, "HipJaqueta", [purple] * 9, [[skirt.point(t, y + (0.1 if y < 0.4 else 0) * abs(math.sin(math.radians(t * 2)))) for t in turns] for y in (0.2, 0.7, 1.3, 1.86)], 0.06, (0, 0.05))
+    striped(Pano(m), "HipJaqueta", [purple] * 9, [[skirt.point(t, y + (0.1 if y < 0.4 else 0) * abs(math.sin(math.radians(t * 2)))) for t in turns] for y in (0.2, 0.7, 1.3, 1.86)], 0.06, (0, 0.05))
     edge = [(skirt.point(t, 0.26 + 0.1 * abs(math.sin(math.radians(t * 2)))), (skirt.point(t, 0.3, 0.1) - skirt.point(t, 0.3)).normalized(), UP) for t in turns]
     hem(m, "HipLimao", LIME, edge, [(-0.01, -0.06), (0.05, 0.0), (-0.01, 0.06)], closed=False, middle=(0, 0.3, 0.1))
     for s in (-1, 1):
@@ -425,7 +441,7 @@ def livery(m, body, low, neck, wide, top):
         y, z = neck[0] - 0.02 - 0.13 * k, body.face(0, neck[0] - 0.3 - 0.16 * k, 0.1).z
 
         def frill(bm, w=w, h=h, y=y, z=z):
-            up = [bm.verts.new((x * w * 0.5, y + 0.06, z + 0.14)) for x in (-1, 0, 1)]
+            up = [bm.verts.new(body.face(x * w * 0.5, y + 0.06, -0.03)) for x in (-1, 0, 1)]
             down = [bm.verts.new((w * x, y - h + (0.07 if i % 2 else 0), z - (0.02 if i % 2 else 0.1))) for i, x in enumerate((-1, -0.5, 0, 0.5, 1))]
             for t in ((up[0], up[1], down[2], down[1]), (up[0], down[1], down[0]), (up[1], up[2], down[3], down[2]), (up[2], down[4], down[3])):
                 bm.faces.new(t[::-1])
@@ -437,7 +453,7 @@ def tails(m, skirt, sides, bottom, top, rim=GOLD):
     for s in (-1, 1):
         turns = [s * t for t in sides][::s]
         rows = [[skirt.point(t, top + (bottom(abs(t)) - top) * k) for t in turns] for k in (1.0, 0.5, 0.0)]
-        striped(m, "HipCasaca", [WINE] * (len(turns) - 1), rows, 0.06, (0, 0.05))
+        striped(Pano(m), "HipCasaca", [WINE] * (len(turns) - 1), rows, 0.06, (0, 0.05))
         m.sweep("HipGalao", rim, [skirt.point(t, bottom(abs(t)) + 0.05, 0.02) for t in turns], 0.05, segments=3)
 
 
@@ -467,7 +483,7 @@ def jarbas(m, who):
     patch(m, "HeadBoca", MOUTH, oval(0.02, -0.49, 0.12, 0.055, 7), 0.03, rings=1, edge=-0.01)
     body = who.loft(TORSO)
     livery(m, body, 2.6, (4.18, 0.36, 0.33), (0.2, 0.36), 3.98)
-    skirt = Loft([(1.0, 0.86, 0.86, 0, 0.2), (1.8, 0.7, 0.66, 0, 0.1), (2.66, 0.54, 0.4, 0, 0)], 2.2)
+    skirt = Loft([(1.0, 0.86, 0.86, 0, 0.2), (1.8, 0.7, 0.66, 0, 0.1), (2.5, 0.54, 0.42, 0, 0), (2.7, 0.42, 0.3, 0, 0)], 2.2)
     tails(m, skirt, (72, 98, 126, 152, 177), lambda t: 2.3 - 1.42 * smooth01((t - 66) / 88) + 0.12 * smooth01((t - 160) / 20), 2.68)
     buckles(m, who)
     # a bandeja, na ponta dos dedos, e a taça grudada nela
@@ -577,7 +593,7 @@ def duquesa(m, who):
     # a saia-balão, repartida na frente, a anágua e a barra dourada
     ball = Loft([(0.62, 0.86, 0.84, 0, 0.06), (0.9, 1.08, 1.04, 0, 0.08), (1.3, 1.06, 1.0, 0, 0.08), (1.66, 0.8, 0.74, 0, 0.04), (1.9, 0.52, 0.42, 0, 0)], 2.1)
     turns = [30 + 300 * i / 9 for i in range(10)]
-    striped(m, "HipSaia", [WINE] * 9, [[ball.point(t, y) for t in turns] for y in (0.62, 0.9, 1.3, 1.66, 1.9)], 0.06, (0, 0.06))
+    striped(Pano(m), "HipSaia", [WINE] * 9, [[ball.point(t, y) for t in turns] for y in (0.62, 0.9, 1.3, 1.66, 1.9)], 0.06, (0, 0.06))
     edge = [ball.point(30, 1.84, 0.02), ball.point(30, 1.3, 0.03), ball.point(30, 0.9, 0.03)] + [ball.point(t, 0.64, 0.03) for t in turns] + [ball.point(330, 0.9, 0.03), ball.point(330, 1.3, 0.03), ball.point(330, 1.84, 0.02)]
     m.sweep("HipGalao", GOLD, edge, 0.05, segments=3)
     petti = Loft([(0.46, 0.8, 0.78, 0, 0.04), (0.8, 0.84, 0.8, 0, 0.06), (1.86, 0.44, 0.36, 0, 0)], 2.1)

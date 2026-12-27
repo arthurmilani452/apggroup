@@ -18,12 +18,12 @@ type CF = { r: V, o: V }
 
 -- os pontos de cada arma, a partir do cabo e com a ponta para +y (como ela é desenhada no SegurancasElite.py)
 local WEAPONS: { [string]: { V } } = {
-	Eletronicos1 = { { 0, 0.6, 0 }, { 0, 1.2, 0 }, { 0.36, 2.1, 0 }, { -0.36, 2.1, 0 } }, -- o teclado
-	Eletronicos2 = { { 0, 0.4, 0 }, { 0, 0.9, 0 }, { 0.5, 1.52, 0 }, { -0.5, 1.52, 0 } }, -- o joystick no fio
-	Eletronicos3 = { { 0, 0.8, 0 }, { 0, 1.6, 0 }, { 0.3, 2.5, 0 }, { -0.3, 2.5, 0 } }, -- o pau de selfie com o celular
-	Joalheria1 = { { 0.75, 0.05, 0 }, { -0.75, 0.05, 0 }, { 0, 0.05, 0.75 }, { 0, 0.05, -0.75 } }, -- a bandeja (deitada)
-	Joalheria2 = { { 0, 0.6, 0 }, { 0, 1.3, 0 }, { 0.6, 2.0, 0 }, { -0.6, 2.0, 0 } }, -- o castiçal
-	Joalheria3 = { { 0, 0.5, 0 }, { 0, 1.2, 0 }, { 0, 1.9, 0 } }, -- a sombrinha
+	Eletronicos1 = { { 0, 0.6, 0 }, { 0, 1.2, 0 }, { 0.42, 2.12, 0 }, { -0.42, 2.12, 0 } }, -- o teclado
+	Eletronicos2 = { { 0, 0.4, 0 }, { 0, 0.9, 0 }, { 0.55, 1.55, 0 }, { -0.55, 1.55, 0 }, { 0.67, 1.1, 0 }, { -0.67, 1.1, 0 } }, -- o joystick no fio
+	Eletronicos3 = { { 0, 0.8, 0 }, { 0, 1.6, 0 }, { 0.33, 2.64, 0 }, { -0.33, 2.64, 0 } }, -- o pau de selfie com o celular
+	Joalheria1 = { { 0.77, 0.1, 0 }, { -0.77, 0.1, 0 }, { 0, 0.1, 0.77 }, { 0, 0.1, -0.77 }, { 0.12, 0.76, -0.08 } }, -- a bandeja (deitada) e a taça
+	Joalheria2 = { { 0, 0.6, 0 }, { 0, 1.3, 0 }, { 0.65, 2.2, 0 }, { -0.65, 2.2, 0 }, { 0.8, 1.3, 0 }, { -0.8, 1.3, 0 } }, -- o castiçal
+	Joalheria3 = { { 0, 0.5, 0 }, { 0, 1.2, 0 }, { 0, 1.92, 0 } }, -- a sombrinha
 }
 
 -- giro x, depois y, depois z, como as juntas do BodyAnim (CFrame.Angles)

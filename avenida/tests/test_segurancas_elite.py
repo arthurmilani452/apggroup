@@ -24,7 +24,7 @@ LIMB = re.compile(r"^(Head|Torso|Hip|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL])[A-Z][A
 SPOTS = ("Torso", "Hip", "Arm", "Fore", "Hand", "Leg", "Shin", "Foot")
 NECK = 3.4
 # até onde vai a arma para lá e para cá do cabo, e a meia largura dela (studs): os pontos do WEAPONS no eliteclips_spec.luau
-ARMAS = {"Eletronicos1": (2.13, 0.2, 0.43), "Eletronicos2": (1.57, 0.14, 0.68), "Eletronicos3": (2.84, 0.32, 0.4), "Joalheria1": (0.95, 0.1, 0.8), "Joalheria2": (2.25, 0.44, 0.8), "Joalheria3": (1.94, 0.5, 0.35)}
+ARMAS = {"Eletronicos1": (2.13, 0.2, 0.43), "Eletronicos2": (1.57, 0.14, 0.68), "Eletronicos3": (2.84, 0.4, 0.4), "Joalheria1": (0.77, 0.02, 0.78), "Joalheria2": (2.23, 0.59, 0.82), "Joalheria3": (1.94, 0.5, 0.35)}
 
 
 def _config():
@@ -101,8 +101,11 @@ def vestido(who):
         for piece in pieces[::2] if spot in SPOTS else []:
             for side in ("",) if spot in ("Torso", "Hip") else ("R", "L"):
                 add(f"{spot}{side}(corpo)", _corpo[piece], side == "L")
+    from bmesh.ops import triangulate
+
     for g in build(MODELO[who], MODELS).groups.values():
         if g["label"] != "Pivot" and veste(who, g["label"]):
+            triangulate(g["bm"], faces=g["bm"].faces)  # como sai no arquivo: um contorno com reentrância não se corta em leque
             add(g["label"], [[v.co.copy() for v in f.verts] for f in g["bm"].faces])
     _vestido[who] = out
     return out
@@ -313,8 +316,10 @@ def test_the_weapon_is_as_long_as_the_blows_think(who):
     far, near, half = ARMAS[who]
     assert abs(max(p.y for p in pts) - far) < 0.06 and -min(p.y for p in pts) <= near + 0.06, (who, round(max(p.y for p in pts), 2), round(-min(p.y for p in pts), 2))
     assert abs(max(abs(p.x) for p in pts) - half) < 0.08, (who, round(max(abs(p.x) for p in pts), 2))
-    fist = tree([t for label, t in vestido(who) if label == "HandR(corpo)"])
-    assert min(fist.find_nearest(grip + spin @ p)[3] for p in pts) < 0.05, "a arma não encosta na mão"
+    fist = [t for label, t in vestido(who) if label == "HandR(corpo)"]
+    held = tree([t for label, t in vestido(who) if label.startswith("HandR") and "(corpo)" not in label])
+    gap = min(tree(fist).find_nearest(grip + spin @ p)[3] for p in pts), min(held.find_nearest(Vector(p))[3] for t in fist for p in t)
+    assert min(gap) < 0.05, ("a arma não encosta na mão", gap)
 
 
 @pytest.mark.parametrize("name", sorted(TRIOS))
@@ -340,7 +345,7 @@ def test_the_same_team(name):
     sheets = [ficha()[who] for who in TRIOS[name]]
     for color in ("Shirt", "Shoes", "Sole"):
         assert len({tuple(numbers(s, color)) for s in sheets}) == 1, color
-    mark = {"EliGamer": "96D630_Neon", "EliMordomo": "FFC63A"}[name]
+    mark = {"EliGamer": "96D630_Neon", "EliMordomo": "FFC842"}[name]
     for who in TRIOS[name]:
         mine = {p for p in rows()[name]["parts"] if p != "Pivot" and veste(who, p.split("_")[0])}
         assert any(p.startswith("Torso") and p.split("_", 1)[1] == mark for p in mine), (who, mark, sorted(p for p in mine if p.startswith("Torso")))

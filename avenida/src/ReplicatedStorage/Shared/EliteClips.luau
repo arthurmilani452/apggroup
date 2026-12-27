@@ -315,7 +315,7 @@ STYLES.Eletronicos2 = {
 	Sit = { Root = { 0, 0, 0, 0, -1.42, 0.2 }, Waist = { -4, 0, 0 }, R = { 0.62, 0.08, -1.62, 34, 18 }, L = { 0.62, 0.08, -1.62, 34, 18 }, Hands = { 1.5, 0.4, 0.2 } },
 	Steady = function(b: Body, u: number, kind: string) -- o joystick largado no chão, do lado
 		local k = if kind == "Fall" then 1 else 1 - smooth((u - 0.2) / 0.4)
-		Rig.aim(b, "Right", way(-94 - 80 * (1 - k), -14 * k, 0), b.tool)
+		Rig.aim(b, "Right", way(-94 - 60 * (1 - k), -14 * k, 0), b.tool) -- em pé, um pouco para a frente: o fio é quase do tamanho do braço até o chão
 	end,
 	-- come salgadinho sem parar e limpa a mão na jaqueta
 	Idle = function(b: Body, u: number)
