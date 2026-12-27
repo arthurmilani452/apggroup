@@ -103267,5 +103267,1045 @@
   },
   "drawn": 1080,
   "script": "Bichos.py"
+ },
+ {
+  "name": "AquarioBravo",
+  "triangles": 324,
+  "limit": 330,
+  "parts": [
+   "Item_22202E",
+   "Item_2E86CC",
+   "Item_8CC8CA",
+   "Item_FF8E30",
+   "Item_FFCC3A",
+   "Item_FFFEF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    0.0,
+    1.948,
+    -0.554
+   ],
+   "Item_2E86CC": [
+    0.0,
+    0.71,
+    0.0
+   ],
+   "Item_8CC8CA": [
+    0.05,
+    1.467,
+    -0.022
+   ],
+   "Item_FF8E30": [
+    0.0,
+    1.72,
+    -0.12
+   ],
+   "Item_FFCC3A": [
+    0.0,
+    2.009,
+    -0.021
+   ],
+   "Item_FFFEF8": [
+    0.0,
+    1.859,
+    -0.661
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.22,
+   -0.05,
+   -1.065
+  ],
+  "max": [
+   1.22,
+   2.672,
+   1.065
+  ],
+  "center": [
+   0.0,
+   1.311,
+   0.0
+  ],
+  "size": [
+   2.44,
+   2.722,
+   2.13
+  ],
+  "longest": 2.722,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 348,
+  "script": "LojaPetShop.py"
+ },
+ {
+  "name": "BanheiraPet",
+  "triangles": 550,
+  "limit": 550,
+  "parts": [
+   "Agua_8CC8CA",
+   "Banheira_FA7C92",
+   "Capivara_D6843E",
+   "Espuma_E8F6FF",
+   "Folha_4AA054",
+   "Laranja_FF8E30",
+   "Mascara_22202E",
+   "Olho_FFFEF8",
+   "Ouro_FFBE38",
+   "Pele_A4582A",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Agua_8CC8CA": [
+    0.0,
+    4.3,
+    0.0
+   ],
+   "Banheira_FA7C92": [
+    0.0,
+    1.91,
+    0.0
+   ],
+   "Capivara_D6843E": [
+    0.1,
+    3.551,
+    -0.371
+   ],
+   "Espuma_E8F6FF": [
+    0.04,
+    3.1,
+    -0.604
+   ],
+   "Folha_4AA054": [
+    -0.195,
+    5.526,
+    0.181
+   ],
+   "Laranja_FF8E30": [
+    0.047,
+    4.921,
+    0.279
+   ],
+   "Mascara_22202E": [
+    -0.151,
+    3.993,
+    -0.527
+   ],
+   "Olho_FFFEF8": [
+    0.009,
+    4.114,
+    -0.397
+   ],
+   "Ouro_FFBE38": [
+    -0.296,
+    3.459,
+    0.219
+   ],
+   "Pele_A4582A": [
+    0.076,
+    4.469,
+    0.014
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -3.88,
+   -0.05,
+   -1.98
+  ],
+  "max": [
+   3.88,
+   6.895,
+   1.93
+  ],
+  "center": [
+   0.0,
+   3.423,
+   -0.025
+  ],
+  "size": [
+   7.759,
+   6.945,
+   3.91
+  ],
+  "longest": 7.759,
+  "pivot": true,
+  "drawn": 551,
+  "script": "LojaPetShop.py"
+ },
+ {
+  "name": "CasinhasPet",
+  "triangles": 511,
+  "limit": 550,
+  "parts": [
+   "Aceso_FFE05A",
+   "Mascara_22202E",
+   "Moldura_FAE0B2",
+   "Olho_FFFEF8",
+   "Parede_3A92A8",
+   "Parede_9268C4",
+   "Parede_FF8E30",
+   "Parede_FFCC3A",
+   "Pele_D6843E",
+   "Pivot",
+   "Pombo_7E8CA4",
+   "Telha_E2383A"
+  ],
+  "part_centers": {
+   "Aceso_FFE05A": [
+    -1.86,
+    1.45,
+    -0.99
+   ],
+   "Mascara_22202E": [
+    0.0,
+    2.77,
+    -1.266
+   ],
+   "Moldura_FAE0B2": [
+    -0.0,
+    3.948,
+    0.092
+   ],
+   "Olho_FFFEF8": [
+    0.257,
+    2.781,
+    -1.454
+   ],
+   "Parede_3A92A8": [
+    -1.86,
+    1.55,
+    0.38
+   ],
+   "Parede_9268C4": [
+    1.86,
+    4.27,
+    0.38
+   ],
+   "Parede_FF8E30": [
+    -1.86,
+    4.27,
+    -0.091
+   ],
+   "Parede_FFCC3A": [
+    1.86,
+    1.55,
+    0.38
+   ],
+   "Pele_D6843E": [
+    1.86,
+    3.216,
+    -1.083
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pombo_7E8CA4": [
+    -1.768,
+    3.798,
+    -0.942
+   ],
+   "Telha_E2383A": [
+    0.0,
+    6.475,
+    0.24
+   ]
+  },
+  "min": [
+   -3.96,
+   -0.05,
+   -1.861
+  ],
+  "max": [
+   3.96,
+   7.896,
+   1.74
+  ],
+  "center": [
+   0.0,
+   3.923,
+   -0.061
+  ],
+  "size": [
+   7.92,
+   7.946,
+   3.601
+  ],
+  "longest": 7.946,
+  "pivot": true,
+  "drawn": 519,
+  "script": "LojaPetShop.py"
+ },
+ {
+  "name": "Coleira",
+  "triangles": 314,
+  "limit": 330,
+  "parts": [
+   "Item_CED6E2_Metal",
+   "Item_E2383A",
+   "Item_FAE0B2",
+   "Item_FFBE38_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_CED6E2_Metal": [
+    0.0,
+    1.401,
+    0.0
+   ],
+   "Item_E2383A": [
+    0.0,
+    1.14,
+    0.0
+   ],
+   "Item_FAE0B2": [
+    0.0,
+    1.22,
+    -0.32
+   ],
+   "Item_FFBE38_Metal": [
+    0.368,
+    1.04,
+    -0.374
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.5,
+   -0.05,
+   -0.5
+  ],
+  "max": [
+   1.5,
+   2.565,
+   0.4
+  ],
+  "center": [
+   0.0,
+   1.258,
+   -0.05
+  ],
+  "size": [
+   3.0,
+   2.615,
+   0.9
+  ],
+  "longest": 3.0,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 314,
+  "script": "LojaPetShop.py"
+ },
+ {
+  "name": "FachadaPetShop",
+  "triangles": 2749,
+  "limit": 2800,
+  "parts": [
+   "Base_E2383A",
+   "ContornoEn_AA222E",
+   "ContornoPt_AA222E",
+   "Lama_704830",
+   "Mascara_22202E",
+   "Moldura_FFCC3A",
+   "NomeEn_FFFEF8",
+   "NomePt_FFFEF8",
+   "Ouro2_FFBE38",
+   "Ouro_FFBE38_Metal",
+   "Parede_76C8CE",
+   "Pivot",
+   "Rejunte_3A92A8",
+   "Rodape_FAE0B2",
+   "Rodape_FFFEF8",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Base_E2383A": [
+    -0.61,
+    6.49,
+    -1.68
+   ],
+   "ContornoEn_AA222E": [
+    0.751,
+    11.68,
+    -3.19
+   ],
+   "ContornoPt_AA222E": [
+    0.744,
+    11.683,
+    -3.19
+   ],
+   "Lama_704830": [
+    0.0,
+    6.49,
+    -1.7
+   ],
+   "Mascara_22202E": [
+    -11.6,
+    1.175,
+    -0.89
+   ],
+   "Moldura_FFCC3A": [
+    0.0,
+    7.6,
+    -1.06
+   ],
+   "NomeEn_FFFEF8": [
+    0.75,
+    11.678,
+    -3.3
+   ],
+   "NomePt_FFFEF8": [
+    0.747,
+    11.678,
+    -3.3
+   ],
+   "Ouro2_FFBE38": [
+    -8.745,
+    11.793,
+    -3.281
+   ],
+   "Ouro_FFBE38_Metal": [
+    0.046,
+    11.68,
+    -3.312
+   ],
+   "Parede_76C8CE": [
+    0.0,
+    6.45,
+    0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rejunte_3A92A8": [
+    0.0,
+    1.195,
+    -0.76
+   ],
+   "Rodape_FAE0B2": [
+    0.0,
+    6.5,
+    -1.287
+   ],
+   "Rodape_FFFEF8": [
+    0.0,
+    11.465,
+    -1.635
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.524
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.462
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.124
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 2870,
+  "languages": {
+   "En": 539,
+   "Pt": 482
+  },
+  "script": "LojaPetShop.py"
+ },
+ {
+  "name": "MesaoPetShop",
+  "triangles": 1099,
+  "limit": 1100,
+  "parts": [
+   "Lingua_FA7C92",
+   "Mascara_22202E",
+   "Osso_FAE0B2",
+   "Pe_FFCC3A",
+   "Pivot",
+   "Racao_966642",
+   "Tigela_E2383A",
+   "Vidro_D8EEF4_Glass"
+  ],
+  "part_centers": {
+   "Lingua_FA7C92": [
+    2.075,
+    4.178,
+    14.224
+   ],
+   "Mascara_22202E": [
+    2.73,
+    4.017,
+    14.645
+   ],
+   "Osso_FAE0B2": [
+    0.0,
+    2.711,
+    14.898
+   ],
+   "Pe_FFCC3A": [
+    0.0,
+    2.29,
+    15.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Racao_966642": [
+    0.0,
+    2.852,
+    14.993
+   ],
+   "Tigela_E2383A": [
+    0.0,
+    2.07,
+    15.0
+   ],
+   "Vidro_D8EEF4_Glass": [
+    -4.15,
+    3.66,
+    14.9
+   ]
+  },
+  "min": [
+   -5.401,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   5.401,
+   4.812,
+   16.72
+  ],
+  "center": [
+   0.0,
+   2.381,
+   8.335
+  ],
+  "size": [
+   10.801,
+   4.862,
+   16.77
+  ],
+  "longest": 16.77,
+  "pivot": true,
+  "drawn": 1116,
+  "script": "LojaPetShop.py"
+ },
+ {
+  "name": "OssoOuro",
+  "triangles": 324,
+  "limit": 330,
+  "parts": [
+   "Item_AA222E",
+   "Item_E2383A",
+   "Item_FFBE38_Metal",
+   "Item_FFF4BE_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_AA222E": [
+    0.275,
+    1.136,
+    -0.554
+   ],
+   "Item_E2383A": [
+    -0.03,
+    1.479,
+    -0.062
+   ],
+   "Item_FFBE38_Metal": [
+    0.0,
+    1.43,
+    0.0
+   ],
+   "Item_FFF4BE_Neon": [
+    -0.038,
+    1.47,
+    -0.3
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.309,
+   -0.05,
+   -0.687
+  ],
+  "max": [
+   1.309,
+   2.898,
+   0.47
+  ],
+  "center": [
+   0.0,
+   1.424,
+   -0.109
+  ],
+  "size": [
+   2.618,
+   2.948,
+   1.157
+  ],
+  "longest": 2.948,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 324,
+  "script": "LojaPetShop.py"
+ },
+ {
+  "name": "SalaPetShop",
+  "triangles": 4497,
+  "limit": 4500,
+  "parts": [
+   "Agua_2E86CC",
+   "Azulejo_FAE0B2",
+   "Bico_FA7C92",
+   "Bico_FF8E30",
+   "Cinza_7E8CA4",
+   "Espuma_E8F6FF",
+   "Globo_FFEECE_Glass",
+   "Hamster_D6843E",
+   "Ladrilho_8CC8CA",
+   "Lama_704830",
+   "Lampada_FFD684_Neon",
+   "Mascara_22202E",
+   "Moldura_FFCC3A",
+   "Olho_FFFEF8",
+   "Parede_76C8CE",
+   "Peixe_9268C4",
+   "Pivot",
+   "Racao_966642",
+   "Rejunte_3A92A8",
+   "Tampa_E2383A",
+   "Vidro_D8EEF4_Glass"
+  ],
+  "part_centers": {
+   "Agua_2E86CC": [
+    -0.196,
+    4.51,
+    14.6
+   ],
+   "Azulejo_FAE0B2": [
+    0.0,
+    6.0,
+    13.605
+   ],
+   "Bico_FA7C92": [
+    -0.077,
+    5.411,
+    13.69
+   ],
+   "Bico_FF8E30": [
+    -0.079,
+    4.975,
+    14.491
+   ],
+   "Cinza_7E8CA4": [
+    -10.396,
+    6.079,
+    18.03
+   ],
+   "Espuma_E8F6FF": [
+    10.6,
+    0.85,
+    24.575
+   ],
+   "Globo_FFEECE_Glass": [
+    0.034,
+    10.337,
+    12.5
+   ],
+   "Hamster_D6843E": [
+    -0.123,
+    6.688,
+    25.6
+   ],
+   "Ladrilho_8CC8CA": [
+    0.0,
+    6.008,
+    13.8
+   ],
+   "Lama_704830": [
+    -8.023,
+    6.015,
+    5.549
+   ],
+   "Lampada_FFD684_Neon": [
+    0.0,
+    10.483,
+    12.5
+   ],
+   "Mascara_22202E": [
+    0.0,
+    6.025,
+    13.819
+   ],
+   "Moldura_FFCC3A": [
+    0.03,
+    5.673,
+    13.8
+   ],
+   "Olho_FFFEF8": [
+    -0.392,
+    6.219,
+    13.732
+   ],
+   "Parede_76C8CE": [
+    0.0,
+    6.0,
+    13.8
+   ],
+   "Peixe_9268C4": [
+    -0.095,
+    4.524,
+    12.666
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Racao_966642": [
+    -12.903,
+    1.091,
+    9.976
+   ],
+   "Rejunte_3A92A8": [
+    0.0,
+    4.212,
+    13.6
+   ],
+   "Tampa_E2383A": [
+    0.068,
+    5.577,
+    13.83
+   ],
+   "Vidro_D8EEF4_Glass": [
+    0.395,
+    5.887,
+    15.527
+   ]
+  },
+  "min": [
+   -17.02,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   17.06,
+   12.077,
+   27.0
+  ],
+  "center": [
+   0.02,
+   6.013,
+   13.475
+  ],
+  "size": [
+   34.08,
+   12.127,
+   27.05
+  ],
+  "longest": 34.08,
+  "pivot": true,
+  "drawn": 4516,
+  "script": "LojaPetShop.py"
+ },
+ {
+  "name": "TelhadoPetShop",
+  "triangles": 1298,
+  "limit": 1300,
+  "parts": [
+   "Bico_FF8E30",
+   "Coleira_E2383A",
+   "Espuma_E8F6FF",
+   "Lama_704830",
+   "Lingua_FA7C92",
+   "Mascara_22202E",
+   "Olho_FFFEF8",
+   "Ouro_FFBE38_Metal",
+   "Pato_FFCC3A",
+   "Pelo_A4582A",
+   "Pelo_D6843E",
+   "Pivot",
+   "Rabo_D6843E"
+  ],
+  "part_centers": {
+   "Bico_FF8E30": [
+    7.948,
+    13.807,
+    -4.026
+   ],
+   "Coleira_E2383A": [
+    6.903,
+    4.852,
+    -1.42
+   ],
+   "Espuma_E8F6FF": [
+    7.498,
+    11.126,
+    -2.7
+   ],
+   "Lama_704830": [
+    1.087,
+    2.538,
+    -4.993
+   ],
+   "Lingua_FA7C92": [
+    8.457,
+    5.499,
+    -5.094
+   ],
+   "Mascara_22202E": [
+    6.956,
+    10.634,
+    -4.026
+   ],
+   "Olho_FFFEF8": [
+    8.062,
+    11.439,
+    -3.776
+   ],
+   "Ouro_FFBE38_Metal": [
+    7.0,
+    3.95,
+    -3.5
+   ],
+   "Pato_FFCC3A": [
+    7.556,
+    13.311,
+    -2.486
+   ],
+   "Pelo_A4582A": [
+    7.494,
+    8.134,
+    -2.334
+   ],
+   "Pelo_D6843E": [
+    0.099,
+    5.542,
+    -2.234
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rabo_D6843E": [
+    -10.13,
+    5.98,
+    0.2
+   ]
+  },
+  "min": [
+   -11.348,
+   -0.05,
+   -8.719
+  ],
+  "max": [
+   11.258,
+   14.69,
+   2.053
+  ],
+  "center": [
+   -0.045,
+   7.32,
+   -3.333
+  ],
+  "size": [
+   22.606,
+   14.74,
+   10.772
+  ],
+  "longest": 22.606,
+  "pivot": true,
+  "spin_axes": {
+   "Rabo": {
+    "point": [
+     -9.5,
+     3.7,
+     -0.2
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 1324,
+  "script": "LojaPetShop.py"
+ },
+ {
+  "name": "VivoPetShop",
+  "triangles": 580,
+  "limit": 600,
+  "parts": [
+   "Pivot",
+   "Roda_22202E",
+   "Roda_D6843E",
+   "Roda_FA7C92",
+   "Roda_FAE0B2",
+   "Roda_FF8E30",
+   "Roda_FFCC3A",
+   "Roda_FFFEF8"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Roda_22202E": [
+    0.004,
+    8.871,
+    24.158
+   ],
+   "Roda_D6843E": [
+    -0.0,
+    8.483,
+    24.636
+   ],
+   "Roda_FA7C92": [
+    -0.055,
+    8.602,
+    24.13
+   ],
+   "Roda_FAE0B2": [
+    -0.0,
+    8.125,
+    24.404
+   ],
+   "Roda_FF8E30": [
+    0.0,
+    8.4,
+    25.6
+   ],
+   "Roda_FFCC3A": [
+    0.0,
+    8.4,
+    25.6
+   ],
+   "Roda_FFFEF8": [
+    -0.0,
+    8.951,
+    24.167
+   ]
+  },
+  "min": [
+   -2.95,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   2.95,
+   11.35,
+   26.38
+  ],
+  "center": [
+   0.0,
+   5.65,
+   13.165
+  ],
+  "size": [
+   5.9,
+   11.4,
+   26.43
+  ],
+  "longest": 26.43,
+  "pivot": true,
+  "spin_axes": {
+   "Roda": {
+    "point": [
+     0.0,
+     8.4,
+     25.6
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 584,
+  "script": "LojaPetShop.py"
  }
 ]

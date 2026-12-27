@@ -154,7 +154,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o Ladrão Noel vivo (Config.NoelLook): de perto, ele entra no lugar da estátua dele no pé da árvore da praça (a de longe é a do Natal.py)
            "LadraoNoel",
            # os bichos da rua e do mar com juntas (Config.CritterLook): substituem os do Bichinhos.py e do Mar.py quando tiverem número
-           "Bichos"]
+           "Bichos",
+           # ---- as lojas novas (pacote 28): cada uma com o telhado, a fachada, a sala, o balcão, o que se mexe, os dois móveis e os três itens
+           "LojaPetShop"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

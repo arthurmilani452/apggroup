@@ -100,6 +100,13 @@ FLOATS |= {"PomboCorreio", "PacPao", "PacSapato", "PacBiscoito", "PacSorvete", "
 FLOATS |= {"SacoMaoLeve", "SacoFumaca", "SacoPantufa", "NotasMaoLeve", "LequeFumaca", "PizzaPantufa"}
 # ---- os bichos com juntas (Bichos.py): voam, pulam, levantam a pata, e o pedaço que um giro descobre não pode faltar
 FLOATS |= {"BicPombo", "BicCaranguejo", "BicCao", "BicGato", "BicGaivota", "BicGolfinho", "BicPeixe"}
+# ---- as seis lojas novas (LojasNovasKit.py; Loja*.py): o marco em cima do telhado, com pedaço pendurado na frente, e o item que gira no pedestal.
+# O Globo é o vidro das luminárias delas (a âncora deixa transparente): a lâmpada acesa aparece lá dentro
+FLOATS |= {"TelhadoPetShop", "TelhadoSurf", "TelhadoFosseis", "TelhadoTenis", "TelhadoAntiquario", "TelhadoCambio",
+           "Coleira", "AquarioBravo", "OssoOuro", "PeDePato", "PranchaTubarao", "ConchaPerola", "DenteDino", "OvoRachado", "CranioCristal",
+           "CadarcoNeon", "TenisFoguete", "TenisDiamante", "VasoRachado", "QuadroCapivara", "CoroaRei", "Cofrinho", "BarraOuro", "MoedaGigante"}
+SEE_THROUGH |= {"Globo"}
+# ---- fim das seis lojas novas
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O

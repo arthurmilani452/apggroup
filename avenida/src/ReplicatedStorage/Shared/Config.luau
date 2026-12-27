@@ -3651,6 +3651,18 @@ Config.Models = {
 	VovoXale = 121612663392114,
 	Vulcao = 79549723127454,
 	ZeGazua = 73943633002515,
+	-- as lojas novas, PetShop e Surf (LojaPetShop.py, LojaSurf.py, AtendentesNovos.py): 0 até o envio, o jogo mostra a versão em blocos
+	TelhadoPetShop = 0,
+	FachadaPetShop = 0,
+	SalaPetShop = 0,
+	MesaoPetShop = 0,
+	VivoPetShop = 0,
+	BanheiraPet = 0,
+	CasinhasPet = 0,
+	Coleira = 0,
+	AquarioBravo = 0,
+	OssoOuro = 0,
+	-- fim de PetShop e Surf
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
