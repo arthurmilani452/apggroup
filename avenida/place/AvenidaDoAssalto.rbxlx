@@ -72616,7 +72616,7 @@ end
 local function computePathAsync(guard: Guard, goal: Vector3)
 	guard.pathBusy = true
 	task.spawn(function()
-		local home = goal == guard.post -- (um ponto do passeio pode cair dentro de um móvel: não vale procurar tanto)
+		local home = goal == guard.post or guard.leaving == true -- (um ponto do passeio pode cair dentro de um móvel: não vale procurar tanto)
 		local ok, waypoints = pcall(Route.Find, guard.root.Position, goal, guard.model:GetAttribute("Chasing") == true, if home then clearLine else nil)
 		guard.pathBusy = false
 		if ok and guard.model.Parent and (guard.back or not guard.knocked) then -- (nocauteado que já levantou volta a pé)
@@ -72636,8 +72636,9 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 	if Registry.Maze then
 		goal = Registry.Maze.Way(pos, goal) -- no labirinto, pelos corredores
 	end
+	local chasing = guard.model:GetAttribute("Chasing") == true
 	if Registry.ShopDoors then
-		goal = Registry.ShopDoors.Way(pos, goal) -- na porta da frente, pelo meio do vão
+		goal = Registry.ShopDoors.Way(pos, goal, chasing) -- na porta da frente, pelo meio do vão
 	end
 	-- estava parado (pausa do passeio, batendo, voltando de tonto): o relógio de "travado" começa agora, senão o
 	-- primeiro passo depois da pausa parece travado e ele pula à toa
@@ -72660,7 +72661,6 @@ local function moveToward(guard: Guard, goal: Vector3, now: number)
 		guard.lastMoveAt = now
 	end
 	-- (a linha é fina: pode passar rente à quina em que o corpo encosta. Quem só anda pela loja confere se o corpo cabe; quem travou vai um tempo pelo caminho)
-	local chasing = guard.model:GetAttribute("Chasing") == true
 	local blocked = now < guard.detour
 		or not clearLine(pos + Vector3.new(0, -1, 0), Vector3.new(goal.X, pos.Y - 1, goal.Z), nil, nil)
 		or not (chasing or Route.Fits(clearLine, pos, goal))
@@ -83374,6 +83374,7 @@ end
 local function dropTarget(o: Officer)
 	o.targetId = nil
 	o.waypoints = nil
+	o.stuck, o.snags, o.nextPath, o.lastStepAt = false, 0, 0, 0 -- a volta começa do zero: se travou atrás da pessoa, não conta
 	o.model:SetAttribute("Chasing", false)
 	if Registry.Maze then
 		Registry.Maze.Forget(o)
@@ -83581,7 +83582,7 @@ local function moveToward(o: Officer, goal: Vector3, now: number)
 		goal = Registry.Maze.Way(pos, goal)
 	end
 	if Registry.ShopDoors then
-		local at = Registry.ShopDoors.Way(pos, goal)
+		local at = Registry.ShopDoors.Way(pos, goal, o.targetId ~= nil)
 		gap, goal = at ~= goal, at
 	end
 	local leaving = goal == far and o.targetId == nil and math.abs(pos.Z) > P.Cut.Street
@@ -83603,8 +83604,10 @@ local function moveToward(o: Officer, goal: Vector3, now: number)
 		o.lastPos = pos
 		o.lastMoveAt = now
 	end
-	if gap then -- na porta: reto, pelo meio do vão
-		o.waypoints = nil
+	if gap then -- na porta: pelo meio do vão
+		if o.waypoints then
+			o.waypoints, o.nextPath = nil, 0 -- (o caminho que vinha não serve mais: do outro lado, pede outro na hora)
+		end
 		o.humanoid:MoveTo(goal)
 		return
 	end
@@ -88535,7 +88538,7 @@ return Robo
 	  Route.Mark(trail, at)                                         guarda por onde ele entrou num lugar (a cada passo); as voltas que deu lá dentro não ficam
 	  Route.Back(trail, from): { PathWaypoint }?                    o caminho de volta por onde veio
 	- leap = está atrás de alguém: pode pular por cima dos móveis, como o ladrão pulou. Quem só volta para o lugar dele dá a volta. Não havendo volta (numa
-	  passagem estreita, atrás de um balcão, um corpo cabe e o PathfindingService acha que não), vai por onde veio (back); sem ele, aí pula.
+	  passagem estreita, atrás de um balcão, um corpo cabe e o PathfindingService acha que não), vai por onde veio (back), que é mais comprido; sem ele, pula.
 	- clear(a, b) = nada na linha de a até b (com a folga de 1,5 stud no fim que o clearLine dos dois tem).
 	- Encostado num canto, o Roblox não acha de onde partir. Quem precisa chegar (dá o clear) tenta então de um passo para dentro, em volta dele (não dando, de
 	  dois), e esse passo vira o começo. São muitas contas: quem passeia, ou está atrás de alguém que subiu num telhado, não faz isso a cada vez.
@@ -88602,7 +88605,7 @@ function Route.Find(from: Vector3, to: Vector3, leap: boolean, clear: Clear?, ba
 	if leap then
 		return ask(from, to, true)
 	end
-	return ask(from, to, false) or back or (if clear then aside(from, to, clear) else nil) or ask(from, to, true)
+	return ask(from, to, false) or (if clear then aside(from, to, clear) else nil) or back or ask(from, to, true)
 end
 
 function Route.Next(way: Way, index: number, at: Vector3, clear: Clear): number
@@ -88675,8 +88678,9 @@ return Route
 	  ShopDoors.IsOpen(shopId): boolean
 	  ShopDoors.PushFor(shopId, from?): number     segurança empurrando: abre se estiver fechada; devolve a espera (ou 0)
 	  ShopDoors.Blocks(shopId, from, to): boolean  porta fechada entre `from` (ao alcance dela) e `to`?
-	  ShopDoors.Way(from, to): Vector3             aonde andar agora para chegar a `to`: atravessando uma porta, o meio do vão. Só quando `to` é dentro
-	                                               da loja dela, ou na rua para quem está lá dentro (e não atrás do prédio)
+	  ShopDoors.Way(from, to, rush?): Vector3      aonde andar agora para chegar a `to`: atravessando uma porta, o meio do vão. Só quando `to` é dentro
+	                                               da loja dela, ou na rua para quem está lá dentro (e não atrás do prédio). rush = atrás de alguém: se
+	                                               reto já passa pelo vão, vai reto (mirar no meio dele custa uns 4 studs por porta)
 	  ShopDoors.Step(now, people?)                 um passo do laço (fecha sozinha, tutorial); people: { position,
 	                                               tutorial? } (sem ela, os jogadores de verdade)
 ]]
@@ -88874,7 +88878,7 @@ local function measure(shop: Model, door: Door)
 	end
 end
 
-function ShopDoors.Way(from: Vector3, to: Vector3): Vector3
+function ShopDoors.Way(from: Vector3, to: Vector3, rush: boolean?): Vector3
 	for _, door in doors do
 		local c = door.center.Position
 		if math.abs(from.Y - c.Y) > GAP.High then
@@ -88889,6 +88893,10 @@ function ShopDoors.Way(from: Vector3, to: Vector3): Vector3
 		local along = flat(from - c):Dot(door.across)
 		if passed > -GAP.Deep and passed < GAP.Clear and math.abs(goal) > GAP.Clear and math.abs(along) < door.half + GAP.Side then
 			local room = math.max(door.half - GAP.Body, 0)
+			local share = if passed < 0 then -passed / (math.abs(goal) - passed) else 0 -- quanto do caminho falta até a linha da porta
+			if rush and math.abs(along + (flat(to - c):Dot(door.across) - along) * share) <= room then
+				continue
+			end
 			local at: Vector3? = nil
 			if math.abs(along) <= room then
 				at = c + door.across * along + door.out * side * (GAP.Clear + 1.5) -- em frente
