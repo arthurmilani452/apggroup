@@ -21,7 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from Ladroes import MOUTH, Medida, Softer, dome, hem, sheet  # noqa: E402
+from Ladroes import EYE, MOUTH, Medida, Softer, dome, hem, sheet  # noqa: E402
 from Pedestres import HEAD_Y, TORSO, Loft, add_open, band, face, fringe, lock, oval, patch, shell, skull, smile, wrap  # noqa: E402
 from Policiais import fist, look, near  # noqa: E402
 
@@ -316,7 +316,109 @@ def sorveteria():
     return who.settle(m)
 
 
-PEOPLE = {"AtdPadaria": padaria, "AtdSorveteria": sorveteria}
+# ---------------------------------------------------------------------------
+# Tio Pipo
+# ---------------------------------------------------------------------------
+
+STEP = 0.9  # o bloco de brinquedo em que ele sobe para ver por cima do balcão (studs): o Spot.Up da ficha
+
+
+def gores(m, names, where, r, tall, rows=(0.0, 0.5, 0.86, 1.0), lobes=6):
+    """O boné de gomos: names = [(rótulo, cor)], um gomo de cada, repetidos em volta. Cada gomo é estufado no meio."""
+    def shape(bm, k):
+        for g in range(k, lobes, len(names)):
+            turns = [360 * (g + i / 2 - 0.5) / lobes for i in range(3)]
+            grid = []
+            for v in rows:
+                w, y = math.cos(v * math.pi / 2) ** 0.75, math.sin(v * math.pi / 2)
+                grid.append([bm.verts.new(where @ Vector((r * w * f * math.sin(math.radians(t)), tall * y, -r * w * f * math.cos(math.radians(t))))) for t, f in zip(turns, (0.97, 1.03, 0.97))])
+            for a, b in zip(grid, grid[1:]):
+                for i in range(2):
+                    bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
+    for k, (label, color) in enumerate(names):
+        add_open(m, label, color, shape, middle=tuple(where @ Vector((0, 0, 0))), k=k)
+
+
+def sock(who):
+    """O quadro do fantoche: no pulso da mão esquerda, em pé (o antebraço para cima) e de cara para -Z. É o grip { 180, 0, 0 } do ClipRig.hold: ele olha para onde se quiser."""
+    return lp.place(tuple(who.at(-0.97, 1.92, 0)), (180, 0, 0))
+
+
+def brinquedos():
+    m, who = Atendente("AtdBrinquedos"), Balcao("Brinquedos")
+    skin, brown, red, gold, blue = (252, 204, 170), lp.rgb(122, 74, 48), lp.rgb(224, 50, 52), lp.rgb(255, 202, 56), lp.rgb(44, 118, 226)
+    lime, rosy, white = (140, 212, 62), lp.rgb(248, 168, 138), lp.rgb(255, 250, 240)
+    # o cabelo só dos lados, em tufos, e o boné de gomos com a hélice parada
+    fringe(m, "HeadCabelo", brown, (56, 62, 84, 102, 110), 34, 8, (56, 304), (0.03, 0.12, 0.0))
+    for s in (-1, 1):
+        for x, y, z, r, rings in ((0.86, 0.16, 0.06, 0.3, 4), (0.8, -0.16, 0.16, 0.22, 3)):
+            curls(m, "HeadCabelo", brown, (s * x, HEAD_Y + y, z), r, segments=6, rings=rings)
+        lock(m, "HeadCabelo", brown, [face(s * 0.09, 0.45, 0.12), face(s * 0.27, 0.49, 0.15), face(s * 0.47, 0.38, 0.09)], [0.055, 0.085, 0.045], 4)
+    cap = lp.place((0, HEAD_Y + 0.52, 0.06), (9, 0, 4))
+    gores(m, (("HeadBone", red), ("HeadBoneB", gold), ("HeadBoneC", blue)), cap, 0.79, 0.56)
+    rim = [(cap @ Vector((0.78 * math.sin(a), 0.0, -0.78 * math.cos(a))), Vector((math.sin(a), 0, -math.cos(a))), UP) for a in (-2 * math.pi * k / 12 for k in range(12))]
+    hem(m, "HeadBone", red, rim, [(-0.02, -0.1), (0.09, -0.02), (-0.03, 0.09)])
+    m.tube("HeadBone", red, [cap @ Vector((0, 0.5, 0)), cap @ Vector((0, 0.86, 0))], [0.06, 0.05], segments=5, cap_rings=1)
+    for s in (-1, 1):  # as pás, tortas uma para cada lado
+        m.add("HeadBoneB", gold, lp.shape_sphere, cap @ lp.place((s * 0.44, 0.86, 0), (s * 24, 18, 0), (0.46, 0.05, 0.18)), radius=1.0, segments=6, rings=3)
+    m.sphere("HeadBone", red, 0.11, tuple(cap @ Vector((0, 0.9, 0))), segments=6, rings=3)
+    # a cara: o narigão comprido, que o fantoche vai morder
+    on = eyes(m, 0.25, 0.13, 0.205, 0.265, 0.2, (0.03, 0.0, 0.1, 0.135))
+    shut(m, skin, on, 0.25, 0.13, 0.205, 0.265, ((-0.82, 0.1), (-0.4, -0.2), (0.0, -0.3), (0.4, -0.2), (0.82, 0.1)), 0.036)
+    nose = face(0, -0.12)
+    m.tube("HeadNariz", rosy, [nose + Vector(p) for p in ((0, 0.02, 0.1), (0, 0.0, -0.18), (0, -0.05, -0.42))], [0.15, 0.17, 0.225], segments=8, cap_rings=2)
+    for s in (-1, 1):
+        patch(m, "HeadNariz", rosy, oval(s * 0.49, -0.2, 0.14, 0.1, 7), 0.035, rings=1, edge=-0.005)
+    patch(m, "HeadBoca", MOUTH, smile(0, -0.47, 0.2, 0.05, 0.12, 6), 0.045, rings=1, edge=0.01)
+    patch(m, "HeadFala", near(MOUTH), oval(0, -0.52, 0.2, 0.17, 9), 0.075, rings=1, edge=0.03)
+    # a gravata-borboleta enorme, de bolinhas, e o suspensório
+    body = who.loft(TORSO)
+    bow = lp.place((0, 3.2 * who.tall, body.face(0, 3.2 * who.tall).z - 0.3), (-8, 0, -4))
+
+    def size(x):
+        return 0.13 + (0.46 - 0.13) * min(1.0, (abs(x) - 0.06) / 0.9)
+    for s in (-1, 1):
+        m.add("TorsoGravata", red, lp.shape_tube, bow @ lp.place((0, 0, 0), (0, 0, 0), (1, 1, 0.5)), points=[(s * x, 0, 0) for x in (0.06, 0.42, 0.9)], radius=[size(x) for x in (0.06, 0.42, 0.9)], segments=8, cap_rings=1)
+
+        def wing(x, y, g=0.0):
+            return bow @ Vector((x, y, -0.5 * math.sqrt(max(0.0, size(x) ** 2 - y * y)) - g))
+        for x, y, r in ((0.42, 0.06, 0.085), (0.74, 0.17, 0.1), (0.72, -0.17, 0.1)):
+            patch(m, "TorsoBolinha", white, oval(s * x, y, r, r, 6), 0.035, where=wing, rings=1, edge=0.012, middle=tuple(bow @ Vector((s * x, 0, 0.3))))
+        for turn in (24, 156):
+            band(m, "TorsoGravata", red, body, [y * who.tall for y in (2.24, 2.6, 2.98, 3.22, 3.42)], 0.045, cols=1, sides=(s * turn - 7, s * turn + 7), middle=(0, 2.9 * who.tall, 0))
+    m.sphere("TorsoGravata", red, 0.17, tuple(bow @ Vector((0, 0, -0.04))), scale=(0.9, 1.1, 0.8), segments=6, rings=4)
+    # o dedo de dar bronca
+    tip = who.at(0.99, 1.5, 0)
+    m.tube("HandRDedo", near(skin, 2), [tip + Vector(p) for p in ((0, 0.1, -0.12), (-0.02, -0.2, -0.17), (-0.03, -0.5, -0.13))], [0.12, 0.12, 0.1], segments=6, cap_rings=1)
+    # o fantoche de meia, que é a cara dele: a cabeça vai na mão e o cano no antebraço. A boca aberta (o céu dela e o queixo caído) só aparece quando ele fala
+    doll = sock(who)
+    down = doll @ lp.place((0, 0.1, 0.3), (-40, 0, 0)) @ lp.place((0, -0.1, -0.3))  # o queixo caído: gira na dobradiça, atrás
+    m.dome("HandLFantoche", lp.rgb(*lime), 0.5, 0.78, tuple(doll @ Vector((0, 0.1, -0.2))), (180, 0, 0), (0.98, 1, 1.42), segments=10, rings=3)
+    m.add("HandLFantoche", lp.rgb(*lime), lp.shape_dome, doll @ lp.place((0, 0.1, -0.18), (180, 0, 0), (0.98, 1, 1.42)), radius=0.46, height=0.26, segments=9, rings=2)
+    m.add("HandLPupila", INK, lp.shape_lathe, doll @ lp.place((0, 0.1, -0.2), (0, 0, 0), (0.98, 1, 1.42)), profile=[(0.44, -0.035), (0.52, 0.0), (0.44, 0.035)], segments=8)
+    m.add("HandLQueixo", near(lime, 2), lp.shape_dome, down @ lp.place((0, 0.1, -0.18), (180, 0, 0), (0.98, 1, 1.42)), radius=0.48, height=0.28, segments=9, rings=2)
+
+    def gape(bm):
+        rows = []
+        for where, y, w in ((doll, 0.12, 0.47), (down, 0.08, 0.45)):
+            rows.append([bm.verts.new(where @ Vector((w * math.sin(a), y, -0.19 - w * 1.4 * math.cos(a)))) for a in (2 * math.pi * k / 9 for k in range(9))])
+        for k in range(9):
+            i = (k + 1) % 9
+            bm.faces.new((rows[0][k], rows[0][i], rows[1][i], rows[1][k]))
+        bm.faces.new(rows[1])
+    add_open(m, "HandLFala", lp.rgb(206, 40, 70), gape, middle=tuple(doll @ Vector((0, 0.0, -0.1))))
+    m.tube("ForeLFantoche", lp.rgb(*lime), [doll @ Vector(p) for p in ((0, 0.0, 0.0), (0, -0.3, 0.0), (0, -0.66, 0.0), (0, -0.82, 0.0))], [0.36, 0.32, 0.33, 0.42], segments=8, cap_rings=1)
+    for s in (-1, 1):
+        m.sphere("HandLOlho", EYE, 0.27, tuple(doll @ Vector((s * 0.235, 0.9, -0.36))), segments=7, rings=4)
+        m.sphere("HandLPupila", INK, 0.13, tuple(doll @ Vector((s * 0.19, 0.9 + s * 0.03, -0.58))), scale=(1, 1, 0.6), segments=6, rings=3)
+        curls(m, "HandLCabelo", brown, tuple(doll @ Vector((s * 0.44, 0.7, 0.06))), 0.22, segments=5, rings=3)
+    curls(m, "HandLCabelo", brown, tuple(doll @ Vector((0, 1.04, -0.02))), 0.24, segments=5, rings=3)
+    # o bloco de madeira em que ele sobe
+    m.box("RootBloco", lp.rgb(255, 170, 70), (2.5, STEP, 2.3), (0, -STEP / 2, -0.25), bevel=0.12)
+    return who.settle(m)
+
+
+PEOPLE = {"AtdPadaria": padaria, "AtdSorveteria": sorveteria, "AtdBrinquedos": brinquedos}
 
 
 def build(only=None):

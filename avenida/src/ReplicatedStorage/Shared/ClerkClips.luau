@@ -187,10 +187,10 @@ local function scare(from: (b: Body) -> (), low: (b: Body, u: number) -> (), jum
 		planted(b, jump.X, jump.Out, 0)
 		if air > 0 then -- no ar, os pés vão com o corpo
 			for side, k in { Right = 1, Left = -1 } do
-				foot(b, side, (jump.X + 0.12 * air) * k, jump.High * air * b.tall, -b.toe, -24 * air - 26 * down, jump.Out)
+				foot(b, side, (jump.X + 0.12 * air) * k, jump.High * air * b.tall + 0.054 * down, -b.toe, -24 * air - 30 * down, jump.Out + 10 * down)
 			end
 		else
-			planted(b, jump.X, jump.Out, 26 * down)
+			planted(b, jump.X, jump.Out + 10 * down, 30 * down)
 		end
 	end
 end
@@ -453,6 +453,158 @@ do
 		end),
 		Plan = {
 			Idle = { Length = 7, Beats = { { 1.08, 9 }, { 1.8, 6 }, { 2.46, 8 }, { 2.82, 7 }, { 4.42, 32 }, { 5.2, 7 }, { 6.2, 11 }, { 7, 8 } } },
+		},
+	}
+end
+
+-- TIO PIPO (Brinquedos): conversa com o fantoche, os dois discutem, o fantoche morde o narigão, cada um vira para um lado e o fantoche faz as pazes. Quem cumprimenta
+-- e quem espia é o fantoche. Ombro a 4,2 e pescoço a 4,56; a ponta do nariz fica a 5,5 e 1,7 na frente
+do
+	local X, OUT = 0.52, 16
+	local DOLL = { 180, 0, 0 } -- como o fantoche entra na mão (o quadro `sock` do desenho)
+	local NOSE = { 0, 5.46, -1.7 }
+
+	-- o fantoche: a mão em (x para fora, y, z), para trás, para onde olha (graus: 0 = a rua, 90 = para o dono), caído para fora
+	local function doll(b: Body, x: number, y: number, z: number, tilt: number, face: number, out: number)
+		Rig.hold(b, "Left", x, y, z, { 1, -0.7, 0.45 }, Rig.mul(Rig.turn({ 0, -face, 0 }), Rig.turn({ tilt, 0, out })), DOLL)
+	end
+	local function braces(b: Body) -- o polegar no suspensório
+		touch(b, "Right", 0.5, 3.72, -0.78, { 1, -0.3, 0.3 })
+	end
+	local PET = { 1.5, 5.3, -0.85, 0, 52, 4 }
+	local function home(b: Body)
+		rest(b, 0.7, X, OUT)
+		b.pose.Neck = { 0, 10, 4 }
+		braces(b)
+		doll(b, table.unpack(PET))
+	end
+	local HIDE = {
+		X = X, Out = OUT, Low = { -20, -1.3, 1.0, -34, -14 }, High = { -14, -1.12, 0.72, -26, -26 }, Look = 0,
+		Hands = function(b: Body, _: number, shake: number)
+			head(b, "Right", 0.62, 6.75 + 0.04 * shake, -0.55, { 1, 0.1, -0.2 })
+			doll(b, 1.3 + 0.03 * shake, 2.0, -0.95, -10, 62 + 5 * shake, 0)
+		end,
+	}
+	STYLES.Brinquedos = {
+		Idle = function(b: Body, u: number)
+			local t = u * 8
+			local reply, fight = during(t, 1.08, 2.06, 0.18), during(t, 2.12, 3.62, 0.26)
+			local bite = during(t, 3.6, 5.0, 0.12)
+			local pop = track(t, { { 4.92, 0 }, { 5.06, 1 }, { 5.24, -0.4 }, { 5.42, 0 } })
+			local sulk = during(t, 5.36, 6.62, 0.24)
+			local peace = during(t, 6.56, 7.6, 0.28)
+			local tug = wave(2.1 * (t - 3.8)) * bite * (1 - 0.35 * pass(t, 4.4, 4.9))
+			-- cada fala dá um pulinho em quem fala: a do fantoche e a dele
+			local pet, own = 0, 0
+			for _, at in { 0.29, 0.56, 0.88, 2.3, 2.56, 2.82, 3.16, 6.82 } do
+				pet = math.max(pet, 1 - smooth(math.abs(t - at) / 0.13))
+			end
+			for _, at in { 1.27, 1.54, 1.86, 2.43, 2.69, 2.96, 3.34 } do
+				own = math.max(own, 1 - smooth(math.abs(t - at) / 0.13))
+			end
+			local s = track(t, { { 0, 0.7 }, { 1.1, 0.4 }, { 1.6, -0.8 }, { 2.2, -1 }, { 3.6, -1 }, { 5, -0.6 }, { 5.3, 1 }, { 6.5, 1 }, { 7, -0.7 }, { 7.5, -0.3 }, { 8, 0.7 } })
+			b.pose.Root = { 0, 0, 2.6 * s + 1.4 * tug, 0.06 * s, -0.053 - 0.03 * own - 0.04 * bite + 0.03 * math.max(0, pop), 0 }
+			b.pose.Waist = {
+				-2 - 7 * fight - 4 * own * fight - 9 * bite + 11 * pop + 5 * sulk,
+				7 * fight + 10 * bite - 10 * sulk + 4 * reply, -3.2 * s - 2.4 * tug,
+			}
+			b.pose.Neck = {
+				-3 * own + 3 * during(t, 0.1, 1.1, 0.2) - 3 * fight - 1 * bite + 10 * pop + 9 * sulk + 2 * peace,
+				10 + 6 * reply + 12 * fight + 16 * bite + 7 * tug - 30 * math.max(0, pop) - 36 * sulk + 4 * peace,
+				4 + 3 * wave(1.1 * t) * during(t, 0.05, 1.1, 0.2) + 4 * fight - 6 * sulk + 10 * peace,
+			}
+			planted(b, X, OUT)
+			braces(b)
+			-- a mão direita: explica, dá bronca com o dedo, sacode no ar, esfrega o nariz e volta para o suspensório
+			over(b, during(t, 1.04, 2.2, 0.2), function(o: Body)
+				touch(o, "Right", 1.5, 4.1 + 0.28 * own, -1.05, { 0.8, -1, 0.3 }, { 20, 0, 0 })
+			end)
+			over(b, during(t, 2.1, 3.74, 0.22), function(o: Body)
+				touch(o, "Right", 0.16 - 0.24 * own, 4.32 + 0.12 * own, -1.5, { 1, -0.7, 0.2 })
+			end)
+			over(b, bite, function(o: Body)
+				hand(o, "Right", 1.9 + 0.12 * tug, 4.9 + 0.4 * wave(4.2 * (t - 3.8)), -0.7, { 0.6, -1, 0.3 }, { 16, 0, 0 })
+			end)
+			over(b, during(t, 4.96, 5.56, 0.16), function(o: Body)
+				head(o, "Right", 0.16, 5.38 + 0.08 * wave(5 * (t - 5)), -1.62, { 1, -0.6, 0.1 })
+			end)
+			over(b, during(t, 5.4, 6.7, 0.24), function(o: Body)
+				touch(o, "Right", -0.3, 3.62, -0.95, { 1, -0.35, 0 })
+			end)
+			-- o fantoche
+			local function value(i: number, points: { V }): number
+				local list = {}
+				for n, p in points do
+					list[n] = { p[1], p[i] }
+				end
+				return track(t, list)
+			end
+			local way = {
+				{ 0, table.unpack(PET) }, { 1.05, 1.5, 5.3, -0.85, 0, 52, 4 }, { 1.4, 1.58, 5.2, -0.8, 6, 56, 6 }, { 2.05, 1.58, 5.2, -0.8, 6, 56, 6 }, { 2.35, 1.74, 5.34, -1.1, -6, 62, -2 }, { 3.42, 1.74, 5.34, -1.1, -6, 62, -2 },
+				{ 3.58, 1.62, 5.3, -0.95, 12, 56, 4 }, { 4.98, 1.62, 5.3, -0.95, 12, 56, 4 }, { 5.12, 1.86, 5.05, -0.7, 14, 30, 16 }, { 5.45, 1.74, 5.2, -0.75, 10, -34, 12 }, { 6.2, 1.74, 5.2, -0.75, 10, -34, 12 },
+				{ 6.5, 1.62, 5.25, -0.8, 0, 50, 6 }, { 6.9, 1.42, 5.3, -0.78, -4, 44, -14 }, { 7.35, 1.42, 5.3, -0.78, -4, 30, -14 }, { 8, table.unpack(PET) },
+			}
+			local talk = pet * (1 + 0.6 * fight)
+			local x, y, z, tilt, face, out = value(2, way) - 0.05 * talk, value(3, way) + 0.09 * talk, value(4, way) - 0.05 * talk, value(5, way) + 9 * talk, value(6, way), value(7, way)
+			local at = during(t, 3.56, 4.98, 0.14)
+			if at > 0 then -- a boca dele na ponta do narigão
+				local nx, ny, nz = spot(b, "Left", NOSE, true)
+				local w = math.rad(48)
+				local reach = 0.56 + 0.34 * hill(t, 3.5, 3.76)
+				x += (nx + reach * math.sin(w) - x) * at
+				y += (ny + 0.22 - y) * at
+				z += (nz + reach * math.cos(w) - 0.14 - z) * at
+				tilt, face, out = tilt + (4 * tug - tilt) * at, face + (48 - face) * at, out * (1 - at) + 5 * tug * at
+			end
+			doll(b, x, y, z, tilt, face, out)
+		end,
+		-- o fantoche vai na frente e fala; ele levanta o boné
+		Greet = function(b: Body, u: number)
+			local t = u * 1.5
+			local k, talk = during(t, 0.02, 1.46, 0.26), 0
+			for _, at in { 0.37, 0.64, 0.93 } do
+				talk = math.max(talk, 1 - smooth(math.abs(t - at) / 0.13))
+			end
+			rest(b, 0.7 - 1.5 * k, X, OUT)
+			b.pose.Waist = { -2 - 5 * k, 5 * k, -3.2 * (0.7 - 1.5 * k) }
+			b.pose.Neck = { 3 * k, 10 - 4 * k, 4 + 6 * k }
+			planted(b, X, OUT)
+			braces(b)
+			over(b, during(t, 0.16, 1.3, 0.24), function(o: Body)
+				head(o, "Right", 0.86, 6.42 + 0.1 * hill(t, 0.4, 0.9), -0.62, { 1, 0, -0.1 })
+			end)
+			local function to(i: number, v: number): number
+				return PET[i] + (v - PET[i]) * k
+			end
+			doll(b, to(1, 1.3), to(2, 5.3) + 0.12 * talk, to(3, -1.25), to(4, -4) + 10 * talk, to(5, 8), to(6, -4) + 6 * wave(1.8 * (t - 0.2)) * k)
+		end,
+		Scare = scare(home, hidden(HIDE), {
+			High = 0.44, X = X, Out = OUT,
+			Pose = function(b: Body, u: number)
+				hand(b, "Right", 1.62, 6.0, -0.5 + 0.1 * wave(3 * u), { 1, 0, 0.3 }, { 14, 0, 0 })
+				doll(b, 1.7, 5.5, -0.6, 12, 20, 10 * wave(3 * u))
+			end,
+		}),
+		Hide = hidden(HIDE),
+		-- só o fantoche espia: sobe, olha para um lado, para o outro, e some
+		Peek = function(b: Body, u: number)
+			local t = u * 2.2
+			local up = track(t, { { 0.04, 0 }, { 0.46, 1 }, { 1.7, 1 }, { 1.94, 0 } })
+			local look = track(t, { { 0.1, 1.2 }, { 0.44, 0 }, { 0.62, 0 }, { 0.8, -1 }, { 1.06, -1 }, { 1.3, 1 }, { 1.52, 1 }, { 1.66, 0.1 }, { 1.9, 1.2 } })
+			crouch(b, HIDE, up, 0, 0, 0)
+			-- o corpo se deita para o lado da caixa registradora e o braço do fantoche vem para o meio
+			b.pose.Root[2], b.pose.Root[3], b.pose.Root[4] = -26 * up, -6 * up, 0.42 * up
+			b.pose.Waist[2], b.pose.Waist[3] = -20 * up, -20 * up
+			planted(b, X, OUT + 10, 30 - 6 * up)
+			HIDE.Hands(b, up, 0)
+			doll(b, 1.3 - 1.36 * up, 2.0 + 2.05 * up, -0.95 - 0.25 * up, -10 + 10 * up, 62 * (1 - up) + 46 * look * up, 7 * look * up)
+		end,
+		Rise = rise(HIDE, home, function(b: Body) -- o boné no lugar
+			head(b, "Right", 0.62, 6.95, -0.5, { 1, 0.1, 0 })
+		end),
+		Plan = {
+			Idle = { Length = 8, Beats = { { 1.05, 11 }, { 2.05, 9 }, { 3.5, 19 }, { 3.76, 4 }, { 4.96, 16 }, { 5.45, 7 }, { 6.6, 9 }, { 8, 13 } } },
+			Greet = { Length = 1.5 },
 		},
 	}
 end

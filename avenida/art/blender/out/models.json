@@ -96264,6 +96264,190 @@
   "script": "SegurancasLoja.py"
  },
  {
+  "name": "AtdBrinquedos",
+  "triangles": 1486,
+  "limit": 1500,
+  "parts": [
+   "ForeLFantoche_8CD43E",
+   "HandLCabelo_7A4A30",
+   "HandLFala_CE2846",
+   "HandLFantoche_8CD43E",
+   "HandLOlho_FCFAF4",
+   "HandLPupila_2C2430",
+   "HandLQueixo_8ED640",
+   "HandRDedo_FACEAC",
+   "HeadBoca_681C2C",
+   "HeadBoneB_FFCA38",
+   "HeadBoneC_2C76E2",
+   "HeadBone_E03234",
+   "HeadCabelo_7A4A30",
+   "HeadFala_6A1E2E",
+   "HeadNariz_F8A88A",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_FACEAC",
+   "HeadPupila_16121A",
+   "Pivot",
+   "RootBloco_FFAA46",
+   "TorsoBolinha_FFFAF0",
+   "TorsoGravata_E03234"
+  ],
+  "part_centers": {
+   "ForeLFantoche_8CD43E": [
+    -0.97,
+    2.248,
+    0.0
+   ],
+   "HandLCabelo_7A4A30": [
+    -0.97,
+    1.263,
+    0.004
+   ],
+   "HandLFala_CE2846": [
+    -0.97,
+    2.101,
+    0.175
+   ],
+   "HandLFantoche_8CD43E": [
+    -0.97,
+    1.651,
+    0.167
+   ],
+   "HandLOlho_FCFAF4": [
+    -0.97,
+    1.248,
+    0.311
+   ],
+   "HandLPupila_2C2430": [
+    -0.97,
+    1.5,
+    0.167
+   ],
+   "HandLQueixo_8ED640": [
+    -0.958,
+    2.085,
+    0.056
+   ],
+   "HandRDedo_FACEAC": [
+    0.982,
+    1.358,
+    -0.121
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.695,
+    -0.55
+   ],
+   "HeadBoneB_FFCA38": [
+    -0.043,
+    5.145,
+    0.06
+   ],
+   "HeadBoneC_2C76E2": [
+    0.0,
+    4.963,
+    0.06
+   ],
+   "HeadBone_E03234": [
+    0.0,
+    5.102,
+    0.06
+   ],
+   "HeadCabelo_7A4A30": [
+    0.0,
+    4.37,
+    -0.006
+   ],
+   "HeadFala_6A1E2E": [
+    0.006,
+    3.68,
+    -0.533
+   ],
+   "HeadNariz_F8A88A": [
+    0.007,
+    4.03,
+    -0.817
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.33,
+    -0.742
+   ],
+   "HeadPiscaRisco_221C26": [
+    -0.006,
+    4.301,
+    -0.876
+   ],
+   "HeadPisca_FACEAC": [
+    0.007,
+    4.33,
+    -0.753
+   ],
+   "HeadPupila_16121A": [
+    0.0,
+    4.33,
+    -0.862
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RootBloco_FFAA46": [
+    0.0,
+    -0.336,
+    -0.208
+   ],
+   "TorsoBolinha_FFFAF0": [
+    0.007,
+    3.184,
+    -0.808
+   ],
+   "TorsoGravata_E03234": [
+    0.0,
+    2.905,
+    -0.187
+   ]
+  },
+  "min": [
+   -1.503,
+   -0.672,
+   -1.308
+  ],
+  "max": [
+   1.146,
+   5.717,
+   0.92
+  ],
+  "center": [
+   -0.178,
+   2.523,
+   -0.194
+  ],
+  "size": [
+   2.649,
+   6.388,
+   2.228
+  ],
+  "longest": 6.388,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1486,
+  "script": "AtendentesBalcao.py"
+ },
+ {
   "name": "AtdPadaria",
   "triangles": 1495,
   "limit": 1500,
