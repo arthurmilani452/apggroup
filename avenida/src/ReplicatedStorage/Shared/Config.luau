@@ -928,7 +928,7 @@ Config.Escape = {
 	EscapedAfter = 15,
 	UseRate = 4, -- pedidos ao remoto Escape por segundo por jogador
 	Keys = { Smoke = "F", Banana = "G", Skate = "B" },
-	Pad = { Smoke = "DPadRight", Banana = "DPadLeft", Skate = "ButtonL3" }, -- no controle (baixo é o celular; cima, os gestos do Roblox)
+	Pad = { Smoke = "DPadRight", Banana = "DPadLeft", Skate = "ButtonL3" }, -- no controle (baixo é o celular; cima, os gestos do Roblox; o MENU é o UI.Menu.Keys)
 	Order = { "Smoke", "Banana", "Skate" }, -- a ordem na barrinha e na aba do ferro-velho
 }
 
@@ -1572,6 +1572,7 @@ Config.UI = {
 		-- embaixo: a mochila (Deep = o fundo dos bolsos; Zip = o zíper; Big = o bolso de um decodificador, perto dos outros; Count = o número) e o bilhete do próximo prêmio
 		BagH = 138, Deep = "#4A2614", Zip = 16, Big = 1.3, Count = 31, TicketW = 392, TicketH = 130,
 		Look = 0.25, Fight = 3, -- (s) de quanto em quanto tempo ela confere se ainda pode ficar aberta; e por quanto tempo uma pancada levada vale como briga
+		Keys = { "M", "ButtonL2" }, -- abre e fecha: a tecla e, no controle, o gatilho da esquerda (as setas dele já são da fuga e dos golpes)
 		-- a cara de cada ladrilho: o tom do kit (ou a cor) e o desenho (o primeiro que tiver ID)
 		Looks = {
 			Base = { Tone = "Raro", Icons = { "mi_base", "casa" } }, Heists = { Color = "#FF9B1F", Icons = { "mi_golpes", "celular" } }, Dispute = { Tone = "Dinheiro", Icons = { "mi_disputa", "DonoDaRua" } },

@@ -2,7 +2,8 @@
 	MenuPanel (ModuleScript em StarterPlayer > StarterPlayerScripts): a janela do MENU, a porta para as outras telas (menos a LOJA). Doze ladrilhos (as contas no
 	Shared/MenuRules; o que cada um abre está no Hud.On), a primeira fila colorida e a segunda da cor da noite; embaixo, a MOCHILA de couro com o que a
 	pessoa guarda (os decodificadores na frente, com o número mesmo quando é zero) e o bilhete do PRÓXIMO PRÊMIO (NextPrize).
-	  • abre e fecha no mesmo botão (Hud.OnMenu), na tecla M e na seta para a esquerda do controle; fecha também no X, no Esc e tocando fora
+	  • abre e fecha no mesmo botão (Hud.OnMenu), na tecla M e no gatilho da esquerda do controle (UI.Menu.Keys); fecha também no X, no Esc, no B do
+	    controle e tocando fora
 	  • não abre em cena, na fuga, na briga, escondido, na corrida nem com as mãos ocupadas: um aviso curto diz por quê. Se uma dessas começa com ela
 	    aberta, ela fecha sozinha
 	  • as bolinhas são as do Hud.Waiting: a do ladrilho e a soma no botão contam a mesma coisa

@@ -1085,13 +1085,13 @@ for tile, name in { Dispute = "DisputePanel", Garage = "RidePanel" } do
 		end
 	end)
 end
--- o MENU também abre na tecla M e, no controle, na seta para a esquerda; os golpes, na tecla P e na seta para baixo (não enquanto se escreve nem
--- quando a seta anda pelos botões; a seta para cima é dos gestos do Roblox)
+-- o MENU também abre na tecla M e, no controle, no gatilho da esquerda; os golpes, na tecla P e na seta para baixo (não enquanto se escreve nem
+-- quando a seta anda pelos botões; a seta para cima é dos gestos do Roblox, e as dos lados são da fuga)
 UserInputService.InputBegan:Connect(function(input, taken)
 	local key, free = input.KeyCode, GuiService.SelectedObject == nil
 	if taken then
 		return
-	elseif key == Enum.KeyCode.M or (key == Enum.KeyCode.DPadLeft and free) then
+	elseif table.find(Config.UI.Menu.Keys, key.Name) then
 		if Hud.OnMenu then
 			Hud.OnMenu()
 		end

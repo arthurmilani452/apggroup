@@ -4,6 +4,7 @@
 	botão que sai de baixo de um cartãozinho. O desenho em si é conferido por foto.
 ]]
 return function(t)
+	local fs = require("@lune/fs")
 	local luau = require("@lune/luau")
 	local roblox = require("@lune/roblox")
 	local V2 = roblox.Vector2
@@ -315,6 +316,18 @@ return function(t)
 	w.run(1)
 	t.eq(w.services.GuiService.SelectedObject, nil, "fechou: solta")
 	clean(w, "no controle")
+	-- a tecla e o botão do controle são só dele: nem outra tela os lê, nem outra coisa do Config os usa
+	local SCREENS = "avenida/src/StarterPlayer/StarterPlayerScripts"
+	for _, key in M.Keys do
+		local dot, quoted = "KeyCode." .. key, '"' .. key .. '"'
+		for _, file in fs.readDir(SCREENS) do
+			local text = if string.match(file, "%.luau$") then t.readFile(SCREENS .. "/" .. file) else ""
+			t.check(string.find(text, dot .. "%f[%W]") == nil and string.find(text, "[^%w]K%." .. key .. "%f[%W]") == nil, file .. " usa " .. key)
+		end
+		local _, uses = string.gsub(t.readFile("avenida/src/ReplicatedStorage/Shared/Config.luau"), quoted, "")
+		t.eq(uses, 1, key .. " no Config")
+	end
+	t.check(string.find(t.readFile(SCREENS .. "/ClientMain.client.luau"), "Config.UI.Menu.Keys", 1, true) ~= nil, "quem ouve as duas é o ClientMain")
 
 	---------------------------------------------------------------- a bolsinha do cinto: sempre à vista, com o que ela tem; sem nenhum, some
 	w = new()

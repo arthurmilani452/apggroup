@@ -466,7 +466,7 @@ function buildDoors(side: number, word: number, step: number)
 	end)
 	menuButton = menu
 	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
-		UI.label({ Name = "Key", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(22, 19), Font = UI.TitleFont, StrokeThickness = 3, Text = "M", ZIndex = 5, Parent = menu })
+		UI.label({ Name = "Key", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(22, 19), Font = UI.TitleFont, StrokeThickness = 3, Text = Config.UI.Menu.Keys[1], ZIndex = 5, Parent = menu })
 	end
 	if StoreRules.Open(Config.Store) then
 		door("Store", step, B.StoreTone, MenuRules.Picture({ "mi_loja", "loja" }), Locale.T("HUD_STORE"), function()
