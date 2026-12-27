@@ -3663,6 +3663,16 @@ Config.Models = {
 	AquarioBravo = 0,
 	OssoOuro = 0,
 	AtdPetShop = 0,
+	TelhadoSurf = 0,
+	FachadaSurf = 0,
+	SalaSurf = 0,
+	MesaoSurf = 0,
+	VivoSurf = 0,
+	RackPranchas = 0,
+	AraraBoias = 0,
+	PeDePato = 0,
+	PranchaTubarao = 0,
+	ConchaPerola = 0,
 	AtdSurf = 0,
 	-- fim de PetShop e Surf
 }
