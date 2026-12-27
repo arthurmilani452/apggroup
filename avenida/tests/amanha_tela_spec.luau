@@ -117,14 +117,15 @@ return function(t)
 		end
 	end
 
-	-- a faixa pendurada no quadro de missões cabe entre a moldura e o fim da tela ------------------------------------------------------
-	for _, q in { { 812, 375 }, { 667, 375 }, { 1280, 720 }, { 1920, 1080 }, { 375, 812 }, { 390, 844 } } do
+	-- a faixa pendurada no quadro de missões: só onde ela cabe entre a moldura e o fim da tela (tablet, monitor grande e celular em pé). A janela cresceu
+	-- para mostrar a fila dos dias, e no celular deitado e na tela baixa quem conta o amanhã é a folhinha dele, dentro da página ------------------------------------
+	for _, q in { { 812, 375, false }, { 667, 375, false }, { 1280, 720, false }, { 1920, 1080, true }, { 1024, 768, true }, { 375, 812, true }, { 390, 844, true }, { 768, 1024, true } } do
 		local w, h = q[1], q[2]
 		local k = math.clamp(math.min(w / 1280, h / 720), Config.UI.Scale.Min, Config.UI.Scale.Max)
 		local tall = h > w
 		local panel = math.min(if tall then Config.UI.Phone.TallH else Config.UI.Phone.H, Config.UI.Panel.MaxHeightFrac * h / k)
 		local under = (h / k - panel) / 2
-		t.check((if tall then U.Strip.HTall else U.Strip.H) - U.Strip.Over <= under, string.format("a faixa cabe em %d x %d: sobram %d", w, h, under))
+		t.eq((if tall then U.Strip.HTall else U.Strip.H) - U.Strip.Over <= under, q[3], string.format("a faixa cabe em %d x %d? sobram %d", w, h, under))
 	end
 
 	-- os textos curtos --------------------------------------------------------------------------------------------------------------
@@ -154,9 +155,9 @@ return function(t)
 		["StarterPlayer/StarterPlayerScripts/Missions.luau"] = { "gate.May()", "gate.Calm()", "gate.Open(board.Panel)" },
 		["StarterPlayer/StarterPlayerScripts/Natal.luau"] = { "Natal.Gate.May()", "Natal.Gate.Open(nil)" },
 		["StarterPlayer/StarterPlayerScripts/Malas.luau"] = { "Malas.Gate.May()", "Malas.Gate.Open(nil)" },
-		["StarterPlayer/StarterPlayerScripts/MissionBoard.luau"] = { "MissionBoard.Foot" },
+		["StarterPlayer/StarterPlayerScripts/MissionBoard.luau"] = { "MissionBoard.Foot", "T.Over > under then", "day.Tomorrow then Locale.T(\"TOMORROW_TITLE\")", "pcall(hang, open.Panel, not flat)" },
 		["StarterPlayer/StarterPlayerScripts/TomorrowCard.luau"] = { '"AvenidaAmanha"', "ScreenTurn.Left(TomorrowCard.Name)" },
-		["StarterPlayer/StarterPlayerScripts/Tomorrow.luau"] = { "ScreenTurn.Rested()", "Rules.Idle(queue, order()", "not gui:FindFirstChild(TomorrowCard.Name)", "given ~= before" },
+		["StarterPlayer/StarterPlayerScripts/Tomorrow.luau"] = { "ScreenTurn.Rested()", "Rules.Idle(queue, order()", "not gui:FindFirstChild(TomorrowCard.Name)", "given ~= before", "parts.Board.Noel = function()" },
 		["StarterPlayer/StarterPlayerScripts/StoreOffer.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" },
 		["StarterPlayer/StarterPlayerScripts/RateCard.luau"] = { "AvenidaAmanha", "ScreenTurn.Left(NAME)", "not ScreenTurn.Rested(NAME)" },
 		["StarterPlayer/StarterPlayerScripts/NextSources.luau"] = { "tomorrow.Prizes" },

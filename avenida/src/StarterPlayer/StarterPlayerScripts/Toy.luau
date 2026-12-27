@@ -5,6 +5,7 @@
 	a tela fica pronta também sem as imagens.
 	  Toy.Build(painel, tema, título, cor?, desenho?)   o corpo da janela; devolve fit(w, h) -> { X, Y, W, H } do miolo, a placa do título, a faixa e o desenho
 	  Toy.Card(pai, props, tom, ao tocar?)              o cartão; tom = nome do Kit.Tones ("Raro"...) ou uma cor. Com função, é um botão que afunda
+	  Toy.Rays(cartão, força?), Toy.Dots(cartão, altura, força?)   os raios atrás da figura e a retícula de bolinhas do pé
 	  Toy.Title(pai, texto, props)                      letra de título: creme em cima, dourada embaixo
 	  Toy.Sign(pai, texto, cor, centro, altura)         a plaquinha da cor pedida com letra creme; devolve a placa e o rótulo
 	  Toy.Tube(pai, props, cor, texto?)                 a barra que enche; devolve o quadro, fill(0..1, cor?, segundos?) e o rótulo do meio
@@ -128,6 +129,22 @@ function Toy.Card(parent: Instance, props: { [string]: any }, tone: string | Col
 	return card
 end
 
+-- o fundo vivo de um cartão: os raios atrás da figura (somem para baixo, onde fica o texto) e a retícula de bolinhas no pé
+function Toy.Rays(card: GuiObject, strength: number?): ImageLabel
+	local rays = Toy.Image(card, "Rays", "kit_raios", { Size = UDim2.new(1, 0, 1, -K.Card.LipMax), ImageTransparency = 1 - (strength or 0.2), ScaleType = Enum.ScaleType.Crop, ZIndex = 1 })
+	UI.corner(K.Card.Radius).Parent = rays
+	UI.create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0), NumberSequenceKeypoint.new(0.85, 1), NumberSequenceKeypoint.new(1, 1) }), Parent = rays })
+	return rays
+end
+
+function Toy.Dots(card: GuiObject, height: number, strength: number?): ImageLabel
+	local dots = Toy.Image(card, "Dots", "kit_pontos", {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -K.Card.LipMax), Size = UDim2.new(1, 0, 0, height), ImageTransparency = 1 - (strength or 0.14), ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(height * 80 / 312, height), ZIndex = 1,
+	})
+	UI.corner(K.Card.Radius).Parent = dots
+	return dots
+end
+
 -- a letra dos títulos: creme em cima e dourada embaixo, com o contorno grosso
 function Toy.Title(parent: Instance, text: string, props: { [string]: any }): TextLabel
 	props.Text, props.Font, props.TextColor3, props.StrokeThickness, props.Parent = text, UI.TitleFont, WHITE, props.StrokeThickness or K.Title.Stroke, parent
@@ -243,7 +260,7 @@ end
 -- pegou o prêmio: as moedas saem de `from` e voam até o dinheiro da pessoa, que dá um pulinho. Só enfeite: o dinheiro de verdade é o servidor que dá
 function Toy.Coins(from: GuiObject, count: number?)
 	local player = Players.LocalPlayer
-	local gui = player and player:FindFirstChildOfClass("PlayerGui")
+	local gui = player and player:FindFirstChild("PlayerGui")
 	local hud = gui and gui:FindFirstChild("AvenidaHud")
 	local wallet = hud and hud:FindFirstChild("Wallet", true)
 	if not gui or not wallet or not wallet:IsA("GuiObject") or UI.lessMotion() then
@@ -355,19 +372,22 @@ function Toy.Build(panel: Frame, theme: string, title: string, color: Color3?, i
 	local band = Toy.Band(panel, { Name = "Band", Position = UDim2.fromOffset(-B.Over, -B.Rise), Size = UDim2.new(1, 2 * B.Over, 0, B.H), ZIndex = 5 }, tint)
 	local middle = (B.H - B.Foot) / 2 - B.Rise
 	local image = if icon then drawn({ icon }) else nil
-	local left = if image then I.Size - I.Out + 4 else 22
 	local plate = UI.create("Frame", { Name = "TitlePlate", AnchorPoint = MIDDLE, Position = UDim2.new(0.5, 0, 0, middle), Size = UDim2.new(1, 0, 0, B.H - B.Foot), BackgroundTransparency = 1, ZIndex = 7, Parent = panel })
-	Toy.Title(plate, UI.upper(title), { Name = "Title", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, left, 0.5, 0), Size = UDim2.new(1, -left - Config.UI.Panel.CloseSize - 14, 0, K.Title.Size), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7 })
+	local label = Toy.Title(plate, UI.upper(title), { Name = "Title", AnchorPoint = Vector2.new(0, 0.5), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7 })
 	local art: ImageLabel? = nil
 	if image then
 		art = Toy.Image(panel, "Icon", image, { AnchorPoint = MIDDLE, Size = UDim2.fromOffset(I.Size, I.Size), Rotation = I.Tilt, ScaleType = Enum.ScaleType.Fit, ZIndex = 8 })
 	end
 	return function(w: number, h: number): Room
+		local left = 22
 		if art then
-			-- na tela estreita o desenho entra um pouco, para não sair dela
-			local free = (UI.viewport().X / UI.currentScale() - w) / 2
-			art.Position = UDim2.fromOffset(I.Size / 2 - math.min(B.Over + I.Out, math.max(0, free - 2)), middle + 2)
+			-- o desenho sai da faixa para o lado e para cima só o que a tela deixa; o título começa depois dele
+			local view, scale = UI.viewport(), UI.currentScale()
+			local out = math.min(B.Over + I.Out, math.max(0, (view.X / scale - w) / 2 - 2))
+			art.Position = UDim2.fromOffset(I.Size / 2 - out, math.max(middle + 2, I.Size / 2 + 3 - (view.Y / scale - h) / 2))
+			left = I.Size - out + 12
 		end
+		label.Position, label.Size = UDim2.new(0, left, 0.5, 0), UDim2.new(1, -left - Config.UI.Panel.CloseSize - 14, 0, K.Title.Size)
 		return { X = K.Side, Y = K.Up, W = w - 2 * K.Side, H = h - K.Up - K.Down, K = w / Config.UI.Scale.RefW }
 	end, plate, band, art
 end
@@ -376,6 +396,12 @@ end
 function Toy.CloseAt(): UDim2
 	local B, size = K.Band, Config.UI.Panel.CloseSize
 	return UDim2.new(1, B.Over - size / 2 - 12, 0, (B.H - B.Foot) / 2 - B.Rise)
+end
+
+-- o meio da faixa, contado do alto do miolo: quem põe abas nela usa isto
+function Toy.BandY(): number
+	local B = K.Band
+	return math.floor((B.H - B.Foot) / 2 - B.Rise) - K.Up
 end
 
 return Toy

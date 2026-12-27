@@ -311,6 +311,9 @@ def prefix_rules():
         # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
         "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria", "Amanha"],
         "TOMORROW_GIFT_": ["Natal", "Carimbo"],  # o presente de amanhã (TomorrowRules.Gift)
+        # a janela dos golpes: a placa de cada quarteirão do mapa (a praça tem a PHONE_PLAZA) e o que a base e o ferro-velho fazem
+        "PHONE_ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "PHONE_ABOUT_": ["Base", "JunkShop"],
         "LOOK_": re.findall(r'Kind = "(\w+)", Cookies = ', _config_block("HomeGuards")),  # os visuais raros do cachorro (LookRules)
         "CODE_PIG_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),  # o porquinho de cada marco da senha do dia
         "CODE_PRIZE_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),

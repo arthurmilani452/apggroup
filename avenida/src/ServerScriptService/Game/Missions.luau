@@ -12,7 +12,8 @@
 	  Missions.Chased(quem)                 - "Fuga": quem a polícia persegue agora, a cada passo dela (Police). Despistou quem ficou na
 	                                          lista Escape.Chase s e continua fora dela há Escape.Clear s, de pé, com o mesmo personagem
 	  Missions.Take(player, qual)           - o pedido da tela (Remotes.Missions): 1 a 3, "Kit" ou "Card" -> (ok, { items, stamp? }?)
-	  Missions.State(player) / Card(player) - o que a tela mostra (Economy.Snapshot), ou nil: { Left, Kit, List } e { Stamp, Income }
+	  Missions.State(player) / Card(player) - o que a tela mostra (Economy.Snapshot), ou nil: { Left, Kit, List, Days } e { Stamp, Income }.
+	                                          Days = os carimbos do cartão, para a fila dos dias (nil no Natal)
 	Virou o dia (meia-noite de Brasília): o prêmio pronto que ninguém pegou entra sozinho e vêm as três novas. A pessoa fica sabendo pelo
 	Event "MissionLate" { items }; a missão que fica pronta manda o "MissionDone" { Kind, Goal, Money, Icon }.
 	O cartão só abre depois do Natal (MissionRules.CanStamp): o presente do dia do Ladrão Noel e o dele nunca saem juntos.
@@ -219,7 +220,7 @@ function Missions.Make(deps: Deps)
 		for i, m in data.Missions.List do
 			list[i] = { Kind = m.Kind, Goal = m.Goal, Have = math.floor(m.Have), Paid = m.Paid, Money = money, Icon = Rules.Icon(m.Kind, data.Weapons) }
 		end
-		return { Left = Rules.NextAt(C, now) - now, Kit = Rules.Kit(data.Missions), List = list }
+		return { Left = Rules.NextAt(C, now) - now, Kit = Rules.Kit(data.Missions), List = list, Days = Rules.Days(C, Config.Natal, data.Card, now) }
 	end
 
 	function system.Card(player: any): any

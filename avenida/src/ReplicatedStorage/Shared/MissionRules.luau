@@ -26,6 +26,10 @@
 	  MissionRules.CanStamp(cfg, natal, state, now)  -> pode carimbar o cartão? Só depois do Natal, uma vez por dia (relógio que volta não vale)
 	  MissionRules.Stamps(state)                     -> quantos carimbos o cartão tem (0 a 6): depois do 7 ele recomeça vazio
 	  MissionRules.Stamp(state, day)                 -> o cartão depois do carimbo de hoje: { Day, Stamp }. Faltar não zera; depois do 7 vem o 1
+	  MissionRules.Days(cfg, natal, state, now)      -> { Stamp = já carimbados (0 a 7), Open = dá para carimbar hoje? } para a tela, ou nil no Natal
+	  MissionRules.Week(cfg, natal, days, noel, income) -> a fila dos dias na tela das missões: { Noel, List = { { Day, State = "taken" | "today" |
+	                                                    "next", Lit = é hoje, Tomorrow, Last = o maior prêmio da roda, Gift } } }, ou nil. days = o
+	                                                    Days acima; noel = State.Natal (no evento, os presentes dele, e só os que ainda dá tempo de pegar)
 	Missão nova (de outra frente): um nome no Order e uma linha em Kinds (Config.Missions, com o desenho em Art), os textos
 	MISSION_NAME_<nome> (o apelido) e MISSION_<nome> (o que fazer) e, no servidor, um Registry.Missions.Count(player, "<nome>", quanto).
 	O resto já funciona com qualquer nome da tabela.
@@ -43,6 +47,8 @@ export type List = { Day: number, List: { Mission }, Kit: boolean }
 export type Card = { Day: number, Stamp: number }
 export type Prize = { Seconds: number?, Smoke: number?, Banana: number?, Parts: number?, Decoder: string? }
 export type Gift = { Money: number, Smoke: number, Banana: number, Parts: number, Decoder: string? }
+export type WeekDay = { Day: number, State: string, Lit: boolean, Tomorrow: boolean, Last: boolean, Gift: Gift }
+export type Week = { Noel: boolean, List: { WeekDay } }
 
 local DAY = 86400
 local RICH = { Wallet = math.huge, Parts = math.huge } -- para perguntar só o preço ao PurchaseRules
@@ -286,6 +292,43 @@ end
 
 function MissionRules.Stamp(state: any, day: number): Card
 	return { Day = day, Stamp = MissionRules.Stamps(state) + 1 }
+end
+
+function MissionRules.Days(cfg: any, natal: any, state: any, now: number): { Stamp: number, Open: boolean }?
+	if NatalRules.Active(natal, now) then
+		return nil
+	end
+	local open = MissionRules.CanStamp(cfg, natal, state, now)
+	return { Stamp = if open then MissionRules.Stamps(state) else math.clamp(math.floor(field(state, "Stamp")), 0, 7), Open = open }
+end
+
+function MissionRules.Week(cfg: any, natal: any, days: any, noel: any, income: number): Week?
+	local list: { WeekDay } = {}
+	local function fill(first: number, last: number, top: number, today: number, open: boolean, gift: (number) -> Gift)
+		for day = first, last do
+			table.insert(list, {
+				Day = day, State = if day < today or (day == today and not open) then "taken" elseif day == today then "today" else "next", Lit = day == today, Tomorrow = day == today + 1, Last = day == top, Gift = gift(day),
+			})
+		end
+	end
+	if type(noel) == "table" then
+		local wheel, open = #natal.Gifts, noel.Ready == true
+		local today = math.max(1, field(noel, "Count") + (if open then 1 else 0))
+		local left = if natal.Test then wheel elseif noel.NextAt then math.max(0, (natal.Until - noel.NextAt) // DAY) else 0
+		local first = (today - 1) // wheel * wheel
+		fill(first + 1, math.min(first + wheel, today + left), first + wheel, today, open, function(day)
+			return NatalRules.Gift(natal, day - 1, income)
+		end)
+	elseif type(days) == "table" then
+		local open = days.Open == true
+		fill(1, #cfg.Card, #cfg.Card, field(days, "Stamp") + (if open then 1 else 0), open, function(day)
+			local row = cfg.Card[day]
+			return { Money = MissionRules.Money(row.Seconds or 0, income), Smoke = row.Smoke or 0, Banana = row.Banana or 0, Parts = row.Parts or 0, Decoder = row.Decoder }
+		end)
+	else
+		return nil
+	end
+	return { Noel = type(noel) == "table", List = list }
 end
 
 return MissionRules

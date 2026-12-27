@@ -393,7 +393,8 @@ end
 
 -- o que se vê nos papéis. O State chega a toda hora (o dinheiro sobe): sem isto os botões seriam refeitos debaixo do dedo
 local function mark(state: any): string
-	local parts = { tostring(state.Kit) }
+	local days, noel = state.Days or {}, state.Natal or {}
+	local parts = { tostring(state.Kit), tostring(state.Farm), tostring(days.Stamp), tostring(days.Open), tostring(noel.Count), tostring(noel.Ready) }
 	for _, m in state.List do
 		table.insert(parts, table.concat({ m.Kind, m.Goal, m.Have, m.Money, tostring(m.Paid) }, " "))
 	end
@@ -407,6 +408,7 @@ function PhonePanel.Update(snapshot: any)
 		missions = if type(snapshot.Missions) == "table" then snapshot.Missions else nil
 		if missions then
 			missions.At = os.clock() -- o relógio das novas anda daqui
+			missions.Natal, missions.Farm = snapshot.Natal, snapshot.Farm -- a fila dos dias: o presente do Noel e quanto vale o dinheiro dela
 		end
 		if redraw and missions and (before == nil or mark(before) ~= mark(missions)) then
 			redraw()
