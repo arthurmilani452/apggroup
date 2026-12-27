@@ -3,7 +3,8 @@
 	só monta os modelos, uma vez, e põe em ReplicatedStorage.PedestrianBodies.
 	- Os ladrões rivais (Config.RivalLook, no mesmo formato) são montados do mesmo jeito, depois do povo, em ReplicatedStorage.RivalBodies (a tela é o Rivals).
 	  Quem tem Eyes na ficha traz os olhos no modelo dele: os do corpo de todo mundo nem são montados.
-	- Os atendentes dos balcões (Config.ClerkLook e VendorLook; e o pedreiro, WorksLook) também, em ReplicatedStorage.ClerkBodies, VendorBodies e WorksBodies (a tela é o Clerks), com o estrado deles (Stand)
+	- Os atendentes dos balcões (Config.ClerkLook e VendorLook; o pedreiro, WorksLook; e o Ladrão Noel, NoelLook, só enquanto o Natal está no ar) também, em
+	  ReplicatedStorage.ClerkBodies, VendorBodies, WorksBodies e NoelBodies (a tela é o Clerks), com o estrado deles (Stand)
 	  dentro do modelo. Eles não têm reserva: sem o modelo do Blender, o balcão fica como era.
 	- Um corpo por pessoa de Config.PedestrianLook.People (Config.Pedestrians.Outfits corpos). Com os modelos do Blender em ServerStorage.Models3D (as peças do Body, que
 	  todos dividem, e o Model da pessoa), quem veste e pinta o boneco é o CraftedBody: um R15 de 15 peças com a cara (Olho, Pupila, BocaRiso, Susto...) e, na pasta
@@ -26,6 +27,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local NatalRules = require(ReplicatedStorage.Shared.NatalRules)
 local PedRig = require(ReplicatedStorage.Shared.PedRig)
 local CraftedBody = require(script.Parent.CraftedBody)
 
@@ -240,7 +242,11 @@ function PedestrianBodies.Init()
 		if Config.Rivals.On then
 			publish("RivalBodies", Config.RivalLook, #Config.RivalLook.People, deadline)
 		end
-		for name, look in { ClerkBodies = (Config :: any).ClerkLook, VendorBodies = (Config :: any).VendorLook, WorksBodies = (Config :: any).WorksLook } do
+		local crews: { [string]: any } = { ClerkBodies = (Config :: any).ClerkLook, VendorBodies = (Config :: any).VendorLook, WorksBodies = (Config :: any).WorksLook }
+		if NatalRules.Active(Config.Natal, os.time()) then
+			crews.NoelBodies = (Config :: any).NoelLook
+		end
+		for name, look in crews do
 			if Config.Counter.On and look and #look.People > 0 then
 				publish(name, look, #look.People, deadline)
 			end

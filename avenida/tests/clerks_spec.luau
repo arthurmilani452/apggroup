@@ -4,15 +4,16 @@
 	- cada um no balcão da loja dele, no chão, virado para a rua, com o estrado parado embaixo;
 	- só existe perto da câmera, nunca nos gráficos leves, e longe não custa nada;
 	- a mania, o cumprimento, o susto, o esconderijo, a espiada e a volta, pelo que o servidor diz do caixa, dos itens e do alarme;
-	- a peça que só aparece num trecho, o som e a poeirinha na hora certa; a boca aberta no susto; a cabeça acompanha quem está perto.
+	- a peça que só aparece num trecho, o som e a poeirinha na hora certa; a boca aberta no susto; a cabeça acompanha quem está perto;
+	- o Ladrão Noel fica no lugar da estátua dele, que some só desta tela, e entrega o presente quando pedem (Act).
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local SHARED, SCREEN = "ReplicatedStorage/Shared/", "avenida/src/StarterPlayer/StarterPlayerScripts/"
-local KINDS = { "Idle", "Greet", "Scare", "Hide", "Peek", "Rise" }
-local TIME = { Idle = 6, Greet = 1.4, Scare = 0.5, Hide = 1, Peek = 2.2, Rise = 0.9 }
+local KINDS = { "Idle", "Greet", "Scare", "Hide", "Peek", "Rise", "Give" }
+local TIME = { Idle = 6, Greet = 1.4, Scare = 0.5, Hide = 1, Peek = 2.2, Rise = 0.9, Give = 1.5 }
 
 return function(t)
 	local kit = luau.load(t.readFile("avenida/tools/preview/telacao.luau"), { debugName = "telacao" })()
@@ -20,7 +21,7 @@ return function(t)
 	local Config, BodyClips = t.require(SHARED .. "Config"), t.require(SHARED .. "BodyClips")
 	local C = Config.Counter
 
-	local function World(): any
+	local function World(party: boolean?): any
 		local w: any = { now = 500, later = {}, warns = {}, faces = {}, sounds = {}, puffs = {}, eye = Vector3.new(715, 9, 50), low = false, still = false, film = false }
 		w.space, w.store = Instance.new("Folder"), Instance.new("Folder")
 		function Node:IsDescendantOf(other: any): boolean
@@ -74,8 +75,10 @@ return function(t)
 				{ Id = "SemLoja", Kind = "Nada", Spot = { U = 0, Back = 0, Up = 0 } },
 			} },
 			WorksLook = { People = { { Id = "Pedreiro", Kind = "Obra", Place = { 1477.3, 0.3, 26.6, 90 } } } },
+			NoelLook = { People = { { Id = "Noel", Kind = "Noel", Twin = { "Natal", "LadraoNoel" }, Hand = 0.9 } } },
 		}, { __index = Config })
 		local clips = table.clone(BodyClips.Clips)
+		w.clips = clips
 		local mine: any = setmetatable({ Clips = clips, Get = function(name) return clips[name] end, Add = function(more) for k, v in more do clips[k] = v end end }, { __index = BodyClips })
 		local function crew(prefix: string): any
 			local m: any = { Kinds = {} }
@@ -158,9 +161,24 @@ return function(t)
 		body("VendorBodies", 1, "Posto", true)
 		body("VendorBodies", 2, "SemLoja")
 		body("WorksBodies", 1, "Pedreiro", true)
+		if party then -- a praça no Natal: o Ladrão Noel do mapa, com a colisão dele, e outro enfeite
+			body("NoelBodies", 1, "Noel")
+			local map, natal = Instance.new("Folder"), Instance.new("Folder")
+			map.Name, map.Parent, natal.Name, natal.Parent = "Map", w.space, "Natal", map
+			for _, name in { "BonecoNeve", "LadraoNoel" } do
+				local m = Instance.new("Model")
+				m.Name, m.DescendantAdded, m.Parent = "Enfeite", signal(), natal
+				m:SetAttribute("Model3D", name)
+				for _, piece in { "Anchor", "Casaco", "Pele" } do
+					local q = Instance.new("Part")
+					q.Name, q.CFrame, q.CastShadow, q.LocalTransparencyModifier, q.Parent = piece, CFrame.new(0, 1.3, 8.2) * CFrame.Angles(0, math.pi, 0), piece ~= "Anchor", 0, m
+				end
+				w[name] = m
+			end
+		end
 
 		local made: { [string]: any } = {
-			Config = config, BodyClips = mine, ClerkClips = crew("Atd"), VendorClips = crew("Ven"), WorksClips = crew("Obr"),
+			Config = config, BodyClips = mine, ClerkClips = crew("Atd"), VendorClips = crew("Ven"), WorksClips = crew("Obr"), NoelClips = crew("Noe"),
 			FX = { Sound = function(name, _, volume, speed) table.insert(w.sounds, { name, volume, speed, w.now }) end, Puff = function(_, kind) table.insert(w.puffs, { kind.Color[1], w.now }) end },
 			Pedestrians = { Face = function(_, on) table.insert(w.faces, on) end, Eyes = function() end },
 			Cutscenes = { Busy = function() return w.film end },
@@ -179,7 +197,7 @@ return function(t)
 			workspace = w.space, Instance = Instance, CFrame = CFrame, Vector3 = Vector3, Enum = roblox.Enum,
 			os = { clock = function() return w.now end },
 			math = setmetatable({ random = function() return 0 end }, { __index = math }),
-			task = { spawn = function(f) f() end, wait = function() end, delay = function(s, fn) table.insert(w.later, { w.now + s, fn }) end },
+			task = { spawn = function(f) f() end, wait = function() end, defer = function(f, ...) f(...) end, delay = function(s, fn) table.insert(w.later, { w.now + s, fn }) end },
 			typeof = function(v) return if type(v) == "table" and rawget(v, "kids") then "Instance" else type(v) end,
 			warn = function(...) table.insert(w.warns, table.concat({ ... } :: any, " ")) end,
 		}, { __index = getfenv() })
@@ -330,6 +348,44 @@ return function(t)
 	w.run(1)
 	t.eq(w.says("Obra"), "Idle", "assalto nenhum é com ele")
 	visitor.root.CFrame = CFrame.new(0, 3, 0)
+	t.eq(#w.warns, 0, w.warns[1])
+	w = World()
+
+	-- o Ladrão Noel da praça: vivo no lugar da estátua dele
+	t.eq(w.Clerks.Lives.Noel, nil, "fora do Natal, ninguém")
+	w = World(true)
+	local noel, statue = w.Clerks.Lives.Noel, w.LadraoNoel
+	t.check((noel.Root.CFrame.Position - Vector3.new(0, 1.3 + 3.4, 8.2)).Magnitude < 0.01 and noel.Root.CFrame.LookVector.Z > 0.99, "no pé da estátua, olhando para onde ela olha")
+	w.eye = Vector3.new(0, 9, 40)
+	local made = w.clips.NoeNoelIdle
+	w.clips.NoeNoelIdle = { Cook = true, Make = function() end, Length = 6, Looped = true, Priority = 0.5 }
+	w.run(0.3)
+	t.check(not noel.Shown and statue.Casaco.LocalTransparencyModifier == 0, "sem as contas da mania prontas, fica a estátua: ninguém aparece de braço duro")
+	w.clips.NoeNoelIdle = made
+	w.run(0.1)
+	t.check(noel.Shown and w.says("Noel") == "Idle" and noel.Clock.at < 0.2, "ele entra no lugar dela, na pose dela")
+	t.check(statue.Casaco.LocalTransparencyModifier == 1 and statue.Casaco.CastShadow == false and statue.Parent ~= nil, "a estátua some desta tela, com a sombra")
+	t.check(w.BonecoNeve.Casaco.LocalTransparencyModifier == 0, "os outros enfeites, não")
+	-- entrega o presente quando pedem, e volta à mania
+	t.eq(w.Clerks.Act("Noel", "Give"), 0.9, "diz em que segundo o presente chega na mão")
+	w.run(0.5)
+	t.eq(w.says("Noel"), "Give")
+	w.run(1.3)
+	t.eq(w.says("Noel"), "Idle", "e volta")
+	w.player(9, Vector3.new(0, 3, 16)); w.run(0.4)
+	t.eq(w.says("Noel"), "Greet", "cumprimenta quem chega")
+	-- gráficos leves, ou longe: a estátua de volta, com a sombra, e ninguém entrega nada
+	w.low = true; w.run(0.1)
+	t.check(not noel.Shown and statue.Casaco.LocalTransparencyModifier == 0 and statue.Casaco.CastShadow == true and statue.Anchor.CastShadow == false, "gráficos leves: a estátua")
+	t.eq(w.Clerks.Act("Noel", "Give"), nil, "ele não está à vista: o cartão abre na hora")
+	t.eq(w.Clerks.Act("Ninguem", "Give"), nil)
+	w.low = false; w.run(0.1)
+	local late = Instance.new("Part")
+	late.Name, late.CastShadow, late.LocalTransparencyModifier, late.Parent = "Barba", true, 0, statue
+	statue.DescendantAdded:Fire(late)
+	t.eq(late.LocalTransparencyModifier, 1, "a peça da estátua que chega depois também some")
+	statue.Parent = nil; w.run(0.1)
+	t.check(not noel.Shown and noel.Model.Parent == nil, "tiraram a estátua do mapa: ele vai junto")
 	t.eq(#w.warns, 0, w.warns[1])
 	w = World()
 

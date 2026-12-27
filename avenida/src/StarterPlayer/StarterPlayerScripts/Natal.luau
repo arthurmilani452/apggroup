@@ -5,6 +5,7 @@
 	  • Natal.SetSnapshot(snapshot)   recebe o State: Natal = { Count, Ready, NextAt }
 	  • Natal.Gift(data)              o Event "NatalGift" { number, items = { { kind, amount, id? } }, next? }: abre o cartão do presente.
 	                                  Espera a vez: nunca por cima do título, do tutorial, de um roubo, de uma fuga ou de outro painel
+	  • Natal.Hand                    função que o ClientMain põe: o Ladrão Noel entrega o presente -> quantos segundos o cartão espera (nil = ele não está à vista)
 	  • Natal.Notice(host, ordem)     o aviso "tem um presente para você na praça" (uma vez por entrada; some sozinho ou no toque)
 	  • Natal.Ready() / Told() / Point()   o presente de hoje está esperando? / a pessoa já ficou sabendo: o aviso não precisa sair / a peça em cima
 	                                  do Ladrão Noel, para as setas (o Tomorrow usa)
@@ -44,6 +45,7 @@ local UISound = require(script.Parent:WaitForChild("UISound"))
 local Natal = {}
 
 Natal.Gate = nil :: any -- a vez do aviso quando a pessoa volta num dia novo (Tomorrow)
+Natal.Hand = nil :: (() -> number?)?
 
 local C = UI.Colors
 local player = Players.LocalPlayer
@@ -536,6 +538,12 @@ function Natal.Gift(data: any)
 	end
 	serial += 1
 	local ticket = serial
+	local given, hand = pcall(function()
+		return if Natal.Hand then (Natal.Hand :: () -> number?)() else nil
+	end)
+	if given and type(hand) == "number" then
+		task.wait(hand) -- ele tira o presente do saco e estende: o cartão abre quando chega na mão da pessoa
+	end
 	while ticket == serial and not ScreenTurn.Free() do
 		task.wait(WAIT)
 	end

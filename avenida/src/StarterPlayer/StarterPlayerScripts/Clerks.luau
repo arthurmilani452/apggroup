@@ -6,8 +6,12 @@
 	  Clerks.Start()        liga (o ClientMain chama)
 	  Clerks.Step(dt)       um quadro
 	  Clerks.Head(loja)     a cabeça de quem atende nesta loja, se ele está à vista: o grito do alarme sai dele (Crowd); nil = loja sem atendente
+	  Clerks.Act(id, kind)  faz um clipe dele agora, uma vez (o presente do Noel), se ele está à vista -> em que segundo a coisa chega na mão da pessoa (Hand, na
+	                        ficha), ou nil: ele não está aqui
 	  Clerks.Lives          { [Id da loja] = quem atende } (as conferências leem)
 	O pedreiro do fim da avenida (Config.WorksLook, WorksClips, WorksBodies) é um deles sem loja: na ficha, Place = { x, y, z, para onde olha (graus) } em vez do Spot.
+	O Ladrão Noel da praça (Config.NoelLook, NoelClips, NoelBodies) também: Twin = { pasta do Map, Model3D } é a estátua dele no mapa, e o lugar é o dela. A estátua
+	continua lá (a colisão, o prompt e quem está longe ou nos gráficos leves); some só desta tela enquanto ele está vivo aqui.
 	Na ficha: Kind = o Id da loja; Spot = { U, Back, Up }; Props = { { Label, Kind, From, To, Grow } } (a peça que só aparece nesse trecho do clipe; Grow = cresce até o
 	tamanho dela); Beats = { { Kind, At, Sound, Volume, Speed } ou { Kind, At, Puff = "RightHand", Color } } (o som e a poeirinha de cada momento).
 ]]
@@ -40,7 +44,11 @@ local CREWS = {
 	{ Look = "WorksLook", Bodies = "WorksBodies", Clips = function(): any
 		return require(Shared:WaitForChild("WorksClips"))
 	end },
+	{ Look = "NoelLook", Bodies = "NoelBodies", Clips = function(): any
+		return require(Shared:WaitForChild("NoelClips"))
+	end },
 }
+local KINDS = { "Idle", "Greet", "Give", "Scare", "Hide", "Peek", "Rise" } -- na ordem em que as contas são feitas; ninguém tem todos
 local SHOPS = { "Shops", "SmallShops" }
 
 local Clerks = {}
@@ -50,7 +58,7 @@ local BLINK = Config.PedestrianLook.Blink
 
 type Prop = { Rows: { any }, Parts: { BasePart }, On: any? } -- a peça, os trechos em que ela aparece e em qual deles está agora
 type Life = {
-	Model: Model, Root: BasePart, Head: BasePart?, Stand: Model?, Person: any, Look: any, Clips: any, Shop: Instance?, Register: Instance?, Items: Instance?,
+	Model: Model, Root: BasePart, Head: BasePart?, Stand: Model?, Twin: Instance?, Person: any, Look: any, Clips: any, Shop: Instance?, Register: Instance?, Items: Instance?,
 	At: Vector3, Mind: any, Alarm: number, Think: number, Near: BasePart?, -- onde fica, o que decide, até quando o alarme o segura, quem está perto
 	Kind: string?, Halt: (() -> ())?, Clock: { at: number }, Long: number, Loop: boolean, -- o clipe de agora e em que segundo ele está
 	Props: { Prop }, Turn: Vector3, Wide: boolean?, Blink: number, Shown: boolean,
@@ -152,7 +160,7 @@ local function gaze(life: Life, dt: number)
 	local G = C.Gaze
 	local goal = Vector3.zero
 	local near = life.Near
-	if near and near.Parent and life.Head and (life.Kind == "Idle" or life.Kind == "Greet") then
+	if near and near.Parent and life.Head and (life.Kind == "Idle" or life.Kind == "Greet" or life.Kind == "Give") then
 		local to = life.Root.CFrame:PointToObjectSpace(near.Position + Vector3.new(0, 1.5 - (life.Head.Position.Y - life.Root.Position.Y), 0))
 		local flat = math.sqrt(to.X * to.X + to.Z * to.Z)
 		if to.Z < 0 and flat > 1 then
@@ -236,8 +244,28 @@ local function think(life: Life, now: number)
 	end
 end
 
+-- a estátua que ele substitui: some (com a sombra) só desta tela
+local function veil(life: Life)
+	for _, part in if life.Twin then life.Twin:GetDescendants() else {} do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = if life.Shown then 1 else 0
+			if part.CastShadow or part:GetAttribute("Shade") then
+				part:SetAttribute("Shade", true)
+				part.CastShadow = not life.Shown
+			end
+		end
+	end
+end
+
+-- a mania dele já tem as contas feitas? (quem tem estátua só entra no lugar dela pronto para se mexer)
+local function ready(life: Life): boolean
+	local clip = BodyClips.Get(life.Clips.Name(life.Person.Id, "Idle")) :: any
+	return clip ~= nil and not clip.Make
+end
+
 local function show(life: Life, on: boolean, now: number)
 	life.Shown = on
+	veil(life)
 	life.Model.Parent = if on then folder else nil
 	if life.Stand then
 		life.Stand.Parent = if on then folder else nil
@@ -253,7 +281,7 @@ local function show(life: Life, on: boolean, now: number)
 end
 
 local function step(life: Life, now: number, dt: number, eye: Vector3, low: boolean)
-	local on = not low and (life.At - eye).Magnitude < C.Far
+	local on = not low and (life.At - eye).Magnitude < C.Far and (not life.Twin or (life.Twin:IsDescendantOf(Workspace) and (life.Shown or ready(life))))
 	if on ~= life.Shown then
 		show(life, on, now)
 	end
@@ -265,7 +293,7 @@ local function step(life: Life, now: number, dt: number, eye: Vector3, low: bool
 		think(life, now)
 	end
 	if not life.Kind then
-		play(life, life.Mind.Do, if life.Mind.Do == "Idle" then math.random() * 3 else nil)
+		play(life, life.Mind.Do, if life.Mind.Do == "Idle" and not life.Twin then math.random() * 3 else nil) -- (a mania de quem tem estátua começa na pose dela)
 	end
 	local before = life.Clock.at
 	local t = before + dt
@@ -301,6 +329,15 @@ function Clerks.Head(shop: Instance): BasePart?
 	return if life and life.Shown then life.Head else nil
 end
 
+function Clerks.Act(id: string, kind: string): number?
+	local life = lives[id]
+	if not (life and life.Shown and play(life, kind)) then
+		return nil
+	end
+	life.Mind.Do, life.Mind.Since = kind, os.clock() -- acabou: o CounterRules o devolve à mania
+	return life.Person.Hand or 0
+end
+
 ---------------------------------------------------------------------
 -- Quem atende onde
 ---------------------------------------------------------------------
@@ -316,9 +353,25 @@ local function shopOf(id: string): Instance?
 	return nil
 end
 
+-- a estátua de quem tem uma no mapa; nil = não é a época dele
+local function twinOf(twin: { string }): Instance?
+	local map = Workspace:WaitForChild("Map", 30)
+	local home = map and map:WaitForChild(twin[1], 30)
+	for _, m in if home then home:GetChildren() else {} do
+		if m:GetAttribute("Model3D") == twin[2] and m:FindFirstChild("Anchor") then
+			return m
+		end
+	end
+	return nil
+end
+
 -- o chão dele, de frente para onde olha
-local function floorOf(person: any, shop: Instance?): CFrame?
+local function floorOf(person: any, shop: Instance?, twin: Instance?): CFrame?
 	local place = person.Place
+	local anchor = twin and twin:FindFirstChild("Anchor")
+	if anchor and anchor:IsA("BasePart") then
+		return anchor.CFrame
+	end
 	if place then
 		return CFrame.new(place[1], place[2], place[3]) * CFrame.Angles(0, math.rad(place[4]), 0)
 	end
@@ -334,8 +387,9 @@ end
 
 local function hire(source: Instance, look: any, clips: any)
 	local person = if look then look.People[tonumber(source:GetAttribute("Outfit")) or 0] else nil
-	local shop = if person and not person.Place then shopOf(person.Kind) else nil
-	local floor = if person then floorOf(person, shop) else nil
+	local twin = if person and person.Twin then twinOf(person.Twin) else nil
+	local shop = if person and not person.Place and not person.Twin then shopOf(person.Kind) else nil
+	local floor = if person then floorOf(person, shop, twin) else nil
 	if not (person and floor) or lives[person.Kind] then
 		return
 	end
@@ -373,12 +427,19 @@ local function hire(source: Instance, look: any, clips: any)
 	end
 	local head = model:FindFirstChild("Head")
 	local life: Life = {
-		Model = model, Root = root, Head = if head and head:IsA("BasePart") then head else nil, Stand = if stand and stand:IsA("Model") then stand else nil,
+		Model = model, Root = root, Head = if head and head:IsA("BasePart") then head else nil, Stand = if stand and stand:IsA("Model") then stand else nil, Twin = twin,
 		Person = person, Look = look, Clips = clips, Shop = shop, Register = shop and shop:FindFirstChild("Register"), Items = shop and shop:FindFirstChild("LootItems"),
 		At = floor.Position + Vector3.new(0, 3, 0), Mind = Rules.New(os.clock()), Alarm = 0, Think = 0, Near = nil,
 		Kind = nil, Halt = nil, Clock = { at = 0 }, Long = 1, Loop = false, Props = list, Turn = Vector3.zero, Wide = nil, Blink = 0, Shown = false,
 	}
 	lives[person.Kind], byModel[model] = life, life
+	if twin then -- a peça da estátua que chega depois (o modelo entrando no lugar dos blocos)
+		twin.DescendantAdded:Connect(function()
+			if life.Shown then
+				task.defer(veil, life)
+			end
+		end)
+	end
 end
 
 -- o alarme de uma loja (o mesmo aviso que o Crowd escuta)
@@ -421,8 +482,11 @@ function Clerks.Start()
 				local todo: { { Shop: string, List: { any }, At: number } } = {}
 				for _, person in look.People do
 					local list = {}
-					for _, kind in { "Idle", "Greet", "Scare", "Hide", "Peek", "Rise" } do
-						table.insert(list, BodyClips.Get(clips.Name(person.Id, kind)))
+					for _, kind in KINDS do
+						local clip = BodyClips.Get(clips.Name(person.Id, kind))
+						if clip then
+							table.insert(list, clip)
+						end
 					end
 					table.insert(todo, { Shop = person.Kind, List = list, At = 1 })
 				end
