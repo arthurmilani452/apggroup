@@ -22,13 +22,14 @@ import lowpoly as lp  # noqa: E402
 from AtendentesBalcao import held  # noqa: E402
 from Ladroes import UP, Medida, Softer, curve, dome, hem, mask, on_head  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
-from Natal import (AZUL, BOCA, BRANCO, BRILHO, CABELO, NEVE, OURO, PELE, PRETO, ROSADO, SACO, SACO2, VERDE, VERMELHO, Quadro, caminho_bengala, casca, cifrao,  # noqa: E402
-                   gorro_mole, shape_caixinha, shape_listras)
+from LojinhasKit import shape_traco  # noqa: E402
+from Natal import (AZUL, BOCA, BRANCO, BRILHO, CABELO, NEVE, OURO, PELE, PRETO, ROSADO, SACO, SACO2, VERDE, VERMELHO, Quadro, caminho_bengala, casca,  # noqa: E402
+                   gorro_mole, no_perfil, shape_caixinha, shape_listras)
 from Pedestres import HEAD_Y, add_open, face, oval, patch  # noqa: E402
 from Pedreiro import weave  # noqa: E402
 from Policiais import near  # noqa: E402
 
-NOEL_TRIS, NOEL_PARTS = 2050, 26  # o que é só dele, com o saco e o presente: com o corpo, menos que a estátua (o test_noel.py faz a conta)
+NOEL_TRIS, NOEL_PARTS = 2032, 26  # o que é só dele, com o saco e o presente: com o corpo, menos que a estátua (o test_noel.py faz a conta)
 SIZE = (0.665, 1.16, 1.32)  # altura, largura e cabeça: as do Config.NoelLook (o test_noel.py confere)
 NECK = 3.4  # a junta do pescoço no boneco padrão
 
@@ -349,7 +350,8 @@ def coat(m):
     m.box("TorsoOuro", OURO, (0.25, 0.085, 0.07), (0.13, 1.56, -1.12))
 
 
-BOOT = [(0.0, 0.37, 0.58, 0.34), (0.13, 0.41, 0.63, 0.37), (0.32, 0.37, 0.5, 0.35), (0.46, 0.31, 0.33, 0.32), (0.68, 0.32, 0.33, 0.33)]  # { altura, meia largura, para a frente, para trás }
+BOOT = [(0.0, 0.37, 0.58, 0.34), (0.13, 0.41, 0.63, 0.37), (0.32, 0.37, 0.5, 0.35), (0.5, 0.31, 0.33, 0.32)]  # { altura, meia largura, para a frente, para trás }
+BOOT_TOP = 0.66  # o cano fecha em volta da canela do corpo, que é da mesma cor: aberto, a perna que se inclina no aceno deixava a borda dele de fora, em dentes
 
 
 def limbs(m, who):
@@ -358,7 +360,14 @@ def limbs(m, who):
         fur(m, f"Fore{side}Pele", lp.place(tuple(who.at(s * 0.965, 2.02, 0))), 0.17, 0.15, 8, cut=RIDGE)
         ring = [2 * math.pi * (k + 0.5) / 8 for k in range(8)]
         rows = [[Vector((s * 0.455 + w * math.sin(a), y, -(ahead if math.cos(a) > 0 else behind) * math.cos(a) + 0.02)) for a in ring] for y, w, ahead, behind in BOOT]
-        add_open(m, f"Foot{side}Bota", PRETO, lambda bm, rows=rows: weave(bm, rows, True), middle=(s * 0.455, 0.36, 0))
+
+        def boot(bm, rows=rows, top=(s * 0.455, BOOT_TOP, 0.02)):
+            weave(bm, rows, True)
+            bm.verts.ensure_lookup_table()
+            last, tip = bm.verts[-8:], bm.verts.new(top)
+            for k in range(8):
+                bm.faces.new((last[k], last[(k + 1) % 8], tip))
+        add_open(m, f"Foot{side}Bota", PRETO, boot, middle=(s * 0.455, 0.36, 0))
 
 
 # ---------------------------------------------------------------------------
@@ -366,6 +375,22 @@ def limbs(m, who):
 # ---------------------------------------------------------------------------
 
 BAG = [(0, 0), (0.82, 0.14), (1.05, 0.72), (0.93, 1.42), (0.68, 1.95), (0.8, 2.08), (0.6, 2.17)]
+# o $ do cifrao do Natal.py, no mesmo tamanho: o S e o risco, com pontos em cima das quinas do saco (o gomo em x = -0,14 e a barriga em y = -0,13)
+MONEY = (([(0.28, 0.24), (0.1, 0.36), (-0.14, 0.35), (-0.28, 0.2), (-0.14, 0.04), (0.18, -0.05), (0.28, -0.17), (0.14, -0.35), (-0.14, -0.35), (-0.28, -0.24)], 0.168),
+         ([(0, -0.52), (0, -0.13), (0, 0.52)], 0.116))
+
+
+def money(s):
+    """O cifrão pintado no saco. A fita não tem beirada, então cada ponto deita no pano: solta dele, de lado ela aparecia voando."""
+    side = [(-math.sin(a), math.cos(a)) for a in (2 * math.pi * i / 11 for i in range(6, 11))]  # as quinas de trás, da direita dele para a esquerda
+
+    def shape(bm):
+        for line, wide in MONEY:
+            shape_traco(bm, line, False, wide, 0, ponta=2, plano=True)
+        for v in bm.verts:
+            r = no_perfil(BAG, v.co.y + 0.85)
+            v.co.z = r * no_perfil(side, v.co.x / r) + 0.022
+    s.forma("HipCifrao", VERDE, shape, (0, 0.85, 0))
 
 
 def bag(m):
@@ -373,7 +398,7 @@ def bag(m):
     s.torno("HipSaco", SACO, BAG, seg=11, topo=False)
     bell(m, "HipCorda", SACO2, s.t, [(0.7, 1.75), (0.8, 1.84), (0.69, 1.93)], 11)
     s.torno("HipCorda", SACO2, [(0.62, 2.06), (0, 2.42)], seg=8)  # o escuro de dentro, cheio até a boca
-    cifrao(s.quadro((0.0, 0.85, 1.05), rot=(0, 180, 0)), "HipCifrao", VERDE, 1.05, lambda x, y: 1.15 - math.sqrt(1.15 ** 2 - x * x - y * y), plano=True)
+    money(s)
     # os presentes e a bengala doce, saindo
     gift(s.quadro((-0.24, 1.8, -0.06), rot=(8, 25, 12)), (0.62, 0.68, 0.62), AZUL, OURO, ("TorsoAzul", "TorsoOuro"), low=0.7, tie=0.34, sides=4, knot=False)
     gift(s.quadro((0.27, 1.76, 0.2), rot=(-8, -15, -14)), (0.56, 0.64, 0.56), VERMELHO, NEVE, ("TorsoCasaco", "TorsoPele"), low=0.7, tie=0.0)
