@@ -6250,7 +6250,7 @@ Config.TroopLook = {
 	Dress = {
 		Tropa = {
 			Body = { Shirt = { 34, 62, 168 }, Pants = { 28, 32, 58 }, Boots = { 28, 32, 58 }, Gold = { 206, 220, 246 } },
-			Gear = { ["2C74FF"] = { 34, 62, 168 }, ["FFC42E"] = { 206, 220, 246 }, ["E28A14"] = { 132, 150, 196 } },
+			Gear = { ["2C74FF"] = { 34, 62, 168 }, FFC42E = { 206, 220, 246 }, E28A14 = { 132, 150, 196 } },
 		},
 		Elite = {
 			Body = { Shirt = { 24, 30, 78 }, Gloves = { 255, 196, 46 } },
@@ -6335,7 +6335,7 @@ Config.BeastLook = {
 			{ "ShankR", "RightUpperLeg", "RightLowerLeg", { 1.07, 1.58, 2.82 } },
 			{ "HockR", "RightLowerLeg", "RightFoot", { 1.07, 0.72, 3.58 } },
 		},
-		Toe = { -1.18, 2.38 }, Heel = { -0.05, 3.1 },
+		Toe = { -1.5, 2.06 }, Heel = { -0.05, 3.1 },
 	},
 	People = {
 		{
