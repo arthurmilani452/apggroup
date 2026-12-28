@@ -11,7 +11,7 @@ return function(t)
 	local Config = t.require("ReplicatedStorage/Shared/Config")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
 	local HudLayout = t.require("ReplicatedStorage/Shared/HudLayout")
-	local C, U = Config.Club, Config.UI.Club
+	local C, U = Config.Club, t.require("ReplicatedStorage/Shared/ClubLook").Card
 	local DONE = Config.Tutorial.Steps + 1
 	local STATUS = roblox.Enum.GroupMembershipStatus
 	local NAME = "AvenidaClube"

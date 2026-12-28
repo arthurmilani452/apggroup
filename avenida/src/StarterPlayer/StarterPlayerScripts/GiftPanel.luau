@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
+local ClubLook = require(Shared:WaitForChild("ClubLook"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local LookRules = require(Shared:WaitForChild("LookRules"))
@@ -38,7 +39,7 @@ local GiftPanel = {}
 local C = UI.Colors
 local L = Config.UI.Gifts
 local LIST = Config.Gifts.List
-local BAND = Config.UI.Club.Strip
+local BAND = ClubLook.Strip
 local WIDE = 150 -- o cartão das medidas do Config: o que está no pé cresce com ele
 local STAMP = Color3.fromHex("#E0263A")
 local TILT = { -9, 7, -6, 10, -8, 6, -10, 8, -7, 9, -6, 7 } -- cada carimbo torto do seu jeito
@@ -389,7 +390,7 @@ function GiftPanel.Open(opts: any)
 	table.clear(busy)
 	local club = Club.View() ~= nil
 	local panel = PanelKit.Shell({
-		Name = "GiftPanel", Width = L.W, Height = if club then L.ClubH else L.H, TallHeight = L.TallH + (if club then BAND.HTall else 0), Title = Locale.T("GIFTS_TITLE"), Theme = "pombal",
+		Name = "GiftPanel", Width = L.W, Height = if club then BAND.WindowH else L.H, TallHeight = L.TallH + (if club then BAND.HTall else 0), Title = Locale.T("GIFTS_TITLE"), Theme = "pombal",
 		OnClose = function()
 			shell, paintFoot, strip = nil, nil, nil
 			for _, cell in cells do

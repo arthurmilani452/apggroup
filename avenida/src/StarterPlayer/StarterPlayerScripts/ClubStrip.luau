@@ -1,5 +1,5 @@
 --[[
-	ClubStrip (ModuleScript em StarterPlayer > StarterPlayerScripts): a faixa PRESENTE DA COMUNIDADE, na janela PRESENTES (Config.UI.Club.Strip). Mostra o que
+	ClubStrip (ModuleScript em StarterPlayer > StarterPlayerScripts): a faixa PRESENTE DA COMUNIDADE, na janela PRESENTES (Shared/ClubLook). Mostra o que
 	vem (os biscoitos de ouro e os 5% das lojas) e o botão ENTRAR; para quem já é do grupo, PEGAR; depois, quieta, o carimbo RECEBIDO e o selo do bônus. Só
 	desenha: quem sabe o que mostrar é o Club, e quem paga é o servidor.
 	  ClubStrip.Build(pai) -> { Place(largura, altura, y), Paint() }, ou nil = sem faixa (desligada, ou na lição)
@@ -10,6 +10,7 @@ local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
+local ClubLook = require(Shared:WaitForChild("ClubLook"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
@@ -25,8 +26,8 @@ local ClubStrip = {}
 export type Strip = { Place: (number, number, number) -> (), Paint: () -> () }
 
 local C = UI.Colors
-local S = Config.UI.Club.Strip
-local LOOKS = Config.UI.Club.Looks
+local S = ClubLook.Strip
+local LOOKS = ClubLook.Looks
 local LEFT, CENTER = Enum.TextXAlignment.Left, Vector2.new(0.5, 0.5)
 local STAMP = Color3.fromHex("#1F9E52") -- o carimbo de RECEBIDO é verde: o vermelho é o do que já foi
 

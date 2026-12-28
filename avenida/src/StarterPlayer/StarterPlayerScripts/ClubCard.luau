@@ -1,5 +1,5 @@
 --[[
-	ClubCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os dois cartõezinhos da comunidade (Config.UI.Club), no canto da nota rápida, um por visita:
+	ClubCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os dois cartõezinhos da comunidade (Shared/ClubLook), no canto da nota rápida, um por visita:
 	  "Club"  o convite: a caixa de presente com a patinha, o que vem nela e o botão ENTRAR, que abre a janela do Roblox (Club.Press);
 	  "Like"  o lembrete de curtir, com a mãozinha e o BELEZA!. Sem prêmio e sem pergunta: o jogo não vê quem curtiu, e vai igual para todo mundo.
 	Quem diz que é a hora é o servidor (Game/Club, no aviso da entrega); aqui ele espera a tela ficar livre, como a nota rápida, e sai na hora se começou
@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ClubLook = require(Shared:WaitForChild("ClubLook"))
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
@@ -35,7 +36,7 @@ local ClubCard = {}
 ClubCard.Name = "AvenidaClube" -- (as cenas de filme escondem as telas "Avenida...", e os outros cartõezinhos e a oferta da loja esperam esta sair)
 
 local C = UI.Colors
-local U = Config.UI.Club
+local U = ClubLook.Card
 local NAME = ClubCard.Name
 local LEFT = Enum.TextXAlignment.Left
 local WORDS = { Club = { Title = "CLUB_ASK", Go = "CLUB_JOIN" }, Like = { Title = "LIKE_ASK", Go = "LIKE_OK" } } :: { [string]: { Title: string, Go: string } }
@@ -92,7 +93,7 @@ end
 
 function ClubCard.Show(kind: string)
 	ClubCard.Close()
-	local look = U.Looks[kind]
+	local look = ClubLook.Looks[kind]
 	local w, h = U.W, U.Peek + U.H
 	local x, y, out, k = RateRules.Fit(Hud.Screen(), w, h)
 	local gui = UI.create("ScreenGui", {

@@ -1,5 +1,5 @@
 """As figurinhas da comunidade e do like (art/icones_clube.py): o arquivo de cada uma, o nome no AssetIds e, enquanto a nova não é enviada, um desenho antigo que
-já tem número no lugar dela (Config.UI.Club.Looks)."""
+já tem número no lugar dela (Shared/ClubLook)."""
 import os
 import re
 
@@ -38,7 +38,7 @@ def test_drawn_by_the_script_without_letters():
 
 
 def test_an_old_drawing_stands_in_until_the_new_one_is_sent():
-    looks = re.search(r"\nConfig\.UI\.Club = \{\n\tLooks = \{(.+?)\n\t\}", _read(SHARED, "Config.luau"), re.S).group(1)
+    looks = re.search(r"\n\tLooks = \{(.+?)\n\t\}", _read(SHARED, "ClubLook.luau"), re.S).group(1)
     rows = re.findall(r"Icons = \{ (.+?) \}", looks)
     ids = _read(SHARED, "AssetIds.luau")
     assert len(rows) == 2

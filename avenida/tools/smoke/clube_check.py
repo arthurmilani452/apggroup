@@ -190,7 +190,7 @@ _G.Tela.GiftScene = { Play = function() return false end }
 local ok, err = pcall(function()
 	Locale.Set("pt")
 	player:SetAttribute("LessMotion", true)
-	local U, STATUS = Config.UI.Club, Enum.GroupMembershipStatus
+	local U, STATUS = require(Shared.ClubLook).Card, Enum.GroupMembershipStatus
 	local member, click, prompts, asked, reply = false, STATUS.Joined, 0, {}, { true, { cookies = 3 } }
 	player.IsInGroupAsync = function(_, id) return id == Config.Club.Group and member end
 	_G.Tela.GroupService = { PromptJoinAsync = function(_, id) prompts += if id == Config.Club.Group then 1 else 100 task.wait(0.3) return click end }
