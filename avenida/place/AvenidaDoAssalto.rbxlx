@@ -12236,11 +12236,11 @@ Config.FX.TreadmillPlay = {
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 40, Pitch = -48, Fov = 56, X = 1, Y = 4, Board = { 0.4, 5.2, -9.4, 0.86 }, Up = { Yaw = 30, Pitch = -50, X = 0.4, Y = 3, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
+		Hop = { Yaw = 52.5, Pitch = -52, Fov = 42, Far = 13.6, X = 2.5, Y = 1.8, Z = -0.8, Board = { 3.5, 2.9, -7.55, 0.74 }, Post = { 0.4, -9.15 }, Up = { Yaw = 30, Pitch = -50, Far = 14, X = 0.4, Y = 3, Z = 0, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
 		Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { 0.2, 6.1, -5.6, 0.8 }, Up = { Board = { 3.4, 10, 0, 1 } } },
-		Laser = { Yaw = 20, Pitch = -32, Fov = 56, Far = 14.5, X = 0.4, Y = 3.6, Foot = { 2.5, 0, 2.2 }, Board = { -0.2, 6.3, -7.7, 0.8 }, Up = { Far = 17, X = 0, Y = 3.6, Board = { 5, 9.9, 1.9, 1 } } },
-		Safe = { Yaw = 0, Pitch = -31, Fov = 56, Far = 14.5, X = 0.8, Y = 4.6, Foot = { 1, 0, 0 }, Board = { -0.4, 8.4, -7.8, 0.86 }, Up = { Far = 16.5, Y = 5.4, Board = { 3.4, 11.1, 0, 1 } } },
-		Slap = { Yaw = 0, Pitch = -50, Fov = 56, Far = 17.5, X = -2.2, Y = 0.6, Foot = { 3, -0.8, 6.2 }, Board = { -0.6, 7.2, -6.8, 0.76 }, Up = { Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
+		Laser = { Yaw = 29.5, Pitch = -18, Fov = 47.6, Far = 14.5, X = 2.95, Y = 2.15, Z = -4.2, Foot = { 2.5, 0, 2.2 }, Board = { 1.55, 4.45, -8.45, 0.85 }, Post = { 0.6, -9.1 }, Up = { Yaw = 20, Pitch = -32, Far = 17, X = 0, Y = 3.6, Z = 0, Board = { 5, 9.9, 1.9, 1 }, Post = { 3.2, -8.1 } } },
+		Safe = { Yaw = 24.5, Pitch = -40, Fov = 42.3, Far = 15.2, X = 0.75, Y = 3.05, Z = -2.9, Foot = { 1, 0, 0 }, Board = { -1.3, 4.2, -9.75, 0.81 }, Post = { -4.4, -9.4 }, Up = { Yaw = 0, Pitch = -31, Far = 16.5, X = 0.8, Y = 5.4, Z = 0, Board = { 3.4, 11.1, 0, 1 }, Post = { 3.2, -8.1 } } },
+		Slap = { Yaw = 0, Pitch = -37, Fov = 44.8, Far = 18, X = -1.6, Y = -0.35, Z = -0.6, Foot = { 3, -0.8, 6.2 }, Board = { -4.05, 2.85, -9.9, 0.73 }, Post = { -5, -9.25 }, Up = { Z = 0, Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
 		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
@@ -12299,8 +12299,9 @@ Config.FX.TreadmillSets = {
 	-- de cor); Half = a distância dos pilares ao meio da lona; Thick = a grossura do miolo, do clarão e da bola de luz na lente; Zap = quanto ele fica de
 	-- raio-x
 	Laser = {
-		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.24, Brass = { 236, 176, 58 }, Thick = { 0.2, 0.62, 0.42 }, Core = { 255, 246, 240 }, Red = { 255, 22, 46 }, Blue = { 24, 140, 255 },
-		Good = { 104, 236, 128 }, Glow = 0.26, Zap = 0.65,
+		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.24, Brass = { 236, 176, 58 }, Thick = { 0.2, 0.8, 0.46 }, Core = { 255, 246, 240 }, Red = { 255, 22, 46 }, Blue = { 24, 140, 255 },
+		Good = { 104, 236, 128 }, Glow = 0.14, Zap = 0.65,
+		Spill = { Wide = 0.5, Low = 0.1, High = 0.6 }, -- a luz do feixe na lona: a largura e quanto ela é transparente, com o feixe embaixo e em cima
 	},
 	-- COFRE!: X e Y (acima da lona) = o meio da porta, na frente da cara do guardião; Size = o tamanho (os outros números são do desenho, em tamanho 1);
 	-- Deep = de quão fundo ele vem; Ring = onde ficam as travas e quanto recolhem; Bolts = o ângulo de cada uma; Lamp = a luz delas (raio, frente,
@@ -12321,7 +12322,7 @@ Config.FX.TreadmillSets = {
 	-- para cima, para quem corre e para a câmera (a aba do quepe tapava o olho). Fly = o voo da
 	-- chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
 	Slap = {
-		Many = 6, Holes = { { -4.6, 6.8 }, { -1.2, 7.1 }, { 1.8, 5.9 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
+		Many = 6, Holes = { { -3.95, 7.05 }, { -0.7, 7.05 }, { 2, 5.7 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
 		High = { 3, 2.7 }, Chin = 30,
 		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.3, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
 	},
@@ -66623,6 +66624,9 @@ function Play.View(kind: string, far: number, side: number, aspect: number, ledg
 	local view: View = {
 		Yaw = spot.Yaw, Pitch = spot.Pitch, Fov = if aspect < 1 then C.Tall else spot.Fov, Far = spot.Far or math.clamp(far, C.Near, C.Most), X = spot.X, Y = spot.Y, Z = spot.Z or 0,
 	}
+	if aspect >= 1 and aspect < V.Board.Wide then -- no tablet, a lente abre: para os lados cabe o mesmo tanto
+		view.Fov = math.deg(2 * math.atan(math.tan(math.rad(view.Fov) / 2) * V.Board.Wide / aspect))
+	end
 	local rp = math.rad(-view.Pitch)
 	-- o que não pode ficar atrás da barra: no PULA!, o meio da beirada de cá da faixa de pedestre; no PEGA!, os pés dele; nos outros, o Foot
 	local x, y, z = V.RunX.Catch + 0.3, 0, 0
@@ -66641,8 +66645,8 @@ function Play.View(kind: string, far: number, side: number, aspect: number, ledg
 		local lens = 2 * math.tan(math.rad(view.Fov) / 2)
 		view.Y -= (at - edge) * lens * depth / (math.cos(rp) - (edge - 0.5) * lens * math.sin(rp))
 	end
-	if side < 0 and not spot.Fixed then
-		view.Yaw = -view.Yaw
+	if side < 0 and not spot.Fixed and view.Yaw ~= 0 then -- quem vê por trás tem sempre o placar à direita: não espelha
+		view.Yaw, view.Z = -view.Yaw, -view.Z
 	end
 	return view
 end
@@ -66972,6 +66976,13 @@ local function laser(game: any, presses: { any }, t: number, still: boolean): { 
 					Neon = true, Alpha = ray[4], At = { way.X, TOP + high, 0, 0, 90, 0 },
 				} :: any)
 			end
+			-- a luz dele na lona: diz onde o feixe está mesmo com as pernas na frente; a do de cima, que vem lá do alto, é mais fraca
+			local spill = L.Spill
+			local dim = 1 - (1 - (spill.Low + (spill.High - spill.Low) * share)) * math.min(1, light)
+			table.insert(list, {
+				Key = "luz" .. n, Shape = "Block", Size = { spill.Wide, 0.05, long * math.min(1, light) * grow + 0.05 }, Color = tone, Neon = true, Alpha = dim,
+				At = { way.X, TOP + 0.055, 0, 0, 0, 0 },
+			} :: any)
 		end
 	end
 	return list
@@ -67493,17 +67504,16 @@ function Sets.Score(game: any, presses: { any }, t: number): number
 end
 
 function Sets.Board(game: any, presses: { any }, t: number, aspect: number, look: number?): Spot
-	local squeeze = if aspect < 1 then 1 else math.min(1, aspect / V.Board.Wide)
 	if game.Kind == "Stack" then -- pendurado no guindaste: sobe com ele
 		local K = S.Stack
 		local up = risen(t, K.From, Play.EndsAt(game, presses))
 		local spot = if aspect < 1 then K.Sign[2] else K.Sign[1]
-		return { X = K.At[1] + spot[1] * squeeze, Y = hookAt(Sets.Lift(game, presses, t)) - (1 - up) * K.Deep + spot[2], Z = K.At[2] + spot[3], K = squeeze }
+		return { X = K.At[1] + spot[1], Y = hookAt(Sets.Lift(game, presses, t)) - (1 - up) * K.Deep + spot[2], Z = K.At[2] + spot[3], K = 1 }
 	end
 	local camera = Play.Spot(game.Kind, aspect)
 	local at, side = camera.Board, if camera.Yaw == 0 then 1 else (look or 1) -- quem vê por trás tem o placar sempre à direita
 	local post = camera.Post or (if aspect < 1 then V.Board.PostUp else V.Board.Post)
-	return { X = at[1], Y = TOP + at[2], Z = at[3] * side * squeeze, K = at[4] * squeeze, StemX = post[1], StemZ = post[2] * side }
+	return { X = at[1], Y = TOP + at[2], Z = at[3] * side, K = at[4], StemX = post[1], StemZ = post[2] * side }
 end
 
 function Sets.Grip(k: number, along: number): number
@@ -165940,6 +165950,7 @@ local MIDDLE = Vector2.new(0.5, 0.5)
 -- as medidas, em pixels de referência: a janela (TallH = com o celular em pé), a faixa das taças no alto e o cartão (Foot = a plaquinha do pé, Name = o nome)
 local W, H, TALL_H, TOP, GAP = 1120, 620, 1040, 90, 14
 local FOOT, NAME, RADIUS = 38, 27, 16
+local TALL: { [string]: boolean } = { Patinete = true, Rolima = true, Carrinho = true }
 -- a cor de cada cartão: a que faz o veículo saltar do fundo
 local TONES: { [string]: string | Color3 } = {
 	Bicicleta = Color3.fromHex("#FF9A3D"), Patinete = "Raro", Rolima = "Dinheiro", Hoverboard = "Epico", Carrinho = Color3.fromHex("#2FC9D6"), Capivara = "Lendario", Skate = "Evento",
@@ -166048,8 +166059,9 @@ local function build(host: Frame, id: string, order: number): Cell
 		Place = function(x: number, y: number, w: number, h: number)
 			card.Position, card.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
 			local room = h - FOOT - 14 -- a figurinha enche o que sobra em cima da plaquinha, passa um pouco do alto do cartão e fica atrás do nome
-			local side = math.min(w * 0.9, room + 8)
-			pic.Object.Position, pic.Object.Size = UDim2.fromOffset(w / 2, room / 2 - 8), UDim2.fromOffset(side, side)
+			local tall = TALL[id] == true -- as de pé vão até embaixo no desenho: um pouco menores e mais altas, para o nome não tapar as rodas
+			local side = math.min(w * 0.9, if tall then room - 8 else room + 8)
+			pic.Object.Position, pic.Object.Size = UDim2.fromOffset(w / 2, room / 2 - (if tall then 16 else 8)), UDim2.fromOffset(side, side)
 			name.Position, name.Size = UDim2.new(0.5, 0, 1, -FOOT - 13), UDim2.new(1, -26, 0, NAME)
 		end,
 		Paint = function(item: Item, all: any)
@@ -166235,6 +166247,10 @@ function RidePanel.Start(snapshot: any?)
 	started = true
 	local state = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("State") :: RemoteEvent
 	state.OnClientEvent:Connect(RidePanel.Update)
+end
+
+if not R.On then
+	(RidePanel :: any).Open = nil -- desligados no Config: sem janela, o MENU nem mostra o ladrilho
 end
 
 return RidePanel
