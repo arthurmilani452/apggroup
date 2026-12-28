@@ -235,6 +235,9 @@ def test_room_to_run(drawn):
         run = [(label, round(x, 2), round(y, 2), round(z, 2)) for label, x, y, z in verts
                if belt["X0"] + 2.6 < x < belt["X1"] and abs(z) < belt["Half"] - 0.5 and belt["Top"] + 0.12 < y < belt["Top"] + 6]
         assert run == [], (name, run[:6])
+        # o vão livre que o tests/treadmill_theme.luau promete aos mini-jogos (AIR): entre o arco e a ponta dos corrimãos, nada
+        air = [(label, round(x, 2), round(y, 2), round(z, 2)) for label, x, y, z in verts if -3.4 < x < 3.5 and 1 < y < 5 and abs(z) < 2.5]
+        assert air == [], (name, air[:6])
 
 
 def test_the_runner_sees_the_whole_screen(drawn):

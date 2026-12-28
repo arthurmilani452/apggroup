@@ -304,7 +304,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Esteira_TemaPirata` | Fumacinha na boca dos dois canhões e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaToxica` | Bolhas verdes saindo da boca do frasco e poeira da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaCofre` | Brilho na porta do cofre e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
-| `Esteira_TemaMecha` | Vapor das juntas e faísca nos parafusos. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_TemaMecha` | Fumaça dos escapes das costas e faísca nas mãos de aço. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaSamurai` | Pétalas de cerejeira voando em volta. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaGelo` | Névoa gelada rente ao chão e neve caindo. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaLava` | Brasas subindo da cratera e das duas colunas. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
