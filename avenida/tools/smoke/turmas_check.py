@@ -282,7 +282,10 @@ local function measure(m)
 	local hit = Workspace:Raycast(root.Position, Vector3.new(0, -20, 0), ray)
 	row.floor = hit and hit.Position.Y - ground(m)
 	if m:FindFirstChild("LeftFoot") then
-		rest[m] = { L = m.LeftFoot.Position.Y - ground(m), R = m.RightFoot.Position.Y - ground(m) }
+		rest[m] = {}
+		for _, name in if look == "BeastLook" then { "LeftFoot", "RightFoot", "LeftHand", "RightHand" } else { "LeftFoot", "RightFoot" } do -- (a onça anda nas quatro)
+			rest[m][name] = m[name].Position.Y - ground(m)
+		end
 	end
 	return row
 end
@@ -402,7 +405,20 @@ end
 -- quadro a quadro: o jeito de cada um, a altura do pé e a cara
 local states, watch = {}, {}
 local frameNo = 0
-local function labelOf(life)
+-- um jeito entra enquanto o outro sai, misturando as duas poses: enquanto dura a passagem, o momento leva o nome dos dois ("Run>Walk")
+local PASS = 0
+for _, name in Crew.Looks do
+	local clips = require(Shared[Crew.Clips[name]])
+	for _, person in Config[name].People do
+		for kind in clips.Kinds do
+			local clip = BodyClips.Get(clips.Name(person.Id, kind))
+			if clip then PASS = math.max(PASS, clip.In or 0, clip.Out or 0) end
+		end
+	end
+end
+r.pass = PASS
+local turned = {} -- o momento de agora de cada um, o de antes e desde quando
+local function momentOf(life)
 	local m = life.Model
 	if tonumber(m:GetAttribute("Leave")) then return "leave" end
 	if life.Down then return if os.clock() - life.Since < 0.75 then "fall" else "sat" end
@@ -413,6 +429,10 @@ local function labelOf(life)
 	local top = over[m]
 	if top and os.clock() < top.till then return "+" .. top.name end
 	return life.Kind or "none"
+end
+local function labelOf(life)
+	local turn = turned[life.Model]
+	return if turn and turn.from and os.clock() - turn.at < PASS + 0.05 then turn.from .. ">" .. turn.now else momentOf(life)
 end
 local function shown(m, labels)
 	local n = 0
@@ -427,7 +447,8 @@ RunService.Heartbeat:Connect(function()
 	local k = 0
 	for m, life in Life.Lives do
 		k += 1
-		local fn = watch[m]
+		local fn, turn, now = watch[m], turned[m], momentOf(life)
+		if not turn or turn.now ~= now then turned[m] = { now = now, from = turn and turn.now, at = os.clock() } end
 		if fn then
 			local ok, err = pcall(fn, life)
 			if not ok then r.watchErr = tostring(err) end
@@ -436,18 +457,23 @@ RunService.Heartbeat:Connect(function()
 		local label = labelOf(life)
 		local s = states[label]
 		if not s then
-			s = { n = 0, low = 99, high = -99, who = {}, angry = 0, calm = 0, both = 0, speed = 0, lit = 0, dark = 0, odd = 0 }
+			s = { n = 0, low = 99, high = -99, paw = 99, who = {}, angry = 0, calm = 0, both = 0, speed = 0, lit = 0, dark = 0, odd = 0 }
 			states[label] = s
 		end
 		s.n += 1
 		s.who[life.Person.Id] = true
 		s.speed = math.max(s.speed, life.Speed)
 		local now, was = screen.joints(m), rest[m]
-		local l, rr = now.LeftFoot, now.RightFoot
-		if was and l and rr then
-			local floor = ground(m)
-			local low = math.min(l.Position.Y - floor - was.L, rr.Position.Y - floor - was.R)
-			s.low, s.high = math.min(s.low, low), math.max(s.high, low)
+		if was and now.LeftFoot and now.RightFoot then
+			local floor, foot, paw = ground(m), math.huge, math.huge -- (paw = as patas da frente da onça)
+			for name, y in was do
+				local up = now[name].Position.Y - floor - y
+				if string.find(name, "Foot", 1, true) then foot = math.min(foot, up) else paw = math.min(paw, up) end
+			end
+			local low = math.min(foot, paw) -- o que está mais perto do chão: é ele que diz se o corpo flutua
+			if low > s.high then s.top = life.Person.Id end
+			if foot < s.low then s.deep = life.Person.Id end
+			s.low, s.high, s.paw = math.min(s.low, foot), math.max(s.high, low), math.min(s.paw, paw)
 		end
 		if life.Lights and #life.Lights.Rows > 0 then -- a tropa nova: a peça que acende está em Neon?
 			local neon = false
@@ -828,6 +854,7 @@ KINDS = {"Pasteleiro": {"SwingA", "SwingB", "Tired", "Gloat"}}  # quem não tem 
 ONLY = {"Panic": "Pasteleiro", "Shout": "Pasteleiro", "Arrive": "Plantao"}
 # (é a altura do tornozelo mais baixo: na ponta do pé ele sobe, e o levantar, que toca já na volta ao posto, acaba num pulinho)
 FEET = {"Idle": (-0.2, 0.5), "Walk": (-0.35, 0.8), "Run": (-0.5, 1.2), "Tired": (-0.25, 0.45), "back": (-0.5, 1.0), "arrive": (-0.6, 1.0), "leave": (-0.5, 0.6), "actPant": (-0.3, 0.6), "actBrace": (-0.35, 0.8)}
+PAW = -0.6  # a pata da frente da onça na passagem (0,4 s no máximo): ao levantar de uma pose e já sair andando, ela roça o chão. Nos momentos inteiros vale o FEET, como o pé
 NAMES = {"Pasteleiro": "Seg", "SalvaVidas": "Seg", "Posto": "Seg", "Eletronicos": "Eli", "Joalheria": "Eli"}
 
 
@@ -907,21 +934,24 @@ def check(result, which):
         who = [i for i, clips in played.items() if any(k.endswith("Gloat") for k in clips)]
         row(len(who) >= 2, f"quem derruba comemora ({sorted(who)}; quem derruba muda de uma vez para outra)")
         seen(["Hit", "Fall", "Up"], ids, "a pancada, o tombo e o levantar")
-        feet = {k: (round(v["low"], 2), round(v["high"], 2)) for k, v in states.items() if v["high"] > -99}
-        wrong = {k: v for k, v in feet.items() if k in FEET and not (FEET[k][0] <= v[0] and v[1] <= FEET[k][1])}
-        row(not wrong, f"o pé não afunda nem flutua {wrong or feet}")
+        feet = {k: (round(v["low"], 2), round(v["high"], 2), v.get("deep"), v.get("top")) for k, v in states.items() if v["high"] > -99}
+        slack = {k: [FEET[part] for part in k.split(">") if part in FEET] for k in feet if k.split(">")[-1] in FEET}  # na passagem de um momento para outro valem as duas poses
+        wrong = {k: feet[k] for k, v in slack.items() if not (min(lo for lo, _ in v) <= feet[k][0] and feet[k][1] <= max(hi for _, hi in v))}
+        paws = {k: round(states[k]["paw"], 2) for k in slack if states[k]["paw"] < 99}
+        wrong.update({k + " (pata da frente)": v for k, v in paws.items() if v < (PAW if ">" in k else slack[k][0][0])})
+        row(not wrong, f"o pé não afunda nem flutua {wrong or feet}{'' if wrong or not paws else f'; as patas da frente da onça: {paws}'}")
         if troop:
             lamps = {k: (v.get("lit", 0), v.get("dark", 0)) for k, v in states.items() if v.get("lit", 0) + v.get("dark", 0)}
             odd, lit, total = sum(v.get("odd", 0) for v in states.values()), sum(v[0] for v in lamps.values()), sum(map(sum, lamps.values()))
             if which == "lojas":  # aqui ninguém leva saco: eles só correm até a porta da loja do alarme, sem ver ladrão nenhum
                 row(lit == 0 and odd == 0 and lamps.get("Run", (0, 0))[1] > 20, f"quem só corre para o alarme, sem ver o ladrão, fica com o olho e a sirene apagados ({odd} de {total} fora da hora; acesos e apagados: {lamps})")
             else:
-                row(lit > 40 and lit < total and odd <= 0.01 * total and not any(v[0] for k, v in lamps.items() if k in ("sat", "back")),
+                row(lit > 40 and lit < total and odd <= 0.01 * total and not any(v[0] for k, v in lamps.items() if k.split(">")[-1] in ("sat", "back")),
                     f"o olho e a sirene acendem em quem corre atrás do ladrão, e só nele ({odd} de {total} fora da hora; acesos e apagados: {lamps})")
         faces = {k: (v["angry"], v["calm"], v["both"], v["n"]) for k, v in states.items()}
         row(all(v["both"] <= max(2, 0.03 * v["n"]) for v in states.values()), f"uma sobrancelha de cada vez, a de bravo ou a de sempre ({faces})")
-        chasers = states.get("Run") or {}
-        row(chasers.get("angry", 0) > 5 and all(v["angry"] == 0 for k, v in states.items() if k in ("fall", "sat", "back", "leave")), f"correndo atrás de alguém a cara é de bravo; no chão, não ({chasers.get('angry')} de {chasers.get('n')})")
+        chasers = {key: sum(v[key] for k, v in states.items() if k.split(">")[-1] == "Run") for key in ("angry", "n")}
+        row(chasers.get("angry", 0) > 5 and all(v["angry"] == 0 for k, v in states.items() if k.split(">")[-1] in ("fall", "sat", "back", "leave")), f"correndo atrás de alguém a cara é de bravo; no chão, não ({chasers.get('angry')} de {chasers.get('n')})")
         n = max(1, (get("cost") or {}).get("frames", 1))
         life, body = (get("cost") or {}).get("life", 0) / n, (get("bodyCost") or {}).get("sum", 0) / n
         row(life + body < 4.0, f"desenhar todos ao mesmo tempo custa {life:.2f} + {body:.2f} ms por quadro (o pior: {(get('cost') or {}).get('worst', 0):.1f} + {(get('bodyCost') or {}).get('worst', 0):.1f} ms, em {n} quadros)")
