@@ -403,7 +403,7 @@ TROPA = {
                             "Left": dict(mao=(0.8, 0.2, -0.6, 0.90), cot=(0.4, -1, 0.2), dedos=(0.8, 0.3, -0.6))}),
     "Bigode": dict(policia.FUGA["Bigode"], x=0.668, fundo=7.6, vira=-14, tomba=(-22, 0), olha=(-8, 4, -4)),
     "Lurdinha": dict(policia.FUGA["Lurdinha"], x=0.822, fundo=6.7, vira=-18, tomba=(-24, 0), olha=(-10, 2, 6)),
-    "Novato": dict(quando=0.3, x=0.955, fundo=8.4, vira=-22, tomba=(-24, 0), olha=(-12, 4, 5), grita=(1.1, 2.0, 0),
+    "Novato": dict(quando=0.3, x=0.945, fundo=9.4, vira=-22, tomba=(-24, 0), olha=(-12, 4, 5), grita=(1.1, 2.0, 0),
                    pernas=policia._pernas(4, 62, -15, 82, 46, 16),
                    bracos={"Right": dict(mao=(-0.55, 0.75, -0.2, 0.85), cot=(-1, -0.4, 0.1), cabo=(-0.4, 1, -0.1)),
                            "Left": dict(mao=(0.6, 0.0, -0.9, 0.9), cot=(0.5, -1, 0.1), dedos=(0.5, 0.2, -0.9))}),
@@ -507,14 +507,14 @@ def fuga(tam=TAM):
     troca_mao(a, "Left", "punho", 1.10)
     a.poe(tuple(pos), yaw, tomba=tomba)
     novas.saco(a, q, 1.08, (-0.80, 0.42, 0.12), lado="Left", vira=4, corda=False)
-    voa = bloco.notas([(q.lugar(0.610, 0.150, 2.9), (15, 60, 28), 0.9, 0.35, 1.0, 1), (q.lugar(0.940, 0.330, 4.4), (-20, 110, 36), 0.9, 0.35, 1.0, 3),
+    voa = bloco.notas([(q.lugar(0.612, 0.196, 3.05), (15, 60, 28), 0.9, 0.35, 1.0, 1), (q.lugar(0.940, 0.330, 4.4), (-20, 110, 36), 0.9, 0.35, 1.0, 3),
                        (q.lugar(0.690, 0.905, 5.0), (30, 70, -24), 0.9, 0.35, 1.0, 4), (q.lugar(0.250, 0.900, 5.2), (24, 82, 14), 0.9, 0.35, 1.0, 2),
                        (q.lugar(0.900, 0.900, 5.6), (-15, 96, -36), 0.9, 0.35, 1.0, 5)])
     novas.luz_do_boneco(q, a, 500, 3600, 1.5, junto=voa)
     for nome, chave in (("Coxinha", 210), ("Magrela", 260), ("Bigode", 320), ("Lurdinha", 200), ("Novato", 240)):
         c = policia.corre(q, gente[nome], **TROPA[nome])
         novas.luz_do_boneco(q, c, chave, 1500, 0.9)
-    novas.viatura(q.chao(0.165, 10.8), -98, luz=1.6)
+    novas.viatura(q.chao(0.190, 10.8), -98, luz=1.6)  # o giroflex cai no vão entre os dois
     novas.viatura(q.chao(0.745, 11.6), -80, luz=1.6)
     foca(q, 6.0, a.ponto("Head") - q.f * 0.5)
     return dict(vinheta=0.20, sat=1.18)
