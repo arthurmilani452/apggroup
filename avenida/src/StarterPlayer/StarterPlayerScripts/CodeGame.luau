@@ -335,11 +335,10 @@ function CodeGame.Open(): boolean
 		return false
 	end
 	local character = player.Character
-	local why = if not state then "CODE_WAIT"
-		elseif (tonumber(player:GetAttribute("Tutorial")) or 0) <= Config.Tutorial.Steps then "CODE_NO_TUTORIAL"
-		elseif character and (tonumber(character:GetAttribute("Carrying")) or 0) > 0 then "CODE_NO_CARRYING"
-		elseif player:GetAttribute("Chased") == true then "CODE_NO_CHASED"
-		else nil
+	local why = Rules.Refusal({
+		Ready = state ~= nil, Tutorial = player:GetAttribute("Tutorial"), Carrying = if character then character:GetAttribute("Carrying") else nil, Chased = player:GetAttribute("Chased"),
+		RaceIn = player:GetAttribute("RaceIn"),
+	})
 	if why or not state then
 		if say and why then
 			say(Locale.T(why), "info")

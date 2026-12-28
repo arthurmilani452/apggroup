@@ -1292,6 +1292,7 @@ return {
 		CODE_NO_FAR = "Chegue mais perto do Barão!",
 		CODE_NO_CARRYING = "Com malote não dá: leve para casa primeiro!",
 		CODE_NO_CHASED = "A polícia está atrás de você: despiste primeiro!",
+		CODE_NO_RACE = "A corrida já vai começar!",
 		-- o CARTÃO DO LADRÃO (Game/Cards; na tela, o CardFX e o CardPanel). O prefixo é MARK_: o CARD_ é do cartão de 7 carimbos
 		MARK_TITLE = "MEU CARTÃO",
 		MARK_TAB = "CARTÃO",
@@ -3023,6 +3024,7 @@ return {
 		CODE_NO_FAR = "Get closer to the Baron!",
 		CODE_NO_CARRYING = "Not with a loot bag: carry it home first!",
 		CODE_NO_CHASED = "The cops are after you: shake them off first!",
+		CODE_NO_RACE = "The race is about to start!",
 		-- the THIEF'S CARD (Game/Cards; on screen, CardFX and CardPanel). The prefix is MARK_: CARD_ belongs to the 7-stamp card
 		MARK_TITLE = "MY CARD",
 		MARK_TAB = "CARD",
