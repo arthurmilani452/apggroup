@@ -408,7 +408,7 @@ end
 -- quanto a máquina dele imprime por segundo, com tudo (o que o Economy paga a cada passo)
 local function incomeOf(player: any): number
 	local data = dataOf(player)
-	return if data then Formulas.FarmIncome(data.Farm) * Registry.Bonus.Of(player, "Farm") else 0
+	return if data then Formulas.FarmIncome(data.Farm) * Registry.Bonus.Of(player, "Farm") * Registry.Crown.Times(player) else 0
 end
 
 local HOW = { cut = "cortado", time = "tempo", gone = "saiu" }

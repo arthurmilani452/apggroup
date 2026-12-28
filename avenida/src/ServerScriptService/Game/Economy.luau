@@ -63,6 +63,12 @@ local function incomeOf(player: Player, data: any): number
 	return Formulas.FarmIncome(data.Farm) * farmBonus(player)
 end
 
+-- frente coroa: com as notas de ouro da coroa da avenida (Game/Crown), a máquina imprime mais. Só ela, e só na hora: o tamanho do cofre, o que ela rendeu
+-- com o dono fora e os prêmios contados em minutos dela são os de sempre
+local function golden(player: Player): number
+	return if Registry.Crown then Registry.Crown.Times(player) else 1
+end
+
 ---------------------------------------------------------------------
 -- Estado enviado à tela
 ---------------------------------------------------------------------
@@ -97,8 +103,8 @@ function Economy.Snapshot(player: Player): any
 		Wallet = data.Wallet,
 		Vault = math.floor(data.Vault),
 		VaultCap = capOf(player, data),
-		Income = incomeOf(player, data),
-		Bonus = { Rob = if Registry.Bonus then Registry.Bonus.Of(player, "Rob") else 1, Farm = farmBonus(player) }, -- quantas vezes mais ele ganha
+		Income = incomeOf(player, data) * golden(player),
+		Bonus = { Rob = if Registry.Bonus then Registry.Bonus.Of(player, "Rob") else 1, Farm = farmBonus(player) * golden(player) }, -- quantas vezes mais ele ganha
 		House = data.House,
 		Fence = data.Fence,
 		Farm = data.Farm,
@@ -411,7 +417,7 @@ local function farmTick()
 			local data = dataOf(player)
 			if data and type(data.Vault) == "number" then
 				local cap = capOf(player, data)
-				local printed = incomeOf(player, data) * Config.Economy.FarmTick
+				local printed = incomeOf(player, data) * golden(player) * Config.Economy.FarmTick
 				if Registry.Tap and Registry.Tap.Pull then -- frente coroa: tem um gato na máquina? A parte dele sai antes de cair no cofre
 					local fine, pulled = pcall(Registry.Tap.Pull, player, printed / Config.Economy.FarmTick, Config.Economy.FarmTick)
 					if fine then
