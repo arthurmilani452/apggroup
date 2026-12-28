@@ -29913,7 +29913,7 @@
  },
  {
   "name": "EsteiraTema4",
-  "triangles": 8279,
+  "triangles": 8286,
   "limit": 10600,
   "parts": [
    "Alavanca_1C1A3A",
@@ -30129,8 +30129,8 @@
     ]
    }
   },
-  "drawn": 9492,
-  "near": 5084,
+  "drawn": 9500,
+  "near": 5091,
   "script": "EsteirasTema3.py"
  },
  {
@@ -30357,7 +30357,7 @@
  },
  {
   "name": "EsteiraTema8",
-  "triangles": 8268,
+  "triangles": 8289,
   "limit": 10600,
   "parts": [
    "Arco_545E7C",
@@ -30513,7 +30513,7 @@
     ]
    }
   },
-  "drawn": 9130,
+  "drawn": 9150,
   "near": 5298,
   "script": "EsteirasTema3.py"
  },
