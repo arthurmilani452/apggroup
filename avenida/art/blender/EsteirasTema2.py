@@ -13,6 +13,7 @@ import numpy as np  # noqa: E402
 
 import lowpoly as lp  # noqa: E402
 from EsteirasTema import METAL, NEON, RAIL, SIDES, Sub, Tema, aim, band, curve, disc, flame, slope, soft  # noqa: E402
+from EsteirasNovas import shape_nail  # noqa: E402
 from clay import lay  # noqa: E402
 
 c = lp.rgb
@@ -117,7 +118,7 @@ def viatura():
     chrome, gold, glass, cloth = c(206, 214, 228), c(255, 190, 44), c(74, 128, 176), c(214, 168, 108)
     hot, cold, cone = c(232, 40, 40), c(40, 96, 236), c(255, 112, 26)
     left, right = (-5.3, 11.5, 3.9), (-5.3, 11.5, -3.9)
-    e = Tema(6, movers={"GiroE": (left, (0, 1, 0)), "GiroD": (right, (0, 1, 0))}, keep=("Carro", "Estrela", "Barra"), far=4050)
+    e = Tema(6, movers={"GiroE": (left, (0, 1, 0)), "GiroD": (right, (0, 1, 0))}, keep=("Carro", "Estrela", "Barra", "Quebramato"), far=4000)
     m = e.m
     e.deck(ink, c(28, 30, 42), chrome, ink, rail_mat=METAL, hub_mat={})
     e.motor(ink, chrome, vent_mat=METAL)
@@ -210,7 +211,7 @@ def viatura():
     for s in SIDES:
         soft(m, "Carro", ink, (4.5, 2.6, 1.0), (-7.9, 3.3, s * 4.35), 1.1, plane="XY", bevel=0.25, segments=1, steps=2)
         w = Sub(m, (-7.9, 1.7, s * 4.7), (90 * s, 0, 0))
-        w.lathe("Roda", ink, [(1.05, -0.6), (1.6, -0.5), (1.68, 0.0), (1.6, 0.5), (1.1, 0.62), (0.95, 0.4), (0.0, 0.4)], segments=14)
+        w.lathe("Roda", ink, [(1.05, -0.6), (1.6, -0.5), (1.68, 0.0), (1.6, 0.5), (1.1, 0.62), (0.95, 0.4), (0.0, 0.4)], segments=13)
         w.lathe("Roda", chrome, [(0.95, 0.42), (0.9, 0.58), (0.5, 0.5), (0.36, 0.66), (0.0, 0.7)], segments=10, **METAL)
         # os faróis, com o aro de cromo, e o pisca
         q = Sub(m, (-10.12, 4.15, s * 3.25), (0, 0, 0))
@@ -309,14 +310,14 @@ def thief_skull(put, bone, ink, red, bars=True):
     for u in (-0.38, 0.0, 0.38):
         put(ink, [(u - 0.06, -1.74), (u + 0.06, -1.74), (u + 0.06, -1.2), (u - 0.06, -1.2)], 0.13, None)
     put(ink, [(0.26, -0.96), (0, -0.46), (-0.26, -0.96)], 0.13, None)
-    put(ink, lp.rounded_outline([(-1.56, -0.44), (-0.5, -0.52), (0, -0.26), (0.5, -0.52), (1.56, -0.44), (1.62, 0.42), (-1.62, 0.42)], 0.16, 1), 0.14, None)
+    put(ink, lp.rounded_outline([(-1.56, -0.44), (-0.5, -0.52), (0, -0.26), (0.5, -0.52), (1.56, -0.44), (1.62, 0.8), (-1.62, 0.8)], 0.16, 1), 0.155, None)
     for q in SIDES:
         put(bone, [(q * 0.3, -0.2), (q * 0.75, -0.36), (q * 1.16, -0.24), (q * 1.2, 0.2), (q * 0.7, 0.14)], 0.17, None)
     put(red, lp.rounded_outline([(-1.4, 0.7), (1.4, 0.7), (1.34, 1.5), (0.72, 2.12), (-0.72, 2.12), (-1.34, 1.5)], 0.45, 2), 0.13, None)
-    put(ink, [(-1.5, 0.92), (1.5, 0.92), (1.5, 1.08), (-1.5, 1.08)], 0.15, None)  # a dobra do gorro, com as riscas do ponto
-    put(red, round_line(3.2, 0.6, 0.2, (0, 0.68), 1), 0.18, None)
+    put(ink, [(-1.5, 0.92), (1.5, 0.92), (1.5, 1.08), (-1.5, 1.08)], 0.165, None)  # a dobra do gorro, com as riscas do ponto
+    put(red, round_line(3.2, 0.6, 0.2, (0, 0.68), 1), 0.2, None)
     for u in (-0.95, -0.32, 0.32, 0.95):
-        put(ink, [(u - 0.06, 0.44), (u + 0.06, 0.44), (u + 0.06, 0.92), (u - 0.06, 0.92)], 0.2, None)
+        put(ink, [(u - 0.06, 0.44), (u + 0.06, 0.44), (u + 0.06, 0.92), (u - 0.06, 0.92)], 0.23, None)
 
 
 def pirata():
@@ -496,11 +497,11 @@ def pirata():
 # ------------------------------------------------------------------------------------------------------------------------------------------- 9
 
 
-def ingot(m, color, x, y, z, size=(1.5, 0.52, 0.72), turn=0.0, label="Barra"):
+def ingot(m, color, x, y, z, size=(1.5, 0.52, 0.72), turn=0.0, label="Barra", mat="Metal"):
     """A barra de ouro: larga embaixo, estreita em cima, com a quina quebrada."""
     w, h, d = size
     q = Sub(m, (x, y, z), (0, turn, 0))
-    q.add(label, color, shape_ingot, None, "Metal", w=w / 2, h=h, d=d / 2)
+    q.add(label, color, shape_ingot, None, mat, w=w / 2, h=h, d=d / 2)
 
 
 def shape_ingot(bm, w, h, d):
@@ -517,16 +518,21 @@ def cash(m, paper, strap, p, turn=0.0, n=1, size=(1.5, 0.34, 0.84)):
     """O maço de notas verdes com a cinta branca. `n`: quantos, um em cima do outro."""
     for k in range(n):
         q = Sub(m, (p[0], p[1] + size[1] * k, p[2]), (0, turn + 9 * (k % 2), 0))
-        q.box("Nota", paper, size, (0, size[1] / 2, 0), bevel=0.05)
+        q.box("Nota", paper, size, (0, size[1] / 2, 0))
         q.box("Nota", strap, (0.42, size[1] + 0.05, size[2] + 0.05), (0, size[1] / 2, 0))
 
 
-def coins(m, gold, p, r=0.44, n=3):
+def stud(m, color, r, pos, axis):
+    """O rebite: a cabeça baixinha de cinco lados, sem o fundo."""
+    m.add("Rebite", color, shape_nail, lp.place(pos, {"X": (0, 0, -90), "-X": (0, 0, 90)}[axis]), "Metal", r=r, out=0.15)
+
+
+def coins(m, gold, p, r=0.44, n=3, mat="Metal"):
     """A pilha de moedas."""
     line = []
     for k in range(n):
-        line += [(r * 0.86, 0.2 * k), (r, 0.2 * k + 0.05), (r, 0.2 * k + 0.16)]
-    m.lathe("Moeda", gold, line + [(r * 0.84, 0.2 * n), (0.0, 0.2 * n)], pos=p, segments=8, **METAL)
+        line += [(r, 0.21 * k), (r * 0.88, 0.21 * k + 0.17)]
+    m.lathe("Moeda", gold, line + [(0.0, 0.21 * n - 0.04)], pos=p, segments=8, material=mat)
 
 
 def hoop(m, label, color, line, segments, **mat):
@@ -535,14 +541,14 @@ def hoop(m, label, color, line, segments, **mat):
 
 
 def cofre():
-    """A porta redonda de um cofre-forte gigante no lugar do arco: o aro de aço com os pinos em volta, o anel de ouro, o segredo e o volante de três braços
+    """A porta redonda de um cofre-forte gigante no lugar do arco: o aro de aço com os pinos em volta, o anel de ouro, o segredo e o volante de cinco braços
     girando. Os corrimãos descem por cima de uma escada de barras de ouro e de maços de notas, e na ponta de cada um tem outro segredo. Da praça: a boca do
-    cofre aberta, com o ouro, as notas e o diamante nas prateleiras, e as moedas escorrendo até o chão."""
-    steel, dark, light = c(132, 146, 172), c(50, 56, 78), c(212, 220, 234)
-    gold, cash_, paper, red, ice = c(255, 184, 36), c(62, 158, 84), c(238, 246, 232), c(214, 36, 44), c(96, 214, 255)
+    cofre aberta, com o ouro, as notas e o diamante nas prateleiras, e o que não coube no chão, em sacos e pilhas."""
+    steel, dark, light = c(148, 154, 170), c(50, 54, 72), c(218, 224, 236)
+    gold, coin, amber, cash_, paper, red, ice = c(255, 184, 36), c(255, 214, 76), c(232, 158, 34), c(66, 170, 88), c(238, 246, 232), c(206, 34, 46), c(96, 214, 255)
     y, big = 10.35, 6.1  # o meio e o raio da porta
     hub, dial = (-4.3, y, 0), (-4.75, y, 0)
-    e = Tema(9, movers={"Volante": (hub, (1, 0, 0)), "Segredo": (dial, (1, 0, 0))}, keep=("Porta", "Pino", "Boca", "Casa"))
+    e = Tema(9, movers={"Volante": (hub, (1, 0, 0)), "Segredo": (dial, (1, 0, 0))}, keep=("Porta", "Pino", "Boca", "Casa", "Joia"))
     m = e.m
     e.deck(dark, c(36, 38, 50), light, gold, rail_mat=METAL)
     e.motor(dark, gold, vent_mat=METAL)
@@ -550,16 +556,16 @@ def cofre():
     e.screen(dark, gold, **METAL)
 
     # a casa da porta: o bloco de aço com as chapas rebitadas
-    e.arch(steel, [(4.55, 0, 0.5), (4.55, 6.7, 1.0), (3.4, 8.15, 0.5)], depth=1.5, bevel=0.24, segments=2, steps=3, **METAL)
+    e.arch(steel, [(4.55, 0, 0.5), (4.55, 6.7, 1.0), (3.4, 8.15, 0.5)], depth=1.5, bevel=0.2, segments=1, steps=3)
     for s in SIDES:
         soft(m, "Chapa", dark, (0.3, 5.4, 1.4), (-4.55, 3.4, s * 3.55), 0.3, plane="ZY", bevel=0.1, segments=1, steps=2)
-        for h in (1.2, 5.6):
-            m.lathe("Rebite", light, [(0.22, 0.0), (0.16, 0.14), (0.0, 0.18)], pos=(-4.42, h, s * 3.98), rot=(0, 0, -90), segments=6, **METAL)
+        for h in (5.6,):
+            stud(m, light, 0.24, (-4.42, h, s * 3.98), "X")
 
     # a porta: o aro grosso, o anel de ouro, o prato fundo com o friso escuro, e os pinos de aço em volta
     d = Sub(m, (-5.95, y, 0), (0, 0, -90))
-    d.lathe("Porta", steel, [(big, -0.6), (big, 0.3), (big - 0.3, 0.66), (big - 1.1, 0.66), (big - 1.25, 0.3), (0.0, 0.3)], segments=28, **METAL)
-    hoop(d, "Porta", gold, [(big - 0.36, 0.6), (big - 0.5, 0.92), (big - 0.92, 0.92), (big - 1.06, 0.6)], 28, **METAL)
+    d.lathe("Porta", steel, [(big, -0.6), (big, 0.3), (big - 0.3, 0.66), (big - 1.1, 0.66), (big - 1.25, 0.3), (0.0, 0.3)], segments=24)
+    hoop(d, "Porta", gold, [(big - 0.36, 0.6), (big - 0.5, 0.92), (big - 0.92, 0.92), (big - 1.06, 0.6)], 24, **METAL)
     hoop(d, "Porta", dark, [(big - 1.5, 0.28), (big - 1.6, 0.46), (big - 2.5, 0.46), (big - 2.6, 0.28)], 24)
     for k in range(12):  # os pinos: só os que aparecem por cima do bloco
         a = math.radians(30 * k + 15)
@@ -567,27 +573,27 @@ def cofre():
         if y + v * big > 8:
             q = Sub(m)
             q.at = aim((-6.0, y + v * (big - 0.3), u * (big - 0.3)), (0, v, u), (1, 0, 0)) @ lp.place(rot=(0, 0, -90))
-            q.lathe("Pino", light, [(0.46, 0.0), (0.46, 1.0), (0.3, 1.2), (0.0, 1.2)], segments=8, **METAL)
-            hoop(q, "Pino", gold, [(0.42, 0.26), (0.6, 0.34), (0.6, 0.6), (0.42, 0.68)], 8, **METAL)
+            q.lathe("Pino", light, [(0.46, 0.0), (0.46, 1.0), (0.3, 1.2), (0.0, 1.2)], segments=7, **METAL)
+            hoop(q, "Argola", gold, [(0.42, 0.16), (0.64, 0.46), (0.42, 0.76)], 8, **METAL)
     for k in range(12):  # os parafusos no friso escuro
         a = math.radians(30 * k)
         if y + (big - 2.05) * math.cos(a) > 7.6:
-            m.lathe("Rebite", light, [(0.26, 0.0), (0.19, 0.16), (0.0, 0.2)], pos=(-5.5, y + (big - 2.05) * math.cos(a), (big - 2.05) * math.sin(a)), rot=(0, 0, -90), segments=6, **METAL)
+            stud(m, light, 0.27, (-5.5, y + (big - 2.05) * math.cos(a), (big - 2.05) * math.sin(a)), "X")
 
-    # o segredo: o disco preto com os tracinhos, e o volante de três braços na frente
+    # o segredo: o disco preto com os tracinhos, e o volante de cinco braços na frente
     t = Sub(m, dial, (0, 0, -90), label="Segredo")
     t.lathe("Segredo", dark, [(2.3, -0.9), (2.3, -0.16), (2.16, 0.0), (0.0, 0.0)], segments=20)
-    hoop(t, "Segredo", light, [(1.6, -0.02), (1.54, 0.08), (1.42, 0.08), (1.36, -0.02)], 20)
-    for k in range(12):
-        long = 0.44 if k % 3 == 0 else 0.28
-        a = math.radians(30 * k)
-        t.box("Segredo", light, (long, 0.05, 0.14), ((2.1 - long / 2) * math.cos(a), 0.02, (2.1 - long / 2) * math.sin(a)), (0, -30 * k, 0))
+    hoop(t, "Segredo", light, [(1.6, -0.02), (1.48, 0.09), (1.36, -0.02)], 20)
+    for k in range(8):
+        long = 0.44 if k % 2 == 0 else 0.28
+        a = math.radians(45 * k)
+        t.box("Segredo", light, (long, 0.05, 0.14), ((2.1 - long / 2) * math.cos(a), 0.02, (2.1 - long / 2) * math.sin(a)), (0, -45 * k, 0))
     w = Sub(m, hub, (0, 0, -90), label="Volante")
     w.lathe("Volante", gold, [(0.84, -0.44), (0.84, 0.0), (0.66, 0.26), (0.38, 0.34), (0.34, 0.54), (0.0, 0.62)], segments=12, **METAL)
-    for k in range(3):
-        q = Sub(w, rot=(0, 120 * k, 0))
-        q.lathe("Volante", gold, [(0.27, 0.6), (0.19, 1.2), (0.19, 2.1)], rot=(0, 0, 90), segments=6, **METAL)
-        q.sphere("Volante", red, 0.44, pos=(-2.3, 0, 0), segments=8, rings=6)
+    for k in range(5):  # cinco: com três, duas bolas em cima viram olhos
+        q = Sub(w, rot=(0, 72 * k, 0))
+        q.lathe("Volante", gold, [(0.24, 0.6), (0.17, 2.1)], rot=(0, 0, 90), segments=5, **METAL)
+        q.sphere("Volante", red, 0.4, pos=(-2.3, 0, 0), segments=7, rings=4)
 
     # os corrimãos: o tubo de aço com as argolas, por cima da escada de barras de ouro e de maços
     line = [(4.3, 2.0), (3.0, 2.55), (1.2, 3.15), (-0.8, 3.85), (-2.8, 4.7), (-4.8, 5.7)]
@@ -612,44 +618,201 @@ def cofre():
         q.lathe("Ponta", dark, [(0.0, -0.4), (0.86, -0.4), (0.94, -0.16), (0.86, 0.12), (0.0, 0.16)], rot=(0, 0, -90), segments=14)
         q.lathe("Ponta", light, [(0.54, 0.1), (0.48, 0.6), (0.36, 0.68), (0.0, 0.68)], rot=(0, 0, -90), segments=9, **METAL)
         q.box("Ponta", red, (0.1, 0.44, 0.14), (0.66, 0.18, 0))
-        for k in range(8):
-            q.box("Ponta", light, (0.06, 0.22, 0.1), (0.14, 0.72 * math.cos(math.radians(45 * k)), 0.72 * math.sin(math.radians(45 * k))), (45 * k, 0, 0))
+        for k in range(6):
+            q.box("Ponta", light, (0.06, 0.24, 0.11), (0.14, 0.72 * math.cos(math.radians(60 * k)), 0.72 * math.sin(math.radians(60 * k))), (60 * k, 0, 0))
         m.tube("Braco", steel, [(4.1, 0.3, s * RAIL), (4.1, 1.9, s * RAIL)], 0.36, segments=7, cap_rings=1, **METAL)
-        for x, z, n in ((4.75, 4.3, 4), (3.95, 4.7, 2), (5.15, 3.4, 2), (2.3, 4.95, 3), (0.5, 5.0, 2)):
+        for x, z, n in ((4.75, 4.3, 4), (3.95, 4.72, 2)):
             coins(m, gold, (x, 0.0, s * z), n=n)
 
     # ---------------------------------------------------------------------------------------- da praça: o cofre aberto
-    m.prism("Casa", steel, lp.rounded_outline([(-4.9, 0.0), (4.9, 0.0), (4.9, 5.2), (4.0, 7.0), (-4.0, 7.0), (-4.9, 5.2)], [0.4, 0.4, 1.2, 0.5, 0.5, 1.2], 3), 2.0, pos=(-7.0, 0, 0), plane="ZY", bevel=0.3, **METAL)
+    m.prism("Casa", steel, lp.rounded_outline([(-4.9, 0.0), (4.9, 0.0), (4.9, 4.4), (4.0, 5.7), (-4.0, 5.7), (-4.9, 4.4)], [0.4, 0.4, 1.0, 0.4, 0.4, 1.0], 2), 2.0, pos=(-7.0, 0, 0), plane="ZY", bevel=0.3)
     o = Sub(m, (-6.4, y, 0), (0, 0, 90))
-    hoop(o, "Boca", steel, [(big, -0.2), (big, 1.7), (big - 0.35, 2.1), (big - 1.15, 2.1), (big - 1.4, 1.75), (big - 1.4, 0.0)], 28, **METAL)
-    hoop(o, "Boca", gold, [(big - 0.42, 2.04), (big - 0.54, 2.34), (big - 0.94, 2.34), (big - 1.06, 2.04)], 28, **METAL)
-    o.lathe("Boca", dark, [(big - 1.3, 0.1), (0.0, 0.14)], segments=18)
+    hoop(o, "Boca", steel, [(big, -0.2), (big, 1.7), (big - 0.35, 2.1), (big - 1.15, 2.1), (big - 1.4, 1.75), (big - 1.4, 0.0)], 24)
+    hoop(o, "Boca", gold, [(big - 0.42, 2.04), (big - 0.54, 2.34), (big - 0.94, 2.34), (big - 1.06, 2.04)], 24, **METAL)
+    o.lathe("Boca", c(150, 26, 44), [(big - 1.3, 0.3), (0.0, 0.34)], segments=18)  # o veludo
     for k in range(12):
         a = math.radians(30 * k + 15)
-        o.lathe("Rebite", light, [(0.2, 2.3), (0.15, 2.46), (0.0, 2.5)], pos=((big - 0.74) * math.cos(a), 0, (big - 0.74) * math.sin(a)), segments=6, **METAL)
+        stud(m, light, 0.22, (-8.72, y + (big - 0.74) * math.cos(a), (big - 0.74) * math.sin(a)), "-X")
+    soft(m, "Chapa", dark, (0.3, 3.0, 7.4), (-8.02, 2.6, 0), 0.4, plane="ZY", bevel=0.1, segments=1, steps=2)
+    for z in (-3.3, 3.3):
+        stud(m, light, 0.26, (-8.16, 3.7, z), "-X")
     # as prateleiras: embaixo as barras de ouro, em cima os maços e o diamante
     for h, half in ((7.95, 3.75), (10.75, 4.3)):
         m.box("Prateleira", light, (1.5, 0.24, 2 * half), (-7.3, h, 0), **METAL)
     for h0, rows in ((6.0, ((-2.0, -0.4, 1.2, 2.6), (-2.6, -1.1, 0.5, 2.0), (-1.7, -0.1, 1.5))), (8.07, ((-2.8, -1.2, 0.4, 2.0), (-2.4, -0.8, 1.6), (-1.6, 0.1)))):
         for i, zs in enumerate(rows):
-            for z in zs:
-                ingot(m, gold, -7.5, h0 + 0.58 * i, z, (1.2, 0.58, 1.44))
+            for k, z in enumerate(zs):
+                ingot(m, coin if (i + k) % 2 else amber, -7.5, h0 + 0.58 * i, z, (1.2, 0.58, 1.44), label="Vulto" if i == 1 else "Barra", mat="")
     cash(m, cash_, paper, (-7.5, 8.07, 3.1), 90, n=3, size=(1.1, 0.42, 1.1))
     for z, n in ((-3.1, 3), (-1.75, 2), (2.0, 4), (3.2, 2)):
         cash(m, cash_, paper, (-7.5, 10.87, z), 90, n=n, size=(1.1, 0.42, 1.1))
     m.lathe("Joia", ice, [(0.0, 0.0), (1.02, 1.1), (0.94, 1.32), (0.56, 1.72), (0.0, 1.72)], pos=(-7.6, 10.95, 0.1), segments=8)
-    # a cascata de moedas que sai da boca e escorre até o chão
-    def pile(t, u):
-        """O morro de moedas: t vai da boca (0) ao chão (1), u de um lado ao outro."""
-        return (-8.0 - 2.5 * t + 0.5 * u * u * t, max(0.03, 6.3 * (1 - t) ** 1.5 * (1 - 0.12 * u * u) + 0.12 * math.sin(6 * u + 5 * t)), u * (2.0 + 2.0 * t))
-    sheet(m, "Boca", gold, [[pile(t, u) for u in (-1, -0.6, -0.2, 0.2, 0.6, 1)] for t in (0, 0.2, 0.4, 0.6, 0.8, 1)], (-1, 1, 0), "Metal")
-    m.box("Boca", gold, (1.6, 1.0, 3.6), (-7.8, 5.7, 0), **METAL)
-    rnd = lp.random.Random(4)
-    for k in range(22):
-        t, u = (k + 0.5) / 22, rnd.uniform(-0.9, 0.9)
-        x, h, z = pile(t, u)
-        q = Sub(m, (x - 0.05, h + 0.1, z), (rnd.uniform(-34, 34), 0, 58 - 44 * t + rnd.uniform(-20, 20)))
-        q.lathe("Moeda", gold, [(0.0, -0.08), (0.46, -0.08), (0.48, 0.08), (0.3, 0.12), (0.0, 0.08)], segments=7, **METAL)
+    # o que não coube: a pirâmide de barras no chão, os dois sacos cheios e as pilhas de moedas
+    m.box("Vulto", amber, (1.2, 1.0, 3.6), (-9.0, 0.5, 0))  # o miolo da pirâmide: de longe fica ele
+    for i, zs in enumerate(((-1.65, 0.0, 1.65), (-0.82, 0.82), (0.0,))):  # três, dois, um
+        for k, z in enumerate(zs):
+            ingot(m, coin if (i + k) % 2 else amber, -9.0, 0.62 * i, z, (1.5, 0.62, 1.56), mat="")
+    for s in SIDES:
+        sack(m, c(206, 160, 100), red, (-8.9, 0, s * 3.55), 1.12, 30 * s)
+        m.lathe("Moeda", coin, [(0.5, 0.0), (0.42, 0.26), (0.0, 0.42)], pos=(-8.9, 2.3, s * 3.55), segments=7)
+        for x, z, n in ((-10.05, 1.75, 4), (-10.2, 2.65, 2)):
+            coins(m, coin, (x, 0, s * z), n=n, mat="")
+    return e.done()
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------- 10
+
+
+def shape_armor(bm, length, w0, h0, w1, h1, cut, edge):
+    """Um bloco de armadura comprido no eixo X: o corte é um retângulo de cantos quebrados, de (w0, h0) no começo a (w1, h1) no fim, com a quina das duas
+    pontas também quebrada. w é a largura (Z), h a altura (Y)."""
+    rings = []
+    for x, k, w, h in ((0.0, edge, w0, h0), (edge, 0.0, w0, h0), (length - edge, 0.0, w1, h1), (length, edge, w1, h1)):
+        a, b, q = w / 2 - k, h / 2 - k, min(cut, w * 0.3, h * 0.3)
+        rings.append([bm.verts.new((x, v, u)) for u, v in ((-a + q, -b), (a - q, -b), (a, -b + q), (a, b - q), (a - q, b), (-a + q, b), (-a, b - q), (-a, -b + q))])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(8):
+            bm.faces.new((a[k], a[(k + 1) % 8], b[(k + 1) % 8], b[k]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+
+
+def armor(m, label, color, a, b, start, end=None, cut=0.22, edge=0.12, up=(0, 1, 0), **mat):
+    """O bloco de armadura de `a` até `b`. `start` e `end`: (largura, altura) nas duas pontas."""
+    a, b = np.array(a, float), np.array(b, float)
+    end = end or start
+    q = seat(m, a, b - a, up)
+    q.add(label, color, shape_armor, None, mat.get("material", ""), length=float(np.linalg.norm(b - a)), w0=start[0], h0=start[1], w1=end[0], h1=end[1], cut=cut, edge=edge)
+
+
+def turbine(m, label, hub, blade, tip, r, blades=9, twist=26):
+    """As pás de uma turbina, olhando para +Y: o miolo em bico e as pás tortas."""
+    m.lathe(label, hub, [(r * 0.3, -0.6), (r * 0.3, 0.12), (r * 0.2, 0.36), (0.0, 0.5)], segments=9)
+    for k in range(blades):
+        q = Sub(m, rot=(0, 360 / blades * k, 0))
+        q.box(label, tip if k % 3 == 0 else blade, (r * 0.7, 0.1, r * 0.42), (r * 0.62, 0.02, 0), (twist, 0, 0))
+
+
+def mecha():
+    """A armadura de um robô gigante, sem cabeça: o reator redondo girando no peito, em cima da tela, os dois braços de aço que descem e viram os
+    corrimãos, com o punho fechado no chão, as ombreiras largas e, no alto, a cabine aberta com o banco do piloto e o santantônio. Atrás, as asas de
+    lâminas e a turbina das costas."""
+    white, frame, orange, chrome = c(236, 240, 250), c(58, 64, 84), c(255, 116, 24), c(196, 206, 222)
+    glow, deep = c(40, 164, 196), c(30, 34, 48)
+    core, fan = (-4.35, 9.95, 0), (-8.95, 8.0, 0)
+    e = Tema(10, movers={"Reator": (core, (1, 0, 0)), "Turbina": (fan, (1, 0, 0))}, keep=("Ombro", "Asa", "Peito", "Lamina", "Santantonio", "Gola", "Anel", "Cotovelo", "Punho"), far=3700)
+    m = e.m
+    e.deck(frame, deep, white, orange, hub_mat={})
+    e.motor(frame, orange)
+    e.hollow(deep)
+    e.screen(deep, orange)
+
+    # o tronco: o quadro escuro largo no peito, com as chapas brancas por cima
+    e.arch(frame, [(4.1, 0, 0.34), (4.1, 5.2, 0.4), (4.6, 6.6, 0.4), (5.3, 8.4, 0.4), (5.0, 11.2, 0.6), (3.0, 12.2, 0.5)], depth=1.5, bevel=0.2, segments=1, steps=2)
+    for s in SIDES:
+        chest = [(1.2, 11.75), (2.15, 8.55), (3.3, 7.6), (4.95, 8.35), (4.75, 11.05), (3.1, 11.95)]
+        m.prism("Peito", white, lp.rounded_outline([(s * z, y) for z, y in chest][::-s], 0.16, 1), 0.8, pos=(-4.55, 0, 0), plane="ZY", bevel=0.16)
+        # a perna, na frente do pilar: a coxa, a joelheira e o pé
+        armor(m, "Perna", white, (-4.75, 6.2, s * 3.45), (-4.7, 3.7, s * 3.5), (1.15, 1.25), (1.35, 1.5), up=(1, 0, 0))
+        armor(m, "Perna", white, (-4.7, 3.1, s * 3.5), (-4.55, 0.5, s * 3.6), (1.45, 1.5), (1.65, 1.8), up=(1, 0, 0))
+        armor(m, "Perna", orange, (-4.7, 4.2, s * 3.5), (-4.65, 2.7, s * 3.52), (1.1, 2.1), (0.8, 1.9), up=(1, 0, 0))
+        armor(m, "Pe", frame, (-5.6, 0.36, s * 3.72), (-2.6, 0.3, s * 3.72), (1.9, 0.7), (1.6, 0.5), cut=0.16)
+    # a pintura do peito, diferente de cada lado (igual dos dois, com o reator no meio, viraria uma cara)
+    for k in range(3):
+        m.prism("Friso", orange, [(-4.55 + 0.55 * k, 8.75), (-4.25 + 0.55 * k, 8.75), (-3.05 + 0.55 * k, 11.35), (-3.35 + 0.55 * k, 11.35)], 0.9, pos=(-4.53, 0, 0), plane="ZY")
+    m.box("Friso", frame, (0.9, 0.9, 1.3), (-4.53, 9.25, 3.75), bevel=0.06)
+    m.box("Friso", orange, (0.96, 0.2, 0.9), (-4.53, 9.25, 3.75))
+    # o reator: o anel de aço, a luz no fundo e as pás na frente
+    r = Sub(m, (-4.7, core[1], 0), (0, 0, -90))
+    hoop(r, "Anel", frame, [(2.02, -0.2), (2.02, 0.5), (1.86, 0.66), (1.66, 0.66), (1.56, 0.4), (1.56, 0.05)], 20)
+    hoop(r, "Anel", orange, [(2.0, 0.52), (1.94, 0.78), (1.74, 0.78), (1.68, 0.52)], 20)
+    r.lathe("Anel", glow, [(1.58, 0.1), (0.0, 0.12)], segments=16, **NEON)
+    turbine(Sub(m, core, (0, 0, -90), label="Reator"), "Reator", orange, white, orange, 1.5)
+
+    # as ombreiras: a casca branca em duas placas, a beirada laranja e a junta escura
+    for s in SIDES:
+        m.lathe("Junta", frame, [(0.0, -0.9), (1.25, -0.9), (1.35, -0.5), (1.35, 0.5), (1.0, 0.8), (0.0, 0.8)], pos=(-5.4, 9.6, s * 5.55), rot=(90 * s, 0, 0), segments=12)
+        shell = [(4.95, 12.35), (6.4, 12.7), (7.55, 11.6), (7.75, 9.5), (6.95, 8.75), (6.2, 9.0), (6.05, 10.9), (5.0, 11.35)]
+        m.prism("Ombro", white, lp.rounded_outline([(s * z, y) for z, y in shell][::-s], 0.2, 1), 3.5, pos=(-5.4, 0, 0), plane="ZY", bevel=0.3)
+        m.prism("Ombro", orange, lp.rounded_outline([(s * z, y) for z, y in ((6.1, 9.3), (7.3, 8.95), (7.45, 8.3), (6.85, 7.75), (6.15, 8.1))][::-s], 0.14, 1), 3.0, pos=(-5.4, 0, 0), plane="ZY", bevel=0.2)
+        for x in (-6.3, -5.4, -4.5):  # as frestas em cima
+            m.box("Fresta", deep, (0.36, 0.2, 1.1), (x, 12.6, s * 5.75), (-13 * s, 0, 0))
+        # o braço: o de cima, o cotovelo e o antebraço que é o corrimão
+        armor(m, "Braco", frame, (-5.2, 9.0, s * 5.75), (-4.15, 6.3, s * 4.5), (1.3, 1.3), (1.15, 1.2))
+        armor(m, "Braco", white, (-4.98, 8.5, s * 5.5), (-4.45, 7.05, s * 4.85), (1.6, 1.65), (1.45, 1.5))
+        m.lathe("Cotovelo", orange, [(0.0, -0.72), (0.7, -0.72), (0.95, -0.5), (0.95, 0.5), (0.7, 0.72), (0.0, 0.72)], pos=(-4.0, 5.75, s * 4.0), rot=(90 * s, 0, 0), segments=10)
+        a, b = np.array((-4.0, 5.75, s * 3.8)), np.array((3.3, 2.05, s * 3.5))
+        at = lambda t, a=a, b=b: a + (b - a) * t  # noqa: E731
+        armor(m, "Braco", frame, at(0.0), at(1.0), (0.95, 0.95), (0.9, 0.9))
+        armor(m, "Braco", white, at(0.13), at(0.5), (1.5, 1.7), (1.36, 1.5), cut=0.34, edge=0.16)
+        armor(m, "Braco", white, at(0.56), at(0.88), (1.3, 1.42), (1.52, 1.62), cut=0.34, edge=0.16)
+        armor(m, "Faixa", orange, at(0.6), at(0.68), (1.42, 1.54), (1.46, 1.58), cut=0.34, edge=0.04)
+        top = np.array((0.0, 0.86, 0.0))
+        armor(m, "Faixa", orange, at(0.2) + top, at(0.44) + top * 0.92, (0.5, 0.3), (0.34, 0.3), cut=0.08, edge=0.1)
+        side = np.array((0.0, -0.1, s * 0.92))
+        m.tube("Pistao", chrome, [tuple(at(0.06) + side), tuple(at(0.98) + side * 0.86)], 0.15, segments=6, cap_rings=1, **METAL)
+        # o punho fechado no chão: a palma, os quatro dedos dobrados e o dedão
+        p = Sub(m, (4.2, 1.28, s * 3.62), (0, 0, -20))
+        p.box("Punho", frame, (1.5, 1.7, 1.75), (-0.15, 0.0, 0), bevel=0.22)
+        p.box("Punho", white, (1.2, 0.5, 1.9), (-0.25, 0.86, 0), bevel=0.16)
+        for k in range(4):
+            z = -0.68 + 0.455 * k
+            p.box("Dedo", white, (0.66, 0.62, 0.41), (0.66, 0.36, z), bevel=0.05)
+            p.box("Dedo", frame, (0.6, 0.9, 0.36), (0.6, -0.36, z), bevel=0.05)
+        p.box("Dedo", orange, (0.9, 0.5, 0.42), (0.5, -0.2, -s * 1.02), (0, 0, -14), bevel=0.1)
+        # o costado baixo, com a faixa
+        armor(m, "Saia", white, (-3.6, 0.6, s * 3.65), (3.0, 0.6, s * 3.65), (0.95, 0.95), cut=0.2)
+        for k in range(6):
+            m.prism("Saia", orange if k % 2 else deep, [(-2.6 + 0.8 * k, 0.34), (-1.8 + 0.8 * k, 0.34), (-1.5 + 0.8 * k, 0.86), (-2.3 + 0.8 * k, 0.86)], 0.06, pos=(0, 0, s * 4.15), plane="XY")
+
+    # a cabine aberta: a gola, o banco, o manche e o santantônio
+    for s in SIDES:
+        m.prism("Gola", white, lp.rounded_outline([(s * z, y) for z, y in ((1.35, 11.9), (3.0, 11.9), (3.25, 13.1), (2.55, 14.1), (1.9, 13.0))][::-s], 0.14, 1), 2.6, pos=(-5.5, 0, 0), plane="ZY", bevel=0.2)
+        m.tube("Santantonio", orange, [(-4.6, 12.6, s * 2.3), (-5.2, 14.5, s * 1.95), (-5.8, 15.3, s * 1.25), (-5.85, 15.4, 0)], 0.22, segments=6, cap_rings=1)
+        m.tube("Santantonio", orange, [(-5.2, 14.5, s * 1.95), (-6.9, 13.4, s * 2.1)], 0.18, segments=6, cap_rings=1)
+    # o banco: um encosto largo e baixo, com uma listra só no meio (apoio de cabeça e cinto em V, vistos de longe, viram uma cabeça brava)
+    q = Sub(m, (-6.0, 12.0, 0), (0, 0, 11))
+    q.prism("Banco", frame, lp.rounded_outline([(-1.35, 0.0), (1.35, 0.0), (1.35, 1.95), (-1.35, 1.95)], [0.1, 0.1, 0.6, 0.6], 2), 0.6, plane="ZY", bevel=0.14)
+    q.prism("Banco", orange, lp.rounded_outline([(-0.5, 0.0), (0.5, 0.0), (0.5, 1.8), (-0.5, 1.8)], [0.05, 0.05, 0.3, 0.3], 2), 0.74, plane="ZY", bevel=0.08)
+    m.box("Painel", frame, (0.7, 0.5, 2.7), (-4.75, 12.35, 0), (0, 0, -24), bevel=0.12)
+    m.tube("Manche", deep, [(-4.7, 12.4, 0.75), (-4.5, 13.15, 0.75)], 0.12, segments=5, cap_rings=1)  # um manche só, do lado direito
+    m.sphere("Manche", orange, 0.24, pos=(-4.47, 13.3, 0.75), segments=7, rings=4)
+
+    # ------------------------------------------------------------------------------------------ da praça: a mochila, a turbina e as asas
+    m.prism("Costas", white, lp.rounded_outline([(-2.9, 4.6), (2.9, 4.6), (3.7, 6.4), (3.7, 10.6), (2.6, 11.9), (-2.6, 11.9), (-3.7, 10.6), (-3.7, 6.4)], 0.3, 2), 2.0, pos=(-7.2, 0, 0), plane="ZY", bevel=0.35)
+    m.prism("Costas", frame, lp.rounded_outline([(-3.4, 0.0), (3.4, 0.0), (3.0, 5.2), (-3.0, 5.2)], 0.4, 2), 1.3, pos=(-6.6, 0, 0), plane="ZY", bevel=0.25)
+    b = Sub(m, (-8.1, fan[1], 0), (0, 0, 90))
+    hoop(b, "Aro", frame, [(2.5, -0.1), (2.5, 0.9), (2.3, 1.15), (2.02, 1.15), (1.9, 0.9), (1.9, 0.15)], 22)
+    hoop(b, "Aro", orange, [(2.44, 1.0), (2.34, 1.32), (2.1, 1.32), (2.0, 1.0)], 22)
+    b.lathe("Luz", glow, [(1.92, 0.2), (0.0, 0.22)], segments=16, **NEON)
+    turbine(Sub(m, fan, (0, 0, 90), label="Turbina"), "Turbina", orange, white, orange, 1.82, blades=12)
+    for k in range(7):  # a faixa de perigo, na diagonal
+        z = -1.75 + 0.5 * k
+        m.prism("Fresta", orange if k % 2 == 0 else deep, [(z, 1.2), (z + 0.5, 1.2), (z + 1.0, 4.0), (z + 0.5, 4.0)] if k < 6 else [(z, 1.2), (z + 0.5, 1.2), (z + 0.5, 4.0)], 0.12, pos=(-7.28, 0, -0.25), plane="ZY")
+    for s in SIDES:
+        # os dois propulsores em pé, com as cintas e o bocal para baixo
+        m.lathe("Propulsor", white, [(0.0, 7.0), (0.55, 6.8), (0.95, 6.1), (1.0, 5.4), (1.0, 2.6), (0.7, 2.1)], pos=(-7.75, 0, s * 3.35), segments=10)
+        m.lathe("Propulsor", frame, [(0.6, 2.3), (0.62, 1.9), (1.02, 0.9), (0.84, 0.9), (0.5, 1.7), (0.0, 1.7)], pos=(-7.75, 0, s * 3.35), segments=10)
+        m.cylinder("Vulto", white, 4.6, 0.86, pos=(-7.75, 4.0, s * 3.35), segments=6)  # o miolo: de longe fica ele
+        for y in (5.2, 3.1):
+            hoop(Sub(m, (-7.75, y, s * 3.35)), "Propulsor", orange, [(0.98, -0.2), (1.14, -0.12), (1.14, 0.12), (0.98, 0.2)], 10)
+        # as asas de caça: a placa branca de canto reto, a beirada laranja, o flap escuro e o míssil na ponta
+        armor(m, "Asa", frame, (-7.2, 10.9, s * 2.3), (-7.2, 13.3, s * 4.4), (0.9, 1.5), (0.7, 1.1), cut=0.16)
+        wing = [(2.7, 11.6), (3.1, 13.7), (6.5, 17.0), (7.4, 17.0), (7.4, 14.7), (6.0, 12.9)]
+        m.prism("Asa", white, [(s * z, y) for z, y in wing][::-s], 0.5, pos=(-7.2, 0, 0), plane="ZY", bevel=0.1)
+        m.prism("Lamina", orange, [(s * z, y) for z, y in ((3.0, 13.5), (6.42, 16.85), (7.5, 17.12), (6.4, 17.3), (2.85, 13.9))][::-s], 0.7, pos=(-7.2, 0, 0), plane="ZY")
+        m.prism("Lamina", deep, [(s * z, y) for z, y in ((5.0, 12.62), (6.05, 12.8), (7.46, 14.6), (7.46, 15.3), (6.3, 14.1))][::-s], 0.62, pos=(-7.2, 0, 0), plane="ZY")
+        for t in (0.3, 0.62):  # as emendas da placa
+            u, v = np.array((3.1, 13.7)) + np.array((3.4, 3.3)) * t, np.array((2.9, 11.8)) + np.array((3.2, 1.3)) * (t + 0.18)
+            m.prism("Lamina", frame, [(s * z, y) for z, y in ((u[0], u[1]), (u[0] + 0.14, u[1]), (v[0] + 0.14, v[1]), (v[0], v[1]))][::s], 0.56, pos=(-7.2, 0, 0), plane="ZY")
+        q = Sub(m, (-6.6, 15.9, s * 7.2), (0, 0, -90))
+        q.lathe("Missil", white, [(0.0, -1.3), (0.36, -1.3), (0.46, -1.0), (0.46, 0.7)], segments=9)
+        q.lathe("Missil", orange, [(0.46, 0.7), (0.34, 1.3), (0.0, 1.75)], segments=9)
+        for k in range(4):
+            q.box("Missil", orange, (0.5, 0.6, 0.08), (0.56 * math.cos(math.radians(90 * k + 45)), -0.95, 0.56 * math.sin(math.radians(90 * k + 45))), (0, -90 * k - 45, 0))
+    # a grade na frente da turbina
+    for t in (38, 128):
+        armor(m, "Aro", frame, (-9.5, fan[1] - 2.2 * math.sin(math.radians(t)), -2.2 * math.cos(math.radians(t))), (-9.5, fan[1] + 2.2 * math.sin(math.radians(t)), 2.2 * math.cos(math.radians(t))), (0.26, 0.26), cut=0.06, edge=0.05, up=(1, 0, 0))
     return e.done()
 
 
@@ -815,6 +978,7 @@ def lava():
             m.dome("Bolha", hot, r, r * 0.9, pos=(x, 0.74, s * z), segments=7, rings=2)
         for k, (x, z, r, h) in enumerate(((5.05, 4.3, 0.36, 1.35), (4.4, 4.62, 0.42, 1.95), (3.55, 4.85, 0.38, 1.5))):
             basalt(m, "Saia", stone if k % 2 else rock, x, s * z, r, h, turn=20 * k)
+        m.prism("Vulto", rock, [(-4.2, 0.0), (3.7, 0.0), (3.7, 0.7), (-3.4, 4.0), (-4.2, 4.0)], 0.7, pos=(0, 0, s * 4.1), plane="XY")  # o miolo da pedra de fora: de longe fica ele
         # o costado: as pedras baixas com a fresta acesa
         m.box("Fresta", hot, (7.4, 0.3, 0.3), (-0.4, 0.6, s * 4.5))
         for k in range(7):
@@ -881,8 +1045,8 @@ def shape_cloth(bm, front, thick):
         bm.faces.new((a[i][k], b[i][k], b[j][q], a[j][q]))
 
 
-LIGHT = {6: ((90, 140, 255), (255, 214, 90)), 7: ((255, 176, 60), (255, 206, 90)), 9: ((255, 190, 60), (110, 220, 130)), 13: ((232, 72, 10), (244, 150, 30))}  # a luz da beirada e a seta da lona de cada nível
-ALL = {6: viatura, 7: pirata, 9: cofre, 13: lava}
+LIGHT = {6: ((90, 140, 255), (255, 214, 90)), 7: ((255, 176, 60), (255, 206, 90)), 9: ((255, 190, 60), (110, 220, 130)), 10: ((60, 200, 235), (255, 150, 60)), 13: ((232, 72, 10), (244, 150, 30))}  # a luz da beirada e a seta da lona de cada nível
+ALL = {6: viatura, 7: pirata, 9: cofre, 10: mecha, 13: lava}
 
 
 def build():

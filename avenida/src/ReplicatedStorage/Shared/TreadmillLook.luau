@@ -143,8 +143,6 @@ function TreadmillLook.Pose(row: any, clock: number, live: number): (number, num
 	local gone = 0
 	if row.Flicker then
 		gone = if luck(math.floor(clock * row.Flicker), 3) > 0.3 then 0 else 1
-	elseif row.Pulse then -- a luz que respira: some até Pulse e volta
-		gone = row.Pulse * (0.5 - 0.5 * wave)
 	end
 	return angle, slide, gone
 end

@@ -27,13 +27,13 @@ WIDE, LOW = 5.5, 6  # abaixo de LOW studs nada passa de WIDE para os lados: é p
 EYE = (14.6, 9.6, 0)  # a câmera de quem corre
 NEAR = "Perto"  # o miúdo: some de longe (130 studs; 70 nos gráficos leves)
 FLY = {13: {"Pedras", "Chama"}, 15: {"AnelDentro", "Coroa"}}  # o que voa de propósito: as pedras da erupção; a coroa e o anel de dentro do portal
-BEASTS = ("Cabeca", "Olho", "Palpebra", "Orelha", "Focinho", "Bico", "Boca", "Rabo", "Cauda", "Pata", "Garra", "Chifre", "Galho", "Crista", "Lingua", "Pena")
+BEASTS = ("Cabeca", "Olho", "Palpebra", "Orelha", "Focinho", "Bico", "Rabo", "Cauda", "Pata", "Garra", "Chifre", "Galho", "Crista", "Lingua", "Pena")
 DONE = sorted(int(n) for n in re.findall(r"^\tEsteiraTema(\d+) = \d+,", CONFIG, re.M))
 NAMES = [f"EsteiraTema{n}" for n in DONE]
 
 
 def _life():
-    """{ n: { rótulo: (ponto, eixo) ou None (só aparece e some) } } do Config.FX.Treadmill.Theme."""
+    """{ n: { rótulo: (ponto, eixo) } } do Config.FX.Treadmill.Theme."""
     block = CONFIG[CONFIG.index("Config.FX.Treadmill.Theme = {"):]
     block = block[:block.index("\n}\n")]
     out = {}
@@ -42,8 +42,8 @@ def _life():
         out[int(n)] = {}
         for label, row in re.findall(r"^\t\t\t(\w+) = \{ (.*) \},", movers, re.M):
             spot = re.match(r"At = \{([^}]*)\}, Axis = \{([^}]*)\}", row)
-            out[int(n)][label] = (_numbers(spot.group(1)), _numbers(spot.group(2))) if spot else None
-            assert spot or re.fullmatch(r"Pulse = 0\.\d+, Rate = [\d.]+", row), (n, label, row)
+            assert spot, (n, label, row)
+            out[int(n)][label] = (_numbers(spot.group(1)), _numbers(spot.group(2)))
     return out
 
 
@@ -73,13 +73,12 @@ def test_moving_parts_match_the_config():
         spin = stats[name].get("spin_axes") or {}
         assert set(life[n]) <= labels, (name, set(life[n]) - labels)
         assert set(spin) <= set(life[n]), (name, "peça que mexe sem jeito no Config", set(spin) - set(life[n]))
-        assert 2 <= len(set(life[n]) | (labels & MOVES)) <= 8, (name, "poucas peças mexem, e com calma")
+        # uma já basta (a do gelo só tem o floco): o dono quer calma, e não um carrossel
+        assert 1 <= len(set(life[n]) | (labels & MOVES)) <= 8, (name, "poucas peças mexem, e com calma")
         for label, spot in life[n].items():
-            if label in spin:
-                assert spot and spin[label]["point"] == pytest.approx(spot[0], abs=0.01), (name, label, spin[label]["point"], spot)
-                assert spin[label]["axis"] == pytest.approx(spot[1], abs=1e-6), (name, label, spin[label]["axis"])
-            else:
-                assert spot is None, (name, label)
+            assert label in spin, (name, label)
+            assert spin[label]["point"] == pytest.approx(spot[0], abs=0.01), (name, label, spin[label]["point"], spot)
+            assert spin[label]["axis"] == pytest.approx(spot[1], abs=1e-6), (name, label, spin[label]["axis"])
 
 
 def test_solid_bodies_follow_the_drawing():
@@ -234,6 +233,9 @@ def test_room_to_run(drawn):
         run = [(label, round(x, 2), round(y, 2), round(z, 2)) for label, x, y, z in verts
                if belt["X0"] + 2.6 < x < belt["X1"] and abs(z) < belt["Half"] - 0.5 and belt["Top"] + 0.12 < y < belt["Top"] + 6]
         assert run == [], (name, run[:6])
+        # o vão livre que o tests/treadmill_theme.luau promete aos mini-jogos (AIR): entre o arco e a ponta dos corrimãos, nada
+        air = [(label, round(x, 2), round(y, 2), round(z, 2)) for label, x, y, z in verts if -3.4 < x < 3.5 and 1 < y < 5 and abs(z) < 2.5]
+        assert air == [], (name, air[:6])
 
 
 def test_the_runner_sees_the_whole_screen(drawn):

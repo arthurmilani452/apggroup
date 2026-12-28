@@ -644,8 +644,8 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: a cabine leva você até o alto, a câmera mostra a avenida inteira, e quem pula sai voando para o lado da avenida, com o guarda-sol, até o chão. Quem fica desce sentado e sai no deck. Com malote ou com a polícia atrás, não sobe.
 - Se falhar: diga se foi subindo, no alto, no voo ou na saída.
 
-**97. As dez lojas por dentro**
-- Faça: entre nas cinco lojas grandes e nas cinco lojinhas, com e sem o celular em "gráficos leves".
+**97. As lojas por dentro**
+- Faça: entre nas cinco lojas grandes e nas onze lojinhas, com e sem o celular em "gráficos leves".
 - Deve: cada uma tem a sua sala, o seu balcão e uma coisa se mexendo. O caixa e as vitrines ficam no mesmo lugar de antes, e nenhuma parede fica transparente.
 - Se falhar: diga a loja e mande um print.
 
@@ -688,7 +688,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 
 **104. O cartão do ladrão** (2 jogadores)
 - Faça: roube uma loja e saia pela porta. Depois o outro rouba a mesma loja. Abra o mural dos golpes e a aba MEU CARTÃO.
-- Deve: o cartão voa e gruda na plaquinha da porta, com o seu nome. Quando o outro rouba, o dele fica por cima e você recebe um aviso. A aba mostra as 12 portas e o que falta para cada desenho.
+- Deve: o cartão voa e gruda na plaquinha da porta, com o seu nome. Quando o outro rouba, o dele fica por cima e você recebe um aviso. A aba mostra as 18 portas e o que falta para cada desenho.
 - Se falhar: diga a loja e o que a plaquinha mostrava.
 
 **105. A quadrilha** (2 amigos, cada um com 3 entregas)
@@ -787,7 +787,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Se falhar: diga em qual casa foi, e se ele apareceu de repente no posto.
 
 **122. Quem atende no balcão**
-- Faça: entre nas cinco lojas pequenas, no Quiosque, no Posto, na loja de eletrônicos e na Joalheria, e chegue perto do balcão. Depois roube uma pelo caixa e fique olhando quem atende.
+- Faça: entre nas onze lojas pequenas, no Quiosque, no Posto, na loja de eletrônicos e na Joalheria, e chegue perto do balcão. Depois roube uma pelo caixa e fique olhando quem atende.
 - Deve: cada loja tem a sua pessoa, com a roupa da loja, fazendo a mania dela. Quando você chega perto, ela te cumprimenta. No roubo ela leva um susto, se esconde, espia no meio e só levanta quando tudo acaba. Ela não apanha, não bate e não atrapalha ninguém.
 - Se falhar: diga em que loja foi e se a pessoa estava dentro de um móvel, flutuando ou de frente para a parede.
 
@@ -820,6 +820,11 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Faça: num celular que engasga, jogue uns 30 segundos seguidos na rua, sem abrir painel. Depois saia do jogo e entre de novo duas vezes. Num celular bom, jogue do mesmo jeito.
 - Deve: no celular fraco, depois de uns 10 segundos de engasgo aparece uma vez, no canto, "Gráficos leves ligados. Muda nos Ajustes.", a chave dos Ajustes fica ligada e o jogo solta. O que está longe sai aos poucos, de longe para perto, e ninguém some na sua frente. Na terceira entrada ele já começa leve, sem aviso. Desligar nos Ajustes vale para sempre naquele aparelho. No celular bom, nada aparece e nada muda.
 - Se falhar: diga o modelo do celular, em que lugar do mapa estava e se o aviso apareceu.
+
+**129. As seis lojas novas**
+- Faça: roube as seis, uma por zona: Pata Suja (petshop, zona 1), Onda Braba (surf, zona 2), Osso Duro (fósseis, zona 3), Pé de Vento (tênis, zona 4), Trem Velho (antiquário, zona 5) e Moeda Forte (câmbio, zona 6). Em cada uma, roube o caixa e leve um item da vitrine até a base. Volte logo depois na mesma loja, e de noite também.
+- Deve: a loja está no lugar de um prédio que era só cenário, com um marco grande no telhado e o nome em português ou em inglês, conforme os Ajustes. O caixa paga o mesmo que o da outra lojinha da zona (na 6 ela é a única), e o golpe é só dela. Quem atende leva susto e se esconde. Quando os três itens acabam, ela fecha e abre de novo depois. O item vai para a estante da base e a figurinha entra no álbum. À noite as lâmpadas acendem dentro do vidro.
+- Se falhar: diga a loja e o que você fazia, e mande um print da frente dela.
 
 ## Modelos 3D, efeitos, sons e animações (opcionais)
 O jogo já vem com tudo montado com peças. Para trocar por algo melhor:

@@ -538,7 +538,7 @@ def check(result):
     row(get("up") == "+2 km/h" and get("upGone"), f"o letreiro de nível aparece e some ({get('up')} | {get('upSpeed')})")
     row(get("new") == "ESTEIRA NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela; sem a do tema, com o nome de antes ({get('new')} | {get('newSub')})")
     row(get("named") == 30 and not get("misnamed"), f"nas trinta, a etiqueta, a barra, as setas e as luzes têm o nome e as cores do modelo que entrou ({get('named')}) {get('misnamed') or ''}")
-    row("ESTEIRA DA VIATURA" in str(get("nextOld")) and "PIRATA" in str(get("nextNew")) and get("nextNew") != get("nextOld"), f"a barra promete a próxima com o nome do modelo que vem ({get('nextOld')} | {get('nextNew')})")
+    row("ESTEIRA DA VIATURA" in str(get("nextOld")) and "VIATURA ROUBADA" in str(get("nextNew")) and get("nextNew") != get("nextOld"), f"a barra promete a próxima com o nome do modelo que vem ({get('nextOld')} | {get('nextNew')})")
     row(get("sounds") == "LevelUp,Legendary", f"os sons pedidos ({get('sounds')})")
     row(get("loops") == "" and get("looped") == 0 and 0 < (get("loudest") or 9) <= 0.5,
         f"a esteira não faz barulho: nenhum som contínuo, nem o dela nem o do vizinho, e os toques são baixos ({get('loops') or 'nenhum laço'}, {get('looped')} repetindo, o mais alto {get('loudest')})")
@@ -555,9 +555,9 @@ def check(result):
     row(get("crosses") and get("air"), "quem atravessa de lado, ou passa por cima no ar, não é agarrado")
     row(get("returns"), "saiu e voltou: corre sozinho de novo")
     row(get("hidden"), "fora da esteira a barra some")
-    row(get("last") == 80 and "AVENUE DRAGON" in str(get("topTitle")) and get("topGoal") == "TOP SPEED!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
+    row(get("last") == 80 and "SUPREME THUNDER" in str(get("topTitle")) and get("topGoal") == "TOP SPEED!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
     row(get("topSign") == "TRAINING MAXED OUT" and get("topButton") is False, "no máximo a placa não vende mais nada")
-    row(get("topNew") == "AVENUE DRAGON!", "com menos movimento o letreiro também aparece")
+    row(get("topNew") == "SUPREME THUNDER!", "com menos movimento o letreiro também aparece")
     row(get("gone") and get("left") == 1, f"sem a esteira, a placa e as luzes dela somem (sobra a do vizinho: {get('left')})")
     errors = [q["text"][:220] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[Treadmill", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:3] if errors else ''}")
