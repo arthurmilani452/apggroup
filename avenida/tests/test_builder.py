@@ -2146,11 +2146,29 @@ def _low_gfx():
     return numbers(re.sub(r"\w+ = \{[^}]*\}", "", block)), numbers(re.search(r"More = \{([^}]*)\}", block).group(1))
 
 
+def _shop_fronts(ws):
+    """{âncora: a fachada da loja dela}, de tudo o que está dentro de uma loja. Com "gráficos leves" o ModelCull apaga a loja INTEIRA junto com a fachada
+    (cull_tela_spec: o item da vitrine, que gira e por isso não sai do mapa, fica apagado): o marco do telhado, o letreiro, a peça viva e os itens
+    não são desenhados numa loja que já sumiu. Os nomes são os do script: a fachada tem de ser uma FRONTS, numa pasta de SHOPS."""
+    with open(os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts", "ModelCull.luau"), encoding="utf-8") as f:
+        script = f.read()
+    names = {k: set(re.findall(r"(\w+) = true", re.search(rf"^local {k} = \{{([^}}]*)\}}", script, re.M).group(1))) for k in ("FRONTS", "SHOPS")}
+    fronts = {}
+    for folder in ws.findall("Item"):
+        if _name(folder) in names["SHOPS"]:
+            for shop in folder.findall("Item"):
+                front = [m for m in shop.findall("Item") if _name(m) in names["FRONTS"] and "Model3D" in _attrs(m)]
+                assert len(front) == 1, _name(shop)  # toda loja some inteira, as novas também
+                fronts.update({m: front[0] for m in _anchored(shop)})
+    return fronts
+
+
 def test_low_gfx_cull_draws_about_one_view(tmp_path):
     """Revisão final da parte A, I3: com "gráficos baixos" a tela tira do mapa o clone de cada âncora mais longe da câmera que
     ModelCullRange (o mesmo raio VIEW_RADIUS da conta por vista acima), ou SizeFactor vezes o tamanho do modelo, o que for maior;
     as âncoras com peça que se mexe (Pivot_<Rótulo>) ficam sempre. O que é de dentro de uma loja (o atributo CullAt) e o miúdo
-    (Config.Details) somem antes, com qualquer gráfico. A mesma conta do CullRules (Rule, Range e Cullable), feita aqui com o
+    (Config.Details) somem antes, com qualquer gráfico. O que está dentro de uma loja some com a fachada dela, até o que se mexe
+    (_shop_fronts): sem isto a conta somava, de longe, o telhado e os itens de lojas que a tela já apagou. A mesma conta do CullRules (Rule, Range e Cullable), feita aqui com o
     maior lado da caixa do models.json na escala da âncora: de cada centro de zona, os triângulos das âncoras que continuam na
     tela ficam no teto por vista (600.000, R-A16d) e bem abaixo do mapa todo (no máximo 60% dele), e o raio é o da conta por
     vista. As bases e os bichinhos não são âncoras e não entram (a conta por vista acima já os soma). O segundo degrau (More), que
@@ -2162,7 +2180,8 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
     ws = _workspace(tmp_path)
     stats = _models_json()
     centres = _zone_centres()
-    rows = []
+    rows, where, fronts = [], {}, _shop_fronts(ws)
+    assert len({id(f) for f in fronts.values()}) == len(common.SHOPS) + len(small_shops.SHOPS) + 2  # o museu e o banco
     for m in _anchored(ws):
         attrs = _attrs(m)
         if attrs["Model3D"] in PENDING_MODELS:
@@ -2180,9 +2199,12 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
             reach = (max(tiny["ModelCullRange"], tiny["SizeFactor"] * size),) * 2
         else:
             reach = tuple(max(cut["ModelCullRange"], cut["SizeFactor"] * size) for cut in (low, more))
-        rows.append((x, z, seen_triangles(row), reach, keep))
+        where[m] = (x, z, reach)
+        rows.append((x, z, seen_triangles(row), reach, keep, fronts.get(m)))
     total = sum(r[2] for r in rows)
-    drawn, least = ({n: sum(t for x, z, t, reach, keep in rows if keep or math.hypot(x - cx, z - cz) <= reach[step])
+    near = lambda x, z, reach, cx, cz, step: math.hypot(x - cx, z - cz) <= reach[step]  # noqa: E731
+    drawn, least = ({n: sum(t for x, z, t, reach, keep, front in rows
+                            if (front is None or near(*where[front], cx, cz, step)) and (keep or near(x, z, reach, cx, cz, step)))
                      for n, (cx, cz) in centres.items()} for step in (0, 1))
     assert all(v <= 600000 for v in drawn.values()), (drawn, total)
     assert max(drawn.values()) <= 0.6 * total, (drawn, total)
