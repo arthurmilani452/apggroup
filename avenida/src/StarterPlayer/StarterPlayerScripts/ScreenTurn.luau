@@ -4,7 +4,8 @@
 	  ScreenTurn.Start()        - passa a olhar quem está segurando o botão de um prompt. Pode chamar de novo: só a primeira vez vale
 	  ScreenTurn.Busy()         - o que a pessoa está fazendo: { [motivo] = true ou false }, com os nomes do NatalScreenRules.Blocks
 	  ScreenTurn.PanelOpen()    - tem um painel do PanelKit na tela?
-	  ScreenTurn.Free(coluna?)  - pode aparecer agora? Com a coluna dos avisos, também não enquanto houver um cartão grande nela
+	  ScreenTurn.Free(coluna?)  - pode aparecer agora? Com a coluna dos avisos, também não enquanto houver um cartão grande nela, ou a caminho dela
+	                              (o atributo Coming da coluna: o DeliveryCard liga assim que a entrega chega)
 	  ScreenTurn.Left(tela)     - um cartãozinho do canto saiu (a mala e o bilhete do amanhã, a nota rápida, a oferta da loja); tela = o nome da dele
 	  ScreenTurn.Rested(tela?)  - já faz Config.Tomorrow.Note.Apart segundos que o último deles saiu? Com o nome da tela: sem contar os dela
 ]]
@@ -75,15 +76,21 @@ function ScreenTurn.PanelOpen(): boolean
 	return gui ~= nil and gui:FindFirstChildWhichIsA("TextButton") ~= nil
 end
 
-function ScreenTurn.Free(column: Instance?): boolean
-	if column then
-		for _, name in CARDS do
-			if column:FindFirstChild(name) then
-				return false
-			end
+-- um cartão grande na coluna dos avisos, ou a caminho dela
+local function carded(column: Instance): boolean
+	if column:GetAttribute("Coming") == true then
+		return true
+	end
+	for _, name in CARDS do
+		if column:FindFirstChild(name) then
+			return true
 		end
 	end
-	return Rules.Free(ScreenTurn.Busy()) and not ScreenTurn.PanelOpen()
+	return false
+end
+
+function ScreenTurn.Free(column: Instance?): boolean
+	return not (column and carded(column)) and Rules.Free(ScreenTurn.Busy()) and not ScreenTurn.PanelOpen()
 end
 
 function ScreenTurn.Left(screen: string)
