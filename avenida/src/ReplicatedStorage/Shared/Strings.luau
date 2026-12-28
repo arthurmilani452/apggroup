@@ -1691,7 +1691,7 @@ return {
 		CRIME_PetShop = "deixou pegada na cena do crime",
 		ITEM_Coleira = "Coleira de espinho",
 		CRIME_Coleira = "experimentou a coleira e gostou",
-		ITEM_AquarioBravo = "Aquário do peixe-bravo",
+		ITEM_AquarioBravo = "Aquário bravo",
 		CRIME_AquarioBravo = "tomou bronca de um peixe",
 		ITEM_OssoOuro = "Osso de ouro",
 		CRIME_OssoOuro = "enterrou a prova no quintal",
