@@ -1939,12 +1939,21 @@ local AssetIds: { [string]: string } = {
 	toy_etiqueta = "rbxassetid://85038171805247",
 	toy_faixa = "rbxassetid://123087929972214",
 	toy_foto = "rbxassetid://79042889018235",
+	toy_foto_antiquario = "",
+	toy_foto_antiquario_en = "",
 	toy_foto_arcade = "rbxassetid://89000480361792",
+	toy_foto_arcade2 = "",
 	toy_foto_base = "rbxassetid://83391747441439",
 	toy_foto_brinquedos = "rbxassetid://126325305292270",
 	toy_foto_brinquedos_en = "rbxassetid://124734739483455",
+	toy_foto_cambio = "",
+	toy_foto_cambio_en = "",
 	toy_foto_eletronicos = "rbxassetid://80070475741034",
+	toy_foto_eletronicos2 = "",
+	toy_foto_eletronicos2_en = "",
 	toy_foto_eletronicos_en = "rbxassetid://134424133111267",
+	toy_foto_fosseis = "",
+	toy_foto_fosseis_en = "",
 	toy_foto_joalheria = "rbxassetid://115070258891655",
 	toy_foto_joalheria_en = "rbxassetid://129487652135477",
 	toy_foto_junkshop = "rbxassetid://96201085886400",
@@ -1955,6 +1964,8 @@ local AssetIds: { [string]: string } = {
 	toy_foto_padaria_en = "rbxassetid://72476085226238",
 	toy_foto_pastelaria = "rbxassetid://99457809952625",
 	toy_foto_pastelaria_en = "rbxassetid://132361652604276",
+	toy_foto_petshop = "",
+	toy_foto_petshop_en = "",
 	toy_foto_posto = "rbxassetid://109871864141666",
 	toy_foto_posto_en = "rbxassetid://113805943275407",
 	toy_foto_quiosque = "rbxassetid://79293637328327",
@@ -1963,6 +1974,10 @@ local AssetIds: { [string]: string } = {
 	toy_foto_relojoaria_en = "rbxassetid://122116960381081",
 	toy_foto_sorveteria = "rbxassetid://102214064146202",
 	toy_foto_sorveteria_en = "rbxassetid://97845419661369",
+	toy_foto_surf = "",
+	toy_foto_surf_en = "",
+	toy_foto_tenis = "",
+	toy_foto_tenis_en = "",
 	toy_furos = "rbxassetid://123294339085713",
 	toy_geleia = "rbxassetid://100760670936333",
 	toy_grama = "rbxassetid://74713466172046",
@@ -11324,7 +11339,7 @@ Config.UI = {
 	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },
 	-- o botão redondo de atacar do celular, com a arma da mão: em cima do pulo do Roblox, que é pequeno na tela de até Escape.SmallScreen px no lado
 	-- menor (Small) e grande no tablet (Big). Px, Right e Bottom em pixels da tela; Size é a medida do desenho dele
-	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 } },
+	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 }, Tall = 4 }, -- Tall: com o celular em pé ele sobe isto (px), para não encostar na bolsinha
 	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. No toque, o recuo da direita e o de baixo, em pixels: TouchSmall entre o pulo
 	-- e o de atacar; TouchTall (celular em pé) em cima do de atacar, um em cima do outro; TouchBig (tablet) do lado esquerdo do de atacar
 	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchTall = { 28, 296 }, TouchBig = { 184, 236 }, CountW = 44, CountH = 28, KeySize = 26 },
@@ -16906,7 +16921,7 @@ Config.ClerkLook = {
 		{ -- Pé de Vento: o patinador do cabelão redondo, com o tênis de asinha preso no cadarço como um balão; dança, o tênis quer ir embora, ele puxa de volta e dá um laço no ar
 			Id = "Tenis", Kind = "Tenis", Name = "Rolimã", Model = "AtdTenis", Scale = { 1.32, 1.06 }, Head = 1.46, Spot = { U = 2.6, Back = 1.6, Up = 0.4 },
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
-			Colors = { Skin = { 150, 98, 66 }, Shirt = { 246, 222, 184 }, Pants = { 72, 64, 132 }, Shoes = { 226, 90, 68 }, Sole = { 246, 222, 184 } },
+			Colors = { Skin = { 206, 144, 102 }, Shirt = { 246, 222, 184 }, Pants = { 72, 64, 132 }, Shoes = { 226, 90, 68 }, Sole = { 246, 222, 184 } },
 			Wear = { Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Sole" }, Mouth = {} },
 			Props = moments({ { "RootLaco", "Idle", 5.5, 7.1 }, { "HeadPisca HeadPiscaRisco", "Idle", 5.96, 6.5 } }, { { "RootLaco", "Idle", 4.9, 5.5 } }),
 			Beats = { { Kind = "Idle", At = 2.42, Sound = "GiftAsas", Volume = 0.2, Speed = 1.4 }, { Kind = "Idle", At = 7.1, Puff = "RightHand", Color = { 180, 236, 214 } } },
@@ -17376,9 +17391,10 @@ Config.Tap = {
 	Event = "gato_fim", -- Analytics (valor: quanto trouxe; campo: como = cortado, tempo ou saiu)
 	-- o fio (TapRules.Route), da caixinha à casa do ladrão, rente ao chão. No terreno: x = para o lado, z = para a praça (studs)
 	Wire = {
-		Radius = 0.23, Step = 1.5, -- meia grossura, e a distância entre um ponto dele e o outro
+		Radius = 0.23, Step = 0.75, -- meia grossura, e a distância entre um ponto dele e o outro
+		Knee = 7, -- dois pedaços retos que se emendam dobrando mais que isto (graus) ganham uma bolinha na emenda: o fio dobra, não quebra
 		Drop = { -7.3, 1.6 }, -- por onde ele desce a parede (x), por fora das travas, e onde larga dela para o caminho (z)
-		Side = 3.4, Join = 8, -- anda rente à beirada do caminho: sai de casa por -Side e entra por +Side; Join = onde pega o caminho (z)
+		Side = 3.4, Join = 7.7, -- anda rente à beirada do caminho: sai de casa por -Side e entra por +Side; Join = onde pega o caminho (z)
 		In = { 4.75, 1.3 }, -- onde entra na parede do ladrão, entre a porta e a janela (x, altura)
 		-- a volta da praça, por dentro dos bancos: o raio; o desvio do Barão Toucinho { ângulo, quanto, largura }; e a faixa de cada casa
 		Ring = 34.62, Dip = { 135, 2.9, 11 }, Lane = 0.44,
@@ -17406,7 +17422,8 @@ Config.TapLook = {
 		{ Label = "Corpo" },
 		{ Label = "Cabeca", Parent = "Corpo", At = { 0, 1.06, -0.5 } },
 		{ Label = "Queixo", Parent = "Cabeca", At = { 0, 1.2, -0.96 } },
-		{ Label = "Pisca", Parent = "Cabeca", At = { 0, 1.5, -1.2 } },
+		{ Label = "Pisca", Parent = "Cabeca", At = { 0, 1.5, -1.2 } }, -- o olho fechado
+		{ Label = "Astuto", Parent = "Cabeca", At = { 0, 1.62, -1.2 } }, -- a pálpebra caída de quem está aprontando
 		{ Label = "PataFE", Parent = "Corpo", At = { -0.315, 0.56, -0.31 } },
 		{ Label = "PataFD", Parent = "Corpo", At = { 0.315, 0.56, -0.31 } },
 		{ Label = "PataTE", Parent = "Corpo", At = { -0.315, 0.56, 0.36 } },
@@ -20576,7 +20593,6 @@ built.GatoMaquina = function(put)
 		put.Ball(STEEL, { s * 0.34, 1.57, -1.12 }, { 0.52, 0.52, 0.26 }, { 0, s * -20, 0 })
 		put.Ball(LAMP, { s * 0.345, 1.57, -1.16 }, { 0.42, 0.42, 0.26 }, { 0, s * -20, 0 })
 		put.Ball(NIGHT, { s * 0.31, 1.55, -1.25 }, { 0.17, 0.32, 0.14 }, { 0, s * -20, 0 })
-		put.Ball(NIGHT, { s * 0.35, 1.74, -1.17 }, { 0.5, 0.2, 0.32 }, { 0, s * -20, s * -14 }) -- a pálpebra de quem está aprontando
 		put.Ball(WHITE, { s * 0.14, 1.33, -1.17 }, { 0.38, 0.28, 0.3 })
 		put.Rod(GOLD, { s * 0.125, 1.14, -1.23 }, "Y", 0.22, 0.09)
 		put.Rod(0xD0702E, { s * 0.6, 1.38, -1.17 }, "X", 0.52, 0.03)
@@ -20585,8 +20601,10 @@ built.GatoMaquina = function(put)
 	put.Ball(NIGHT, { 0, 1.62, -0.06 }, { 0.5, 0.18, 0.14 }, { 0, 0, 12 }) -- o nó da máscara
 	put.On("Queixo")
 	put.Ball(WHITE, { 0, 1.165, -1.075 }, { 0.37, 0.18, 0.34 })
-	put.On("Pisca")
 	for _, s in { -1, 1 } do
+		put.On("Astuto") -- a pálpebra de quem está aprontando
+		put.Ball(NIGHT, { s * 0.35, 1.74, -1.17 }, { 0.5, 0.2, 0.32 }, { 0, s * -20, s * -14 })
+		put.On("Pisca")
 		put.Ball(NIGHT, { s * 0.35, 1.57, -1.19 }, { 0.48, 0.48, 0.28 }, { 0, s * -20, 0 })
 	end
 	put.On("Rabo") -- o fio de extensão, com a tomada na ponta
@@ -29586,7 +29604,7 @@ end
 function HudLayout.Attack(s: Screen): Rect
 	local A = Config.UI.Attack
 	local at = if compact(s) then A.Small else A.Big
-	return rect(s.W - at.Right - at.Px, s.H - at.Bottom - at.Px, at.Px, at.Px)
+	return rect(s.W - at.Right - at.Px, s.H - at.Bottom - at.Px - (if upright(s) then A.Tall else 0), at.Px, at.Px)
 end
 
 function HudLayout.Race(s: Screen): Rect
@@ -39031,7 +39049,7 @@ local function shelf(list: { Prize }, snap: any, x: Pace)
 	local items, paid = TrophyRules.Decode(snap.Trophies), TrophyRules.Paid(snap.Trophies)
 	local best: Prize? = nil
 	for zone = 1, math.min(MissionRules.Zone(snap.Weapons), #Config.Trophies.Prize) do
-		local all, left, seconds = TrophyRules.Zone(zone), 0, 0
+		local all, left, seconds = TrophyRules.Asked(zone), 0, 0 -- só as peças que o prêmio pede
 		for _, trophy in all do
 			if not items[trophy.Item] then
 				left += 1
@@ -63328,8 +63346,8 @@ return {
           <string name="Source"><![CDATA[--[[
 	TapActs: o que o gatinho do GATO DA MÁQUINA faz em cada instante (Config.TapLook). Puro: só números, CFrame e Vector3 (o Lune testa com o
 	@lune/roblox, e as fotos de conferência perguntam aqui). Quem desenha é o StarterPlayerScripts/TapFX.
-	Uma pose é uma lista de números, em graus e studs: HeadX/Y/Z (X = para cima), Jaw (negativo = abre), Blink (1 = olho fechado), BodyX/Y/Z, Up (o corpo
-	sobe), FE FD TE TD (as patas: positivo = para a frente), TailX/Y (negativo = rabo em pé) e Key (a chave de corda). O gatinho olha para -Z.
+	Uma pose é uma lista de números, em graus e studs: HeadX/Y/Z (X = para cima), Jaw (negativo = abre), Blink (1 = olho fechado), Wide (1 = olho arregalado:
+	some a pálpebra de quem está aprontando), BodyX/Y/Z, Up (o corpo sobe), FE FD TE TD (as patas: positivo = para a frente), TailX/Y (negativo = rabo em pé) e Key (a chave de corda). O gatinho olha para -Z.
 	  • TapActs.Moves(pose) -> { [rótulo] = CFrame, ou false = não aparece }      no quadro do modelo, na ordem do MalaModel.Put
 	  • TapActs.Hole(fora) -> CFrame                 o gatinho no quadro da caixinha, com a cabeça `fora` studs para fora do buraco
 	  • TapActs.Peek(t, medo, puxão) -> (fora, pose)  na caixinha, a t segundos de ele chegar. medo = 0 a 1; puxão = quanto já puxaram o fio (0 a 1)
@@ -63340,6 +63358,7 @@ return {
 	  • TapActs.Enter(t) -> (k, alto, pose)?         sai da mão de quem o pôs e morde: k = 0 na mão, 1 no lugar. nil = já está mordendo
 	  • TapActs.Quit(t) -> (atrás, alto, pose)?      larga a máquina. nil = já foi
 	  • TapActs.Escape(t, caixa, olhar) -> Step?     o fio foi arrancado: a fuga. caixa = { x, altura } dela; olhar = para onde ele mia (graus, no terreno)
+	  • TapActs.Slide                                quanto a tampa do bueiro escorrega para o lado (no tamanho do modelo)
 	  • TapActs.Wire(t, tamanho, acaba) -> (de, até) o pedaço do fio que aparece; acaba = há quanto tempo o gato acabou (nil = ligado)
 	  • TapActs.Note(t, n, quantas, tamanho) -> (s, tamanho dela)       a notinha n dentro do fio
 	  • TapActs.Pop(t) -> number                     nasce de 0 a 1 passando um pouco do tamanho
@@ -63416,6 +63435,7 @@ local KEYS: { [string]: (Pose) -> CFrame } = {
 	Cabeca = function(p) return turn(p.HeadX, p.HeadY, p.HeadZ) end,
 	Queixo = function(p) return turn(p.Jaw) end,
 	Pisca = function() return CFrame.identity end,
+	Astuto = function() return CFrame.identity end,
 	PataFE = function(p) return turn(p.FE) end,
 	PataFD = function(p) return turn(p.FD) end,
 	PataTE = function(p) return turn(p.TE) end,
@@ -63434,6 +63454,9 @@ function TapActs.Moves(p: Pose): { [string]: any }
 	end
 	if (p.Blink or 0) < 0.5 then
 		out.Pisca = false
+	end
+	if (p.Wide or 0) > 0.5 then
+		out.Astuto = false
 	end
 	return out
 end
@@ -63483,7 +63506,8 @@ function TapActs.Peek(t: number, fear: number, pull: number): (number, Pose)
 	local afraid = { HeadX = -12 + 1.5 * math.sin(t * 31), HeadY = 0, HeadZ = 2.6 * shake, Jaw = -7 * math.abs(math.sin(t * 24)), Blink = 0 }
 	local scream = { HeadX = 16 + 3 * math.sin(t * 39), HeadY = 7 * math.sin(t * 29), HeadZ = 6 * shake, Jaw = -38, Blink = 0 }
 	local pose = blend(blend(calm, afraid, fear), scream, pull)
-	pose.Blink = if math.max(fear, pull) > 0.5 then 0 else calm.Blink
+	local scared = math.max(fear, pull) > 0.5
+	pose.Blink, pose.Wide = if scared then 0 else calm.Blink, if scared then 1 else 0
 	return mix(mix(mix(0.08, 0.34, up), 0.02, fear), 0.36, pull), pose
 end
 
@@ -63587,7 +63611,7 @@ function TapActs.Quit(t: number): (number?, number?, Pose?)
 	end
 	local hop = hump(t, 0.12, 0.5)
 	return 1.7 * smooth(t, 0.12, 0.5), 0.8 * hop, stand({
-		Up = -0.16 * hump(t, 0.48, 0.66), HeadX = 24 * smooth(t, 0.1, 0.4), HeadY = -16 * smooth(t, 0.4, 0.6), Jaw = -42 * smooth(t, 0.35, 0.5), TailX = -26 * hop, Key = 0, Blink = 0,
+		Up = -0.16 * hump(t, 0.48, 0.66), HeadX = 24 * smooth(t, 0.1, 0.4), HeadY = -16 * smooth(t, 0.4, 0.6), Jaw = -42 * smooth(t, 0.35, 0.5), TailX = -26 * hop, Key = 0, Blink = 0, Wide = 1,
 	})
 end
 
@@ -63598,6 +63622,8 @@ end
 local OUT, DOWN, SIT, GO = 0.14, 0.62, 0.98, 1.62 -- pula da caixinha, cai, já está de pé, corre
 local JUMPED = 0.46 -- quanto dura o mergulho no bueiro
 local SHUT, CLOSED = 0.26, 0.5 -- depois dele: a tampa volta, e o bueiro some
+TapActs.Slide = 2.35 -- quanto a tampa escorrega para o lado, no tamanho do modelo do bueiro
+local COVER = 0.26 -- a altura dela aberta, em cima da beira
 local JOIN, LEAVE = -30, 270 -- em que ponto da volta ele chega, e de onde mergulha (graus; 270 = do lado da casa: ele pula de cara para a praça)
 
 -- o caminho da corrida: rente à casa, passa pela porta e dá uma volta no bueiro enquanto a tampa abre. Quem arranca o fio está com a caixinha na tela
@@ -63706,6 +63732,10 @@ function TapActs.Escape(t: number, box: { number }, look: number): Step?
 		local lean
 		step.X, step.Z, step.Yaw, lean = along(s)
 		step.Scale, step.Pose = 1, gallop(s, lean)
+		-- a tampa aberta fica bem no caminho: ele sobe nela, e desce do outro lado
+		local size = E.Hole[3]
+		local far = math.sqrt((step.X - E.Hole[1] - TapActs.Slide * size * step.Lid) ^ 2 + (step.Z - E.Hole[2]) ^ 2)
+		step.High = COVER * size * step.Lid * (1 - smooth(far, 1.25 * size, 1.25 * size + 0.9))
 	elseif after < 0 then
 		-- o mergulho: vira para o buraco, um pulinho, o focinho para baixo e some
 		step.Beat = "dive"
@@ -63723,6 +63753,7 @@ function TapActs.Escape(t: number, box: { number }, look: number): Step?
 		step.Beat = "gone"
 		step.X, step.Z, step.High = E.Hole[1], E.Hole[2], -40
 	end
+	step.Pose.Wide = 1 -- a fuga inteira de olho arregalado
 	return step
 end
 
@@ -63837,6 +63868,7 @@ type Node = { number } -- x, altura, z; o quarto número = o raio da curva ali (
 
 local W = C.Wire
 local FACADE = -2 -- a parede da frente fica a tanto do meio do terreno (o ponto Door do PlotBuilder)
+local FLAT = 0.1 + W.Radius -- a altura do fio deitado na grama do quintal: a curva da parede termina aí, e não dentro do chão
 
 local function far(a: Node, b: Node): number
 	return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2)
@@ -63855,8 +63887,9 @@ local function round(nodes: { Node }): { Node }
 		if bend and before and after then
 			local a, b = far(before, at), far(at, after)
 			local whole = bend == 0
-			local start = between(at, before, if whole then 1 else math.min(bend, a / 2) / a)
-			local stop = between(at, after, if whole then 1 else math.min(bend, b / 2) / b)
+			-- duas curvas seguidas dividem o pedaço reto do meio; sem outra do lado, a curva pode usar quase todo ele
+			local start = between(at, before, if whole then 1 else math.min(bend, if before[4] then a / 2 else a * 0.9) / a)
+			local stop = between(at, after, if whole then 1 else math.min(bend, if after[4] then b / 2 else b * 0.9) / b)
 			for k = if whole then 0.125 else 0, if whole then 0.876 else 1, 0.125 do
 				table.insert(out, between(between(start, at, k), between(at, stop, k), k))
 			end
@@ -63871,7 +63904,7 @@ end
 local function even(nodes: { Node }): Route
 	local points: { Spot }, length, want = {}, 0, 0
 	local function add(at: Node)
-		local floor = at[2] < 0.3
+		local floor = at[2] < FLAT + 0.01
 		table.insert(points, { X = at[1], Y = if floor then 0 else at[2], Z = at[3], Floor = floor })
 	end
 	for i = 1, #nodes - 1 do
@@ -63909,8 +63942,8 @@ function TapRules.Route(from: Plot, to: Plot, level: number, lane: number): Rout
 	local box = C.Box[math.clamp(level, 1, #C.Box)]
 	local x, wall = box[1] - C.BoxSize[1] / 2 + 0.2, FACADE + 0.35
 	put(from, math.max(x, W.Drop[1] + 0.05), box[2] - 0.5, wall)
-	put(from, W.Drop[1], box[2] - 0.5, wall, 0.6)
-	put(from, W.Drop[1], 0, wall, 0.9)
+	put(from, W.Drop[1], box[2] - 0.5, wall, 1.3)
+	put(from, W.Drop[1], FLAT, wall, 1.3)
 	-- o quintal e o caminho dela, até a praça
 	put(from, W.Drop[1], 0, W.Drop[2], W.Bend)
 	put(from, -W.Side, 0, W.Join, W.Bend)
@@ -63935,8 +63968,8 @@ function TapRules.Route(from: Plot, to: Plot, level: number, lane: number): Rout
 	end
 	put(to, W.Side, 0, W.Join, W.Bend)
 	put(to, W.In[1], 0, W.Drop[2], W.Bend)
-	put(to, W.In[1], 0, wall, 0.7)
-	put(to, W.In[1], W.In[2], wall, 0.4)
+	put(to, W.In[1], FLAT, FACADE + 1.6, 1.2) -- sobe de mansinho até a boca da patinha
+	put(to, W.In[1], W.In[2], FACADE + 0.7, 0.6)
 	put(to, W.In[1], W.In[2], FACADE - 0.5)
 	return even(round(nodes))
 end
@@ -67745,6 +67778,10 @@ return Toys
 	  TrophyRules.Paid(texto)                   - as zonas que já pagaram o prêmio, do jeito do save: { ["1"] = true }
 	  TrophyRules.Count(itens, zona?)           - quantos tem (na zona, ou em tudo)
 	  TrophyRules.Done(itens, zona?)            - a prateleira (ou a estante) está completa?
+	  TrophyRules.Asked(zona)                   - os que a zona pede para pagar o prêmio: os que já estavam nela antes das lojas de Later (a meta de
+	                                              quem estava no meio não foge, e se o jogo voltar de versão ninguém fica com ela completa e sem o
+	                                              prêmio). A zona que só tem loja nova pede todos
+	  TrophyRules.Left(itens, zona)             - quantos desses faltam (0 = o prêmio é da pessoa)
 	  TrophyRules.Closed(itens, pagas, zona?)   - ela está fechada (o enfeite; sem zona, a estante de ouro: as cinco prateleiras)? Quem já ganhou o
 	                                              prêmio de uma zona fica com ela fechada para sempre: loja nova não tira o enfeite de ninguém
 	  TrophyRules.Sign(texto, minha?)           - o que a plaquinha da estante diz: a chave do Strings e os números dela. A estante de ouro diz que está
@@ -67783,6 +67820,7 @@ local SPOTS = {
 
 local list: { Trophy } = {}
 local zones: { { Trophy } } = {}
+local asked: { { Trophy } } = {}
 local byItem: { [string]: Trophy } = {}
 
 do
@@ -67826,6 +67864,15 @@ do
 			trophy.Place = place
 		end
 	end
+	for zone, shelf in zones do
+		local old = {}
+		for _, trophy in shelf do
+			if not trophy.Icon then -- com desenho próprio são as das lojas novas
+				table.insert(old, trophy)
+			end
+		end
+		asked[zone] = if #old > 0 then old else shelf
+	end
 end
 
 TrophyRules.List = list
@@ -67833,6 +67880,10 @@ TrophyRules.Zones = #zones
 
 function TrophyRules.Zone(zone: number): { Trophy }
 	return zones[zone] or {}
+end
+
+function TrophyRules.Asked(zone: number): { Trophy }
+	return asked[zone] or {}
 end
 
 function TrophyRules.Of(item: any): Trophy?
@@ -67921,6 +67972,14 @@ end
 function TrophyRules.Done(items: any, zone: number?): boolean
 	local all = #(if zone then TrophyRules.Zone(zone) else list)
 	return all > 0 and TrophyRules.Count(items, zone) == all
+end
+
+function TrophyRules.Left(items: any, zone: number): number
+	local n = 0
+	for _, trophy in TrophyRules.Asked(zone) do
+		n += if held(items, trophy.Item) > 0 then 0 else 1
+	end
+	return n
 end
 
 function TrophyRules.Closed(items: any, paid: any, zone: number?): boolean
@@ -107122,7 +107181,7 @@ return Referee
           <string name="Source"><![CDATA[--[[
 	Trophies (servidor): a estante de troféus (Config.Trophies; as contas no Shared/TrophyRules).
 	Todo item de vitrine entregue passa por aqui. O que a pessoa ainda não tinha (ou tinha com acabamento mais simples) entra na estante da base
-	dela, que os outros veem; a prateleira que fica completa paga o prêmio da zona, uma vez na vida.
+	dela, que os outros veem; a prateleira que junta tudo o que a zona pede (TrophyRules.Asked) paga o prêmio dela, uma vez na vida.
 	  Trophies.OnDelivered(player, item, acabamento?) - o Carry chama na entrega, depois do dinheiro do item. Devolve o recado da tela
 	                          { item, finish, was, better, zone, have, all, total, prize, done, full } (was = o que havia: 0 a 3) ou nil (repetido, ou perfil que não salva)
 	  Trophies.State(player)  - os troféus num texto, para o State (TrophyRules.Encode)
@@ -107169,7 +107228,7 @@ function Trophies.Make(deps: Deps)
 			have = Rules.Count(box.Items, zone), all = #Rules.Zone(zone), total = Rules.Count(box.Items), prize = 0, done = false, full = false,
 		}
 		local key = tostring(zone) -- no DataStore, número solto na chave vira lista furada
-		if Rules.Done(box.Items, zone) and box.Paid[key] ~= true then
+		if Rules.Left(box.Items, zone) == 0 and box.Paid[key] ~= true then
 			-- marcar e pagar no mesmo instante: um save no meio nunca grava um lado sem o outro
 			box.Paid[key] = true
 			news.prize, news.done = C.Prize[zone] or 0, true
@@ -161958,7 +162017,7 @@ function heard.RaceStart(data: any)
 	PanelKit.CloseCurrent()
 	for _, name in { "CodeGame", "DanceWheel" } do -- as duas telas cheias que não são janelas do PanelKit: abertas, a contagem ficaria atrás
 		pcall(function()
-			(require(script.Parent:WaitForChild(name)) :: any).Close()
+			(require(script.Parent:FindFirstChild(name)) :: any).Close() -- (sem esperar por ele: a largada não pode parar aqui)
 		end)
 	end
 	face()
@@ -167290,6 +167349,7 @@ return RobCase
 	  • RobHands.Quit(jogador, botão, desde) -> boolean     outra pessoa soltou este botão antes do fim, neste segurar que começou em `desde` (é o servidor
 	                                       quem diz; o HeldBy dela pode demorar mais)
 	  • RobHands.Shove()                   um golpe vai jogar o meu corpo: a trava do gesto sai já, e por Config.RobHands.Shove s nada o prende de novo
+	  • RobHands.Shoved() -> boolean       esse tempo ainda não acabou (o Humanoid demora dois quadros a dizer que ele saiu do chão)
 ]]
 
 local Players = game:GetService("Players")
@@ -167380,7 +167440,7 @@ local function steady(grip: Grip, character: Model, humanoid: Humanoid, root: Ba
 	if humanoid.Sit or character:GetAttribute("Skate") == true then -- (os seis veículos ligam o mesmo atributo: Game/Rides)
 		return false
 	elseif grip.mine then -- (presa, a raiz não cai: o chão que o Humanoid diz não conta)
-		return os.clock() >= shoved and humanoid.MoveDirection.Magnitude <= 0.1 and not humanoid.Jump
+		return not RobHands.Shoved() and humanoid.MoveDirection.Magnitude <= 0.1 and not humanoid.Jump
 			and (grip.pinned ~= nil or humanoid.FloorMaterial ~= Enum.Material.Air)
 	end
 	local v = root.AssemblyLinearVelocity
@@ -167436,8 +167496,7 @@ local function pin(grip: Grip, root: BasePart?)
 	if old then
 		RobStage.Loose(old)
 	end
-	if root and not root.Anchored then
-		root.Anchored = true
+	if root and RobStage.Pin(root) then
 		grip.pinned = root
 		-- o vigia: aconteça o que acontecer, ninguém fica preso
 		task.delay(grip.hold + R.Pin, function()
@@ -167806,6 +167865,10 @@ function RobHands.Yield(character: Model)
 	end
 end
 
+function RobHands.Shoved(): boolean
+	return os.clock() < shoved
+end
+
 function RobHands.Shove()
 	shoved = os.clock() + R.Shove
 	local own = grips[localPlayer]
@@ -167911,6 +167974,7 @@ return RobHands
 	  • RobStage.Stop(stage)               corta e devolve tudo já
 	  • RobStage.Clock(stage, now) -> (parte, segundo dentro dela, relógio da cena, depois do segurar?)
 	  • RobStage.Tied(character) -> boolean   é o servidor quem prende este corpo agora (nocaute, cadeia, esconderijo, cabine da roda-gigante)
+	  • RobStage.Pin(root) -> boolean      prende a raiz nesta tela (false = já estava presa: não é nossa)
 	  • RobStage.Loose(root)               tira da raiz a trava desta tela; a do servidor fica
 ]]
 
@@ -168231,11 +168295,37 @@ function RobStage.Tied(character: Model): boolean
 	return false
 end
 
+local owed: RBXScriptConnection? = nil -- a nossa trava ficou por baixo da do servidor: espera a última marca sair
+
+local function settled()
+	if owed then
+		owed:Disconnect()
+		owed = nil
+	end
+end
+
+function RobStage.Pin(root: BasePart): boolean
+	if root.Anchored then
+		return false
+	end
+	settled() -- alguém já a soltou: a trava de agora é outra
+	root.Anchored = true
+	return true
+end
+
 -- tira a trava que esta tela pôs na raiz. A do servidor é a mesma propriedade, e ele não a manda de novo: se é ele quem prende agora, ela fica, e é ele quem
--- solta (sem isso, quem foi nocauteado segurando um botão andava tonto, só na tela dele)
+-- solta (sem isso, quem foi nocauteado segurando um botão andava tonto, só na tela dele). Com a última marca sai a nossa também: ninguém fica preso
 function RobStage.Loose(root: BasePart)
-	local character = root.Parent
-	if character and not RobStage.Tied(character :: Model) then
+	local character = root.Parent :: Model?
+	settled()
+	if character and RobStage.Tied(character) then
+		owed = character.AttributeChanged:Connect(function()
+			if owed and not RobStage.Tied(character) then
+				settled()
+				root.Anchored = false
+			end
+		end)
+	elseif character then
 		root.Anchored = false
 	end
 end
@@ -168365,9 +168455,8 @@ function RobStage.Play(spec: Spec): Stage?
 		return stage
 	end
 	stage.limbs = soften(character, root)
-	if spec.mine and not root.Anchored then
+	if spec.mine and RobStage.Pin(root) then
 		stage.held = true
-		root.Anchored = true
 		-- o vigia: a cena nunca prende ninguém além do tempo dela
 		task.delay((if act.Live then Config.Hacker.Session else spec.hold) + stage.length + 2, function()
 			if stage.held then
@@ -169356,7 +169445,7 @@ local function ready(target: Target, now: number): boolean?
 		return false
 	end
 	if who == localPlayer then
-		return if moving(humanoid) or humanoid.FloorMaterial == Enum.Material.Air then nil else true
+		return if moving(humanoid) or humanoid.FloorMaterial == Enum.Material.Air or RobHands.Shoved() then nil else true
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > C.Walk then nil else true
@@ -179299,11 +179388,14 @@ local TapFX = {}
 local C, L = Config.Tap, Config.TapLook
 local W, E = C.Wire, L.Escape
 local CAT, BOX, PAW, NOTE, PIT = "GatoMaquina", "CaixaGato", "PataGato", "NotaFio", "RuaBueiro"
-local FACE: { [string]: boolean } = { Cabeca = true, Queixo = true, Pisca = true } -- o que aparece dele no buraco da caixinha
+local FACE: { [string]: boolean } = { Cabeca = true, Queixo = true, Pisca = true, Astuto = true } -- o que aparece dele no buraco da caixinha
 local HINGE = Vector3.new(1.06, 0, -0.68) -- a dobradiça da portinha
-local LID = { "Tampa", "Relevo", "Moeda" } -- o que escorrega no bueiro
-local PALM = 0.2 -- o furo da patinha fica a tanto abaixo do meio dela
+local LID = { "Aro", "Tampa", "Relevo", "Moeda" } -- o que escorrega no bueiro: ele inteiro, com a cara do porquinho; o que fica é a beira e o buraco
 local DARK = { 5, 6, 12 }
+-- { nome, cor, material, a altura do meio, o raio }, no tamanho do modelo
+local PITS: { any } = { { "Beira", { 48, 56, 78 }, Enum.Material.SmoothPlastic, 0.03, 1.34 }, { "Bueiro", DARK, Enum.Material.Neon, 0.036, 1.13 } } -- Neon: sem luz nem brilho do sol, preto de buraco
+local PALM = 0.2 -- o furo da patinha fica a tanto abaixo do meio dela
+local KNEE = math.cos(math.rad(W.Knee))
 local CHECK = 0.25 -- de quanto em quanto tempo confere a casa, o botão e a máquina (s)
 local NEW = 4 -- o que entrou há menos que isto entra em cena; o mais velho já estava lá (s)
 local PATIENCE = 0.6 -- o fim e o porquê chegam em qualquer ordem: espera até isto (s)
@@ -179315,9 +179407,9 @@ local ARM = 20 -- o ladrão está a no máximo tantos studs da máquina
 local HIGH = 1.5 -- de que altura o raio procura o chão: o que é mais alto que isto não é chão
 
 type Rig = any
-type Piece = { Part: BasePart, From: number, To: number, A: Vector3, B: Vector3, State: number }
+type Piece = { Part: BasePart, Knee: BasePart?, From: number, To: number, A: Vector3, B: Vector3, State: number }
 type Wire = { Folder: Instance, Pieces: { Piece }, Points: { Vector3 }, Ways: { Vector3 }, Ups: { Vector3 }, Length: number, A: number, B: number }
-type Flee = { T0: number, Rig: Rig, Look: number, Floor: number, Beat: string, Dust: number, Open: boolean, Pit: Rig?, Disc: BasePart? }
+type Flee = { T0: number, Rig: Rig, Look: number, Floor: number, Beat: string, Dust: number, Open: boolean, Pit: Rig?, Hole: { BasePart }? }
 type Den = {
 	Anchor: CFrame, Stage: number, Rig: Rig, Plate: Rig?, Tail: Instance, Tubes: { BasePart }, Last: { Vector3 }?, Goal: CFrame, From: CFrame?, T0: number, Tug: number, Look: number,
 	Bitten: boolean,
@@ -179447,11 +179539,21 @@ local function string_(here: CFrame, there: CFrame, level: number, lane: number)
 	local folder = Instance.new("Folder")
 	folder.Name = "FioGato"
 	local pieces: { Piece } = {}
+	local before: Vector3? = nil
 	for i, pair in Rules.Pieces(rows, W.Loose[if SceneKit.Low() then 2 else 1], W.Piece) do
 		local part = pipe(folder, "Fio")
 		part.Transparency = 1
+		local a, b = points[pair[1]], points[pair[2]]
+		local way = (b - a).Unit
+		local knee: BasePart? = nil
+		if before and way:Dot(before) < KNEE then
+			local ball = FX.Block(folder, Vector3.one * 2.08 * W.Radius, L.Color, Enum.PartType.Ball) -- um tico maior: esconde a beirada dos dois
+			ball.Name, ball.CastShadow, ball.Transparency, ball.CFrame = "Dobra", false, 1, CFrame.new(a)
+			knee = ball
+		end
+		before = way
 		pieces[i] = {
-			Part = part, From = (pair[1] - 1) * W.Step, To = math.min(route.Length, (pair[2] - 1) * W.Step), A = points[pair[1]], B = points[pair[2]], State = 0,
+			Part = part, Knee = knee, From = (pair[1] - 1) * W.Step, To = math.min(route.Length, (pair[2] - 1) * W.Step), A = a, B = b, State = 0,
 		}
 	end
 	folder.Parent = FX.Folder()
@@ -179470,6 +179572,9 @@ local function show(wire: Wire, from: number, to: number)
 		if state ~= piece.State or state == 2 then
 			piece.State = state
 			piece.Part.Transparency = if state == 0 then 1 else 0
+			if piece.Knee then
+				piece.Knee.Transparency = if state > 0 and from <= piece.From then 0 else 1
+			end
 			if state > 0 then
 				local size = piece.To - piece.From
 				lay(piece.Part, piece.A:Lerp(piece.B, (a - piece.From) / size), piece.A:Lerp(piece.B, (b - piece.From) / size), W.Radius)
@@ -179498,8 +179603,8 @@ local function dropFlee(cat: Cat)
 		if f.Pit then
 			MalaModel.Drop(f.Pit)
 		end
-		if f.Disc then
-			f.Disc:Destroy()
+		for _, part in f.Hole or {} do
+			part:Destroy()
 		end
 	end
 end
@@ -179605,9 +179710,13 @@ local function fleeing(cat: Cat, f: Flee, now: number, dt: number): number
 		elseif step.Beat == "run" then
 			sound("TapRun", "RivalPassos", floor, 0.7, 1.7)
 			f.Pit = Kit.Model(PIT)
-			local disc = FX.Block(FX.Folder(), Vector3.one * 0.1, DARK, Enum.PartType.Cylinder)
-			disc.Name, disc.CastShadow, disc.Transparency = "Bueiro", false, 1
-			f.Disc = disc
+			local list: { BasePart } = {}
+			for i, one in PITS do
+				local part = FX.Block(FX.Folder(), Vector3.one * 0.1, one[2], Enum.PartType.Cylinder)
+				part.Name, part.CastShadow, part.Transparency, part.Material = one[1], false, 1, one[3]
+				list[i] = part
+			end
+			f.Hole = list
 		elseif step.Beat == "gone" then
 			MalaModel.Put(f.Rig, CFrame.new(0, 4000, 0))
 			sound("RivalTampa", "RivalTampa", floor, 0.6)
@@ -179617,7 +179726,7 @@ local function fleeing(cat: Cat, f: Flee, now: number, dt: number): number
 		f.Dust = now + E.Stride / E.Run
 		FX.Puff(up(floor), L.Dust, 0.5)
 	end
-	if f.Disc then
+	if f.Hole then
 		local size = E.Hole[3] * math.max(step.Pit, 0.02)
 		local hole = cat.Frame * Vector3.new(E.Hole[1], 0, E.Hole[2])
 		local pit = CFrame.new(hole.X, cat.Frame.Y + floorAt(hole.X, hole.Z, f.Floor), hole.Z) * cat.Frame.Rotation
@@ -179626,17 +179735,19 @@ local function fleeing(cat: Cat, f: Flee, now: number, dt: number): number
 			sound("RivalTampa", "RivalTampa", hole, 0.5)
 		end
 		if f.Pit then
-			local slide = CFrame.new(2.35 * step.Lid, 0.13 * math.min(1, step.Lid * 6), 0) * CFrame.Angles(0, math.rad(80 * step.Lid), 0)
+			local slide = CFrame.new(Acts.Slide * step.Lid, 0.13 * math.min(1, step.Lid * 6), 0) * CFrame.Angles(0, math.rad(80 * step.Lid), 0)
 			local moves = {}
 			for _, label in LID do
 				moves[label] = slide
 			end
 			MalaModel.Put(f.Pit, pit, moves, size)
 		end
-		local disc = f.Disc
-		disc.Transparency = if step.Pit > 0.03 and (step.Lid > 0.03 or not f.Pit) then 0 else 1
-		disc.Size = Vector3.new(0.04, 2.3 * size, 2.3 * size)
-		disc.CFrame = pit * CFrame.new(0, 0.05 * size, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		for i, part in f.Hole do
+			local one = PITS[i]
+			part.Transparency = if step.Pit > 0.03 and (step.Lid > 0.03 or not f.Pit) then 0 else 1
+			part.Size = Vector3.new(0.06 * size, 2 * one[5] * size, 2 * one[5] * size)
+			part.CFrame = pit * CFrame.new(0, one[4] * size, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		end
 	end
 	return step.Door
 end
@@ -180852,15 +180963,20 @@ function Toy.Image(parent: Instance, name: string, image: string, props: { [stri
 	return UI.create("ImageLabel", props)
 end
 
--- a foto de um lugar mostra o letreiro dele: quem lê em inglês vê a toy_foto_<lugar>_en; enquanto ela não tem ID, a de sempre
+-- a foto de um lugar mostra o letreiro dele: quem lê em inglês vê a toy_foto_<lugar>_en. O lugar que mudou de cara ganha uma foto nova, com um 2 no nome
+-- (toy_foto_<lugar>2 e 2_en). Enquanto uma não tem ID, vale a de antes
 function Toy.Photo(place: string): string
 	local name = "toy_foto_" .. string.lower(place)
-	local english = AssetIds[name .. "_en"]
+	for _, ending in if Locale.Language() == "en" then { "2_en", "_en", "2" } else { "2" } do
+		if (AssetIds[name .. ending] or "") ~= "" then
+			return name .. ending
+		end
+	end
 	local drawing = "loja_" .. string.lower(place)
 	if not AssetIds[name] and AssetIds[drawing] then -- loja que ainda não tem foto: o desenho dela e, sem ele, o de loja
 		return if AssetIds[drawing] ~= "" then drawing else "loja"
 	end
-	return if Locale.Language() == "en" and english and english ~= "" then name .. "_en" else name
+	return name
 end
 
 function Toy.Slice(parent: Instance, name: string, piece: string, props: { [string]: any }, scale: number?, tint: Color3?): ImageLabel
@@ -185744,7 +185860,8 @@ local function fill(view: View, distance: number)
 			made += 1
 			if mini and finish and finish > (before.items[trophy.Item] or 0) and not still then
 				new += 1
-				task.spawn(arrive, view, trophy, mini, TrophyRules.Done(items, trophy.Zone), new)
+				-- a festa é da peça que fecha a zona (a que paga o prêmio)
+				task.spawn(arrive, view, trophy, mini, TrophyRules.Left(items, trophy.Zone) == 0 and TrophyRules.Left(before.items, trophy.Zone) > 0, new)
 			end
 			if made % S.PerFrame == 0 then
 				task.wait()

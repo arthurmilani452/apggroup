@@ -268,7 +268,8 @@ local function fill(view: View, distance: number)
 			made += 1
 			if mini and finish and finish > (before.items[trophy.Item] or 0) and not still then
 				new += 1
-				task.spawn(arrive, view, trophy, mini, TrophyRules.Done(items, trophy.Zone), new)
+				-- a festa é da peça que fecha a zona (a que paga o prêmio)
+				task.spawn(arrive, view, trophy, mini, TrophyRules.Left(items, trophy.Zone) == 0 and TrophyRules.Left(before.items, trophy.Zone) > 0, new)
 			end
 			if made % S.PerFrame == 0 then
 				task.wait()

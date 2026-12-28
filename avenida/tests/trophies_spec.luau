@@ -120,6 +120,24 @@ return function(t)
 	t.eq(R.Done(full, 1), false, "o Bairro, não")
 	t.eq(R.Done(full), false, "a estante, não")
 	t.eq(R.Done(full, 77), false, "zona que não existe nunca fecha")
+	-- o prêmio pede as peças de antes: as das lojas novas são só da coleção. A zona que só tem loja nova pede todas
+	for zone = 1, R.Zones do
+		local old = {}
+		for _, trophy in R.Zone(zone) do
+			if trophy.Index <= OLD then
+				table.insert(old, trophy.Item)
+			end
+		end
+		local want = {}
+		for _, trophy in R.Asked(zone) do
+			table.insert(want, trophy.Item)
+		end
+		t.eq(#want, if #old > 0 then #old else #R.Zone(zone), "zona " .. zone .. ": quantas o prêmio pede")
+		t.check(#old == 0 or table.concat(want, " ") == table.concat(old, " "), "zona " .. zone .. ": as de antes")
+		t.eq(R.Left({}, zone), #want, "zona " .. zone .. ": sem nada, faltam todas")
+	end
+	t.eq(R.Left(full, 2), 0, "a Praia, nenhuma")
+	t.eq(R.Left(full, 77), 0, "zona que não existe não pede nada")
 
 	-- quem já tinha completado antes das lojas novas: continua fechada (o enfeite e a estante de ouro), com as peças novas por achar
 	local mine, paid = {}, {}
@@ -243,13 +261,27 @@ return function(t)
 	t.eq(#done, 1, "e não refaz nada à toa")
 	t.eq(system.OnDelivered("a", "Coxinha", "Ouro").better, true, "a versão dourada")
 	t.eq(profiles.a.Data.Wallet, 100, "nada disso paga")
-	for _, trophy in R.Zone(1) do
-		news = system.OnDelivered("a", trophy.Item) or news
+	-- a oitava peça de antes paga, com as da loja nova ainda por achar: quem estava a uma do prêmio continua a uma
+	local eight = R.Asked(1)
+	t.eq(#eight, 8, "o Bairro pede oito, como sempre pediu")
+	for i, trophy in eight do
+		if i > 1 then
+			t.eq(profiles.a.Data.Trophies.Paid["1"], nil, "ainda não")
+			news = system.OnDelivered("a", trophy.Item)
+			t.eq(news.done, i == #eight, trophy.Item .. ": só a última fecha")
+		end
 	end
-	t.eq(news.done, true, "a prateleira do Bairro fechou")
 	t.eq(news.prize, C.Prize[1], "com o prêmio")
 	t.eq(profiles.a.Data.Wallet, 100 + C.Prize[1], "que caiu na carteira")
-	t.eq(profiles.a.Data.Trophies.Paid["1"], true, "marcado no save")
+	t.eq(profiles.a.Data.Trophies.Paid["1"], true, "marcado no save: a versão de antes também não paga de novo")
+	t.eq(R.Closed(profiles.a.Data.Trophies.Items, profiles.a.Data.Trophies.Paid, 1), true, "e a prateleira fica com o enfeite")
+	for _, trophy in R.Zone(1) do
+		if trophy.Index > OLD then
+			news = system.OnDelivered("a", trophy.Item)
+			t.eq(news.prize .. " " .. tostring(news.done), "0 false", trophy.Item .. ": entra na estante sem pagar de novo")
+		end
+	end
+	t.eq(R.Done(profiles.a.Data.Trophies.Items, 1), true, "e a prateleira ficou cheia")
 	-- uma vez na vida: trocar por versões melhores não paga de novo
 	for _, trophy in R.Zone(1) do
 		local again = system.OnDelivered("a", trophy.Item, "ArcoIris")
@@ -289,6 +321,13 @@ return function(t)
 		t.eq(extra and extra.done or false, false, "sem festa de prateleira nova")
 	end
 	t.eq(profiles.old.Data.Wallet, 100, "e sem prêmio repetido")
+	-- quem tinha as oito sem a marca do prêmio (o jogo voltou de versão no meio): a próxima peça da zona paga
+	profiles.back = new()
+	for _, trophy in eight do
+		profiles.back.Data.Trophies.Items[trophy.Item] = 1
+	end
+	t.eq(system.OnDelivered("back", eight[1].Item, "Ouro").prize, C.Prize[1], "o prêmio que ficou para trás cai na entrega seguinte")
+	t.eq(profiles.back.Data.Wallet, 100 + C.Prize[1], "uma vez")
 	-- um erro no depois não tira o troféu nem o prêmio
 	profiles.b = new()
 	fail = true
