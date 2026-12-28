@@ -33,6 +33,7 @@ from test_builder import _attrs, _walk  # noqa: E402
 
 # textos em MAIÚSCULAS que NÃO são chaves de texto (códigos internos, nomes de pasta...)
 NOT_KEYS = {
+    "E28A14", "FFC42E",  # Config.PoliceLook: a cor do ferro da farda que a patente troca (a chave da tabela Gear)
     "FF2828",  # WorldLifeRules.SirenSide: o sufixo de cor do nome do giroflex do Blender (Giroflex_FF2828)
     "AVENIDA",  # Cutscenes: primeira linha do logo do título (desenhado, não traduzido)
     "FBI",  # Config.GuardLook: a roupa (Outfit) do agente da Joalheria; as letras do colete são a chave GUARD_VEST_FBI
