@@ -1444,8 +1444,9 @@ Config.TreadmillPlay = {
 	-- segundo; fora da esteira por mais que Grace o jogo acaba
 	Wait = 0.8, Lag = 1.2, Ahead = 0.15, Rate = 10, Most = 60, Grace = 0.8,
 	-- PULA!: Count coisas, de Pace[1] a Pace[2] segundos entre uma e outra (acelera; Sway = o quanto varia). O toque vale de Early antes de a coisa
-	-- chegar no pé até Late depois; Cooldown = o pulo inteiro (segurar o botão não adianta); Naps = quantas vezes é o caramelo dormindo
-	Hop = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.06, Early = 0.46, Late = 0.04, Cooldown = 0.72, Naps = 2, Things = { "Cone", "Chinelo", "Banana", "Pneu", "Siri" } },
+	-- chegar no pé até Late depois; Cooldown = o pulo inteiro (segurar o botão não adianta); Naps = quantas vezes é o caramelo dormindo.
+	-- Pulou no vazio, o próximo só sai em Lost (martelar não adianta); até Near depois de a coisa passar ainda foi tentativa, só atrasada
+	Hop = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.06, Early = 0.46, Late = 0.04, Cooldown = 0.72, Lost = 1.1, Near = 0.3, Naps = 2, Things = { "Cone", "Chinelo", "Banana", "Pneu", "Siri" } },
 	-- PEGA!: Rows levas em três faixas (Lane studs do meio), de Pace[1] a Pace[2] entre uma e outra; a leva é uma coisa ou, em Lines delas, uma fila de
 	-- Line moedas (uma a cada LineGap); em Bills delas um boleto vem na faixa em que ele estava. Step = quanto a troca de faixa leva para valer
 	Catch = {
@@ -1453,7 +1454,7 @@ Config.TreadmillPlay = {
 		Things = { "Nota", "Coxinha", "Pastel" },
 	},
 	-- LASER!: Count feixes; o de baixo pula (1), o de cima abaixa (-1). Flips deles, no fim, trocam de altura no caminho (a FlipAt do voo)
-	Laser = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.05, Early = 0.46, Late = 0.05, Cooldown = 0.66, Same = 3, Flips = 2, FlipAt = 0.42 },
+	Laser = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.05, Early = 0.46, Late = 0.05, Cooldown = 0.66, Lost = 1.1, Near = 0.3, Same = 3, Flips = 2, FlipAt = 0.42 },
 	-- COFRE!: Locks travas, um toque em cada: o ponteiro sai do alto a Speed graus/s (às vezes ao contrário) e vale se ele está a menos de Half graus do
 	-- meio do verde, que fica a Aim graus de onde ele sai. Slack = o perdão de quem toca um tiquinho depois; Gap = até a próxima; Time = o tempo do cofre
 	Safe = {
@@ -2596,9 +2597,9 @@ Config.FX.TreadmillPlay = {
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 52.5, Pitch = -52, Fov = 42, Far = 13.6, X = 2.5, Y = 1.8, Z = -0.8, Board = { 3.7, 2.7, -7.6, 0.7 }, Post = { 0.4, -9.15 }, Up = { Yaw = 30, Pitch = -50, Far = 14, X = 0.4, Y = 3, Z = 0, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
+		Hop = { Yaw = 55, Pitch = -46, Fov = 40.7, Far = 15.35, X = 2.45, Y = 2.4, Z = -0.35, Board = { 3, 3.15, -7.95, 0.75 }, Post = { 0.55, -9.1 }, Up = { Fov = 42, Yaw = 30, Pitch = -50, Far = 14, X = 0.4, Y = 3, Z = 0, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
 		Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { 0.2, 6.1, -5.45, 0.76 }, Up = { Board = { 3.4, 10, 0, 1 } } },
-		Laser = { Yaw = 29.5, Pitch = -18, Fov = 47.6, Far = 14.5, X = 2.95, Y = 2.15, Z = -4.2, Foot = { 2.5, 0, 2.2 }, Board = { 1.55, 4.45, -8.45, 0.85 }, Post = { 0.6, -9.1 }, Up = { Yaw = 20, Pitch = -32, Far = 17, X = 0, Y = 3.6, Z = 0, Board = { 5, 9.9, 1.9, 1 }, Post = { 3.2, -8.1 } } },
+		Laser = { Yaw = 30.5, Pitch = -17, Fov = 45.6, Far = 15.9, X = 3.4, Y = 2.5, Z = -4.35, Foot = { 2.5, 0, 2.2 }, Board = { 1.65, 4.9, -8.65, 0.78 }, Post = { 0.3, -9.18 }, Up = { Fov = 47.6, Yaw = 20, Pitch = -32, Far = 17, X = 0, Y = 3.6, Z = 0, Board = { 5, 9.9, 1.9, 1 }, Post = { 3.2, -8.1 } } },
 		Safe = { Yaw = 24.5, Pitch = -40, Fov = 42.3, Far = 15.2, X = 0.75, Y = 3.05, Z = -2.9, Foot = { 1, 0, 0 }, Board = { -1.3, 4.2, -9.75, 0.81 }, Post = { -4.4, -9.4 }, Up = { Yaw = 0, Pitch = -31, Far = 16.5, X = 0.8, Y = 5.4, Z = 0, Board = { 3.4, 11.1, 0, 1 }, Post = { 3.2, -8.1 } } },
 		Slap = { Yaw = 0, Pitch = -37, Fov = 44.8, Far = 18, X = -1.6, Y = -0.35, Z = -0.6, Foot = { 3, -0.8, 6.2 }, Board = { -4.05, 2.85, -9.75, 0.71 }, Post = { -5, -9.25 }, Up = { Z = 0, Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
 		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
@@ -2682,7 +2683,7 @@ Config.FX.TreadmillSets = {
 	-- para cima, para quem corre e para a câmera (a aba do quepe tapava o olho). Fly = o voo da
 	-- chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
 	Slap = {
-		Many = 6, Holes = { { -3.95, 7.05 }, { -0.7, 7.05 }, { 2, 5.7 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
+		Many = 6, Holes = { { -5, 6.75 }, { -2, 7.2 }, { 0.9, 6.35 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
 		High = { 3, 2.7 }, Chin = 30,
 		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.3, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
 	},
