@@ -1841,8 +1841,9 @@ def check_natal(result):
     row(get("junk") is True, "presente torto não quebra")
     zones, sky, snow, low = ["praça", *(get("zones") or [])], get("sky") or [], get("skyNatal") or [], get("skyLow") or []
     want = {"Montanha Nevada": "Neve 60", "Vulcao": "Cinzas 36"}
-    row(len(zones) == 9 and sky[:4] == ["-", sky[1], "-", "Poeira 36"] and sky[1].startswith("Folhas") and snow == [want.get(z, "Neve 45") for z in zones],
-        "neva na praça e em todas as zonas, no lugar das folhas e da poeira; a Montanha e o Vulcão ficam com o deles (" + ", ".join(f"{z}: {a} > {b}" for z, a, b in zip(zones, sky, snow)) + ")")
+    # (o Deserto não tem mais poeira no ar: o dono pediu para tirar a tempestade de areia)
+    row(len(zones) == 9 and sky[:4] == ["-", sky[1], "-", "-"] and sky[1].startswith("Folhas") and "Poeira" not in " ".join(sky) and snow == [want.get(z, "Neve 45") for z in zones],
+        "neva na praça e em todas as zonas, no lugar das folhas; o Deserto fica sem poeira; a Montanha e o Vulcão ficam com o deles (" + ", ".join(f"{z}: {a} > {b}" for z, a, b in zip(zones, sky, snow)) + ")")
     row(low[:1] == ["Neve 22.5"] and get("skyOver") == "-", f"com gráficos baixos, metade ({low[:1]}); o evento acaba e a neve da praça para")
     row(get("over") is True and get("again") is True and get("withArt") is True, "o evento acaba e tudo sai (lâmpadas acesas, laço parado); volta se ligar de novo, com os ícones novos")
     sliced, tight = skin_fit(result.get("shots") or {})
