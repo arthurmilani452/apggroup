@@ -455,13 +455,16 @@ return function(t)
 			player:SetAttribute(key, value)
 		end
 		player.Character = new("Model", "Eu", nil, { new("Part", "HumanoidRootPart", { Position = Vector3.new(0, 3, 40) }) })
-		local function gable(z: number): any
-			return new("WedgePart", "Gable", { Position = Vector3.new(0, RIDGE - 2.6, z), Size = Vector3.new(20, 5.2, 11), CFrame = CFrame.new(0, RIDGE - 2.6, z) })
+		local look = me.Look or { W = 20, D = 22, H = 10, Rise = 5.2 } -- a cumeeira no z 0, a parede da frente no +z
+		local half = look.D / 2
+		local function gable(side: number): any
+			local at = CFrame.new(0, look.H + look.Rise / 2, side * half / 2)
+			return new("WedgePart", "Gable", { Position = at.Position, Size = Vector3.new(look.W, look.Rise, half), CFrame = at })
 		end
-		local door = new("Attachment", "Door", { WorldPosition = Vector3.new(0, 0, 11), WorldCFrame = CFrame.new(0, 0, 11), Position = Vector3.new(0, 0, 11) })
+		local door = new("Attachment", "Door", { WorldPosition = Vector3.new(0, 0, half), WorldCFrame = CFrame.new(0, 0, half), Position = Vector3.new(0, 0, half) })
 		local plot = new("Model", "Plot1", nil, {
 			new("Part", "Anchors", { CFrame = CFrame.new(0, 0, 0), Position = Vector3.zero }, { door }),
-			new("Model", "Built", nil, { new("Model", "House", nil, { gable(5.5), gable(-5.5) }) }),
+			new("Model", "Built", nil, { new("Model", "House", nil, { gable(1), gable(-1) }) }),
 		})
 		plot:SetAttribute("Owner", 1)
 		local world = new("Workspace", "Workspace", nil, { new("Folder", "Plots", nil, { plot }) })
@@ -687,6 +690,67 @@ return function(t)
 		t.check(not moved and glow > 0, "menos movimento: acesa e parada")
 		local light = look({ LowGfx = true })
 		t.check(light.parts >= 5 and #light.lights == 0 and light.beams == 0, "gráficos leves: a peça, sem luz nem facho")
+	end
+	do -- a casa da coroa (CrownFX), que paira em cima da cumeeira: a sirene nasce na frente dela, no telhado, sem uma entrar na outra nem tapar a outra
+		local RIM = 5.28 -- o raio do aro da coroa grande (CoroaAvenida, no art/blender/Disputa.py), vezes o tamanho dela em cada casa
+		for level, look in Config.PlotLook.House do
+			local seat, half = Config.Crown.Seat[level], look.D / 2
+			local foot, rim, axis = seat[1] - Config.CrownLook.Bob[1], RIM * seat[3], half + seat[2]
+			local function rise(crown: number): (any, any)
+				local w = screen({ UserId = 9, Look = look })
+				local dispute = new("Folder", "Dispute", { Parent = w.services.ReplicatedStorage })
+				dispute:SetAttribute("Crown", crown)
+				w.module("HomeSiren").Start()
+				w.ring()
+				w.pass(1.2)
+				return w, dispute
+			end
+			local function base(w: any): any return w.folder:FindFirstChild("Base", true) end
+			-- cada peça: o raio dela deitada, e de que altura até que altura
+			local function gap(w: any): number
+				local least = math.huge
+				for _, d in w.folder:GetDescendants() do
+					if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
+						local at, stands = d.CFrame.Position, d.Name == "Base" or d.Name == "Ring" or d.Name == "Lens" or d.Name == "Leg"
+						local r = if stands then d.Size.Y / 2 else math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2
+						local tall = if stands then d.Size.X / 2 else r
+						if at.Y + tall > foot then
+							local wide = if stands then r else math.sqrt(math.max(0, r * r - math.max(0, foot - at.Y) ^ 2)) -- da bola, só a fatia que passa do pé da coroa
+							least = math.min(least, math.sqrt(at.X ^ 2 + (at.Z - axis) ^ 2) - wide - rim)
+						end
+					end
+				end
+				return least
+			end
+			local plain = rise(2) -- a coroa está em outra casa
+			t.check(math.abs(base(plain).CFrame.Position.Z) < 0.01 and gap(plain) < 0, "casa " .. level .. ": sem a coroa, no meio do telhado")
+			local w, dispute = rise(1)
+			t.check(gap(w) > 0.2, "casa " .. level .. ": a sirene não entra na coroa (folga " .. string.format("%.2f", gap(w)) .. ")")
+			local at, size = base(w).CFrame.Position, base(w).Size
+			local ring = w.folder:FindFirstChild("Ring", true)
+			t.check(at.Z + ring.Size.Y / 2 < half + Config.PlotLook.Roof.Eave, "casa " .. level .. ": e não passa do beiral")
+			local slope = look.Rise / half
+			t.check(at.Y - size.X / 2 < look.H + look.Rise - (at.Z + size.Y / 2) * slope + 0.3, "casa " .. level .. ": o pé entra no telhado até na beirada de baixo")
+			local dome = w.folder:FindFirstChild("Dome", true)
+			local top, z = dome.CFrame.Position.Y + dome.Size.Y / 2, dome.CFrame.Position.Z
+			t.check(top > look.H + look.Rise - z * slope + 3, "casa " .. level .. ": e a cúpula aparece inteira")
+			local eye = Vector3.new(0, 5.5, half + 32) -- quem está na rua
+			local line = top + (top - eye.Y) / (eye.Z - z) * (z - axis - rim)
+			t.check(line - foot < 1.6, "casa " .. level .. ": da rua, ela tapa no máximo o rodapé da coroa (" .. string.format("%.2f", line - foot) .. ")")
+			-- a coroa chegou no meio do alarme (o dono daqui acabou de tomar): a sirene muda de lugar; foi embora: não precisa voltar
+			local late, there = rise(0)
+			t.check(math.abs(base(late).CFrame.Position.Z) < 0.01, "casa " .. level .. ": ninguém com a coroa")
+			there:SetAttribute("Crown", 1)
+			late.pass(1)
+			t.check(gap(late) > 0.2 and #late.folder:GetChildren() == 1, "casa " .. level .. ": a coroa pousou, a sirene sai de baixo")
+			there:SetAttribute("Crown", 2)
+			late.pass(0.1)
+			t.check(gap(late) > 0.2 and #late.heard() == 1, "casa " .. level .. ": e a coroa foi embora: tudo continua")
+			dispute:SetAttribute("Crown", 1)
+			w.plot:SetAttribute("Robber", nil)
+			w.pass(C.After + 1)
+			t.check(#w.folder:GetChildren() == 0 and #w.warns == 0, "casa " .. level .. ": e some sozinha")
+		end
 	end
 	do -- entrou no servidor com o roubo no meio: vê a sirene e escuta o toque baixo, sem a buzina atrasada
 		local w = screen({ UserId = 9 })
