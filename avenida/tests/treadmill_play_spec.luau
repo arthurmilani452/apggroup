@@ -74,6 +74,71 @@ return function(t)
 	end
 	t.check(lucky / 400 < 0.2, "segurar o botão deu PERFEITO! em " .. lucky .. " de 400")
 
+	---------------------------------------------------------------------
+	-- martelar não é jogar: o pulo no vazio demora mais para sair outro. Medido em muitos sorteios, em todo ritmo de martelar
+	---------------------------------------------------------------------
+	do
+		local SEEDS = 240
+		local function share(kind, press)
+			local sum, top = 0, 0
+			for seed = 1, SEEDS do
+				local g, presses = Play.Make(kind, seed), {}
+				press(g, presses, seed)
+				local part = Play.Tally(g, presses, g.Length + 5).Hits / Play.Top(kind)
+				sum, top = sum + part, math.max(top, part)
+			end
+			return sum / SEEDS, top
+		end
+		for _, kind in { "Hop", "Laser" } do
+			local W = P[kind]
+			local span = W.Early + W.Late
+			-- quem tenta de verdade, com a mão bem ruim: erra a hora por até um terço de segundo para cada lado, sem viés
+			local clumsy = share(kind, function(g, presses, seed)
+				for i, item in g.Items do
+					local off = ((seed * 7919 + i * 104729) % 1000 / 1000 - 0.5) * 0.66
+					Play.Accept(g, presses, item.At - W.Early + span / 2 + off, item.Lane)
+				end
+			end)
+			t.check(clumsy > 0.62, string.format("%s: quem tenta com a mão ruim ainda acerta a maioria (%.2f)", kind, clumsy))
+			for _, rate in { 60, 30, 10, 6, 4, 2.5, 1.4 } do
+				for _, swap in if kind == "Laser" then { false, true } else { false } do
+					local mean, top = share(kind, function(g, presses, seed)
+						local n = 0
+						for at = (seed % 17) / 17 / rate, g.Length, 1 / rate do
+							n += 1
+							Play.Accept(g, presses, at, if kind == "Hop" then 0 elseif swap and n % 2 == 0 then -1 else 1)
+						end
+					end)
+					local name = string.format("%s martelado %g por segundo%s", kind, rate, if swap then ", trocando" else "")
+					t.check(mean < 0.45, string.format("%s: acerta pouco (%.2f)", name, mean))
+					t.check(mean < clumsy * 0.7, string.format("%s: bem menos que a mão ruim (%.2f de %.2f)", name, mean, clumsy))
+					t.check(top < P.Medals[2], string.format("%s: nunca chega na prata (%.2f)", name, top))
+				end
+			end
+			-- e quem errou de boa-fé não paga em dobro: pulou cedo demais, ou um tiquinho atrasado, a coisa seguinte sempre dá para salvar
+			for seed = 1, 40 do
+				local g = Play.Make(kind, seed)
+				for i = 1, #g.Items - 1 do
+					local this, after = g.Items[i], g.Items[i + 1]
+					for _, off in { -W.Early - 0.3, -W.Early - 0.02, W.Late + 0.02, W.Late + 0.15 } do
+						local presses = {}
+						t.check(Play.Accept(g, presses, this.At + off, this.Lane), kind .. ": o pulo errado sai")
+						t.check(Play.Accept(g, presses, after.At + W.Late - 0.02, after.Lane), string.format("%s: errou por %.2f e não deu para salvar o seguinte (semente %d, %d)", kind, off, seed, i))
+					end
+				end
+			end
+			-- no vazio, o outro pulo só sai em Lost; no que valeu, em Cooldown
+			local g = Play.Make(kind, 3)
+			local first = g.Items[1]
+			local presses = {}
+			t.check(Play.Accept(g, presses, first.At - W.Early - 0.5, first.Lane), "no vazio")
+			t.check(not Play.Accept(g, presses, first.At - W.Early - 0.5 + W.Lost - 0.02, first.Lane), kind .. ": cedo para outro")
+			t.check(Play.Accept(g, presses, first.At - W.Early - 0.5 + W.Lost + 0.01, first.Lane), kind .. ": agora sai")
+			presses = {}
+			t.check(Play.Accept(g, presses, first.At - 0.2, first.Lane) and Play.Accept(g, presses, first.At - 0.2 + W.Cooldown + 0.01, first.Lane), kind .. ": o que valeu descansa o de sempre")
+		end
+	end
+
 	-- PEGA!: dá para pegar tudo trocando uma faixa por vez, e quem pega tudo nunca leva boleto; parado no meio leva
 	local bumped, still = 0, 0
 	for seed = 1, 400 do

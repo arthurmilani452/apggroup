@@ -263,44 +263,50 @@ return function(t)
 	-- trapaça: número errado, hora velha, hora do futuro, lixo e metralhadora não pagam mais que jogar
 	for _, trick in { "numero", "velho", "futuro", "lixo", "vizinho", "metralhadora", "limite", "repetido" } do
 		for _, kind in Play.Kinds do
-			w = world({ allow = true })
-			p = w.join({ bot = trick == "repetido" })
-			local other = {}
-			p.pick(kind)
-			w.allow = trick ~= "limite"
-			w.finish(p, function()
-				local id = if p.call() then p.call().Id else 1
-				if trick == "numero" then
-					w.referee.OnPress(p.player, id + 1, w.now, 0)
-				elseif trick == "velho" then
-					w.referee.OnPress(p.player, id, w.now - P.Lag - 0.01, 0)
-				elseif trick == "futuro" then
-					w.referee.OnPress(p.player, id, w.now + P.Ahead + 0.01, 0)
-				elseif trick == "vizinho" then -- outra pessoa, mesmo em cima da minha lona, não joga o meu jogo
-					w.referee.OnPress(other, id, w.now, 0)
-				elseif trick == "lixo" then
-					for _, bad in { "x", 0 / 0, math.huge, {}, true } :: { any } do
-						w.referee.OnPress(p.player, id, bad, 0)
-						w.referee.OnPress(p.player, id, w.now, bad)
-						w.referee.OnPress(p.player, bad, w.now, 0)
+			local sum, rounds = 0, if trick == "metralhadora" then 12 else 1 -- quem martela vive de sorte: várias rodadas, sempre os mesmos sorteios
+			for round = 1, rounds do
+				math.randomseed(1000 + round)
+				w = world({ allow = true })
+				p = w.join({ bot = trick == "repetido" })
+				local other = {}
+				p.pick(kind)
+				w.allow = trick ~= "limite"
+				w.finish(p, function()
+					local id = if p.call() then p.call().Id else 1
+					if trick == "numero" then
+						w.referee.OnPress(p.player, id + 1, w.now, 0)
+					elseif trick == "velho" then
+						w.referee.OnPress(p.player, id, w.now - P.Lag - 0.01, 0)
+					elseif trick == "futuro" then
+						w.referee.OnPress(p.player, id, w.now + P.Ahead + 0.01, 0)
+					elseif trick == "vizinho" then -- outra pessoa, mesmo em cima da minha lona, não joga o meu jogo
+						w.referee.OnPress(other, id, w.now, 0)
+					elseif trick == "lixo" then
+						for _, bad in { "x", 0 / 0, math.huge, {}, true } :: { any } do
+							w.referee.OnPress(p.player, id, bad, 0)
+							w.referee.OnPress(p.player, id, w.now, bad)
+							w.referee.OnPress(p.player, bad, w.now, 0)
+						end
+						w.referee.OnPress(p.player, id, w.now, 7)
+						w.referee.OnPress(p.player, id, w.now, 0.5)
+					elseif trick == "repetido" then -- manda de novo cada toque que já mandou
+						for i = 1, p.n or 0 do
+							w.referee.OnPress(p.player, id, p.at.Start + p.plan[i].T, p.plan[i].V)
+						end
+					else
+						for v = -1, 6 do
+							w.referee.OnPress(p.player, id, w.now, v)
+						end
 					end
-					w.referee.OnPress(p.player, id, w.now, 7)
-					w.referee.OnPress(p.player, id, w.now, 0.5)
-				elseif trick == "repetido" then -- manda de novo cada toque que já mandou
-					for i = 1, p.n or 0 do
-						w.referee.OnPress(p.player, id, p.at.Start + p.plan[i].T, p.plan[i].V)
-					end
-				else
-					for v = -1, 6 do
-						w.referee.OnPress(p.player, id, w.now, v)
-					end
-				end
-			end)
-			-- (martelando, algum acerto por acaso é da conta; ouro, nunca)
-			local most = if trick == "metralhadora" then P.Hit * 0.8 elseif trick == "repetido" then ALL + 1e-6 else 0
-			t.check(p.gain <= most, `{trick} no {kind} ganhou {p.gain}`)
-			t.check(trick == "repetido" or p.save.Data.Decoders.Raro == 0, `{trick} no {kind} levou o prêmio do ouro`)
-			t.check(trick ~= "repetido" or near(p.gain, ALL), `{kind}: repetir o toque atrapalhou: {p.gain}`)
+				end)
+				-- (martelando, algum acerto por acaso é da conta; prata e ouro, nunca)
+				sum += p.gain
+				local most = if trick == "metralhadora" then P.Hit * P.Medals[2] - 1e-6 elseif trick == "repetido" then ALL + 1e-6 else 0
+				t.check(p.gain <= most, `{trick} no {kind} ganhou {p.gain}`)
+				t.check(trick == "repetido" or p.save.Data.Decoders.Raro == 0, `{trick} no {kind} levou o prêmio do ouro`)
+				t.check(trick ~= "repetido" or near(p.gain, ALL), `{kind}: repetir o toque atrapalhou: {p.gain}`)
+			end
+			t.check(sum / rounds <= P.Hit * 0.45 or trick == "repetido", `{trick} no {kind} ganhou {sum / rounds} em média`)
 		end
 	end
 

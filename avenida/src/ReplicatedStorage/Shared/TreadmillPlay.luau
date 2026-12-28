@@ -438,6 +438,21 @@ local function outOfTime(game: Game, t: number): boolean
 	return t >= FIRST + STAGED[game.Kind].Time
 end
 
+-- PULA! e LASER!: quanto o corpo descansa depois deste pulo. Se não tinha nada chegando nem acabando de passar, foi no vazio e demora mais: quem
+-- martela perde a hora da próxima; quem errou a hora de uma coisa de verdade, não
+local function rest(game: Game, press: Press?): number
+	local W: any = if game.Kind == "Laser" then P.Laser else P.Hop
+	if press then
+		for _, item in game.Items do
+			if press.T >= item.At - W.Early and press.T <= item.At + W.Near then
+				return W.Cooldown
+			end
+		end
+		return W.Lost
+	end
+	return 0
+end
+
 function Play.Accept(game: Game, presses: { Press }, t: any, value: any): boolean
 	if not (finite(t) and finite(value)) or t < 0 or t > game.Length or #presses >= P.Most then
 		return false
@@ -449,12 +464,12 @@ function Play.Accept(game: Game, presses: { Press }, t: any, value: any): boolea
 	end
 	local fine = false
 	if game.Kind == "Hop" then
-		fine = value == 0 and since >= P.Hop.Cooldown
+		fine = value == 0 and since >= rest(game, last)
 	elseif game.Kind == "Catch" then
 		local lane = if last then last.V else 0
 		fine = math.abs(value) <= 1 and math.abs(value - lane) == 1 and since >= P.Catch.Quick
 	elseif game.Kind == "Laser" then
-		fine = math.abs(value) == 1 and since >= P.Laser.Cooldown
+		fine = math.abs(value) == 1 and since >= rest(game, last)
 	elseif game.Kind == "Slap" then
 		local C = P.Slap
 		fine = value % 1 == 0 and value >= 1 and value <= C.Holes and since >= (if last and Play.Struck(game, presses, #presses) then C.Quick elseif last then C.Lost else 0)

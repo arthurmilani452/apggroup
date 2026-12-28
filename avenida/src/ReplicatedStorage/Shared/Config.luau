@@ -1444,8 +1444,9 @@ Config.TreadmillPlay = {
 	-- segundo; fora da esteira por mais que Grace o jogo acaba
 	Wait = 0.8, Lag = 1.2, Ahead = 0.15, Rate = 10, Most = 60, Grace = 0.8,
 	-- PULA!: Count coisas, de Pace[1] a Pace[2] segundos entre uma e outra (acelera; Sway = o quanto varia). O toque vale de Early antes de a coisa
-	-- chegar no pé até Late depois; Cooldown = o pulo inteiro (segurar o botão não adianta); Naps = quantas vezes é o caramelo dormindo
-	Hop = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.06, Early = 0.46, Late = 0.04, Cooldown = 0.72, Naps = 2, Things = { "Cone", "Chinelo", "Banana", "Pneu", "Siri" } },
+	-- chegar no pé até Late depois; Cooldown = o pulo inteiro (segurar o botão não adianta); Naps = quantas vezes é o caramelo dormindo.
+	-- Pulou no vazio, o próximo só sai em Lost (martelar não adianta); até Near depois de a coisa passar ainda foi tentativa, só atrasada
+	Hop = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.06, Early = 0.46, Late = 0.04, Cooldown = 0.72, Lost = 1.1, Near = 0.3, Naps = 2, Things = { "Cone", "Chinelo", "Banana", "Pneu", "Siri" } },
 	-- PEGA!: Rows levas em três faixas (Lane studs do meio), de Pace[1] a Pace[2] entre uma e outra; a leva é uma coisa ou, em Lines delas, uma fila de
 	-- Line moedas (uma a cada LineGap); em Bills delas um boleto vem na faixa em que ele estava. Step = quanto a troca de faixa leva para valer
 	Catch = {
@@ -1453,7 +1454,7 @@ Config.TreadmillPlay = {
 		Things = { "Nota", "Coxinha", "Pastel" },
 	},
 	-- LASER!: Count feixes; o de baixo pula (1), o de cima abaixa (-1). Flips deles, no fim, trocam de altura no caminho (a FlipAt do voo)
-	Laser = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.05, Early = 0.46, Late = 0.05, Cooldown = 0.66, Same = 3, Flips = 2, FlipAt = 0.42 },
+	Laser = { Count = 14, Pace = { 1.42, 1.02 }, Sway = 0.05, Early = 0.46, Late = 0.05, Cooldown = 0.66, Lost = 1.1, Near = 0.3, Same = 3, Flips = 2, FlipAt = 0.42 },
 	-- COFRE!: Locks travas, um toque em cada: o ponteiro sai do alto a Speed graus/s (às vezes ao contrário) e vale se ele está a menos de Half graus do
 	-- meio do verde, que fica a Aim graus de onde ele sai. Slack = o perdão de quem toca um tiquinho depois; Gap = até a próxima; Time = o tempo do cofre
 	Safe = {
