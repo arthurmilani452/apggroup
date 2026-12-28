@@ -15,6 +15,8 @@ return function(t)
 		["nome próprio"] = "DOG_1 ITEM_Coxinha MARK_STYLE_Coxinha MALA_BENCH MALA_SIGN_NAME SHOP_Arcade SIGN_Arcade GUARD_VEST_FBI REBIRTH_ITEM_Robux",
 		["a mesma palavra nas duas línguas"] = "MUG_CRIME TREAD_PLAY_LASER NEON_HOTEL NEON_CINEMA HUD_BASE CAM_REC CAM_NAME SHELF_TAB_4 REBIRTH_ITEM_Ranking TAB_DECODERS HUD_TURBO TITLE_STAMP "
 			.. "STORE_Vip STORE_Skate STORE_Turbo STYLE_Neon PHONE_ZONE_4",
+		-- as esteiras TURBO, NEON DJ, MECHA, SAMURAI e LAVA
+		["o tema da esteira se escreve igual nas duas línguas"] = "TREAD_NAME_3 TREAD_NAME_5 TREAD_NAME_10 TREAD_NAME_11 TREAD_NAME_13",
 	} do
 		for key in string.gmatch(keys, "%S+") do
 			t.check(Strings.pt[key] ~= nil and Strings.pt[key] == Strings.en[key], key .. ": saiu da lista das iguais (" .. reason .. ")? Tire daqui")

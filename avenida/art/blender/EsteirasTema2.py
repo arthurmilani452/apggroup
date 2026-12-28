@@ -13,6 +13,7 @@ import numpy as np  # noqa: E402
 
 import lowpoly as lp  # noqa: E402
 from EsteirasTema import METAL, NEON, RAIL, SIDES, Sub, Tema, aim, band, curve, disc, flame, slope, soft  # noqa: E402
+from EsteirasNovas import shape_nail  # noqa: E402
 from clay import lay  # noqa: E402
 
 c = lp.rgb
@@ -210,7 +211,7 @@ def viatura():
     for s in SIDES:
         soft(m, "Carro", ink, (4.5, 2.6, 1.0), (-7.9, 3.3, s * 4.35), 1.1, plane="XY", bevel=0.25, segments=1, steps=2)
         w = Sub(m, (-7.9, 1.7, s * 4.7), (90 * s, 0, 0))
-        w.lathe("Roda", ink, [(1.05, -0.6), (1.6, -0.5), (1.68, 0.0), (1.6, 0.5), (1.1, 0.62), (0.95, 0.4), (0.0, 0.4)], segments=14)
+        w.lathe("Roda", ink, [(1.05, -0.6), (1.6, -0.5), (1.68, 0.0), (1.6, 0.5), (1.1, 0.62), (0.95, 0.4), (0.0, 0.4)], segments=13)
         w.lathe("Roda", chrome, [(0.95, 0.42), (0.9, 0.58), (0.5, 0.5), (0.36, 0.66), (0.0, 0.7)], segments=10, **METAL)
         # os faróis, com o aro de cromo, e o pisca
         q = Sub(m, (-10.12, 4.15, s * 3.25), (0, 0, 0))
@@ -496,11 +497,11 @@ def pirata():
 # ------------------------------------------------------------------------------------------------------------------------------------------- 9
 
 
-def ingot(m, color, x, y, z, size=(1.5, 0.52, 0.72), turn=0.0, label="Barra"):
+def ingot(m, color, x, y, z, size=(1.5, 0.52, 0.72), turn=0.0, label="Barra", mat="Metal"):
     """A barra de ouro: larga embaixo, estreita em cima, com a quina quebrada."""
     w, h, d = size
     q = Sub(m, (x, y, z), (0, turn, 0))
-    q.add(label, color, shape_ingot, None, "Metal", w=w / 2, h=h, d=d / 2)
+    q.add(label, color, shape_ingot, None, mat, w=w / 2, h=h, d=d / 2)
 
 
 def shape_ingot(bm, w, h, d):
@@ -517,16 +518,21 @@ def cash(m, paper, strap, p, turn=0.0, n=1, size=(1.5, 0.34, 0.84)):
     """O maço de notas verdes com a cinta branca. `n`: quantos, um em cima do outro."""
     for k in range(n):
         q = Sub(m, (p[0], p[1] + size[1] * k, p[2]), (0, turn + 9 * (k % 2), 0))
-        q.box("Nota", paper, size, (0, size[1] / 2, 0), bevel=0.05)
+        q.box("Nota", paper, size, (0, size[1] / 2, 0))
         q.box("Nota", strap, (0.42, size[1] + 0.05, size[2] + 0.05), (0, size[1] / 2, 0))
 
 
-def coins(m, gold, p, r=0.44, n=3):
+def stud(m, color, r, pos, axis):
+    """O rebite: a cabeça baixinha de cinco lados, sem o fundo."""
+    m.add("Rebite", color, shape_nail, lp.place(pos, {"X": (0, 0, -90), "-X": (0, 0, 90)}[axis]), "Metal", r=r, out=0.15)
+
+
+def coins(m, gold, p, r=0.44, n=3, mat="Metal"):
     """A pilha de moedas."""
     line = []
     for k in range(n):
-        line += [(r * 0.86, 0.2 * k), (r, 0.2 * k + 0.05), (r, 0.2 * k + 0.16)]
-    m.lathe("Moeda", gold, line + [(r * 0.84, 0.2 * n), (0.0, 0.2 * n)], pos=p, segments=8, **METAL)
+        line += [(r, 0.21 * k), (r * 0.88, 0.21 * k + 0.17)]
+    m.lathe("Moeda", gold, line + [(0.0, 0.21 * n - 0.04)], pos=p, segments=8, material=mat)
 
 
 def hoop(m, label, color, line, segments, **mat):
@@ -535,14 +541,14 @@ def hoop(m, label, color, line, segments, **mat):
 
 
 def cofre():
-    """A porta redonda de um cofre-forte gigante no lugar do arco: o aro de aço com os pinos em volta, o anel de ouro, o segredo e o volante de três braços
+    """A porta redonda de um cofre-forte gigante no lugar do arco: o aro de aço com os pinos em volta, o anel de ouro, o segredo e o volante de cinco braços
     girando. Os corrimãos descem por cima de uma escada de barras de ouro e de maços de notas, e na ponta de cada um tem outro segredo. Da praça: a boca do
-    cofre aberta, com o ouro, as notas e o diamante nas prateleiras, e as moedas escorrendo até o chão."""
-    steel, dark, light = c(132, 146, 172), c(50, 56, 78), c(212, 220, 234)
-    gold, cash_, paper, red, ice = c(255, 184, 36), c(62, 158, 84), c(238, 246, 232), c(214, 36, 44), c(96, 214, 255)
+    cofre aberta, com o ouro, as notas e o diamante nas prateleiras, e o que não coube no chão, em sacos e pilhas."""
+    steel, dark, light = c(148, 154, 170), c(50, 54, 72), c(218, 224, 236)
+    gold, coin, amber, cash_, paper, red, ice = c(255, 184, 36), c(255, 214, 76), c(232, 158, 34), c(66, 170, 88), c(238, 246, 232), c(206, 34, 46), c(96, 214, 255)
     y, big = 10.35, 6.1  # o meio e o raio da porta
     hub, dial = (-4.3, y, 0), (-4.75, y, 0)
-    e = Tema(9, movers={"Volante": (hub, (1, 0, 0)), "Segredo": (dial, (1, 0, 0))}, keep=("Porta", "Pino", "Boca", "Casa"))
+    e = Tema(9, movers={"Volante": (hub, (1, 0, 0)), "Segredo": (dial, (1, 0, 0))}, keep=("Porta", "Pino", "Boca", "Casa", "Joia"))
     m = e.m
     e.deck(dark, c(36, 38, 50), light, gold, rail_mat=METAL)
     e.motor(dark, gold, vent_mat=METAL)
@@ -550,16 +556,16 @@ def cofre():
     e.screen(dark, gold, **METAL)
 
     # a casa da porta: o bloco de aço com as chapas rebitadas
-    e.arch(steel, [(4.55, 0, 0.5), (4.55, 6.7, 1.0), (3.4, 8.15, 0.5)], depth=1.5, bevel=0.24, segments=2, steps=3, **METAL)
+    e.arch(steel, [(4.55, 0, 0.5), (4.55, 6.7, 1.0), (3.4, 8.15, 0.5)], depth=1.5, bevel=0.2, segments=1, steps=3)
     for s in SIDES:
         soft(m, "Chapa", dark, (0.3, 5.4, 1.4), (-4.55, 3.4, s * 3.55), 0.3, plane="ZY", bevel=0.1, segments=1, steps=2)
-        for h in (1.2, 5.6):
-            m.lathe("Rebite", light, [(0.22, 0.0), (0.16, 0.14), (0.0, 0.18)], pos=(-4.42, h, s * 3.98), rot=(0, 0, -90), segments=6, **METAL)
+        for h in (5.6,):
+            stud(m, light, 0.24, (-4.42, h, s * 3.98), "X")
 
     # a porta: o aro grosso, o anel de ouro, o prato fundo com o friso escuro, e os pinos de aço em volta
     d = Sub(m, (-5.95, y, 0), (0, 0, -90))
-    d.lathe("Porta", steel, [(big, -0.6), (big, 0.3), (big - 0.3, 0.66), (big - 1.1, 0.66), (big - 1.25, 0.3), (0.0, 0.3)], segments=28, **METAL)
-    hoop(d, "Porta", gold, [(big - 0.36, 0.6), (big - 0.5, 0.92), (big - 0.92, 0.92), (big - 1.06, 0.6)], 28, **METAL)
+    d.lathe("Porta", steel, [(big, -0.6), (big, 0.3), (big - 0.3, 0.66), (big - 1.1, 0.66), (big - 1.25, 0.3), (0.0, 0.3)], segments=24)
+    hoop(d, "Porta", gold, [(big - 0.36, 0.6), (big - 0.5, 0.92), (big - 0.92, 0.92), (big - 1.06, 0.6)], 24, **METAL)
     hoop(d, "Porta", dark, [(big - 1.5, 0.28), (big - 1.6, 0.46), (big - 2.5, 0.46), (big - 2.6, 0.28)], 24)
     for k in range(12):  # os pinos: só os que aparecem por cima do bloco
         a = math.radians(30 * k + 15)
@@ -567,27 +573,27 @@ def cofre():
         if y + v * big > 8:
             q = Sub(m)
             q.at = aim((-6.0, y + v * (big - 0.3), u * (big - 0.3)), (0, v, u), (1, 0, 0)) @ lp.place(rot=(0, 0, -90))
-            q.lathe("Pino", light, [(0.46, 0.0), (0.46, 1.0), (0.3, 1.2), (0.0, 1.2)], segments=8, **METAL)
-            hoop(q, "Pino", gold, [(0.42, 0.26), (0.6, 0.34), (0.6, 0.6), (0.42, 0.68)], 8, **METAL)
+            q.lathe("Pino", light, [(0.46, 0.0), (0.46, 1.0), (0.3, 1.2), (0.0, 1.2)], segments=7, **METAL)
+            hoop(q, "Argola", gold, [(0.42, 0.16), (0.64, 0.46), (0.42, 0.76)], 8, **METAL)
     for k in range(12):  # os parafusos no friso escuro
         a = math.radians(30 * k)
         if y + (big - 2.05) * math.cos(a) > 7.6:
-            m.lathe("Rebite", light, [(0.26, 0.0), (0.19, 0.16), (0.0, 0.2)], pos=(-5.5, y + (big - 2.05) * math.cos(a), (big - 2.05) * math.sin(a)), rot=(0, 0, -90), segments=6, **METAL)
+            stud(m, light, 0.27, (-5.5, y + (big - 2.05) * math.cos(a), (big - 2.05) * math.sin(a)), "X")
 
-    # o segredo: o disco preto com os tracinhos, e o volante de três braços na frente
+    # o segredo: o disco preto com os tracinhos, e o volante de cinco braços na frente
     t = Sub(m, dial, (0, 0, -90), label="Segredo")
     t.lathe("Segredo", dark, [(2.3, -0.9), (2.3, -0.16), (2.16, 0.0), (0.0, 0.0)], segments=20)
-    hoop(t, "Segredo", light, [(1.6, -0.02), (1.54, 0.08), (1.42, 0.08), (1.36, -0.02)], 20)
-    for k in range(12):
-        long = 0.44 if k % 3 == 0 else 0.28
-        a = math.radians(30 * k)
-        t.box("Segredo", light, (long, 0.05, 0.14), ((2.1 - long / 2) * math.cos(a), 0.02, (2.1 - long / 2) * math.sin(a)), (0, -30 * k, 0))
+    hoop(t, "Segredo", light, [(1.6, -0.02), (1.48, 0.09), (1.36, -0.02)], 20)
+    for k in range(8):
+        long = 0.44 if k % 2 == 0 else 0.28
+        a = math.radians(45 * k)
+        t.box("Segredo", light, (long, 0.05, 0.14), ((2.1 - long / 2) * math.cos(a), 0.02, (2.1 - long / 2) * math.sin(a)), (0, -45 * k, 0))
     w = Sub(m, hub, (0, 0, -90), label="Volante")
     w.lathe("Volante", gold, [(0.84, -0.44), (0.84, 0.0), (0.66, 0.26), (0.38, 0.34), (0.34, 0.54), (0.0, 0.62)], segments=12, **METAL)
-    for k in range(3):
-        q = Sub(w, rot=(0, 120 * k, 0))
-        q.lathe("Volante", gold, [(0.27, 0.6), (0.19, 1.2), (0.19, 2.1)], rot=(0, 0, 90), segments=6, **METAL)
-        q.sphere("Volante", red, 0.44, pos=(-2.3, 0, 0), segments=8, rings=6)
+    for k in range(5):  # cinco: com três, duas bolas em cima viram olhos
+        q = Sub(w, rot=(0, 72 * k, 0))
+        q.lathe("Volante", gold, [(0.24, 0.6), (0.17, 2.1)], rot=(0, 0, 90), segments=5, **METAL)
+        q.sphere("Volante", red, 0.4, pos=(-2.3, 0, 0), segments=7, rings=4)
 
     # os corrimãos: o tubo de aço com as argolas, por cima da escada de barras de ouro e de maços
     line = [(4.3, 2.0), (3.0, 2.55), (1.2, 3.15), (-0.8, 3.85), (-2.8, 4.7), (-4.8, 5.7)]
@@ -612,44 +618,44 @@ def cofre():
         q.lathe("Ponta", dark, [(0.0, -0.4), (0.86, -0.4), (0.94, -0.16), (0.86, 0.12), (0.0, 0.16)], rot=(0, 0, -90), segments=14)
         q.lathe("Ponta", light, [(0.54, 0.1), (0.48, 0.6), (0.36, 0.68), (0.0, 0.68)], rot=(0, 0, -90), segments=9, **METAL)
         q.box("Ponta", red, (0.1, 0.44, 0.14), (0.66, 0.18, 0))
-        for k in range(8):
-            q.box("Ponta", light, (0.06, 0.22, 0.1), (0.14, 0.72 * math.cos(math.radians(45 * k)), 0.72 * math.sin(math.radians(45 * k))), (45 * k, 0, 0))
+        for k in range(6):
+            q.box("Ponta", light, (0.06, 0.24, 0.11), (0.14, 0.72 * math.cos(math.radians(60 * k)), 0.72 * math.sin(math.radians(60 * k))), (60 * k, 0, 0))
         m.tube("Braco", steel, [(4.1, 0.3, s * RAIL), (4.1, 1.9, s * RAIL)], 0.36, segments=7, cap_rings=1, **METAL)
-        for x, z, n in ((4.75, 4.3, 4), (3.95, 4.7, 2), (5.15, 3.4, 2), (2.3, 4.95, 3), (0.5, 5.0, 2)):
+        for x, z, n in ((4.75, 4.3, 4), (3.95, 4.72, 2)):
             coins(m, gold, (x, 0.0, s * z), n=n)
 
     # ---------------------------------------------------------------------------------------- da praça: o cofre aberto
-    m.prism("Casa", steel, lp.rounded_outline([(-4.9, 0.0), (4.9, 0.0), (4.9, 5.2), (4.0, 7.0), (-4.0, 7.0), (-4.9, 5.2)], [0.4, 0.4, 1.2, 0.5, 0.5, 1.2], 3), 2.0, pos=(-7.0, 0, 0), plane="ZY", bevel=0.3, **METAL)
+    m.prism("Casa", steel, lp.rounded_outline([(-4.9, 0.0), (4.9, 0.0), (4.9, 4.4), (4.0, 5.7), (-4.0, 5.7), (-4.9, 4.4)], [0.4, 0.4, 1.0, 0.4, 0.4, 1.0], 2), 2.0, pos=(-7.0, 0, 0), plane="ZY", bevel=0.3)
     o = Sub(m, (-6.4, y, 0), (0, 0, 90))
-    hoop(o, "Boca", steel, [(big, -0.2), (big, 1.7), (big - 0.35, 2.1), (big - 1.15, 2.1), (big - 1.4, 1.75), (big - 1.4, 0.0)], 28, **METAL)
-    hoop(o, "Boca", gold, [(big - 0.42, 2.04), (big - 0.54, 2.34), (big - 0.94, 2.34), (big - 1.06, 2.04)], 28, **METAL)
-    o.lathe("Boca", dark, [(big - 1.3, 0.1), (0.0, 0.14)], segments=18)
+    hoop(o, "Boca", steel, [(big, -0.2), (big, 1.7), (big - 0.35, 2.1), (big - 1.15, 2.1), (big - 1.4, 1.75), (big - 1.4, 0.0)], 24)
+    hoop(o, "Boca", gold, [(big - 0.42, 2.04), (big - 0.54, 2.34), (big - 0.94, 2.34), (big - 1.06, 2.04)], 24, **METAL)
+    o.lathe("Boca", c(150, 26, 44), [(big - 1.3, 0.3), (0.0, 0.34)], segments=18)  # o veludo
     for k in range(12):
         a = math.radians(30 * k + 15)
-        o.lathe("Rebite", light, [(0.2, 2.3), (0.15, 2.46), (0.0, 2.5)], pos=((big - 0.74) * math.cos(a), 0, (big - 0.74) * math.sin(a)), segments=6, **METAL)
+        stud(m, light, 0.22, (-8.72, y + (big - 0.74) * math.cos(a), (big - 0.74) * math.sin(a)), "-X")
+    soft(m, "Chapa", dark, (0.3, 3.0, 7.4), (-8.02, 2.6, 0), 0.4, plane="ZY", bevel=0.1, segments=1, steps=2)
+    for z in (-3.3, 3.3):
+        stud(m, light, 0.26, (-8.16, 3.7, z), "-X")
     # as prateleiras: embaixo as barras de ouro, em cima os maços e o diamante
     for h, half in ((7.95, 3.75), (10.75, 4.3)):
         m.box("Prateleira", light, (1.5, 0.24, 2 * half), (-7.3, h, 0), **METAL)
     for h0, rows in ((6.0, ((-2.0, -0.4, 1.2, 2.6), (-2.6, -1.1, 0.5, 2.0), (-1.7, -0.1, 1.5))), (8.07, ((-2.8, -1.2, 0.4, 2.0), (-2.4, -0.8, 1.6), (-1.6, 0.1)))):
         for i, zs in enumerate(rows):
-            for z in zs:
-                ingot(m, gold, -7.5, h0 + 0.58 * i, z, (1.2, 0.58, 1.44))
+            for k, z in enumerate(zs):
+                ingot(m, coin if (i + k) % 2 else amber, -7.5, h0 + 0.58 * i, z, (1.2, 0.58, 1.44), label="Vulto" if i == 1 else "Barra", mat="")
     cash(m, cash_, paper, (-7.5, 8.07, 3.1), 90, n=3, size=(1.1, 0.42, 1.1))
     for z, n in ((-3.1, 3), (-1.75, 2), (2.0, 4), (3.2, 2)):
         cash(m, cash_, paper, (-7.5, 10.87, z), 90, n=n, size=(1.1, 0.42, 1.1))
     m.lathe("Joia", ice, [(0.0, 0.0), (1.02, 1.1), (0.94, 1.32), (0.56, 1.72), (0.0, 1.72)], pos=(-7.6, 10.95, 0.1), segments=8)
-    # a cascata de moedas que sai da boca e escorre até o chão
-    def pile(t, u):
-        """O morro de moedas: t vai da boca (0) ao chão (1), u de um lado ao outro."""
-        return (-8.0 - 2.5 * t + 0.5 * u * u * t, max(0.03, 6.3 * (1 - t) ** 1.5 * (1 - 0.12 * u * u) + 0.12 * math.sin(6 * u + 5 * t)), u * (2.0 + 2.0 * t))
-    sheet(m, "Boca", gold, [[pile(t, u) for u in (-1, -0.6, -0.2, 0.2, 0.6, 1)] for t in (0, 0.2, 0.4, 0.6, 0.8, 1)], (-1, 1, 0), "Metal")
-    m.box("Boca", gold, (1.6, 1.0, 3.6), (-7.8, 5.7, 0), **METAL)
-    rnd = lp.random.Random(4)
-    for k in range(22):
-        t, u = (k + 0.5) / 22, rnd.uniform(-0.9, 0.9)
-        x, h, z = pile(t, u)
-        q = Sub(m, (x - 0.05, h + 0.1, z), (rnd.uniform(-34, 34), 0, 58 - 44 * t + rnd.uniform(-20, 20)))
-        q.lathe("Moeda", gold, [(0.0, -0.08), (0.46, -0.08), (0.48, 0.08), (0.3, 0.12), (0.0, 0.08)], segments=7, **METAL)
+    # o que não coube: a pirâmide de barras no chão, os dois sacos cheios e as pilhas de moedas
+    for i, zs in enumerate(((-1.65, 0.0, 1.65), (-0.82, 0.82), (0.0,))):  # três, dois, um
+        for k, z in enumerate(zs):
+            ingot(m, coin if (i + k) % 2 else amber, -9.0, 0.62 * i, z, (1.5, 0.62, 1.56), mat="")
+    for s in SIDES:
+        sack(m, c(206, 160, 100), red, (-8.9, 0, s * 3.55), 1.12, 30 * s)
+        m.lathe("Moeda", coin, [(0.5, 0.0), (0.42, 0.26), (0.0, 0.42)], pos=(-8.9, 2.3, s * 3.55), segments=7)
+        for x, z, n in ((-10.05, 1.75, 4), (-10.2, 2.65, 2)):
+            coins(m, coin, (x, 0, s * z), n=n, mat="")
     return e.done()
 
 

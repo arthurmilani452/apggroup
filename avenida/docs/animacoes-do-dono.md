@@ -295,7 +295,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Esteira_Vulcao` | Fumaça, faísca e bolas de lava saindo da cratera. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Foguete` | Fogo nos bocais, fumaça da decolagem no chão e faísca atrás. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Dragao` | Fogo da boca do dragão e brilho no tesouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
-| `Esteira_TemaFerroVelho` | Fumacinha do motor remendado e faísca no fio solto. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_TemaFerroVelho` | Fumacinha saindo da chaminé de lata e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaAcademia` | Poeira de magnésio saindo da lona, brilho nos pesos da barra. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaTurbo` | Fumaça de pneu na lona e nos escapamentos. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaFliperama` | Pontinhos coloridos saindo da máquina. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
@@ -306,9 +306,9 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Esteira_TemaCofre` | Moedas voando e brilho no ouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaMecha` | Vapor das juntas e faísca nos parafusos. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaSamurai` | Pétalas de cerejeira voando em volta. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
-| `Esteira_TemaGelo` | Névoa gelada descendo e brilho no cristal. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_TemaGelo` | Névoa gelada rente ao chão e neve caindo. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaLava` | Brasas subindo da cratera e das duas colunas. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
-| `Esteira_TemaGalaxia` | Estrelinhas girando em volta do planeta. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_TemaGalaxia` | Fumaça embaixo dos dois foguetes e estrelinhas em volta do planeta. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaTrovao` | Raios roxos e dourados saltando do anel. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 
 Os que começam com `Caixa_`, `Item_` e `Vidro_` são das cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.

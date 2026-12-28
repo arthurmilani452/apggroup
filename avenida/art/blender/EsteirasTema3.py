@@ -101,6 +101,138 @@ def shape_strip(bm, points, r, sides=3):
             bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
 
 
+# ------------------------------------------------------------------------------------------------------------------------------------------- 4
+
+
+def pixels(m, art, colors, p, way, px, label="Pixel", lift=0.02):
+    """Um desenho de pixels numa parede: `art` são as linhas de cima para baixo, cada letra uma cor de `colors` (o ponto é vazio). Pixels vizinhos da mesma
+    cor na mesma linha são um retângulo só."""
+    at = aim(p, way) @ lp.place((lift, 0, 0))
+    wide, high = len(art[0]), len(art)
+    for key, color in colors.items():
+        quads = []
+        for r, line in enumerate(art):
+            k = 0
+            while k < wide:
+                n = k
+                while n < wide and line[n] == key:
+                    n += 1
+                if n > k:
+                    y1, z1 = (high / 2 - r) * px, (wide / 2 - k) * px
+                    quads.append((y1 - px, y1, z1 - (n - k) * px, z1))
+                k = max(n, k + 1)
+
+        def tiles_(bm, quads):
+            for y0, y1, z0, z1 in quads:
+                bm.faces.new([bm.verts.new(v) for v in ((0, y0, z0), (0, y1, z0), (0, y1, z1), (0, y0, z1))])
+        raw(m, label, color, tiles_, at, quads=quads)
+
+
+HEART = (".rr...rr.", "rwwr.rrrr", "rwrrrrrrd", "rrrrrrrrd", ".rrrrrrd.", "..rrrrd..", "...rrd...", "....d....")
+GEM = ("..cccccc..", ".cwwccccb.", "cwwcccccbb", "cccccccbbb", ".ccccccbb.", "..ccccbb..", "...ccbb...", "....cb....")
+COIN = ("..yyyy..", ".yywwyy.", "yyw..wyy", "yww..yyy", "yww..yyy", "yyw..yyy", "yyy..yyy", ".yyyyyy.", "..yyyy..")
+BOLT = ("...yyyy", "..yyyy.", ".yyyy..", "yyyyyy.", "..yyy..", ".yyy...", ".yy....", "yy.....")
+
+
+def button(m, color, ring, p, way, r, label="Botao", high=0.5):
+    """O botão gordo de fliperama: o aro e a cúpula funda no meio."""
+    q = seated(m, p, way, up=(0, 1, 0) if abs(way[1]) < 0.9 else (1, 0, 0))
+    q.add("Aro", ring, shape_band, lp.place(rot=(0, 0, -90)), profile=[(r * 1.34, -0.06), (r * 1.3, r * 0.26), (r * 1.02, r * 0.3)], segments=14)
+    q.lathe(label, color, [(r, 0.0), (r, r * high * 0.8), (r * 0.82, r * high * 1.12), (0.0, r * high)], rot=(0, 0, -90), segments=14)
+
+
+def token(m, color, rim, p, r=0.5, turn=0.0, tilt=0.0, label="Ficha"):
+    """A ficha de ouro."""
+    m.lathe(label, color, [(r, 0.0), (r, 0.15), (r * 0.9, 0.2)], pos=p, rot=(tilt, turn, 0), segments=11, **METAL)
+
+
+def fliperama():
+    """O gabinete: o letreiro de pixels com as lampadinhas em volta e, em cima dele, a alavanca gigante de bola vermelha entre dois botões que afundam. Os
+    corrimãos são alavancas, com a bola na ponta e as fichas empilhadas no pé. Atrás, o coração de pixels e a portinha das fichas."""
+    teal, deep, night, yellow = c(20, 176, 190), c(14, 116, 146), c(28, 26, 58), c(255, 206, 44)
+    red, blue, pink, white = c(242, 48, 56), c(52, 118, 246), c(255, 92, 164), c(252, 250, 244)
+    chrome, gold, lime = c(222, 230, 240), c(255, 196, 60), c(96, 220, 96)
+    foot = 10.62
+    e = Tema(4, far=3100, movers={"Alavanca": ((MID, foot + 0.3, 0), (1, 0, 0)), "BotaoA": ((MID, foot, 3.0), (0, 1, 0)), "BotaoB": ((MID, foot, -3.0), (0, 1, 0))},
+             hides=("PiscaA", "PiscaB"), keep=("Letreiro", "Pe"), sharp=math.radians(46))
+    m = e.m
+    e.deck(night, night, yellow, chrome)
+    e.arch(teal, [(OUT, 0.0, 0.34), (OUT, 8.5, 0.5)], depth=1.7)
+    e.arch(yellow, [(OUT + 0.12, 0.3, 0.1), (OUT + 0.12, 8.6, 0.55)], depth=0.34, inner=OUT - 0.5, low=8.0, r_in=0.3, bevel=0.1, segments=1, steps=3, foot=0.3, label="Friso")  # o friso amarelo da quina
+    e.hollow(night)
+    e.screen(night, yellow)
+    e.motor(deep, night)
+    e.skirt(teal, yellow)
+
+    # o letreiro: a caixa com a moldura amarela, os desenhos e as lampadinhas
+    y = 9.55
+    soft(m, "Letreiro", yellow, (1.9, 2.3, 9.6), (MID, y, 0), 0.5, plane="ZY", bevel=0.2, segments=2, steps=3)
+    for x, way in ((MID + 0.95, 1), (MID - 0.95, -1)):
+        soft(m, "Letreiro", night, (0.12, 1.66, 8.9), (x, y, 0), 0.28, plane="ZY", bevel=0.04, segments=1, steps=2)
+        face = x + 0.06 * way
+        pixels(m, GEM, dict(c=c(70, 214, 250), w=white, b=blue), (face, y, way * 2.6), (way, 0, 0), 0.17)
+        pixels(m, COIN, dict(y=yellow, w=white), (face, y, 0), (way, 0, 0), 0.165)
+        pixels(m, HEART, dict(r=red, w=white, d=pink), (face, y, way * -2.6), (way, 0, 0), 0.17)
+        for z in (-1.32, 1.32):
+            pixels(m, BOLT, dict(y=yellow), (face, y, z), (way, 0, 0), 0.12)
+        for k in range(9):
+            z = -4.0 + k
+            for yy in (y + 0.98, y - 0.98):
+                m.dome("PiscaA" if (k + (yy > y)) % 2 else "PiscaB", c(214, 150, 60) if (k + (yy > y)) % 2 else c(206, 70, 110), 0.13, 0.12, pos=(x - 0.01 * way, yy, z), rot=(0, 0, -90 * way), segments=6, rings=1, **NEON)
+
+    # a alavanca gigante e os dois botões, em cima do letreiro
+    m.lathe("Letreiro", night, [(1.75, foot - 0.02), (1.7, foot + 0.2), (1.2, foot + 0.42), (0.95, foot + 0.72), (0.6, foot + 0.86), (0.0, foot + 0.86)], pos=(MID, 0, 0), segments=18)
+    j = Sub(m, (MID, foot, 0), label="Alavanca")
+    j.cylinder("J", chrome, 3.0, 0.3, pos=(0, 1.9, 0), segments=12, **METAL)
+    j.lathe("J", night, [(0.62, 0.62), (0.7, 0.86), (0.44, 1.1), (0.32, 1.24)], segments=12)
+    j.sphere("J", red, 1.42, pos=(0, 4.1, 0), segments=20, rings=12)
+    j.sphere("J", white, 0.3, pos=(0.92, 4.86, 0.5), scale=(0.5, 0.8, 1), rot=(0, 0, 0), segments=8, rings=5)
+    for s, label, color in ((1, "BotaoA", blue), (-1, "BotaoB", yellow)):
+        m.add("Aro", night, shape_band, lp.place((MID, foot, s * 3.0)), profile=[(1.3, -0.06), (1.26, 0.3), (1.02, 0.36)], segments=18)
+        m.lathe(label, color, [(0.98, 0.0), (0.98, 0.62), (0.8, 0.84), (0.4, 0.8), (0.0, 0.76)], pos=(MID, foot, s * 3.0), segments=18)
+
+    # o painel de mão, com a alavanca pequena e os botões, e os botões dos pilares
+    soft(m, "Painel", deep, (1.0, 0.7, 4.4), (-4.5, 3.72, 0), 0.2, rot=(0, 0, 20), plane="XY", bevel=0.14, segments=1, steps=2)
+    q = Sub(m, (-4.5, 3.72, 0), (0, 0, 20))
+    for z, color in ((-0.3, red), (-0.85, yellow), (-1.4, lime)):
+        q.lathe("Tecla", color, [(0.22, 0.3), (0.22, 0.44), (0.0, 0.46)], pos=(0.0, 0, z), segments=9)
+    q.cylinder("Tecla", chrome, 0.7, 0.08, pos=(0, 0.6, 1.0), segments=6, **METAL)
+    q.sphere("Tecla", red, 0.26, pos=(0, 1.0, 1.0), segments=9, rings=6)
+    for s in SIDES:
+        for k, color in enumerate((red, lime, pink)):
+            button(m, color, night, (FRONT + 0.1, 7.55 - 0.92 * k, s * 3.42), (1, 0, 0), 0.3)
+            button(m, color, night, (BACK - 0.1, 7.55 - 0.92 * k, s * 3.7), (-1, 0, 0), 0.24)
+
+    # os corrimãos: duas alavancas deitadas, com a bola na ponta
+    path = [(4.3, 2.45), (3.3, 2.72), (1.6, 3.25), (-0.6, 3.95), (-2.8, 4.7), (-5.0, 5.55)]
+    high, way = e.rails(deep, line=path, r=0.42, segments=10)
+    for s in SIDES:
+        z = s * RAIL
+        for x in (2.6, 0.9, -0.9, -2.7):
+            band(m, "Argola", yellow, (x, high(x), z), way(x), 0.42, 0.44, thick=0.14, segments=10)
+        m.lathe("Pe", night, [(0.9, 0.0), (0.9, 0.26), (0.6, 0.5), (0.34, 0.62), (0.34, 2.3)], pos=(4.1, 0, z), segments=9)
+        q = seated(m, (4.0, 2.46, z), (1, 0.3, 0))
+        q.lathe("Pe", night, [(0.46, -0.1), (0.62, 0.12), (0.62, 0.3), (0.4, 0.5)], rot=(0, 0, -90), segments=9)
+        q.sphere("Bola", red if s > 0 else blue, 0.82, pos=(1.0, 0, 0), segments=14, rings=8)
+        q.sphere("Vulto", deep, 0.66, pos=(1.0, 0, 0), segments=6, rings=5)  # de longe, o miolo da bola
+        q.sphere("Brilho", white, 0.14, pos=(1.34, 0.5, -0.4), segments=7, rings=4)
+        for k, (dx, dz) in enumerate(((0.0, 0.0), (0.05, -0.04), (-0.04, 0.05), (0.03, 0.02))):  # a pilha de fichas
+            token(m, gold, yellow, (2.2 + dx, 0.88 + 0.21 * k, s * (3.78 + dz)), 0.46)
+        token(m, gold, yellow, (1.3, 0.9, s * 3.86), 0.46)
+        token(m, gold, yellow, (-2.6, 0.9, s * 3.7), 0.46)
+        token(m, gold, yellow, (-2.5, 1.11, s * 3.74), 0.46)
+
+    # as costas, para a praça: o coração de pixels e a portinha das fichas
+    out = e.back(teal, night, high=7.0, wide=6.0)
+    pixels(m, HEART, dict(r=red, w=white, d=pink), (out, 5.1, 0), (-1, 0, 0), 0.4, lift=0.05)
+    soft(m, "Porta", deep, (0.22, 1.7, 3.3), (out - 0.02, 1.95, 0), 0.24, plane="ZY", bevel=0.08, segments=1, steps=2)
+    for s in SIDES:
+        soft(m, "Porta", yellow, (0.14, 1.1, 0.95), (out - 0.16, 1.98, s * 0.8), 0.16, plane="ZY", bevel=0.05, segments=1, steps=2)
+        rbox(m, "Porta", night, (0.08, 0.7, 0.13), (out - 0.22, 1.98, s * 0.8))
+    m.lathe("Ficha", gold, [(0.4, -0.06), (0.44, 0.0), (0.4, 0.06)], pos=(out - 0.42, 2.2, 0.8), rot=(90, 0, 0), segments=12, **METAL)
+    return e.done()
+
+
 # ------------------------------------------------------------------------------------------------------------------------------------------- 5
 
 
@@ -235,6 +367,187 @@ def neon():
     for s in SIDES:
         woofer(m, (out - 0.05, 5.9, s * 1.42), (-1, 0, 0), 0.5, chrome, black, lilac, cyan, segments=10, ring_mat=METAL)
     rbox(m, "Mesa", yellow, (0.12, 0.34, 0.9), (out - 0.04, 5.9, 0), bevel=0.05)
+    return e.done()
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------- 8
+
+
+def shape_trefoil(bm, r):
+    """O sinal de perigo, olhando para +X: as três pás e o miolo."""
+    for k in range(3):
+        for i in range(4):
+            a, b = (math.radians(120 * k - 30 + 15 * (i + d)) for d in (0, 1))
+            bm.faces.new([bm.verts.new((0, q * math.cos(t), q * math.sin(t))) for q, t in ((r * 0.32, a), (r, a), (r, b), (r * 0.32, b))])
+    bm.faces.new([bm.verts.new((0, r * 0.2 * math.cos(2 * math.pi * k / 10), r * 0.2 * math.sin(2 * math.pi * k / 10))) for k in range(10)])
+    lp.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+
+
+def hazard(m, dark, p, way, wide, high, n, label="Perigo", slant=0.7):
+    """As listras tortas pretas em cima da faixa amarela, chapadas, olhando para `way`; `wide` vai para o lado."""
+    step = wide / n
+
+    def bars(bm):
+        for k in range(n):
+            z = -wide / 2 + step * k
+            q = [(z, -high / 2), (z + step * 0.5, -high / 2), (z + step * 0.5 + high * slant, high / 2), (z + high * slant, high / 2)]
+            q = [(max(-wide / 2, min(wide / 2, u)), v) for u, v in q]
+            if q[0] != q[1] and q[2] != q[3]:
+                bm.faces.new([bm.verts.new((0, v, u)) for u, v in q][::-1])
+    raw(m, label, dark, bars, aim(p, way))
+
+
+def shape_goo(bm, skin, lip, high, falls, thick=0.13, dome=((0.0, 1.0), (0.5, 0.8), (0.9, 0.3))):
+    """A gosma que cobre a boca redonda e escorre em volta, numa pele só: `skin(y)` é o raio do vidro naquela altura, `lip` a altura da boca, `high` quanto a
+    gosma sobe no meio e `falls` quanto cada fatia desce (as vizinhas de uma gota comprida descem menos)."""
+    n = len(falls)
+    edge = skin(lip) + thick
+    rings = [[(edge * u, lip + high * v)] * n for u, v in dome[1:]]
+    rows = [[(edge * 1.02, lip - 0.02)] * n]
+    for q, w in ((0.35, 1.0), (0.7, 0.85), (0.92, 1.35), (1.0, 0.7), (1.03, -0.4)):
+        rows.append([(skin(lip - f * q) + thick * w, lip - f * q) for f in falls])
+    top = bm.verts.new((0, lip + high, 0))
+    vs = []
+    for ring in rings + rows:
+        vs.append([bm.verts.new((r * math.cos(2 * math.pi * k / n), y, -r * math.sin(2 * math.pi * k / n))) for k, (r, y) in enumerate(ring)])
+    for k in range(n):
+        bm.faces.new((top, vs[0][k], vs[0][(k + 1) % n]))
+    for a, b in zip(vs, vs[1:]):
+        for k in range(n):
+            j = (k + 1) % n
+            bm.faces.new((a[k], b[k], b[j], a[j]))
+
+
+def runs(*lengths, dip=0.35):
+    """O desenho do escorrido: cada gota tem três fatias quase iguais (a ponta fica redonda) e um vale até a próxima."""
+    return [v for q in lengths for v in (0.86 * q, q, 0.86 * q, dip)]
+
+
+def shape_curtain(bm, x0, x1, y, zs, falls, thick=0.12):
+    """A gosma que caiu numa laje e escorre pela frente dela: de `x0` (em cima) até a beirada `x1`, e dali para baixo, `falls` em cada z."""
+    way = 1 if x1 > x0 else -1
+    rows = []
+    for k, (z, f) in enumerate(zip(zs, falls)):
+        out = k in (0, len(zs) - 1)
+        h = 0.02 if out else thick
+        rows.append([bm.verts.new(v) for v in ((x0, y + h, z), (x1 - 0.2 * way, y + h * 1.1, z), (x1 + h * 0.8 * way, y - 0.06, z), (x1 + h * way, y - f * 0.6, z), (x1 + h * 1.5 * way, y - f * 0.93, z), (x1 - 0.06 * way, y - f - 0.05, z))])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(5):
+            q = (a[i], b[i], b[i + 1], a[i + 1])
+            bm.faces.new(q[::-1] if way < 0 else q)
+
+
+def valve(m, color, hub, p, way, r):
+    """O volante de registro."""
+    q = seated(m, p, way)
+    q.torus("Valvula", color, r, r * 0.2, pos=(0.2, 0, 0), rot=(0, 0, -90), segments=11, tube_segments=4)
+    for a in (0, 90):
+        q.box("Valvula", color, (0.1, 2 * r, r * 0.24), (0.2, 0, 0), (a, 0, 0))
+    q.cylinder("Valvula", hub, 0.4, r * 0.26, pos=(0.08, 0, 0), axis="X", segments=6, **METAL)
+
+
+def toxica():
+    """O laboratório que passou do ponto: em cima, o frasco gigante transbordando; os dois pilares são tanques de vidro com a gosma borbulhando; canos,
+    registros, o manômetro com o ponteiro louco e as faixas de perigo. Os corrimãos são canos amarelos que saem dos tambores. Atrás, o sinal de perigo."""
+    steel, black, yellow, chrome = c(84, 94, 124), c(32, 34, 46), c(255, 204, 36), c(222, 230, 240)
+    goo, goo2, glass = c(126, 236, 44), c(206, 255, 140), c(190, 255, 190)
+    red, white, copper = c(236, 62, 50), c(250, 250, 246), c(232, 132, 62)
+    dial = (FRONT + 0.36, 8.2, 0)
+    e = Tema(8, far=3000, sharp=math.radians(52), movers={"Bolhas": ((MID, 6.0, 0), (0, 1, 0)), "Ponteiro": (dial, (1, 0, 0))}, keep=("Frasco", "Tanque", "Vidro"))
+    m = e.m
+    e.deck(black, black, yellow, chrome)
+    e.hollow(black)
+    e.screen(black, yellow)
+    e.motor(steel, black)
+    e.skirt(steel)
+    for s in SIDES:
+        rbox(m, "Faixa", yellow, (7.0, 0.44, 0.12), (-0.7, 0.48, s * 4.04), bevel=0.04)
+        hazard(m, black, (-0.7, 0.48, s * 4.105), (0, 0, s), 6.8, 0.42, 10)
+
+    # o arco: os dois tanques de vidro entre as sapatas e a verga de aço
+    for s in SIDES:
+        z = s * 3.86
+        rbox(m, "Arco", steel, (0.5, 7.4, 0.42), (MID, 3.7, s * 2.84), bevel=0.1)
+        soft(m, "Arco", steel, (2.3, 1.2, 2.7), (MID, 0.62, z), 0.5, plane="XZ", bevel=0.16, segments=1, steps=2)
+        for y0, y1 in ((1.16, 1.86), (6.76, 7.4)):
+            m.lathe("Tanque", black, [(1.16, y0), (1.2, y0 + 0.12), (1.2, y1 - 0.12), (1.1, y1)], pos=(MID, 0, z), segments=14)
+            m.add("Aro", yellow, shape_band, lp.place((MID, (y0 + y1) / 2, z)), profile=[(1.19, -0.15), (1.28, 0.0), (1.19, 0.15)], segments=14)
+        m.lathe("Vidro", glass, [(1.06, 1.8), (1.06, 6.8)], pos=(MID, 0, z), segments=14, **GLASS)
+        m.lathe("Tanque", goo, [(0.9, 1.7), (0.92, 5.3), (0.76, 5.58), (0.0, 5.5)], pos=(MID, 0, z), segments=12)
+        for x, y, dz, r in ((0.64, 3.4, 0.5, 0.34), (-0.72, 3.0, -0.4, 0.3), (-0.7, 4.4, 0.36, 0.36), (0.1, 5.68, 0.2, 0.36)):
+            m.sphere("Bolhas", goo2 if y < 5.5 else goo, r, pos=(MID + x, y, z + dz), segments=7, rings=4)
+    soft(m, "Arco", steel, (1.7, 1.75, 10.0), (MID, 8.18, 0), 0.5, plane="ZY", bevel=0.18, segments=1, steps=3)
+    for x, way in ((MID + 0.86, 1), (MID - 0.86, -1)):
+        rbox(m, "Faixa", yellow, (0.08, 0.62, 7.2), (x, 8.12, 0), bevel=0.03)
+        for z, wide, n in ((-2.2, 2.6, 5), (2.2, 2.6, 5)) if way > 0 else ((0, 7.0, 13),):
+            hazard(m, black, (x + 0.05 * way, 8.12, z), (way, 0, 0), wide, 0.6, n)
+        for s in SIDES:
+            valve(m, red, chrome, (x, 8.15, s * 4.25), (way, 0, 0), 0.52)
+
+    # o manômetro
+    m.cylinder("Vulto", steel, 0.42, 0.62, pos=(dial[0] - 0.29, dial[1], 0), axis="X", segments=6)  # de longe, é nele que o ponteiro encosta
+    q = Sub(m, dial, (0, 0, -90))
+    q.add("Mostrador", chrome, shape_band, None, "Metal", profile=[(0.9, -0.46), (0.92, 0.0), (0.82, 0.12), (0.7, -0.06)], segments=16)
+    q.lathe("Mostrador", white, [(0.72, -0.06), (0.0, -0.05)], segments=16)
+    for k in range(7):
+        a = math.radians(-120 + 40 * k)
+        q.box("Mostrador", red if k > 4 else black, (0.18, 0.03, 0.07), (0.56 * math.cos(a), -0.03, -0.56 * math.sin(a)), (0, math.degrees(a), 0))
+    n = Sub(m, dial, (0, 0, -90), label="Ponteiro")
+    n.prism("P", red, [(-0.16, -0.07), (0.56, 0.0), (-0.16, 0.07)], 0.06, pos=(0, 0.06, 0), rot=(0, 50, 0))
+    n.lathe("P", red, [(0.12, 0.0), (0.12, 0.12), (0.0, 0.14)], segments=8)
+
+    # o frasco gigante no anel preto, com a gosma dentro e transbordando
+    foot = 9.05
+    m.lathe("Frasco", black, [(2.5, foot - 0.1), (3.0, foot), (3.1, foot + 0.3), (2.8, foot + 0.5)], pos=(MID, 0, 0), segments=18)
+    cone = [(2.75, foot + 0.3), (3.12, foot + 0.62), (3.06, foot + 1.05), (1.14, 13.6), (0.98, 14.0), (0.98, 15.05), (1.3, 15.32), (1.3, 15.52)]
+    m.lathe("Vidro", glass, cone, pos=(MID, 0, 0), segments=18, **GLASS)
+    m.lathe("Frasco", goo, [(2.6, foot + 0.4), (2.92, foot + 0.68), (2.84, foot + 1.02), (1.76, 12.1), (1.4, 12.32), (0.0, 12.26)], pos=(MID, 0, 0), segments=18)
+    for x, y, z, r in ((2.3, 10.4, 0.9, 0.44), (2.02, 11.0, -0.8, 0.38), (2.5, 10.2, -0.35, 0.3), (-2.3, 10.4, -0.9, 0.44), (-2.02, 11.0, 0.8, 0.38), (-2.5, 10.2, 0.3, 0.3), (0.3, 12.3, 0.4, 0.4)):
+        m.sphere("Bolhas", goo2 if y < 12.0 else goo, r, pos=(MID + x, y, z), segments=8, rings=4)
+    skin = lambda y: 1.3 if y > 15.25 else 1.0 if y > 14.0 else 1.0 + (14.0 - y) * 0.68  # noqa: E731
+    falls = runs(2.5, 1.2, 1.9, 1.05, 2.7, 1.35, 1.75, dip=0.45)
+    raw(m, "Gosma", goo, shape_goo, lp.place((MID, 0, 0)), skin=skin, lip=15.62, high=0.62, falls=falls)
+    for a, r in ((30, 0.42), (150, 0.34), (265, 0.38)):
+        t = math.radians(a)
+        m.sphere("Gosma", goo, r, pos=(MID + 0.62 * math.cos(t), 16.0, 0.62 * math.sin(t)), segments=9, rings=5)
+
+    # a gosma que caiu na verga e pinga dos dois lados
+    for z0, step, falls in ((-4.45, 0.17, [0.15] + runs(0.8, 1.45, 0.6, dip=0.28) + [0.15]), (2.1, 0.17, [0.15] + runs(0.55, 1.3, 0.75, dip=0.28) + [0.15])):
+        for x in (FRONT + 0.11, BACK - 0.11):
+            raw(m, "Gosma", goo, shape_curtain, x0=MID, x1=x, y=9.06, zs=[z0 + step * k for k in range(14)], falls=falls if x > MID else falls[::-1])
+
+    # os canos que ligam a verga ao frasco
+    for s in SIDES:
+        pts = curve([(MID, 8.9, s * 4.5), (MID, 10.2, s * 4.5), (MID, 11.1, s * 4.1), (MID, 11.35, s * 3.2), (MID, 11.35, s * 2.2)], n=2)
+        m.tube("Cano", copper, pts, 0.36, segments=9, cap_rings=1, **METAL)
+        hoop(m, "Cano", chrome, (MID, 9.3, s * 4.5), 0.36, 0.34, thick=0.16, segments=10, **METAL)
+        band(m, "Cano", chrome, (MID, 11.35, s * 2.75), (0, 0, 1), 0.36, 0.34, thick=0.16, segments=10, kind="step", **METAL)
+
+    # os corrimãos: canos amarelos que saem do tambor e sobem até a verga
+    path = [(4.4, 2.3), (3.4, 2.66), (1.6, 3.2), (-0.6, 3.9), (-2.6, 4.7), (-3.7, 5.5), (-4.25, 6.5), (-4.4, 7.6)]
+    high, way = e.rails(yellow, line=path, r=0.4, segments=8, label="Corrimao")
+    e.rails(yellow, line=path, r=0.34, segments=5, n=1, label="Vulto")  # o miolo: o que se vê de longe
+    for s in SIDES:
+        z = s * RAIL
+        for x in (2.6, 0.5, -1.7, -3.1):
+            band(m, "Flange", black, (x, high(x), z), way(x), 0.4, 0.42, thick=0.16, segments=8)
+        x = 4.5
+        m.lathe("Tambor", yellow, [(0.86, 0.0), (0.86, 0.76), (0.95, 0.86), (0.86, 0.96), (0.86, 1.62), (0.95, 1.72), (0.86, 1.82), (0.86, 2.4)], pos=(x, 0, z), segments=13)
+        raw(m, "Tambor", black, shape_trefoil, lp.place((x + 0.87, 1.29, z)), r=0.31)
+        falls = runs(1.0, 0.5, 0.85, 0.45, 1.15, dip=0.22)
+        raw(m, "Gosma", goo, shape_goo, lp.place((x, 0, z), (0, -54, 0)), skin=lambda y: 0.86, lip=2.42, high=0.32, falls=falls, thick=0.1)
+        m.cylinder("Vulto", yellow, 2.3, 0.74, pos=(x, 1.15, z), segments=7)
+
+    # as costas, para a praça: a chapa com o sinal de perigo e a poça
+    out = e.back(steel, black, high=6.5, wide=5.0)
+    y = 3.7
+    q = seated(m, (out, y, 0), (-1, 0, 0))
+    q.lathe("Sinal", yellow, [(1.98, -0.1), (2.02, 0.1), (1.9, 0.2), (0.0, 0.2)], rot=(0, 0, -90), segments=24)
+    raw(q, "Sinal", black, shape_trefoil, lp.place((0.215, 0, 0)), r=1.62)
+    q.add("Sinal", black, shape_band, lp.place(rot=(0, 0, -90)), profile=[(1.86, 0.205), (1.76, 0.215)], segments=24)
+    for s in SIDES:
+        for yy in (1.1, 6.2):
+            m.dome("Parafuso", chrome, 0.2, 0.14, pos=(out + 0.03, yy, s * 1.75), rot=(0, 0, 90), segments=7, rings=2, **METAL)
     return e.done()
 
 
@@ -430,6 +743,172 @@ def samurai():
     return e.done()
 
 
+# ------------------------------------------------------------------------------------------------------------------------------------------ 12
+
+
+def shard(m, tones, p, way, tall, r, sides=6, seed=0, label="Cristal", light=(0.28, 0.42, 0.86), base=0.7, tip=0.3, root=False, **mat):
+    """Um cristal de gelo que nasce em `p` e cresce para `way`: o prisma torto que engorda e fecha numa ponta fora do centro. Cada face leva o tom de
+    `tones` (branco, claro, médio, escuro) conforme o lado para onde olha; um tom só pinta tudo."""
+    rnd = lp.random.Random(seed)
+    at = aim(p, way) @ lp.place(rot=(0, 0, -90)) @ lp.place(rot=(0, rnd.uniform(0, 60), 0))
+    wob = [rnd.uniform(0.86, 1.12) for _ in range(sides)]
+    rows = []
+    for t, q in ((0.0, base), (0.24, 1.0), (1 - tip, 0.88)):
+        ring = []
+        for k in range(sides):
+            a = -2 * math.pi * k / sides
+            y = tall * (t + (0.1 * tip * math.sin(a * 2 + seed) if t > 0.5 else 0))
+            ring.append(at @ lp.Vector((r * q * wob[k] * math.cos(a), y, r * q * wob[k] * math.sin(a))))
+        rows.append(ring)
+    top = at @ lp.Vector((r * rnd.uniform(-0.3, 0.3), tall, r * rnd.uniform(-0.3, 0.3)))
+    faces = [(a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]) for a, b in zip(rows, rows[1:]) for k in range(sides)]
+    faces += [(rows[-1][k], rows[-1][(k + 1) % sides], top) for k in range(sides)]
+    if root:
+        faces.append(tuple(rows[0][::-1]))
+    sun = lp.Vector(light).normalized()
+    groups = {}
+    for f in faces:
+        d = (f[1] - f[0]).cross(f[2] - f[0]).normalized().dot(sun)
+        tone = 0 if d > 0.4 else 1 if d > -0.35 else 2
+        groups.setdefault(0 if len(tones) == 1 else tone + (len(f) > 3), []).append(f)  # a ponta é um tom mais clara: é o gelo fino
+
+    def some(bm, faces):
+        for f in faces:
+            bm.faces.new([bm.verts.new(v) for v in f])
+        lp.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    for k, fs in groups.items():
+        raw(m, label, tones[k], some, None, mat.get("material", ""), faces=fs)
+
+
+def icicle(m, color, p, tall, r, label="Pingente", segments=5):
+    m.lathe(label, color, [(0.0, -tall), (r * 0.42, -tall * 0.52), (r, 0.0), (0.0, 0.1)], pos=p, segments=segments)
+
+
+def shape_flake(bm, r, w, high):
+    """O floco de neve, olhando para +Y: seis braços com dois pares de galhos, tudo de crista alta no meio."""
+    def bar(a, b, wa, wb):
+        a, b = lp.Vector((a[0], 0, a[1])), lp.Vector((b[0], 0, b[1]))
+        side = (b - a).normalized().cross(lp.Vector((0, 1, 0)))
+        end = b + (b - a).normalized() * wb
+        up = lp.Vector((0, high, 0))
+        for f in SIDES:
+            q = [bm.verts.new(v) for v in (a + side * wa, b + side * wb, end, b - side * wb, a - side * wa)]
+            t0, t1 = bm.verts.new(a + up * f), bm.verts.new(b + up * f * 0.8)
+            fs = [(q[0], q[1], t1, t0), (q[1], q[2], t1), (q[2], q[3], t1), (q[3], q[4], t0, t1)]
+            for g in fs:
+                bm.faces.new(g if f > 0 else g[::-1])
+    for k in range(6):
+        a = math.pi * k / 3
+        d, n = (math.sin(a), math.cos(a)), (math.cos(a), -math.sin(a))
+        bar((0, 0), (d[0] * r * 0.94, d[1] * r * 0.94), w, w * 0.62)
+        for t, q in ((0.4, 0.3), (0.68, 0.24)):
+            for s in SIDES:
+                p = (d[0] * r * t, d[1] * r * t)
+                bar(p, (p[0] + (d[0] * 0.62 + n[0] * s * 0.8) * r * q, p[1] + (d[1] * 0.62 + n[1] * s * 0.8) * r * q), w * 0.66, w * 0.46)
+
+
+def snow(m, color, p, size, seed=0, label="Neve"):
+    """Um montinho de neve fofa."""
+    m.blob(label, color, 1.0, pos=p, scale=size, subdivisions=2, lumps=0.05, seed=seed)
+
+
+def gelo():
+    """O trono de gelo: o leque de cristais gigantes faz a coroa, com o floco de neve enorme girando no meio, a neve em cima de tudo e os pingentes. Os
+    corrimãos são de gelo, com neve em cima e um buquê de cristais na ponta. Atrás, o saco de dinheiro que congelou dentro do bloco."""
+    navy, deep, ice, pale = c(18, 30, 92), c(48, 72, 206), c(74, 158, 250), c(206, 240, 255)
+    white, glass, glow = c(250, 253, 255), c(140, 218, 255), c(36, 140, 190)
+    sack, gold = c(196, 142, 84), c(255, 200, 60)
+    flake = (-3.95, 12.0, 0)
+    e = Tema(12, far=3000, movers={"Floco": (flake, (1, 0, 0))}, keep=("Cristal", "Vidro"))
+    m = e.m
+    tri = (white, pale, ice, deep)
+    e.deck(deep, navy, pale, ice, hub_mat={})
+    e.arch(ice, [(4.1, 0.0, 0.3), (4.3, 4.6, 0.3), (4.0, 7.7, 0.4), (2.6, 9.1, 0.4)], depth=1.6, bevel=0.22, segments=1, steps=1)
+    e.hollow(navy)
+    e.screen(navy, pale)
+    e.motor(deep, pale)
+    e.skirt(deep, pale)
+    rnd = lp.random.Random(12)
+    for k in range(9):  # as rachaduras claras da lona
+        x, z = 4.4 - 1.0 * k, rnd.uniform(-1.6, 1.6)
+        pts = [(x, z), (x - 0.5, z + rnd.uniform(-0.5, 0.5)), (x - 0.9, z + rnd.uniform(-0.6, 0.6))]
+        rows = [[(a, e.top + 0.02, b + w) for w in (0.05 - 0.02 * i, -0.05 + 0.02 * i)] for i, (a, b) in enumerate(pts)]
+        raw(m, "Neve", pale, shape_ribbon, None, rows=rows)
+
+    # a coroa: os cristais grandes são de vidro, com o miolo opaco dentro; os pequenos preenchem o pé
+    big = ((1.0, 8.6, 6, 8.4, 1.15, -0.45), (2.3, 8.3, 20, 8.9, 1.25, -0.1), (3.3, 7.8, 40, 7.3, 1.1, 0.15), (3.6, 7.0, 63, 5.4, 0.92, 0.0))
+    small = ((1.7, 8.7, 27, 3.7, 0.52, 0.75), (2.9, 8.2, 47, 3.4, 0.5, 0.75), (3.7, 7.1, 78, 3.2, 0.5, 0.65), (0.0, 8.7, 0, 5.4, 0.8, -0.9), (1.9, 8.6, 30, 4.4, 0.6, -0.95), (3.2, 7.6, 58, 3.6, 0.55, -0.8))
+    for s in SIDES:
+        for k, (z, y, deg, tall, r, x) in enumerate(big):
+            a = math.radians(deg)
+            way, p = (0.03 * (-1) ** k, math.cos(a), s * math.sin(a)), (MID + x, y, s * z)
+            shard(m, (glass,), p, way, tall, r, seed=k + 3, label="Vidro", **GLASS)
+            shard(m, tri, p, way, tall * 0.94, r * 0.8, seed=k + 3)
+            if k in (1, 2):  # a luz fria por dentro: o miolo aceso aparece na fresta entre dois cristais
+                q = lp.Vector(p) + lp.Vector((0.95, 0, -0.5 * s))
+                shard(m, (glow,), tuple(q), way, tall * 0.55, r * 0.4, seed=k + 8, sides=5, label="Luz", **NEON)
+        for k, (z, y, deg, tall, r, x) in enumerate(small):
+            if z == 0 and s < 0:
+                continue
+            a = math.radians(deg)
+            shard(m, tri, (MID + x, y, s * z), (0.05 if x > 0 else -0.05, math.cos(a), s * math.sin(a)), tall, r, seed=k + 20, sides=5)
+
+    # os pilares: feixes de cristal encostados no arco, na frente e atrás
+    for s in SIDES:
+        for k, (x, z, tall, r, lean) in enumerate(((0.72, 3.05, 7.9, 0.5, 0.0), (0.66, 3.75, 6.6, 0.62, 0.03), (0.3, 4.3, 5.2, 0.6, 0.06), (-0.72, 3.2, 7.6, 0.55, 0.0), (-0.66, 3.95, 6.2, 0.66, 0.05))):
+            shard(m, tri, (MID + x, 0.1, s * z), (0.02 if x > 0 else -0.02, 1, s * lean), tall, r, seed=k + 50 + (s > 0), label="Pilar", tip=0.2)
+        for k, (z, tall) in enumerate(((0.55, 1.5), (1.55, 1.9), (2.5, 2.3))):  # os cristais da testa do arco, em volta do floco
+            shard(m, tri, (FRONT + 0.05, 7.95, s * z), (0.16, 1, s * (0.1 + 0.12 * k)), tall, 0.36, seed=k + 60, sides=5, label="Pilar")
+
+    # a neve em cima do arco e os pingentes da beirada
+    for x, y, z, w in ((0.35, 9.15, 0.0, (0.95, 0.42, 1.7)), (0.35, 8.95, 2.0, (0.9, 0.4, 1.1)), (0.35, 8.95, -2.0, (0.9, 0.4, 1.1)), (0.3, 8.1, 3.5, (0.85, 0.4, 0.9)), (0.3, 8.1, -3.5, (0.85, 0.4, 0.9))):
+        snow(m, white, (MID + x, y, z), w, seed=int(z * 3) + 9)
+    for k, (z, tall) in enumerate(((0.35, 0.9), (0.95, 0.6), (1.6, 1.05), (2.2, 0.7), (2.75, 1.3), (3.3, 0.8), (3.8, 1.5))):
+        for s in SIDES:
+            icicle(m, pale, (FRONT + 0.12, 8.75 - 0.32 * max(0, z - 2.2), s * z), tall, 0.17)
+            icicle(m, pale, (BACK - 0.12, 8.75 - 0.32 * max(0, z - 2.2), s * z), tall * 1.2, 0.18)
+
+    # o floco gigante, no eixo de gelo
+    f = Sub(m, flake, (0, 0, -90), label="Floco")
+    f.add("F", white, shape_flake, r=2.6, w=0.3, high=0.3)
+    f.lathe("F", ice, [(0.0, -0.42), (0.5, -0.26), (0.5, 0.26), (0.28, 0.42), (0.0, 0.42)], segments=6)
+    capsule_between(m, "Vulto", deep, (MID, flake[1], 0), (flake[0], flake[1], 0), 0.3, segments=6, rings=1)
+
+    # os corrimãos: a barra de gelo com a neve em cima, os pingentes e o buquê de cristais
+    path = [(4.3, 1.9), (3.3, 2.45), (1.6, 3.2), (-0.6, 3.95), (-2.8, 4.7), (-5.0, 5.5)]
+    high, way = e.rails(ice, line=path, r=0.44, segments=6)
+    for s in SIDES:
+        z = s * RAIL
+        xs = (3.6, 2.6, 1.5, 0.3, -0.9, -2.1, -3.3, -4.5)
+        m.tube("Neve", white, [(x, high(x) + 0.2, z) for x in xs], [0.24, 0.46, 0.36, 0.48, 0.38, 0.5, 0.4, 0.44], segments=9, cap_rings=1)
+        for k, x in enumerate((2.3, 1.2, 0.2, -1.1, -2.2, -3.4)):
+            icicle(m, pale, (x, high(x) - 0.34, z), (0.7, 1.1, 0.6, 1.2, 0.8, 1.3)[k], 0.16)
+        for k, (dx, dz, wx, wz, tall, r) in enumerate(((0.0, 0.0, 0.12, 0.05, 3.0, 0.52), (-0.35, 0.5, -0.1, 0.42, 2.0, 0.36), (0.35, 0.35, 0.5, 0.3, 1.8, 0.34), (0.3, -0.4, 0.42, -0.28, 1.6, 0.32))):
+            shard(m, tri, (4.35 + dx, 0.2, z + s * dz), (wx, 1, s * wz), tall, r, seed=k + 40, sides=6)
+        snow(m, white, (4.35, 0.16, z), (1.15, 0.42, 1.0), seed=5)
+        # a neve do chão e os cristais que nascem no pé do arco
+        for x, w in ((2.1, (1.2, 0.34, 0.7)), (-0.4, (1.4, 0.42, 0.75)), (-3.0, (1.3, 0.5, 0.85))):
+            snow(m, white, (x, 0.62, s * 3.75), w, seed=int(x * 7) + 60)
+        shard(m, tri, (-4.2, 0.2, s * 4.3), (0.18, 1, s * 0.16), 3.4, 0.55, seed=71, sides=6)
+        shard(m, tri, (-3.5, 0.2, s * 4.55), (0.4, 1, s * 0.1), 2.0, 0.38, seed=72, sides=5)
+
+    # as costas, para a praça: o saco de dinheiro congelado no bloco
+    out = e.back(deep, navy, high=6.6, wide=5.8)
+    x, y = out - 0.55, 3.3
+    q = Sub(m, (x, y - 1.75, 0), scale=(0.62, 1.0, 1.0))
+    q.lathe("Saco", sack, [(0.7, 0.0), (1.36, 0.35), (1.6, 1.1), (1.42, 1.95), (0.8, 2.6), (0.46, 2.86), (0.74, 3.3), (0.6, 3.42)], segments=14)
+    q.add("Saco", gold, shape_band, lp.place((0, 2.84, 0)), profile=[(0.44, -0.2), (0.62, 0.0), (0.44, 0.2)], segments=12)
+    m.text("Saco", gold, "$", 2.3, 0.16, pos=(x - 1.02, y - 0.65, 0), rot=(0, 90, 0))
+    soft(m, "Vidro", glass, (1.7, 5.3, 4.6), (out - 0.75, y + 0.1, 0), 0.9, plane="ZY", bevel=0.4, segments=1, steps=1, **GLASS)
+    for z, w in ((0.0, (0.9, 0.36, 1.3)), (1.5, (0.8, 0.32, 0.9)), (-1.5, (0.8, 0.32, 0.9))):
+        snow(m, white, (out - 0.6, 6.05 - abs(z) * 0.06, z), w, seed=int(z * 5) + 80)
+        snow(m, white, (out - 1.2, 0.25, z * 1.3), (0.9, 0.42, 1.2), seed=int(z * 5) + 90)
+    for s in SIDES:
+        shard(m, tri, (out - 0.6, 0.15, s * 2.7), (-0.25, 1, s * 0.3), 3.4, 0.55, seed=95)
+        shard(m, tri, (out - 1.1, 0.15, s * 2.2), (-0.5, 1, s * 0.12), 1.9, 0.4, seed=96, sides=5)
+    return e.done()
+
+
 # ------------------------------------------------------------------------------------------------------------------------------------------ 14
 
 
@@ -590,7 +1069,7 @@ def galaxia():
     return e.done()
 
 
-ALL = {5: neon, 11: samurai, 14: galaxia}
+ALL = {4: fliperama, 5: neon, 8: toxica, 11: samurai, 12: gelo, 14: galaxia}
 
 
 def build():
