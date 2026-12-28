@@ -43,10 +43,11 @@ MODELS = {
     "VasoFinanceiro": dict(tris=800, solids=[(0, 0.8, 0, 2.3, 1.6, 2.3, True)]),
 }
 
-# (modelo, x, |z| do meio, lado, o piso de pedra da frente: (largura, até onde), os vasos do piso)
+# (modelo, x, |z| do meio, lado, o piso de pedra da frente: (largura, até onde), os vasos do piso). A de gravata deu um passo para trás em 27/12: na
+# frente dela, no lugar em que ela estava, fica a Moeda Forte (small_shops.py), e a porta dela dá para os fundos da loja (sem piso)
 TOWERS = (
     ("TorreFinanceira4", 1261.5, 56.0, -1, (9.0, 47.0), (-7.0, 7.0)),
-    ("TorreFinanceira1", 1333.0, 54.5, 1, (9.0, 41.6), (-8.4, 8.4)),
+    ("TorreFinanceira1", 1333.0, 88.0, 1, None, ()),
     ("TorreFinanceira3", 1388.0, 64.0, 1, (30.0, 50.2), (-12.6, 12.6)),
     ("TorreFinanceira2", 1445.0, 56.5, 1, (9.0, 43.0), (-8.6, 8.6)),
 )
@@ -54,7 +55,7 @@ TREES = ((1254.0, 70.0, 1.05), (1266.0, 92.0, 1.2), (1359.0, 92.0, 1.15), (1420.
 # a calçada: (x, lado) de cada coisa, no que sobra entre os postes (world.LAMP_X), a boca da travessa e a boca da praça do Banco
 BENCHES = ((1365.0, 1), (1445.0, 1), (1349.0, -1), (1442.0, -1))
 BINS = ((1353.0, 1), (1433.0, 1), (1328.0, -1), (1430.0, -1))
-VASES = ((1325.0, 1), (1405.0, 1), (1453.0, -1))
+VASES = ((1311.6, 1), (1405.0, 1), (1453.0, -1))
 NO_FEE = (1322.0, -50.0)  # o banco sem taxa: um banco de praça sozinho no gramado
 PIGEONS = ((1321.0, -41.4),)
 
@@ -234,14 +235,16 @@ def _tree(parent, x, z, s):
 def build(m, pl):
     """O que fica no gramado da zona 6."""
     draw = dict(TorreFinanceira1=tower_tie, TorreFinanceira2=tower_coins, TorreFinanceira3=tower_bolsa, TorreFinanceira4=tower_calculator)
-    for model, x, z, side, (wide, reach), vases in TOWERS:
+    for model, x, z, side, floor, vases in TOWERS:
         draw[model](m, x, FLOOR, side * z, 0.0 if side > 0 else 180.0)
-        near = travessas.WALK1 + 0.05
+        pl.reserve(x, side * z, 50 if model == "TorreFinanceira3" else 32, 30)
+        if not floor:
+            continue
+        (wide, reach), near = floor, travessas.WALK1 + 0.05
         D(m, "Forecourt", x, (0.1 + FLOOR) / 2, side * (near + reach) / 2, wide, 0.1 - FLOOR, reach - near, STONE2, "Concrete", exact=True, shadow=False,
           solid=True)
         for u in vases:
             vase(m, x + u, side * (reach - 3.4), 0.1 if abs(u) < wide / 2 else FLOOR + 0.1)
-        pl.reserve(x, side * z, 50 if model == "TorreFinanceira3" else 32, 30)
     for x, z, s in TREES:
         _tree(m, x, z, s)
     no_fee(m)

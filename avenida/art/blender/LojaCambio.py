@@ -25,8 +25,8 @@ from LojasNovasKit import (BALCAO_D, GLASS, METAL, NEON, OLHO, TINTA, VIDRO, H, 
 
 LOJA = "Cambio"
 rgb = lp.rgb
-NOTA, NOTA2 = rgb(162, 202, 148), rgb(126, 170, 122)  # o papel da nota: claro e médio
-VERDE, VERDE2 = rgb(40, 134, 98), rgb(26, 92, 72)
+NOTA, NOTA2 = rgb(178, 210, 146), rgb(142, 178, 116)  # o papel da nota: claro e médio
+VERDE, VERDE2 = rgb(62, 142, 90), rgb(34, 96, 66)  # puxado para o amarelo: na sombra do jogo o verde-esmeralda vira azul-petróleo
 OURO, OURO2 = rgb(255, 198, 64), rgb(228, 150, 48)
 CREME, CREME2 = rgb(236, 222, 182), rgb(202, 180, 136)
 LETRA = rgb(255, 242, 196)  # a do letreiro, que fica quase sempre na sombra
@@ -36,13 +36,25 @@ PORCO, PORCO2 = rgb(238, 150, 150), rgb(206, 104, 112)
 
 
 # ------------------------------------------------------------------------------------------------- a moeda da casa
-def moeda(k, so, r, h, seg=14, topo=True, fundo=False, miolo=True):
-    """Uma moeda deitada, com a base em y = 0: a serrilha alterna os dois ouros e a beirada de cima é chanfrada. fundo: a face de baixo, para quando ela
-    sobra para fora da pilha e se vê da rua."""
+def arco(r, a0, a1, n):
+    """Um pedaço de roda (graus, ao contrário do relógio), fechado por uma reta: a moeda que está meio enterrada."""
+    return [(r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+def moeda(k, so, r, h, seg=14, topo=True, fundo=False, miolo=True, riscos=False):
+    """Uma moeda deitada, com a base em y = 0 e a beirada de cima chanfrada. Na pequena a serrilha alterna os dois ouros; na grande (riscos) a borda é lisa e
+    redonda, com um risco fino em cada lado do polígono, só na metade que olha para a rua. fundo: a face de baixo, para quando ela sobra para fora da pilha."""
     a, b = so or "Ouro", so or "Ouro2"
     c = min(.3, h * .3)
-    roda(k, a, OURO, [(r, 0), (r, h - c)], seg, outra=(b, OURO2))
-    roda(k, a, OURO, [(r, h - c), (r - c, h)], seg)
+    if riscos:
+        roda(k, a, OURO, [(r, 0), (r, h - c), (r - c, h)], seg)
+        for i in range(seg // 2):
+            g = 360 * (i + .5) / seg
+            d = r * math.cos(math.pi / seg)
+            k.at((d * math.cos(math.radians(g)), 0, d * math.sin(math.radians(g))), (0, 90 - g, 0)).decal(b, OURO2, rect(.085 * r, h - c - .3, 0, (h - c) / 2 + .02), z=.03)
+    else:
+        roda(k, a, OURO, [(r, 0), (r, h - c)], seg, outra=(b, OURO2))
+        roda(k, a, OURO, [(r, h - c), (r - c, h)], seg)
     if fundo:
         k.faces(b, OURO2, [[(x, 0, z) for x, z in oval(r, r, seg)]])
     if topo:
@@ -60,7 +72,7 @@ def moedinha(k, so, r, h, seg=8, meia=False):
 
 
 def de_pe(k, so, r, t, seg=16, costas=True):
-    """Uma moeda em pé que olha para +z, com o meio na origem: a serrilha, as duas beiradas e o miolo mais escuro (as costas também, se pedir)."""
+    """Uma moeda em pé que olha para +z, com o meio na origem: a serrilha, as duas beiradas, o miolo mais escuro e as costas lisas (se pedir)."""
     a, b = so or "Ouro", so or "Ouro2"
     q, c = k.at((0, 0, -t / 2), (90, 0, 0)), min(.09 * r, t * .3)
     roda(q, a, OURO, [(r - c, 0), (r, c)], seg)
@@ -69,9 +81,7 @@ def de_pe(k, so, r, t, seg=16, costas=True):
     k.decal(a, OURO, oval(r - c, r - c, seg), z=t / 2)
     k.decal(b, OURO2, oval(r * .8, r * .8, seg - 2), z=t / 2 + .012 + .008 * r)
     if costas:
-        v = k.at(rot=(0, 180, 0))
-        v.decal(a, OURO, oval(r - c, r - c, seg), z=t / 2)
-        v.decal(b, OURO2, oval(r * .8, r * .8, seg - 2), z=t / 2 + .012 + .008 * r)
+        k.at(rot=(0, 180, 0)).decal(a, OURO, oval(r - c, r - c, seg), z=t / 2)
     return t / 2 + .012 + .008 * r
 
 
@@ -85,7 +95,7 @@ def rosto(k, r, z, so=None, n=8, d=None, olha=(.03, -.02), rosca=True):
     k.decal(lab("Tinta"), TINTA, [(x * r, y * r) for x, y in MASCARA], z=z + d)
     for s in (-1, 1):
         k.decal(lab("Olho"), OLHO, oval(.17 * r, .17 * r, n, s * .37 * r, .13 * r), z=z + 2 * d)
-        k.decal(lab("Tinta"), TINTA, oval(.085 * r, .1 * r, 6, (s * .37 - s * .04 + olha[0]) * r, (.13 + olha[1]) * r), z=z + 3 * d)
+        k.decal(lab("Tinta"), TINTA, oval(.085 * r, .1 * r, max(6, n - 2), (s * .37 - s * .04 + olha[0]) * r, (.13 + olha[1]) * r), z=z + 3 * d)
         if rosca:
             k.decal(lab("Tinta"), TINTA, [(s * .13 * r, .16 * r), (s * .6 * r, .3 * r), (s * .58 * r, .4 * r), (s * .13 * r, .35 * r)], z=z + 4 * d)
     k.decal(lab("Tinta"), TINTA, [(-.36 * r, -.3 * r), (-.08 * r, -.37 * r), (.2 * r, -.35 * r), (.44 * r, -.21 * r), (.38 * r, -.42 * r), (.14 * r, -.57 * r), (-.18 * r, -.55 * r)], z=z + d)
@@ -99,21 +109,21 @@ def muque(k, so, r, s, seg=6, bola=True, perto=0.0):
     a = so or "Ouro"
     e = 1.56 - perto
     m = (.86 + e) / 2 + .02
-    osso = [(s * .84 * r, .1 * r, 0), (s * m * r, .1 * r, .05 * r), (s * e * r, .0, .1 * r), (s * (e + .06) * r, .42 * r, .14 * r), (s * (e - .1) * r, .76 * r, .2 * r)]
+    osso = [(s * .84 * r, .1 * r, 0), (s * m * r, .1 * r, .05 * r), (s * e * r, .0, .1 * r), (s * (e + .06) * r, .42 * r, .14 * r), (s * (e - .1) * r, .82 * r, .2 * r)]
     grosso = [.17 * r, .27 * r, .16 * r, .2 * r, .12 * r]
     if bola:
         k.ball(a, OURO, 1.0, pos=(s * m * r, .28 * r, .05 * r), scale=(.25 * r, .22 * r, .23 * r), seg=6, rings=3)
     else:
-        osso, grosso = [osso[0], (s * m * r, .17 * r, .05 * r), osso[2], osso[4]], [.17 * r, .3 * r, .17 * r, .13 * r]
+        osso, grosso = [osso[0], (s * (m - .03) * r, .17 * r, .05 * r), (s * (e - .04) * r, .03 * r, .1 * r), (s * (e + .07) * r, .22 * r, .12 * r), osso[4]], [.17 * r, .29 * r, .17 * r, .17 * r, .13 * r]
     k.wire(a, OURO, osso, grosso, seg=seg)
-    k.ball(a, OURO, 1.0, pos=(s * (e - .13) * r, .95 * r, .22 * r), scale=(.22 * r, .22 * r, .2 * r), seg=seg, rings=3)
+    k.ball(a, OURO, 1.0, pos=(s * (e - .12) * r, .92 * r, .21 * r), scale=(.22 * r, .22 * r, .2 * r), seg=seg, rings=3)
     roda(k.at((s * (e - .07) * r, .66 * r, .18 * r), (6, 0, s * 14)), so or "Vermelho", VERM, [(.18 * r, -.06 * r), (.18 * r, .07 * r)], seg)
 
 
 def pernas(k, so, r, y, desce, seg=7):
     """As perninhas finas (essa moeda nunca malhou perna) e os tênis vermelhos, de y para baixo."""
     for s in (-1, 1):
-        k.wire(so or "Ouro2", OURO2, [(s * .26 * r, y + .12 * r, 0), (s * .34 * r, y - desce + .12 * r, 0)], .07 * r, seg=4)
+        k.wire(so or "Ouro2", OURO2, [(s * .26 * r, y + .12 * r, 0), (s * .34 * r, y - desce + .12 * r, 0)], .07 * r, seg=4 if seg > 5 else 3)
         t = k.at((s * .36 * r, y - desce, .1 * r), (0, s * 16, 0))
         roda(t, so or "Vermelho", VERM, [(.2 * r, 0), (.21 * r, .1 * r), (0, .25 * r)], seg, sz=1.55)
 
@@ -123,7 +133,7 @@ def forte(k, so, r, t, seg=18, desce=.34):
     y = (desce + .96) * r
     q = k.at((0, y, 0))
     z = de_pe(q, so, r, t, seg)
-    rosto(q, r, z, so)
+    rosto(q, r, z, so, 11)
     for s in (-1, 1):
         muque(q, so, r, s)
     pernas(q, so, r, -.94 * r, desce)
@@ -131,29 +141,29 @@ def forte(k, so, r, t, seg=18, desce=.34):
 
 
 # ------------------------------------------------------------------------------------------------- o telhado
-TORTA = [(0.0, 0.0, .5, -1), (.55, .25, -1, 1.2), (1.2, -.05, 1, -.8), (.75, .3, -.8, -2.8), (-.1, .0, 1, -1), (-.8, .25, -1, 1.2)]  # quanto cada moeda saiu do prumo
-ESP, SOBE = 1.36, 1.22  # a grossura da moeda e quanto a pilha sobe com ela: a de cima afunda um pouco na de baixo, senão a torta deixa ver o céu
+TORTA = [(0.0, 0.0, .5, -.7), (.7, .25, -1, 1.1), (1.3, -.05, 1, -.9), (.6, .3, -.8, -2.7), (-.45, .05, .9, -1)]  # quanto cada moeda saiu do prumo
+ESP, SOBE = 1.62, 1.44  # a grossura da moeda e quanto a pilha sobe com ela: a de cima afunda um pouco na de baixo, senão a torta deixa ver o céu
 
 
 def telhado():
     m = nk.telhado(LOJA)
     F = rua(m).at((-.4, 0, .6))
-    y = 0.0
+    y = .05  # a de baixo também está torta, e nada pode entrar no telhado
     for i, (u, w, gx, gz) in enumerate(TORTA):
-        moeda(F.at((u, y, w), (gx, 0, gz)), None, 4.75 - .1 * (i % 3), ESP, 16, fundo=i > 0, miolo=False)
+        moeda(F.at((u, y, w), (gx, 0, gz)), None, 4.75 - .1 * (i % 3), ESP, 16, fundo=i > 0, miolo=False, riscos=True)
         y += SOBE
     # as três de cima balançam juntas
     u0, w0 = -1.0, .35
     m.spin("Topo", (-(u0 - .4), y, -(w0 + .6)), (0, 0, 1))
     T = F.at((u0, y - .05, w0))
-    moeda(T.at((0, 0, 0), (0, 0, .4)), "Topo", 4.35, ESP, 16, fundo=True, miolo=False)
-    moeda(T.at((.35, SOBE, 0), (.6, 0, -1.4)), "Topo", 3.6, 1.12, 14, fundo=True)
-    forte(T.at((.3, SOBE + 1.0, .1), (0, 24, 0)), "Topo", 2.62, .95, 18, desce=.3)
+    moeda(T.at((0, 0, 0), (0, 0, .4)), "Topo", 4.35, ESP, 16, fundo=True, miolo=False, riscos=True)
+    moeda(T.at((.35, SOBE, 0), (.6, 0, -1.4)), "Topo", 3.6, 1.04, 14, fundo=True, riscos=True)
+    forte(T.at((.3, SOBE + .92, .1), (0, 24, 0)), "Topo", 2.62, .95, 18, desce=.3)
     # as que já caíram: duas no canto e uma encostada na pilha
-    c = F.at((8.0, 0, 2.6))
-    moeda(c, None, 2.3, .8, 12, miolo=False)
-    moeda(c.at((.5, .8, -.3), (2, 0, 3)), None, 2.15, .8, 12)
-    c = F.at((6.6, 2.05, 4.9), (-22, 26, 0))
+    c = F.at((8.1, 0, 2.3))
+    moeda(c, None, 2.3, .8, 12, miolo=False, riscos=True)
+    moeda(c.at((.5, .8, -.3), (2, 0, 3)), None, 2.15, .8, 12, riscos=True)
+    c = F.at((6.6, 2.12, 4.5), (-22, 26, 0))  # na beirada, mas sem descer na frente da parede
     z = de_pe(c, None, 2.05, .62, 14, costas=False)
     for q in ([(-.92, -.62), (.92, -.62), (.92, -.36), (-.92, -.36)], [(-.92, -.24), (.92, -.24), (1.1, .56), (.5, .1), (0, .82), (-.5, .1), (-1.1, .56)]):  # do lado da coroa
         c.decal("Ouro", OURO, q, z=z + .03)
@@ -293,8 +303,8 @@ def letreiro(m, F):
 
 
 # ------------------------------------------------------------------------------------------------- a sala
-PAPEL, PAPEL2, PAPEL3 = rgb(92, 132, 98), rgb(126, 170, 122), rgb(162, 202, 148)  # as notas da parede: o escuro da máscara, o papel e o desenho
-PISO, PISO2 = rgb(206, 192, 150), rgb(112, 150, 130)  # o mármore creme e o verde
+PAPEL, PAPEL2, PAPEL3 = rgb(100, 136, 92), NOTA2, NOTA  # as notas da parede: o escuro da máscara, o papel e o desenho
+PISO, PISO2 = rgb(206, 192, 150), rgb(142, 166, 118)  # o mármore creme e o verde
 # o que já tem coisa pendurada, por parede: (u0, u1, y0, y1); ali a nota da parede fica sem o desenho do meio
 PENDURADO = {"esq": ((2.4, 11.0, 4.7, 10.8), (13.0, 22.4, 5.2, 10.2)), "dir": ((-23, -13, 6.0, 9.2), (-9.6, -5.2, 4.4, 8.4), (-11.8, -2.6, 9.0, 11.0)), "fundo": ((-15, -7, 4, 9), (7, 15, 4, 9), (-2.6, 2.6, 5, 11.2), (-7, -3, 6, 10), (3, 7, 6, 10))}
 
@@ -310,9 +320,9 @@ def nota_da_parede(w, u0, u1, y0, y1, inteira, desenho, giro=0.0):
     f, d = rect(comp - .56, alto - .52), rect(comp - .82, alto - .78)
     w.faces("Papel3", PAPEL3, [[(*f[i], .09), (*f[(i + 1) % 4], .09), (*d[(i + 1) % 4], .09), (*d[i], .09)] for i in range(4)])
     for s in (-1, 1):
-        w.decal("Papel3", PAPEL3, oval(.3, .3, 6, s * (comp - 1.75) / 2, -s * (alto - 1.7) / 2), z=.09)
+        w.decal("Papel3", PAPEL3, oval(.3, .3, 9, s * (comp - 1.75) / 2, -s * (alto - 1.7) / 2), z=.09)
     if desenho:
-        w.decal("Papel3", PAPEL3, oval(1.2, 1.12, 10), z=.09)
+        w.decal("Papel3", PAPEL3, oval(1.2, 1.12, 14), z=.09)
         w.decal("Papel", PAPEL, [(a * 1.22, b * 1.22) for a, b in ((-.76, .3), (-.66, -.08), (-.3, -.16), (0, .02), (.3, -.16), (.66, -.08), (.76, .3), (0, .24))], z=.112)
         for s in (-1, 1):
             w.decal("Papel3", PAPEL3, oval(.17, .15, 5, s * .46, .08), z=.134)
@@ -327,9 +337,10 @@ def paredes(k):
         faixa(w, "Verde2", VERDE2, a, b, [(0, .3), (.55, .3), (.75, .1)])
         faixa(w, "Ouro", OURO, a, b, [(3.86, .1), (4.02, .34), (4.26, .38), (4.42, .06)])
         n = round((b - a) / 4.5)
-        d = (b - a) / n
+        de, ate = a + (.62 if lado == "esq" else 0), b - (.62 if lado == "dir" else 0)  # o peitoril da vitrine entra na sala: o primeiro painel começa depois dele
+        d = (ate - de) / n
         for i in range(n):
-            w.decal("Verde2", VERDE2, soft(rect(d - .9, 2.3, a + (i + .5) * d, 2.32), .3, 1), z=.13)
+            w.decal("Verde2", VERDE2, soft(rect(d - .9, 2.3, de + (i + .5) * d, 2.32), .3, 1), z=.13)
         w.faces("Piso2", PISO2, [[(a, 4.36, .04), (b, 4.36, .04), (b, H, .04), (a, H, .04)]])  # o vão entre as notas, quase da cor delas: escuro, virava muro de pedra
         comp = (b - a) / round((b - a) / 6.7)
         for j in range(2):
@@ -513,10 +524,15 @@ def picole(k, s=1.0, z=0.0):
 
 
 def mosca(k, s=1.0, z=0.0):
-    k.decal("Tinta", TINTA, oval(.2 * s, .16 * s, 7), z=z + .02)
+    """Vista de cima, gorda, de asa aberta e olho vermelho: precisa se ler de longe no quadro escuro."""
+    s *= 1.42
     for l in (-1, 1):
-        k.decal("Papel3", PAPEL3, oval(.22 * s, .13 * s, 6, l * .22 * s, .16 * s, .5 * l), z=z)
-        k.decal("Olho", OLHO, oval(.07 * s, .07 * s, 5, -.12 * s + l * .06 * s, .06 * s), z=z + .04)
+        k.at((l * .24 * s, -.03 * s, 0), (0, 0, -26 * l)).decal("Creme", CREME, oval(.25 * s, .12 * s, 7), z=z)
+    k.decal("Papel3", PAPEL3, oval(.13 * s, .25 * s, 8, 0, -.08 * s), z=z + .02)
+    for y in (-.05, -.17):
+        k.decal("Verde", VERDE, rect(.2 * s, .055 * s, 0, y * s), z=z + .035)
+    for l in (-1, 1):
+        k.decal("Vermelho", VERM, oval(.095 * s, .11 * s, 6, l * .09 * s, .2 * s), z=z + .04)
 
 
 def quadro_de_cambio(k):
@@ -757,7 +773,7 @@ def guiche(k):
     k.faces("Vidro", VIDRO, [[(x, y, .03) for x, y in vidro], [(x, y, -.03) for x, y in vidro][::-1]], GLASS)
     k.wire("Ouro", OURO, [(x, y, 0) for x, y in boca], .06, seg=4)
     f = k.at((0, 1.72, 0), (90, 0, 0))
-    roda(f, "Ouro", OURO, [(.4, -.05), (.4, .07), (.3, .1)], 10)
+    roda(f, "Ouro", OURO, [(.4, -.05), (.4, .07), (.3, .1)], 14)
     for g in range(5):
         t = 2 * math.pi * g / 5
         k.decal("Tinta", TINTA, oval(.045, .045, 5, .17 * math.cos(t), 1.72 + .17 * math.sin(t)), z=.05)
@@ -777,6 +793,10 @@ def banqueiro(k):
         q.faces("Globo", verde, [[(s * a, y, z) for z, y in p][::-s]], GLASS)
     for z0, y0, z1, y1 in ((*p[0], p[0][0] * .985, p[0][1] - .07), (p[2][0], p[2][1] - .02, p[2][0] - .05, p[2][1] + .035)):
         q.faces("Ouro", OURO, [[(-a - .02, y1, z1 + .02), (a + .02, y1, z1 + .02), (a + .02, y0, z0 + .02), (-a - .02, y0, z0 + .02)][:: 1 if y1 < y0 else -1]])
+    for s in (-1, 1):  # o arco dourado de cada ponta: sem ele a cúpula some, que o vidro é quase todo transparente
+        x0, x1 = sorted((s * (a - .07), s * (a + .03)))
+        arco = [(z * 1.04, y * 1.04) for z, y in p]
+        q.faces("Ouro", OURO, [[(x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1)] for (z0, y0), (z1, y1) in zip(arco, arco[1:])])
     q.tube("Lampada", nk.LAMPADA, [(-.5, .04, .02), (.5, .04, .02)], .13, seg=6, mat=NEON)
     for s in (-1, 1):
         roda(q.at((s * a, .02, 0), (0, 0, -90 * s)), "Ouro", OURO, [(.15, -.02), (.12, .08), (0, .12)], 6)
@@ -810,7 +830,7 @@ def vivo():
     roda(q, so, OURO, [(r, .08), (r, t - .08)], n, outra=(so, OURO2))
     roda(q, so, OURO, [(r, t - .08), (r * .95, t), (r * .86, t), (r * .82, t - .06)], n)
     z = t / 2 - .06
-    for v, f in ((k, lambda c: rosto(c, r * .9, z, so, 9, .018)), (k.at(rot=(0, 180, 0)), lambda c: coroa(c, r * .9, z, so, .018))):
+    for v, f in ((k, lambda c: rosto(c, r * .9, z, so, 14, .018)), (k.at(rot=(0, 180, 0)), lambda c: coroa(c, r * .9, z, so, .018))):
         v.decal(so, OURO2, oval(r * .82, r * .82, n), z=z)
         f(v)
     return nk.pronto(m)
@@ -837,7 +857,7 @@ def cofre():
     den = encolhe(boca, .27)
     n = len(boca)
     F.faces("Ouro", OURO, [[(*boca[i], z + .02), (*boca[(i + 1) % n], z + .02), (*den[(i + 1) % n], z + .26), (*den[i], z + .26)] for i in range(n)])
-    F.decal("Tinta", TINTA, den, z=z + .06)
+    F.decal("Tinta", TINTA, encolhe(boca, .1), z=z + .06)  # o escuro entra por baixo do beiço: de lado não sobra fresta azul
     F.decal("Vermelho", VERM, [(1.5 * math.cos(math.pi * i / 6), 1.26 + .95 * math.sin(math.pi * i / 6)) for i in range(7)], z=z + .09)
     for i in range(4):
         x = -1.38 + .92 * i
@@ -923,20 +943,26 @@ def cofrinho():
         for d, z in ((1, 0), (-1, -.03)):
             o.faces(so, PORCO, [[(-.24, -.16, z), (.24, -.16, z), (.2, .22, .03 + z), (0, .46, .1 + z), (-.2, .22, .03 + z)][::d]])
         o.faces(so, PORCO2, [[(-.14, -.06, .02), (.14, -.06, .02), (0, .32, .1)]])
-    F.wire(so, PORCO2, [(-.02, 1.36, -1.08), (.2, 1.52, -1.22), (.04, 1.74, -1.27), (-.15, 1.56, -1.31), (.05, 1.42, -1.36)], [.08, .075, .07, .06, .02], seg=3)
-    corpo.mascara(TINTA, 25, 15, 84, so, 1.03, n=8)
+    F.wire(so, PORCO2, [(-.06, 1.22, -1.04), (.13, 1.36, -1.2), (.05, 1.57, -1.24), (-.16, 1.55, -1.26), (-.17, 1.37, -1.28), (-.03, 1.4, -1.3)], [.085, .08, .075, .07, .055, .02], seg=3)  # o caracol
+    corpo.mascara(TINTA, 25, 15, 84, so, 1.03, n=8, no=False)
+    for pts in ([(-.06, .1), (.02, -.09), (.5, .16), (.46, .42)], [(-.06, .05), (.0, -.13), (.33, -.44), (.52, -.24)]):  # as duas pontas do nó
+        n = F.at((.93, 1.7, .1), (0, 24, 0))
+        n.decal(so, TINTA, pts, z=.02)
+        n.at((0, 0, -.02), (0, 180, 0)).decal(so, TINTA, [(-x, y) for x, y in pts], z=0)
     for s in (-1, 1):  # (o Casca.olhos põe a pupila noutra peça, e aqui tudo tem de girar junto)
         corpo.disco(so, OLHO, s * 23, 26, .2, .22, 1.055, 8)
         corpo.disco(so, TINTA, s * 23 + .8, 24.9, .11, .123, 1.067, 7)
-    # a fresta e a moeda
-    corpo.disco(so, TINTA, 180, 82, .1, .5, 1.02, 6)
+    # a fresta, que acompanha a curva das costas, e a moeda entalada (só a parte de fora)
+    alto = lambda z: 1.32 + .94 * math.sqrt(1 - .012 - (z / 1.14) ** 2)  # noqa: E731
+    zs = (-.74, -.43, -.12, .19, .5)
+    F.faces(so, TINTA, [[(-.11, alto(b), b), (.11, alto(b), b), (.11, alto(a), a), (-.11, alto(a), a)] for a, b in zip(zs, zs[1:])])
     c = F.at((0, 2.36, -.12), (0, 90, 0))
-    roda(c.at((0, 0, -.07), (90, 0, 0)), so, OURO2, [(.46, 0), (.46, .14)], 10)
+    roda(c.at((0, 0, -.07), (90, 0, 0)), so, OURO2, [(.46, 0), (.46, .14)], 7, a0=150, a1=390)
     for g in (0, 180):
-        c.at(rot=(0, g, 0)).decal(so, OURO, oval(.46, .46, 10), z=.07)
-    # o curativo em cruz
-    for a, folga in ((9, 1.05), (-9, 1.065)):
-        corpo.fita(so, CREME, [107, 137], lambda g, a=a: a * (g - 122) / 15 - 6, lambda g, a=a: a * (g - 122) / 15 + 6, folga)
+        c.at(rot=(0, g, 0)).decal(so, OURO, arco(.46, -30, 210, 7), z=.07)
+    # o curativo em cruz, na barriga, embaixo do nó
+    for a, folga in ((11, 1.045), (-11, 1.06)):
+        corpo.fita(so, CREME, [57, 87], lambda g, a=a: a * (g - 72) / 15 - 13, lambda g, a=a: a * (g - 72) / 15 - 3, folga)
     return nk.pronto(m)
 
 
@@ -969,11 +995,11 @@ def barra():
         for s in (-1, 1):
             v.decal(so, OLHO, oval(.17, .18, 8, s * .34, .15), z=.675)
             v.decal(so, TINTA, oval(.075, .08, 6, s * .34 + lado * .07, .17), z=.695)
-        v.decal(so, TINTA, oval(.1, .085, 7, lado * .06, -.22), z=.655)
+        v.decal(so, TINTA, oval(.1, .085, 6, lado * .06, -.22), z=.655)
     # o dente que ficou
     t = p.at((.98, .66, .1), (0, 24, -30))
     chapa(t, so, OLHO, [(-.17, .12), (-.11, -.2), (-.03, -.02), (.03, -.02), (.11, -.2), (.17, .12), (.1, .24), (-.1, .24)], -.09, .09)
-    t.faces(so, OLHO, [[(-.17, .12, -.09), (-.11, -.2, -.09), (-.03, -.02, -.09), (.03, -.02, -.09), (.11, -.2, -.09), (.17, .12, -.09), (.1, .24, -.09), (-.1, .24, -.09)]])
+    t.faces(so, OLHO, [[(-.17, .12, -.09), (-.11, -.2, -.09), (-.03, -.02, -.09), (.03, -.02, -.09), (.11, -.2, -.09), (.17, .12, -.09), (.1, .24, -.09), (-.1, .24, -.09)][::-1]])
     return nk.pronto(m)
 
 
@@ -992,11 +1018,10 @@ def gigante():
     rosto(q, r, z, so, 7, .016)
     v = q.at(rot=(0, 180, 0))
     v.decal(so, OURO, oval(r, r, 14), z=t / 2)
-    v.decal(so, OURO2, oval(r * .8, r * .8, 11), z=z)
     v.decal(so, VERM, [(x * .5, y * .5 + .05) for x, y in ((0, -.62), (.6, .02), (.62, .4), (.34, .58), (0, .34), (-.34, .58), (-.62, .4), (-.6, .02))], z=z + .02)
     for s in (-1, 1):
         muque(q, so, r, s, 5, False, .22)
-    pernas(q, so, r, -.94 * r, .4, 6)
+    pernas(q, so, r, -.94 * r, .4, 5)
     nk.faisca(F, so, rgb(255, 244, 190), (.98, 2.42, .45), .26)
     return nk.pronto(m)
 

@@ -483,7 +483,7 @@ return function(t)
 			if writing and away then
 				t.eq(writing:FindFirstChild("Who").Text, "DUDA", label .. ": o nome de quem mora ali")
 				t.eq(writing:FindFirstChild("Of"):GetAttribute("TextKey"), "NEIGHBOR_PLATE", label .. ": CASA DE, no idioma de cada tela")
-				t.eq(away:FindFirstChild("Writing"):FindFirstChild("Text"):GetAttribute("TextKey"), "NEIGHBOR_AWAY", label .. ": fora do jogo, no idioma de cada tela")
+				t.eq(away:FindFirstChild("Writing"):FindFirstChild("Text"):GetAttribute("TextKey"), "NEIGHBOR_AWAY", label .. ": saiu pro rolê, no idioma de cada tela")
 				t.check(string.find(writing:FindFirstChild("Portrait").Image, "id=77&", 1, true) ~= nil, label .. ": o retrato é dele")
 				t.check(writing:FindFirstChild("Who"):GetAttribute("TextKey") == nil, label .. ": o nome não é traduzido")
 			end

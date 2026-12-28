@@ -25,6 +25,8 @@
 	  CodeRules.Money(minutes, income, zone) -> dólares inteiros: minutos da máquina dela, com piso pela zona da arma
 	  CodeRules.State(save, day, code, now, world) -> tudo que a tela pode saber. A senha só entra depois do fim. Não mexe no save
 	  CodeRules.Known(tries)                 -> o que já se sabe de cada desenho: a melhor cor que ele teve (as teclas mostram)
+	  CodeRules.Refusal(who)                 -> por que a tela não abre agora (a chave do aviso), ou nil. who = { Ready = o State já chegou, Tutorial, Carrying,
+	                                            Chased, RaceIn }, os atributos da pessoa como estão
 	  CodeRules.Shot(aspect, room, free?)    -> a câmera na barriga do porco: altura, distância, e quanto ela vira de lado e para baixo (radianos), no quadro dele
 	  CodeRules.Pose(act, t, calm)           -> o porco no segundo t de Blink, Twitch, Laugh, Gulp ou Sneeze: quanto cada peça gira (graus, no eixo dela) e
 	                                            anda (x, y, z; a frente é -Z), quanto as bochechas encheram e onde está a gota de suor (de 0 a 1)
@@ -303,6 +305,16 @@ function CodeRules.Known(tries: { Row }): { [number]: number }
 		end
 	end
 	return best
+end
+
+-- RaceIn: na largada o servidor leva o corpo dela para o fim da avenida, e com esta tela aberta a contagem e o cronômetro ficariam escondidos
+function CodeRules.Refusal(who: { Ready: boolean, Tutorial: any, Carrying: any, Chased: any, RaceIn: any }): string?
+	return if not who.Ready then "CODE_WAIT"
+		elseif (tonumber(who.Tutorial) or 0) <= Config.Tutorial.Steps then "CODE_NO_TUTORIAL"
+		elseif (tonumber(who.Carrying) or 0) > 0 then "CODE_NO_CARRYING"
+		elseif who.Chased == true then "CODE_NO_CHASED"
+		elseif who.RaceIn ~= nil then "CODE_NO_RACE"
+		else nil
 end
 
 -- A faixa do porco que tem de aparecer (View.Low a View.High) cabe entre o alto da tela e onde começam as teclas (room = partes da altura da tela). free = a

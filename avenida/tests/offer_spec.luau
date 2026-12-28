@@ -99,10 +99,10 @@ return function(t)
 		t.eq(memory.Count, O.Deliveries + 2, "entrega boa: acima da média das outras, depois das primeiras")
 	end
 
-	-- nunca em perseguição, com o malote, caído, escondido, em cena, com painel aberto ou no tutorial
+	-- nunca em perseguição, com o malote, caído, escondido, em cena, com painel aberto, com festa ou prêmio na tela ou no tutorial
 	do
 		t.eq(R.Calm({}), true, "nunca em perseguição, com o malote, caído, escondido, em cena, com painel aberto ou no tutorial")
-		for _, name in { "Chased", "Carrying", "Knocked", "Hidden", "Scene", "Panel", "Tutorial", "Dead" } do
+		for _, name in { "Chased", "Carrying", "Knocked", "Hidden", "Scene", "Panel", "Prize", "Tutorial", "Dead" } do
 			t.eq(R.Calm({ [name] = true }), false, name)
 		end
 	end

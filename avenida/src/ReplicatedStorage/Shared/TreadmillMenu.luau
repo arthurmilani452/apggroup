@@ -5,8 +5,9 @@
 	A placa: a origem é o meio da frente dela, a frente olha para o -Z (a direita de quem vê é o -X), como os modelos do Blender.
 	  Menu.Kinds                               os seis, na ordem dos botões (1 a 3 em cima, 4 a 6 embaixo)
 	  Menu.Stand() -> Place                    o lugar de quem passa: na grama do lado do palco, virado para o portão e para quem corre
-	  Menu.Beside(tela) -> Place               o do dono: ele acha o retângulo que sobra na tela, entre os botões da tela e o corredor, com a câmera de sempre
-	                                           atrás de quem corre, e empurra o quadro para o fundo até ele pousar na grama do lado do palco
+	  Menu.Beside(tela) -> Place               o do dono, com a câmera de sempre atrás de quem corre: ele acha o retângulo que sobra na tela entre os botões
+	                                           (o MENU e a LOJA) e o corredor, do lado deles ou em cima deles, onde o dedo ficar maior, e empurra o quadro
+	                                           para o fundo até ele pousar na grama do lado do palco
 	  Menu.Above(tela) -> Place                com o celular em pé: no alto, em cima da cabeça de quem corre
 	  Menu.Place(tela, correndo) -> Place      o que vale agora. tela = a do HudLayout (Hud.Screen())
 	      Place = { X, Y, Z, Yaw, Tilt, K, High }: o meio da placa no frame da esteira, o giro (graus), a escala
@@ -17,9 +18,11 @@
 	  Menu.Spot(n) -> (direita, alto)          o meio do botão n na placa, para quem olha
 	  Menu.Cell(direita, alto) -> number?      que botão fica ali: cada um vale até a metade do caminho para o vizinho
 	  Menu.Next(n, direita, alto) -> number    o controle: o botão do lado (na ponta, fica)
+	  Menu.Pad(na lona, janela, escolhendo) -> 0, 1 ou 2   as teclas do controle que são do quadro: nenhuma, os lados, ou todas (com A e B). Com uma janela
+	                                           aberta (ou um botão da tela selecionado), nenhuma
 	  Menu.Dip(t) -> number                    quanto o botão está afundado t s depois do toque (1 = no fundo; passa um pouco da volta)
 	  Menu.Shake(t), Menu.Wave(n, t)           o balanço do quadro de outra pessoa (-1 a 1) e o pulinho do convite (0 a 1)
-	  Menu.Shift(u, alto) -> number            quantos studs fora do lugar com `u` de presença (0 = sumido, 1 = no lugar)
+	  Menu.Shift(u, lugar) -> number           quantos studs fora do lugar com `u` de presença (0 = sumido, embaixo da grama ou em cima da tela; 1 = no lugar)
 	  Menu.Rows() -> { Row }                   a placa em blocos, enquanto o modelo não chega; Menu.Things = o que vai em cima de cada botão dela
 ]]
 
@@ -47,7 +50,7 @@ function Menu.Cell(right: number, up: number): number?
 		return nil
 	end
 	local column = math.clamp(math.round(right / M.Cols), -1, 1) + 1
-	return column + (if up > 0 then 0 else ACROSS) + 1 -- a medalha de cima é do botão de cima
+	return column + (if up > M.Lift then 0 else ACROSS) + 1
 end
 
 function Menu.Next(n: number, right: number, up: number): number
@@ -55,6 +58,13 @@ function Menu.Next(n: number, right: number, up: number): number
 	column = math.clamp(column + right, 0, ACROSS - 1)
 	row = math.clamp(row - up, 0, #KINDS // ACROSS - 1)
 	return row * ACROSS + column + 1
+end
+
+function Menu.Pad(on: boolean, window: boolean, choosing: boolean): number
+	if not on or window then
+		return 0
+	end
+	return if choosing then 2 else 1
 end
 
 ---------------------------------------------------------------------
@@ -99,29 +109,45 @@ function Menu.Stand(): Place
 	return { X = S.X, Y = S.Y, Z = S.Z, Yaw = S.Yaw, Tilt = M.Tilt, K = S.K, High = false }
 end
 
+local FOOT = M.H / 2 + M.Frame -- do meio da placa ao pé da moldura
+local TOP = M.Rows / 2 + M.Lift + M.R -- e ao alto dos botões de cima
+
+local function wanted(screen: HudLayout.Screen): number -- os px por stud que o dedo (ou o mouse) quer
+	return math.clamp((if screen.Touch then M.Want.Touch else M.Want.Mouse) * screen.H, M.Px[1], if screen.Touch then M.Px[2] else M.Px[3]) / (2 * M.R)
+end
+
+-- um retângulo que sobra na tela, de `edge` até o guardião da esteira e da barra do Roblox até `floor`: os px por stud da maior placa que cabe ali (até o
+-- que o dedo quer), e a beirada esquerda dela
+local function fit(screen: HudLayout.Screen, edge: number, floor: number): (number, number)
+	local f, want = lens(screen), wanted(screen)
+	-- o botão sai da placa para a câmera, e na beirada da tela isso o empurra para fora
+	local left = edge + M.Gap + (M.Frame + M.Front / f * (screen.W / 2 - edge)) * want
+	local s = math.min(want, (screen.W / 2 - M.Inner * f / M.Deep - left) / M.W)
+	-- na faixa de cima, a do Roblox, entram a moldura e as orelhas; botão, não
+	return math.min(s, (floor - screen.Inset - 1) / (FOOT + TOP + M.Front / f * (screen.H / 2 - screen.Inset))), left
+end
+
 function Menu.Beside(screen: HudLayout.Screen): Place
 	local at, f = HudLayout.Of(screen), lens(screen)
-	local menu = at.Row.X + at.Row.W -- do lado dos dois botões da tela, o MENU e a LOJA
+	-- do lado dos dois botões da tela, o MENU e a LOJA, até o dinheiro; se ali o dedo fica apertado entre eles e o guardião, em cima deles, desde a beirada
 	local floor = at.Stats.Y - M.Gap
-	-- px por stud da placa: o que o dedo (ou o mouse) quer, enquanto couber entre os botões da tela e a linha de quem corre. O botão sai da placa para a
-	-- câmera, e na beirada da tela isso o empurra para fora: left já conta
-	local want = math.clamp((if screen.Touch then M.Want.Touch else M.Want.Mouse) * screen.H, M.Px[1], M.Px[2]) / (2 * M.R)
-	local left = menu + M.Gap + M.Front * want / f * (screen.W / 2 - menu)
-	local function room(deep: number): number
-		return (screen.W / 2 - M.Inner * f / deep - left) / M.W
+	local s, left = fit(screen, at.Row.X + at.Row.W, floor)
+	if s < wanted(screen) then
+		local over, start = fit(screen, 0, at.Row.Y - M.Gap)
+		if over > s * 0.95 then
+			s, left, floor = over, start, at.Row.Y - M.Gap
+		end
 	end
-	local s = math.min(want, math.max(room(M.Deep[1]), math.min(M.Finger / (2 * M.R), room(M.Deep[2]))))
-	s = math.min(s, (floor - screen.Inset) / M.H) -- as orelhas podem entrar na faixa de cima do Roblox
-	local x = left + M.W / 2 * s
-	-- do olho para o fundo, até sair do palco e de perto da esteira
+	-- do olho para o fundo, até o poste sair do palco e a placa de perto da esteira
 	local depth = math.max(M.Least * f / s, M.Inner * f / math.max(1, screen.W / 2 - left - M.W * s))
 	while true do
 		local k = s * depth / f
 		-- a altura: o pé da placa a Foot studs do chão; se os botões de baixo da tela não deixam, mais alto
 		local rise = (M.Foot + M.H / 2 * k * COS - EYE.Y + depth * SIN) / COS
-		local y = math.min(floor - M.H / 2 * s, screen.H / 2 - rise * f / depth)
+		local y = math.min(floor - FOOT * s, screen.H / 2 - rise * f / depth)
+		local x = math.max(left + M.W / 2 * s, screen.W / 2 - M.Side * f / depth) -- na tela muito larga, perto da esteira e não na beirada
 		local px, py, pz = through(screen, x, y, depth)
-		if math.sqrt((px - M.Middle) ^ 2 + pz ^ 2) >= M.Ring or depth > M.Deep[2] * 2 then
+		if math.sqrt((px - M.Back * k - M.Middle) ^ 2 + pz ^ 2) >= M.Ring or depth > M.Deep * 3 then
 			return { X = px, Y = py, Z = pz, Yaw = -90, Tilt = M.Tilt, K = k, High = false }
 		end
 		depth += 0.05
@@ -134,7 +160,7 @@ function Menu.Above(screen: HudLayout.Screen): Place
 	-- o alto da cabeça de quem corre, na tela
 	local dx, dy = M.Eye.X - EYE.X, H.Head - EYE.Y
 	local head = screen.H / 2 - (dy * COS - dx * SIN) * f / (-dx * COS - dy * SIN) - M.Gap
-	local s = math.clamp(M.Want.Tall * screen.H, M.Px[1], M.Px[2]) / (2 * M.R)
+	local s = math.clamp(M.Want.Tall * screen.H, M.Px[1], M.Px[3]) / (2 * M.R)
 	s = math.min(s, screen.W * H.Wide / M.W, (head - roof) / M.H)
 	local y = head - M.H / 2 * s -- rente à cabeça: por cima da placa sobra o olho do guardião
 	local depth = (EYE.X - H.X) / (COS + (screen.H / 2 - y) / f * SIN)
@@ -199,9 +225,12 @@ function Menu.Wave(n: number, t: number): number
 	return if u > 0 and u < 1 then math.sin(math.pi * u) else 0
 end
 
-function Menu.Shift(u: number, high: boolean): number
-	local gone = (1 - smooth(u)) - (if high then 0 else 0.04 * math.sin(math.pi * math.clamp((u - 0.7) / 0.3, 0, 1)))
-	return if high then gone * M.Hoist else -gone * M.Deepest
+function Menu.Shift(u: number, place: Place): number
+	if place.High then
+		return (1 - smooth(u)) * M.Hoist
+	end
+	local whole = place.Y + (M.H / 2 + M.Ears) * place.K - M.Ground + 0.3 -- até a ponta da orelha entrar na grama
+	return -((1 - smooth(u)) - 0.04 * math.sin(math.pi * math.clamp((u - 0.7) / 0.3, 0, 1))) * whole
 end
 
 ---------------------------------------------------------------------
@@ -248,7 +277,7 @@ function Menu.Rows(): { Row }
 	for _, part in { "Aro", "AroMedalha" } do
 		add(part, "Cylinder", { 0.26, 2 * r, 2 * r }, { -right, up, -0.13, 0, 90, 0 }, C.Ring)
 	end
-	add("AroMedalha", "Cylinder", { 0.36, 0.62, 0.62 }, { -right, up - r - 0.02, -0.18, 0, 90, 0 }, C.Ring)
+	add("AroMedalha", "Cylinder", { 0.36, 0.62, 0.62 }, { -right, up - M.Medal, -0.18, 0, 90, 0 }, C.Ring)
 	for i = -1, 1 do
 		add("Coroa", "Block", { 0.5, 0.5, 0.24 }, { i * 0.55, h / 2 + 0.75 + (if i == 0 then 0.12 else 0), 0.2, 0, 0, 45 }, C.Rim)
 	end

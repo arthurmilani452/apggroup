@@ -151,6 +151,7 @@ def telhado():
     canto = soft(rect(9.2, 6.8), 1.3, 2)
     y = CAIXA_V + .5
     volta(B, "Nogueira2", NOG2, canto, [(-.3, y), (-.42, y + .22), (0, y + .5)])
+    B.faces("Nogueira2", NOG2, [[(x, y + .02, z) for x, z in nk.ccw(soft(rect(9.7, 7.3), 1.5, 1))]])  # por baixo: da rua dá para ver entre os pés
     volta(B, "Nogueira", NOG, canto, [(0, y + .5), (.12, y + 1.4), (0, y + 2.2)])
     volta(B, "Nogueira2", NOG2, canto, [(0, y + 2.2), (-.45, y + 2.5), (-.36, y + 2.85)])
     B.flat("Nogueira2", NOG2, soft(rect(9.9, 7.5), 1.45, 2), y=y + 2.85)
@@ -201,8 +202,8 @@ def coluna(k, alto, r, seg=5):
     roda(k.at((0, 0, r * .3)), "Ouro", OURO, [(r * .75, .0), (r * 1.3, .5), (r * .9, 1.08)], seg, **a)
 
 
-def leque(k, label, cor, r, abre=210, n=5, alto=.2, gomo=.82):
-    """Uma concha entalhada (o enfeite dos cantos): os gomos em volta de um ponto, estufados no meio."""
+def leque(k, label, cor, r, abre=210, n=5, alto=.2, gomo=.82, costas=False):
+    """Uma concha entalhada (o enfeite dos cantos): os gomos em volta de um ponto, estufados no meio. costas: fechada atrás, para o que gira."""
     pts = []
     for i in range(2 * n + 1):
         t = math.radians(90 - abre / 2 + abre * i / (2 * n))
@@ -210,6 +211,8 @@ def leque(k, label, cor, r, abre=210, n=5, alto=.2, gomo=.82):
         pts.append((q * math.cos(t), q * math.sin(t), .0))
     k.faces(label, cor, [[(0, 0, alto), a, b] for a, b in zip(pts, pts[1:])])
     k.faces(label, cor, [[(0, 0, alto), pts[-1], pts[0]]])
+    if costas:
+        k.faces(label, cor, [(pts[:1] + pts[1::2] + pts[-1:])[::-1]])
 
 
 def moldura_de_quadro(F, s):
@@ -255,11 +258,11 @@ def cortina(F, s):
         linhas.append([(s * us[i], v, w + (0.0 if j == 0 else .15 * (1 if i % 2 else -1))) for i in range(n)])
     w = perfil[-1][0] + .04
     linhas.append([(s * us[i], alto(i), w + .15 * (1 if i % 2 else -1)) for i in range(n)])
-    F.faces("Vinho", VINHO, [[de[i], de[i + 1], para[i + 1], para[i]][::-s] for para, de in zip(linhas, linhas[1:]) for i in range(n - 1)][::1])
+    F.faces("Vinho", VINHO, [[de[i], de[i + 1], para[i + 1], para[i]][::s] for para, de in zip(linhas, linhas[1:]) for i in range(n - 1)])
     fr = [[(s * us[i], alto(i) + dv, w + .06 + .15 * (1 if i % 2 else -1)) for i in range(n)] for dv in (-.3, .07)]
     F.faces("Ouro", OURO, [[fr[0][i], fr[0][i + 1], fr[1][i + 1], fr[1][i]][::s] for i in range(n - 1)])
     lado = [(s * b, v, w) for w, v in perfil] + [(s * b, 10.5, perfil[-1][0]), (s * b, 10.5, .5)]
-    F.faces("Vinho2", VINHO2, [lado[::-s]])
+    F.faces("Vinho2", VINHO2, [lado[::s]])
 
 
 def rato_na_gaveta(F):
@@ -626,7 +629,7 @@ def cadeira(k, cor=("Vinho", VINHO)):
 def teto(k):
     nk.forro(k, NOG, "Nogueira")
     for z in (6.2, 19.4):
-        k.faces("Nogueira2", NOG2, [[(-X, ya, z + za), (-X, yb, z + zb), (X, yb, z + zb), (X, ya, z + za)] for (ya, za), (yb, zb) in
+        k.faces("Nogueira2", NOG2, [[(X, ya, z + za), (X, yb, z + zb), (-X, yb, z + zb), (-X, ya, z + za)] for (ya, za), (yb, zb) in
                                     (((H, -.55), (H - .42, -.5)), ((H - .42, -.5), (H - .6, -.3)), ((H - .6, -.3), (H - .6, .3)), ((H - .6, .3), (H - .42, .5)), ((H - .42, .5), (H, .55)))])
     lustre(k.at((0, H - .05, 12.8)))
     cadeira(k.at((13.4, H - .06, 23.0), (180, -40, 0)), ("Musgo", MUSGO))
@@ -750,7 +753,7 @@ def caixinha(k):
     volta(f, "Vinho2", VINHO2, corpo, [(0, 5.94), (0, 6.6)], abre=tras)
     volta(f, "Ouro", OURO, corpo, [(0, 6.6), (-.08, 6.72), (.06, 6.84), (.3, 6.84)], abre=tras)
     f.flat("Vinho", VINHO, [(x * .93, z * .93) for x, z in corpo], y=6.8)
-    f.faces("Vinho2", VINHO2, [[(x, 5.65, z) for x, z in corpo]])
+    f.faces("Vinho2", VINHO2, [[(x, 5.65, z) for x, z in corpo[::-1]]])
     leque(f.at((0, 6.24, 2.8)), "Ouro", OURO, .3, 360, 6, .12, .7)
     for s in (-1, 1):
         leque(f.at((s * 1.7, 6.24, 2.8)), "Ouro", OURO, .24, 360, 5, .1, .7)
@@ -847,6 +850,7 @@ def alto_falante(k):
     n = 20
     f, d = oval(1.75, .88, n), oval(1.5, .68, n)
     k.faces("Ouro", OURO, [[(*f[i], .0), (*f[(i + 1) % n], .0), (*d[(i + 1) % n], .14), (*d[i], .14)] for i in range(n)])
+    k.faces("Ouro", OURO, [[(*d[i], .14), (*d[(i + 1) % n], .14), (*d[(i + 1) % n], .04), (*d[i], .04)] for i in range(n)])
     k.decal("Creme2", CREME2, d, z=.05)
     for x in (-.9, -.45, 0, .45, .9):
         h = .68 * math.sqrt(1 - (x / 1.5) ** 2)
@@ -924,13 +928,12 @@ def vivo():
     k.ball(so, ROSA, 1.0, pos=(.16, -.26, .2), rot=(0, 0, 20), scale=(.24, .14, .15), seg=6, rings=3)
     # o corpo de maiô e o tutu
     k.ball(so, ROSA, 1.0, pos=(0, .74, 0), scale=(.58, .62, .52), seg=9, rings=5)
-    n = 18
+    n = 14
     f = lambda i, r, y: (r * math.cos(2 * math.pi * i / n), y, r * math.sin(2 * math.pi * i / n))  # noqa: E731
     for r, y, d, cor in ((1.36, .44, .17, ROSA), (1.14, .26, .13, CREME)):
         ond = lambda i, d=d: d if i % 2 else -d * .4  # noqa: E731
         a = [[f(i + 1, .4, y + .16), f(i, .4, y + .16), f(i, r, y + ond(i)), f(i + 1, r, y + ond(i + 1))] for i in range(n)]
-        if cor is ROSA:
-            k.faces(so, cor, a)
+        k.faces(so, cor, a)  # das duas faces: de baixo se vê o avesso da saia do outro lado
         k.faces(so, cor, [q[::-1] for q in a])
     # os braços em arco por cima da cabeça
     for l in (-1, 1):
@@ -955,7 +958,7 @@ def dente(k, x, w, h, z0, z1, cor=CREME, y=0.0, label="Creme", giro=0.0):
     """Uma tecla que é um dente: gorda, redonda em cima."""
     o = [(-w / 2, 0), (w / 2, 0), (w / 2, h * .58), (w * .41, h * .84), (w * .2, h), (-w * .2, h), (-w * .41, h * .84), (-w / 2, h * .58)]
     q = k.at((x, y, 0), (0, giro, 0))
-    q.faces(label, cor, [[(*o[i], z1), (*o[i], z0), (*o[i + 1], z0), (*o[i + 1], z1)][::-1] for i in range(1, 7)])
+    q.faces(label, cor, [[(*o[i], z1), (*o[i], z0), (*o[i + 1], z0), (*o[i + 1], z1)] for i in range(1, 7)])
     q.decal(label, cor, o, z=z1)
 
 
@@ -987,14 +990,14 @@ def piano():
     for i in (0, 1, 3, 6):
         q = F.at(((i - (n - 1) / 2 + .5) * w, 3.42, 0))  # o bemol, de costas redondas
         o = [(-.19, 0), (.19, 0), (.19, .24), (.1, .36), (-.1, .36), (-.19, .24)]
-        q.faces("Tinta", TINTA, [[(*o[j], .3), (*o[j], 1.28), (*o[j + 1], 1.28), (*o[j + 1], .3)][::1] for j in range(1, 5)])
+        q.faces("Tinta", TINTA, [[(*o[j], 1.28), (*o[j], .3), (*o[j + 1], .3), (*o[j + 1], 1.28)] for j in range(1, 5)])
         q.decal("Tinta", TINTA, o, z=1.28)
     # o buraco do dente: os olhos no fundo e o rabo que ficou para fora
     q = F.at(((5 - 3.5) * w, 0, 0))
     for l in (-1, 1):
         q.decal("Olho", OLHO, oval(.13, .15, 7, l * .16, 3.3), z=.4)
         q.decal("Tinta", TINTA, oval(.06, .08, 5, l * .16 - .02, 3.27), z=.42)
-    rabo(q, [(.05, 3.0, .6), (.02, 3.02, 1.66), (.12, 2.5, 1.9), (-.1, 1.95, 1.8)], r=.12)
+    rabo(q, [(.05, 3.0, .6), (.02, 3.05, 1.8), (.12, 2.7, 2.03), (-.1, 1.95, 1.99)], r=.1)
     # a tampa levantada (o lábio de cima) e a partitura
     F.tube("Nogueira2", NOG2, [(-3.35, 4.1, .3), (0, 4.0, .42), (3.35, 4.1, .3)], [.22, .28, .22], seg=4, caps=0)
     p = F.at((0, 5.05, .36), (-8, 0, -4))
@@ -1064,7 +1067,7 @@ def cristaleira():
     F.faces("Musgo2", MUSGO2, [[(-3.55, 7.4, 1.1), (3.55, 7.4, 1.1), (3.55, 7.4, -1.45), (-3.55, 7.4, -1.45)]])
     for s in (-1, 1):
         o = [(3.45, 7.38), (3.45, 7.6), (2.5, 7.76), (1.6, 8.22), (1.0, 8.34), (.68, 8.06), (.9, 7.38)]
-        F.faces("Musgo", MUSGO, [[(s * x, y, .95) for x, y in o][::-s]] + [[(s * o[i][0], o[i][1], .95), (s * o[i + 1][0], o[i + 1][1], .95), (s * o[i + 1][0], o[i + 1][1], .5), (s * o[i][0], o[i][1], .5)][::s] for i in range(1, 5)])
+        F.faces("Musgo", MUSGO, [[(s * x, y, .95) for x, y in o][::s]] + [[(s * o[i][0], o[i][1], .95), (s * o[i + 1][0], o[i + 1][1], .95), (s * o[i + 1][0], o[i + 1][1], .5), (s * o[i][0], o[i][1], .5)][::-s] for i in range(1, 5)])
     pinguim(F.at((0, 7.4, .4)), .66)
     # a louça: as xícaras empilhadas, o bule e o prato em pé
     for i, (dx, g) in enumerate(((0, -3), (.12, 8))):
@@ -1072,7 +1075,8 @@ def cristaleira():
     q = F.at((-1.05, 5.1, -.1))
     roda(q, "Creme", CREME, [(.36, 0), (.66, .4), (.42, .92), (.0, 1.2)], 7)
     q.tube("Creme", CREME, [(.45, .3, .05), (.84, .5, .05), (.96, .92, .05)], [.15, .11, .08], seg=3, caps=0)
-    q.faces("Creme", CREME, [[(-.42, .9, .06), (-.5, .74, .06), (-.86, .68, .06), (-1.0, .86, .06)], [(-.86, .68, .06), (-.84, .4, .06), (-1.0, .24, .06), (-1.0, .86, .06)], [(-.84, .4, .06), (-.56, .3, .06), (-.6, .14, .06), (-1.0, .24, .06)]])
+    for gomo in ([(-.42, .9), (-.5, .74), (-.86, .68), (-1.0, .86)], [(-.86, .68), (-.84, .4), (-1.0, .24), (-1.0, .86)], [(-.84, .4), (-.56, .3), (-.6, .14), (-1.0, .24)]):  # a alça
+        q.decal("Creme", CREME, gomo, z=.06)
     Casca(q, .64, .5, .64, pos=(0, .42, 0)).disco("Azul", AZUL, 0, 6, .22, .22, 1.04, 6)
     # embaixo: a sopeira com o rato dormindo e o açucareiro
     q = F.at((-1.62, 3.1, -.1))
@@ -1110,7 +1114,10 @@ def vaso():
     q = F.at((0, 0, 0), (0, 0, -3))
     n = 11
     roda(q, "Item", CREME, [(0, 0), (.62, .0), (1.0, .55), (1.12, 1.08), (.94, 1.56), (.48, 1.94)], n)
-    roda(q, "Item", CREME, [(.46, 1.9), (.52, 2.16), (.76, 2.36), (.36, 2.1)], 9, a0=-62, a1=236)  # a lasca da boca
+    boca = [(.46, 1.9), (.52, 2.16), (.76, 2.36), (.36, 2.1)]
+    roda(q, "Item", CREME, boca, 9, a0=-62, a1=236)  # a lasca da boca
+    for a, lado in ((-62, -1), (236, 1)):  # e a louça quebrada nas duas pontas dela
+        q.faces("Item", CREME2, [[(r * math.cos(math.radians(a)), y, r * math.sin(math.radians(a))) for r, y in boca][::lado]])
     q.flat("Item", TINTA, oval(.42, .42, 8), y=2.02)
     roda(q, "Item", AZUL, [(.725, .12), (.875, .33)], n)
     roda(q, "Item", AZUL, [(.775, 1.72), (.56, 1.9)], n)
@@ -1153,11 +1160,11 @@ def quadro_capivara():
     q.decal("Item", MUSGO2, den, z=.08)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            leque(q.at((sx * (a - .1), sy * (b - .1), .14), (0, 0, {(1, 1): -45, (-1, 1): 45, (-1, -1): 135, (1, -1): -135}[(sx, sy)])), "Item", OURO, .33, 220, 4, .14)
+            leque(q.at((sx * (a - .1), sy * (b - .1), .14), (0, 0, {(1, 1): -45, (-1, 1): 45, (-1, -1): 135, (1, -1): -135}[(sx, sy)])), "Item", OURO, .33, 220, 4, .14, costas=True)
     p = q.at((0, -.05, .09), k=.87)
     p.decal("Item", VINHO, [(-.76, -.9), (.76, -.9), (.6, -.5), (.3, -.36), (-.3, -.36), (-.6, -.5)], z=.01)
     for x, y, r in ((-.5, .24, .24), (.5, .24, .24), (-.52, -.12, .21), (.52, -.12, .21), (-.32, .56, .26), (.32, .56, .26), (0, .68, .28)):  # os cachos da peruca
-        p.dome("Item", OLHO, r, .1, pos=(x, y, .02), rot=(90, 0, 0), seg=7, rings=1)
+        p.dome("Item", OLHO, r, .1, pos=(x, y, .02), rot=(90, 0, 0), seg=6, rings=1)
     p.decal("Item", CREME, [((.46 if i % 2 else .36) * math.cos(math.pi * i / 7), -.46 + (.2 if i % 2 else .14) * math.sin(math.pi * i / 7)) for i in range(14)], z=.06)
     p.decal("Item", PELO, [(-.36, .34), (-.38, -.08), (-.28, -.4), (.28, -.4), (.38, -.08), (.36, .34), (.2, .46), (-.2, .46)], z=.12)
     p.decal("Item", PELO2, oval(.24, .15, 8, 0, -.24), z=.14)

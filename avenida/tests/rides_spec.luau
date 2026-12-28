@@ -176,18 +176,32 @@ return function(t)
 	w.sys.Show(w.who)
 	t.eq(#w.sent, 1, "a cena é uma vez só")
 
-	-- ganhou a primeira: duas portas de uma vez, a cena é do melhor
+	-- ganhou a primeira corrida da vida: abrem dois, e a cena e a tecla são da bicicleta (o prometido é sair pedalando); o patinete vem junto, como novo
 	w = world()
 	won = w.sys.Won(w.who, 1)
-	t.eq(w.saves.Cups, 3); t.eq(won.Id, "Patinete"); t.eq(#w.logs, 2, "os dois contam")
+	t.eq(w.saves.Cups, 3); t.eq(won.Id, "Bicicleta"); t.eq(table.concat(won.Also, " "), "Patinete"); t.eq(#w.logs, 2, "os dois contam")
 	w.sys.Show(w.who)
-	t.eq(w.sent[1].Id, "Patinete"); t.eq(table.concat(w.sent[1].Also, " "), "Bicicleta")
+	t.eq(w.sent[1].Id, "Bicicleta"); t.eq(table.concat(w.sent[1].Also, " "), "Patinete"); t.eq(w.sent[1].Next, "Rolima", "e o próximo é o que ainda falta")
+	t.eq(w.saves.Using, "Bicicleta", "a tecla é dela")
+	local garage = w.sys.State(w.who).List
+	t.eq(garage[2].Id, "Patinete"); t.eq(garage[2].Open, true); t.eq(garage[2].New, true, "na garagem ele está com NOVO!")
 	-- PULAR: a tela avisa, e ele sobe na hora
-	t.eq((w.sys.Go(w.who)), true); t.eq(w.on, "Patinete")
+	t.eq((w.sys.Go(w.who)), true); t.eq(w.on, "Bicicleta")
 	w.now += 10
 	w.sys.Step(w.now)
 	t.eq(w.mounts, 1, "uma vez só")
 	t.eq((w.sys.Go(w.who)), false, "o pedido de subir só vale na cena")
+	-- e da segunda corrida em diante é o que acabou de abrir
+	w = world({ saves = { Cups = 1, Using = "Bicicleta", Seen = {} } })
+	won = w.sys.Won(w.who, 1)
+	t.eq(w.saves.Cups, 4); t.eq(won.Id, "Patinete"); t.eq(#won.Also, 0)
+	w.sys.Show(w.who)
+	t.eq(w.saves.Using, "Patinete")
+	-- saiu do jogo antes do pódio da primeira: volta com a bicicleta
+	w = world()
+	w.sys.Won(w.who, 1)
+	w.sys.OnPlayerRemoving(w.who)
+	t.eq(w.saves.Using, "Bicicleta"); t.eq(w.saves.Cups, 3)
 
 	-- não abriu nada: só o cartão das taças, com o próximo
 	w = world({ saves = { Cups = 8, Using = "Rolima", Seen = {} } })

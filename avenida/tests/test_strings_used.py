@@ -33,6 +33,7 @@ from test_builder import _attrs, _walk  # noqa: E402
 
 # textos em MAIÚSCULAS que NÃO são chaves de texto (códigos internos, nomes de pasta...)
 NOT_KEYS = {
+    "E28A14", "FFC42E",  # Config.PoliceLook: a cor do ferro da farda que a patente troca (a chave da tabela Gear)
     "FF2828",  # WorldLifeRules.SirenSide: o sufixo de cor do nome do giroflex do Blender (Giroflex_FF2828)
     "AVENIDA",  # Cutscenes: primeira linha do logo do título (desenhado, não traduzido)
     "FBI",  # Config.GuardLook: a roupa (Outfit) do agente da Joalheria; as letras do colete são a chave GUARD_VEST_FBI
@@ -237,11 +238,12 @@ def malas_finds():
 
 
 def mark_ids(name):
-    """O cartão do ladrão (Config.Card): as 12 portas (Doors) ou os 12 desenhos (Styles)."""
+    """O cartão do ladrão (Config.Card): as portas (Doors, uma por linha: loja nova ganha a dela) ou os 12 desenhos (Styles)."""
     block = re.search(r"^\t" + name + r" = \{\n(.*?)^\t\}", _config_block("Card"), re.S | re.M)
     assert block, f"Config.Card.{name} não achado"
     ids = re.findall(r'^\t\t(?:\{ Id = "(\w+)"|(\w+) = \{)', block.group(1), re.M)
-    assert len(ids) == 12, f"Config.Card.{name} mudou de forma"
+    want = 12 if name == "Styles" else len(re.findall(r"^\t\t[^\s}-]", block.group(1), re.M))
+    assert len(ids) == want >= 12, f"Config.Card.{name} mudou de forma"
     return [a or b for a, b in ids]
 
 
@@ -340,7 +342,7 @@ def prefix_rules():
         "ARM_": re.findall(r'\{ Id = "(\w+)", Model = "Rara', _config_block("RareArms")),  # os visuais raros das armas (ArmRules)
         "ARM_LOOK_": ["Raro", "Epico", "Lendario"],
         "RIVAL_": re.findall(r'\{ Id = "(\w+)", User = ', _config_block("Rivals")),
-        # o cartão do ladrão: a zona (0 = a avenida inteira), "na loja tal" de cada uma das 12 portas, e o nome e o feito de cada desenho
+        # o cartão do ladrão: a zona (0 = a avenida inteira), "na loja tal" de cada uma das portas, e o nome e o feito de cada desenho
         "MARK_ZONE_": [str(n) for n in range(0, config_number("Map", "ActiveZones") + 1)],
         "MARK_AT_": mark_ids("Doors"),
         "MARK_STYLE_": mark_ids("Styles"),

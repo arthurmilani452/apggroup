@@ -2,7 +2,7 @@
 	RideFX (ModuleScript em StarterPlayer > StarterPlayerScripts): os VEÍCULOS DA CORRIDA andando (Config.Rides), na tela de cada um. O servidor (Game/Rides)
 	solda o veículo na raiz do boneco e escreve o atributo Ride; daqui sai tudo o que se vê, de quem é o dono da tela e dos outros:
 	  • quem anda pedala, rema, deita na curva, faz a manobra do pulo e freia, com o pé e a mão no lugar de verdade (as contas: Shared/RideMoves);
-	  • as peças dele giram e balançam junto (o encaixe do servidor não muda: só o que esta tela desenha), com poeira, luz embaixo e som;
+	  • as peças dele giram e balançam junto (o encaixe do servidor não muda: só o que esta tela desenha), com poeira, fumaça do jato, luz embaixo e som;
 	  • subiu (RideOn): o veículo vem de trás e a pessoa pula em cima; desceu (RideOff): ela salta batendo os calcanhares e ele se dobra até sumir numa
 	    fumacinha; levou um golpe (RideFall): os dois voam.
 	  RideFX.Start()   ouve o Event do servidor e acompanha o atributo Ride de todo mundo (vale para quem entrou no meio)
@@ -21,9 +21,11 @@ local Config = require(Shared:WaitForChild("Config"))
 local EscapeFxRules = require(Shared:WaitForChild("EscapeFxRules"))
 local RideModel = require(Shared:WaitForChild("RideModel"))
 local RideMoves = require(Shared:WaitForChild("RideMoves"))
+local RideMovesKit = require(Shared:WaitForChild("RideMovesKit"))
 local RideRules = require(Shared:WaitForChild("RideRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local SoundFX = require(script.Parent:WaitForChild("SoundFX"))
 
 local RideFX = {}
 
@@ -36,6 +38,7 @@ local DOWN = 60 -- até onde se procura o chão no pulo (studs)
 local AGAIN = 0.8 -- o aviso e o atributo chegam juntos: a pessoa só pula em cima uma vez (s)
 local UP = Vector3.yAxis
 local FEET = { Go = true, Push = true, Step = true } -- os avisos do jeito de andar que levantam poeira
+local STIRRUP = 1.2 -- o pé de baixo da pessoa mais alto que isto está no estribo: quem pisa é o bicho (studs do chão)
 local localPlayer = Players.LocalPlayer
 local riding: { [Model]: { Id: string, Ride: Ride?, Stop: () -> () } } = {}
 local warned = false
@@ -108,7 +111,8 @@ local function rideOf(model: Model, id: string): Ride?
 	local rider = RideMoves.New(id, math.abs(root.Position.X + root.Position.Z)) -- cada um num ponto diferente do balanço
 	local input = { Speed = 0, Turn = 0, Rise = 0, Ground = true, Height = 0, Gravity = 196.2, Still = false }
 	local pieces: { Piece }?, rig: any, joints: { [string]: CFrame }? = nil, nil, nil
-	local light: PointLight?, loop: Sound?, steps: Sound?, loud = nil, nil, nil, 0
+	local light: PointLight?, loop: Sound?, steps: Instance? = nil, nil, nil
+	local jet: ParticleEmitter? = nil
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { model, FX.Folder() }
@@ -161,14 +165,53 @@ local function rideOf(model: Model, id: string): Ride?
 			loop = nil
 		end
 		if loop then
-			loop.Volume = Config.Sounds.LoopVolume * rider.Go
+			loop.Volume = Config.Sounds.LoopVolume * (rider.own.jet or rider.Go) -- o chiado do jato começa no estouro, e não na corrida
 			loop.PlaybackSpeed = 0.8 + 0.5 * rider.Fast
 		end
 		if not steps then
 			local sound = root:FindFirstChild("Running")
-			if sound and sound:IsA("Sound") then
-				steps, loud = sound, sound.Volume
-				sound.Volume = 0
+			if sound and (sound:IsA("Sound") or sound:IsA("AudioPlayer")) then
+				steps = sound
+				SoundFX.Hush(sound, "veiculo", true)
+			end
+		end
+	end
+
+	-- a fumaça do jato: sai sem parar do ponto Jato do desenho, que anda com a peça, na força que o jeito de andar pede (own.jet)
+	local function exhaust(on: boolean)
+		local kind, shape = X.Jet, RideMovesKit.Shape(id)
+		local mouth = shape and shape.Points.Jato
+		if jet and not jet:IsDescendantOf(model) then
+			jet = nil
+		end
+		if on and mouth and not jet then
+			for _, p in pieces or {} do
+				local part = p.weld.Part1
+				if part and p.label == mouth.On then
+					local at = Vector3.new(mouth.At[1], mouth.At[2], mouth.At[3]) * rig.Scale - Vector3.new(0, rig.Feet, 0)
+					local spot = Instance.new("Attachment")
+					spot.CFrame = (p.base * p.weld.C1:Inverse()):ToObjectSpace(CFrame.new(at) * CFrame.Angles(0, math.pi, 0)) -- olha para trás do veículo
+					local new = Instance.new("ParticleEmitter")
+					new.Texture, new.Color = kind.Texture, ColorSequence.new(Color3.fromRGB(kind.Color[1], kind.Color[2], kind.Color[3]))
+					new.Rate, new.EmissionDirection = 0, Enum.NormalId.Front
+					new.Lifetime, new.Speed = NumberRange.new(kind.Life * 0.6, kind.Life), NumberRange.new(kind.Speed * 0.65, kind.Speed)
+					new.SpreadAngle, new.Rotation = Vector2.new(kind.Spread, kind.Spread), NumberRange.new(0, 360)
+					new.Size, new.Transparency = NumberSequence.new(kind.Size[1], kind.Size[2]), NumberSequence.new(kind.Alpha, 1)
+					new.LightEmission, new.Acceleration, new.Drag = kind.Glow, UP * kind.Rise, kind.Drag
+					new.Parent = spot
+					spot.Parent = part
+					jet = new
+					break
+				end
+			end
+		elseif jet and not on then
+			(jet.Parent :: Instance):Destroy()
+			jet = nil
+		end
+		if jet then
+			jet.Rate = kind.Rate * (rider.own.jet or 0)
+			if rider.Events.Jet then
+				jet:Emit(kind.Burst)
 			end
 		end
 	end
@@ -177,9 +220,10 @@ local function rideOf(model: Model, id: string): Ride?
 		local at, events = root.CFrame, rider.Events
 		local back = Vector3.new(-at.LookVector.X, 0.4, -at.LookVector.Z)
 		for name in events do
-			if FEET[name] then -- atrás do pé que empurrou; na arrancada, atrás da roda
+			if FEET[name] then -- atrás do pé que empurrou; na arrancada, atrás da roda; no galope, nas patas de trás
 				local right, left = (at * pose.Feet.Right).Position, (at * pose.Feet.Left).Position
-				local from = if name == "Go" then at.Position - at.LookVector * 1.6 elseif right.Y < left.Y then right else left
+				local foot = if right.Y < left.Y then right else left
+				local from = if name == "Go" or foot.Y - ground > STIRRUP then at.Position - at.LookVector * 1.6 else foot
 				FX.Puff(CFrame.lookAlong(Vector3.new(from.X, ground + 0.15, from.Z), back), X.Dust)
 			end
 		end
@@ -228,6 +272,7 @@ local function rideOf(model: Model, id: string): Ride?
 		end
 		local near = away < X.Near
 		dress(near, low)
+		exhaust(near and not low and not input.Still)
 		if near and not input.Still then
 			for name in rider.Events do
 				if X.Sounds[name] and X.Hush[id] ~= name then
@@ -258,11 +303,14 @@ local function rideOf(model: Model, id: string): Ride?
 		if light then
 			light:Destroy()
 		end
+		if jet and jet.Parent then
+			jet.Parent:Destroy()
+		end
 		if loop then
 			loop:Destroy()
 		end
-		if steps and steps.Parent then
-			steps.Volume = loud
+		if steps then
+			SoundFX.Hush(steps, "veiculo", false)
 		end
 	end
 	return ride

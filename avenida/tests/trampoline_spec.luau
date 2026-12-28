@@ -71,7 +71,7 @@ return function(t)
 	local at = string.find(client, 'kind == "Launch"', 1, true)
 	t.check(at ~= nil, "AttackInput trata o Event \"Launch\"")
 	if at then
-		local block = string.sub(client, at, at + 700)
+		local block = string.sub(client, at, (string.find(client, 'kind == "', at + 10, true) or at + 900) - 1) -- até o próximo aviso
 		t.check(string.find(block, "Formulas.LaunchSpeed(data", 1, true) ~= nil, "a tela confere com Formulas.LaunchSpeed")
 		t.check(string.find(block, "root.AssemblyLinearVelocity = Vector3.new(v.X, speed, v.Z)", 1, true) ~= nil,
 			"a tela põe a velocidade para cima na raiz, mantendo X e Z")

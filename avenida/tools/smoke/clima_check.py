@@ -563,7 +563,7 @@ def check(result):
     row(get("rainStarts") and get("rainTold") == [2, 0], f"CHUVA DE DINHEIRO: o aviso antes e o começo ({get('rainTold')})")
     row(get("drops") == [6, 6, 0, 5], f"  seis vezes, cinco notas para cada um; quem está na lição, nenhuma ({get('drops')})")
     values = get("values") or [[0, 0], [99, 0, 9]]
-    row(values[0] == get("prize") and values[0][0] > values[0][1] > 0 and values[1][0] <= values[1][1] + 0.5 and values[1][2] == 0, f"  juntas valem uma viagem da zona de cada um, e caem do céu na avenida ({values}, {get('prize')})")
+    row(values[0] == get("prize") and values[0][0] > values[0][1] > 0 and values[1][0] <= values[1][1] + 0.5 and values[1][2] == 0, f"  juntas valem dois terços de uma viagem da zona de cada um, e caem do céu na avenida ({values}, {get('prize')})")
     paid = get("paid") or [0, 0, 0]
     row(paid[0] == values[0][0] and paid[1] == 0 and paid[2] == 0, f"  quem pega todas recebe exatamente isso, uma vez; quem está longe não recebe ({paid})")
     heli = get("heli") or [False, 0, 999, 0, 0, 0, 0]

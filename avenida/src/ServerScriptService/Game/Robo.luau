@@ -226,6 +226,9 @@ local function caught(who: Fighter, hit: any, now: number)
 	if Registry.Remotes then -- as outras telas mostram a pessoa caindo (a dela já sabe)
 		Registry.Remotes.Effect:FireAllClients("RoboCaught", who.Root.Position, { on = who.Character, what = hit.What, seconds = seconds, id = who.Id })
 	end
+	if Registry.Escape then -- levou um golpe, cai: do veículo da corrida e do skate, como em qualquer briga (o Combat avisa do mesmo jeito)
+		try("a queda do veículo", Registry.Escape.OnHit, who.Player)
+	end
 end
 
 local function eat(who: Fighter, id: number)

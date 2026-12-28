@@ -8,19 +8,22 @@ poeira e o rastro.
     python3 avenida/tools/preview/veiculos.py mapa.json <pasta> --foto=nome:Bicicleta:4.6:frente [--foto=...] [--tamanho=1600x900]        fotos avulsas
     python3 avenida/tools/preview/veiculos.py mapa.json <pasta> --cena=Patinete [--tempos=0.2,0.8,...] [--vista=lado]                       a folha da cena da caixa
     python3 avenida/tools/preview/veiculos.py mapa.json <pasta> --filme --ids=Patinete,Bicicleta,... [--fps=30]                              veiculos.mp4: a caixa abre
-    com o primeiro, a pessoa sobe e vai embora; um pedaço de cada um dos outros; e todos juntos no fim
+    com o primeiro, a pessoa sobe e vai embora; um pedaço de cada um dos outros; e todos juntos no fim, com os sons do jogo (--so-som: só a trilha, em .wav)
     opções: --lugar=x,z (o começo; anda para +X), --longe=vezes (a câmera mais longe), --volta=studs (o pedaço do mapa que entra), --partes=n (navegadores ao mesmo tempo), --nome=arquivo
 
 É ESTUDO: o boneco é de blocos arredondados (no jogo é o avatar de quem joga) e a luz é a da prévia. As poses são as do jogo: veiculos.luau roda o RideMoves de
 verdade em cima de um percurso de mentira. A prova é no Roblox.
 """
+import ast
 import json
 import math
 import os
 import random
+import shutil
 import subprocess
 import sys
 import tempfile
+import wave as wavemod
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -98,7 +101,7 @@ class Stage:
         """aspect: a tela da cena da caixa (largura por altura), quando ela entra no filme."""
         data = abertura.lune("veiculos", dict(rides=[r.ask() for r in rides], scene=aspect and dict(dt=STEP, aspect=aspect)), folder)
         self.scene = data.get("scene")
-        self.rides, self.data, self.floor, self.feet = rides, data["rides"], floor, data["feet"]
+        self.rides, self.data, self.floor, self.feet, self.sound = rides, data["rides"], floor, data["feet"], data["sound"]
         with open(os.path.join(HERE, "boneco_r15.json"), encoding="utf-8") as f:
             self.sizes = json.load(f)["parts"]
         with open(MODELS, encoding="utf-8") as f:
@@ -289,6 +292,55 @@ def blend(a, b, k):
     return [p + (q - p) * k for p, q in zip(a, b)]
 
 
+def soundtrack(stage, takes, total, target):
+    """A trilha: os sons do jogo (art/sons/veiculos.py) na hora dos avisos do RideMoves, no volume e na pressa do RideFX. takes = [(segundo do filme, percurso, do
+    passo, até o passo, força)]; o percurso None é a cena da caixa."""
+    import numpy as np
+
+    sons = os.path.join(ROOT, "avenida", "art", "sons", "veiculos")
+    with open(sons + ".py", encoding="utf-8") as f:
+        text = f.read()
+    keys = ast.literal_eval(text[text.index("KEYS = {") + 7: text.index("}", text.index("KEYS = {")) + 1])  # só a tabela: o golpes de lá tem o nome do daqui
+    files, heard, info, rate = {key: name for name, key in keys.items()}, {}, stage.sound, 44100
+    mix = np.zeros(int((total + 1) * rate))
+
+    def wave(key):
+        if key not in heard:
+            raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(sons, files[key] + ".ogg"), "-ac", "1", "-ar", str(rate), "-f", "f32le", "-"], capture_output=True, check=True)
+            heard[key] = np.frombuffer(raw.stdout, dtype="<f4").astype(float)
+        return heard[key]
+
+    def play(key, at, volume):
+        x, i = wave(key), int(at * rate)
+        x = x[: max(0, len(mix) - i)]
+        mix[i: i + len(x)] += x * volume * info["volume"]
+    for at, n, a, b, force in takes:
+        if n is None:
+            s = stage.scene
+            for key, when in (("VeicCaixaCai", s["land"]), ("VeicCaixaAbre", s["burst"]), ("VeicSobe", s["mount"])):
+                play(key, at + when, force)
+            continue
+        ride, data = stage.rides[n], stage.data[n]
+        for k, name, power in data["events"]:
+            if a <= k < b and name in info["events"] and info["hush"].get(ride.id) != name:
+                play(info["events"][name], at + (k - a) * STEP, force * (min(1, power) if name == "Land" else 1))
+        x = wave(info["loops"][ride.id])
+        t = np.arange(int((b - a) * STEP * rate)) / rate
+        when = np.arange(b - a + 1) * STEP
+        go, fast = (np.interp(t, when, [data["frames"][min(i, len(data["frames"]) - 1)][k] for i in range(a, b + 1)]) for k in ("go", "fast"))
+        turn = np.cumsum(0.8 + 0.5 * fast) % len(x)
+        edge = np.clip(np.minimum(t, t[-1] - t) / 0.06, 0, 1)
+        i = int(at * rate)
+        mix[i: i + len(t)] += np.interp(turn, np.arange(len(x)), x) * go * edge * info["loop"] * force
+    mix = mix[: int(total * rate)]
+    mix *= 0.7 / max(1e-6, np.abs(mix).max())
+    with wavemod.open(target, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(rate)
+        f.writeframes((mix * 32767).astype("<i2").tobytes())
+
+
 def film(world, out, opts, spot, floor):
     """O filminho: a caixa abre com o primeiro e a pessoa vai embora em cima dele; um pedaço de cada um dos outros (o pulo é a graça); e todos juntos."""
     ids, step = opts.get("ids", "Patinete,Bicicleta,Hoverboard").split(","), round(1 / STEP / float(opts.get("fps", 30)))
@@ -300,7 +352,9 @@ def film(world, out, opts, spot, floor):
         crowd = [Ride(i, 4, lambda t: CRUISE, jumps=[1.1 + 0.13 * k], spot=spot, seed=0.17 * k, start=CRUISE, side=(k - (len(ids) - 1) / 2) * gap) for k, i in enumerate(ids)]
         stage = Stage(solo + crowd, floor, tmp, size[0] / size[1])
         first, total, frames = round(stage.scene["mount"] / STEP), len(stage.scene["frames"]) - 1, []
-        for i in range(0, total + round(2.1 / STEP), step):
+        fps, bye = round(1 / STEP / step), total + round(2.1 / STEP)
+        takes = [(0, None, 0, 0, 1), (first * STEP, 0, 0, bye - first, 1)]
+        for i in range(0, bye, step):
             if i <= total:
                 frames.append(stage.opening(0, i))
             else: # a câmera da cena fica olhando ele ir embora, e vai atrás
@@ -308,17 +362,22 @@ def film(world, out, opts, spot, floor):
                 frames.append(stage.frame([(0, i - first)], blend(own, camera(solo[0], i - first, floor, "frente", 1.25), (i - total) * STEP / 0.9)))
         for n in range(1, len(ids)):
             view, a, b = clips[(n - 1) % len(clips)]
+            takes.append((len(frames) / fps, n, round(a / STEP), round(b / STEP), 1))
             for i in range(round(a / STEP), round(b / STEP), step):
                 frames.append(stage.frame([(n, i)], camera(solo[n], i, floor, view, 1.12)))
+        takes += [(len(frames) / fps, len(ids) + k, round(0.5 / STEP), round(2.7 / STEP), 0.5) for k in range(len(ids))]
         for i in range(round(0.5 / STEP), round(2.7 / STEP), step):
             cam = camera(crowd[0], i, floor, "frente", 1.5 + 0.22 * len(ids), follow=spot[1])
             frames.append(stage.frame([(len(ids) + k, i) for k in range(len(ids))], cam))
         print("%d quadros" % len(frames))
-        folder = os.path.join(tmp, "q")
+        folder, voice, target = os.path.join(tmp, "q"), os.path.join(tmp, "som.wav"), os.path.join(out, opts.get("nome", "veiculos") + ".mp4")
+        soundtrack(stage, takes, len(frames) / fps, voice)
+        if "so-som" in opts:
+            shutil.move(voice, target[:-4] + ".wav")
+            return
         shoot(world, spot, frames, folder, size, int(opts.get("partes", 1)))
-        target = os.path.join(out, opts.get("nome", "veiculos") + ".mp4")
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(round(1 / STEP / step)), "-i", os.path.join(folder, "q%04d.png"),
-                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", target], check=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(folder, "q%04d.png"), "-i", voice,
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", target], check=True)
         print(target)
 
 

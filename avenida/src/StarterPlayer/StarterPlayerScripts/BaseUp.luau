@@ -12,7 +12,9 @@
 	  BaseUp.Before(tipo, id, state) -> função(ok)?   o PanelKit.Buy avisa que vai pedir a compra: guarda a cópia da peça de agora
 	  BaseUp.Bought(dados)                            o servidor confirmou (Event "Bought")
 	  BaseUp.Play(tipo, nível, filma?)                a festa agora, na própria base (as conferências)
-	  BaseUp.Guest(plot, chega?, com?) -> larga()     a casa inteira de um ladrão rival: cai do céu quando ele chega, treme e some numa nuvem quando ele se vai
+	  BaseUp.Guest(plot, chega?, com?, depois?) -> larga()   a casa inteira de um ladrão rival, ou de quem está fora do jogo (Game/Neighbors): cai do céu
+	                                                  quando chega, treme e some numa nuvem quando se vai; depois() = acabou, por bem ou por mal
+	A dos vizinhos chega e sai sem avisar, então o Start põe um Guest em cada terreno, e outro quando ele acaba: nada aparece nem some a seco na praça.
 ]]
 
 local Debris = game:GetService("Debris")
@@ -25,6 +27,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BaseUpRules = require(Shared:WaitForChild("BaseUpRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local HomeLayout = require(Shared:WaitForChild("HomeLayout"))
+local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local HomeInside = require(script.Parent:WaitForChild("HomeInside"))
@@ -54,6 +57,7 @@ type Show = {
 	home: number?, -- a peça fica no salão desta base (a máquina de dinheiro, com a casa por dentro)
 	old: Rig?, new: Rig?, t0: number, puffed: boolean, hit: boolean, inside: boolean,
 	hidden: { [BasePart]: number }, off: { Instance }, links: { RBXScriptConnection },
+	after: (() -> ())?, -- acabou: quem espera o próximo efeito deste terreno
 }
 
 local current: Show? = nil
@@ -123,6 +127,10 @@ local function rigOf(plot: Instance, kind: string, with: Instance?): Rig?
 		if not d:IsA("BasePart") or d.Transparency >= 0.9 or d.Name == "Pivot" then
 			return
 		end
+		local rel = base:ToObjectSpace(d.CFrame)
+		if kind == "Guest" and rel.Position.Y > HomeLayout.Up / 2 then
+			return -- o que fica no salão, lá no alto: da rua ninguém vê, e a nuvem subiria até ele
+		end
 		local copy = d:Clone()
 		for _, child in copy:GetChildren() do
 			if not MESHES[child.ClassName] then
@@ -132,7 +140,6 @@ local function rigOf(plot: Instance, kind: string, with: Instance?): Rig?
 		copy.Anchored, copy.CanCollide, copy.CanTouch, copy.CanQuery = true, false, false, false
 		copy.LocalTransparencyModifier = 0
 		copy.CastShadow = copy.CastShadow and not low
-		local rel = base:ToObjectSpace(d.CFrame)
 		local half = d.Size / 2
 		local reach = Vector3.new(
 			math.abs(rel.RightVector.X) * half.X + math.abs(rel.UpVector.X) * half.Y + math.abs(rel.LookVector.X) * half.Z,
@@ -223,6 +230,29 @@ local function cover(show: Show)
 	end
 end
 
+-- a casa inteira de um vizinho: o que já chegou e o que ainda vai chegar (pela rede, a pasta vem antes das peças)
+local function veil(show: Show, built: Instance)
+	for _, d in built:GetDescendants() do
+		hide(show, d)
+	end
+	table.insert(show.links, built.DescendantAdded:Connect(function(d)
+		hide(show, d)
+	end))
+end
+
+-- o que outras telas põem num terreno com casa (o cachorro, as luzes da esteira, o cartaz de PROCURADO): espera junto com ela
+local function company(show: Show)
+	local base, dog = frameOf(show.plot, "Guest"), "Cao" .. tostring(show.plot:GetAttribute("Index"))
+	for _, view in FX.Folder():GetChildren() do
+		local first = if base and B.Guest.With[view.Name] then view:FindFirstChildWhichIsA("BasePart", true) else nil
+		if view.Name == dog or (first and (first.Position - (base :: CFrame).Position).Magnitude < B.Guest.Lot) then
+			for _, d in view:GetDescendants() do
+				hide(show, d)
+			end
+		end
+	end
+end
+
 -- a cópia da antiga aparece no lugar dela, se a tela mostra esse lugar agora
 local function stand(show: Show)
 	local seen = not show.home or player:GetAttribute("HomeIn") == show.home or HomeInside.Shown(show.home :: number)
@@ -252,10 +282,14 @@ local function finish(show: Show)
 	for _, d in show.off do
 		(d :: any).Enabled = true
 	end
+	BaseNear.Again(show.plot) -- o miúdo que ele já tinha apagado de longe voltou junto
 	drop(show.old)
 	drop(show.new)
 	if show.kind == "Farm" then
 		MintFX.Free(show.plot)
+	end
+	if show.after then
+		task.defer(show.after)
 	end
 end
 
@@ -329,6 +363,9 @@ end
 ---------------------------------------------------------------------
 
 local function step(show: Show, t: number)
+	if show.kind == "Guest" and show.new then
+		company(show)
+	end
 	for part in show.hidden do
 		if part.LocalTransparencyModifier ~= 1 then -- o BaseNear mexe no miúdo quando a câmera chega perto
 			part.LocalTransparencyModifier = 1
@@ -340,6 +377,10 @@ local function step(show: Show, t: number)
 		if o.size <= 0 then
 			drop(old)
 			show.old = nil
+			if not new then -- a casa que foi embora: se já há outra base no lugar, ela aparece dentro da nuvem
+				finish(show)
+				return
+			end
 		else
 			local n = t * 34
 			local shake = CFrame.new(math.noise(n, 1) * B.Jolt * 2 * o.shake, 0, math.noise(n, 7) * B.Jolt * 2 * o.shake)
@@ -408,16 +449,21 @@ local function early(show: Show): number
 	return if show.old then 0 else B.Shake * 0.7
 end
 
-local function run(show: Show, lead: number)
-	show.stage = "playing"
+-- a cópia da nova espera, longe, a hora de cair
+local function ready(show: Show)
 	local new = show.new
-	if new then -- (a casa do ladrão que vai embora não tem outra no lugar)
+	if new then -- (a casa que vai embora não tem outra no lugar)
 		place(new, AWAY, 1, 1)
 		new.folder.Parent = FX.Folder()
 		local root = PanelKit.RootPart()
 		local rel = if root then new.frame:PointToObjectSpace(root.Position) else Vector3.one * 1e4
 		show.inside = not show.film and math.abs(rel.X) < new.size.X / 2 and math.abs(rel.Z) < new.size.Z / 2 and math.abs(rel.Y) < 60 and show.kind ~= "Fence"
 	end
+end
+
+local function run(show: Show, lead: number)
+	show.stage = "playing"
+	ready(show)
 	show.t0 = os.clock() + lead - early(show)
 	table.insert(show.links, RunService.PreRender:Connect(function()
 		local ok, err = pcall(step, show, os.clock() - show.t0)
@@ -752,19 +798,33 @@ function BaseUp.Play(kind: string, level: number, film: boolean?): boolean
 end
 
 ---------------------------------------------------------------------
--- A casa de um ladrão rival (Rivals): ninguém compra, ela chega e vai embora com ele
+-- A casa de um ladrão rival (Rivals) ou de quem está fora do jogo (Game/Neighbors): ninguém compra, ela chega e vai embora
 ---------------------------------------------------------------------
 
--- com "menos movimento", gráficos baixos ou de muito longe, a casa só aparece (e só some)
-local function dull(plot: Instance): boolean
+-- como ela chega ou sai agora, nesta tela: "fall" = a cena inteira; "cloud" = gráficos leves, sem a cópia (são umas 300 peças), só a nuvem; nil = com "menos
+-- movimento", ou de muito longe, ela só aparece (e só some)
+local function manner(plot: Instance): string?
 	local base, camera = frameOf(plot, "Guest"), workspace.CurrentCamera
-	return SceneKit.Still() or SceneKit.Low() or base == nil or camera == nil or ((base :: CFrame).Position - camera.CFrame.Position).Magnitude > B.Guest.Far
+	if SceneKit.Still() or not base or not camera or (base.Position - camera.CFrame.Position).Magnitude > B.Guest.Far then
+		return nil
+	end
+	return if SceneKit.Low() then "cloud" else "fall"
+end
+
+local function cloud(plot: Instance)
+	local base, size = frameOf(plot, "Guest"), B.Guest.Cloud
+	if base then
+		puff({ frame = base, size = Vector3.new(size[1], size[2], size[3]) } :: any, B.Guest)
+	end
 end
 
 -- coming = espera a casa nascer neste terreno vago, e ela cai do céu; senão, guarda como ela é agora (with = o que mais vai junto) e, quando o servidor a tirar, ela
 -- treme e some numa nuvem. Devolve a função que larga tudo: a de verdade aparece, se houver
-function BaseUp.Guest(plot: Instance, coming: boolean, with: Instance?): () -> ()
+function BaseUp.Guest(plot: Instance, coming: boolean, with: Instance?, after: (() -> ())?): () -> ()
 	local show = blank("Guest", plot, B.Guest)
+	show.after = after
+	local owner = plot:GetAttribute("Owner")
+	local veiled = false -- a casa que chegou está escondida, esperando a hora dela
 	local function go()
 		local ok, err = pcall(run, show, 0)
 		if not ok then
@@ -772,47 +832,111 @@ function BaseUp.Guest(plot: Instance, coming: boolean, with: Instance?): () -> (
 			finish(show)
 		end
 	end
-	-- a casa chega inteira antes de o nome dele entrar no terreno
+	-- a casa chega inteira antes de o nome do ladrão, ou o Away do vizinho, entrar no terreno
 	local function land()
-		if show.stage == "asked" and plot:FindFirstChild("Built") and plot:GetAttribute("Rival") ~= nil then
+		if not plot:FindFirstChild("Built") or (plot:GetAttribute("Rival") == nil and plot:GetAttribute("Away") ~= true) then
+			return
+		end
+		if coming and show.stage == "asked" then
 			show.stage = "waiting"
-			show.new = if next(show.hidden) then rigOf(plot, "Guest") else nil
+			show.new = if veiled then rigOf(plot, "Guest") else nil
 			if show.new then
 				go()
-			else
-				finish(show)
+				return
 			end
+			if manner(plot) == "cloud" then
+				cloud(plot)
+			end
+			finish(show)
+		elseif show.stage == "playing" and veiled and not show.new then -- um vizinho deu o lugar a outro: um some, e o outro cai
+			show.new = rigOf(plot, "Guest")
+			ready(show)
 		end
 	end
-	if coming then
-		table.insert(show.links, plot:GetAttributeChangedSignal("Rival"):Connect(land))
-	elseif not dull(plot) then
+	if not coming and not SceneKit.Still() and not SceneKit.Low() then
 		show.old = rigOf(plot, "Guest", with)
 	end
+	for _, name in { "Rival", "Away" } do
+		table.insert(show.links, plot:GetAttributeChangedSignal(name):Connect(land))
+	end
+	-- a base de quem joga não espera nada: assim que se sabe que é a dela, aparece
+	local function mine(): boolean
+		return plot:GetAttribute("Owner") ~= nil and plot:GetAttribute("Away") ~= true
+	end
+	table.insert(show.links, plot:GetAttributeChangedSignal("Owner"):Connect(function()
+		if coming and show.stage == "asked" and plot:FindFirstChild("Built") and mine() then
+			finish(show)
+		end
+	end))
 	table.insert(show.links, plot.ChildAdded:Connect(function(child)
 		if child.Name ~= "Built" then
 			return
-		elseif not coming or show.stage ~= "asked" then
+		elseif not coming and show.stage == "playing" and not show.new then
+			veiled = true -- a vaga já é de outra pessoa: a base dela aparece quando a nuvem tapar a troca
+			veil(show, child)
+			land()
+			return
+		elseif not coming or show.stage ~= "asked" or mine() then
 			finish(show) -- a base de alguém nasceu no meio do efeito: a de verdade manda
 			return
 		end
-		if not dull(plot) then
-			cover(show)
+		if manner(plot) == "fall" then
+			veiled = true
+			veil(show, child)
 		end
+		task.delay(B.Wait, function() -- ninguém disse de quem ela é: nada fica escondido
+			if show.stage == "asked" then
+				finish(show)
+			end
+		end)
 		land()
 	end))
 	table.insert(show.links, plot.ChildRemoved:Connect(function(child)
 		if child.Name ~= "Built" then
 			return
-		elseif coming or show.stage ~= "asked" or not show.old then
-			finish(show)
+		end
+		local same = plot:GetAttribute("Away") == true and plot:GetAttribute("Owner") == owner -- a mesma casa, refeita com um modelo que chegou depois
+		local how = if coming or same or show.stage ~= "asked" then nil else manner(plot)
+		if how == "fall" and show.old then
+			show.old.folder.Parent = FX.Folder()
+			go()
 			return
 		end
-		(show.old :: Rig).folder.Parent = FX.Folder()
-		go()
+		if how then
+			cloud(plot)
+		end
+		finish(show)
 	end))
 	return function()
 		finish(show)
+	end
+end
+
+-- este terreno pode virar a casa de quem está fora do jogo, e voltar a ser vaga, a qualquer hora: acabou um efeito, ele já espera o próximo
+local function watch(plot: Instance)
+	local function again()
+		watch(plot)
+	end
+	local built = plot:FindFirstChild("Built")
+	if built and plot:GetAttribute("Away") == true then
+		BaseUp.Guest(plot, false, nil, again)
+		return
+	elseif not built and plot:GetAttribute("Owner") == nil then
+		BaseUp.Guest(plot, true, nil, again)
+		return
+	end
+	local links: { RBXScriptConnection } = {} -- a base de quem joga: espera mudar
+	local function changed()
+		if #links > 0 then
+			for _, link in links do
+				link:Disconnect()
+			end
+			table.clear(links)
+			task.defer(again)
+		end
+	end
+	for _, signal in { plot.ChildAdded, plot.ChildRemoved, plot:GetAttributeChangedSignal("Owner"), plot:GetAttributeChangedSignal("Away") } :: { RBXScriptSignal } do
+		table.insert(links, signal:Connect(changed))
 	end
 end
 
@@ -825,6 +949,10 @@ end
 function BaseUp.Start()
 	PanelKit.OnBuy = BaseUp.Before
 	player:GetAttributeChangedSignal("HomeIn"):Connect(arrived)
+	local plots = if Config.Neighbors.On and not Config.Rivals.On then workspace:WaitForChild("Plots", 30) else nil -- (os ladrões rivais, se voltarem, cuidam da casa deles)
+	for _, plot in if plots then plots:GetChildren() else {} do
+		watch(plot)
+	end
 end
 
 BaseUp.On = { Bought = BaseUp.Bought }

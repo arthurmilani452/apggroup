@@ -7,8 +7,10 @@
 	roubo = { Id, Horn }: tem gente lá dentro roubando (Config.HomeAlarm). A faixa vira "ESTÃO ROUBANDO SUA CASA!" com a foto de quem é, a beirada da tela
 	pulsa vermelha (ShopAlarmEdge) enquanto a pessoa está lá, no máximo Edge s, e a buzina toca (HomeSiren; Horn = false: só o toque baixo). No meio de uma
 	cena do dono (o título, um cineminha, os quadrinhos) nada disso aparece nem toca: espera a cena acabar e, se o ladrão ainda estiver lá, aí sim.
-	  • Alarm.Start(screenGui, onVisible)  - onVisible(visible, height) avisa o ClientMain para descer os avisos
+	  • Alarm.Start(screenGui, onVisible)  - onVisible(visible, height) avisa o ClientMain para descer os avisos. A tela é a dos avisos, em cima das janelas
+	  • Alarm.SetTop(px)                   - onde a faixa fica (o cronômetro da corrida e a vida do robô moram no alto também)
 	  • Alarm.IsActive()                   - true enquanto há alarme (as cutscenes não rodam nessa hora)
+	  • Alarm.Waiting()                    - estão roubando a casa e a faixa espera a cena acabar: a tela que só fecha quando a pessoa quer (a SENHA DO DIA) sai
 ]]
 
 local Players = game:GetService("Players")
@@ -45,6 +47,7 @@ local robPane: Frame? = nil -- a foto e os dois escritos do roubo, no lugar do t
 local robbery: Robbery? = nil -- o roubo que está na faixa
 local waiting: Robbery? = nil -- o que espera a cena do dono acabar
 local tall = A.BannerH -- a altura da faixa agora (a do roubo é maior: cabe a foto e o nome)
+local topNow = UI.TOP_INSET + Config.UI.Toast.Margin
 
 -- a sirene e a beirada da tela: pedidas só na hora do roubo (as cenas carregam o Alarm só para saber se há alarme)
 local function siren(): any
@@ -258,12 +261,23 @@ function Alarm.IsActive(): boolean
 	return active
 end
 
+function Alarm.Waiting(): boolean
+	return waiting ~= nil
+end
+
+function Alarm.SetTop(px: number)
+	topNow = px
+	if banner then
+		banner.Position = UDim2.new(0.5, 0, 0, px)
+	end
+end
+
 function Alarm.Start(gui: ScreenGui, visibleCallback: ((boolean, number) -> ())?)
 	onVisible = visibleCallback
 	local frame = UI.create("Frame", {
 		Name = "AlarmBanner",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, UI.TOP_INSET + Config.UI.Toast.Margin),
+		Position = UDim2.new(0.5, 0, 0, topNow),
 		Size = UDim2.fromOffset(A.BannerW, A.BannerH),
 		BackgroundColor3 = C.Red,
 		Visible = false,

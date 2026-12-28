@@ -5,7 +5,8 @@
 	Aqui é só o desenho:
 	  • o corpo (BodyAnim.Pose): quem sobe no balcão é o corpo DESENHADO, pela junta da raiz. A HumanoidRootPart fica no chão, onde a pessoa
 	    está de verdade: para o servidor, os seguranças e a distância do caixa nada muda. A do próprio jogador fica presa (Anchored, só na tela
-	    dele) enquanto a cena dura, para o corpo fora do lugar não empurrar ninguém; solta sempre no fim, e um vigia solta se tudo falhar;
+	    dele) enquanto a cena dura, para o corpo fora do lugar não empurrar ninguém; solta sempre no fim (menos quando é o servidor quem a prende: Loose),
+	    e um vigia solta se tudo falhar;
 	  • o caixa (treme e sai do lugar), a gaveta, a ferramenta, o saco, as notas, as moedas, o confete, as faíscas, os números do aparelho e o
 	    corte do maçarico; a poeira, o clarão e os sons de cada batida. No fim, tudo volta ao CFrame exato de antes;
 	  • o item da vitrine: o de verdade some só nesta tela e uma cópia dele vai para a mão do ladrão (o servidor é que diz se ele levou), mais a
@@ -25,6 +26,8 @@
 	  • RobStage.Flush()                   depois do último Step do quadro: leva as peças soltas ao lugar
 	  • RobStage.Stop(stage)               corta e devolve tudo já
 	  • RobStage.Clock(stage, now) -> (parte, segundo dentro dela, relógio da cena, depois do segurar?)
+	  • RobStage.Tied(character) -> boolean   é o servidor quem prende este corpo agora (nocaute, cadeia, esconderijo, cabine da roda-gigante)
+	  • RobStage.Loose(root)               tira da raiz a trava desta tela; a do servidor fica
 ]]
 
 local Debris = game:GetService("Debris")
@@ -332,6 +335,27 @@ local function harden(character: Model)
 	end
 end
 
+-- o servidor prendeu este corpo? (o nocaute, a cadeia, o esconderijo, a cabine da roda-gigante)
+local TIED = { "Knocked", "Jailed", "Hidden", "Wheel" }
+function RobStage.Tied(character: Model): boolean
+	for _, name in TIED do
+		local value = character:GetAttribute(name)
+		if value ~= nil and value ~= false then
+			return true
+		end
+	end
+	return false
+end
+
+-- tira a trava que esta tela pôs na raiz. A do servidor é a mesma propriedade, e ele não a manda de novo: se é ele quem prende agora, ela fica, e é ele quem
+-- solta (sem isso, quem foi nocauteado segurando um botão andava tonto, só na tela dele)
+function RobStage.Loose(root: BasePart)
+	local character = root.Parent
+	if character and not RobStage.Tied(character :: Model) then
+		root.Anchored = false
+	end
+end
+
 function RobStage.Can(character: Model): boolean
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.RigType == Enum.HumanoidRigType.R15 and humanoid.Health > 0 and BodyAnim.Links(character, JOINTS) ~= nil
@@ -483,9 +507,7 @@ end
 local function free(stage: Stage)
 	if stage.held then
 		stage.held = false
-		if stage.root.Parent then
-			stage.root.Anchored = false
-		end
+		RobStage.Loose(stage.root)
 	end
 end
 

@@ -172,7 +172,9 @@ T.HomeChanged, T.HomeFrame = signal(), CFrame.new(300, 260, 300) * CFrame.Angles
 local serverRemote = {} -- o Game/DailyCode põe o OnServerInvoke aqui
 local mute = false -- a rede caiu: o servidor não responde
 local asks = 0
+local robbery = signal() -- o Remotes.Alarm: estão roubando a casa dela
 T.Remotes = { WaitForChild = function(_, name)
+	if name == "Alarm" then return { OnClientEvent = robbery } end
 	if name == "DailyCode" then
 		return { InvokeServer = function(_, day, list)
 			asks += 1
@@ -728,6 +730,34 @@ local ok, err = xpcall(function()
 	r.pigs[5] = { hex(C.Pigs.Bronze), hex(C.Pigs.Prata), hex(C.Pigs.Ouro), hex(C.Pigs.Shadow) }
 	T.HomeChanged:Fire(1, false)
 	plot:SetAttribute("CodePig", before)
+
+	-- 12) estão roubando a casa dela com a senha aberta: a tela sai da frente, e o alarme de verdade (o Alarm, o ScreenTurn e a sirene) aparece
+	T.Shift += 86400
+	cloud.down = false
+	cloud.data[Rules.Key(Rules.Day(os.time() + T.Shift))] = { Code = CODE, Opened = 0 }
+	DailyCode.System.Turn()
+	task.wait(0.4)
+	CodeGame.SetSnapshot(DailyCode.State(me))
+	local Alarm = require(Client.Alarm)
+	T.Alarm = Alarm
+	local notes = Instance.new("ScreenGui") -- a tela dos avisos, onde a faixa mora: a senha a esconde
+	notes.Name, notes.Parent = "AvenidaToasts", me.Gui
+	Alarm.Start(notes)
+	put(me, 0, -5.4)
+	CodeGame.Open()
+	task.wait(3)
+	local function seen() return notes.AlarmBanner.Visible and notes.Enabled end
+	r.robbed = { gui() ~= nil, notes.Enabled, seen() }
+	plot:SetAttribute("Robber", friend.UserId)
+	robbery:Fire(true, friend.Name, 1, { Id = friend.UserId, Horn = true })
+	local _, left = waitFor(function() return gui() == nil end, 4)
+	local _, shown = waitFor(seen, 4)
+	task.wait(0.3)
+	r.robbed[4], r.robbed[5], r.robbed[6], r.robbed[7] = left, left + shown, seen(), free()
+	plot:SetAttribute("Robber", nil)
+	robbery:Fire(false)
+	task.wait(0.5)
+	r.robbed[8] = seen()
 end, debug.traceback)
 if pump then pump:Disconnect() end
 if not ok then out.err = tostring(err) end
@@ -852,7 +882,10 @@ def check(result):
     row(sorted(a) == ["Bronze", "Ouro", "Prata"] and [a[n][2] for n in ("Bronze", "Prata", "Ouro")] == [tint[0], tint[3], tint[3]], f"com o de bronze, os outros dois são sombra ({ {n: v[2] for n, v in a.items()} })")
     row(bool(a) and all(near(v[0], 0, 0.03) and 1.8 < v[1] < 2.6 and (v[3] or 0) > 0.3 and v[4] == 16 for v in a.values()), f"em peças: em pé no tampo, virados para a porta ({a})")
     row(sorted(b) == ["Bronze", "Ouro", "Prata"] and [b[n][2] for n in ("Bronze", "Prata", "Ouro")] == tint[:3] and all(near(v[0], 0.05, 0.05) and (v[3] or 0) > 0.3 and v[4] == 2 for v in b.values()), f"com o de ouro, os três na cor deles, no modelo do Blender ({b})")
-    noise = [m["text"][:260] for m in result.get("logs", []) if re.search(r"DailyCode|DiscordInfo|Code(Game|Pig|Screen|Sign|Rules|Home)|ClientCheck|\[FX\]|Cutscenes|NoteRain", m["text"]) and "de mentira" not in m["text"]]
+    rb = pick("robbed", 8)
+    row(rb[:3] == [True, False, False] and (rb[3] or 9) < 0.3 and (rb[4] or 9) <= 1.2 and rb[5] is True and rb[6] is True and rb[7] is False,
+        f"estão roubando a casa dela: a senha sai em {round(rb[3] or 9, 2)} s, a faixa aparece em {round(rb[4] or 9, 2)} s, e tudo volta ({rb})")
+    noise = [m["text"][:260] for m in result.get("logs", []) if re.search(r"DailyCode|DiscordInfo|Code(Game|Pig|Screen|Sign|Rules|Home)|\[Alarm\]|HomeSiren|ClientCheck|\[FX\]|Cutscenes|NoteRain", m["text"]) and "de mentira" not in m["text"]]
     row(not noise, f"nenhum erro nem aviso dos nossos módulos {noise[:4] if noise else ''}")
     return lines, bad
 

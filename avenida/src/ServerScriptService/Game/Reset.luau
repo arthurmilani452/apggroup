@@ -4,7 +4,8 @@
 	Por que não a morte de sempre do Roblox: ela zera a vida só na tela de quem pediu, e aqui o servidor prende o corpo em muita coisa (esconderijo,
 	cabine da roda, nocaute, tubo do banco). A pessoa podia ficar morta só na tela dela, e era ainda uma espera de Config.Plots.ReloadDelay.
 	As regras (Config.Reset):
-	  - quem está com o malote o perde: ele cai na rua, onde a pessoa estava, com um aviso (RESET_BAG). Resetar nunca é uma entrega
+	  - quem está com o malote o perde: ele cai onde a pessoa estava (na rua, na loja, no salão dos outros), com um aviso (RESET_BAG). Resetar nunca é uma entrega
+	  - quem estava inscrito na corrida e esperava a perua sai da lista: o aviso diz isso e como voltar (RESET_RACE)
 	  - quem está preso continua preso (RESET_JAILED); recusado, nada é desfeito e o respiro não gasta
 	  - Rest segundos entre um e outro (RESET_WAIT)
 	  - a base sempre ganha: o corpo já nasce num ponto de nascer só dela (HomeSpawn) e, por garantia, quem aparecer na praça nos primeiros Hold
@@ -22,7 +23,7 @@ local C = Config.Reset
 
 local Reset = {}
 
-type Undo = { any } -- { nome, (player) -> () }
+type Undo = { any } -- { nome, (player) -> chave? }: a chave é um aviso para a pessoa, do que ela perdeu com isso
 export type Deps = {
 	Now: () -> number,
 	Body: (player: any) -> any?, -- o corpo de agora
@@ -66,8 +67,12 @@ function Reset.Make(deps: Deps)
 			return false, "RESET_WAIT"
 		end
 		rest[player], busy[player] = now + C.Rest, true
+		local notes = {}
 		for _, undo in deps.Undo do
-			try(undo[1], undo[2], player)
+			local note = try(undo[1], undo[2], player)
+			if type(note) == "string" then
+				table.insert(notes, note)
+			end
 		end
 		local lost = try("malote", deps.Bag, player) == true -- depois de sair do esconderijo e da tirolesa: cai onde dá para pegar
 		try("casa", deps.Outside, player)
@@ -77,7 +82,10 @@ function Reset.Make(deps: Deps)
 			try("TeleportHome", deps.Home, player)
 		end
 		if lost then
-			deps.Notify(player, "RESET_BAG")
+			table.insert(notes, "RESET_BAG")
+		end
+		for _, note in notes do
+			deps.Notify(player, note)
 		end
 		return true, nil
 	end
@@ -205,7 +213,15 @@ function Reset.Init()
 		end,
 		Undo = {
 			call("Escape", "Settle"), -- sai do esconderijo, do túnel e do skate, larga o roubo no meio e some para quem o perseguia
-			call("Race", "Leave"),
+			{ "Race", function(player: any): string?
+				local race = Registry.Race
+				if not race then
+					return nil
+				end
+				local waiting = player:GetAttribute("RaceIn") ~= nil and not race.IsRacing(player) -- inscrito, e a perua ainda não saiu
+				race.Leave(player)
+				return if waiting then "RESET_RACE" else nil
+			end },
 			call("Wheel", "OnPlayerRemoving"),
 			call("Zipline", "Stop"),
 		},

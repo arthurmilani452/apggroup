@@ -4,8 +4,9 @@
 	  • a oferta na hora certa (Shared/OfferRules): depois de uma entrega boa, na esteira e parado na própria base. Diz o que dá, por quanto
 	    tempo e o preço em Robux; fecha no X, some sozinha e tem "não mostrar mais hoje". Sem relógio de promoção, sem tapar o meio da tela;
 	  • o "Provando": a dança, a fantasia ou o rastro no próprio boneco, por Config.Store.Try segundos, só nesta tela.
-	Começou perseguição, pegou o malote, abriu painel ou entrou uma cena: o cartão sai na hora. Se acabou de sair outro cartãozinho (o bilhete ou a mala
-	do amanhã, a nota rápida), a oferta espera o respiro (ScreenTurn.Rested).
+	Começou perseguição, pegou o malote, abriu painel ou entrou uma cena: o cartão sai na hora. Nunca fica em cima nem embaixo de uma festa ou de um prêmio
+	(ScreenTurn.Prize): espera acabar e, se já estava aberto, sai da frente, porque o X tem de estar sempre livre. Se acabou de sair outro cartãozinho (o
+	bilhete ou a mala do amanhã, a nota rápida), a oferta espera o respiro (ScreenTurn.Rested).
 	  StoreOffer.Start()            - liga (chamar uma vez)
 	  StoreOffer.Update(snapshot)   - recebe o State: o que foi comprado sai da frente
 	  StoreOffer.Delivered(amount)  - o malote chegou na base com esse valor
@@ -41,6 +42,8 @@ local L = Config.UI.Offer
 local S = Config.Store
 local O = S.Offer
 local TICK = 0.5
+local LOOK = 0.1 -- com o cartão aberto olha mais vezes (s): a festa que chega não fica por cima dele
+local REST = 1 -- s desde a última olhada que viu festa ou prêmio (ela é a cada TICK): quem está na fila (o álbum, a missão, o baú) passa na frente
 local AFTER = 5 -- a oferta da entrega espera o cartão da entrega sair
 local ARM = 0.7 -- (s) o dedo que já estava ali não compra: o botão do preço só vale depois que o cartão chegou
 
@@ -53,6 +56,7 @@ local card: Card? = nil
 local memory = OfferRules.New(os.clock())
 local due: { Moment: string, At: number }? = nil -- a hora que já veio e espera a calma
 local treadFor, homeFor = 0, 0
+local prizeAt = -REST -- quando se viu a última festa ou prêmio na tela
 local plotIndex: number? = nil
 
 local function busy(): { [string]: any }
@@ -70,6 +74,7 @@ local function busy(): { [string]: any }
 		Scene = camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable or on("Hacking"),
 		Panel = PanelKit.IsOpen() or screens:FindFirstChild("AvenidaRate") ~= nil or screens:FindFirstChild("AvenidaAmanha") ~= nil, -- (a nota rápida e o amanhã: um cartão por vez)
 		Tutorial = type(step) ~= "number" or step <= Config.Tutorial.Steps, -- ainda sem o atributo: carregando
+		Prize = ScreenTurn.Prize(),
 		Dead = not humanoid or humanoid.Health <= 0,
 	}
 end
@@ -180,7 +185,7 @@ local function build(key: string, trying: string?): Card?
 	buy, price = UI.button({
 		Name = "Buy", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 14), Size = UDim2.new(1, -24, 0, L.ButtonH), BackgroundColor3 = C.Buy, ZIndex = 7, Parent = frame,
 	}, priceNow(), function()
-		if os.clock() < ready then
+		if os.clock() < ready or not (card and card.Frame == frame) then -- (o que está saindo da tela já não vende)
 			return
 		end
 		if S.Groups[key] then
@@ -237,6 +242,10 @@ end
 function StoreOffer.Try(key: string)
 	StoreOffer.Close()
 	local from = busy()
+	if from.Prize then
+		PanelKit.Toast("STORE_FAILED", "info")
+		return
+	end
 	from.Tutorial, from.Panel, from.Chased = nil, nil, nil
 	local stop = if OfferRules.Calm(from) then StoreFX.Try(key) else nil
 	if not stop then
@@ -289,6 +298,9 @@ end
 
 local function tick()
 	local now = busy()
+	if now.Prize then
+		prizeAt = os.clock()
+	end
 	if card then
 		if card.Trying then
 			now.Tutorial = nil -- provar pode sempre: foi a pessoa que pediu
@@ -304,7 +316,7 @@ local function tick()
 	local treading = player:GetAttribute("Treading") == true
 	treadFor = if treading then treadFor + TICK else math.max(0, treadFor - TICK / 4) -- desceu um pouco e voltou: continua contando
 	homeFor = if still and not treading and atHome(root) then homeFor + TICK else 0
-	if not calm or not ScreenTurn.Rested(NAME) or StorePanel.Own().Quiet == true then
+	if not calm or os.clock() - prizeAt < REST or not ScreenTurn.Rested(NAME) or StorePanel.Own().Quiet == true then
 		return
 	end
 	local moment: string? = nil
@@ -346,7 +358,7 @@ function StoreOffer.Start()
 	})
 	StorePanel.OnTry = StoreOffer.Try
 	while true do
-		task.wait(TICK)
+		task.wait(if card then LOOK else TICK)
 		local ok, err = pcall(tick)
 		if not ok then
 			warn("[StoreOffer]", err)

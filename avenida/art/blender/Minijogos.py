@@ -168,8 +168,8 @@ def relevo(m, label, color, contorno, linhas, onde=None, fora=None, vira=FRENTE)
 
 QUADRO_TRIS = 1800  # o que aparece de uma vez: a placa, uma moldura, os seis botões com o aro da medalha e a coroa (test_minijogos.py)
 # as medidas do Config.FX.TreadmillMenu (o teste confere)
-W, H, COLS, FILAS, LIFT, R = 6.0, 4.7, 1.92, 2.16, 0.16, 0.86
-TILT, ATRAS, POSTE, MASTRO = 17, 0.8, 6.4, 13.2
+W, H, COLS, FILAS, LIFT, R, MEDALHA = 6.0, 4.3, 1.92, 1.9, 0.12, 0.86, 0.82
+TILT, ATRAS, POSTE, MASTRO = 17, 0.8, 9.0, 13.2
 CORES = {"Hop": (255, 122, 32), "Catch": (226, 146, 58), "Laser": (255, 216, 48), "Safe": (108, 178, 236), "Slap": (255, 78, 96), "Stack": (58, 168, 84)}
 ARO = lp.rgb(132, 150, 214)
 
@@ -342,7 +342,7 @@ def aro(m, label, medalha):
     x, y = casa(1)
     volta(m, label, ARO, [(R * 0.7, -0.02), (R * 0.8, 0.21), (R * 0.9, 0.21), (R, -0.02)], 14, (x, y, 0))
     if medalha:
-        cy = y - R - 0.02
+        cy = y - MEDALHA
         volta(m, label, ARO, [(0.29, 0.1), (0.31, 0.42)], 8, (x, cy, 0), casca=True)
         disco(m, label, ARO, 0.31, 0.42, 8, (x, cy))
         ponta = [Vector((x + d * math.sin(math.radians(36 * k)), cy + d * math.cos(math.radians(36 * k)), 0.425)) for k in range(10) for d in ((0.24,) if k % 2 == 0 else (0.105,))]
@@ -452,7 +452,7 @@ def cofre():
     # as patas, com o casco partido
     chao = -SAFE_Y
     for s in (-1, 1):
-        volta(m, "Corpo", ROSA, [(0.94, -2.9), (0.9, -4.1), (0.86, -4.9), (0.95, chao + 0.62)], 12, (s * 1.95, 0, PERNA), (0, 0, 0), casca=True)
+        volta(m, "Corpo", ROSA, [(0.94, -3.05), (0.9, -4.1), (0.86, -4.9), (0.95, chao + 0.62)], 12, (s * 1.95, 0, PERNA), (0, 0, 0), casca=True)
         volta(m, "Casco", ROSA3, [(0.93, chao + 0.66), (1.03, chao + 0.5), (1.02, chao), (0.0, chao)], 12, (s * 1.95, 0, PERNA), (0, 0, 0), casca=True)
         por(m, "Fenda", ESCURO, lp.shape_box, (s * 1.95, chao + 0.28, PERNA + 0.98), fora=lambda v: v.z < PERNA + 1.01, size=(0.1, 0.56, 0.12))
     # o rabinho

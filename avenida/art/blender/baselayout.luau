@@ -136,7 +136,7 @@ local gamesBoard = { W = M.W, H = M.H, Ears = M.Ears, Tilt = M.Tilt, places = { 
 for _, size in { { 812, 375, true }, { 640, 360, true }, { 1024, 768, true }, { 1280, 720, false }, { 1920, 1080, false } } do
 	local w, h = size[1], size[2]
 	gamesBoard.places[`{w}x{h}`] = Menu.Beside({
-		W = w, H = h, Touch = size[3], Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = 58, Menu = 3, Small = 3,
+		W = w, H = h, Touch = size[3], Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = 58,
 		Dock = Config.FX.Treadmill.Bar.H, DockW = Config.FX.Treadmill.Bar.W,
 	})
 end

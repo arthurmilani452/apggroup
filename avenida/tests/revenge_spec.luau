@@ -240,6 +240,38 @@ return function(t)
 	R.Clean(raw, T0)
 	t.eq(#raw.List, 1, "o save de verdade só muda quando o servidor escreve")
 
+	-- quem invadiu com a pessoa fora do jogo (o recado dos vizinhos): quem pagou foi o jogo. Away = quanto do Took foi assim; o Took continua sendo o
+	-- teto da vingança, e Lost é o que saiu mesmo do cofre dela, o único número que a tela pode mostrar ------------------------------------------------
+	state = box()
+	one = R.Mark(state, 7, "Zeca", 4400, T0, true)
+	t.eq(one.Took .. " " .. tostring(one.Away) .. " " .. R.Lost(one), "4400 4400 0", "invadiu com ela fora: dela não saiu nada")
+	t.eq(R.Extra(state, 7, 1000, 1e6, T0), 500, "e a vingança paga o mesmo de sempre")
+	t.eq(R.Extra(state, 7, 1e6, 1e6, T0), 4400, "com o mesmo teto")
+	one = R.Mark(state, 7, "Zeca", 600, T0 + 60, true)
+	t.eq(one.Took .. " " .. tostring(one.Away) .. " " .. R.Lost(one), "5000 5000 0", "veio de novo com ela fora: continua sem ter levado nada")
+	one = R.Mark(state, 7, "Zeca", 500, T0 + 120)
+	t.eq(one.Took .. " " .. R.Lost(one), "5500 500", "roubou de verdade depois: a tela diz só o que saiu do cofre dela")
+	one = R.Mark(state, 7, "Zeca", 90, T0 + 120 + DAY)
+	t.eq(tostring(one.Away) .. " " .. R.Lost(one), "nil 90", "a marca velha acabou, e o que era dela também")
+	state = box()
+	R.Mark(state, 7, "Zeca", 500, T0)
+	one = R.Mark(state, 7, "Zeca", 4400, T0 + 60, true)
+	t.eq(R.Lost(one), 500, "roubou de verdade e depois invadiu com ela fora: o de verdade não some")
+	-- ida e volta do save, e o save de antes desta conta
+	local serde = require("@lune/serde")
+	local kept = R.Clean(serde.decode("json", serde.encode("json", state)), T0 + 60)
+	t.eq(kept.List[1].Took .. " " .. tostring(kept.List[1].Away) .. " " .. R.Lost(kept.List[1]), "4900 4400 500", "o Away volta do save")
+	kept = R.Clean({ List = { mark(7, 300) } }, T0)
+	t.eq(tostring(kept.List[1].Away) .. " " .. R.Lost(kept.List[1]), "nil 300", "save antigo, sem o campo: levou o que levou")
+	for name, bad in { texto = "x", nan = 0 / 0, negativo = -5, sim = true } :: { [string]: any } do
+		local bent = mark(7, 300) :: any
+		bent.Away = bad
+		t.eq(R.Lost(R.Clean({ List = { bent } }, T0).List[1]), 300, "Away torto no save: " .. name)
+	end
+	local huge = mark(7, 300) :: any
+	huge.Away = 1e9
+	t.eq(R.Lost(R.Clean({ List = { huge } }, T0).List[1]), 0, "nunca menos que nada")
+
 	-- o servidor, com os perfis e os envios de mentira -------------------------------------------------------------------------------
 	local Revenge = t.require("ServerScriptService/Game/Revenge")
 	Revenge.Warn = function() end
@@ -394,6 +426,13 @@ return function(t)
 	t.eq(seen.Count .. " " .. seen.List[1].From - T0, "1 86400", "marcada de novo: a tela sabe que só volta a pagar amanhã")
 	t.eq(#w.log, 3, "sem cartaz desta vez: marcou, marcou, pagou (o último roubo não promete nada)")
 	t.eq(w.save(B).List[1].Until, T0 + DAY, "o State não muda o save")
+	-- quem invadiu com ele fora: a tela recebe o Away, e um roubo de verdade depois mostra só o de verdade
+	w = world()
+	R.Mark(w.save(B), 1, "Ana", 4400, T0, true)
+	t.eq(R.Lost(w.system.State(B).List[1]), 0, "o State leva o Away")
+	t.eq(R.Lost(R.Live(w.system.State(B).List, T0, { [1] = 3 })[1]), 0, "e a lista da tela também")
+	w.rob(A, B, 500)
+	t.eq(R.Lost(R.Live(w.system.State(B).List, T0, { [1] = 3 })[1]), 500, "roubou de verdade: LEVOU $500")
 
 	-- o que a tela usa ---------------------------------------------------------------------------------------------------------------
 	local function live(list, plots)
@@ -428,6 +467,7 @@ return function(t)
 	local function has(path, text, msg)
 		t.check(string.find(code(path), text, 1, true) ~= nil, msg)
 	end
+	has("ServerScriptService/Game/Revenge.luau", "took = Rules.Lost(mark)", "o cartaz de PROCURADO também só diz o que saiu do cofre dela")
 	local invasion = code("ServerScriptService/Game/Invasion.luau")
 	local give = string.match(invasion, "local function giveBag.-\nend\n") or ""
 	t.check(string.find(give, 'Revenge = hook("Revenge", "Extra", player, owner, amount)', 1, true) ~= nil, "o extra entra no registro do malote")
