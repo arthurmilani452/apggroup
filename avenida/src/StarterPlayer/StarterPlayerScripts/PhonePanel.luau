@@ -24,6 +24,7 @@ local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local RaceRules = require(Shared:WaitForChild("RaceRules"))
+local RevengeRules = require(Shared:WaitForChild("RevengeRules"))
 local RoboRules = require(Shared:WaitForChild("RoboRules"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
@@ -44,7 +45,7 @@ local PhonePanel = {}
 PhonePanel.OnTake = nil :: ((number | string) -> ())?
 PhonePanel.BaseTag = nil :: (() -> string?)?
 -- a vingança (o RevengeFX põe): quem está marcado e no servidor agora, e o retrato de verdade dele
-PhonePanel.Wanted = nil :: (() -> { Id: number, Name: string, Took: number, Plot: number }?)?
+PhonePanel.Wanted = nil :: (() -> RevengeRules.Live?)?
 PhonePanel.Portrait = nil :: ((Instance, number, { [string]: any }) -> GuiObject)?
 PhonePanel.Pages = {} :: { [string]: (open: any) -> () } -- as outras abas do mural: a QUADRILHA (GangPanel)
 
@@ -284,7 +285,8 @@ local function place(tile: Tile, box: { number })
 	end
 end
 
--- quem roubou a pessoa: o primeiro da praça, com o retrato de verdade, quanto levou e quanto a mais a vingança paga
+-- quem roubou a pessoa: o primeiro da praça, com o retrato de verdade, quanto levou e quanto a mais a vingança paga. Se foi com ela fora do jogo, dela não
+-- saiu nada: em vez do número, o que ele fez
 local function wantedCard(parent: Instance, wanted: any): Tile
 	local tile = build(parent, "Plot" .. wanted.Plot, PLAZA)
 	local shot = tile.Button.Shot
@@ -295,8 +297,9 @@ local function wantedCard(parent: Instance, wanted: any): Tile
 	if PhonePanel.Portrait then
 		PhonePanel.Portrait(shot, wanted.Id, { Size = UDim2.new(1, 0, 1, -34), ZIndex = 1 }) -- inteiro, em cima da faixa do que ele levou
 	end
+	local lost = RevengeRules.Lost(wanted)
 	local took = slab(shot, "Took", UDim2.new(0, 0, 1, -42), UDim2.new(1, 0, 0, 42), C.Ink, 4, { BackgroundTransparency = 0.2 }, { UI.corner(10) })
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -16, 0, 28), Text = Locale.T("REVENGE_TOOK", { amount = PanelKit.Full(wanted.Took) }), Font = UI.TitleFont, TextColor3 = Color3.fromHex("#FF97A3"), StrokeThickness = 3, ZIndex = 2, Parent = took })
+	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -16, 0, 28), Text = if lost > 0 then Locale.T("REVENGE_TOOK", { amount = PanelKit.Full(lost) }) else Locale.T("REVENGE_RAIDED"), Font = UI.TitleFont, TextColor3 = Color3.fromHex("#FF97A3"), StrokeThickness = 3, ZIndex = 2, Parent = took })
 	return tile
 end
 

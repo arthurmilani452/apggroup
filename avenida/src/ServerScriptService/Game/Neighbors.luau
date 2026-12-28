@@ -417,7 +417,7 @@ function Neighbors.Make(deps: Deps)
 			for i = #notes, 1, -1 do -- do mais antigo ao mais novo: se não couber, sai o mais antigo
 				local note = notes[i]
 				if note.Id ~= player.UserId and not same[note.Id] then -- da mesma quadrilha não se marca
-					RevengeRules.Mark(state, note.Id, note.Name, note.Took, now)
+					RevengeRules.Mark(state, note.Id, note.Name, note.Took, now, true) -- com ele fora: quem pagou foi o jogo, e a tela não diz LEVOU
 					table.insert(list, 1, { Id = note.Id, Name = note.Name })
 				end
 			end
