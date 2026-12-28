@@ -203,15 +203,23 @@ end
 -- quando um deles entra em Models3D (PlotBuilder.Waits), como o Swaps faz nas âncoras do mapa.
 local waiting: { [string]: boolean } = {}
 
+-- o modelo já carregado, ou nil: em ReplicatedStorage ou, as esteiras dos níveis, só no servidor (Models)
+local function templateOf(name: string): Instance?
+	for _, place in { ReplicatedStorage :: Instance, ServerStorage } do
+		local folder = place:FindFirstChild("Models3D")
+		local template = folder and folder:FindFirstChild(name)
+		if template then
+			return template
+		end
+	end
+	return nil
+end
+
 -- Modelo de Models3D (clone) pivotado em cf; nil se não existir. Peças ficam ancoradas; com solid == false, sem colisão,
 -- sem toque e fora das consultas. Modelo do mapa (Casa<n>): a origem é a peça Pivot desenhada no Blender (o Models.Prepare
 -- põe o pivô do Model no centro da caixa), as peças vão para cf a partir dela e a Pivot sai.
 local function swapModel(name: string, cf: CFrame, parent: Instance, solid: boolean, group: string?): Instance?
-	local template = nil
-	for _, place in { ReplicatedStorage :: Instance, ServerStorage } do -- as esteiras dos níveis ficam só no servidor (Models)
-		local folder = place:FindFirstChild("Models3D")
-		template = template or (folder and folder:FindFirstChild(name))
-	end
+	local template = templateOf(name)
 	if not template then
 		local id = Config.Models[name]
 		if type(id) == "number" and id > 0 then
@@ -1586,6 +1594,7 @@ local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
 	if clone then
 		clone:SetAttribute("Stage", stage)
 		clone:SetAttribute("Model3D", used) -- a tela mexe cada peça do jeito do modelo que entrou (TreadmillFX)
+		m:SetAttribute("Skin", used) -- e o nome e as cores são os dele (TreadmillLook.NameKey e Tones)
 		for _, d in clone:GetDescendants() do -- o guardião fica de olho aberto: quem fecha a pálpebra, por um instante, é a tela
 			if d:IsA("BasePart") and string.sub(d.Name, 1, 9) == "Palpebra_" then
 				d.Transparency = 1
@@ -1796,6 +1805,16 @@ function PlotBuilder.SkinTreadmill(built: Instance, level: number): boolean
 		old:Destroy()
 	end
 	return clone ~= nil
+end
+
+-- O modelo que a esteira `stage` vai ter quando chegar: o primeiro da lista que já está aqui ("" se nenhum). O nome na barra segue ele
+function PlotBuilder.TreadmillModel(stage: number): string
+	for _, name in TreadmillLook.Models(stage) do
+		if templateOf(name) then
+			return name
+		end
+	end
+	return ""
 end
 
 -- A máquina de dinheiro com o visual do save, sem refazer o terreno. false: a base não tem a máquina grande (ou o modelo não veio)

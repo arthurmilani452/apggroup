@@ -1300,23 +1300,23 @@ Config.Treadmill = {
 	},
 	-- a cara da esteira muda com o nível (Shared/TreadmillLook): uma das 15 do Blender (EsteiraGuarda1 a EsteiraGuarda15), uma nova a cada 5
 	-- ou 6 níveis, e uma luz a mais na beirada da lona a cada nível. Color = as luzes e os efeitos, Belt = as setas que rolam na lona. O nome
-	-- é o texto TREAD_NAME_<n>
+	-- é o texto TREAD_NAME_<n>. Old = as cores da esteira de antes: enquanto o guardião não entrou de verdade, valem elas e o TREAD_OLD_<n>
 	Stages = {
 		{ Level = 0, Color = { 255, 176, 92 }, Belt = { 214, 168, 120 } }, -- velha
 		{ Level = 6, Color = { 60, 190, 255 }, Belt = { 120, 200, 255 } }, -- academia
-		{ Level = 11, Color = { 255, 170, 60 }, Belt = { 255, 206, 110 } }, -- caramelo
-		{ Level = 17, Color = { 255, 150, 60 }, Belt = { 255, 224, 170 } }, -- capivara
+		{ Level = 11, Color = { 255, 170, 60 }, Belt = { 255, 206, 110 }, Old = { Color = { 255, 92, 60 }, Belt = { 255, 214, 50 } } }, -- caramelo
+		{ Level = 17, Color = { 255, 150, 60 }, Belt = { 255, 224, 170 }, Old = { Color = { 60, 232, 220 }, Belt = { 255, 170, 190 } } }, -- capivara
 		{ Level = 23, Color = { 255, 60, 190 }, Belt = { 50, 236, 250 } }, -- tucano neon
-		{ Level = 29, Color = { 255, 66, 60 }, Belt = { 255, 214, 50 } }, -- arara
-		{ Level = 34, Color = { 255, 70, 50 }, Belt = { 255, 190, 60 } }, -- touro bravo
-		{ Level = 40, Color = { 70, 225, 225 }, Belt = { 255, 140, 36 } }, -- tatu-robô
-		{ Level = 46, Color = { 255, 140, 170 }, Belt = { 255, 206, 90 } }, -- porco-cofre
-		{ Level = 51, Color = { 190, 120, 255 }, Belt = { 255, 150, 210 } }, -- boto
-		{ Level = 57, Color = { 255, 214, 80 }, Belt = { 70, 255, 150 } }, -- onça de ouro
-		{ Level = 63, Color = { 120, 235, 255 }, Belt = { 190, 170, 255 } }, -- cervo de cristal
-		{ Level = 69, Color = { 255, 110, 30 }, Belt = { 255, 190, 60 } }, -- Boitatá
-		{ Level = 74, Color = { 255, 225, 120 }, Belt = { 120, 200, 255 } }, -- harpia celestial
-		{ Level = 80, Color = { 190, 90, 255 }, Belt = { 255, 200, 50 } }, -- dragão da avenida
+		{ Level = 29, Color = { 255, 66, 60 }, Belt = { 255, 214, 50 }, Old = { Color = { 70, 130, 255 }, Belt = { 255, 200, 61 } } }, -- arara
+		{ Level = 34, Color = { 255, 70, 50 }, Belt = { 255, 190, 60 }, Old = { Color = { 255, 196, 60 }, Belt = { 255, 240, 214 } } }, -- touro bravo
+		{ Level = 40, Color = { 70, 225, 225 }, Belt = { 255, 140, 36 }, Old = { Color = { 40, 236, 206 }, Belt = { 255, 140, 36 } } }, -- tatu-robô
+		{ Level = 46, Color = { 255, 140, 170 }, Belt = { 255, 206, 90 }, Old = { Color = { 90, 236, 120 }, Belt = { 110, 230, 130 } } }, -- porco-cofre
+		{ Level = 51, Color = { 190, 120, 255 }, Belt = { 255, 150, 210 }, Old = { Color = { 140, 255, 90 }, Belt = { 120, 255, 70 } } }, -- boto
+		{ Level = 57, Color = { 255, 214, 80 }, Belt = { 70, 255, 150 }, Old = { Color = { 255, 214, 80 }, Belt = { 255, 214, 80 } } }, -- onça de ouro
+		{ Level = 63, Color = { 120, 235, 255 }, Belt = { 190, 170, 255 }, Old = { Color = { 110, 232, 255 }, Belt = { 200, 150, 255 } } }, -- cervo de cristal
+		{ Level = 69, Color = { 255, 110, 30 }, Belt = { 255, 190, 60 }, Old = { Color = { 255, 110, 30 }, Belt = { 255, 130, 40 } } }, -- Boitatá
+		{ Level = 74, Color = { 255, 225, 120 }, Belt = { 120, 200, 255 }, Old = { Color = { 170, 120, 255 }, Belt = { 80, 210, 255 } } }, -- harpia celestial
+		{ Level = 80, Color = { 190, 90, 255 }, Belt = { 255, 200, 50 }, Old = { Color = { 255, 200, 50 }, Belt = { 110, 255, 150 } } }, -- dragão da avenida
 	},
 	RunRate = 6, -- avisos "estou correndo" por segundo por jogador (o remoto TreadmillRun)
 	RunFresh = 2.5, -- s: sem aviso novo por este tempo, o servidor entende que ele parou

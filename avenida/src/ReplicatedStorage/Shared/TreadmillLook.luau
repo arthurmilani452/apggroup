@@ -3,8 +3,9 @@
 	Regras puras da cara da esteira e da corrida na tela. Sem serviços do Roblox: testadas no Lune (tests/treadmill_look_spec).
 	Config.Treadmill.Stages = as 15 esteiras do visual ({ Level = o nível em que aparece, Color, Belt }), uma nova a cada 5 ou 6 níveis; o modelo
 	da esteira n é o EsteiraGuarda<n> do Blender (a esteira tradicional com o guardião em cima do arco: art/blender/EsteirasGuarda*.py), se ele já
-	foi enviado; senão o EsteiraNova<n> (EsteirasNovas*.py), se esse já foi; e senão o Esteira<n> de sempre (Esteiras.py). O nome é o texto
-	TREAD_NAME_<n>. Nada aqui muda a velocidade, a barra ou o preço (isso é do TreadmillRules).
+	foi enviado; senão o EsteiraNova<n> (EsteirasNovas*.py), se esse já foi; e senão o Esteira<n> de sempre (Esteiras.py). O nome e as cores
+	seguem o modelo que entrou de verdade: com o guardião, TREAD_NAME_<n> e Color/Belt; sem ele, TREAD_OLD_<n> e Old (os de antes). Nada aqui
+	muda a velocidade, a barra ou o preço (isso é do TreadmillRules).
 
 	  TreadmillLook.Stage(level): number          qual das esteiras o nível mostra (1 a #Stages)
 	  TreadmillLook.Models(stage, ids?): { string }  os modelos desta esteira, na ordem em que o servidor tenta: a guardiã e a nova (cada uma só se
@@ -12,6 +13,9 @@
 	  TreadmillLook.Model(stage, ids?): string    o primeiro deles
 	  TreadmillLook.IsNew(name): boolean          é um EsteiraNova<n>?
 	  TreadmillLook.IsGuard(name): boolean        é um EsteiraGuarda<n>?
+	  TreadmillLook.NameKey(stage, ids?, used?): string  a chave do nome. used = o modelo que entrou (o atributo Skin do Treadmill, que o servidor
+	                                              põe; "" = a base ainda em blocos); sem ele, vale o primeiro de Models
+	  TreadmillLook.Tones(stage, ids?, used?): { Color, Belt }  as cores, pela mesma regra do nome
 	  TreadmillLook.Life(name, stage): any?       o jeito de mexer do modelo que entrou (Config.FX.Treadmill.Guard ou .New); nil no de sempre
 	  TreadmillLook.Bodies(name, stage): { { number } }  o corpo que não deixa passar, do modelo que entrou (a guardiã e a nova têm o delas)
 	  TreadmillLook.Pose(row, clock, live): (number, number, number)
@@ -92,6 +96,24 @@ end
 
 function TreadmillLook.IsGuard(name: any): boolean
 	return type(name) == "string" and string.match(name, "^EsteiraGuarda%d+$") ~= nil
+end
+
+-- de quem são o nome e as cores: do guardião? e de que número. O número é o do modelo: se o da vez não veio e o de antes ficou, vale o de antes
+local function face(stage: number, ids: { [string]: any }?, used: string?): (boolean, number)
+	local n = math.clamp(math.floor(stage), 1, #T.Stages)
+	local name = used or TreadmillLook.Model(n, ids)
+	return TreadmillLook.IsGuard(name), math.clamp(tonumber(string.match(name, "%d+$")) or n, 1, #T.Stages)
+end
+
+function TreadmillLook.NameKey(stage: number, ids: { [string]: any }?, used: string?): string
+	local guard, n = face(stage, ids, used)
+	return if guard then "TREAD_NAME_" .. n else "TREAD_OLD_" .. n
+end
+
+function TreadmillLook.Tones(stage: number, ids: { [string]: any }?, used: string?): { Color: { number }, Belt: { number } }
+	local guard, n = face(stage, ids, used)
+	local row: any = T.Stages[n]
+	return if guard then row else row.Old or row
 end
 
 function TreadmillLook.Life(name: any, stage: number): any?
