@@ -83,8 +83,8 @@ Acts.PetShop = ending("Padaria", {
 		Beats = { { 0.2, "Hit", 0.16, { 0, 0.3, -0.9 } }, { 0.24, "Sweat", 0.8 }, { 0.38, "Hit", 0.2, { 0, 0.3, -0.9 } }, { 0.42, "Sweat", 0.9 }, { 0.56, "Burst", 0.3, { 0, 0.2, -0.6 } } },
 	},
 	Shots = {
-		-- de trás do balcão, bem de lado: o nariz dele passeando na frente do caixa
-		{ Phase = "Enter", A = { Pos = { 3.7, 1.7, 1.2 }, Look = { 0, 0.95, -1.9 }, Fov = 52, Roll = 3 }, B = { Pos = { 3.4, 1.7, 0.9 }, Look = { 0, 0.95, -1.9 }, Fov = 50, Roll = 0 }, Ease = "InOut" },
+		-- de trás do balcão, por cima do cachorro que mora nele: o nariz passeando na frente do caixa
+		{ Phase = "Enter", A = { Pos = { 2.8, 2.7, 1.8 }, Look = { 0, 0.95, -1.7 }, Fov = 53, Roll = 3 }, B = { Pos = { 2.5, 2.6, 1.5 }, Look = { 0, 0.95, -1.7 }, Fov = 51, Roll = 0 }, Ease = "InOut" },
 		-- cavucando, visto de cima e de lado; e ele se sacudindo
 		{ Phase = "Work", From = 0, To = 0.5, A = { Pos = { 3.3, 2.3, -0.6 }, Look = { 0, 0.75, -1.5 }, Fov = 52, Roll = -3 }, B = { Pos = { 3.0, 2.2, -0.7 }, Look = { 0, 0.75, -1.5 }, Fov = 50, Roll = 2 }, Ease = "InOut" },
 		{ Phase = "Work", From = 0.5, To = 1, A = { Pos = { -3.6, 1.3, 1.3 }, Look = { 0, 1.1, -2.0 }, Fov = 50, Roll = 3 }, B = { Pos = { -3.3, 1.3, 1.0 }, Look = { 0, 1.1, -2.0 }, Fov = 48, Roll = -2 }, Ease = "InOut" },
@@ -155,9 +155,11 @@ Acts.Surf = ending("Arcade", {
 		-- ele olha para a câmera, os braços abertos, e a câmera balança junto com o mar
 		{ Phase = "Enter", A = { Pos = { -5.4, 1.5, -2.2 }, Look = { 0, 0.7, -2.4 }, Fov = 54, Roll = 6 }, B = { Pos = { -5.0, 1.3, -2.1 }, Look = { 0, 0.7, -2.3 }, Fov = 54, Roll = -5 }, Ease = "InOut" },
 		{ Phase = "Work", From = 0, To = 0.5, A = { Pos = { -5.0, 1.0, -1.8 }, Look = { 0, 0.7, -2.1 }, Fov = 54, Roll = -5 }, B = { Pos = { -4.6, 0.9, -1.7 }, Look = { 0, 0.7, -2.1 }, Fov = 54, Roll = 5 }, Ease = "InOut" },
-		{ Phase = "Work", From = 0.5, To = 1, A = { Pos = { -4.2, 2.0, 1.6 }, Look = { 0, 0.9, -2.5 }, Fov = 54, Roll = 5 }, B = { Pos = { -4.4, 1.9, 1.2 }, Look = { 0, 0.9, -2.5 }, Fov = 54, Roll = -6 }, Ease = "InOut" },
+		{ Phase = "Work", From = 0.5, To = 1, A = { Pos = { -2.3, 2.5, 2.1 }, Look = { 0, 0.9, -2.2 }, Fov = 54, Roll = 5 }, B = { Pos = { -2.1, 2.3, 1.9 }, Look = { 0, 0.9, -2.2 }, Fov = 54, Roll = -6 }, Ease = "InOut" },
 		-- rente ao chão: o pulo que vira no ar
 		{ Phase = "Last", A = { Pos = { -5.6, -1.6, -3.4 }, Look = { 0, 0.2, -2.7 }, Fov = 58, Roll = -4 }, B = { Pos = { -4.8, -1.2, -3.2 }, Look = { 0, 0.8, -2.2 }, Fov = 60, Roll = 6 }, Ease = "InOut" },
+		-- a saída: ele vai embora surfando, e a gaivota do balcão fica olhando
+		{ Phase = "Leave", A = { Pos = { 2.6, 2.6, 2.6 }, Look = { -0.8, 0.6, -3 }, Fov = 54 }, B = { Pos = { 2.9, 2.8, 3.0 }, Look = { -0.8, 0.6, -3 }, Fov = 57 }, Ease = "Out" },
 	},
 })
 
