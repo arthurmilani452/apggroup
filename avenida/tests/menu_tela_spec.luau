@@ -28,6 +28,7 @@ return function(t)
 		return state
 	end
 
+	local function none() end
 	local function new(x: any?): any
 		local opts = x or {}
 		local w = Telas(t.readFile, { lang = opts.lang or "pt", motion = opts.motion })
@@ -35,7 +36,6 @@ return function(t)
 		w.services.Workspace.CurrentCamera.ViewportSize = w.view
 		w.services.UserInputService.TouchEnabled, w.services.UserInputService.KeyboardEnabled = not opts.keys, opts.keys == true
 		w.busy, w.film, w.opened, w.taps = {}, false, {}, 0
-		local function none() end
 		w.services.StarterGui = { SetCoreGuiEnabled = none, SetCore = none }
 		w.fakes.Cutscenes = { Busy = function() return w.film end }
 		w.fakes.ScreenTurn = { Busy = function() return w.busy end, Start = none, PanelOpen = function() return false end }
@@ -316,6 +316,62 @@ return function(t)
 	w.run(1)
 	t.eq(w.services.GuiService.SelectedObject, nil, "fechou: solta")
 	clean(w, "no controle")
+	-- as DANÇAS não são uma janela do PanelKit (o guarda-sol tem a tela dele), mas no controle têm de se comportar como uma
+	for _, motion in { true, false } do -- com movimento, as rodinhas nascem escondidas e aparecem uma por vez
+		w = new({ motion = motion })
+		w.fakes.Doll, w.fakes.StoreOffer = { New = none }, { Close = none, Try = none }
+		w.fakes.StorePanel = { Own = function() return { Own = {} } end, Price = function() return "49" end, Ask = none }
+		local held: { [string]: any } = {}
+		local Keys, Gui, Kit, Wheel = w.services.ContextActionService, w.services.GuiService, w.client("PanelKit"), w.client("DanceWheel")
+		Keys.BindActionAtPriority = function(_, name, act, _, _, ...)
+			held[name] = { Act = act, Keys = { ... } }
+		end
+		Keys.UnbindAction = function(_, name)
+			held[name] = nil
+		end
+		local function push(key: any)
+			for _, one in table.clone(held) do
+				if table.find(one.Keys, key) then
+					one.Act("", roblox.Enum.UserInputState.Begin)
+				end
+			end
+			w.run(1)
+		end
+		local place = w.make("Folder")
+		Wheel.Start(place)
+		local function wheel(): any
+			return place.AvenidaDance:FindFirstChild("Wheel")
+		end
+		w.Hud.On.Dance = Wheel.Toggle
+		w.services.UserInputService.PreferredInput = roblox.Enum.PreferredInput.Gamepad
+		w.open()
+		w.press(w.tile("Dance"))
+		w.run(1)
+		local first = Gui.SelectedObject
+		t.check(wheel() ~= nil and not w.Menu.IsOpen(), "o ladrilho troca o MENU pela roda")
+		t.check(first ~= nil and first:IsDescendantOf(wheel()) and first.Visible, "a roda vem com uma dança escolhida")
+		t.eq(first and first.Name, "Ventilador", "e é uma que todo mundo tem: um A a mais não abre venda nenhuma")
+		push(roblox.Enum.KeyCode.ButtonB)
+		t.check(wheel() == nil and Gui.SelectedObject == nil, "o B fecha a roda e solta a escolha")
+		t.eq(next(held), nil, "e o B volta a ser do jogo")
+		Wheel.Open()
+		w.run(1)
+		push(roblox.Enum.KeyCode.Escape)
+		t.check(wheel() == nil, "o Esc também fecha")
+		Wheel.Open()
+		w.run(1)
+		w.open()
+		t.check(wheel() == nil and Gui.SelectedObject == w.tile("Base"), "outra janela fecha a roda")
+		w.Menu.Close()
+		w.run(1)
+		Wheel.Open()
+		w.run(1)
+		t.check(Kit.IsOpen(), "a roda conta como janela aberta")
+		Kit.CloseCurrent() -- é o que a largada da corrida e as cenas chamam
+		w.run(1)
+		t.check(wheel() == nil and not Kit.IsOpen(), "a corrida e as cenas fecham a roda")
+		clean(w, "as danças no controle")
+	end
 	-- a tecla e o botão do controle são só dele: nem outra tela os lê, nem outra coisa do Config os usa
 	local SCREENS = "avenida/src/StarterPlayer/StarterPlayerScripts"
 	for _, key in M.Keys do
