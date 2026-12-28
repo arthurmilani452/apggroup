@@ -25,7 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 LUNE = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
 # nome: (teto de triângulos, os rótulos). O que não se mexe sozinho e é da mesma cor sai numa peça só: a Bola vai com o Ouro, a Mascara com a Onda
 CROWN = {"Ouro", "Bola", "Onda", "Pedra", "Forro", "Mascara", "Olho"}
-CAT = {"Corpo", "Cabeca", "Queixo", "Pisca", "PataFE", "PataFD", "PataTE", "PataTD", "Rabo", "Chave"}
+CAT = {"Corpo", "Cabeca", "Queixo", "Pisca", "Astuto", "PataFE", "PataFD", "PataTE", "PataTD", "Rabo", "Chave"}
 MODELS = {"CoroaAvenida": (3000, CROWN), "CoroaCabeca": (1000, CROWN), "GatoMaquina": (3000, CAT), "CaixaGato": (1200, {"Caixa", "Fundo", "Porta"}),
           "PataGato": (640, {"Pata"}), "NotaFio": (420, {"Nota"})}
 JOINED = {"Bola", "Mascara"}

@@ -111,7 +111,6 @@ built.GatoMaquina = function(put)
 		put.Ball(STEEL, { s * 0.34, 1.57, -1.12 }, { 0.52, 0.52, 0.26 }, { 0, s * -20, 0 })
 		put.Ball(LAMP, { s * 0.345, 1.57, -1.16 }, { 0.42, 0.42, 0.26 }, { 0, s * -20, 0 })
 		put.Ball(NIGHT, { s * 0.31, 1.55, -1.25 }, { 0.17, 0.32, 0.14 }, { 0, s * -20, 0 })
-		put.Ball(NIGHT, { s * 0.35, 1.74, -1.17 }, { 0.5, 0.2, 0.32 }, { 0, s * -20, s * -14 }) -- a pálpebra de quem está aprontando
 		put.Ball(WHITE, { s * 0.14, 1.33, -1.17 }, { 0.38, 0.28, 0.3 })
 		put.Rod(GOLD, { s * 0.125, 1.14, -1.23 }, "Y", 0.22, 0.09)
 		put.Rod(0xD0702E, { s * 0.6, 1.38, -1.17 }, "X", 0.52, 0.03)
@@ -120,8 +119,10 @@ built.GatoMaquina = function(put)
 	put.Ball(NIGHT, { 0, 1.62, -0.06 }, { 0.5, 0.18, 0.14 }, { 0, 0, 12 }) -- o nó da máscara
 	put.On("Queixo")
 	put.Ball(WHITE, { 0, 1.165, -1.075 }, { 0.37, 0.18, 0.34 })
-	put.On("Pisca")
 	for _, s in { -1, 1 } do
+		put.On("Astuto") -- a pálpebra de quem está aprontando
+		put.Ball(NIGHT, { s * 0.35, 1.74, -1.17 }, { 0.5, 0.2, 0.32 }, { 0, s * -20, s * -14 })
+		put.On("Pisca")
 		put.Ball(NIGHT, { s * 0.35, 1.57, -1.19 }, { 0.48, 0.48, 0.28 }, { 0, s * -20, 0 })
 	end
 	put.On("Rabo") -- o fio de extensão, com a tomada na ponta

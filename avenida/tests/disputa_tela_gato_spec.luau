@@ -67,7 +67,18 @@ return function(t)
 		local out = {}
 		local folder = w.find("FioGato")[1]
 		for _, part in if folder then folder:GetChildren() else {} do
-			if part.Transparency < 1 then
+			if part.Name == "Fio" and part.Transparency < 1 then
+				table.insert(out, part)
+			end
+		end
+		return out
+	end
+	-- a bolinha em cada emenda que dobra: as que aparecem
+	local function knees(w: any): { any }
+		local out = {}
+		local folder = w.find("FioGato")[1]
+		for _, part in if folder then folder:GetChildren() else {} do
+			if part.Name == "Dobra" and part.Transparency < 1 then
 				table.insert(out, part)
 			end
 		end
@@ -174,6 +185,22 @@ return function(t)
 	w.eye = CFrame.lookAt((plot(w, 5) * CFrame.new(0, 6, 20)).Position, plot(w, 5).Position)
 	w.run(0.6)
 	near(length(w), whole.Length, 1.5, "o fio inteiro")
+	local tubes, balls = wire(w), knees(w)
+	local bent = 0
+	for i = 2, #tubes do
+		local _, stop = ends(tubes[i - 1])
+		local start = ends(tubes[i])
+		near((stop - start).Magnitude, 0, 0.02, "um pedaço começa onde o outro acaba")
+		if math.deg(math.acos(math.clamp(tubes[i - 1].CFrame.RightVector:Dot(tubes[i].CFrame.RightVector), -1, 1))) > W.Knee + 0.5 then
+			bent += 1
+			local found = false
+			for _, ball in balls do
+				found = found or ((ball.CFrame.Position - start).Magnitude < 0.03 and ball.Size.X >= 2 * W.Radius and ball.Size.X < 2.15 * W.Radius)
+			end
+			t.check(found, "dobrou, tem bolinha na emenda: sem quina aberta")
+		end
+	end
+	t.check(bent >= 6 and #balls >= bent and #balls < 40, `as dobras: {bent} de {#balls}`)
 	t.check(select(2, frame(w.find("PataGato")[1], "PataGato", "Pata")) > 0.95, "a patinha apareceu na parede do ladrão")
 	t.eq(#w.puffs, 2, "e o dinheiro chegou com um brilho")
 
@@ -296,6 +323,7 @@ return function(t)
 				ended(v, n, 7, "cut")
 			end
 			local lowest, body, last, pit, door, jump = math.huge, false, nil, false, 0, 0
+			local open = 0 -- por quantos quadros o buraco ficou aberto, sem nada da tampa em cima
 			local sizes = {}
 			local start = v.now
 			v.run(Acts.EscapeTime + 0.1, function()
@@ -313,6 +341,18 @@ return function(t)
 					end
 					last = p
 				end
+				local step = Acts.Escape(v.now - start, C.Box[n], 180)
+				local hole = v.find("Bueiro")[1]
+				if hole and hole.Transparency < 1 and step and step.Lid > 0.99 then
+					open += 1
+					t.check(string.find(tostring(hole.Material), "Neon") ~= nil, label .. ": preto de buraco")
+					local cover = v.find("RuaBueiro")[1]
+					for _, part in cover and cover:GetChildren() or {} do
+						local far = (part.CFrame.Position - hole.CFrame.Position) * Vector3.new(1, 0, 1)
+						t.check(far.Magnitude > 2, `{label}: {part.Name} saiu com a tampa ({far.Magnitude})`)
+					end
+					t.check(#v.find("Beira") == 1 and v.find("Beira")[1].Size.Y > hole.Size.Y, label .. ": a beira em volta do buraco")
+				end
 				local box = v.find("CaixaGato")[1]
 				if box then
 					local hinge = frame(box, "CaixaGato", "Porta")
@@ -323,7 +363,7 @@ return function(t)
 			t.check(body, label .. ": o gatinho inteiro aparece")
 			t.check(lowest > 0.35, `{label}: ele não afunda ({lowest})`)
 			t.check(jump < 40 / 60 + 0.05, `{label}: ele não dá pulo ({jump} por quadro)`)
-			t.check(pit, label .. ": o bueiro abre")
+			t.check(pit and open > 30, label .. ": o bueiro abre: " .. open)
 			t.check(door > 100, `{label}: a portinha escancara ({door})`)
 			for i = 2, #sizes do
 				t.check(sizes[i] <= sizes[i - 1] + 0.01, label .. ": o fio só recolhe")
@@ -428,7 +468,7 @@ return function(t)
 		tubes += #folder:GetChildren()
 	end
 	t.check(tubes < 700, "os sete fios juntos: " .. tubes .. " peças")
-	t.check(w.rays < 7 * 420, "o chão se mede uma vez só: " .. w.rays .. " raios")
+	t.check(w.rays < 7 * (315 / W.Step + 20), "o chão se mede uma vez só, um raio por ponto do fio: " .. w.rays .. " raios")
 	local rays = w.rays
 	w.run(2)
 	t.eq(w.rays, rays, "e não a cada quadro")

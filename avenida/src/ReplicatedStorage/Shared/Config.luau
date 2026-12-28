@@ -7706,9 +7706,10 @@ Config.Tap = {
 	Event = "gato_fim", -- Analytics (valor: quanto trouxe; campo: como = cortado, tempo ou saiu)
 	-- o fio (TapRules.Route), da caixinha à casa do ladrão, rente ao chão. No terreno: x = para o lado, z = para a praça (studs)
 	Wire = {
-		Radius = 0.23, Step = 1.5, -- meia grossura, e a distância entre um ponto dele e o outro
+		Radius = 0.23, Step = 0.75, -- meia grossura, e a distância entre um ponto dele e o outro
+		Knee = 7, -- dois pedaços retos que se emendam dobrando mais que isto (graus) ganham uma bolinha na emenda: o fio dobra, não quebra
 		Drop = { -7.3, 1.6 }, -- por onde ele desce a parede (x), por fora das travas, e onde larga dela para o caminho (z)
-		Side = 3.4, Join = 8, -- anda rente à beirada do caminho: sai de casa por -Side e entra por +Side; Join = onde pega o caminho (z)
+		Side = 3.4, Join = 7.7, -- anda rente à beirada do caminho: sai de casa por -Side e entra por +Side; Join = onde pega o caminho (z)
 		In = { 4.75, 1.3 }, -- onde entra na parede do ladrão, entre a porta e a janela (x, altura)
 		-- a volta da praça, por dentro dos bancos: o raio; o desvio do Barão Toucinho { ângulo, quanto, largura }; e a faixa de cada casa
 		Ring = 34.62, Dip = { 135, 2.9, 11 }, Lane = 0.44,
@@ -7736,7 +7737,8 @@ Config.TapLook = {
 		{ Label = "Corpo" },
 		{ Label = "Cabeca", Parent = "Corpo", At = { 0, 1.06, -0.5 } },
 		{ Label = "Queixo", Parent = "Cabeca", At = { 0, 1.2, -0.96 } },
-		{ Label = "Pisca", Parent = "Cabeca", At = { 0, 1.5, -1.2 } },
+		{ Label = "Pisca", Parent = "Cabeca", At = { 0, 1.5, -1.2 } }, -- o olho fechado
+		{ Label = "Astuto", Parent = "Cabeca", At = { 0, 1.62, -1.2 } }, -- a pálpebra caída de quem está aprontando
 		{ Label = "PataFE", Parent = "Corpo", At = { -0.315, 0.56, -0.31 } },
 		{ Label = "PataFD", Parent = "Corpo", At = { 0.315, 0.56, -0.31 } },
 		{ Label = "PataTE", Parent = "Corpo", At = { -0.315, 0.56, 0.36 } },

@@ -116168,9 +116168,10 @@
  },
  {
   "name": "GatoMaquina",
-  "triangles": 2835,
+  "triangles": 2846,
   "limit": 3000,
   "parts": [
+   "Astuto_181E3E",
    "Cabeca_181E3E",
    "Cabeca_7A1730",
    "Cabeca_8BF060",
@@ -116181,7 +116182,6 @@
    "Cabeca_FFC22E",
    "Cabeca_FFE9C4",
    "Cabeca_FFFFFF",
-   "Chave_858B99",
    "Chave_FFC22E",
    "Corpo_181E3E",
    "Corpo_858B99",
@@ -116210,10 +116210,15 @@
    "Rabo_FFC22E"
   ],
   "part_centers": {
+   "Astuto_181E3E": [
+    0.0,
+    1.663,
+    -1.242
+   ],
    "Cabeca_181E3E": [
     0.0,
-    1.563,
-    -0.58
+    1.562,
+    -0.565
    ],
    "Cabeca_7A1730": [
     0.003,
@@ -116260,15 +116265,10 @@
     1.422,
     -1.173
    ],
-   "Chave_858B99": [
-    0.0,
-    1.245,
-    0.082
-   ],
    "Chave_FFC22E": [
     0.005,
-    1.576,
-    0.085
+    1.554,
+    0.082
    ],
    "Corpo_181E3E": [
     0.002,

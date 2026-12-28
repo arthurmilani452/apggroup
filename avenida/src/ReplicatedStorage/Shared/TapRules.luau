@@ -85,6 +85,7 @@ type Node = { number } -- x, altura, z; o quarto número = o raio da curva ali (
 
 local W = C.Wire
 local FACADE = -2 -- a parede da frente fica a tanto do meio do terreno (o ponto Door do PlotBuilder)
+local FLAT = 0.1 + W.Radius -- a altura do fio deitado na grama do quintal: a curva da parede termina aí, e não dentro do chão
 
 local function far(a: Node, b: Node): number
 	return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2)
@@ -103,8 +104,9 @@ local function round(nodes: { Node }): { Node }
 		if bend and before and after then
 			local a, b = far(before, at), far(at, after)
 			local whole = bend == 0
-			local start = between(at, before, if whole then 1 else math.min(bend, a / 2) / a)
-			local stop = between(at, after, if whole then 1 else math.min(bend, b / 2) / b)
+			-- duas curvas seguidas dividem o pedaço reto do meio; sem outra do lado, a curva pode usar quase todo ele
+			local start = between(at, before, if whole then 1 else math.min(bend, if before[4] then a / 2 else a * 0.9) / a)
+			local stop = between(at, after, if whole then 1 else math.min(bend, if after[4] then b / 2 else b * 0.9) / b)
 			for k = if whole then 0.125 else 0, if whole then 0.876 else 1, 0.125 do
 				table.insert(out, between(between(start, at, k), between(at, stop, k), k))
 			end
@@ -119,7 +121,7 @@ end
 local function even(nodes: { Node }): Route
 	local points: { Spot }, length, want = {}, 0, 0
 	local function add(at: Node)
-		local floor = at[2] < 0.3
+		local floor = at[2] < FLAT + 0.01
 		table.insert(points, { X = at[1], Y = if floor then 0 else at[2], Z = at[3], Floor = floor })
 	end
 	for i = 1, #nodes - 1 do
@@ -157,8 +159,8 @@ function TapRules.Route(from: Plot, to: Plot, level: number, lane: number): Rout
 	local box = C.Box[math.clamp(level, 1, #C.Box)]
 	local x, wall = box[1] - C.BoxSize[1] / 2 + 0.2, FACADE + 0.35
 	put(from, math.max(x, W.Drop[1] + 0.05), box[2] - 0.5, wall)
-	put(from, W.Drop[1], box[2] - 0.5, wall, 0.6)
-	put(from, W.Drop[1], 0, wall, 0.9)
+	put(from, W.Drop[1], box[2] - 0.5, wall, 1.3)
+	put(from, W.Drop[1], FLAT, wall, 1.3)
 	-- o quintal e o caminho dela, até a praça
 	put(from, W.Drop[1], 0, W.Drop[2], W.Bend)
 	put(from, -W.Side, 0, W.Join, W.Bend)
@@ -183,8 +185,8 @@ function TapRules.Route(from: Plot, to: Plot, level: number, lane: number): Rout
 	end
 	put(to, W.Side, 0, W.Join, W.Bend)
 	put(to, W.In[1], 0, W.Drop[2], W.Bend)
-	put(to, W.In[1], 0, wall, 0.7)
-	put(to, W.In[1], W.In[2], wall, 0.4)
+	put(to, W.In[1], FLAT, FACADE + 1.6, 1.2) -- sobe de mansinho até a boca da patinha
+	put(to, W.In[1], W.In[2], FACADE + 0.7, 0.6)
 	put(to, W.In[1], W.In[2], FACADE - 0.5)
 	return even(round(nodes))
 end
