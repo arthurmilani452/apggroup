@@ -1819,8 +1819,8 @@ def test_street_props_are_anchors(tmp_path):
                 assert not _flag(p, "CanCollide"), (_name(m), _name(p))
     assert set(seen) == STREET_MODELS, seen
     cars = [m for m in _anchored(ws, {"ParkedCar"})]
-    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) == 8  # a picape do posto não coube no tamanho novo (carros.py); o enferrujado do Deserto deu lugar à Osso Duro (27/12)
-    assert len({_attrs(m)["Model3D"] for m in cars}) == 3  # os 3 modelos inteiros aparecem (o CarroVelho era aquele do Deserto)
+    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) == 9  # a picape do posto não coube no tamanho novo (carros.py)
+    assert len({_attrs(m)["Model3D"] for m in cars}) == 4  # os 3 modelos inteiros e o CarroVelho do Deserto (que só chegou para o lado da Osso Duro)
     for m in cars:  # R-A1: o modelo é desenhado em s = 1; a escala da âncora é o s do carro
         assert abs(_attrs(m).get("Model3DScale", 1) - carros.SCALE) < 1e-9
     for m in _anchored(ws, {"Bench"}):
@@ -1919,8 +1919,7 @@ def test_street_models_fit_hitbox(tmp_path):
         for side, (g, h, sign) in enumerate(zip(got, hit, (-1, 1, -1, 1))):
             assert (g - h) * sign <= 0.5 + 1e-6, (name, "uuww"[side], round(g, 3), round(h, 3))
         checked[name] = checked.get(name, 0) + 1
-    # sem o CarroVelho, que deu lugar à Osso Duro em 27/12 (builder/small_shops.py)
-    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "Banco", "BancoPraca", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
+    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "BancoPraca", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
 
 
 VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é comprida e tem névoa)
