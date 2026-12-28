@@ -6,8 +6,8 @@
 	  • o dos outros: o servidor escreve em cada jogador o botão, a hora em que ele começou e se foi até o fim (o ObjectValue "Hands", Game/Hands);
 	  • a vitrine do Lendário não se segura (quem está no desafio é o HeldBy dela): o RobberyFX avisa por aqui (Drive e Drop).
 	O gesto não prende ninguém. Parado, o corpo DESENHADO chega perto da coisa e as mãos encostam nela (a HumanoidRootPart fica onde está, como na cena do
-	RobStage; a minha fica presa só enquanto o corpo está fora do lugar). Andando, no ar, sentado ou no skate, as pernas ficam com quem já mexia nelas e só o
-	tronco e os braços trabalham. Quem desenha é o RobStage (o gesto no lugar dele); o boneco antigo (R6), ou o que ainda não chegou inteiro, fica com o clipe
+	RobStage; a minha fica presa só enquanto o corpo está fora do lugar). Andando, no ar, sentado, no skate ou num veículo, as pernas ficam com quem já mexia
+	nelas e só o tronco e os braços trabalham. Quem desenha é o RobStage (o gesto no lugar dele); o boneco antigo (R6), ou o que ainda não chegou inteiro, fica com o clipe
 	RobHands do BodyAnim.
 	Onde há cena (o caixa e as vitrines), o gesto cobre a espera até ela abrir, sai da frente quando ela começa e volta na hora se ela acabar com o botão
 	ainda apertado. Soltou: em Config.RobHands.Out s o corpo está de volta. Completou: um soquinho de alegria, se deu mesmo certo.
@@ -108,9 +108,9 @@ end
 -- O corpo: onde ele fica, para onde vira e o quanto agacha
 ---------------------------------------------------------------------
 
--- parado no chão? (andando, no ar, sentado, no skate ou levando um empurrão, as pernas não são nossas)
+-- parado no chão? (andando, no ar, sentado, em cima do skate ou de um veículo da corrida, ou levando um empurrão, as pernas não são nossas)
 local function steady(grip: Grip, character: Model, humanoid: Humanoid, root: BasePart): boolean
-	if humanoid.Sit or character:FindFirstChild("Skate") then
+	if humanoid.Sit or character:GetAttribute("Skate") == true then -- (os seis veículos ligam o mesmo atributo: Game/Rides)
 		return false
 	elseif grip.mine then -- (presa, a raiz não cai: o chão que o Humanoid diz não conta)
 		return os.clock() >= shoved and humanoid.MoveDirection.Magnitude <= 0.1 and not humanoid.Jump

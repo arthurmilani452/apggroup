@@ -513,6 +513,55 @@ return function(t)
 	end
 	local far = apart({ hands(nil, true) }, { hands(nil, true, true) })
 	t.check(far < 0.05, ("nocauteado: larga tudo, como quem não segurava nada (%.2f)"):format(far))
+	-- parada em cima do skate, ou de um veículo da corrida (os dois ligam o atributo Skate; a peça de um se chama Skate, a do outro, Veiculo): o lugar, o quadril e
+	-- as pernas são de quem a leva, e só o tronco e as mãos trabalham. Sem isso o corpo descia dele e deslizava até a coisa, e o veículo ficava em pé sozinho
+	local LOW = { "LowerTorso", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot" }
+	for _, board in { "Skate", "Veiculo" } do
+		for _, key in { "PROMPT_PICKUP", "NATAL_PROMPT", "PROMPT_CODE" } do
+			for _, whose in { "eu", "outra pessoa" } do
+				local function ride(hold: boolean): ({ any }, { any }, number)
+					local w = World()
+					local me = w.person("Eu", if whose == "eu" then 0.3 else 7, 4.4, { turn = 5 })
+					local who = if whose == "eu" then me else w.person("Outro", 0.3, 4.4, { turn = 5 })
+					local model = w.new("Model")
+					model.Name, model.Parent = board, who.Character
+					who.Character:SetAttribute("Skate", true)
+					local prompt = put(w, key, places[key])
+					w.start()
+					w.client.require("BodyAnim").Play(who.Character, "SkateRide", { walks = true })
+					w.play(0.4)
+					if hold then
+						w.press(prompt, who)
+					end
+					local seen, hands, pinned = {}, {}, 0
+					w.play(places[key][1] - 0.05, function()
+						local at = w.where(who)
+						for _, piece in LOW do
+							table.insert(seen, at[who.limbs[piece]].Position)
+						end
+						local r, l = w.hands(who)
+						table.insert(hands, r)
+						table.insert(hands, l)
+						pinned += if who.Root.Anchored then 1 else 0
+					end)
+					return seen, hands, pinned
+				end
+				local name = ("parada em cima do %s, segurando %s, vista por %s"):format(board, key, if whose == "eu" then "ela mesma" else "outra pessoa")
+				local rest, idle = ride(false)
+				local at, busy, pinned = ride(true)
+				local function most(a: { any }, b: { any }): number
+					local far = 0
+					for i, p in a do
+						far = math.max(far, (p - b[i]).Magnitude)
+					end
+					return far
+				end
+				t.check(most(at, rest) < 0.02, ("%s: o quadril e as pernas não saem do lugar (saíram %.2f)"):format(name, most(at, rest)))
+				t.eq(pinned, 0, name .. ": nada a prende")
+				t.check(most(busy, idle) > SEEN, ("%s: e as mãos trabalham (%.2f)"):format(name, most(busy, idle)))
+			end
+		end
+	end
 	-- o servidor prende o corpo (o nocaute, a cadeia, o esconderijo, a cabine da roda-gigante) na mesma âncora que a tela usa: quando o gesto, ou a cena, larga a
 	-- pessoa, essa fica. Se saísse, ela andava tonta só na tela dela, e aparecia longe quando o servidor a soltasse
 	for mark, value in { Knocked = true, Jailed = true, Hidden = true, Wheel = 2 } :: { [string]: any } do

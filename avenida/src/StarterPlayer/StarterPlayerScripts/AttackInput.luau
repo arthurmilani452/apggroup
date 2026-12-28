@@ -234,11 +234,14 @@ function AttackInput.Start(gui: ScreenGui)
 		player:GetAttributeChangedSignal("Racing"):Connect(refresh) -- na corrida ninguém bate em ninguém
 	end
 
-	Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
-		if (kind == "Knockback" or kind == "Launch") and AttackInput.Shoved then
+	local function letGo()
+		if AttackInput.Shoved then
 			AttackInput.Shoved()
 		end
+	end
+	Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
 		if kind == "Knockback" and type(data) == "table" and typeof(data.velocity) == "Vector3" then
+			letGo()
 			local root = rootOf()
 			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 			if root and not root.Anchored then
@@ -250,6 +253,9 @@ function AttackInput.Start(gui: ScreenGui)
 		elseif kind == "Launch" then
 			-- trampolim: a velocidade para cima, mantendo o andar (X e Z); o som e a cambalhota vêm pelo Effect
 			local speed = Formulas.LaunchSpeed(data, workspace.Gravity)
+			if speed then
+				letGo()
+			end
 			local root = rootOf()
 			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 			if speed and root and not root.Anchored then
