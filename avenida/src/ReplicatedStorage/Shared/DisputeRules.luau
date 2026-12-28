@@ -9,6 +9,8 @@
 	  DisputeRules.Shoe(linhas, dono)       - quem fica com o sapato de ouro: o maior nível de esteira (de 1 para cima). Empate: quem já o tinha
 	  DisputeRules.Told(agora, antes, treinou, id) - o sapato mudou de esteira: o que `id` lê (a chave do texto), ou nil. Só há o que dizer quando quem ficou
 	                                          com ele acabou de treinar: quem chega ao servidor já mais rápido, ou um vizinho, não passou ninguém
+	  DisputeRules.Rival(linhas, id)        - com quem `id` corre na esteira: quem está logo na frente dele; para o primeiro, quem vem logo atrás; nil = sozinho.
+	                                          É o gancho do racha de minijogo entre dois vizinhos, que fica para depois: hoje a janela DISPUTA lê daqui
 	  DisputeRules.Clean(lista)             - só as linhas inteiras do que veio do servidor
 ]]
 
@@ -93,6 +95,11 @@ function DisputeRules.Shoe(rows: { Row }, holder: number?): Row?
 		end
 	end
 	return best
+end
+
+function DisputeRules.Rival(rows: { Row }, id: number): Row?
+	local rank = DisputeRules.Rank(rows, "Speed", id)
+	return rank.Ahead or rank.Next
 end
 
 function DisputeRules.Told(now: Row?, before: Row?, trained: boolean, id: number): string?

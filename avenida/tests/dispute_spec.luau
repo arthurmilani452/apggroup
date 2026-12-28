@@ -102,6 +102,16 @@ return function(t)
 	t.eq(step(row(1, 1, 5), row(4, 1, 30)), "1>4", "o vizinho entrou no jogo, com o nível de verdade")
 	t.eq(words(), "", "sem aviso")
 
+	-- com quem correr (o gancho do racha): quem está logo na frente; para o primeiro, quem vem atrás
+	do
+		local three = { { Id = 1, Name = "A", Plot = 1, Farm = 1, Income = 2, Level = 9 }, { Id = 2, Name = "B", Plot = 2, Farm = 1, Income = 2, Level = 4 }, { Id = -3, Name = "V", Plot = 3, Farm = 1, Income = 2, Level = 6, Neighbor = true } }
+		t.eq((R.Rival(three, 2) :: any).Id, -3, "o vizinho logo na frente")
+		t.eq((R.Rival(three, 1) :: any).Id, -3, "o primeiro corre com o segundo")
+		t.eq((R.Rival(three, -3) :: any).Id, 1, "o do meio, com o da frente")
+		t.eq(R.Rival({ three[1] }, 1), nil, "sozinho, com ninguém")
+		t.eq(R.Rival(three, 99), nil, "quem não tem casa, com ninguém")
+	end
+
 	-- o que vem do servidor: nada torto chega à tela ----------------------------------------------------------------------------------------------
 	t.eq(#R.Clean("lixo") .. " " .. #R.Clean({ 1, "x", { Id = 1 }, { Id = 2, Name = "B", Plot = 2, Farm = 1, Income = 2 } }), "0 1", "só linhas inteiras")
 end

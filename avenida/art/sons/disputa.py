@@ -11,7 +11,7 @@ nenhum áudio de fora): art/sons/disputa/<nome>.ogg.
     python3 avenida/art/sons/disputa.py --ligar       # põe os IDs do AssetIds nas chaves vazias do Config.Sounds (KEYS)
 
 Volume: -18 LUFS como os outros efeitos (LOUD). O voo anda junto com a coroa (Config.CrownLook: ela se agacha por CROUCH segundos e pousa em LANDS), as patas do
-gatinho com a corrida dele (GALOPE, CORRE) e a corda com o tempo de segurar o botão (SEGURA). Quem monta estes sons só mede; quem ouve e aprova é o dono.
+gatinho com a corrida dele (GALOPE, CORRE), a corda com o tempo de segurar o botão (SEGURA) e as asas do tênis com o ShoeActs (DECOLA, ENCOSTA, BATIDAS). Quem monta estes sons só mede; quem ouve e aprova é o dono.
 """
 import os
 import shutil
@@ -30,11 +30,13 @@ RATE = make.RATE
 LOUD = {  # LUFS
     "coroa_voa": -18.0, "coroa_pousa": -18.0,
     "gato_mia": -18.0, "gato_morde": -18.0, "gato_corda": -18.0, "gato_solta": -18.0, "gato_corre": -18.0, "gato_chega": -18.0,
+    "tenis_voa": -18.0, "tenis_pousa": -18.0,
 }
 CEILING = -3.0  # dBTP
 CROUCH, LANDS = 0.24, 2.58  # s do voo da coroa: pula do telhado, e encosta no outro (Config.Crown.Fly menos o Settle)
 GALOPE, CORRE = 4.6 / 17.0, 1.40  # s de cada galope do gatinho (Config.TapLook.Escape: Stride / Run) e da corrida até o bueiro (TapActs.EscapeBeats)
 SEGURA = 1.0  # s segurando o botão ARRANCAR (Config.Tap.CutHold)
+DECOLA, ENCOSTA, BATIDAS = 0.22, 2.5, 5.5  # o tênis (ShoeActs): sai da esteira, encosta na outra (s), e quantas vezes por segundo bate as asas
 
 
 def sino(nota, segundos, some=5.0, brilho=0.35):
@@ -159,14 +161,44 @@ def gato_chega():
     return mix(0.62, (0, 0.35, latinha(2100, 0.05)), (0.07, 0.3, latinha(2450, 0.05)), *[(at, forca, sino(nota, 0.5, some, 0.5)) for at, forca, nota, some in moeda])
 
 
+# o tênis de ouro: pano, pena e um sininho pequeno, mais leve que a coroa ------------------------------------------------------------------------------
+
+def tenis_voa():
+    # "fuf-fuf-fuf-vuuu": as asinhas batendo o caminho todo, o vento por baixo e quatro sininhos subindo na saída
+    voo = ENCOSTA - DECOLA
+    camadas = [
+        (DECOLA - 0.04, 0.42, soft(sweep(260, 780, 0.26, 8), 0.004, 0.08)),
+        (DECOLA, 0.42, soft(breath(voo, [(380, 1000), (900, 2300), (700, 1900), (320, 900)], 61), 0.12, 0.3)),
+    ]
+    for k in range(int(ENCOSTA * BATIDAS)):  # cada batida: um sopro curto de pena, mais forte na saída e na chegada
+        at = k / BATIDAS
+        perto = max(0.0, 1 - min(at, ENCOSTA - at) / 0.9)
+        camadas.append((at, 0.34 + 0.4 * perto, soft(breath(0.105, [(260, 900), (700, 2100), (300, 1000)], 70 + k), 0.02, 0.05)))
+    camadas += [(DECOLA + 0.09 * k, 0.24, sino(PENTA[3 + k], 0.4, 9)) for k in range(4)]
+    return mix(ENCOSTA + 0.12, *camadas)
+
+
+def tenis_pousa():
+    # "fof-nhic-plim": a sola fofa, o chiadinho da borracha e duas notas
+    camadas = [
+        (0, 0.85, body([(128, 1.0, 22), (190, 0.6, 28), (280, 0.25, 36)], 0.22)),
+        (0, 0.34, thump(0.1, 300, 1300, 63, 40)),
+        (0.07, 0.2, soft(sweep(1250, 1900, 0.075, 5), 0.008, 0.03)),
+        (0.1, 0.42, sino(1568.0, 0.7, 5.5)), (0.19, 0.38, sino(2349.3, 0.7, 6)),
+    ]
+    return aperta(mix(0.9, *camadas), 1.6)
+
+
 SOUNDS = {
     "coroa_voa": coroa_voa, "coroa_pousa": coroa_pousa,
     "gato_mia": gato_mia, "gato_morde": gato_morde, "gato_corda": gato_corda, "gato_solta": gato_solta, "gato_corre": gato_corre, "gato_chega": gato_chega,
+    "tenis_voa": tenis_voa, "tenis_pousa": tenis_pousa,
 }
 # arquivo -> chave do Config.Sounds
 KEYS = {
     "coroa_voa": "CrownFly", "coroa_pousa": "CrownLand",
     "gato_mia": "TapMeow", "gato_morde": "TapBite", "gato_corda": "TapWind", "gato_solta": "TapCut", "gato_corre": "TapRun", "gato_chega": "TapArrive",
+    "tenis_voa": "ShoeFly", "tenis_pousa": "ShoeLand",
 }
 
 

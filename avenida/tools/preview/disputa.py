@@ -11,6 +11,7 @@ As contas são as do jogo (disputa.luau pergunta ao Shared). É ESTUDO: a luz é
 import json
 import math
 import os
+import re
 import random
 import subprocess
 import sys
@@ -71,7 +72,12 @@ class Mapa:
         for m in data["marks"]["plots"]:
             (x, _, z), (fx, _, fz) = m["pos"], m["front"]
             self.terreno[int(m["name"][4:])] = [x, 0, z, fz, 0, fx, 0, 1, 0, -fx, 0, fz]  # +Z = a praça
-        self.crown, self.look, self.tap, self.gato = (r[0] for r in pergunta([["Config", "Crown"], ["Config", "CrownLook"], ["Config", "Tap"], ["Config", "TapLook"]]))
+        self.crown, self.look, self.tap, self.gato, self.tenis = (r[0] for r in pergunta([["Config", k] for k in ("Crown", "CrownLook", "Tap", "TapLook", "ShoeLook")]))
+        self.esteira = {}  # terreno: o modelo da esteira dele, e o lugar dela
+        for s in data["swaps"]:
+            achou = re.match(r"Plot(\d)/Built/Treadmill/Esteira", s["model"])
+            if achou:
+                self.esteira[int(achou.group(1))] = s["name"], lugar(*s["pos"], s["yaw"])
 
     def pouso(self, n):
         """Onde a coroa fica no terreno n: (o pé no mundo, o tamanho, a frente { x, z })."""
@@ -107,6 +113,44 @@ def voo(mapa, de, ate, instantes):
         escala = ta + (tb - ta) * girou
         largo = 1 / math.sqrt(achata)
         out.append(dict(cf=cf, escala=escala, estica=[largo, achata, largo], cam=cam, u=u))
+    return out
+
+
+# ------------------------------------------------------------------ o tênis de ouro
+
+def asas(graus):
+    return [dict(label=r, cf=cf) for r, cf in pergunta([["ShoeActs", "Wings", graus]])[0][0].items()]
+
+
+def pouso_do_tenis(mapa, n):
+    """Onde a sola dele fica na esteira do terreno n, e para onde o bico olha (graus)."""
+    nome, cf = mapa.esteira[n]
+    x, y = pergunta([["ShoeActs", "Perch", nome]])[0]
+    return vezes(cf, lugar(x, y, 0))[:3], math.degrees(math.atan2(cf[5], cf[11]))
+
+
+def tenis_parado(mapa, n, t=0.0):
+    (x, y, z), vira = pouso_do_tenis(mapa, n)
+    r = pergunta([["ShoeActs", "Rest", t]])[0][0]
+    return dict(modelo("TenisAsa", lugar(x, y + r["Up"], z, vira + r["Yaw"]), mapa.tenis["Size"]), moves=asas(r["Wing"]))
+
+
+def tenis_voando(mapa, de, ate, t):
+    (a, va), (b, vb) = pouso_do_tenis(mapa, de), pouso_do_tenis(mapa, ate)
+    calmo = pergunta([["ShoeActs", "Rest", 0]])[0][0]["Yaw"]
+    f = pergunta([["ShoeActs", "Fly", t, [*a, va + calmo], [*b, vb + calmo]]])[0][0]
+    return dict(modelo("TenisAsa", lugar(f["X"], f["Y"], f["Z"], f["Yaw"], f["Pitch"]), mapa.tenis["Size"]), moves=asas(f["Wing"]))
+
+
+def pegadas(mapa, de, ate, quantas):
+    """As últimas pegadas de quem andou de `de` até `ate` (pontos { x, z }), a mais nova perto do fim."""
+    p, longe = mapa.tenis["Print"], math.dist(de, ate)
+    dx, dz = (ate[0] - de[0]) / longe, (ate[1] - de[1]) / longe
+    out = []
+    for k in range(quantas):
+        s, pe = longe - 0.6 - k * p["Every"], 1 if k % 2 else -1
+        x, z = de[0] + dx * s - dz * p["Side"] * pe, de[1] + dz * s + dx * p["Side"] * pe
+        out.append(modelo("PegadaOuro", lugar(x, chao(mapa, x, z) + 0.03, z, math.degrees(math.atan2(-dx, -dz))), p["Size"]))
     return out
 
 
@@ -385,8 +429,7 @@ def no_terreno(m, n, x, y, z):
 def _(m):
     """O fio atravessando a praça, com as notinhas dentro, pela câmera de quem anda por ali."""
     partes, pecas = gato_ligado(m, 1, 4)
-    corpo, _ = ladrao(5.2, 0.2, 41.5, [-6, 33])
-    return quadro([11.5, 7.6, 51], [-9, 1.2, 28], 58, pecas, partes + corpo)
+    return quadro([8.5, 4.6, 43.5], [-8, 1, 28], 60, pecas, partes)
 
 
 @foto("gato_nota")
@@ -401,7 +444,8 @@ def _(m):
 def _(m):
     """O gatinho espiando da caixinha, na parede da casa, com o fio saindo do lado."""
     partes, pecas = gato_ligado(m, 5, 2)
-    return quadro(no_terreno(m, 5, -9.4, 5.5, 4.6), no_terreno(m, 5, -5.5, 4.45, PORTA_Z), 46, pecas[1:] + espia(m, 5, 2.0), partes)
+    x, y = m.tap["Box"][m.nivel[5] - 1]
+    return quadro(no_terreno(m, 5, x - 4.1, y + 0.75, 2.6), no_terreno(m, 5, x + 0.05, y + 0.2, PORTA_Z), 44, pecas[1:] + espia(m, 5, 1.65), partes)
 
 
 @foto("gato_pulo")
@@ -418,6 +462,35 @@ def _(m):
     """A corrida em volta do bueiro aberto, da altura dele."""
     partes, pecas = fuga(m, 5, 2.32, 200)
     return quadro(no_terreno(m, 5, 3.2, 2.0, 16.6), no_terreno(m, 5, 0.4, 1.7, 5), 50, pecas, partes)
+
+
+@foto("tenis_praca")
+def _(m):
+    """O tênis em cima da esteira de quem corre mais, da praça; e quem está com ele vem andando, com as pegadas douradas atrás."""
+    de, ate = no_terreno(m, 5, 15.5, 0, 66.5), no_terreno(m, 5, 0.6, 0, 71.5)
+    corpo, _ = ladrao(ate[0], chao(m, ate[0], ate[2]), ate[2], no_terreno(m, 5, -9, 0, 80)[::2])
+    return quadro(no_terreno(m, 5, 2.5, 8.6, 89), no_terreno(m, 5, 8.2, 6.9, 54), 54, [tenis_parado(m, 5, 6.2)] + pegadas(m, de[::2], ate[::2], 5), corpo)
+
+
+@foto("tenis_corre")
+def _(m):
+    """O que vê quem está correndo na esteira (a câmera do TreadmillFX)."""
+    _, cf = m.esteira[5]
+    return quadro(vezes(cf, lugar(14.6, 9.6, 0))[:3], vezes(cf, lugar(-5, 7.5, 0))[:3], 60, [tenis_parado(m, 5, 1)])
+
+
+@foto("tenis_voa")
+def _(m):
+    """O tênis passando de uma esteira para outra, por cima da praça."""
+    t = tenis_voando(m, 3, 6, 1.0)
+    x, y, z = t["pos"]
+    return quadro([x + 13, y - 9, z + 15], [x - 3, y - 1, z - 3], 55, [t])
+
+
+for _n in range(1, 8):
+    def _esteira(m, n=_n):
+        return quadro(no_terreno(m, n, 8, 11, 90), no_terreno(m, n, 17.4, 11, 53.5), 42, [tenis_parado(m, n, 1)])
+    FOTOS[f"tenis_casa{_n}"] = _esteira
 
 
 def main(argv):
