@@ -2756,10 +2756,20 @@ for _, item in SPEC_SOURCES do
 		if not text then error("arquivo não embutido: " .. path) end
 		return text
 	end
+	-- o Roblox derruba o script que passa muitos segundos sem parar: um spec de conta longa para um quadro entre uma conferência e outra
+	local rested = os.clock()
+	local function rest()
+		if os.clock() - rested > 3 and coroutine.isyieldable() then
+			task.wait()
+			rested = os.clock()
+		end
+	end
 	function ctx.check(cond, msg)
+		rest()
 		if not cond then table.insert(errors, msg or "falhou") end
 	end
 	function ctx.eq(a, b, msg)
+		rest()
 		if a ~= b then
 			table.insert(errors, ("%s: esperado %s, veio %s"):format(msg or "eq", tostring(b), tostring(a)))
 		end
