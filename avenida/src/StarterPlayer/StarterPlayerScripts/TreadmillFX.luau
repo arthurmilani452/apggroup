@@ -5,8 +5,8 @@
 	  • as setas da lona: rolam para trás na velocidade do dono enquanto ele corre (atributo Running); paradas quando não;
 	  • as peças do modelo que se mexem, pelo começo do nome: Gira (o enfeite do alto), Sobe (sobe e desce), PiscaA e PiscaB (alternam)
 	    e Fogo (só aparece correndo); correndo, tudo mais rápido;
-	  • as esteiras refeitas (EsteiraNova<n>) e as do guardião (EsteiraGuarda<n>) têm o jeito delas no Config.FX.Treadmill.New e .Guard: cada peça
-	    gira, balança, pula, pisca o olho ou pulsa por conta própria, e em volta voam as partículas e as peças soltas (gota, bolha, nota, porca).
+	  • as esteiras refeitas (EsteiraNova<n>) e as que têm tema (EsteiraTema<n>) têm o jeito delas no Config.FX.Treadmill.New e .Theme: cada peça
+	    gira, balança, pula ou pulsa por conta própria, e em volta voam as partículas e as peças soltas (gota, bolha, nota, porca).
 	    O efeito do dono em ReplicatedStorage/VFX, se existir, entra no lugar destes e fica ligado enquanto alguém corre;
 	  • faíscas saindo da ponta da lona, mais nas esteiras mais altas;
 	  • em cima de cada uma, o nome e quanto ela treina por passo (Tag); brilhos no corpo, mais nas mais altas;
@@ -291,14 +291,14 @@ local function moveParts(view: View, now: number, still: boolean)
 			local on = still or (math.floor(now * S.Move.Blink * pace) % 2 == 0) == (kind == "PiscaA")
 			mover.part.Transparency = if on then mover.alpha else S.Move.BlinkAlpha
 			mover.part.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		elseif mover.row then -- a esteira refeita e a do guardião: o jeito de cada peça (Config.FX.Treadmill.New e .Guard)
+		elseif mover.row then -- a esteira refeita e a do tema: o jeito de cada peça (Config.FX.Treadmill.New e .Theme)
 			local row, at, axis = mover.row, mover.at, mover.axis
-			local angle, slide, gone = 0, 0, if row.Blink then 1 else 0 -- parada, o olho fica aberto
+			local angle, slide, gone = 0, 0, 0
 			if not still then
 				angle, slide, gone = TreadmillLook.Pose(row, view.beat, view.live)
 			end
-			if row.Flicker or row.Blink or row.Pulse then
-				mover.part.Transparency = if row.Blink then gone else mover.alpha + (1 - mover.alpha) * gone -- a pálpebra vem escondida do servidor
+			if row.Flicker or row.Pulse then
+				mover.part.Transparency = mover.alpha + (1 - mover.alpha) * gone
 			end
 			if at and axis then
 				table.insert(parts, mover.part)

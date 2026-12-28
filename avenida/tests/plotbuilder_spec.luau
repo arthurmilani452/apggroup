@@ -577,7 +577,7 @@ return function(t)
 			"o Plots refaz o terreno quando o modelo esperado chega")
 	end
 
-	-- a esteira diz de que modelo ela é (Skin, no Treadmill): o nome e as cores na tela seguem ele (TreadmillLook.NameKey). O guardião que tem
+	-- a esteira diz de que modelo ela é (Skin, no Treadmill): o nome e as cores na tela seguem ele (TreadmillLook.NameKey). A do tema que tem
 	-- número mas não chegou não conta, nem na base, nem na troca de nível, nem na promessa da próxima (TreadmillModel)
 	do
 		local came = roblox.Instance.new("Folder")
@@ -585,7 +585,7 @@ return function(t)
 		local maker, loadIt = Shim.Load(sources, came)
 		local look, ids, stages = loadIt("TreadmillLook"), loadIt("Config").Models, Config.Treadmill.Stages
 		for n = 3, 5 do
-			ids["EsteiraGuarda" .. n], ids["EsteiraNova" .. n] = 78, 77
+			ids["EsteiraTema" .. n], ids["EsteiraNova" .. n] = 78, 77
 		end
 		local function bring(...: string)
 			for _, name in { ... } do
@@ -610,20 +610,28 @@ return function(t)
 		t.eq(maker.TreadmillModel(4), "", "e nenhuma próxima para prometer")
 		bring("Esteira3", "EsteiraNova3", "Esteira4", "EsteiraNova4")
 		home(3)
-		t.eq(tread:GetAttribute("Skin"), "EsteiraNova3", "o guardião tem número e não chegou: entrou a de antes")
+		t.eq(tread:GetAttribute("Skin"), "EsteiraNova3", "a do tema tem número e não chegou: entrou a de antes")
 		t.eq(name(3), "TREAD_OLD_3", "com o nome de antes")
-		t.check(maker.Waits(built, "EsteiraGuarda3"), "e a base espera o guardião chegar")
+		t.check(maker.Waits(built, "EsteiraTema3"), "e a base espera a do tema chegar")
 		t.eq(maker.TreadmillModel(4), "EsteiraNova4", "a próxima também é a de antes")
 		t.check(maker.SkinTreadmill(built, stages[4].Level), "subiu de nível: trocou o modelo")
 		t.eq(tread:GetAttribute("Skin"), "EsteiraNova4", "a troca de nível também diz qual entrou")
 		t.eq(name(4), "TREAD_OLD_4", "e o nome é o dela")
 		t.check(not maker.SkinTreadmill(built, stages[5].Level) and tread:GetAttribute("Skin") == "EsteiraNova4", "a 5 não veio de jeito nenhum: fica a que está lá, com o nome dela")
-		bring("EsteiraGuarda3", "EsteiraGuarda4")
-		t.eq(maker.TreadmillModel(4), "EsteiraGuarda4", "o guardião chegou: agora a próxima é ele")
+		bring("EsteiraTema3", "EsteiraTema4")
+		for _, name in { "EsteiraTema3", "EsteiraNova4" } do -- a lanterna de vidro e a lataria do lado
+			for label, material in { Vidro = "Glass", Lata = "Metal" } do
+				local piece = roblox.Instance.new("Part")
+				piece.Name, piece.Material, piece.Parent = label, roblox.Enum.Material[material], came:FindFirstChild(name)
+			end
+		end
+		t.eq(maker.TreadmillModel(4), "EsteiraTema4", "a do tema chegou: agora a próxima é ela")
 		home(3)
-		t.eq(tread:GetAttribute("Skin"), "EsteiraGuarda3", "a base refeita entra com o guardião")
-		t.eq(name(3), "TREAD_NAME_3", "e aí sim o nome é o dele")
-		t.eq(tread:FindFirstChild("EsteiraGuarda3"):GetAttribute("Model3D"), tread:GetAttribute("Skin"), "o mesmo que o modelo diz")
+		t.eq(tread:GetAttribute("Skin"), "EsteiraTema3", "a base refeita entra com a do tema")
+		t.eq(name(3), "TREAD_NAME_3", "e aí sim o nome é o dela")
+		t.near(tread:FindFirstChild("Vidro", true).Transparency, Config.PlotLook.Treadmill.GlassAlpha, 1e-3, "o vidro da esteira do tema deixa ver a luz de dentro")
+		t.eq(tread:FindFirstChild("Lata", true).Transparency, 0, "e o resto dela é cheio")
+		t.eq(tread:FindFirstChild("EsteiraTema3"):GetAttribute("Model3D"), tread:GetAttribute("Skin"), "o mesmo que o modelo diz")
 		built:Destroy()
 	end
 

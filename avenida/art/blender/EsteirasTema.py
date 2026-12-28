@@ -585,7 +585,179 @@ def turbo():
     return e.done()
 
 
-ALL = {2: academia, 3: turbo}
+# ------------------------------------------------------------------------------------------------------------------------------------------- 15
+
+
+def shape_hoop(bm, profile, segments):
+    """Um anel maciço: o corte fechado [(raio, y), ...] girado no eixo Y."""
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * k / segments), y, -r * math.sin(2 * math.pi * k / segments))) for k in range(segments)] for r, y in profile]
+    for a, b in zip(rings, rings[1:] + rings[:1]):
+        for k in range(segments):
+            bm.faces.new((a[k], a[(k + 1) % segments], b[(k + 1) % segments], b[k]))
+
+
+def shape_crown(bm, r0, r1, low, high, tines, thick):
+    """A coroa: a parede redonda que abre para cima e termina em pontas, com o lado de dentro."""
+    n = 4 * tines
+    def wall(d):
+        rows = [[], [], []]
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            up = (high, (high + low) * 0.36, low, (high + low) * 0.36)[k % 4]
+            for row, (r, y) in zip(rows, ((r0 - d, 0.0), (r0 + (r1 - r0) * 0.3 - d, low * 0.6), (r0 + (r1 - r0) * up / high - d, up))):
+                row.append(bm.verts.new((r * math.cos(a), y, -r * math.sin(a))))
+        return rows
+    out, ins = wall(0.0), wall(thick)
+    for k in range(n):
+        j = (k + 1) % n
+        for a, b in zip(out, out[1:]):
+            bm.faces.new((a[k], a[j], b[j], b[k]))
+        for a, b in zip(ins, ins[1:]):
+            bm.faces.new((a[j], a[k], b[k], b[j]))
+        bm.faces.new((out[2][k], out[2][j], ins[2][j], ins[2][k]))
+        bm.faces.new((out[0][j], out[0][k], ins[0][k], ins[0][j]))
+
+
+ZIGZAG = [(0.4, 0.0), (0.2, 0.38), (0.58, 0.36), (0.0, 1.0), (0.08, 0.52), (-0.34, 0.54), (-0.4, 0.0)]
+
+
+def thunder(m, label, color, core, length, w, depth, pos=(0, 0, 0), rot=(0, 0, 0), flip=1):
+    """O raio parado no ar: a forma de raio gorda, de beirada chanfrada, do pé (y = 0) até a ponta, e o miolo claro pintado nos dois lados. Ele fica no
+    plano YZ e olha para o X. `flip`: -1 é o mesmo raio no espelho."""
+    q = Sub(m, pos, rot)
+    q.slab(label, color, [(flip * z * w, length * t) for z, t in ZIGZAG][::flip], depth, plane="ZY", bevel=min(0.15, w * 0.09), segments=1)
+    if core is not None:
+        a, b, h, d, f, g, i = [(flip * w * z, length * t) for z, t in ((0.2, 0.09), (0.03, 0.44), (0.36, 0.43), (0.09, 0.8), (0.17, 0.46), (-0.18, 0.47), (-0.22, 0.09))]
+        for t in SIDES:
+            tiles(q, label, core, [[(t * (depth / 2 + 0.02), y, z) for z, y in cell] for cell in ((a, b, g, i), (b, f, g), (b, h, f), (h, d, f))], (t, 0, 0), **NEON)
+
+
+def vein(m, label, color, points, way, w=0.13, **mat):
+    """O veio de ouro do mármore: a linha quebrada pintada na pedra, mais fina na ponta. `way`: para onde a face olha."""
+    n, cells, row = lp.Vector(way), [], []
+    pts = [lp.Vector(q) for q in points]
+    for k, q in enumerate(pts):
+        a, b = pts[max(0, k - 1)], pts[min(len(pts) - 1, k + 1)]
+        side = (b - a).cross(n).normalized() * (w / 2 * (1.0 if k in (0, 1) else 0.75) if k < len(pts) - 1 else 0.02)
+        row.append((tuple(q + side), tuple(q - side)))
+    for (a, b), (d, e) in zip(row, row[1:]):
+        cells.append((a, b, e, d))
+    tiles(m, label, color, cells, way, **mat)
+
+
+def trovao():
+    """O portal final: as duas colunas de mármore negro com veio de ouro, o anel de ouro e o de cristal que giram ao contrário um do outro, a coroa flutuando no meio
+    e, em volta, os raios de ouro e roxo parados no ar, abertos como as pontas de uma coroa. Os corrimãos são duas bobinas: o mármore com o fio de ouro
+    enrolado, que nasce de uma pedra roxa. Para a praça, o raio de ouro no medalhão. É a mais alta de todas."""
+    black, night, gold, violet = c(44, 36, 66), c(22, 18, 38), c(255, 196, 44), c(150, 62, 255)
+    pale, light = c(222, 190, 255), c(255, 240, 170)
+    ring, crown = (-6.95, 11.0, 0), (-6.95, 10.55, 0)
+    e = Tema(15, movers={"AnelFora": (ring, (1, 0, 0)), "AnelDentro": (ring, (-1, 0, 0)), "Coroa": (crown, (0, 1, 0))}, hides=("Fogo",),
+             keep=("Raio", "AnelFora", "AnelDentro", "Coluna", "Medalha", "Bola"), far=3560)
+    m = e.m
+    e.deck(black, night, gold, gold, rail_mat=METAL)
+    e.arch(black, [(4.3, 0.0, 0.34), (4.3, 6.35, 0.25), (5.0, 6.8, 0.3), (5.0, 8.15, 0.45), (3.3, 8.4, 1.0)], steps=3, bevel=0.2, segments=1)
+    e.hollow(night)
+    e.screen(night, gold, **METAL)
+    e.motor(black, gold, vent_mat=METAL)
+    e.skirt(black)
+
+    # a cornija: o fio de ouro que dá a volta no alto, o brilhante no meio e, nos cantos, a bobina de ouro com a bola roxa
+    rim = lp.rounded_outline([(BACK - 0.02, -5.02), (FRONT + 0.02, -5.02), (FRONT + 0.02, 5.02), (BACK - 0.02, 5.02)], 0.2, 2)
+    m.loop("Fio", gold, [(x, 8.02, z) for x, z in rim], 0.13, normal=(0, 1, 0), segments=5, **METAL)
+    q = Sub(m, (FRONT + 0.05, 7.66, 0), (0, 0, -90))
+    q.lathe("Fio", gold, [(0.66, 0.0), (0.6, 0.2), (0.44, 0.26)], segments=8, **METAL)
+    q.lathe("Pedra", violet, [(0.48, 0.2), (0.32, 0.46), (0.0, 0.5)], segments=8)
+    for s in SIDES:
+        m.lathe("Fio", gold, [(0.72, 0.0), (0.72, 0.22), (0.4, 0.34), (0.62, 0.5), (0.36, 0.66), (0.54, 0.82), (0.32, 0.96), (0.46, 1.12), (0.3, 1.2)], pos=(-5.35, 8.2, s * 4.12), segments=10, **METAL)
+        m.sphere("Bola", violet, 0.66, pos=(-5.35, 9.85, s * 4.12), segments=8, rings=5)
+
+    # as quatro colunas, duas na frente e duas para a praça: a base e o capitel de ouro, o fuste com as caneluras
+    flute = [((0.68 if k % 2 else 0.52) * math.cos(math.pi * k / 7), (0.68 if k % 2 else 0.52) * math.sin(math.pi * k / 7)) for k in range(14)]
+    for s in SIDES:
+        for x, z in ((FRONT + 0.2, s * 3.45), (-7.15, s * 4.0)):
+            m.prism("Coluna", black, flute, 5.2, pos=(x, 3.7, z), plane="XZ")
+            m.lathe("Fio", gold, [(0.9, 0.0), (0.9, 0.62), (0.74, 0.8), (0.82, 0.95), (0.74, 1.12), (0.5, 1.14)], pos=(x, 0.1, z), segments=12, **METAL)
+            m.lathe("Fio", gold, [(0.5, 0.0), (0.7, 0.04), (0.74, 0.18), (0.66, 0.3), (0.72, 0.52), (0.98, 0.86), (0.98, 1.06), (0.5, 1.06)], pos=(x, 5.85, z), segments=12, **METAL)
+        # os veios de ouro no lado
+        vein(m, "Veio", gold, [(-4.8, 5.9, s * 4.32), (-5.5, 5.0, s * 4.32), (-5.15, 4.1, s * 4.32), (-5.75, 3.0, s * 4.32), (-5.4, 2.0, s * 4.32)], (0, 0, s), **METAL)
+        vein(m, "Veio", gold, [(-5.5, 5.0, s * 4.32), (-5.85, 4.5, s * 4.32), (-5.8, 4.0, s * 4.32)], (0, 0, s), w=0.1, **METAL)
+        # o raio que corre na saia
+        run = [(4.0 - 0.82 * k, 0.5 + (0.17 if k % 2 else -0.15), s * 4.07) for k in range(11)]
+        vein(m, "Veio", gold, run, (0, 0, s), w=0.2, **METAL)
+
+    # os corrimãos: a bobina, que nasce da pedra roxa presa nas quatro garras de ouro
+    line = [(3.7, 2.3), (3.0, 2.8), (1.6, 3.42), (-0.6, 4.02), (-2.8, 4.7), (-5.0, 5.5)]
+    high, way = e.rails(black, line, r=0.46, segments=8)
+    for s in SIDES:
+        coil = []
+        for k in range(49):
+            x = 2.7 - 6.2 * k / 48
+            t, a = lp.Vector(way(x)).normalized(), 2 * math.pi * 6 * k / 48
+            up = lp.Vector((-t.y, t.x, 0))
+            coil.append(tuple(lp.Vector((x, high(x), s * RAIL)) + up * (0.5 * math.cos(a)) + lp.Vector((0, 0, s * 0.5 * math.sin(a)))))
+        m.sweep("Fio", gold, coil, 0.115, segments=4, caps=False, **METAL)
+        for x in (2.95, -3.62):
+            band(m, "Fio", gold, (x, high(x), s * RAIL), way(x), 0.46, 0.4, thick=0.2, segments=10, kind="step", **METAL)
+        soft(m, "Sapata", black, (2.1, 0.8, 1.7), (4.0, 0.39, s * RAIL), 0.4, plane="XZ", bevel=0.16, segments=1, steps=2)
+        m.lathe("Fio", gold, [(0.86, 0.0), (0.86, 0.16), (0.6, 0.3), (0.42, 0.55), (0.56, 0.85), (0.8, 1.08), (0.7, 1.12)], pos=(4.0, 0.76, s * RAIL), segments=10, **METAL)
+        m.sphere("Pedra", violet, 0.86, pos=(4.0, 2.42, s * RAIL), segments=8, rings=5)
+        for k in range(4):
+            a = math.radians(45 + 90 * k)
+            p = [(4.0 + r * math.cos(a), y, s * RAIL + r * math.sin(a)) for r, y in ((0.6, 1.62), (0.93, 2.1), (0.86, 2.72), (0.6, 3.1))]
+            flame(m, "Fio", gold, p, 0.17, thick=0.12, up=(math.cos(a), 0.3, math.sin(a)), shape=((0.0, 1.0), (0.5, 0.9), (1.0, 0.0)), n=2, **METAL)
+
+    # o anel de ouro com as pedras, o anel de cristal com os cravos e a base que segura os dois
+    q = Sub(m, ring, (0, 0, -90), label="AnelFora")
+    q.add("AnelFora", gold, shape_hoop, None, "Metal", profile=[(3.0, 0.0), (3.14, -0.38), (3.54, -0.38), (3.7, 0.0), (3.54, 0.38), (3.14, 0.38)], segments=24)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        q.lathe("AnelFora", violet, [(0.0, -0.68), (0.34, 0.0), (0.0, 0.68)], pos=(3.34 * math.cos(a), 0, 3.34 * math.sin(a)), segments=6)
+    q = Sub(m, ring, (0, 0, -90), label="AnelDentro")
+    q.add("AnelDentro", violet, shape_hoop, None, profile=[(2.05, 0.0), (2.28, -0.3), (2.56, 0.0), (2.28, 0.3)], segments=20)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        q.box("AnelDentro", gold, (0.62, 0.7, 0.26), (2.3 * math.cos(a), 0, 2.3 * math.sin(a)), rot=(0, -math.degrees(a), 0), **METAL)
+    for d in SIDES:
+        soft(m, "Fio", gold, (0.24, 1.3, 1.5), (ring[0] + d * 0.56, 7.75, 0), 0.4, plane="ZY", bevel=0.08, segments=1, steps=2, **METAL)
+
+    # a coroa que flutua no meio
+    q = Sub(m, crown, label="Coroa")
+    q.add("Coroa", gold, shape_crown, None, "Metal", r0=0.98, r1=1.34, low=0.62, high=1.5, tines=6, thick=0.16)
+    q.torus("Coroa", gold, 1.02, 0.15, pos=(0, 0.02, 0), segments=12, tube_segments=4, **METAL)
+    q.lathe("Coroa", violet, [(0.92, 0.1), (0.9, 0.55), (0.5, 0.98), (0.0, 1.05)], segments=8)
+    for k in range(6):
+        a = math.radians(60 * k)
+        q.sphere("Coroa", pale, 0.19, pos=(1.36 * math.cos(a), 1.62, -1.36 * math.sin(a)), segments=5, rings=3)
+        a += math.radians(30)
+        q.lathe("Coroa", violet, [(0.17, 0.0), (0.0, 0.14)], pos=(1.05 * math.cos(a), 0.36, -1.05 * math.sin(a)), rot=(0, math.degrees(a), -90), segments=4)
+
+    # os raios parados no ar, abertos em volta do anel como as pontas da coroa
+    for t, color, length, w in ((0, gold, 3.9, 1.9), (29, violet, 3.1, 1.55), (56, gold, 3.3, 1.6), (83, violet, 2.6, 1.4)):
+        for s in SIDES if t else (1,):
+            a = math.radians(s * t)
+            thunder(m, "Raio", color, pale if color == violet else light, length, w, 0.5, (ring[0], ring[1] + 3.2 * math.cos(a), 3.2 * math.sin(a)), (s * t, 0, 0), s)
+    # as faíscas que saltam das bolas roxas para o anel quando alguém corre
+    for s in SIDES:
+        m.sweep("Fogo", pale, [(-5.6, 10.3, s * 4.1), (-5.85, 10.75, s * 4.5), (-6.15, 10.8, s * 4.0), (-6.5, 11.3, s * 4.2), (-6.95, 11.4, s * 3.6)], 0.09, segments=4, **NEON)
+
+    # as costas, para a praça: o medalhão com o raio
+    out = e.back(black, high=6.5, wide=7.0, deep=1.5, r=0.6)
+    soft(m, "Costas", black, (2.4, 0.9, 10.0), (-6.95, 7.3, 0), 0.4, plane="XZ", bevel=0.14, segments=1, steps=2)
+    q = Sub(m, (out, 3.75, 0), (0, 0, 90))
+    q.lathe("Fio", gold, [(2.62, -0.1), (2.62, 0.2), (2.44, 0.42), (2.2, 0.38), (2.1, 0.06)], segments=22, **METAL)
+    disc(q, "Medalha", violet, 2.15, (0, 0.1, 0), segments=22)
+    for k in range(8):
+        a = math.radians(45 * k + 22.5)
+        q.lathe("Fio", gold, [(0.17, 0.3), (0.12, 0.52), (0.0, 0.56)], pos=(2.4 * math.cos(a), 0, 2.4 * math.sin(a)), segments=6, **METAL)
+    thunder(m, "Medalha", gold, light, 4.0, 2.3, 0.5, (out - 0.28, 5.75, 0), (180, 0, 0))
+    for s in SIDES:
+        vein(m, "Veio", gold, [(out - 0.02, 6.6, s * 2.3), (out - 0.02, 6.1, s * 2.75), (out - 0.02, 5.6, s * 2.6), (out - 0.02, 5.0, s * 3.0)], (-1, 0, 0), **METAL)
+        vein(m, "Veio", gold, [(out - 0.02, 0.8, s * 2.4), (out - 0.02, 1.4, s * 2.85), (out - 0.02, 2.0, s * 2.7), (out - 0.02, 2.6, s * 3.05)], (-1, 0, 0), **METAL)
+    return e.done()
+
+
+ALL = {2: academia, 3: turbo, 15: trovao}
 
 
 def build():

@@ -368,15 +368,15 @@ return function(t)
 	---------------------------------------------------------------------
 	-- cabe na tela: deitado (812 x 375) e em pé (390 x 844), com a barra e o dinheiro embaixo
 	---------------------------------------------------------------------
-	-- as esteiras com o guardião atrás do arco (tests/treadmill_guard.luau)
-	local Guard = luau.load(t.readFile("avenida/tests/treadmill_guard.luau"))()
-	local reach = Guard.Reach
+	-- o corpo das esteiras com tema (tests/treadmill_theme.luau)
+	local Body = luau.load(t.readFile("avenida/tests/treadmill_theme.luau"))()
+	local reach = Body.Reach
 	local function eyeOf(view)
 		local p, a = math.rad(-view.Pitch), math.rad(view.Yaw)
 		return view.X + view.Far * math.cos(p) * math.cos(a), TOP + view.Y + view.Far * math.sin(p), view.Z + view.Far * math.cos(p) * math.sin(a)
 	end
 	local function hidden(view, x, y, z, slack)
-		return Guard.Hidden({ eyeOf(view) }, x, y, z, slack)
+		return Body.Hidden({ eyeOf(view) }, x, y, z, slack)
 	end
 	local SCREENS = { { 812, 375, 0.76 }, { 390, 844, 0.8 }, { 1920, 1080, 0.82 }, { 1280, 720, 0.82 }, { 1024, 768, 0.82 } }
 	-- onde um ponto cai na tela (0 a 1 em cada lado), pela conta da câmera
@@ -451,7 +451,7 @@ return function(t)
 			t.check(spot.Z - V.Board.Thick * spot.K / 2 > B.At[2] + 0.52, `{w}x{h}: a placa fica na frente do mastro ({spot.Z})`)
 			t.check(aspect < 1 or x - half < 5.3 and x + half > 6.1, `{w}x{h}: e encosta nele ({x - half}, {x + half})`)
 		end
-		-- o que vale o jogo: aparece com qualquer guardião atrás do arco
+		-- o que vale o jogo: aparece com qualquer esteira
 		local WATCH = {
 			Hop = { { 2, 0 }, { 1, 0 }, { 0, 0 }, { 2, 1.5 }, { 1, 1.5 }, { 2, -1.5 }, { 1, -1.5 } },
 			Catch = { { 2, 0 }, { 0, 0 }, { -2, 0 }, { 2, 1.55 }, { 0, 1.55 }, { -2, 1.55 }, { 2, -1.55 }, { 0, -1.55 }, { -2, -1.55 } },
@@ -461,7 +461,7 @@ return function(t)
 			for _, zoom in { 12.5, 16 } do
 				local view = Play.View(kind, zoom, 1, aspect, ledge)
 				for _, spot in spots_ do
-					t.check(not hidden(view, spot[1], TOP + (if kind == "Laser" then L.Low else 0.2), spot[2]), string.format("%s %dx%d: o guardião não tapa a lona em (%.1f, %.1f)", kind, w, h, spot[1], spot[2]))
+					t.check(not hidden(view, spot[1], TOP + (if kind == "Laser" then L.Low else 0.2), spot[2]), string.format("%s %dx%d: a esteira não tapa a lona em (%.1f, %.1f)", kind, w, h, spot[1], spot[2]))
 				end
 			end
 		end
@@ -480,13 +480,13 @@ return function(t)
 		end
 		for hole = 1, 6 do
 			local x, z = Sets.Hole(hole)
-			t.check(not hidden(Play.View("Slap", 14, 1, aspect, ledge), x, 1.8, z), `{w}x{h}: o guardião não tapa a cara do bueiro {hole}`)
+			t.check(not hidden(Play.View("Slap", 14, 1, aspect, ledge), x, 1.8, z), `{w}x{h}: a esteira não tapa a cara do bueiro {hole}`)
 		end
 		for a = 0, 330, 30 do
 			local r = K.Track * K.Size
-			t.check(not hidden(Play.View("Safe", 14, 1, aspect, ledge), K.X, TOP + K.Y + r * math.cos(math.rad(a)), r * math.sin(math.rad(a))), `{w}x{h}: o guardião não tapa a trilha do cofre a {a} graus`)
+			t.check(not hidden(Play.View("Safe", 14, 1, aspect, ledge), K.X, TOP + K.Y + r * math.cos(math.rad(a)), r * math.sin(math.rad(a))), `{w}x{h}: a esteira não tapa a trilha do cofre a {a} graus`)
 		end
-		-- o placar aparece inteiro, na frente do guardião (nada atravessa ele), e não tapa quem corre nem o jogo. Do outro lado da câmera, é o espelho
+		-- o placar aparece inteiro, na frente do arco (nada atravessa ele), e não tapa quem corre nem o jogo. Do outro lado da câmera, é o espelho
 		for _, kind in Play.Kinds do
 			for _, case in { { 1, 12.5 }, { 1, 16 }, { -1, 14 } } do
 				local look = case[1]
@@ -525,10 +525,13 @@ return function(t)
 					for _, b in { -1, 0, 1 } do
 						local u, v = a * V.Board.W * k / 2, b * V.Board.H * k / 2
 						local x, y, z = spot.X - fz / flat * u - fx / flat * fy / far * v, spot.Y + flat / far * v, spot.Z + fx / flat * u - fz / flat * fy / far * v
+						-- ela vira para quem olha: a ponta de fora chega mais perto da câmera do que a conta de cima diz
+						local px, py = onScreen(view, aspect, x, y, z)
+						t.check(px > 0.012 and px < 0.988 and py > 0.01, string.format("%s: a ponta da placa sai da tela (%.2f, %.2f)", name, px, py))
 						if kind == "Stack" then -- o da PILHA! fica pendurado no guindaste, do lado: mais para fora que a asa de qualquer um
-							t.check(x > reach(y, z) and x > -4 or z > 6.7, string.format("%s: o guardião não atravessa o placar (%.1f, %.1f, %.1f)", name, x, y, z))
+							t.check(x > reach(y, z) and x > -4 or z > 6.7, string.format("%s: a esteira não atravessa o placar (%.1f, %.1f, %.1f)", name, x, y, z))
 						else
-							t.check(x > reach(y, z), string.format("%s: o guardião não atravessa o placar (%.1f, %.1f, %.1f)", name, x, y, z))
+							t.check(x > reach(y, z), string.format("%s: a esteira não atravessa o placar (%.1f, %.1f, %.1f)", name, x, y, z))
 							if look > 0 or view.Yaw == 0 then -- visto do lado de lá, o bico do tucano pode ficar na frente de um canto
 								t.check(not hidden(view, x, y, z, 0.05), string.format("%s: nem fica na frente dele (%.1f, %.1f, %.1f)", name, x, y, z))
 							end
@@ -630,11 +633,11 @@ return function(t)
 			end
 		end
 	end
-	-- o porco-cofre fica na frente da cara do guardião: nada dela passa pela porta (por fora dela, o braço e o focinho podem abraçar o cofre)
+	-- o porco-cofre fica na frente do arco da esteira: nada dela passa pela porta (por fora dela, os corrimãos podem abraçar o cofre)
 	for y = TOP + K.Y - 2.8 * K.Size, TOP + K.Y + 2.8 * K.Size, 0.1 do
 		local wide = math.sqrt(math.max(0, (2.8 * K.Size) ^ 2 - (y - TOP - K.Y) ^ 2))
 		for z = 0, wide, 0.1 do
-			t.check(reach(y, z) <= K.X, string.format("o guardião não atravessa a porta (y %.1f, z %.1f: %.1f)", y, z, reach(y, z)))
+			t.check(reach(y, z) <= K.X, string.format("a esteira não atravessa a porta (y %.1f, z %.1f: %.1f)", y, z, reach(y, z)))
 		end
 	end
 end

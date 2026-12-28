@@ -112,10 +112,13 @@ return function(t)
 				v.set({ Crown = to, CrownUser = 0, CrownFrom = from, CrownHow = "took", CrownAt = v.UTC + 1 })
 				local part = v.find("CoroaAvenida")[1]:GetChildren()[1]
 				local spark = v.find("CrownDust")[1]:GetChildren()[1]
-				local last, peak, rate, step = part.CFrame.Position, 0, 0, 0
+				local last, peak, rate, step, grain = part.CFrame.Position, 0, 0, 0, 0
 				v.run(C.Fly + 0.1, function()
 					local here = part.CFrame.Position
 					step, peak, rate = math.max(step, (here - last).Magnitude), math.max(peak, here.Y), math.max(rate, spark.Rate)
+					if spark.Rate > 0 then
+						grain = spark.Size.Keypoints[2].Value
+					end
 					last = here
 				end)
 				-- o quadro mais rápido do arco, com a folga do giro dela
@@ -124,6 +127,8 @@ return function(t)
 				t.check(peak > math.max(a.Position.Y, b.Position.Y) + 10 and peak < 52, label .. ": passa por cima da praça, sem sair da vista de quem está nela: " .. peak)
 				t.eq(rate, L.Trail.Rate, label .. ": deixa um rastro de brilho")
 				t.eq(spark.Rate, 0, label .. ": e ele acaba quando ela pousa")
+				t.check(math.abs(grain - L.Trail.Size) < 0.001, label .. ": com faíscas grandes, que se veem da praça")
+				t.check(math.abs(spark.Size.Keypoints[2].Value - L.Spark.Size) < 0.001, label .. ": e as de parada voltam ao tamanho delas")
 				if (from + to) % 2 == 1 then
 					local at, scale = pose(v)
 					t.check(close(at.Position, b.Position, L.Bob[1] + 0.05), label .. ": pousou no telhado")
@@ -289,6 +294,17 @@ return function(t)
 	w.run(C.Fly + 0.6)
 	t.check(small() == nil and #w.find("CoroaAvenida") == 1, "vizinho é casa: só a coroa do telhado")
 	clean(w, "a coroinha")
+
+	-- no corpo de blocos antigo a peça da cabeça mede o dobro da largura da cabeça que se vê: a coroinha tem o mesmo tamanho nos dois corpos
+	w = new()
+	local block = w.person("Bloco", 88, 40, 10)
+	block.Head.Size = Vector3.new(2, 1, 1)
+	w.set({ Crown = 3, CrownUser = 88, CrownFrom = 0, CrownAt = w.UTC })
+	w.start()
+	w.run(0.6)
+	local _, worn = pose(w, "CoroaCabeca")
+	near(worn, L.Head.Scale, 0.01, "no corpo de blocos")
+	clean(w, "o corpo de blocos")
 
 	------------------------------------------------ as notas de ouro: a hora começa, a cópia nasce dourada, a hora acaba e tudo volta à cor de sempre
 	w = new()

@@ -53,7 +53,8 @@ local goal: Vector3?, goalSize = nil, 1 -- onde devia estar, e de que tamanho: a
 local yaw, size, since, born, sparkAt = 0, 1, 0, 0, 0
 local flight: Flight? = nil
 local hat: { Rig: any, Head: BasePart, Top: number, User: number }? = nil
-local painted: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any -- as notas douradas, com a cor de sempre
+local painted: { [BasePart]: Color3 } = {} -- as notas douradas, com a cor de sempre (tabela comum: numa fraca o Roblox esquece a peça, e a nota ficaria dourada para sempre)
+local trailing = false -- soltando o rastro do voo
 local started = false
 
 local number, sound = Kit.Number, Kit.Sound
@@ -101,6 +102,11 @@ local function put(at: CFrame, scale: number, squash: number)
 	Workspace:BulkMoveTo(rig.Parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
+-- cada faísca nasce pequena, cresce até `most` e some
+local function grain(most: number): NumberSequence
+	return NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.35, most), NumberSequenceKeypoint.new(1, 0) })
+end
+
 local function build()
 	rig = Kit.Model(BIG)
 	if not rig then
@@ -110,10 +116,9 @@ local function build()
 	cloud.Name, cloud.Transparency = "CrownDust", 1
 	local S = L.Spark
 	local e = Instance.new("ParticleEmitter")
-	e.Texture, e.Rate, e.LightEmission = S.Texture, 0, 1
+	e.Texture, e.Rate, e.LightEmission = S.Texture, 0, 0.4 -- acesa demais, a faísca some no céu claro
 	e.Lifetime, e.Speed = NumberRange.new(S.Life[1], S.Life[2]), NumberRange.new(S.Speed[1], S.Speed[2])
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.35, S.Size), NumberSequenceKeypoint.new(1, 0) })
-	e.Color, e.ZOffset = ColorSequence.new(Color3.new(1, 1, 1), SceneKit.Color(S.Color)), 1
+	e.Size, e.Color, e.ZOffset = grain(S.Size), ColorSequence.new(SceneKit.Color(S.Color), SceneKit.Color(S.Deep)), 1
 	e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Surface
 	e.Parent = cloud
 	dust = e
@@ -124,7 +129,7 @@ local function drop()
 	if dust and dust.Parent then
 		dust.Parent:Destroy()
 	end
-	rig, dust, foot, goal, flight, plot = nil, nil, nil, nil, nil, 0
+	rig, dust, foot, goal, flight, plot, trailing = nil, nil, nil, nil, nil, 0, false
 end
 
 local function land(f: Flight)
@@ -154,7 +159,12 @@ local function step(dt: number)
 		turn = f.Yaw + f.Turn * spun
 		lean = CFrame.fromAxisAngle(f.Lean, math.rad(L.Lean) * math.sin(math.pi * u))
 		if dust then
-			dust.Rate = if u > 0 and u < 1 then (if SceneKit.Low() then L.Trail.Low else L.Trail.Rate) else 0
+			local flying = u > 0 and u < 1
+			dust.Rate = if flying then (if SceneKit.Low() then L.Trail.Low else L.Trail.Rate) else 0
+			if flying ~= trailing then
+				trailing = flying
+				dust.Size = grain(if flying then L.Trail.Size else L.Spark.Size)
+			end
 		end
 		if u >= 1 and not f.Landed then
 			land(f)
@@ -216,7 +226,7 @@ local function moved(first: boolean?)
 	if first or from <= 0 or from == to or not start or SceneKit.Still() then
 		flight, foot, size, yaw, since, born = nil, seat.Position, grow, yawOf(seat), now, now
 		if dust then
-			dust.Rate = 0
+			dust.Rate, dust.Size, trailing = 0, grain(L.Spark.Size), false
 		end
 		return
 	end
@@ -363,7 +373,9 @@ local function wear()
 		if not new then
 			return
 		end
-		local scale = L.Head.Scale * math.clamp(math.max(head.Size.X, head.Size.Z) / L.Head.Base, 0.7, 2)
+		-- no corpo de blocos antigo (R6) a peça é o dobro da cabeça que se vê: vale a altura
+		local broad = if head.Size.X > 1.5 * head.Size.Y then 1.2 * head.Size.Y else math.max(head.Size.X, head.Size.Z)
+		local scale = L.Head.Scale * math.clamp(broad / L.Head.Base, 0.7, 2)
 		MalaModel.Weld(new, head, CFrame.new(0, top - L.Head.Sink * scale, 0) * CFrame.Angles(0, 0, math.rad(L.Head.Tilt)), scale)
 		now = { Rig = new, Head = head, Top = top, User = id }
 		hat = now

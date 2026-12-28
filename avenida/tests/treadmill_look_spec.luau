@@ -36,8 +36,8 @@ return function(t: any)
 			T.eq(table.concat(Look.Models(i, { [new] = 77 }), " "), new .. " Esteira" .. i .. " Esteira")
 			T.eq(Look.Model(i, { [new] = 77 }), new)
 			local id = Config.Models[new]
-			local guard = Config.Models["EsteiraGuarda" .. i]
-			T.eq(Look.Model(i), if guard and guard > 0 then "EsteiraGuarda" .. i elseif id and id > 0 then new else "Esteira" .. i)
+			local theme = Config.Models["EsteiraTema" .. i]
+			T.eq(Look.Model(i), if theme and theme > 0 then "EsteiraTema" .. i elseif id and id > 0 then new else "Esteira" .. i)
 			T.ok(Look.IsNew(new) and not Look.IsNew("Esteira" .. i) and not Look.IsNew("Esteira") and not Look.IsNew(nil), "só a refeita é nova")
 			local bodies = Config.PlotLook.Treadmill
 			T.eq(Look.Bodies("Esteira" .. i, i), bodies.Bodies[i])
@@ -98,71 +98,71 @@ return function(t: any)
 		end
 	end)
 
-	T.test("treadmill look: o nome e as cores são os do modelo que entrou de verdade: com o guardião, os dele; sem ele, os da esteira de antes", function()
+	T.test("treadmill look: o nome e as cores são os do modelo que entrou de verdade: com o tema, os dele; sem ele, os da esteira de antes", function()
 		local Strings = t.require("ReplicatedStorage/Shared/Strings")
 		T.eq(Look.NameKey(7, { EsteiraNova7 = 77 }), "TREAD_OLD_7")
-		T.eq(Look.NameKey(7, { EsteiraGuarda7 = 78, EsteiraNova7 = 77 }), "TREAD_NAME_7")
+		T.eq(Look.NameKey(7, { EsteiraTema7 = 78, EsteiraNova7 = 77 }), "TREAD_NAME_7")
 		for i, row in S do
-			local guard, new, base = "EsteiraGuarda" .. i, "EsteiraNova" .. i, "Esteira" .. i
-			-- o que o guardião precisa, nas quinze: a linha do modelo, o corpo e o jeito de mexer. E os dois nomes, nas duas línguas
-			T.ok(Config.Models[guard] ~= nil and Config.PlotLook.Treadmill.GuardBodies[i] ~= nil and FX.Guard[i] ~= nil, "falta alguma coisa do guardião " .. i)
+			local theme, new, base = "EsteiraTema" .. i, "EsteiraNova" .. i, "Esteira" .. i
+			-- o que o tema precisa, nas quinze: a linha do modelo, o corpo e o jeito de mexer. E os dois nomes, nas duas línguas
+			T.ok(Config.Models[theme] ~= nil and Config.PlotLook.Treadmill.ThemeBodies[i] ~= nil and FX.Theme[i] ~= nil, "falta alguma coisa do tema " .. i)
 			for lang, text in { pt = Strings.pt, en = Strings.en } do
 				local name, old = text["TREAD_NAME_" .. i], text["TREAD_OLD_" .. i]
 				T.ok(name ~= nil and old ~= nil, lang .. ": os dois nomes da " .. i)
-				T.eq(name ~= old, i > 2) -- a velha e a da academia continuam com o nome delas; as outras treze mudam de nome com o guardião
+				T.ok(name ~= old, lang .. ": cada tema tem o nome dele, e não o da esteira de antes: " .. i)
 			end
 			local old = row.Old or row
 			T.ok(#old.Color == 3 and #old.Belt == 3, "as cores de antes da " .. i)
-			-- pelo número do Config.Models: sem número (ou zero), o nome de antes; com número, o do guardião
-			for _, ids in { {}, { [new] = 77 }, { [guard] = 0, [new] = 77 } } do
+			-- pelo número do Config.Models: sem número (ou zero), o nome de antes; com número, o do tema
+			for _, ids in { {}, { [new] = 77 }, { [theme] = 0, [new] = 77 } } do
 				T.eq(Look.NameKey(i, ids), "TREAD_OLD_" .. i)
 				T.eq(Look.Tones(i, ids), old)
 			end
-			local sent = { [guard] = 78, [new] = 77 }
+			local sent = { [theme] = 78, [new] = 77 }
 			T.eq(Look.NameKey(i, sent), "TREAD_NAME_" .. i)
 			T.eq(Look.Tones(i, sent), row)
-			-- pelo modelo que o servidor pôs, que manda mais que o número: o guardião enviado que falhou (ou ainda vem) não dá nome a ninguém
+			-- pelo modelo que o servidor pôs, que manda mais que o número: a do tema enviada que falhou (ou ainda vem) não dá nome a ninguém
 			for _, used in { "", new, base, "Esteira" } do
 				T.eq(Look.NameKey(i, sent, used), "TREAD_OLD_" .. i)
 				T.eq(Look.Tones(i, sent, used), old)
 			end
-			T.eq(Look.NameKey(i, {}, guard), "TREAD_NAME_" .. i)
-			T.eq(Look.Tones(i, {}, guard), row)
+			T.eq(Look.NameKey(i, {}, theme), "TREAD_NAME_" .. i)
+			T.eq(Look.Tones(i, {}, theme), row)
 			-- a da vez não veio de jeito nenhum e a de antes ficou no lugar: o nome é o da que está lá
 			if i > 1 then
-				T.eq(Look.NameKey(i, sent, "EsteiraGuarda" .. i - 1), "TREAD_NAME_" .. i - 1)
+				T.eq(Look.NameKey(i, sent, "EsteiraTema" .. i - 1), "TREAD_NAME_" .. i - 1)
 				T.eq(Look.NameKey(i, sent, "EsteiraNova" .. i - 1), "TREAD_OLD_" .. i - 1)
-				T.eq(Look.Tones(i, sent, "EsteiraGuarda" .. i - 1), S[i - 1])
+				T.eq(Look.Tones(i, sent, "EsteiraTema" .. i - 1), S[i - 1])
 			end
 		end
 	end)
 
-	T.test("treadmill look: a esteira do guardião entra na frente das outras duas, só depois de enviada, e com o corpo e o jeito dela", function()
+	T.test("treadmill look: a esteira do tema entra na frente das outras duas, só depois de enviada, e com o corpo e o jeito dela", function()
 		local look = Config.PlotLook.Treadmill
 		for i in S do
-			local guard, new = "EsteiraGuarda" .. i, "EsteiraNova" .. i
-			T.eq(table.concat(Look.Models(i, { [guard] = 0, [new] = 77 }), " "), new .. " Esteira" .. i .. " Esteira")
-			T.eq(table.concat(Look.Models(i, { [guard] = 78, [new] = 77 }), " "), guard .. " " .. new .. " Esteira" .. i .. " Esteira")
-			T.eq(table.concat(Look.Models(i, { [guard] = 78 }), " "), guard .. " Esteira" .. i .. " Esteira")
-			T.ok(Look.IsGuard(guard) and not Look.IsGuard(new) and not Look.IsGuard("Esteira" .. i) and not Look.IsGuard("EsteiraGuarda") and not Look.IsGuard(nil), "só a do guardião")
-			T.ok(not Look.IsNew(guard), "a do guardião não é a refeita")
-			T.eq(Look.Life(guard, i), FX.Guard[i])
+			local theme, new = "EsteiraTema" .. i, "EsteiraNova" .. i
+			T.eq(table.concat(Look.Models(i, { [theme] = 0, [new] = 77 }), " "), new .. " Esteira" .. i .. " Esteira")
+			T.eq(table.concat(Look.Models(i, { [theme] = 78, [new] = 77 }), " "), theme .. " " .. new .. " Esteira" .. i .. " Esteira")
+			T.eq(table.concat(Look.Models(i, { [theme] = 78 }), " "), theme .. " Esteira" .. i .. " Esteira")
+			T.ok(Look.IsTheme(theme) and not Look.IsTheme(new) and not Look.IsTheme("Esteira" .. i) and not Look.IsTheme("EsteiraTema") and not Look.IsTheme(nil), "só a do tema")
+			T.ok(not Look.IsNew(theme), "a do tema não é a refeita")
+			T.eq(Look.Life(theme, i), FX.Theme[i])
 			T.eq(Look.Life(new, i), FX.New[i])
 			T.eq(Look.Life("Esteira" .. i, i), nil)
 			T.eq(Look.Life(nil, i), nil)
-			T.eq(Look.Bodies(guard, i), look.GuardBodies[i] or look.Bodies[i])
+			T.eq(Look.Bodies(theme, i), look.ThemeBodies[i] or look.Bodies[i])
 			-- quem tem o modelo tem o corpo e o jeito de mexer
-			T.eq(Config.Models[guard] ~= nil, look.GuardBodies[i] ~= nil)
-			T.eq(Config.Models[guard] ~= nil, FX.Guard[i] ~= nil)
-			for _, b in look.GuardBodies[i] or {} do
-				T.ok(b[1] < b[2] and b[2] <= look.Console.X0 and b[3] > 0 and b[4] > 0, "o corpo da guardiã " .. i .. " fica fora da lona")
+			T.eq(Config.Models[theme] ~= nil, look.ThemeBodies[i] ~= nil)
+			T.eq(Config.Models[theme] ~= nil, FX.Theme[i] ~= nil)
+			for _, b in look.ThemeBodies[i] or {} do
+				T.ok(b[1] < b[2] and b[2] <= look.Console.X0 and b[3] > 0 and b[4] > 0, "o corpo da " .. i .. " fica fora da lona")
 			end
 		end
 	end)
 
-	T.test("treadmill look: o guardião mexe parado, e mais com alguém correndo, sempre com calma e sem som", function()
+	T.test("treadmill look: a do tema mexe parada, e mais com alguém correndo, sempre com calma e sem som", function()
 		local seen = {}
-		for n, life in FX.Guard do
+		for n, life in FX.Theme do
 			T.ok(string.match(life.Effect, "^Esteira_%a+$") ~= nil and not seen[life.Effect], "o nome do efeito do dono da " .. n)
 			seen[life.Effect] = true
 			for key in life do
@@ -170,14 +170,16 @@ return function(t: any)
 			end
 			for label, row in life.Movers do
 				local name = n .. " " .. label
-				if row.Blink or row.Pulse then
+				if row.Pulse then
 					T.ok(row.At == nil and row.Axis == nil, name .. " só aparece e some")
 					continue
 				end
 				T.eq(#row.At, 3)
 				T.near(row.Axis[1] ^ 2 + row.Axis[2] ^ 2 + row.Axis[3] ^ 2, 1, 1e-5)
 				T.ok((row.Spin or row.Swing or row.Slide or row.Hop) ~= nil, name .. " não faz nada")
-				T.ok((row.Swing or 0) <= 22 and (row.Slide or 0) <= 0.3 and (row.Rate or 1) <= 2 and row.Snap == nil and row.Flicker == nil, name .. " mexe demais: nada treme nem pisca sem parar")
+				-- o que é roda, e gira em volta do próprio meio, pode ir mais longe, se for bem devagar (o timão)
+				local wheel = (row.Swing or 0) <= 75 and (row.Rate or 1) <= 0.2
+				T.ok(((row.Swing or 0) <= 22 or wheel) and (row.Slide or 0) <= 0.3 and (row.Rate or 1) <= 2 and row.Snap == nil and row.Flicker == nil, name .. " mexe demais: nada treme nem pisca sem parar")
 				local most, turned = { 0, 0 }, { 0, 0 }
 				for k, live in { 0, 1 } do
 					local a0, s0 = Look.Pose(row, 0, live)
@@ -206,7 +208,7 @@ return function(t: any)
 					for step = 0, 200 do
 						local x, y, z, gone = Look.Loose(row, i, step * 0.037)
 						T.ok(gone >= 0 and gone <= 1, "transparência")
-						T.ok(math.abs(x) < 14 and y > 6 and y < 20 and math.abs(z) < 5.5, "peça solta longe do guardião, ou no caminho: " .. n .. " " .. x .. " " .. y .. " " .. z)
+						T.ok(math.abs(x) < 14 and y > 6 and y < 20 and math.abs(z) < 5.5, "peça solta longe da esteira, ou no caminho: " .. n .. " " .. x .. " " .. y .. " " .. z)
 					end
 				end
 			end
@@ -214,41 +216,26 @@ return function(t: any)
 		end
 	end)
 
-	T.test("treadmill look: a pálpebra do guardião fecha por um instante e abre; a ponta acesa respira sem apagar", function()
-		local eyes, tips = 0, 0
-		for n, life in FX.Guard do
-			local lid = life.Movers.Palpebra
-			if lid then
-				eyes += 1
-				T.ok(lid.Blink >= 2.5 and lid.Blink <= 6, "pisca como gente, na " .. n)
-				local shut, times, was = 0, 0, false
-				local steps = 60 * 120
-				for step = 1, steps do
-					local angle, slide, gone = Look.Pose(lid, step / 60, 0)
-					T.ok(angle == 0 and slide == 0 and (gone == 0 or gone == 1), "a pálpebra só aparece e some")
-					local now = gone == 0
-					shut += if now then 1 else 0
-					times += if now and not was then 1 else 0
-					was = now
-				end
-				T.ok(shut / steps > 0.02 and shut / steps < 0.12, "de olho aberto quase o tempo todo: fechado " .. shut / steps)
-				T.ok(times >= 120 / lid.Blink - 1 and times <= 120 / lid.Blink * 1.8, "às vezes duas piscadas seguidas: " .. times)
-			end
-			for label, row in life.Movers do
+	T.test("treadmill look: a luz que respira some um tanto e volta, devagar, sem apagar", function()
+		local rows = { { Pulse = 0.55, Rate = 0.3 } } -- a conta, mesmo que nenhuma a use; e a de cada esteira que usa
+		for _, life in FX.Theme do
+			for _, row in life.Movers do
 				if row.Pulse then
-					tips += 1
-					T.ok(row.Pulse > 0.2 and row.Pulse < 0.8 and row.Rate <= 0.5, "respira devagar e nunca apaga: " .. n .. " " .. label)
-					local lo, hi = 1, 0
-					for step = 0, 600 do
-						local _, _, gone = Look.Pose(row, step / 60, 0)
-						lo, hi = math.min(lo, gone), math.max(hi, gone)
-					end
-					T.near(lo, 0, 0.02)
-					T.near(hi, row.Pulse, 0.02)
+					table.insert(rows, row)
 				end
 			end
 		end
-		T.ok(eyes >= 6 and tips >= 1, "quase todo guardião pisca, e o cervo tem a galhada que respira")
+		for n, row in rows do
+			T.ok(row.Pulse > 0.2 and row.Pulse < 0.8 and row.Rate <= 0.5, "respira devagar e nunca apaga: " .. n)
+			local lo, hi = 1, 0
+			for step = 0, 600 do
+				local angle, slide, gone = Look.Pose(row, step / 60, 0)
+				T.ok(angle == 0 and slide == 0, "só a luz muda")
+				lo, hi = math.min(lo, gone), math.max(hi, gone)
+			end
+			T.near(lo, 0, 0.02)
+			T.near(hi, row.Pulse, 0.02)
+		end
 	end)
 
 	T.test("treadmill look: cada nível muda alguma coisa (a esteira ou mais uma luz)", function()

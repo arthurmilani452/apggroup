@@ -9968,23 +9968,24 @@ Config.PlotLook = {
 			[14] = { { -10.6, -5, 11, 2.9 }, { -8.8, -7, 8.8, 4.6 } }, -- foguete: o casco, e os propulsores do lado
 			[15] = { { -10.4, -5, 6.5, 3.4 }, { -9, -5.6, 11, 1.5 } }, -- dragão: o peito, e o pescoço com a cabeça
 		},
-		-- o das esteiras tradicionais com o guardião em cima do arco (EsteiraGuarda<n>): o corpo sentado atrás do arco, e o arco
-		GuardBodies = {
-			[1] = { { -8.6, -5, 8.2, 2.9 }, { -6.1, -5, 8.2, 4.1 } }, -- velha
-			[2] = { { -7.4, -5, 8.2, 2.9 }, { -6.1, -5, 8.2, 4.1 } }, -- academia
-			[3] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- caramelo
-			[4] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- capivara
-			[5] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- tucano neon
-			[6] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- arara
-			[7] = { { -9.2, -5, 8, 3.2 }, { -6.1, -5, 8.2, 4.1 } }, -- touro bravo
-			[8] = { { -9.8, -5, 8, 5 }, { -6.1, -5, 8.2, 4.1 } }, -- tatu-robô: o casco é largo
-			[9] = { { -9.4, -5, 8, 3.6 }, { -6.1, -5, 8.2, 4.1 } }, -- porco-cofre
-			[10] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- boto
-			[11] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- onça de ouro
-			[12] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- cervo de cristal
-			[13] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- Boitatá
-			[14] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- harpia celestial
-			[15] = { { -9.2, -5, 8, 3 }, { -6.1, -5, 8.2, 4.1 } }, -- dragão da avenida
+		-- o das esteiras tradicionais com tema (EsteiraTema<n>): o arco e o que cada uma tem atrás dele. GlassAlpha = o vidro delas
+		GlassAlpha = 0.4,
+		ThemeBodies = {
+			[1] = { { -7.4, -5, 8.2, 3 } }, -- ferro-velho
+			[2] = { { -7.4, -5, 8.2, 2.9 } }, -- academia
+			[3] = { { -8.6, -5, 8.1, 3.3 }, { -9.5, -5.6, 3.6, 5.1 } }, -- turbo
+			[4] = { { -6.1, -5, 8.2, 4.1 } }, -- fliperama
+			[5] = { { -7.3, -5, 7, 2.9 }, { -6.5, -5, 9.7, 5.4 } }, -- neon DJ
+			[6] = { { -6.1, -5, 8.2, 4.1 } }, -- viatura roubada
+			[7] = { { -9, -5, 9.8, 4.2 }, { -6.1, -5, 10, 4.6 } }, -- pirata
+			[8] = { { -6.1, -5, 8.2, 4.1 } }, -- tóxica
+			[9] = { { -6.1, -5, 8.2, 4.1 } }, -- cofre-forte
+			[10] = { { -6.1, -5, 8.2, 4.1 } }, -- mecha
+			[11] = { { -6.9, -5, 7.5, 3.3 }, { -6.2, -5, 12, 4.2 } }, -- samurai
+			[12] = { { -6.1, -5, 8.2, 4.1 } }, -- gelo eterno
+			[13] = { { -9.8, -5, 9, 4.4 }, { -6.2, -5, 8.5, 4.6 } }, -- lava
+			[14] = { { -6.1, -5, 8.2, 4.1 } }, -- galáxia
+			[15] = { { -7.7, -5, 7.7, 4.9 }, { -7.4, -6.4, 14.6, 3.6 } }, -- trovão supremo
 		},
 		-- a tela do painel (parte D, Task 6): o SurfaceGui TreadmillScreen da Console, na placa ScreenBoard em cima do painel,
 		-- no SignPoint (o lugar que o Esteira do Blender deixou livre), virada para quem corre (+X): W de largura (z), H de
@@ -10923,25 +10924,25 @@ Config.Treadmill = {
 		{ Price = 2500000, Rate = 3 },
 		{ Price = 25000000, Rate = 4 },
 	},
-	-- a cara da esteira muda com o nível (Shared/TreadmillLook): uma das 15 do Blender (EsteiraGuarda1 a EsteiraGuarda15), uma nova a cada 5
+	-- a cara da esteira muda com o nível (Shared/TreadmillLook): uma das 15 do Blender (EsteiraTema1 a EsteiraTema15), uma nova a cada 5
 	-- ou 6 níveis, e uma luz a mais na beirada da lona a cada nível. Color = as luzes e os efeitos, Belt = as setas que rolam na lona. O nome
-	-- é o texto TREAD_NAME_<n>. Old = as cores da esteira de antes: enquanto o guardião não entrou de verdade, valem elas e o TREAD_OLD_<n>
+	-- é o texto TREAD_NAME_<n>. Old = as cores da esteira de antes: enquanto o modelo do tema não entrou de verdade, valem elas e o TREAD_OLD_<n>
 	Stages = {
-		{ Level = 0, Color = { 255, 176, 92 }, Belt = { 214, 168, 120 } }, -- velha
+		{ Level = 0, Color = { 255, 176, 92 }, Belt = { 214, 168, 120 } }, -- ferro-velho
 		{ Level = 6, Color = { 60, 190, 255 }, Belt = { 120, 200, 255 } }, -- academia
-		{ Level = 11, Color = { 255, 170, 60 }, Belt = { 255, 206, 110 }, Old = { Color = { 255, 92, 60 }, Belt = { 255, 214, 50 } } }, -- caramelo
-		{ Level = 17, Color = { 255, 150, 60 }, Belt = { 255, 224, 170 }, Old = { Color = { 60, 232, 220 }, Belt = { 255, 170, 190 } } }, -- capivara
-		{ Level = 23, Color = { 255, 60, 190 }, Belt = { 50, 236, 250 } }, -- tucano neon
-		{ Level = 29, Color = { 255, 66, 60 }, Belt = { 255, 214, 50 }, Old = { Color = { 70, 130, 255 }, Belt = { 255, 200, 61 } } }, -- arara
-		{ Level = 34, Color = { 255, 70, 50 }, Belt = { 255, 190, 60 }, Old = { Color = { 255, 196, 60 }, Belt = { 255, 240, 214 } } }, -- touro bravo
-		{ Level = 40, Color = { 70, 225, 225 }, Belt = { 255, 140, 36 }, Old = { Color = { 40, 236, 206 }, Belt = { 255, 140, 36 } } }, -- tatu-robô
-		{ Level = 46, Color = { 255, 140, 170 }, Belt = { 255, 206, 90 }, Old = { Color = { 90, 236, 120 }, Belt = { 110, 230, 130 } } }, -- porco-cofre
-		{ Level = 51, Color = { 190, 120, 255 }, Belt = { 255, 150, 210 }, Old = { Color = { 140, 255, 90 }, Belt = { 120, 255, 70 } } }, -- boto
-		{ Level = 57, Color = { 255, 214, 80 }, Belt = { 70, 255, 150 }, Old = { Color = { 255, 214, 80 }, Belt = { 255, 214, 80 } } }, -- onça de ouro
-		{ Level = 63, Color = { 120, 235, 255 }, Belt = { 190, 170, 255 }, Old = { Color = { 110, 232, 255 }, Belt = { 200, 150, 255 } } }, -- cervo de cristal
-		{ Level = 69, Color = { 255, 110, 30 }, Belt = { 255, 190, 60 }, Old = { Color = { 255, 110, 30 }, Belt = { 255, 130, 40 } } }, -- Boitatá
-		{ Level = 74, Color = { 255, 225, 120 }, Belt = { 120, 200, 255 }, Old = { Color = { 170, 120, 255 }, Belt = { 80, 210, 255 } } }, -- harpia celestial
-		{ Level = 80, Color = { 190, 90, 255 }, Belt = { 255, 200, 50 }, Old = { Color = { 255, 200, 50 }, Belt = { 110, 255, 150 } } }, -- dragão da avenida
+		{ Level = 11, Color = { 255, 72, 56 }, Belt = { 255, 210, 60 }, Old = { Color = { 255, 92, 60 }, Belt = { 255, 214, 50 } } }, -- turbo
+		{ Level = 17, Color = { 255, 80, 200 }, Belt = { 255, 214, 60 }, Old = { Color = { 60, 232, 220 }, Belt = { 255, 170, 190 } } }, -- fliperama
+		{ Level = 23, Color = { 255, 60, 190 }, Belt = { 50, 236, 250 } }, -- neon DJ
+		{ Level = 29, Color = { 70, 130, 255 }, Belt = { 255, 200, 61 } }, -- viatura roubada
+		{ Level = 34, Color = { 255, 176, 60 }, Belt = { 255, 206, 90 }, Old = { Color = { 255, 196, 60 }, Belt = { 255, 240, 214 } } }, -- pirata
+		{ Level = 40, Color = { 140, 255, 90 }, Belt = { 210, 255, 70 }, Old = { Color = { 40, 236, 206 }, Belt = { 255, 140, 36 } } }, -- tóxica
+		{ Level = 46, Color = { 255, 206, 90 }, Belt = { 110, 230, 130 }, Old = { Color = { 90, 236, 120 }, Belt = { 110, 230, 130 } } }, -- cofre-forte
+		{ Level = 51, Color = { 70, 225, 225 }, Belt = { 255, 140, 36 }, Old = { Color = { 140, 255, 90 }, Belt = { 120, 255, 70 } } }, -- mecha
+		{ Level = 57, Color = { 255, 92, 70 }, Belt = { 255, 196, 96 }, Old = { Color = { 255, 214, 80 }, Belt = { 255, 214, 80 } } }, -- samurai
+		{ Level = 63, Color = { 110, 232, 255 }, Belt = { 200, 240, 255 }, Old = { Color = { 110, 232, 255 }, Belt = { 200, 150, 255 } } }, -- gelo eterno
+		{ Level = 69, Color = { 232, 72, 10 }, Belt = { 244, 150, 30 }, Old = { Color = { 255, 110, 30 }, Belt = { 255, 130, 40 } } }, -- lava
+		{ Level = 74, Color = { 170, 120, 255 }, Belt = { 80, 210, 255 } }, -- galáxia
+		{ Level = 80, Color = { 178, 96, 255 }, Belt = { 255, 204, 60 }, Old = { Color = { 255, 200, 50 }, Belt = { 110, 255, 150 } } }, -- trovão supremo
 	},
 	RunRate = 6, -- avisos "estou correndo" por segundo por jogador (o remoto TreadmillRun)
 	RunFresh = 2.5, -- s: sem aviso novo por este tempo, o servidor entende que ele parou
@@ -11698,9 +11699,8 @@ Config.FX.Treadmill = {
 	-- a lona e as pernas NA TELA: do que passa da corrida sem treino, só a parte Share, até Max studs/s (mais que isso, as setas e os pés viram borrão)
 	Roll = { Share = 0.34, Max = 44 },
 	-- as peças que se mexem: Spin = radianos por segundo, Fast = vezes isso correndo, Axis = em que x gira o enfeite de cada esteira (o
-	-- mesmo spin_axes do models.json), Bob = quanto sobe; Glint = brilhos por segundo a mais em cada esteira, no corpo, até GlintTop studs do chão;
-	-- Lid = quanto dura a piscada do guardião (s)
-	Move = { Spin = 1.1, Fast = 2.6, Bob = 0.45, BobRate = 2.4, Blink = 2, BlinkAlpha = 0.35, Flame = 22, Axis = { [5] = -5.95, [9] = -7.1, [10] = -6.8, [11] = -5.8, [12] = -5.7, [14] = -7.9 }, Glint = 0.45, GlintTop = 13, Lid = 0.16 },
+	-- mesmo spin_axes do models.json), Bob = quanto sobe; Glint = brilhos por segundo a mais em cada esteira, no corpo, até GlintTop studs do chão
+	Move = { Spin = 1.1, Fast = 2.6, Bob = 0.45, BobRate = 2.4, Blink = 2, BlinkAlpha = 0.35, Flame = 22, Axis = { [5] = -5.95, [9] = -7.1, [10] = -6.8, [11] = -5.8, [12] = -5.7, [14] = -7.9 }, Glint = 0.45, GlintTop = 13 },
 	Toward = 0.35, Pull = 2.5, PullMax = 5, Refresh = 1, SparkRate = { 4, 30 },
 	-- subiu, já corre: Rest = até quanto de direcional conta como solto; Feet = a que altura da lona (studs) ainda é "com o pé nela"; Turn = vira
 	-- sozinho para o painel (Rate por segundo, até Dead graus); Hop = pular fora: a velocidade para o lado, por quanto tempo, e o que é "no meio"
@@ -11727,8 +11727,8 @@ Config.FX.Treadmill = {
 Config.FX.Treadmill.Kinds = {
 	Faisca = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.2, 0.45 }, Speed = { 5, 12 }, Spread = 75, Size = { 0.55, 0 }, Alpha = 0, Rise = -24, Glow = 1, Color = { 255, 226, 120 } },
 	Fumaca = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.7, 1.2 }, Speed = { 1.5, 3 }, Spread = 18, Size = { 0.5, 1.7 }, Alpha = 0.5, Rise = 2.4, Glow = 0, Color = { 214, 214, 224 } },
-	-- Bafo = a bufada do touro: sopra para baixo das ventas (a velocidade é negativa) e some antes de chegar na tela; subindo, tapava os olhos
-	Bafo = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.45, 0.75 }, Speed = { -2.6, -1.5 }, Spread = 24, Size = { 0.35, 1.25 }, Alpha = 0.45, Rise = 0.8, Glow = 0, Color = { 226, 226, 234 } },
+	-- Brasa = a fagulha da esteira de lava: sobe devagar e apaga no alto
+	Brasa = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.8, 1.7 }, Speed = { 2.2, 4.6 }, Spread = 26, Size = { 0.26, 0.05 }, Alpha = 0, Rise = 1.4, Glow = 1, Color = { 255, 150, 40 } },
 	Poeira = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.35, 0.7 }, Speed = { 2, 5 }, Spread = 55, Size = { 0.5, 1.5 }, Alpha = 0.55, Rise = 0.6, Glow = 0, Color = { 226, 206, 176 } },
 	Brilho = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.5, 0.9 }, Speed = { 1, 3 }, Spread = 180, Size = { 0.8, 0 }, Alpha = 0, Rise = 1, Glow = 1, Color = { 255, 255, 255 } },
 }
@@ -12004,24 +12004,19 @@ Config.FX.Treadmill.New = {
 		Loose = { { N = 7, Calm = 0, At = { -10.2, 9, 0 }, Mix = { 0.2, 0.2, 0.4 }, Fly = { -4, 0.6, 0 }, Fall = -7, Life = 0.75, Size = 0.75, Color = { 255, 132, 40 }, Alpha = 0.05 } },
 	},
 }
--- As esteiras com o guardião (EsteiraGuarda<n>, art/blender/EsteirasGuarda*.py), no mesmo formato das de cima. Poucas peças, e com calma: a orelha, o
--- rabo, a asa, o que ele leva na cabeça. Dois jeitos só delas, sem At nem Axis: Blink (a pálpebra fecha por um instante, uma vez a cada tantos
--- segundos) e Pulse (a luz que respira: quanto dela some, de 0 a 1). Nenhuma tem som
-Config.FX.Treadmill.Guard = {
-	-- velha: o pombo ronca (sobe e desce devagar), o pompom da touca balança e a engrenagem do motor aberto roda; faísca e fumaça do motor
+-- As esteiras com tema (EsteiraTema<n>, art/blender/EsteirasTema*.py), no mesmo formato das de cima. Poucas peças, e com calma: uma ou duas por esteira,
+-- e nada treme sem parar. Um jeito só delas, sem At nem Axis: Pulse (a luz que respira: quanto dela some, de 0 a 1). Nenhuma tem som
+Config.FX.Treadmill.Theme = {
+	-- ferro-velho: a lâmpada torta balança
 	[1] = {
-		Effect = "Esteira_GuardaVelha",
-		Movers = {
-			Pombo = { At = { -5.3, 8.6, 0 }, Axis = { 0, 1, 0 }, Slide = 0.09, Swing = 2, Rate = 0.28, Calm = 0.85 },
-			Touca = { At = { -4.3, 12.9, 0 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 0.45, Calm = 0.6 },
-			Engrenagem = { At = { -7, 3.4, 0.75 }, Axis = { 1, 0, 0 }, Spin = 1.3 },
-		},
-		Puffs = { { "Faisca", { -7.5, 3.4, -0.4 }, 0.6, 6 }, { "Fumaca", { -7.3, 4.6, 0.6 }, 0.8, 6 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Effect = "Esteira_TemaFerroVelho",
+		Movers = {},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
 	-- academia: o ventilador do motor gira, a barra balança em cima do arco e as luzes do painel piscam
 	[2] = {
-		Effect = "Esteira_GuardaAcademia",
+		Effect = "Esteira_TemaAcademia",
 		Movers = {
 			Helice = { At = { -7.1, 3.35, 0 }, Axis = { 1, 0, 0 }, Spin = 4 },
 			Barra = { At = { -5.35, 9.3, 0 }, Axis = { 1, 0, 0 }, Swing = 1.7, Rate = 0.8, Calm = 0.4 },
@@ -12029,158 +12024,115 @@ Config.FX.Treadmill.Guard = {
 		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 }, { "Brilho", { -4.6, 8.5, 0 }, 0.3, 1.5 } },
 		Loose = {},
 	},
-	-- caramelo: abana o rabo, mexe as orelhas e pisca
+	-- turbo: a turbina gira, as luzes da troca de marcha piscam e, com alguém correndo, sai a chama azul do escapamento (Fogo)
 	[3] = {
-		Effect = "Esteira_GuardaCaramelo",
+		Effect = "Esteira_TemaTurbo",
 		Movers = {
-			OrelhaE = { At = { -5.4, 12.6, 2.3 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 0.5, Calm = 0.5 },
-			OrelhaD = { At = { -5.4, 12.6, -2.3 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 0.5, Phase = 3.14, Calm = 0.5 },
-			Rabo = { At = { -9, 1.7, 0 }, Axis = { 1, 0, 0 }, Swing = 20, Rate = 1.1, Calm = 0.6 },
-			Palpebra = { Blink = 3.4 },
+			Turbina = { At = { -8.55, 3.15, 0 }, Axis = { 1, 0, 0 }, Spin = 4 },
 		},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 12 } },
+		Puffs = { { "Fumaca", { 1.6, 2.2, 4.9 }, 0, 5 }, { "Fumaca", { 1.6, 2.2, -4.9 }, 0, 5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- capivara: a laranja balança na cabeça, a orelha mexe, o patinho boia na tina e o vapor sobe
+	-- fliperama: a mira da máquina mexe
 	[4] = {
-		Effect = "Esteira_GuardaCapivara",
-		Movers = {
-			Laranja = { At = { -5.55, 13, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.4, Calm = 0.6 },
-			Orelha = { At = { -6.4, 11.9, 0 }, Axis = { 0, 0, 1 }, Swing = 9, Rate = 0.6, Calm = 0.4 },
-			Patinho = { At = { -10.1, 3.05, 1.5 }, Axis = { 0, 1, 0 }, Slide = 0.08, Swing = 16, Rate = 0.3, Calm = 0.8 },
-		},
-		Puffs = { { "Fumaca", { -8.9, 3.3, -1.6 }, 1.6, 5 }, { "Fumaca", { -9.3, 3.3, 1 }, 1.6, 5 } },
-		Loose = {},
-	},
-	-- tucano neon: o bico abre e fecha, o rabo mexe e o olho pisca
-	[5] = {
-		Effect = "Esteira_GuardaTucano",
-		Movers = {
-			Bico = { At = { -4.2, 10.27, -0.67 }, Axis = { 0.559193, 0, 0.829038 }, Swing = 3, Rate = 0.6, Calm = 0.4 },
-			Rabo = { At = { -8.2, 2.6, 0 }, Axis = { 0, 0, 1 }, Swing = 5, Rate = 0.45, Calm = 0.6 },
-			Palpebra = { Blink = 3 },
-		},
-		Puffs = { { "Brilho", { -5.4, 13.4, 0 }, 0.6, 4 } },
-		Loose = {},
-	},
-	-- arara: a ponta das asas e a cauda mexem devagar e o olho pisca
-	[6] = {
-		Effect = "Esteira_GuardaArara",
-		Movers = {
-			PontaE = { At = { 3, 2.15, 3.62 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.4, Calm = 0.5 },
-			PontaD = { At = { 3, 2.15, -3.62 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.4, Phase = 3.14159, Calm = 0.5 },
-			Rabo = { At = { -8.3, 3.8, 0 }, Axis = { 0, 1, 0 }, Swing = 5, Rate = 0.35, Calm = 0.6 },
-			Palpebra = { Blink = 3.2 },
-		},
+		Effect = "Esteira_TemaFliperama",
+		Movers = {},
 		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- touro bravo: a argola balança, a orelha e o rabo mexem, o olho pisca e a fumaça sai das ventas
+	-- neon DJ: os dois discos giram e as barras do som sobem e descem
+	[5] = {
+		Effect = "Esteira_TemaNeon",
+		Movers = {
+			DiscoE = { At = { -4.72, 8.86, 1.42 }, Axis = { 0.810679, 0.585491, 0 }, Spin = 2 },
+			DiscoD = { At = { -4.72, 8.86, -1.42 }, Axis = { 0.810679, 0.585491, 0 }, Spin = 2 },
+			EqA = { At = { -5.75, 9, 0 }, Axis = { 0, 1, 0 }, Slide = 0.3, Rate = 0.9, Calm = 0.5 },
+			EqB = { At = { -5.75, 9, 0 }, Axis = { 0, 1, 0 }, Slide = 0.3, Rate = 0.9, Phase = 3.14, Calm = 0.5 },
+		},
+		Puffs = { { "Brilho", { -4.2, 9, 1.4 }, 0.5, 3 }, { "Brilho", { -4.2, 9, -1.4 }, 0.5, 3 } },
+		Loose = {},
+	},
+	-- viatura roubada: a sirene gira
+	[6] = {
+		Effect = "Esteira_TemaViatura",
+		Movers = {},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Loose = {},
+	},
+	-- pirata: o timão vai e volta, como quem segura o rumo, e a bandeira balança no alto do mastro
 	[7] = {
-		Effect = "Esteira_GuardaTouro",
+		Effect = "Esteira_TemaPirata",
 		Movers = {
-			Argola = { At = { 0.35, 9.2, 0 }, Axis = { 0, 0, 1 }, Swing = 9, Rate = 0.55, Calm = 0.5 },
-			Orelha = { At = { -5.4, 12.1, 0 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.5, Calm = 0.5 },
-			Rabo = { At = { -9.2, 1.9, 0 }, Axis = { 0, 1, 0 }, Swing = 10, Rate = 0.4, Calm = 0.6 },
-			Palpebra = { Blink = 3.6 },
+			Timao = { At = { -3.85, 9.72, 0 }, Axis = { 1, 0, 0 }, Swing = 70, Rate = 0.16, Calm = 0.35 },
+			Bandeira = { At = { -5.75, 17.75, 0 }, Axis = { 0, 1, 0 }, Swing = 16, Rate = 0.55, Calm = 0.5 },
 		},
-		Puffs = { { "Bafo", { 0.7, 9.7, 1.25 }, 0.8, 5 }, { "Bafo", { 0.7, 9.7, -1.25 }, 0.8, 5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Puffs = { { "Fumaca", { 4, 1.9, 5 }, 0, 1.2 }, { "Fumaca", { 4, 1.9, -5 }, 0, 1.2 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- tatu-robô: as engrenagens do arco giram uma para cada lado e soltam faísca, a orelha e o rabo mexem e o visor pisca
+	-- tóxica: o líquido sobe e desce
 	[8] = {
-		Effect = "Esteira_GuardaTatu",
-		Movers = {
-			EngrenagemE = { At = { -4.5, 7.72, 2.3 }, Axis = { 1, 0, 0 }, Spin = 1.6 },
-			EngrenagemD = { At = { -4.5, 7.72, -2.3 }, Axis = { 1, 0, 0 }, Spin = -1.6 },
-			Orelha = { At = { -5.7, 12.9, 0 }, Axis = { 0, 0, 1 }, Swing = 5, Rate = 0.6, Calm = 0.5 },
-			Rabo = { At = { -9, 2, 0 }, Axis = { 0, 1, 0 }, Swing = 8, Rate = 0.4, Calm = 0.6 },
-			Palpebra = { Blink = 4.4 },
-		},
-		Puffs = { { "Faisca", { -4.3, 7.72, 2.3 }, 0.4, 5 }, { "Faisca", { -4.3, 7.72, -2.3 }, 0.4, 5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Effect = "Esteira_TemaToxica",
+		Movers = {},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- porco-cofre: o disco do segredo e o volante da porta vão e voltam, como quem procura o segredo; a moeda sobe e desce na fenda, a orelha mexe e o olho pisca
+	-- cofre-forte: o volante da porta gira
 	[9] = {
-		Effect = "Esteira_GuardaPorco",
-		Movers = {
-			Disco = { At = { -0.52, 9.76, 0 }, Axis = { 1, 0, 0 }, Swing = 20, Rate = 0.25, Calm = 0.6 },
-			Moeda = { At = { -5.32, 14.56, 0 }, Axis = { 0, 1, 0 }, Slide = 0.22, Rate = 0.4, Calm = 0.6 },
-			Orelha = { At = { -5.08, 13.06, 0 }, Axis = { 0, 0, 1 }, Swing = 5, Rate = 0.5, Calm = 0.5 },
-			Volante = { At = { -9.45, 4.7, 0 }, Axis = { -1, 0, 0 }, Swing = 20, Rate = 0.2, Calm = 0.6 },
-			Palpebra = { Blink = 3.4 },
-		},
-		Puffs = { { "Brilho", { -5.3, 15.4, 0 }, 0.8, 5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Effect = "Esteira_TemaCofre",
+		Movers = {},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- boto: o chapéu e a lua balançam bem devagar, a cauda abana na água e o olho pisca; brilho em volta da lua e a névoa da água
+	-- mecha: os pistões sobem e descem
 	[10] = {
-		Effect = "Esteira_GuardaBoto",
-		Movers = {
-			Chapeu = { At = { -7.12, 13.06, 0 }, Axis = { 0, 0, 1 }, Swing = 3, Rate = 0.4, Calm = 0.6 },
-			Lua = { At = { -9.9, 12.3, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.2, Calm = 0.8 },
-			Cauda = { At = { -8.9, 1.2, 0 }, Axis = { 0, 1, 0 }, Swing = 9, Rate = 0.4, Calm = 0.6 },
-			Palpebra = { Blink = 3 },
-		},
-		Puffs = { { "Brilho", { -10.3, 15.8, 2.4 }, 0.8, 4 }, { "Brilho", { -10.3, 15.8, -2.4 }, 0.8, 4 }, { "Fumaca", { -9.6, 0.9, 0 }, 0.4, 2 } },
+		Effect = "Esteira_TemaMecha",
+		Movers = {},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- onça de ouro: a orelha, o rabo e o olho que pisca; brilho no ouro
+	-- samurai: as duas lanternas balançam e as pétalas de cerejeira voam em volta
 	[11] = {
-		Effect = "Esteira_GuardaOnca",
+		Effect = "Esteira_TemaSamurai",
 		Movers = {
-			Orelha = { At = { -5.3, 12.6, 0 }, Axis = { 0, 0, 1 }, Swing = 6, Rate = 0.5, Calm = 0.5 },
-			Rabo = { At = { -9, 1, 0 }, Axis = { 0, 1, 0 }, Swing = 12, Rate = 0.35, Calm = 0.7 },
-			Palpebra = { Blink = 4 },
+			LanternaE = { At = { -5.35, 12.15, 6.75 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 0.35, Calm = 0.6 },
+			LanternaD = { At = { -5.35, 12.15, -6.75 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 0.35, Phase = 1.4, Calm = 0.6 },
 		},
-		Puffs = { { "Brilho", { -4.4, 12, 0 }, 1, 5 }, { "Brilho", { 3, 1.6, 3.8 }, 0.5, 3 }, { "Brilho", { 3, 1.6, -3.8 }, 0.5, 3 } },
-		Loose = {},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Loose = { { N = 8, Calm = 4, At = { -3, 13, 0 }, Mix = { 3, 1.4, 2.5 }, Fly = { 0.6, -0.7, 0.4 }, Fall = 0, Life = 5, Size = 0.3, Color = { 255, 170, 200 }, Alpha = 0.05 } },
 	},
-	-- cervo de cristal: as pontas da galhada respiram, a orelha e o rabo mexem; o bafo gelado e o brilho nas pontas
+	-- gelo eterno: o cristal gira devagar
 	[12] = {
-		Effect = "Esteira_GuardaCervo",
-		Movers = {
-			Orelha = { At = { -5.9, 12, 0 }, Axis = { 0, 0, 1 }, Swing = 6, Rate = 0.55, Calm = 0.5 },
-			Rabo = { At = { -8.9, 2.4, 0 }, Axis = { 0, 0, 1 }, Swing = 8, Rate = 0.9, Calm = 0.5 },
-			Ponta = { Pulse = 0.55, Rate = 0.3 },
-			Palpebra = { Blink = 3.8 },
-		},
-		Puffs = { { "Brilho", { -5.6, 15.4, 4.4 }, 1, 5 }, { "Brilho", { -5.6, 15.4, -4.4 }, 1, 5 }, { "Fumaca", { -0.4, 9.5, 0 }, 0.4, 3 } },
+		Effect = "Esteira_TemaGelo",
+		Movers = {},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- Boitatá: a crista de labaredas dança, a língua treme e as fagulhas sobem
+	-- lava: as pedras giram em volta da cratera e a erupção sobe e desce
 	[13] = {
-		Effect = "Esteira_GuardaBoitata",
+		Effect = "Esteira_TemaLava",
 		Movers = {
-			Chama = { At = { -6.6, 10.8, 0 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.9, Calm = 0.55 },
-			Lingua = { At = { -2.4, 8.9, 0 }, Axis = { 0, 0, 1 }, Swing = 7, Rate = 1.6, Calm = 0.5 },
-			Palpebra = { Blink = 4.2 },
+			Pedras = { At = { -6.5, 13.4, 0 }, Axis = { 0, 1, 0 }, Spin = 0.5 },
+			Chama = { At = { -6.5, 15, 0 }, Axis = { 0, 1, 0 }, Slide = 0.3, Rate = 1.1, Calm = 0.4 },
 		},
-		Puffs = { { "Faisca", { -6.8, 12.6, 0 }, 1.5, 12 }, { "Faisca", { 4.6, 0.6, 4 }, 0.6, 6 }, { "Faisca", { 4.6, 0.6, -4 }, 0.6, 6 } },
-		Loose = { { N = 6, Calm = 2, At = { -6.8, 13, 0 }, Mix = { 0.6, 0.4, 2.6 }, Fly = { -0.5, 2.6, 0 }, Fall = 0, Life = 1.3, Size = 0.2, Color = { 255, 176, 60 }, Alpha = 0.05 } },
-	},
-	-- harpia celestial: as asas gigantes batem devagar, a crista levanta e o olho pisca; brilho na auréola
-	[14] = {
-		Effect = "Esteira_GuardaHarpia",
-		Movers = {
-			AsaE = { At = { -7, 7.6, 2.4 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.25, Calm = 0.5 },
-			AsaD = { At = { -7, 7.6, -2.4 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.25, Phase = 3.14159, Calm = 0.5 },
-			Crista = { At = { -6.6, 12.8, 0 }, Axis = { 0, 0, 1 }, Swing = 4, Rate = 0.4, Calm = 0.5 },
-			Palpebra = { Blink = 3.6 },
-		},
-		Puffs = { { "Brilho", { -7.5, 15.6, 0 }, 1.5, 6 }, { "Fumaca", { -8.6, 0.9, 3 }, 0.4, 2 }, { "Fumaca", { -8.6, 0.9, -3 }, 0.4, 2 } },
+		Puffs = { { "Brasa", { -6.5, 15.2, 0 }, 4, 11 }, { "Brasa", { -5.75, 12.3, 4.95 }, 2, 5 }, { "Brasa", { -5.75, 12.3, -4.95 }, 2, 5 } },
 		Loose = {},
 	},
-	-- dragão da avenida: as asas batem, o rabo enrola, o olho pisca, a fumaça sai das ventas e a coroa brilha
+	-- galáxia: o anel do planeta gira
+	[14] = {
+		Effect = "Esteira_TemaGalaxia",
+		Movers = {},
+		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Loose = {},
+	},
+	-- trovão supremo: os dois anéis giram, um para cada lado, a coroa flutua no meio e, com alguém correndo, a faísca salta para o anel (Fogo)
 	[15] = {
-		Effect = "Esteira_GuardaDragao",
+		Effect = "Esteira_TemaTrovao",
 		Movers = {
-			AsaE = { At = { -7, 7.4, 2.3 }, Axis = { 1, 0, 0 }, Swing = 6, Rate = 0.3, Calm = 0.5 },
-			AsaD = { At = { -7, 7.4, -2.3 }, Axis = { 1, 0, 0 }, Swing = 6, Rate = 0.3, Phase = 3.14159, Calm = 0.5 },
-			Rabo = { At = { -9, 1.2, 0 }, Axis = { 0, 1, 0 }, Swing = 7, Rate = 0.35, Calm = 0.6 },
-			Palpebra = { Blink = 4 },
+			AnelFora = { At = { -6.95, 11, 0 }, Axis = { 1, 0, 0 }, Spin = 0.5 },
+			AnelDentro = { At = { -6.95, 11, 0 }, Axis = { -1, 0, 0 }, Spin = 0.7 },
+			Coroa = { At = { -6.95, 10.55, 0 }, Axis = { 0, 1, 0 }, Slide = 0.12, Rate = 0.3, Calm = 0.7 },
 		},
-		Puffs = { { "Fumaca", { -0.1, 10.4, 0.9 }, 0.8, 4 }, { "Fumaca", { -0.1, 10.4, -0.9 }, 0.8, 4 }, { "Brilho", { -5, 13.8, 0 }, 1.5, 6 } },
+		Puffs = { { "Brilho", { -6.95, 14.6, 0 }, 1, 5 }, { "Faisca", { -5.4, 10, 4.1 }, 0, 5 }, { "Faisca", { -5.4, 10, -4.1 }, 0, 5 } },
 		Loose = {},
 	},
 }
@@ -12226,21 +12178,21 @@ Config.FX.TreadmillPlay = {
 	-- a câmera vira macio (Turn s) para um lugar de onde se vê a lona inteira e no fim volta para onde a pessoa estava olhando; mexeu na câmera no
 	-- meio, ela é da pessoa na hora (Let s). Com "menos movimento", nada disso. X e Y (acima da lona) = o centro da tela; graus: Yaw 0 = bem atrás
 	-- dele, Pitch para baixo; a distância é a dela, entre Near e Most (mais longe que Far, ou em primeira pessoa, fica como está), ou a do jogo (Far).
-	-- O PULA! e o LASER! são de lado e do alto (do lado em que a pessoa já está), para o braço do guardião da esteira não tapar o que vem; os outros,
+	-- O PULA! e o LASER! são de lado e do alto (do lado em que a pessoa já está), para o corrimão e o arco da esteira não taparem o que vem; os outros,
 	-- por trás; com o celular em pé (a lente Tall) muda o que está no Up. A esteira não conta com nada em volta dela: se tem muro, casa ou poste no
 	-- caminho, a câmera vai para o outro lado, ou para a Skin studs dele; sobrando menos que Least, ela fica com a pessoa. Gente passando não conta
 	-- (Crowd). No celular deitado a barra e o dinheiro cobrem o quarto de baixo da tela: a lente abre (até Wide) e a câmera desce o que faltar para a
 	-- faixa e os pés (ou o ponto Foot: x, y acima da lona, z) ficarem em cima deles. Z = o centro da tela para o lado; Fixed = sempre do mesmo lado (o
 	-- caminhão da PILHA! fica na esquerda dele). Tall = o alto da cabeça dele. Board = o meio do placar (x, altura, z do lado de lá da câmera) e o
-	-- tamanho: deitado, na beirada do palco, do lado direito da tela; em pé, no alto, na frente da cara do guardião (o corpo dele vai até x 2,6); Post = o pé do poste, quando não é o de todos
+	-- tamanho: deitado, na beirada do palco, do lado direito da tela; em pé, no alto, na frente do que a esteira tem em cima do arco; Post = o pé do poste, quando não é o de todos
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 52.5, Pitch = -52, Fov = 42, Far = 13.6, X = 2.5, Y = 1.8, Z = -0.8, Board = { 3.5, 2.9, -7.55, 0.74 }, Post = { 0.4, -9.15 }, Up = { Yaw = 30, Pitch = -50, Far = 14, X = 0.4, Y = 3, Z = 0, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
-		Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { 0.2, 6.1, -5.6, 0.8 }, Up = { Board = { 3.4, 10, 0, 1 } } },
+		Hop = { Yaw = 52.5, Pitch = -52, Fov = 42, Far = 13.6, X = 2.5, Y = 1.8, Z = -0.8, Board = { 3.7, 2.7, -7.6, 0.7 }, Post = { 0.4, -9.15 }, Up = { Yaw = 30, Pitch = -50, Far = 14, X = 0.4, Y = 3, Z = 0, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
+		Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { 0.2, 6.1, -5.45, 0.76 }, Up = { Board = { 3.4, 10, 0, 1 } } },
 		Laser = { Yaw = 29.5, Pitch = -18, Fov = 47.6, Far = 14.5, X = 2.95, Y = 2.15, Z = -4.2, Foot = { 2.5, 0, 2.2 }, Board = { 1.55, 4.45, -8.45, 0.85 }, Post = { 0.6, -9.1 }, Up = { Yaw = 20, Pitch = -32, Far = 17, X = 0, Y = 3.6, Z = 0, Board = { 5, 9.9, 1.9, 1 }, Post = { 3.2, -8.1 } } },
 		Safe = { Yaw = 24.5, Pitch = -40, Fov = 42.3, Far = 15.2, X = 0.75, Y = 3.05, Z = -2.9, Foot = { 1, 0, 0 }, Board = { -1.3, 4.2, -9.75, 0.81 }, Post = { -4.4, -9.4 }, Up = { Yaw = 0, Pitch = -31, Far = 16.5, X = 0.8, Y = 5.4, Z = 0, Board = { 3.4, 11.1, 0, 1 }, Post = { 3.2, -8.1 } } },
-		Slap = { Yaw = 0, Pitch = -37, Fov = 44.8, Far = 18, X = -1.6, Y = -0.35, Z = -0.6, Foot = { 3, -0.8, 6.2 }, Board = { -4.05, 2.85, -9.9, 0.73 }, Post = { -5, -9.25 }, Up = { Z = 0, Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
+		Slap = { Yaw = 0, Pitch = -37, Fov = 44.8, Far = 18, X = -1.6, Y = -0.35, Z = -0.6, Foot = { 3, -0.8, 6.2 }, Board = { -4.05, 2.85, -9.75, 0.71 }, Post = { -5, -9.25 }, Up = { Z = 0, Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
 		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
@@ -12266,7 +12218,7 @@ Config.FX.TreadmillMenu = {
 	-- mouse, no celular em pé), de Px[1] pixels a Px[2] no toque deitado ou Px[3] no resto; Gap = a folga até os botões da tela
 	Eye = { X = 0.4, Y = 5.3, Far = 12.5, Pitch = 17, Fov = 70 }, Want = { Touch = 0.125, Mouse = 0.1, Tall = 0.065 }, Px = { 45, 64, 112 }, Gap = 2,
 	-- o lugar: na grama, logo depois do palco (o poste a Ring studs do meio dele, que fica em Middle), a mais de Inner da linha de quem corre (os braços do
-	-- guardião da esteira vão até 5,6) e o meio dele a até Side; Deep = de que distância do olho ele é medido entre os botões da tela e o guardião, e nunca
+	-- arco da esteira vão até 5,6) e o meio dele a até Side; Deep = de que distância do olho ele é medido entre os botões da tela e o arco, e nunca
 	-- menor que a escala Least. Ground = o chão; Foot = até onde a placa desce
 	Middle = -2.5, Ring = 10.35, Side = 13.6, Inner = 5.7, Deep = 14, Least = 1.1, Ground = -0.7, Foot = 1.5,
 	-- a placa é deitada para trás Tilt graus, em cima de um poste em pé que passa Back studs atrás do meio dela e desce Pole (o que sobra fica na terra)
@@ -12274,7 +12226,7 @@ Config.FX.TreadmillMenu = {
 	-- onde ele fica para quem passa (e para o dono fora da esteira, com o celular em pé)
 	Stand = { X = 0.5, Y = 4.9, Z = 10.4, K = 1, Yaw = -44 },
 	-- com o celular em pé não cabe nada do lado: enquanto ele corre, o quadro dele fica por cima da cabeça (Head = até onde ela vai), mais perto da câmera
-	-- que o focinho do guardião da esteira, na ponta de um braço de Mast (na escala da placa) que passa por fora de tudo
+	-- que o enfeite do arco da esteira, na ponta de um braço de Mast (na escala da placa) que passa por fora de tudo
 	High = { X = 3.2, Head = 6.6, Mast = 13.2, Wide = 0.92 },
 	-- o botão: afunda Dip em Down s, espera Hold e volta em Back passando um pouquinho; o aro fica aceso Glow s
 	Press = { Dip = 0.3, Down = 0.06, Hold = 0.1, Back = 0.22, Over = 0.18, Glow = 0.32 },
@@ -12303,7 +12255,7 @@ Config.FX.TreadmillSets = {
 		Good = { 104, 236, 128 }, Glow = 0.14, Zap = 0.65,
 		Spill = { Wide = 0.5, Low = 0.1, High = 0.6 }, -- a luz do feixe na lona: a largura e quanto ela é transparente, com o feixe embaixo e em cima
 	},
-	-- COFRE!: X e Y (acima da lona) = o meio da porta, na frente da cara do guardião; Size = o tamanho (os outros números são do desenho, em tamanho 1);
+	-- COFRE!: X e Y (acima da lona) = o meio da porta, na frente do arco da esteira; Size = o tamanho (os outros números são do desenho, em tamanho 1);
 	-- Deep = de quão fundo ele vem; Ring = onde ficam as travas e quanto recolhem; Bolts = o ângulo de cada uma; Lamp = a luz delas (raio, frente,
 	-- tamanho); Track, Wide, Paint = a trilha do verde (raio, largura, frente) e Step = os graus de cada pedaço dele; Hand = a frente do ponteiro. Errou ou acertou,
 	-- ele para (Hold), volta ao alto (Back) e dá um passinho para trás (Wind) antes de sair. No fim: o volante gira (Whirl), a porta incha (Swell) e
@@ -12331,7 +12283,7 @@ Config.FX.TreadmillSets = {
 	-- Sign = o placar pregado no guindaste, na frente dele (deitado, no mastro; com o celular em pé, na lança), contado do meio da carroceria e da ponta dele
 	Stack = {
 		At = { -2.5, 6.6 }, Bed = 1.55, High = 0.95, Thick = 1.7, Wide = 3.2, Rope = 5.4, Clear = 1.5, Fall = 0.26, Deep = 15, From = 0.1, Show = 0.4, Shine = 0.45, Gone = 1,
-		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 9.4, -3.2, 1.05 }, { 0, 1.8, 0.95 } },
+		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 8.4, -3.2, 1.05 }, { 0, 1.8, 0.95 } },
 	},
 	-- o que cada acontecimento faz (os nomes são os do Sets.Cues): Clip = o corpo dele; Sound = o som, o volume e o tom (só quem joga ouve: toque curto e
 	-- baixo, em resposta a ele; nada fica tocando); Rise = quanto o tom sobe a cada acerto seguido; Puff = "Spark" ou "Dust" e quanto dela; Flash = o placar
@@ -13369,22 +13321,22 @@ Config.Models = {
 	EsteiraNova7 = 91565155659364,
 	EsteiraNova8 = 134077354112334,
 	EsteiraNova9 = 80584211192942,
-	-- as tradicionais com o guardião em cima do arco (0: ainda não enviada; fica a EsteiraNova<n>)
-	EsteiraGuarda1 = 0,
-	EsteiraGuarda2 = 0,
-	EsteiraGuarda3 = 0,
-	EsteiraGuarda4 = 0,
-	EsteiraGuarda5 = 0,
-	EsteiraGuarda6 = 0,
-	EsteiraGuarda7 = 0,
-	EsteiraGuarda8 = 0,
-	EsteiraGuarda9 = 0,
-	EsteiraGuarda10 = 0,
-	EsteiraGuarda11 = 0,
-	EsteiraGuarda12 = 0,
-	EsteiraGuarda13 = 0,
-	EsteiraGuarda14 = 0,
-	EsteiraGuarda15 = 0,
+	-- as tradicionais com tema (0: ainda não enviada; fica a EsteiraNova<n>)
+	EsteiraTema1 = 0,
+	EsteiraTema2 = 0,
+	EsteiraTema3 = 0,
+	EsteiraTema4 = 0,
+	EsteiraTema5 = 0,
+	EsteiraTema6 = 0,
+	EsteiraTema7 = 0,
+	EsteiraTema8 = 0,
+	EsteiraTema9 = 0,
+	EsteiraTema10 = 0,
+	EsteiraTema11 = 0,
+	EsteiraTema12 = 0,
+	EsteiraTema13 = 0,
+	EsteiraTema14 = 0,
+	EsteiraTema15 = 0,
 	Estilingue = 107668064787151,
 	EstrelaPancada = 132241778385293,
 	FachadaArcade = 92730288736636,
@@ -17363,7 +17315,8 @@ Config.Crown = {
 --   Spin, Bob       parada no telhado: gira devagar (rad/s) e sobe e desce um pouco { studs, segundos de uma volta }
 --   Crouch, Settle  no voo: antes de pular ela se agacha, e depois de pousar ela assenta (s, dentro do Fly); Squash = quanto achata
 --   Turns, Lean     quantas voltas ela dá no ar, e quanto tomba para a frente (graus)
---   Spark, Trail    o brilho de vez em quando (um a cada Every s) e o rastro do voo; Land = a poeira de ouro do pouso
+--   Spark, Trail    o brilho de vez em quando (um a cada Every s; de Color a Deep) e o rastro do voo (Rate = faíscas por s, Low = nos gráficos leves,
+--                   Size = maiores que as de parada); Land = a poeira de ouro do pouso
 --   Chase           a câmera de quem ganhou, atrás dela: { para trás, para cima } no começo; End = no fim, na frente da casa { para o lado, para
 --                   cima, para a frente }; Look = quanto olha para baixo no fim; Lens = a lente { começo, meio, fim }; Out = a volta para a pessoa (s)
 --   Head            a coroinha: Scale = o tamanho numa cabeça padrão (Base studs); Sink = quanto entra no cabelo; Tilt = tombada de lado (graus);
@@ -17372,8 +17325,8 @@ Config.Crown = {
 Config.CrownLook = {
 	Spin = 0.4, Bob = { 0.35, 4.6 },
 	Crouch = 0.24, Settle = 0.42, Squash = 0.3, Turns = 2, Lean = 16,
-	Spark = { Every = 1.8, Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.6, 1.1 }, Speed = { 1, 3 }, Size = 1.7, Color = { 255, 236, 160 } },
-	Trail = { Rate = 34, Low = 10 },
+	Spark = { Every = 1.8, Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.6, 1.1 }, Speed = { 1, 3 }, Size = 1.7, Color = { 255, 232, 150 }, Deep = { 255, 178, 30 } },
+	Trail = { Rate = 60, Low = 16, Size = 3 },
 	Land = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 30, Life = 0.8, Speed = 20, Spread = 75, Size = { 1.5, 0 }, Alpha = 0, Color = { 255, 214, 96 }, Glow = 0.9, Rise = -14, Drag = 2 },
 	Chase = { 24, 7 }, End = { 7, 1, 40 }, Look = 5, Lens = { 58, 70, 58 }, Out = 0.6,
 	Head = { Scale = 1, Base = 1.2, Sink = 0.14, Tilt = 7, Tall = 1.1, Check = 0.25 },
@@ -17467,7 +17420,7 @@ Config.TapLook = {
 -- velocidade nenhuma: dá pegadas douradas. Os movimentos moram no Shared/ShoeActs, e quem os mostra é o StarterPlayerScripts/ShoeFX
 --   Fly              o voo de uma esteira à outra (s)
 --   Perch            onde ele paira, por modelo de esteira e por número (1 a 15), no frame dela: { x, a altura da sola }. Medido no desenho de cada uma:
---                    logo acima do ponto mais alto, sem encostar em orelha, chifre nem galhada. Plain = na esteira em blocos
+--                    logo acima do ponto mais alto, sem encostar em nada. Plain = na esteira em blocos
 --   Turn             quanto ele vira o lado para a praça (graus); Size = o tamanho, perto do modelo
 --   Bob              parado, sobe e desce um tico { studs, segundos de uma volta }
 --   Wing             as asas: o rótulo e a junta de cada uma no modelo; Fold = quase fechadas, e quanto respiram { graus, mais ou menos, segundos }
@@ -17480,9 +17433,9 @@ Config.TapLook = {
 Config.ShoeLook = {
 	Fly = 2.8,
 	Perch = {
-		EsteiraGuarda = {
-			{ -4.4, 15.1 }, { -5.4, 9.95 }, { -5.4, 15 }, { -5.6, 16.15 }, { -5.7, 15.35 }, { -6.1, 16.35 }, { -5, 14.95 }, { -7.9, 15.35 },
-			{ -5.4, 16.3 }, { -9.9, 17.75 }, { -5.1, 14.5 }, { -4.1, 16.1 }, { -6.6, 18.35 }, { -7.5, 16.95 }, { -4.9, 15.2 },
+		EsteiraTema = {
+			{ -5.4, 12 }, { -5.4, 9.95 }, { -5.6, 14.1 }, { -5.4, 13 }, { -5.4, 16.9 }, { -5.4, 13 }, { -5.75, 18.6 }, { -5.4, 13 },
+			{ -5.4, 13 }, { -5.4, 14 }, { -5.4, 14.9 }, { -5.4, 15 }, { -6.5, 18.3 }, { -5.4, 16 }, { -6.95, 18.3 },
 		},
 		EsteiraNova = {
 			{ -6.7, 11.25 }, { -7.7, 10 }, { -4.7, 10.6 }, { -5.9, 11.3 }, { -7, 13.1 }, { -7.1, 8.8 }, { -7.6, 14.25 }, { -7.6, 12.8 },
@@ -37898,7 +37851,7 @@ return MissionRules
 	  ModelNames.FitScale(maior, alvo)      -> fator para o maior lado do modelo virar o alvo (1 se não der)
 	  ModelNames.FitSizes(config)           -> { [nome do modelo] = maior lado em studs } das peças que cada um troca
 	  ModelNames.ServerOnly(nome)           -> fica só no servidor (ServerStorage > Models3D)? As esteiras (Esteira<n>, EsteiraNova<n> e
-	                                           EsteiraGuarda<n>), as máquinas de dinheiro (Maquina1 a Maquina15) dos níveis: cada tela recebe só as que estão nas bases; o
+	                                           EsteiraTema<n>), as máquinas de dinheiro (Maquina1 a Maquina15) dos níveis: cada tela recebe só as que estão nas bases; o
 	                                           que é de gente (BODIES: PedCorpo e o povo da rua, os ladrões rivais, a polícia, os seguranças, os atendentes): a tela recebe os
 	                                           corpos já montados (PedestrianBodies, GuardBody); e o miolo
 	                                           do Banco Cofrão (o cofre por dentro, a montanha, o relógio, as pilhas, a furadeira e as peças dos
@@ -37941,7 +37894,7 @@ function ModelNames.Parse(name: string): (string?, string?)
 end
 
 function ModelNames.ServerOnly(name: string): boolean
-	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^EsteiraGuarda%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
+	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^EsteiraTema%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
 		or BODIES[string.match(name, "^(%u%l%l)%u") or ""] == true or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
 		or string.match(name, "^Pol2%u") ~= nil -- a tropa nova (Config.TroopLook)
 end
@@ -56905,7 +56858,7 @@ return ShineRules
           <string name="Source"><![CDATA[--[[
 	ShoeActs: os movimentos do TÊNIS DE OURO da esteira (Config.ShoeLook), sem Roblox (o Lune testa). Quem está com ele é o servidor que decide (Game/Crown,
 	com o DisputeRules.Shoe); quem o mostra é o StarterPlayerScripts/ShoeFX. Ângulos em graus; o bico do modelo é -Z.
-	  ShoeActs.Perch(modelo) -> (x, y)         onde a sola dele paira naquela esteira ("EsteiraGuarda3"), no frame dela
+	  ShoeActs.Perch(modelo) -> (x, y)         onde a sola dele paira naquela esteira ("EsteiraTema3"), no frame dela
 	  ShoeActs.Rest(t) -> { Up, Yaw, Wing }    parado: sobe e desce um tico, e de vez em quando bate as asas. Wing = quanto elas abrem
 	  ShoeActs.Fly(t, de, até) -> { X, Y, Z, Yaw, Pitch, Wing, Down, Done }   o voo; de e até = { x, y, z, para onde o bico
 	                                         olha }. Down = já chegou, falta só assentar
@@ -60633,22 +60586,22 @@ return {
 		MINT_NOTE = "Rende o mesmo tanto",
 		MINT_LOCKED = "Esse visual ainda está trancado",
 		MINT_HOME = "Máquina nova na sua casa! Entre para ver.",
-		TREAD_NAME_1 = "ESTEIRA VELHA",
-		TREAD_NAME_2 = "ESTEIRA DA ACADEMIA",
-		TREAD_NAME_3 = "CARAMELO",
-		TREAD_NAME_4 = "CAPIVARA ZEN",
-		TREAD_NAME_5 = "TUCANO NEON",
-		TREAD_NAME_6 = "ARARA",
-		TREAD_NAME_7 = "TOURO BRAVO",
-		TREAD_NAME_8 = "TATU-ROBÔ",
-		TREAD_NAME_9 = "PORCO-COFRE",
-		TREAD_NAME_10 = "BOTO DE CHAPÉU",
-		TREAD_NAME_11 = "ONÇA DE OURO",
-		TREAD_NAME_12 = "CERVO DE CRISTAL",
-		TREAD_NAME_13 = "BOITATÁ",
-		TREAD_NAME_14 = "HARPIA CELESTIAL",
-		TREAD_NAME_15 = "DRAGÃO DA AVENIDA",
-		-- a esteira de antes: vale enquanto o guardião não entrou de verdade (TreadmillLook.NameKey)
+		TREAD_NAME_1 = "FERRO-VELHO",
+		TREAD_NAME_2 = "ACADEMIA",
+		TREAD_NAME_3 = "TURBO",
+		TREAD_NAME_4 = "FLIPERAMA",
+		TREAD_NAME_5 = "NEON DJ",
+		TREAD_NAME_6 = "VIATURA ROUBADA",
+		TREAD_NAME_7 = "PIRATA",
+		TREAD_NAME_8 = "TÓXICA",
+		TREAD_NAME_9 = "COFRE-FORTE",
+		TREAD_NAME_10 = "MECHA",
+		TREAD_NAME_11 = "SAMURAI",
+		TREAD_NAME_12 = "GELO ETERNO",
+		TREAD_NAME_13 = "LAVA",
+		TREAD_NAME_14 = "GALÁXIA",
+		TREAD_NAME_15 = "TROVÃO SUPREMO",
+		-- a esteira de antes: vale enquanto o modelo do tema não entrou de verdade (TreadmillLook.NameKey)
 		TREAD_OLD_1 = "ESTEIRA VELHA",
 		TREAD_OLD_2 = "ESTEIRA DA ACADEMIA",
 		TREAD_OLD_3 = "ESTEIRA TURBO",
@@ -62426,22 +62379,22 @@ return {
 		MINT_NOTE = "Earns the same",
 		MINT_LOCKED = "This look is still locked",
 		MINT_HOME = "New machine in your house! Go in and see it.",
-		TREAD_NAME_1 = "RUSTY TREADMILL",
-		TREAD_NAME_2 = "GYM TREADMILL",
-		TREAD_NAME_3 = "CARAMEL PUP",
-		TREAD_NAME_4 = "ZEN CAPYBARA",
-		TREAD_NAME_5 = "NEON TOUCAN",
-		TREAD_NAME_6 = "MACAW",
-		TREAD_NAME_7 = "RAGING BULL",
-		TREAD_NAME_8 = "ROBO-ARMADILLO",
-		TREAD_NAME_9 = "PIGGY VAULT",
-		TREAD_NAME_10 = "PINK DOLPHIN",
-		TREAD_NAME_11 = "GOLDEN JAGUAR",
-		TREAD_NAME_12 = "CRYSTAL STAG",
-		TREAD_NAME_13 = "FIRE SERPENT",
-		TREAD_NAME_14 = "CELESTIAL HARPY",
-		TREAD_NAME_15 = "AVENUE DRAGON",
-		-- the old treadmill's name, until the guardian really arrives (TreadmillLook.NameKey)
+		TREAD_NAME_1 = "RUST BUCKET",
+		TREAD_NAME_2 = "GYM",
+		TREAD_NAME_3 = "TURBO",
+		TREAD_NAME_4 = "ARCADE",
+		TREAD_NAME_5 = "NEON DJ",
+		TREAD_NAME_6 = "STOLEN COP CAR",
+		TREAD_NAME_7 = "PIRATE",
+		TREAD_NAME_8 = "TOXIC",
+		TREAD_NAME_9 = "VAULT",
+		TREAD_NAME_10 = "MECHA",
+		TREAD_NAME_11 = "SAMURAI",
+		TREAD_NAME_12 = "DEEP FREEZE",
+		TREAD_NAME_13 = "LAVA",
+		TREAD_NAME_14 = "GALAXY",
+		TREAD_NAME_15 = "SUPREME THUNDER",
+		-- the old treadmill's name, until the themed model really arrives (TreadmillLook.NameKey)
 		TREAD_OLD_1 = "RUSTY TREADMILL",
 		TREAD_OLD_2 = "GYM TREADMILL",
 		TREAD_OLD_3 = "TURBO TREADMILL",
@@ -65355,22 +65308,22 @@ return TrainRules
 	TreadmillLook (ModuleScript em ReplicatedStorage > Shared)
 	Regras puras da cara da esteira e da corrida na tela. Sem serviços do Roblox: testadas no Lune (tests/treadmill_look_spec).
 	Config.Treadmill.Stages = as 15 esteiras do visual ({ Level = o nível em que aparece, Color, Belt }), uma nova a cada 5 ou 6 níveis; o modelo
-	da esteira n é o EsteiraGuarda<n> do Blender (a esteira tradicional com o guardião em cima do arco: art/blender/EsteirasGuarda*.py), se ele já
+	da esteira n é o EsteiraTema<n> do Blender (a esteira tradicional com o tema dela: art/blender/EsteirasTema*.py), se ele já
 	foi enviado; senão o EsteiraNova<n> (EsteirasNovas*.py), se esse já foi; e senão o Esteira<n> de sempre (Esteiras.py). O nome e as cores
-	seguem o modelo que entrou de verdade: com o guardião, TREAD_NAME_<n> e Color/Belt; sem ele, TREAD_OLD_<n> e Old (os de antes). Nada aqui
+	seguem o modelo que entrou de verdade: com o tema, TREAD_NAME_<n> e Color/Belt; sem ele, TREAD_OLD_<n> e Old (os de antes). Nada aqui
 	muda a velocidade, a barra ou o preço (isso é do TreadmillRules).
 
 	  TreadmillLook.Stage(level): number          qual das esteiras o nível mostra (1 a #Stages)
-	  TreadmillLook.Models(stage, ids?): { string }  os modelos desta esteira, na ordem em que o servidor tenta: a guardiã e a nova (cada uma só se
+	  TreadmillLook.Models(stage, ids?): { string }  os modelos desta esteira, na ordem em que o servidor tenta: a do tema e a nova (cada uma só se
 	                                              tem número no Config.Models), a de sempre e a esteira antiga
 	  TreadmillLook.Model(stage, ids?): string    o primeiro deles
 	  TreadmillLook.IsNew(name): boolean          é um EsteiraNova<n>?
-	  TreadmillLook.IsGuard(name): boolean        é um EsteiraGuarda<n>?
+	  TreadmillLook.IsTheme(name): boolean        é um EsteiraTema<n>?
 	  TreadmillLook.NameKey(stage, ids?, used?): string  a chave do nome. used = o modelo que entrou (o atributo Skin do Treadmill, que o servidor
 	                                              põe; "" = a base ainda em blocos); sem ele, vale o primeiro de Models
 	  TreadmillLook.Tones(stage, ids?, used?): { Color, Belt }  as cores, pela mesma regra do nome
-	  TreadmillLook.Life(name, stage): any?       o jeito de mexer do modelo que entrou (Config.FX.Treadmill.Guard ou .New); nil no de sempre
-	  TreadmillLook.Bodies(name, stage): { { number } }  o corpo que não deixa passar, do modelo que entrou (a guardiã e a nova têm o delas)
+	  TreadmillLook.Life(name, stage): any?       o jeito de mexer do modelo que entrou (Config.FX.Treadmill.Theme ou .New); nil no de sempre
+	  TreadmillLook.Bodies(name, stage): { { number } }  o corpo que não deixa passar, do modelo que entrou (a do tema e a nova têm o delas)
 	  TreadmillLook.Pose(row, clock, live): (number, number, number)
 	                                              uma peça que mexe (os Movers do jeito): quanto gira (radianos, em volta de Axis no ponto At), quanto
 	                                              anda no Axis (studs) e quanto some (0 aparece, 1 some). clock = o relógio da esteira (corre mais
@@ -65428,7 +65381,7 @@ end
 function TreadmillLook.Models(stage: number, ids: { [string]: any }?): { string }
 	local n = math.clamp(math.floor(stage), 1, #T.Stages)
 	local list = {}
-	for _, kind in { "EsteiraGuarda", "EsteiraNova" } do -- só depois de enviadas ao grupo
+	for _, kind in { "EsteiraTema", "EsteiraNova" } do -- só depois de enviadas ao grupo
 		local id = (ids or Config.Models :: any)[kind .. n]
 		if type(id) == "number" and id > 0 then
 			table.insert(list, kind .. n)
@@ -65447,35 +65400,35 @@ function TreadmillLook.IsNew(name: any): boolean
 	return type(name) == "string" and string.match(name, "^EsteiraNova%d+$") ~= nil
 end
 
-function TreadmillLook.IsGuard(name: any): boolean
-	return type(name) == "string" and string.match(name, "^EsteiraGuarda%d+$") ~= nil
+function TreadmillLook.IsTheme(name: any): boolean
+	return type(name) == "string" and string.match(name, "^EsteiraTema%d+$") ~= nil
 end
 
--- de quem são o nome e as cores: do guardião? e de que número. O número é o do modelo: se o da vez não veio e o de antes ficou, vale o de antes
+-- de quem são o nome e as cores: do tema? e de que número. O número é o do modelo: se o da vez não veio e o de antes ficou, vale o de antes
 local function face(stage: number, ids: { [string]: any }?, used: string?): (boolean, number)
 	local n = math.clamp(math.floor(stage), 1, #T.Stages)
 	local name = used or TreadmillLook.Model(n, ids)
-	return TreadmillLook.IsGuard(name), math.clamp(tonumber(string.match(name, "%d+$")) or n, 1, #T.Stages)
+	return TreadmillLook.IsTheme(name), math.clamp(tonumber(string.match(name, "%d+$")) or n, 1, #T.Stages)
 end
 
 function TreadmillLook.NameKey(stage: number, ids: { [string]: any }?, used: string?): string
-	local guard, n = face(stage, ids, used)
-	return if guard then "TREAD_NAME_" .. n else "TREAD_OLD_" .. n
+	local theme, n = face(stage, ids, used)
+	return if theme then "TREAD_NAME_" .. n else "TREAD_OLD_" .. n
 end
 
 function TreadmillLook.Tones(stage: number, ids: { [string]: any }?, used: string?): { Color: { number }, Belt: { number } }
-	local guard, n = face(stage, ids, used)
+	local theme, n = face(stage, ids, used)
 	local row: any = T.Stages[n]
-	return if guard then row else row.Old or row
+	return if theme then row else row.Old or row
 end
 
 function TreadmillLook.Life(name: any, stage: number): any?
-	return if TreadmillLook.IsGuard(name) then FX.Guard[stage] elseif TreadmillLook.IsNew(name) then FX.New[stage] else nil
+	return if TreadmillLook.IsTheme(name) then FX.Theme[stage] elseif TreadmillLook.IsNew(name) then FX.New[stage] else nil
 end
 
 function TreadmillLook.Bodies(name: any, stage: number): { { number } }
 	local look = Config.PlotLook.Treadmill
-	local own = if TreadmillLook.IsGuard(name) then look.GuardBodies elseif TreadmillLook.IsNew(name) then look.NewBodies else look.Bodies
+	local own = if TreadmillLook.IsTheme(name) then look.ThemeBodies elseif TreadmillLook.IsNew(name) then look.NewBodies else look.Bodies
 	return own[stage] or look.Bodies[stage]
 end
 
@@ -65496,10 +65449,6 @@ function TreadmillLook.Pose(row: any, clock: number, live: number): (number, num
 	local gone = 0
 	if row.Flicker then
 		gone = if luck(math.floor(clock * row.Flicker), 3) > 0.3 then 0 else 1
-	elseif row.Blink then -- a pálpebra: um instante a cada Blink segundos, e às vezes duas piscadas seguidas
-		local lap = math.floor(clock / row.Blink)
-		local t = clock - lap * row.Blink
-		gone = if t < FX.Move.Lid or (luck(lap, 5) > 0.6 and t > 2 * FX.Move.Lid and t < 3 * FX.Move.Lid) then 0 else 1
 	elseif row.Pulse then -- a luz que respira: some até Pulse e volta
 		gone = row.Pulse * (0.5 - 0.5 * wave)
 	end
@@ -65744,7 +65693,7 @@ local function wanted(screen: HudLayout.Screen): number -- os px por stud que o 
 	return math.clamp((if screen.Touch then M.Want.Touch else M.Want.Mouse) * screen.H, M.Px[1], if screen.Touch then M.Px[2] else M.Px[3]) / (2 * M.R)
 end
 
--- um retângulo que sobra na tela, de `edge` até o guardião da esteira e da barra do Roblox até `floor`: os px por stud da maior placa que cabe ali (até o
+-- um retângulo que sobra na tela, de `edge` até o arco da esteira e da barra do Roblox até `floor`: os px por stud da maior placa que cabe ali (até o
 -- que o dedo quer), e a beirada esquerda dela
 local function fit(screen: HudLayout.Screen, edge: number, floor: number): (number, number)
 	local f, want = lens(screen), wanted(screen)
@@ -65757,7 +65706,7 @@ end
 
 function Menu.Beside(screen: HudLayout.Screen): Place
 	local at, f = HudLayout.Of(screen), lens(screen)
-	-- do lado dos dois botões da tela, o MENU e a LOJA, até o dinheiro; se ali o dedo fica apertado entre eles e o guardião, em cima deles, desde a beirada
+	-- do lado dos dois botões da tela, o MENU e a LOJA, até o dinheiro; se ali o dedo fica apertado entre eles e o arco, em cima deles, desde a beirada
 	local floor = at.Stats.Y - M.Gap
 	local s, left = fit(screen, at.Row.X + at.Row.W, floor)
 	if s < wanted(screen) then
@@ -65790,7 +65739,7 @@ function Menu.Above(screen: HudLayout.Screen): Place
 	local head = screen.H / 2 - (dy * COS - dx * SIN) * f / (-dx * COS - dy * SIN) - M.Gap
 	local s = math.clamp(M.Want.Tall * screen.H, M.Px[1], M.Px[3]) / (2 * M.R)
 	s = math.min(s, screen.W * H.Wide / M.W, (head - roof) / M.H)
-	local y = head - M.H / 2 * s -- rente à cabeça: por cima da placa sobra o olho do guardião
+	local y = head - M.H / 2 * s -- rente à cabeça: por cima da placa sobra o enfeite do arco
 	local depth = (EYE.X - H.X) / (COS + (screen.H / 2 - y) / f * SIN)
 	local px, py, pz = through(screen, screen.W / 2, y, depth)
 	return { X = px, Y = py, Z = pz, Yaw = -90, Tilt = M.Tilt, K = s * depth / f, High = true }
@@ -66845,7 +66794,7 @@ return TreadmillRules
 	com a MESMA conta. Puro, sem serviços do Roblox (tests/treadmill_sets_spec). Os números são do Config.FX.TreadmillSets; as peças, do TreadmillToys.
 	Medidas em studs no frame da esteira: o painel fica no -X, o +Z é a esquerda de quem corre e y = 0 é o tampo do palco (a lona está em Belt.Top).
 	  LASER!      dois pilares de museu vêm pela lona com o feixe entre eles; alguns trocam de altura no caminho
-	  COFRE!      o porco-cofre sobe da lona, na frente do guardião da esteira; o ponteiro anda na trilha da porta dele, o verde é onde vale, e no fim a
+	  COFRE!      o porco-cofre sobe da lona, na frente do arco da esteira; o ponteiro anda na trilha da porta dele, o verde é onde vale, e no fim a
 	              porta salta feito rolha, dá a volta por cima e cai na beirada do palco, tonta
 	  CHINELADA!  seis bueiros no palco; a tampa treme, abre, e sai a cabeça; a chinela voa da mão dele até ela
 	  PILHA!      o guindaste balança a sacola em cima do caminhãozinho; o que fica para fora cai rolando
@@ -95945,7 +95894,7 @@ end
 -- Esteira do Blender: o modelo faz o visual e a lona e o painel em blocos ficam colidindo, quase invisíveis.
 -- a esteira do nível (Shared/TreadmillLook) no lugar dos blocos, com o atributo Stage no modelo; sem ela no grupo, a Esteira de sempre
 local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
-	-- a do guardião ou a refeita, se já foram enviadas; senão a de sempre (se a nova ainda está carregando, a base é refeita quando ela chega)
+	-- a do tema ou a refeita, se já foram enviadas; senão a de sempre (se a nova ainda está carregando, a base é refeita quando ela chega)
 	local clone: Instance?, used = nil, ""
 	for _, name in TreadmillLook.Models(stage) do
 		clone, used = swapModel(name, frame, m, false), name
@@ -95957,9 +95906,11 @@ local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
 		clone:SetAttribute("Stage", stage)
 		clone:SetAttribute("Model3D", used) -- a tela mexe cada peça do jeito do modelo que entrou (TreadmillFX)
 		m:SetAttribute("Skin", used) -- e o nome e as cores são os dele (TreadmillLook.NameKey e Tones)
-		for _, d in clone:GetDescendants() do -- o guardião fica de olho aberto: quem fecha a pálpebra, por um instante, é a tela
-			if d:IsA("BasePart") and string.sub(d.Name, 1, 9) == "Palpebra_" then
-				d.Transparency = 1
+		if TreadmillLook.IsTheme(used) then
+			for _, d in clone:GetDescendants() do -- o vidro do Roblox é opaco em 0: sem isto a luz de dentro não aparece
+				if d:IsA("BasePart") and d.Material == Enum.Material.Glass then
+					d.Transparency = Look.Treadmill.GlassAlpha
+				end
 			end
 		end
 		-- o corpo da frente que não deixa atravessar: caixas quase invisíveis, as desta esteira
@@ -124818,7 +124769,8 @@ local goal: Vector3?, goalSize = nil, 1 -- onde devia estar, e de que tamanho: a
 local yaw, size, since, born, sparkAt = 0, 1, 0, 0, 0
 local flight: Flight? = nil
 local hat: { Rig: any, Head: BasePart, Top: number, User: number }? = nil
-local painted: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any -- as notas douradas, com a cor de sempre
+local painted: { [BasePart]: Color3 } = {} -- as notas douradas, com a cor de sempre (tabela comum: numa fraca o Roblox esquece a peça, e a nota ficaria dourada para sempre)
+local trailing = false -- soltando o rastro do voo
 local started = false
 
 local number, sound = Kit.Number, Kit.Sound
@@ -124866,6 +124818,11 @@ local function put(at: CFrame, scale: number, squash: number)
 	Workspace:BulkMoveTo(rig.Parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
+-- cada faísca nasce pequena, cresce até `most` e some
+local function grain(most: number): NumberSequence
+	return NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.35, most), NumberSequenceKeypoint.new(1, 0) })
+end
+
 local function build()
 	rig = Kit.Model(BIG)
 	if not rig then
@@ -124875,10 +124832,9 @@ local function build()
 	cloud.Name, cloud.Transparency = "CrownDust", 1
 	local S = L.Spark
 	local e = Instance.new("ParticleEmitter")
-	e.Texture, e.Rate, e.LightEmission = S.Texture, 0, 1
+	e.Texture, e.Rate, e.LightEmission = S.Texture, 0, 0.4 -- acesa demais, a faísca some no céu claro
 	e.Lifetime, e.Speed = NumberRange.new(S.Life[1], S.Life[2]), NumberRange.new(S.Speed[1], S.Speed[2])
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.35, S.Size), NumberSequenceKeypoint.new(1, 0) })
-	e.Color, e.ZOffset = ColorSequence.new(Color3.new(1, 1, 1), SceneKit.Color(S.Color)), 1
+	e.Size, e.Color, e.ZOffset = grain(S.Size), ColorSequence.new(SceneKit.Color(S.Color), SceneKit.Color(S.Deep)), 1
 	e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Surface
 	e.Parent = cloud
 	dust = e
@@ -124889,7 +124845,7 @@ local function drop()
 	if dust and dust.Parent then
 		dust.Parent:Destroy()
 	end
-	rig, dust, foot, goal, flight, plot = nil, nil, nil, nil, nil, 0
+	rig, dust, foot, goal, flight, plot, trailing = nil, nil, nil, nil, nil, 0, false
 end
 
 local function land(f: Flight)
@@ -124919,7 +124875,12 @@ local function step(dt: number)
 		turn = f.Yaw + f.Turn * spun
 		lean = CFrame.fromAxisAngle(f.Lean, math.rad(L.Lean) * math.sin(math.pi * u))
 		if dust then
-			dust.Rate = if u > 0 and u < 1 then (if SceneKit.Low() then L.Trail.Low else L.Trail.Rate) else 0
+			local flying = u > 0 and u < 1
+			dust.Rate = if flying then (if SceneKit.Low() then L.Trail.Low else L.Trail.Rate) else 0
+			if flying ~= trailing then
+				trailing = flying
+				dust.Size = grain(if flying then L.Trail.Size else L.Spark.Size)
+			end
 		end
 		if u >= 1 and not f.Landed then
 			land(f)
@@ -124981,7 +124942,7 @@ local function moved(first: boolean?)
 	if first or from <= 0 or from == to or not start or SceneKit.Still() then
 		flight, foot, size, yaw, since, born = nil, seat.Position, grow, yawOf(seat), now, now
 		if dust then
-			dust.Rate = 0
+			dust.Rate, dust.Size, trailing = 0, grain(L.Spark.Size), false
 		end
 		return
 	end
@@ -125128,7 +125089,9 @@ local function wear()
 		if not new then
 			return
 		end
-		local scale = L.Head.Scale * math.clamp(math.max(head.Size.X, head.Size.Z) / L.Head.Base, 0.7, 2)
+		-- no corpo de blocos antigo (R6) a peça é o dobro da cabeça que se vê: vale a altura
+		local broad = if head.Size.X > 1.5 * head.Size.Y then 1.2 * head.Size.Y else math.max(head.Size.X, head.Size.Z)
+		local scale = L.Head.Scale * math.clamp(broad / L.Head.Base, 0.7, 2)
 		MalaModel.Weld(new, head, CFrame.new(0, top - L.Head.Sink * scale, 0) * CFrame.Angles(0, 0, math.rad(L.Head.Tilt)), scale)
 		now = { Rig = new, Head = head, Top = top, User = id }
 		hat = now
@@ -183237,8 +183200,8 @@ return TreadmillCamera
 	  • as setas da lona: rolam para trás na velocidade do dono enquanto ele corre (atributo Running); paradas quando não;
 	  • as peças do modelo que se mexem, pelo começo do nome: Gira (o enfeite do alto), Sobe (sobe e desce), PiscaA e PiscaB (alternam)
 	    e Fogo (só aparece correndo); correndo, tudo mais rápido;
-	  • as esteiras refeitas (EsteiraNova<n>) e as do guardião (EsteiraGuarda<n>) têm o jeito delas no Config.FX.Treadmill.New e .Guard: cada peça
-	    gira, balança, pula, pisca o olho ou pulsa por conta própria, e em volta voam as partículas e as peças soltas (gota, bolha, nota, porca).
+	  • as esteiras refeitas (EsteiraNova<n>) e as que têm tema (EsteiraTema<n>) têm o jeito delas no Config.FX.Treadmill.New e .Theme: cada peça
+	    gira, balança, pula ou pulsa por conta própria, e em volta voam as partículas e as peças soltas (gota, bolha, nota, porca).
 	    O efeito do dono em ReplicatedStorage/VFX, se existir, entra no lugar destes e fica ligado enquanto alguém corre;
 	  • faíscas saindo da ponta da lona, mais nas esteiras mais altas;
 	  • em cima de cada uma, o nome e quanto ela treina por passo (Tag); brilhos no corpo, mais nas mais altas;
@@ -183523,14 +183486,14 @@ local function moveParts(view: View, now: number, still: boolean)
 			local on = still or (math.floor(now * S.Move.Blink * pace) % 2 == 0) == (kind == "PiscaA")
 			mover.part.Transparency = if on then mover.alpha else S.Move.BlinkAlpha
 			mover.part.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		elseif mover.row then -- a esteira refeita e a do guardião: o jeito de cada peça (Config.FX.Treadmill.New e .Guard)
+		elseif mover.row then -- a esteira refeita e a do tema: o jeito de cada peça (Config.FX.Treadmill.New e .Theme)
 			local row, at, axis = mover.row, mover.at, mover.axis
-			local angle, slide, gone = 0, 0, if row.Blink then 1 else 0 -- parada, o olho fica aberto
+			local angle, slide, gone = 0, 0, 0
 			if not still then
 				angle, slide, gone = TreadmillLook.Pose(row, view.beat, view.live)
 			end
-			if row.Flicker or row.Blink or row.Pulse then
-				mover.part.Transparency = if row.Blink then gone else mover.alpha + (1 - mover.alpha) * gone -- a pálpebra vem escondida do servidor
+			if row.Flicker or row.Pulse then
+				mover.part.Transparency = mover.alpha + (1 - mover.alpha) * gone
 			end
 			if at and axis then
 				table.insert(parts, mover.part)

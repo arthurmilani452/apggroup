@@ -4,6 +4,9 @@ A tela de quem a polícia persegue (ChaseScreen e PoliceFX), no Roblox de verdad
 O cliente falso é o do screens_check (o jogador, o RenderStepped tocado na mão, o kit vestido com o Skin.Enable). A câmera é uma mesa: diz se o
 policial está na tela pelo ângulo, e guarda o FieldOfView. Não exercitado: o som, o balão em cima da cabeça e o desenho 3D.
 """
+import os
+import re
+
 import game_check
 import museum_check
 import screens_check
@@ -27,12 +30,23 @@ def source(name):
     return text
 
 
+def sources():
+    """Os módulos que a cena abre e os que eles pedem: um que faltasse deixaria a corrida esperando por ele para sempre, até estourar o tempo do Roblox."""
+    out, pending = {}, re.findall(r"require\(Client\.(\w+)\)", screens_check.PRELUDE + BODY)
+    while pending:
+        name = pending.pop(0)
+        if name not in out and os.path.exists(os.path.join(screens_check.CLIENT, name + ".luau")):
+            out[name] = source(name)
+            pending += re.findall(r'require\(script\.Parent:WaitForChild\("(\w+)"\)\)', out[name])
+    return list(out.items())
+
+
 def build_script():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry")]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, source(n)) for n in dict.fromkeys(("PanelBits", *screens_check.MODULES, *MINE))]),
+        "local CLIENT_SOURCES = " + game_check.lua_list(sources()),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in screens_check.icons_without_id()) + " }",
         "local WEAPONS = {" + ", ".join(f'"{w}"' for w in screens_check.WEAPONS) + "}",
         museum_check.HEAD, screens_check.PRELUDE, BODY,

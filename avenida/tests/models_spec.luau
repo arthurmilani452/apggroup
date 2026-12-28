@@ -65,12 +65,12 @@ return function(t)
 	for i in t.require("ReplicatedStorage/Shared/Config").Treadmill.Stages do
 		t.eq(MN.ServerOnly("Esteira" .. i), true, "Esteira" .. i)
 		t.eq(MN.ServerOnly("EsteiraNova" .. i), true, "EsteiraNova" .. i)
-		t.eq(MN.ServerOnly("EsteiraGuarda" .. i), true, "EsteiraGuarda" .. i)
+		t.eq(MN.ServerOnly("EsteiraTema" .. i), true, "EsteiraTema" .. i)
 	end
 	for i in t.require("ReplicatedStorage/Shared/Config").PlotLook.Mint.Stages do
 		t.eq(MN.ServerOnly("Maquina" .. i), true, "Maquina" .. i)
 	end
-	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x", "EsteiraNova", "EsteiraNova1x", "EsteiraGuarda", "EsteiraGuarda1x", "Maquina", "MaquinaGarra", "Farm" } do
+	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x", "EsteiraNova", "EsteiraNova1x", "EsteiraTema", "EsteiraTema1x", "Maquina", "MaquinaGarra", "Farm" } do
 		t.eq(MN.ServerOnly(name), false, name)
 	end
 	-- o Banco Cofrão: o miolo não pesa no celular de quem está longe; o que se vê da rua (o saguão, a parede, a porta e o tubo) vai para todos

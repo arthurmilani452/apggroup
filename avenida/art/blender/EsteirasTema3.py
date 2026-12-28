@@ -36,6 +36,21 @@ def shape_loft(bm, rings, caps=(True, True), faces=None):
             bm.faces.new(rows[-1])
 
 
+def raw(m, label, color, builder, matrix=None, material="", **kw):
+    """Uma folha aberta com a frente do lado em que foi desenhada (o fundo do cone, a boca do bocal): o `add` viraria a frente para fora."""
+    at, name = lp.Matrix.Identity(4) if matrix is None else matrix, label
+    while isinstance(m, Sub):
+        at, name, m = m.at @ at, m.label or name, m.m
+    tmp = lp.bmesh.new()
+    builder(tmp, **kw)
+    lp.bmesh.ops.transform(tmp, matrix=at, verts=tmp.verts)
+    mesh = lp.bpy.data.meshes.new("tmp")
+    tmp.to_mesh(mesh)
+    size = max(max(v.co[k] for v in tmp.verts) - min(v.co[k] for v in tmp.verts) for k in range(3))
+    m.loose.append((size, sum(len(f.verts) - 2 for f in tmp.faces), name, color, material, mesh))
+    tmp.free()
+
+
 def loft(m, label, color, rings, caps=(True, True), faces=None, **mat):
     m.add(label, color, shape_loft, None, mat.get("material", ""), rings=rings, caps=caps, faces=faces)
 
@@ -70,12 +85,157 @@ def hoop(m, label, color, p, r, w, thick=0.12, segments=12, **mat):
     m.add(label, color, shape_band, lp.place(p), mat.get("material", ""), profile=[(r - 0.05, -k), (r + thick, -k * 0.7), (r + thick, k * 0.7), (r - 0.05, k)], segments=segments)
 
 
+def shape_hoop_(bm, profile, segments):
+    """O anel inteiro: o perfil fechado [(raio, y), ...] girado no eixo Y."""
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * k / segments), y, -r * math.sin(2 * math.pi * k / segments))) for k in range(segments)] for r, y in profile]
+    for a, b in zip(rings, rings[1:] + rings[:1]):
+        for k in range(segments):
+            bm.faces.new((a[k], a[(k + 1) % segments], b[(k + 1) % segments], b[k]))
+
+
 def shape_strip(bm, points, r, sides=3):
     """A meia-cana deitada: metade de um tubo ao longo de `points` (x, y), virada para cima."""
     rows = [[bm.verts.new((x, y + r * math.sin(math.pi * k / sides), -r * math.cos(math.pi * k / sides))) for k in range(sides + 1)] for x, y in points]
     for a, b in zip(rows, rows[1:]):
         for k in range(sides):
             bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------- 5
+
+
+def woofer(m, p, way, r, ring, rubber, cone, cap, segments=13, label="Falante", ring_mat=None, **mat):
+    """O alto-falante: o aro, a borracha gorda, o cone fundo e a calota no meio."""
+    q = seated(m, p, way)
+    face = lp.place(rot=(0, 0, -90))
+    q.add(label, ring, shape_band, face, (ring_mat or {}).get("material", ""), profile=[(r * 1.17, -0.02), (r * 1.0, 0.17)], segments=segments)
+    q.add(label, rubber, shape_band, face, profile=[(r * 1.01, 0.12), (r * 0.9, 0.24), (r * 0.78, 0.1)], segments=segments)
+    raw(q, label, cone, shape_band, face, profile=[(r * 0.79, 0.12), (r * 0.28, -0.12 * r - 0.06)], segments=segments)
+    q.lathe(label, cap, [(r * 0.33, -0.12 * r - 0.02), (r * 0.24, 0.1 * r), (0.0, 0.17 * r)], rot=(0, 0, -90), segments=8, **mat)
+
+
+def shape_seam(bm, r, w, turn=0.0, reach=88, steps=8):
+    """Um fio pintado numa bola, passando pelo polo do +X: a faixa vai de um lado ao outro, `turn` graus em volta do eixo."""
+    a = math.radians(turn)
+    rows = []
+    for k in range(steps + 1):
+        t = math.radians(-reach + 2 * reach * k / steps)
+        y, z = r * math.sin(t) * math.cos(a), r * math.sin(t) * math.sin(a)
+        rows.append([bm.verts.new((r * math.cos(t), y - q * math.sin(a), z + q * math.cos(a))) for q in (-w, w)])
+    for p, q in zip(rows, rows[1:]):
+        bm.faces.new((p[1], p[0], q[0], q[1]))
+
+
+def neon():
+    """O DJ: as duas torres de caixa de som fazem o arco; em cima, o fone gigante com o equalizador dentro e a mesa com os dois toca-discos. Os
+    corrimãos são o cabo dos dois microfones de pedestal. Atrás, a caixa de som gigante. O brilho é pouco: só os topos das barras e os fios de neon."""
+    navy, violet, lilac, black = c(34, 28, 66), c(98, 62, 206), c(152, 112, 246), c(24, 22, 36)
+    pink, cyan, yellow, chrome = c(255, 62, 158), c(40, 196, 220), c(255, 208, 60), c(222, 228, 240)
+    glow_c, glow_p = c(20, 150, 176), c(168, 22, 112)
+    tilt = math.degrees(math.atan2(1.8, 1.3))  # a mesa do DJ, virada para quem corre
+    n = (math.sin(math.radians(tilt)), math.cos(math.radians(tilt)), 0)
+    decks = {"DiscoE": (-4.72, 8.86, 1.42), "DiscoD": (-4.72, 8.86, -1.42)}
+    e = Tema(5, movers={**{k: (p, n) for k, p in decks.items()}, "EqA": ((-5.75, 9.0, 0), (0, 1, 0)), "EqB": ((-5.75, 9.0, 0), (0, 1, 0))}, keep=("Fone", "Caixa"))
+    m = e.m
+    e.deck(navy, black, violet, chrome)
+    e.hollow(black)
+    e.screen(black, pink)
+    e.motor(violet, black)
+    e.skirt(navy, glow_p, NEON)
+
+    # as torres: três caixas de som empilhadas de cada lado
+    for s in SIDES:
+        for y0, y1, z0, z1, turn, color in ((0.1, 4.7, 2.66, 5.4, 0, navy), (4.62, 9.66, 2.6, 5.3, 0, violet)):
+            soft(m, "Caixa", color, (2.2, y1 - y0, z1 - z0), (MID, (y0 + y1) / 2, s * (z0 + z1) / 2), 0.42, rot=(turn * s, 0, 0), plane="ZY", bevel=0.2, steps=3, segments=2)
+        z = s * 3.95
+        for x, way in ((MID + 1.1, 1), (MID - 1.1, -1)):
+            soft(m, "Tela", black, (0.12, 4.5, 2.2), (x, 7.14, z), 0.34, plane="ZY", bevel=0.05, steps=2, segments=1)
+            for y, r, cap in ((8.36, 0.72, cyan), (6.36, 0.88, pink)):
+                woofer(m, (x + 0.05 * way, y, z), (way, 0, 0), r, chrome, navy, lilac, cap, ring_mat=METAL)
+        woofer(m, (MID + 1.1, 2.6, s * 4.2), (1, 0, 0), 0.98, violet, black, lilac, pink, segments=12)
+        woofer(m, (MID - 1.1, 2.6, s * 4.2), (-1, 0, 0), 0.9, violet, black, lilac, pink, segments=12)
+        # o fio de neon da quina de fora
+        for x in (MID + 1.06, MID - 1.06):
+            m.sweep("Neon", glow_c, [(x, 5.3, s * 5.32), (x, 9.0, s * 5.32)], 0.07, segments=5, **NEON)
+        # as alças de carregar e os pés
+        rbox(m, "Alca", black, (0.9, 0.5, 0.12), (MID, 3.6, s * 5.4), bevel=0.05)
+
+    # a verga e a mesa do DJ, com os dois toca-discos e o misturador no meio
+    soft(m, "Caixa", violet, (1.7, 1.0, 5.6), (MID, 7.72, 0), 0.2, plane="XY", bevel=0.12, steps=1, segments=1)
+    q = Sub(m, (-4.85, 8.65, 0), (0, 0, tilt - 90))  # o X sobe pela mesa... o Y olha para quem corre
+    q.at = lp.place((-4.86, 8.7, 0)) @ aim((0, 0, 0), n)
+    soft(q, "Vulto", navy, (0.5, 2.5, 5.3), (-0.3, 0, 0), 0.3, plane="ZY", bevel=0.12, steps=2, segments=1)
+    for z in (-0.18, 0.18):
+        rbox(q, "Mesa", chrome, (0.06, 1.0, 0.07), (-0.02, 0.35, z), **METAL)
+    for z, y in ((-0.18, 0.55), (0.18, 0.2)):
+        rbox(q, "Mesa", yellow, (0.2, 0.2, 0.26), (0.05, y, z), bevel=0.04)
+    for z, y, color in ((-0.18, -0.5, cyan), (0.18, -0.5, pink), (-0.18, -0.86, pink), (0.18, -0.86, cyan)):
+        q.lathe("Mesa", color, [(0.13, -0.06), (0.13, 0.12), (0.0, 0.14)], pos=(0, y, z), rot=(0, 0, -90), segments=7)
+    for label, p in decks.items():
+        s = 1 if p[2] > 0 else -1
+        d = seated(m, p, n)
+        d.lathe("Mesa", chrome, [(1.08, -0.3), (1.12, -0.12), (1.0, -0.06)], rot=(0, 0, -90), segments=18, **METAL)
+        d = seated(m, p, n, label)
+        d.lathe("D", black, [(0.98, -0.1), (0.98, 0.06), (0.92, 0.1)], rot=(0, 0, -90), segments=18)
+        d.lathe("D", pink if s > 0 else cyan, [(0.4, 0.09), (0.36, 0.14)], rot=(0, 0, -90), segments=12)
+        for turn in (0, 180):  # as duas marcas do vinil: são elas que mostram o disco girando
+            d.add("D", pink if s > 0 else cyan, shape_kite, lp.place(rot=(turn, 0, 0)) @ lp.place((0.108, 0.66, 0), (0, 0, -90)), a=0.24, b=0.09)
+        d.lathe("D", black, [(0.09, 0.1), (0.09, 0.22)], rot=(0, 0, -90), segments=6)
+        arm = seated(m, p, n)
+        arm.sweep("Mesa", chrome, [(0.24, 0.95, s * -1.02 * -1), (0.26, 0.2, s * 0.98), (0.2, -0.28, s * 0.62)], 0.06, segments=4, **METAL)
+        arm.cylinder("Mesa", chrome, 0.4, 0.15, pos=(0.1, 0.95, s * 1.02), axis="X", segments=8, **METAL)
+
+    # o equalizador: sete barras de gomos, umas sobem quando as outras descem
+    for k, high in enumerate((4, 7, 5, 9, 6, 8, 4)):
+        z = (k - 3) * 0.98
+        label = "EqA" if k % 2 else "EqB"
+        rbox(m, "Vulto", navy, (0.2, high * 0.56 - 0.2, 0.42), (-5.75, 8.7 + high * 0.28 - 0.1, z))
+        for i in range(high):
+            last = i == high - 1
+            rbox(m, label, (glow_p if last else cyan if k % 2 else violet), (0.56, 0.42, 0.78), (-5.75, 9.0 + 0.56 * i + (0.0 if k % 2 else 0.2), z), **(NEON if last else {}))
+
+    # o fone gigante, sentado nas torres
+    cy, R = 11.3, 4.78
+    arc = [math.radians(a) for a in (6, 24, 42, 58, 74, 90, 106, 122, 138, 156, 174)]
+
+    def bow(r0, r1, half, soft_=0.16):
+        ring = [(r0, half - soft_), (r0 + soft_, half), (r1 - soft_, half), (r1, half - soft_), (r1, -half + soft_), (r1 - soft_, -half), (r0 + soft_, -half), (r0, -half + soft_)]
+        return [[(MID + x, cy + r * math.sin(a), r * math.cos(a)) for r, x in ring] for a in arc]
+    loft(m, "Fone", pink, bow(R, R + 0.62, 0.82))
+    loft(m, "Forro", navy, [r for r, a in zip(bow(R - 0.42, R + 0.1, 0.62, 0.12), arc) if 0.4 < a < 2.75])
+    for s in SIDES:
+        q = Sub(m, (MID, 11.25, s * 4.2), (90 * s, 0, 0))  # o Y desta peça aponta para fora
+        q.lathe("Fone", navy, [(1.05, -0.62), (1.62, -0.6), (1.86, -0.3), (1.86, 0.02), (1.6, 0.24)], segments=16)
+        q.lathe("Fone", pink, [(1.5, 0.12), (1.72, 0.3), (1.72, 0.72), (1.42, 1.12), (0.9, 1.24)], segments=16)
+        q.lathe("Anel", chrome, [(0.92, 1.2), (0.86, 1.34), (0.0, 1.34)], segments=12, **METAL)
+        soft(m, "Anel", chrome, (0.7, 1.7, 0.4), (MID, 12.55, s * 4.98), 0.2, rot=(s * -2, 0, 0), plane="XY", bevel=0.1, steps=2, segments=1, **METAL)
+
+    # os corrimãos: o cabo do microfone, com o pedestal na ponta
+    path = [(4.3, 2.5), (3.3, 2.72), (1.6, 3.25), (-0.6, 3.95), (-2.8, 4.7), (-5.0, 5.55)]
+    high, way = e.rails(violet, line=path, r=0.42, segments=10)
+    for s in SIDES:
+        z = s * RAIL
+        m.sweep("Neon", glow_c, [(x, high(x) + 0.41, z) for x in (2.4, 1.0, -0.6, -2.8)], 0.065, segments=4, **NEON)
+        for x in (2.9, -3.2):
+            band(m, "Argola", chrome, (x, high(x), z), way(x), 0.42, 0.4, thick=0.14, segments=10, kind="step", **METAL)
+        m.lathe("Pedestal", black, [(0.86, 0.0), (0.86, 0.2), (0.5, 0.42), (0.2, 0.52), (0.2, 2.3)], pos=(4.0, 0, z), segments=14)
+        d = (1, 0.42, 0)
+        tip = (4.1, 2.5, z)
+        q = seated(m, tip, d)
+        q.lathe("Microfone", black, [(0.42, -0.6), (0.44, 0.0), (0.6, 0.35), (0.62, 0.5)], rot=(0, 0, -90), segments=12)
+        q.lathe("Microfone", pink, [(0.7, 0.46), (0.74, 0.6), (0.7, 0.74)], rot=(0, 0, -90), segments=12)
+        q.sphere("Microfone", chrome, 0.68, pos=(0.98, 0, 0), rot=(0, 0, 90), segments=10, rings=6, **METAL)
+        for turn in (0, 60, 120):  # a grade do microfone
+            raw(q, "Microfone", navy, shape_seam, lp.place((0.98, 0, 0)), r=0.695, w=0.035, turn=turn)
+        raw(q, "Microfone", navy, shape_band, lp.place((0.98, 0, 0), (0, 0, -90)), profile=[(0.585, 0.375), (0.545, 0.435)], segments=12)
+
+    # as costas, para a praça: a caixa de som gigante
+    out = e.back(navy, violet, high=6.7, wide=5.6)
+    woofer(m, (out - 0.05, 3.2, 0), (-1, 0, 0), 1.74, chrome, black, lilac, pink, segments=20, ring_mat=METAL)
+    for s in SIDES:
+        woofer(m, (out - 0.05, 5.9, s * 1.42), (-1, 0, 0), 0.5, chrome, black, lilac, cyan, segments=10, ring_mat=METAL)
+    rbox(m, "Mesa", yellow, (0.12, 0.34, 0.9), (out - 0.04, 5.9, 0), bevel=0.05)
+    return e.done()
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ 11
@@ -270,7 +430,167 @@ def samurai():
     return e.done()
 
 
-ALL = {11: samurai}
+# ------------------------------------------------------------------------------------------------------------------------------------------ 14
+
+
+def frame(p, lean, roll):
+    """O quadro de um anel de planeta em `p`: o Y dele é o eixo, inclinado `lean` graus para quem corre e `roll` graus para o lado."""
+    return lp.place(p) @ lp.place(rot=(roll, 0, 0)) @ lp.place(rot=(0, 0, -lean))
+
+
+def axis_of(lean, roll):
+    v = frame((0, 0, 0), lean, roll) @ lp.Vector((0, 1, 0))
+    return (v.x, v.y, v.z)
+
+
+def shape_ribbon(bm, rows):
+    """Uma fita chapada: cada linha tem os dois lados dela. A frente é a de quem vê o primeiro lado à esquerda de quem anda."""
+    vs = [[bm.verts.new(p) for p in row] for row in rows]
+    for a, b in zip(vs, vs[1:]):
+        bm.faces.new((a[0], a[1], b[1], b[0]))
+
+
+def spark(m, label, color, p, r, way=(0, 1, 0), turn=0.0, **mat):
+    """A estrelinha de quatro pontas, chapada, olhando para `way`."""
+    line = []
+    for k in range(8):
+        a, q = math.pi * k / 4, r if k % 2 == 0 else r * 0.3
+        line.append((0, q * math.cos(a), q * math.sin(a)))
+
+    def star4(bm):
+        bm.faces.new([bm.verts.new(v) for v in line])
+    raw(m, label, color, star4, aim(p, way, up=(0, 1, 0) if abs(way[1]) < 0.9 else (1, 0, 0)) @ lp.place(rot=(turn, 0, 0)), mat.get("material", ""))
+
+
+def globe(m, color, stripes, r, at, segments=18, rings=10, label="Planeta"):
+    """O planeta de faixas: `stripes` = {número da faixa (de baixo para cima): cor}; as outras são da cor de base."""
+    q = Sub(m)
+    q.at = at
+    for k in range(rings):
+        a, b = (math.pi * (k + d) / rings - math.pi / 2 for d in (0, 1))
+        band_ = [(r * math.cos(a), r * math.sin(a)), (r * math.cos(b), r * math.sin(b))]
+        paint_ = stripes.get(k, color)
+        if k in (0, rings - 1):
+            q.lathe(label, paint_, [(max(0.0, x) if abs(x) > 1e-6 else 0.0, y) for x, y in band_], segments=segments)
+        else:
+            raw(q, label, paint_, shape_band, profile=band_, segments=segments)
+
+
+def galaxia():
+    """A nave: os dois foguetes são as colunas do arco e, em cima, o planeta gigante no berço de ouro, com o anel inclinado que gira para um lado e o aro
+    das luas que gira para o outro. Os corrimãos acabam em dois planetinhas. Atrás, a escotilha com a galáxia em espiral. O fogo só acende com alguém
+    correndo."""
+    night, white, gold, violet = c(38, 28, 92), c(246, 246, 255), c(255, 196, 70), c(120, 66, 226)
+    rose, peach, cyan, lilac = c(236, 70, 178), c(255, 150, 120), c(58, 200, 232), c(196, 164, 255)
+    fire, core = c(226, 96, 20), c(236, 186, 60)
+    planet, lean, roll, lean2, roll2 = (MID, 14.35, 0), 30, 17, -20, -24
+    e = Tema(14, far=3000, movers={"Anel": (planet, axis_of(lean, roll)), "Orbita": (planet, axis_of(lean2, roll2))}, hides=("Fogo",), keep=("Foguete", "Planeta", "Berco"))
+    m = e.m
+    e.deck(night, night, gold, gold, rail_mat=METAL)
+    e.hollow(night)
+    e.screen(night, gold, **METAL)
+    e.motor(violet, night)
+    e.skirt(night, gold, METAL)
+    rnd = lp.random.Random(14)
+    for k in range(16):  # as estrelas da lona
+        spark(m, "Estrela", (white, lilac)[k % 2], (4.6 - 0.56 * k, e.top + 0.02, rnd.uniform(-1.9, 1.9)), rnd.uniform(0.14, 0.3), turn=rnd.uniform(0, 90))
+
+    # o arco da nave, entre os foguetes, com o friso de ouro e as estrelas
+    e.arch(night, [(3.55, 0.0, 0.2), (3.55, 7.3, 0.7), (2.85, 8.9, 0.9), (1.75, 10.0, 0.6)], depth=1.7, bevel=0.14, segments=1, steps=3)
+    line = [(3.14, 7.2), (2.96, 7.95), (2.62, 8.7), (2.2, 9.3), (1.62, 9.72)]
+    for x in (FRONT + 0.12, BACK - 0.12):
+        m.sweep("Friso", gold, [(x, y, z) for z, y in line] + [(x, y, -z) for z, y in line[::-1]], 0.11, segments=5, **METAL)
+        way = (1 if x > MID else -1, 0, 0)
+        for z, y, r in ((0, 8.62, 0.62), (1.25, 8.35, 0.36), (-1.25, 8.35, 0.36), (2.15, 7.75, 0.26), (-2.15, 7.75, 0.26)):
+            spark(m, "Estrela", white, (x + 0.05 * way[0], y, z), r, way)
+
+    # os dois foguetes
+    for s in SIDES:
+        q = Sub(m, (MID + 0.1, 0, s * 3.98))
+        q.lathe("Foguete", white, [(0.78, 2.2), (1.0, 3.1), (1.1, 5.0), (1.06, 7.4), (0.88, 9.3)], segments=14)
+        q.lathe("Foguete", violet, [(0.88, 9.26), (0.74, 10.3), (0.46, 11.4), (0.16, 12.2)], segments=14)
+        q.lathe("Bico", gold, [(0.18, 12.12), (0.2, 12.26), (0.07, 12.4), (0.0, 13.0)], segments=6, **METAL)
+        q.lathe("Faixa", violet, [(0.72, 1.98), (0.86, 2.3), (1.03, 3.16)], segments=14)
+        for y, r in ((3.2, 1.02), (9.22, 0.89)):
+            hoop(q, "Argola", gold, (0, y, 0), r, 0.3, thick=0.1, segments=12, **METAL)
+        for y, r, high_ in ((8.55, 0.955, 0.24), (4.3, 1.07, 0.5)):  # as faixas pintadas
+            q.add("Faixa", violet, shape_band, lp.place((0, y, 0)), profile=[(r + 0.015, -high_ / 2), (r + 0.01, high_ / 2)], segments=14)
+        q.lathe("Bocal", gold, [(0.42, 2.1), (0.44, 1.8), (0.7, 1.3), (0.3, 1.7)], segments=10, **METAL)
+        for turn in (45, 135, 225, 315):  # as aletas, que também são os pés
+            f = Sub(q, (0, 0, 0), (0, turn, 0))
+            rows = ((4.7, 0.8, 0.98, 0.1), (3.1, 0.8, 1.64, 0.17), (1.35, 1.1, 1.98, 0.15), (0.12, 1.6, 2.02, 0.12))  # (altura, de, até, meia grossura)
+            loft(f, "Foguete", violet, [[(a, y, -w), (b, y, -w * 0.45), (b, y, w * 0.45), (a, y, w)] for y, a, b, w in rows])
+        for way in (1, -1):  # as escotilhas
+            for y, r in ((7.6, 0.44), (6.1, 0.3)):
+                w = seated(q, (way * (1.0 if y > 7 else 1.04), y, 0), (way, 0.03, 0))
+                w.add("Escotilha", gold, shape_band, lp.place(rot=(0, 0, -90)), "Metal", profile=[(r * 1.36, -0.06), (r * 1.2, 0.18), (r * 0.94, 0.1)], segments=12)
+                w.dome("Escotilha", cyan, r, 0.16, rot=(0, 0, -90), segments=10, rings=2)
+        for r, high, color in ((0.52, 1.5, fire), (0.3, 1.1, core)):
+            q.lathe("Fogo", color, [(0.0, 1.7 - high), (r * 0.6, 1.7 - high * 0.62), (r, 1.7 - high * 0.2), (r * 0.7, 1.7)], segments=6, **NEON)
+
+    # o berço de ouro e o planeta
+    m.lathe("Berco", gold, [(1.55, 9.9), (0.98, 10.4), (0.56, 11.0), (0.98, 11.65), (1.74, 12.5), (1.5, 12.52)], pos=(MID, 0, 0), segments=14, **METAL)
+    globe(m, violet, {2: rose, 3: peach, 5: rose, 6: lilac, 9: rose}, 2.45, frame(planet, lean, roll), segments=26, rings=12, label="Mundo")
+    globe(m, violet, {1: rose, 2: peach, 3: lilac, 4: rose}, 2.2, frame(planet, lean, roll), segments=11, rings=6)  # o miolo: o que se vê de longe
+    ring = Sub(m, label="Anel")
+    ring.at = frame(planet, lean, roll)
+    for color, line, mat in ((gold, [(3.16, 0.0), (3.4, 0.11), (3.66, 0.0), (3.4, -0.11)], METAL), (lilac, [(3.76, 0.0), (4.2, 0.1), (4.74, 0.0), (4.2, -0.1)], {}),
+                             (cyan, [(4.84, 0.0), (5.02, 0.07), (5.2, 0.0), (5.02, -0.07)], {})):
+        ring.add("A", color, shape_hoop_, None, mat.get("material", ""), profile=line, segments=24)
+    for k in range(5):  # as pedras de gelo do anel: mostram que ele gira
+        a = 2 * math.pi * k / 5 + 0.3
+        ring.blob("A", white, (0.36, 0.26, 0.32, 0.22, 0.3)[k], pos=(4.2 * math.cos(a), 0.12, 4.2 * math.sin(a)), subdivisions=1, lumps=0.2, seed=k)
+    for a in (0, 120, 240):  # os fios que prendem os anéis no planeta
+        t = math.radians(a)
+        ring.box("A", gold, (2.6, 0.05, 0.13), (3.65 * math.cos(t), 0, -3.65 * math.sin(t)), (0, a, 0), **METAL)
+    orbit = Sub(m, label="Orbita")
+    orbit.at = frame(planet, lean2, roll2)
+    orbit.torus("O", gold, 5.42, 0.085, segments=27, tube_segments=3, **METAL)
+    for a, r, color in ((20, 0.62, cyan), (150, 0.44, peach), (262, 0.52, white)):
+        t = math.radians(a)
+        orbit.sphere("O", color, r, pos=(5.42 * math.cos(t), 0, 5.42 * math.sin(t)), segments=8, rings=5)
+
+    # os corrimãos brancos, com o planetinha de anel na ponta
+    path = [(4.5, 2.1), (3.5, 2.54), (2.5, 2.92), (1.5, 3.27), (0.5, 3.62), (-0.6, 3.99), (-1.7, 4.36), (-2.8, 4.75), (-3.7, 5.08), (-5.0, 5.6)]
+    high, way = e.rails(white, line=path, r=0.42, segments=12, n=1, label="Corrimao")
+    e.rails(white, line=path, r=0.36, segments=5, n=1, label="Vulto")  # o miolo: o que se vê de longe
+    for s in SIDES:
+        z = s * RAIL
+        for x in (2.5, 0.1, -2.6):
+            band(m, "Argola", gold, (x, high(x), z), way(x), 0.42, 0.5, thick=0.15, segments=9, **METAL)
+        m.lathe("Vulto", night, [(0.3, 1.4), (0.48, 2.2), (0.5, 2.9), (0.0, 3.2)], pos=(4.5, 0, z), segments=7)  # de longe, o miolo do planetinha
+        m.lathe("Vulto", night, [(0.82, 0.0), (0.82, 0.3), (0.62, 0.46), (0.4, 0.9), (0.36, 1.5)], pos=(4.5, 0, z), segments=8)
+        m.lathe("Pe", gold, [(0.34, 1.46), (0.6, 1.72), (0.76, 2.1), (0.66, 2.12)], pos=(4.5, 0, z), segments=14, **METAL)
+        at = frame((4.5, 2.72, z), -12, 20 * s)
+        globe(m, cyan, {1: white, 3: violet}, 0.78, at, segments=12, rings=6, label="Mundo")
+        g = Sub(m)
+        g.at = at
+        g.add("Mundo", rose, shape_hoop_, profile=[(0.94, 0.0), (1.08, 0.09), (1.24, 0.0), (1.08, -0.09)], segments=16)
+
+    # as costas, para a praça: a escotilha com a galáxia
+    out = e.back(violet, night, high=6.8, wide=5.4)
+    y = 3.75
+    hatch = seated(m, (out - 0.02, y, 0), (-1, 0, 0))
+    hatch.add("Escotilha", gold, shape_band, lp.place(rot=(0, 0, -90)), "Metal", profile=[(2.36, -0.1), (2.34, 0.2), (2.1, 0.3), (1.94, 0.0)], segments=22)
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        hatch.lathe("Escotilha", white, [(0.12, 0.2), (0.0, 0.36)], pos=(0, 2.18 * math.cos(a), 2.18 * math.sin(a)), rot=(0, 0, -90), segments=6)
+    for arm, color in enumerate((rose, cyan, rose, cyan)):
+        rows = []
+        for k in range(12):
+            t = k / 11
+            a = math.radians(90 * arm + 235 * t)
+            r, w = 0.3 + 1.42 * t ** 0.85, 0.3 * (1 - t) ** 0.6 + 0.02
+            rows.append([(0.1 - 0.03 * t, (r + d) * math.cos(a), (r + d) * math.sin(a)) for d in (-w * 0.5, w * 0.5)])
+        raw(hatch, "Galaxia", color, shape_ribbon, None, rows=rows)
+    hatch.dome("Galaxia", white, 0.42, 0.24, pos=(0.02, 0, 0), rot=(0, 0, -90), segments=10, rings=2)
+    for k in range(14):
+        a, r = rnd.uniform(0, 6.28), rnd.uniform(0.7, 1.75)
+        spark(m, "Estrela", white, (out - 0.11, y + r * math.cos(a), r * math.sin(a)), rnd.uniform(0.09, 0.2), (-1, 0, 0), turn=rnd.uniform(0, 90))
+    return e.done()
+
+
+ALL = {5: neon, 11: samurai, 14: galaxia}
 
 
 def build():
