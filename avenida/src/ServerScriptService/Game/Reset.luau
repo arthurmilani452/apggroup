@@ -4,7 +4,7 @@
 	Por que não a morte de sempre do Roblox: ela zera a vida só na tela de quem pediu, e aqui o servidor prende o corpo em muita coisa (esconderijo,
 	cabine da roda, nocaute, tubo do banco). A pessoa podia ficar morta só na tela dela, e era ainda uma espera de Config.Plots.ReloadDelay.
 	As regras (Config.Reset):
-	  - quem está com o malote o perde: ele cai na rua, onde a pessoa estava, com um aviso (RESET_BAG). Resetar nunca é uma entrega
+	  - quem está com o malote o perde: ele cai onde a pessoa estava (na rua, na loja, no salão dos outros), com um aviso (RESET_BAG). Resetar nunca é uma entrega
 	  - quem estava inscrito na corrida e esperava a perua sai da lista: o aviso diz isso e como voltar (RESET_RACE)
 	  - quem está preso continua preso (RESET_JAILED); recusado, nada é desfeito e o respiro não gasta
 	  - Rest segundos entre um e outro (RESET_WAIT)

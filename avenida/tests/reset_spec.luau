@@ -247,6 +247,9 @@ return function(t)
 			t.check(#(Strings[lang][key] or "") > 0, lang .. "." .. key)
 		end
 	end
+	-- o malote cai onde ela estava: na rua, na loja ou no salão da casa dos outros. O aviso não manda procurar na rua
+	t.check(not string.find(string.lower(Strings.pt.RESET_BAG), "rua", 1, true) and not string.find(string.lower(Strings.en.RESET_BAG), "street", 1, true), "o aviso diz onde o malote ficou de verdade")
+	t.check(string.find(Strings.pt.RESET_BAG, "onde você estava", 1, true) ~= nil and string.find(Strings.en.RESET_BAG, "where you were", 1, true) ~= nil, "onde ela estava")
 	t.check(string.find(Strings.pt.RESET_WAIT, "{n}", 1, true) and string.find(Strings.en.RESET_WAIT, "{n}", 1, true), "o aviso diz os segundos")
 
 	-------------------------------------------------------------------
