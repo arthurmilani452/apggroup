@@ -336,13 +336,13 @@ def amonite(k, label, cor, r, voltas=2.0, n=12, giro=0.0, grosso=.27, cor2=None,
     k.dome(label, cor, rs[-1] * .98, rs[-1] * .85, pos=(*pts[-1], z), rot=(90, 0, 0), seg=6, rings=1)
 
 
-def costelao(F, s, u, base=0.0, topo=10.9, abre=.5, w=1.05, r=.46, n=6, pe=True):
+def costelao(F, s, u, base=.1, topo=10.9, abre=.5, w=1.05, r=.46, n=6, pe=.82):
     """Uma costela gigante em pé, encostada na parede: nasce no chão, abre para o lado e volta para a marquise."""
     pts = [(s * (u + abre * math.sin(math.pi * t) ** .9), base + (topo - base) * t, w * (.62 + .5 * math.sin(math.pi * t))) for t in (0, .16, .36, .6, .82, 1)]
     cano(F, "Osso", OSSO, pts, [r * 1.25, r * .92, r * .86, r * .84, r * .9, r * 1.05], n, (False, False))
     if pe:  # o nó da ponta, no chão
         for d in (-1, 1):
-            F.dome("Osso", OSSO, r * 1.18, r * 1.2, pos=(s * u + d * r * .82, r * 1.0, .55), rot=(90, 0, 0), seg=8, rings=2)
+            F.dome("Osso", OSSO, r * 1.18, r * 1.2, pos=(s * u + d * r * pe, r * 1.2, .55), rot=(90, 0, 0), seg=8, rings=2)
 
 
 def peixe_de_pedra(k, s=1.0):
@@ -371,7 +371,7 @@ def fachada():
     fk.portal(m, ESCURO)
     fk.cornija(m, OSSO2)
     for s in (-1, 1):
-        costelao(F, s, 5.55, abre=.35, w=1.1)
+        costelao(F, s, 5.8, abre=.3, w=1.1, pe=.55)  # longe do vão da porta
         costelao(F, s, 17.1, abre=.42, w=1.0)
     amonite(F.at((12.6, 1.3, w + .22)), "Areia", AREIA, 1.2, voltas=1.75, n=11, giro=200)
     peixe_de_pedra(F.at((-11.6, 1.3, w + .22), (0, 0, 3)), 1.0)
@@ -397,11 +397,13 @@ def fachada():
 
 
 # ------------------------------------------------------------------------------------------------- a sala
-CHAO, CHAO2 = rgb(204, 146, 88), rgb(176, 116, 66)
+CHAO, CHAO2 = rgb(222, 166, 106), rgb(190, 130, 78)
 MADEIRA, MADEIRA2, TABUA = rgb(156, 98, 56), rgb(112, 68, 42), rgb(196, 134, 78)
 PALHA, LONA = rgb(238, 190, 92), rgb(226, 190, 132)
+# a terra das paredes de dentro é mais clara que a da rua: na luz do jogo, embaixo do telhado, ela escurece bastante
+P_ARENITO, P_BARRO, P_TERRA, P_BASE = rgb(238, 184, 118), rgb(210, 120, 68), rgb(174, 90, 56), rgb(128, 68, 50)
 CAMADA = ((2.2, .62), (4.7, .42), (7.6, .22))  # onde cada camada de terra acaba e quanto ela sai da parede (a de cima é o arenito, rente)
-CORES = (("Fundo", ESCURO), ("Terra", TERRA), ("Barro", BARRO), ("Arenito", ARENITO))
+CORES = (("Base", P_BASE), ("Terra", P_TERRA), ("Barro", P_BARRO), ("Arenito", P_ARENITO))
 
 
 def torta(u, i):
@@ -504,7 +506,7 @@ def fundo_da_sala(k):
     corredor(p.at((-6.2, 8.15, .1), (0, 0, -3)), .7, ladrao=False)
     for u, y, g in ((3.0, 6.3, 0), (2.2, 9.6, 30), (4.3, 10.2, 60), (-.6, 7.4, 10)):
         p.dome("Ouro", OURO, .34, .12, pos=(u, y, .2), rot=(90, 0, g), seg=8, rings=1)
-    amonite(p.at((-13.9, 10.0, .06)), "Lona", LONA, 1.35, voltas=1.75, n=10, giro=120, cor2=("Terra", TERRA))
+    amonite(p.at((-13.9, 10.0, .06)), "Lona", LONA, 1.35, voltas=1.75, n=10, giro=120, cor2=("Terra", P_TERRA))
     pedras(p, ((-6.0, 1.0, .42), (5.6, .9, .4)))
 
 
@@ -533,7 +535,7 @@ def chao_da_sala(k):
             d = math.hypot(xb - xa, zb - za)
             q = k.at(((xa + xb) / 2, 0, (za + zb) / 2), (0, -math.degrees(math.atan2(zb - za, xb - xa)), 0))
             q.faces("Corda", DENTE, [[(-d / 2, .2, -.05), (-d / 2, .2, .05), (d / 2, .2, .05), (d / 2, .2, -.05)]])
-            roda(k.at((xa, 0, za)), "Tabua", MADEIRA, [(.17, 0), (0, .42)], 4)
+            roda(k.at((xa, 0, za)), "Tabua", MADEIRA, [(.19, 0), (0, .33)], 4)
 
 
 def madeirame(k):
@@ -553,7 +555,7 @@ def teto(k):
     linha, zs = [], (Z0, *ESCORAS, Z1)
     for a, b in zip(zs, zs[1:]):
         n = 3 if b - a > 6 else 2
-        linha += [(a + (b - a) * i / n, H - .06 - .112 * (b - a) * 4 * (i / n) * (1 - i / n)) for i in range(n)]
+        linha += [(a + (b - a) * i / n, H - .06 - .07 * (b - a) * 4 * (i / n) * (1 - i / n)) for i in range(n)]
     linha.append((Z1, H - .06))
     us = passo(-X, X, 9)
     for i, (u0, u1) in enumerate(zip(us, us[1:])):
@@ -675,20 +677,20 @@ def mao(q, r=.55):
         for x, y in ((r * .15, r * .5), (r * .11, r * 1.15 * c), (-r * .11, r * 1.15 * c), (-r * .15, r * .5)):
             t = math.radians(-a)
             pts.append((x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)))
-    q.decal("Terra", TERRA, [(-r * .3, -r * .55), (r * .3, -r * .55), (r * .5, -r * .1), (r * .98, r * .2), (r * .9, r * .4), (r * .5, r * .25)] + pts + [(-r * .5, -r * .1)])
+    q.decal("Terra", P_TERRA, [(-r * .3, -r * .55), (r * .3, -r * .55), (r * .5, -r * .1), (r * .98, r * .2), (r * .9, r * .4), (r * .5, r * .25)] + pts + [(-r * .5, -r * .1)])
 
 
 def pinturas(k):
     """A história do mundo, na parede: do ovo à coxinha; do outro lado, o ladrão do saco e o guarda de quepe."""
     w = parede(k, "dir").at((0, 0, .07))
-    cor = ("Terra", TERRA)
+    cor = ("Terra", P_TERRA)
     # o ovo, o dinossauro, a galinha e a coxinha, da esquerda para a direita
     y = 9.35
     w.decal(*cor, oval(.6, .8, 10, -11.65, y), z=0)
-    w.decal("Arenito", ARENITO, [(-12.15 + x, y + v) for x, v in ((0, .1), (.25, -.14 + .28), (.45, -.14), (.7, .14), (.95, .1), (.7, .34), (.45, .06), (.25, .34))][::1], z=.02)
+    w.decal("Arenito", P_ARENITO, [(-12.15 + x, y + v) for x, v in ((0, .1), (.25, -.14 + .28), (.45, -.14), (.7, .14), (.95, .1), (.7, .34), (.45, .06), (.25, .34))][::1], z=.02)
     dino = [(-1.5, .3), (-.75, .15), (-.55, -.25), (-.6, -1.05), (-.2, -1.05), (-.15, -.4), (.15, -.35), (.15, -1.05), (.55, -1.05), (.5, -.2), (.72, .35), (.72, .55), (1.35, .55), (1.4, .8), (1.0, 1.15), (.45, 1.1), (.2, .55), (-.4, .55), (-1.0, .4)]
     w.decal(*cor, [(-9.0 + x, y + v * 1.05) for x, v in dino])
-    w.decal("Arenito", ARENITO, oval(.09, .09, 5, -8.3, y + .92), z=.02)
+    w.decal("Arenito", P_ARENITO, oval(.09, .09, 5, -8.3, y + .92), z=.02)
     gal = [(-1.05, .75), (-.85, .1), (-.3, -.35), (-.22, -.95), (.05, -.95), (.05, -.4), (.35, -.3), (.6, .1), (.6, .5), (.95, .55), (.62, .75), (.5, 1.05), (.2, .95), (.1, .4), (-.45, .3)]
     w.decal(*cor, [(-6.15 + x * .9, y + v) for x, v in gal])
     w.decal("Lenco", VERMELHO, oval(.16, .14, 6, -5.84, y + 1.1), z=.02)
@@ -703,7 +705,7 @@ def pinturas(k):
     y = 9.2
     lad = e.at((10.6, y, 0))
     lad.decal(*cor, oval(.36, .36, 8, .2, 1.15))
-    lad.decal("Arenito", ARENITO, [(-.06, 1.1), (.5, 1.14), (.5, 1.3), (-.06, 1.26)], z=.02)
+    lad.decal("Arenito", P_ARENITO, [(-.06, 1.1), (.5, 1.14), (.5, 1.3), (-.06, 1.26)], z=.02)
     for o in ([(.0, .85), (.3, .85), (.1, -.1), (-.25, -.1)], [(-.25, .0), (.08, .0), (.75, -.5), (.62, -.72)], [(.5, -.62), (.75, -.5), (.72, -1.1), (.5, -1.1)], [(-.25, -.1), (.05, -.1), (-.4, -.68), (-.62, -.55)], [(-.62, -.55), (-.4, -.68), (-1.05, -1.0), (-1.1, -.8)],
               [(.1, .75), (.2, .55), (.95, .3), (1.0, .5)], [(.05, .8), (-.1, .6), (-.75, .95), (-.65, 1.1)]):
         lad.decal(*cor, nk.ccw(o))
@@ -712,10 +714,10 @@ def pinturas(k):
     g = e.at((7.0, y - .02, 0))
     g.decal(*cor, [(x * 1.15, v * 1.15) for x, v in dino])
     g.decal("Lampiao", TURQUESA2, [(.55, 1.32), (1.35, 1.16), (1.45, 1.3), (1.2, 1.42), (1.15, 1.72), (.5, 1.78), (.42, 1.4)], z=.02)
-    g.decal("Arenito", ARENITO, oval(.09, .09, 5, 1.05, 1.05), z=.02)
+    g.decal("Arenito", P_ARENITO, oval(.09, .09, 5, 1.05, 1.05), z=.02)
     for u, v, g in ((3.1, 10.35, -12), (1.75, 9.75, 9), (3.05, 8.95, 6)):  # as mãos, e a pata de quem também quis assinar
         mao(e.at((u, v, 0), (0, 0, g)), .5)
-    nk.pegada(e.at((1.7, 8.55, 0), (90, 0, 0)), "Terra", TERRA, .5)
+    nk.pegada(e.at((1.7, 8.55, 0), (90, 0, 0)), "Terra", P_TERRA, .5)
 
 
 def rastro(k):
@@ -737,7 +739,7 @@ def sala():
     k = nk.Kit(m)
     chao_da_sala(k)
     barranco(k)
-    nk.frente_dentro(k, BARRO, MADEIRA, nomes=("Barro", "Madeira"))
+    nk.frente_dentro(k, P_BARRO, MADEIRA, nomes=("Barro", "Madeira"))
     fundo_da_sala(k)
     madeirame(k)
     teto(k)
@@ -842,12 +844,12 @@ def vivo():
         for o in (tras[1], tras[2]):
             cano(k, V, OSSO, [meio[1] if o is tras[1] else punho, o], [.1, .05], 4, (False, True))
         cano(k, V, OSSO, [(l * .2, .0, -1.0), (l * .3, -.35, -1.35), (l * .2, -.62, -1.0)], [.12, .1, .08], 4)  # a perna
-    coluna(k, V, OSSO, [(0, .1, -1.35), (0, .14, -.75), (0, .2, -.1), (0, .28, .55), (0, .5, 1.2)], [.16, .22, .26, .28, .24], 6, gorda=False, pontas=(True, False))
+    coluna(k, V, OSSO, [(0, .1, -1.35), (0, .14, -.75), (0, .2, -.1), (0, .26, .55), (0, .3, 1.2)], [.16, .22, .26, .28, .24], 6, gorda=False, pontas=(True, False))
     for z in (-.35, .1, .5):  # as costelas
         for l in (-1, 1):
             cano(k, V, OSSO, [(l * .12, .16, z), (l * .42, -.02, z + .04), (l * .22, -.36, z + .1)], [.09, .09, .05], 3)
     # a cabeça, com a crista e a máscara
-    h = k.at((0, .62, 1.35), (10, 0, 0))
+    h = k.at((0, .34, 1.35), (3, 0, 0))
     c = Casca(h, .5, .46, .56, pos=(0, .05, .2))
     c.bola(V, OSSO, 8, 5)
     bico = Focinho([(.45, .34, -.28, .22), (1.4, .2, -.2, .1), (2.55, .04, -.1, .02)], quina=.9)
@@ -862,7 +864,7 @@ def vivo():
     q = k.at((0, -.68, -.95))
     roda(q, V, LONA, [(0, -.42), (.34, -.34), (.44, -.05), (.28, .26), (.12, .34), (.22, .5)], 7)
     q.at((0, -.05, .44), (-6, 0, 0)).decal(V, OURO, oval(.18, .18, 7), z=.01)
-    k.wire(V, DENTE, [(0, .3, 0), (0, 1.2, 0)], .035, seg=3)
+    k.wire(V, DENTE, [(0, .3, 0), (0, 1.46, 0)], .035, seg=3)
     return nk.pronto(m)
 
 
@@ -919,7 +921,7 @@ def estante_fosseis():
     veludo, o pote de dentes, a caveirinha e o cacto."""
     m = nk.movel("EstanteFosseis", LOJA)
     F = rua(m)
-    F.faces("Fundo", ESCURO, [[(-3.4, .4, -1.2), (3.4, .4, -1.2), (3.4, 6.4, -1.2), (-3.4, 6.4, -1.2)]])
+    F.faces("Tabua", MADEIRA2, [[(-3.4, .4, -1.2), (3.4, .4, -1.2), (3.4, 6.4, -1.2), (-3.4, 6.4, -1.2)]])
     for l in (-1, 1):
         cano(F, "Osso", OSSO, [(l * 3.36, .0, 0), (l * 3.28, 3.6, 0), (l * 3.36, 7.1, 0)], [.62, .34, .54], 6)
         for d in (-1, 1):
@@ -943,7 +945,7 @@ def estante_fosseis():
     mosq.decal("Mascara", TINTA, [(-.4, .24), (.4, .24), (.46, .44), (-.46, .44)], z=.03)
     q = F.at((1.6, 2.73, .2))
     roda(q, "Lenco", VERMELHO, [(.92, .0), (1.0, .24), (0, .4)], 8, sz=.72)
-    roda(q, "Tabua", MADEIRA2, [(.42, .32), (.56, .48), (.34, .7), (.38, .84), (.0, 1.32)], 6)
+    roda(q, "Tabua", MADEIRA2, [(.44, .3), (.56, .48), (.34, .7), (.38, .84), (.0, 1.32)], 5)
     # em cima: o pote de dentes, a caveirinha e o cacto
     q = F.at((-2.1, 4.63, .15))
     roda(q, "Vidro", VIDRO, [(.46, .02), (.52, .82), (.38, 1.0)], 6, mat=GLASS)
@@ -957,8 +959,8 @@ def estante_fosseis():
     for l in (-1, 1):
         k.disco("Fundo", ESCURO, l * 36, 14, .2, .21, 1.08, 7)
     q = F.at((2.1, 4.63, .15))
-    roda(q, "Barro", BARRO, [(.36, 0), (.5, .48), (.54, .64), (.0, .6)], 6)
-    q.ball("Cacto", rgb(82, 150, 84), 1.0, pos=(0, .98, 0), scale=(.37, .62, .37), seg=6, rings=4)
+    roda(q, "Barro", BARRO, [(.36, 0), (.54, .64), (.0, .58)], 6)
+    q.ball("Cacto", rgb(82, 150, 84), 1.0, pos=(0, .96, 0), scale=(.38, .7, .38), seg=6, rings=3)
     return nk.pronto(m)
 
 
@@ -987,7 +989,7 @@ def ovo_rachado():
     rng = random.Random(3)
     for i in range(10):
         a = 2 * math.pi * i / 10 + rng.uniform(-.12, .12)
-        espinho(F, "Item", PALHA, (.85 * math.cos(a), .3, .85 * math.sin(a)), (1.45 * math.cos(a + .25), rng.uniform(.3, .72), 1.45 * math.sin(a + .25)), .12, 3)
+        espinho(F, "Item", PALHA, (.85 * math.cos(a), .3, .85 * math.sin(a)), (1.4 * math.cos(a + .25), rng.uniform(.3, .72), 1.4 * math.sin(a + .25)), .12, 3)
     n = 12
     ovo = lambda y: .86 * math.sqrt(max(0.0, 1 - ((y - 1.12) / 1.12) ** 2)) * (1.06 - .1 * (y - 1.12))  # noqa: E731
     dente = [.16 if i % 2 else -.1 for i in range(n)]

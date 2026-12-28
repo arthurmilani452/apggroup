@@ -10,6 +10,8 @@
 	    perto. O que há aqui dela é o contrário: os passos de quem corre em cima (o laço "Running" que o Roblox põe em cada boneco) ficam mudos
 	    com a lona ligada e voltam quando ele desce. Quem confere: tests/esteira_muda_spec.
 	  • SoundFX.Start()
+	  • SoundFX.Hush(som, motivo, ligado)   o único lugar que cala os passos de alguém. Dois podem querer ao mesmo tempo ("esteira", daqui, e "veiculo", do RideFX: quem
+	    chega de bicicleta na própria lona): o volume de antes é guardado uma vez, e só volta quando não sobra motivo nenhum
 ]]
 
 local Players = game:GetService("Players")
@@ -25,7 +27,7 @@ local CHECK = 0.5 -- s entre as conferências de quem está correndo numa esteir
 local player = Players.LocalPlayer
 local started = false
 local lastRound = -math.huge -- o os.clock() da última virada de rodada vista (a primeira leitura não conta)
-local hushed: { [Instance]: number } = {} -- os passos calados, com o volume de antes
+local hushed: { [Instance]: { Volume: number, Why: { [string]: boolean } } } = {} -- os passos calados: o volume de antes e os motivos
 
 local function watchItem(item: Instance)
 	if not item:IsA("Model") then
@@ -78,6 +80,24 @@ local function stepsOf(who: Player?): any
 	return if steps and (steps:IsA("Sound") or steps:IsA("AudioPlayer")) then steps else nil
 end
 
+function SoundFX.Hush(sound: any, why: string, on: boolean)
+	local quiet = hushed[sound]
+	if on then
+		if not quiet then
+			quiet = { Volume = sound.Volume, Why = {} }
+			hushed[sound] = quiet
+			sound.Volume = 0
+		end
+		quiet.Why[why] = true
+	elseif quiet and quiet.Why[why] then
+		quiet.Why[why] = nil
+		if next(quiet.Why) == nil then
+			hushed[sound] = nil
+			sound.Volume = quiet.Volume
+		end
+	end
+end
+
 -- quem corre na esteira corre parado no lugar, e o som do Roblox ligaria e desligaria a cada tranco: mudo enquanto a lona anda com ele em cima. O script
 -- do Roblox só mexe no Playing: o volume fica como a gente deixa, e volta ao de antes na descida
 local function hushSteps()
@@ -86,10 +106,7 @@ local function hushSteps()
 		local steps = stepsOf(who)
 		if steps then
 			quiet[steps] = true
-			if not hushed[steps] then
-				hushed[steps] = steps.Volume
-				steps.Volume = 0
-			end
+			SoundFX.Hush(steps, "esteira", true)
 		end
 	end
 	local plots = workspace:FindFirstChild("Plots")
@@ -104,10 +121,9 @@ local function hushSteps()
 	if player:GetAttribute("Treading") == true then -- a própria pessoa: a tela dela sabe antes do servidor (TreadmillRun)
 		hush(player)
 	end
-	for steps, volume in hushed do
+	for steps in table.clone(hushed) do
 		if not quiet[steps] then
-			(steps :: any).Volume = volume
-			hushed[steps] = nil
+			SoundFX.Hush(steps, "esteira", false)
 		end
 	end
 end

@@ -452,7 +452,7 @@ def cofre():
     # as patas, com o casco partido
     chao = -SAFE_Y
     for s in (-1, 1):
-        volta(m, "Corpo", ROSA, [(0.94, -2.9), (0.9, -4.1), (0.86, -4.9), (0.95, chao + 0.62)], 12, (s * 1.95, 0, PERNA), (0, 0, 0), casca=True)
+        volta(m, "Corpo", ROSA, [(0.94, -3.05), (0.9, -4.1), (0.86, -4.9), (0.95, chao + 0.62)], 12, (s * 1.95, 0, PERNA), (0, 0, 0), casca=True)
         volta(m, "Casco", ROSA3, [(0.93, chao + 0.66), (1.03, chao + 0.5), (1.02, chao), (0.0, chao)], 12, (s * 1.95, 0, PERNA), (0, 0, 0), casca=True)
         por(m, "Fenda", ESCURO, lp.shape_box, (s * 1.95, chao + 0.28, PERNA + 0.98), fora=lambda v: v.z < PERNA + 1.01, size=(0.1, 0.56, 0.12))
     # o rabinho

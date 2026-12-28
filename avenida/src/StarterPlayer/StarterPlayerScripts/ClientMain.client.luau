@@ -203,6 +203,7 @@ if not robberyLoaded then
 		end,
 	}
 end
+AttackInput.Shoved = RobberyFX.Shove -- quem leva um golpe que empurra voa, mesmo segurando um botão
 -- Painéis do ranking na praça: se o módulo falhar ao carregar, eles ficam no "Carregando..." e a tela segue
 local rankingLoaded, RankingBoards = pcall(function()
 	return require(script.Parent:WaitForChild("RankingBoards"))
@@ -1439,7 +1440,7 @@ end)
 task.spawn(function()
 	local ok, err = pcall(function()
 		local fight = require(script.Parent:WaitForChild("RoboFight")) :: any
-		Hud.Robo = fight.Eta
+		Hud.Robo, fight.Shoved = fight.Eta, RobberyFX.Shove
 		fight.Start(function(bottom: number)
 			roboBottom = bottom
 			layoutTop()
@@ -1636,6 +1637,21 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[ClientMain] CrownFX falhou:", err)
+	end
+end)
+-- o gato da máquina: a caixinha na parede, o fio na praça e o gatinho mecânico; ele ouve o aviso de que um gato acabou, e por quê
+task.spawn(function()
+	local ok, err = pcall(function()
+		local TapFX = require(script.Parent:WaitForChild("TapFX")) :: any
+		Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
+			if kind == "TapEnd" then
+				TapFX.Ended(data)
+			end
+		end)
+		TapFX.Start()
+	end)
+	if not ok then
+		warn("[ClientMain] TapFX falhou:", err)
 	end
 end)
 -- <<< COROA

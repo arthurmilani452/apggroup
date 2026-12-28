@@ -204,14 +204,20 @@ function Neighbors.Make(deps: Deps)
 		return set
 	end
 
-	-- quem não pode ser vizinho agora
-	local function barred(people: { Person }): { [number]: boolean }
+	-- quem está aqui e quem é da quadrilha de alguém daqui
+	local function kin(people: { Person }): { [number]: boolean }
 		local set = here(people)
 		for _, person in people do
 			for id in matesOf(person.Player) do
 				set[id] = true
 			end
 		end
+		return set
+	end
+
+	-- quem não pode ser vizinho agora
+	local function barred(people: { Person }): { [number]: boolean }
+		local set = kin(people)
 		for _, home in homes do
 			set[home.Ghost.UserId] = true
 		end
@@ -285,15 +291,15 @@ function Neighbors.Make(deps: Deps)
 
 	-- levanta o primeiro da fila que ainda serve
 	local function build(people: { Person }, room: number, free: { number })
-		local present = here(people)
+		local out = kin(people)
 		while #queue > 0 do
 			local one = table.remove(queue, 1) :: any
-			local fits = not present[one.Record.Id] and not plotOf(one.Record.Id)
+			local fits = not out[one.Record.Id] and not plotOf(one.Record.Id)
 			if fits and count() >= room then
-				local out = if one.Role == 0 and room > 0 then idle(people) else nil -- quem invadiu tem prioridade: um comum dá o lugar
-				if out then
-					leave(out)
-					table.insert(free, out)
+				local spare = if one.Role == 0 and room > 0 then idle(people) else nil -- quem invadiu tem prioridade: um comum dá o lugar
+				if spare then
+					leave(spare)
+					table.insert(free, spare)
 				else
 					fits = false
 				end
@@ -301,7 +307,7 @@ function Neighbors.Make(deps: Deps)
 			if fits then
 				local calm, houses = {}, owners(people)
 				for _, index in free do
-					if not deps.Inside(index) then -- ninguém fica preso dentro de uma parede
+					if not deps.Near(index) then -- ninguém fica preso numa parede, nem na esteira e na placa, que ficam do lado de fora do muro
 						table.insert(calm, index)
 					end
 				end
@@ -323,10 +329,14 @@ function Neighbors.Make(deps: Deps)
 		if #people == 0 then
 			return
 		end
-		local present = here(people)
+		local present, friends = here(people), kin(people)
 		for index, home in table.clone(homes) do
-			if present[home.Ghost.UserId] then
+			local id = home.Ghost.UserId
+			if present[id] then
 				leave(index)
+			elseif friends[id] and not deps.Near(index) then -- chegou gente do bando dele, que não pode invadir esta: dá lugar a outra
+				leave(index)
+				soon()
 			end
 		end
 		-- quem está jogando também é guardado, de tempos em tempos
@@ -417,7 +427,7 @@ function Neighbors.Make(deps: Deps)
 			for i = #notes, 1, -1 do -- do mais antigo ao mais novo: se não couber, sai o mais antigo
 				local note = notes[i]
 				if note.Id ~= player.UserId and not same[note.Id] then -- da mesma quadrilha não se marca
-					RevengeRules.Mark(state, note.Id, note.Name, note.Took, now)
+					RevengeRules.Mark(state, note.Id, note.Name, note.Took, now, true) -- com ele fora: quem pagou foi o jogo, e a tela não diz LEVOU
 					table.insert(list, 1, { Id = note.Id, Name = note.Name })
 				end
 			end

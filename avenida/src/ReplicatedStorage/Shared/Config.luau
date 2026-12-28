@@ -1820,9 +1820,9 @@ Config.UI = {
 	-- os GOLPES (PhonePanel): o mapa da avenida no alto e, embaixo, os cartões da zona escolhida. Zones: a praça e cada zona: a cor do alto e a do pé do
 	-- bloco do mapa e a dos cartões dela. Map: H = a altura (TallH, em pé), Road = a pista, Icon = o desenho de cada loja, Face = a cara
 	-- da pessoa, NameH = a faixa do nome (só com bloco de NameFrom para cima), PlazaFrom = o X do mundo em que a praça começa. WideFrom: cartão desta
-	-- largura para cima tem a foto do lado; WantH: a faixa da arma que falta
+	-- largura para cima tem a foto do lado; CardLow: em pé, mais baixo que isto e eles ficam dois por linha; WantH: a faixa da arma que falta
 	Phone = {
-		W = 1120, H = 640, TallH = 1180, Gap = 14, Tick = 0.5, LineH = 38, CardMax = 640, CardTallH = 420, WideFrom = 440, NameH = 31, PrizeH = 42, ActH = 54, WantH = 54,
+		W = 1120, H = 640, TallH = 1180, Gap = 14, Tick = 0.5, LineH = 38, CardMax = 640, CardTallH = 420, CardLow = 220, WideFrom = 440, NameH = 31, PrizeH = 42, ActH = 54, WantH = 54,
 		Map = { H = 184, TallH = 184, Road = 30, Icon = 58, Face = 44, NameH = 30, NameFrom = 110, PlazaFrom = -200 },
 		Zones = {
 			{ "#93A6CC", "#5C6E98", "#7F94C2" }, { "#8BD96A", "#3F9A48", "#5DC24F" }, { "#4BDCD4", "#1690A8", "#25BCC6" }, { "#FFB765", "#D8692B", "#FF8F33" }, { "#BD7BFF", "#6B31D1", "#9A52F7" },
@@ -3005,8 +3005,10 @@ Config.BaseUp = {
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
 		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
 	},
-	-- a casa inteira de um ladrão rival, que cai do céu e some com ele; mais longe que Far, só aparece. Dust = a poeirona da batida, em volta do terreno todo
-	Guest = { Height = 70, Hop = 2.4, Spread = 0.04, Puffs = 17, Far = 330,
+	-- a casa inteira de um ladrão rival, ou de quem está fora do jogo (Config.Neighbors), que cai do céu e some; mais longe que Far, só aparece. Dust = a poeirona da
+	-- batida, em volta do terreno todo; Cloud = a nuvem dos gráficos leves, que não têm a queda (largura, altura e fundo); With = o que outras telas põem no
+	-- terreno (até Lot studs do meio) e chega junto com ela
+	Guest = { Height = 70, Hop = 2.4, Spread = 0.04, Puffs = 17, Far = 330, Cloud = { 50, 14, 62 }, With = { TreadmillView = true, RevengePoster = true }, Lot = 62,
 		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 1.1, Speed = 21, Spread = 34, Size = { 3.2, 9.5 }, Alpha = 0.22, Color = { 238, 222, 196 }, Glow = 0.05, Rise = 3, Drag = 3.4 } },
 	-- a máquina de dinheiro dentro de casa: a tela pisca em Cut s (na ida e na volta), a câmera olha a antiga Look s antes do tremor; quem entra em
 	-- casa com uma festa esperando a vê Wait s depois de a cena da porta acabar. A nova brota com Small do tamanho e termina de crescer em Sprout
@@ -4324,6 +4326,30 @@ Config.Models = {
 	AtdAntiquario = 0,
 	AtdCambio = 0,
 	-- fim de Antiquario e Cambio
+	-- as lojas novas, Fosseis e Tenis (LojaFosseis.py, LojaTenis.py, AtendentesNovosB.py): 0 até o envio, o jogo mostra a versão em blocos
+	TelhadoFosseis = 0,
+	FachadaFosseis = 0,
+	SalaFosseis = 0,
+	MesaoFosseis = 0,
+	VivoFosseis = 0,
+	MesaEscavacao = 0,
+	EstanteFosseis = 0,
+	DenteDino = 0,
+	OvoRachado = 0,
+	CranioCristal = 0,
+	TelhadoTenis = 0,
+	FachadaTenis = 0,
+	SalaTenis = 0,
+	MesaoTenis = 0,
+	VivoTenis = 0,
+	ParedeTenis = 0,
+	ProvadorTenis = 0,
+	CadarcoNeon = 0,
+	TenisFoguete = 0,
+	TenisDiamante = 0,
+	AtdFosseis = 0,
+	AtdTenis = 0,
+	-- fim de Fosseis e Tenis
 }
 
 -- Carga dos Config.Models na partida (todos juntos): o Models.Init espera no máximo Wait s antes de seguir. Um LoadAsset que
@@ -6141,11 +6167,12 @@ Config.Card = {
 	Sounds = { Throw = { "Throw", 0.5, 1.4 }, Stick = { "Hit_TacoMadeira", 0.55, 1.7 } } :: { [string]: { any } }, -- som, volume e velocidade: os que o jogo já tem
 	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.4, Speed = 5, Spread = 80, Size = { 0.3, 1.1 }, Alpha = 0.35, Color = { 238, 222, 196 }, Glow = 0.1, Rise = 1, Drag = 4 }, -- a poeirinha do "tac"
 	-- a tela MEU CARTÃO (StarterPlayerScripts/CardPanel), em pixels da referência: a mesa com o cartão grande (Big), o feito, a conta com as bolinhas (Dot;
-	-- em pé, DotTall; Map = a altura que o tapete delas precisa) e o botão do próximo prêmio (Strip); e os 12, em Cols colunas. Com o aparelho deitado a mesa é a coluna da esquerda, de Left de
-	-- largura; em pé ela fica em cima, com TallTop de altura e o cartão do tamanho BigTall. Coins = as moedas largadas do lado do cartão (-1 = à
-	-- esquerda; quanto da folga dali; a altura, de -0,5 a 0,5 dele; o tamanho). Flip = a virada do cartão grande (s); Tick = de quanto em quanto tempo olha as portas (s)
+	-- em pé, DotTall; com mais lojas elas diminuem, até DotMin, para caber em Rows fileiras) e o botão do próximo prêmio (Strip); e os 12, em Cols
+	-- colunas. Com o aparelho deitado a mesa é a coluna da esquerda, de Left de largura; em pé ela fica em cima, com TallTop de altura e o cartão do
+	-- tamanho BigTall. Coins = as moedas largadas do lado do cartão (-1 = à esquerda; quanto da folga dali; a altura, de -0,5 a 0,5 dele; o tamanho).
+	-- Flip = a virada do cartão grande (s); Tick = de quanto em quanto tempo olha as portas (s)
 	Panel = {
-		Left = 408, Big = { 298, 205 }, BigTall = { 336, 231 }, Dot = 40, DotTall = 44, Map = 153, Strip = 98, Cols = 4, Gap = 10, TallTop = 586, Name = 26, Bar = 34, Flip = 0.5, Tick = 0.5, CardStep = 0.025,
+		Left = 408, Big = { 298, 205 }, BigTall = { 336, 231 }, Dot = 40, DotTall = 44, DotMin = 28, Rows = 2, Strip = 98, Cols = 4, Gap = 10, TallTop = 586, Name = 26, Bar = 34, Flip = 0.5, Tick = 0.5, CardStep = 0.025,
 		Coins = { { -1, 0.6, 0.4, 40 }, { -1, 0.46, 0.24, 32 }, { 1, 0.5, -0.4, 38 } },
 	},
 	-- o lugar de cada uma, visto da rua: quanto para a ESQUERDA do meio da porta, a altura do meio dela, quanto as costas saem da linha da frente
@@ -6695,7 +6722,7 @@ Config.Neighbors = {
 	Pile = 0.6, -- a pilha de dinheiro que se vê no cofre dele: esta parte do que caberia. É só enfeite: ninguém sabe (nem leva) o que ele tem
 	Recados = 5, -- quantos recados esperam por quem está fora
 	-- a placa do portão (PlotBuilder), do lado esquerdo do caminho e virada para ele: At = do meio do portão, em studs (x para a direita de quem chega, z para a
-	-- praça); W, H, Y = a tábua e a altura do meio dela; Tag = a plaquinha "fora do jogo" (x, y, largura, altura); Body = a caixa que não deixa atravessar
+	-- praça); W, H, Y = a tábua e a altura do meio dela; Tag = a plaquinha "saiu pro rolê" (x, y, largura, altura); Body = a caixa que não deixa atravessar
 	Plate = {
 		At = { -11, 2.7 }, Yaw = 9, W = 7.6, H = 3.1, Y = 4.4,
 		Tag = { 0.5, 2.1, 3.7, 0.8 }, Tilt = -4, Body = { 7.8, 7, 0.7 },
@@ -6964,7 +6991,7 @@ Config.TroopLook = {
 	Dress = {
 		Tropa = {
 			Body = { Shirt = { 34, 62, 168 }, Pants = { 28, 32, 58 }, Boots = { 28, 32, 58 }, Gold = { 206, 220, 246 } },
-			Gear = { ["2C74FF"] = { 34, 62, 168 }, ["FFC42E"] = { 206, 220, 246 }, ["E28A14"] = { 132, 150, 196 } },
+			Gear = { ["2C74FF"] = { 34, 62, 168 }, FFC42E = { 206, 220, 246 }, E28A14 = { 132, 150, 196 } },
 		},
 		Elite = {
 			Body = { Shirt = { 24, 30, 78 }, Gloves = { 255, 196, 46 } },
@@ -7049,7 +7076,7 @@ Config.BeastLook = {
 			{ "ShankR", "RightUpperLeg", "RightLowerLeg", { 1.07, 1.58, 2.82 } },
 			{ "HockR", "RightLowerLeg", "RightFoot", { 1.07, 0.72, 3.58 } },
 		},
-		Toe = { -1.18, 2.38 }, Heel = { -0.05, 3.1 },
+		Toe = { -1.5, 2.06 }, Heel = { -0.05, 3.1 },
 	},
 	People = {
 		{
@@ -7506,12 +7533,14 @@ Config.CofraoPig = {
 -- Again e For: o servidor recusou o começo por um instante só (ainda via a pessoa longe, ou ela apertou rápido demais): confere de novo a cada Again s, por
 -- até For s, enquanto o dedo não sair do botão (Shops e Loot). O tempo de segurar não muda
 -- Resume: o botão apareceu com a tecla (ou o dedo) já apertada: espera isto para ver se o Roblox começa sozinho, e começa por ele (PromptUI)
+-- Shove: um golpe que empurra solta quem está preso no lugar, e por isto nada o prende de novo (o voo do Taco de Madeira cabe aí)
 Config.RobHands = {
 	Near = 5, Step = 0.2, Extra = 0.6, Floor = 0.7, Turn = 0.1, Walk = 0.12, Out = 0.12, Back = 0.3,
 	Proof = 0.4, Linger = 0.22, Far = 90, FarLow = 55, Pin = 3,
 	RateLimit = 12, Slack = 8, Margin = 3,
 	Again = 0.06, For = 1,
 	Resume = 0.05,
+	Shove = 0.5,
 }
 -- <<< AS MAOS DE QUEM SEGURA ----------------------------------------------------------------------------------------------------------------
 -- >>> VEÍCULOS DA CORRIDA (ramo pacote28-veiculos) -----------------------------------------------------------------------------------------------

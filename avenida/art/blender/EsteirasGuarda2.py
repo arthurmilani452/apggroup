@@ -143,7 +143,7 @@ def arara():
     """A arara: a cabeça vermelha de cara branca e bico de gancho em cima do arco, os pés agarrados na verga e as duas asas abertas: o braço de cada uma é o
     corrimão, e as penas descem dele em três faixas (vermelha, amarela e azul) até as pontas, que se abrem no chão. Do lado da praça, a capa de penas e
     a cauda comprida."""
-    red, ruby, yellow, blue = c(238, 38, 46), c(200, 20, 42), c(255, 208, 40), c(28, 106, 238)
+    red, ruby, yellow, blue = c(238, 38, 46), c(170, 12, 40), c(255, 208, 40), c(28, 106, 238)
     navy, ivory, ink, white, grey = c(18, 34, 88), c(255, 230, 178), c(34, 32, 48), c(255, 248, 240), c(96, 98, 118)
     tail, tip = (-8.3, 3.8, 0), (3.0, 2.15, 3.62)
     e = Guarda(6, movers={"Rabo": (tail, (0, 1, 0)), "PontaE": (tip, (0, 0, 1)), "PontaD": ((tip[0], tip[1], -tip[2]), (0, 0, 1))}, keep=("Tela", "Bico", "Corpo", "Trilho"), hides=("Palpebra",), sharp=lp.ORGANIC_ANGLE, far=3440)
@@ -602,7 +602,11 @@ def tatu():
     way = (b - a) / np.linalg.norm(b - a)
     for s in SIDES:
         side = (1, 1, s)
-        plates(m, "Braco", (a * side, way * side), [(steel if k % 2 == 0 else slate, 0.9 + 1.16 * k, 2.2 + 1.16 * k, 1.02 - 0.055 * k, copper) for k in range(6)], sides=11)
+        plates(m, "Braco", (a * side, way * side), [(steel if k % 2 == 0 else slate, 0.72 + 1.16 * k, 2.2 + 1.16 * k, 1.02 - 0.055 * k, copper) for k in range(6)], sides=11)
+        # o miolo escuro do braço, até dentro da pata: não some de longe, e sem ele as placas ficariam ocas
+        core = Sub(m)
+        core.at = aim(a * side, way * side) @ lp.place(rot=(0, 0, -90))
+        core.add("Braco", ink, shape_band, None, profile=[(0.8, 0.6), (0.66, 9.6)], segments=9)
         # o ombro redondo com a rodela, e o punho
         m.sphere("Ombro", ink, 1.2, pos=(-4.4, 6.6, s * 3.8), segments=11, rings=6)
         capsule_between(m, "Ombro", ink, (1.0, 2.45, s * 3.6), (2.3, 1.45, s * 3.6), 0.72, segments=10, rings=2)

@@ -120,6 +120,32 @@ return function(t)
 		return w
 	end
 
+	-- os dois entraram na mesma quadrilha com o gato na máquina: amigo não puxa luz de amigo
+	do
+		local w = world()
+		w.system.Put(A, 2)
+		w.go(60)
+		local had = w.vault[1] - 100 * 60
+		near(had, 20 * 60, "um minuto puxando")
+		w.log = {}
+		w.gang = { [1] = "Turma", [2] = "Turma" }
+		w.go(1)
+		t.eq(w.system.On(2), false, "no passo seguinte o gatinho vai embora")
+		t.eq(w.ended, "2 gone", "sem fuga e sem faísca: ninguém o arrancou")
+		t.eq(table.concat(w.log, ","), "Ana:TAP_MATE:Beto,Beto:TAP_MATE:Ana", "cada um lê o nome do outro, uma vez")
+		t.eq(w.system.Pull(B, 100, 1), 0, "e nada mais sai da máquina dele")
+		near(w.save(A).Brought, had, "o que ele já trouxe é dela")
+		t.check(w.save(A).Ready > w.now, "e ele descansa como sempre")
+		w.go(5)
+		t.eq(#w.log, 2, "sem repetir")
+		-- a quadrilha de um terceiro não muda nada
+		w = world()
+		w.system.Put(A, 2)
+		w.gang = { [1] = "Turma", [3] = "Turma" }
+		w.go(5)
+		t.eq(w.system.On(2), true, "a Ana e o Xico são da mesma quadrilha: o gato do Beto fica")
+	end
+
 	-- a Ana põe um gato na máquina do Beto: cinco minutos, 20%
 	local w = world()
 	t.eq(w.system.Put(A, 2), true, "pôs")

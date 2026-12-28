@@ -367,6 +367,7 @@ function DeliveryCard.Show(host: GuiObject, order: number, data: any, money: (nu
 	serial += 1
 	local ticket = serial
 	dismiss()
+	host:SetAttribute("Coming", true) -- a vez já é deste: a missão pronta e o baú do bando chegam no mesmo instante e esperam (ScreenTurn)
 	-- o aviso de primeira entrega chega logo depois deste; e a volta de câmera pode levar até OrbitGrace s para começar
 	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	task.wait(D.Settle)
@@ -374,9 +375,10 @@ function DeliveryCard.Show(host: GuiObject, order: number, data: any, money: (nu
 		task.wait()
 	end
 	if ticket ~= serial then
-		return
+		return -- chegou outra entrega: a vez agora é dela
 	end
 	local ok, err = pcall(draw, host, order, data, money)
+	host:SetAttribute("Coming", nil)
 	if not ok then
 		dismiss()
 		error(err)
