@@ -64500,6 +64500,8 @@ return TreadmillLook
 	  Menu.Spot(n) -> (direita, alto)          o meio do botão n na placa, para quem olha
 	  Menu.Cell(direita, alto) -> number?      que botão fica ali: cada um vale até a metade do caminho para o vizinho
 	  Menu.Next(n, direita, alto) -> number    o controle: o botão do lado (na ponta, fica)
+	  Menu.Pad(na lona, janela, escolhendo) -> 0, 1 ou 2   as teclas do controle que são do quadro: nenhuma, os lados, ou todas (com A e B). Com uma janela
+	                                           aberta (ou um botão da tela selecionado), nenhuma
 	  Menu.Dip(t) -> number                    quanto o botão está afundado t s depois do toque (1 = no fundo; passa um pouco da volta)
 	  Menu.Shake(t), Menu.Wave(n, t)           o balanço do quadro de outra pessoa (-1 a 1) e o pulinho do convite (0 a 1)
 	  Menu.Shift(u, lugar) -> number           quantos studs fora do lugar com `u` de presença (0 = sumido, embaixo da grama ou em cima da tela; 1 = no lugar)
@@ -64538,6 +64540,13 @@ function Menu.Next(n: number, right: number, up: number): number
 	column = math.clamp(column + right, 0, ACROSS - 1)
 	row = math.clamp(row - up, 0, #KINDS // ACROSS - 1)
 	return row * ACROSS + column + 1
+end
+
+function Menu.Pad(on: boolean, window: boolean, choosing: boolean): number
+	if not on or window then
+		return 0
+	end
+	return if choosing then 2 else 1
 end
 
 ---------------------------------------------------------------------
@@ -183210,6 +183219,7 @@ return Parts
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -183222,6 +183232,7 @@ local Play = require(Shared:WaitForChild("TreadmillPlay"))
 local Toys = require(Shared:WaitForChild("TreadmillToys"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
+local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local TreadmillFX = require(script.Parent:WaitForChild("TreadmillFX"))
 local TreadmillGames = require(script.Parent:WaitForChild("TreadmillGames"))
 local Parts = require(script.Parent:WaitForChild("TreadmillParts"))
@@ -183758,15 +183769,18 @@ local function padPress(_, state: Enum.UserInputState, input: InputObject): Enum
 	return Enum.ContextActionResult.Sink
 end
 
--- os lados do controle chamam o quadro; escolhendo, o alto e o baixo também andam nele, A aperta e B larga
+-- os lados do controle chamam o quadro; escolhendo, o alto e o baixo também andam nele, A aperta e B larga. Com uma janela na tela elas são da janela
 local function watchPad()
 	local board = myBoard()
 	local on = board ~= nil and onBelt(board.belt) and string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
-	local want = if not on then 0 elseif os.clock() < pad.till then 2 else 1
+	local want = Menu.Pad(on, PanelKit.IsOpen() or GuiService.SelectedObject ~= nil, os.clock() < pad.till)
 	if want == padOn then
 		return
 	end
 	padOn = want
+	if want == 0 then -- larga a escolha: a janela que abriu não pode herdar o botão escolhido
+		pad.till = 0
+	end
 	ContextActionService:UnbindAction(MOVE)
 	ContextActionService:UnbindAction(PRESS)
 	local high = Enum.ContextActionPriority.High.Value + 5
@@ -183784,7 +183798,7 @@ local function hover(dt: number)
 	if os.clock() < pad.till then
 		board, n = myBoard(), pad.n
 	elseif UserInputService.MouseEnabled and next(boards) and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch then
-		local at = UserInputService:GetMouseLocation() - game:GetService("GuiService"):GetGuiInset()
+		local at = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
 		if not covered(at.X, at.Y) then
 			board, n = under(at.X, at.Y, false)
 			if board and not (board.mine and close(board)) then
@@ -365376,7 +365390,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;962.5,0.30,30.0;975.0,0.30,31.0;975.0,0
         <Item class="Model" referent="13187">
           <Properties>
             <string name="Name">Marco</string>
-            <BinaryString name="AttributesSerialize">CAAAAAcAAABNb2RlbDNEAgwAAABUZWxoYWRvVGVuaXMLAAAAQWxwaGFfVmlkcm8GmpmZmZmZ4T8LAAAAQWxwaGFfR2xvYm8GMzMzMzMz4z8KAAAAUGl2b3RfQXNhQRH8GPM9PL3wQL3jaMAJAAAAQXhpc19Bc2FBEWF9g74PGCs+O7BzvwoAAABQaXZvdF9Bc2FCETVeSr9X7PtAheshvwkAAABBeGlzX0FzYUIRTqXgPshckr1bUGW/BAAAAFN3YXkCDwAAAEFzYUE6MTIsQXNhQjoxMg==</BinaryString>
+            <BinaryString name="AttributesSerialize">CAAAAAcAAABNb2RlbDNEAgwAAABUZWxoYWRvVGVuaXMLAAAAQWxwaGFfVmlkcm8GmpmZmZmZ4T8LAAAAQWxwaGFfR2xvYm8GMzMzMzMz4z8KAAAAUGl2b3RfQXNhQREwKsk+ysPyQI4GPMAJAAAAQXhpc19Bc2FBESyZIz0UQHE+bJV4vwoAAABQaXZvdF9Bc2FCESUGsb+si/dAufynvgkAAABBeGlzX0FzYUIReFgwP2frYLzJijm/BAAAAFN3YXkCDwAAAEFzYUE6MTIsQXNhQjoxMg==</BinaryString>
           </Properties>
           <Item class="Part" referent="13188">
             <Properties>
