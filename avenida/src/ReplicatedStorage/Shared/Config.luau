@@ -7005,8 +7005,12 @@ Config.TroopLook = {
 	},
 	Dress = {
 		Tropa = {
-			Body = { Shirt = { 62, 108, 232 }, Pants = { 48, 56, 104 }, Boots = { 48, 56, 104 }, Gold = { 206, 220, 246 } }, -- mais claro que a farda parece: a luz da Cidade Neon escurece
-			Gear = { ["2C74FF"] = { 62, 108, 232 }, FFC42E = { 206, 220, 246 }, E28A14 = { 132, 150, 196 } },
+			-- bem mais claro que a farda parece: a luz da Cidade Neon escurece tudo e o chão lá é quase preto. A calça de aço e o capacete destacam o corpo; o colete é o escuro
+			Body = { Shirt = { 112, 168, 255 }, Pants = { 196, 208, 240 }, Boots = { 140, 158, 220 }, Gold = { 206, 220, 246 } },
+			Gear = {
+				["2C74FF"] = { 112, 168, 255 }, FFC42E = { 206, 220, 246 }, E28A14 = { 132, 150, 196 },
+				["1C203A"] = { 56, 68, 124 }, ["141A42"] = { 74, 90, 158 }, HeadCapaceteTropa = { 128, 146, 212 },
+			},
 		},
 		Elite = {
 			Body = { Shirt = { 24, 30, 78 }, Gloves = { 255, 196, 46 } },
