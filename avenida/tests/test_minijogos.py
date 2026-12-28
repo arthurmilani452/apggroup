@@ -154,6 +154,8 @@ def test_labels_are_the_ones_the_game_looks_for(built, game):
 
 def test_weight(built, light):
     """O limite de cada um; e o quadro na conta do que se vê: a placa, uma moldura, os seis botões com o aro da medalha e a coroa."""
+    drawn = {name: m.stats()["triangles"] for name, m in built.items() if m.stats()["triangles"] > m.limit}
+    assert drawn == {}, "o build_all para no que passa do limite como foi desenhado"
     for name, parts in light.items():
         assert sum(parts.values()) <= built[name].limit, (name, sum(parts.values()), built[name].limit)
     parts = {p: n for p, n in light["QuadroJogos"].items() if _label(p) not in ("Pivot", "Aro", "AroMedalha")}

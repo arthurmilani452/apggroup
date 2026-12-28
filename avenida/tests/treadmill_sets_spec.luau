@@ -561,6 +561,46 @@ return function(t)
 			end
 		end
 	end
+	---------------------------------------------------------------------
+	-- o que a tela vai buscar existe: som, clipe, letra, e os modelos
+	---------------------------------------------------------------------
+	local Belt, Body, Toys = t.require("ReplicatedStorage/Shared/BeltClips"), t.require("ReplicatedStorage/Shared/BodyClips"), t.require("ReplicatedStorage/Shared/TreadmillToys")
+	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+	for _, kind in NEW do
+		t.check(S.Cues[kind] ~= nil, kind .. ": sem acontecimentos")
+		for what, cue in S.Cues[kind] do
+			if cue.Sound then
+				t.check(Config.Sounds[cue.Sound[1]] ~= nil and Config.Sounds[cue.Sound[1]] ~= "", `{kind} {what}: o som {cue.Sound[1]} não existe ou é mudo`)
+				t.check(cue.Sound[2] <= 0.4, `{kind} {what}: toque curto e baixo ({cue.Sound[2]})`)
+			end
+			for _, clip in (if type(cue.Clip) == "table" then cue.Clip else { cue.Clip }) do
+				t.check(Belt[clip] ~= nil or Body[clip] ~= nil or (Body.Clips and Body.Clips[clip] ~= nil), `{kind} {what}: o clipe {clip} não existe`)
+			end
+		end
+		for seed = 1, 12 do -- e todo acontecimento que o jogo solta tem o que fazer
+			local game = Play.Make(kind, seed)
+			for _, cue in Sets.Cues(game, clumsy(game, seed)) do
+				t.check(S.Cues[kind][cue.What] ~= nil, `{kind}: ninguém trata o {cue.What}`)
+			end
+		end
+	end
+	for _, lang in { "pt", "en" } do
+		for _, key in { "HOP", "CATCH", "LASER", "SAFE", "SLAP", "STACK", "PERFECT", "RECORD" } do
+			local word = Strings[lang]["TREAD_PLAY_" .. key]
+			t.check(Toys.Has(word) and V.Board.Room / Toys.Text(word, V.Word).Width * V.Word.Tall > 0.8, lang .. ": falta letra no placar, ou fica miúda: " .. word)
+		end
+	end
+	local rows = t.readFile("avenida/art/blender/out/models.json")
+	for _, name in { "JogoBueiro", "JogoCabecas", "JogoCaminhao", "JogoCofre", "JogoFocinho", "JogoGuindaste", "JogoLente", "JogoPilar", "JogoPonteiro", "JogoPorta", "JogoSacola", "JogoTampa", "JogoTrava", "QuadroJogos" } do
+		t.check(Config.Models[name] ~= nil and rows:find('"' .. name .. '"', 1, true) ~= nil, name .. ": falta no Config.Models ou no models.json")
+	end
+	-- a tela nunca oferece o quadro de onde o servidor recusa
+	t.check(Config.FX.TreadmillMenu.Reach < P.Pick.Near, "o alcance do quadro na tela é menor que o do servidor")
+	-- ninguém tocou em nada: o jogo vai embora sozinho
+	for _, kind in Play.Kinds do
+		t.check(near(Play.EndsAt(Play.Make(kind, 5), {}), P.Idle), kind .. ": sem nenhum toque, acaba no Idle")
+	end
+
 	-- o braço do poste acaba nas costas da placa: encosta nela e nunca fura a frente, venha de onde vier
 	for _, k in { 0.4, 0.55, 0.8, 1 } do
 		for _, along in { -1, -0.7, -0.3, 0, 0.3, 0.7, 1 } do
