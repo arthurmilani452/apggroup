@@ -301,7 +301,7 @@ function Neighbors.Make(deps: Deps)
 			if fits then
 				local calm, houses = {}, owners(people)
 				for _, index in free do
-					if not deps.Inside(index) then -- ninguém fica preso dentro de uma parede
+					if not deps.Near(index) then -- ninguém fica preso numa parede, nem na esteira e na placa, que ficam do lado de fora do muro
 						table.insert(calm, index)
 					end
 				end

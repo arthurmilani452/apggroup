@@ -326,7 +326,7 @@ return function(t)
 			end,
 			Settle = function(index, ghost)
 				t.check(w.owners[index] == nil and w.houses[index] == nil, "a casa sobe num terreno vago")
-				t.check(not w.inside[index], "e sem gente em cima")
+				t.check(not w.inside[index] and not w.near[index], "e sem gente em cima, nem encostada no portão ou no palco da esteira")
 				w.houses[index] = ghost
 				return true
 			end,
@@ -592,6 +592,29 @@ return function(t)
 	w11.run(C.Every + 10)
 	t.check(w11.d.data[C.Store].u_1 ~= nil, "o servidor pode cair: a ficha já está lá")
 	t.eq(#w11.sys.Bases(), 0, "e a própria casa nunca vira vizinha")
+
+	-- a casa só nasce num terreno sem ninguém por perto: a esteira e a placa ficam fora do muro, e há quem treine no palco de uma vaga
+	local w12 = world(town())
+	w12.join(1, { Farm = 5 })
+	for i = 2, plots do
+		w12.near[i] = i ~= 5
+	end
+	w12.run(60)
+	t.eq(#w12.sys.Bases(), 1, "só sobe onde não há ninguém")
+	t.eq(w12.sys.Bases()[1].Plot, 5)
+	w12.near = {}
+	w12.run(120)
+	t.eq(#w12.sys.Bases(), 3, "saiu gente: as outras sobem")
+	local w13 = world(town())
+	w13.join(1, { Farm = 5 })
+	for i = 2, plots do
+		w13.near[i] = true
+	end
+	w13.run(120)
+	t.eq(#w13.sys.Bases(), 0, "com gente perto de todas as vagas, nenhuma")
+	w13.near = {}
+	w13.run(60)
+	t.eq(#w13.sys.Bases(), 3, "e elas voltam a ser procuradas")
 
 	-- NO JOGO: o que ficou ligado nos outros arquivos ----------------------------------------------------------------------------------
 	t.eq(#Neighbors.Bases(), 0, "sem o Init, nenhuma casa")
