@@ -18,6 +18,8 @@
 	  Menu.Spot(n) -> (direita, alto)          o meio do botão n na placa, para quem olha
 	  Menu.Cell(direita, alto) -> number?      que botão fica ali: cada um vale até a metade do caminho para o vizinho
 	  Menu.Next(n, direita, alto) -> number    o controle: o botão do lado (na ponta, fica)
+	  Menu.Pad(na lona, janela, escolhendo) -> 0, 1 ou 2   as teclas do controle que são do quadro: nenhuma, os lados, ou todas (com A e B). Com uma janela
+	                                           aberta (ou um botão da tela selecionado), nenhuma
 	  Menu.Dip(t) -> number                    quanto o botão está afundado t s depois do toque (1 = no fundo; passa um pouco da volta)
 	  Menu.Shake(t), Menu.Wave(n, t)           o balanço do quadro de outra pessoa (-1 a 1) e o pulinho do convite (0 a 1)
 	  Menu.Shift(u, lugar) -> number           quantos studs fora do lugar com `u` de presença (0 = sumido, embaixo da grama ou em cima da tela; 1 = no lugar)
@@ -56,6 +58,13 @@ function Menu.Next(n: number, right: number, up: number): number
 	column = math.clamp(column + right, 0, ACROSS - 1)
 	row = math.clamp(row - up, 0, #KINDS // ACROSS - 1)
 	return row * ACROSS + column + 1
+end
+
+function Menu.Pad(on: boolean, window: boolean, choosing: boolean): number
+	if not on or window then
+		return 0
+	end
+	return if choosing then 2 else 1
 end
 
 ---------------------------------------------------------------------

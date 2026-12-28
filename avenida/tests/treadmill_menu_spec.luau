@@ -187,6 +187,16 @@ return function(t)
 	t.eq(Menu.Next(2, 0, -1), 5, "para baixo")
 	t.eq(Menu.Next(5, 0, 1), 2, "para cima")
 	t.eq(Menu.Next(4, -1, -1), 4)
+	-- as teclas do controle: em cima da lona os lados chamam o quadro (1) e, escolhendo, o alto, o baixo, A e B também são dele (2)
+	t.eq(Menu.Pad(true, false, false), 1, "na lona, os lados chamam o quadro")
+	t.eq(Menu.Pad(true, false, true), 2, "escolhendo, A aperta e B larga")
+	for _, choosing in { false, true } do
+		t.eq(Menu.Pad(true, true, choosing), 0, "com uma janela aberta as teclas são dela, mesmo no meio da escolha")
+		t.eq(Menu.Pad(false, false, choosing), 0, "fora da lona (ou sem controle), nenhuma")
+		t.eq(Menu.Pad(false, true, choosing), 0)
+	end
+	local picker = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/TreadmillPicker.luau")
+	t.check(string.find(picker, "Menu.Pad(on, PanelKit.IsOpen() or GuiService.SelectedObject ~= nil, ", 1, true) ~= nil, "e é a tela que diz se há janela")
 	local D = M.Press
 	local whole = D.Down + D.Hold + D.Back
 	t.eq(Menu.Dip(0), 0)
