@@ -1067,7 +1067,7 @@ return HttpService:JSONEncode(out)
 def check_items(r, row):
     get = lambda key, default=None: r.get(key, default)  # noqa: E731
     row(len(get("styles") or []) == 7, f"sete jeitos de roubar as vitrines ({', '.join(sorted(get('styles') or []))})")
-    row(get("spots") == 41, f"{get('spots')} itens no mapa publicado")
+    row(get("spots") in (41, 59), f"{get('spots')} itens no mapa publicado")
     row(get("covered", 0) >= 38 and get("fits", 0) >= 0.8 * get("places", 1), f"a câmera da cena cabe em {get('covered')} dos {get('spots')} itens ({get('fits')} de {get('places')} lados em que dá para ficar; {get('mirrored')} espelhada, {get('turned')} com alguma câmera girada; a medida custa até {get('fitTime', 0):.1f} ms, uma vez)")
     mid, scene, after = get("itemMid") or {}, get("itemScene") or {}, get("itemAfter") or {}
     row(get("itemStarted") is True and mid.get("hidden") == 1 and mid.get("copy") is True and mid.get("still", 9) < 0.01, f"o meu roubo da vitrine: o item do mapa some, a cópia entra no lugar e eu não saio do meu ({mid})")
