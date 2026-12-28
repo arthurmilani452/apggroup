@@ -336,6 +336,15 @@ local ok, err = xpcall(function()
 
 	-- 4) a zona inteira: o prêmio, e a segunda vez no mesmo dia não paga
 	local income = Formulas.FarmIncome(5)
+	for _, door in CardRules.Doors() do -- as outras portas do bairro, menos a última
+		if door.Zone == 1 and door.Id ~= "Pastelaria" and door.Id ~= "Padaria" then
+			rob(bia, door.Id, -3)
+			waitFor(call, 2)
+			task.wait(0.35)
+			r.last = said()
+			clear()
+		end
+	end
 	local wallet = profiles[bia].Data.Wallet
 	rob(bia, "Padaria", -3)
 	waitFor(call, 2)
@@ -583,7 +592,8 @@ def check(result):
     g = r.get
     row(not g("err") and not g("startErr"), f"tudo monta sem erro {g('err') or ''} {g('startErr') or ''}")
     s = g("start") or [None] * 8
-    row(g("spots") == 12 and s[0] == 12 and 0 < (s[1] or 0) < 12 and s[2] == "vazia" and s[3] is True, f"as 12 plaquinhas; {s[1]} existem perto da câmera, vazias, e a do Banco, longe, não ({s[2]})")
+    doors = len(re.findall(r"^\t\t\w+ = \{", re.search(r"^\tDoors = \{\n(.*?)^\t\}", game_check.read(os.path.join(game_check.SHARED, "Config.luau")).split("Config.Card = {")[1], re.S | re.M)[1], re.M))
+    row(doors >= 12 and g("spots") == doors and s[0] == doors and 0 < (s[1] or 0) < doors and s[2] == "vazia" and s[3] is True, f"as {doors} plaquinhas; {s[1]} existem perto da câmera, vazias, e a do Banco, longe, não ({s[2]})")
     row(s[4] == "Quem vai ser o primeiro?" and s[5] == "Meu cartão" and s[6] == 0 and s[7] == 6, f"o botão de perto: {s[4]!r}, {s[5]!r}")
     p = g("parts") or [None, None]
     row(p == [9, 0], f"cada uma são {p[0]} peças soltas no ar, sem colisão ({p[1]} erradas)")
@@ -599,12 +609,13 @@ def check(result):
     row(g("name") == "Zeca_Pipoca" and g("who") == "Zeca_Pipoca", f"o nome de quem roubou no cartão e no botão ({g('name')}, {g('who')})")
     row(g("picture") is ("--arte" in sys.argv), f"{'a imagem do cartão, com o ID dela' if '--arte' in sys.argv else 'sem as imagens, o desenho de peças de tela (nada de quadrado vazio)'}")
     z = g("zeca") or {}
-    row(z.get("What") == "Stuck" and z.get("Marks") == 1 and z.get("Total") == 12, f"o recado do servidor: {z.get('Marks')} de {z.get('Total')}")
-    row(re.fullmatch(r"SUA MARCA: 1 DE 12 PORTAS \| Só mais uma: Padaria \+\$[\d.]+", g("mine") or ""), f"o aviso: {g('mine')} (largura {g('mineWide')})")
+    row(z.get("What") == "Stuck" and z.get("Marks") == 1 and z.get("Total") == doors, f"o recado do servidor: {z.get('Marks')} de {z.get('Total')}")
+    row(re.fullmatch(rf"SUA MARCA: 1 DE {doors} PORTAS \| DONO DO BAIRRO: faltam 2 \+\$[\d.]+", g("mine") or ""), f"o aviso: {g('mine')} (largura {g('mineWide')})")
+    row(re.fullmatch(rf"SUA MARCA: 2 DE {doors} PORTAS \| Só mais uma: Padaria \+\$[\d.]+", g("last") or ""), f"faltando uma, o aviso diz qual: {g('last')}")
     c = g("covered") or {}
     row(c.get("What") == "Covered" and c.get("Name") == "Bia_Relampago" and c.get("Shop") == "Pastelaria", "quem foi coberto fica sabendo por quem e onde")
     q = g("zone") or [None] * 3
-    row(str(q[0]).startswith("VOCÊ É DONO DO BAIRRO! | SUA MARCA: 2 DE 12 PORTAS +$") and q[1] == q[2] and q[1] > 0, f"a zona inteira: {q[0]} (entrou ${q[1]})")
+    row(str(q[0]).startswith(f"VOCÊ É DONO DO BAIRRO! | SUA MARCA: 3 DE {doors} PORTAS +$") and q[1] == q[2] and q[1] > 0, f"a zona inteira: {q[0]} (entrou ${q[1]})")
     row(g("cover") == "Zeca_Pipoca COBRIU | sua marca na Padaria", f"cobriram: {g('cover')}")
     a = g("again") or [None, None]
     row(str(a[0]).startswith("VOCÊ É DONO DO BAIRRO!") and "$" not in str(a[0]) and a[1] == 0, f"no mesmo dia a festa volta, o dinheiro não ({a[0]}; ${a[1]})")
@@ -618,11 +629,11 @@ def check(result):
     row(g("tab") == [True] * 4, "o mural com as três placas")
     four = g("four") or []
     row(len(four) == 5 and all(f[1] and f[2] for f in four), f"o mural com as quatro placas cabe nos cinco tamanhos, em ordem e longe do X ({four})")
-    row(g("cells") == ["USANDO", "USAR", "FALTAM 3", "FALTA 1", "FALTAM 41", "SUA MARCA: 3 DE 12 PORTAS", "Já vem com você"], f"os 12: {g('cells')}")
+    row(g("cells") == ["USANDO", "USAR", "FALTAM 3", "FALTA 1", "FALTAM 41", f"SUA MARCA: 3 DE {doors} PORTAS", "Já vem com você"], f"os 12: {g('cells')}")
     t = g("strip") or [None] * 4
     row(t[3] is True and str(t[2]).startswith("+$"), f"a tira: {t[0]} / {t[1]} {t[2]}")
     n = g("line") or [None] * 6
-    row(str(n[0]).startswith("Falta 1 porta: +$") and n[1:] == ["quiosque", 1, 2, True, True], f"o papelzinho para a linha do próximo prêmio ({n})")
+    row(str(n[0]).startswith("Falta 1 porta: +$") and n[1] in ("loja", "surf") and n[2:] == [2, 3, True, True], f"o papelzinho para a linha do próximo prêmio ({n})")
     k = g("locked") or [None] * 3
     row(k == [0, "Fuja da polícia 10 vezes", True], f"o que falta mostra o feito, sem pedir nada ({k})")
     u = g("pick") or [None] * 8
@@ -630,11 +641,11 @@ def check(result):
     row(g("kept") is True, "o State novo não refaz nada debaixo do dedo")
     row((g("route") or [None])[0] and g("closed") is True, f"a tira traça a rota ({(g('route') or [None])[0]}) e fecha o mural")
     v = g("avenue") or [None] * 7
-    row(v[0] == 1 and v[1] is True and v[2] == v[3] and v[4] == "MARK_AVENUE_ALL Bia_Relampago" and v[5] == 1 and v[6] == 12, f"as 12: DONO DA AVENIDA, ${v[2]}, e o servidor inteiro sabe ({v[4]})")
+    row(v[0] == 1 and v[1] is True and v[2] == v[3] and v[4] == "MARK_AVENUE_ALL Bia_Relampago" and v[5] == 1 and v[6] == doors, f"as {doors}: DONO DA AVENIDA, ${v[2]}, e o servidor inteiro sabe ({v[4]})")
     row(g("gold") is True and g("fallen") == [0], "a moldura fica dourada até alguém cobrir")
     row("VOCÊ É DONO DA AVENIDA!" in (g("avenueSaid") or ""), f"o aviso: {g('avenueSaid')}")
     row(g("diamond") is True, "o Diamante vem com ela")
-    row(g("done") == ["SUA MARCA: 12 DE 12 PORTAS", "A avenida é toda sua!"], f"o mural de quem tem tudo ({g('done')})")
+    row(g("done") == [f"SUA MARCA: {doors} DE {doors} PORTAS", "A avenida é toda sua!"], f"o mural de quem tem tudo ({g('done')})")
     low = g("low") or [None] * 4
     row(low[0] is True and low[1] is True and low[2] is False and (low[3] or 0) > 10, f"gráficos leves: some mais cedo e voa sem risco de luz ({low})")
     cost = g("cost") or [999, 0]

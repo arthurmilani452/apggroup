@@ -247,7 +247,7 @@ def lurdinha():
         gem(m, label, GOLD, plate(shawl, 0, 3.0 * t), star(0, 0, 0.27), (0, 0), 0.2, low=0.08, deep=-0.1)
     # a tropa: o capacete que o coque furou e o colete; a elite: as ombreiras de lâmina e a capa
     helmet(m, line=(43, 54, 100, 114, 118), grow=0.2)
-    vest(m, shawl, 2.72 * t, 0.86, 0.46 * t, straps=3.3 * t, light=False)
+    vest(m, shawl, 2.72 * t, 0.86, 0.46 * t, straps=3.3 * t)  # (a algema sai na tropa: o lugar dela é da faixa acesa)
     for s in (-1, 1):
         pauldron(m, (s * 0.98, 3.24 * t, -0.02), s, 0.5, tall=0.92, lower=False, second=0, segments=9)
     robe(m, (3.36 * t, 0.96, 0.7, 0.0), (0.5, 1.4, 1.36, 0.1), size=0.5)
@@ -263,9 +263,9 @@ def lurdinha():
     x, y = -0.97 * who.wide, 2.2 * t
     m.box("ForeLBolsa", plum, (0.36, 0.8, 0.62), (x, y - 0.04, 0.78), (4, 0, 0), bevel=0.12, segments=1)
     m.sweep("ForeLBolsa", plum, [(x, y + 0.26, 0.5), (x, y + 0.22, 0.1), (x, y + 0.08, -0.26), (x, y - 0.12, -0.26), (x, y - 0.26, 0.1), (x, y - 0.3, 0.5)], 0.065, segments=3)
-    m.box("ForeLAlgema", GOLD, (0.4, 0.86, 0.1), (x, y - 0.04, 0.56), (4, 0, 0), bevel=0.03)
+    m.box("ForeLAlgemaGala", GOLD, (0.4, 0.86, 0.1), (x, y - 0.04, 0.56), (4, 0, 0), bevel=0.03)
     for z, tilt in ((1.08, 20), (1.38, -30)):
-        m.torus("ForeLAlgema", GOLD, 0.18, 0.055, (x - 0.19, y + 0.06 * (1 if tilt > 0 else -1), z), (tilt, 0, 90), segments=6, tube_segments=3)
+        m.torus("ForeLAlgemaGala", GOLD, 0.18, 0.055, (x - 0.19, y + 0.06 * (1 if tilt > 0 else -1), z), (tilt, 0, 90), segments=6, tube_segments=3)
     # um chinelo no pé esquerdo; o outro, gigante, na mão
     sandal(m, "FootLChinelo", "FootLChinelo", red, red, lp.place(tuple(who.at(-0.39, 0.1, -0.12))), 0.92, sides=3)
     grip = who.at(0.99, 1.66, 0)

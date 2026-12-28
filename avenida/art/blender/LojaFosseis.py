@@ -103,7 +103,7 @@ def fundo_da_tampa(k, pos, label, cor, r, seg):
 
 def cano(k, label, cor, pontos, raios, seg=6, pontas=(False, False), mat="", achata=1.0):
     """Um tubo de raio variável por uma linha de pontos, aberto (a ponta que a peça vizinha tapa não gasta triângulo); pontas: quais fecham, num bico
-    curto. achata: a grossura no outro sentido."""
+    curto. achata: a grossura no outro sentido. Devolve os anéis, para quem for colar alguma coisa nele."""
     ps = [Vector(p) for p in pontos]
     rs = list(raios) if isinstance(raios, (list, tuple)) else [raios] * len(ps)
     ts = [((ps[min(i + 1, len(ps) - 1)] - ps[i]).normalized() + (ps[i] - ps[max(i - 1, 0)]).normalized()).normalized() for i in range(len(ps))]
@@ -121,6 +121,7 @@ def cano(k, label, cor, pontos, raios, seg=6, pontas=(False, False), mat="", ach
         bico = tuple(ps[-1] + ts[-1] * rs[-1] * .62)
         loops += [[aneis[-1][i], aneis[-1][(i + 1) % seg], bico] for i in range(seg)]
     k.faces(label, cor, loops, mat)
+    return aneis
 
 
 def coluna(k, label, cor, pontos, raios, seg=7, gorda=True, cintura=.58, pontas=(False, False)):

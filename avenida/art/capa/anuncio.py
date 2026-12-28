@@ -379,6 +379,45 @@ def moeda(p, r, q, vira=(0, 0)):
     return o
 
 
+def arruma_monte():
+    """O retoque dos montes vistos de perto: o morro de baixo da cor das moedas (assim um vão entre elas não aparece) e nenhuma moeda de baixo de um maço
+    furando a cara de cima dele, que o sorteio do grana.monte não olha."""
+    def lugar(o):
+        return np.array(mapa.CI @ o.matrix_world @ mapa.C)
+
+    prova = np.array([(r * math.cos(a), y, r * math.sin(a), 1) for r in (0.0, 0.12, 0.24, 0.34) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)
+                      for y in (-0.06, 0.06)]).T
+    todos = [(o, o.name.split(".")[0]) for o in bpy.data.objects]
+    moedas = [(o, lugar(o) @ prova) for o, n in todos if n == "moeda"]
+    larg, fundo, alto, tira = bloco.NOTA[0] / 2, bloco.NOTA[1] / 2, 0.325, set()
+    for o, n in todos:
+        if n == "monte":
+            o.data.materials[0] = tintas.tinta("F0B838", "ouro")
+        elif n == "maço":
+            volta = np.linalg.inv(lugar(o))
+            for m, pts in moedas:
+                x, y, z, _ = volta @ pts
+                if abs(x[0]) < larg and abs(z[0]) < fundo and y[0] < alto and y[(abs(x) < larg) & (abs(z) < fundo)].max() > alto:
+                    tira.add(m)
+    for o in tira:
+        bpy.data.objects.remove(o)
+    print("moedas que furavam um maço:", len(tira))
+
+
+def pousa(q, h, x, y, r=0.36, lente=0.30, torce=0.0):
+    """Uma moeda deitada na ladeira do morro `h` neste ponto da foto, um pouco virada para a lente e com o cifrão em pé para quem olha."""
+    fundo = 2.0
+    while (p := q.lugar(x, y, fundo)).y > h(p.x, p.z) + 0.06 and fundo < 12:
+        fundo += 0.02
+    n = Vector((h(p.x - 0.1, p.z) - h(p.x + 0.1, p.z), 0.2, h(p.x, p.z - 0.1) - h(p.x, p.z + 0.1))).normalized()
+    n = (n * (1 - lente) - q.f * lente).normalized()
+    for o in [o for o in bpy.data.objects if o.name.split(".")[0] == "moeda" and (mapa.CI @ o.matrix_world.translation - p).length < 0.40]:
+        bpy.data.objects.remove(o)
+    z = (n * q.u.dot(n) - q.u).normalized()
+    m = Matrix.Translation(p + n * 0.14) @ Matrix((n.cross(z), n, z)).transposed().to_4x4() @ giro(0, torce, 0)
+    grana._poe("moeda", grana.moeda(r), m)
+
+
 def lagrima(p, r, cai=(0, -1, 0)):
     """Uma gota d'água no ar (Roblox)."""
     mat = tintas._TINTAS.get("lagrima")
@@ -594,9 +633,12 @@ def _tudo(tam):
     coroa = poe_modelo("Coroa", a.mundo @ a.m["Head"] @ Matrix.Translation((0.02, 0.84, 0.0)) @ giro(4, 180, -5) @ Matrix.Scale(0.95, 4), cheia=True)
     # o monte onde ele está enfiado, com a ladeira virada para a lente, e a serra de dinheiro atrás
     topo = q.lugar(0.573, 0.235, 5.30)
-    grana.monte((topo.x, topo.y - 2.6, topo.z), 3.4, 2.6, semente=247, macos=36, livre=[(topo.x - q.f.x * 0.9, topo.z - q.f.z * 0.9, 1.0)])
+    morro = grana.monte((topo.x, topo.y - 2.6, topo.z), 3.4, 2.6, semente=247, macos=36, livre=[(topo.x - q.f.x * 0.9, topo.z - q.f.z * 0.9, 1.0)])
     serra = q.lugar(0.573, 0.400, 7.7)
     grana.monte((serra.x, serra.y - 4.6, serra.z), 5.4, 4.6, semente=21, macos=80, soltas=8)
+    arruma_monte()
+    for x, y, torce in ((0.560, 0.062, 8), (0.752, 0.078, -14)):
+        pousa(q, morro, x, y, torce=torce)
     dele = [*a.objs, *leques, coroa]
     novas.luz_do_boneco(q, a, 420, 1700, 0, chave_cor=(255, 246, 234), junto=[*leques, coroa])
     p = a.ponto("Head")

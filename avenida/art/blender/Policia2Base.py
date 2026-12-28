@@ -452,7 +452,7 @@ def helmet(m, line=(44, 56, 102, 118, 122), grow=0.22, glass=(64, 39, 9), segmen
         add_open(m, "HeadAcoTropa", SILVER, disc, middle=tuple(p - out * 0.4))
 
 
-def vest(m, body, y, w, h, badge=0.2, lift=0.2, straps=3.3, light=True, back=True, pouches=True, square=4.2, sink=0.0):
+def vest(m, body, y, w, h, badge=0.2, lift=0.2, straps=3.3, back=True, pouches=True, square=4.2, sink=0.0):
     """O colete acolchoado por cima da farda: a placa da frente e a das costas com o vivo de aço, as alças, a faixa de luz, a estrela e os bolsos. y = o meio dele, w e h = as
     meias medidas; straps = a altura do ombro (tudo no tamanho final); sink = quanto a estrela entra no colete (na barriga redonda ela ficava no ar)."""
     def behind(px, py, g=0.0):
@@ -471,10 +471,9 @@ def vest(m, body, y, w, h, badge=0.2, lift=0.2, straps=3.3, light=True, back=Tru
         for s in (-1, 1):
             ends = [body.face(s * w * 0.66, y + h * 0.7, lift * 0.6), body.point(s * 54, straps - 0.02, 0.08), body.point(s * 126, straps - 0.02, 0.08), behind(s * w * 0.66, y + h * 0.7, lift * 0.6)]
             piping(m, "TorsoColeteTropa", BLACK, ends, (0, straps - 0.7, 0), 0.13, 0.11, low=-0.05)
-    if light:
-        bar = [(-w * 0.62, 0.055), (w * 0.62, 0.055), (w * 0.62, -0.055), (-w * 0.62, -0.055)]
-        # a faixa que brilha no escuro: acesa sempre (é a única peça assim), para a tropa não sumir de noite na Cidade Neon
-        gem(m, "TorsoLuzTropa", ICE, lambda px, py, g=0.0: body.face(px, y - h * 0.5 + py, lift + g), bar, (0, 0), 0.06, low=0.05, deep=-0.06, material="Neon")
+    bar = [(-w * 0.62, 0.055), (w * 0.62, 0.055), (w * 0.62, -0.055), (-w * 0.62, -0.055)]
+    # a faixa que brilha no escuro: acesa sempre (é a única peça assim), para a tropa não sumir de noite na Cidade Neon
+    gem(m, "TorsoLuzTropa", ICE, lambda px, py, g=0.0: body.face(px, y - h * 0.5 + py, lift + g), bar, (0, 0), 0.06, low=0.05, deep=-0.06, material="Neon")
     if badge:
         gem(m, "TorsoAcoTropa", SILVER, plate(body, 0, y + h * 0.2), star(0, 0, badge), (0, 0), lift + 0.17 - sink, low=lift + 0.06 - sink, deep=lift - 0.08 - sink)
     if pouches:

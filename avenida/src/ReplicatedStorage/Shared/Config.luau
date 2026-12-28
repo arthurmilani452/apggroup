@@ -1722,7 +1722,7 @@ Config.UI = {
 	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },
 	-- o botão redondo de atacar do celular, com a arma da mão: em cima do pulo do Roblox, que é pequeno na tela de até Escape.SmallScreen px no lado
 	-- menor (Small) e grande no tablet (Big). Px, Right e Bottom em pixels da tela; Size é a medida do desenho dele
-	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 } },
+	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 }, Tall = 4 }, -- Tall: com o celular em pé ele sobe isto (px), para não encostar na bolsinha
 	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. No toque, o recuo da direita e o de baixo, em pixels: TouchSmall entre o pulo
 	-- e o de atacar; TouchTall (celular em pé) em cima do de atacar, um em cima do outro; TouchBig (tablet) do lado esquerdo do de atacar
 	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchTall = { 28, 296 }, TouchBig = { 184, 236 }, CountW = 44, CountH = 28, KeySize = 26 },
@@ -7304,7 +7304,7 @@ Config.ClerkLook = {
 		{ -- Pé de Vento: o patinador do cabelão redondo, com o tênis de asinha preso no cadarço como um balão; dança, o tênis quer ir embora, ele puxa de volta e dá um laço no ar
 			Id = "Tenis", Kind = "Tenis", Name = "Rolimã", Model = "AtdTenis", Scale = { 1.32, 1.06 }, Head = 1.46, Spot = { U = 2.6, Back = 1.6, Up = 0.4 },
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
-			Colors = { Skin = { 150, 98, 66 }, Shirt = { 246, 222, 184 }, Pants = { 72, 64, 132 }, Shoes = { 226, 90, 68 }, Sole = { 246, 222, 184 } },
+			Colors = { Skin = { 206, 144, 102 }, Shirt = { 246, 222, 184 }, Pants = { 72, 64, 132 }, Shoes = { 226, 90, 68 }, Sole = { 246, 222, 184 } },
 			Wear = { Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Sole" }, Mouth = {} },
 			Props = moments({ { "RootLaco", "Idle", 5.5, 7.1 }, { "HeadPisca HeadPiscaRisco", "Idle", 5.96, 6.5 } }, { { "RootLaco", "Idle", 4.9, 5.5 } }),
 			Beats = { { Kind = "Idle", At = 2.42, Sound = "GiftAsas", Volume = 0.2, Speed = 1.4 }, { Kind = "Idle", At = 7.1, Puff = "RightHand", Color = { 180, 236, 214 } } },
@@ -7774,9 +7774,10 @@ Config.Tap = {
 	Event = "gato_fim", -- Analytics (valor: quanto trouxe; campo: como = cortado, tempo ou saiu)
 	-- o fio (TapRules.Route), da caixinha à casa do ladrão, rente ao chão. No terreno: x = para o lado, z = para a praça (studs)
 	Wire = {
-		Radius = 0.23, Step = 1.5, -- meia grossura, e a distância entre um ponto dele e o outro
+		Radius = 0.23, Step = 0.75, -- meia grossura, e a distância entre um ponto dele e o outro
+		Knee = 7, -- dois pedaços retos que se emendam dobrando mais que isto (graus) ganham uma bolinha na emenda: o fio dobra, não quebra
 		Drop = { -7.3, 1.6 }, -- por onde ele desce a parede (x), por fora das travas, e onde larga dela para o caminho (z)
-		Side = 3.4, Join = 8, -- anda rente à beirada do caminho: sai de casa por -Side e entra por +Side; Join = onde pega o caminho (z)
+		Side = 3.4, Join = 7.7, -- anda rente à beirada do caminho: sai de casa por -Side e entra por +Side; Join = onde pega o caminho (z)
 		In = { 4.75, 1.3 }, -- onde entra na parede do ladrão, entre a porta e a janela (x, altura)
 		-- a volta da praça, por dentro dos bancos: o raio; o desvio do Barão Toucinho { ângulo, quanto, largura }; e a faixa de cada casa
 		Ring = 34.62, Dip = { 135, 2.9, 11 }, Lane = 0.44,
@@ -7804,7 +7805,8 @@ Config.TapLook = {
 		{ Label = "Corpo" },
 		{ Label = "Cabeca", Parent = "Corpo", At = { 0, 1.06, -0.5 } },
 		{ Label = "Queixo", Parent = "Cabeca", At = { 0, 1.2, -0.96 } },
-		{ Label = "Pisca", Parent = "Cabeca", At = { 0, 1.5, -1.2 } },
+		{ Label = "Pisca", Parent = "Cabeca", At = { 0, 1.5, -1.2 } }, -- o olho fechado
+		{ Label = "Astuto", Parent = "Cabeca", At = { 0, 1.62, -1.2 } }, -- a pálpebra caída de quem está aprontando
 		{ Label = "PataFE", Parent = "Corpo", At = { -0.315, 0.56, -0.31 } },
 		{ Label = "PataFD", Parent = "Corpo", At = { 0.315, 0.56, -0.31 } },
 		{ Label = "PataTE", Parent = "Corpo", At = { -0.315, 0.56, 0.36 } },

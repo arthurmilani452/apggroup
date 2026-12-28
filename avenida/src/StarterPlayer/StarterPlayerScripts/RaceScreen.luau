@@ -616,7 +616,7 @@ function heard.RaceStart(data: any)
 	PanelKit.CloseCurrent()
 	for _, name in { "CodeGame", "DanceWheel" } do -- as duas telas cheias que não são janelas do PanelKit: abertas, a contagem ficaria atrás
 		pcall(function()
-			(require(script.Parent:WaitForChild(name)) :: any).Close()
+			(require(script.Parent:FindFirstChild(name)) :: any).Close() -- (sem esperar por ele: a largada não pode parar aqui)
 		end)
 	end
 	face()

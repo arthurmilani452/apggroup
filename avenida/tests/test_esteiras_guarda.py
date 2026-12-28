@@ -25,6 +25,9 @@ SCRIPTS = {"EsteirasGuarda.py": range(1, 6), "EsteirasGuarda2.py": range(6, 11),
 PARTS = 26  # peças de cada modelo, com a Pivot
 WIDE, LOW = 5.5, 6  # abaixo de LOW studs nada passa de WIDE para os lados: é por onde se anda e onde ficam os mini-jogos
 EYE = (14.6, 9.6, 0)  # a câmera de quem corre
+NEAR = "Perto"  # o miúdo: some de longe (130 studs; 70 nos gráficos leves)
+HOLDS = {"Ponta": {"Galho"}, "Patinho": {"Agua", "Tina"}, "Laranja": {"Cabeca"}, "Touca": {"Pombo"}}  # quem fica de longe pede quem o segura
+FACE = {3: "302022", 4: "68422A"}  # a cor do focinho: é da cabeça, não da boca
 DONE = sorted(int(n) for n in re.findall(r"^\tEsteiraGuarda(\d+) = \d+,", CONFIG, re.M))
 NAMES = [f"EsteiraGuarda{n}" for n in DONE]
 
@@ -89,9 +92,21 @@ def test_solid_bodies_follow_the_drawing():
             assert 1.5 <= top <= hi[1] + 0.05 and 1.5 <= half <= hi[2] + 0.1, (name, top, half, hi)
 
 
+def test_far_away_nothing_loses_what_holds_it():
+    """De longe a tela esconde as peças Perto. O que fica traz o que o segura: a ponta acesa pede a galhada, o patinho pede a tina, e o focinho é da
+    cor certa e do rótulo da cabeça (sem ele, a cara fica com um buraco)."""
+    stats = rows()
+    for n, name in zip(DONE, NAMES):
+        stay = [p.split("_") for p in stats[name]["parts"] if not p.startswith(NEAR)]
+        labels = {p[0] for p in stay}
+        for label in labels & set(HOLDS):
+            assert HOLDS[label] & labels, (name, label, "ficou sem", HOLDS[label])
+        assert n not in FACE or ["Cabeca", FACE[n]] in stay, (name, "sem o focinho", sorted(labels))
+
+
 @pytest.fixture(scope="module")
-def drawn():
-    """{ nome: [(rótulo, x, y, z), ...] } dos vértices de cada desenho."""
+def models():
+    """{ nome: [as peças do desenho] }, sem a Pivot. Cada uma tem o rótulo ("label") e a malha ("bm")."""
     pytest.importorskip("bpy")
     sys.path.insert(0, BLENDER)
     import importlib
@@ -99,8 +114,107 @@ def drawn():
     out = {}
     for script in (s for s in SCRIPTS if os.path.exists(os.path.join(BLENDER, s))):
         for m in importlib.import_module(script[:-3]).build():
-            out[m.name] = [(g["label"], v.co.x, v.co.y, v.co.z) for g in m.groups.values() if g["label"] != "Pivot" for v in g["bm"].verts]
+            out[m.name] = [g for g in m.groups.values() if g["label"] != "Pivot"]
     return out
+
+
+@pytest.fixture(scope="module")
+def drawn(models):
+    """{ nome: [(rótulo, x, y, z), ...] } dos vértices de cada desenho."""
+    return {name: [(g["label"], v.co.x, v.co.y, v.co.z) for g in groups for v in g["bm"].verts] for name, groups in models.items()}
+
+
+def _mesh(groups):
+    """Todas as peças numa malha só: (pontos, triângulos)."""
+    points, tris = [], []
+    for g in groups:
+        g["bm"].verts.index_update()
+        base = len(points)
+        points += [v.co.copy() for v in g["bm"].verts]
+        tris += [tuple(corner.vert.index + base for corner in t) for t in g["bm"].calc_loop_triangles()]
+    return points, tris
+
+
+def _pieces(groups):
+    """Os pedaços inteiros de cada peça: [(rótulo, pontos, árvore)]. Dois pontos no mesmo lugar são um só (a quina viva vem repartida)."""
+    from mathutils.bvhtree import BVHTree
+
+    out = []
+    for g in groups:
+        points, tris = _mesh([g])
+        spot, up = {}, []
+        same = [spot.setdefault(tuple(round(c, 3) for c in p), len(spot)) for p in points]
+        up = list(range(len(spot)))
+
+        def root(a):
+            while up[a] != a:
+                up[a] = up[up[a]]
+                a = up[a]
+            return a
+        for t in tris:
+            for i in t[1:]:
+                up[root(same[i])] = root(same[t[0]])
+        parts = {}
+        for t in tris:
+            parts.setdefault(root(same[t[0]]), []).append(t)
+        for part in parts.values():
+            used = {i: k for k, i in enumerate(sorted({i for t in part for i in t}))}
+            mine = [points[i] for i in used]
+            out.append((g["label"], mine, BVHTree.FromPolygons(mine, [tuple(used[i] for i in t) for t in part])))
+    return out
+
+
+def _floating(groups, reach):
+    """Os pedaços que não se apoiam em nada que chegue ao chão, com folga de `reach` studs."""
+    pieces = _pieces(groups)
+    held = [p for p in pieces if min(q.y for q in p[1]) < 0.6]
+    left, new = [p for p in pieces if min(q.y for q in p[1]) >= 0.6], held
+    while new and left:
+        def touches(piece):
+            return any(piece[2].overlap(one[2]) or any(one[2].find_nearest(q, reach)[0] for q in piece[1]) or any(piece[2].find_nearest(q, reach)[0] for q in one[1])
+                       for one in new)
+        new = [p for p in left if touches(p)]
+        left = [p for p in left if all(p is not q for q in new)]
+    return left
+
+
+def _hollow(groups, way, step=0.3):
+    """O maior afundado (studs²) que aparece quando o miúdo some, olhando na direção `way` (1: da praça; -1: de trás de quem corre): onde havia
+    desenho e agora a vista bate mais de um stud para dentro. A pena e a coroa que somem na beirada, com o céu atrás, não contam."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    near, far = (BVHTree.FromPolygons(*_mesh(some)) for some in (groups, _far(groups)))
+    ray, deep, big = Vector((way, 0, 0)), set(), 0
+    for i in range(-40, 41):
+        for k in range(1, 66):
+            eye = Vector((-40 * way, k * step, i * step))
+            before, after = near.ray_cast(eye, ray)[3], far.ray_cast(eye, ray)[3]
+            if None not in (before, after) and after - before > 1:
+                deep.add((i, k))
+    while deep:
+        stack, size = [deep.pop()], 0
+        while stack:
+            i, k = stack.pop()
+            size += 1
+            more = {(i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1)} & deep
+            deep -= more
+            stack += more
+        big = max(big, size)
+    return big * step * step
+
+
+def _far(groups):
+    """O que a tela mostra de longe. (A pálpebra vem no modelo, mas só aparece na piscada.)"""
+    return [g for g in groups if g["label"] not in (NEAR, "Palpebra")]
+
+
+def test_far_away_nothing_floats_and_the_body_stays_whole(models):
+    """A esteira vista do outro lado da praça: nenhum pedaço no ar, a cara inteira para quem corre e as costas cheias para a praça."""
+    for name, groups in models.items():
+        assert {p[0] for p in _floating(_far(groups), 0.2)} == set(), name
+        for way, most in ((1, 8), (-1, 3)):
+            assert _hollow(groups, way) <= most, (name, "da praça" if way > 0 else "de trás", round(_hollow(groups, way), 1))
 
 
 def test_fits_the_round_stage(drawn):

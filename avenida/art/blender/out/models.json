@@ -97033,11 +97033,11 @@
  },
  {
   "name": "Pol2Lurdinha",
-  "triangles": 2980,
+  "triangles": 2992,
   "limit": 3700,
   "parts": [
    "FootLChinelo_FF4254",
-   "ForeLAlgema_FFC42E",
+   "ForeLAlgemaGala_FFC42E",
    "ForeLBolsa_AA2660",
    "HandRChinelo_FF4254",
    "HandRDedos_F6C29E",
@@ -97070,6 +97070,7 @@
    "TorsoCapaElite_141A42",
    "TorsoColeteTropa_1C203A",
    "TorsoFranjaRua_FFC42E",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoXale_141A42"
   ],
@@ -97079,7 +97080,7 @@
     0.21,
     -0.203
    ],
-   "ForeLAlgema_FFC42E": [
+   "ForeLAlgemaGala_FFC42E": [
     -1.019,
     2.15,
     1.019
@@ -97244,6 +97245,11 @@
     2.651,
     -0.017
    ],
+   "TorsoLuzTropa_5CD6FF_Neon": [
+    0.0,
+    2.49,
+    -1.145
+   ],
    "TorsoOmbreiraElite_FFC42E": [
     0.0,
     2.496,
@@ -97290,7 +97296,7 @@
     1.0
    ]
   },
-  "drawn": 2980,
+  "drawn": 2992,
   "script": "Policia2.py"
  },
  {
@@ -108614,7 +108620,7 @@
  },
  {
   "name": "EsteiraGuarda1",
-  "triangles": 7931,
+  "triangles": 7983,
   "limit": 10600,
   "parts": [
    "Arco_96BEAA",
@@ -108641,11 +108647,12 @@
    "Pombo_FFFFFF",
    "Touca_4A7CD2",
    "Touca_FFFFFF",
-   "Trilho_E8DCBC"
+   "Trilho_E8DCBC",
+   "Vulto_EEC060"
   ],
   "part_centers": {
    "Arco_96BEAA": [
-    -1.0,
+    -1.35,
     4.125,
     0.0
    ],
@@ -108660,7 +108667,7 @@
     0.75
    ],
    "Lona_282630": [
-    0.01,
+    -0.74,
     3.745,
     0.0
    ],
@@ -108768,6 +108775,11 @@
     0.15,
     0.83,
     0.0
+   ],
+   "Vulto_EEC060": [
+    -5.35,
+    8.4,
+    0.0
    ]
   },
   "min": [
@@ -108830,24 +108842,25 @@
     ]
    }
   },
-  "drawn": 8860,
+  "drawn": 8968,
   "near": 4903,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda2",
-  "triangles": 8229,
+  "triangles": 8282,
   "limit": 10600,
   "parts": [
+   "Arco_F6F8FD",
    "Barra_182042",
    "Barra_1A70F0",
    "Barra_E2E8F0_Metal",
    "Barra_F03632",
    "Barra_F6F8FD",
    "Barra_FFCA28",
-   "Corpo_182042",
    "Helice_F03632",
    "Helice_F6F8FD",
+   "Lona_182042",
    "Perto_182042",
    "Perto_1A70F0",
    "Perto_40BEFF",
@@ -108860,9 +108873,14 @@
    "PiscaA_5AFFA0_Neon",
    "PiscaB_FFCE46_Neon",
    "Pivot",
-   "Trilho_F6F8FD"
+   "Vulto_1A70F0"
   ],
   "part_centers": {
+   "Arco_F6F8FD": [
+    -0.633,
+    4.125,
+    0.0
+   ],
    "Barra_182042": [
     -5.35,
     9.3,
@@ -108893,11 +108911,6 @@
     9.3,
     0.0
    ],
-   "Corpo_182042": [
-    0.01,
-    3.745,
-    0.0
-   ],
    "Helice_F03632": [
     -7.33,
     3.35,
@@ -108908,8 +108921,13 @@
     3.503,
     0.0
    ],
+   "Lona_182042": [
+    -0.805,
+    3.745,
+    0.0
+   ],
    "Perto_182042": [
-    -3.395,
+    -1.22,
     3.73,
     0.0
    ],
@@ -108934,7 +108952,7 @@
     0.0
    ],
    "Perto_F6F8FD": [
-    -1.045,
+    -1.02,
     2.717,
     0.0
    ],
@@ -108968,9 +108986,9 @@
     0.0,
     0.0
    ],
-   "Trilho_F6F8FD": [
-    -0.525,
-    4.125,
+   "Vulto_1A70F0": [
+    -5.825,
+    4.7,
     0.0
    ]
   },
@@ -109022,20 +109040,20 @@
     ]
    }
   },
-  "drawn": 9470,
-  "near": 5340,
+  "drawn": 9494,
+  "near": 5222,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda3",
-  "triangles": 5958,
+  "triangles": 6010,
   "limit": 10600,
   "parts": [
    "Arco_167AB0",
    "Cabeca_302022",
    "Cabeca_E2943E",
    "Cabeca_FFEECE",
-   "Corpo_122A4A",
+   "Fundo_122A4A",
    "Lona_1E222E",
    "Olho_7E4216",
    "Olho_FFFFFF",
@@ -109068,18 +109086,18 @@
     0.0
    ],
    "Cabeca_E2943E": [
-    -3.865,
-    6.98,
+    -3.966,
+    7.045,
     0.0
    ],
    "Cabeca_FFEECE": [
-    0.529,
+    -1.354,
     5.493,
     0.0
    ],
-   "Corpo_122A4A": [
-    -0.2,
-    3.75,
+   "Fundo_122A4A": [
+    -5.15,
+    3.9,
     0.0
    ],
    "Lona_1E222E": [
@@ -109113,8 +109131,8 @@
     0.0
    ],
    "Perto_122A4A": [
-    -4.9,
-    5.8,
+    -0.05,
+    3.45,
     0.0
    ],
    "Perto_167AB0": [
@@ -109238,13 +109256,13 @@
     ]
    }
   },
-  "drawn": 6494,
-  "near": 2693,
+  "drawn": 6562,
+  "near": 2757,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda4",
-  "triangles": 6615,
+  "triangles": 6644,
   "limit": 10600,
   "parts": [
    "Agua_54CEDE",
@@ -109270,7 +109288,8 @@
    "Perto_FFFFFF",
    "Pivot",
    "Tina_D69C5A",
-   "Trilho_ECB874"
+   "Trilho_ECB874",
+   "Vulto_FFFFFF"
   ],
   "part_centers": {
    "Agua_54CEDE": [
@@ -109284,7 +109303,7 @@
     0.0
    ],
    "Cabeca_AA7242": [
-    -3.594,
+    -3.701,
     6.858,
     0.0
    ],
@@ -109392,6 +109411,11 @@
     -2.993,
     4.125,
     0.0
+   ],
+   "Vulto_FFFFFF": [
+    -5.516,
+    13.4,
+    0.0
    ]
   },
   "min": [
@@ -109454,13 +109478,13 @@
     ]
    }
   },
-  "drawn": 7060,
+  "drawn": 7106,
   "near": 3495,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda5",
-  "triangles": 6038,
+  "triangles": 6036,
   "limit": 10600,
   "parts": [
    "Bicao_FF8018",
@@ -109507,8 +109531,8 @@
     0.0
    ],
    "Cabeca_FFFFFF": [
-    -4.23,
-    9.116,
+    -5.568,
+    6.144,
     -0.551
    ],
    "Cano_40E8FF_Neon": [
@@ -109587,8 +109611,8 @@
     0.0
    ],
    "Trilho_623CC4": [
-    -0.525,
-    4.125,
+    -1.856,
+    4.28,
     0.0
    ]
   },
@@ -109640,13 +109664,13 @@
     ]
    }
   },
-  "drawn": 6470,
-  "near": 2834,
+  "drawn": 6562,
+  "near": 2879,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda11",
-  "triangles": 8242,
+  "triangles": 8256,
   "limit": 10600,
   "parts": [
    "Arco_0E423A",
@@ -109677,7 +109701,7 @@
     0.0
    ],
    "Cabeca_FFB81E_Metal": [
-    -2.139,
+    -2.325,
     6.672,
     0.0
    ],
@@ -109820,7 +109844,7 @@
     ]
    }
   },
-  "drawn": 9100,
+  "drawn": 9114,
   "near": 4960,
   "script": "EsteirasGuarda3.py"
  },
@@ -110180,7 +110204,7 @@
  },
  {
   "name": "EsteiraGuarda14",
-  "triangles": 7839,
+  "triangles": 7842,
   "limit": 10600,
   "parts": [
    "Arco_FFFFFF",
@@ -110211,7 +110235,7 @@
   ],
   "part_centers": {
    "Arco_FFFFFF": [
-    -5.085,
+    -5.971,
     6.485,
     0.0
    ],
@@ -110251,13 +110275,13 @@
     0.0
    ],
    "Cabeca_427AE6": [
-    -4.65,
-    10.871,
+    -6.946,
+    6.557,
     0.0
    ],
    "Cabeca_78BEFF": [
-    -4.757,
-    8.423,
+    -5.329,
+    6.726,
     0.0
    ],
    "Crista_427AE6": [
@@ -110396,13 +110420,13 @@
     ]
    }
   },
-  "drawn": 8350,
+  "drawn": 8392,
   "near": 4561,
   "script": "EsteirasGuarda3.py"
  },
  {
   "name": "EsteiraGuarda15",
-  "triangles": 8048,
+  "triangles": 8052,
   "limit": 10600,
   "parts": [
    "Arco_3A1E82",
@@ -110434,7 +110458,7 @@
   ],
   "part_centers": {
    "Arco_3A1E82": [
-    -0.938,
+    -2.263,
     4.125,
     0.0
    ],
@@ -110479,8 +110503,8 @@
     5.748
    ],
    "Cabeca_703AD6": [
-    -3.36,
-    6.599,
+    -3.365,
+    6.597,
     0.0
    ],
    "Cabeca_EC4ED6": [
@@ -110624,7 +110648,7 @@
     ]
    }
   },
-  "drawn": 9086,
+  "drawn": 9090,
   "near": 4756,
   "script": "EsteirasGuarda3.py"
  },
@@ -116162,9 +116186,10 @@
  },
  {
   "name": "GatoMaquina",
-  "triangles": 2835,
+  "triangles": 2846,
   "limit": 3000,
   "parts": [
+   "Astuto_181E3E",
    "Cabeca_181E3E",
    "Cabeca_7A1730",
    "Cabeca_8BF060",
@@ -116175,7 +116200,6 @@
    "Cabeca_FFC22E",
    "Cabeca_FFE9C4",
    "Cabeca_FFFFFF",
-   "Chave_858B99",
    "Chave_FFC22E",
    "Corpo_181E3E",
    "Corpo_858B99",
@@ -116204,10 +116228,15 @@
    "Rabo_FFC22E"
   ],
   "part_centers": {
+   "Astuto_181E3E": [
+    0.0,
+    1.663,
+    -1.242
+   ],
    "Cabeca_181E3E": [
     0.0,
-    1.563,
-    -0.58
+    1.562,
+    -0.565
    ],
    "Cabeca_7A1730": [
     0.003,
@@ -116254,15 +116283,10 @@
     1.422,
     -1.173
    ],
-   "Chave_858B99": [
-    0.0,
-    1.245,
-    0.082
-   ],
    "Chave_FFC22E": [
     0.005,
-    1.576,
-    0.085
+    1.554,
+    0.082
    ],
    "Corpo_181E3E": [
     0.002,
@@ -117687,13 +117711,13 @@
   "part_centers": {
    "Item_22202E": [
     -0.02,
-    2.213,
-    -0.686
+    2.201,
+    -0.688
    ],
    "Item_308674_Neon": [
-    0.056,
-    0.712,
-    0.057
+    0.068,
+    0.706,
+    0.066
    ],
    "Item_62BEA4": [
     0.063,

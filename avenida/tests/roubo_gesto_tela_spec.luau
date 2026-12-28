@@ -294,6 +294,19 @@ return function(t)
 			end
 		end
 	end
+	for _, place in { "caixa", "vitrine" } do -- bem na hora em que a cena ia abrir (o Humanoid ainda diz que ela está no chão): a cena não a prende no ar
+		for frames = 6, 12 do
+			local w, me, prompt = Hit(place)
+			w.press(prompt)
+			w.play(frames / 60)
+			w.event("Knockback", { velocity = BAT })
+			local stuck = 0
+			w.play(0.5, function()
+				stuck += if me.Root.Anchored then 1 else 0
+			end)
+			t.eq(stuck, 0, ("%s, levou um golpe %d quadros depois de apertar: nada a prende no voo"):format(place, frames))
+		end
+	end
 	for _, place in { "cofre", "caixa", "vitrine" } do -- um empurrão fraco, que não tira do alcance: ela não para de roubar, e quando cai em pé volta para a coisa
 		local name = place .. ", um golpe fraco"
 		local w, me, prompt = Hit(place)
