@@ -3,7 +3,8 @@
 	A roda de danças: um guarda-sol visto de cima, com o boneco da própria pessoa dançando em cada rodinha (Doll). Todo mundo tem o VENTILADOR e o VARAL;
 	as outras aparecem quando estão à venda, com o preço na quina, e tocar nelas é provar (StoreOffer.Try). No meio, no palco dourado, a do VIP. Quem tem o
 	VIP ganha também a pose.
-	Abre no botão DANÇA do canto ou na tecla H; toca numa e a roda sai da frente. Só pede: quem confere e avisa os outros é o servidor.
+	Abre no ladrilho DANÇAS do MENU ou na tecla H; toca numa e a roda sai da frente. Fecha no X, no Esc, no B do controle, tocando fora e quando outra janela
+	abre (PanelKit.Adopt). Só pede: quem confere e avisa os outros é o servidor.
 	  DanceWheel.Toggle() / Open() / Close()
 	  DanceWheel.Start(playerGui)
 	  DanceWheel.Button()  - a tecla (Config.Store.Wheel.Button)
@@ -38,11 +39,16 @@ type Slot = { Id: string, Name: string, Clip: string, Mine: boolean, Color: stri
 
 local gui: ScreenGui? = nil
 local scrim: TextButton? = nil
+local letGo: (() -> ())? = nil -- solta o Esc, o B e a escolha do controle
 
 function DanceWheel.Close()
 	local old = scrim
 	if old then
 		scrim = nil
+		if letGo then
+			letGo()
+			letGo = nil
+		end
 		UISound.Play("UiClose")
 		old:Destroy()
 	end
@@ -159,9 +165,10 @@ function DanceWheel.Open()
 		Name = "Wheel", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Shadow, BackgroundTransparency = 0.45, AutoButtonColor = false, Text = "", Selectable = false, Parent = screen,
 	})
 	scrim = shade
+	letGo = PanelKit.Adopt("Dance", shade, DanceWheel.Close)
 	shade.Activated:Connect(DanceWheel.Close)
 	local ring, middle = slots()
-	local wheel = UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, math.floor(Config.UI.Panel.Low * UI.currentScale())), Size = UDim2.fromOffset(L.Size, L.Size), BackgroundTransparency = 1, Parent = shade })
+	local wheel = UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, math.floor(Config.UI.Panel.Low * UI.currentScale())), Size = UDim2.fromOffset(L.Size, L.Size), BackgroundTransparency = 1, SelectionGroup = true, Parent = shade })
 	UI.autoScale(wheel)
 	parasol(wheel)
 	head(wheel)
@@ -186,13 +193,28 @@ function DanceWheel.Open()
 	else -- sem a do VIP à venda: o ladrão dançando, só de enfeite
 		PanelKit.Sticker(wheel, "Dancer", "danca", at, L.Mid * 1.15, 4)
 	end
-	if not UI.lessMotion() then
+	-- no controle, a escolha começa numa dança que a pessoa já tem: um A a mais não abre venda nenhuma
+	local first = buttons[1]
+	for i, slot in ring do
+		if slot.Mine then
+			first = buttons[i]
+			break
+		end
+	end
+	if UI.lessMotion() then
+		if first then
+			PanelKit.Choose(first)
+		end
+	else
 		for i, button in buttons do
 			button.Visible = false
 			task.delay((i - 1) * 0.03, function()
 				if button.Parent then
 					button.Visible = true
 					UI.popIn(button)
+					if button == first then
+						PanelKit.Choose(button)
+					end
 				end
 			end)
 		end
