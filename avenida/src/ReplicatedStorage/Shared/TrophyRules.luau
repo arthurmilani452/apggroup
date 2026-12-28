@@ -17,6 +17,8 @@
 	  TrophyRules.Done(itens, zona?)            - a prateleira (ou a estante) está completa?
 	  TrophyRules.Closed(itens, pagas, zona?)   - ela está fechada (o enfeite; sem zona, a estante de ouro: as cinco prateleiras)? Quem já ganhou o
 	                                              prêmio de uma zona fica com ela fechada para sempre: loja nova não tira o enfeite de ninguém
+	  TrophyRules.Sign(texto, minha?)           - o que a plaquinha da estante diz: a chave do Strings e os números dela. A estante de ouro diz que está
+	                                              completa, mesmo com as peças das lojas novas por achar
 	  TrophyRules.Worth(troféu, acabamento?)    - quanto ele vale na entrega (o dourado e o arco-íris valem mais: Config.Loot.Shine)
 	  TrophyRules.Top(texto ou itens, n)        - os n que mais valem de uma pessoa, do mais caro para o mais barato: { Trophy, Finish, Worth }
 	  TrophyRules.At()                          - onde a estante fica no terreno: x, y, z (studs) e o giro (graus). Com Config.Home.On, no salão da
@@ -201,6 +203,13 @@ function TrophyRules.Closed(items: any, paid: any, zone: number?): boolean
 		end
 	end
 	return true
+end
+
+function TrophyRules.Sign(text: any, mine: boolean?): (string, { [string]: any })
+	local items = TrophyRules.Decode(text)
+	local n = TrophyRules.Count(items)
+	local key = if n >= #list or TrophyRules.Closed(items, TrophyRules.Paid(text)) then "SHELF_COUNT_ALL" elseif mine then "SHELF_COUNT_MINE" else "SHELF_COUNT"
+	return key, { n = n, all = #list }
 end
 
 function TrophyRules.Worth(trophy: Trophy, finish: number?): number

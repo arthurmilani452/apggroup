@@ -132,6 +132,18 @@ return function(t)
 		t.eq(R.Closed(mine, {}, zone), R.Done(mine, zone), "zona " .. zone .. ": sem o prêmio, só completando")
 	end
 	t.eq(R.Closed(mine, paid), true, "a estante de ouro não some")
+	-- e a plaquinha dela diz a mesma coisa que os enfeites
+	t.eq(R.Sign(R.Encode(mine, paid), true), "SHELF_COUNT_ALL", "a plaquinha da estante de ouro continua completa")
+	t.eq(R.Sign(R.Encode(mine, paid)), "SHELF_COUNT_ALL", "também para a visita")
+	local key, count = R.Sign(R.Encode(mine), true)
+	t.eq(key .. " " .. count.n .. "/" .. count.all, "SHELF_COUNT_MINE " .. OLD .. "/" .. #R.List, "sem nenhum prêmio pago, ela conta quantos faltam")
+	t.eq(R.Sign(R.Encode(mine)), "SHELF_COUNT", "e fala com a visita do jeito dela")
+	local whole = {}
+	for _, trophy in R.List do
+		whole[trophy.Item] = 1
+	end
+	t.eq(R.Sign(R.Encode(whole), true), "SHELF_COUNT_ALL", "com tudo, completa")
+	t.eq(R.Sign(nil), "SHELF_COUNT", "sem texto, vazia")
 	t.eq(R.Closed({}, {}, 1), false, "vazia: aberta")
 	t.eq(R.Closed(nil, nil), false, "save sem a estante: aberta")
 	paid["3"] = nil
