@@ -326,7 +326,7 @@ return function(t)
 			end,
 			Settle = function(index, ghost)
 				t.check(w.owners[index] == nil and w.houses[index] == nil, "a casa sobe num terreno vago")
-				t.check(not w.inside[index], "e sem gente em cima")
+				t.check(not w.inside[index] and not w.near[index], "e sem gente em cima, nem encostada no portão ou no palco da esteira")
 				w.houses[index] = ghost
 				return true
 			end,
@@ -487,6 +487,36 @@ return function(t)
 	t.eq(w4.sys.Friend(p4, { UserId = 52 }), true)
 	t.eq(w4.sys.Friend(p4, { UserId = 53 }), false)
 
+	-- entrou alguém do bando de um vizinho (ou alguém daqui entrou para o bando dele): aquela casa ninguém dele pode invadir, então dá lugar a outra
+	local wm = world(town())
+	wm.join(1, { Farm = 5 })
+	wm.run(10)
+	local pal = wm.sys.Bases()[1]
+	local mate = wm.join(2)
+	wm.mates[mate] = { [pal.Id] = true }
+	wm.near[pal.Plot] = true
+	wm.run(60)
+	t.eq(wm.sys.PlotOf(pal.Id), pal.Plot, "com gente por perto, espera")
+	wm.near = {}
+	wm.run(60)
+	t.eq(wm.sys.PlotOf(pal.Id), nil, "a casa do colega sai da praça")
+	t.eq(#wm.sys.Bases(), 3, "e vem outra")
+	-- e quem virou colega enquanto esperava a vez de levantar não levanta
+	local wq = world(town())
+	local solo = wq.join(1, { Farm = 5 })
+	wq.run(C.Tick) -- a busca achou os três, e nenhuma casa subiu ainda
+	t.eq(#wq.sys.Bases(), 0)
+	local all = {}
+	for farm = 1, 10 do
+		for k = 1, 3 do
+			all[farm * 10 + k] = true
+		end
+	end
+	wq.mates[solo] = all
+	wq.now += 10 -- (a lista da quadrilha vale alguns segundos)
+	wq.run(60)
+	t.eq(#wq.sys.Bases(), 0, "da quadrilha dela não é vizinho, nem quem já estava na fila")
+
 	-- DataStore fora do ar: as vagas ficam vazias, como hoje, e ninguém sente
 	local w5 = world(town())
 	w5.d.fail = true
@@ -536,6 +566,7 @@ return function(t)
 	t.eq(w7.sys.Back(victim)[1].Name, "Jogador1", "ele fica sabendo quem foi")
 	local mark = RevengeRules.Find(RevengeRules.Clean(victim.profile.Data.Revenge, w7.now), 1, w7.now)
 	t.check(mark ~= nil and mark.Took == 165, "a marca da vingança, pelas regras de sempre")
+	t.eq(tostring(victim.profile.Data.Revenge.List[1].Away) .. " " .. RevengeRules.Lost(mark), "165 0", "e o save diz que foi com ele fora: a tela não pode dizer que levou")
 	t.eq(victim.profile.Data.Wallet, 5000, "não perdeu nada")
 	t.eq(victim.profile.Data.Vault, 777)
 	w7.run(30)
@@ -592,6 +623,29 @@ return function(t)
 	w11.run(C.Every + 10)
 	t.check(w11.d.data[C.Store].u_1 ~= nil, "o servidor pode cair: a ficha já está lá")
 	t.eq(#w11.sys.Bases(), 0, "e a própria casa nunca vira vizinha")
+
+	-- a casa só nasce num terreno sem ninguém por perto: a esteira e a placa ficam fora do muro, e há quem treine no palco de uma vaga
+	local w12 = world(town())
+	w12.join(1, { Farm = 5 })
+	for i = 2, plots do
+		w12.near[i] = i ~= 5
+	end
+	w12.run(60)
+	t.eq(#w12.sys.Bases(), 1, "só sobe onde não há ninguém")
+	t.eq(w12.sys.Bases()[1].Plot, 5)
+	w12.near = {}
+	w12.run(120)
+	t.eq(#w12.sys.Bases(), 3, "saiu gente: as outras sobem")
+	local w13 = world(town())
+	w13.join(1, { Farm = 5 })
+	for i = 2, plots do
+		w13.near[i] = true
+	end
+	w13.run(120)
+	t.eq(#w13.sys.Bases(), 0, "com gente perto de todas as vagas, nenhuma")
+	w13.near = {}
+	w13.run(60)
+	t.eq(#w13.sys.Bases(), 3, "e elas voltam a ser procuradas")
 
 	-- NO JOGO: o que ficou ligado nos outros arquivos ----------------------------------------------------------------------------------
 	t.eq(#Neighbors.Bases(), 0, "sem o Init, nenhuma casa")

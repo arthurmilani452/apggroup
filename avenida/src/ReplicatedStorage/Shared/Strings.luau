@@ -1167,6 +1167,7 @@ return {
 		REVENGE_WARN = "{name} QUER VINGANÇA!",
 		REVENGE_WANTED = "PROCURADO",
 		REVENGE_TOOK = "LEVOU ${amount}",
+		REVENGE_RAIDED = "INVADIU A SUA CASA", -- com a pessoa fora do jogo: dela não saiu nada
 		REVENGE_PAYS = "VINGANÇA: {h} HORAS, PAGA +{n}%",
 		REVENGE_GO = "IR ATRÁS",
 		REVENGE_NEXT = "FALTAM {n} PARA O CARIMBO DE {stamp}",
@@ -1179,7 +1180,7 @@ return {
 		REVENGE_NEW = "CARIMBO DE {stamp}!",
 		-- os vizinhos (Config.Neighbors): a placa do portão de quem está fora do jogo, por que não dá para invadir, e a linha do cartão de quem voltou
 		NEIGHBOR_PLATE = "CASA DE",
-		NEIGHBOR_AWAY = "FORA DO JOGO",
+		NEIGHBOR_AWAY = "SAIU PRO ROLÊ", -- a pessoa pode estar jogando em outro servidor: a placa só diz que ela não está aqui
 		NEIGHBOR_DONE = "Você já invadiu esta casa hoje. Amanhã tem mais!",
 		NEIGHBOR_LIMIT = "Chega de vizinho por hoje: a rua está de olho em você!",
 		NEIGHBOR_DECODERS = "Seus decodificadores voltaram com você!",
@@ -1722,6 +1723,8 @@ return {
 		CROWN_LOST = "{name} levou a sua coroa! Roube o cofre de lá!",
 		CROWN_GOT = "A coroa da avenida pousou no seu telhado!",
 		CROWN_TOOK = "{name} levou a coroa da avenida!",
+		CROWN_REST = "A coroa acabou de pousar aqui: só dá para levar em {time}.",
+		CROWN_ROOKIE = "Novato ainda não leva a coroa: por enquanto, só o dinheiro.",
 		CROWN_MINE = "A COROA É SUA!",
 		CROWN_MINE_WHY = "De hora em hora, a sua máquina solta notas de ouro.",
 		SHOE_GOT = "Ninguém aqui corre mais que você: o tênis de ouro é seu!",
@@ -1740,6 +1743,7 @@ return {
 		TAP_OFF_BY = "{name} arrancou o gato da sua máquina!",
 		TAP_DONE = "O gatinho voltou da casa de {name} com ${amount}!",
 		TAP_GONE = "{name} saiu, e o gatinho voltou com ${amount}.",
+		TAP_MATE = "{name} virou do seu bando: o gatinho foi para casa.",
 		-- <<< COROA, GATO E SAPATO DE OURO
 	},
 	en = {
@@ -2899,6 +2903,7 @@ return {
 		REVENGE_WARN = "{name} WANTS REVENGE!",
 		REVENGE_WANTED = "WANTED",
 		REVENGE_TOOK = "STOLE ${amount}",
+		REVENGE_RAIDED = "RAIDED YOUR HOUSE",
 		REVENGE_PAYS = "REVENGE: {h} HOURS, PAYS +{n}%",
 		REVENGE_GO = "GO GET THEM",
 		REVENGE_NEXT = "{n} MORE FOR THE {stamp} STAMP",
@@ -2911,7 +2916,7 @@ return {
 		REVENGE_NEW = "{stamp} STAMP!",
 		-- the neighbors (Config.Neighbors): the sign on the gate of whoever is offline, why they can't be raided, and the line on the welcome-back card
 		NEIGHBOR_PLATE = "HOME OF",
-		NEIGHBOR_AWAY = "OFFLINE",
+		NEIGHBOR_AWAY = "OUT AND ABOUT",
 		NEIGHBOR_DONE = "You already raided this house today. Come back tomorrow!",
 		NEIGHBOR_LIMIT = "No more neighbors today: the whole street is watching you!",
 		NEIGHBOR_DECODERS = "Your decoders came back with you!",
@@ -3452,6 +3457,8 @@ return {
 		CROWN_LOST = "{name} took your crown! Rob their vault for it!",
 		CROWN_GOT = "The Avenue crown just landed on your roof!",
 		CROWN_TOOK = "{name} took the Avenue crown!",
+		CROWN_REST = "The crown just landed here: you can take it in {time}.",
+		CROWN_ROOKIE = "Rookies can't take the crown yet: only the money for now.",
 		CROWN_MINE = "THE CROWN IS YOURS!",
 		CROWN_MINE_WHY = "Every hour, your machine drops golden bills.",
 		SHOE_GOT = "Nobody here is faster than you: the golden shoe is yours!",
@@ -3470,6 +3477,7 @@ return {
 		TAP_OFF_BY = "{name} unplugged the kitty on your machine!",
 		TAP_DONE = "The kitty came back from {name}'s with ${amount}!",
 		TAP_GONE = "{name} left. The kitty came back with ${amount}.",
+		TAP_MATE = "{name} is in your gang now: the kitty went home.",
 		-- <<< COROA, GATO E SAPATO DE OURO
 	},
 }

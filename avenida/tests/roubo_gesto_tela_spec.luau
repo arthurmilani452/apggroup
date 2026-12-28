@@ -253,6 +253,109 @@ return function(t)
 	end
 
 	-------------------------------------------------------------------
+	-- 10) um golpe que empurra. Quem prende no lugar a pessoa que segura um botão é só a tela dela (o gesto, ou a cena), e o golpe manda mais: solta no mesmo
+	--     quadro, ela voa, sai do alcance e o roubo para. A âncora que o servidor pôs (o nocaute) não é desta conta: fica
+	-------------------------------------------------------------------
+	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local BAT = Vector3.new(0, Config.Combat.KnockLift, Config.Weapons.TacoMadeira.Knockback * Config.Combat.KnockSpeedPerStud) -- o Taco de Madeira
+	-- a pessoa a uns 4 studs de cada coisa, de costas para o +Z, que é para onde o golpe joga
+	local function Hit(place: string): (any, any, any)
+		local w = World({ hits = true })
+		local me = w.person("Eu", if place == "vitrine" then -1 else 0, if place == "caixa" then 5 else 4, {})
+		local shop = w.shop("Pastelaria", 0, 0, if place == "caixa" then 0 else -60)
+		local glass = if place == "vitrine" then w.item(shop, "Epico", 0, 3.2, 0) else nil
+		local vault = if place == "cofre" then w.thing("Cofre", "PROMPT_STEAL", 3, Vector3.new(4.5, 4.2, 3.4), CFrame.new(0, 2.1, -2)) else nil
+		w.start()
+		return w, me, vault or (if glass then glass.Prompt else shop.Prompt)
+	end
+	for _, place in { "cofre", "caixa", "vitrine" } do
+		for _, at in { 0.5, 1.6 } do
+			local name = ("%s, levou um golpe aos %.1f s"):format(place, at)
+			local w, me, prompt = Hit(place)
+			w.press(prompt)
+			w.play(at)
+			t.check(me.Root.Anchored == true, name .. ": antes dele, parada, a tela a prende no lugar (sem isso este caso não prova nada)")
+			local from = me.Root.Position
+			w.event("Knockback", { velocity = BAT })
+			t.check(me.Root.Anchored == false and me.Root.AssemblyLinearVelocity == BAT, name .. ": solta no mesmo quadro, com a velocidade do golpe")
+			local stuck = 0
+			w.play(0.5, function()
+				stuck += if me.Root.Anchored then 1 else 0
+			end)
+			t.eq(stuck, 0, name .. ": não prende de novo no meio do voo")
+			t.check((me.Root.Position - from).Magnitude > 8, ("%s: voa (andou %.1f studs)"):format(name, (me.Root.Position - from).Magnitude))
+			t.check(w.holding() == nil, name .. ": saiu do alcance, o segurar cai")
+			w.play(0.2)
+			t.check(w.off(me) < 0.05, ("%s: e o corpo é dela outra vez (a mão ainda está a %.2f)"):format(name, w.off(me)))
+			w.play(prompt.HoldDuration + 1)
+			t.eq(me.Character:GetAttribute("Carrying") or 0, 0, name .. ": o roubo não valeu")
+			for _, warning in w.warns do
+				t.check(false, name .. ": aviso no Output: " .. warning)
+			end
+		end
+	end
+	for _, place in { "cofre", "caixa", "vitrine" } do -- um empurrão fraco, que não tira do alcance: ela não para de roubar, e quando cai em pé volta para a coisa
+		local name = place .. ", um golpe fraco"
+		local w, me, prompt = Hit(place)
+		w.press(prompt)
+		w.play(0.6)
+		w.event("Knockback", { velocity = Vector3.new(9, 0, 0) })
+		must(name, w, me, 0.9, true)
+		t.check(w.holding() == prompt, name .. ": continua no serviço")
+		t.check(me.Root.Anchored == true or place == "vitrine", name .. ": o corpo volta para perto da coisa (a vitrine já está ao alcance do braço)")
+	end
+	for _, place in { "caixa", "vitrine" } do -- na comemoração, já com o malote: também voa
+		local name = place .. ", levou um golpe comemorando"
+		local w, me, prompt = Hit(place)
+		w.press(prompt)
+		w.play(prompt.HoldDuration + 0.4)
+		t.check((me.Character:GetAttribute("Carrying") or 0) > 0 and me.Root.Anchored == true, name .. ": antes dele, já roubou e a cena ainda a prende")
+		w.event("Knockback", { velocity = BAT })
+		t.check(me.Root.Anchored == false and me.Root.AssemblyLinearVelocity == BAT, name .. ": solta no mesmo quadro")
+		local from = me.Root.Position
+		w.play(0.5)
+		t.check((me.Root.Position - from).Magnitude > 8, name .. ": e voa")
+	end
+	do -- apertou o botão no meio do voo: as mãos vão, o corpo não fica no ar
+		local w, me, vault = Hit("cofre")
+		w.play(0.3)
+		w.event("Knockback", { velocity = BAT * 0.25 })
+		w.play(0.02)
+		w.press(vault)
+		local stuck = 0
+		w.play(0.3, function()
+			stuck += if me.Root.Anchored then 1 else 0
+		end)
+		t.check(stuck == 0 and w.off(me) >= SEEN, ("apertou voando: ninguém fica preso no ar (%d quadros), e as mãos trabalham (%.2f)"):format(stuck, w.off(me)))
+	end
+	do -- quem o servidor prendeu (nocauteada) não voa
+		local w, me, vault = Hit("cofre")
+		w.press(vault)
+		w.play(0.6)
+		me.Character:SetAttribute("Knocked", true)
+		me.Root.Anchored = true
+		w.play(0.1)
+		local from = me.Root.Position
+		w.event("Knockback", { velocity = BAT })
+		w.play(0.5)
+		t.check(me.Root.Anchored == true and (me.Root.Position - from).Magnitude < 1e-3, "nocauteada: um golpe não solta a âncora do servidor")
+	end
+	do -- o trampolim joga para cima quem segura um botão em cima dele
+		local w, me, vault = Hit("cofre")
+		w.press(vault)
+		w.play(0.6)
+		w.event("Launch", t.require("ReplicatedStorage/Shared/Formulas").LaunchData(60))
+		t.check(me.Root.Anchored == false and me.Root.AssemblyLinearVelocity.Y == 60, "o trampolim também solta quem segura um botão")
+	end
+	do -- quem liga, no jogo, é o ClientMain; a pisada do DELEGADO ROBÔ, que também joga longe, solta antes de pôr a velocidade
+		local PLAYER = "avenida/src/StarterPlayer/StarterPlayerScripts/"
+		local main, robo = t.readFile(PLAYER .. "ClientMain.client.luau"), t.readFile(PLAYER .. "RoboFight.luau")
+		t.check(string.find(main, "AttackInput.Shoved = RobberyFX.Shove", 1, true) ~= nil and string.find(main, "fight.Shoved = fight.Eta, RobberyFX.Shove", 1, true) ~= nil, "o ClientMain liga o golpe ao RobberyFX.Shove")
+		local let, push = string.find(robo, "\t\t\tRoboFight.Shoved()", 1, true), string.find(robo, "root.AssemblyLinearVelocity = ", 1, true)
+		t.check(let ~= nil and push ~= nil and let < push, "a pisada do robô solta antes de jogar")
+	end
+
+	-------------------------------------------------------------------
 	-- o que já não era problema (continua não sendo)
 	-------------------------------------------------------------------
 	for _, spec in { { low = true }, { still = true } } do

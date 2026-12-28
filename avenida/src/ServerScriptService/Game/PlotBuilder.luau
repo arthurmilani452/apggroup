@@ -1767,7 +1767,7 @@ local function buildPlate(ctx: Ctx, gate: Vector3, who: { Name: string, Id: numb
 	face.Image = `rbxthumb://type=AvatarHeadShot&id={who.Id}&w=150&h=150` -- quem está fora do jogo não tem boneco aqui para copiar
 	write(name, "Of", 0.355, 0.13, 0.57, 0.27, P.Ink, "CASA DE", "NEIGHBOR_PLATE")
 	write(name, "Who", 0.355, 0.38, 0.57, 0.5, P.Ink, who.Name)
-	write(sheet(away), "Text", 0, 0.08, 1, 0.86, P.TagInk, "FORA DO JOGO", "NEIGHBOR_AWAY")
+	write(sheet(away), "Text", 0, 0.08, 1, 0.86, P.TagInk, "SAIU PRO ROLÊ", "NEIGHBOR_AWAY")
 	m.Parent = ctx.built
 end
 -- <<< VIZINHOS

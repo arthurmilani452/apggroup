@@ -7,6 +7,7 @@
 	  w.panels                          o ScreenGui dos painéis (PanelKit.Init já foi chamado); w.make(classe, dentro de quem?): um objeto de tela
 	  w.press(botão)                    o dedo no botão (a função que ele recebeu do UIKit); w.find(nome, dentro de quem?)
 	  w.toasts, w.sounds, w.calls, w.warns    avisos, sons, pedidos ao servidor (w.answer decide a resposta) e erros
+	  w.hold() / w.flush()              entre um e outro os sinais esperam, e saem na ordem com tudo já mudado, como no Roblox com os sinais adiados
 	  w.dump(objeto)                    a árvore, no formato do estudo de composição (sem a largura dos textos: telas.py mede)
 	Não prova o desenho do Roblox: a prova é no servidor (tools/smoke) e no jogo.
 ]]
@@ -92,6 +93,7 @@ local function moving(w: any, tween: any, object: any, info: { any }, goals: { [
 	return tween
 end
 
+local held: { () -> () }? = nil -- os sinais que esperam o w.flush
 local function signal()
 	local list: { [any]: boolean } = {}
 	local self = {}
@@ -117,7 +119,16 @@ local function signal()
 	end
 	function self:Fire(...)
 		for fn in table.clone(list) do
-			fn(...)
+			if held then
+				local args = table.pack(...)
+				table.insert(held, function()
+					if list[fn] then
+						fn(table.unpack(args, 1, args.n))
+					end
+				end)
+			else
+				fn(...)
+			end
 		end
 	end
 	return self
@@ -372,6 +383,15 @@ return function(readFile: (string) -> string, spec: any): any
 		LocalizationService = { RobloxLocaleId = if spec and spec.lang == "en" then "en-us" else "pt-br" }, SoundService = make("Folder"), Lighting = make("Folder"), Workspace = nil :: any, ProximityPromptService = { PromptTriggered = signal(), PromptShown = signal(), PromptHidden = signal() },
 	}
 	w.triggered = services.ProximityPromptService.PromptTriggered
+	function w.hold()
+		held = {}
+	end
+	function w.flush()
+		while held and #held > 0 do
+			table.remove(held, 1)()
+		end
+		held = nil
+	end
 	local space = setmetatable({ CurrentCamera = camera, GetServerTimeNow = function() return w.now end }, { __index = function(_, key)
 		local value = (spaceNode :: any)[key]
 		return if type(value) == "function" then function(_, ...) return value(spaceNode, ...) end else value
@@ -457,6 +477,7 @@ return function(readFile: (string) -> string, spec: any): any
 		game = { GetService = function(_, name) return services[name] or error("o serviço " .. name .. " não tem dublê") end }, workspace = space,
 		Instance = { new = make }, Vector2 = Vector2, Vector3 = roblox.Vector3, UDim2 = UDim2, UDim = roblox.UDim, Enum = Enum, Color3 = roblox.Color3, Rect = roblox.Rect, CFrame = roblox.CFrame,
 		ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
+		Random = { new = function() return { NextNumber = function(_, a, b) return ((a or 0) + (b or 1)) / 2 end, NextInteger = function(_, a, b) return (a + b) // 2 end } end }, -- o meio, sempre
 		TweenInfo = { new = function(...) return { ... } end }, task = clock, os = { clock = function() return w.now end, time = os.time, date = os.date }, tick = function() return w.now end,
 		require = load, warn = function(...)
 			local said = {}

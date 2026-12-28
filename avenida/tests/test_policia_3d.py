@@ -169,10 +169,9 @@ def test_script_builds_what_models_json_says():
     check_script("Policiais", MODELS)
 
 
-@pytest.mark.parametrize("name", sorted(MODELS))
-def test_the_file_is_what_the_script_draws(name):
+def check_file(name, models):
     """O FBX que vai para o Roblox, lido de volta: os triângulos do desenho, no mesmo lugar e virados para o mesmo lado (o Roblox não desenha o avesso)."""
-    script()
+    pytest.importorskip("bpy")
     import bmesh
     import bpy
     import lowpoly as lp
@@ -180,7 +179,7 @@ def test_the_file_is_what_the_script_draws(name):
     from mathutils.kdtree import KDTree
 
     drawn = []
-    for g in build(name, MODELS).groups.values():
+    for g in build(name, models).groups.values():
         bm = g["bm"].copy()
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
         bm.normal_update()
@@ -206,6 +205,11 @@ def test_the_file_is_what_the_script_draws(name):
         if not near or max(near) < 0.5:
             wrong.append((label, "do avesso" if near else "não está no arquivo", [round(v, 2) for v in middle]))
     assert not wrong, (len(wrong), wrong[:8])
+
+
+@pytest.mark.parametrize("name", sorted(MODELS))
+def test_the_file_is_what_the_script_draws(name):
+    check_file(name, MODELS)
 
 
 @pytest.mark.parametrize("who", PESSOAS)

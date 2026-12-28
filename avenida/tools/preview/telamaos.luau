@@ -7,6 +7,7 @@
 	  local w = require(isto)(readFile, exists, load, { lag?, behind?, low?, still?, triggerFirst?, stride? })     behind = o servidor vê cada pessoa onde ela estava
 	                                                há tantos segundos; triggerFirst = o estouro do botão chega antes do soltar; stride = quem anda mexe as pernas (fotos)
 	                                                screen = "Keyboard" ou "Touch": com o PromptUI do jogo na tela; aí o dedo é o w.key ou o w.touch
+	                                                hits = com o AttackInput do jogo na tela: é ele quem põe a velocidade de um golpe
 	  w.person(nome, x, z, { turn?, r6?, bare?, scale? }) -> pessoa      { Name, Player, Character, Humanoid, Root }; a primeira é a dona da tela (w.me). bare = as juntas
 	                                                ainda não chegaram (pessoa.joints() as entrega); turn = para onde olha (graus); scale = o tamanho do boneco (R15)
 	  w.shop(id, x, y, z) -> loja                   { Model, Register, Prompt }: o caixa de uma loja, ligado no Shops de verdade
@@ -20,6 +21,8 @@
 	  w.look(ponto), w.shown() -> botão?            a minha câmera vira para o ponto; o botão que o Roblox mostra para mim agora
 	  w.holding(pessoa?) -> botão?                  o que ela está segurando
 	  w.walk(pessoa, vx, vz)                        anda (studs/s); w.walk(pessoa, 0, 0) para
+	  w.event(nome, dados)                          com hits: o aviso do servidor (o remoto Event) acaba de chegar na minha tela. Quem ganha uma velocidade na raiz solta
+	                                                voa uns 10 studs (com 60 studs/s) em FLY s e cai em pé; o chão que o Humanoid diz demora dois quadros a mudar, como no Roblox
 	  w.play(segundos, fn(t)?)                      os quadros
 	  w.hands(pessoa) -> (R, L)                     onde as mãos desenhadas estão; w.idle(pessoa) onde estariam sem ninguém mexer no corpo
 	  w.off(pessoa) -> studs                        quanto a mão que mais saiu do lugar está longe de onde estaria parada
@@ -31,8 +34,9 @@ local serde = require("@lune/serde")
 
 local CFrame, Vector3, Enum = roblox.CFrame, roblox.Vector3, roblox.Enum
 local SCREEN, GAME = "avenida/src/StarterPlayer/StarterPlayerScripts/", "avenida/src/ServerScriptService/Game/"
-local REAL = { RobberyFX = SCREEN, RobStage = SCREEN, BodyAnim = SCREEN, RobHands = SCREEN, PromptFilter = SCREEN, PromptUI = SCREEN, Shops = GAME, Loot = GAME, RateLimit = GAME, Hands = GAME }
+local REAL = { RobberyFX = SCREEN, RobStage = SCREEN, BodyAnim = SCREEN, RobHands = SCREEN, PromptFilter = SCREEN, PromptUI = SCREEN, AttackInput = SCREEN, Shops = GAME, Loot = GAME, RateLimit = GAME, Hands = GAME }
 local FPS = 60
+local FLY = 1 / 3 -- quanto dura o voo de quem levou um golpe (s): cada vez mais devagar
 -- um passo de andar, para as fotos (pace de -1 a 1): no jogo é a animação do Roblox
 local STRIDE: { [string]: (number) -> number } = {
 	RightHip = function(p) return 0.62 * p end, LeftHip = function(p) return -0.62 * p end,
@@ -315,6 +319,7 @@ function Node:InputHoldEnd()
 		w.release(self)
 	end
 end
+function Node:ChangeState() end
 function Node:WorldToViewportPoint(at: any): any
 	return Vector3.new(640, 360, -self.CFrame:PointToObjectSpace(at).Z)
 end
@@ -380,6 +385,7 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 	end)
 	local shops, small, map = folder("Shops", space), folder("SmallShops", space), folder("Map", space)
 	w.space, w.new = space, new
+	space.Gravity = 196.2
 	local camera = new("Camera", space)
 	camera.CFrame, camera.CameraType, camera.FieldOfView = CFrame.new(0, 8, 14), Enum.CameraType.Custom, 70
 	space.CurrentCamera = camera
@@ -457,7 +463,7 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 		if not limbs.Head then
 			limb("Head", Vector3.new(1.2, 1.2, 1.2) * scale)
 		end
-		local one: any = { Name = name, Player = player, Character = body, Humanoid = humanoid, Root = limbs.HumanoidRootPart, limbs = limbs, links = {}, speed = Vector3.zero, r6 = how.r6, trail = {} }
+		local one: any = { Name = name, Player = player, Character = body, Humanoid = humanoid, Root = limbs.HumanoidRootPart, limbs = limbs, links = {}, speed = Vector3.zero, r6 = how.r6, trail = {}, wrote = Vector3.zero }
 		one.Root.CFrame = CFrame.new(x, if how.r6 then 3 else (rows.hip + 1) * scale, z) * CFrame.Angles(0, math.rad(how.turn or 0), 0)
 		humanoid.Parent = body
 		function one.joints()
@@ -661,6 +667,14 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			table.insert(w.sounds, { t = w.now, name = name })
 		end,
 	}
+	local wires: { [string]: any } = {} -- os remotos, do lado da tela
+	local remotes = { WaitForChild = function(_, name: string): any
+		wires[name] = wires[name] or { OnClientEvent = signal(), FireServer = function() end }
+		return wires[name]
+	end }
+	function w.event(kind: string, data: any)
+		remotes:WaitForChild("Event").OnClientEvent:Fire(kind, data)
+	end
 	local function side(server: boolean): any
 		local service = { PromptButtonHoldBegan = signal(), PromptButtonHoldEnded = signal(), PromptTriggered = signal(), PromptShown = signal(), PromptHidden = signal(), Enabled = true }
 		local made: { [string]: any } = if server then { Registry = registry } else {
@@ -671,6 +685,11 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 				w.lost = (w.lost or 0) + 1
 			end },
 		}
+		if spec.hits and not server then -- (a barra das armas e o botão do celular não entram aqui)
+			for _, name in { "Hud", "HudLayout", "ShopView", "ArmRules", "AssetIds", "Skin", "Toy", "WeaponBar" } do
+				made[name] = made[name] or fake(name)
+			end
+		end
 		if spec.screen and not server then
 			made.PromptUI = nil
 			local UI = { Colors = setmetatable({}, { __index = function() return roblox.Color3.new(1, 1, 1) end }), TitleFont = "", TOP_INSET = 0, upper = string.upper }
@@ -747,7 +766,7 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			end,
 			game = { GetService = function(_, name: string): any
 				return ({
-					Workspace = space, Players = players, ReplicatedStorage = { WaitForChild = function() return shelf end, FindFirstChild = function() return nil end, Shared = names },
+					Workspace = space, Players = players, ReplicatedStorage = { WaitForChild = function(_, child: string): any return if child == "Remotes" then remotes else shelf end, FindFirstChild = function() return nil end, Shared = names },
 					RunService = frames, ProximityPromptService = service, TweenService = { Create = function() return { Play = function() end } end }, Debris = { AddItem = function() end },
 					UserInputService = keyboard, TextService = { GetTextSize = function(_, text: string, size: number): any return roblox.Vector2.new(#text * size / 2, size) end },
 					ContentProvider = { PreloadAsync = function() end, GetAssetFetchStatus = function(): any return Enum.AssetFetchStatus.None end }, CollectionService = { AddTag = function() end, RemoveTag = function() end, HasTag = function() return false end, GetTagged = function() return {} end },
@@ -786,6 +805,11 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 		end
 		client.require("BodyAnim").Start()
 		client.require("RobberyFX").Start()
+		if spec.hits then
+			local input = client.require("AttackInput")
+			input.Shoved = client.require("RobberyFX").Shove -- como o ClientMain liga
+			input.Start(new("ScreenGui"))
+		end
 		w.robbed = function(data: any)
 			client.require("RobberyFX").Robbed(data.shopId, function(filmed: boolean)
 				w.title = filmed
@@ -950,10 +974,28 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 	function w.frame(dt: number)
 		w.now += dt
 		for _, one in w.people do
-			if one.speed.Magnitude > 0 and not one.Root.Anchored then
-				one.Root.CFrame += one.speed * dt
+			local root = one.Root
+			if not root.Anchored and (root.AssemblyLinearVelocity - one.wrote).Magnitude > 5 then -- alguém pôs uma velocidade nele: um golpe
+				one.push, one.flew, one.floor = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1), 0, one.floor or one.Humanoid.FloorMaterial
 			end
-			one.Root.AssemblyLinearVelocity = if one.Root.Anchored then Vector3.zero else one.speed
+			local going = one.speed
+			if one.push then
+				one.flew += dt
+				local k = 1 - one.flew / FLY
+				if k <= 0 or root.Anchored then -- caiu em pé (ou prenderam ele no meio do voo)
+					one.Humanoid.FloorMaterial, one.push, one.floor = one.floor, nil, nil
+				else
+					going = one.push * k
+					if one.flew > 2.5 / FPS then
+						one.Humanoid.FloorMaterial = Enum.Material.Air
+					end
+				end
+			end
+			if going.Magnitude > 0 and not root.Anchored then
+				root.CFrame += going * dt
+			end
+			one.wrote = if root.Anchored then Vector3.zero else going
+			root.AssemblyLinearVelocity = one.wrote
 			table.insert(one.trail, { w.now, one.Root.CFrame })
 			if #one.trail > 90 then
 				table.remove(one.trail, 1)

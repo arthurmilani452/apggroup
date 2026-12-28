@@ -299,6 +299,11 @@ end)
 -- 3) a sirene em pé nos telhados de verdade: o pé entra no telhado, o vidro fica em cima, nos quatro níveis
 run("telhados", function()
 	r.telhados = {}
+	r.coroa = {}
+	local dispute = Instance.new("Folder") -- quem diz em que telhado a coroa da avenida está (Game/Crown)
+	dispute.Name = "Dispute"
+	dispute.Parent = game:GetService("ReplicatedStorage")
+	game:GetService("Debris"):AddItem(dispute, 200)
 	for house = 1, 4 do
 		plots[2].Built:Destroy()
 		local built = Builder.Build(plots[2], 2, { House = house, Fence = 0, Farm = 1, Pistons = HOUSES[2].Pistons, Vault = 1000, Treadmill = 0 })
@@ -333,6 +338,33 @@ run("telhados", function()
 		local hit = Workspace:Raycast(ring.Position + Vector3.new(0, 30, 0), Vector3.new(0, -60, 0), rays)
 		table.insert(r.telhados, { house = house, model = skin ~= nil, who = who, y = math.floor(ring.Position.Y * 10) / 10, ray = hit and { math.floor((ends[3] - hit.Position.Y) * 100) / 100, math.floor((hit.Position.Y - ends[1]) * 100) / 100, hit.Instance.Name } or false, top = math.floor((top - ends[1]) * 100) / 100, ring = math.floor((ends[3] - top) * 100) / 100, dome = math.floor((m.Dome.Position.Y - top) * 100) / 100,
 			front = m.Mirror ~= nil and (base(2):VectorToObjectSpace((m.Base.Position - built.Door.Position)).Z) })
+		-- a coroa pousa nesta casa no meio do alarme: a sirene vai para a frente dela, no telhado. Folga = até o aro (5,28 vezes o tamanho), na altura em que
+		-- a cúpula passa do pé da coroa; pé = quanto a beirada de baixo da base entra no telhado; aba = quanto falta para o beiral
+		dispute:SetAttribute("Crown", 2)
+		untilTrue(function() return rig() ~= nil and rig() ~= m end, 1)
+		task.wait(H.Siren.Rise + 0.25)
+		local new = rig()
+		local anchors, seat = plots[2].Anchors, Config.Crown.Seat[house]
+		local place = anchors.CFrame * CFrame.new(anchors.Door.Position.X, seat[1] - Config.CrownLook.Bob[1], anchors.Door.Position.Z + seat[2])
+		local gap = math.huge
+		for _, name in { "Dome", "Lens", "Ring", "Lip", "Pear" } do
+			for _, d in new:GetChildren() do
+				if d.Name == name then
+					local at, stands = place:PointToObjectSpace(d.Position), name == "Lens" or name == "Ring"
+					local radius = if stands then d.Size.Y / 2 else math.max(d.Size.X, d.Size.Y) / 2
+					if at.Y + (if stands then d.Size.X / 2 else radius) > 0 then
+						local wide = if stands then radius else math.sqrt(math.max(0, radius ^ 2 - math.min(0, at.Y) ^ 2))
+						gap = math.min(gap, (at * Vector3.new(1, 0, 1)).Magnitude - wide - 5.28 * seat[3])
+					end
+				end
+			end
+		end
+		local front = anchors.CFrame:VectorToWorldSpace(Vector3.new(0, 0, 1))
+		local edge = Workspace:Raycast(new.Base.Position + front * (new.Base.Size.Y / 2) + Vector3.new(0, 30, 0), Vector3.new(0, -60, 0), rays)
+		local lip = Workspace:Raycast(new.Ring.Position + front * (new.Ring.Size.Y / 2 + 0.2) + Vector3.new(0, 30, 0), Vector3.new(0, -60, 0), rays)
+		table.insert(r.coroa, { gap = math.floor(math.min(gap, 99) * 100) / 100, foot = edge and math.floor((edge.Position.Y - (new.Base.Position.Y - new.Base.Size.X / 2)) * 100) / 100,
+			under = lip and math.floor((new.Ring.Position.Y - lip.Position.Y) * 100) / 100, horns = #all(), rigs = #FX_.Folder():GetChildren() })
+		dispute:SetAttribute("Crown", 0)
 		rob(2, nil)
 		-- a casa nova no meio do alarme: a sirene não fica no telhado velho (o terreno foi refeito: outro Built)
 		if house < 4 then r.fimTelhado = (r.fimTelhado or 0) + (if quiet_(2) then 1 else 0) end
@@ -345,6 +377,7 @@ run("telhados", function()
 	local high, one = rig() and rig().Base.Position.Y, all()
 	r.mudou = { untilTrue(function() return rig() ~= nil and rig().Base.Position.Y < (high or 0) - 5 end, 2), math.floor((high or 0) * 10) / 10, rig() and math.floor(rig().Base.Position.Y * 10) / 10, #one, #all() }
 	r.fim3 = quiet_(2)
+	dispute:Destroy()
 end)
 
 -- 4) menos movimento: acesa e parada. Gráficos leves: só a peça
@@ -468,6 +501,9 @@ def check_screen(result):
     row(len(t) == 4 and all(x["model"] for x in t), f"os quatro telhados são os modelos de verdade ({[x.get('model') for x in t]})")
     row(len(t) == 4 and all(x["ray"] and x["ray"][1] >= 0.3 for x in t), f"o pé da sirene entra no telhado ({[x['ray'] for x in t]} studs)")
     row(len(t) == 4 and all(x["ray"] and -0.2 <= x["ray"][0] <= 1.2 and x["dome"] > 1 for x in t), f"e o aro e o vidro ficam em cima dele, sem voar ({[(x['ray'] and x['ray'][0], x['dome'], x['who'], x['y']) for x in t]})")
+    c = get("coroa") or []
+    row(len(c) == 4 and all(x["gap"] > 0.2 for x in c), f"com a coroa em cima da casa, a sirene nasce na frente dela, sem entrar no aro (folga de {[x['gap'] for x in c]} studs)")
+    row(len(c) == 4 and all((x.get("foot") or -9) > 0.1 and (x.get("under") or 9) < 3 and x["horns"] == 1 for x in c), f"e continua plantada no telhado, com um som só ({c})")
     m = get("mudou") or [False, 0, 0, 0, 0]
     row(m[0] is True and m[3:] == [1, 1] and get("fim3") is True, f"comprou casa nova no meio: a sirene vai para o telhado novo e a buzina segue ({m})")
     row(get("parada") == [True, True] and get("fim4") is True, f"menos movimento: acesa e parada ({get('parada')})")
