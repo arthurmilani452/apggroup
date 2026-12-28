@@ -924,6 +924,20 @@ local ok, err = pcall(function()
 			r.panLens = camera.FieldOfView
 		end
 	end
+	do -- num beco largo a câmera ainda cabe: chega mais perto e fica entre os muros
+		local alley = { wall(1), wall(-1) }
+		local info = start("Hop")
+		if info then
+			playAll(info, { idle = true, watch = function(t)
+				if t > 3 and t < 6 then
+					local eye = frame:PointToObjectSpace(camera.CFrame.Position)
+					r.lane = { side = math.max(if r.lane then r.lane.side else 0, math.abs(eye.Z)), lens = camera.FieldOfView, far = (camera.CFrame.Position - root.Position).Magnitude }
+				end
+			end })
+		end
+		for _, p in alley do p:Destroy() end
+		frames(60)
+	end
 	do
 		local alley = { wall(1, 3.4), wall(-1, 3.4) }
 		local info = start("Hop")
@@ -1169,7 +1183,9 @@ def check(result):
     row((view.get("off") if view.get("off") is not None else 99) < 3 and (view.get("back") if view.get("back") is not None else 99) < 1 and near(view.get("lens"), 70, 0.01), f"a câmera chega no lugar antes da primeira coisa, fica, e no fim volta para onde estava ({view})")
     walled, alley = of("walled"), of("alley")
     row(walled.get("at") and walled["at"] == -walled["from"] and walled["lens"] < 66, f"com um muro do lado da câmera, ela vai para o outro ({walled})")
-    row((alley.get("moved") if alley.get("moved") is not None else 9) < 0.1 and near(alley.get("lens"), 70, 0.01), f"num beco ela fica com a pessoa ({alley})")
+    lane = of("lane")
+    row(0 < (lane.get("side") or 0) < 4.5 - 0.3 and (lane.get("far") or 0) > 6 and lane["lens"] < 66, f"num beco largo ela chega mais perto e fica entre os muros ({lane})")
+    row((alley.get("moved") if alley.get("moved") is not None else 9) < 0.1 and near(alley.get("lens"), 70, 0.01), f"num beco apertado ela fica com a pessoa ({alley})")
     row((r.get("panJump") if r.get("panJump") is not None else 99) < 12 and (r.get("panned") if r.get("panned") is not None else 99) < 0.5 and near(r.get("panLens"), 70, 0.01),
         f"girou a câmera no meio: fica com a pessoa, sem tranco (maior passo {r.get('panJump')} graus, depois parada {r.get('panned')}, lente {r.get('panLens')})")
     q = of("quit")
