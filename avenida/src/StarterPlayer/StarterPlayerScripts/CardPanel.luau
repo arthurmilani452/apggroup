@@ -1,6 +1,6 @@
 --[[
 	CardPanel (ModuleScript em StarterPlayer > StarterPlayerScripts): MEU CARTÃO, a terceira aba do mural dos GOLPES (PhonePanel).
-	  • a mesa: o cartão grande em cima do baralho, que vira quando troca de desenho; embaixo, o feito dele, "SUA MARCA: 4 DE 12 PORTAS", as 12 portas em
+	  • a mesa: o cartão grande em cima do baralho, que vira quando troca de desenho; embaixo, o feito dele, "SUA MARCA: 4 DE 18 PORTAS", as 18 portas em
 	    bolinhas (cada zona junta; a cor da pessoa onde a marca é dela; dourada a zona inteira dela) e o botão do próximo prêmio: tocar nele traça a rota
 	    até a porta que falta;
 	  • os 12 desenhos, um cartãozinho cada: tocar num que é dela usa na hora (quem confere é o servidor, Remotes.Mark); tocar num que falta mostra o feito.

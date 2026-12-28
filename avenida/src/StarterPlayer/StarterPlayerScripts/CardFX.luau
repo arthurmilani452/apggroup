@@ -1,14 +1,14 @@
 --[[
 	CardFX (ModuleScript em StarterPlayer > StarterPlayerScripts): o CARTÃO DO LADRÃO na rua, só na tela de cada um (Config.Card).
-	  • a plaquinha de cada uma das 12 portas: a madeira (o modelo PlacaCartao que o Swaps põe no ponto do mapa; sem ele, os blocos redondos do
+	  • a plaquinha de cada uma das 18 portas: a madeira (o modelo PlacaCartao que o Swaps põe no ponto do mapa; sem ele, os blocos redondos do
 	    Config.Card.Blocks) e, em cima, o cartão de quem roubou por último. Ela só existe perto da câmera (Look.Near) e não tem colisão;
 	  • o arremesso: quem saiu da loja puxa o cartão e joga; ele voa girando e gruda na hora que o servidor marcou (o atributo Stick), com o "tac", e a
 	    plaquinha balança no prego. Todos por perto veem. Quem entra depois vê só o cartão no lugar. Não toma a câmera nem o controle;
 	  • o botão de perto (um prompt): o nome de quem marcou, ou "Quem vai ser o primeiro?"; abre MEU CARTÃO no celular;
-	  • os recados do servidor (Event "Card"): SUA MARCA: 4 DE 12 PORTAS, VOCÊ É DONO DO BAIRRO!, FULANO COBRIU e CARTÃO NOVO.
+	  • os recados do servidor (Event "Card"): SUA MARCA: 4 DE 18 PORTAS, VOCÊ É DONO DO BAIRRO!, FULANO COBRIU e CARTÃO NOVO.
 	  CardFX.Start({ Host, Order, Open })   Host = a coluna dos avisos; Order() = o próximo lugar nela; Open(desenho?) abre MEU CARTÃO
 	  CardFX.Owners()                       quem tem cada porta agora: { [porta] = { UserId, Name, Style } } (o CardPanel usa)
-	  CardFX.King()                         o UserId de quem tem as 12 (0 = ninguém)
+	  CardFX.King()                         o UserId de quem tem todas (0 = ninguém)
 	  CardFX.Target(portas)                 a porta para onde a rota leva: a primeira que está aberta agora; sem nenhuma aberta, a primeira
 	  CardFX.Prize(x)                       o papelzinho para a linha do próximo prêmio: NextPrize.Source("Cartao", CardFX.Prize). x = { Snapshot, Pace }
 	  CardFX.Shows()                        o que está na rua agora: { { Id, Drawn, Flying, Visible, Parts } } (as conferências usam)

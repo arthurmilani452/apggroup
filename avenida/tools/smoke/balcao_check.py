@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 import cenas_check  # noqa: E402
 import game_check  # noqa: E402
 import museum_check  # noqa: E402
+import smallshops_check  # noqa: E402
 import screens_check  # noqa: E402
 import turmas_check  # noqa: E402
 
@@ -52,7 +53,11 @@ def build_script(noel=False):
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_used(*texts, *(f'("{n}")' for n in crews))),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list(client),
-        turmas_check.PREP.replace("--STAND-INS--", turmas_check.stand_ins()), museum_check.HEAD, turmas_check.world(), body, "return HttpService:JSONEncode(out)",
+        turmas_check.PREP.replace("--STAND-INS--", turmas_check.stand_ins()),
+        # as lojinhas são as do gerador de agora: as que ainda não foram para o ar também têm balcão
+        "local TREE = " + game_check.lua_inst(smallshops_check.small_tree()),
+        museum_check.HEAD.replace('Workspace:FindFirstChild("BigHeists") }', 'Workspace:FindFirstChild("SmallShops") }'),
+        museum_check.build_node_source(), "buildNode(TREE, Workspace)", turmas_check.world(), body, "return HttpService:JSONEncode(out)",
     ])
 
 
