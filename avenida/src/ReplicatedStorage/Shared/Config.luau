@@ -2665,7 +2665,7 @@ Config.FX.TreadmillSets = {
 	-- Sign = o placar pregado no guindaste, na frente dele (deitado, no mastro; com o celular em pé, na lança), contado do meio da carroceria e da ponta dele
 	Stack = {
 		At = { -2.5, 6.6 }, Bed = 1.55, High = 0.95, Thick = 1.7, Wide = 3.2, Rope = 5.4, Clear = 1.5, Fall = 0.26, Deep = 15, From = 0.1, Show = 0.4, Shine = 0.45, Gone = 1,
-		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 8.4, -3.2, 1.05 }, { 0, 1.8, 0.95 } },
+		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 7.1, -3.2, 2.8, 0.9 }, { 0, 1.8, 0.95 } },
 	},
 	-- o que cada acontecimento faz (os nomes são os do Sets.Cues): Clip = o corpo dele; Sound = o som, o volume e o tom (só quem joga ouve: toque curto e
 	-- baixo, em resposta a ele; nada fica tocando); Rise = quanto o tom sobe a cada acerto seguido; Puff = "Spark" ou "Dust" e quanto dela; Flash = o placar

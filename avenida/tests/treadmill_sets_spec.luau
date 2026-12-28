@@ -539,6 +539,13 @@ return function(t)
 						-- ela vira para quem olha: a ponta de fora chega mais perto da câmera do que a conta de cima diz
 						local px, py = onScreen(view, aspect, x, y, z)
 						t.check(px > 0.012 and px < 0.988 and py > 0.01, string.format("%s: a ponta da placa sai da tela (%.2f, %.2f)", name, px, py))
+						if kind == "Stack" and aspect > 1 then -- e, virada, ela inteira passa na frente do mastro: senão ele risca o primeiro número
+							local B = S.Stack
+							local across = u / math.max(1e-6, V.Board.W * k / 2) -- de -1 a 1 na largura
+							if x < B.At[1] + 6.4 then
+								t.check(z - V.Board.Thick * k > B.At[2] + 0.52, string.format("%s: o mastro passa na frente do placar (%.1f da largura, z %.2f)", name, across, z))
+							end
+						end
 						if kind == "Stack" then -- o da PILHA! fica pendurado no guindaste, do lado: mais para fora que a asa de qualquer um
 							t.check(x > reach(y, z) and x > -4 or z > 6.7, string.format("%s: a esteira não atravessa o placar (%.1f, %.1f, %.1f)", name, x, y, z))
 						else
