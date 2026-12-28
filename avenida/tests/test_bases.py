@@ -312,7 +312,7 @@ def _tall_things(ws, knee):
             scale = scale if isinstance(scale, (tuple, list)) else (scale,) * 3
             lo, hi = sizes[name]
             box = [[(lo, hi)[pick >> k & 1][k] for k in range(3)] for pick in range(8)]
-            if name == "PosteJardim":  # o poste é redondo: em pé, um círculo com a largura da caixa
+            if name == "PosteJardimVidro":  # o poste é redondo: em pé, um círculo com a largura da caixa
                 box = [[hi[0] * math.cos(n * math.pi / 8), y, hi[0] * math.sin(n * math.pi / 8)] for n in range(16) for y in (lo[1], hi[1])]
             corners = []
             for spot in box:
@@ -470,7 +470,7 @@ def test_stage_in_every_base(tmp_path):
                 gap = _seg_polygon(_hull([(c[0], c[2]) for c in _corners(hit)]), (x, z), (x + 1e-6, z))
             assert gap > S["radius"], (i, _pos(hit), gap)
     for name, at, _, _ in common.ANCHORS:
-        if name in ("PalcoEsteira", "LinhasBase", "Quintal2"):
+        if name in ("PalcoEsteira", "LinhasBase", "Quintal3"):
             continue
         for i, (x, z, _) in stages.items():
             assert math.hypot(at[0] - x, at[2] - z) > S["radius"] + 1, (i, name, at)
@@ -634,7 +634,7 @@ def test_bases_models_stats():
     for name, limit in bases.TRIS.items():
         row = stats.get(name)
         assert row is not None, f"{name} não está no models.json (rode o build_all.py Bases)"
-        assert row.get("script") == "Bases.py", (name, row.get("script"))
+        assert row.get("script") == ("PostesVidro.py" if name == "Quintal3" else "Bases.py"), (name, row.get("script"))
         assert row.get("pivot") is True and "Pivot" in row["parts"], name
         assert row["limit"] == limit and row["triangles"] <= limit, (name, row["triangles"], limit)
         painted = [p for p in row["parts"] if p != "Pivot"]

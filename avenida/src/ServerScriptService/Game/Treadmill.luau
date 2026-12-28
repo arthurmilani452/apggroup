@@ -40,6 +40,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
 local TreadmillPlay = require(ReplicatedStorage.Shared.TreadmillPlay)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
@@ -65,6 +66,9 @@ params.FilterType = Enum.RaycastFilterType.Include
 params.FilterDescendantsInstances = {}
 
 local function dataOf(player: any): any?
+	if NeighborRules.Away(player) then
+		return player.Data -- a esteira da casa de quem está fora do jogo (Game/Neighbors): só os números dela, ninguém treina
+	end
 	local profile = Registry.Data and Registry.Data.Get(player)
 	return if profile then profile.Data else nil
 end

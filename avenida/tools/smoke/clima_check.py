@@ -22,9 +22,9 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "NightLights", "ZoneLight", "WorldLife", "NoteRain", "ClimaFX")
-GAME = ("Registry", "Models", "NoteRain", "Clima", "Guards", "GuardBody", "CraftedBody", "Chase", "Route")
-NAMES = {"VelaGarrafa", "SacoRasgado", "Helicoptero", "ItemCelular", "ItemPastelGigante"}
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "NightLights", "ZoneLight", "WorldLife", "NoteRain", "ClimaFX", "Weather")
+GAME = ("Registry", "Models", "NoteRain", "Clima", "Guards", "GuardBody", "CraftedBody", "BeastBody", "PoliceBody", "Chase", "Route")
+NAMES = {"VelaGarrafa", "SacoRasgado", "Helicoptero", "ItemCelular"}
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 
 
@@ -52,12 +52,20 @@ def server_source(name, text):
     return text.replace('game:GetService("Players")', "(_G.Tela.Players :: any)") if name in ("NoteRain", "Clima", "Guards") else text
 
 
+def client(name):
+    text = screens_check.client_source(name)
+    if name == "Weather":  # aqui a zona é a do ZoneLight de verdade, e a câmera é a deste teste
+        text = screens_check.swap(text, "{ Current = function() return _G.Tela.Zone end }", 'require(script.Parent:WaitForChild("ZoneLight"))', name)
+        text = screens_check.swap(text, "{ CFrame = CFrame.new(0, 10, 0) }", "Workspace.CurrentCamera", name)
+    return text
+
+
 def build_script():
     game = [(n, server_source(n, t)) for n, t in game_check.modules(game_check.GAME) if n in GAME]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, screens_check.client_source(n)) for n in MODULES]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client(n)) for n in MODULES]),
         models(), museum_check.HEAD.replace(', Workspace:FindFirstChild("BigHeists")', ""), BODY,
     ])
 
@@ -122,7 +130,7 @@ local ok, err = xpcall(function()
 	local Config, Locale, ClimaRules = require(Shared.Config), require(Shared.Locale), require(Shared.ClimaRules)
 	Locale.Set("pt")
 	local C = Config.Clima
-	local A, P, M = C.Apagao, C.Pastel, C.Dinheiro
+	local A, M = C.Apagao, C.Dinheiro
 
 	-- os modelos, prontos pelo Models de verdade (que põe o pivô no meio da caixa)
 	local models = Instance.new("Folder")
@@ -274,7 +282,7 @@ local ok, err = xpcall(function()
 		x.warned = until_(3, function() return has(told[1], "CLIMA_SOON_Apagao") end) and Workspace:GetAttribute("Clima") == nil
 		x.starts = until_(4, function() return Screen.Now().Kind == "Apagao" end)
 		meter()
-		x.dark = { Clima.Dark(), Clima.Sight(50), Clima.Lost(), has(told[1], "CLIMA_ON_Apagao"), Life.Out }
+		x.dark = { Clima.Dark(), has(told[1], "CLIMA_ON_Apagao"), Life.Out }
 		x.waves = 0 -- quantos tamanhos diferentes a onda teve
 		local last = -1
 		until_(3, function()
@@ -378,58 +386,11 @@ local ok, err = xpcall(function()
 	me:SetAttribute("LowGfx", nil)
 	me:SetAttribute("LessMotion", nil)
 
-	-- 5) NEBLINA DE PASTEL
-	told[1] = {}
-	before = snap()
-	local skyBefore = sky()
-	plan("Pastel", 2.5, 8)
-	P.Burnt.Gap = 0.6
-	r.fogStarts = until_(5, function() return Screen.Now().Kind == "Pastel" end) and has(told[1], "CLIMA_SOON_Pastel") and has(told[1], "CLIMA_ON_Pastel")
-	r.fogRules = { Clima.Sight(50), Clima.Sight(nil), Clima.Sight(11), Clima.Lost(), Clima.Dark() }
-	meter()
-	task.wait(2.2)
-	r.fogSky = sky()
-	r.fogCost = read()
-	local clouds = named(stage(), "Fumaca")
-	r.fog = {}
-	for _, c in clouds do
-		local e = c:FindFirstChildWhichIsA("ParticleEmitter")
-		table.insert(r.fog, { c.Size.X, e.Rate, e.Enabled, c.Position.X - camera.CFrame.Position.X, c.Position.Y, c.Position.Z - camera.CFrame.Position.Z, c.CanCollide or c.CanQuery })
-	end
-	local burnt, lowest, dark, onRoad = {}, 99, 0, 0
-	local t0 = os.clock()
-	while os.clock() - t0 < 3.4 do
-		task.wait()
-		for _, b in named(FX.Folder(), "ItemPastelGigante") do
-			local at = b:GetPivot().Position
-			if not burnt[b] then
-				burnt[b] = true
-				local smoke = b:FindFirstChildWhichIsA("ParticleEmitter", true)
-				local fine = smoke ~= nil and smoke.Enabled
-				for _, d in b:GetDescendants() do
-					local hex = d:IsA("BasePart") and string.match(d.Name, "_(%x+)")
-					if hex and d.Color:ToHex():upper() == hex then fine = false end
-				end
-				if fine then dark += 1 end
-			end
-			if at.Y < lowest then lowest = at.Y onRoad = math.abs(at.Z) end
-		end
-	end
-	local n = 0
-	for _ in burnt do n += 1 end
-	r.burnt = { n, dark, lowest, onRoad, Config.Map.AvenueWidth / 2 }
-	r.fogEnds = until_(8, function() return Screen.Now().Kind == nil end)
-	r.fogRulesAfter = { Clima.Sight(50), Clima.Lost() }
-	task.wait(1.6)
-	r.fogSky2 = skyDiffers(skyBefore, sky())
-	r.fogSame = differs(before, snap())
-	r.fogGone = until_(P.Smoke.Life[2] + 1, function() return left() == 0 end)
-
-	-- 6) CHUVA DE DINHEIRO: o eu com pé de cabra, o amigo no soco e o novato
+	-- 5) CHUVA DE DINHEIRO: o eu com pé de cabra, o amigo no soco e o novato
 	M.First, M.Gap, M.Stay = 0.8, 1.2, 4.5
 	drops, wallet = { {}, {}, {} }, { 0, 0, 0 }
 	told[1], told[3] = {}, {}
-	skyBefore = sky()
+	local skyBefore = sky()
 	r.prize = {}
 	for i, who in { me, friend } do local s = 0 for _, v in ClimaRules.Prize(who.Weapons) do s += v end r.prize[i] = s end
 	plan("Dinheiro", 2.5, 13)
@@ -485,7 +446,7 @@ local ok, err = xpcall(function()
 	task.wait(0.5)
 	r.rainSky = skyDiffers(skyBefore, sky())
 
-	-- 7) sem os modelos novos enviados: a vela e o saco de peças
+	-- 6) sem os modelos novos enviados: a vela e o saco de peças
 	models.VelaGarrafa:Destroy()
 	models.SacoRasgado:Destroy()
 	me.Character:PivotTo(CFrame.new(175, 3.2, 12))
@@ -503,7 +464,7 @@ local ok, err = xpcall(function()
 	r.plainBag = f ~= nil and #f.bag:GetChildren() or 0
 	until_(12, function() return Screen.Now().Kind == nil and Screen.Now().Flight == nil end)
 
-	-- 8) o laser da Joalheria (Guards de verdade): no apagão não acende nenhuma vez, e depois volta a piscar
+	-- 7) o laser da Joalheria (Guards de verdade): no apagão não acende nenhuma vez, e depois volta a piscar
 	local lasers = Workspace.Shops.Joalheria:FindFirstChild("Lasers")
 	Registry.Shops = { AlarmOn = function() return true end, StartAlarm = function() end }
 	Registry.Guards = require(GameFolder.Guards)
@@ -525,6 +486,22 @@ local ok, err = xpcall(function()
 	until_(8, function() return not Clima.Dark() end)
 	r.lasers[3] = lit(1.6)
 	until_(4, function() return Screen.Now().Kind == nil and not Screen.Now().Wave end)
+
+	-- 8) o ar do Deserto: sem a poeira que soprava e com menos névoa que no Bairro; e a neblina de pastel não existe mais nem se o atributo pedir
+	require(Client.Weather).Start()
+	local function air(zone)
+		me.Character:PivotTo(CFrame.new(Config.Map.AvenueStartX + (zone - 0.5) * Config.Map.ZoneLength, 3.2, 0))
+		task.wait(Config.Lighting.ZoneCheck * 2 + Config.Lighting.ZoneFade + 0.3)
+		local blowing = {}
+		for _, e in Workspace.WeatherClient:GetDescendants() do if e:IsA("ParticleEmitter") and e.Enabled then table.insert(blowing, e.Name) end end
+		return { Zone.Current(), Lighting:FindFirstChildWhichIsA("Atmosphere").Density, table.concat(blowing, " ") }
+	end
+	r.air = { air(1), air(3), air(1) }
+	Workspace:SetAttribute("ClimaAt", Workspace:GetServerTimeNow())
+	Workspace:SetAttribute("Clima", "Pastel")
+	task.wait(0.4)
+	r.gone = { Screen.Now().Kind == nil, left(), table.concat(C.Order, " ") }
+	Workspace:SetAttribute("Clima", nil)
 end, debug.traceback)
 if pump then pump:Disconnect() end
 Workspace.CurrentCamera = oldCamera
@@ -554,7 +531,7 @@ def check(result):
     row(get("idle") == [0, True, True, True, "number"], f"nada acontecendo: a tela não roda nada por quadro e o próximo já está marcado ({get('idle')})")
     for name, x in (("de dia", get("day") or {}), ("de noite", get("night") or {})):
         row(x.get("eta") and x.get("warned") and x.get("starts"), f"APAGÃO {name}: o contador, o aviso antes e o começo")
-        row(x.get("dark") == [True, 50, 0, True, True], f"  o servidor sabe que está escuro e o resto da rua para de piscar ({x.get('dark')})")
+        row(x.get("dark") == [True, True, True], f"  o servidor sabe que está escuro e o resto da rua para de piscar ({x.get('dark')})")
         plugs = x.get("plugs") or [0, 1, 0, 0]
         off = x.get("off") or [9, 0, 9, ""]
         row(plugs[0] > 200 and plugs[0] == plugs[1] and x.get("waves", 0) >= 4, f"  a rua apaga em ondas: {plugs[0]} coisas ligadas, {x.get('waves')} passos ({plugs[2]} neons e {plugs[3]} luzes acesas antes)")
@@ -583,18 +560,6 @@ def check(result):
     same = get("lateSame") or [9, []]
     row(same[0] == 0, f"  e o mapa volta ao que era {same}")
 
-    row(get("fogStarts"), "NEBLINA: o aviso antes e o começo")
-    row(get("fogRules") == [20, 20, 11, 8, False] and get("fogRulesAfter") == [50, 0], f"  a polícia enxerga até 20 e desiste 8 s antes; depois volta ({get('fogRules')}, {get('fogRulesAfter')})")
-    sky = get("fogSky") or {}
-    row(near(sky.get("Density"), 0.56, 0.001) and near(sky.get("Haze"), 2.4, 0.001) and sky.get("Air") == "eed6a8", f"  o ar fica grosso e dourado ({sky.get('Density')}, {sky.get('Haze')}, {sky.get('Air')})")
-    fog = sorted(get("fog") or [], key=lambda f: -f[0])
-    row(len(fog) == 2 and fog[0][0] == 96 and abs(fog[0][3]) < 0.1 and abs(fog[0][5]) < 0.1 and 3 < fog[0][4] < 7 and all(f[2] and not f[6] for f in fog), f"  a fumaça anda com a câmera e sai do telhado da Pastelaria ({fog})")
-    burnt = get("burnt") or [0, 0, 99, 99, 0]
-    row(burnt[0] >= 3 and burnt[0] == burnt[1] and burnt[2] < 1.2 and burnt[3] < burnt[4], f"  o tacho cospe {burnt[0]} pastéis queimados na avenida, soltando fumaça ({burnt})")
-    row(get("fogEnds") and get("fogGone") and get("fogSky2") in ([], {}) and (get("fogSame") or [9])[0] == 0, f"  no fim tudo volta ao que era ({get('fogSky2')}, {get('fogSame')})")
-    cost = get("fogCost") or [99, 99, 0]
-    row(cost[0] < 1.5, f"  custo: {cost[0]:.2f} ms por quadro em média, o pior {cost[1]:.1f} ms")
-
     row(get("rainStarts") and get("rainTold") == [2, 0], f"CHUVA DE DINHEIRO: o aviso antes e o começo ({get('rainTold')})")
     row(get("drops") == [6, 6, 0, 5], f"  seis vezes, cinco notas para cada um; quem está na lição, nenhuma ({get('drops')})")
     values = get("values") or [[0, 0], [99, 0, 9]]
@@ -614,8 +579,12 @@ def check(result):
     row(plain[0] == 5 and plain[1] > 3.5 and get("plainBag") == 2, f"sem os modelos novos enviados, a vela e o saco de peças ({plain}, {get('plainBag')})")
     lasers = get("lasers") or [0, 9, 0]
     row(lasers[0] > 0 and lasers[1] == 0 and lasers[2] > 0, f"o laser da Joalheria pisca, fica apagado no apagão e volta ({lasers})")
+    air = get("air") or [[0, 0, ""]] * 3
+    row(air[0][0] == 1 and near(air[0][1], 0.32, 0.002) and air[0][2] == "Folhas" and air[2] == air[0], f"no Bairro o ar de sempre, com as folhas caindo ({air[0]}, {air[2]})")
+    row(air[1][0] == 3 and near(air[1][1], 0.192, 0.002) and air[1][2] == "", f"no Deserto o ar limpo, sem nada soprando ({air[1]})")
+    row((get("gone") or [])[:2] == [True, 0], f"a neblina de pastel não existe mais, nem se o servidor pedir ({get('gone')})")
     row(get("toAll") is None, "nenhum aviso vai para quem está na lição")
-    noise = [m["text"][:220] for m in result.get("logs", []) if m["kind"] == "MessageError" or re.search(r"Clima|NoteRain|ZoneLight|NightLights|WorldLife|ClientCheck|\[FX\]", m["text"])]
+    noise = [m["text"][:220] for m in result.get("logs", []) if m["kind"] == "MessageError" or re.search(r"Clima|NoteRain|ZoneLight|NightLights|WorldLife|Weather|ClientCheck|\[FX\]", m["text"])]
     row(not noise, f"nenhum erro nem aviso dos nossos módulos {noise[:4] if noise else ''}")
     return lines, bad
 

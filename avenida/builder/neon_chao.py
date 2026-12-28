@@ -293,13 +293,17 @@ def _streak(ids, image, u, wide, long, color, alpha):
 
 
 def _reach(t, towers):
-    """Até onde o reflexo da fachada corre: a calçada ou o que estiver na frente (outro prédio, os fundos do Arcade)."""
+    """Até onde o reflexo da fachada corre: a calçada ou o que estiver na frente (outro prédio, os fundos do Arcade ou de uma lojinha)."""
     foot, ends = abs(t["front"]), [SIDEWALK_END]
     for o in towers:
         if o["side"] == t["side"] and abs(o["cx"] - t["cx"]) < (o["w"] + t["w"]) / 2 - 3.0 and abs(o["cz"]) < foot:
             ends.append(abs(o["cz"]) + o["d"] / 2)
     if ALLEY[1] * t["side"] > 0 and abs(ALLEY[0] - t["cx"]) < 18.0 + t["w"] / 2 - 3.0 and abs(ALLEY[1]) < foot:
         ends.append(abs(ALLEY[1]))
+    for sid, spec in small_shops.SHOPS.items():  # os fundos da lojinha que entrou no lugar do prédio da frente (a de tênis, 27/12)
+        back = small_shops.EDGE + small_shops.DEPTH
+        if spec["zone"] == ZONE and spec["side"] == t["side"] and abs(small_shops.center_x(sid) - t["cx"]) < (small_shops.W + t["w"]) / 2 - 3.0 and back < foot:
+            ends.append(back)
     return min(SHINE["reach"], foot - LEDGE - max(ends))
 
 

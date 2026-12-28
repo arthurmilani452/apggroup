@@ -201,15 +201,15 @@ local function unclaim(item: Item, player: Player)
 	item.model:SetAttribute("HeldBy", if other then other.UserId else 0)
 end
 
--- `player` começa a segurar E no item: guarda o começo e põe o UserId no HeldBy
-local function claim(item: Item, player: Player)
+-- `player` começa a segurar E no item: guarda o começo (from = desde quando o dedo está no botão, ao alcance) e põe o UserId no HeldBy
+local function claim(item: Item, player: Player, from: number)
 	local old = held[player]
 	if old and old.item ~= item then
 		unclaim(old.item, player) -- o soltar do item anterior se perdeu
 	end
 	nextToken += 1
 	local token = nextToken
-	held[player] = { item = item, beganAt = os.clock(), token = token }
+	held[player] = { item = item, beganAt = from, token = token }
 	item.model:SetAttribute("HeldBy", player.UserId)
 	-- guarda: se o soltar se perder, o HeldBy não fica preso (um Triggered depois disso já não vale: passou do Hold + HoldMargin)
 	task.delay(LootRules.Hold(item.rarity) + Config.Robbery.HoldMargin, function()
@@ -273,27 +273,62 @@ local function deliver(item: Item, player: Player): boolean
 	return true
 end
 
-local function onHoldBegan(item: Item, player: Player)
+-- o dedo de cada um, desde que desceu até subir (como no Shops). from = desde quando ele está ao alcance
+type Press = { item: Item, at: number, from: number? }
+local pressing: { [Player]: Press } = {}
+
+-- true = começou; nil = não pode; false = recusado por um instante só (o servidor ainda vê a pessoa longe, ou ela apertou rápido demais): o botão
+-- enche do mesmo jeito na tela, então quem chamou confere de novo enquanto o dedo não sobe
+local function try(item: Item, player: Player, press: Press): boolean?
+	if not inReach(item, player) then
+		return false
+	end
+	press.from = press.from or os.clock()
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "LootBegin", Config.Robbery.RateLimit) then
-		return
+		return false
 	end
 	local why = refuse(item, player)
 	if why then
 		if why ~= "" then
 			notify(player, why, nil, "bad")
 		end
-		return
+		return nil
 	end
-	claim(item, player)
+	claim(item, player, press.from :: number)
 	if Registry.Escape then
 		Registry.Escape.Reveal(player) -- roubar acaba com o sumiço da fumaça
 	end
 	if Registry.Shops then
 		Registry.Shops.StartAlarm(item.shopId)
 	end
+	return true
+end
+
+local function insist(player: Player, press: Press)
+	task.delay(Config.RobHands.Again, function()
+		if pressing[player] == press and os.clock() - press.at <= Config.RobHands.For and try(press.item, player, press) == false then
+			insist(player, press)
+		end
+	end)
+end
+
+local function onHoldBegan(item: Item, player: Player)
+	local press: Press = { item = item, at = os.clock(), from = nil }
+	pressing[player] = press
+	if try(item, player, press) == false then
+		insist(player, press)
+	end
+end
+
+local function lift(item: Item, player: Player)
+	local press = pressing[player]
+	if press and press.item == item then
+		pressing[player] = nil
+	end
 end
 
 local function onHoldEnded(item: Item, player: Player)
+	lift(item, player)
 	local h = held[player]
 	if h and h.item == item then
 		-- soltou antes do fim: não vale; no fim do tempo o Triggered pode chegar logo depois (o segurar fica, solto)
@@ -307,6 +342,7 @@ local function onHoldEnded(item: Item, player: Player)
 end
 
 local function onTriggered(item: Item, player: Player)
+	lift(item, player)
 	local h = held[player]
 	if not h or h.item ~= item then
 		return
@@ -524,6 +560,7 @@ end
 
 function Loot.OnPlayerRemoving(player: Player)
 	Loot.Release(player)
+	pressing[player] = nil
 end
 
 return Loot

@@ -7,6 +7,7 @@
 	  CraftedBody.Find(name, deadline?) -> Instance?     o modelo no servidor (ModelNames.ServerOnly); o que tem ID e ainda está chegando, espera até deadline
 	  CraftedBody.Stand(gear) -> Model?     o estrado de quem trabalha em cima de alguma coisa (os rótulos que começam por Stand): ancorado, com a origem no pé da pessoa
 	  CraftedBody.Weld(limb, piece, offset), CraftedBody.Wear(model) -> Folder
+	  CraftedBody.Stock(source) -> (a origem do modelo, as peças dele por rótulo)     (o BeastBody monta a fera da polícia com ele)
 	  CraftedBody.Count(model)     o último passo, antes de pôr no mundo: diz à tela (atributo Whole) quantas peças esperar, porque um boneco chega nela em pedaços (BodyAnim.Arrived)
 	Quem divide o modelo com outro diz em Skip os rótulos que não usa. O olho fechado (Wink), a sobrancelha de bravo (Angry) e as peças de um momento só (Props) nascem escondidos.
 ]]
@@ -70,6 +71,8 @@ local function stock(source: Instance): (CFrame?, { [string]: { BasePart } })
 	end
 	return if pivot and pivot:IsA("BasePart") then pivot.CFrame else nil, out
 end
+
+CraftedBody.Stock = stock
 
 -- a cópia limpa de uma peça no lugar dela no corpo desta pessoa, em pé na origem (left = no espelho; turn = de meia-volta)
 local function fitted(part: BasePart, origin: CFrame, look: any, person: any, limb: string, left: boolean, turn: boolean): BasePart

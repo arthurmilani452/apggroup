@@ -119,7 +119,7 @@ class Studio:
             q = [m[r] + m[3 + r * 3] * x + m[4 + r * 3] * y + m[5 + r * 3] * z for r in range(3)]
             return (at[0] + q[0] * c + q[2] * s, at[1] + q[1], at[2] - q[0] * s + q[2] * c)
 
-        kit = self.models["PedCorpo"].groups
+        kit = self.models[look.get("Body") or "PedCorpo"].groups
         mouth = who.get("Wear", {}).get("Mouth", look["Wear"]["Mouth"])
         for piece in data["pieces"][person]:
             if who.get("Eyes") and piece["piece"] in EYES:  # os olhos dele vêm no modelo só dele

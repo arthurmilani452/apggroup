@@ -3,7 +3,7 @@
 	desenha; as contas e os números são do Config.Police.
 	  • Cada policial (Workspace > Police) diz no atributo Act o que faz agora, com ActFor (de quem é), ActTime (s) e ActAt (a mudança
 	    dele é que avisa):
-	      Ready   apita, "!" em cima da cabeça, braços para cima e abaixa o corpo     Fly    voa de barriga
+	      Ready   apita (a onça rosna), "!" em cima da cabeça, braços para cima e abaixa o corpo     Fly    voa de barriga
 	      Down    cai de cara, levanta poeira e vê estrelas (se caiu em cima de alguém, só levanta)
 	      Brace   fecha a rua de braços abertos                                       Pant   mãos no joelho, bufando
 	  • PoliceFX.On(data)  Remotes.Event "PoliceMove": Mood (o desenhinho em cima da cabeça dele), Trip (tropeçou) e Almost ("QUASE!", um
@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Crew = require(Shared:WaitForChild("Crew"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PoliceMoves = require(Shared:WaitForChild("PoliceMoves"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
@@ -101,6 +102,12 @@ end
 -- O que cada policial faz
 ---------------------------------------------------------------------
 
+-- quem não apita (a onça): o som dela no lugar (Voice, na ficha)
+local function voiceOf(model: Model, moment: string): any
+	local person = Crew.Find(Config, model:GetAttribute("Body"))
+	return if person and person.Voice then person.Voice[moment] else nil
+end
+
 -- bufa enquanto está com as mãos no joelho: uma nuvenzinha na boca e um pingo de suor
 local function pant(seen: Seen, model: Model)
 	local turn = seen.turn
@@ -108,7 +115,7 @@ local function pant(seen: Seen, model: Model)
 		while seen.turn == turn and model.Parent do
 			local head = partOf(model, "Head")
 			if head and near(head, S.Far) then
-				FX.Puff(head.CFrame * CFrame.new(0, -0.2, -0.8), X.Breath)
+				FX.Puff(head.CFrame * CFrame.new(0, -0.2, -math.max(0.8, head.Size.Z / 2)), X.Breath) -- (o focinho da onça é mais comprido)
 				if not lowGfx() then
 					FX.Puff(CFrame.new(head.Position + Vector3.new(0, 0.5, 0)) * UP, X.Sweat)
 				end
@@ -124,7 +131,12 @@ local acts: { [string]: (Seen, Model, number) -> () } = {
 		bang(seen, model, seconds)
 		local root = partOf(model, "HumanoidRootPart")
 		if root then
-			FX.Sound("Whistle", root.Position, X.Whistle)
+			local voice = voiceOf(model, "Ready")
+			if voice then
+				FX.Sound(voice.Sound, root.Position, voice.Volume, voice.Speed)
+			else
+				FX.Sound("Whistle", root.Position, X.Whistle)
+			end
 		end
 	end,
 	Fly = function(seen, model, seconds)
@@ -144,6 +156,10 @@ local acts: { [string]: (Seen, Model, number) -> () } = {
 		end
 		if seconds >= P.Dive.Down then
 			FX.Sound("Slip", at, 0.6)
+			local voice = voiceOf(model, "Down")
+			if voice then
+				FX.Sound(voice.Sound, at, voice.Volume, voice.Speed)
+			end
 			if not lowGfx() then
 				FX.Play("Dizzy", model, { seconds = seconds - 0.5, body = false })
 			end

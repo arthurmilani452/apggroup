@@ -16,11 +16,10 @@
 	    choque (Shock) entram na cena na hora, e a última abre a vitrine;
 	  • acaba na hora se a pessoa cai tonta, se eu pulo ou ando de verdade (mais que Scene.Nudge s; depois do segurar, qualquer passo: o controle
 	    nunca é tirado de mim), se o outro anda, ou se o malote não veio. Ainda segurando, o resto do segurar segue do jeito simples.
-	O JEITO SIMPLES, nos outros casos:
-	  • os braços de quem segura vão e voltam (RobberyRules.ArmPose, uma pegada por quarto do segurar: a mão direita e depois a esquerda), pelo
-	    Transform dos ombros (RightShoulder e LeftShoulder do R15) a cada RunService.PreSimulation, que vem depois das animações do quadro. Os
-	    braços ficam reservados no BodyAnim, que inclina o corpo junto (o clipe GrabCash); com um ID do dono em Config.Animations.GrabCash, a
-	    animação dele toca no lugar das duas coisas;
+	O CORPO, nos outros casos (e enquanto a cena não abre), é do RobHands: o gesto de cada lugar começa no instante em que o dedo desce no botão, sem
+	esperar o HeldBy, e não para enquanto ele não sobe. Aqui ficam só os avisos entre os dois (hooks): quando uma cena está com o corpo, quando ela pode
+	abrir a qualquer momento, e o meu dedo: soltei antes do fim, a cena acaba já; apertei de novo, o segurar é outro (o HeldBy pode nem mudar).
+	O JEITO SIMPLES, sem a cena:
 	  • no caixa, a gaveta do modelo do Blender (as peças Gaveta_ do Caixa3D que o Shops.dressRegister põe na loja) sai para a frente em
 	    Config.FX.Holding.DrawerTime s: Config.RobberyFX.DrawerOut (a "distance" do slide_axes da Caixa, em studs do modelo) vezes a escala do
 	    clone (o atributo Scale do Caixa3D), com o som Gaveta; sem o modelo, sem gaveta (D-6);
@@ -30,8 +29,7 @@
 	  • a cada quarto novo (RobberyRules.Quarter): o som Tchaching e, no caixa, as notas voando da gaveta para a mão de quem segura (o efeito
 	    Notas do FX, com o som Notas; gráficos baixos: metade).
 	Os efeitos de uma vez (Tchaching, Gaveta, Notas) passam pelo FX.Play: os sons tocam no caixa ou no item (só quem está perto ouve) e um modelo
-	ReplicatedStorage/VFX/<nome> toca no lugar do feito no código. No fim tudo volta (stop): os ombros no Transform identidade (a animação escreve
-	por cima no quadro seguinte), a gaveta no CFrame exato de antes e o anel some.
+	ReplicatedStorage/VFX/<nome> toca no lugar do feito no código. No fim tudo volta (stop): a gaveta no CFrame exato de antes e o anel some.
 	  • RobberyFX.Start()                 acha os caixas e itens e liga o laço
 	  • RobberyFX.Stand(item, âncora, pessoa, espaço?) -> CFrame   o quadro da cena de um item de vitrine (espaço = o Far da cena)
 	  • RobberyFX.Robbed(loja, assalto)   o servidor pagou o meu roubo: true = a minha cena está passando e chama assalto(comCâmera) na hora certa
@@ -45,11 +43,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local ShineRules = require(Shared:WaitForChild("ShineRules"))
-local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
-local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local RobActs = require(Shared:WaitForChild("RobActs"))
 local RobItems = require(Shared:WaitForChild("RobItems"))
+local RobHands = require(script.Parent:WaitForChild("RobHands"))
 local RobStage = require(script.Parent:WaitForChild("RobStage"))
 local RobberyScene = require(script.Parent:WaitForChild("RobberyScene"))
 local VaultLock = require(script.Parent:WaitForChild("VaultLock"))
@@ -85,14 +82,10 @@ type Show = {
 	walk: number?, -- desde quando eu ando sem parar
 	title: ((boolean) -> ())?, -- o ASSALTO!, esperando a hora
 }
-type Arm = { joint: any, side: number } -- Motor6D ou AnimationConstraint (os bonecos novos); side 1 = o ombro direito, 2 = o esquerdo
 type Session = {
 	holder: number,
 	hold: number,
 	quarter: number,
-	character: Model?,
-	arms: { Arm },
-	body: { () -> () }, -- o que o BodyAnim faz por este segurar: a reserva dos braços e o corpo inclinado (cada uma, a função que desfaz)
 	drawer: { BasePart },
 	rest: { CFrame }, -- o CFrame de cada peça da gaveta antes de abrir (a volta é exata)
 	offset: Vector3, -- a gaveta toda aberta, no mundo
@@ -212,26 +205,13 @@ end
 -- Começo, quadro a quadro e volta
 ---------------------------------------------------------------------
 
-local ARMS = { "RightShoulder", "RightElbow", "RightWrist", "LeftShoulder", "LeftElbow", "LeftWrist" }
-
-local function freeBody(s: Session)
-	for _, undo in s.body do
-		undo()
-	end
-	table.clear(s.body)
-end
-
--- a volta de tudo: os ombros, a gaveta no lugar exato e o anel
+-- a volta de tudo: a gaveta no lugar exato e o anel
 local function stop(target: Target)
 	local s = sessions[target]
 	if not s then
 		return
 	end
 	sessions[target] = nil
-	for _, arm in s.arms do
-		arm.joint.Transform = CFrame.identity
-	end
-	freeBody(s)
 	for i, part in s.drawer do
 		part.CFrame = s.rest[i]
 	end
@@ -256,9 +236,6 @@ local function start(target: Target, now: number): Session?
 		hold = hold,
 		-- quem chega no meio do segurar não ouve os quartos que já passaram
 		quarter = RobberyRules.Quarter(now - target.since, hold),
-		character = nil,
-		arms = {},
-		body = {},
 		drawer = drawer,
 		rest = rest,
 		offset = offset,
@@ -275,40 +252,6 @@ local function start(target: Target, now: number): Session?
 	return s
 end
 
--- os ombros do personagem de quem segura (o personagem pode trocar no meio: os do antigo voltam)
-local function findArms(s: Session, character: Model?)
-	for _, arm in s.arms do
-		arm.joint.Transform = CFrame.identity
-	end
-	s.arms = {}
-	freeBody(s)
-	s.character = character
-	if not character then
-		return
-	end
-	-- o corpo inclinado, uma pegada do clipe por quarto do segurar (o passo do ArmPose)
-	local clip = BodyClips.Get("GrabCash")
-	local own = BodyAnim.HasId("GrabCash", character)
-	if not own then
-		table.insert(s.body, BodyAnim.Reserve(character, ARMS))
-	end
-	if clip and s.hold > 0 then
-		local stopLean = BodyAnim.Play(character, "GrabCash", { looped = true, speed = clip.Length * 4 / s.hold })
-		if stopLean then
-			table.insert(s.body, stopLean)
-		end
-	end
-	if own then
-		return
-	end
-	for side, names in { { "RightShoulder", "Right Shoulder" }, { "LeftShoulder", "Left Shoulder" } } do
-		local joint = character:FindFirstChild(names[1], true) or character:FindFirstChild(names[2], true)
-		if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
-			table.insert(s.arms, { joint = joint, side = side })
-		end
-	end
-end
-
 -- as travas da vitrine do Lendário (o servidor escreve no item): quantas já estouraram, de quantas
 local function popped(item: Instance): number
 	return tonumber(item:GetAttribute("Popped")) or 0
@@ -319,18 +262,6 @@ end
 
 local function update(target: Target, s: Session, now: number, dt: number)
 	local elapsed = now - target.since
-	-- os braços: uma pegada (a direita e depois a esquerda) por quarto do segurar
-	local who = Players:GetPlayerByUserId(s.holder)
-	local character = who and who.Character
-	if character ~= s.character then
-		findArms(s, character)
-	end
-	if #s.arms > 0 then
-		local right, left = RobberyRules.ArmPose(if s.hold > 0 then elapsed * 4 / s.hold else elapsed * 1.6)
-		for _, arm in s.arms do
-			arm.joint.Transform = CFrame.Angles(if arm.side == 1 then right else left, 0, 0)
-		end
-	end
 	-- a gaveta sai devagar no começo e fica aberta
 	if s.opened < 1 and #s.drawer > 0 then
 		s.opened = math.min(1, s.opened + dt / H.DrawerTime)
@@ -352,7 +283,8 @@ local function update(target: Target, s: Session, now: number, dt: number)
 	if s.hold > 0 and quarter > s.quarter then
 		s.quarter = quarter
 		FX.Play("Tchaching", target.at)
-		local hand = handOf(character)
+		local who = Players:GetPlayerByUserId(s.holder)
+		local hand = handOf(who and who.Character)
 		if target.register and hand then
 			FX.Play("Notas", billsFrom(target, s), { to = hand })
 		end
@@ -450,6 +382,7 @@ local function open(target: Target, now: number): Show?
 	-- a minha começa agora, com o que falta segurar; a dos outros já vinha andando (a menos que a pessoa também tenha demorado para parar)
 	local begin = if mine or now - target.since > C.Wait then now else target.since
 	local frame, parts, drawer = placeOf(target, (character:FindFirstChild("HumanoidRootPart") :: BasePart).Position)
+	RobHands.Yield(character)
 	local stage = RobStage.Play({
 		act = target.act, character = character, frame = frame, begin = begin,
 		hold = if target.act.Live then target.act.Hold else prompt.HoldDuration - (begin - target.since),
@@ -471,11 +404,23 @@ local function open(target: Target, now: number): Show?
 	return show
 end
 
--- a cena tem de acabar agora?
-local function broken(show: Show, now: number): boolean
+local LET = Config.RobHands.Out -- soltou: em quanto tempo o corpo volta
+
+-- quem segura já soltou, e o servidor ainda não tirou o HeldBy (perto do fim ele espera pelo estouro)
+local function quit(target: Target): boolean
+	local who = Players:GetPlayerByUserId(target.holder)
+	local prompt = promptOf(target)
+	return if who == localPlayer then RobHands.Let(prompt) else who ~= nil and RobHands.Quit(who, prompt, target.since)
+end
+
+-- a cena tem de acabar agora? (e em quanto tempo, se não for o de sempre)
+local function broken(show: Show, now: number): (boolean, number?)
 	local stage = show.stage
 	if stage.character:GetAttribute("Knocked") == true or show.humanoid.Health <= 0 then
 		return true
+	end
+	if not stage.mine and show.target.show == show and RobHands.Quit(show.who, promptOf(show.target), show.target.since) then
+		return true, LET
 	end
 	if stage.finished and now - stage.finished > C.Proof and (tonumber(stage.character:GetAttribute("Carrying")) or 0) <= 0 then
 		return true -- soltou no último instante: não levou nada
@@ -489,8 +434,11 @@ end
 
 local function stepShow(show: Show, now: number): boolean
 	local stage = show.stage
-	if not stage.leaving and broken(show, now) then
-		RobStage.Leave(stage, now)
+	if not stage.leaving then
+		local ended, time = broken(show, now)
+		if ended then
+			RobStage.Leave(stage, now, time)
+		end
 	end
 	if stage.mine then
 		RobberyScene.Step(stage)
@@ -523,10 +471,12 @@ local function step(dt: number)
 			show.target.show, show.target.plain = nil, true -- ainda segurando: o resto é do jeito simples
 		end
 	end
-	RobStage.Flush()
 	for _, target in targets do
 		local s = sessions[target]
 		local live = target.holder ~= 0 and target.inst.Parent ~= nil and target.at.Parent ~= nil
+		if live and not target.show and quit(target) then
+			live = false
+		end
 		if live and eye and (target.at.Position - eye).Magnitude <= Config.Sounds.MaxDistance then
 			local waiting = false
 			if not target.show and not target.plain then
@@ -542,12 +492,20 @@ local function step(dt: number)
 				s = s or start(target, now)
 				if s then
 					update(target, s, now, dt)
+					if s.hold <= 0 then -- a vitrine do Lendário não se segura: quem está no desafio também trabalha
+						local who, prompt = Players:GetPlayerByUserId(target.holder), promptOf(target)
+						if who and prompt then
+							RobHands.Drive(who, prompt, target.since)
+						end
+					end
 				end
 			end
 		elseif s then
 			stop(target)
 		end
 	end
+	RobHands.Step(now, dt)
+	RobStage.Flush()
 end
 
 ---------------------------------------------------------------------
@@ -575,10 +533,14 @@ local function onHeld(target: Target)
 			if stage.mine and prompt then
 				RobberyScene.Lost(stage, prompt)
 			end
-			RobStage.Leave(stage, now)
+			RobStage.Leave(stage, now, if stage.mine then nil else LET)
 		end
 	end
 	stop(target) -- o segurar de antes acabou: tudo volta (o novo, se houver, começa no próximo quadro)
+	local was, driven = Players:GetPlayerByUserId(target.holder), promptOf(target)
+	if was and driven then
+		RobHands.Drop(was, driven)
+	end
 	if id ~= 0 then
 		for _, other in shows do -- outra pessoa no mesmo caixa: o resto da cena de antes sai da frente
 			if other.target == target then
@@ -660,6 +622,74 @@ function RobberyFX.Robbed(shopId: any, title: (boolean) -> ()): boolean
 	return false
 end
 
+---------------------------------------------------------------------
+-- O dedo (RobHands)
+---------------------------------------------------------------------
+
+local function targetOf(prompt: ProximityPrompt): Target?
+	for _, target in targets do
+		if prompt:IsDescendantOf(target.inst) then
+			return target
+		end
+	end
+	return nil
+end
+
+local hooks = {}
+
+-- uma cena está com este corpo
+function hooks.Covered(character: Model): boolean
+	for _, show in shows do
+		if show.stage.character == character and not (show.stage.leaving or show.stage.over) then
+			return true
+		end
+	end
+	return false
+end
+
+-- a cena deste lugar pode abrir a qualquer momento: até lá o corpo não sai do lugar (ela começa de onde ele está)
+function hooks.Soon(prompt: ProximityPrompt, since: number): boolean
+	local target = targetOf(prompt)
+	return target ~= nil and target.act ~= nil and not target.plain and os.clock() - since < C.Wait
+end
+
+function hooks.Filming(): boolean
+	for _, show in shows do
+		if show.stage.mine and show.stage.filmed then
+			return true
+		end
+	end
+	return false
+end
+
+-- apertei: a minha cena de antes (a comemoração) sai da frente. No mesmo botão, antes de o servidor soltar o segurar de antes (o HeldBy fica igual), é
+-- outro segurar, do começo
+function hooks.Began(prompt: ProximityPrompt)
+	local now = os.clock()
+	for _, show in shows do
+		if show.stage.mine then
+			RobStage.Leave(show.stage, now, LET)
+		end
+	end
+	local target = targetOf(prompt)
+	if target and target.holder == localPlayer.UserId then
+		stop(target)
+		target.since, target.show, target.plain = now, nil, false
+	end
+end
+
+-- soltei: antes do fim, a cena acaba agora (completou, ela espera o HeldBy, como sempre)
+function hooks.Ended(prompt: ProximityPrompt, completed: boolean)
+	local target = targetOf(prompt)
+	local show = target and target.show
+	if completed or not (target and show) or not show.stage.mine or show.stage.finished then
+		return
+	end
+	RobberyScene.Lost(show.stage, prompt)
+	RobStage.Leave(show.stage, os.clock(), LET)
+	target.show, target.plain = nil, true
+end
+
 function RobberyFX.Start()
 	local shops = workspace:WaitForChild("Shops", 30)
 	if not shops then
@@ -671,6 +701,7 @@ function RobberyFX.Start()
 			addShop(shop)
 		end
 	end
+	RobHands.Start(hooks)
 	RunService.PreSimulation:Connect(function(dt: number)
 		local ok, err = pcall(step, dt)
 		if not ok and not warned then

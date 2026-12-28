@@ -493,11 +493,11 @@ run("mural", function()
 	Phone.Show("Heists")
 	task.wait(1.4)
 	local tiles = playerGui.AvenidaPanels:FindFirstChild("Tiles", true)
-	local list = {}
-	for _, one in tiles:GetChildren() do if one:IsA("GuiButton") then table.insert(list, { one.Name, one.Position.Y.Offset, one.Position.X.Offset }) end end
+	local list = {} -- com alguém marcado o mapa abre na praça, e o cartão dele é o primeiro dela
+	for _, one in tiles:GetChildren() do if one:IsA("GuiButton") and one.Visible then table.insert(list, { one.Name, one.Position.Y.Offset, one.Position.X.Offset }) end end
 	table.sort(list, function(x, y) return if x[2] == y[2] then x[3] < y[3] else x[2] < y[2] end)
 	local first = tiles:FindFirstChild("Plot2")
-	r.mural = { list[1] and list[1][1], #list, first and first.Tag.Visible, first and first.Tag.TagText.Text, first and first.Prize.Text, first and first.Title.Text, first and first:FindFirstChild("Portrait") ~= nil, tiles:FindFirstChild("JunkShop") ~= nil }
+	r.mural = { list[1] and list[1][1], #list, first and first.Tag.Visible, first and first.Tag.TagText.Text, first and first.Shot.Took:FindFirstChild("Text").Text, first and first.Title.Text, first and first.Shot:FindFirstChild("Portrait") ~= nil, tiles.JunkShop.Visible }
 	r.altura = list[#list] and list[#list][2]
 	shot("mural-celular", playerGui.AvenidaPanels)
 	press[first]()
@@ -509,8 +509,10 @@ run("mural", function()
 	Phone.Show("Heists")
 	task.wait(1.4)
 	tiles = playerGui.AvenidaPanels:FindFirstChild("Tiles", true)
+	press[tiles.Map.Zone0]() -- a praça, a mesma de antes
+	task.wait(0.6)
 	local n, low = 0, 0
-	for _, one in tiles:GetChildren() do if one:IsA("GuiButton") then n += 1 low = math.max(low, one.Position.Y.Offset) end end
+	for _, one in tiles:GetChildren() do if one:IsA("GuiButton") and one.Visible then n += 1 low = math.max(low, one.Position.Y.Offset) end end
 	r.muralSem = { n, tiles:FindFirstChild("Plot2") == nil, low }
 	PanelKit.CloseCurrent()
 	task.wait(0.6)
@@ -585,7 +587,7 @@ run("nota", function()
 	local lit = 0
 	for i = 1, 5 do
 		local star = panel:FindFirstChild("Star" .. i, true)
-		if star and star.Picture.ImageColor3 == Color3.new(1, 1, 1) then lit += 1 end
+		if star and star.Picture.ImageTransparency == 0 then lit += 1 end -- a apagada é só a sombra da estrela na prateleira
 	end
 	r.notaPainel = { card() == nil, #panel:GetChildren() > 0, lit }
 	shot("nota-painel", panel)
@@ -666,8 +668,8 @@ def check_screen(result):
     row(get("semBatida") == [False, True], f"menos movimento: só o recado ({get('semBatida')})")
     row(get("outraCasa") is True and get("estala") is True and get("vezes") == 1 and (get("braco") or 0) > 45, f"estala os dedos só na casa do marcado, uma vez ({get('outraCasa')}, {get('estala')}, {get('vezes')}, braço a {get('braco')}°)")
     m, n = get("mural") or [None] * 8, get("muralSem") or [0, False, 0]
-    row(m[0] == "Plot2" and m[2] is True and m[3] == "+50%" and m[4] == "LEVOU $3.400" and m[5] == "BASE DE MR BINHO" and m[6] is True, f"a foto do marcado é a primeira do mural ({m})")
-    row(get("altura") == n[2] and n[1] is True, f"o mural não cresce: {m[1]} fotos com ele, {n[0]} sem ({get('altura')} e {n[2]} px)")
+    row(m[0] == "Plot2" and m[2] is True and m[3] == "+50%" and m[4] == "LEVOU $3.400" and m[5] == "BASE DE MR BINHO" and m[6] is True, f"o cartão do marcado é o primeiro da praça ({m})")
+    row(get("altura") == n[2] and n[1] is True and m[1] == n[0] + 1, f"a praça não cresce: {m[1]} cartões com ele, {n[0]} sem, na mesma fila ({get('altura')} e {n[2]} px)")
     row(get("muralRota") == "Plot2", f"tocar nela marca a rota ({get('muralRota')})")
     row(get("linha") == ["VINGANÇA +$100", "CARIMBO DE FERRO!", "5", True, get("linha") and get("linha")[4]] and get("linha2") == "FALTAM 9 PARA O CARIMBO DE OURO" and get("semLinha") is True, f"a tábua da vingança na entrega, junto com a da estante ({get('linha')}, {get('linha2')})")
     row(get("notaNao") == [False, False, True] and get("notaSim") == [True, False], f"a nota só vem quando o servidor diz que é a hora, uma de cada vez ({get('notaNao')}, {get('notaSim')})")

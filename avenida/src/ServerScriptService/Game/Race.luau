@@ -1,5 +1,5 @@
 --[[
-	Race (servidor): a CORRIDA DO CAMBURÃO (Config.Race; as contas no Shared/RaceRules). De 10 em 10 minutos a perua velha leva quem apertou CORRER até
+	Race (servidor): a CORRIDA DO CAMBURÃO (Config.Race; as contas no Shared/RaceRules). De meia em meia hora a perua velha leva quem apertou CORRER até
 	o fim da avenida, e todo mundo corre de volta até a boca da praça só com as pernas. Aqui se decide quem larga, quem chegou, o tempo, o empurrão,
 	a garrafinha, o prêmio e o recorde; os pórticos, a capivara, as cenas e os números são da tela de cada um (RaceScreen, RaceScene, RaceFX).
 	  Race.Step(now)           - um passo (o laço chama; a conferência ao vivo também)
@@ -33,7 +33,7 @@ local C = Config.Race
 local LATE = 3 -- o servidor só acordou tanto depois da hora (s): a perua não sai mais nesta volta
 local KEEP = 3600 -- o recorde fica guardado mais isto depois da meia-noite (s): um servidor com o relógio atrasado não o perde
 
-type Seat = { player: any, character: Model, root: BasePart, humanoid: Humanoid, r: RaceRules.Runner, done: boolean, from: CFrame } -- from = onde a perua o pegou
+type Seat = { player: any, character: Model, root: BasePart, humanoid: Humanoid, r: RaceRules.Runner, done: boolean, from: CFrame, cups: number? } -- from = onde a perua o pegou; cups = a hora em que chegou, com as taças por mostrar
 type Run = {
 	start: number, seats: { Seat }, runners: { RaceRules.Runner }, bottles: { RaceRules.Bottle },
 	last: number?, -- a hora da última chegada
@@ -109,7 +109,7 @@ local function invading(player: any): boolean
 	end
 	local own = plots.Of(player)
 	for _, plot in plots.Models() do
-		if plot ~= own and plots.OwnerOf(plot) and plots.IsInside(player, plot) then
+		if plot ~= own and plots.HolderOf(plot) and plots.IsInside(player, plot) then
 			return true
 		end
 	end
@@ -260,9 +260,13 @@ local function arrive(r: Run, seat: Seat, now: number)
 	player:SetAttribute("RacePlace", place)
 	release(seat)
 	local money = pay(player, RaceRules.Prize(place, beat, before))
+	-- >>> VEÍCULOS DA CORRIDA: as taças entram no save agora; a cena do que abriu espera o pódio (tick)
+	local cups = if Registry.Rides then try("as taças", Registry.Rides.Won, player, place) else nil
+	seat.cups = if cups then now else nil
+	-- <<< VEÍCULOS DA CORRIDA
 	Workspace:SetAttribute("RaceLast", time)
 	show()
-	send(player, "RaceFinish", { Time = time, Place = place, Of = #r.seats, Beat = beat, Record = best, Best = if save then save.Best else time, Money = money })
+	send(player, "RaceFinish", { Time = time, Place = place, Of = #r.seats, Beat = beat, Record = best, Best = if save then save.Best else time, Money = money, Cups = cups })
 	log(player, place, #r.seats)
 end
 
@@ -470,6 +474,14 @@ local function tick(r: Run, now: number)
 		r.shown = true
 		podium(r)
 	end
+	-- >>> VEÍCULOS DA CORRIDA: acabou o pódio, cai do céu o que as taças abriram (quem chegou depois dele: um instante depois de chegar)
+	for _, seat in r.seats do
+		if seat.cups and r.podium and now >= math.max(r.podium + C.Podium.Time, seat.cups + C.Podium.Wait) then
+			seat.cups = nil
+			try("a cena das taças", Registry.Rides.Show, seat.player)
+		end
+	end
+	-- <<< VEÍCULOS DA CORRIDA
 	if not r.fold and not active and (r.last == nil or (r.podium ~= nil and now >= r.podium + C.Podium.Time)) then
 		r.fold = now
 		Workspace:SetAttribute("RaceEnd", now)

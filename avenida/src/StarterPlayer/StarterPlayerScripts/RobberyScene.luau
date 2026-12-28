@@ -265,7 +265,9 @@ local function film(ask: Ask)
 			bright()
 			bright = nil
 		end
-		PromptFilter.Focus(nil)
+		if PromptUI.Holding() ~= ask.prompt then -- (ainda segurando: quem devolve os outros botões, quando o dedo sobe, é o RobHands)
+			PromptFilter.Focus(nil)
+		end
 		PromptUI.Dock(false)
 		Wayfinder.Veil(false)
 		if stage.act.Live and not (skipped or stage.finished or stage.over or stage.leaving) then

@@ -36,7 +36,8 @@ return function(t: any)
 			T.eq(table.concat(Look.Models(i, { [new] = 77 }), " "), new .. " Esteira" .. i .. " Esteira")
 			T.eq(Look.Model(i, { [new] = 77 }), new)
 			local id = Config.Models[new]
-			T.eq(Look.Model(i), if id and id > 0 then new else "Esteira" .. i)
+			local guard = Config.Models["EsteiraGuarda" .. i]
+			T.eq(Look.Model(i), if guard and guard > 0 then "EsteiraGuarda" .. i elseif id and id > 0 then new else "Esteira" .. i)
 			T.ok(Look.IsNew(new) and not Look.IsNew("Esteira" .. i) and not Look.IsNew("Esteira") and not Look.IsNew(nil), "só a refeita é nova")
 			local bodies = Config.PlotLook.Treadmill
 			T.eq(Look.Bodies("Esteira" .. i, i), bodies.Bodies[i])
@@ -95,6 +96,120 @@ return function(t: any)
 			end
 			T.ok(loose <= 16, "no máximo 16 peças soltas por esteira")
 		end
+	end)
+
+	T.test("treadmill look: a esteira do guardião entra na frente das outras duas, só depois de enviada, e com o corpo e o jeito dela", function()
+		local look = Config.PlotLook.Treadmill
+		for i in S do
+			local guard, new = "EsteiraGuarda" .. i, "EsteiraNova" .. i
+			T.eq(table.concat(Look.Models(i, { [guard] = 0, [new] = 77 }), " "), new .. " Esteira" .. i .. " Esteira")
+			T.eq(table.concat(Look.Models(i, { [guard] = 78, [new] = 77 }), " "), guard .. " " .. new .. " Esteira" .. i .. " Esteira")
+			T.eq(table.concat(Look.Models(i, { [guard] = 78 }), " "), guard .. " Esteira" .. i .. " Esteira")
+			T.ok(Look.IsGuard(guard) and not Look.IsGuard(new) and not Look.IsGuard("Esteira" .. i) and not Look.IsGuard("EsteiraGuarda") and not Look.IsGuard(nil), "só a do guardião")
+			T.ok(not Look.IsNew(guard), "a do guardião não é a refeita")
+			T.eq(Look.Life(guard, i), FX.Guard[i])
+			T.eq(Look.Life(new, i), FX.New[i])
+			T.eq(Look.Life("Esteira" .. i, i), nil)
+			T.eq(Look.Life(nil, i), nil)
+			T.eq(Look.Bodies(guard, i), look.GuardBodies[i] or look.Bodies[i])
+			-- quem tem o modelo tem o corpo e o jeito de mexer
+			T.eq(Config.Models[guard] ~= nil, look.GuardBodies[i] ~= nil)
+			T.eq(Config.Models[guard] ~= nil, FX.Guard[i] ~= nil)
+			for _, b in look.GuardBodies[i] or {} do
+				T.ok(b[1] < b[2] and b[2] <= look.Console.X0 and b[3] > 0 and b[4] > 0, "o corpo da guardiã " .. i .. " fica fora da lona")
+			end
+		end
+	end)
+
+	T.test("treadmill look: o guardião mexe parado, e mais com alguém correndo, sempre com calma e sem som", function()
+		local seen = {}
+		for n, life in FX.Guard do
+			T.ok(string.match(life.Effect, "^Esteira_%a+$") ~= nil and not seen[life.Effect], "o nome do efeito do dono da " .. n)
+			seen[life.Effect] = true
+			for key in life do
+				T.ok(table.find({ "Effect", "Movers", "Puffs", "Loose" }, key) ~= nil, "nada além de mexer e soltar partícula (nenhuma esteira tem som): " .. key)
+			end
+			for label, row in life.Movers do
+				local name = n .. " " .. label
+				if row.Blink or row.Pulse then
+					T.ok(row.At == nil and row.Axis == nil, name .. " só aparece e some")
+					continue
+				end
+				T.eq(#row.At, 3)
+				T.near(row.Axis[1] ^ 2 + row.Axis[2] ^ 2 + row.Axis[3] ^ 2, 1, 1e-5)
+				T.ok((row.Spin or row.Swing or row.Slide or row.Hop) ~= nil, name .. " não faz nada")
+				T.ok((row.Swing or 0) <= 22 and (row.Slide or 0) <= 0.3 and (row.Rate or 1) <= 2 and row.Snap == nil and row.Flicker == nil, name .. " mexe demais: nada treme nem pisca sem parar")
+				local most, turned = { 0, 0 }, { 0, 0 }
+				for k, live in { 0, 1 } do
+					local a0, s0 = Look.Pose(row, 0, live)
+					for step = 0, 600 do
+						local angle, slide, gone = Look.Pose(row, step / 60, live)
+						turned[k] = math.max(turned[k], math.abs(angle - a0))
+						most[k] = math.max(most[k], math.abs(slide - s0))
+						T.eq(gone, 0)
+					end
+				end
+				T.ok(turned[1] > 0.01 or most[1] > 0.01, name .. " parada")
+				T.ok(turned[2] >= turned[1] - 1e-6 and most[2] >= most[1] - 1e-6, name .. " mexe menos correndo")
+			end
+			local all = 0
+			for _, puff in life.Puffs do
+				T.ok(FX.Kinds[puff[1]] ~= nil and #puff[2] == 3, "partícula sem jeito na " .. n)
+				T.ok(puff[3] >= 0 and puff[4] > puff[3], "mais partículas correndo na " .. n)
+				all += puff[4]
+			end
+			T.ok(#life.Puffs <= 3 and all <= 25, "poucas partículas na " .. n .. ": " .. all .. " por segundo")
+			local loose = 0
+			for _, row in life.Loose do
+				loose += row.N
+				T.ok(row.Calm >= 0 and row.Calm <= row.N, "peças soltas da " .. n)
+				for i = 1, row.N do
+					for step = 0, 200 do
+						local x, y, z, gone = Look.Loose(row, i, step * 0.037)
+						T.ok(gone >= 0 and gone <= 1, "transparência")
+						T.ok(math.abs(x) < 14 and y > 6 and y < 20 and math.abs(z) < 5.5, "peça solta longe do guardião, ou no caminho: " .. n .. " " .. x .. " " .. y .. " " .. z)
+					end
+				end
+			end
+			T.ok(loose <= 8, "quase nada solto no ar na " .. n)
+		end
+	end)
+
+	T.test("treadmill look: a pálpebra do guardião fecha por um instante e abre; a ponta acesa respira sem apagar", function()
+		local eyes, tips = 0, 0
+		for n, life in FX.Guard do
+			local lid = life.Movers.Palpebra
+			if lid then
+				eyes += 1
+				T.ok(lid.Blink >= 2.5 and lid.Blink <= 6, "pisca como gente, na " .. n)
+				local shut, times, was = 0, 0, false
+				local steps = 60 * 120
+				for step = 1, steps do
+					local angle, slide, gone = Look.Pose(lid, step / 60, 0)
+					T.ok(angle == 0 and slide == 0 and (gone == 0 or gone == 1), "a pálpebra só aparece e some")
+					local now = gone == 0
+					shut += if now then 1 else 0
+					times += if now and not was then 1 else 0
+					was = now
+				end
+				T.ok(shut / steps > 0.02 and shut / steps < 0.12, "de olho aberto quase o tempo todo: fechado " .. shut / steps)
+				T.ok(times >= 120 / lid.Blink - 1 and times <= 120 / lid.Blink * 1.8, "às vezes duas piscadas seguidas: " .. times)
+			end
+			for label, row in life.Movers do
+				if row.Pulse then
+					tips += 1
+					T.ok(row.Pulse > 0.2 and row.Pulse < 0.8 and row.Rate <= 0.5, "respira devagar e nunca apaga: " .. n .. " " .. label)
+					local lo, hi = 1, 0
+					for step = 0, 600 do
+						local _, _, gone = Look.Pose(row, step / 60, 0)
+						lo, hi = math.min(lo, gone), math.max(hi, gone)
+					end
+					T.near(lo, 0, 0.02)
+					T.near(hi, row.Pulse, 0.02)
+				end
+			end
+		end
+		T.ok(eyes >= 6 and tips >= 1, "quase todo guardião pisca, e o cervo tem a galhada que respira")
 	end)
 
 	T.test("treadmill look: cada nível muda alguma coisa (a esteira ou mais uma luz)", function()

@@ -100,9 +100,9 @@ function Menu.Stand(): Place
 end
 
 function Menu.Beside(screen: HudLayout.Screen): Place
-	local at, f, stacked = HudLayout.Of(screen), lens(screen), HudLayout.Stacked(screen)
-	local menu = if stacked then at.Menu.X + at.Menu.W else 0
-	local floor = math.min(at.Stats.Y, if at.Prize then at.Prize.Y else math.huge, if stacked then math.huge else at.Menu.Y) - M.Gap
+	local at, f = HudLayout.Of(screen), lens(screen)
+	local menu = at.Row.X + at.Row.W -- do lado dos dois botões da tela, o MENU e a LOJA
+	local floor = at.Stats.Y - M.Gap
 	-- px por stud da placa: o que o dedo (ou o mouse) quer, enquanto couber entre os botões da tela e a linha de quem corre. O botão sai da placa para a
 	-- câmera, e na beirada da tela isso o empurra para fora: left já conta
 	local want = math.clamp((if screen.Touch then M.Want.Touch else M.Want.Mouse) * screen.H, M.Px[1], M.Px[2]) / (2 * M.R)

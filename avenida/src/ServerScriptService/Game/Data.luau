@@ -75,6 +75,7 @@ local function defaultData()
 		-- Praça do mês (PlazaMonthRules): o tema da conta, o dia do último presente, quantos dias diferentes e os prêmios ganhos (para sempre)
 		Plaza = { Theme = "", Day = 0, Count = 0, Own = {} },
 		Trophies = { Items = {}, Paid = {} }, -- estante: cada item já entregue e o acabamento dele, e as zonas ("1" a "5") que já pagaram o prêmio
+		Album = { Took = {} }, -- álbum de figurinhas (AlbumRules): as lojas que já deram o prêmio da página. As figurinhas são os Trophies.Items
 		Night = { Money = 0, Away = 0 }, -- cofre da noite: o que espera o botão do cartão e os segundos que contaram (NightRules)
 		Rebirth = { Count = 0, Left = 0 }, -- ficha limpa (RebirthRules): quantas vezes e o dinheiro que ficou para trás (o ranking continua contando)
 		Missions = { Day = 0, List = {}, Kit = false }, -- as missões do dia: List = { { Kind, Goal, Have, Paid } } (Shared/MissionRules)
@@ -108,9 +109,17 @@ local function defaultData()
 		Friends = { By = 0, Paid = false, Owe = false, Day = 0, N = 0, Total = 0 },
 		-- os gráficos leves (GfxRules): o aparelho que precisou, o degrau (0 = desligados à mão), em quantas visitas engasgou e se foi a pessoa que escolheu
 		Gfx = { Key = "", Level = 0, Times = 0, Hand = false },
+		-- os veículos da corrida (RideRules): as taças ganhas (o que abriu sai delas), qual ele usa ("" = nunca escolheu; "Skate") e quais já viu na garagem
+		Rides = { Cups = 0, Using = "", Seen = {} },
 		-- os seis mini-jogos da esteira (TreadmillPlay): o recorde de cada um (Best[jogo]) e os ouros que já deram o prêmio, uma vez na vida (Gold[jogo] = 1;
 		-- Gold.All = o dos seis). Não estão aqui os que ele ainda não jogou; o TreadmillPlay.Clean conserta o que vier estragado
 		Toys = { Best = {}, Gold = {} },
+		-- a coroa da avenida (CrownRules): quantas vezes ele a tomou, quantos segundos ficou com ela e quando começaram as últimas notas de ouro
+		Crown = { Took = 0, Seconds = 0, Gold = 0 },
+		-- o gato da máquina (TapRules): quantos ele já pôs, quanto trouxeram e desde quando dá para pôr outro
+		Tap = { Put = 0, Brought = 0, Ready = 0 },
+		-- os vizinhos (NeighborRules): as casas de quem está fora do jogo que ele já invadiu no dia Day (os ids)
+		Neighbors = { Day = 0, Done = {} },
 	}
 end
 

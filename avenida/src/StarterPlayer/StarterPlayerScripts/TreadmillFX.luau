@@ -5,9 +5,9 @@
 	  • as setas da lona: rolam para trás na velocidade do dono enquanto ele corre (atributo Running); paradas quando não;
 	  • as peças do modelo que se mexem, pelo começo do nome: Gira (o enfeite do alto), Sobe (sobe e desce), PiscaA e PiscaB (alternam)
 	    e Fogo (só aparece correndo); correndo, tudo mais rápido;
-	  • as esteiras refeitas (EsteiraNova<n>) têm o jeito delas no Config.FX.Treadmill.New: cada peça gira, balança ou pula por conta própria,
-	    e em volta voam as partículas e as peças soltas (gota, bolha, nota, porca). O efeito do dono em ReplicatedStorage/VFX, se existir,
-	    entra no lugar destes e fica ligado enquanto alguém corre;
+	  • as esteiras refeitas (EsteiraNova<n>) e as do guardião (EsteiraGuarda<n>) têm o jeito delas no Config.FX.Treadmill.New e .Guard: cada peça
+	    gira, balança, pula, pisca o olho ou pulsa por conta própria, e em volta voam as partículas e as peças soltas (gota, bolha, nota, porca).
+	    O efeito do dono em ReplicatedStorage/VFX, se existir, entra no lugar destes e fica ligado enquanto alguém corre;
 	  • faíscas saindo da ponta da lona, mais nas esteiras mais altas;
 	  • em cima de cada uma, o nome e quanto ela treina por passo (Tag); brilhos no corpo, mais nas mais altas;
 	  • a festa no lugar quando o nível sobe (anel e estrelinhas), maior quando chega uma esteira nova.
@@ -37,7 +37,7 @@ local BELT = Config.PlotLook.Treadmill.Belt
 local Locale = require(Shared:WaitForChild("Locale"))
 local MOVES = { "Gira", "Sobe", "PiscaA", "PiscaB", "Fogo" }
 
-type Mover = { part: BasePart, kind: string, rel: CFrame, alpha: number, phase: number, row: any?, at: CFrame?, axis: Vector3? }
+type Mover = { part: BasePart, kind: string, rel: CFrame, alpha: number, phase: number, row: any?, at: CFrame?, axis: Vector3? } -- sem at: só aparece e some
 type Puff = { emitter: ParticleEmitter, calm: number, run: number }
 type Loose = { part: BasePart, row: any, n: number, alpha: number, turn: CFrame }
 type View = {
@@ -242,26 +242,27 @@ local function findMovers(view: View)
 	if skin then
 		name, stage = skin:GetAttribute("Model3D"), tonumber(skin:GetAttribute("Stage")) or view.stage
 	end
-	local new = if TreadmillLook.IsNew(name) then S.New[stage] else nil
+	local life = TreadmillLook.Life(name, stage)
 	local top = Config.PlotLook.Treadmill.Console.Top
 	for _, part in if skin then skin:GetDescendants() else {} do
 		if part:IsA("BasePart") then
 			top = math.max(top, view.frame:PointToObjectSpace(part.Position).Y + part.Size.Y / 2)
 			local label = string.match(part.Name, "^(%a+)_") or ""
-			local row = if new then new.Movers[label] else nil
+			local row = if life then life.Movers[label] else nil
 			if row or table.find(MOVES, label) then
 				table.insert(view.movers, {
 					part = part, kind = label, rel = view.frame:ToObjectSpace(part.CFrame), alpha = part.Transparency, phase = #view.movers, row = row,
-					at = if row then CFrame.new(row.At[1], row.At[2], row.At[3]) else nil, axis = if row then Vector3.new(row.Axis[1], row.Axis[2], row.Axis[3]) else nil,
+					at = if row and row.At then CFrame.new(row.At[1], row.At[2], row.At[3]) else nil, axis = if row and row.Axis then Vector3.new(row.Axis[1], row.Axis[2], row.Axis[3]) else nil,
 				})
 			end
 		end
 	end
-	dress(view, new)
-	local body = TreadmillLook.Bodies(name, stage)[1]
-	view.shine.Size = Vector3.new(body[2] - body[1] + 1, top - 1, body[4] * 2 + 0.6)
-	view.shine.CFrame = view.frame * CFrame.new((body[1] + body[2]) / 2, top / 2 + 0.5, 0)
-	view.tag.StudsOffsetWorldSpace = Vector3.new(0, top / 2 - 0.5 + S.Tag.Up, 0)
+	dress(view, life)
+	-- os brilhos ficam no corpo (não no ar entre as asas e a galhada das mais altas); a placa vai por cima de tudo
+	local body, tall = TreadmillLook.Bodies(name, stage)[1], math.min(top, S.Move.GlintTop)
+	view.shine.Size = Vector3.new(body[2] - body[1] + 1, tall - 1, body[4] * 2 + 0.6)
+	view.shine.CFrame = view.frame * CFrame.new((body[1] + body[2]) / 2, tall / 2 + 0.5, 0)
+	view.tag.StudsOffsetWorldSpace = Vector3.new(0, top - tall / 2 - 0.5 + S.Tag.Up, 0)
 end
 
 local function moveParts(view: View, now: number, still: boolean)
@@ -279,17 +280,19 @@ local function moveParts(view: View, now: number, still: boolean)
 			local on = still or (math.floor(now * S.Move.Blink * pace) % 2 == 0) == (kind == "PiscaA")
 			mover.part.Transparency = if on then mover.alpha else S.Move.BlinkAlpha
 			mover.part.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		elseif mover.row then -- a esteira refeita: o jeito de cada peça (Config.FX.Treadmill.New)
-			local angle, slide, shown = 0, 0, true
+		elseif mover.row then -- a esteira refeita e a do guardião: o jeito de cada peça (Config.FX.Treadmill.New e .Guard)
+			local row, at, axis = mover.row, mover.at, mover.axis
+			local angle, slide, gone = 0, 0, if row.Blink then 1 else 0 -- parada, o olho fica aberto
 			if not still then
-				angle, slide, shown = TreadmillLook.Pose(mover.row, view.beat, view.live)
+				angle, slide, gone = TreadmillLook.Pose(row, view.beat, view.live)
 			end
-			local at, axis = mover.at :: CFrame, mover.axis :: Vector3
-			if mover.row.Flicker then
-				mover.part.Transparency = if shown then mover.alpha else 1
+			if row.Flicker or row.Blink or row.Pulse then
+				mover.part.Transparency = if row.Blink then gone else mover.alpha + (1 - mover.alpha) * gone -- a pálpebra vem escondida do servidor
 			end
-			table.insert(parts, mover.part)
-			table.insert(frames, view.frame * CFrame.new(axis * slide) * at * CFrame.fromAxisAngle(axis, angle) * at:Inverse() * mover.rel)
+			if at and axis then
+				table.insert(parts, mover.part)
+				table.insert(frames, view.frame * CFrame.new(axis * slide) * at * CFrame.fromAxisAngle(axis, angle) * at:Inverse() * mover.rel)
+			end
 		elseif not still then
 			local local_ = mover.rel
 			if kind == "Gira" then

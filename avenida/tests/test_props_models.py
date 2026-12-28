@@ -25,10 +25,11 @@ from test_builder import (PART_CAP, PART_CLASSES, VIEW_CAP, VIEW_RADIUS, _attrs,
                           _prop, _walk, _workspace, _zone_centres)
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
-# os 7 modelos e quantas âncoras cada um tem hoje (o que o mapa já tinha em blocos): as 19 caixas de correio (7 nos terrenos das bases
-# e 12 nas casinhas do Bairro), as 2 traves do campinho, o balanço de pneu da árvore, as 5 toalhas da praia, as 8 bolas de mato do
-# Deserto, os 4 telões da Cidade Neon e as 6 poças de lava do Vulcão
-PROPS = {"CaixaCorreio": 19, "Trave": 2, "Balanco": 1, "ToalhaPraia": 5, "BolaMato": 8, "TelaoNeon": 4, "PocaLava": 6}
+# os 7 modelos e quantas âncoras cada um tem hoje (o que o mapa já tinha em blocos): as 16 caixas de correio (7 nos terrenos das bases
+# e 9 nas casinhas do Bairro), as 2 traves do campinho, o balanço de pneu da árvore, as 4 toalhas da praia, as 7 bolas de mato do
+# Deserto, os 4 telões da Cidade Neon e as 6 poças de lava do Vulcão (as três lojas de 27/12, Pata Suja, Onda Braba e Osso Duro, entraram no
+# lugar de três caixas de correio, uma toalha e uma bola de mato: builder/small_shops.py)
+PROPS = {"CaixaCorreio": 16, "Trave": 2, "Balanco": 1, "ToalhaPraia": 4, "BolaMato": 7, "TelaoNeon": 4, "PocaLava": 6}
 PROP_TRIS = 600
 # o que a versão em blocos de cada âncora tem (nomes das peças) e quantas Hitboxes ela leva
 BLOCKS = {
@@ -122,7 +123,8 @@ def test_prop_models_are_rounded():
 
 def test_props_are_anchors_with_blocks_underneath(mapa):
     """Cada enfeite de bloco de hoje vira uma âncora (Model com Model3D e a peça fantasma Anchor) com a versão em blocos dentro, e
-    são tantas quantas havia: 19 caixas de correio (duas casinhas deram lugar à Padaria), 2 traves, 1 balanço, 5 toalhas, 8 bolas de mato (duas deram lugar ao trem), 4 telões e 6 poças."""
+    são tantas quantas havia: 16 caixas de correio (duas casinhas deram lugar à Padaria e três à Pata Suja), 2 traves, 1 balanço, 4 toalhas (uma
+    deu lugar à Onda Braba), 7 bolas de mato (duas deram lugar ao trem e uma à Osso Duro), 4 telões e 6 poças."""
     found = _props(mapa)
     ids = _config_models()
     got = {n: [m for m, k in found if k == n] for n in PROPS}
@@ -141,8 +143,8 @@ def test_props_are_anchors_with_blocks_underneath(mapa):
         screen = _kids(m)["Screen"]
         assert _attrs(screen).get("Screens"), "a Screen do telão perdeu o atributo Screens"
         assert screen.find("Item[@class='SurfaceGui']") is not None
-    # as 8 bolas de mato (2 bolas cada) e as 2 traves (2 postes cada) mantêm as peças de antes
-    assert sum(1 for m in got["BolaMato"] for c in m.findall("Item") if _name(c) == "Tumbleweed") == 16
+    # as 7 bolas de mato (2 bolas cada) e as 2 traves (2 postes cada) mantêm as peças de antes
+    assert sum(1 for m in got["BolaMato"] for c in m.findall("Item") if _name(c) == "Tumbleweed") == 14
     assert sum(1 for m in got["Trave"] for c in m.findall("Item") if _name(c) == "GoalPost") == 4
 
 
@@ -250,11 +252,11 @@ def test_props_vary(mapa):
         return ry, attrs.get("Model3DScale", 1.0), paints
 
     found = _props(mapa)
-    for name, least in (("ToalhaPraia", 4), ("CaixaCorreio", 12), ("BolaMato", 8)):
+    for name, least in (("ToalhaPraia", 4), ("CaixaCorreio", 12), ("BolaMato", 7)):
         looks = [look(m) for m, n in found if n == name]
         assert len(set(looks)) >= least, (name, len(set(looks)), len(looks))
     towels = [look(m) for m, n in found if n == "ToalhaPraia"]
-    assert len({p for _, _, p in towels}) >= 4, "as toalhas precisam de cores diferentes"
+    assert len({p for _, _, p in towels}) >= 3, "as toalhas precisam de cores diferentes"  # 3 cores em 4 toalhas (a rosa saiu com o quiosque da Onda Braba)
     mail = [_attrs(m) for m, n in found if n == "CaixaCorreio"]
     assert len({tuple(a["Color_Caixa"]) for a in mail}) >= 4, "as caixas de correio precisam de cores diferentes"
     assert len({a.get("Model3DScale", 1.0) for a in mail}) >= 3, "as caixas de correio precisam de tamanhos diferentes"

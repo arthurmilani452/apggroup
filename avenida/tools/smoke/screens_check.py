@@ -124,7 +124,7 @@ def build_script(body=None):
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in MODULES]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in dict.fromkeys(("PanelBits", *MODULES))]),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in icons_without_id()) + " }",
         "local WEAPONS = {" + ", ".join(f'"{w}"' for w in WEAPONS) + "}",
         'local NATAL_TEXT = game:GetService("HttpService"):JSONDecode(' + game_check.long_string(json.dumps(NATAL_TEXT, ensure_ascii=False)) + ")",
@@ -232,30 +232,30 @@ UIKit.button = function(props, text, fn)
 	return b, t
 end
 local kit = {}
-do -- o kit: sem as imagens fica o desenho antigo inteiro; quando elas chegam, o que já estava na tela é vestido (no servidor não dá para baixar: liga na mão)
+do -- o kit: o botão já nasce vestido, sem esperar imagem nenhuma; as imagens que chegam depois (o balão de fala) não mudam o que já estava na tela
 	local Skin = require(Client.Skin)
 	local early = UIKit.button({ Size = UDim2.fromOffset(200, 60), BackgroundColor3 = UIKit.Colors.Buy, Parent = Instance.new("ScreenGui", playerGui) }, "Oi", function() end)
 	local rim = early:FindFirstChildOfClass("UIStroke")
-	kit.plain = early.BackgroundTransparency == 0 and rim.Transparency == 0 and not early:FindFirstChild("SkinRing")
+	local fill, foot = early:FindFirstChild("SkinFill"), early:FindFirstChild("SkinFoot")
+	kit.dressed = fill ~= nil and foot ~= nil and early.BackgroundTransparency == 1 and rim.Transparency == 0
 	Skin.Enable()
-	-- toda moldura que aparecer na tela ou no mundo daqui em diante: quanto ela passa do objeto dela (o disco do marco já ganhou uma de 666 px)
-	kit.giants = {}
+	-- toda camada do vestido que aparecer na tela ou no mundo daqui em diante: quanto ela passa do objeto dela (o disco do marco já ganhou uma de 666 px)
+	kit.giants, kit.widest, kit.seen = {}, 0, 0
 	local function measure(label)
-		if label:IsA("ImageLabel") and string.sub(label.Name, 1, 4) == "Skin" and label.Name ~= "SkinLight" then
+		if (label:IsA("ImageLabel") or label:IsA("Frame")) and string.sub(label.Name, 1, 4) == "Skin" then
 			local grow = math.max(label.Size.X.Offset, label.Size.Y.Offset)
-			kit.widest = math.max(kit.widest or 0, grow)
+			kit.seen += 1
+			kit.widest = math.max(kit.widest, if label.Name == "SkinLight" then 0 else grow)
 			if grow > 60 then table.insert(kit.giants, label.Parent:GetFullName() .. " " .. math.floor(grow)) end
 		end
 	end
 	playerGui.DescendantAdded:Connect(measure)
 	Workspace.DescendantAdded:Connect(measure)
-	local ring, fillImage, foot = early:FindFirstChild("SkinRing"), early:FindFirstChild("SkinFill"), early:FindFirstChild("SkinFoot")
-	kit.dressed = ring ~= nil and fillImage ~= nil and foot ~= nil and early.BackgroundTransparency == 1 and rim.Transparency == 1
 	early.BackgroundColor3, rim.Color = UIKit.Colors.Red, UIKit.Colors.Gold
 	task.wait(0.1)
-	kit.follows = fillImage.ImageColor3 == Skin.Tint(UIKit.Colors.Red) and ring.ImageColor3 == UIKit.Colors.Gold
+	kit.follows = fill.UIGradient.Color.Keypoints[1].Value == (Skin.Pair(UIKit.Colors.Red)) and rim.Color == UIKit.Colors.Gold
 	UIKit.fade(early, 0.4)
-	kit.fades = math.abs(fillImage.ImageTransparency - 0.4) < 0.01 and early.BackgroundTransparency == 1
+	kit.fades = math.abs(fill.BackgroundTransparency - 0.4) < 0.01 and early.BackgroundTransparency == 1
 	early.Parent:Destroy()
 end
 local PanelKit = require(Client.PanelKit)
@@ -742,7 +742,7 @@ task.spawn(function() ok, err = pcall(function()
 	r.routeMeters = tonumber((string.gsub(frame.Meters.Text, " m", "")))
 	r.routeArrows, r.routePin = arrows(), pin() ~= nil and pin().Enabled and pin().Adornee.Parent.Parent.Name
 	local face = pin() and pin():FindFirstChild("Face")
-	r.pinDisc = face ~= nil and face.BackgroundTransparency == 0 and face:FindFirstChildOfClass("UIStroke").Transparency == 0 and not face:FindFirstChild("SkinRing")
+	r.pinDisc = face ~= nil and face.BackgroundTransparency == 0 and face:FindFirstChildOfClass("UIStroke").Transparency == 0 and not face:FindFirstChild("SkinFill")
 	r.routeNeedle = frame.Dish.Dial.Rotation
 	-- as setas ficam na rua: nenhuma dentro de um prédio
 	r.routeInside = 0
@@ -781,13 +781,26 @@ task.spawn(function() ok, err = pcall(function()
 	for _, c in tiles:GetChildren() do
 		if c:IsA("TextButton") and c.Tag.Visible then table.insert(r.pick, c.Name) end
 	end
-	-- a lista é maior que a tela e rola até o último quadro
-	local floor = 0
-	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then floor = math.max(floor, c.AbsolutePosition.Y + c.AbsoluteSize.Y) end end
-	r.scrolls = tiles:IsA("ScrollingFrame") and tiles.ScrollingEnabled and tiles.AutomaticCanvasSize == Enum.AutomaticSize.Y
-	r.scrollNeeds = floor > tiles.AbsolutePosition.Y + tiles.AbsoluteSize.Y
-	r.have = { tiles.Posto.Weapon.Visible, tiles.Joalheria.Weapon.Visible, tiles.Joalheria.Weapon.Icon.Visible }
-	local function act(name) return tiles[name]:FindFirstChild("TextLabel").Text end
+	-- o mapa no alto: tocar numa zona mostra os golpes dela. Cada um mora numa zona só e cabe inteiro na página, sem rolar
+	r.zones = { counts = {}, twice = {}, out = {}, opened = tiles.Posto.Visible and not tiles.Base.Visible }
+	local seen, page = {}, tiles.Parent.Size
+	for zone = 0, Config.Map.ActiveZones do
+		press[tiles.Map["Zone" .. zone]]() task.wait(0.4)
+		local count = 0
+		for _, c in tiles:GetChildren() do
+			if c:IsA("TextButton") and c.Visible then
+				count += 1
+				if seen[c.Name] then table.insert(r.zones.twice, c.Name) end
+				seen[c.Name] = true
+				local x, y = c.Position.X.Offset, c.Position.Y.Offset
+				if x < -1 or x + c.Size.X.Offset > page.X.Offset + 1 or y < tiles.Map.Size.Y.Offset or y + c.Size.Y.Offset > page.Y.Offset + 1 then table.insert(r.zones.out, c.Name) end
+			end
+		end
+		table.insert(r.zones.counts, count)
+	end
+	press[tiles.Map.Zone1]() task.wait(0.4)
+	r.have = { tiles.Posto.Shot.Weapon.Visible, tiles.Joalheria.Shot.Weapon.Visible, tiles.Joalheria.Shot.Weapon.Icon.Visible }
+	local function act(name) return tiles[name].Act.Text.Text end
 	r.act = act("Posto")
 	shops.Eletronicos:SetAttribute("Stock", 0) shops.Eletronicos:SetAttribute("Closed", true)
 	task.wait(Config.UI.Phone.Tick + 0.1)
@@ -802,7 +815,7 @@ task.spawn(function() ok, err = pcall(function()
 	r.phoneClosed = panels:FindFirstChild("PhoneScrim") == nil and playerGui:FindFirstChild("AvenidaRouteFly") == nil
 	Phone.Toggle() task.wait(0.4)
 	tiles = find("Tiles")
-	r.actStop = act("Posto")
+	r.actStop = act("Posto") == Locale.T("PHONE_CANCEL") and tiles.Posto.Tag.Visible and tiles.Posto.Tag.TagText.Text -- a etiqueta diz que ela é a da vez; o botão agora para
 	press[tiles.Posto]()
 	r.tapStops = Route.Marked() == nil and act("Posto")
 	Phone.Toggle()
@@ -858,7 +871,7 @@ task.spawn(function() ok, err = pcall(function()
 	Hud.Mount(hudGui)
 	Hud.Update(rich)
 	r.hud = 0
-	for _, c in hudGui.Left:GetChildren() do if c:IsA("TextButton") and c:FindFirstChild("Icon") and c.Icon:IsA("ImageLabel") then r.hud += 1 end end
+	for _, c in hudGui.Left:GetChildren() do if c:IsA("TextButton") and c:FindFirstChild("Icon") then r.hud += 1 end end
 	-- o canto de cima à direita: a loja grande da zona e a lojinha; no tutorial só a grande. O tempo, só quando alguma não está cheia
 	player:SetAttribute("Tutorial", 6)
 	task.wait(0.35)
@@ -894,21 +907,15 @@ task.spawn(function() ok, err = pcall(function()
 	r.chip.full = stock.Big.Visible and not stock.Timer.Visible
 	shops.Posto:SetAttribute("Stock", was[1]) little.Brinquedos:SetAttribute("Stock", was[2])
 	local opened = {}
-	for _, name in { "OnBase", "OnPhone", "OnSettings", "OnStore", "OnDance", "OnGifts" } do Hud[name] = function() table.insert(opened, name) end end
-	for _, name in { "Base", "Phone", "Settings", "Store", "Dance", "Gifts" } do press[hudGui.Left[name]]() end
+	for _, name in { "OnMenu", "OnStore" } do Hud[name] = function() table.insert(opened, name) end end
+	for _, name in { "Menu", "Store" } do press[hudGui.Left[name]]() end
 	r.hudPress = table.concat(opened, " ")
-	-- as fichas: escondidas, menos um instante quando uma muda e perto de uma porta que pede uma
-	local function tokens() local t = {} for _, n in { "Comum", "Raro", "Epico", "Parts" } do table.insert(t, if hudGui.Right[n].Visible then hudGui.Right[n].Count.Text else "-") end return table.concat(t, " ") end
+	-- a ficha das peças: escondida, menos um instante quando elas mudam (os decodificadores moram na bolsinha do cinto)
+	local function tokens() return if hudGui.Right.Parts.Visible then hudGui.Right.Parts.Count.Text else "-" end
 	r.tokens = { tokens() }
 	Hud.Update(snapshot({ Wallet = 84200, Parts = 17, Decoders = { Comum = 3, Raro = 1 } }))
 	table.insert(r.tokens, tokens())
-	local prompt = Instance.new("ProximityPrompt")
-	prompt:SetAttribute("ActionKey", "PROMPT_DECODER")
-	_G.Tela.ProximityPromptService.PromptShown:Fire(prompt)
 	Hud.Update(rich)
-	table.insert(r.tokens, tokens())
-	_G.Tela.ProximityPromptService.PromptHidden:Fire(prompt)
-	prompt:Destroy()
 	-- o fôlego: só quando gasta; cheio de novo, some
 	r.breath = { hudGui.Stamina.Visible }
 	body:SetAttribute("Stamina", 40)
@@ -1545,7 +1552,8 @@ def art_size(name):
 
 
 def skin_fit(shots):
-    """As imagens cortadas em nove: a soma das bordas que não esticam tem de caber no objeto (onde o tamanho dele é em pixels, com a sobra do arredondamento)."""
+    """As peças do kit que apareceram: as desenhadas (canto redondo e contorno de 3 ou mais, como todo botão e cartão) e as imagens cortadas em nove. A borda
+    tem de caber no objeto (onde o tamanho dele é em pixels): a peça nunca é mais fina que o contorno, e a soma das bordas da imagem não passa dela."""
     count, tight = 0, []
 
     def walk(node, name):
@@ -1553,6 +1561,13 @@ def skin_fit(shots):
         for child in node.get("children") or []:
             if child.get("visible") is False:  # escondido (a barra vazia): ninguém vê
                 continue
+            inside = child.get("children") or []
+            edge = max([k["w"] for k in inside if k.get("class") == "UIStroke" and k.get("mode") == "Border"] or [0])
+            if edge >= 3 and any(k.get("class") == "UICorner" for k in inside):
+                count += 1
+                for axis in (0, 2):
+                    if child["size"][axis] == 0 and child["size"][axis + 1] < edge:
+                        tight.append(f"{name}/{node.get('name')}/{child.get('name')}")
             if child.get("slice"):
                 count += 1
                 left, top, right, bottom, scale = child["slice"]
@@ -1583,10 +1598,10 @@ def check(result):
     get = r.get
     row(not get("err"), f"as telas montam sem erro {get('err') or ''}")
     kit = get("kit") or {}
-    row(kit.get("plain") is True and kit.get("dressed") is True, "sem as imagens do kit fica o desenho antigo; quando elas chegam, o que já estava na tela é vestido")
-    row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta as imagens do kit, e a transparência também")
+    row(kit.get("dressed") is True, "o botão nasce vestido no estilo do kit, sem esperar imagem")
+    row(kit.get("follows") is True and kit.get("fades") is True, "a cor do fundo e do contorno pinta o vestido, e a transparência também")
     giants = kit.get("giants") or []
-    row(0 < (kit.get("widest") or 0) <= 60 and not giants, f"nenhuma moldura do kit cresce demais (a maior passa {kit.get('widest')} px; gigantes: {giants[:4]})")
+    row((kit.get("seen") or 0) > 300 and (kit.get("widest") or 0) <= 60 and not giants, f"nenhuma camada do kit passa do objeto dela ({kit.get('seen')} medidas; a maior passa {kit.get('widest')} px; gigantes: {giants[:4]})")
     row(get("pinDisc") is True, "o marco em cima do alvo continua um disco pequeno, sem moldura de cartão")
     row(get("museumKit") is True, "a tela do Museu usa o mesmo kit")
     row((get("kitLeft") or 999) < (get("kitHeld") or 0) and (get("kitLeft") or 999) < 60, f"tela destruída sai da lista do kit ({get('kitHeld')} para {get('kitLeft')})")
@@ -1608,7 +1623,7 @@ def check(result):
     row(get("oneShell") == 1 and get("left") == 0 and get("leftSpin") == 0 and get("leftBind") is True, f"doze aberturas: uma janela por vez e nada sobra ({get('left')} telas, {get('leftSpin')} giros)")
     row(get("calm") is True and get("calmClose") is True, "menos movimento: sem porta, sem giro, sem molas, e fecha na hora")
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
-    row(get("base") is True and get("narrowRow") == 204, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
+    row(get("base") is True and get("narrowRow") == 202, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
     cards = get("baseCards") or {}
     row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == get("farmWant") and get("baseVault") == 63,
         f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")
@@ -1633,7 +1648,9 @@ def check(result):
     row(get("chased") == "Polícia atrás de você!" and get("carryBack") is True, f"a polícia avisa no cartão, e sem o malote volta a rota escolhida ({get('chased')})")
     row(get("arrived") == "CHEGOU!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
     row(get("tiles") == 14 and get("pick") == ["Posto"] and get("have") == [False, True, True], f"o celular tem doze golpes e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('tiles')}, {get('pick')}, {get('have')})")
-    row(get("scrolls") is True and get("scrollNeeds") is True, f"o mural rola até a última foto ({get('scrolls')}, passa da tela {get('scrollNeeds')})")
+    zones = get("zones") or {}
+    row(len(zones.get("counts") or []) == 7 and sum(zones["counts"]) == 14 and min(zones["counts"]) >= 1 and not zones.get("twice") and not zones.get("out") and zones.get("opened") is True,
+        f"o mapa abre na zona da sugestão; cada golpe mora numa zona só e cabe inteiro, sem rolar ({zones})")
     row(get("smallRoute") == "BRINQUEDOS" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
         f"a rota chega no caixa da lojinha pela rua; esgotada, ela fecha e a grande da zona não ({get('smallRoute')}, {get('smallInside')} dentro de prédio, {get('smallClosed')} / {get('bigOpen')})")
     c = get("chip") or {}
@@ -1666,8 +1683,8 @@ def check(result):
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
-    row(get("hud") == 6 and get("hudPress") == "OnBase OnPhone OnSettings OnStore OnDance OnGifts" and get("stockHidden") is True, f"os seis botões do canto têm desenho e abrem o que dizem ({get('hud')}, {get('hudPress')})")
-    row(get("tokens") == ["- - - -", "- - - 17", "3 1 - 14"], f"as fichas ficam escondidas: só a que mudou aparece um instante, e perto de uma porta que pede uma aparecem as que ele tem ({get('tokens')})")
+    row(get("hud") == 2 and get("hudPress") == "OnMenu OnStore" and get("stockHidden") is True, f"só dois botões na tela, MENU e LOJA, com desenho, e abrem o que dizem ({get('hud')}, {get('hudPress')})")
+    row(get("tokens") == ["-", "17"], f"a ficha das peças fica escondida e só aparece um instante quando elas mudam ({get('tokens')})")
     row(get("breath") == [False, True, False], f"o fôlego só aparece quando gasta, e some cheio ({get('breath')})")
     arms = get("arms") or {}
     row(arms.get("robloxBar") is True and arms.get("alone") is True and arms.get("shown") is True and arms.get("row") == "Soco Chinelo TacoMadeira PeDeCabra Estilingue TacoAluminio Pistola",
@@ -1691,8 +1708,8 @@ def check(result):
     row(len(seen) >= 18 and not clash, f"nada em cima de nada em {len(seen)} fotos, com as armas, a fuga, o direcional e o pulo do Roblox ({clash[:8]})")
     low = {n: q["Stats"][0] <= 14 and q["Stats"][1] >= q["h"] * 0.6 for n, q in seen.items() if "Stats" in q}
     row(len(low) >= 18 and all(low.values()), f"o dinheiro e a velocidade ficam no canto de baixo à esquerda em toda tela ({[n for n, ok in low.items() if not ok]})")
-    tall = {n: q["Left"][3] - q["Left"][1] > q["Left"][2] - q["Left"][0] and q["Left"][0] <= 14 for n, q in seen.items() if "Left" in q and q["w"] > q["h"]}
-    row(len(tall) >= 12 and all(tall.values()), f"com a tela deitada os botões ficam um embaixo do outro, na lateral ({[n for n, ok in tall.items() if not ok]})")
+    wide = {n: q["Left"][3] - q["Left"][1] < q["Left"][2] - q["Left"][0] and q["Left"][0] <= 14 for n, q in seen.items() if "Left" in q}
+    row(len(wide) >= 12 and all(wide.values()), f"os dois botões ficam um do lado do outro, na lateral ({[n for n, ok in wide.items() if not ok]})")
     row(get("escapeRows") == 3 and get("escapeName") == "CASCA DE BANANA" and get("escapeCall") == "Escape Banana", f"a aba {get('escapeTab')} tem três itens e compra pelo mesmo caminho ({get('escapeRows')}, {get('escapeName')}, {get('escapeBuy')}, {get('escapeCall')})")
     row(get("barEmpty") is True and get("barOwned") is True and get("barCount") == "x2", f"a barra da fuga só mostra o que ele tem ({get('barCount')})")
     row(get("barCalls") == "Smoke Skate Smoke", f"toque, tecla e controle pedem ao servidor; o que ele não tem não pede ({get('barCalls')})")

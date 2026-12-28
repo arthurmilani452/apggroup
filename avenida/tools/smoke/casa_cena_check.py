@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-CLIENTS = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "ClipCook", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "DoorFX", "Ambience", "Weather", "Wayfinder",
+CLIENTS = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "ClipCook", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "CopLights", "Cutscenes", "DoorFX", "Ambience", "Weather", "Wayfinder",
            "HomeInside", "HomeScene", "SceneKit", "ShopAlarmEdge", "LiveBody")
 SERVER = ("Registry", "PlotBuilder", "Models")
 MODELS = ("Casa1", "Casa2", "Casa3", "Casa4", "Maquina1", "Porta", "TravaVazia", "TravaFerro", "TravaAco", "TravaBlindado", "Cofre", "ItemCoroa", "ItemCetro", "ItemDiamanteGigante", "ItemRelogio")

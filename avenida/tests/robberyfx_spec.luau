@@ -9,8 +9,9 @@
 	  - Config.RobberyFX, os sons Tchaching, Gaveta e Notas com ID e sem a tremida padrão (tocam a cada quarto);
 	  - o servidor, pelo texto do código: o HeldBy do LootItem (Game/Loot, como o do Register no Game/Shops) e a escala do clone
 	    do caixa (atributo Scale do Caixa3D, Shops.dressRegister), que multiplica a distância da gaveta;
-	  - a tela, pelo texto do código: o RobberyFX (o HeldBy, o HoldDuration do prompt, os ombros pelo Motor6D.Transform depois da
-	    animação, os efeitos pelo FX.Play, a volta de tudo) e o ClientMain (num pcall com substituto, como os outros enfeites).
+	  - a tela, pelo texto do código: o RobberyFX (o HeldBy, o HoldDuration do prompt, os efeitos pelo FX.Play, a volta de tudo; o corpo é do
+	    RobHands, que o RobStage e o BodyAnim desenham) e o ClientMain (num pcall com substituto, como os outros enfeites). O gesto em si, na tela, é
+	    medido no roubo_gesto_tela_spec.
 	Puro (sem o Lune): roda também dentro do Roblox no game_check.
 ]]
 
@@ -179,8 +180,8 @@ return function(t)
 	local unclaim = body(loot, "local function unclaim%(")
 	t.check(string.find(unclaim, 'SetAttribute("HeldBy"', 1, true) ~= nil, "Loot: unclaim troca o HeldBy")
 	t.check(string.find(unclaim, "held", 1, true) ~= nil, "Loot: unclaim passa o HeldBy para outro que ainda segura o item")
-	t.check(string.find(body(loot, "local function onHoldBegan%("), "claim(item, player)", 1, true) ~= nil,
-		"Loot: começar a segurar ocupa o item (HeldBy)")
+	t.check(string.find(body(loot, "local function onHoldBegan%("), "try(item, player, press)", 1, true) ~= nil
+		and string.find(body(loot, "local function try%("), "claim(item, player, press.from", 1, true) ~= nil, "Loot: começar a segurar ocupa o item (HeldBy)")
 	t.check(string.find(body(loot, "local function onHoldEnded%("), "unclaim(item, player)", 1, true) ~= nil,
 		"Loot: soltar o botão libera o HeldBy")
 	t.check(string.find(body(loot, "local function onTriggered%("), "unclaim(item, player)", 1, true) ~= nil,
@@ -208,12 +209,10 @@ return function(t)
 			{ "HoldDuration", "o tempo do HoldDuration do prompt" },
 			{ "Config.Sounds.MaxDistance", "só perto (onde os sons somem)" },
 			{ "RobberyRules.Quarter(", "os quartos pelo RobberyRules.Quarter" },
-			{ "RobberyRules.ArmPose(", "os braços pelo RobberyRules.ArmPose" },
-			{ "RunService.PreSimulation", "os ombros depois da animação (PreSimulation)" },
-			{ ".Transform = ", "os ombros pelo Motor6D.Transform" },
-			{ '"RightShoulder"', "o ombro direito do R15" },
-			{ '"LeftShoulder"', "o ombro esquerdo do R15" },
-			{ "CFrame.identity", "os ombros voltam (Transform identidade)" },
+			{ "RobHands.Start(hooks)", "o corpo de quem segura é do RobHands" },
+			{ "RobHands.Step(now, dt)", "o gesto anda no mesmo laço" },
+			{ "RobHands.Yield(character)", "o gesto sai da frente quando a cena começa" },
+			{ "RunService.PreSimulation", "depois da animação do quadro (PreSimulation)" },
 			{ '"Caixa3D"', "a gaveta do modelo do caixa (Caixa3D)" },
 			{ '"Gaveta_"', "as peças Gaveta_ do modelo" },
 			{ "X.DrawerOut", "a distância da gaveta (Config.RobberyFX.DrawerOut)" },
@@ -230,12 +229,36 @@ return function(t)
 	t.check(stop ~= "", "RobberyFX: stop existe (a volta de tudo)")
 	for _, need in
 		{
-			{ "CFrame.identity", "os ombros" },
 			{ ".rest[", "a gaveta no lugar exato de antes" },
 			{ ":Destroy()", "o anel some" },
 		}
 	do
 		t.check(string.find(stop, need[1], 1, true) ~= nil, "RobberyFX.stop devolve " .. need[2])
+	end
+
+	-- o corpo: quem ouve o dedo é o RobHands (na hora, sem esperar o servidor), quem desenha é o RobStage, pelas juntas do BodyAnim
+	local hands = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/RobHands.luau")
+	for _, need in
+		{
+			{ "ProximityPromptService.PromptButtonHoldBegan:Connect(onBegan)", "ouve o dedo nesta tela" },
+			{ "PromptButtonHoldEnded:Connect(", "e o soltar" },
+			{ "PromptTriggered:Connect(", "e o estouro" },
+			{ 'FindFirstChild("Hands")', "os outros pelo que o servidor escreve (Game/Hands)" },
+			{ "RobStage.Play(", "desenha pelo RobStage" },
+			{ 'BodyAnim.Play(character, "RobHands"', "e pelo clipe, no boneco antigo" },
+			{ "PromptFilter.Focus(", "um botão só enquanto segura" },
+		}
+	do
+		t.check(string.find(hands, need[1], 1, true) ~= nil, "RobHands: " .. need[2])
+	end
+	for file, needs in {
+		RobStage = { '"RightShoulder"', '"LeftShoulder"', '"RightElbow"', '"LeftElbow"', "RobPose.Solve(", "BodyAnim.Play(" }, -- quais juntas, e a conta delas
+		BodyAnim = { ".Transform = ", "CFrame.identity", "RunService.PreSimulation" }, -- quem escreve, depois da animação, e devolve
+	} do
+		local text = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/" .. file .. ".luau")
+		for _, need in needs do
+			t.check(string.find(text, need, 1, true) ~= nil, file .. ": " .. need)
+		end
 	end
 
 	local main = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ClientMain.client.luau")

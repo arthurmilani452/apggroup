@@ -20,9 +20,9 @@
 
 local Crew = {}
 
-Crew.Looks = { "PoliceLook", "StaffLook", "EliteLook", "KeeperLook" }
-Crew.Clips = { PoliceLook = "PoliceClips", StaffLook = "StaffClips", EliteLook = "EliteClips", KeeperLook = "KeeperClips" }
-Crew.Fast = { PoliceLook = 14, StaffLook = 8.5, EliteLook = 8.5, KeeperLook = 8.5 } -- studs/s
+Crew.Looks = { "PoliceLook", "StaffLook", "EliteLook", "KeeperLook", "BeastLook" } -- (BeastLook = a onça da tropa: mesmos tipos de clipe, outro esqueleto)
+Crew.Clips = { PoliceLook = "PoliceClips", StaffLook = "StaffClips", EliteLook = "EliteClips", KeeperLook = "KeeperClips", BeastLook = "BeastClips" }
+Crew.Fast = { PoliceLook = 14, StaffLook = 8.5, EliteLook = 8.5, KeeperLook = 8.5, BeastLook = 14 } -- studs/s
 
 -- o clipe de todo mundo -> o jeito dele (dois = um de cada vez)
 local OWN: { [string]: { string } } = {

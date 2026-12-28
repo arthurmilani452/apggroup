@@ -2,7 +2,9 @@
 	Monta as 7 bases do lugar com o PlotBuilder EMBUTIDO no lugar (o mesmo código que o servidor roda) e
 	escreve as peças no formato do export.py, para a prévia mostrar as casas, cercas, farm e pistões.
 
-	  lune run avenida/tools/preview/plots.luau <lugar.rbxlx> <saída.json> [<pasta dos FBX>]
+	  lune run avenida/tools/preview/plots.luau <lugar.rbxlx> <saída.json> [<pasta dos FBX>] [vizinhos=2,3,5]
+
+	vizinhos (export.py --vizinhos=2,3,5): estes terrenos saem como a casa de quem está fora do jogo (Game/Neighbors), com a placa do portão.
 
 	Com a pasta dos FBX (avenida/art/blender/out), cada Casa<n>.fbx que existir entra como um modelo de mentira em Models3D
 	(só a peça Pivot): o PlotBuilder monta a casa como no jogo com o modelo (a estrutura quase invisível, sem enfeites em
@@ -50,6 +52,14 @@ if #args < 2 then
 	process.exit(1)
 end
 
+-- os terrenos que são de um vizinho fora do jogo
+local away: { [number]: boolean } = {}
+for _, arg in args do
+	for n in string.gmatch(string.match(arg, "^vizinhos=([%d,]+)$") or "", "%d+") do
+		away[tonumber(n) :: number] = true
+	end
+end
+
 local game = roblox.deserializePlace(fs.readFile(args[1]))
 
 -- textos dos módulos embutidos no lugar: tudo de ReplicatedStorage.Shared e o PlotBuilder
@@ -70,7 +80,7 @@ assert(sources.PlotBuilder, "o lugar não tem o PlotBuilder")
 -- os modelos do Blender das bases que existem: um Model de mentira (só a Pivot, na origem) em Models3D
 local models = roblox.Instance.new("Folder")
 models.Name = "Models3D"
-local fbx = if sources.HouseLayout then args[3] else nil -- lugar antigo (sem a planta das casas): só os blocos
+local fbx = if sources.HouseLayout and not string.find(args[3] or "vizinhos=", "^vizinhos=") then args[3] else nil -- lugar antigo (sem a planta das casas): só os blocos
 local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca3", "Portao1", "Portao2", "Portao3", "Farm", "Esteira",
 	"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia", "Estante" }
 for n = 1, 15 do
@@ -202,8 +212,8 @@ local function addShelf(shelf: any, data: any, path: string)
 		local finish, row = items[trophy.Item] or (if data.Shades then 0 else nil), boxes[trophy.Model]
 		if finish and row then
 			local scale = math.min(T.Mini[1] / row.size[1], T.Mini[2] / row.size[2], T.Mini[3] / row.size[3])
-			local x, z, back = trophyRules.Spot(trophy)
-			local at = frame * roblox.CFrame.new(x, T.Tops[trophy.Zone] + (if back then T.Step else 0), z) * roblox.CFrame.Angles(0, math.pi + math.rad((trophy.Index * 37) % 17 - 8), 0)
+			local x, z, _, foot = trophyRules.Spot(trophy)
+			local at = frame * roblox.CFrame.new(x, foot, z) * roblox.CFrame.Angles(0, math.pi + math.rad((trophy.Index * 37) % 17 - 8), 0)
 				* roblox.CFrame.new(-row.center[1] * scale, -row.min[2] * scale, -row.center[3] * scale)
 			local c = { at:GetComponents() }
 			table.insert(swaps, { name = trophy.Model, model = path .. "/" .. trophy.Item, pos = { c[1], c[2], c[3] }, yaw = math.deg(math.atan2(c[6], c[4])), scale = scale, colors = paintOf(row, finish), alphas = {} })
@@ -246,13 +256,14 @@ end
 -- cada quadro e texto de um SurfaceGui na face +X (Right) de `part`, no formato dos textos do export.py (o centro, os eixos
 -- u e v e o tamanho do pedaço da face), com a cor de fundo (bg), o raio do canto (radius), o contorno (stroke, strokeW), o
 -- contorno do texto (textStroke) e a camada (layer = 10 × a profundidade + o ZIndex: os de dentro e de ZIndex maior por cima).
--- Só a face Right (a da esteira).
+-- A face Right (a da esteira) ou a Back (a placa do vizinho).
 local function guiTexts(gui: any, part: any)
-	local w, h, pps = part.Size.Z, part.Size.Y, gui.PixelsPerStud
+	local back = gui.Face == roblox.Enum.NormalId.Back
+	local w, h, pps = if back then part.Size.X else part.Size.Z, part.Size.Y, gui.PixelsPerStud
 	local cf = part.CFrame
-	local normal = cf.RightVector
-	local center = cf:PointToWorldSpace(roblox.Vector3.new(part.Size.X / 2 + 0.03, 0, 0))
-	local u, v = cf:VectorToWorldSpace(roblox.Vector3.new(0, 0, -1)), cf.UpVector
+	local normal = if back then -cf.LookVector else cf.RightVector
+	local center = cf.Position + normal * ((if back then part.Size.Z else part.Size.X) / 2 + 0.03)
+	local u, v = if back then cf.RightVector else cf:VectorToWorldSpace(roblox.Vector3.new(0, 0, -1)), cf.UpVector
 	local function walk(obj: any, x: number, y: number, sw: number, sh: number, layer: number)
 		for _, child in obj:GetChildren() do
 			if child:IsA("GuiObject") then
@@ -263,8 +274,11 @@ local function guiTexts(gui: any, part: any)
 				if cw > 1e-3 and ch > 1e-3 then
 					local order = 10 * layer + child.ZIndex
 					local c = center + u * (px + cw / 2 - w / 2) + v * (h / 2 - (py + ch / 2)) + normal * (0.0005 * order)
-					local item: { [string]: any } = { c = vec(c), u = vec(u), v = vec(v), w = cw, h = ch, layer = order,
-						text = if child:IsA("TextLabel") then child.Text else "", color = hex(if child:IsA("TextLabel") then child.TextColor3 else child.BackgroundColor3) }
+					local turn = roblox.CFrame.fromAxisAngle(normal, math.rad(-child.Rotation)) -- (o giro do Roblox é no sentido do relógio)
+					local item: { [string]: any } = { c = vec(c), u = vec(turn:VectorToWorldSpace(u)), v = vec(turn:VectorToWorldSpace(v)), w = cw, h = ch, layer = order,
+						text = if child:IsA("TextLabel") then child.Text else "", color = hex(if child:IsA("TextLabel") then child.TextColor3 else child.BackgroundColor3),
+						font = if back and child:IsA("TextLabel") then child.Font.Value else nil,
+						portrait = if child:IsA("ImageLabel") then child.Image else nil } -- (o retrato: a prévia não busca a foto de ninguém)
 					if child:IsA("TextLabel") and child.TextStrokeTransparency < 1 then
 						item.textStroke = hex(child.TextStrokeColor3)
 					end
@@ -294,6 +308,9 @@ for _, plot in plots:GetChildren() do
 		local level = data
 		data = table.clone(level)
 		data.Trophies = { Items = trophyItems(level), Paid = {} } -- como no save
+		if away[index] then
+			data.Plate = { Name = level.Owner, Id = index } -- como o Plots.Settle faz
+		end
 		local built = Shim.Build(builder, plot, index, data)
 		local count = 0
 		local house = built and built:FindFirstChild("Casa" .. data.House)
@@ -425,6 +442,23 @@ for _, plot in plots:GetChildren() do
 					text = strings_pt()[label:GetAttribute("TextKey")] or ""
 				end
 				table.insert(texts, { c = vec(cf.Position + cf.LookVector * 0.03), u = vec(-cf.RightVector), v = vec(cf.UpVector), w = board.Size.X * 0.94, h = board.Size.Y * 0.94, text = text, color = hex(label.TextColor3) })
+			end
+			local plate = built:FindFirstChild("Plate") -- a placa do vizinho fora do jogo: as duas folhas escritas, na face de trás (+Z)
+			for _, sheet in plate and plate:GetChildren() or {} do
+				local gui = sheet:FindFirstChild("Writing")
+				if gui then
+					for _, label in gui:GetChildren() do
+						if label:IsA("TextLabel") and label:GetAttribute("TextKey") and strings then
+							label.Text = strings_pt()[label:GetAttribute("TextKey")] or label.Text
+						end
+					end
+					guiTexts(gui, sheet)
+				end
+			end
+			local tuft = plate and plate:FindFirstChild("TufoFlores")
+			if tuft then
+				swap("TufoFlores", tuft, "Plate/TufoFlores", {}, {})
+				swaps[#swaps].scale = 0.9
 			end
 			local tread = built:FindFirstChild("Treadmill")
 			local esteira = nil -- o modelo da esteira do nível (o Stage fica nele)

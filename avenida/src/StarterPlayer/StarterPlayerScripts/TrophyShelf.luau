@@ -103,10 +103,10 @@ local function put(view: View, trophy: TrophyRules.Trophy, finish: number): Mini
 	end
 	local box, size = model:GetBoundingBox()
 	local scale = math.min(S.Mini[1] / size.X, S.Mini[2] / size.Y, S.Mini[3] / size.Z)
-	local x, z, back = TrophyRules.Spot(trophy)
+	local x, z, _, foot = TrophyRules.Spot(trophy)
 	local middle = model:GetPivot():PointToObjectSpace(box.Position) * scale
 	-- os itens olham para -Z e a rua é +Z; cada um um tiquinho torto, como quem arrumou com a mão
-	local at = view.frame * CFrame.new(x, S.Tops[trophy.Zone] + (if back then S.Step else 0), z) * CFrame.Angles(0, math.pi + math.rad((trophy.Index * 37) % 17 - 8), 0)
+	local at = view.frame * CFrame.new(x, foot, z) * CFrame.Angles(0, math.pi + math.rad((trophy.Index * 37) % 17 - 8), 0)
 		* CFrame.new(-middle.X, size.Y * scale / 2 - middle.Y, -middle.Z)
 	model.Name = trophy.Item
 	local mini: Mini = { finish = finish, model = model, at = at, scale = scale, busy = false, parts = paint(model, finish) }

@@ -459,6 +459,7 @@ local function drawSign(show: Show, sign: Sign, t: number, face: CFrame, k: numb
 	return alive
 end
 
+-- os toques do jogo: curtos e baixos (até metade do volume de um efeito), e só para quem joga. A esteira em si não faz barulho nenhum (SoundFX)
 local function sound(show: Show, name: string, volume: number, speed: number?)
 	if show.mine then
 		FX.Sound(name, nil, volume, speed)

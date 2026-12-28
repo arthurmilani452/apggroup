@@ -367,7 +367,7 @@ function TreadmillRun.Level(data: any)
 	local level = math.floor(tonumber(data.level) or 0)
 	local now, before = TreadmillRules.Shown(tonumber(data.speed) or TreadmillRules.Speed(level)), TreadmillRules.Shown(tonumber(data.from) or TreadmillRules.Speed(level - 1))
 	local stage = tonumber(data.stage)
-	FX.Sound(if stage then "Legendary" else "LevelUp") -- só o dono recebe o Event: sem posição
+	FX.Sound(if stage then "Legendary" else "LevelUp", nil, 0.5) -- só o dono recebe o Event: sem posição. Baixo: é o único som dela
 	local screen = gui
 	if not screen then
 		return

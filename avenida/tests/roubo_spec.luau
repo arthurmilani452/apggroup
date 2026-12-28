@@ -192,5 +192,10 @@ return function(t)
 			t.check(state.Torso.Position.Magnitude < 40, ("%s: boneco de tamanho %.2f"):format(id, size))
 		end
 	end
-	t.eq(count, 10, "dez cenas")
+	local open = 0
+	for _ in shops do
+		open += 1
+	end
+	t.eq(count, open, "uma cena por loja aberta")
+	t.check(count >= 11, "as dez de antes e as lojas de 27/12")
 end

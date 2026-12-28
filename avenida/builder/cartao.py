@@ -1,5 +1,5 @@
 """
-As 12 PLAQUINHAS do CARTÃO DO LADRÃO (Config.Card): uma ao lado da porta de cada golpe, na altura do peito, onde fica o cartão de quem roubou por
+As PLAQUINHAS do CARTÃO DO LADRÃO (Config.Card): uma ao lado da porta de cada golpe, na altura do peito, onde fica o cartão de quem roubou por
 último (Shared/CardRules, Game/Cards, StarterPlayerScripts/CardFX).
 
 No arquivo do lugar cada uma é só a âncora do modelo PlacaCartao (art/blender): um ponto invisível, uma peça por plaquinha, porque o mapa está perto

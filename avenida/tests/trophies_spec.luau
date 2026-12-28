@@ -8,16 +8,35 @@ return function(t)
 
 	-- a lista ---------------------------------------------------------------------------------------------------------
 	t.eq(#R.List, #Big + #Small, "todos os itens das vitrines, das lojas e das lojinhas")
-	t.eq(#R.List, 41, "são 41")
-	t.eq(R.Zones, 5, "uma prateleira por zona")
+	local OLD = 41 -- os que já estavam na folha de desenhos (toy_trofeus): a ordem deles nunca muda
+	local LATER = { "PetShop", "Surf", "Fosseis", "Tenis", "Antiquario" } -- as lojas de 27/12, na ordem em que entram
+	t.eq(#R.List, OLD + 3 * #LATER, "os 41 de sempre e três de cada loja nova")
+	local five = #C.Tops
+	t.eq(five, 5, "cinco prateleiras; a do Centro Financeiro são as moedas do lado")
+	local hash = {}
+	for i = 1, OLD do
+		hash[i] = R.List[i].Item
+	end
+	t.eq(
+		table.concat(hash, " "),
+		"Coxinha PastelQueijo PastelGigante CaldoCana TachoOuro PaoFrances BoloMorango SonhoOuro Coco Chinelo Prancha BoiaFlamingo CocoDourado Picole MilkShake SorveteDiamante Galao Pneu PneuCromado MotorTurbo GalaoDourado Piao RoboCorda UrsoGigante Fone Celular Videogame NotebookGamer RoboOuro FichasArcade CartuchoRaro PeluciaGarra AnelPrata ColarPerolas RelogioOuro Cetro Coroa DiamanteGigante Despertador RelogioCuco RelogioBolso",
+		"os quadros da imagem continuam certos"
+	)
 	local seen, models = {}, {}
 	for i, trophy in R.List do
 		t.eq(trophy.Index, i, "em ordem")
 		t.check(not seen[trophy.Item], "nenhum nome repetido: " .. trophy.Item)
 		seen[trophy.Item] = true
 		models[trophy.Model] = true
-		t.check(Config.Models[trophy.Model] ~= nil, "o modelo já existe: " .. trophy.Model)
-		if i > 1 then
+		if i <= OLD then
+			t.check(Config.Models[trophy.Model] ~= nil, "o modelo já existe: " .. trophy.Model)
+			t.eq(trophy.Icon, nil, trophy.Item .. ": um quadro da folha")
+		else
+			local ids = t.require("ReplicatedStorage/Shared/AssetIds")
+			t.check(table.find(LATER, trophy.ShopId) ~= nil and table.find(C.Later, trophy.ShopId) ~= nil, trophy.Item .. ": só as lojas novas entram depois")
+			t.check(trophy.Icon ~= nil and ids[trophy.Icon :: string] ~= nil, trophy.Item .. ": o desenho dela, " .. tostring(trophy.Icon))
+		end
+		if i > 1 and i ~= OLD + 1 then
 			t.check(trophy.Zone >= R.List[i - 1].Zone, "zona por zona")
 		end
 	end
@@ -31,14 +50,22 @@ return function(t)
 	-- os lugares: ninguém em cima de ninguém, e tudo dentro da prateleira
 	for zone = 1, R.Zones do
 		local shelf = R.Zone(zone)
-		t.check(#shelf == 8 or #shelf == 9, "zona " .. zone .. ": cabem 9, tem " .. #shelf)
+		t.check(#shelf >= 3 and #shelf <= 12, "zona " .. zone .. ": cabem 12, tem " .. #shelf)
 		for i, a in shelf do
-			local x, z, back = R.Spot(a)
-			t.check(math.abs(x) + C.Mini[1] / 2 <= 3.25, a.Item .. " dentro da prateleira")
-			t.eq(z, if back then C.Back else C.Front, "na fila dele")
+			local x, z, back, foot = R.Spot(a)
 			for j = i + 1, #shelf do
-				local bx, bz = R.Spot(shelf[j])
-				t.check(math.abs(x - bx) >= C.Mini[1] or math.abs(z - bz) >= C.Mini[3], a.Item .. " não bate em " .. shelf[j].Item)
+				local bx, bz, _, high = R.Spot(shelf[j])
+				t.check(math.abs(x - bx) >= C.Mini[1] or math.abs(z - bz) >= C.Mini[3] or math.abs(foot - high) >= C.Mini[2] + C.Side.Coin[2] * 2, a.Item .. " não bate em " .. shelf[j].Item)
+			end
+			if zone > five then -- do lado da estante, cada um na sua moeda, sem encostar no pé nem na parede do vão
+				t.check(math.abs(x) - C.Side.Coin[1] / 2 >= C.Body[2] - 0.1 and math.abs(x) + C.Side.Coin[1] / 2 <= 4.85, a.Item .. ": do lado, dentro do vão da estante")
+				continue
+			end
+			t.check(math.abs(x) + C.Mini[1] / 2 <= 3.26, a.Item .. " dentro da prateleira")
+			t.eq(z, if back then C.Back else C.Front, "na fila dele")
+			t.eq(foot, C.Tops[zone] + (if back then C.Step else 0), a.Item .. ": em cima do tampo, ou do degrau")
+			if back then
+				t.check(math.abs(x) <= 2.75 - C.Mini[1] / 4, a.Item .. ": o pé dele cabe no degrau")
 			end
 			if a.Rarity == "Lendario" then
 				t.check(back, "o Lendário fica no degrau: " .. a.Item)
@@ -71,14 +98,14 @@ return function(t)
 
 	-- o texto que a tela lê
 	local text = R.Encode(items)
-	t.eq(#text, 41, "um algarismo por troféu")
+	t.eq(#text, #R.List + R.Zones, "um algarismo por troféu e um por zona")
 	t.eq(string.sub(text, 1, 1), "3", "a coxinha arco-íris")
 	local back = R.Decode(text)
 	t.eq(back.Coxinha, 3, "volta igual")
 	t.eq(back.Coco, 2, "volta igual")
 	t.eq(back.PastelQueijo, nil, "o que falta não volta")
 	t.eq(R.Count(back), 4, "volta com os quatro")
-	t.eq(R.Encode(nil), string.rep("0", 41), "save sem a estante: vazia")
+	t.eq(R.Encode(nil), string.rep("0", #R.List + R.Zones), "save sem a estante: vazia")
 	t.eq(R.Count(R.Decode(nil)), 0, "sem texto")
 	t.eq(R.Count(R.Decode("9x-a")), 0, "texto estranho não inventa troféu")
 	t.eq(R.Count({ Coxinha = "sim", Coco = -1, Pneu = 0 / 0, Fone = 9 }), 0, "save estranho não inventa troféu")
@@ -93,6 +120,30 @@ return function(t)
 	t.eq(R.Done(full, 1), false, "o Bairro, não")
 	t.eq(R.Done(full), false, "a estante, não")
 	t.eq(R.Done(full, 77), false, "zona que não existe nunca fecha")
+
+	-- quem já tinha completado antes das lojas novas: continua fechada (o enfeite e a estante de ouro), com as peças novas por achar
+	local mine, paid = {}, {}
+	for i = 1, OLD do
+		mine[R.List[i].Item] = 1
+		paid[tostring(R.List[i].Zone)] = true
+	end
+	for zone = 1, five do
+		t.eq(R.Closed(mine, paid, zone), true, "zona " .. zone .. ": já tinha ganhado o prêmio")
+		t.eq(R.Closed(mine, {}, zone), R.Done(mine, zone), "zona " .. zone .. ": sem o prêmio, só completando")
+	end
+	t.eq(R.Closed(mine, paid), true, "a estante de ouro não some")
+	t.eq(R.Closed({}, {}, 1), false, "vazia: aberta")
+	t.eq(R.Closed(nil, nil), false, "save sem a estante: aberta")
+	paid["3"] = nil
+	mine.Pneu = nil
+	t.eq(R.Closed(mine, paid), false, "faltando uma, ainda não é de ouro")
+	-- a tela sabe pelo mesmo texto
+	local line = R.Encode(mine, paid)
+	t.eq(R.Paid(line)["1"], true, "o texto leva as zonas pagas")
+	t.eq(R.Paid(line)["3"], nil, "e só elas")
+	t.eq(R.Closed(R.Decode(line), R.Paid(line), 2), true, "a tela chega na mesma conta")
+	t.eq(next(R.Paid(nil)), nil, "sem texto, nenhuma")
+	t.eq(next(R.Paid(R.Encode(mine))), nil, "sem as pagas, nenhuma")
 
 	-- os que mais valem: os três dos pedestais do salão
 	local Loot = t.require("ReplicatedStorage/Shared/LootRules")
@@ -123,7 +174,7 @@ return function(t)
 	for _, trophy in R.List do
 		t.check(R.Worth(trophy) <= three[1].Worth, "nenhum vale mais que o primeiro")
 	end
-	t.eq(three[1].Trophy.Rarity, "Lendario", "o do meio é o Lendário da última zona")
+	t.check(three[1].Trophy.Rarity == "Lendario" or three[1].Trophy.ShopId == "Cambio", "o do meio é o Lendário da última zona")
 	t.eq(top(all, 3), top(R.Encode(all), 3), "o texto e a tabela dão o mesmo")
 	local cheap = R.Zone(1)[1].Item
 	t.eq(top({ [cheap] = 3, [R.Zone(1)[2].Item] = 1 }, 1), cheap .. "3", "a mesma loja: o arco-íris passa na frente")
@@ -136,7 +187,8 @@ return function(t)
 	Config.Home.On = true
 
 	-- quanto paga: até uma viagem da zona -------------------------------------------------------------------------------
-	t.eq(#C.Prize, R.Zones, "um prêmio por zona")
+	t.eq(#C.Prize, 6, "um prêmio por zona")
+	t.eq(C.Prize[6], Config.BigHeists.Cofrao.Register, "a do Centro Financeiro segue a escada: o caixa do golpe grande da zona")
 	for _, shop in Config.Shops do
 		if shop.Enabled then
 			t.check(C.Prize[shop.Zone] <= shop.Money, "zona " .. shop.Zone .. ": no máximo o caixa da loja grande")
@@ -169,7 +221,7 @@ return function(t)
 	t.eq(news.item, "Coxinha", "o recado diz o item")
 	t.eq(news.zone, 1, "a zona")
 	t.eq(news.have, 1, "quantos na zona")
-	t.eq(news.all, 8, "de quantos")
+	t.eq(news.all, #R.Zone(1), "de quantos")
 	t.eq(news.total, 1, "e no total")
 	t.eq(news.prize, 0, "sem prêmio ainda")
 	t.eq(news.better, false, "é novo")
@@ -200,9 +252,31 @@ return function(t)
 	for zone = 2, R.Zones do
 		sum += C.Prize[zone]
 	end
-	t.eq(news.full, true, "tudo completo")
-	t.eq(profiles.a.Data.Wallet, before + sum, "as outras quatro zonas pagaram uma vez cada")
-	t.eq(system.State("a"), string.rep("3", 8) .. string.rep("1", 33), "o texto do State")
+	local gold = 0
+	for _, one in done do
+		gold += if one.full then 1 else 0
+	end
+	t.eq(gold, 1, "a estante virou de ouro uma vez")
+	t.eq(profiles.a.Data.Wallet, before + sum, "as outras zonas pagaram uma vez cada")
+	local want = {}
+	for i, trophy in R.List do
+		want[i] = if trophy.Zone == 1 then "3" else "1"
+	end
+	t.eq(system.State("a"), table.concat(want) .. string.rep("1", R.Zones), "o texto do State: os troféus e as zonas pagas")
+	-- quem fechou o Bairro antes da loja nova: a peça nova entra na estante e não paga outra vez
+	profiles.old = new()
+	for i = 1, OLD do
+		if R.List[i].Zone == 1 then
+			profiles.old.Data.Trophies.Items[R.List[i].Item] = 1
+		end
+	end
+	profiles.old.Data.Trophies.Paid["1"] = true
+	for _, trophy in R.Zone(1) do
+		local extra = system.OnDelivered("old", trophy.Item)
+		t.eq(extra ~= nil, trophy.Index > OLD, trophy.Item .. ": só a que faltava")
+		t.eq(extra and extra.done or false, false, "sem festa de prateleira nova")
+	end
+	t.eq(profiles.old.Data.Wallet, 100, "e sem prêmio repetido")
 	-- um erro no depois não tira o troféu nem o prêmio
 	profiles.b = new()
 	fail = true
@@ -224,7 +298,10 @@ return function(t)
 	t.check(string.find(data, "Trophies = { Items = {}, Paid = {} }", 1, true) ~= nil, "o save começa vazio para todo mundo")
 	local plots = t.readFile("avenida/src/ServerScriptService/Game/Plots.luau")
 	t.check(string.find(plots, 'plot:SetAttribute("Trophies", TrophyRules.Encode(', 1, true) ~= nil, "os outros veem")
+	t.check(string.find(plots, "data.Trophies and data.Trophies.Paid", 1, true) ~= nil, "com as zonas já pagas")
 	t.check(string.find(plots, '"Alarm", "Trophies" }', 1, true) ~= nil, "e o terreno vazio não fica com a estante de quem saiu")
+	local base = t.readFile("avenida/src/ServerScriptService/Game/PlotBuilder.luau")
+	t.check(string.find(base, "TrophyRules.Done", 1, true) == nil and string.find(base, "TrophyRules.Closed(items, paid", 1, true) ~= nil, "o enfeite da base segue o prêmio já pago")
 	local bonus = t.readFile("avenida/src/ServerScriptService/Game/Trophies.luau")
 	t.check(string.find(bonus, "Bonus.Pay", 1, true) == nil, "o prêmio fica fora do bônus de dinheiro")
 end

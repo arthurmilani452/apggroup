@@ -3,13 +3,12 @@
 	é e quando, pelos atributos Clima, ClimaAt e ClimaNext do Workspace; aqui só se desenha:
 	  • Apagao: a noite cai em segundos e a rua apaga por quarteirões, de longe até perto (neon, letreiro, poste, luz das lojas). Uma vela enfiada
 	    numa garrafa acende na porta de cada loja, e cada ladrão liga a lanterna do celular. No fim alguém sopra as velas e a luz volta em onda;
-	  • Pastel: a fumaça da fritura sai do telhado da Pastelaria, cobre a rua inteira, e o tacho ainda cospe uns pastéis queimados na avenida;
 	  • Dinheiro: o helicóptero passa na frente de cada um com o saco rasgado, soltando nota. As que dá para pegar são as do NoteRain.
 	  ClimaFX.Start()
 	  ClimaFX.Eta(): number?        quanto falta para o próximo, só no último minuto (o relógio das lojas, no Hud, mostra)
 	  ClimaFX.Now(): { [string]: any }   o que está de pé agora (a conferência ao vivo usa)
 	No fim tudo volta ao que era: cada luz guarda como estava, e a que alguém mexeu no meio fica como esse alguém deixou. Quem ainda está na lição
-	não vê nada disto. Gráficos leves: só a própria lanterna, vela sem luz em volta, menos fumaça e menos nota. Menos movimento: nada pisca, balança
+	não vê nada disto. Gráficos leves: só a própria lanterna, vela sem luz em volta e menos nota. Menos movimento: nada pisca, balança
 	ou voa. Modelos: art/blender/Clima.py; sem eles, peças simples.
 ]]
 
@@ -83,16 +82,6 @@ end
 local function eye(): Vector3
 	local camera = Workspace.CurrentCamera
 	return if camera then camera.CFrame.Position else Vector3.zero
-end
-
-local function ghost(size: Vector3): Part
-	local part = Instance.new("Part")
-	part.Name = "Fumaca"
-	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
-	part.Transparency = 1
-	part.Size = size
-	part.Parent = place()
-	return part
 end
 
 -- as peças de um modelo de blocos (o que aparece enquanto o do Blender não foi enviado), com a origem em 0
@@ -486,128 +475,6 @@ local blackout: Show = {
 }
 
 ---------------------------------------------------------------------
--- NEBLINA DE PASTEL
----------------------------------------------------------------------
-local P = C.Pastel
-local haze: Part? = nil
-local stove: Part? = nil
-local spit = 0
-type Fried = { model: Model, size: number, smoke: ParticleEmitter?, dies: number }
-local fries: { Fried } = {} -- os pastéis queimados no ar e na rua
-
-local function smokeEmitter(parent: Instance, S: any, rise: number): ParticleEmitter
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = SMOKE
-	e.Rate = S.Rate * (if low() then P.Smoke.Low else 1)
-	e.Lifetime = NumberRange.new(S.Life[1], S.Life[2])
-	e.Speed = NumberRange.new(S.Speed[1], S.Speed[2])
-	e.Size = NumberSequence.new(S.Size[1], S.Size[2])
-	e.Color = ColorSequence.new(rgb(S.Color))
-	e.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, S.Alpha), NumberSequenceKeypoint.new(0.7, S.Alpha), NumberSequenceKeypoint.new(1, 1),
-	})
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-12, 12)
-	e.Acceleration = Vector3.new(0.4, rise, 0.2)
-	e.LightInfluence = 1
-	e.EmissionDirection = Enum.NormalId.Top
-	e.Parent = parent
-	return e
-end
-
-local function burntPastel(): Model
-	local B = P.Burnt
-	local model = FX.Made(B.Model) or blocks(B.Model, { { Size = { 3, 1.9, 0.8 }, At = { 0, 1, 0 }, Color = B.Color } })
-	for _, d in model:GetDescendants() do
-		local paint = d:IsA("BasePart") and B.Paint[string.match(d.Name, "_(%x+)") or ""]
-		if paint then
-			d.Color = rgb(paint)
-		end
-	end
-	local size = model:GetExtentsSize()
-	model:ScaleTo(model:GetScale() * B.Size / math.max(size.X, size.Y, size.Z))
-	return model
-end
-
--- no fim cada um para de soltar fumaça, encolhe e some (quem atira e apaga é o FX.Toss)
-local function stepFries(now: number)
-	for i = #fries, 1, -1 do
-		local f = fries[i]
-		local left = f.dies - now
-		if f.smoke and left < 1 then
-			f.smoke.Enabled = false
-		end
-		if left <= 0 or not f.model.Parent then
-			table.remove(fries, i)
-		elseif left < 0.3 then
-			f.model:ScaleTo(f.size * math.max(0.05, left / 0.3))
-		end
-	end
-end
-
-local fried: Show = {
-	Start = function()
-		local S = P.Smoke
-		local box = ghost(Vector3.new(S.Box[1], S.Box[2], S.Box[3]))
-		local e = smokeEmitter(box, S, 0)
-		e.Shape = Enum.ParticleEmitterShape.Box
-		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-		haze = box
-		spit = 0
-	end,
-	Step = function(_dt: number, now: number)
-		local at = eye()
-		if haze and player:GetAttribute("HomeIn") == nil then -- dentro de casa a fumaça fica na rua
-			local root = rootOf(player)
-			haze.CFrame = CFrame.new(at.X, (if root then root.Position.Y - 3 else at.Y - 6) + P.Smoke.Up, at.Z)
-		end
-		local mouth = Vector3.new(P.Stove.At[1], P.Stove.At[2], P.Stove.At[3])
-		local far = (mouth - at).Magnitude
-		if far < P.Stove.Near and not stove then
-			local pan = ghost(Vector3.new(4, 0.4, 4))
-			pan.Position = mouth
-			local e = smokeEmitter(pan, P.Stove, 1)
-			e.SpreadAngle = Vector2.new(14, 14)
-			stove = pan
-		elseif far >= P.Stove.Near and stove then
-			stove:Destroy()
-			stove = nil
-		end
-		stepFries(now)
-		local B = P.Burnt
-		if far < B.Near and not calm() and now > spit then
-			spit = now + B.Gap * (0.7 + 0.6 * math.random()) * (if low() then 2 else 1)
-			local to = Vector3.new(B.To.X[1] + (B.To.X[2] - B.To.X[1]) * math.random(), 0.2, B.To.Z[1] + (B.To.Z[2] - B.To.Z[1]) * math.random())
-			local v = (to - mouth) / B.Time + Vector3.new(0, 35 * B.Time, 0) -- cai a 70, como o FX.Toss
-			local turn = Vector3.new(4 + 4 * math.random(), 3, 5 * math.random())
-			local model = burntPastel()
-			local body = model:FindFirstChildWhichIsA("BasePart", true)
-			table.insert(fries, { model = model, size = model:GetScale(), smoke = if body and not low() then smokeEmitter(body, B.Smoke, 1) else nil, dies = now + B.Life })
-			FX.Toss(model, CFrame.new(mouth) * CFrame.Angles(0, math.random() * 6, 0), v, turn, B.Life, 0.7)
-			FX.Sound("Boing", mouth, 0.5, 0.7)
-		end
-	end,
-	Stop = function()
-		for _, part in { haze or false, stove or false } :: { any } do
-			if part then
-				-- para de sair fumaça; a que já está no ar some sozinha
-				for _, e in part:GetChildren() do
-					e.Enabled = false
-				end
-				task.delay(P.Smoke.Life[2], part.Destroy, part)
-			end
-		end
-		haze, stove = nil, nil
-		for _, f in fries do
-			if f.smoke then
-				f.smoke.Enabled = false
-			end
-		end
-		table.clear(fries)
-	end,
-}
-
----------------------------------------------------------------------
 -- CHUVA DE DINHEIRO
 ---------------------------------------------------------------------
 local M = C.Dinheiro
@@ -764,7 +631,7 @@ local money: Show = {
 ---------------------------------------------------------------------
 -- O que está valendo
 ---------------------------------------------------------------------
-local SHOWS: { [string]: Show } = { Apagao = blackout, Pastel = fried, Dinheiro = money }
+local SHOWS: { [string]: Show } = { Apagao = blackout, Dinheiro = money }
 local loop: RBXScriptConnection? = nil
 
 local function leave()
@@ -826,7 +693,7 @@ function ClimaFX.Now(): { [string]: any }
 	for _ in torches do
 		lamps += 1
 	end
-	return { Kind = on, Plugs = #plugs, Off = off, Candles = lit, Torches = lamps, Smoke = haze ~= nil, Stove = stove ~= nil, Flight = flight, Wave = wave ~= nil, Folder = folder }
+	return { Kind = on, Plugs = #plugs, Off = off, Candles = lit, Torches = lamps, Flight = flight, Wave = wave ~= nil, Folder = folder }
 end
 
 function ClimaFX.Start()

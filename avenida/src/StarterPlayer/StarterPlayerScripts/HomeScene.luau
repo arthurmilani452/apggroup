@@ -530,9 +530,11 @@ local function arrive(s: Scene)
 	end
 	local owner = tonumber(s.plot:GetAttribute("Owner"))
 	local who = owner and Players:GetPlayerByUserId(owner)
-	local key, args = Rules.Place(s.level, if who then who.DisplayName else nil, s.raid)
+	-- (o vizinho que está fora do jogo não é um Player: o nome dele está no terreno)
+	local name = if who then who.DisplayName elseif s.plot:GetAttribute("Away") == true then s.plot:GetAttribute("OwnerName") else nil
+	local key, args = Rules.Place(s.level, name, s.raid)
 	local once = key .. (if s.raid then tostring(owner) else "")
-	if not named[once] and (not s.raid or who) then
+	if not named[once] and (not s.raid or name) then
 		named[once] = true
 		local color = rgb(if s.raid then S.RaidColor else S.NameColors[s.level] or S.NameColors[1])
 		task.delay(s.openFor * 0.8, function()

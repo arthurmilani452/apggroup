@@ -20,7 +20,6 @@ local WeatherRules = {}
 local IMAGE_KEY: { [string]: string } = { Folhas = "clima_folha", Neve = "clima_floco" }
 local BUILTIN: { [string]: string } = {
 	Folhas = "rbxasset://textures/particles/sparkles_main.dds",
-	Poeira = "rbxasset://textures/particles/smoke_main.dds",
 	Neve = "rbxasset://textures/particles/sparkles_main.dds",
 	Vagalumes = "rbxasset://textures/particles/sparkles_main.dds",
 	Cinzas = "rbxasset://textures/particles/smoke_main.dds",

@@ -33,10 +33,12 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Crew = require(ReplicatedStorage.Shared.Crew)
 local GuardPose = require(ReplicatedStorage.Shared.GuardPose)
+local PoliceDress = require(ReplicatedStorage.Shared.PoliceDress)
 local PoliceMoves = require(ReplicatedStorage.Shared.PoliceMoves)
 local PoliceRules = require(ReplicatedStorage.Shared.PoliceRules)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local WalkPlan = require(ReplicatedStorage.Shared.WalkPlan)
+local BeastBody = require(script.Parent.BeastBody)
 local GuardBody = require(script.Parent.GuardBody)
 local Chase = require(script.Parent.Chase)
 local PoliceActs = require(script.Parent.PoliceActs)
@@ -282,7 +284,7 @@ local function spawnOfficer(zone: number, n: number)
 	local id = ("Officer_%d_%d"):format(zone, n)
 	count += 1
 	local who = PoliceMoves.Crew(zone, n)
-	local model = GuardBody.Build(id, if Config.GuardLook.Kinds[who] then who else "Policial", count)
+	local model = GuardBody.Build(id, if Config.GuardLook.Kinds[who] then who else "Policial", count, nil, PoliceDress.Rank(Config, zone), BeastBody.Here(zone, n))
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model.PrimaryPart :: BasePart
 	humanoid.MaxHealth = math.huge -- Violência Leve: o Humanoid nunca morre; a vida é o atributo Health
@@ -895,7 +897,7 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		if hunt == nil and (targetRoot.Position - o.root.Position).Magnitude <= P.Near then
 			o.lastNear = now
 		end
-		if (hunt and hunt.Quit) or PoliceRules.GiveUp(o.lastNear, now + (if Registry.Clima then Registry.Clima.Lost() else 0)) then -- na neblina desiste antes
+		if (hunt and hunt.Quit) or PoliceRules.GiveUp(o.lastNear, now) then
 			o.ignored[picked] = now + P.GiveUpAfter -- desistiu: não escolhe de novo por um tempo
 			if o.attackerId == picked then
 				o.attackerId = nil
@@ -1066,7 +1068,7 @@ local function aiStep()
 				Tutorial = inTutorial(player),
 				Knocked = character:GetAttribute("Knocked") == true,
 				Vanished = vanished,
-				PickRadius = if Registry.Clima then Registry.Clima.Sight(radius) else radius, -- na neblina enxerga menos
+				PickRadius = radius,
 			})
 			byId[player.UserId] = player
 		end

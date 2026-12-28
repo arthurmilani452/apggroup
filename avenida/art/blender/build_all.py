@@ -20,13 +20,18 @@ import lowpoly as lp  # noqa: E402
 SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola",
            "Malote", "Decodificador", "Travas", "Cofre", "Caixa", "Macarico", "Ventosa", "SacoAreia", "Gota", "PanoMagico", "VaraPesca", "NotaChao",
            # modelos do mapa (fase 3): peça Pivot na origem, no chão
-           "Vulcao", "Arvores", "Carros", "Rua", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "EsteirasNovas", "EsteirasNovas2", "EsteirasNovas3", "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "Museu",
+           "Vulcao", "Arvores", "Carros", "Rua", "Interiores", "Itens", "Montanhas", "Casas", "Barcos", "Marcos", "Trampolim", "Praia", "CasasBase", "Natureza", "Fachadas", "Construcoes", "Portas", "Neon", "Praca", "Bases", "Esteiras", "EsteirasNovas", "EsteirasNovas2", "EsteirasNovas3",
+           # as esteiras tradicionais com o guardião em cima do arco (EsteiraGuarda<n>)
+           "EsteirasGuarda", "EsteirasGuarda2", "EsteirasGuarda3",
+           "Maquinas", "Bichinhos", "Tirolesa", "Mar", "Obras", "Sinalizacao", "DetalhesParede", "Enfeites", "DesertoPraca", "Museu",
            # as entradas das zonas e o tapume do fim da avenida (letras 3D por idioma: Letras3D.py)
            "Entradas",
            # a zona 6 por fora: o Banco Cofrão, o porco, o nome, a praça e a rua dele (a entrada, o poste, o vaso e as torres)
            "Cofrao",
            # a rua de cada zona: os postes, o que cruza a avenida no alto e a peça única de cada uma
            "RuaZonas",
+           # os mesmos postes com a luminária de vidro: o globo transparente e a lâmpada dentro
+           "PostesVidro",
            # peças da farda dos seguranças (parte C, Task 7): a Pivot no ponto onde cada uma encosta no membro do R15
            "Fardas",
            # as roupas dos cinco seguranças da casa (Seu Zé, Dona Neide, Tonhão, El Trovão e o Cavaleiro Dourado), no mesmo sistema das fardas
@@ -103,6 +108,7 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Toucinho", "Desenhos",
            # a vingança: o cartaz de procurado, o carimbo gigante e a marca que fica no portão
            "Vinganca",
+           "Disputa",
            # o Delegado Robô, o chefão de sábado: ele, a rosquinha, o buraco e a rachadura, as cinco peças e o mini que elas montam
            "Robo",
            # a Delegacia da Avenida (Shared/JailLook): a cela, o Sargento Bigode e as ferramentas da fuga
@@ -137,6 +143,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "AtendentesBarraca",
            # os cinco policiais da avenida (Config.PoliceLook): o que é só de cada um, com a arma na mão, no corpo do povo da rua
            "Policiais",
+           "Policia2",  # a tropa nova: os mesmos cinco, redesenhados
+           "Onca",  # a fera da polícia (Config.BeastLook)
            # o nome em inglês dos prédios que já estavam no jogo com a letra só em português (builder/nomes_ingles.py)
            "NomesIngles", "CasasIngles",
            # as pessoas que tomam conta das lojas perto da praça (Config.StaffLook): o corpo de cada uma e o que ela tem na mão
@@ -155,8 +163,19 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "LadraoNoel",
            # os bichos da rua e do mar com juntas (Config.CritterLook): substituem os do Bichinhos.py e do Mar.py quando tiverem número
            "Bichos",
+           # os veículos da corrida (Config.Rides), que as taças abrem: soldados no boneco pelo Game/Rides e postos para andar pelo Shared/RideMoves
+           "Veiculos",
+           "VeiculosB",
+           # ---- as lojas novas (pacote 28): cada uma com o telhado, a fachada, a sala, o balcão, o que se mexe, os dois móveis e os três itens
+           "LojaPetShop", "LojaSurf",
+           # ---- TREM VELHO (antiquário) e MOEDA FORTE (câmbio), e os atendentes das duas
+           "LojaAntiquario", "LojaCambio", "AtendentesNovosC",
+           # e quem atende nelas
+           "AtendentesNovos",
            # os mini-jogos da esteira: o quadro dos seis botões e as coisas do cofre-porco, dos bueiros, do guindaste e do feixe
-           "Minijogos"]
+           "Minijogos",
+           # as outras duas da mesma leva, a do Deserto e a da Cidade Neon, e quem atende nelas
+           "LojaFosseis", "LojaTenis", "AtendentesNovosB"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

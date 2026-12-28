@@ -60,6 +60,12 @@ FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNev
 FLOATS |= {"TelhadoPadaria", "TelhadoSorveteria", "TelhadoBrinquedos", "TelhadoArcade", "TelhadoRelojoaria",
            "PaoFrances", "BoloMorango", "SonhoOuro", "Picole", "MilkShake", "SorveteDiamante", "Piao", "RoboCorda", "UrsoGigante",
            "FichasArcade", "CartuchoRaro", "PeluciaGarra", "Despertador", "RelogioCuco", "RelogioBolso"}
+# ---- as seis lojas de 27/12 (LojasNovasKit.py e Loja*.py): o marco no telhado e o item no pedestal, e o vidro da lâmpada, que deixa ver a luz dentro
+FLOATS |= {"TelhadoPetShop", "TelhadoSurf", "TelhadoFosseis", "TelhadoTenis", "TelhadoAntiquario", "TelhadoCambio",
+           "Coleira", "AquarioBravo", "OssoOuro", "PeDePato", "PranchaTubarao", "ConchaPerola", "DenteDino", "OvoRachado", "CranioCristal",
+           "CadarcoNeon", "TenisFoguete", "TenisDiamante", "VasoRachado", "QuadroCapivara", "CoroaRei", "Cofrinho", "BarraOuro", "MoedaGigante"}
+SEE_THROUGH |= {"Globo"}
+# ---- fim das seis lojas de 27/12
 # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, vistos da rua, de baixo para cima
 FLOATS |= {"LetreiroPastelaria", "LetreiroQuiosque", "LetreiroPosto", "LetreiroEletronicos", "LetreiroJoalheria"}
 # o Banco Cofrão (Cofrao.py): o porco fica no telhado e o nome no frontão, vistos de baixo; o prédio e a praça têm a origem na soleira e o
@@ -73,6 +79,8 @@ FLOATS |= {"ZeGazua", "MalaComum", "MalaRara", "MalaEpica", "MalaLendaria", "Gaz
 FLOATS |= {"MalaAmanha", "LuaAmanha", "LuaAcordada", "MalaEtiqueta"}
 # a corrida (Corrida.py): a capivara pula e levanta o pé, o tênis corre no pé de gente, a fita e o pombo ficam no ar, a garrafinha boia na pista
 FLOATS |= {"CapivaraJuiza", "PomboFotografo", "FitaChegada", "Garrafinha", "TenisOuro"}
+# os veículos da corrida (Veiculos.py): inclinam, pulam e dão pirueta com a pessoa em cima
+FLOATS |= {"VeicBicicleta", "VeicPatinete", "VeicRolima", "VeicHoverboard", "VeicCarrinho", "VeicCapivara", "VeicCaixa"}
 # ---- o Banco Cofrão por dentro (CofraoDentro.py): o piso dele fica 1,2 acima da praça, o relógio na parede e a boca do tubo na fachada, no alto
 FLOATS |= {"CofraoSaguao", "CofraoSala", "CofraoMontanha", "CofraoParede", "CofraoPorta", "CofraoTubo", "CofraoRelogio", "CofraoFuradeira",
            "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro"}
@@ -84,6 +92,8 @@ FLOATS |= {"PodaPombo", "PodaGato", "PodaCapivara", "QuepePerdido"}  # o labirin
 FLOATS |= {"Porquinho", "PlacaCartao", "BandeiraQuadrilha"}
 # ---- fim da senha, do cartão e da quadrilha
 FLOATS |= {"CartazProcurado", "CarimboGigante", "MarcaCarimbo"}  # a vingança (Vinganca.py): no alto do portão, e o carimbo no ar
+# a disputa (Disputa.py): a coroa em cima do telhado, voando, e na cabeça; o gatinho pulando e correndo, e as peças dele na parede e no fio
+FLOATS |= {"CoroaAvenida", "CoroaCabeca", "GatoMaquina", "CaixaGato", "PataGato", "NotaFio"}
 # o Delegado Robô (Robo.py): ele cai do céu e levanta o pé, a rosquinha rola, as peças ficam no ar. O buraco, a rachadura e o mini ficam no chão
 FLOATS |= {"DelegadoRobo", "Rosquinha", "PecaSirene", "PecaDistintivo", "PecaBigode", "PecaBateria", "PecaPezinho"}
 # ---- a cadeia (Cadeia.py): o buraco da cela desce do chão, o Sargento pula quando acorda, a ferramenta vai na mão e o ladrilho da flor sobe do buraco

@@ -3,7 +3,7 @@
 	Todo item de vitrine entregue passa por aqui. O que a pessoa ainda não tinha (ou tinha com acabamento mais simples) entra na estante da base
 	dela, que os outros veem; a prateleira que fica completa paga o prêmio da zona, uma vez na vida.
 	  Trophies.OnDelivered(player, item, acabamento?) - o Carry chama na entrega, depois do dinheiro do item. Devolve o recado da tela
-	                          { item, finish, better, zone, have, all, total, prize, done, full } ou nil (repetido, ou perfil que não salva)
+	                          { item, finish, was, better, zone, have, all, total, prize, done, full } (was = o que havia: 0 a 3) ou nil (repetido, ou perfil que não salva)
 	  Trophies.State(player)  - os troféus num texto, para o State (TrophyRules.Encode)
 	  Trophies.Make(deps)     - as mesmas regras com o perfil e os envios de fora (o spec do Lune usa um falso)
 	O prêmio não passa pelo bônus de dinheiro (Game/Bonus) e não conta como roubo.
@@ -19,7 +19,7 @@ local Trophies = { Warn = warn :: (...any) -> () } -- o teste troca o aviso para
 
 local C = Config.Trophies
 
-export type News = { item: string, finish: number, better: boolean, zone: number, have: number, all: number, total: number, prize: number, done: boolean, full: boolean }
+export type News = { item: string, finish: number, was: number, better: boolean, zone: number, have: number, all: number, total: number, prize: number, done: boolean, full: boolean }
 export type Deps = {
 	Profile: (player: any) -> any?, -- o perfil carregado (Data.Get)
 	Done: (player: any, news: News) -> (), -- já está no save: gravar, refazer a estante, placar
@@ -36,6 +36,7 @@ function Trophies.Make(deps: Deps)
 		end
 		local data = profile.Data
 		local box = data.Trophies
+		local was = Rules.Held(box.Items, item)
 		local what = Rules.Add(box.Items, item, shine)
 		local trophy = Rules.Of(item)
 		if not (what and trophy) then
@@ -43,14 +44,15 @@ function Trophies.Make(deps: Deps)
 		end
 		local zone = trophy.Zone
 		local news: News = {
-			item = trophy.Item, finish = box.Items[trophy.Item], better = what == "melhor", zone = zone,
+			item = trophy.Item, finish = box.Items[trophy.Item], was = was, better = what == "melhor", zone = zone,
 			have = Rules.Count(box.Items, zone), all = #Rules.Zone(zone), total = Rules.Count(box.Items), prize = 0, done = false, full = false,
 		}
 		local key = tostring(zone) -- no DataStore, número solto na chave vira lista furada
 		if Rules.Done(box.Items, zone) and box.Paid[key] ~= true then
 			-- marcar e pagar no mesmo instante: um save no meio nunca grava um lado sem o outro
 			box.Paid[key] = true
-			news.prize, news.done, news.full = C.Prize[zone] or 0, true, Rules.Done(box.Items)
+			news.prize, news.done = C.Prize[zone] or 0, true
+			news.full = C.Tops[zone] ~= nil and Rules.Closed(box.Items, box.Paid) -- a última das cinco: a estante vira de ouro
 			data.Wallet += news.prize
 		end
 		local ok, err = pcall(deps.Done, player, news)
@@ -62,7 +64,8 @@ function Trophies.Make(deps: Deps)
 
 	function system.State(player: any): string?
 		local profile = deps.Profile(player)
-		return if profile then Rules.Encode(profile.Data.Trophies and profile.Data.Trophies.Items) else nil
+		local box = profile and profile.Data.Trophies
+		return if profile then Rules.Encode(box and box.Items, box and box.Paid) else nil
 	end
 
 	return system
