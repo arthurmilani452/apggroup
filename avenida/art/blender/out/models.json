@@ -107074,20 +107074,20 @@
    "FootLRoda_F6B842",
    "FootRRoda_F6B842",
    "HandLCadarco_62BEA4",
-   "HandLDedos_966242",
+   "HandLDedos_CE9066",
    "HandLOuro_F6B842",
    "HandLSola_FFF6DE",
    "HandLTenis_E25A44",
-   "HandRDedos_966242",
+   "HandRDedos_CE9066",
    "HeadBoca_681C2C",
    "HeadCabelo_3E262C",
    "HeadDente_FFF6DE",
    "HeadFone_62BEA4",
-   "HeadNariz_AC704C",
+   "HeadNariz_DE966C",
    "HeadOlho_FCFAF4",
    "HeadPente_E25A44",
    "HeadPiscaRisco_221C26",
-   "HeadPisca_986444",
+   "HeadPisca_D09268",
    "HeadPupila_16121A",
    "Pivot",
    "RootLaco_62BEA4",
@@ -107111,7 +107111,7 @@
     1.675,
     -0.208
    ],
-   "HandLDedos_966242": [
+   "HandLDedos_CE9066": [
     -0.985,
     1.579,
     0.0
@@ -107131,7 +107131,7 @@
     1.66,
     -1.419
    ],
-   "HandRDedos_966242": [
+   "HandRDedos_CE9066": [
     0.985,
     1.579,
     0.0
@@ -107156,7 +107156,7 @@
     5.012,
     0.06
    ],
-   "HeadNariz_AC704C": [
+   "HeadNariz_DE966C": [
     -0.0,
     4.04,
     -0.722
@@ -107176,7 +107176,7 @@
     4.263,
     -0.861
    ],
-   "HeadPisca_986444": [
+   "HeadPisca_D09268": [
     0.007,
     4.23,
     -0.744

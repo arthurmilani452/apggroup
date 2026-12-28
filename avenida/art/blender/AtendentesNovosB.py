@@ -143,7 +143,7 @@ def crespo(bm, r, segments, rings):
 def rolima():
     m, who = Gente("AtdTenis"), Balcao("Tenis")
     t, w = who.tall, who.wide
-    skin = (150, 98, 66)
+    skin = (206, 144, 102)
     hair, coral, mint, yellow = lp.rgb(62, 38, 44), lp.rgb(226, 90, 68), lp.rgb(98, 190, 164), lp.rgb(246, 184, 66)
     cream = lp.rgb(255, 246, 222)
     # o cabelão redondo, uma nuvem mais larga que a cabeça
@@ -162,7 +162,7 @@ def rolima():
     on = eyes(m, 0.27, 0.03, 0.215, 0.28, 0.2, (0.03, 0.0, 0.115, 0.155))
     shut(m, skin, on, 0.27, 0.03, 0.215, 0.28, HAPPY, 0.04)
     nose = face(0, -0.16)
-    bola(m, "HeadNariz", lp.rgb(172, 112, 76), (0, nose.y, nose.z - 0.06), 0.17, 6, 4)
+    bola(m, "HeadNariz", lp.rgb(222, 150, 108), (0, nose.y, nose.z - 0.06), 0.17, 6, 4)
     for g in (-38, 52):
         c, d = math.cos(math.radians(g)), math.sin(math.radians(g))
         patch(m, "HeadDente", cream, [(0.56 + x * c - y * d, -0.36 + x * d + y * c) for x, y in ((-0.17, -0.05), (0.17, -0.05), (0.17, 0.05), (-0.17, 0.05))], 0.05 if g < 0 else 0.065, rings=1, edge=0.0)
