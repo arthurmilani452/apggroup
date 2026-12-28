@@ -114,7 +114,7 @@ def tenis(k, cor, rotulo=None, n=12, baixo=False, lacos=4, tampa=True, leve=Fals
     for i in range(lacos):
         y = y0 + (y1 - y0) * i / max(1, lacos - 1)
         m, c, b = altura(couro, y), altura(couro, y + .24), altura(couro, y - .2)
-        gs = [math.radians(g) for g in (-56, -20, 20, 56)]
+        gs = [math.radians(g) for g in ((-56, -20, 20, 56) if n < 20 else range(-56, 57, 8))]  # a figurinha tem mais lados: o cadarço acompanha
         k.faces(nome("laco"), tom("laco"), [q for g, h in zip(gs, gs[1:]) for q in ([ponto(b, h, .01), ponto(b, g, .01), ponto(m, g, .2), ponto(m, h, .2)], [ponto(m, h, .2), ponto(m, g, .2), ponto(c, g, .01), ponto(c, h, .01)])])
     return couro
 
@@ -765,28 +765,28 @@ def cadarco_neon():
     return nk.pronto(m)
 
 
-def tenis_foguete():
-    """Raro: o tênis de cano alto com um foguete no calcanhar, decolando em cima da própria fumaça."""
+def tenis_foguete(fino=1):
+    """Raro: o tênis de cano alto com um foguete no calcanhar, decolando em cima da própria fumaça. fino: quantas vezes mais lados (só a figurinha usa)."""
     m = nk.item("TenisFoguete", LOJA)
     F = rua(m)
     k = F.at((.22, .62, 0), (0, 0, 20), .215)
-    tenis(k, dict(couro=VIOLETAF, sola=CREMEF, bico=CREMEF, lingua=INDIGO2, salto=INDIGO2, dentro=NOITE, laco=CREMEF), "Item", n=9, lacos=2, leve=True)
+    tenis(k, dict(couro=VIOLETAF, sola=CREMEF, bico=CREMEF, lingua=INDIGO2, salto=INDIGO2, dentro=NOITE, laco=CREMEF), "Item", n=9 * fino, lacos=2, leve=True)
     # o raio do lado, para todo mundo ver que ele corre
     for l in (-1, 1):
         k.at((-.8, 3.75, l * 1.55), (-6, 0 if l > 0 else 180, 0)).decal("Item", AMARELOF, [(-.7, -2.0), (1.05, .4), (.15, .4), (1.0, 2.0), (-.1, 2.0), (-1.05, -.2), (-.15, -.2)], z=0)
     # o foguete: o bico enterrado no calcanhar, a cinta, as aletas e o fogo
     q = k.at((-2.55, 2.85, 0), (0, 0, 90))
-    roda(q, "Item", CORALF, [(.0, .0), (1.3, .45), (1.5, 1.3), (.9, 3.0)], 7, mat=METAL)
-    roda(q, "Item", CREMEF, [(1.53, 1.0), (1.55, 1.6)], 7)
+    roda(q, "Item", CORALF, [(.0, .0), (1.3, .45), (1.5, 1.3), (.9, 3.0)], 7 * fino, mat=METAL)
+    roda(q, "Item", CREMEF, [(1.53, 1.0), (1.55, 1.6)], 7 * fino)
     for g in (30, 150, 270):
         a = math.radians(g)
         c, d = math.cos(a), math.sin(a)
         f = [(c * 1.3, 1.3, d * 1.3), (c * 2.8, 2.5, d * 2.8), (c * 2.7, 3.4, d * 2.7), (c * 1.0, 2.8, d * 1.0)]
         q.faces("Item", CORAL2, [f, f[::-1]])
-    roda(q, "Item", AMARELOF, [(.75, 2.9), (1.0, 3.6), (0, 4.9)], 5)
+    roda(q, "Item", AMARELOF, [(.75, 2.9), (1.0, 3.6), (0, 4.9)], 5 * fino)
     # a fumaça da largada
     for x, z, r, seg in ((-.98, .1, .52, 7), (-.38, .34, .38, 6), (-.42, -.34, .34, 6)):
-        F.dome("Item", DENTE, r, r * 1.1, pos=(x, 0, z), scale=(1.12, 1, 1), seg=seg, rings=2)
+        F.dome("Item", DENTE, r, r * 1.1, pos=(x, 0, z), scale=(1.12, 1, 1), seg=seg * fino, rings=2 * fino)
     return nk.pronto(m)
 
 
@@ -823,7 +823,9 @@ def tenis_diamante():
             v = Vector((-u.y, u.x, 0)).normalized() * .62
             q = [tuple(p + v * .6), tuple(p + u * c * .42 + v), tuple(p + u * c), tuple(p + u * c * .42 - v), tuple(p - v * .6)]
             meio = tuple(p + u * c * .4 + Vector((0, 0, l * .42)))
-            k.faces("Item", (B, A, C)[i], [[q[j], q[j + 1], meio][::-l] for j in range(4)] + [q[::l]])
+            for j in range(4):  # uma cor por faceta: a quina entre duas fica viva, como no resto da pedra
+                k.faces("Item", (A, B, C)[(i + j) % 3], [[q[j], q[j + 1], meio][::-l]])
+            k.faces("Item", C, [q[::l]])
     for pos, tam in (((.92, 1.75, .5), .26), ((-.75, 2.35, .55), .2)):  # a faísca, sem luz própria: aqui já brilha bastante
         for giro, t in ((0, tam), (90, tam * .75)):
             F.lathe("Item", rgb(226, 244, 252), [(0, -t), (tam * .2, 0), (0, t)], pos=pos, rot=(0, 0, giro), seg=4)
