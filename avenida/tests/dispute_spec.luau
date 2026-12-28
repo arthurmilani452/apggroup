@@ -52,15 +52,21 @@ return function(t)
 
 	-- o servidor diz quando ele muda de esteira (Crown.Board) ----------------------------------------------------------------------------------------
 	local Crown = t.require("ServerScriptService/Game/Crown")
-	local said, shown = {}, 0
+	local said, told, shown = {}, {}, 0
 	local board = Crown.Board({
 		Rows = function(list) shown = #list end,
 		Shoe = function(now, before, trained)
+			for id = 1, 9 do
+				local key = R.Told(now, before, trained, id)
+				if key then
+					table.insert(told, id .. " " .. key)
+				end
+			end
 			table.insert(said, (if before then before.Id else 0) .. ">" .. (if now then now.Id else 0) .. (if trained then "!" else ""))
 		end,
 	})
 	local function step(...)
-		said = {}
+		said, told = {}, {}
 		board.Step({ ... })
 		return table.concat(said, ",")
 	end
@@ -72,6 +78,29 @@ return function(t)
 	t.eq(step(row(1, 1, 1), row(3, 1, 40)), "1>3", "chegou alguém mais rápido: é dele, também sem festa")
 	t.eq(step(row(1, 1, 1), { Id = 3, Name = "P3", Plot = 5, Farm = 1, Income = 2, Level = 40 }), "3>3", "o mesmo dono em outro terreno: o sapato vai junto")
 	t.eq(step(), "3>0", "ninguém")
+	-- quem lê o quê: só quando alguém daqui treinou e passou. Chegar mais rápido não é passar, e um vizinho nem está jogando
+	local function words()
+		return table.concat(told, ", ")
+	end
+	step(row(1, 1, 0))
+	step(row(1, 1, 5))
+	t.eq(words(), "1 SHOE_GOT", "o primeiro a treinar: o tênis é dele")
+	t.eq(step(row(1, 1, 5), row(4, 1, 30, { Neighbor = true })), "1>4", "a casa de um vizinho mais rápido apareceu")
+	t.eq(words(), "", "ninguém passou ninguém: nada a dizer")
+	step(row(1, 1, 5))
+	t.eq(words(), "", "o vizinho saiu de cena: o tênis volta, calado")
+	t.eq(step(row(1, 1, 5), row(3, 1, 40)), "1>3", "entrou alguém mais rápido")
+	t.eq(words(), "", "ele não passou ninguém: já chegou assim")
+	t.eq(step(row(1, 1, 41), row(3, 1, 40)), "3>1!", "agora sim: treinou e passou")
+	t.eq(words(), "1 SHOE_GOT, 3 SHOE_LOST", "os dois leem")
+	step(row(1, 1, 42), row(3, 1, 40))
+	t.eq(words(), "", "continuou treinando: sem repetir")
+	step({ Id = 1, Name = "P1", Plot = 6, Farm = 1, Income = 2, Level = 43 }, row(3, 1, 40))
+	t.eq(words(), "", "trocou de casa no mesmo passo em que treinou: o tênis já era dele")
+	-- a casa dele estava de vizinha com um nível antigo e ele entrou: chegar também não é treinar
+	step(row(1, 1, 5), row(4, 1, 2, { Neighbor = true }))
+	t.eq(step(row(1, 1, 5), row(4, 1, 30)), "1>4", "o vizinho entrou no jogo, com o nível de verdade")
+	t.eq(words(), "", "sem aviso")
 
 	-- o que vem do servidor: nada torto chega à tela ----------------------------------------------------------------------------------------------
 	t.eq(#R.Clean("lixo") .. " " .. #R.Clean({ 1, "x", { Id = 1 }, { Id = 2, Name = "B", Plot = 2, Farm = 1, Income = 2 } }), "0 1", "só linhas inteiras")

@@ -5,9 +5,11 @@
 	  para a próxima melhor. As casas dos vizinhos que não estão jogando (Registry.Neighbors.Bases, se existir) concorrem também: com uma pessoa só no
 	  servidor, ela pode ter de ir buscar a coroa na casa de um deles.
 	- Tomar: quem rouba o cofre da base coroada sai com a marca no registro do malote (Invasion.giveBag -> Crown.Mark). O saco chegou em casa
-	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Caiu com a polícia ou ficou no chão, não vale. Depois de trocar, descansa.
+	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Caiu com a polícia ou ficou no chão, não vale. Depois de trocar, descansa (na
+	  casa de um vizinho, não: ele não perde nada, e lá cada um só entra uma vez por dia).
 	- Vale: a máquina de quem está com ela solta notas de ouro (o Bonus "Farm") por uma parte de cada hora.
 	  Crown.Mark(player, plot)      - a marca para o malote de quem roubou aquele terreno, ou nil
+	  Crown.Stuck(player, plot)     - o aviso { Key, Args } para quem segura o cofre dali e ainda não pode levar a coroa, ou nil (Invasion.onVaultBegan)
 	  Crown.OnDelivered(player, m)  - { From, Count } ou nil: vai no aviso da entrega
 	  Crown.Times(player, kind)     - quantas vezes mais rende (o Bonus pergunta)
 	  Crown.Holder() / Where()      - o jogador daqui que está com ela (nil = ninguém, ou um vizinho); o terreno onde ela está
@@ -41,7 +43,8 @@ export type Deps = {
 	Now: () -> number, -- segundos Unix
 	Bases: () -> { Rules.Base }, -- as casas que existem agora; Player = o dono, se ele está no servidor
 	Same: (a: any, b: any) -> boolean, -- os dois são da mesma quadrilha? (jogador ou UserId)
-	Changed: (state: Rules.State, prev: { Id: number?, Name: string?, Plot: number? }) -> (), -- trocou de dono: os avisos
+	-- trocou de dono (ou o dono entrou no jogo, ou saiu): os avisos. Here = quem estava com ela estava jogando
+	Changed: (state: Rules.State, prev: { Id: number?, Name: string?, Plot: number?, Here: boolean }) -> (),
 	Show: (state: Rules.State, gold: number) -> (), -- o que toda tela lê; gold = até quando as notas são de ouro
 }
 
@@ -97,6 +100,11 @@ function Crown.Make(deps: Deps)
 		return gold ~= before
 	end
 
+	-- quem está com ela agora, para os avisos de depois
+	local function was()
+		return { Id = state.Id, Name = state.Name, Plot = state.Plot, Here = holder ~= nil }
+	end
+
 	local function changed(bases: { Rules.Base }, prev: any, now: number)
 		local base = find(bases, state.Id)
 		holder = if base then base.Player else nil
@@ -112,8 +120,11 @@ function Crown.Make(deps: Deps)
 			return
 		end
 		local bases = deps.Bases()
-		local prev = { Id = state.Id, Name = state.Name, Plot = state.Plot }
-		if Rules.Settle(state, bases, now) then
+		local prev = was()
+		local moved = Rules.Settle(state, bases, now)
+		-- a coroa não saiu do lugar, mas a casa mudou de mãos: era de um vizinho e a dona dela entrou no jogo (ou o contrário)
+		local base = find(bases, state.Id)
+		if moved or (if base then base.Player else nil) ~= holder then
 			changed(bases, prev, now)
 			return
 		end
@@ -135,6 +146,22 @@ function Crown.Make(deps: Deps)
 		return if mine and not mine.Off then mark else nil -- de escudo ninguém poderia tomar dele: ainda não carrega a coroa
 	end
 
+	-- quem começou a segurar o cofre da casa coroada mas ainda não pode levar a coroa: o aviso { Key, Args }, antes de a pessoa gastar a vez dela ali
+	function system.Stuck(player: any, plot: number): { Key: string, Args: { [string]: any } }?
+		if state.Plot ~= plot or state.Id == player.UserId then
+			return nil
+		end
+		local mine = find(deps.Bases(), player.UserId)
+		if not mine or mine.Off then
+			return { Key = "CROWN_ROOKIE", Args = {} }
+		end
+		local left = math.ceil(Rules.RestLeft(state, deps.Now()))
+		if left > Config.Invasion.StealHold then
+			return { Key = "CROWN_REST", Args = { time = string.format("%d:%02d", left // 60, left % 60) } }
+		end
+		return nil
+	end
+
 	function system.OnDelivered(player: any, m: any): any?
 		if type(m) ~= "table" or not Rules.Takes(state, m.Crown, player.UserId) then
 			return nil
@@ -145,7 +172,7 @@ function Crown.Make(deps: Deps)
 			return nil
 		end
 		local now = deps.Now()
-		local prev = { Id = state.Id, Name = state.Name, Plot = state.Plot }
+		local prev = was()
 		Rules.Take(state, mine, now)
 		save.Took += 1
 		changed(bases, prev, now)
@@ -185,7 +212,9 @@ function Crown.Board(deps: BoardDeps)
 		local trained = best ~= nil and last ~= nil and (best.Level :: number) > last
 		table.clear(levels)
 		for _, row in rows do
-			levels[row.Id] = row.Level :: number
+			if not row.Neighbor then -- o vizinho que entra no jogo chega com o nível dele: não treinou agora
+				levels[row.Id] = row.Level :: number
+			end
 		end
 		shoe = best
 		if (if best then best.Id else nil) ~= (if before then before.Id else nil) or best and before and best.Plot ~= before.Plot then
@@ -200,6 +229,8 @@ end
 ---------------------------------------------------------------------
 -- O servidor de verdade
 ---------------------------------------------------------------------
+
+local TOLD = { CROWN_LOST = "bad", CROWN_GOT = "good", CROWN_TOOK = "info", SHOE_GOT = "good", SHOE_LOST = "bad" } -- a cor de cada aviso
 
 local since: { [number]: number } = {} -- quando cada um chegou: o desempate de quem imprime igual
 
@@ -312,22 +343,22 @@ function Crown.Init()
 			set("CrownAt", state.At or 0) -- por último: é por ele que as telas sabem que ela voou
 		end,
 		Changed = function(state, prev)
-			local old, new = playerOf(prev.Id), playerOf(state.Id)
 			for _, player in Players:GetPlayers() do
-				if player == old and state.How == "took" then
-					Remotes.NotifyPlayer(player, "CROWN_LOST", { name = state.Name }, "bad")
-				elseif player == new and state.How == "best" and prev.Id ~= state.Id then
-					Remotes.NotifyPlayer(player, "CROWN_GOT", nil, "good") -- quem a tomou vê a cena, na entrega
-				elseif player ~= new and state.How == "took" then
-					Remotes.NotifyPlayer(player, "CROWN_TOOK", { name = state.Name }, "info")
+				local key = Rules.Told(state, prev, player.UserId)
+				if key then
+					Remotes.NotifyPlayer(player, key, { name = state.Name }, TOLD[key])
 				end
 			end
-			for _, player in { old, new } :: { any } do
-				Registry.Economy.Push(player) -- o que a máquina rende mudou
+			for _, id in { prev.Id or 0, state.Id or 0 } do
+				local player = playerOf(id)
+				if player then
+					Registry.Economy.Push(player) -- o que a máquina rende mudou
+				end
 			end
 		end,
 	})
 	Crown.Mark = system.Mark
+	Crown.Stuck = system.Stuck
 	Crown.Times = system.Times
 	Crown.Holder = system.Holder
 	Crown.Where = system.Where
@@ -357,16 +388,15 @@ function Crown.Init()
 			set("Rows", HttpService:JSONEncode(out))
 		end,
 		Shoe = function(now, before, trained)
-			local old, new = playerOf(if before then before.Id else nil), playerOf(if now then now.Id else nil)
 			set("Shoe", if now then now.Plot else 0)
 			set("ShoeUser", if now then now.Id else 0)
 			set("ShoeFrom", if before then before.Plot else 0)
 			set("ShoeAt", workspace:GetServerTimeNow()) -- por último, como o CrownAt
-			if new and trained then
-				Remotes.NotifyPlayer(new, "SHOE_GOT", nil, "good")
-			end
-			if now and old and old ~= new then
-				Remotes.NotifyPlayer(old, "SHOE_LOST", { name = now.Name }, "bad")
+			for _, player in Players:GetPlayers() do
+				local key = Dispute.Told(now, before, trained, player.UserId)
+				if key then
+					Remotes.NotifyPlayer(player, key, { name = (now :: Dispute.Row).Name }, TOLD[key])
+				end
 			end
 		end,
 	})

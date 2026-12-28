@@ -9,6 +9,7 @@
 	Teclado: 1 a 8, Backspace e Enter. Controle: o direcional e o A nas teclas, X apaga, Y tenta, B sai.
 	Ninguém fica preso: o X, andar de verdade ou pular fecha na hora, e o que já foi tentado está guardado no servidor. A câmera é a de uma cena
 	(Cutscenes.Film), então levar uma pancada ou nascer de novo também a devolve. Sem ela (outra cena na tela), o jogo continua igual, sem o zoom.
+	Estão roubando a casa da pessoa: a tela sai da frente, para ela ver e ouvir o alarme (que espera qualquer cena acabar), sem cortar o prêmio dela.
 	Errou: o porco ri, e as teclas já valem de novo. Abriu: ele espirra as moedas (com PULAR), e vem o cartão do dia.
 ]]
 
@@ -26,6 +27,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local Rules = require(Shared:WaitForChild("CodeRules"))
+local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local CodePig = require(script.Parent:WaitForChild("CodePig"))
 local CodeScreen = require(script.Parent:WaitForChild("CodeScreen"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
@@ -300,6 +302,12 @@ local function leaving(o: Open): boolean
 	return o.still and (humanoid.Jump or RobberyRules.Walked(o.walk, os.clock(), Config.RobberyFX.Scene.Nudge))
 end
 
+-- o alarme da casa dela está esperando esta tela? A resposta e o espirro acabam antes, e o cartão que acabou de abrir fica Robbed segundos (depois, o botão
+-- do porco o mostra de novo). Os palpites já estão no servidor
+local function robbed(o: Open): boolean
+	return Alarm.Waiting() and (not o.busy or (o.carded ~= nil and os.clock() - o.carded >= M.Robbed))
+end
+
 local function boom(o: Open)
 	o.boom = os.clock()
 	local at = CodePig.Frame() * CFrame.new(D.Rain.From[1], D.Rain.From[2], D.Rain.From[3])
@@ -317,7 +325,7 @@ local function boom(o: Open)
 end
 
 local function step(o: Open)
-	if leaving(o) then
+	if leaving(o) or robbed(o) then
 		CodeGame.Close()
 		return
 	end
@@ -335,11 +343,10 @@ function CodeGame.Open(): boolean
 		return false
 	end
 	local character = player.Character
-	local why = if not state then "CODE_WAIT"
-		elseif (tonumber(player:GetAttribute("Tutorial")) or 0) <= Config.Tutorial.Steps then "CODE_NO_TUTORIAL"
-		elseif character and (tonumber(character:GetAttribute("Carrying")) or 0) > 0 then "CODE_NO_CARRYING"
-		elseif player:GetAttribute("Chased") == true then "CODE_NO_CHASED"
-		else nil
+	local why = Rules.Refusal({
+		Ready = state ~= nil, Tutorial = player:GetAttribute("Tutorial"), Carrying = if character then character:GetAttribute("Carrying") else nil, Chased = player:GetAttribute("Chased"),
+		RaceIn = player:GetAttribute("RaceIn"),
+	})
 	if why or not state then
 		if say and why then
 			say(Locale.T(why), "info")

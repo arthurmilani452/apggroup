@@ -513,6 +513,39 @@ return function(t)
 	end
 	local far = apart({ hands(nil, true) }, { hands(nil, true, true) })
 	t.check(far < 0.05, ("nocauteado: larga tudo, como quem não segurava nada (%.2f)"):format(far))
+	-- o servidor prende o corpo (o nocaute, a cadeia, o esconderijo, a cabine da roda-gigante) na mesma âncora que a tela usa: quando o gesto, ou a cena, larga a
+	-- pessoa, essa fica. Se saísse, ela andava tonta só na tela dela, e aparecia longe quando o servidor a soltasse
+	for mark, value in { Knocked = true, Jailed = true, Hidden = true, Wheel = 2 } :: { [string]: any } do
+		for _, place in { "o cofre", "a vitrine", "o caixa" } do
+			local name = ("%s segurando %s"):format(mark, place)
+			local w = World()
+			local me = w.person("Eu", if place == "a vitrine" then -1 else 0.4, if place == "o caixa" then 4.6 elseif place == "o cofre" then 2.8 else 3.4, {})
+			local shop = w.shop("Pastelaria", if place == "o caixa" then 0 else 60, 0, if place == "o caixa" then 0 else 60)
+			local glass = if place == "a vitrine" then w.item(shop, "Epico", 0, 3.2, 0) else nil
+			local vault = if place == "o cofre" then put(w, "PROMPT_STEAL", places.PROMPT_STEAL) else nil
+			w.start()
+			local prompt = vault or (if glass then glass.Prompt else shop.Prompt)
+			w.press(prompt)
+			w.play(1)
+			t.check(me.Root.Anchored == true, name .. ": antes, a tela a prende no lugar (sem isso este caso não prova nada)")
+			me.Root.Anchored = true -- o servidor: a âncora e a marca, no mesmo quadro
+			me.Character:SetAttribute(mark, value)
+			local loose = 0
+			w.play(0.4, function()
+				loose += if me.Root.Anchored then 0 else 1
+			end)
+			w.release(prompt)
+			w.play(0.4, function()
+				loose += if me.Root.Anchored then 0 else 1
+			end)
+			t.eq(loose, 0, name .. ": continua presa em todos os quadros")
+			t.check(mark == "Knocked" or w.off(me) < 0.05, ("%s: e o gesto a largou (%.2f)"):format(name, w.off(me))) -- (nocauteada, o que se vê é o tonto)
+			me.Root.Anchored = false -- o servidor solta
+			me.Character:SetAttribute(mark, nil)
+			w.play(0.2)
+			t.check(me.Root.Anchored == false, name .. ": o servidor soltou, ela está livre")
+		end
+	end
 
 	-------------------------------------------------------------------
 	-- 7) a cena do caixa da Pastelaria: a que o dono viu e aprovou

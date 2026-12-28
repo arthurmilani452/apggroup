@@ -7,10 +7,12 @@
 	  • Quem está perto vê a caixa do outro cair, sem câmera nem letreiro.
 	  • Com "menos movimento", longe do pódio, ou com outra cena na tela: nada cai do céu, só o recado parado no alto, com o retrato do veículo.
 	  • Não abriu nada: o recado diz quantas taças entraram, com a barra, e quantas faltam para o próximo. Tocar nele abre a garagem.
+	  • Abriu dois de uma vez (quem ganha a primeira corrida da vida): a cena é de um, e o outro vem na plaquinha "E também" e com NOVO! na garagem.
 	  RideScene.Start({ Host, Order })  liga; Host = a coluna dos avisos do alto, Order() = o lugar do próximo nela
 	  RideScene.On(kind, data)          um aviso do servidor (a conferência chama daqui)
 	  RideScene.Step(now)               um quadro das cenas (o jogo chama; a conferência também)
 	  RideScene.Playing()               quantas caixas estão na rua agora
+	  RideScene.Sign(screen, id, also)  o letreiro da cena e a plaquinha de quem abriu junto (o teste e a foto chamam daqui)
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -319,8 +321,23 @@ local function controls(free: boolean)
 	end)
 end
 
--- o letreiro: a plaquinha e o nome do veículo, no pé da tela, em cima da faixa preta
-local function sign(screen: ScreenGui, id: string): Frame
+-- "E também: o patinete", com o retrato dele na ponta da plaquinha; nil = só abriu um
+local function plus(parent: Instance, also: { string }, center: UDim2, height: number, max: number, z: number): Frame?
+	if #also == 0 then
+		return nil
+	end
+	local names = {}
+	for _, id in also do
+		table.insert(names, Locale.T("RIDE_TO_" .. id))
+	end
+	local plate = Toy.Sign(parent, Locale.T("RIDE_ALSO", { ride = table.concat(names, ", ") }), Color3.fromHex(Config.UI.Kit.Tones.Epico[1]), center, height, max, z)
+	plate.Name = "Also"
+	RidePic.New(plate, also[1], { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, height * 0.36, 0.5, 1), Size = UDim2.fromOffset(height * 1.5, height * 1.5), Rotation = 6, ZIndex = 4 })
+	return plate
+end
+
+-- o letreiro: a plaquinha e o nome do veículo, no pé da tela, em cima da faixa preta; dentro da faixa, o que abriu junto
+local function sign(screen: ScreenGui, id: string, also: { string }): (Frame, Frame?)
 	local view = UI.viewport()
 	local wide = math.min(760, view.X / UI.currentScale() - 32)
 	local box = UI.create("Frame", {
@@ -330,8 +347,15 @@ local function sign(screen: ScreenGui, id: string): Frame
 	Toy.Title(box, Locale.T("RIDE_" .. id), { Name = "Who", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 86), StrokeThickness = 6, ZIndex = 2 })
 	local plate = Toy.Sign(box, Locale.T("RIDE_OPENED"), Color3.fromHex(Config.UI.Kit.Tones.Perigo[1]), UDim2.new(0.5, 0, 0, 26), 46, wide, 3)
 	plate.Rotation = -2
-	return box
+	local more = plus(screen, also, UDim2.fromScale(0.5, 1 - Config.Cutscenes.BarFrac * 0.52), 42, wide, 3)
+	if more then
+		more.Visible = false
+		UI.autoScale(more)
+	end
+	return box, more
 end
+
+RideScene.Sign = sign
 
 local function ask(action: string)
 	task.spawn(function()
@@ -343,8 +367,8 @@ local function ask(action: string)
 	end)
 end
 
-local function film(s: Stage): boolean
-	local board: Frame? = nil
+local function film(s: Stage, also: { string }): boolean
+	local board: Frame?, more: Frame? = nil, nil
 	return Cutscenes.Film(function(): (CFrame?, number?)
 		local t = os.clock() - s.From
 		local camera = Workspace.CurrentCamera
@@ -355,6 +379,10 @@ local function film(s: Stage): boolean
 			board.Visible = true
 			UI.popIn(board)
 		end
+		if more and not more.Visible and t > S.Burst + 0.6 then
+			more.Visible = true
+			UI.popIn(more)
+		end
 		local eye, to, lens = RideCut.Eye(t, S)
 		local k, side = s.Scale, s.Side
 		local view = camera.ViewportSize
@@ -363,7 +391,7 @@ local function film(s: Stage): boolean
 		blend = S.Blend, out = S.Glide, high = true, keep = {},
 		setup = function(screen: ScreenGui)
 			controls(false)
-			board = sign(screen, s.Id)
+			board, more = sign(screen, s.Id, also)
 		end,
 		skip = function() -- já sobe: o servidor põe o veículo embaixo dela, e o resto da cena some
 			ask("Go")
@@ -379,7 +407,7 @@ end
 -- O recado do alto
 ---------------------------------------------------------------------
 
-local W, H, PIC = 500, 118, 132
+local W, H, PIC, PLUS = 500, 118, 132, 42 -- PLUS: quanto ele cresce quando dois abriram de uma vez
 
 local function garage()
 	local module = script.Parent:FindFirstChild("RidePanel")
@@ -402,6 +430,7 @@ local function notice(data: any)
 		return
 	end
 	local id, left = data.Id, tonumber(data.Left) or 0
+	local tall = H + if #data.Also > 0 then PLUS else 0
 	local gone = false
 	local card: TextButton
 	local function close()
@@ -410,7 +439,7 @@ local function notice(data: any)
 			UI.popOut(card, Config.UI.Motion.CloseTime)
 		end
 	end
-	card = Toy.Card(host, { Name = "RideCall", LayoutOrder = if options.Order then options.Order() else 0, Size = UDim2.fromOffset(W, H), Selectable = false }, if id then "Lendario" else "Noite", function()
+	card = Toy.Card(host, { Name = "RideCall", LayoutOrder = if options.Order then options.Order() else 0, Size = UDim2.fromOffset(W, tall), Selectable = false }, if id then "Lendario" else "Noite", function()
 		close()
 		garage()
 	end)
@@ -433,6 +462,10 @@ local function notice(data: any)
 		Name = "Left", Position = UDim2.fromOffset(x, 82), Size = UDim2.new(1, -x - 16, 0, 25), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, StrokeThickness = 2.5, TextColor3 = UI.Colors.Paper, Parent = card,
 		Text = if not data.Next then Locale.T("RIDE_FULL") elseif left == 1 then Locale.T("RIDE_LEFT_ONE", { ride = Locale.T("RIDE_TO_" .. data.Next) }) else Locale.T("RIDE_LEFT", { n = left, ride = Locale.T("RIDE_TO_" .. data.Next) }),
 	})
+	local more = plus(card, data.Also, UDim2.fromOffset(x - 2, H + PLUS / 2 - 7), 34, W - x - 50, 4)
+	if more then
+		more.AnchorPoint = Vector2.new(0, 0.5) -- alinhada com o texto de cima; o retrato fica na outra ponta, longe dele
+	end
 	FX.Sound("VeicTaca")
 	UI.popIn(card)
 	task.delay(S.Card, close)
@@ -452,6 +485,13 @@ local function on(kind: string, data: any)
 	if data.Next and not Config.Rides.List[data.Next] then
 		data.Next = nil
 	end
+	local also: { string } = {}
+	for _, one in if type(data.Also) == "table" then data.Also else {} do
+		if Config.Rides.List[one] then
+			table.insert(also, one)
+		end
+	end
+	data.Also = also
 	local model = if typeof(data.Model) == "Instance" and data.Model:IsA("Model") and data.Model.Parent then data.Model else nil
 	local root = model and model:FindFirstChild("HumanoidRootPart")
 	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
@@ -463,7 +503,7 @@ local function on(kind: string, data: any)
 		if mine or (not far and #stages < (if has("LowGfx") then BAGS.Low else BAGS.High)) then
 			if not mine or not Cutscenes.Busy() then
 				local s = open(id, model, root, humanoid, mine)
-				filmed = mine and film(s)
+				filmed = mine and film(s, also)
 			end
 		end
 	end

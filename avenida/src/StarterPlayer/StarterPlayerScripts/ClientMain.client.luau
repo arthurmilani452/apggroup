@@ -203,6 +203,7 @@ if not robberyLoaded then
 		end,
 	}
 end
+AttackInput.Shoved = RobberyFX.Shove -- quem leva um golpe que empurra voa, mesmo segurando um botão
 -- Painéis do ranking na praça: se o módulo falhar ao carregar, eles ficam no "Carregando..." e a tela segue
 local rankingLoaded, RankingBoards = pcall(function()
 	return require(script.Parent:WaitForChild("RankingBoards"))
@@ -1312,7 +1313,10 @@ local routeHeight = 0 -- antes da escala: virar o celular muda a escala
 local raceBottom = 0 -- até onde desce o cronômetro da corrida (px)
 local roboBottom = 0 -- e a vida do DELEGADO ROBÔ (nunca os dois juntos)
 local function layoutTop()
-	local base = math.max(Hud.CenterTop(), UI.TOP_INSET + T.Margin + alarmShift)
+	local top = UI.TOP_INSET + T.Margin
+	local under = math.max(top, raceBottom, roboBottom) -- a faixa do alarme também aparece na corrida: embaixo do cronômetro
+	pcall(Alarm.SetTop, under)
+	local base = math.max(Hud.CenterTop(), if alarmShift > 0 then under + alarmShift else top)
 	pcall(TutorialUI.SetTop, base)
 	pcall(RouteGuide.SetTop, base)
 	toastHost.Position = UDim2.new(0.5, 0, 0, math.max(base + math.max(tutorialShift, routeHeight * UI.currentScale()), raceBottom, roboBottom))
@@ -1353,7 +1357,8 @@ TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 	return gold
 end
 
-local alarmOk, alarmErr = pcall(Alarm.Start, gui, function(visible: boolean, height: number)
+-- na tela dos avisos: a do jogo fica atrás de qualquer janela aberta, e a pessoa ouviria a buzina sem ver o que é
+local alarmOk, alarmErr = pcall(Alarm.Start, toastGui, function(visible: boolean, height: number)
 	alarmShift = if visible then height * UI.currentScale() else 0
 	layoutTop()
 end)
@@ -1435,7 +1440,7 @@ end)
 task.spawn(function()
 	local ok, err = pcall(function()
 		local fight = require(script.Parent:WaitForChild("RoboFight")) :: any
-		Hud.Robo = fight.Eta
+		Hud.Robo, fight.Shoved = fight.Eta, RobberyFX.Shove
 		fight.Start(function(bottom: number)
 			roboBottom = bottom
 			layoutTop()
@@ -1632,6 +1637,21 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[ClientMain] CrownFX falhou:", err)
+	end
+end)
+-- o gato da máquina: a caixinha na parede, o fio na praça e o gatinho mecânico; ele ouve o aviso de que um gato acabou, e por quê
+task.spawn(function()
+	local ok, err = pcall(function()
+		local TapFX = require(script.Parent:WaitForChild("TapFX")) :: any
+		Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
+			if kind == "TapEnd" then
+				TapFX.Ended(data)
+			end
+		end)
+		TapFX.Start()
+	end)
+	if not ok then
+		warn("[ClientMain] TapFX falhou:", err)
 	end
 end)
 -- <<< COROA

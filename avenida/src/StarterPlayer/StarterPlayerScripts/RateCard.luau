@@ -50,8 +50,8 @@ local function tell(what: string, stars: number?)
 	end
 end
 
--- a tela está livre? Nada de painel, tutorial, perseguição, malote, corrida ou cartão grande (ScreenTurn), nem de cena, da oferta da loja ou do cartão
--- da corrida, que no computador mora no mesmo canto. `mine` = a tela de quem pergunta: a nota e o cartão do amanhã moram no mesmo lugar, um por vez
+-- a tela está livre? Nada de painel, tutorial, perseguição, malote, corrida, cena ou cartão grande (ScreenTurn), nem da oferta da loja ou do cartão da
+-- corrida, que no computador mora no mesmo canto. `mine` = a tela de quem pergunta: a nota e o cartão do amanhã moram no mesmo lugar, um por vez
 local function free(mine: string): boolean
 	local gui = player:WaitForChild("PlayerGui")
 	for _, name in CARDS do
@@ -62,11 +62,6 @@ local function free(mine: string): boolean
 	local camera = Workspace.CurrentCamera
 	if not ScreenTurn.Free(column) or camera and camera.CameraType == Enum.CameraType.Scriptable then
 		return false
-	end
-	for _, child in gui:GetChildren() do
-		if child:IsA("ScreenGui") and child.Enabled and string.sub(child.Name, 1, 5) == "Scene" then
-			return false
-		end
 	end
 	local offer, race = gui:FindFirstChild("AvenidaOffer"), gui:FindFirstChild("AvenidaRace")
 	local signUp = race and race:FindFirstChild("Card")

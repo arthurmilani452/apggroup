@@ -383,7 +383,7 @@ class Quepe:
     def middle(self, y=None):
         return tuple(self.where @ Vector((0, self.band if y is None else y, 0)))
 
-    def draw(self, m, colors=(BLUE, NIGHT, GOLD), labels=("HeadQuepe", "HeadAba", "HeadBrasao"), segments=18, visor=(0.36, 62, 0.12), badge=0.24, low=0.5, trim=True, tilt=0):
+    def draw(self, m, colors=(BLUE, NIGHT, GOLD), labels=("HeadQuepe", "HeadAba", "HeadBrasao"), segments=18, visor=(0.36, 62, 0.12), badge=0.24, low=0.5):
         """O pano com o debrum de ouro na quina, a faixa, a aba de beirada dourada e a estrela. low = a altura da estrela no pano."""
         cloth, dark, gold = colors
         hat, brim, crest = labels
@@ -414,12 +414,11 @@ class Quepe:
             for i in (0, cols):
                 bm.faces.new([row[i] for row in made])
         m.add(brim, dark, shade)
-        if trim:
-            piping(m, crest, gold, [edge(2 * i / cols - 1, 1.0, -0.01) for i in range(cols + 1)], self.where @ Vector((0, -0.1, 0.1)), 0.05, 0.05, taper=True)
-            piping(m, crest, gold, [self.point(t, rows[3][0]) for t in turns], middle, 0.055, 0.06, closed=True)
+        piping(m, crest, gold, [edge(2 * i / cols - 1, 1.0, -0.01) for i in range(cols + 1)], self.where @ Vector((0, -0.1, 0.1)), 0.05, 0.05, taper=True)
+        piping(m, crest, gold, [self.point(t, rows[3][0]) for t in turns], middle, 0.055, 0.06, closed=True)
         high = self.band + (self.tall - self.band) * low
         if badge:
-            gem(m, crest, gold, self.plate(high), star(0, 0, badge, tilt), (0, 0), 0.21, low=0.07, deep=-0.2, middle=self.where @ Vector((0, high, 0)))
+            gem(m, crest, gold, self.plate(high), star(0, 0, badge), (0, 0), 0.21, low=0.07, deep=-0.2, middle=self.where @ Vector((0, high, 0)))
 
 
 # ---------------------------------------------------------------------------
@@ -453,9 +452,9 @@ def helmet(m, line=(44, 56, 102, 118, 122), grow=0.22, glass=(64, 39, 9), segmen
         add_open(m, "HeadAcoTropa", SILVER, disc, middle=tuple(p - out * 0.4))
 
 
-def vest(m, body, y, w, h, badge=0.2, lift=0.2, straps=3.3, light=True, back=True, pouches=True, square=4.2):
+def vest(m, body, y, w, h, badge=0.2, lift=0.2, straps=3.3, light=True, back=True, pouches=True, square=4.2, sink=0.0):
     """O colete acolchoado por cima da farda: a placa da frente e a das costas com o vivo de aço, as alças, a faixa de luz, a estrela e os bolsos. y = o meio dele, w e h = as
-    meias medidas; straps = a altura do ombro (tudo no tamanho final)."""
+    meias medidas; straps = a altura do ombro (tudo no tamanho final); sink = quanto a estrela entra no colete (na barriga redonda ela ficava no ar)."""
     def behind(px, py, g=0.0):
         return body.face(px, py, g, side=1)
     mid = (0, y, body.at(y)[4])
@@ -476,7 +475,7 @@ def vest(m, body, y, w, h, badge=0.2, lift=0.2, straps=3.3, light=True, back=Tru
         bar = [(-w * 0.62, 0.055), (w * 0.62, 0.055), (w * 0.62, -0.055), (-w * 0.62, -0.055)]
         gem(m, "TorsoLuzTropa", ICE, lambda px, py, g=0.0: body.face(px, y - h * 0.5 + py, lift + g), bar, (0, 0), 0.06, low=0.05, deep=-0.06)
     if badge:
-        gem(m, "TorsoAcoTropa", SILVER, plate(body, 0, y + h * 0.2), star(0, 0, badge), (0, 0), lift + 0.17, low=lift + 0.06, deep=lift - 0.08)
+        gem(m, "TorsoAcoTropa", SILVER, plate(body, 0, y + h * 0.2), star(0, 0, badge), (0, 0), lift + 0.17 - sink, low=lift + 0.06 - sink, deep=lift - 0.08 - sink)
     if pouches:
         for x in (-0.5, 0.5):
             m.box("TorsoColeteTropa", BLACK, (w * 0.62, 0.28, 0.24), tuple(body.face(x * w, y - h * 1.04, lift * 0.7)), (0, -14 * (1 if x > 0 else -1), 0), bevel=0.0)
@@ -530,9 +529,9 @@ def pauldron(m, at, side, r=0.6, tilt=14, tall=1.0, upper=True, lower=True, seco
 IRIS = lp.rgb(36, 150, 255)
 
 
-def eyes(m, skin, x, y, w, h, lift, look, iris=IRIS, n=18, where=face, lash=INK, lid=0.0):
+def eyes(m, skin, x, y, w, h, lift, look, iris=IRIS, n=18, where=face):
     """Os dois olhos saltados: o branco, a íris de cor, a pupila e os dois brilhos; e o olho fechado da pancada, no direito. look = (quanto olha para dentro, para
-    baixo, meia largura e meia altura da íris). lid = a pálpebra de cima (quanto ela tapa, de 0 a 1), da cor `lash`."""
+    baixo, meia largura e meia altura da íris)."""
     out = {}
     for s in (-1, 1):
         on = out[s] = dome(s * x, y, w, h, lift, where)

@@ -7,7 +7,8 @@
 	  OfferRules.Wants(cfg, own, key)              -> esse item está à venda e ainda serve para ele?
 	  OfferRules.Pick(cfg, memory, own, moment, now, skip?) -> a chave a oferecer, ou nil. skip = { [chave] = true }: agora não
 	  OfferRules.Show(memory, key, now)            -> apareceu: conta o respiro (Every) e as vezes do item (PerItem)
-	  OfferRules.Calm(t)                           -> dá para mostrar agora? Nunca em perseguição, com o malote, caído, escondido, em cena, com um painel aberto ou no tutorial
+	  OfferRules.Calm(t)                           -> dá para mostrar agora? Nunca em perseguição, com o malote, caído, escondido, em cena, com um painel
+	                                                  aberto, com uma festa ou um prêmio na tela ou no tutorial
 	  OfferRules.For(cfg, key)                     -> o que se compra quando a pessoa prova `key` (a dança do VIP vem no VIP)
 	  OfferRules.Spot(tela, altura)                -> em pixels: a beirada direita do cartão, o meio da altura dele e o x de fora da tela, por onde
 	                                                  entra e sai. tela = a do HudLayout (Hud.Screen()); altura antes da escala
@@ -21,7 +22,7 @@ local OfferRules = {}
 
 export type Memory = { Began: number, Last: number?, Shown: { [string]: number }, Count: number, Sum: number }
 
-local BUSY = { "Chased", "Carrying", "Knocked", "Hidden", "Scene", "Panel", "Tutorial", "Dead", "Trying" }
+local BUSY = { "Chased", "Carrying", "Knocked", "Hidden", "Scene", "Panel", "Prize", "Tutorial", "Dead", "Trying" }
 
 function OfferRules.New(now: number): Memory
 	return { Began = now, Last = nil, Shown = {}, Count = 0, Sum = 0 }

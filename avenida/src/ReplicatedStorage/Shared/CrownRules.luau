@@ -5,13 +5,16 @@
 	bônus (o que se compra na loja não compra a coroa); Off = ainda não concorre (escudo de novato ou na lição), mas quem já está com ela a mantém.
 	  CrownRules.New()                        - o estado de um servidor que abriu: { Round, Rest, Plot?, Id?, Name?, From?, How?, At? }
 	  CrownRules.Best(bases)                  - a que mais imprime. Empate: gente antes de vizinho, depois quem está há mais tempo, depois o terreno menor
-	  CrownRules.Settle(state, bases, agora)  - o dono sumiu da lista (ou não há dono): passa para a melhor. true = mudou
+	  CrownRules.Settle(state, bases, agora)  - o dono sumiu da lista (ou não há dono): passa para a melhor, e descansa (na casa de um vizinho, não). true = mudou
 	  CrownRules.Mark(state, plot, id, agora) - `id` roubou o cofre do terreno `plot`: a marca que o malote leva, ou nil (não é a base da coroa, é o
 	                                            próprio dono, ou ela acabou de trocar)
 	  CrownRules.Takes(state, marca, id)      - o malote com essa marca chegou na casa de `id`: a coroa é dele? A marca vale até alguém tomar a coroa;
 	                                            o dono sair do jogo no meio do caminho não a apaga
 	  CrownRules.Take(state, base, agora)     - tomou: a coroa vai para `base`, e descansa Config.Crown.Rest segundos
 	  CrownRules.RestLeft(state, agora)       - quanto falta do descanso (s)
+	  CrownRules.Told(state, antes, id)       - ela mudou: o que `id` lê (a chave do texto), ou nil. antes = { Id?, Here? }, quem estava com ela e se estava
+	                                            jogando. Quem a tomou vê a cena; quem já era o dono e só mudou de terreno não lê nada; quem entrou no jogo
+	                                            e é dono da casa onde ela já estava ganhou agora
 	  CrownRules.Gold(ultima, agora)          - as notas de ouro de quem está com ela: (quando começou a vez de agora, até quando vai)
 	  CrownRules.Clean(save)                  - { Took, Seconds, Gold } do save, sem nada torto
 	  CrownRules.Arc(ax, ay, az, bx, by, bz, u) - onde ela está no voo, de 0 a 1: (x, y, z)
@@ -93,7 +96,8 @@ function CrownRules.Settle(state: State, bases: { Base }, now: number): boolean
 		return false
 	end
 	move(state, best, "best", now)
-	state.Rest = now + C.Rest
+	-- o descanso protege gente. O vizinho está fora do jogo e não perde nada, e a casa dele só abre uma vez por dia para cada um: lá ela sai na hora
+	state.Rest = if best and best.Neighbor then now else now + C.Rest
 	return true
 end
 
@@ -116,6 +120,17 @@ function CrownRules.Take(state: State, base: Base, now: number)
 	move(state, base, "took", now)
 	state.Rest = now + C.Rest
 	state.Round += 1 -- as outras marcas que estavam na rua não valem mais
+end
+
+function CrownRules.Told(state: State, before: { Id: number?, Here: boolean?, [string]: any }, id: number): string?
+	if not state.Id then
+		return nil
+	end
+	local took = state.How == "took" and before.Id ~= state.Id -- alguém a trouxe agora, na entrega
+	if id == state.Id then
+		return if took or before.Id == id and before.Here then nil else "CROWN_GOT"
+	end
+	return if not took then nil elseif id == before.Id then "CROWN_LOST" else "CROWN_TOOK"
 end
 
 function CrownRules.Gold(last: number, now: number): (number, number)

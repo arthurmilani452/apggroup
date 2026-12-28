@@ -7,6 +7,9 @@
 	  w.set({ nome = valor })      os atributos de ReplicatedStorage.Dispute, o ...At por último, como o servidor
 	  w.person(nome, id, x, z)     alguém no servidor: { Player, Character, Head, ... } · w.me = quem está jogando (id 1)
 	  w.house(n, nível)            a casa do terreno n cai e sobe outra
+	  w.box(n, pode) -> prompt     a caixinha do servidor (TapBox), com o botão ARRANCAR; pode = este jogador é da casa. prompt.PromptButtonHoldBegan:Fire()
+	  w.skin(n, fase)              a máquina da casa n dentro do salão, desenhada nesta tela; fase = nil: o salão não aparece aqui
+	  w.floor(x, z)                a altura do chão (o raio da tela acha esta)
 	  w.find(nome) -> { modelo }   o que a tela pôs em cena com esse nome · w.at(modelo) = o CFrame dele (pela primeira peça)
 	  w.sounds, w.puffs, w.templates, w.films, w.warns     o que tocou, na ordem, com t = o segundo
 	  w.still, w.low, w.calm, w.eye                        "menos movimento", gráficos leves, ninguém ocupado, a câmera
@@ -15,7 +18,7 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
 local SCREENS = "StarterPlayer/StarterPlayerScripts/"
-local REAL: { [string]: string } = { CrownFX = SCREENS, TapFX = SCREENS, ShoeFX = SCREENS, MalaModel = SCREENS }
+local REAL: { [string]: string } = { CrownFX = SCREENS, TapFX = SCREENS, ShoeFX = SCREENS, MalaModel = SCREENS, DisputeKit = SCREENS }
 local CFrame, Vector3, Vector2, Color3, Enum = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.Color3, roblox.Enum
 local UTC = 1700000000 -- o relógio do servidor quando w.now = 0
 
@@ -44,6 +47,8 @@ local function new(class: string, parent: any?): any
 	if PARTS[class] then
 		self.CFrame, self.Size, self.Color = CFrame.new(), Vector3.new(4, 1, 2), Color3.new(0.6, 0.6, 0.6)
 		self.Material, self.Transparency, self.LocalTransparencyModifier, self.CanCollide, self.Reflectance = Enum.Material.Plastic, 0, 0, true, 0
+	elseif class == "ProximityPrompt" then
+		self.Enabled, self.PromptButtonHoldBegan, self.PromptButtonHoldEnded = true, signal(), signal()
 	elseif class == "ParticleEmitter" then
 		self.Sparks = 0
 		self.props.Emit = function(_, n) self.Sparks += n end
@@ -137,6 +142,11 @@ end
 function Node:Destroy()
 	self.Parent = nil
 end
+function Node:ClearAllChildren()
+	for _, kid in self:GetChildren() do
+		kid:Destroy()
+	end
+end
 
 return function(readFile: (string) -> string, load: (string) -> any, module: string, spec: any?): any
 	local given = spec or {}
@@ -225,6 +235,47 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 		end
 		w.house(n, levels[n])
 	end
+	-- os pisos do gerador: os anéis da praça, o caminho e o quintal de cada casa
+	function w.floor(x: number, z: number): number
+		local r = math.sqrt(x * x + z * z)
+		for _, ring in { { 15, 0.3 }, { 31, 0.25 }, { 41.8, 0.2 }, { 43.2, 0.15 }, { 45, 0.1 } } do
+			if r < ring[1] then
+				return ring[2]
+			end
+		end
+		for n = 1, 7 do
+			local at = w.plot(n).Anchors.CFrame:PointToObjectSpace(Vector3.new(x, 0, z))
+			if math.abs(at.X) < 30 and at.Z > -35 and at.Z < 35 then
+				return if (math.abs(at.X) < 4 and at.Z > -1) or (math.abs(at.X) < 15 and at.Z < -2) then 0.2 else 0.1
+			elseif math.abs(at.X) < 4.72 and at.Z >= 35 and at.Z < 116 then
+				return if math.abs(at.X) > 4.02 then 0.29 else 0.1
+			end
+		end
+		return 0
+	end
+	function w.box(n: number, mine: boolean): any
+		local box = new("Part", space)
+		box.Name, box.CFrame = "TapBox", w.plot(n).Anchors.CFrame * CFrame.new(-5.2, 4.9, -1.5)
+		local prompt = new("ProximityPrompt", box)
+		prompt.Name, prompt.Enabled = "CutPrompt", mine
+		prompt:SetAttribute("PlotIndex", n)
+		return prompt
+	end
+	function w.skin(n: number, stage: number?)
+		local mint = w.plot(n).Built.Mint
+		for _, one in mint:GetChildren() do
+			if one:GetAttribute("Stage") then
+				one:Destroy()
+			end
+		end
+		mint:SetAttribute("Scale", 0.76)
+		mint.Anchor.CFrame = w.plot(n).Anchors.CFrame * CFrame.new(18.2, 260, -5.5) * CFrame.Angles(0, math.pi, 0)
+		if stage then
+			local skin = new("Model", mint)
+			skin.Name = "Maquina" .. stage
+			skin:SetAttribute("Stage", stage)
+		end
+	end
 	-- a cópia da nota que o MintFX faz voar: nasce com a cor que a Nota tem agora
 	function w.bill(n: number, i: number): any
 		local view = effects:FindFirstChild("MintView" .. n)
@@ -276,6 +327,11 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 			end
 		end,
 		GetServerTimeNow = function() return UTC + w.now end,
+		Raycast = function(_, from, way)
+			w.rays = (w.rays or 0) + 1
+			local y = w.floor(from.X, from.Z)
+			return if from.Y > y and from.Y + way.Y < y then { Position = Vector3.new(from.X, y, from.Z) } else nil
+		end,
 	}, { __index = function(_, key)
 		if key == "CurrentCamera" then
 			return camera
@@ -326,8 +382,9 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 				note(w.templates, { name = name, at = at, seconds = seconds })
 				return w.owner
 			end,
-			Block = function(parent, size, color)
+			Block = function(parent, size, color, shape)
 				local part = new("Part")
+				part.Shape = shape or Enum.PartType.Block
 				part.Size, part.Color, part.Anchored, part.CanCollide, part.Parent = size, Color3.fromRGB(color[1], color[2], color[3]), true, false, parent
 				return part
 			end,
@@ -389,9 +446,15 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 				return nil
 			end,
 		},
-		ReplicatedStorage = { WaitForChild = function(_, name)
-			return if name == "Dispute" then dispute else { WaitForChild = function(_, module) return module end }
-		end },
+		ReplicatedStorage = {
+			WaitForChild = function(_, name)
+				return if name == "Dispute" then dispute else { WaitForChild = function(_, module) return module end }
+			end,
+			-- os modelos que já chegaram: os mesmos que o FX.Made empresta
+			FindFirstChild = function(_, name)
+				return if name == "Models3D" then { FindFirstChild = function(_, model) return given.models and given.models[model] end } else nil
+			end,
+		},
 	}
 	local function screen(name: string): any
 		if fakes[name] then
@@ -404,6 +467,7 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 		local env = setmetatable({
 			script = { Parent = { WaitForChild = function(_, k) return k end } }, workspace = proxy, require = screen, Instance = { new = new },
 			game = { GetService = function(_, service) return services[service] or error(name .. " pediu o serviço " .. service) end },
+			RaycastParams = { new = function() return {} end },
 			CFrame = CFrame, Vector3 = Vector3, Vector2 = Vector2, Color3 = Color3, Enum = Enum, UDim2 = roblox.UDim2, UDim = roblox.UDim, NumberRange = roblox.NumberRange,
 			NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence,
 			Random = { new = function() return { NextNumber = function(_, a, b) return ((a or 0) + (b or 1)) / 2 end } end },

@@ -148,7 +148,9 @@ function Rides.Make(deps: Deps)
 			try("o registro", deps.Log, player, C.Event, { ride = id })
 		end
 		local next, left = Rules.Next(save.Cups)
-		local prize: Prize = { Got = got, Cups = save.Cups, Id = table.remove(fresh), Also = fresh, Next = next, Left = left }
+		-- abriu mais de um: a cena e a tecla são do melhor; na primeira corrida da vida, da bicicleta (o prometido é sair pedalando). O outro vai em Also
+		local id = table.remove(fresh, if before == 0 then 1 else #fresh)
+		local prize: Prize = { Got = got, Cups = save.Cups, Id = id, Also = fresh, Next = next, Left = left }
 		riderOf(player).Prize = prize
 		push(player)
 		return prize
