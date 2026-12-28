@@ -265,7 +265,7 @@ return function(t)
 	-- 2) o servidor
 	-----------------------------------------------------------------
 	local function server(): any
-		local w: any = { now = 5000, players = {}, inside = {}, bag = {}, sent = {}, notes = {}, over = {} }
+		local w: any = { now = 5000, players = {}, inside = {}, bag = {}, sent = {}, notes = {}, over = {}, tired = {} }
 		local plots, owners = {}, {}
 		for index = 1, 2 do
 			local function part(name: string): any
@@ -305,7 +305,10 @@ return function(t)
 			Home = { PlayerList = function() return w.players end, InsideOf = function(p) return w.inside[p] end, OnDoor = quiet },
 			Carry = { IsCarrying = function(p) return w.bag[p] == true end, Give = function(p) w.bag[p] = true return true end },
 			Gangs = { Same = function(a, b) return w.gang == a or w.gang == b end },
-			Neighbors = { Friend = function() return false end, Refuse = quiet },
+			Neighbors = { -- a conta do dia, como o Game/Neighbors a faz: marcada assim que o malote sai
+				Friend = function() return false end, Refuse = function(p) return w.tired[p] end, Loot = function() return 35 end,
+				Stolen = function(p) w.tired[p] = "NEIGHBOR_DONE" end,
+			},
 			Economy = { Push = quiet },
 		}
 		local loop
@@ -423,6 +426,27 @@ return function(t)
 		w.inside[beto] = nil
 		w.pass(C.After + 1)
 		t.check(w.plots[1]:GetAttribute("Alarm") == false and w.plots[1]:GetAttribute("Robber") == nil and #w.sent == 0, "saiu: apaga do mesmo jeito")
+	end
+	do -- a casa de quem não está no jogo: quem levou o cofre ainda põe o gato na mesma porta aberta, e o "uma vez por dia" volta quando ela fecha
+		local w = server()
+		local dora, beto, caio = w.join("Dora", 9, 1), w.join("Beto", 2, 2), w.join("Caio", 3)
+		table.remove(w.players, table.find(w.players, dora))
+		dora.Parent, dora.Neighbor, dora.Data = nil, true, dora.profile.Data
+		local machine = Vector3.new(100, 3, 0)
+		local function tap(p: any): string
+			local can, why = w.Invasion.CanTap(1, p, machine)
+			return if can then "pode" else tostring(why)
+		end
+		w.inside[beto] = 1
+		w.pass(1)
+		t.eq(tap(beto), "pode", "o gato antes do cofre")
+		w.steal(beto, 1)
+		t.check(w.bag[beto] == true and w.tired[beto] == "NEIGHBOR_DONE", "levou o cofre, e a conta do dia já foi feita")
+		t.eq(tap(beto), "pode", "e depois do cofre também, com a porta ainda aberta")
+		w.tired[caio] = "NEIGHBOR_DONE"
+		t.eq(tap(caio), "NEIGHBOR_DONE", "quem já invadiu mais cedo não aproveita a porta que outro abriu")
+		w.pass(Config.Invasion.OpenFor + 1)
+		t.eq(tap(beto), "NEIGHBOR_DONE", "a porta fechou: agora, só amanhã")
 	end
 	do -- quem mora lá dentro não prende a dona num alarme sem fim, e quem sai do jogo também não
 		local w = server()
