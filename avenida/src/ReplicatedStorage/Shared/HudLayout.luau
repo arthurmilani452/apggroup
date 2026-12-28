@@ -143,7 +143,7 @@ end
 function HudLayout.Attack(s: Screen): Rect
 	local A = Config.UI.Attack
 	local at = if compact(s) then A.Small else A.Big
-	return rect(s.W - at.Right - at.Px, s.H - at.Bottom - at.Px, at.Px, at.Px)
+	return rect(s.W - at.Right - at.Px, s.H - at.Bottom - at.Px - (if upright(s) then A.Tall else 0), at.Px, at.Px)
 end
 
 function HudLayout.Race(s: Screen): Rect

@@ -1,4 +1,4 @@
-"""Os cinco atendentes das lojas pequenas (art/blender/AtendentesBalcao.py, Config.ClerkLook): o peso, os rótulos que o jogo procura, o tamanho igual ao da ficha,
+"""Os atendentes das lojas pequenas (art/blender/AtendentesBalcao.py e, os das seis lojas novas, AtendentesNovos*.py; Config.ClerkLook): o peso, os rótulos que o jogo procura, o tamanho igual ao da ficha,
 a roupa sem buraco (também com cada peça de momento aparecendo), nada solto, a silhueta de cada um por cima do balcão e as mãos segurando o que é deles. E, com o
 modelo de verdade nas poses do Shared/ClerkClips e o balcão na frente: o olho sempre aparece, escondido ninguém passa muito por cima, ninguém afunda nem atravessa o
 balcão. As contas dos clipes ficam no clerkclips_spec.luau; quem põe na loja e toca é o Clerks (clerks_spec.luau)."""
@@ -18,8 +18,11 @@ sys.path.insert(0, os.path.join(HERE, "..", "tools", "preview"))
 
 from test_cadeia_modelos import SHARED, box, build, check_script, check_stats, labels, rows  # noqa: E402
 
-PESSOAS = ("Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria")
-MODELS = {f"Atd{p}": ("AtendentesBalcao", 1500, 22) for p in PESSOAS}  # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
+# quem é (na ordem da ficha) e o script que desenha
+SCRIPTS = {**dict.fromkeys(("Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria"), "AtendentesBalcao"), "PetShop": "AtendentesNovos", "Surf": "AtendentesNovos",
+           "Fosseis": "AtendentesNovosB", "Tenis": "AtendentesNovosB", "Antiquario": "AtendentesNovosC", "Cambio": "AtendentesNovosC"}
+PESSOAS = tuple(SCRIPTS)
+MODELS = {f"Atd{p}": (file, 1500, 22) for p, file in SCRIPTS.items()}  # nome: (script, teto de triângulos, máximo de peças sem a Pivot)
 LIMB = re.compile(r"^(Head|Torso|Hip|Root|(?:Arm|Fore|Hand|Leg|Shin|Foot)[RL])[A-Z][A-Za-z0-9]*$")
 SIDED = ("Arm", "Fore", "Hand", "Leg", "Shin", "Foot")
 FACE = {"HeadOlho", "HeadPupila", "HeadPisca", "HeadPiscaRisco", "HeadBoca"}
@@ -28,7 +31,9 @@ R15 = {"Head": "Head", "Torso": "UpperTorso", "Hip": "LowerTorso", "Root": "Huma
 COUNTER, BACK, HALF, DEEP = 3.1, 1.6, 4.0, 3.0  # o balcão pequeno: a altura, a distância do pé até ele, metade da largura e a fundura (studs)
 OLHOS = {"Arcade": 1}  # o Cabelo só tem um olho de fora; os outros, dois
 # o que cada um segura desde o começo: { o começo do rótulo do que está na mão: os dedos que fecham em volta }
-MAO = {"Sorveteria": {"HandRCabo": "HandRDedos", "HandLCasca": "HandLDedos"}, "Arcade": {"HandRJogo": "HandRDedos"}, "Relojoaria": {"HandRRelogio": "HandRDedos"}}
+MAO = {"Sorveteria": {"HandRCabo": "HandRDedos", "HandLCasca": "HandLDedos"}, "Arcade": {"HandRJogo": "HandRDedos"}, "Relojoaria": {"HandRRelogio": "HandRDedos"},
+       "PetShop": {"HandREscova": "HandRLuva"}, "Surf": {"HandRParafina": "HandRDedos"}, "Fosseis": {"HandRCabo": "HandRDedos", "HandLOsso": "HandLDedos"},
+       "Tenis": {"HandLCadarco": "HandLDedos"}, "Antiquario": {"HandRCabo": "HandRDedos"}, "Cambio": {"HandLMaco": "HandLDedos"}}
 
 
 def _text():
@@ -94,9 +99,9 @@ def spot(who):
     return {k: float(v) for k, v in re.findall(r"\b(U|Back|Up) = (-?[\d.]+)", re.search(r"\bSpot = \{([^{}]*)\}", ficha()[who]).group(1))}
 
 
-def script():
+def script(who="Padaria"):
     pytest.importorskip("bpy")
-    return importlib.import_module("AtendentesBalcao")
+    return importlib.import_module(SCRIPTS[who])
 
 
 _corpo, _em_pe = {}, {}
@@ -108,7 +113,7 @@ def em_pe(who):
         return _em_pe[who]
     from mathutils import Vector
 
-    L = script()
+    L = script(who)
     P = sys.modules["Pedestres"]
     tall, wide, head = L.SIZES[who]
     neck = 3.4
@@ -223,8 +228,9 @@ def test_stats(name):
     check_stats(name, MODELS)
 
 
-def test_script_builds_what_models_json_says():
-    check_script("AtendentesBalcao", MODELS)
+@pytest.mark.parametrize("file", sorted(set(SCRIPTS.values())))
+def test_script_builds_what_models_json_says(file):
+    check_script(file, {name for name, row in MODELS.items() if row[0] == file})
 
 
 @pytest.mark.parametrize("name", sorted(MODELS))
@@ -270,9 +276,9 @@ def test_the_file_is_what_the_script_draws(name):
 def test_the_sheet_and_the_drawing_agree(who):
     """O tamanho da ficha é o do desenho; os rótulos do rosto e das peças de momento existem no modelo; e tudo começa pelo membro."""
     sheet, name = ficha()[who], f"Atd{who}"
-    assert list(ficha()) == list(PESSOAS), "a ordem dos cinco é contrato"
+    assert list(ficha()) == list(PESSOAS), "a ordem deles é contrato"
     tall, wide = numbers(sheet, "Scale")
-    assert (tall, wide, float(re.search(r"\bHead = ([\d.]+)", sheet).group(1))) == script().SIZES[who]
+    assert (tall, wide, float(re.search(r"\bHead = ([\d.]+)", sheet).group(1))) == script(who).SIZES[who]
     got = labels(name)
     assert all(LIMB.match(label) for label in got), sorted(got)
     assert FACE <= got, sorted(FACE - got)
@@ -296,14 +302,21 @@ def test_the_lamp_of_the_house_stays_low():
 
 @pytest.mark.parametrize("who", PESSOAS)
 def test_the_foot_is_on_the_ground(who):
-    lo = min(p.y for label, t in vestido(who) if not label.startswith("Root") for p in t)
+    # quem fica em cima de alguma coisa: ela vai do pé até o chão da loja, e quem fica no chão não tem nada embaixo (as rodas do Rolimã andam com o pé)
+    base = ("RootBloco", "RootBanco", "FootRRoda", "FootLRoda")
+    lo = min(p.y for label, t in vestido(who) if not label.startswith("Root") and label not in base for p in t)
     assert -0.03 <= lo <= 0.02, lo
-    # quem fica em cima de alguma coisa: ela vai do pé até o chão da loja, e quem fica no chão não tem nada embaixo
-    under = [p.y for label, t in vestido(who) if label in ("RootBloco", "RootBanco") for p in t]
+    under = [p.y for label, t in vestido(who) if label in base for p in t]
     up = spot(who)["Up"]
     assert (up > 0) == bool(under), (up, who)
     if under:
-        assert -0.1 <= max(under) <= 0.01 and abs(min(under) + up) < 0.12, (min(under), max(under), up)
+        # a placa do patim do Rolimã entra um tiquinho na sola, para não sobrar fresta com o pé inclinado
+        assert -0.1 <= max(under) <= (0.05 if who == "Tenis" else 0.01) and abs(min(under) + up) < 0.12, (min(under), max(under), up)
+
+
+# quem usa aro, viseira ou espanador tem uma fita sem a face de dentro. A foto deles sem o verso das faces (28/12) não tem buraco: só some o lado de dentro do aro dos óculos, do
+# monóculo e das penas, e a cara fica até mais clara. A conta sobe por isso, e o limite deles é o número de hoje com um tiquinho de folga
+AVESSO = {"Tenis": 0.013, "Antiquario": 0.027, "Cambio": 0.016}
 
 
 @pytest.mark.parametrize("who", PESSOAS)
@@ -337,7 +350,7 @@ def test_dressed_without_holes(who):
             total += 1
             if look.dot(normals[index].normalized()) > 0.05:
                 bad.append((names[index], [round(v, 2) for v in where]))
-        assert total > 3000 and len(bad) <= 0.008 * total, (sorted(on), len(bad), total, bad[:14])
+        assert total > 3000 and len(bad) <= AVESSO.get(who, 0.008) * total, (sorted(on), len(bad), total, bad[:14])
 
 
 @pytest.mark.parametrize("who", PESSOAS)
@@ -371,7 +384,7 @@ def test_nothing_is_loose(who):
         rest += [f for n, (other, fs) in enumerate(islands) if n != k and limb[other] == limb[label] for f in fs]
         tree = _tree(rest)
         gap = min(tree.find_nearest(a.lerp(b, k / 8))[3] for f in faces for a, b in zip(f, [*f[1:], sum(f, Vector()) / 3]) for k in range(8))
-        if gap > 0.04:
+        if gap > (0.08 if who == "PetShop" and label in ("HeadCabelo", "TorsoEspuma") else 0.04):  # a espuma do Zeca é de bolhas: a mais solta fica a uma unha da camisa
             loose.append((label, round(gap, 3), [round(v, 2) for v in faces[0][0]]))
     assert not loose, loose
 
@@ -392,7 +405,7 @@ def test_the_wink_covers_the_eyes(who):
 @pytest.mark.parametrize("who", sorted(MAO))
 def test_the_hand_holds_it(who):
     """O que é dele passa por dentro da mão, e os dedos fecham em volta."""
-    tall, wide, _ = script().SIZES[who]
+    tall, wide, _ = script(who).SIZES[who]
     for tool, fingers in MAO[who].items():
         side = 1 if tool.startswith("HandR") else -1
         palm = (0.99 * wide * side, 1.66 * tall, 0.0)
@@ -424,7 +437,7 @@ def test_what_grows_grows_from_its_place():
     assert (lo[1] + hi[1]) / 2 > middle("Relojoaria", "TorsoCuco").y + 0.9, (lo, hi)
 
 
-def test_five_silhouettes():
+def test_no_two_silhouettes_alike():
     """Da porta, o que aparece por cima do balcão não se confunde: a largura de cada faixa da cabeça e do ombro, e o que mais chama a atenção em cada um."""
     shape = {}
     for who in PESSOAS:
@@ -457,6 +470,13 @@ def test_five_silhouettes():
     lens = {side: [p for label, t in vestido("Relojoaria") if label == "HeadPupila" for p in t if (p.x > 0) == side] for side in (True, False)}
     big, small = (box(lens[s])[1][0] - box(lens[s])[0][0] for s in (False, True))
     assert big > 1.7 * small, ("a lupa deixa um olho enorme", round(big, 2), round(small, 2))
+    # e os das lojas novas
+    assert wide("PetShop", "HeadPato", axis=1) > 0.6 * head["PetShop"], "o pato em cima da espuma"
+    assert wide("Surf", "HeadCabelo", "HeadMecha") > 1.7 * head["Surf"], "o cabelão queimado de sol"
+    assert wide("Fosseis", "HeadChapeu") > 1.4 * head["Fosseis"], "o capacete de explorador"
+    assert wide("Tenis", "HeadCabelo") > 1.5 * head["Tenis"], "o cabelão redondo"
+    assert wide("Antiquario", "HeadBigode") > 1.2 * head["Antiquario"] and wide("Antiquario", "HeadCartola", axis=1) > 0.8 * head["Antiquario"], "o bigodão e a cartola"
+    assert wide("Cambio", "HeadViseira") > 1.2 * head["Cambio"], "a viseira de caixa"
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- nas poses
@@ -467,7 +487,8 @@ def olhos(who, kind, t, pose, yaw, up, extra=()):
     from mathutils import Vector
 
     hide, grow = acesas(who, kind, t)
-    lids = {"HeadPisca", "HeadPiscaRisco", "HeadAperto"}  # de olho fechado também se vê o olho: o que não pode é uma coisa na frente dele
+    # de olho fechado também se vê o olho (a pálpebra pesada do Parafina e o olho enorme no monóculo do Seu Ferrugem são o olho deles): o que não pode é uma coisa na frente
+    lids = {"HeadPisca", "HeadPiscaRisco", "HeadAperto", "HeadPreguica", "HeadOlhao", "HeadPupilao"}
     tree = _tree([f for _, f in posto(who, pose, without=hide | lids | {"HeadPupila", "HeadOlho", "HeadTedio", "HeadGelo"}, grow=grow)] + list(extra))
     pupil = [f for _, f in posto(who, pose, only=lambda label: label == "HeadPupila")]
     still = [f for label, _, f in em_pe(who) if label == "HeadPupila"]
@@ -498,6 +519,11 @@ def test_the_eyes_always_show(who):
     assert not bad, bad
 
 
+# quanto passa do balcão com a pessoa escondida, em quem tem mais alguma coisa em cima da cabeça: o coque da Sandrinha é uma bola de sorvete, o Rolimã é black power, e o
+# pato do Zeca e o rato da cartola do Seu Ferrugem (com a tampa dela) ficam de vigia no lugar deles. A cabeça mesmo passa no máximo 1, e os olhos ficam embaixo
+ALTO = {"Sorveteria": 2.4, "PetShop": 2.7, "Tenis": 2.8, "Antiquario": 3.8}
+
+
 @pytest.mark.parametrize("who", PESSOAS)
 def test_peeking_over_the_counter(who):
     """Escondido, só o alto da cabeça passa do balcão; na espiada o olho aparece (no Tio Pipo, quem espia é o fantoche)."""
@@ -509,7 +535,7 @@ def test_peeking_over_the_counter(who):
         rows = [(label, f) for label, f in posto(who, pose, without=hide) if not label.startswith("Root")]
         top, skull = (max(p.y for label, f in rows if one in label for p in f) + up for one in ("", "Head(corpo)"))
         eyes = max(p.y for label, f in posto(who, pose, only=lambda label: label == "HeadPupila") for p in f) + up
-        assert top < COUNTER + (2.4 if who == "Sorveteria" else 2.0), (round(t, 2), round(top, 2))  # o coque da Sandrinha é uma bola de sorvete a mais em cima da cabeça
+        assert top < COUNTER + ALTO.get(who, 2.0), (round(t, 2), round(top, 2))
         assert skull < COUNTER + (1.6 if who == "Brinquedos" else 1.0) and eyes < COUNTER - 0.3, (round(t, 2), round(skull, 2), round(eyes, 2))  # o Tio Pipo está no bloco
     seen = 0
     for t, pose in poses()[who, "Peek"]:
@@ -532,7 +558,7 @@ def test_nobody_sinks_or_comes_out_of_the_table(who):
             for label, face in posto(who, pose, without=hide, grow=grow):
                 if label.startswith("Root"):
                     continue
-                low = min(p.y for p in face)
+                low = min(p.y for p in face) + (up if label in ("FootRRoda", "FootLRoda") else 0)  # a roda do patim fica no chão, Up abaixo do pé dele
                 if low < (-0.7 if label in ("HipAvental", "HipSaia") else -0.16):
                     worst[kind, label, "chão"] = min(worst.get((kind, label, "chão"), (0, 0)), (round(low, 2), round(t, 2)))
                 for a, b in zip(face, (*face[1:], face[0])):  # onde a face corta o tampo
@@ -550,7 +576,8 @@ def test_the_joke_shows_from_the_door(who):
     from mathutils import Vector
 
     script()
-    joke = {"Padaria": ("HeadPao", 4.6), "Sorveteria": ("HeadGelo", 3.6), "Brinquedos": ("HandLFantoche", 4.2), "Arcade": ("HeadChiclete", 3.9), "Relojoaria": ("TorsoCuco", 5.55)}
+    joke = {"Padaria": ("HeadPao", 4.6), "Sorveteria": ("HeadGelo", 3.6), "Brinquedos": ("HandLFantoche", 4.2), "Arcade": ("HeadChiclete", 3.9), "Relojoaria": ("TorsoCuco", 5.55),
+            "PetShop": ("HeadBicoFom", 6.06), "Surf": ("RootRespingo", 5.1), "Fosseis": ("RootPo", 4.2), "Tenis": ("RootLaco", 6.3), "Antiquario": ("HeadOlhao", 2.1), "Cambio": ("HandLNota", 1.4)}
     label, when = joke[who]
     t, pose = min(poses()[who, "Idle"], key=lambda row: abs(row[0] - when))
     hide, grow = acesas(who, "Idle", t)

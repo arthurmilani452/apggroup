@@ -15,8 +15,14 @@
 	  TrophyRules.Paid(texto)                   - as zonas que já pagaram o prêmio, do jeito do save: { ["1"] = true }
 	  TrophyRules.Count(itens, zona?)           - quantos tem (na zona, ou em tudo)
 	  TrophyRules.Done(itens, zona?)            - a prateleira (ou a estante) está completa?
+	  TrophyRules.Asked(zona)                   - os que a zona pede para pagar o prêmio: os que já estavam nela antes das lojas de Later (a meta de
+	                                              quem estava no meio não foge, e se o jogo voltar de versão ninguém fica com ela completa e sem o
+	                                              prêmio). A zona que só tem loja nova pede todos
+	  TrophyRules.Left(itens, zona)             - quantos desses faltam (0 = o prêmio é da pessoa)
 	  TrophyRules.Closed(itens, pagas, zona?)   - ela está fechada (o enfeite; sem zona, a estante de ouro: as cinco prateleiras)? Quem já ganhou o
 	                                              prêmio de uma zona fica com ela fechada para sempre: loja nova não tira o enfeite de ninguém
+	  TrophyRules.Sign(texto, minha?)           - o que a plaquinha da estante diz: a chave do Strings e os números dela. A estante de ouro diz que está
+	                                              completa, mesmo com as peças das lojas novas por achar
 	  TrophyRules.Worth(troféu, acabamento?)    - quanto ele vale na entrega (o dourado e o arco-íris valem mais: Config.Loot.Shine)
 	  TrophyRules.Top(texto ou itens, n)        - os n que mais valem de uma pessoa, do mais caro para o mais barato: { Trophy, Finish, Worth }
 	  TrophyRules.At()                          - onde a estante fica no terreno: x, y, z (studs) e o giro (graus). Com Config.Home.On, no salão da
@@ -51,6 +57,7 @@ local SPOTS = {
 
 local list: { Trophy } = {}
 local zones: { { Trophy } } = {}
+local asked: { { Trophy } } = {}
 local byItem: { [string]: Trophy } = {}
 
 do
@@ -94,6 +101,15 @@ do
 			trophy.Place = place
 		end
 	end
+	for zone, shelf in zones do
+		local old = {}
+		for _, trophy in shelf do
+			if not trophy.Icon then -- com desenho próprio são as das lojas novas
+				table.insert(old, trophy)
+			end
+		end
+		asked[zone] = if #old > 0 then old else shelf
+	end
 end
 
 TrophyRules.List = list
@@ -101,6 +117,10 @@ TrophyRules.Zones = #zones
 
 function TrophyRules.Zone(zone: number): { Trophy }
 	return zones[zone] or {}
+end
+
+function TrophyRules.Asked(zone: number): { Trophy }
+	return asked[zone] or {}
 end
 
 function TrophyRules.Of(item: any): Trophy?
@@ -191,6 +211,14 @@ function TrophyRules.Done(items: any, zone: number?): boolean
 	return all > 0 and TrophyRules.Count(items, zone) == all
 end
 
+function TrophyRules.Left(items: any, zone: number): number
+	local n = 0
+	for _, trophy in TrophyRules.Asked(zone) do
+		n += if held(items, trophy.Item) > 0 then 0 else 1
+	end
+	return n
+end
+
 function TrophyRules.Closed(items: any, paid: any, zone: number?): boolean
 	if zone then
 		return paidFor(paid, zone) or TrophyRules.Done(items, zone)
@@ -201,6 +229,13 @@ function TrophyRules.Closed(items: any, paid: any, zone: number?): boolean
 		end
 	end
 	return true
+end
+
+function TrophyRules.Sign(text: any, mine: boolean?): (string, { [string]: any })
+	local items = TrophyRules.Decode(text)
+	local n = TrophyRules.Count(items)
+	local key = if n >= #list or TrophyRules.Closed(items, TrophyRules.Paid(text)) then "SHELF_COUNT_ALL" elseif mine then "SHELF_COUNT_MINE" else "SHELF_COUNT"
+	return key, { n = n, all = #list }
 end
 
 function TrophyRules.Worth(trophy: Trophy, finish: number?): number

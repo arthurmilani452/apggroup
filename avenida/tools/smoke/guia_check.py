@@ -82,7 +82,13 @@ local ok, err = pcall(function()
 		local Lesson = require(M.TutorialUI)
 		Lesson.Start(function() end)
 		Lesson.SetTop(Hud.CenterTop())
-		C = { M = M, gui = gui, Hud = Hud, Lesson = Lesson, Kit = require(M.UIKit) }
+		-- o MENU de verdade: é dentro dele que mora a BASE
+		require(M.PanelKit).Init(playerGui, function() end)
+		local Menu = require(M.MenuPanel)
+		for _, name in { "Base", "Heists", "Settings" } do Hud.On[name] = function() end end
+		require(M.NextPrize).Start({ Open = function() end, Close = Menu.Close })
+		Menu.Start()
+		C = { M = M, gui = gui, Hud = Hud, Lesson = Lesson, Menu = Menu, Kit = require(M.UIKit) }
 	end
 	local function start(over)
 		local s = snapshot({ Wallet = 0, Vault = 0, VaultCap = 1200, Income = 4, House = 1, Fence = 0, Farm = 2, Treadmill = { Tier = 1, Level = 0, Bar = 0 }, Stamina = 0, Parts = 0, Decoders = {}, Pistons = {},
@@ -95,16 +101,23 @@ local ok, err = pcall(function()
 		while os.clock() - t < secs do step:Fire(1 / 60) task.wait() end
 	end
 	local function pill() return playerGui.AvenidaTutorial.Pill end
-	local function read() -- o que a pílula diz, onde está o marco, e a seta do botão BASE
+	-- a seta de tela: "MENU" (de cima do botão, apontando para baixo), "BASE" (por cima da janela aberta, apontando para cima, do pé do ladrilho) ou "" (não está)
+	local function arrow()
+		local layer = playerGui:FindFirstChild("AvenidaTutorialArrow")
+		local one = layer and layer:FindFirstChild("BaseArrow")
+		if not (one and one.Visible) then return "" end
+		local over = layer.DisplayOrder > playerGui.AvenidaPanels.DisplayOrder
+		return if one.Rotation == 90 and not over then "MENU" elseif one.Rotation == -90 and over and C.Menu.TileRect("Base") ~= nil then "BASE" else "torta"
+	end
+	local function read() -- o que a pílula diz, onde está o marco, e para onde vai a seta de tela
 		local way = Workspace:FindFirstChild("AvenidaTutorialFX")
 		local pin = way and way:FindFirstChild("Pin")
-		local arrow = playerGui.AvenidaTutorial:FindFirstChild("BaseArrow", true)
 		local progress, prize = pill():FindFirstChild("Progress", true), pill():FindFirstChild("Prize", true)
 		local art = ""
 		for _, name in { "cofre", "chinelo" } do if prize and prize.Visible and prize.Image == AssetIds[name] then art = name end end
 		return {
 			pill():FindFirstChild("Text", true).Text, if pin and pin.Enabled then (if pin.Adornee.Parent.Name == "Anchor" then pin.Adornee.Parent.Parent.Name else pin.Adornee.Parent.Name) else "",
-			arrow ~= nil and arrow.Visible, if progress.Visible then progress.Text else "", art,
+			arrow(), if progress.Visible then progress.Text else "", art,
 		}
 	end
 	local function lesson(over, at, secs)
@@ -114,6 +127,7 @@ local ok, err = pcall(function()
 		body:SetAttribute("Carrying", over.Bag or 0)
 		local s = start(over)
 		C.Hud.Update(s)
+		C.Menu.Update(s)
 		C.Lesson.Update(s)
 		C.Lesson.SetStep(over.Tutorial)
 		frames(secs or 0.9)
@@ -126,7 +140,7 @@ local ok, err = pcall(function()
 	r.way = {}
 	for _, s in {
 		{ { Tutorial = 3, Wallet = 40, Vault = 90, Delivered = 0, Farm = 1, Bag = 60 }, AWAY }, -- o malote na mão
-		{ { Tutorial = 4, Wallet = 100, Vault = 100, Farm = 1 }, HOME }, -- entregou: a máquina, no botão BASE
+		{ { Tutorial = 4, Wallet = 100, Vault = 100, Farm = 1 }, HOME }, -- entregou: a máquina, na BASE, que mora no MENU
 		{ { Tutorial = 5, Wallet = 0, Vault = 148 }, HOME }, -- comprou: $0, e o cofre dela tem dinheiro
 		{ { Tutorial = 5, Wallet = 0, Vault = 188 }, INSIDE }, -- passou pela porta: o marco no cofre
 		{ { Tutorial = 5, Wallet = 188, Vault = 4 }, INSIDE }, -- recolheu: a saída
@@ -136,6 +150,12 @@ local ok, err = pcall(function()
 		{ { Tutorial = 5, Wallet = 698, Vault = 0, Delivered = 2 }, INSIDE },
 		{ { Tutorial = 5, Wallet = 698, Vault = 20, Delivered = 2 }, STREET }, -- só agora o Ferro-Velho
 	} do table.insert(r.way, lesson(s[1], s[2])) end
+	-- com o MENU aberto a seta passa para o ladrilho BASE; fechou, ela volta para o botão
+	r.menu = { lesson({ Tutorial = 4, Wallet = 100, Vault = 100, Farm = 1 }, HOME)[3] }
+	for _ = 1, 2 do
+		C.Hud.OnMenu() frames(0.9)
+		table.insert(r.menu, arrow())
+	end
 	-- faltou nota no chão: a máquina também sai do cofre
 	r.short = lesson({ Tutorial = 4, Wallet = 80, Vault = 90, Farm = 1 }, HOME)
 	-- alguém levou o item antes: a seta vai para o seguinte, e sem nenhum volta ao caixa
@@ -195,21 +215,21 @@ return answer_(out)
 """
 
 WAY = [
-    ["3/5  Leve para casa!", "Spawn", False, "", ""],
-    ["4/5  Melhore a máquina de dinheiro", "", True, "", ""],
-    ["5/5  Seu cofre tem $148: pegue!", "Door", False, "", "cofre"],
-    ["5/5  Seu cofre tem $188: pegue!", "Vault", False, "", "cofre"],
-    ["5/5  Roube a vitrine!", "Exit", False, "$188 / $500", "chinelo"],
-    ["5/5  Roube a vitrine!", "ItemEpico", False, "$188 / $500", "chinelo"],
-    ["5/5  Leve para casa!", "Spawn", False, "$188 / $500", "chinelo"],
-    ["5/5  Seu cofre tem $270: pegue!", "Door", False, "", "cofre"],
-    ["5/5  Compre o Chinelo", "Exit", False, "$500 / $500", "chinelo"],
-    ["5/5  Compre o Chinelo", "Part", False, "$500 / $500", "chinelo"],  # o Ferro-Velho: aqui, a peça que a própria tela cria no lugar dele
+    ["3/5  Leve para casa!", "Spawn", "", "", ""],
+    ["4/5  Melhore a máquina de dinheiro", "", "MENU", "", ""],
+    ["5/5  Seu cofre tem $148: pegue!", "Door", "", "", "cofre"],
+    ["5/5  Seu cofre tem $188: pegue!", "Vault", "", "", "cofre"],
+    ["5/5  Roube a vitrine!", "Exit", "", "$188 / $500", "chinelo"],
+    ["5/5  Roube a vitrine!", "ItemEpico", "", "$188 / $500", "chinelo"],
+    ["5/5  Leve para casa!", "Spawn", "", "$188 / $500", "chinelo"],
+    ["5/5  Seu cofre tem $270: pegue!", "Door", "", "", "cofre"],
+    ["5/5  Compre o Chinelo", "Exit", "", "$500 / $500", "chinelo"],
+    ["5/5  Compre o Chinelo", "Part", "", "$500 / $500", "chinelo"],  # o Ferro-Velho: aqui, a peça que a própria tela cria no lugar dele
 ]
 
 
 def build_script():
-    screens_check.MODULES = screens_check.with_needs(("JunkShop", "DeliveryCard", "TutorialUI", "WeaponBar", "AttackInput", "PanelKit"))
+    screens_check.MODULES = screens_check.with_needs(("JunkShop", "DeliveryCard", "TutorialUI", "WeaponBar", "AttackInput", "PanelKit", "MenuPanel"))
     return screens_check.build_script(BODY)
 
 
@@ -226,8 +246,9 @@ def check(result):
     way = get("way") or []
     for i, want in enumerate(WAY):
         got = way[i] if i < len(way) else None
-        row(got == want, f"{i + 1}. {want[0]}  ->  {want[1] or 'botão BASE'}  {want[3]}" + ("" if got == want else f"   veio {got}"))
-    row(get("short") == ["4/5  Seu cofre tem $90: pegue!", "Door", False, "", "cofre"], f"faltou dinheiro para a máquina: o cofre completa ({get('short')})")
+        row(got == want, f"{i + 1}. {want[0]}  ->  {want[1] or 'botão MENU'}  {want[3]}" + ("" if got == want else f"   veio {got}"))
+    row(get("menu") == ["MENU", "BASE", "MENU"], f"a seta da compra aponta o MENU; com ele aberto, o ladrilho BASE; fechou, o MENU de novo ({get('menu')})")
+    row(get("short") == ["4/5  Seu cofre tem $90: pegue!", "Door", "", "", "cofre"], f"faltou dinheiro para a máquina: o cofre completa ({get('short')})")
     row(get("taken") == ["ItemRaro", "Register", "5/5  Roube de novo!"], f"levaram o item: a seta vai para o seguinte, e depois para o caixa ({get('taken')})")
     row(get("grows") == "5/5  Seu cofre tem $152: pegue!", f"o número do cofre sobe na pílula ({get('grows')})")
     row(get("done") is True, "comprou o Chinelo: a pílula sai")

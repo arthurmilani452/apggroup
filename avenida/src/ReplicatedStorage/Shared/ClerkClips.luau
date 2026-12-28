@@ -17,6 +17,7 @@
 ]]
 
 local Rig = require(script.Parent.ClipRig)
+local NewStyles = require(script.Parent.ClerkClipsNew) -- os das seis lojas que vieram depois
 
 local ClerkClips = {}
 
@@ -816,6 +817,14 @@ do
 			Greet = { Length = 1.5 },
 		},
 	}
+end
+
+-- os das seis lojas que vieram depois (Pata Suja a Moeda Forte): escritos do mesmo jeito, com as contas daqui, no Shared/ClerkClipsNew
+for id, style in NewStyles({
+	wave = wave, hill = hill, pass = pass, over = over, spot = spot, along = along, grab = grab, carried = carried,
+	rest = rest, planted = planted, scare = scare, hidden = hidden, peek = peek, rise = rise,
+}) do
+	STYLES[id] = style
 end
 
 ---------------------------------------------------------------------

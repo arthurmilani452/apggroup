@@ -208,11 +208,11 @@ local function plaque(board: BasePart): (SurfaceGui, TextLabel, TextLabel)
 	return gui, line("Title", 0.25, 0.44, -1.1), line("Count", 0.76, 0.4, 0.8)
 end
 
-local function write(view: View, items: TrophyRules.Items)
-	local n, all = TrophyRules.Count(items), #TrophyRules.List
+local function write(view: View)
 	local name = view.plot:GetAttribute("OwnerName")
 	view.title.Text = UI.upper(if view.mine then Locale.T("SHELF_SIGN_MINE") else Locale.T("SHELF_SIGN", { name = tostring(name or "?") }))
-	view.count.Text = if n >= all then Locale.T("SHELF_COUNT_ALL") else Locale.T(if view.mine then "SHELF_COUNT_MINE" else "SHELF_COUNT", { n = n, all = all })
+	local key, count = TrophyRules.Sign(view.plot:GetAttribute("Trophies"), view.mine)
+	view.count.Text = Locale.T(key, count)
 end
 
 local function close(view: View)
@@ -248,7 +248,7 @@ end
 local function fill(view: View, distance: number)
 	local owner = view.plot:GetAttribute("Owner")
 	local items = TrophyRules.Decode(view.plot:GetAttribute("Trophies"))
-	write(view, items)
+	write(view)
 	local before = seen[view.plot]
 	if not before or before.owner ~= owner then
 		before = { owner = owner, items = items } -- a primeira vez que se olha: já estavam lá
@@ -268,7 +268,8 @@ local function fill(view: View, distance: number)
 			made += 1
 			if mini and finish and finish > (before.items[trophy.Item] or 0) and not still then
 				new += 1
-				task.spawn(arrive, view, trophy, mini, TrophyRules.Done(items, trophy.Zone), new)
+				-- a festa é da peça que fecha a zona (a que paga o prêmio)
+				task.spawn(arrive, view, trophy, mini, TrophyRules.Left(items, trophy.Zone) == 0 and TrophyRules.Left(before.items, trophy.Zone) > 0, new)
 			end
 			if made % S.PerFrame == 0 then
 				task.wait()

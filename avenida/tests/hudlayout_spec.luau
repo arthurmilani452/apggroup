@@ -68,6 +68,10 @@ return function(t)
 				t.check(r.X >= 0 and r.Y >= 0 and r.X + r.W <= w + 0.5 and r.Y + r.H <= h + 0.5, ("%s: %s dentro da tela (%d,%d %dx%d)"):format(where, id, r.X, r.Y, r.W, r.H))
 			end
 			table.sort(names)
+			if touch and rects.Pouch then -- os dois são da mesma mão: um vão de 3 pontos, para o dedo e para o olho (a conferência no Roblox arredonda para fora)
+				local p = rects.Pouch
+				t.check(not hit(rects.Attack, { X = p.X - 3, Y = p.Y - 3, W = p.W + 6, H = p.H + 6 }), where .. ": o botão de bater encosta na bolsinha")
+			end
 			for i, a in names do
 				for j = i + 1, #names do
 					t.check(not hit(rects[a], rects[names[j]]), ("%s: %s em cima de %s"):format(where, a, names[j]))

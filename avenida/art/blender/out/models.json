@@ -97033,11 +97033,11 @@
  },
  {
   "name": "Pol2Lurdinha",
-  "triangles": 2980,
+  "triangles": 2992,
   "limit": 3700,
   "parts": [
    "FootLChinelo_FF4254",
-   "ForeLAlgema_FFC42E",
+   "ForeLAlgemaGala_FFC42E",
    "ForeLBolsa_AA2660",
    "HandRChinelo_FF4254",
    "HandRDedos_F6C29E",
@@ -97070,6 +97070,7 @@
    "TorsoCapaElite_141A42",
    "TorsoColeteTropa_1C203A",
    "TorsoFranjaRua_FFC42E",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoXale_141A42"
   ],
@@ -97079,7 +97080,7 @@
     0.21,
     -0.203
    ],
-   "ForeLAlgema_FFC42E": [
+   "ForeLAlgemaGala_FFC42E": [
     -1.019,
     2.15,
     1.019
@@ -97244,6 +97245,11 @@
     2.651,
     -0.017
    ],
+   "TorsoLuzTropa_5CD6FF_Neon": [
+    0.0,
+    2.49,
+    -1.145
+   ],
    "TorsoOmbreiraElite_FFC42E": [
     0.0,
     2.496,
@@ -97290,7 +97296,7 @@
     1.0
    ]
   },
-  "drawn": 2980,
+  "drawn": 2992,
   "script": "Policia2.py"
  },
  {
@@ -108614,7 +108620,7 @@
  },
  {
   "name": "EsteiraGuarda1",
-  "triangles": 7931,
+  "triangles": 7983,
   "limit": 10600,
   "parts": [
    "Arco_96BEAA",
@@ -108641,11 +108647,12 @@
    "Pombo_FFFFFF",
    "Touca_4A7CD2",
    "Touca_FFFFFF",
-   "Trilho_E8DCBC"
+   "Trilho_E8DCBC",
+   "Vulto_EEC060"
   ],
   "part_centers": {
    "Arco_96BEAA": [
-    -1.0,
+    -1.35,
     4.125,
     0.0
    ],
@@ -108660,7 +108667,7 @@
     0.75
    ],
    "Lona_282630": [
-    0.01,
+    -0.74,
     3.745,
     0.0
    ],
@@ -108768,6 +108775,11 @@
     0.15,
     0.83,
     0.0
+   ],
+   "Vulto_EEC060": [
+    -5.35,
+    8.4,
+    0.0
    ]
   },
   "min": [
@@ -108830,24 +108842,25 @@
     ]
    }
   },
-  "drawn": 8860,
+  "drawn": 8968,
   "near": 4903,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda2",
-  "triangles": 8229,
+  "triangles": 8282,
   "limit": 10600,
   "parts": [
+   "Arco_F6F8FD",
    "Barra_182042",
    "Barra_1A70F0",
    "Barra_E2E8F0_Metal",
    "Barra_F03632",
    "Barra_F6F8FD",
    "Barra_FFCA28",
-   "Corpo_182042",
    "Helice_F03632",
    "Helice_F6F8FD",
+   "Lona_182042",
    "Perto_182042",
    "Perto_1A70F0",
    "Perto_40BEFF",
@@ -108860,9 +108873,14 @@
    "PiscaA_5AFFA0_Neon",
    "PiscaB_FFCE46_Neon",
    "Pivot",
-   "Trilho_F6F8FD"
+   "Vulto_1A70F0"
   ],
   "part_centers": {
+   "Arco_F6F8FD": [
+    -0.633,
+    4.125,
+    0.0
+   ],
    "Barra_182042": [
     -5.35,
     9.3,
@@ -108893,11 +108911,6 @@
     9.3,
     0.0
    ],
-   "Corpo_182042": [
-    0.01,
-    3.745,
-    0.0
-   ],
    "Helice_F03632": [
     -7.33,
     3.35,
@@ -108908,8 +108921,13 @@
     3.503,
     0.0
    ],
+   "Lona_182042": [
+    -0.805,
+    3.745,
+    0.0
+   ],
    "Perto_182042": [
-    -3.395,
+    -1.22,
     3.73,
     0.0
    ],
@@ -108934,7 +108952,7 @@
     0.0
    ],
    "Perto_F6F8FD": [
-    -1.045,
+    -1.02,
     2.717,
     0.0
    ],
@@ -108968,9 +108986,9 @@
     0.0,
     0.0
    ],
-   "Trilho_F6F8FD": [
-    -0.525,
-    4.125,
+   "Vulto_1A70F0": [
+    -5.825,
+    4.7,
     0.0
    ]
   },
@@ -109022,20 +109040,20 @@
     ]
    }
   },
-  "drawn": 9470,
-  "near": 5340,
+  "drawn": 9494,
+  "near": 5222,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda3",
-  "triangles": 5958,
+  "triangles": 6010,
   "limit": 10600,
   "parts": [
    "Arco_167AB0",
    "Cabeca_302022",
    "Cabeca_E2943E",
    "Cabeca_FFEECE",
-   "Corpo_122A4A",
+   "Fundo_122A4A",
    "Lona_1E222E",
    "Olho_7E4216",
    "Olho_FFFFFF",
@@ -109068,18 +109086,18 @@
     0.0
    ],
    "Cabeca_E2943E": [
-    -3.865,
-    6.98,
+    -3.966,
+    7.045,
     0.0
    ],
    "Cabeca_FFEECE": [
-    0.529,
+    -1.354,
     5.493,
     0.0
    ],
-   "Corpo_122A4A": [
-    -0.2,
-    3.75,
+   "Fundo_122A4A": [
+    -5.15,
+    3.9,
     0.0
    ],
    "Lona_1E222E": [
@@ -109113,8 +109131,8 @@
     0.0
    ],
    "Perto_122A4A": [
-    -4.9,
-    5.8,
+    -0.05,
+    3.45,
     0.0
    ],
    "Perto_167AB0": [
@@ -109238,13 +109256,13 @@
     ]
    }
   },
-  "drawn": 6494,
-  "near": 2693,
+  "drawn": 6562,
+  "near": 2757,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda4",
-  "triangles": 6615,
+  "triangles": 6644,
   "limit": 10600,
   "parts": [
    "Agua_54CEDE",
@@ -109270,7 +109288,8 @@
    "Perto_FFFFFF",
    "Pivot",
    "Tina_D69C5A",
-   "Trilho_ECB874"
+   "Trilho_ECB874",
+   "Vulto_FFFFFF"
   ],
   "part_centers": {
    "Agua_54CEDE": [
@@ -109284,7 +109303,7 @@
     0.0
    ],
    "Cabeca_AA7242": [
-    -3.594,
+    -3.701,
     6.858,
     0.0
    ],
@@ -109392,6 +109411,11 @@
     -2.993,
     4.125,
     0.0
+   ],
+   "Vulto_FFFFFF": [
+    -5.516,
+    13.4,
+    0.0
    ]
   },
   "min": [
@@ -109454,13 +109478,13 @@
     ]
    }
   },
-  "drawn": 7060,
+  "drawn": 7106,
   "near": 3495,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda5",
-  "triangles": 6038,
+  "triangles": 6036,
   "limit": 10600,
   "parts": [
    "Bicao_FF8018",
@@ -109507,8 +109531,8 @@
     0.0
    ],
    "Cabeca_FFFFFF": [
-    -4.23,
-    9.116,
+    -5.568,
+    6.144,
     -0.551
    ],
    "Cano_40E8FF_Neon": [
@@ -109587,8 +109611,8 @@
     0.0
    ],
    "Trilho_623CC4": [
-    -0.525,
-    4.125,
+    -1.856,
+    4.28,
     0.0
    ]
   },
@@ -109640,13 +109664,13 @@
     ]
    }
   },
-  "drawn": 6470,
-  "near": 2834,
+  "drawn": 6562,
+  "near": 2879,
   "script": "EsteirasGuarda.py"
  },
  {
   "name": "EsteiraGuarda11",
-  "triangles": 8242,
+  "triangles": 8256,
   "limit": 10600,
   "parts": [
    "Arco_0E423A",
@@ -109677,7 +109701,7 @@
     0.0
    ],
    "Cabeca_FFB81E_Metal": [
-    -2.139,
+    -2.325,
     6.672,
     0.0
    ],
@@ -109820,7 +109844,7 @@
     ]
    }
   },
-  "drawn": 9100,
+  "drawn": 9114,
   "near": 4960,
   "script": "EsteirasGuarda3.py"
  },
@@ -110180,7 +110204,7 @@
  },
  {
   "name": "EsteiraGuarda14",
-  "triangles": 7839,
+  "triangles": 7842,
   "limit": 10600,
   "parts": [
    "Arco_FFFFFF",
@@ -110211,7 +110235,7 @@
   ],
   "part_centers": {
    "Arco_FFFFFF": [
-    -5.085,
+    -5.971,
     6.485,
     0.0
    ],
@@ -110251,13 +110275,13 @@
     0.0
    ],
    "Cabeca_427AE6": [
-    -4.65,
-    10.871,
+    -6.946,
+    6.557,
     0.0
    ],
    "Cabeca_78BEFF": [
-    -4.757,
-    8.423,
+    -5.329,
+    6.726,
     0.0
    ],
    "Crista_427AE6": [
@@ -110396,13 +110420,13 @@
     ]
    }
   },
-  "drawn": 8350,
+  "drawn": 8392,
   "near": 4561,
   "script": "EsteirasGuarda3.py"
  },
  {
   "name": "EsteiraGuarda15",
-  "triangles": 8048,
+  "triangles": 8052,
   "limit": 10600,
   "parts": [
    "Arco_3A1E82",
@@ -110434,7 +110458,7 @@
   ],
   "part_centers": {
    "Arco_3A1E82": [
-    -0.938,
+    -2.263,
     4.125,
     0.0
    ],
@@ -110479,8 +110503,8 @@
     5.748
    ],
    "Cabeca_703AD6": [
-    -3.36,
-    6.599,
+    -3.365,
+    6.597,
     0.0
    ],
    "Cabeca_EC4ED6": [
@@ -110624,7 +110648,7 @@
     ]
    }
   },
-  "drawn": 9086,
+  "drawn": 9090,
   "near": 4756,
   "script": "EsteirasGuarda3.py"
  },
@@ -116536,196 +116560,8 @@
   "script": "Disputa.py"
  },
  {
-  "name": "PegadaOuro",
-  "triangles": 122,
-  "limit": 200,
-  "parts": [
-   "Pegada_FFC22E",
-   "Pegada_FFE07A",
-   "Pivot"
-  ],
-  "part_centers": {
-   "Pegada_FFC22E": [
-    0.0,
-    0.025,
-    0.102
-   ],
-   "Pegada_FFE07A": [
-    0.0,
-    0.058,
-    -0.05
-   ],
-   "Pivot": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  "min": [
-   -0.319,
-   -0.05,
-   -0.673
-  ],
-  "max": [
-   0.319,
-   0.058,
-   0.877
-  ],
-  "center": [
-   0.0,
-   0.004,
-   0.102
-  ],
-  "size": [
-   0.637,
-   0.108,
-   1.55
-  ],
-  "longest": 1.55,
-  "pivot": true,
-  "drawn": 122,
-  "script": "Disputa.py"
- },
- {
-  "name": "TenisAsa",
-  "triangles": 2108,
-  "limit": 2400,
-  "parts": [
-   "AsaD_F2D7A6",
-   "AsaD_FFE07A",
-   "AsaD_FFFFFF",
-   "AsaE_F2D7A6",
-   "AsaE_FFE07A",
-   "AsaE_FFFFFF",
-   "Pivot",
-   "Tenis_181E3E",
-   "Tenis_E0901C",
-   "Tenis_FFC22E",
-   "Tenis_FFE07A",
-   "Tenis_FFF6E2",
-   "Tenis_FFFFFF"
-  ],
-  "part_centers": {
-   "AsaD_F2D7A6": [
-    0.909,
-    1.939,
-    0.962
-   ],
-   "AsaD_FFE07A": [
-    0.813,
-    1.64,
-    0.64
-   ],
-   "AsaD_FFFFFF": [
-    1.022,
-    2.516,
-    1.386
-   ],
-   "AsaE_F2D7A6": [
-    -0.909,
-    1.939,
-    0.962
-   ],
-   "AsaE_FFE07A": [
-    -0.813,
-    1.64,
-    0.64
-   ],
-   "AsaE_FFFFFF": [
-    -1.022,
-    2.516,
-    1.386
-   ],
-   "Pivot": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "Tenis_181E3E": [
-    0.0,
-    1.382,
-    -0.197
-   ],
-   "Tenis_E0901C": [
-    0.0,
-    0.96,
-    1.154
-   ],
-   "Tenis_FFC22E": [
-    0.0,
-    1.753,
-    -0.15
-   ],
-   "Tenis_FFE07A": [
-    0.0,
-    1.455,
-    -0.24
-   ],
-   "Tenis_FFF6E2": [
-    0.0,
-    0.324,
-    -0.26
-   ],
-   "Tenis_FFFFFF": [
-    -0.007,
-    1.841,
-    -0.923
-   ]
-  },
-  "min": [
-   -1.415,
-   -0.05,
-   -2.074
-  ],
-  "max": [
-   1.415,
-   3.529,
-   2.219
-  ],
-  "center": [
-   0.0,
-   1.739,
-   0.073
-  ],
-  "size": [
-   2.831,
-   3.579,
-   4.293
-  ],
-  "longest": 4.293,
-  "pivot": true,
-  "spin_axes": {
-   "AsaD": {
-    "point": [
-     0.62,
-     1.62,
-     0.62
-    ],
-    "axis": [
-     0.0,
-     0.0,
-     1.0
-    ]
-   },
-   "AsaE": {
-    "point": [
-     -0.62,
-     1.62,
-     0.62
-    ],
-    "axis": [
-     0.0,
-     0.0,
-     1.0
-    ]
-   }
-  },
-  "drawn": 2168,
-  "script": "Disputa.py"
- },
- {
   "name": "CranioCristal",
-  "triangles": 342,
+  "triangles": 343,
   "limit": 350,
   "parts": [
    "Item_683EA8",
@@ -116769,9 +116605,9 @@
     -0.469
    ],
    "Item_FCF2D8": [
-    0.145,
-    0.809,
-    -0.611
+    0.138,
+    0.897,
+    -0.621
    ],
    "Pivot": [
     0.0,
@@ -116820,7 +116656,7 @@
  },
  {
   "name": "DenteDino",
-  "triangles": 341,
+  "triangles": 338,
   "limit": 350,
   "parts": [
    "Item_249490",
@@ -116853,7 +116689,7 @@
    ],
    "Item_FFBE38_Metal": [
     -0.189,
-    1.014,
+    1.01,
     -0.0
    ],
    "Pivot": [
@@ -117399,7 +117235,7 @@
  },
  {
   "name": "OvoRachado",
-  "triangles": 350,
+  "triangles": 346,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -117414,17 +117250,17 @@
    "Item_22202E": [
     -0.003,
     1.603,
-    -0.727
+    -0.707
    ],
    "Item_308084": [
-    -0.054,
-    1.385,
-    -0.441
+    -0.011,
+    1.463,
+    -0.402
    ],
    "Item_542E26": [
-    0.0,
-    1.36,
-    0.0
+    0.073,
+    1.563,
+    0.193
    ],
    "Item_70C4AA": [
     0.059,
@@ -117439,7 +117275,7 @@
    "Item_FFBE38": [
     0.0,
     1.6,
-    -0.7
+    -0.68
    ],
    "Pivot": [
     0.0,
@@ -117483,12 +117319,12 @@
     ]
    }
   },
-  "drawn": 350,
+  "drawn": 346,
   "script": "LojaFosseis.py"
  },
  {
   "name": "SalaFosseis",
-  "triangles": 4685,
+  "triangles": 4701,
   "limit": 4800,
   "parts": [
    "Arenito_EEB876",
@@ -117564,8 +117400,8 @@
     8.65
    ],
    "Lenco_D03C2E": [
-    -15.737,
-    6.54,
+    -15.739,
+    6.542,
     16.19
    ],
    "Lona_E2BE84": [
@@ -117636,12 +117472,12 @@
   ],
   "longest": 34.008,
   "pivot": true,
-  "drawn": 4849,
+  "drawn": 4865,
   "script": "LojaFosseis.py"
  },
  {
   "name": "TelhadoFosseis",
-  "triangles": 1482,
+  "triangles": 1494,
   "limit": 1500,
   "parts": [
    "Caramelo_D88E42",
@@ -117666,7 +117502,7 @@
    ],
    "Dente_FCF2D8": [
     -1.605,
-    4.674,
+    4.645,
     -3.42
    ],
    "Fundo_542E26": [
@@ -117675,8 +117511,8 @@
     -6.034
    ],
    "Lenco_D03C2E": [
-    -8.663,
-    1.673,
+    -8.666,
+    1.668,
     -5.069
    ],
    "Madeira_9C6238": [
@@ -117696,7 +117532,7 @@
    ],
    "Osso_EAD29E": [
     -2.514,
-    7.866,
+    7.773,
     -2.714
    ],
    "Pele_C49C64": [
@@ -117761,12 +117597,12 @@
     ]
    }
   },
-  "drawn": 1513,
+  "drawn": 1526,
   "script": "LojaFosseis.py"
  },
  {
   "name": "VivoFosseis",
-  "triangles": 588,
+  "triangles": 600,
   "limit": 700,
   "parts": [
    "Pivot",
@@ -117856,12 +117692,12 @@
     ]
    }
   },
-  "drawn": 599,
+  "drawn": 611,
   "script": "LojaFosseis.py"
  },
  {
   "name": "CadarcoNeon",
-  "triangles": 299,
+  "triangles": 305,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -117875,13 +117711,13 @@
   "part_centers": {
    "Item_22202E": [
     -0.02,
-    2.213,
-    -0.686
+    2.201,
+    -0.688
    ],
    "Item_308674_Neon": [
-    0.056,
-    0.712,
-    0.057
+    0.068,
+    0.706,
+    0.066
    ],
    "Item_62BEA4": [
     0.063,
@@ -117945,7 +117781,7 @@
     ]
    }
   },
-  "drawn": 299,
+  "drawn": 305,
   "script": "LojaTenis.py"
  },
  {
@@ -118257,7 +118093,7 @@
  },
  {
   "name": "ProvadorTenis",
-  "triangles": 599,
+  "triangles": 589,
   "limit": 600,
   "parts": [
    "Banco_2E7C76",
@@ -118274,8 +118110,8 @@
   "part_centers": {
    "Banco_2E7C76": [
     -0.6,
-    0.749,
-    0.349
+    0.7,
+    0.35
    ],
    "Brilho_BCAEE2": [
     2.09,
@@ -118303,14 +118139,14 @@
     -0.137
    ],
    "Meia_8066C4": [
-    -0.218,
+    -0.207,
     2.373,
-    -0.515
+    -0.521
    ],
    "Moldura_E25A44": [
-    -0.134,
+    -0.156,
     3.568,
-    0.032
+    0.012
    ],
    "Pivot": [
     0.0,
@@ -118345,12 +118181,12 @@
   ],
   "longest": 7.027,
   "pivot": true,
-  "drawn": 599,
+  "drawn": 589,
   "script": "LojaTenis.py"
  },
  {
   "name": "SalaTenis",
-  "triangles": 3347,
+  "triangles": 3373,
   "limit": 4800,
   "parts": [
    "Asinha_8CE8CA",
@@ -118498,12 +118334,12 @@
   ],
   "longest": 34.04,
   "pivot": true,
-  "drawn": 3480,
+  "drawn": 3504,
   "script": "LojaTenis.py"
  },
  {
   "name": "TelhadoTenis",
-  "triangles": 1199,
+  "triangles": 1225,
   "limit": 1500,
   "parts": [
    "AsaA_8CE8CA",
@@ -118653,12 +118489,12 @@
     ]
    }
   },
-  "drawn": 1256,
+  "drawn": 1284,
   "script": "LojaTenis.py"
  },
  {
   "name": "TenisDiamante",
-  "triangles": 266,
+  "triangles": 272,
   "limit": 350,
   "parts": [
    "Item_484084",
@@ -118742,12 +118578,12 @@
     ]
    }
   },
-  "drawn": 266,
+  "drawn": 272,
   "script": "LojaTenis.py"
  },
  {
   "name": "TenisFoguete",
-  "triangles": 311,
+  "triangles": 309,
   "limit": 350,
   "parts": [
    "Item_221C42",
@@ -118788,7 +118624,7 @@
    ],
    "Item_F0DAB4": [
     -0.296,
-    1.196,
+    1.201,
     -0.0
    ],
    "Item_F6B842": [
@@ -118843,12 +118679,12 @@
     ]
    }
   },
-  "drawn": 314,
+  "drawn": 312,
   "script": "LojaTenis.py"
  },
  {
   "name": "VivoTenis",
-  "triangles": 403,
+  "triangles": 389,
   "limit": 700,
   "parts": [
    "Bico_F6B842",
@@ -118938,7 +118774,7 @@
     ]
    }
   },
-  "drawn": 424,
+  "drawn": 410,
   "script": "LojaTenis.py"
  },
  {
@@ -119127,26 +118963,26 @@
  },
  {
   "name": "AtdTenis",
-  "triangles": 1484,
+  "triangles": 1488,
   "limit": 1500,
   "parts": [
    "FootLRoda_F6B842",
    "FootRRoda_F6B842",
    "HandLCadarco_62BEA4",
-   "HandLDedos_966242",
+   "HandLDedos_CE9066",
    "HandLOuro_F6B842",
    "HandLSola_FFF6DE",
    "HandLTenis_E25A44",
-   "HandRDedos_966242",
+   "HandRDedos_CE9066",
    "HeadBoca_681C2C",
    "HeadCabelo_3E262C",
    "HeadDente_FFF6DE",
    "HeadFone_62BEA4",
-   "HeadNariz_AC704C",
+   "HeadNariz_DE966C",
    "HeadOlho_FCFAF4",
    "HeadPente_E25A44",
    "HeadPiscaRisco_221C26",
-   "HeadPisca_986444",
+   "HeadPisca_D09268",
    "HeadPupila_16121A",
    "Pivot",
    "RootLaco_62BEA4",
@@ -119170,7 +119006,7 @@
     1.675,
     -0.208
    ],
-   "HandLDedos_966242": [
+   "HandLDedos_CE9066": [
     -0.985,
     1.579,
     0.0
@@ -119190,7 +119026,7 @@
     1.66,
     -1.419
    ],
-   "HandRDedos_966242": [
+   "HandRDedos_CE9066": [
     0.985,
     1.579,
     0.0
@@ -119215,7 +119051,7 @@
     5.012,
     0.06
    ],
-   "HeadNariz_AC704C": [
+   "HeadNariz_DE966C": [
     -0.0,
     4.04,
     -0.722
@@ -119235,7 +119071,7 @@
     4.263,
     -0.861
    ],
-   "HeadPisca_986444": [
+   "HeadPisca_D09268": [
     0.007,
     4.23,
     -0.744
@@ -119306,7 +119142,7 @@
     1.0
    ]
   },
-  "drawn": 1484,
+  "drawn": 1488,
   "script": "AtendentesNovosB.py"
  },
  {
@@ -119672,5 +119508,193 @@
   },
   "drawn": 4494,
   "script": "Onca.py"
+ },
+ {
+  "name": "PegadaOuro",
+  "triangles": 122,
+  "limit": 200,
+  "parts": [
+   "Pegada_FFC22E",
+   "Pegada_FFE07A",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Pegada_FFC22E": [
+    0.0,
+    0.025,
+    0.102
+   ],
+   "Pegada_FFE07A": [
+    0.0,
+    0.058,
+    -0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.319,
+   -0.05,
+   -0.673
+  ],
+  "max": [
+   0.319,
+   0.058,
+   0.877
+  ],
+  "center": [
+   0.0,
+   0.004,
+   0.102
+  ],
+  "size": [
+   0.637,
+   0.108,
+   1.55
+  ],
+  "longest": 1.55,
+  "pivot": true,
+  "drawn": 122,
+  "script": "Disputa.py"
+ },
+ {
+  "name": "TenisAsa",
+  "triangles": 2108,
+  "limit": 2400,
+  "parts": [
+   "AsaD_F2D7A6",
+   "AsaD_FFE07A",
+   "AsaD_FFFFFF",
+   "AsaE_F2D7A6",
+   "AsaE_FFE07A",
+   "AsaE_FFFFFF",
+   "Pivot",
+   "Tenis_181E3E",
+   "Tenis_E0901C",
+   "Tenis_FFC22E",
+   "Tenis_FFE07A",
+   "Tenis_FFF6E2",
+   "Tenis_FFFFFF"
+  ],
+  "part_centers": {
+   "AsaD_F2D7A6": [
+    0.909,
+    1.939,
+    0.962
+   ],
+   "AsaD_FFE07A": [
+    0.813,
+    1.64,
+    0.64
+   ],
+   "AsaD_FFFFFF": [
+    1.022,
+    2.516,
+    1.386
+   ],
+   "AsaE_F2D7A6": [
+    -0.909,
+    1.939,
+    0.962
+   ],
+   "AsaE_FFE07A": [
+    -0.813,
+    1.64,
+    0.64
+   ],
+   "AsaE_FFFFFF": [
+    -1.022,
+    2.516,
+    1.386
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tenis_181E3E": [
+    0.0,
+    1.382,
+    -0.197
+   ],
+   "Tenis_E0901C": [
+    0.0,
+    0.96,
+    1.154
+   ],
+   "Tenis_FFC22E": [
+    0.0,
+    1.753,
+    -0.15
+   ],
+   "Tenis_FFE07A": [
+    0.0,
+    1.455,
+    -0.24
+   ],
+   "Tenis_FFF6E2": [
+    0.0,
+    0.324,
+    -0.26
+   ],
+   "Tenis_FFFFFF": [
+    -0.007,
+    1.841,
+    -0.923
+   ]
+  },
+  "min": [
+   -1.415,
+   -0.05,
+   -2.074
+  ],
+  "max": [
+   1.415,
+   3.529,
+   2.219
+  ],
+  "center": [
+   0.0,
+   1.739,
+   0.073
+  ],
+  "size": [
+   2.831,
+   3.579,
+   4.293
+  ],
+  "longest": 4.293,
+  "pivot": true,
+  "spin_axes": {
+   "AsaD": {
+    "point": [
+     0.62,
+     1.62,
+     0.62
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "AsaE": {
+    "point": [
+     -0.62,
+     1.62,
+     0.62
+    ],
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "drawn": 2168,
+  "script": "Disputa.py"
  }
 ]

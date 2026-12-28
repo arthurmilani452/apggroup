@@ -115,7 +115,7 @@ local function free(actor: Actor, frame: CFrame, body: any)
 	local function done()
 		BodyAnim.Pose(character, nil)
 		if root.Parent then
-			root.Anchored = false
+			RobStage.Loose(root) -- a trava do servidor (nocaute, cadeia) fica, se ele prendeu a pessoa no meio da cena
 		end
 		for limb, solid in actor.limbs do
 			if limb.Parent then

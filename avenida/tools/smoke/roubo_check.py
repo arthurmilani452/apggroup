@@ -983,6 +983,54 @@ GESTOS = r"""
 	task.wait(0.5)
 	r.oldBody[2] = bent(old)
 	slot.Parent = attrs[2]
+	-- a trava do lugar: um golpe solta no mesmo quadro e nada prende no voo (aqui a física não roda: é a velocidade posta que se lê); derrubada, a âncora do
+	-- servidor fica; e em cima de um veículo (o atributo Skate) nem o lugar nem o quadril mudam
+	do
+		local at, part, prompt = put(0, LUGARES[2]) -- (depois do 13 o chão acaba)
+		goTo(me, at, 3.4)
+		view(CFrame.lookAt(me.HumanoidRootPart.Position + v(3, 4, 9), me.HumanoidRootPart.Position))
+		task.wait(0.1)
+		local root = me.HumanoidRootPart
+		local function hip() return root.CFrame:PointToObjectSpace(bodyNow(me)[me.LowerTorso].Position) end
+		local function count(seconds) local n = 0 until_(seconds, function() n += if root.Anchored then 1 else 0 return false end) return n end
+		down(prompt)
+		task.wait(0.5)
+		r.shove = { root.Anchored }
+		RobberyFX.Shove()
+		root.AssemblyLinearVelocity = v(0, 18, 60)
+		r.shove[2], r.shove[3] = root.Anchored, (root.AssemblyLinearVelocity - v(0, 18, 60)).Magnitude
+		root.AssemblyLinearVelocity = Vector3.zero
+		r.shove[4] = count(Config.RobHands.Shove - 0.05)
+		task.wait(0.4)
+		r.shove[5] = root.Anchored
+		me:SetAttribute("Knocked", true)
+		root.Anchored = true
+		task.wait(0.2)
+		r.fell = { root.Anchored }
+		up(prompt)
+		task.wait(0.3)
+		r.fell[2] = root.Anchored
+		root.Anchored = false
+		me:SetAttribute("Knocked", nil)
+		task.wait(0.2)
+		r.fell[3] = root.Anchored
+		task.wait(0.8) -- o tonto acaba de sair do corpo
+		me:SetAttribute("Skate", true)
+		local hip0, r0 = hip(), handsOf(me)
+		local slid, reached = 0, 0
+		down(prompt)
+		local stuck = 0
+		until_(0.8, function()
+			slid, reached = math.max(slid, (hip() - hip0).Magnitude), math.max(reached, (handsOf(me) - r0).Magnitude)
+			stuck += if root.Anchored then 1 else 0
+			return false
+		end)
+		up(prompt)
+		me:SetAttribute("Skate", nil)
+		r.board = { slid, stuck, reached }
+		task.wait(0.4)
+		part:Destroy()
+	end
 	-- o que custa: dez pessoas segurando ao mesmo tempo
 	local list = {}
 	cost, frames, worst = 0, 0, 0
@@ -1058,6 +1106,10 @@ def check_gestures(r, row):
         row(isinstance(g["stop"], (int, float)) and g["stop"] is not True and g["stop"] <= 0.17 and g["free2"] is True and late is not False and late <= 0.17,
             f"{g['key']}, {who}: soltou, para em {g['stop']:.3f} s e o boneco fica solto" + (f" (a um tiquinho do fim, {late:.3f} s)" if late else ""))
         row(g["calm"] is True and g["left"] == 0, f"{g['key']}, {who}: no fim o corpo volta e não sobra peça ({g['left']})")
+    shove, fell, board = r.get("shove") or [], r.get("fell"), r.get("board") or [9, 9, 0]
+    row(len(shove) == 5 and shove[:2] == [True, False] and shove[2] < 0.1 and shove[3:] == [0, True], f"levou um golpe segurando: solta no mesmo quadro com a velocidade dele, nada a prende no voo, e depois o corpo volta para a coisa ({shove})")
+    row(fell == [True, True, False], f"derrubada segurando: fica presa até o servidor soltar ({fell})")
+    row(board[0] < 0.05 and board[1] == 0 and board[2] > 0.45, f"em cima de um veículo: o quadril não sai do lugar ({board[0]:.3f}), nada a prende ({board[1]}) e as mãos trabalham ({board[2]:.2f})")
     old, crowd = r.get("oldBody") or [0, 9], r.get("crowd") or [0, 99, 99, 0]
     row(old[0] > 20 and old[1] < 0.5, f"o boneco antigo (R6) também trabalha e também para ({old})")
     row(crowd[0] >= 10 and crowd[1] < 8 and r.get("crowdLeft") == 0, f"dez pessoas segurando ao mesmo tempo: {crowd[1]:.2f} ms por quadro (o pior, {crowd[2]:.1f} ms; {crowd[0]} gestos), sem sobrar peça ({r.get('crowdLeft')})")

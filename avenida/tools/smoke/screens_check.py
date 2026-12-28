@@ -26,7 +26,7 @@ import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "GuardPanel", "BasePanel",
-           "Wayfinder", "RouteGuide", "CardArt", "CardFX", "CardPanel", "PhonePanel", "Hud", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "NightCard", "Natal", "NightLights", "Weather")
+           "Wayfinder", "RouteGuide", "CardArt", "CardFX", "CardPanel", "PhonePanel", "Hud", "NextPrize", "MenuPanel", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "NightCard", "Natal", "NightLights", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService", "StarterGui")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
 
@@ -64,6 +64,8 @@ def client_source(name):
         text = swap(text, 'require(script.Parent:WaitForChild("BodyAnim"))', "{ Play = function() return nil end }", name)
     if name == "Hud":  # a zona do jogador vem do ZoneLight (luz do mapa): aqui, sempre o Deserto
         text = swap(text, 'require(script.Parent:WaitForChild("ZoneLight"))', "{ Current = function() return 3 end }", name)
+    if name == "MenuPanel":  # as cenas de filme são do anim_check: aqui, nenhuma na tela
+        text = swap(text, 'require(script.Parent:WaitForChild("Cutscenes"))', "{ Busy = function() return false end }", name)
     if name == "AttackInput":  # aqui só interessa o botão redondo do celular
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes")', "(_G.Tela.Remotes :: any)", name)
         text = swap(text, 'require(script.Parent:WaitForChild("BodyAnim"))', "{ Play = function() return nil end }", name)
@@ -776,7 +778,7 @@ task.spawn(function() ok, err = pcall(function()
 	Route.Update(taco) Phone.Update(taco)
 	Phone.Toggle() task.wait(0.5)
 	local tiles = find("Tiles")
-	r.tiles = 0
+	r.tiles, r.heists = 0, #require(Shared.HeistBook).All()
 	for _, c in tiles:GetChildren() do if c:IsA("TextButton") then r.tiles += 1 end end
 	r.pick = {}
 	for _, c in tiles:GetChildren() do
@@ -911,8 +913,43 @@ task.spawn(function() ok, err = pcall(function()
 	for _, name in { "OnMenu", "OnStore" } do Hud[name] = function() table.insert(opened, name) end end
 	for _, name in { "Menu", "Store" } do press[hudGui.Left[name]]() end
 	r.hudPress = table.concat(opened, " ")
+	-- o que tinha botão na tela mora no MENU: cada ladrilho abre a tela dele, com a janela já fora da frente. Sem a tela (aqui, a garagem), sem ladrilho
+	local Menu = require(Client.MenuPanel)
+	local TILES = { "Base", "Heists", "Gifts", "Missions", "Album", "Gang", "Friends", "Card", "Dance", "Settings" }
+	local went = {}
+	for _, name in TILES do Hud.On[name] = function() table.insert(went, name .. (if Menu.IsOpen() then "!" else "")) end end
+	require(Client.NextPrize).Start({ Open = function() end, Close = Menu.Close })
+	Menu.Start() Menu.Update(rich)
+	r.menu = { icons = 0 }
+	for _, v in { { "pc", 1280, 720 }, { "celular", 750, 381 } } do
+		device(v[2], v[3], v[1] == "pc")
+		Hud.Place()
+		press[hudGui.Left.Menu]() task.wait(0.5)
+		local window = find("Menu").Body
+		if v[1] == "pc" then
+			for _, name in TILES do if window[name]:FindFirstChild("Icon", true) then r.menu.icons += 1 end end
+			r.menu.garage = window:FindFirstChild("Garage") ~= nil
+			-- a mochila: os três decodificadores com o número, mesmo zero
+			r.menu.bag = {}
+			for _, id in { "Comum", "Raro", "Epico" } do
+				local pocket = window:FindFirstChild(id, true)
+				for _, d in if pocket then pocket:GetDescendants() else {} do if d:IsA("TextLabel") and string.match(d.Text, "^[xX]%d") then table.insert(r.menu.bag, d.Text) end end
+			end
+		end
+		shot(v[1] .. "_menu")
+		press[hudGui.Left.Menu]() settle()
+		r.menu[v[1]] = not Menu.IsOpen() and panels:FindFirstChild("Menu", true) == nil -- o mesmo botão fecha
+	end
+	device(1280, 720, true)
+	Hud.Place()
+	for _, name in TILES do
+		press[hudGui.Left.Menu]() task.wait(0.12)
+		press[find("Menu").Body[name]]() settle()
+	end
+	r.menu.went = table.concat(went, " ")
+	r.menu.left = #panels:GetChildren()
 	-- a ficha das peças: escondida, menos um instante quando elas mudam (os decodificadores moram na bolsinha do cinto)
-	local function tokens() return if hudGui.Right.Parts.Visible then hudGui.Right.Parts.Count.Text else "-" end
+	local function tokens() return if hudGui.Right.Visible then hudGui.Right.Count.Text else "-" end
 	r.tokens = { tokens() }
 	Hud.Update(snapshot({ Wallet = 84200, Parts = 17, Decoders = { Comum = 3, Raro = 1 } }))
 	table.insert(r.tokens, tokens())
@@ -968,6 +1005,25 @@ task.spawn(function() ok, err = pcall(function()
 	task.wait(0.1)
 	r.arms.reload = rack.Pistola.Tile.Reload.UIGradient.Offset.Y < 0.5
 	gun:SetAttribute("Ammo", 6)
+	-- a bolsinha no fim do cinto (o que era a ficha dos decodificadores): só os que ele tem, do melhor para o comum, sempre à vista, sem precisar de porta
+	local function pouch_()
+		local t = {}
+		for _, id in { "Epico", "Raro", "Comum" } do
+			local count = hudGui.Pouch.Visible and hudGui.Pouch:FindFirstChild(id .. "Count")
+			if count and hudGui.Pouch:FindFirstChild(id) then table.insert(t, id .. " " .. count.Text) end
+		end
+		return if #t > 0 then table.concat(t, ", ") else "-"
+	end
+	r.pouch = { pouch_() }
+	for _, own in { { Comum = 3, Raro = 1 }, { Comum = 2, Raro = 1 }, {}, { Comum = 3, Raro = 1 } } do
+		Arms.Update(snapshot({ Decoders = own })) task.wait(0.1)
+		table.insert(r.pouch, pouch_())
+	end
+	for _, case in { { body, "Carrying", 900 }, { body, "Hidden", true }, { player, "HandsBusy", true } } do -- com o malote ela fica: é na porta trancada que se precisa dela
+		case[1]:SetAttribute(case[2], case[3]) task.wait(0.06)
+		table.insert(r.pouch, pouch_())
+		case[1]:SetAttribute(case[2], nil) task.wait(0.06)
+	end
 	-- some com o malote, no esconderijo e quando alguém precisa do lugar; e o dinheiro desce para o lugar dela
 	r.arms.hides = {}
 	for _, case in { { body, "Carrying", 900 }, { body, "Hidden", true }, { player, "HandsBusy", true } } do
@@ -985,9 +1041,10 @@ task.spawn(function() ok, err = pcall(function()
 		root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(100 + 100 * x, 4, 10))
 		if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame = root.CFrame end
 	end
+	local owned = rich -- o que ele tem na foto (a bolsinha)
 	local function relayout() -- a tela mudou de tamanho: no jogo quem avisa é o AbsoluteSize do ScreenGui
 		for _, o in { hudGui.Left, hudGui.Stats, hudGui.Stamina, hudGui.Right, rack } do UIKit.autoScale(o) end
-		rack:Destroy() hudGui.WeaponName:Destroy()
+		rack:Destroy() hudGui.WeaponName:Destroy() hudGui.Pouch:Destroy()
 		local attack = hudGui:FindFirstChild("AttackButton")
 		if attack then attack:Destroy() end
 		Hud.Dock("Weapons", nil)
@@ -999,6 +1056,7 @@ task.spawn(function() ok, err = pcall(function()
 		local again = input_:Clone()
 		input_.Parent, again.Parent = nil, Client
 		require(fresh).Start(hudGui)
+		require(fresh).Update(owned)
 		require(again).Start(hudGui)
 		task.wait(0.12)
 		rack = hudGui.WeaponBar
@@ -1013,7 +1071,7 @@ task.spawn(function() ok, err = pcall(function()
 		task.wait(0.35)
 		r.spots = r.spots or {}
 		local at = { w = view.X, h = view.Y }
-		for _, o in { hudGui.Left, hudGui.Stats, hudGui.Stamina, hudGui.Right, rack, hudGui:FindFirstChild("AttackButton") or false, hudGui:FindFirstChild("EscapeBar") or false } :: { any } do
+		for _, o in { hudGui.Left, hudGui.Stats, hudGui.Stamina, hudGui.Right, rack, hudGui.Pouch, hudGui:FindFirstChild("AttackButton") or false, hudGui:FindFirstChild("EscapeBar") or false } :: { any } do
 			if o and o.Visible then at[o.Name] = spot(o) end
 		end
 		r.spots[name] = at
@@ -1075,6 +1133,7 @@ task.spawn(function() ok, err = pcall(function()
 	local pack = bag:GetChildren() -- quem está começando só tem o punho
 	bat.Parent = nil
 	for _, tool in pack do tool.Parent = nil end
+	owned = snapshot({ Decoders = {} })
 	body:SetAttribute("Carrying", 60) -- no passo 3 o malote está nas costas: é ele que manda para casa (StartRules.Guide)
 	game_("iphone_roubo")
 	r.lessonPill = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
@@ -1119,6 +1178,7 @@ task.spawn(function() ok, err = pcall(function()
 	player:SetAttribute("Tutorial", 6)
 	for _, tool in pack do tool.Parent = bag end
 	bat.Parent = body
+	owned = rich
 	Hud.Update(rich)
 	Route.Update(taco)
 
@@ -1648,9 +1708,9 @@ def check(result):
     row(get("carry") == "LEVE À BASE! / Malote de $1.500" and get("carryNoX") is True and get("carryPin") == "Spawn", f"com o malote, só a base, sem X ({get('carry')}, {get('carryPin')})")
     row(get("chased") == "Polícia atrás de você!" and get("carryBack") is True, f"a polícia avisa no cartão, e sem o malote volta a rota escolhida ({get('chased')})")
     row(get("arrived") == "CHEGOU!" and get("arrivedGone") is True and get("heights") is True, f"perto do caixa: chegou, e o cartão sai sozinho ({get('arrived')})")
-    row(get("tiles") == 14 and get("pick") == ["Posto"] and get("have") == [False, True, True], f"o celular tem doze golpes e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('tiles')}, {get('pick')}, {get('have')})")
+    row(get("heists") >= 18 and get("tiles") == get("heists") + 2 and get("pick") == ["Posto"] and get("have") == [False, True, True], f"os Golpes têm um quadro por golpe do jogo e dois atalhos, com uma sugestão, e a arma ideal só aparece onde falta ({get('heists')} golpes, {get('tiles')} quadros, {get('pick')}, {get('have')})")
     zones = get("zones") or {}
-    row(len(zones.get("counts") or []) == 7 and sum(zones["counts"]) == 14 and min(zones["counts"]) >= 1 and not zones.get("twice") and not zones.get("out") and zones.get("opened") is True,
+    row(len(zones.get("counts") or []) == 7 and sum(zones["counts"]) == get("tiles") and min(zones["counts"]) >= 1 and not zones.get("twice") and not zones.get("out") and zones.get("opened") is True,
         f"o mapa abre na zona da sugestão; cada golpe mora numa zona só e cabe inteiro, sem rolar ({zones})")
     row(get("smallRoute") == "BRINQUEDOS" and get("smallInside") == 0 and re.fullmatch(r"FECHADA \d:\d\d", get("smallClosed") or "") is not None and get("bigOpen") == "TRAÇAR ROTA",
         f"a rota chega no caixa da lojinha pela rua; esgotada, ela fecha e a grande da zona não ({get('smallRoute')}, {get('smallInside')} dentro de prédio, {get('smallClosed')} / {get('bigOpen')})")
@@ -1685,6 +1745,14 @@ def check(result):
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
     row(get("hud") == 2 and get("hudPress") == "OnMenu OnStore" and get("stockHidden") is True, f"só dois botões na tela, MENU e LOJA, com desenho, e abrem o que dizem ({get('hud')}, {get('hudPress')})")
+    menu = get("menu") or {}
+    tiles = "Base Heists Gifts Missions Album Gang Friends Card Dance Settings"
+    row(menu.get("went") == tiles and menu.get("icons") == 10 and menu.get("garage") is False and menu.get("left") == 0,
+        f"o que tinha botão na tela mora no MENU: cada ladrilho tem desenho e abre a tela dele, com a janela já fora da frente; sem a garagem, sem o ladrilho ({menu})")
+    row(menu.get("pc") is True and menu.get("celular") is True, "o MENU abre e fecha no mesmo botão, no computador e no celular")
+    row([t.lower() for t in menu.get("bag") or []] == ["x3", "x1", "x0"], f"a mochila do MENU mostra os três decodificadores com o número, mesmo zero ({menu.get('bag')})")
+    row(get("pouch") == ["-", "Raro x1, Comum x3", "Raro x1, Comum x2", "-", "Raro x1, Comum x3", "Raro x1, Comum x3", "-", "-"],
+        f"a bolsinha do cinto mostra sempre os decodificadores que ele tem, do melhor para o comum; sem nenhum, some; com o malote fica, escondido ou com as mãos ocupadas sai ({get('pouch')})")
     row(get("tokens") == ["-", "17"], f"a ficha das peças fica escondida e só aparece um instante quando elas mudam ({get('tokens')})")
     row(get("breath") == [False, True, False], f"o fôlego só aparece quando gasta, e some cheio ({get('breath')})")
     arms = get("arms") or {}

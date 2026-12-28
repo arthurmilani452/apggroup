@@ -1722,7 +1722,7 @@ Config.UI = {
 	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },
 	-- o botão redondo de atacar do celular, com a arma da mão: em cima do pulo do Roblox, que é pequeno na tela de até Escape.SmallScreen px no lado
 	-- menor (Small) e grande no tablet (Big). Px, Right e Bottom em pixels da tela; Size é a medida do desenho dele
-	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 } },
+	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 }, Tall = 4 }, -- Tall: com o celular em pé ele sobe isto (px), para não encostar na bolsinha
 	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. No toque, o recuo da direita e o de baixo, em pixels: TouchSmall entre o pulo
 	-- e o de atacar; TouchTall (celular em pé) em cima do de atacar, um em cima do outro; TouchBig (tablet) do lado esquerdo do de atacar
 	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchTall = { 28, 296 }, TouchBig = { 184, 236 }, CountW = 44, CountH = 28, KeySize = 26 },
@@ -4511,7 +4511,7 @@ Config.Clima = {
 	Order = { "Apagao", "Dinheiro" },
 	-- APAGÃO: "não pagaram a conta de luz". Escurece como noite sem lua, a rua apaga quarteirão por quarteirão, de longe para perto (Wave s, em Steps
 	-- vezes), e a câmera e o laser das lojas não funcionam. Light = o alvo do ZoneLight (Clock = a hora; Ambient e Outdoor = o claro da sombra; Moon =
-	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta das lojas); Torch = a lanterna do celular na mão de cada um
+	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta: uma por loja do mapa); Torch = a lanterna do celular na mão de cada um
 	-- (as People pessoas mais perto; gráficos leves: só a sua)
 	Apagao = {
 		Light = { Clock = 23.5, Tint = { 214, 222, 255 }, Saturation = 0.12, Bloom = 0.9, Ambient = { 52, 60, 98 }, Outdoor = { 70, 80, 130 }, Moon = 1.4 },
@@ -4522,6 +4522,7 @@ Config.Clima = {
 		Candles = {
 			{ 215.2, 32.4 }, { 485.5, -32.6 }, { 727.6, 32.6 }, { 967.6, -32.6 }, { 1174.3, 32.4 },
 			{ 108.6, -36 }, { 304.1, -36 }, { 614.1, -36 }, { 816.7, 36.2 }, { 1096.8, -36.2 },
+			{ 215, -36 }, { 490, 36 }, { 736, -36 }, { 970, 36 }, { 1122, 36 }, { 1328, 36 }, -- as seis novas (Pata Suja a Moeda Forte)
 		},
 		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11, Shaft = { Long = 16, Wide = 9, Alpha = 0.84 } },
 	},
@@ -7007,8 +7008,12 @@ Config.TroopLook = {
 	},
 	Dress = {
 		Tropa = {
-			Body = { Shirt = { 34, 62, 168 }, Pants = { 28, 32, 58 }, Boots = { 28, 32, 58 }, Gold = { 206, 220, 246 } },
-			Gear = { ["2C74FF"] = { 34, 62, 168 }, FFC42E = { 206, 220, 246 }, E28A14 = { 132, 150, 196 } },
+			-- bem mais claro que a farda parece: a luz da Cidade Neon escurece tudo e o chão lá é quase preto. A calça de aço e o capacete destacam o corpo; o colete é o escuro
+			Body = { Shirt = { 112, 168, 255 }, Pants = { 196, 208, 240 }, Boots = { 140, 158, 220 }, Gold = { 206, 220, 246 } },
+			Gear = {
+				["2C74FF"] = { 112, 168, 255 }, FFC42E = { 206, 220, 246 }, E28A14 = { 132, 150, 196 },
+				["1C203A"] = { 56, 68, 124 }, ["141A42"] = { 74, 90, 158 }, HeadCapaceteTropa = { 128, 146, 212 },
+			},
 		},
 		Elite = {
 			Body = { Shirt = { 24, 30, 78 }, Gloves = { 255, 196, 46 } },
@@ -7171,8 +7176,8 @@ Config.StaffLook = {
 
 -- >>> ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
 -- Um atrás de cada balcão pequeno, com a cara da loja: fica na mania dele, cumprimenta quem chega e, no assalto, leva um susto, se esconde e espia. O corpo é o do povo
--- da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/AtendentesBalcao.py); o jeito de cada um se mexer é o Shared/ClerkClips; quem
--- põe na loja e toca é o Clerks (StarterPlayerScripts), com os números do Config.Counter.
+-- da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/AtendentesBalcao.py e AtendentesNovos*.py); o jeito de cada um se mexer é o
+-- Shared/ClerkClips (o dos seis das lojas novas, o ClerkClipsNew); quem põe na loja e toca é o Clerks (StarterPlayerScripts), com os números do Config.Counter.
 --   Kind    a loja (o Id dela)
 --   Spot    onde fica: U = para a direita de quem sai da loja, Back = quanto atrás do balcão, Up = quanto sobe do chão (studs)
 --   Eyes, Scream   como nos outros: os olhos do modelo e a boca que abre no susto
@@ -7263,6 +7268,73 @@ Config.ClerkLook = {
 				{ "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.4, 5.62, 5.83, 6.02, 6.23, 6.42 },
 			}, { { "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.3, 5.4, 5.74, 5.83, 6.14, 6.23 } }),
 			Beats = { { Kind = "Idle", At = 5.3, Sound = "GiftPru", Volume = 0.25, Speed = 1.7 }, { Kind = "Idle", At = 5.74, Sound = "GiftPru", Volume = 0.25, Speed = 1.5 } },
+		},
+		-- os das seis lojas que vieram depois (art/blender/AtendentesNovos*.py; o jeito é o Shared/ClerkClipsNew)
+		{ -- Pata Suja: o capacete e a barba de espuma, o avental com a pata e o pato mascarado que mora na cabeça; lava o sovaco com a escova dos cachorros, se sacode e fom!
+			Id = "PetShop", Kind = "PetShop", Name = "Zeca Espuma", Model = "AtdPetShop", Scale = { 1.28, 1.16 }, Head = 1.5, Spot = { U = -2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 226, 158, 112 }, Shirt = { 58, 146, 168 }, Pants = { 74, 84, 116 }, Glove = { 252, 122, 156 }, Shoes = { 255, 208, 60 }, Sole = { 255, 138, 44 } },
+			Wear = { Fore = { "Antebraco", "Skin" }, Hand = { "Mao", "Glove" }, Mouth = {} },
+			Props = moments({
+				{ "HeadLingua", "Idle", 2.64, 4.06 }, { "HeadLingua", "Greet", 0.24, 1.3 }, { "HeadPisca HeadPiscaRisco", "Idle", 2.64, 4.06 }, { "RootGotas", "Idle", 3.1, 4.06 },
+				{ "HeadBicoFom", "Idle", 5.98, 6.16, 6.42, 6.6 },
+			}, { { "RootGotas", "Idle", 2.66, 3.1 } }),
+			Beats = {
+				{ Kind = "Idle", At = 1.0, Puff = "RightHand", Color = { 236, 248, 255 } }, { Kind = "Idle", At = 1.84, Puff = "RightHand", Color = { 236, 248, 255 } },
+				{ Kind = "Idle", At = 5.98, Sound = "Boing", Volume = 0.2, Speed = 2.2 }, { Kind = "Idle", At = 6.42, Sound = "Boing", Volume = 0.2, Speed = 2.4 },
+			},
+		},
+		{ -- Onda Braba: o cabelão queimado de sol, a marca dos óculos e o hang loose; passa parafina no balcão, surfa na onda que só ele vê, quase cai e ajeita o cabelo
+			Id = "Surf", Kind = "Surf", Name = "Parafina", Model = "AtdSurf", Scale = { 1.32, 1.12 }, Head = 1.5, Spot = { U = 2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 204, 114, 74 }, Shirt = { 34, 138, 200 }, Pants = { 255, 108, 80 }, Shoes = { 204, 114, 74 }, Sole = { 96, 204, 206 } },
+			Wear = { Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Mouth = {} },
+			Props = moments({ -- a pálpebra pesada só levanta no quase tombo e no assalto
+				{ "HeadPreguica", "Idle", 0, 4.12, 5.26, 8 }, { "HeadPreguica", "Greet", 0, 1.4 }, { "HeadPreguica", "Rise", 0.46, 0.9 },
+				{ "RootRespingo", "Idle", 4.96, 5.3 }, { "HeadPisca HeadPiscaRisco", "Idle", 6.1, 7.1 },
+			}, { { "RootRespingo", "Idle", 4.56, 4.96 } }),
+			Beats = { { Kind = "Idle", At = 4.12, Sound = "Slip", Volume = 0.2, Speed = 1.2 } },
+		},
+		{ -- Osso Duro: a arqueóloga coberta de pó, com os óculos no capacete; espana o ossinho, o pó sobe no nariz, ela espirra e some na nuvem
+			Id = "Fosseis", Kind = "Fosseis", Name = "Dra. Poeira", Model = "AtdFosseis", Scale = { 1.2, 1.12 }, Head = 1.54, Spot = { U = -2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 226, 186, 136 }, Shirt = { 240, 214, 166 }, Pants = { 122, 86, 62 }, Glove = { 176, 104, 56 }, Shoes = { 96, 62, 48 }, Sole = { 62, 44, 42 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Glove" }, Mouth = {} },
+			Props = moments({
+				{ "HeadPisca HeadPiscaRisco", "Idle", 3.0, 3.86 }, { "HeadEspirro", "Idle", 3.3, 3.86 }, { "RootPo", "Idle", 3.7, 4.86 },
+			}, { { "RootPo", "Idle", 3.4, 3.7 } }),
+			Beats = {
+				{ Kind = "Idle", At = 1.12, Puff = "RightHand", Color = { 248, 230, 196 } }, { Kind = "Idle", At = 1.6, Puff = "RightHand", Color = { 248, 230, 196 } },
+				{ Kind = "Idle", At = 2.08, Puff = "RightHand", Color = { 248, 230, 196 } }, { Kind = "Idle", At = 3.36, Sound = "TossDust", Volume = 0.25, Speed = 1.3 },
+			},
+		},
+		{ -- Pé de Vento: o patinador do cabelão redondo, com o tênis de asinha preso no cadarço como um balão; dança, o tênis quer ir embora, ele puxa de volta e dá um laço no ar
+			Id = "Tenis", Kind = "Tenis", Name = "Rolimã", Model = "AtdTenis", Scale = { 1.32, 1.06 }, Head = 1.46, Spot = { U = 2.6, Back = 1.6, Up = 0.4 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 206, 144, 102 }, Shirt = { 246, 222, 184 }, Pants = { 72, 64, 132 }, Shoes = { 226, 90, 68 }, Sole = { 246, 222, 184 } },
+			Wear = { Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Sole" }, Mouth = {} },
+			Props = moments({ { "RootLaco", "Idle", 5.5, 7.1 }, { "HeadPisca HeadPiscaRisco", "Idle", 5.96, 6.5 } }, { { "RootLaco", "Idle", 4.9, 5.5 } }),
+			Beats = { { Kind = "Idle", At = 2.42, Sound = "GiftAsas", Volume = 0.2, Speed = 1.4 }, { Kind = "Idle", At = 7.1, Puff = "RightHand", Color = { 180, 236, 214 } } },
+		},
+		{ -- Trem Velho: a cartola que virou casa de rato, o bigodão e o roupão de veludo; espana o monóculo, o olho enorme dá de cara com você, e ele dorme em pé espanando
+			Id = "Antiquario", Kind = "Antiquario", Name = "Seu Ferrugem", Model = "AtdAntiquario", Scale = { 1.2, 1.24 }, Head = 1.56, Spot = { U = -2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 250, 200, 164 }, Shirt = { 244, 230, 204 }, Pants = { 96, 68, 58 }, Shoes = { 146, 38, 58 }, Sole = { 226, 168, 62 }, Manto = { 146, 38, 58 } },
+			Wear = { Arm = { "Braco", "Manto" }, Fore = { "Antebraco", "Manto" }, Mouth = {} },
+			Props = moments({ { "HeadOlhao HeadPupilao", "Idle", 1.52, 3.5 }, { "HeadPisca HeadPiscaRisco", "Idle", 0.5, 1.52, 3.5, 3.62, 5.0, 6.74 } }),
+			Beats = {
+				{ Kind = "Idle", At = 0.72, Puff = "RightHand" }, { Kind = "Idle", At = 1.2, Puff = "RightHand" },
+				{ Kind = "Idle", At = 6.74, Puff = "RightHand" }, { Kind = "Idle", At = 6.74, Sound = "Boing", Volume = 0.2, Speed = 1.5 },
+			},
+		},
+		{ -- Moeda Forte: a viseira de caixa, os óculos de fundo de garrafa e os quatro fios de cabelo; molha o dedo, conta as notas atrás do vidro, se perde e começa de novo
+			Id = "Cambio", Kind = "Cambio", Name = "Seu Troco", Model = "AtdCambio", Scale = { 1.3, 1.08 }, Head = 1.5, Spot = { U = 2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 244, 196, 160 }, Shirt = { 236, 240, 236 }, Pants = { 52, 60, 66 }, Shoes = { 44, 40, 46 }, Sole = { 30, 28, 34 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Props = moments({ -- a nota levantada, uma por uma
+				{ "HandLNota", "Idle", 0.8, 0.98, 1.06, 1.24, 1.32, 1.5, 1.58, 1.76, 1.84, 2.02, 2.76, 2.94, 3.08, 3.26, 3.44, 3.66 }, { "HeadPisca HeadPiscaRisco", "Idle", 5.56, 6.3 },
+			}),
 		},
 	},
 }

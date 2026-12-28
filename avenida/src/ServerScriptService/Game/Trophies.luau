@@ -1,7 +1,7 @@
 --[[
 	Trophies (servidor): a estante de troféus (Config.Trophies; as contas no Shared/TrophyRules).
 	Todo item de vitrine entregue passa por aqui. O que a pessoa ainda não tinha (ou tinha com acabamento mais simples) entra na estante da base
-	dela, que os outros veem; a prateleira que fica completa paga o prêmio da zona, uma vez na vida.
+	dela, que os outros veem; a prateleira que junta tudo o que a zona pede (TrophyRules.Asked) paga o prêmio dela, uma vez na vida.
 	  Trophies.OnDelivered(player, item, acabamento?) - o Carry chama na entrega, depois do dinheiro do item. Devolve o recado da tela
 	                          { item, finish, was, better, zone, have, all, total, prize, done, full } (was = o que havia: 0 a 3) ou nil (repetido, ou perfil que não salva)
 	  Trophies.State(player)  - os troféus num texto, para o State (TrophyRules.Encode)
@@ -48,7 +48,7 @@ function Trophies.Make(deps: Deps)
 			have = Rules.Count(box.Items, zone), all = #Rules.Zone(zone), total = Rules.Count(box.Items), prize = 0, done = false, full = false,
 		}
 		local key = tostring(zone) -- no DataStore, número solto na chave vira lista furada
-		if Rules.Done(box.Items, zone) and box.Paid[key] ~= true then
+		if Rules.Left(box.Items, zone) == 0 and box.Paid[key] ~= true then
 			-- marcar e pagar no mesmo instante: um save no meio nunca grava um lado sem o outro
 			box.Paid[key] = true
 			news.prize, news.done = C.Prize[zone] or 0, true
