@@ -38,7 +38,7 @@ VIOLETA, VIOLETAF = rgb(112, 86, 200), rgb(128, 102, 196)
 LILAS, LILASF = rgb(210, 198, 246), rgb(188, 174, 226)
 LESMA, PISTA = rgb(255, 222, 152), rgb(236, 114, 88)
 MURO, PLACA = rgb(108, 205, 182), rgb(74, 60, 150)  # a parede de fora e o fundo do nome
-PISO, PAREDE, COURO_PAREDE, FORRO = rgb(232, 180, 120), rgb(176, 162, 236), rgb(122, 102, 198), rgb(150, 138, 214)
+PISO, PAREDE, COURO_PAREDE, FORRO = rgb(232, 180, 120), rgb(180, 166, 240), rgb(140, 120, 214), rgb(150, 138, 214)
 FIO = rgb(48, 134, 116)  # o fio de Neon, apagado de propósito
 
 
@@ -481,7 +481,7 @@ def rampa(k):
         w.faces("Listra", CORAL if i != 1 else CORAL, [[(u - .16, ya + .01, za + .03), (u + .16, ya + .01, za + .03), (u + .16, yb + .01, zb + .03), (u - .16, yb + .01, zb + .03)] for (za, ya), (zb, yb) in zip(linha, linha[1:])])
     # o skate, subindo
     z, y = linha[2]
-    q = w.at((1.1, y + .3, z + .2), (-32, 0, 0)).at((0, 0, 0), (0, 74, 0))
+    q = w.at((.75, y + .42, z + .24), (30, 0, 0)).at((0, 0, 0), (0, 32, 0), 1.4)  # deitado na curva, com as rodas na rampa
     q.slab("Skate", AMARELO, soft(rect(2.5, .84), .4, 2), .12, rot=(90, 0, 0), pos=(0, .12, 0))
     for x in (-.75, .75):
         for l in (-1, 1):
