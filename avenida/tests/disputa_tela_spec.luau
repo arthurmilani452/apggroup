@@ -322,6 +322,65 @@ return function(t)
 	t.eq(bill.Color:ToHex(), green:ToHex(), "perdeu a coroa: verde")
 	clean(w, "as notas")
 
+	------------------------------------------------ o modelo só chega depois: a mesma coroa continua, agora com ele, sem piscar nem mudar de lugar
+	do
+		local little = {}
+		for _, p in Look.Get("CoroaCabeca") do
+			table.insert(little, { p.Label .. "_FFC634", p.At, p.Size })
+		end
+		local function real(v: any, name: string?): boolean -- é o modelo, e não as peças? (o do Blender traz a cor no nome)
+			local model = v.find(name or "CoroaAvenida")[1]
+			return model ~= nil and string.find(model:GetChildren()[1].Name, "_", 1, true) ~= nil
+		end
+		-- o pé e o tamanho dela, pela primeira peça do modelo (que não tem giro próprio)
+		local function madePose(v: any, name: string?): (any, number)
+			local part, first = v.find(name or "CoroaAvenida")[1]:GetChildren()[1], Look.Get(name or "CoroaAvenida")[1]
+			local k = part.Size.Y / first.Size[2]
+			return part.CFrame * CFrame.new(first.At[1] * k, first.At[2] * k, first.At[3] * k):Inverse(), k
+		end
+		local models: any = {}
+		local v = new({ models = models })
+		v.person("Bia", 77, 40, 10)
+		v.set({ Crown = 4, CrownUser = 77, CrownFrom = 0, CrownHow = "best", CrownAt = v.UTC - 90 })
+		v.start()
+		v.run(2)
+		t.check(not real(v) and not real(v, "CoroaCabeca"), "sem o modelo, as duas são de peças")
+		models.CoroaAvenida, models.CoroaCabeca = made, little
+		local before = pose(v)
+		local worst = 0
+		v.run(1, function()
+			t.eq(#v.find("CoroaAvenida"), 1, "nunca duas, nunca nenhuma")
+			local at, k = (if real(v) then madePose else pose)(v)
+			worst = math.max(worst, (at.Position - before.Position).Magnitude)
+			t.check(math.abs(k - C.Seat[4][3]) < 0.02 and at.LookVector:Dot(before.LookVector) > 0.99, "do mesmo tamanho e virada para o mesmo lado")
+			before = at
+		end)
+		t.check(real(v), "em um segundo a coroa é a do modelo")
+		t.check(real(v, "CoroaCabeca"), "a da cabeça também")
+		t.check(worst < 0.1, "sem sair do lugar: " .. worst)
+		t.eq(#v.find("CrownDust"), 1, "e as faíscas são as mesmas")
+		local first = v.find("CoroaAvenida")[1]
+		v.run(3)
+		t.check(v.find("CoroaAvenida")[1] == first, "troca uma vez só")
+		clean(v, "o modelo atrasado")
+		-- chegou no meio de um voo: ela pousa primeiro
+		models = {}
+		v = new({ models = models })
+		v.set({ Crown = 1, CrownUser = 0, CrownFrom = 0, CrownAt = v.UTC })
+		v.start()
+		v.run(1)
+		v.set({ Crown = 5, CrownFrom = 1, CrownHow = "took", CrownAt = v.UTC + 1 })
+		v.run(0.3)
+		models.CoroaAvenida = made
+		v.run(C.Fly - 0.5, function()
+			t.check(not real(v), "no ar, ela não troca")
+		end)
+		v.run(1.4)
+		t.check(real(v), "pousou: agora sim")
+		t.check(close(madePose(v).Position, seat(v, 5).Position, L.Bob[1] + 0.05), "no telhado novo")
+		clean(v, "o modelo atrasado, no voo")
+	end
+
 	------------------------------------------------ longe dali (no salão de uma casa) ela não gasta nada
 	w = new()
 	w.set({ Crown = 3, CrownUser = 0, CrownFrom = 0, CrownAt = w.UTC })

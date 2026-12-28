@@ -19,7 +19,6 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Acts = require(Shared:WaitForChild("TapActs"))
-local DisputeLook = require(Shared:WaitForChild("DisputeLook"))
 local Rules = require(Shared:WaitForChild("TapRules"))
 local Kit = require(script.Parent:WaitForChild("DisputeKit"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -269,13 +268,13 @@ local function build(plot: number, from: number, t0: number): Cat?
 	if not (here and door and there and gate) then
 		return nil
 	end
-	local place, level = FX.Folder(), Kit.Level(plot)
+	local level = Kit.Level(plot)
 	local at = C.Box[level]
-	local box, face, paw = MalaModel.New(BOX, place, DisputeLook), only(MalaModel.New(CAT, place, DisputeLook), FACE), MalaModel.New(PAW, place, DisputeLook)
+	local box, face, paw = Kit.Model(BOX), only(Kit.Model(CAT), FACE), Kit.Model(PAW)
 	local wire = string_(here, there, level, plot)
 	local notes = {}
 	for i = 1, if SceneKit.Low() then 1 else math.max(1, math.floor(wire.Length / L.Notes[1])) do
-		notes[i] = MalaModel.New(NOTE, place, DisputeLook)
+		notes[i] = Kit.Model(NOTE)
 	end
 	return {
 		Plot = plot, From = from, T0 = t0, Level = level, Frame = here, Door = door,
@@ -298,7 +297,7 @@ local function flee(cat: Cat, now: number)
 		local at = cat.Frame:PointToObjectSpace(who.Position)
 		look = math.deg(math.atan2(E.Land[1] - at.X, E.Land[2] - at.Z))
 	end
-	local rig = MalaModel.New(CAT, FX.Folder(), DisputeLook)
+	local rig = Kit.Model(CAT)
 	if rig then
 		aim()
 		cat.Flee = { T0 = now, Rig = rig, Look = look, Floor = 0.1, Beat = "box", Dust = 0, Open = false }
@@ -335,7 +334,7 @@ local function fleeing(cat: Cat, f: Flee, now: number, dt: number): number
 			sound("TapMeow", "DogWhine", floor, 0.9, 1.9)
 		elseif step.Beat == "run" then
 			sound("TapRun", "RivalPassos", floor, 0.7, 1.7)
-			f.Pit = MalaModel.New(PIT, FX.Folder(), DisputeLook)
+			f.Pit = Kit.Model(PIT)
 			local disc = FX.Block(FX.Folder(), Vector3.one * 0.1, DARK, Enum.PartType.Cylinder)
 			disc.Name, disc.CastShadow, disc.Transparency = "Bueiro", false, 1
 			f.Disc = disc
@@ -481,7 +480,7 @@ end
 
 -- põe o gatinho na máquina. hand = acabou de sair da mão do ladrão
 local function enter(cat: Cat, anchor: CFrame, stage: number, now: number, hand: boolean)
-	local rig = MalaModel.New(CAT, FX.Folder(), DisputeLook)
+	local rig = Kit.Model(CAT)
 	if not rig then
 		return
 	end
@@ -567,7 +566,7 @@ local function indoors(cat: Cat, den: Den, now: number, dt: number, still: boole
 	MalaModel.Put(den.Rig, place, moves, L.Size)
 	cord(den, place, pose)
 	if not den.Plate then
-		den.Plate = MalaModel.New(PAW, FX.Folder(), DisputeLook)
+		den.Plate = Kit.Model(PAW)
 		if den.Plate then
 			MalaModel.Put(den.Plate, den.Anchor * CFrame.new(L.Cord.At[1], L.Cord.At[2] + PALM, L.Cord.At[3]) * CFrame.Angles(0, -math.pi / 2, 0))
 		end
@@ -683,12 +682,20 @@ local function prompts()
 	end
 end
 
+-- algum modelo dele chegou depois das peças? Só troca com ele quieto: no meio da chegada, espera
+local function late(cat: Cat, now: number): boolean
+	if not cat.Come or now - cat.Come < NEW then
+		return false
+	end
+	return Kit.Late(cat.Box) or Kit.Late(cat.Face) or Kit.Late(cat.Paw) or Kit.Late(cat.Notes[1])
+end
+
 local function check()
 	local now = os.clock()
 	for key, cat in cats do
-		-- a casa subiu de nível, ou alguém limpou a pasta dos efeitos: monta de novo, sem barulho
+		-- a casa subiu de nível, o modelo chegou depois, ou alguém limpou a pasta dos efeitos: monta de novo, sem barulho
 		local whole = cat.Wire.Folder.Parent and cat.Box and cat.Box.Model.Parent
-		if not cat.Lost and (Kit.Level(cat.Plot) ~= cat.Level or not whole) then
+		if not cat.Lost and (Kit.Level(cat.Plot) ~= cat.Level or not whole or late(cat, now)) then
 			local fresh = build(cat.Plot, cat.From, now - OLD)
 			if fresh then
 				drop(cat)
@@ -698,7 +705,8 @@ local function check()
 		end
 		local anchor, stage = machineOf(cat.Plot)
 		local den = cat.Den
-		if den and (not anchor or stage ~= den.Stage or (anchor.Position - den.Anchor.Position).Magnitude > 0.05) then
+		local other = den and not cat.Lost and now - den.T0 > NEW and (Kit.Late(den.Rig) or Kit.Late(den.Plate))
+		if den and (not anchor or stage ~= den.Stage or (anchor.Position - den.Anchor.Position).Magnitude > 0.05 or other) then
 			dropDen(cat)
 			den = nil
 		end

@@ -446,9 +446,15 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 				return nil
 			end,
 		},
-		ReplicatedStorage = { WaitForChild = function(_, name)
-			return if name == "Dispute" then dispute else { WaitForChild = function(_, module) return module end }
-		end },
+		ReplicatedStorage = {
+			WaitForChild = function(_, name)
+				return if name == "Dispute" then dispute else { WaitForChild = function(_, module) return module end }
+			end,
+			-- os modelos que já chegaram: os mesmos que o FX.Made empresta
+			FindFirstChild = function(_, name)
+				return if name == "Models3D" then { FindFirstChild = function(_, model) return given.models and given.models[model] end } else nil
+			end,
+		},
 	}
 	local function screen(name: string): any
 		if fakes[name] then
