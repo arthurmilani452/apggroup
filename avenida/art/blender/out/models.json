@@ -96337,7 +96337,7 @@
  },
  {
   "name": "Pol2Bigode",
-  "triangles": 3260,
+  "triangles": 3326,
   "limit": 3700,
   "parts": [
    "HandRBastao_141A42",
@@ -96374,7 +96374,7 @@
    "TorsoFranjaRua_E28A14",
    "TorsoGiro_2896FF",
    "TorsoGola_141A42",
-   "TorsoLuzTropa_5CD6FF",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoOmbroElite_E28A14",
    "TorsoPeito_2C74FF",
@@ -96404,7 +96404,7 @@
    "HeadAcoTropa_CEDCF6": [
     0.0,
     4.462,
-    0.039
+    0.036
    ],
    "HeadBigode_FF7A1E": [
     0.0,
@@ -96429,7 +96429,7 @@
    "HeadCapaceteTropa_1C203A": [
     0.0,
     4.443,
-    0.116
+    0.113
    ],
    "HeadEscovaoTropa_FF7A1E": [
     0.0,
@@ -96551,7 +96551,7 @@
     2.676,
     -0.449
    ],
-   "TorsoLuzTropa_5CD6FF": [
+   "TorsoLuzTropa_5CD6FF_Neon": [
     0.0,
     2.56,
     -1.184
@@ -96612,7 +96612,7 @@
     1.0
    ]
   },
-  "drawn": 3260,
+  "drawn": 3326,
   "script": "Policia2.py"
  },
  {
@@ -96759,7 +96759,7 @@
  },
  {
   "name": "Pol2Coxinha",
-  "triangles": 2851,
+  "triangles": 2917,
   "limit": 3700,
   "parts": [
    "HandLCoxinha_EC8E2C",
@@ -96787,6 +96787,7 @@
    "Pivot",
    "TorsoAcoTropa_CEDCF6",
    "TorsoBarriga_2C74FF",
+   "TorsoBotaoGala_FFC42E",
    "TorsoCapaElite_141A42",
    "TorsoCoberturaRua_FF68AA",
    "TorsoColeteTropa_1C203A",
@@ -96794,7 +96795,7 @@
    "TorsoDebrum_FFC42E",
    "TorsoGiro_2896FF",
    "TorsoGola_141A42",
-   "TorsoLuzTropa_5CD6FF",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoPele_FCC8A0",
    "TorsoSirene_FF2E3C",
@@ -96829,7 +96830,7 @@
    "HeadAcoTropa_CEDCF6": [
     0.0,
     4.706,
-    0.147
+    0.144
    ],
    "HeadBoca_681C2C": [
     0.0,
@@ -96859,7 +96860,7 @@
    "HeadCapaceteTropa_1C203A": [
     0.0,
     4.685,
-    0.13
+    0.128
    ],
    "HeadDente_FFF8E8": [
     0.0,
@@ -96926,6 +96927,11 @@
     2.846,
     -0.343
    ],
+   "TorsoBotaoGala_FFC42E": [
+    0.004,
+    2.752,
+    -1.255
+   ],
    "TorsoCapaElite_141A42": [
     0.0,
     1.87,
@@ -96949,7 +96955,7 @@
    "TorsoDebrum_FFC42E": [
     0.0,
     2.504,
-    -0.355
+    -0.351
    ],
    "TorsoGiro_2896FF": [
     -0.848,
@@ -96961,7 +96967,7 @@
     2.463,
     -0.413
    ],
-   "TorsoLuzTropa_5CD6FF": [
+   "TorsoLuzTropa_5CD6FF_Neon": [
     0.0,
     2.701,
     -1.377
@@ -97022,12 +97028,12 @@
     1.0
    ]
   },
-  "drawn": 2851,
+  "drawn": 2917,
   "script": "Policia2.py"
  },
  {
   "name": "Pol2Lurdinha",
-  "triangles": 2914,
+  "triangles": 2980,
   "limit": 3700,
   "parts": [
    "FootLChinelo_FF4254",
@@ -97106,7 +97112,7 @@
    "HeadAcoTropa_CEDCF6": [
     0.0,
     4.487,
-    0.061
+    0.057
    ],
    "HeadBoca_681C2C": [
     0.0,
@@ -97136,7 +97142,7 @@
    "HeadCapaceteTropa_1C203A": [
     0.0,
     4.467,
-    0.117
+    0.113
    ],
    "HeadCoque_DBD1F1": [
     0.0,
@@ -97284,12 +97290,12 @@
     1.0
    ]
   },
-  "drawn": 2914,
+  "drawn": 2980,
   "script": "Policia2.py"
  },
  {
   "name": "Pol2Magrela",
-  "triangles": 3112,
+  "triangles": 3178,
   "limit": 3700,
   "parts": [
    "HandLBinoculo_141A42",
@@ -97329,7 +97335,7 @@
    "TorsoDragonaRua_FFC42E",
    "TorsoForroRua_2C74FF",
    "TorsoGola_141A42",
-   "TorsoLuzTropa_5CD6FF",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoOmbroElite_E28A14"
   ],
@@ -97367,7 +97373,7 @@
    "HeadAcoTropa_CEDCF6": [
     0.0,
     10.445,
-    -0.255
+    -0.265
    ],
    "HeadBoca_C4224A": [
     0.119,
@@ -97397,7 +97403,7 @@
    "HeadCapaceteTropa_1C203A": [
     0.0,
     10.364,
-    -0.037
+    -0.047
    ],
    "HeadGiroGala_2896FF": [
     0.114,
@@ -97519,7 +97525,7 @@
     2.651,
     -0.003
    ],
-   "TorsoLuzTropa_5CD6FF": [
+   "TorsoLuzTropa_5CD6FF_Neon": [
     0.0,
     2.55,
     -0.705
@@ -97541,17 +97547,17 @@
    -5.871
   ],
   "max": [
-   3.854,
+   3.82,
    15.919,
    8.353
   ],
   "center": [
-   -0.426,
+   -0.443,
    7.934,
    1.241
   ],
   "size": [
-   8.559,
+   8.525,
    15.969,
    14.224
   ],
@@ -97570,12 +97576,12 @@
     1.0
    ]
   },
-  "drawn": 3112,
+  "drawn": 3178,
   "script": "Policia2.py"
  },
  {
   "name": "Pol2Novato",
-  "triangles": 3078,
+  "triangles": 3144,
   "limit": 3700,
   "parts": [
    "ArmLMangaFarda_2C74FF",
@@ -97613,7 +97619,7 @@
    "TorsoColeteTropa_1C203A",
    "TorsoDebrum_FFC42E",
    "TorsoGola_141A42",
-   "TorsoLuzTropa_5CD6FF",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoOmbroElite_E28A14",
    "TorsoPintinho_FFE24A"
@@ -97657,7 +97663,7 @@
    "HeadAcoTropa_CEDCF6": [
     0.0,
     4.489,
-    0.056
+    0.052
    ],
    "HeadBoca_681C2C": [
     0.02,
@@ -97682,7 +97688,7 @@
    "HeadCapaceteTropa_1C203A": [
     0.0,
     4.497,
-    0.165
+    0.161
    ],
    "HeadGiroGala_2896FF": [
     -0.212,
@@ -97794,7 +97800,7 @@
     2.628,
     -0.235
    ],
-   "TorsoLuzTropa_5CD6FF": [
+   "TorsoLuzTropa_5CD6FF_Neon": [
     0.0,
     2.55,
     -0.673
@@ -97850,7 +97856,7 @@
     1.0
    ]
   },
-  "drawn": 3078,
+  "drawn": 3144,
   "script": "Policia2.py"
  },
  {
