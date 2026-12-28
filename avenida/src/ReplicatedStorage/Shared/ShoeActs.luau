@@ -1,7 +1,7 @@
 --[[
 	ShoeActs: os movimentos do TÊNIS DE OURO da esteira (Config.ShoeLook), sem Roblox (o Lune testa). Quem está com ele é o servidor que decide (Game/Crown,
 	com o DisputeRules.Shoe); quem o mostra é o StarterPlayerScripts/ShoeFX. Ângulos em graus; o bico do modelo é -Z.
-	  ShoeActs.Perch(modelo) -> (x, y)         onde a sola dele paira naquela esteira ("EsteiraGuarda3"), no frame dela
+	  ShoeActs.Perch(modelo) -> (x, y)         onde a sola dele paira naquela esteira ("EsteiraTema3"), no frame dela
 	  ShoeActs.Rest(t) -> { Up, Yaw, Wing }    parado: sobe e desce um tico, e de vez em quando bate as asas. Wing = quanto elas abrem
 	  ShoeActs.Fly(t, de, até) -> { X, Y, Z, Yaw, Pitch, Wing, Down, Done }   o voo; de e até = { x, y, z, para onde o bico
 	                                         olha }. Down = já chegou, falta só assentar

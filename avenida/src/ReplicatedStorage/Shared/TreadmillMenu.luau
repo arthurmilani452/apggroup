@@ -116,7 +116,7 @@ local function wanted(screen: HudLayout.Screen): number -- os px por stud que o 
 	return math.clamp((if screen.Touch then M.Want.Touch else M.Want.Mouse) * screen.H, M.Px[1], if screen.Touch then M.Px[2] else M.Px[3]) / (2 * M.R)
 end
 
--- um retângulo que sobra na tela, de `edge` até o guardião da esteira e da barra do Roblox até `floor`: os px por stud da maior placa que cabe ali (até o
+-- um retângulo que sobra na tela, de `edge` até o arco da esteira e da barra do Roblox até `floor`: os px por stud da maior placa que cabe ali (até o
 -- que o dedo quer), e a beirada esquerda dela
 local function fit(screen: HudLayout.Screen, edge: number, floor: number): (number, number)
 	local f, want = lens(screen), wanted(screen)
@@ -129,7 +129,7 @@ end
 
 function Menu.Beside(screen: HudLayout.Screen): Place
 	local at, f = HudLayout.Of(screen), lens(screen)
-	-- do lado dos dois botões da tela, o MENU e a LOJA, até o dinheiro; se ali o dedo fica apertado entre eles e o guardião, em cima deles, desde a beirada
+	-- do lado dos dois botões da tela, o MENU e a LOJA, até o dinheiro; se ali o dedo fica apertado entre eles e o arco, em cima deles, desde a beirada
 	local floor = at.Stats.Y - M.Gap
 	local s, left = fit(screen, at.Row.X + at.Row.W, floor)
 	if s < wanted(screen) then
@@ -162,7 +162,7 @@ function Menu.Above(screen: HudLayout.Screen): Place
 	local head = screen.H / 2 - (dy * COS - dx * SIN) * f / (-dx * COS - dy * SIN) - M.Gap
 	local s = math.clamp(M.Want.Tall * screen.H, M.Px[1], M.Px[3]) / (2 * M.R)
 	s = math.min(s, screen.W * H.Wide / M.W, (head - roof) / M.H)
-	local y = head - M.H / 2 * s -- rente à cabeça: por cima da placa sobra o olho do guardião
+	local y = head - M.H / 2 * s -- rente à cabeça: por cima da placa sobra o enfeite do arco
 	local depth = (EYE.X - H.X) / (COS + (screen.H / 2 - y) / f * SIN)
 	local px, py, pz = through(screen, screen.W / 2, y, depth)
 	return { X = px, Y = py, Z = pz, Yaw = -90, Tilt = M.Tilt, K = s * depth / f, High = true }

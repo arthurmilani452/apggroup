@@ -1584,7 +1584,7 @@ end
 -- Esteira do Blender: o modelo faz o visual e a lona e o painel em blocos ficam colidindo, quase invisíveis.
 -- a esteira do nível (Shared/TreadmillLook) no lugar dos blocos, com o atributo Stage no modelo; sem ela no grupo, a Esteira de sempre
 local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
-	-- a do guardião ou a refeita, se já foram enviadas; senão a de sempre (se a nova ainda está carregando, a base é refeita quando ela chega)
+	-- a do tema ou a refeita, se já foram enviadas; senão a de sempre (se a nova ainda está carregando, a base é refeita quando ela chega)
 	local clone: Instance?, used = nil, ""
 	for _, name in TreadmillLook.Models(stage) do
 		clone, used = swapModel(name, frame, m, false), name
@@ -1596,9 +1596,11 @@ local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
 		clone:SetAttribute("Stage", stage)
 		clone:SetAttribute("Model3D", used) -- a tela mexe cada peça do jeito do modelo que entrou (TreadmillFX)
 		m:SetAttribute("Skin", used) -- e o nome e as cores são os dele (TreadmillLook.NameKey e Tones)
-		for _, d in clone:GetDescendants() do -- o guardião fica de olho aberto: quem fecha a pálpebra, por um instante, é a tela
-			if d:IsA("BasePart") and string.sub(d.Name, 1, 9) == "Palpebra_" then
-				d.Transparency = 1
+		if TreadmillLook.IsTheme(used) then
+			for _, d in clone:GetDescendants() do -- o vidro do Roblox é opaco em 0: sem isto a luz de dentro não aparece
+				if d:IsA("BasePart") and d.Material == Enum.Material.Glass then
+					d.Transparency = Look.Treadmill.GlassAlpha
+				end
 			end
 		end
 		-- o corpo da frente que não deixa atravessar: caixas quase invisíveis, as desta esteira

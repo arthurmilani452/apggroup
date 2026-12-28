@@ -3,7 +3,7 @@
 Fotos de estudo dos mini-jogos da esteira (Config.TreadmillPlay): a base da prévia, com o corredor, o que vem pela lona, as letras e a câmera.
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
-    python3 avenida/tools/preview/esteira.py mapa.json <pasta> <jogo:semente:segundo[:nada|:misto][:en][:e7|:g7]> ...   (e7 = no modelo Esteira7; g7 = no EsteiraGuarda7)
+    python3 avenida/tools/preview/esteira.py mapa.json <pasta> <jogo:semente:segundo[:nada|:misto][:en][:e7|:g7]> ...   (e7 = no modelo Esteira7; g7 = no EsteiraTema7)
         [--tamanho=960x540] [--celular=844x390] [--hora=14.5] [--base=1] [--longe=12.5] [--lado=1] [--yaw= --pitch= --fov=] [--alvo=x,y,z]
         [--medalhas=3,2,1,0,0,3] [--de-fora] [--modelos=<pasta com os .fbx das esteiras que ainda não estão aqui>]
         (jogo = Hop, Catch, Laser, Safe, Slap, Stack ou Run: só correndo; misto = errando de vez em quando; --celular = a tela de toque, em pixels: a
@@ -232,7 +232,7 @@ def main(args):
     parsed = []
     for a in asks:
         bits = a.split(":")
-        belt_name = next(({"e": "Esteira", "g": "EsteiraGuarda"}[b[0]] + b[1:] for b in bits[3:] if b[0] in "eg" and b[1:].isdigit()), mat["name"])
+        belt_name = next(({"e": "Esteira", "g": "EsteiraTema"}[b[0]] + b[1:] for b in bits[3:] if b[0] in "eg" and b[1:].isdigit()), mat["name"])
         parsed.append(dict(kind="Hop" if bits[0] == "Run" else bits[0], run=bits[0] == "Run", seed=int(bits[1]), t=float(bits[2]), play=next((b for b in bits if b in ("nada", "misto")), "certo"), lang="en" if "en" in bits else "pt", look=side, far=far, screen=screen,
                            esteira=belt_name, belt=belt_name, limbs=sizes, medals=[int(v) for v in options["--medalhas"].split(",")] if options.get("--medalhas") else None, stand="--de-fora" in options))
     with tempfile.TemporaryDirectory() as tmp:

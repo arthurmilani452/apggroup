@@ -36,6 +36,21 @@ def shape_loft(bm, rings, caps=(True, True), faces=None):
             bm.faces.new(rows[-1])
 
 
+def raw(m, label, color, builder, matrix=None, material="", **kw):
+    """Uma folha aberta com a frente do lado em que foi desenhada (o fundo do cone, a boca do bocal): o `add` viraria a frente para fora."""
+    at, name = lp.Matrix.Identity(4) if matrix is None else matrix, label
+    while isinstance(m, Sub):
+        at, name, m = m.at @ at, m.label or name, m.m
+    tmp = lp.bmesh.new()
+    builder(tmp, **kw)
+    lp.bmesh.ops.transform(tmp, matrix=at, verts=tmp.verts)
+    mesh = lp.bpy.data.meshes.new("tmp")
+    tmp.to_mesh(mesh)
+    size = max(max(v.co[k] for v in tmp.verts) - min(v.co[k] for v in tmp.verts) for k in range(3))
+    m.loose.append((size, sum(len(f.verts) - 2 for f in tmp.faces), name, color, material, mesh))
+    tmp.free()
+
+
 def loft(m, label, color, rings, caps=(True, True), faces=None, **mat):
     m.add(label, color, shape_loft, None, mat.get("material", ""), rings=rings, caps=caps, faces=faces)
 
@@ -76,6 +91,143 @@ def shape_strip(bm, points, r, sides=3):
     for a, b in zip(rows, rows[1:]):
         for k in range(sides):
             bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------- 5
+
+
+def woofer(m, p, way, r, ring, rubber, cone, cap, segments=13, label="Falante", ring_mat=None, **mat):
+    """O alto-falante: o aro, a borracha gorda, o cone fundo e a calota no meio."""
+    q = seated(m, p, way)
+    face = lp.place(rot=(0, 0, -90))
+    q.add(label, ring, shape_band, face, (ring_mat or {}).get("material", ""), profile=[(r * 1.17, -0.02), (r * 1.0, 0.17)], segments=segments)
+    q.add(label, rubber, shape_band, face, profile=[(r * 1.01, 0.12), (r * 0.9, 0.24), (r * 0.78, 0.1)], segments=segments)
+    raw(q, label, cone, shape_band, face, profile=[(r * 0.79, 0.12), (r * 0.28, -0.12 * r - 0.06)], segments=segments)
+    q.lathe(label, cap, [(r * 0.33, -0.12 * r - 0.02), (r * 0.24, 0.1 * r), (0.0, 0.17 * r)], rot=(0, 0, -90), segments=8, **mat)
+
+
+def shape_seam(bm, r, w, turn=0.0, reach=88, steps=8):
+    """Um fio pintado numa bola, passando pelo polo do +X: a faixa vai de um lado ao outro, `turn` graus em volta do eixo."""
+    a = math.radians(turn)
+    rows = []
+    for k in range(steps + 1):
+        t = math.radians(-reach + 2 * reach * k / steps)
+        y, z = r * math.sin(t) * math.cos(a), r * math.sin(t) * math.sin(a)
+        rows.append([bm.verts.new((r * math.cos(t), y - q * math.sin(a), z + q * math.cos(a))) for q in (-w, w)])
+    for p, q in zip(rows, rows[1:]):
+        bm.faces.new((p[1], p[0], q[0], q[1]))
+
+
+def neon():
+    """O DJ: as duas torres de caixa de som fazem o arco; em cima, o fone gigante com o equalizador dentro e a mesa com os dois toca-discos. Os
+    corrimãos são o cabo dos dois microfones de pedestal. Atrás, a caixa de som gigante. O brilho é pouco: só os topos das barras e os fios de neon."""
+    navy, violet, lilac, black = c(34, 28, 66), c(98, 62, 206), c(152, 112, 246), c(24, 22, 36)
+    pink, cyan, yellow, chrome = c(255, 62, 158), c(40, 196, 220), c(255, 208, 60), c(222, 228, 240)
+    glow_c, glow_p = c(20, 150, 176), c(168, 22, 112)
+    tilt = math.degrees(math.atan2(1.8, 1.3))  # a mesa do DJ, virada para quem corre
+    n = (math.sin(math.radians(tilt)), math.cos(math.radians(tilt)), 0)
+    decks = {"DiscoE": (-4.72, 8.86, 1.42), "DiscoD": (-4.72, 8.86, -1.42)}
+    e = Tema(5, movers={**{k: (p, n) for k, p in decks.items()}, "EqA": ((-5.75, 9.0, 0), (0, 1, 0)), "EqB": ((-5.75, 9.0, 0), (0, 1, 0))}, keep=("Fone", "Caixa"))
+    m = e.m
+    e.deck(navy, black, violet, chrome)
+    e.hollow(black)
+    e.screen(black, pink)
+    e.motor(violet, black)
+    e.skirt(navy, glow_p, NEON)
+
+    # as torres: três caixas de som empilhadas de cada lado
+    for s in SIDES:
+        for y0, y1, z0, z1, turn, color in ((0.1, 4.7, 2.66, 5.4, 0, navy), (4.62, 9.66, 2.6, 5.3, 0, violet)):
+            soft(m, "Caixa", color, (2.2, y1 - y0, z1 - z0), (MID, (y0 + y1) / 2, s * (z0 + z1) / 2), 0.42, rot=(turn * s, 0, 0), plane="ZY", bevel=0.2, steps=3, segments=2)
+        z = s * 3.95
+        for x, way in ((MID + 1.1, 1), (MID - 1.1, -1)):
+            soft(m, "Tela", black, (0.12, 4.5, 2.2), (x, 7.14, z), 0.34, plane="ZY", bevel=0.05, steps=2, segments=1)
+            for y, r, cap in ((8.36, 0.72, cyan), (6.36, 0.88, pink)):
+                woofer(m, (x + 0.05 * way, y, z), (way, 0, 0), r, chrome, navy, lilac, cap, ring_mat=METAL)
+        woofer(m, (MID + 1.1, 2.6, s * 4.2), (1, 0, 0), 0.98, violet, black, lilac, pink, segments=12)
+        woofer(m, (MID - 1.1, 2.6, s * 4.2), (-1, 0, 0), 0.9, violet, black, lilac, pink, segments=12)
+        # o fio de neon da quina de fora
+        for x in (MID + 1.06, MID - 1.06):
+            m.sweep("Neon", glow_c, [(x, 5.3, s * 5.32), (x, 9.0, s * 5.32)], 0.07, segments=5, **NEON)
+        # as alças de carregar e os pés
+        rbox(m, "Alca", black, (0.9, 0.5, 0.12), (MID, 3.6, s * 5.4), bevel=0.05)
+
+    # a verga e a mesa do DJ, com os dois toca-discos e o misturador no meio
+    soft(m, "Caixa", violet, (1.7, 1.0, 5.6), (MID, 7.72, 0), 0.2, plane="XY", bevel=0.12, steps=1, segments=1)
+    q = Sub(m, (-4.85, 8.65, 0), (0, 0, tilt - 90))  # o X sobe pela mesa... o Y olha para quem corre
+    q.at = lp.place((-4.86, 8.7, 0)) @ aim((0, 0, 0), n)
+    soft(q, "Vulto", navy, (0.5, 2.5, 5.3), (-0.3, 0, 0), 0.3, plane="ZY", bevel=0.12, steps=2, segments=1)
+    for z in (-0.18, 0.18):
+        rbox(q, "Mesa", chrome, (0.06, 1.0, 0.07), (-0.02, 0.35, z), **METAL)
+    for z, y in ((-0.18, 0.55), (0.18, 0.2)):
+        rbox(q, "Mesa", yellow, (0.2, 0.2, 0.26), (0.05, y, z), bevel=0.04)
+    for z, y, color in ((-0.18, -0.5, cyan), (0.18, -0.5, pink), (-0.18, -0.86, pink), (0.18, -0.86, cyan)):
+        q.lathe("Mesa", color, [(0.13, -0.06), (0.13, 0.12), (0.0, 0.14)], pos=(0, y, z), rot=(0, 0, -90), segments=7)
+    for label, p in decks.items():
+        s = 1 if p[2] > 0 else -1
+        d = seated(m, p, n)
+        d.lathe("Mesa", chrome, [(1.08, -0.3), (1.12, -0.12), (1.0, -0.06)], rot=(0, 0, -90), segments=18, **METAL)
+        d = seated(m, p, n, label)
+        d.lathe("D", black, [(0.98, -0.1), (0.98, 0.06), (0.92, 0.1)], rot=(0, 0, -90), segments=18)
+        d.lathe("D", pink if s > 0 else cyan, [(0.4, 0.09), (0.36, 0.14)], rot=(0, 0, -90), segments=12)
+        for turn in (0, 180):  # as duas marcas do vinil: são elas que mostram o disco girando
+            d.add("D", pink if s > 0 else cyan, shape_kite, lp.place(rot=(turn, 0, 0)) @ lp.place((0.108, 0.66, 0), (0, 0, -90)), a=0.24, b=0.09)
+        d.lathe("D", black, [(0.09, 0.1), (0.09, 0.22)], rot=(0, 0, -90), segments=6)
+        arm = seated(m, p, n)
+        arm.sweep("Mesa", chrome, [(0.24, 0.95, s * -1.02 * -1), (0.26, 0.2, s * 0.98), (0.2, -0.28, s * 0.62)], 0.06, segments=4, **METAL)
+        arm.cylinder("Mesa", chrome, 0.4, 0.15, pos=(0.1, 0.95, s * 1.02), axis="X", segments=8, **METAL)
+
+    # o equalizador: sete barras de gomos, umas sobem quando as outras descem
+    for k, high in enumerate((4, 7, 5, 9, 6, 8, 4)):
+        z = (k - 3) * 0.98
+        label = "EqA" if k % 2 else "EqB"
+        rbox(m, "Vulto", navy, (0.2, high * 0.56 - 0.2, 0.42), (-5.75, 8.7 + high * 0.28 - 0.1, z))
+        for i in range(high):
+            last = i == high - 1
+            rbox(m, label, (glow_p if last else cyan if k % 2 else violet), (0.56, 0.42, 0.78), (-5.75, 9.0 + 0.56 * i + (0.0 if k % 2 else 0.2), z), **(NEON if last else {}))
+
+    # o fone gigante, sentado nas torres
+    cy, R = 11.3, 4.78
+    arc = [math.radians(a) for a in (6, 24, 42, 58, 74, 90, 106, 122, 138, 156, 174)]
+
+    def bow(r0, r1, half, soft_=0.16):
+        ring = [(r0, half - soft_), (r0 + soft_, half), (r1 - soft_, half), (r1, half - soft_), (r1, -half + soft_), (r1 - soft_, -half), (r0 + soft_, -half), (r0, -half + soft_)]
+        return [[(MID + x, cy + r * math.sin(a), r * math.cos(a)) for r, x in ring] for a in arc]
+    loft(m, "Fone", pink, bow(R, R + 0.62, 0.82))
+    loft(m, "Forro", navy, [r for r, a in zip(bow(R - 0.42, R + 0.1, 0.62, 0.12), arc) if 0.4 < a < 2.75])
+    for s in SIDES:
+        q = Sub(m, (MID, 11.25, s * 4.2), (90 * s, 0, 0))  # o Y desta peça aponta para fora
+        q.lathe("Fone", navy, [(1.05, -0.62), (1.62, -0.6), (1.86, -0.3), (1.86, 0.02), (1.6, 0.24)], segments=16)
+        q.lathe("Fone", pink, [(1.5, 0.12), (1.72, 0.3), (1.72, 0.72), (1.42, 1.12), (0.9, 1.24)], segments=16)
+        q.lathe("Anel", chrome, [(0.92, 1.2), (0.86, 1.34), (0.0, 1.34)], segments=12, **METAL)
+        soft(m, "Anel", chrome, (0.7, 1.7, 0.4), (MID, 12.55, s * 4.98), 0.2, rot=(s * -2, 0, 0), plane="XY", bevel=0.1, steps=2, segments=1, **METAL)
+
+    # os corrimãos: o cabo do microfone, com o pedestal na ponta
+    path = [(4.3, 2.5), (3.3, 2.72), (1.6, 3.25), (-0.6, 3.95), (-2.8, 4.7), (-5.0, 5.55)]
+    high, way = e.rails(violet, line=path, r=0.42, segments=10)
+    for s in SIDES:
+        z = s * RAIL
+        m.sweep("Neon", glow_c, [(x, high(x) + 0.41, z) for x in (2.4, 1.0, -0.6, -2.8)], 0.065, segments=4, **NEON)
+        for x in (2.9, -3.2):
+            band(m, "Argola", chrome, (x, high(x), z), way(x), 0.42, 0.4, thick=0.14, segments=10, kind="step", **METAL)
+        m.lathe("Pedestal", black, [(0.86, 0.0), (0.86, 0.2), (0.5, 0.42), (0.2, 0.52), (0.2, 2.3)], pos=(4.0, 0, z), segments=14)
+        d = (1, 0.42, 0)
+        tip = (4.1, 2.5, z)
+        q = seated(m, tip, d)
+        q.lathe("Microfone", black, [(0.42, -0.6), (0.44, 0.0), (0.6, 0.35), (0.62, 0.5)], rot=(0, 0, -90), segments=12)
+        q.lathe("Microfone", pink, [(0.7, 0.46), (0.74, 0.6), (0.7, 0.74)], rot=(0, 0, -90), segments=12)
+        q.sphere("Microfone", chrome, 0.68, pos=(0.98, 0, 0), rot=(0, 0, 90), segments=10, rings=6, **METAL)
+        for turn in (0, 60, 120):  # a grade do microfone
+            raw(q, "Microfone", navy, shape_seam, lp.place((0.98, 0, 0)), r=0.695, w=0.035, turn=turn)
+        raw(q, "Microfone", navy, shape_band, lp.place((0.98, 0, 0), (0, 0, -90)), profile=[(0.585, 0.375), (0.545, 0.435)], segments=12)
+
+    # as costas, para a praça: a caixa de som gigante
+    out = e.back(navy, violet, high=6.7, wide=5.6)
+    woofer(m, (out - 0.05, 3.2, 0), (-1, 0, 0), 1.74, chrome, black, lilac, pink, segments=20, ring_mat=METAL)
+    for s in SIDES:
+        woofer(m, (out - 0.05, 5.9, s * 1.42), (-1, 0, 0), 0.5, chrome, black, lilac, cyan, segments=10, ring_mat=METAL)
+    rbox(m, "Mesa", yellow, (0.12, 0.34, 0.9), (out - 0.04, 5.9, 0), bevel=0.05)
+    return e.done()
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ 11
@@ -270,7 +422,7 @@ def samurai():
     return e.done()
 
 
-ALL = {11: samurai}
+ALL = {5: neon, 11: samurai}
 
 
 def build():

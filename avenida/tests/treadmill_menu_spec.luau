@@ -8,7 +8,7 @@ return function(t)
 	local Toys = t.require("ReplicatedStorage/Shared/TreadmillToys")
 	local M, S = Config.FX.TreadmillMenu, Config.UI.Scale
 	local BAR = Config.FX.Treadmill.Bar
-	local Guard = require("@lune/luau").load(t.readFile("avenida/tests/treadmill_guard.luau"))()
+	local Body = require("@lune/luau").load(t.readFile("avenida/tests/treadmill_theme.luau"))()
 	local slope = math.rad(M.Eye.Pitch)
 	local EYE = { M.Eye.X + M.Eye.Far * math.cos(slope), M.Eye.Y + M.Eye.Far * math.sin(slope), 0 }
 	-- um ponto da placa no frame da esteira (os três eixos dela: a direita de quem vê, o alto e a frente)
@@ -93,27 +93,27 @@ return function(t)
 				end
 			end
 			t.check(small >= (if s.Touch then 44 else 60), ("%s: cada botão com pelo menos 44 px (%.1f)"):format(name, small))
-			-- as esteiras com o guardião: o corpo dele não atravessa a placa nem tapa os botões
+			-- as esteiras com tema: o corpo delas não atravessa a placa nem tapa os botões
 			for n = 1, 6 do
 				local right, up = Menu.Spot(n)
 				local behind = 0
 				for a = 0, 315, 45 do
 					local x, y, z = onStage(place, right + M.R * math.cos(math.rad(a)), up + M.R * math.sin(math.rad(a)), M.Front)
-					behind += if Guard.Hidden(EYE, x, y, z, 0.05, true) then 1 else 0
+					behind += if Body.Hidden(EYE, x, y, z, 0.05, true) then 1 else 0
 				end
-				t.check(behind <= 1, ("%s: o guardião não tapa o botão %d (%d de 8)"):format(name, n, behind))
+				t.check(behind <= 1, ("%s: a esteira não tapa o botão %d (%d de 8)"):format(name, n, behind))
 				local x, y, z = onStage(place, right, up, M.Front)
-				t.check(not Guard.Hidden(EYE, x, y, z, 0.05, true), ("%s: nem o meio do botão %d"):format(name, n))
-				t.check(not Guard.Hidden(EYE, x, y, z, 0.05), ("%s: nem o bico do tucano (%d)"):format(name, n))
+				t.check(not Body.Hidden(EYE, x, y, z, 0.05, true), ("%s: nem o meio do botão %d"):format(name, n))
+				t.check(not Body.Hidden(EYE, x, y, z, 0.05), ("%s: nem o bico do tucano (%d)"):format(name, n))
 			end
 			local pierced = 0
 			for a = -1, 1, 0.25 do
 				for b = -1, 1, 0.5 do
-					pierced += if Guard.Free(onStage(place, a * M.W / 2, b * M.H / 2, -0.4)) then 0 else 1
+					pierced += if Body.Free(onStage(place, a * M.W / 2, b * M.H / 2, -0.4)) then 0 else 1
 				end
 			end
-			t.check(pierced == 0, ("%s: o guardião não atravessa a placa (%d de 45)"):format(name, pierced))
-			if tall then -- o braço e o mastro dele passam por fora dos braços do guardião e da tela
+			t.check(pierced == 0, ("%s: a esteira não atravessa a placa (%d de 45)"):format(name, pierced))
+			if tall then -- o braço e o mastro dele passam por fora dos corrimãos e do arco da esteira
 				local x, y, z = onStage(place, -M.High.Mast, 0, -0.6)
 				t.check(z > 5.7 and math.sqrt((x - M.Middle) ^ 2 + z * z) < 9.6, ("%s: o mastro desce no palco, fora de tudo (%.1f, %.1f)"):format(name, x, z))
 				local px = Menu.Pixel(s, place, -M.High.Mast, 0, -0.6)
