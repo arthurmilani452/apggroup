@@ -170,8 +170,7 @@ local function pin(grip: Grip, root: BasePart?)
 	if old then
 		RobStage.Loose(old)
 	end
-	if root and not root.Anchored then
-		root.Anchored = true
+	if root and RobStage.Pin(root) then
 		grip.pinned = root
 		-- o vigia: aconteça o que acontecer, ninguém fica preso
 		task.delay(grip.hold + R.Pin, function()
