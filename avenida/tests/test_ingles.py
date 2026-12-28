@@ -276,7 +276,7 @@ def test_houses_with_words_have_the_english_over_them():
 
 KIT = os.path.join(HERE, "..", "art", "kit")
 UMA_FOTO_SO = {  # a foto que serve para as duas línguas, e por quê
-    "arcade": "o nome é igual nas duas", "base": "não aparece letreiro nenhum",
+    "arcade": "o nome é igual nas duas", "arcade2": "idem (a foto nova, com a Cidade Neon mais escura)", "base": "não aparece letreiro nenhum",
 }
 
 
@@ -294,18 +294,36 @@ def test_photo_of_every_place_has_the_english_sign():
         assert re.search(rf'^\ttoy_foto_{place}_en = "', ids, re.M), f"toy_foto_{place}_en falta no AssetIds"
 
 
-def test_photo_follows_the_language_and_waits_for_its_id(tmp_path):
-    """Toy.Photo: a foto em inglês só para quem lê em inglês, e só depois de enviada; as duas telas que mostram foto de lugar pegam por ele."""
+def _photos(tmp_path, ids, places):
+    """O que o Toy.Photo responde em inglês e depois em português, com esses IDs."""
     lune = _lune()
     if not lune:
         pytest.skip("lune não instalado")
-    code = _code()
-    photo = re.search(r"^function Toy\.Photo\(.*?^end\n", code["Toy.luau"], re.M | re.S)[0]
+    photo = re.search(r"^function Toy\.Photo\(.*?^end\n", _code()["Toy.luau"], re.M | re.S)[0]
     script = tmp_path / "foto.luau"
-    script.write_text('local AssetIds: { [string]: string } = { toy_foto_padaria_en = "", toy_foto_posto_en = "rbxassetid://1" }\nlocal lang, Toy = "en", {}\n'
+    script.write_text("local AssetIds: { [string]: string } = { " + ", ".join(f'{k} = "{v}"' for k, v in ids.items()) + ' }\nlocal lang, Toy = "en", {}\n'
                       "local Locale = { Language = function() return lang end }\n" + photo
-                      + 'local seen = {}\nfor _, l in { "en", "pt" } do\n\tlang = l\n\tfor _, p in { "Padaria", "Posto", "Arcade" } do table.insert(seen, Toy.Photo(p)) end\nend\nprint(table.concat(seen, " "))\n', encoding="utf-8")
-    out = subprocess.run([lune, "run", str(script)], check=True, capture_output=True, text=True).stdout.split()
+                      + 'local seen = {}\nfor _, l in { "en", "pt" } do\n\tlang = l\n\tfor _, p in { ' + ", ".join(f'"{p}"' for p in places)
+                      + ' } do table.insert(seen, Toy.Photo(p)) end\nend\nprint(table.concat(seen, " "))\n', encoding="utf-8")
+    return subprocess.run([lune, "run", str(script)], check=True, capture_output=True, text=True).stdout.split()
+
+
+def test_photo_follows_the_language_and_waits_for_its_id(tmp_path):
+    """Toy.Photo: a foto em inglês só para quem lê em inglês, e só depois de enviada; as duas telas que mostram foto de lugar pegam por ele."""
+    out = _photos(tmp_path, {"toy_foto_padaria_en": "", "toy_foto_posto_en": "rbxassetid://1"}, ("Padaria", "Posto", "Arcade"))
     assert out == ["toy_foto_padaria", "toy_foto_posto_en", "toy_foto_arcade", "toy_foto_padaria", "toy_foto_posto", "toy_foto_arcade"]
+    code = _code()
     assert "Toy.Photo(goal)" in code["PhonePanel.luau"] and "Toy.Photo(shopId)" in code["ShelfPanel.luau"]
     assert not [n for n, text in code.items() if n != "Toy.luau" and '"toy_foto_"' in text]
+
+
+def test_newer_photo_of_a_place_replaces_the_old_one_only_with_an_id(tmp_path):
+    """O lugar que mudou de cara tem a foto nova com um 2 no nome (a antiga está no ar e não muda): ela só entra depois de enviada, cada língua por si."""
+    old = {"toy_foto_arcade": "rbxassetid://1", "toy_foto_eletronicos": "rbxassetid://2", "toy_foto_eletronicos_en": "rbxassetid://3"}
+    places = ("Arcade", "Eletronicos")
+    new = {"toy_foto_arcade2": "", "toy_foto_eletronicos2": "", "toy_foto_eletronicos2_en": ""}
+    assert _photos(tmp_path, {**old, **new}, places) == ["toy_foto_arcade", "toy_foto_eletronicos_en", "toy_foto_arcade", "toy_foto_eletronicos"]
+    half = {**new, "toy_foto_arcade2": "rbxassetid://4", "toy_foto_eletronicos2": "rbxassetid://5"}
+    assert _photos(tmp_path, {**old, **half}, places) == ["toy_foto_arcade2", "toy_foto_eletronicos_en", "toy_foto_arcade2", "toy_foto_eletronicos2"]
+    full = {**half, "toy_foto_eletronicos2_en": "rbxassetid://6"}
+    assert _photos(tmp_path, {**old, **full}, places) == ["toy_foto_arcade2", "toy_foto_eletronicos2_en", "toy_foto_arcade2", "toy_foto_eletronicos2"]

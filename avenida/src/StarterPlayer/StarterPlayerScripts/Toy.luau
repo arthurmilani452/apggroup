@@ -69,15 +69,20 @@ function Toy.Image(parent: Instance, name: string, image: string, props: { [stri
 	return UI.create("ImageLabel", props)
 end
 
--- a foto de um lugar mostra o letreiro dele: quem lê em inglês vê a toy_foto_<lugar>_en; enquanto ela não tem ID, a de sempre
+-- a foto de um lugar mostra o letreiro dele: quem lê em inglês vê a toy_foto_<lugar>_en. O lugar que mudou de cara ganha uma foto nova, com um 2 no nome
+-- (toy_foto_<lugar>2 e 2_en). Enquanto uma não tem ID, vale a de antes
 function Toy.Photo(place: string): string
 	local name = "toy_foto_" .. string.lower(place)
-	local english = AssetIds[name .. "_en"]
+	for _, ending in if Locale.Language() == "en" then { "2_en", "_en", "2" } else { "2" } do
+		if (AssetIds[name .. ending] or "") ~= "" then
+			return name .. ending
+		end
+	end
 	local drawing = "loja_" .. string.lower(place)
 	if not AssetIds[name] and AssetIds[drawing] then -- loja que ainda não tem foto: o desenho dela e, sem ele, o de loja
 		return if AssetIds[drawing] ~= "" then drawing else "loja"
 	end
-	return if Locale.Language() == "en" and english and english ~= "" then name .. "_en" else name
+	return name
 end
 
 function Toy.Slice(parent: Instance, name: string, piece: string, props: { [string]: any }, scale: number?, tint: Color3?): ImageLabel
