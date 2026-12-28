@@ -232,3 +232,22 @@ def test_config_and_wiring():
     colors = re.search(r"^Config\.Terrain = \{(.*?)\n\}", config, re.S | re.M).group(1)
     for material in re.findall(r"(\w+) = \{ \d", re.search(r"\bTerrain = \{(.*?)\} \}", natal).group(1)):
         assert re.search(rf"\b{material} = \{{", colors), material
+
+
+def test_the_snow_keeps_its_drawing_under_the_sun():
+    """A neve do chão não vira uma folha branca ao meio-dia. Medido na gravação do dono (28/12, quadros de dia, chão plano ao sol): o asfalto (114) sai
+    180 na tela, o pátio (159) sai 214, o caminho (189) sai 222, e a imagem da neve sem tom (213 a 248) saía 252 a 255, com 40 a 50% da tela em
+    branco puro. Até 222 de verde sobra folga; e ela continua mais clara e mais azul que o caminho de concreto."""
+    from PIL import Image
+    image = Image.open(os.path.join(HERE, "..", "art", "checker", "xadrez_montanha.png")).convert("RGB")
+    low, high = zip(*image.getextrema())
+    snow = re.search(r"\bSnow = \{\n(.*?)\n\t\}", _natal(), re.S).group(1)
+    tint = [float(v) for v in re.search(r"\bTint = \{ ([^}]*) \}", snow).group(1).split(",")]
+    dark, light = ([v * k / 255 for v, k in zip(side, tint)] for side in (low, high))
+    assert light[0] <= 222 and light[1] <= 222, light
+    assert light[1] >= 205 and light[2] - light[0] >= 15, light
+    assert light[1] - dark[1] >= 25, "o xadrez continua aparecendo"
+    block = [float(v) for v in re.search(r"\bColor = \{ ([^}]*) \}", snow).group(1).split(",")]
+    assert max(block[:2]) <= 224, "o telhado em bloco também"
+    natal = _read("ServerScriptService", "Game", "Natal.luau")
+    assert "texture.Color3 = rgb(C.Snow.Tint)" in natal

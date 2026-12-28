@@ -230,6 +230,7 @@ local beat = RealRun.Heartbeat:Connect(function(dt)
 end)
 local function untilTrue(fn, limit) local t0 = os.clock() while not fn() and os.clock() - t0 < limit do task.wait() end return fn() end
 local function put(cf) me:PivotTo(cf) end
+local function stuck() local n = 0 for _, one in bound do if one.name ~= "AvenidaHomeEye" then n += 1 end end return n end -- a câmera da rua fica presa o jogo todo
 local function atStreet(i, x, z) -- na varanda, de frente para a porta
 	put(base(i) * CFrame.new(x or 0.8, FLOOR + standing, z or 3.4))
 	camera.CFrame = CFrame.lookAt(root.Position + base(i):VectorToWorldSpace(Vector3.new(3, 5, 11)), root.Position)
@@ -336,7 +337,7 @@ run("primeira", function()
 	local at = hall(1):ToObjectSpace(camera.CFrame)
 	r.primeira = { fov = fov, chave = keySeen, camera = moved, porta = swung, perto = near, lado = far, parede = table.find(wall, true) == nil, voo = flew, nome = title, tempo = took, saltos = table.clone(jumps), giro = turn, pular = skip, hud = hud, passagem = mine,
 		olha = { at.LookVector.X, at.LookVector.Y, at.LookVector.Z }, longe = (camera.CFrame.Position - root.Position).Magnitude, lente = camera.FieldOfView, fechada = door(1).CanCollide,
-		chaveFica = FX.Folder():FindFirstChild("HomeKey") ~= nil, tela = playerGui.HomeDoor.Enabled, tipo = camera.CameraType.Name, presos = #bound }
+		chaveFica = FX.Folder():FindFirstChild("HomeKey") ~= nil, tela = playerGui.HomeDoor.Enabled, tipo = camera.CameraType.Name, presos = stuck() }
 	task.wait(1.6)
 	r.primeira.zoom, r.primeira.folha, r.primeira.brilho, r.primeira.nomeFica = player.CameraMaxZoomDistance, leaf(1), FX.Folder():FindFirstChild("HomeShine") ~= nil, playerGui:FindFirstChild("HomeName") ~= nil
 	r.primeira.nomeFim, r.primeira.telas = titleEnd, { playerGui.AvenidaHud.Enabled, playerGui.AvenidaRoute.Enabled }
@@ -421,7 +422,7 @@ run("sair", function()
 	local look = base(1):VectorToObjectSpace(camera.CFrame.LookVector)
 	task.wait(3.2)
 	r.sair = { rota = playerGui.AvenidaRoute.Enabled, done = done, tempo = took, saltos = table.clone(jumps), olha = { look.X, look.Y, look.Z }, salao = stageOf() ~= nil, dentro = Inside.Now(), luz = apart(before, lightNow()), zoom = player.CameraMaxZoomDistance, tela = playerGui.HomeDoor.Enabled,
-		presos = #bound, folha = leaf(1), lente = camera.FieldOfView, hora = math.abs(Lighting.ClockTime - ZoneLight.CycleClock()), porta = door(1).CanCollide }
+		presos = stuck(), folha = leaf(1), lente = camera.FieldOfView, hora = math.abs(Lighting.ClockTime - ZoneLight.CycleClock()), porta = door(1).CanCollide }
 end)
 -- 4) de novo: curtinha, sem voo nem nome, com o mesmo salão
 run("denovo", function()
@@ -558,7 +559,7 @@ run("caiu", function()
 	task.wait(0.25)
 	player.CharacterRemoving:Fire(me)
 	task.wait(0.1)
-	r.caiu = { Scene.Busy(), door(1).CanCollide, camera.FieldOfView, playerGui.HomeDoor.Enabled, #bound, FX.Folder():FindFirstChild("HomeKey") ~= nil }
+	r.caiu = { Scene.Busy(), door(1).CanCollide, camera.FieldOfView, playerGui.HomeDoor.Enabled, stuck(), FX.Folder():FindFirstChild("HomeKey") ~= nil }
 	player:SetAttribute("LowGfx", true)
 	atStreet(1)
 	enter(1, false, 0.55)
@@ -793,6 +794,40 @@ run("caminho", function()
 	end
 	plots[1]:SetAttribute("Owner", 1)
 end)
+-- 13b) na rua, com a câmera de sempre (a do palco) atrás da pessoa, olhando para a rua: saindo pela porta ela não entra na casa
+run("olho", function()
+	r.olho = {}
+	local House = require(Shared.HouseLayout)
+	camera.CameraType = Enum.CameraType.Custom
+	for house = 1, 4 do
+		plots[1].Built:Destroy()
+		local built = Builder.Build(plots[1], 1, { House = house, Fence = 0, Farm = 1, Pistons = { Ferro = 1, Aco = 1, Blindado = 1 }, Vault = 1000, Treadmill = 0 })
+		built.Parent = plots[1]
+		homes.Home1:SetAttribute("Level", house)
+		local shell, rise = House.Shell(house), Config.PlotLook.House[house].Rise
+		local one = { casa = house, dentro = 0, quadros = 0, perto = 99, longe = 0, pulo = 0 }
+		put(base(1) * CFrame.new(0, FLOOR + standing, 4))
+		camera.CFrame = CFrame.lookAt(root.Position, root.Position + base(1):VectorToWorldSpace(Vector3.new(0, -math.sin(math.rad(13)), math.cos(math.rad(13)))))
+		task.wait(0.15)
+		one.zoom = math.clamp(zoom, player.CameraMinZoomDistance, player.CameraMaxZoomDistance)
+		local last
+		watch = function()
+			local at = base(1):PointToObjectSpace(camera.CFrame.Position) - plots[1].Anchors.Door.Position * Vector3.new(1, 0, 1) -- no quadro da porta
+			local far = (camera.CFrame.Position - root.Position - Vector3.new(0, 1.5, 0)).Magnitude
+			one.quadros += 1
+			if math.abs(at.X) < shell.W / 2 and at.Z < shell.Front and at.Z > shell.Back and at.Y > 0 and at.Y < shell.H + rise then one.dentro += 1 end
+			one.perto, one.longe = math.min(one.perto, far), math.max(one.longe, far)
+			if last then one.pulo = math.max(one.pulo, math.abs(far - last)) end
+			last = far
+		end
+		for z = 4, 22, 0.3 do put(base(1) * CFrame.new(0, FLOOR + standing, z)) task.wait() end
+		task.wait(0.5)
+		watch = nil
+		local look = base(1):VectorToObjectSpace(camera.CFrame.LookVector)
+		one.olha, one.fim = look.Z, last
+		table.insert(r.olho, one)
+	end
+end)
 -- 14) a passagem e o letreiro nas seis telas
 run("telas", function()
 	local function hex(c) return c:ToHex() end
@@ -991,6 +1026,10 @@ def judge(result):
     for c in paths:
         blocked = sum((c[4] or {}).values()) if isinstance(c[4], dict) else 0
         row(not c[3] and blocked <= c[2] * 0.15, f"casa {c[0]}, {'invadindo' if c[1] else 'o dono'}: a câmera não entra em nada e vê a pessoa (dentro de {c[3] or 'nada'}; na frente {c[4] or 'nada'}, de {c[2]} quadros)")
+    row(len(r.get("olho") or []) == 4, "a câmera da rua foi vista nas quatro casas")
+    for o in r.get("olho") or []:
+        row(o["quadros"] > 40 and o["dentro"] == 0 and o["perto"] >= 1.9 and o["zoom"] > 8 and near(o["longe"], o["zoom"], 0.05) and near(o["fim"], o["zoom"], 0.05) and o["olha"] > 0.95 and o["pulo"] < 1.5,
+            f"casa {o['casa']}, saindo pela porta: a câmera nunca entra na casa ({o['dentro']} de {o['quadros']} quadros), chega a {o['perto']:.1f} da pessoa e volta aos {o['fim']:.1f} sem pular ({o['pulo']:.2f}) nem virar")
     for k in r.get("telas") or []:
         row(all(k["cheia"]) and k["sobra"] == 0, f"{k['w']}x{k['h']}: a passagem cobre a tela com a porta em qualquer canto, e aberta não sobra nada")
         ref = max(0.55, min(1.25, min(k["w"] / 1280, k["h"] / 720))) if k["w"] >= 0 else 1

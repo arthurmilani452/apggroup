@@ -169,6 +169,7 @@ local function snowGround(map: Instance)
 		if region and table.find(C.Snow.Ground, region) and part:IsA("BasePart") and texture and texture:IsA("Texture") then
 			part.Color = rgb(C.Snow.Color)
 			texture.Texture = image
+			texture.Color3 = rgb(C.Snow.Tint)
 		end
 	end
 end

@@ -33,6 +33,7 @@ local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local HomeInside = require(script.Parent:WaitForChild("HomeInside"))
+local HouseLayout = require(Shared:WaitForChild("HouseLayout"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
@@ -40,7 +41,7 @@ local HomeScene = {}
 HomeScene.Quiet = false -- o túnel da casa (TunnelRide) tem a passagem dele: enquanto ela corre, a troca de lugar não pisca aqui
 
 local S = Config.Home.Scene
-local CAMERA, BODY = "AvenidaHomeCamera", "AvenidaHomeBody"
+local CAMERA, BODY, EYE = "AvenidaHomeCamera", "AvenidaHomeBody", "AvenidaHomeEye"
 local HAND = Enum.Font.PermanentMarker
 local BANDS = #S.Steps -- as portas em volta da que se abre
 local ROUND = 0.22 -- o canto redondo do alto da porta, em partes da largura
@@ -793,6 +794,42 @@ local function jumped()
 	Gate.blink(1, rgb(S.Flash))
 end
 
+-- na rua, depois da câmera do Roblox: se ela foi parar dentro de uma casa (quem sai pela porta, ou anda de costas para a parede), chega mais perto da
+-- pessoa, sem virar. O zoom de quem joga não muda: longe da casa ela volta sozinha para a distância dele
+local eyeFar: number?, eyeClock = nil, 0
+local function eyeFrame()
+	local camera, character = Workspace.CurrentCamera, player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local s, now = scene, os.clock()
+	local dt = math.min(now - eyeClock, 0.1)
+	eyeClock = now
+	if not (camera and root and root:IsA("BasePart")) or camera.CameraType ~= Enum.CameraType.Custom or (s and s.phase == "walk") or HomeInside.Now() or Cutscenes.Busy() then
+		eyeFar = nil
+		return
+	end
+	local head, eye = root.Position + Vector3.new(0, 1.5, 0), camera.CFrame.Position
+	local way = eye - head
+	local full = way.Magnitude
+	local free = full
+	for index = 1, Config.Map.PlotCount do
+		local plot, anchors = plotOf(index)
+		local built = plot and plot:FindFirstChild("Built")
+		if anchors and built and built:FindFirstChild("House") then
+			local door = streetDoor(anchors)
+			if (door.Position - head).Magnitude < S.Eye.Reach then
+				local level = HomeInside.LevelOf(index)
+				local a, b = door:PointToObjectSpace(head), door:PointToObjectSpace(eye)
+				free = math.min(free, Rules.Free(HouseLayout.Shell(level), Config.PlotLook.House[level].Rise, { a.X, a.Y, a.Z }, { b.X, b.Y, b.Z }, S.Eye))
+			end
+		end
+	end
+	local far
+	far, eyeFar = Rules.Follow(eyeFar, free, full, dt, S.Eye)
+	if far < full - 0.01 then
+		camera.CFrame = camera.CFrame.Rotation + head + way.Unit * far
+	end
+end
+
 function HomeScene.Start()
 	if started or not Config.Home.On then
 		return
@@ -800,6 +837,7 @@ function HomeScene.Start()
 	started = true
 	Gate.make()
 	player:GetAttributeChangedSignal("HomeIn"):Connect(jumped)
+	RunService:BindToRenderStep(EYE, Enum.RenderPriority.Camera.Value + 2, guard("câmera da rua", eyeFrame))
 	player.CharacterRemoving:Connect(function()
 		local s = scene
 		if s then

@@ -813,3 +813,30 @@ def test_facade_lights_clear_of_the_hanging_interior(monkeypatch):
             for name, b in near:
                 hit = all(min(hi[k], b[2 * k + 1]) - max(lo[k], b[2 * k]) > -0.1 for k in range(3))
                 assert not hit, (sid, name, (x, y, z))
+
+
+# a luz que chega no chão de cada loja e do Banco: a Pastelaria recebe 1,2 e se vê tudo; o Banco recebia 3,2 e o Quiosque 1,9, e na gravação do dono
+# (28/12) os dois saíam brancos. "Nada muito claro" vale para todos
+BRIGHTEST = 1.5
+
+
+
+def _lit(*tops):
+    """O ponto mais claro do chão (a 1 stud dele): cada PointLight acesa cai reta até o fim do alcance, como na conta das casas."""
+    lamps = [(i.props["CFrame"].p, float(light.props["Range"]), float(light.props["Brightness"])) for top in tops for i in _walk(top) if "CFrame" in i.props
+             for light in i.children if light.cls == "PointLight" and light.props.get("Enabled", True)]
+    spots = [(p[0] + dx, 1.0, p[2] + dz) for p, _, _ in lamps for dx in (-4, 0, 4) for dz in (-4, 0, 4)]
+    return max(sum(b * max(0.0, 1 - math.dist(at, p) / r) for p, r, b in lamps) for at in spots)
+
+
+@pytest.mark.parametrize("sid", list(common.SHOPS))
+def test_no_shop_is_blown_out(built, sid):
+    light = _lit(built[0][sid])
+    assert 0.7 <= light <= BRIGHTEST, light
+
+
+def test_the_bank_is_not_blown_out():
+    import cofrao
+    common.reset()
+    light = _lit(cofrao.build(0.0, 0.0, 0.0, 0.0))
+    assert 0.7 <= light <= BRIGHTEST, light

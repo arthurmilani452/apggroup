@@ -14670,7 +14670,10 @@ Config.Natal = {
 	-- a neve do chão: as regiões do xadrez (Workspace.Map.Checker, builder/ground.py) que passam a usar a imagem e o tom claro da
 	-- montanha; a areia da Praia e do Deserto, o Vulcão e a Cidade Neon ficam (a neve das folhas e dos telhados: NatalRules.SnowColor)
 	Snow = {
-		Ground = { "bairro", "nobre", "financeiro" }, Image = "xadrez_montanha", Color = { 244, 248, 255 },
+		Ground = { "bairro", "nobre", "financeiro" }, Image = "xadrez_montanha",
+		-- Tint = o tom por cima da imagem do chão, e Color = a do telhado em bloco: mais escuro que a neve de verdade, porque o sol do meio-dia clareia
+		-- muito (sem isso metade da tela saía em branco puro e o xadrez sumia; a conta está no test_natal.py)
+		Tint = { 216, 224, 240 }, Color = { 214, 222, 238 },
 		Roofs = { "Pastelaria", "Joalheria", "Padaria", "Relojoaria", "PetShop", "Antiquario" }, -- as lojas dos bairros nevados: o telhado em bloco (Roof) fica na Color
 		Terrain = { Grass = { 226, 234, 246 }, LeafyGrass = { 206, 220, 232 } }, -- o capim do terreno: os morros e o que aparece atrás dos muros
 	},
@@ -14829,6 +14832,10 @@ Config.Home.Scene = {
 		{ 2.95 },
 	},
 	Behind = { Min = 9, Max = 15, Tilt = 13, Lens = 70 }, -- a câmera de sempre, na distância que a pessoa já usava
+	-- na rua, a câmera não entra na casa (as paredes que seguram gente são quase invisíveis, e dessas a do Roblox passa): Gap = a folga até a parede;
+	-- Least = o mais perto da cabeça que ela chega; Reach = só com a pessoa a menos disto da porta (studs);
+	-- Speed = a que velocidade ela volta para trás quando a casa sai do caminho (studs/s)
+	Eye = { Gap = 0.6, Least = 2, Reach = 60, Speed = 28 },
 	-- o nome do lugar, na primeira vez da sessão: dois segundos ao todo. Fica no alto (Y), acima do cofre; no voo, embaixo,
 	-- logo acima da faixa preta (FlyY), para não tapar o cofre nem os troféus
 	Name = { Y = 0.2, FlyY = 0.76, W = 780, Size = 88, Joke = 30, Tilt = -2, In = 0.25, Hold = 1.5, Out = 0.25 },
@@ -29156,6 +29163,10 @@ return HomeRules
 	  Rules.Torch(p, w, h)              a do ladrão: x, y e raio do círculo da lanterna
 	  Rules.Fly(def, t)                 o voo da primeira visita no quadro do salão: x, y, z, alvo x, y, z, lente
 	  Rules.Behind(x, z, back, tilt)    a câmera de sempre, atrás de quem acabou de entrar (olhando para -Z)
+	  Rules.Free(casa, telhado, cabeca, camera, def)   na rua: até onde a câmera pode ir da cabeça sem entrar na casa (studs). casa = HouseLayout.Shell;
+	                                    telhado = o quanto ele sobe das paredes; os pontos { x, y, z } no quadro da porta; def = Config.Home.Scene.Eye
+	  Rules.Follow(antes, livre, inteira, dt, def)     a distância da câmera neste quadro e a que se guarda para o outro (nil: já é a de sempre): chega
+	                                    perto na hora e se afasta aos poucos
 	  Rules.Pile(vault, cap, steps)     o tamanho das pilhas de dinheiro: 0 a #steps
 	  Rules.Heroes(lista, n)            os troféus na ordem dos pedestais: o que mais vale no do meio
 	  Rules.Hop(t, def)                 o pulinho da pilha: quanto sobe e o amassado (escala em Y)
@@ -29321,6 +29332,32 @@ function Rules.Behind(x: number, z: number, back: number, tilt: number): ({ numb
 	local a = math.rad(tilt)
 	local head = 4.5
 	return { x, head + math.sin(a) * back, z + math.cos(a) * back }, { x, head, z }
+end
+
+function Rules.Free(shell: any, rise: number, head: { number }, eye: { number }, def: any): number
+	local low, high = { -shell.W / 2, 0, shell.Back }, { shell.W / 2, shell.H + rise, shell.Front }
+	local full = math.sqrt((eye[1] - head[1]) ^ 2 + (eye[2] - head[2]) ^ 2 + (eye[3] - head[3]) ^ 2)
+	local from, to = 0, 1 -- em que parte do caminho da cabeça à câmera a casa começa e acaba
+	for axis = 1, 3 do
+		local a, way = head[axis], eye[axis] - head[axis]
+		if math.abs(way) < 1e-6 then
+			if a <= low[axis] or a >= high[axis] then
+				return full
+			end
+		else
+			local u, v = (low[axis] - a) / way, (high[axis] - a) / way
+			from, to = math.max(from, math.min(u, v)), math.min(to, math.max(u, v))
+		end
+	end
+	if from >= to or from <= 0 then
+		return full -- a casa não está no caminho, ou a pessoa está dentro dela
+	end
+	return math.min(full, math.max(def.Least, from * full - def.Gap))
+end
+
+function Rules.Follow(before: number?, free: number, full: number, dt: number, def: any): (number, number?)
+	local now = math.min(free, if before then before + def.Speed * dt else full)
+	return now, if now < full - 0.01 then now else nil
 end
 
 function Rules.Pile(vault: number, cap: number, steps: { number }): number
@@ -91970,6 +92007,7 @@ local function snowGround(map: Instance)
 		if region and table.find(C.Snow.Ground, region) and part:IsA("BasePart") and texture and texture:IsA("Texture") then
 			part.Color = rgb(C.Snow.Color)
 			texture.Texture = image
+			texture.Color3 = rgb(C.Snow.Tint)
 		end
 	end
 end
@@ -117896,10 +117934,20 @@ RateCard.Start(toastHost) -- a nota rápida espera o cartão grande da entrega s
 local toastCount = 0
 -- keep = true: aviso importante (o "+$" da entrega) que só sai por último quando passa do limite
 local function toast(text: string, kind: string?, keep: boolean?)
-	toastCount += 1
 	local color = toastColors[kind or "info"] or C.Blue
 	local long = game:GetService("TextService"):GetTextSize(text, T.Letter, UI.Font, Vector2.new(4000, 100)).X
 	local wide, tall, stay = require(Shared:WaitForChild("HudLayout")).Toast(Hud.Screen(), long, utf8.len(text) or #text)
+	-- a mesma recusa de novo (comprar sem dinheiro, várias vezes): o aviso que já está na tela pula e fica mais tempo, em vez de sair outro igual embaixo
+	if kind == "bad" then
+		for _, old in toastHost:GetChildren() do
+			if old:GetAttribute("Refusal") == text then
+				old:SetAttribute("Until", os.clock() + stay)
+				UI.popIn(old :: Frame)
+				return
+			end
+		end
+	end
+	toastCount += 1
 	local box = UI.create("Frame", {
 		Name = "Toast",
 		LayoutOrder = toastCount,
@@ -117910,6 +117958,10 @@ local function toast(text: string, kind: string?, keep: boolean?)
 	if keep then
 		box:SetAttribute("Keep", true)
 	end
+	if kind == "bad" then
+		box:SetAttribute("Refusal", text)
+	end
+	box:SetAttribute("Until", os.clock() + stay)
 	local label = UI.label({
 		Size = UDim2.new(1, -T.Pad, 1, -18),
 		Position = UDim2.fromOffset(T.Pad / 2, 9),
@@ -117941,10 +117993,16 @@ local function toast(text: string, kind: string?, keep: boolean?)
 		end
 		table.remove(boxes, victim):Destroy()
 	end
-	task.delay(stay, function()
+	local function leave()
 		if not box.Parent then
 			return
 		end
+		local left = (box:GetAttribute("Until") :: number) - os.clock()
+		if left > 0.02 then
+			task.delay(left, leave) -- a recusa se repetiu
+			return
+		end
+		box:SetAttribute("Refusal", nil)
 		local info = TweenInfo.new(T.Fade)
 		UI.fadeOut(box, info)
 		TweenService:Create(label, info, { TextTransparency = 1 }):Play()
@@ -117956,7 +118014,8 @@ local function toast(text: string, kind: string?, keep: boolean?)
 		task.delay(T.Fade, function()
 			box:Destroy()
 		end)
-	end)
+	end
+	task.delay(stay, leave)
 end
 
 local function moneyText(amount: number): string
@@ -140000,6 +140059,8 @@ local function levelOf(index: number): number
 	return math.clamp(math.floor(tonumber(home and home:GetAttribute("Level")) or 1), 1, Layout.Levels)
 end
 
+HomeInside.LevelOf = levelOf -- o nível da casa, visto da rua
+
 function HomeInside.Prepare(index: number, level: number?)
 	if Config.Home.On and not room then
 		local ok, err = pcall(ready, index, math.clamp(math.floor(level or levelOf(index)), 1, Layout.Levels))
@@ -140686,6 +140747,7 @@ local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local HomeInside = require(script.Parent:WaitForChild("HomeInside"))
+local HouseLayout = require(Shared:WaitForChild("HouseLayout"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
@@ -140693,7 +140755,7 @@ local HomeScene = {}
 HomeScene.Quiet = false -- o túnel da casa (TunnelRide) tem a passagem dele: enquanto ela corre, a troca de lugar não pisca aqui
 
 local S = Config.Home.Scene
-local CAMERA, BODY = "AvenidaHomeCamera", "AvenidaHomeBody"
+local CAMERA, BODY, EYE = "AvenidaHomeCamera", "AvenidaHomeBody", "AvenidaHomeEye"
 local HAND = Enum.Font.PermanentMarker
 local BANDS = #S.Steps -- as portas em volta da que se abre
 local ROUND = 0.22 -- o canto redondo do alto da porta, em partes da largura
@@ -141446,6 +141508,42 @@ local function jumped()
 	Gate.blink(1, rgb(S.Flash))
 end
 
+-- na rua, depois da câmera do Roblox: se ela foi parar dentro de uma casa (quem sai pela porta, ou anda de costas para a parede), chega mais perto da
+-- pessoa, sem virar. O zoom de quem joga não muda: longe da casa ela volta sozinha para a distância dele
+local eyeFar: number?, eyeClock = nil, 0
+local function eyeFrame()
+	local camera, character = Workspace.CurrentCamera, player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local s, now = scene, os.clock()
+	local dt = math.min(now - eyeClock, 0.1)
+	eyeClock = now
+	if not (camera and root and root:IsA("BasePart")) or camera.CameraType ~= Enum.CameraType.Custom or (s and s.phase == "walk") or HomeInside.Now() or Cutscenes.Busy() then
+		eyeFar = nil
+		return
+	end
+	local head, eye = root.Position + Vector3.new(0, 1.5, 0), camera.CFrame.Position
+	local way = eye - head
+	local full = way.Magnitude
+	local free = full
+	for index = 1, Config.Map.PlotCount do
+		local plot, anchors = plotOf(index)
+		local built = plot and plot:FindFirstChild("Built")
+		if anchors and built and built:FindFirstChild("House") then
+			local door = streetDoor(anchors)
+			if (door.Position - head).Magnitude < S.Eye.Reach then
+				local level = HomeInside.LevelOf(index)
+				local a, b = door:PointToObjectSpace(head), door:PointToObjectSpace(eye)
+				free = math.min(free, Rules.Free(HouseLayout.Shell(level), Config.PlotLook.House[level].Rise, { a.X, a.Y, a.Z }, { b.X, b.Y, b.Z }, S.Eye))
+			end
+		end
+	end
+	local far
+	far, eyeFar = Rules.Follow(eyeFar, free, full, dt, S.Eye)
+	if far < full - 0.01 then
+		camera.CFrame = camera.CFrame.Rotation + head + way.Unit * far
+	end
+end
+
 function HomeScene.Start()
 	if started or not Config.Home.On then
 		return
@@ -141453,6 +141551,7 @@ function HomeScene.Start()
 	started = true
 	Gate.make()
 	player:GetAttributeChangedSignal("HomeIn"):Connect(jumped)
+	RunService:BindToRenderStep(EYE, Enum.RenderPriority.Camera.Value + 2, guard("câmera da rua", eyeFrame))
 	player.CharacterRemoving:Connect(function()
 		local s = scene
 		if s then
@@ -334251,7 +334350,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="10685">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">1.5</float>
+                <float name="Brightness">0.8</float>
                 <Color3 name="Color"><R>1</R><G>0.839216</G><B>0.643137</B></Color3>
                 <float name="Range">26</float>
                 <bool name="Shadows">false</bool>
@@ -337893,7 +337992,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="10957">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">1.1</float>
+                <float name="Brightness">0.5</float>
                 <Color3 name="Color"><R>1</R><G>0.807843</G><B>0.54902</B></Color3>
                 <float name="Range">20</float>
                 <bool name="Shadows">false</bool>
@@ -341288,7 +341387,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="11211">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">1.9</float>
+                <float name="Brightness">0.7</float>
                 <Color3 name="Color"><R>1</R><G>0.972549</G><B>0.941176</B></Color3>
                 <float name="Range">26</float>
                 <bool name="Shadows">false</bool>
@@ -345201,7 +345300,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="11500">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">1.7</float>
+                <float name="Brightness">0.65</float>
                 <Color3 name="Color"><R>1</R><G>0.839216</G><B>0.588235</B></Color3>
                 <float name="Range">28</float>
                 <bool name="Shadows">false</bool>
@@ -356855,7 +356954,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="12310">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">2.1</float>
+                <float name="Brightness">0.95</float>
                 <Color3 name="Color"><R>1</R><G>0.839216</G><B>0.588235</B></Color3>
                 <float name="Range">44</float>
                 <bool name="Shadows">false</bool>
@@ -356881,7 +356980,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="12312">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">1.2</float>
+                <float name="Brightness">0.45</float>
                 <Color3 name="Color"><R>1</R><G>0.839216</G><B>0.588235</B></Color3>
                 <float name="Range">20</float>
                 <bool name="Shadows">false</bool>
@@ -356907,7 +357006,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="12314">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">2.2</float>
+                <float name="Brightness">0.85</float>
                 <Color3 name="Color"><R>0.839216</R><G>0.909804</G><B>1</B></Color3>
                 <float name="Range">38</float>
                 <bool name="Shadows">false</bool>
@@ -356933,7 +357032,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="12316">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">2.4</float>
+                <float name="Brightness">0.75</float>
                 <Color3 name="Color"><R>1</R><G>0.839216</G><B>0.588235</B></Color3>
                 <float name="Range">32</float>
                 <bool name="Shadows">false</bool>
@@ -356959,7 +357058,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="12318">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">1.3</float>
+                <float name="Brightness">1</float>
                 <Color3 name="Color"><R>1</R><G>0.839216</G><B>0.588235</B></Color3>
                 <float name="Range">22</float>
                 <bool name="Shadows">false</bool>
@@ -356985,7 +357084,7 @@ Loja_Tenis=54.0,0.17,0.0;941.0,0.12,13.0;964.0,0.53,24.0;975.0,0.30,31.0;975.0,0
             <Item class="PointLight" referent="12320">
               <Properties>
                 <string name="Name">Light</string>
-                <float name="Brightness">1</float>
+                <float name="Brightness">0.6</float>
                 <Color3 name="Color"><R>1</R><G>0.839216</G><B>0.588235</B></Color3>
                 <float name="Range">30</float>
                 <bool name="Shadows">false</bool>

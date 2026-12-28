@@ -264,4 +264,33 @@ return function(t)
 		w.run(0.2 + T.Fade + 0.3)
 		t.eq(shown(text), nil, name .. ": e depois some")
 	end
+
+	-- a mesma recusa de novo (o botão de comprar sem dinheiro, apertado várias vezes): um aviso só, que fica mais tempo. Eram quatro iguais, um embaixo
+	-- do outro (gravação do dono, 28/12). Os prêmios iguais continuam um para cada: ali a conta importa
+	local function count(text: string): number
+		local n = 0
+		for _, one in Toast.Host:GetChildren() do
+			local label = one:FindFirstChildOfClass("TextLabel")
+			n += if one.Name == "Toast" and label and label.Text == text then 1 else 0
+		end
+		return n
+	end
+	local stay = select(3, box(SHORT))
+	for _ = 1, 4 do
+		Toast.Show(SHORT, "bad")
+		w.run(0.5)
+	end
+	t.eq(count(SHORT), 1, "quatro recusas iguais: um aviso só")
+	w.run(stay - 0.7)
+	t.eq(count(SHORT), 1, "e o tempo dele conta da última")
+	w.run(0.2 + T.Fade + 0.3)
+	t.eq(count(SHORT), 0, "e depois some")
+	Toast.Show(SHORT, "bad")
+	t.eq(count(SHORT), 1, "outra recusa mais tarde aparece de novo")
+	Toast.Show(LIST, "bad")
+	t.eq(count(SHORT) + count(LIST), 2, "recusas diferentes: as duas")
+	w.run(8)
+	Toast.Show(SHORT, "good")
+	Toast.Show(SHORT, "good")
+	t.eq(count(SHORT), 2, "dois prêmios iguais: um aviso para cada")
 end

@@ -47,7 +47,7 @@ end
 
 local Config, Rules, Weather, Screen = load("Config"), load("NatalRules"), load("WeatherRules"), load("NatalScreenRules")
 local N = Config.Natal
-local out = { scene = {}, ground = {}, snow = {}, weather = { box = Config.Weather.Box, zones = {} }, hats = {}, tint = {}, roofs = N.Snow.Roofs, roof = N.Snow.Color, terrain = N.Snow.Terrain, lights = {} }
+local out = { scene = {}, ground = {}, groundTint = N.Snow.Tint, snow = {}, weather = { box = Config.Weather.Box, zones = {} }, hats = {}, tint = {}, roofs = N.Snow.Roofs, roof = N.Snow.Color, terrain = N.Snow.Terrain, lights = {} }
 
 for _, s in N.Scene do
 	table.insert(out.scene, { s[1], s[2], s[3], s[4], s[5] or 0, s[6] or 1 })

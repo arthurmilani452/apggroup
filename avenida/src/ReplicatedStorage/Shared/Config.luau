@@ -5023,7 +5023,10 @@ Config.Natal = {
 	-- a neve do chão: as regiões do xadrez (Workspace.Map.Checker, builder/ground.py) que passam a usar a imagem e o tom claro da
 	-- montanha; a areia da Praia e do Deserto, o Vulcão e a Cidade Neon ficam (a neve das folhas e dos telhados: NatalRules.SnowColor)
 	Snow = {
-		Ground = { "bairro", "nobre", "financeiro" }, Image = "xadrez_montanha", Color = { 244, 248, 255 },
+		Ground = { "bairro", "nobre", "financeiro" }, Image = "xadrez_montanha",
+		-- Tint = o tom por cima da imagem do chão, e Color = a do telhado em bloco: mais escuro que a neve de verdade, porque o sol do meio-dia clareia
+		-- muito (sem isso metade da tela saía em branco puro e o xadrez sumia; a conta está no test_natal.py)
+		Tint = { 216, 224, 240 }, Color = { 214, 222, 238 },
 		Roofs = { "Pastelaria", "Joalheria", "Padaria", "Relojoaria", "PetShop", "Antiquario" }, -- as lojas dos bairros nevados: o telhado em bloco (Roof) fica na Color
 		Terrain = { Grass = { 226, 234, 246 }, LeafyGrass = { 206, 220, 232 } }, -- o capim do terreno: os morros e o que aparece atrás dos muros
 	},
@@ -5182,6 +5185,10 @@ Config.Home.Scene = {
 		{ 2.95 },
 	},
 	Behind = { Min = 9, Max = 15, Tilt = 13, Lens = 70 }, -- a câmera de sempre, na distância que a pessoa já usava
+	-- na rua, a câmera não entra na casa (as paredes que seguram gente são quase invisíveis, e dessas a do Roblox passa): Gap = a folga até a parede;
+	-- Least = o mais perto da cabeça que ela chega; Reach = só com a pessoa a menos disto da porta (studs);
+	-- Speed = a que velocidade ela volta para trás quando a casa sai do caminho (studs/s)
+	Eye = { Gap = 0.6, Least = 2, Reach = 60, Speed = 28 },
 	-- o nome do lugar, na primeira vez da sessão: dois segundos ao todo. Fica no alto (Y), acima do cofre; no voo, embaixo,
 	-- logo acima da faixa preta (FlyY), para não tapar o cofre nem os troféus
 	Name = { Y = 0.2, FlyY = 0.76, W = 780, Size = 88, Joke = 30, Tilt = -2, In = 0.25, Hold = 1.5, Out = 0.25 },

@@ -307,7 +307,7 @@ end
 local function ground()
 	local list = {}
 	for _, p in Workspace.Map.Checker:GetChildren() do
-		list[string.split(p.Name, "_")[2]] = { color = hex(p.Color), image = p.Xadrez.Texture }
+		list[string.split(p.Name, "_")[2]] = { color = hex(p.Color), image = p.Xadrez.Texture, tint = hex(p.Xadrez.Color3) }
 	end
 	return list
 end
@@ -510,7 +510,11 @@ def check(result):
     attrs = {m.attributes["Model3D"]: {k[6:]: v for k, v in m.attributes.items() if k.startswith("Color_")}
              for m in next(c for c in map_trees()[0].children if c.name == "Greens").children}
     born = {m: {k: hex_of(v) for k, v in cs.items()} for m, cs in attrs.items()}
-    white = "F4F8FF"
+    sys.path.insert(0, os.path.join(game_check.AVENIDA, "tests"))
+    import test_natal
+    # os dois tons da neve do Config (o do telhado em bloco e o que vai por cima da imagem do chão)
+    block, tint = ("".join(f"{int(v):02X}" for v in re.search(rf"\b{key} = \{{ ([^}}]*) \}}", re.search(r"\bSnow = \{\n(.*?)\n\t\}", test_natal._natal(), re.S).group(1)).group(1).split(","))
+                   for key in ("Color", "Tint"))
 
     off = r["off"]
     row(off["same"] and off["size"] > 5000 and off["attribute"] and off["folder"] and off["prompts"] == 0,
@@ -564,12 +568,12 @@ def check(result):
     f = on["facade"] or {}
     row((f.get("Telhado") or {}).get("now") == snow("FachadaPastelaria", "Telhado", "CE362E") and (f.get("Parede") or {}).get("now") == (f.get("Parede") or {}).get("born"),
         f"o telhado da fachada da Pastelaria com neve, a parede sem ({f.get('Telhado')})")
-    snowed = {k for k, v in on["roofs"].items() if v["color"] == white}
+    snowed = {k for k, v in on["roofs"].items() if v["color"] == block}
     kept = all({**v, "color": 0, "clear": 0} == {**off["roofs"][k], "color": 0, "clear": 0} and v["clear"] == off["roofs"][k]["clear"] for k, v in on["roofs"].items())
     row(snowed == {"Pastelaria", "Joalheria", "Padaria", "Relojoaria"} and kept and off["roofs"]["Quiosque"] == on["roofs"]["Quiosque"],
         f"o telhado em bloco das quatro lojas da cor da neve, só a cor ({sorted(snowed)})")
     g, g0 = on["ground"], off["ground"]
-    row(all(g[k]["color"] == white and g[k]["image"] == "rbxassetid://140127290540771" for k in SNOWY) and all(g[k] == g0[k] for k in g if k not in SNOWY) and len(g) == 7,
+    row(all(g[k]["color"] == block and g[k]["tint"] == tint and g[k]["image"] == "rbxassetid://140127290540771" for k in SNOWY) and all(g[k] == g0[k] for k in g if k not in SNOWY) and len(g) == 7,
         f"o xadrez branco no Bairro, no Bairro Nobre e no Financeiro; as outras {len(g) - 3} regiões ficam")
     row(on["terrain"] == {"Grass": "E2EAF6", "LeafyGrass": "CEDCE8", "Sand": "F0DCA0"}, f"o capim do terreno com neve, a areia não ({on['terrain']})")
 

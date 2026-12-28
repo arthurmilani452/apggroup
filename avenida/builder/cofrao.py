@@ -647,11 +647,11 @@ def works(q, bank):
     bank.add(rooms)
     q.ghost(rooms, "SalesFloor", (0.0, 9.0, 16.0), (52.0, 20.0, 31.0))
     q.ghost(rooms, "Vault", (0.0, 9.0, 48.0), (41.0, 20.0, 33.0))
-    lamps = Inst("Folder", "Lights")
+    lamps = Inst("Folder", "Lights")  # somadas, o chão não passa de 1,5 (test_interiors.py): recebia 3,4 e o saguão saía branco na tela
     bank.add(lamps)
     for name, at, color, rng, bright in (
-        ("LobbyLamp", (0.0, 13.4, 13.0), WARM, 44.0, 2.1), ("DoorLamp", (0.0, 9.0, 22.0), WARM, 20.0, 1.2), ("VaultLamp", (0.0, 13.0, 44.0), COOL, 38.0, 2.2),
-        ("VaultLamp", (0.0, 9.0, 55.0), WARM, 32.0, 2.4), ("RoomLamp", (-33.5, 9.0, 19.0), WARM, 22.0, 1.3), ("PorchLamp", (0.0, 14.0, -5.0), WARM, 30.0, 1.0)):
+        ("LobbyLamp", (0.0, 13.4, 13.0), WARM, 44.0, 0.95), ("DoorLamp", (0.0, 9.0, 22.0), WARM, 20.0, 0.45), ("VaultLamp", (0.0, 13.0, 44.0), COOL, 38.0, 0.85),
+        ("VaultLamp", (0.0, 9.0, 55.0), WARM, 32.0, 0.75), ("RoomLamp", (-33.5, 9.0, 19.0), WARM, 22.0, 1.0), ("PorchLamp", (0.0, 14.0, -5.0), WARM, 30.0, 0.6)):
         decor.light(q.ghost(lamps, name, at, (0.4, 0.4, 0.4), CastShadow=False), color, rng, bright)
 
 

@@ -701,6 +701,8 @@ local function levelOf(index: number): number
 	return math.clamp(math.floor(tonumber(home and home:GetAttribute("Level")) or 1), 1, Layout.Levels)
 end
 
+HomeInside.LevelOf = levelOf -- o nível da casa, visto da rua
+
 function HomeInside.Prepare(index: number, level: number?)
 	if Config.Home.On and not room then
 		local ok, err = pcall(ready, index, math.clamp(math.floor(level or levelOf(index)), 1, Layout.Levels))

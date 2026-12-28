@@ -97,6 +97,51 @@ return function(t)
 	local x, y, z = Rules.Fly(keys, 99)
 	t.check(math.abs(x - pos[1]) + math.abs(y - pos[2]) + math.abs(z - pos[3]) < 1e-6, "voo: termina na câmera de sempre")
 
+	-- a câmera na rua, com a pessoa na frente da casa: as paredes que seguram gente são quase invisíveis, e dessas a câmera do Roblox passa. Quem saía
+	-- pela porta via a casa por dentro e por baixo do telhado (gravação do dono, 28/12)
+	local House, Eye = t.require("ReplicatedStorage/Shared/HouseLayout"), S.Eye
+	local rise = Config.PlotLook.House
+	local function inside(level: number, x: number, y: number, z: number): boolean
+		local h = House.Shell(level)
+		return math.abs(x) < h.W / 2 and z < h.Front and z > h.Back and y > 0 and y < h.H + rise[level].Rise
+	end
+	for level = 1, 4 do
+		local name = "nível " .. level .. ": "
+		local shell = House.Shell(level)
+		local function free(x: number, y: number, z: number, ex: number, ey: number, ez: number): number
+			return Rules.Free(shell, rise[level].Rise, { x, y, z }, { ex, ey, ez }, Eye)
+		end
+		for _, tilt in { -10, 0, S.Behind.Tilt, 30, 50 } do
+			local up, back, last = math.sin(math.rad(tilt)), math.cos(math.rad(tilt)), 0
+			for step = 0, 40 do -- sai pela porta, de costas para ela, e vai para a rua
+				local z = Config.Invasion.EjectOut * 0.5 + step * 0.5
+				local far = 15
+				local d = free(0, 4.5, z, 0, 4.5 + up * far, z - back * far)
+				t.check(d >= math.min(Eye.Least, far) - 1e-6 and d <= far + 1e-6, name .. "a câmera nem entra na cabeça nem se afasta mais do que estava")
+				t.check(d <= Eye.Least + 1e-6 or not inside(level, 0, 4.5 + up * d, z - back * d), string.format("%sa câmera não entra na casa (a %.1f da porta, %d graus)", name, z, tilt))
+				t.check(d >= last - 1e-6 and (tilt > S.Behind.Tilt or step == 0 or d - last < 1.2), name .. "andando para a rua ela só se afasta, sem pular")
+				last = d
+			end
+			near(last, 15, 1e-6, name .. "longe da casa ela é a de sempre")
+		end
+		near(free(0, 4.5, 6, 0, 8, 18), math.sqrt(3.5 ^ 2 + 12 ^ 2), 1e-6, name .. "de frente para a casa nada muda")
+		near(free(shell.W / 2 + 4, 4.5, -8, shell.W / 2 + 4, 7, 4), math.sqrt(2.5 ^ 2 + 12 ^ 2), 1e-6, name .. "do lado da casa também não")
+		near(free(0, 4.5, -5, 0, 4.5, 5), 10, 1e-6, name .. "e quem está dentro dela fica com a câmera dele")
+	end
+
+	-- a casa entrou no caminho: a câmera chega perto no mesmo quadro. Saiu (olhando de cima, por cima do telhado): ela volta aos poucos
+	local far, keep = Rules.Follow(nil, 4, 15, 1 / 60, Eye)
+	t.check(far == 4 and keep == 4, "chega perto na hora")
+	local frames = 0
+	while keep and frames < 200 do
+		local before = far
+		far, keep = Rules.Follow(keep, 15, 15, 1 / 60, Eye)
+		t.check(far > before and far - before <= Eye.Speed / 60 + 1e-6, "volta sem pular")
+		frames += 1
+	end
+	t.check(far == 15 and frames >= 12 and frames <= 40, "e em menos de um segundo é a de sempre: " .. frames .. " quadros")
+	t.eq(select(2, Rules.Follow(nil, 15, 15, 1 / 60, Eye)), nil, "longe da casa ninguém mexe nela")
+
 	-- as pilhas: nada, um pouco, cheio
 	local steps = I.Piles.Steps
 	t.eq(Rules.Pile(0, 1000, steps), 0, "cofre vazio, sem pilha")

@@ -15,6 +15,10 @@
 	  Rules.Torch(p, w, h)              a do ladrão: x, y e raio do círculo da lanterna
 	  Rules.Fly(def, t)                 o voo da primeira visita no quadro do salão: x, y, z, alvo x, y, z, lente
 	  Rules.Behind(x, z, back, tilt)    a câmera de sempre, atrás de quem acabou de entrar (olhando para -Z)
+	  Rules.Free(casa, telhado, cabeca, camera, def)   na rua: até onde a câmera pode ir da cabeça sem entrar na casa (studs). casa = HouseLayout.Shell;
+	                                    telhado = o quanto ele sobe das paredes; os pontos { x, y, z } no quadro da porta; def = Config.Home.Scene.Eye
+	  Rules.Follow(antes, livre, inteira, dt, def)     a distância da câmera neste quadro e a que se guarda para o outro (nil: já é a de sempre): chega
+	                                    perto na hora e se afasta aos poucos
 	  Rules.Pile(vault, cap, steps)     o tamanho das pilhas de dinheiro: 0 a #steps
 	  Rules.Heroes(lista, n)            os troféus na ordem dos pedestais: o que mais vale no do meio
 	  Rules.Hop(t, def)                 o pulinho da pilha: quanto sobe e o amassado (escala em Y)
@@ -180,6 +184,32 @@ function Rules.Behind(x: number, z: number, back: number, tilt: number): ({ numb
 	local a = math.rad(tilt)
 	local head = 4.5
 	return { x, head + math.sin(a) * back, z + math.cos(a) * back }, { x, head, z }
+end
+
+function Rules.Free(shell: any, rise: number, head: { number }, eye: { number }, def: any): number
+	local low, high = { -shell.W / 2, 0, shell.Back }, { shell.W / 2, shell.H + rise, shell.Front }
+	local full = math.sqrt((eye[1] - head[1]) ^ 2 + (eye[2] - head[2]) ^ 2 + (eye[3] - head[3]) ^ 2)
+	local from, to = 0, 1 -- em que parte do caminho da cabeça à câmera a casa começa e acaba
+	for axis = 1, 3 do
+		local a, way = head[axis], eye[axis] - head[axis]
+		if math.abs(way) < 1e-6 then
+			if a <= low[axis] or a >= high[axis] then
+				return full
+			end
+		else
+			local u, v = (low[axis] - a) / way, (high[axis] - a) / way
+			from, to = math.max(from, math.min(u, v)), math.min(to, math.max(u, v))
+		end
+	end
+	if from >= to or from <= 0 then
+		return full -- a casa não está no caminho, ou a pessoa está dentro dela
+	end
+	return math.min(full, math.max(def.Least, from * full - def.Gap))
+end
+
+function Rules.Follow(before: number?, free: number, full: number, dt: number, def: any): (number, number?)
+	local now = math.min(free, if before then before + def.Speed * dt else full)
+	return now, if now < full - 0.01 then now else nil
 end
 
 function Rules.Pile(vault: number, cap: number, steps: { number }): number

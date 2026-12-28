@@ -794,7 +794,9 @@ def dress(data, xmas, roofs):
         if s["name"] in xmas["snow"]:  # a cor da âncora (já com neve) vence a do modelo, como no Swaps
             s["snow"] = xmas["snow"][s["name"]]
     for area in data["checker"]:
-        area["key"] = xmas["ground"].get(area["key"], area["key"])
+        if area["key"] in xmas["ground"]:  # a imagem da montanha, com o tom da neve por cima (Texture.Color3)
+            r, g, b = xmas["groundTint"]
+            area.update(key=xmas["ground"][area["key"]], image="xadrez_" + xmas["ground"][area["key"]], tint=(r << 16) + (g << 8) + b, base=0xFFFFFF, alpha=1)
     data["lights"].extend(xmas["lights"])
     data["terrain"]["colors"].update(xmas["terrain"])
     data["weather"] = xmas["weather"]

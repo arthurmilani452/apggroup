@@ -495,12 +495,13 @@ MOOD = dict(
 
 # a luz da frente do balcão, uma só por loja e sem sombra: (u, y, d) na frente dele, a cor, o alcance e a força. A loja com None fica só com a luz de
 # cima do caixa.
+# (com a luz do teto, o chão de nenhuma loja passa de 1,5: a conta do test_interiors.py; elas recebiam de 1,9 a 2,1 e saíam brancas)
 COUNTER_LIGHT = dict(
     Pastelaria=None,
-    Quiosque=dict(at=(0.0, 11.0, 9.5), color=(255, 214, 164), range=26.0, brightness=1.5),
-    Posto=dict(at=(0.0, 7.5, 19.0), color=(255, 206, 140), range=20.0, brightness=1.1),
-    Eletronicos=dict(at=(0.0, 12.0, 13.5), color=(255, 248, 240), range=26.0, brightness=1.9),
-    Joalheria=dict(at=(0.0, 12.0, 13.5), color=(255, 214, 150), range=28.0, brightness=1.7),
+    Quiosque=dict(at=(0.0, 11.0, 9.5), color=(255, 214, 164), range=26.0, brightness=0.8),
+    Posto=dict(at=(0.0, 7.5, 19.0), color=(255, 206, 140), range=20.0, brightness=0.5),
+    Eletronicos=dict(at=(0.0, 12.0, 13.5), color=(255, 248, 240), range=26.0, brightness=0.7),
+    Joalheria=dict(at=(0.0, 12.0, 13.5), color=(255, 214, 150), range=28.0, brightness=0.65),
 )
 
 

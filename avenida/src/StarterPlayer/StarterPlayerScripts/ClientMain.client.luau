@@ -767,10 +767,20 @@ RateCard.Start(toastHost) -- a nota rápida espera o cartão grande da entrega s
 local toastCount = 0
 -- keep = true: aviso importante (o "+$" da entrega) que só sai por último quando passa do limite
 local function toast(text: string, kind: string?, keep: boolean?)
-	toastCount += 1
 	local color = toastColors[kind or "info"] or C.Blue
 	local long = game:GetService("TextService"):GetTextSize(text, T.Letter, UI.Font, Vector2.new(4000, 100)).X
 	local wide, tall, stay = require(Shared:WaitForChild("HudLayout")).Toast(Hud.Screen(), long, utf8.len(text) or #text)
+	-- a mesma recusa de novo (comprar sem dinheiro, várias vezes): o aviso que já está na tela pula e fica mais tempo, em vez de sair outro igual embaixo
+	if kind == "bad" then
+		for _, old in toastHost:GetChildren() do
+			if old:GetAttribute("Refusal") == text then
+				old:SetAttribute("Until", os.clock() + stay)
+				UI.popIn(old :: Frame)
+				return
+			end
+		end
+	end
+	toastCount += 1
 	local box = UI.create("Frame", {
 		Name = "Toast",
 		LayoutOrder = toastCount,
@@ -781,6 +791,10 @@ local function toast(text: string, kind: string?, keep: boolean?)
 	if keep then
 		box:SetAttribute("Keep", true)
 	end
+	if kind == "bad" then
+		box:SetAttribute("Refusal", text)
+	end
+	box:SetAttribute("Until", os.clock() + stay)
 	local label = UI.label({
 		Size = UDim2.new(1, -T.Pad, 1, -18),
 		Position = UDim2.fromOffset(T.Pad / 2, 9),
@@ -812,10 +826,16 @@ local function toast(text: string, kind: string?, keep: boolean?)
 		end
 		table.remove(boxes, victim):Destroy()
 	end
-	task.delay(stay, function()
+	local function leave()
 		if not box.Parent then
 			return
 		end
+		local left = (box:GetAttribute("Until") :: number) - os.clock()
+		if left > 0.02 then
+			task.delay(left, leave) -- a recusa se repetiu
+			return
+		end
+		box:SetAttribute("Refusal", nil)
 		local info = TweenInfo.new(T.Fade)
 		UI.fadeOut(box, info)
 		TweenService:Create(label, info, { TextTransparency = 1 }):Play()
@@ -827,7 +847,8 @@ local function toast(text: string, kind: string?, keep: boolean?)
 		task.delay(T.Fade, function()
 			box:Destroy()
 		end)
-	end)
+	end
+	task.delay(stay, leave)
 end
 
 local function moneyText(amount: number): string
