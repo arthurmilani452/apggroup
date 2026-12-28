@@ -334,6 +334,9 @@ function Tomorrow.Wire(modules: { [string]: any })
 			local list = lines()
 			return if #list > 0 then TomorrowCard.Strip(panel, list, tall) else nil
 		end
+		parts.Board.Noel = function()
+			task.spawn(toNoel)
+		end
 	end
 end
 

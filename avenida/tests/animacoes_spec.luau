@@ -28,14 +28,14 @@ return function(t)
 	has(fx, "at ~= player.Character", "quem atacou não vê o golpe duas vezes")
 	t.eq(t.require("ReplicatedStorage/Shared/Config").FX.Shake.Swing, 0, "golpe dos outros não treme a tela")
 
-	-- o malote e o nocaute seguem os atributos (confiáveis), e o RobberyFX é dono dos braços enquanto alguém segura E
+	-- o malote e o nocaute seguem os atributos (confiáveis), e o corpo de quem segura um botão é do RobHands (com as pernas de quem está andando)
 	local body = src(SCREEN .. "BodyAnim.luau")
 	for _, what in { 'GetAttributeChangedSignal("Knocked")', 'GetAttributeChangedSignal("Carrying")', "RunService.PreSimulation", ":Disconnect()", '"AnimationConstraint"', '"LessMotion"', '"LowGfx"' } do
 		has(body, what, "BodyAnim: " .. what)
 	end
-	local robbery = src(SCREEN .. "RobberyFX.luau")
-	has(robbery, "BodyAnim.Reserve(character, ARMS)", "o RobberyFX reserva os braços")
-	has(robbery, "freeBody(s)", "e devolve")
+	local stage = src(SCREEN .. "RobStage.luau")
+	has(stage, 'BodyAnim.Play(character, "RobHands", {', "o gesto de quem segura entra como um clipe do BodyAnim")
+	has(stage, "stage.layer()", "e sai")
 	local main = src(SCREEN .. "ClientMain.client.luau")
 	has(main, "BodyAnim = BodyAnim.Start,", "o ClientMain liga o BodyAnim")
 

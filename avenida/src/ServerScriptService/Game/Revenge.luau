@@ -130,6 +130,10 @@ end
 local function stampGate(userId: number, stamp: number)
 	local marked = Registry.Carry.PlayerOf(userId)
 	local plot = if marked then Registry.Plots.Of(marked) else nil
+	if not plot and Registry.Neighbors then -- está fora do jogo, mas a casa dele está na praça (Game/Neighbors)
+		local index = Registry.Neighbors.PlotOf(userId)
+		plot = if index then Registry.Plots.Models()[index] else nil
+	end
 	if not plot then
 		return -- ele já saiu do servidor
 	end

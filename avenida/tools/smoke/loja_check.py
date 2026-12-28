@@ -367,10 +367,10 @@ local ok, err = pcall(function()
 		-- o que já mora na tela (Shared/HudLayout): o cartão não pode ficar em cima, senão a pessoa toca em comprar sem querer
 		local HudLayout = require(Shared.HudLayout)
 		local E, R = Config.UI.Escape, Config.Route.Card
-		local see = { W = view.X, H = view.Y, Touch = finger, Scale = k, Inset = UIKit.TOP_INSET, Menu = 3, Small = 2, Dock = HudLayout.Slot(finger, k), DockW = HudLayout.DockWidth(6, finger, k) }
+		local see = { W = view.X, H = view.Y, Touch = finger, Scale = k, Inset = UIKit.TOP_INSET, Dock = HudLayout.Slot(finger, k), DockW = HudLayout.DockWidth(6, finger, k) }
 		local lay = HudLayout.Of(see)
 		local function box(q) return { q.X, q.Y, q.X + q.W, q.Y + q.H } end
-		local taken = { botoes = box(lay.Menu), dinheiro = box(lay.Stats), armas = box(lay.Dock), rota = { view.X / 2 - R.W * k / 2, lay.CenterTop, view.X / 2 + R.W * k / 2, lay.CenterTop + R.H * k } }
+		local taken = { botoes = box(lay.Row), dinheiro = box(lay.Stats), armas = box(lay.Dock), rota = { view.X / 2 - R.W * k / 2, lay.CenterTop, view.X / 2 + R.W * k / 2, lay.CenterTop + R.H * k } }
 		if finger then taken.atacar = box(HudLayout.Attack(see)) end
 		local right, low, tall = HudLayout.Escape(see)
 		local b = k * (if finger then E.TouchMul else 1)
@@ -396,19 +396,19 @@ local ok, err = pcall(function()
 	Locale.Set("pt")
 
 	---------------------------------------------------------------------
-	-- o canto da tela: DANÇA para todo mundo, o relógio do turbo e o da festa
+	-- o canto da tela: o botão da LOJA, o relógio do turbo e o da festa (a DANÇA mora dentro do MENU: menu_tela_spec)
 	---------------------------------------------------------------------
 	local Hud = require(Client.Hud)
 	local hudGui = Instance.new("ScreenGui")
 	hudGui.Name, hudGui.Parent = "AvenidaHud", playerGui
 	for k, v in { MaxStamina = 100, Stamina = 82, BaseWalkSpeed = 28.8 } do me:SetAttribute(k, v) end
 	Hud.Mount(hudGui)
-	local danced = 0
-	Hud.OnDance = function() danced += 1 end
+	local bought = 0
+	Hud.OnStore = function() bought += 1 end
 	Hud.Update(state)
 	task.wait(0.3)
-	press[hudGui.Left.Dance]()
-	r.hudDance = danced
+	press[hudGui.Left.Store]()
+	r.hudStore = bought
 	local function tag(name) return hudGui.Stats:FindFirstChild(name, true) end
 	r.hudCalm = { tag("Party").Visible }
 	player:SetAttribute("TurboLeft", 581)
@@ -422,7 +422,7 @@ local ok, err = pcall(function()
 		_G.Tela.UserInputService.TouchEnabled = s[1] ~= "pc" and s[1] ~= "tv"
 		for _, o in hudGui:GetDescendants() do if o:IsA("UIScale") and o:GetAttribute("Base") then UIKit.autoScale(o.Parent, o:GetAttribute("Mul")) end end
 		-- aqui o ScreenGui mede 800 x 600 sempre: a foto usa o tamanho da vez, com a mesma conta do jogo
-		Hud.Screen = function() return { W = view.X, H = view.Y, Touch = _G.Tela.UserInputService.TouchEnabled, Scale = UIKit.currentScale(), Inset = UIKit.TOP_INSET, Menu = 3, Small = 2, Dock = 0, DockW = 0 } end
+		Hud.Screen = function() return { W = view.X, H = view.Y, Touch = _G.Tela.UserInputService.TouchEnabled, Scale = UIKit.currentScale(), Inset = UIKit.TOP_INSET, Dock = 0, DockW = 0 } end
 		Hud.Place()
 		grab(s[1] .. "_canto", hudGui)
 	end
@@ -527,7 +527,7 @@ def check(result):
                or (right > wide[k] / 2 - 30 if k.startswith("celular") else k != "empe" and x < wide[k] * 0.62)]
     row(len(fits) == 6 and not bad_fit, f"o cartão fica de um lado, sem tapar o meio nem encostar em botão nenhum, nos seis tamanhos ({fits})")
     # o canto da tela e a festa
-    row(get("hudDance") == 1, "o botão DANÇA abre a roda, para todo mundo")
+    row(get("hudStore") == 1, "o botão LOJA fica na tela, do lado do MENU, e abre a loja")
     row(get("hudTurbo") == "2x 9:41" and get("turboColor") != get("turboPaused"), f"o relógio do turbo aparece, e se apaga com o malote ({get('hudTurbo')}, {get('turboColor')}, {get('turboPaused')})")
     row(get("hudCalm") == [False] and (get("hudParty") or [False, ""])[0] is True and re.match(r"2x 4:3[12]$", (get("hudParty") or [0, ""])[1]) is not None and get("hudOff") is True,
         f"o relógio da FESTA 2x aparece só durante a festa ({get('hudParty')})")

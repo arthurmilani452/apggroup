@@ -19,7 +19,7 @@ Remotes.Attack = make("RemoteEvent", "Attack") -- jogador -> servidor: (weaponId
 Remotes.Effect = make("UnreliableRemoteEvent", "Effect") -- servidor -> jogadores: (name, at, extra?) pode perder um, tanto faz
 Remotes.Event = make("RemoteEvent", "Event") -- servidor -> jogador: (kind, data) não pode se perder
 Remotes.Notify = make("RemoteEvent", "Notify") -- servidor -> jogador(es): (chave do texto, args, "info"|"good"|"bad")
-Remotes.Alarm = make("RemoteEvent", "Alarm") -- servidor -> dono: (active, invaderName?, plotIndex?)
+Remotes.Alarm = make("RemoteEvent", "Alarm") -- servidor -> dono: (active, invaderName?, plotIndex?, { Id, Horn }?) o último: estão roubando a casa (Config.HomeAlarm)
 Remotes.TitleDone = make("RemoteEvent", "TitleDone") -- jogador -> servidor: () saiu da tela de título
 Remotes.HeistKey = make("RemoteEvent", "HeistKey") -- jogador -> servidor: (step, key) o símbolo apertado no Museu do Sol
 Remotes.HackKey = make("RemoteEvent", "HackKey") -- jogador -> servidor: (id, step, a, b?) o aparelho que abre a vitrine do Lendário; step "stop" = fechou
@@ -30,6 +30,7 @@ Remotes.TreadmillRun = make("RemoteEvent", "TreadmillRun") -- jogador -> servido
 Remotes.Rebirth = make("RemoteFunction", "Rebirth") -- jogador -> servidor: ("Start" | "Stamp") -> (ok, reasonKey?, quantas?) a ficha limpa
 Remotes.NightVault = make("RemoteFunction", "NightVault") -- jogador -> servidor: () -> (ok, quanto?) pegar o cofre da noite
 Remotes.TreadmillPlay = make("RemoteEvent", "TreadmillPlay") -- jogador -> servidor: (número do jogo, hora do toque, valor) um toque no mini-jogo da esteira (o TreadmillReferee confere)
+Remotes.TreadmillPick = make("RemoteEvent", "TreadmillPick") -- jogador -> servidor: (jogo) um botão do quadro dos jogos, do lado da esteira dele (Treadmill.OnPick)
 Remotes.Escape = make("RemoteFunction", "Escape") -- jogador -> servidor: ("Smoke" | "Banana" | "Skate" | "Leave") -> (ok, reasonKey?) a fuga
 Remotes.Malas = make("RemoteFunction", "Malas") -- jogador -> servidor: (lugar na bancada) -> (ok, prêmio | reasonKey?) abrir uma mala trancada
 Remotes.Tunnel = make("RemoteFunction", "Tunnel") -- jogador -> servidor: ("Dig" | "Ride", parada) -> (ok, { Stop, ... } | reasonKey?) cavar ou viajar | ("Seen") -> (ok, parada inaugurada?)
@@ -48,6 +49,9 @@ Remotes.Reset = make("RemoteEvent", "Reset") -- jogador -> servidor: () o "Redef
 Remotes.Gifts = make("RemoteFunction", "Gifts") -- jogador -> servidor: (número do presente) -> (ok, { items, k }?) os presentes por tempo de jogo
 -- jogador -> servidor: ("State" | "Create" | "Invite" | "Answer" | "Leave" | "Kick" | "NoInvite", ...) -> (ok, reasonKey?, args?, estado) a quadrilha
 Remotes.Gangs = make("RemoteFunction", "Gangs")
+Remotes.Album = make("RemoteFunction", "Album") -- jogador -> servidor: (loja) -> (ok, { prize } | reasonKey?) o prêmio de uma página fechada do álbum
+
+Remotes.Rides = make("RemoteFunction", "Rides") -- jogador -> servidor: ("Use", veículo | "Skate") | ("Go") pulou a cena | ("Seen") abriu a garagem -> (ok, reasonKey?)
 
 folder.Parent = ReplicatedStorage
 

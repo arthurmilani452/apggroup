@@ -301,14 +301,14 @@ return function(t)
 			local name, w, h, touch = view[1], view[2], view[3], view[4]
 			local k = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max)
 			local slot = H.Slot(touch, k)
-			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 2, Dock = slot + UI.Weapons.Rise, DockW = H.DockWidth(7, touch, k) }
+			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = slot + UI.Weapons.Rise, DockW = H.DockWidth(7, touch, k) }
 			local card, at = H.Race(screen), H.Of(screen)
 			local function hit(a: any, b: any): boolean
 				return a.X < b.X + b.W - 0.5 and b.X < a.X + a.W - 0.5 and a.Y < b.Y + b.H - 0.5 and b.Y < a.Y + a.H - 0.5
 			end
 			t.check(card.X >= 0 and card.Y >= 0 and card.X + card.W <= w and card.Y + card.H <= h, name .. ": dentro da tela")
 			t.check(math.abs(card.W / card.H - D.W / D.H) < 1e-6, "sem achatar")
-			for id, r in { Menu = at.Menu, Stats = at.Stats, Tokens = at.Tokens, Dock = at.Dock, Breath = at.Breath } do
+			for id, r in { Botoes = at.Row, Stats = at.Stats, Tokens = at.Tokens, Dock = at.Dock, Breath = at.Breath } do
 				t.check(not hit(card, r), name .. ": em cima de " .. id)
 			end
 			if touch then
@@ -330,7 +330,11 @@ return function(t)
 			t.check(not hit(card, { X = w * 0.4, Y = h * 0.36, W = w * 0.2, H = h * 0.3 }), name .. ": no meio")
 			-- o cronômetro: no alto, longe do meio
 			local top = H.RaceWatch(screen)
-			t.check(top >= 0 and top + (D.Watch.H + D.Watch.Line) * k <= h * 0.3, name .. ": o cronômetro no alto")
+			t.check(top >= 0 and top + (D.Watch.H + D.Watch.Goal[2] + D.Watch.Line + 8) * k <= h * 0.3, name .. ": o cronômetro no alto, com a barra do tempo a bater")
+			-- a placa do resultado: cabe no alto, com a tarja saindo pela quina, sem descer até o boneco
+			local board = D.Watch.Board
+			t.check((board.W + 24) * k <= w and top + (board.Y + board.H) * k <= h * 0.3 and top + (board.Y + 25 - board.Tag[2] / 2 - 6) * k >= 0, name .. ": a placa do resultado")
+			t.check(board.Left + 4 * D.Watch.Digit + 2 * D.Watch.Dot + 14 + 56 + 80 <= board.W, "o tempo e o dinheiro cabem na mesma linha")
 		end
 	end)
 

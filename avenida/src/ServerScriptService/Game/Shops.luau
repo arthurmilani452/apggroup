@@ -158,12 +158,13 @@ local function release(station: Station)
 	station.register:SetAttribute("HeldBy", 0)
 end
 
-local function occupy(station: Station, player: Player, hold: number)
+-- from = desde quando o dedo está no botão, com a pessoa ao alcance (o segurar conta daí)
+local function occupy(station: Station, player: Player, hold: number, from: number)
 	nextToken += 1
 	local token = nextToken
 	station.holder = player
 	station.token = token
-	station.beganAt = os.clock()
+	station.beganAt = from
 	station.register:SetAttribute("HeldBy", player.UserId)
 
 	local function dropIfHolder()
@@ -192,48 +193,55 @@ local function occupy(station: Station, player: Player, hold: number)
 	task.delay(hold + Config.Robbery.HoldMargin, dropIfHolder)
 end
 
-local function onHoldBegan(station: Station, player: Player)
+-- o dedo de cada um, desde que desceu até subir, tenha o servidor deixado ou não. from = desde quando ele está ao alcance
+type Press = { station: Station, at: number, from: number? }
+local pressing: { [Player]: Press } = {}
+
+-- true = começou; nil = não pode; false = recusado por um instante só: quem chega correndo ainda está longe para o servidor (a tela dele vai na
+-- frente), e quem aperta sem parar passa do limite. O botão enche do mesmo jeito na tela: quem chamou confere de novo enquanto o dedo não sobe
+local function try(station: Station, player: Player, press: Press): boolean?
 	local shop = ShopBook.Find(station.id)
 	if station.holder and station.holder ~= player and station.holder.Parent then
-		return -- outro jogador já está no caixa
+		return nil -- outro jogador já está no caixa
 	end
 	if Registry.Race and Registry.Race.IsRacing(player) then
-		return -- na corrida não se rouba
-	end
-	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "RobBegin", Config.Robbery.RateLimit) then
-		return
+		return nil -- na corrida não se rouba
 	end
 	-- o começo do segurar pode vir de longe (cliente modificado): sem isso daria para ocupar o caixa e
 	-- disparar o alarme de qualquer lugar
 	local root = rootOf(player)
 	if not root or (root.Position - station.register.Position).Magnitude > station.prompt.MaxActivationDistance + Config.Robbery.DistanceSlack then
-		return
+		return false
+	end
+	press.from = press.from or os.clock()
+	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "RobBegin", Config.Robbery.RateLimit) then
+		return false
 	end
 	local stock = Registry.ShopStock
 	if stock and not stock.CanRob(player, station.id) then
 		notify(player, "SHOP_FECHADA", nil, "bad") -- sem estoque até a rodada seguinte (vale para todo mundo)
-		return
+		return nil
 	end
 	local left = closedFor(player, station.id)
 	if left > 0 then
 		notify(player, "SHOP_CLOSED", { time = left }, "bad")
-		return
+		return nil
 	end
 	local carry = Registry.Carry
 	if carry and carry.IsCarrying(player) then
 		notify(player, "ROB_CARRYING", nil, "bad")
-		return
+		return nil
 	end
 	if isKnocked(player) then
 		notify(player, "ROB_KNOCKED", nil, "bad")
-		return
+		return nil
 	end
 	-- o dono antigo já tinha saído, ou é o mesmo jogador apertando de novo dentro da folga (HoldGrace) do soltar:
 	-- começa uma ocupação nova (senão o segurar novo não valeria e o Triggered dele seria ignorado)
 	if station.holder then
 		release(station)
 	end
-	occupy(station, player, shop.Hold)
+	occupy(station, player, shop.Hold, press.from :: number)
 	if Registry.Escape then
 		Registry.Escape.Reveal(player) -- roubar acaba com o sumiço da fumaça
 	end
@@ -241,9 +249,34 @@ local function onHoldBegan(station: Station, player: Player)
 	if Registry.Analytics and Registry.Analytics.OnRegisterStarted then
 		Registry.Analytics.OnRegisterStarted(player, station.id)
 	end
+	return true
+end
+
+local function insist(player: Player, press: Press)
+	task.delay(Config.RobHands.Again, function()
+		if pressing[player] == press and os.clock() - press.at <= Config.RobHands.For and try(press.station, player, press) == false then
+			insist(player, press)
+		end
+	end)
+end
+
+local function onHoldBegan(station: Station, player: Player)
+	local press: Press = { station = station, at = os.clock(), from = nil }
+	pressing[player] = press
+	if try(station, player, press) == false then
+		insist(player, press)
+	end
+end
+
+local function lift(station: Station, player: Player)
+	local press = pressing[player]
+	if press and press.station == station then
+		pressing[player] = nil
+	end
 end
 
 local function onHoldEnded(station: Station, player: Player)
+	lift(station, player)
 	if station.holder ~= player then
 		return
 	end
@@ -289,6 +322,7 @@ function Shops.Robbed(player: Player, shopId: string, at: Instance)
 end
 
 local function onTriggered(station: Station, player: Player)
+	lift(station, player)
 	local shop = ShopBook.Find(station.id)
 	if station.holder ~= player then
 		return
@@ -388,6 +422,7 @@ end
 
 function Shops.OnPlayerRemoving(player: Player)
 	Shops.Release(player)
+	pressing[player] = nil
 	-- o fechamento fica (sair e voltar não reabre a loja); só limpa o que já venceu
 	local list = cooldowns[player.UserId]
 	if list then

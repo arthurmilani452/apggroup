@@ -6,6 +6,7 @@ Luau Execution): o corpo que o servidor monta, a vida dele na tela e o reforço 
     python3 avenida/tools/smoke/turmas_check.py                   # as três partes ao mesmo tempo
     python3 avenida/tools/smoke/turmas_check.py --parte=lojas     # só uma: lojas (os seguranças e o reforço), policia, ou reserva (eles não andam: o corpo de antes volta)
     python3 avenida/tools/smoke/turmas_check.py --parte=lojas --script   # só escreve o script
+    python3 avenida/tools/smoke/turmas_check.py --parte=policia --tropa   # a tropa nova (Config.TroopLook, as patentes) e a onça (Config.BeastLook) no lugar dos policiais de antes
     python3 avenida/tools/smoke/turmas_check.py --com=police_moves_check   # roda outra conferência (police_check, police_moves_check ou guardas_check) com os bonecos novos no
                                                                            # lugar dos de antes
 
@@ -32,6 +33,8 @@ import screens_check  # noqa: E402
 
 WANTED = ("Analytics", "Economy", "Carry", "ShopStock", "Loot", "Shops", "ShopDoors", "Combat", "Guards", "Chase", "Police")
 CREWS = ("Policiais.py", "SegurancasLoja.py", "SegurancasElite.py", "SegurancasCasa.py")
+TROOP = ("Policia2.py", "Onca.py")  # com --tropa (ou --com=... --tropa): entram também os dublês da tropa nova e da onça
+BEAST = "Onca"
 MODELS = os.path.join(game_check.AVENIDA, "art", "blender", "out", "models.json")
 CLIENT_FAKES = ("Critters", "HomeInside", "HomeScene", "ZoneLight")
 SCREEN = ("PanelKit", "Skin", "Cutscenes", "GuardLife", "StaffDoor", "PoliceFX", "WeaponFX")
@@ -49,7 +52,8 @@ def swap(text, old, new, where):
 def stand_ins():
     """O corpo de todo mundo, o que é só de cada um e a porta: o nome e o meio de cada peça (models.json)."""
     with open(MODELS, encoding="utf-8") as f:
-        rows = [m for m in json.load(f) if m["script"] in CREWS or m["name"] in ("PedCorpo", "PortaReforco")]
+        crews = (*CREWS, *TROOP) if "--tropa" in sys.argv else CREWS
+        rows = [m for m in json.load(f) if m["script"] in crews or m["name"] in ("PedCorpo", "PortaReforco")]
     return "{\n" + "".join("\t%s = { %s },\n" % (m["name"], ", ".join('{ "%s", %g, %g, %g }' % (part, *at) for part, at in sorted(m["part_centers"].items())))
                            for m in rows) + "}"
 
@@ -250,7 +254,7 @@ local function measure(m)
 	local person, look = Crew.Find(Config, m:GetAttribute("Body"))
 	local row = { name = m.Name, kind = m:GetAttribute("Who") or m:GetAttribute("Kind"), body = m:GetAttribute("Body"), outfit = m:GetAttribute("Outfit"), look = look, crew = person and person.Kind,
 		rig = h and h.RigType.Name, hip = h and h.HipHeight, animator = h ~= nil and h:FindFirstChildOfClass("Animator") ~= nil, alive = h ~= nil and h.Health > 0, joints = 0, wear = 0, bad = {}, limbs = 0,
-		whole = m:GetAttribute("Whole"), pieces = #m:GetDescendants() }
+		whole = m:GetAttribute("Whole"), pieces = #m:GetDescendants(), rank = m:GetAttribute("Dress"), zone = m:GetAttribute("Zone") }
 	local wear = m:FindFirstChild("Wear")
 	for _, d in m:GetDescendants() do
 		if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
@@ -432,7 +436,7 @@ RunService.Heartbeat:Connect(function()
 		local label = labelOf(life)
 		local s = states[label]
 		if not s then
-			s = { n = 0, low = 99, high = -99, who = {}, angry = 0, calm = 0, both = 0, speed = 0 }
+			s = { n = 0, low = 99, high = -99, who = {}, angry = 0, calm = 0, both = 0, speed = 0, lit = 0, dark = 0, odd = 0 }
 			states[label] = s
 		end
 		s.n += 1
@@ -445,6 +449,14 @@ RunService.Heartbeat:Connect(function()
 			local low = math.min(l.Position.Y - floor - was.L, rr.Position.Y - floor - was.R)
 			s.low, s.high = math.min(s.low, low), math.max(s.high, low)
 		end
+		if life.Lights and #life.Lights.Rows > 0 then -- a tropa nova: a peça que acende está em Neon?
+			local neon = false
+			for _, lamp in life.Lights.Rows do neon = neon or lamp.Part.Material == Enum.Material.Neon end
+			s.lit += if neon then 1 else 0
+			s.dark += if neon then 0 else 1
+			s.odd += if neon ~= (life.Chasing and not life.Down) then 1 else 0
+		end
+		if not life.Person.Angry then continue end -- (a onça tem uma cara só)
 		local angry, calm = shown(m, life.Person.Angry), shown(m, life.Person.Calm)
 		s.angry += if angry > 0 then 1 else 0
 		s.calm += if calm > 0 then 1 else 0
@@ -819,8 +831,18 @@ FEET = {"Idle": (-0.2, 0.5), "Walk": (-0.35, 0.8), "Run": (-0.5, 1.2), "Tired": 
 NAMES = {"Pasteleiro": "Seg", "SalvaVidas": "Seg", "Posto": "Seg", "Eletronicos": "Eli", "Joalheria": "Eli"}
 
 
+def ranks():
+    """A patente de cada zona e o lugar da onça, como estão no Config.TroopLook e no Config.BeastLook."""
+    with open(os.path.join(game_check.SHARED, "Config.luau"), encoding="utf-8") as f:
+        text = f.read()
+    troop, beast = (re.search(rf"^Config\.{n} = \{{\n.*?^\}}\n", text, re.M | re.S).group(0) for n in ("TroopLook", "BeastLook"))
+    zones = dict(enumerate(re.findall(r'"(\w+)"', re.search(r"Zones = \{(.*?)\}", troop).group(1)), 1))
+    return zones, {int(a): int(b) for a, b in re.findall(r"\[(\d)\] = (\d)", re.search(r"Zones = \{(.*?)\}", beast).group(1))}
+
+
 def check(result, which):
     lines, bad = [], [0]
+    troop = "--tropa" in sys.argv
     r = result.get("r") or {}
     get = r.get
 
@@ -832,11 +854,18 @@ def check(result, which):
     row(not get("err") and not get("watchErr"), f"a conferência roda até o fim {get('err') or get('watchErr') or ''}")
     row(get("born") is True, f"nasceram todos: {get('count')} de {get('posts')} seguranças e {get('beats')} policiais")
     bodies = get("bodies") or []
-    row(bodies and all(b.get("body") and b.get("crew") == (b["kind"]) for b in bodies), f"cada um no boneco novo dele ({ {b['name']: b.get('body') for b in bodies} })")
-    row(all(b.get("rig") == "R15" and b.get("limbs") == 15 and b.get("joints") == 15 and b.get("alive") and b.get("animator") for b in bodies),
-        f"quinze membros e quinze juntas, e o Humanoid vivo ({[(b['name'], b.get('rig'), b.get('limbs'), b.get('joints')) for b in bodies if b.get('limbs') != 15 or b.get('joints') != 15] or len(bodies)})")
+    beasts = [b for b in bodies if troop and b.get("body") == BEAST]
+    row(bodies and all(b.get("body") and (b in beasts or b.get("crew") == b["kind"]) for b in bodies), f"cada um no boneco novo dele ({ {b['name']: b.get('body') for b in bodies} })")
+    joints = {id(b): 18 if b in beasts else 15 for b in bodies}  # (a onça tem a mandíbula e os dois pedaços do rabo a mais)
+    row(all(b.get("rig") == "R15" and b.get("limbs") == 15 and b.get("joints") == joints[id(b)] and b.get("alive") and b.get("animator") for b in bodies),
+        f"quinze membros e quinze juntas, e o Humanoid vivo ({[(b['name'], b.get('rig'), b.get('limbs'), b.get('joints')) for b in bodies if b.get('limbs') != 15 or b.get('joints') != joints[id(b)]] or len(bodies)})")
+    if troop:
+        zones, where = ranks()
+        cops = [b for b in bodies if b["name"].startswith("Officer")]
+        row(all(b.get("rank") == (BEAST if b in beasts else zones.get(b.get("zone"))) for b in cops), f"a patente da zona de cada um ({ {b['name']: b.get('rank') for b in cops} })")
+        row(sorted(b["name"] for b in beasts) == sorted(f"Officer_{z}_{n}" for z, n in where.items()), f"uma onça só em cada zona dela, no lugar de um dos dois ({sorted(b['name'] for b in beasts)})")
     row(all(not b.get("bad") for b in bodies), f"só a raiz esbarra e pesa; a roupa não recebe tiro, e nada está solto ({[(b['name'], b['bad'][:4]) for b in bodies if b.get('bad')] or 'nenhuma peça errada'})")
-    row(all(0 < (b.get("wear") or 0) <= 24 for b in bodies), f"as peças de cada um: { {b['body']: b.get('wear') for b in bodies if b.get('body')} }")
+    row(all(0 < (b.get("wear") or 0) <= (40 if b in beasts else 40 if b.get("rank") else 24) for b in bodies), f"as peças de cada um: { {b['body']: b.get('wear') for b in bodies if b.get('body')} }")
     row(all(b.get("whole") and b["pieces"] >= b["whole"] for b in bodies) and not get("short"),
         f"a tela sabe quantas peças esperar de cada um, e ninguém tem menos que isso ({[(b['name'], b.get('whole'), b.get('pieces')) for b in bodies if (b.get('whole') or 9e9) > b.get('pieces', 0)] or sorted({b['whole'] for b in bodies})}, {get('short') or 'nem no fim'})")
     row(all(b.get("floor") is not None and abs(b["floor"]) < 0.06 for b in bodies), f"a sola no chão de onde nasceu ({[(b['name'], b.get('floor')) for b in bodies if b.get('floor') is None or abs(b['floor']) >= 0.06] or 'todas'})")
@@ -881,6 +910,11 @@ def check(result, which):
         feet = {k: (round(v["low"], 2), round(v["high"], 2)) for k, v in states.items() if v["high"] > -99}
         wrong = {k: v for k, v in feet.items() if k in FEET and not (FEET[k][0] <= v[0] and v[1] <= FEET[k][1])}
         row(not wrong, f"o pé não afunda nem flutua {wrong or feet}")
+        if troop:
+            lamps = {k: (v.get("lit", 0), v.get("dark", 0)) for k, v in states.items() if v.get("lit", 0) + v.get("dark", 0)}
+            odd, lit, total = sum(v.get("odd", 0) for v in states.values()), sum(v[0] for v in lamps.values()), sum(map(sum, lamps.values()))
+            row(lit > 40 and lit < total and odd <= 0.01 * total and not any(v[0] for k, v in lamps.items() if k in ("sat", "back")),
+                f"o olho e a sirene acendem em quem corre atrás do ladrão, e só nele ({odd} de {total} fora da hora; acesos e apagados: {lamps})")
         faces = {k: (v["angry"], v["calm"], v["both"], v["n"]) for k, v in states.items()}
         row(all(v["both"] <= max(2, 0.03 * v["n"]) for v in states.values()), f"uma sobrancelha de cada vez, a de bravo ou a de sempre ({faces})")
         chasers = states.get("Run") or {}
@@ -914,7 +948,7 @@ def check(result, which):
         row({"arrive", "leave", "fall", "sat", "back", "gloat", "Tired"} <= set(states), f"os momentos vistos: {sorted(states)}")
     elif which == "policia":
         chase = get("chase") or {}
-        row(len(chase) == 5 and not any(s.get("err") for s in chase.values()), f"os cinco ({ {k: s.get('err') for k, s in chase.items() if s.get('err')} or sorted(chase)})")
+        row(len(chase) == (6 if troop else 5) and not any(s.get("err") for s in chase.values()), f"os cinco{' e a onça' if troop else ''} ({ {k: s.get('err') for k, s in chase.items() if s.get('err')} or sorted(chase)})")
         row(all(s.get("chasing") and s.get("hit") for s in chase.values()), f"vão atrás e batem; às vezes quem derruba é o colega da zona ({ {k: (s.get('chasing'), s.get('hit'), s.get('gloat'), round(s.get('after', 0), 1)) for k, s in chase.items()} })")
         seen(["Ready", "Fly", "Down", "Brace", "Pant"], ids, "o bote, o cerco e o bufar, cada um do jeito dele")
         beaten([s["beat"] for s in chase.values() if s.get("beat")], "apanham: caem, sentam, levantam e voltam a pé, fora da briga até o fim")

@@ -74,10 +74,10 @@ return function(t)
 	} do
 		local name, w, h = v[1], v[2], v[3]
 		local scale = math.clamp(math.min(w / 1280, h / 720), 0.55, 1.25)
-		local screen = { W = w, H = h, Touch = v[4], Scale = scale, Inset = Config.UI.TopInset, Menu = 3, Small = 2, Dock = 0, DockW = 0 }
+		local screen = { W = w, H = h, Touch = v[4], Scale = scale, Inset = Config.UI.TopInset, Dock = 0, DockW = 0 }
 		local at = HudLayout.Of(screen)
 		local half = A.Size * scale / 2
-		local homes = { botoes = at.Menu, dinheiro = at.Stats, fuga = HudLayout.EscapeRect(screen, 3) }
+		local homes = { botoes = at.Row, dinheiro = at.Stats, fuga = HudLayout.EscapeRect(screen, 3) }
 		for a = 40, 320, 5 do -- na frente dele o policial aparece na tela: a sirene não existe
 			local x, y = L.Place(a, screen)
 			local where = name .. " " .. a

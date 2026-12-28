@@ -183,6 +183,7 @@ function Missions.Take(which: number | string)
 				end
 			end
 			party()
+			MissionBoard.Paid(which)
 			PanelKit.Toast("MISSION_GOT", "good", { what = told(which, NatalScreenRules.Items(got.items)) })
 		else
 			PanelKit.Toast("MISSION_LATER", "bad")

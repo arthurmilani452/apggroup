@@ -103,7 +103,7 @@ local ok, err = pcall(function()
 		Effect = { FireAllClients = function(_, name, _, extra) table.insert(effects, name .. (if extra and extra.stop then " para" else "")) end },
 		Alarm = { FireClient = function() end }, NotifyPlayer = function(_, key) table.insert(notices, key) end,
 	}
-	Registry.Plots = { Models = function() return { plot } end, OwnerOf = function() return owner end, IsInside = function() return true end, SetSignAttributes = function() end }
+	Registry.Plots = { Models = function() return { plot } end, OwnerOf = function() return owner end, HolderOf = function() return owner end, IsInside = function() return true end, SetSignAttributes = function() end }
 	local Builder, Invasion = require(GameFolder.PlotBuilder), require(GameFolder.Invasion)
 
 	-- a tela

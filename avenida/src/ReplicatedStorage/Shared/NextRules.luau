@@ -187,7 +187,7 @@ local function shelf(list: { Prize }, snap: any, x: Pace)
 	if type(snap.Trophies) ~= "string" then
 		return
 	end
-	local items = TrophyRules.Decode(snap.Trophies)
+	local items, paid = TrophyRules.Decode(snap.Trophies), TrophyRules.Paid(snap.Trophies)
 	local best: Prize? = nil
 	for zone = 1, math.min(MissionRules.Zone(snap.Weapons), #Config.Trophies.Prize) do
 		local all, left, seconds = TrophyRules.Zone(zone), 0, 0
@@ -197,7 +197,8 @@ local function shelf(list: { Prize }, snap: any, x: Pace)
 				seconds += x.Trip * (if trophy.Rarity == "Lendario" then C.Locked else 1)
 			end
 		end
-		if left > 0 and (best == nil or seconds < best.Seconds) then
+		-- a que já pagou não dá mais nada: as peças novas dela ficam para a coleção
+		if left > 0 and not TrophyRules.Closed(items, paid, zone) and (best == nil or seconds < best.Seconds) then
 			best = {
 				Id = "Shelf" .. zone, Icon = "vitrine", Color = "Gold", Key = if left == 1 then "NEXT_SHELF" else "NEXT_SHELFS", N = left, What = { "NEXT_SHELF_" .. zone },
 				Have = #all - left, Need = #all, Seconds = seconds,
@@ -211,7 +212,7 @@ end
 
 function NextRules.Closed(prize: Prize?, snap: any): Prize?
 	local zone = if prize then tonumber(string.match(prize.Id, "^Shelf(%d+)$")) else nil
-	if not (prize and zone and type(snap) == "table" and type(snap.Trophies) == "string") or not TrophyRules.Done(TrophyRules.Decode(snap.Trophies), zone) then
+	if not (prize and zone and type(snap) == "table" and type(snap.Trophies) == "string") or not TrophyRules.Closed(TrophyRules.Decode(snap.Trophies), TrophyRules.Paid(snap.Trophies), zone) then
 		return nil
 	end
 	return {

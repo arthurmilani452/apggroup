@@ -26,7 +26,7 @@ import turmas_check  # noqa: E402
 
 CREWS = ("AtendentesBalcao.py", "AtendentesBarraca.py", "Pedreiro.py")
 NOEL_CREW = ("LadraoNoel.py",)
-GAME = ("Models", "Registry", "PedestrianBodies", "CraftedBody", "GuardBody")
+GAME = ("Models", "Registry", "PedestrianBodies", "CraftedBody", "BeastBody", "PoliceBody", "GuardBody")
 SCREEN = ("PanelKit", "Skin", "Cutscenes", "Clerks")
 
 

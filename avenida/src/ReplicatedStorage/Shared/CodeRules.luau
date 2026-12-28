@@ -7,8 +7,11 @@
 	  CodeRules.Day(now) / Left(now)         -> o dia de Brasília, e quantos segundos faltam para ele virar (o mesmo das missões)
 	  CodeRules.Key(day)                     -> "2026-12-25": a chave do dia no DataStore
 	  CodeRules.Clock(seconds)               -> horas e minutos, para cima: nunca promete antes da hora
-	  CodeRules.Draw(rand)                   -> uma senha nova; rand() dá um número de 0 a 1. O servidor usa o Random do Roblox, sem semente: o código
-	                                            é público, então a senha nunca pode sair de uma conta que alguém refaça em casa
+	  CodeRules.OfDay(day)                   -> a senha daquele dia, calculada só pela data. É a conta que o robô do Discord refaz: só soma, vezes, resto e
+	                                            divisão inteira, sempre abaixo de 2^53
+	  CodeRules.Fixed(day)                   -> naquele dia vale a conta da data? (desde o Config.DailyCode.From)
+	  CodeRules.Draw(rand)                   -> uma senha sorteada, para os outros dias; rand() dá um número de 0 a 1, e o servidor usa o Random do Roblox,
+	                                            sem semente
 	  CodeRules.Is(text)                     -> é uma senha? (quatro desenhos que existem, sem repetir)
 	  CodeRules.Clean(list)                  -> o palpite que veio da tela ({ 1, 3, 5, 2 }) como texto, ou nil se não serve
 	  CodeRules.Mark(code, guess)            -> a resposta das quatro janelas
@@ -75,6 +78,27 @@ end
 ---------------------------------------------------------------------
 -- A senha e a resposta
 ---------------------------------------------------------------------
+
+function CodeRules.OfDay(day: number): string
+	local times, plus, prime = C.Formula[1], C.Formula[2], C.Formula[3]
+	local n = (day * times + plus) % prime
+	n = (n * n + plus) % prime
+	n = (n * n + plus) % prime
+	local bag, out = {}, ""
+	for i = 1, #C.Signs do
+		bag[i] = i
+	end
+	for _ = 1, C.Slots do -- um desenho por vez, dos que ainda sobraram: o resto da divisão diz qual, e o resultado inteiro segue para o próximo
+		local size = #bag
+		out ..= table.remove(bag, n % size + 1) :: number
+		n //= size
+	end
+	return out
+end
+
+function CodeRules.Fixed(day: number): boolean
+	return C.From ~= nil and day >= C.From
+end
 
 function CodeRules.Draw(rand: () -> number): string
 	local bag, out = {}, ""

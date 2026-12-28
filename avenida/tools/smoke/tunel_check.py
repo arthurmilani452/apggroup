@@ -906,12 +906,12 @@ local ok, err = xpcall(function()
 		Hud.Mount(hudGui)
 		Hud.Update(snapshot({ Wallet = 5 }))
 		task.wait(0.2)
-		local badge = hudGui.Left.Base:FindFirstChild("Badge", true)
-		r.badge = { badge.Visible }
-		Hud.News(true, "Tunnel") table.insert(r.badge, badge.Visible)
-		Hud.News(true) table.insert(r.badge, badge.Visible)
-		Hud.News(false) table.insert(r.badge, badge.Visible)
-		Hud.News(false, "Tunnel") table.insert(r.badge, badge.Visible)
+		local function lit() return (Hud.Waiting().Base or 0) > 0 and hudGui.Left.Menu:FindFirstChild("Badge", true).Visible end -- conta no ladrilho da BASE e acende a bolinha do MENU
+		r.badge = { lit() }
+		Hud.News(true, "Tunnel") table.insert(r.badge, lit())
+		Hud.News(true) table.insert(r.badge, lit())
+		Hud.News(false) table.insert(r.badge, lit())
+		Hud.News(false, "Tunnel") table.insert(r.badge, lit())
 	end) }
 	r.left = #panels:GetChildren()
 end, function(e) return debug.traceback(tostring(e), 2) end)
@@ -941,7 +941,7 @@ def check_screen(result):
     row([p[:3] for p in paper] == [[f"{n}/6", n, foot[n]] for n in range(7)] and max(p[3] for p in paper) < 200, f"a folha da tábua da parede: quantas paradas, uma argola de cor em cada uma aberta e a próxima com o preço ({paper})")
     note = get("note") or {}
     row(note.get("pc_noite") == ["TunnelText: O Doutor Tatu terminou: PRAIA!"] and note.get("celular_juntas") == ["MalaText: O Zé e o Doutor Tatu terminaram!"] and note.get("celular_mala") == ["MalaText: O Zé destrancou: MALA RARA!"], f"a linha no cartão da noite: a do túnel, a das duas juntas e a da mala ({note})")
-    row((get("hud") or [False])[0] is True and get("badge") == [False, True, True, True, False], f"o ! da Base: um aviso não apaga o do outro ({get('hud')}, {get('badge')})")
+    row((get("hud") or [False])[0] is True and get("badge") == [False, True, True, True, False], f"a novidade da Base: um aviso não apaga o do outro ({get('hud')}, {get('badge')})")
     row(get("left") == 0, f"nada sobra na tela ({get('left')})")
     sliced, tight = screens_check.skin_fit(result.get("shots") or {})
     row(sliced > 60 and not tight, f"as bordas do kit cabem em tudo ({sliced} imagens; apertadas: {tight[:6]})")

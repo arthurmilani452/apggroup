@@ -343,7 +343,8 @@ def corre(q, c, x, fundo, vira, tomba, olha, grita, bracos, pernas, piso=0.30, q
     for rotulo, membro, cor, v, faces in c["pecas"]:
         if rotulo == ficha["Scream"]:
             v, faces = _boca(v, faces, rosto, *grita)
-            beira = (v[abs(v[:, 0]) < 0.02, 1].min() - v[:, 1].min()) / np.ptp(v[:, 1])
+            fora = abs(v[:, 0])  # quem fica no meio da boca (a da Magrela e a do Novato não têm ponto bem no zero)
+            beira = (v[fora < max(0.02, fora.min() + 0.01), 1].min() - v[:, 1].min()) / np.ptp(v[:, 1])
             tinta = _goela("%02X%02X%02X" % tuple(cor), round(float(beira), 2))
         else:
             tinta = _tinta(rotulo, cor, ficha)

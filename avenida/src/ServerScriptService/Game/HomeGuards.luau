@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local LookRules = require(ReplicatedStorage.Shared.LookRules)
+local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local Rules = require(ReplicatedStorage.Shared.HomeGuardRules)
 local Chase = require(script.Parent.Chase)
 local Pace = require(script.Parent.Pace)
@@ -320,8 +321,17 @@ local function frameOf(index: number): CFrame?
 	return if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
 end
 
-local function same(a: any, b: any): boolean
-	return Registry.Gangs ~= nil and Registry.Gangs.Same(a, b)
+-- o dono desta base: quem está jogando, ou o vizinho que está fora do jogo (Game/Neighbors)
+local function holderOf(index: number): any?
+	local plot = Registry.Plots.Models()[index]
+	return if plot then Registry.Plots.HolderOf(plot) else nil
+end
+
+local function same(owner: any, player: any): boolean
+	if NeighborRules.Away(owner) then
+		return Registry.Neighbors.Friend(player, owner)
+	end
+	return Registry.Gangs ~= nil and Registry.Gangs.Same(owner, player)
 end
 
 -- de fora, em pé, à vista e sem proteção: os guardas podem pegar
@@ -509,8 +519,7 @@ local function hire(index: number, level: number?, seen: boolean?)
 		return hall * CFrame.new(at.X, 0, at.Z) * CFrame.Angles(0, math.rad(at.Yaw), 0)
 	end
 	Registry.Guards.Hire(id, def.Kind, floor(C.Guard.Post), function()
-		local owner = Registry.Plots.OwnerOf(Registry.Plots.Models()[index])
-		local _, list = crowd(index, owner)
+		local _, list = crowd(index, holderOf(index))
 		return list
 	end, { HomeGuard = index, Level = level }, if seen then floor(C.Guard.Door) else nil)
 end
@@ -689,13 +698,10 @@ function HomeGuards.Init()
 			end
 			return list
 		end,
-		Owner = function(index)
-			local plot = Registry.Plots.Models()[index]
-			return if plot then Registry.Plots.OwnerOf(plot) else nil
-		end,
+		Owner = holderOf,
 		Save = function(player)
-			local profile = Registry.Data.Get(player)
-			return if profile then profile.Data.Guards or {} else nil
+			local data = Registry.Plots.SaveOf(player)
+			return if data then data.Guards or {} else nil
 		end,
 		Looks = function(player, new)
 			local profile = Registry.Data.Get(player)
@@ -708,9 +714,9 @@ function HomeGuards.Init()
 			return profile.Data.Looks or {}
 		end,
 		House = function(index)
-			local owner = Registry.Plots.OwnerOf(Registry.Plots.Models()[index])
-			local profile = owner and Registry.Data.Get(owner)
-			return if profile then tonumber(profile.Data.House) or 1 else 1
+			local owner = holderOf(index)
+			local data = if owner then Registry.Plots.SaveOf(owner) else nil
+			return if data then tonumber(data.House) or 1 else 1
 		end,
 		Yard = yard,
 		Crowd = crowd,

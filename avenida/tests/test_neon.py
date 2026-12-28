@@ -220,8 +220,9 @@ def test_blade_signs_get_the_letreiro_frame(mapa):
     Blink = "Neon" (a Vida no mapa pisca); o texto do jogo continua na placa, dos dois lados, e nada colide."""
     mp, _, _ = mapa
     holders = _anchors(_zone4(mp), {"LetreiroNeon"})
-    # eram 6, um por prédio da frente; desde 25/12 cada fachada tem no máximo um letreiro forte (builder/neon_chao.py): ficaram estes
-    assert sorted(i.props["Text"] for m in holders for i in _walk(m) if i.cls == "TextLabel") == ["HOTEL", "HOTEL", "LANCHES", "LANCHES"]
+    # eram 6, um por prédio da frente; desde 25/12 cada fachada tem no máximo um letreiro forte (builder/neon_chao.py); o prédio do LANCHES deu
+    # lugar à Pé de Vento em 27/12 (a loja de tênis, builder/small_shops.py): ficou este, dos dois lados da placa
+    assert sorted(i.props["Text"] for m in holders for i in _walk(m) if i.cls == "TextLabel") == ["HOTEL", "HOTEL"]
     for m in holders:
         (board,) = [p for p in m.children if p.name == "BladeSign"]
         strips = [p for p in m.children if p.name == "BladeNeon"]
@@ -430,7 +431,8 @@ def test_string_lights_are_varal_anchors(mapa):
     longo dela (o X do modelo na corda), esticada no X (a corda / VARAL["length"]) e no Y (a queda / VARAL["sag"])."""
     mp, _, _ = mapa
     holders = _varal_holders(mp)
-    assert len(holders) >= 18
+    # só no beco do Arcade, de parede a parede: os da avenida, de poste a poste, saíram a pedido do dono (27/12: "aquelas luz que estao nos postes")
+    assert len(holders) == 3
     inside = {id(p) for m in holders for p in _walk(m)}
     loose = [p.name for p in _walk(mp) if p.name in ("LightBulb", "LightCable") and id(p) not in inside]
     assert loose == []

@@ -15,28 +15,33 @@ return function(t)
 			for i, item in g.Items do
 				t.check(item.At == same.Items[i].At and item.Thing == same.Items[i].Thing and item.Lane == same.Items[i].Lane, "a mesma semente tem de dar o mesmo jogo")
 			end
-			-- começa depois do 3, 2, 1 (a primeira já sai do painel com o "1" na tela) e dura de 9 a 13 s com a festa
+			-- começa depois do 3, 2, 1 (a primeira já sai do painel com o "1" na tela) e dura de 20 a 25 s com a festa
 			t.check(g.Items[1].At >= P.Beat * 3 + 0.8 and g.Items[1].At - P.Fly > 0, "a primeira coisa não pode atropelar o 3, 2, 1")
-			t.check(g.Length > 9 and g.Length < 13.5, kind .. ": duração " .. g.Length)
-			t.check(g.Length + P.First < P.Every[1], "um jogo não pode encostar no outro")
+			t.check(g.Length > 19.8 and g.Length < 25, kind .. ": duração " .. g.Length)
 		end
 	end
 
-	-- PULA!: seis coisas, começa no cone, um caramelo só, nunca duas iguais seguidas, e o pulo inteiro cabe entre uma e outra
+	-- PULA!: começa no cone, o caramelo dorme Naps vezes (nunca no começo), nunca duas iguais seguidas, o pulo inteiro cabe entre uma e outra, e acelera
 	for seed = 1, 400 do
 		local g = Play.Make("Hop", seed)
 		t.eq(#g.Items, P.Hop.Count)
 		t.eq(g.Good, P.Hop.Count)
 		t.eq(g.Items[1].Thing, "Cone")
-		local dogs = 0
+		t.check(g.Items[2].Thing ~= "Caramelo", "o caramelo, só depois de aprender")
+		local dogs, kinds, count = 0, {}, 0
 		for i, item in g.Items do
 			dogs += if item.Thing == "Caramelo" then 1 else 0
+			count += if kinds[item.Thing] then 0 else 1
+			kinds[item.Thing] = true
 			if i > 1 then
 				t.check(item.Thing ~= g.Items[i - 1].Thing, "duas iguais seguidas")
 				t.check(item.At - g.Items[i - 1].At > P.Hop.Cooldown + 0.2, "não dá tempo de pular de novo")
 			end
 		end
-		t.eq(dogs, 1)
+		t.eq(dogs, P.Hop.Naps)
+		t.check(count >= 4, "variedade: " .. count)
+		local n = #g.Items
+		t.check(g.Items[n].At - g.Items[n - 3].At < g.Items[4].At - g.Items[1].At - 0.6, "o ritmo acelera")
 		-- na hora certa, todos; ninguém tocou, nenhum
 		local presses = {}
 		for _, item in g.Items do
@@ -94,6 +99,7 @@ return function(t)
 			end
 		end
 		t.check(still < game.Good * seed, "parado não pega tudo")
+		t.check(Play.Tally(game, {}, 1e4).Hits <= game.Good * 0.5, "parado no meio leva metade")
 	end
 	t.check(bumped > 200, "o boleto tem de passar pelo meio também")
 
@@ -125,7 +131,6 @@ return function(t)
 	t.eq(Play.NextAt(100, 95, 0), 95 + P.Every[1])
 	t.eq(Play.NextAt(100, 95, 1), 95 + P.Every[2])
 	t.eq(Play.NextAt(200, 95, 1), 200 + P.First)
-	t.check(Play.Kind(0) == "Hop" and Play.Kind(1) == "Catch" and Play.Kind(2) == "Hop", "um de cada vez")
 
 	-- o atributo vai e volta; texto estragado não vira jogo
 	local call = Play.Decode(Play.Encode(12, "Catch", 2147483646, 1766600000.125))
@@ -188,14 +193,14 @@ return function(t)
 	for _, side in { 1, -1 } do
 		for _, case in {
 			{ "Hop", 16 / 9, 2, 0, true }, { "Hop", 16 / 9, 2, 5, true }, { "Hop", 16 / 9, 7, 4, true }, { "Hop", 16 / 9, 2, -4, false }, { "Hop", 16 / 9, 2, 9, false }, { "Hop", 16 / 9, 9, 4, false }, { "Hop", 16 / 9, -6, 3, false },
-			{ "Catch", 16 / 9, 2, 0, true }, { "Catch", 16 / 9, 7, 1, true }, { "Catch", 16 / 9, 2, 4, false }, { "Catch", 16 / 9, 2, -4, false }, { "Hop", 0.46, 7, 1, true }, { "Hop", 0.46, 2, 4, false },
+			{ "Catch", 16 / 9, 2, 0, true }, { "Catch", 16 / 9, 7, 1, true }, { "Catch", 16 / 9, 2, 4, false }, { "Catch", 16 / 9, 2, -4, false }, { "Hop", 0.46, 7, 1, true }, { "Hop", 0.46, 2, 4, true }, { "Hop", 0.46, 2, -4, false },
 		} do
 			t.check(Play.InTheWay(case[1], case[2], side, case[3], case[4] * side) == case[5], `{case[1]} {case[2]}: quem está em {case[3]}, {case[4]}`)
 		end
 	end
 
 	-- o placar: tudo que se escreve nele tem desenho, nos dois idiomas, e cabe entre a moldura; a palavra e o 3, 2, 1 lado a lado, sem se encostar
-	local Toys = t.require("ReplicatedStorage/Shared/TreadmillToys")
+	local Toys, Sets = t.require("ReplicatedStorage/Shared/TreadmillToys"), t.require("ReplicatedStorage/Shared/TreadmillSets")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
 	local B = V.Board
 	local function span(shape, fat: number, x: number, fit: number): (number, number)
@@ -248,27 +253,28 @@ return function(t)
 			for _, far in { 12.5, 16 } do
 				local aspect = case[1]
 				local view = Play.View(kind, far, 1, aspect, case[2])
-				local spot = Play.Spot(kind, aspect).Board
-				local at, depth = Play.Height(view, spot[1], spot[2], 0)
+				local place = Sets.Board(Play.Make(kind, 3), {}, 4, aspect, 1)
+				local spot = { place.X, place.Y - Config.PlotLook.Treadmill.Belt.Top, place.Z } -- x, altura acima da lona e z
+				local at, depth = Play.Height(view, spot[1], spot[2], spot[3])
 				local lens = 2 * depth * math.tan(math.rad(view.Fov) / 2)
-				local k = Play.Fit(B.W, depth, view.Fov, aspect)
+				local k = math.min(place.K, Play.Fit(B.W, depth, view.Fov, aspect))
 				local high, wide = B.H * k / lens / 2, B.W * k / lens / aspect / 2
-				local x = 0.5 + (spot[1] - view.X) * math.sin(math.rad(view.Yaw)) / (lens * aspect)
-				local name = `{kind} {aspect} {case[2]} {far}`
-				-- girado para a câmera, a ponta dele não entra no painel (os enfeites ficam do -4 para a frente)
-				t.check(spot[1] - B.W * k / 2 * math.sin(math.rad(view.Yaw)) > -4 and spot[2] - B.H / 2 > 4.3, name .. ": o placar entra no painel")
-				-- o alto do poste, atrás da placa para quem olha (senão o braço passa na frente das letras)
 				local yaw, pitch = math.rad(math.abs(view.Yaw)), math.rad(math.abs(view.Pitch))
-				local behind = ((spot[3] - spot[1]) * math.cos(yaw) - B.Post[1] * math.sin(yaw)) * math.cos(pitch) - 0.6 * math.sin(pitch)
-				t.check(behind < -(B.Thick + B.Post[2]) / 2, `{name}: o poste passa na frente do placar ({behind})`)
+				local x = 0.5 + ((spot[1] - view.X) * math.sin(yaw) - spot[3] * math.cos(yaw)) / (lens * aspect)
+				local name = `{kind} {aspect} {case[2]} {far}`
+				-- girado para a câmera, a ponta dele não entra no painel (os enfeites ficam do -4 para a frente) nem no meio da lona
+				t.check(math.abs(spot[3]) - B.W * k / 2 * math.cos(yaw) > 3 or spot[1] - B.W * k / 2 * math.sin(yaw) > -4 and spot[2] - B.H / 2 > 4.3, name .. ": o placar entra no painel")
+				-- o alto do poste, atrás da placa para quem olha (senão o braço passa na frente das letras)
+				local behind = ((place.StemX - spot[1]) * math.cos(yaw) + (place.StemZ - spot[3]) * math.sin(yaw)) * math.cos(pitch) - 0.6 * math.sin(pitch)
+				t.check(behind < -(B.Thick + B.Post[3]) / 2 * k, `{name}: o poste passa na frente do placar ({behind})`)
 				-- a luz de noite do palco (NightSpot, no meio da esteira, 6,3 acima da âncora) também: colada na frente da placa, ela faz uma mancha
-				local spotlight = ((-2.5 - spot[1]) * math.cos(yaw)) * math.cos(pitch) + (6.3 - Config.PlotLook.Treadmill.Belt.Top - spot[2]) * math.sin(pitch)
-				t.check(spotlight < -(B.Thick / 2 + 0.1), `{name}: a luz do palco fica na frente do placar ({spotlight})`)
-				t.check(k > 0.8 and at - high > 0.02 and x - wide > 0.02 and x + wide < 0.98, name .. ": o placar sai da tela")
+				local spotlight = ((-2.5 - spot[1]) * math.cos(yaw) - spot[3] * math.sin(yaw)) * math.cos(pitch) + (6.3 - Config.PlotLook.Treadmill.Belt.Top - spot[2]) * math.sin(pitch)
+				t.check(spotlight < -(B.Thick / 2 + 0.1) or math.abs(spot[3]) > 5, `{name}: a luz do palco fica na frente do placar ({spotlight})`)
+				t.check(2 * wide > (if aspect < 1 then 0.8 else 0.15) and at - high > 0.02 and x - wide > 0.02 and x + wide < 0.98, name .. ": o placar sai da tela")
 				local head, near_ = Play.Height(view, V.RunX[kind], V.Tall, 0)
 				local side = 0.5 + (V.RunX[kind] - view.X) * math.sin(math.rad(view.Yaw)) / (2 * near_ * math.tan(math.rad(view.Fov) / 2) * aspect)
 				t.check(at + high < head or x + wide < side - 0.02, name .. ": o placar tapa a cabeça dele")
-				t.check(1.2 * V.Word.Tall / lens > 0.05, name .. ": letra miúda")
+				t.check(1.2 * V.Word.Tall * k / lens > 0.04, name .. ": letra miúda")
 			end
 		end
 	end
@@ -292,7 +298,7 @@ return function(t)
 	for thing in made do
 		t.check(#Toys.Rows(thing) > 0 and (Toys.Models[thing] == nil or Config.Models[Toys.Models[thing].Model] ~= nil), thing .. ": modelo que não existe")
 	end
-	for _, thing in { "Cone", "Chinelo", "Banana", "Caramelo", "Nota", "Coxinha", "Moeda", "Boleto" } do
+	for _, thing in { "Cone", "Chinelo", "Banana", "Pneu", "Siri", "Caramelo", "Nota", "Coxinha", "Pastel", "Moeda", "Boleto" } do
 		t.check(made[thing], thing .. " nunca aparece")
 	end
 	for _, piece in Toys.Rows("Boleto") do

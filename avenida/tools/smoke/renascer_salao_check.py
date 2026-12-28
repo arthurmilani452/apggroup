@@ -67,28 +67,35 @@ script = "\n".join(["local SHARED_SOURCES = " + game_check.lua_list(c.shared_sou
 if "--script" in sys.argv:
     print(script)
     sys.exit(0)
-res = game_check.run_one("do renascer no salão", script, "120s")
-if res is None:
-    sys.exit(1)
-r, bad = res["r"], 0
-def row(ok, text):
-    global bad
-    bad += 0 if ok else 1
-    print(("ok     " if ok else "FALHOU ") + text)
-g = r.get
-row(not g("err"), f"tudo roda sem erro {g('err') or ''}")
-row(all(i["ok"] for i in res["inits"]), f"os sistemas ligam {[i for i in res['inits'] if not i['ok']]}")
-row((g("before") or [0])[0] == 4, f"casa 4 antes; a estante no salão em {(g('before') or [0, 0])[1]}")
-row(g("goIn") is True and g("walk") == "andou", f"o dono entra e anda no salão ({g('goIn')}, {g('walk')}, {g('where')})")
-row((g("start") or [0])[0] is True and (g("stamp") or [0])[0] is True, f"segura o carimbo dentro do salão e vale ({g('start')}, {g('stamp')})")
-row((g("data") or [])[:2] == [1, 1] and (g("data") or [0, 0, 0, 0])[3] == 1, f"a ficha nova: casa, máquina, carteira, vezes = {g('data')}")
-row("Coxinha" in (g("kept") or ""), f"a estante fica ({g('kept')})")
-row(g("out") is True and g("street", 99) < 6, f"a pessoa sai para a rua, na frente da base nova ({g('street')} studs do lugar de nascer)")
-row((g("free") or [9, ""])[1] == "nada" and abs((g("free") or [9])[0]) < 1.5, f"em pé e solta ({g('free')})")
-row((g("after") or [0])[0] == 1 and (g("after") or [0, 0])[1] is not None, f"o salão volta ao nível 1, com a estante no lugar ({g('after')})")
-row(g("back") is True and g("backWalk") == "andou", f"entra de novo na casa pequena e anda ({g('back')}, {g('backWalk')})")
-row(g("top") == ["DiamanteGigante", "Coroa", "Coxinha"], f"as redomas acham os mais valiosos ({g('top')})")
-row(g("rebirths") == 1 and g("saves") == 1 and g("bonus") == [1.25, 1.25], f"o ouro, uma gravação e o bônus ({g('rebirths')}, {g('saves')}, {g('bonus')})")
-row(not [l for l in res["logs"] if "HTTP" not in l["text"]], f"sem erro nem aviso ({[l['text'][:160] for l in res['logs']][:4]})")
-print(f"\n{14 - bad} ok, {bad} falharam")
-sys.exit(1 if bad else 0)
+
+
+def main():
+    res = game_check.run_one("do renascer no salão", script, "120s")
+    if res is None:
+        return 1
+    r, bad = res["r"], 0
+    def row(ok, text):
+        nonlocal bad
+        bad += 0 if ok else 1
+        print(("ok     " if ok else "FALHOU ") + text)
+    g = r.get
+    row(not g("err"), f"tudo roda sem erro {g('err') or ''}")
+    row(all(i["ok"] for i in res["inits"]), f"os sistemas ligam {[i for i in res['inits'] if not i['ok']]}")
+    row((g("before") or [0])[0] == 4, f"casa 4 antes; a estante no salão em {(g('before') or [0, 0])[1]}")
+    row(g("goIn") is True and g("walk") == "andou", f"o dono entra e anda no salão ({g('goIn')}, {g('walk')}, {g('where')})")
+    row((g("start") or [0])[0] is True and (g("stamp") or [0])[0] is True, f"segura o carimbo dentro do salão e vale ({g('start')}, {g('stamp')})")
+    row((g("data") or [])[:2] == [1, 1] and (g("data") or [0, 0, 0, 0])[3] == 1, f"a ficha nova: casa, máquina, carteira, vezes = {g('data')}")
+    row("Coxinha" in (g("kept") or ""), f"a estante fica ({g('kept')})")
+    row(g("out") is True and g("street", 99) < 6, f"a pessoa sai para a rua, na frente da base nova ({g('street')} studs do lugar de nascer)")
+    row((g("free") or [9, ""])[1] == "nada" and abs((g("free") or [9])[0]) < 1.5, f"em pé e solta ({g('free')})")
+    row((g("after") or [0])[0] == 1 and (g("after") or [0, 0])[1] is not None, f"o salão volta ao nível 1, com a estante no lugar ({g('after')})")
+    row(g("back") is True and g("backWalk") == "andou", f"entra de novo na casa pequena e anda ({g('back')}, {g('backWalk')})")
+    row(g("top") == ["DiamanteGigante", "Coroa", "Coxinha"], f"as redomas acham os mais valiosos ({g('top')})")
+    row(g("rebirths") == 1 and g("saves") == 1 and g("bonus") == [1.25, 1.25], f"o ouro, uma gravação e o bônus ({g('rebirths')}, {g('saves')}, {g('bonus')})")
+    row(not [l for l in res["logs"] if "HTTP" not in l["text"]], f"sem erro nem aviso ({[l['text'][:160] for l in res['logs']][:4]})")
+    print(f"\n{14 - bad} ok, {bad} falharam")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":  # importar este arquivo (os testes de tamanho importam todos) não roda nada no servidor do Roblox
+    sys.exit(main())

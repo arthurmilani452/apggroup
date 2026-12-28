@@ -232,23 +232,22 @@ return function(t)
 			return { q.X, q.Y, q.X + q.W, q.Y + q.H }
 		end
 		local screens = {
-			{ 812, 375, true }, { 750, 381, true }, { 667, 375, true }, { 740, 360, true }, { 844, 390, true }, { 932, 430, true }, { 390, 844, true }, { 360, 740, true }, { 430, 932, true },
+			{ 812, 375, true }, { 750, 381, true }, { 667, 375, true }, { 740, 360, true }, { 640, 360, true }, { 844, 390, true }, { 932, 430, true }, { 390, 844, true }, { 360, 740, true }, { 430, 932, true },
 			{ 1024, 768, true }, { 1375, 1032, true }, { 768, 1024, true }, { 1280, 720, false }, { 1366, 768, false }, { 1920, 1080, false },
 		}
 		for _, q in screens do
 			local w, h, touch = q[1], q[2], q[3]
 			local k = math.clamp(math.min(w / U.Scale.RefW, h / U.Scale.RefH), U.Scale.Min, U.Scale.Max)
-			local s = { W = w, H = h, Touch = touch, Scale = k, Inset = U.TopInset, Menu = 3, Small = 2, Dock = HudLayout.Slot(touch, k), DockW = HudLayout.DockWidth(6, touch, k) }
+			local s = { W = w, H = h, Touch = touch, Scale = k, Inset = U.TopInset, Dock = HudLayout.Slot(touch, k), DockW = HudLayout.DockWidth(6, touch, k) }
 			local at = HudLayout.Of(s)
-			local menu = box(at.Menu)
 			local taken: { [string]: { number } } = {
 				armas = box(at.Dock),
 				dinheiro = { at.Stats.X, at.Stats.Y + at.Stats.H - (if touch then U.Hud.Touch.MoneyH else U.Hud.MoneyH) * k, at.Stats.X + at.Stats.W, at.Stats.Y + at.Stats.H },
 				velocidade = { at.Stats.X, at.Stats.Y, at.Stats.X + 130 * k, at.Stats.Y + at.Stats.H / 2 },
 				rota = { w / 2 - Route.W * k / 2, at.CenterTop, w / 2 + Route.W * k / 2, at.CenterTop + Route.H * k },
-				-- com os botões em pé, os pequenos moram do lado dos primeiros: embaixo deles o lado é livre
-				grandes = if at.Stacked then { menu[1], menu[2], menu[1] + U.Hud.Col * k, menu[4] } else menu,
-				pequenos = if at.Stacked then { menu[1], menu[2], menu[3], menu[2] + s.Small * at.Step * k } else menu,
+				-- o MENU com o nome embaixo. A LOJA, do lado, só dá o lugar dela no celular estreito (o Hud a esconde enquanto o cartão está ali)
+				menu = { at.Menu.X, at.Menu.Y, at.Menu.X + at.Menu.W, at.Row.Y + at.Row.H },
+				loja = if touch and w < 700 then nil else { at.Store.X, at.Store.Y, at.Store.X + at.Store.W, at.Row.Y + at.Row.H },
 			}
 			if touch then
 				taken.atacar = box(HudLayout.Attack(s))

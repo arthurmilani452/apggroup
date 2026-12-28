@@ -1,9 +1,12 @@
 --[[
 	Alarm (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	Alarme da invasão, só para o dono (Remotes.Alarm: active, invaderName?, plotIndex?): faixa vermelha pulsando no topo
+	Alarme da invasão, só para o dono (Remotes.Alarm: active, invaderName?, plotIndex?, roubo?): faixa vermelha pulsando no topo
 	("<nome> está invadindo sua casa!"), uma seta no mundo (Beam) do jogador até a porta da base, "soco" de FOV e
 	tremida pequena. Nunca muda o tipo da câmera nem tira o controle. (false) esconde tudo; some sozinho depois de
 	Config.AlarmBanner.Timeout s se o servidor não mandar o fim.
+	roubo = { Id, Horn }: tem gente lá dentro roubando (Config.HomeAlarm). A faixa vira "ESTÃO ROUBANDO SUA CASA!" com a foto de quem é, a beirada da tela
+	pulsa vermelha (ShopAlarmEdge) enquanto a pessoa está lá, no máximo Edge s, e a buzina toca (HomeSiren; Horn = false: só o toque baixo). No meio de uma
+	cena do dono (o título, um cineminha, os quadrinhos) nada disso aparece nem toca: espera a cena acabar e, se o ladrão ainda estiver lá, aí sim.
 	  • Alarm.Start(screenGui, onVisible)  - onVisible(visible, height) avisa o ClientMain para descer os avisos
 	  • Alarm.IsActive()                   - true enquanto há alarme (as cutscenes não rodam nessa hora)
 ]]
@@ -22,6 +25,8 @@ local FX = require(script.Parent:WaitForChild("FX"))
 local Alarm = {}
 
 local A = Config.AlarmBanner
+local H = Config.HomeAlarm
+local GRACE = 1 -- s: o aviso pode chegar antes de o terreno dizer quem está lá dentro
 local C = UI.Colors
 local player = Players.LocalPlayer
 
@@ -35,6 +40,39 @@ local active = false
 local token = 0 -- cada ligar/desligar muda o número; o tempo limite antigo não desliga um alarme novo
 local plotIndexNow: number? = nil
 local lastPunch = -1e9
+type Robbery = { Name: string?, Index: number, Id: number, Horn: boolean, At: number }
+local robPane: Frame? = nil -- a foto e os dois escritos do roubo, no lugar do texto da faixa
+local robbery: Robbery? = nil -- o roubo que está na faixa
+local waiting: Robbery? = nil -- o que espera a cena do dono acabar
+local tall = A.BannerH -- a altura da faixa agora (a do roubo é maior: cabe a foto e o nome)
+
+-- a sirene e a beirada da tela: pedidas só na hora do roubo (as cenas carregam o Alarm só para saber se há alarme)
+local function siren(): any
+	return require(script.Parent:WaitForChild("HomeSiren"))
+end
+
+local function edge(): any
+	return require(script.Parent:WaitForChild("ShopAlarmEdge"))
+end
+
+local function plotAt(index: number?): Instance?
+	local plots = workspace:FindFirstChild("Plots")
+	return if plots and index then plots:FindFirstChild("Plot" .. index) else nil
+end
+
+-- o ladrão ainda está lá dentro? (quem diz é o servidor, no terreno)
+local function robberIn(one: Robbery): boolean
+	local plot = plotAt(one.Index)
+	return os.clock() - one.At < GRACE or (plot ~= nil and plot:GetAttribute("Robber") ~= nil)
+end
+
+-- o dono está dentro de uma cena? (o ScreenTurn usa o Alarm: só dá para pedir ele aqui dentro)
+local function inScene(): boolean
+	local ok, busy = pcall(function()
+		return (require(script.Parent:WaitForChild("ScreenTurn")) :: any).Busy()
+	end)
+	return ok and (busy.Title or busy.Cinema or busy.Comic) == true
+end
 
 local function clearBeam()
 	if beam then
@@ -51,10 +89,12 @@ end
 local function buildBeam()
 	clearBeam()
 	local index = plotIndexNow
+	if index and player:GetAttribute("HomeIn") == index then
+		return -- já está em casa: o salão fica longe da porta da rua, e a seta atravessaria o chão
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local plots = workspace:FindFirstChild("Plots")
-	local plot = plots and index and plots:FindFirstChild("Plot" .. index)
+	local plot = plotAt(index)
 	local anchors = plot and plot:FindFirstChild("Anchors")
 	local target = anchors and (anchors:FindFirstChild("Door") or anchors:FindFirstChild("Sign"))
 	if not (root and root:IsA("BasePart") and target and target:IsA("Attachment")) then
@@ -78,10 +118,41 @@ local function buildBeam()
 	beamAttachment = a0
 end
 
+-- os escritos e a foto do roubo, por cima da faixa; nil = a faixa volta ao texto de sempre
+local function paint(one: Robbery?, name: string)
+	local frame, label = banner, bannerLabel
+	if not (frame and label) then
+		return
+	end
+	if robPane then
+		robPane:Destroy()
+		robPane = nil
+	end
+	label.Visible = one == nil
+	local size = if one then H.Banner else { A.BannerW, A.BannerH }
+	frame.Size = UDim2.fromOffset(size[1], size[2])
+	tall = size[2]
+	if not one then
+		return
+	end
+	local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+	local side = H.Face -- a foto passa um pouco da faixa, como uma figurinha
+	local pane = UI.create("Frame", { Name = "Robbery", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = frame })
+	PanelKit.Face(pane, one.Id, UDim2.new(0, -12, 0.5, -side / 2), side, 3, side / 2)
+	UI.label({ Name = "Title", Position = UDim2.fromOffset(side - 2, 6), Size = UDim2.new(1, -side - 12, 0, 36), Font = UI.TitleFont, Text = Locale.T("ROBBING"), ZIndex = 2, Parent = pane })
+	UI.label({ Name = "Who", Position = UDim2.fromOffset(side - 2, 41), Size = UDim2.new(1, -side - 12, 0, 23), Text = Locale.T("ROBBING_WHO", { name = name }), ZIndex = 2, Parent = pane })
+	robPane = pane
+end
+
 local function hide()
 	token += 1
 	active = false
-	plotIndexNow = nil
+	if robbery then
+		siren().Hush(robbery.Index)
+		edge().Hold(false)
+	end
+	plotIndexNow, robbery, waiting = nil, nil, nil
+	paint(nil, "")
 	if pulseTween then
 		pulseTween:Cancel()
 		pulseTween = nil
@@ -96,7 +167,20 @@ local function hide()
 	end
 end
 
-local function show(invaderName: string?, plotIndex: number?)
+-- a beirada vermelha enquanto o ladrão está lá, no máximo Edge s
+local function pulseEdge(one: Robbery)
+	edge().Hold(true)
+	task.spawn(function()
+		while robbery == one and os.clock() - one.At < H.Edge and robberIn(one) do
+			task.wait(0.2)
+		end
+		if robbery == one or robbery == nil then
+			edge().Hold(false)
+		end
+	end)
+end
+
+local function show(invaderName: string?, plotIndex: number?, rob: Robbery?)
 	local frame, label = banner, bannerLabel
 	if not (frame and label) then
 		return
@@ -108,6 +192,14 @@ local function show(invaderName: string?, plotIndex: number?)
 		name = Locale.T(name) -- um ladrão rival (Game/Rivals): o nome dele, no idioma daqui
 	end
 	label.Text = Locale.T("INVADING", { name = name })
+	local before = tall
+	if rob then
+		robbery = rob
+		paint(rob, name)
+	elseif robbery and not robberIn(robbery) then -- o portão ou a porta, depois de o ladrão sair: a faixa de sempre. Com ele lá dentro, a do roubo fica
+		robbery = nil
+		paint(nil, name)
+	end
 	plotIndexNow = plotIndex
 	local wasActive = active
 	active = true
@@ -116,20 +208,48 @@ local function show(invaderName: string?, plotIndex: number?)
 		UI.popIn(frame)
 		pulseTween = TweenService:Create(frame, TweenInfo.new(A.Pulse, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundColor3 = C.Red:Lerp(C.White, 0.3) })
 		pulseTween:Play()
-		if onVisible then
-			onVisible(true, A.BannerH + A.Gap)
-		end
+	end
+	if onVisible and (not wasActive or tall ~= before) then
+		onVisible(true, tall + A.Gap)
 	end
 	buildBeam()
+	if rob then
+		siren().Ring(rob.Index, rob.Horn)
+		pulseEdge(rob)
+	end
 	if os.clock() - lastPunch >= A.Repunch then
 		lastPunch = os.clock()
 		Juice.Punch(A.FovPunch, A.FovTime)
 		Juice.Shake(A.Shake, A.ShakeTime)
-		FX.Sound("Alarm")
+		if not rob then -- no roubo quem toca é a buzina
+			FX.Sound("Alarm")
+		end
 	end
 	task.delay(A.Timeout, function()
 		if token == mine then
 			hide()
+		end
+	end)
+end
+
+-- o roubo chegou no meio de uma cena: espera ela acabar; o ladrão saiu antes, não toca atrasado
+local function wait(one: Robbery)
+	local watching = waiting ~= nil
+	waiting = one
+	if watching then
+		return
+	end
+	task.spawn(function()
+		while waiting do
+			task.wait(H.Recheck)
+			local now = waiting
+			if now and not robberIn(now) then
+				waiting = nil
+			elseif now and not inScene() then
+				waiting = nil
+				now.At = os.clock()
+				show(now.Name, now.Index, now)
+			end
 		end
 	end)
 end
@@ -159,10 +279,18 @@ function Alarm.Start(gui: ScreenGui, visibleCallback: ((boolean, number) -> ())?
 	banner = frame
 
 	local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Alarm") :: RemoteEvent
-	remote.OnClientEvent:Connect(function(isActive: any, invaderName: any, plotIndex: any)
+	remote.OnClientEvent:Connect(function(isActive: any, invaderName: any, plotIndex: any, info: any)
 		local ok, err = pcall(function()
-			if isActive == true then
-				show(if type(invaderName) == "string" then invaderName else nil, if type(plotIndex) == "number" then plotIndex else nil)
+			local name = if type(invaderName) == "string" then invaderName else nil
+			if isActive == true and type(info) == "table" and type(info.Id) == "number" and type(plotIndex) == "number" then
+				local one: Robbery = { Name = name, Index = plotIndex, Id = info.Id, Horn = info.Horn == true, At = os.clock() }
+				if inScene() then
+					wait(one)
+				else
+					show(name, plotIndex, one)
+				end
+			elseif isActive == true then
+				show(name, if type(plotIndex) == "number" then plotIndex else nil)
 			else
 				hide()
 			end
@@ -171,6 +299,17 @@ function Alarm.Start(gui: ScreenGui, visibleCallback: ((boolean, number) -> ())?
 			warn("[Alarm]", err)
 		end
 	end)
+	player:GetAttributeChangedSignal("HomeIn"):Connect(function()
+		if active then
+			buildBeam() -- entrou em casa: a seta some; saiu: ela volta
+		end
+	end)
+	local sirenOk, sirenErr = pcall(function()
+		siren().Start()
+	end)
+	if not sirenOk then
+		warn("[Alarm] HomeSiren falhou:", sirenErr)
+	end
 	-- nasceu de novo no meio do alarme: a seta volta no corpo novo
 	player.CharacterAdded:Connect(function()
 		if active then

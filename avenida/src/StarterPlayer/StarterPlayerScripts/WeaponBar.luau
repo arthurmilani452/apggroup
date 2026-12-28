@@ -3,10 +3,13 @@
 	A barra das armas no nosso estilo, no lugar da barra cinza do Roblox: o cinto do ladrão, com uma alça por arma que a pessoa tem e o punho na
 	frente. As guardadas ficam enfiadas no cinto, sem caixa nenhuma; a escolhida pula para fora, cresce, ganha a cor da arma e diz o nome dela, e a
 	alça dela fica vazia. Quem só tem o punho não vê barra nenhuma.
+	No fim do cinto mora a bolsinha dos DECODIFICADORES: cada tipo que a pessoa tem espia para fora dela, com o número costurado na frente. Sem nenhum,
+	ela some; muda o número, dá um pulinho. Fica à vista também com o malote nas costas e para quem só tem o punho.
 	  • toque ou clique, teclas 1 a 7 e, no controle, LB e RB; escolher de novo a que está na mão volta para o punho
 	  • depois de cada golpe uma sombra desce da escolhida até dar para bater de novo; na pistola, as balas no canto e, sem bala, ele enche de novo
 	  • some com o malote nas costas, no esconderijo, na gambiarra, no museu e em cima da esteira; nas cenas, some com a tela inteira
 	  WeaponBar.Start(screenGui)
+	  WeaponBar.Update(snapshot)    o State do servidor (os decodificadores)
 	  WeaponBar.Struck(arma)        o golpe saiu (AttackInput)
 	  WeaponBar.OnChange(função)    chama com a arma da mão e o visual raro dela (ou nil), agora e a cada troca (o botão de atacar do celular muda o desenho)
 	Quem precisa do lugar ou das teclas liga o atributo HandsBusy do jogador (a esteira, o museu, a gambiarra).
@@ -26,6 +29,7 @@ local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -37,6 +41,7 @@ local WeaponBar = {}
 local C = UI.Colors
 local W = Config.UI.Weapons
 local BELT = W.Belt
+local POUCH = W.Pouch
 local PICKED, STORED = { -7, 0.5, 0.5 }, { 0, 0.5, 0.4 } -- o desenho da arma: { giro, X, Y } da escolhida e de uma guardada sem lugar no Hang
 local FIST = "Soco"
 local ORDER = ShopView.Weapons() -- na ordem da loja, o punho na frente
@@ -59,6 +64,9 @@ local chosen = FIST
 local dressed: string? = nil -- o visual raro da que está na mão
 local listeners: { (string, string?) -> () } = {}
 local named = 0
+local pouch: Frame? = nil -- a bolsinha dos decodificadores
+local decoders: { MenuRules.Pocket } = {} -- os que a pessoa tem, do melhor para o comum
+local drawn = "" -- o que está desenhado nela
 
 local function wear(id: string): boolean
 	local character = player.Character
@@ -191,16 +199,58 @@ local function refreshAmmo()
 	end
 end
 
+-- o que sai de trás: o fundo de couro, cada decodificador espiando e a frente da bolsa, costurada, com o número
+local function sew(host: Frame, kinds: number, size: number, wide: number)
+	local k = size / W.Slot
+	leather({ Name = "Back", Position = UDim2.fromScale(0, POUCH.Back), Size = UDim2.fromScale(1, 1 - POUCH.Back), ZIndex = 1, Parent = host }, BELT.Color, BELT.LoopRadius * 1.6 * k)
+	local front = leather({ Name = "Front", Position = UDim2.fromScale(0, POUCH.Front), Size = UDim2.fromScale(1, 1 - POUCH.Front), ZIndex = 3, Parent = host }, BELT.Loop, BELT.LoopRadius * 1.6 * k)
+	local step = (BELT.StitchW + 4) * k -- a costura da boca
+	local dots = math.floor((wide - 10 * k) / step)
+	for i = 1, dots do
+		stitch(front, UDim2.new(0.5, (i - (dots + 1) / 2) * step, 0, BELT.StitchH * 1.4 * k), k)
+	end
+	for i = 1, kinds do
+		local one = decoders[i]
+		local x = (i - 0.5) / kinds
+		UI.icon({
+			Name = one.Id, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(x, -POUCH.Out), Size = UDim2.fromOffset(size * POUCH.Art, size * POUCH.Art), Rotation = if i % 2 == 1 then -4 else 5, ZIndex = 2, Parent = host,
+		}, MenuRules.Picture({ "mi_" .. one.Icon, one.Icon }), string.sub(Locale.T("HUD_DEC_" .. one.Id), 1, 1))
+		UI.label({
+			Name = one.Id .. "Count", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x, 0, 1, -size * 0.01), Size = UDim2.fromOffset(wide / kinds, size * POUCH.Num), Font = UI.TitleFont, StrokeThickness = 3.5,
+			Text = "x" .. (if one.Count > 99 then "99" else tostring(one.Count)), ZIndex = 5, Parent = host,
+		})
+	end
+end
+
 local function place()
 	local host = bar
 	if not host then
 		return
 	end
 	local touch, scale = UserInputService.TouchEnabled, UI.currentScale()
-	local size = Vector2.new(HudLayout.DockWidth(#list, touch, scale), HudLayout.Slot(touch, scale) + W.Rise)
-	local at = HudLayout.Of(Hud.Screen(size)).Dock
-	host.Position, host.Size = UDim2.fromOffset(at.X, at.Y), UDim2.fromOffset(size.X, size.Y)
-	Hud.Dock("Weapons", if host.Visible then size else nil)
+	local size = HudLayout.Slot(touch, scale)
+	local arms, bag = if host.Visible then #list else 0, pouch
+	local wide, room = HudLayout.Belt(Hud.Screen(Vector2.zero), arms, if bag and bag.Visible then #decoders else 0)
+	local tall = Vector2.new(wide, size + W.Rise)
+	local at = HudLayout.Of(Hud.Screen(tall, room))
+	host.Position, host.Size = UDim2.fromOffset(at.Dock.X, at.Dock.Y), UDim2.fromOffset(HudLayout.DockWidth(#list, touch, scale), tall.Y)
+	Hud.Dock("Weapons", if arms > 0 or (room and not room.Up) then tall else nil, room)
+	if bag and room then
+		bag.Position, bag.Size = UDim2.fromOffset(at.Pouch.X + at.Pouch.W / 2, at.Pouch.Y + at.Pouch.H / 2), UDim2.fromOffset(room.W, size)
+		local look = room.Kinds .. "/" .. room.W .. "/" .. size
+		for _, one in decoders do
+			look ..= " " .. one.Id .. one.Count
+		end
+		if look ~= drawn then
+			drawn = look
+			for _, old in bag:GetChildren() do
+				if old:IsA("GuiObject") then
+					old:Destroy()
+				end
+			end
+			sew(bag, room.Kinds, size, room.W)
+		end
+	end
 end
 
 -- o visual raro da ferramenta (Game/RareArms), ou nil
@@ -242,14 +292,18 @@ local function show()
 	local character = player.Character
 	local busy = player:GetAttribute("HandsBusy") == true
 		or character == nil
-		or (tonumber(character:GetAttribute("Carrying")) or 0) > 0
 		or character:GetAttribute("Hidden") == true
-	local on = #list > 1 and not busy
-	if on ~= host.Visible then
-		host.Visible = on
-		if on then
-			UI.popIn(host)
-		elseif name then
+	local on = #list > 1 and not busy and (tonumber((character :: Model):GetAttribute("Carrying")) or 0) <= 0
+	local bag = pouch :: Frame
+	local held = #decoders > 0 and not busy -- com o malote ela fica: é na porta trancada que se precisa dela
+	if on ~= host.Visible or held ~= bag.Visible then
+		for frame, now in { [host] = on, [bag] = held } do
+			if now and not frame.Visible then
+				UI.popIn(frame)
+			end
+			frame.Visible = now
+		end
+		if not on and name then
 			name.Visible = false
 		end
 		place()
@@ -382,6 +436,28 @@ function WeaponBar.Struck(id: string)
 	end
 end
 
+function WeaponBar.Update(snapshot: any)
+	local before = 0
+	for _, one in decoders do
+		before += one.Count
+	end
+	local had = decoders
+	decoders = MenuRules.Decoders(snapshot)
+	local now, same = 0, #had == #decoders
+	for i, one in decoders do
+		now += one.Count
+		same = same and had[i].Id == one.Id and had[i].Count == one.Count
+	end
+	if same then
+		return
+	end
+	show()
+	place()
+	if pouch and pouch.Visible and now ~= before then
+		UI.pulse(pouch, POUCH.Hop)
+	end
+end
+
 function WeaponBar.OnChange(listener: (string, string?) -> ())
 	table.insert(listeners, listener)
 	listener(chosen, dressed)
@@ -398,6 +474,8 @@ function WeaponBar.Start(gui: ScreenGui)
 	end)
 	bar = UI.create("Frame", { Name = "WeaponBar", BackgroundTransparency = 1, Visible = false, Parent = gui })
 	UI.autoScale(bar :: Frame)
+	pouch = UI.create("Frame", { Name = "Pouch", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Visible = false, ZIndex = 2, Parent = gui })
+	UI.autoScale(pouch :: Frame)
 	name = UI.label({ Name = "WeaponName", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(420, W.NameH), Font = UI.TitleFont, StrokeThickness = 3.5, Text = "", Visible = false, ZIndex = 3, Parent = gui })
 	UI.autoScale(name :: TextLabel)
 	player:GetAttributeChangedSignal("HandsBusy"):Connect(show)

@@ -107,7 +107,7 @@ local ok, err = pcall(function()
 	}
 	local Builder, Invasion, Plots = require(GameFolder.PlotBuilder), require(GameFolder.Invasion), require(GameFolder.Plots)
 	Plots.Test.Groups()
-	Registry.Plots = { Models = function() return plots end, OwnerOf = function(plot) return ownerOf[plot] end, IsInside = function() return true end, SetSignAttributes = function() end }
+	Registry.Plots = { Models = function() return plots end, OwnerOf = function(plot) return ownerOf[plot] end, HolderOf = function(plot) return ownerOf[plot] end, IsInside = function() return true end, SetSignAttributes = function() end }
 
 	-- a tela
 	local function signal()

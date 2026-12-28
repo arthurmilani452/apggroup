@@ -257,7 +257,7 @@ return function(t)
 	-- no canto do painel ----------------------------------------------------------------------------------------------------------
 	local function corner(w: number, h: number)
 		local P, scale = Config.UI.Panel, math.clamp(math.min(w / Config.UI.Scale.RefW, h / Config.UI.Scale.RefH), Config.UI.Scale.Min, Config.UI.Scale.Max)
-		local pw = math.min(P.Shop.W, math.floor(P.MaxHeightFrac * w / scale))
+		local pw = math.min(P.Shop.W, math.floor(P.MaxWidthFrac * w / scale))
 		local ph = math.min(if h > w then P.Shop.TallH else P.Shop.H, math.floor(P.MaxHeightFrac * h / scale))
 		return Rules.Corner(w / scale, h / scale, pw, ph, scale), pw, ph, scale
 	end

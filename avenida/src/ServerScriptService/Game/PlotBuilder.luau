@@ -51,6 +51,7 @@
 	  do lado direito da porta (TrophyRules.At): a peça fantasma Anchor no frame dela (no chão, a frente +Z), a placa fantasma Board (o texto é
 	  da tela), a caixa Body que não deixa atravessar e o clone, sem as peças que não valem agora (skinShelf). As miniaturas são da tela
 	  (TrophyShelf); SkinShelf troca só ela.
+	- Placa do vizinho (Built.Plate, só com data.Plate: a casa de quem está fora do jogo, Game/Neighbors): do lado do portão, por fora do muro.
 	- Casinha do cachorro (Built.Kennel, Config.HomeGuards): no gramado, a do nível dele (CasinhaCao0 = ainda sem cachorro), com o nome na tábua. A Anchor
 	  é onde ele deita, com a porta às costas; SkinKennel troca só ela.
 	As peças novas em blocos usam a cor exata (sem sorteio): o resto da base sorteia as mesmas cores de antes.
@@ -761,8 +762,13 @@ local function modelHouse(ctx: Ctx, m: Model, lv: number, frame: CFrame, clone: 
 			hitbox.CanTouch = false
 		end
 	end
-	for _, l in HouseLayout.Lights[lv] do
+	for i, l in HouseLayout.Lights[lv] do
 		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), frame * CFrame.new(l.X, l.Y, l.Z), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false }))
+		if i == 1 then
+			-- a lanterna da porta: um globo de vidro em volta da lâmpada do modelo
+			local g = Look.Lamp.Glass
+			put(ctx, m, "LampGlass", Vector3.new(g.Size, g.Size, g.Size), frame * CFrame.new(l.X, l.Y, l.Z), g.Color, "Glass", { shape = "Ball", alpha = g.Alpha, shadow = false })
+		end
 	end
 	for _, d in clone:GetDescendants() do
 		if d:IsA("BasePart") and string.sub(d.Name, 1, 6) == "Vidro_" then
@@ -1374,13 +1380,13 @@ end
 
 -- Os momentos da estante: cada prateleira é Pobre<zona> até a zona ficar completa, e aí Rico<zona> com o Enfeite<zona>; com todas, os pés viram de
 -- Ouro. O rótulo das peças miúdas leva Perto na frente (BaseNear)
-local function shelfKeeps(label: string, items: any): boolean
+local function shelfKeeps(label: string, items: any, paid: any): boolean
 	local kind, zone = string.match(string.gsub(label, "^Perto", ""), "^(%a+)(%d*)$")
 	if zone ~= nil and zone ~= "" then
-		local done = TrophyRules.Done(items, tonumber(zone))
+		local done = TrophyRules.Closed(items, paid, tonumber(zone))
 		return if kind == "Pobre" then not done else done
 	elseif kind == "Poste" or kind == "Ouro" then
-		return TrophyRules.Done(items) == (kind == "Ouro")
+		return TrophyRules.Closed(items, paid) == (kind == "Ouro")
 	end
 	return true
 end
@@ -1388,38 +1394,41 @@ end
 local function buildShelf(ctx: Ctx, data: any)
 	local T = Config.Trophies
 	local items = data.Trophies and data.Trophies.Items
+	local paid = data.Trophies and data.Trophies.Paid -- quem já ganhou o prêmio da zona fica com a prateleira fechada
 	local m = Instance.new("Model")
 	m.Name = "Shelf"
 	local x, y, z, yaw = TrophyRules.At()
 	local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw), 0)
 	local ghost: Opts = { alpha = 1, shadow = false, exact = true }
+	local deco: Opts = { exact = true, shadow = false }
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf, { 255, 255, 255 }, "SmoothPlastic", ghost)
 	local clone = swapModel("Estante", ctx.base * cf, m, false)
 	if clone then
 		clone:SetAttribute("Stage", TrophyRules.Count(items)) -- o miúdo só de perto (BaseNear)
 		for _, part in clone:GetDescendants() do
-			if part:IsA("BasePart") and not shelfKeeps(string.match(part.Name, "^[^_%.]+") or "", items) then
+			if part:IsA("BasePart") and not shelfKeeps(string.match(part.Name, "^[^_%.]+") or "", items, paid) then
 				part:Destroy()
 			end
 		end
 	else -- sem o modelo no grupo: as tábuas
-		local all = TrophyRules.Done(items)
-		local deco: Opts = { exact = true, shadow = false }
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				cyl(ctx, m, "Post", cf * CFrame.new(sx * 3.32, 4.31, sz * 0.78) * UP, 8.62, 0.28, if all then T.Gold elseif sx < 0 then { 216, 194, 90 } else { 233, 237, 242 }, if all then "Metal" else "SmoothPlastic", deco)
-			end
+		local all = TrophyRules.Closed(items, paid)
+		for _, sx in { -1, 1 } do -- um pé de cada lado: a base inteira tem teto de peças (plotbuilder_spec)
+			cyl(ctx, m, "Post", cf * CFrame.new(sx * 3.32, 4.31, 0) * UP, 8.62, 0.4, if all then T.Gold elseif sx < 0 then { 216, 194, 90 } else { 233, 237, 242 }, if all then "Metal" else "SmoothPlastic", deco)
 		end
 		for zone, top in T.Tops do
 			local color = Config.Zones[zone].Colors[if zone == 4 then 2 else 1]
-			local done = TrophyRules.Done(items, zone)
+			local done = TrophyRules.Closed(items, paid, zone)
 			put(ctx, m, "Plank", Vector3.new(6.5, 0.16, 2), cf * CFrame.new(0, top - 0.08, 0), if done then color else { 224, 167, 102 }, "SmoothPlastic", deco)
 			put(ctx, m, "Riser", Vector3.new(5.5, T.Step, 0.9), cf * CFrame.new(0, top + T.Step / 2, -0.5), if done then color else { 185, 123, 66 }, "SmoothPlastic", deco)
 		end
 		put(ctx, m, "Panel", Vector3.new(6.36, 7.9, 0.08), cf * CFrame.new(0, 4.5, -0.97), { 201, 154, 99 }, "SmoothPlastic", deco)
-		for i, high in { 9.42, 8.93 } do
-			put(ctx, m, "Sign", Vector3.new(4.5, 0.5, 0.14), cf * CFrame.new(0, high, 0.92) * CFrame.Angles(0, 0, if i == 1 then 0.02 else -0.014), if all then T.Gold else { 224, 167, 102 }, "SmoothPlastic", deco)
-		end
+		put(ctx, m, "Sign", Vector3.new(4.5, 1, 0.14), cf * CFrame.new(0, 9.17, 0.92), if all then T.Gold else { 224, 167, 102 }, "SmoothPlastic", deco)
+	end
+	-- a do Centro Financeiro, com o modelo ou sem ele: as três moedas encostadas no pé, de papelão pintado até a zona fechar e aí de ouro
+	local rich = TrophyRules.Closed(items, paid, #T.Tops + 1)
+	for _, top in T.Side.Tops do
+		local wide, thick = T.Side.Coin[1], T.Side.Coin[2]
+		cyl(ctx, m, "Coin", cf * CFrame.new(T.Side.X, top - thick / 2, T.Side.Z) * UP, thick, wide, if rich then T.Gold else { 201, 154, 99 }, if rich then "Metal" else "SmoothPlastic", deco)
 	end
 	put(ctx, m, "Board", Vector3.new(T.Board[4], T.Board[5], 0.05), cf * CFrame.new(T.Board[1], T.Board[2], T.Board[3]), { 255, 255, 255 }, "SmoothPlastic", ghost)
 	-- a única peça que segura quem anda (e golpe e tiro): quase invisível, do tamanho do corpo do modelo
@@ -1566,7 +1575,7 @@ end
 -- Esteira do Blender: o modelo faz o visual e a lona e o painel em blocos ficam colidindo, quase invisíveis.
 -- a esteira do nível (Shared/TreadmillLook) no lugar dos blocos, com o atributo Stage no modelo; sem ela no grupo, a Esteira de sempre
 local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
-	-- a refeita, se já foi enviada; senão a de sempre (se a nova ainda está carregando, a base é refeita quando ela chega)
+	-- a do guardião ou a refeita, se já foram enviadas; senão a de sempre (se a nova ainda está carregando, a base é refeita quando ela chega)
 	local clone: Instance?, used = nil, ""
 	for _, name in TreadmillLook.Models(stage) do
 		clone, used = swapModel(name, frame, m, false), name
@@ -1577,6 +1586,11 @@ local function skinTreadmill(m: Model, frame: CFrame, stage: number): Instance?
 	if clone then
 		clone:SetAttribute("Stage", stage)
 		clone:SetAttribute("Model3D", used) -- a tela mexe cada peça do jeito do modelo que entrou (TreadmillFX)
+		for _, d in clone:GetDescendants() do -- o guardião fica de olho aberto: quem fecha a pálpebra, por um instante, é a tela
+			if d:IsA("BasePart") and string.sub(d.Name, 1, 9) == "Palpebra_" then
+				d.Transparency = 1
+			end
+		end
 		-- o corpo da frente que não deixa atravessar: caixas quase invisíveis, as desta esteira
 		for _, child in m:GetChildren() do
 			if child.Name == "Body" then
@@ -1639,6 +1653,124 @@ local function buildRival(ctx: Ctx, id: string)
 		solidBoxes(m, frame, corner.Solid, 1)
 	end
 end
+
+-- >>> VIZINHOS (Game/Neighbors): a placa do portão da casa de quem está fora do jogo
+-- uma tábua em pé de cantos redondos, com a frente no +Z de `cf`. As peças se cruzam com um fio de diferença na espessura: nada cintila
+local function roundBoard(ctx: Ctx, m: Instance, name: string, cf: CFrame, w: number, h: number, r: number, thick: number, rgb: { number })
+	put(ctx, m, name, Vector3.new(w, h - r * 2, thick), cf, rgb, "SmoothPlastic", EXACT)
+	put(ctx, m, name, Vector3.new(w - r * 2, h, thick - 0.02), cf, rgb, "SmoothPlastic", EXACT)
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			cyl(ctx, m, name, cf * CFrame.new(sx * (w / 2 - r), sy * (h / 2 - r), 0) * ALONG_Z, thick - 0.01, r * 2, rgb, "SmoothPlastic", EXACT)
+		end
+	end
+end
+
+-- a folha em que se escreve, na face de trás (+Z) da peça
+local function sheet(part: Instance): SurfaceGui
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Writing"
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 60
+	gui.LightInfluence = 0.7
+	gui.MaxDistance = Config.Neighbors.Plate.Far
+	gui.Parent = part
+	return gui
+end
+
+-- x, y, w, h: de 0 a 1 da folha. key = a chave do texto, no idioma de cada tela (WorldSigns)
+local function write(gui: Instance, name: string, x: number, y: number, w: number, h: number, ink: { number }, text: string, key: string?)
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.Position, label.Size = UDim2.fromScale(x, y), UDim2.fromScale(w, h)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.LuckiestGuy
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(ink[1], ink[2], ink[3])
+	label.Text = text
+	label.ZIndex = 6
+	label:SetAttribute("TextKey", key)
+	label.Parent = gui
+end
+
+-- Duas toras com o telhadinho de barro, o azulejo com o retrato e o nome de quem mora ali e a plaquinha pendurada; no pé, os jornais que ele não veio
+-- buscar. Fica do lado de fora do muro, igual em toda casa. who = { Name = o nome público, Id = o UserId }
+local function buildPlate(ctx: Ctx, gate: Vector3, who: { Name: string, Id: number })
+	local P = Config.Neighbors.Plate
+	local cf = CFrame.new(gate.X + P.At[1], 0, gate.Z + P.At[2]) * CFrame.Angles(0, math.rad(P.Yaw), 0)
+	local m = Instance.new("Model")
+	m.Name = "Plate"
+	put(ctx, m, "Body", Vector3.new(P.Body[1], P.Body[2], P.Body[3]), cf * CFrame.new(0, P.Body[2] / 2, -0.1), { 255, 255, 255 }, "SmoothPlastic", { solid = true, alpha = Config.Combat.WallModelAlpha, shadow = false, exact = true })
+	local board = cf * CFrame.new(0, P.Y, 0)
+	local top = P.Y + P.H / 2 + 0.55 -- a altura do telhado
+	local wood, dark, clay = { 172, 112, 64 }, { 122, 76, 44 }, { { 214, 104, 66 }, { 196, 88, 54 } }
+	local tag = cf * CFrame.new(P.Tag[1], P.Tag[2], 0.04) * CFrame.Angles(0, 0, math.rad(P.Tilt))
+	local hang = P.Y - P.H / 2 - P.Tag[2] + 0.3
+	for _, side in { -1, 1 } do
+		cyl(ctx, m, "Post", cf * CFrame.new(side * (P.W / 2 - 0.75), (SINK + top) / 2, -0.32) * UP, top - SINK, 0.54, dark, "SmoothPlastic", EXACT)
+		cyl(ctx, m, "Cord", cf * CFrame.new(P.Tag[1] + side * P.Tag[3] * 0.3, P.Tag[2] + hang / 2, 0.04) * UP, hang, 0.08, dark, "SmoothPlastic", EXACT)
+		cyl(ctx, m, "Tag", tag * CFrame.new(side * (P.Tag[3] - P.Tag[4]) / 2, 0, 0) * ALONG_Z, 0.13, P.Tag[4], { 255, 208, 82 }, "SmoothPlastic", EXACT)
+	end
+	local away = put(ctx, m, "Away", Vector3.new(P.Tag[3] - P.Tag[4], P.Tag[4], 0.14), tag, { 255, 208, 82 }, "SmoothPlastic", EXACT)
+	roundBoard(ctx, m, "Frame", board, P.W, P.H, 0.5, 0.36, wood)
+	roundBoard(ctx, m, "Tile", board * CFrame.new(0, 0, 0.12), P.W - 0.56, P.H - 0.56, 0.32, 0.22, P.Paper)
+	-- o telhadinho: as telhas de barro lado a lado, caídas para a frente, com a tabeira escondendo a metade de baixo delas
+	local roof = cf * CFrame.new(0, top, 0.1) * CFrame.Angles(math.rad(15), 0, 0)
+	put(ctx, m, "Roof", Vector3.new(P.W + 0.9, 0.14, 1.7), roof, dark, "SmoothPlastic", EXACT)
+	put(ctx, m, "Eave", Vector3.new(P.W + 1, 0.5, 0.16), roof * CFrame.new(0, -0.12, 0.88), wood, "SmoothPlastic", EXACT)
+	for i = 1, 7 do
+		local pitch = (P.W + 0.9) / 7
+		cyl(ctx, m, "Clay", roof * CFrame.new((i - 4) * pitch, 0.06, 0) * ALONG_Z, 1.86, pitch, clay[i % 2 + 1], "SmoothPlastic", EXACT)
+	end
+	-- os jornais enrolados, com o elástico: a ponta escura é o miolo do rolo
+	for i, at in { { 1.7, 0.23, 0.8, 8 }, { 1.86, 0.23, 1.3, -7 }, { 1.7, 0.62, 1.06, 24 } } do
+		local roll = cf * CFrame.new(at[1], at[2], at[3]) * CFrame.Angles(0, math.rad(at[4]), 0)
+		cyl(ctx, m, "News", roll, 1.7, 0.46, { 222, 214, 194 }, "SmoothPlastic", EXACT)
+		cyl(ctx, m, "Core", roll, 1.72, 0.26, { 96, 90, 84 }, "SmoothPlastic", EXACT)
+		cyl(ctx, m, "Band", roll * CFrame.new(if i == 2 then 0.16 else -0.1, 0, 0), 0.12, 0.5, { 226, 66, 58 }, "SmoothPlastic", EXACT)
+	end
+	local tuft = swapModel("TufoFlores", ctx.base * cf * CFrame.new(-P.W / 2 + 0.75, 0, 0.4), m, false)
+	if tuft and tuft:IsA("Model") then
+		tuft:ScaleTo(0.9)
+	end
+
+	local ratio = (P.H - 0.56) / (P.W - 0.56) -- o que é redondo na folha deitada
+	local name = sheet(put(ctx, m, "Name", Vector3.new(P.W - 0.56, P.H - 0.56, 0.02), board * CFrame.new(0, 0, 0.25), { 255, 255, 255 }, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
+	local function shape(kind: string, id: string, x: number, y: number, w: number, h: number, corner: number, color: { number }, line: number, z: number): any
+		local item: any = Instance.new(kind)
+		item.Name = id
+		item.Position, item.Size = UDim2.fromScale(x, y), UDim2.fromScale(w, h)
+		item.BackgroundColor3, item.BorderSizePixel, item.ZIndex = Color3.fromRGB(color[1], color[2], color[3]), 0, z
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(corner, 0)
+		round.Parent = item
+		if line > 0 then
+			local stroke = Instance.new("UIStroke")
+			stroke.Color, stroke.Thickness = Color3.fromRGB(P.Ink[1], P.Ink[2], P.Ink[3]), line
+			stroke.Parent = item
+		end
+		item.Parent = name
+		return item
+	end
+	-- o filete duplo e as florzinhas de canto dos azulejos de fachada, e o retrato na moldura redonda
+	shape("Frame", "Line", 0.02, 0.055, 0.96, 0.89, 0.16, P.Paper, 5, 1)
+	shape("Frame", "Line", 0.04, 0.11, 0.92, 0.78, 0.12, P.Paper, 1.5, 2)
+	for _, x in { 0.04, 0.96 } do
+		for _, y in { 0.11, 0.89 } do
+			shape("Frame", "Bloom", x - 0.095 * ratio, y - 0.095, 0.19 * ratio, 0.19, 0.3, P.Paper, 0, 3).Rotation = 45
+			shape("Frame", "Bloom", x - 0.058 * ratio, y - 0.058, 0.116 * ratio, 0.116, 0.25, P.Ink, 0, 4).Rotation = 45
+		end
+	end
+	local face = shape("ImageLabel", "Portrait", 0.085, 0.15, 0.7 * ratio, 0.7, 0.5, { 170, 214, 248 }, 5, 5)
+	face.ScaleType = Enum.ScaleType.Crop
+	face.Image = `rbxthumb://type=AvatarHeadShot&id={who.Id}&w=150&h=150` -- quem está fora do jogo não tem boneco aqui para copiar
+	write(name, "Of", 0.355, 0.13, 0.57, 0.27, P.Ink, "CASA DE", "NEIGHBOR_PLATE")
+	write(name, "Who", 0.355, 0.38, 0.57, 0.5, P.Ink, who.Name)
+	write(sheet(away), "Text", 0, 0.08, 1, 0.86, P.TagInk, "FORA DO JOGO", "NEIGHBOR_AWAY")
+	m.Parent = ctx.built
+end
+-- <<< VIZINHOS
 
 -- O nível subiu: troca só o modelo da esteira que já está na base (a lona e o painel que colidem e a tela ficam, então quem corre
 -- nela não cai). Devolve true se trocou. Base ainda em blocos: nada (o Plots refaz tudo quando os modelos chegam)
@@ -1769,10 +1901,15 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 		buildRival(ctx, data.Rival)
 	else
 		buildTreadmill(ctx, treadmillFrame(anchors), TreadmillRules.LevelOf(data))
-		buildShelf(ctx, data)
+		if not data.Plate then -- a de um vizinho que está fora do jogo não tem: dos troféus dele ninguém sabe
+			buildShelf(ctx, data)
+		end
 		if Config.HomeGuards.On then
 			buildKennel(ctx, data)
 		end
+	end
+	if data.Plate then
+		buildPlate(ctx, gatePos, data.Plate)
 	end
 	local names = {}
 	for name in waiting do

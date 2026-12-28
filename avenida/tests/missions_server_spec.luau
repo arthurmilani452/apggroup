@@ -265,6 +265,7 @@ return function(t)
 	t.eq(delivered({ Kind = "shop", ShopId = "Posto", Amount = 1500 }), "0:1500", "o malote do caixa: só o dinheiro")
 	t.eq(delivered({ Kind = "loot", ShopId = "Posto", Amount = 900 }), "1:900", "o item da vitrine: o item e o dinheiro")
 	t.eq(delivered({ Kind = "invasion", Amount = 50000, VictimId = 7 }), "0:0", "da base de outro jogador: nada")
+	t.eq(delivered({ Kind = "invasion", Amount = 800, VictimId = 7, Neighbor = true }), "0:800", "da casa de um vizinho que está fora do jogo: o dinheiro, que é o jogo que paga")
 	t.eq(delivered({ Kind = "shop", Amount = 50000 }), "0:0", "sem loja: nada")
 	t.eq(delivered({ Kind = "loot", ShopId = "Posto", Amount = 9000 }, { Kind = "loot", ShopId = "Posto", Amount = 9000 }), "2:6000", "para na meta")
 	w = world(save({ Missions = list({ m("Caixas", 3, 0), m("Esteira", 60, 0), m("Melhorar", 1, 0) }) }))
@@ -328,15 +329,24 @@ return function(t)
 	t.eq(w.sys.Card(w.player).Stamp .. ":" .. w.sys.Card(w.player).Income, "0:" .. INCOME, "no primeiro segundo do dia 7 ele abre, vazio")
 	w = world(save(), { now = at(-2, 12) })
 	t.eq(tostring(w.sys.Card(w.player)), "nil", "29 de dezembro: nada")
+	-- a fila dos dias da tela: só leitura, e continua sabendo quantos são depois do carimbo de hoje
+	local function days7(): string
+		w.sys.OnLoaded(w.player)
+		local week = w.sys.State(w.player).Days
+		return if week then week.Stamp .. ":" .. tostring(week.Open) else "nil"
+	end
+	t.eq(days7(), "nil", "no Natal a fila é a do Noel")
 	-- uma semana inteira, com uma falta no meio
 	w = world(save())
 	local days, total = {}, 0
 	for i, day in { 7, 8, 9, 13, 14, 15, 16, 17 } do
 		w.now = at(day, 9)
 		t.eq(w.sys.Card(w.player).Stamp, (i - 1) % 7, "quantos já tem antes do carimbo")
+		t.eq(days7(), (i - 1) % 7 .. ":true", "a fila dos dias, antes")
 		ok, got = w.sys.Take(w.player, "Card")
 		t.eq(tostring(ok) .. got.stamp, "true" .. (i - 1) % 7 + 1, "carimba o próximo")
 		t.eq(tostring(w.take("Card")) .. tostring(w.sys.Card(w.player)), "falsenil", "um por dia")
+		t.eq(days7(), (i - 1) % 7 + 1 .. ":false", "e depois")
 		table.insert(days, items(got.items))
 		total += 1
 	end

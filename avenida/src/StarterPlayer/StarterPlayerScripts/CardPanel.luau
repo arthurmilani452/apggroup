@@ -1,8 +1,9 @@
 --[[
 	CardPanel (ModuleScript em StarterPlayer > StarterPlayerScripts): MEU CARTÃO, a terceira aba do mural dos GOLPES (PhonePanel).
-	  • o cartão grande, que vira quando troca de desenho; embaixo, o feito dele, "SUA MARCA: 4 DE 12 PORTAS", as 12 portas em bolinhas (uma coluna por
-	    zona; a cor da pessoa onde a marca é dela; dourada a zona inteira dela) e a tira do próximo prêmio: tocar nela traça a rota até a porta que falta;
-	  • os 12 desenhos: tocar num que é dela usa na hora (quem confere é o servidor, Remotes.Mark); tocar num que falta mostra o feito.
+	  • a mesa: o cartão grande em cima do baralho, que vira quando troca de desenho; embaixo, o feito dele, "SUA MARCA: 4 DE 12 PORTAS", as 12 portas em
+	    bolinhas (cada zona junta; a cor da pessoa onde a marca é dela; dourada a zona inteira dela) e o botão do próximo prêmio: tocar nele traça a rota
+	    até a porta que falta;
+	  • os 12 desenhos, um cartãozinho cada: tocar num que é dela usa na hora (quem confere é o servidor, Remotes.Mark); tocar num que falta mostra o feito.
 	Nada aqui se compra.
 	  CardPanel.Mount(open, info, act)  a página, no miolo do mural. info = { Mark, Farm, Weapons }, do State; act = { Go = traça a rota até uma
 	                                    porta e fecha o mural, Pick = pede o desenho ao servidor: devolve ok e a chave do aviso }. Devolve a função
@@ -13,7 +14,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
@@ -23,8 +23,10 @@ local Formulas = require(Shared:WaitForChild("Formulas"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local CardArt = require(script.Parent:WaitForChild("CardArt"))
 local CardFX = require(script.Parent:WaitForChild("CardFX"))
+local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local RouteGuide = require(script.Parent:WaitForChild("RouteGuide"))
+local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
@@ -35,28 +37,47 @@ CardPanel.Focus = nil :: string?
 local C = UI.Colors
 local K = Config.Card
 local P = K.Panel
-local LEFT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
+local CENTER = Enum.TextXAlignment.Center
+local WOOD = { "#CE9152", "#C4853F", "#D49A5C", "#BF7F3E" } -- as tábuas da mesa, de cima para baixo
+local SEAM = "#7C4A20" -- a fresta entre duas
+local MATE = Color3.fromHex("#2B3566") -- a porta que ainda não tem a marca da pessoa
 local player = Players.LocalPlayer
-
--- um texto escuro no papel; a letra tem `size` de altura e encolhe se não couber na largura
-local function words(parent: Instance, name: string, text: string, size: number, x: number, y: number, w: number, props: { [string]: any }?): TextLabel
-	local p = props or {}
-	p.Name, p.Text, p.Position, p.Size, p.Parent = name, text, UDim2.fromOffset(x, y), UDim2.fromOffset(w, size), parent
-	p.TextColor3, p.StrokeThickness = p.TextColor3 or C.Ink, p.StrokeThickness or 0
-	p.TextXAlignment, p.ZIndex = p.TextXAlignment or CENTER, p.ZIndex or 3
-	return UI.label(p)
-end
 
 local function goalOf(id: string): number
 	return CardRules.Style(id).Goal
 end
 
 ---------------------------------------------------------------------
--- O cartão grande: a virada é a largura encolhendo e crescendo, com o verso no meio e um pulinho
+-- A mesa: as tábuas, umas moedas e o baralho. O cartão grande fica em cima dele; a virada é a largura encolhendo e crescendo, com o verso no meio e um
+-- pulinho
 ---------------------------------------------------------------------
+local function tabletop(parent: Instance, w: number, h: number): Frame
+	local keys = {}
+	for i, color in WOOD do
+		local from, to = (i - 1) / #WOOD, i / #WOOD
+		table.insert(keys, ColorSequenceKeypoint.new(if i == 1 then 0 else from + 0.0085, Color3.fromHex(color)))
+		table.insert(keys, ColorSequenceKeypoint.new(if i == #WOOD then 1 else to - 0.001, Color3.fromHex(color):Lerp(Color3.new(), 0.06)))
+		if i < #WOOD then
+			table.insert(keys, ColorSequenceKeypoint.new(to, Color3.fromHex(SEAM)))
+			table.insert(keys, ColorSequenceKeypoint.new(to + 0.0075, Color3.fromHex(SEAM)))
+		end
+	end
+	return UI.create("Frame", { Name = "Me", Size = UDim2.fromOffset(w, h), BackgroundColor3 = C.White, Skin = false, ZIndex = 4, Parent = parent }, { UI.corner(16), UI.border(C.Ink, 4), UI.create("UIGradient", { Color = ColorSequence.new(keys), Rotation = 90 }) })
+end
+
+local function coin(parent: Instance, x: number, y: number, size: number)
+	local gold = UI.create("Frame", { Name = "Coin", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(size, size), BackgroundColor3 = C.Action, Skin = false, ZIndex = 2, Parent = parent }, { UI.corner(99), UI.border(C.Ink, 2.5) })
+	UI.create("Frame", { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), BackgroundColor3 = Color3.fromHex("#FFE08A"), Skin = false, ZIndex = 1, Parent = gold }, { UI.corner(99) })
+	UI.label({ Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.72), Text = "$", Font = UI.TitleFont, TextColor3 = Color3.fromHex("#B36A12"), StrokeThickness = 0, ZIndex = 2, Parent = gold })
+end
+
 local function bigCard(parent: Instance, x: number, y: number, w: number, h: number)
+	for i, turn in { 11, -10 } do -- o baralho, de costas
+		local under = UI.create("Frame", { Name = "Under", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x + (if i == 1 then 8 else -8), y + 2), Size = UDim2.fromOffset(w * 0.95, h * 0.95), Rotation = turn, BackgroundTransparency = 1, ZIndex = 2, Parent = parent })
+		CardArt.Back(under, K.Styles[if i == 1 then 4 else 3].Id)
+	end
 	local spot = UI.create("Frame", { Name = "Big", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), Rotation = -2, BackgroundTransparency = 1, ZIndex = 4, Parent = parent })
-	Toy.Shadow(spot, 0.45, 8, 4)
+	Toy.Shadow(spot, 0.35, 8, 4)
 	local turn = UI.create("Frame", { Name = "Turn", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Parent = spot })
 	local serial = 0
 	local function face(style: string, locked: boolean, back: boolean)
@@ -99,142 +120,156 @@ local function bigCard(parent: Instance, x: number, y: number, w: number, h: num
 end
 
 ---------------------------------------------------------------------
--- As 12 portas em bolinhas: uma coluna por zona, na ordem da avenida
+-- As 12 portas em bolinhas, em duas linhas: as da mesma zona na mesma pastilha, para ver que são elas que fecham juntas
 ---------------------------------------------------------------------
-local function doorMap(parent: Instance, x: number, y: number)
+local function doorMap(parent: Instance, y: number, w: number, dot: number)
 	local dots = {}
-	for column, zone in CardRules.Zones() do
-		local cx = x + (column - 0.5) * P.Step[1]
-		local ids = CardRules.Zone(zone)
-		-- a zona inteira na mesma pastilha: dá para ver que são elas que fecham juntas
-		local pill = UI.create("Frame", {
-			Name = "Zone" .. zone, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(cx, y), Size = UDim2.fromOffset(P.Dot + 8, #ids * P.Step[2] + 6), BackgroundColor3 = C.Off, Skin = false, ZIndex = 3, Parent = parent,
-		}, { UI.corner(99) })
-		for i, id in ids do
-			local dot = UI.create("Frame", {
-				Name = id, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, (i - 0.5) * P.Step[2] + 3), Size = UDim2.fromOffset(P.Dot, P.Dot), Skin = false, ZIndex = 2, Parent = pill,
-			}, { UI.corner(99), UI.border(C.Ink, 2) })
-			PanelKit.Sticker(dot, "Icon", RouteGuide.Icon(id), UDim2.fromScale(0.5, 0.5), P.Dot * 0.74, 2)
-			dots[id] = dot
+	local step, gap = dot + 6, 12
+	local lines: { { Wide: number, Zones: { number } } } = { { Wide = -gap, Zones = {} } }
+	for _, zone in CardRules.Zones() do
+		local wide = #CardRules.Zone(zone) * step + 8 + gap
+		local line = lines[#lines]
+		if line.Wide + wide > w then
+			line = { Wide = -gap, Zones = {} }
+			table.insert(lines, line)
 		end
-		dots[zone] = pill
+		line.Wide += wide
+		table.insert(line.Zones, zone)
+	end
+	for row, line in lines do
+		local x = (w - line.Wide) / 2
+		for _, zone in line.Zones do
+			local ids = CardRules.Zone(zone)
+			local wide = #ids * step + 8
+			local pill = UI.create("Frame", {
+				Name = "Zone" .. zone, Position = UDim2.fromOffset(x, y + (row - 1) * (dot + 16)), Size = UDim2.fromOffset(wide, dot + 10), BackgroundColor3 = C.Ink, Skin = false, ZIndex = 3, Parent = parent,
+			}, { UI.corner(99) })
+			for i, id in ids do
+				local one = UI.create("Frame", {
+					Name = id, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 4 + (i - 0.5) * step, 0.5, 0), Size = UDim2.fromOffset(dot, dot), Skin = false, ZIndex = 2, Parent = pill,
+				}, { UI.corner(99), UI.border(C.Ink, 2.5) })
+				PanelKit.Sticker(one, "Icon", RouteGuide.Icon(id), UDim2.fromScale(0.5, 0.5), dot * 0.8, 2)
+				dots[id] = one
+			end
+			dots[zone] = pill
+			x += wide + gap
+		end
 	end
 	return function(owners: { [string]: any })
 		for _, zone in CardRules.Zones() do
 			local whole = CardRules.King(owners :: any, zone) == player.UserId
-			dots[zone].BackgroundColor3 = if whole then C.Gold else C.Off
+			dots[zone].BackgroundColor3 = if whole then C.Action else C.Ink
 			for _, id in CardRules.Zone(zone) do
 				local who = owners[id]
 				local mine = who ~= nil and who.UserId == player.UserId
-				dots[id].BackgroundColor3 = if mine then CardArt.Color(who.Style) else C.White
-				dots[id].Icon.ImageTransparency = if mine then 0 else 0.5
+				dots[id].BackgroundColor3 = if mine then CardArt.Color(who.Style) else MATE
+				dots[id].Icon.ImageColor3 = if mine then C.White else Color3.fromHex("#B9C2EE")
+				dots[id].Icon.ImageTransparency = if mine then 0 else 0.35
 			end
 		end
 	end
 end
 
 ---------------------------------------------------------------------
--- A tira do próximo prêmio: o único botão grande da coluna
+-- O próximo prêmio: o único botão grande da mesa. A loja que falta e o dinheiro de um lado, o que se ganha do outro e a seta de quem leva até lá
 ---------------------------------------------------------------------
 local function strip(parent: Instance, x: number, y: number, w: number, h: number, act: any)
 	local target: string? = nil
 	local icon: ImageLabel
-	local button = UI.bare({ Name = "Primary", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), ZIndex = 5, Parent = parent }, "", function()
+	local button = Toy.Card(parent, { Name = "Primary", Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), Radius = 16, ZIndex = 5 }, C.Buy, function()
 		if target then
 			act.Go(target, icon)
 		end
 	end)
-	local color = Toy.Plate(button, C.Buy, 0.56)
-	icon = PanelKit.Sticker(button, "Icon", "malote", UDim2.fromOffset(h * 0.45, h * 0.47), h * 0.66, 3, -5)
-	local arrow = Toy.Image(button, "Go", "toy_seta", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(h * 0.72, h * 0.68), Size = UDim2.fromOffset(h * 0.38, h * 0.38), Rotation = 90, ImageColor3 = C.Buy, ZIndex = 4 })
-	local tx = h * 0.95
-	local top = words(button, "Text", "", 26, tx, 13, w - tx - 14, { TextXAlignment = LEFT })
-	local low = words(button, "Where", "", 27, tx, 43, w - tx - 14, { Font = UI.TitleFont, TextXAlignment = LEFT, StrokeThickness = 2.5 })
-	local money = words(button, "Money", "", 27, tx, 43, 10, { Font = UI.TitleFont, TextXAlignment = LEFT, StrokeThickness = 2.5, TextColor3 = C.Buy })
+	local side = 98 -- o lado da loja
+	icon = PanelKit.Sticker(button, "Icon", "malote", UDim2.fromOffset(side / 2 + 2, h * 0.37), h * 0.72, 3, -5)
+	local arrow = Toy.Image(button, "Go", "toy_seta", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -27, 0.47, 0), Size = UDim2.fromOffset(40, 40), Rotation = 90, ZIndex = 4 })
+	local room = w - side - 8 - 58
+	local top = Bits.Text(button, "Text", "", 29, { side + 8, 8, room, 30 }, { StrokeThickness = 3.5 })
+	local low = Bits.Text(button, "Where", "", Bits.Small + 1, { side + 8, 38, room, 46 }, { Lines = 2, TextColor3 = C.Paper })
+	local money = Bits.Text(button, "Money", "", 25, { 4, h - 36, side, 25 }, { TextXAlignment = CENTER, TextColor3 = C.Action, StrokeThickness = 3.5, ZIndex = 5 })
 	return function(owners: { [string]: any }, info: any)
 		local day = CardRules.Day(os.time())
 		local next = CardRules.Next(owners :: any, player.UserId, { Day = day, Zones = info.Mark.Zones }, day, info.Weapons)
 		if not next then
 			target = nil
-			top.Text, low.Text, low.TextColor3, money.Visible = Locale.T("MARK_ALL_YOURS"), Locale.T("MARK_OWN", { where = Locale.T("MARK_ZONE_0") }), C.Action, false
+			top.Text, low.Text, money.Visible = Locale.T("MARK_ALL_YOURS"), Locale.T("MARK_OWN", { where = Locale.T("MARK_ZONE_0") }), false
 			local crown = AssetIds.DonoDaRua -- o ícone da frente dos desenhos; sem ID, o malote
 			icon.Image, arrow.Visible = if crown and crown ~= "" then crown else AssetIds.malote or "", false
-			color(C.Gold)
+			-- sem a seta, cabe mais; a de cima pode quebrar em duas linhas (em inglês é comprida)
+			top.Position, top.Size = UDim2.fromOffset(side + 8, 5), UDim2.fromOffset(room + 36, 48)
+			low.Position, low.Size = UDim2.fromOffset(side + 8, 56), UDim2.fromOffset(room + 36, 28)
+			Skin.Tone(button, "Lendario")
 			return
 		end
 		target = CardFX.Target(next.Ids)
 		local name = RouteGuide.Name(target :: string)
 		icon.Image = AssetIds[RouteGuide.Icon(target :: string)] or ""
 		local paid = CardRules.Paid({ Day = day, Zones = info.Mark.Zones }, day, next.Zone or "Avenue")
-		top.Text = if next.Left == 1 then Locale.T("MARK_NEXT_ONE", { shop = name }) else name
+		top.Text = UI.upper(if next.Left == 1 then Locale.T("MARK_NEXT_ONE", { shop = name }) else name)
 		local where = Locale.T("MARK_ZONE_" .. tostring(next.Zone or 0))
-		low.Text = if next.Left == 1 then Locale.T("MARK_OWN", { where = where }) else Locale.T("MARK_NEXT_MANY", { where = where, n = next.Left })
-		low.TextColor3 = C.Action
+		low.Text = UI.upper(if next.Left == 1 then Locale.T("MARK_OWN", { where = where }) else Locale.T("MARK_NEXT_MANY", { where = where, n = next.Left }))
 		money.Visible = not paid
 		money.Text = "+" .. PanelKit.Money(CardRules.Worth(next.Zone or "Avenue", Formulas.FarmIncome(info.Farm or 1)))
 		arrow.Visible = true
-		color(C.Buy)
-		-- o dinheiro logo depois do nome; os dois encolhem juntos se não couberem
-		local function wide(label: TextLabel): number
-			return TextService:GetTextSize(label.Text, 27 * 0.8, UI.TitleFont, Vector2.new(4000, 400)).X + 8
-		end
-		local a, b, room = wide(low) + 6, if paid then 0 else wide(money), w - tx - 14
-		local k = math.min(1, room / (a + b))
-		low.Size, money.Position, money.Size = UDim2.fromOffset((a - 6) * k, 27), UDim2.fromOffset(tx + a * k, 43), UDim2.fromOffset(b * k, 27)
+		top.Position, top.Size = UDim2.fromOffset(side + 8, 8), UDim2.fromOffset(room, 30)
+		low.Position, low.Size = UDim2.fromOffset(side + 8, 38), UDim2.fromOffset(room, 46)
+		Skin.Tone(button, C.Buy)
 	end
 end
 
 ---------------------------------------------------------------------
--- Um dos 12 desenhos: a cartinha num papel, o nome e a pastilha: USANDO, USAR ou o feito enchendo ("FALTAM 3")
+-- Um dos 12 desenhos: o cartãozinho com a figura, o nome e a etiqueta: USANDO, USAR ou o feito enchendo ("FALTAM 3")
 ---------------------------------------------------------------------
-local function cell(parent: Instance, id: string, x: number, y: number, w: number, h: number, press: (string) -> ())
-	local button = UI.bare({ Name = "Card_" .. id, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), ZIndex = 4, Parent = parent }, "", function()
+local function cell(parent: Instance, id: string, x: number, y: number, w: number, h: number, press: (string) -> ()): ((any) -> (), GuiObject)
+	local button = Toy.Card(parent, { Name = "Card_" .. id, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), Radius = 14, ZIndex = 4 }, "Noite", function()
 		press(id)
 	end)
-	local paper = UI.create("Frame", { Name = "Paper", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.White, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = button }, { UI.corner(14) })
-	local ring = UI.border(C.Ink, 3)
-	ring.Parent = paper
-	local pad = 7
-	local artW = math.min(w - 2 * pad, (h - pad - P.Name - P.Bar - 8) * 512 / 352)
+	local ring = button:FindFirstChildOfClass("UIStroke") :: UIStroke
+	local foot = 13 -- a beirada de baixo do cartão, com a folga
+	local artW = math.min(w - 16, (h - 8 - P.Name - P.Bar - foot - 6) * 512 / 352)
 	local artH = artW * 352 / 512
-	local spot = UI.create("Frame", { Name = "Art", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, pad), Size = UDim2.fromOffset(artW, artH), BackgroundTransparency = 1, ZIndex = 2, Parent = button })
-	local rest = pad + artH
-	local gap = (h - rest - P.Name - P.Bar) / 3
-	words(button, "Title", Locale.T("MARK_STYLE_" .. id), P.Name, 6, rest + gap, w - 12, { Font = UI.TitleFont })
-	local foot = rest + 2 * gap + P.Name - 1
-	local pill = UI.create("Frame", { Name = "Tag", Position = UDim2.fromOffset(7, foot), Size = UDim2.fromOffset(w - 14, P.Bar), BorderSizePixel = 0, Skin = false, ZIndex = 3, Parent = button }, { UI.corner(99) })
-	local fill = UI.create("Frame", { Name = "Fill", BackgroundColor3 = C.Blue, BorderSizePixel = 0, Skin = false, ZIndex = 1, Parent = pill }, { UI.corner(99) })
-	local said: TextLabel
+	local spot = UI.create("Frame", { Name = "Art", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(artW, artH), BackgroundTransparency = 1, ZIndex = 2, Parent = button })
+	local under = h - foot - P.Bar
+	Bits.Text(button, "Title", Locale.T("MARK_STYLE_" .. id), P.Name, { 5, 8 + artH, w - 10, under - 8 - artH }, { TextXAlignment = CENTER, StrokeThickness = 3.5 })
+	local tag: Frame, said: TextLabel, fill: any = nil :: any, nil :: any, nil
+	local check: Frame? = nil
 	local drawn: boolean? = nil
 	return function(mark: any)
 		local own = CardRules.Owns(mark, id)
+		local using = own and mark.Style == id
 		if drawn ~= own then -- só quando ela ganha o cartão: o resto do tempo a cartinha é a mesma
 			drawn = own
 			spot:ClearAllChildren()
 			CardArt.Card(spot, { Style = id, Locked = not own, Close = true })
-			if said then
-				said:Destroy()
+			if tag then
+				tag:Destroy()
 			end
-			-- no que falta a letra é escura e sem contorno: dá para ver a pastilha enchendo atrás dela
-			said = UI.label({
-				Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if own then 0.5 else 0.54), Size = UDim2.new(1, -8, 0, P.Bar * 0.84), Text = "",
-				Font = UI.TitleFont, TextColor3 = if own then C.White else C.Ink, StrokeThickness = if own then 3 else 0, ZIndex = 4, Parent = pill,
-			})
+			local at, size = UDim2.fromOffset(9, under), UDim2.fromOffset(w - 18, P.Bar)
+			if own then
+				tag = Toy.Card(button, { Name = "Tag", Position = at, Size = size, Radius = 10, Edge = 3, ZIndex = 3 }, "Dinheiro")
+				said = UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, -8, 0, P.Bar * 0.78), Text = "", Font = UI.TitleFont, StrokeThickness = 3, ZIndex = 4, Parent = tag })
+				check = Bits.Check(button, UDim2.new(1, -18, 0, 18), 36, 5)
+			else
+				tag, fill, said = Toy.Tube(button, { Name = "Tag", Position = at, Size = size, ZIndex = 3 }, C.Blue, "")
+				said.Size = UDim2.new(1, -14, 0, Bits.Small); -- a letra menor e de contorno fino, para o azul que enche aparecer atrás dela
+				(said:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 2
+			end
 		end
-		local using = own and mark.Style == id
-		ring.Color, ring.Thickness = if using then C.Buy else C.Ink, if using then 6 else 3
-		pill.BackgroundColor3 = if using then C.Buy elseif own then C.Action else C.Off
+		ring.Color, ring.Thickness = if using then C.Action else C.Ink, if using then 5 else 4
+		button.ZIndex = if using then 5 else 4 -- a beirada dele passa por cima dos vizinhos
+		Skin.Tone(button, if using then "Lendario" elseif own then CardArt.Color(id) else "Noite")
 		if own then
-			fill.Visible = false
+			Skin.Tone(tag, if using then "Noite" else "Dinheiro");
+			(check :: Frame).Visible = using
 			said.Text = Locale.T(if using then "MARK_USING" else "MARK_USE")
 		else
 			local goal, have = goalOf(id), tonumber((mark.Have or {})[id]) or 0
-			local missing, part = math.max(1, goal - have), math.clamp(have / goal, 0, 1)
+			local missing = math.max(1, goal - have)
 			said.Text = if missing == 1 then Locale.T("MARK_LEFT_ONE") else Locale.T("MARK_LEFT_MANY", { n = missing })
-			fill.Visible = part > 0
-			fill.Size = UDim2.new(part, (1 - part) * P.Bar, 1, 0) -- pouco cheia, ela ainda é uma bola inteira
+			fill(have / goal)
 		end
-	end
+	end, button
 end
 
 ---------------------------------------------------------------------
@@ -253,29 +288,40 @@ function CardPanel.Mount(open: any, first: any, act: any): (any) -> ()
 		local w, h = open.Room()
 		local flat = w > h
 		local big = if flat then P.Big else P.BigTall
-		local side = if flat then P.Left else w -- a largura do papel da pessoa
+		local side = if flat then P.Left else w -- a largura da mesa
 		local tall = if flat then h else P.TallTop
-		local paper = UI.create("Frame", { Name = "Me", Size = UDim2.fromOffset(side, tall), BackgroundTransparency = 1, ZIndex = 4, Parent = page })
-		Toy.Shadow(paper, 0.55, 7, 2)
-		Toy.Slice(paper, "Paper", "cartela", { ZIndex = 1 }, 0.55, C.White)
-		local air = if flat then 0 else 4 -- em pé sobra altura: tudo respira mais
-		local flip = bigCard(paper, side / 2, big[2] / 2 + 10 + air, big[1], big[2])
-		local x, wide = 10, side - 20
-		local y = big[2] + 15 + 2 * air
-		local deed = words(paper, "Deed", "", 23 + air / 2, x, y, wide)
-		local count = words(paper, "Count", "", 29 + air / 2, x, y + 26 + air, wide, { Font = UI.TitleFont, TextColor3 = C.Blue, StrokeThickness = 2.5 })
-		local paintDots = doorMap(paper, x + (wide - #CardRules.Zones() * P.Step[1]) / 2, y + 59 + 2 * air)
-		local paintStrip = strip(paper, 8, tall - P.Strip - 8, side - 16, P.Strip, act)
+		local desk = tabletop(page, side, tall)
+		-- no celular deitado a janela é mais baixa: quem cede é o cartão grande, porque as portas e o botão têm que caber inteiros
+		local k = math.min(1, (tall - P.Strip - P.Map - 91) / big[2])
+		local bigW, bigH = big[1] * k, big[2] * k
+		local mid = bigH / 2 + 20
+		for _, spot in P.Coins do
+			local free = (side - bigW) / 2 * spot[2]
+			coin(desk, if spot[1] < 0 then free else side - free, mid + spot[3] * bigH, spot[4])
+		end
+		local flip = bigCard(desk, side / 2, mid, bigW, bigH)
+		local y = mid + bigH / 2 + 13
+		local deed = Bits.Text(desk, "Deed", "", 26, { 44, y, side - 88, 27 }, { Font = UI.NumberFont, TextXAlignment = CENTER, StrokeThickness = 3.5, ZIndex = 5 })
+		local did = Bits.Check(desk, UDim2.new(), 28, 6) -- o feito já foi: o certo na frente dele
+		local deedAt = y + 13
+		y += 38
+		-- a conta das portas, num tapete escuro
+		local mat = UI.create("Frame", { Name = "Mat", Position = UDim2.fromOffset(10, y), Size = UDim2.fromOffset(side - 20, tall - y - P.Strip - 20), BackgroundColor3 = Color3.fromHex("#1B2250"), Skin = false, ZIndex = 3, Parent = desk }, { UI.corner(14), UI.border(C.Ink, 3) })
+		local count = Toy.Title(mat, "", { Name = "Count", Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 29), StrokeThickness = 4, ZIndex = 3 })
+		local paintDots = doorMap(mat, 41, side - 32, if flat then P.Dot else P.DotTall)
+		local paintStrip = strip(desk, 10, tall - P.Strip - 10, side - 20, P.Strip, act)
 
 		local function show(id: string, still: boolean)
 			local own = CardRules.Owns(info.Mark, id)
 			look = id
 			flip(id, not own, still)
 			deed.Text = Locale.T("MARK_DEED_" .. id, { n = goalOf(id) })
-			deed.TextColor3 = if own then C.Ink else C.Red
+			deed.TextColor3 = if own then C.White else C.Action
+			did.Visible = own
+			did.Position = UDim2.fromOffset(side / 2 - math.min(side - 88, Bits.Wide(deed.Text, 26, UI.NumberFont)) / 2 - 22, deedAt)
 		end
 
-		local gx, gy = if flat then side + P.Gap + 3 else 0, if flat then 0 else tall + P.Gap + 3
+		local gx, gy = if flat then side + P.Gap + 4 else 0, if flat then 0 else tall + P.Gap + 4
 		local rows = math.ceil(#K.Styles / P.Cols)
 		local cw = (w - gx - P.Gap * (P.Cols - 1)) / P.Cols
 		local ch = (h - gy - P.Gap * (rows - 1)) / rows
@@ -303,10 +349,11 @@ function CardPanel.Mount(open: any, first: any, act: any): (any) -> ()
 		for i, style in K.Styles do
 			local col, row = (i - 1) % P.Cols, (i - 1) // P.Cols
 			local function make()
-				if page.Parent and paper.Parent then
-					local update = cell(page, style.Id, gx + col * (cw + P.Gap), gy + row * (ch + P.Gap), cw, ch, press)
+				if page.Parent and desk.Parent then
+					local update, card = cell(page, style.Id, gx + col * (cw + P.Gap), gy + row * (ch + P.Gap), cw, ch, press)
 					cells[i] = update
 					update(info.Mark)
+					UI.popIn(card)
 				end
 			end
 			if UI.lessMotion() then

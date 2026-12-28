@@ -38,6 +38,12 @@ return function(t)
 	t.eq(CR.OnPickup(inv, 7), "return_to_vault", "dono pega o malote da invasão")
 	t.eq(CR.OnPickup(inv, 8), "carry", "invasor pega")
 	t.eq(CR.OnPickup({ Kind = "shop" }, 7), "carry")
+	-- o da casa de um vizinho que está fora do jogo (Game/Neighbors) é dinheiro do jogo: nunca vai para o cofre de ninguém, nem se ele acabou de voltar
+	local away = { Kind = "invasion", VictimId = 7, Amount = 165, Neighbor = true }
+	t.eq(CR.OnPickup(away, 7), "carry", "o dono que voltou e achou o malote no chão só o leva")
+	t.eq(CR.OnExpire(away), "vanish")
+	t.eq(CR.OnPolice(away), "vanish")
+	t.eq(CR.StatFor(away.Kind), "Invasions", "e a entrega conta como invasão")
 	t.eq(CR.OnExpire(inv), "return_to_vault")
 	t.eq(CR.OnExpire({ Kind = "shop" }), "vanish", "assalto some")
 	t.check(not CR.Expired(0, 179.9))

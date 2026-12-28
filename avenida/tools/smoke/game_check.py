@@ -137,7 +137,7 @@ def read(path):
 
 
 # as tabelas só de dados que saem do Config nas conferências: num servidor de teste ele é escrito por script, e um Source não passa de 200 mil letras (SOURCE_LIMIT)
-APART = ("Models", "PedestrianLook")
+APART = ("Models", "PedestrianLook", "PlotLook", "UI", "Opening", "CritterLook", "GuardLook", "HomeGuards")
 
 
 def modules(folder):
@@ -640,8 +640,8 @@ for _, name in SYSTEMS do
 	local t0 = os.clock()
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
-		if name == "Ranking" then
-			Registry[name].StoreSuffix = "_check" -- uma conferência nunca toca no ranking de verdade
+		if Registry[name].StoreSuffix then
+			Registry[name].StoreSuffix = "_check" -- uma conferência nunca toca nos DataStores de verdade: o ranking, as quadrilhas, a senha do dia (o DiscordInfo segue a DailyCode) e os vizinhos
 		end
 		Registry[name].Init()
 	end)

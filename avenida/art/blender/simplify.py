@@ -88,6 +88,17 @@ DISTANCE |= {"CaoCristal": None, "CaoAnjo": None, "CaoDragao": None, "CaoCarneir
 DISTANCE |= {"CasinhaCao": 15}  # as casinhas deles (Casinhas.py): o dono para do lado
 DISTANCE |= {"PomboCorreio": None, "Pac": None}  # os presentes do dia (Pacotes.py): a cena da entrega chega de pertinho; já nascem leves
 DISTANCE |= {"Bic": None}  # os bichos da rua e do mar com juntas (Bichos.py): já nascem leves
+DISTANCE |= {"Veic": None}  # os veículos da corrida (Veiculos.py): a câmera anda colada neles, e já nascem leves
+# ---- as seis lojas novas (LojasNovasKit.py): o item do pedestal se vê de pertinho e já nasce leve; o móvel, como os das lojinhas (a MesaEscavacao vem
+# antes de tudo, porque a "Mesa" é a montanha)
+DISTANCE |= {"Coleira": None, "AquarioBravo": None, "OssoOuro": None, "PeDePato": None, "PranchaTubarao": None, "ConchaPerola": None, "DenteDino": None,
+             "OvoRachado": None, "CranioCristal": None, "CadarcoNeon": None, "TenisFoguete": None, "TenisDiamante": None, "VasoRachado": None,
+             "QuadroCapivara": None, "CoroaRei": None, "Cofrinho": None, "BarraOuro": None, "MoedaGigante": None}
+DISTANCE = {"MesaEscavacao": 15} | DISTANCE | {name: 15 for name in (
+    "BanheiraPet", "CasinhasPet", "RackPranchas", "AraraBoias", "EstanteFosseis", "ParedeTenis", "ProvadorTenis", "PianoVelho", "CristaleiraVelha",
+    "CofreMoedas", "MaquinaMoedas")}
+# ---- fim das seis lojas novas
+DISTANCE |= {"QuadroJogos": None, "Jogo": None}  # os mini-jogos da esteira (Minijogos.py): a câmera deles chega de pertinho; já nascem leves
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 
