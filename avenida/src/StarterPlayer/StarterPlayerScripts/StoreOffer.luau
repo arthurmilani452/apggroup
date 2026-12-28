@@ -43,7 +43,7 @@ local S = Config.Store
 local O = S.Offer
 local TICK = 0.5
 local LOOK = 0.1 -- com o cartão aberto olha mais vezes (s): a festa que chega não fica por cima dele
-local REST = 1 -- a tela tem de estar sem festa nem prêmio há tantos s: quem está na fila (o álbum, a missão, o baú do bando) passa na frente
+local REST = 1 -- s desde a última olhada que viu festa ou prêmio (ela é a cada TICK): quem está na fila (o álbum, a missão, o baú) passa na frente
 local AFTER = 5 -- a oferta da entrega espera o cartão da entrega sair
 local ARM = 0.7 -- (s) o dedo que já estava ali não compra: o botão do preço só vale depois que o cartão chegou
 

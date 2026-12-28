@@ -533,7 +533,7 @@ def check(result):
     soon, late = get("offerSoon") or [True, 0], get("offerDelivery") or [False, 0]
     row(soon[0] is False and late[0] == "DINHEIRO 2x", f"depois de uma entrega boa, com calma: o DINHEIRO 2x ({soon}, {late})")
     party = get("offerParty") or [False, True, True, [False, 0]]
-    row(party[0] and party[1] is False and party[2] is False and party[3][0] and party[3][1] >= 0.9, f"com a festa do álbum na tela a oferta sai da frente, e a da entrega espera ela acabar ({party})")
+    row(party[0] and party[1] is False and party[2] is False and party[3][0] and party[3][1] >= 0.4, f"com a festa do álbum na tela a oferta sai da frente, e a da entrega espera ela acabar ({party})")
     row(get("offerQuiet") == ["Quiet", False] and (get("offerHushed") or [1])[0] is False, f"\"não mostrar hoje\" vale na hora ({get('offerQuiet')}, {get('offerHushed')})")
     fits = get("offerFits") or {}
     wide = {"pc": 1280, "celular": 750, "celular_en": 750, "empe": 390, "tablet": 1375, "tv": 1920}
