@@ -101,6 +101,138 @@ def shape_strip(bm, points, r, sides=3):
             bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
 
 
+# ------------------------------------------------------------------------------------------------------------------------------------------- 4
+
+
+def pixels(m, art, colors, p, way, px, label="Pixel", lift=0.02):
+    """Um desenho de pixels numa parede: `art` são as linhas de cima para baixo, cada letra uma cor de `colors` (o ponto é vazio). Pixels vizinhos da mesma
+    cor na mesma linha são um retângulo só."""
+    at = aim(p, way) @ lp.place((lift, 0, 0))
+    wide, high = len(art[0]), len(art)
+    for key, color in colors.items():
+        quads = []
+        for r, line in enumerate(art):
+            k = 0
+            while k < wide:
+                n = k
+                while n < wide and line[n] == key:
+                    n += 1
+                if n > k:
+                    y1, z1 = (high / 2 - r) * px, (wide / 2 - k) * px
+                    quads.append((y1 - px, y1, z1 - (n - k) * px, z1))
+                k = max(n, k + 1)
+
+        def tiles_(bm, quads):
+            for y0, y1, z0, z1 in quads:
+                bm.faces.new([bm.verts.new(v) for v in ((0, y0, z0), (0, y1, z0), (0, y1, z1), (0, y0, z1))])
+        raw(m, label, color, tiles_, at, quads=quads)
+
+
+HEART = (".rr...rr.", "rwwr.rrrr", "rwrrrrrrd", "rrrrrrrrd", ".rrrrrrd.", "..rrrrd..", "...rrd...", "....d....")
+GEM = ("..cccccc..", ".cwwccccb.", "cwwcccccbb", "cccccccbbb", ".ccccccbb.", "..ccccbb..", "...ccbb...", "....cb....")
+COIN = ("..yyyy..", ".yywwyy.", "yyw..wyy", "yww..yyy", "yww..yyy", "yyw..yyy", "yyy..yyy", ".yyyyyy.", "..yyyy..")
+BOLT = ("...yyyy", "..yyyy.", ".yyyy..", "yyyyyy.", "..yyy..", ".yyy...", ".yy....", "yy.....")
+
+
+def button(m, color, ring, p, way, r, label="Botao", high=0.5):
+    """O botão gordo de fliperama: o aro e a cúpula funda no meio."""
+    q = seated(m, p, way, up=(0, 1, 0) if abs(way[1]) < 0.9 else (1, 0, 0))
+    q.add("Aro", ring, shape_band, lp.place(rot=(0, 0, -90)), profile=[(r * 1.34, -0.06), (r * 1.3, r * 0.26), (r * 1.02, r * 0.3)], segments=14)
+    q.lathe(label, color, [(r, 0.0), (r, r * high * 0.8), (r * 0.82, r * high * 1.12), (0.0, r * high)], rot=(0, 0, -90), segments=14)
+
+
+def token(m, color, rim, p, r=0.5, turn=0.0, tilt=0.0, label="Ficha"):
+    """A ficha de ouro."""
+    m.lathe(label, color, [(r, 0.0), (r, 0.15), (r * 0.9, 0.2)], pos=p, rot=(tilt, turn, 0), segments=11, **METAL)
+
+
+def fliperama():
+    """O gabinete: o letreiro de pixels com as lampadinhas em volta e, em cima dele, a alavanca gigante de bola vermelha entre dois botões que afundam. Os
+    corrimãos são alavancas, com a bola na ponta e as fichas empilhadas no pé. Atrás, o coração de pixels e a portinha das fichas."""
+    teal, deep, night, yellow = c(20, 176, 190), c(14, 116, 146), c(28, 26, 58), c(255, 206, 44)
+    red, blue, pink, white = c(242, 48, 56), c(52, 118, 246), c(255, 92, 164), c(252, 250, 244)
+    chrome, gold, lime = c(222, 230, 240), c(255, 196, 60), c(96, 220, 96)
+    foot = 10.62
+    e = Tema(4, far=3100, movers={"Alavanca": ((MID, foot + 0.3, 0), (1, 0, 0)), "BotaoA": ((MID, foot, 3.0), (0, 1, 0)), "BotaoB": ((MID, foot, -3.0), (0, 1, 0))},
+             hides=("PiscaA", "PiscaB"), keep=("Letreiro", "Pe"), sharp=math.radians(46))
+    m = e.m
+    e.deck(night, night, yellow, chrome)
+    e.arch(teal, [(OUT, 0.0, 0.34), (OUT, 8.5, 0.5)], depth=1.7)
+    e.arch(yellow, [(OUT + 0.12, 0.3, 0.1), (OUT + 0.12, 8.6, 0.55)], depth=0.34, inner=OUT - 0.5, low=8.0, r_in=0.3, bevel=0.1, segments=1, steps=3, foot=0.3, label="Friso")  # o friso amarelo da quina
+    e.hollow(night)
+    e.screen(night, yellow)
+    e.motor(deep, night)
+    e.skirt(teal, yellow)
+
+    # o letreiro: a caixa com a moldura amarela, os desenhos e as lampadinhas
+    y = 9.55
+    soft(m, "Letreiro", yellow, (1.9, 2.3, 9.6), (MID, y, 0), 0.5, plane="ZY", bevel=0.2, segments=2, steps=3)
+    for x, way in ((MID + 0.95, 1), (MID - 0.95, -1)):
+        soft(m, "Letreiro", night, (0.12, 1.66, 8.9), (x, y, 0), 0.28, plane="ZY", bevel=0.04, segments=1, steps=2)
+        face = x + 0.06 * way
+        pixels(m, GEM, dict(c=c(70, 214, 250), w=white, b=blue), (face, y, way * 2.6), (way, 0, 0), 0.17)
+        pixels(m, COIN, dict(y=yellow, w=white), (face, y, 0), (way, 0, 0), 0.165)
+        pixels(m, HEART, dict(r=red, w=white, d=pink), (face, y, way * -2.6), (way, 0, 0), 0.17)
+        for z in (-1.32, 1.32):
+            pixels(m, BOLT, dict(y=yellow), (face, y, z), (way, 0, 0), 0.12)
+        for k in range(9):
+            z = -4.0 + k
+            for yy in (y + 0.98, y - 0.98):
+                m.dome("PiscaA" if (k + (yy > y)) % 2 else "PiscaB", c(214, 150, 60) if (k + (yy > y)) % 2 else c(206, 70, 110), 0.13, 0.12, pos=(x - 0.01 * way, yy, z), rot=(0, 0, -90 * way), segments=6, rings=1, **NEON)
+
+    # a alavanca gigante e os dois botões, em cima do letreiro
+    m.lathe("Letreiro", night, [(1.75, foot - 0.02), (1.7, foot + 0.2), (1.2, foot + 0.42), (0.95, foot + 0.72), (0.6, foot + 0.86), (0.0, foot + 0.86)], pos=(MID, 0, 0), segments=18)
+    j = Sub(m, (MID, foot, 0), label="Alavanca")
+    j.cylinder("J", chrome, 3.0, 0.3, pos=(0, 1.9, 0), segments=12, **METAL)
+    j.lathe("J", night, [(0.62, 0.62), (0.7, 0.86), (0.44, 1.1), (0.32, 1.24)], segments=12)
+    j.sphere("J", red, 1.42, pos=(0, 4.1, 0), segments=20, rings=12)
+    j.sphere("J", white, 0.3, pos=(0.92, 4.86, 0.5), scale=(0.5, 0.8, 1), rot=(0, 0, 0), segments=8, rings=5)
+    for s, label, color in ((1, "BotaoA", blue), (-1, "BotaoB", yellow)):
+        m.add("Aro", night, shape_band, lp.place((MID, foot, s * 3.0)), profile=[(1.3, -0.06), (1.26, 0.3), (1.02, 0.36)], segments=18)
+        m.lathe(label, color, [(0.98, 0.0), (0.98, 0.62), (0.8, 0.84), (0.4, 0.8), (0.0, 0.76)], pos=(MID, foot, s * 3.0), segments=18)
+
+    # o painel de mão, com a alavanca pequena e os botões, e os botões dos pilares
+    soft(m, "Painel", deep, (1.0, 0.7, 4.4), (-4.5, 3.72, 0), 0.2, rot=(0, 0, 20), plane="XY", bevel=0.14, segments=1, steps=2)
+    q = Sub(m, (-4.5, 3.72, 0), (0, 0, 20))
+    for z, color in ((-0.3, red), (-0.85, yellow), (-1.4, lime)):
+        q.lathe("Tecla", color, [(0.22, 0.3), (0.22, 0.44), (0.0, 0.46)], pos=(0.0, 0, z), segments=9)
+    q.cylinder("Tecla", chrome, 0.7, 0.08, pos=(0, 0.6, 1.0), segments=6, **METAL)
+    q.sphere("Tecla", red, 0.26, pos=(0, 1.0, 1.0), segments=9, rings=6)
+    for s in SIDES:
+        for k, color in enumerate((red, lime, pink)):
+            button(m, color, night, (FRONT + 0.1, 7.55 - 0.92 * k, s * 3.42), (1, 0, 0), 0.3)
+            button(m, color, night, (BACK - 0.1, 7.55 - 0.92 * k, s * 3.7), (-1, 0, 0), 0.24)
+
+    # os corrimãos: duas alavancas deitadas, com a bola na ponta
+    path = [(4.3, 2.45), (3.3, 2.72), (1.6, 3.25), (-0.6, 3.95), (-2.8, 4.7), (-5.0, 5.55)]
+    high, way = e.rails(deep, line=path, r=0.42, segments=10)
+    for s in SIDES:
+        z = s * RAIL
+        for x in (2.6, 0.9, -0.9, -2.7):
+            band(m, "Argola", yellow, (x, high(x), z), way(x), 0.42, 0.44, thick=0.14, segments=10)
+        m.lathe("Pe", night, [(0.9, 0.0), (0.9, 0.26), (0.6, 0.5), (0.34, 0.62), (0.34, 2.3)], pos=(4.1, 0, z), segments=9)
+        q = seated(m, (4.0, 2.46, z), (1, 0.3, 0))
+        q.lathe("Pe", night, [(0.46, -0.1), (0.62, 0.12), (0.62, 0.3), (0.4, 0.5)], rot=(0, 0, -90), segments=9)
+        q.sphere("Bola", red if s > 0 else blue, 0.82, pos=(1.0, 0, 0), segments=14, rings=8)
+        q.sphere("Vulto", deep, 0.66, pos=(1.0, 0, 0), segments=6, rings=5)  # de longe, o miolo da bola
+        q.sphere("Brilho", white, 0.14, pos=(1.34, 0.5, -0.4), segments=7, rings=4)
+        for k, (dx, dz) in enumerate(((0.0, 0.0), (0.05, -0.04), (-0.04, 0.05), (0.03, 0.02))):  # a pilha de fichas
+            token(m, gold, yellow, (2.2 + dx, 0.88 + 0.21 * k, s * (3.78 + dz)), 0.46)
+        token(m, gold, yellow, (1.3, 0.9, s * 3.86), 0.46)
+        token(m, gold, yellow, (-2.6, 0.9, s * 3.7), 0.46)
+        token(m, gold, yellow, (-2.5, 1.11, s * 3.74), 0.46)
+
+    # as costas, para a praça: o coração de pixels e a portinha das fichas
+    out = e.back(teal, night, high=7.0, wide=6.0)
+    pixels(m, HEART, dict(r=red, w=white, d=pink), (out, 5.1, 0), (-1, 0, 0), 0.4, lift=0.05)
+    soft(m, "Porta", deep, (0.22, 1.7, 3.3), (out - 0.02, 1.95, 0), 0.24, plane="ZY", bevel=0.08, segments=1, steps=2)
+    for s in SIDES:
+        soft(m, "Porta", yellow, (0.14, 1.1, 0.95), (out - 0.16, 1.98, s * 0.8), 0.16, plane="ZY", bevel=0.05, segments=1, steps=2)
+        rbox(m, "Porta", night, (0.08, 0.7, 0.13), (out - 0.22, 1.98, s * 0.8))
+    m.lathe("Ficha", gold, [(0.4, -0.06), (0.44, 0.0), (0.4, 0.06)], pos=(out - 0.42, 2.2, 0.8), rot=(90, 0, 0), segments=12, **METAL)
+    return e.done()
+
+
 # ------------------------------------------------------------------------------------------------------------------------------------------- 5
 
 
@@ -353,6 +485,7 @@ def toxica():
             valve(m, red, chrome, (x, 8.15, s * 4.25), (way, 0, 0), 0.52)
 
     # o manômetro
+    m.cylinder("Vulto", steel, 0.42, 0.62, pos=(dial[0] - 0.29, dial[1], 0), axis="X", segments=6)  # de longe, é nele que o ponteiro encosta
     q = Sub(m, dial, (0, 0, -90))
     q.add("Mostrador", chrome, shape_band, None, "Metal", profile=[(0.9, -0.46), (0.92, 0.0), (0.82, 0.12), (0.7, -0.06)], segments=16)
     q.lathe("Mostrador", white, [(0.72, -0.06), (0.0, -0.05)], segments=16)
@@ -936,7 +1069,7 @@ def galaxia():
     return e.done()
 
 
-ALL = {5: neon, 8: toxica, 11: samurai, 12: gelo, 14: galaxia}
+ALL = {4: fliperama, 5: neon, 8: toxica, 11: samurai, 12: gelo, 14: galaxia}
 
 
 def build():

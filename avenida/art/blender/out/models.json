@@ -114709,6 +114709,228 @@
   "script": "EsteirasGuarda2.py"
  },
  {
+  "name": "EsteiraTema4",
+  "triangles": 8279,
+  "limit": 10600,
+  "parts": [
+   "Alavanca_1C1A3A",
+   "Alavanca_DEE6F0_Metal",
+   "Alavanca_F23038",
+   "Alavanca_FCFAF4",
+   "Arco_14B0BE",
+   "BotaoA_3476F6",
+   "BotaoB_FFCE2C",
+   "Braco_0E7492",
+   "Corpo_1C1A3A",
+   "Letreiro_FFCE2C",
+   "Perto_0E7492",
+   "Perto_14B0BE",
+   "Perto_1C1A3A",
+   "Perto_3476F6",
+   "Perto_46D6FA",
+   "Perto_60DC60",
+   "Perto_DEE6F0_Metal",
+   "Perto_F23038",
+   "Perto_FCFAF4",
+   "Perto_FF5CA4",
+   "Perto_FFC43C_Metal",
+   "Perto_FFCE2C",
+   "PiscaA_D6963C_Neon",
+   "PiscaB_CE466E_Neon",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Alavanca_1C1A3A": [
+    -5.35,
+    11.55,
+    0.0
+   ],
+   "Alavanca_DEE6F0_Metal": [
+    -5.35,
+    12.52,
+    0.0
+   ],
+   "Alavanca_F23038": [
+    -5.35,
+    14.72,
+    -0.0
+   ],
+   "Alavanca_FCFAF4": [
+    -4.43,
+    15.48,
+    0.5
+   ],
+   "Arco_14B0BE": [
+    -5.725,
+    4.25,
+    0.0
+   ],
+   "BotaoA_3476F6": [
+    -5.35,
+    11.04,
+    3.0
+   ],
+   "BotaoB_FFCE2C": [
+    -5.35,
+    11.04,
+    -3.0
+   ],
+   "Braco_0E7492": [
+    0.073,
+    3.992,
+    0.0
+   ],
+   "Corpo_1C1A3A": [
+    -0.84,
+    5.735,
+    0.0
+   ],
+   "Letreiro_FFCE2C": [
+    -5.35,
+    9.55,
+    0.0
+   ],
+   "Perto_0E7492": [
+    -5.569,
+    2.376,
+    0.0
+   ],
+   "Perto_14B0BE": [
+    -0.3,
+    0.47,
+    0.0
+   ],
+   "Perto_1C1A3A": [
+    -5.649,
+    5.948,
+    0.0
+   ],
+   "Perto_3476F6": [
+    -0.312,
+    5.997,
+    -0.76
+   ],
+   "Perto_46D6FA": [
+    -5.35,
+    9.55,
+    0.0
+   ],
+   "Perto_60DC60": [
+    -5.333,
+    5.431,
+    0.0
+   ],
+   "Perto_DEE6F0_Metal": [
+    0.325,
+    2.288,
+    0.0
+   ],
+   "Perto_F23038": [
+    -0.662,
+    6.082,
+    0.093
+   ],
+   "Perto_FCFAF4": [
+    -0.905,
+    6.659,
+    -0.273
+   ],
+   "Perto_FF5CA4": [
+    -5.7,
+    6.695,
+    0.0
+   ],
+   "Perto_FFC43C_Metal": [
+    -2.59,
+    1.76,
+    0.0
+   ],
+   "Perto_FFCE2C": [
+    -1.105,
+    5.296,
+    -0.0
+   ],
+   "PiscaA_D6963C_Neon": [
+    -5.35,
+    9.55,
+    0.0
+   ],
+   "PiscaB_CE466E_Neon": [
+    -5.35,
+    9.55,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -7.89,
+   -0.06,
+   -4.8
+  ],
+  "max": [
+   5.755,
+   16.14,
+   4.8
+  ],
+  "center": [
+   -1.067,
+   8.04,
+   0.0
+  ],
+  "size": [
+   13.645,
+   16.2,
+   9.6
+  ],
+  "longest": 16.2,
+  "pivot": true,
+  "spin_axes": {
+   "Alavanca": {
+    "point": [
+     -5.35,
+     10.92,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BotaoA": {
+    "point": [
+     -5.35,
+     10.62,
+     3.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "BotaoB": {
+    "point": [
+     -5.35,
+     10.62,
+     -3.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 9492,
+  "near": 5084,
+  "script": "EsteirasTema3.py"
+ },
+ {
   "name": "EsteiraTema5",
   "triangles": 8259,
   "limit": 10600,
