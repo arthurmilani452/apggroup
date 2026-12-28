@@ -487,6 +487,36 @@ return function(t)
 	t.eq(w4.sys.Friend(p4, { UserId = 52 }), true)
 	t.eq(w4.sys.Friend(p4, { UserId = 53 }), false)
 
+	-- entrou alguém do bando de um vizinho (ou alguém daqui entrou para o bando dele): aquela casa ninguém dele pode invadir, então dá lugar a outra
+	local wm = world(town())
+	wm.join(1, { Farm = 5 })
+	wm.run(10)
+	local pal = wm.sys.Bases()[1]
+	local mate = wm.join(2)
+	wm.mates[mate] = { [pal.Id] = true }
+	wm.near[pal.Plot] = true
+	wm.run(60)
+	t.eq(wm.sys.PlotOf(pal.Id), pal.Plot, "com gente por perto, espera")
+	wm.near = {}
+	wm.run(60)
+	t.eq(wm.sys.PlotOf(pal.Id), nil, "a casa do colega sai da praça")
+	t.eq(#wm.sys.Bases(), 3, "e vem outra")
+	-- e quem virou colega enquanto esperava a vez de levantar não levanta
+	local wq = world(town())
+	local solo = wq.join(1, { Farm = 5 })
+	wq.run(C.Tick) -- a busca achou os três, e nenhuma casa subiu ainda
+	t.eq(#wq.sys.Bases(), 0)
+	local all = {}
+	for farm = 1, 10 do
+		for k = 1, 3 do
+			all[farm * 10 + k] = true
+		end
+	end
+	wq.mates[solo] = all
+	wq.now += 10 -- (a lista da quadrilha vale alguns segundos)
+	wq.run(60)
+	t.eq(#wq.sys.Bases(), 0, "da quadrilha dela não é vizinho, nem quem já estava na fila")
+
 	-- DataStore fora do ar: as vagas ficam vazias, como hoje, e ninguém sente
 	local w5 = world(town())
 	w5.d.fail = true
