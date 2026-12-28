@@ -84,8 +84,9 @@ def _boca_susto(f):
     f.forma([(-0.285, -0.268), (-0.140, -0.248), (0.140, -0.248), (0.285, -0.268), (0.334, -0.340), (0.338, -0.418), (0.290, -0.440), (0.150, -0.420),
              (-0.150, -0.420), (-0.290, -0.440), (-0.338, -0.418), (-0.334, -0.340)], DENTE, 0.018)
     _risco(f, [(-0.345, -0.350), (-0.170, -0.336), (0.0, -0.332), (0.170, -0.336), (0.345, -0.350)], 0.018, GOELA)
-    for x in (-0.255, -0.155, -0.052, 0.052, 0.155, 0.255):
-        _risco(f, [(x, -0.246), (x * 1.04, -0.434)], 0.013, GOELA)
+    for x, alto, baixo in ((-0.255, -0.257, -0.445), (-0.155, -0.244, -0.433), (-0.052, -0.244, -0.433), (0.052, -0.244, -0.433), (0.155, -0.244, -0.433),
+                           (0.255, -0.257, -0.445)):
+        _risco(f, [(x, alto), (x * 1.04, baixo)], 0.013, GOELA)
 
 
 def _boca_grito(f):
@@ -93,8 +94,7 @@ def _boca_grito(f):
     f.forma([(-0.150, -0.190), (0.150, -0.190), (0.255, -0.255), (0.310, -0.380), (0.285, -0.500), (0.180, -0.548), (0.0, -0.556), (-0.180, -0.548),
              (-0.285, -0.500), (-0.310, -0.380), (-0.255, -0.255)], GOELA, 0.022)
     f.forma([(-0.140, -0.202), (0.140, -0.202), (0.232, -0.262), (0.205, -0.302), (0.0, -0.312), (-0.205, -0.302), (-0.232, -0.262)], DENTE, 0.012)
-    f.forma(_oval(0.0, -0.520, 0.185, 0.080), LINGUA)
-    f.forma([(-0.330, -0.560), (0.330, -0.560), (0.330, -0.600), (-0.330, -0.600)], (0, 0, 0, 0))
+    f.forma(_oval(0.0, -0.480, 0.168, 0.058), LINGUA)
 
 
 def _boca_choro(f):
@@ -105,7 +105,7 @@ def _boca_choro(f):
     f.forma([(-0.215, -0.485), (-0.200, -0.370), (-0.120, -0.265), (0.0, -0.235), (0.120, -0.265), (0.200, -0.370), (0.215, -0.485), (0.150, -0.505),
              (0.070, -0.478), (0.0, -0.500), (-0.070, -0.478), (-0.150, -0.505)], GOELA, 0.018)
     f.forma([(-0.118, -0.290), (0.0, -0.254), (0.118, -0.290), (0.130, -0.318), (0.0, -0.298), (-0.130, -0.318)], DENTE, 0.008)
-    f.forma(_oval(0.0, -0.452, 0.105, 0.038), LINGUA)
+    f.forma(_oval(0.0, -0.438, 0.105, 0.036), LINGUA)
 
 
 def _boca_triste(f):
@@ -236,6 +236,8 @@ CEUS = {
               (90, (64, 78, 112))],
     "ouro": [(-90, (150, 96, 70)), (-8, (240, 160, 96)), (0, (255, 206, 118)), (6, (255, 186, 100)), (16, (250, 152, 96)), (32, (226, 116, 118)),
              (90, (142, 76, 150))],
+    "festa": [(-90, (54, 26, 58)), (-8, (112, 52, 104)), (0, (206, 104, 128)), (7, (160, 72, 138)), (18, (98, 48, 132)), (40, (58, 34, 104)),
+              (90, (34, 24, 74))],
 }
 
 
@@ -265,14 +267,15 @@ def feixe(de, para, r0, r1, cor, forca=1.0, some=1.6):
     return o
 
 
-def clareira(centro, raio, forca=6.5):
-    """O clarão de ouro lá de dentro do cofre: um disco de luz de verdade (ilumina o saguão), branco no meio e laranja na beira."""
+def clareira(centro, raio, forca=4.4):
+    """O clarão de ouro lá de dentro do cofre: um disco de luz de verdade (ilumina o saguão), branco no meio e laranja na beira. Maior que a sala: a beira
+    dele fica atrás das paredes, senão parece um sol se pondo lá dentro."""
     n, m = 96, 24
     vs = [mapa.P(centro[0] + raio * j / m * math.cos(2 * math.pi * k / n), centro[1] + raio * j / m * math.sin(2 * math.pi * k / n), centro[2])
           for j in range(m + 1) for k in range(n)]
     fs = [(j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k) for j in range(m) for k in range(n)]
     mat, t = tintas._novo("clarao do cofre")
-    s = conta(t, "POWER", tintas._atributo(t, "s").outputs["Fac"], 1.3)
+    s = conta(t, "POWER", tintas._atributo(t, "s").outputs["Fac"], 0.8)
     cor = tintas.mistura(t, s, e.lin((255, 222, 128)), e.lin((255, 122, 14)))
     tintas._fecha(t, no(t, "Emission", Color=cor, Strength=conta(t, "MULTIPLY", conta(t, "SUBTRACT", 1.12, s), forca)).outputs[0], False)
     return e.objeto("clarao", vs, fs, mat, s=[j / m for j in range(m + 1) for _ in range(n)])
@@ -301,6 +304,20 @@ def fosca(o, *cores, metal=0.25):
                     n.inputs["Metallic"].default_value = metal
 
 
+def liso(o, metal=0.58, aspero=0.28):
+    """O metal das peças gigantes sem mancha: o ruído do acabamento, bonito num poste, vira ferrugem numa porta de 18 studs. Devolve o objeto."""
+    for casa in o.material_slots:
+        if casa.material and casa.material.name.startswith("metal "):
+            m = casa.material = casa.material.copy()
+            for n in m.node_tree.nodes:
+                if n.type == "BSDF_PRINCIPLED":
+                    for k in ("Roughness", "Normal"):
+                        for fio in list(n.inputs[k].links):
+                            m.node_tree.links.remove(fio)
+                    n.inputs["Roughness"].default_value, n.inputs["Metallic"].default_value = aspero, metal
+    return o
+
+
 def limpa_piso(o):
     """Tira a máscara e os olhos do porco de ouro do piso do Banco: no pé da foto seria outro rosto olhando para a gente."""
     bm = bmesh.new()
@@ -311,6 +328,13 @@ def limpa_piso(o):
     bmesh.ops.delete(bm, geom=some, context="FACES")
     bm.to_mesh(o.data)
     bm.free()
+
+
+def tropa(quem):
+    """Os policiais desta foto. Eles ficam guardados de uma foto para a outra: aqui a conta recomeça, porque cada foto pede os seus."""
+    policia._CORPOS.clear()
+    policia.FUGA = quem
+    return policia.corpos()
 
 
 def poe_modelo(nome, m, **mais):
@@ -375,8 +399,7 @@ TROPA = {
 def flagra(tam=TAM):
     """1. O FLAGRA: a cara de susto abraçada no diamante gigante, que acende o rosto por baixo; atrás, na joalheria apagada, a lanterna do policial acende.
     A pergunta: e agora, o que ele faz?"""
-    policia.FUGA = {"Bigode": dict(quando=0.2)}
-    gente = policia.corpos()
+    gente = tropa({"Bigode": dict(quando=0.2)})
     ceu("noite", clarao=0.0)
     q = Quadro((-2.0, 4.4, 3.0), (-2.5, 4.95, 13.0), 40, tam)
     mapa.abre()
@@ -394,14 +417,14 @@ def flagra(tam=TAM):
     for lado, s in (("Right", -1), ("Left", 1)):  # a mão direita dele fica na esquerda da foto; a palma deita na ladeira de baixo da pedra
         fora = q.r * (s * 0.80) - CIMA * 0.52 + q.f * 0.05
         gira = eixos(lado, q.rumo(s * 0.20, 0.42, -0.72), -fora)
-        toca = ponta + CIMA * (1.24 * k) + q.r * (s * 1.28 * k)
+        toca = ponta + CIMA * (1.12 * k) + q.r * (s * 1.18 * k)
         pose = agarra(pose, w, lado, toca, gira, (-0.225 if lado == "Right" else 0.225, 0.02, 0), (-s * 0.22, -1, 0.15))
     a = bloco.ladrao(pose, olha=(0.0, 0.0), boca="susto", **ARREGALA)
     for lado in ("Right", "Left"):
         troca_mao(a, lado, "joia")
     a.poe(tuple(pos), yaw, tomba=tomba)
     joia = novas.diamante(Matrix.Translation(ponta) @ Matrix.Rotation(math.radians(q.encara(ponta, 12)), 4, "Y") @ giro(-8, 0, 4), k)
-    joia[0].data.materials[0] = novas.gema("1478E6", "C8F6FF", 0.80)
+    joia[0].data.materials[0] = novas.gema("0F62DC", "B4F0FF", 1.05)
     # a luz: o diamante por baixo, um resto de luz na frente para a pele continuar pele, e a lanterna no contorno
     p, meio = a.ponto("Head"), ponta + CIMA * (1.8 * k)
     corpo = [o for o in a.objs if not any(r in o.name for r in (" mao", " dedo", " polegar"))]  # de perto demais a luz lavaria os dedos
@@ -416,7 +439,7 @@ def flagra(tam=TAM):
         if "cabeca" in o.name.lower() or "mascara" in o.name:
             o.visible_glossy = False
     # o policial: a silhueta de quepe, a farda azul raspada de luz e a lanterna erguida na altura do ombro
-    c = policia.corre(q, gente["Bigode"], x=0.835, fundo=7.6, vira=12, tomba=(-3, 0), olha=(-4, -3, 0), grita=(1.1, 1.2, 0),
+    c = policia.corre(q, gente["Bigode"], x=0.818, fundo=7.6, vira=12, tomba=(-3, 0), olha=(-4, -3, 0), grita=(1.1, 1.2, 0),
                       pernas=policia._pernas(8, 6, 0, -6, 6, 0, 5), piso=0.0,
                       bracos={"Right": dict(mao=(-0.62, 0.78, -0.75, 0.86), cot=(-1, -0.8, 0.2), cabo=(-0.42, -0.02, -1)),
                                         "Left": dict(mao=(0.45, -0.9, -0.2, 0.92), cot=(1, -0.2, 0.3), dedos=(0.1, -1, -0.1))})
@@ -427,8 +450,8 @@ def flagra(tam=TAM):
     mira = (q.lugar(0.60, 0.50, 1.2) - pega).normalized()
     z = -mira
     x = CIMA.cross(z).normalized()
-    m = Matrix.Translation(pega) @ Matrix((x, z.cross(x), z)).transposed().to_4x4() @ Matrix.Scale(1.35, 4)
-    poe_modelo("LanternaZe", m, acesas={"Luz": ((255, 244, 206), 30.0, 5.0)})
+    m = Matrix.Translation(pega) @ Matrix((x, z.cross(x), z)).transposed().to_4x4() @ Matrix.Scale(1.18, 4)
+    poe_modelo("LanternaZe", m, acesas={"Luz": ((255, 244, 206), 20.0, 5.0)})
     lente = m @ Vector((0, 0, -1.05))
     feixe(lente, lente + (q.lugar(0.40, 0.66, 4.9) - lente).normalized() * 5.6, 0.36, 2.0, (255, 232, 184), 1.3, 3.0)
     ombro = c.ponto("Head")
@@ -445,8 +468,7 @@ def flagra(tam=TAM):
 
 def fuga(tam=TAM):
     """2. A FUGA: ele vem correndo para cima da lente, berrando, o dinheiro voando do saco e a tropa inteira colada atrás, com a viatura. Será que escapa?"""
-    policia.FUGA = TROPA
-    gente = policia.corpos()
+    gente = tropa(TROPA)
     olho = (-9.0, 2.5, 0.4)
     q = Quadro(olho, novas._mira(olho, 9), 56, tam)
     ceu("tarde")
@@ -513,8 +535,9 @@ def _nada(tam):
 
 
 def _tudo(tam):
-    """A metade do TUDO: o mesmo rosto, de coroa e rindo, na montanha de dinheiro da mansão acesa."""
-    ceu("ouro", (-0.97, 0.13, 0.30), 1.1, (255, 196, 96))
+    """A metade do TUDO: o mesmo rosto, de coroa e gargalhando, enfiado até o peito na montanha de dinheiro, com um leque de notas em cada punho; atrás, a
+    mansão dele acesa na noite roxa."""
+    ceu("festa", (-0.97, 0.13, 0.30), 0.5, (255, 190, 110))
     q = Quadro((-138.5, 3.4, 4.0), (-148.5, 4.5, 3.4), 40, tam)  # dentro do lote, com a mansão toda atrás
     malhas.prepara(mapa.CHEIAS + ["Casa4", "Porta", "Coroa"])
     some = novas.limpa(*DA_MANSAO)
@@ -522,34 +545,39 @@ def _tudo(tam):
     novas.molha(m["chaos"], seco=0.6, molhado=0.2)
     mapa.modelo("Casa4", (-162, 0.1, 0), 90, 1, True, jeitos={"Vidro": novas.vidraca()})
     mapa.modelo("Porta", (-162.4, 3.5, 0), 90, 1, True)
-    mapa.sol((-0.90, 0.24, 0.42), 3.4, (255, 176, 92), 4)
+    mapa.sol((-0.90, 0.24, 0.42), 1.2, (255, 180, 104), 4)
     pose = {"Root": (2, 0, 0), "Waist": (4, 0, 0), "Neck": (2, 0, -5)}
-    alvo = q.lugar(0.573, 0.465, 4.9)
+    alvo = q.lugar(0.576, 0.450, 5.25)
     yaw, tomba = q.encara(alvo, -4), (0, 0)
     pos = chao_da_cabeca(pose, alvo, yaw, tomba)
     w = onde(pose, tuple(pos), yaw, tomba)
-    for lado, x in (("Right", 0.255), ("Left", 0.900)):
+    # os dois punhos no alto, um de cada lado da coroa, com a palma para a lente
+    altos = (("Right", 0.294, 0.672), ("Left", 0.858, 0.682))
+    for lado, x, y in altos:
         s = -1 if lado == "Right" else 1
-        gira = eixos(lado, q.rumo(s * 0.35, -0.10, -1), q.rumo(-s * 0.25, -1, 0.0))
-        pose = agarra(pose, w, lado, q.lugar(x, 0.200, 4.05), gira, (0, 0, 0), (-s * 0.8, -1, 0.3))
+        gira = eixos(lado, q.rumo(s * 0.16, 1, 0.0), q.rumo(-s * 0.10, 0.05, -1))
+        pose = agarra(pose, w, lado, q.lugar(x, y, 5.40), gira, (0, 0, 0), (-s * 1.0, -0.5, 0.2))
     a = bloco.ladrao(pose, olha=(0.0, 0.0), boca="rico", touca=(0.105, -2.0), mascara=(0.275, 0.060))
     for lado in ("Right", "Left"):
-        troca_mao(a, lado, "borda")
+        troca_mao(a, lado, "punho", 1.08)
     a.poe(tuple(pos), yaw, tomba=tomba)
-    poe_modelo("Coroa", a.mundo @ a.m["Head"] @ Matrix.Translation((0.02, 0.84, 0.0)) @ giro(4, 180, -5) @ Matrix.Scale(0.95, 4), cheia=True)
-    topo = q.lugar(0.573, 0.150, 4.60)
-    grana.monte((topo.x, topo.y - 1.9, topo.z), 3.0, 1.9, semente=11, macos=46, livre=[(topo.x - q.f.x * 0.9, topo.z - q.f.z * 0.9, 1.0)])
+    leques = []
+    for lado, meio in (("Right", 98), ("Left", 82)):
+        s = 1 if lado == "Right" else -1
+        leques += grana.leque(a.ponto(lado + "Hand", (-s * 0.20, -0.10, 0)), q.r, q.u, 5, 66, meio, k=0.66)
+    coroa = poe_modelo("Coroa", a.mundo @ a.m["Head"] @ Matrix.Translation((0.02, 0.84, 0.0)) @ giro(4, 180, -5) @ Matrix.Scale(0.95, 4), cheia=True)
+    topo = q.lugar(0.573, 0.185, 4.50)
+    grana.monte((topo.x, topo.y - 2.0, topo.z), 3.1, 2.0, semente=11, macos=46, livre=[(topo.x - q.f.x * 0.9, topo.z - q.f.z * 0.9, 1.0)])
     serra = q.lugar(0.573, 0.400, 7.4)  # e a serra de dinheiro atrás dele
     grana.monte((serra.x, serra.y - 4.6, serra.z), 5.4, 4.6, semente=21, macos=80, soltas=8)
-    voa = [moeda(q.lugar(x, y, f), 0.26, q, v) for x, y, f, v in ((0.250, 0.70, 4.6, (30, 20)), (0.900, 0.80, 5.0, (-40, 10)), (0.945, 0.47, 4.4, (20, 30)))]
-    novas.luz_do_boneco(q, a, 430, 3000, 0, junto=voa)
+    novas.luz_do_boneco(q, a, 430, 2600, 0, chave_cor=(255, 238, 216), junto=[*leques, coroa])
     p = a.ponto("Head")
-    mapa.painel(tuple(p + q.r * 4.4 + CIMA * 1.6 + q.f * 3.4), tuple(p), 2400, (255, 176, 84), 1.6, so=a.objs)
-    mapa.painel(tuple(topo - q.r * 2.4 + CIMA * 4 - q.f * 3), tuple(topo), 420, (255, 222, 160), 2.4, menos=[*a.objs])
-    mapa.painel(tuple(topo + CIMA * 0.5 - q.f * 1.4), tuple(p), 40, (255, 196, 90), 1.6, so=a.objs)  # o ouro devolve luz no queixo
+    mapa.painel(tuple(p + q.r * 4.4 + CIMA * 1.6 + q.f * 3.4), tuple(p), 2400, (255, 190, 104), 1.6, so=[*a.objs, *leques, coroa])
+    mapa.painel(tuple(topo - q.r * 2.4 + CIMA * 4 - q.f * 3), tuple(topo), 360, (255, 234, 196), 2.4, menos=[*a.objs, *leques, coroa])
+    mapa.painel(tuple(topo + CIMA * 0.5 - q.f * 1.4), tuple(p), 26, (255, 206, 110), 1.6, so=a.objs)  # o ouro devolve luz no queixo
     novas.doura(0.40)
     foca(q, 5.0, p - q.f * 0.5)
-    return dict(sat=1.24, contraste=1.16, vinheta=0.0, exposicao=0.96)
+    return dict(sat=1.20, contraste=1.18, vinheta=0.0, exposicao=0.94)
 
 
 def muro(p, anda, topo, fundo=3.4, longe=9.0, k=1.0, semente=5):
@@ -669,14 +697,14 @@ def cofre(tam=TAM):
     q = Quadro((-1.0, 2.2, 1.5), (0.7, 8.0, 30.0), 47, tam)
     malhas.prepara(["CofraoParede", "CofraoPorta", "CofraoSaguao", "CofraoSala"])
     mapa.abre()
-    mapa.modelo("CofraoParede", cheia=True)
-    limpa_piso(mapa.modelo("CofraoSaguao", cheia=True))
+    liso(mapa.modelo("CofraoParede", cheia=True))
+    limpa_piso(liso(mapa.modelo("CofraoSaguao", cheia=True)))
     gira = [{"label": r, "axis": "y", "deg": -96, "pivot": (0, 0, 0), "offset": (0, 0, 0)} for r in ("Disco", "Volante", *(f"Pino{i}" for i in range(1, 13)))]
-    mapa.modelo("CofraoPorta", (8.6, 0, 30), cheia=True, moves=gira)
+    liso(mapa.modelo("CofraoPorta", (8.6, 0, 30), cheia=True, moves=gira))
     # a sala de verdade, com as gavetas em fila até o clarão do fundo, e o dinheiro transbordando na porta
     sala = mapa.modelo("CofraoSala", cheia=True, sem=("Fio", "Rosa", "Olho", "Pato", "Bico"))
     fosca(sala, "8696B6", "ACBAD4", "3E4862", "5C6678", metal=0.10)
-    clareira((0, 9.2, 60), 9.5)
+    clareira((0, 9.2, 60), 15)
     for x, z, raio, alto, semente, macos in ((6.0, 38.0, 6.6, 6.0, 6, 34), (-5.8, 38.4, 6.4, 5.0, 3, 30), (0.0, 36.4, 5.0, 1.7, 8, 14),
                                              (-5.0, 28.2, 2.2, 0.9, 5, 6), (4.7, 28.6, 1.9, 0.8, 7, 5)):
         grana.monte((x, 0.05, z), raio, alto, semente=semente, macos=macos, soltas=3)
@@ -690,9 +718,9 @@ def cofre(tam=TAM):
     # o ouro: a luz nasce lá dentro, bate no monte, sai pela porta e desce pelo tapete até a lente
     mapa.painel((0.4, 9.4, 37.5), (0, 2.5, 20), 15000, (255, 190, 92), 1.2)  # a sombra comprida dele no tapete
     mapa.painel((0, 9, 33.5), (0, 6.0, 18), 1800, (255, 170, 66), 9, 9)
-    mapa.painel((0, 14.8, 34.8), (0, 4.0, 42), 7000, (255, 206, 120), 6, 3, menos=a.objs)
-    mapa.painel((0, 9.0, 57), (0, 8.0, 40), 26000, (255, 176, 74), 8, menos=a.objs)
-    mapa.painel((0, 13.5, 30.5), (0, 0.5, 26), 2200, (255, 206, 120), 6, 3, menos=a.objs)
+    mapa.painel((0, 14.8, 34.8), (0, 4.0, 42), 4200, (255, 206, 120), 6, 3, menos=a.objs)
+    mapa.painel((0, 9.0, 57), (0, 8.0, 40), 15000, (255, 176, 74), 8, menos=a.objs)
+    mapa.painel((0, 13.5, 30.5), (0, 0.5, 26), 1500, (255, 206, 120), 6, 3, menos=a.objs)
     feixe((0, 8, 33.5), (-0.6, 5.0, 4), 7.4, 11.5, (255, 176, 74), 0.16, 1.2)
     mapa.painel((10, 16, 8), (6, 8, 28), 1500, (110, 120, 255), 6)
     mapa.painel((-14, 14, 10), (-8, 8, 30), 1500, (110, 110, 255), 6)
@@ -778,7 +806,7 @@ def _mascara(pts, tam, k, macio):
     return np.asarray(im.resize(tam, Image.BOX).filter(ImageFilter.GaussianBlur(macio)), np.float32)[..., None] / 255
 
 
-def nada_tudo(tam=TAM, amostras=44):
+def nada_tudo(tam=TAM, amostras=30):
     """3. NADA x TUDO: o mesmo rosto dos dois lados do raio, com uma moeda e com a montanha. A pergunta: como ele saiu de um para o outro?"""
     k = tam[0] / TAM[0]
     meia = (int(round(1100 * k)), tam[1])
@@ -813,7 +841,7 @@ CENAS = {"flagra": ("1_flagra", flagra), "fuga": ("2_fuga", fuga), "nada_tudo": 
 ESTUDOS = os.path.join(mapa.TMP, "anuncio")
 
 
-def fotografa(qual, amostras=44, estudo=False):
+def fotografa(qual, amostras=30, estudo=False):
     nome, cena = CENAS[qual]
     tam, pasta = ((640, 360), ESTUDOS) if estudo else (TAM, PRONTAS)
     amostras = 20 if estudo else amostras
