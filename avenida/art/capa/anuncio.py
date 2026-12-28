@@ -252,8 +252,6 @@ CEUS = {
     "noite": [(-90, (26, 24, 52)), (-8, (52, 50, 104)), (0, (86, 92, 178)), (6, (70, 82, 176)), (16, (46, 58, 146)), (34, (28, 36, 104)), (90, (14, 18, 58))],
     "cinza": [(-90, (78, 86, 104)), (-8, (112, 124, 146)), (0, (150, 164, 186)), (8, (132, 148, 174)), (20, (108, 124, 154)), (45, (84, 100, 134)),
               (90, (64, 78, 112))],
-    "ouro": [(-90, (150, 96, 70)), (-8, (240, 160, 96)), (0, (255, 206, 118)), (6, (255, 186, 100)), (16, (250, 152, 96)), (32, (226, 116, 118)),
-             (90, (142, 76, 150))],
     "festa": [(-90, (54, 26, 58)), (-8, (112, 52, 104)), (0, (206, 104, 128)), (7, (160, 72, 138)), (18, (98, 48, 132)), (40, (58, 34, 104)),
               (90, (34, 24, 74))],
 }
@@ -580,9 +578,8 @@ def _tudo(tam):
         troca_mao(a, lado, "punho", 1.08)
     a.poe(tuple(pos), yaw, tomba=tomba)
     leques = []
-    for lado, meio in (("Right", 98), ("Left", 82)):
-        s = 1 if lado == "Right" else -1
-        leques += grana.leque(a.ponto(lado + "Hand", (-s * 0.20, -0.10, 0)), q.r, q.u, 5, 66, meio, k=0.66)
+    for lado, palma, meio in (("Right", -0.20, 98), ("Left", 0.20, 82)):
+        leques += grana.leque(a.ponto(lado + "Hand", (palma, -0.10, 0)), q.r, q.u, 5, 66, meio, k=0.66)
     coroa = poe_modelo("Coroa", a.mundo @ a.m["Head"] @ Matrix.Translation((0.02, 0.84, 0.0)) @ giro(4, 180, -5) @ Matrix.Scale(0.95, 4), cheia=True)
     topo = q.lugar(0.573, 0.185, 4.50)
     grana.monte((topo.x, topo.y - 2.0, topo.z), 3.1, 2.0, semente=11, macos=46, livre=[(topo.x - q.f.x * 0.9, topo.z - q.f.z * 0.9, 1.0)])
@@ -666,7 +663,6 @@ def amigo(tam=TAM):
                 moves=[{"label": "OlhoE", "axis": "x", "deg": 100, "pivot": (-0.2337, 1.8365, -0.9075), "offset": (0, 0, 0)}])
     p = a.ponto("Head")
     todos = [*a.objs, *pendura.objs]
-    novas.luz_do_boneco(q, a, 0, 0, 0, fundo=0)
     mapa.painel(tuple(p - q.r * 1.5 - CIMA * 0.2 - q.f * 5.5), tuple(p), 620, (255, 214, 160), 2.6, so=a.objs)
     mapa.painel(tuple(p - q.r * 1.5 + CIMA * 1.2 - q.f * 5.5), tuple(p - CIMA * 0.6), 170, (255, 214, 160), 2.6, so=pendura.objs)
     mapa.painel(tuple(p - q.r * 5.4 + CIMA * 4.0 + q.f * 4.4), tuple(p), 5200, LUAR, 2.0, so=todos)
@@ -832,6 +828,8 @@ def nada_tudo(tam=TAM, amostras=30):
     for cena in (_nada, _tudo):
         jeito = cena(meia)
         a = revela.render(meia, amostras, limiar=LIMIAR)[..., :3]
+        if tam == TAM:
+            revela.guarda(a, "anuncio" + cena.__name__)
         lados.append(np.asarray(acaba(a, **jeito), np.float32) / 255)
     im = np.zeros((tam[1], tam[0], 3), np.float32)
     im[:, :meia[0]] = lados[0]
