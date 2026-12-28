@@ -96337,7 +96337,7 @@
  },
  {
   "name": "Pol2Bigode",
-  "triangles": 3260,
+  "triangles": 3326,
   "limit": 3700,
   "parts": [
    "HandRBastao_141A42",
@@ -96374,7 +96374,7 @@
    "TorsoFranjaRua_E28A14",
    "TorsoGiro_2896FF",
    "TorsoGola_141A42",
-   "TorsoLuzTropa_5CD6FF",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoOmbroElite_E28A14",
    "TorsoPeito_2C74FF",
@@ -96404,7 +96404,7 @@
    "HeadAcoTropa_CEDCF6": [
     0.0,
     4.462,
-    0.039
+    0.036
    ],
    "HeadBigode_FF7A1E": [
     0.0,
@@ -96429,7 +96429,7 @@
    "HeadCapaceteTropa_1C203A": [
     0.0,
     4.443,
-    0.116
+    0.113
    ],
    "HeadEscovaoTropa_FF7A1E": [
     0.0,
@@ -96551,7 +96551,7 @@
     2.676,
     -0.449
    ],
-   "TorsoLuzTropa_5CD6FF": [
+   "TorsoLuzTropa_5CD6FF_Neon": [
     0.0,
     2.56,
     -1.184
@@ -96612,7 +96612,7 @@
     1.0
    ]
   },
-  "drawn": 3260,
+  "drawn": 3326,
   "script": "Policia2.py"
  },
  {
@@ -96759,7 +96759,7 @@
  },
  {
   "name": "Pol2Coxinha",
-  "triangles": 2851,
+  "triangles": 2917,
   "limit": 3700,
   "parts": [
    "HandLCoxinha_EC8E2C",
@@ -96787,6 +96787,7 @@
    "Pivot",
    "TorsoAcoTropa_CEDCF6",
    "TorsoBarriga_2C74FF",
+   "TorsoBotaoGala_FFC42E",
    "TorsoCapaElite_141A42",
    "TorsoCoberturaRua_FF68AA",
    "TorsoColeteTropa_1C203A",
@@ -96794,7 +96795,7 @@
    "TorsoDebrum_FFC42E",
    "TorsoGiro_2896FF",
    "TorsoGola_141A42",
-   "TorsoLuzTropa_5CD6FF",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoPele_FCC8A0",
    "TorsoSirene_FF2E3C",
@@ -96829,7 +96830,7 @@
    "HeadAcoTropa_CEDCF6": [
     0.0,
     4.706,
-    0.147
+    0.144
    ],
    "HeadBoca_681C2C": [
     0.0,
@@ -96859,7 +96860,7 @@
    "HeadCapaceteTropa_1C203A": [
     0.0,
     4.685,
-    0.13
+    0.128
    ],
    "HeadDente_FFF8E8": [
     0.0,
@@ -96918,13 +96919,18 @@
    ],
    "TorsoAcoTropa_CEDCF6": [
     0.0,
-    3.238,
-    -0.94
+    3.156,
+    -0.906
    ],
    "TorsoBarriga_2C74FF": [
     0.0,
     2.846,
     -0.343
+   ],
+   "TorsoBotaoGala_FFC42E": [
+    0.004,
+    2.752,
+    -1.255
    ],
    "TorsoCapaElite_141A42": [
     0.0,
@@ -96949,7 +96955,7 @@
    "TorsoDebrum_FFC42E": [
     0.0,
     2.504,
-    -0.355
+    -0.351
    ],
    "TorsoGiro_2896FF": [
     -0.848,
@@ -96961,7 +96967,7 @@
     2.463,
     -0.413
    ],
-   "TorsoLuzTropa_5CD6FF": [
+   "TorsoLuzTropa_5CD6FF_Neon": [
     0.0,
     2.701,
     -1.377
@@ -96984,7 +96990,7 @@
    "TorsoUmbigo_CE8060": [
     0.0,
     2.206,
-    -1.332
+    -1.292
    ]
   },
   "min": [
@@ -97022,12 +97028,12 @@
     1.0
    ]
   },
-  "drawn": 2851,
+  "drawn": 2917,
   "script": "Policia2.py"
  },
  {
   "name": "Pol2Lurdinha",
-  "triangles": 2914,
+  "triangles": 2980,
   "limit": 3700,
   "parts": [
    "FootLChinelo_FF4254",
@@ -97070,11 +97076,11 @@
   "part_centers": {
    "FootLChinelo_FF4254": [
     -0.389,
-    0.217,
-    -0.208
+    0.21,
+    -0.203
    ],
    "ForeLAlgema_FFC42E": [
-    -1.044,
+    -1.019,
     2.15,
     1.019
    ],
@@ -97106,7 +97112,7 @@
    "HeadAcoTropa_CEDCF6": [
     0.0,
     4.487,
-    0.061
+    0.057
    ],
    "HeadBoca_681C2C": [
     0.0,
@@ -97136,7 +97142,7 @@
    "HeadCapaceteTropa_1C203A": [
     0.0,
     4.467,
-    0.117
+    0.113
    ],
    "HeadCoque_DBD1F1": [
     0.0,
@@ -97245,7 +97251,7 @@
    ],
    "TorsoXale_141A42": [
     0.0,
-    2.84,
+    2.85,
     -0.003
    ]
   },
@@ -97284,12 +97290,12 @@
     1.0
    ]
   },
-  "drawn": 2914,
+  "drawn": 2980,
   "script": "Policia2.py"
  },
  {
   "name": "Pol2Magrela",
-  "triangles": 3084,
+  "triangles": 3178,
   "limit": 3700,
   "parts": [
    "HandLBinoculo_141A42",
@@ -97329,7 +97335,7 @@
    "TorsoDragonaRua_FFC42E",
    "TorsoForroRua_2C74FF",
    "TorsoGola_141A42",
-   "TorsoLuzTropa_5CD6FF",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoOmbroElite_E28A14"
   ],
@@ -97367,7 +97373,7 @@
    "HeadAcoTropa_CEDCF6": [
     0.0,
     10.445,
-    -0.255
+    -0.265
    ],
    "HeadBoca_C4224A": [
     0.119,
@@ -97390,14 +97396,14 @@
     -3.115
    ],
    "HeadCabelo_8634AA": [
-    -0.732,
-    8.712,
-    2.328
+    -0.75,
+    8.594,
+    2.227
    ],
    "HeadCapaceteTropa_1C203A": [
     0.0,
     10.364,
-    -0.037
+    -0.047
    ],
    "HeadGiroGala_2896FF": [
     0.114,
@@ -97506,7 +97512,7 @@
    ],
    "TorsoDragonaRua_FFC42E": [
     -0.021,
-    2.586,
+    2.603,
     0.242
    ],
    "TorsoForroRua_2C74FF": [
@@ -97519,7 +97525,7 @@
     2.651,
     -0.003
    ],
-   "TorsoLuzTropa_5CD6FF": [
+   "TorsoLuzTropa_5CD6FF_Neon": [
     0.0,
     2.55,
     -0.705
@@ -97536,24 +97542,24 @@
    ]
   },
   "min": [
-   -4.669,
+   -4.705,
    -0.05,
    -5.871
   ],
   "max": [
-   3.854,
+   3.82,
    15.919,
-   8.556
+   8.353
   ],
   "center": [
-   -0.408,
+   -0.443,
    7.934,
-   1.343
+   1.241
   ],
   "size": [
-   8.523,
+   8.525,
    15.969,
-   14.426
+   14.224
   ],
   "longest": 15.969,
   "pivot": true,
@@ -97570,18 +97576,18 @@
     1.0
    ]
   },
-  "drawn": 3084,
+  "drawn": 3178,
   "script": "Policia2.py"
  },
  {
   "name": "Pol2Novato",
-  "triangles": 3078,
+  "triangles": 3144,
   "limit": 3700,
   "parts": [
-   "ArmLMangaRua_2C74FF",
-   "ArmLOuroRua_FFC42E",
-   "ArmRMangaRua_2C74FF",
-   "ArmROuroRua_FFC42E",
+   "ArmLMangaFarda_2C74FF",
+   "ArmLOuroFarda_FFC42E",
+   "ArmRMangaFarda_2C74FF",
+   "ArmROuroFarda_FFC42E",
    "HandRDedos_FFD2AC",
    "HandRMacarrao_FF5C48",
    "HeadAbaGala_141A42",
@@ -97606,37 +97612,37 @@
    "HeadSobra_C6622A",
    "HeadViseiraTropa_5CD6FF",
    "HipFraldaFarda_2C74FF",
-   "HipOuroFarda_FFC42E",
+   "HipOuroRua_FFC42E",
    "Pivot",
    "TorsoBico_FF5C48",
    "TorsoCapaElite_141A42",
    "TorsoColeteTropa_1C203A",
    "TorsoDebrum_FFC42E",
    "TorsoGola_141A42",
-   "TorsoLuzTropa_5CD6FF",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoOmbroElite_E28A14",
    "TorsoPintinho_FFE24A"
   ],
   "part_centers": {
-   "ArmLMangaRua_2C74FF": [
-    -0.941,
-    2.57,
+   "ArmLMangaFarda_2C74FF": [
+    -0.976,
+    2.56,
     0.0
    ],
-   "ArmLOuroRua_FFC42E": [
-    -0.938,
-    2.24,
+   "ArmLOuroFarda_FFC42E": [
+    -0.969,
+    2.22,
     0.0
    ],
-   "ArmRMangaRua_2C74FF": [
-    0.941,
-    2.57,
+   "ArmRMangaFarda_2C74FF": [
+    0.976,
+    2.56,
     0.0
    ],
-   "ArmROuroRua_FFC42E": [
-    0.938,
-    2.24,
+   "ArmROuroFarda_FFC42E": [
+    0.969,
+    2.22,
     0.0
    ],
    "HandRDedos_FFD2AC": [
@@ -97646,8 +97652,8 @@
    ],
    "HandRMacarrao_FF5C48": [
     1.019,
-    1.165,
-    -1.093
+    1.294,
+    -0.967
    ],
    "HeadAbaGala_141A42": [
     0.057,
@@ -97656,8 +97662,8 @@
    ],
    "HeadAcoTropa_CEDCF6": [
     0.0,
-    4.481,
-    0.053
+    4.489,
+    0.052
    ],
    "HeadBoca_681C2C": [
     0.02,
@@ -97672,7 +97678,7 @@
    "HeadBrava_C8642C": [
     0.0,
     4.602,
-    -0.677
+    -0.651
    ],
    "HeadCabelo_C46028": [
     0.0,
@@ -97681,8 +97687,8 @@
    ],
    "HeadCapaceteTropa_1C203A": [
     0.0,
-    4.486,
-    0.156
+    4.497,
+    0.161
    ],
    "HeadGiroGala_2896FF": [
     -0.212,
@@ -97690,8 +97696,8 @@
     0.097
    ],
    "HeadGiroTropa_2896FF": [
-    -0.37,
-    5.58,
+    -0.4,
+    5.64,
     -0.05
    ],
    "HeadIris_2496FF": [
@@ -97740,26 +97746,26 @@
     0.097
    ],
    "HeadSireneTropa_FF2E3C": [
-    0.37,
-    5.58,
+    0.4,
+    5.64,
     -0.05
    ],
    "HeadSobra_C6622A": [
     0.0,
     4.674,
-    -0.68
+    -0.654
    ],
    "HeadViseiraTropa_5CD6FF": [
     0.0,
-    5.381,
-    -0.526
+    5.434,
+    -0.551
    ],
    "HipFraldaFarda_2C74FF": [
     0.0,
     1.91,
     0.0
    ],
-   "HipOuroFarda_FFC42E": [
+   "HipOuroRua_FFC42E": [
     0.0,
     1.62,
     0.0
@@ -97776,7 +97782,7 @@
    ],
    "TorsoCapaElite_141A42": [
     0.0,
-    1.747,
+    1.913,
     1.232
    ],
    "TorsoColeteTropa_1C203A": [
@@ -97794,14 +97800,14 @@
     2.628,
     -0.235
    ],
-   "TorsoLuzTropa_5CD6FF": [
+   "TorsoLuzTropa_5CD6FF_Neon": [
     0.0,
     2.55,
     -0.673
    ],
    "TorsoOmbreiraElite_FFC42E": [
     0.0,
-    2.287,
+    2.452,
     0.808
    ],
    "TorsoOmbroElite_E28A14": [
@@ -97818,22 +97824,22 @@
   "min": [
    -2.268,
    -0.05,
-   -2.915
+   -2.663
   ],
   "max": [
    2.268,
    6.092,
-   2.319
+   2.32
   ],
   "center": [
    0.0,
    3.021,
-   -0.298
+   -0.171
   ],
   "size": [
    4.535,
    6.142,
-   5.233
+   4.982
   ],
   "longest": 6.142,
   "pivot": true,
@@ -97850,7 +97856,7 @@
     1.0
    ]
   },
-  "drawn": 3078,
+  "drawn": 3144,
   "script": "Policia2.py"
  },
  {
@@ -111621,7 +111627,7 @@
  },
  {
   "name": "SalaSurf",
-  "triangles": 4211,
+  "triangles": 4651,
   "limit": 4800,
   "parts": [
    "Agua1_2668A8",
@@ -111633,11 +111639,11 @@
    "Coral_FF6C50",
    "Creme_FAE6BC",
    "Espuma_FFFEF8",
-   "Fio_22202E",
    "Globo_FFEECE_Glass",
    "Lampada_FFD684_Neon",
    "Madeira2_885434",
    "Madeira_CA884E",
+   "Mascara_22202E",
    "Pele_D68254",
    "Pivot",
    "Roxo_9668CE",
@@ -111683,18 +111689,13 @@
    ],
    "Creme_FAE6BC": [
     -0.062,
-    5.71,
-    14.66
+    5.347,
+    13.685
    ],
    "Espuma_FFFEF8": [
     0.0,
     7.113,
     13.8
-   ],
-   "Fio_22202E": [
-    0.666,
-    8.345,
-    12.465
    ],
    "Globo_FFEECE_Glass": [
     0.0,
@@ -111715,6 +111716,11 @@
     0.0,
     3.303,
     13.685
+   ],
+   "Mascara_22202E": [
+    0.0,
+    6.035,
+    10.761
    ],
    "Pele_D68254": [
     15.997,
@@ -111769,7 +111775,7 @@
   ],
   "longest": 34.073,
   "pivot": true,
-  "drawn": 4448,
+  "drawn": 5008,
   "script": "LojaSurf.py"
  },
  {
@@ -111899,7 +111905,7 @@
  },
  {
   "name": "VivoSurf",
-  "triangles": 596,
+  "triangles": 603,
   "limit": 700,
   "parts": [
    "Ciranda_22202E",
@@ -111914,8 +111920,8 @@
   "part_centers": {
    "Ciranda_22202E": [
     0.442,
-    10.167,
-    9.074
+    10.122,
+    9.091
    ],
    "Ciranda_708CAC": [
     3.1,
@@ -111989,7 +111995,7 @@
     ]
    }
   },
-  "drawn": 612,
+  "drawn": 625,
   "script": "LojaSurf.py"
  },
  {
@@ -112375,7 +112381,7 @@
  },
  {
   "name": "MesaoAntiquario",
-  "triangles": 1165,
+  "triangles": 1207,
   "limit": 1300,
   "parts": [
    "Creme2_CEB286",
@@ -112499,7 +112505,7 @@
   ],
   "longest": 16.69,
   "pivot": true,
-  "drawn": 1242,
+  "drawn": 1282,
   "script": "LojaAntiquario.py"
  },
  {
@@ -112561,9 +112567,9 @@
     0.0
    ],
    "Rosa_EC928C": [
-    -1.224,
-    2.513,
-    -1.226
+    -1.218,
+    2.517,
+    -1.294
    ],
    "Tinta_22202E": [
     0.0,
@@ -112579,7 +112585,7 @@
   "min": [
    -4.0,
    -0.05,
-   -2.0
+   -2.088
   ],
   "max": [
    4.0,
@@ -112589,12 +112595,12 @@
   "center": [
    0.0,
    3.125,
-   0.0
+   -0.044
   ],
   "size": [
    8.0,
    6.35,
-   4.0
+   4.088
   ],
   "longest": 8.0,
   "pivot": true,
@@ -112603,7 +112609,7 @@
  },
  {
   "name": "QuadroCapivara",
-  "triangles": 340,
+  "triangles": 342,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -112677,9 +112683,9 @@
     -0.181
    ],
    "Item_FFFEF8": [
-    -0.01,
-    1.652,
-    -0.132
+    0.0,
+    1.648,
+    -0.133
    ],
    "Pivot": [
     0.0,
@@ -112723,7 +112729,7 @@
     ]
    }
   },
-  "drawn": 340,
+  "drawn": 342,
   "script": "LojaAntiquario.py"
  },
  {
@@ -112881,7 +112887,7 @@
  },
  {
   "name": "TelhadoAntiquario",
-  "triangles": 1489,
+  "triangles": 1494,
   "limit": 1500,
   "parts": [
    "Creme_EEDAB4",
@@ -113013,12 +113019,12 @@
     ]
    }
   },
-  "drawn": 1514,
+  "drawn": 1520,
   "script": "LojaAntiquario.py"
  },
  {
   "name": "VasoRachado",
-  "triangles": 343,
+  "triangles": 347,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -113053,8 +113059,8 @@
     -0.266
    ],
    "Item_CEB286": [
-    -0.808,
-    1.22,
+    -0.428,
+    1.573,
     0.025
    ],
    "Item_EC928C": [
@@ -113114,12 +113120,12 @@
     ]
    }
   },
-  "drawn": 344,
+  "drawn": 348,
   "script": "LojaAntiquario.py"
  },
  {
   "name": "VivoAntiquario",
-  "triangles": 695,
+  "triangles": 699,
   "limit": 700,
   "parts": [
    "Bailarina_22202E",
@@ -113181,19 +113187,19 @@
   "max": [
    1.36,
    10.839,
-   26.739
+   26.726
   ],
   "center": [
    0.0,
    5.395,
-   13.345
+   13.338
   ],
   "size": [
    2.72,
    10.889,
-   26.789
+   26.776
   ],
-  "longest": 26.789,
+  "longest": 26.776,
   "pivot": true,
   "spin_axes": {
    "Bailarina": {
@@ -113209,7 +113215,7 @@
     ]
    }
   },
-  "drawn": 705,
+  "drawn": 709,
   "script": "LojaAntiquario.py"
  },
  {
@@ -113806,7 +113812,7 @@
    "Bico_606276",
    "Bico_FFE6B2",
    "Braco_EE262E",
-   "Cabeca_C8142A",
+   "Cabeca_AA0C28",
    "Cabeca_FFF8F0",
    "Corpo_122258",
    "Lona_1A1C28",
@@ -113814,7 +113820,7 @@
    "Perto_1C6AEE",
    "Perto_222030",
    "Perto_606276",
-   "Perto_C8142A",
+   "Perto_AA0C28",
    "Perto_EE262E",
    "Perto_FFD028",
    "Perto_FFF8F0",
@@ -113854,7 +113860,7 @@
     7.865,
     0.0
    ],
-   "Cabeca_C8142A": [
+   "Cabeca_AA0C28": [
     -7.442,
     8.502,
     0.0
@@ -113894,7 +113900,7 @@
     8.133,
     0.0
    ],
-   "Perto_C8142A": [
+   "Perto_AA0C28": [
     -2.724,
     6.624,
     0.0
@@ -114230,7 +114236,7 @@
  },
  {
   "name": "EsteiraGuarda8",
-  "triangles": 7700,
+  "triangles": 7736,
   "limit": 10600,
   "parts": [
    "Arco_5C7092_Metal",
@@ -114440,7 +114446,7 @@
     ]
    }
   },
-  "drawn": 8284,
+  "drawn": 8320,
   "near": 4489,
   "script": "EsteirasGuarda2.py"
  },
@@ -114949,7 +114955,7 @@
  },
  {
   "name": "BarraOuro",
-  "triangles": 346,
+  "triangles": 350,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -114962,7 +114968,7 @@
   "part_centers": {
    "Item_22202E": [
     0.569,
-    1.575,
+    1.577,
     0.149
    ],
    "Item_E49630": [
@@ -115027,7 +115033,7 @@
     ]
    }
   },
-  "drawn": 354,
+  "drawn": 352,
   "script": "LojaCambio.py"
  },
  {
@@ -115083,7 +115089,7 @@
    ],
    "Tinta_22202E": [
     0.0,
-    3.324,
+    3.239,
     -1.26
    ],
    "Vermelho_C43234": [
@@ -115119,7 +115125,7 @@
  },
  {
   "name": "Cofrinho",
-  "triangles": 349,
+  "triangles": 347,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -115133,24 +115139,24 @@
   ],
   "part_centers": {
    "Item_22202E": [
-    -0.29,
+    -0.223,
     1.577,
-    -0.26
+    -0.213
    ],
    "Item_CE6870": [
     -0.041,
     1.091,
-    0.119
+    0.097
    ],
    "Item_E49630": [
     -0.0,
-    2.26,
+    2.365,
     0.18
    ],
    "Item_ECDEB6": [
-    -0.854,
-    1.22,
-    0.672
+    -0.922,
+    1.09,
+    -0.298
    ],
    "Item_EE9696": [
     0.0,
@@ -115159,7 +115165,7 @@
    ],
    "Item_FFC640": [
     -0.0,
-    2.26,
+    2.365,
     0.18
    ],
    "Item_FFFEF8": [
@@ -115174,26 +115180,26 @@
    ]
   },
   "min": [
-   -1.546,
+   -1.413,
    -0.05,
    -1.225
   ],
   "max": [
    0.976,
-   2.697,
-   1.438
+   2.7,
+   1.393
   ],
   "center": [
-   -0.285,
-   1.324,
-   0.107
+   -0.219,
+   1.325,
+   0.084
   ],
   "size": [
-   2.522,
-   2.747,
-   2.663
+   2.389,
+   2.75,
+   2.618
   ],
-  "longest": 2.747,
+  "longest": 2.75,
   "pivot": true,
   "spin_axes": {
    "Item": {
@@ -115209,12 +115215,12 @@
     ]
    }
   },
-  "drawn": 349,
+  "drawn": 347,
   "script": "LojaCambio.py"
  },
  {
   "name": "FachadaCambio",
-  "triangles": 2565,
+  "triangles": 2557,
   "limit": 3000,
   "parts": [
    "ContornoEn_E49630",
@@ -115222,17 +115228,17 @@
    "Creme_ECDEB6",
    "NomeEn_FFF2C4",
    "NomePt_FFF2C4",
-   "Nota_A2CA94",
+   "Nota_B2D292",
    "Olho_FFFEF8",
    "Ouro2_E49630",
    "Ouro_FFC640",
-   "Parede_7EAA7A",
+   "Parede_8EB274",
    "Pivot",
    "Porco2_CE6870",
    "Porco_EE9696",
    "Tinta_22202E",
-   "Verde2_1A5C48",
-   "Verde_288662",
+   "Verde2_226042",
+   "Verde_3E8E5A",
    "Vidro_B0E2F8_Glass"
   ],
   "part_centers": {
@@ -115261,7 +115267,7 @@
     11.682,
     -3.2
    ],
-   "Nota_A2CA94": [
+   "Nota_B2D292": [
     0.0,
     5.748,
     -1.687
@@ -115281,7 +115287,7 @@
     6.627,
     -1.37
    ],
-   "Parede_7EAA7A": [
+   "Parede_8EB274": [
     0.0,
     6.45,
     0.05
@@ -115306,15 +115312,15 @@
     7.429,
     -2.269
    ],
-   "Verde2_1A5C48": [
+   "Verde2_226042": [
     0.0,
     6.49,
     -1.68
    ],
-   "Verde_288662": [
+   "Verde_3E8E5A": [
     0.0,
     6.695,
-    -1.085
+    -1.084
    ],
    "Vidro_B0E2F8_Glass": [
     0.0,
@@ -115344,7 +115350,7 @@
   ],
   "longest": 36.0,
   "pivot": true,
-  "drawn": 2616,
+  "drawn": 2608,
   "languages": {
    "En": 264,
    "Pt": 398
@@ -115434,7 +115440,7 @@
  },
  {
   "name": "MesaoCambio",
-  "triangles": 1206,
+  "triangles": 1239,
   "limit": 1300,
   "parts": [
    "Couro2_824A2E",
@@ -115444,14 +115450,14 @@
    "Creme_ECDEB6",
    "Globo_B2F0C6_Glass",
    "Lampada_FFD684_Neon",
-   "Nota_A2CA94",
+   "Nota_B2D292",
    "Olho_FFFEF8",
    "Ouro2_E49630",
    "Ouro_FFC640",
    "Pivot",
    "Porco2_CE6870",
    "Tinta_22202E",
-   "Verde_288662",
+   "Verde_3E8E5A",
    "Vermelho_C43234",
    "Vidro_D8EEF4_Glass"
   ],
@@ -115491,7 +115497,7 @@
     4.66,
     15.13
    ],
-   "Nota_A2CA94": [
+   "Nota_B2D292": [
     -2.922,
     2.955,
     14.667
@@ -115526,8 +115532,8 @@
     3.53,
     13.92
    ],
-   "Verde_288662": [
-    -2.779,
+   "Verde_3E8E5A": [
+    -2.778,
     3.623,
     15.835
    ],
@@ -115564,12 +115570,12 @@
   ],
   "longest": 16.79,
   "pivot": true,
-  "drawn": 1226,
+  "drawn": 1259,
   "script": "LojaCambio.py"
  },
  {
   "name": "MoedaGigante",
-  "triangles": 349,
+  "triangles": 350,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -115590,12 +115596,12 @@
    "Item_C43234": [
     -0.015,
     1.098,
-    -0.061
+    -0.069
    ],
    "Item_E49630": [
     0.0,
     1.249,
-    -0.0
+    -0.01
    ],
    "Item_ECDEB6": [
     -0.034,
@@ -115603,9 +115609,9 @@
     -0.282
    ],
    "Item_FFC640": [
-    0.005,
-    1.476,
-    -0.076
+    -0.002,
+    1.461,
+    -0.073
    ],
    "Item_FFF4BE_Neon": [
     -0.98,
@@ -115624,26 +115630,26 @@
    ]
   },
   "min": [
-   -1.43,
+   -1.541,
    -0.05,
    -0.502
   ],
   "max": [
-   1.412,
+   1.537,
    2.68,
    0.27
   ],
   "center": [
-   -0.009,
+   -0.002,
    1.315,
    -0.116
   ],
   "size": [
-   2.842,
+   3.078,
    2.73,
    0.772
   ],
-  "longest": 2.842,
+  "longest": 3.078,
   "pivot": true,
   "spin_axes": {
    "Item": {
@@ -115659,12 +115665,12 @@
     ]
    }
   },
-  "drawn": 349,
+  "drawn": 350,
   "script": "LojaCambio.py"
  },
  {
   "name": "SalaCambio",
-  "triangles": 4623,
+  "triangles": 4743,
   "limit": 4800,
   "parts": [
    "Aco_B2C4BA",
@@ -115676,17 +115682,17 @@
    "Olho_FFFEF8",
    "Ouro2_E49630",
    "Ouro_FFC640",
-   "Papel2_7EAA7A",
-   "Papel3_A2CA94",
-   "Papel_5C8462",
-   "Piso2_709682",
+   "Papel2_8EB274",
+   "Papel3_B2D292",
+   "Papel_64885C",
+   "Piso2_8EA676",
    "Piso_CEC096",
    "Pivot",
    "Porco2_CE6870",
    "Porco_EE9696",
    "Tinta_22202E",
-   "Verde2_1A5C48",
-   "Verde_288662",
+   "Verde2_226042",
+   "Verde_3E8E5A",
    "Vermelho_C43234"
   ],
   "part_centers": {
@@ -115735,22 +115741,22 @@
     5.642,
     13.8
    ],
-   "Papel2_7EAA7A": [
+   "Papel2_8EB274": [
     0.0,
     7.739,
     13.8
    ],
-   "Papel3_A2CA94": [
+   "Papel3_B2D292": [
     0.0,
     7.739,
     13.925
    ],
-   "Papel_5C8462": [
+   "Papel_64885C": [
     0.0,
     6.0,
     12.64
    ],
-   "Piso2_709682": [
+   "Piso2_8EA676": [
     0.0,
     6.028,
     13.8
@@ -115780,12 +115786,12 @@
     5.46,
     14.61
    ],
-   "Verde2_1A5C48": [
+   "Verde2_226042": [
     0.0,
     5.45,
     13.8
    ],
-   "Verde_288662": [
+   "Verde_3E8E5A": [
     0.0,
     5.98,
     13.8
@@ -115818,12 +115824,12 @@
   ],
   "longest": 34.0,
   "pivot": true,
-  "drawn": 4740,
+  "drawn": 4891,
   "script": "LojaCambio.py"
  },
  {
   "name": "TelhadoCambio",
-  "triangles": 1434,
+  "triangles": 1472,
   "limit": 1500,
   "parts": [
    "Ouro2_E49630",
@@ -115838,14 +115844,14 @@
   ],
   "part_centers": {
    "Ouro2_E49630": [
-    -2.238,
-    3.595,
-    -1.282
+    -2.374,
+    3.609,
+    -1.157
    ],
    "Ouro_FFC640": [
-    -2.238,
-    3.741,
-    -1.309
+    -2.424,
+    3.756,
+    -1.109
    ],
    "Pivot": [
     0.0,
@@ -115854,62 +115860,62 @@
    ],
    "Topo_22202E": [
     0.876,
-    12.647,
+    12.717,
     -1.554
    ],
    "Topo_C43234": [
     0.915,
-    12.42,
+    12.49,
     -1.47
    ],
    "Topo_E49630": [
-    1.404,
+    1.4,
     11.306,
     -0.95
    ],
    "Topo_ECDEB6": [
     0.774,
-    11.73,
+    11.8,
     -1.556
    ],
    "Topo_FFC640": [
     1.156,
-    11.548,
+    11.509,
     -0.95
    ],
    "Topo_FFFEF8": [
-    0.858,
-    13.132,
-    -1.593
+    0.85,
+    13.202,
+    -1.59
    ]
   },
   "min": [
-   -10.247,
-   -0.092,
-   -6.768
+   -10.347,
+   -0.05,
+   -6.368
   ],
   "max": [
-   5.771,
-   15.857,
+   5.759,
+   15.848,
    4.15
   ],
   "center": [
-   -2.238,
-   7.882,
-   -1.309
+   -2.294,
+   7.899,
+   -1.109
   ],
   "size": [
-   16.018,
-   15.949,
-   10.917
+   16.106,
+   15.898,
+   10.517
   ],
-  "longest": 16.018,
+  "longest": 16.106,
   "pivot": true,
   "spin_axes": {
    "Topo": {
     "point": [
      1.4,
-     7.32,
+     7.25,
      -0.95
     ],
     "axis": [
@@ -115919,12 +115925,12 @@
     ]
    }
   },
-  "drawn": 1456,
+  "drawn": 1496,
   "script": "LojaCambio.py"
  },
  {
   "name": "VivoCambio",
-  "triangles": 499,
+  "triangles": 519,
   "limit": 700,
   "parts": [
    "Moeda_22202E",
@@ -115968,8 +115974,8 @@
     25.2
    ],
    "Moeda_FFFEF8": [
-    -0.008,
-    8.951,
+    0.0,
+    8.95,
     25.222
    ],
    "Pivot": [
@@ -116014,7 +116020,7 @@
     ]
    }
   },
-  "drawn": 515,
+  "drawn": 537,
   "script": "LojaCambio.py"
  },
  {
@@ -116716,5 +116722,2955 @@
   },
   "drawn": 2168,
   "script": "Disputa.py"
+ },
+ {
+  "name": "CranioCristal",
+  "triangles": 342,
+  "limit": 350,
+  "parts": [
+   "Item_683EA8",
+   "Item_6EE2DE",
+   "Item_964A2C",
+   "Item_9660D6",
+   "Item_C496F6",
+   "Item_E6FFFC_Neon",
+   "Item_FCF2D8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_683EA8": [
+    0.12,
+    1.541,
+    -0.691
+   ],
+   "Item_6EE2DE": [
+    0.004,
+    1.99,
+    -0.156
+   ],
+   "Item_964A2C": [
+    -0.033,
+    0.23,
+    0.0
+   ],
+   "Item_9660D6": [
+    -0.054,
+    0.964,
+    0.294
+   ],
+   "Item_C496F6": [
+    -0.004,
+    1.206,
+    -0.183
+   ],
+   "Item_E6FFFC_Neon": [
+    -0.007,
+    1.88,
+    -0.469
+   ],
+   "Item_FCF2D8": [
+    0.145,
+    0.809,
+    -0.611
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.456,
+   -0.05,
+   -1.193
+  ],
+  "max": [
+   1.348,
+   2.545,
+   1.083
+  ],
+  "center": [
+   -0.054,
+   1.247,
+   -0.055
+  ],
+  "size": [
+   2.804,
+   2.595,
+   2.276
+  ],
+  "longest": 2.804,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 343,
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "DenteDino",
+  "triangles": 341,
+  "limit": 350,
+  "parts": [
+   "Item_249490",
+   "Item_964A2C",
+   "Item_C49C64",
+   "Item_FCF2D8",
+   "Item_FFBE38_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_249490": [
+    0.0,
+    0.19,
+    0.0
+   ],
+   "Item_964A2C": [
+    0.0,
+    0.17,
+    0.0
+   ],
+   "Item_C49C64": [
+    -0.201,
+    0.526,
+    0.0
+   ],
+   "Item_FCF2D8": [
+    -0.006,
+    1.607,
+    0.0
+   ],
+   "Item_FFBE38_Metal": [
+    -0.189,
+    1.014,
+    -0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.08,
+   -0.05,
+   -1.027
+  ],
+  "max": [
+   1.08,
+   2.568,
+   1.027
+  ],
+  "center": [
+   0.0,
+   1.259,
+   0.0
+  ],
+  "size": [
+   2.16,
+   2.618,
+   2.054
+  ],
+  "longest": 2.618,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 341,
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "EstanteFosseis",
+  "triangles": 595,
+  "limit": 600,
+  "parts": [
+   "Ambar_F09228",
+   "Areia_EEC480",
+   "Barro_BE6436",
+   "Cacto_529654",
+   "Creme_FAE2B4",
+   "Dente_FCF2D8",
+   "Fundo_542E26",
+   "Lampiao_16686C",
+   "Lenco_D03C2E",
+   "Madeira_9C6238",
+   "Mascara_22202E",
+   "Olho_FFFEF8",
+   "Osso_EAD29E",
+   "Pivot",
+   "Tabua2_C4864E",
+   "Tabua_70442A",
+   "Terra_964A2C",
+   "Vidro_D8EEF4_Glass"
+  ],
+  "part_centers": {
+   "Ambar_F09228": [
+    1.65,
+    3.49,
+    -0.225
+   ],
+   "Areia_EEC480": [
+    1.714,
+    1.742,
+    -0.196
+   ],
+   "Barro_BE6436": [
+    -2.1,
+    4.95,
+    -0.15
+   ],
+   "Cacto_529654": [
+    -2.1,
+    5.59,
+    -0.15
+   ],
+   "Creme_FAE2B4": [
+    1.65,
+    3.67,
+    -0.73
+   ],
+   "Dente_FCF2D8": [
+    2.1,
+    5.092,
+    -0.2
+   ],
+   "Fundo_542E26": [
+    -0.248,
+    3.292,
+    -0.564
+   ],
+   "Lampiao_16686C": [
+    2.1,
+    5.72,
+    -0.15
+   ],
+   "Lenco_D03C2E": [
+    -1.6,
+    2.93,
+    -0.2
+   ],
+   "Madeira_9C6238": [
+    -1.6,
+    1.52,
+    -0.75
+   ],
+   "Mascara_22202E": [
+    1.65,
+    3.86,
+    -0.78
+   ],
+   "Olho_FFFEF8": [
+    1.65,
+    3.83,
+    -0.78
+   ],
+   "Osso_EAD29E": [
+    0.0,
+    3.863,
+    -0.355
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua2_C4864E": [
+    0.0,
+    3.55,
+    0.04
+   ],
+   "Tabua_70442A": [
+    0.0,
+    3.4,
+    0.234
+   ],
+   "Terra_964A2C": [
+    1.6,
+    1.63,
+    -0.12
+   ],
+   "Vidro_D8EEF4_Glass": [
+    2.1,
+    5.14,
+    -0.15
+   ]
+  },
+  "min": [
+   -3.99,
+   -0.05,
+   -1.246
+  ],
+  "max": [
+   3.99,
+   7.74,
+   1.2
+  ],
+  "center": [
+   0.0,
+   3.845,
+   -0.023
+  ],
+  "size": [
+   7.98,
+   7.79,
+   2.446
+  ],
+  "longest": 7.98,
+  "pivot": true,
+  "drawn": 611,
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "FachadaFosseis",
+  "triangles": 2850,
+  "limit": 3000,
+  "parts": [
+   "Areia_EEC480",
+   "ContornoEn_542E26",
+   "ContornoPt_542E26",
+   "Dente_FCF2D8",
+   "Fundo_542E26",
+   "Moldura_16686C",
+   "NomeEn_FCF2D8",
+   "NomePt_FCF2D8",
+   "Osso_EAD29E",
+   "Parede_BE6436",
+   "Peitoril_C49C64",
+   "Pivot",
+   "Terra_964A2C",
+   "Toldo_249490",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "Areia_EEC480": [
+    -1.16,
+    6.244,
+    -2.052
+   ],
+   "ContornoEn_542E26": [
+    0.013,
+    11.679,
+    -3.19
+   ],
+   "ContornoPt_542E26": [
+    -0.005,
+    11.684,
+    -3.19
+   ],
+   "Dente_FCF2D8": [
+    0.0,
+    10.874,
+    -2.4
+   ],
+   "Fundo_542E26": [
+    0.0,
+    5.35,
+    -0.19
+   ],
+   "Moldura_16686C": [
+    0.0,
+    7.6,
+    -1.05
+   ],
+   "NomeEn_FCF2D8": [
+    0.009,
+    11.681,
+    -3.3
+   ],
+   "NomePt_FCF2D8": [
+    -0.006,
+    11.683,
+    -3.3
+   ],
+   "Osso_EAD29E": [
+    0.0,
+    6.378,
+    -1.793
+   ],
+   "Parede_BE6436": [
+    0.0,
+    6.45,
+    0.05
+   ],
+   "Peitoril_C49C64": [
+    0.0,
+    6.633,
+    -0.375
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Terra_964A2C": [
+    0.0,
+    6.918,
+    -1.83
+   ],
+   "Toldo_249490": [
+    0.0,
+    11.805,
+    -1.5
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.02,
+   -0.05,
+   -3.46
+  ],
+  "max": [
+   18.02,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.43
+  ],
+  "size": [
+   36.04,
+   13.05,
+   4.06
+  ],
+  "longest": 36.04,
+  "pivot": true,
+  "drawn": 3032,
+  "languages": {
+   "En": 460,
+   "Pt": 599
+  },
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "MesaEscavacao",
+  "triangles": 569,
+  "limit": 600,
+  "parts": [
+   "Areia_EEC480",
+   "Caramelo_D88E42",
+   "Creme_FAE2B4",
+   "Fundo_542E26",
+   "Lampiao_16686C",
+   "Lenco_D03C2E",
+   "Mascara_22202E",
+   "Olho_FFFEF8",
+   "Osso_EAD29E",
+   "Pele_A65E2A",
+   "Pivot",
+   "Tabua2_C4864E",
+   "Tabua_9C6238"
+  ],
+  "part_centers": {
+   "Areia_EEC480": [
+    0.0,
+    2.888,
+    0.0
+   ],
+   "Caramelo_D88E42": [
+    3.241,
+    3.46,
+    -0.503
+   ],
+   "Creme_FAE2B4": [
+    0.518,
+    3.178,
+    -0.741
+   ],
+   "Fundo_542E26": [
+    -1.687,
+    3.47,
+    -0.54
+   ],
+   "Lampiao_16686C": [
+    -2.615,
+    2.976,
+    0.578
+   ],
+   "Lenco_D03C2E": [
+    -1.849,
+    3.626,
+    -0.352
+   ],
+   "Mascara_22202E": [
+    3.022,
+    3.535,
+    -0.4
+   ],
+   "Olho_FFFEF8": [
+    2.975,
+    3.635,
+    -0.56
+   ],
+   "Osso_EAD29E": [
+    0.487,
+    3.2,
+    -0.538
+   ],
+   "Pele_A65E2A": [
+    3.275,
+    4.039,
+    -0.327
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua2_C4864E": [
+    0.0,
+    2.51,
+    0.0
+   ],
+   "Tabua_9C6238": [
+    0.0,
+    2.072,
+    0.0
+   ]
+  },
+  "min": [
+   -3.92,
+   -0.05,
+   -1.883
+  ],
+  "max": [
+   4.037,
+   4.406,
+   1.883
+  ],
+  "center": [
+   0.058,
+   2.178,
+   0.0
+  ],
+  "size": [
+   7.957,
+   4.456,
+   3.765
+  ],
+  "longest": 7.957,
+  "pivot": true,
+  "drawn": 573,
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "MesaoFosseis",
+  "triangles": 1234,
+  "limit": 1300,
+  "parts": [
+   "Barro_BE6436",
+   "Caramelo_D88E42",
+   "Creme_FAE2B4",
+   "Fundo_542E26",
+   "Lenco_D03C2E",
+   "Madeira_9C6238",
+   "Mascara_22202E",
+   "Opala_60C4B8",
+   "Ouro_FFBE38_Metal",
+   "Pivot",
+   "Tabua2_C4864E",
+   "Terra_964A2C",
+   "Turquesa_249490",
+   "Violeta_7E5CBA"
+  ],
+  "part_centers": {
+   "Barro_BE6436": [
+    0.0,
+    2.42,
+    15.0
+   ],
+   "Caramelo_D88E42": [
+    -0.014,
+    1.8,
+    13.266
+   ],
+   "Creme_FAE2B4": [
+    0.08,
+    2.825,
+    14.433
+   ],
+   "Fundo_542E26": [
+    -0.017,
+    1.95,
+    14.982
+   ],
+   "Lenco_D03C2E": [
+    -0.206,
+    3.362,
+    14.379
+   ],
+   "Madeira_9C6238": [
+    1.722,
+    3.127,
+    14.621
+   ],
+   "Mascara_22202E": [
+    -0.024,
+    1.875,
+    13.225
+   ],
+   "Opala_60C4B8": [
+    -0.139,
+    1.56,
+    13.323
+   ],
+   "Ouro_FFBE38_Metal": [
+    0.997,
+    2.154,
+    14.03
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua2_C4864E": [
+    -0.016,
+    2.39,
+    14.905
+   ],
+   "Terra_964A2C": [
+    0.0,
+    1.49,
+    15.0
+   ],
+   "Turquesa_249490": [
+    0.224,
+    2.344,
+    14.463
+   ],
+   "Violeta_7E5CBA": [
+    -0.0,
+    1.5,
+    13.45
+   ]
+  },
+  "min": [
+   -4.72,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   4.686,
+   5.184,
+   16.671
+  ],
+  "center": [
+   -0.017,
+   2.567,
+   8.31
+  ],
+  "size": [
+   9.406,
+   5.234,
+   16.721
+  ],
+  "longest": 16.721,
+  "pivot": true,
+  "drawn": 1275,
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "OvoRachado",
+  "triangles": 350,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_308084",
+   "Item_542E26",
+   "Item_70C4AA",
+   "Item_EEBE5C",
+   "Item_FFBE38",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    -0.003,
+    1.603,
+    -0.727
+   ],
+   "Item_308084": [
+    -0.054,
+    1.385,
+    -0.441
+   ],
+   "Item_542E26": [
+    0.0,
+    1.36,
+    0.0
+   ],
+   "Item_70C4AA": [
+    0.059,
+    1.343,
+    0.141
+   ],
+   "Item_EEBE5C": [
+    -0.035,
+    0.332,
+    0.0
+   ],
+   "Item_FFBE38": [
+    0.0,
+    1.6,
+    -0.7
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.376,
+   -0.05,
+   -1.399
+  ],
+  "max": [
+   1.306,
+   2.466,
+   1.399
+  ],
+  "center": [
+   -0.035,
+   1.208,
+   0.0
+  ],
+  "size": [
+   2.681,
+   2.516,
+   2.799
+  ],
+  "longest": 2.799,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 350,
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "SalaFosseis",
+  "triangles": 4685,
+  "limit": 4800,
+  "parts": [
+   "Arenito_EEB876",
+   "Barro_D27844",
+   "Base_804432",
+   "Caramelo_D88E42",
+   "Chao2_BE824E",
+   "Chao_DEA66A",
+   "Corda_FCF2D8",
+   "Fundo_542E26",
+   "Globo_FFEECE_Glass",
+   "Lampada_FFD684_Neon",
+   "Lenco_D03C2E",
+   "Lona_E2BE84",
+   "Mascara_22202E",
+   "Osso_EAD29E",
+   "Ouro_FFBE38",
+   "Pivot",
+   "Quepe_16686C",
+   "Tabua2_C4864E",
+   "Tabua_9C6238",
+   "Terra_AE5A38"
+  ],
+  "part_centers": {
+   "Arenito_EEB876": [
+    0.0,
+    9.654,
+    13.8
+   ],
+   "Barro_D27844": [
+    0.0,
+    6.0,
+    13.8
+   ],
+   "Base_804432": [
+    0.0,
+    1.349,
+    13.8
+   ],
+   "Caramelo_D88E42": [
+    -15.648,
+    2.692,
+    15.679
+   ],
+   "Chao2_BE824E": [
+    -1.139,
+    4.886,
+    14.15
+   ],
+   "Chao_DEA66A": [
+    0.0,
+    0.03,
+    13.6
+   ],
+   "Corda_FCF2D8": [
+    0.043,
+    5.804,
+    14.12
+   ],
+   "Fundo_542E26": [
+    -0.041,
+    5.556,
+    13.866
+   ],
+   "Globo_FFEECE_Glass": [
+    0.0,
+    10.302,
+    8.65
+   ],
+   "Lampada_FFD684_Neon": [
+    0.0,
+    10.444,
+    8.65
+   ],
+   "Lenco_D03C2E": [
+    -15.737,
+    6.54,
+    16.19
+   ],
+   "Lona_E2BE84": [
+    0.0,
+    6.745,
+    13.8
+   ],
+   "Mascara_22202E": [
+    0.036,
+    7.301,
+    15.528
+   ],
+   "Osso_EAD29E": [
+    0.38,
+    6.204,
+    20.445
+   ],
+   "Ouro_FFBE38": [
+    0.618,
+    8.787,
+    18.005
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Quepe_16686C": [
+    1.844,
+    8.626,
+    13.8
+   ],
+   "Tabua2_C4864E": [
+    -0.149,
+    2.355,
+    17.8
+   ],
+   "Tabua_9C6238": [
+    -0.001,
+    5.964,
+    11.852
+   ],
+   "Terra_AE5A38": [
+    0.0,
+    6.58,
+    13.8
+   ]
+  },
+  "min": [
+   -17.005,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   17.003,
+   12.0,
+   27.0
+  ],
+  "center": [
+   -0.001,
+   5.975,
+   13.475
+  ],
+  "size": [
+   34.008,
+   12.05,
+   27.05
+  ],
+  "longest": 34.008,
+  "pivot": true,
+  "drawn": 4849,
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "TelhadoFosseis",
+  "triangles": 1482,
+  "limit": 1500,
+  "parts": [
+   "Caramelo_D88E42",
+   "Dente_FCF2D8",
+   "Fundo_542E26",
+   "Lenco_D03C2E",
+   "Madeira_9C6238",
+   "Mascara_22202E",
+   "Olho_FFFEF8",
+   "Osso_EAD29E",
+   "Pele_C49C64",
+   "Pivot",
+   "Queixo_EAD29E",
+   "Queixo_FCF2D8",
+   "Queixo_FFBE38_Metal"
+  ],
+  "part_centers": {
+   "Caramelo_D88E42": [
+    -9.867,
+    1.601,
+    -4.944
+   ],
+   "Dente_FCF2D8": [
+    -1.605,
+    4.674,
+    -3.42
+   ],
+   "Fundo_542E26": [
+    4.45,
+    9.085,
+    -6.034
+   ],
+   "Lenco_D03C2E": [
+    -8.663,
+    1.673,
+    -5.069
+   ],
+   "Madeira_9C6238": [
+    -8.4,
+    3.164,
+    -5.248
+   ],
+   "Mascara_22202E": [
+    -1.848,
+    8.173,
+    -4.274
+   ],
+   "Olho_FFFEF8": [
+    3.622,
+    11.782,
+    -5.003
+   ],
+   "Osso_EAD29E": [
+    -2.514,
+    7.866,
+    -2.714
+   ],
+   "Pele_C49C64": [
+    3.825,
+    12.394,
+    -5.13
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Queixo_EAD29E": [
+    2.257,
+    7.216,
+    -4.049
+   ],
+   "Queixo_FCF2D8": [
+    3.332,
+    6.686,
+    -5.088
+   ],
+   "Queixo_FFBE38_Metal": [
+    4.29,
+    6.167,
+    -4.93
+   ]
+  },
+  "min": [
+   -11.897,
+   -0.05,
+   -8.508
+  ],
+  "max": [
+   6.881,
+   15.59,
+   3.08
+  ],
+  "center": [
+   -2.508,
+   7.77,
+   -2.714
+  ],
+  "size": [
+   18.778,
+   15.64,
+   11.588
+  ],
+  "longest": 18.778,
+  "pivot": true,
+  "spin_axes": {
+   "Queixo": {
+    "point": [
+     1.5175,
+     9.0098,
+     -3.2146
+    ],
+    "axis": [
+     -0.692015,
+     0.060543,
+     -0.71934
+    ]
+   }
+  },
+  "drawn": 1513,
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "VivoFosseis",
+  "triangles": 588,
+  "limit": 700,
+  "parts": [
+   "Pivot",
+   "Voador_22202E",
+   "Voador_249490",
+   "Voador_D03C2E",
+   "Voador_E2BE84",
+   "Voador_EAD29E",
+   "Voador_FCF2D8",
+   "Voador_FFBE38"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Voador_22202E": [
+    -0.0,
+    10.503,
+    9.545
+   ],
+   "Voador_249490": [
+    0.0,
+    10.46,
+    11.3
+   ],
+   "Voador_D03C2E": [
+    0.0,
+    10.63,
+    11.168
+   ],
+   "Voador_E2BE84": [
+    0.0,
+    9.81,
+    11.464
+   ],
+   "Voador_EAD29E": [
+    0.002,
+    10.109,
+    10.176
+   ],
+   "Voador_FCF2D8": [
+    -0.0,
+    10.88,
+    10.353
+   ],
+   "Voador_FFBE38": [
+    -0.009,
+    9.271,
+    11.9
+   ]
+  },
+  "min": [
+   -4.781,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   4.786,
+   11.46,
+   12.85
+  ],
+  "center": [
+   0.002,
+   5.705,
+   6.4
+  ],
+  "size": [
+   9.566,
+   11.51,
+   12.9
+  ],
+  "longest": 12.9,
+  "pivot": true,
+  "spin_axes": {
+   "Voador": {
+    "point": [
+     0.0,
+     10.0,
+     11.4
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 599,
+  "script": "LojaFosseis.py"
+ },
+ {
+  "name": "CadarcoNeon",
+  "triangles": 299,
+  "limit": 350,
+  "parts": [
+   "Item_22202E",
+   "Item_308674_Neon",
+   "Item_62BEA4",
+   "Item_E25A44",
+   "Item_F0DAB4",
+   "Item_FCF2D8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_22202E": [
+    -0.02,
+    2.213,
+    -0.686
+   ],
+   "Item_308674_Neon": [
+    0.056,
+    0.712,
+    0.057
+   ],
+   "Item_62BEA4": [
+    0.063,
+    1.096,
+    0.062
+   ],
+   "Item_E25A44": [
+    0.048,
+    1.918,
+    -1.132
+   ],
+   "Item_F0DAB4": [
+    -0.432,
+    1.253,
+    0.1
+   ],
+   "Item_FCF2D8": [
+    0.001,
+    2.2,
+    -0.838
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.246,
+   -0.05,
+   -1.428
+  ],
+  "max": [
+   1.303,
+   2.467,
+   1.411
+  ],
+  "center": [
+   0.029,
+   1.208,
+   -0.009
+  ],
+  "size": [
+   2.548,
+   2.517,
+   2.839
+  ],
+  "longest": 2.839,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 299,
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "FachadaTenis",
+  "triangles": 2042,
+  "limit": 3000,
+  "parts": [
+   "ContornoEn_AC3836",
+   "ContornoPt_AC3836",
+   "Fio_308674_Neon",
+   "Ilhos_4A3C96",
+   "Listra_FF7A5C",
+   "Menta_8CE8CA",
+   "Moldura_FFCB58",
+   "NomeEn_FCF2D8",
+   "NomePt_FCF2D8",
+   "Parede_6CCDB6",
+   "Pivot",
+   "Sola_FFF0D0",
+   "Vidro_B0E2F8_Glass"
+  ],
+  "part_centers": {
+   "ContornoEn_AC3836": [
+    -0.104,
+    11.582,
+    -3.19
+   ],
+   "ContornoPt_AC3836": [
+    -0.109,
+    11.787,
+    -3.19
+   ],
+   "Fio_308674_Neon": [
+    -0.1,
+    10.63,
+    -3.22
+   ],
+   "Ilhos_4A3C96": [
+    0.0,
+    7.083,
+    -1.92
+   ],
+   "Listra_FF7A5C": [
+    0.0,
+    6.375,
+    -1.06
+   ],
+   "Menta_8CE8CA": [
+    -0.576,
+    11.585,
+    -3.236
+   ],
+   "Moldura_FFCB58": [
+    0.0,
+    6.315,
+    -0.15
+   ],
+   "NomeEn_FCF2D8": [
+    -0.103,
+    11.581,
+    -3.3
+   ],
+   "NomePt_FCF2D8": [
+    -0.1,
+    11.794,
+    -3.3
+   ],
+   "Parede_6CCDB6": [
+    0.0,
+    6.45,
+    0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sola_FFF0D0": [
+    0.0,
+    6.5,
+    -1.36
+   ],
+   "Vidro_B0E2F8_Glass": [
+    0.0,
+    6.5,
+    0.0
+   ]
+  },
+  "min": [
+   -18.0,
+   -0.05,
+   -3.45
+  ],
+  "max": [
+   18.0,
+   13.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.475,
+   -1.425
+  ],
+  "size": [
+   36.0,
+   13.05,
+   4.05
+  ],
+  "longest": 36.0,
+  "pivot": true,
+  "drawn": 2092,
+  "languages": {
+   "En": 445,
+   "Pt": 510
+  },
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "MesaoTenis",
+  "triangles": 728,
+  "limit": 1300,
+  "parts": [
+   "Couro_E25A44",
+   "Etiqueta_FCF2D8",
+   "Meia_8066C4",
+   "Meia_F6B842",
+   "Menta_62BEA4",
+   "Noite_221C42",
+   "Pivot",
+   "Tampa_F0DAB4"
+  ],
+  "part_centers": {
+   "Couro_E25A44": [
+    0.0,
+    1.995,
+    14.951
+   ],
+   "Etiqueta_FCF2D8": [
+    1.55,
+    2.115,
+    14.268
+   ],
+   "Meia_8066C4": [
+    -0.169,
+    3.56,
+    14.9
+   ],
+   "Meia_F6B842": [
+    3.1,
+    3.56,
+    15.65
+   ],
+   "Menta_62BEA4": [
+    -0.651,
+    1.74,
+    14.869
+   ],
+   "Noite_221C42": [
+    1.337,
+    1.22,
+    13.362
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tampa_F0DAB4": [
+    0.0,
+    2.763,
+    15.0
+   ]
+  },
+  "min": [
+   -4.375,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   4.375,
+   3.99,
+   16.73
+  ],
+  "center": [
+   0.0,
+   1.97,
+   8.34
+  ],
+  "size": [
+   8.75,
+   4.04,
+   16.78
+  ],
+  "longest": 16.78,
+  "pivot": true,
+  "drawn": 736,
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "ParedeTenis",
+  "triangles": 588,
+  "limit": 600,
+  "parts": [
+   "Cano_BCAEE2_Metal",
+   "Modelo_302A60",
+   "Modelo_62BEA4",
+   "Modelo_BCAEE2",
+   "Modelo_F6B842",
+   "Moldura_FF7A5C",
+   "Noite_22202E",
+   "Painel_8C78D6",
+   "Pivot",
+   "Tabua_484084",
+   "Tabua_5CC4AE",
+   "Tabua_AC3836",
+   "Tabua_F0DAB4"
+  ],
+  "part_centers": {
+   "Cano_BCAEE2_Metal": [
+    2.67,
+    6.329,
+    -0.07
+   ],
+   "Modelo_302A60": [
+    -1.98,
+    6.406,
+    -0.075
+   ],
+   "Modelo_62BEA4": [
+    -1.925,
+    4.235,
+    -0.075
+   ],
+   "Modelo_BCAEE2": [
+    1.586,
+    4.309,
+    -0.125
+   ],
+   "Modelo_F6B842": [
+    0.275,
+    3.84,
+    -0.1
+   ],
+   "Moldura_FF7A5C": [
+    0.0,
+    4.0,
+    0.34
+   ],
+   "Noite_22202E": [
+    -0.647,
+    4.119,
+    -0.583
+   ],
+   "Painel_8C78D6": [
+    0.0,
+    4.0,
+    0.96
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua_484084": [
+    -1.9,
+    3.39,
+    -0.125
+   ],
+   "Tabua_5CC4AE": [
+    -1.875,
+    1.338,
+    -0.11
+   ],
+   "Tabua_AC3836": [
+    1.575,
+    0.92,
+    -0.125
+   ],
+   "Tabua_F0DAB4": [
+    0.0,
+    3.27,
+    0.11
+   ]
+  },
+  "min": [
+   -3.97,
+   -0.05,
+   -0.78
+  ],
+  "max": [
+   3.97,
+   7.98,
+   1.2
+  ],
+  "center": [
+   0.0,
+   3.965,
+   0.21
+  ],
+  "size": [
+   7.94,
+   8.03,
+   1.98
+  ],
+  "longest": 8.03,
+  "pivot": true,
+  "drawn": 620,
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "ProvadorTenis",
+  "triangles": 599,
+  "limit": 600,
+  "parts": [
+   "Banco_2E7C76",
+   "Brilho_BCAEE2",
+   "Espelho_96B2D4",
+   "Gomo2_E8923E",
+   "Gomo_F6B842",
+   "Mascara_22202E",
+   "Meia_8066C4",
+   "Moldura_E25A44",
+   "Pivot",
+   "Sola_F0DAB4"
+  ],
+  "part_centers": {
+   "Banco_2E7C76": [
+    -0.6,
+    0.749,
+    0.349
+   ],
+   "Brilho_BCAEE2": [
+    2.09,
+    5.005,
+    1.475
+   ],
+   "Espelho_96B2D4": [
+    2.05,
+    3.73,
+    1.49
+   ],
+   "Gomo2_E8923E": [
+    -1.224,
+    3.726,
+    0.315
+   ],
+   "Gomo_F6B842": [
+    -1.801,
+    3.575,
+    0.28
+   ],
+   "Mascara_22202E": [
+    -1.982,
+    5.304,
+    -0.137
+   ],
+   "Meia_8066C4": [
+    -0.218,
+    2.373,
+    -0.515
+   ],
+   "Moldura_E25A44": [
+    -0.134,
+    3.568,
+    0.032
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sola_F0DAB4": [
+    -0.23,
+    2.792,
+    -0.645
+   ]
+  },
+  "min": [
+   -3.677,
+   -0.05,
+   -1.827
+  ],
+  "max": [
+   3.35,
+   6.93,
+   1.9
+  ],
+  "center": [
+   -0.164,
+   3.44,
+   0.037
+  ],
+  "size": [
+   7.027,
+   6.98,
+   3.727
+  ],
+  "longest": 7.027,
+  "pivot": true,
+  "drawn": 599,
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "SalaTenis",
+  "triangles": 3347,
+  "limit": 4800,
+  "parts": [
+   "Asinha_8CE8CA",
+   "Caixa_7056C8",
+   "Cano_D2C6F6_Metal",
+   "Couro_8C78D6",
+   "Couro_FFCB58",
+   "Dente_FCF2D8",
+   "Forro_968AD6",
+   "Fundo_221C42",
+   "Fundo_22202E",
+   "Globo_FFEECE_Glass",
+   "Lampada_FFD684_Neon",
+   "Lesma_FFDE98",
+   "Listra_FF7A5C",
+   "Parede_B4A6F0",
+   "Piso_E8B478",
+   "Pista_EC7258",
+   "Pivot",
+   "Rampa_5CC4AE",
+   "Sola_FFF0D0",
+   "Vento_D2C6F6"
+  ],
+  "part_centers": {
+   "Asinha_8CE8CA": [
+    -0.05,
+    6.434,
+    14.941
+   ],
+   "Caixa_7056C8": [
+    0.12,
+    4.126,
+    18.713
+   ],
+   "Cano_D2C6F6_Metal": [
+    16.45,
+    2.759,
+    17.6
+   ],
+   "Couro_8C78D6": [
+    0.0,
+    1.65,
+    13.8
+   ],
+   "Couro_FFCB58": [
+    -0.005,
+    5.784,
+    13.8
+   ],
+   "Dente_FCF2D8": [
+    0.878,
+    6.382,
+    16.617
+   ],
+   "Forro_968AD6": [
+    0.0,
+    11.96,
+    13.8
+   ],
+   "Fundo_221C42": [
+    -6.699,
+    5.991,
+    16.625
+   ],
+   "Fundo_22202E": [
+    0.631,
+    6.422,
+    16.607
+   ],
+   "Globo_FFEECE_Glass": [
+    0.031,
+    10.181,
+    8.8
+   ],
+   "Lampada_FFD684_Neon": [
+    0.0,
+    10.314,
+    8.8
+   ],
+   "Lesma_FFDE98": [
+    16.92,
+    7.475,
+    17.525
+   ],
+   "Listra_FF7A5C": [
+    0.0,
+    5.784,
+    13.8
+   ],
+   "Parede_B4A6F0": [
+    0.0,
+    6.0,
+    13.8
+   ],
+   "Piso_E8B478": [
+    0.0,
+    0.03,
+    13.6
+   ],
+   "Pista_EC7258": [
+    0.0,
+    6.0,
+    13.625
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rampa_5CC4AE": [
+    0.0,
+    5.25,
+    10.95
+   ],
+   "Sola_FFF0D0": [
+    0.0,
+    5.985,
+    13.65
+   ],
+   "Vento_D2C6F6": [
+    -0.0,
+    5.175,
+    13.914
+   ]
+  },
+  "min": [
+   -17.04,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   17.0,
+   12.0,
+   27.0
+  ],
+  "center": [
+   -0.02,
+   5.975,
+   13.475
+  ],
+  "size": [
+   34.04,
+   12.05,
+   27.05
+  ],
+  "longest": 34.04,
+  "pivot": true,
+  "drawn": 3480,
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "TelhadoTenis",
+  "triangles": 1199,
+  "limit": 1500,
+  "parts": [
+   "AsaA_8CE8CA",
+   "AsaA_FFF0D0",
+   "AsaB_8CE8CA",
+   "AsaB_FFF0D0",
+   "Casca_7056C8",
+   "Couro_FF7A5C",
+   "Dente_FCF2D8",
+   "Dentro_302A60",
+   "Espiral_D2C6F6",
+   "Lesma_FFDE98",
+   "Lingua_FFCB58",
+   "Mascara_22202E",
+   "Mascara_AC3836",
+   "Pivot",
+   "Salto_5CC4AE",
+   "Sola_FFF0D0"
+  ],
+  "part_centers": {
+   "AsaA_8CE8CA": [
+    3.016,
+    11.026,
+    -1.97
+   ],
+   "AsaA_FFF0D0": [
+    1.763,
+    9.673,
+    -2.727
+   ],
+   "AsaB_8CE8CA": [
+    0.102,
+    11.225,
+    1.047
+   ],
+   "AsaB_FFF0D0": [
+    -0.472,
+    9.77,
+    0.174
+   ],
+   "Casca_7056C8": [
+    -1.45,
+    12.482,
+    -0.407
+   ],
+   "Couro_FF7A5C": [
+    -2.155,
+    6.299,
+    -3.27
+   ],
+   "Dente_FCF2D8": [
+    -2.204,
+    14.704,
+    -2.475
+   ],
+   "Dentro_302A60": [
+    -1.728,
+    8.19,
+    -2.8
+   ],
+   "Espiral_D2C6F6": [
+    -0.669,
+    12.722,
+    -0.794
+   ],
+   "Lesma_FFDE98": [
+    -1.611,
+    12.075,
+    -1.583
+   ],
+   "Lingua_FFCB58": [
+    -3.673,
+    8.317,
+    -2.295
+   ],
+   "Mascara_22202E": [
+    -2.117,
+    14.694,
+    -2.115
+   ],
+   "Mascara_AC3836": [
+    -2.089,
+    13.03,
+    -2.777
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Salto_5CC4AE": [
+    0.836,
+    7.541,
+    -1.375
+   ],
+   "Sola_FFF0D0": [
+    -2.173,
+    5.663,
+    -3.184
+   ]
+  },
+  "min": [
+   -7.243,
+   -0.05,
+   -6.464
+  ],
+  "max": [
+   7.076,
+   15.367,
+   3.474
+  ],
+  "center": [
+   -0.084,
+   7.658,
+   -1.495
+  ],
+  "size": [
+   14.319,
+   15.417,
+   9.938
+  ],
+  "longest": 15.417,
+  "pivot": true,
+  "spin_axes": {
+   "AsaA": {
+    "point": [
+     0.3929,
+     7.5864,
+     -2.9379
+    ],
+    "axis": [
+     0.039941,
+     0.235596,
+     -0.97103
+    ]
+   },
+   "AsaB": {
+    "point": [
+     -1.383,
+     7.7358,
+     -0.3281
+    ],
+    "axis": [
+     0.68885,
+     -0.013728,
+     -0.724774
+    ]
+   }
+  },
+  "drawn": 1256,
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "TenisDiamante",
+  "triangles": 266,
+  "limit": 350,
+  "parts": [
+   "Item_484084",
+   "Item_5E96DE",
+   "Item_8ECEF0",
+   "Item_AC3836",
+   "Item_C4ECFC",
+   "Item_E2F4FC",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_484084": [
+    0.825,
+    2.433,
+    0.0
+   ],
+   "Item_5E96DE": [
+    0.226,
+    1.464,
+    0.0
+   ],
+   "Item_8ECEF0": [
+    0.226,
+    1.464,
+    0.0
+   ],
+   "Item_AC3836": [
+    0.0,
+    0.23,
+    0.0
+   ],
+   "Item_C4ECFC": [
+    0.173,
+    1.464,
+    0.0
+   ],
+   "Item_E2F4FC": [
+    -0.107,
+    2.02,
+    -0.519
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.16,
+   -0.05,
+   -1.16
+  ],
+  "max": [
+   1.468,
+   2.55,
+   1.16
+  ],
+  "center": [
+   0.154,
+   1.25,
+   0.0
+  ],
+  "size": [
+   2.628,
+   2.6,
+   2.32
+  ],
+  "longest": 2.628,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 266,
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "TenisFoguete",
+  "triangles": 311,
+  "limit": 350,
+  "parts": [
+   "Item_221C42",
+   "Item_302A60",
+   "Item_8066C4",
+   "Item_AC3836",
+   "Item_E25A44_Metal",
+   "Item_F0DAB4",
+   "Item_F6B842",
+   "Item_FCF2D8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Item_221C42": [
+    0.533,
+    1.948,
+    0.0
+   ],
+   "Item_302A60": [
+    -0.063,
+    1.407,
+    0.0
+   ],
+   "Item_8066C4": [
+    -0.191,
+    1.477,
+    -0.0
+   ],
+   "Item_AC3836": [
+    1.024,
+    0.8,
+    0.151
+   ],
+   "Item_E25A44_Metal": [
+    0.841,
+    0.931,
+    0.0
+   ],
+   "Item_F0DAB4": [
+    -0.296,
+    1.196,
+    -0.0
+   ],
+   "Item_F6B842": [
+    0.712,
+    1.187,
+    0.0
+   ],
+   "Item_FCF2D8": [
+    0.73,
+    0.286,
+    -0.017
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -1.533,
+   -0.05,
+   -0.669
+  ],
+  "max": [
+   1.505,
+   2.159,
+   0.634
+  ],
+  "center": [
+   -0.014,
+   1.055,
+   -0.017
+  ],
+  "size": [
+   3.038,
+   2.209,
+   1.304
+  ],
+  "longest": 3.038,
+  "pivot": true,
+  "spin_axes": {
+   "Item": {
+    "point": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 314,
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "VivoTenis",
+  "triangles": 403,
+  "limit": 700,
+  "parts": [
+   "Bico_F6B842",
+   "Par_8C78D6",
+   "Par_8CE8CA",
+   "Par_FFF0D0",
+   "Pivot",
+   "Pombo_BCAEE2",
+   "Trilho_22202E",
+   "Trilho_F0DAB4"
+  ],
+  "part_centers": {
+   "Bico_F6B842": [
+    3.098,
+    11.566,
+    10.508
+   ],
+   "Par_8C78D6": [
+    0.0,
+    10.043,
+    11.0
+   ],
+   "Par_8CE8CA": [
+    0.0,
+    9.969,
+    11.0
+   ],
+   "Par_FFF0D0": [
+    0.0,
+    9.875,
+    11.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Pombo_BCAEE2": [
+    3.416,
+    11.356,
+    11.228
+   ],
+   "Trilho_22202E": [
+    0.0,
+    11.262,
+    10.774
+   ],
+   "Trilho_F0DAB4": [
+    3.147,
+    11.643,
+    10.642
+   ]
+  },
+  "min": [
+   -16.982,
+   -0.05,
+   -0.05
+  ],
+  "max": [
+   16.982,
+   11.812,
+   11.895
+  ],
+  "center": [
+   0.0,
+   5.881,
+   5.923
+  ],
+  "size": [
+   33.964,
+   11.863,
+   11.945
+  ],
+  "longest": 33.964,
+  "pivot": true,
+  "spin_axes": {
+   "Par": {
+    "point": [
+     0.0,
+     9.8,
+     11.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 424,
+  "script": "LojaTenis.py"
+ },
+ {
+  "name": "AtdFosseis",
+  "triangles": 1493,
+  "limit": 1500,
+  "parts": [
+   "HandLDedos_B06838",
+   "HandLOsso_F4E2B8",
+   "HandRCabo_9C6238",
+   "HandRCerdas_C47A3E",
+   "HandRDedos_B06838",
+   "HandRVirola_16686C",
+   "HeadBoca_681C2C",
+   "HeadCabelo_462A26",
+   "HeadChapeu_D6B070",
+   "HeadDente_FFFAEE",
+   "HeadEspirro_6B1F2F",
+   "HeadLente_88D6D6",
+   "HeadLimpo_965A3C",
+   "HeadOculos_16686C",
+   "HeadOlho_FCFAF4",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_985C3E",
+   "HeadPo_FAE0B2",
+   "HeadPupila_16121A",
+   "Pivot",
+   "RootPo_F8E6C4",
+   "TorsoColete_9E5432",
+   "TorsoLenco_D03C2E"
+  ],
+  "part_centers": {
+   "HandLDedos_B06838": [
+    -0.985,
+    1.576,
+    0.0
+   ],
+   "HandLOsso_F4E2B8": [
+    -0.99,
+    1.66,
+    -0.089
+   ],
+   "HandRCabo_9C6238": [
+    0.99,
+    1.66,
+    0.036
+   ],
+   "HandRCerdas_C47A3E": [
+    0.99,
+    1.66,
+    -1.027
+   ],
+   "HandRDedos_B06838": [
+    0.985,
+    1.576,
+    0.0
+   ],
+   "HandRVirola_16686C": [
+    0.99,
+    1.66,
+    -0.527
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.735,
+    -0.575
+   ],
+   "HeadCabelo_462A26": [
+    0.017,
+    3.716,
+    0.026
+   ],
+   "HeadChapeu_D6B070": [
+    0.001,
+    4.84,
+    0.029
+   ],
+   "HeadDente_FFFAEE": [
+    -0.065,
+    3.782,
+    -0.638
+   ],
+   "HeadEspirro_6B1F2F": [
+    0.0,
+    3.71,
+    -0.536
+   ],
+   "HeadLente_88D6D6": [
+    0.054,
+    5.089,
+    -1.027
+   ],
+   "HeadLimpo_965A3C": [
+    0.0,
+    4.24,
+    -0.645
+   ],
+   "HeadOculos_16686C": [
+    0.023,
+    4.963,
+    -0.063
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.25,
+    -0.735
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.001,
+    4.249,
+    -0.804
+   ],
+   "HeadPisca_985C3E": [
+    0.007,
+    4.25,
+    -0.743
+   ],
+   "HeadPo_FAE0B2": [
+    -0.05,
+    4.158,
+    -0.125
+   ],
+   "HeadPupila_16121A": [
+    0.0,
+    4.24,
+    -0.856
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RootPo_F8E6C4": [
+    -0.009,
+    3.945,
+    -0.78
+   ],
+   "TorsoColete_9E5432": [
+    0.0,
+    2.74,
+    -0.015
+   ],
+   "TorsoLenco_D03C2E": [
+    0.0,
+    3.162,
+    0.0
+   ]
+  },
+  "min": [
+   -1.83,
+   -0.05,
+   -1.916
+  ],
+  "max": [
+   1.813,
+   5.68,
+   1.241
+  ],
+  "center": [
+   -0.009,
+   2.815,
+   -0.338
+  ],
+  "size": [
+   3.643,
+   5.73,
+   3.157
+  ],
+  "longest": 5.73,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1493,
+  "script": "AtendentesNovosB.py"
+ },
+ {
+  "name": "AtdTenis",
+  "triangles": 1484,
+  "limit": 1500,
+  "parts": [
+   "FootLRoda_F6B842",
+   "FootRRoda_F6B842",
+   "HandLCadarco_62BEA4",
+   "HandLDedos_966242",
+   "HandLOuro_F6B842",
+   "HandLSola_FFF6DE",
+   "HandLTenis_E25A44",
+   "HandRDedos_966242",
+   "HeadBoca_681C2C",
+   "HeadCabelo_3E262C",
+   "HeadDente_FFF6DE",
+   "HeadFone_62BEA4",
+   "HeadNariz_AC704C",
+   "HeadOlho_FCFAF4",
+   "HeadPente_E25A44",
+   "HeadPiscaRisco_221C26",
+   "HeadPisca_986444",
+   "HeadPupila_16121A",
+   "Pivot",
+   "RootLaco_62BEA4",
+   "TorsoColar_62BEA4",
+   "TorsoListra_E25A44",
+   "TorsoOuro_F6B842"
+  ],
+  "part_centers": {
+   "FootLRoda_F6B842": [
+    -0.39,
+    -0.14,
+    -0.12
+   ],
+   "FootRRoda_F6B842": [
+    0.39,
+    -0.14,
+    -0.12
+   ],
+   "HandLCadarco_62BEA4": [
+    -1.202,
+    1.675,
+    -0.208
+   ],
+   "HandLDedos_966242": [
+    -0.985,
+    1.579,
+    0.0
+   ],
+   "HandLOuro_F6B842": [
+    -1.289,
+    1.66,
+    -1.399
+   ],
+   "HandLSola_FFF6DE": [
+    -1.21,
+    1.66,
+    -1.328
+   ],
+   "HandLTenis_E25A44": [
+    -1.305,
+    1.66,
+    -1.419
+   ],
+   "HandRDedos_966242": [
+    0.985,
+    1.579,
+    0.0
+   ],
+   "HeadBoca_681C2C": [
+    0.0,
+    3.713,
+    -0.549
+   ],
+   "HeadCabelo_3E262C": [
+    0.0,
+    5.0,
+    0.38
+   ],
+   "HeadDente_FFF6DE": [
+    0.267,
+    3.84,
+    -0.326
+   ],
+   "HeadFone_62BEA4": [
+    0.0,
+    5.012,
+    0.06
+   ],
+   "HeadNariz_AC704C": [
+    -0.0,
+    4.04,
+    -0.722
+   ],
+   "HeadOlho_FCFAF4": [
+    0.0,
+    4.23,
+    -0.734
+   ],
+   "HeadPente_E25A44": [
+    0.0,
+    5.215,
+    -0.029
+   ],
+   "HeadPiscaRisco_221C26": [
+    0.008,
+    4.263,
+    -0.861
+   ],
+   "HeadPisca_986444": [
+    0.007,
+    4.23,
+    -0.744
+   ],
+   "HeadPupila_16121A": [
+    0.0,
+    4.23,
+    -0.857
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "RootLaco_62BEA4": [
+    0.0,
+    2.886,
+    -1.381
+   ],
+   "TorsoColar_62BEA4": [
+    -0.002,
+    3.171,
+    -0.401
+   ],
+   "TorsoListra_E25A44": [
+    0.0,
+    2.53,
+    0.0
+   ],
+   "TorsoOuro_F6B842": [
+    -0.028,
+    2.882,
+    -0.592
+   ]
+  },
+  "min": [
+   -2.096,
+   -0.303,
+   -1.839
+  ],
+  "max": [
+   1.425,
+   6.51,
+   1.512
+  ],
+  "center": [
+   -0.336,
+   3.103,
+   -0.164
+  ],
+  "size": [
+   3.52,
+   6.813,
+   3.351
+  ],
+  "longest": 6.813,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    5.0,
+    1.0
+   ]
+  },
+  "drawn": 1484,
+  "script": "AtendentesNovosB.py"
+ },
+ {
+  "name": "PolOnca",
+  "triangles": 4494,
+  "limit": 4500,
+  "parts": [
+   "ArmLOuro_FFC42E",
+   "ArmLPele_F48E28",
+   "ArmLPlaca_2C74FF",
+   "ArmROuro_FFC42E",
+   "ArmRPele_F48E28",
+   "ArmRPlaca_2C74FF",
+   "FootLOuro_FFC42E",
+   "FootLPele_F48E28",
+   "FootROuro_FFC42E",
+   "FootRPele_F48E28",
+   "ForeLOuro_FFC42E",
+   "ForeLPele_141A42",
+   "ForeROuro_FFC42E",
+   "ForeRPele_141A42",
+   "HandLOuro_FFC42E",
+   "HandLPele_F48E28",
+   "HandROuro_FFC42E",
+   "HandRPele_F48E28",
+   "HeadCreme_FFEECE",
+   "HeadIris_2496FF",
+   "HeadLuz_5CD6FF",
+   "HeadOlho_F0FAFF",
+   "HeadOuro_FFC42E",
+   "HeadPele_F48E28",
+   "HeadPinta_361C1E",
+   "HeadPlaca_141A42",
+   "HeadPupila_10101E",
+   "HipOuro_FFC42E",
+   "HipPele_F48E28",
+   "HipPinta_361C1E",
+   "HipPlaca_141A42",
+   "JawLingua_FF7684",
+   "JawPele_FFEECE",
+   "LegLPele_F48E28",
+   "LegLPinta_361C1E",
+   "LegRPele_F48E28",
+   "LegRPinta_361C1E",
+   "Pivot",
+   "ShinLOuro_FFC42E",
+   "ShinLPele_141A42",
+   "ShinROuro_FFC42E",
+   "ShinRPele_141A42",
+   "TailAOuro_FFC42E",
+   "TailAPele_F48E28",
+   "TailAPinta_361C1E",
+   "TailBPele_361C1E",
+   "TorsoCreme_FFEECE",
+   "TorsoGiro_2896FF",
+   "TorsoOuro_FFC42E",
+   "TorsoPele_F48E28",
+   "TorsoPinta_361C1E",
+   "TorsoPlaca_141A42",
+   "TorsoSirene_FF2E3C"
+  ],
+  "part_centers": {
+   "ArmLOuro_FFC42E": [
+    -1.592,
+    2.787,
+    -0.019
+   ],
+   "ArmLPele_F48E28": [
+    -1.035,
+    2.263,
+    0.066
+   ],
+   "ArmLPlaca_2C74FF": [
+    -1.408,
+    2.646,
+    -0.021
+   ],
+   "ArmROuro_FFC42E": [
+    1.592,
+    2.787,
+    -0.019
+   ],
+   "ArmRPele_F48E28": [
+    1.035,
+    2.263,
+    0.066
+   ],
+   "ArmRPlaca_2C74FF": [
+    1.408,
+    2.646,
+    -0.021
+   ],
+   "FootLOuro_FFC42E": [
+    -1.11,
+    0.31,
+    2.179
+   ],
+   "FootLPele_F48E28": [
+    -1.108,
+    0.464,
+    3.032
+   ],
+   "FootROuro_FFC42E": [
+    1.11,
+    0.31,
+    2.179
+   ],
+   "FootRPele_F48E28": [
+    1.108,
+    0.464,
+    3.032
+   ],
+   "ForeLOuro_FFC42E": [
+    -1.092,
+    1.119,
+    0.204
+   ],
+   "ForeLPele_141A42": [
+    -1.094,
+    0.976,
+    0.155
+   ],
+   "ForeROuro_FFC42E": [
+    1.092,
+    1.119,
+    0.204
+   ],
+   "ForeRPele_141A42": [
+    1.094,
+    0.976,
+    0.155
+   ],
+   "HandLOuro_FFC42E": [
+    -1.15,
+    0.341,
+    -1.387
+   ],
+   "HandLPele_F48E28": [
+    -1.146,
+    0.469,
+    -0.447
+   ],
+   "HandROuro_FFC42E": [
+    1.15,
+    0.341,
+    -1.387
+   ],
+   "HandRPele_F48E28": [
+    1.146,
+    0.469,
+    -0.447
+   ],
+   "HeadCreme_FFEECE": [
+    0.0,
+    4.434,
+    -2.475
+   ],
+   "HeadIris_2496FF": [
+    0.0,
+    4.323,
+    -2.989
+   ],
+   "HeadLuz_5CD6FF": [
+    0.0,
+    5.085,
+    -2.539
+   ],
+   "HeadOlho_F0FAFF": [
+    0.0,
+    4.356,
+    -2.876
+   ],
+   "HeadOuro_FFC42E": [
+    0.0,
+    4.55,
+    -1.355
+   ],
+   "HeadPele_F48E28": [
+    0.0,
+    4.411,
+    -2.21
+   ],
+   "HeadPinta_361C1E": [
+    -0.0,
+    4.041,
+    -2.615
+   ],
+   "HeadPlaca_141A42": [
+    0.0,
+    4.337,
+    -1.63
+   ],
+   "HeadPupila_10101E": [
+    0.0,
+    4.319,
+    -3.036
+   ],
+   "HipOuro_FFC42E": [
+    0.0,
+    3.464,
+    3.188
+   ],
+   "HipPele_F48E28": [
+    0.0,
+    2.653,
+    3.009
+   ],
+   "HipPinta_361C1E": [
+    -0.0,
+    2.482,
+    3.099
+   ],
+   "HipPlaca_141A42": [
+    0.0,
+    3.282,
+    3.135
+   ],
+   "JawLingua_FF7684": [
+    0.0,
+    3.669,
+    -2.547
+   ],
+   "JawPele_FFEECE": [
+    0.0,
+    3.507,
+    -2.456
+   ],
+   "LegLPele_F48E28": [
+    -0.954,
+    2.217,
+    3.202
+   ],
+   "LegLPinta_361C1E": [
+    -1.395,
+    2.498,
+    3.143
+   ],
+   "LegRPele_F48E28": [
+    0.954,
+    2.217,
+    3.202
+   ],
+   "LegRPinta_361C1E": [
+    1.392,
+    2.485,
+    3.148
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ShinLOuro_FFC42E": [
+    -1.07,
+    1.277,
+    3.011
+   ],
+   "ShinLPele_141A42": [
+    -1.07,
+    1.057,
+    3.242
+   ],
+   "ShinROuro_FFC42E": [
+    1.07,
+    1.277,
+    3.011
+   ],
+   "ShinRPele_141A42": [
+    1.07,
+    1.057,
+    3.242
+   ],
+   "TailAOuro_FFC42E": [
+    0.0,
+    2.23,
+    5.797
+   ],
+   "TailAPele_F48E28": [
+    0.0,
+    2.59,
+    4.962
+   ],
+   "TailAPinta_361C1E": [
+    0.0,
+    2.674,
+    4.861
+   ],
+   "TailBPele_361C1E": [
+    0.0,
+    2.668,
+    6.578
+   ],
+   "TorsoCreme_FFEECE": [
+    0.0,
+    2.765,
+    -0.184
+   ],
+   "TorsoGiro_2896FF": [
+    -1.058,
+    3.202,
+    -1.102
+   ],
+   "TorsoOuro_FFC42E": [
+    0.0,
+    3.261,
+    0.05
+   ],
+   "TorsoPele_F48E28": [
+    0.0,
+    2.79,
+    0.233
+   ],
+   "TorsoPinta_361C1E": [
+    -0.003,
+    2.101,
+    1.084
+   ],
+   "TorsoPlaca_141A42": [
+    0.0,
+    3.069,
+    -0.001
+   ],
+   "TorsoSirene_FF2E3C": [
+    1.058,
+    3.202,
+    -1.102
+   ]
+  },
+  "min": [
+   -2.338,
+   -0.05,
+   -3.53
+  ],
+  "max": [
+   2.338,
+   6.101,
+   7.39
+  ],
+  "center": [
+   0.0,
+   3.025,
+   1.93
+  ],
+  "size": [
+   4.675,
+   6.151,
+   10.92
+  ],
+  "longest": 10.92,
+  "pivot": true,
+  "attach": {
+   "part": "R15",
+   "point": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": [
+    2.0,
+    2.0,
+    1.0
+   ]
+  },
+  "drawn": 4494,
+  "script": "Onca.py"
  }
 ]

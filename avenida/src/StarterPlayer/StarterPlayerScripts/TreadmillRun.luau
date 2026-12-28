@@ -18,7 +18,7 @@
 	  • a festa de cada nível (Level): o letreiro "+2 km/h"; quando chega uma esteira nova, o nome dela, maior e com confete.
 	  TreadmillRun.Start(screenGui)
 	  TreadmillRun.Update(snapshot)   o State novo (o dinheiro e a esteira comprada: a placa)
-	  TreadmillRun.Level(data)   o Event "TreadmillLevel" { level, speed, from, stage? }
+	  TreadmillRun.Level(data)   o Event "TreadmillLevel" { level, speed, from, stage?, skin }
 ]]
 
 local Players = game:GetService("Players")
@@ -76,8 +76,8 @@ local trackOf: Animator? = nil
 local snapshot: any = nil
 local sign: any = nil -- a BaseSign da própria esteira, com o Model dela
 
-local function nameOf(stage: number): string
-	return Locale.T("TREAD_NAME_" .. stage)
+local function nameOf(stage: number, used: any): string -- used = o modelo que entrou (o servidor diz); sem ele, os blocos: o nome de antes
+	return Locale.T(TreadmillLook.NameKey(stage, nil, used or ""))
 end
 
 -- a própria base é a que tem o atributo Owner com o número dele
@@ -311,9 +311,10 @@ local function show(standing: boolean)
 		return
 	end
 	local level = math.floor(tonumber(m:GetAttribute("Level")) or 0)
-	local tone = Config.Treadmill.Stages[TreadmillLook.Stage(level)].Color
+	local skin = m:GetAttribute("Skin")
+	local tone = TreadmillLook.Tones(TreadmillLook.Stage(level), nil, skin or "").Color
 	local rgb = Color3.fromRGB(tone[1], tone[2], tone[3])
-	c.title.Text = UI.upper(nameOf(TreadmillLook.Stage(level)))
+	c.title.Text = UI.upper(nameOf(TreadmillLook.Stage(level), skin))
 	c.title.TextColor3 = rgb
 	c.level.Text = tostring(level)
 	c.speed.Text = Locale.T("TREADMILL_SPEED", { speed = TreadmillRules.Shown(TreadmillRules.Speed(level)) })
@@ -324,7 +325,7 @@ local function show(standing: boolean)
 	c.goal.Text = if not running
 		then Locale.T("TREAD_HINT")
 		elseif runs <= S.LeaveTip.Times and os.clock() - runSince < S.LeaveTip.Time then Locale.T("TREAD_LEAVE")
-		elseif stage then Locale.T("TREAD_GOAL", { name = nameOf(stage), level = at })
+		elseif stage then Locale.T("TREAD_GOAL", { name = nameOf(stage, m:GetAttribute("NextSkin")), level = at })
 		else Locale.T("TREAD_MAX")
 	c.goal.Text = UI.upper(c.goal.Text)
 	c.goal.TextColor3 = if running then C.White else C.Action
@@ -378,7 +379,7 @@ function TreadmillRun.Level(data: any)
 	end
 	local time = if stage then S.NewTime else S.UpTime
 	local size = if stage then 92 else 84
-	local holder, fade = UI.burst(screen, "TreadmillUp", if stage then nameOf(stage) .. "!" else Locale.T("TREAD_UP", { n = now - before }), size, 0.24)
+	local holder, fade = UI.burst(screen, "TreadmillUp", if stage then nameOf(stage, data.skin) .. "!" else Locale.T("TREAD_UP", { n = now - before }), size, 0.24)
 	local star = holder:FindFirstChild("Burst")
 	if stage and star and star:IsA("ImageLabel") then -- o nome da esteira é comprido: o estouro abre para os lados
 		star.ScaleType, star.Size = Enum.ScaleType.Stretch, UDim2.fromOffset(size * 8.4, size * 3.3)
@@ -389,8 +390,8 @@ function TreadmillRun.Level(data: any)
 		Parent = holder,
 	})
 	if stage then
-		local row = Config.Treadmill.Stages[stage]
-		Juice.Confetti(screen, 80, row and { Color3.fromRGB(row.Color[1], row.Color[2], row.Color[3]), Color3.fromRGB(row.Belt[1], row.Belt[2], row.Belt[3]), C.White })
+		local row = TreadmillLook.Tones(stage, nil, data.skin or "")
+		Juice.Confetti(screen, 80, { Color3.fromRGB(row.Color[1], row.Color[2], row.Color[3]), Color3.fromRGB(row.Belt[1], row.Belt[2], row.Belt[3]), C.White })
 	end
 	task.delay(time, function()
 		if holder.Parent then

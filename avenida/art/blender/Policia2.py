@@ -21,10 +21,9 @@ import lowpoly as lp  # noqa: E402
 from mathutils import Vector  # noqa: E402
 from Ladroes import MOUTH, UP, hem  # noqa: E402
 from Pedestres import HEAD_Y, Loft, add_open, face, lock, oval, patch, shell, skull, smile  # noqa: E402
-from Policia2Base import (AMBER, BLUE, GOLD, NIGHT, RED, SILVER, SIREN_BLUE, TRONCO, WHITE, Farda, Policial, Quepe, beacon, brows, corpo, curve, eyes, fist, gem, medal, helmet, near, panel,  # noqa: E402
+from Policia2Base import (AMBER, BLUE, GOLD, NIGHT, RED, SILVER, SIREN_BLUE, TRONCO, WHITE, Farda, Policial, Quepe, beacon, brows, corpo, curve, eyes, fist, gem, medal, helmet, near,  # noqa: E402
                           pauldron, piping, plate, ring, rings, sheet, star, tunic, vest)  # noqa: E402
 
-BOOT = lp.rgb(24, 26, 52)
 
 
 def horn(m, label, color, path, sides=12, groove=0.12, deep=(0, 0, 1)):
@@ -118,13 +117,7 @@ def cape(m, labels, colors, top, low, rows=5, cols=10, folds=0.05, span=(74, 80)
     inner = [[at(2 * i / cols - 1, j / rows, -0.045) for i in range(cols + 1)] for j in range(rows + 1)]
     middle = (0, (top[0] + low[0]) / 2, top[3])
     add_open(m, outer, night, lambda bm: sheet(bm, grid) and None, middle=middle)
-    tmp = lp.bmesh.new()
-    sheet(tmp, inner)
-    tmp.normal_update()
-    f = next(iter(tmp.faces))
-    flip = f.normal.dot(f.calc_center_median() - Vector(middle)) > 0
-    tmp.free()
-    m.add(lining, inside, lambda bm: sheet(bm, [r[::-1] for r in inner] if flip else inner) and None)
+    lined(m, lining, inside, inner, middle)
     edge = [grid[j][0] for j in range(rows)] + grid[rows] + [grid[j][cols] for j in range(rows - 1, -1, -1)]
     piping(m, trim, gold, edge, middle, hem_half, 0.03, -0.05)
     return at
@@ -236,12 +229,12 @@ def lurdinha():
     frown = [(-0.22, -0.6), (-0.13, -0.47), (0.0, -0.42), (0.13, -0.47), (0.22, -0.6), (0.1, -0.54), (0.0, -0.52), (-0.1, -0.54)]
     patch(m, "HeadBoca", MOUTH, frown, 0.04, rings=1, edge=-0.01)
     # o xale azul-noite com a franja de ouro e a estrela; a saia de sino, com a barra
-    shawl = Loft([(2.2 * t, 1.12, 0.98, 0, -0.06), (2.66 * t, 1.1, 0.92, 0, -0.05), (3.06 * t, 1.0, 0.74, 0, -0.03), (3.32 * t, 0.74, 0.52), (3.5 * t, 0.36, 0.34)], 2.2)
+    shawl = Loft([(2.2 * t, 1.12, 0.98, 0, -0.06), (2.66 * t, 1.1, 0.92, 0, -0.05), (3.06 * t, 1.0, 0.74, 0, -0.03), (3.32 * t, 0.74, 0.52), (3.5 * t, 0.25, 0.22)], 2.2)
 
     def open_to(y):
         """Até onde o xale abre na altura y (graus a partir da frente)."""
         return 2 + 34 * max(0.0, (3.1 * t - y) / (0.9 * t))
-    levels = [2.2 * t, 2.66 * t, 3.06 * t, 3.32 * t, 3.48 * t]
+    levels = [2.2 * t, 2.66 * t, 3.06 * t, 3.32 * t, 3.5 * t]
     add_open(m, "TorsoXale", NIGHT, lambda bm: sheet(bm, [[shawl.point(open_to(y) + (360 - 2 * open_to(y)) * i / 14, y) for i in range(15)] for y in levels]) and None, middle=(0, 2.8 * t, 0))
     trim = []
     for k in range(25):  # a franja, com o avesso escondido: dobra por baixo do pano
@@ -258,7 +251,7 @@ def lurdinha():
     for s in (-1, 1):
         pauldron(m, (s * 0.98, 3.24 * t, -0.02), s, 0.5, tall=0.92, lower=False, second=0, segments=9)
     robe(m, (3.36 * t, 0.96, 0.7, 0.0), (0.5, 1.4, 1.36, 0.1), size=0.5)
-    skirt = Loft([(0.56, 1.14, 1.16), (0.78, 1.12, 1.15), (1.1, 1.06, 1.1), (1.46, 0.92, 0.94), (1.8, 0.62, 0.54)], 2.1)  # o joelho cabe embaixo dela na corrida
+    skirt = Loft([(0.56, 1.14, 1.16), (0.78, 1.12, 1.15), (1.1, 1.06, 1.1), (1.46, 0.92, 0.94), (1.8, 0.57, 0.49)], 2.1)  # o joelho cabe embaixo dela na corrida
     n = 14
 
     def ripple(i, y):
@@ -272,9 +265,9 @@ def lurdinha():
     m.sweep("ForeLBolsa", plum, [(x, y + 0.26, 0.5), (x, y + 0.22, 0.1), (x, y + 0.08, -0.26), (x, y - 0.12, -0.26), (x, y - 0.26, 0.1), (x, y - 0.3, 0.5)], 0.065, segments=3)
     m.box("ForeLAlgema", GOLD, (0.4, 0.86, 0.1), (x, y - 0.04, 0.56), (4, 0, 0), bevel=0.03)
     for z, tilt in ((1.08, 20), (1.38, -30)):
-        m.torus("ForeLAlgema", GOLD, 0.18, 0.055, (x - 0.24, y + 0.06 * (1 if tilt > 0 else -1), z), (tilt, 0, 90), segments=6, tube_segments=3)
+        m.torus("ForeLAlgema", GOLD, 0.18, 0.055, (x - 0.19, y + 0.06 * (1 if tilt > 0 else -1), z), (tilt, 0, 90), segments=6, tube_segments=3)
     # um chinelo no pé esquerdo; o outro, gigante, na mão
-    sandal(m, "FootLChinelo", "FootLChinelo", red, red, lp.place(tuple(who.at(-0.39, 0.1, -0.12))), 0.98, sides=3)
+    sandal(m, "FootLChinelo", "FootLChinelo", red, red, lp.place(tuple(who.at(-0.39, 0.1, -0.12))), 0.92, sides=3)
     grip = who.at(0.99, 1.66, 0)
     sandal(m, "HandRChinelo", "HandRTira", red, cream, lp.place(tuple(grip + Vector((0, 0, -0.98)))), 1.85, -1)
     fist(m, who, lp.rgb(*skin), r=0.27)
@@ -327,7 +320,7 @@ def coxinha():
         return Vector((p.x, (p.y - 2.36) * 1.1, (p.z + 0.32 / who.wide))).normalized()
     m.soft = dict.fromkeys(("TorsoBarriga", "TorsoPele"), bulge)
     piping(m, "TorsoDebrum", GOLD, [coat(360 * (k + 0.5) / n, 0.0) for k in range(n)], (0, 2.4, -0.3), 0.07, 0.07, closed=True)
-    patch(m, "TorsoUmbigo", lp.rgb(206, 128, 96), oval(0, 2.14, 0.1, 0.075, 8), 0.05, where=belly.face, rings=1, edge=0.03)
+    patch(m, "TorsoUmbigo", lp.rgb(206, 128, 96), oval(0, 2.14, 0.1, 0.075, 8), 0.035, where=belly.face, rings=1, edge=-0.02)
     front = [(0.0, 0.16), (0.26, 0.24), (0.54, 0.36), (0.8, 0.42)]
 
     def flat(x, u, g=0.0):
@@ -339,7 +332,7 @@ def coxinha():
         piping(m, "TorsoDebrum", GOLD, [flat(s * x, u, 0.02) for u, x in front], (0, 2.8, -0.3), 0.055, 0.08)
     for x, u, r in ((0, 0.12, 0.13), (-0.13, 0.4, 0.1), (0.13, 0.4, 0.1)):
         spot = flat(x, u, 0.03)
-        gem(m, "TorsoDebrum", GOLD, lambda px, py, g=0.0, spot=spot: spot + Vector((px, py, -g)), oval(0, 0, r, r, 7), (0, 0), 0.11, low=0.05, deep=-0.06)
+        gem(m, "TorsoBotaoGala", GOLD, lambda px, py, g=0.0, spot=spot: spot + Vector((px, py, -g)), oval(0, 0, r, r, 7), (0, 0), 0.11, low=0.05, deep=-0.06)  # (embaixo do colete, não)
     # o cinturão de campeão de rodízio
     waist = Loft([(1.6, 0.84, 0.66, 0, -0.06), (1.8, 0.92, 0.82, 0, -0.14), (2.0, 1.06, 1.06, 0, -0.28)], 2.3)
     ring(m, "TorsoGola", NIGHT, waist, 1.8, 0.17, 16, low=0.0, high=0.12)
@@ -348,7 +341,7 @@ def coxinha():
     gem(m, "TorsoDebrum", GOLD, lambda x, y, g=0.0: clasp + Vector((x, y, -g - 0.06)), star(0, 0, 0.25), (0, 0), 0.13, low=0.04, deep=-0.05)
     # a tropa: o capacete que só entra até a metade, e o colete; a elite: as ombreiras de lâmina e a capa
     helmet(m, line=(38, 48, 78, 92, 96), grow=0.2, glass=(60, 33, 5), top=0.14)
-    vest(m, belly, 2.84, 1.0, 0.44, straps=3.24, badge=0.24, pouches=False, lift=0.24)
+    vest(m, belly, 2.84, 1.0, 0.44, straps=3.24, badge=0.24, pouches=False, lift=0.24, sink=0.09)
     for s in (-1, 1):
         pauldron(m, (s * 1.04, 3.28 * t, 0.0), s, 0.54, upper=False, lower=False)
     robe(m, (3.24 * t, 0.98, 0.62, 0.02), (0.5 * t, 1.5, 1.16, 0.24))
@@ -435,7 +428,7 @@ def magrela():
     # o cabelo puxado, a franja de lado e o rabo de cavalo gigante, preso num anel de ouro
     shell(m, "HeadCabelo", dark, (36, 54, 88, 112, 122), 0.09, segments=12, rows=2, tuck=-0.03)
     lock(m, "HeadCabelo", dark, [face(-0.3, 0.52, 0.02), face(0.2, 0.5, 0.12), face(0.56, 0.26, 0.1), face(0.66, -0.06, 0.02)], [0.1, 0.17, 0.13, 0.02], 4)
-    tail = curve([(-0.05, 0.56, 0.42, 0.17, 0.17), (-0.2, 0.94, 0.86, 0.3, 0.3), (-0.42, 0.96, 1.4, 0.44, 0.42), (-0.66, 0.36, 1.8, 0.48, 0.44), (-0.78, -0.42, 1.86, 0.42, 0.38), (-0.72, -1.14, 1.6, 0.26, 0.24), (-0.5, -1.7, 1.42, 0.0, 0.0)], 7)
+    tail = curve([(-0.05, 0.56, 0.42, 0.17, 0.17), (-0.2, 0.94, 0.86, 0.3, 0.3), (-0.42, 0.96, 1.4, 0.44, 0.42), (-0.66, 0.36, 1.8, 0.48, 0.44), (-0.78, -0.42, 1.86, 0.42, 0.38), (-0.72, -1.14, 1.6, 0.26, 0.24), (-0.5, -1.7, 1.42, 0.0, 0.0)], 6)
     horn(m, "HeadCabelo", dark, [((x, HEAD_Y + y, z), a, b) for x, y, z, a, b in tail], sides=7, groove=0.0)
     a, b = Vector((-0.1, HEAD_Y + 0.7, 0.58)), Vector((-0.14, HEAD_Y + 0.84, 0.72))
     m.tube("HeadBrasao", GOLD, [a, b], [0.27, 0.27], segments=8)
@@ -469,6 +462,7 @@ def magrela():
     pad = lp.place((0.66, 3.3 * t, 0.0), (0, 0, -16))
     m.add("TorsoDragonaRua", GOLD, lp.shape_lathe, pad, profile=[(0.3, -0.14), (0.36, -0.02), (0.28, 0.1), (0.0, 0.14)], segments=10)
     half_cape(m, ("TorsoCapaRua", "TorsoForroRua", "TorsoDragonaRua"), (NIGHT, BLUE, GOLD), t)
+    m.sphere("TorsoDragonaRua", GOLD, 0.18, (-0.5, 3.33 * t, -0.24), segments=7, rings=4)  # o broche que prende a capa na farda
     vest(m, body, 2.76 * t, 0.56, 0.42 * t, straps=3.3 * t, badge=0.17)
     for s in (-1, 1):
         pauldron(m, (s * 0.7, 3.32 * t, 0.0), s, 0.42, tall=1.05, second=0)
@@ -481,7 +475,7 @@ def magrela():
     fist(m, who, WHITE, r=0.25)
     grip = who.at(-0.99, 1.66, 0)
     m.cylinder("HandLBinoculo", NIGHT, 0.95, 0.07, tuple(grip + Vector((0, 0, -0.28))), (-90, 0, 0), segments=5)
-    for x in (-0.22, 0.22):
+    for x in (-0.185, 0.185):
         far = grip + Vector((x, 0, -0.84))
         m.lathe("HandLBinoculo", NIGHT, [(0, 0.3), (0.15, 0.3), (0.15, -0.06), (0.22, -0.16), (0.22, -0.4), (0, -0.38)], tuple(far), segments=6)
         patch(m, "HandLLente", lp.rgb(140, 226, 255), oval(0, 0, 0.18, 0.18, 8), 0.05, where=lambda a, b, g=0.0, far=far: far + Vector((a, -0.39 - g, b)), rings=1, edge=0.0, middle=tuple(far))
@@ -576,7 +570,7 @@ def novato():
         m.add("HeadSireneGala" if s > 0 else "HeadGiroGala", RED if s > 0 else SIREN_BLUE, half_barrel, where, r=0.23, half=0.33, side=s)
     # a cara: os olhões, as sardas, o protetor solar e a janelinha no sorriso
     eyes(m, skin, 0.27, 0.05, 0.25, 0.31, 0.21, (0.03, 0.0, 0.15, 0.19))
-    brows(m, hair, 0.3, 0.45, 0.16, 0.08, (0.05, -0.05, 0.05), (-0.13, 0.07, 0.0), 0.14)
+    brows(m, hair, 0.3, 0.45, 0.16, 0.08, (0.05, -0.05, 0.05), (-0.13, 0.07, 0.0), 0.11)
     nose = face(0, -0.2)
     m.sphere("HeadProtetor", cream, 0.18, (0, nose.y, nose.z - 0.05), scale=(1.15, 0.82, 0.95), segments=8, rings=4)
     for s in (-1, 1):
@@ -590,26 +584,26 @@ def novato():
     tunic(m, t, body, [(2.24, 0.14), (2.6, 0.22), (2.96, 0.31), (3.2, 0.34)], [], (2.2, 0.13, 0.1), (0.24, 0.2), segments=12, trim=0.05)
     for s in (-1, 1):
         cx = s * 0.86 * who.wide
-        bell = Loft([(2.2 * t, 0.42, 0.44, cx + s * 0.07), (2.44 * t, 0.38, 0.4, cx + s * 0.05), (2.94 * t, 0.26, 0.28, cx)], 2.1)
+        bell = Loft([(2.18 * t, 0.47, 0.46, cx + s * 0.1), (2.44 * t, 0.4, 0.41, cx + s * 0.06), (2.94 * t, 0.26, 0.28, cx)], 2.1)
         limb = "ArmR" if s > 0 else "ArmL"
-        add_open(m, limb + "MangaRua", BLUE, lambda bm, bell=bell: sheet(bm, [[bell.point(36 * i, y, g) for i in range(10)] for y, g in ((2.28 * t, -0.2), (2.2 * t, 0.0), (2.44 * t, 0.0), (2.94 * t, 0.0))], True) and None, middle=(cx, 2.5 * t, 0))
-        piping(m, limb + "OuroRua", GOLD, [bell.point(36 * i, 2.24 * t, 0.0) for i in range(10)], (cx + s * 0.06, 2.24 * t, 0), 0.06, 0.05, closed=True)
+        add_open(m, limb + "MangaFarda", BLUE, lambda bm, bell=bell: sheet(bm, [[bell.point(36 * i, y, g) for i in range(10)] for y, g in ((2.27 * t, -0.2), (2.18 * t, 0.0), (2.44 * t, 0.0), (2.94 * t, 0.0))], True) and None, middle=(cx, 2.5 * t, 0))
+        piping(m, limb + "OuroFarda", GOLD, [bell.point(36 * i, 2.22 * t, 0.0) for i in range(10)], (cx + s * 0.09, 2.22 * t, 0), 0.06, 0.05, closed=True)
     tail = Loft([(1.58 * t, 0.8, 0.64), (1.84 * t, 0.72, 0.56), (2.24 * t, 0.52, 0.4)], 2.3)
     add_open(m, "HipFraldaFarda", BLUE, lambda bm: sheet(bm, [[tail.point(30 * i, y, g) for i in range(12)] for y, g in ((1.66 * t, -0.25), (1.58 * t, 0.0), (1.84 * t, 0.0), (2.24 * t, 0.0))], True) and None, middle=(0, 1.95 * t, 0))
-    piping(m, "HipOuroFarda", GOLD, [tail.point(30 * i, 1.62 * t) for i in range(12)], (0, 1.62 * t, 0), 0.055, 0.05, closed=True)
+    piping(m, "HipOuroRua", GOLD, [tail.point(30 * i, 1.62 * t) for i in range(12)], (0, 1.62 * t, 0), 0.055, 0.05, closed=True)
     # o distintivo de aprendiz: o escudo de ouro com o pintinho
     flat = plate(body, 0, 2.78 * t)
 
     def on(x, y, g=0.0):  # a placa é grossa: fica por cima do colete também
         return flat(x, y, g + 0.12)
     # a tropa: o capacete do irmão mais velho, com a barra de luz, e o colete; a elite: as ombreiras maiores do que ele e a capa que arrasta no chão
-    helmet(m, line=(41, 52, 100, 118, 124), grow=0.36, top=0.14)
+    helmet(m, line=(41, 52, 100, 118, 124), grow=0.42, top=0.14)
     for s in (-1, 1):
-        m.add("HeadSireneTropa" if s > 0 else "HeadGiroTropa", RED if s > 0 else SIREN_BLUE, half_barrel, lp.place((s * 0.37, HEAD_Y + 1.26, -0.05)), r=0.24, half=0.33, side=s)
+        m.add("HeadSireneTropa" if s > 0 else "HeadGiroTropa", RED if s > 0 else SIREN_BLUE, half_barrel, lp.place((s * 0.4, HEAD_Y + 1.31, -0.05)), r=0.26, half=0.36, side=s)
     vest(m, body, 2.78 * t, 0.66, 0.46 * t, straps=3.32 * t, badge=0)
     for s in (-1, 1):
         pauldron(m, (s * 0.84, 3.3 * t, 0.0), s, 0.56, tall=1.05)
-    robe(m, (3.36 * t, 0.76, 0.54, 0.0), (0.12, 1.5, 1.4, 0.5), size=0.56)
+    robe(m, (3.36 * t, 0.76, 0.54, 0.0), (0.42, 1.5, 1.4, 0.5), size=0.56)
     shield = [(0.0, 0.42), (0.2, 0.36), (0.4, 0.4), (0.42, 0.04), (0.26, -0.26), (0.0, -0.44), (-0.26, -0.26), (-0.42, 0.04), (-0.4, 0.4), (-0.2, 0.36)]
     gem(m, "TorsoDebrum", GOLD, on, shield, (0, 0), 0.16, low=0.11, deep=-0.2)
     gem(m, "TorsoGola", NIGHT, on, [(x * 0.74, y * 0.74) for x, y in shield], (0, 0), 0.19, low=0.165, deep=0.1)
@@ -621,7 +615,7 @@ def novato():
         gem(m, "TorsoGola", NIGHT, on, oval(s * 0.05, 0.165, 0.02, 0.024, 4), (s * 0.05, 0.165), 0.335, low=0.32, deep=0.26)
     # o macarrão de piscina gigante, que não para em pé
     grip = who.at(0.99, 1.66, 0)
-    line = [grip + Vector(p) for p in ((0, -0.02, 0.62), (0, 0, 0), (0, 0.1, -0.7), (0.01, 0.08, -1.3), (0.02, -0.16, -1.84), (0.03, -0.58, -2.2), (0.05, -1.12, -2.3))]
+    line = [grip + Vector(p) for p in ((0, -0.02, 0.62), (0, 0, 0), (0, 0.12, -0.7), (0.01, 0.15, -1.3), (0.02, -0.02, -1.78), (0.03, -0.42, -2.06), (0.05, -0.96, -2.08))]
     noodle(m, "HandRMacarrao", foam, line, 0.21)
     m.rounded = ("HandRMacarrao",)
     fist(m, who, lp.rgb(*skin), r=0.28)

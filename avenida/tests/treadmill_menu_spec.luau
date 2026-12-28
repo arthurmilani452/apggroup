@@ -20,14 +20,15 @@ return function(t)
 	end
 
 	-- a tela de cada aparelho, com a barra da esteira embaixo (a mesma conta do Hud.Screen e do UIKit)
-	local function screen(w, h, touch, menu)
+	local function screen(w, h, touch, pouch)
 		local wide, tall = math.max(w, h), math.min(w, h)
 		local k = math.clamp(math.min(wide / S.RefW, tall / S.RefH), S.Min, S.Max)
-		return { W = w, H = h, Touch = touch, Scale = k, Inset = 58, Menu = menu or 3, Small = 3, Dock = BAR.H, DockW = BAR.W }
+		return { W = w, H = h, Touch = touch, Scale = k, Inset = 58, Dock = BAR.H, DockW = BAR.W, Pouch = pouch }
 	end
 	local SCREENS = {
 		{ 812, 375, true }, { 844, 390, true }, { 932, 430, true }, { 740, 360, true }, { 667, 375, true }, { 1024, 768, true }, { 1180, 820, true },
-		{ 640, 360, true }, { 390, 844, true }, { 360, 740, true }, { 430, 932, true }, { 375, 667, true }, { 768, 1024, true },
+		{ 640, 360, true }, { 780, 360, true }, { 800, 360, true }, { 854, 384, true }, { 915, 412, true }, { 960, 600, true }, { 1280, 800, true }, { 1366, 1024, true },
+		{ 390, 844, true }, { 360, 740, true }, { 430, 932, true }, { 375, 667, true }, { 768, 1024, true }, { 360, 800, true }, { 412, 915, true }, { 600, 960, true }, { 800, 1280, true },
 		{ 1920, 1080, false }, { 1366, 768, false }, { 1280, 720, false }, { 2560, 1080, false },
 	}
 
@@ -46,6 +47,11 @@ return function(t)
 	t.eq(Menu.Cell(M.W / 2 + 0.1, 0), nil, "fora da placa, nada")
 	t.eq(Menu.Cell(0, -M.H / 2 - 0.1), nil, "embaixo da placa, nada")
 
+	local function NOTICE(s) -- o aviso do alto da tela (o primeiro da pilha)
+		local T = Config.UI.Toast
+		return { X = (s.W - T.Width * s.Scale) / 2, Y = HudLayout.Of(s).CenterTop, W = T.Width * s.Scale, H = T.Height * s.Scale }
+	end
+
 	-- os retângulos se encostam?
 	local function hits(a, x0, x1, y0, y1)
 		return a ~= nil and x0 < a.X + a.W and x1 > a.X and y0 < a.Y + a.H and y1 > a.Y
@@ -62,8 +68,8 @@ return function(t)
 		return x0, x1, y0, y1
 	end
 	for _, row in SCREENS do
-		for menu = 2, 3 do -- com e sem a LOJA
-			local s = screen(row[1], row[2], row[3], menu)
+		for bag = 0, 1 do -- sem e com a bolsinha dos decodificadores
+			local s = screen(row[1], row[2], row[3], if bag == 1 then { W = 90, Kinds = 1, Up = false } else nil)
 			local name = ("%dx%d%s"):format(s.W, s.H, if s.Touch then " no dedo" else "")
 			local at, tall = HudLayout.Of(s), Menu.Tall(s)
 			local place = Menu.Place(s, true)
@@ -78,16 +84,16 @@ return function(t)
 				end
 				small = math.min(small, x1 - x0, y1 - y0)
 				t.check(x0 > 4 and x1 < s.W - 4 and y0 > s.Inset and y1 < s.H - 4, ("%s: o botão %d aparece inteiro (%d a %d, %d a %d)"):format(name, n, x0, x1, y0, y1))
-				for _, part in { "Menu", "Stats", "Prize", "Dock", "Breath" } do
-					t.check(not hits(at[part], x0, x1, y0, y1), ("%s: o botão %d não fica embaixo do %s da tela"):format(name, n, part))
+				for _, part in { "Row", "Stats", "Dock", "Pouch", "Breath" } do
+					t.check(at[part] ~= nil and not hits(at[part], x0, x1, y0, y1), ("%s: o botão %d não fica embaixo do %s da tela"):format(name, n, part))
 				end
+				t.check(not hits(NOTICE(s), x0, x1, y0, y1), ("%s: nem do aviso do alto (%d)"):format(name, n))
 				if s.Touch then
 					t.check(not hits(HudLayout.Attack(s), x0, x1, y0, y1), name .. ": nem do botão de bater")
 				end
 			end
-			-- (na tela de 640 os braços do guardião levam um pedaço do lugar: 41)
-			t.check(small >= (if not s.Touch then 60 elseif s.W == 640 then 41 else 44), ("%s: cada botão com pelo menos 44 px (%.1f)"):format(name, small))
-			-- as esteiras com o guardião: o corpo dele não atravessa a placa nem tapa os botões (na tela bem estreita, um braço pode pegar uma beirada)
+			t.check(small >= (if s.Touch then 44 else 60), ("%s: cada botão com pelo menos 44 px (%.1f)"):format(name, small))
+			-- as esteiras com o guardião: o corpo dele não atravessa a placa nem tapa os botões
 			for n = 1, 6 do
 				local right, up = Menu.Spot(n)
 				local behind = 0
@@ -95,10 +101,10 @@ return function(t)
 					local x, y, z = onStage(place, right + M.R * math.cos(math.rad(a)), up + M.R * math.sin(math.rad(a)), M.Front)
 					behind += if Guard.Hidden(EYE, x, y, z, 0.05, true) then 1 else 0
 				end
-				t.check(behind <= (if s.W / s.H < 1.8 and s.W < 700 then 5 else 1), ("%s: o guardião não tapa o botão %d (%d de 8)"):format(name, n, behind))
+				t.check(behind <= 1, ("%s: o guardião não tapa o botão %d (%d de 8)"):format(name, n, behind))
 				local x, y, z = onStage(place, right, up, M.Front)
 				t.check(not Guard.Hidden(EYE, x, y, z, 0.05, true), ("%s: nem o meio do botão %d"):format(name, n))
-				t.check(not Guard.Hidden(EYE, x, y, z, 0.05) or n == 3 and s.W < 760, ("%s: nem o bico do tucano (%d)"):format(name, n))
+				t.check(not Guard.Hidden(EYE, x, y, z, 0.05), ("%s: nem o bico do tucano (%d)"):format(name, n))
 			end
 			local pierced = 0
 			for a = -1, 1, 0.25 do
@@ -106,7 +112,7 @@ return function(t)
 					pierced += if Guard.Free(onStage(place, a * M.W / 2, b * M.H / 2, -0.4)) then 0 else 1
 				end
 			end
-			t.check(pierced <= 2, ("%s: o guardião não atravessa a placa (%d de 45)"):format(name, pierced)) -- a ponta de uma asa num canto, na tela bem estreita
+			t.check(pierced == 0, ("%s: o guardião não atravessa a placa (%d de 45)"):format(name, pierced))
 			if tall then -- o braço e o mastro dele passam por fora dos braços do guardião e da tela
 				local x, y, z = onStage(place, -M.High.Mast, 0, -0.6)
 				t.check(z > 5.7 and math.sqrt((x - M.Middle) ^ 2 + z * z) < 9.6, ("%s: o mastro desce no palco, fora de tudo (%.1f, %.1f)"):format(name, x, z))
@@ -122,8 +128,15 @@ return function(t)
 				body = { X = a0, Y = b0, W = a1 - a0, H = b1 - b0 }
 			end
 			t.check(not hits(body, x0, x1, y0, y1), name .. ": não tapa quem corre")
+			-- a moldura inteira, contra o que é da tela: nem a beirada dela entra embaixo dos botões e do dinheiro
+			local a0, a1, b0, b1 = box(s, place, 0, 0, M.W / 2 + M.Frame, M.H / 2 + M.Frame, 0)
+			for _, part in { "Row", "Stats", "Dock", "Breath" } do
+				t.check(not hits(at[part], a0, a1, b0, b1), ("%s: a moldura não entra embaixo do %s"):format(name, part))
+			end
+			local under = place.Y + Menu.Shift(0, place) + (M.H / 2 + M.Ears) * place.K
+			t.check(tall or under < M.Ground and under > M.Ground - 1, ("%s: sumido, nem a orelha fica de fora da grama (%.1f)"):format(name, under))
 			local _, top = Menu.Pixel(s, place, 0, M.H / 2, 0)
-			t.check(top >= (if tall then at.CenterTop else s.Inset) - 1, name .. ": a placa fica embaixo dos recados do alto da tela")
+			t.check(top >= (if tall then at.CenterTop else s.Inset - 10) - 1, name .. ": a placa fica embaixo dos recados do alto da tela (na faixa do Roblox, só a moldura)")
 			-- no mundo: do lado, na grama, fora do palco e longe da esteira
 			if not tall then
 				local far = math.sqrt((place.X - M.Middle) ^ 2 + place.Z ^ 2)
@@ -174,6 +187,16 @@ return function(t)
 	t.eq(Menu.Next(2, 0, -1), 5, "para baixo")
 	t.eq(Menu.Next(5, 0, 1), 2, "para cima")
 	t.eq(Menu.Next(4, -1, -1), 4)
+	-- as teclas do controle: em cima da lona os lados chamam o quadro (1) e, escolhendo, o alto, o baixo, A e B também são dele (2)
+	t.eq(Menu.Pad(true, false, false), 1, "na lona, os lados chamam o quadro")
+	t.eq(Menu.Pad(true, false, true), 2, "escolhendo, A aperta e B larga")
+	for _, choosing in { false, true } do
+		t.eq(Menu.Pad(true, true, choosing), 0, "com uma janela aberta as teclas são dela, mesmo no meio da escolha")
+		t.eq(Menu.Pad(false, false, choosing), 0, "fora da lona (ou sem controle), nenhuma")
+		t.eq(Menu.Pad(false, true, choosing), 0)
+	end
+	local picker = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/TreadmillPicker.luau")
+	t.check(string.find(picker, "Menu.Pad(on, PanelKit.IsOpen() or GuiService.SelectedObject ~= nil, ", 1, true) ~= nil, "e é a tela que diz se há janela")
 	local D = M.Press
 	local whole = D.Down + D.Hold + D.Back
 	t.eq(Menu.Dip(0), 0)
@@ -194,11 +217,12 @@ return function(t)
 	end
 	t.eq(Menu.Wave(6, 5 * M.Wave.Each + M.Wave.Time), 0)
 	for _, high in { false, true } do
-		t.check(math.abs(Menu.Shift(1, high)) < 1e-9, "no lugar")
-		local gone = Menu.Shift(0, high)
-		t.check(if high then gone == M.Hoist else gone == -M.Deepest, "sumido: em cima da tela ou embaixo da grama")
+		local place = Menu.Stand()
+		place.High = high
+		t.check(math.abs(Menu.Shift(1, place)) < 1e-9, "no lugar")
+		local gone = Menu.Shift(0, place)
+		t.check(if high then gone == M.Hoist else place.Y + gone + (M.H / 2 + M.Ears) * place.K < M.Ground, "sumido: em cima da tela ou embaixo da grama")
 	end
-	t.check(M.Deepest > M.Stand.Y - M.Ground + M.H / 2 + M.Ears, "sumido, nem a orelha fica de fora")
 
 	---------------------------------------------------------------------
 	-- a placa em blocos

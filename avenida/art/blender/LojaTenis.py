@@ -26,13 +26,20 @@ from LojaFosseis import cano, chapa, espinho, relevo, sg  # noqa: E402
 
 LOJA = "Tenis"
 rgb = lp.rgb
+# A loja fica na calçada da sombra e a Cidade Neon é sempre fim de tarde: a tinta da rua e a das paredes de dentro é clara no papel para chegar com a
+# cor inteira no jogo (é tinta, não é luz). O balcão, os móveis e os itens ficam embaixo da lâmpada e usam as mesmas cores, um tom mais fechado (as "F").
 INDIGO, INDIGO2, NOITE = rgb(72, 64, 132), rgb(48, 42, 96), rgb(34, 28, 66)
-CORAL, CORAL2 = rgb(226, 90, 68), rgb(172, 56, 54)
-CREME, DENTE = rgb(240, 218, 180), rgb(252, 242, 216)
-MENTA, MENTA2 = rgb(98, 190, 164), rgb(46, 124, 118)
-AMARELO, VIOLETA, LILAS = rgb(246, 184, 66), rgb(128, 102, 196), rgb(188, 174, 226)
-LESMA, PISTA = rgb(244, 206, 130), rgb(190, 80, 66)
-FIO = rgb(58, 156, 134)  # o fio de Neon, apagado de propósito
+CORAL, CORALF, CORAL2 = rgb(255, 122, 92), rgb(226, 90, 68), rgb(172, 56, 54)
+CREME, CREMEF, DENTE = rgb(255, 240, 208), rgb(240, 218, 180), rgb(252, 242, 216)
+MENTA, MENTAF = rgb(140, 232, 202), rgb(98, 190, 164)
+MENTA2, MENTA2F = rgb(92, 196, 174), rgb(46, 124, 118)
+AMARELO, AMARELOF = rgb(255, 203, 88), rgb(246, 184, 66)
+VIOLETA, VIOLETAF = rgb(112, 86, 200), rgb(128, 102, 196)
+LILAS, LILASF = rgb(210, 198, 246), rgb(188, 174, 226)
+LESMA, PISTA = rgb(255, 222, 152), rgb(236, 114, 88)
+MURO, PLACA = rgb(108, 205, 182), rgb(74, 60, 150)  # a parede de fora e o fundo do nome
+PISO, PAREDE, COURO_PAREDE, FORRO = rgb(232, 180, 120), rgb(180, 166, 240), rgb(140, 120, 214), rgb(150, 138, 214)
+FIO = rgb(48, 134, 116)  # o fio de Neon, apagado de propósito
 
 
 # ------------------------------------------------------------------------------------------------- o tênis
@@ -107,7 +114,7 @@ def tenis(k, cor, rotulo=None, n=12, baixo=False, lacos=4, tampa=True, leve=Fals
     for i in range(lacos):
         y = y0 + (y1 - y0) * i / max(1, lacos - 1)
         m, c, b = altura(couro, y), altura(couro, y + .24), altura(couro, y - .2)
-        gs = [math.radians(g) for g in (-56, -20, 20, 56)]
+        gs = [math.radians(g) for g in ((-56, -20, 20, 56) if n < 20 else range(-56, 57, 8))]  # a figurinha tem mais lados: o cadarço acompanha
         k.faces(nome("laco"), tom("laco"), [q for g, h in zip(gs, gs[1:]) for q in ([ponto(b, h, .01), ponto(b, g, .01), ponto(m, g, .2), ponto(m, h, .2)], [ponto(m, h, .2), ponto(m, g, .2), ponto(c, g, .01), ponto(c, h, .01)])])
     return couro
 
@@ -158,7 +165,7 @@ def caracol(k, piloto=True, n=7, lados=(-1, 1)):
     """O caracol de máscara, dono da loja, da cintura para cima, de frente para +z: a casca nas costas, o pescoço, os olhos de antena, o cachecol."""
     # a casca, em pé atrás dele, com o caracol pintado dos dois lados
     c = k.at((0, 1.15, -1.25), (0, 0, 0))
-    c.ball("Casca", VIOLETA, 1.0, scale=(1.0, 1.55, 1.6), seg=8, rings=6)
+    c.ball("Casca", VIOLETA, 1.0, scale=(1.0, 1.55, 1.6), seg=8, rings=5)
     for l in lados:
         q = c.at((0, 0, 0), (0, l * 90, 0))
         linha = []
@@ -175,7 +182,7 @@ def caracol(k, piloto=True, n=7, lados=(-1, 1)):
     for l in (-1, 1):
         cano(h, "Lesma", LESMA, [(l * .3, .4, .08), (l * .44, 1.1, .12)], [.17, .15], 4)
         o = h.at((l * .46, 1.42, .14), (0, l * 6, 0))
-        o.ball("Mascara", TINTA, .46, seg=6, rings=4)
+        o.ball("Mascara", TINTA, .46, seg=6, rings=3)
         o.decal("Dente", DENTE, oval(.34, .36, 9), z=.42)
         o.decal("Mascara", TINTA, oval(.16, .18, 7, -l * .06, -.02), z=.45)
     h.faces("Mascara", TINTA, [[(-.3, 1.3, .42), (.3, 1.3, .42), (.3, 1.6, .42), (-.3, 1.6, .42)]])
@@ -195,7 +202,7 @@ def telhado():
     m = nk.telhado(LOJA)
     F = rua(m)
     k = F.at((1.9, 1.24, 2.4), (0, 0, -13), 1.09)  # na ponta do pé, com o calcanhar no ar
-    k = k.at((-1.2, 0, 0), (0, -9, 0))
+    k = k.at((-1.2, 0, 0), (0, -27, 0))  # o bico meio virado para a rua: dá para ver a biqueira e o lado ao mesmo tempo
     asas = (("AsaA", (-1.7, 5.2, 1.42), (-12, 22, 2), 1.2), ("AsaB", (-1.4, 5.7, -1.42), (12, -14, -9), 1.08))
     for label, p, g, _ in asas:
         q = k.at(p, g)
@@ -203,9 +210,9 @@ def telhado():
         m.spin(label, tuple(q.spot(0, 0, 0)), tuple(eixo))
     couro = tenis(k, COR_GIGANTE, n=14, lacos=4)
     for label, p, g, e in asas:
-        asa(k.at(p, g, (e, e, 1.1)), label)
+        asa(k.at(p, g, (e, e, 1.1)), label, rasa=label == "AsaB")  # a de trás só mostra a ponta: a camada da frente dela é tinta
     # a listra da sola, os ilhoses e o pesponto, do lado da rua
-    gs = [2 * math.pi * i / 14 for i in range(8)]  # as mesmas quinas da sola: a listra não afunda nela
+    gs = [2 * math.pi * i / 14 for i in range(-3, 8)]  # as mesmas quinas da sola: a listra não afunda nela
     lista = [altura(SOLA, y) for y in (.52, .86)]
     k.faces("Listra", CORAL, [[ponto(lista[0], b, .03), ponto(lista[0], a, .03), ponto(lista[1], a, .03), ponto(lista[1], b, .03)] for a, b in zip(gs, gs[1:])])
     for i in range(5):
@@ -213,14 +220,11 @@ def telhado():
         x, y, z = ponto(altura(couro, y), math.radians(64), .05)
         k.at((x, y, z), (0, 28, 0)).decal("Ilhos", INDIGO2, oval(.2, .2, 6), z=.02)
     # a língua, que sai por cima, e o laço soprado pelo vento
-    chapa(k.at((.85, 8.2, 0), (-16, 90, 0)), "Lingua", AMARELO, soft(rect(1.9, 2.7, 0, .75), .6, 2), .3, .1)
+    chapa(k.at((.62, 8.0, 0), (30, 90, 0)), "Lingua", AMARELO, soft(rect(1.9, 2.9, 0, .75), .6, 2), .62, .22)
     k.at((.55, 8.1, .0), (0, 90, 0)).decal("Lingua", AMARELO, rect(1.7, 1.0, 0, .3))
-    laco_gordo(k.at((1.42, 7.5, .2), (0, 38, -8), 1.2), "Laco", CREME, .19)
+    laco_gordo(k.at((1.3, 7.45, .78), (0, 24, -8), 1.2), "Laco", CREME, .19)
     # o piloto
-    caracol(k.at((-1.25, 8.95, 0), (0, 52, 8), .98), lados=(-1,))
-    # o pé de vento: as nuvenzinhas que ele levanta quando sai
-    for x, z, r in ((-5.9, 3.0, 1.95), (-8.7, 2.7, 1.35), (-3.7, 3.9, 1.05)):
-        F.dome("Vento", LILAS, r, r * 1.05, pos=(x, 0, z), scale=(1.1, 1, 1), seg=8, rings=2)
+    caracol(k.at((-1.25, 8.95, 0), (0, 40, 8), .98), lados=(-1,))
     return nk.pronto(m)
 
 
@@ -230,7 +234,7 @@ def cadarco_cruzado(k, a, b, y0, y1, n, z=.0, r=.11):
     us = passo(a, b, n)
     for y in (y0, y1):
         for u in us:
-            k.decal("Ilhos", NOITE, oval(.2, .2, 6, u, y), z=z + .01)
+            k.decal("Ilhos", PLACA, oval(.2, .2, 6, u, y), z=z + .01)
     for i in range(n):
         for (ya, yb), zz in zip(((y0, y1), (y1, y0)), (.05, .09)):
             p, q = Vector((us[i], ya)), Vector((us[i + 1], yb))
@@ -242,7 +246,7 @@ def cadarco_cruzado(k, a, b, y0, y1, n, z=.0, r=.11):
 def fachada():
     m = nk.fachada(LOJA)
     F = rua(m)
-    fk.parede(m, INDIGO)
+    fk.parede(m, MURO)
     w = fk.FUNDO - .1
     for s in (-1, 1):
         a, b = sorted((s * 5.0, s * 18.0))
@@ -256,24 +260,23 @@ def fachada():
         c, d = sorted((s * 6.1, s * 16.9))
         chapa(F.at(((c + d) / 2, 1.72, w)), "Couro", CORAL, soft(rect(d - c, 1.36), .4, 2), .16, .07)
         cadarco_cruzado(F, c + .55, d - .55, 1.36, 2.1, 7, w + .17)
-    fk.vitrine(m, MENTA2, canto=1.4, passos=3)
+    fk.vitrine(m, AMARELO, canto=1.4, passos=3)
     fk.portal(m, CORAL)
     fk.cornija(m, CREME)
     fk.toldo(m, [CORAL, CREME], 9, perfil=fk.quarto(3), nomes=("Toldo", "Toldo2"), franja=lambda i, meia: fk.meia_lua(meia * .97, .56, 6))
     # a placa inclinada para a frente, com os riscos do vento e a asinha
     w1 = fk.PLACA_W
-    fk.placa(m, "Placa", NOITE, soft([(-12.0, -1.3), (11.0, -1.3), (12.0, 1.3), (-11.0, 1.3)], .55, 2), w1 - .45, w1, borda=.12, pos=(0, fk.PLACA_V))
+    fk.placa(m, "Placa", PLACA, soft([(-12.0, -1.3), (11.0, -1.3), (12.0, 1.3), (-11.0, 1.3)], .55, 2), w1 - .45, w1, borda=.12, pos=(0, fk.PLACA_V))
     P = F.at((0, fk.PLACA_V, w1))
     for y, a, b in ((.52, -11.0, -9.1), (.0, -10.9, -9.45), (-.5, -11.25, -9.3)):
         P.decal("Menta", MENTA, [(a, y - .03), (b, y - .13), (b + .14, y), (b, y + .13), (a, y + .03)], z=.05)
-    nk.nome(m, "PÉ DE VENTO", "WINDFOOT", "TitanOne-Regular", 1.62, DENTE, CORAL2, largura=17.2, estica=1.1, espaco=1.04, inclina=.16, pos=(.1, -.03), fundo=.3, recuo=.1, grossura=0, tol=.022, tol_borda=.07)
-    asa(P.at((10.75, -.62, .08), (0, 180, 0), (.27, .27, -.4)), "Asinha", costas=False)
+    nk.nome(m, "PÉ DE VENTO", "WINDFOOT", "TitanOne-Regular", 1.6, DENTE, CORAL2, largura=17.2, estica=1.1, espaco=1.04, inclina=.16, pos=(.1, -.1), fundo=.3, recuo=.1, grossura=0, tol=.022, tol_borda=.07)
+    asa(P.at((10.75, -.72, .08), (0, 180, 0), (.265, .265, -.4)), "Asinha", costas=False, rasa=True)
     P.faces("Fio", FIO, [[(-8.4, -1.08, .06), (8.3, -1.08, .06), (8.6, -1.02, .06), (-8.4, -1.04, .06)]], NEON)
     return nk.pronto(m)
 
 
 # ------------------------------------------------------------------------------------------------- a sala
-PISO, PAREDE, FORRO = rgb(66, 60, 108), rgb(88, 80, 152), rgb(44, 38, 88)
 CURVA = 1.5  # o raio com que a pista sobe a parede e vira no teto
 LARGO = 3.5  # metade da pista
 
@@ -325,12 +328,12 @@ def pista(k):
 def fujao(k):
     """O tênis que fugiu: as pegadas no chão, na parede e no teto, e ele lá em cima, de asas abertas, ainda correndo."""
     p = parede(k, "fundo").at((0, 0, .08))
-    for i, (u, v) in enumerate(((2.75, 3.5), (1.95, 4.75))):
-        solado(p.at((u, v, .0), (0, 0, -6 if i else 6)), "Fundo", NOITE, .62)
-    t = p.at((2.33, 7.1, .02), (0, 0, 3)).at((0, 0, 0), (90, 0, 90), .38).at((0, 0, 0), (0, 0, 0), (1, .6, 1))  # a sola na parede e o bico para cima
+    for i, (u, v) in enumerate(((2.75, 3.2), (1.95, 4.4), (2.7, 5.6))):
+        solado(p.at((u, v, .0), (0, 0, -6 if i % 2 else 6)), "Fundo", NOITE, .62)
+    t = p.at((2.33, 8.0, .02), (0, 0, 3)).at((0, 0, 0), (90, 0, 90), .37).at((0, 0, 0), (0, 0, 0), (1, .6, 1))  # a sola na parede e o bico para cima
     for l in (-1, 1):
         asa(t.at((-1.3, 3.2, l * 1.3), (l * 72, 0, -16), (.86, .86, -l * .86)), "Asinha", costas=False)
-    tenis(t, dict(couro=AMARELO, sola=CREME, bico=CREME, lingua=INDIGO2, salto=CORAL, dentro=NOITE, laco=CREME), n=10, baixo=True, lacos=3, tampa=False)
+    tenis(t, dict(couro=AMARELO, sola=CREME, bico=CREME, lingua=CORAL, salto=CORAL, dentro=NOITE, laco=CREME), n=10, baixo=True, lacos=3, tampa=False)
     for i, (x, z) in enumerate(((-.7, 22.6), (.6, 20.7), (-.6, 18.7), (.7, 16.8), (-.5, 14.6), (.6, 12.5))):
         q = k.at((x, H - .1, z), (180, 0, 0))
         solado(q, "Fundo", NOITE, .62, y=0)
@@ -339,7 +342,7 @@ def fujao(k):
         for i, (x, z) in enumerate(passos):
             xb, zb = passos[i + 1] if i + 1 < len(passos) else (2 * x - passos[i - 1][0], 2 * z - passos[i - 1][1])
             g = math.degrees(math.atan2(xb - x, zb - z))
-            solado(k.at((x, 0, z), (0, g, 0)).at((.42 if i % 2 else -.42, 0, 0)), "Vento", VIOLETA, .58, y=.055)
+            solado(k.at((x, 0, z), (0, g, 0)).at((.42 if i % 2 else -.42, 0, 0)), "Vento", LILAS, .58, y=.055)
     for x in (-10.5, 10.5):  # a roda de largada de cada pedestal
         n = 18
         o, d = [[(x + r * math.cos(2 * math.pi * i / n), 9.5 + r * math.sin(2 * math.pi * i / n)) for i in range(n)] for r in (2.75, 2.45)]
@@ -380,8 +383,8 @@ def paredes(k):
     for lado, a, b in (("dir", -Z1, -Z0), ("esq", Z0, Z1), ("fundo", -X, -LARGO - .05), ("fundo", LARGO + .05, X)):
         w = parede(k, lado)
         # o rodapé é a sola, com a listra, e em cima dela o couro com o pesponto
-        w.faces("Couro", INDIGO2, [[(a, .8, .1), (b, .8, .1), (b, 3.0, .1), (a, 3.0, .1)]])
-        faixa(w, "Couro", INDIGO2, a, b, [(3.0, .1), (3.06, .2), (3.24, .2), (3.3, .04)])
+        w.faces("Couro", COURO_PAREDE, [[(a, .8, .1), (b, .8, .1), (b, 3.0, .1), (a, 3.0, .1)]])
+        faixa(w, "Couro", COURO_PAREDE, a, b, [(3.0, .1), (3.06, .2), (3.24, .2), (3.3, .04)])
         faixa(w, "Sola", CREME, a, b, [(0, .34), (.66, .34), (.8, .2), (.8, .05)])
         w.faces("Listra", CORAL, [[(a, .26, .36), (b, .26, .36), (b, .46, .36), (a, .46, .36)]])
         n = round((b - a) / 1.3)
@@ -409,7 +412,7 @@ def rajada(q, vira=1):
             d = math.hypot(xb - xa, yb - ya)
             nx, ny = -(yb - ya) / d * w, (xb - xa) / d * w
             lados.append(((x - nx, y - ny, 0), (x + nx, y + ny, 0)))
-        q.faces("Vento", VIOLETA, [[a0, b0, b1, a1][::vira] for (a0, a1), (b0, b1) in zip(lados, lados[1:])])
+        q.faces("Vento", LILAS, [[a0, b0, b1, a1][::vira] for (a0, a1), (b0, b1) in zip(lados, lados[1:])])
 
 
 def caixa(k, w, h, d, corpo, tampa, etiqueta=True, aberta=False):
@@ -471,14 +474,14 @@ def rampa(k):
     linha = [(2.5 - 1.95 * math.sin(math.pi / 2 * i / n), .02 + 2.75 * (1 - math.cos(math.pi / 2 * i / n))) for i in range(n + 1)]
     w.faces("Rampa", MENTA2, [[(a, ya, za), (b, ya, za), (b, yb, zb), (a, yb, zb)] for (za, ya), (zb, yb) in zip(linha, linha[1:])])
     for u, v in ((a, 1), (b, -1)):
-        w.faces("Couro", INDIGO2, [([(u, 0, .05)] + [(u, y, z) for z, y in linha] + [(u, linha[-1][1], .05)])[::v]])
+        w.faces("Couro", COURO_PAREDE, [([(u, 0, .05)] + [(u, y, z) for z, y in linha] + [(u, linha[-1][1], .05)])[::v]])
     w.faces("Rampa", MENTA2, [[(a, linha[-1][1], linha[-1][0]), (b, linha[-1][1], linha[-1][0]), (b, linha[-1][1], .05), (a, linha[-1][1], .05)]])
     cano(w, "Cano", LILAS, [(a - .1, linha[-1][1], linha[-1][0]), (b + .1, linha[-1][1], linha[-1][0])], .12, 5, (True, True), METAL)
     for i, u in enumerate((-2.3, .0, 2.3)):  # as listras pintadas
         w.faces("Listra", CORAL if i != 1 else CORAL, [[(u - .16, ya + .01, za + .03), (u + .16, ya + .01, za + .03), (u + .16, yb + .01, zb + .03), (u - .16, yb + .01, zb + .03)] for (za, ya), (zb, yb) in zip(linha, linha[1:])])
     # o skate, subindo
     z, y = linha[2]
-    q = w.at((1.1, y + .3, z + .2), (-32, 0, 0)).at((0, 0, 0), (0, 74, 0))
+    q = w.at((.75, y + .42, z + .24), (30, 0, 0)).at((0, 0, 0), (0, 32, 0), 1.4)  # deitado na curva, com as rodas na rampa
     q.slab("Skate", AMARELO, soft(rect(2.5, .84), .4, 2), .12, rot=(90, 0, 0), pos=(0, .12, 0))
     for x in (-.75, .75):
         for l in (-1, 1):
@@ -504,10 +507,10 @@ def podio(k):
     c.decal("Dente", DENTE, [(-1.1, -.06), (.95, -.06), (1.05, .12), (-1.1, .12)], z=.03)
     # a lebre, de braço cruzado e orelha caída
     g = w.at((-2.0, .85, .02))
-    g.decal("Rato", LILAS, oval(.5, .62, 9, 0, .5), z=0)
-    g.decal("Rato", LILAS, oval(.42, .4, 9, .04, 1.3), z=.01)
+    g.decal("Lebre", CREME, oval(.5, .62, 9, 0, .5), z=0)
+    g.decal("Lebre", CREME, oval(.42, .4, 9, .04, 1.3), z=.01)
     for o in ([(-.3, 1.55), (-.08, 1.65), (-.2, 2.6), (-.46, 2.5)], [(.12, 1.66), (.34, 1.56), (.72, 2.1), (1.1, 1.8), (1.2, 1.98), (.72, 2.42)]):
-        g.decal("Rato", LILAS, nk.ccw(o), z=0)
+        g.decal("Lebre", CREME, nk.ccw(o), z=0)
     g.decal("Fundo", TINTA, soft([(-.36, 1.28), (.44, 1.28), (.44, 1.5), (-.36, 1.5)], .08, 1), z=.025)
     for x in (-.12, .22):
         g.decal("Dente", DENTE, oval(.1, .07, 6, x, 1.37), z=.04)
@@ -552,17 +555,17 @@ def mesao():
     m = nk.dentro("Mesao", LOJA)
     B = nk.Kit(m).at((0, 0, BALCAO_D), (0, 180, 0))  # x para a direita de quem compra, z para a rua
     corpo, tampa = soft(rect(8.3, 3.1), .42, 2), soft(rect(8.75, 3.4), .46, 2)
-    volta(B, "Couro", CORAL, corpo, [(.04, 0), (0, .1), (0, 2.4)])
-    volta(B, "Tampa", CREME, tampa, [(.12, 2.18), (.0, 2.26), (.0, 3.02), (.05, 3.14), (.17, 3.2)])
-    B.flat("Tampa", CREME, [(x * (1 - .34 / 8.75), z * (1 - .34 / 3.4)) for x, z in tampa], y=3.2)
+    volta(B, "Couro", CORALF, corpo, [(.04, 0), (0, .1), (0, 2.4)])
+    volta(B, "Tampa", CREMEF, tampa, [(.12, 2.18), (.0, 2.26), (.0, 3.02), (.05, 3.14), (.17, 3.2)])
+    B.flat("Tampa", CREMEF, [(x * (1 - .34 / 8.75), z * (1 - .34 / 3.4)) for x, z in tampa], y=3.2)
     # a etiqueta: o tênis de asinha, o número e o código
     q = B.at((-1.55, 1.18, 1.56), (0, 0, 2))
     chapa(q, "Etiqueta", DENTE, soft(rect(4.1, 1.75), .2, 1), .06, 0)
     t = q.at((-.75, -.5, .08), (0, 0, 4), .165)
     t.decal("Noite", NOITE, [(-3.7, 1.2), (6.5, 1.2), (6.3, 2.6), (5.0, 3.3), (2.2, 4.8), (1.2, 7.2), (-3.4, 7.2), (-3.5, 3.0)], z=0)
-    t.decal("Menta", MENTA, [(-3.9, .1), (6.3, .1), (6.8, 1.0), (6.6, 1.4), (-3.9, 1.4)], z=.03)
-    t.decal("Couro", CORAL, [(4.4, 1.4), (6.45, 1.4), (6.2, 2.7), (5.0, 3.28), (4.2, 3.0)], z=.03)
-    t.decal("Couro", CORAL, [(-1.4, 3.6), (-1.0, 5.0), (-4.4, 8.6), (-4.3, 7.2), (-5.6, 7.0), (-4.4, 5.8), (-5.2, 5.0), (-3.2, 4.2)], z=.05)
+    t.decal("Menta", MENTAF, [(-3.9, .1), (6.3, .1), (6.8, 1.0), (6.6, 1.4), (-3.9, 1.4)], z=.03)
+    t.decal("Couro", CORALF, [(4.4, 1.4), (6.45, 1.4), (6.2, 2.7), (5.0, 3.28), (4.2, 3.0)], z=.03)
+    t.decal("Couro", CORALF, [(-1.4, 3.6), (-1.0, 5.0), (-4.4, 8.6), (-4.3, 7.2), (-5.6, 7.0), (-4.4, 5.8), (-5.2, 5.0), (-3.2, 4.2)], z=.05)
     for i, (a, l) in enumerate(((0, .12), (.2, .07), (.36, .16), (.6, .07), (.76, .12))):
         q.decal("Noite", NOITE, rect(l, .5, 1.0 + a, -.38), z=.075)
     for u, v, a, b in ((1.12, .56, .2, .08), (1.06, .38, .08, .44), (1.24, .3, .34, .08), (1.32, .3, .08, .6)):  # 4
@@ -570,18 +573,18 @@ def mesao():
     for u, v, a, b in ((1.68, .56, .32, .08), (1.8, .43, .08, .26), (1.68, .3, .32, .08), (1.56, .17, .08, .26), (1.68, .04, .32, .08)):  # 2
         q.decal("Noite", NOITE, rect(a, b, u, v), z=.075)
     # o cadarço que amarra a caixa, com o laço na frente
-    faixa(B, "Laco", MENTA, 2.3, 2.72, [(.0, 1.59), (2.2, 1.59), (2.24, 1.73), (3.05, 1.73), (3.23, 1.6), (3.25, 0), (3.23, -1.6), (3.05, -1.73), (2.24, -1.73), (2.2, -1.59), (.0, -1.59)])
-    laco_gordo(B.at((2.51, 2.5, 1.68), (0, 0, -4), .92), "Laco", MENTA, .18)
+    faixa(B, "Laco", MENTAF, 2.3, 2.72, [(.0, 1.59), (2.2, 1.59), (2.24, 1.73), (3.05, 1.73), (3.23, 1.6), (3.25, 0), (3.23, -1.6), (3.05, -1.73), (2.24, -1.73), (2.2, -1.59), (.0, -1.59)])
+    laco_gordo(B.at((2.51, 2.5, 1.68), (0, 0, -4), .92), "Laco", MENTAF, .18)
     # em cima: o par de meias enrolado e o medidor de pé
-    for x, z, g, cor, cor2 in ((-3.45, .35, 20, VIOLETA, DENTE), (-3.1, -.65, -35, AMARELO, CORAL)):
+    for x, z, g, cor, cor2 in ((-3.45, .35, 20, VIOLETAF, DENTE), (-3.1, -.65, -35, AMARELOF, CORALF)):
         q = B.at((x, 3.2, z), (0, g, 0))
         q.ball("Meia", cor, 1.0, pos=(0, .36, 0), scale=(.62, .4, .44), seg=8, rings=5)
         roda(q.at((.1, .36, 0), (0, 0, -90)), "Meia", cor2, [(.4, .1), (.43, .2), (.36, .34)], 8)
     q = B.at((3.7, 3.2, .1), (0, 12, 0))
-    q.slab("Medidor", VIOLETA, soft(rect(.95, 2.5), .4, 2), .12, pos=(0, .07, 0), rot=(-90, 0, 0), r=.03)
+    q.slab("Medidor", VIOLETAF, soft(rect(.95, 2.5), .4, 2), .12, pos=(0, .07, 0), rot=(-90, 0, 0), r=.03)
     for i in range(5):
-        q.flat("Tampa", CREME, rect(.42 if i % 2 else .62, .07, 0, -.7 + .36 * i), y=.145)
-    q.box("Couro", CORAL, (1.05, .28, .22), pos=(0, .22, -.95), r=.06)
+        q.flat("Tampa", CREMEF, rect(.42 if i % 2 else .62, .07, 0, -.7 + .36 * i), y=.145)
+    q.box("Couro", CORALF, (1.05, .28, .22), pos=(0, .22, -.95), r=.06)
     return nk.pronto(m)
 
 
@@ -598,32 +601,32 @@ def vivo():
     fio = [(-X + .02, 11.3), (-8.0, 10.98), (0, 10.86), (8.0, 10.98), (X - .02, 11.3)]
     cano(k, "Trilho", TINTA, [(x, y, PAR[2]) for x, y in fio], .055, 3)
     p = k.at(PAR)
-    for l, g in ((-1, 14), (1, -10)):
-        q = p.at((l * .5, .62, 0), (0, l * 40, 0))
-        cano(q, "Par", CREME, [(-l * .5, .46, 0), (0, .1, 0)], .045, 3)
-        t = q.at((0, .02, 0), (0, 0, -78 + g), .15).at((3.0, -4.6, 0))
-        tenis(t, dict(couro=CORAL, sola=CREME, bico=CREME, lingua=INDIGO2, salto=INDIGO2, dentro=INDIGO2, laco=CREME), "Par", n=8, lacos=2, leve=True)
+    for l in (-1, 1):  # um para cada lado, de bico para baixo, como todo par jogado no fio
+        q = p.at((0, 0, l * .36), (0, 0 if l > 0 else 180, 0))
+        cano(p, "Par", CREME, [(0, 1.04, 0), (l * .15, .41, l * .36)], .05, 3)
+        t = q.at((-.586, -.32, 0), (0, 0, -35), .16)  # o cano fica embaixo do fio: o par dá a volta sem encostar nele
+        tenis(t, dict(couro=MENTA, sola=CREME, bico=CREME, lingua=COURO_PAREDE, salto=MENTA, dentro=COURO_PAREDE, laco=CREME), "Par", n=8, lacos=2, leve=True)
     # o pombo, de costas para o problema
     b = k.at((3.3, 10.92, PAR[2]), (0, 205, 0), .85)
-    b.ball("Pombo", LILAS, 1.0, pos=(0, .34, -.1), rot=(-24, 0, 0), scale=(.36, .34, .56), seg=7, rings=4)
+    b.ball("Pombo", LILASF, 1.0, pos=(0, .34, -.1), rot=(-24, 0, 0), scale=(.36, .34, .56), seg=7, rings=4)
     h = b.at((0, .78, .3))
-    h.ball("Pombo", LILAS, .27, seg=7, rings=4)
-    espinho(h, "Bico", AMARELO, (0, -.02, .22), (0, -.08, .5), .09, 4)
-    b.faces("Pombo", LILAS, [o for f in ([(-.14, .28, -.5), (.14, .28, -.5), (.24, .3, -1.05), (-.24, .3, -1.05)],) for o in (f, f[::-1])])
+    h.ball("Pombo", LILASF, .27, seg=7, rings=4)
+    espinho(h, "Bico", AMARELOF, (0, -.02, .22), (0, -.08, .5), .09, 4)
+    b.faces("Pombo", LILASF, [o for f in ([(-.14, .28, -.5), (.14, .28, -.5), (.24, .3, -1.05), (-.24, .3, -1.05)],) for o in (f, f[::-1])])
     c = Casca(h, .27, .27, .27)
     c.fita("Trilho", TINTA, [-96, -48, 0, 48, 96], -6, 34, 1.06)
     for l in (-1, 1):
-        c.disco("Trilho", CREME, l * 44, 14, .1, .1, 1.14, 6)
+        c.disco("Trilho", CREMEF, l * 44, 14, .1, .1, 1.14, 6)
         c.disco("Trilho", TINTA, l * 40, 14, .045, .05, 1.2, 5)
     return nk.pronto(m)
 
 
 # ------------------------------------------------------------------------------------------------- os móveis
 def prateleira(F, y, w, z=1.0):
-    faixa(F, "Tabua", CREME, -w, w, [(y - .16, -1.0), (y - .16, z - .06), (y - .02, z + .06), (y + .06, z), (y + .06, -1.0)])
+    faixa(F, "Tabua", CREMEF, -w, w, [(y - .16, -1.0), (y - .16, z - .06), (y - .02, z + .06), (y + .06, z), (y + .06, -1.0)])
 
 
-def silhueta(q, cor, o, fundo=.85, sola=CREME, a=-1.2, b=1.35, alto=.24, label="Modelo"):
+def silhueta(q, cor, o, fundo=.85, sola=CREMEF, a=-1.2, b=1.35, alto=.24, label="Modelo"):
     """Um calçado de perfil, gordinho, com a sola embaixo. o: o contorno do cabedal."""
     chapa(q, label, cor, o, fundo, .14)
     if sola:
@@ -634,7 +637,7 @@ def parede_tenis():
     """A parede de modelos: seis calçados que ninguém devia comprar."""
     m = nk.movel("ParedeTenis", LOJA)
     F = rua(m)
-    chapa(F.at((0, 4.0, -1.2)), "Painel", INDIGO2, soft(rect(7.7, 7.96), .7, 2), .24)
+    F.decal("Painel", COURO_PAREDE, soft(rect(7.7, 7.96, 0, 4.0), .7, 2), z=-.96)
     for l in (-1, 1):
         chapa(F.at((l * 3.72, 4.0, -1.2)), "Moldura", CORAL, soft(rect(.5, 7.7), .2, 1), 1.5)
     ys = (.75, 3.2, 5.65)
@@ -642,38 +645,38 @@ def parede_tenis():
         prateleira(F, y, 3.6, .72)
     # embaixo: a bota de caubói e o chinelo com meia
     q = F.at((-1.75, ys[0] + .06, -.35))
-    silhueta(q, AMARELO, [(-1.1, .2), (1.45, .2), (1.5, .55), (1.05, .8), (.35, .95), (.3, 1.75), (.42, 2.0), (-.35, 1.72), (-1.1, 2.0), (-1.0, 1.0)], sola=CORAL2, a=-1.1, b=1.45, alto=.22)
+    silhueta(q, AMARELOF, [(-1.1, .2), (1.45, .2), (1.5, .55), (1.05, .8), (.35, .95), (.3, 1.75), (.42, 2.0), (-.35, 1.72), (-1.1, 2.0), (-1.0, 1.0)], sola=CORAL2, a=-1.1, b=1.45, alto=.22)
     q.at((-.35, 1.2, .87)).decal("Moldura", CORAL, fk.estrela(.34, .15), z=0)
     q = F.at((1.75, ys[0] + .06, -.35))
-    silhueta(q, CREME, [(-1.0, .3), (1.2, .3), (1.3, .6), (1.0, .82), (.1, 1.0), (-.1, 2.0), (-.95, 2.0), (-1.05, .9)], fundo=.72, sola=MENTA2, a=-1.25, b=1.5, alto=.3)
-    chapa(q.at((.55, .3, .0), (0, 0, -8)), "Menta", MENTA2, [(-.34, 0), (.4, 0), (.3, .62), (-.16, .74)], .92, .08)
+    silhueta(q, CREMEF, [(-1.0, .3), (1.2, .3), (1.3, .6), (1.0, .82), (.1, 1.0), (-.1, 2.0), (-.95, 2.0), (-1.05, .9)], fundo=.72, sola=MENTA2, a=-1.25, b=1.5, alto=.3)
+    chapa(q.at((.55, .3, .0), (0, 0, -8)), "Menta", MENTA2, [(-.34, 0), (.4, 0), (.3, .62), (-.16, .74)], .92)
     for y in (1.62, 1.8):
         q.decal("Moldura", CORAL, rect(.86, .1, -.52, y), z=.74)
     # no meio: a pantufa de coelho e o tênis de dentes
     q = F.at((-1.75, ys[1] + .06, -.35))
-    silhueta(q, LILAS, soft([(-1.15, .08), (1.4, .08), (1.55, .6), (1.2, 1.12), (.3, 1.15), (-.6, 1.0), (-1.2, .85)], .3, 1), fundo=.95, sola=None)
+    silhueta(q, LILASF, soft([(-1.15, .08), (1.4, .08), (1.55, .6), (1.2, 1.12), (.3, 1.15), (-.6, 1.0), (-1.2, .85)], .3, 1), fundo=.95, sola=None)
     for x, g in ((.5, 26), (.95, -4)):
-        chapa(q.at((x, 1.0, .3), (0, 0, g)), "Modelo2", LILAS, [(-.18, 0), (.18, 0), (.26, .62), (0, 1.02), (-.26, .62)], .34)
+        chapa(q.at((x, 1.0, .3), (0, 0, g)), "Modelo2", LILASF, [(-.18, 0), (.18, 0), (.26, .62), (0, 1.02), (-.26, .62)], .34)
         q.at((x, 1.0, .65), (0, 0, g)).decal("Moldura", CORAL, [(-.07, .2), (.07, .2), (.12, .62), (0, .82), (-.12, .62)], z=0)
     q.decal("Noite", TINTA, soft([(.42, .66), (1.42, .66), (1.4, .94), (.46, .94)], .08, 1), z=.965)
     for x in (.7, 1.12):
-        q.decal("Tabua", CREME, oval(.11, .11, 6, x, .8), z=.985)
+        q.decal("Tabua", CREMEF, oval(.11, .11, 6, x, .8), z=.985)
     q.ball("Moldura", CORAL, .12, pos=(1.5, .5, .72), seg=5, rings=2)
     q = F.at((1.75, ys[1] + .06, -.35))
-    silhueta(q, MENTA, [(-1.15, .2), (.2, .55), (1.5, .62), (1.55, .9), (1.1, 1.1), (.3, 1.3), (.0, 1.7), (-1.05, 1.75), (-1.2, .9)], sola=INDIGO, a=-1.25, b=1.55, alto=.26)
+    silhueta(q, MENTAF, [(-1.15, .2), (.2, .55), (1.5, .62), (1.55, .9), (1.1, 1.1), (.3, 1.3), (.0, 1.7), (-1.05, 1.75), (-1.2, .9)], sola=INDIGO, a=-1.25, b=1.55, alto=.26)
     for i in range(4):  # a boca aberta entre o couro e a sola
-        q.decal("Tabua", CREME, [(.28 + i * .32, .62 + .02 * i), (.42 + i * .32, .3), (.56 + i * .32, .64 + .02 * i)], z=.88)
-    q.decal("Tabua", CREME, oval(.17, .18, 8, .72, 1.0), z=.88)
+        q.decal("Tabua", CREMEF, [(.28 + i * .32, .62 + .02 * i), (.42 + i * .32, .3), (.56 + i * .32, .64 + .02 * i)], z=.88)
+    q.decal("Tabua", CREMEF, oval(.17, .18, 8, .72, 1.0), z=.88)
     q.decal("Noite", TINTA, oval(.08, .09, 6, .78, .98), z=.9)
     # em cima: o salto alto de mola e o pé de pato social
     q = F.at((-1.75, ys[2] + .06, -.35))
     silhueta(q, CORAL, [(.35, .12), (1.45, .1), (1.5, .4), (1.0, .62), (.3, .85), (-.7, 1.72), (-1.1, 1.75), (-1.12, 1.35), (-.5, .95)], sola=None, fundo=.8)
     for i in range(3):
-        roda(q.at((-.92, .06 + i * .42, .42), (0, 0, 8 if i % 2 else -8)), "Cano", LILAS, [(.18, 0), (.32, .14), (.18, .28)], 5, mat=METAL)
+        roda(q.at((-.92, .06 + i * .42, .42), (0, 0, 8 if i % 2 else -8)), "Cano", LILASF, [(.18, 0), (.33, .14), (.18, .28)], 4, mat=METAL)
     q = F.at((1.7, ys[2] + .06, -.35))
-    silhueta(q, VIOLETA, soft([(-1.0, .2), (1.5, .2), (1.6, .5), (.8, .8), (.1, 1.15), (-.95, 1.2)], .16, 1), sola=INDIGO, a=-1.15, b=1.65, alto=.24)
+    silhueta(q, INDIGO2, soft([(-1.0, .2), (1.5, .2), (1.6, .5), (.8, .8), (.1, 1.15), (-.95, 1.2)], .16, 1), a=-1.15, b=1.65, alto=.24)
     for l in (-1, 1):  # a gravatinha
-        q.at((.3, .78, .9)).decal("Tampa", AMARELO, [(0, .04), (0, -.04), (l * .3, -.18), (l * .3, .18)][::-l], z=0)
+        q.at((.3, .78, .9)).decal("Tampa", AMARELOF, [(0, .04), (0, -.04), (l * .3, -.18), (l * .3, .18)][::-l], z=0)
     return nk.pronto(m)
 
 
@@ -684,40 +687,40 @@ def provador_tenis():
     # o espelho em forma de sola
     sola = [(-.95, .35), (.95, .35), (1.05, 1.5), (.86, 2.7), (1.3, 4.4), (1.12, 5.9), (.45, 6.75), (-.45, 6.75), (-1.12, 5.9), (-1.3, 4.4), (-.86, 2.7), (-1.05, 1.5)]
     e = F.at((-2.05, .18, -1.85))
-    chapa(e, "Moldura", CORAL, sola, .34, .12)
+    chapa(e, "Moldura", CORALF, sola, .34, .12)
     e.decal("Espelho", rgb(150, 178, 212), [(x * .76, 3.55 + (y - 3.55) * .87) for x, y in sola], z=.36)
     for a, b in ((4.9, .5), (4.25, .26)):
-        e.decal("Brilho", LILAS, [(-.7, a - .5), (.62, a + .5), (.62, a + .5 + b), (-.7, a - .5 + b)], z=.375)
+        e.decal("Brilho", LILASF, [(-.7, a - .5), (.62, a + .5), (.62, a + .5 + b), (-.7, a - .5 + b)], z=.375)
     # o banco redondo de couro
-    q = F.at((.75, 0, -.35))
-    roda(q, "Banco", MENTA2, [(1.7, .02), (1.7, .5), (2.5, .7), (2.42, 1.26), (0, 1.38)], 11, sz=.62)
+    q = F.at((.6, 0, -.35))
+    roda(q, "Banco", MENTA2F, [(1.75, .02), (2.5, .62), (2.4, 1.24), (0, 1.38)], 12, sz=.62)
     # a centopeia: a bola que sobe, os gomos e os sapatos
-    corpo = [(-.7, 1.78, .1, .6), (.25, 1.88, .22, .64), (1.2, 1.88, .1, .64), (2.05, 2.35, -.1, .62), (2.25, 3.3, -.15, .62), (1.75, 4.2, .0, .64)]
+    corpo = [(-.75, 1.82, .1, .64), (.3, 1.92, .22, .68), (1.35, 1.95, .1, .68), (2.12, 2.75, -.1, .66), (1.98, 3.85, -.05, .66)]
     for i, (x, y, z, r) in enumerate(corpo):
-        q.ball("Gomo" if i % 2 else "Gomo2", AMARELO if i % 2 else rgb(232, 146, 62), r, pos=(x, y, z), seg=6, rings=4)
-    cores = (("Moldura", CORAL), ("Meia", VIOLETA), ("Banco", MENTA2), ("Sola", CREME))
+        q.ball("Gomo" if i % 2 else "Gomo2", AMARELOF if i % 2 else rgb(232, 146, 62), r, pos=(x, y, z), seg=6, rings=4)
+    cores = (("Moldura", CORALF), ("Meia", VIOLETAF), ("Banco", MENTA2F), ("Sola", CREMEF))
     for i, (x, y, z, r) in enumerate(corpo[:3]):  # os pés que já têm sapato, pendurados do banco
         sapatinho(q.at((x, y - 1.0, z + .95), (0, -70 + 8 * i, 0), .46), *cores[i % 4])
-    for i, (x, y, z, r) in enumerate(corpo[3:5]):  # e os que ela está escolhendo, no ar
-        for l in (-1, 1):
-            sapatinho(q.at((x + l * .92 - .1, y + .12 * l, z + .35), (0, -90, l * 20), .4), *cores[(i * 2 + (l > 0)) % 4])
-    h = q.at((1.3, 5.3, .2), (0, -20, 0))
+    for l in (-1, 1):  # e o par que ela está escolhendo, um em cada mão
+        x, y, z, _ = corpo[4]
+        sapatinho(q.at((x + l * .95 - .1, y + .14 * l, z + .35), (0, -90, l * 20), .46), *cores[1 if l > 0 else 0])
+    h = q.at((1.4, 5.15, .2), (0, -20, 0))
     c = Casca(h, .84, .76, .74)
-    c.bola("Gomo", AMARELO, 8, 5)
+    c.bola("Gomo", AMARELOF, 8, 4)
     c.mascara(TINTA, a=12, h=20, ate=86, n=6, no=False)
     for l in (-1, 1):
-        c.disco("Sola", CREME, l * 27, 12, .22, .25, 1.06, 8)
+        c.disco("Sola", CREMEF, l * 27, 12, .22, .25, 1.06, 8)
         c.disco("Mascara", TINTA, l * 25, 6, .1, .12, 1.09, 6)
         cano(h, "Gomo2", rgb(232, 146, 62), [(l * .3, .6, .0), (l * .5, 1.1, .1)], [.07, .06], 3)
-        h.ball("Moldura", CORAL, .16, pos=(l * .52, 1.2, .12), seg=5, rings=2)
-    h.at((0, -.3, .72), (-14, 0, 0)).decal("Moldura", CORAL, [(-.26, .08), (-.14, -.12), (.14, -.12), (.26, .08)], z=.03)
+        h.ball("Moldura", CORALF, .16, pos=(l * .52, 1.2, .12), seg=5, rings=2)
+    h.at((0, -.3, .72), (-14, 0, 0)).decal("Moldura", CORALF, [(-.26, .08), (-.14, -.12), (.14, -.12), (.26, .08)], z=.03)
     # o que ela já provou
-    for x, z, g, cor in ((-2.6, 1.0, 24, cores[1]), (-1.2, 1.35, -40, cores[0]), (2.95, 1.3, 150, cores[3])):
+    for x, z, g, cor in ((-2.5, 1.05, 24, cores[1]), (2.95, 1.25, 150, cores[0])):
         sapatinho(F.at((x, .02, z), (0, g, 0), .62), *cor)
     return nk.pronto(m)
 
 
-def sapatinho(k, label, cor, sola=("Sola", CREME)):
+def sapatinho(k, label, cor, sola=("Sola", CREMEF)):
     """O tênis mais barato que ainda parece um tênis: a sola e o cabedal de seis lados, com o bico para +x."""
     base = [(-1.0, -.42), (.7, -.52), (1.35, 0), (.7, .52), (-1.0, .42)]
     a, b = [(x * 1.06, 0, z * 1.1) for x, z in base], [(x * 1.06, .3, z * 1.1) for x, z in base]
@@ -735,55 +738,55 @@ def cadarco_neon():
     """Comum: o cadarço que se acha uma cobra, enrolado e de máscara, com um fio aceso bem fininho nas costas."""
     m = nk.item("CadarcoNeon", LOJA)
     F = rua(m)
-    n, voltas, pts = 11, 18, []
+    n, voltas, pts = 10, 14, []
     for i in range(voltas + 1):
         a = math.radians(-50 - 360 * i / n)
-        r = 1.18 - .02 * i
-        pts.append((r * math.cos(a), .26 + .44 * max(0, i - 3) / n, r * math.sin(a)))
+        r = 1.18 - .023 * i
+        pts.append((r * math.cos(a), .26 + .5 * max(0, i - 3) / n, r * math.sin(a)))
     x, y, z = pts[-1]
     pts += [(x * .45, y + .42, z * .55 + .25), (-.12, y + .86, .1), (.02, y + 1.22, .3)]
-    cano(F, "Item", MENTA, pts, [.2] + [.27] * voltas + [.27, .25, .22], 5, (False, False))
+    cano(F, "Item", MENTAF, pts, [.2] + [.27] * voltas + [.27, .25, .22], 5, (False, False))
     # a ponteira de plástico na ponta do rabo
     (xa, ya, za), (xb, yb, zb) = pts[0], pts[1]
     d = Vector((xa - xb, ya - yb, za - zb)).normalized()
-    cano(F, "Item", CREME, [Vector(pts[0]) - d * .04, Vector(pts[0]) + d * .42], [.22, .16], 5, (False, True))
+    cano(F, "Item", CREMEF, [Vector(pts[0]) - d * .04, Vector(pts[0]) + d * .42], [.22, .16], 5, (False, True))
     fio = [Vector(p) for p in pts[1:voltas]]
     F.faces("Item", FIO, [[tuple(p + Vector((p.x, 0, p.z)).normalized() * e + Vector((0, h, 0))) for p, e, h in ((b, .2, .16), (a, .2, .16), (a, .11, .245), (b, .11, .245))] for a, b in zip(fio, fio[1:])], NEON)
     # a cabeça é a outra ponteira, de máscara
     x, y, z = pts[-1]
     h = F.at((x, y + .1, z + .14), (8, -4, 0))
     c = Casca(h, .42, .34, .48)
-    c.bola("Item", CREME, 8, 4)
-    c.fita("Item", TINTA, [-90, -45, 0, 45, 90], -2, 44, 1.05)
+    c.bola("Item", CREMEF, 7, 4)
+    c.fita("Item", TINTA, [-90, -45, 0, 45, 90], -2, 44, 1.07)
     for l in (-1, 1):
-        c.disco("Item", DENTE, l * 34, 21, .15, .15, 1.12, 7)
-        c.disco("Item", TINTA, l * 30, 21, .07, .08, 1.17, 5)
-    h.faces("Item", CORAL, [o for f in ([(-.06, -.1, .42), (.06, -.1, .42), (.05, -.16, .78), (-.05, -.16, .78)], [(-.02, -.16, .72), (.06, -.16, .72), (.2, -.1, 1.0), (.1, -.1, 1.0)], [(-.06, -.16, .72), (.02, -.16, .72), (-.1, -.1, 1.0), (-.2, -.1, 1.0)]) for o in (f, f[::-1])])
+        c.disco("Item", DENTE, l * 34, 21, .15, .15, 1.12, 8)
+        c.disco("Item", TINTA, l * 30, 21, .07, .08, 1.17, 7)
+    h.faces("Item", CORALF, [o for f in ([(-.06, -.1, .42), (.06, -.1, .42), (.05, -.16, .78), (-.05, -.16, .78)], [(-.02, -.16, .72), (.06, -.16, .72), (.2, -.1, 1.0), (.1, -.1, 1.0)], [(-.06, -.16, .72), (.02, -.16, .72), (-.1, -.1, 1.0), (-.2, -.1, 1.0)]) for o in (f, f[::-1])])
     return nk.pronto(m)
 
 
-def tenis_foguete():
-    """Raro: o tênis de corrida com um foguete no calcanhar, decolando em cima da própria fumaça."""
+def tenis_foguete(fino=1):
+    """Raro: o tênis de cano alto com um foguete no calcanhar, decolando em cima da própria fumaça. fino: quantas vezes mais lados (só a figurinha usa)."""
     m = nk.item("TenisFoguete", LOJA)
     F = rua(m)
-    k = F.at((.42, .86, 0), (0, 0, 35), .225)
-    tenis(k, dict(couro=DENTE, sola=CORAL, bico=CORAL, lingua=INDIGO, salto=INDIGO, dentro=NOITE, laco=AMARELO), "Item", n=10, baixo=True, lacos=2, leve=True)
+    k = F.at((.22, .62, 0), (0, 0, 20), .215)
+    tenis(k, dict(couro=VIOLETAF, sola=CREMEF, bico=CREMEF, lingua=INDIGO2, salto=INDIGO2, dentro=NOITE, laco=CREMEF), "Item", n=9 * fino, lacos=2, leve=True)
     # o raio do lado, para todo mundo ver que ele corre
     for l in (-1, 1):
-        k.at((-.2, 2.55, l * 1.9), (0, 0 if l > 0 else 180, 0)).decal("Item", AMARELO, [(l * x, y) for x, y in ((-1.9, -.75), (.1, -.1), (-.1, .3), (2.1, 1.0), (.2, .55), (.4, .15), (-1.9, -.45))][::l], z=0)
+        k.at((-.8, 3.75, l * 1.55), (-6, 0 if l > 0 else 180, 0)).decal("Item", AMARELOF, [(-.7, -2.0), (1.05, .4), (.15, .4), (1.0, 2.0), (-.1, 2.0), (-1.05, -.2), (-.15, -.2)], z=0)
     # o foguete: o bico enterrado no calcanhar, a cinta, as aletas e o fogo
-    q = k.at((-2.7, 2.9, 0), (0, 0, 90))
-    roda(q, "Item", LILAS, [(1.2, 0), (1.5, 1.2), (1.35, 2.9), (.85, 3.7)], 8, mat=METAL)
-    roda(q, "Item", CORAL, [(1.5, .7), (1.62, .95), (1.55, 1.5)], 8)
-    for g in (0, 120, 240):
+    q = k.at((-2.55, 2.85, 0), (0, 0, 90))
+    roda(q, "Item", CORALF, [(.0, .0), (1.3, .45), (1.5, 1.3), (.9, 3.0)], 7 * fino, mat=METAL)
+    roda(q, "Item", CREMEF, [(1.53, 1.0), (1.55, 1.6)], 7 * fino)
+    for g in (30, 150, 270):
         a = math.radians(g)
-        c, s = math.cos(a), math.sin(a)
-        f = [(c * 1.3, 1.7, s * 1.3), (c * 2.7, 3.2, s * 2.7), (c * 2.6, 4.2, s * 2.6), (c * 1.0, 3.5, s * 1.0)]
-        q.faces("Item", CORAL, [f, f[::-1]])
-    roda(q, "Item", AMARELO, [(.75, 3.6), (1.05, 4.6), (0, 6.6)], 7)
+        c, d = math.cos(a), math.sin(a)
+        f = [(c * 1.3, 1.3, d * 1.3), (c * 2.8, 2.5, d * 2.8), (c * 2.7, 3.4, d * 2.7), (c * 1.0, 2.8, d * 1.0)]
+        q.faces("Item", CORAL2, [f, f[::-1]])
+    roda(q, "Item", AMARELOF, [(.75, 2.9), (1.0, 3.6), (0, 4.9)], 5 * fino)
     # a fumaça da largada
-    for x, z, r in ((-1.02, .05, .5), (-.45, .3, .36), (-.5, -.32, .32)):
-        F.ball("Item", CREME, r, pos=(x, r * .62, z), scale=(1.15, .72, 1), seg=7, rings=4)
+    for x, z, r, seg in ((-.98, .1, .52, 7), (-.38, .34, .38, 6), (-.42, -.34, .34, 6)):
+        F.dome("Item", DENTE, r, r * 1.1, pos=(x, 0, z), scale=(1.12, 1, 1), seg=seg * fino, rings=2 * fino)
     return nk.pronto(m)
 
 
@@ -820,9 +823,12 @@ def tenis_diamante():
             v = Vector((-u.y, u.x, 0)).normalized() * .62
             q = [tuple(p + v * .6), tuple(p + u * c * .42 + v), tuple(p + u * c), tuple(p + u * c * .42 - v), tuple(p - v * .6)]
             meio = tuple(p + u * c * .4 + Vector((0, 0, l * .42)))
-            k.faces("Item", (B, A, C)[i], [[q[j], q[j + 1], meio][::-l] for j in range(4)] + [q[::l]])
-    nk.faisca(F, "Item", rgb(236, 250, 255), (.92, 1.75, .5), .26)
-    nk.faisca(F, "Item", rgb(236, 250, 255), (-.75, 2.35, .55), .2)
+            for j in range(4):  # uma cor por faceta: a quina entre duas fica viva, como no resto da pedra
+                k.faces("Item", (A, B, C)[(i + j) % 3], [[q[j], q[j + 1], meio][::-l]])
+            k.faces("Item", C, [q[::l]])
+    for pos, tam in (((.92, 1.75, .5), .26), ((-.75, 2.35, .55), .2)):  # a faísca, sem luz própria: aqui já brilha bastante
+        for giro, t in ((0, tam), (90, tam * .75)):
+            F.lathe("Item", rgb(226, 244, 252), [(0, -t), (tam * .2, 0), (0, t)], pos=pos, rot=(0, 0, giro), seg=4)
     return nk.pronto(m)
 
 

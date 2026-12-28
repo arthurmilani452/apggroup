@@ -29,6 +29,8 @@
 	                            boneco enche o meio da tela); HudLayout.EscapeRect(tela, quantos) é o lugar que eles ocupam
 	  HudLayout.Plate(tela, pe, w, h) -> uma placa de w x h (na tela de referência) com o pé em `pe` pixels: onde fica o meio dela, em pixels, e quanto ela
 	                            encolhe. No meio da tela; se ali encosta no botão de atacar ou nos da fuga (celular em pé), vai para a esquerda deles
+	  HudLayout.Toast(tela, w, letras) -> a caixa do aviso curto do alto, na tela de referência, e quantos segundos ele fica. w = a largura do texto numa
+	                            linha, com a letra em Config.UI.Toast.Letter
 ]]
 
 local Config = require(script.Parent.Config)
@@ -198,6 +200,16 @@ function HudLayout.Plate(s: Screen, foot: number, w: number, h: number): (number
 	end
 	local mul = math.min(1, (right - m) / (w * k))
 	return math.min(s.W / 2, right - w * k * mul / 2), mul
+end
+
+function HudLayout.Toast(s: Screen, wide: number, letters: number): (number, number, number)
+	local T = Config.UI.Toast
+	if wide * 1.02 + T.Pad <= T.Width then -- (na letra pequena o Roblox arredonda para mais)
+		return T.Width, T.Height, T.Duration
+	end
+	-- a segunda linha, com a letra do tamanho da do aviso curto. O que passa da metade é a folga da palavra que não coube na primeira
+	local line = wide * (T.Height - 18) / T.Letter * 0.58 + T.Pad
+	return math.clamp(line, T.Width, math.min(T.Wide, s.W / s.Scale - 2 * T.Margin)), T.Tall, T.Duration + letters / T.Slow
 end
 
 return HudLayout

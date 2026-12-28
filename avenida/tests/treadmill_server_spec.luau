@@ -9,14 +9,17 @@ return function(t)
 	local T = Config.Treadmill
 
 	local Shared = setmetatable({}, { __index = function(_, name) return name end })
-	local w: any = { clock = 100, under = nil, notices = {} }
+	local w: any = { clock = 100, under = nil, notices = {}, sent = {}, came = nil, ready = {}, warned = {} } -- came = o modelo que entra na troca; ready = os das próximas
 	local plots: any, saves: any = {}, {}
 	local picks: any, allow = {}, true -- o que o juiz recebeu do quadro
 	local Registry: any = {
 		RateLimit = { Allow = function(_, what) return what ~= "TreadmillPick" or allow end },
 		Data = { Get = function(player) return saves[player] end },
 		Plots = { Of = function(player) return plots[player] end },
-		Remotes = { NotifyPlayer = function(player, key, args, kind) table.insert(w.notices, { player = player, key = key, args = args, kind = kind }) end },
+		Remotes = {
+			NotifyPlayer = function(player, key, args, kind) table.insert(w.notices, { player = player, key = key, args = args, kind = kind }) end,
+			Event = { FireClient = function(_, player, kind, data) table.insert(w.sent, { player = player, kind = kind, data = data }) end },
+		},
 	}
 	local services: any = {
 		Players = { GetPlayers = function() return {} end },
@@ -29,7 +32,11 @@ return function(t)
 			script = { Parent = { Registry = "Registry", PlotBuilder = "PlotBuilder", TreadmillReferee = "TreadmillReferee" } },
 			game = { GetService = function(_, name) return services[name] end },
 			require = function(name)
-				return if name == "Registry" then Registry elseif name == "PlotBuilder" then { SkinTreadmill = function() end }
+				return if name == "Registry" then Registry
+					elseif name == "PlotBuilder" then { -- como o de verdade: a troca diz no modelo quem entrou
+						SkinTreadmill = function(built) built:FindFirstChild("Treadmill"):SetAttribute("Skin", w.came) return w.came ~= nil end,
+						TreadmillModel = function(stage) return w.ready[stage] or "" end,
+					}
 					elseif name == "TreadmillReferee" then { -- sem mini-jogo: só anota
 						Drop = function() end, Forget = function() end,
 						Step = function(player) table.insert(picks, { step = player }) return 0 end,
@@ -41,7 +48,7 @@ return function(t)
 			Enum = { RaycastFilterType = { Include = 1 }, HumanoidRigType = { R6 = 1, R15 = 2 } },
 			Vector3 = roblox.Vector3,
 			os = { clock = function() return w.clock end },
-			warn = function() end,
+			warn = function(...) table.insert(w.warned, table.concat({ ... }, " ")) end,
 		}, { __index = getfenv() }) :: any,
 	})()
 
@@ -57,7 +64,9 @@ return function(t)
 	end
 	local function person(name: string): (any, any)
 		local belt = inst("Part")
-		local built = inst("Model", { Treadmill = inst("Model", { Belt = belt }) })
+		local model = inst("Model", { Belt = belt })
+		local built = inst("Model", { Treadmill = model })
+		model.Parent = built -- a troca de nível procura a base pelo pai do modelo
 		local humanoid = inst("Humanoid")
 		humanoid.Health, humanoid.RigType, humanoid.HipHeight = 100, 2, 2
 		local player: any = { Name = string.lower(name), DisplayName = name, Character = inst("Model", { Humanoid = humanoid, HumanoidRootPart = inst("Part") }) }
@@ -162,6 +171,32 @@ return function(t)
 	saves[ana].Data.Toys = nil
 	step(ana, anaBelt, true)
 	t.eq(tread.attrs.Toys, "0;0;0;0;0;0;0", "save sem o campo")
+
+	---------------------------------------------------------------- o nome segue o modelo que entrou de verdade
+	local Look, Rules = t.require("ReplicatedStorage/Shared/TreadmillLook"), t.require("ReplicatedStorage/Shared/TreadmillRules")
+	local function rise(stage: number, came: string?): any -- a Ana chega na esteira `stage`, e o modelo que entra é o `came`; devolve o aviso dela
+		local before = T.Stages[stage].Level - 1
+		w.came, w.sent = came, {}
+		saves[ana].Data.Treadmill = { Tier = 1, Level = before, Bar = Rules.Need(before) - 1e-3 }
+		step(ana, anaBelt, true)
+		t.check(#w.sent == 1 and w.sent[1].kind == "TreadmillLevel" and w.sent[1].player == ana and w.sent[1].data.stage == stage, "chegou na esteira " .. stage .. ": um aviso só, para ela")
+		return w.sent[1].data
+	end
+	w.ready = { [8] = "EsteiraNova8" }
+	local said = rise(7, "EsteiraNova7")
+	t.eq(said.skin, "EsteiraNova7", "o aviso leva o modelo que entrou")
+	t.eq(Look.NameKey(said.stage, nil, said.skin), "TREAD_OLD_7", "o guardião não veio: o letreiro diz o nome da que entrou")
+	t.eq(tread.attrs.NextSkin, "EsteiraNova8", "e a barra promete a próxima com o modelo que ela terá")
+	said = rise(7, "EsteiraGuarda7")
+	t.eq(Look.NameKey(said.stage, nil, said.skin), "TREAD_NAME_7", "o guardião entrou: o nome dele")
+	w.ready[8] = "EsteiraGuarda8" -- o guardião da próxima chegou enquanto ela corria
+	step(ana, anaBelt, true)
+	t.eq(tread.attrs.NextSkin, "EsteiraGuarda8", "a promessa muda sem refazer a base")
+	said = rise(7, nil)
+	t.eq(Look.NameKey(said.stage, nil, said.skin), "TREAD_OLD_7", "base em blocos: o nome de antes, nunca o do guardião")
+	rise(#T.Stages, "EsteiraGuarda" .. #T.Stages)
+	t.eq(tread.attrs.NextSkin, nil, "na última não tem próxima")
+	t.eq(#w.warned, 0, "nenhum aviso de erro: " .. table.concat(w.warned, " | "))
 
 	---------------------------------------------------------------- o save: o campo dos mini-jogos
 	-- as funções de verdade do Data.luau (o módulo inteiro usa serviços do Roblox)

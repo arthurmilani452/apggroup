@@ -315,6 +315,20 @@ local ok, err = pcall(function()
 		r.offerCarry = card()
 		me:SetAttribute("Carrying", 0)
 	end
+	-- a festa da página fechada, na coluna dos avisos: aberta, a oferta sai da frente; a da entrega espera a festa acabar
+	local toasts, column, party = Instance.new("ScreenGui"), Instance.new("Frame"), Instance.new("TextButton")
+	toasts.Name, column.Name, party.Name = "AvenidaToasts", "Toasts", "AlbumCall"
+	column.Parent, toasts.Parent = toasts, playerGui
+	StoreOffer.Show("Money") task.wait(0.6)
+	r.offerParty = { card() }
+	party.Parent = column task.wait(0.5)
+	r.offerParty[2] = card()
+	StoreOffer.Delivered(90000) task.wait(6.5) -- a da entrega vem 5 s depois
+	r.offerParty[3] = card()
+	party:Destroy()
+	r.offerParty[4] = wait_(5)
+	StoreOffer.Close() task.wait(0.4)
+	toasts:Destroy()
 	StoreOffer.Show("Vip") task.wait(0.5)
 	press[offers.Offer.Hide]() task.wait(0.4)
 	r.offerQuiet = { orders[1], card() } table.clear(orders)
@@ -518,6 +532,8 @@ def check(result):
     row(a[:2] == [False, False] and a[2][0] and 1 <= a[2][1] <= 4, f"com o bilhete do amanhã na tela a oferta espera, e não vem logo atrás dele ({a})")
     soon, late = get("offerSoon") or [True, 0], get("offerDelivery") or [False, 0]
     row(soon[0] is False and late[0] == "DINHEIRO 2x", f"depois de uma entrega boa, com calma: o DINHEIRO 2x ({soon}, {late})")
+    party = get("offerParty") or [False, True, True, [False, 0]]
+    row(party[0] and party[1] is False and party[2] is False and party[3][0] and party[3][1] >= 0.4, f"com a festa do álbum na tela a oferta sai da frente, e a da entrega espera ela acabar ({party})")
     row(get("offerQuiet") == ["Quiet", False] and (get("offerHushed") or [1])[0] is False, f"\"não mostrar hoje\" vale na hora ({get('offerQuiet')}, {get('offerHushed')})")
     fits = get("offerFits") or {}
     wide = {"pc": 1280, "celular": 750, "celular_en": 750, "empe": 390, "tablet": 1375, "tv": 1920}

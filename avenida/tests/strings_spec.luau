@@ -36,4 +36,15 @@ return function(t)
 		t.check(text ~= english or same[key] ~= nil, key .. ": está igual nos dois idiomas (" .. text .. "). Traduza, ou ponha na lista com o motivo")
 		t.eq(blanks(english), blanks(text), key .. ": os espaços {assim} são os mesmos nos dois idiomas")
 	end
+
+	-- o texto só manda a pessoa para um botão que existe, pelo nome escrito nele. O celular do canto virou o MENU: ele só aparece como coisa que se rouba
+	for lang, word in { pt = "celular", en = "phone" } do
+		for key, text in Strings[lang] do
+			local thing = string.match(key, "^ITEM_") or string.match(key, "^CRIME_") or string.match(key, "^SHELF_DECO_")
+			t.check(thing ~= nil or not string.find(string.lower(text), word, 1, true), lang .. "." .. key .. ": não há celular na tela, o botão é o MENU (" .. text .. ")")
+		end
+		local ready = Strings[lang].GANG_READY
+		t.check(string.find(ready, Strings[lang].MENU_TITLE, 1, true) and string.find(ready, Strings[lang].MENU_Gang, 1, true), lang .. ".GANG_READY: diz os dois botões, como estão escritos")
+		t.check(string.find(Strings[lang].GANG_BOARD_EMPTY, Strings[lang].MENU_TITLE, 1, true), lang .. ".GANG_BOARD_EMPTY: diz onde é")
+	end
 end

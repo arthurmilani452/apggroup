@@ -483,7 +483,7 @@ return function(t)
 			if writing and away then
 				t.eq(writing:FindFirstChild("Who").Text, "DUDA", label .. ": o nome de quem mora ali")
 				t.eq(writing:FindFirstChild("Of"):GetAttribute("TextKey"), "NEIGHBOR_PLATE", label .. ": CASA DE, no idioma de cada tela")
-				t.eq(away:FindFirstChild("Writing"):FindFirstChild("Text"):GetAttribute("TextKey"), "NEIGHBOR_AWAY", label .. ": fora do jogo, no idioma de cada tela")
+				t.eq(away:FindFirstChild("Writing"):FindFirstChild("Text"):GetAttribute("TextKey"), "NEIGHBOR_AWAY", label .. ": saiu pro rolê, no idioma de cada tela")
 				t.check(string.find(writing:FindFirstChild("Portrait").Image, "id=77&", 1, true) ~= nil, label .. ": o retrato é dele")
 				t.check(writing:FindFirstChild("Who"):GetAttribute("TextKey") == nil, label .. ": o nome não é traduzido")
 			end
@@ -554,6 +554,56 @@ return function(t)
 			and string.find(plotsSrc, "PlotBuilder.Waits(built, template.Name)", 1, true) ~= nil
 			and string.find(plotsSrc, "pcall(Plots.Rebuild, player)", 1, true) ~= nil,
 			"o Plots refaz o terreno quando o modelo esperado chega")
+	end
+
+	-- a esteira diz de que modelo ela é (Skin, no Treadmill): o nome e as cores na tela seguem ele (TreadmillLook.NameKey). O guardião que tem
+	-- número mas não chegou não conta, nem na base, nem na troca de nível, nem na promessa da próxima (TreadmillModel)
+	do
+		local came = roblox.Instance.new("Folder")
+		came.Name = "Models3D"
+		local maker, loadIt = Shim.Load(sources, came)
+		local look, ids, stages = loadIt("TreadmillLook"), loadIt("Config").Models, Config.Treadmill.Stages
+		for n = 3, 5 do
+			ids["EsteiraGuarda" .. n], ids["EsteiraNova" .. n] = 78, 77
+		end
+		local function bring(...: string)
+			for _, name in { ... } do
+				local template = roblox.Instance.new("Part")
+				template.Name, template.Parent = name, came
+			end
+		end
+		local built: any, tread: any = nil, nil
+		local function home(stage: number)
+			if built then
+				built:Destroy()
+			end
+			built = Shim.Build(maker, plot, 1, { House = 1, Fence = 0, Farm = 1, Pistons = {}, Treadmill = { Tier = 1, Level = stages[stage].Level, Bar = 0 } })
+			tread = built:FindFirstChild("Treadmill")
+		end
+		local function name(stage: number): string
+			return look.NameKey(stage, nil, tread:GetAttribute("Skin") or "")
+		end
+		home(3)
+		t.eq(tread:GetAttribute("Skin"), nil, "esteira em blocos: nenhum modelo entrou")
+		t.eq(name(3), "TREAD_OLD_3", "em blocos, o nome de antes")
+		t.eq(maker.TreadmillModel(4), "", "e nenhuma próxima para prometer")
+		bring("Esteira3", "EsteiraNova3", "Esteira4", "EsteiraNova4")
+		home(3)
+		t.eq(tread:GetAttribute("Skin"), "EsteiraNova3", "o guardião tem número e não chegou: entrou a de antes")
+		t.eq(name(3), "TREAD_OLD_3", "com o nome de antes")
+		t.check(maker.Waits(built, "EsteiraGuarda3"), "e a base espera o guardião chegar")
+		t.eq(maker.TreadmillModel(4), "EsteiraNova4", "a próxima também é a de antes")
+		t.check(maker.SkinTreadmill(built, stages[4].Level), "subiu de nível: trocou o modelo")
+		t.eq(tread:GetAttribute("Skin"), "EsteiraNova4", "a troca de nível também diz qual entrou")
+		t.eq(name(4), "TREAD_OLD_4", "e o nome é o dela")
+		t.check(not maker.SkinTreadmill(built, stages[5].Level) and tread:GetAttribute("Skin") == "EsteiraNova4", "a 5 não veio de jeito nenhum: fica a que está lá, com o nome dela")
+		bring("EsteiraGuarda3", "EsteiraGuarda4")
+		t.eq(maker.TreadmillModel(4), "EsteiraGuarda4", "o guardião chegou: agora a próxima é ele")
+		home(3)
+		t.eq(tread:GetAttribute("Skin"), "EsteiraGuarda3", "a base refeita entra com o guardião")
+		t.eq(name(3), "TREAD_NAME_3", "e aí sim o nome é o dele")
+		t.eq(tread:FindFirstChild("EsteiraGuarda3"):GetAttribute("Model3D"), tread:GetAttribute("Skin"), "o mesmo que o modelo diz")
+		built:Destroy()
 	end
 
 	-- Task 16: as casas do Blender (Casa1..4). A planta (HouseLayout) bate com a casa em blocos e com as âncoras do lugar

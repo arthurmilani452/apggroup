@@ -24,9 +24,9 @@ ICONS = {
     "item_cranio_cristal": base.item_da_fuga(LojaFosseis.cranio_cristal, (-.42, .2, -1.3)),
     "loja_fosseis": lojinha(LojaFosseis, LojaFosseis.BARRO, LojaFosseis.TURQUESA2, 1.2),
     "item_cadarco_neon": base.item_da_fuga(LojaTenis.cadarco_neon, (-.35, .3, -1.3)),
-    "item_tenis_foguete": base.item_da_fuga(LojaTenis.tenis_foguete, (-.35, .22, -1.35)),
-    "item_tenis_diamante": base.item_da_fuga(LojaTenis.tenis_diamante, (-.35, .22, -1.35)),
-    "loja_tenis": lojinha(LojaTenis, LojaTenis.INDIGO, LojaTenis.CORAL, 1.2),
+    "item_tenis_foguete": base.liso(lambda: LojaTenis.tenis_foguete(3), (-.35, .22, -1.35)),
+    "item_tenis_diamante": base.liso(LojaTenis.tenis_diamante, (-.35, .22, -1.35)),
+    "loja_tenis": lojinha(LojaTenis, LojaTenis.MURO, LojaTenis.CORALF, 1.2),
 }
 
 

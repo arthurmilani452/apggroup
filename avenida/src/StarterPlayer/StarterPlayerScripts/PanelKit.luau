@@ -7,6 +7,8 @@
 	                                       Color e Icon). Fecha descendo em
 	                                       Config.UI.Motion.CloseTime (sem receber toque; abrir outra termina na hora). No controle, começa no botão
 	                                       "Primary" e volta para quem abriu
+	  • PanelKit.Adopt(nome, tela, fechar) - uma tela que não é do Shell (a roda de danças) entra na mesma fila: abrir outra janela fecha ela, e o Esc
+	                                       e o B também. Devolve a função que ela chama quando fecha. PanelKit.Choose(botão): no controle, escolhe
 	  • PanelKit.Plate(...)              - o quadro colorido com os raios de gibi; PanelKit.Sticker(...): o desenho solto por cima dele
 	  • PanelKit.Face(...)               - o retrato de uma pessoa, redondo ou de canto redondo
 	  • PanelKit.Chip(...)               - "pílula" com ícone/legenda e valor
@@ -89,6 +91,34 @@ end
 function PanelKit.CloseCurrent()
 	if current then
 		current.Close()
+	end
+end
+
+function PanelKit.Adopt(name: string, root: GuiObject, close: () -> ()): () -> ()
+	PanelKit.CloseCurrent()
+	local opener, action, handle = GuiService.SelectedObject, "AvenidaClose" .. name, { Close = close }
+	current = handle
+	ContextActionService:BindActionAtPriority(action, function(_, state)
+		if state == Enum.UserInputState.Begin then
+			close()
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Escape, Enum.KeyCode.ButtonB)
+	return function()
+		ContextActionService:UnbindAction(action)
+		if current == handle then
+			current = nil
+		end
+		local chosen = GuiService.SelectedObject
+		if chosen and chosen:IsDescendantOf(root) then
+			GuiService.SelectedObject = if opener and opener.Parent then opener else nil
+		end
+	end
+end
+
+function PanelKit.Choose(button: GuiObject)
+	if Input.PreferredInput == Enum.PreferredInput.Gamepad or GuiService:IsTenFootInterface() then
+		GuiService.SelectedObject = button
 	end
 end
 

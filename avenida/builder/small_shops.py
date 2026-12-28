@@ -214,6 +214,29 @@ SHOPS = {
         # a palmeira muda de canteiro, e o banco e a lixeira da calçada, que tapavam a vitrine, vão para a frente da joalheria
         slide={"RoyalPalm": -56.0, "Bench": 12.0, "Bin": 24.0}, hangs=(("Bench", 1139.0), ("Bin", 1133.0)),
     ),
+    "Cambio": dict(
+        zone=6, side=1, start=1288,
+        wall=(162, 202, 148), trim=(26, 92, 72), floor=(202, 180, 136), roof=(40, 134, 98), counter=(176, 104, 62),
+        sign="MOEDA FORTE", text=(255, 226, 120),
+        items=(("Cofrinho", (255, 160, 190)), ("BarraOuro", (255, 204, 64)), ("MoedaGigante", (255, 204, 64))),
+        furniture=(("CofreMoedas", (7, 8, 4), (70, 84, 96)), ("MaquinaMoedas", (5.5, 8.5, 4), (24, 104, 74))),
+        # a pilha de moedas, cada vez mais torta para o -x; e duas em pé, encostadas nela
+        mark=(("cyl", (1.4, 0.85, 0), (1.7, 9.0), GOLD), ("cyl", (1.9, 2.55, 0), (1.7, 9.0), COIN), ("cyl", (1.3, 4.25, 0), (1.7, 9.0), GOLD), ("cyl", (0.6, 5.95, 0), (1.7, 9.0), COIN), ("cyl", (0.9, 7.65, 0), (1.7, 9.0), GOLD),
+              ("cyl", (-0.1, 9.35, 0), (1.7, 9.0), COIN), ("cyl", (-1.0, 11.05, 0), (1.7, 9.0), GOLD), ("cyl", (-2.2, 12.75, 0), (1.7, 9.0), COIN), ("cylz", (8.0, 3.4, -2.6), (1.3, 6.8), GOLD), ("cylz", (8.0, 3.4, -3.3), (0.3, 5.0), COIN),
+              ("cyl", (-7.4, 0.7, -1.0), (1.4, 6.2), COIN), ("cyl", (-7.0, 2.0, -0.6), (1.2, 6.2), GOLD)),
+        front=(("cylx", (0, 9.5, -1.0), (34.6, 1.5), GOLD), ("cyl", (-17.3, 6.0, -0.4), (12.0, 1.9), (246, 248, 250)), ("cyl", (17.3, 6.0, -0.4), (12.0, 1.9), (246, 248, 250))),
+        blocks={
+            "Cofrinho": (("ball", (0, 1.25, 0), 2.1, (255, 160, 190)), ("cylz", (0, 1.15, -1.05), (0.5, 0.85), (255, 128, 166)), ("cylx", (0, 1.7, -0.55), (1.9, 0.6), (34, 32, 44))),
+            "BarraOuro": (("box", (0, 0.4, 0), (2.4, 0.8, 1.1), GOLD), ("box", (0.1, 1.2, 0.05), (2.2, 0.8, 1.0), (255, 220, 110))),
+            "MoedaGigante": (("cylz", (0, 1.4, 0), (0.45, 2.7), GOLD), ("cylz", (0, 1.4, 0), (0.6, 2.0), COIN), ("cyl", (0, 0.12, 0), (0.24, 1.5), (24, 104, 74))),
+            "CofreMoedas": (("box", (0, 4.0, 0.3), (7, 8, 3.3), (70, 84, 96), "solid"), ("cylz", (0, 4.3, -1.5), (0.5, 5.6), (168, 182, 194)), ("cylz", (0, 4.3, -1.8), (0.3, 2.0), GOLD)),
+            "MaquinaMoedas": (("box", (0, 2.2, 0), (5.5, 4.4, 4), (24, 104, 74), "solid"), ("ball", (0, 6.3, 0), 4.3, (210, 236, 246), "Glass", 0.55), ("ball", (0, 5.8, 0), 3.1, GOLD), ("cylz", (0, 2.4, -1.95), (0.3, 1.7), GOLD)),
+        },
+        # o guichê, onde a arte pôs o dela: ele atende atrás do vidro
+        desk=(("box", (3.15, 4.8, 14.9), (2.4, 3.1, 0.16), (210, 236, 246), "Glass", 0.6), ("cyl", (1.85, 4.8, 14.9), (3.2, 0.3), GOLD), ("cyl", (4.45, 4.8, 14.9), (3.2, 0.3), GOLD),
+              ("cylx", (3.15, 6.4, 14.9), (2.9, 0.3), GOLD)),
+        lamp=(240, 250, 255), limits=NEXT_LIMITS,
+    ),
 }
 # O máximo de triângulos de cada modelo no contrato: a conta por vista usa isto enquanto o modelo não está no models.json
 LIMITS = dict(Telhado=1500, Fachada=2500, Movel=700, Item=400)  # (o limits da loja, quando ela tem, vale no lugar)
@@ -295,6 +318,9 @@ ROOMS = {
     "Antiquario": dict(
         solids=(("OldSofa", (-15.7, 2.3, 17.8), (2.6, 4.6, 7.4), (150, 60, 74)), ("Trunks", (15.7, 2.6, 17.8), (2.6, 5.2, 7.0), (134, 84, 50))),
         vivo={"VivoAntiquario": dict(rpm=6, label="Bailarina", at=(0.0, 8.0, 25.4), axis=(0.0, 1.0, 0.0), block=("cyl", (0, 8.0, 25.4), (2.6, 1.6), (255, 170, 190)))}),
+    "Cambio": dict(
+        solids=(("MoneyBags", (-15.7, 1.9, 17.8), (2.6, 3.8, 7.2), (196, 168, 116)), ("GoldBars", (15.7, 1.7, 17.8), (2.6, 3.4, 7.2), (255, 204, 64))),
+        vivo={"VivoCambio": dict(rpm=6, label="Moeda", at=(0.0, 8.8, 25.2), axis=(0.0, 1.0, 0.0), block=("cylz", (0, 8.8, 25.2), (0.6, 3.4), (255, 204, 64)))}),
 }
 BACKWARDS = {name for room in ROOMS.values() for name, move in room["vivo"].items() if move["rpm"] < 0}
 _MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "blender", "out", "models.json")
@@ -328,6 +354,7 @@ MARK_MOVES = {
     "TelhadoFosseis": dict(Sway={"Queixo": 7}),
     "TelhadoTenis": dict(Sway={"AsaA": 12, "AsaB": 12}),
     "TelhadoAntiquario": dict(Spin={"Disco": 6}),
+    "TelhadoCambio": dict(Sway={"Topo": 4}),
 }
 
 

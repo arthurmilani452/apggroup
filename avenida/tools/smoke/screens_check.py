@@ -175,6 +175,7 @@ local player = {
 	SetAttribute = function(_, k, v) attributes:SetAttribute(k, v) end,
 	GetAttributeChangedSignal = function(_, k) return attributes:GetAttributeChangedSignal(k) end,
 	WaitForChild = function(_, name) return if name == "Backpack" then bag else playerGui end,
+	FindFirstChild = function(_, name) return if name == "Backpack" then bag else playerGui end,
 	FindFirstChildOfClass = function(_, class) return if class == "Backpack" then bag else nil end,
 }
 local calls = {}

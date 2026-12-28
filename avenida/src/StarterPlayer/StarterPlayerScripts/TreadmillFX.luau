@@ -102,8 +102,17 @@ local function frameOf(belt: BasePart): CFrame
 end
 TreadmillFX.FrameOf = frameOf
 
+-- o modelo que entrou de verdade ("" = a base em blocos): o nome e as cores são os dele
+local function skinOf(view: View): string
+	return view.model:GetAttribute("Skin") or ""
+end
+
+local function tones(view: View): { Color: { number }, Belt: { number } }
+	return TreadmillLook.Tones(view.stage, nil, skinOf(view))
+end
+
 local function paint(view: View)
-	local row = Config.Treadmill.Stages[view.stage]
+	local row = tones(view)
 	local on, belt = color(row.Color), color(row.Belt)
 	local lit = TreadmillLook.Lit(view.level)
 	for _, lamp in view.lamps do
@@ -122,8 +131,8 @@ end
 local function writeTag(view: View)
 	local name, step = view.tag:FindFirstChild("Name_"), view.tag:FindFirstChild("Step")
 	if name and name:IsA("TextLabel") and step and step:IsA("TextLabel") then
-		name.Text = Locale.T("TREAD_NAME_" .. view.stage)
-		name.TextColor3 = color(Config.Treadmill.Stages[view.stage].Color)
+		name.Text = Locale.T(TreadmillLook.NameKey(view.stage, nil, skinOf(view)))
+		name.TextColor3 = color(tones(view).Color)
 		step.Text = Locale.T("TREAD_STEP", { n = TreadmillLook.StepPoints(TreadmillRules.Rate(view.tier)) })
 	end
 end
@@ -263,6 +272,8 @@ local function findMovers(view: View)
 	view.shine.Size = Vector3.new(body[2] - body[1] + 1, tall - 1, body[4] * 2 + 0.6)
 	view.shine.CFrame = view.frame * CFrame.new((body[1] + body[2]) / 2, tall / 2 + 0.5, 0)
 	view.tag.StudsOffsetWorldSpace = Vector3.new(0, top - tall / 2 - 0.5 + S.Tag.Up, 0)
+	paint(view) -- o nome e as cores são os do modelo que acabou de entrar
+	writeTag(view)
 end
 
 local function moveParts(view: View, now: number, still: boolean)
@@ -342,7 +353,7 @@ end
 
 -- a festa no lugar: o nível subiu; new = chegou uma esteira nova
 local function celebrate(view: View, new: boolean)
-	local row = Config.Treadmill.Stages[view.stage]
+	local row = tones(view)
 	local middle = view.frame * CFrame.new((BELT.X0 + BELT.X1) / 2, BELT.Top + 0.2, 0)
 	local at, P = middle.Position, S.Party
 	view.kick = P.Kick * (if new then P.New else 1)

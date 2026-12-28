@@ -110,7 +110,7 @@ Faça na ordem. Em cada item: **Faça** (o que fazer) e **Deve** (o que tem de a
 - Faça: com 2 jogadores, o A carrega um malote e é nocauteado (ou sai do jogo); o B pega o malote do chão (segurar E 0,5 s) e leva para a base. Teste também dois jogadores segurando E juntos, e o malote de invasão (item 17) pego pelo próprio dono. Depois espere 20 s com um malote no chão.
 - Deve: aparece um malote dourado no chão com o prompt "Pegar"; o B entrega e os itens sorteados são dele; **o malote continua com o B mesmo se ele for empurrado para fora de uma porta que fecha**; o dono de um malote de invasão que pega o próprio malote vê o valor voltar ao cofre; em 20 s sem ninguém, o de assalto some e o de invasão volta ao cofre da vítima; com dois jogadores ao mesmo tempo só um leva.
 - Faça (resetar): abra o menu do Roblox e aperte Resetar parado na rua, com um malote nas costas, dentro da casa de outro jogador, no meio de um esconderijo e preso.
-- Deve (resetar): você aparece na hora dentro da sua base, em pé, sem cair nem esperar. O malote fica no chão onde você estava, com um aviso, e qualquer um pode pegar. Quem está preso continua preso, com um aviso. Apertar de novo antes de 10 segundos só avisa quanto falta.
+- Deve (resetar): você aparece na hora dentro da sua base, em pé, sem cair nem esperar. O malote fica no chão onde você estava, com um aviso, e qualquer um pode pegar. Quem estava inscrito na corrida e esperava a perua sai da lista: o aviso manda tocar em CORRER para voltar. Quem está preso continua preso, com um aviso. Apertar de novo antes de 10 segundos só avisa quanto falta.
 
 **11. Limites do malote**
 - Faça: segure o malote 3 min; teleporte-se com ele (na visão do servidor, no Command Bar: `game.Players:GetPlayers()[1].Character:PivotTo(CFrame.new(0, 60, 0))`); pegue e teleporte para dentro do terreno logo em seguida; morra ou resete com ele; tente pegar um segundo malote.
@@ -171,7 +171,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **21. Escudo de novato** (opcional, para testar o escudo)
 - Faça: pare o jogo, abra **ReplicatedStorage > Shared > Config** (dois cliques), ache `StudioShield` dentro de `Config.Invasion` e troque `false` por `true`. Dê Play com 2 jogadores e tente invadir.
-- Deve: a placa da base mostra "Escudo de novato" com o tempo; o portão e a porta recusam com "Escudo de novato..."; 1 minuto antes de acabar chega o aviso "Seu escudo de novato acaba em 1 minuto! Compre um pistão no Ferro-Velho." Volte para `false` depois.
+- Deve: a placa da base mostra "Escudo de novato" com o tempo; o portão e a porta recusam com "Escudo de novato..."; 1 minuto antes de acabar chega o aviso "Seu escudo acaba em 1 minuto! Compre pistão no Ferro-Velho." Volte para `false` depois.
 
 ### G. Mundo, efeitos e visual
 **22. Luz e placas**

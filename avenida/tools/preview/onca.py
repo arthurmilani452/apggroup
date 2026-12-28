@@ -32,7 +32,7 @@ def ask(asks):
     with open(a, "w", encoding="utf-8") as f:
         json.dump({"asks": asks}, f)
     try:
-        subprocess.run([os.path.expanduser("~/.local/bin/lune"), "run", "avenida/tools/preview/onca", a, b], check=True)
+        subprocess.run([os.path.expanduser("~/.local/bin/lune"), "run", "avenida/tools/preview/onca", a, b], cwd=os.path.dirname(AVENIDA), check=True)
         with open(b, encoding="utf-8") as f:
             return json.load(f)
     finally:

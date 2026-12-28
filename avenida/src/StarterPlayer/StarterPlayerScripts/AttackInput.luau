@@ -5,7 +5,8 @@
 	  • Celular: o botão redondo de atacar, em cima do de pulo, com o desenho da arma que está na mão; mira no centro da câmera.
 	  • O golpe é do WeaponFX (AttackInput.Strike, que o ClientMain põe aqui): o de cada arma, na hora do clique. Sem ele, o clipe
 	    simples do BodyAnim. As outras telas recebem o efeito "Swing" do servidor, um por ataque aceito (FX).
-	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem.
+	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem. Se é esta tela que a prende no lugar (a cena de
+	    um roubo, as mãos num botão), o AttackInput.Shoved solta antes; a âncora do servidor (o nocaute) fica.
 	  • Evento "Launch": o trampolim (o servidor conferiu quem, onde e o intervalo) manda a velocidade para cima e a tela de
 	    quem pulou a põe na raiz (Formulas.LaunchSpeed confere a mensagem), do mesmo jeito: o cliente é dono do corpo.
 	  • Trocar de arma, as balas e a espera de cada golpe aparecem na WeaponBar.
@@ -35,6 +36,7 @@ local WeaponBar = require(script.Parent:WaitForChild("WeaponBar"))
 
 local AttackInput = {}
 AttackInput.Strike = nil :: ((Model, string) -> boolean)? -- o golpe da arma na tela (WeaponFX.Strike); false = não deu
+AttackInput.Shoved = nil :: (() -> ())? -- o corpo vai voar: solta o que esta tela prendeu (RobberyFX.Shove, que o ClientMain põe aqui)
 
 local AIM_REACH = 500 -- até onde a mira procura uma superfície (o servidor corta no alcance da arma)
 
@@ -232,8 +234,14 @@ function AttackInput.Start(gui: ScreenGui)
 		player:GetAttributeChangedSignal("Racing"):Connect(refresh) -- na corrida ninguém bate em ninguém
 	end
 
+	local function letGo()
+		if AttackInput.Shoved then
+			AttackInput.Shoved()
+		end
+	end
 	Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
 		if kind == "Knockback" and type(data) == "table" and typeof(data.velocity) == "Vector3" then
+			letGo()
 			local root = rootOf()
 			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 			if root and not root.Anchored then
@@ -245,6 +253,9 @@ function AttackInput.Start(gui: ScreenGui)
 		elseif kind == "Launch" then
 			-- trampolim: a velocidade para cima, mantendo o andar (X e Z); o som e a cambalhota vêm pelo Effect
 			local speed = Formulas.LaunchSpeed(data, workspace.Gravity)
+			if speed then
+				letGo()
+			end
 			local root = rootOf()
 			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 			if speed and root and not root.Anchored then

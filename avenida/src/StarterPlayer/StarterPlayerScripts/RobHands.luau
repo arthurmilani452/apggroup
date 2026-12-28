@@ -6,8 +6,8 @@
 	  • o dos outros: o servidor escreve em cada jogador o botão, a hora em que ele começou e se foi até o fim (o ObjectValue "Hands", Game/Hands);
 	  • a vitrine do Lendário não se segura (quem está no desafio é o HeldBy dela): o RobberyFX avisa por aqui (Drive e Drop).
 	O gesto não prende ninguém. Parado, o corpo DESENHADO chega perto da coisa e as mãos encostam nela (a HumanoidRootPart fica onde está, como na cena do
-	RobStage; a minha fica presa só enquanto o corpo está fora do lugar). Andando, no ar, sentado ou no skate, as pernas ficam com quem já mexia nelas e só o
-	tronco e os braços trabalham. Quem desenha é o RobStage (o gesto no lugar dele); o boneco antigo (R6), ou o que ainda não chegou inteiro, fica com o clipe
+	RobStage; a minha fica presa só enquanto o corpo está fora do lugar). Andando, no ar, sentado, no skate ou num veículo, as pernas ficam com quem já mexia
+	nelas e só o tronco e os braços trabalham. Quem desenha é o RobStage (o gesto no lugar dele); o boneco antigo (R6), ou o que ainda não chegou inteiro, fica com o clipe
 	RobHands do BodyAnim.
 	Onde há cena (o caixa e as vitrines), o gesto cobre a espera até ela abrir, sai da frente quando ela começa e volta na hora se ela acabar com o botão
 	ainda apertado. Soltou: em Config.RobHands.Out s o corpo está de volta. Completou: um soquinho de alegria, se deu mesmo certo.
@@ -22,6 +22,7 @@
 	  • RobHands.Of(jogador) -> botão?     o que ele está segurando
 	  • RobHands.Quit(jogador, botão, desde) -> boolean     outra pessoa soltou este botão antes do fim, neste segurar que começou em `desde` (é o servidor
 	                                       quem diz; o HeldBy dela pode demorar mais)
+	  • RobHands.Shove()                   um golpe vai jogar o meu corpo: a trava do gesto sai já, e por Config.RobHands.Shove s nada o prende de novo
 ]]
 
 local Players = game:GetService("Players")
@@ -68,6 +69,7 @@ local grips: { [Player]: Grip } = {}
 local fading: { RobStage.Stage } = {} -- os que já acabaram, saindo
 local seen: { [Player]: { value: any, at: any, prompt: any, since: number } } = {} -- o que o servidor já disse de cada um: o último botão, e desde quando
 local let: ProximityPrompt? = nil
+local shoved = 0 -- até quando (os.clock()) o meu corpo é de um golpe que o jogou
 local focused = false -- os outros botões estão desligados por nossa causa
 local SURE = 0.04 -- o soltar e o estouro chegam no mesmo quadro, em qualquer ordem: o quanto se espera pelo segundo (s). Os dos outros vêm juntos: metade
 local params: RaycastParams? = nil
@@ -106,12 +108,13 @@ end
 -- O corpo: onde ele fica, para onde vira e o quanto agacha
 ---------------------------------------------------------------------
 
--- parado no chão? (andando, no ar, sentado ou no skate, as pernas não são nossas)
+-- parado no chão? (andando, no ar, sentado, em cima do skate ou de um veículo da corrida, ou levando um empurrão, as pernas não são nossas)
 local function steady(grip: Grip, character: Model, humanoid: Humanoid, root: BasePart): boolean
-	if humanoid.Sit or character:FindFirstChild("Skate") then
+	if humanoid.Sit or character:GetAttribute("Skate") == true then -- (os seis veículos ligam o mesmo atributo: Game/Rides)
 		return false
 	elseif grip.mine then -- (presa, a raiz não cai: o chão que o Humanoid diz não conta)
-		return humanoid.MoveDirection.Magnitude <= 0.1 and not humanoid.Jump and (grip.pinned ~= nil or humanoid.FloorMaterial ~= Enum.Material.Air)
+		return os.clock() >= shoved and humanoid.MoveDirection.Magnitude <= 0.1 and not humanoid.Jump
+			and (grip.pinned ~= nil or humanoid.FloorMaterial ~= Enum.Material.Air)
 	end
 	local v = root.AssemblyLinearVelocity
 	return (v * FLAT).Magnitude <= C.Walk and math.abs(v.Y) < 4
@@ -163,8 +166,8 @@ local function pin(grip: Grip, root: BasePart?)
 	end
 	local old = grip.pinned
 	grip.pinned = nil
-	if old and old.Parent then
-		old.Anchored = false
+	if old then
+		RobStage.Loose(old)
 	end
 	if root and not root.Anchored then
 		root.Anchored = true
@@ -347,7 +350,7 @@ local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
 	end
 	local covered = hooks.Covered ~= nil and hooks.Covered(character)
 	local far = not grip.mine and eye ~= nil and (root.Position - eye).Magnitude > (if localPlayer:GetAttribute("LowGfx") == true then R.FarLow else R.Far)
-	if covered or far or character:GetAttribute("Knocked") == true or humanoid.Health <= 0 then
+	if covered or far or RobStage.Tied(character) or humanoid.Health <= 0 then
 		if grip.stage or grip.clip then
 			rest(grip, now)
 		end
@@ -533,6 +536,14 @@ function RobHands.Yield(character: Model)
 		if stage.character == character then
 			RobStage.Stop(stage)
 		end
+	end
+end
+
+function RobHands.Shove()
+	shoved = os.clock() + R.Shove
+	local own = grips[localPlayer]
+	if own then
+		pin(own, nil)
 	end
 end
 

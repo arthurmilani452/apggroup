@@ -25,7 +25,7 @@ from LojasNovasKit import BALCAO_D, METAL, OLHO, TINTA, H, X, Z0, Z1, Casca, bol
 
 LOJA = "Surf"
 rgb = lp.rgb
-AREIA, AREIA2, PESSEGO = rgb(246, 210, 142), rgb(220, 174, 106), rgb(255, 214, 164)
+AREIA, AREIA2 = rgb(246, 210, 142), rgb(220, 174, 106)
 MAR, MAR2, AQUA, ESPUMA = rgb(34, 138, 200), rgb(24, 82, 146), rgb(96, 204, 206), rgb(232, 246, 255)
 AMARELO, CORAL, CORAL2, ROSA = rgb(255, 206, 62), rgb(255, 108, 80), rgb(168, 40, 52), rgb(255, 128, 162)
 MADEIRA, MADEIRA2, CREME = rgb(202, 136, 78), rgb(136, 84, 52), rgb(250, 230, 188)
@@ -358,7 +358,7 @@ def crista(u, y, a, fase, f=.46):
 
 def paredes(k):
     """A sala é o tubo de uma onda: o lambri de deque embaixo, a água em três azuis com a espuma na divisa e o canto do teto redondo."""
-    for lado, a, b, fase, n in (("dir", -Z1, -Z0, .4, 14), ("esq", Z0, Z1, 2.1, 14), ("fundo", -X, X, 3.3, 18)):
+    for lado, a, b, fase, n in (("dir", -Z1, -Z0, .4, 20), ("esq", Z0, Z1, 2.1, 20), ("fundo", -X, X, 3.3, 24)):
         w = parede(k, lado)
         w.faces("Madeira", MADEIRA, [[(a, 0, .1), (b, 0, .1), (b, 2.7, .1), (a, 2.7, .1)]])
         us = passo(a, b, round((b - a) / 2.2))
@@ -370,7 +370,7 @@ def paredes(k):
             w.faces(nome, cor, [[(p, lo(p), .04), (q, lo(q), .04), (q, hi(q), .04), (p, hi(p), .04)] for p, q in zip(us, us[1:])])
         for f in (f1, f2):
             w.faces("Espuma", OLHO, [[(p, f(p) - .1, .07), (q, f(q) - .1, .07), (q, f(q) + .1, .07), (p, f(p) + .1, .07)] for p, q in zip(us, us[1:])])
-    zs = passo(Z0, Z1, 11)
+    zs = passo(Z0, Z1, 16)
     for s in (-1, 1):
         def p(z, t, d=0.0, s=s):  # d: quanto fica à frente do canto redondo
             a = math.radians(90 * t)
@@ -386,7 +386,7 @@ def paredes(k):
 def teto(k):
     """O teto é o topo do tubo, com os riscos de espuma, e quatro boias de vidro acesas."""
     k.faces("Agua1", AGUA1, [[(-COVA_X, H - .05, Z0), (COVA_X, H - .05, Z0), (COVA_X, H - .05, Z1), (-COVA_X, H - .05, Z1)]])
-    zs = passo(Z0 + .4, Z1 - .2, 12)
+    zs = passo(Z0 + .4, Z1 - .2, 16)
     for x0, fase, w in ((-8.2, .3, .16), (-3.4, 2.0, .22), (2.6, 4.1, .18), (8.4, 1.1, .2)):
         f = lambda z: x0 + .8 * math.sin(z * .36 + fase)  # noqa: E731
         k.faces("Agua3", AGUA3, [[(f(a) - w, H - .08, a), (f(a) + w, H - .08, a), (f(b) + w, H - .08, b), (f(b) - w, H - .08, b)] for a, b in zip(zs, zs[1:])])
@@ -644,6 +644,18 @@ def piso(k):
     for s in (-1, 1):  # a areia molhada
         f = lambda z: s * (13.6 + .7 * math.sin(z * .7 + s))  # noqa: E731
         k.faces("Areia2", PISO2, [[(f(a), .05, a), (f(b), .05, b), (s * X, .05, b), (s * X, .05, a)][::s] for a, b in zip(zs, zs[1:])])
+    # o calçadão de ondas na entrada, dos dois lados do deque
+    for s in (-1, 1):
+        us = passo(5.0, 16.7, 26)
+        faixa_ = lambda nome, cor, y, a, b: k.faces(nome, cor, [[(s * p, y, a(p)), (s * p, y, b(p)), (s * q, y, b(q)), (s * q, y, a(q))][::s] for p, q in zip(us, us[1:])])  # noqa: E731
+        k.faces("Creme", CREME, [[(s * 5.0, .075, .5), (s * 5.0, .075, 3.9), (s * 16.8, .075, 3.9), (s * 16.8, .075, .5)][::s]])
+        for c in (1.05, 2.3):
+            faixa_("Mascara", TINTA, .1, lambda u: c + .42 * math.sin(1.65 * u), lambda u: c + .45 + .42 * math.sin(1.65 * u + .9))
+    # as marcas do vento na areia
+    for a, b, z, fase in ((6.0, 10.4, 13.3, .2), (7.2, 11.8, 14.5, 1.4), (5.4, 9.2, 15.7, 2.6), (-10.8, -6.2, 13.4, .9), (-12.2, -7.8, 14.6, 2.1), (-9.4, -5.4, 15.8, .3), (-12.4, -8.8, 6.9, 1.2)):
+        us = passo(a, b, 6)
+        f, w = (lambda u: z + .24 * math.sin(1.3 * u + fase)), (lambda u: .11 * math.sin(math.pi * (u - a) / (b - a)))
+        k.faces("Areia2", PISO2, [[(p, .05, f(p) - w(p)), (p, .05, f(p) + w(p)), (q, .05, f(q) + w(q)), (q, .05, f(q) - w(q))] for p, q in zip(us, us[1:])])
     # as pegadas de gente (de pé no chão, dedos para onde vai)
     pontos = [(4.9, 7.2), (6.1, 6.2), (7.6, 5.7), (9.1, 5.2), (10.6, 5.0), (12.0, 4.9)]
     for i, ((a, b), (c, d)) in enumerate(zip(pontos, pontos[1:])):
@@ -789,7 +801,15 @@ def vivo():
         q = q.at((0, 0, 0), (0, 0, 4))
         q.tube("Ciranda", TUBA, [(-1.45, .1, 0), (-.8, .04, 0), (0, 0, 0), (.6, .02, 0), (1.12, .1, 0)], [.1, .36, .56, .5, .2], seg=8, caps=1)
         q.ball("Ciranda", OLHO, 1.0, pos=(.12, -.2, 0), scale=(.8, .42, .42), seg=7, rings=3)
-        q.faces("Ciranda", TINTA, [[(1.12, -.16, .2), (.7, -.44, .3), (.7, -.44, -.3), (1.12, -.16, -.2)]])
+        # a boca aberta, colada na barriga redonda, e a fileira de dentes no beiço de cima
+        def pele(x, a, f=1.05):
+            r, y = (.56 - .1 * x, .033 * x) if x < .6 else (.5 - .577 * (x - .6), .02 + .154 * (x - .6))
+            return (x, y - r * f * math.cos(math.radians(a)), r * f * math.sin(math.radians(a)))
+        boca = [(1.1, 20), (1.0, 62), (.84, 74), (.66, 66), (.52, 24)]
+        q.faces("Ciranda", TINTA, [[pele(xa, u * a), pele(xa, v * a), pele(xb, v * b), pele(xb, u * b)] for (xa, a), (xb, b) in zip(boca, boca[1:]) for u, v in ((-1, 0), (0, 1))])
+        for a in (-52, -26, 0, 26, 52):
+            x = 1.08 - .0022 * abs(a)
+            q.faces("Ciranda", OLHO, [[pele(x, a - 12, 1.12), pele(x, a + 12, 1.12), pele(x - .2, a, 1.14)]])
         for v in (1, -1):
             q.faces("Ciranda", TUBA, [[(-1.3, .1, 0), (-1.95, .74, 0), (-1.72, .1, 0), (-1.9, -.36, 0)][::-v], [(-.42, .44, 0), (-.5, 1.06, 0), (-.05, .66, 0), (.22, .48, 0)][::-v],
                                        [(.1, -.12, v * .5), (-.42, -.42, v * 1.12), (-.3, -.1, v * .5)][::v]])
@@ -797,9 +817,6 @@ def vivo():
             w = q.at((.62, .2, v * .4), (0, 0 if v > 0 else 180, 0))
             w.decal("Ciranda", OLHO, oval(.15, .16, 7), z=.09)
             w.decal("Ciranda", TINTA, oval(.07, .08, 5, .05 * v, 0), z=.1)
-            for i in range(3):  # os dentes
-                x = .78 + .13 * i
-                q.faces("Ciranda", OLHO, [[(x - .06, -.16 - .02 * i, v * (.33 - .05 * i)), (x, -.34, v * (.32 - .05 * i)), (x + .06, -.16 - .02 * i, v * (.33 - .05 * i))][::v]])
             for w in (v, -v):  # o guardanapo, que da sala se vê por baixo
                 q.faces("Ciranda", OLHO, [[(.3, -.36, v * .44), (-.1, -.86, v * .3), (.52, -.9, v * .22), (.62, -.36, v * .42)][::w]])
     return nk.pronto(m)

@@ -709,9 +709,11 @@ MINE = r"""
 	task.wait(0.4)
 	s = again(0.7) -- ele já está perto quando a pessoa começa: a cena no corpo, sem a câmera
 	r.chaseHere = { s ~= nil, s ~= nil and s.filmed, camera.CameraType.Name }
-	me:SetAttribute("Knocked", true)
+	me:SetAttribute("Knocked", true) -- o nocaute do servidor (Combat.Knock): a marca e a âncora, no mesmo quadro
+	me.HumanoidRootPart.Anchored = true
 	task.wait(0.1)
-	r.knocked = { s ~= nil and s.leaving ~= nil, not me.HumanoidRootPart.Anchored }
+	r.knocked = { s ~= nil and s.leaving ~= nil, me.HumanoidRootPart.Anchored }
+	me.HumanoidRootPart.Anchored = false -- e ele solta (Combat.Rise)
 	me:SetAttribute("Knocked", nil)
 	held("Pastelaria", 0)
 	attrs[1]:SetAttribute("Chased", nil)
@@ -1107,7 +1109,7 @@ def check(result):
     row(late[:4] == [0, 1, 1, 0] and 1 <= late[4] <= 2.2, f"apertou correndo: o jeito simples até a pessoa parar, e aí a cena com o tempo que falta ({late})")
     row(get("chased") == [1, 0, True, "Scriptable"], f"com segurança vindo atrás, longe: a cena passa inteira, com a câmera ({get('chased')})")
     row(get("chaseNear") == [True, False, "Custom", True] and get("chaseHere") == [True, False, "Custom"], f"com ele perto: a câmera volta para a pessoa e a cena no corpo continua ({get('chaseNear')}, {get('chaseHere')})")
-    row(get("knocked") == [True, True], f"caiu tonta: a cena acaba e solta a pessoa ({get('knocked')})")
+    row(get("knocked") == [True, True], f"caiu tonta: a cena acaba, e a pessoa fica presa onde o servidor a prendeu ({get('knocked')})")
     row(get("r6") == [0, 1], f"boneco R6: do jeito simples ({get('r6')})")
     row(get("newShop") is True and get("skip") == ["Custom", False, True, True] and get("refused") is True, f"loja nova, câmera de novo; PULAR devolve a câmera, a cena segue, e ali ela não volta ({get('newShop')}, {get('skip')}, {get('refused')})")
     row(get("shaky") == [False, True], f"o segurar caiu com o dedo no botão: dali em diante a câmera espera o fim ({get('shaky')})")

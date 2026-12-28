@@ -62,6 +62,7 @@ export type Live = {
 }
 
 RoboFight.After = {} :: { [string]: (any) -> () }
+RoboFight.Shoved = nil :: (() -> ())? -- a pisada vai jogar o corpo: solta o que esta tela prendeu (RobberyFX.Shove, que o ClientMain põe aqui)
 
 local live: Live? = nil
 local onBottom: (number) -> () = function(_: number) end
@@ -623,6 +624,9 @@ function heard.Caught(data: any)
 	end
 	local seconds = tonumber(data.Seconds) or 1
 	if typeof(data.Velocity) == "Vector3" then
+		if RoboFight.Shoved then
+			RoboFight.Shoved()
+		end
 		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		root.AssemblyLinearVelocity = if UI.lessMotion() then data.Velocity * 0.6 else data.Velocity
 	end

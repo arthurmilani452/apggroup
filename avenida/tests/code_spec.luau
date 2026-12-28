@@ -343,6 +343,89 @@ return function(t)
 	t.eq(Strings.pt.PROMPT_CODE, "Tentar a senha", "o botão do porco")
 
 	---------------------------------------------------------------------
+	-- a tela abre agora? Quem tem lugar na corrida, não: na largada o corpo dela vai para o fim da avenida, e a contagem ficaria atrás da câmera do porco
+	---------------------------------------------------------------------
+	do
+		local after = Config.Tutorial.Steps + 1
+		local function why(change: { [string]: any }): string?
+			local who: { [string]: any } = { Ready = true, Tutorial = after, Carrying = 0, Chased = false, RaceIn = nil }
+			for key, value in change do
+				who[key] = value
+			end
+			return Rules.Refusal(who)
+		end
+		t.eq(why({}), nil, "sossegada, abre")
+		t.eq(why({ RaceIn = NOON }), "CODE_NO_RACE", "inscrita na corrida, não abre")
+		t.eq(why({ Ready = false }), "CODE_WAIT", "a senha ainda não chegou")
+		t.eq(why({ Tutorial = after - 1 }), "CODE_NO_TUTORIAL", "na lição, não")
+		t.eq(why({ Tutorial = "x" }), "CODE_NO_TUTORIAL", "nem com a lição estragada")
+		t.eq(why({ Carrying = 2 }), "CODE_NO_CARRYING", "com o malote, não")
+		t.eq(why({ Chased = true, RaceIn = NOON }), "CODE_NO_CHASED", "fugindo, não: e o motivo é a polícia")
+
+		-- a tela de verdade (CodeGame), no estúdio, com o porco e o desenho de mentira
+		local Telas = luau.load(t.readFile("avenida/tools/preview/telas.luau"), { debugName = "telas" })()
+		local function none() end
+		local function dummy(): any -- aceita qualquer pedido e não faz nada
+			return setmetatable({}, { __index = function()
+				return none
+			end })
+		end
+		local function pig(marks: { [string]: any }): (any, { string }, any)
+			local w = Telas(t.readFile, { lang = "pt" })
+			local film: any = nil
+			w.fakes.CodePig, w.fakes.FX, w.fakes.Wayfinder = dummy(), dummy(), dummy()
+			w.fakes.CodePig.Ready = function()
+				return true
+			end
+			w.fakes.CodeScreen = { Build = dummy }
+			w.fakes.Cutscenes = { Film = function(_, opts)
+				film = opts
+			end, Busy = function()
+				return film ~= nil
+			end }
+			w.player:SetAttribute("Tutorial", after)
+			for key, value in marks do
+				w.player:SetAttribute(key, value)
+			end
+			local Game, said = w.client("CodeGame"), {}
+			Game.Start(function(text: string)
+				table.insert(said, text)
+			end)
+			Game.SetSnapshot(Rules.State(save({ Day = TODAY }), TODAY, "1234", NOON))
+			return Game, said, w
+		end
+		local Game, said, w = pig({})
+		t.check(Game.Open() and #said == 0 and w.find("AvenidaCode", w.gui) ~= nil, "sem lugar na corrida, a tela da senha abre")
+		Game.Close()
+		t.eq(w.find("AvenidaCode", w.gui), nil, "e fecha")
+		w.player:SetAttribute("RaceIn", NOON)
+		t.eq(Game.Open(), false, "com lugar na corrida ela não abre")
+		t.eq(w.find("AvenidaCode", w.gui), nil, "nem fica nada na tela")
+		t.eq(table.concat(said, "|"), Strings.pt.CODE_NO_RACE, "e o aviso diz por quê")
+		w.player:SetAttribute("RaceIn", nil)
+		t.check(Game.Open(), "a corrida passou (ou ela desistiu): abre de novo")
+
+		-- a reserva: a inscrição leva um instante para voltar do servidor. Se mesmo assim a largada pegar a senha (ou a roda de danças) aberta, ela fecha as duas
+		w = Telas(t.readFile, { lang = "pt" })
+		local closed = {}
+		for _, name in { "Cutscenes", "FX", "Hud", "Juice", "SceneKit" } do
+			w.fakes[name] = dummy()
+		end
+		w.fakes.Hud.Screen = function()
+			return { W = 812, H = 375, Touch = true, Scale = Config.UI.Scale.Min, Inset = Config.UI.TopInset, Dock = 0, DockW = 0 }
+		end
+		for _, name in { "CodeGame", "DanceWheel" } do
+			w.fakes[name] = { Close = function()
+				table.insert(closed, name)
+			end }
+		end
+		w.client("RaceScreen").Start()
+		w.services.ReplicatedStorage.Remotes.Event.OnClientEvent:Fire("RaceStart", { Start = NOON, Best = 60, List = {} })
+		table.sort(closed)
+		t.eq(table.concat(closed, " "), "CodeGame DanceWheel", "a largada fecha a senha e a roda de danças")
+	end
+
+	---------------------------------------------------------------------
 	-- O SERVIDOR (Game/DailyCode.Make), com DataStore, relógio e gente de mentira. Aqui, com a senha sorteada (From = nil), que é o caso difícil: cada
 	-- servidor tiraria uma. Com a conta da data, que é como o jogo está, quem confere é o discord_spec
 	---------------------------------------------------------------------
