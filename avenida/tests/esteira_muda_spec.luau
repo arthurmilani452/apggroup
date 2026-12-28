@@ -3,7 +3,7 @@
 	passa perto, não existe som contínuo: nem criado, nem mudo tocando. Os passos do Roblox de quem corre nela ficam mudos e voltam quando ele desce. Sobram
 	só os toques curtos e baixos que respondem a algo (o nível novo, o acerto do mini-jogo, a contagem). O motor continua sendo o da furadeira do Banco.
 	  1) o SoundFX de verdade, com três esteiras ligadas em volta da câmera: ninguém pede laço nem cria som;
-	  2) os passos: os da pessoa e os do vizinho;
+	  2) os passos: os da pessoa e os do vizinho, e os de quem chega na lona em cima de um veículo da corrida (o RideFX também os cala);
 	  3) o texto de todos os scripts: quem voltar a ligar um som contínuo na esteira cai aqui.
 ]]
 local fs = require("@lune/fs")
@@ -135,6 +135,49 @@ return function(t)
 	people[1]:SetAttribute("Treading", true)
 	t.eq(steps[1].Volume, 0, "a lona pegou de novo: mudos na hora")
 	people[1]:SetAttribute("Treading", nil)
+	-- chegou de bicicleta na própria esteira: os dois calam os mesmos passos, e o servidor só tira o veículo depois de ver a corrida
+	SoundFX.Hush(steps[1], "veiculo", true)
+	t.eq(steps[1].Volume, 0, "em cima da bicicleta")
+	people[1]:SetAttribute("Treading", true)
+	SoundFX.Hush(steps[1], "veiculo", false)
+	t.eq(steps[1].Volume, 0, "a bicicleta sumiu e ele corre na lona: continua mudo")
+	pass(3)
+	t.eq(steps[1].Volume, 0, "e não volta no meio da corrida")
+	people[1]:SetAttribute("Treading", nil)
+	t.eq(steps[1].Volume, 0.65, "desceu da esteira: os passos voltam inteiros")
+	-- a ordem contrária: subiu no veículo com a lona ainda ligada
+	people[1]:SetAttribute("Treading", true)
+	SoundFX.Hush(steps[1], "veiculo", true)
+	people[1]:SetAttribute("Treading", nil)
+	t.eq(steps[1].Volume, 0, "a lona parou, mas ele está em cima do veículo")
+	pass(3)
+	t.eq(steps[1].Volume, 0, "a conferência da esteira não mexe no silêncio do veículo")
+	SoundFX.Hush(steps[1], "veiculo", true) -- pedir duas vezes o mesmo não guarda o mudo como se fosse o volume dele
+	SoundFX.Hush(steps[1], "veiculo", false)
+	t.eq(steps[1].Volume, 0.65, "desceu: voltam")
+	SoundFX.Hush(steps[1], "veiculo", false)
+	t.eq(steps[1].Volume, 0.65, "soltar de novo não faz nada")
+	-- o vizinho que chega de veículo na esteira dele, e o que some no meio
+	SoundFX.Hush(steps[2], "veiculo", true)
+	belt(2):SetAttribute("Running", true)
+	pass(1)
+	SoundFX.Hush(steps[2], "veiculo", false)
+	t.eq(steps[2].Volume, 0, "o vizinho na lona: mudo aqui também")
+	belt(2):SetAttribute("Running", false)
+	pass(1)
+	t.eq(steps[2].Volume, 0.65, "e volta")
+	-- ninguém mais mexe no volume dos passos: quem quer calar pede ao SoundFX, com o motivo
+	for _, entry in fs.readDir(CLIENT) do
+		local text = if string.sub(entry, -5) == ".luau" and entry ~= "SoundFX.luau" then fs.readFile(CLIENT .. entry) else ""
+		if string.find(text, ':FindFirstChild("Running")', 1, true) then
+			for name in string.gmatch(text, '(%w+) = [^\n]-:FindFirstChild%("Running"%)') do
+				t.eq(string.find(text, "%f[%w]" .. name .. "%.Volume"), nil, entry .. " mexe sozinho no volume dos passos")
+			end
+			t.eq(string.find(text, "%f[%w]steps%.Volume"), nil, entry .. " guarda ou devolve o volume dos passos")
+		end
+	end
+	t.check(string.find(t.readFile(CLIENT .. "RideFX.luau"), 'SoundFX.Hush(sound, "veiculo", true)', 1, true) ~= nil, "o RideFX pede")
+	t.check(string.find(t.readFile(CLIENT .. "RideFX.luau"), 'SoundFX.Hush(steps, "veiculo", false)', 1, true) ~= nil, "e devolve")
 	-- renasceu em cima dela: o boneco novo também fica mudo, e o som que sumiu não prende ninguém
 	local new = thing("Running", "Sound")
 	new.Volume = 0.65
