@@ -28455,23 +28455,23 @@
  },
  {
   "name": "EsteiraTema10",
-  "triangles": 7668,
+  "triangles": 7464,
   "limit": 10600,
   "parts": [
    "Anel_28A4C4_Neon",
    "Anel_FF7418",
    "Corpo_3A4054",
    "Lona_1E2230",
+   "Peito_ECF0FA",
    "Perto_1E2230",
    "Perto_28A4C4_Neon",
    "Perto_3A4054",
+   "Perto_C4CEDE_Metal",
    "Perto_ECF0FA",
    "Perto_FF7418",
-   "Pistao_C4CEDE_Metal",
    "Pivot",
    "Reator_ECF0FA",
    "Reator_FF7418",
-   "Trilho_ECF0FA",
    "Turbina_ECF0FA",
    "Turbina_FF7418"
   ],
@@ -28482,8 +28482,8 @@
     0.0
    ],
    "Anel_FF7418": [
-    -5.725,
-    12.547,
+    -5.3,
+    11.073,
     0.0
    ],
    "Corpo_3A4054": [
@@ -28496,9 +28496,14 @@
     7.645,
     0.0
    ],
+   "Peito_ECF0FA": [
+    -1.82,
+    9.35,
+    0.0
+   ],
    "Perto_1E2230": [
     -2.82,
-    7.43,
+    6.803,
     0.0
    ],
    "Perto_28A4C4_Neon": [
@@ -28508,7 +28513,12 @@
    ],
    "Perto_3A4054": [
     -2.285,
-    6.34,
+    6.978,
+    0.0
+   ],
+   "Perto_C4CEDE_Metal": [
+    -0.204,
+    3.733,
     0.0
    ],
    "Perto_ECF0FA": [
@@ -28519,11 +28529,6 @@
    "Perto_FF7418": [
     -1.94,
     8.221,
-    0.0
-   ],
-   "Pistao_C4CEDE_Metal": [
-    -0.204,
-    3.733,
     0.0
    ],
    "Pivot": [
@@ -28537,13 +28542,8 @@
     0.0
    ],
    "Reator_FF7418": [
-    -4.182,
+    -4.4,
     9.718,
-    0.0
-   ],
-   "Trilho_ECF0FA": [
-    -1.575,
-    8.855,
     0.0
    ],
    "Turbina_ECF0FA": [
@@ -28552,7 +28552,7 @@
     0.0
    ],
    "Turbina_FF7418": [
-    -9.104,
+    -8.9,
     8.0,
     0.0
    ]
@@ -28605,13 +28605,13 @@
     ]
    }
   },
-  "drawn": 8466,
-  "near": 4427,
+  "drawn": 8402,
+  "near": 4243,
   "script": "EsteirasTema2.py"
  },
  {
   "name": "EsteiraTema13",
-  "triangles": 7343,
+  "triangles": 7371,
   "limit": 10600,
   "parts": [
    "Chama_E28010_Neon",
@@ -28655,7 +28655,7 @@
     0.0
    ],
    "Monte_423644": [
-    -4.042,
+    -3.642,
     7.4,
     0.0
    ],
@@ -28773,13 +28773,13 @@
     ]
    }
   },
-  "drawn": 8036,
+  "drawn": 8068,
   "near": 4194,
   "script": "EsteirasTema2.py"
  },
  {
   "name": "EsteiraTema6",
-  "triangles": 8289,
+  "triangles": 8251,
   "limit": 10600,
   "parts": [
    "Arco_F0F4FC",
@@ -28855,7 +28855,7 @@
     0.0
    ],
    "Perto_CED6E4_Metal": [
-    -3.009,
+    -2.673,
     5.931,
     0.0
    ],
@@ -28895,7 +28895,7 @@
     0.0
    ],
    "Trilho_CED6E4_Metal": [
-    -2.978,
+    -2.996,
     6.285,
     0.0
    ],
@@ -28954,7 +28954,7 @@
    }
   },
   "drawn": 9610,
-  "near": 5089,
+  "near": 5075,
   "script": "EsteirasTema2.py"
  },
  {
@@ -29145,7 +29145,7 @@
  },
  {
   "name": "EsteiraTema9",
-  "triangles": 8163,
+  "triangles": 8171,
   "limit": 10600,
   "parts": [
    "Arco_949AAA",
@@ -29191,7 +29191,7 @@
     0.0
    ],
    "Corpo_323648": [
-    -1.585,
+    -0.335,
     7.475,
     0.0
    ],
@@ -29206,7 +29206,7 @@
     0.0
    ],
    "Perto_323648": [
-    -0.129,
+    -1.664,
     3.75,
     0.0
    ],
@@ -29291,8 +29291,8 @@
     0.0
    ],
    "Vulto_E89E22": [
-    -7.5,
-    7.905,
+    -8.25,
+    4.615,
     0.45
    ],
    "Vulto_FFD64C": [
@@ -29349,8 +29349,8 @@
     ]
    }
   },
-  "drawn": 8615,
-  "near": 4959,
+  "drawn": 8627,
+  "near": 5051,
   "script": "EsteirasTema2.py"
  },
  {
