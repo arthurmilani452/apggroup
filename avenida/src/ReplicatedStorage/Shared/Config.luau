@@ -2605,11 +2605,11 @@ Config.FX.TreadmillPlay = {
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 40, Pitch = -48, Fov = 56, X = 1, Y = 4, Board = { 0.4, 5.2, -9.4, 0.86 }, Up = { Yaw = 30, Pitch = -50, X = 0.4, Y = 3, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
+		Hop = { Yaw = 52.5, Pitch = -52, Fov = 42, Far = 13.6, X = 2.5, Y = 1.8, Z = -0.8, Board = { 3.5, 2.9, -7.55, 0.74 }, Post = { 0.4, -9.15 }, Up = { Yaw = 30, Pitch = -50, Far = 14, X = 0.4, Y = 3, Z = 0, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
 		Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { 0.2, 6.1, -5.6, 0.8 }, Up = { Board = { 3.4, 10, 0, 1 } } },
-		Laser = { Yaw = 20, Pitch = -32, Fov = 56, Far = 14.5, X = 0.4, Y = 3.6, Foot = { 2.5, 0, 2.2 }, Board = { -0.2, 6.3, -7.7, 0.8 }, Up = { Far = 17, X = 0, Y = 3.6, Board = { 5, 9.9, 1.9, 1 } } },
-		Safe = { Yaw = 0, Pitch = -31, Fov = 56, Far = 14.5, X = 0.8, Y = 4.6, Foot = { 1, 0, 0 }, Board = { -0.4, 8.4, -7.8, 0.86 }, Up = { Far = 16.5, Y = 5.4, Board = { 3.4, 11.1, 0, 1 } } },
-		Slap = { Yaw = 0, Pitch = -50, Fov = 56, Far = 17.5, X = -2.2, Y = 0.6, Foot = { 3, -0.8, 6.2 }, Board = { -0.6, 7.2, -6.8, 0.76 }, Up = { Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
+		Laser = { Yaw = 29.5, Pitch = -18, Fov = 47.6, Far = 14.5, X = 2.95, Y = 2.15, Z = -4.2, Foot = { 2.5, 0, 2.2 }, Board = { 1.55, 4.45, -8.45, 0.85 }, Post = { 0.6, -9.1 }, Up = { Yaw = 20, Pitch = -32, Far = 17, X = 0, Y = 3.6, Z = 0, Board = { 5, 9.9, 1.9, 1 }, Post = { 3.2, -8.1 } } },
+		Safe = { Yaw = 24.5, Pitch = -40, Fov = 42.3, Far = 15.2, X = 0.75, Y = 3.05, Z = -2.9, Foot = { 1, 0, 0 }, Board = { -1.3, 4.2, -9.75, 0.81 }, Post = { -4.4, -9.4 }, Up = { Yaw = 0, Pitch = -31, Far = 16.5, X = 0.8, Y = 5.4, Z = 0, Board = { 3.4, 11.1, 0, 1 }, Post = { 3.2, -8.1 } } },
+		Slap = { Yaw = 0, Pitch = -37, Fov = 44.8, Far = 18, X = -1.6, Y = -0.35, Z = -0.6, Foot = { 3, -0.8, 6.2 }, Board = { -4.05, 2.85, -9.9, 0.73 }, Post = { -5, -9.25 }, Up = { Z = 0, Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
 		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
@@ -2668,8 +2668,9 @@ Config.FX.TreadmillSets = {
 	-- de cor); Half = a distância dos pilares ao meio da lona; Thick = a grossura do miolo, do clarão e da bola de luz na lente; Zap = quanto ele fica de
 	-- raio-x
 	Laser = {
-		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.24, Brass = { 236, 176, 58 }, Thick = { 0.2, 0.62, 0.42 }, Core = { 255, 246, 240 }, Red = { 255, 22, 46 }, Blue = { 24, 140, 255 },
-		Good = { 104, 236, 128 }, Glow = 0.26, Zap = 0.65,
+		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.24, Brass = { 236, 176, 58 }, Thick = { 0.2, 0.8, 0.46 }, Core = { 255, 246, 240 }, Red = { 255, 22, 46 }, Blue = { 24, 140, 255 },
+		Good = { 104, 236, 128 }, Glow = 0.14, Zap = 0.65,
+		Spill = { Wide = 0.5, Low = 0.1, High = 0.6 }, -- a luz do feixe na lona: a largura e quanto ela é transparente, com o feixe embaixo e em cima
 	},
 	-- COFRE!: X e Y (acima da lona) = o meio da porta, na frente da cara do guardião; Size = o tamanho (os outros números são do desenho, em tamanho 1);
 	-- Deep = de quão fundo ele vem; Ring = onde ficam as travas e quanto recolhem; Bolts = o ângulo de cada uma; Lamp = a luz delas (raio, frente,
@@ -2690,7 +2691,7 @@ Config.FX.TreadmillSets = {
 	-- para cima, para quem corre e para a câmera (a aba do quepe tapava o olho). Fly = o voo da
 	-- chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
 	Slap = {
-		Many = 6, Holes = { { -4.6, 6.8 }, { -1.2, 7.1 }, { 1.8, 5.9 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
+		Many = 6, Holes = { { -3.95, 7.05 }, { -0.7, 7.05 }, { 2, 5.7 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
 		High = { 3, 2.7 }, Chin = 30,
 		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.3, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
 	},
