@@ -13,7 +13,7 @@ return function(t)
 		["a primeira letra é a mesma"] = "HUD_ICON_Wallet HUD_ICON_Base HUD_ICON_Comum HUD_ICON_Raro HUD_ICON_Epico HUD_ICON_Parts SHOP_ICON_Parts BASE_ICON_Farm",
 		["a mesma palavra no MENU"] = "MENU_TITLE MENU_Base",
 		["nome próprio"] = "DOG_1 ITEM_Coxinha MARK_STYLE_Coxinha MALA_BENCH MALA_SIGN_NAME SHOP_Arcade SIGN_Arcade GUARD_VEST_FBI REBIRTH_ITEM_Robux",
-		["a mesma palavra nas duas línguas"] = "MUG_CRIME TREAD_PLAY_LASER NEON_HOTEL NEON_CINEMA HUD_BASE CAM_REC CAM_NAME SHELF_TAB_4 REBIRTH_ITEM_Ranking TAB_DECODERS HUD_TURBO TITLE_STAMP "
+		["a mesma palavra nas duas línguas"] = "MUG_CRIME TREAD_PLAY_LASER NEON_HOTEL NEON_CINEMA HUD_BASE CAM_REC CAM_NAME SHELF_TAB_4 REBIRTH_ITEM_Ranking TAB_DECODERS HUD_TURBO "
 			.. "STORE_Vip STORE_Skate STORE_Turbo STYLE_Neon PHONE_ZONE_4",
 		-- as esteiras TURBO, NEON DJ, MECHA, SAMURAI e LAVA
 		["o tema da esteira se escreve igual nas duas línguas"] = "TREAD_NAME_3 TREAD_NAME_5 TREAD_NAME_10 TREAD_NAME_11 TREAD_NAME_13",

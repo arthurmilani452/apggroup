@@ -41,17 +41,17 @@ def test_imagem(nome, tamanho):
         assert min(ImageStat.Stat(im).stddev) > 25  # não saiu vazia nem de uma cor só
 
 
-def test_pagina_descreve_o_beta_nas_duas_linguas():
+def test_pagina_nas_duas_linguas_e_sem_beta():
     texto = (CAPA / "pagina.md").read_text(encoding="utf-8")
-    assert "**[BETA] Roube a Avenida**" in texto and "`[BETA] Rob the Avenue`" in texto
+    assert "**Roube a Avenida**" in texto and "`Rob the Avenue`" in texto
     assert "Avenida do Assalto" not in texto and "Heist Avenue" not in texto  # o nome de antes não sobra em lugar nenhum da página
     blocos = [b for tipo, b in re.findall(r"^```(\w*)\n(.*?)^```", texto, re.S | re.M) if not tipo]
     assert len(blocos) == 3
     juntos, portugues, ingles = blocos
     # o Roblox corta em 1000 (e conta cada emoji como duas letras): a de colar já leva a linha de Natal
     assert all(len(b.strip().encode("utf-16-le")) // 2 <= 1000 for b in blocos)
-    assert "BETA" in juntos and "ainda está crescendo" in juntos and "still growing" in juntos
-    assert "BETA" in portugues and "BETA" in ingles
+    assert not any("beta" in b.lower() for b in blocos)  # dono, 28/12: "nao e beta mais"
+    assert "Opinião" in juntos and "Feedback" in juntos and "Opinião" in portugues and "Feedback" in ingles  # e o pessoal continua dando opinião
     assert "6 de janeiro" in juntos and "January 6" in juntos
 
 

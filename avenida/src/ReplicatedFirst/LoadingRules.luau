@@ -25,8 +25,6 @@ LoadingRules.Limits = {
 
 -- a câmera da foto (art/capa/entrada.py): a primeira do quadro "letreiro" da cena de abertura (Config.Opening) e a do título
 LoadingRules.Lens = 70
--- o aviso de beta no canto: o do título (Config.Cutscenes.Title.Beta) fica no mesmo lugar
-LoadingRules.Beta = { Right = 18, Top = 14, W = 90, H = 28, Size = 20, Clear = 0.25 }
 -- o clique de luz de cada letra: baixo, porque é a primeira coisa que se ouve no jogo
 LoadingRules.Click = { Name = "som_golpe_letra", Volume = 0.5 }
 -- a foto com neve vale nos mesmos dias do Config.Natal
@@ -35,7 +33,6 @@ LoadingRules.Snow = { From = 1797994800, Until = 1799290800 }
 LoadingRules.Text = {
 	pt = {
 		GAME_NAME = "ROUBE A AVENIDA",
-		STAMP = "BETA",
 		TIP = "DICA",
 		TIPS = {
 			"Segure o caixa até o fim para pegar o malote.",
@@ -44,12 +41,11 @@ LoadingRules.Text = {
 			"Jogue uma casca de banana e veja a polícia escorregar.",
 			"Quanto mais longe a loja, maior o prêmio.",
 			"Melhore a farm: ela enche o seu cofre sozinha.",
-			"O jogo é beta: conte o que achou no botão Opinião!",
+			"Conte o que achou do jogo no botão Opinião!",
 		},
 	},
 	en = {
 		GAME_NAME = "ROB THE AVENUE",
-		STAMP = "BETA",
 		TIP = "TIP",
 		TIPS = {
 			"Hold the register until the end to grab the bag.",
@@ -58,7 +54,7 @@ LoadingRules.Text = {
 			"Drop a banana peel and watch the cops slip.",
 			"The farther the shop, the bigger the prize.",
 			"Upgrade your farm: it fills your vault by itself.",
-			"This is a beta: tell us what you think with the Feedback button!",
+			"Tell us what you think with the Feedback button!",
 		},
 	},
 }

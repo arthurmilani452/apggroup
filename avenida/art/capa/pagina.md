@@ -4,9 +4,9 @@ O nome novo (dono, 25/12) entra junto com a versão do jogo que troca o letreiro
 
 ## Nome
 
-**[BETA] Roube a Avenida**
+**Roube a Avenida**
 
-Em inglês: `[BETA] Rob the Avenue`. O nome conta o que se faz, como os jogos grandes do Roblox. O letreiro, o carregamento e as capas seguem a língua da
+Em inglês: `Rob the Avenue`; em espanhol: `Roba la Avenida`. (dono, 28/12: "nao e beta mais", então o [BETA] saiu.) O nome conta o que se faz, como os jogos grandes do Roblox. O letreiro, o carregamento e as capas seguem a língua da
 pessoa. Trocar de nome muitas vezes atrapalha quem procura o jogo: este é para ficar.
 
 ## Descrição (cole esta: português e inglês juntos; tire as duas linhas de Natal depois de 6 de janeiro)
@@ -14,8 +14,6 @@ pessoa. Trocar de nome muitas vezes atrapalha quem procura o jogo: este é para 
 ```
 🎄 NATAL: neve na avenida e um presente por dia do Ladrão Noel, até 6 de janeiro!
 🎄 CHRISTMAS: snow on the avenue and a daily gift from Robber Claus, until January 6!
-
-🚨 BETA: o jogo ainda está crescendo. Pode ter erro, e muita coisa vai mudar.
 
 Roube a avenida inteira, fuja e fique rico!
 💰 Assalte as lojas e o cofre do Banco
@@ -25,8 +23,7 @@ Roube a avenida inteira, fuja e fique rico!
 👥 Monte uma quadrilha com os amigos
 🏠 Melhore a sua casa e invada a dos vizinhos
 🔑 Todo dia: senha nova e missões novas
-
-🚨 BETA: still growing. Expect bugs and big changes.
+🆕 Novidade todo sábado. Teve uma ideia? Botão Opinião, dentro do jogo!
 
 Rob the whole avenue, run and get rich!
 💰 Rob the shops and the Bank vault
@@ -36,6 +33,7 @@ Rob the whole avenue, run and get rich!
 👥 Start a gang with your friends
 🏠 Upgrade your house and break into your neighbors'
 🔑 Every day: a new code and new missions
+🆕 New stuff every Saturday. Got an idea? Feedback button, in the game!
 ```
 
 ## Descrição completa, uma por língua (para a parte de traduções do painel)
@@ -43,9 +41,6 @@ Rob the whole avenue, run and get rich!
 ### Português
 
 ```
-🚨 JOGO EM BETA 🚨
-Roube a Avenida já está no ar, mas ainda está crescendo. Pode aparecer erro, e muita coisa vai mudar.
-
 ROUBE, FUJA E FIQUE RICO!
 💰 Assalte 6 zonas: Bairro, Praia, Deserto, Cidade Neon, Bairro Nobre e Centro Financeiro
 🚓 Pegue o malote e corra: o dinheiro só é seu quando chega na sua base
@@ -63,9 +58,6 @@ Achou um erro ou teve uma ideia? Use o botão Opinião dentro do jogo.
 ### English
 
 ```
-🚨 GAME IN BETA 🚨
-Rob the Avenue is live, but it is still growing. You may find bugs, and a lot will change.
-
 ROB, RUN AND GET RICH!
 💰 Rob 6 zones: Suburb, Beach, Desert, Neon City, Uptown and the Financial District
 🚓 Grab the bag and run: the money is only yours once it reaches your base
@@ -113,7 +105,7 @@ São desenhos feitos com os nossos modelos, não fotos do jogo. O Roblox pede qu
 Dá para fazer nome, descrição, ícone e imagens pela Open Cloud, a API que já usamos para publicar. A chave precisa das permissões `universe.place:write` (nome e descrição) e `asset:write` na conta dona do jogo (ícone e imagens; a do grupo não vale para isso).
 
 **Estado em 25/12/2026, 23h14 UTC:** nome e descrição trocados. O ícone e as quatro capas em português foram enviados como uso aberto e aprovados: ícone 91035607261421, Natal 89983341906978, fuga 121985942819694, salto 87428145065939 e casa 119444054748035. Falta ligá-los na página: a chave só tem `asset:write` no grupo.
-Os nomes em inglês e em espanhol são traduções escritas à mão no painel (Localização) e não mudam sozinhos: trocar lá por `[BETA] Rob the Avenue` e `[BETA] Roba la Avenida`.
+Os nomes em inglês e em espanhol são traduções escritas à mão no painel (Localização) e não mudam sozinhos: trocar lá por `Rob the Avenue` e `Roba la Avenida`.
 
 ## Refazer as imagens
 

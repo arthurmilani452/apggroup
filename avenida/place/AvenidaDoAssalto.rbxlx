@@ -294,8 +294,6 @@ LoadingRules.Limits = {
 
 -- a câmera da foto (art/capa/entrada.py): a primeira do quadro "letreiro" da cena de abertura (Config.Opening) e a do título
 LoadingRules.Lens = 70
--- o aviso de beta no canto: o do título (Config.Cutscenes.Title.Beta) fica no mesmo lugar
-LoadingRules.Beta = { Right = 18, Top = 14, W = 90, H = 28, Size = 20, Clear = 0.25 }
 -- o clique de luz de cada letra: baixo, porque é a primeira coisa que se ouve no jogo
 LoadingRules.Click = { Name = "som_golpe_letra", Volume = 0.5 }
 -- a foto com neve vale nos mesmos dias do Config.Natal
@@ -304,7 +302,6 @@ LoadingRules.Snow = { From = 1797994800, Until = 1799290800 }
 LoadingRules.Text = {
 	pt = {
 		GAME_NAME = "ROUBE A AVENIDA",
-		STAMP = "BETA",
 		TIP = "DICA",
 		TIPS = {
 			"Segure o caixa até o fim para pegar o malote.",
@@ -313,12 +310,11 @@ LoadingRules.Text = {
 			"Jogue uma casca de banana e veja a polícia escorregar.",
 			"Quanto mais longe a loja, maior o prêmio.",
 			"Melhore a farm: ela enche o seu cofre sozinha.",
-			"O jogo é beta: conte o que achou no botão Opinião!",
+			"Conte o que achou do jogo no botão Opinião!",
 		},
 	},
 	en = {
 		GAME_NAME = "ROB THE AVENUE",
-		STAMP = "BETA",
 		TIP = "TIP",
 		TIPS = {
 			"Hold the register until the end to grab the bag.",
@@ -327,7 +323,7 @@ LoadingRules.Text = {
 			"Drop a banana peel and watch the cops slip.",
 			"The farther the shop, the bigger the prize.",
 			"Upgrade your farm: it fills your vault by itself.",
-			"This is a beta: tell us what you think with the Feedback button!",
+			"Tell us what you think with the Feedback button!",
 		},
 	},
 }
@@ -584,12 +580,6 @@ function LoadingView.Build(parent: Instance, options: Options): any
 		Name = "Texto", Size = UDim2.fromScale(1, 1), Font = Enum.Font.FredokaOne, TextSize = 25, TextWrapped = true, RichText = true, TextColor3 = WHITE,
 		TextYAlignment = Enum.TextYAlignment.Bottom, Text = "", ZIndex = 20, Parent = foot,
 	}, { make("UIStroke", { Color = INK, Thickness = 2, Transparency = 0.35, LineJoinMode = Enum.LineJoinMode.Round }) })
-	local B = Rules.Beta
-	local beta = clear("TextLabel", {
-		Name = "Beta", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -B.Right, 0, B.Top), Size = UDim2.fromOffset(B.W, B.H), Font = Enum.Font.FredokaOne, TextSize = B.Size, TextColor3 = WHITE,
-		TextTransparency = B.Clear, TextXAlignment = Enum.TextXAlignment.Right, Text = text.STAMP, ZIndex = 20, Parent = front,
-	}, { make("UIScale", {}) })
-	table.insert(scales, beta:FindFirstChildOfClass("UIScale"))
 
 	-----------------------------------------------------------------
 	-- viva
@@ -12603,7 +12593,6 @@ Config.Cutscenes = {
 		Drift = { Pos = { 13, 4.1, -2.2 }, Look = { 46.2, 18.9, 0.5 }, Every = 14 },
 		Dive = { From = 0.75, Blend = 0.25, Least = 0.7 },
 		Play = { Y = 0.87, W = 300, H = 84 }, PulseEvery = 1.4, PulseAmount = 0.05,
-		Beta = { Right = 18, Top = 14, W = 90, H = 28, Size = 20, Clear = 0.25 }, -- no mesmo lugar da tela de carregamento (carregando_spec)
 		-- quem pula a abertura no meio vê a base de cima (recuado e acima dela) até o boneco nascer; sem terreno ainda, a praça
 		Land = { Back = 70, Up = 34 }, NoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } },
 	},
@@ -60850,7 +60839,6 @@ return {
 		TUT_VAULT = "Seu cofre tem {money}: pegue!",
 		TUT_LOOT = "Roube a vitrine!",
 		TUT_ROB = "Roube de novo!",
-		TITLE_STAMP = "BETA",
 		OPENING_BASE = "Essa é a sua base",
 		-- a casa por dentro (HomeScene): o nome do lugar, na primeira vez da sessão, e a frase no papel
 		HOME_NAME_1 = "BARRACO MALANDRO",
@@ -62640,7 +62628,6 @@ return {
 		TUT_VAULT = "Your vault has {money}: grab it!",
 		TUT_LOOT = "Rob the display!",
 		TUT_ROB = "Rob it again!",
-		TITLE_STAMP = "BETA",
 		OPENING_BASE = "This is your base",
 		-- inside the house (HomeScene): the place's name, first time each session, and the line on the paper
 		HOME_NAME_1 = "SHADY SHACK",
@@ -126462,7 +126449,7 @@ function Cutscenes.Title(onPlay: () -> ())
 		local topBar, bottomBar = buildBars(screen, 0)
 		bars = { topBar, bottomBar }
 
-		-- o nome do jogo é o letreiro: por cima dele, só o JOGAR e o aviso de beta, no mesmo lugar em que a tela de carregamento o deixou
+		-- o nome do jogo é o letreiro: por cima dele, só o JOGAR
 		local group = UI.create("CanvasGroup", {
 			Name = "Content",
 			BackgroundTransparency = 1,
@@ -126479,21 +126466,6 @@ function Cutscenes.Title(onPlay: () -> ())
 			Parent = group,
 		}, Locale.T("PLAY"), finish)
 		UI.autoScale(playButton)
-		local B = TC.Beta
-		local beta = UI.label({
-			Name = "Beta",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -B.Right, 0, B.Top),
-			Size = UDim2.fromOffset(B.W, B.H),
-			Text = Locale.T("TITLE_STAMP"),
-			TextScaled = false,
-			TextSize = B.Size,
-			TextTransparency = B.Clear,
-			StrokeThickness = 0,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Parent = group,
-		})
-		UI.autoScale(beta)
 
 		task.spawn(function()
 			while not finished and playButton.Parent do

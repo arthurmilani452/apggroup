@@ -720,7 +720,6 @@ return {
 		TUT_VAULT = "Seu cofre tem {money}: pegue!",
 		TUT_LOOT = "Roube a vitrine!",
 		TUT_ROB = "Roube de novo!",
-		TITLE_STAMP = "BETA",
 		OPENING_BASE = "Essa é a sua base",
 		-- a casa por dentro (HomeScene): o nome do lugar, na primeira vez da sessão, e a frase no papel
 		HOME_NAME_1 = "BARRACO MALANDRO",
@@ -2510,7 +2509,6 @@ return {
 		TUT_VAULT = "Your vault has {money}: grab it!",
 		TUT_LOOT = "Rob the display!",
 		TUT_ROB = "Rob it again!",
-		TITLE_STAMP = "BETA",
 		OPENING_BASE = "This is your base",
 		-- inside the house (HomeScene): the place's name, first time each session, and the line on the paper
 		HOME_NAME_1 = "SHADY SHACK",

@@ -1126,7 +1126,7 @@ function Cutscenes.Title(onPlay: () -> ())
 		local topBar, bottomBar = buildBars(screen, 0)
 		bars = { topBar, bottomBar }
 
-		-- o nome do jogo é o letreiro: por cima dele, só o JOGAR e o aviso de beta, no mesmo lugar em que a tela de carregamento o deixou
+		-- o nome do jogo é o letreiro: por cima dele, só o JOGAR
 		local group = UI.create("CanvasGroup", {
 			Name = "Content",
 			BackgroundTransparency = 1,
@@ -1143,21 +1143,6 @@ function Cutscenes.Title(onPlay: () -> ())
 			Parent = group,
 		}, Locale.T("PLAY"), finish)
 		UI.autoScale(playButton)
-		local B = TC.Beta
-		local beta = UI.label({
-			Name = "Beta",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -B.Right, 0, B.Top),
-			Size = UDim2.fromOffset(B.W, B.H),
-			Text = Locale.T("TITLE_STAMP"),
-			TextScaled = false,
-			TextSize = B.Size,
-			TextTransparency = B.Clear,
-			StrokeThickness = 0,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Parent = group,
-		})
-		UI.autoScale(beta)
 
 		task.spawn(function()
 			while not finished and playButton.Parent do

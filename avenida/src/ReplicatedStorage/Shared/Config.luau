@@ -2956,7 +2956,6 @@ Config.Cutscenes = {
 		Drift = { Pos = { 13, 4.1, -2.2 }, Look = { 46.2, 18.9, 0.5 }, Every = 14 },
 		Dive = { From = 0.75, Blend = 0.25, Least = 0.7 },
 		Play = { Y = 0.87, W = 300, H = 84 }, PulseEvery = 1.4, PulseAmount = 0.05,
-		Beta = { Right = 18, Top = 14, W = 90, H = 28, Size = 20, Clear = 0.25 }, -- no mesmo lugar da tela de carregamento (carregando_spec)
 		-- quem pula a abertura no meio vê a base de cima (recuado e acima dela) até o boneco nascer; sem terreno ainda, a praça
 		Land = { Back = 70, Up = 34 }, NoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } },
 	},

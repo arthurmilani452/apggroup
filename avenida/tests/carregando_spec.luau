@@ -59,7 +59,9 @@ return function(t)
 	for _, lang in { "pt", "en" } do
 		local text = R.Text[lang]
 		t.eq(text.GAME_NAME, Strings[lang].GAME_NAME)
-		t.eq(text.STAMP, Strings[lang].TITLE_STAMP)
+		-- (dono, 28/12: "nao e beta mais") nem carimbo nem dica falam em beta; o botão Opinião continua na dica
+		t.check(text.STAMP == nil and (Strings :: any)[lang].TITLE_STAMP == nil, "sem o carimbo de beta")
+		t.check(string.find(string.lower(table.concat(text.TIPS, " ")), "beta", 1, true) == nil, "nenhuma dica fala em beta")
 		t.check(#text.TIP > 0)
 		t.check(#text.TIPS >= 6, "dicas")
 		for _, tip in text.TIPS do
@@ -139,12 +141,9 @@ return function(t)
 	t.eq(R.Image("pt", "neve", 2), "entrada_pt_neve_2")
 	t.eq(R.Image("en", "neve", "letras"), "entrada_en_letras")
 
-	-- a escala é a das telas do jogo, e o aviso de beta fica onde fica o do título (a troca não dá pulo)
+	-- a escala é a das telas do jogo
 	local S = Config.UI.Scale
 	for _, v in { { 1280, 720 }, { 844, 390 }, { 390, 844 }, { 1024, 768 }, { 3840, 2160 } } do
 		t.eq(R.Scale(v[1], v[2]), math.clamp(math.min(v[1] / S.RefW, v[2] / S.RefH), S.Min, S.Max))
-	end
-	for k, v in Config.Cutscenes.Title.Beta do
-		t.eq(R.Beta[k], v, "o aviso de beta: " .. k)
 	end
 end
