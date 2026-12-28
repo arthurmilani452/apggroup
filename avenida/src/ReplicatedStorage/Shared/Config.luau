@@ -7304,7 +7304,7 @@ Config.ClerkLook = {
 		{ -- Pé de Vento: o patinador do cabelão redondo, com o tênis de asinha preso no cadarço como um balão; dança, o tênis quer ir embora, ele puxa de volta e dá um laço no ar
 			Id = "Tenis", Kind = "Tenis", Name = "Rolimã", Model = "AtdTenis", Scale = { 1.32, 1.06 }, Head = 1.46, Spot = { U = 2.6, Back = 1.6, Up = 0.4 },
 			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
-			Colors = { Skin = { 150, 98, 66 }, Shirt = { 246, 222, 184 }, Pants = { 72, 64, 132 }, Shoes = { 226, 90, 68 }, Sole = { 246, 222, 184 } },
+			Colors = { Skin = { 206, 144, 102 }, Shirt = { 246, 222, 184 }, Pants = { 72, 64, 132 }, Shoes = { 226, 90, 68 }, Sole = { 246, 222, 184 } },
 			Wear = { Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Sole" }, Mouth = {} },
 			Props = moments({ { "RootLaco", "Idle", 5.5, 7.1 }, { "HeadPisca HeadPiscaRisco", "Idle", 5.96, 6.5 } }, { { "RootLaco", "Idle", 4.9, 5.5 } }),
 			Beats = { { Kind = "Idle", At = 2.42, Sound = "GiftAsas", Volume = 0.2, Speed = 1.4 }, { Kind = "Idle", At = 7.1, Puff = "RightHand", Color = { 180, 236, 214 } } },
