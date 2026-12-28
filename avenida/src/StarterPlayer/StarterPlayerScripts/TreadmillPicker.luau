@@ -13,6 +13,7 @@
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,6 +26,7 @@ local Play = require(Shared:WaitForChild("TreadmillPlay"))
 local Toys = require(Shared:WaitForChild("TreadmillToys"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
+local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local TreadmillFX = require(script.Parent:WaitForChild("TreadmillFX"))
 local TreadmillGames = require(script.Parent:WaitForChild("TreadmillGames"))
 local Parts = require(script.Parent:WaitForChild("TreadmillParts"))
@@ -561,15 +563,18 @@ local function padPress(_, state: Enum.UserInputState, input: InputObject): Enum
 	return Enum.ContextActionResult.Sink
 end
 
--- os lados do controle chamam o quadro; escolhendo, o alto e o baixo também andam nele, A aperta e B larga
+-- os lados do controle chamam o quadro; escolhendo, o alto e o baixo também andam nele, A aperta e B larga. Com uma janela na tela elas são da janela
 local function watchPad()
 	local board = myBoard()
 	local on = board ~= nil and onBelt(board.belt) and string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
-	local want = if not on then 0 elseif os.clock() < pad.till then 2 else 1
+	local want = Menu.Pad(on, PanelKit.IsOpen() or GuiService.SelectedObject ~= nil, os.clock() < pad.till)
 	if want == padOn then
 		return
 	end
 	padOn = want
+	if want == 0 then -- larga a escolha: a janela que abriu não pode herdar o botão escolhido
+		pad.till = 0
+	end
 	ContextActionService:UnbindAction(MOVE)
 	ContextActionService:UnbindAction(PRESS)
 	local high = Enum.ContextActionPriority.High.Value + 5
@@ -587,7 +592,7 @@ local function hover(dt: number)
 	if os.clock() < pad.till then
 		board, n = myBoard(), pad.n
 	elseif UserInputService.MouseEnabled and next(boards) and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch then
-		local at = UserInputService:GetMouseLocation() - game:GetService("GuiService"):GetGuiInset()
+		local at = UserInputService:GetMouseLocation() - GuiService:GetGuiInset()
 		if not covered(at.X, at.Y) then
 			board, n = under(at.X, at.Y, false)
 			if board and not (board.mine and close(board)) then
