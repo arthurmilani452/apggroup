@@ -9,7 +9,7 @@
 	  RateCard.Delivered(data)  - chegou uma entrega (o aviso "Delivered"); true = ela é a hora da nota, e a oferta da loja fica para outra
 	  RateCard.Show()           - mostra agora (a conferência usa)
 	  RateCard.Close()
-	  RateCard.Free(tela)       - dá para pôr um cartãozinho no canto agora? tela = o nome da de quem pergunta (o Tomorrow usa)
+	  RateCard.Free(tela)       - dá para pôr um cartãozinho no canto agora? tela = o nome da de quem pergunta (o Tomorrow e o ClubCard usam)
 ]]
 
 local Players = game:GetService("Players")
@@ -34,7 +34,7 @@ local RateCard = {}
 local C = UI.Colors
 local R = Config.UI.Rate
 local NAME = "AvenidaRate" -- (as cenas de filme escondem as telas "Avenida...", e a oferta da loja espera esta sair)
-local CARDS = { NAME, "AvenidaAmanha" }
+local CARDS = { NAME, "AvenidaAmanha", "AvenidaClube" }
 local SOCKET, HOLE = Color3.fromRGB(26, 10, 52), 0.42 -- a estrela ainda apagada: um buraco escuro no papel, no formato dela
 
 local player = Players.LocalPlayer
@@ -51,7 +51,7 @@ local function tell(what: string, stars: number?)
 end
 
 -- a tela está livre? Nada de painel, tutorial, perseguição, malote, corrida, cena ou cartão grande (ScreenTurn), nem da oferta da loja ou do cartão da
--- corrida, que no computador mora no mesmo canto. `mine` = a tela de quem pergunta: a nota e o cartão do amanhã moram no mesmo lugar, um por vez
+-- corrida, que no computador mora no mesmo canto. `mine` = a tela de quem pergunta: a nota, o cartão do amanhã e os da comunidade moram no mesmo lugar, um por vez
 local function free(mine: string): boolean
 	local gui = player:WaitForChild("PlayerGui")
 	for _, name in CARDS do

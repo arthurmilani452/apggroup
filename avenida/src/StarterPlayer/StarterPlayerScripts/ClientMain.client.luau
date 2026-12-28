@@ -499,6 +499,19 @@ if not rateLoaded then
 	warn("[ClientMain] RateCard falhou ao carregar:", RateCard)
 	RateCard = { Start = function() end, Delivered = function(_: any): any end }
 end
+-- A COMUNIDADE E O LIKE (Config.Club): quem é do grupo do Roblox, a janela dele e os dois cartõezinhos (uma variável só: veja o Tunnel)
+local Club = (function(): any
+	local loaded, module = pcall(function()
+		local it = require(script.Parent:WaitForChild("Club")) :: any
+		it.Delivered = (require(script.Parent:WaitForChild("ClubCard")) :: any).Delivered
+		return it
+	end)
+	if not loaded then
+		warn("[ClientMain] Club falhou ao carregar:", module)
+		return { Start = function() end, SetSnapshot = function() end, Delivered = function(_: any): any end }
+	end
+	return module
+end)()
 -- O AMANHÃ (Config.Tomorrow): a mala que só abre amanhã, o bilhete, e a vez de cada um quando a pessoa volta (uma variável só: veja o Tunnel)
 local Tomorrow = (function(): any
 	local loaded, module = pcall(function()
@@ -634,6 +647,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	NeighborNote.SetSnapshot(snapshot)
 	NightCard.SetSnapshot(snapshot) -- com dinheiro no cofre da noite, o cartão entra na fila
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
+	pcall(Club.SetSnapshot, snapshot) -- a comunidade: antes dos presentes, que têm a faixa dela
 	pcall(Gifts.SetSnapshot, snapshot) -- os presentes por tempo de jogo e os biscoitos de ouro
 	pcall(Malas.SetSnapshot, snapshot) -- quanto cada mala trancada pagaria agora
 	pcall(Tunnel.SetSnapshot, snapshot) -- as paradas do túnel da casa, a obra e os segundos que cada uma poupa
@@ -971,8 +985,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			toastDrops(data.drops)
 		end
 		pcall(Malas.Delivered, data) -- a mala trancada foi para a bancada do Zé Gazua
-		-- um cartãozinho por entrega: a mala do amanhã, a nota rápida, o bilhete do amanhã ou a oferta da loja
-		if not Tomorrow.Delivered(data) and not RateCard.Delivered(data) and not Tomorrow.Note() then
+		-- um cartãozinho por entrega: a mala do amanhã, a nota rápida, o da comunidade (ou o de curtir), o bilhete do amanhã ou a oferta da loja
+		if not Tomorrow.Delivered(data) and not RateCard.Delivered(data) and not Club.Delivered(data) and not Tomorrow.Note() then
 			StoreOffer.Delivered(amount) -- uma entrega boa: daqui a pouco, "e se valesse o dobro?"
 		end
 	elseif kind == "Tutorial" and type(data) == "table" then
@@ -1210,6 +1224,9 @@ for name, start in
 					require(script.Parent:WaitForChild("GuardPanel")).Open(latestState, "Looks")
 				end,
 			})
+		end,
+		Club = function() -- a comunidade: a tela olha se a pessoa é do grupo e conta ao servidor
+			Club.Start({ Host = toastHost })
 		end,
 		FriendSeat = function() -- o amigo: o ladrilho dele no MENU, a telinha do convite e os avisos
 			(require(script.Parent:WaitForChild("FriendSeat")) :: any).Start({

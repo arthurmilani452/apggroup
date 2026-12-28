@@ -3405,7 +3405,7 @@ return {
 		-- a comunidade (o grupo do Roblox) e o like: Club, ClubCard e a faixa da janela PRESENTES. O like não promete nada, e nada aqui apressa ninguém
 		CLUB_STRIP = "COMMUNITY GIFT",
 		CLUB_ASK = "JOIN THE COMMUNITY!",
-		CLUB_SHOPS = "+{p}% at the shops",
+		CLUB_SHOPS = "+{p}% in shops",
 		CLUB_JOIN = "JOIN",
 		CLUB_GOT = "RECEIVED",
 		CLUB_THANKS = "Thanks for being part of it! +{n} golden treats and +{p}% at the shops.",

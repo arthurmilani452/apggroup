@@ -1872,9 +1872,9 @@ Config.UI = {
 	},
 	-- PRESENTES (GiftPanel): o balcão do pombo-correio, com um cartão por presente: seis por fileira, três com o celular em pé. Tones: a cor de cada um, que
 	-- esquenta com o tempo (o último é dourado). Foot: quanto o tempo, a barra ou o PEGAR ocupam no pé (no cartão de 150 de largura); Drop: quanto eles passam
-	-- do cartão; Art: a embalagem, em partes da largura; Hop e HopTime: o pulinho da que está pronta; Bird: o pombo pousado na faixa
+	-- do cartão; ClubH: a altura com a faixa da comunidade (UI.Club.Strip); Art: a embalagem, em partes da largura; Hop e HopTime: o pulinho da que está pronta; Bird: o pombo pousado na faixa
 	Gifts = {
-		W = 1040, H = 600, TallH = 1210, NarrowW = 800, Cols = 6, TallCols = 3, Gap = 12, FootH = 84, FootGap = 12, Art = 0.9, Foot = 42, Drop = 12, Mark = 27, Chip = 34, ChipText = 27,
+		W = 1040, H = 600, ClubH = 644, TallH = 1210, NarrowW = 800, Cols = 6, TallCols = 3, Gap = 12, FootH = 84, FootGap = 12, Art = 0.9, Foot = 42, Drop = 12, Mark = 27, Chip = 34, ChipText = 27,
 		Hop = 11, HopTime = 0.36, GoW = 128, GoH = 56, Face = 84, Bird = { Size = 92, X = 176, Y = 64, Drop = 46 },
 		Tones = { "Comum", "Comum", "Dinheiro", "Dinheiro", "Raro", "Raro", "Epico", "Epico", "Evento", "Evento", "Lendario", "Lendario" },
 	},
@@ -6711,6 +6711,23 @@ Config.Club = {
 	UseRate = 4, -- pedidos ao remoto Club por segundo por jogador
 	Event = "comunidade_entrou", -- Analytics: alguém entrou no grupo pela janela do jogo
 	EventCard = "comunidade_cartao", -- Analytics: um dos cartõezinhos apareceu (valor: quantas vezes ela já viu; campo cartao: comunidade ou curtir)
+}
+-- na tela, em pixels de referência. Looks = a cor de cada cartãozinho e os desenhos dele (o primeiro que já tiver ID: o último é o de antes, até o novo ser
+-- enviado). Os dois cartões (ClubCard) moram no canto da nota rápida: Peek = quanto o desenho passa do alto do papel; Art = o tamanho dele; Head = a letra
+-- do título; SayH = as duas linhas da frase do like. Wait, Settle, Tick, Stay, In e Out são como os do UI.Rate; Arm = o dedo que já estava ali não aperta nada; Read = só depois disto um toque fora
+-- fecha (s).
+-- Strip = a faixa da janela PRESENTES (ClubStrip): H e HTall = a altura dela, deitada e com o celular em pé (mais estreita que TwoLines, em duas linhas)
+Config.UI.Club = {
+	Looks = {
+		Club = { Tone = "Raro", Icons = { "comunidade", "mi_presentes", "presente" } },
+		Like = { Tone = "Evento", Icons = { "curtir", "cara_4" } },
+	} :: { [string]: { Tone: string, Icons: { string } } },
+	W = 410, H = 174, Peek = 18, Art = 122, Pad = 14, Head = 36, Letter = 28, Chip = 42, SayH = 50, ButtonH = 50, Cross = 42,
+	Wait = 25, Settle = 0.6, Tick = 0.25, Stay = 14, Arm = 0.5, Read = 1.5, In = 0.42, Out = 0.24,
+	Strip = {
+		Tone = "Epico", H = 60, HTall = 84, Gap = 12, TwoLines = 800, Side = 12, Art = 72, Head = 30, Letter = 27, Chip = 42, ChipGap = 24, ButtonW = 160, ButtonH = 46,
+		StampW = 154, StampH = 38, SealW = 100,
+	},
 }
 
 -- >>> VIZINHOS (Shared/NeighborRules, Game/Neighbors e Game/NeighborStore): com pouca gente no servidor, algumas vagas da praça viram a casa de jogadores de

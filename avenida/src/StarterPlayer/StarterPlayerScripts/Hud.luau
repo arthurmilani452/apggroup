@@ -78,8 +78,8 @@ local B = Config.UI.Menu.Button
 local MIDDLE = Vector2.new(0.5, 0.5)
 local SPEED = Color3.fromHex("#5FE1FF")
 local ROLL, FAR = 0.35, 5 -- (s) a virada do número da velocidade; mais que FAR km/h de uma vez, ele corre em vez de virar
--- as telas que podem entrar por cima dos dois botões: a nota, os cartões do amanhã e a oferta (no celular estreito, na LOJA) e a placa do Banco (só em pé)
-local OVER = { "AvenidaRate", "AvenidaAmanha", "AvenidaOffer", "AvenidaCofrao" }
+-- as telas que podem entrar por cima dos dois botões: a nota, os cartões do amanhã e da comunidade e a oferta (no celular estreito, na LOJA) e a placa do Banco (só em pé)
+local OVER = { "AvenidaRate", "AvenidaAmanha", "AvenidaClube", "AvenidaOffer", "AvenidaCofrao" }
 
 local screen: ScreenGui? = nil
 local stats: Frame? = nil

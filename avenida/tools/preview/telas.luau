@@ -355,8 +355,9 @@ return function(readFile: (string) -> string, spec: any): any
 	local services: { [string]: any } = {
 		Players = { LocalPlayer = player, PlayerRemoving = signal(), GetPlayers = function() return { player } end },
 		GuiService = { ReducedMotionEnabled = false, GetGuiInset = function() return Vector2.new(0, 58), Vector2.new(0, 0) end, IsTenFootInterface = function() return false end, GetPropertyChangedSignal = signal },
-		UserInputService = { TouchEnabled = true, KeyboardEnabled = false, GamepadEnabled = false, PreferredInput = Enum.PreferredInput.Touch, InputBegan = signal(), InputEnded = signal(), InputChanged = signal(),
+		UserInputService = { TouchEnabled = true, KeyboardEnabled = false, GamepadEnabled = false, PreferredInput = Enum.PreferredInput.Touch, InputBegan = signal(), InputEnded = signal(), InputChanged = signal(), TouchTapInWorld = signal(),
 			GetLastInputType = function() return Enum.UserInputType.Touch end, GetPropertyChangedSignal = signal, LastInputTypeChanged = signal() },
+		GroupService = { PromptJoinAsync = function() return Enum.GroupMembershipStatus.None end }, -- a janela do grupo: fechada sem entrar (o spec da comunidade troca)
 		ContextActionService = { BindActionAtPriority = function() end, BindAction = function() end, UnbindAction = function() end },
 		RunService = { RenderStepped = frames, PreRender = frames, Heartbeat = frames, PreSimulation = frames, IsClient = function() return true end },
 		ContentProvider = { PreloadAsync = function(_, list, done)

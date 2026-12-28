@@ -72,7 +72,7 @@ local function busy(): { [string]: any }
 	return {
 		Chased = player:GetAttribute("Chased") == true, Carrying = on("Carrying"), Knocked = on("Knocked"), Hidden = on("Hidden"),
 		Scene = camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable or on("Hacking"),
-		Panel = PanelKit.IsOpen() or screens:FindFirstChild("AvenidaRate") ~= nil or screens:FindFirstChild("AvenidaAmanha") ~= nil, -- (a nota rápida e o amanhã: um cartão por vez)
+		Panel = PanelKit.IsOpen() or screens:FindFirstChild("AvenidaRate") ~= nil or screens:FindFirstChild("AvenidaAmanha") ~= nil or screens:FindFirstChild("AvenidaClube") ~= nil, -- (a nota rápida, o amanhã e a comunidade: um cartão por vez)
 		Tutorial = type(step) ~= "number" or step <= Config.Tutorial.Steps, -- ainda sem o atributo: carregando
 		Prize = ScreenTurn.Prize(),
 		Dead = not humanoid or humanoid.Health <= 0,

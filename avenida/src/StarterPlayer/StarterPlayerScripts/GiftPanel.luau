@@ -2,8 +2,8 @@
 	GiftPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	PRESENTES (Config.Gifts): o balcão do pombo-correio, que pousa na faixa, com um cartão para cada um dos doze de hoje. Cada cartão mostra a embalagem, o
 	que vem nela (nada de surpresa nem de sorteio) e, pendurado no pé, o tempo de jogo em que ela abre; o próximo tem o aro dourado e a barra contando; o
-	pronto pula, com o PEGAR; o que já foi fica apagado, aberto e carimbado. No pé, os biscoitos de ouro e o próximo visual raro do cachorro. Só mostra:
-	quem conta o tempo, decide e paga é o servidor.
+	pronto pula, com o PEGAR; o que já foi fica apagado, aberto e carimbado. Embaixo deles, a faixa do presente da comunidade (ClubStrip) e, no pé, os
+	biscoitos de ouro e o próximo visual raro do cachorro. Só mostra: quem conta o tempo, decide e paga é o servidor.
 	  GiftPanel.Open({ State, Looks, Take = função(k), Gallery = função() })   State = State.Gifts; Looks = State.Looks; Gallery abre os visuais
 	  GiftPanel.Update(state, looks)     o State novo
 	  GiftPanel.Tick()                   os tempos andam (quem chama: StarterPlayerScripts/Gifts)
@@ -23,6 +23,8 @@ local Locale = require(Shared:WaitForChild("Locale"))
 local LookRules = require(Shared:WaitForChild("LookRules"))
 local NatalScreenRules = require(Shared:WaitForChild("NatalScreenRules"))
 local Rules = require(Shared:WaitForChild("GiftScreenRules"))
+local Club = require(script.Parent:WaitForChild("Club"))
+local ClubStrip = require(script.Parent:WaitForChild("ClubStrip"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
@@ -36,6 +38,7 @@ local GiftPanel = {}
 local C = UI.Colors
 local L = Config.UI.Gifts
 local LIST = Config.Gifts.List
+local BAND = Config.UI.Club.Strip
 local WIDE = 150 -- o cartão das medidas do Config: o que está no pé cresce com ele
 local STAMP = Color3.fromHex("#E0263A")
 local TILT = { -9, 7, -6, 10, -8, 6, -10, 8, -7, 9, -6, 7 } -- cada carimbo torto do seu jeito
@@ -49,6 +52,8 @@ local cells: { Cell } = {}
 local shown: { string } = {} -- como cada nicho está pintado agora
 local busy: { [number]: number } = {} -- estourando ali mesmo até esta hora
 local paintFoot: (() -> ())? = nil
+local strip: ClubStrip.Strip? = nil -- a faixa da comunidade (nil = desligada)
+local band = 0 -- quanto ela ocupa, com a folga
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -325,14 +330,18 @@ local function repaint()
 	local tape = shell.Body:FindFirstChild("Tomorrow")
 	if done and not tape then
 		local wide, high = shell.Room()
-		MissionBoard.Tape(shell.Body, "Tomorrow", Locale.T("GIFTS_TOMORROW"), UDim2.fromOffset(wide / 2, (high - L.FootH) / 2), math.min(560, wide * 0.86), 66, -4, 14)
+		MissionBoard.Tape(shell.Body, "Tomorrow", Locale.T("GIFTS_TOMORROW"), UDim2.fromOffset(wide / 2, (high - L.FootH - band) / 2), math.min(560, wide * 0.86), 66, -4, 14)
 	elseif tape and not done then
 		tape:Destroy()
 	end
 	if paintFoot then
 		paintFoot()
 	end
+	if strip then
+		strip.Paint()
+	end
 end
+Club.Changed = repaint -- entrou no grupo com a janela aberta
 
 function GiftPanel.IsOpen(): boolean
 	return shell ~= nil
@@ -378,10 +387,11 @@ function GiftPanel.Open(opts: any)
 	table.clear(cells)
 	table.clear(shown)
 	table.clear(busy)
+	local club = Club.View() ~= nil
 	local panel = PanelKit.Shell({
-		Name = "GiftPanel", Width = L.W, Height = L.H, TallHeight = L.TallH, Title = Locale.T("GIFTS_TITLE"), Theme = "pombal",
+		Name = "GiftPanel", Width = L.W, Height = if club then L.ClubH else L.H, TallHeight = L.TallH + (if club then BAND.HTall else 0), Title = Locale.T("GIFTS_TITLE"), Theme = "pombal",
 		OnClose = function()
-			shell, paintFoot = nil, nil
+			shell, paintFoot, strip = nil, nil, nil
 			for _, cell in cells do
 				cell.Still() -- o que se repete não para sozinho
 			end
@@ -408,6 +418,7 @@ function GiftPanel.Open(opts: any)
 	end
 	local dress, placeFoot = buildFoot(panel.Body, opts.Gallery)
 	paintFoot = dress
+	strip = ClubStrip.Build(panel.Body)
 	local function place()
 		local tape = panel.Body:FindFirstChild("Tomorrow")
 		if tape then
@@ -418,8 +429,14 @@ function GiftPanel.Open(opts: any)
 		local cols = if narrow then L.TallCols else L.Cols
 		local lines = math.ceil(#LIST / cols)
 		placeFoot(wide, L.FootH)
+		band = 0
+		if strip then
+			local tall = if narrow then BAND.HTall else BAND.H
+			strip.Place(wide, tall, high - L.FootH - BAND.Gap - tall)
+			band = tall + BAND.Gap
+		end
 		local w = (wide - (cols - 1) * L.Gap) / cols
-		local h = (high - L.FootH - L.FootGap - (lines - 1) * L.Gap) / lines
+		local h = (high - L.FootH - L.FootGap - (lines - 1) * L.Gap - band) / lines
 		for k, cell in cells do
 			cell.Place((k - 1) % cols * (w + L.Gap), (k - 1) // cols * (h + L.Gap), w, h)
 		end
