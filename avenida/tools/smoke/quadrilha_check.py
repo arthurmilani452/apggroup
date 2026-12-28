@@ -809,18 +809,24 @@ local ok, err = pcall(function()
 	r.second = lasts()
 	task.wait(0.1)
 	r.after = said(before)
-	-- começou a fuga no meio: a cena some na hora
+	-- começou a fuga no meio: a cena some na hora, e volta inteira quando a fuga acaba
 	before = #toasts
 	events:Fire("GangChest", { Level = 5, Count = 1, Money = 9 })
 	task.wait(0.8)
 	r.playing = on()
 	attributes:SetAttribute("Chased", true)
 	r.cut = lasts()
-	-- sem vez nenhuma, vira aviso
+	attributes:SetAttribute("Chased", nil)
+	r.back = lasts()
+	-- cortada e sem a tela livre a tempo, ou sem vez nenhuma: vira aviso, com o quanto
+	Config.Gang.Fx.Wait = 1.4
+	events:Fire("GangChest", { Level = 5, Count = 1, Money = 9 })
+	task.wait(0.8)
+	attributes:SetAttribute("Chased", true)
 	Config.Gang.Fx.Wait = 0.8
 	events:Fire("GangChest", { Level = 3, Count = 1, Money = 2500, Next = 280 })
 	events:Fire("GangJoined", { Id = 2, Name = "Duda", Look = "Bonde,Pastel,Pombo,1", Here = { 1, 2 } })
-	task.wait(2.2)
+	task.wait(3)
 	r.told = said(before)
 	r.quiet = not on()
 	attributes:SetAttribute("Chased", nil)
@@ -859,7 +865,9 @@ def check_cenas(result):
     row(abs((r.get("first") or 0) - 2) < 0.25 and abs((r.get("second") or 0) - 2.6) < 0.25, "o toque dura 2 s e o baú 2,6 s, um depois do outro", [r.get("first"), r.get("second")])
     row(r.get("after") == "PRÓXIMO BAÚ: 150 PONTOS", "depois do baú, o aviso com o próximo", r.get("after"))
     row(r.get("playing") is True and (r.get("cut") or 9) < 0.5, "começou uma fuga no meio: a cena some na hora", [r.get("playing"), r.get("cut")])
-    row(r.get("quiet") is True and r.get("told") == "BAÚ 3 ABERTO: +$2.5K | PRÓXIMO BAÚ: 280 PONTOS | Duda ENTROU NO BANDO!", "sem vez, vira aviso", r.get("told"))
+    row(abs((r.get("back") or 0) - 2.6) < 0.25, "a fuga acabou a tempo: o baú volta e passa inteiro", r.get("back"))
+    told = "BAÚ 5 ABERTO: +$9 | BAÚ 3 ABERTO: +$2.5K | PRÓXIMO BAÚ: 280 PONTOS | Duda ENTROU NO BANDO!"
+    row(r.get("quiet") is True and r.get("told") == told, "cortada sem tempo de voltar, ou sem vez: vira aviso, com o quanto", r.get("told"))
     row(r.get("junk") is True, "um evento torto não derruba nada", r.get("junk"))
     errors = [q["text"] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Gang|PanelKit|SceneKit|ClientMain)", q["text"])]
     row(not errors, "o Output fica sem erro nem aviso nosso", errors)
