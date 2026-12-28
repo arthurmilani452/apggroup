@@ -822,12 +822,12 @@ local function deliver(player: Player, state: Carrier)
 				warn("[Carry] Crown.OnDelivered falhou:", got)
 			end
 		end
+		if Registry.Club then -- o convite da comunidade ou o lembrete de curtir: antes da nota rápida, porque quem pergunta primeiro fica com a visita
+			payload.club = Registry.Club.Ask(player, amount)
+		end
 		if Registry.Feedback and Registry.Feedback.Ask then -- a nota rápida: esta entrega é a hora de perguntar? (quase sempre não)
 			local fine, got = pcall(Registry.Feedback.Ask, player, amount)
 			payload.rate = if fine then got else nil
-		end
-		if Registry.Club then -- o convite da comunidade ou o lembrete de curtir: só na visita em que a nota rápida já teve a vez dela
-			payload.club = Registry.Club.Ask(player, amount)
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then

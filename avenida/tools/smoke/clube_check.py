@@ -169,10 +169,16 @@ SERVER = r"""
 	for _, what in { "Pay", "", 5, true } do if call(caio, what, what) ~= nil then odd += 1 end end
 	r.odd = odd
 
-	-- 4) a visita em que a nota rápida ainda vem é dela; e na lição não há nada
+	-- 4) quem é novo: o primeiro convite da vida vem antes da nota rápida, que espera; no segundo, a visita é da nota. E na lição não há nada
 	local davi = join("Davi", { Tutorial = 6, House = 1, Wallet = 1000, Rated = 0 })
+	played[davi] = 120 -- dois minutos de jogo: a nota rápida só vem com seis
 	call(davi, "Out")
-	r.rate = { select(2, deliver(davi, 100)), select(2, deliver(davi, 100)), select(2, deliver(davi, 100)) }
+	r.first = { select(2, deliver(davi, 100)), select(2, deliver(davi, 100)) }
+	call(davi, "Seen", "Club")
+	table.insert(r.first, (select(2, deliver(davi, 100))))
+	local lia = join("Lia", { Tutorial = 6, House = 1, Wallet = 1000, Rated = 0, Club = { Paid = false, Asked = 1, Liked = 0 } })
+	call(lia, "Out")
+	r.rate = { select(2, deliver(lia, 100)), select(2, deliver(lia, 100)), select(2, deliver(lia, 100)) }
 	local eva = join("Eva", { Tutorial = 3, House = 1, Wallet = 1000, Rated = 2 }, true)
 	r.lesson = { call(eva, "Take", true), cookies(eva), state(eva).Club == nil, select(2, deliver(eva, 100)) }
 	-- um save que não grava
@@ -411,10 +417,11 @@ def check_servidor(result):
     row(get("gone") == [{"Member": False, "Paid": True}, 100, 3], f"saiu do grupo: na outra visita, sem bônus ({get('gone')})")
     row(get("lie") == [False, "CLUB_LATER", 0, False, 1] and get("insist") == [0, 1, 100], f"mentiu e insistiu: nada, e uma pergunta só ({get('lie')}, {get('insist')})")
     row(get("odd") == 0, f"pedido que não existe não faz nada ({get('odd')})")
-    row(get("rate") == ["Rate", "Rate", "Rate"], f"na visita da nota rápida, só ela ({get('rate')})")
+    row(get("first") == ["", "Club", ""], f"quem é novo vê um cartão só na visita ({get('first')})")
+    row(get("rate") == ["Rate", "Rate", "Rate"], f"já viu o convite uma vez: na visita da nota rápida, só ela ({get('rate')})")
     row(get("lesson") == [False, "CLUB_LATER", 0, True, ""] or get("lesson") == [False, 0, True, ""], f"na lição, nada ({get('lesson')})")
     row(get("locked") == [False, 0], f"o save que não grava não recebe ({get('locked')})")
-    want = [["Ana", "comunidade_cartao", 1, "comunidade"], ["Ana", "comunidade_entrou", 1, ""], ["Beto", "comunidade_cartao", 1, "curtir"]]
+    want = [["Ana", "comunidade_cartao", 1, "comunidade"], ["Ana", "comunidade_entrou", 1, ""], ["Beto", "comunidade_cartao", 1, "curtir"], ["Davi", "comunidade_cartao", 1, "comunidade"]]
     mine = [q for q in get("logs") or [] if str(q[1]).startswith("comunidade")]
     row(mine == want, f"os registros: cada cartão que apareceu e quem entrou pelo jogo ({mine})")
     row(get("json") is True, "o save cabe em JSON")

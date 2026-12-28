@@ -6698,8 +6698,8 @@ Config.UI.Friends = { W = 790, H = 590, TallH = 716, NarrowW = 700, BeachH = 254
 -- A COMUNIDADE (o grupo do Roblox do estúdio) E O LIKE (Shared/ClubRules, Game/Club; na tela, Club, ClubCard e a faixa da janela PRESENTES, com as medidas
 -- do Shared/ClubLook). Quem é do grupo ganha Cookies biscoitos de ouro, UMA vez na vida, e Each a mais no que entrega roubado das lojas enquanto for (o
 -- servidor confere; o dinheiro tirado do cofre de outro jogador fica de fora, como nos outros bônus). O like não dá nada: o jogo não vê quem curtiu, e a
--- regra do Roblox não deixa dar prêmio por ele. Os dois cartõezinhos vêm depois de uma entrega boa, um por visita, e nunca na visita em que a nota rápida
--- (UI.Rate) ainda tem a vez dela. Mudou um número? Os textos CLUB_* contam com ele.
+-- regra do Roblox não deixa dar prêmio por ele. Os dois cartõezinhos vêm depois de uma entrega boa, um por visita, contando a nota rápida
+-- (UI.Rate): só o primeiro convite da vida passa na frente dela. Mudou um número? Os textos CLUB_* contam com ele.
 Config.Club = {
 	On = true,
 	Group = 869887016, -- Critter Club Studios
@@ -6719,7 +6719,7 @@ Config.Club = {
 --   Count          quantas casas com 1, 2, 3... pessoas no servidor; acabou a lista, nenhuma. Sempre sobra pelo menos um terreno livre
 --   Roles          quem aparece, na ordem: Aim = quanto a base dele passa (ou não) da sua, em pontos de Weight. Um degrau da máquina vale Weight.Farm
 Config.Neighbors = {
-	On = true,
+	On = false, -- DESLIGADO (dono, 28/12: "Tirar essas casas"): vaga sem jogador fica vazia, e só se invade quem está jogando. true = as casas voltam
 	Store = "Vizinhos_v1", Notes = "VizinhosRecados_v1",
 	Count = { 3, 3, 2, 2, 1 },
 	Roles = { { Id = "Melhor", Aim = 9 }, { Id = "Parecido", Aim = 0 }, { Id = "Fraco", Aim = -12 } } :: { { Id: string, Aim: number } },

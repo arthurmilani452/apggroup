@@ -8719,8 +8719,8 @@ return {
 	O campo Club do save: Paid = já recebeu os biscoitos; Asked e Liked = quantas vezes já viu o convite e o lembrete de curtir.
 	  ClubRules.Clean(save)          { Paid, Asked, Liked } sem nada torto (sempre uma tabela nova)
 	  ClubRules.Percent()            5; ClubRules.Times(membro) o mesmo em quantas vezes (1 ou 1,05)
-	  ClubRules.Mine(rated)          a visita pode ter um destes cartões? rated = o Rated do save quando ela começou: enquanto a nota rápida ainda vem
-	                                 (RateRules), a visita é dela, e assim nunca aparecem dois cartõezinhos na mesma
+	  ClubRules.Mine(rated)          a nota rápida já teve a vez dela? rated = o Rated do save quando a visita começou: enquanto ela ainda vem (RateRules),
+	                                 a visita é dela. Só o PRIMEIRO convite da vida passa na frente: quase ninguém volta no dia seguinte
 	  ClubRules.Card(fatos)          o cartão desta entrega: "Club" (o convite), "Like" (o de curtir) ou nil. O convite vem primeiro; o de curtir espera ele
 	                                 acabar, também dentro da visita. Quem é do grupo, ou já ganhou e saiu, nunca vê o convite
 	  ClubRules.Seen(save, cartão)   ele apareceu: conta mais um e devolve quantos já foram
@@ -8740,6 +8740,7 @@ export type Facts = {
 	Goods: number, -- quantas boas já teve nesta visita, com esta
 	Grown: boolean, -- já terminou a lição
 	Mine: boolean, -- ClubRules.Mine
+	Taken: boolean?, -- a nota rápida já perguntou nesta visita
 	Seen: boolean, -- já apareceu um nesta visita
 	Out: boolean, -- a tela olhou, e ele não é do grupo
 	Seconds: number, -- o tempo de jogo somado nas visitas
@@ -8770,10 +8771,12 @@ function ClubRules.Mine(rated: any): boolean
 end
 
 function ClubRules.Card(x: Facts): string?
-	if not (x.Good and x.Grown and x.Mine) or x.Seen then
+	local invites = x.Out and not x.Save.Paid and x.Save.Asked < C.Invite.Most
+	local first = invites and x.Save.Asked == 0 and not x.Taken
+	if not (x.Good and x.Grown and (x.Mine or first)) or x.Seen then
 		return nil
 	end
-	if x.Out and not x.Save.Paid and x.Save.Asked < C.Invite.Most then
+	if invites then
 		return if x.Goods >= C.Invite.Good then "Club" else nil
 	end
 	return if x.Seconds >= C.Like.After and x.Save.Liked < C.Like.Most then "Like" else nil
@@ -16477,8 +16480,8 @@ Config.UI.Friends = { W = 790, H = 590, TallH = 716, NarrowW = 700, BeachH = 254
 -- A COMUNIDADE (o grupo do Roblox do estúdio) E O LIKE (Shared/ClubRules, Game/Club; na tela, Club, ClubCard e a faixa da janela PRESENTES, com as medidas
 -- do Shared/ClubLook). Quem é do grupo ganha Cookies biscoitos de ouro, UMA vez na vida, e Each a mais no que entrega roubado das lojas enquanto for (o
 -- servidor confere; o dinheiro tirado do cofre de outro jogador fica de fora, como nos outros bônus). O like não dá nada: o jogo não vê quem curtiu, e a
--- regra do Roblox não deixa dar prêmio por ele. Os dois cartõezinhos vêm depois de uma entrega boa, um por visita, e nunca na visita em que a nota rápida
--- (UI.Rate) ainda tem a vez dela. Mudou um número? Os textos CLUB_* contam com ele.
+-- regra do Roblox não deixa dar prêmio por ele. Os dois cartõezinhos vêm depois de uma entrega boa, um por visita, contando a nota rápida
+-- (UI.Rate): só o primeiro convite da vida passa na frente dela. Mudou um número? Os textos CLUB_* contam com ele.
 Config.Club = {
 	On = true,
 	Group = 869887016, -- Critter Club Studios
@@ -16498,7 +16501,7 @@ Config.Club = {
 --   Count          quantas casas com 1, 2, 3... pessoas no servidor; acabou a lista, nenhuma. Sempre sobra pelo menos um terreno livre
 --   Roles          quem aparece, na ordem: Aim = quanto a base dele passa (ou não) da sua, em pontos de Weight. Um degrau da máquina vale Weight.Farm
 Config.Neighbors = {
-	On = true,
+	On = false, -- DESLIGADO (dono, 28/12: "Tirar essas casas"): vaga sem jogador fica vazia, e só se invade quem está jogando. true = as casas voltam
 	Store = "Vizinhos_v1", Notes = "VizinhosRecados_v1",
 	Count = { 3, 3, 2, 2, 1 },
 	Roles = { { Id = "Melhor", Aim = 9 }, { Id = "Parecido", Aim = 0 }, { Id = "Fraco", Aim = -12 } } :: { { Id: string, Aim: number } },
@@ -76167,12 +76170,12 @@ local function deliver(player: Player, state: Carrier)
 				warn("[Carry] Crown.OnDelivered falhou:", got)
 			end
 		end
+		if Registry.Club then -- o convite da comunidade ou o lembrete de curtir: antes da nota rápida, porque quem pergunta primeiro fica com a visita
+			payload.club = Registry.Club.Ask(player, amount)
+		end
 		if Registry.Feedback and Registry.Feedback.Ask then -- a nota rápida: esta entrega é a hora de perguntar? (quase sempre não)
 			local fine, got = pcall(Registry.Feedback.Ask, player, amount)
 			payload.rate = if fine then got else nil
-		end
-		if Registry.Club then -- o convite da comunidade ou o lembrete de curtir: só na visita em que a nota rápida já teve a vez dela
-			payload.club = Registry.Club.Ask(player, amount)
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then
@@ -76553,7 +76556,8 @@ return Clima
 	  remoto Club ("Member")         a tela olhou: é. O servidor confirma, e o bônus das lojas passa a valer (Game/Bonus, a conta "Club") -> confirmou?
 	  remoto Club ("Take", entrou)   pegar o prêmio; entrou = acabou de entrar pela janela do jogo -> (true, { cookies }) ou (false, "CLUB_LATER")
 	  remoto Club ("Seen", cartão)   o cartãozinho apareceu
-	  Club.Ask(player, valor)        o Carry chama em cada entrega, depois da nota rápida: que cartão vem agora ("Club", "Like" ou nil: quase sempre)
+	  Club.Ask(player, valor)        o Carry chama em cada entrega, antes da nota rápida: que cartão vem agora ("Club", "Like" ou nil: quase sempre)
+	  Club.Holds(player)             esta visita já é de um cartão daqui: a nota rápida (Game/Feedback) espera outra
 	  Club.State(player)             { Member, Paid } para o State, ou nil (desligado, na lição, ou um save que não pode gravar)
 	  Club.Make(deps)                tudo isto com o relógio e o Roblox de fora (o spec do Lune usa uns falsos)
 	O prêmio sai uma vez na vida, marcado no save antes de entregar, e nunca para quem não pode salvar.
@@ -76582,6 +76586,7 @@ export type Deps = {
 	Role: (player: any) -> boolean?, -- a segunda, separada
 	Push: (player: any) -> (),
 	Log: (player: any, event: string, value: number, fields: { [string]: string }?) -> (),
+	Taken: ((player: any) -> boolean)?, -- a nota rápida já perguntou nesta visita
 }
 
 -- esta visita da pessoa: as entregas; se a visita pode ter um cartão daqui; o que a tela disse; os cartões pedidos e se um já apareceu; se é do grupo; a
@@ -76710,13 +76715,18 @@ function Club.Make(deps: Deps)
 		local good = RateRules.Good(visit, amount)
 		visit.Goods += if good then 1 else 0
 		local card = Rules.Card({
-			Good = good, Goods = visit.Goods, Grown = grown(data), Mine = visit.Mine, Seen = visit.Seen == true, Out = visit.Out == true and not visit.Member,
+			Good = good, Goods = visit.Goods, Grown = grown(data), Mine = visit.Mine, Taken = deps.Taken ~= nil and deps.Taken(player), Seen = visit.Seen == true, Out = visit.Out == true and not visit.Member,
 			Seconds = deps.PlayTime(player), Save = Rules.Clean(data.Club),
 		})
 		if card then
 			visit.Asked[card] = true -- fica valendo: a tela pode esperar a vez dela até depois da próxima entrega
 		end
 		return card
+	end
+
+	function system.Holds(player: any): boolean
+		local visit = visits[player]
+		return visit ~= nil and (visit.Seen == true or next(visit.Asked) ~= nil)
 	end
 
 	function system.Seen(player: any, card: any)
@@ -76774,6 +76784,7 @@ local function safe(name: string): (...any) -> ...any
 end
 
 Club.Ask = safe("Ask")
+Club.Holds = safe("Holds")
 Club.State = safe("State")
 Club.OnPlayerRemoving = safe("OnPlayerRemoving")
 
@@ -76817,6 +76828,9 @@ function Club.Init()
 			if Registry.Analytics then
 				Registry.Analytics.Log(player, event, value, fields)
 			end
+		end,
+		Taken = function(player)
+			return Registry.Feedback ~= nil and Registry.Feedback.Took ~= nil and Registry.Feedback.Took(player)
 		end,
 	})
 	if Registry.Bonus then
@@ -82251,6 +82265,7 @@ return Escape
 	a cada 600 s por jogador (guardado na memória do servidor). Falha do DataStore (ou Studio sem acesso à API)
 	devolve o motivo FEEDBACK_FAIL; nunca dá erro no jogo.
 	A NOTA RÁPIDA (o cartãozinho de 5 estrelas; as contas no Shared/RateRules) vai para o mesmo lugar, no mesmo formato, com o texto vazio:
+	  Feedback.Took(player)            - ela já perguntou nesta visita (o convite da comunidade espera outra)
 	  Feedback.Ask(player, valor)      - o Carry chama em cada entrega: true = esta é a hora (vai no aviso "Delivered" e a tela espera a vez dela)
 	  remoto Rate ("Seen")             - o cartão apareceu: o Rated do save anda, e nesta visita não volta
 	  remoto Rate ("Stars", n)         - a nota. 4 e 5 vão na hora; até 3, ela espera Config.UI.Rate.Hold s pelo texto do painel (uma opinião só, e não
@@ -82278,6 +82293,7 @@ export type Deps = {
 	Save: ((player: any) -> any)?,
 	PlayTime: ((player: any) -> number)?,
 	Later: ((seconds: number, fn: () -> ()) -> any)?,
+	Held: ((player: any) -> boolean)?, -- a visita já é do convite da comunidade (Game/Club): a nota fica para outra
 }
 
 -- esta visita da pessoa: as entregas, se o servidor perguntou, se o cartão apareceu, se ela respondeu e a nota que espera o texto
@@ -82363,11 +82379,16 @@ function Feedback.Make(deps: Deps)
 		local visit: Visit = visits[player] or { Count = 0, Sum = 0 }
 		visits[player] = visit
 		local good = RateRules.Good(visit, amount)
-		if visit.Seen or not RateRules.Asks(save.Rated, if deps.PlayTime then deps.PlayTime(player) else 0, good) then
+		if visit.Seen or deps.Held and deps.Held(player) or not RateRules.Asks(save.Rated, if deps.PlayTime then deps.PlayTime(player) else 0, good) then
 			return nil
 		end
 		visit.Asked = true
 		return true
+	end
+
+	function system.Took(player: any): boolean
+		local visit = visits[player]
+		return visit ~= nil and visit.Asked == true
 	end
 
 	function system.Seen(player: any)
@@ -82430,9 +82451,13 @@ function Feedback.Init()
 			return Registry.Data.PlayTimeNow(player)
 		end,
 		Later = task.delay,
+		Held = function(player)
+			return Registry.Club ~= nil and Registry.Club.Holds(player) == true
+		end,
 	})
 	Feedback.Submit = system.Submit
 	Feedback.Ask = system.Ask
+	Feedback.Took = system.Took
 	Feedback.OnPlayerRemoving = function(player: Player)
 		task.spawn(system.Leave, player) -- gravar espera o Roblox: não segura a saída (e o save) dos outros sistemas
 	end

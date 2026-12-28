@@ -58,7 +58,12 @@ return function(t)
 		t.eq(card({ Good = false }), nil, "a entrega foi fraca")
 		t.eq(card({ Grown = false }), nil, "ainda na lição")
 		t.eq(card({ Seen = true }), nil, "um por visita")
-		t.eq(card({ Mine = false }), nil, "a visita é da nota rápida")
+		t.eq(card({ Mine = false }), "Club", "o PRIMEIRO convite da vida passa na frente da nota rápida: quase ninguém volta no dia seguinte")
+		t.eq(card({ Mine = false, Goods = 1 }), nil, "mas espera a segunda entrega boa")
+		t.eq(card({ Mine = false, Taken = true }), nil, "a nota rápida já perguntou nesta visita: a visita é dela")
+		t.eq(card({ Mine = false, Save = { Asked = 1 } }), nil, "do segundo convite em diante, a nota rápida vem antes")
+		t.eq(card({ Mine = false, Out = false }), nil, "e o de curtir também espera ela")
+		t.eq(card({ Mine = false, Save = { Paid = true } }), nil)
 		t.eq(card({ Save = { Asked = 2 } }), "Club", "a terceira vez")
 		t.eq(card({ Save = { Asked = 3 } }), "Like", "acabaram as três: o de curtir")
 		t.eq(card({ Out = false }), "Like", "quem é da comunidade nunca vê o convite")
@@ -166,6 +171,7 @@ return function(t)
 				Role = function() return w.rb.ask("Role") end,
 				Push = function() w.pushes += 1 end,
 				Log = function(_, event, value, fields) table.insert(w.logs, { event = event, value = value, fields = fields }) end,
+				Taken = function() return w.taken == true end,
 			})
 			return w.sys
 		end
@@ -456,10 +462,36 @@ return function(t)
 		w.join()
 		t.eq(w.sys.Ask(w.who, 200), "Like", "entrou: agora é da comunidade")
 	end
-	-- a visita em que a nota rápida ainda tem a vez dela (Rated 0 ou 1 na chegada) é toda dela; a seguinte é que pode ter outro
+	-- a primeira visita da vida: o convite aparece, e a nota rápida (que ainda viria) fica para outra
+	do
+		local w = world(false, { rated = 0, play = 0 })
+		w.look()
+		t.eq(w.sys.Ask(w.who, 100), nil, "a primeira entrega")
+		t.eq(w.sys.Holds(w.who), false, "a visita ainda é de quem chegar primeiro")
+		t.eq(w.sys.Ask(w.who, 200), "Club", "a segunda: o convite")
+		t.eq(w.sys.Holds(w.who), true, "a visita é dele")
+		t.eq(w.sys.Ask(w.who, 300), "Club", "a tela estava ocupada: tenta de novo")
+		w.sys.Seen(w.who, "Club")
+		t.eq(w.sys.Ask(w.who, 400), nil, "apareceu: chega por hoje")
+		t.eq(w.sys.Holds(w.who), true)
+		w.visit()
+		t.eq(w.sys.Holds(w.who), false, "na próxima visita, a vez é da nota rápida")
+		w.look()
+		for amount = 1, 5 do
+			t.eq(w.sys.Ask(w.who, amount * 100), nil)
+		end
+		-- a nota rápida perguntou antes da segunda entrega: a visita é dela
+		w = world(false, { rated = 0 })
+		w.look()
+		w.taken = true
+		for amount = 1, 5 do
+			t.eq(w.sys.Ask(w.who, amount * 100), nil, "a visita é da nota")
+		end
+	end
+	-- do segundo convite em diante, a visita em que a nota rápida ainda tem a vez dela (Rated 0 ou 1 na chegada) é toda dela; a seguinte é que pode ter outro
 	do
 		for _, rated in { 0, 1 } do
-			local w = world(false, { rated = rated })
+			local w = world(false, { rated = rated, club = { Paid = false, Asked = 1, Liked = 0 } })
 			w.look()
 			for amount = 1, 5 do
 				t.eq(w.sys.Ask(w.who, amount * 100), nil, "a nota ainda vem: nenhum outro (Rated " .. rated .. ")")
@@ -474,13 +506,15 @@ return function(t)
 		-- o mesmo save, o mesmo malote, o Feedback de verdade do lado: nunca os dois na mesma entrega, nem na mesma visita
 		local Feedback = t.require("ServerScriptService/Game/Feedback")
 		local w = world(false, { rated = 0, play = 0 })
-		for _ = 1, 9 do
+		for turn = 1, 9 do
 			w.look()
-			local rate = Feedback.Make({ Now = function() return w.now end, PlaceVersion = 1, Save = function() return w.data end, PlayTime = function() return w.play end })
+			local rate = Feedback.Make({ Now = function() return w.now end, PlaceVersion = 1, Save = function() return w.data end, PlayTime = function() return w.play end, Held = function(who) return w.sys.Holds(who) end })
 			local cards = 0
 			for _ = 1, 8 do
 				w.play += 90
-				local asks, kind = rate.Ask(w.who, 100), w.sys.Ask(w.who, 100)
+				w.taken = rate.Took(w.who)
+				local kind = w.sys.Ask(w.who, 100) -- (a ordem do Carry: o convite pergunta antes)
+				local asks = rate.Ask(w.who, 100)
 				t.check(not (asks and kind), "os dois na mesma entrega")
 				if asks then
 					rate.Seen(w.who)
@@ -491,6 +525,7 @@ return function(t)
 				end
 			end
 			t.check(cards <= 1, "no máximo um cartãozinho por visita: " .. cards)
+			t.check(turn > 1 or w.data.Club.Asked == 1 and w.data.Rated == 0, "na primeira visita, o convite")
 			w.visit()
 		end
 		t.check(w.data.Rated == 2 and w.data.Club.Asked == 3 and w.data.Club.Liked == 2, "e todos tiveram a vez deles")
@@ -595,7 +630,9 @@ return function(t)
 		has("ServerScriptService/Main.server.luau", 'table.insert(SYSTEMS, "Club")', "o servidor liga")
 		local carry = t.readFile("avenida/src/ServerScriptService/Game/Carry.luau")
 		local rate, club = string.find(carry, "Registry.Feedback.Ask, player", 1, true), string.find(carry, "Registry.Club.Ask(player", 1, true)
-		t.check(rate ~= nil and club ~= nil and rate < club, "a entrega pergunta, depois da nota rápida")
+		t.check(rate ~= nil and club ~= nil and club < rate, "a entrega pergunta, antes da nota rápida: quem perguntou primeiro fica com a visita")
+		has("ServerScriptService/Game/Club.luau", "Registry.Feedback.Took(player)", "e cada um sabe do outro")
+		has("ServerScriptService/Game/Feedback.luau", "Registry.Club.Holds(player)", "e cada um sabe do outro")
 		-- nada mais no servidor pergunta pelo grupo: seria a primeira pergunta, com o "não" guardado
 		for _, name in { "Carry", "Economy", "Data", "Gifts", "Friends", "Bonus", "Analytics", "Feedback" } do
 			local text = t.readFile("avenida/src/ServerScriptService/Game/" .. name .. ".luau")

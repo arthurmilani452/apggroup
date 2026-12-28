@@ -9,6 +9,7 @@
 	a cada 600 s por jogador (guardado na memória do servidor). Falha do DataStore (ou Studio sem acesso à API)
 	devolve o motivo FEEDBACK_FAIL; nunca dá erro no jogo.
 	A NOTA RÁPIDA (o cartãozinho de 5 estrelas; as contas no Shared/RateRules) vai para o mesmo lugar, no mesmo formato, com o texto vazio:
+	  Feedback.Took(player)            - ela já perguntou nesta visita (o convite da comunidade espera outra)
 	  Feedback.Ask(player, valor)      - o Carry chama em cada entrega: true = esta é a hora (vai no aviso "Delivered" e a tela espera a vez dela)
 	  remoto Rate ("Seen")             - o cartão apareceu: o Rated do save anda, e nesta visita não volta
 	  remoto Rate ("Stars", n)         - a nota. 4 e 5 vão na hora; até 3, ela espera Config.UI.Rate.Hold s pelo texto do painel (uma opinião só, e não
@@ -36,6 +37,7 @@ export type Deps = {
 	Save: ((player: any) -> any)?,
 	PlayTime: ((player: any) -> number)?,
 	Later: ((seconds: number, fn: () -> ()) -> any)?,
+	Held: ((player: any) -> boolean)?, -- a visita já é do convite da comunidade (Game/Club): a nota fica para outra
 }
 
 -- esta visita da pessoa: as entregas, se o servidor perguntou, se o cartão apareceu, se ela respondeu e a nota que espera o texto
@@ -121,11 +123,16 @@ function Feedback.Make(deps: Deps)
 		local visit: Visit = visits[player] or { Count = 0, Sum = 0 }
 		visits[player] = visit
 		local good = RateRules.Good(visit, amount)
-		if visit.Seen or not RateRules.Asks(save.Rated, if deps.PlayTime then deps.PlayTime(player) else 0, good) then
+		if visit.Seen or deps.Held and deps.Held(player) or not RateRules.Asks(save.Rated, if deps.PlayTime then deps.PlayTime(player) else 0, good) then
 			return nil
 		end
 		visit.Asked = true
 		return true
+	end
+
+	function system.Took(player: any): boolean
+		local visit = visits[player]
+		return visit ~= nil and visit.Asked == true
 	end
 
 	function system.Seen(player: any)
@@ -188,9 +195,13 @@ function Feedback.Init()
 			return Registry.Data.PlayTimeNow(player)
 		end,
 		Later = task.delay,
+		Held = function(player)
+			return Registry.Club ~= nil and Registry.Club.Holds(player) == true
+		end,
 	})
 	Feedback.Submit = system.Submit
 	Feedback.Ask = system.Ask
+	Feedback.Took = system.Took
 	Feedback.OnPlayerRemoving = function(player: Player)
 		task.spawn(system.Leave, player) -- gravar espera o Roblox: não segura a saída (e o save) dos outros sistemas
 	end

@@ -1613,7 +1613,14 @@ O dono pediu: "tem que colocar algo no jogo pro pessoal curtir ele e tambem entr
 - **Decisão CL1: o prêmio de entrar é pequeno e o servidor confere.** 3 biscoitos de ouro, uma vez na vida, e 5% a mais no que se rouba das lojas enquanto a pessoa for do grupo (`Config.Club`). O cofre de outro jogador fica de fora, como nos outros bônus.
 - **Decisão CL2: o servidor só pergunta ao Roblox depois que a tela avisa.** O Roblox guarda a resposta de "é do grupo?" uma vez para o servidor e outra para a tela; um "não" cedo demais valeria até a pessoa sair do jogo. A segunda chance é o `GetRolesInGroupAsync`, com guarda separada. Não confirmou: "O presente chega na próxima visita".
 - **Decisão CL3: o like não dá prêmio nem promete.** O jogo não consegue ver quem curtiu, e a regra do Roblox proíbe pagar por isso. O lembrete vai igual para todo mundo, sem olhar a nota que a pessoa deu.
-- **Decisão CL4: um cartãozinho por visita, contando a nota rápida.** Enquanto a nota rápida ainda tem a vez dela, a visita é só dela. Assim, quem entra pela primeira vez vê a faixa na janela PRESENTES, e o convite só a partir de outra visita. Para o convite aparecer já na primeira, a conta é a `ClubRules.Mine`.
+- **Decisão CL4: um cartãozinho por visita, contando a nota rápida, e o primeiro convite da vida vem antes dela.** Só 1 a 3 em cada 100 pessoas voltavam no dia seguinte: esperar a segunda visita seria não convidar quase ninguém. O convite sai na segunda entrega boa da primeira visita, e a nota rápida fica para a próxima. Do segundo convite em diante, e no de curtir, a nota rápida vem antes. Quem perguntou primeiro fica com a visita (`Club.Holds`, `Feedback.Took`).
 - **Decisão CL5: quem não é do grupo não ganha bolinha vermelha**, e quem ganhou e saiu do grupo não é convidado de novo: não pode virar cobrança.
 - **Falta enviar ao Roblox:** os desenhos `comunidade` e `curtir` (`art/icones_clube.py`). Até lá aparecem o presente do MENU e a carinha feliz.
 - **Nunca mude depois de publicar:** o campo `Club` do save (`Paid`, `Asked`, `Liked`).
+
+## Sem as casas de quem está fora (28/12/2026, ainda não publicado)
+
+- **Decisão SV1: as vagas da praça voltam a ficar vazias** (`Config.Neighbors.On = false`). O dono perguntou se quem está fora perdia dinheiro; não perdia, e ele escolheu "Tirar essas casas". Só se invade quem está jogando.
+- O código, o campo `Neighbors` do save e os DataStores `Vizinhos_v1` e `VizinhosRecados_v1` ficam guardados, sem uso: ligar de novo é trocar o `false`.
+- A coroa e o gato na máquina continuam, só entre quem está no servidor. Com uma pessoa só, a coroa fica com ela.
+- O recado de quem foi invadido antes desta versão não aparece mais.

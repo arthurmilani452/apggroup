@@ -6,8 +6,8 @@
 	O campo Club do save: Paid = já recebeu os biscoitos; Asked e Liked = quantas vezes já viu o convite e o lembrete de curtir.
 	  ClubRules.Clean(save)          { Paid, Asked, Liked } sem nada torto (sempre uma tabela nova)
 	  ClubRules.Percent()            5; ClubRules.Times(membro) o mesmo em quantas vezes (1 ou 1,05)
-	  ClubRules.Mine(rated)          a visita pode ter um destes cartões? rated = o Rated do save quando ela começou: enquanto a nota rápida ainda vem
-	                                 (RateRules), a visita é dela, e assim nunca aparecem dois cartõezinhos na mesma
+	  ClubRules.Mine(rated)          a nota rápida já teve a vez dela? rated = o Rated do save quando a visita começou: enquanto ela ainda vem (RateRules),
+	                                 a visita é dela. Só o PRIMEIRO convite da vida passa na frente: quase ninguém volta no dia seguinte
 	  ClubRules.Card(fatos)          o cartão desta entrega: "Club" (o convite), "Like" (o de curtir) ou nil. O convite vem primeiro; o de curtir espera ele
 	                                 acabar, também dentro da visita. Quem é do grupo, ou já ganhou e saiu, nunca vê o convite
 	  ClubRules.Seen(save, cartão)   ele apareceu: conta mais um e devolve quantos já foram
@@ -27,6 +27,7 @@ export type Facts = {
 	Goods: number, -- quantas boas já teve nesta visita, com esta
 	Grown: boolean, -- já terminou a lição
 	Mine: boolean, -- ClubRules.Mine
+	Taken: boolean?, -- a nota rápida já perguntou nesta visita
 	Seen: boolean, -- já apareceu um nesta visita
 	Out: boolean, -- a tela olhou, e ele não é do grupo
 	Seconds: number, -- o tempo de jogo somado nas visitas
@@ -57,10 +58,12 @@ function ClubRules.Mine(rated: any): boolean
 end
 
 function ClubRules.Card(x: Facts): string?
-	if not (x.Good and x.Grown and x.Mine) or x.Seen then
+	local invites = x.Out and not x.Save.Paid and x.Save.Asked < C.Invite.Most
+	local first = invites and x.Save.Asked == 0 and not x.Taken
+	if not (x.Good and x.Grown and (x.Mine or first)) or x.Seen then
 		return nil
 	end
-	if x.Out and not x.Save.Paid and x.Save.Asked < C.Invite.Most then
+	if invites then
 		return if x.Goods >= C.Invite.Good then "Club" else nil
 	end
 	return if x.Seconds >= C.Like.After and x.Save.Liked < C.Like.Most then "Like" else nil

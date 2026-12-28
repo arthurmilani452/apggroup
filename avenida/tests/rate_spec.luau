@@ -57,11 +57,27 @@ return function(t)
 				Save = function() return if w.open then w.save else nil end,
 				PlayTime = function() return w.play end,
 				Later = function(seconds, fn) table.insert(w.later, { at = seconds, fn = fn }) end,
+				Held = function() return w.held == true end,
 			})
 			return w.sys
 		end
 		w.visit()
 		return w
+	end
+
+	-- a visita já é do convite da comunidade (Game/Club): a nota rápida fica para outra, sem perder a conta das entregas
+	do
+		local w = world(0, 9999)
+		t.eq(w.sys.Took(w.who), false, "não perguntou nada ainda")
+		w.held = true
+		t.eq(w.sys.Ask(w.who, 100), nil)
+		w.held = false
+		t.eq(w.sys.Ask(w.who, 50), nil, "a de 100 contou: 50 é fraca")
+		t.eq(w.sys.Took(w.who), false)
+		t.eq(w.sys.Ask(w.who, 100), true)
+		t.eq(w.sys.Took(w.who), true, "perguntou: a visita é dela")
+		w.visit()
+		t.eq(w.sys.Took(w.who), false)
 	end
 
 	-- a primeira visita: pergunta, aparece, a pessoa não liga. Nesta visita não volta; na próxima, só mais uma; depois, nunca

@@ -10,7 +10,8 @@
 	  remoto Club ("Member")         a tela olhou: é. O servidor confirma, e o bônus das lojas passa a valer (Game/Bonus, a conta "Club") -> confirmou?
 	  remoto Club ("Take", entrou)   pegar o prêmio; entrou = acabou de entrar pela janela do jogo -> (true, { cookies }) ou (false, "CLUB_LATER")
 	  remoto Club ("Seen", cartão)   o cartãozinho apareceu
-	  Club.Ask(player, valor)        o Carry chama em cada entrega, depois da nota rápida: que cartão vem agora ("Club", "Like" ou nil: quase sempre)
+	  Club.Ask(player, valor)        o Carry chama em cada entrega, antes da nota rápida: que cartão vem agora ("Club", "Like" ou nil: quase sempre)
+	  Club.Holds(player)             esta visita já é de um cartão daqui: a nota rápida (Game/Feedback) espera outra
 	  Club.State(player)             { Member, Paid } para o State, ou nil (desligado, na lição, ou um save que não pode gravar)
 	  Club.Make(deps)                tudo isto com o relógio e o Roblox de fora (o spec do Lune usa uns falsos)
 	O prêmio sai uma vez na vida, marcado no save antes de entregar, e nunca para quem não pode salvar.
@@ -39,6 +40,7 @@ export type Deps = {
 	Role: (player: any) -> boolean?, -- a segunda, separada
 	Push: (player: any) -> (),
 	Log: (player: any, event: string, value: number, fields: { [string]: string }?) -> (),
+	Taken: ((player: any) -> boolean)?, -- a nota rápida já perguntou nesta visita
 }
 
 -- esta visita da pessoa: as entregas; se a visita pode ter um cartão daqui; o que a tela disse; os cartões pedidos e se um já apareceu; se é do grupo; a
@@ -167,13 +169,18 @@ function Club.Make(deps: Deps)
 		local good = RateRules.Good(visit, amount)
 		visit.Goods += if good then 1 else 0
 		local card = Rules.Card({
-			Good = good, Goods = visit.Goods, Grown = grown(data), Mine = visit.Mine, Seen = visit.Seen == true, Out = visit.Out == true and not visit.Member,
+			Good = good, Goods = visit.Goods, Grown = grown(data), Mine = visit.Mine, Taken = deps.Taken ~= nil and deps.Taken(player), Seen = visit.Seen == true, Out = visit.Out == true and not visit.Member,
 			Seconds = deps.PlayTime(player), Save = Rules.Clean(data.Club),
 		})
 		if card then
 			visit.Asked[card] = true -- fica valendo: a tela pode esperar a vez dela até depois da próxima entrega
 		end
 		return card
+	end
+
+	function system.Holds(player: any): boolean
+		local visit = visits[player]
+		return visit ~= nil and (visit.Seen == true or next(visit.Asked) ~= nil)
 	end
 
 	function system.Seen(player: any, card: any)
@@ -231,6 +238,7 @@ local function safe(name: string): (...any) -> ...any
 end
 
 Club.Ask = safe("Ask")
+Club.Holds = safe("Holds")
 Club.State = safe("State")
 Club.OnPlayerRemoving = safe("OnPlayerRemoving")
 
@@ -274,6 +282,9 @@ function Club.Init()
 			if Registry.Analytics then
 				Registry.Analytics.Log(player, event, value, fields)
 			end
+		end,
+		Taken = function(player)
+			return Registry.Feedback ~= nil and Registry.Feedback.Took ~= nil and Registry.Feedback.Took(player)
 		end,
 	})
 	if Registry.Bonus then

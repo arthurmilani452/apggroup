@@ -834,7 +834,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Se falhar: diga se apareceu "O presente chega na próxima visita" e se ele estava lá na visita seguinte.
 
 **131. O convite e o lembrete de curtir**
-- Faça: numa conta que já respondeu a nota rápida, faça duas entregas boas. Volte em outras visitas. Repita com uma conta que já é do grupo e tem mais de 15 minutos de jogo.
+- Faça: numa conta nova, acabe a lição e faça duas entregas boas. Volte em outras visitas. Repita com uma conta que já é do grupo e tem mais de 15 minutos de jogo.
 - Deve: quem não é do grupo vê o convite na segunda entrega boa, no canto, uma vez por visita e três na vida. Quem é do grupo nunca vê o convite; vê o CURTIU?, duas vezes na vida. Os dois saem no X, num toque fora, sozinhos em 14 segundos ou quando começa uma perseguição. O BELEZA! só fecha.
 - Se falhar: diga o que mais estava na tela e mande um print.
 
