@@ -1082,7 +1082,8 @@ def check_servidor(result):
     row(r.get("answer") == [True, "", 2, True, False], "aceitou: os dois são do mesmo bando, e quem está fora não é", r.get("answer"))
     row(r.get("pastel") == 1, "uma entrega de verdade do Carry (Pastelaria, zona 1) vale 1 ponto", r.get("pastel"))
     shops = r.get("shops") or []
-    row(len(shops) >= 10 and all(q[1] == q[2] for q in shops), f"cada loja aberta do jogo ({len(shops)}) vale a zona dela, de 1 a 5", [q for q in shops if q[1] != q[2]] or len(shops))
+    # o teto é 5 (Config.Gang.Zones), como no gang_spec: a loja da zona 6 não passa da zona 5 nem empata com o Museu, que vale 6
+    row(len(shops) >= 10 and all(min(q[1], 5) == q[2] for q in shops), f"cada loja aberta do jogo ({len(shops)}) vale a zona dela, de 1 a 5", [q for q in shops if min(q[1], 5) != q[2]] or len(shops))
     row(r.get("big") == [6, 10, 3], "o Museu vale 6, o Banco 10 e a invasão 3", r.get("big"))
     chest = r.get("chest") or {}
     row(r.get("opened") is True and chest.get("Level") == 1 and chest.get("Next") == 70, "com 25 pontos o baú 1 abre na hora", chest)
