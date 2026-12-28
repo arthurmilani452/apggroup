@@ -702,6 +702,9 @@ function Play.View(kind: string, far: number, side: number, aspect: number, ledg
 	local view: View = {
 		Yaw = spot.Yaw, Pitch = spot.Pitch, Fov = if aspect < 1 then C.Tall else spot.Fov, Far = spot.Far or math.clamp(far, C.Near, C.Most), X = spot.X, Y = spot.Y, Z = spot.Z or 0,
 	}
+	if aspect >= 1 and aspect < V.Board.Wide then -- no tablet, a lente abre: para os lados cabe o mesmo tanto
+		view.Fov = math.deg(2 * math.atan(math.tan(math.rad(view.Fov) / 2) * V.Board.Wide / aspect))
+	end
 	local rp = math.rad(-view.Pitch)
 	-- o que não pode ficar atrás da barra: no PULA!, o meio da beirada de cá da faixa de pedestre; no PEGA!, os pés dele; nos outros, o Foot
 	local x, y, z = V.RunX.Catch + 0.3, 0, 0
@@ -720,8 +723,8 @@ function Play.View(kind: string, far: number, side: number, aspect: number, ledg
 		local lens = 2 * math.tan(math.rad(view.Fov) / 2)
 		view.Y -= (at - edge) * lens * depth / (math.cos(rp) - (edge - 0.5) * lens * math.sin(rp))
 	end
-	if side < 0 and not spot.Fixed then
-		view.Yaw = -view.Yaw
+	if side < 0 and not spot.Fixed and view.Yaw ~= 0 then -- quem vê por trás tem sempre o placar à direita: não espelha
+		view.Yaw, view.Z = -view.Yaw, -view.Z
 	end
 	return view
 end

@@ -136,6 +136,13 @@ local function laser(game: any, presses: { any }, t: number, still: boolean): { 
 					Neon = true, Alpha = ray[4], At = { way.X, TOP + high, 0, 0, 90, 0 },
 				} :: any)
 			end
+			-- a luz dele na lona: diz onde o feixe está mesmo com as pernas na frente; a do de cima, que vem lá do alto, é mais fraca
+			local spill = L.Spill
+			local dim = 1 - (1 - (spill.Low + (spill.High - spill.Low) * share)) * math.min(1, light)
+			table.insert(list, {
+				Key = "luz" .. n, Shape = "Block", Size = { spill.Wide, 0.05, long * math.min(1, light) * grow + 0.05 }, Color = tone, Neon = true, Alpha = dim,
+				At = { way.X, TOP + 0.055, 0, 0, 0, 0 },
+			} :: any)
 		end
 	end
 	return list
@@ -657,17 +664,16 @@ function Sets.Score(game: any, presses: { any }, t: number): number
 end
 
 function Sets.Board(game: any, presses: { any }, t: number, aspect: number, look: number?): Spot
-	local squeeze = if aspect < 1 then 1 else math.min(1, aspect / V.Board.Wide)
 	if game.Kind == "Stack" then -- pendurado no guindaste: sobe com ele
 		local K = S.Stack
 		local up = risen(t, K.From, Play.EndsAt(game, presses))
 		local spot = if aspect < 1 then K.Sign[2] else K.Sign[1]
-		return { X = K.At[1] + spot[1] * squeeze, Y = hookAt(Sets.Lift(game, presses, t)) - (1 - up) * K.Deep + spot[2], Z = K.At[2] + spot[3], K = squeeze }
+		return { X = K.At[1] + spot[1], Y = hookAt(Sets.Lift(game, presses, t)) - (1 - up) * K.Deep + spot[2], Z = K.At[2] + spot[3], K = 1 }
 	end
 	local camera = Play.Spot(game.Kind, aspect)
 	local at, side = camera.Board, if camera.Yaw == 0 then 1 else (look or 1) -- quem vê por trás tem o placar sempre à direita
 	local post = camera.Post or (if aspect < 1 then V.Board.PostUp else V.Board.Post)
-	return { X = at[1], Y = TOP + at[2], Z = at[3] * side * squeeze, K = at[4] * squeeze, StemX = post[1], StemZ = post[2] * side }
+	return { X = at[1], Y = TOP + at[2], Z = at[3] * side, K = at[4], StemX = post[1], StemZ = post[2] * side }
 end
 
 function Sets.Grip(k: number, along: number): number

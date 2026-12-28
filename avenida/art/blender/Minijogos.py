@@ -706,7 +706,7 @@ def cabecas():
 
 def caminhao():
     """O caminhãozinho de feira: a carroceria de tábua (o tampo a 1,55 do chão) e a cabine vermelha de olhos arregalados, para o -X."""
-    m = lp.Model("JogoCaminhao", limit=1700, view=(-0.8, 0.5, -1.3), sharp=math.radians(48))
+    m = lp.Model("JogoCaminhao", limit=1750, view=(-0.8, 0.5, -1.3), sharp=math.radians(48))
     m.pivot()
     tabua, vidro, pneu = C("F0A048"), C("9CDCF4"), C("22242E")
     por(m, "Chassi", MARINHO, lp.shape_box, (-0.95, 0.86, 0), vira=RETO, size=(5.9, 0.34, 1.1), bevel=0.08)
