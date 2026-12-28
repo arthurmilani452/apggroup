@@ -72,7 +72,7 @@ return function(t)
 	w.busy = false
 	w.run(40)
 	t.eq(#w.toasts, 1, "um aviso, uma vez")
-	t.eq(w.toasts[1].text, "Bia e mais 1 invadiram a sua casa! Nada seu sumiu, mas... vai deixar barato?")
+	t.eq(w.toasts[1].text, "Bia e mais 1 invadiram sua casa! Nada sumiu.")
 	t.eq(w.Note.Line(nil), nil, "e o cartão não repete")
 
 	-- a linha entra nos dois cartões pelo mesmo caminho da mala, e o State chega antes deles
