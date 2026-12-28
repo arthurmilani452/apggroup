@@ -185,9 +185,9 @@ def viatura():
         for x, k, lean in ((1.5, 1.0, 0), (-0.7, 0.82, 0)):
             t = Sub(m, (x, 0, s * 4.72), (0, 20 * s, lean), scale=k)
             t.box("Cone", ink, (1.24, 0.16, 1.24), (0, 0.08, 0), bevel=0.05)
-            t.lathe("Cone", cone, [(0.52, 0.16), (0.12, 2.0), (0.0, 2.06)], segments=9)
-            t.add("Cone", white, shape_tubes, None, "", line=[(0.46, 0.62), (0.34, 1.12)], segments=9)
-            t.add("Cone", white, shape_tubes, None, "", line=[(0.3, 1.32), (0.22, 1.62)], segments=9)
+            t.lathe("Cone", cone, [(0.52, 0.16), (0.12, 2.0), (0.0, 2.06)], segments=8)
+            t.add("Cone", white, shape_tubes, None, "", line=[(0.46, 0.62), (0.34, 1.12)], segments=8)
+            t.add("Cone", white, shape_tubes, None, "", line=[(0.3, 1.32), (0.22, 1.62)], segments=8)
 
     # ---------------------------------------------------------------------------------------- da praça: a frente da viatura
     m.prism("Carro", white, lp.rounded_outline([(-5.2, 1.0), (-5.2, 6.6), (-7.8, 6.5), (-9.6, 5.75), (-10.1, 5.1), (-10.15, 1.5), (-9.8, 1.0)], [0.05, 0.05, 0.5, 0.6, 0.5, 0.3, 0.1], 2), 8.5, plane="XY", bevel=0.3)
@@ -210,7 +210,7 @@ def viatura():
     for s in SIDES:
         soft(m, "Carro", ink, (4.5, 2.6, 1.0), (-7.9, 3.3, s * 4.35), 1.1, plane="XY", bevel=0.25, segments=1, steps=2)
         w = Sub(m, (-7.9, 1.7, s * 4.7), (90 * s, 0, 0))
-        w.lathe("Roda", ink, [(1.05, -0.6), (1.6, -0.5), (1.68, 0.0), (1.6, 0.5), (1.1, 0.62), (0.95, 0.4), (0.0, 0.4)], segments=16)
+        w.lathe("Roda", ink, [(1.05, -0.6), (1.6, -0.5), (1.68, 0.0), (1.6, 0.5), (1.1, 0.62), (0.95, 0.4), (0.0, 0.4)], segments=14)
         w.lathe("Roda", chrome, [(0.95, 0.42), (0.9, 0.58), (0.5, 0.5), (0.36, 0.66), (0.0, 0.7)], segments=10, **METAL)
         # os faróis, com o aro de cromo, e o pisca
         q = Sub(m, (-10.12, 4.15, s * 3.25), (0, 0, 0))
@@ -493,6 +493,166 @@ def pirata():
     return e.done()
 
 
+# ------------------------------------------------------------------------------------------------------------------------------------------- 9
+
+
+def ingot(m, color, x, y, z, size=(1.5, 0.52, 0.72), turn=0.0, label="Barra"):
+    """A barra de ouro: larga embaixo, estreita em cima, com a quina quebrada."""
+    w, h, d = size
+    q = Sub(m, (x, y, z), (0, turn, 0))
+    q.add(label, color, shape_ingot, None, "Metal", w=w / 2, h=h, d=d / 2)
+
+
+def shape_ingot(bm, w, h, d):
+    """O bloco de lado inclinado, com um chanfro na beirada de cima."""
+    rows = [[(-w, 0, -d), (w, 0, -d), (w, 0, d), (-w, 0, d)]] + [[(-a, y, -b), (a, y, -b), (a, y, b), (-a, y, b)] for a, b, y in ((w - 0.13, d - 0.13, h - 0.08), (w - 0.21, d - 0.21, h))]
+    rings = [[bm.verts.new(p) for p in row] for row in rows]
+    for a, b in zip(rings, rings[1:]):
+        for k in range(4):
+            bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+    bm.faces.new(rings[-1])
+
+
+def cash(m, paper, strap, p, turn=0.0, n=1, size=(1.5, 0.34, 0.84)):
+    """O maço de notas verdes com a cinta branca. `n`: quantos, um em cima do outro."""
+    for k in range(n):
+        q = Sub(m, (p[0], p[1] + size[1] * k, p[2]), (0, turn + 9 * (k % 2), 0))
+        q.box("Nota", paper, size, (0, size[1] / 2, 0), bevel=0.05)
+        q.box("Nota", strap, (0.42, size[1] + 0.05, size[2] + 0.05), (0, size[1] / 2, 0))
+
+
+def coins(m, gold, p, r=0.44, n=3):
+    """A pilha de moedas."""
+    line = []
+    for k in range(n):
+        line += [(r * 0.86, 0.2 * k), (r, 0.2 * k + 0.05), (r, 0.2 * k + 0.16)]
+    m.lathe("Moeda", gold, line + [(r * 0.84, 0.2 * n), (0.0, 0.2 * n)], pos=p, segments=8, **METAL)
+
+
+def hoop(m, label, color, line, segments, **mat):
+    """Um aro: o perfil [(raio, altura), ...] girado no eixo Y, sem tampa (as beiradas ficam enterradas)."""
+    m.add(label, color, shape_tubes, None, mat.get("material", ""), line=line, segments=segments)
+
+
+def cofre():
+    """A porta redonda de um cofre-forte gigante no lugar do arco: o aro de aço com os pinos em volta, o anel de ouro, o segredo e o volante de três braços
+    girando. Os corrimãos descem por cima de uma escada de barras de ouro e de maços de notas, e na ponta de cada um tem outro segredo. Da praça: a boca do
+    cofre aberta, com o ouro, as notas e o diamante nas prateleiras, e as moedas escorrendo até o chão."""
+    steel, dark, light = c(132, 146, 172), c(50, 56, 78), c(212, 220, 234)
+    gold, cash_, paper, red, ice = c(255, 184, 36), c(62, 158, 84), c(238, 246, 232), c(214, 36, 44), c(96, 214, 255)
+    y, big = 10.35, 6.1  # o meio e o raio da porta
+    hub, dial = (-4.3, y, 0), (-4.75, y, 0)
+    e = Tema(9, movers={"Volante": (hub, (1, 0, 0)), "Segredo": (dial, (1, 0, 0))}, keep=("Porta", "Pino", "Boca", "Casa"))
+    m = e.m
+    e.deck(dark, c(36, 38, 50), light, gold, rail_mat=METAL)
+    e.motor(dark, gold, vent_mat=METAL)
+    e.hollow(dark)
+    e.screen(dark, gold, **METAL)
+
+    # a casa da porta: o bloco de aço com as chapas rebitadas
+    e.arch(steel, [(4.55, 0, 0.5), (4.55, 6.7, 1.0), (3.4, 8.15, 0.5)], depth=1.5, bevel=0.24, segments=2, steps=3, **METAL)
+    for s in SIDES:
+        soft(m, "Chapa", dark, (0.3, 5.4, 1.4), (-4.55, 3.4, s * 3.55), 0.3, plane="ZY", bevel=0.1, segments=1, steps=2)
+        for h in (1.2, 5.6):
+            m.lathe("Rebite", light, [(0.22, 0.0), (0.16, 0.14), (0.0, 0.18)], pos=(-4.42, h, s * 3.98), rot=(0, 0, -90), segments=6, **METAL)
+
+    # a porta: o aro grosso, o anel de ouro, o prato fundo com o friso escuro, e os pinos de aço em volta
+    d = Sub(m, (-5.95, y, 0), (0, 0, -90))
+    d.lathe("Porta", steel, [(big, -0.6), (big, 0.3), (big - 0.3, 0.66), (big - 1.1, 0.66), (big - 1.25, 0.3), (0.0, 0.3)], segments=28, **METAL)
+    hoop(d, "Porta", gold, [(big - 0.36, 0.6), (big - 0.5, 0.92), (big - 0.92, 0.92), (big - 1.06, 0.6)], 28, **METAL)
+    hoop(d, "Porta", dark, [(big - 1.5, 0.28), (big - 1.6, 0.46), (big - 2.5, 0.46), (big - 2.6, 0.28)], 24)
+    for k in range(12):  # os pinos: só os que aparecem por cima do bloco
+        a = math.radians(30 * k + 15)
+        u, v = math.cos(a), math.sin(a)
+        if y + v * big > 8:
+            q = Sub(m)
+            q.at = aim((-6.0, y + v * (big - 0.3), u * (big - 0.3)), (0, v, u), (1, 0, 0)) @ lp.place(rot=(0, 0, -90))
+            q.lathe("Pino", light, [(0.46, 0.0), (0.46, 1.0), (0.3, 1.2), (0.0, 1.2)], segments=8, **METAL)
+            hoop(q, "Pino", gold, [(0.42, 0.26), (0.6, 0.34), (0.6, 0.6), (0.42, 0.68)], 8, **METAL)
+    for k in range(12):  # os parafusos no friso escuro
+        a = math.radians(30 * k)
+        if y + (big - 2.05) * math.cos(a) > 7.6:
+            m.lathe("Rebite", light, [(0.26, 0.0), (0.19, 0.16), (0.0, 0.2)], pos=(-5.5, y + (big - 2.05) * math.cos(a), (big - 2.05) * math.sin(a)), rot=(0, 0, -90), segments=6, **METAL)
+
+    # o segredo: o disco preto com os tracinhos, e o volante de três braços na frente
+    t = Sub(m, dial, (0, 0, -90), label="Segredo")
+    t.lathe("Segredo", dark, [(2.3, -0.9), (2.3, -0.16), (2.16, 0.0), (0.0, 0.0)], segments=20)
+    hoop(t, "Segredo", light, [(1.6, -0.02), (1.54, 0.08), (1.42, 0.08), (1.36, -0.02)], 20)
+    for k in range(12):
+        long = 0.44 if k % 3 == 0 else 0.28
+        a = math.radians(30 * k)
+        t.box("Segredo", light, (long, 0.05, 0.14), ((2.1 - long / 2) * math.cos(a), 0.02, (2.1 - long / 2) * math.sin(a)), (0, -30 * k, 0))
+    w = Sub(m, hub, (0, 0, -90), label="Volante")
+    w.lathe("Volante", gold, [(0.84, -0.44), (0.84, 0.0), (0.66, 0.26), (0.38, 0.34), (0.34, 0.54), (0.0, 0.62)], segments=12, **METAL)
+    for k in range(3):
+        q = Sub(w, rot=(0, 120 * k, 0))
+        q.lathe("Volante", gold, [(0.27, 0.6), (0.19, 1.2), (0.19, 2.1)], rot=(0, 0, 90), segments=6, **METAL)
+        q.sphere("Volante", red, 0.44, pos=(-2.3, 0, 0), segments=8, rings=6)
+
+    # os corrimãos: o tubo de aço com as argolas, por cima da escada de barras de ouro e de maços
+    line = [(4.3, 2.0), (3.0, 2.55), (1.2, 3.15), (-0.8, 3.85), (-2.8, 4.7), (-4.8, 5.7)]
+    high, way = slope(line)
+    for s in SIDES:
+        m.tube("Braco", light, curve([(x, h, s * RAIL) for x, h in line], n=2), 0.42, segments=8, cap_rings=1, **METAL)
+        for x in (3.0, 0.2, -2.6):
+            band(m, "Argola", gold, (x, high(x), s * RAIL), way(x), 0.42, 0.54, thick=0.16, segments=8, kind="step", **METAL)
+        for k, (x, tall) in enumerate(((3.1, 2), (1.4, 3), (-0.3, 4), (-2.0, 5), (-3.7, 6))):
+            for i in range(tall):
+                h = 0.56 * i
+                if (i + k) % 3 == 2:
+                    cash(m, cash_, paper, (x, h, s * (RAIL + 0.3)), 0, size=(1.5, 0.56, 1.5))
+                elif i % 2 == 0:
+                    ingot(m, gold, x, h, s * (RAIL - 0.12), (1.62, 0.56, 0.8))
+                    ingot(m, gold, x, h, s * (RAIL + 0.72), (1.62, 0.56, 0.8))
+                else:
+                    ingot(m, gold, x - 0.42, h, s * (RAIL + 0.3), (0.8, 0.56, 1.6))
+                    ingot(m, gold, x + 0.42, h, s * (RAIL + 0.3), (0.8, 0.56, 1.6))
+        # a ponta: o botão do segredo, com o risco vermelho, e as moedas no pé
+        q = seat(m, (4.35, 1.95, s * RAIL), (1, 0.5, 0))
+        q.lathe("Ponta", dark, [(0.0, -0.4), (0.86, -0.4), (0.94, -0.16), (0.86, 0.12), (0.0, 0.16)], rot=(0, 0, -90), segments=14)
+        q.lathe("Ponta", light, [(0.54, 0.1), (0.48, 0.6), (0.36, 0.68), (0.0, 0.68)], rot=(0, 0, -90), segments=9, **METAL)
+        q.box("Ponta", red, (0.1, 0.44, 0.14), (0.66, 0.18, 0))
+        for k in range(8):
+            q.box("Ponta", light, (0.06, 0.22, 0.1), (0.14, 0.72 * math.cos(math.radians(45 * k)), 0.72 * math.sin(math.radians(45 * k))), (45 * k, 0, 0))
+        m.tube("Braco", steel, [(4.1, 0.3, s * RAIL), (4.1, 1.9, s * RAIL)], 0.36, segments=7, cap_rings=1, **METAL)
+        for x, z, n in ((4.75, 4.3, 4), (3.95, 4.7, 2), (5.15, 3.4, 2), (2.3, 4.95, 3), (0.5, 5.0, 2)):
+            coins(m, gold, (x, 0.0, s * z), n=n)
+
+    # ---------------------------------------------------------------------------------------- da praça: o cofre aberto
+    m.prism("Casa", steel, lp.rounded_outline([(-4.9, 0.0), (4.9, 0.0), (4.9, 5.2), (4.0, 7.0), (-4.0, 7.0), (-4.9, 5.2)], [0.4, 0.4, 1.2, 0.5, 0.5, 1.2], 3), 2.0, pos=(-7.0, 0, 0), plane="ZY", bevel=0.3, **METAL)
+    o = Sub(m, (-6.4, y, 0), (0, 0, 90))
+    hoop(o, "Boca", steel, [(big, -0.2), (big, 1.7), (big - 0.35, 2.1), (big - 1.15, 2.1), (big - 1.4, 1.75), (big - 1.4, 0.0)], 28, **METAL)
+    hoop(o, "Boca", gold, [(big - 0.42, 2.04), (big - 0.54, 2.34), (big - 0.94, 2.34), (big - 1.06, 2.04)], 28, **METAL)
+    o.lathe("Boca", dark, [(big - 1.3, 0.1), (0.0, 0.14)], segments=18)
+    for k in range(12):
+        a = math.radians(30 * k + 15)
+        o.lathe("Rebite", light, [(0.2, 2.3), (0.15, 2.46), (0.0, 2.5)], pos=((big - 0.74) * math.cos(a), 0, (big - 0.74) * math.sin(a)), segments=6, **METAL)
+    # as prateleiras: embaixo as barras de ouro, em cima os maços e o diamante
+    for h, half in ((7.95, 3.75), (10.75, 4.3)):
+        m.box("Prateleira", light, (1.5, 0.24, 2 * half), (-7.3, h, 0), **METAL)
+    for h0, rows in ((6.0, ((-2.0, -0.4, 1.2, 2.6), (-2.6, -1.1, 0.5, 2.0), (-1.7, -0.1, 1.5))), (8.07, ((-2.8, -1.2, 0.4, 2.0), (-2.4, -0.8, 1.6), (-1.6, 0.1)))):
+        for i, zs in enumerate(rows):
+            for z in zs:
+                ingot(m, gold, -7.5, h0 + 0.58 * i, z, (1.2, 0.58, 1.44))
+    cash(m, cash_, paper, (-7.5, 8.07, 3.1), 90, n=3, size=(1.1, 0.42, 1.1))
+    for z, n in ((-3.1, 3), (-1.75, 2), (2.0, 4), (3.2, 2)):
+        cash(m, cash_, paper, (-7.5, 10.87, z), 90, n=n, size=(1.1, 0.42, 1.1))
+    m.lathe("Joia", ice, [(0.0, 0.0), (1.02, 1.1), (0.94, 1.32), (0.56, 1.72), (0.0, 1.72)], pos=(-7.6, 10.95, 0.1), segments=8)
+    # a cascata de moedas que sai da boca e escorre até o chão
+    def pile(t, u):
+        """O morro de moedas: t vai da boca (0) ao chão (1), u de um lado ao outro."""
+        return (-8.0 - 2.5 * t + 0.5 * u * u * t, max(0.03, 6.3 * (1 - t) ** 1.5 * (1 - 0.12 * u * u) + 0.12 * math.sin(6 * u + 5 * t)), u * (2.0 + 2.0 * t))
+    sheet(m, "Boca", gold, [[pile(t, u) for u in (-1, -0.6, -0.2, 0.2, 0.6, 1)] for t in (0, 0.2, 0.4, 0.6, 0.8, 1)], (-1, 1, 0), "Metal")
+    m.box("Boca", gold, (1.6, 1.0, 3.6), (-7.8, 5.7, 0), **METAL)
+    rnd = lp.random.Random(4)
+    for k in range(22):
+        t, u = (k + 0.5) / 22, rnd.uniform(-0.9, 0.9)
+        x, h, z = pile(t, u)
+        q = Sub(m, (x - 0.05, h + 0.1, z), (rnd.uniform(-34, 34), 0, 58 - 44 * t + rnd.uniform(-20, 20)))
+        q.lathe("Moeda", gold, [(0.0, -0.08), (0.46, -0.08), (0.48, 0.08), (0.3, 0.12), (0.0, 0.08)], segments=7, **METAL)
+    return e.done()
+
+
 # ------------------------------------------------------------------------------------------------------------------------------------------- 13
 
 
@@ -607,7 +767,9 @@ def lava():
         big.crack(m, hot, [(5.0, s * 126), (4.2, s * 119), (3.2, s * 124), (2.2, s * 116), (1.0, s * 121)], 0.2)
         big.crack(m, hot, [(6.9, s * 166), (6.1, s * 172), (5.2, s * 165), (4.0, s * 171), (3.0, s * 163)], 0.2)
         big.crack(m, hot, [(11.4, s * 74), (10.4, s * 80), (9.6, s * 72), (8.6, s * 79)])
-        big.crack(m, hot, [(10.6, s * 14), (10.0, s * 22), (9.5, s * 12), (9.0, s * 19)])
+    # na frente, uma rachadura só, torta, que se abre em duas (nunca um par: em cima da tela, duas iguais viram olhos)
+    big.crack(m, hot, [(12.6, 9), (11.8, -4), (11.0, 7), (10.2, -9), (9.6, -2), (8.95, -17)], 0.26)
+    big.crack(m, hot, [(10.75, 3), (10.3, 14), (9.85, 11), (9.5, 20)], 0.18)
     big.river(m, fire, [(14.8, 184), (13.2, 178), (11.4, 185), (9.6, 177), (8.6, 181)], [0.6, 0.7, 0.8, 0.7, 0.4], core=0.7)
     # as lascas de basalto que saem da encosta, com a pedra mais clara
     for y, a, r, h, lean in ((8.4, 126, 0.52, 1.6, 34), (7.7, 119, 0.44, 1.1, 42), (2.6, 178, 0.62, 1.9, 34), (2.2, 190, 0.52, 1.3, 44), (2.3, 169, 0.46, 1.1, 46), (7.2, 187, 0.54, 1.5, 36), (6.9, 177, 0.42, 1.0, 46), (8.4, 234, 0.52, 1.6, 34),
@@ -632,8 +794,8 @@ def lava():
     for s in SIDES:
         for k, (x, z, r, h) in enumerate(((-4.72, 3.05, 0.5, 8.5), (-4.66, 3.95, 0.56, 7.6), (-4.9, 4.8, 0.54, 5.9), (-5.8, 4.95, 0.52, 5.95))):
             basalt(m, "Arco", rock if k % 2 == 0 else stone, x, s * z, r, h, turn=12 * k)
-    for k, (z, r, low, h) in enumerate(((-2.2, 0.5, 7.1, 9.3), (-1.32, 0.46, 7.3, 8.8), (-0.45, 0.5, 7.15, 9.5), (0.45, 0.48, 7.35, 9.0), (1.32, 0.5, 7.12, 9.4), (2.2, 0.48, 7.25, 8.9))):
-        m.lathe("Arco", stone if k % 2 else rock, [(0.0, low), (r * 0.7, low + 0.3), (r, low + 0.7), (r, h - 0.15), (r - 0.15, h), (0.0, h)], pos=(-4.75, 0, z), rot=(0, 14 * k, 0), segments=6)
+    for k, (z, r, low, h, lean, sides) in enumerate(((-2.15, 0.72, 7.22, 8.75, 6, 6), (-1.0, 0.86, 7.26, 9.35, -5, 7), (0.42, 0.64, 7.3, 8.55, 9, 5), (1.3, 0.8, 7.24, 9.0, -8, 6), (2.4, 0.6, 7.2, 9.6, 3, 6))):  # blocos chatos e desiguais
+        m.lathe("Arco", stone if k in (1, 4) else rock, [(0.0, 0.0), (r * 0.86, 0.0), (r, 0.22), (r * 0.94, h - low - 0.2), (r * 0.74, h - low), (0.0, h - low)], pos=(-4.8, low, z), rot=(lean, 31 * k, 0), scale=(0.8, 1, 1), segments=sides)
 
     # os corrimãos: a escada de colunas de basalto com o rio de lava descendo por cima, em degraus
     steps = [(-3.7, 5.0), (-2.7, 4.5), (-1.7, 4.0), (-0.7, 3.5), (0.3, 3.05), (1.3, 2.6), (2.3, 2.15), (3.3, 1.7)]
@@ -719,8 +881,8 @@ def shape_cloth(bm, front, thick):
         bm.faces.new((a[i][k], b[i][k], b[j][q], a[j][q]))
 
 
-LIGHT = {6: ((90, 140, 255), (255, 214, 90)), 7: ((255, 176, 60), (255, 206, 90)), 13: ((232, 72, 10), (244, 150, 30))}  # a luz da beirada e a seta da lona de cada nível
-ALL = {6: viatura, 7: pirata, 13: lava}
+LIGHT = {6: ((90, 140, 255), (255, 214, 90)), 7: ((255, 176, 60), (255, 206, 90)), 9: ((255, 190, 60), (110, 220, 130)), 13: ((232, 72, 10), (244, 150, 30))}  # a luz da beirada e a seta da lona de cada nível
+ALL = {6: viatura, 7: pirata, 9: cofre, 13: lava}
 
 
 def build():

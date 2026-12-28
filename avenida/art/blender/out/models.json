@@ -118613,7 +118613,7 @@
  },
  {
   "name": "EsteiraTema13",
-  "triangles": 7395,
+  "triangles": 7343,
   "limit": 10600,
   "parts": [
    "Chama_E28010_Neon",
@@ -118708,7 +118708,7 @@
    ],
    "Perto_FF680E": [
     -2.861,
-    5.73,
+    6.33,
     0.0
    ],
    "Pivot": [
@@ -118775,8 +118775,8 @@
     ]
    }
   },
-  "drawn": 8080,
-  "near": 4190,
+  "drawn": 8036,
+  "near": 4194,
   "script": "EsteirasTema2.py"
  },
  {
