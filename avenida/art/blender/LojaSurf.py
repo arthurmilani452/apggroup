@@ -25,7 +25,7 @@ from LojasNovasKit import BALCAO_D, METAL, OLHO, TINTA, H, X, Z0, Z1, Casca, bol
 
 LOJA = "Surf"
 rgb = lp.rgb
-AREIA, AREIA2, PESSEGO = rgb(246, 210, 142), rgb(220, 174, 106), rgb(255, 214, 164)
+AREIA, AREIA2 = rgb(246, 210, 142), rgb(220, 174, 106)
 MAR, MAR2, AQUA, ESPUMA = rgb(34, 138, 200), rgb(24, 82, 146), rgb(96, 204, 206), rgb(232, 246, 255)
 AMARELO, CORAL, CORAL2, ROSA = rgb(255, 206, 62), rgb(255, 108, 80), rgb(168, 40, 52), rgb(255, 128, 162)
 MADEIRA, MADEIRA2, CREME = rgb(202, 136, 78), rgb(136, 84, 52), rgb(250, 230, 188)
@@ -358,7 +358,7 @@ def crista(u, y, a, fase, f=.46):
 
 def paredes(k):
     """A sala é o tubo de uma onda: o lambri de deque embaixo, a água em três azuis com a espuma na divisa e o canto do teto redondo."""
-    for lado, a, b, fase, n in (("dir", -Z1, -Z0, .4, 14), ("esq", Z0, Z1, 2.1, 14), ("fundo", -X, X, 3.3, 18)):
+    for lado, a, b, fase, n in (("dir", -Z1, -Z0, .4, 20), ("esq", Z0, Z1, 2.1, 20), ("fundo", -X, X, 3.3, 24)):
         w = parede(k, lado)
         w.faces("Madeira", MADEIRA, [[(a, 0, .1), (b, 0, .1), (b, 2.7, .1), (a, 2.7, .1)]])
         us = passo(a, b, round((b - a) / 2.2))
@@ -370,7 +370,7 @@ def paredes(k):
             w.faces(nome, cor, [[(p, lo(p), .04), (q, lo(q), .04), (q, hi(q), .04), (p, hi(p), .04)] for p, q in zip(us, us[1:])])
         for f in (f1, f2):
             w.faces("Espuma", OLHO, [[(p, f(p) - .1, .07), (q, f(q) - .1, .07), (q, f(q) + .1, .07), (p, f(p) + .1, .07)] for p, q in zip(us, us[1:])])
-    zs = passo(Z0, Z1, 11)
+    zs = passo(Z0, Z1, 16)
     for s in (-1, 1):
         def p(z, t, d=0.0, s=s):  # d: quanto fica à frente do canto redondo
             a = math.radians(90 * t)
@@ -386,7 +386,7 @@ def paredes(k):
 def teto(k):
     """O teto é o topo do tubo, com os riscos de espuma, e quatro boias de vidro acesas."""
     k.faces("Agua1", AGUA1, [[(-COVA_X, H - .05, Z0), (COVA_X, H - .05, Z0), (COVA_X, H - .05, Z1), (-COVA_X, H - .05, Z1)]])
-    zs = passo(Z0 + .4, Z1 - .2, 12)
+    zs = passo(Z0 + .4, Z1 - .2, 16)
     for x0, fase, w in ((-8.2, .3, .16), (-3.4, 2.0, .22), (2.6, 4.1, .18), (8.4, 1.1, .2)):
         f = lambda z: x0 + .8 * math.sin(z * .36 + fase)  # noqa: E731
         k.faces("Agua3", AGUA3, [[(f(a) - w, H - .08, a), (f(a) + w, H - .08, a), (f(b) + w, H - .08, b), (f(b) - w, H - .08, b)] for a, b in zip(zs, zs[1:])])

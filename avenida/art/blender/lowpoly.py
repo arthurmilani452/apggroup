@@ -751,7 +751,7 @@ class Model:
             group = self.groups[key]
             if not group.get("exact"):
                 parts.append({"object": obj, "moves": group["label"] if group["label"] in self.own else None,
-                              "clear": group["material"] in hidden.NO_SHADOW or bool(group["labels"] & hidden.SEE_THROUGH)})
+                              "clear": hidden.clear(group["labels"], group["material"])})
         scale = hidden.scale_of(self.name)
         saved = hidden.trim(parts, hidden.ground(self.name), hidden.GAP / scale)
         limit = simplify.tolerance(self.name, scale)
