@@ -1,6 +1,7 @@
 --[[
-	O CHAMAR AMIGO na tela (StarterPlayerScripts/FriendSeat, FriendPanel e Hud de verdade, em tools/preview/telas): quem aparece do lado do dinheiro e quando,
-	a chegada de um amigo, a telinha do convite, o prêmio do amigo novo e o a mais no cartão da entrega. O desenho em si é conferido por foto.
+	O CHAMAR AMIGO na tela (StarterPlayerScripts/FriendSeat, FriendPanel e Hud de verdade, em tools/preview/telas): quando existe o ladrilho AMIGOS do MENU e
+	o que a plaquinha dele diz, a chegada de um amigo (a foto voa para dentro do MENU), a telinha do convite, o prêmio do amigo novo e o a mais no cartão da
+	entrega. O desenho em si é conferido por foto.
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -40,17 +41,16 @@ return function(t)
 			w.Seat.Start({ Host = w.host, State = state, Order = function()
 				order += 1
 				return order
-			end, Gallery = function() w.gallery += 1 end })
+			end, Gallery = function() w.gallery += 1 end, Tag = function(text) w.tag = text end })
 			w.run(0.5)
-			w.button = w.find("Friend", gui)
 		end
 		return w
 	end
 	local function snap(ids: { number }?, step: number?): any
 		return { Wallet = 12500, Tutorial = step or DONE, Friends = { Ids = ids or {} } }
 	end
-	local function label(w: any): string
-		return w.button:FindFirstChildOfClass("TextLabel").Text
+	local function tile(w: any): boolean -- o ladrilho AMIGOS aparece no MENU?
+		return w.Hud.On.Friends ~= nil
 	end
 	local function clean(w: any, what: string)
 		t.eq(#w.warns, 0, what .. ": " .. tostring(w.warns[1]))
@@ -59,55 +59,50 @@ return function(t)
 		return if #w.toasts > 0 then w.toasts[#w.toasts].text else ""
 	end
 
-	---------------------------------------------------------------- na lição não há nada; depois dela, quem está só vê o CHAMAR
+	---------------------------------------------------------------- na lição não há nada; depois dela, quem está só tem o ladrilho, sem plaquinha
 	local w = new("pt", false, true)
 	w.start(snap({ 11 }, 3))
-	t.check(not w.button.Visible, "na lição, nada")
+	t.check(not tile(w) and w.tag == nil, "na lição, nada")
+	t.check(w.find("Friend", w.gui) == nil, "e nada solto na tela")
 	w.Seat.Update(snap({}))
 	w.run(0.5)
-	t.check(w.button.Visible and w.button.Icon.Visible and w.button:FindFirstChild("Photo") == nil, "acabou a lição: a figurinha")
-	t.eq(label(w), "CHAMAR")
+	t.check(tile(w), "acabou a lição: o ladrilho")
+	t.eq(w.tag, nil, "sozinho, sem plaquinha")
 
-	---------------------------------------------------------------- chegou um amigo: a foto dele, o +10% e o aviso, um de cada vez e só com a tela livre
+	---------------------------------------------------------------- chegou um amigo: a plaquinha diz na hora o que já vale; o aviso, um de cada vez e só com a tela livre
 	w.busy = true
 	w.Seat.Update(snap({ 11, 12 }))
 	w.run(1)
-	t.eq(label(w), "CHAMAR", "com a tela ocupada ele espera")
+	t.check(w.tag == "+20%" and #w.toasts == 0, "com a tela ocupada o aviso espera")
 	w.busy = false
 	for _ = 1, 12 do -- (o segundo só entra na volta seguinte do relógio)
-		if label(w) == "CHAMAR" then
+		if #w.toasts == 0 then
 			w.step(1 / 30)
 		end
 	end
-	t.eq(label(w), "+10%", "o primeiro")
-	t.check(not w.button.Icon.Visible and string.find(w.find("Photo", w.button).Face.Photo.Image, "id=11&") ~= nil, "com a foto dele")
+	t.eq(#w.toasts, 1, "o primeiro")
 	w.run(1)
-	t.eq(label(w), "+20%", "o segundo")
-	t.check(string.find(w.find("Photo", w.button).Face.Photo.Image, "id=12&") ~= nil, "a do último que chegou")
 	t.check(#w.toasts == 2 and w.toasts[1].text == "Bia chegou! +10% nas lojas para os dois." and w.toasts[2].text == "Leo chegou! +10% nas lojas para os dois.", "um aviso para cada")
 	w.Seat.Update(snap({ 11, 12, 13, 14 }))
 	w.run(2)
-	t.eq(label(w), "+30%", "nunca passa de três")
+	t.eq(w.tag, "+30%", "nunca passa de três")
 	t.check(#w.toasts == 4 and last(w) == "Nina chegou!", "o quarto chega, mas não soma")
 	w.Seat.Update(snap({ 12 }))
 	w.run(0.3)
-	t.eq(label(w), "+10%", "foram embora")
-	t.check(string.find(w.find("Photo", w.button).Face.Photo.Image, "id=12&") ~= nil, "ficou o que ficou")
+	t.eq(w.tag, "+10%", "foram embora")
 	w.Seat.Update(snap({}))
 	w.run(0.3)
-	t.check(label(w) == "CHAMAR" and w.button.Icon.Visible, "sozinho de novo")
+	t.check(w.tag == nil and tile(w), "sozinho de novo")
 
-	---------------------------------------------------------------- a barra da esteira é comprida: ele sai, e volta
+	---------------------------------------------------------------- a barra da esteira não muda nada: o ladrilho mora no MENU
 	w.Hud.Dock("Treadmill", roblox.Vector2.new(Config.FX.Treadmill.Bar.W, Config.FX.Treadmill.Bar.H))
-	t.check(not w.button.Visible, "na esteira ele sai")
 	w.Seat.Update(snap({ 11 }))
 	w.run(1)
-	t.check(not w.button.Visible, "mesmo com um amigo chegando")
+	t.check(tile(w) and w.tag == "+10%", "na esteira também, com o amigo que chegou")
 	w.Hud.Dock("Treadmill", nil)
-	t.check(w.button.Visible and label(w) == "+10%", "saiu dela: o lugar, já com o amigo")
 
 	---------------------------------------------------------------- a telinha: a pessoa e três lugares; tocar na vaga ou no botão chama
-	w.press(w.button)
+	w.Hud.On.Friends()
 	w.run(0.6)
 	local page = w.find("Page")
 	t.eq(page.Name0.Text, "VOCÊ")
@@ -181,28 +176,34 @@ return function(t)
 	---------------------------------------------------------------- a conta que não pode convidar: sozinha, não vê nada; com um amigo, vê
 	w = new("en", false, false)
 	w.start(snap({}))
-	t.check(not w.button.Visible, "sem poder convidar, sozinha: nada")
+	t.check(not tile(w), "sem poder convidar, sozinha: nada")
 	w.Seat.Update(snap({ 12 }))
 	w.run(1)
-	t.check(w.button.Visible and label(w) == "+10%", "com um amigo, o bônus dela aparece")
+	t.check(tile(w) and w.tag == "+10%", "com um amigo, o bônus dela aparece")
 	clean(w, "a que não pode")
 
-	---------------------------------------------------------------- com os movimentos: a foto voa, senta no lugar e some; quem sai no meio do voo não fica
+	---------------------------------------------------------------- com os movimentos: a foto voa para dentro do MENU e some; quem sai no meio do voo não fica
 	w = new("en", true, true)
 	w.start(snap({}))
-	t.eq(label(w), "INVITE")
-	w.button.AbsoluteSize, w.button.AbsolutePosition = roblox.Vector2.new(74, 98), roblox.Vector2.new(230, 610)
+	local menu = w.find("Menu", w.gui)
+	menu.AbsoluteSize, menu.AbsolutePosition = roblox.Vector2.new(54, 54), roblox.Vector2.new(10, 560)
 	w.Seat.Update(snap({ 11 }))
 	w.run(0.4)
-	t.check(w.find("FriendHello", w.gui) ~= nil and label(w) == "INVITE", "voando: o lugar ainda é o de antes")
-	w.run(1.2)
-	t.check(w.find("FriendHello", w.gui) == nil and label(w) == "+10%", "sentou")
+	local photo = w.find("FriendHello", w.gui)
+	t.check(photo ~= nil and #w.toasts == 0 and string.find(w.find("Photo", photo).Face.Photo.Image, "id=11&") ~= nil, "voando, com a foto dele")
+	for _ = 1, 60 do -- até o último quadro do voo
+		if photo.Parent then
+			w.at = photo.Position.X.Offset
+			w.step(1 / 30)
+		end
+	end
+	t.check(w.find("FriendHello", w.gui) == nil and #w.toasts == 1 and math.abs(w.at - 37) < 30, "e some dentro do botão do MENU (" .. w.at .. ")")
 	w.Seat.Update(snap({ 11, 12 }))
 	w.run(0.4)
 	t.check(w.find("FriendHello", w.gui) ~= nil, "o outro voando")
 	w.Seat.Update(snap({ 11 }))
 	w.run(1.2)
-	t.check(w.find("FriendHello", w.gui) == nil and label(w) == "+10%" and #w.toasts == 1, "saiu no meio: nem aviso, nem foto")
+	t.check(w.find("FriendHello", w.gui) == nil and w.tag == "+10%" and #w.toasts == 1, "saiu no meio: nem aviso, nem foto")
 	clean(w, "com os movimentos")
 
 	---------------------------------------------------------------- o cartão da entrega conta de onde veio o a mais

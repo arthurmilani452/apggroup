@@ -1,19 +1,25 @@
 --[[
 	HudLayout (ModuleScript em ReplicatedStorage > Shared): onde fica cada coisa da tela do jogo, em pixels da tela. Puro: o Hud, a WeaponBar, a
-	EscapeBar, a barra da esteira e os testes usam as mesmas contas. A regra: o meio da tela é do jogo. Na lateral esquerda, os botões um embaixo do
-	outro (a Base primeiro), com os pequenos do lado, e, no canto de baixo, a velocidade e o dinheiro. No alto, um recado por vez; no pé, as armas.
-	Em cima da velocidade mora a linha do próximo prêmio (NextPrize), menor que os dois. Ela nunca empurra nada: no computador o lugar dela fica guardado
-	entre os botões e a velocidade; no celular, se falta espaço (Prize = nil), quem não aparece é ela.
-	  HudLayout.Of(tela) -> os lugares { X, Y, W, H } (o canto de cima à esquerda e o tamanho): Menu, Prize, Stats, Friend, Breath, Tokens, Dock; e CenterTop.
-	  Friend é o mais longe que o lugar do amigo vai (ele anda com o tamanho do dinheiro); nil = o que está embaixo no meio chega até ele. A tela:
+	EscapeBar, a barra da esteira e os testes usam as mesmas contas. A regra: o meio da tela é do jogo e a tela é limpa. Do lado esquerdo ficam DOIS
+	botões pequenos, um do lado do outro: o do MENU (tudo o que abre tela mora dentro dele) e o da LOJA; embaixo deles, a velocidade e o dinheiro. No
+	alto, um recado por vez; no pé, as armas, com a bolsinha dos decodificadores no fim do cinto.
+	  HudLayout.Of(tela) -> os lugares { X, Y, W, H } (o canto de cima à esquerda e o tamanho): Menu e Store (os quadrados), Row (os dois com os nomes),
+	  Stats, Breath, Tokens, Dock, Pouch; Word = a altura do nome dos botões; e CenterTop. Upright = o celular em pé. A tela:
 	      W, H     o tamanho em pixels           Touch  celular ou tablet (o direcional e o pulo do Roblox moram embaixo)
 	      Scale    a escala da interface         Inset  a barra do Roblox no topo
-	      Menu     quantos botões grandes        Small  quantos pequenos
 	      Dock     a altura do que está no meio de baixo (as armas ou a barra da esteira), 0 = nada; DockW, a largura
-	Computador: os botões em pé logo em cima do canto do dinheiro (o canto de cima da tela é do bate-papo do Roblox).
-	Toque: os botões começam embaixo da barra do Roblox e o dinheiro fica em cima do direcional, que o dedo cobre. Com o celular em pé, os botões
-	vão deitados no alto (sobra largura e os recados do meio ficam embaixo deles), as armas sobem para cima do direcional e do pulo, e o dinheiro
-	fica em cima das armas.
+	      Pouch    a bolsinha dos decodificadores no fim do cinto (HudLayout.Belt); nil = não está na tela
+	Computador: os botões em cima do canto do dinheiro (o canto de cima da tela é do bate-papo do Roblox).
+	Toque: o dinheiro fica em cima do direcional, que o dedo cobre, e os botões em cima do dinheiro. Com o celular em pé, as armas sobem para cima do
+	direcional e do pulo, o dinheiro fica em cima das armas e a bolsinha, que não cabe no cinto, na ponta direita, em cima dele.
+	  HudLayout.Belt(tela, armas, tipos) -> a largura do cinto com a bolsinha no fim, e a bolsinha: a largura dela, quantos tipos de decodificador ela
+	                            mostra e se está em cima da ponta do cinto (Up). Um tipo só cabe num lugar de arma. Falta espaço? Ela mostra menos tipos (o
+	                            melhor fica) e, se nem assim couber, sobe
+	  HudLayout.Beside(tela, w, corpo) -> o X de um cartãozinho de w pixels do lado esquerdo do boneco (`corpo` = do meio da tela até ele), no celular
+	                            deitado. Ali ele pisa nos dois botões ou no dinheiro? Chega mais perto do boneco. Nem assim (o celular estreito)? Fica no
+	                            lugar da LOJA, que sai enquanto ele está na tela (o Hud cuida disso)
+	  HudLayout.Hit(a, b)    -> um lugar pisa no outro?
+	  HudLayout.Stacked(tela) -> os botões tomam a lateral inteira? Não mais: do lado esquerdo está livre tudo o que fica em cima do Menu (Row)
 	  HudLayout.Attack(tela) -> o quadrado do botão de atacar (só no toque), em cima do pulo do Roblox
 	  HudLayout.Race(tela)   -> o cartão da corrida (o último minuto): no toque, na ponta direita da faixa da barra do Roblox (o lugar do relógio do
 	                            canto, que sai); no computador, embaixo à direita, em cima dos botões da fuga (o alto é da lista de jogadores)
@@ -29,29 +35,16 @@ local Config = require(script.Parent.Config)
 
 local HudLayout = {}
 
-export type Screen = { W: number, H: number, Touch: boolean, Scale: number, Inset: number, Menu: number, Small: number, Dock: number, DockW: number }
+export type Pouch = { W: number, Kinds: number, Up: boolean }
+export type Screen = { W: number, H: number, Touch: boolean, Scale: number, Inset: number, Dock: number, DockW: number, Pouch: Pouch? }
 export type Rect = { X: number, Y: number, W: number, H: number }
 
 local L = Config.UI.Hud
-local MIDDLE = 0.66 -- com o celular em pé, até aqui (da altura da tela) o meio é do jogo
+local B = Config.UI.Menu.Button
 
 -- o pulo e o direcional do Roblox: pequenos na tela de até 500 px no lado menor
 local function compact(s: Screen): boolean
 	return math.min(s.W, s.H) <= Config.UI.Escape.SmallScreen
-end
-
--- os botões ficam um embaixo do outro com a tela deitada (na janela baixinha do computador não cabem)
-function HudLayout.Stacked(s: Screen): boolean
-	return s.W > s.H and (s.Touch or s.H / s.Scale >= L.TallView)
-end
-
--- os botões em pé, em unidades da interface: de um grande ao outro, e o quadrado de cada pequeno (no toque, o dedo precisa de Touch.MinPx)
-function HudLayout.Steps(touch: boolean, scale: number): (number, number)
-	if touch then
-		local finger = math.ceil(Config.UI.Touch.MinPx / scale)
-		return math.max(L.Touch.Step, finger), math.max(L.SmallStep, finger)
-	end
-	return L.Step, L.SmallStep
 end
 
 -- o tamanho de cada arma: no toque ele cresce até ter TouchPx na tela
@@ -68,13 +61,35 @@ local function rect(x: number, y: number, w: number, h: number): Rect
 	return { X = x, Y = y, W = w, H = h }
 end
 
+local function upright(s: Screen): boolean -- o celular em pé
+	return s.Touch and s.H > s.W and compact(s)
+end
+
+function HudLayout.Belt(s: Screen, weapons: number, kinds: number): (number, Pouch?)
+	local W = Config.UI.Weapons
+	local k = s.Scale
+	local belt = HudLayout.DockWidth(weapons, s.Touch, k)
+	if kinds <= 0 then
+		return belt, nil
+	end
+	local slot, tall = HudLayout.Slot(s.Touch, k), upright(s)
+	-- o espaço que ela pode tomar, em medidas do desenho: no cinto, o que sobra entre o dinheiro (ou o direcional) e o pulo; em pé, a faixa do dinheiro
+	local side = if not s.Touch then (L.Margin + L.W + L.Gap) * k elseif compact(s) then L.Stick.SmallW else L.Stick.BigW
+	local free = if tall then s.W / k - 2 * L.Margin - L.Touch.W - L.BreathW - 2 * L.Gap else (s.W - 2 * side) / k - (if belt > 0 then belt + W.Gap else 0)
+	local shown = math.min(kinds, #W.Pouch.Wide)
+	while shown > 1 and slot * W.Pouch.Wide[shown] > free do
+		shown -= 1
+	end
+	local wide = math.floor(slot * W.Pouch.Wide[shown])
+	local up = tall or (belt > 0 and wide > free)
+	return if up then belt elseif belt > 0 then belt + W.Gap + wide else wide, { W = wide, Kinds = shown, Up = up }
+end
+
 function HudLayout.Of(s: Screen): any
 	local k, m = s.Scale, L.Margin
-	local tall = s.H > s.W
-	local stacked = HudLayout.Stacked(s)
-	local narrow = s.Touch and tall and compact(s) -- o celular em pé
+	local narrow = upright(s)
 	-- embaixo de tudo: com o celular em pé, a pilha do meio fica em cima do direcional e do pulo
-	local foot = if s.Touch and tall and compact(s) then L.AboveThumbs else m * k
+	local foot = if narrow then L.AboveThumbs else m * k
 	local dock = rect((s.W - s.DockW * k) / 2, s.H - foot - s.Dock * k, s.DockW * k, s.Dock * k)
 	local above = if s.Dock > 0 then dock.Y - L.Gap * k else s.H - foot
 	local stats: Rect
@@ -85,42 +100,42 @@ function HudLayout.Of(s: Screen): any
 	else
 		stats = rect(m * k, s.H - (m + L.StatsH) * k, L.W * k, L.StatsH * k)
 	end
-	local friend: Rect? = rect(stats.X + stats.W + (L.Friend.Gap - L.Friend.Room) * k, stats.Y, L.Friend.W * k, stats.H)
-	if friend and s.Dock > 0 and friend.X + friend.W > dock.X and friend.Y + friend.H > dock.Y then
-		friend = nil -- a barra da esteira é comprida: enquanto ela está, o amigo sai
-	end
-	local P = if s.Touch then Config.UI.NextPrize.Touch else Config.UI.NextPrize
-	local long = (if s.Touch then L.Touch.Bag else L.Bag) + P.Gap + P.Max + 4 + P.Go -- o maior texto e a bolinha de tocar
-	local prize = rect(stats.X, stats.Y - (P.Up + P.H) * k, long * k, P.H * k)
-	-- o fôlego: no meio, em cima das armas; na tela estreita, do lado do dinheiro
-	local breath = rect(if narrow then s.W - (m + L.BreathW) * k else (s.W - L.BreathW * k) / 2, above - L.TubeH * k, L.BreathW * k, L.TubeH * k)
-	local menu: Rect
-	local step, cell = HudLayout.Steps(s.Touch, k)
-	if stacked then
-		local w, h = (L.Col + cell) * k, math.max(s.Menu, s.Small) * step * k
-		menu = rect(m * k, if s.Touch then s.Inset + L.Touch.Drop else prize.Y - L.Lift * k - h, w, h)
-	else
-		-- deitados, cada um na sua casa (no toque a área de um não pode pegar a do vizinho). No computador baixinho, em cima do dinheiro
-		menu = rect(m * k, if s.Touch then s.Inset + L.Drop else prize.Y - (L.Lift + L.Step) * k, (s.Menu + s.Small) * L.Col * k, L.Step * k)
-	end
-	-- as fichas (peças e decodificadores), que aparecem um instante: do lado dos botões ou embaixo deles
-	local tw, th = L.TokensW * k, L.CounterH * k
-	local beside = menu.X + menu.W + L.Gap * k
-	local tokens: Rect
-	if stacked then
-		tokens = rect(beside, menu.Y + (s.Menu - 1) * step * k, tw, th)
-	elseif s.Touch and tall and beside + tw <= s.W - m * k then
-		tokens = rect(beside, menu.Y + (menu.H - th) / 2, tw, th)
-	else
-		tokens = rect(menu.X, if s.Touch then menu.Y + menu.H + L.Gap * k else menu.Y - L.Gap * k - th, tw, th)
-	end
+	-- os dois botões, com o nome embaixo de cada um: no celular, sempre do mesmo tamanho; no resto, crescem com a tela
+	local side = if s.Touch and compact(s) then B.Small else B.Size * math.max(1, k)
+	local word, apart = math.max(B.Word * k, B.WordPx), B.Gap * math.max(1, k)
+	local row = rect(m * k, stats.Y - B.Lift - word + B.Over - side, 2 * side + apart, side + word - B.Over)
+	local menu, store = rect(row.X, row.Y, side, side), rect(row.X + side + apart, row.Y, side, side)
+	-- a bolsinha: no fim do cinto ou, sem lugar, em cima da ponta dele (em pé, na beirada direita da tela)
+	local slot, bag = HudLayout.Slot(s.Touch, k) * k, if s.Pouch then s.Pouch.W * k else 0
+	local lifted = narrow or (s.Pouch ~= nil and s.Pouch.Up)
+	local pouch = rect((if narrow then s.W - m * k else dock.X + dock.W) - bag, (if lifted then above else dock.Y + dock.H) - slot, bag, slot)
+	-- o fôlego: no meio, em cima das armas; em pé, entre o dinheiro e a bolsinha
+	local free = if bag > 0 then L.Gap * k else 0
+	local breath = rect(if narrow then pouch.X - free - L.BreathW * k else (s.W - L.BreathW * k) / 2, above - L.TubeH * k, L.BreathW * k, L.TubeH * k)
+	-- as peças, que aparecem um instante: do lado dos botões; em pé, mais embaixo, que ali do lado já é o meio da tela
+	local th = L.CounterH * k
+	local tokens = rect(math.max(row.X + row.W, stats.X + stats.W) + L.Gap * k, if narrow then row.Y + row.H - th / 3 else menu.Y + (side - th) / 2, L.TokensW * k, th)
 	return {
-		Stacked = stacked, Step = step, Cell = cell, Dock = dock, Stats = stats, Friend = friend, Breath = breath, Menu = menu, Tokens = tokens,
-		Prize = if menu.Y + menu.H <= prize.Y and not (narrow and prize.Y < s.H * MIDDLE) then prize else nil,
+		Dock = dock, Pouch = pouch, Stats = stats, Breath = breath, Tokens = tokens, Menu = menu, Store = store, Row = row, Word = word, Upright = narrow,
 		Ledge = if narrow then stats.Y else nil, -- até onde sobe a pilha de baixo, quando o dinheiro também está nela
-		-- o topo do meio: com a tela em pé, embaixo dos botões (e das fichas, na tela estreita em que elas descem)
-		CenterTop = if tall then math.max(menu.Y + menu.H, tokens.Y + tokens.H) + L.Drop else s.Inset + Config.UI.Toast.Margin,
+		CenterTop = s.Inset + Config.UI.Toast.Margin, -- o topo do meio
 	}
+end
+
+function HudLayout.Beside(s: Screen, w: number, body: number): number
+	local at = HudLayout.Of(s)
+	local x = s.W / 2 - body * s.Scale - w
+	local free = math.max(at.Row.X + at.Row.W, at.Stats.X + at.Stats.W) + L.Gap * s.Scale
+	return if x < free and free + w <= s.W / 2 - L.Near * s.Scale then free else x
+end
+
+function HudLayout.Hit(a: Rect, b: Rect): boolean
+	return a.X < b.X + b.W and b.X < a.X + a.W and a.Y < b.Y + b.H and b.Y < a.Y + a.H
+end
+
+-- quem pergunta é o que mora do lado esquerdo e quer saber se desvia para o lado ou para cima deles (o quadro dos jogos da esteira)
+function HudLayout.Stacked(_: Screen): boolean
+	return false
 end
 
 function HudLayout.Attack(s: Screen): Rect

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-Confere os LADRÕES RIVAIS (Config.Rivals) num servidor do Roblox de verdade (Open Cloud, Luau Execution): as trilhas no mapa com a colisão de verdade, as casas vagas,
-a chegada pelo bueiro e a casa que cai do céu, o roubo da loja, a queda e o saco no chão, a tentativa numa casa (o cachorro, o segurança, o roubo e a volta com o
-bônus) e a volta para o bueiro quando chega gente.
+Confere os LADRÕES RIVAIS (Config.Rivals) num servidor do Roblox de verdade (Open Cloud, Luau Execution). Eles estão DESLIGADOS (Config.Rivals.On = false): a conferência
+de sempre é que NADA nasce, com o servidor vazio e a pessoa pronta: nem corpo, nem casa, nem aviso, e os sete terrenos são das pessoas.
 
-    python3 avenida/tools/smoke/rivais_check.py                  # roda as três partes ao mesmo tempo e julga
-    python3 avenida/tools/smoke/rivais_check.py --parte=roubo    # só uma: roubo (as trilhas, a chegada e a loja), casa (a tentativa na casa de alguém) ou gente (a mudança e os corpos)
+    python3 avenida/tools/smoke/rivais_check.py                  # desligados: nada nasce
+    python3 avenida/tools/smoke/rivais_check.py --ligados        # liga só no teste e roda as três partes de antes ao mesmo tempo (para o dia em que voltarem)
+    python3 avenida/tools/smoke/rivais_check.py --parte=roubo    # só uma: desligados, roubo (as trilhas, a chegada e a loja), casa (a tentativa na casa de alguém) ou gente (a mudança e os corpos)
     python3 avenida/tools/smoke/rivais_check.py --parte=roubo --script   # só escreve o script
 
+Com eles ligados: as trilhas no mapa com a colisão de verdade, as casas vagas, a chegada pelo bueiro e a casa que cai do céu, o roubo da loja, a queda e o saco no
+chão, a tentativa numa casa (o cachorro, o segurança, o roubo e a volta com o bônus) e a volta para o bueiro quando chega gente.
 Os sistemas são os do jogo (Shops, ShopDoors, Economy, Plots, Home, Invasion, Carry, Combat, Guards, HomeGuards, PedestrianBodies e Rivals), no mapa publicado com as
 trilhas do gerador de agora (as do lugar montado). Os jogadores são tabelas e o Data é um gravador: nenhum DataStore é tocado. Só para o teste, eles descansam pouco. Nas
 partes roubo e casa a tela de uma pessoa anda junto: o módulo de verdade (StarterPlayerScripts/Rivals) desenha os corpos, e a conferência olha quadro a quadro se cada um está
@@ -82,14 +84,17 @@ def server_script(part):
     own = {n: t for n, t in game_check.modules(game_check.GAME) if n in ("PedestrianBodies", "ShopDoors")}  # o ShopDoors não precisa do gancho dos botões
     sources = [(n, own.pop(n, t)) for n, t in casa_check.game_sources()] + list(own.items())
     show = part in ("roubo", "casa")
+    shared = screens_check.shared_sources() if show else game_check.modules(game_check.SHARED)
+    if part != "desligados":
+        shared = [(n, screens_check.swap(t, "On = false, -- DESLIGADOS", "On = true, -- DESLIGADOS", n) if n == "Config" else t) for n, t in shared]
     return "\n".join([
-        "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources() if show else game_check.modules(game_check.SHARED)),
+        "local SHARED_SOURCES = " + game_check.lua_list(shared),
         "local GAME_SOURCES = " + game_check.lua_list(sources),
         f"local SYSTEMS = {{ {names} }}",
         "local TRAILS = [==[" + trails() + "]==]",
         "local CLIENT_SOURCES = " + (game_check.lua_list(client_sources()) if show else "{}"),
         "local STAND_INS = " + (stand_ins() if show else "{}"),
-        MAP, casa_check.HOOK, game_check.default_data(), head, casa_check.BODY, COMMON, SCREEN.replace("--WORLD--", world()) if show else "", PARTS[part],
+        MAP, casa_check.HOOK, game_check.default_data(), head, casa_check.BODY, COMMON if part != "desligados" else "", SCREEN.replace("--WORLD--", world()) if show else "", PARTS[part],
         SCREEN_END if show else "", casa_check.TAIL,
     ])
 
@@ -546,7 +551,31 @@ GENTE = r"""
 """
 
 
-PARTS = {"roubo": ROUBO, "casa": CASA, "gente": GENTE}
+OFF = r"""
+	-- desligados: espera bem mais do que os três levariam para chegar, com uma pessoa sozinha, pronta e com dinheiro em casa
+	machines() scenes()
+	local RC, RV = Config.Rivals, Registry.Rivals
+	RV.PlayerList = function() return people end
+	Registry.Tutorial = { Step = function(p) return p.attrs.Tutorial end, OnRobbed = function() end, OnDelivered = function() end }
+	local ana = fake("Ana", { House = 2, Vault = 50000, Wallet = 5000 })
+	r.on, r.plot = RC.On, Plots.Assign(ana)
+	local People = Config.PedestrianLook.People
+	for i = #People, 2, -1 do table.remove(People, i) end
+	Config.Pedestrians.Outfits, Config.PedestrianLook.ModelWait = 1, 0.5
+	require(ServerScriptService.Game.PedestrianBodies).Init()
+	r.street = waitFor(function() local f = ReplicatedStorage:FindFirstChild("PedestrianBodies") return f ~= nil and f:GetAttribute("Ready") == true end, 40)
+	task.wait(RC.Arrive.First + 2 * RC.Arrive.Gap + RC.Arrive.Rise + 2)
+	local function lodged() local n = 0 for _, plot in Plots.Models() do n += if plot:GetAttribute("Rival") ~= nil then 1 else 0 end return n end
+	r.nothing = { Workspace:FindFirstChild("Rivals") == nil, RV.System() == nil, ReplicatedStorage:FindFirstChild("RivalBodies") == nil, lodged() }
+	r.asks = { #RV.Bodies(), #RV.Yard(1), RV.Yield() == nil, RV.Bitten(-101) == false }
+	r.told = {}
+	for _, note in notes do if string.find(note, "RIVAL_", 1, true) then table.insert(r.told, note) end end
+	r.crowd = {}
+	for _, name in { "Beto", "Caio", "Davi", "Edu", "Fabi", "Gil" } do table.insert(r.crowd, Plots.Assign(fake(name, { House = 1 })) ~= nil) end
+"""
+
+
+PARTS = {"desligados": OFF, "roubo": ROUBO, "casa": CASA, "gente": GENTE}
 
 
 # em cada jeito: o clipe do corpo e como vai o saco (None = tanto faz)
@@ -608,7 +637,14 @@ def check(result, which):
 
     row(all(i["ok"] for i in result["inits"]), f"os sistemas ligam ({[i for i in result['inits'] if not i['ok']] or len(result['inits'])})")
     row(not get("err"), f"a conferência roda até o fim {get('err') or ''}")
-    row(get("system") is True, "o Rivals liga e cria a pasta dele")
+    if which == "desligados":
+        row(get("on") is False and get("plot") is not None and get("street") is True, f"desligados, com uma pessoa em casa e o povo da rua montado ({get('on')}, {get('plot')}, {get('street')})")
+        row(get("nothing") == [True, True, True, 0], f"nenhuma pasta, nenhum laço, nenhum corpo e nenhuma casa deles ({get('nothing')})")
+        row(get("asks") == [0, 0, True, True], f"quem pergunta por eles ouve 'ninguém' ({get('asks')})")
+        row(not get("told"), f"nenhum aviso fala deles ({get('told')})")
+        row(get("crowd") == [True] * 6, f"os sete terrenos são das pessoas ({get('crowd')})")
+    else:
+        row(get("system") is True, "o Rivals liga e cria a pasta dele")
     if which == "roubo":
         row(part("trails", 0, 0) >= 38 and part("trails", 1, 0) > 3000 and not get("ground"), f"as {part('trails', 0)} trilhas têm chão embaixo ({get('trails')}) {get('ground') or ''}")
         row(not get("wall"), f"nada sólido no caminho, fora as portas {get('wall') or ''}")
@@ -637,14 +673,14 @@ def check(result, which):
             f"sem os dois, leva a parte dele do cofre ({get('stole')})")
         row("|casa" in (get("legHouse") or ""), f"o saco diz de quem é ({get('legHouse')})")
         row(part("back", 0, 0) >= part("stole", 1, 1e9) * 1.19 and part("back", 1) is False and part("back", 2) is True, f"tomou de volta: tudo, e mais 20% ({get('back')})")
-    else:
+    elif which == "gente":
         row(get("three") is True and get("crowd") == [True] * 6 and get("empty") is True and all((get("owners") or [False])),
             f"chegou gente: a casa é da pessoa na hora, e eles vão embora ({get('three')}, {get('crowd')}, {get('empty')}, {get('owners')})")
         row(get("left") == [[True, True]] * 3, f"correndo até o bueiro, e mergulhando nele ({get('left')})")
         bodies = get("bodies") or []
         row(get("published") is True and sorted(b[1] for b in bodies) == ["Fumaca", "MaoLeve", "Pantufa"] and all(b[2] and b[3] is True and b[4] and b[5] == 0 for b in bodies),
             f"os três corpos no ReplicatedStorage ({bodies})")
-    if which != "gente":
+    if which in ("roubo", "casa"):
         show(result, which, row)
     errors = [q["text"][:240] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Rivals|Home|HomeGuards|Guards|Plots|Carry|Combat|Economy|Invasion|PlotBuilder|Shops|ShopDoors|PedestrianBodies)\]", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:4] if errors else ''}")
@@ -654,9 +690,9 @@ def check(result, which):
 def main():
     chosen = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--parte=")), None)
     if "--script" in sys.argv:
-        print(server_script(chosen or "roubo"))
+        print(server_script(chosen or "desligados"))
         return 0
-    parts = [chosen] if chosen else list(PARTS)
+    parts = [chosen] if chosen else [p for p in PARTS if p != "desligados"] if "--ligados" in sys.argv else ["desligados"]
     scripts = [server_script(p) for p in parts]
     with ThreadPoolExecutor(len(parts)) as pool:
         results = list(pool.map(lambda a: game_check.run_one("dos rivais: " + a[0], a[1], "280s"), zip(parts, scripts)))

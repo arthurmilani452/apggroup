@@ -123,16 +123,16 @@ return function(t)
 			return { q.X, q.Y, q.X + q.W, q.Y + q.H }
 		end
 		local screens = {
-			{ 750, 381, true }, { 667, 375, true }, { 740, 360, true }, { 844, 390, true }, { 932, 430, true }, { 390, 844, true }, { 360, 740, true }, { 430, 932, true },
+			{ 812, 375, true }, { 750, 381, true }, { 667, 375, true }, { 740, 360, true }, { 640, 360, true }, { 844, 390, true }, { 932, 430, true }, { 390, 844, true }, { 360, 740, true }, { 430, 932, true },
 			{ 1024, 768, true }, { 1375, 1032, true }, { 768, 1024, true }, { 1280, 720, false }, { 1366, 768, false }, { 1920, 1080, false },
 		}
 		for _, q in screens do
 			local w, h, touch = q[1], q[2], q[3]
 			local k = math.clamp(math.min(w / U.Scale.RefW, h / U.Scale.RefH), U.Scale.Min, U.Scale.Max)
-			local s = { W = w, H = h, Touch = touch, Scale = k, Inset = U.TopInset, Menu = 3, Small = 2, Dock = HudLayout.Slot(touch, k), DockW = HudLayout.DockWidth(6, touch, k) }
+			local s = { W = w, H = h, Touch = touch, Scale = k, Inset = U.TopInset, Dock = HudLayout.Slot(touch, k), DockW = HudLayout.DockWidth(6, touch, k) }
 			local at = HudLayout.Of(s)
 			local taken = {
-				botoes = box(at.Menu), armas = box(at.Dock),
+				botoes = box(at.Row), armas = box(at.Dock),
 				-- o canto de baixo: o dinheiro na linha toda e, em cima dele, a velocidade (o tênis e o número), mais curta
 				dinheiro = { at.Stats.X, at.Stats.Y + at.Stats.H - (if touch then U.Hud.Touch.MoneyH else U.Hud.MoneyH) * k, at.Stats.X + at.Stats.W, at.Stats.Y + at.Stats.H },
 				velocidade = { at.Stats.X, at.Stats.Y, at.Stats.X + 130 * k, at.Stats.Y + at.Stats.H / 2 },

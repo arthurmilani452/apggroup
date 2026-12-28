@@ -9,7 +9,8 @@ return function(t)
 	local C = Config.Race
 	local LONG = C.From - C.To
 	local SLOW, FAST = T.Speed(0), T.Speed(Config.Treadmill.MaxLevel)
-	local BASE = 1.7e9 - 1.7e9 % 600 -- um múltiplo de 10 minutos qualquer
+	local HALF = 1800 -- de meia em meia hora (pedido do dono, 27/12/2026; antes, de 10 em 10 minutos)
+	local BASE = 1.7e9 - 1.7e9 % HALF + 600 -- a volta de 10 minutos em que ela cai: o carro-forte aos 150, ela aos 450, o clima aos 570
 	local function part(name: string, run: () -> ())
 		local ok, err = pcall(run)
 		t.check(ok, name .. ": " .. tostring(err))
@@ -18,21 +19,37 @@ return function(t)
 		t.check(math.abs(a - b) <= tol, string.format("%s: esperado %.3f, veio %.3f", what, b, a))
 	end
 
-	part("a hora: a cada 10 minutos, no meio do caminho entre dois carros-fortes, e sempre a próxima", function()
-		t.eq(C.Every, 600)
-		t.eq(C.Offset, 450)
-		t.eq(C.Every, Config.Armored.Every)
-		t.eq(R.Next(0), 450)
-		t.eq(R.Next(450), 1050, "na hora, a próxima é daqui a 10 minutos")
-		for _, now in { BASE, BASE + 449.99, BASE + 123.7, BASE + 599.5 } do
+	part("a hora: de meia em meia hora, no meio do caminho entre dois carros-fortes, e sempre a próxima", function()
+		t.eq(C.Every, HALF, "pedido do dono: de 30 em 30 minutos")
+		t.eq(C.Offset, 1050, "aos 17min30 e aos 47min30 de cada hora")
+		t.eq(C.Every % Config.Armored.Every, 0, "o carro-forte continua no horário dele")
+		t.eq(C.Every % Config.Clima.Every, 0, "e o clima também")
+		t.eq(R.Next(0), 1050)
+		t.eq(R.Next(1050), 2850, "na hora, a próxima é daqui a meia hora")
+		for _, now in { BASE, BASE + 449.99, BASE + 123.7, BASE + 599.5, BASE - 590, BASE + 1200 } do
 			local at = R.Next(now)
-			t.check(at > now and at - now <= 600)
-			t.eq((at - C.Offset) % 600, 0)
+			t.check(at > now and at - now <= HALF)
+			t.eq((at - C.Offset) % HALF, 0)
 		end
 		t.eq(R.At(BASE + 449.9), nil, "antes da hora não tem corrida")
 		t.eq(R.At(BASE + 450), BASE + 450)
 		t.eq(R.At(BASE + 450 + R.Long() - 0.1), BASE + 450)
 		t.eq(R.At(BASE + 450 + R.Long()), nil)
+		t.eq(R.At(BASE + 450 + 600), nil, "dez minutos depois não tem outra")
+		t.eq(R.At(BASE + 450 + 1200), nil, "nem vinte")
+		t.eq(R.At(BASE + 450 + HALF), BASE + 450 + HALF, "a seguinte é meia hora depois")
+		-- a placa da praça e o celular do jogo: a contagem inteira, de 30:00 para baixo, cabe em cinco letras
+		local seen = {}
+		for left = 0, HALF do
+			local text = R.Clock(R.Eta(BASE + 450 - left, BASE + 450))
+			t.check(#text <= 5, text)
+			seen[text] = true
+		end
+		t.check(seen["30:00"] and seen["29:59"] and seen["10:00"] and seen["9:59"] and seen["1:00"] and seen["0:01"], "30:00, 29:59 ... 0:01")
+		-- no sábado o robô gigante toma a vez de um carro-forte em cada três: a corrida nunca vem na volta dele, com todo mundo ainda na arena
+		local robo = Config.Robo
+		t.eq(HALF, robo.Every * robo.Turn, "ele também é de meia em meia hora")
+		t.check((C.Offset - robo.Offset) % HALF >= 600 and (robo.Offset - C.Offset) % HALF >= 600, "um longe do outro")
 	end)
 
 	-- os três eventos do relógio, com tudo que cada um põe na tela: o aviso, a duração e a sobra. Os números vêm do Config
@@ -48,18 +65,18 @@ return function(t)
 		end
 		-- com alguém na frente dele o caminho inteiro, ele ainda some antes de a perua chegar: ninguém segura o carro-forte até a largada
 		t.check(trip(3) <= F.Out, "o teto do carro-forte: " .. trip(3))
-		t.check(F.Offset + F.Out + 20 <= C.Offset, "20 s de folga")
+		t.check(F.Offset + F.Out + 20 <= C.Offset % F.Every, "20 s de folga")
 		local spans = {
-			{ "corrida", C.Offset - C.Card, C.Offset + C.Line + C.Count + C.Limit + C.Podium.Wait + C.Podium.Time + C.Fold },
-			{ "clima", W.Offset - W.Warn, W.Offset + W.Long },
-			{ "carro-forte", F.Offset - F.Warn, F.Offset + trip(nil) },
-		}
+			{ "corrida", C.Offset - C.Card, C.Offset + C.Line + C.Count + C.Limit + C.Podium.Wait + C.Podium.Time + C.Fold, C.Every },
+			{ "clima", W.Offset - W.Warn, W.Offset + W.Long, W.Every },
+			{ "carro-forte", F.Offset - F.Warn, F.Offset + trip(nil), F.Every },
+		} :: { any }
 		t.eq(spans[1][3], C.Offset + R.Long(), "o Long conta tudo: a cena, o 3, 2, 1, os 90 s, o pódio e o murchar")
 		for i, one in spans do
-			t.check(one[3] - one[2] < C.Every, one[1])
+			t.check(one[3] - one[2] < 600, one[1])
 			for j, other in spans do
-				for turn = -2, 2 do -- o mesmo evento das outras voltas do relógio também
-					local from, to = other[2] + turn * C.Every, other[3] + turn * C.Every
+				for turn = -8, 8 do -- o mesmo evento das outras voltas do relógio também: cada um no passo dele
+					local from, to = other[2] + turn * other[4], other[3] + turn * other[4]
 					if i ~= j then
 						t.check(one[3] <= from or to <= one[2], string.format("%s (%.0f a %.0f) encosta em %s (%.0f a %.0f)", one[1], one[2], one[3], other[1], from, to))
 					end
@@ -67,7 +84,7 @@ return function(t)
 			end
 		end
 		-- o contador do clima (o último minuto) também começa depois de o cartão da corrida ter saído da tela
-		t.check(W.Offset - W.Counter >= C.Offset, "dois relógios contando para a mesma hora")
+		t.check(W.Offset - W.Counter >= C.Offset % W.Every, "dois relógios contando para a mesma hora")
 	end)
 
 	part("o percurso: do fim da zona 5 até a boca da praça, dentro do limite até para quem está no nível 0", function()
@@ -219,7 +236,7 @@ return function(t)
 				t.eq(s.Tick, left <= C.Tick)
 				t.eq(s.Signed, false)
 				t.eq(R.Show(now, { Free = true, In = start }).Signed, true)
-				t.eq(R.Show(now, { Free = true, In = start - 600 }).Signed, false, "o lugar da corrida passada não vale")
+				t.eq(R.Show(now, { Free = true, In = start - C.Every }).Signed, false, "o lugar da corrida passada não vale")
 			end
 			t.check(s.Big == nil and s.Watch == nil)
 		end
@@ -284,14 +301,14 @@ return function(t)
 			local name, w, h, touch = view[1], view[2], view[3], view[4]
 			local k = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max)
 			local slot = H.Slot(touch, k)
-			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Menu = 3, Small = 2, Dock = slot + UI.Weapons.Rise, DockW = H.DockWidth(7, touch, k) }
+			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = slot + UI.Weapons.Rise, DockW = H.DockWidth(7, touch, k) }
 			local card, at = H.Race(screen), H.Of(screen)
 			local function hit(a: any, b: any): boolean
 				return a.X < b.X + b.W - 0.5 and b.X < a.X + a.W - 0.5 and a.Y < b.Y + b.H - 0.5 and b.Y < a.Y + a.H - 0.5
 			end
 			t.check(card.X >= 0 and card.Y >= 0 and card.X + card.W <= w and card.Y + card.H <= h, name .. ": dentro da tela")
 			t.check(math.abs(card.W / card.H - D.W / D.H) < 1e-6, "sem achatar")
-			for id, r in { Menu = at.Menu, Stats = at.Stats, Tokens = at.Tokens, Dock = at.Dock, Breath = at.Breath } do
+			for id, r in { Botoes = at.Row, Stats = at.Stats, Tokens = at.Tokens, Dock = at.Dock, Breath = at.Breath } do
 				t.check(not hit(card, r), name .. ": em cima de " .. id)
 			end
 			if touch then
@@ -313,7 +330,11 @@ return function(t)
 			t.check(not hit(card, { X = w * 0.4, Y = h * 0.36, W = w * 0.2, H = h * 0.3 }), name .. ": no meio")
 			-- o cronômetro: no alto, longe do meio
 			local top = H.RaceWatch(screen)
-			t.check(top >= 0 and top + (D.Watch.H + D.Watch.Line) * k <= h * 0.3, name .. ": o cronômetro no alto")
+			t.check(top >= 0 and top + (D.Watch.H + D.Watch.Goal[2] + D.Watch.Line + 8) * k <= h * 0.3, name .. ": o cronômetro no alto, com a barra do tempo a bater")
+			-- a placa do resultado: cabe no alto, com a tarja saindo pela quina, sem descer até o boneco
+			local board = D.Watch.Board
+			t.check((board.W + 24) * k <= w and top + (board.Y + board.H) * k <= h * 0.3 and top + (board.Y + 25 - board.Tag[2] / 2 - 6) * k >= 0, name .. ": a placa do resultado")
+			t.check(board.Left + 4 * D.Watch.Digit + 2 * D.Watch.Dot + 14 + 56 + 80 <= board.W, "o tempo e o dinheiro cabem na mesma linha")
 		end
 	end)
 
@@ -401,7 +422,7 @@ return function(t)
 		for zone = 1, 5 do
 			t.eq(zones[zone], 3, "zona " .. zone)
 		end
-		local again, other = R.Bottles(start), R.Bottles(start + 600)
+		local again, other = R.Bottles(start), R.Bottles(start + C.Every)
 		local same = 0
 		for i, b in list do
 			t.eq(again[i].X, b.X)
@@ -609,19 +630,28 @@ return function(t)
 		t.eq(b.Place, 1)
 	end)
 
-	part("o prêmio, em minutos da máquina: cheio nas três primeiras do dia, um quarto depois", function()
+	part("o prêmio, em minutos da máquina: cheio nas seis primeiras do dia, um quarto depois", function()
 		t.eq(R.Prize(1, false, 0), 2.5)
 		t.eq(R.Prize(2, false, 0), 1.8)
-		t.eq(R.Prize(3, false, 2), 1.4)
+		t.eq(R.Prize(3, false, 5), 1.4)
 		t.eq(R.Prize(4, false, 0), 0.9)
 		t.eq(R.Prize(7, true, 0), 1.4, "bateu o próprio tempo: meio minuto a mais")
-		t.eq(R.Prize(1, true, 3), 0.75, "da quarta em diante, um quarto")
+		t.eq(R.Prize(1, true, 6), 0.75, "da sétima em diante, um quarto")
 		t.eq(R.Prize(nil, false, 0), C.Prize.Join, "não chegou a tempo: participação")
 		t.check(C.Prize.Join < C.Prize.Finish and C.Prize.Finish < C.Prize.Places[3])
 		t.eq(R.Money(2.5, 10), 1500)
 		t.eq(R.Money(0, 10), 0)
-		-- não pode ficar fácil: o dia inteiro de corridas cheias, com sorte em tudo, é menos de 10 minutos da máquina
-		t.check(C.Prize.Full * (C.Prize.Places[1] + C.Prize.Own) < 10)
+		-- não pode ficar fácil. Com uma corrida a cada meia hora são três horas de jogo pagando cheio (antes, meia): quem espera meia hora não recebe um
+		-- quarto do prêmio. E ninguém passa a ganhar mais do que ganhava de 10 em 10 minutos com três cheias, jogue quanto jogar, com sorte em tudo
+		local most = C.Prize.Places[1] + C.Prize.Own
+		local function total(races: number, full: number): number
+			return (math.min(races, full) + math.max(0, races - full) * C.Prize.Rest) * most
+		end
+		for hours = 1, 24 do
+			local old, new = total(hours * 6, 3), total(hours * 3600 / C.Every, C.Prize.Full)
+			t.check(new < old, string.format("em %d h: %.2f minutos da máquina, e eram %.2f", hours, new, old))
+			t.check(new <= hours * 60 * 0.101, string.format("em %d h: %.2f minutos passa de um décimo do que a máquina faz sozinha", hours, new))
+		end
 		for level = 1, Config.Farm.MaxLevel do
 			local income = Formulas.FarmIncome(level)
 			t.check(R.Money(R.Prize(4, false, 0), income) >= 1, "sempre vale alguma coisa")

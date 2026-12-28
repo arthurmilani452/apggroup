@@ -93,7 +93,7 @@ local ok, err = xpcall(function()
 	Registry.Data = { Get = function(p) return p.profile end }
 	Registry.RateLimit = { Allow = function() return true end }
 	local lots, logs = {}, {}
-	Registry.Plots = { Of = function() return nil end, Models = function() return lots end, OwnerOf = function(plot) return plot.owner end,
+	Registry.Plots = { Of = function() return nil end, Models = function() return lots end, OwnerOf = function(plot) return plot.owner end, HolderOf = function(plot) return plot.owner end,
 		IsInside = function(p, plot) return plot.inside == p end, IndexOf = function() return nil end }
 	local ranked = {}
 	Registry.Ranking = { Earned = function(p, n) ranked[p] = (ranked[p] or 0) + n end }
@@ -384,7 +384,7 @@ local ok, err = xpcall(function()
 	start = nextStart()
 	store.data[day] = { Time = 15, Id = 77, Splits = { 3.1, 6.2, 9.4, 12.4 } } -- melhor que o do nível 80 (15,8 s)
 	local solo = person("Sozinho", 80)
-	solo.profile.Data.Race = { Day = RR.Day(clock), Runs = 3, Best = 60 }
+	solo.profile.Data.Race = { Day = RR.Day(clock), Runs = C.Prize.Full, Best = 60 }
 	events = {}
 	advance(start - 40)
 	task.wait(0.1)
@@ -507,7 +507,7 @@ def check(result):
     row(r["closed"], "e a corrida acaba dentro do tempo dela")
     row(r["pulled"] == [True] and r["ghost"], "o recorde melhor de outro servidor chega antes da largada, e quem corre sozinho tem o fantasma dele", [r["pulled"], r["ghost"]])
     s = r["solo"]
-    row(s[0] == 1 and s[1] == s[2] and s[3] == 15 == s[4] and s[5] == 4 and s[6], "a 4ª corrida do dia paga um quarto, com o bônus de bater o próprio tempo; um tempo pior não apaga o recorde", s)
+    row(s[0] == 1 and s[1] == s[2] and s[3] == 15 == s[4] and s[5] == 7 and s[6], "a 7ª corrida do dia paga um quarto, com o bônus de bater o próprio tempo; um tempo pior não apaga o recorde", s)
     row(r["midnight"], "à meia-noite de Brasília o recorde zera")
     row(all(r["offline"]), "com o MemoryStore fora do ar vale o recorde deste servidor", r["offline"])
     row(r["nobody"] and all(r["stuck"]), "sem ninguém, nada acontece; e se o servidor engasga na hora, a perua não sai atrasada", [r["nobody"], r["stuck"]])

@@ -7,7 +7,8 @@
 	- Registro do malote: { Kind = "shop" | "invasion" | "loot", Amount, ShopId?, VictimId?, Item?, Rarity?, Slot?, Round?
 	  (o lugar e a rodada da vitrine: a polícia devolve o item), Shine? ("Ouro" ou "ArcoIris": o acabamento, que vai até a
 	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), Load? (0 a 1: o peso do saco quando não é o do
-	  valor), PickedAt (os.clock), PickPos, Rival? (o Id do ladrão rival de quem este saco foi tomado: Game/Rivals) }.
+	  valor), PickedAt (os.clock), PickPos, Rival? (o Id do ladrão rival de quem este saco foi tomado: Game/Rivals), Neighbor? (true: a casa
+	  era de um vizinho que está fora do jogo, o dinheiro é do jogo e não volta para ninguém: Game/Neighbors) }.
 	- Carry.Add soma no malote das costas (o Banco Cofrão: cada pilha entra no mesmo saco, que cresce).
 	- Nocaute dado pela polícia (Drop "police"): nada fica no chão. Assalto some; invasão volta para o cofre da vítima; item volta
 	  para a vitrine se a rodada é a mesma (CarryRules.OnPolice; Loot.Restore).
@@ -362,6 +363,8 @@ local function expireDropped(d: Dropped)
 			returnToVictim(victim, d.m.Amount)
 		end
 		logInvasionLost(d.m, if victim then "returned" else "lost")
+	elseif d.m.Neighbor then
+		logInvasionLost(d.m, "lost")
 	end
 end
 
@@ -430,6 +433,7 @@ local function spawnDropped(m: any, at: Vector3, blockedUserId: number?)
 	model:PivotTo(CFrame.new(groundPosition(at) + Vector3.new(0, lift, 0)))
 	model:SetAttribute("Amount", m.Amount)
 	model:SetAttribute("Kind", m.Kind)
+	model:SetAttribute("Neighbor", m.Neighbor) -- não é de ninguém daqui: não fica trancado dentro da casa (Home)
 	if m.Kind == "loot" then
 		model:SetAttribute("Item", m.Item)
 		model:SetAttribute("Rarity", m.Rarity)
@@ -506,7 +510,7 @@ end
 -- A polícia nocauteou quem levava o malote: ele não vai para o chão, quem decide o destino é o CarryRules.OnPolice.
 local function policeRecover(player: Player, m: any)
 	local action, restored = giveBack(m, m.Amount)
-	if action == "return_to_vault" then
+	if action == "return_to_vault" or m.Neighbor then
 		logInvasionLost(m, if restored then "returned" else "lost")
 	end
 	notify(player, if m.Kind == "loot" then "POLICE_RECOVERED_ITEM" else "POLICE_RECOVERED", nil, "bad")
@@ -733,6 +737,8 @@ local function deliver(player: Player, state: Carrier)
 
 	-- o que veio das lojas rende mais para quem tem bônus (Game/Bonus); o dinheiro do cofre de outro jogador, não
 	local paid = if Registry.Bonus and m.Kind ~= "invasion" then Registry.Bonus.Pay(player, "Rob", m.Amount) else m.Amount
+	-- as páginas fechadas do álbum pagam a mais no item de vitrine, por fora do bônus (nunca no caixa)
+	paid += if m.Kind == "loot" and Registry.Album then Registry.Album.Extra(player, m.Amount) else 0
 	if Registry.Economy then
 		Registry.Economy.AddWallet(player, paid)
 	end
@@ -774,6 +780,7 @@ local function deliver(player: Player, state: Carrier)
 		if m.Kind == "loot" then
 			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
 			payload.trophy = if Registry.Trophies then Registry.Trophies.OnDelivered(player, m.Item, m.Shine) else nil -- a primeira vez vai para a estante
+			payload.album = if Registry.Album then Registry.Album.OnDelivered(player, payload.trophy) else nil -- e a figurinha dela para o álbum
 		end
 		if Registry.Malas then -- a mala trancada vai para a bancada do Zé Gazua
 			local kept, got = pcall(Registry.Malas.OnDelivered, player, m)
@@ -805,6 +812,14 @@ local function deliver(player: Player, state: Carrier)
 				payload.revenge = got
 			else
 				warn("[Carry] Revenge.OnDelivered falhou:", got)
+			end
+		end
+		if Registry.Crown and Registry.Crown.OnDelivered then -- frente coroa: o saco veio da base da coroa: ela é de quem o entregou
+			local fine, got = pcall(Registry.Crown.OnDelivered, player, m)
+			if fine then
+				payload.crown = got
+			else
+				warn("[Carry] Crown.OnDelivered falhou:", got)
 			end
 		end
 		if Registry.Feedback and Registry.Feedback.Ask then -- a nota rápida: esta entrega é a hora de perguntar? (quase sempre não)
@@ -853,6 +868,9 @@ local function deliver(player: Player, state: Carrier)
 	end
 	if Registry.Gangs then -- os pontos da quadrilha: o que foi roubado, nunca quanto valeu
 		Registry.Gangs.Delivered(player, m)
+	end
+	if Registry.Neighbors then -- a vingança num vizinho que está fora do jogo pagou? (medição)
+		Registry.Neighbors.Avenged(player, m)
 	end
 	if Registry.Economy then
 		Registry.Economy.Push(player)

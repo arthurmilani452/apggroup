@@ -89,7 +89,7 @@ import zipline
 from common import ANCHORS, BOXES, GAP, MAP, PART_SEEDS, RNG, SHOPS, TERRAIN, ZONE_COLORS, box, ghost, part, reseed, wall
 from decor import B, C, D, FLOOR, OVERLAY, SIDEWALK, Wg, frame, sign
 from rbxlx import CF, Color, Content, Inst, Int, Token, UDim2
-from swap import anchor, hitbox, hitboxes
+from swap import anchor, hitbox, hitboxes, soft
 
 TOP = 0.10  # topo da praça (borda) e dos terrenos
 ROAD = 0.12  # topo da pista
@@ -111,8 +111,8 @@ LAMP_X = {1: sorted([estica.X(X0 + 20 + 40.0 * k) for k in range(30)] + [278.5, 
           -1: sorted([estica.X(X0 + 10 + 40.0 * k) for k in range(25)] + [244.5, 414.0, 534.0, 894.0, 1063.5]
                      + [1255.0, 1310.0, 1336.0, 1362.0, 1422.0, 1462.0])}
 # O nome de uma lojinha é baixo: um poste até uns 37 studs antes dela risca o nome para quem vem da praça pelo meio da pista (test_estica). Os que caíam
-# ali foram para o vão entre as lojas (o x de antes -> o de agora); na frente da porta não fica nenhum (small_shops.clear)
-FOR_THE_NAMES = {-1: {95.0: 76.0, 295.0: 278.5, 615.0: 634.0, 1095.0: 1112.5}, 1: {825.0: 841.5}}
+# ali foram para o vão entre as lojas ou para depois da porta (o x de antes -> o de agora); na frente da porta não fica nenhum (small_shops.clear)
+FOR_THE_NAMES = {-1: {95.0: 76.0, 215.0: 226.0, 244.5: 247.5, 295.0: 278.5, 615.0: 634.0, 735.0: 750.0, 1095.0: 1112.5}, 1: {825.0: 841.5, 1105.0: 1103.0}}
 LAMP_X = {side: sorted(FOR_THE_NAMES[side].get(x, x) for x in xs) for side, xs in LAMP_X.items()}
 ASSET_IDS = {}  # as imagens enviadas (Shared/AssetIds) do build_world em andamento: os telões da Cidade Neon (Task 21)
 
@@ -1751,7 +1751,7 @@ def road_lines(ave, n, a, b):
     """A linha da borda (a da zona, ruas.GROUND) num trecho da avenida, rente à sarjeta; na Cidade Neon, de neon ciano."""
     G, neon = ruas.GROUND.get(n), n == 4
     for k in (-1, 1):
-        D(ave, "LaneLine", (a + b) / 2, ROAD + 0.025, k * travessas.LINE, b - a, 0.05, 0.5, (46, 230, 214) if neon else G["line"] if G else (240, 240, 235),
+        D(ave, "LaneLine", (a + b) / 2, ROAD + 0.025, k * travessas.LINE, b - a, 0.05, 0.5, soft((46, 230, 214)) if neon else G["line"] if G else (240, 240, 235),
           "Neon" if neon else "SmoothPlastic", exact=True, shadow=False)
 
 
@@ -1763,7 +1763,7 @@ def walk_neon(ave, a, b):
         x = a
         for c0, c1 in sorted(cuts) + [(b, b)]:
             if c0 - x > 1:
-                D(ave, "WalkNeon", (x + c0) / 2, SIDEWALK - 0.15, k * (WALK1 + 0.15), c0 - x, 0.5, 0.3, (163, 91, 255), "Neon", exact=True, shadow=False)
+                D(ave, "WalkNeon", (x + c0) / 2, SIDEWALK - 0.15, k * (WALK1 + 0.15), c0 - x, 0.5, 0.3, soft((163, 91, 255)), "Neon", exact=True, shadow=False)
             x = c1
 
 
@@ -1798,8 +1798,9 @@ def dashes(ave, crossings):
             continue
         n = zone_of(x)
         if n == 4:
-            D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, (255, 111, 181), "Neon", exact=True, shadow=False)
-            D(ave, "DashGlow", x, ROAD + 0.02, 0, 9, 0.02, 1.6, (255, 111, 181), "Neon", exact=True, shadow=False, transparency=0.7)
+            pink = soft((255, 111, 181), 0.6)
+            D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, pink, "Neon", exact=True, shadow=False)
+            D(ave, "DashGlow", x, ROAD + 0.02, 0, 9, 0.02, 1.6, pink, "Neon", exact=True, shadow=False, transparency=0.8)
         else:
             D(ave, "Dash", x, ROAD + 0.025, 0, 8, 0.05, 0.6, ruas.GROUND[n]["dash"] if n in ruas.GROUND else (255, 215, 80), exact=True, shadow=False)
     end = X0 + MAP["AvenueLength"]
@@ -2074,7 +2075,7 @@ def street_plan(pl):
                     if clear and b - a > 6:
                         out.append(("balustrade", n, side, a, b))
                     a = b + 6
-        if n == 4:
+        if n == 4:  # os varais de lâmpada saíram (dono, 27/12: "tirar aquelas luz que estao nos postes"): só gastam o sorteio deles
             out.append(("strings", n, 0, x0, None))
     return out
 
@@ -2127,7 +2128,7 @@ def build_street(plan):
         elif kind == "balustrade":
             piece(props.balustrade)(m, x, estica.X(extra), side * (WALK1 + 0.45), FLOOR)
         else:
-            neon_strings(m, n)
+            neon_strings(Inst("Model", "Fora"), n)
     financeiro.street(m)  # a calçada da zona 6, com lugar por conta
     return m
 
@@ -2149,7 +2150,7 @@ def build_plot(i, ang):
     # o chão da base é terreno (grama); a peça Ground fica só como referência do retângulo (invisível, sem colisão)
     ghost(plot, "Ground", x, TOP - 0.5, z, pw, 1, pd, ry=ry)
     ghost(plot, "Bounds", x, TOP + 20, z, pw, 40, pd, ry=ry)
-    # caminho do portão até a casa, pátio da casa e piso da máquina de dinheiro (o Quintal2 desenha por cima)
+    # caminho do portão até a casa, pátio da casa e piso da máquina de dinheiro (o Quintal3 desenha por cima)
     Bx(plot, "Walk", 0, TOP + 0.05, 17, 8, 0.1, 36, (205, 198, 186), "Concrete", solid=True, shadow=False)
     Bx(plot, "HousePad", 0, TOP + 0.05, -14, 30, 0.1, 24, (168, 162, 154), "Concrete", solid=True, shadow=False)
     u, w, su, sw = bases.YARD["pads"]["FarmPad"]
@@ -2170,7 +2171,7 @@ def build_plot(i, ang):
         Bx(lines, "Line", (u0 + u1) / 2, OVERLAY + thick / 2, (w0 + w1) / 2, u1 - u0, thick, w1 - w0, flag, exact=True, shadow=False)
     plot.add(lines)
     yard = Inst("Model", "Yard")
-    anchor(yard, "Quintal2", x, TOP, z, ry=ry, colors={"Cor": flag})
+    anchor(yard, "Quintal3", x, TOP, z, ry=ry, colors={"Cor": flag}, alphas=decor.GLASS)
     build_table(yard, L, ry)
     plot.add(yard)
     plot.add(build_stage(L, ry, flag))
@@ -2187,7 +2188,7 @@ def build_plot(i, ang):
 
 
 def build_table(yard, L, ry):
-    """A mesa do plano, em peças, até o Quintal2 chegar: o carretel com o mapa em cima. A Hitbox do carretel fica (dá para contornar)."""
+    """A mesa do plano, em peças, até o Quintal3 chegar: o carretel com o mapa em cima. A Hitbox do carretel fica (dá para contornar)."""
     u, w, _ = bases.YARD["table"]
     x, z = L(u, w)
     C(yard, "TableFoot", x, TOP + 1.2, z, 2.4, 2.2, (150, 98, 54), "Wood", exact=True, shadow=False)

@@ -22,7 +22,7 @@ local serde = require("@lune/serde")
 
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local SCREEN, GAME = "avenida/src/StarterPlayer/StarterPlayerScripts/", "avenida/src/ServerScriptService/Game/"
-local REAL = { Opening = SCREEN, BodyAnim = SCREEN, ClipCook = SCREEN, PedestrianBodies = GAME, CraftedBody = GAME }
+local REAL = { Opening = SCREEN, BodyAnim = SCREEN, ClipCook = SCREEN, CopLights = SCREEN, PedestrianBodies = GAME, CraftedBody = GAME, PoliceBody = GAME }
 local HEAD = Vector3.new(1.57, 1.6, 1.45) -- a Cabeca do corpo de todo mundo
 
 return function(readFile: (string) -> string, load: (string) -> any, spec: any): any
@@ -150,10 +150,11 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any):
 	local plot = folder("Plot1", folder("Plots", space))
 	Instance.new("Part", plot).Name = "Anchors"
 	local shared, screen = folder("Shared", rs), folder("StarterPlayerScripts")
-	for _, name in { "Config", "NatalRules", "PedRig" } do
+	for _, name in { "Config", "NatalRules", "PedRig", "PoliceDress" } do
 		shared:WaitForChild(name)
 	end
 	screen:WaitForChild("CraftedBody")
+	screen:WaitForChild("PoliceBody")
 	local me = Instance.new("Player")
 	me.UserId = 1
 	me:SetAttribute("LowGfx", spec.low)
@@ -171,6 +172,8 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any):
 		for label, at in rows[name].part_centers do
 			local p = Instance.new("Part", model)
 			p.Name, p.Size, p.CFrame = label, if string.sub(label, 1, 7) == "Cabeca_" then HEAD else Vector3.one * 0.2, CFrame.new(at[1], at[2], at[3])
+			local hex = string.match(label, "_(%x%x%x%x%x%x)")
+			p.Color, p.Material = if hex then roblox.Color3.fromHex(hex) else roblox.Color3.new(1, 1, 1), roblox.Enum.Material.SmoothPlastic
 		end
 		return model
 	end

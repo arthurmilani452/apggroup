@@ -1,14 +1,14 @@
 --[[
 	CardRules (ModuleScript em ReplicatedStorage > Shared): o CARTÃO DO LADRÃO (Config.Card), só as contas, sem serviços do Roblox (testado no Lune:
 	card_spec). O servidor (Game/Cards) decide com elas e a tela (CardFX, CardPanel) desenha com as mesmas.
-	  As portas:  CardRules.Doors()              - as 12, na ordem da avenida: { Id, Zone, X, Y, Z = o meio das costas da plaquinha, OutX, OutZ = para
+	  As portas:  CardRules.Doors()              - todas, na ordem da avenida: { Id, Zone, X, Y, Z = o meio das costas da plaquinha, OutX, OutZ = para
 	                                               onde a loja olha, FaceX, FaceZ = para onde a plaquinha olha, Turn = o giro dela (graus, em Y), Scale }
 	              CardRules.Door(id)             - uma delas, ou nil
 	              CardRules.Zone(n) / Zones()    - as portas da zona n / as zonas que têm porta
 	              CardRules.Total(zona?)         - quantas são (na zona, ou ao todo)
 	  De quem é:  `owners` = { [porta] = { UserId, Name, Style } }, quem roubou cada uma por último neste servidor
 	              CardRules.Put(owners, porta, quem) - cola o cartão: { Before = de quem era (só se era de outro), Zone = a zona que ficou inteira dele,
-	                                               Avenue = tem as 12?, Marks = quantas ele tem }; nil = essa porta não existe
+	                                               Avenue = tem todas?, Marks = quantas ele tem }; nil = essa porta não existe
 	              CardRules.Count(owners, userId, zona?) / King(owners, zona?) - quantas são dele / quem tem todas (nil = ninguém)
 	              CardRules.Next(owners, userId, mark, dia, armas?) - o próximo prêmio mais perto: { Zone? , Avenue, Left, Ids = as portas que faltam }.
 	                                               armas = as da pessoa: ele fica entre as zonas que elas encaram
@@ -93,7 +93,8 @@ table.sort(doors, function(a, b)
 	if a.Zone ~= b.Zone then
 		return a.Zone < b.Zone
 	end
-	return ORDER[ShopBook.Folder(a.Id)] < ORDER[ShopBook.Folder(b.Id)]
+	local first, second = ORDER[ShopBook.Folder(a.Id)], ORDER[ShopBook.Folder(b.Id)]
+	return if first ~= second then first < second else a.X < b.X -- as duas lojinhas da zona: a mais perto da praça primeiro
 end)
 for _, door in doors do
 	byId[door.Id] = door
@@ -228,7 +229,7 @@ local function ready(zone: number, weapons: any?): boolean
 end
 
 -- o que falta menos entre os prêmios que ainda não vieram hoje e que a arma da pessoa encara. Empate: onde ela já tem marca, e depois a zona mais perto
--- da praça. Nenhum assim: a primeira zona adiante. Se o que falta para a zona é o mesmo que falta para as 12, é o da avenida, que é maior. Com tudo
+-- da praça. Nenhum assim: a primeira zona adiante. Se o que falta para a zona é o mesmo que falta para todas, é o da avenida, que é maior. Com tudo
 -- pago, a rua inteira continua sendo o alvo
 function CardRules.Next(owners: Owners, userId: number, mark: any, day: number, weapons: any?): Next?
 	local function missing(zone: number?): { string }

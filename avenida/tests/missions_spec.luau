@@ -112,4 +112,48 @@ return function(t)
 		now += 86400 * (if i == 3 then 5 else 1) -- some quatro dias depois do terceiro: continua no quarto
 	end
 	t.check(not Rules.CanStamp(C, Config.Natal, state, now - 3 * 86400), "relógio para trás não dá outro")
+
+	-- a fila dos dias na tela das missões: o cartão de sete, com o de hoje aceso
+	local event = Config.Natal
+	local function row(week: any): string
+		local parts = {}
+		for _, d in week.List do
+			table.insert(parts, d.Day .. ({ taken = "x", today = "!", next = "" })[d.State] .. (if d.Lit then "*" else "") .. (if d.Tomorrow then "+" else "") .. (if d.Last then "$" else ""))
+		end
+		return table.concat(parts, " ")
+	end
+	local function seven(card: any, at: number): string
+		return row(Rules.Week(C, event, Rules.Days(C, event, card, at), nil, 100))
+	end
+	local at = event.Until + 40 * 86400
+	local today = Rules.Day(C, at)
+	t.eq(seven(nil, at), "1!* 2+ 3 4 5 6 7$", "o primeiro dia")
+	t.eq(seven({ Day = today - 1, Stamp = 3 }, at), "1x 2x 3x 4!* 5+ 6 7$", "três carimbados, e o de hoje esperando")
+	t.eq(seven({ Day = today, Stamp = 4 }, at), "1x 2x 3x 4x* 5+ 6 7$", "o de hoje já foi")
+	t.eq(seven({ Day = today, Stamp = 7 }, at), "1x 2x 3x 4x 5x 6x 7x*$", "o último do cartão")
+	t.eq(seven({ Day = today - 9, Stamp = 7 }, at), "1!* 2+ 3 4 5 6 7$", "depois do sétimo, outro cartão, e faltar não zera")
+	t.eq(tostring(Rules.Days(C, event, nil, event.Until - 1)), "nil", "no Natal a fila é a do Noel")
+	t.eq(tostring(Rules.Week(C, event, nil, nil, 100)), "nil", "sem os dois, sem fila")
+	local last = Rules.Week(C, event, { Stamp = 6, Open = true }, nil, 100).List[7].Gift
+	t.eq(last.Money .. " " .. tostring(last.Decoder), "60000 Raro", "o que o sétimo dá é o que o servidor paga")
+
+	-- no Natal: os presentes do Noel, de cinco em cinco, e nunca um que não dá mais tempo de pegar
+	local function noel(count: number, when: number): string
+		local state = Natal.State(event, { Count = count, Day = 0 }, when)
+		return row(Rules.Week(C, event, nil, state, 100))
+	end
+	local function got(count: number, when: number): string
+		return row(Rules.Week(C, event, nil, Natal.State(event, { Count = count, Day = Natal.Day(event, when) }, when), 100))
+	end
+	local first = event.From + 3600
+	t.eq(noel(0, first), "1!* 2+ 3 4 5$", "o primeiro presente")
+	t.eq(got(1, first), "1x* 2+ 3 4 5$", "pegou o de hoje")
+	t.eq(noel(5, first + 5 * 86400), "6!* 7+ 8 9 10$", "a roda recomeça e o número segue")
+	t.eq(noel(1, event.Until - 3600), "1x 2!*", "no último dia do evento, só o de hoje")
+	t.eq(got(2, event.Until - 3600), "1x 2x*", "e nada de amanhã")
+	t.eq(noel(1, event.Until - 86400 - 3600), "1x 2!* 3+", "na véspera, só mais um")
+	for i, d in Rules.Week(C, event, nil, Natal.State(event, { Count = 0, Day = 0 }, first), 100).List do
+		local gift = Natal.Gift(event, i - 1, 100)
+		t.eq(d.Gift.Money .. d.Gift.Smoke .. d.Gift.Parts .. tostring(d.Gift.Decoder), gift.Money .. gift.Smoke .. gift.Parts .. tostring(gift.Decoder), "o prêmio mostrado é o do Noel: " .. i)
+	end
 end

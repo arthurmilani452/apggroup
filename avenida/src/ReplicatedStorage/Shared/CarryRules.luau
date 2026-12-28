@@ -45,8 +45,14 @@ function CarryRules.StatFor(kind: string?): string
 	return "Invasions"
 end
 
+-- saiu do cofre de quem está jogando? O da casa de um vizinho que está fora do jogo (m.Neighbor, Game/Neighbors) não tem para onde voltar: o dinheiro é
+-- do jogo. Quem o pegar do chão leva, e com a polícia ou com o tempo ele some
+local function owed(m): boolean
+	return m.Kind == "invasion" and not m.Neighbor
+end
+
 function CarryRules.OnPickup(m, pickerId): string
-	if m.Kind == "invasion" and m.VictimId == pickerId then
+	if owed(m) and m.VictimId == pickerId then
 		return "return_to_vault"
 	end
 	return "carry"
@@ -58,7 +64,7 @@ function CarryRules.Extra(m): number
 end
 
 function CarryRules.OnExpire(m): string
-	if m.Kind == "invasion" then
+	if owed(m) then
 		return "return_to_vault"
 	end
 	return "vanish"
@@ -67,7 +73,7 @@ end
 -- nocaute dado pela polícia (parte C): o malote nunca fica no chão. Assalto some; invasão volta para o cofre da vítima;
 -- item da vitrine volta para ela (se ainda for a rodada dele: quem decide é o Loot.Restore)
 function CarryRules.OnPolice(m): string
-	if m.Kind == "invasion" then
+	if owed(m) then
 		return "return_to_vault"
 	elseif m.Kind == "loot" then
 		return "return_to_showcase"

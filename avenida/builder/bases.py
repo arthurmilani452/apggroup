@@ -24,7 +24,7 @@ dinheiro, a placa do dono e a esteira) ficam no Config.PlotLook e chegam ao Blen
   TREADMILL          a âncora Treadmill do terreno (x, z), em cima do palco; com STAGE["yaw"] e STAGE["top"], a mesma do
                      Config.PlotLook.Treadmill (At, Yaw, Up)
   MINT               a âncora Farm do terreno (x, z): a máquina de dinheiro grande, com a frente (+X) para o caminho
-  YARD               o quintal (modelo Quintal2 e o piso em blocos): o piso da máquina, as pedras que o ligam ao caminho, a mesa do
+  YARD               o quintal (modelo Quintal3, o Quintal2 com as luzes do caminho de vidro, e o piso em blocos): o piso da máquina, as pedras que o ligam ao caminho, a mesa do
                      plano (`table`: o centro e o raio do tapete dela), os canteiros da frente e as lampadinhas do caminho, em (u, w,
                      tamanhos) no frame do terreno
   TRIS               o limite de triângulos de cada modelo (as bases contam 7 vezes nas vistas, R-A16c: tudo enxuto)
@@ -52,7 +52,7 @@ YARD = dict(
     beds=[(-16.6, 29.9, 19.6, 2.9), (16.6, 29.9, 19.6, 2.9)],  # os canteiros da frente, encostados na linha pintada
     lamps=[(5.7, 26.4), (-5.7, 26.4), (5.7, 0.6), (-5.7, 0.6)],
 )
-TRIS = dict(Cerca1=1000, Cerca2=1000, Cerca3=1000, Farm=330, Esteira=560, LinhasBase=160, Quintal2=3400, PalcoEsteira=1800)
+TRIS = dict(Cerca1=1000, Cerca2=1000, Cerca3=1000, Farm=330, Esteira=560, LinhasBase=160, Quintal2=3400, Quintal3=3600, PalcoEsteira=1800)
 PORTAO_TRIS = dict(Portao1=1200, Portao2=1500, Portao3=1450)  # as folhas do portão de cada cercado (art/blender/Portoes.py), como desenhadas; entra uma por base
 PORTAO_VELHO = {1: 210, 2: 186, 3: 247}  # o portão desenhado na Cerca<n> (peças Portao_): o PlotBuilder tira, então não conta no peso
 ESTEIRA_TRIS = 8300  # cada uma das 15 esteiras dos níveis (art/blender/Esteiras.py), como desenhada; no mapa entra uma por base

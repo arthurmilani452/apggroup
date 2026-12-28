@@ -149,7 +149,7 @@ local ok, err = pcall(function()
 		Missions.On("MissionDone", done("Dinheiro"))
 		waitFor(call, 2) task.wait(0.2)
 		out.shots["aviso_" .. name] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(hudGui)) }
-		r["badge_" .. name] = hudGui.Left.Phone.Badge.Visible
+		r["badge_" .. name] = (Hud.Waiting().Missions or 0) > 0 and hudGui.Left.Menu:FindFirstChild("Badge", true).Visible
 		host:Destroy()
 		host = column(name)
 		start()
@@ -167,7 +167,7 @@ local ok, err = pcall(function()
 		host:Destroy()
 	end
 	Hud.Update(snapshot({ Missions = STATES.novo }))
-	r.noBadge = hudGui.Left.Phone.Badge.Visible == false
+	r.noBadge = (Hud.Waiting().Missions or 0) == 0
 
 	-- os avisos: um por vez, cada um na hora dele; tocar abre as missões
 	Config.UI.Missions.Notice.Life = 1.2
@@ -291,7 +291,7 @@ local ok, err = pcall(function()
 	task.wait(0.4)
 	r.landed = mark ~= nil and math.abs(mark.Slam.Scale - 1) < 0.01
 	-- o relógio das novas anda sozinho
-	local clockNow = find("Next").Text
+	local clockNow = string.gsub(find("Next").Text, "\n", " ")
 	r.clock = clockNow
 	Phone.Toggle() settle()
 	player:SetAttribute("LessMotion", true)
@@ -392,7 +392,7 @@ def check_telas(result):
     row(not get("err"), f"tudo monta sem erro {get('err') or ''}")
     row(get("switched") is True and get("shown") is True and get("showOpens") is True, "as duas placas trocam a página sem fechar, e o aviso leva direto às missões")
     row(get("opensOnPrize") is True and get("asBefore") is True, "com prêmio esperando o mural abre nas missões; sem missões no State ele fica como era")
-    row(all(get(f"badge_{n}") is True for n in ("pc", "celular", "empe")) and get("noBadge") is True, "o ! do celular aparece com prêmio e some sem ele")
+    row(all(get(f"badge_{n}") is True for n in ("pc", "celular", "empe")) and get("noBadge") is True, "a bolinha do MENU conta a missão pronta, e deixa de contar sem ela")
     row(get("waits") == "", f"o aviso espera a fuga, o malote, o alarme, o tutorial, o botão segurado, o título, um painel e o aviso do Natal (furou: {get('waits') or 'nenhum'})")
     money = "{:,}".format(get("pay") or 0).replace(",", ".")
     row(get("calls") == [f"Pastel pra viagem | Deu bom! Pega ${money}", f"Foi o caramelo! | Deu bom! Pega ${money}"] and get("callsAtOnce") == 1 and get("callsLeft") is False,

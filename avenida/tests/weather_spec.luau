@@ -14,11 +14,10 @@ return function(t)
 		t.check(byName[name] ~= nil, "Config.Weather.Zones." .. name .. " não é uma zona do Config.Zones")
 	end
 
-	-- o brief: folhas (Bairro e Bairro Nobre), poeira (Deserto), neve (Montanha), cinzas (Vulcão)
+	-- folhas (Bairro e Bairro Nobre), neve (Montanha) e cinzas (Vulcão)
 	local expect = {
 		Bairro = "Folhas",
 		["Bairro Nobre"] = "Folhas",
-		Deserto = "Poeira",
 		["Montanha Nevada"] = "Neve",
 		Vulcao = "Cinzas",
 	}
@@ -29,6 +28,22 @@ return function(t)
 			t.eq(fx.Kind, kind, "o clima do " .. name)
 		end
 	end
+
+	-- o Deserto ficou sem a poeira (pedido do dono): nada sopra lá, de dia nem de noite; no Natal neva como nos outros
+	t.eq(R.For(Config, byName["Deserto"]), nil, "o Deserto não tem mais poeira no ar")
+	t.eq(R.For(Config, byName["Deserto"], nil, true), nil, "nem de noite")
+	t.check(R.Event(Config, true) ~= nil and R.For(Config, byName["Deserto"], R.Event(Config, true)) == R.Event(Config, true), "no Natal neva no Deserto também")
+	for _, list in { W.Zones, W.Night } do
+		for name, fx in list do
+			t.check(fx.Kind ~= "Poeira", name .. ": poeira no ar")
+		end
+	end
+	-- e o ar de lá é limpo e quente: menos névoa do que em qualquer outra zona (dá para ver até o fim da rua) e a cor puxando para o sol
+	local desert = Config.Zones[byName["Deserto"]].Light
+	for name, n in byName do
+		t.check(name == "Deserto" or desert.Fog < Config.Zones[n].Light.Fog, "o Deserto tem menos névoa que " .. name)
+	end
+	t.check(desert.Tint[1] > desert.Tint[2] and desert.Tint[2] > desert.Tint[3], "a luz do Deserto é quente")
 
 	-- nada na praça (zona 0), na Praia, na Cidade Neon e no Centro Financeiro; nem em zona que não existe
 	t.eq(R.For(Config, 0), nil, "a praça fica sem clima")
@@ -68,7 +83,7 @@ return function(t)
 		end
 		t.check(fx.Drop >= 0 and fx.Drop <= W.Box[2], name .. ": a altura da nuvem de partículas")
 	end
-	t.eq(count, 5, "cinco zonas com clima")
+	t.eq(count, 4, "quatro zonas com clima")
 	t.check(W.Box[1] >= 40 and W.Box[3] >= 40 and W.Box[2] > 0, "a caixa em volta da câmera")
 
 	-- "gráficos baixos": metade da taxa
@@ -85,7 +100,7 @@ return function(t)
 	t.eq(R.Texture({ clima_floco = "rbxassetid://2" }, "Neve"), "rbxassetid://2", "a neve usa a imagem do AssetIds")
 	t.eq(R.Texture(ids, "Folhas"), ids.clima_folha, "as folhas do jogo usam a folha")
 	t.check(R.Texture({}, "Folhas"):find("rbxasset://", 1, true) == 1, "sem o ID, as folhas caem na imagem do Roblox")
-	t.check(R.Texture({}, "Poeira"):find("smoke_main", 1, true) ~= nil, "a poeira usa a fumaça do Roblox")
+	t.check(R.Texture({}, "Cinzas"):find("smoke_main", 1, true) ~= nil, "as cinzas usam a fumaça do Roblox")
 	t.check(R.Texture({}, "Inventado"):find("rbxasset://", 1, true) == 1, "clima desconhecido cai numa imagem do Roblox")
 
 	-- a fiação: o ClientMain liga o Weather num pcall, como o Pedestrians

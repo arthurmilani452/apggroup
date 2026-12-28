@@ -157,10 +157,11 @@ def treadmill_stages():
     return len(stages)
 
 
-def hud_counters():
-    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "Hud.luau"), encoding="utf-8").read()
-    m = re.search(r"local COUNTERS = \{([^}]*)\}", text)
-    assert m, "COUNTERS do Hud não achado"
+def menu_tiles():
+    """Os ladrilhos do MENU (cada um tem o nome dele escrito embaixo do desenho)."""
+    text = open(os.path.join(SHARED, "MenuRules.luau"), encoding="utf-8").read()
+    m = re.search(r"MenuRules\.Tiles = \{([^}]*)\}", text)
+    assert m, "MenuRules.Tiles não achado"
     return re.findall(r'"(\w+)"', m.group(1))
 
 
@@ -277,7 +278,7 @@ def prefix_rules():
         "CLIMA_ON_": clima,
         "HUD_DEC_": config_ids("Decoders", True),
         "HUD_PIS_": config_ids("Pistons", True),
-        "HUD_ICON_": hud_counters(),
+        "MENU_": menu_tiles(),
         "TUT_": [str(n) for n in range(1, config_number("Tutorial", "Steps") + 1)],
         # as duas metades do nome da quadrilha (GangBadge.Name)
         "GANG_A_": gang_words("First"),
@@ -318,6 +319,9 @@ def prefix_rules():
         # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
         "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria", "Amanha"],
         "TOMORROW_GIFT_": ["Natal", "Carimbo"],  # o presente de amanhã (TomorrowRules.Gift)
+        # a janela dos golpes: a placa de cada quarteirão do mapa (a praça tem a PHONE_PLAZA) e o que a base e o ferro-velho fazem
+        "PHONE_ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "PHONE_ABOUT_": ["Base", "JunkShop"],
         "LOOK_": re.findall(r'Kind = "(\w+)", Cookies = ', _config_block("HomeGuards")),  # os visuais raros do cachorro (LookRules)
         "CODE_PIG_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),  # o porquinho de cada marco da senha do dia
         "CODE_PRIZE_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),

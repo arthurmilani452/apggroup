@@ -7,12 +7,14 @@
 	  Missions.Count(player, tipo, quanto)  - o que o servidor viu: "Caixas" (Shops e Museum: o caixa, não o item da vitrine), "Melhorar"
 	                                          (Economy: o que se compra na base). Uma missão nova só precisa chamar isto com o nome dela
 	  Missions.Delivered(player, m, quanto) - a entrega na base (Carry): "Vitrine" e "Dinheiro". O que saiu da base de outro jogador não
-	                                          conta: dois amigos roubariam um ao outro só para fechar a missão
+	                                          conta: dois amigos roubariam um ao outro só para fechar a missão. O da casa de um vizinho que está
+	                                          fora do jogo conta: é o jogo que paga, e cada um só pode ser invadido uma vez por dia
 	  Missions.Run(player, segundos)        - "Esteira": correndo de verdade na esteira dela (Treadmill)
 	  Missions.Chased(quem)                 - "Fuga": quem a polícia persegue agora, a cada passo dela (Police). Despistou quem ficou na
 	                                          lista Escape.Chase s e continua fora dela há Escape.Clear s, de pé, com o mesmo personagem
 	  Missions.Take(player, qual)           - o pedido da tela (Remotes.Missions): 1 a 3, "Kit" ou "Card" -> (ok, { items, stamp? }?)
-	  Missions.State(player) / Card(player) - o que a tela mostra (Economy.Snapshot), ou nil: { Left, Kit, List } e { Stamp, Income }
+	  Missions.State(player) / Card(player) - o que a tela mostra (Economy.Snapshot), ou nil: { Left, Kit, List, Days } e { Stamp, Income }.
+	                                          Days = os carimbos do cartão, para a fila dos dias (nil no Natal)
 	Virou o dia (meia-noite de Brasília): o prêmio pronto que ninguém pegou entra sozinho e vêm as três novas. A pessoa fica sabendo pelo
 	Event "MissionLate" { items }; a missão que fica pronta manda o "MissionDone" { Kind, Goal, Money, Icon }.
 	O cartão só abre depois do Natal (MissionRules.CanStamp): o presente do dia do Ladrão Noel e o dele nunca saem juntos.
@@ -129,7 +131,7 @@ function Missions.Make(deps: Deps)
 	end
 
 	function system.Delivered(player: any, m: any, amount: number)
-		if m.Kind ~= "loot" and not (m.Kind == "shop" and m.ShopId) then
+		if m.Kind ~= "loot" and not (m.Kind == "shop" and m.ShopId) and not m.Neighbor then
 			return
 		end
 		if m.Kind == "loot" then
@@ -219,7 +221,7 @@ function Missions.Make(deps: Deps)
 		for i, m in data.Missions.List do
 			list[i] = { Kind = m.Kind, Goal = m.Goal, Have = math.floor(m.Have), Paid = m.Paid, Money = money, Icon = Rules.Icon(m.Kind, data.Weapons) }
 		end
-		return { Left = Rules.NextAt(C, now) - now, Kit = Rules.Kit(data.Missions), List = list }
+		return { Left = Rules.NextAt(C, now) - now, Kit = Rules.Kit(data.Missions), List = list, Days = Rules.Days(C, Config.Natal, data.Card, now) }
 	end
 
 	function system.Card(player: any): any

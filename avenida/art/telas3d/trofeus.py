@@ -27,7 +27,8 @@ def names():
     found = []
     for file, prefix in (("LootSpots", "Item"), ("SmallLootSpots", "")):
         with open(os.path.join(SHARED, file + ".luau"), encoding="utf-8") as f:
-            found += [(SHOPS.index(shop), int(slot), prefix + item) for shop, slot, item in re.findall(r'ShopId = "(\w+)", Slot = (\d+), .*?Item = "(\w+)"', f.read())]
+            found += [(SHOPS.index(shop), int(slot), prefix + item) for shop, slot, item in re.findall(r'ShopId = "(\w+)", Slot = (\d+), .*?Item = "(\w+)"', f.read())
+                      if shop in SHOPS]  # as lojas de 27/12 têm uma figurinha por item (item_<nome>), fora desta imagem
     return [name for _, _, name in sorted(found)]
 
 

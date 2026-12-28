@@ -6,7 +6,7 @@
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
-return function(t)
+local function spec(t)
 	local Vector3 = roblox.Vector3
 	t.env.CFrame, t.env.Vector3 = roblox.CFrame, Vector3
 	local function load(name: string): any
@@ -386,4 +386,16 @@ return function(t)
 	w.run(A.Rise * 0.9)
 	t.check(math.abs(w.at(1).Y - 0.12) < 0.05, "e em pé no fim")
 	clean(w, "de longe")
+end
+
+-- desligados no jogo (rivais_desligados_spec.luau): aqui eles ligam só durante o teste, para as regras continuarem inteiras se um dia voltarem
+return function(t)
+	local C = t.require("ReplicatedStorage/Shared/Config").Rivals
+	local was = C.On
+	C.On = true
+	local ok, err = pcall(spec, t)
+	C.On = was
+	if not ok then
+		error(err, 0)
+	end
 end

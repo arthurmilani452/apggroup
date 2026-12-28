@@ -60,6 +60,12 @@ FLOATS |= {"Calha", "Coqueiro", "FachadaQuiosque", "Farol", "Mesa", "MontanhaNev
 FLOATS |= {"TelhadoPadaria", "TelhadoSorveteria", "TelhadoBrinquedos", "TelhadoArcade", "TelhadoRelojoaria",
            "PaoFrances", "BoloMorango", "SonhoOuro", "Picole", "MilkShake", "SorveteDiamante", "Piao", "RoboCorda", "UrsoGigante",
            "FichasArcade", "CartuchoRaro", "PeluciaGarra", "Despertador", "RelogioCuco", "RelogioBolso"}
+# ---- as seis lojas de 27/12 (LojasNovasKit.py e Loja*.py): o marco no telhado e o item no pedestal, e o vidro da lâmpada, que deixa ver a luz dentro
+FLOATS |= {"TelhadoPetShop", "TelhadoSurf", "TelhadoFosseis", "TelhadoTenis", "TelhadoAntiquario", "TelhadoCambio",
+           "Coleira", "AquarioBravo", "OssoOuro", "PeDePato", "PranchaTubarao", "ConchaPerola", "DenteDino", "OvoRachado", "CranioCristal",
+           "CadarcoNeon", "TenisFoguete", "TenisDiamante", "VasoRachado", "QuadroCapivara", "CoroaRei", "Cofrinho", "BarraOuro", "MoedaGigante"}
+SEE_THROUGH |= {"Globo"}
+# ---- fim das seis lojas de 27/12
 # os letreiros gigantes das lojas grandes (Letreiros.py): em cima do telhado, vistos da rua, de baixo para cima
 FLOATS |= {"LetreiroPastelaria", "LetreiroQuiosque", "LetreiroPosto", "LetreiroEletronicos", "LetreiroJoalheria"}
 # o Banco Cofrão (Cofrao.py): o porco fica no telhado e o nome no frontão, vistos de baixo; o prédio e a praça têm a origem na soleira e o
@@ -86,6 +92,8 @@ FLOATS |= {"PodaPombo", "PodaGato", "PodaCapivara", "QuepePerdido"}  # o labirin
 FLOATS |= {"Porquinho", "PlacaCartao", "BandeiraQuadrilha"}
 # ---- fim da senha, do cartão e da quadrilha
 FLOATS |= {"CartazProcurado", "CarimboGigante", "MarcaCarimbo"}  # a vingança (Vinganca.py): no alto do portão, e o carimbo no ar
+# a disputa (Disputa.py): a coroa em cima do telhado, voando, e na cabeça; o gatinho pulando e correndo, e as peças dele na parede e no fio
+FLOATS |= {"CoroaAvenida", "CoroaCabeca", "GatoMaquina", "CaixaGato", "PataGato", "NotaFio"}
 # o Delegado Robô (Robo.py): ele cai do céu e levanta o pé, a rosquinha rola, as peças ficam no ar. O buraco, a rachadura e o mini ficam no chão
 FLOATS |= {"DelegadoRobo", "Rosquinha", "PecaSirene", "PecaDistintivo", "PecaBigode", "PecaBateria", "PecaPezinho"}
 # ---- a cadeia (Cadeia.py): o buraco da cela desce do chão, o Sargento pula quando acorda, a ferramenta vai na mão e o ladrilho da flor sobe do buraco
@@ -102,6 +110,9 @@ FLOATS |= {"PomboCorreio", "PacPao", "PacSapato", "PacBiscoito", "PacSorvete", "
 FLOATS |= {"SacoMaoLeve", "SacoFumaca", "SacoPantufa", "NotasMaoLeve", "LequeFumaca", "PizzaPantufa"}
 # ---- os bichos com juntas (Bichos.py): voam, pulam, levantam a pata, e o pedaço que um giro descobre não pode faltar
 FLOATS |= {"BicPombo", "BicCaranguejo", "BicCao", "BicGato", "BicGaivota", "BicGolfinho", "BicPeixe"}
+# ---- os mini-jogos da esteira (Minijogos.py): o quadro pode ficar no alto, a porta abre, a tampa vira, o guindaste passa por cima e a sacola cai rolando
+FLOATS |= {"QuadroJogos", "JogoCofre", "JogoPorta", "JogoFocinho", "JogoTrava", "JogoPonteiro", "JogoLente", "JogoBueiro", "JogoTampa", "JogoCabecas",
+           "JogoCaminhao", "JogoGuindaste", "JogoSacola"}
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O
@@ -113,6 +124,7 @@ SCALE = {
     "Holofote": 2.4, "BolaMato": 2.4, "Coqueiro": 2.0, "Morro": 1.8, "PredioFinanceiro1": 1.8, "Cacto": 1.7, "Arbusto2": 1.7, "ArbustoEsconde": 1.7,
     "CercaViva": 1.6, "ArvoreAlta": 1.6, "PredioNeon1": 1.6, "Canteiro": 1.6, "ArvoreFlorida": 1.6, "Ossada": 1.6,
     "TorreHorizonte": 1.6, "ChineloPerdido": 1.6,
+    "QuadroJogos": 2.0,  # o tamanho dele muda com a tela de cada um (Shared/TreadmillMenu)
 }
 # os que o mapa aumentou depois de enviados (props.BIN_SCALE e BIN_HIDE, carros.SCALE, police.CAR_S): o arquivo continua o mesmo, feito para USUAL_SCALE.
 # Refeitos para a escala nova sairiam quase iguais (de 0,3 a 7% de triângulos a mais, nas curvas): não vale enviar de novo

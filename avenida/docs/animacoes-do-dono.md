@@ -289,6 +289,21 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Esteira_Vulcao` | Fumaça, faísca e bolas de lava saindo da cratera. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Foguete` | Fogo nos bocais, fumaça da decolagem no chão e faísca atrás. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Dragao` | Fogo da boca do dragão e brilho no tesouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaVelha` | Faísca e fumaça do motor aberto, poeira saindo da lona remendada. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaAcademia` | Poeira de magnésio saindo da lona, brilho nos pesos da barra. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaCaramelo` | Poeirinha saindo da lona, como cachorro correndo na terra. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaCapivara` | Vapor subindo da tina de água quente. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaTucano` | Brilho cor-de-rosa e azul em volta do bico aceso. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaArara` | Peninhas vermelhas, amarelas e azuis caindo das asas. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaTouro` | Fumaça bufando das ventas e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaTatu` | Faísca nas duas engrenagens em cima da tela. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaPorco` | Brilho na moeda da cabeça e moedinhas pulando em volta. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaBoto` | Brilho em volta da lua e névoa em cima da água roxa. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaOnca` | Brilho no ouro da cabeça e nas garras da frente. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaCervo` | Bafo gelado saindo do focinho e brilho nas pontas da galhada. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaBoitata` | Fagulhas subindo da crista de fogo e das poças de lava. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaHarpia` | Brilho na auréola e pedacinhos de nuvem no chão. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_GuardaDragao` | Fumaça saindo das ventas e brilho na coroa. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 
 Os que começam com `Caixa_`, `Item_` e `Vidro_` são das cenas de roubo. Se faltar um dos `Vidro_`, o jogo usa o `Item_` do mesmo momento; se faltar esse também, usa o nosso.
 
@@ -316,7 +331,7 @@ Para o `Smoke`, deixe os emissores **ligados** (Enabled) além do EmitCount: a n
 O seu `SkateTrail` vale para o skate de sempre. Quem comprou um estilo na loja de Robux continua vendo o rastro que comprou. Comece o risco transparente e longe da prancha: colado nela, visto por trás, ele vira uma bola de luz e esconde o skate.
 A nuvem é só desenho. Quem decide quem some da polícia é o jogo.
 
-Os que começam com `Esteira_` são das esteiras refeitas, uma para cada. São os únicos em que a frente importa: eles entram virados como a esteira.
+Os que começam com `Esteira_` são das esteiras refeitas, uma para cada. São os únicos em que a frente importa: eles entram virados como a esteira. Os `Esteira_Guarda…` são das esteiras com o bicho em cima do arco: quando elas entrarem no jogo, valem esses, e os outros `Esteira_` deixam de aparecer.
 O lado **-X** do seu Model é o da cara do bicho (a TV, o tubarão) e o **+X** é por onde a pessoa sobe. A lona vai de X = -4 a X = 5, a 0,8 do chão.
 Assim você põe cada emissor no lugar certo: a fumaça no motor, a bolha na poça. Deixe até 15 partículas ao mesmo tempo em cada um.
 

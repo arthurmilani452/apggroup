@@ -1,5 +1,5 @@
 -- Os ladrões rivais: as contas (Shared/RivalRules) em cima das trilhas de verdade do mapa.
-return function(t)
+local function spec(t)
 	local R = t.require("ReplicatedStorage/Shared/RivalRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
 	local ShopBook = t.require("ReplicatedStorage/Shared/ShopBook")
@@ -277,5 +277,17 @@ return function(t)
 			t.check(type(Strings[language]["RIVAL_" .. who.Id]) == "string", who.Id .. " tem nome em " .. language)
 		end
 		t.check(who.User < 0, "o número dele nunca é o de uma pessoa")
+	end
+end
+
+-- desligados no jogo (rivais_desligados_spec.luau): aqui eles ligam só durante o teste, para as regras continuarem inteiras se um dia voltarem
+return function(t)
+	local C = t.require("ReplicatedStorage/Shared/Config").Rivals
+	local was = C.On
+	C.On = true
+	local ok, err = pcall(spec, t)
+	C.On = was
+	if not ok then
+		error(err, 0)
 	end
 end

@@ -1,10 +1,8 @@
 --[[
 	Clima (servidor): o clima maluco (Config.Clima; as contas no Shared/ClimaRules). De 10 em 10 minutos, entre a corrida e o carro-forte seguinte,
-	o mapa muda por 2 minutos: apagão, neblina de pastel ou chuva de dinheiro. Aqui se anuncia, se avisa e se paga; a luz, a fumaça, a vela e o
-	helicóptero são da tela de cada um (StarterPlayerScripts/ClimaFX).
+	o mapa muda por 2 minutos: apagão ou chuva de dinheiro. Aqui se anuncia, se avisa e se paga; a luz, a vela e o helicóptero são da tela de cada
+	um (StarterPlayerScripts/ClimaFX).
 	  Clima.Dark(): boolean            - é apagão? A câmera e o laser das lojas (Game/Guards) perguntam
-	  Clima.Sight(radius): number?     - até onde a polícia enxerga a pessoa (Game/Police); sem neblina, o que veio
-	  Clima.Lost(): number             - quantos segundos antes ela desiste
 	  Clima.Step(now)                  - um passo (o laço chama; a conferência ao vivo também)
 	A tela lê os atributos do Workspace: Clima (o tipo, ou nil), ClimaAt (quando começou) e ClimaNext (quando vem o próximo).
 	A chuva de dinheiro cai pelo Game/NoteRain, que paga cada nota uma vez, pela posição. Quem ainda está na lição não é chamado nem recebe.
@@ -49,14 +47,6 @@ end
 
 function Clima.Dark(): boolean
 	return kind == "Apagao"
-end
-
-function Clima.Sight(radius: number?): number?
-	return ClimaRules.Sight(kind, radius)
-end
-
-function Clima.Lost(): number
-	return ClimaRules.Lost(kind)
 end
 
 local function rain(now: number)

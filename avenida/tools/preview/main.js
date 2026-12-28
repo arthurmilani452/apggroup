@@ -634,6 +634,15 @@ function dye(inst, s) {
 			o.material = modelMaterial(hex, m ? m[2] || 'Plastic' : 'Plastic');
 		});
 	}
+	// NeonDim da âncora: as peças de Neon com esse tanto da cor delas (a que o Color_<Rótulo> pôs, ou a do nome), como o Swaps
+	if (s.dim !== undefined) {
+		inst.traverse((o) => {
+			const m = o.isMesh && FBX_NAME.exec(o.name);
+			if (!m || m[2] !== 'Neon') return;
+			const own = Object.entries(s.colors || {}).find(([label]) => o.name.startsWith(`${label}_`));
+			o.material = modelMaterial(toned(own ? own[1] : m[1], s.dim), 'Neon');
+		});
+	}
 	// a cor que está no nome da peça, trocada por outra (só nos filmes: o cardume, Config.CritterLook.Peixe.Paint)
 	for (const [tone, hex] of Object.entries(s.tones || {})) {
 		inst.traverse((o) => {

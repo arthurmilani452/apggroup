@@ -112,7 +112,7 @@ local ok, err = xpcall(function()
 		NotifyPlayer = function(who, key) table.insert(notes, { who = who, key = key }) end, NotifyAll = function() end }
 	Registry.Data = { Get = function(p) return p.profile end }
 	Registry.RateLimit = { Allow = function() return true end }
-	Registry.Plots = { Of = function() return nil end, Models = function() return lots end, OwnerOf = function(plot) return plot.owner end,
+	Registry.Plots = { Of = function() return nil end, Models = function() return lots end, OwnerOf = function(plot) return plot.owner end, HolderOf = function(plot) return plot.owner end,
 		IsInside = function(p, plot) return plot.inside == p end, IndexOf = function() return nil end }
 	Registry.Ranking = { Earned = function() end }
 	Registry.Store = { SpeedTimes = function() return 1 end, Has = function() return false end }

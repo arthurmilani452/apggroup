@@ -348,6 +348,50 @@ def test_nothing_tall_between_the_stage_and_the_plaza(tmp_path):
         assert gaps[0][0] < 6, (i, gaps[0])  # a conta passou pelo gramado: o poste do caminho fica logo do lado
 
 
+def test_games_board_stands_beside_the_stage(tmp_path):
+    """O quadro dos jogos (Shared/TreadmillMenu, na tela de cada um) fica na grama logo depois do palco, do lado de lá do caminho do portão: o de
+    quem passa e o do dono, em qualquer tela, nas sete bases. Não encosta em poste, árvore, muro ou casa, não entra no caminho, não chega na placa
+    de treino e o de quem passa está virado para quem vem do portão e para quem corre."""
+    board, S = _layout()["gamesBoard"], bases.STAGE
+    yaw = math.radians(S["yaw"])
+
+    def at(x, z):  # do frame da esteira para o do terreno (u, w)
+        return (bases.TREADMILL[0] + x * math.cos(yaw) + z * math.sin(yaw), bases.TREADMILL[1] - x * math.sin(yaw) + z * math.cos(yaw))
+
+    assert "stand" in board["places"] and len(board["places"]) >= 6
+    things = _tall_things(_ws(tmp_path), 1.0)
+    hulls = []
+    for name, corners in things:
+        poly = _hull([(round(x, 4), round(z, 4)) for x, _, z in corners])
+        if len(poly) > 2 and name != "PalcoEsteira":
+            hulls.append((name, poly, min(c[1] for c in corners), max(c[1] for c in corners)))
+    for screen, p in board["places"].items():
+        turn, k = math.radians(p["Yaw"]), p["K"]
+        right, front = (-math.cos(turn), math.sin(turn)), (-math.sin(turn), -math.cos(turn))
+        half = board["W"] / 2 * k
+        ends = [at(p["X"] + s * half * right[0], p["Z"] + s * half * right[1]) for s in (-1, 1)]
+        lean = board["H"] / 2 * k * math.sin(math.radians(board["Tilt"])) + 0.3  # deitada para trás: quanto ela ocupa no chão para cada lado
+        low = p["Y"] + S["top"] - board["H"] / 2 * k
+        high = p["Y"] + S["top"] + (board["H"] / 2 + board["Ears"]) * k
+        # fora do caminho do portão (a beirada mais 3 studs) e fora do tampo do palco
+        assert min(u for u, _ in ends) - lean > 4.65 + 3, (screen, ends)
+        foot = at(p["X"], p["Z"])
+        assert math.dist(foot, S["at"]) > S["radius"] + 0.4, (screen, foot)
+        assert low > 1.6, (screen, low)  # quem passa por baixo da ponta não some dentro dela
+        for i in range(1, 8):
+            (ox, oz), (ux, uz, wx, wz) = _origin(i), _axes(i)
+            a, b = ((ox + ux * u + wx * w, oz + uz * u + wz * w) for u, w in ends)
+            near = sorted((_seg_polygon(poly, a, b), name) for name, poly, y0, y1 in hulls if y0 < high and y1 > low)
+            assert near[0][0] > lean + 0.2, (screen, i, near[:3])
+        if screen == "stand":
+            middle = at(p["X"], p["Z"])
+            face = at(p["X"] + front[0], p["Z"] + front[1])
+            face = (face[0] - middle[0], face[1] - middle[1])
+            for spot, least in (((0, 40), 0.75), ((5.7, 51.6), 0.65), (at(12.4, 0), 0.85)):  # o portão, a chegada pelas pedras, a câmera de quem corre
+                d = (spot[0] - middle[0], spot[1] - middle[1])
+                assert (face[0] * d[0] + face[1] * d[1]) / math.hypot(*d) > least, (spot, face)
+
+
 def test_treadmill_fits_the_stage():
     """As peças em blocos da esteira cabem no palco; o frame dela não mudou: a lona tem lugar para correr e a placa da esteira (parte D)
     fica em cima do painel."""
@@ -426,7 +470,7 @@ def test_stage_in_every_base(tmp_path):
                 gap = _seg_polygon(_hull([(c[0], c[2]) for c in _corners(hit)]), (x, z), (x + 1e-6, z))
             assert gap > S["radius"], (i, _pos(hit), gap)
     for name, at, _, _ in common.ANCHORS:
-        if name in ("PalcoEsteira", "LinhasBase", "Quintal2"):
+        if name in ("PalcoEsteira", "LinhasBase", "Quintal3"):
             continue
         for i, (x, z, _) in stages.items():
             assert math.hypot(at[0] - x, at[2] - z) > S["radius"] + 1, (i, name, at)
@@ -590,7 +634,7 @@ def test_bases_models_stats():
     for name, limit in bases.TRIS.items():
         row = stats.get(name)
         assert row is not None, f"{name} não está no models.json (rode o build_all.py Bases)"
-        assert row.get("script") == "Bases.py", (name, row.get("script"))
+        assert row.get("script") == ("PostesVidro.py" if name == "Quintal3" else "Bases.py"), (name, row.get("script"))
         assert row.get("pivot") is True and "Pivot" in row["parts"], name
         assert row["limit"] == limit and row["triangles"] <= limit, (name, row["triangles"], limit)
         painted = [p for p in row["parts"] if p != "Pivot"]

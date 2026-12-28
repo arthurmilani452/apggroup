@@ -21,9 +21,12 @@ PARTS = ("Part", "WedgePart", "CornerWedgePart", "MeshPart", "SpawnLocation", "S
 KEEP = {"Hitbox", "Anchor", "Hinge", "Panel", "Manhole", "Passagem"}  # (as listas do Shared/CullRules)
 BLOCK_ONLY = {"NightGlow"}
 SHAPES = {"SpecialMesh", "BlockMesh", "CylinderMesh"}
-# flor, moita, toco, pedrinha, cone e coisa de praia: o que tem Hitbox (o banco, a lixeira, o hidrante) não entra, senão sobrava uma caixa invisível
+# flor, moita, toco, pedrinha, cone e coisa de praia: o que tem Hitbox (o banco, a lixeira, o hidrante) não entra, senão sobrava uma caixa invisível.
+# Os da última linha, do pacote de 27/12, são o que se pendura no alto (o varal de luzes) e o que enfeita parede de lado, acima da cabeça: deram o
+# lugar no arquivo às peças das seis lojas novas
 MIUDO = {"Flores", "Canteiro", "TufoFlores", "Toco", "Arbusto1", "Arbusto2", "Arbusto3", "PlantaPraia", "Vaso", "Cone", "Pedra1", "Pedra2", "Pedra3",
-         "PedraDeserto1", "PedraDeserto2", "BolaMato", "Ossada", "CaixaCorreio", "CadeiraPraia", "CasteloAreia", "GuardaSol", "ToalhaPraia"}
+         "PedraDeserto1", "PedraDeserto2", "BolaMato", "Ossada", "CaixaCorreio", "CadeiraPraia", "CasteloAreia", "GuardaSol", "ToalhaPraia",
+         "VaralLuz", "JanelaLateral", "ArCondicionado", "Calha", "Cartaz", "CaixaLuz"}
 
 
 def live_models():

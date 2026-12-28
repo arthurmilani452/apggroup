@@ -884,7 +884,7 @@ def test_avenue_lamp_every_40_studs(tmp_path):
         pole = _kids(m)["Pole"]
         assert any(_name(h) == "Hitbox" and _flag(h, "CanCollide") for h in _parts(m)), (x, z)  # poste bloqueia (a Hitbox)
         if zone4[0] < x < zone4[1]:
-            assert _prop(pole, "Material").text == "288", (x, z)  # na Cidade Neon o poste é de neon
+            assert _prop(pole, "Material").text == "1088", (x, z)  # na Cidade Neon o poste é de metal escuro: só a lâmpada brilha (LV4, o dono pediu menos brilho)
 
 
 def test_zone_entrance_arches(tmp_path):
@@ -1819,8 +1819,8 @@ def test_street_props_are_anchors(tmp_path):
                 assert not _flag(p, "CanCollide"), (_name(m), _name(p))
     assert set(seen) == STREET_MODELS, seen
     cars = [m for m in _anchored(ws, {"ParkedCar"})]
-    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) == 9  # a picape do posto não coube no tamanho novo (carros.py)
-    assert len({_attrs(m)["Model3D"] for m in cars}) == 4  # os 4 modelos aparecem
+    assert {_attrs(m)["Model3D"] for m in cars} <= CAR_MODELS and len(cars) == 8  # a picape do posto não coube no tamanho novo (carros.py); o enferrujado do Deserto deu lugar à Osso Duro (27/12)
+    assert len({_attrs(m)["Model3D"] for m in cars}) == 3  # os 3 modelos inteiros aparecem (o CarroVelho era aquele do Deserto)
     for m in cars:  # R-A1: o modelo é desenhado em s = 1; a escala da âncora é o s do carro
         assert abs(_attrs(m).get("Model3DScale", 1) - carros.SCALE) < 1e-9
     for m in _anchored(ws, {"Bench"}):
@@ -1846,7 +1846,7 @@ def test_street_props_recolour_attributes(tmp_path):
     bins = {_attrs(m)["Color_Bin"] for m in _anchored(ws, {"Bin"})}
     assert len(bins) >= 3, bins  # uma cor de lixeira por zona
     lamps = [_attrs(m) for m in _anchored(ws, {"StreetLamp"})]
-    assert any("Color_Bulb" in a and "Color_Iron" in a for a in lamps)  # os postes neon e dourados
+    assert any("Color_Lampada" in a and "Color_Iron" in a for a in lamps)  # os postes neon e dourados
     assert any("Color_Body" in _attrs(m) for m in _anchored(ws, {"Newsstand"}))
 
 
@@ -1919,7 +1919,8 @@ def test_street_models_fit_hitbox(tmp_path):
         for side, (g, h, sign) in enumerate(zip(got, hit, (-1, 1, -1, 1))):
             assert (g - h) * sign <= 0.5 + 1e-6, (name, "uuww"[side], round(g, 3), round(h, 3))
         checked[name] = checked.get(name, 0) + 1
-    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "CarroVelho", "Banco", "BancoPraca", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
+    # sem o CarroVelho, que deu lugar à Osso Duro em 27/12 (builder/small_shops.py)
+    assert set(checked) == {"CarroHatch", "CarroSeda", "CarroPicape", "Banco", "BancoPraca", "LixeiraEsconde", "Hidrante", "PontoOnibus", "Banca"}, checked
 
 
 VIEW_RADIUS = 300  # R-A16: o que um jogador vê de uma vez (a avenida é comprida e tem névoa)
@@ -1972,7 +1973,7 @@ def _budget_numbers(ws, crowd=False):
     bases somam no centro de cada zona), "dentro", "horizonte", "malha", "bichinhos"}. crowd = com um grandão na rua (ModelCull.Crowd): o
     miúdo aparece só até Config.Details.Crowd."""
     stats = _models_json()
-    stats.update({name: {"triangles": tris} for name, tris in MODEL_LIMITS.items() if name in PENDING_MODELS})
+    stats.update({name: {"triangles": tris, "languages": small_shops.letters().get(name)} for name, tris in MODEL_LIMITS.items() if name in PENDING_MODELS})
     inside = outside = 0
     used = set()
     # o miúdo (até Config.Details.Size studs, sem peça que se mexe) some da tela de longe, com qualquer gráfico (ModelCull)
@@ -2454,7 +2455,8 @@ def test_houses_are_anchors_with_hitbox(tmp_path):
         labels = {q.split("_")[0] for q in _models_json()[model]["parts"]}
         assert {k[6:] for k in attrs if k.startswith("Color_")} <= labels, (model, attrs, labels)
     assert loose == [], loose[:10]
-    assert sum(seen.get(n, 0) for n in buildings.HOUSES) >= 15 and all(seen.get(n) for n in buildings.HOUSES), seen
+    # eram 15: em 27/12 a Pata Suja entrou no lugar de quatro (duas da fileira da frente e duas da de trás)
+    assert sum(seen.get(n, 0) for n in buildings.HOUSES) >= 11 and all(seen.get(n) for n in buildings.HOUSES), seen
     assert seen.get("Mansao", 0) >= 3, seen
     assert sum(seen.get(n, 0) for n in buildings.TOWERS["neon"]) >= 12 and all(seen.get(n) for n in buildings.TOWERS["neon"]), seen
 
@@ -2467,7 +2469,8 @@ def test_neon_blade_signs_stay_blocks(tmp_path):
     mp = _kids(ws)["Map"]
     towers = [h for h in _anchored(mp, {"NeonTower"})]
     blades = [(p, holder) for p, holder in _anchor_of(mp) if _name(p) == "BladeSign"]
-    assert len(blades) == 2, len(blades)  # eram 6: desde 25/12, no máximo um letreiro forte por fachada (builder/neon_chao.py)
+    # eram 6: desde 25/12, no máximo um letreiro forte por fachada (builder/neon_chao.py), e o prédio de um dos dois que ficaram deu lugar à Pé de Vento em 27/12
+    assert len(blades) == 1, len(blades)
     for p, holder in blades:
         assert holder is not None and _attrs(holder)["Model3D"] == "LetreiroNeon", _pos(p)
         assert p.find("Item[@class='SurfaceGui']") is not None
@@ -2999,7 +3002,8 @@ import beach  # noqa: E402
 # o Model em blocos de cada objeto da praia -> o modelo do Blender (beach.MODELS), e quantos o mapa tem pelo menos
 BEACH_PROPS = {"LifeguardTower": "TorreSalvaVidas", "BeachHut": "QuiosquePraia", "BeachUmbrella": "GuardaSol",
                "BeachChair": "CadeiraPraia", "Sandcastle": "CasteloAreia", "VolleyNet": "RedeVolei", "BeachPlant": "PlantaPraia"}
-BEACH_COUNT = {"TorreSalvaVidas": 2, "QuiosquePraia": 3, "GuardaSol": 8, "CadeiraPraia": 4, "CasteloAreia": 4, "RedeVolei": 1,
+# dois quiosques: um deu lugar à Sorveteria e outro à Onda Braba, a loja de surfe (27/12)
+BEACH_COUNT = {"TorreSalvaVidas": 2, "QuiosquePraia": 2, "GuardaSol": 8, "CadeiraPraia": 4, "CasteloAreia": 4, "RedeVolei": 1,
                "PlantaPraia": 6}
 # a peça em blocos no meio de cada objeto (a âncora fica embaixo do centro dela, no chão)
 BEACH_MARK = {"TorreSalvaVidas": "TowerDeck", "QuiosquePraia": "HutBody", "GuardaSol": "UmbrellaPole", "CasteloAreia": "CastleFlag",

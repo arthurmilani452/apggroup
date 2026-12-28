@@ -30,7 +30,7 @@ def test_quem_pergunta_ao_clima():
     assert order.index("NoteRain") < order.index("Clima")
     guards, police = (GAME / "Game/Guards.luau").read_text(), (GAME / "Game/Police.luau").read_text()
     assert guards.count("Registry.Clima.Dark()") == 2  # a câmera e o laser
-    assert "Registry.Clima.Sight(radius)" in police and "Registry.Clima.Lost()" in police
+    assert "Registry.Clima" not in police  # sem a neblina, nenhum clima muda o que a polícia enxerga
     client = (SCREEN / "ClientMain.client.luau").read_text()
     assert "Hud.Clima = ClimaFX.Eta" in client
 
@@ -113,28 +113,16 @@ def test_o_helicoptero_nao_encosta_em_nada():
         assert number("High", under) - below > top, f"o saco encosta em {name}, no meio da zona"
 
 
-def test_o_pastel_queimado_passa_ao_lado_do_letreiro():
-    """do tacho, no telhado da Pastelaria, até a avenida (a conta do ClimaFX: cai a 70): ele não atravessa o letreiro, a parede nem o boneco inflável
-    do item dourado (Config.Loot.Shine.Street: 15 de altura, a boia com 6,6 de raio)"""
-    stove, burnt = CLIMA[CLIMA.index("Stove = {"):], CLIMA[CLIMA.index("Burnt = {"):]
-    x0, y0, z0 = (float(v) for v in re.search(r"At = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}", stove).groups())
-    a, b, c, d = (float(v) for v in re.search(r"To = \{ X = \{ ([\d.]+), ([\d.]+) \}, Z = \{ (-?[\d.]+), ([\d.]+) \}", burnt).groups())
-    time, half = number(r"\bTime", burnt), number("Size", burnt) / 2
-    near = [q for q in every_box() if q[1] > 130 and q[0] < 240 and q[3] > 12 and q[2] < estica.Z(45) and q[6] > 17]
-    assert any("Placa" in q[4] or "Sign" in q[4] for q in near), "o letreiro está na conta"
-    gx, gy, gz = (float(v) for v in re.search(r"Pastelaria = \{ Roof = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}, Board", CONFIG).groups())
-    near.append((gx - 6.6, gx + 6.6, gz - 6.6, gz + 6.6, "o boneco inflável", gy, gy + 15))
-    for i in range(9):
-        for to_z in (c, 0, d):
-            to_x = a + (b - a) * i / 8
-            for k in range(1, 90):
-                t = time * k / 90
-                x, z = x0 + (to_x - x0) * t / time, z0 + (to_z - z0) * t / time
-                y = y0 + ((0.2 - y0) / time + 35 * time) * t - 35 * t * t
-                if z < 14:
-                    break
-                hit = [q[4] for q in near if q[0] - half < x < q[1] + half and q[2] - half < z < q[3] + half and q[5] - half < y < q[6] + half]
-                assert not hit or t < 0.12, f"em {x:.0f}, {y:.0f}, {z:.0f} ele encosta em {hit}"
+def test_a_tempestade_de_areia_saiu():
+    """pedido do dono: nem a neblina de pastel (a fumaça bege que cobria a rua) nem a poeira que soprava no Deserto; ninguém mais fala delas"""
+    shared = ROOT / "src/ReplicatedStorage/Shared"
+    for path in (SCREEN / "ClimaFX.luau", GAME / "Game/Clima.luau", shared / "ClimaRules.luau"):
+        text = path.read_text()
+        assert "Pastel" not in text and "neblina" not in text.lower(), path.name
+    assert "Pastel" not in CLIMA and "NEBLINA" not in CLIMA
+    weather = CONFIG[CONFIG.index("Config.Weather = {"):CONFIG.index("-- Clima maluco (as contas")]
+    assert "Poeira" not in weather and "Deserto" not in weather
+    assert "CLIMA_ON_Pastel" not in (shared / "Strings.luau").read_text()
 
 
 def test_modelos():
@@ -147,10 +135,3 @@ def test_modelos():
     assert abs(bag["max"][1]) < 0.1 and -8.5 < bag["min"][1] < -7, "o saco pende do nó"
     for m in (candle, bag):
         assert m["triangles"] <= m["limit"]
-
-
-def test_o_pastel_queimado_pinta_todas_as_pecas():
-    burnt = CLIMA[CLIMA.index("Burnt = {"):]
-    painted = set(re.findall(r"([0-9A-F]{6}) = \{", burnt[burnt.index("Paint = {"):burnt.index("Smoke = {")]))
-    model = next(m for m in json.loads((ROOT / "art/blender/out/models.json").read_text()) if m["name"] == "ItemPastelGigante")
-    assert painted == {re.search(r"_([0-9A-F]{6})", p).group(1) for p in model["parts"] if p != "Pivot"}

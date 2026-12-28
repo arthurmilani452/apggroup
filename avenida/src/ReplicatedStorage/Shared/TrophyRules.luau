@@ -1,14 +1,22 @@
 --[[
 	TrophyRules: a estante de troféus (Config.Trophies), sem Roblox (o Lune testa). Cada item de vitrine que a pessoa entrega pela primeira vez
-	fica na estante da base dela. São os itens do LootSpots e do SmallLootSpots, uma prateleira por zona: a loja grande e depois a lojinha.
-	  TrophyRules.List                          - todos, na ordem da estante: { Index, Zone, Place, ShopId, Item, Rarity, Model }
+	fica na estante da base dela. São os itens do LootSpots e do SmallLootSpots, uma prateleira por zona: a loja grande e depois as lojinhas. A do
+	Centro Financeiro são três moedas pregadas do lado da estante (Config.Trophies.Side).
+	  TrophyRules.List                          - todos, na ordem da estante: { Index, Zone, Place, ShopId, Item, Rarity, Model, Icon? }. Primeiro os
+	                                              41 da folha de desenhos (toy_trofeus), na ordem dela; no fim os das lojas que vieram depois
+	                                              (Config.Trophies.Later), que têm desenho próprio: Icon = item_<nome>
 	  TrophyRules.Zone(zona)                    - os da prateleira
+	  TrophyRules.Held(itens, item)             - o que está guardado de um item: 0 (falta), 1 normal, 2 ouro, 3 arco-íris
 	  TrophyRules.Of(item)                      - o troféu do item, ou nil (item que não é de vitrine)
-	  TrophyRules.Spot(troféu)                  - onde ele fica na prateleira: x, z (studs, no meio dela) e se é a fila de trás (no degrau)
+	  TrophyRules.Spot(troféu)                  - onde ele fica: x, z (studs, no meio da estante), se é a fila de trás (no degrau) e a altura do pé dele
 	  TrophyRules.Add(itens, item, acabamento)  - põe no save; devolve "novo", "melhor" (acabamento mais raro que o que estava lá) ou nil
-	  TrophyRules.Encode(itens) / Decode(texto) - um algarismo por troféu, na ordem da lista: 0 falta, 1 normal, 2 ouro, 3 arco-íris
+	  TrophyRules.Encode(itens, pagas?) / Decode(texto) - um algarismo por troféu, na ordem da lista: 0 falta, 1 normal, 2 ouro, 3 arco-íris; e
+	                                              depois um por zona: 1 = o prêmio dela já foi pago
+	  TrophyRules.Paid(texto)                   - as zonas que já pagaram o prêmio, do jeito do save: { ["1"] = true }
 	  TrophyRules.Count(itens, zona?)           - quantos tem (na zona, ou em tudo)
 	  TrophyRules.Done(itens, zona?)            - a prateleira (ou a estante) está completa?
+	  TrophyRules.Closed(itens, pagas, zona?)   - ela está fechada (o enfeite; sem zona, a estante de ouro: as cinco prateleiras)? Quem já ganhou o
+	                                              prêmio de uma zona fica com ela fechada para sempre: loja nova não tira o enfeite de ninguém
 	  TrophyRules.Worth(troféu, acabamento?)    - quanto ele vale na entrega (o dourado e o arco-íris valem mais: Config.Loot.Shine)
 	  TrophyRules.Top(texto ou itens, n)        - os n que mais valem de uma pessoa, do mais caro para o mais barato: { Trophy, Finish, Worth }
 	  TrophyRules.At()                          - onde a estante fica no terreno: x, y, z (studs) e o giro (graus). Com Config.Home.On, no salão da
@@ -25,7 +33,7 @@ local SmallLootSpots = require(script.Parent.SmallLootSpots)
 
 local TrophyRules = {}
 
-export type Trophy = { Index: number, Zone: number, Place: number, ShopId: string, Item: string, Rarity: string, Model: string }
+export type Trophy = { Index: number, Zone: number, Place: number, ShopId: string, Item: string, Rarity: string, Model: string, Icon: string? }
 export type Items = { [string]: number }
 export type Best = { Trophy: Trophy, Finish: number, Worth: number }
 
@@ -34,10 +42,11 @@ TrophyRules.Best = 3
 local SHINE = (Config.Loot :: any).Shine or { Cap = 36, Ouro = { Times = 2.5 }, ArcoIris = { Times = 6 } } -- sem os itens dourados no Config, os mesmos números
 
 local RANK = { Lendario = 1, Epico = 2, Raro = 3, Comum = 4 }
--- os lugares da prateleira, do mais raro para o mais comum: a fila de trás fica no degrau, entre os da frente; o nono vai no meio da frente
+-- os lugares da prateleira, do mais raro para o mais comum: a fila de trás fica no degrau, entre os da frente. São treze; a zona mais cheia usa doze
+local STEP = 0.93
 local SPOTS = {
-	{ -0.65, true }, { 0.65, true }, { -1.95, true }, { 1.95, true },
-	{ -1.3, false }, { 1.3, false }, { -2.6, false }, { 2.6, false }, { 0, false },
+	{ -0.5 * STEP, true }, { 0.5 * STEP, true }, { -1.5 * STEP, true }, { 1.5 * STEP, true }, { -2.5 * STEP, true }, { 2.5 * STEP, true },
+	{ 0, false }, { -STEP, false }, { STEP, false }, { -2 * STEP, false }, { 2 * STEP, false }, { -3 * STEP, false }, { 3 * STEP, false },
 }
 
 local list: { Trophy } = {}
@@ -49,11 +58,16 @@ do
 	for source, spots in { LootSpots :: any, SmallLootSpots :: any } do
 		for _, spot in spots do
 			local shop = ShopBook.Find(spot.ShopId)
-			table.insert(found, { Zone = shop.Zone, Source = source, Slot = spot.Slot, ShopId = spot.ShopId, Item = spot.Item, Rarity = spot.Rarity })
+			table.insert(found, {
+				Zone = shop.Zone, Source = source, Slot = spot.Slot, ShopId = spot.ShopId, Item = spot.Item, Rarity = spot.Rarity,
+				Later = if table.find(Config.Trophies.Later, spot.ShopId) then 1 else 0,
+			})
 		end
 	end
 	table.sort(found, function(a, b)
-		if a.Zone ~= b.Zone then
+		if a.Later ~= b.Later then
+			return a.Later < b.Later
+		elseif a.Zone ~= b.Zone then
 			return a.Zone < b.Zone
 		elseif a.Source ~= b.Source then
 			return a.Source < b.Source
@@ -62,6 +76,9 @@ do
 	end)
 	for i, one in found do
 		local trophy: Trophy = { Index = i, Zone = one.Zone, Place = 0, ShopId = one.ShopId, Item = one.Item, Rarity = one.Rarity, Model = ShopBook.ItemModel(one.ShopId, one.Item) }
+		if one.Later > 0 then
+			trophy.Icon = "item_" .. string.lower((string.gsub(one.Item, "(%l)(%u)", "%1_%2"))) -- AquarioBravo: item_aquario_bravo
+		end
 		zones[one.Zone] = zones[one.Zone] or {}
 		table.insert(list, trophy)
 		table.insert(zones[one.Zone], trophy)
@@ -90,10 +107,14 @@ function TrophyRules.Of(item: any): Trophy?
 	return if type(item) == "string" then byItem[item] else nil
 end
 
-function TrophyRules.Spot(trophy: Trophy): (number, number, boolean)
+function TrophyRules.Spot(trophy: Trophy): (number, number, boolean, number)
+	local S = Config.Trophies
+	if not S.Tops[trophy.Zone] then -- a do Centro Financeiro: uma moeda para cada um, do lado
+		return S.Side.X, S.Side.Z, false, S.Side.Tops[trophy.Place]
+	end
 	local spot = SPOTS[trophy.Place]
 	local back = spot[2] :: boolean
-	return spot[1] :: number, if back then Config.Trophies.Back else Config.Trophies.Front, back
+	return spot[1] :: number, if back then S.Back else S.Front, back, S.Tops[trophy.Zone] + (if back then S.Step else 0)
 end
 
 -- o que está guardado de um item: 0 (falta) a 3; o que não for isso conta como falta
@@ -101,6 +122,8 @@ local function held(items: any, item: string): number
 	local value = if type(items) == "table" then items[item] else nil
 	return if type(value) == "number" and value >= 1 and value <= TrophyRules.Best then math.floor(value) else 0
 end
+
+TrophyRules.Held = held -- o álbum (Shared/AlbumRules) lê do mesmo jeito
 
 function TrophyRules.Add(items: Items, item: any, shine: any): string?
 	local trophy = TrophyRules.Of(item)
@@ -115,10 +138,17 @@ function TrophyRules.Add(items: Items, item: any, shine: any): string?
 	return if had == 0 then "novo" else "melhor"
 end
 
-function TrophyRules.Encode(items: any): string
-	local out = table.create(#list)
+local function paidFor(paid: any, zone: number): boolean
+	return type(paid) == "table" and paid[tostring(zone)] == true
+end
+
+function TrophyRules.Encode(items: any, paid: any?): string
+	local out = table.create(#list + #zones)
 	for i, trophy in list do
 		out[i] = tostring(held(items, trophy.Item))
+	end
+	for zone = 1, #zones do
+		table.insert(out, if paidFor(paid, zone) then "1" else "0")
 	end
 	return table.concat(out)
 end
@@ -136,6 +166,16 @@ function TrophyRules.Decode(text: any): Items
 	return items
 end
 
+function TrophyRules.Paid(text: any): { [string]: boolean }
+	local paid: { [string]: boolean } = {}
+	for zone = 1, #zones do
+		if type(text) == "string" and string.sub(text, #list + zone, #list + zone) == "1" then
+			paid[tostring(zone)] = true
+		end
+	end
+	return paid
+end
+
 function TrophyRules.Count(items: any, zone: number?): number
 	local n = 0
 	for _, trophy in if zone then TrophyRules.Zone(zone) else list do
@@ -149,6 +189,18 @@ end
 function TrophyRules.Done(items: any, zone: number?): boolean
 	local all = #(if zone then TrophyRules.Zone(zone) else list)
 	return all > 0 and TrophyRules.Count(items, zone) == all
+end
+
+function TrophyRules.Closed(items: any, paid: any, zone: number?): boolean
+	if zone then
+		return paidFor(paid, zone) or TrophyRules.Done(items, zone)
+	end
+	for shelf = 1, #Config.Trophies.Tops do
+		if not TrophyRules.Closed(items, paid, shelf) then
+			return false
+		end
+	end
+	return true
 end
 
 function TrophyRules.Worth(trophy: Trophy, finish: number?): number

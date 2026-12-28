@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
 Confere a esteira na tela de quem corre, num servidor do Roblox de verdade: a barra de baixo, a placa de melhorar o treino, as luzes e
-setas da lona, as peças que se mexem, nada escrito em volta de quem corre e o letreiro de nível novo.
+setas da lona, as peças que se mexem, nada escrito em volta de quem corre, o letreiro de nível novo e o silêncio dela (nenhum som contínuo, nem os
+passos do Roblox de quem corre).
 
     python3 avenida/tools/smoke/esteira_check.py                  # confere
     python3 avenida/tools/smoke/esteira_check.py --dump ui.json   # também grava a árvore de cada tela (o estudo de composição usa)
 
-Os módulos são os de avenida/src (TreadmillRun e TreadmillFX), com o que só existe na tela de um jogador (o jogador, a câmera, o quadro
+Os módulos são os de avenida/src (TreadmillRun, TreadmillFX e SoundFX), com o que só existe na tela de um jogador (o jogador, a câmera, o quadro
 de desenho, para onde ele anda, o remoto) como dublê. Não exercitado: o personagem de verdade parado em cima da lona, a animação de
 correr, o som, e como fica num celular de verdade. Os mini-jogos: esteira_jogos_check.py.
 """
@@ -22,12 +23,12 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "TreadmillFX", "BaseSign", "TreadmillRun")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "TreadmillFX", "BaseSign", "TreadmillRun", "SoundFX")
 
 
 def client_source(name, games=False):
     text = screens_check.client_source(name)
-    if name in ("TreadmillFX", "TreadmillRun", "BaseSign"):
+    if name in ("TreadmillFX", "TreadmillRun", "BaseSign", "SoundFX"):
         text = screens_check.swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
     if name == "TreadmillFX":
         text = screens_check.swap(text, "workspace.CurrentCamera", "_G.Tela.Camera", name)
@@ -66,15 +67,16 @@ local ok, err = pcall(function()
 	other.Name, other.Parent = "Plot2", plots
 	local theirs = treadmill(other, 2, CFrame.new(-30, 0, 30), 60, 3)
 	-- o modelo da esteira de agora: só as peças que se mexem importam aqui
-	local function skin(stage, kinds, new)
+	local function skin(stage, kinds, model3D)
 		for _, c in mine:GetChildren() do if c:GetAttribute("Stage") then c:Destroy() end end
 		local m = Instance.new("Model")
 		m.Name = "Esteira" .. stage
 		m:SetAttribute("Stage", stage)
-		if new then m:SetAttribute("Model3D", "EsteiraNova" .. stage) end
+		if model3D then m:SetAttribute("Model3D", model3D .. stage) end
 		for i, kind in kinds do
 			local p = Instance.new("Part")
 			p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = kind .. "_FF0000_Neon", true, Vector3.one, frame * CFrame.new(-8, 4 + i, 1.5), m
+			if kind == "Palpebra" then p.Transparency = 1 end -- como o servidor entrega: de olho aberto
 		end
 		m.Parent = mine
 		return m
@@ -88,10 +90,11 @@ local ok, err = pcall(function()
 	_G.Tela.Camera = { CFrame = CFrame.new(20, 12, 10) }
 	local fxFolder = Instance.new("Folder")
 	fxFolder.Name, fxFolder.Parent = "FXCheck", Workspace
-	local sounds = {}
+	local sounds, loops, loudest = {}, {}, 0
 	local asked, bursts = {}, 0
 	_G.Tela.FX = {
-		Folder = function() return fxFolder end, Sound = function(name) table.insert(sounds, name) end, Play = function() end,
+		Folder = function() return fxFolder end, Sound = function(name, _, volume) table.insert(sounds, name) loudest = math.max(loudest, volume or 1) end, Play = function() end,
+		Loop = function(name, parent) table.insert(loops, name) return Instance.new("Sound", parent) end,
 		Template = function(name) table.insert(asked, name) return false end, Puff = function() bursts += 1 end,
 	}
 	local humanoid = Instance.new("Humanoid")
@@ -103,13 +106,29 @@ local ok, err = pcall(function()
 	_G.Tela.UserInputService.JumpRequest = leap
 	local docked = nil
 	_G.Tela.Hud = {
-		Screen = function(dock) return { W = 1280, H = 720, Touch = false, Scale = UIKit.currentScale(), Inset = 58, Menu = 3, Small = 3, Dock = dock.Y, DockW = dock.X } end,
+		Screen = function(dock) return { W = 1280, H = 720, Touch = false, Scale = UIKit.currentScale(), Inset = 58, Dock = dock.Y, DockW = dock.X } end,
 		Dock = function(_, size) docked = size end,
 	}
+
+	-- os passos do Roblox (o laço "Running" na raiz de cada boneco): os da pessoa e os do vizinho, que corre na dele o tempo todo
+	local function steps(at)
+		local s = Instance.new("Sound")
+		s.Name, s.Looped, s.Volume, s.Parent = "Running", true, 0.65, at
+		return s
+	end
+	local neighbour, theirRoot = Instance.new("Model"), Instance.new("Part")
+	theirRoot.Name, theirRoot.Anchored, theirRoot.Parent, neighbour.Parent = "HumanoidRootPart", true, neighbour, Workspace
+	local mySteps, theirSteps = steps(root), steps(theirRoot)
+	theirs:SetAttribute("Running", true)
+	_G.Tela.Players.GetPlayerByUserId = function(_, id) return if id == 1 then player else { UserId = id, Character = neighbour } end
+	for _, name in { "Shops", "SmallShops" } do
+		if not Workspace:FindFirstChild(name) then Instance.new("Folder", Workspace).Name = name end
+	end
 
 	local screen = Instance.new("ScreenGui")
 	screen.Name, screen.Parent = "Avenida", playerGui
 	local Run, Fx = require(Client.TreadmillRun), require(Client.TreadmillFX)
+	task.spawn(require(Client.SoundFX).Start)
 	task.spawn(Fx.Start)
 	task.spawn(Run.Start, screen)
 	local ahead = -belt.CFrame.RightVector -- para o painel
@@ -192,6 +211,7 @@ local ok, err = pcall(function()
 	local more = #told
 	task.wait(S.Refresh) frames(3)
 	r.repeats = #told > more
+	r.hushed = mySteps.Volume == 0 and theirSteps.Volume == 0
 
 	-- 4) as luzes, as setas e a etiqueta (a do vizinho também)
 	local views, lit = 0, {}
@@ -248,13 +268,13 @@ local ok, err = pcall(function()
 	r.asked, r.bursts = table.concat(asked, ","), bursts
 	task.wait(S.NewTime)
 
-	-- 5b) as esteiras refeitas, uma por uma (de mentira: só as peças que mexem): cada peça mexe com ela parada, e mais com alguém correndo;
-	-- partículas e peças soltas em volta; e o efeito do dono (VFX/Esteira_<nome>) entra no lugar das nossas
+	-- 5b) as esteiras refeitas e as do guardião, uma por uma (de mentira: só as peças que mexem): cada peça mexe com ela parada, e mais com alguém
+	-- correndo; partículas e peças soltas em volta; e o efeito do dono (VFX/Esteira_<nome>) entra no lugar das nossas
 	r.remade, r.remadeBad = 0, {}
-	local function remade(stage)
+	local function remade(stage, kind3D)
 		local kinds = {}
-		for kind in S.New[stage].Movers do table.insert(kinds, kind) end
-		local model = skin(stage, kinds, true)
+		for kind, row in (if kind3D == "EsteiraGuarda" then S.Guard else S.New)[stage].Movers do if row.At then table.insert(kinds, kind) end end
+		local model = skin(stage, kinds, kind3D)
 		local parts = model:GetChildren()
 		task.wait(S.Scan + 0.1)
 		local extra
@@ -278,12 +298,16 @@ local ok, err = pcall(function()
 		return parts, extra, moved
 	end
 	local function rates(extra) local sum = 0 for _, d in extra:GetDescendants() do if d:IsA("ParticleEmitter") then sum += d.Rate end end return sum end
-	for stage, new in S.New do
+	local all = {}
+	for stage, row in S.New do table.insert(all, { stage, row, "EsteiraNova" }) end
+	for stage, row in S.Guard do table.insert(all, { stage, row, "EsteiraGuarda" }) end
+	for _, one in all do
+		local stage, new = one[1], one[2]
 		root.CFrame = away
 		frames(3)
-		local parts, extra, moved = remade(stage)
+		local parts, extra, moved = remade(stage, one[3])
 		if not extra then
-			table.insert(r.remadeBad, stage .. " sem efeito")
+			table.insert(r.remadeBad, one[3] .. stage .. " sem efeito")
 			continue
 		end
 		local calm, calmRate = moved(70), rates(extra)
@@ -292,19 +316,41 @@ local ok, err = pcall(function()
 		task.wait(S.Scan + 0.1)
 		local run, runRate = moved(70), rates(extra)
 		for i, p in parts do
-			if calm[i] < 0.02 then table.insert(r.remadeBad, stage .. " " .. p.Name .. " parada") end
+			if calm[i] < 0.02 then table.insert(r.remadeBad, one[3] .. stage .. " " .. p.Name .. " parada") end
 			local times = run[i] / math.max(calm[i], 1e-6)
 			r.least = math.min(r.least or times, times)
-			if times < 1.2 then table.insert(r.remadeBad, string.format("%d %s menos viva correndo (%.2f vezes)", stage, p.Name, times)) end
+			if times < 1.2 then table.insert(r.remadeBad, string.format("%s%d %s menos viva correndo (%.2f vezes)", one[3], stage, p.Name, times)) end
 			r.remade += 1
 		end
-		if not (runRate > calmRate) then table.insert(r.remadeBad, stage .. " partículas " .. calmRate .. " > " .. runRate) end
+		if not (runRate > calmRate) then table.insert(r.remadeBad, one[3] .. stage .. " partículas " .. calmRate .. " > " .. runRate) end
 		local loose, seen = 0, 0
 		for _, p in extra:GetChildren() do if p.Name ~= "Puff" then loose += 1 if p.Transparency < 1 then seen += 1 end end end
 		local want = 0
 		for _, row in new.Loose do want += row.N end
-		if loose ~= want or (want > 0 and seen == 0) then table.insert(r.remadeBad, stage .. " soltas " .. loose .. "/" .. seen .. " de " .. want) end
+		if loose ~= want or (want > 0 and seen == 0) then table.insert(r.remadeBad, one[3] .. stage .. " soltas " .. loose .. "/" .. seen .. " de " .. want) end
 	end
+	-- 5c) o olho do guardião: aberto quase sempre, fecha por um instante; a ponta acesa do cervo respira sem apagar; com menos movimento, olho aberto
+	root.CFrame = away
+	local deer = skin(12, { "Palpebra", "Ponta" }, "EsteiraGuarda")
+	local lid, tip = deer:FindFirstChild("Palpebra_FF0000_Neon"), deer:FindFirstChild("Ponta_FF0000_Neon")
+	task.wait(S.Scan + 0.1)
+	local shut, dim, total = 0, 0, 900
+	for _ = 1, total do
+		_G.Tela.RunService.PreRender:Fire(1 / 60)
+		shut += if lid.Transparency < 0.5 then 1 else 0
+		dim = math.max(dim, tip.Transparency)
+	end
+	r.shut, r.dim = shut / total, dim
+	attributes:SetAttribute("LessMotion", true)
+	task.wait(S.Scan + 0.1)
+	r.stare = true
+	for _ = 1, 300 do
+		_G.Tela.RunService.PreRender:Fire(1 / 60)
+		if lid.Transparency < 1 then r.stare = false end
+	end
+	attributes:SetAttribute("LessMotion", nil)
+	task.wait(S.Scan + 0.1)
+
 	local shelf = game:GetService("ReplicatedStorage")
 	local vfx = shelf:FindFirstChild("VFX") or Instance.new("Folder")
 	vfx.Name, vfx.Parent = "VFX", shelf
@@ -317,7 +363,7 @@ local ok, err = pcall(function()
 	own.Parent = vfx
 	root.CFrame = away
 	frames(3)
-	local _, extra = remade(5)
+	local _, extra = remade(5, "EsteiraNova")
 	local mark = extra and extra:FindFirstChild(own.Name)
 	local emitter = mark and mark:FindFirstChildWhichIsA("ParticleEmitter", true)
 	r.ownIdle = emitter ~= nil and emitter.Enabled == false and extra:FindFirstChild("Puff") == nil and (mark.Meio.Position - frame.Position).Magnitude < 0.01
@@ -342,6 +388,7 @@ local ok, err = pcall(function()
 	_G.Tela.Move = -ahead
 	frames(3)
 	r.back = told[#told] == false
+	r.stepsBack = math.abs(mySteps.Volume - 0.65) < 1e-3 and theirSteps.Volume == 0 -- desceu: os passos dele voltam na hora; os do vizinho, que continua, não
 	_G.Tela.Move = Vector3.zero
 	frames(3)
 	r.again = told[#told] == true
@@ -414,6 +461,17 @@ local ok, err = pcall(function()
 	r.gone = sign() == nil and face() == nil
 	r.left = 0
 	for _, c in fxFolder:GetChildren() do if c.Name == "TreadmillView" then r.left += 1 end end
+
+	-- 9) o silêncio: em toda a conferência ninguém pediu um laço, e não sobrou som repetindo em lugar nenhum (fora os passos do Roblox, mudos)
+	r.loops, r.loudest, r.looped = table.concat(loops, ","), loudest, 0
+	for _, where in { Workspace, game:GetService("SoundService"), playerGui } do
+		for _, d in where:GetDescendants() do
+			if d:IsA("Sound") and d.Looped and d.Name ~= "Running" then r.looped += 1 end
+		end
+	end
+	theirs:SetAttribute("Running", false)
+	task.wait(0.8)
+	r.theirsBack = math.abs(theirSteps.Volume - 0.65) < 1e-3
 end)
 if not ok then r.err = tostring(err) end
 return HttpService:JSONEncode(out)
@@ -425,7 +483,7 @@ def build():
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in MODULES]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in dict.fromkeys(("PanelBits", *MODULES))]),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in screens_check.icons_without_id()) + " }",
         "local WEAPONS = {" + ", ".join(f'"{w}"' for w in screens_check.WEAPONS) + "}",
         museum_check.HEAD, screens_check.PRELUDE, BODY,
@@ -463,11 +521,16 @@ def check(result):
     row(get("arrows") == 10 and get("rolls"), "as setas da lona rolam")
     row(get("tag") and get("tag") == get("wantTag"), f"a etiqueta diz quanto treina ({get('tag')}, esperado {get('wantTag')})")
     row(get("up") == "+2 km/h" and get("upGone"), f"o letreiro de nível aparece e some ({get('up')} | {get('upSpeed')})")
-    row(get("new") == "ESTEIRA NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela ({get('new')} | {get('newSub')})")
+    row(get("new") == "TUCANO NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela ({get('new')} | {get('newSub')})")
     row(get("sounds") == "LevelUp,Legendary", f"os sons pedidos ({get('sounds')})")
+    row(get("loops") == "" and get("looped") == 0 and 0 < (get("loudest") or 9) <= 0.5,
+        f"a esteira não faz barulho: nenhum som contínuo, nem o dela nem o do vizinho, e os toques são baixos ({get('loops') or 'nenhum laço'}, {get('looped')} repetindo, o mais alto {get('loudest')})")
+    row(get("hushed") and get("stepsBack") and get("theirsBack"), f"os passos do Roblox ficam mudos em cima dela, os dele e os do vizinho, e voltam na descida ({get('hushed')}, {get('stepsBack')}, {get('theirsBack')})")
     row(get("spins") and get("bobs") and get("burns"), f"as peças se mexem: gira no eixo {get('spins')}, sobe {get('bobs')}, fogo {get('burns')}")
     row(get("asked") == "EsteiraNivel,EsteiraTroca" and (get("bursts") or 0) >= 6, f"subir de nível: primeiro o efeito do dono, se existir, e senão o nosso ({get('asked')}, {get('bursts')} punhados)")
-    row((get("remade") or 0) >= 15 and not get("remadeBad"), f"nas esteiras refeitas cada peça mexe parada, e mais correndo ({get('remade')} peças; a que menos muda, {get('least') or 0:.1f} vezes) {get('remadeBad') or ''}")
+    row((get("remade") or 0) >= 15 and not get("remadeBad"), f"nas esteiras refeitas e nas do guardião cada peça mexe parada, e mais correndo ({get('remade')} peças; a que menos muda, {get('least') or 0:.1f} vezes) {get('remadeBad') or ''}")
+    row(0.02 < (get("shut") or 0) < 0.12 and 0.4 < (get("dim") or 0) < 0.7 and get("stare"),
+        f"o guardião pisca (fechado {100 * (get('shut') or 0):.0f}% do tempo), a galhada respira (some até {get('dim') or 0:.2f}) e com menos movimento o olho fica aberto")
     row(get("ownIdle") and get("ownRuns"), "o efeito do dono entra no lugar do nosso, no meio da esteira, e só liga com alguém correndo")
     row(get("stops") and get("back") and get("fireOff"), "andando para o lado ou para trás a lona solta, o fogo apaga e o servidor é avisado")
     row(get("again") and get("hint") == "SOLTE O CONTROLE E CORRA!", f"soltou ainda em cima, corre de novo ({get('hint')})")
@@ -476,9 +539,9 @@ def check(result):
     row(get("crosses") and get("air"), "quem atravessa de lado, ou passa por cima no ar, não é agarrado")
     row(get("returns"), "saiu e voltou: corre sozinho de novo")
     row(get("hidden"), "fora da esteira a barra some")
-    row(get("last") == 80 and "DRAGON TREADMILL" in str(get("topTitle")) and get("topGoal") == "TOP SPEED!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
+    row(get("last") == 80 and "AVENUE DRAGON" in str(get("topTitle")) and get("topGoal") == "TOP SPEED!", f"no nível máximo, em inglês ({get('topTitle')} | {get('topSpeed')} | {get('topGoal')})")
     row(get("topSign") == "TRAINING MAXED OUT" and get("topButton") is False, "no máximo a placa não vende mais nada")
-    row(get("topNew") == "DRAGON TREADMILL!", "com menos movimento o letreiro também aparece")
+    row(get("topNew") == "AVENUE DRAGON!", "com menos movimento o letreiro também aparece")
     row(get("gone") and get("left") == 1, f"sem a esteira, a placa e as luzes dela somem (sobra a do vizinho: {get('left')})")
     errors = [q["text"][:220] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[Treadmill", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:3] if errors else ''}")
@@ -490,7 +553,7 @@ def main():
     if "--script" in sys.argv:
         print(script)
         return 0
-    result = game_check.run_one("da esteira", script, "120s")
+    result = game_check.run_one("da esteira", script, "240s")  # são trinta esteiras, uma por uma
     if result is None:
         return 1
     lines, bad = check(result)

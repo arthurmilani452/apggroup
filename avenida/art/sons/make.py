@@ -79,6 +79,7 @@ FX = {
     "tchaching": {"kind": "effect", "target": EFFECT + 2},
     "sirene": {"kind": "loop", "start": 0.0, "length": 5.0, "fade": 0.5, "target": EFFECT},
     # a esteira tem picos altos para o volume: o limitador os segura, como nos efeitos
+    # o motor da furadeira do Banco (CofraoWorld): na esteira ele não toca mais (pedido do dono, 27/12)
     "esteira": {"kind": "loop", "start": 0.0, "length": 5.0, "fade": 0.5, "target": EFFECT, "limit": True},
 }
 

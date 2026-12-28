@@ -184,8 +184,8 @@ def test_album_picture_has_every_machine():
 # ---------------------------------------------------------------- o quintal da base
 
 def test_yard_keeps_the_way_clear():
-    """O Quintal2 (o piso da máquina, a mesa do plano, os canteiros, as lampadinhas) fica dentro das linhas pintadas e fora do caminho."""
-    row = rows()["Quintal2"]
+    """O Quintal3 (o piso da máquina, a mesa do plano, os canteiros, as lampadinhas) fica dentro das linhas pintadas e fora do caminho."""
+    row = rows()["Quintal3"]
     inner = 30 - bases.LINES["inset"] - bases.LINES["width"]
     assert -inner <= row["min"][0] and row["max"][0] <= inner, (row["min"], row["max"])
     assert row["max"][2] <= bases.LINES["front"] - bases.LINES["width"] and row["min"][1] >= -0.15, row

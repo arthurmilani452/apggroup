@@ -1,0 +1,410 @@
+--[[
+	Crown (servidor): A COROA DA AVENIDA (Config.Crown; as contas no Shared/CrownRules) e o placar da disputa (Shared/DisputeRules).
+	Quem decide é aqui: a tela não pede nada, só mostra.
+	- Uma por servidor. Sem dono, vai para a base cuja máquina mais imprime (fora do escudo de novato e com a lição feita). O dono saiu do jogo: vai
+	  para a próxima melhor. As casas dos vizinhos que não estão jogando (Registry.Neighbors.Bases, se existir) concorrem também: com uma pessoa só no
+	  servidor, ela pode ter de ir buscar a coroa na casa de um deles.
+	- Tomar: quem rouba o cofre da base coroada sai com a marca no registro do malote (Invasion.giveBag -> Crown.Mark). O saco chegou em casa
+	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Caiu com a polícia ou ficou no chão, não vale. Depois de trocar, descansa.
+	- Vale: a máquina de quem está com ela solta notas de ouro (o Bonus "Farm") por uma parte de cada hora.
+	  Crown.Mark(player, plot)      - a marca para o malote de quem roubou aquele terreno, ou nil
+	  Crown.OnDelivered(player, m)  - { From, Count } ou nil: vai no aviso da entrega
+	  Crown.Times(player, kind)     - quantas vezes mais rende (o Bonus pergunta)
+	  Crown.Holder() / Where()      - o jogador daqui que está com ela (nil = ninguém, ou um vizinho); o terreno onde ela está
+	  Crown.Make(deps)              - as mesmas regras com o relógio, as bases e os envios de fora (o spec do Lune usa falsos)
+	  Crown.Board(deps)             - o placar: a cada passo recebe as linhas das casas e diz quando o SAPATO DE OURO muda de esteira
+	As telas leem os atributos de ReplicatedStorage.Dispute, nos segundos do servidor:
+	  Crown (o terreno; 0 = nenhuma), CrownUser, CrownName, CrownFrom (o telhado de antes), CrownHow, CrownRest e CrownGold (até quando) e CrownAt,
+	  que é escrito por último: quando ele muda, os outros já são os novos
+	  Shoe (o terreno; 0 = ninguém treinou ainda), ShoeUser, ShoeFrom e ShoeAt, do mesmo jeito
+	  Rows, as linhas do placar em JSON (DisputeRules)
+	E a lista de jogadores do Roblox (leaderstats) ganha "$/s" (a máquina) e "km/h" (a esteira), depois do "$" do Ranking.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Dispute = require(ReplicatedStorage.Shared.DisputeRules)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Rules = require(ReplicatedStorage.Shared.CrownRules)
+local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
+local Registry = require(script.Parent.Registry)
+
+local Crown = {}
+
+local C = Config.Crown
+
+Crown.Warn = warn -- o spec troca
+
+export type Deps = {
+	Profile: (player: any) -> any?, -- o perfil carregado (Data.Get)
+	Now: () -> number, -- segundos Unix
+	Bases: () -> { Rules.Base }, -- as casas que existem agora; Player = o dono, se ele está no servidor
+	Same: (a: any, b: any) -> boolean, -- os dois são da mesma quadrilha? (jogador ou UserId)
+	Changed: (state: Rules.State, prev: { Id: number?, Name: string?, Plot: number? }) -> (), -- trocou de dono: os avisos
+	Show: (state: Rules.State, gold: number) -> (), -- o que toda tela lê; gold = até quando as notas são de ouro
+}
+
+-- sem carregar, só-leitura ou já saindo: o que se desse agora se perderia
+local function open(profile: any): boolean
+	return type(profile) == "table" and type(profile.Data) == "table" and profile.CanSave == true and profile.Final ~= true
+end
+
+function Crown.Make(deps: Deps)
+	local system = {}
+	local state = Rules.New()
+	local born: number? = nil -- quando este servidor começou a contar
+	local holder: any = nil -- o jogador que está com ela
+	local gold = 0 -- até quando a máquina dele solta notas de ouro
+
+	local function after(fn: (...any) -> (), ...: any)
+		local ok, err = pcall(fn, ...)
+		if not ok then
+			Crown.Warn("[Crown] o depois falhou:", err)
+		end
+	end
+
+	-- o campo Crown do save, sempre inteiro; nil = não dá para escrever nele agora
+	local function saveOf(player: any): Rules.Save?
+		local profile = if player then deps.Profile(player) else nil
+		if not open(profile) then
+			return nil
+		end
+		local data = (profile :: any).Data
+		local save = Rules.Clean(data.Crown)
+		data.Crown = save
+		return save
+	end
+
+	local function find(bases: { Rules.Base }, id: number?): Rules.Base?
+		for _, base in bases do
+			if base.Id == id then
+				return base
+			end
+		end
+		return nil
+	end
+
+	-- as notas de ouro de quem está com ela; true = mudou
+	local function shine(now: number): boolean
+		local before = gold
+		local save = saveOf(holder)
+		if save then
+			save.Gold, gold = Rules.Gold(save.Gold, now)
+		else
+			gold = 0
+		end
+		return gold ~= before
+	end
+
+	local function changed(bases: { Rules.Base }, prev: any, now: number)
+		local base = find(bases, state.Id)
+		holder = if base then base.Player else nil
+		shine(now)
+		after(deps.Show, state, gold)
+		after(deps.Changed, state, prev)
+	end
+
+	function system.Tick(dt: number)
+		local now = deps.Now()
+		born = born or now
+		if now - (born :: number) < C.Settle then
+			return
+		end
+		local bases = deps.Bases()
+		local prev = { Id = state.Id, Name = state.Name, Plot = state.Plot }
+		if Rules.Settle(state, bases, now) then
+			changed(bases, prev, now)
+			return
+		end
+		local save = saveOf(holder)
+		if save then
+			save.Seconds += dt
+		end
+		if shine(now) then
+			after(deps.Show, state, gold)
+		end
+	end
+
+	function system.Mark(player: any, plot: number): number?
+		local mark = Rules.Mark(state, plot, player.UserId, deps.Now())
+		if not mark or not open(deps.Profile(player)) then
+			return nil
+		end
+		local mine = find(deps.Bases(), player.UserId)
+		return if mine and not mine.Off then mark else nil -- de escudo ninguém poderia tomar dele: ainda não carrega a coroa
+	end
+
+	function system.OnDelivered(player: any, m: any): any?
+		if type(m) ~= "table" or not Rules.Takes(state, m.Crown, player.UserId) then
+			return nil
+		end
+		local bases = deps.Bases()
+		local mine, save = find(bases, player.UserId), saveOf(player)
+		if not mine or mine.Off or not save or (state.Id ~= nil and deps.Same(player, state.Id)) then
+			return nil
+		end
+		local now = deps.Now()
+		local prev = { Id = state.Id, Name = state.Name, Plot = state.Plot }
+		Rules.Take(state, mine, now)
+		save.Took += 1
+		changed(bases, prev, now)
+		return { From = prev.Name, Count = save.Took }
+	end
+
+	function system.Times(player: any, kind: string): number
+		return if kind == "Farm" and holder ~= nil and player == holder and deps.Now() < gold then C.Bonus else 1
+	end
+
+	function system.Holder(): any?
+		return holder
+	end
+
+	function system.Where(): number?
+		return state.Plot
+	end
+
+	return system
+end
+
+export type BoardDeps = {
+	Rows: (rows: { Dispute.Row }) -> (), -- o placar de agora, a cada passo
+	-- o sapato mudou de esteira; trained = quem ficou com ele acabou de subir de nível (foi treinando, e não porque o outro saiu do jogo)
+	Shoe: (now: Dispute.Row?, before: Dispute.Row?, trained: boolean) -> (),
+}
+
+function Crown.Board(deps: BoardDeps)
+	local board = {}
+	local shoe: Dispute.Row? = nil
+	local levels: { [number]: number } = {} -- o nível de esteira de cada um no passo anterior
+
+	function board.Step(rows: { Dispute.Row })
+		local before = shoe
+		local best = Dispute.Shoe(rows, if before then before.Id else nil)
+		local last = if best then levels[best.Id] else nil
+		local trained = best ~= nil and last ~= nil and (best.Level :: number) > last
+		table.clear(levels)
+		for _, row in rows do
+			levels[row.Id] = row.Level :: number
+		end
+		shoe = best
+		if (if best then best.Id else nil) ~= (if before then before.Id else nil) or best and before and best.Plot ~= before.Plot then
+			deps.Shoe(best, before, trained)
+		end
+		deps.Rows(rows)
+	end
+
+	return board
+end
+
+---------------------------------------------------------------------
+-- O servidor de verdade
+---------------------------------------------------------------------
+
+local since: { [number]: number } = {} -- quando cada um chegou: o desempate de quem imprime igual
+
+-- de escudo de novato ou na lição: a casa dele ninguém invade, então ainda não concorre
+local function isOff(player: Player): boolean
+	return Registry.Invasion.ShieldLeft(player) > 0 or Registry.Tutorial.Step(player) <= Config.Tutorial.Steps
+end
+
+-- em que nível uma máquina imprime isto (o vizinho só diz quanto a dele rende)
+local function farmOf(income: number): number
+	for level = 1, Config.Farm.MaxLevel do
+		if Formulas.FarmIncome(level) >= income then
+			return level
+		end
+	end
+	return Config.Farm.MaxLevel
+end
+
+-- as casas de agora: a de cada jogador já carregado e as dos vizinhos que não estão jogando. A mesma linha serve à coroa e ao placar
+local function bases(): { any }
+	local list = {}
+	for index, plot in Registry.Plots.Models() do
+		local player = Registry.Plots.OwnerOf(plot)
+		local profile: any = if player then Registry.Data.Get(player) else nil
+		if player and type(profile) == "table" and type(profile.Data) == "table" and profile.Final ~= true then
+			local data = profile.Data
+			local id, farm = player.UserId, math.clamp(math.floor(tonumber(data.Farm) or 1), 1, Config.Farm.MaxLevel)
+			since[id] = since[id] or os.clock()
+			table.insert(list, {
+				Plot = index, Id = id, Name = player.DisplayName, Player = player, Since = since[id], Off = isOff(player),
+				Farm = farm, Income = Formulas.FarmIncome(farm), Level = TreadmillRules.LevelOf(data),
+			})
+		end
+	end
+	local neighbors = Registry.Neighbors
+	if neighbors and type(neighbors.Bases) == "function" then
+		local ok, others = pcall(neighbors.Bases)
+		if not ok then
+			Crown.Warn("[Crown] Neighbors.Bases falhou:", others)
+		elseif type(others) == "table" then
+			for _, other in others do
+				local income = tonumber(other.Income) or 0
+				table.insert(list, {
+					Plot = other.Plot, Id = other.Id, Name = tostring(other.Name), Neighbor = true, Farm = farmOf(income), Income = income, Level = tonumber(other.Level),
+				})
+			end
+		end
+	end
+	return list
+end
+
+-- uma coluna da lista de jogadores do Roblox. A pasta é do Ranking, que põe o "$" nela primeiro: a ordem das colunas é a de chegada
+local function column(player: Player, name: string, value: number)
+	local folder = player:FindFirstChild("leaderstats")
+	if not folder then
+		return
+	end
+	local stat = folder:FindFirstChild(name) :: IntValue?
+	if not stat then
+		stat = Instance.new("IntValue");
+		(stat :: IntValue).Name = name;
+		(stat :: IntValue).Value = value;
+		(stat :: IntValue).Parent = folder
+	elseif stat.Value ~= value then
+		stat.Value = value
+	end
+end
+
+function Crown.Init()
+	if not C.On then
+		return
+	end
+	local HttpService = game:GetService("HttpService")
+	local Players = game:GetService("Players")
+	local Remotes = Registry.Remotes
+	local folder = Crown.Folder()
+
+	local function set(name: string, value: any)
+		if folder:GetAttribute(name) ~= value then
+			folder:SetAttribute(name, value)
+		end
+	end
+	local function playerOf(id: number?): Player?
+		return if id then Players:GetPlayerByUserId(id) else nil
+	end
+
+	local system = Crown.Make({
+		Profile = function(player)
+			return Registry.Data.Get(player)
+		end,
+		Now = function()
+			return workspace:GetServerTimeNow()
+		end,
+		Bases = bases,
+		Same = function(a, b)
+			local gangs = Registry.Gangs
+			local ok, same = pcall(function()
+				return gangs ~= nil and gangs.Same(a, b) == true
+			end)
+			return ok and same
+		end,
+		Show = function(state, gold)
+			set("Crown", state.Plot or 0)
+			set("CrownUser", state.Id or 0)
+			set("CrownName", state.Name or "")
+			set("CrownFrom", state.From or 0)
+			set("CrownHow", state.How or "")
+			set("CrownRest", state.Rest)
+			set("CrownGold", gold)
+			set("CrownAt", state.At or 0) -- por último: é por ele que as telas sabem que ela voou
+		end,
+		Changed = function(state, prev)
+			local old, new = playerOf(prev.Id), playerOf(state.Id)
+			for _, player in Players:GetPlayers() do
+				if player == old and state.How == "took" then
+					Remotes.NotifyPlayer(player, "CROWN_LOST", { name = state.Name }, "bad")
+				elseif player == new and state.How == "best" and prev.Id ~= state.Id then
+					Remotes.NotifyPlayer(player, "CROWN_GOT", nil, "good") -- quem a tomou vê a cena, na entrega
+				elseif player ~= new and state.How == "took" then
+					Remotes.NotifyPlayer(player, "CROWN_TOOK", { name = state.Name }, "info")
+				end
+			end
+			for _, player in { old, new } :: { any } do
+				Registry.Economy.Push(player) -- o que a máquina rende mudou
+			end
+		end,
+	})
+	Crown.Mark = system.Mark
+	Crown.Times = system.Times
+	Crown.Holder = system.Holder
+	Crown.Where = system.Where
+	function Crown.OnDelivered(player: Player, m: any): any?
+		local from = system.Holder()
+		local got = system.OnDelivered(player, m)
+		if got and Registry.Analytics then
+			Registry.Analytics.Log(player, C.Event, got.Count, { de = if from then "jogador" else "vizinho" })
+		end
+		return got
+	end
+	Registry.Bonus.Add("Crown", system.Times)
+
+	local board = Crown.Board({
+		Rows = function(rows)
+			local out = {}
+			for _, row in rows :: { any } do
+				table.insert(out, { Id = row.Id, Name = row.Name, Plot = row.Plot, Farm = row.Farm, Income = row.Income, Level = row.Level, Neighbor = row.Neighbor })
+				if row.Player then
+					column(row.Player, "$/s", math.floor(row.Income))
+					column(row.Player, "km/h", Dispute.Value(row, "Speed") or 0)
+				end
+			end
+			table.sort(out, function(a, b)
+				return a.Plot < b.Plot
+			end)
+			set("Rows", HttpService:JSONEncode(out))
+		end,
+		Shoe = function(now, before, trained)
+			local old, new = playerOf(if before then before.Id else nil), playerOf(if now then now.Id else nil)
+			set("Shoe", if now then now.Plot else 0)
+			set("ShoeUser", if now then now.Id else 0)
+			set("ShoeFrom", if before then before.Plot else 0)
+			set("ShoeAt", workspace:GetServerTimeNow()) -- por último, como o CrownAt
+			if new and trained then
+				Remotes.NotifyPlayer(new, "SHOE_GOT", nil, "good")
+			end
+			if now and old and old ~= new then
+				Remotes.NotifyPlayer(old, "SHOE_LOST", { name = now.Name }, "bad")
+			end
+		end,
+	})
+
+	task.spawn(function()
+		local last = os.clock()
+		while true do
+			task.wait(C.Tick)
+			local now = os.clock()
+			local dt = math.min(now - last, 5)
+			last = now
+			local ok, err = pcall(system.Tick, dt)
+			if not ok then
+				Crown.Warn("[Crown] o passo falhou:", err)
+			end
+			local fine, problem = pcall(function()
+				board.Step(bases())
+			end)
+			if not fine then
+				Crown.Warn("[Crown] o placar falhou:", problem)
+			end
+		end
+	end)
+end
+
+-- a pasta que as telas leem: a coroa, o sapato, o placar e os gatos (Game/Tap). Quem precisar dela primeiro a cria
+function Crown.Folder(): Folder
+	local folder = ReplicatedStorage:FindFirstChild("Dispute")
+	if not folder then
+		folder = Instance.new("Folder");
+		(folder :: Folder).Name = "Dispute";
+		(folder :: Folder).Parent = ReplicatedStorage
+	end
+	return folder :: Folder
+end
+
+function Crown.OnPlayerRemoving(player: Player)
+	since[player.UserId] = nil
+end
+
+return Crown

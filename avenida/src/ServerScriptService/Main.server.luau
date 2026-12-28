@@ -50,7 +50,7 @@ table.insert(SYSTEMS, "Puddles") -- as poças da Cidade Neon em que o policial e
 table.insert(SYSTEMS, "Maze") -- o labirinto do Bairro Nobre: a Police e os Guards perguntam a ele o que a cerca esconde e por onde se passa
 -- HomeGuards (o cachorro e o segurança de cada casa) depois do Home, do Guards, a quem ele empresta o corpo do segurança, e do Chase
 table.insert(SYSTEMS, "HomeGuards")
--- Race (a corrida da avenida de cada 10 minutos) por último: põe as pessoas na largada e conta a quem as procurava, segurava ou carregava.
+-- Race (a corrida da avenida de cada meia hora) por último: põe as pessoas na largada e conta a quem as procurava, segurava ou carregava.
 table.insert(SYSTEMS, "Race")
 -- Train (o trem do Deserto: a porta que bate na cara da polícia) depois do Chase, da Police e do Guards, a quem ele pergunta quem persegue.
 table.insert(SYSTEMS, "Train")
@@ -59,6 +59,8 @@ table.insert(SYSTEMS, "Revenge") -- a vingança: o Invasion e o Carry contam a e
 table.insert(SYSTEMS, "Jail") -- a delegacia: quem a polícia derruba com malote vai para a cela, e o malote fica apreendido até ela decidir
 -- Robo: o DELEGADO ROBÔ dos sábados, que toma o lugar de um carro-forte. Depois do Combat, que pergunta onde ele está
 table.insert(SYSTEMS, "Robo")
+-- DiscordInfo (o recado que o robô do Discord oficial lê) antes da DailyCode, que conta a ele a senha de cada dia.
+table.insert(SYSTEMS, "DiscordInfo")
 -- DailyCode (a senha do dia: o porco-cofre da praça) depois do NoteRain, que solta as moedas, do Plots e do Economy, com quem fala.
 table.insert(SYSTEMS, "DailyCode")
 table.insert(SYSTEMS, "Cards") -- o cartão do ladrão: a marca de quem roubou por último na porta de cada loja. O Shops, o Hacker, a Missions, o Escape e o Carry o avisam
@@ -68,9 +70,16 @@ table.insert(SYSTEMS, "Gifts") -- os doze presentes por tempo de jogo de cada di
 table.insert(SYSTEMS, "Friends") -- o chamar amigo: quem é amigo de quem aqui (o Bonus pergunta a ele) e o prêmio do amigo novo
 table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a cada entrega, e o Combat, que cara tem cada arma
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
+table.insert(SYSTEMS, "Neighbors") -- os vizinhos: a casa de quem está fora do jogo nas vagas vazias. Depois de todos com quem fala (os terrenos, a invasão, a casa, a vingança)
 table.insert(SYSTEMS, "Gfx") -- a lembrança dos gráficos leves de cada aparelho (quem mede é a tela)
+table.insert(SYSTEMS, "Album") -- o álbum de figurinhas: o Carry pergunta quanto o item paga a mais e conta a ele o que foi para a estante
 table.insert(SYSTEMS, "Indoors") -- o teto de velocidade dentro das lojas e da casa: mede as lojas e pede ao Economy para refazer a de quem entra ou sai
 table.insert(SYSTEMS, "Rides") -- os veículos que as taças da corrida abrem: a Race dá as taças, e o Escape pergunta a ele de quem é a tecla do skate
+table.insert(SYSTEMS, "Hands") -- quem está com o dedo em qual botão: a tela dos outros faz o gesto dessa pessoa com isso
+-- Crown e Tap (a disputa: a coroa da avenida e o gato da máquina) depois do Bonus, do Economy, do Carry e do Invasion, que perguntam a eles
+table.insert(SYSTEMS, "Crown")
+table.insert(SYSTEMS, "Tap")
+table.insert(SYSTEMS, "Reset") -- resetar volta para casa: por último, porque desfaz o que os outros começaram (e o PlayerRemoving dele não solta nada)
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
 		Registry[name] = require(GameFolder[name])
@@ -203,6 +212,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Gangs then
 		Registry.Gangs.OnLoaded(player) -- a ficha do bando vem em outra thread
+	end
+	if Registry.Neighbors then
+		Registry.Neighbors.OnLoaded(player) -- a casa dele, se estava aqui de vizinha, vai embora antes de ele ganhar o terreno
 	end
 	player:SetAttribute("Loaded", true)
 

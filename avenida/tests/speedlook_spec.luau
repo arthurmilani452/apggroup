@@ -71,11 +71,11 @@ return function(t)
 
 	-- os riscos: só na beirada e fora dos botões
 	local SCREENS = {
-		pc = { W = 1280, H = 720, Touch = false, Scale = 0.8, Inset = 36, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
-		celular = { W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 36, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
-		iphone = { W = 832, H = 440, Touch = true, Scale = 0.55, Inset = 36, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
-		em_pe = { W = 390, H = 844, Touch = true, Scale = 0.55, Inset = 60, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
-		tablet = { W = 1180, H = 820, Touch = true, Scale = 0.9, Inset = 36, Menu = 3, Small = 3, Dock = 80, DockW = 470 },
+		pc = { W = 1280, H = 720, Touch = false, Scale = 0.8, Inset = 36, Dock = 80, DockW = 470 },
+		celular = { W = 750, H = 381, Touch = true, Scale = 0.55, Inset = 36, Dock = 80, DockW = 470 },
+		iphone = { W = 832, H = 440, Touch = true, Scale = 0.55, Inset = 36, Dock = 80, DockW = 470 },
+		em_pe = { W = 390, H = 844, Touch = true, Scale = 0.55, Inset = 60, Dock = 80, DockW = 470 },
+		tablet = { W = 1180, H = 820, Touch = true, Scale = 0.9, Inset = 36, Dock = 80, DockW = 470 },
 	}
 	local W = S.Wind
 	t.check(W.Near[2] >= 0.62 and W.Near[1] > W.Near[2], "o risco nunca entra no meio da tela, e entra mais com o vento forte")

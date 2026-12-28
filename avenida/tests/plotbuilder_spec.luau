@@ -35,6 +35,7 @@ local STRUCTURE = {
 	Vault = true,
 	Belt = true, Console = true, -- Task 27: a lona e o painel da esteira
 }
+local PLATE = 6.2 -- (studs) a placa do vizinho fica desta distância do meio do portão para lá: o caminho, o cartaz da vingança e o selo dos juros são de antes
 
 local function round(v: number): number
 	return math.floor(v * 1000 + 0.5) / 1000
@@ -431,6 +432,67 @@ return function(t)
 	t.eq(table.concat(colorsA, "\n"), table.concat(colorsB, "\n"), "mesmo terreno, mesmos níveis: mesma base")
 	b:Destroy()
 
+	-- a casa de um vizinho que está fora do jogo (data.Plate; Game/Neighbors): a placa do portão, por fora do muro e fora do caminho. Só a caixa dela segura quem
+	-- passa, nada cintila e ela sai igual em toda casa. O resto da base é a mesma, menos a estante de troféus (deles ninguém sabe)
+	local wasHome = HomeOf.On
+	HomeOf.On = true -- como no jogo: o cofre fica no salão
+	for fence = 0, 3 do
+		local label = "placa do vizinho, cercado " .. fence
+		local mine = { House = 4, Fence = fence, Farm = 10, Pistons = { Blindado = 6 }, HomeGuards = { Dog = 3, Name = 2 } }
+		local theirs = table.clone(mine)
+		theirs.Plate = { Name = "DUDA", Id = 77 }
+		local at = plotModel(fence + 2)
+		local base = at:FindFirstChild("Anchors").CFrame
+		local function list(built: any): string
+			local rows = {}
+			for _, part in Shim.Parts(built) do
+				local full = fullName(part)
+				if string.sub(full, 1, 6) ~= "Plate." and string.sub(full, 1, 6) ~= "Shelf." then
+					table.insert(rows, ("%s %s %s"):format(full, tostring(part.Color), tostring(part.CFrame.Position)))
+				end
+			end
+			return table.concat(rows, "\n")
+		end
+		local own = list(Shim.Build(builder, at, fence + 2, mine))
+		t.check(at:FindFirstChild("Built"):FindFirstChild("Plate") == nil and at:FindFirstChild("Built"):FindFirstChild("Shelf") ~= nil, label .. ": a base de quem está aqui não tem a placa e tem a estante")
+		local built = Shim.Build(builder, at, fence + 2, theirs)
+		t.eq(list(built), own, label .. ": o resto da base não muda")
+		t.check(built:FindFirstChild("Shelf") == nil, label .. ": sem a estante")
+		local plate = built:FindFirstChild("Plate")
+		t.check(plate ~= nil, label .. ": a placa")
+		if plate then
+			local body = plate:FindFirstChild("Body")
+			t.check(body ~= nil and body.CanCollide and seeThrough(body) == false, label .. ": a caixa segura quem passa, golpe e tiro")
+			local entries, frame = {}, body.CFrame
+			for _, part in Shim.Parts(plate) do
+				local R, pos = localFrame(base, part.CFrame)
+				local h = halfExtents(R, part.Size)
+				t.check(pos.X + h[1] < -PLATE and pos.X - h[1] > -Config.Map.PlotWidth / 2, label .. ": " .. part.Name .. " fora do caminho do portão")
+				t.check(pos.Z - h[3] > Config.Map.PlotDepth / 2 - 0.05, label .. ": " .. part.Name .. " do lado de fora do muro")
+				t.check(part.Anchored and (part == body or not (part.CanCollide or part.CanQuery or part.CanTouch)), label .. ": " .. part.Name .. " é só enfeite")
+				local mine_, own_, aligned = localFrame(frame, part.CFrame)
+				if part.Transparency < 1 and aligned and (part.ClassName ~= "Part" or part.Shape == roblox.Enum.PartType.Block) then
+					table.insert(entries, { name = part.Name, faces = faces(part, mine_, own_, part.Size) })
+				end
+			end
+			local problems = overlaps(entries)
+			t.check(#problems == 0, label .. ": faces coplanares: " .. table.concat(problems, "; "))
+			local name, away = plate:FindFirstChild("Name"), plate:FindFirstChild("Away")
+			local writing = name and name:FindFirstChild("Writing")
+			t.check(writing ~= nil and away ~= nil, label .. ": as duas folhas escritas")
+			if writing and away then
+				t.eq(writing:FindFirstChild("Who").Text, "DUDA", label .. ": o nome de quem mora ali")
+				t.eq(writing:FindFirstChild("Of"):GetAttribute("TextKey"), "NEIGHBOR_PLATE", label .. ": CASA DE, no idioma de cada tela")
+				t.eq(away:FindFirstChild("Writing"):FindFirstChild("Text"):GetAttribute("TextKey"), "NEIGHBOR_AWAY", label .. ": fora do jogo, no idioma de cada tela")
+				t.check(string.find(writing:FindFirstChild("Portrait").Image, "id=77&", 1, true) ~= nil, label .. ": o retrato é dele")
+				t.check(writing:FindFirstChild("Who"):GetAttribute("TextKey") == nil, label .. ": o nome não é traduzido")
+			end
+		end
+		t.check(#Shim.Parts(built) <= MAX_PARTS, ("%s: %d peças"):format(label, #Shim.Parts(built)))
+		built:Destroy()
+	end
+	HomeOf.On = wasHome
+
 	-- R18 com modelo 3D: se existir um Cerca3 em Models3D, as caixas do muro continuam segurando golpe e tiro
 	-- (opacas, dentro do modelo); a madeira (1) com modelo continua com caixas que deixam passar
 	local models = roblox.Instance.new("Folder")
@@ -592,7 +654,7 @@ return function(t)
 			end
 		end
 		local house = built:FindFirstChild("House")
-		local hitboxes, lights, structure = {}, {}, 0
+		local hitboxes, lights, structure, globes = {}, {}, 0, 0
 		for _, part in Shim.Parts(house) do
 			if part.Name == "Hitbox" then
 				table.insert(hitboxes, part)
@@ -604,6 +666,11 @@ return function(t)
 					label .. ": a luz sem peça que apareça ou colida")
 				local pl = part:FindFirstChildOfClass("PointLight")
 				t.check(pl ~= nil and pl.Range == Look.Lamp.Range, label .. ": PointLight na luz")
+			elseif part.Name == "LampGlass" then
+				globes += 1 -- o vidro em volta da lanterna da porta: aparece, transparente, e não atrapalha ninguém
+				local g = Look.Lamp.Glass
+				t.check(math.abs(part.Transparency - g.Alpha) < EPS and string.find(tostring(part.Material), "Glass", 1, true) ~= nil and not part.CastShadow, label .. ": globo de vidro transparente")
+				t.check(not part.CanCollide and not part.CanQuery and not part.CanTouch, label .. ": o globo não colide")
 			elseif STRUCTURE[part.Name] then
 				structure += 1
 				t.check(part.CanCollide and part.CanQuery, label .. ": " .. part.Name .. " continua colidindo")
@@ -614,6 +681,7 @@ return function(t)
 			end
 		end
 		t.check(structure >= 10, label .. ": a estrutura em blocos ficou (" .. structure .. " peças)")
+		t.eq(globes, 1, label .. ": um globo de vidro, na lanterna da porta")
 		-- uma Hitbox por móvel grande, na caixa dele (a escada é uma rampa, WedgePart, que sobe para o lado da Ramp)
 		local want = {}
 		for _, it in HouseLayout.Items[lv] do
