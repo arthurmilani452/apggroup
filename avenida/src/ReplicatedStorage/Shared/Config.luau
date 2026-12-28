@@ -3005,8 +3005,10 @@ Config.BaseUp = {
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
 		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
 	},
-	-- a casa inteira de um ladrão rival, que cai do céu e some com ele; mais longe que Far, só aparece. Dust = a poeirona da batida, em volta do terreno todo
-	Guest = { Height = 70, Hop = 2.4, Spread = 0.04, Puffs = 17, Far = 330,
+	-- a casa inteira de um ladrão rival, ou de quem está fora do jogo (Config.Neighbors), que cai do céu e some; mais longe que Far, só aparece. Dust = a poeirona da
+	-- batida, em volta do terreno todo; Cloud = a nuvem dos gráficos leves, que não têm a queda (largura, altura e fundo); With = o que outras telas põem no
+	-- terreno (até Lot studs do meio) e chega junto com ela
+	Guest = { Height = 70, Hop = 2.4, Spread = 0.04, Puffs = 17, Far = 330, Cloud = { 50, 14, 62 }, With = { TreadmillView = true, RevengePoster = true }, Lot = 62,
 		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 1.1, Speed = 21, Spread = 34, Size = { 3.2, 9.5 }, Alpha = 0.22, Color = { 238, 222, 196 }, Glow = 0.05, Rise = 3, Drag = 3.4 } },
 	-- a máquina de dinheiro dentro de casa: a tela pisca em Cut s (na ida e na volta), a câmera olha a antiga Look s antes do tremor; quem entra em
 	-- casa com uma festa esperando a vê Wait s depois de a cena da porta acabar. A nova brota com Small do tamanho e termina de crescer em Sprout
