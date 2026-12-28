@@ -6692,7 +6692,7 @@ Config.Neighbors = {
 	Pile = 0.6, -- a pilha de dinheiro que se vê no cofre dele: esta parte do que caberia. É só enfeite: ninguém sabe (nem leva) o que ele tem
 	Recados = 5, -- quantos recados esperam por quem está fora
 	-- a placa do portão (PlotBuilder), do lado esquerdo do caminho e virada para ele: At = do meio do portão, em studs (x para a direita de quem chega, z para a
-	-- praça); W, H, Y = a tábua e a altura do meio dela; Tag = a plaquinha "fora do jogo" (x, y, largura, altura); Body = a caixa que não deixa atravessar
+	-- praça); W, H, Y = a tábua e a altura do meio dela; Tag = a plaquinha "saiu pro rolê" (x, y, largura, altura); Body = a caixa que não deixa atravessar
 	Plate = {
 		At = { -11, 2.7 }, Yaw = 9, W = 7.6, H = 3.1, Y = 4.4,
 		Tag = { 0.5, 2.1, 3.7, 0.8 }, Tilt = -4, Body = { 7.8, 7, 0.7 },
