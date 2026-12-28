@@ -432,6 +432,27 @@ return function(t)
 	t.eq(table.concat(colorsA, "\n"), table.concat(colorsB, "\n"), "mesmo terreno, mesmos níveis: mesma base")
 	b:Destroy()
 
+	-- as moedas do lado da estante (a prateleira do Centro Financeiro): uma por troféu da zona 6, e nenhuma se a zona não tiver vitrine para encher
+	local Trophy, Tops = loadModule("TrophyRules"), loadModule("Config").Trophies
+	local side = #Tops.Tops + 1
+	local function coins(): number
+		local built = Shim.Build(builder, plot, 1, data)
+		local n = 0
+		for _, part in Shim.Parts(built:FindFirstChild("Shelf")) do
+			n += if part.Name == "Coin" then 1 else 0
+		end
+		built:Destroy()
+		return n
+	end
+	t.eq(coins(), if #Trophy.Zone(side) > 0 then #Tops.Side.Tops else 0, "as moedas da estante só com a loja da zona aberta")
+	t.check(#Trophy.Zone(side) == 0 or #Trophy.Zone(side) == #Tops.Side.Tops, "uma moeda por troféu")
+	local zoneOf = Trophy.Zone
+	Trophy.Zone = function(zone: number)
+		return if zone == side then {} else zoneOf(zone)
+	end
+	t.eq(coins(), 0, "sem a loja, nenhuma moeda de papelão vazia na casa dos outros")
+	Trophy.Zone = zoneOf
+
 	-- a casa de um vizinho que está fora do jogo (data.Plate; Game/Neighbors): a placa do portão, por fora do muro e fora do caminho. Só a caixa dela segura quem
 	-- passa, nada cintila e ela sai igual em toda casa. O resto da base é a mesma, menos a estante de troféus (deles ninguém sabe)
 	local wasHome = HomeOf.On

@@ -95374,9 +95374,10 @@ local function buildShelf(ctx: Ctx, data: any)
 		put(ctx, m, "Panel", Vector3.new(6.36, 7.9, 0.08), cf * CFrame.new(0, 4.5, -0.97), { 201, 154, 99 }, "SmoothPlastic", deco)
 		put(ctx, m, "Sign", Vector3.new(4.5, 1, 0.14), cf * CFrame.new(0, 9.17, 0.92), if all then T.Gold else { 224, 167, 102 }, "SmoothPlastic", deco)
 	end
-	-- a do Centro Financeiro, com o modelo ou sem ele: as três moedas encostadas no pé, de papelão pintado até a zona fechar e aí de ouro
+	-- a do Centro Financeiro, com o modelo ou sem ele: as três moedas encostadas no pé, de papelão pintado até a zona fechar e aí de ouro. Só existem se a zona tem
+	-- loja com vitrine: um lugar que ninguém consegue encher não aparece na casa de ninguém
 	local rich = TrophyRules.Closed(items, paid, #T.Tops + 1)
-	for _, top in T.Side.Tops do
+	for _, top in if #TrophyRules.Zone(#T.Tops + 1) > 0 then T.Side.Tops else {} do
 		local wide, thick = T.Side.Coin[1], T.Side.Coin[2]
 		cyl(ctx, m, "Coin", cf * CFrame.new(T.Side.X, top - thick / 2, T.Side.Z) * UP, thick, wide, if rich then T.Gold else { 201, 154, 99 }, if rich then "Metal" else "SmoothPlastic", deco)
 	end
