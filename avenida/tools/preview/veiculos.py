@@ -11,7 +11,7 @@ poeira e o rastro.
     com o primeiro, a pessoa sobe e vai embora; um pedaço de cada um dos outros; e todos juntos no fim, em cunha na rua da praia (PARADE), com os sons do jogo
     (--so-som: só a trilha, em .wav)
     python3 avenida/tools/preview/veiculos.py mapa.json <pasta> --grupo [--pose=grupo.json]                                                 os seis juntos numa foto só (GROUP)
-    opções: --lugar=x,z (o começo; anda para +X), --longe=vezes (a câmera mais longe), --volta=studs (o pedaço do mapa que entra), --partes=n (navegadores ao mesmo tempo), --nome=arquivo,
+    opções: --lugar=x,z (o começo; anda para +X), --longe=vezes (a câmera mais longe), --volta=studs (o pedaço do mapa que entra), --partes=n (navegadores ao mesmo tempo), --nome=arquivo, --hora=14.5 (o sol; sem ela, a hora da zona),
     --quadros=<pasta> (guarda os quadros do filme: o que já está lá não é desenhado de novo), --so=0,-1 (só estes quadros do filme, para conferir). AVENIDA_RASCUNHO = a pasta dos arquivos de passagem
 
 É ESTUDO: o boneco é de blocos arredondados (no jogo é o avatar de quem joga) e a luz é a da prévia. As poses são as do jogo: veiculos.luau roda o RideMoves de
@@ -224,7 +224,7 @@ def camera(ride, i, floor, view, more=1.0, lift=0.0):
     olha. A câmera sobe quase tudo o que o pulo sobe."""
     x, y, z, _ = ride.root[max(0, min(len(ride.root) - 1, i))]
     look = [x, floor + 2.5 + lift + y * 0.8, z]
-    far, high, around, lens = dict(tras=(12.5, 15, 180, 44), lado=(12.5, 7, 90, 42), frente=(12.5, 9, 32, 42), perto=(9.5, 7, 38, 42), ladoE=(12.5, 7, -90, 42), costas=(10, 14, 148, 42), baixo=(10, -4, 50, 46))[view]
+    far, high, around, lens = dict(tras=(12.5, 15, 180, 44), lado=(12.5, 7, 90, 42), frente=(12.5, 9, 32, 42), perto=(9.5, 7, 38, 42), quina=(12.5, 7, 60, 42), ladoE=(12.5, 7, -90, 42), costas=(10, 14, 148, 42), baixo=(10, -4, 50, 46))[view]
     a, b, far = math.radians(high), math.radians(around), far * more
     eye = [look[0] + far * math.cos(a) * math.cos(b), look[1] + far * math.sin(a), look[2] + far * math.cos(a) * math.sin(b)]
     return [*eye, *look, lens, 0]
@@ -272,7 +272,7 @@ def sheet(world, out, opts, spot, floor):
         steps = [int(float(t) / STEP) for t in times]
         frames = [stage.frame([(0, i)], camera(stage.rides[0], i, floor, view, float(opts.get("longe", 1)))) for view in views for i in steps]
         # o mapa anda com ele: a câmera de cada instante vê o pedaço da rua onde ele está
-        files = shoot(world, spot, frames, os.path.join(tmp, "q"), (w, h), int(opts.get("partes", 1)))
+        files = shoot(world, spot, frames, os.path.join(tmp, "q"), (w, h), int(opts.get("partes", 1)), clock=float(opts.get("hora", 0)))
         cols = int(opts.get("colunas", len(times)))
         blocks = [list(range(k, min(k + cols, len(times)))) for k in range(0, len(times), cols)]
         page = Image.new("RGB", (w * cols, h * len(views) * len(blocks)), (24, 20, 42))
@@ -299,7 +299,7 @@ def photos(world, out, opts, spot, floor):
         for _, id_, when, view, *more in asks:
             n, i = ids.index(id_), int(float(when) / STEP)
             frames.append(stage.frame([(n, i)], camera(stage.rides[n], i, floor, view, *([float(v) for v in more] or [float(opts.get("longe", 1))]))))
-        for a, file in zip(asks, shoot(world, spot, frames, os.path.join(tmp, "q"), size)):
+        for a, file in zip(asks, shoot(world, spot, frames, os.path.join(tmp, "q"), size, clock=float(opts.get("hora", 0)))):
             Image.open(file).convert("RGB").save(os.path.join(out, a[0] + ".jpg"), quality=92)
             print(os.path.join(out, a[0] + ".jpg"))
 
@@ -388,7 +388,7 @@ def scene_sheet(world, out, opts, spot, floor):
         if "vista" in opts:
             for f in frames:
                 f["cam"] = camera(stage.rides[0], 0, floor, opts["vista"], float(opts.get("longe", 1.7)))
-        files = shoot(world, spot, frames, os.path.join(tmp, "q"), (w, h), int(opts.get("partes", 1)))
+        files = shoot(world, spot, frames, os.path.join(tmp, "q"), (w, h), int(opts.get("partes", 1)), clock=float(opts.get("hora", 0)))
         cols = int(opts.get("colunas", 4))
         page = Image.new("RGB", (w * cols, h * math.ceil(len(times) / cols)), (24, 20, 42))
         for k, file in enumerate(files):
@@ -529,7 +529,7 @@ def main(args):
     spot = tuple(float(v) for v in opts["lugar"].split(",")) if "lugar" in opts else tuple(GROUP["spot"]) if "grupo" in opts else SPOT
     floor = float(opts.get("chao", 0.12))
     world = world_near(source, (spot[0] + float(opts.get("adiante", 60)), spot[1]), float(opts.get("volta", 300 if "grupo" in opts else 110)))
-    world["parts"] = [p for p in world["parts"] if "/ZoneArch" not in "".join(map(str, p[20:21]))]  # o portal: a prévia não desenha a letra dele, e parecia uma placa vazia
+    world["parts"] = [p for p in world["parts"] if "/ZoneArch" not in "".join(map(str, p[20:21]))]  # o portal na beira do pedaço de mapa entrava sem o modelo: só placas vazias
     if "folha" in opts:
         sheet(world, out, opts, spot, floor)
     if "foto" in opts:
