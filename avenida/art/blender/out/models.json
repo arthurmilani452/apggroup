@@ -27656,15 +27656,218 @@
   "script": "EsteirasNovas3.py"
  },
  {
+  "name": "EsteiraTema1",
+  "triangles": 8207,
+  "limit": 10600,
+  "parts": [
+   "Arco_6CACA0",
+   "Corpo_703E2C",
+   "Lampada_703E2C",
+   "Lampada_D44230",
+   "Lampada_FAF0D6",
+   "Lampada_FFE28C_Neon",
+   "Lona_2E2A34",
+   "Moldura_BE6232",
+   "Perto_2E2A34",
+   "Perto_6CACA0",
+   "Perto_703E2C",
+   "Perto_B6BCC8",
+   "Perto_B6BCC8_Metal",
+   "Perto_BE6232",
+   "Perto_D44230",
+   "Perto_D6DCE6_Metal",
+   "Perto_FAF0D6",
+   "Perto_FFCE3A",
+   "Pivot",
+   "Roda_2E2A34",
+   "Roda_B6BCC8_Metal",
+   "Roda_D44230",
+   "Roda_FFCE3A",
+   "Trilho_B6BCC8_Metal"
+  ],
+  "part_centers": {
+   "Arco_6CACA0": [
+    -6.32,
+    4.1,
+    -0.0
+   ],
+   "Corpo_703E2C": [
+    -1.525,
+    4.68,
+    0.0
+   ],
+   "Lampada_703E2C": [
+    -5.379,
+    11.417,
+    0.104
+   ],
+   "Lampada_D44230": [
+    -5.537,
+    10.681,
+    -0.083
+   ],
+   "Lampada_FAF0D6": [
+    -5.539,
+    10.565,
+    -0.085
+   ],
+   "Lampada_FFE28C_Neon": [
+    -5.527,
+    10.445,
+    -0.054
+   ],
+   "Lona_2E2A34": [
+    -0.056,
+    6.127,
+    -1.052
+   ],
+   "Moldura_BE6232": [
+    -1.293,
+    4.27,
+    0.0
+   ],
+   "Perto_2E2A34": [
+    -3.005,
+    5.42,
+    -0.195
+   ],
+   "Perto_6CACA0": [
+    -4.336,
+    2.118,
+    -0.808
+   ],
+   "Perto_703E2C": [
+    -1.937,
+    4.665,
+    0.0
+   ],
+   "Perto_B6BCC8": [
+    -2.451,
+    3.337,
+    -0.604
+   ],
+   "Perto_B6BCC8_Metal": [
+    -1.095,
+    5.208,
+    0.612
+   ],
+   "Perto_BE6232": [
+    -0.26,
+    5.546,
+    0.0
+   ],
+   "Perto_D44230": [
+    -0.024,
+    3.313,
+    0.175
+   ],
+   "Perto_D6DCE6_Metal": [
+    -5.735,
+    4.589,
+    -0.018
+   ],
+   "Perto_FAF0D6": [
+    -4.35,
+    2.638,
+    -1.2
+   ],
+   "Perto_FFCE3A": [
+    -1.119,
+    6.238,
+    -0.374
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Roda_2E2A34": [
+    -7.55,
+    3.3,
+    0.0
+   ],
+   "Roda_B6BCC8_Metal": [
+    -7.55,
+    3.3,
+    0.0
+   ],
+   "Roda_D44230": [
+    -7.55,
+    4.158,
+    0.72
+   ],
+   "Roda_FFCE3A": [
+    -7.55,
+    2.854,
+    -0.357
+   ],
+   "Trilho_B6BCC8_Metal": [
+    0.15,
+    0.83,
+    0.0
+   ]
+  },
+  "min": [
+   -8.05,
+   -0.42,
+   -5.415
+  ],
+  "max": [
+   5.54,
+   12.265,
+   5.48
+  ],
+  "center": [
+   -1.255,
+   5.922,
+   0.033
+  ],
+  "size": [
+   13.59,
+   12.685,
+   10.895
+  ],
+  "longest": 13.59,
+  "pivot": true,
+  "spin_axes": {
+   "Lampada": {
+    "point": [
+     -5.35,
+     11.55,
+     0.15
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Roda": {
+    "point": [
+     -7.55,
+     3.3,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 9721,
+  "near": 5263,
+  "script": "EsteirasTema.py"
+ },
+ {
   "name": "EsteiraTema15",
-  "triangles": 7823,
+  "triangles": 7720,
   "limit": 10600,
   "parts": [
    "AnelDentro_963EFF",
    "AnelDentro_FFC42C_Metal",
    "AnelFora_963EFF",
    "AnelFora_FFC42C_Metal",
-   "Bola_963EFF",
    "Coroa_963EFF",
    "Coroa_DEBEFF",
    "Coroa_FFC42C_Metal",
@@ -27676,49 +27879,47 @@
    "Perto_963EFF",
    "Perto_FFC42C_Metal",
    "Pivot",
+   "Portal_6022C8_Glass",
+   "Portal_DEBEFF",
    "Raio_DEBEFF_Neon",
    "Raio_FFC42C",
-   "Raio_FFF0AA_Neon"
+   "Raio_FFF0AA_Neon",
+   "Vulto_963EFF"
   ],
   "part_centers": {
    "AnelDentro_963EFF": [
     -6.95,
-    11.0,
+    12.2,
     0.0
    ],
    "AnelDentro_FFC42C_Metal": [
     -6.95,
-    11.0,
+    12.2,
     0.0
    ],
    "AnelFora_963EFF": [
     -6.95,
-    11.0,
+    12.16,
     0.0
    ],
    "AnelFora_FFC42C_Metal": [
     -6.95,
-    11.0,
-    0.0
-   ],
-   "Bola_963EFF": [
-    -6.036,
-    9.055,
+    12.2,
     0.0
    ],
    "Coroa_963EFF": [
-    -6.885,
-    11.125,
+    -6.847,
+    12.075,
     0.0
    ],
    "Coroa_DEBEFF": [
     -6.95,
-    12.17,
-    0.016
+    13.68,
+    0.0
    ],
    "Coroa_FFC42C_Metal": [
     -6.95,
-    11.235,
+    12.255,
     0.0
    ],
    "Corpo_2C2442": [
@@ -27727,8 +27928,8 @@
     0.0
    ],
    "Fogo_DEBEFF_Neon": [
-    -6.263,
-    10.862,
+    -6.128,
+    10.863,
     0.0
    ],
    "Lona_161226": [
@@ -27747,8 +27948,8 @@
     0.0
    ],
    "Perto_963EFF": [
-    0.234,
-    4.85,
+    -0.58,
+    6.035,
     0.0
    ],
    "Perto_FFC42C_Metal": [
@@ -27761,49 +27962,64 @@
     0.0,
     0.0
    ],
+   "Portal_6022C8_Glass": [
+    -6.95,
+    12.2,
+    0.0
+   ],
+   "Portal_DEBEFF": [
+    -6.95,
+    12.2,
+    0.0
+   ],
    "Raio_DEBEFF_Neon": [
     -6.95,
-    13.463,
+    15.404,
     0.0
    ],
    "Raio_FFC42C": [
-    -7.24,
-    9.925,
+    -7.19,
+    10.675,
     0.0
    ],
    "Raio_FFF0AA_Neon": [
-    -7.24,
-    9.935,
+    -7.19,
+    10.755,
+    0.0
+   ],
+   "Vulto_963EFF": [
+    -1.36,
+    10.142,
     0.0
    ]
   },
   "min": [
-   -8.466,
+   -9.298,
    -0.06,
-   -5.757
+   -7.46
   ],
   "max": [
    5.54,
-   18.1,
-   5.757
+   19.6,
+   7.46
   ],
   "center": [
-   -1.463,
-   9.02,
+   -1.879,
+   9.77,
    0.0
   ],
   "size": [
-   14.006,
-   18.16,
-   11.514
+   14.838,
+   19.66,
+   14.921
   ],
-  "longest": 18.16,
+  "longest": 19.66,
   "pivot": true,
   "spin_axes": {
    "AnelDentro": {
     "point": [
      -6.95,
-     11.0,
+     12.2,
      0.0
     ],
     "axis": [
@@ -27815,7 +28031,7 @@
    "AnelFora": {
     "point": [
      -6.95,
-     11.0,
+     12.2,
      0.0
     ],
     "axis": [
@@ -27827,7 +28043,7 @@
    "Coroa": {
     "point": [
      -6.95,
-     10.55,
+     11.2,
      0.0
     ],
     "axis": [
@@ -27835,10 +28051,22 @@
      1.0,
      0.0
     ]
+   },
+   "Portal": {
+    "point": [
+     -6.95,
+     12.2,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
    }
   },
-  "drawn": 8624,
-  "near": 4604,
+  "drawn": 8404,
+  "near": 4444,
   "script": "EsteirasTema.py"
  },
  {
@@ -28047,7 +28275,7 @@
  },
  {
   "name": "EsteiraTema3",
-  "triangles": 8240,
+  "triangles": 8260,
   "limit": 10600,
   "parts": [
    "Arco_FFCE28",
@@ -28080,7 +28308,7 @@
     0.0
    ],
    "Corpo_1A1E34": [
-    -1.75,
+    -1.825,
     6.806,
     0.0
    ],
@@ -28171,7 +28399,7 @@
    ],
    "Trilho_EC2628": [
     -1.35,
-    6.9,
+    7.025,
     0.0
    ],
    "Turbina_E2E8F0_Metal": [
@@ -28192,17 +28420,17 @@
   ],
   "max": [
    5.54,
-   13.917,
+   14.05,
    5.99
   ],
   "center": [
    -2.085,
-   6.929,
+   6.995,
    0.0
   ],
   "size": [
    15.25,
-   13.977,
+   14.11,
    11.98
   ],
   "longest": 15.25,
@@ -28221,7 +28449,7 @@
     ]
    }
   },
-  "drawn": 9538,
+  "drawn": 9566,
   "near": 5068,
   "script": "EsteirasTema.py"
  },

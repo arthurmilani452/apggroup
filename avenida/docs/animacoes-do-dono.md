@@ -295,7 +295,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Esteira_Vulcao` | Fumaça, faísca e bolas de lava saindo da cratera. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Foguete` | Fogo nos bocais, fumaça da decolagem no chão e faísca atrás. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_Dragao` | Fogo da boca do dragão e brilho no tesouro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
-| `Esteira_TemaFerroVelho` | Fumacinha do motor remendado e faísca no fio solto. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_TemaFerroVelho` | Fumacinha saindo da chaminé de lata e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaAcademia` | Poeira de magnésio saindo da lona, brilho nos pesos da barra. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaTurbo` | Fumaça de pneu na lona e nos escapamentos. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaFliperama` | Pontinhos coloridos saindo da máquina. **Fica ligado** | no meio da esteira, no chão | sempre ligado |

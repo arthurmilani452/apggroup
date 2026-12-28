@@ -366,7 +366,7 @@ Config.PlotLook = {
 			[12] = { { -6.1, -5, 8.2, 4.1 } }, -- gelo eterno
 			[13] = { { -9.8, -5, 9, 4.4 }, { -6.2, -5, 8.5, 4.6 } }, -- lava
 			[14] = { { -6.1, -5, 8.2, 4.1 } }, -- galáxia
-			[15] = { { -7.7, -5, 7.7, 4.9 }, { -7.4, -6.4, 14.6, 3.6 } }, -- trovão supremo
+			[15] = { { -7.7, -5, 7.7, 4.9 }, { -7.4, -6.4, 17, 4.8 } }, -- trovão supremo
 		},
 		-- a tela do painel (parte D, Task 6): o SurfaceGui TreadmillScreen da Console, na placa ScreenBoard em cima do painel,
 		-- no SignPoint (o lugar que o Esteira do Blender deixou livre), virada para quem corre (+X): W de largura (z), H de
@@ -2388,11 +2388,14 @@ Config.FX.Treadmill.New = {
 -- As esteiras com tema (EsteiraTema<n>, art/blender/EsteirasTema*.py), no mesmo formato das de cima. Poucas peças, e com calma: uma ou duas por esteira,
 -- e nada treme sem parar. Um jeito só delas, sem At nem Axis: Pulse (a luz que respira: quanto dela some, de 0 a 1). Nenhuma tem som
 Config.FX.Treadmill.Theme = {
-	-- ferro-velho: a lâmpada torta balança
+	-- ferro-velho: a luminária torta balança em cima do arco e, atrás, a roda de bicicleta gira
 	[1] = {
 		Effect = "Esteira_TemaFerroVelho",
-		Movers = {},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Movers = {
+			Roda = { At = { -7.55, 3.3, 0 }, Axis = { 1, 0, 0 }, Spin = 2.4 },
+			Lampada = { At = { -5.35, 11.55, 0.15 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 0.45, Calm = 0.6 },
+		},
+		Puffs = { { "Fumaca", { -5.3, 11, -2.85 }, 0.5, 3 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
 	-- academia: o ventilador do motor gira, a barra balança em cima do arco e as luzes do painel piscam
@@ -2505,15 +2508,16 @@ Config.FX.Treadmill.Theme = {
 		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- trovão supremo: os dois anéis giram, um para cada lado, a coroa flutua no meio e, com alguém correndo, a faísca salta para o anel (Fogo)
+	-- trovão supremo: os dois anéis giram, um para cada lado, o redemoinho roda dentro deles, a coroa flutua no meio e, com alguém correndo, a faísca salta para o anel (Fogo)
 	[15] = {
 		Effect = "Esteira_TemaTrovao",
 		Movers = {
-			AnelFora = { At = { -6.95, 11, 0 }, Axis = { 1, 0, 0 }, Spin = 0.5 },
-			AnelDentro = { At = { -6.95, 11, 0 }, Axis = { -1, 0, 0 }, Spin = 0.7 },
-			Coroa = { At = { -6.95, 10.55, 0 }, Axis = { 0, 1, 0 }, Slide = 0.12, Rate = 0.3, Calm = 0.7 },
+			AnelFora = { At = { -6.95, 12.2, 0 }, Axis = { 1, 0, 0 }, Spin = 0.5 },
+			AnelDentro = { At = { -6.95, 12.2, 0 }, Axis = { -1, 0, 0 }, Spin = 0.7 },
+			Portal = { At = { -6.95, 12.2, 0 }, Axis = { 1, 0, 0 }, Spin = 0.9 },
+			Coroa = { At = { -6.95, 11.2, 0 }, Axis = { 0, 1, 0 }, Slide = 0.18, Rate = 0.3, Calm = 0.7 },
 		},
-		Puffs = { { "Brilho", { -6.95, 14.6, 0 }, 1, 5 }, { "Faisca", { -5.4, 10, 4.1 }, 0, 5 }, { "Faisca", { -5.4, 10, -4.1 }, 0, 5 } },
+		Puffs = { { "Brilho", { -6.4, 13.4, 0 }, 1, 5 }, { "Faisca", { -5.4, 10, 4.1 }, 0, 5 }, { "Faisca", { -5.4, 10, -4.1 }, 0, 5 } },
 		Loose = {},
 	},
 }
@@ -7813,8 +7817,8 @@ Config.ShoeLook = {
 	Fly = 2.8,
 	Perch = {
 		EsteiraTema = {
-			{ -5.4, 12 }, { -5.4, 9.95 }, { -5.6, 14.1 }, { -5.4, 13 }, { -5.4, 16.9 }, { -5.4, 13 }, { -5.75, 18.6 }, { -5.4, 13 },
-			{ -5.4, 13 }, { -5.4, 14 }, { -5.4, 14.9 }, { -5.4, 15 }, { -6.5, 18.3 }, { -5.4, 16 }, { -6.95, 18.3 },
+			{ -5.35, 12.5 }, { -5.4, 9.95 }, { -5.6, 14.1 }, { -5.4, 13 }, { -5.4, 16.9 }, { -5.4, 13 }, { -5.75, 18.6 }, { -5.4, 13 },
+			{ -5.4, 13 }, { -5.4, 14 }, { -5.4, 14.9 }, { -5.4, 15 }, { -6.5, 18.3 }, { -5.4, 16 }, { -6.95, 19.8 },
 		},
 		EsteiraNova = {
 			{ -6.7, 11.25 }, { -7.7, 10 }, { -4.7, 10.6 }, { -5.9, 11.3 }, { -7, 13.1 }, { -7.1, 8.8 }, { -7.6, 14.25 }, { -7.6, 12.8 },
