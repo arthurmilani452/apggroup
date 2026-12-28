@@ -6,9 +6,9 @@
 	                                              41 da folha de desenhos (toy_trofeus), na ordem dela; no fim os das lojas que vieram depois
 	                                              (Config.Trophies.Later), que têm desenho próprio: Icon = item_<nome>
 	  TrophyRules.Zone(zona)                    - os da prateleira
+	  TrophyRules.Held(itens, item)             - o que está guardado de um item: 0 (falta), 1 normal, 2 ouro, 3 arco-íris
 	  TrophyRules.Of(item)                      - o troféu do item, ou nil (item que não é de vitrine)
 	  TrophyRules.Spot(troféu)                  - onde ele fica: x, z (studs, no meio da estante), se é a fila de trás (no degrau) e a altura do pé dele
-	  TrophyRules.Held(itens, item)             - o que está guardado de um item: 0 (falta), 1 normal, 2 ouro, 3 arco-íris
 	  TrophyRules.Add(itens, item, acabamento)  - põe no save; devolve "novo", "melhor" (acabamento mais raro que o que estava lá) ou nil
 	  TrophyRules.Encode(itens, pagas?) / Decode(texto) - um algarismo por troféu, na ordem da lista: 0 falta, 1 normal, 2 ouro, 3 arco-íris; e
 	                                              depois um por zona: 1 = o prêmio dela já foi pago
