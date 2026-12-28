@@ -45,6 +45,11 @@ local ok, err = pcall(function()
 	PPS.PromptShown, PPS.PromptHidden, UIS.WindowFocusReleased = signal(), signal(), signal()
 	UIS.GetStringForKeyCode = function(_, key) return if key == Enum.KeyCode.E then "E" else "" end
 	UIS.GetImageForKeyCode = function() return "rbxasset://textures/ui/Controls/xboxX.png" end
+	-- o teclado e o controle: o que está apertado agora (o botão pergunta, para quem já vinha segurando)
+	local pressed = {}
+	UIS.InputBegan = UIS.InputBegan or signal()
+	UIS.IsKeyDown = function(_, key) return pressed[key] == true end
+	UIS.IsGamepadButtonDown = function(_, _, key) return pressed[key] == true end
 	local frame, down = nil, {}
 	RS.BindToRenderStep = function(_, _, _, fn) frame = fn end
 	RS.UnbindFromRenderStep = function() frame = nil end
@@ -82,9 +87,15 @@ local ok, err = pcall(function()
 		end
 		return p
 	end
-	local function finish(p) p.holding = false PPS.PromptButtonHoldEnded:Fire(p, player) PPS.PromptTriggered:Fire(p, player) end
-	local function keyDown(p) p.holding = true PPS.PromptButtonHoldBegan:Fire(p, player) end
-	local function keyUp(p) p.holding = false PPS.PromptButtonHoldEnded:Fire(p, player) end
+	local function release(key)
+		if pressed[key] then
+			pressed[key] = nil
+			UIS.InputEnded:Fire({ UserInputType = Enum.UserInputType.Keyboard, UserInputState = Enum.UserInputState.End, KeyCode = key })
+		end
+	end
+	local function finish(p) p.holding = false PPS.PromptButtonHoldEnded:Fire(p, player) PPS.PromptTriggered:Fire(p, player) release(p.KeyboardKeyCode) end
+	local function keyDown(p) pressed[p.KeyboardKeyCode] = true p.holding = true PPS.PromptButtonHoldBegan:Fire(p, player) end
+	local function keyUp(p) p.holding = false PPS.PromptButtonHoldEnded:Fire(p, player) release(p.KeyboardKeyCode) end
 	local function show(p, input) PPS.PromptShown:Fire(p, input) end
 	local function hide(p) PPS.PromptHidden:Fire(p) end
 	local function finger(state, kind) return { UserInputType = kind or Enum.UserInputType.Touch, UserInputState = state or Enum.UserInputState.Begin } end
