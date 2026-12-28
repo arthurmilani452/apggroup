@@ -330,6 +330,29 @@ def estouro(tipo, onde, frente, t, semente=3):
     return out
 
 
+def rastro(mapa, de, ate, t, semente=5):
+    """O rastro de ouro do voo aos t segundos dele: as faíscas que a coroa foi soltando (o emissor do CrownFX), cada uma onde nasceu."""
+    tipo, por_s, voa = mapa.look["Spark"], mapa.look["Trail"]["Rate"], mapa.crown["Fly"]
+    quando = [k / por_s for k in range(int(min(t, voa) * por_s) + 1) if t - k / por_s < tipo["Life"][1]]
+    out = []
+    for te, v in zip(quando, voo(mapa, de, ate, quando) if quando else []):
+        rnd = random.Random(semente * 1000 + round(te * por_s))
+        vida = tipo["Life"][0] + (tipo["Life"][1] - tipo["Life"][0]) * rnd.random()
+        k = (t - te) / vida
+        if not (0 < v["u"] < 1 and k < 1):
+            continue
+        meio = vezes(v["cf"], lugar(0, 4.4 * v["escala"], 0))
+        caixa = [(rnd.random() - 0.5) * lado for lado in (11, 8, 11)]
+        face = rnd.randrange(3)  # nascem na casca da caixa em volta dela
+        caixa[face] = math.copysign((11, 8, 11)[face] / 2, caixa[face])
+        anda = (tipo["Speed"][0] + (tipo["Speed"][1] - tipo["Speed"][0]) * rnd.random()) * (t - te)
+        ponto = [meio[i] + caixa[i] + (math.copysign(anda, caixa[i]) if i == face else 0) for i in range(3)]
+        size = mapa.look["Trail"]["Size"] * (k / 0.35 if k < 0.35 else (1 - k) / 0.65)
+        cor = [a + (b - a) * k for a, b in zip(tipo["Color"], tipo["Deep"])]
+        out.append(dict(at=ponto, size=max(0.05, size * 0.6), color="%02X%02X%02X" % tuple(round(c) for c in cor), alpha=1, glow=False))
+    return out
+
+
 # ------------------------------------------------------------------ as fotos
 
 FOTOS = {}
@@ -418,6 +441,14 @@ def _(m):
     v = voo(m, 2, 6, [1.35])[0]
     x, y, z = v["cf"][:3]
     return quadro([26, 6, 26], [x, y - 8, z], 62, [modelo("CoroaAvenida", v["cf"], v["escala"])])
+
+
+@foto("voo_rastro")
+def _(m):
+    """A coroa trocando de telhado por cima da praça, com o rastro de ouro atrás."""
+    t = 1.62
+    v = voo(m, 2, 5, [t])[0]
+    return dict(quadro([-66, 5.5, 12], [-122, 30, 34], 64, [modelo("CoroaAvenida", v["cf"], v["escala"])]), puffs=rastro(m, 2, 5, t))
 
 
 def no_terreno(m, n, x, y, z):

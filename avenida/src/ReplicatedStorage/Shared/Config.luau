@@ -7696,7 +7696,8 @@ Config.Crown = {
 --   Spin, Bob       parada no telhado: gira devagar (rad/s) e sobe e desce um pouco { studs, segundos de uma volta }
 --   Crouch, Settle  no voo: antes de pular ela se agacha, e depois de pousar ela assenta (s, dentro do Fly); Squash = quanto achata
 --   Turns, Lean     quantas voltas ela dá no ar, e quanto tomba para a frente (graus)
---   Spark, Trail    o brilho de vez em quando (um a cada Every s) e o rastro do voo; Land = a poeira de ouro do pouso
+--   Spark, Trail    o brilho de vez em quando (um a cada Every s; de Color a Deep) e o rastro do voo (Rate = faíscas por s, Low = nos gráficos leves,
+--                   Size = maiores que as de parada); Land = a poeira de ouro do pouso
 --   Chase           a câmera de quem ganhou, atrás dela: { para trás, para cima } no começo; End = no fim, na frente da casa { para o lado, para
 --                   cima, para a frente }; Look = quanto olha para baixo no fim; Lens = a lente { começo, meio, fim }; Out = a volta para a pessoa (s)
 --   Head            a coroinha: Scale = o tamanho numa cabeça padrão (Base studs); Sink = quanto entra no cabelo; Tilt = tombada de lado (graus);
@@ -7705,8 +7706,8 @@ Config.Crown = {
 Config.CrownLook = {
 	Spin = 0.4, Bob = { 0.35, 4.6 },
 	Crouch = 0.24, Settle = 0.42, Squash = 0.3, Turns = 2, Lean = 16,
-	Spark = { Every = 1.8, Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.6, 1.1 }, Speed = { 1, 3 }, Size = 1.7, Color = { 255, 236, 160 } },
-	Trail = { Rate = 34, Low = 10 },
+	Spark = { Every = 1.8, Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.6, 1.1 }, Speed = { 1, 3 }, Size = 1.7, Color = { 255, 232, 150 }, Deep = { 255, 178, 30 } },
+	Trail = { Rate = 60, Low = 16, Size = 3 },
 	Land = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 30, Life = 0.8, Speed = 20, Spread = 75, Size = { 1.5, 0 }, Alpha = 0, Color = { 255, 214, 96 }, Glow = 0.9, Rise = -14, Drag = 2 },
 	Chase = { 24, 7 }, End = { 7, 1, 40 }, Look = 5, Lens = { 58, 70, 58 }, Out = 0.6,
 	Head = { Scale = 1, Base = 1.2, Sink = 0.14, Tilt = 7, Tall = 1.1, Check = 0.25 },
