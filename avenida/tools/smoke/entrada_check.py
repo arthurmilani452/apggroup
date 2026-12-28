@@ -206,6 +206,7 @@ local Locale = require(Shared.Locale)
 local Opening = require(Client.Opening)
 local ZoneLight = require(Client.ZoneLight)
 local NightLights = require(Client.NightLights)
+local DayCycle = require(Shared.DayCycle)
 local Rules = require(Shared.OpeningRules)
 local Lighting = game:GetService("Lighting")
 local SoundService = game:GetService("SoundService")
@@ -352,7 +353,7 @@ local ok, err = pcall(function()
 		local real = ReplicatedStorage.Models3D:FindFirstChild("Fumacinha")
 		if real then real.Parent = nil end
 		local smoke = if mode == "normal" or mode == "fraco" then roll() else nil
-		local before, doors, night = camera.FieldOfView, doorParts(), NightLights.IsNight()
+		local before, doors = camera.FieldOfView, doorParts()
 		local began = os.clock()
 		attributes:SetAttribute("AmbienceOff", if mode == "fraco" then true else nil)
 		local scene = Opening.Prepare(12)
@@ -496,7 +497,7 @@ local ok, err = pcall(function()
 			local away = 0
 			for d, cf in doors do if (d.CFrame.Position - cf.Position).Magnitude > 0.01 then away += 1 end end
 			one.after = { folder = Workspace:FindFirstChild("OpeningScene") ~= nil or Workspace:FindFirstChild("LuzDoLetreiro") ~= nil, gui = playerGui:FindFirstChild("EntradaCena") ~= nil, doors = away, siren = sirens(), fov = math.abs(camera.FieldOfView - before) < 0.01,
-				clock = math.abs(Lighting.ClockTime - ZoneLight.CycleClock()) < 0.05, night = NightLights.IsNight() == night, signs = (if signs.DetailSign:GetAttribute("Escondida") == nil then 0 else 1) + (if signs.Depois:GetAttribute("Escondida") == nil then 0 else 1) }
+				clock = math.abs(Lighting.ClockTime - ZoneLight.CycleClock()) < 0.05, night = NightLights.IsNight() == DayCycle.IsNight(ZoneLight.CycleClock(), Config.DayCycle), signs = (if signs.DetailSign:GetAttribute("Escondida") == nil then 0 else 1) + (if signs.Depois:GetAttribute("Escondida") == nil then 0 else 1) }
 			signs.Depois:Destroy()
 		end
 		if heli then heli:Destroy() end

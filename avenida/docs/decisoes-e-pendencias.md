@@ -1606,21 +1606,37 @@ O dono mandou uma gravação, escolheu "Consertar os três" e "Publicar os conse
 - **Conferido:** 228 regras e, na 424 escondida, o jogo inteiro (300 pontos), a entrada (158), a casa (80), o Banco (59) e o começo (31), sem falha. Os 137 grupos de testes passaram no commit anterior (87b9e56); depois do fim do beta foram repetidos só os quatro grupos que ele toca. Depois de publicar, 482 scripts iguais aos testados.
 - **Volta atrás:** 422 (24493ab).
 
-## A comunidade e o like (28/12/2026, no ramo `comunidade`, ainda não publicados)
+## A comunidade e o like (publicados na versão 425 do lugar)
 
 O dono pediu: "tem que colocar algo no jogo pro pessoal curtir ele e tambem entrar na nossa comunidade". A comunidade é o grupo Critter Club Studios (869887016).
 
 - **Decisão CL1: o prêmio de entrar é pequeno e o servidor confere.** 3 biscoitos de ouro, uma vez na vida, e 5% a mais no que se rouba das lojas enquanto a pessoa for do grupo (`Config.Club`). O cofre de outro jogador fica de fora, como nos outros bônus.
 - **Decisão CL2: o servidor só pergunta ao Roblox depois que a tela avisa.** O Roblox guarda a resposta de "é do grupo?" uma vez para o servidor e outra para a tela; um "não" cedo demais valeria até a pessoa sair do jogo. A segunda chance é o `GetRolesInGroupAsync`, com guarda separada. Não confirmou: "O presente chega na próxima visita".
 - **Decisão CL3: o like não dá prêmio nem promete.** O jogo não consegue ver quem curtiu, e a regra do Roblox proíbe pagar por isso. O lembrete vai igual para todo mundo, sem olhar a nota que a pessoa deu.
-- **Decisão CL4: um cartãozinho por visita, contando a nota rápida, e o primeiro convite da vida vem antes dela.** Só 1 a 3 em cada 100 pessoas voltavam no dia seguinte: esperar a segunda visita seria não convidar quase ninguém. O convite sai na segunda entrega boa da primeira visita, e a nota rápida fica para a próxima. Do segundo convite em diante, e no de curtir, a nota rápida vem antes. Quem perguntou primeiro fica com a visita (`Club.Holds`, `Feedback.Took`).
+- **Decisão CL4: um cartãozinho por visita, contando a nota rápida, e o primeiro convite da vida vem antes dela.** Muita gente joga uma vez só: esperar a segunda visita seria não convidar quase ninguém. O convite sai na segunda entrega boa da primeira visita, e a nota rápida fica para a próxima. Do segundo convite em diante, e no de curtir, a nota rápida vem antes. Quem perguntou primeiro fica com a visita (`Club.Holds`, `Feedback.Took`).
 - **Decisão CL5: quem não é do grupo não ganha bolinha vermelha**, e quem ganhou e saiu do grupo não é convidado de novo: não pode virar cobrança.
 - **Desenhos enviados ao Roblox em 28/12/2026** pelo grupo: `comunidade` 118039089217667 e `curtir` 85709020903936 (`art/icones_clube.py`). Os dois já aprovados na análise do Roblox.
 - **Nunca mude depois de publicar:** o campo `Club` do save (`Paid`, `Asked`, `Liked`).
 
-## Sem as casas de quem está fora (28/12/2026, ainda não publicado)
+## Sem as casas de quem está fora (publicado na versão 425 do lugar)
 
 - **Decisão SV1: as vagas da praça voltam a ficar vazias** (`Config.Neighbors.On = false`). O dono perguntou se quem está fora perdia dinheiro; não perdia, e ele escolheu "Tirar essas casas". Só se invade quem está jogando.
 - O código, o campo `Neighbors` do save e os DataStores `Vizinhos_v1` e `VizinhosRecados_v1` ficam guardados, sem uso: ligar de novo é trocar o `false`.
 - A coroa e o gato na máquina continuam, só entre quem está no servidor. Com uma pessoa só, a coroa fica com ela.
 - O recado de quem foi invadido antes desta versão não aparece mais.
+
+## A versão 425 (28/12/2026, publicada às 23:15 UTC): comunidade, like e praça sem as casas de quem está fora
+
+- **Autorização:** o dono viu as fotos e clicou em "Publicar as duas".
+- **Conferido:** 230 regras, os 138 grupos de testes e, na 425 escondida, o jogo inteiro (301 pontos), a comunidade (43), os presentes (36), a disputa (58), a vingança (59), a entrada (158), o começo (31), os amigos (51), a loja (43), o amanhã (44), a casa (80), as telas em inglês e os vizinhos ligados só na conferência (34), sem falha.
+- **Não conferido:** alguém entrando no grupo de verdade pela janela do jogo.
+- **Lição da conferência:** a da entrada acusou erro porque amanheceu no jogo no meio dela; agora ela compara com a hora do jogo.
+- **Volta atrás:** 424 (650a815).
+
+## O jogo passou para o grupo Critter Club Studios (28/12/2026)
+
+- **Decisão GR1: o dono do jogo é a empresa.** O dono pediu para tirar o nome dele da página. A troca é feita só por ele, no site do Roblox, e só pode ser repetida depois de 30 dias.
+- **O que se confirmou depois da troca:** os 26 passes e 42 produtos, os preços, as capas, o código, os dados guardados e as visitas continuam iguais.
+- **O jogo fecha na troca.** Para abrir de novo: `POST https://apis.roblox.com/legacy-develop/v1/universes/10768216418/activate` com o corpo `{}`, e em Manage Audience > Manage access escolher Public (só o dono, no site). O campo `visibility` da API nova responde que deu certo e não muda nada.
+- **Anúncios:** com o jogo fechado, o Roblox recusa todos com o motivo PRIVATE. Depois de abrir, espere uns minutos e crie de novo.
+- **Imagens de página e de anúncio** precisam ser do mesmo dono do jogo ou estar em Open Use.
