@@ -85,6 +85,7 @@ local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca
 	"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia", "Estante" }
 for n = 1, 15 do
 	table.insert(RUNTIME, "Esteira" .. n) -- a esteira de cada nível (Shared/TreadmillLook)
+	table.insert(RUNTIME, "EsteiraGuarda" .. n) -- a do guardião: entra na frente assim que tiver número no Config.Models
 	table.insert(RUNTIME, "Maquina" .. n) -- a máquina de dinheiro de cada nível (Shared/MintLook)
 end
 for _, name in { "ArvoreFlorida", "Banco", "BoiaPato", "CadeiraPraia", "Flores", "FonteNobre", "GuardaSol", "TopiariaBola", "TufoFlores", "Vaso" } do
@@ -234,7 +235,7 @@ end
 
 -- a tela da esteira posada como a tela do jogo a deixa (WorldSigns), em português: o título, a velocidade e a barra
 local rules = sources.TreadmillRules and load("TreadmillRules")
-local function poseScreen(gui: any, tread: any)
+local function poseScreen(gui: any, tread: any, skin: string?)
 	local panel = gui:FindFirstChild("Panel")
 	local bar = panel and panel:FindFirstChild("Bar")
 	if not (rules and strings and rules.Progress and strings.pt.TREADMILL_TITLE and bar) then
@@ -247,7 +248,8 @@ local function poseScreen(gui: any, tread: any)
 	end
 	local speed = rules.Speed(tread.Level)
 	local value = if rules.Shown then tostring(rules.Shown(speed)) elseif speed % 1 == 0 then string.format("%d", speed) else (string.gsub(string.format("%.1f", speed), "%.", ",")) -- km/h; as versões antigas, a WalkSpeed
-	local name = if sources.TreadmillLook then strings.pt["TREAD_NAME_" .. load("TreadmillLook").Stage(tread.Level)] else ""
+	local look = sources.TreadmillLook and load("TreadmillLook")
+	local name = if not look then "" elseif look.NameKey then strings.pt[look.NameKey(look.Stage(tread.Level), nil, skin or "")] else strings.pt["TREAD_NAME_" .. look.Stage(tread.Level)]
 	panel.Title.Text = fill(strings.pt.TREADMILL_TITLE, { name = name, tier = tread.Tier, level = tread.Level })
 	bar.Speed.Text = fill(if rules.Need(tread.Level) == nil then strings.pt.TREADMILL_SPEED_MAX else strings.pt.TREADMILL_SPEED, { speed = value })
 	bar.Fill.Size = roblox.UDim2.fromScale(rules.Progress(tread.Level, tread.Bar), 1)
@@ -479,7 +481,7 @@ for _, plot in plots:GetChildren() do
 			local console = tread and tread:FindFirstChild("Console")
 			local screen = console and console:FindFirstChild("TreadmillScreen")
 			if screen and data.Treadmill then
-				poseScreen(screen, data.Treadmill)
+				poseScreen(screen, data.Treadmill, tread:GetAttribute("Skin"))
 				guiTexts(screen, screen.Adornee or console)
 			end
 		end

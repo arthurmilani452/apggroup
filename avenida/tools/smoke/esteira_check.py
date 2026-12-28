@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Confere a esteira na tela de quem corre, num servidor do Roblox de verdade: a barra de baixo, a placa de melhorar o treino, as luzes e
-setas da lona, as peças que se mexem, nada escrito em volta de quem corre, o letreiro de nível novo e o silêncio dela (nenhum som contínuo, nem os
-passos do Roblox de quem corre).
+setas da lona, as peças que se mexem, nada escrito em volta de quem corre, o letreiro de nível novo, o nome e as cores do modelo que entrou de
+verdade (o do guardião só com ele) e o silêncio dela (nenhum som contínuo, nem os passos do Roblox de quem corre).
 
     python3 avenida/tools/smoke/esteira_check.py                  # confere
     python3 avenida/tools/smoke/esteira_check.py --dump ui.json   # também grava a árvore de cada tela (o estudo de composição usa)
@@ -37,7 +37,7 @@ def client_source(name, games=False):
         text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TreadmillRun", 20) :: any', "_G.Tela.RunRemote :: any", name)
         text = screens_check.swap(text, "humanoid.MoveDirection", "_G.Tela.Move", name)
         if not games:  # os mini-jogos têm a conferência deles (esteira_jogos_check.py)
-            text = screens_check.swap(text, 'require(script.Parent:WaitForChild("TreadmillGames"))', "{ Hold = function() return false end } :: any", name)
+            text = screens_check.swap(text, 'require(script.Parent:WaitForChild("TreadmillGames"))', "{ Hold = function() return false end, Busy = function() return false end } :: any", name)
     return text
 
 
@@ -66,6 +66,7 @@ local ok, err = pcall(function()
 	local other = Instance.new("Folder")
 	other.Name, other.Parent = "Plot2", plots
 	local theirs = treadmill(other, 2, CFrame.new(-30, 0, 30), 60, 3)
+	theirs:SetAttribute("Skin", "EsteiraGuarda" .. Look.Stage(60)) -- a do vizinho já tem o guardião; a minha, ainda não
 	-- o modelo da esteira de agora: só as peças que se mexem importam aqui
 	local function skin(stage, kinds, model3D)
 		for _, c in mine:GetChildren() do if c:GetAttribute("Stage") then c:Destroy() end end
@@ -73,6 +74,7 @@ local ok, err = pcall(function()
 		m.Name = "Esteira" .. stage
 		m:SetAttribute("Stage", stage)
 		if model3D then m:SetAttribute("Model3D", model3D .. stage) end
+		mine:SetAttribute("Skin", (model3D or "Esteira") .. stage) -- como o servidor: o modelo que entrou (PlotBuilder)
 		for i, kind in kinds do
 			local p = Instance.new("Part")
 			p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = kind .. "_FF0000_Neon", true, Vector3.one, frame * CFrame.new(-8, 4 + i, 1.5), m
@@ -224,7 +226,7 @@ local ok, err = pcall(function()
 		end
 		return nil
 	end
-	local v = viewOf(Locale.T("TREAD_NAME_1"))
+	local v = viewOf(Locale.T("TREAD_OLD_1"))
 	local function count(view, name, neon) local n = 0 for _, p in view:GetChildren() do if p.Name == name and (not neon or p.Material == Enum.Material.Neon) then n += 1 end end return n end
 	r.lamps, r.lit, r.wantLit = count(v, "Lamp"), count(v, "Lamp", true), Look.Lit(4) * (count(v, "Lamp") / S.Lamps)
 	r.arrows = count(v, "Arrow")
@@ -249,14 +251,19 @@ local ok, err = pcall(function()
 	r.upGone = screen:FindFirstChild("TreadmillUp") == nil
 	local level = Config.Treadmill.Stages[5].Level
 	mine:SetAttribute("Level", level)
-	local spinner = skin(5, { "Gira", "Fogo", "Sobe" })
-	Run.Level({ level = level, speed = Rules.Speed(level), from = Rules.Speed(level - 1), stage = 5 })
+	local spinner = skin(5, { "Gira", "Fogo", "Sobe" }) -- o guardião não veio: entrou a de antes, e tudo na tela diz o nome dela
+	Run.Level({ level = level, speed = Rules.Speed(level), from = Rules.Speed(level - 1), stage = 5, skin = mine:GetAttribute("Skin") })
 	task.wait(0.5)
 	r.new, r.newSub = screen.TreadmillUp:FindFirstChild("Text").Text, screen.TreadmillUp.Speed.Text
 	look("esteira_nova", screen, 1280, 720)
 	r.sounds = table.concat(sounds, ",")
-	v = viewOf(Locale.T("TREAD_NAME_5"))
-	r.renamed = v ~= nil
+	v = viewOf(Locale.T("TREAD_OLD_5"))
+	r.renamed = v ~= nil and viewOf(Locale.T("TREAD_NAME_5")) == nil
+	-- a barra promete a próxima com o nome do modelo que ela vai ter
+	mine:SetAttribute("NextSkin", "EsteiraNova6") task.wait(0.3) -- a barra se refaz a cada 0,2 s
+	r.nextOld = bar.Goal.Text
+	mine:SetAttribute("NextSkin", "EsteiraGuarda6") task.wait(0.3)
+	r.nextNew = bar.Goal.Text
 	local gira, fogo, sobe = spinner:FindFirstChild("Gira_FF0000_Neon"), spinner:FindFirstChild("Fogo_FF0000_Neon"), spinner:FindFirstChild("Sobe_FF0000_Neon")
 	local g, s = gira.Position, sobe.Position
 	frames(12)
@@ -270,7 +277,7 @@ local ok, err = pcall(function()
 
 	-- 5b) as esteiras refeitas e as do guardião, uma por uma (de mentira: só as peças que mexem): cada peça mexe com ela parada, e mais com alguém
 	-- correndo; partículas e peças soltas em volta; e o efeito do dono (VFX/Esteira_<nome>) entra no lugar das nossas
-	r.remade, r.remadeBad = 0, {}
+	r.remade, r.remadeBad, r.named, r.misnamed = 0, {}, 0, {}
 	local function remade(stage, kind3D)
 		local kinds = {}
 		for kind, row in (if kind3D == "EsteiraGuarda" then S.Guard else S.New)[stage].Movers do if row.At then table.insert(kinds, kind) end end
@@ -315,6 +322,16 @@ local ok, err = pcall(function()
 		frames(30)
 		task.wait(S.Scan + 0.1)
 		local run, runRate = moved(70), rates(extra)
+		-- a etiqueta em cima dela, a barra, as setas e as luzes: o nome e as cores do modelo que entrou, não os do nível
+		local row = Config.Treadmill.Stages[stage]
+		local guard = one[3] == "EsteiraGuarda"
+		local name, tones = Locale.T((if guard then "TREAD_NAME_" else "TREAD_OLD_") .. stage), if guard then row else row.Old or row
+		local on, back = Color3.fromRGB(table.unpack(tones.Color)), Color3.fromRGB(table.unpack(tones.Belt))
+		local label = v.Shine.TreadmillTag:FindFirstChild("Name_")
+		r.named += 1
+		if label.Text ~= name or label.TextColor3 ~= on or bar.Title.Text ~= UIKit.upper(name) or bar.Title.TextColor3 ~= on or v:FindFirstChild("Arrow").Color ~= back then
+			table.insert(r.misnamed, one[3] .. stage .. " (" .. label.Text .. " | " .. bar.Title.Text .. ")")
+		end
 		for i, p in parts do
 			if calm[i] < 0.02 then table.insert(r.remadeBad, one[3] .. stage .. " " .. p.Name .. " parada") end
 			local times = run[i] / math.max(calm[i], 1e-6)
@@ -439,7 +456,7 @@ local ok, err = pcall(function()
 	local last = 0
 	while Rules.Need(last) do last += 1 end
 	mine:SetAttribute("Level", last) mine:SetAttribute("Tier", top)
-	skin(#Config.Treadmill.Stages, { "Fogo", "Sobe" })
+	skin(#Config.Treadmill.Stages, { "Fogo", "Sobe" }, "EsteiraGuarda") -- a última, com o guardião
 	Run.Update(snapshot({ Wallet = 1e12, Treadmill = { Tier = top, Level = last, Bar = 0 } }))
 	frames(20)
 	task.wait(0.3)
@@ -448,7 +465,7 @@ local ok, err = pcall(function()
 	r.topSign = face().Title.Text
 	r.topButton = face().Buy.Visible
 	look("barra_maximo", screen, 1280, 720)
-	Run.Level({ level = last, speed = Rules.Speed(last), from = Rules.Speed(last - 1), stage = #Config.Treadmill.Stages })
+	Run.Level({ level = last, speed = Rules.Speed(last), from = Rules.Speed(last - 1), stage = #Config.Treadmill.Stages, skin = mine:GetAttribute("Skin") })
 	task.wait(0.4)
 	r.topNew = screen.TreadmillUp:FindFirstChild("Text").Text
 
@@ -521,7 +538,9 @@ def check(result):
     row(get("arrows") == 10 and get("rolls"), "as setas da lona rolam")
     row(get("tag") and get("tag") == get("wantTag"), f"a etiqueta diz quanto treina ({get('tag')}, esperado {get('wantTag')})")
     row(get("up") == "+2 km/h" and get("upGone"), f"o letreiro de nível aparece e some ({get('up')} | {get('upSpeed')})")
-    row(get("new") == "TUCANO NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela ({get('new')} | {get('newSub')})")
+    row(get("new") == "ESTEIRA NEON!" and "Esteira nova" in str(get("newSub")) and get("renamed"), f"a esteira nova tem o letreiro dela; sem o guardião, com o nome de antes ({get('new')} | {get('newSub')})")
+    row(get("named") == 30 and not get("misnamed"), f"nas trinta, a etiqueta, a barra, as setas e as luzes têm o nome e as cores do modelo que entrou ({get('named')}) {get('misnamed') or ''}")
+    row("ESTEIRA DA VIATURA" in str(get("nextOld")) and "ARARA" in str(get("nextNew")), f"a barra promete a próxima com o nome do modelo que vem ({get('nextOld')} | {get('nextNew')})")
     row(get("sounds") == "LevelUp,Legendary", f"os sons pedidos ({get('sounds')})")
     row(get("loops") == "" and get("looped") == 0 and 0 < (get("loudest") or 9) <= 0.5,
         f"a esteira não faz barulho: nenhum som contínuo, nem o dela nem o do vizinho, e os toques são baixos ({get('loops') or 'nenhum laço'}, {get('looped')} repetindo, o mais alto {get('loudest')})")
