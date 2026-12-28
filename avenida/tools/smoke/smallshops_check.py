@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Confere as cinco lojinhas num servidor do Roblox de verdade (Open Cloud, Luau Execution).
+Confere as lojinhas (as duas de cada zona, e a Moeda Forte) num servidor do Roblox de verdade (Open Cloud, Luau Execution).
 
     python3 avenida/tools/smoke/smallshops_check.py            # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/smallshops_check.py --script   # só imprime o script Luau que seria enviado
@@ -227,7 +227,7 @@ local function deliver(p)
 end
 
 local ok, err = pcall(function()
-	-- 1) o roubo completo de cada lojinha, até a entrega (os cinco ao mesmo tempo, um jogador em cada)
+	-- 1) o roubo completo de cada lojinha, até a entrega (todas ao mesmo tempo, um jogador em cada)
 	r.full = {}
 	local robbers = {}
 	local pending = #IDS
@@ -399,8 +399,10 @@ end
 return HttpService:JSONEncode(out)
 """
 
-MONEY = {"Padaria": 35, "Sorveteria": 165, "Brinquedos": 800, "Arcade": 4400, "Relojoaria": 22000}
-REOPEN = {"Padaria": 20, "Sorveteria": 40, "Brinquedos": 60, "Arcade": 90, "Relojoaria": 120}
+MONEY = {"Padaria": 35, "Sorveteria": 165, "Brinquedos": 800, "Arcade": 4400, "Relojoaria": 22000,
+         "PetShop": 35, "Surf": 165, "Fosseis": 800, "Tenis": 4400, "Antiquario": 22000, "Cambio": 110000}
+REOPEN = {"Padaria": 20, "Sorveteria": 40, "Brinquedos": 60, "Arcade": 90, "Relojoaria": 120,
+          "PetShop": 20, "Surf": 40, "Fosseis": 60, "Tenis": 90, "Antiquario": 120, "Cambio": 180}
 
 
 def check(result):
@@ -418,7 +420,7 @@ def check(result):
     s = r.get("setup") or {}
     row(sorted(s) == sorted(MONEY) and all(v.get("prompt") is True and v.get("stock") == 2 and v.get("closed") is False and v.get("grabs") == 3
                                            and v.get("bad") == 0 for v in s.values()),
-        f"as cinco lojinhas têm o E do caixa (7 studs), 2 roubos na rodada e três itens com o E deles ({s if len(s) != 5 else 'cinco'})")
+        f"as {len(MONEY)} lojinhas têm o E do caixa (7 studs), 2 roubos na rodada e três itens com o E deles ({s if len(s) != len(MONEY) else 'todas'})")
     big = r.get("bigStock") or {}
     row(len(big) == 5 and set(big.values()) == {3}, f"as cinco lojas grandes seguem com 3 roubos por rodada ({big})")
     row(not r.get("way"), f"o caminho da calçada ao caixa está livre {r.get('way') or ''}")
@@ -440,7 +442,7 @@ def check(result):
     items = r.get("items") or {}
     wrong = {k: v for k, v in items.items() if v.get("err") or not (v.get("held") is True and v.get("alarm") is True and v.get("bag") is True
              and v.get("gone") is True and v.get("back") is True and v.get("late") is True and v.get("paid") == v.get("want"))}
-    row(len(items) == 6 and not wrong, f"os itens: seis pegos até a entrega, somem da vitrine e quem chega depois é recusado {wrong or ''}")
+    row(len(items) == len(MONEY) + 1 and not wrong, f"os itens: {len(MONEY) + 1} pegos até a entrega, somem da vitrine e quem chega depois é recusado {wrong or ''}")
     c = r.get("refuse") or {}
     names = {"far": "de longe", "quick": "sem segurar o tempo", "walked": "longe na hora do fim", "one": "dois no mesmo caixa", "oneBag": "o segundo do caixa não leva",
              "let": "soltar libera o caixa", "full": "com malote nas costas", "down": "nocauteado", "nobody": "o fim sem o começo", "stock": "nada disso gasta o estoque"}
@@ -450,7 +452,8 @@ def check(result):
     row(w.get("blocked") is True and w.get("note") == "SHOP_CLOSED" and w.get("stock") == 1 and 60 <= (w.get("left") or 0) < 120, f"quem roubou espera para roubar a mesma lojinha ({w})")
     row(r.get("police") is True, "a polícia corre para a porta da lojinha quando o alarme toca")
     n = r.get("round") or {}
-    row(n.get("stock") == 2 and n.get("closed") is False and n.get("sign") == 1 and n.get("items") == 15, f"na virada da rodada o caixa enche e os 15 itens voltam ({n})")
+    row(n.get("stock") == 2 and n.get("closed") is False and n.get("sign") == 1 and n.get("items") == 3 * len(MONEY),
+        f"na virada da rodada o caixa enche e os {3 * len(MONEY)} itens voltam ({n})")
     if r.get("modelsWithId"):
         row(r.get("swapped") >= r["modelsWithId"], f"os modelos 3D com número entram no lugar dos blocos ({r.get('swapped')} trocas, {r['modelsWithId']} modelos)")
     else:

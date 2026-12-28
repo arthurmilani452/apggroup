@@ -24,7 +24,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 import turmas_check  # noqa: E402
 
-CREWS = ("AtendentesBalcao.py", "AtendentesBarraca.py", "Pedreiro.py")
+CREWS = ("AtendentesBalcao.py", "AtendentesNovos.py", "AtendentesNovosB.py", "AtendentesNovosC.py", "AtendentesBarraca.py", "Pedreiro.py")
 NOEL_CREW = ("LadraoNoel.py",)
 GAME = ("Models", "Registry", "PedestrianBodies", "CraftedBody", "BeastBody", "PoliceBody", "GuardBody")
 SCREEN = ("PanelKit", "Skin", "Cutscenes", "Clerks")
