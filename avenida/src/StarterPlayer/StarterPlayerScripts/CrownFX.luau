@@ -26,6 +26,7 @@ local CrownRules = require(Shared:WaitForChild("CrownRules"))
 local DisputeLook = require(Shared:WaitForChild("DisputeLook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
+local Kit = require(script.Parent:WaitForChild("DisputeKit"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
 local SceneKit = require(script.Parent:WaitForChild("SceneKit"))
@@ -44,7 +45,6 @@ local random = Random.new()
 
 type Flight = { T0: number, From: Vector3, To: Vector3, Yaw: number, Turn: number, Size: number, Grow: number, Lean: Vector3, Front: Vector3, Landed: boolean }
 
-local folder: Instance? = nil -- ReplicatedStorage.Dispute
 local rig: any = nil -- a coroa grande
 local dust: ParticleEmitter? = nil
 local plot = 0 -- o terreno em que ela está
@@ -56,47 +56,19 @@ local hat: { Rig: any, Head: BasePart, Top: number, User: number }? = nil
 local painted: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any -- as notas douradas, com a cor de sempre
 local started = false
 
-local function number(name: string): number
-	return if folder then tonumber(folder:GetAttribute(name)) or 0 else 0
-end
-
--- um som novo que ainda não subiu toca um parecido que já está no jogo
-local function sound(name: string, other: string, at: Vector3?, volume: number?, speed: number?)
-	local id = (Config.Sounds :: any)[name]
-	FX.Sound(if type(id) == "string" and id ~= "" then name else other, at, volume, speed)
-end
+local number, sound = Kit.Number, Kit.Sound
 
 ---------------------------------------------------------------------
 -- Onde ela pousa
 ---------------------------------------------------------------------
 
-local function plotOf(index: number): Instance?
-	local plots = Workspace:FindFirstChild("Plots")
-	return if plots then plots:FindFirstChild("Plot" .. index) else nil
-end
-
--- o nível da casa: a que está de pé no terreno (Casa1 a Casa4); sem ela, o do salão
-local function levelOf(index: number, at: Instance): number
-	local made = at:FindFirstChild("Built")
-	for level = #C.Seat, 1, -1 do
-		if made and made:FindFirstChild("Casa" .. level) then
-			return level
-		end
-	end
-	local homes = Workspace:FindFirstChild("Homes")
-	local home = homes and homes:FindFirstChild("Home" .. index)
-	return math.clamp(tonumber(home and home:GetAttribute("Level")) or 1, 1, #C.Seat)
-end
-
 function CrownFX.Seat(index: number): (CFrame?, number)
-	local at = plotOf(index)
-	local anchors = at and at:FindFirstChild("Anchors")
-	local door = anchors and anchors:FindFirstChild("Door")
-	if not (at and anchors and anchors:IsA("BasePart") and door and door:IsA("Attachment")) then
+	local at, door = Kit.Plot(index)
+	if not (at and door) then
 		return nil, 1
 	end
-	local seat = C.Seat[levelOf(index, at)]
-	return anchors.CFrame * CFrame.new(door.Position.X, seat[1], door.Position.Z + seat[2]), seat[3]
+	local seat = C.Seat[Kit.Level(index)]
+	return at * CFrame.new(door.X, seat[1], door.Z + seat[2]), seat[3]
 end
 
 -- a frente do modelo é -Z: virada para a praça, que é o +Z do terreno
@@ -416,7 +388,7 @@ end
 
 local function gild()
 	local want: { [BasePart]: Color3 } = {} -- com a cor de sempre de cada uma
-	local at = if plot > 0 and number("CrownGold") > Workspace:GetServerTimeNow() then plotOf(plot) else nil
+	local at = if plot > 0 and number("CrownGold") > Workspace:GetServerTimeNow() then select(3, Kit.Plot(plot)) else nil
 	local made = at and at:FindFirstChild("Built")
 	local mint = made and made:FindFirstChild("Mint")
 	local anchor = mint and mint:FindFirstChild("Anchor")
@@ -460,21 +432,16 @@ function CrownFX.Start()
 		return
 	end
 	started = true
-	folder = ReplicatedStorage:WaitForChild("Dispute", 60)
+	local folder = Kit.Folder()
 	if not folder then
 		return
 	end
 	Workspace:WaitForChild("Plots", 60)
-	local function guard(name: string, what: () -> ())
-		local ok, err = pcall(what)
-		if not ok then
-			warn("[CrownFX]", name, err)
-		end
-	end
+	local guard = Kit.Guard("CrownFX")
 	guard("primeira", function()
 		moved(true)
-	end);
-	(folder :: Instance):GetAttributeChangedSignal("CrownAt"):Connect(function() -- o último que o servidor escreve: os outros já chegaram
+	end)
+	folder:GetAttributeChangedSignal("CrownAt"):Connect(function() -- o último que o servidor escreve: os outros já chegaram
 		guard("troca", moved)
 	end)
 	RunService.PreRender:Connect(function(dt)
