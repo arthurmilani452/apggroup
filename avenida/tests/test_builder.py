@@ -1931,7 +1931,10 @@ VIEW_CAP, PART_CAP = 600000, 10000
 # que só custam memória: o mapa todo de perto ao mesmo tempo (MAP_CAP; não acontece, a névoa e o raio cortam) e a malha guardada uma vez por
 # modelo (MESH_CAP). Uma malha do Roblox guarda de 70 a 170 bytes por triângulo (vértices repartidos ou não): 250.000 a mais são de 17 a 42 MB.
 # O que só existe de vez em quando (o Carnaval, os pórticos da corrida) fica no servidor até a hora (ModelNames.ServerOnly) e não pesa
-MAP_CAP, MESH_CAP = 1700000, 850000
+# As seis lojas de 28/12 são 60 modelos que não existiam (74.000 triângulos, com o nome da fachada em duas línguas: a tela desenha um), cada um guardado
+# uma vez, no lugar de prédios repetidos, que não guardavam nada a mais: MESH_CAP vai de 850.000 a 890.000 (de 3 a 7 MB). O que o celular desenha não
+# subiu: a pior vista mede 565.641 (zona 1), abaixo dos mesmos 600.000, e o mapa todo, 1.585.032, abaixo dos mesmos 1.700.000
+MAP_CAP, MESH_CAP = 1700000, 890000
 # Revisão final da parte E: a conta por vista olha do pior ponto, não só do centro de cada zona. A avenida inteira, de VIEW_STEP em
 # VIEW_STEP studs, no meio da pista e nas duas calçadas (VIEW_LANES: as pistas dos pedestres ficam em |z| 29), mais a praça e o meio de
 # cada terreno das bases. (Do centro da zona 1, x = 145, a vista dava 592.690; 10 studs a oeste, em x = 135, a base de 180 graus entra no
@@ -2116,7 +2119,7 @@ def test_swap_triangle_budget(tmp_path):
         se as 7 bases tiverem as mais caras: a tela recebe só os modelos das bases que existem, ModelNames.ServerOnly); #91 leva a 540.000: as seis
         entradas guardam o nome em duas línguas (21.000 de letras) e a tela desenha uma só (seen_triangles). O pacote de 24/12 (cinco letreiros
         em 3D, carro-forte, casas por dentro, estante, enfeites da rua) levou a 600.000: é memória guardada uma vez, não é desenho por quadro. O de
-        25/12 leva (b) a 1.700.000 e (c) a 850.000 (MAP_CAP e MESH_CAP, com a conta ao lado deles);
+        25/12 leva (b) a 1.700.000 e (c) a 850.000, e as seis lojas de 28/12 levam (c) a 890.000 (MAP_CAP e MESH_CAP, com a conta ao lado deles);
     (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
     R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
     MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
@@ -2146,11 +2149,29 @@ def _low_gfx():
     return numbers(re.sub(r"\w+ = \{[^}]*\}", "", block)), numbers(re.search(r"More = \{([^}]*)\}", block).group(1))
 
 
+def _shop_fronts(ws):
+    """{âncora: a fachada da loja dela}, de tudo o que está dentro de uma loja. Com "gráficos leves" o ModelCull apaga a loja INTEIRA junto com a fachada
+    (cull_tela_spec: o item da vitrine, que gira e por isso não sai do mapa, fica apagado): o marco do telhado, o letreiro, a peça viva e os itens
+    não são desenhados numa loja que já sumiu. Os nomes são os do script: a fachada tem de ser uma FRONTS, numa pasta de SHOPS."""
+    with open(os.path.join(HERE, "..", "src", "StarterPlayer", "StarterPlayerScripts", "ModelCull.luau"), encoding="utf-8") as f:
+        script = f.read()
+    names = {k: set(re.findall(r"(\w+) = true", re.search(rf"^local {k} = \{{([^}}]*)\}}", script, re.M).group(1))) for k in ("FRONTS", "SHOPS")}
+    fronts = {}
+    for folder in ws.findall("Item"):
+        if _name(folder) in names["SHOPS"]:
+            for shop in folder.findall("Item"):
+                front = [m for m in shop.findall("Item") if _name(m) in names["FRONTS"] and "Model3D" in _attrs(m)]
+                assert len(front) == 1, _name(shop)  # toda loja some inteira, as novas também
+                fronts.update({m: front[0] for m in _anchored(shop)})
+    return fronts
+
+
 def test_low_gfx_cull_draws_about_one_view(tmp_path):
     """Revisão final da parte A, I3: com "gráficos baixos" a tela tira do mapa o clone de cada âncora mais longe da câmera que
     ModelCullRange (o mesmo raio VIEW_RADIUS da conta por vista acima), ou SizeFactor vezes o tamanho do modelo, o que for maior;
     as âncoras com peça que se mexe (Pivot_<Rótulo>) ficam sempre. O que é de dentro de uma loja (o atributo CullAt) e o miúdo
-    (Config.Details) somem antes, com qualquer gráfico. A mesma conta do CullRules (Rule, Range e Cullable), feita aqui com o
+    (Config.Details) somem antes, com qualquer gráfico. O que está dentro de uma loja some com a fachada dela, até o que se mexe
+    (_shop_fronts): sem isto a conta somava, de longe, o telhado e os itens de lojas que a tela já apagou. A mesma conta do CullRules (Rule, Range e Cullable), feita aqui com o
     maior lado da caixa do models.json na escala da âncora: de cada centro de zona, os triângulos das âncoras que continuam na
     tela ficam no teto por vista (600.000, R-A16d) e bem abaixo do mapa todo (no máximo 60% dele), e o raio é o da conta por
     vista. As bases e os bichinhos não são âncoras e não entram (a conta por vista acima já os soma). O segundo degrau (More), que
@@ -2162,7 +2183,8 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
     ws = _workspace(tmp_path)
     stats = _models_json()
     centres = _zone_centres()
-    rows = []
+    rows, where, fronts = [], {}, _shop_fronts(ws)
+    assert len({id(f) for f in fronts.values()}) == len(common.SHOPS) + len(small_shops.SHOPS) + 2  # o museu e o banco
     for m in _anchored(ws):
         attrs = _attrs(m)
         if attrs["Model3D"] in PENDING_MODELS:
@@ -2180,9 +2202,12 @@ def test_low_gfx_cull_draws_about_one_view(tmp_path):
             reach = (max(tiny["ModelCullRange"], tiny["SizeFactor"] * size),) * 2
         else:
             reach = tuple(max(cut["ModelCullRange"], cut["SizeFactor"] * size) for cut in (low, more))
-        rows.append((x, z, seen_triangles(row), reach, keep))
+        where[m] = (x, z, reach)
+        rows.append((x, z, seen_triangles(row), reach, keep, fronts.get(m)))
     total = sum(r[2] for r in rows)
-    drawn, least = ({n: sum(t for x, z, t, reach, keep in rows if keep or math.hypot(x - cx, z - cz) <= reach[step])
+    near = lambda x, z, reach, cx, cz, step: math.hypot(x - cx, z - cz) <= reach[step]  # noqa: E731
+    drawn, least = ({n: sum(t for x, z, t, reach, keep, front in rows
+                            if (front is None or near(*where[front], cx, cz, step)) and (keep or near(x, z, reach, cx, cz, step)))
                      for n, (cx, cz) in centres.items()} for step in (0, 1))
     assert all(v <= 600000 for v in drawn.values()), (drawn, total)
     assert max(drawn.values()) <= 0.6 * total, (drawn, total)

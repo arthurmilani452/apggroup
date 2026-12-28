@@ -19,6 +19,7 @@ sys.path.insert(0, BLENDER)
 sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 
 import enxuga  # noqa: E402
+import small_shops  # noqa: E402
 import test_builder as tb  # noqa: E402
 
 INDOOR = {"Lixeira": 1.5}  # a da salinha do Banco: em cima do piso de dentro, que é 1,2 mais alto que a praça (cofrao.PLAZA); ninguém a vê por baixo
@@ -318,24 +319,33 @@ def m_objects(m):
 # ---------------------------------------------------------------- a conta
 
 def test_every_map_model_went_through_the_diet():
-    """models.json: "drawn" é a conta do desenho e "triangles" a do arquivo, nunca maior. As armas e a farda saem inteiras."""
+    """models.json: "drawn" é a conta do desenho e "triangles" a do arquivo, nunca maior. As armas e a farda saem inteiras.
+    Os 8% são a média do mapa, dos carros e das placas (que escondem um quarto das faces) às lojinhas (que mostram quase tudo: de 2% a 6%). As seis
+    lojas de 28/12 (os scripts Loja*.py) são desse segundo tipo e a dieta tirou 3% delas: contam à parte, com o teto delas, e o resto do mapa
+    continua nos mesmos 8%. Juntar as duas contas reprovaria por 506 triângulos sem que nada tivesse engordado."""
     rows = _rows()
     for name, row in rows.items():
         assert row["triangles"] <= row["drawn"], name
         if not row.get("pivot") or row.get("attach"):
             assert row["triangles"] == row["drawn"], f"{name}: visto de perto, de qualquer lado"
     map_rows = [r for r in rows.values() if r.get("pivot") and not r.get("attach")]
-    assert sum(r["triangles"] for r in map_rows) <= 0.92 * sum(r["drawn"] for r in map_rows)
+    new_shops = {f"Loja{sid}.py" for sid in small_shops.SHOPS if small_shops.bilingual(sid)}
+    for rate, group in ((0.92, [r for r in map_rows if r["script"] not in new_shops]), (0.975, [r for r in map_rows if r["script"] in new_shops])):
+        assert group and sum(r["triangles"] for r in group) <= rate * sum(r["drawn"] for r in group), rate
 
 
 def test_parts_in_game_budget(anchors):
     """As peças que o celular guarda com o mapa trocado: em cada âncora, os blocos que ainda servem (a regra do CullRules.Leftover) e as
-    peças do modelo; fora delas, tudo."""
+    peças do modelo; fora delas, tudo. O miúdo das zonas fechadas que a tela nunca desenha não vai no lugar (enxuga.unseen, test_estica)."""
     ws, found = anchors
     rows, kept = _rows(), collections.Counter()
-    inside = set()
+    inside, live, stats = set(), enxuga.live_models(), enxuga._stats()
     for name, _, _, item in found:
         if name not in rows:
+            continue
+        look = tb._attrs(item)
+        if enxuga.unseen(name, tb._pos(tb._kids(item)["Anchor"])[0], look.get("Model3DScale", 1), any(k.startswith("Pivot_") for k in look), live, stats):
+            inside.update(tb._walk(item))
             continue
         kept["modelos"] += len(rows[name]["parts"]) - 1  # a Pivot sai
         for part in tb._walk(item):

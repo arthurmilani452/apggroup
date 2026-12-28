@@ -44,15 +44,16 @@ GONE = [("Ruazinha", 120), ("House", 120), ("Hedge", 114), ("Hedge", 126), ("Mai
         ("Ruazinha", 198), ("House", 198), ("PicketFence", 192), ("Mailbox", 201),  # a vizinha, que encostava na parede
         ("Ruazinha", 159), ("House", 159), ("Hedge", 154), ("Hedge", 164), ("Mailbox", 162),  # e uma da fileira de trás, pelo peso da vista
         ("BeachHut", 510), ("BeachUmbrella", 494), ("BeachUmbrella", 504), ("BeachChair", 496), ("BeachTowel", 507),  # Surf: o quiosque de enfeite
-        ("Rock", 729), ("DesertPole", 732), ("ParkedCar", 744), ("Rock", 750), ("Tumbleweed", 755),  # Fosseis: um poste torto e um carro velho
+        ("Rock", 729), ("Rock", 750), ("Tumbleweed", 755),  # Fosseis: duas pedras e uma bola de mato
         ("NeonTower", 965), ("NeonLetreiro", 955), ("Outdoor", 964), ("Planter", 979),  # Tenis: um prédio de neon, com o que ele tinha
-        ("BusStop", 1115), ("LawnTree", 1117), ("FlowerBed", 1133), ("Fountain", 1136), ("FlowerBed", 1143)]  # Antiquario: um chafariz e o ponto
+        ("BusStop", 1115), ("FlowerBed", 1133), ("Fountain", 1136), ("FlowerBed", 1143)]  # Antiquario: um chafariz e o ponto
 # e os únicos lugares que mudaram, (x, z) sem e com as lojinhas: a areia dos caranguejos (peça que ninguém vê, no primeiro ponto livre da
 # praia) foi para trás da Sorveteria
 CRAB_SAND = ("/Map/Critters/Areia", (305, -44), (305, -72))
 # e o que andou ao longo da avenida, inteiro (nome, x de antes, x de agora): as palmeiras-imperiais dos terrenos da Relojoaria e do Antiquario, e o
-# banco e a lixeira que tapavam a vitrine dele
-MOVED = [("RoyalPalm", 1115, 1131), ("RoyalPalm", 1125, 1069), ("Bench", 1139, 1151), ("Bin", 1133, 1157)]
+# banco e a lixeira que tapavam a vitrine dele; a árvore do gramado do lado; no Deserto, o poste torto, o carro velho e o banco; e o banco da Tenis
+MOVED = [("RoyalPalm", 1115, 1131), ("RoyalPalm", 1125, 1069), ("Bench", 1139, 1151), ("Bin", 1133, 1157), ("LawnTree", 1117, 1097),
+         ("DesertPole", 731.76, 764.26), ("ParkedCar", 744.1, 712.1), ("Bench", 730, 762), ("Bench", 967, 1000)]
 # e o reflexo no chão molhado (neon_chao.py): o do prédio que deu lugar à Tenis sai, e o do prédio de trás vai até os fundos dela
 SHINE = ("/Map/NeonChao/Reflexo", [(965, 43), (965, 82)], [(965, 79)])
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")

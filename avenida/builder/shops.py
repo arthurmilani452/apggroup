@@ -348,29 +348,30 @@ WALL_BLOCKS = dict(
 J, G, C_, A, L_, P, LA = "JanelaLateral", "JanelaGrande", "Calha", "ArCondicionado", "CaixaLuz", "Cartaz", "CaixaLuzAlta"
 # (kind, t, cor do cartaz opcional). Os vãos entre detalhes (e os painéis e pilastras que a Fachada já tem) não passam de 14
 # studs (test_wall_details.py), e nada cobre o que a Fachada já põe na parede (o painel emoldurado, a pilastra, o celular de
-# neon...). Agrupados: calha nas quinas, janela grande onde a parede é livre, ar-condicionado e caixa de luz entre as janelas,
+# neon...). Agrupados: calha nas quinas da frente (as 17 das quinas de trás, que da rua ninguém via, saíram em 28/12: deram as peças
+# delas às lojas novas), janela grande onde a parede é livre, ar-condicionado e caixa de luz entre as janelas,
 # cartaz na altura dos olhos.
 WALL_DETAILS = dict(
     Pastelaria=dict(
-        L=[(C_, 4), (J, 10), (A, 35), (L_, 41), (G, 62), (C_, 69)],
-        R=[(C_, 4), (J, 10), (L_, 33), (A, 40), (G, 62), (C_, 69)],
-        B=[(C_, -41), (G, -30), (P, -17, (255, 200, 61)), (A, -5), (L_, 7), (J, 36), (C_, 41)]),
+        L=[(C_, 4), (J, 10), (A, 35), (L_, 41), (G, 62)],
+        R=[(C_, 4), (J, 10), (L_, 33), (A, 40), (G, 62)],
+        B=[(G, -30), (P, -17, (255, 200, 61)), (A, -5), (L_, 7), (J, 36)]),
     Quiosque=dict(
-        L=[(C_, 4), (G, 14), (P, 26, (255, 111, 181)), (A, 36), (J, 45), (C_, 51.5)],
-        R=[(C_, 4), (G, 14), (L_, 25), (A, 34), (P, 42, (46, 214, 200)), (C_, 51.5)],
-        B=[(C_, -41), (G, -30), (P, -18, (46, 214, 200)), (A, -7), (L_, 5), (J, 31), (P, 38.5, (255, 111, 181))]),
+        L=[(C_, 4), (G, 14), (P, 26, (255, 111, 181)), (A, 36), (J, 45)],
+        R=[(C_, 4), (G, 14), (L_, 25), (A, 34), (P, 42, (46, 214, 200))],
+        B=[(G, -30), (P, -18, (46, 214, 200)), (A, -7), (L_, 5), (J, 31), (P, 38.5, (255, 111, 181))]),
     Posto=dict(
-        L=[(L_, 12), (G, 34), (A, 41.5), (G, 62), (C_, 69)],  # o totem de preços fica na frente do lado -X (d até uns 10)
-        R=[(C_, 4), (J, 10), (P, 33, (90, 150, 80)), (L_, 40), (G, 62), (C_, 69)],
-        B=[(C_, -41), (G, -30), (A, -17), (P, -5, (255, 160, 60)), (L_, 7), (J, 36), (C_, 41)]),
+        L=[(L_, 12), (G, 34), (A, 41.5), (G, 62)],  # o totem de preços fica na frente do lado -X (d até uns 10)
+        R=[(C_, 4), (J, 10), (P, 33, (90, 150, 80)), (L_, 40), (G, 62)],
+        B=[(G, -30), (A, -17), (P, -5, (255, 160, 60)), (L_, 7), (J, 36)]),
     Eletronicos=dict(
         L=[(C_, 5), (P, 9, (46, 230, 214)), (LA, 23), (L_, 34), (L_, 48)],  # o celular, o raio e o controle de neon já estão nas paredes
         R=[(C_, 5), (A, 9), (LA, 23), (P, 31.5, (255, 111, 181)), (L_, 48)],
-        B=[(C_, -41), (J, -33), (L_, -23), (G, -11), (P, 2, (255, 111, 181)), (J, 37), (C_, 42)]),
+        B=[(J, -33), (L_, -23), (G, -11), (P, 2, (255, 111, 181)), (J, 37)]),
     Joalheria=dict(
-        L=[(C_, 4), (G, 13), (L_, 19.5), (A, 35), (L_, 43), (G, 58), (L_, 65.5), (C_, 69)],
-        R=[(C_, 4), (G, 13), (L_, 19.5), (A, 35), (P, 42, (200, 60, 50)), (G, 58), (P, 65.5, (255, 111, 181)), (C_, 69)],
-        B=[(C_, -41), (G, -30), (P, -17, (200, 60, 50)), (A, -5), (L_, 6.5), (J, 36), (C_, 41)]),
+        L=[(C_, 4), (G, 13), (L_, 19.5), (A, 35), (L_, 43), (G, 58), (L_, 65.5)],
+        R=[(C_, 4), (G, 13), (L_, 19.5), (A, 35), (P, 42, (200, 60, 50)), (G, 58), (P, 65.5, (255, 111, 181))],
+        B=[(G, -30), (P, -17, (200, 60, 50)), (A, -5), (L_, 6.5), (J, 36)]),
 )
 
 

@@ -20,6 +20,7 @@ import decor  # noqa: E402
 import estica  # noqa: E402
 import hideouts  # noqa: E402
 import props  # noqa: E402
+import small_shops  # noqa: E402
 import world  # noqa: E402
 from rbxlx import Inst  # noqa: E402
 
@@ -30,6 +31,9 @@ CARS = ("CarroHatch", "CarroSeda", "CarroPicape")
 PARKED = sorted((name, round(estica.X(x)), round(estica.Z(z))) for name, x, z in [
           ("CarroHatch", 61, 28), ("CarroHatch", 114, -69), ("CarroHatch", 1001, -74), ("CarroPicape", 87, -28), ("CarroPicape", 114, 69),
           ("CarroPicape", 512, 39), ("CarroPicape", 891, 65), ("CarroSeda", 198, -57), ("CarroSeda", 942, -101), ("CarroVelho", 624, -44)])
+# o carro velho do Deserto cedeu a vaga à loja de fósseis (28/12): anda para a areia vazia do lado dela (o slide do small_shops), inteiro como era
+AWAY = {("CarroVelho", 744): small_shops.SHOPS["Fosseis"]["slide"]["ParkedCar"]}
+PARKED = sorted((name, round(x + AWAY.get((name, x), 0)), z) for name, x, z in PARKED)
 LEFT = ("CarroPicape", round(estica.X(512)), round(estica.Z(39)))  # e o que não coube no tamanho novo (entre as bombas do posto)
 BINS = 15 + 4  # as lixeiras da rua, todas esconderijo: as das zonas 2 a 5 e as 4 do Centro Financeiro
 
