@@ -417,7 +417,13 @@ return function(t)
 		t.eq(#w.warns, 0, w.warns[1])
 		return w
 	end
-	local SENT = { PolCoxinha = 1, PolLurdinha = 1, PolMagrela = 1, PolNovato = 1, PolBigode = 1 } -- os cinco com ID
+	-- os cinco com ID, e a tropa nova como se não tivesse sido enviada: este mundo só monta os de sempre (a cena com os novos é conferida no servidor)
+	local SENT = { PolCoxinha = 1, PolLurdinha = 1, PolMagrela = 1, PolNovato = 1, PolBigode = 1 }
+	for name in Config.Models do
+		if string.sub(name, 1, 4) == "Pol2" then
+			SENT[name] = 0
+		end
+	end
 	local NUMBER = {}
 	for i, shot in O.Shots do
 		NUMBER[shot.Id] = i
