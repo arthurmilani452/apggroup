@@ -101,9 +101,9 @@ def test_way_in_and_around_is_free(desenhos, sid):
 @pytest.mark.parametrize("sid", PRONTAS)
 def test_nothing_hangs_in_front_of_the_camera(desenhos, sid):
     """No meio da sala nada desce do teto até a altura da câmera (panela, lustre, trilho, o que gira): ela fica atrás e acima do boneco."""
-    for name, m in desenhos(sid).items():
+    for name in small.rooms(sid):  # só o que mora dentro da sala: o roteiro das de 27/12 desenha também o telhado, a fachada, os móveis e os itens, cada um no quadro dele
         if not name.startswith("Mesao"):
-            baixo = [(label, tuple(round(v, 2) for v in p)) for label, p in _pontos(m, onde=CAMERA)]
+            baixo = [(label, tuple(round(v, 2) for v in p)) for label, p in _pontos(desenhos(sid)[name], onde=CAMERA)]
             assert baixo == [], (name, baixo[:5])
 
 

@@ -262,6 +262,7 @@ local ok, err = pcall(function()
 		Locale.Set(s[4])
 		Panel.Open(mid)
 		press[find("Look14")]()
+		task.wait(0.7) -- as máquinas chegam uma por uma
 		shot(s[1])
 		PanelKit.CloseCurrent()
 		settle()

@@ -40,6 +40,15 @@ local C = Config.Crown
 
 Crown.Warn = warn -- o spec troca
 
+-- quem está no servidor, e onde fica a lista de jogadores de cada um (as conferências trocam: lá os jogadores são de mentira)
+function Crown.PlayerList(): { Player }
+	return game:GetService("Players"):GetPlayers()
+end
+
+function Crown.StatsOf(player: Player): Instance?
+	return player:FindFirstChild("leaderstats")
+end
+
 export type Deps = {
 	Profile: (player: any) -> any?, -- o perfil carregado (Data.Get)
 	Now: () -> number, -- segundos Unix
@@ -286,7 +295,7 @@ end
 
 -- uma coluna da lista de jogadores do Roblox. A pasta é do Ranking, que põe o "$" nela primeiro: a ordem das colunas é a de chegada
 local function column(player: Player, name: string, value: number)
-	local folder = player:FindFirstChild("leaderstats")
+	local folder = Crown.StatsOf(player)
 	if not folder then
 		return
 	end
@@ -311,8 +320,6 @@ function Crown.Init()
 		return
 	end
 	local HttpService = game:GetService("HttpService")
-	local Players = game:GetService("Players")
-	local Remotes = Registry.Remotes
 	local folder = Crown.Folder()
 
 	local function set(name: string, value: any)
@@ -321,7 +328,12 @@ function Crown.Init()
 		end
 	end
 	local function playerOf(id: number?): Player?
-		return if id then Players:GetPlayerByUserId(id) else nil
+		for _, player in Crown.PlayerList() do
+			if player.UserId == id then
+				return player
+			end
+		end
+		return nil
 	end
 
 	local system = Crown.Make({
@@ -350,10 +362,10 @@ function Crown.Init()
 			set("CrownAt", state.At or 0) -- por último: é por ele que as telas sabem que ela voou
 		end,
 		Changed = function(state, prev)
-			for _, player in Players:GetPlayers() do
+			for _, player in Crown.PlayerList() do
 				local key = Rules.Told(state, prev, player.UserId)
 				if key then
-					Remotes.NotifyPlayer(player, key, { name = state.Name }, TOLD[key])
+					Registry.Remotes.NotifyPlayer(player, key, { name = state.Name }, TOLD[key])
 				end
 			end
 			for _, id in { prev.Id or 0, state.Id or 0 } do
@@ -398,10 +410,10 @@ function Crown.Init()
 			set("ShoeUser", if now then now.Id else 0)
 			set("ShoeFrom", if before then before.Plot else 0)
 			set("ShoeAt", workspace:GetServerTimeNow()) -- por último, como o CrownAt
-			for _, player in Players:GetPlayers() do
+			for _, player in Crown.PlayerList() do
 				local key = Dispute.Told(now, before, trained, player.UserId)
 				if key then
-					Remotes.NotifyPlayer(player, key, { name = (now :: Dispute.Row).Name }, TOLD[key])
+					Registry.Remotes.NotifyPlayer(player, key, { name = (now :: Dispute.Row).Name }, TOLD[key])
 				end
 			end
 		end,

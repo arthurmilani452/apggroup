@@ -59,7 +59,7 @@ def test_light_enough_for_a_phone():
 
 def test_every_piece_has_its_picture():
     Image = pytest.importorskip("PIL.Image")
-    cell = int(re.search(r"\bRebirth = \{ W = .*?\bCell = (\d+)", CONFIG).group(1))
+    cell = int(re.search(r"\bRebirth = \{\s*W = .*?\bCell = (\d+)", CONFIG).group(1))
     script = open(os.path.join(AVENIDA, "art", "telas3d", "ouros.py"), encoding="utf-8").read()
     names = order() + [STAMP]
     found = [n for n in re.findall(r'"(Ouro\w+)"', script)]

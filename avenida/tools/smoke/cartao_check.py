@@ -629,11 +629,11 @@ def check(result):
     row(g("tab") == [True] * 4, "o mural com as três placas")
     four = g("four") or []
     row(len(four) == 5 and all(f[1] and f[2] for f in four), f"o mural com as quatro placas cabe nos cinco tamanhos, em ordem e longe do X ({four})")
-    row(g("cells") == ["USANDO", "USAR", "FALTAM 3", "FALTA 1", "FALTAM 41", f"SUA MARCA: 3 DE {doors} PORTAS", "Já vem com você"], f"os 12: {g('cells')}")
+    row(g("cells") == ["USANDO", "USAR", "FALTAM 3", "FALTA 1", "FALTAM 41", f"SUA MARCA: 4 DE {doors} PORTAS", "Já vem com você"], f"os 12: {g('cells')}")
     t = g("strip") or [None] * 4
     row(t[3] is True and str(t[2]).startswith("+$"), f"a tira: {t[0]} / {t[1]} {t[2]}")
     n = g("line") or [None] * 6
-    row(str(n[0]).startswith("Falta 1 porta: +$") and n[1] in ("loja", "surf") and n[2:] == [2, 3, True, True], f"o papelzinho para a linha do próximo prêmio ({n})")
+    row(str(n[0]).startswith("Faltam 2 portas: +$") and n[1] in ("quiosque", "loja", "surf") and n[2:] == [1, 3, True, True], f"o papelzinho para a linha do próximo prêmio ({n})")
     k = g("locked") or [None] * 3
     row(k == [0, "Fuja da polícia 10 vezes", True], f"o que falta mostra o feito, sem pedir nada ({k})")
     u = g("pick") or [None] * 8

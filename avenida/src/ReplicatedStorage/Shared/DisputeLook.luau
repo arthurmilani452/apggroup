@@ -5,7 +5,7 @@
 	  • DisputeLook.Get(name) -> { MalaLook.Piece } ou nil
 	CoroaAvenida: a origem no meio do pé, a frente é -Z (a outra máscara olha para trás). CoroaCabeca: a mesma, pequena, para a cabeça.
 	GatoMaquina: em pé no chão, olhando para -Z; os rótulos são os das juntas do Config.TapLook.Cat. CaixaGato e PataGato: a origem no meio das costas (a
-	parede), a frente é -Z. NotaFio: a origem no meio do fio, que anda no Z.
+	parede), a frente é -Z. NotaFio: a origem no meio do fio, que anda no Z. TenisAsa: a origem no meio da sola, o bico é -Z. PegadaOuro: no chão, o bico é -Z.
 ]]
 local MalaLook = require(script.Parent.MalaLook)
 
@@ -197,6 +197,58 @@ built.NotaFio = function(put)
 	put.Rod(GREEN, { 0, 0.04, 0 }, "Z", 1.12, 1.08)
 	put.Rod(PALE, { 0, 0.06, 0 }, "Z", 0.8, 1.09)
 	put.Rod(GOLD, { 0, 0.58, 0 }, "Y", 0.08, 0.44)
+end
+
+built.TenisAsa = function(put)
+	put.On("Tenis")
+	put.Box(CREAM, { 0, 0.24, -0.12 }, { 1.5, 0.48, 2.9 }) -- a sola, redonda nas pontas
+	put.Rod(CREAM, { 0, 0.24, -1.26 }, "Y", 0.5, 1.6)
+	put.Rod(CREAM, { 0, 0.24, 0.82 }, "Y", 0.5, 1.42)
+	for i = 0, 5 do -- a onda da avenida, em volta dela
+		for _, s in { -1, 1 } do
+			put.Ball(NIGHT, { s * 0.74, 0.26, -1.4 + 0.5 * i }, { 0.16, 0.16, 0.56 }, { if i % 2 == 0 then 20 else -20, 0, 0 })
+		end
+	end
+	put.Ball(LIGHT, { 0, 0.62, -1.24 }, { 1.5, 0.96, 1.4 }) -- a biqueira
+	put.Ball(GOLD, { 0, 0.86, -0.42 }, { 1.46, 1.3, 2.2 })
+	put.Ball(GOLD, { 0, 0.96, 0.5 }, { 1.4, 1.5, 1.8 })
+	put.Ball(DEEP, { 0, 0.72, 1.02 }, { 1.24, 0.8, 0.84 })
+	put.Rod(GOLD, { 0, 1.62, 0.44 }, "Y", 1, 1.26)
+	put.Ball(LIGHT, { 0, 2.26, 0.44 }, { 1.52, 0.4, 1.9 }) -- a gola fofa
+	put.Ball(NIGHT, { 0, 2.36, 0.46 }, { 1.06, 0.28, 1.4 })
+	put.Ball(GOLD, { 0, 2.36, -0.62 }, { 0.92, 1.24, 0.3 }, { 14, 0, 0 }) -- a língua, com a máscara
+	put.Ball(NIGHT, { 0, 2.6, -0.78 }, { 0.72, 0.32, 0.16 }, { 14, 0, 0 })
+	for _, s in { -1, 1 } do
+		put.Ball(WHITE, { s * 0.16, 2.6, -0.85 }, { 0.17, 0.12, 0.08 })
+		put.Ball(WHITE, { s * 0.3, 2.06, -0.86 }, { 0.5, 0.26, 0.16 }, { 0, 0, s * 14 }) -- o laço
+		for i = 0, 2 do -- a onda gorda do lado
+			put.Ball(NIGHT, { s * (0.7 - 0.02 * i), 0.94 + 0.06 * i, -0.66 + 0.62 * i }, { 0.16, 0.2, 0.74 }, { if i % 2 == 0 then 20 else -20, 0, 0 })
+		end
+	end
+	for i = 0, 3 do
+		put.Rod(WHITE, { 0, 1.22 + 0.2 * i, -1.2 + 0.2 * i }, "X", 0.84, 0.15)
+	end
+	for _, side in { { "AsaE", -1 }, { "AsaD", 1 } } do
+		local s = side[2] :: number
+		put.On(side[1] :: string)
+		for _, feather in { { 58, 2.3 }, { 39, 2.1 }, { 20, 1.75 }, { 1, 1.3 } } do
+			local a, long = math.rad(feather[1]), feather[2]
+			put.Ball(WHITE, { s * (0.7 + 0.15 * long), 1.62 + math.sin(a) * long * 0.55, 0.62 + math.cos(a) * long * 0.55 }, { 0.16, 0.52, long }, { -feather[1], s * 15, 0 })
+		end
+		put.Ball(LIGHT, { s * 0.78, 1.64, 0.64 }, { 0.26, 0.48, 0.48 })
+	end
+end
+
+built.PegadaOuro = function(put)
+	put.On("Pegada")
+	for _, s in { -1, 1 } do -- dois gomos na frente e um no calcanhar
+		put.Ball(GOLD, { s * 0.2, -0.015, -0.32 }, { 0.36, 0.11, 0.84 }, { 0, s * -7, 0 })
+	end
+	put.Ball(GOLD, { 0, -0.015, -0.34 }, { 0.44, 0.11, 1 })
+	put.Ball(GOLD, { 0, -0.015, 0.5 }, { 0.5, 0.11, 0.52 })
+	for _, z in { -0.52, -0.24, 0.5 } do
+		put.Ball(LIGHT, { 0, 0.05, z }, { 0.42, 0.04, 0.09 })
+	end
 end
 
 local cache: { [string]: { MalaLook.Piece } } = {}

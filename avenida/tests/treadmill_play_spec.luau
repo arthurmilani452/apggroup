@@ -174,7 +174,7 @@ return function(t)
 						t.check(near(math.abs(view.Yaw), Play.Spot(kind, aspect).Yaw) and view.Yaw * side >= 0 and view.Pitch < 0 and view.Fov >= 40 and view.Fov <= 70, "o lado e a lente")
 						-- o meio da tela é o centro dela; em cima do que mora embaixo na tela cabem os pés dele e o meio da faixa de pedestre, com ele
 						-- ainda inteiro na tela e no lugar em que as coisas nascem
-						t.check(near(Play.Height(view, view.X, view.Y, 0), 0.5), "o centro da tela")
+						t.check(near(Play.Height(view, view.X, view.Y, view.Z), 0.5), "o centro da tela")
 						t.check(Play.Height(view, V.RunX[kind], 0, 0) < ledge + 0.02, kind .. ": os pés atrás da barra")
 						if kind == "Hop" then
 							local a, b = Play.Zone(g)
@@ -260,7 +260,7 @@ return function(t)
 				local k = math.min(place.K, Play.Fit(B.W, depth, view.Fov, aspect))
 				local high, wide = B.H * k / lens / 2, B.W * k / lens / aspect / 2
 				local yaw, pitch = math.rad(math.abs(view.Yaw)), math.rad(math.abs(view.Pitch))
-				local x = 0.5 + ((spot[1] - view.X) * math.sin(yaw) - spot[3] * math.cos(yaw)) / (lens * aspect)
+				local x = 0.5 + ((spot[1] - view.X) * math.sin(yaw) - (spot[3] - view.Z) * math.cos(yaw)) / (lens * aspect)
 				local name = `{kind} {aspect} {case[2]} {far}`
 				-- girado para a câmera, a ponta dele não entra no painel (os enfeites ficam do -4 para a frente) nem no meio da lona
 				t.check(math.abs(spot[3]) - B.W * k / 2 * math.cos(yaw) > 3 or spot[1] - B.W * k / 2 * math.sin(yaw) > -4 and spot[2] - B.H / 2 > 4.3, name .. ": o placar entra no painel")
@@ -272,7 +272,7 @@ return function(t)
 				t.check(spotlight < -(B.Thick / 2 + 0.1) or math.abs(spot[3]) > 5, `{name}: a luz do palco fica na frente do placar ({spotlight})`)
 				t.check(2 * wide > (if aspect < 1 then 0.8 else 0.15) and at - high > 0.02 and x - wide > 0.02 and x + wide < 0.98, name .. ": o placar sai da tela")
 				local head, near_ = Play.Height(view, V.RunX[kind], V.Tall, 0)
-				local side = 0.5 + (V.RunX[kind] - view.X) * math.sin(math.rad(view.Yaw)) / (2 * near_ * math.tan(math.rad(view.Fov) / 2) * aspect)
+				local side = 0.5 + ((V.RunX[kind] - view.X) * math.sin(yaw) + view.Z * math.cos(yaw)) / (2 * near_ * math.tan(math.rad(view.Fov) / 2) * aspect)
 				t.check(at + high < head or x + wide < side - 0.02, name .. ": o placar tapa a cabeça dele")
 				t.check(1.2 * V.Word.Tall * k / lens > 0.04, name .. ": letra miúda")
 			end

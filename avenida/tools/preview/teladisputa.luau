@@ -9,6 +9,7 @@
 	  w.house(n, nível)            a casa do terreno n cai e sobe outra
 	  w.box(n, pode) -> prompt     a caixinha do servidor (TapBox), com o botão ARRANCAR; pode = este jogador é da casa. prompt.PromptButtonHoldBegan:Fire()
 	  w.skin(n, fase)              a máquina da casa n dentro do salão, desenhada nesta tela; fase = nil: o salão não aparece aqui
+	  w.tread(n, modelo?)          a esteira do terreno n, com o modelo de nome tal (nil = em blocos), e a placa do nome dela, a do TreadmillFX. Sem isto, não há esteira
 	  w.floor(x, z)                a altura do chão (o raio da tela acha esta)
 	  w.find(nome) -> { modelo }   o que a tela pôs em cena com esse nome · w.at(modelo) = o CFrame dele (pela primeira peça)
 	  w.sounds, w.puffs, w.templates, w.films, w.warns     o que tocou, na ordem, com t = o segundo
@@ -235,6 +236,43 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 		end
 		w.house(n, levels[n])
 	end
+	-- a esteira de cada terreno, no lugar do Config.PlotLook.Treadmill, com a lona e o painel para a praça
+	local T = load("Config").PlotLook.Treadmill
+	local BELT = T.Belt
+	local function frameOf(belt: any): any
+		return belt.CFrame * CFrame.new(-(BELT.X0 + BELT.X1) / 2, belt.Size.Y / 2 - BELT.Top, 0)
+	end
+	function w.tread(n: number, name: string?): any
+		local built = w.plot(n).Built
+		local tread = built:FindFirstChild("Treadmill")
+		if not tread then
+			tread = new("Model", built)
+			tread.Name = "Treadmill"
+			local at = w.plot(n).Anchors.CFrame * CFrame.new(T.At[1], T.Up, T.At[2]) * CFrame.Angles(0, math.rad(T.Yaw), 0)
+			local belt = new("Part", tread)
+			belt.Name, belt.Size = "Belt", Vector3.new(BELT.X1 - BELT.X0, 0.6, BELT.Half * 2)
+			belt.CFrame = at * CFrame.new((BELT.X0 + BELT.X1) / 2, BELT.Top - 0.3, 0)
+			local view = new("Folder", effects)
+			view.Name = "TreadmillView"
+			local shine = new("Part", view)
+			shine.Name, shine.CFrame = "Shine", at * CFrame.new(0, 6, 0)
+			local tag = new("BillboardGui", shine)
+			tag.Name, tag.StudsOffset = "TreadmillTag", Vector3.zero
+			tread:SetAttribute("Frame", at)
+			tread:SetAttribute("Tag", tag)
+		end
+		for _, one in tread:GetChildren() do
+			if one:GetAttribute("Model3D") then
+				one:Destroy()
+			end
+		end
+		if name then
+			local skin = new("Model", tread)
+			skin.Name = "Skin"
+			skin:SetAttribute("Model3D", name)
+		end
+		return tread
+	end
 	-- os pisos do gerador: os anéis da praça, o caminho e o quintal de cada casa
 	function w.floor(x: number, z: number): number
 		local r = math.sqrt(x * x + z * z)
@@ -300,7 +338,7 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 			local part = new("Part", character)
 			part.Name, part.Size, part.CFrame = one[1], Vector3.new(one[2], one[3], one[4]), CFrame.new(x, one[5], z)
 		end
-		humanoid.Health, humanoid.Parent = 100, character
+		humanoid.Health, humanoid.HipHeight, humanoid.Parent = 100, 2, character
 		user.Name, user.UserId, user.Character = name, id, character
 		new("PlayerGui", user).Name = "PlayerGui"
 		table.insert(people, user)
@@ -330,7 +368,7 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 		Raycast = function(_, from, way)
 			w.rays = (w.rays or 0) + 1
 			local y = w.floor(from.X, from.Z)
-			return if from.Y > y and from.Y + way.Y < y then { Position = Vector3.new(from.X, y, from.Z) } else nil
+			return if from.Y > y and from.Y + way.Y < y then { Position = Vector3.new(from.X, y, from.Z), Normal = Vector3.yAxis } else nil
 		end,
 	}, { __index = function(_, key)
 		if key == "CurrentCamera" then
@@ -401,6 +439,7 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 				return model
 			end,
 		},
+		TreadmillFX = { FrameOf = frameOf },
 		Cutscenes = { Film = function(at, extra)
 			if w.refuse or w.film then
 				return false
