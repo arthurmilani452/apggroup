@@ -578,8 +578,13 @@ Config.SmallShops = {
 		Zone = 5, Start = 1082, Side = 1, Hold = 6, Money = 22000, Reopen = 120, Weapon = "Estilingue", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.20, Count = 1 } },
 	},
+	Cambio = {
+		-- (a grande desta zona é o Cofrão: a conta é sobre a loja do papel, Config.Shops.Banco; a arma é a do Cofrão)
+		Zone = 6, Start = 1288, Side = 1, Hold = 7.2, Money = 110000, Reopen = 180, Weapon = "TacoAluminio", Enabled = true,
+		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 } },
+	},
 }
--- O que é igual nas cinco: PerRound = roubos de caixa por rodada (o relógio é o de Config.ShopStock); PromptDistance = alcance do E no caixa e
+-- O que é igual em todas: PerRound = roubos de caixa por rodada (o relógio é o de Config.ShopStock); PromptDistance = alcance do E no caixa e
 -- nos itens (studs: o prédio tem 36 x 28, ninguém pega nada pela parede); RegisterZ = o caixa, a tantos studs do meio da rua; DoorReach = quem
 -- está a até tantos studs da porta (em X) está dentro da lojinha (a rota); HudRow = a altura da linha dela no chip do estoque (a da loja
 -- grande fica como sempre foi)
@@ -659,7 +664,7 @@ Config.Loot.Shine = {
 	Cap = 36,
 	Ouro = { Chance = 1 / 20, Times = 2.5, Glow = { 255, 196, 48 } },
 	ArcoIris = { Chance = 1 / 150, Times = 6, Glow = { 255, 110, 214 } },
-	Solid = { TachoOuro = true, CocoDourado = true, GalaoDourado = true, RoboOuro = true, RelogioOuro = true, SonhoOuro = true, OssoOuro = true }, -- já são de ouro no nome: viram "maciço"
+	Solid = { TachoOuro = true, CocoDourado = true, GalaoDourado = true, RoboOuro = true, RelogioOuro = true, SonhoOuro = true, OssoOuro = true, BarraOuro = true }, -- já são de ouro no nome: viram "maciço"
 	Names = { AnelPrata = "SHINE_ITEM_Anel" }, -- o nome que não combina com ouro ("Anel de prata de ouro") troca por este
 	Back = 1.4, -- nas costas ele vai maior que os outros
 	-- a cara. Ramp = as cores do ouro, do escuro ao claro da peça; Mirror = o quanto espelha o céu; Turn = voltas de cor por segundo; Bands = quantas
@@ -697,6 +702,7 @@ Config.Loot.Shine = {
 			Fosseis = { Roof = { 729, 13.2, -58 }, Board = { 731.5, -36 } },
 			Tenis = { Roof = { 963, 13.2, 58 }, Board = { 965.5, 36 } },
 			Antiquario = { Roof = { 1115, 13.2, 58 }, Board = { 1117.5, 36 } },
+			Cambio = { Roof = { 1321, 13.2, 58 }, Board = { 1323.5, 36 } },
 		},
 	},
 }
@@ -5533,6 +5539,7 @@ Config.Card = {
 		Fosseis = { 6.1, 4.8, 1.06, 0, 0.86 },
 		Tenis = { -6.1, 4.8, 1.06, 0, 0.86 },
 		Antiquario = { -6.1, 4.8, 1.06, 0, 0.86 },
+		Cambio = { -6.1, 4.8, 1.06, 0, 0.86 },
 	} :: { [string]: { number } },
 }
 

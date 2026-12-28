@@ -21,9 +21,12 @@ return function(t)
 			bigOf[shop.Zone] = id
 		end
 	end
+	t.eq(bigOf[6], nil, "no Centro Financeiro a grande é o Cofrão, que não é loja de caixa")
+	bigOf[6] = "Banco" -- a do papel (desligada): é dela a escada de dinheiro, de segurar e de espera
+	local Vault = Config.BigHeists.Cofrao
 	local first = { "Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria" }
-	local later = { PetShop = 1, Surf = 2, Fosseis = 3, Tenis = 4, Antiquario = 5 } -- as de 27/12 e a zona de cada uma
-	local money = { 35, 165, 800, 4400, 22000 }
+	local later = { PetShop = 1, Surf = 2, Fosseis = 3, Tenis = 4, Antiquario = 5, Cambio = 6 } -- as de 27/12 e a zona de cada uma
+	local money = { 35, 165, 800, 4400, 22000, 110000 }
 	local ids, zoneOf = table.clone(first), {}
 	for zone, id in first do
 		zoneOf[id] = zone
@@ -50,7 +53,7 @@ return function(t)
 		t.eq(small.Money, money[zone])
 		t.check(math.abs(small.Hold - big.Hold * 0.6) < 1e-9, id .. ": segurar 60% da loja grande")
 		t.eq(small.Reopen, big.Reopen)
-		t.eq(small.Weapon, big.Weapon)
+		t.eq(small.Weapon, if zone == 6 then Vault.Weapon else big.Weapon)
 		t.check(small.Side == 1 or small.Side == -1)
 		t.check(small.Start > Config.Map.ZoneLength * (zone - 1) and small.Start < Config.Map.ZoneLength * zone, id .. " dentro da zona")
 	end
@@ -92,7 +95,11 @@ return function(t)
 	for _, id in ids do
 		local big = bigOf[zoneOf[id]]
 		local a = rates(Config.SmallShops[id], ShopBook.PerRound(id), spotsOf(SmallSpots, id))
-		local b = rates(Config.Shops[big], ShopBook.PerRound(big), spotsOf(LootSpots, big))
+		-- (a do papel não tem vitrine: entram as da grande da zona 5, com o dinheiro da zona 6)
+		local b = rates(Config.Shops[big], ShopBook.PerRound(big), spotsOf(LootSpots, if zoneOf[id] == 6 then bigOf[5] else big))
+		if zoneOf[id] == 6 then
+			t.check(a.rodada < Vault.Full / (Vault.Reopen / 60), id .. ": o caixa dela por minuto fica abaixo do Cofrão cheio")
+		end
 		for name, value in a do
 			t.check(value <= b[name], string.format("%s paga mais por minuto que %s (%s: %.1f contra %.1f)", id, big, name, value, b[name]))
 			t.check(value > 0, id .. ": " .. name)
@@ -212,7 +219,7 @@ return function(t)
 		t.eq(h.Folder, ShopBook.Folder(h.Id))
 		t.eq(h.Small == true, Config.SmallShops[h.Id] ~= nil)
 	end
-	local want = "Padaria PetShop Pastelaria Sorveteria Surf Quiosque Brinquedos Fosseis MuseuSol Posto Arcade Tenis Eletronicos Relojoaria Antiquario Joalheria Cofrao"
+	local want = "Padaria PetShop Pastelaria Sorveteria Surf Quiosque Brinquedos Fosseis MuseuSol Posto Arcade Tenis Eletronicos Relojoaria Antiquario Joalheria Cambio Cofrao"
 	t.eq(table.concat(names, " "), want)
 	t.eq(#HeistBook.List(), 7, "as cinco lojas grandes, o Museu e o Banco")
 	-- cada golpe tem o seu desenho, e o desenho existe no Roblox; o das lojas de 27/12 (loja_<nome>) ainda espera o envio: até lá, o de loja
