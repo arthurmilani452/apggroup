@@ -1,8 +1,8 @@
 --[[
 	TapActs: o que o gatinho do GATO DA MÁQUINA faz em cada instante (Config.TapLook). Puro: só números, CFrame e Vector3 (o Lune testa com o
 	@lune/roblox, e as fotos de conferência perguntam aqui). Quem desenha é o StarterPlayerScripts/TapFX.
-	Uma pose é uma lista de números, em graus e studs: HeadX/Y/Z (X = para cima), Jaw (negativo = abre), Blink (1 = olho fechado), BodyX/Y/Z, Up (o corpo
-	sobe), FE FD TE TD (as patas: positivo = para a frente), TailX/Y (negativo = rabo em pé) e Key (a chave de corda). O gatinho olha para -Z.
+	Uma pose é uma lista de números, em graus e studs: HeadX/Y/Z (X = para cima), Jaw (negativo = abre), Blink (1 = olho fechado), Wide (1 = olho arregalado:
+	some a pálpebra de quem está aprontando), BodyX/Y/Z, Up (o corpo sobe), FE FD TE TD (as patas: positivo = para a frente), TailX/Y (negativo = rabo em pé) e Key (a chave de corda). O gatinho olha para -Z.
 	  • TapActs.Moves(pose) -> { [rótulo] = CFrame, ou false = não aparece }      no quadro do modelo, na ordem do MalaModel.Put
 	  • TapActs.Hole(fora) -> CFrame                 o gatinho no quadro da caixinha, com a cabeça `fora` studs para fora do buraco
 	  • TapActs.Peek(t, medo, puxão) -> (fora, pose)  na caixinha, a t segundos de ele chegar. medo = 0 a 1; puxão = quanto já puxaram o fio (0 a 1)
@@ -13,6 +13,7 @@
 	  • TapActs.Enter(t) -> (k, alto, pose)?         sai da mão de quem o pôs e morde: k = 0 na mão, 1 no lugar. nil = já está mordendo
 	  • TapActs.Quit(t) -> (atrás, alto, pose)?      larga a máquina. nil = já foi
 	  • TapActs.Escape(t, caixa, olhar) -> Step?     o fio foi arrancado: a fuga. caixa = { x, altura } dela; olhar = para onde ele mia (graus, no terreno)
+	  • TapActs.Slide                                quanto a tampa do bueiro escorrega para o lado (no tamanho do modelo)
 	  • TapActs.Wire(t, tamanho, acaba) -> (de, até) o pedaço do fio que aparece; acaba = há quanto tempo o gato acabou (nil = ligado)
 	  • TapActs.Note(t, n, quantas, tamanho) -> (s, tamanho dela)       a notinha n dentro do fio
 	  • TapActs.Pop(t) -> number                     nasce de 0 a 1 passando um pouco do tamanho
@@ -89,6 +90,7 @@ local KEYS: { [string]: (Pose) -> CFrame } = {
 	Cabeca = function(p) return turn(p.HeadX, p.HeadY, p.HeadZ) end,
 	Queixo = function(p) return turn(p.Jaw) end,
 	Pisca = function() return CFrame.identity end,
+	Astuto = function() return CFrame.identity end,
 	PataFE = function(p) return turn(p.FE) end,
 	PataFD = function(p) return turn(p.FD) end,
 	PataTE = function(p) return turn(p.TE) end,
@@ -107,6 +109,9 @@ function TapActs.Moves(p: Pose): { [string]: any }
 	end
 	if (p.Blink or 0) < 0.5 then
 		out.Pisca = false
+	end
+	if (p.Wide or 0) > 0.5 then
+		out.Astuto = false
 	end
 	return out
 end
@@ -156,7 +161,8 @@ function TapActs.Peek(t: number, fear: number, pull: number): (number, Pose)
 	local afraid = { HeadX = -12 + 1.5 * math.sin(t * 31), HeadY = 0, HeadZ = 2.6 * shake, Jaw = -7 * math.abs(math.sin(t * 24)), Blink = 0 }
 	local scream = { HeadX = 16 + 3 * math.sin(t * 39), HeadY = 7 * math.sin(t * 29), HeadZ = 6 * shake, Jaw = -38, Blink = 0 }
 	local pose = blend(blend(calm, afraid, fear), scream, pull)
-	pose.Blink = if math.max(fear, pull) > 0.5 then 0 else calm.Blink
+	local scared = math.max(fear, pull) > 0.5
+	pose.Blink, pose.Wide = if scared then 0 else calm.Blink, if scared then 1 else 0
 	return mix(mix(mix(0.08, 0.34, up), 0.02, fear), 0.36, pull), pose
 end
 
@@ -260,7 +266,7 @@ function TapActs.Quit(t: number): (number?, number?, Pose?)
 	end
 	local hop = hump(t, 0.12, 0.5)
 	return 1.7 * smooth(t, 0.12, 0.5), 0.8 * hop, stand({
-		Up = -0.16 * hump(t, 0.48, 0.66), HeadX = 24 * smooth(t, 0.1, 0.4), HeadY = -16 * smooth(t, 0.4, 0.6), Jaw = -42 * smooth(t, 0.35, 0.5), TailX = -26 * hop, Key = 0, Blink = 0,
+		Up = -0.16 * hump(t, 0.48, 0.66), HeadX = 24 * smooth(t, 0.1, 0.4), HeadY = -16 * smooth(t, 0.4, 0.6), Jaw = -42 * smooth(t, 0.35, 0.5), TailX = -26 * hop, Key = 0, Blink = 0, Wide = 1,
 	})
 end
 
@@ -271,6 +277,8 @@ end
 local OUT, DOWN, SIT, GO = 0.14, 0.62, 0.98, 1.62 -- pula da caixinha, cai, já está de pé, corre
 local JUMPED = 0.46 -- quanto dura o mergulho no bueiro
 local SHUT, CLOSED = 0.26, 0.5 -- depois dele: a tampa volta, e o bueiro some
+TapActs.Slide = 2.35 -- quanto a tampa escorrega para o lado, no tamanho do modelo do bueiro
+local COVER = 0.26 -- a altura dela aberta, em cima da beira
 local JOIN, LEAVE = -30, 270 -- em que ponto da volta ele chega, e de onde mergulha (graus; 270 = do lado da casa: ele pula de cara para a praça)
 
 -- o caminho da corrida: rente à casa, passa pela porta e dá uma volta no bueiro enquanto a tampa abre. Quem arranca o fio está com a caixinha na tela
@@ -379,6 +387,10 @@ function TapActs.Escape(t: number, box: { number }, look: number): Step?
 		local lean
 		step.X, step.Z, step.Yaw, lean = along(s)
 		step.Scale, step.Pose = 1, gallop(s, lean)
+		-- a tampa aberta fica bem no caminho: ele sobe nela, e desce do outro lado
+		local size = E.Hole[3]
+		local far = math.sqrt((step.X - E.Hole[1] - TapActs.Slide * size * step.Lid) ^ 2 + (step.Z - E.Hole[2]) ^ 2)
+		step.High = COVER * size * step.Lid * (1 - smooth(far, 1.25 * size, 1.25 * size + 0.9))
 	elseif after < 0 then
 		-- o mergulho: vira para o buraco, um pulinho, o focinho para baixo e some
 		step.Beat = "dive"
@@ -396,6 +408,7 @@ function TapActs.Escape(t: number, box: { number }, look: number): Step?
 		step.Beat = "gone"
 		step.X, step.Z, step.High = E.Hole[1], E.Hole[2], -40
 	end
+	step.Pose.Wide = 1 -- a fuga inteira de olho arregalado
 	return step
 end
 

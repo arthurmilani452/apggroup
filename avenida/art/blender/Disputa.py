@@ -331,7 +331,7 @@ RAIO_ = [(0.14, 0.5), (-0.30, -0.08), (-0.04, -0.06), (-0.16, -0.5), (0.31, 0.12
 def gato():
     m = Peca("GatoMaquina", 3000, view=(-0.95, 0.42, -1.2))
     m.sharp = math.radians(64)
-    for r in ("Corpo", "Cabeca", "Queixo", "Pisca", "PataFE", "PataFD", "PataTE", "PataTD", "Rabo", "Chave"):
+    for r in ("Corpo", "Cabeca", "Queixo", "Pisca", "Astuto", "PataFE", "PataFD", "PataTE", "PataTD", "Rabo", "Chave"):
         m.separate(r)
     q = Q(m)
 
@@ -415,7 +415,7 @@ def gato():
         # a pálpebra de lata: fecha o olho em cima de uma reta que desce para o nariz
         a0, a1 = (math.radians(v) for v in ((14, 192) if s < 0 else (-12, 166)))
         arco = [(r * 1.03 * math.cos(a0 + (a1 - a0) * i / 9), r * 1.03 * math.sin(a0 + (a1 - a0) * i / 9)) for i in range(10)]
-        g.aberta("Cabeca", NOITE, shape_figura, pontos=arco, alto=0.09)
+        g.aberta("Astuto", NOITE, shape_figura, pontos=arco, alto=0.09)  # peça solta: no susto ela some e o olho arregala
         g.aberta("Pisca", NOITE, k.shape_torno, rot=(-90, 0, 0), perfil=[(r * 1.05, 0.04), (r * 0.98, 0.092), (0, 0.112)], seg=10, topo=False)
         g.aberta("Pisca", LATA2, shape_figura, pontos=[(r * 0.8 * x, -0.03 - 0.05 * (1 - x * x) + b) for x, b in ((-1, 0), (-0.5, -0.016), (0, -0.02), (0.5, -0.016), (1, 0), (0.5, 0.016), (0, 0.02), (-0.5, 0.016))],
                  alto=0.118, beira=False)
@@ -444,7 +444,7 @@ def gato():
     q.torus("Cabeca", OURO, 0.075, 0.021, pos=tuple(p), rot=(90, 25, 0), segments=8, tube_segments=3)
 
     # a chave de corda, nas costas
-    q.cylinder("Chave", ACO2, 0.06, 0.10, pos=(0, 1.245, 0.085), segments=9)
+    q.cylinder("Chave", OURO, 0.06, 0.10, pos=(0, 1.245, 0.085), segments=9)
     q.cylinder("Chave", OURO, 0.24, 0.05, pos=(0, 1.38, 0.085), segments=7)
     for s in (-1, 1):
         q.torus("Chave", OURO, 0.185, 0.06, pos=(s * 0.205, 1.65, 0.085), rot=(90, 0, 0), segments=11, tube_segments=4)

@@ -30,11 +30,14 @@ local TapFX = {}
 local C, L = Config.Tap, Config.TapLook
 local W, E = C.Wire, L.Escape
 local CAT, BOX, PAW, NOTE, PIT = "GatoMaquina", "CaixaGato", "PataGato", "NotaFio", "RuaBueiro"
-local FACE: { [string]: boolean } = { Cabeca = true, Queixo = true, Pisca = true } -- o que aparece dele no buraco da caixinha
+local FACE: { [string]: boolean } = { Cabeca = true, Queixo = true, Pisca = true, Astuto = true } -- o que aparece dele no buraco da caixinha
 local HINGE = Vector3.new(1.06, 0, -0.68) -- a dobradiça da portinha
-local LID = { "Tampa", "Relevo", "Moeda" } -- o que escorrega no bueiro
-local PALM = 0.2 -- o furo da patinha fica a tanto abaixo do meio dela
+local LID = { "Aro", "Tampa", "Relevo", "Moeda" } -- o que escorrega no bueiro: ele inteiro, com a cara do porquinho; o que fica é a beira e o buraco
 local DARK = { 5, 6, 12 }
+-- { nome, cor, material, a altura do meio, o raio }, no tamanho do modelo
+local PITS: { any } = { { "Beira", { 48, 56, 78 }, Enum.Material.SmoothPlastic, 0.03, 1.34 }, { "Bueiro", DARK, Enum.Material.Neon, 0.036, 1.13 } } -- Neon: sem luz nem brilho do sol, preto de buraco
+local PALM = 0.2 -- o furo da patinha fica a tanto abaixo do meio dela
+local KNEE = math.cos(math.rad(W.Knee))
 local CHECK = 0.25 -- de quanto em quanto tempo confere a casa, o botão e a máquina (s)
 local NEW = 4 -- o que entrou há menos que isto entra em cena; o mais velho já estava lá (s)
 local PATIENCE = 0.6 -- o fim e o porquê chegam em qualquer ordem: espera até isto (s)
@@ -46,9 +49,9 @@ local ARM = 20 -- o ladrão está a no máximo tantos studs da máquina
 local HIGH = 1.5 -- de que altura o raio procura o chão: o que é mais alto que isto não é chão
 
 type Rig = any
-type Piece = { Part: BasePart, From: number, To: number, A: Vector3, B: Vector3, State: number }
+type Piece = { Part: BasePart, Knee: BasePart?, From: number, To: number, A: Vector3, B: Vector3, State: number }
 type Wire = { Folder: Instance, Pieces: { Piece }, Points: { Vector3 }, Ways: { Vector3 }, Ups: { Vector3 }, Length: number, A: number, B: number }
-type Flee = { T0: number, Rig: Rig, Look: number, Floor: number, Beat: string, Dust: number, Open: boolean, Pit: Rig?, Disc: BasePart? }
+type Flee = { T0: number, Rig: Rig, Look: number, Floor: number, Beat: string, Dust: number, Open: boolean, Pit: Rig?, Hole: { BasePart }? }
 type Den = {
 	Anchor: CFrame, Stage: number, Rig: Rig, Plate: Rig?, Tail: Instance, Tubes: { BasePart }, Last: { Vector3 }?, Goal: CFrame, From: CFrame?, T0: number, Tug: number, Look: number,
 	Bitten: boolean,
@@ -178,11 +181,21 @@ local function string_(here: CFrame, there: CFrame, level: number, lane: number)
 	local folder = Instance.new("Folder")
 	folder.Name = "FioGato"
 	local pieces: { Piece } = {}
+	local before: Vector3? = nil
 	for i, pair in Rules.Pieces(rows, W.Loose[if SceneKit.Low() then 2 else 1], W.Piece) do
 		local part = pipe(folder, "Fio")
 		part.Transparency = 1
+		local a, b = points[pair[1]], points[pair[2]]
+		local way = (b - a).Unit
+		local knee: BasePart? = nil
+		if before and way:Dot(before) < KNEE then
+			local ball = FX.Block(folder, Vector3.one * 2.08 * W.Radius, L.Color, Enum.PartType.Ball) -- um tico maior: esconde a beirada dos dois
+			ball.Name, ball.CastShadow, ball.Transparency, ball.CFrame = "Dobra", false, 1, CFrame.new(a)
+			knee = ball
+		end
+		before = way
 		pieces[i] = {
-			Part = part, From = (pair[1] - 1) * W.Step, To = math.min(route.Length, (pair[2] - 1) * W.Step), A = points[pair[1]], B = points[pair[2]], State = 0,
+			Part = part, Knee = knee, From = (pair[1] - 1) * W.Step, To = math.min(route.Length, (pair[2] - 1) * W.Step), A = a, B = b, State = 0,
 		}
 	end
 	folder.Parent = FX.Folder()
@@ -201,6 +214,9 @@ local function show(wire: Wire, from: number, to: number)
 		if state ~= piece.State or state == 2 then
 			piece.State = state
 			piece.Part.Transparency = if state == 0 then 1 else 0
+			if piece.Knee then
+				piece.Knee.Transparency = if state > 0 and from <= piece.From then 0 else 1
+			end
 			if state > 0 then
 				local size = piece.To - piece.From
 				lay(piece.Part, piece.A:Lerp(piece.B, (a - piece.From) / size), piece.A:Lerp(piece.B, (b - piece.From) / size), W.Radius)
@@ -229,8 +245,8 @@ local function dropFlee(cat: Cat)
 		if f.Pit then
 			MalaModel.Drop(f.Pit)
 		end
-		if f.Disc then
-			f.Disc:Destroy()
+		for _, part in f.Hole or {} do
+			part:Destroy()
 		end
 	end
 end
@@ -336,9 +352,13 @@ local function fleeing(cat: Cat, f: Flee, now: number, dt: number): number
 		elseif step.Beat == "run" then
 			sound("TapRun", "RivalPassos", floor, 0.7, 1.7)
 			f.Pit = Kit.Model(PIT)
-			local disc = FX.Block(FX.Folder(), Vector3.one * 0.1, DARK, Enum.PartType.Cylinder)
-			disc.Name, disc.CastShadow, disc.Transparency = "Bueiro", false, 1
-			f.Disc = disc
+			local list: { BasePart } = {}
+			for i, one in PITS do
+				local part = FX.Block(FX.Folder(), Vector3.one * 0.1, one[2], Enum.PartType.Cylinder)
+				part.Name, part.CastShadow, part.Transparency, part.Material = one[1], false, 1, one[3]
+				list[i] = part
+			end
+			f.Hole = list
 		elseif step.Beat == "gone" then
 			MalaModel.Put(f.Rig, CFrame.new(0, 4000, 0))
 			sound("RivalTampa", "RivalTampa", floor, 0.6)
@@ -348,7 +368,7 @@ local function fleeing(cat: Cat, f: Flee, now: number, dt: number): number
 		f.Dust = now + E.Stride / E.Run
 		FX.Puff(up(floor), L.Dust, 0.5)
 	end
-	if f.Disc then
+	if f.Hole then
 		local size = E.Hole[3] * math.max(step.Pit, 0.02)
 		local hole = cat.Frame * Vector3.new(E.Hole[1], 0, E.Hole[2])
 		local pit = CFrame.new(hole.X, cat.Frame.Y + floorAt(hole.X, hole.Z, f.Floor), hole.Z) * cat.Frame.Rotation
@@ -357,17 +377,19 @@ local function fleeing(cat: Cat, f: Flee, now: number, dt: number): number
 			sound("RivalTampa", "RivalTampa", hole, 0.5)
 		end
 		if f.Pit then
-			local slide = CFrame.new(2.35 * step.Lid, 0.13 * math.min(1, step.Lid * 6), 0) * CFrame.Angles(0, math.rad(80 * step.Lid), 0)
+			local slide = CFrame.new(Acts.Slide * step.Lid, 0.13 * math.min(1, step.Lid * 6), 0) * CFrame.Angles(0, math.rad(80 * step.Lid), 0)
 			local moves = {}
 			for _, label in LID do
 				moves[label] = slide
 			end
 			MalaModel.Put(f.Pit, pit, moves, size)
 		end
-		local disc = f.Disc
-		disc.Transparency = if step.Pit > 0.03 and (step.Lid > 0.03 or not f.Pit) then 0 else 1
-		disc.Size = Vector3.new(0.04, 2.3 * size, 2.3 * size)
-		disc.CFrame = pit * CFrame.new(0, 0.05 * size, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		for i, part in f.Hole do
+			local one = PITS[i]
+			part.Transparency = if step.Pit > 0.03 and (step.Lid > 0.03 or not f.Pit) then 0 else 1
+			part.Size = Vector3.new(0.06 * size, 2 * one[5] * size, 2 * one[5] * size)
+			part.CFrame = pit * CFrame.new(0, one[4] * size, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		end
 	end
 	return step.Door
 end
