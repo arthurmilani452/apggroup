@@ -1505,4 +1505,19 @@ task.spawn(function()
 		warn("[ClientMain] CrownFX falhou:", err)
 	end
 end)
+-- o gato da máquina: a caixinha na parede, o fio na praça e o gatinho mecânico; ele ouve o aviso de que um gato acabou, e por quê
+task.spawn(function()
+	local ok, err = pcall(function()
+		local TapFX = require(script.Parent:WaitForChild("TapFX")) :: any
+		Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
+			if kind == "TapEnd" then
+				TapFX.Ended(data)
+			end
+		end)
+		TapFX.Start()
+	end)
+	if not ok then
+		warn("[ClientMain] TapFX falhou:", err)
+	end
+end)
 -- <<< COROA
