@@ -115123,6 +115123,156 @@
   "script": "EsteirasTema3.py"
  },
  {
+  "name": "EsteiraTema12",
+  "triangles": 6774,
+  "limit": 10600,
+  "parts": [
+   "Arco_4A9EFA",
+   "Corpo_3048CE",
+   "Cristal_FAFDFF",
+   "Floco_4A9EFA",
+   "Floco_FAFDFF",
+   "Lona_121E5C",
+   "Perto_121E5C",
+   "Perto_248CBE_Neon",
+   "Perto_3048CE",
+   "Perto_4A9EFA",
+   "Perto_C48E54",
+   "Perto_CEF0FF",
+   "Perto_FAFDFF",
+   "Perto_FFC83C",
+   "Pivot",
+   "Trilho_CEF0FF",
+   "Vidro_8CDAFF_Glass"
+  ],
+  "part_centers": {
+   "Arco_4A9EFA": [
+    -1.778,
+    8.217,
+    -0.48
+   ],
+   "Corpo_3048CE": [
+    -1.778,
+    7.15,
+    -0.321
+   ],
+   "Cristal_FAFDFF": [
+    -1.778,
+    8.733,
+    0.004
+   ],
+   "Floco_4A9EFA": [
+    -3.95,
+    12.0,
+    0.0
+   ],
+   "Floco_FAFDFF": [
+    -3.95,
+    12.0,
+    0.0
+   ],
+   "Lona_121E5C": [
+    -0.805,
+    3.745,
+    0.0
+   ],
+   "Perto_121E5C": [
+    -4.9,
+    5.8,
+    0.0
+   ],
+   "Perto_248CBE_Neon": [
+    -4.382,
+    10.257,
+    -0.005
+   ],
+   "Perto_3048CE": [
+    -1.13,
+    4.81,
+    -0.38
+   ],
+   "Perto_4A9EFA": [
+    -0.56,
+    5.024,
+    -0.106
+   ],
+   "Perto_C48E54": [
+    -7.58,
+    3.26,
+    0.0
+   ],
+   "Perto_CEF0FF": [
+    -1.13,
+    5.091,
+    0.002
+   ],
+   "Perto_FAFDFF": [
+    -1.81,
+    4.922,
+    0.229
+   ],
+   "Perto_FFC83C": [
+    -7.938,
+    3.139,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Trilho_CEF0FF": [
+    -1.778,
+    8.227,
+    0.004
+   ],
+   "Vidro_8CDAFF_Glass": [
+    -6.287,
+    8.84,
+    0.005
+   ]
+  },
+  "min": [
+   -9.096,
+   -0.265,
+   -8.425
+  ],
+  "max": [
+   5.54,
+   16.93,
+   8.435
+  ],
+  "center": [
+   -1.778,
+   8.332,
+   0.005
+  ],
+  "size": [
+   14.636,
+   17.195,
+   16.859
+  ],
+  "longest": 17.195,
+  "pivot": true,
+  "spin_axes": {
+   "Floco": {
+    "point": [
+     -3.95,
+     12.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 7297,
+  "near": 4133,
+  "script": "EsteirasTema3.py"
+ },
+ {
   "name": "EsteiraTema14",
   "triangles": 7911,
   "limit": 10600,

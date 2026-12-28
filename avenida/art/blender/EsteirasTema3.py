@@ -430,6 +430,172 @@ def samurai():
     return e.done()
 
 
+# ------------------------------------------------------------------------------------------------------------------------------------------ 12
+
+
+def shard(m, tones, p, way, tall, r, sides=6, seed=0, label="Cristal", light=(0.28, 0.42, 0.86), base=0.7, tip=0.3, root=False, **mat):
+    """Um cristal de gelo que nasce em `p` e cresce para `way`: o prisma torto que engorda e fecha numa ponta fora do centro. Cada face leva o tom de
+    `tones` (branco, claro, médio, escuro) conforme o lado para onde olha; um tom só pinta tudo."""
+    rnd = lp.random.Random(seed)
+    at = aim(p, way) @ lp.place(rot=(0, 0, -90)) @ lp.place(rot=(0, rnd.uniform(0, 60), 0))
+    wob = [rnd.uniform(0.86, 1.12) for _ in range(sides)]
+    rows = []
+    for t, q in ((0.0, base), (0.24, 1.0), (1 - tip, 0.88)):
+        ring = []
+        for k in range(sides):
+            a = -2 * math.pi * k / sides
+            y = tall * (t + (0.1 * tip * math.sin(a * 2 + seed) if t > 0.5 else 0))
+            ring.append(at @ lp.Vector((r * q * wob[k] * math.cos(a), y, r * q * wob[k] * math.sin(a))))
+        rows.append(ring)
+    top = at @ lp.Vector((r * rnd.uniform(-0.3, 0.3), tall, r * rnd.uniform(-0.3, 0.3)))
+    faces = [(a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]) for a, b in zip(rows, rows[1:]) for k in range(sides)]
+    faces += [(rows[-1][k], rows[-1][(k + 1) % sides], top) for k in range(sides)]
+    if root:
+        faces.append(tuple(rows[0][::-1]))
+    sun = lp.Vector(light).normalized()
+    groups = {}
+    for f in faces:
+        d = (f[1] - f[0]).cross(f[2] - f[0]).normalized().dot(sun)
+        tone = 0 if d > 0.4 else 1 if d > -0.35 else 2
+        groups.setdefault(0 if len(tones) == 1 else tone + (len(f) > 3), []).append(f)  # a ponta é um tom mais clara: é o gelo fino
+
+    def some(bm, faces):
+        for f in faces:
+            bm.faces.new([bm.verts.new(v) for v in f])
+        lp.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    for k, fs in groups.items():
+        raw(m, label, tones[k], some, None, mat.get("material", ""), faces=fs)
+
+
+def icicle(m, color, p, tall, r, label="Pingente", segments=5):
+    m.lathe(label, color, [(0.0, -tall), (r * 0.42, -tall * 0.52), (r, 0.0), (0.0, 0.1)], pos=p, segments=segments)
+
+
+def shape_flake(bm, r, w, high):
+    """O floco de neve, olhando para +Y: seis braços com dois pares de galhos, tudo de crista alta no meio."""
+    def bar(a, b, wa, wb):
+        a, b = lp.Vector((a[0], 0, a[1])), lp.Vector((b[0], 0, b[1]))
+        side = (b - a).normalized().cross(lp.Vector((0, 1, 0)))
+        end = b + (b - a).normalized() * wb
+        up = lp.Vector((0, high, 0))
+        for f in SIDES:
+            q = [bm.verts.new(v) for v in (a + side * wa, b + side * wb, end, b - side * wb, a - side * wa)]
+            t0, t1 = bm.verts.new(a + up * f), bm.verts.new(b + up * f * 0.8)
+            fs = [(q[0], q[1], t1, t0), (q[1], q[2], t1), (q[2], q[3], t1), (q[3], q[4], t0, t1)]
+            for g in fs:
+                bm.faces.new(g if f > 0 else g[::-1])
+    for k in range(6):
+        a = math.pi * k / 3
+        d, n = (math.sin(a), math.cos(a)), (math.cos(a), -math.sin(a))
+        bar((0, 0), (d[0] * r * 0.94, d[1] * r * 0.94), w, w * 0.62)
+        for t, q in ((0.4, 0.3), (0.68, 0.24)):
+            for s in SIDES:
+                p = (d[0] * r * t, d[1] * r * t)
+                bar(p, (p[0] + (d[0] * 0.62 + n[0] * s * 0.8) * r * q, p[1] + (d[1] * 0.62 + n[1] * s * 0.8) * r * q), w * 0.66, w * 0.46)
+
+
+def snow(m, color, p, size, seed=0, label="Neve"):
+    """Um montinho de neve fofa."""
+    m.blob(label, color, 1.0, pos=p, scale=size, subdivisions=2, lumps=0.05, seed=seed)
+
+
+def gelo():
+    """O trono de gelo: o leque de cristais gigantes faz a coroa, com o floco de neve enorme girando no meio, a neve em cima de tudo e os pingentes. Os
+    corrimãos são de gelo, com neve em cima e um buquê de cristais na ponta. Atrás, o saco de dinheiro que congelou dentro do bloco."""
+    navy, deep, ice, pale = c(18, 30, 92), c(48, 72, 206), c(74, 158, 250), c(206, 240, 255)
+    white, glass, glow = c(250, 253, 255), c(140, 218, 255), c(36, 140, 190)
+    sack, gold = c(196, 142, 84), c(255, 200, 60)
+    flake = (-3.95, 12.0, 0)
+    e = Tema(12, far=3000, movers={"Floco": (flake, (1, 0, 0))}, keep=("Cristal", "Vidro"))
+    m = e.m
+    tri = (white, pale, ice, deep)
+    e.deck(deep, navy, pale, ice, hub_mat={})
+    e.arch(ice, [(4.1, 0.0, 0.3), (4.3, 4.6, 0.3), (4.0, 7.7, 0.4), (2.6, 9.1, 0.4)], depth=1.6, bevel=0.22, segments=1, steps=1)
+    e.hollow(navy)
+    e.screen(navy, pale)
+    e.motor(deep, pale)
+    e.skirt(deep, pale)
+    rnd = lp.random.Random(12)
+    for k in range(9):  # as rachaduras claras da lona
+        x, z = 4.4 - 1.0 * k, rnd.uniform(-1.6, 1.6)
+        pts = [(x, z), (x - 0.5, z + rnd.uniform(-0.5, 0.5)), (x - 0.9, z + rnd.uniform(-0.6, 0.6))]
+        rows = [[(a, e.top + 0.02, b + w) for w in (0.05 - 0.02 * i, -0.05 + 0.02 * i)] for i, (a, b) in enumerate(pts)]
+        raw(m, "Neve", pale, shape_ribbon, None, rows=rows)
+
+    # a coroa: os cristais grandes são de vidro, com o miolo opaco dentro; os pequenos preenchem o pé
+    big = ((1.0, 8.6, 6, 8.4, 1.15, -0.45), (2.3, 8.3, 20, 8.9, 1.25, -0.1), (3.3, 7.8, 40, 7.3, 1.1, 0.15), (3.6, 7.0, 63, 5.4, 0.92, 0.0))
+    small = ((1.7, 8.7, 27, 3.7, 0.52, 0.75), (2.9, 8.2, 47, 3.4, 0.5, 0.75), (3.7, 7.1, 78, 3.2, 0.5, 0.65), (0.0, 8.7, 0, 5.4, 0.8, -0.9), (1.9, 8.6, 30, 4.4, 0.6, -0.95), (3.2, 7.6, 58, 3.6, 0.55, -0.8))
+    for s in SIDES:
+        for k, (z, y, deg, tall, r, x) in enumerate(big):
+            a = math.radians(deg)
+            way, p = (0.03 * (-1) ** k, math.cos(a), s * math.sin(a)), (MID + x, y, s * z)
+            shard(m, (glass,), p, way, tall, r, seed=k + 3, label="Vidro", **GLASS)
+            shard(m, tri, p, way, tall * 0.94, r * 0.8, seed=k + 3)
+            if k in (1, 2):  # a luz fria por dentro: o miolo aceso aparece na fresta entre dois cristais
+                q = lp.Vector(p) + lp.Vector((0.95, 0, -0.5 * s))
+                shard(m, (glow,), tuple(q), way, tall * 0.55, r * 0.4, seed=k + 8, sides=5, label="Luz", **NEON)
+        for k, (z, y, deg, tall, r, x) in enumerate(small):
+            if z == 0 and s < 0:
+                continue
+            a = math.radians(deg)
+            shard(m, tri, (MID + x, y, s * z), (0.05 if x > 0 else -0.05, math.cos(a), s * math.sin(a)), tall, r, seed=k + 20, sides=5)
+
+    # os pilares: feixes de cristal encostados no arco, na frente e atrás
+    for s in SIDES:
+        for k, (x, z, tall, r, lean) in enumerate(((0.72, 3.05, 7.9, 0.5, 0.0), (0.66, 3.75, 6.6, 0.62, 0.03), (0.3, 4.3, 5.2, 0.6, 0.06), (-0.72, 3.2, 7.6, 0.55, 0.0), (-0.66, 3.95, 6.2, 0.66, 0.05))):
+            shard(m, tri, (MID + x, 0.1, s * z), (0.02 if x > 0 else -0.02, 1, s * lean), tall, r, seed=k + 50 + (s > 0), label="Pilar", tip=0.2)
+        for k, (z, tall) in enumerate(((0.55, 1.5), (1.55, 1.9), (2.5, 2.3))):  # os cristais da testa do arco, em volta do floco
+            shard(m, tri, (FRONT + 0.05, 7.95, s * z), (0.16, 1, s * (0.1 + 0.12 * k)), tall, 0.36, seed=k + 60, sides=5, label="Pilar")
+
+    # a neve em cima do arco e os pingentes da beirada
+    for x, y, z, w in ((0.35, 9.15, 0.0, (0.95, 0.42, 1.7)), (0.35, 8.95, 2.0, (0.9, 0.4, 1.1)), (0.35, 8.95, -2.0, (0.9, 0.4, 1.1)), (0.3, 8.1, 3.5, (0.85, 0.4, 0.9)), (0.3, 8.1, -3.5, (0.85, 0.4, 0.9))):
+        snow(m, white, (MID + x, y, z), w, seed=int(z * 3) + 9)
+    for k, (z, tall) in enumerate(((0.35, 0.9), (0.95, 0.6), (1.6, 1.05), (2.2, 0.7), (2.75, 1.3), (3.3, 0.8), (3.8, 1.5))):
+        for s in SIDES:
+            icicle(m, pale, (FRONT + 0.12, 8.75 - 0.32 * max(0, z - 2.2), s * z), tall, 0.17)
+            icicle(m, pale, (BACK - 0.12, 8.75 - 0.32 * max(0, z - 2.2), s * z), tall * 1.2, 0.18)
+
+    # o floco gigante, no eixo de gelo
+    f = Sub(m, flake, (0, 0, -90), label="Floco")
+    f.add("F", white, shape_flake, r=2.6, w=0.3, high=0.3)
+    f.lathe("F", ice, [(0.0, -0.42), (0.5, -0.26), (0.5, 0.26), (0.28, 0.42), (0.0, 0.42)], segments=6)
+    capsule_between(m, "Vulto", deep, (MID, flake[1], 0), (flake[0], flake[1], 0), 0.3, segments=6, rings=1)
+
+    # os corrimãos: a barra de gelo com a neve em cima, os pingentes e o buquê de cristais
+    path = [(4.3, 1.9), (3.3, 2.45), (1.6, 3.2), (-0.6, 3.95), (-2.8, 4.7), (-5.0, 5.5)]
+    high, way = e.rails(ice, line=path, r=0.44, segments=6)
+    for s in SIDES:
+        z = s * RAIL
+        xs = (3.6, 2.6, 1.5, 0.3, -0.9, -2.1, -3.3, -4.5)
+        m.tube("Neve", white, [(x, high(x) + 0.2, z) for x in xs], [0.24, 0.46, 0.36, 0.48, 0.38, 0.5, 0.4, 0.44], segments=9, cap_rings=1)
+        for k, x in enumerate((2.3, 1.2, 0.2, -1.1, -2.2, -3.4)):
+            icicle(m, pale, (x, high(x) - 0.34, z), (0.7, 1.1, 0.6, 1.2, 0.8, 1.3)[k], 0.16)
+        for k, (dx, dz, wx, wz, tall, r) in enumerate(((0.0, 0.0, 0.12, 0.05, 3.0, 0.52), (-0.35, 0.5, -0.1, 0.42, 2.0, 0.36), (0.35, 0.35, 0.5, 0.3, 1.8, 0.34), (0.3, -0.4, 0.42, -0.28, 1.6, 0.32))):
+            shard(m, tri, (4.35 + dx, 0.2, z + s * dz), (wx, 1, s * wz), tall, r, seed=k + 40, sides=6)
+        snow(m, white, (4.35, 0.16, z), (1.15, 0.42, 1.0), seed=5)
+        # a neve do chão e os cristais que nascem no pé do arco
+        for x, w in ((2.1, (1.2, 0.34, 0.7)), (-0.4, (1.4, 0.42, 0.75)), (-3.0, (1.3, 0.5, 0.85))):
+            snow(m, white, (x, 0.62, s * 3.75), w, seed=int(x * 7) + 60)
+        shard(m, tri, (-4.2, 0.2, s * 4.3), (0.18, 1, s * 0.16), 3.4, 0.55, seed=71, sides=6)
+        shard(m, tri, (-3.5, 0.2, s * 4.55), (0.4, 1, s * 0.1), 2.0, 0.38, seed=72, sides=5)
+
+    # as costas, para a praça: o saco de dinheiro congelado no bloco
+    out = e.back(deep, navy, high=6.6, wide=5.8)
+    x, y = out - 0.55, 3.3
+    q = Sub(m, (x, y - 1.75, 0), scale=(0.62, 1.0, 1.0))
+    q.lathe("Saco", sack, [(0.7, 0.0), (1.36, 0.35), (1.6, 1.1), (1.42, 1.95), (0.8, 2.6), (0.46, 2.86), (0.74, 3.3), (0.6, 3.42)], segments=14)
+    q.add("Saco", gold, shape_band, lp.place((0, 2.84, 0)), profile=[(0.44, -0.2), (0.62, 0.0), (0.44, 0.2)], segments=12)
+    m.text("Saco", gold, "$", 2.3, 0.16, pos=(x - 1.02, y - 0.65, 0), rot=(0, 90, 0))
+    soft(m, "Vidro", glass, (1.7, 5.3, 4.6), (out - 0.75, y + 0.1, 0), 0.9, plane="ZY", bevel=0.4, segments=1, steps=1, **GLASS)
+    for z, w in ((0.0, (0.9, 0.36, 1.3)), (1.5, (0.8, 0.32, 0.9)), (-1.5, (0.8, 0.32, 0.9))):
+        snow(m, white, (out - 0.6, 6.05 - abs(z) * 0.06, z), w, seed=int(z * 5) + 80)
+        snow(m, white, (out - 1.2, 0.25, z * 1.3), (0.9, 0.42, 1.2), seed=int(z * 5) + 90)
+    for s in SIDES:
+        shard(m, tri, (out - 0.6, 0.15, s * 2.7), (-0.25, 1, s * 0.3), 3.4, 0.55, seed=95)
+        shard(m, tri, (out - 1.1, 0.15, s * 2.2), (-0.5, 1, s * 0.12), 1.9, 0.4, seed=96, sides=5)
+    return e.done()
+
+
 # ------------------------------------------------------------------------------------------------------------------------------------------ 14
 
 
@@ -590,7 +756,7 @@ def galaxia():
     return e.done()
 
 
-ALL = {5: neon, 11: samurai, 14: galaxia}
+ALL = {5: neon, 11: samurai, 12: gelo, 14: galaxia}
 
 
 def build():
