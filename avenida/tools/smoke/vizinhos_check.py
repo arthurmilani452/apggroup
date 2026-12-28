@@ -189,12 +189,16 @@ SERVER = r"""
 	r.decoder = { ana.profile.Data.Decoders.Comum, noted("Ana NEIGHBOR_DECODERS") }
 	r.pile = { pile > 0, ghost.Data.Vault > 0, ghost.Data.Vault < pile }
 	r.daily = ana.profile.Data.Neighbors and #ana.profile.Data.Neighbors.Done
+	-- com o malote nas costas e a porta ainda aberta, a máquina dela aceita o gato: a invasão de hoje é esta
+	walk(ana, hallOf(b), { 13, -23.5 })
+	local mint = builtOf(b):FindFirstChild("Mint")
+	r.tap = { Invasion.CanTap(b, ana, if mint then mint.Anchor.Position else rootOf(ana).Position) }
 	local purse = ana.profile.Data.Wallet
 	r.home = bring(ana, a)
 	r.paid = { math.floor(ana.profile.Data.Wallet - purse), got.Ana and got.Ana.amount }
 	r.event = table.find(logged, "Ana vizinho " .. tostring(r.loot[1]) .. " zona 3") ~= nil
 	-- de novo no mesmo dia: com a porta ainda aberta o cofre diz não; com ela fechada, a porta diz antes de gastar o decodificador, e o portão também
-	r.twice = { raid(ana, b), noted("Ana NEIGHBOR_DONE") }
+	r.twice = { raid(ana, b), noted("Ana ALREADY_STOLE") }
 	walk(ana, hallOf(b), { 0, -1.3 })
 	waitFor(function() return ana.attrs.HomeIn == nil and doorPrompt(b, "DecoderPrompt") ~= nil and builtOf(b):GetAttribute("DoorFree") ~= true end, 20)
 	table.clear(notes)
@@ -331,6 +335,7 @@ def check(result):
     row(loot[0] == loot[1] > 0 and get("bag") == ["invasion", loot[0], True, True], f"o jogo paga o da lojinha da zona dela: ${loot[0]} ({get('bag')})")
     row(get("pile") == [True, True, True], f"a pilha que se vê no cofre baixa, e nunca acaba ({get('pile')})")
     row(get("decoder") == [2, True], f"o decodificador gasto volta para ela ({get('decoder')})")
+    row((get("tap") or [None])[0] is True, f"depois do cofre, com a porta ainda aberta, a máquina dela aceita o gato ({get('tap')})")
     row(get("daily") == 1 and get("twice") == [False, True, True, True, 2], f"cada vizinho uma vez por dia: o cofre e a porta dizem, sem gastar o decodificador ({get('daily')}, {get('twice')})")
     row(get("home") is True and get("paid") == [loot[0], loot[0]] and get("event") is True, f"em casa cai na carteira, e a medição conta ({get('home')}, {get('paid')}, {get('event')})")
     row(get("raid2") is True and get("floor") == [True, True] and get("swept") is True, f"malote largado no salão do vizinho vai para a porta quando a casa fecha ({get('raid2')}, {get('floor')}, {get('swept')})")
