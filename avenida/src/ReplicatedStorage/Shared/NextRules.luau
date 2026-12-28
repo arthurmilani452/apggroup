@@ -20,7 +20,7 @@
 	  What     o nome do prêmio: { chave, número? }                    Have, Need    a barra
 	  Seconds  em quanto tempo de jogo ele sai (0 = é só pegar)        Ready         a barra encheu
 	  Go       aonde o toque leva quando está pronto: "Base" (o painel), "Vault", "Bench", "Shelf" e "Hatch" (o cofre, a bancada das malas, a estante e o alçapão),
-	           "JunkShop", "Missions" ou um golpe do HeistBook
+	           "JunkShop", "Missions" ou um golpe do HeistBook. Com Tap = true o toque leva mesmo sem a barra cheia (o próximo tesouro)
 ]]
 
 local Config = require(script.Parent.Config)
@@ -36,7 +36,7 @@ local NextRules = {}
 
 export type Prize = {
 	Id: string, Icon: string, Color: string, Key: string, N: number?, Money: number?, Time: number?, What: { any }?,
-	Have: number, Need: number, Seconds: number, Ready: boolean?, Go: string?,
+	Have: number, Need: number, Seconds: number, Ready: boolean?, Go: string?, Tap: boolean?,
 }
 export type Pace = { Trip: number, Take: number, Rate: number }
 export type Trip = { At: number, Money: number }

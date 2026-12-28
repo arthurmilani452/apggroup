@@ -43,6 +43,17 @@ return function(t)
 	t.eq(one.Have .. "/" .. one.Need, "1/1", "passou de todos os marcos: a barra cheia, sem erro")
 
 	---------------------------------------------------------------------
+	-- O próximo tesouro, até o mostruário da frente da base encher
+	---------------------------------------------------------------------
+	t.check(More.Treasure(snap(), PACE) == nil, "sem o State dele, nada")
+	local goal = { Item = "PastelGigante", ShopId = "Pastelaria", Rarity = "Raro", Zone = 1, Rate = 2 }
+	one = More.Treasure(snap({ Treasures = { Text = "Coxinha=1", Slots = 3, Income = 1, Next = goal } }), PACE)
+	t.check(one.Id == "Treasure1PastelGigante" and one.Have .. "/" .. one.Need == "1/3" and one.Money == 2 and one.What[1] == "ITEM_PastelGigante", "qual é e quanto rende")
+	t.check(one.Seconds == PACE.Trip and one.Go == "Pastelaria" and one.Tap and not one.Ready, "uma viagem, e o toque leva até a loja")
+	t.check(More.Treasure(snap({ Treasures = { Text = "Coxinha=1,Coxinha=1,Coxinha=1", Slots = 3, Next = goal } }), PACE) == nil, "cheio: não é mais meta")
+	t.check(More.Treasure(snap({ Treasures = { Text = "", Slots = 3 } }), PACE) == nil, "nada ao alcance")
+
+	---------------------------------------------------------------------
 	-- O túnel
 	---------------------------------------------------------------------
 	t.check(More.Tunnel(snap(), PACE, NOW) == nil, "sem o State dele, nada")

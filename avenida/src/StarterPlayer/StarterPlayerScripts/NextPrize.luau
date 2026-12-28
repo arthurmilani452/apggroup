@@ -197,7 +197,7 @@ end
 
 local function go()
 	local prize = current
-	if not (prize and prize.Ready and parts) then
+	if not (prize and (prize.Ready or prize.Tap) and parts) then
 		return
 	end
 	if closeMenu then

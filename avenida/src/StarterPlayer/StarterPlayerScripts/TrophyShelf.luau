@@ -76,6 +76,14 @@ local function paint(model: Model, finish: number): { Tint }?
 	return if finish == TrophyRules.Finish.ArcoIris then tints else nil
 end
 
+TrophyShelf.Paint = paint -- os tesouros da frente da base (TreasureStand) usam as mesmas cores
+
+function TrophyShelf.Rainbow(tints: { Tint }, at: number)
+	for _, tint in tints do
+		tint.part.Color = Color3.fromHSV(ShineRules.Rainbow(tint.high, tint.light, at, 1))
+	end
+end
+
 local function rainbow(tints: { Tint })
 	for _, tint in tints do
 		tint.part.Color = Color3.fromHSV(ShineRules.Rainbow(tint.high, tint.light, hue, 1))

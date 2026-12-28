@@ -10,7 +10,7 @@ return {
 	On = true,
 	Slots = { 3, 4, 5, 6 }, -- lugares no mostruário, pelo nível da casa
 	-- quanto cada um rende por segundo, pela zona da loja e pela raridade. As contas (a simulação do caminho): a renda dos primeiros 10 minutos sobe uns 60%, e a
-	-- base completa leva o mesmo tempo de antes (de -1,3% a -0,5%) com os quatro últimos níveis da máquina mais caros (Config.Farm.Costs)
+	-- base completa leva o mesmo tempo de antes (de -3,3% a -2,5%) com os quatro últimos níveis da máquina mais caros (Config.Farm.Costs)
 	Rates = {
 		{ Comum = 1, Raro = 2, Epico = 3, Lendario = 5 },
 		{ Comum = 2, Raro = 3, Epico = 4, Lendario = 7 },
@@ -31,6 +31,14 @@ return {
 		{ Spots = { { 0, 2.4, -1.8 }, { -4.4, 2.4, -1.8 }, { 4.4, 2.4, -1.8 }, { 0, 1.2, 1.9 } }, Body = { { -7, 7, 2.4, -4, 0 }, { -3, 3, 1.2, 0, 3.6 } }, Sign = { X = 0, Y = 0.6, Z = 3.7, W = 3.2, H = 0.8, Tilt = 0 } },
 		{ Spots = { { 0, 2.4, -1.8 }, { -4.4, 2.4, -1.8 }, { 4.4, 2.4, -1.8 }, { -2.4, 1.2, 1.9 }, { 2.4, 1.2, 1.9 } }, Body = { { -7, 7, 2.4, -4, 0 }, { -5, 5, 1.2, 0, 3.6 } }, Sign = { X = 0, Y = 0.6, Z = 3.7, W = 3.2, H = 0.8, Tilt = 0 } },
 		{ Spots = { { 0, 2.4, -1.8 }, { -4.4, 2.4, -1.8 }, { 4.4, 2.4, -1.8 }, { 0, 1.2, 1.9 }, { -4.4, 1.2, 1.9 }, { 4.4, 1.2, 1.9 } }, Body = { { -7, 7, 2.4, -4, 0 }, { -7, 7, 1.2, 0, 3.6 } }, Sign = { X = 0, Y = 0.6, Z = 3.7, W = 3.2, H = 0.8, Tilt = 0 } },
+	},
+	-- a tela (StarterPlayerScripts/TreasureStand)
+	Look = {
+		Item = { 2.5, 2.5, 2.2 }, Turn = 3.2, Shade = 0.45, -- o tamanho máximo do item, quanto os de fora viram para o meio (graus por stud) e a transparência da sombra
+		Scan = 0.35, Far = 130, MineFar = 230, LowFar = 60, Keep = 12, Max = 5, LowMax = 2, SignFar = 48,
+		Pop = 2.6, PopFar = 75, -- de quanto em quanto tempo um deles mostra quanto rende (s), e de quantos studs se vê
+		Fly = 1, Wait = 12, Ink = { 74, 44, 30 },
+		First = { Time = 2.8, From = { 9, 6.2, 17 }, To = { 3.4, 4.8, 11.5 }, Fov = 52 }, -- a câmera da primeira vez, no frame do mostruário
 	},
 	-- levar o tesouro dos outros
 	Steal = {

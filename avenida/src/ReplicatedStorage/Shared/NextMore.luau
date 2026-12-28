@@ -2,6 +2,7 @@
 	NextMore (ModuleScript em ReplicatedStorage > Shared): os papelzinhos das novidades para a linha do PRÓXIMO PRÊMIO (NextRules.Prize), sem serviços
 	do Roblox (o Lune testa: nextmore_spec). Quem os põe na fila é o NextSources, na tela. O do cartão do ladrão mora no CardRules.Line, e o do baú da
 	quadrilha no GangRules.Prize (o próprio GangPanel o liga).
+	  NextMore.Treasure(snap, passo)     - o próximo tesouro do mostruário da frente da base, até ele estar cheio: qual é, quanto rende e em que loja está
 	  NextMore.Code(snap, passo)         - a senha do dia que ela ainda não abriu: quanto vale a próxima tentativa; a barra são os cofres abertos até o marco
 	  NextMore.Tunnel(snap, passo, agora) - a obra que está andando, a parada que ficou pronta ou, sem obra, a próxima que dá para mandar cavar
 	Cada uma devolve nil quando não há o que mostrar. Os segundos são de jogo de verdade, no passo da pessoa; a obra do túnel anda sozinha.
@@ -11,12 +12,29 @@ local Config = require(script.Parent.Config)
 local CodeRules = require(script.Parent.CodeRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NextRules = require(script.Parent.NextRules)
+local TreasureRules = require(script.Parent.TreasureRules)
 local TunnelRules = require(script.Parent.TunnelRules)
 
 local NextMore = {}
 
 local function number(value: any): number
 	return if type(value) == "number" and value == value and math.abs(value) < math.huge then value else 0
+end
+
+function NextMore.Treasure(snap: any, x: NextRules.Pace): NextRules.Prize?
+	local state = if type(snap) == "table" then snap.Treasures else nil
+	local goal = if type(state) == "table" then state.Next else nil
+	if type(goal) ~= "table" or type(goal.Item) ~= "string" then
+		return nil
+	end
+	local have, slots = #TreasureRules.Decode(state.Text), math.max(1, number(state.Slots))
+	if have >= slots then
+		return nil -- cheio: trocar um por outro melhor é lucro, não é meta
+	end
+	return {
+		Id = "Treasure" .. have .. goal.Item, Icon = "tesouro", Color = "Gold", Key = "NEXT_TREASURE", Money = number(goal.Rate), What = { "ITEM_" .. goal.Item },
+		Have = have, Need = slots, Seconds = x.Trip, Go = goal.ShopId, Tap = true,
+	}
 end
 
 function NextMore.Code(snap: any, _x: NextRules.Pace): NextRules.Prize?

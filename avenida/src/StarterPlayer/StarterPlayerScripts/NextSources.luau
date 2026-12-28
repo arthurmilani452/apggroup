@@ -1,6 +1,6 @@
 --[[
 	NextSources (ModuleScript em StarterPlayer > StarterPlayerScripts): põe os prêmios das novidades na fila da linha do PRÓXIMO PRÊMIO (NextPrize.Source):
-	a senha do dia, a obra do túnel, as portas que faltam para ser dono da zona e, na volta de um dia novo, o que espera a pessoa, um por vez
+	o próximo tesouro, a senha do dia, a obra do túnel, as portas que faltam para ser dono da zona e, na volta de um dia novo, o que espera a pessoa, um por vez
 	(Tomorrow.Prizes: o cofre da noite, o carimbo, a mala, o Noel e a vingança). As contas moram no Shared (NextMore, CardRules.Line). O baú da
 	quadrilha não está aqui: o GangPanel o liga sozinho.
 	Cada uma entra sozinha: a que não carregar fica de fora e as outras continuam.
@@ -29,6 +29,11 @@ function NextSources.Start(line: any)
 	end)
 	add("Amanha", "Tomorrow", function(tomorrow)
 		return tomorrow.Prizes
+	end)
+	add("Tesouro", nil, function()
+		return function(x)
+			return NextMore.Treasure(x.Snapshot, x.Pace)
+		end
 	end)
 	add("Senha", nil, function()
 		return function(x)

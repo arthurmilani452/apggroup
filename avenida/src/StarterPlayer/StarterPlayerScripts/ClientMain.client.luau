@@ -276,6 +276,17 @@ if not goldLoaded then
 	GoldLook = { Start = function() end }
 end
 -- As miniaturas da estante de troféus das bases: puro enfeite, quem sabe o que cada um tem é o servidor
+-- os TESOUROS da frente da base (Shared/TreasureBook): o mostruário de cada terreno, o novo que chega voando e quanto cada um rende
+local Treasures = (function(): any
+	local loaded, module = pcall(function()
+		return require(script.Parent:WaitForChild("TreasureStand")) :: any
+	end)
+	if not loaded then
+		warn("[ClientMain] TreasureStand falhou ao carregar:", module)
+		return { Start = function() end, SetSnapshot = function() end, Delivered = function() end, On = function() end }
+	end
+	return module
+end)()
 local shelfLoaded, TrophyShelf = pcall(function()
 	return require(script.Parent:WaitForChild("TrophyShelf"))
 end)
@@ -650,6 +661,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	pcall(Club.SetSnapshot, snapshot) -- a comunidade: antes dos presentes, que têm a faixa dela
 	pcall(Gifts.SetSnapshot, snapshot) -- os presentes por tempo de jogo e os biscoitos de ouro
 	pcall(Malas.SetSnapshot, snapshot) -- quanto cada mala trancada pagaria agora
+	pcall(Treasures.SetSnapshot, snapshot) -- o próximo tesouro (a sombra no lugar vago)
 	pcall(Tunnel.SetSnapshot, snapshot) -- as paradas do túnel da casa, a obra e os segundos que cada uma poupa
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
@@ -900,6 +912,10 @@ end)
 -- Eventos: entrega do malote
 ---------------------------------------------------------------------
 
+Treasures.Toast = function(text: string, kind: string)
+	toast(text, kind)
+end
+
 local function toastDrops(drops: any)
 	if type(drops) ~= "table" then
 		return
@@ -988,10 +1004,13 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 			toastDrops(data.drops)
 		end
 		pcall(Malas.Delivered, data) -- a mala trancada foi para a bancada do Zé Gazua
+		pcall(Treasures.Delivered, data.treasure) -- o item foi para o mostruário da frente da base
 		-- um cartãozinho por entrega: a mala do amanhã, a nota rápida, o da comunidade (ou o de curtir), o bilhete do amanhã ou a oferta da loja
 		if not Tomorrow.Delivered(data) and not RateCard.Delivered(data) and not Club.Delivered(data) and not Tomorrow.Note() then
 			StoreOffer.Delivered(amount) -- uma entrega boa: daqui a pouco, "e se valesse o dobro?"
 		end
+	elseif kind == "TreasureTaken" or kind == "TreasureStolen" then
+		pcall(Treasures.On, kind, data)
 	elseif kind == "Tutorial" and type(data) == "table" then
 		pcall(TutorialUI.SetStep, data.step)
 	elseif kind == "NatalGift" then
@@ -1265,6 +1284,7 @@ for name, start in
 		MintFX = MintFX.Start,
 		BaseNear = BaseNear.Start,
 		TrophyShelf = TrophyShelf.Start,
+		Treasures = Treasures.Start,
 		Malas = function()
 			Malas.Start(Hud.News)
 		end,

@@ -1172,6 +1172,7 @@ return {
 		NEXT_SHELF_6 = "troféu do Centro",
 		NEXT_CARD = "Carimbo novo em {time}",
 		NEXT_CODE = "Senha do dia: +{money}",
+		NEXT_TREASURE = "{name}: +{money}/s",
 		NEXT_TUNNEL = "Túnel pronto em {time}",
 		NEXT_TUNNEL_NAME = "túnel",
 		-- a VINGANÇA (Game/Revenge; na tela, o RevengeFX)
@@ -3012,6 +3013,7 @@ return {
 		NEXT_SHELF_6 = "downtown trophy",
 		NEXT_CARD = "New stamp in {time}",
 		NEXT_CODE = "Code of the day: +{money}",
+		NEXT_TREASURE = "{name}: +{money}/s",
 		NEXT_TUNNEL = "Tunnel done in {time}",
 		NEXT_TUNNEL_NAME = "tunnel",
 		-- REVENGE (Game/Revenge; on screen, RevengeFX)
