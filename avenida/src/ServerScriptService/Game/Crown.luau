@@ -212,7 +212,9 @@ function Crown.Board(deps: BoardDeps)
 		local trained = best ~= nil and last ~= nil and (best.Level :: number) > last
 		table.clear(levels)
 		for _, row in rows do
-			levels[row.Id] = row.Level :: number
+			if not row.Neighbor then -- o vizinho que entra no jogo chega com o nível dele: não treinou agora
+				levels[row.Id] = row.Level :: number
+			end
 		end
 		shoe = best
 		if (if best then best.Id else nil) ~= (if before then before.Id else nil) or best and before and best.Plot ~= before.Plot then
@@ -228,7 +230,7 @@ end
 -- O servidor de verdade
 ---------------------------------------------------------------------
 
-local TOLD = { CROWN_LOST = "bad", CROWN_GOT = "good", CROWN_TOOK = "info" } -- a cor de cada aviso
+local TOLD = { CROWN_LOST = "bad", CROWN_GOT = "good", CROWN_TOOK = "info", SHOE_GOT = "good", SHOE_LOST = "bad" } -- a cor de cada aviso
 
 local since: { [number]: number } = {} -- quando cada um chegou: o desempate de quem imprime igual
 
@@ -386,16 +388,15 @@ function Crown.Init()
 			set("Rows", HttpService:JSONEncode(out))
 		end,
 		Shoe = function(now, before, trained)
-			local old, new = playerOf(if before then before.Id else nil), playerOf(if now then now.Id else nil)
 			set("Shoe", if now then now.Plot else 0)
 			set("ShoeUser", if now then now.Id else 0)
 			set("ShoeFrom", if before then before.Plot else 0)
 			set("ShoeAt", workspace:GetServerTimeNow()) -- por último, como o CrownAt
-			if new and trained then
-				Remotes.NotifyPlayer(new, "SHOE_GOT", nil, "good")
-			end
-			if now and old and old ~= new then
-				Remotes.NotifyPlayer(old, "SHOE_LOST", { name = now.Name }, "bad")
+			for _, player in Players:GetPlayers() do
+				local key = Dispute.Told(now, before, trained, player.UserId)
+				if key then
+					Remotes.NotifyPlayer(player, key, { name = (now :: Dispute.Row).Name }, TOLD[key])
+				end
 			end
 		end,
 	})
