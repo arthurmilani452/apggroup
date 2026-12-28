@@ -167,6 +167,7 @@ return function(t)
 		if o.Standing then
 			w.settle(BIA)
 		end
+		w.shared("Config").Neighbors.On = o.Off ~= true -- desligadas no jogo (dono, 28/12: "Tirar essas casas"): aqui ligam, para a chegada continuar inteira se um dia voltarem
 		w.BaseUp = w.client("BaseUp")
 		w.BaseUp.Start()
 		w.run(0.2)
@@ -362,4 +363,10 @@ return function(t)
 	w.unsettle()
 	t.check(w.film(1.5).copy > 15, "a saída olha onde ela está agora")
 	t.eq(#w.warns, 0, tostring(w.warns[1]))
+
+	-- desligadas, como no jogo de hoje: a tela nem olha para os terrenos
+	local off = new({ Off = true })
+	off.settle(BIA)
+	local quiet = off.film(1)
+	t.check(quiet.copy == 0 and #off.puffs == 0 and #off.thuds == 0, "desligada: nenhuma cena")
 end

@@ -42,7 +42,7 @@ def server_script():
     casa_check.WANTED = tuple(casa_check.WANTED) + tuple(s for s in EXTRA_SYSTEMS if s not in casa_check.WANTED)
     names = ", ".join(json.dumps(s) for s in casa_check.systems())
     head = swap(casa_check.HEAD, CLEAN, CLEAN[:-2] + ', Workspace:FindFirstChild("HomeGuards"), Workspace:FindFirstChild("Guards") }', "a limpeza do casa_check")
-    head = swap(head, START, START + '\t\tif Registry[name].StoreSuffix then Registry[name].StoreSuffix = "_check" end -- nunca os DataStores do jogo\n', "o começo do casa_check")
+    head = swap(head, START, START + '\t\tif Registry[name].StoreSuffix then Registry[name].StoreSuffix = "_check" end -- nunca os DataStores do jogo\n\t\tConfig.Neighbors.On = true -- desligados no jogo (dono, 28/12: "Tirar essas casas"): ligam só aqui\n', "o começo do casa_check")
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
         "local GAME_SOURCES = " + game_check.lua_list(game_sources()),

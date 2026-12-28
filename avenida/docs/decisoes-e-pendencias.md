@@ -1615,7 +1615,7 @@ O dono pediu: "tem que colocar algo no jogo pro pessoal curtir ele e tambem entr
 - **Decisão CL3: o like não dá prêmio nem promete.** O jogo não consegue ver quem curtiu, e a regra do Roblox proíbe pagar por isso. O lembrete vai igual para todo mundo, sem olhar a nota que a pessoa deu.
 - **Decisão CL4: um cartãozinho por visita, contando a nota rápida, e o primeiro convite da vida vem antes dela.** Só 1 a 3 em cada 100 pessoas voltavam no dia seguinte: esperar a segunda visita seria não convidar quase ninguém. O convite sai na segunda entrega boa da primeira visita, e a nota rápida fica para a próxima. Do segundo convite em diante, e no de curtir, a nota rápida vem antes. Quem perguntou primeiro fica com a visita (`Club.Holds`, `Feedback.Took`).
 - **Decisão CL5: quem não é do grupo não ganha bolinha vermelha**, e quem ganhou e saiu do grupo não é convidado de novo: não pode virar cobrança.
-- **Falta enviar ao Roblox:** os desenhos `comunidade` e `curtir` (`art/icones_clube.py`). Até lá aparecem o presente do MENU e a carinha feliz.
+- **Desenhos enviados ao Roblox em 28/12/2026** pelo grupo: `comunidade` 118039089217667 e `curtir` 85709020903936 (`art/icones_clube.py`). Os dois já aprovados na análise do Roblox.
 - **Nunca mude depois de publicar:** o campo `Club` do save (`Paid`, `Asked`, `Liked`).
 
 ## Sem as casas de quem está fora (28/12/2026, ainda não publicado)
