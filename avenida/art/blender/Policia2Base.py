@@ -204,14 +204,14 @@ def facets(m, label, color, tris, middle, material=""):
     m.join(label, color, material, mesh)
 
 
-def gem(m, label, color, where, outline, center, high, low=0.03, deep=-0.05, middle=None):
+def gem(m, label, color, where, outline, center, high, low=0.03, deep=-0.05, middle=None, material=""):
     """Um brasão lapidado: o contorno a `low` do pano, o meio a `high`, e a beirada que entra nele. where(x, y, quanto sai)."""
     rim, foot, top = [where(x, y, low) for x, y in outline], [where(x, y, deep) for x, y in outline], where(*center, high)
     n, tris = len(rim), []
     for i in range(n):
         j = (i + 1) % n
         tris += [(top, rim[i], rim[j]), (rim[i], foot[i], foot[j]), (rim[i], foot[j], rim[j])]
-    facets(m, label, color, tris, middle or where(*center, -0.6))
+    facets(m, label, color, tris, middle or where(*center, -0.6), material)
 
 
 def plate(body, x, y, side=1):
@@ -425,7 +425,7 @@ class Quepe:
 # a tropa: o capacete e o colete
 # ---------------------------------------------------------------------------
 
-def helmet(m, line=(44, 56, 102, 118, 122), grow=0.22, glass=(64, 39, 9), segments=14, hinge=0.18, top=0.08, rows=3):
+def helmet(m, line=(44, 56, 102, 118, 122), grow=0.22, glass=(64, 39, 9), segments=20, hinge=0.18, top=0.08, rows=3):
     """O capacete liso, com a beirada de aço, e a viseira levantada na testa, que acende (HeadViseiraTropa), presa em duas dobradiças. line = até onde ele desce (frente,
     têmpora, lado, atrás da orelha, nuca, em graus do alto da cabeça); glass = (até onde a viseira abre para cada lado, a beirada de baixo, a de cima, em graus do alto)."""
     shell(m, "HeadCapaceteTropa", BLACK, line, grow, segments=segments, rows=rows, tuck=-0.05, top=top, soft=False)
@@ -473,7 +473,8 @@ def vest(m, body, y, w, h, badge=0.2, lift=0.2, straps=3.3, light=True, back=Tru
             piping(m, "TorsoColeteTropa", BLACK, ends, (0, straps - 0.7, 0), 0.13, 0.11, low=-0.05)
     if light:
         bar = [(-w * 0.62, 0.055), (w * 0.62, 0.055), (w * 0.62, -0.055), (-w * 0.62, -0.055)]
-        gem(m, "TorsoLuzTropa", ICE, lambda px, py, g=0.0: body.face(px, y - h * 0.5 + py, lift + g), bar, (0, 0), 0.06, low=0.05, deep=-0.06)
+        # a faixa que brilha no escuro: acesa sempre (é a única peça assim), para a tropa não sumir de noite na Cidade Neon
+        gem(m, "TorsoLuzTropa", ICE, lambda px, py, g=0.0: body.face(px, y - h * 0.5 + py, lift + g), bar, (0, 0), 0.06, low=0.05, deep=-0.06, material="Neon")
     if badge:
         gem(m, "TorsoAcoTropa", SILVER, plate(body, 0, y + h * 0.2), star(0, 0, badge), (0, 0), lift + 0.17 - sink, low=lift + 0.06 - sink, deep=lift - 0.08 - sink)
     if pouches:

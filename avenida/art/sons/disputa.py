@@ -10,8 +10,8 @@ nenhum áudio de fora): art/sons/disputa/<nome>.ogg.
         --out avenida/src/ReplicatedStorage/Shared/AssetIds.luau    # as chaves ficam som_disputa_<nome>
     python3 avenida/art/sons/disputa.py --ligar       # põe os IDs do AssetIds nas chaves vazias do Config.Sounds (KEYS)
 
-Volume: -18 LUFS como os outros efeitos (LOUD). O voo anda junto com a coroa (Config.CrownLook: ela se agacha por CROUCH segundos e pousa em LANDS). Quem monta
-estes sons só mede; quem ouve e aprova é o dono.
+Volume: -18 LUFS como os outros efeitos (LOUD). O voo anda junto com a coroa (Config.CrownLook: ela se agacha por CROUCH segundos e pousa em LANDS), as patas do
+gatinho com a corrida dele (GALOPE, CORRE) e a corda com o tempo de segurar o botão (SEGURA). Quem monta estes sons só mede; quem ouve e aprova é o dono.
 """
 import os
 import shutil
@@ -27,9 +27,14 @@ from golpes import body, breath, sweep, thump  # noqa: E402
 from ui import clock, mix, soft  # noqa: E402
 
 RATE = make.RATE
-LOUD = {"coroa_voa": -18.0, "coroa_pousa": -18.0}  # LUFS
+LOUD = {  # LUFS
+    "coroa_voa": -18.0, "coroa_pousa": -18.0,
+    "gato_mia": -18.0, "gato_morde": -18.0, "gato_corda": -18.0, "gato_solta": -18.0, "gato_corre": -18.0, "gato_chega": -18.0,
+}
 CEILING = -3.0  # dBTP
 CROUCH, LANDS = 0.24, 2.58  # s do voo da coroa: pula do telhado, e encosta no outro (Config.Crown.Fly menos o Settle)
+GALOPE, CORRE = 4.6 / 17.0, 1.40  # s de cada galope do gatinho (Config.TapLook.Escape: Stride / Run) e da corrida até o bueiro (TapActs.EscapeBeats)
+SEGURA = 1.0  # s segurando o botão ARRANCAR (Config.Tap.CutHold)
 
 
 def sino(nota, segundos, some=5.0, brilho=0.35):
@@ -72,9 +77,97 @@ def coroa_pousa():
     return mix(1.15, *camadas)
 
 
-SOUNDS = {"coroa_voa": coroa_voa, "coroa_pousa": coroa_pousa}
+# o gatinho mecânico da máquina de dinheiro: lata fina, mola e corda ------------------------------------------------------------------------------
+
+def latinha(nota, segundos=0.09, forca=1.0):
+    """Uma pancadinha em lata de brinquedo: o "tec" com as duas notas tortas da folha de metal."""
+    return forca * body([(nota, 1.0, 62), (nota * 1.83, 0.55, 78), (nota * 2.71, 0.3, 95), (nota * 0.31, 0.5, 48)], segundos)
+
+
+def aperta(x, quanto):
+    """Segura as pontas mais altas (a batida seca) sem cortar: o som inteiro pode ficar mais alto sem estourar."""
+    x = x / np.max(np.abs(x))
+    return np.tanh(quanto * x) / np.tanh(quanto)
+
+
+def gato_mia():
+    # "miii-aaa-u!": um miado de verdade (as vogais i, a, u) saindo de uma latinha, com a voz tremendo de corda
+    segundos = 0.68
+    t = clock(segundos)
+    k = t / segundos
+    nota = np.interp(k, [0, 0.16, 0.42, 1], [500, 690, 735, 415]) * (1 + 0.018 * np.sin(2 * np.pi * 23 * t))
+    fase = 2 * np.pi * np.cumsum(nota) / RATE
+    # onde a boca reforça a voz (Hz) em cada pedaço do miado: fechada, aberta, fechando
+    boca = [(np.interp(k, [0, 0.2, 0.48, 1], [320, 480, 980, 380]), 150, 1.0), (np.interp(k, [0, 0.2, 0.48, 1], [2500, 2300, 1550, 820]), 260, 0.75),
+            (np.full(len(t), 3400.0), 420, 0.3)]
+    voz = np.zeros(len(t))
+    for n in range(1, 15):
+        reforco = sum(g / (1 + ((n * nota - f) / largo) ** 2) for f, largo, g in boca)
+        voz += reforco * np.sin(n * fase + 0.4 * n) / n ** 0.35
+    voz *= np.interp(k, [0, 0.07, 0.45, 0.8, 1], [0, 0.75, 1, 0.7, 0])
+    lata = np.sin(2 * np.pi * 1870 * t) * voz * 0.22  # a latinha vibra junto: o som de brinquedo
+    return mix(segundos + 0.03, (0, 0.6, soft(voz + lata, 0.01, 0.06)), (0, 0.12, latinha(1500)), (segundos - 0.07, 0.16, latinha(1180)))
+
+
+def gato_morde():
+    # "clac-tzzz!": os dois dentes de tomada fecham no metal, e a luz passa por eles
+    t = clock(0.34)
+    luz = np.sign(np.sin(2 * np.pi * 120 * t)) * golpes.noise(0.34, 1800, 6200, 61) * np.exp(-9 * t)
+    estala = sum(np.where(np.abs(t - at) < 0.006, 1.0, 0.0) for at in (0.03, 0.085, 0.16, 0.21)) * golpes.noise(0.34, 3000, 9000, 62)
+    return aperta(mix(0.46, (0, 0.9, latinha(1240, 0.1)), (0.045, 1.0, latinha(1510, 0.12)), (0.045, 0.7, body([(180, 1.0, 38), (270, 0.5, 44)], 0.12)),
+               (0.075, 0.5, soft(luz, 0.004, 0.08)), (0.075, 0.45, soft(estala, 0.001, 0.03))), 2.6)
+
+
+def gato_corda():
+    # "trec-trec-trectrectrec": alguém puxa o fio e a mola lá dentro vai esticando, um dente por vez, cada vez mais perto de soltar (1 s, o de segurar)
+    camadas, at = [], 0.0
+    while at < SEGURA - 0.02:
+        k = at / (SEGURA - 0.02)
+        camadas.append((at, 0.5 + 0.4 * k, latinha(900 + 780 * k, 0.05)))
+        at += 0.105 - 0.062 * k
+    estica = soft(sweep(210, 540, SEGURA, 0.0, 1.5) * (0.6 + 0.4 * np.sin(2 * np.pi * 19 * clock(SEGURA))), 0.12, 0.03)
+    return aperta(mix(SEGURA + 0.06, *camadas, (0, 0.2, estica)), 1.7)
+
+
+def gato_solta():
+    # "tzap! boióióing-clac": a faísca do fio arrancado, a mola que o joga para fora da caixinha, e a portinha batendo na parede
+    t = clock(0.62)
+    balanca = 330 + 170 * np.exp(-3.4 * t) * np.sin(2 * np.pi * (15 - 6 * t) * t)
+    mola = np.sin(2 * np.pi * np.cumsum(balanca) / RATE) + 0.4 * np.sin(4 * np.pi * np.cumsum(balanca) / RATE + 0.6)
+    return aperta(mix(0.78, (0, 0.8, thump(0.09, 2600, 9000, 71, 42)), (0.02, 0.45, thump(0.05, 5200, 11000, 72, 60)), (0.05, 0.62, soft(mola * np.exp(-4.6 * t), 0.004, 0.1)),
+               (0.05, 0.3, soft(sweep(240, 900, 0.16, 8), 0.004, 0.05)), (0.33, 0.55, latinha(760, 0.12)), (0.42, 0.25, latinha(940, 0.1))), 1.4)
+
+
+def gato_corre():
+    # "tictac-tictac-tictac... fiu!": as patinhas de lata a galope, a chave das costas chacoalhando, e o assobio do mergulho no bueiro
+    camadas = []
+    for n in range(6):
+        for i, quando in enumerate((0.0, 0.055, 0.135, 0.185)):
+            nota = (1320, 1450, 1080, 1190)[i] * (1 + 0.012 * ((n * 7 + i * 3) % 5 - 2))
+            at = n * GALOPE + quando
+            if at < CORRE - 0.02:
+                camadas.append((at, 0.62 if i % 2 == 0 else 0.42, latinha(nota, 0.07)))
+    t = clock(1.4)
+    chave = golpes.noise(1.4, 3800, 7600, 81) * np.maximum(0, np.sin(2 * np.pi * 14.8 * t)) ** 6
+    camadas += [(0, 0.12, soft(chave, 0.05, 0.1)), (CORRE, 0.5, soft(sweep(620, 1650, 0.2, 6), 0.01, 0.06)), (CORRE + 0.16, 0.42, soft(sweep(1500, 420, 0.26, 7), 0.01, 0.1))]
+    return aperta(mix(CORRE + 0.46, *camadas), 1.6)
+
+
+def gato_chega():
+    # "tlin-lin!": a primeira notinha cai no cofre do ladrão
+    moeda = [(0.0, 0.7, 2349.3, 9.0), (0.07, 0.62, 2637.0, 7.5), (0.075, 0.25, 3520.0, 10.0)]
+    return mix(0.62, (0, 0.35, latinha(2100, 0.05)), (0.07, 0.3, latinha(2450, 0.05)), *[(at, forca, sino(nota, 0.5, some, 0.5)) for at, forca, nota, some in moeda])
+
+
+SOUNDS = {
+    "coroa_voa": coroa_voa, "coroa_pousa": coroa_pousa,
+    "gato_mia": gato_mia, "gato_morde": gato_morde, "gato_corda": gato_corda, "gato_solta": gato_solta, "gato_corre": gato_corre, "gato_chega": gato_chega,
+}
 # arquivo -> chave do Config.Sounds
-KEYS = {"coroa_voa": "CrownFly", "coroa_pousa": "CrownLand"}
+KEYS = {
+    "coroa_voa": "CrownFly", "coroa_pousa": "CrownLand",
+    "gato_mia": "TapMeow", "gato_morde": "TapBite", "gato_corda": "TapWind", "gato_solta": "TapCut", "gato_corre": "TapRun", "gato_chega": "TapArrive",
+}
 
 
 def main(args):

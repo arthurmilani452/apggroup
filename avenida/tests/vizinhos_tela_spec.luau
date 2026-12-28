@@ -72,7 +72,7 @@ return function(t)
 	w.busy = false
 	w.run(40)
 	t.eq(#w.toasts, 1, "um aviso, uma vez")
-	t.eq(w.toasts[1].text, "Bia e mais 1 invadiram a sua casa! Nada seu sumiu, mas... vai deixar barato?")
+	t.eq(w.toasts[1].text, "Bia e mais 1 invadiram sua casa! Nada sumiu.")
 	t.eq(w.Note.Line(nil), nil, "e o cartão não repete")
 
 	-- a plaquinha do portão: a dona pode estar jogando em outro servidor (a ficha dela é guardada de tempos em tempos), então o texto só diz que ela não está ali

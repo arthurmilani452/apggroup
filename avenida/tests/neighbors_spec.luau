@@ -155,14 +155,14 @@ return function(t)
 
 	-- A INVASÃO: quanto paga e os limites -------------------------------------------------------------------------------------------
 	t.eq((Rules.Loot(save())), Config.SmallShops.Padaria.Money, "quem nunca roubou loja: a primeira")
-	for zone = 1, 5 do
+	for zone = 1, 6 do
 		local id = ShopBook.InZone(zone)
 		local money, at = Rules.Loot(save({ Stats = { ShopsRobbed = { [id] = true } } }))
 		t.eq(money, Config.SmallShops[id].Money, "zona " .. zone)
 		t.eq(at, zone)
 	end
 	t.eq((Rules.Loot(save({ Stats = { ShopsRobbed = { Joalheria = true } } }))), Config.SmallShops.Relojoaria.Money, "a loja grande também abre a zona")
-	t.eq((Rules.Loot(save({ Stats = { ShopsRobbed = { Cofrao = true } } }))), Config.SmallShops.Relojoaria.Money, "zona sem lojinha: a de trás")
+	t.eq((Rules.Loot(save({ Stats = { ShopsRobbed = { Cofrao = true } } }))), Config.SmallShops.Cambio.Money, "e o Banco abre a do Centro")
 	t.eq((Rules.Loot(save({ Stats = { ShopsRobbed = { Lixo = true, Arcade = 3 } } }))), Config.SmallShops.Padaria.Money, "save torto")
 	t.eq((Rules.Loot(nil)), Config.SmallShops.Padaria.Money)
 	local state: any = { Day = 0, Done = {} }

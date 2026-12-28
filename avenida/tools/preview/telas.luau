@@ -399,6 +399,10 @@ return function(readFile: (string) -> string, spec: any): any
 		(spaceNode :: any)[key] = value
 	end })
 	services.Workspace = space
+	local under = Node.IsDescendantOf
+	function Node:IsDescendantOf(other: any): boolean -- o workspace dos módulos é um embrulho da pasta que segura tudo
+		return under(self, if other == space then spaceNode else other)
+	end
 	-- uma pasta: folder.X, folder:WaitForChild("X") e folder:FindFirstChild("X") dão a mesma coisa
 	local function folder(get: (string) -> any): any
 		local function ask(_, key: string)

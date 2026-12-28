@@ -1,4 +1,6 @@
 -- A COROA DA AVENIDA: as contas (Shared/CrownRules), o servidor (Game/Crown, com bases e envios de mentira) e onde ela entra no jogo.
+local luau = require("@lune/luau")
+
 return function(t)
 	local R = t.require("ReplicatedStorage/Shared/CrownRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
@@ -190,12 +192,12 @@ return function(t)
 	w.go(2)
 	t.eq(w.system.Holder(), B, "a melhor máquina")
 	t.eq(table.concat(w.log, ","), "Beto best de ninguém", "a tela sabe")
-	t.eq(w.system.Times(B, "Farm") .. " " .. w.system.Times(B, "Rob") .. " " .. w.system.Times(A, "Farm"), "1.1 1 1", "só a máquina dele, e só ela, rende 10% a mais")
+	t.eq(w.system.Times(B) .. " " .. w.system.Times(A), "1.1 1", "só a máquina dele rende 10% a mais")
 	t.eq(w.shown, "2 ouro", "a tela recebe a base e as notas de ouro")
 	w.go(C.Gold)
-	t.eq(w.system.Times(B, "Farm"), 1, "acabaram as notas de ouro")
+	t.eq(w.system.Times(B), 1, "acabaram as notas de ouro")
 	w.go(C.GoldEvery - C.Gold)
-	t.eq(w.system.Times(B, "Farm"), 1.1, "e uma hora depois elas voltam")
+	t.eq(w.system.Times(B), 1.1, "e uma hora depois elas voltam")
 	t.eq(w.save(B).Took, 0, "ganhar sem roubar não conta como tomada")
 	t.check(w.save(B).Seconds >= 3600, "o tempo com ela vai para o save")
 	t.eq(w.save(A).Seconds, 0, "o dos outros não")
@@ -272,7 +274,7 @@ return function(t)
 		w.go(1)
 		t.eq(w.system.Holder(), X, label .. "o Xico entrou: é ele quem está com ela")
 		t.eq(w.system.Where(), plot, label .. "na casa dele")
-		t.eq(w.system.Times(X, "Farm"), 1.1, label .. "as notas de ouro valem")
+		t.eq(w.system.Times(X), 1.1, label .. "as notas de ouro valem")
 		t.eq(table.concat(w.told, ","), "Xico CROWN_GOT", label .. "e só ele é avisado, uma vez")
 		w.go(60)
 		t.check(w.save(X).Seconds >= 59, label .. "o tempo com ela conta: " .. w.save(X).Seconds)
@@ -337,6 +339,42 @@ return function(t)
 	w.go(C.Settle + C.Rest + 1)
 	m = w.rob(A, 2)
 	t.eq(w.system.OnDelivered(A, m).Count, 1, "o envio falhou e a coroa trocou mesmo assim")
+
+	-- os 10% são só do que a máquina imprime: o Economy e o Bonus de verdade, com as notas de ouro acesas e apagadas
+	do
+		local Bonus, Formulas = t.require("ServerScriptService/Game/Bonus"), t.require("ReplicatedStorage/Shared/Formulas")
+		t.eq(Crown.Times(A), 1, "com a coroa desligada, ninguém ganha nada a mais")
+		w = world()
+		w.profiles[2].Data.Farm, w.profiles[2].Data.House, w.profiles[2].Data.Vault = 5, 2, 0
+		local Registry = { Data = { Get = function(who) return w.profiles[who.UserId] end }, Bonus = Bonus, Crown = { Times = w.system.Times } }
+		local source = t.readFile("avenida/src/ServerScriptService/Game/Economy.luau")
+		local function under(path) -- o caminho de cada módulo, no lugar das instâncias do Roblox
+			return setmetatable({}, { __index = function(_, name) return path .. name end })
+		end
+		local own: any = { ["ServerScriptService/Game/Registry"] = Registry, ["ServerScriptService/Game/Pace"] = {}, ["ServerScriptService/Game/Indoors"] = {} }
+		local Economy = luau.load(source, { debugName = "Economy", environment = setmetatable({
+			game = { GetService = function() return { Shared = under("ReplicatedStorage/Shared/") } end }, script = { Parent = under("ServerScriptService/Game/") },
+			require = function(path) return own[path] or t.require(path) end,
+		}, { __index = _G }) })()
+		Bonus.Add("Passe", function() return 2 end)
+		w.go(C.Settle - 2)
+		local green = Economy.Snapshot(B)
+		t.eq(green.Income, 2 * Formulas.FarmIncome(5), "sem a coroa: a máquina com o passe")
+		w.go(5)
+		t.eq(w.system.Holder(), B, "a coroa é dele, com as notas de ouro")
+		local gold = Economy.Snapshot(B)
+		t.check(math.abs(gold.Income - 1.1 * green.Income) < 1e-6, "a máquina imprime 1,1 vez: " .. gold.Income)
+		t.check(math.abs(gold.Bonus.Farm - 2.2) < 1e-6, "e as telas mostram o que ela imprime agora")
+		t.eq(gold.VaultCap, green.VaultCap, "o cofre é do mesmo tamanho: a hora de ouro acaba e nada encolhe")
+		t.eq(Bonus.Pay(B, "Farm", 1000), 2000, "o cofre da noite, as malas, a senha e o baú pagam o de sempre")
+		t.eq(gold.Bonus.Rob, 2, "o roubo também")
+		Bonus.Add("Passe", function() return 1 end)
+		local tick = string.match(source, "local function farmTick.-\nend\n") or ""
+		t.check(string.find(tick, "incomeOf(player, data) * golden(player) * Config.Economy.FarmTick", 1, true) ~= nil, "e é isso que cai no cofre a cada passo")
+		local crown, tap = t.readFile("avenida/src/ServerScriptService/Game/Crown.luau"), t.readFile("avenida/src/ServerScriptService/Game/Tap.luau")
+		t.check(string.find(crown, "Bonus.Add", 1, true) == nil, "a coroa não entra na conta do Bonus, que paga também os prêmios")
+		t.check(string.find(tap, 'Registry.Bonus.Of(player, "Farm") * Registry.Crown.Times(player)', 1, true) ~= nil, "o gato puxa do que a máquina imprime de verdade")
+	end
 
 	-- onde ela entra no jogo --------------------------------------------------------------------------------------------------------------
 	local function code(path)

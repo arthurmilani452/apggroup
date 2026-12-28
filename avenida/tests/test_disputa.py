@@ -271,3 +271,14 @@ def test_the_flight_sound_keeps_the_time_of_the_crown():
     fly = float(re.search(r"\bFly = ([\d.]+)", text[text.index("\nConfig.Crown = {"):]).group(1))
     assert sons.CROUCH == crouch and abs(sons.LANDS - (fly - settle)) < 1e-6
     assert os.path.exists(os.path.join(SONS, "disputa", "coroa_voa.ogg"))
+
+
+def test_the_kitten_sounds_keep_the_time_of_the_scene():
+    """As patinhas batem no passo da corrida, o assobio sai no mergulho, e a corda estica pelo tempo de segurar o botão (Config.TapLook, Config.Tap)."""
+    text = _config()
+    look = text[text.index("\nConfig.TapLook = {"):]
+    run, stride = (float(re.search(rf"\b{k} = ([\d.]+)", look[look.index("Escape = {"):]).group(1)) for k in ("Run", "Stride"))
+    hold = float(re.search(r"\bCutHold = ([\d.]+)", text[text.index("\nConfig.Tap = {"):]).group(1))
+    assert abs(sons.GALOPE - stride / run) < 1e-6 and sons.SEGURA == hold
+    acts = open(os.path.join(SHARED, "TapActs.luau"), encoding="utf-8").read()
+    assert "EscapeBeats" in acts and 1.3 <= sons.CORRE <= 1.5  # o tap_cena_spec mede a corrida de verdade

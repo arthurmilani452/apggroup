@@ -218,6 +218,10 @@ def read_paths(text):
     found = re.findall(r'readFile\("([^"]+)"\)', text)
     if 'readFile("avenida/src/" ..' in text:
         found += ["avenida/src/" + p for p in re.findall(r'"((?:ReplicatedFirst|ReplicatedStorage|ServerScriptService|StarterPlayer)/[^"\n]+\.luau)"', text)]
+    # readFile("avenida/src/<pasta>/" .. nome) ou .. nome .. ".luau": todo nome escrito no spec (entre aspas ou como campo de tabela) que é um arquivo de lá
+    for folder in set(re.findall(r'readFile\("(avenida/src/[\w/]+/)" \.\.', text)):
+        names = set(re.findall(r'"([\w./]+?)(?:\.luau)?"', text)) | set(re.findall(r"^\s*(\w+) = \{", text, re.M))
+        found += [f"{folder}{n}.luau" for n in sorted(names) if os.path.isfile(os.path.join(TESTS, "..", "..", folder, n + ".luau"))]
     return found
 
 
@@ -972,6 +976,8 @@ for index, plot in plotModels do
 							table.insert(hitboxes, d)
 						elseif d.Name == "Light" then
 							if d:FindFirstChildOfClass("PointLight") then lights += 1 end
+						elseif d.Name == "LampGlass" then -- o globo de vidro da lâmpada da porta: é do jogo mesmo com o modelo no lugar
+							decor += if d.Transparency > 0 and not d.CanTouch then 0 else 1
 						elseif d.CanCollide then
 							structure += 1
 							if math.abs(d.Transparency - Config.Combat.WallModelAlpha) < 1e-3 and d.CanQuery then hiddenOk += 1 end

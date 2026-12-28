@@ -33,7 +33,7 @@ from test_strings_used import luau_sources  # noqa: E402
 
 PT, EN = tabela("pt"), tabela("en")
 # as placas do mapa sem chave: o que está escrito nelas não é palavra
-SEM_CHAVE = {"": "o código preenche (o quadro dos mais ricos)", "$": "um sinal", "0:00": "o relógio da corrida"}
+SEM_CHAVE = {"": "o código preenche (o quadro dos mais ricos)", "$": "um sinal", "0:00": "o relógio da corrida", "30:00": "o relógio da corrida (a placa da praça)"}
 
 
 @pytest.fixture(scope="module")
@@ -111,6 +111,8 @@ def test_code_writes_no_portuguese_outside_the_table():
                 continue
             for m in re.finditer(LITERAL, line):
                 phrase = m.group(0)[1:-1]
+                if any(PT.get(key) == phrase for key in re.findall(r'"([A-Z][A-Z0-9_]+)"', line)):
+                    continue  # a chave vai junto, na mesma linha, e o português dela é este: a tela troca pelo idioma da pessoa
                 if len(phrase) > 1 and phrase not in LOG_SOLTO and re.search(r" |[À-ÿ]", phrase) and portugues(phrase) and not re.search(r"(?:Action|Object)Text|makePrompt", line):
                     bad.append(f"{name}: {phrase}   ({line.strip()[:90]})")
     assert not bad, "frase em português no código (ponha em Strings, nos dois idiomas, e use Locale.T):\n  " + "\n  ".join(bad)
@@ -163,6 +165,8 @@ DESENHADO = {  # script -> (as frases em português que ele desenha, onde está 
     "Museu.py": ({"MUSEU DO SOL"}, "NomesIngles.py: NomeMuseuEn, no lugar da letra antiga"),
     "RuaNova.py": ({"DEVAGAR"}, DUAS_LINGUAS),
     "SalaRelojoaria.py": ({"VOLTO JÁ"}, DUAS_LINGUAS),
+    # as seis lojas de 27/12: o nome já nasce com as duas letras na Fachada (test_new_shops_have_both_names)
+    **{f"Loja{sid}.py": ({PT["SIGN_" + sid].upper()}, DUAS_LINGUAS) for sid in ("PetShop", "Surf", "Fosseis", "Tenis", "Antiquario", "Cambio") if "SIGN_" + sid in PT},
 }
 
 
@@ -182,6 +186,20 @@ def test_every_drawn_word_has_its_english():
     drawn_again = open(os.path.join(BLENDER, "CasasIngles.py"), encoding="utf-8").read()
     left = {w for name in ("CasaDentroA.py",) for w in found[name] if f'"{w}"' not in drawn_again}
     assert left == {"BANCO DO MALANDRO"}, "frase da casa sem a troca em CasasIngles.py (a do cofre é tampada pela placa inteira)"
+
+
+def test_new_shops_have_both_names():
+    """As lojas novas: a Fachada tem o nome em 3D nas duas línguas (NomePt e NomeEn), e o inglês desenhado é o da tabela (SIGN_)."""
+    models, seen = rows(), 0
+    for script in sorted(glob.glob(os.path.join(BLENDER, "Loja*.py"))):
+        sid = os.path.basename(script)[4:-3]
+        if "SIGN_" + sid not in EN or f"Fachada{sid}" not in models:
+            continue
+        seen += 1
+        labels = {p.split("_")[0] for p in models[f"Fachada{sid}"]["parts"]}
+        assert {"NomePt", "NomeEn"} <= labels, (sid, labels)
+        assert f'"{EN["SIGN_" + sid].upper()}"' in open(script, encoding="utf-8").read(), f"o nome em inglês da {sid} no 3D não é o da tabela ({EN['SIGN_' + sid]})"
+    assert seen >= 5
 
 
 def _constant(script, name):

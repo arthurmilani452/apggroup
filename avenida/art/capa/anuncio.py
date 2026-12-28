@@ -30,14 +30,14 @@ import revela
 import tintas
 from bloco import giro
 from novas import Quadro, onde
-from tintas import conta, no
+from tintas import conta, faixa, mistura, no
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRONTAS = os.path.join(HERE, "anuncios")
 TAM = (1920, 1080)
 LIMIAR = 0.04  # o quanto de grão a luz ainda pode ter antes da limpeza (o ponto que chegou lá para de gastar conta)
 CIMA = Vector((0, 1, 0))
-CIANO, OURO, LUAR = (120, 226, 255), (255, 190, 92), (120, 150, 255)
+CIANO, LUAR = (120, 226, 255), (120, 150, 255)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -283,18 +283,28 @@ def feixe(de, para, r0, r1, cor, forca=1.0, some=1.6):
     return o
 
 
-def clareira(centro, raio, forca=4.4):
-    """O clarão de ouro lá de dentro do cofre: um disco de luz de verdade (ilumina o saguão), branco no meio e laranja na beira. Maior que a sala: a beira
-    dele fica atrás das paredes, senão parece um sol se pondo lá dentro."""
+def clareira(centro, raio, forca=2.6, resto=0.7):
+    """O clarão de ouro lá de dentro do cofre: um disco de luz de verdade (ilumina o saguão), quase branco no miolo, ouro em volta e laranja na beira. Maior que
+    a sala: a beira dele fica atrás das paredes, senão parece um sol se pondo lá dentro. resto: quanto dele chega nas coisas (a câmera vê inteiro)."""
     n, m = 96, 24
     vs = [mapa.P(centro[0] + raio * j / m * math.cos(2 * math.pi * k / n), centro[1] + raio * j / m * math.sin(2 * math.pi * k / n), centro[2])
           for j in range(m + 1) for k in range(n)]
     fs = [(j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k) for j in range(m) for k in range(n)]
     mat, t = tintas._novo("clarao do cofre")
     s = conta(t, "POWER", tintas._atributo(t, "s").outputs["Fac"], 0.8)
-    cor = tintas.mistura(t, s, e.lin((255, 222, 128)), e.lin((255, 122, 14)))
-    tintas._fecha(t, no(t, "Emission", Color=cor, Strength=conta(t, "MULTIPLY", conta(t, "SUBTRACT", 1.12, s), forca)).outputs[0], False)
+    cor = mistura(t, faixa(t, s, 0.0, 0.34, 0, 1), e.lin((255, 240, 178)), e.lin((255, 206, 68)))
+    cor = mistura(t, faixa(t, s, 0.34, 0.90, 0, 1), cor, e.lin((255, 150, 24)))
+    ve = conta(t, "ADD", resto, conta(t, "MULTIPLY", no(t, "LightPath").outputs["Is Camera Ray"], 1 - resto))
+    f = conta(t, "MULTIPLY", conta(t, "SUBTRACT", 1.12, s), conta(t, "MULTIPLY", ve, forca))
+    tintas._fecha(t, no(t, "Emission", Color=cor, Strength=f).outputs[0], False)
     return e.objeto("clarao", vs, fs, mat, s=[j / m for j in range(m + 1) for _ in range(n)])
+
+
+def espelha(quem, pos, alvo, energia, lado=3.0, cor=(255, 240, 206)):
+    """Uma luz que só o ouro espelha: as outras não aparecem em reflexo nenhum, e sem ter o que refletir a moeda e a coroa ficam cor de mostarda."""
+    o = mapa.painel(tuple(pos), tuple(alvo), energia, cor, lado, so=quem)
+    o.visible_glossy, o.visible_diffuse = True, False
+    return o
 
 
 def foca(q, borrao, ponto):
@@ -540,12 +550,13 @@ def _nada(tam):
     a = bloco.ladrao(pose, olha=(0.0, -0.45), boca="triste", touca=(0.105, -2.0), mascara=(0.275, 0.060))
     troca_mao(a, "Right", "concha")
     a.poe(tuple(pos), yaw, tomba=tomba)
-    ouro = moeda(a.ponto("RightHand", (-0.47, -0.16, 0)), 0.235, q, (14, 8))
+    ali = a.ponto("RightHand", (-0.47, -0.16, 0))
+    ouro = moeda(ali, 0.235, q, (14, 8))
     novas.luz_do_boneco(q, a, 330, 0, 0, fundo=300, chave_cor=(206, 220, 255), junto=[ouro])
     p = a.ponto("Head")
     mapa.painel(tuple(p - q.r * 4 + CIMA * 3 + q.f * 3.4), tuple(p), 1500, (190, 212, 255), 1.6, so=a.objs)
     mapa.painel(tuple(p + q.r * 4 + CIMA * 2 + q.f * 3.4), tuple(p), 800, (190, 212, 255), 1.6, so=a.objs)
-    mapa.painel(tuple(ouro.matrix_world.translation), tuple(p), 0.1, OURO, 0.3)
+    espelha([ouro], ali - q.f * 2 - q.r * 1.2 + CIMA * 1.6, ali, 10, 0.8)  # a única coisa que brilha deste lado
     foca(q, 5.0, p - q.f * 0.5)
     return dict(sat=0.62, contraste=1.18, vinheta=0.0, sombra=(0.94, 0.98, 1.08), luz=(0.96, 1.0, 1.05), exposicao=0.86)
 
@@ -561,38 +572,46 @@ def _tudo(tam):
     novas.molha(m["chaos"], seco=0.6, molhado=0.2)
     mapa.modelo("Casa4", (-162, 0.1, 0), 90, 1, True, jeitos={"Vidro": novas.vidraca()})
     mapa.modelo("Porta", (-162.4, 3.5, 0), 90, 1, True)
-    mapa.sol((-0.90, 0.24, 0.42), 1.2, (255, 180, 104), 4)
+    mapa.sol((-0.90, 0.24, 0.42), 1.0, (255, 206, 150), 4)
     pose = {"Root": (2, 0, 0), "Waist": (4, 0, 0), "Neck": (2, 0, -5)}
-    alvo = q.lugar(0.576, 0.450, 5.25)
+    alvo = q.lugar(0.578, 0.450, 5.55)
     yaw, tomba = q.encara(alvo, -4), (0, 0)
     pos = chao_da_cabeca(pose, alvo, yaw, tomba)
     w = onde(pose, tuple(pos), yaw, tomba)
     # os dois punhos no alto, um de cada lado da coroa, com a palma para a lente
-    altos = (("Right", 0.294, 0.672), ("Left", 0.858, 0.682))
+    altos = (("Right", 0.310, 0.660), ("Left", 0.846, 0.670))
     for lado, x, y in altos:
         s = -1 if lado == "Right" else 1
         gira = eixos(lado, q.rumo(s * 0.16, 1, 0.0), q.rumo(-s * 0.10, 0.05, -1))
-        pose = agarra(pose, w, lado, q.lugar(x, y, 5.40), gira, (0, 0, 0), (-s * 1.0, -0.5, 0.2))
+        pose = agarra(pose, w, lado, q.lugar(x, y, 5.70), gira, (0, 0, 0), (-s * 1.0, -0.5, 0.2))
     a = bloco.ladrao(pose, olha=(0.0, 0.0), boca="rico", touca=(0.105, -2.0), mascara=(0.275, 0.060))
     for lado in ("Right", "Left"):
         troca_mao(a, lado, "punho", 1.08)
     a.poe(tuple(pos), yaw, tomba=tomba)
     leques = []
     for lado, palma, meio in (("Right", -0.20, 98), ("Left", 0.20, 82)):
-        leques += grana.leque(a.ponto(lado + "Hand", (palma, -0.10, 0)), q.r, q.u, 5, 66, meio, k=0.66)
+        leques += grana.leque(a.ponto(lado + "Hand", (palma, -0.10, 0)), q.r, q.u, 5, 56, meio, k=0.62)
     coroa = poe_modelo("Coroa", a.mundo @ a.m["Head"] @ Matrix.Translation((0.02, 0.84, 0.0)) @ giro(4, 180, -5) @ Matrix.Scale(0.95, 4), cheia=True)
-    topo = q.lugar(0.573, 0.185, 4.50)
-    grana.monte((topo.x, topo.y - 2.0, topo.z), 3.1, 2.0, semente=11, macos=46, livre=[(topo.x - q.f.x * 0.9, topo.z - q.f.z * 0.9, 1.0)])
-    serra = q.lugar(0.573, 0.400, 7.4)  # e a serra de dinheiro atrás dele
+    # o monte onde ele está enfiado, com a ladeira virada para a lente, e a serra de dinheiro atrás
+    topo = q.lugar(0.573, 0.235, 5.30)
+    grana.monte((topo.x, topo.y - 2.6, topo.z), 3.4, 2.6, semente=247, macos=36, livre=[(topo.x - q.f.x * 0.9, topo.z - q.f.z * 0.9, 1.0)])
+    serra = q.lugar(0.573, 0.400, 7.7)
     grana.monte((serra.x, serra.y - 4.6, serra.z), 5.4, 4.6, semente=21, macos=80, soltas=8)
-    novas.luz_do_boneco(q, a, 430, 2600, 0, chave_cor=(255, 238, 216), junto=[*leques, coroa])
+    dele = [*a.objs, *leques, coroa]
+    novas.luz_do_boneco(q, a, 420, 1700, 0, chave_cor=(255, 246, 234), junto=[*leques, coroa])
     p = a.ponto("Head")
-    mapa.painel(tuple(p + q.r * 4.4 + CIMA * 1.6 + q.f * 3.4), tuple(p), 2400, (255, 190, 104), 1.6, so=[*a.objs, *leques, coroa])
-    mapa.painel(tuple(topo - q.r * 2.4 + CIMA * 4 - q.f * 3), tuple(topo), 360, (255, 234, 196), 2.4, menos=[*a.objs, *leques, coroa])
-    mapa.painel(tuple(topo + CIMA * 0.5 - q.f * 1.4), tuple(p), 26, (255, 206, 110), 1.6, so=a.objs)  # o ouro devolve luz no queixo
+    mapa.painel(tuple(p + q.r * 4.4 + CIMA * 1.6 + q.f * 3.4), tuple(p), 1300, (255, 218, 156), 1.8, so=dele)
+    mapa.painel(tuple(topo - q.r * 2.4 + CIMA * 4 - q.f * 3), tuple(topo), 420, (255, 244, 220), 2.4, menos=dele)
+    mapa.painel(tuple(topo + CIMA * 0.5 - q.f * 1.4), tuple(p), 24, (255, 214, 120), 1.6, so=a.objs)  # o ouro devolve luz no queixo
+    ouro = [o for o in bpy.data.objects if o.name.split(".")[0] in ("monte", "moeda")]
+    espelha(ouro, topo + CIMA * 4.2 - q.f * 0.4, topo, 70, 3.6)
+    espelha(ouro, topo - q.r * 3 + CIMA * 3 - q.f * 2.5, topo, 60, 0.8)
+    alto = a.ponto("Head", (0, 1.25, 0))
+    espelha([coroa], alto - q.f * 3 - q.r * 2 + CIMA * 2, alto, 40, 2.0)
+    espelha([coroa], alto + q.f * 1.5 + q.r * 2.5 + CIMA, alto, 40, 1.4)
     novas.doura(0.40)
     foca(q, 5.0, p - q.f * 0.5)
-    return dict(sat=1.20, contraste=1.18, vinheta=0.0, exposicao=0.94)
+    return dict(sat=1.12, contraste=1.18, vinheta=0.0, exposicao=0.96)
 
 
 def muro(p, anda, topo, fundo=3.4, longe=9.0, k=1.0, semente=5):
@@ -715,12 +734,15 @@ def cofre(tam=TAM):
     limpa_piso(liso(mapa.modelo("CofraoSaguao", cheia=True)))
     gira = [{"label": r, "axis": "y", "deg": -96, "pivot": (0, 0, 0), "offset": (0, 0, 0)} for r in ("Disco", "Volante", *(f"Pino{i}" for i in range(1, 13)))]
     liso(mapa.modelo("CofraoPorta", (8.6, 0, 30), cheia=True, moves=gira))
-    # a sala de verdade, com as gavetas em fila até o clarão do fundo, e o dinheiro transbordando na porta
-    sala = mapa.modelo("CofraoSala", cheia=True, sem=("Fio", "Rosa", "Olho", "Pato", "Bico"))
+    # a sala de verdade, sem o teto e as luminárias (o vão inteiro é luz), e o dinheiro transbordando na porta
+    sala = mapa.modelo("CofraoSala", cheia=True, sem=("Fio", "Rosa", "Olho", "Pato", "Bico", "Teto", "Viga", "Quina", "Ouro", "Luz"))
     fosca(sala, "8696B6", "ACBAD4", "3E4862", "5C6678", metal=0.10)
-    clareira((0, 9.2, 60), 15)
-    for x, z, raio, alto, semente, macos in ((6.0, 38.0, 6.6, 6.0, 6, 34), (-5.8, 38.4, 6.4, 5.0, 3, 30), (0.0, 36.4, 5.0, 1.7, 8, 14),
-                                             (-5.0, 28.2, 2.2, 0.9, 5, 6), (4.7, 28.6, 1.9, 0.8, 7, 5)):
+    clareira((0, 10.6, 60), 21)
+    antes = set(bpy.data.objects)
+    for x, z, raio, alto, semente, macos in ((6.0, 38.0, 6.6, 6.0, 6, 34), (-5.8, 38.4, 6.4, 5.0, 3, 30), (0.0, 36.4, 5.0, 1.7, 8, 14)):
+        grana.monte((x, 0.05, z), raio, alto, semente=semente, macos=macos, soltas=3)
+    dentro = [o for o in bpy.data.objects if o not in antes]
+    for x, z, raio, alto, semente, macos in ((-5.0, 28.2, 2.2, 0.9, 5, 6), (4.7, 28.6, 1.9, 0.8, 7, 5)):
         grana.monte((x, 0.05, z), raio, alto, semente=semente, macos=macos, soltas=3)
     mapa._ceu(0.08)
     pos = Vector((-0.2, 0.05, 22.4))
@@ -730,10 +752,12 @@ def cofre(tam=TAM):
     a.poe(tuple(pos), 180)
     saco_vazio(a, "Right", 1.7)
     # o ouro: a luz nasce lá dentro, bate no monte, sai pela porta e desce pelo tapete até a lente
-    mapa.painel((0.4, 9.4, 37.5), (0, 2.5, 20), 15000, (255, 190, 92), 1.2)  # a sombra comprida dele no tapete
-    mapa.painel((0, 9, 33.5), (0, 6.0, 18), 1800, (255, 170, 66), 9, 9)
-    mapa.painel((0, 14.8, 34.8), (0, 4.0, 42), 2500, (255, 200, 104), 6, 3, menos=a.objs)
-    mapa.painel((0, 9.0, 57), (0, 8.0, 40), 15000, (255, 176, 74), 8, menos=a.objs)
+    mapa.painel((0.4, 9.4, 37.5), (0, 2.5, 20), 15000, (255, 190, 92), 1.2, menos=dentro)  # a sombra comprida dele no tapete
+    mapa.painel((0, 9, 33.5), (0, 6.0, 18), 1500, (255, 176, 72), 9, 9, menos=dentro)
+    # o monte de dentro: luz quase branca, porque a cor já é a do ouro (com luz laranja ele fica cor de pêssego)
+    mapa.painel((0, 14.8, 33.0), (0, 3.0, 40), 6000, (255, 240, 206), 6, 3, so=dentro)
+    mapa.painel((0, 9.0, 57), (0, 8.0, 40), 8000, (255, 214, 130), 8, menos=a.objs)
+    espelha(dentro, (0, 14.5, 34.5), (0, 3.0, 38.0), 150, 7)
     mapa.painel((0, 13.5, 30.5), (0, 0.5, 26), 1500, (255, 206, 120), 6, 3, menos=a.objs)
     feixe((0, 8, 33.5), (-0.6, 5.0, 4), 7.4, 11.5, (255, 176, 74), 0.16, 1.2)
     mapa.painel((10, 16, 8), (6, 8, 28), 1500, (110, 120, 255), 6)

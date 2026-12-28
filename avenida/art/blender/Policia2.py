@@ -332,7 +332,7 @@ def coxinha():
         piping(m, "TorsoDebrum", GOLD, [flat(s * x, u, 0.02) for u, x in front], (0, 2.8, -0.3), 0.055, 0.08)
     for x, u, r in ((0, 0.12, 0.13), (-0.13, 0.4, 0.1), (0.13, 0.4, 0.1)):
         spot = flat(x, u, 0.03)
-        gem(m, "TorsoDebrum", GOLD, lambda px, py, g=0.0, spot=spot: spot + Vector((px, py, -g)), oval(0, 0, r, r, 7), (0, 0), 0.11, low=0.05, deep=-0.06)
+        gem(m, "TorsoBotaoGala", GOLD, lambda px, py, g=0.0, spot=spot: spot + Vector((px, py, -g)), oval(0, 0, r, r, 7), (0, 0), 0.11, low=0.05, deep=-0.06)  # (embaixo do colete, não)
     # o cinturão de campeão de rodízio
     waist = Loft([(1.6, 0.84, 0.66, 0, -0.06), (1.8, 0.92, 0.82, 0, -0.14), (2.0, 1.06, 1.06, 0, -0.28)], 2.3)
     ring(m, "TorsoGola", NIGHT, waist, 1.8, 0.17, 16, low=0.0, high=0.12)

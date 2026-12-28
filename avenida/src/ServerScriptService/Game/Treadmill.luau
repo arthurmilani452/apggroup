@@ -8,7 +8,7 @@
 	  lonas) diz em cima de qual lona ele está. Correndo (a tela dele avisa; subiu, já corre sozinho) em cima da PRÓPRIA lona
 	  (TreadmillRules.Running), a barra enche TreadmillRules.Fill(tier, dt); cada nível novo vai para o save
 	  (data.Treadmill; o Main salva a cada 60 s e na saída), a velocidade para o personagem (Economy.applyMovement) e o Event
-	  "TreadmillLevel" { level, speed } para a tela dele (o aviso "+2 km/h"). Os outros podem subir na lona de
+	  "TreadmillLevel" { level, speed, from, stage?, skin } para a tela dele (o aviso "+2 km/h"). Os outros podem subir na lona de
 	  alguém, mas só o dono enche a barra (e só o dono faz a lona dele rolar).
 	- Quem corre: a tela do jogador avisa pelo remoto TreadmillRun (true na hora e a cada segundo, false quando para), porque o
 	  Humanoid.MoveDirection de um jogador não chega direito ao servidor. O aviso só vale por RunFresh segundos e não basta: o
@@ -24,7 +24,8 @@
 	- O nível muda a cara (Shared/TreadmillLook): passou para a próxima das 15, PlotBuilder.SkinTreadmill troca só o modelo.
 	- A tela do painel é da tela de cada jogador (WorldSigns, no idioma dele): o servidor publica no modelo Treadmill os
 	  atributos Tier, Level e Bar (a barra do nível de agora, em centésimos) e os acerta a cada passo (a esteira comprada no
-	  painel da base aparece sem refazer o Built).
+	  painel da base aparece sem refazer o Built). O nome e as cores são os do modelo que entrou de verdade: o atributo Skin (do PlotBuilder)
+	  diz qual é o de agora e o NextSkin qual será o da próxima.
 	  • Treadmill.Init()
 	  • Treadmill.OnPlot(player)           liga a esteira do Built novo (o Plots.Rebuild chama)
 	  • Treadmill.Step(player, dt)         um passo de um jogador (o laço chama; o game_check chama com um dono falso)
@@ -105,6 +106,8 @@ local function publish(hook: Hook, data: any)
 	setAttr(hook.model, "Level", TreadmillRules.LevelOf(data))
 	setAttr(hook.model, "Bar", if bar == bar then math.floor(math.max(0, bar) * 100 + 0.5) / 100 else 0)
 	setAttr(hook.model, "Toys", TreadmillPlay.EncodeToys(data.Toys)) -- os recordes dos mini-jogos
+	local after = TreadmillLook.Next(TreadmillRules.LevelOf(data))
+	setAttr(hook.model, "NextSkin", if after then PlotBuilder.TreadmillModel(after) else nil) -- a barra promete a próxima com o nome do modelo que vem
 end
 
 -- data.Treadmill sempre uma tabela (save estragado ou de antes da parte D)
@@ -142,7 +145,10 @@ local function levelUp(player: any, data: any, hook: Hook, from: number)
 	if economy and economy.applyMovement then
 		economy.applyMovement(player, "Treadmill", data)
 	end
-	tell(player, "TreadmillLevel", { level = level, speed = TreadmillRules.Speed(level), from = TreadmillRules.Speed(from), stage = if stage ~= TreadmillLook.Stage(from) then stage else nil })
+	tell(player, "TreadmillLevel", {
+		level = level, speed = TreadmillRules.Speed(level), from = TreadmillRules.Speed(from), stage = if stage ~= TreadmillLook.Stage(from) then stage else nil,
+		skin = hook.model:GetAttribute("Skin") or "", -- o modelo que entrou: o letreiro diz o nome dele
+	})
 	if economy and economy.Push then
 		pcall(economy.Push, player)
 	end

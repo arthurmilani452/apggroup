@@ -133,6 +133,8 @@ return function(t)
 
 	------------------------------------------------ a fuga, das quatro casas
 	local beats = Acts.EscapeBeats
+	local steps = tonumber(string.match(t.readFile("avenida/art/sons/disputa.py"), "GALOPE, CORRE = [%d%. /]+, ([%d%.]+)"))
+	t.check(steps ~= nil and math.abs(beats.Dive - beats.Run - steps) < 0.05, "o som das patinhas dura a corrida: " .. beats.Dive - beats.Run)
 	t.check(Acts.EscapeTime < 4.2, "a fuga é curta: " .. Acts.EscapeTime)
 	for level, box in C.Box do
 		for _, look in { 180, 120, 240 } do

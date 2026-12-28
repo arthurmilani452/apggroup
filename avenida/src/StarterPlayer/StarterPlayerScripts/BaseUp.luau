@@ -27,6 +27,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BaseUpRules = require(Shared:WaitForChild("BaseUpRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local HomeLayout = require(Shared:WaitForChild("HomeLayout"))
+local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local HomeInside = require(script.Parent:WaitForChild("HomeInside"))
@@ -281,6 +282,7 @@ local function finish(show: Show)
 	for _, d in show.off do
 		(d :: any).Enabled = true
 	end
+	BaseNear.Again(show.plot) -- o miúdo que ele já tinha apagado de longe voltou junto
 	drop(show.old)
 	drop(show.new)
 	if show.kind == "Farm" then

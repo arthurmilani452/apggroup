@@ -769,10 +769,12 @@ local toastCount = 0
 local function toast(text: string, kind: string?, keep: boolean?)
 	toastCount += 1
 	local color = toastColors[kind or "info"] or C.Blue
+	local long = game:GetService("TextService"):GetTextSize(text, T.Letter, UI.Font, Vector2.new(4000, 100)).X
+	local wide, tall, stay = require(Shared:WaitForChild("HudLayout")).Toast(Hud.Screen(), long, utf8.len(text) or #text)
 	local box = UI.create("Frame", {
 		Name = "Toast",
 		LayoutOrder = toastCount,
-		Size = UDim2.fromOffset(T.Width, T.Height),
+		Size = UDim2.fromOffset(wide, tall),
 		Parent = toastHost,
 	})
 	Toy.Plate(box, color, 0.5)
@@ -780,8 +782,8 @@ local function toast(text: string, kind: string?, keep: boolean?)
 		box:SetAttribute("Keep", true)
 	end
 	local label = UI.label({
-		Size = UDim2.new(1, -36, 1, -18),
-		Position = UDim2.fromOffset(18, 9),
+		Size = UDim2.new(1, -T.Pad, 1, -18),
+		Position = UDim2.fromOffset(T.Pad / 2, 9),
 		Text = text,
 		TextColor3 = C.Ink,
 		StrokeThickness = 0,
@@ -810,7 +812,7 @@ local function toast(text: string, kind: string?, keep: boolean?)
 		end
 		table.remove(boxes, victim):Destroy()
 	end
-	task.delay(T.Duration, function()
+	task.delay(stay, function()
 		if not box.Parent then
 			return
 		end

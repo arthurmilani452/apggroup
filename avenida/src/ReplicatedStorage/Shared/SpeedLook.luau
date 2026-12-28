@@ -76,7 +76,7 @@ function SpeedLook.Push(age: number): number
 end
 
 function SpeedLook.Tint(level: number, seed: number): { number }
-	local color = Config.Treadmill.Stages[TreadmillLook.Stage(level)].Color
+	local color = TreadmillLook.Tones(TreadmillLook.Stage(level)).Color
 	local white = W.White[1] + (W.White[2] - W.White[1]) * math.clamp(seed, 0, 1)
 	local out = {}
 	for i = 1, 3 do

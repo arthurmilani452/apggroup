@@ -128,8 +128,8 @@ def test_shapes_face_out(shells):
 
 def test_numbers_are_the_ones_of_the_config(script, game):
     menu, safe, slap = game["Menu"], game["Sets"]["Safe"], game["Sets"]["Slap"]
-    mine = [script.W, script.H, script.COLS, script.FILAS, script.LIFT, script.R, script.TILT, script.ATRAS, script.POSTE, script.MASTRO]
-    assert mine == [menu["W"], menu["H"], menu["Cols"], menu["Rows"], menu["Lift"], menu["R"], menu["Tilt"], menu["Back"], menu["Pole"], menu["High"]["Mast"]]
+    mine = [script.W, script.H, script.COLS, script.FILAS, script.LIFT, script.R, script.TILT, script.ATRAS, script.POSTE, script.MASTRO, script.MEDALHA]
+    assert mine == [menu["W"], menu["H"], menu["Cols"], menu["Rows"], menu["Lift"], menu["R"], menu["Tilt"], menu["Back"], menu["Pole"], menu["High"]["Mast"], menu["Medal"]]
     colors = menu["Colors"]
     assert [list(c) for c in (script.NOITE, script.OURO, script.CREME, script.ARO)] == [colors["Board"], colors["Rim"], colors["Light"], colors["Ring"]]
     assert {k: list(script.CORES[k]) for k in KINDS} == {k: colors[k] for k in KINDS}
