@@ -3,18 +3,24 @@
 	as mesmas lojinhas). Cada loja tem o seu jeito de abrir a gaveta; o fim (as mãos no dinheiro e a saída) é o de uma lojinha de antes.
 ]]
 
+local RobPose = require(script.Parent.RobPose)
 local Small = require(script.Parent.RobActsSmall)
 
 local Acts: { [string]: any } = {}
 
--- a cena com o fim, o saco e o dinheiro da lojinha `from`, e as câmeras dessas duas partes
-local function ending(from: string, act: any): any
-	local old = Small[from]
+-- a cena com o fim, o saco e o dinheiro da lojinha `from`, e as câmeras dessas duas partes (as que a cena já tem ficam as dela). other = o fim do
+-- outro lado: o saco no balcão à direita do caixa (-X)
+local function ending(from: string, act: any, other: boolean?): any
+	local old = if other then RobPose.Mirror(Small[from]) else Small[from]
 	for _, key in { "Slide", "Bag", "Mouth", "Money", "Grab", "Leave" } do
 		act[key] = act[key] or old[key]
 	end
+	local own = {}
+	for _, shot in act.Shots do
+		own[shot.Phase] = true
+	end
 	for _, shot in old.Shots do
-		if shot.Phase == "Grab" or shot.Phase == "Leave" then
+		if (shot.Phase == "Grab" or shot.Phase == "Leave") and not own[shot.Phase] then
 			table.insert(act.Shots, shot)
 		end
 	end
@@ -355,5 +361,85 @@ Acts.Antiquario = ending("Padaria", {
 		{ Phase = "Last", A = { Pos = { 3.4, 2.4, 2.6 }, Look = { 0, 1.7, -1.8 }, Fov = 50, Roll = 0 }, B = { Pos = { 2.9, 2.2, 2.2 }, Look = { 0, 1.5, -1.6 }, Fov = 48, Roll = 3 }, Ease = "InOut" },
 	},
 })
+
+-- Câmbio: conta igual caixa de banco. Ajeita a gravata, molha o dedo na língua e conta nas teclas: um, dois, três... se perde, coça a cabeça, molha
+-- o dedo de novo e começa outra vez; no fim desiste da conta e leva tudo. O guichê de vidro fica no balcão do lado +X: o saco vai para o outro, e as
+-- câmeras passam entre ele e o caixa
+local LICK = { "B", 0.2, 1.2, -1.02 } -- o dedo na língua
+local ONE, TWO, THREE = { "C", -0.95, 1.12, -0.28 }, { "C", -0.56, 1.12, -0.28 }, { "C", -0.18, 1.12, -0.28 }
+local ONE_UP, TWO_UP, THREE_UP = { "C", -0.95, 1.5, -0.5 }, { "C", -0.56, 1.5, -0.5 }, { "C", -0.18, 1.5, -0.5 }
+local LEAN = { "C", 1.05, 0.12, -1.35 } -- a mão esquerda apoiada no balcão
+Acts.Cambio = ending("Relojoaria", {
+	Style = "Count",
+	Money = { Bills = 12, Coins = 22, Up = 0.42, Scale = 0.72 },
+	Sounds = {
+		Key = { { "Tchaching", 0.16, 1.9 } },
+		Hop = { { "Slip", 0.35, 1.7 } },
+		Burst = { { "Gaveta", 0.9, 0.9 }, { "Tchaching", 0.7, 0.95 } },
+	},
+	Enter = { -- a gravata no lugar, o queixo para cima; e o dedo na língua
+		Length = 0.78,
+		Keys = {
+			{ T = 0.16, Ease = "Out", Mark = { 0, -3.2, -2.35, 180 }, Root = { 4, 0, 0, 0, 0, 0 }, Waist = { 6, 0, 0 }, Neck = { -6, 0, 0 }, R = { "B", 0.22, 0.35, -1.05 }, L = { "B", -0.22, 0.35, -1.05 }, RF = { "M", 0.55, 0, 0.1 }, LF = { "M", -0.55, 0, 0.1 } },
+			{ T = 0.27, Ease = "InOut", Neck = { -8, 16, 7 }, R = { "B", 0.3, 0.42, -1.02 }, L = { "B", -0.14, 0.3, -1.06 } },
+			{ T = 0.38, Ease = "InOut", Neck = { -8, -16, -7 }, R = { "B", 0.14, 0.3, -1.06 }, L = { "B", -0.3, 0.42, -1.02 } },
+			{ T = 0.52, Ease = "InOut", Root = { -2, 0, 0, 0, -0.05, 0 }, Waist = { -4, 0, 0 }, Neck = { 6, 0, 0 }, R = LICK, L = LEAN },
+			{ T = 0.6, Ease = "Linear", Neck = { 0, 0, 0 }, R = { "B", 0.2, 1.32, -1.02 } },
+			{ T = 0.78, Ease = "InOut", Root = { -6, 0, 0, 0, -0.12, 0 }, Waist = { -10, 6, 0 }, Neck = { 20, 8, 0 }, R = ONE_UP, L = LEAN },
+		},
+		Beats = { { 0.16, "Step", 0.3 }, { 0.6, "Hop", 1 } },
+	},
+	Work = { -- um... dois... três... a cabeça conta junto
+		Length = 0.66,
+		Keys = {
+			{ T = 0.08, Ease = "In", R = ONE, Neck = { 26, 8, 0 } },
+			{ T = 0.2, Ease = "InOut", R = TWO_UP, Neck = { 18, 2, 0 }, Waist = { -10, 2, 0 } },
+			{ T = 0.28, Ease = "In", R = TWO, Neck = { 26, 0, 0 } },
+			{ T = 0.4, Ease = "InOut", R = THREE_UP, Neck = { 18, -8, 0 }, Waist = { -10, -4, 0 } },
+			{ T = 0.48, Ease = "In", R = THREE, Neck = { 26, -8, 0 } },
+			{ T = 0.66, Ease = "InOut", Root = { -6, 0, 0, 0, -0.12, 0 }, Waist = { -10, 6, 0 }, Neck = { 20, 8, 0 }, R = ONE_UP, L = LEAN },
+		},
+		Beats = { { 0.08, "Key", 1, { -0.95, 1.15, -0.25 } }, { 0.28, "Key", 1, { -0.56, 1.15, -0.25 } }, { 0.48, "Key", 1, { -0.18, 1.15, -0.25 } } },
+	},
+	WorkB = { -- era três ou quatro? olha para o teto, coça a cabeça... molha o dedo e volta para o um
+		Length = 1.06,
+		Keys = {
+			{ T = 0.18, Ease = "Out", Root = { 4, 0, 3, 0.04, 0, 0.08 }, Waist = { 6, 0, 0 }, Neck = { -20, -10, 8 }, R = { "B", 0.85, 1.85, -0.2 } },
+			{ T = 0.28, Ease = "InOut", R = { "B", 0.62, 2.02, -0.1 }, Neck = { -20, -10, 5 } },
+			{ T = 0.38, Ease = "InOut", R = { "B", 0.85, 1.85, -0.2 }, Neck = { -20, 6, -6 } },
+			{ T = 0.48, Ease = "InOut", R = { "B", 0.62, 2.02, -0.1 }, Neck = { -18, 8, -8 } },
+			{ T = 0.7, Ease = "InOut", Root = { -2, 0, 0, 0, -0.05, 0 }, Waist = { -4, 0, 0 }, Neck = { 6, 0, 0 }, R = LICK },
+			{ T = 0.8, Ease = "Linear", Neck = { 0, 0, 0 }, R = { "B", 0.2, 1.32, -1.02 } },
+			{ T = 1.06, Ease = "InOut", Root = { -6, 0, 0, 0, -0.12, 0 }, Waist = { -10, 6, 0 }, Neck = { 20, 8, 0 }, R = ONE_UP, L = LEAN },
+		},
+		Beats = { { 0.22, "Sweat", 0.8 }, { 0.8, "Hop", 1 } },
+	},
+	Last = { -- ah, quer saber? dá de ombros, um tapa nas teclas... e a gaveta vem
+		Length = 0.95,
+		Keys = {
+			{ T = 0.2, Ease = "Out", Root = { 8, 0, 0, 0, 0, 0.1 }, Waist = { 8, 0, 0 }, Neck = { -8, -26, -8 }, R = { "B", 1.45, 0.3, -0.75 }, L = { "B", -1.45, 0.3, -0.75 } },
+			{ T = 0.4, Ease = "Linear", Neck = { -4, -14, 8 }, R = { "B", 1.55, 0.5, -0.65 }, L = { "B", -1.55, 0.5, -0.65 } },
+			{ T = 0.56, Ease = "Slam", Root = { -8, 0, 0, 0, -0.2, 0 }, Waist = { -12, 0, 0 }, Neck = { 22, 0, 0 }, R = { "C", -0.6, 1.16, -0.26 }, L = { "C", 0.66, 1.16, -0.5 } },
+			{ T = 0.7, Ease = "Linear", Mark = { 0, -3.2, -2.35, 180 }, Root = { -8, 0, 0, 0, -0.2, 0 }, Waist = { -11, 0, 0 }, Neck = { 18, -10, 0 }, R = { "C", -0.6, 1.2, -0.28 }, L = { "C", 0.66, 1.2, -0.5 }, RF = { "M", 0.55, 0, 0.1 }, LF = { "M", -0.55, 0, 0.1 } },
+			{ T = 0.95, Ease = "InOut", Mark = { -0.3, -3.2, -2.45, 180 }, Root = { -2, 0, 0, 0, -0.3, 0 }, Waist = { -4, -6, 0 }, Neck = { -6, -34, 0 }, R = { "B", 1.45, -0.6, 0.3 }, L = { "B", -0.75, 1.0, -0.95 }, RF = { "M", 0.55, 0, 0 }, LF = { "M", -0.6, 0, 0.15 } },
+		},
+		Beats = { { 0.56, "Hit", 0.12, { 0.3, 1.2, 0.2 } }, { 0.95, "Burst", 0.2, { 1.2, 0.2, 0.6 } } },
+	},
+	Shots = {
+		-- por cima do balcão, entre o caixa e o vidro: a gravata e o dedo na língua
+		{ Phase = "Enter", A = { Pos = { 1.5, 2.1, 1.1 }, Look = { 0, 1.35, -2.1 }, Fov = 54 }, B = { Pos = { 1.45, 2.1, 0.8 }, Look = { 0, 1.45, -2.0 }, Fov = 52 }, Ease = "InOut" },
+		-- as teclas e a cabeça que conta junto
+		{ Phase = "Work", From = 0, To = 0.36, A = { Pos = { 1.45, 2.5, 1.0 }, Look = { -0.15, 1.3, -1.5 }, Fov = 56 }, B = { Pos = { 1.4, 2.4, 0.9 }, Look = { -0.15, 1.35, -1.5 }, Fov = 53 }, Ease = "InOut" },
+		-- a cabeça coçada, de cima
+		{ Phase = "Work", From = 0.36, To = 0.7, A = { Pos = { 1.2, 3.7, 1.7 }, Look = { 0, 1.45, -1.8 }, Fov = 52 }, B = { Pos = { 1.1, 3.4, 1.5 }, Look = { 0, 1.5, -1.8 }, Fov = 50 }, Ease = "InOut" },
+		{ Phase = "Work", From = 0.7, To = 1, A = { Pos = { 1.5, 1.7, 0.7 }, Look = { -0.05, 1.45, -1.9 }, Fov = 54, Roll = 2 }, B = { Pos = { 1.45, 1.7, 0.5 }, Look = { -0.05, 1.5, -1.9 }, Fov = 52, Roll = 0 }, Ease = "InOut" },
+		-- desistiu: do outro lado, na frente do balcão; ela continua até a gaveta vir
+		{ Phase = "Last", A = { Pos = { -4.3, 1.9, -1.7 }, Look = { -0.2, 1.2, -1.9 }, Fov = 52 }, B = { Pos = { -3.8, 1.6, -1.9 }, Look = { -0.35, 0.95, -1.8 }, Fov = 48 }, Ease = "Linear" },
+		{ Phase = "Grab", From = 0, To = 0.21, A = { Pos = { -3.8, 1.6, -1.9 }, Look = { -0.35, 0.95, -1.8 }, Fov = 48 }, B = { Pos = { -3.7, 1.75, -1.9 }, Look = { -0.3, 0.75, -1.7 }, Fov = 54 }, Ease = "InOut" },
+		{ Phase = "Grab", From = 0.21, To = 0.725, A = { Pos = { -2.4, 3.2, 3.1 }, Look = { -0.8, 1.2, -1.8 }, Fov = 48 }, B = { Pos = { -2.1, 2.7, 3.1 }, Look = { -1.05, 1.3, -1.8 }, Fov = 45 }, Ease = "Linear" },
+		-- do lado, rente ao chão: ele vem para a câmera, o caixa aberto lá atrás
+		{ Phase = "Grab", From = 0.725, To = 1, A = { Pos = { -7.5, -1.1, -4.4 }, Look = { 2.1, 0.0, -3.5 }, Fov = 45 }, B = { Pos = { -8.1, -1.0, -4.2 }, Look = { 0.6, 0.1, -3.4 }, Fov = 53 }, Ease = "Linear" },
+	},
+}, true)
 
 return Acts

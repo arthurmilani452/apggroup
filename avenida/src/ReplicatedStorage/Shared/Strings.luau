@@ -1735,6 +1735,16 @@ return {
 		CRIME_QuadroCapivara = "sequestrou a capivara da parede",
 		ITEM_CoroaRei = "Coroa do rei",
 		CRIME_CoroaRei = "saiu de lá exigindo reverência",
+		SHOP_Cambio = "Casa de Câmbio",
+		SIGN_Cambio = "MOEDA FORTE",
+		MARK_AT_Cambio = "na Casa de Câmbio",
+		CRIME_Cambio = "trocou dinheiro por fuga",
+		ITEM_Cofrinho = "Cofrinho",
+		CRIME_Cofrinho = "fez cócegas no porquinho errado",
+		ITEM_BarraOuro = "Barra de ouro",
+		CRIME_BarraOuro = "mordeu para ver se era ouro",
+		ITEM_MoedaGigante = "Moeda gigante",
+		CRIME_MoedaGigante = "pediu troco para moeda gigante",
 		-- fim das seis lojas
 		-- >>> COROA, GATO E SAPATO DE OURO (frente coroa)
 		CROWN_LOST = "{name} levou a sua coroa! Roube o cofre de lá e traga de volta.",
@@ -3486,6 +3496,16 @@ return {
 		CRIME_QuadroCapivara = "kidnapped a framed capybara",
 		ITEM_CoroaRei = "King's crown",
 		CRIME_CoroaRei = "left demanding a bow",
+		SHOP_Cambio = "Money Exchange",
+		SIGN_Cambio = "BIG COIN",
+		MARK_AT_Cambio = "at the Money Exchange",
+		CRIME_Cambio = "exchanged cash for a getaway",
+		ITEM_Cofrinho = "Piggy bank",
+		CRIME_Cofrinho = "tickled the wrong piggy",
+		ITEM_BarraOuro = "Gold bar",
+		CRIME_BarraOuro = "bit it to check it was gold",
+		ITEM_MoedaGigante = "Giant coin",
+		CRIME_MoedaGigante = "asked for change for a giant coin",
 		-- fim das seis lojas
 		-- >>> COROA, GATO E SAPATO DE OURO (frente coroa)
 		CROWN_LOST = "{name} took your crown! Rob their vault and bring it back.",

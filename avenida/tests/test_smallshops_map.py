@@ -27,7 +27,7 @@ import world  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _config, _flag, _name, _pos, _prop, _size, _walk  # noqa: E402
 
 FIRST = {"Padaria": 1, "Sorveteria": 2, "Brinquedos": 3, "Arcade": 4, "Relojoaria": 5}  # as de 23/12, uma por zona
-LATER = {"PetShop": 1, "Surf": 2, "Fosseis": 3, "Tenis": 4, "Antiquario": 5}  # e as de 27/12, a segunda de cada zona
+LATER = {"PetShop": 1, "Surf": 2, "Fosseis": 3, "Tenis": 4, "Antiquario": 5, "Cambio": 6}  # e as de 27/12, a segunda de cada zona
 ZONES = {**FIRST, **LATER}
 IDS = list(ZONES)
 # o enfeite que estava nos terrenos, e nada além dele: (nome, x do meio)
