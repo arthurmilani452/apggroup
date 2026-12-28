@@ -83,19 +83,22 @@ local function zoneAt(x: number): (number, number)
 	return zone, math.clamp((x - start) / long - (zone - 1), 0, 1)
 end
 
--- as lojas do mesmo lado da rua não se encostam: a fila abre até caber, sem mudar a ordem. At = o meio de cada uma, em pixels
-local function spread(list: { { At: number, Goal: string } }, wide: number)
+-- as lojas do mesmo lado da rua não se encostam: a fila abre até caber, sem mudar a ordem. At = o meio de cada uma, em pixels. Devolve o tamanho dos
+-- desenhos: onde o bloco é estreito eles encolhem, para um nunca tapar mais que um pedaço do outro
+local function spread(list: { { At: number, Goal: string } }, wide: number): number
 	table.sort(list, function(a, b)
 		return a.At < b.At
 	end)
-	local low, high = M.Icon / 2, wide - M.Icon / 2
-	local step = math.min(M.Icon, (high - low) / math.max(1, #list - 1))
+	local size = math.min(M.Icon, wide / (1 + 0.6 * (#list - 1)))
+	local low, high = size / 2, wide - size / 2
+	local step = math.min(size, (high - low) / math.max(1, #list - 1))
 	for i, one in list do
 		one.At = math.max(one.At, if i == 1 then low else list[i - 1].At + step)
 	end
 	for i = #list, 1, -1 do
 		list[i].At = math.min(list[i].At, if i == #list then high else list[i + 1].At - step)
 	end
+	return size
 end
 
 local function ramp(tint: { string }): UIGradient
@@ -165,9 +168,9 @@ local function avenue(parent: Instance, wide: number, high: number, tiles: { Til
 					table.insert(list, { Goal = tile.Goal, At = (if heist then at else 0.32) * w })
 				end
 			end
-			spread(list, w)
+			local size = spread(list, w)
 			for _, one in list do
-				local icon = PanelKit.Sticker(blocks[zone], one.Goal, RouteGuide.Icon(one.Goal), UDim2.fromOffset(one.At, if up then side / 2 - 1 else high - (if names then M.NameH else 0) - side / 2 + 1), M.Icon, 5)
+				local icon = PanelKit.Sticker(blocks[zone], one.Goal, RouteGuide.Icon(one.Goal), UDim2.fromOffset(one.At, if up then side / 2 - 1 else high - (if names then M.NameH else 0) - side / 2 + 1), size, 5)
 				local ring = UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Parent = icon }, { UI.corner(99), UI.border(C.Action, 4) })
 				table.insert(spots, { Goal = one.Goal, Icon = icon, Ring = ring:FindFirstChildOfClass("UIStroke") :: UIStroke })
 			end
@@ -539,7 +542,7 @@ local function heists(open: PanelKit.PanelShell)
 		end
 		map.Pick(zone)
 		local under = mapH + 14 + line(mapH + 14, wide, tall)
-		-- os cartões da zona numa fila que enche a largura; em pé, um embaixo do outro
+		-- os cartões da zona numa fila que enche a largura; em pé, um embaixo do outro, ou dois por linha se assim ficariam baixos demais para o preço
 		local top, gap = under + 10, S.Gap
 		local mine: { Tile } = {}
 		for _, tile in tiles do
@@ -548,8 +551,8 @@ local function heists(open: PanelKit.PanelShell)
 				table.insert(mine, tile)
 			end
 		end
-		local cols = if tall then 1 else math.max(1, #mine)
-		local w = if tall then wide else math.min(S.CardMax, (wide - gap * (cols - 1)) / cols)
+		local cols = if not tall then math.max(1, #mine) elseif (high - top - gap * (#mine - 1)) / #mine < S.CardLow then 2 else 1
+		local w = math.min(if tall then wide else S.CardMax, (wide - gap * (cols - 1)) / cols)
 		local rows = math.ceil(#mine / cols)
 		local h = if tall then math.min(S.CardTallH, (high - top - gap * (rows - 1)) / rows) else high - top
 		local from = (wide - cols * w - (cols - 1) * gap) / 2
