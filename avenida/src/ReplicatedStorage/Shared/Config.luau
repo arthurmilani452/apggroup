@@ -2597,11 +2597,11 @@ Config.FX.TreadmillPlay = {
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 55, Pitch = -46, Fov = 40.7, Far = 15.35, X = 2.45, Y = 2.4, Z = -0.35, Board = { 3, 3.15, -7.95, 0.75 }, Post = { 0.55, -9.1 }, Up = { Fov = 42, Yaw = 30, Pitch = -50, Far = 14, X = 0.4, Y = 3, Z = 0, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
+		Hop = { Yaw = 53.5, Pitch = -49, Fov = 40.5, Far = 15.3, X = 3, Y = 2.1, Z = -1.1, Board = { 3.35, 3.25, -7.6, 0.83 }, Post = { 0, -9.27 }, Up = { Fov = 42, Yaw = 30, Pitch = -50, Far = 14, X = 0.4, Y = 3, Z = 0, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
 		Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { 0.2, 6.1, -5.45, 0.76 }, Up = { Board = { 3.4, 10, 0, 1 } } },
 		Laser = { Yaw = 30.5, Pitch = -17, Fov = 45.6, Far = 15.9, X = 3.4, Y = 2.5, Z = -4.35, Foot = { 2.5, 0, 2.2 }, Board = { 1.65, 4.9, -8.65, 0.78 }, Post = { 0.3, -9.18 }, Up = { Fov = 47.6, Yaw = 20, Pitch = -32, Far = 17, X = 0, Y = 3.6, Z = 0, Board = { 5, 9.9, 1.9, 1 }, Post = { 3.2, -8.1 } } },
 		Safe = { Yaw = 24.5, Pitch = -40, Fov = 42.3, Far = 15.2, X = 0.75, Y = 3.05, Z = -2.9, Foot = { 1, 0, 0 }, Board = { -1.3, 4.2, -9.75, 0.81 }, Post = { -4.4, -9.4 }, Up = { Yaw = 0, Pitch = -31, Far = 16.5, X = 0.8, Y = 5.4, Z = 0, Board = { 3.4, 11.1, 0, 1 }, Post = { 3.2, -8.1 } } },
-		Slap = { Yaw = 0, Pitch = -37, Fov = 44.8, Far = 18, X = -1.6, Y = -0.35, Z = -0.6, Foot = { 3, -0.8, 6.2 }, Board = { -4.05, 2.85, -9.75, 0.71 }, Post = { -5, -9.25 }, Up = { Z = 0, Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
+		Slap = { Yaw = 0, Pitch = -49, Fov = 37.4, Far = 20.3, X = -1.4, Y = -0.65, Z = -0.9, Foot = { 3, -0.8, 6.2 }, Board = { -4.75, 2.1, -9.6, 0.6 }, Post = { -5.4, -9.15 }, Up = { Z = 0, Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
 		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
@@ -2683,7 +2683,7 @@ Config.FX.TreadmillSets = {
 	-- para cima, para quem corre e para a câmera (a aba do quepe tapava o olho). Fly = o voo da
 	-- chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
 	Slap = {
-		Many = 6, Holes = { { -5, 6.75 }, { -2, 7.2 }, { 0.9, 6.35 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
+		Many = 6, Holes = { { -4.55, 7 }, { -1.55, 6.75 }, { 1.4, 6.1 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
 		High = { 3, 2.7 }, Chin = 30,
 		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.3, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
 	},
@@ -2692,7 +2692,7 @@ Config.FX.TreadmillSets = {
 	-- Sign = o placar pregado no guindaste, na frente dele (deitado, no mastro; com o celular em pé, na lança), contado do meio da carroceria e da ponta dele
 	Stack = {
 		At = { -2.5, 6.6 }, Bed = 1.55, High = 0.95, Thick = 1.7, Wide = 3.2, Rope = 5.4, Clear = 1.5, Fall = 0.26, Deep = 15, From = 0.1, Show = 0.4, Shine = 0.45, Gone = 1,
-		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 8.4, -3.2, 1.05 }, { 0, 1.8, 0.95 } },
+		Gold = { 255, 214, 90 }, Cable = { 52, 50, 66 }, Hook = { 255, 196, 48 }, Sign = { { 7.1, -3.2, 2.8, 0.9 }, { 0, 1.8, 0.95 } },
 	},
 	-- o que cada acontecimento faz (os nomes são os do Sets.Cues): Clip = o corpo dele; Sound = o som, o volume e o tom (só quem joga ouve: toque curto e
 	-- baixo, em resposta a ele; nada fica tocando); Rise = quanto o tom sobe a cada acerto seguido; Puff = "Spark" ou "Dust" e quanto dela; Flash = o placar

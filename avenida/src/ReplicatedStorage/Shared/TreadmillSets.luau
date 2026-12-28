@@ -668,7 +668,7 @@ function Sets.Board(game: any, presses: { any }, t: number, aspect: number, look
 		local K = S.Stack
 		local up = risen(t, K.From, Play.EndsAt(game, presses))
 		local spot = if aspect < 1 then K.Sign[2] else K.Sign[1]
-		return { X = K.At[1] + spot[1], Y = hookAt(Sets.Lift(game, presses, t)) - (1 - up) * K.Deep + spot[2], Z = K.At[2] + spot[3], K = 1 }
+		return { X = K.At[1] + spot[1], Y = hookAt(Sets.Lift(game, presses, t)) - (1 - up) * K.Deep + spot[2], Z = K.At[2] + spot[3], K = spot[4] or 1 }
 	end
 	local camera = Play.Spot(game.Kind, aspect)
 	local at, side = camera.Board, if camera.Yaw == 0 then 1 else (look or 1) -- quem vê por trás tem o placar sempre à direita
