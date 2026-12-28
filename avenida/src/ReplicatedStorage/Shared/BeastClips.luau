@@ -92,7 +92,7 @@ end
 -- sobe na volta; Toe e Curl = o calcanhar ao sair do chão e no meio do ar (graus)
 local GAITS: { [string]: any } = {
 	Walk = { Duty = 0.5, Step = 2.6, Loops = 1, At = { FR = 0, HL = 0.03, FL = 0.5, HR = 0.53 }, From = { -1.25, -1.35 }, Lift = { 0.55, 0.45 }, Toe = { 34, 30 }, Curl = { 62, 48 } },
-	Run = { Duty = 0.27, Step = 3.5, Loops = 1, At = { HL = 0, HR = 0.09, FR = 0.47, FL = 0.57 }, From = { -1.75, -2.2 }, Lift = { 0.95, 0.75 }, Toe = { 52, 46 }, Curl = { 96, 84 } },
+	Run = { Duty = 0.27, Step = 3.5, Loops = 1, At = { HL = 0, HR = 0.09, FR = 0.47, FL = 0.57 }, From = { -1.75, -2.2 }, Lift = { 0.66, 0.6 }, Toe = { 48, 44 }, Curl = { 74, 72 } },
 }
 BeastClips.Gaits = GAITS
 
