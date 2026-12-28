@@ -595,6 +595,62 @@ return function(t)
 			t.check(me.Root.Anchored == false, name .. ": o servidor soltou, ela está livre")
 		end
 	end
+	-- e ninguém fica preso. A marca veio e saiu sem o servidor mexer na âncora: a trava que ficou por baixo dela era a desta tela, e sai com a última marca
+	for _, place in { "o cofre", "o caixa" } do
+		local w = World()
+		local me = w.person("Eu", 0.4, if place == "o caixa" then 4.6 else 2.8, {})
+		local shop = w.shop("Pastelaria", if place == "o caixa" then 0 else 60, 0, if place == "o caixa" then 0 else 60)
+		local vault = if place == "o cofre" then put(w, "PROMPT_STEAL", places.PROMPT_STEAL) else nil
+		w.start()
+		local prompt = vault or shop.Prompt
+		w.press(prompt)
+		w.play(1)
+		me.Character:SetAttribute("Knocked", true)
+		w.play(0.2)
+		w.release(prompt)
+		me.Character:SetAttribute("Hidden", true)
+		me.Character:SetAttribute("Knocked", false)
+		w.play(0.2)
+		t.check(me.Root.Anchored == true, place .. ": uma marca saiu, mas ainda há outra: continua presa")
+		me.Character:SetAttribute("Hidden", nil)
+		w.play(0.1)
+		t.check(me.Root.Anchored == false, place .. ": saiu a última marca, e ela está livre")
+	end
+	do -- ela acorda ainda segurando: o gesto volta e a prende de novo. O aviso da marca pode chegar depois disso, e não solta esta trava, que é outra
+		local w = World()
+		local me = w.person("Eu", 0.4, 2.8, {})
+		local late: { [any]: boolean } = {} -- quem ouve as marcas dela: o aviso fica guardado e só chega no fim (o Roblox pode entregar depois)
+		rawset(me.Character, "AttributeChanged", {
+			Connect = function(_, go: any): any
+				late[go] = true
+				return {
+					Disconnect = function()
+						late[go] = nil
+					end,
+				}
+			end,
+			Fire = function() end,
+		})
+		w.shop("Pastelaria", 60, 0, 60)
+		local prompt = put(w, "PROMPT_STEAL", places.PROMPT_STEAL)
+		w.start()
+		w.press(prompt)
+		w.play(1)
+		me.Root.Anchored = true -- o servidor
+		me.Character:SetAttribute("Knocked", true)
+		w.play(0.3)
+		me.Root.Anchored = false -- o servidor
+		me.Character:SetAttribute("Knocked", false)
+		w.play(0.6)
+		t.check(me.Root.Anchored == true, "acordou segurando: o gesto volta e a prende no lugar (sem isso este caso não prova nada)")
+		for go in table.clone(late) do
+			go("Knocked")
+		end
+		t.check(me.Root.Anchored == true, "acordou segurando: o aviso atrasado não solta a trava nova")
+		w.release(prompt)
+		w.play(0.4)
+		t.check(me.Root.Anchored == false, "acordou segurando e soltou o botão: está livre")
+	end
 
 	-------------------------------------------------------------------
 	-- 7) a cena do caixa da Pastelaria: a que o dono viu e aprovou
