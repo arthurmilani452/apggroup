@@ -166,8 +166,8 @@ def fliperama():
 
     # o letreiro: a caixa com a moldura amarela, os desenhos e as lampadinhas
     y = 9.55
-    soft(m, "Letreiro", yellow, (1.9, 2.3, 9.6), (MID, y, 0), 0.5, plane="ZY", bevel=0.2, segments=2, steps=3)
-    for x, way in ((MID + 0.95, 1), (MID - 0.95, -1)):
+    soft(m, "Letreiro", yellow, (2.5, 2.3, 9.6), (MID, y, 0), 0.5, plane="ZY", bevel=0.2, segments=2, steps=3)
+    for x, way in ((MID + 1.25, 1), (MID - 1.25, -1)):
         soft(m, "Letreiro", night, (0.12, 1.66, 8.9), (x, y, 0), 0.28, plane="ZY", bevel=0.04, segments=1, steps=2)
         face = x + 0.06 * way
         pixels(m, GEM, dict(c=c(70, 214, 250), w=white, b=blue), (face, y, way * 2.6), (way, 0, 0), 0.17)
@@ -188,8 +188,8 @@ def fliperama():
     j.sphere("J", red, 1.42, pos=(0, 4.1, 0), segments=20, rings=12)
     j.sphere("J", white, 0.3, pos=(0.92, 4.86, 0.5), scale=(0.5, 0.8, 1), rot=(0, 0, 0), segments=8, rings=5)
     for s, label, color in ((1, "BotaoA", blue), (-1, "BotaoB", yellow)):
-        m.add("Aro", night, shape_band, lp.place((MID, foot, s * 3.0)), profile=[(1.3, -0.06), (1.26, 0.3), (1.02, 0.36)], segments=18)
-        m.lathe(label, color, [(0.98, 0.0), (0.98, 0.62), (0.8, 0.84), (0.4, 0.8), (0.0, 0.76)], pos=(MID, foot, s * 3.0), segments=18)
+        m.add("Aro", night, shape_band, lp.place((MID, foot, s * 3.0)), profile=[(1.22, -0.06), (1.2, 0.32), (0.96, 0.4)], segments=18)
+        m.lathe(label, color, [(0.94, 0.2), (0.94, 0.7), (0.76, 0.92), (0.4, 0.88), (0.0, 0.84)], pos=(MID, foot, s * 3.0), segments=18)
 
     # o painel de mão, com a alavanca pequena e os botões, e os botões dos pilares
     soft(m, "Painel", deep, (1.0, 0.7, 4.4), (-4.5, 3.72, 0), 0.2, rot=(0, 0, 20), plane="XY", bevel=0.14, segments=1, steps=2)
@@ -619,9 +619,9 @@ def samurai():
         for y in (1.96, 6.9):
             hoop(m, "Argola", gold, (MID, y, z), 0.78, 0.34, thick=0.12, segments=11, **METAL)
     # a trave de baixo, que atravessa as colunas, e as cunhas
-    soft(m, "Viga", red, (1.0, 1.0, 11.0), (MID, 7.8, 0), 0.16, plane="ZY", bevel=0.14, steps=1, segments=1)
+    soft(m, "Viga", red, (1.0, 1.0, 9.7), (MID, 7.8, 0), 0.16, plane="ZY", bevel=0.14, steps=1, segments=1)
     for s in SIDES:
-        soft(m, "Ponteira", gold, (1.14, 1.14, 0.42), (MID, 7.8, s * 5.42), 0.16, plane="ZY", bevel=0.12, steps=1, segments=1, **METAL)
+        soft(m, "Ponteira", gold, (1.14, 1.14, 0.42), (MID, 7.8, s * 4.76), 0.16, plane="ZY", bevel=0.12, steps=1, segments=1, **METAL)
 
     # a corda trançada no vão, com as tiras de papel
     line = lambda t: (MID, 9.75 - 0.75 * (1 - t * t), 2.75 * t)  # noqa: E731
@@ -1025,9 +1025,9 @@ def galaxia():
     orbit = Sub(m, label="Orbita")
     orbit.at = frame(planet, lean2, roll2)
     orbit.torus("O", gold, 5.42, 0.085, segments=27, tube_segments=3, **METAL)
-    for a, r, color in ((20, 0.62, cyan), (150, 0.44, peach), (262, 0.52, white)):
+    for a, r, color in ((20, 0.54, cyan), (150, 0.38, peach), (262, 0.45, white)):  # penduradas por fora do aro: o anel do planeta passa por dentro
         t = math.radians(a)
-        orbit.sphere("O", color, r, pos=(5.42 * math.cos(t), 0, 5.42 * math.sin(t)), segments=8, rings=5)
+        orbit.sphere("O", color, r, pos=((5.4 + r) * math.cos(t), 0, (5.4 + r) * math.sin(t)), segments=8, rings=5)
 
     # os corrimãos brancos, com o planetinha de anel na ponta
     path = [(4.5, 2.1), (3.5, 2.54), (2.5, 2.92), (1.5, 3.27), (0.5, 3.62), (-0.6, 3.99), (-1.7, 4.36), (-2.8, 4.75), (-3.7, 5.08), (-5.0, 5.6)]

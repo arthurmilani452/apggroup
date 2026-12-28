@@ -118,7 +118,7 @@ def viatura():
     chrome, gold, glass, cloth = c(206, 214, 228), c(255, 190, 44), c(74, 128, 176), c(214, 168, 108)
     hot, cold, cone = c(232, 40, 40), c(40, 96, 236), c(255, 112, 26)
     left, right = (-5.3, 11.5, 3.9), (-5.3, 11.5, -3.9)
-    e = Tema(6, movers={"GiroE": (left, (0, 1, 0)), "GiroD": (right, (0, 1, 0))}, keep=("Carro", "Estrela", "Barra"), far=4050)
+    e = Tema(6, movers={"GiroE": (left, (0, 1, 0)), "GiroD": (right, (0, 1, 0))}, keep=("Carro", "Estrela", "Barra", "Quebramato"), far=4000)
     m = e.m
     e.deck(ink, c(28, 30, 42), chrome, ink, rail_mat=METAL, hub_mat={})
     e.motor(ink, chrome, vent_mat=METAL)
@@ -648,6 +648,7 @@ def cofre():
         cash(m, cash_, paper, (-7.5, 10.87, z), 90, n=n, size=(1.1, 0.42, 1.1))
     m.lathe("Joia", ice, [(0.0, 0.0), (1.02, 1.1), (0.94, 1.32), (0.56, 1.72), (0.0, 1.72)], pos=(-7.6, 10.95, 0.1), segments=8)
     # o que não coube: a pirâmide de barras no chão, os dois sacos cheios e as pilhas de moedas
+    m.box("Vulto", amber, (1.2, 1.0, 3.6), (-9.0, 0.5, 0))  # o miolo da pirâmide: de longe fica ele
     for i, zs in enumerate(((-1.65, 0.0, 1.65), (-0.82, 0.82), (0.0,))):  # três, dois, um
         for k, z in enumerate(zs):
             ingot(m, coin if (i + k) % 2 else amber, -9.0, 0.62 * i, z, (1.5, 0.62, 1.56), mat="")
@@ -686,7 +687,7 @@ def armor(m, label, color, a, b, start, end=None, cut=0.22, edge=0.12, up=(0, 1,
 
 def turbine(m, label, hub, blade, tip, r, blades=9, twist=26):
     """As pás de uma turbina, olhando para +Y: o miolo em bico e as pás tortas."""
-    m.lathe(label, hub, [(r * 0.3, -0.1), (r * 0.3, 0.12), (r * 0.2, 0.36), (0.0, 0.5)], segments=9)
+    m.lathe(label, hub, [(r * 0.3, -0.6), (r * 0.3, 0.12), (r * 0.2, 0.36), (0.0, 0.5)], segments=9)
     for k in range(blades):
         q = Sub(m, rot=(0, 360 / blades * k, 0))
         q.box(label, tip if k % 3 == 0 else blade, (r * 0.7, 0.1, r * 0.42), (r * 0.62, 0.02, 0), (twist, 0, 0))
@@ -699,7 +700,7 @@ def mecha():
     white, frame, orange, chrome = c(236, 240, 250), c(58, 64, 84), c(255, 116, 24), c(196, 206, 222)
     glow, deep = c(40, 164, 196), c(30, 34, 48)
     core, fan = (-4.35, 9.95, 0), (-8.95, 8.0, 0)
-    e = Tema(10, movers={"Reator": (core, (1, 0, 0)), "Turbina": (fan, (1, 0, 0))}, keep=("Ombro", "Asa", "Peito", "Lamina", "Santantonio", "Banco", "Anel"), far=3700)
+    e = Tema(10, movers={"Reator": (core, (1, 0, 0)), "Turbina": (fan, (1, 0, 0))}, keep=("Ombro", "Asa", "Peito", "Lamina", "Santantonio", "Gola", "Anel", "Cotovelo", "Punho"), far=3700)
     m = e.m
     e.deck(frame, deep, white, orange, hub_mat={})
     e.motor(frame, orange)
@@ -739,7 +740,7 @@ def mecha():
         # o braço: o de cima, o cotovelo e o antebraço que é o corrimão
         armor(m, "Braco", frame, (-5.2, 9.0, s * 5.75), (-4.15, 6.3, s * 4.5), (1.3, 1.3), (1.15, 1.2))
         armor(m, "Braco", white, (-4.98, 8.5, s * 5.5), (-4.45, 7.05, s * 4.85), (1.6, 1.65), (1.45, 1.5))
-        m.lathe("Cotovelo", orange, [(0.0, -0.72), (0.7, -0.72), (0.95, -0.5), (0.95, 0.5), (0.7, 0.72), (0.0, 0.72)], pos=(-4.0, 5.75, s * 4.0), rot=(90 * s, 0, 0), segments=12)
+        m.lathe("Cotovelo", orange, [(0.0, -0.72), (0.7, -0.72), (0.95, -0.5), (0.95, 0.5), (0.7, 0.72), (0.0, 0.72)], pos=(-4.0, 5.75, s * 4.0), rot=(90 * s, 0, 0), segments=10)
         a, b = np.array((-4.0, 5.75, s * 3.8)), np.array((3.3, 2.05, s * 3.5))
         at = lambda t, a=a, b=b: a + (b - a) * t  # noqa: E731
         armor(m, "Braco", frame, at(0.0), at(1.0), (0.95, 0.95), (0.9, 0.9))
@@ -767,14 +768,12 @@ def mecha():
     # a cabine aberta: a gola, o banco, o manche e o santantônio
     for s in SIDES:
         m.prism("Gola", white, lp.rounded_outline([(s * z, y) for z, y in ((1.35, 11.9), (3.0, 11.9), (3.25, 13.1), (2.55, 14.1), (1.9, 13.0))][::-s], 0.14, 1), 2.6, pos=(-5.5, 0, 0), plane="ZY", bevel=0.2)
-        m.tube("Santantonio", orange, [(-4.6, 12.6, s * 2.3), (-5.2, 14.6, s * 1.95), (-5.9, 15.75, s * 1.2), (-5.95, 15.9, 0)], 0.22, segments=6, cap_rings=1)
-        m.tube("Santantonio", orange, [(-5.2, 14.6, s * 1.95), (-6.9, 13.4, s * 2.1)], 0.18, segments=6, cap_rings=1)
-    # o banco de corrida: um encosto só, com os dois cintos que se juntam na fivela, e o apoio da cabeça
+        m.tube("Santantonio", orange, [(-4.6, 12.6, s * 2.3), (-5.2, 14.5, s * 1.95), (-5.8, 15.3, s * 1.25), (-5.85, 15.4, 0)], 0.22, segments=6, cap_rings=1)
+        m.tube("Santantonio", orange, [(-5.2, 14.5, s * 1.95), (-6.9, 13.4, s * 2.1)], 0.18, segments=6, cap_rings=1)
+    # o banco: um encosto largo e baixo, com uma listra só no meio (apoio de cabeça e cinto em V, vistos de longe, viram uma cabeça brava)
     q = Sub(m, (-6.0, 12.0, 0), (0, 0, 11))
-    q.prism("Banco", orange, lp.rounded_outline([(-0.95, 0.0), (0.95, 0.0), (1.2, 1.5), (0.8, 2.6), (-0.8, 2.6), (-1.2, 1.5)], 0.3, 2), 0.6, plane="ZY", bevel=0.14)
-    q.prism("Banco", orange, round_line(1.0, 0.7, 0.26, (0, 3.05), 2), 0.5, plane="ZY", bevel=0.12)
-    for s in SIDES:
-        q.prism("Cinto", deep, [(s * z, y) for z, y in ((0.4, 2.5), (0.66, 2.5), (0.2, 0.5), (-0.02, 0.5))][::s], 0.7, plane="ZY")
+    q.prism("Banco", frame, lp.rounded_outline([(-1.35, 0.0), (1.35, 0.0), (1.35, 1.95), (-1.35, 1.95)], [0.1, 0.1, 0.6, 0.6], 2), 0.6, plane="ZY", bevel=0.14)
+    q.prism("Banco", orange, lp.rounded_outline([(-0.5, 0.0), (0.5, 0.0), (0.5, 1.8), (-0.5, 1.8)], [0.05, 0.05, 0.3, 0.3], 2), 0.74, plane="ZY", bevel=0.08)
     m.box("Painel", frame, (0.7, 0.5, 2.7), (-4.75, 12.35, 0), (0, 0, -24), bevel=0.12)
     m.tube("Manche", deep, [(-4.7, 12.4, 0.75), (-4.5, 13.15, 0.75)], 0.12, segments=5, cap_rings=1)  # um manche só, do lado direito
     m.sphere("Manche", orange, 0.24, pos=(-4.47, 13.3, 0.75), segments=7, rings=4)
@@ -794,6 +793,7 @@ def mecha():
         # os dois propulsores em pé, com as cintas e o bocal para baixo
         m.lathe("Propulsor", white, [(0.0, 7.0), (0.55, 6.8), (0.95, 6.1), (1.0, 5.4), (1.0, 2.6), (0.7, 2.1)], pos=(-7.75, 0, s * 3.35), segments=10)
         m.lathe("Propulsor", frame, [(0.6, 2.3), (0.62, 1.9), (1.02, 0.9), (0.84, 0.9), (0.5, 1.7), (0.0, 1.7)], pos=(-7.75, 0, s * 3.35), segments=10)
+        m.cylinder("Vulto", white, 4.6, 0.86, pos=(-7.75, 4.0, s * 3.35), segments=6)  # o miolo: de longe fica ele
         for y in (5.2, 3.1):
             hoop(Sub(m, (-7.75, y, s * 3.35)), "Propulsor", orange, [(0.98, -0.2), (1.14, -0.12), (1.14, 0.12), (0.98, 0.2)], 10)
         # as asas de caça: a placa branca de canto reto, a beirada laranja, o flap escuro e o míssil na ponta
@@ -978,6 +978,7 @@ def lava():
             m.dome("Bolha", hot, r, r * 0.9, pos=(x, 0.74, s * z), segments=7, rings=2)
         for k, (x, z, r, h) in enumerate(((5.05, 4.3, 0.36, 1.35), (4.4, 4.62, 0.42, 1.95), (3.55, 4.85, 0.38, 1.5))):
             basalt(m, "Saia", stone if k % 2 else rock, x, s * z, r, h, turn=20 * k)
+        m.prism("Vulto", rock, [(-4.2, 0.0), (3.7, 0.0), (3.7, 0.7), (-3.4, 4.0), (-4.2, 4.0)], 0.7, pos=(0, 0, s * 4.1), plane="XY")  # o miolo da pedra de fora: de longe fica ele
         # o costado: as pedras baixas com a fresta acesa
         m.box("Fresta", hot, (7.4, 0.3, 0.3), (-0.4, 0.6, s * 4.5))
         for k in range(7):

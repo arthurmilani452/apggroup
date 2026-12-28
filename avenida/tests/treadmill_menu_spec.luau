@@ -99,12 +99,11 @@ return function(t)
 				local behind = 0
 				for a = 0, 315, 45 do
 					local x, y, z = onStage(place, right + M.R * math.cos(math.rad(a)), up + M.R * math.sin(math.rad(a)), M.Front)
-					behind += if Body.Hidden(EYE, x, y, z, 0.05, true) then 1 else 0
+					behind += if Body.Hidden(EYE, x, y, z, 0.05) then 1 else 0
 				end
 				t.check(behind <= 1, ("%s: a esteira não tapa o botão %d (%d de 8)"):format(name, n, behind))
 				local x, y, z = onStage(place, right, up, M.Front)
-				t.check(not Body.Hidden(EYE, x, y, z, 0.05, true), ("%s: nem o meio do botão %d"):format(name, n))
-				t.check(not Body.Hidden(EYE, x, y, z, 0.05), ("%s: nem o bico do tucano (%d)"):format(name, n))
+				t.check(not Body.Hidden(EYE, x, y, z, 0.05), ("%s: nem o meio do botão %d"):format(name, n))
 			end
 			local pierced = 0
 			for a = -1, 1, 0.25 do
