@@ -610,7 +610,7 @@ Config.SmallShops = {
 	},
 	Cambio = {
 		-- (a grande desta zona é o Cofrão: a conta é sobre a loja do papel, Config.Shops.Banco; a arma é a do Cofrão)
-		Zone = 6, Start = 1288, Side = 1, Hold = 7.2, Money = 110000, Reopen = 180, Weapon = "TacoAluminio", Enabled = true,
+		Zone = 6, Start = 1288, Side = 1, Hold = 7.2, Money = 80000, Reopen = 180, Weapon = "TacoAluminio", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 } },
 	},
 }
