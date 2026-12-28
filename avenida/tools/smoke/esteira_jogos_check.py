@@ -25,7 +25,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = esteira_check.MODULES + ("TreadmillParts", "TreadmillStage", "TreadmillGames", "TreadmillPicker")
+MODULES = ("PanelBits", *esteira_check.MODULES, "TreadmillCamera", "TreadmillParts", "TreadmillStage", "TreadmillGames", "TreadmillPicker")
 KINDS = ("Hop", "Catch", "Laser", "Safe", "Slap", "Stack")
 NAMES = dict(Hop="PULA!", Catch="PEGA!", Laser="LASER!", Safe="COFRE!", Slap="CHINELADA!", Stack="PILHA!")
 
@@ -149,9 +149,9 @@ local ok, err = pcall(function()
 	local neighbour = { Character = neighbourBody, UserId = 2, Name = "Vizinho", DisplayName = "Vizinho" }
 	TELA.Players.GetPlayerByUserId = function(_, id) return if id == 1 then player elseif id == 2 then neighbour else nil end
 	TELA.Players.GetPlayers = function() return { player, neighbour } end
-	local function wall(side)
+	local function wall(side, near)
 		local p = Instance.new("Part")
-		p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = "Muro", true, Vector3.new(30, 24, 1), frame * CFrame.new(3, 10, 5 * side), Workspace
+		p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = "Muro", true, Vector3.new(30, 24, 1), frame * CFrame.new(3, 10, (near or 5) * side), Workspace
 		return p
 	end
 	local AWAY = CFrame.new(-90, STAND, -60)
@@ -406,7 +406,7 @@ local ok, err = pcall(function()
 		local plate = m:FindFirstChild("Quadro") or m:FindFirstChild("Quadro_FF0000")
 		local list = {}
 		for _, p in m:GetDescendants() do
-			if p:IsA("BasePart") and string.find(p.Name, "^Aro") and p.Size.Y > 1 and p.Transparency < 0.5 then
+			if p:IsA("BasePart") and string.find(p.Name, "^Aro") and p.Size.Y > 0.17 * math.max(plate.Size.X, plate.Size.Y, plate.Size.Z) and p.Transparency < 0.5 then
 				local a = plate.CFrame:PointToObjectSpace(p.Position)
 				table.insert(list, { part = p, x = -a.X, y = a.Y })
 			end
@@ -554,14 +554,15 @@ local ok, err = pcall(function()
 			local t, f = now - info.Start, folderOf()
 			if f then
 				seen.most = math.max(seen.most, count2(f))
-				if t > 1.6 and t < g.Last then
+				if t > 1.6 and t < math.max(g.Last, if info.Kind == "Stack" then 12 else 0) then -- na PILHA!, também com a pilha crescida
 					local plate = f:FindFirstChild("Placar")
 					for _, d in f:GetChildren() do
 						if d.Name == "Letra" or d.Name == "Placar" then
 							for _, part in d:GetChildren() do
 								local s = camera:WorldToScreenPoint(part.Position)
 								local size = camera.ViewportSize
-								seen.edge = math.max(seen.edge, math.abs(s.X / size.X * 2 - 1), math.abs((s.Y + INSET) / size.Y * 2 - 1))
+								local ex, ey = math.abs(s.X / size.X * 2 - 1), math.abs((s.Y + INSET) / size.Y * 2 - 1)
+								if math.max(ex, ey) > seen.edge then seen.edge, seen.where = math.max(ex, ey), string.format("%s t %.1f x %.2f y %.2f lente %.0f", d.Name, t, s.X / size.X, (s.Y + INSET) / size.Y, camera.FieldOfView) end
 							end
 						end
 					end
@@ -580,7 +581,7 @@ local ok, err = pcall(function()
 	local function summary(kind, who, seen)
 		local toys = Play.DecodeToys((if who == player then mine else theirs):GetAttribute("Toys"))
 		return { kind = kind, gain = gains[who], best = toys.Best[kind], medal = toys.Medal[kind], crown = toys.Crown, need = Play.Full and Play.Full(kind) or nil, cheers = clipCount("Escaped", if who == player then body else neighbourBody),
-			trips = clipCount("BeltTrip"), sent = #sent, presses = seen and seen.presses, most = seen and seen.most, edge = seen and seen.edge, lens = seen and seen.lens, placar = seen and seen.placar, left = not table.find(told, false), jumped = TELA.Jumped, sounds = #sounds }
+			trips = clipCount("BeltTrip"), sent = #sent, presses = seen and seen.presses, most = seen and seen.most, edge = seen and seen.edge, where = seen and seen.where, lens = seen and seen.lens, placar = seen and seen.placar, left = not table.find(told, false), jumped = TELA.Jumped, sounds = #sounds }
 	end
 	local function decoders(who) local d = saves[who].Data.Decoders return { d.Comum, d.Raro, d.Epico } end
 
@@ -917,7 +918,7 @@ local ok, err = pcall(function()
 		end
 	end
 	do
-		local alley = { wall(1), wall(-1) }
+		local alley = { wall(1, 3.4), wall(-1, 3.4) }
 		local info = start("Hop")
 		if info then
 			local before = camera.CFrame.LookVector
@@ -1065,7 +1066,7 @@ def check(result):
         row(g.get("medal") == 3 and g.get("cheers") == 1 and g.get("trips") == 0 and g.get("left") and g.get("jumped") == 0,
             f"{NAMES[kind]}: jogado certinho com tudo o que é jeito de tocar dá o ouro (recorde {g.get('best')}, {g.get('sent')} toques, medalha {g.get('medal')}, tropeços {g.get('trips')}, comemorou {g.get('cheers')})")
         row(g.get("clean") and near(g.get("back"), 70, 0.01) and g.get("board") and g.get("placar") and (g.get("edge") or 9) < 0.97 and (g.get("most") or 0) < 700,
-            f"{NAMES[kind]}: placar inteiro na tela ({g.get('edge') or 0:.2f} de 1), {g.get('most')} peças no máximo, e no fim some tudo, a câmera volta e o quadro também")
+            f"{NAMES[kind]}: placar inteiro na tela ({g.get('edge') or 0:.2f} de 1: {g.get('where')}), {g.get('most')} peças no máximo, e no fim some tudo, a câmera volta e o quadro também")
     starts, last, paid = [six[k] for k in KINDS if k in six], None, []
     for g in starts:
         gap = None if last is None else g["start"] - last

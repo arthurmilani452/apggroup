@@ -525,6 +525,9 @@ return function(t)
 					for _, b in { -1, 0, 1 } do
 						local u, v = a * V.Board.W * k / 2, b * V.Board.H * k / 2
 						local x, y, z = spot.X - fz / flat * u - fx / flat * fy / far * v, spot.Y + flat / far * v, spot.Z + fx / flat * u - fz / flat * fy / far * v
+						-- ela vira para quem olha: a ponta de fora chega mais perto da câmera do que a conta de cima diz
+						local px, py = onScreen(view, aspect, x, y, z)
+						t.check(px > 0.012 and px < 0.988 and py > 0.01, string.format("%s: a ponta da placa sai da tela (%.2f, %.2f)", name, px, py))
 						if kind == "Stack" then -- o da PILHA! fica pendurado no guindaste, do lado: mais para fora que a asa de qualquer um
 							t.check(x > reach(y, z) and x > -4 or z > 6.7, string.format("%s: o guardião não atravessa o placar (%.1f, %.1f, %.1f)", name, x, y, z))
 						else
