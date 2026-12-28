@@ -494,8 +494,8 @@ def check(result):
         small = d.get("small") or 1
         clear = (d.get("right") or 0) > 270 * small + 20 or h * 0.89 - 12 <= h - 10 - 83 * small
         row(d.get("held") and d.get("ends") == 0 and near(d.get("bar"), 12, 1) and near(d.get("middle"), 0, 1) and d.get("left", -1) > 0 and clear and d.get("order") == 27,
-            f"{name}: preso no meio de baixo, a {d.get('bar')} px da faixa, sem soltar ({d.get('left'):.0f} px de cada lado, camada {d.get('order')})")
-        row((d.get("jump") or 999) < 0.2 * max(w, h), f"{name}: vai andando mesmo com a câmera cortando (o maior passo: {d.get('jump'):.0f} px)")
+            f"{name}: preso no meio de baixo, a {d.get('bar')} px da faixa, sem soltar ({d.get('left') or 0:.0f} px de cada lado, camada {d.get('order')})")
+        row((d.get("jump") or 999) < 0.2 * max(w, h), f"{name}: vai andando mesmo com a câmera cortando (o maior passo: {d.get('jump') or 0:.0f} px)")
         row((d.get("home") or 0) < 1.5 and d.get("still") and (d.get("back") or 0) < 1.5 and d.get("under") == 4, f"{name}: Dock(false) devolve sem soltar, e soltar também devolve ({d.get('home')}, {d.get('back')}, camada {d.get('under')})")
     row((get("stale") if get("stale") is not None else 99) < 1, f"pedir para prender sem ninguém segurando não vale para o próximo ({get('stale')})")
     row(get("plain") == ["ImageLabelImageLabelImageLabel", "FrameFrameFrame"], f"sem as imagens o botão é desenhado inteiro com quadros ({get('plain')})")
