@@ -249,7 +249,7 @@ end
 
 local function rootFrame(board: Board): CFrame
 	local at = Menu.Turned(board.place, board.yaw)
-	return board.frame * CFrame.new(at.X, at.Y + Menu.Shift(board.u, at.High), at.Z) * Parts.Turn(at.Tilt, at.Yaw, 0)
+	return board.frame * CFrame.new(at.X, at.Y + Menu.Shift(board.u, at), at.Z) * Parts.Turn(at.Tilt, at.Yaw, 0)
 end
 
 local moving: { BasePart }, frames: { CFrame } = {}, {}

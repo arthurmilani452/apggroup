@@ -2625,19 +2625,21 @@ Config.FX.TreadmillPlay = {
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.45, Speed = 6, Spread = 70, Size = { 0.5, 1.5 }, Alpha = 0.45, Color = { 236, 232, 240 }, Glow = 0.1, Rise = 2, Drag = 4 },
 }
 -- O QUADRO DOS JOGOS, do lado da esteira (contas no Shared/TreadmillMenu; quem desenha e ouve o clique é o TreadmillPicker; modelo QuadroJogos): a placa
--- com os seis botões, 2 fileiras de 3, e a medalha de cada um. Studs na escala 1: W x H = a placa, Ears = as orelhas em cima dela, Cols e Rows = de um
--- botão ao outro, Lift = quanto o botão fica acima do meio da fileira (embaixo dele a medalha), R = o raio, Front = quanto ele sai da placa
+-- com os seis botões, 2 fileiras de 3, e a medalha de cada um. Studs na escala 1: W x H = a placa, Frame = quanto a moldura passa dela, Ears = as orelhas em
+-- cima, Cols e Rows = de um botão ao outro, Lift = quanto o botão fica acima do meio da fileira, R = o raio, Front = quanto ele sai da placa, Medal = quanto o
+-- meio da medalha fica embaixo do meio dele. As fileiras são juntas de propósito: a medalha de uma chega na outra, e sobra tela para o dedo
 Config.FX.TreadmillMenu = {
 	Model = "QuadroJogos",
-	W = 6, H = 4.7, Ears = 1, Cols = 1.92, Rows = 2.16, Lift = 0.16, R = 0.86, Front = 0.34,
-	-- o tamanho na tela de quem corre com a câmera de sempre (Eye: atrás dele, sem mexer): Finger = o botão nunca fica menor que isto no toque (px); Want =
-	-- que parte da altura da tela ele quer ter (no toque, no mouse, no celular em pé), de Px[1] a Px[2]; Gap = a folga até os botões da tela
-	Eye = { X = 0.4, Y = 5.3, Far = 12.5, Pitch = 17, Fov = 70 }, Finger = 44.5, Want = { Touch = 0.125, Mouse = 0.1, Tall = 0.065 }, Px = { 46, 112 }, Gap = 3,
-	-- o lugar: na grama, logo depois do palco (Ring studs do meio dele, que fica em Middle), a mais de Inner da linha de quem corre (os braços do guardião
-	-- da esteira vão até 5,6); quanto mais estreita a tela, mais para longe ele vai (Deep: o normal e, se o dedo pedir, o máximo), e nunca menor que a escala Least. Ground = o chão; Foot = até onde a placa desce
-	Middle = -2.5, Ring = 10.7, Inner = 5.7, Deep = { 14, 21 }, Least = 0.9, Ground = -0.7, Foot = 1.5,
+	W = 6, H = 4.3, Frame = 0.16, Ears = 1, Cols = 1.92, Rows = 1.9, Lift = 0.12, R = 0.86, Front = 0.34, Medal = 0.82,
+	-- o tamanho na tela de quem corre com a câmera de sempre (Eye: atrás dele, sem mexer): Want = que parte da altura da tela o botão quer ter (no toque, no
+	-- mouse, no celular em pé), de Px[1] pixels a Px[2] no toque deitado ou Px[3] no resto; Gap = a folga até os botões da tela
+	Eye = { X = 0.4, Y = 5.3, Far = 12.5, Pitch = 17, Fov = 70 }, Want = { Touch = 0.125, Mouse = 0.1, Tall = 0.065 }, Px = { 45, 64, 112 }, Gap = 2,
+	-- o lugar: na grama, logo depois do palco (o poste a Ring studs do meio dele, que fica em Middle), a mais de Inner da linha de quem corre (os braços do
+	-- guardião da esteira vão até 5,6) e o meio dele a até Side; Deep = de que distância do olho ele é medido entre os botões da tela e o guardião, e nunca
+	-- menor que a escala Least. Ground = o chão; Foot = até onde a placa desce
+	Middle = -2.5, Ring = 10.35, Side = 13.6, Inner = 5.7, Deep = 14, Least = 1.1, Ground = -0.7, Foot = 1.5,
 	-- a placa é deitada para trás Tilt graus, em cima de um poste em pé que passa Back studs atrás do meio dela e desce Pole (o que sobra fica na terra)
-	Tilt = 17, Back = 0.8, Pole = 6.4,
+	Tilt = 17, Back = 0.8, Pole = 9,
 	-- onde ele fica para quem passa (e para o dono fora da esteira, com o celular em pé)
 	Stand = { X = 0.5, Y = 4.9, Z = 10.4, K = 1, Yaw = -44 },
 	-- com o celular em pé não cabe nada do lado: enquanto ele corre, o quadro dele fica por cima da cabeça (Head = até onde ela vai), mais perto da câmera
@@ -2649,7 +2651,7 @@ Config.FX.TreadmillMenu = {
 	Deny = { Time = 0.32, Side = 0.14, Turns = 3 }, -- o quadro de outra pessoa: o botão balança e não afunda
 	-- o convite: enquanto o dono corre e ainda não escolheu nada nele nesta visita, a cada Every s os botões pulam um depois do outro
 	Wave = { Every = 8, Each = 0.09, Time = 0.34, Up = 0.2 },
-	Rise = 0.45, Sink = 0.3, Deepest = 11, Hoist = 7, -- aparecer e sumir: sobe da grama (do lado) ou desce do céu (no alto)
+	Rise = 0.45, Sink = 0.3, Hoist = 7, -- aparecer e sumir: sobe da grama (do lado) ou desce do céu, de Hoist studs (no alto)
 	Turn = { Far = 48, Quick = 7 }, -- o quadro do dono olha para a câmera dele, até esta distância
 	Reach = 21, Tap = { Move = 14, Time = 0.45 }, Pad = 4, -- de onde ainda dá para apertar (studs da lona: menos que o Pick.Near do servidor); o que ainda é um toque; o controle escolhe por Pad s
 	Leap = { Base = 0.34, Each = 0.014, High = 3.4 }, -- o pulo dele para a lona: tempo = Base + Each por stud; High = a altura do arco

@@ -93,7 +93,7 @@ local function menu(ask: any): any
 	local w, h = ask.screen[1], ask.screen[2]
 	local long, short = math.max(w, h), math.min(w, h)
 	local place = Menu.Place({
-		W = w, H = h, Touch = ask.screen[3], Scale = math.clamp(math.min(long / S.RefW, short / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Menu = 3, Small = 3, Dock = BAR.H, DockW = BAR.W,
+		W = w, H = h, Touch = ask.screen[3], Scale = math.clamp(math.min(long / S.RefW, short / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Dock = BAR.H, DockW = BAR.W,
 	}, true)
 	if ask.stand then
 		place = Menu.Stand()
