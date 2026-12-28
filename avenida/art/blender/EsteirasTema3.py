@@ -85,6 +85,14 @@ def hoop(m, label, color, p, r, w, thick=0.12, segments=12, **mat):
     m.add(label, color, shape_band, lp.place(p), mat.get("material", ""), profile=[(r - 0.05, -k), (r + thick, -k * 0.7), (r + thick, k * 0.7), (r - 0.05, k)], segments=segments)
 
 
+def shape_hoop_(bm, profile, segments):
+    """O anel inteiro: o perfil fechado [(raio, y), ...] girado no eixo Y."""
+    rings = [[bm.verts.new((r * math.cos(2 * math.pi * k / segments), y, -r * math.sin(2 * math.pi * k / segments))) for k in range(segments)] for r, y in profile]
+    for a, b in zip(rings, rings[1:] + rings[:1]):
+        for k in range(segments):
+            bm.faces.new((a[k], a[(k + 1) % segments], b[(k + 1) % segments], b[k]))
+
+
 def shape_strip(bm, points, r, sides=3):
     """A meia-cana deitada: metade de um tubo ao longo de `points` (x, y), virada para cima."""
     rows = [[bm.verts.new((x, y + r * math.sin(math.pi * k / sides), -r * math.cos(math.pi * k / sides))) for k in range(sides + 1)] for x, y in points]
@@ -422,7 +430,333 @@ def samurai():
     return e.done()
 
 
-ALL = {5: neon, 11: samurai}
+# ------------------------------------------------------------------------------------------------------------------------------------------ 12
+
+
+def shard(m, tones, p, way, tall, r, sides=6, seed=0, label="Cristal", light=(0.28, 0.42, 0.86), base=0.7, tip=0.3, root=False, **mat):
+    """Um cristal de gelo que nasce em `p` e cresce para `way`: o prisma torto que engorda e fecha numa ponta fora do centro. Cada face leva o tom de
+    `tones` (branco, claro, médio, escuro) conforme o lado para onde olha; um tom só pinta tudo."""
+    rnd = lp.random.Random(seed)
+    at = aim(p, way) @ lp.place(rot=(0, 0, -90)) @ lp.place(rot=(0, rnd.uniform(0, 60), 0))
+    wob = [rnd.uniform(0.86, 1.12) for _ in range(sides)]
+    rows = []
+    for t, q in ((0.0, base), (0.24, 1.0), (1 - tip, 0.88)):
+        ring = []
+        for k in range(sides):
+            a = -2 * math.pi * k / sides
+            y = tall * (t + (0.1 * tip * math.sin(a * 2 + seed) if t > 0.5 else 0))
+            ring.append(at @ lp.Vector((r * q * wob[k] * math.cos(a), y, r * q * wob[k] * math.sin(a))))
+        rows.append(ring)
+    top = at @ lp.Vector((r * rnd.uniform(-0.3, 0.3), tall, r * rnd.uniform(-0.3, 0.3)))
+    faces = [(a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]) for a, b in zip(rows, rows[1:]) for k in range(sides)]
+    faces += [(rows[-1][k], rows[-1][(k + 1) % sides], top) for k in range(sides)]
+    if root:
+        faces.append(tuple(rows[0][::-1]))
+    sun = lp.Vector(light).normalized()
+    groups = {}
+    for f in faces:
+        d = (f[1] - f[0]).cross(f[2] - f[0]).normalized().dot(sun)
+        tone = 0 if d > 0.4 else 1 if d > -0.35 else 2
+        groups.setdefault(0 if len(tones) == 1 else tone + (len(f) > 3), []).append(f)  # a ponta é um tom mais clara: é o gelo fino
+
+    def some(bm, faces):
+        for f in faces:
+            bm.faces.new([bm.verts.new(v) for v in f])
+        lp.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    for k, fs in groups.items():
+        raw(m, label, tones[k], some, None, mat.get("material", ""), faces=fs)
+
+
+def icicle(m, color, p, tall, r, label="Pingente", segments=5):
+    m.lathe(label, color, [(0.0, -tall), (r * 0.42, -tall * 0.52), (r, 0.0), (0.0, 0.1)], pos=p, segments=segments)
+
+
+def shape_flake(bm, r, w, high):
+    """O floco de neve, olhando para +Y: seis braços com dois pares de galhos, tudo de crista alta no meio."""
+    def bar(a, b, wa, wb):
+        a, b = lp.Vector((a[0], 0, a[1])), lp.Vector((b[0], 0, b[1]))
+        side = (b - a).normalized().cross(lp.Vector((0, 1, 0)))
+        end = b + (b - a).normalized() * wb
+        up = lp.Vector((0, high, 0))
+        for f in SIDES:
+            q = [bm.verts.new(v) for v in (a + side * wa, b + side * wb, end, b - side * wb, a - side * wa)]
+            t0, t1 = bm.verts.new(a + up * f), bm.verts.new(b + up * f * 0.8)
+            fs = [(q[0], q[1], t1, t0), (q[1], q[2], t1), (q[2], q[3], t1), (q[3], q[4], t0, t1)]
+            for g in fs:
+                bm.faces.new(g if f > 0 else g[::-1])
+    for k in range(6):
+        a = math.pi * k / 3
+        d, n = (math.sin(a), math.cos(a)), (math.cos(a), -math.sin(a))
+        bar((0, 0), (d[0] * r * 0.94, d[1] * r * 0.94), w, w * 0.62)
+        for t, q in ((0.4, 0.3), (0.68, 0.24)):
+            for s in SIDES:
+                p = (d[0] * r * t, d[1] * r * t)
+                bar(p, (p[0] + (d[0] * 0.62 + n[0] * s * 0.8) * r * q, p[1] + (d[1] * 0.62 + n[1] * s * 0.8) * r * q), w * 0.66, w * 0.46)
+
+
+def snow(m, color, p, size, seed=0, label="Neve"):
+    """Um montinho de neve fofa."""
+    m.blob(label, color, 1.0, pos=p, scale=size, subdivisions=2, lumps=0.05, seed=seed)
+
+
+def gelo():
+    """O trono de gelo: o leque de cristais gigantes faz a coroa, com o floco de neve enorme girando no meio, a neve em cima de tudo e os pingentes. Os
+    corrimãos são de gelo, com neve em cima e um buquê de cristais na ponta. Atrás, o saco de dinheiro que congelou dentro do bloco."""
+    navy, deep, ice, pale = c(18, 30, 92), c(48, 72, 206), c(74, 158, 250), c(206, 240, 255)
+    white, glass, glow = c(250, 253, 255), c(140, 218, 255), c(36, 140, 190)
+    sack, gold = c(196, 142, 84), c(255, 200, 60)
+    flake = (-3.95, 12.0, 0)
+    e = Tema(12, far=3000, movers={"Floco": (flake, (1, 0, 0))}, keep=("Cristal", "Vidro"))
+    m = e.m
+    tri = (white, pale, ice, deep)
+    e.deck(deep, navy, pale, ice, hub_mat={})
+    e.arch(ice, [(4.1, 0.0, 0.3), (4.3, 4.6, 0.3), (4.0, 7.7, 0.4), (2.6, 9.1, 0.4)], depth=1.6, bevel=0.22, segments=1, steps=1)
+    e.hollow(navy)
+    e.screen(navy, pale)
+    e.motor(deep, pale)
+    e.skirt(deep, pale)
+    rnd = lp.random.Random(12)
+    for k in range(9):  # as rachaduras claras da lona
+        x, z = 4.4 - 1.0 * k, rnd.uniform(-1.6, 1.6)
+        pts = [(x, z), (x - 0.5, z + rnd.uniform(-0.5, 0.5)), (x - 0.9, z + rnd.uniform(-0.6, 0.6))]
+        rows = [[(a, e.top + 0.02, b + w) for w in (0.05 - 0.02 * i, -0.05 + 0.02 * i)] for i, (a, b) in enumerate(pts)]
+        raw(m, "Neve", pale, shape_ribbon, None, rows=rows)
+
+    # a coroa: os cristais grandes são de vidro, com o miolo opaco dentro; os pequenos preenchem o pé
+    big = ((1.0, 8.6, 6, 8.4, 1.15, -0.45), (2.3, 8.3, 20, 8.9, 1.25, -0.1), (3.3, 7.8, 40, 7.3, 1.1, 0.15), (3.6, 7.0, 63, 5.4, 0.92, 0.0))
+    small = ((1.7, 8.7, 27, 3.7, 0.52, 0.75), (2.9, 8.2, 47, 3.4, 0.5, 0.75), (3.7, 7.1, 78, 3.2, 0.5, 0.65), (0.0, 8.7, 0, 5.4, 0.8, -0.9), (1.9, 8.6, 30, 4.4, 0.6, -0.95), (3.2, 7.6, 58, 3.6, 0.55, -0.8))
+    for s in SIDES:
+        for k, (z, y, deg, tall, r, x) in enumerate(big):
+            a = math.radians(deg)
+            way, p = (0.03 * (-1) ** k, math.cos(a), s * math.sin(a)), (MID + x, y, s * z)
+            shard(m, (glass,), p, way, tall, r, seed=k + 3, label="Vidro", **GLASS)
+            shard(m, tri, p, way, tall * 0.94, r * 0.8, seed=k + 3)
+            if k in (1, 2):  # a luz fria por dentro: o miolo aceso aparece na fresta entre dois cristais
+                q = lp.Vector(p) + lp.Vector((0.95, 0, -0.5 * s))
+                shard(m, (glow,), tuple(q), way, tall * 0.55, r * 0.4, seed=k + 8, sides=5, label="Luz", **NEON)
+        for k, (z, y, deg, tall, r, x) in enumerate(small):
+            if z == 0 and s < 0:
+                continue
+            a = math.radians(deg)
+            shard(m, tri, (MID + x, y, s * z), (0.05 if x > 0 else -0.05, math.cos(a), s * math.sin(a)), tall, r, seed=k + 20, sides=5)
+
+    # os pilares: feixes de cristal encostados no arco, na frente e atrás
+    for s in SIDES:
+        for k, (x, z, tall, r, lean) in enumerate(((0.72, 3.05, 7.9, 0.5, 0.0), (0.66, 3.75, 6.6, 0.62, 0.03), (0.3, 4.3, 5.2, 0.6, 0.06), (-0.72, 3.2, 7.6, 0.55, 0.0), (-0.66, 3.95, 6.2, 0.66, 0.05))):
+            shard(m, tri, (MID + x, 0.1, s * z), (0.02 if x > 0 else -0.02, 1, s * lean), tall, r, seed=k + 50 + (s > 0), label="Pilar", tip=0.2)
+        for k, (z, tall) in enumerate(((0.55, 1.5), (1.55, 1.9), (2.5, 2.3))):  # os cristais da testa do arco, em volta do floco
+            shard(m, tri, (FRONT + 0.05, 7.95, s * z), (0.16, 1, s * (0.1 + 0.12 * k)), tall, 0.36, seed=k + 60, sides=5, label="Pilar")
+
+    # a neve em cima do arco e os pingentes da beirada
+    for x, y, z, w in ((0.35, 9.15, 0.0, (0.95, 0.42, 1.7)), (0.35, 8.95, 2.0, (0.9, 0.4, 1.1)), (0.35, 8.95, -2.0, (0.9, 0.4, 1.1)), (0.3, 8.1, 3.5, (0.85, 0.4, 0.9)), (0.3, 8.1, -3.5, (0.85, 0.4, 0.9))):
+        snow(m, white, (MID + x, y, z), w, seed=int(z * 3) + 9)
+    for k, (z, tall) in enumerate(((0.35, 0.9), (0.95, 0.6), (1.6, 1.05), (2.2, 0.7), (2.75, 1.3), (3.3, 0.8), (3.8, 1.5))):
+        for s in SIDES:
+            icicle(m, pale, (FRONT + 0.12, 8.75 - 0.32 * max(0, z - 2.2), s * z), tall, 0.17)
+            icicle(m, pale, (BACK - 0.12, 8.75 - 0.32 * max(0, z - 2.2), s * z), tall * 1.2, 0.18)
+
+    # o floco gigante, no eixo de gelo
+    f = Sub(m, flake, (0, 0, -90), label="Floco")
+    f.add("F", white, shape_flake, r=2.6, w=0.3, high=0.3)
+    f.lathe("F", ice, [(0.0, -0.42), (0.5, -0.26), (0.5, 0.26), (0.28, 0.42), (0.0, 0.42)], segments=6)
+    capsule_between(m, "Vulto", deep, (MID, flake[1], 0), (flake[0], flake[1], 0), 0.3, segments=6, rings=1)
+
+    # os corrimãos: a barra de gelo com a neve em cima, os pingentes e o buquê de cristais
+    path = [(4.3, 1.9), (3.3, 2.45), (1.6, 3.2), (-0.6, 3.95), (-2.8, 4.7), (-5.0, 5.5)]
+    high, way = e.rails(ice, line=path, r=0.44, segments=6)
+    for s in SIDES:
+        z = s * RAIL
+        xs = (3.6, 2.6, 1.5, 0.3, -0.9, -2.1, -3.3, -4.5)
+        m.tube("Neve", white, [(x, high(x) + 0.2, z) for x in xs], [0.24, 0.46, 0.36, 0.48, 0.38, 0.5, 0.4, 0.44], segments=9, cap_rings=1)
+        for k, x in enumerate((2.3, 1.2, 0.2, -1.1, -2.2, -3.4)):
+            icicle(m, pale, (x, high(x) - 0.34, z), (0.7, 1.1, 0.6, 1.2, 0.8, 1.3)[k], 0.16)
+        for k, (dx, dz, wx, wz, tall, r) in enumerate(((0.0, 0.0, 0.12, 0.05, 3.0, 0.52), (-0.35, 0.5, -0.1, 0.42, 2.0, 0.36), (0.35, 0.35, 0.5, 0.3, 1.8, 0.34), (0.3, -0.4, 0.42, -0.28, 1.6, 0.32))):
+            shard(m, tri, (4.35 + dx, 0.2, z + s * dz), (wx, 1, s * wz), tall, r, seed=k + 40, sides=6)
+        snow(m, white, (4.35, 0.16, z), (1.15, 0.42, 1.0), seed=5)
+        # a neve do chão e os cristais que nascem no pé do arco
+        for x, w in ((2.1, (1.2, 0.34, 0.7)), (-0.4, (1.4, 0.42, 0.75)), (-3.0, (1.3, 0.5, 0.85))):
+            snow(m, white, (x, 0.62, s * 3.75), w, seed=int(x * 7) + 60)
+        shard(m, tri, (-4.2, 0.2, s * 4.3), (0.18, 1, s * 0.16), 3.4, 0.55, seed=71, sides=6)
+        shard(m, tri, (-3.5, 0.2, s * 4.55), (0.4, 1, s * 0.1), 2.0, 0.38, seed=72, sides=5)
+
+    # as costas, para a praça: o saco de dinheiro congelado no bloco
+    out = e.back(deep, navy, high=6.6, wide=5.8)
+    x, y = out - 0.55, 3.3
+    q = Sub(m, (x, y - 1.75, 0), scale=(0.62, 1.0, 1.0))
+    q.lathe("Saco", sack, [(0.7, 0.0), (1.36, 0.35), (1.6, 1.1), (1.42, 1.95), (0.8, 2.6), (0.46, 2.86), (0.74, 3.3), (0.6, 3.42)], segments=14)
+    q.add("Saco", gold, shape_band, lp.place((0, 2.84, 0)), profile=[(0.44, -0.2), (0.62, 0.0), (0.44, 0.2)], segments=12)
+    m.text("Saco", gold, "$", 2.3, 0.16, pos=(x - 1.02, y - 0.65, 0), rot=(0, 90, 0))
+    soft(m, "Vidro", glass, (1.7, 5.3, 4.6), (out - 0.75, y + 0.1, 0), 0.9, plane="ZY", bevel=0.4, segments=1, steps=1, **GLASS)
+    for z, w in ((0.0, (0.9, 0.36, 1.3)), (1.5, (0.8, 0.32, 0.9)), (-1.5, (0.8, 0.32, 0.9))):
+        snow(m, white, (out - 0.6, 6.05 - abs(z) * 0.06, z), w, seed=int(z * 5) + 80)
+        snow(m, white, (out - 1.2, 0.25, z * 1.3), (0.9, 0.42, 1.2), seed=int(z * 5) + 90)
+    for s in SIDES:
+        shard(m, tri, (out - 0.6, 0.15, s * 2.7), (-0.25, 1, s * 0.3), 3.4, 0.55, seed=95)
+        shard(m, tri, (out - 1.1, 0.15, s * 2.2), (-0.5, 1, s * 0.12), 1.9, 0.4, seed=96, sides=5)
+    return e.done()
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------ 14
+
+
+def frame(p, lean, roll):
+    """O quadro de um anel de planeta em `p`: o Y dele é o eixo, inclinado `lean` graus para quem corre e `roll` graus para o lado."""
+    return lp.place(p) @ lp.place(rot=(roll, 0, 0)) @ lp.place(rot=(0, 0, -lean))
+
+
+def axis_of(lean, roll):
+    v = frame((0, 0, 0), lean, roll) @ lp.Vector((0, 1, 0))
+    return (v.x, v.y, v.z)
+
+
+def shape_ribbon(bm, rows):
+    """Uma fita chapada: cada linha tem os dois lados dela. A frente é a de quem vê o primeiro lado à esquerda de quem anda."""
+    vs = [[bm.verts.new(p) for p in row] for row in rows]
+    for a, b in zip(vs, vs[1:]):
+        bm.faces.new((a[0], a[1], b[1], b[0]))
+
+
+def spark(m, label, color, p, r, way=(0, 1, 0), turn=0.0, **mat):
+    """A estrelinha de quatro pontas, chapada, olhando para `way`."""
+    line = []
+    for k in range(8):
+        a, q = math.pi * k / 4, r if k % 2 == 0 else r * 0.3
+        line.append((0, q * math.cos(a), q * math.sin(a)))
+
+    def star4(bm):
+        bm.faces.new([bm.verts.new(v) for v in line])
+    raw(m, label, color, star4, aim(p, way, up=(0, 1, 0) if abs(way[1]) < 0.9 else (1, 0, 0)) @ lp.place(rot=(turn, 0, 0)), mat.get("material", ""))
+
+
+def globe(m, color, stripes, r, at, segments=18, rings=10, label="Planeta"):
+    """O planeta de faixas: `stripes` = {número da faixa (de baixo para cima): cor}; as outras são da cor de base."""
+    q = Sub(m)
+    q.at = at
+    for k in range(rings):
+        a, b = (math.pi * (k + d) / rings - math.pi / 2 for d in (0, 1))
+        band_ = [(r * math.cos(a), r * math.sin(a)), (r * math.cos(b), r * math.sin(b))]
+        paint_ = stripes.get(k, color)
+        if k in (0, rings - 1):
+            q.lathe(label, paint_, [(max(0.0, x) if abs(x) > 1e-6 else 0.0, y) for x, y in band_], segments=segments)
+        else:
+            raw(q, label, paint_, shape_band, profile=band_, segments=segments)
+
+
+def galaxia():
+    """A nave: os dois foguetes são as colunas do arco e, em cima, o planeta gigante no berço de ouro, com o anel inclinado que gira para um lado e o aro
+    das luas que gira para o outro. Os corrimãos acabam em dois planetinhas. Atrás, a escotilha com a galáxia em espiral. O fogo só acende com alguém
+    correndo."""
+    night, white, gold, violet = c(38, 28, 92), c(246, 246, 255), c(255, 196, 70), c(120, 66, 226)
+    rose, peach, cyan, lilac = c(236, 70, 178), c(255, 150, 120), c(58, 200, 232), c(196, 164, 255)
+    fire, core = c(226, 96, 20), c(236, 186, 60)
+    planet, lean, roll, lean2, roll2 = (MID, 14.35, 0), 30, 17, -20, -24
+    e = Tema(14, far=3000, movers={"Anel": (planet, axis_of(lean, roll)), "Orbita": (planet, axis_of(lean2, roll2))}, hides=("Fogo",), keep=("Foguete", "Planeta", "Berco"))
+    m = e.m
+    e.deck(night, night, gold, gold, rail_mat=METAL)
+    e.hollow(night)
+    e.screen(night, gold, **METAL)
+    e.motor(violet, night)
+    e.skirt(night, gold, METAL)
+    rnd = lp.random.Random(14)
+    for k in range(16):  # as estrelas da lona
+        spark(m, "Estrela", (white, lilac)[k % 2], (4.6 - 0.56 * k, e.top + 0.02, rnd.uniform(-1.9, 1.9)), rnd.uniform(0.14, 0.3), turn=rnd.uniform(0, 90))
+
+    # o arco da nave, entre os foguetes, com o friso de ouro e as estrelas
+    e.arch(night, [(3.55, 0.0, 0.2), (3.55, 7.3, 0.7), (2.85, 8.9, 0.9), (1.75, 10.0, 0.6)], depth=1.7, bevel=0.14, segments=1, steps=3)
+    line = [(3.14, 7.2), (2.96, 7.95), (2.62, 8.7), (2.2, 9.3), (1.62, 9.72)]
+    for x in (FRONT + 0.12, BACK - 0.12):
+        m.sweep("Friso", gold, [(x, y, z) for z, y in line] + [(x, y, -z) for z, y in line[::-1]], 0.11, segments=5, **METAL)
+        way = (1 if x > MID else -1, 0, 0)
+        for z, y, r in ((0, 8.62, 0.62), (1.25, 8.35, 0.36), (-1.25, 8.35, 0.36), (2.15, 7.75, 0.26), (-2.15, 7.75, 0.26)):
+            spark(m, "Estrela", white, (x + 0.05 * way[0], y, z), r, way)
+
+    # os dois foguetes
+    for s in SIDES:
+        q = Sub(m, (MID + 0.1, 0, s * 3.98))
+        q.lathe("Foguete", white, [(0.78, 2.2), (1.0, 3.1), (1.1, 5.0), (1.06, 7.4), (0.88, 9.3)], segments=14)
+        q.lathe("Foguete", violet, [(0.88, 9.26), (0.74, 10.3), (0.46, 11.4), (0.16, 12.2)], segments=14)
+        q.lathe("Bico", gold, [(0.18, 12.12), (0.2, 12.26), (0.07, 12.4), (0.0, 13.0)], segments=6, **METAL)
+        q.lathe("Faixa", violet, [(0.72, 1.98), (0.86, 2.3), (1.03, 3.16)], segments=14)
+        for y, r in ((3.2, 1.02), (9.22, 0.89)):
+            hoop(q, "Argola", gold, (0, y, 0), r, 0.3, thick=0.1, segments=12, **METAL)
+        for y, r, high_ in ((8.55, 0.955, 0.24), (4.3, 1.07, 0.5)):  # as faixas pintadas
+            q.add("Faixa", violet, shape_band, lp.place((0, y, 0)), profile=[(r + 0.015, -high_ / 2), (r + 0.01, high_ / 2)], segments=14)
+        q.lathe("Bocal", gold, [(0.42, 2.1), (0.44, 1.8), (0.7, 1.3), (0.3, 1.7)], segments=10, **METAL)
+        for turn in (45, 135, 225, 315):  # as aletas, que também são os pés
+            f = Sub(q, (0, 0, 0), (0, turn, 0))
+            rows = ((4.7, 0.8, 0.98, 0.1), (3.1, 0.8, 1.64, 0.17), (1.35, 1.1, 1.98, 0.15), (0.12, 1.6, 2.02, 0.12))  # (altura, de, até, meia grossura)
+            loft(f, "Foguete", violet, [[(a, y, -w), (b, y, -w * 0.45), (b, y, w * 0.45), (a, y, w)] for y, a, b, w in rows])
+        for way in (1, -1):  # as escotilhas
+            for y, r in ((7.6, 0.44), (6.1, 0.3)):
+                w = seated(q, (way * (1.0 if y > 7 else 1.04), y, 0), (way, 0.03, 0))
+                w.add("Escotilha", gold, shape_band, lp.place(rot=(0, 0, -90)), "Metal", profile=[(r * 1.36, -0.06), (r * 1.2, 0.18), (r * 0.94, 0.1)], segments=12)
+                w.dome("Escotilha", cyan, r, 0.16, rot=(0, 0, -90), segments=10, rings=2)
+        for r, high, color in ((0.52, 1.5, fire), (0.3, 1.1, core)):
+            q.lathe("Fogo", color, [(0.0, 1.7 - high), (r * 0.6, 1.7 - high * 0.62), (r, 1.7 - high * 0.2), (r * 0.7, 1.7)], segments=6, **NEON)
+
+    # o berço de ouro e o planeta
+    m.lathe("Berco", gold, [(1.55, 9.9), (0.98, 10.4), (0.56, 11.0), (0.98, 11.65), (1.74, 12.5), (1.5, 12.52)], pos=(MID, 0, 0), segments=14, **METAL)
+    globe(m, violet, {2: rose, 3: peach, 5: rose, 6: lilac, 9: rose}, 2.45, frame(planet, lean, roll), segments=26, rings=12, label="Mundo")
+    globe(m, violet, {1: rose, 2: peach, 3: lilac, 4: rose}, 2.2, frame(planet, lean, roll), segments=11, rings=6)  # o miolo: o que se vê de longe
+    ring = Sub(m, label="Anel")
+    ring.at = frame(planet, lean, roll)
+    for color, line, mat in ((gold, [(3.16, 0.0), (3.4, 0.11), (3.66, 0.0), (3.4, -0.11)], METAL), (lilac, [(3.76, 0.0), (4.2, 0.1), (4.74, 0.0), (4.2, -0.1)], {}),
+                             (cyan, [(4.84, 0.0), (5.02, 0.07), (5.2, 0.0), (5.02, -0.07)], {})):
+        ring.add("A", color, shape_hoop_, None, mat.get("material", ""), profile=line, segments=24)
+    for k in range(5):  # as pedras de gelo do anel: mostram que ele gira
+        a = 2 * math.pi * k / 5 + 0.3
+        ring.blob("A", white, (0.36, 0.26, 0.32, 0.22, 0.3)[k], pos=(4.2 * math.cos(a), 0.12, 4.2 * math.sin(a)), subdivisions=1, lumps=0.2, seed=k)
+    for a in (0, 120, 240):  # os fios que prendem os anéis no planeta
+        t = math.radians(a)
+        ring.box("A", gold, (2.6, 0.05, 0.13), (3.65 * math.cos(t), 0, -3.65 * math.sin(t)), (0, a, 0), **METAL)
+    orbit = Sub(m, label="Orbita")
+    orbit.at = frame(planet, lean2, roll2)
+    orbit.torus("O", gold, 5.42, 0.085, segments=27, tube_segments=3, **METAL)
+    for a, r, color in ((20, 0.62, cyan), (150, 0.44, peach), (262, 0.52, white)):
+        t = math.radians(a)
+        orbit.sphere("O", color, r, pos=(5.42 * math.cos(t), 0, 5.42 * math.sin(t)), segments=8, rings=5)
+
+    # os corrimãos brancos, com o planetinha de anel na ponta
+    path = [(4.5, 2.1), (3.5, 2.54), (2.5, 2.92), (1.5, 3.27), (0.5, 3.62), (-0.6, 3.99), (-1.7, 4.36), (-2.8, 4.75), (-3.7, 5.08), (-5.0, 5.6)]
+    high, way = e.rails(white, line=path, r=0.42, segments=12, n=1, label="Corrimao")
+    e.rails(white, line=path, r=0.36, segments=5, n=1, label="Vulto")  # o miolo: o que se vê de longe
+    for s in SIDES:
+        z = s * RAIL
+        for x in (2.5, 0.1, -2.6):
+            band(m, "Argola", gold, (x, high(x), z), way(x), 0.42, 0.5, thick=0.15, segments=9, **METAL)
+        m.lathe("Vulto", night, [(0.3, 1.4), (0.48, 2.2), (0.5, 2.9), (0.0, 3.2)], pos=(4.5, 0, z), segments=7)  # de longe, o miolo do planetinha
+        m.lathe("Vulto", night, [(0.82, 0.0), (0.82, 0.3), (0.62, 0.46), (0.4, 0.9), (0.36, 1.5)], pos=(4.5, 0, z), segments=8)
+        m.lathe("Pe", gold, [(0.34, 1.46), (0.6, 1.72), (0.76, 2.1), (0.66, 2.12)], pos=(4.5, 0, z), segments=14, **METAL)
+        at = frame((4.5, 2.72, z), -12, 20 * s)
+        globe(m, cyan, {1: white, 3: violet}, 0.78, at, segments=12, rings=6, label="Mundo")
+        g = Sub(m)
+        g.at = at
+        g.add("Mundo", rose, shape_hoop_, profile=[(0.94, 0.0), (1.08, 0.09), (1.24, 0.0), (1.08, -0.09)], segments=16)
+
+    # as costas, para a praça: a escotilha com a galáxia
+    out = e.back(violet, night, high=6.8, wide=5.4)
+    y = 3.75
+    hatch = seated(m, (out - 0.02, y, 0), (-1, 0, 0))
+    hatch.add("Escotilha", gold, shape_band, lp.place(rot=(0, 0, -90)), "Metal", profile=[(2.36, -0.1), (2.34, 0.2), (2.1, 0.3), (1.94, 0.0)], segments=22)
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        hatch.lathe("Escotilha", white, [(0.12, 0.2), (0.0, 0.36)], pos=(0, 2.18 * math.cos(a), 2.18 * math.sin(a)), rot=(0, 0, -90), segments=6)
+    for arm, color in enumerate((rose, cyan, rose, cyan)):
+        rows = []
+        for k in range(12):
+            t = k / 11
+            a = math.radians(90 * arm + 235 * t)
+            r, w = 0.3 + 1.42 * t ** 0.85, 0.3 * (1 - t) ** 0.6 + 0.02
+            rows.append([(0.1 - 0.03 * t, (r + d) * math.cos(a), (r + d) * math.sin(a)) for d in (-w * 0.5, w * 0.5)])
+        raw(hatch, "Galaxia", color, shape_ribbon, None, rows=rows)
+    hatch.dome("Galaxia", white, 0.42, 0.24, pos=(0.02, 0, 0), rot=(0, 0, -90), segments=10, rings=2)
+    for k in range(14):
+        a, r = rnd.uniform(0, 6.28), rnd.uniform(0.7, 1.75)
+        spark(m, "Estrela", white, (out - 0.11, y + r * math.cos(a), r * math.sin(a)), rnd.uniform(0.09, 0.2), (-1, 0, 0), turn=rnd.uniform(0, 90))
+    return e.done()
+
+
+ALL = {5: neon, 11: samurai, 12: gelo, 14: galaxia}
 
 
 def build():
