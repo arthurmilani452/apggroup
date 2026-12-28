@@ -170,10 +170,6 @@ return function(t: any)
 			end
 			for label, row in life.Movers do
 				local name = n .. " " .. label
-				if row.Pulse then
-					T.ok(row.At == nil and row.Axis == nil, name .. " só aparece e some")
-					continue
-				end
 				T.eq(#row.At, 3)
 				T.near(row.Axis[1] ^ 2 + row.Axis[2] ^ 2 + row.Axis[3] ^ 2, 1, 1e-5)
 				T.ok((row.Spin or row.Swing or row.Slide or row.Hop) ~= nil, name .. " não faz nada")
@@ -213,28 +209,6 @@ return function(t: any)
 				end
 			end
 			T.ok(loose <= 8, "quase nada solto no ar na " .. n)
-		end
-	end)
-
-	T.test("treadmill look: a luz que respira some um tanto e volta, devagar, sem apagar", function()
-		local rows = { { Pulse = 0.55, Rate = 0.3 } } -- a conta, mesmo que nenhuma a use; e a de cada esteira que usa
-		for _, life in FX.Theme do
-			for _, row in life.Movers do
-				if row.Pulse then
-					table.insert(rows, row)
-				end
-			end
-		end
-		for n, row in rows do
-			T.ok(row.Pulse > 0.2 and row.Pulse < 0.8 and row.Rate <= 0.5, "respira devagar e nunca apaga: " .. n)
-			local lo, hi = 1, 0
-			for step = 0, 600 do
-				local angle, slide, gone = Look.Pose(row, step / 60, 0)
-				T.ok(angle == 0 and slide == 0, "só a luz muda")
-				lo, hi = math.min(lo, gone), math.max(hi, gone)
-			end
-			T.near(lo, 0, 0.02)
-			T.near(hi, row.Pulse, 0.02)
 		end
 	end)
 

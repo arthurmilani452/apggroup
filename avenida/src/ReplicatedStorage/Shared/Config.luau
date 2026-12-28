@@ -2388,7 +2388,7 @@ Config.FX.Treadmill.New = {
 	},
 }
 -- As esteiras com tema (EsteiraTema<n>, art/blender/EsteirasTema*.py), no mesmo formato das de cima. Poucas peças, e com calma: uma ou duas por esteira,
--- e nada treme sem parar. Um jeito só delas, sem At nem Axis: Pulse (a luz que respira: quanto dela some, de 0 a 1). Nenhuma tem som
+-- e nada treme sem parar. Nenhuma tem som
 Config.FX.Treadmill.Theme = {
 	-- ferro-velho: a luminária torta balança em cima do arco e, atrás, a roda de bicicleta gira
 	[1] = {
