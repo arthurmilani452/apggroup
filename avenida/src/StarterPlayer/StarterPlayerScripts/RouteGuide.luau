@@ -6,7 +6,7 @@
 	Só guia: não muda prêmio, tempo nem distância de nada.
 	  RouteGuide.Start(onHeight)    - cria tudo; onHeight(aparece, altura) avisa o ClientMain para descer o que vem embaixo
 	  RouteGuide.Update(snapshot)   - recebe o State (Tutorial, Weapons, Cooldowns, PlotIndex)
-	  RouteGuide.Mark(alvo ou nil)  - um golpe (o id dele), "Base", "JunkShop" ou nil para parar
+	  RouteGuide.Mark(alvo ou nil)  - um golpe (o id dele), "Base", "JunkShop", "Plot<n>" (a vingança), "Crown<n>" (a coroa) ou nil para parar
 	  RouteGuide.Marked()           - o que está marcado
 	  RouteGuide.StateOf(golpe)     - HeistBook.State com o que a tela sabe agora
 	  RouteGuide.Fly(desenho, de, tamanho) - o desenho voa do celular até o cartão
@@ -66,11 +66,17 @@ function RouteGuide.Name(goal: string): string
 		local plots = Workspace:FindFirstChild("Plots")
 		local plot = plots and plots:FindFirstChild(goal)
 		return Locale.T("REVENGE_ROUTE", { name = tostring(plot and plot:GetAttribute("OwnerName") or "") })
+	elseif string.match(goal, "^Crown%d+$") then -- a coroa da avenida (DisputePanel)
+		local dispute = ReplicatedStorage:FindFirstChild("Dispute")
+		return Locale.T("DISPUTE_ROUTE", { name = tostring(dispute and dispute:GetAttribute("CrownName") or "") })
 	end
 	return Locale.T("SHOP_" .. goal)
 end
 
 function RouteGuide.Icon(goal: string): string
+	if string.match(goal, "^Crown%d+$") then
+		return if (AssetIds.dis_coroa or "") ~= "" then "dis_coroa" else "EmblemaCoroa"
+	end
 	local heist = HeistBook.Find(goal)
 	return if heist then heist.Icon elseif goal == "Base" then "casa" elseif goal ~= "JunkShop" then (if AssetIds.vinganca then "vinganca" else "casa") else "pecas"
 end

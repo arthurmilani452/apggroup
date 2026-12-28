@@ -112,6 +112,44 @@ return function(t)
 		t.eq(R.Rival(three, 99), nil, "quem não tem casa, com ninguém")
 	end
 
+	-- o que cada cartão da janela diz: quem está na frente, o meu lugar e o caminho para passar; sempre "falta tanto", nunca bronca
+	do
+		local function card(rows, kind, id, holder)
+			local c = R.Card(rows, kind, id, holder)
+			local words = {}
+			for _, key in { "Head", "Line", "Tip" } do
+				local line = (c :: any)[key]
+				table.insert(words, line and (line.Key .. "(" .. table.concat({ tostring(line.Args.n or ""), tostring(line.Args.of or ""), tostring(line.Args.level or ""), tostring(line.Args.name or "") }, " ") .. ")") or "-")
+			end
+			return (if c.First then c.First.Id .. "=" .. c.Value else "ninguém") .. " | " .. table.concat(words, " | "), c
+		end
+		local income = {}
+		for level = 1, Config.Farm.MaxLevel do
+			income[level] = Formulas.FarmIncome(level)
+		end
+		local three = { row(1, 3, 2), row(2, 5, 6), row(3, 4, 0) }
+		local said, c = card(three, "Farm", 1)
+		t.eq(said, ("2=%d | DISPUTE_PLACE(3 3  ) | DISPUTE_GAP(%d   P3) | DISPUTE_NEED(  5 P3)"):format(income[5], income[4] - income[3]), "o terceiro: quanto falta para o da frente DELE e o nível que passa")
+		t.eq(c.Mine, income[3], "o meu número, dentro da barra")
+		t.check(math.abs(c.Fill - income[3] / income[4]) < 1e-6, "a barra: quanto eu já tenho do que o da frente tem")
+		t.eq((card(three, "Farm", 2)), ("2=%d | DISPUTE_FIRST(   ) | DISPUTE_LEAD(%d   P3) | -"):format(income[5], income[5] - income[4]), "o primeiro: a quanto vem o segundo")
+		t.eq((card({ row(1, 3, 2) }, "Farm", 1)), ("1=%d | DISPUTE_FIRST(   ) | DISPUTE_ALONE(   ) | -"):format(income[3]), "sozinho no servidor")
+		t.eq((card({ row(1, 3, 2), row(2, 3, 2) }, "Farm", 1)), ("1=%d | DISPUTE_FIRST(   ) | DISPUTE_TIE(   P2) | DISPUTE_NEED(  4 P2)"):format(income[3]), "empatado: um nível resolve")
+		local top = Config.Farm.MaxLevel
+		t.eq((card({ row(1, 3, 2), row(2, top, 2) }, "Farm", 1)), ("2=%d | DISPUTE_PLACE(2 2  ) | DISPUTE_GAP(%d   P2) | DISPUTE_TOP(   P2)"):format(income[top], income[top] - income[3]), "o da frente já está no último nível")
+		t.eq((card({ row(1, top, 2), row(2, top, 2) }, "Farm", 1)), ("1=%d | DISPUTE_FIRST(   ) | DISPUTE_TIE(   P2) | -"):format(income[top]), "os dois no máximo: nada mais a subir")
+		t.eq((card(three, "Farm", 99)), ("2=%d | - | - | -"):format(income[5]), "quem ainda não tem casa só vê o placar")
+		-- a esteira: o primeiro é quem está com o tênis de ouro, e sem ninguém treinado não há primeiro
+		local function kmh(level)
+			return R.Value(row(1, 1, level), "Speed")
+		end
+		t.eq((card(three, "Speed", 1, 2)), ("2=%d | DISPUTE_PLACE(2 3  ) | DISPUTE_GAP(%d   P2) | DISPUTE_NEED(  7 P2)"):format(kmh(6), kmh(6) - kmh(2)), "a esteira, em km/h")
+		t.eq((card({ row(1, 1, 0), row(2, 1, 0) }, "Speed", 1, 0)), "ninguém | DISPUTE_NONE(   ) | - | DISPUTE_START(   )", "ninguém treinou: o convite")
+		t.eq((card({ row(1, 1, 4), row(2, 1, 4) }, "Speed", 1, 2)), ("2=%d | DISPUTE_PLACE(1 2  ) | DISPUTE_TIE(   P2) | DISPUTE_NEED(  5 P2)"):format(kmh(4)), "empatado com quem já tinha o tênis: ele fica lá até eu passar")
+		t.eq((card({ row(1, 1, 4), row(2, 1, 4) }, "Speed", 2, 2)), ("2=%d | DISPUTE_FIRST(   ) | DISPUTE_TIE(   P1) | DISPUTE_NEED(  5 P1)"):format(kmh(4)), "e para o dono dele")
+		t.eq((card({}, "Farm", 1)), "ninguém | - | - | -", "o placar ainda não chegou")
+	end
+
 	-- o que vem do servidor: nada torto chega à tela ----------------------------------------------------------------------------------------------
 	t.eq(#R.Clean("lixo") .. " " .. #R.Clean({ 1, "x", { Id = 1 }, { Id = 2, Name = "B", Plot = 2, Farm = 1, Income = 2 } }), "0 1", "só linhas inteiras")
 end

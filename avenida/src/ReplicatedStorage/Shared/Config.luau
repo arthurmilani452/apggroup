@@ -7811,6 +7811,19 @@ Config.ShoeLook = {
 	Land = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 20, Life = 0.7, Speed = 13, Spread = 75, Size = { 0.9, 0 }, Alpha = 0, Color = { 255, 214, 96 }, Glow = 0.9, Rise = -12, Drag = 2 },
 	Print = { Every = 3.2, Side = 0.42, Stay = 2.6, Fade = 0.9, Most = 12, Low = 6, See = 110, Jump = 14, Size = 1 },
 }
+-- A janela DISPUTA (StarterPlayerScripts/DisputePanel): três cartões, a COROA, a MÁQUINA e a ESTEIRA, lado a lado (no celular em pé, um em cima do outro).
+--   W, H, TallH      a janela, em pixels de referência (TallH = com o celular em pé); Gap = o vão entre os cartões; Narrow = mais estreito que isto, empilha
+--   Cards            na ordem: o cartão, o nome dele, o tom (Kit.Tones) e os desenhos, o primeiro que tiver ID; Side = o tamanho do desenho;
+--                    Bar = a cor da barra enquanto falta passar alguém (na frente, ela fica de ouro)
+Config.DisputePanel = {
+	W = 1120, H = 620, TallH = 1120, Gap = 16, Narrow = 760,
+	Cards = {
+		{ Id = "Crown", Title = "DISPUTE_CROWN", Tone = "Lendario", Pics = { "dis_coroa", "EmblemaCoroa" }, Side = 196 },
+		{ Id = "Farm", Title = "DISPUTE_FARM", Tone = "Dinheiro", Pics = { "farm" }, Side = 184, Bar = "#2FBF62" },
+		{ Id = "Speed", Title = "DISPUTE_SPEED", Tone = "Epico", Pics = { "dis_tenis", "esteira" }, Side = 196, Bar = "#4F9BFF" },
+	},
+}
+Config.UI.Kit.Windows.DisputePanel = { "#2F6BFF", "mi_disputa", "medalha_1" } -- a cor da faixa e o desenho dela
 -- <<< COROA, GATO E SAPATO DE OURO --------------------------------------------------------------------------------------------------------------
 
 return Config

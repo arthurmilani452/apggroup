@@ -99,6 +99,8 @@ function Wayfinder.Find(goal: string, plotIndex: number?): Attachment?
 		return attachmentOn(shop and shop:FindFirstChild("PromptPoint", true), 0)
 	elseif string.match(goal, "^Plot%d+$") then -- a base de quem me roubou (a vingança: RevengeFX): o portão dela
 		return attachmentOn(child(Workspace, "Plots", goal, "Anchors", "Gate"), 2)
+	elseif string.match(goal, "^Crown%d+$") then -- a casa onde está a coroa da avenida (DisputePanel): o portão dela
+		return attachmentOn(child(Workspace, "Plots", (string.gsub(goal, "Crown", "Plot")), "Anchors", "Gate"), 2)
 	end
 	local heist = HeistBook.Find(goal)
 	return if heist then attachmentOn(child(Workspace, heist.Folder, goal, "Register"), 2) else nil
