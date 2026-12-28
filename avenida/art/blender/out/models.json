@@ -105447,7 +105447,7 @@
  },
  {
   "name": "SalaSurf",
-  "triangles": 4451,
+  "triangles": 4651,
   "limit": 4800,
   "parts": [
    "Agua1_2668A8",
@@ -105595,7 +105595,7 @@
   ],
   "longest": 34.073,
   "pivot": true,
-  "drawn": 4716,
+  "drawn": 5008,
   "script": "LojaSurf.py"
  },
  {
