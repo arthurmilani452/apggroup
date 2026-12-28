@@ -370,7 +370,7 @@ return function(t)
 		t.eq(gold.Bonus.Rob, 2, "o roubo também")
 		Bonus.Add("Passe", function() return 1 end)
 		local tick = string.match(source, "local function farmTick.-\nend\n") or ""
-		t.check(string.find(tick, "incomeOf(player, data) * golden(player) * Config.Economy.FarmTick", 1, true) ~= nil, "e é isso que cai no cofre a cada passo")
+		t.check(string.find(tick, "nowOf(player, data) * Config.Economy.FarmTick", 1, true) ~= nil, "e é isso que cai no cofre a cada passo")
 		local crown, tap = t.readFile("avenida/src/ServerScriptService/Game/Crown.luau"), t.readFile("avenida/src/ServerScriptService/Game/Tap.luau")
 		t.check(string.find(crown, "Bonus.Add", 1, true) == nil, "a coroa não entra na conta do Bonus, que paga também os prêmios")
 		t.check(string.find(tap, 'Registry.Bonus.Of(player, "Farm") * Registry.Crown.Times(player)', 1, true) ~= nil, "o gato puxa do que a máquina imprime de verdade")

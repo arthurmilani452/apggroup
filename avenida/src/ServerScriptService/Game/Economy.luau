@@ -54,19 +54,30 @@ local function farmBonus(player: Player): number
 	return if Registry.Bonus then Registry.Bonus.Of(player, "Farm") else 1
 end
 
--- o cofre é contado em minutos da máquina: rende o dobro, cabe o dobro
+-- os tesouros do mostruário da frente da base ($ por segundo, sem o bônus)
+local function treasures(player: Player): number
+	return if Registry.Treasures then Registry.Treasures.Income(player) else 0
+end
+
+-- o cofre é contado em minutos do que a base rende (a máquina e os tesouros): rende o dobro, cabe o dobro
 local function capOf(player: Player, data: any): number
-	return math.floor(Formulas.VaultCap(data.House or 1, data.Farm or 1) * farmBonus(player) + 0.5)
+	local house = Config.House[data.House or 1] or Config.House[1]
+	return math.floor((Formulas.VaultCap(data.House or 1, data.Farm or 1) + house.Minutes * 60 * treasures(player)) * farmBonus(player) + 0.5)
 end
 
 local function incomeOf(player: Player, data: any): number
-	return Formulas.FarmIncome(data.Farm) * farmBonus(player)
+	return (Formulas.FarmIncome(data.Farm) + treasures(player)) * farmBonus(player)
 end
 
 -- frente coroa: com as notas de ouro da coroa da avenida (Game/Crown), a máquina imprime mais. Só ela, e só na hora: o tamanho do cofre, o que ela rendeu
 -- com o dono fora e os prêmios contados em minutos dela são os de sempre
 local function golden(player: Player): number
 	return if Registry.Crown then Registry.Crown.Times(player) else 1
+end
+
+-- o que a base rende agora: a coroa só mexe na máquina, não nos tesouros
+local function nowOf(player: Player, data: any): number
+	return (Formulas.FarmIncome(data.Farm) * golden(player) + treasures(player)) * farmBonus(player)
 end
 
 ---------------------------------------------------------------------
@@ -103,7 +114,7 @@ function Economy.Snapshot(player: Player): any
 		Wallet = data.Wallet,
 		Vault = math.floor(data.Vault),
 		VaultCap = capOf(player, data),
-		Income = incomeOf(player, data) * golden(player),
+		Income = nowOf(player, data),
 		Bonus = { Rob = if Registry.Bonus then Registry.Bonus.Of(player, "Rob") else 1, Farm = farmBonus(player) * golden(player) }, -- quantas vezes mais ele ganha
 		House = data.House,
 		Fence = data.Fence,
@@ -128,6 +139,7 @@ function Economy.Snapshot(player: Player): any
 		Natal = if Registry.Natal and Registry.Natal.State then Registry.Natal.State(player) else nil, -- { Count, Ready, NextAt }: só com o evento
 		Plaza = if Registry.PlazaMonth and Registry.PlazaMonth.State then Registry.PlazaMonth.State(player) else nil, -- { Theme, Count, Of, Ready, NextAt, Mine, Reach }: só com um tema valendo
 		Trophies = if Registry.Trophies then Registry.Trophies.State(player) else nil, -- os troféus num texto (TrophyRules.Encode)
+		Treasures = if Registry.Treasures then Registry.Treasures.State(player) else nil, -- { Text, Slots, Income, Next }: o mostruário da frente da base
 		Album = if Registry.Album then Registry.Album.State(player) else nil, -- { Took, Wait, Percent }: o álbum; Wait = os prêmios de página esperando (o selo do menu)
 		Night = if Registry.NightVault then Registry.NightVault.State(player) else nil, -- { Money, Away }: só com o cofre da noite esperando
 		Rebirth = if Registry.Rebirth then Registry.Rebirth.State(player) else nil, -- { Count }: só com a ficha limpa ligada
@@ -418,9 +430,10 @@ local function farmTick()
 			local data = dataOf(player)
 			if data and type(data.Vault) == "number" then
 				local cap = capOf(player, data)
-				local printed = incomeOf(player, data) * golden(player) * Config.Economy.FarmTick
-				if Registry.Tap and Registry.Tap.Pull then -- frente coroa: tem um gato na máquina? A parte dele sai antes de cair no cofre
-					local fine, pulled = pcall(Registry.Tap.Pull, player, printed / Config.Economy.FarmTick, Config.Economy.FarmTick)
+				local printed = nowOf(player, data) * Config.Economy.FarmTick
+				if Registry.Tap and Registry.Tap.Pull then -- frente coroa: tem um gato na máquina? A parte dele sai antes de cair no cofre (só do que ela imprime)
+					local machine = Formulas.FarmIncome(data.Farm) * golden(player) * farmBonus(player)
+					local fine, pulled = pcall(Registry.Tap.Pull, player, machine, Config.Economy.FarmTick)
 					if fine then
 						printed -= math.clamp(pulled, 0, printed)
 					else

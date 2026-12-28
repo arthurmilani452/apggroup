@@ -4,9 +4,10 @@
 	- Cai (Drop) por nocaute, teleporte suspeito, tempo (3 min), saída do jogo ou personagem removido/morto.
 	- Malote caído é um modelo "MaloteDrop" em Workspace.Drops com prompt de pegar; dura Config.Carry.DropTime.
 	- Entrega ao entrar no próprio terreno, depois de conferir o tempo mínimo de corrida (MinDeliveryTime).
-	- Registro do malote: { Kind = "shop" | "invasion" | "loot", Amount, ShopId?, VictimId?, Item?, Rarity?, Slot?, Round?
+	- Registro do malote: { Kind = "shop" | "invasion" | "loot" | "treasure", Amount, ShopId?, VictimId?, Item?, Rarity?, Slot?, Round?
 	  (o lugar e a rodada da vitrine: a polícia devolve o item), Shine? ("Ouro" ou "ArcoIris": o acabamento, que vai até a
-	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), Load? (0 a 1: o peso do saco quando não é o do
+	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), Finish? (só no Kind = "treasure", o tesouro
+	  tirado do mostruário de outra pessoa: Game/Treasures), Load? (0 a 1: o peso do saco quando não é o do
 	  valor), PickedAt (os.clock), PickPos, Rival? (o Id do ladrão rival de quem este saco foi tomado: Game/Rivals), Neighbor? (true: a casa
 	  era de um vizinho que está fora do jogo, o dinheiro é do jogo e não volta para ninguém: Game/Neighbors) }.
 	- Carry.Add soma no malote das costas (o Banco Cofrão: cada pilha entra no mesmo saco, que cresce).
@@ -106,7 +107,7 @@ local function makeItemModel(m: any): (Model?, BasePart?)
 		return nil, nil
 	end
 	-- o item da vitrine, ou o modelo que o golpe grande pede (BackModel: a máscara do Museu do Sol)
-	local name = if m.Kind == "loot" and type(m.Item) == "string" then ShopBook.ItemModel(m.ShopId, m.Item) else m.BackModel
+	local name = if (m.Kind == "loot" or m.Kind == "treasure") and type(m.Item) == "string" then ShopBook.ItemModel(m.ShopId, m.Item) else m.BackModel
 	if type(name) ~= "string" then
 		return nil, nil
 	end
@@ -562,6 +563,12 @@ function Carry.Drop(player: Player, reason: string)
 	local root = rootOf(state.character)
 	local at = if root and root.Parent then root.Position else state.lastPos
 	releaseVisuals(state)
+	if state.m.Kind == "treasure" then -- nunca fica no chão nem com a polícia: volta para o mostruário do dono
+		if Registry.Treasures then
+			Registry.Treasures.Back(state.m, player, reason)
+		end
+		return
+	end
 	if reason == "police" then
 		if Registry.Jail and Registry.Jail.Seize(player, state.m) then
 			return -- foi para a cadeia (Game/Jail): o malote fica apreendido lá, e é ela que chama o Recover ou o ReturnPart
@@ -729,6 +736,12 @@ local function deliver(player: Player, state: Carrier)
 	carriers[player] = nil
 	local m = state.m
 	releaseVisuals(state)
+	if m.Kind == "treasure" then -- tirado do mostruário de outra pessoa: não é dinheiro nem conta como roubo de loja (Game/Treasures)
+		if Registry.Treasures then
+			Registry.Treasures.Arrived(player, m)
+		end
+		return
+	end
 
 	local stats = data.Stats
 	local first = (stats.Delivered or 0) == 0
@@ -781,6 +794,9 @@ local function deliver(player: Player, state: Carrier)
 			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
 			payload.trophy = if Registry.Trophies then Registry.Trophies.OnDelivered(player, m.Item, m.Shine) else nil -- a primeira vez vai para a estante
 			payload.album = if Registry.Album then Registry.Album.OnDelivered(player, payload.trophy) else nil -- e a figurinha dela para o álbum
+		end
+		if Registry.Treasures then -- o item vai para o mostruário da frente da base e passa a render
+			payload.treasure = Registry.Treasures.OnDelivered(player, m)
 		end
 		if Registry.Malas then -- a mala trancada vai para a bancada do Zé Gazua
 			local kept, got = pcall(Registry.Malas.OnDelivered, player, m)

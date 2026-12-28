@@ -80,6 +80,7 @@ table.insert(SYSTEMS, "Hands") -- quem está com o dedo em qual botão: a tela d
 -- Crown e Tap (a disputa: a coroa da avenida e o gato da máquina) depois do Bonus, do Economy, do Carry e do Invasion, que perguntam a eles
 table.insert(SYSTEMS, "Crown")
 table.insert(SYSTEMS, "Tap")
+table.insert(SYSTEMS, "Treasures") -- os tesouros da frente da base: o Carry pergunta a ele na entrega, e o Economy quanto rendem
 table.insert(SYSTEMS, "Reset") -- resetar volta para casa: por último, porque desfaz o que os outros começaram (e o PlayerRemoving dele não solta nada)
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
@@ -187,6 +188,9 @@ local function onPlayerAdded(player: Player)
 		step("Tomorrow.OnLoaded", Registry.Tomorrow.OnLoaded, player) -- é um dia novo para ele? Antes da Economy, que troca o LastSeen
 	end
 	if Registry.Economy then
+		if Registry.Treasures then
+			step("Treasures.OnLoaded", Registry.Treasures.OnLoaded, player) -- antes do Economy: os tesouros também rendem com a pessoa fora
+		end
 		step("Economy.OnLoaded", Registry.Economy.OnLoaded, player) -- farm offline (antes de qualquer save mexer no LastSeen)
 	end
 	if Registry.Rebirth then

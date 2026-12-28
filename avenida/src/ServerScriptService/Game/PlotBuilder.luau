@@ -73,6 +73,7 @@ local MintLook = require(ReplicatedStorage.Shared.MintLook)
 local RivalRules = require(ReplicatedStorage.Shared.RivalRules)
 local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
+local TreasureBook = require(ReplicatedStorage.Shared.TreasureBook)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 
 local PlotBuilder = {}
@@ -1507,6 +1508,33 @@ local function buildKennel(ctx: Ctx, data: any)
 	m.Parent = ctx.built
 end
 
+-- O mostruário dos tesouros, do lado de fora do muro, à esquerda do portão (Shared/TreasureBook): o modelo do nível da casa (VitrineTesouro<n>), a Anchor (o
+-- botão LEVAR), a placa fantasma Board (o texto é da tela) e as duas caixas Body que seguram o corpo. Os itens em cima são da tela (TreasureStand).
+-- Sem o modelo no grupo: dois degraus e as almofadas em blocos
+local function buildTreasures(ctx: Ctx, level: number)
+	local L = TreasureBook.Stand[math.clamp(level, 1, #TreasureBook.Stand)]
+	local cf = CFrame.new(TreasureBook.At.X, 0, TreasureBook.At.Z)
+	local m = Instance.new("Model")
+	m.Name = "Treasures"
+	m:SetAttribute("Level", level)
+	local ghost: Opts = { alpha = 1, shadow = false, exact = true }
+	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf * CFrame.new(0, 1.6, 3), { 255, 255, 255 }, "SmoothPlastic", ghost)
+	put(ctx, m, "Board", Vector3.new(L.Sign.W, L.Sign.H, 0.05), cf * CFrame.new(L.Sign.X, L.Sign.Y, L.Sign.Z) * CFrame.Angles(math.rad(-L.Sign.Tilt), math.pi, 0), { 255, 255, 255 }, "SmoothPlastic", ghost)
+	for _, b in L.Body do -- { x0, x1, y1, z0, z1 }
+		put(ctx, m, "Body", Vector3.new(b[2] - b[1], b[3], b[5] - b[4]), cf * CFrame.new((b[1] + b[2]) / 2, b[3] / 2, (b[4] + b[5]) / 2), { 255, 255, 255 }, "SmoothPlastic", { solid = true, alpha = Config.Combat.WallModelAlpha, shadow = false, exact = true })
+	end
+	if not swapModel(TreasureBook.Models[level] or "", ctx.base * cf, m, false) then
+		local deco: Opts = { exact = true, shadow = true }
+		for _, b in L.Body do
+			put(ctx, m, "Step", Vector3.new(b[2] - b[1], b[3] - 0.3, b[5] - b[4]), cf * CFrame.new((b[1] + b[2]) / 2, (b[3] - 0.3) / 2, (b[4] + b[5]) / 2), { 156, 108, 70 }, "SmoothPlastic", deco)
+		end
+		for _, at in L.Spots do
+			cyl(ctx, m, "Cushion", cf * CFrame.new(at[1], at[2] - 0.2, at[3]) * CFrame.Angles(0, 0, math.rad(90)), 0.4, 2.6, { 192, 60, 62 }, "SmoothPlastic", deco)
+		end
+	end
+	m.Parent = ctx.built
+end
+
 -- (o ctx das duas funções de baixo já é o da esteira: a base dele é a âncora Treadmill, com o giro)
 -- A tela do painel da esteira (parte D, Task 6): a placa ScreenBoard em cima do painel, no SignPoint, virada para quem corre
 -- (+X; invisível, sem colisão, toque nem consulta) e o SurfaceGui TreadmillScreen na Console, com Adornee na placa (face
@@ -1928,6 +1956,9 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 		end
 		if Config.HomeGuards.On then
 			buildKennel(ctx, data)
+		end
+		if TreasureBook.On and not data.Plate then
+			buildTreasures(ctx, lv)
 		end
 	end
 	if data.Plate then

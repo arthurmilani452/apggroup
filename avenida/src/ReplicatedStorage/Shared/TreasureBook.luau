@@ -1,0 +1,45 @@
+--[[
+	TreasureBook (ModuleScript em ReplicatedStorage > Shared): os números dos TESOUROS (Shared/TreasureRules faz as contas; Game/Treasures manda; a tela é
+	o StarterPlayerScripts/TreasureStand). Num módulo próprio porque o Config está perto do tamanho máximo.
+	O item de vitrine que a pessoa entrega vai sozinho para o mostruário da frente da base dela, à vista de quem passa, e rende dinheiro por segundo no
+	mesmo cofre da máquina. Outro jogador pode levar um; no caminho dá para tomar de volta.
+	Nunca mude depois de publicar: o campo Treasures do save e o nome do primeiro item.
+]]
+
+return {
+	On = true,
+	Slots = { 3, 4, 5, 6 }, -- lugares no mostruário, pelo nível da casa
+	-- quanto cada um rende por segundo, pela zona da loja e pela raridade. As contas (a simulação do caminho): a renda dos primeiros 10 minutos sobe uns 60%, e a
+	-- base completa leva o mesmo tempo de antes (de -1,3% a -0,5%) com os quatro últimos níveis da máquina mais caros (Config.Farm.Costs)
+	Rates = {
+		{ Comum = 1, Raro = 2, Epico = 3, Lendario = 5 },
+		{ Comum = 2, Raro = 3, Epico = 4, Lendario = 7 },
+		{ Comum = 3, Raro = 5, Epico = 6, Lendario = 10 },
+		{ Comum = 4, Raro = 6, Epico = 8, Lendario = 13 },
+		{ Comum = 6, Raro = 9, Epico = 12, Lendario = 20 },
+		{ Comum = 8, Raro = 12, Epico = 16, Lendario = 26 },
+	},
+	Shine = { 1, 1.5, 2.5 }, -- vezes a renda, pelo acabamento (TrophyRules.Finish): normal, dourado e arco-íris
+	First = "Coxinha", -- vem na primeira entrega da vida, mesmo sendo o dinheiro do caixa
+	-- onde ele fica, no frame do terreno (a âncora Anchors; +Z = a praça): do lado de fora do muro, à esquerda do portão, par da esteira
+	At = { X = -16, Z = 43 },
+	Models = { "VitrineTesouro1", "VitrineTesouro2", "VitrineTesouro3", "VitrineTesouro4" },
+	-- por nível da casa, no frame do modelo (studs, +Z = a praça): Spots = o meio do tampo de cada lugar, na ordem do valor (o 1 no meio, atrás); Body = as
+	-- caixas que seguram o corpo { x0, x1, altura, z0, z1 }; Sign = a plaquinha. Medidos nos modelos (art/tesouros.json; tests/test_tesouros.py confere)
+	Stand = {
+		{ Spots = { { 0, 2.4, -1.8 }, { -4.4, 2.4, -1.8 }, { 4.4, 2.4, -1.8 } }, Body = { { -7, 7, 2.4, -4, 0 } }, Sign = { X = 0, Y = 1.2, Z = 0.1, W = 3.2, H = 0.8, Tilt = 0 } },
+		{ Spots = { { 0, 2.4, -1.8 }, { -4.4, 2.4, -1.8 }, { 4.4, 2.4, -1.8 }, { 0, 1.2, 1.9 } }, Body = { { -7, 7, 2.4, -4, 0 }, { -3, 3, 1.2, 0, 3.6 } }, Sign = { X = 0, Y = 0.6, Z = 3.7, W = 3.2, H = 0.8, Tilt = 0 } },
+		{ Spots = { { 0, 2.4, -1.8 }, { -4.4, 2.4, -1.8 }, { 4.4, 2.4, -1.8 }, { -2.4, 1.2, 1.9 }, { 2.4, 1.2, 1.9 } }, Body = { { -7, 7, 2.4, -4, 0 }, { -5, 5, 1.2, 0, 3.6 } }, Sign = { X = 0, Y = 0.6, Z = 3.7, W = 3.2, H = 0.8, Tilt = 0 } },
+		{ Spots = { { 0, 2.4, -1.8 }, { -4.4, 2.4, -1.8 }, { 4.4, 2.4, -1.8 }, { 0, 1.2, 1.9 }, { -4.4, 1.2, 1.9 }, { 4.4, 1.2, 1.9 } }, Body = { { -7, 7, 2.4, -4, 0 }, { -7, 7, 1.2, 0, 3.6 } }, Sign = { X = 0, Y = 0.6, Z = 3.7, W = 3.2, H = 0.8, Tilt = 0 } },
+	},
+	-- levar o tesouro dos outros
+	Steal = {
+		Hold = 2.2, Prompt = 7, Slack = 5, -- segurar o botão (s), de quantos studs, e a folga do servidor
+		Every = 600, -- depois que levaram um desta pessoa, ninguém leva outro dela por tanto (s)
+		Least = 2, -- quem só tem um não perde: precisa ter pelo menos tantos no mostruário
+		Load = 0.55, -- o peso nas costas (0 a 1)
+		Cash = 120, -- quem levou já tem todos melhores: vira dinheiro, tantos segundos da renda dele
+	},
+	Rate = 3, -- pedidos por segundo, por jogador
+	Event = "tesouro_novo", EventStolen = "tesouro_roubado", -- Analytics
+}

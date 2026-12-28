@@ -883,6 +883,9 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 	if fields and type(fields.shop) == "string" then
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
 	end
+	if fields and type(fields.loot) == "string" then
+		fields.loot = Locale.T("ITEM_" .. fields.loot) -- e `loot`, como o nome interno do item de vitrine
+	end
 	if fields and type(fields.rival) == "string" then
 		fields.rival = Locale.T("RIVAL_" .. fields.rival) -- e `rival`, como o Id do ladrão (Config.Rivals)
 	end

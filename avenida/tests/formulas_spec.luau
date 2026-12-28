@@ -3,7 +3,7 @@ return function(t)
 	local near = function(a, b) return math.abs(a - b) < 0.05 end
 	t.eq(F.FarmIncome(1), 2, "renda 1"); t.eq(F.FarmIncome(5), 30, "renda 5"); t.eq(F.FarmIncome(10), 650, "renda 10")
 	t.eq(F.FarmIncome(11), 650, "depois do último nível rende o do último")
-	t.eq(F.FarmCost(5), 12000, "farm 5"); t.eq(F.FarmCost(10), 8000000, "farm 10"); t.eq(F.FarmCost(1), 0, "farm 1")
+	t.eq(F.FarmCost(5), 12000, "farm 5"); t.eq(F.FarmCost(10), 8600000, "farm 10"); t.eq(F.FarmCost(1), 0, "farm 1")
 	t.eq(F.UpgradeCost("House", 2), 2000); t.eq(F.UpgradeCost("House", 4), 2000000); t.eq(F.UpgradeCost("House", 5), nil)
 	t.eq(F.UpgradeCost("Fence", 1), 1000); t.eq(F.UpgradeCost("Fence", 4), nil)
 	-- "não pode ser fácil de zerar": cada nível custa bem mais que o anterior, e o começo continua barato (o dono, 24/12)

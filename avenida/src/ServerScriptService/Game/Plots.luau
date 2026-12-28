@@ -19,6 +19,7 @@ local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local MalaRules = require(ReplicatedStorage.Shared.MalaRules)
 local RoboRules = require(ReplicatedStorage.Shared.RoboRules)
+local TreasureRules = require(ReplicatedStorage.Shared.TreasureRules)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 local TunnelRules = require(ReplicatedStorage.Shared.TunnelRules)
 local Registry = require(script.Parent.Registry)
@@ -28,6 +29,7 @@ local Plots = {}
 
 local SIGN_ATTRIBUTES = { "Owner", "OwnerName", "Vault", "Security", "ProtectedUntil", "ShieldUntil", "Alarm", "Trophies" }
 table.insert(SIGN_ATTRIBUTES, "RoboParts") -- quantas peças do MINI DELEGADO a pessoa já tem (Game/Robo)
+table.insert(SIGN_ATTRIBUTES, "Treasures") -- os tesouros do mostruário da frente (Game/Treasures)
 table.insert(SIGN_ATTRIBUTES, "Tunnel") -- as paradas do túnel e a obra, no alçapão do Doutor Tatu
 table.insert(SIGN_ATTRIBUTES, "CodePig") -- o melhor porquinho da senha do dia, em cima do cofre
 table.insert(SIGN_ATTRIBUTES, "Malas") -- as malas trancadas e os achados na bancada do Zé Gazua
@@ -238,6 +240,7 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("Tunnel", TunnelRules.Encode(data.Tunnel))
 	plot:SetAttribute("ShieldUntil", tonumber(data.ShieldUntil) or 0)
 	plot:SetAttribute("Trophies", TrophyRules.Encode(data.Trophies and data.Trophies.Items, data.Trophies and data.Trophies.Paid)) -- a tela de cada um desenha as miniaturas
+	plot:SetAttribute("Treasures", TreasureRules.Encode(data.Treasures, data.House))
 	plot:SetAttribute("Malas", MalaRules.Encode(data.Malas))
 	plot:SetAttribute("RoboParts", RoboRules.Parts(data.Robo))
 	plot:SetAttribute("CodePig", CodeRules.Pig(tonumber(type(data.Code) == "table" and data.Code.Total) or 0))
@@ -275,6 +278,13 @@ function Plots.Rebuild(player: Player)
 		local ok, err = pcall(Registry.Invasion.ApplyVisuals, index)
 		if not ok then
 			warn("[Plots] Invasion.ApplyVisuals falhou:", err)
+		end
+	end
+	-- e o botão de levar um tesouro do mostruário
+	if Registry.Treasures then
+		local ok, err = pcall(Registry.Treasures.OnPlot, player)
+		if not ok then
+			warn("[Plots] Treasures.OnPlot falhou:", err)
 		end
 	end
 	-- e a esteira nova (a lona e a tela do Built novo; parte D)
