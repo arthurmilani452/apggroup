@@ -286,7 +286,7 @@ local function blockedBy(st: State, now: number, player: Player): string?
 	if friend(player, st) then
 		return "GANG_FRIEND"
 	end
-	local limit = tired(player, st)
+	local limit = if st.rules.StoleThisOpening[player.UserId] then nil else tired(player, st) -- levou o malote e a porta ainda está aberta: a invasão de hoje é esta
 	if limit then
 		return limit
 	end

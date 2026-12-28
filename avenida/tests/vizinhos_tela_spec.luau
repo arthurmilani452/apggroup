@@ -75,6 +75,12 @@ return function(t)
 	t.eq(w.toasts[1].text, "Bia e mais 1 invadiram a sua casa! Nada seu sumiu, mas... vai deixar barato?")
 	t.eq(w.Note.Line(nil), nil, "e o cartão não repete")
 
+	-- a plaquinha do portão: a dona pode estar jogando em outro servidor (a ficha dela é guardada de tempos em tempos), então o texto só diz que ela não está ali
+	for lang, text in { pt = "SAIU PRO ROLÊ", en = "OUT AND ABOUT" } do
+		t.eq(new(lang).shared("Locale").T("NEIGHBOR_AWAY"), text, lang .. ": verdade também para quem joga em outro lugar")
+	end
+	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Game/PlotBuilder.luau"), '"SAIU PRO ROLÊ", "NEIGHBOR_AWAY"', 1, true) ~= nil, "e a placa já nasce com ele")
+
 	-- a linha entra nos dois cartões pelo mesmo caminho da mala, e o State chega antes deles
 	local main = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/ClientMain.client.luau")
 	local note, night = string.find(main, "NeighborNote.SetSnapshot(snapshot)", 1, true), string.find(main, "NightCard.SetSnapshot(snapshot)", 1, true)

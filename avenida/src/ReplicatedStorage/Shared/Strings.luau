@@ -1180,7 +1180,7 @@ return {
 		REVENGE_NEW = "CARIMBO DE {stamp}!",
 		-- os vizinhos (Config.Neighbors): a placa do portão de quem está fora do jogo, por que não dá para invadir, e a linha do cartão de quem voltou
 		NEIGHBOR_PLATE = "CASA DE",
-		NEIGHBOR_AWAY = "FORA DO JOGO",
+		NEIGHBOR_AWAY = "SAIU PRO ROLÊ", -- a pessoa pode estar jogando em outro servidor: a placa só diz que ela não está aqui
 		NEIGHBOR_DONE = "Você já invadiu esta casa hoje. Amanhã tem mais!",
 		NEIGHBOR_LIMIT = "Chega de vizinho por hoje: a rua inteira está de olho em você!",
 		NEIGHBOR_DECODERS = "Seus decodificadores voltaram com você!",
@@ -2913,7 +2913,7 @@ return {
 		REVENGE_NEW = "{stamp} STAMP!",
 		-- the neighbors (Config.Neighbors): the sign on the gate of whoever is offline, why they can't be raided, and the line on the welcome-back card
 		NEIGHBOR_PLATE = "HOME OF",
-		NEIGHBOR_AWAY = "OFFLINE",
+		NEIGHBOR_AWAY = "OUT AND ABOUT",
 		NEIGHBOR_DONE = "You already raided this house today. Come back tomorrow!",
 		NEIGHBOR_LIMIT = "No more neighbors today: the whole street is watching you!",
 		NEIGHBOR_DECODERS = "Your decoders came back with you!",
