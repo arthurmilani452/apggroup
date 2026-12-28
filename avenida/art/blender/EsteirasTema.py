@@ -31,7 +31,7 @@ import lowpoly as lp  # noqa: E402
 from Bases import CHROME, GOLD, GOLD_DARK, INK, METAL, NEON, WHITE, layout, rbox  # noqa: E402,F401
 from Esteiras import crystal, gem, soft, star  # noqa: E402,F401
 from EsteirasNovas import Sub, capsule_between, checkers, curve, disc, tape, tyre  # noqa: E402,F401
-from clay import Clay, paint, split  # noqa: E402,F401
+from clay import Clay, paint, root, split  # noqa: E402,F401
 
 c = lp.rgb
 VIEW = (1.6, 0.75, 0.55)  # a prévia olha de trás de quem corre
@@ -57,7 +57,7 @@ class Tema:
         m.far, m.keep = far, set(KEEP) | set(keep)
         for label, (point, axis) in (movers or {}).items():
             m.spin(label, point, axis)
-        for label in hides:  # as luzinhas que alternam: PiscaA e PiscaB
+        for label in hides:  # as luzinhas que alternam (PiscaA e PiscaB) e a chama que só aparece com alguém correndo (Fogo): o jogo já conhece esses nomes
             m.separate(label)
 
     def deck(self, frame, lona, rail, hub, mat=None, rail_mat=None, hub_mat=None):
@@ -276,6 +276,60 @@ def slope(line):
     return high, lambda x: (1, (high(x + 0.15) - high(x - 0.15)) / 0.3, 0)
 
 
+def shape_fender(bm, r, w, thick, a0, a1, n=8, crown=0.16, paint_only=False):
+    """O para-lama: a faixa em arco em volta do eixo Z, de a0 a a1 graus, com o dorso abaulado. `paint_only`: só a tinta por cima dele (a listra)."""
+    k = w / 2
+    if paint_only:
+        rings = [[bm.verts.new(((r + thick) * math.cos(a), (r + thick) * math.sin(a), z)) for z in (-k, k)] for a in [math.radians(a0 + (a1 - a0) * i / n) for i in range(n + 1)]]
+        for a, b in zip(rings, rings[1:]):
+            bm.faces.new((a[0], a[1], b[1], b[0]))
+        return
+    cut = [(-k, 0.0), (-k, thick * 0.6), (-k * 0.7, thick + crown * 0.6), (0.0, thick + crown), (k * 0.7, thick + crown * 0.6), (k, thick * 0.6), (k, 0.0)]
+    rings = []
+    for i in range(n + 1):
+        a = math.radians(a0 + (a1 - a0) * i / n)
+        rings.append([bm.verts.new(((r + q) * math.cos(a), (r + q) * math.sin(a), z)) for z, q in cut])
+    for a, b in zip(rings, rings[1:]):
+        for i in range(len(cut)):
+            j = (i + 1) % len(cut)
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1][::-1])
+
+
+def shape_tiles(bm, cells):
+    for cell in cells:
+        bm.faces.new([bm.verts.new(q) for q in cell])
+
+
+def tiles(m, label, color, cells, way, **mat):
+    """O quadriculado pintado (xadrez, faixa, pixel, listra): cada pedaço é uma face só de 3 pontos ou mais, sem espessura, um tico para fora da chapa. Quase
+    não pesa. `way`: para onde a face olha, no quadro da esteira (o Roblox só desenha a frente, e a conta do Blender vira as faces soltas ao acaso)."""
+    m.add(label, color, shape_tiles, None, mat.get("material", ""), cells=cells)
+    mesh, way = root(m)[0].loose[-1][-1], lp.Vector(way)
+    bm = lp.bmesh.new()
+    bm.from_mesh(mesh)
+    bm.normal_update()
+    lp.bmesh.ops.reverse_faces(bm, faces=[f for f in bm.faces if f.normal.dot(way) < 0])
+    bm.to_mesh(mesh)
+    bm.free()
+
+
+def slick(m, x, y, z, r, w, out, rubber, rim, stripe, spokes=5, label="Pneu", hub=CHROME, segments=14):
+    """A roda de corrida: o pneu liso e gordo com a faixa de cor no lado, o aro fundo com os raios e a porca do meio. `out`: para que lado do Z ela olha.
+    De longe fica só o miolo dela (o Vulto)."""
+    k = w / 2
+    q = Sub(m, (x, y, z), (90 * out, 0, 0))
+    q.lathe(label, rubber, [(0.0, -k), (r * 0.9, -k), (r, -k * 0.6), (r, k * 0.6), (r * 0.9, k), (r * 0.7, k), (r * 0.6, k * 0.55), (0.0, k * 0.55)], segments=segments)
+    q.cylinder("Vulto", rubber, w * 0.84, r * 0.93, segments=11)
+    q.add(label, stripe, shape_band, None, profile=[(r * 0.88, k * 1.005), (r * 0.8, k * 1.03), (r * 0.73, k * 1.005)], segments=segments)
+    q.torus("Aro", rim, r * 0.6, r * 0.075, pos=(0, k * 0.84, 0), segments=segments, tube_segments=3)
+    for i in range(spokes):
+        s = Sub(q, (0, k * 0.78, 0), (0, 360 * i / spokes, 0))
+        s.prism("Aro", rim, [(r * 0.1, -r * 0.1), (r * 0.58, -r * 0.16), (r * 0.58, r * 0.16), (r * 0.1, r * 0.1)], 0.16, plane="XZ")
+    q.lathe("Aro", hub, [(r * 0.17, k * 0.6), (r * 0.17, k * 1.12), (r * 0.1, k * 1.24), (0.0, k * 1.24)], segments=6, **METAL)
+
+
 # ------------------------------------------------------------------------------------------------------------------------------------------- 2
 
 
@@ -391,7 +445,147 @@ def academia():
     return e.done()
 
 
-ALL = {2: academia}
+# ------------------------------------------------------------------------------------------------------------------------------------------- 3
+
+
+def turbo():
+    """O carro de corrida, sem piloto: o arco é o santantônio vermelho com a gaiola amarela e o xadrez da largada, as cornetas do motor aparecem por cima e o
+    aerofólio fecha o alto. Os corrimãos nascem em cima de dois pneus lisos. Para a praça, a traseira: a turbina que gira, os pneus largos, a barra da luz de
+    freio (uma só, de ponta a ponta) e o difusor. Dos lados, os quatro canos que viram um e a chama azul."""
+    red, white, navy, yellow = c(236, 38, 40), c(250, 250, 252), c(26, 30, 52), c(255, 206, 40)
+    rubber, blue = c(34, 36, 46), c(60, 170, 255)
+    hub, fire = (-8.55, 3.15, 0), (0.75, 1.95, 0)
+    e = Tema(3, movers={"Turbina": (hub, (1, 0, 0))}, hides=("PiscaA", "PiscaB", "Fogo"), keep=("Asa",), far=3900)
+    m = e.m
+    e.deck(navy, rubber, red, CHROME)
+    e.arch(red, [(4.15, 0.0, 0.34), (4.2, 4.7, 0.8), (4.95, 6.3, 0.7), (4.6, 8.15, 0.9), (2.5, 8.75, 0.8)], r_in=0.9, segments=1, steps=3)
+    e.hollow(navy)
+    e.screen(navy, yellow)
+    e.motor(red, navy)
+    e.skirt(red, white)
+
+    # a gaiola: o cano amarelo que contorna o arco, com os joelhos de cromo
+    cage = [(3.98, 0.5), (4.05, 3.2), (4.72, 6.1), (4.32, 7.85), (2.4, 8.42), (0.0, 8.5)]
+    m.tube("Arco", yellow, curve([(FRONT + 0.06, y, z) for z, y in cage] + [(FRONT + 0.06, y, -z) for z, y in cage[-2::-1]], n=2), 0.24, segments=7, cap_rings=1)
+    # as duas listras do capô, por cima do arco e na testa dele
+    for s in SIDES:
+        m.box("Listra", white, (1.6, 0.1, 0.62), (-5.35, 8.74, s * 0.5))
+        m.box("Listra", white, (0.1, 0.86, 0.62), (FRONT + 0.03, 7.94, s * 0.5))
+    for s in SIDES:
+        # o xadrez da largada nos dois pilares
+        soft(m, "Xadrez", white, (0.12, 4.3, 0.98), (FRONT + 0.03, 2.75, s * 3.4), 0.14, plane="ZY", bevel=0.05, segments=1, steps=1)
+        cells = []
+        for i in range(2):
+            for j in range(9):
+                if (i + j) % 2 == 0:
+                    z, y, k = s * 3.4 + (i - 0.5) * 0.44, 0.92 + 0.46 * j, 0.22
+                    cells.append([(FRONT + 0.1, y + v, z + u) for u, v in ((-k, -0.23), (-k, 0.23), (k, 0.23), (k, -0.23))])
+        tiles(m, "Xadrez", navy, cells, (1, 0, 0))
+        # as entradas de ar do ombro
+        soft(m, "Ar", navy, (0.14, 1.15, 0.86), (FRONT + 0.02, 6.55, s * 3.72), 0.3, plane="ZY", bevel=0.05, segments=1, steps=1)
+        for k in (-0.3, 0.0, 0.3):
+            m.box("Ar", red, (0.14, 0.13, 0.8), (FRONT + 0.1, 6.55 + k, s * 3.72), rot=(0, 0, -20))
+
+    # as luzes da troca de marcha, em cima da tela
+    green, amber, stop = c(80, 240, 120), c(255, 206, 60), c(255, 60, 60)
+    for k, color in enumerate((green, green, amber, amber, stop, stop)):
+        m.dome("PiscaA" if k % 2 else "PiscaB", color, 0.18, 0.12, pos=(-4.78, 7.32, -1.5 + 0.6 * k), rot=(0, 0, -90), segments=7, rings=1, **NEON)
+
+    # o corrimão: sai do para-lama de cada pneu e sobe até o arco
+    line = [(4.1, 2.2), (3.2, 2.95), (1.6, 3.5), (-0.6, 4.05), (-2.8, 4.7), (-5.0, 5.5)]
+    high, way = e.rails(red, line, segments=9)
+    wx, wr = 3.95, 1.36
+    for s in SIDES:
+        slick(m, wx, wr, s * 3.86, wr, 1.5, s, rubber, white, yellow)
+        m.add("Paralama", red, shape_fender, lp.place((wx, wr, s * 3.78)), r=wr + 0.12, w=1.34, thick=0.16, a0=66, a1=172, n=7)
+        m.add("Paralama", white, shape_fender, lp.place((wx, wr, s * 3.78)), r=wr + 0.12, w=0.42, thick=0.335, a0=67, a1=170, n=7, paint_only=True)
+        m.tube("Punho", navy, [(x, high(x), s * RAIL) for x in (0.2, -0.8, -1.8, -2.8)], 0.6, segments=10, cap_rings=1)
+        for x in (-0.4, -1.3, -2.2):
+            band(m, "Argola", red, (x, high(x), s * RAIL), way(x), 0.6, 0.26, thick=0.035, segments=10, kind="flat")
+        for x in (0.26, -2.88):
+            band(m, "Argola", yellow, (x, high(x), s * RAIL), way(x), 0.5, 0.3, thick=0.2, segments=10, kind="step")
+        band(m, "Argola", white, (1.7, high(1.7), s * RAIL), way(1.7), 0.5, 0.6, thick=0.03, segments=10, kind="flat")
+
+        # os quatro canos que viram um, com a boca queimada e a chama azul
+        for k in range(4):
+            x = -3.9 + 0.78 * k
+            m.tube("Cano", CHROME, [(x, 1.1, s * 3.9), (x + 0.12, 1.55, s * 4.52), (x + 0.75, 1.92, s * 4.84), (x + 1.5, 1.95, s * 4.9)], 0.27, segments=5, cap_rings=1, **METAL)
+        m.lathe("Cano", CHROME, [(0.2, -0.1), (0.46, 0.05), (0.46, 1.25), (0.56, 1.45), (0.56, 1.72), (0.42, 1.72), (0.36, 1.3), (0.0, 1.3)], pos=(-1.0, 1.95, s * 4.9), rot=(0, 0, -90), segments=10, **METAL)
+        q = Sub(m, (fire[0] - 0.35, fire[1], s * 4.9), (0, 0, -90))
+        q.lathe("Fogo", blue, [(0.3, 0.0), (0.43, 0.35), (0.34, 0.85), (0.14, 1.4), (0.0, 1.7)], segments=8, **NEON)
+
+    # o painel de mão: o volante de corrida
+    q = Sub(m, (-4.25, 3.75, 0), (0, 0, 28))
+    grip = lp.rounded_outline([(-0.95, -0.5), (0.95, -0.5), (0.95, 0.5), (-0.95, 0.5)], 0.42, 2)
+    q.loop("Volante", navy, [(0.0, y, z) for z, y in grip], 0.17, segments=4)
+    soft(q, "Volante", red, (0.26, 0.62, 1.3), (0, 0, 0), 0.2, plane="ZY", bevel=0.08, segments=1, steps=2)
+    for z, y, color in ((-0.38, 0.12, white), (0.38, 0.12, yellow), (0.0, -0.12, navy)):
+        q.dome("Volante", color, 0.13, 0.1, pos=(0.13, y, z), rot=(0, 0, -90), segments=6, rings=1)
+    capsule_between(m, "Volante", CHROME, (-4.3, 3.7, 0), (-5.0, 3.35, 0), 0.2, segments=6, rings=1, **METAL)
+
+    # o motor, atrás do arco: o bloco, as duas tampas vermelhas em V e as oito cornetas de cromo
+    soft(m, "Vulto", navy, (1.9, 2.4, 4.2), (-7.0, 7.0, 0), 0.5, plane="ZY", bevel=0.26, segments=1, steps=2)
+    for s in SIDES:
+        q = Sub(m, (-7.0, 7.95, s * 2.05), (s * 36, 0, 0))
+        soft(q, "Tampa", red, (2.1, 0.75, 1.35), (0, 0, 0), 0.3, plane="ZY", bevel=0.16, segments=1, steps=2)
+        for k in (-0.6, 0.0, 0.6):
+            q.box("Tampa", CHROME, (0.22, 0.2, 0.95), (k, 0.4, 0), **METAL)
+        for z in (0.42, 1.24):
+            for x in (-6.45, -7.55):
+                q = Sub(m, (x, 8.0, s * z), (s * 9 * (z + 0.3), 0, 0))
+                q.lathe("Corneta", CHROME, [(0.24, 0.0), (0.25, 1.15), (0.5, 1.75), (0.22, 1.35)], segments=7, **METAL)
+
+    # as costas, para a praça: a traseira, a turbina, a barra da luz de freio, o difusor e os pneus largos
+    out = e.back(red, navy, high=6.1, wide=6.4, deep=2.0, r=1.4)
+    q = Sub(m, (out, hub[1], 0), (0, 0, 90))
+    q.lathe("Turbo", CHROME, [(2.06, -0.1), (2.06, 0.3), (1.88, 0.56), (1.62, 0.5), (1.52, 0.05)], segments=18, **METAL)
+    disc(q, "Turbo", navy, 1.56, (0, 0.1, 0), segments=20)
+    for k in range(10):  # as pás de aço, uma em cima da outra, como numa turbina
+        b = Sub(m, (hub[0], hub[1], 0), (36 * k, 0, 0), label="Turbina")
+        b.prism("Turbina", CHROME, [(-0.2, 0.34), (-0.34, 1.46), (0.3, 1.4), (0.24, 0.34)], 0.1, rot=(0, 52, 0), plane="XY", **METAL)
+    m.lathe("Turbina", red, [(0.56, -0.1), (0.54, 0.24), (0.3, 0.62), (0.0, 0.76)], pos=hub, rot=(0, 0, 90), segments=10)
+    soft(m, "Freio", c(255, 58, 58), (0.24, 0.34, 4.7), (out + 0.0, 5.66, 0), 0.15, plane="ZY", bevel=0.06, segments=1, steps=1, **NEON)
+    for s in SIDES:
+        slick(m, -7.75, 1.72, s * 4.2, 1.72, 1.8, s, rubber, white, yellow)
+        m.add("Paralama", red, shape_fender, lp.place((-7.75, 1.72, s * 4.05)), r=1.86, w=1.7, thick=0.2, a0=12, a1=152, n=8)
+        # os tubos da gaiola, do arco até a roda
+        m.tube("Gaiola", yellow, curve([(-5.9, 7.9, s * 3.75), (-7.3, 6.7, s * 3.8), (-8.0, 3.7, s * 3.75)], n=3), 0.24, segments=6, cap_rings=1)
+    soft(m, "Difusor", navy, (1.5, 1.0, 6.0), (-7.75, 0.6, 0), 0.3, plane="ZY", bevel=0.14, segments=1, steps=2)
+    for k in range(5):
+        m.prism("Difusor", red, lp.rounded_outline([(-9.1, 0.1), (-7.6, 0.1), (-7.6, 1.05), (-8.6, 1.05)], [0.1, 0.02, 0.02, 0.3], 2), 0.18, pos=(0, 0, -2.1 + 1.05 * k), plane="XY")
+
+    # o aerofólio: as duas hastes, a lâmina de baixo, a de cima com o xadrez e as placas das pontas
+    for s in SIDES:
+        blade = lp.rounded_outline([(-6.3, 7.9), (-4.95, 7.9), (-5.0, 11.4), (-6.0, 11.4), (-6.15, 9.6)], [0.15, 0.15, 0.3, 0.3, 1.0], 2)
+        m.slab("Asa", navy, blade, 0.36, pos=(0, 0, s * 1.95), plane="XY", bevel=0.09, segments=1)
+        plate = lp.rounded_outline([(-7.5, 10.4), (-4.5, 10.0), (-3.9, 11.5), (-5.6, 13.8), (-7.7, 13.8)], [0.6, 0.6, 0.6, 0.7, 0.5], 2)
+        m.slab("Asa", red, plate, 0.4, pos=(0, 0, s * 5.72), plane="XY", bevel=0.12, segments=1)
+        for k, color in ((0.0, yellow), (0.62, white)):
+            m.prism("Listra", color, [(-7.4, 11.45 + k), (-4.35, 11.2 + k), (-4.6, 11.55 + k), (-7.4, 11.82 + k)], 0.08, pos=(0, 0, s * 5.95), plane="XY")
+
+    def bow(t, n=8, half=5.6):
+        """A lâmina vista de frente: uma fita de altura `t` que sobe nas pontas."""
+        zs = [half * (2 * k / n - 1) for k in range(n + 1)]
+        return [(z, rise(z) - t / 2) for z in zs] + [(z, rise(z) + t / 2) for z in zs[::-1]]
+
+    def rise(z):
+        return 0.014 * z * z
+    m.slab("Asa", red, bow(0.5), 2.5, pos=(-5.6, 11.1, 0), rot=(0, 0, 10), plane="ZY", bevel=0.16, segments=1)
+    q = Sub(m, (-6.3, 12.6, 0), (0, 0, 24))
+    q.slab("Asa", white, bow(1.5), 0.42, plane="ZY", bevel=0.12, segments=1)
+    for d in SIDES:
+        cells, k = [], 0.6
+        for i in range(18):
+            for j in range(2):
+                if (i + j) % 2 == 0:
+                    a, b = -5.4 + k * i, -k + k * j
+                    cells.append([(d * 0.225, v + rise(z), z) for z, v in ((a, b), (a, b + k), (a + k, b + k), (a + k, b))])
+        tiles(q, "Asa", navy, cells, (d, 0, 0))
+    q.tube("Asa", yellow, [(0, 0.82 + rise(z), z) for z in (-5.5, -3.3, -1.1, 1.1, 3.3, 5.5)], 0.2, segments=5, cap_rings=1)
+    return e.done()
+
+
+ALL = {2: academia, 3: turbo}
 
 
 def build():
