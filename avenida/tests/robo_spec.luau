@@ -545,6 +545,11 @@ return function(t)
 			t.check(math.abs(piece.At[1]) < 1.4 and math.abs(piece.At[3]) < 1.4 and piece.At[2] > 0 and piece.At[2] < 3, "o espantalho é pequeno")
 		end
 	end
+	-- levou um golpe dele, cai do veículo da corrida e do skate: quem derruba é o Escape.OnHit, e o Combat (que o chama nas outras brigas) não passa por aqui
+	local server = t.readFile("avenida/src/ServerScriptService/Game/Robo.luau")
+	local from = string.find(server, "local function caught(", 1, true)
+	local till = from and string.find(server, "\nend\n", from, true)
+	t.check(from ~= nil and till ~= nil and string.find(string.sub(server, from :: number, till), 'try("a queda do veículo", Registry.Escape.OnHit, who.Player)', 1, true) ~= nil, "o golpe do robô derruba do veículo e do skate")
 	-- cada som novo tem um que já existe para tocar no lugar
 	for what, sound in C.Look.Sounds do
 		local other = Config.Sounds[sound[2]]
