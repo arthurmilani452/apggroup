@@ -25,7 +25,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = esteira_check.MODULES + ("TreadmillParts", "TreadmillStage", "TreadmillCamera", "TreadmillGames", "TreadmillPicker")
+MODULES = ("PanelBits", *esteira_check.MODULES, "TreadmillCamera", "TreadmillParts", "TreadmillStage", "TreadmillGames", "TreadmillPicker")
 KINDS = ("Hop", "Catch", "Laser", "Safe", "Slap", "Stack")
 NAMES = dict(Hop="PULA!", Catch="PEGA!", Laser="LASER!", Safe="COFRE!", Slap="CHINELADA!", Stack="PILHA!")
 
@@ -149,9 +149,9 @@ local ok, err = pcall(function()
 	local neighbour = { Character = neighbourBody, UserId = 2, Name = "Vizinho", DisplayName = "Vizinho" }
 	TELA.Players.GetPlayerByUserId = function(_, id) return if id == 1 then player elseif id == 2 then neighbour else nil end
 	TELA.Players.GetPlayers = function() return { player, neighbour } end
-	local function wall(side)
+	local function wall(side, near)
 		local p = Instance.new("Part")
-		p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = "Muro", true, Vector3.new(30, 24, 1), frame * CFrame.new(3, 10, 5 * side), Workspace
+		p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = "Muro", true, Vector3.new(30, 24, 1), frame * CFrame.new(3, 10, (near or 5) * side), Workspace
 		return p
 	end
 	local AWAY = CFrame.new(-90, STAND, -60)
@@ -406,7 +406,7 @@ local ok, err = pcall(function()
 		local plate = m:FindFirstChild("Quadro") or m:FindFirstChild("Quadro_FF0000")
 		local list = {}
 		for _, p in m:GetDescendants() do
-			if p:IsA("BasePart") and string.find(p.Name, "^Aro") and p.Size.Y > 0.22 * plate.Size.Y and p.Transparency < 0.5 then -- (com o celular em pé o quadro é pequeno e chega perto)
+			if p:IsA("BasePart") and string.find(p.Name, "^Aro") and p.Size.Y > 0.17 * math.max(plate.Size.X, plate.Size.Y, plate.Size.Z) and p.Transparency < 0.5 then
 				local a = plate.CFrame:PointToObjectSpace(p.Position)
 				table.insert(list, { part = p, x = -a.X, y = a.Y })
 			end
@@ -463,7 +463,14 @@ local ok, err = pcall(function()
 		at("escolher " .. kind .. " (" .. way .. ")")
 		local n, m, began = order[kind], board(belt), now
 		local list = if m then rings(m) else {}
-		local row = { kind = kind, way = way, rings = #list, ground = not onBelt() }
+		local row = { kind = kind, way = way, rings = #list, ground = not onBelt(), rising = 0 }
+		if way == "mouse" then TELA.Last, TELA.MouseAt = Enum.UserInputType.MouseMovement, Vector2.new(-50, -50) frames(8) end -- o do clique de antes pode ter ficado em cima dele
+		while list[n] and row.rising < 60 do -- o quadro ainda subindo do jogo de antes: quem clica espera ele chegar
+			local was = list[n].part.Position
+			step1()
+			if (list[n].part.Position - was).Magnitude < 1e-3 then break end
+			row.rising += 1
+		end
 		table.insert(r.picks, row)
 		if #list ~= 6 then return nil, row end
 		local x, y, size = spot(list[n])
@@ -554,14 +561,15 @@ local ok, err = pcall(function()
 			local t, f = now - info.Start, folderOf()
 			if f then
 				seen.most = math.max(seen.most, count2(f))
-				if t > 1.6 and t < g.Last then
+				if t > 1.6 and t < math.max(g.Last, if info.Kind == "Stack" then 12 else 0) then -- na PILHA!, também com a pilha crescida
 					local plate = f:FindFirstChild("Placar")
 					for _, d in f:GetChildren() do
 						if d.Name == "Letra" or d.Name == "Placar" then
 							for _, part in d:GetChildren() do
 								local s = camera:WorldToScreenPoint(part.Position)
 								local size = camera.ViewportSize
-								seen.edge = math.max(seen.edge, math.abs(s.X / size.X * 2 - 1), math.abs((s.Y + INSET) / size.Y * 2 - 1))
+								local ex, ey = math.abs(s.X / size.X * 2 - 1), math.abs((s.Y + INSET) / size.Y * 2 - 1)
+								if math.max(ex, ey) > seen.edge then seen.edge, seen.where = math.max(ex, ey), string.format("%s t %.1f x %.2f y %.2f lente %.0f", d.Name, t, s.X / size.X, (s.Y + INSET) / size.Y, camera.FieldOfView) end
 							end
 						end
 					end
@@ -580,7 +588,7 @@ local ok, err = pcall(function()
 	local function summary(kind, who, seen)
 		local toys = Play.DecodeToys((if who == player then mine else theirs):GetAttribute("Toys"))
 		return { kind = kind, gain = gains[who], best = toys.Best[kind], medal = toys.Medal[kind], crown = toys.Crown, need = Play.Full and Play.Full(kind) or nil, cheers = clipCount("Escaped", if who == player then body else neighbourBody),
-			trips = clipCount("BeltTrip"), sent = #sent, presses = seen and seen.presses, most = seen and seen.most, edge = seen and seen.edge, lens = seen and seen.lens, placar = seen and seen.placar, left = not table.find(told, false), jumped = TELA.Jumped, sounds = #sounds }
+			trips = clipCount("BeltTrip"), sent = #sent, presses = seen and seen.presses, most = seen and seen.most, edge = seen and seen.edge, where = seen and seen.where, lens = seen and seen.lens, placar = seen and seen.placar, left = not table.find(told, false), jumped = TELA.Jumped, sounds = #sounds }
 	end
 	local function decoders(who) local d = saves[who].Data.Decoders return { d.Comum, d.Raro, d.Epico } end
 
@@ -917,7 +925,7 @@ local ok, err = pcall(function()
 		end
 	end
 	do
-		local alley = { wall(1), wall(-1) }
+		local alley = { wall(1, 3.4), wall(-1, 3.4) }
 		local info = start("Hop")
 		if info then
 			local before = camera.CFrame.LookVector
@@ -933,6 +941,46 @@ local ok, err = pcall(function()
 			r.quit.over, r.quit.lens = call() == nil, camera.FieldOfView
 		end
 		for _, p in alley do p:Destroy() end
+	end
+
+	-- 12b) a placa de melhorar desce no palco durante o jogo e sobe no fim (com "Menos movimento" ela vai direto: o Tween anda no relógio
+	-- de verdade); e a corrida da avenida, que leva a pessoa no meio do jogo, solta a câmera no mesmo quadro
+	at("a placa e a corrida")
+	attributes:SetAttribute("LessMotion", true)
+	do
+		local board3 = fxFolder:FindFirstChild("TreadmillSign", true)
+		local function high() local top = -1e5 for _, p in board3:GetDescendants() do if p:IsA("BasePart") then top = math.max(top, frame:PointToObjectSpace(p.Position).Y + p.Size.Y / 2) end end return top end
+		sit()
+		frames(30)
+		task.wait(0.6) -- o Tween de um jogo de antes ainda pode estar andando no relógio de verdade
+		r.sign = { found = board3 ~= nil }
+		if board3 then
+			r.sign.before = high()
+			local info = start("Catch")
+			if info then
+				playAll(info, { idle = true, watch = function(t) if t > 2 and t < 6 then r.sign.during = math.max(r.sign.during or -99, high()) end end })
+				waitOver(20)
+				frames(60)
+				r.sign.after = high()
+			end
+		end
+	end
+	attributes:SetAttribute("LessMotion", nil)
+	do
+		local info = start("Hop")
+		if info then
+			while now - info.Start < 4 do step1() end
+			r.race = { held = camera.FieldOfView }
+			attributes:SetAttribute("Racing", true)
+			task.wait() -- o aviso do atributo pode chegar no fim do quadro
+			r.race.lens, r.race.bound = camera.FieldOfView, steps["AvenidaEsteiraCamera"] ~= nil
+			root.CFrame = AWAY
+			frames(30)
+			r.race.after, r.race.gone = camera.FieldOfView, folderOf() == nil
+			attributes:SetAttribute("Racing", nil)
+			waitOver(20)
+			frames(30)
+		end
 	end
 
 	-- 13) com "Menos movimento" e "Gráficos leves", em inglês, no celular em pé; e com os modelos do Blender no lugar das nossas peças
@@ -973,6 +1021,8 @@ local ok, err = pcall(function()
 	end
 	frames(40)
 	rebuilt()
+	local HEADS = {} -- quem sai do bueiro é a semente que escolhe: vale qualquer cabeça do modelo
+	for _, spec in Toys.Models do if spec.Model == "JogoCabecas" then HEADS[spec.Only] = true end end
 	r.dressed = { rings = board(belt) and #rings(board(belt)), named = board(belt) ~= nil and board(belt):FindFirstChild("Quadro_FF0000") ~= nil, games = {} }
 	for _, kind in { "Slap", "Stack", "Safe", "Laser" } do
 		if call() then waitOver(45) frames(60) end
@@ -982,7 +1032,7 @@ local ok, err = pcall(function()
 			local heads = 0
 			local seen = playAll(info, { watch = function()
 				local f = folderOf()
-				for _, d in if f and kind == "Slap" then f:GetDescendants() else {} do if d:IsA("BasePart") and string.find(d.Name, "^Bigode_") then heads += 1 end end
+				for _, d in if f and kind == "Slap" then f:GetDescendants() else {} do if d:IsA("BasePart") and HEADS[string.match(d.Name, "^(%a+)_") or ""] then heads += 1 end end
 			end })
 			frames(20)
 			local row = summary(kind, player, seen)
@@ -1057,7 +1107,7 @@ def check(result):
     picks = {(p["kind"], p["way"]): p for p in reversed(r.get("picks") or [])}
     row(len(picks) >= 6 and all(p.get("got") == p["kind"] for p in r["picks"]), f"os {len(r.get('picks') or [])} toques no quadro começam o jogo do botão: " + ("" if all(p.get("got") == p["kind"] for p in r["picks"]) else str([p for p in r["picks"] if p.get("got") != p["kind"]])) + " o jogo dele: " + ", ".join(f"{NAMES[k]} no {w} em {p.get('wait') or 0:.1f} s" for (k, w), p in picks.items()))
     row(all((p.get("dip") or 0) > 0.05 for p in picks.values()), f"o botão afunda ({min((p.get('dip') or 0) for p in picks.values()) if picks else None} stud no mínimo)")
-    row(all(p.get("hand") and p.get("up", 0) > 0.03 for (k, w), p in picks.items() if w == "mouse"), "o mouse em cima: o botão sai um pouco e o cursor vira a mãozinha")
+    row(all(p.get("hand") and p.get("up", 0) > 0.03 for (k, w), p in picks.items() if w == "mouse"), "o mouse em cima: o botão sai um pouco e o cursor vira a mãozinha (" + ", ".join(f"{NAMES[k]} {p.get('up', 0):.2f}{'' if p.get('hand') else ' sem mãozinha'}{' (esperou %d quadros)' % p['rising'] if p.get('rising') else ''}" for (k, w), p in picks.items() if w == "mouse") + ")")
     six = {g["kind"]: g for g in r.get("six") or []}
     row(set(six) == set(KINDS), f"os seis jogados ({sorted(six)})")
     for kind in KINDS:
@@ -1065,7 +1115,7 @@ def check(result):
         row(g.get("medal") == 3 and g.get("cheers") == 1 and g.get("trips") == 0 and g.get("left") and g.get("jumped") == 0,
             f"{NAMES[kind]}: jogado certinho com tudo o que é jeito de tocar dá o ouro (recorde {g.get('best')}, {g.get('sent')} toques, medalha {g.get('medal')}, tropeços {g.get('trips')}, comemorou {g.get('cheers')})")
         row(g.get("clean") and near(g.get("back"), 70, 0.01) and g.get("board") and g.get("placar") and (g.get("edge") or 9) < 0.97 and (g.get("most") or 0) < 700,
-            f"{NAMES[kind]}: placar inteiro na tela ({g.get('edge') or 0:.2f} de 1), {g.get('most')} peças no máximo, e no fim some tudo, a câmera volta e o quadro também")
+            f"{NAMES[kind]}: placar inteiro na tela ({g.get('edge') or 0:.2f} de 1: {g.get('where')}), {g.get('most')} peças no máximo, e no fim some tudo, a câmera volta e o quadro também")
     starts, last, paid = [six[k] for k in KINDS if k in six], None, []
     for g in starts:
         gap = None if last is None else g["start"] - last
@@ -1124,13 +1174,16 @@ def check(result):
         f"girou a câmera no meio: fica com a pessoa, sem tranco (maior passo {r.get('panJump')} graus, depois parada {r.get('panned')}, lente {r.get('panLens')})")
     q = of("quit")
     row(q.get("gone") and q.get("off") and q.get("over") and near(q.get("lens"), 70, 0.01), f"puxar para trás sai do jogo e da esteira ({q})")
+    sign, race = of("sign"), of("race")
+    row(sign.get("before", 0) > 3 and sign.get("during", 9) < 0.8 and near(sign.get("after"), sign.get("before", 0), 0.01), f"durante o jogo a placa de melhorar desce no palco, e no fim volta para a altura dela ({sign})")
+    row(near(race.get("held"), 42, 1.5) and near(race.get("lens"), 70, 0.01) and not race.get("bound") and near(race.get("after"), 70, 0.01) and race.get("gone"), f"a corrida leva a pessoa no meio do jogo: a câmera solta na hora e o jogo some ({race})")
     floors = r.get("floors") or [99, 99]
     row(abs(floors[0] + 1.8) < 0.4 and floors[1] < 0.6, f"o que voa cai até o chão de verdade, 2 studs abaixo do pé da esteira ({floors})")
     light = of("light")
     row(near(light.get("gain"), FULL) and (light.get("moved") if light.get("moved") is not None else 99) < 0.1 and light.get("medal") == 3, f"com menos movimento, gráficos leves, sem os modelos e com o celular em pé: joga igual, e a câmera não se mexe ({light})")
     dressed = of("dressed")
     row(dressed.get("rings") == 6 and dressed.get("named") and len(dressed.get("games") or []) == 4 and all(g["medal"] == 3 for g in dressed["games"]) and any(g.get("heads") for g in dressed["games"]),
-        f"com os modelos do Blender no lugar das nossas peças (dublês com os nomes de lá), tudo joga igual ({[(g['kind'], g['medal'], g['most']) for g in dressed.get('games') or []]})")
+        f"com os modelos do Blender no lugar das nossas peças (dublês com os nomes de lá), tudo joga igual ({[(g['kind'], g['medal'], g['most'], g.get('heads')) for g in dressed.get('games') or []]}, {dressed.get('rings')} aros, {dressed.get('named')})")
     rebuilt = of("rebuilt")
     row(rebuilt.get("gone") and near(rebuilt.get("lens"), 70, 0.01) and rebuilt.get("back") == 6 and r.get("left") == 0, f"a base refeita no meio do jogo: some tudo junto, sem erro, e o quadro volta ({rebuilt}, {r.get('frames')} quadros)")
     errors = [q["text"][:220] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[Treadmill", q["text"])]
