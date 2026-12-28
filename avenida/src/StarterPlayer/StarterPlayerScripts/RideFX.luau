@@ -24,6 +24,7 @@ local RideMoves = require(Shared:WaitForChild("RideMoves"))
 local RideRules = require(Shared:WaitForChild("RideRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local SoundFX = require(script.Parent:WaitForChild("SoundFX"))
 
 local RideFX = {}
 
@@ -108,7 +109,7 @@ local function rideOf(model: Model, id: string): Ride?
 	local rider = RideMoves.New(id, math.abs(root.Position.X + root.Position.Z)) -- cada um num ponto diferente do balanço
 	local input = { Speed = 0, Turn = 0, Rise = 0, Ground = true, Height = 0, Gravity = 196.2, Still = false }
 	local pieces: { Piece }?, rig: any, joints: { [string]: CFrame }? = nil, nil, nil
-	local light: PointLight?, loop: Sound?, steps: Sound?, loud = nil, nil, nil, 0
+	local light: PointLight?, loop: Sound?, steps: Instance? = nil, nil, nil
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { model, FX.Folder() }
@@ -166,9 +167,9 @@ local function rideOf(model: Model, id: string): Ride?
 		end
 		if not steps then
 			local sound = root:FindFirstChild("Running")
-			if sound and sound:IsA("Sound") then
-				steps, loud = sound, sound.Volume
-				sound.Volume = 0
+			if sound and (sound:IsA("Sound") or sound:IsA("AudioPlayer")) then
+				steps = sound
+				SoundFX.Hush(sound, "veiculo", true)
 			end
 		end
 	end
@@ -261,8 +262,8 @@ local function rideOf(model: Model, id: string): Ride?
 		if loop then
 			loop:Destroy()
 		end
-		if steps and steps.Parent then
-			steps.Volume = loud
+		if steps then
+			SoundFX.Hush(steps, "veiculo", false)
 		end
 	end
 	return ride
