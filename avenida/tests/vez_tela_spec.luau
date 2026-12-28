@@ -98,4 +98,114 @@ return function(t)
 		w.run(LIFE + LATE)
 		t.check(#w.warns > 0 and w.Turn.Free(w.column), "o cartão falhou: a coluna está livre de novo")
 	end
+
+	---------------------------------------------------------------- a entrega que abre o baú da semana do bando: o cartão, e depois o baú inteiro, com o "+$"
+	do
+		local Acts = new().shared("GangActs")
+		local G = Config.Gang
+		local CHEST = { Level = 1, Count = 1, Money = 9000, Next = 70 }
+		local TOLD = Acts.Burst + 0.95 -- daqui em diante o dinheiro já está escrito
+		local function gang(): any
+			local w = new()
+			w.fakes.SceneKit = { Busy = function() return w.alarm == true end, Still = function() return false end, Low = function() return false end }
+			w.fakes.GangBadge = { Draw = function() end }
+			w.fakes.FX = setmetatable({ Block = function(parent, size)
+				local part = w.make("Part", parent)
+				part.Size = size
+				return part
+			end }, { __index = function() return function() end end })
+			w.player:SetAttribute("GangLook", table.concat({ G.First[1], G.Second[1], G.Emblems[1], "1" }, ","))
+			w.client("GangFX").Start({ Host = w.column })
+			return w
+		end
+		local function send(w: any, kind: string, data: any)
+			w.services.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Event").OnClientEvent:Fire(kind, data)
+		end
+		-- quanto tempo cada baú ficou na tela, e o que os avisos disseram
+		local function chests(w: any, seconds: number, look: ((number, any) -> ())?): { number }
+			local long: { number }, before = {}, nil
+			watch(w, seconds, function(at)
+				local scene = w.gui:FindFirstChild("SceneGang")
+				if scene and scene ~= before then
+					table.insert(long, 0)
+				end
+				if scene then
+					long[#long] += 1 / 30
+				end
+				before = scene
+				if look then
+					look(at, scene)
+				end
+			end)
+			return long
+		end
+		local function said(w: any, words: string): number
+			local n = 0
+			for _, toast in w.toasts do
+				n += if string.find(toast.text, words, 1, true) then 1 else 0
+			end
+			return n
+		end
+
+		local w = gang()
+		deliver(w)
+		send(w, "GangChest", CHEST) -- o servidor manda os dois no mesmo passo
+		local both = 0
+		local long = chests(w, LIFE + LATE + Acts.Length.Chest + 0.5, function(_, scene)
+			both += if scene and w.column:FindFirstChild("Delivery") then 1 else 0
+		end)
+		t.check(#long == 1 and long[1] > Acts.Length.Chest - 0.1, "o baú passa uma vez, inteiro: " .. table.concat(long, ", "))
+		t.eq(both, 0, "e não por cima do cartão da entrega")
+		t.check(said(w, "PRÓXIMO BAÚ") == 1 and said(w, "+$9") == 0, "depois dele, só o próximo baú: o quanto já foi dito na cena")
+		clean(w, "o baú depois da entrega")
+
+		-- enquanto ele passa, a missão pronta espera
+		w = gang()
+		local Missions = w.client("Missions")
+		Missions.Start({ Host = w.column, Order = w.next, Open = function() end })
+		send(w, "GangChest", CHEST)
+		w.run(0.3)
+		Missions.On("MissionDone", { Kind = "Caixas", Goal = 3, Money = 500, Icon = "malote" })
+		both = 0
+		long = chests(w, Acts.Length.Chest + LATE, function(_, scene)
+			both += if scene and w.column:FindFirstChild("MissionCall") then 1 else 0
+		end)
+		t.check(both == 0 and #long == 1 and long[1] > Acts.Length.Chest - 0.4, "a missão não corta o baú: " .. both .. " quadros juntos")
+		t.check(w.column:FindFirstChild("MissionCall") ~= nil, "e entra quando ele acaba")
+		clean(w, "o baú e a missão")
+
+		-- abriu um painel antes de o dinheiro aparecer: o baú sai da frente e volta quando o painel fecha; depois de dito, não repete
+		for _, at in { 0.6, TOLD + 0.2 } do
+			w = gang()
+			send(w, "GangChest", CHEST)
+			w.run(at)
+			local panel = w.client("PanelKit").Shell({ Name = "Teste", Width = 600, Height = 400, Title = "TESTE" })
+			w.run(0.5)
+			t.check(w.gui:FindFirstChild("SceneGang") == nil, "o painel abriu: o baú sai da frente")
+			panel.Close()
+			long = chests(w, LATE + Acts.Length.Chest + 0.5)
+			if at < TOLD then
+				t.check(#long == 1 and long[1] > Acts.Length.Chest - 0.1, "e volta inteiro quando ele fecha: " .. table.concat(long, ", "))
+			else
+				t.eq(#long, 0, "o dinheiro já tinha aparecido: não abre duas vezes")
+			end
+			t.check(said(w, "PRÓXIMO BAÚ") == 1 and said(w, "+$9") == 0, "e o próximo baú é dito uma vez")
+		end
+
+		-- cortado e sem a tela ficar livre a tempo: o aviso conta quanto foi
+		w = gang()
+		send(w, "GangChest", CHEST)
+		w.run(0.6)
+		w.alarm = true
+		w.run(G.Fx.Wait + LATE)
+		t.check(said(w, "+$9") == 1 and w.gui:FindFirstChild("SceneGang") == nil, "a tela não ficou livre: o aviso diz o quanto")
+		clean(w, "o baú cortado")
+
+		-- uma cena que ficou presa por um erro não segura as outras telas para sempre
+		w = new()
+		w.make("ScreenGui", w.gui).Name = "SceneQuebrada"
+		t.check(not w.Turn.Free() and w.Turn.Free(nil, "SceneQuebrada"), "a cena segura todo mundo, menos quem é dela")
+		w.run(21)
+		t.check(w.Turn.Free(), "passou do tempo de qualquer cena: livre")
+	end
 end

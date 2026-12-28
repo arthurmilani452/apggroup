@@ -4,8 +4,9 @@
 	  • entrou alguém (GangJoined): um quadrinho de gibi com os bonecos do bando que estão no servidor batendo as mãos no alto (2 s)
 	  • baú aberto (GangChest): o baú pula, a tampa estoura, voam moedas e o emblema aparece na luz, com o quanto a pessoa ganhou (2,6 s). Depois dela,
 	    o aviso com o próximo baú
-	Cada cena espera a vez (ScreenTurn): nada por cima de um roubo, de uma fuga ou de um painel, e se um deles começa no meio, ela some. Passou de
-	Config.Gang.Fx.Wait segundos esperando, vira só um aviso. "Menos movimento": a foto parada. Gráficos baixos: menos bonecos e menos moedas.
+	Cada cena espera a vez (ScreenTurn): nada por cima de um roubo, de uma fuga ou de um painel. Se um deles começa no meio, ela sai da frente e, se
+	ainda não tinha contado o que era, volta depois. Passou de Config.Gang.Fx.Wait segundos esperando, vira só um aviso, com o quanto. "Menos
+	movimento": a foto parada. Gráficos baixos: menos bonecos e menos moedas.
 	  GangFX.Start({ Host = a coluna dos avisos })
 	  GangFX.On(kind, data)                              os dois eventos do servidor (Game/Gangs)
 	  GangFX.Five(parent, models, look, words) -> Shot?  o quadrinho, montado; GangFX.Chest(parent, look, data) -> Shot: o baú
@@ -36,6 +37,8 @@ local F = Config.Gang.Fx
 local C = UI.Colors
 local MID = Vector2.new(0.5, 0.5)
 local WHITE, CREAM, SUN = Color3.new(1, 1, 1), Color3.fromHex("#FFF3B0"), Color3.fromHex("#FFD93B")
+local NAME = "SceneGang"
+local TOLD = 0.72 -- desta parte da cena em diante tudo já foi dito (o dinheiro do baú acaba de contar): cortada aí, ela não repete
 local player = Players.LocalPlayer
 
 export type Shot = { Length: number, Paint: (number) -> (), Beats: { { any } } }
@@ -337,11 +340,13 @@ end
 
 -- pode aparecer agora? (e continuar na tela: a polícia chegou, abriu um painel, ela some)
 local function free(): boolean
-	return not SceneKit.Busy() and ScreenTurn.Free(host)
+	return not SceneKit.Busy() and ScreenTurn.Free(host, NAME)
 end
 
-function GangFX.Play(build: (ScreenGui) -> Shot?): boolean
-	local gui = UI.create("ScreenGui", { Name = "SceneGang", DisplayOrder = F.DisplayOrder, IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
+-- toca a cena: true se ela passou; o segundo, se foi cortada antes de contar o que era
+function GangFX.Play(build: (ScreenGui) -> Shot?): (boolean, boolean)
+	local cut = false
+	local gui = UI.create("ScreenGui", { Name = NAME, DisplayOrder = F.DisplayOrder, IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
 	local ok, err = pcall(function()
 		local shot = build(gui)
 		if not shot then
@@ -355,6 +360,7 @@ function GangFX.Play(build: (ScreenGui) -> Shot?): boolean
 			elseif t - looked > 0.2 then
 				looked = t
 				if not free() then
+					cut = t < shot.Length * TOLD
 					break
 				end
 			end
@@ -370,7 +376,7 @@ function GangFX.Play(build: (ScreenGui) -> Shot?): boolean
 	if not ok then
 		warn("[GangFX] a cena não tocou:", err)
 	end
-	return ok
+	return ok, cut
 end
 
 local function run()
@@ -384,7 +390,13 @@ local function run()
 			while not free() and os.clock() < scene.Until do
 				task.wait(0.25)
 			end
-			if not (free() and GangFX.Play(scene.Build)) then
+			local played, cut = false, false
+			if free() then
+				played, cut = GangFX.Play(scene.Build)
+			end
+			if cut and os.clock() < scene.Until then
+				table.insert(line, 1, scene) -- espera a vez dela de novo
+			elseif cut or not played then
 				scene.Say()
 			elseif scene.After then
 				scene.After()
