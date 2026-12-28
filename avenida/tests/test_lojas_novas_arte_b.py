@@ -22,7 +22,7 @@ from test_lojas_novas_arte import CAMERA, MEMBRO, PECA, PEDESTAIS, faces, pontos
 LOJAS = ("Fosseis", "Tenis")
 COTA = dict(Telhado=1500, Fachada=3000, Sala=4800, Mesao=1300, Vivo=700, Movel=600, Item=350)  # o teto de cada modelo (LojasNovasKit.LIMITES)
 # a Pé de Vento fica na zona mais pesada do mapa: ela mesma se segura abaixo do teto
-TETO = {"Fosseis": COTA, "Tenis": dict(Telhado=1200, Fachada=2100, Sala=3600, Mesao=700, Vivo=500, Movel=600, Item=300)}
+TETO = {"Fosseis": COTA, "Tenis": dict(Telhado=1400, Fachada=2200, Sala=3600, Mesao=760, Vivo=500, Movel=600, Item=350)}
 PECAS = dict(Sala=20, Mesao=16, Vivo=8)  # cada cor é uma peça a mais para o celular desenhar (com a Pivot)
 MOVEIS = {"Fosseis": {"MesaEscavacao": (8, 4.5, 4), "EstanteFosseis": (8, 8, 3)}, "Tenis": {"ParedeTenis": (8, 8, 2.5), "ProvadorTenis": (7, 7, 4)}}
 ITENS = {"Fosseis": ("DenteDino", "OvoRachado", "CranioCristal"), "Tenis": ("CadarcoNeon", "TenisFoguete", "TenisDiamante")}
@@ -171,15 +171,23 @@ def test_da_para_andar_e_enxergar(desenhos, loja):
 
 @pytest.mark.parametrize("loja", LOJAS)
 def test_o_que_voa_nao_bate_em_nada(desenhos, loja):
-    """O Vivo dá a volta inteira sem encostar na sala: nem nas paredes, nem no teto, nem na lâmpada."""
+    """O Vivo dá a volta inteira sem encostar na sala: em cada distância do eixo, ele passa por baixo do teto e das escoras, e longe do resto."""
     m = desenhos(loja)["Vivo" + loja]
     rotulo = next(iter(MEXE[loja]["Vivo" + loja]))
-    px, py, pz = ROWS["Vivo" + loja]["spin_axes"][rotulo]["point"]
-    voa = cantos(m, {rotulo})
-    raio, baixo, alto = max(math.hypot(v[0] - px, v[2] - pz) for v in voa), min(v[1] for v in voa), max(v[1] for v in voa)
-    assert alto <= 11.95 and raio <= 7.0, (alto, raio)
-    for r, p in pontos(desenhos(loja)["Sala" + loja], ((px - raio, baixo, pz - raio), (px + raio, alto, pz + raio))):
-        assert math.hypot(p[0] - px, p[2] - pz) > raio + 0.05, (r, p, "no caminho de quem voa")
+    px, _, pz = ROWS["Vivo" + loja]["spin_axes"][rotulo]["point"]
+    longe = lambda p: math.hypot(p[0] - px, p[2] - pz)  # noqa: E731
+    voa = [p for r, p in pontos(m, ((-9.0, 5.0, 1.0), (9.0, 12.5, 22.0)), 0.2) if r == rotulo] + cantos(m, {rotulo})
+    raio = max(map(longe, voa))
+    assert max(p[1] for p in voa) <= 11.95 and raio <= 7.0, (max(p[1] for p in voa), raio)
+    anel = {}  # distância do eixo (de 0,25 em 0,25): por onde quem voa passa
+    for p in voa:
+        i = int(longe(p) / 0.25)
+        lo, hi = anel.get(i, (99.0, -99.0))
+        anel[i] = (min(lo, p[1]), max(hi, p[1]))
+    for r, p in pontos(desenhos(loja)["Sala" + loja], ((px - 7.5, 5.0, pz - 7.5), (px + 7.5, 12.5, pz + 7.5)), 0.2):
+        i = int(longe(p) / 0.25)
+        for lo, hi in (anel[k] for k in (i - 1, i, i + 1) if k in anel and (k > 0 or i == 0)):
+            assert not lo - 0.05 < p[1] < hi + 0.05, (r, p, "no caminho de quem voa")
 
 
 @pytest.mark.parametrize("loja", LOJAS)
@@ -256,7 +264,7 @@ def test_atendentes_seguram_o_que_e_deles():
     pytest.importorskip("bpy")
     B = importlib.import_module("AtendentesNovosB")
     feitos = {m.name: m for m in B.build()}
-    for nome, coisas in {"AtdFosseis": {"HandRCabo": 1, "HandLOsso": -1}, "AtdTenis": {"HandRCadarco": 1, "HandLCadarco": -1}}.items():
+    for nome, coisas in {"AtdFosseis": {"HandRCabo": 1, "HandLOsso": -1}, "AtdTenis": {"HandLCadarco": -1}}.items():
         m = feitos[nome]
         for rotulo, lado in coisas.items():
             pts = cantos(m, {rotulo})

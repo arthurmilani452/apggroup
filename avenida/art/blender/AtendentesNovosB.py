@@ -5,7 +5,7 @@ de cada um, desenhado no tamanho final, como no AtendentesBalcao.py (leia o cabe
                osso, o lenço, o colete de bolsos, o pincelão e o ossinho que ela espana.
                Mania: espana o ossinho, o pó sobe no nariz, ela espirra (HeadPisca, HeadPiscaRisco, HeadEspirro) e some na nuvem (RootPo, que cresce
                em volta da cabeça)
-  AtdTenis     Rolimã: o patinador que vive caindo (o curativo no nariz é de ontem): o cabelão redondo com a faixa e o fonão, a camiseta de listras, o colar
+  AtdTenis     Rolimã: o patinador que vive caindo (o curativo na bochecha é de ontem): o cabelão redondo com o pente e o fonão, a camiseta de listras, o colar
                de cadarço e, na mão esquerda, o tênis de asinha que quer ir embora, preso pelo cadarço como um balão. Os patins têm 0,4 de altura (Spot.Up).
                Mania: dança no lugar, o tênis puxa o braço dele para cima, ele puxa de volta e dá um laço no ar (RootLaco, que cresce entre as mãos)
 
@@ -21,7 +21,7 @@ from AtendentesBalcao import HAPPY, TIGHT, UP, Atendente, eyes, held, shut  # no
 from Ladroes import MOUTH, Medida, hem  # noqa: E402
 from LojasNovasKit import Kit, osso  # noqa: E402
 from LojaTenis import laco_gordo, tenis  # noqa: E402
-from Pedestres import HEAD_Y, TORSO, band, bun, face, fringe, lock, oval, patch, skull, smile, wrap  # noqa: E402
+from Pedestres import HEAD_Y, TORSO, band, bun, face, fringe, lock, oval, patch, smile, wrap  # noqa: E402
 from Policiais import fist, near  # noqa: E402
 
 # altura, largura e cabeça de cada um: as da ficha (Config.ClerkLook)
@@ -85,7 +85,7 @@ def poeira():
     on = eyes(m, 0.27, 0.05, 0.215, 0.275, 0.2, (0.03, 0.01, 0.115, 0.15))
     shut(m, clean, on, 0.27, 0.05, 0.215, 0.275, TIGHT, 0.036)
     nose = face(0, -0.17)
-    bola(m, "HeadLimpo", lp.rgb(*clean), (0, nose.y, nose.z - 0.06), 0.16, 6, 4)
+    bola(m, "HeadLimpo", lp.rgb(*clean), (0, nose.y, nose.z - 0.06), 0.165, 7, 3)
     patch(m, "HeadBoca", MOUTH, smile(0, -0.42, 0.21, 0.05, 0.14, 6), 0.045, rings=1, edge=0.014)
     patch(m, "HeadDente", lp.rgb(255, 250, 238), [(-0.13, -0.465), (0.0, -0.465), (0.0, -0.375), (-0.13, -0.37)], 0.075, rings=1, edge=0.05)
     patch(m, "HeadEspirro", near(MOUTH, 3), oval(0, -0.49, 0.24, 0.21, 8), 0.1, rings=1, edge=0.03)
@@ -103,15 +103,15 @@ def poeira():
     m.add("HandRCabo", wood, lp.shape_lathe, tool, profile=[(0, -0.56), (0.13, -0.46), (0.09, 0.0), (0.13, 0.48)], segments=6)
     flat = tool @ lp.place((0, 0, 0), (0, 90, 0), (1.25, 1, 0.62))
     m.add("HandRVirola", teal, lp.shape_lathe, flat, profile=[(0.17, 0.42), (0.24, 0.76)], segments=8)
-    m.add("HandRCerdas", lp.rgb(196, 122, 62), lp.shape_lathe, flat, profile=[(0.22, 0.72), (0.37, 1.18), (0.3, 1.46), (0, 1.62)], segments=8)
+    m.add("HandRCerdas", lp.rgb(196, 122, 62), lp.shape_lathe, flat, profile=[(0.21, 0.72), (0.35, 1.16), (0.41, 1.5), (0, 1.58)], segments=8)
     small = held(who, -1)
     m.add("HandLOsso", bone, lp.shape_slab, small @ lp.place((0, 0.1, 0), (0, 90, 90)), outline=osso(1.86, 0.13, 0.26, 3), depth=0.32, bevel=0.08, segments=1)
     fist(m, who, lp.rgb(*glove), 1, 1.66, 2)
     fist(m, who, lp.rgb(*glove), -1, 1.66, 2)
     # a nuvem do espirro, parada no ar em volta da cabeça
     c = Vector((0, 4.95, -0.4))
-    for k, (x, y, z, r) in enumerate(((-1.0, 0.0, -0.3, 1.0), (0.95, -0.25, -0.35, 1.1), (0.2, 0.8, -0.15, 0.95), (-0.15, -0.65, -0.8, 0.9))):
-        bola(m, "RootPo", lp.rgb(248, 230, 196), c + Vector((x, y, z)), r, 7, 4, 25 * k)
+    for k, (x, y, z, r) in enumerate(((-0.95, 0.05, -0.3, 1.1), (0.95, -0.2, -0.35, 1.15), (-0.05, -0.62, -0.8, 0.95))):
+        bola(m, "RootPo", lp.rgb(248, 230, 196), c + Vector((x, y, z)), r, 8, 4, 25 * k)
     return who.settle(m)
 
 
@@ -145,27 +145,27 @@ def rolima():
     t, w = who.tall, who.wide
     skin = (150, 98, 66)
     hair, coral, mint, yellow = lp.rgb(62, 38, 44), lp.rgb(226, 90, 68), lp.rgb(98, 190, 164), lp.rgb(246, 184, 66)
-    cream, tape, violet = lp.rgb(255, 246, 222), lp.rgb(246, 200, 150), lp.rgb(128, 102, 196)
+    cream = lp.rgb(255, 246, 222)
     # o cabelão redondo, uma nuvem mais larga que a cabeça
     top = lp.place((0, HEAD_Y + 0.8, 0.38), (0, 0, 0), (1.18, 1.0, 1.0))
-    m.add("HeadCabelo", hair, crespo, top, r=1.15, segments=13, rings=8)
-    # a faixa de suor, com a listra
-    ring = [(skull(a, 61), (skull(a, 61, 1.0) - skull(a, 61)).normalized(), UP) for a in range(-100, 101, 25)]
-    hem(m, "HeadFaixa", coral, ring, [(-0.02, -0.13), (0.09, -0.1), (0.1, 0.1), (-0.02, 0.14)], closed=False, middle=(0, HEAD_Y, 0))
-    hem(m, "HeadDente", cream, ring, [(0.108, -0.04), (0.112, 0.045)], closed=False, middle=(0, HEAD_Y, 0))
+    m.add("HeadCabelo", hair, crespo, top, r=1.15, segments=12, rings=7)
     # o fonão, com o arco largo rente ao cabelo
-    arch = [(Vector((1.38 * math.cos(a), HEAD_Y + 0.8 + 1.18 * math.sin(a), 0.12)), Vector((math.cos(a), math.sin(a), 0)), Vector((0, 0, 1))) for a in (math.radians(-42 + 26.4 * i) for i in range(11))]
+    arch = [(Vector((1.38 * math.cos(a), HEAD_Y + 0.8 + 1.18 * math.sin(a), 0.12)), Vector((math.cos(a), math.sin(a), 0)), Vector((0, 0, 1))) for a in (math.radians(-42 + 29.34 * i) for i in range(10))]
     hem(m, "HeadFone", mint, arch, [(-0.05, -0.19), (0.08, -0.13), (0.08, 0.13), (-0.05, 0.19)], closed=False, middle=(0, HEAD_Y + 0.8, 0.12))
     for s in (-1, 1):
         bun(m, "HeadFone", mint, 0.42, 0.4, (s * 0.95, HEAD_Y - 0.02, 0.06), segments=9)
-        m.add("HeadFaixa", coral, lp.shape_lathe, lp.place((s * 1.12, HEAD_Y - 0.02, 0.06), (0, 0, -s * 90)), profile=[(0.26, 0.0), (0.21, 0.09), (0, 0.11)], segments=9)
-    # o pente espetado no cabelo
-    m.add("HeadFaixa", coral, lp.shape_prism, lp.place((-0.74, HEAD_Y + 1.62, -0.42), (0, 0, 28)), outline=[(-0.12, -0.5), (0.12, -0.5), (0.24, 0.06), (0.22, 0.34), (0.08, 0.5), (-0.08, 0.5), (-0.22, 0.34), (-0.24, 0.06)], depth=0.14, plane="XY")
-    # a cara: o olho arregalado, o curativo atravessado no nariz e o sorriso com a janelinha
+        m.add("HeadPente", coral, lp.shape_lathe, lp.place((s * 1.12, HEAD_Y - 0.02, 0.06), (0, 0, -s * 90)), profile=[(0.26, 0.0), (0.21, 0.09), (0, 0.11)], segments=9)
+    # o pente garfo espetado no cabelo, com os dentes de fora
+    dentes = [(x + d, y) for x in (-0.24, -0.08, 0.08) for d, y in ((0.0, -0.1), (0.0, -0.62), (0.09, -0.62), (0.09, -0.1))]
+    m.add("HeadPente", coral, lp.shape_prism, lp.place((-0.72, HEAD_Y + 1.86, -0.3), (0, 0, 26)), outline=[(-0.24, 0.12)] + dentes[1:-1] + [(0.17, 0.12), (0.1, 0.22), (0.12, 0.44), (-0.04, 0.52), (-0.2, 0.44), (-0.17, 0.22)], depth=0.15, plane="XY")
+    # a cara: o olho arregalado, o nariz, o curativo em xis na bochecha e o sorriso com a janelinha
     on = eyes(m, 0.27, 0.03, 0.215, 0.28, 0.2, (0.03, 0.0, 0.115, 0.155))
     shut(m, skin, on, 0.27, 0.03, 0.215, 0.28, HAPPY, 0.04)
-    strip = [(face(x, -0.15, g), Vector((0, 0, -1)), Vector((-0.12, 1, 0))) for x, g in ((-0.3, 0.02), (-0.15, 0.075), (0.0, 0.155), (0.15, 0.075), (0.3, 0.02))]
-    hem(m, "HeadCurativo", tape, strip, [(-0.02, -0.1), (0.022, -0.075), (0.022, 0.075), (-0.02, 0.1)], closed=False, middle=(0, HEAD_Y, 0))
+    nose = face(0, -0.16)
+    bola(m, "HeadNariz", lp.rgb(172, 112, 76), (0, nose.y, nose.z - 0.06), 0.17, 6, 4)
+    for g in (-38, 52):
+        c, d = math.cos(math.radians(g)), math.sin(math.radians(g))
+        patch(m, "HeadDente", cream, [(0.56 + x * c - y * d, -0.36 + x * d + y * c) for x, y in ((-0.17, -0.05), (0.17, -0.05), (0.17, 0.05), (-0.17, 0.05))], 0.05 if g < 0 else 0.065, rings=1, edge=0.0)
     patch(m, "HeadBoca", MOUTH, smile(0, -0.42, 0.28, 0.06, 0.2, 7), 0.045, rings=1, edge=0.014)
     for s in (-1, 1):
         patch(m, "HeadDente", cream, [(s * 0.035, -0.4), (s * 0.19, -0.385), (s * 0.17, -0.475), (s * 0.04, -0.49)], 0.075, rings=1, edge=0.055)
@@ -186,13 +186,14 @@ def rolima():
     fist(m, who, lp.rgb(*skin), -1, 1.66, 2)
     # o laço que ele dá no ar, na frente do peito
     laco_gordo(Kit(m, lp.place((0, 3.05 * t, -1.4), (0, 180, 0), 0.8)), "RootLaco", mint)
-    # os patins: a chapa e os dois rolos
+    # os patins: a chapa e as quatro rodas amarelas
     for s in (-1, 1):
         foot = "FootR" if s > 0 else "FootL"
         x, z = s * 0.39 * w, -0.12 * w
-        m.box(foot + "Roda", violet, (0.36, 0.12, 0.96), (x, -0.03, z), bevel=0.04, segments=1)
-        for d in (-0.34, 0.34):
-            bun(m, foot + "Roda", violet, 0.62, 0.21, (x, 0.21 - PATIM, z + d), segments=8, soft=0)
+        m.box(foot + "Roda", yellow, (0.34, 0.14, 0.94), (x, -0.04, z), bevel=0)
+        for d in (-0.32, 0.32):
+            for l in (-0.2, 0.2):
+                m.add(foot + "Roda", yellow, lp.shape_prism, lp.place((x + l, 0.21 - PATIM, z + d), (0, 90, 0)), outline=oval(0, 0, 0.21, 0.21, 8), depth=0.2, plane="XY")
     return who.settle(m)
 
 
