@@ -248,6 +248,8 @@ LIMITS = dict(Telhado=1500, Fachada=2500, Movel=700, Item=400)  # (o limits da l
 # Os detalhes das paredes de fora (os modelos do DetalhesParede.py, como nas lojas grandes), que eram lisas: por lado, (modelo, distância a
 # partir da frente, altura do pé); por baixo, só o primeiro bloco de cada um. Todos ficam acima da cabeça de quem passa ao lado
 SIDES = {-1: (("Cartaz", 7.0, 3.4), ("JanelaLateral", 17.0, 3.2)), 1: (("JanelaLateral", 9.0, 3.2), ("ArCondicionado", 20.0, 6.0))}
+# Nas de 27/12, só o detalhe da frente de cada lado: o de trás fica no fundo do vão entre dois prédios, onde da rua não se vê, e cada peça pesa no celular
+SIDES_LEAN = {k: details[:1] for k, details in SIDES.items()}
 
 # As peças que se mexem (o WorldLife, na tela): {modelo: ({rótulo: (ponto, eixo)}, os atributos da âncora)}. Os pontos são os do spin_axes
 # do models.json (o test_smallshops_map.py confere): o robô acena e a corda dele gira, o relógio marca a hora do jogo e o pêndulo balança
@@ -715,7 +717,7 @@ def build_shop(sid):
             block(piece, "Block", u, size[1] / 2, d, size, color)
         _swap(piece, name, at(u, 0, d), face, alphas=_alphas(sid))
 
-    for k, details in SIDES.items():
+    for k, details in (SIDES_LEAN if bilingual(sid) else SIDES).items():
         for kind, d, y in details:
             detail = Inst("Model", kind)
             shop.add(detail)

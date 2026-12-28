@@ -228,15 +228,29 @@ def test_the_shop_names_show_from_the_middle_of_the_road(roots, mapa):
 
 def test_the_lean_place_only_drops_blocks_nobody_reaches():
     """O enxuga.lean tira do arquivo do lugar só a versão em blocos do que já tem o modelo no ar e fica atrás dos muros, ou é miudeza em que
-    ninguém esbarra (enxuga.MIUDO): nenhuma âncora, nenhuma Hitbox, nada que colide e mais nada da área de jogo."""
+    ninguém esbarra (enxuga.MIUDO): nenhuma Hitbox, nada que colide e mais nada da área de jogo. E só sai inteira, com a âncora, a miudeza das
+    zonas fechadas que a tela nunca chega a desenhar (enxuga.unseen): pequena, parada e a mais de 195 studs do muro da obra."""
     common.reset()
     roots = world.build_world(build.read_asset_ids())
     live = enxuga.live_models()
     holders = [(m, list(_walk(m))) for r in roots for m in _walk(r) if m.cls == "Model" and m.attributes.get("Model3D")]
+    wall = common.MAP["AvenueStartX"] + common.MAP["ActiveZones"] * common.MAP["ZoneLength"]
     before = sum(1 for r in roots for _ in _walk(r))
     gone = enxuga.lean(roots)
     assert gone > 1800
     left, taken = 0, 0
+    here = {id(i) for r in roots for i in _walk(r)}
+    away = [(m, kids) for m, kids in holders if id(m) not in here]
+    holders = [(m, kids) for m, kids in holders if id(m) in here]
+    assert 10 <= len(away) <= 40, len(away)
+    for m, kids in away:
+        name, x = m.attributes["Model3D"], next(c for c in m.children if c.name == "Anchor").props["CFrame"].p[0]
+        assert name in live and x > wall + 170 + 25, (name, x)  # o alcance do Config.Details, com a folga dele
+        scale = m.attributes.get("Model3DScale", 1)
+        scale = scale if isinstance(scale, (int, float)) else max(scale.x, scale.y, scale.z)
+        assert max(rows()[name]["size"]) * scale <= 5 and not any(k.startswith("Pivot_") for k in m.attributes), name
+        assert all(c.name != "Hitbox" for c in kids) or name.startswith("Pedra"), name
+        taken += len(kids)
     for m, kids in holders:
         ghost, now = next(c for c in m.children if c.name == "Anchor"), {id(c) for c in _walk(m)}  # toda âncora fica
         out = [c for c in kids if id(c) not in now]

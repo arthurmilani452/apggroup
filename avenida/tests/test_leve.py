@@ -330,12 +330,16 @@ def test_every_map_model_went_through_the_diet():
 
 def test_parts_in_game_budget(anchors):
     """As peças que o celular guarda com o mapa trocado: em cada âncora, os blocos que ainda servem (a regra do CullRules.Leftover) e as
-    peças do modelo; fora delas, tudo."""
+    peças do modelo; fora delas, tudo. O miúdo das zonas fechadas que a tela nunca desenha não vai no lugar (enxuga.unseen, test_estica)."""
     ws, found = anchors
     rows, kept = _rows(), collections.Counter()
-    inside = set()
+    inside, live, stats = set(), enxuga.live_models(), enxuga._stats()
     for name, _, _, item in found:
         if name not in rows:
+            continue
+        look = tb._attrs(item)
+        if enxuga.unseen(name, tb._pos(tb._kids(item)["Anchor"])[0], look.get("Model3DScale", 1), any(k.startswith("Pivot_") for k in look), live, stats):
+            inside.update(tb._walk(item))
             continue
         kept["modelos"] += len(rows[name]["parts"]) - 1  # a Pivot sai
         for part in tb._walk(item):
