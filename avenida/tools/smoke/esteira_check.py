@@ -37,7 +37,7 @@ def client_source(name, games=False):
         text = screens_check.swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TreadmillRun", 20) :: any', "_G.Tela.RunRemote :: any", name)
         text = screens_check.swap(text, "humanoid.MoveDirection", "_G.Tela.Move", name)
         if not games:  # os mini-jogos têm a conferência deles (esteira_jogos_check.py)
-            text = screens_check.swap(text, 'require(script.Parent:WaitForChild("TreadmillGames"))', "{ Hold = function() return false end } :: any", name)
+            text = screens_check.swap(text, 'require(script.Parent:WaitForChild("TreadmillGames"))', "{ Hold = function() return false end, Busy = function() return false end } :: any", name)
     return text
 
 
