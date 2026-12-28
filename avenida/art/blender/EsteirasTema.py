@@ -574,12 +574,10 @@ def academia():
 
     # as saídas de ar e as luzinhas do painel, nos pilares
     for s in SIDES:
-        disc(m, "Ar", navy, 0.46, (FRONT + 0.05, 7.0, s * 3.42), "X", segments=12)
-        m.torus("Ar", CHROME, 0.47, 0.1, pos=(FRONT + 0.03, 7.0, s * 3.42), rot=(0, 0, -90), segments=12, tube_segments=4, **METAL)
-        for k in (-0.2, 0.0, 0.2):
-            m.box("Ar", blue, (0.08, 0.1, 0.8 - 1.1 * abs(k)), (FRONT + 0.09, 7.0 + k, s * 3.42))
+        for k in range(4):  # em fresta, e não em rodinha: duas rodas ali em cima da tela viravam olho
+            rbox(m, "Ar", navy, (0.12, 0.17, 0.92), (FRONT + 0.02, 7.45 - 0.3 * k, s * 3.4), rot=(s * 12, 0, 0), bevel=0.04)
         for k, label in enumerate(("PiscaA", "PiscaB", "PiscaA")):
-            m.dome(label, c(90, 255, 160) if k != 1 else c(255, 206, 70), 0.14, 0.1, pos=(FRONT - 0.01, 6.1 - 0.42 * k, s * 3.42), rot=(0, 0, -90), segments=6, rings=2, **NEON)
+            m.dome(label, c(90, 255, 160) if k != 1 else c(255, 206, 70), 0.14, 0.1, pos=(FRONT - 0.01, 6.0 - 0.38 * k, s * 3.42), rot=(0, 0, -90), segments=6, rings=2, **NEON)
 
     # o painel de mão, debaixo da tela: o botão vermelho com o cordão e as teclas
     soft(m, "Painel", white, (0.75, 0.75, 3.5), (-4.6, 3.95, 0), 0.24, rot=(0, 0, 24), plane="XY", bevel=0.16, segments=1, steps=2)

@@ -363,9 +363,9 @@ Config.PlotLook = {
 			[9] = { { -6.1, -5, 8.2, 4.1 } }, -- cofre-forte
 			[10] = { { -6.1, -5, 8.2, 4.1 } }, -- mecha
 			[11] = { { -6.9, -5, 7.5, 3.3 }, { -6.2, -5, 12, 4.2 } }, -- samurai
-			[12] = { { -6.1, -5, 8.2, 4.1 } }, -- gelo eterno
+			[12] = { { -8.6, -5, 6.5, 2.9 }, { -6.5, -5, 9, 4.6 } }, -- gelo eterno
 			[13] = { { -9.8, -5, 9, 4.4 }, { -6.2, -5, 8.5, 4.6 } }, -- lava
-			[14] = { { -6.1, -5, 8.2, 4.1 } }, -- galáxia
+			[14] = { { -7.4, -5, 7, 2.8 }, { -6.4, -5, 12, 5.1 } }, -- galáxia
 			[15] = { { -7.7, -5, 7.7, 4.9 }, { -7.4, -6.4, 17, 4.8 } }, -- trovão supremo
 		},
 		-- a tela do painel (parte D, Task 6): o SurfaceGui TreadmillScreen da Console, na placa ScreenBoard em cima do painel,
@@ -1320,9 +1320,9 @@ Config.Treadmill = {
 		{ Level = 46, Color = { 255, 206, 90 }, Belt = { 110, 230, 130 }, Old = { Color = { 90, 236, 120 }, Belt = { 110, 230, 130 } } }, -- cofre-forte
 		{ Level = 51, Color = { 70, 225, 225 }, Belt = { 255, 140, 36 }, Old = { Color = { 140, 255, 90 }, Belt = { 120, 255, 70 } } }, -- mecha
 		{ Level = 57, Color = { 255, 92, 70 }, Belt = { 255, 196, 96 }, Old = { Color = { 255, 214, 80 }, Belt = { 255, 214, 80 } } }, -- samurai
-		{ Level = 63, Color = { 110, 232, 255 }, Belt = { 200, 240, 255 }, Old = { Color = { 110, 232, 255 }, Belt = { 200, 150, 255 } } }, -- gelo eterno
+		{ Level = 63, Color = { 90, 190, 255 }, Belt = { 170, 226, 255 }, Old = { Color = { 110, 232, 255 }, Belt = { 200, 150, 255 } } }, -- gelo eterno
 		{ Level = 69, Color = { 232, 72, 10 }, Belt = { 244, 150, 30 }, Old = { Color = { 255, 110, 30 }, Belt = { 255, 130, 40 } } }, -- lava
-		{ Level = 74, Color = { 170, 120, 255 }, Belt = { 80, 210, 255 } }, -- galáxia
+		{ Level = 74, Color = { 190, 110, 255 }, Belt = { 110, 200, 255 }, Old = { Color = { 170, 120, 255 }, Belt = { 80, 210, 255 } } }, -- galáxia
 		{ Level = 80, Color = { 178, 96, 255 }, Belt = { 255, 204, 60 }, Old = { Color = { 255, 200, 50 }, Belt = { 110, 255, 150 } } }, -- trovão supremo
 	},
 	RunRate = 6, -- avisos "estou correndo" por segundo por jogador (o remoto TreadmillRun)
@@ -2110,6 +2110,8 @@ Config.FX.Treadmill.Kinds = {
 	Fumaca = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.7, 1.2 }, Speed = { 1.5, 3 }, Spread = 18, Size = { 0.5, 1.7 }, Alpha = 0.5, Rise = 2.4, Glow = 0, Color = { 214, 214, 224 } },
 	-- Brasa = a fagulha da esteira de lava: sobe devagar e apaga no alto
 	Brasa = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.8, 1.7 }, Speed = { 2.2, 4.6 }, Spread = 26, Size = { 0.26, 0.05 }, Alpha = 0, Rise = 1.4, Glow = 1, Color = { 255, 150, 40 } },
+	-- Nevoa = o frio que escorre da esteira de gelo: rente ao chão, quase sem subir
+	Nevoa = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 1, 1.8 }, Speed = { 0.4, 1.2 }, Spread = 80, Size = { 0.8, 2.2 }, Alpha = 0.6, Rise = 0.1, Glow = 0, Color = { 214, 240, 255 } },
 	Poeira = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.35, 0.7 }, Speed = { 2, 5 }, Spread = 55, Size = { 0.5, 1.5 }, Alpha = 0.55, Rise = 0.6, Glow = 0, Color = { 226, 206, 176 } },
 	Brilho = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.5, 0.9 }, Speed = { 1, 3 }, Spread = 180, Size = { 0.8, 0 }, Alpha = 0, Rise = 1, Glow = 1, Color = { 255, 255, 255 } },
 }
@@ -2439,7 +2441,10 @@ Config.FX.Treadmill.Theme = {
 	-- viatura roubada: a sirene gira
 	[6] = {
 		Effect = "Esteira_TemaViatura",
-		Movers = {},
+		Movers = {
+			GiroE = { At = { -5.3, 11.5, 3.9 }, Axis = { 0, 1, 0 }, Spin = 2.4 },
+			GiroD = { At = { -5.3, 11.5, -3.9 }, Axis = { 0, 1, 0 }, Spin = 2.4 },
+		},
 		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
@@ -2484,12 +2489,14 @@ Config.FX.Treadmill.Theme = {
 		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = { { N = 8, Calm = 4, At = { -3, 13, 0 }, Mix = { 3, 1.4, 2.5 }, Fly = { 0.6, -0.7, 0.4 }, Fall = 0, Life = 5, Size = 0.3, Color = { 255, 170, 200 }, Alpha = 0.05 } },
 	},
-	-- gelo eterno: o cristal gira devagar
+	-- gelo eterno: o floco de neve gira de frente para quem corre e a neve cai em volta
 	[12] = {
 		Effect = "Esteira_TemaGelo",
-		Movers = {},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
+		Movers = {
+			Floco = { At = { -3.95, 12, 0 }, Axis = { 1, 0, 0 }, Spin = 0.5 },
+		},
+		Puffs = { { "Nevoa", { -3.4, 0.4, 4.6 }, 1.5, 5 }, { "Nevoa", { -3.4, 0.4, -4.6 }, 1.5, 5 } },
+		Loose = { { N = 8, Calm = 5, At = { -3, 14, 0 }, Mix = { 3, 1.4, 4.6 }, Fly = { 0.2, -0.75, 0.05 }, Fall = 0, Life = 6, Size = 0.2, Color = { 240, 250, 255 }, Alpha = 0 } },
 	},
 	-- lava: as pedras giram em volta da cratera e a erupção sobe e desce
 	[13] = {
@@ -2501,12 +2508,15 @@ Config.FX.Treadmill.Theme = {
 		Puffs = { { "Brasa", { -6.5, 15.2, 0 }, 4, 11 }, { "Brasa", { -5.75, 12.3, 4.95 }, 2, 5 }, { "Brasa", { -5.75, 12.3, -4.95 }, 2, 5 } },
 		Loose = {},
 	},
-	-- galáxia: o anel do planeta gira
+	-- galáxia: o anel do planeta gira devagar, o aro com as três luas gira ao contrário e, com alguém correndo, sai o fogo dos dois foguetes (Fogo)
 	[14] = {
 		Effect = "Esteira_TemaGalaxia",
-		Movers = {},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
+		Movers = {
+			Anel = { At = { -5.35, 14.35, 0 }, Axis = { 0.5, 0.828184, 0.253201 }, Spin = 0.45 },
+			Orbita = { At = { -5.35, 14.35, 0 }, Axis = { -0.34202, 0.858452, -0.382207 }, Spin = 0.7 },
+		},
+		Puffs = { { "Fumaca", { -5.25, 0.3, 3.98 }, 0, 8 }, { "Fumaca", { -5.25, 0.3, -3.98 }, 0, 8 } },
+		Loose = { { N = 8, Calm = 5, At = { -5.3, 13, 0 }, Mix = { 3, 3, 5.4 }, Fly = { 0, 0.1, 0 }, Fall = 0, Life = 4, Size = 0.2, Color = { 255, 240, 190 }, Alpha = 0 } },
 	},
 	-- trovão supremo: os dois anéis giram, um para cada lado, o redemoinho roda dentro deles, a coroa flutua no meio e, com alguém correndo, a faísca salta para o anel (Fogo)
 	[15] = {
@@ -7818,7 +7828,7 @@ Config.ShoeLook = {
 	Perch = {
 		EsteiraTema = {
 			{ -5.35, 12.5 }, { -5.4, 9.95 }, { -5.6, 14.1 }, { -5.4, 13 }, { -5.4, 16.9 }, { -5.4, 13 }, { -5.75, 18.6 }, { -5.4, 13 },
-			{ -5.4, 13 }, { -5.4, 14 }, { -5.4, 14.9 }, { -5.4, 15 }, { -6.5, 18.3 }, { -5.4, 16 }, { -6.95, 19.8 },
+			{ -5.4, 13 }, { -5.4, 14 }, { -5.4, 14.9 }, { -5.4, 14.9 }, { -6.5, 18.3 }, { -5.3, 17.7 }, { -6.95, 19.8 },
 		},
 		EsteiraNova = {
 			{ -6.7, 11.25 }, { -7.7, 10 }, { -4.7, 10.6 }, { -5.9, 11.3 }, { -7, 13.1 }, { -7.1, 8.8 }, { -7.6, 14.25 }, { -7.6, 12.8 },

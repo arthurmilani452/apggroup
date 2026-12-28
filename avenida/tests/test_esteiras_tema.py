@@ -73,7 +73,8 @@ def test_moving_parts_match_the_config():
         spin = stats[name].get("spin_axes") or {}
         assert set(life[n]) <= labels, (name, set(life[n]) - labels)
         assert set(spin) <= set(life[n]), (name, "peça que mexe sem jeito no Config", set(spin) - set(life[n]))
-        assert 2 <= len(set(life[n]) | (labels & MOVES)) <= 8, (name, "poucas peças mexem, e com calma")
+        # uma já basta (a do gelo só tem o floco): o dono quer calma, e não um carrossel
+        assert 1 <= len(set(life[n]) | (labels & MOVES)) <= 8, (name, "poucas peças mexem, e com calma")
         for label, spot in life[n].items():
             if label in spin:
                 assert spot and spin[label]["point"] == pytest.approx(spot[0], abs=0.01), (name, label, spin[label]["point"], spot)
