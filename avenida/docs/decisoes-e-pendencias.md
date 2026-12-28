@@ -1194,7 +1194,7 @@ Pedido do dono e dos jogadores: subiu na esteira, já corre; e mini-jogos em 3D 
 - **Conferido:** selene e as regras em Lune sem falha; no servidor do Roblox, o `esteira_check.py` (subir e já correr, sair pulando, andando para o lado e para trás, a barra, a placa) e o `esteira_jogos_check.py` (os dois jogos do começo ao fim com tecla, botão, dedo, mouse, arrasto e alavanca, o placar, a câmera com muro e em beco, o vizinho, menos movimento, gráficos leves, celular deitado e em pé, a esteira sumindo no meio, nenhum texto solto no ar e nenhum erro na Saída).
 - **Não conferido:** nenhum jogador de verdade jogou; nada foi visto no Studio nem num celular; ninguém ouviu os sons; o desempenho num aparelho não foi medido (são no máximo uns 150 blocos de uma vez, só durante o jogo). As fotos são da prévia, que imita a luz do Roblox sem ser igual a ela. As animações de corpo são as nossas, feitas em código.
 
-## Os seis mini-jogos e o quadro ao lado da esteira (28/12/2026, prontos na cópia de teste; ainda não publicados)
+## Os seis mini-jogos e o quadro ao lado da esteira (28/12/2026, publicados na versão 422 do lugar)
 
 Pedido do dono: um quadro ao lado da esteira em que a pessoa clica e joga, com seis mini-jogos em 3D. A arquitetura é a da seção de cima (a semente e os toques são o jogo inteiro; o juiz é o servidor), agora com quatro jogos a mais. As contas ficam em `Shared/TreadmillPlay`, o cenário em `Shared/TreadmillSets`, o quadro em `Shared/TreadmillMenu`; os números, em `Config.TreadmillPlay`, `Config.FX.TreadmillSets` e `Config.FX.TreadmillMenu`; o juiz, em `Game/TreadmillReferee`; a tela, em `TreadmillPicker` (o quadro), `TreadmillGames` e `TreadmillStage` (os jogos) e `TreadmillCamera`. Preço, tempo de cada nível e velocidade não mudaram.
 
@@ -1539,7 +1539,7 @@ O dono pediu para ligar o jogo ao Discord: a mesma senha do dia em todos os serv
 - **Conferido no servidor de teste do Roblox, na versão 420 ainda escondida:** `senha_check` (66 pontos), `game_check` (292) e `robo_check` (47); na 419, igual a ela menos o conserto da senha gravada por engano, mais doze conferências. O recado foi gravado e lido de volta num DataStore de teste (`DiscordInfo_check`). O resto do mapa e do código é o da versão 418, peça por peça. Volta atrás: 418 (cce8f78).
 - **Só se vê com o tempo:** a virada da meia-noite no jogo no ar e o robô lendo o recado pela Open Cloud (a chave dele é do dono).
 
-## Os gráficos leves que ligam sozinhos (prontos na cópia de teste; ainda não publicados)
+## Os gráficos leves que ligam sozinhos (publicados na versão 422 do lugar)
 
 O dono disse "Fazer gráficos leves", o sim à pergunta "Posso fazer os gráficos leves ligarem sozinhos em celular fraco?". O Roblox já baixa a qualidade por conta própria num aparelho fraco, mas nunca desenha a menos de 500 studs. O nosso modo dos Ajustes corta em 300, só que quase ninguém sabe que ele existe.
 
@@ -1555,7 +1555,7 @@ O dono disse "Fazer gráficos leves", o sim à pergunta "Posso fazer os gráfico
 - **Só se vê num celular fraco de verdade:** quantos quadros por segundo a mais ele ganha, e se 10 segundos de engasgo é o tempo certo. O evento `grafico_leve` no Creator Hub conta em quantos aparelhos ligou.
 - **Nunca mude depois de publicar:** o campo `Gfx` do save (`Key`, `Level`, `Times`, `Hand`).
 
-## Luminárias de vidro, praça sem enfeite demais e Cidade Neon com menos brilho (na cópia de teste; ainda não publicados)
+## Luminárias de vidro, praça sem enfeite demais e Cidade Neon com menos brilho (publicados na versão 422 do lugar)
 
 O dono pediu: "as luminarias tem que ser transparente tambem", "tirar essas bengalas na base, e tirar um pouco o brilho da cidade neon e tirar aquelas luz que estao nos postes que estao feias".
 
@@ -1565,7 +1565,7 @@ O dono pediu: "as luminarias tem que ser transparente tambem", "tirar essas beng
 - **Decisão LV4: a Cidade Neon continua neon, sem ofuscar.** O brilho da zona cai de 1,4 para 0,6 (`Config.Zones[4].Light.Bloom`), as linhas do chão ficam na metade da cor e cada placa, fachada e prédio tem a própria conta (`swap.NEON_DIM`, atributo `NeonDim`, aplicado pelo `Swaps` na hora da troca). Os postes de lá são de metal escuro, com a cor só na lâmpada. Para clarear ou apagar tudo de uma vez, mexa no `Bloom`.
 - **Conferido:** o mapa novo comparado com o de antes, peça por peça: só mudou o que está aqui. As fotos são da prévia; o brilho de verdade é o do Roblox.
 
-## Pacote 28, os consertos do dono (prontos na cópia de teste; ainda não publicados)
+## Pacote 28, os consertos do dono (publicados na versão 422 do lugar)
 
 - **Decisão CS1: o Resetar do menu do Roblox volta para a base.** O botão estava desligado. Ele não mata mais o boneco: pede ao servidor, que desfaz o que a pessoa fazia (roubo, hacker, trem, roda, túnel, tirolesa, esconderijo, corrida, casa dos outros), larga o malote onde ela estava, com um aviso que diz isso, e dá um corpo novo dentro da base, sem espera (`Game/Reset`, `Config.Reset`). Quem estava inscrito na corrida, esperando a perua, sai da lista, e o aviso diz isso e como voltar. Quem está preso continua preso. Entre um e outro, 10 segundos.
 - **Decisão CS2: os três ladrões rivais ficam desligados** (`Config.Rivals.On = false`), com o código guardado. O povo da rua, os bichos, os atendentes e os seguranças continuam.
@@ -1579,3 +1579,17 @@ O dono pediu: "as luminarias tem que ser transparente tambem", "tirar essas beng
   - **Os Ajustes:** com o "Som de fundo" desligado a buzina toca pela metade e o toque baixo não toca; com "menos movimento" a sirene fica acesa e parada e a beirada não pulsa; com "gráficos leves" fica só a peça, sem luz nem facho.
   - **Falta enviar os dois sons** (`HomeHorn` e `HomeLow` no `Config.Sounds`). Enquanto não têm ID, toca a sirene das lojas no lugar.
   - Quem confere: `tests/alarme_casa_spec`, `tests/test_alarme.py` e `tools/smoke/alarme_check.py`.
+
+## A versão 422 (28/12/2026, publicada às 04:57 UTC): o pacote 28
+
+O dono pediu para publicar ("temos que publicar o jogo") e para guardar no GitHub.
+
+- **O que entrou:** tela limpa com MENU e LOJA, janelas novas, alarme da casa, coroa da avenida, gato na máquina, tênis de ouro, vizinhos, corrida a cada 30 minutos com seis veículos, 15 esteiras com tema e seis minijogos, seis lojas novas, álbum de figurinhas, polícia nova, luminárias de vidro e gráficos leves automáticos.
+- **O que saiu:** os ladrões rivais, a tempestade de areia, as bengalas das bases, os varais de luz dos postes e o barulho da esteira.
+- **Decisão PB1: esteira sem bicho.** O dono recusou as 15 esteiras de animais; os modelos `EsteiraGuarda<n>` saíram do jogo e do projeto.
+- **Decisão PB2: a coroa rende 10% a mais por 15 minutos a cada hora**, e a Moeda Forte paga 80 mil (era 110 mil), para a base não ficar fácil.
+- **Conferido no servidor de teste do Roblox:** as 106 conferências na versão 421 escondida (as que caíram por não conhecerem as peças e lojas novas foram acertadas e repetidas) e, na 422, o jogo inteiro (300 pontos), a disputa (58), a esteira (44) e os minijogos (59). No projeto: 228 regras e 137 grupos de testes, sem falha.
+- **Defeito conhecido:** na Trem Velho, um policial que perde a pessoa lá dentro pode ficar preso no canto da vitrine (1111, 40,5) até o `Astray` (45 s) o devolver ao posto. O pombo-correio encosta numa divisória da Joalheria em 1 de 2.535 lugares.
+- **Só se vê com gente jogando:** o peso no celular, os sons e os minutos por pessoa, comparados com os de antes.
+- **Volta atrás:** 420 (2fa3dd5).
+- **Nunca mude depois de publicar:** os campos `Crown`, `Tap`, `Rides`, `Toys`, `Neighbors` e `Album` do save, a ORDEM de `Config.Rides`, dos jogos da esteira e das páginas do álbum, e os DataStores `Vizinhos_v1` e `VizinhosRecados_v1`.
