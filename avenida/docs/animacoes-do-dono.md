@@ -266,6 +266,10 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `CorridaFita` | A chegada da corrida: a fita arrebentando no peito de quem cruza. O seu entra no lugar do confete; a cena passa em câmera lenta | no rasgo da fita, na altura do peito, com a frente para onde a pessoa corre | até 0,9 s |
 | `CorridaPodio` | O pódio da corrida: a medalha de ouro acabou de chegar no peito de quem ganhou. O seu entra no lugar do confete | em cima da cabeça do 1º lugar, com a frente para a rua | até 2,5 s |
 | `Juros` | A vingança: o carimbo gigante batendo no malote de quem pegou o dinheiro de volta (o carimbo e o recado "COM JUROS!" são nossos) | onde ele bate, na barriga do saco | até 0,8 s |
+| `CoroaPousa` | A coroa da avenida pousando no telhado de quem a ganhou. O seu entra no lugar da poeira de ouro (a coroa voando e assentando é nossa) | no telhado, embaixo da coroa | até 1 s |
+| `GatoChega` | O gatinho mecânico mordendo a máquina de dinheiro, e a caixinha de luz dele aparecendo na parede, do lado de fora. O seu entra no lugar da faísca | nos dentes dele, ou no buraco da caixinha, com a frente para fora | até 0,6 s |
+| `GatoSolta` | Alguém arrancou o fio: o gatinho pula da caixinha. O seu entra no lugar da faísca (a fuga até o bueiro é nossa) | no buraco da caixinha, com a frente para fora | até 0,6 s |
+| `GatoSome` | Acabou o tempo do gatinho: a caixinha some da parede. O seu entra no lugar da fumacinha | na caixinha, com a frente para fora | até 0,8 s |
 | `CartaoTac` | O cartão do ladrão grudando na plaquinha da porta: o "tac". O seu entra no lugar da poeirinha | no meio do cartão, com a frente para a rua | até 1 s |
 | `QuadrilhaToque` | Entrou alguém no bando: as mãos se batendo no alto. O quadrinho com os bonecos aparece na tela; o seu efeito toca no mundo, em volta da pessoa | no meio do corpo | até 1 s |
 | `QuadrilhaBau` | O baú da quadrilha estourando a tampa. O baú aparece na tela; o seu efeito toca no mundo, em volta da pessoa | no meio do corpo | até 1,5 s |

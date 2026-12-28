@@ -1934,6 +1934,8 @@ Config.Sounds = {
 	-- tombo (o PUM cai em 0,42 s do Fall), a nuvem da Dona Fumaça e os dois pés na ponta (plim... plim, 0,24 s entre um e o outro). Vazias até os sons subirem
 	RivalRi1 = "rbxassetid://82181104305606", RivalRi2 = "rbxassetid://112609625059386", RivalRi3 = "rbxassetid://84443584434137", RivalUi = "rbxassetid://71562016411727", RivalCai = "rbxassetid://76111976925809", RivalFumaca = "rbxassetid://128172327519347", RivalPassos = "rbxassetid://130545508358614", RivalTampa = "rbxassetid://103157359012915", RivalRolha = "rbxassetid://103903466118979",
 	CrownFly = "", CrownLand = "", -- a disputa (art/sons/disputa.py), vazios até subirem: a coroa voa de um telhado ao outro, e pousa
+	-- o gatinho da máquina: morde, mia, a mola estica (segurando o ARRANCAR), pula da caixinha, corre até o bueiro, e a primeira nota que chega
+	TapBite = "", TapMeow = "", TapWind = "", TapCut = "", TapRun = "", TapArrive = "",
 }
 
 -- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo

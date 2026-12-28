@@ -129,9 +129,9 @@ local function up(at: Vector3): CFrame -- a fumacinha que sobe do chão
 	return CFrame.new(at) * CFrame.Angles(math.pi / 2, 0, 0)
 end
 
--- o efeito do dono com este nome, ou o nosso
-local function burst(name: string, at: CFrame, kind: any)
-	if not FX.Template(name, at) then
+-- o nosso efeito, quando o do dono (FX.Template) não tocou
+local function ours(played: boolean, at: CFrame, kind: any)
+	if not played then
 		FX.Puff(at, kind)
 	end
 end
@@ -306,7 +306,8 @@ local function flee(cat: Cat, now: number)
 		MalaModel.Drop(cat.Face)
 		cat.Face = nil
 	end
-	burst("GatoSolta", cat.Base * CFrame.new(0, L.HoleUp, -1), L.Spark)
+	local hole = cat.Base * CFrame.new(0, L.HoleUp, -1)
+	ours(FX.Template("GatoSolta", hole), hole, L.Spark)
 	sound("TapCut", "Boing", cat.Base.Position, 0.8, 1.3)
 end
 
@@ -384,7 +385,8 @@ local function finish(cat: Cat, how: string, now: number, still: boolean)
 	if not cat.Flee then
 		cat.Leave = now
 		if near then
-			burst("GatoSome", cat.Base * CFrame.new(0, 0, -0.6), L.Poof)
+			local front = cat.Base * CFrame.new(0, 0, -0.6)
+			ours(FX.Template("GatoSome", front), front, L.Poof)
 		end
 	end
 end
@@ -551,7 +553,8 @@ local function indoors(cat: Cat, den: Den, now: number, dt: number, still: boole
 	if not den.Bitten then
 		den.Bitten = true
 		if not still then
-			burst("GatoChega", CFrame.lookAt(fangs, fangs - den.Goal.LookVector + Vector3.new(0, 0.6, 0)), L.Spark)
+			local teeth = CFrame.lookAt(fangs, fangs - den.Goal.LookVector + Vector3.new(0, 0.6, 0))
+			ours(FX.Template("GatoChega", teeth), teeth, L.Spark)
 		end
 		sound("TapBite", "DogBite", fangs, 0.9, 1.7)
 	end
@@ -632,7 +635,8 @@ local function read(first: boolean?)
 						enter(cat, anchor, stage, now, true)
 					end
 					if not SceneKit.Still() and (cat.Base.Position - eye()).Magnitude < L.See then
-						burst("GatoChega", cat.Base * CFrame.new(0, L.HoleUp, -1), L.Spark)
+						local hole = cat.Base * CFrame.new(0, L.HoleUp, -1)
+						ours(FX.Template("GatoChega", hole), hole, L.Spark)
 						sound("TapBite", "DogBite", cat.Base.Position, 0.8, 1.7)
 					end
 				end
