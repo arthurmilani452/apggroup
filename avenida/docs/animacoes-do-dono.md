@@ -267,6 +267,7 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `CorridaPodio` | O pódio da corrida: a medalha de ouro acabou de chegar no peito de quem ganhou. O seu entra no lugar do confete | em cima da cabeça do 1º lugar, com a frente para a rua | até 2,5 s |
 | `Juros` | A vingança: o carimbo gigante batendo no malote de quem pegou o dinheiro de volta (o carimbo e o recado "COM JUROS!" são nossos) | onde ele bate, na barriga do saco | até 0,8 s |
 | `CoroaPousa` | A coroa da avenida pousando no telhado de quem a ganhou. O seu entra no lugar da poeira de ouro (a coroa voando e assentando é nossa) | no telhado, embaixo da coroa | até 1 s |
+| `TenisPousa` | O tênis de ouro pousando em cima da esteira de quem passou na frente. O seu entra no lugar do brilho dourado (o tênis voando é nosso) | em cima da esteira, embaixo da sola | até 1 s |
 | `GatoChega` | O gatinho mecânico mordendo a máquina de dinheiro, e a caixinha de luz dele aparecendo na parede, do lado de fora. O seu entra no lugar da faísca | nos dentes dele, ou no buraco da caixinha, com a frente para fora | até 0,6 s |
 | `GatoSolta` | Alguém arrancou o fio: o gatinho pula da caixinha. O seu entra no lugar da faísca (a fuga até o bueiro é nossa) | no buraco da caixinha, com a frente para fora | até 0,6 s |
 | `GatoSome` | Acabou o tempo do gatinho: a caixinha some da parede. O seu entra no lugar da fumacinha | na caixinha, com a frente para fora | até 0,8 s |

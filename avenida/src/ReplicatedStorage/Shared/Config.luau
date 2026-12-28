@@ -1936,6 +1936,7 @@ Config.Sounds = {
 	CrownFly = "", CrownLand = "", -- a disputa (art/sons/disputa.py), vazios até subirem: a coroa voa de um telhado ao outro, e pousa
 	-- o gatinho da máquina: morde, mia, a mola estica (segurando o ARRANCAR), pula da caixinha, corre até o bueiro, e a primeira nota que chega
 	TapBite = "", TapMeow = "", TapWind = "", TapCut = "", TapRun = "", TapArrive = "",
+	ShoeFly = "", ShoeLand = "", -- o tênis de ouro voa de uma esteira à outra, e pousa
 }
 
 -- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo
@@ -3998,6 +3999,7 @@ Config.Models = {
 	Pedra3 = 136713721353190,
 	PedraDeserto1 = 135240798986095,
 	PedraDeserto2 = 73634666815732,
+	PegadaOuro = 0,
 	PeitoralOuro = 132093186119606,
 	Peixe = 77561295045102,
 	PeluciaGarra = 123436595599641,
@@ -4193,6 +4195,7 @@ Config.Models = {
 	TelhadoPadaria = 101610318293401,
 	TelhadoRelojoaria = 109834760863202,
 	TelhadoSorveteria = 101626841535531,
+	TenisAsa = 0,
 	TenisOuro = 89096815433148,
 	TernoTonhao = 83508688505124,
 	ToalhaPraia = 115396891446261,
@@ -7719,6 +7722,46 @@ Config.TapLook = {
 	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 8, Life = 0.55, Speed = 6, Spread = 80, Size = { 0.7, 1.7 }, Alpha = 0.45, Color = { 232, 222, 206 }, Glow = 0.1, Rise = 2, Drag = 4 },
 	Poof = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.7, Speed = 7, Spread = 180, Size = { 1, 2.6 }, Alpha = 0.35, Color = { 255, 240, 214 }, Glow = 0.2, Rise = 3, Drag = 4 },
 	Arrive = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 16, Life = 0.6, Speed = 12, Spread = 70, Size = { 0.7, 0 }, Alpha = 0, Color = { 150, 255, 170 }, Glow = 1, Rise = -10, Drag = 2 },
+}
+-- O TÊNIS DE OURO: fica em cima da esteira de quem corre mais no servidor (Shared/DisputeRules.Shoe diz quem; ReplicatedStorage.Dispute, onde). Não dá
+-- velocidade nenhuma: dá pegadas douradas. Os movimentos moram no Shared/ShoeActs, e quem os mostra é o StarterPlayerScripts/ShoeFX
+--   Fly              o voo de uma esteira à outra (s)
+--   Perch            onde ele paira, por modelo de esteira e por número (1 a 15), no frame dela: { x, a altura da sola }. Medido no desenho de cada uma:
+--                    logo acima do ponto mais alto, sem encostar em orelha, chifre nem galhada. Plain = na esteira em blocos
+--   Turn             quanto ele vira o lado para a praça (graus); Size = o tamanho, perto do modelo
+--   Bob              parado, sobe e desce um tico { studs, segundos de uma volta }
+--   Wing             as asas: o rótulo e a junta de cada uma no modelo; Fold = quase fechadas, e quanto respiram { graus, mais ou menos, segundos }
+--   Flutter          de vez em quando ele bate as asas e sobe { a cada tantos s, dura, batidas por s, graus, studs }
+--   Tag              quanto o nome da esteira sobe, para não ficar em cima dele (studs)
+--   Spark            um brilho a cada tantos segundos; Trail = o rastro do voo (partículas por s, e nos gráficos leves); Land = o pouso
+--   Print            as pegadas: Every = uma a cada tantos studs; Side = para o lado do meio; Stay, Fade = quanto ficam, e quanto levam para sumir (s);
+--                    Most, Low = quantas ao mesmo tempo (e nos gráficos leves); See = até onde, da câmera; Jump = andou mais que isto de uma vez não é
+--                    passo (studs); Size
+Config.ShoeLook = {
+	Fly = 2.8,
+	Perch = {
+		EsteiraGuarda = {
+			{ -4.4, 15.1 }, { -5.4, 9.95 }, { -5.4, 15 }, { -5.6, 16.15 }, { -5.7, 15.35 }, { -6.1, 16.35 }, { -5, 14.95 }, { -7.9, 15.35 },
+			{ -5.4, 16.3 }, { -9.9, 17.75 }, { -5.1, 14.5 }, { -4.1, 16.1 }, { -6.6, 18.35 }, { -7.5, 16.95 }, { -4.9, 15.2 },
+		},
+		EsteiraNova = {
+			{ -6.7, 11.25 }, { -7.7, 10 }, { -4.7, 10.6 }, { -5.9, 11.3 }, { -7, 13.1 }, { -7.1, 8.8 }, { -7.6, 14.25 }, { -7.6, 12.8 },
+			{ -7.4, 12.65 }, { -8.3, 14.15 }, { -7.6, 10.5 }, { -8.1, 14.1 }, { -7.7, 11.35 }, { -7.9, 14.45 }, { -7.2, 12.7 },
+		},
+		Esteira = {
+			{ -5.9, 11.25 }, { -5.3, 12.5 }, { -5.6, 10.4 }, { -9, 12.5 }, { -6, 12.7 }, { -6, 9.7 }, { -7.6, 16.55 }, { -6.4, 13.65 },
+			{ -7.1, 13.5 }, { -6.8, 16.2 }, { -5.8, 14.05 }, { -5.7, 13.05 }, { -9.7, 13.65 }, { -7.9, 16 }, { -5.4, 15.1 },
+		},
+	},
+	Plain = { -4.6, 7.3 },
+	Turn = -14, Size = 1.25, Bob = { 0.13, 3.4 },
+	Wing = { AsaE = { -0.62, 1.62, 0.62 }, AsaD = { 0.62, 1.62, 0.62 } }, Fold = { 4, 5, 3.4 },
+	Flutter = { 7, 1.2, 4.5, 34, 0.7 },
+	Tag = 4.4,
+	Spark = { Every = 2.4, Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.6, 1.1 }, Speed = { 0.5, 2 }, Size = 0.9, Color = { 255, 236, 160 } },
+	Trail = { Rate = 30, Low = 9 },
+	Land = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 20, Life = 0.7, Speed = 13, Spread = 75, Size = { 0.9, 0 }, Alpha = 0, Color = { 255, 214, 96 }, Glow = 0.9, Rise = -12, Drag = 2 },
+	Print = { Every = 3.2, Side = 0.42, Stay = 2.6, Fade = 0.9, Most = 12, Low = 6, See = 110, Jump = 14, Size = 1 },
 }
 -- <<< COROA, GATO E SAPATO DE OURO --------------------------------------------------------------------------------------------------------------
 
