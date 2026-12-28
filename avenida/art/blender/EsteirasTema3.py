@@ -695,7 +695,7 @@ def samurai():
 
     # as espadas cruzadas na frente do telhado, presas pelo brasão da flor
     at = (0.0, 12.6)
-    for s, x in ((1, -2.72), (-1, -3.14)):
+    for s, x in ((1, -2.82), (-1, -3.16)):  # o cabo da da frente para antes do placar dos mini-jogos (x -2,4)
         katana(m, at, 38, 9.9, s, steel, white, gold, tile, white, x)
     crest = seated(m, (-2.62, at[1], 0), (1, 0, 0))
     crest.lathe("Brasao", gold, [(1.2, -0.6), (1.42, -0.2), (1.42, 0.1), (1.24, 0.24), (1.12, 0.08)], rot=(0, 0, -90), segments=18, **METAL)
@@ -1037,14 +1037,15 @@ def galaxia():
         z = s * RAIL
         for x in (2.5, 0.1, -2.6):
             band(m, "Argola", gold, (x, high(x), z), way(x), 0.42, 0.5, thick=0.15, segments=9, **METAL)
+        z = s * (RAIL + 0.18)  # a ponta fica um tico para fora: mais para dentro, o anel tapa a lona nos mini-jogos
         m.lathe("Vulto", night, [(0.3, 1.4), (0.48, 2.2), (0.5, 2.9), (0.0, 3.2)], pos=(4.5, 0, z), segments=7)  # de longe, o miolo do planetinha
         m.lathe("Vulto", night, [(0.82, 0.0), (0.82, 0.3), (0.62, 0.46), (0.4, 0.9), (0.36, 1.5)], pos=(4.5, 0, z), segments=8)
         m.lathe("Pe", gold, [(0.34, 1.46), (0.6, 1.72), (0.76, 2.1), (0.66, 2.12)], pos=(4.5, 0, z), segments=14, **METAL)
         at = frame((4.5, 2.72, z), -12, 20 * s)
-        globe(m, cyan, {1: white, 3: violet}, 0.78, at, segments=12, rings=6, label="Mundo")
+        globe(m, cyan, {1: white, 3: violet}, 0.72, at, segments=12, rings=6, label="Mundo")
         g = Sub(m)
         g.at = at
-        g.add("Mundo", rose, shape_hoop_, profile=[(0.94, 0.0), (1.08, 0.09), (1.24, 0.0), (1.08, -0.09)], segments=16)
+        g.add("Mundo", rose, shape_hoop_, profile=[(0.8, 0.0), (0.92, 0.09), (1.03, 0.0), (0.92, -0.09)], segments=16)
 
     # as costas, para a praça: a escotilha com a galáxia
     out = e.back(violet, night, high=6.8, wide=5.4)

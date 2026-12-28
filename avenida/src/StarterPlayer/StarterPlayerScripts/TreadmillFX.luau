@@ -297,7 +297,7 @@ local function moveParts(view: View, now: number, still: boolean)
 			if not still then
 				angle, slide, gone = TreadmillLook.Pose(row, view.beat, view.live)
 			end
-			if row.Flicker or row.Pulse then
+			if row.Flicker then
 				mover.part.Transparency = mover.alpha + (1 - mover.alpha) * gone
 			end
 			if at and axis then
