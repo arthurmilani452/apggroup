@@ -53,7 +53,7 @@ local goal: Vector3?, goalSize = nil, 1 -- onde devia estar, e de que tamanho: a
 local yaw, size, since, born, sparkAt = 0, 1, 0, 0, 0
 local flight: Flight? = nil
 local hat: { Rig: any, Head: BasePart, Top: number, User: number }? = nil
-local painted: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any -- as notas douradas, com a cor de sempre
+local painted: { [BasePart]: Color3 } = {} -- as notas douradas, com a cor de sempre (tabela comum: numa fraca o Roblox esquece a peça, e a nota ficaria dourada para sempre)
 local started = false
 
 local number, sound = Kit.Number, Kit.Sound
@@ -363,7 +363,9 @@ local function wear()
 		if not new then
 			return
 		end
-		local scale = L.Head.Scale * math.clamp(math.max(head.Size.X, head.Size.Z) / L.Head.Base, 0.7, 2)
+		-- no corpo de blocos antigo (R6) a peça é o dobro da cabeça que se vê: vale a altura
+		local broad = if head.Size.X > 1.5 * head.Size.Y then 1.2 * head.Size.Y else math.max(head.Size.X, head.Size.Z)
+		local scale = L.Head.Scale * math.clamp(broad / L.Head.Base, 0.7, 2)
 		MalaModel.Weld(new, head, CFrame.new(0, top - L.Head.Sink * scale, 0) * CFrame.Angles(0, 0, math.rad(L.Head.Tilt)), scale)
 		now = { Rig = new, Head = head, Top = top, User = id }
 		hat = now
