@@ -190,8 +190,59 @@ return function(t)
 	w.sys.Born(joao, 1)
 	t.check(w.waits == 1 and joao.homes == nil, "a vigia é de um corpo só")
 
+	-------------------------------------------------------------------
+	-- inscrita na corrida, esperando a perua: a inscrição cai, e o aviso diz isso e como voltar (o Reset.Init de verdade, com os outros sistemas de mentira)
+	-------------------------------------------------------------------
+	local function reset(marks: { [string]: any }): (string, any)
+		local notes, asked = {}, nil
+		local quiet = function() end
+		local person: any = { marks = marks, GetAttribute = function(self, key) return self.marks[key] end }
+		local function body(): any return { FindFirstChild = function() return nil end } end
+		person.Character = body()
+		function person:LoadCharacter() self.Character = body() end
+		local Registry = {
+			Remotes = { Reset = { OnServerEvent = { Connect = function(_, f) asked = f end } }, NotifyPlayer = function(who, key, _, tone)
+				t.check(who == person and tone == "bad", "o aviso é de quem resetou")
+				table.insert(notes, key)
+			end },
+			RateLimit = { Allow = function() return true end }, Escape = { Settle = quiet }, Wheel = { OnPlayerRemoving = quiet }, Zipline = { Stop = quiet },
+			Race = { IsRacing = function(who) return who.marks.Racing == true end, Leave = function(who) who.marks.Racing, who.marks.RaceIn, who.left = nil, nil, true end },
+			Carry = { IsCarrying = function(who) return who.marks.Bag == true end, Drop = function(who) who.marks.Bag = nil end },
+			Plots = { Of = quiet, TeleportHome = quiet },
+		}
+		local Real = luau.load(t.readFile("avenida/src/ServerScriptService/Game/Reset.luau"), {
+			debugName = "Reset (de verdade)",
+			environment = setmetatable({
+				script = { Parent = { Registry = "Registry" } },
+				game = { GetService = function(_, name)
+					return if name == "Players" then { PlayerAdded = { Connect = quiet }, GetPlayers = function() return {} end } else { Shared = { Config = "Config" } }
+				end },
+				require = function(what) return if what == "Config" then Config else Registry end,
+				workspace = { FindFirstChild = quiet },
+				task = { wait = quiet },
+				warn = function(...) error(table.concat({ ... } :: any, " ")) end,
+			}, { __index = getfenv() }) :: any,
+		})() :: any
+		Real.Init()
+		asked(person)
+		return table.concat(notes, " "), person
+	end
+	local told, who = reset({ RaceIn = 5000 })
+	t.eq(told, "RESET_RACE", "inscrita: o aviso")
+	t.check(who.left and who.marks.RaceIn == nil, "e a inscrição cai mesmo")
+	told, who = reset({ Racing = true })
+	t.check(told == "" and who.left, "correndo: sai da corrida, que ela estava vendo")
+	told, who = reset({})
+	t.eq(told, "", "sem corrida: nada")
+	told, who = reset({ RaceIn = 5000, Bag = true })
+	t.eq(told, "RESET_RACE RESET_BAG", "inscrita e com malote: os dois avisos")
+	for _, lang in { "pt", "en" } do
+		local text = Strings[lang]
+		t.check(string.find(text.RESET_RACE or "", text.RACE_JOIN, 1, true) ~= nil, lang .. ": o aviso diz o botão do cartão (" .. text.RACE_JOIN .. ")")
+	end
+
 	t.check(C.Rest >= 5 and C.Rest <= 15, "um respiro entre um reset e outro")
-	for _, key in { "RESET_BAG", "RESET_JAILED", "RESET_WAIT" } do
+	for _, key in { "RESET_BAG", "RESET_JAILED", "RESET_WAIT", "RESET_RACE" } do
 		for _, lang in { "pt", "en" } do
 			t.check(#(Strings[lang][key] or "") > 0, lang .. "." .. key)
 		end

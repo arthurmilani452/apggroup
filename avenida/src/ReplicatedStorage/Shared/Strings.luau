@@ -1617,6 +1617,7 @@ return {
 		RIVAL_GUARD = "Seu segurança jogou {rival} na rua!",
 		-- resetar volta para casa
 		RESET_BAG = "Você voltou para casa, e o malote ficou na rua!",
+		RESET_RACE = "Você saiu da corrida: toque em CORRER para voltar!", -- estava inscrita, esperando a perua (CORRER é o RACE_JOIN)
 		RESET_JAILED = "Da cadeia ninguém sai resetando!",
 		RESET_WAIT = "Calma! Dá para resetar de novo em {n} s.",
 		-- os nomes que só existiam desenhados em português (frente do inglês)
@@ -3346,6 +3347,7 @@ return {
 		RIVAL_GUARD = "Your guard threw {rival} out!",
 		-- resetar volta para casa
 		RESET_BAG = "You're back home, but the loot bag stayed on the street!",
+		RESET_RACE = "You left the race: tap RUN to get back in!",
 		RESET_JAILED = "You can't reset your way out of jail!",
 		RESET_WAIT = "Easy! You can reset again in {n}s.",
 		-- os nomes que só existiam desenhados em português (frente do inglês)
