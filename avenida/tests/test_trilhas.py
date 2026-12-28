@@ -14,6 +14,8 @@ sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 
 import bases  # noqa: E402
 import build  # noqa: E402
+import common  # noqa: E402
+import small_shops  # noqa: E402
 import trilhas  # noqa: E402
 import world  # noqa: E402
 
@@ -91,7 +93,8 @@ def _hits(solids, points, body=BODY):
 
 def test_every_path_is_there(lines):
     homes = {f"Casa{k}" for k in range(1, PLOTS + 1)} | {f"Casa{j}_{k}" for j in range(1, PLOTS + 1) for k in range(1, PLOTS + 1) if k != j}
-    shops = {f"Loja_{sid}" for sid in ("Pastelaria", "Quiosque", "Posto", "Eletronicos", "Joalheria", "Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria")}
+    shops = {f"Loja_{sid}" for sid in (*common.SHOPS, *small_shops.SHOPS)}  # toda loja do mapa, as novas também
+    assert len(shops) == 16
     assert set(lines) == homes | shops | {"Bueiro"}
     assert len(trilhas.text(lines)) < 8000, "um texto pequeno: vai para a tela de todo mundo"
 
@@ -138,6 +141,24 @@ def test_they_rob_beside_the_till(lines, roots):
         assert math.dist((end[0], end[2]), (x, z)) <= 9, sid
         before = lines[f"Loja_{sid}"][-2]
         assert before[0] == end[0] and (before[2] - end[2]) * (z - end[2]) < 0, (sid, "chega de frente para o balcão")
+
+
+def test_every_shop_path_goes_in_by_the_door(lines, roots):
+    """Cada caminho de loja cruza a parede da frente dela pelo vão da porta de verdade (a FrontDoor do mapa), com o corpo inteiro no vão."""
+    checked = 0
+    for folder in roots:
+        if folder.name not in ("Shops", "SmallShops"):
+            continue
+        for shop in folder.children:
+            door = next((c for c in shop.children if c.name == "FrontDoor"), None)
+            if not door:
+                continue
+            middle = next(c for c in door.children if c.name == "Center")
+            (x, _, z), points = middle.props["CFrame"].p, lines[f"Loja_{shop.name}"]
+            cross = [a[0] + (b[0] - a[0]) * (z - a[2]) / (b[2] - a[2]) for a, b in zip(points, points[1:]) if (a[2] - z) * (b[2] - z) < 0]
+            assert len(cross) == 1 and abs(cross[0] - x) < 1.5, (shop.name, x, cross)
+            checked += 1
+    assert checked == 16
 
 
 def test_they_come_out_of_the_first_manhole(lines, roots):
