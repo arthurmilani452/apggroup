@@ -7586,6 +7586,8 @@ Config.FX.Rides = {
 	Slam = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 12, Life = 0.55, Speed = 11, Spread = 88, Size = { 0.7, 2.1 }, Alpha = 0.45, Color = { 222, 214, 204 }, Glow = 0, Rise = 1, Drag = 5 },
 	Skid = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 4, Life = 0.5, Speed = 9, Spread = 30, Size = { 0.6, 2 }, Alpha = 0.45, Color = { 226, 220, 212 }, Glow = 0, Rise = 2, Drag = 4 },
 	Smoke = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.6, Speed = 8, Spread = 180, Size = { 1, 3 }, Alpha = 0.15, Color = { 255, 250, 244 }, Glow = 0.1, Rise = 3, Drag = 4 },
+	-- a fumaça do jato (o ponto Jato do desenho: o extintor do carrinho), sem parar: Burst = o estouro da saída, Rate = quantas por segundo na força toda
+	Jet = { Texture = "rbxasset://textures/particles/smoke_main.dds", Burst = 16, Rate = 60, Life = 0.5, Speed = 16, Spread = 16, Size = { 1.1, 3.4 }, Alpha = 0.35, Color = { 240, 242, 248 }, Glow = 0, Rise = 4, Drag = 2 },
 	-- a luz que cai no chão (só nos gráficos altos, só de perto): em que peça, onde, cor, alcance e força
 	Glow = { Hoverboard = { Part = "Corpo", Color = { 70, 235, 255 }, Range = 7, Brightness = 1.1 } } :: { [string]: { Part: string, Color: { number }, Range: number, Brightness: number } },
 	-- os sons, pelo nome no Config.Sounds (vazio = mudo): os avisos do jeito de andar (RideMoves: Horn, Twirl...) e o laço de cada um enquanto anda; Hush = o

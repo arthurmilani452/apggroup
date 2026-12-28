@@ -315,10 +315,11 @@ RIDES = r"""
 			stand(bia, 900, 0)
 			bia.drive = 0
 			go(1.1)
-			local worst, spun = { 0, 0 }, {}
+			local worst, spun, jet = { 0, 0 }, {}, 0
 			local function judge_()
 				local far, miss = truth(bia.Character)
 				worst = { math.max(worst[1], far), math.max(worst[2], miss) }
+				for _, d in bia.Character:GetDescendants() do if d:IsA("ParticleEmitter") then jet = math.max(jet, d.Rate) end end
 				for label, w in welds(bia.Character) do if (w.C0.Position - base[label].Position).Magnitude > 0.02 or math.abs(w.C0.LookVector:Dot(base[label].LookVector)) < 0.999 then spun[label] = true end end
 			end
 			bia.drive, bia.steer = walk(bia), 0
@@ -340,7 +341,7 @@ RIDES = r"""
 			for _ in spun do joints += 1 end
 			local idle = math.huge -- parado, com uma conta que não é a do jogo: o ponto do desenho, levado pela solda dele
 			for _, d in reach(bia.Character, id, base) do idle = math.min(idle, d) end
-			r.rides[id] = { ok, why or "", bia.Character:GetAttribute("Ride"), walk(bia), worst, joints, air, idle }
+			r.rides[id] = { ok, why or "", bia.Character:GetAttribute("Ride"), walk(bia), worst, joints, air, idle, jet }
 		end
 
 		-- os passos do Roblox (aqui, um som com o nome do dele): mudos em cima do veículo. Ela desce dele já correndo na própria esteira: continuam mudos, e
@@ -488,6 +489,8 @@ def check(result):
         w = v[4]
         row(v[0] is True and v[2] == id_ and v[5] >= 2 and w[0] < 0.05 and w[1] < 0.12 and v[7] < 0.35 and v[6] > 5,
             f"{id_}: anda a {v[3]:.1f}, vira, pula {v[6]:.1f} e freia; {v[5]} juntas dele se mexem; o corpo fica a {w[0]:.3f} de onde a conta manda, e o pé e a mão a {w[1]:.3f} do lugar", v)
+    jets = {id_: round(v[8], 1) for id_, v in r["rides"].items()}
+    row(jets["Carrinho"] > 40 and not any(v for id_, v in jets.items() if id_ != "Carrinho"), f"a fumaça sai do jato do carrinho ({jets['Carrinho']} por segundo) e de mais nenhum", jets)
     b = r["bar"]
     row(b == [True, True, False, True], "o botão do skate mostra o retrato do veículo, com a roda verde de quem está em cima", b)
     o = r["off"]
