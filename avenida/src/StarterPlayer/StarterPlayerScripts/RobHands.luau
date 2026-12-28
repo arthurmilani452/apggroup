@@ -23,6 +23,7 @@
 	  • RobHands.Quit(jogador, botão, desde) -> boolean     outra pessoa soltou este botão antes do fim, neste segurar que começou em `desde` (é o servidor
 	                                       quem diz; o HeldBy dela pode demorar mais)
 	  • RobHands.Shove()                   um golpe vai jogar o meu corpo: a trava do gesto sai já, e por Config.RobHands.Shove s nada o prende de novo
+	  • RobHands.Shoved() -> boolean       esse tempo ainda não acabou (o Humanoid demora dois quadros a dizer que ele saiu do chão)
 ]]
 
 local Players = game:GetService("Players")
@@ -113,7 +114,7 @@ local function steady(grip: Grip, character: Model, humanoid: Humanoid, root: Ba
 	if humanoid.Sit or character:GetAttribute("Skate") == true then -- (os seis veículos ligam o mesmo atributo: Game/Rides)
 		return false
 	elseif grip.mine then -- (presa, a raiz não cai: o chão que o Humanoid diz não conta)
-		return os.clock() >= shoved and humanoid.MoveDirection.Magnitude <= 0.1 and not humanoid.Jump
+		return not RobHands.Shoved() and humanoid.MoveDirection.Magnitude <= 0.1 and not humanoid.Jump
 			and (grip.pinned ~= nil or humanoid.FloorMaterial ~= Enum.Material.Air)
 	end
 	local v = root.AssemblyLinearVelocity
@@ -537,6 +538,10 @@ function RobHands.Yield(character: Model)
 			RobStage.Stop(stage)
 		end
 	end
+end
+
+function RobHands.Shoved(): boolean
+	return os.clock() < shoved
 end
 
 function RobHands.Shove()
