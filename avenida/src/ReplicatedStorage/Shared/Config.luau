@@ -1742,7 +1742,10 @@ Config.UI = {
 			PROMPT_ENTER = "Green", PROMPT_RAID = "Red", PROMPT_LEAVE = "Teal",
 		},
 	},
-	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8 },
+	-- o aviso curto do alto (o ClientMain; a conta é o HudLayout.Toast). Quem cabe na caixa de sempre (Width x Height) com a letra em Letter fica nela; o comprido
+	-- ganha uma segunda linha (Tall) e 1 s a mais a cada Slow letras. Só uma lista de prêmios, que não tem tamanho certo, alarga a caixa, até Wide. Pad = as duas
+	-- beiradas de lado. Letters = o máximo de letras de um texto dele (o toast_spec cobra)
+	Toast = { Duration = 2.5, Max = 4, Width = 440, Height = 44, Gap = 6, Fade = 0.4, Margin = 8, Wide = 640, Tall = 70, Pad = 36, Letter = 22, Slow = 20, Letters = 60 },
 	-- Painéis: tamanhos em pixels de referência (1280 x 720). A janela usa até MaxHeightFrac da altura e MaxWidthFrac da largura, e desce Low do meio da tela,
 	-- porque o desenho sai por cima da faixa: no celular deitado sobram 8 pontos de tela em cima e embaixo, contando o desenho
 	Panel = {

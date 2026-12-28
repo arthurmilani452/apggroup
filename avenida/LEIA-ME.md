@@ -171,7 +171,7 @@ Preparação: o dono **A** com Cerca de Madeira ou Alambrado e segurança 2 (doi
 
 **21. Escudo de novato** (opcional, para testar o escudo)
 - Faça: pare o jogo, abra **ReplicatedStorage > Shared > Config** (dois cliques), ache `StudioShield` dentro de `Config.Invasion` e troque `false` por `true`. Dê Play com 2 jogadores e tente invadir.
-- Deve: a placa da base mostra "Escudo de novato" com o tempo; o portão e a porta recusam com "Escudo de novato..."; 1 minuto antes de acabar chega o aviso "Seu escudo de novato acaba em 1 minuto! Compre um pistão no Ferro-Velho." Volte para `false` depois.
+- Deve: a placa da base mostra "Escudo de novato" com o tempo; o portão e a porta recusam com "Escudo de novato..."; 1 minuto antes de acabar chega o aviso "Seu escudo acaba em 1 minuto! Compre pistão no Ferro-Velho." Volte para `false` depois.
 
 ### G. Mundo, efeitos e visual
 **22. Luz e placas**
