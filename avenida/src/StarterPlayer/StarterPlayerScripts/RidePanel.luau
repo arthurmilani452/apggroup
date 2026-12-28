@@ -330,4 +330,8 @@ function RidePanel.Start(snapshot: any?)
 	state.OnClientEvent:Connect(RidePanel.Update)
 end
 
+if not R.On then
+	(RidePanel :: any).Open = nil -- desligados no Config: sem janela, o MENU nem mostra o ladrilho
+end
+
 return RidePanel

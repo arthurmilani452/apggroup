@@ -265,4 +265,13 @@ return function(t)
 	board, more = scene.Sign(w.screen, "Hoverboard", {})
 	t.eq(board.Who.Text, w.shared("Locale").T("RIDE_Hoverboard")); t.eq(more, nil, "abriu um só")
 	clean(w, "o recado")
+
+	---------------------------------------------------------------- desligados no Config: o MENU põe o ladrilho de quem tem Open, e uma garagem vazia não pode aparecer lá
+	w = new()
+	w.shared("Config").Rides.On = false
+	t.eq(w.client("RidePanel").Open, nil, "sem veículos, sem ladrilho GARAGEM")
+	w.shared("Config").Rides.On = true
+	w = new()
+	t.eq(type(w.client("RidePanel").Open), "function", "ligados, ele volta")
+	clean(w, "desligados")
 end
