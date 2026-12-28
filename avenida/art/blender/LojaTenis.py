@@ -202,7 +202,7 @@ def telhado():
     m = nk.telhado(LOJA)
     F = rua(m)
     k = F.at((1.9, 1.24, 2.4), (0, 0, -13), 1.09)  # na ponta do pé, com o calcanhar no ar
-    k = k.at((-1.2, 0, 0), (0, -9, 0))
+    k = k.at((-1.2, 0, 0), (0, -27, 0))  # o bico meio virado para a rua: dá para ver a biqueira e o lado ao mesmo tempo
     asas = (("AsaA", (-1.7, 5.2, 1.42), (-12, 22, 2), 1.2), ("AsaB", (-1.4, 5.7, -1.42), (12, -14, -9), 1.08))
     for label, p, g, _ in asas:
         q = k.at(p, g)
@@ -212,7 +212,7 @@ def telhado():
     for label, p, g, e in asas:
         asa(k.at(p, g, (e, e, 1.1)), label, rasa=label == "AsaB")  # a de trás só mostra a ponta: a camada da frente dela é tinta
     # a listra da sola, os ilhoses e o pesponto, do lado da rua
-    gs = [2 * math.pi * i / 14 for i in range(8)]  # as mesmas quinas da sola: a listra não afunda nela
+    gs = [2 * math.pi * i / 14 for i in range(-3, 8)]  # as mesmas quinas da sola: a listra não afunda nela
     lista = [altura(SOLA, y) for y in (.52, .86)]
     k.faces("Listra", CORAL, [[ponto(lista[0], b, .03), ponto(lista[0], a, .03), ponto(lista[1], a, .03), ponto(lista[1], b, .03)] for a, b in zip(gs, gs[1:])])
     for i in range(5):
@@ -224,7 +224,7 @@ def telhado():
     k.at((.55, 8.1, .0), (0, 90, 0)).decal("Lingua", AMARELO, rect(1.7, 1.0, 0, .3))
     laco_gordo(k.at((1.3, 7.45, .78), (0, 24, -8), 1.2), "Laco", CREME, .19)
     # o piloto
-    caracol(k.at((-1.25, 8.95, 0), (0, 34, 8), .98), lados=(-1,))
+    caracol(k.at((-1.25, 8.95, 0), (0, 40, 8), .98), lados=(-1,))
     return nk.pronto(m)
 
 
