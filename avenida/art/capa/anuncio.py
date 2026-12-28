@@ -30,7 +30,7 @@ import revela
 import tintas
 from bloco import giro
 from novas import Quadro, onde
-from tintas import conta, no
+from tintas import conta, faixa, mistura, no
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRONTAS = os.path.join(HERE, "anuncios")
@@ -283,16 +283,17 @@ def feixe(de, para, r0, r1, cor, forca=1.0, some=1.6):
     return o
 
 
-def clareira(centro, raio, forca=4.4, resto=0.45):
-    """O clarão de ouro lá de dentro do cofre: um disco de luz de verdade (ilumina o saguão), branco no meio e laranja na beira. Maior que a sala: a beira
-    dele fica atrás das paredes, senão parece um sol se pondo lá dentro. resto: quanto dele chega nas coisas (cheio, as moedas ficariam cor de creme)."""
+def clareira(centro, raio, forca=2.6, resto=0.7):
+    """O clarão de ouro lá de dentro do cofre: um disco de luz de verdade (ilumina o saguão), quase branco no miolo, ouro em volta e laranja na beira. Maior que
+    a sala: a beira dele fica atrás das paredes, senão parece um sol se pondo lá dentro. resto: quanto dele chega nas coisas (a câmera vê inteiro)."""
     n, m = 96, 24
     vs = [mapa.P(centro[0] + raio * j / m * math.cos(2 * math.pi * k / n), centro[1] + raio * j / m * math.sin(2 * math.pi * k / n), centro[2])
           for j in range(m + 1) for k in range(n)]
     fs = [(j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k) for j in range(m) for k in range(n)]
     mat, t = tintas._novo("clarao do cofre")
     s = conta(t, "POWER", tintas._atributo(t, "s").outputs["Fac"], 0.8)
-    cor = tintas.mistura(t, s, e.lin((255, 222, 128)), e.lin((255, 122, 14)))
+    cor = mistura(t, faixa(t, s, 0.0, 0.34, 0, 1), e.lin((255, 240, 178)), e.lin((255, 206, 68)))
+    cor = mistura(t, faixa(t, s, 0.34, 0.90, 0, 1), cor, e.lin((255, 150, 24)))
     ve = conta(t, "ADD", resto, conta(t, "MULTIPLY", no(t, "LightPath").outputs["Is Camera Ray"], 1 - resto))
     f = conta(t, "MULTIPLY", conta(t, "SUBTRACT", 1.12, s), conta(t, "MULTIPLY", ve, forca))
     tintas._fecha(t, no(t, "Emission", Color=cor, Strength=f).outputs[0], False)
@@ -592,14 +593,14 @@ def _tudo(tam):
         leques += grana.leque(a.ponto(lado + "Hand", (palma, -0.10, 0)), q.r, q.u, 5, 56, meio, k=0.62)
     coroa = poe_modelo("Coroa", a.mundo @ a.m["Head"] @ Matrix.Translation((0.02, 0.84, 0.0)) @ giro(4, 180, -5) @ Matrix.Scale(0.95, 4), cheia=True)
     # o monte onde ele está enfiado, com a ladeira virada para a lente, e a serra de dinheiro atrás
-    topo = q.lugar(0.573, 0.205, 5.30)
-    grana.monte((topo.x, topo.y - 2.6, topo.z), 3.4, 2.6, semente=11, macos=36, livre=[(topo.x - q.f.x * 0.9, topo.z - q.f.z * 0.9, 1.0)])
+    topo = q.lugar(0.573, 0.235, 5.30)
+    grana.monte((topo.x, topo.y - 2.6, topo.z), 3.4, 2.6, semente=247, macos=36, livre=[(topo.x - q.f.x * 0.9, topo.z - q.f.z * 0.9, 1.0)])
     serra = q.lugar(0.573, 0.400, 7.7)
     grana.monte((serra.x, serra.y - 4.6, serra.z), 5.4, 4.6, semente=21, macos=80, soltas=8)
     dele = [*a.objs, *leques, coroa]
     novas.luz_do_boneco(q, a, 420, 1700, 0, chave_cor=(255, 246, 234), junto=[*leques, coroa])
     p = a.ponto("Head")
-    mapa.painel(tuple(p + q.r * 4.4 + CIMA * 1.6 + q.f * 3.4), tuple(p), 1700, (255, 218, 156), 1.6, so=dele)
+    mapa.painel(tuple(p + q.r * 4.4 + CIMA * 1.6 + q.f * 3.4), tuple(p), 1300, (255, 218, 156), 1.8, so=dele)
     mapa.painel(tuple(topo - q.r * 2.4 + CIMA * 4 - q.f * 3), tuple(topo), 420, (255, 244, 220), 2.4, menos=dele)
     mapa.painel(tuple(topo + CIMA * 0.5 - q.f * 1.4), tuple(p), 24, (255, 214, 120), 1.6, so=a.objs)  # o ouro devolve luz no queixo
     ouro = [o for o in bpy.data.objects if o.name.split(".")[0] in ("monte", "moeda")]
@@ -737,8 +738,11 @@ def cofre(tam=TAM):
     sala = mapa.modelo("CofraoSala", cheia=True, sem=("Fio", "Rosa", "Olho", "Pato", "Bico", "Teto", "Viga", "Quina", "Ouro", "Luz"))
     fosca(sala, "8696B6", "ACBAD4", "3E4862", "5C6678", metal=0.10)
     clareira((0, 10.6, 60), 21)
-    for x, z, raio, alto, semente, macos in ((6.0, 38.0, 6.6, 6.0, 6, 34), (-5.8, 38.4, 6.4, 5.0, 3, 30), (0.0, 36.4, 5.0, 1.7, 8, 14),
-                                             (-5.0, 28.2, 2.2, 0.9, 5, 6), (4.7, 28.6, 1.9, 0.8, 7, 5)):
+    antes = set(bpy.data.objects)
+    for x, z, raio, alto, semente, macos in ((6.0, 38.0, 6.6, 6.0, 6, 34), (-5.8, 38.4, 6.4, 5.0, 3, 30), (0.0, 36.4, 5.0, 1.7, 8, 14)):
+        grana.monte((x, 0.05, z), raio, alto, semente=semente, macos=macos, soltas=3)
+    dentro = [o for o in bpy.data.objects if o not in antes]
+    for x, z, raio, alto, semente, macos in ((-5.0, 28.2, 2.2, 0.9, 5, 6), (4.7, 28.6, 1.9, 0.8, 7, 5)):
         grana.monte((x, 0.05, z), raio, alto, semente=semente, macos=macos, soltas=3)
     mapa._ceu(0.08)
     pos = Vector((-0.2, 0.05, 22.4))
@@ -748,10 +752,12 @@ def cofre(tam=TAM):
     a.poe(tuple(pos), 180)
     saco_vazio(a, "Right", 1.7)
     # o ouro: a luz nasce lá dentro, bate no monte, sai pela porta e desce pelo tapete até a lente
-    mapa.painel((0.4, 9.4, 37.5), (0, 2.5, 20), 15000, (255, 190, 92), 1.2)  # a sombra comprida dele no tapete
-    mapa.painel((0, 9, 33.5), (0, 6.0, 18), 1800, (255, 170, 66), 9, 9)
-    mapa.painel((0, 14.8, 34.8), (0, 4.0, 42), 1300, (255, 186, 80), 6, 3, menos=a.objs)
-    mapa.painel((0, 9.0, 57), (0, 8.0, 40), 8000, (255, 166, 56), 8, menos=a.objs)
+    mapa.painel((0.4, 9.4, 37.5), (0, 2.5, 20), 15000, (255, 190, 92), 1.2, menos=dentro)  # a sombra comprida dele no tapete
+    mapa.painel((0, 9, 33.5), (0, 6.0, 18), 1500, (255, 176, 72), 9, 9, menos=dentro)
+    # o monte de dentro: luz quase branca, porque a cor já é a do ouro (com luz laranja ele fica cor de pêssego)
+    mapa.painel((0, 14.8, 33.0), (0, 3.0, 40), 6000, (255, 240, 206), 6, 3, so=dentro)
+    mapa.painel((0, 9.0, 57), (0, 8.0, 40), 8000, (255, 214, 130), 8, menos=a.objs)
+    espelha(dentro, (0, 14.5, 34.5), (0, 3.0, 38.0), 150, 7)
     mapa.painel((0, 13.5, 30.5), (0, 0.5, 26), 1500, (255, 206, 120), 6, 3, menos=a.objs)
     feixe((0, 8, 33.5), (-0.6, 5.0, 4), 7.4, 11.5, (255, 176, 74), 0.16, 1.2)
     mapa.painel((10, 16, 8), (6, 8, 28), 1500, (110, 120, 255), 6)
