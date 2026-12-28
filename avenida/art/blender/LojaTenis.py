@@ -3,9 +3,9 @@
   TelhadoTenis     o tênis gigante de couro decolando na ponta do pé, com as asinhas (AsaA e AsaB balançam) e o caracol piloto, de máscara, no cano
   FachadaTenis     a parede é o lado de um tênis: a sola de borracha embaixo, o couro com o cadarço cruzado nos ilhoses, o toldo e o nome ao vento
   SalaTenis        a pista de corrida entra pela porta, sobe a parede do fundo e anda no teto, com as pegadas do tênis que fugiu (ele ainda está lá em
-                   cima); a torre de caixas (o ratinho de meia na cabeça mora numa), a rampa de skate e o pódio pintado
+                   cima); a torre de caixas (o ratinho de meia na cabeça mora numa), a rampa de skate e o pódio pintado; o fio que atravessa a loja, com o pombo que tomou conta dele
   MesaoTenis       o balcão é uma caixa de sapato gigante, amarrada com cadarço
-  VivoTenis        o par de tênis pendurado no fio pelo cadarço (Par gira) e o pombo que tomou conta do fio
+  VivoTenis        o par de tênis pendurado no fio pelo cadarço (Par gira)
   ParedeTenis      a parede dos modelos que ninguém devia comprar: a pantufa, o chinelo, o de dentes...
   ProvadorTenis    o banco do provador, com a melhor cliente da loja: a centopeia
   CadarcoNeon, TenisFoguete, TenisDiamante   os três itens (o rótulo é um só, Item: giram no pedestal)
@@ -323,7 +323,7 @@ def pista(k):
     lado = (2 * LARGO - .44) / 10
     for i in range(10):
         for j in range(2):
-            k.flat("Risco" if (i + j) % 2 else "Fundo", CREME if (i + j) % 2 else NOITE, rect(lado, lado, -LARGO + .22 + lado * (i + .5), 11.4 + lado * j), y=.082)
+            k.flat("Risco" if (i + j) % 2 else "Fundo", CREME if (i + j) % 2 else NOITE, rect(lado, lado, -LARGO + .22 + lado * (i + .5), 11.4 + lado * j), y=.1)  # por cima dos riscos das raias (.075), com folga
 
 
 def fujao(k):
@@ -530,6 +530,29 @@ def lampada(k, x, z):
         folha(k, "Risco", CREME, [[(x, H - .5, z), (x + l * .42, H - .3, z), (x + l * .5, H - .52, z), (x + l * .36, H - .66, z)]])
 
 
+PAR = (0, 9.8, 11.0)  # o meio do par de tênis que gira pendurado no fio (vivo)
+
+
+def fio_do_pombo(k):
+    """O fio que atravessa a loja, com o par de tênis pendurado (vivo), e o pombo de máscara que mora ali. Só com as cores que a sala já tem."""
+    fio = [(-X + .02, 11.3), (-8.0, 11.02), (0, 10.92), (8.0, 11.02), (X - .02, 11.3)]
+    cano(k, "Fundo", TINTA, [(x, y, PAR[2]) for x, y in fio], .055, 3)
+    # a volta do cadarço em torno do fio: fica parada, e o par gira logo embaixo dela sem raspar
+    roda(k.at((0, 10.92, PAR[2]), (0, 0, 90)), "Risco", CREME, [(.06, -.19), (.1, -.12), (.1, .12), (.06, .19)], 6)
+    # o pombo, de costas para o problema
+    b = k.at((3.3, 10.97, PAR[2]), (0, 205, 0), .85)
+    b.ball("Pombo", LILAS, 1.0, pos=(0, .34, -.1), rot=(-24, 0, 0), scale=(.36, .34, .56), seg=7, rings=4)
+    h = b.at((0, .78, .3))
+    h.ball("Pombo", LILAS, .27, seg=7, rings=4)
+    espinho(h, "Bico", AMARELO, (0, -.02, .22), (0, -.08, .5), .09, 4)
+    folha(b, "Pombo", LILAS, [[(-.14, .28, -.5), (.14, .28, -.5), (.24, .3, -1.05), (-.24, .3, -1.05)]])
+    c = Casca(h, .27, .27, .27)
+    c.fita("Fundo", TINTA, [-96, -48, 0, 48, 96], -6, 34, 1.06)
+    for l in (-1, 1):
+        c.disco("Fundo", CREME, l * 44, 14, .1, .1, 1.14, 6)
+        c.disco("Fundo", TINTA, l * 40, 14, .045, .05, 1.2, 5)
+
+
 def sala():
     m = nk.dentro("Sala", LOJA)
     k = nk.Kit(m)
@@ -549,6 +572,7 @@ def sala():
     podio(k)
     for x, z in ((-8.6, 4.6), (8.6, 4.6), (-7.0, 13.0), (7.0, 13.0)):
         lampada(k, x, z)
+    fio_do_pombo(k)
     return nk.pronto(m)
 
 
@@ -591,35 +615,17 @@ def mesao():
 
 
 # ------------------------------------------------------------------------------------------------- o par no fio
-PAR = (0, 9.8, 11.0)
-
-
 def vivo():
-    """O par de tênis jogado no fio, girando devagar, e o pombo de máscara que mora ali."""
+    """O par de tênis jogado no fio, girando devagar (o fio e o pombo, que ficam parados, são da Sala: fio_do_pombo)."""
     m = nk.dentro("Vivo", LOJA)
     m.spin("Par", PAR, (0, 1, 0))
-    m.separate("Trilho")
     k = nk.Kit(m)
-    fio = [(-X + .02, 11.3), (-8.0, 10.98), (0, 10.86), (8.0, 10.98), (X - .02, 11.3)]
-    cano(k, "Trilho", TINTA, [(x, y, PAR[2]) for x, y in fio], .055, 3)
     p = k.at(PAR)
     for l in (-1, 1):  # um para cada lado, de bico para baixo, como todo par jogado no fio
         q = p.at((0, 0, l * .36), (0, 0 if l > 0 else 180, 0))
-        cano(p, "Par", CREME, [(0, 1.04, 0), (l * .15, .41, l * .36)], .05, 3)
+        cano(p, "Par", CREME, [(0, .94, 0), (l * .15, .41, l * .36)], .05, 3)
         t = q.at((-.586, -.32, 0), (0, 0, -35), .16)  # o cano fica embaixo do fio: o par dá a volta sem encostar nele
         tenis(t, dict(couro=MENTA, sola=CREME, bico=CREME, lingua=COURO_PAREDE, salto=MENTA, dentro=COURO_PAREDE, laco=CREME), "Par", n=8, lacos=2, leve=True)
-    # o pombo, de costas para o problema
-    b = k.at((3.3, 10.92, PAR[2]), (0, 205, 0), .85)
-    b.ball("Pombo", LILASF, 1.0, pos=(0, .34, -.1), rot=(-24, 0, 0), scale=(.36, .34, .56), seg=7, rings=4)
-    h = b.at((0, .78, .3))
-    h.ball("Pombo", LILASF, .27, seg=7, rings=4)
-    espinho(h, "Bico", AMARELOF, (0, -.02, .22), (0, -.08, .5), .09, 4)
-    folha(b, "Pombo", LILASF, [[(-.14, .28, -.5), (.14, .28, -.5), (.24, .3, -1.05), (-.24, .3, -1.05)]])
-    c = Casca(h, .27, .27, .27)
-    c.fita("Trilho", TINTA, [-96, -48, 0, 48, 96], -6, 34, 1.06)
-    for l in (-1, 1):
-        c.disco("Trilho", CREMEF, l * 44, 14, .1, .1, 1.14, 6)
-        c.disco("Trilho", TINTA, l * 40, 14, .045, .05, 1.2, 5)
     return nk.pronto(m)
 
 
