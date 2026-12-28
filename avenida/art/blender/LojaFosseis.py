@@ -536,11 +536,12 @@ def chao_da_sala(k):
         q = k.at((rng.uniform(-.12, .12), 0, z + d / 2), (0, g, 0))
         cor = (("Tabua", MADEIRA), ("Chao2", CHAO2))[i % 2]
         o = rect(2 * l, d - .12)
-        q.flat(*cor, o, y=.15)
-        q.faces(*cor, [[(-l, .03, -d / 2 + .06), (-l, .15, -d / 2 + .06), (l, .15, -d / 2 + .06), (l, .03, -d / 2 + .06)], [(-l, .15, -d / 2 + .06), (-l, .03, -d / 2 + .06), (-l, .03, d / 2 - .06), (-l, .15, d / 2 - .06)],
-                       [(l, .03, -d / 2 + .06), (l, .15, -d / 2 + .06), (l, .15, d / 2 - .06), (l, .03, d / 2 - .06)]])
+        t = .15 + .022 * (1 - i % 2)  # as tábuas estão tortas e a ponta de uma passa por cima da outra: na mesma altura, as duas cores piscavam
+        q.flat(*cor, o, y=t)
+        q.faces(*cor, [[(-l, .03, -d / 2 + .06), (-l, t, -d / 2 + .06), (l, t, -d / 2 + .06), (l, .03, -d / 2 + .06)], [(-l, t, -d / 2 + .06), (-l, .03, -d / 2 + .06), (-l, .03, d / 2 - .06), (-l, t, d / 2 - .06)],
+                       [(l, .03, -d / 2 + .06), (l, t, -d / 2 + .06), (l, t, d / 2 - .06), (l, .03, d / 2 - .06)]])
         for sx in (-1, 1):
-            q.flat("Fundo", ESCURO, oval(.1, .1, 5, sx * (l - .4), 0), y=.172)
+            q.flat("Fundo", ESCURO, oval(.1, .1, 5, sx * (l - .4), 0), y=t + .022)
         z += d
     # as quadras da escavação, com a corda esticada nas estacas
     for x0, x1, z0, z1 in ((5.2, 14.2, 1.6, 6.4), (-14.2, -5.2, 1.6, 6.4), (6.2, 13.6, 12.6, 21.6), (-13.6, -6.2, 12.6, 21.6)):
