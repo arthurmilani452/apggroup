@@ -925,7 +925,7 @@ local ok, err = pcall(function()
 		end
 	end
 	do -- num beco largo a câmera ainda cabe: chega mais perto e fica entre os muros
-		local alley = { wall(1), wall(-1) }
+		local alley = { wall(1, 6.5), wall(-1, 6.5) }
 		local info = start("Hop")
 		if info then
 			playAll(info, { idle = true, watch = function(t)
@@ -1184,7 +1184,7 @@ def check(result):
     walled, alley = of("walled"), of("alley")
     row(walled.get("at") and walled["at"] == -walled["from"] and walled["lens"] < 66, f"com um muro do lado da câmera, ela vai para o outro ({walled})")
     lane = of("lane")
-    row(0 < (lane.get("side") or 0) < 4.5 - 0.3 and (lane.get("far") or 0) > 6 and lane["lens"] < 66, f"num beco largo ela chega mais perto e fica entre os muros ({lane})")
+    row(0 < (lane.get("side") or 0) < 6 - 0.3 and (lane.get("far") or 0) > 6 and lane["lens"] < 66, f"num beco largo ela chega mais perto e fica entre os muros ({lane})")
     row((alley.get("moved") if alley.get("moved") is not None else 9) < 0.1 and near(alley.get("lens"), 70, 0.01), f"num beco apertado ela fica com a pessoa ({alley})")
     row((r.get("panJump") if r.get("panJump") is not None else 99) < 12 and (r.get("panned") if r.get("panned") is not None else 99) < 0.5 and near(r.get("panLens"), 70, 0.01),
         f"girou a câmera no meio: fica com a pessoa, sem tranco (maior passo {r.get('panJump')} graus, depois parada {r.get('panned')}, lente {r.get('panLens')})")

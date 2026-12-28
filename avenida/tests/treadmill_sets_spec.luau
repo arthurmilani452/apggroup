@@ -378,6 +378,16 @@ return function(t)
 	local function hidden(view, x, y, z, slack)
 		return Body.Hidden({ eyeOf(view) }, x, y, z, slack)
 	end
+	-- a ponta do cabelo no alto do pulo: em pé são 5,3 de cabeça e 0,3 de cabelo; o resto é o que o BeltHop levanta
+	local JUMP = 5.6
+	do
+		local up = 0
+		for _, key in t.require("ReplicatedStorage/Shared/BeltClips").BeltHop.Keys do
+			up = math.max(up, key.Pose.Root[5])
+		end
+		t.check(up > 2, "o BeltHop levanta o corpo")
+		JUMP += up
+	end
 	local SCREENS = { { 812, 375, 0.76 }, { 390, 844, 0.8 }, { 1920, 1080, 0.82 }, { 1280, 720, 0.82 }, { 1024, 768, 0.82 } }
 	-- onde um ponto cai na tela (0 a 1 em cada lado), pela conta da câmera
 	local function onScreen(view, aspect, x, y, z)
@@ -430,7 +440,8 @@ return function(t)
 		do -- LASER!: o feixe de baixo e o de cima, e ele inteiro
 			local view = Play.View("Laser", 14, 1, aspect, ledge)
 			fits("Laser", view, "o pé dele", V.RunX.Laser, TOP, 0)
-			fits("Laser", view, "a cabeça dele no pulo", V.RunX.Laser, TOP + 7.6, 0)
+			fits("Laser", view, "a cabeça dele no pulo", V.RunX.Laser, TOP + JUMP, 0)
+			fits("Hop", Play.View("Hop", 14, 1, aspect, ledge), "a cabeça dele no pulo", V.RunX.Hop, TOP + JUMP, 0)
 			for _, k in { -1, 1 } do
 				fits("Laser", view, "o pilar", V.RunX.Laser, TOP + L.High + 0.4, k * L.Half)
 				fits("Laser", view, "o pé do pilar", V.RunX.Laser, TOP, k * L.Half, 0.9)
