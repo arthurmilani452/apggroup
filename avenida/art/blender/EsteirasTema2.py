@@ -12,7 +12,7 @@ sys.path.insert(0, HERE)
 import numpy as np  # noqa: E402
 
 import lowpoly as lp  # noqa: E402
-from EsteirasTema import METAL, NEON, RAIL, SIDES, Sub, Tema, aim, band, curve, disc, flame, slope  # noqa: E402
+from EsteirasTema import METAL, NEON, RAIL, SIDES, Sub, Tema, aim, band, curve, disc, flame, slope, soft  # noqa: E402
 from clay import lay  # noqa: E402
 
 c = lp.rgb
@@ -77,6 +77,169 @@ def round_line(w, h, r, at=(0, 0), steps=3, turn=0.0):
     a, b = w / 2, h / 2
     t = math.radians(turn)
     return [(at[0] + u * math.cos(t) - v * math.sin(t), at[1] + u * math.sin(t) + v * math.cos(t)) for u, v in lp.rounded_outline([(-a, -b), (a, -b), (a, b), (-a, b)], min(r, a * 0.98, b * 0.98), steps)]
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------- 6
+
+
+def beacon(m, label, bright, deep, p, r, high, sides=12):
+    """A cúpula do giroflex: gomos escuros e dois feixes acesos, um de cada lado; quando ela gira, a luz passa. (cor acesa, cor funda)"""
+    line = [(r, 0.0), (r, high * 0.42), (r * 0.9, high * 0.7), (r * 0.6, high * 0.92), (0.0, high)]
+    s = Sub(m, p, label=label)
+    for k in range(sides):
+        lit = k % (sides // 2) < 2
+        a, b = 2 * math.pi * k / sides, 2 * math.pi * (k + 1) / sides
+        rows = [[(q * math.cos(t), y, -q * math.sin(t)) for t in (a, b)] for q, y in line]
+        t = (a + b) / 2
+        sheet(s, label, bright if lit else deep, rows, (math.cos(t), 0.4, -math.sin(t)), "Neon" if lit else "")
+
+
+def sack(m, cloth, tie, p, r, turn=0.0, tilt=0.0):
+    """O saco do saque: a barriga redonda, a boca amarrada e a orelha do pano."""
+    s = Sub(m, p, (tilt, turn, 0))
+    s.lathe("Saco", cloth, [(0.0, 0.0), (r * 0.7, 0.02), (r, r * 0.5), (r * 0.92, r * 1.0), (r * 0.5, r * 1.5), (r * 0.26, r * 1.66), (r * 0.5, r * 2.0), (r * 0.3, r * 2.1), (0.0, r * 1.95)], segments=9)
+    s.add("Saco", tie, shape_tubes, lp.place((0, r * 1.66, 0)), "", line=[(r * 0.24, -0.12), (r * 0.38, 0.0), (r * 0.24, 0.12)], segments=8)
+
+
+def crowbar(m, color, a, b, hook, r=0.16, label="PeDeCabra"):
+    """O pé de cabra de `a` até `b`, com o gancho dobrado para `hook`."""
+    a, b, hook = np.array(a, float), np.array(b, float), np.array(hook, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    line = [a, b, b + d * 0.42 + hook * 0.22, b + d * 0.5 + hook * 0.62, b + d * 0.2 + hook * 0.95]
+    m.tube(label, color, [tuple(q) for q in line], [r, r, r, r * 0.9, r * 0.45], segments=6, cap_rings=1)
+
+
+def viatura():
+    """A viatura que o ladrão levou: de frente, o porta-malas aberto virou o arco, com o giroflex gigante girando em cima e a estrela de ouro no meio; os
+    corrimãos são cassetetes com a algema arrebentada na ponta. Da praça: a frente da viatura inteira, com o quebra-mato, os faróis, as rodas, o pé de
+    cabra enfiado no para-brisa e os sacos do saque amarrados no teto."""
+    white, ink, blue, red = c(240, 244, 252), c(34, 38, 56), c(26, 84, 214), c(222, 28, 40)
+    chrome, gold, glass, cloth = c(206, 214, 228), c(255, 190, 44), c(74, 128, 176), c(214, 168, 108)
+    hot, cold, cone = c(232, 40, 40), c(40, 96, 236), c(255, 112, 26)
+    left, right = (-5.3, 11.5, 3.9), (-5.3, 11.5, -3.9)
+    e = Tema(6, movers={"GiroE": (left, (0, 1, 0)), "GiroD": (right, (0, 1, 0))}, keep=("Carro", "Estrela", "Barra"), far=4050)
+    m = e.m
+    e.deck(ink, c(28, 30, 42), chrome, ink, rail_mat=METAL, hub_mat={})
+    e.motor(ink, chrome, vent_mat=METAL)
+    e.hollow(ink)
+    e.screen(ink, chrome, **METAL)
+
+    # o arco: a traseira do carro, com o ombro dos para-lamas e a cabine em cima
+    e.arch(white, [(4.25, 0, 0.36), (4.35, 5.7, 0.4), (5.25, 6.5, 0.6), (5.25, 7.9, 0.7), (4.35, 8.35, 0.4), (3.55, 10.7, 0.8), (0, 10.9)], depth=1.5, bevel=0.26, segments=2, steps=3)
+    for s in SIDES:  # os pilares pretos, com a faixa azul
+        m.prism("Porta", ink, lp.rounded_outline([(s * 2.8, 0.5), (s * 4.12, 0.5), (s * 4.2, 5.5), (s * 2.8, 5.5)][::s], 0.3, 2), 0.3, pos=(-4.62, 0, 0), plane="ZY", bevel=0.08)
+        # a lanterna traseira e a de ré
+        soft(m, "Lanterna", red, (0.4, 1.0, 1.5), (-4.56, 7.2, s * 4.2), 0.34, plane="ZY", bevel=0.12, segments=1, steps=2)
+        soft(m, "Lanterna", white, (0.44, 0.42, 0.9), (-4.52, 7.2, s * 4.2), 0.2, plane="ZY", bevel=0.08, segments=1, steps=2)
+    # o vidro de trás da cabine, com o reflexo, e a faixa azul da polícia
+    m.prism("Vidro", glass, lp.rounded_outline([(-3.55, 8.55), (3.55, 8.55), (2.95, 10.35), (-2.95, 10.35)], 0.3, 2), 0.26, pos=(-4.62, 0, 0), plane="ZY", bevel=0.06)
+    for z, w in ((1.5, 0.5), (0.7, 0.22)):
+        m.prism("Brilho", white, [(z, 8.75), (z + w, 8.75), (z + w - 0.7, 10.15), (z - 0.7, 10.15)], 0.3, pos=(-4.6, 0, 0), plane="ZY")
+    for k in range(12):
+        m.box("Faixa", blue, (0.24, 0.36, 0.55), (-4.58, 8.03 - 0.36 * (k % 2), -3.02 + 0.55 * k))
+
+    # a barra do giroflex: a base de cromo, a chapa preta, as duas cúpulas que giram e a estrela
+    soft(m, "Barra", ink, (2.3, 0.7, 11.2), (-5.3, 11.15, 0), 0.34, plane="XY", bevel=0.2, segments=1, steps=2)
+    for s in SIDES:
+        m.box("Barra", ink, (1.3, 0.5, 0.7), (-5.3, 10.75, s * 2.4))
+        m.lathe("Barra", chrome, [(1.72, 0.0), (1.72, 0.3), (1.5, 0.44), (1.3, 0.44)], pos=(-5.3, 11.42, s * 3.9), segments=14, **METAL)
+        soft(m, "Ponta", chrome, (2.0, 0.9, 0.5), (-5.3, 11.15, s * 5.7), 0.4, plane="XY", bevel=0.14, segments=1, steps=2, **METAL)
+    beacon(m, "GiroE", hot, c(150, 14, 26), (left[0], 11.8, left[2]), 1.42, 2.7)
+    beacon(m, "GiroD", cold, c(14, 40, 140), (right[0], 11.8, right[2]), 1.42, 2.7)
+    # a estrela de ouro, em pé no meio: grossa, com as bolas nas pontas e o escudo azul no centro, igual dos dois lados
+    y = 13.7
+    m.prism("Estrela", gold, [(u, y + v) for u, v in _star(2.35, 0.52)], 0.9, pos=(-5.3, 0, 0), plane="ZY", bevel=0.18, **METAL)
+    for k in range(5):
+        t = math.radians(90 + 72 * k)
+        m.sphere("Estrela", gold, 0.4, pos=(-5.3, y + 2.42 * math.sin(t), 2.42 * math.cos(t)), segments=8, rings=5, **METAL)
+    for d in SIDES:
+        q = Sub(m, (-5.3 + 0.45 * d, y, 0), (0, 0, -90 * d))
+        q.lathe("Escudo", gold, [(1.16, -0.05), (1.16, 0.14), (0.98, 0.2), (0.94, 0.1)], segments=14, **METAL)
+        q.lathe("Escudo", blue, [(0.98, 0.0), (0.96, 0.12), (0.0, 0.12)], segments=14)
+        m.prism("Escudo", white, [(u, y + v) for u, v in _star(0.74, 0.5)], 0.2, pos=(-5.3 + 0.6 * d, 0, 0), plane="ZY")
+    m.box("Estrela", gold, (0.9, 0.9, 1.2), (-5.3, 11.75, 0), bevel=0.12, **METAL)
+
+    # os corrimãos: os cassetetes pretos, com o punho e as argolas de cromo, e a algema arrebentada na ponta
+    line = [(3.5, 2.55), (2.0, 3.0), (0.2, 3.55), (-2.0, 4.35), (-4.9, 5.55)]
+    high, way = slope(line)
+    for s in SIDES:
+        m.tube("Braco", ink, curve([(x, y, s * RAIL) for x, y in line], n=2), 0.5, segments=10, cap_rings=2)
+        for x in (3.1, 0.6, -2.9):
+            band(m, "Argola", chrome, (x, high(x), s * RAIL), way(x), 0.5, 0.42, thick=0.16, segments=10, kind="step", **METAL)
+        for x in (2.5, 2.0, 1.5, 1.05):
+            band(m, "Punho", blue, (x, high(x), s * RAIL), way(x), 0.5, 0.36, thick=0.12, segments=10)
+        # a perna que segura, na porta
+        m.tube("Braco", ink, [(3.4, 0.6, s * RAIL), (3.4, 2.5, s * RAIL)], 0.42, segments=8, cap_rings=1)
+        # a algema: o aro gordo de frente para quem corre, aberto, com a trava, e os elos da corrente arrebentada
+        q = seat(m, (4.35, 1.42, s * 4.05), (1, 0.42, 0.12 * s))
+        q.tube("Algema", chrome, [(0, 1.04 * math.sin(math.radians(a)), 1.04 * math.cos(math.radians(a))) for a in range(75, 376, 30)], 0.26, segments=6, cap_rings=1, **METAL)
+        q.box("Algema", chrome, (0.66, 0.86, 0.72), (0, 0.98, -0.18 * s), (12 * s, 0, 0), bevel=0.12, **METAL)
+        q.lathe("Algema", ink, [(0.15, 0.0), (0.15, 0.05), (0.0, 0.05)], pos=(0.32, 1.0, -0.18 * s), rot=(0, 0, -90), segments=8)
+        for k, (x, y) in enumerate(((3.86, 2.66), (4.16, 2.62))):
+            m.torus("Algema", chrome, 0.27, 0.1, pos=(x, y, s * (RAIL + 0.2 * k)), rot=(90 if k else 0, 0, 30), scale=(1.3, 1, 1), segments=8, tube_segments=4, **METAL)
+        # a porta da viatura no lugar da saia: branca, com a faixa azul
+        soft(m, "Saia", white, (7.6, 1.1, 1.1), (-0.9, 0.62, s * 3.55), 0.4, plane="XY", bevel=0.2, segments=1, steps=2)
+        for k in range(12):
+            m.box("Faixa", blue, (0.58, 0.28, 0.16), (-4.0 + 0.58 * k, 0.86 - 0.28 * (k % 2), s * 4.06))
+        # os cones da rua
+        for x, k, lean in ((1.5, 1.0, 0), (-0.7, 0.82, 0)):
+            t = Sub(m, (x, 0, s * 4.72), (0, 20 * s, lean), scale=k)
+            t.box("Cone", ink, (1.24, 0.16, 1.24), (0, 0.08, 0), bevel=0.05)
+            t.lathe("Cone", cone, [(0.52, 0.16), (0.12, 2.0), (0.0, 2.06)], segments=9)
+            t.add("Cone", white, shape_tubes, None, "", line=[(0.46, 0.62), (0.34, 1.12)], segments=9)
+            t.add("Cone", white, shape_tubes, None, "", line=[(0.3, 1.32), (0.22, 1.62)], segments=9)
+
+    # ---------------------------------------------------------------------------------------- da praça: a frente da viatura
+    m.prism("Carro", white, lp.rounded_outline([(-5.2, 1.0), (-5.2, 6.6), (-7.8, 6.5), (-9.6, 5.75), (-10.1, 5.1), (-10.15, 1.5), (-9.8, 1.0)], [0.05, 0.05, 0.5, 0.6, 0.5, 0.3, 0.1], 2), 8.5, plane="XY", bevel=0.3)
+    m.prism("Carro", ink, lp.rounded_outline([(-5.4, 6.2), (-5.4, 10.8), (-6.4, 10.8), (-7.0, 10.4), (-8.15, 6.2)], [0.05, 0.05, 0.4, 0.4, 0.1], 2), 7.6, plane="XY", bevel=0.3)
+    m.prism("Carro", white, lp.rounded_outline([(-5.4, 10.55), (-5.4, 11.0), (-6.3, 11.0), (-7.15, 10.62), (-7.0, 10.3)], 0.08, 1), 7.3, plane="XY", bevel=0.12)
+    # o para-brisa, com o reflexo, e o limpador
+    n = np.array((-4.2, 1.15, 0)) / math.hypot(4.2, 1.15)
+    q = seat(m, (-7.6, 8.25, 0), n)
+    q.prism("Vidro", glass, lp.rounded_outline([(-3.35, -1.75), (3.35, -1.75), (2.95, 1.75), (-2.95, 1.75)], 0.3, 2), 0.24, plane="ZY", bevel=0.05)
+    for z, w in ((-1.9, 0.6), (-1.0, 0.24)):
+        q.prism("Brilho", white, [(z, -1.5), (z + w, -1.5), (z + w + 0.8, 1.5), (z + 0.8, 1.5)], 0.28, plane="ZY")
+    for b, d, w in ((80, 1.5, 0.08), (30, 1.9, 0.1), (128, 1.0, 0.07), (182, 1.3, 0.09), (232, 1.5, 0.08), (285, 1.2, 0.09), (335, 0.95, 0.07)):  # o vidro trincado em volta do pé de cabra
+        t = math.radians(b)
+        u, v = math.cos(t), math.sin(t)
+        bent = math.radians(b + 24)
+        elbow = (1.35 + u * d * 0.5, -0.1 + v * d * 0.5)
+        q.prism("Trinca", white, [(1.35 - v * w, -0.1 + u * w), (1.35 + v * w, -0.1 - u * w), (elbow[0] + v * w * 0.6, elbow[1] - u * w * 0.6), (elbow[0] + math.cos(bent) * d * 0.5, elbow[1] + math.sin(bent) * d * 0.5), (elbow[0] - v * w * 0.6, elbow[1] + u * w * 0.6)], 0.3, plane="ZY")
+    crowbar(m, red, (-7.3, 7.9, -1.3), (-9.5, 9.7, -3.3), (0.25, -0.55, -0.8), r=0.22)
+    # os para-lamas e as rodas
+    for s in SIDES:
+        soft(m, "Carro", ink, (4.5, 2.6, 1.0), (-7.9, 3.3, s * 4.35), 1.1, plane="XY", bevel=0.25, segments=1, steps=2)
+        w = Sub(m, (-7.9, 1.7, s * 4.7), (90 * s, 0, 0))
+        w.lathe("Roda", ink, [(1.05, -0.6), (1.6, -0.5), (1.68, 0.0), (1.6, 0.5), (1.1, 0.62), (0.95, 0.4), (0.0, 0.4)], segments=16)
+        w.lathe("Roda", chrome, [(0.95, 0.42), (0.9, 0.58), (0.5, 0.5), (0.36, 0.66), (0.0, 0.7)], segments=10, **METAL)
+        # os faróis, com o aro de cromo, e o pisca
+        q = Sub(m, (-10.12, 4.15, s * 3.25), (0, 0, 0))
+        soft(q, "Farol", chrome, (0.5, 1.4, 1.9), (0, 0, 0), 0.45, plane="ZY", bevel=0.12, segments=1, steps=2, **METAL)
+        soft(q, "Farol", c(226, 206, 150), (0.56, 1.0, 1.45), (-0.06, 0, 0), 0.34, plane="ZY", bevel=0.1, segments=1, steps=2, **NEON)
+        m.box("Faixa", blue, (3.6, 0.4, 0.2), (-7.4, 5.35, s * 4.24), bevel=0.05)
+        m.box("Espelho", ink, (0.5, 0.7, 1.0), (-7.2, 7.0, s * 4.4), bevel=0.14)
+    # a grade, o para-choque e o quebra-mato
+    m.box("Grade", ink, (0.4, 1.3, 4.3), (-10.08, 4.15, 0), bevel=0.1)
+    for k in range(3):
+        m.box("Grade", chrome, (0.5, 0.16, 4.1), (-10.12, 3.72 + 0.43 * k, 0), **METAL)
+    soft(m, "Parachoque", ink, (1.0, 1.3, 8.8), (-10.0, 2.0, 0), 0.4, plane="XY", bevel=0.25, segments=1, steps=2)
+    soft(m, "Placa", white, (0.3, 0.8, 2.0), (-10.52, 2.0, 0), 0.14, plane="ZY", bevel=0.06, segments=1, steps=1)
+    for s in SIDES:
+        m.tube("Quebramato", chrome, [(-10.4, 1.5, s * 1.7), (-10.85, 2.2, s * 1.7), (-10.85, 4.6, s * 1.7), (-10.5, 5.1, s * 1.45)], 0.2, segments=6, cap_rings=1, **METAL)
+    for y in (3.0, 4.6):
+        m.tube("Quebramato", chrome, [(-10.75, y, -2.4), (-10.85, y, -1.7), (-10.85, y, 1.7), (-10.75, y, 2.4)], 0.18, segments=6, cap_rings=1, **METAL)
+    # a estrela no capô
+    q = seat(m, (-8.85, 6.12, 0), (-0.36, 1, 0), (1, 0, 0))
+    q.prism("Estrela", gold, _star(1.0, 0.5), 0.16, plane="ZY", bevel=0.04, **METAL)
+    # o saque amarrado no teto
+    for z, r, turn in ((-1.9, 1.0, 20), (0.2, 1.2, 60), (2.2, 0.9, 110)):
+        sack(m, cloth, red, (-6.75, 10.95, z), r, turn, 0)
+    return e.done()
+
+
+def _star(r, inner):
+    """A estrela de cinco pontas, com uma ponta para cima."""
+    return [((r if k % 2 == 0 else r * inner) * math.sin(math.pi * k / 5), (r if k % 2 == 0 else r * inner) * math.cos(math.pi * k / 5)) for k in range(10)][::-1]
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------- 7
@@ -556,8 +719,8 @@ def shape_cloth(bm, front, thick):
         bm.faces.new((a[i][k], b[i][k], b[j][q], a[j][q]))
 
 
-LIGHT = {7: ((255, 176, 60), (255, 206, 90)), 13: ((232, 72, 10), (244, 150, 30))}  # a luz da beirada e a seta da lona de cada nível
-ALL = {7: pirata, 13: lava}
+LIGHT = {6: ((90, 140, 255), (255, 214, 90)), 7: ((255, 176, 60), (255, 206, 90)), 13: ((232, 72, 10), (244, 150, 30))}  # a luz da beirada e a seta da lona de cada nível
+ALL = {6: viatura, 7: pirata, 13: lava}
 
 
 def build():
