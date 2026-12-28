@@ -19,6 +19,7 @@
 ]]
 
 local AssetIds = require(script.Parent.AssetIds) :: { [string]: string }
+local ClubRules = require(script.Parent.ClubRules)
 local Config = require(script.Parent.Config)
 local PurchaseRules = require(script.Parent.PurchaseRules)
 
@@ -87,6 +88,7 @@ function MenuRules.Waiting(state: any, more: { [string]: number }?): ({ [string]
 		add("Base", 1) -- o cofre da noite
 	end
 	add("Album", number(box(s.Album).Wait)) -- os prêmios das páginas fechadas do álbum
+	add("Gifts", ClubRules.Waits(s.Club)) -- é da comunidade e ainda não pegou o presente dela (quem não é nunca ganha bolinha: não é cobrança)
 	return counts, total
 end
 

@@ -144,6 +144,7 @@ function Economy.Snapshot(player: Player): any
 		Looks = LookRules.Clean(data.Looks), -- { Cookies, Own, On }: os biscoitos de ouro e os visuais raros do cachorro
 		Arms = ArmRules.Clean(data.Arms), -- { Own, On, Miss }: as armas raras
 		Friends = if Registry.Friends then Registry.Friends.State(player) else nil, -- { Ids }: os amigos dele que estão neste servidor
+		Club = if Registry.Club then Registry.Club.State(player) else nil, -- { Member, Paid }: a comunidade, depois do tutorial
 		Rides = if Registry.Rides then Registry.Rides.State(player) else nil, -- { Cups, Using, Next, Left, Share, List }: as taças e os veículos da corrida
 		Tap = if Registry.Tap and Registry.Tap.State then Registry.Tap.State(player) else nil, -- { Ready, On?, Bite? }: a corda do gatinho, o gato dele e o que está na máquina dele
 	}

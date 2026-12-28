@@ -1604,6 +1604,19 @@ return {
 		FRIEND_GIFT_HOST = "{name} terminou a lição.",
 		FRIEND_GIFT_NEW = "{name} chamou você.",
 		FRIEND_GIFT_ANY = "Você veio por um convite.",
+		-- a comunidade (o grupo do Roblox) e o like: Club, ClubCard e a faixa da janela PRESENTES. O like não promete nada, e nada aqui apressa ninguém
+		CLUB_STRIP = "PRESENTE DA COMUNIDADE",
+		CLUB_ASK = "VEM PRA COMUNIDADE!",
+		CLUB_SHOPS = "+{p}% nas lojas",
+		CLUB_JOIN = "ENTRAR",
+		CLUB_GOT = "RECEBIDO",
+		CLUB_THANKS = "Valeu por fazer parte! +{n} biscoitos de ouro e +{p}% nas lojas.",
+		CLUB_BACK = "Que bom ter você de volta! +{p}% nas lojas.",
+		CLUB_LATER = "Tudo certo! O presente chega na próxima visita.",
+		CLUB_ASKED = "Pedido enviado! Quando aceitarem, o presente fica aqui.",
+		LIKE_ASK = "CURTIU?",
+		LIKE_SAY = "DEIXA O SEU LIKE NA PÁGINA DO JOGO!",
+		LIKE_OK = "BELEZA!",
 
 		-- o MENU: um botão só, com tudo dentro (MenuPanel e Hud)
 		MENU_TITLE = "MENU",
@@ -3389,6 +3402,19 @@ return {
 		FRIEND_GIFT_HOST = "{name} finished the lesson.",
 		FRIEND_GIFT_NEW = "{name} invited you.",
 		FRIEND_GIFT_ANY = "You came from an invite.",
+		-- a comunidade (o grupo do Roblox) e o like: Club, ClubCard e a faixa da janela PRESENTES. O like não promete nada, e nada aqui apressa ninguém
+		CLUB_STRIP = "COMMUNITY GIFT",
+		CLUB_ASK = "JOIN THE COMMUNITY!",
+		CLUB_SHOPS = "+{p}% at the shops",
+		CLUB_JOIN = "JOIN",
+		CLUB_GOT = "RECEIVED",
+		CLUB_THANKS = "Thanks for being part of it! +{n} golden treats and +{p}% at the shops.",
+		CLUB_BACK = "Good to have you back! +{p}% at the shops.",
+		CLUB_LATER = "All good! The gift arrives on your next visit.",
+		CLUB_ASKED = "Request sent! Once they accept, the gift waits here.",
+		LIKE_ASK = "LIKED IT?",
+		LIKE_SAY = "LEAVE A LIKE ON THE GAME PAGE!",
+		LIKE_OK = "COOL!",
 
 		-- o MENU: um botão só, com tudo dentro (MenuPanel e Hud)
 		MENU_TITLE = "MENU",

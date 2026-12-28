@@ -826,6 +826,9 @@ local function deliver(player: Player, state: Carrier)
 			local fine, got = pcall(Registry.Feedback.Ask, player, amount)
 			payload.rate = if fine then got else nil
 		end
+		if Registry.Club then -- o convite da comunidade ou o lembrete de curtir: só na visita em que a nota rápida já teve a vez dela
+			payload.club = Registry.Club.Ask(player, amount)
+		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then
 			Registry.Remotes.Event:FireClient(player, "FirstDelivery", {})

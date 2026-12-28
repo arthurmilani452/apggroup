@@ -6695,6 +6695,24 @@ Config.Friends = {
 -- cada amigo (MarkW), o cartão do biscoito e o botão; mais estreita que NarrowW (celular em pé), o botão fica embaixo do cartão
 Config.UI.Friends = { W = 790, H = 590, TallH = 716, NarrowW = 700, BeachH = 254, SeatW = 158, SeatH = 194, Face = 92, FaceY = 22, Rim = 9, NameH = 28, RuleH = 30, BarH = 42, MarkW = 96, Cookie = 92, ButtonW = 322, Icon = 92 }
 
+-- A COMUNIDADE (o grupo do Roblox do estúdio) E O LIKE (Shared/ClubRules, Game/Club; na tela, Club, ClubCard e a faixa da janela PRESENTES). Quem é do grupo
+-- ganha Cookies biscoitos de ouro, UMA vez na vida, e Each a mais no que entrega roubado das lojas enquanto for (o servidor confere; o dinheiro tirado do
+-- cofre de outro jogador fica de fora, como nos outros bônus). O like não dá nada: o jogo não vê quem curtiu, e a regra do Roblox não deixa dar prêmio por ele.
+-- Os dois cartõezinhos vêm depois de uma entrega boa, um por visita, e nunca na visita em que a nota rápida (UI.Rate) ainda tem a vez dela. Mudou um número?
+-- Os textos CLUB_* contam com ele.
+Config.Club = {
+	On = true,
+	Group = 869887016, -- Critter Club Studios
+	Cookies = 3, Each = 0.05,
+	Invite = { Good = 2, Most = 3 }, -- o convite: a partir de tantas entregas boas na visita, e tantas vezes na vida (cada uma numa visita)
+	Like = { After = 900, Most = 2 }, -- o de curtir: a partir de tantos segundos de jogo, somando as visitas, e tantas vezes na vida
+	Retry = 3, Tries = 4, -- o Roblox não respondeu se a pessoa é do grupo: pergunta de novo daqui a tanto (s), tantas vezes
+	Again = 60, -- (s) ele respondeu que não, ou desistiu: só depois disto o servidor pergunta de novo
+	UseRate = 4, -- pedidos ao remoto Club por segundo por jogador
+	Event = "comunidade_entrou", -- Analytics: alguém entrou no grupo pela janela do jogo
+	EventCard = "comunidade_cartao", -- Analytics: um dos cartõezinhos apareceu (valor: quantas vezes ela já viu; campo cartao: comunidade ou curtir)
+}
+
 -- >>> VIZINHOS (Shared/NeighborRules, Game/Neighbors e Game/NeighborStore): com pouca gente no servidor, algumas vagas da praça viram a casa de jogadores de
 -- verdade que estão fora do jogo, com o nome no portão. Dá para invadir e para se vingar. Quem está fora não perde nada: o dinheiro da invasão é do jogo.
 --   Store, Notes   os dois DataStores (o nome é para sempre): a ficha do que se vê da rua, guardada quando a pessoa sai; e o recado de quem invadiu

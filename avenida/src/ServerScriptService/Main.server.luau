@@ -68,6 +68,7 @@ table.insert(SYSTEMS, "Gangs") -- as quadrilhas: depois do Ranking, que cria a p
 table.insert(SYSTEMS, "Tomorrow") -- o amanhã: a mala da terceira entrega (o Carry chama) e os dias de quem volta
 table.insert(SYSTEMS, "Gifts") -- os doze presentes por tempo de jogo de cada dia, que o pombo-correio traz
 table.insert(SYSTEMS, "Friends") -- o chamar amigo: quem é amigo de quem aqui (o Bonus pergunta a ele) e o prêmio do amigo novo
+table.insert(SYSTEMS, "Club") -- a comunidade (o grupo do Roblox) e o lembrete de curtir: o Bonus e o Carry perguntam a ele; ele só pergunta ao Roblox quando a tela avisa
 table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a cada entrega, e o Combat, que cara tem cada arma
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
 table.insert(SYSTEMS, "Neighbors") -- os vizinhos: a casa de quem está fora do jogo nas vagas vazias. Depois de todos com quem fala (os terrenos, a invasão, a casa, a vingança)

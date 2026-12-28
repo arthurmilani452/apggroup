@@ -51,6 +51,8 @@ Remotes.Gifts = make("RemoteFunction", "Gifts") -- jogador -> servidor: (número
 Remotes.Gangs = make("RemoteFunction", "Gangs")
 Remotes.Album = make("RemoteFunction", "Album") -- jogador -> servidor: (loja) -> (ok, { prize } | reasonKey?) o prêmio de uma página fechada do álbum
 
+-- jogador -> servidor: ("Out" | "Member") o que a tela soube do grupo | ("Take", entrou agora?) -> (ok, { cookies } | reasonKey?) | ("Seen", cartão) a comunidade
+Remotes.Club = make("RemoteFunction", "Club")
 Remotes.Rides = make("RemoteFunction", "Rides") -- jogador -> servidor: ("Use", veículo | "Skate") | ("Go") pulou a cena | ("Seen") abriu a garagem -> (ok, reasonKey?)
 
 folder.Parent = ReplicatedStorage

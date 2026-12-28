@@ -120,6 +120,8 @@ local function defaultData()
 		Tap = { Put = 0, Brought = 0, Ready = 0 },
 		-- os vizinhos (NeighborRules): as casas de quem está fora do jogo que ele já invadiu no dia Day (os ids)
 		Neighbors = { Day = 0, Done = {} },
+		-- a comunidade e o like (ClubRules): se já recebeu os biscoitos de quem é do grupo, e quantas vezes viu o convite e o lembrete de curtir
+		Club = { Paid = false, Asked = 0, Liked = 0 },
 	}
 end
 
