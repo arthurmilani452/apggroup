@@ -130,7 +130,7 @@ def pixels(m, art, colors, p, way, px, label="Pixel", lift=0.02):
 
 HEART = (".rr...rr.", "rwwr.rrrr", "rwrrrrrrd", "rrrrrrrrd", ".rrrrrrd.", "..rrrrd..", "...rrd...", "....d....")
 GEM = ("..cccccc..", ".cwwccccb.", "cwwcccccbb", "cccccccbbb", ".ccccccbb.", "..ccccbb..", "...ccbb...", "....cb....")
-COIN = ("..yyyy..", ".yywwyy.", "yyw..wyy", "yww..yyy", "yww..yyy", "yyw..yyy", "yyy..yyy", ".yyyyyy.", "..yyyy..")
+COIN = ("..yyyyy..", ".ywwyyyy.", "ywwwwwyyy", "yywwyyyyy", "yywwwwwyy", "yyyyywwyy", "yywwwwwyy", ".yyywyyy.", "..yyyyy..")
 BOLT = ("...yyyy", "..yyyy.", ".yyyy..", "yyyyyy.", "..yyy..", ".yyy...", ".yy....", "yy.....")
 
 
