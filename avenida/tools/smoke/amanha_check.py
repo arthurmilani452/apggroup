@@ -268,7 +268,7 @@ local ok, err = xpcall(function()
 	---------------------------------------------------------------------
 	local W, made = nil, 0
 	local function enter(size, lang)
-		if W then W.send({}) task.wait(0.4) end
+		if W then W.send({}) W.Next.Unmount() task.wait(0.4) end -- (no jogo quem tira o bilhete da tela é o MENU, ao fechar)
 		playerGui:ClearAllChildren()
 		view = Vector2.new(VIEWS[size][1], VIEWS[size][2])
 		Locale.Set(lang or "pt")
@@ -664,6 +664,7 @@ local ok, err = xpcall(function()
 			wait(5, function() return card() == nil end)
 			task.wait(T.Back.Gap + 1.5)
 			calls = calls or W.column:FindFirstChild("NatalCall") ~= nil
+			wake(true) -- a linha do próximo prêmio saiu da tela e virou o bilhete do MENU: a pessoa o abre
 			local t0 = os.clock()
 			while line() == nil and os.clock() - t0 < 2 do task.wait(0.1) end
 			text[#text + 1] = line() or "sem linha"
@@ -708,7 +709,10 @@ def check_screen(result):
     row(get("stripPc") == ["AMANHÃ", "$1.440", get("stripPc")[2], "até $11.520"] and re.fullmatch(r"(HOJE, )?\d+:\d\d", get("stripPc")[2]) if len(get("stripPc") or []) == 4 else False, f"e diz tudo em três números ({get('stripPc')})")
     row(len(get("stripPc") or []) == 4 and get("stripGone") is True, f"no computador também, e a outra aba a leva embora ({get('stripPc')}, {get('stripGone')})")
     places = get("room") or []
-    row(len(places) >= 19 and all(p[1] and not p[2] for p in places), f"os cartões cabem inteiros, com os textos, e não cobrem botão, dinheiro nem velocidade ({[p for p in places if not p[1] or p[2]] or len(places)})")
+    # no celular estreito não há lugar entre os botões e o boneco: o cartão para em cima da LOJA, e só dela, que sai enquanto ele está ali (Hud.refreshDoors: pede a
+    # posição que só uma tela de verdade calcula, e quem confere que ela sai e volta é o menu_tela_spec). O MENU, o dinheiro e a velocidade, nunca
+    covered = [p for p in places if not p[1] or (p[2] and not (p[2] == ["Store"] and p[0].endswith("pequeno")))]
+    row(len(places) >= 19 and not covered, f"os cartões cabem inteiros, com os textos, e não cobrem o MENU, o dinheiro nem a velocidade; a LOJA só cede o lugar no celular estreito ({covered or len(places)})")
     saw = get("saw") or []
     order = [s[0] for s in saw if s[0] != "Aviso"]
     row(order[:2] == ["Night", "Stamp"] and order[2:] == ["Noel"], f"com tudo ligado: a noite, o carimbo e o Noel, nessa ordem ({saw})")
@@ -724,7 +728,7 @@ def check_screen(result):
     row(len(hello) == 6 and all(h[1] == (k != "volta_comum_pc") for k, h in hello.items()), f"sem o cofre nem o carimbo, um cartão pequeno; num dia comum, nenhum ({list(hello.values())})")
     row(all(not h[3] for k, h in hello.items()), "e o aviso do Noel não repete o que o cartão já disse")
     noel = hello.get("volta_noel_empe") or [0, 0, [""]]
-    row("NOEL" in noel[2][-1].upper() or "PRESENTE" in noel[2][-1].upper(), f"a linha do próximo prêmio lembra do presente ({noel[2][-1:]})")
+    row("NOEL" in noel[2][-1].upper() or "PRESENTE" in noel[2][-1].upper(), f"o bilhete do próximo prêmio, no MENU, lembra do presente ({noel[2][-1:]})")
     row(not get("mixed"), f"em inglês, nada em português ({get('mixed')})")
     sliced, tight = screens_check.skin_fit(result.get("shots") or {})
     row(sliced > 20 and not tight, f"as bordas do kit cabem em tudo ({sliced} imagens; apertadas: {tight[:6]})")
