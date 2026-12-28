@@ -133,7 +133,7 @@ local ok, err = xpcall(function()
 	Registry.Plots.Assign(p)
 	local plot = Registry.Plots.Of(p)
 	local built, first = plot.Built, shelfOf(p)
-	r.empty = { labels(first), solids(first), first.Estante:GetAttribute("Stage"), plot:GetAttribute("Trophies") == string.rep("0", #Rules.List) }
+	r.empty = { labels(first), solids(first), first.Estante:GetAttribute("Stage"), plot:GetAttribute("Trophies") == string.rep("0", #Rules.List + Rules.Zones) }
 	local base = plot.Anchors.CFrame
 	-- no salão da casa por dentro: encostada na parede da esquerda, de frente para a sala; a caixa que segura quem anda não sai do lugar dela
 	local Layout = require(Shared.HomeLayout)
@@ -144,18 +144,24 @@ local ok, err = xpcall(function()
 	r.body = extents(first, hall)
 	r.room, r.clear = { Layout.Room.X0, Layout.Room.X1, Layout.Room.Z0, Layout.Room.Z1 }, Layout.Clear
 
-	-- 2) a primeira zona, item por item: a base não é refeita; a prateleira só troca quando fecha, e paga uma vez
+	-- 2) a primeira zona, item por item: a base não é refeita; a prateleira só troca quando junta o que o prêmio pede (as peças de antes das lojas
+	-- novas), e paga uma vez; as das lojas novas entram depois, sem pagar de novo
 	local wallet = p.profile.Data.Wallet
-	local zone = Rules.Zone(1)
-	local kept = true
+	local zone, asked = {}, #Rules.Asked(1)
+	for _, trophy in Rules.Asked(1) do table.insert(zone, trophy) end
+	for _, trophy in Rules.Zone(1) do if not table.find(zone, trophy) then table.insert(zone, trophy) end end
+	local kept, extra = true, 0
 	for i, trophy in zone do
 		local news = Registry.Trophies.OnDelivered(p, trophy.Item, nil)
-		if i < #zone then
+		if i < asked then
 			kept = kept and shelfOf(p) == first and news.done == false and news.prize == 0 and news.have == i
-		else
+		elseif i == asked then
 			r.last = news
+		else
+			extra += news.prize + (if news.done then 1000000 else 0)
 		end
 	end
+	r.shape = { asked, #zone, extra, T.Prize[1] }
 	r.kept = kept and plot.Built == built
 	r.swapped = shelfOf(p) ~= first and #built:GetChildren() > 5 and labels(shelfOf(p))
 	r.one = #(function() local n = {} for _, c in built:GetChildren() do if c.Name == "Shelf" then table.insert(n, c) end end return n end)()
@@ -167,15 +173,45 @@ local ok, err = xpcall(function()
 	r.better = { better.better, better.finish, better.prize, string.sub(plot:GetAttribute("Trophies"), zone[2].Index, zone[2].Index) }
 	r.goldPay = p.profile.Data.Wallet - wallet
 	-- 4) tudo: os pés de ouro, e cada zona paga uma vez
-	for _, trophy in Rules.List do r.fullNews = Registry.Trophies.OnDelivered(p, trophy.Item, "ArcoIris") or r.fullNews end
-	r.all = { labels(shelfOf(p)), p.profile.Data.Wallet - wallet, earned }
+	local byZone, full = { r.paid }, 0 -- o que cada zona pagou, e quantas vezes a estante inteira fechou
+	local function all()
+		for _, trophy in Rules.List do
+			local news = Registry.Trophies.OnDelivered(p, trophy.Item, "ArcoIris")
+			if news then
+				byZone[news.zone] = (byZone[news.zone] or 0) + news.prize
+				if news.full then full += 1 end
+			end
+		end
+	end
+	all()
 	local sum = 0
 	for _, prize in T.Prize do sum += prize end
-	r.sum = sum
-	for _, trophy in Rules.List do Registry.Trophies.OnDelivered(p, trophy.Item, "ArcoIris") end
+	r.sum, r.prizes, r.shelves = sum, T.Prize, #T.Tops
+	r.all = { labels(shelfOf(p)), p.profile.Data.Wallet - wallet, earned }
+	all()
+	r.byZone, r.full = byZone, full
 	r.once = p.profile.Data.Wallet - wallet == sum
 	task.wait(0.2)
 	r.saves, r.logs = saves, #logs
+	-- quem fechou as zonas antes das lojas novas e já recebeu: as peças novas entram na estante e nada é pago outra vez
+	local veteran = { Items = {}, Paid = {} }
+	for _, trophy in Rules.List do
+		if not table.find(T.Later, trophy.ShopId) then veteran.Items[trophy.Item] = 1 end
+	end
+	for n = 1, #T.Tops do veteran.Paid[tostring(n)] = true end
+	local v = person({ Trophies = veteran })
+	Registry.Plots.Assign(v)
+	local had, looked = v.profile.Data.Wallet, labels(shelfOf(v))
+	local fresh, wrong = 0, 0
+	for _, trophy in Rules.List do
+		if table.find(T.Later, trophy.ShopId) and trophy.Zone <= #T.Tops then
+			local news = Registry.Trophies.OnDelivered(v, trophy.Item, nil)
+			fresh += 1
+			if news == nil or news.prize ~= 0 or news.done then wrong += 1 end
+		end
+	end
+	r.veteran = { fresh, wrong, v.profile.Data.Wallet - had, looked == r.all[1] and labels(shelfOf(v)) == looked }
+	Registry.Plots.Release(v)
 	-- 5) o save que não grava e o antigo
 	local q = person()
 	q.profile.CanSave = false
@@ -187,7 +223,8 @@ local ok, err = xpcall(function()
 	Registry.Plots.Assign(w)
 	local n = {}
 	for _, c in shelfOf(w):GetChildren() do n[c.Name] = (n[c.Name] or 0) + 1 end
-	r.plain = { n.Post, n.Plank, n.Riser, n.Panel, n.Sign, solids(shelfOf(w)) }
+	r.plain = { n.Post, n.Plank, n.Riser, n.Panel, n.Sign, solids(shelfOf(w)), n.Coin }
+	r.planks = { 2, #T.Tops, #T.Tops, 1, 1, true, #T.Side.Tops } -- dois pés, um tampo e um degrau por prateleira, o fundo, a placa, e as moedas do Centro
 	-- a casa por dentro desligada: ao lado da porta, na rua; não pega a porta, a esteira nem o caminho do portão
 	Config.Home.On = false
 	local z = person()
@@ -328,8 +365,10 @@ local ok, err = xpcall(function()
 	task.wait(0.2)
 	r.quiet = #sounds == 0
 	-- 3) a prateleira fecha: a estante é outra, e o último ainda chega voando (só ele)
-	local rest = nil
-	for _, one in Rules.Zone(1) do
+	local rest, order = nil, {} -- as peças da loja nova primeiro: quem fecha a zona, e faz a festa, é a última das que o prêmio pede
+	for _, one in Rules.Zone(1) do if not table.find(Rules.Asked(1), one) then table.insert(order, one) end end
+	for _, one in Rules.Asked(1) do table.insert(order, one) end
+	for _, one in order do
 		if string.sub(text, one.Index, one.Index) == "0" then rest = one add(one, "1") Fx.Scan(eye) end
 	end
 	task.wait(T.Fly + T.Land + 0.5)
@@ -498,16 +537,20 @@ def check_server(result):
         f"no salão da casa por dentro, encostada na parede e de frente para a sala, sem entrar nos caminhos ({[round(x, 2) for x in b]})")
     off, s = get("street") or [9, [0, 0, 0, 9]]
     row(off < 0.01 and s[0] > 5.5 and s[1] < 14 and s[3] < 1, f"com a casa por dentro desligada, ao lado da porta, sem pegar a porta, a esteira nem o caminho ({[round(x, 2) for x in s]})")
-    last = get("last") or {}
-    row(get("kept") is True and last.get("done") is True and last.get("prize") == 60 and get("paid") == 60, f"item por item a estante só ganha miniatura; a prateleira cheia paga $60 ({last})")
+    last, (asked, shown, extra, prize) = get("last") or {}, get("shape") or [0, 0, 1, 0]
+    row(get("kept") is True and last.get("done") is True and last.get("prize") == prize == get("paid") and last.get("have") == asked < shown and extra == 0,
+        f"item por item a estante só ganha miniatura; a {asked}ª peça de sempre paga ${prize}, e as {shown - asked} da loja nova entram sem pagar de novo ({last})")
     row(get("one") == 1 and get("swapped") == "Base Enfeite1 Luz Pobre2 Pobre3 Pobre4 Pobre5 Poste Rico1", f"a prateleira cheia fica chique e ganha o enfeite, sem refazer a base ({get('swapped')})")
-    row(get("again") is True and get("better") == [True, 2, 0, "2"] and get("goldPay") == 60, f"repetido não conta; de ouro só troca o acabamento ({get('better')})")
-    total = get("sum")
-    row(get("all") == ["Base Enfeite1 Enfeite2 Enfeite3 Enfeite4 Enfeite5 Luz Ouro Rico1 Rico2 Rico3 Rico4 Rico5", total, total] and get("once") is True and (get("fullNews") or {}).get("full") is True,
-        f"tudo: pés de ouro, e as cinco zonas pagam uma vez cada (${total})")
-    row(get("saves") == 5, f"grava na hora de cada prêmio ({get('saves')} gravações, {get('logs')} eventos)")
+    row(get("again") is True and get("better") == [True, 2, 0, "2"] and get("goldPay") == prize, f"repetido não conta; de ouro só troca o acabamento ({get('better')})")
+    total, prizes, shelves = get("sum"), get("prizes") or [], get("shelves") or 0
+    rich = " ".join(["Base", *(f"Enfeite{n}" for n in range(1, shelves + 1)), "Luz", "Ouro", *(f"Rico{n}" for n in range(1, shelves + 1))])
+    row(get("all") == [rich, total, total] and get("once") is True and get("byZone") == prizes, f"tudo: pés de ouro, e cada uma das {len(prizes)} zonas paga uma vez só ({get('byZone')}, ${total})")
+    row(get("full") == 1, f"a estante inteira fecha uma vez ({get('full')})")
+    row(get("saves") == len(prizes), f"grava na hora de cada prêmio ({get('saves')} gravações, {get('logs')} eventos)")
+    fresh, wrong, again, look = get("veteran") or [0, 1, 1, False]
+    row(fresh > 0 and wrong == 0 and again == 0 and look is True, f"quem já tinha fechado as {shelves} zonas antes das lojas novas põe as {fresh} peças novas e não recebe outra vez (${again})")
     row(get("locked") is True, "save que não grava não guarda troféu nem paga")
-    row(get("plain") == [4, 5, 5, 1, 2, True], f"sem o modelo, a estante de tábuas ({get('plain')})")
+    row(get("plain") == get("planks"), f"sem o modelo, a estante de tábuas ({get('plain')})")
     row(get("gone") is True, "quem sai leva a estante")
     row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
     return lines, bad[0]
