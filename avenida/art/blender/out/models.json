@@ -28623,7 +28623,7 @@
  },
  {
   "name": "EsteiraTema6",
-  "triangles": 8361,
+  "triangles": 8289,
   "limit": 10600,
   "parts": [
    "Arco_F0F4FC",
@@ -28724,7 +28724,7 @@
     0.0
    ],
    "Perto_FF701A": [
-    0.431,
+    0.444,
     1.096,
     0.0
    ],
@@ -28797,8 +28797,8 @@
     ]
    }
   },
-  "drawn": 9714,
-  "near": 5161,
+  "drawn": 9610,
+  "near": 5089,
   "script": "EsteirasTema2.py"
  },
  {
@@ -28985,6 +28985,216 @@
   },
   "drawn": 9520,
   "near": 5071,
+  "script": "EsteirasTema2.py"
+ },
+ {
+  "name": "EsteiraTema9",
+  "triangles": 8163,
+  "limit": 10600,
+  "parts": [
+   "Arco_949AAA",
+   "Boca_961A2C",
+   "Braco_949AAA_Metal",
+   "Corpo_323648",
+   "Joia_60D6FF",
+   "Lona_242632",
+   "Perto_323648",
+   "Perto_42AA58",
+   "Perto_CE222E",
+   "Perto_CEA064",
+   "Perto_DAE0EC",
+   "Perto_DAE0EC_Metal",
+   "Perto_E89E22",
+   "Perto_EEF6E8",
+   "Perto_FFB824_Metal",
+   "Perto_FFD64C",
+   "Pivot",
+   "Porta_FFB824_Metal",
+   "Segredo_323648",
+   "Segredo_DAE0EC",
+   "Trilho_DAE0EC_Metal",
+   "Volante_CE222E",
+   "Volante_FFB824_Metal",
+   "Vulto_E89E22",
+   "Vulto_FFD64C"
+  ],
+  "part_centers": {
+   "Arco_949AAA": [
+    -6.55,
+    8.225,
+    0.0
+   ],
+   "Boca_961A2C": [
+    -6.72,
+    10.35,
+    0.0
+   ],
+   "Braco_949AAA_Metal": [
+    4.118,
+    1.1,
+    0.0
+   ],
+   "Corpo_323648": [
+    -1.585,
+    7.475,
+    0.0
+   ],
+   "Joia_60D6FF": [
+    -7.6,
+    11.81,
+    0.1
+   ],
+   "Lona_242632": [
+    0.385,
+    0.4,
+    0.0
+   ],
+   "Perto_323648": [
+    -0.129,
+    3.75,
+    0.0
+   ],
+   "Perto_42AA58": [
+    -2.99,
+    6.275,
+    0.0
+   ],
+   "Perto_CE222E": [
+    -2.154,
+    2.182,
+    0.0
+   ],
+   "Perto_CEA064": [
+    -8.9,
+    1.176,
+    0.0
+   ],
+   "Perto_DAE0EC": [
+    4.475,
+    2.013,
+    0.0
+   ],
+   "Perto_DAE0EC_Metal": [
+    -1.875,
+    8.63,
+    0.0
+   ],
+   "Perto_E89E22": [
+    -8.325,
+    4.905,
+    -0.545
+   ],
+   "Perto_EEF6E8": [
+    -3.245,
+    6.275,
+    0.0
+   ],
+   "Perto_FFB824_Metal": [
+    -0.55,
+    8.368,
+    0.0
+   ],
+   "Perto_FFD64C": [
+    -8.77,
+    4.905,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_FFB824_Metal": [
+    -6.885,
+    10.35,
+    0.0
+   ],
+   "Segredo_323648": [
+    -5.2,
+    10.35,
+    0.0
+   ],
+   "Segredo_DAE0EC": [
+    -4.715,
+    10.35,
+    0.0
+   ],
+   "Trilho_DAE0EC_Metal": [
+    -1.5,
+    8.949,
+    0.0
+   ],
+   "Volante_CE222E": [
+    -4.3,
+    10.565,
+    -0.012
+   ],
+   "Volante_FFB824_Metal": [
+    -4.21,
+    10.503,
+    0.0
+   ],
+   "Vulto_E89E22": [
+    -7.5,
+    7.905,
+    0.45
+   ],
+   "Vulto_FFD64C": [
+    -7.5,
+    7.905,
+    -0.5
+   ]
+  },
+  "min": [
+   -10.64,
+   -0.06,
+   -6.837
+  ],
+  "max": [
+   5.54,
+   17.187,
+   6.837
+  ],
+  "center": [
+   -2.55,
+   8.564,
+   0.0
+  ],
+  "size": [
+   16.18,
+   17.247,
+   13.674
+  ],
+  "longest": 17.247,
+  "pivot": true,
+  "spin_axes": {
+   "Segredo": {
+    "point": [
+     -4.75,
+     10.35,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Volante": {
+    "point": [
+     -4.3,
+     10.35,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8615,
+  "near": 4959,
   "script": "EsteirasTema2.py"
  },
  {
