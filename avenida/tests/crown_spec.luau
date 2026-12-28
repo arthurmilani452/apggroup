@@ -137,7 +137,7 @@ return function(t)
 	Crown.Warn = function() end
 	local A, B, X = { UserId = 1, DisplayName = "Ana" }, { UserId = 2, DisplayName = "Beto" }, { UserId = 3, DisplayName = "Xico" }
 	local function world()
-		local w: any = { log = {}, now = T0, gang = false, income = { [1] = 8, [2] = 55, [3] = 4 }, here = { A, B, X }, off = {}, neighbors = {} }
+		local w: any = { log = {}, told = {}, now = T0, gang = false, income = { [1] = 8, [2] = 55, [3] = 4 }, here = { A, B, X }, off = {}, neighbors = {} }
 		w.profiles = {}
 		for _, who in { A, B, X } do
 			w.profiles[who.UserId] = { Data = { Farm = 1, Crown = { Took = 0, Seconds = 0, Gold = 0 } }, CanSave = true, Final = false }
@@ -148,13 +148,19 @@ return function(t)
 			Bases = function()
 				local out = table.clone(w.neighbors)
 				for i, who in w.here do
-					table.insert(out, { Plot = who.UserId, Id = who.UserId, Name = who.DisplayName, Income = w.income[who.UserId], Since = i, Player = who, Off = w.off[who.UserId] })
+					table.insert(out, { Plot = if w.plots then w.plots[who.UserId] or who.UserId else who.UserId, Id = who.UserId, Name = who.DisplayName, Income = w.income[who.UserId], Since = i, Player = who, Off = w.off[who.UserId] })
 				end
 				return out
 			end,
 			Same = function() return w.gang end,
 			Changed = function(state, prev)
 				table.insert(w.log, (state.Name or "ninguém") .. " " .. (state.How or "") .. " de " .. (prev.Name or "ninguém"))
+				for _, who in w.here do
+					local key = R.Told(state, prev, who.UserId)
+					if key then
+						table.insert(w.told, who.DisplayName .. " " .. key)
+					end
+				end
 				if w.broken then error("caiu") end
 			end,
 			Show = function(state, gold)
@@ -253,6 +259,45 @@ return function(t)
 	t.eq(w.system.Holder(), A, "e trouxe")
 	w.go(3 * 3600)
 	t.eq(w.system.Holder(), A, "e fica com ela enquanto ninguém tomar")
+	-- a dona da casa vizinha entra no jogo: a casa agora é dela de verdade, e a coroa passa a valer, no mesmo terreno ou em outro
+	for _, plot in { 5, 3 } do
+		local label = if plot == 5 then "no mesmo terreno: " else "em outro terreno: "
+		w = world()
+		w.here = { A }
+		w.neighbors = { { Plot = 5, Id = 3, Name = "Xico", Income = 90, Neighbor = true } }
+		w.go(C.Settle + 5)
+		t.eq(w.system.Holder(), nil, label .. "ela está com a casa de quem não está jogando")
+		t.eq(table.concat(w.told, ","), "", label .. "ninguém daqui ganhou nem perdeu nada")
+		w.neighbors, w.here, w.income[3], w.plots = {}, { A, X }, 90, { [3] = plot }
+		w.go(1)
+		t.eq(w.system.Holder(), X, label .. "o Xico entrou: é ele quem está com ela")
+		t.eq(w.system.Where(), plot, label .. "na casa dele")
+		t.eq(w.system.Times(X, "Farm"), 1.1, label .. "as notas de ouro valem")
+		t.eq(table.concat(w.told, ","), "Xico CROWN_GOT", label .. "e só ele é avisado, uma vez")
+		w.go(60)
+		t.check(w.save(X).Seconds >= 59, label .. "o tempo com ela conta: " .. w.save(X).Seconds)
+		t.eq(#w.told, 1, label .. "sem repetir o aviso")
+		-- mudou de terreno já sendo o dono: a coroa voa junto, sem aviso nenhum
+		w.plots[3] = 6
+		w.go(2)
+		t.eq(w.system.Where() .. " " .. #w.told, "6 1", label .. "trocou de casa: calado")
+		-- saiu do jogo e a casa dele ficou de vizinha: a coroa fica lá, mas ninguém daqui está com ela
+		w.here, w.neighbors = { A }, { { Plot = 6, Id = 3, Name = "Xico", Income = 90, Neighbor = true } }
+		w.go(1)
+		t.eq(w.system.Holder(), nil, label .. "saiu: não está mais com ninguém daqui")
+		t.eq(#w.told, 1, label .. "e ninguém ganhou")
+	end
+	-- os avisos: quem perdeu, quem ganhou sem tomar e os outros. Quem tomou vê a cena
+	do
+		local before, took = { Id = 1, Here = true }, { Id = 2, Name = "Beto", How = "took" }
+		t.eq(R.Told(took, before, 1), "CROWN_LOST", "quem perdeu")
+		t.eq(R.Told(took, before, 2), nil, "quem tomou vê a cena")
+		t.eq(R.Told(took, before, 3), "CROWN_TOOK", "os outros")
+		t.eq(R.Told({ Id = 2, Name = "Beto", How = "best" }, before, 2), "CROWN_GOT", "o dono saiu e ela veio para mim")
+		t.eq(R.Told({ Id = 2, Name = "Beto", How = "best" }, before, 3), nil, "os outros só veem o voo")
+		t.eq(R.Told(took, { Id = 2, Here = true }, 3), nil, "quem a tomou mudou de terreno: não tomou de novo")
+		t.eq(R.Told({}, before, 3), nil, "sem dono, nada a dizer")
+	end
 	-- quem ainda não pode levar a coroa fica sabendo quando começa a segurar o cofre, e não depois de gastar a vez do dia
 	w = world()
 	w.go(C.Settle + 1)

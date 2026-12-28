@@ -43,7 +43,8 @@ export type Deps = {
 	Now: () -> number, -- segundos Unix
 	Bases: () -> { Rules.Base }, -- as casas que existem agora; Player = o dono, se ele está no servidor
 	Same: (a: any, b: any) -> boolean, -- os dois são da mesma quadrilha? (jogador ou UserId)
-	Changed: (state: Rules.State, prev: { Id: number?, Name: string?, Plot: number? }) -> (), -- trocou de dono: os avisos
+	-- trocou de dono (ou o dono entrou no jogo, ou saiu): os avisos. Here = quem estava com ela estava jogando
+	Changed: (state: Rules.State, prev: { Id: number?, Name: string?, Plot: number?, Here: boolean }) -> (),
 	Show: (state: Rules.State, gold: number) -> (), -- o que toda tela lê; gold = até quando as notas são de ouro
 }
 
@@ -99,6 +100,11 @@ function Crown.Make(deps: Deps)
 		return gold ~= before
 	end
 
+	-- quem está com ela agora, para os avisos de depois
+	local function was()
+		return { Id = state.Id, Name = state.Name, Plot = state.Plot, Here = holder ~= nil }
+	end
+
 	local function changed(bases: { Rules.Base }, prev: any, now: number)
 		local base = find(bases, state.Id)
 		holder = if base then base.Player else nil
@@ -114,8 +120,11 @@ function Crown.Make(deps: Deps)
 			return
 		end
 		local bases = deps.Bases()
-		local prev = { Id = state.Id, Name = state.Name, Plot = state.Plot }
-		if Rules.Settle(state, bases, now) then
+		local prev = was()
+		local moved = Rules.Settle(state, bases, now)
+		-- a coroa não saiu do lugar, mas a casa mudou de mãos: era de um vizinho e a dona dela entrou no jogo (ou o contrário)
+		local base = find(bases, state.Id)
+		if moved or (if base then base.Player else nil) ~= holder then
 			changed(bases, prev, now)
 			return
 		end
@@ -163,7 +172,7 @@ function Crown.Make(deps: Deps)
 			return nil
 		end
 		local now = deps.Now()
-		local prev = { Id = state.Id, Name = state.Name, Plot = state.Plot }
+		local prev = was()
 		Rules.Take(state, mine, now)
 		save.Took += 1
 		changed(bases, prev, now)
@@ -218,6 +227,8 @@ end
 ---------------------------------------------------------------------
 -- O servidor de verdade
 ---------------------------------------------------------------------
+
+local TOLD = { CROWN_LOST = "bad", CROWN_GOT = "good", CROWN_TOOK = "info" } -- a cor de cada aviso
 
 local since: { [number]: number } = {} -- quando cada um chegou: o desempate de quem imprime igual
 
@@ -330,18 +341,17 @@ function Crown.Init()
 			set("CrownAt", state.At or 0) -- por último: é por ele que as telas sabem que ela voou
 		end,
 		Changed = function(state, prev)
-			local old, new = playerOf(prev.Id), playerOf(state.Id)
 			for _, player in Players:GetPlayers() do
-				if player == old and state.How == "took" then
-					Remotes.NotifyPlayer(player, "CROWN_LOST", { name = state.Name }, "bad")
-				elseif player == new and state.How == "best" and prev.Id ~= state.Id then
-					Remotes.NotifyPlayer(player, "CROWN_GOT", nil, "good") -- quem a tomou vê a cena, na entrega
-				elseif player ~= new and state.How == "took" then
-					Remotes.NotifyPlayer(player, "CROWN_TOOK", { name = state.Name }, "info")
+				local key = Rules.Told(state, prev, player.UserId)
+				if key then
+					Remotes.NotifyPlayer(player, key, { name = state.Name }, TOLD[key])
 				end
 			end
-			for _, player in { old, new } :: { any } do
-				Registry.Economy.Push(player) -- o que a máquina rende mudou
+			for _, id in { prev.Id or 0, state.Id or 0 } do
+				local player = playerOf(id)
+				if player then
+					Registry.Economy.Push(player) -- o que a máquina rende mudou
+				end
 			end
 		end,
 	})
