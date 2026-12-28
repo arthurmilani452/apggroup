@@ -13,6 +13,8 @@ sys.path.insert(0, str(ROOT / "builder"))
 import common  # noqa: E402
 import estica  # noqa: E402
 import placas  # noqa: E402
+import shops  # noqa: E402
+import small_shops as small  # noqa: E402
 
 GAME = ROOT / "src/ServerScriptService"
 SCREEN = ROOT / "src/StarterPlayer/StarterPlayerScripts"
@@ -76,7 +78,10 @@ def high_boxes():
 
 def test_as_velas_ficam_na_calcada_sem_nada_em_cima(solid):
     spots = [(float(x), float(z)) for x, z in re.findall(r"\{ ([\d.]+), (-?[\d.]+) \}", CLIMA[CLIMA.index("Candles = {"):CLIMA.index("Torch = {")])]
-    assert len(spots) == 10
+    # uma por loja, na porta dela: o apagão apaga o letreiro de todas (as que entraram depois ficavam um buraco preto na calçada)
+    doors = {**{sid: (shops.center_x(sid), shops.SIDE[sid]) for sid in common.SHOPS}, **{sid: (small.center_x(sid), row["side"]) for sid, row in small.SHOPS.items()}}
+    lit = {sid: [(x, z) for x, z in spots if abs(x - cx) < 22 and (z > 0) == (side > 0)] for sid, (cx, side) in doors.items()}
+    assert {sid: len(near) for sid, near in lit.items()} == dict.fromkeys(doors, 1) and len(spots) == len(doors), lit
     for x, z in spots:
         assert ROAD_HALF < abs(z) < estica.Z(30), "na calçada"
         inside = [n for a, b, c, d, n in solid if a - 1.3 < x < b + 1.3 and c - 1.3 < z < d + 1.3]

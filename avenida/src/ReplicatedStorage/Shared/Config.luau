@@ -4508,7 +4508,7 @@ Config.Clima = {
 	Order = { "Apagao", "Dinheiro" },
 	-- APAGÃO: "não pagaram a conta de luz". Escurece como noite sem lua, a rua apaga quarteirão por quarteirão, de longe para perto (Wave s, em Steps
 	-- vezes), e a câmera e o laser das lojas não funcionam. Light = o alvo do ZoneLight (Clock = a hora; Ambient e Outdoor = o claro da sombra; Moon =
-	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta das lojas); Torch = a lanterna do celular na mão de cada um
+	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta: uma por loja do mapa); Torch = a lanterna do celular na mão de cada um
 	-- (as People pessoas mais perto; gráficos leves: só a sua)
 	Apagao = {
 		Light = { Clock = 23.5, Tint = { 214, 222, 255 }, Saturation = 0.12, Bloom = 0.9, Ambient = { 52, 60, 98 }, Outdoor = { 70, 80, 130 }, Moon = 1.4 },
@@ -4519,6 +4519,7 @@ Config.Clima = {
 		Candles = {
 			{ 215.2, 32.4 }, { 485.5, -32.6 }, { 727.6, 32.6 }, { 967.6, -32.6 }, { 1174.3, 32.4 },
 			{ 108.6, -36 }, { 304.1, -36 }, { 614.1, -36 }, { 816.7, 36.2 }, { 1096.8, -36.2 },
+			{ 215, -36 }, { 490, 36 }, { 736, -36 }, { 970, 36 }, { 1122, 36 }, { 1328, 36 }, -- as seis novas (Pata Suja a Moeda Forte)
 		},
 		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11, Shaft = { Long = 16, Wide = 9, Alpha = 0.84 } },
 	},
