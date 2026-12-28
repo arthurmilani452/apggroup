@@ -37,6 +37,13 @@ return function(t)
 		t.eq(blanks(english), blanks(text), key .. ": os espaços {assim} são os mesmos nos dois idiomas")
 	end
 
+	-- o nome da coisa roubada cabe na figurinha do álbum com letra de 12 no celular (com 22 letras ela dava 10)
+	for _, lang in { "pt", "en" } do
+		for key, text in Strings[lang] do
+			t.check(not string.match(key, "^ITEM_") or (utf8.len(text) :: number) <= 19, lang .. "." .. key .. ": comprido demais para a figurinha (" .. text .. ")")
+		end
+	end
+
 	-- o texto só manda a pessoa para um botão que existe, pelo nome escrito nele. O celular do canto virou o MENU: ele só aparece como coisa que se rouba
 	for lang, word in { pt = "celular", en = "phone" } do
 		for key, text in Strings[lang] do
