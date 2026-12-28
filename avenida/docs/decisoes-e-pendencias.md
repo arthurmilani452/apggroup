@@ -1605,3 +1605,15 @@ O dono mandou uma gravação, escolheu "Consertar os três" e "Publicar os conse
 - **Decisão FB2 (regra fixa do dono, "tem que ter um ctr grande nessa nova capas", "lembresse disso"): toda capa, ícone e anúncio é feito para o clique.** Um rosto enorme com emoção forte, uma pergunta na cabeça, pouca coisa na imagem, contraste forte, nada escrito ou no máximo uma coisa. Tem que se ler em 300 x 170. A fuga é a principal. Nada de cara de IA nem de imagem clara demais. Mostrar antes de trocar, comparar os números e ficar com a que mais gente clica; nunca prometer resultado.
 - **Conferido:** 228 regras e, na 424 escondida, o jogo inteiro (300 pontos), a entrada (158), a casa (80), o Banco (59) e o começo (31), sem falha. Os 137 grupos de testes passaram no commit anterior (87b9e56); depois do fim do beta foram repetidos só os quatro grupos que ele toca. Depois de publicar, 482 scripts iguais aos testados.
 - **Volta atrás:** 422 (24493ab).
+
+## A comunidade e o like (28/12/2026, no ramo `comunidade`, ainda não publicados)
+
+O dono pediu: "tem que colocar algo no jogo pro pessoal curtir ele e tambem entrar na nossa comunidade". A comunidade é o grupo Critter Club Studios (869887016).
+
+- **Decisão CL1: o prêmio de entrar é pequeno e o servidor confere.** 3 biscoitos de ouro, uma vez na vida, e 5% a mais no que se rouba das lojas enquanto a pessoa for do grupo (`Config.Club`). O cofre de outro jogador fica de fora, como nos outros bônus.
+- **Decisão CL2: o servidor só pergunta ao Roblox depois que a tela avisa.** O Roblox guarda a resposta de "é do grupo?" uma vez para o servidor e outra para a tela; um "não" cedo demais valeria até a pessoa sair do jogo. A segunda chance é o `GetRolesInGroupAsync`, com guarda separada. Não confirmou: "O presente chega na próxima visita".
+- **Decisão CL3: o like não dá prêmio nem promete.** O jogo não consegue ver quem curtiu, e a regra do Roblox proíbe pagar por isso. O lembrete vai igual para todo mundo, sem olhar a nota que a pessoa deu.
+- **Decisão CL4: um cartãozinho por visita, contando a nota rápida.** Enquanto a nota rápida ainda tem a vez dela, a visita é só dela. Assim, quem entra pela primeira vez vê a faixa na janela PRESENTES, e o convite só a partir de outra visita. Para o convite aparecer já na primeira, a conta é a `ClubRules.Mine`.
+- **Decisão CL5: quem não é do grupo não ganha bolinha vermelha**, e quem ganhou e saiu do grupo não é convidado de novo: não pode virar cobrança.
+- **Falta enviar ao Roblox:** os desenhos `comunidade` e `curtir` (`art/icones_clube.py`). Até lá aparecem o presente do MENU e a carinha feliz.
+- **Nunca mude depois de publicar:** o campo `Club` do save (`Paid`, `Asked`, `Liked`).
