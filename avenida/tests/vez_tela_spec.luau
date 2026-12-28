@@ -208,4 +208,109 @@ return function(t)
 		w.run(21)
 		t.check(w.Turn.Free(), "passou do tempo de qualquer cena: livre")
 	end
+
+	---------------------------------------------------------------- a oferta em Robux: nunca em cima nem embaixo de uma festa ou de um prêmio, e o X sempre livre
+	do
+		local O = Config.Store.Offer
+		local OUT = 0.4 -- quando a festa entra, em até este tempo a oferta já saiu da tela
+		local function shop(): any
+			local w = new()
+			local HudLayout, k = w.shared("HudLayout"), Config.UI.Scale.Min
+			w.fakes.Hud = { Screen = function()
+				return { W = 812, H = 375, Touch = true, Scale = k, Inset = Config.UI.TopInset, Dock = HudLayout.Slot(true, k), DockW = HudLayout.DockWidth(6, true, k) }
+			end }
+			w.fakes.Doll = { New = function() return nil end }
+			w.fakes.StoreFX = { Try = function() return function() w.stopped = true end end }
+			w.fakes.StorePanel = {
+				Own = function() return { Own = {} } end, Price = function() return "99" end, Term = function() return "para sempre" end, LookOf = function() return nil end, Open = function() end,
+				Ask = function(_, what) w.asked = what end,
+			}
+			w.player:SetAttribute("Tutorial", Config.Tutorial.Steps + 1)
+			w.Offer = w.client("StoreOffer")
+			coroutine.wrap(w.Offer.Start)()
+			w.now += O.First -- no começo do jogo não há oferta
+			for _ = 1, O.Deliveries do
+				w.Offer.Delivered(1000)
+			end
+			return w
+		end
+		local function offer(w: any): any
+			return w.gui.AvenidaOffer:FindFirstChild("Offer")
+		end
+		local function album(w: any): any -- a festa da página fechada, na coluna
+			local card = w.make("TextButton", w.column)
+			card.Name = "AlbumCall"
+			return card
+		end
+
+		-- a entrega boa que fecha a página: o cartão, a festa e só depois a oferta
+		local w = shop()
+		deliver(w)
+		w.Offer.Delivered(2000)
+		local party, both = nil, 0
+		watch(w, LIFE + 9, function(at)
+			if not party and at > LIFE + 0.2 then
+				party = album(w)
+			end
+			both += if offer(w) and (party or w.column:FindFirstChild("Delivery")) then 1 else 0
+		end)
+		t.eq(both, 0, "com o cartão da entrega ou a festa na tela, nenhuma oferta")
+		party:Destroy()
+		w.run(0.7)
+		t.check(offer(w) == nil, "a festa acabou de sair: quem está na fila passa na frente")
+		w.run(1.5)
+		t.check(offer(w) ~= nil, "e aí a oferta aparece")
+		clean(w, "a oferta depois da festa")
+
+		-- aberta, e a festa chega: ela sai da frente, e o botão do preço já não vende enquanto ela sai
+		local open = offer(w)
+		w.run(1)
+		party = album(w)
+		w.run(0.2)
+		w.press(w.find("Buy", open))
+		t.eq(w.asked, nil, "saindo, ela não vende")
+		w.run(OUT - 0.2)
+		t.check(offer(w) == nil, "a festa chegou: a oferta saiu da frente")
+
+		-- cada festa e cada prêmio que o jogo tem, na coluna ou por cima dela
+		local function show(inside: any, name: string): any
+			local one = w.make(if inside == w.gui then "ScreenGui" else "TextButton", inside)
+			one.Name = name
+			return one
+		end
+		party:Destroy()
+		t.check(not w.Turn.Prize(), "a tela limpa")
+		for _, row in {
+			{ w.column, "Delivery" }, { w.column, "NatalCall" }, { w.column, "MissionCall" }, { w.column, "GangCall" }, { w.column, "AlbumCall" }, { w.column, "RideCall" },
+			{ w.gui, "SceneGang" }, { w.gui, "SceneFuga" }, { w.gui, "SceneCrown" }, { w.gui, "AvenidaAlbum" }, { w.gui, "AvenidaRoboCard" }, { w.gui, "AvenidaMala" }, { w.gui, "AvenidaParty", "PartyTitle" },
+			{ w.gui, "AvenidaRace", "Watch" },
+		} do
+			w.Offer.Show("Money")
+			w.run(1)
+			t.check(offer(w) ~= nil, "aberta antes de " .. row[2])
+			local one = show(row[1], row[2])
+			if row[3] then -- a tela fica; o que conta é a peça, e só à vista
+				t.check(not w.Turn.Prize(), row[2] .. " vazia não é prêmio")
+				local part = w.make("Frame", one)
+				part.Name, part.Visible = row[3], false
+				t.check(not w.Turn.Prize(), row[3] .. " escondida também não")
+				part.Visible = true
+			end
+			w.run(OUT)
+			t.check(offer(w) == nil, "sai da frente de " .. row[2])
+			one:Destroy()
+			w.run(1.2)
+		end
+
+		-- provar no próprio boneco tem o mesmo cartão de preço, com o mesmo X
+		w.Offer.Try("Vovo")
+		t.check(offer(w) ~= nil and not w.stopped, "tela livre: prova")
+		party = album(w)
+		w.run(OUT + 0.5)
+		t.check(offer(w) == nil and w.stopped, "a festa chegou: a prova acaba e o cartão sai")
+		w.toasts = {}
+		w.Offer.Try("Vovo")
+		t.check(offer(w) == nil and #w.toasts == 1 and w.toasts[1].text == "Não deu agora. Tente de novo em instantes", "com a festa na tela, não começa")
+		clean(w, "a oferta e as festas")
+	end
 end
