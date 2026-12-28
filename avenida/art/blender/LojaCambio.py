@@ -856,7 +856,7 @@ def cofre():
     den = encolhe(boca, .27)
     n = len(boca)
     F.faces("Ouro", OURO, [[(*boca[i], z + .02), (*boca[(i + 1) % n], z + .02), (*den[(i + 1) % n], z + .26), (*den[i], z + .26)] for i in range(n)])
-    F.decal("Tinta", TINTA, den, z=z + .06)
+    F.decal("Tinta", TINTA, encolhe(boca, .1), z=z + .06)  # o escuro entra por baixo do beiço: de lado não sobra fresta azul
     F.decal("Vermelho", VERM, [(1.5 * math.cos(math.pi * i / 6), 1.26 + .95 * math.sin(math.pi * i / 6)) for i in range(7)], z=z + .09)
     for i in range(4):
         x = -1.38 + .92 * i
@@ -994,11 +994,11 @@ def barra():
         for s in (-1, 1):
             v.decal(so, OLHO, oval(.17, .18, 8, s * .34, .15), z=.675)
             v.decal(so, TINTA, oval(.075, .08, 6, s * .34 + lado * .07, .17), z=.695)
-        v.decal(so, TINTA, oval(.1, .085, 7, lado * .06, -.22), z=.655)
+        v.decal(so, TINTA, oval(.1, .085, 6, lado * .06, -.22), z=.655)
     # o dente que ficou
     t = p.at((.98, .66, .1), (0, 24, -30))
     chapa(t, so, OLHO, [(-.17, .12), (-.11, -.2), (-.03, -.02), (.03, -.02), (.11, -.2), (.17, .12), (.1, .24), (-.1, .24)], -.09, .09)
-    t.faces(so, OLHO, [[(-.17, .12, -.09), (-.11, -.2, -.09), (-.03, -.02, -.09), (.03, -.02, -.09), (.11, -.2, -.09), (.17, .12, -.09), (.1, .24, -.09), (-.1, .24, -.09)]])
+    t.faces(so, OLHO, [[(-.17, .12, -.09), (-.11, -.2, -.09), (-.03, -.02, -.09), (.03, -.02, -.09), (.11, -.2, -.09), (.17, .12, -.09), (.1, .24, -.09), (-.1, .24, -.09)][::-1]])
     return nk.pronto(m)
 
 

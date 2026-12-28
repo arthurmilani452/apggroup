@@ -104691,7 +104691,7 @@
  },
  {
   "name": "MesaoAntiquario",
-  "triangles": 1165,
+  "triangles": 1207,
   "limit": 1300,
   "parts": [
    "Creme2_CEB286",
@@ -104815,7 +104815,7 @@
   ],
   "longest": 16.69,
   "pivot": true,
-  "drawn": 1242,
+  "drawn": 1282,
   "script": "LojaAntiquario.py"
  },
  {
@@ -104877,9 +104877,9 @@
     0.0
    ],
    "Rosa_EC928C": [
-    -1.224,
-    2.513,
-    -1.226
+    -1.218,
+    2.517,
+    -1.294
    ],
    "Tinta_22202E": [
     0.0,
@@ -104895,7 +104895,7 @@
   "min": [
    -4.0,
    -0.05,
-   -2.0
+   -2.088
   ],
   "max": [
    4.0,
@@ -104905,12 +104905,12 @@
   "center": [
    0.0,
    3.125,
-   0.0
+   -0.044
   ],
   "size": [
    8.0,
    6.35,
-   4.0
+   4.088
   ],
   "longest": 8.0,
   "pivot": true,
@@ -104919,7 +104919,7 @@
  },
  {
   "name": "QuadroCapivara",
-  "triangles": 340,
+  "triangles": 342,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -104993,9 +104993,9 @@
     -0.181
    ],
    "Item_FFFEF8": [
-    -0.01,
-    1.652,
-    -0.132
+    0.0,
+    1.648,
+    -0.133
    ],
    "Pivot": [
     0.0,
@@ -105039,7 +105039,7 @@
     ]
    }
   },
-  "drawn": 340,
+  "drawn": 342,
   "script": "LojaAntiquario.py"
  },
  {
@@ -105197,7 +105197,7 @@
  },
  {
   "name": "TelhadoAntiquario",
-  "triangles": 1489,
+  "triangles": 1494,
   "limit": 1500,
   "parts": [
    "Creme_EEDAB4",
@@ -105329,12 +105329,12 @@
     ]
    }
   },
-  "drawn": 1514,
+  "drawn": 1520,
   "script": "LojaAntiquario.py"
  },
  {
   "name": "VasoRachado",
-  "triangles": 343,
+  "triangles": 347,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -105369,8 +105369,8 @@
     -0.266
    ],
    "Item_CEB286": [
-    -0.808,
-    1.22,
+    -0.428,
+    1.573,
     0.025
    ],
    "Item_EC928C": [
@@ -105430,12 +105430,12 @@
     ]
    }
   },
-  "drawn": 344,
+  "drawn": 348,
   "script": "LojaAntiquario.py"
  },
  {
   "name": "VivoAntiquario",
-  "triangles": 695,
+  "triangles": 699,
   "limit": 700,
   "parts": [
    "Bailarina_22202E",
@@ -105497,19 +105497,19 @@
   "max": [
    1.36,
    10.839,
-   26.739
+   26.726
   ],
   "center": [
    0.0,
    5.395,
-   13.345
+   13.338
   ],
   "size": [
    2.72,
    10.889,
-   26.789
+   26.776
   ],
-  "longest": 26.789,
+  "longest": 26.776,
   "pivot": true,
   "spin_axes": {
    "Bailarina": {
@@ -105525,7 +105525,7 @@
     ]
    }
   },
-  "drawn": 705,
+  "drawn": 709,
   "script": "LojaAntiquario.py"
  },
  {
@@ -105898,7 +105898,7 @@
  },
  {
   "name": "BarraOuro",
-  "triangles": 346,
+  "triangles": 350,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -105911,7 +105911,7 @@
   "part_centers": {
    "Item_22202E": [
     0.569,
-    1.575,
+    1.577,
     0.149
    ],
    "Item_E49630": [
@@ -105976,7 +105976,7 @@
     ]
    }
   },
-  "drawn": 354,
+  "drawn": 352,
   "script": "LojaCambio.py"
  },
  {
@@ -106032,7 +106032,7 @@
    ],
    "Tinta_22202E": [
     0.0,
-    3.324,
+    3.239,
     -1.26
    ],
    "Vermelho_C43234": [
