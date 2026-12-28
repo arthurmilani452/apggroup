@@ -27,7 +27,7 @@ WIDE, LOW = 5.5, 6  # abaixo de LOW studs nada passa de WIDE para os lados: é p
 EYE = (14.6, 9.6, 0)  # a câmera de quem corre
 NEAR = "Perto"  # o miúdo: some de longe (130 studs; 70 nos gráficos leves)
 FLY = {13: {"Pedras", "Chama"}, 15: {"AnelDentro", "Coroa"}}  # o que voa de propósito: as pedras da erupção; a coroa e o anel de dentro do portal
-BEASTS = ("Cabeca", "Olho", "Palpebra", "Orelha", "Focinho", "Bico", "Boca", "Rabo", "Cauda", "Pata", "Garra", "Chifre", "Galho", "Crista", "Lingua", "Pena")
+BEASTS = ("Cabeca", "Olho", "Palpebra", "Orelha", "Focinho", "Bico", "Rabo", "Cauda", "Pata", "Garra", "Chifre", "Galho", "Crista", "Lingua", "Pena")
 DONE = sorted(int(n) for n in re.findall(r"^\tEsteiraTema(\d+) = \d+,", CONFIG, re.M))
 NAMES = [f"EsteiraTema{n}" for n in DONE]
 

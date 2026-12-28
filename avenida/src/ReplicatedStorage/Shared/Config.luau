@@ -355,12 +355,12 @@ Config.PlotLook = {
 			[1] = { { -7.4, -5, 8.2, 3 } }, -- ferro-velho
 			[2] = { { -7.4, -5, 8.2, 2.9 } }, -- academia
 			[3] = { { -8.6, -5, 8.1, 3.3 }, { -9.5, -5.6, 3.6, 5.1 } }, -- turbo
-			[4] = { { -6.1, -5, 8.2, 4.1 } }, -- fliperama
+			[4] = { { -7.3, -5, 9.9, 4.2 } }, -- fliperama
 			[5] = { { -7.3, -5, 7, 2.9 }, { -6.5, -5, 9.7, 5.4 } }, -- neon DJ
-			[6] = { { -6.1, -5, 8.2, 4.1 } }, -- viatura roubada
+			[6] = { { -10.8, -5, 5.5, 4.6 }, { -9.4, -5, 9, 4.6 } }, -- viatura roubada
 			[7] = { { -9, -5, 9.8, 4.2 }, { -6.1, -5, 10, 4.6 } }, -- pirata
-			[8] = { { -6.1, -5, 8.2, 4.1 } }, -- tóxica
-			[9] = { { -6.1, -5, 8.2, 4.1 } }, -- cofre-forte
+			[8] = { { -7.2, -5, 9, 4.7 }, { -7.4, -5, 12, 2.4 } }, -- tóxica
+			[9] = { { -8.9, -5, 7, 4.2 }, { -8.9, -5, 15.5, 4.8 } }, -- cofre-forte
 			[10] = { { -6.1, -5, 8.2, 4.1 } }, -- mecha
 			[11] = { { -6.9, -5, 7.5, 3.3 }, { -6.2, -5, 12, 4.2 } }, -- samurai
 			[12] = { { -8.6, -5, 6.5, 2.9 }, { -6.5, -5, 9, 4.6 } }, -- gelo eterno
@@ -1312,11 +1312,11 @@ Config.Treadmill = {
 		{ Level = 0, Color = { 255, 176, 92 }, Belt = { 214, 168, 120 } }, -- ferro-velho
 		{ Level = 6, Color = { 60, 190, 255 }, Belt = { 120, 200, 255 } }, -- academia
 		{ Level = 11, Color = { 255, 72, 56 }, Belt = { 255, 210, 60 }, Old = { Color = { 255, 92, 60 }, Belt = { 255, 214, 50 } } }, -- turbo
-		{ Level = 17, Color = { 255, 80, 200 }, Belt = { 255, 214, 60 }, Old = { Color = { 60, 232, 220 }, Belt = { 255, 170, 190 } } }, -- fliperama
+		{ Level = 17, Color = { 255, 206, 60 }, Belt = { 90, 226, 240 }, Old = { Color = { 60, 232, 220 }, Belt = { 255, 170, 190 } } }, -- fliperama
 		{ Level = 23, Color = { 255, 60, 190 }, Belt = { 50, 236, 250 } }, -- neon DJ
 		{ Level = 29, Color = { 70, 130, 255 }, Belt = { 255, 200, 61 } }, -- viatura roubada
 		{ Level = 34, Color = { 255, 176, 60 }, Belt = { 255, 206, 90 }, Old = { Color = { 255, 196, 60 }, Belt = { 255, 240, 214 } } }, -- pirata
-		{ Level = 40, Color = { 140, 255, 90 }, Belt = { 210, 255, 70 }, Old = { Color = { 40, 236, 206 }, Belt = { 255, 140, 36 } } }, -- tóxica
+		{ Level = 40, Color = { 255, 206, 50 }, Belt = { 140, 240, 60 }, Old = { Color = { 40, 236, 206 }, Belt = { 255, 140, 36 } } }, -- tóxica
 		{ Level = 46, Color = { 255, 206, 90 }, Belt = { 110, 230, 130 }, Old = { Color = { 90, 236, 120 }, Belt = { 110, 230, 130 } } }, -- cofre-forte
 		{ Level = 51, Color = { 70, 225, 225 }, Belt = { 255, 140, 36 }, Old = { Color = { 140, 255, 90 }, Belt = { 120, 255, 70 } } }, -- mecha
 		{ Level = 57, Color = { 255, 92, 70 }, Belt = { 255, 196, 96 }, Old = { Color = { 255, 214, 80 }, Belt = { 255, 214, 80 } } }, -- samurai
@@ -2419,11 +2419,15 @@ Config.FX.Treadmill.Theme = {
 		Puffs = { { "Fumaca", { 1.6, 2.2, 4.9 }, 0, 5 }, { "Fumaca", { 1.6, 2.2, -4.9 }, 0, 5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- fliperama: a mira da máquina mexe
+	-- fliperama: a alavanca gigante balança, os dois botões afundam um de cada vez e as luzinhas piscam
 	[4] = {
 		Effect = "Esteira_TemaFliperama",
-		Movers = {},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Movers = {
+			Alavanca = { At = { -5.35, 10.92, 0 }, Axis = { 1, 0, 0 }, Swing = 12, Rate = 0.4, Calm = 0.5 },
+			BotaoA = { At = { -5.35, 10.62, 3 }, Axis = { 0, 1, 0 }, Slide = 0.12, Rate = 0.8, Calm = 0.5 },
+			BotaoB = { At = { -5.35, 10.62, -3 }, Axis = { 0, 1, 0 }, Slide = 0.12, Rate = 0.8, Phase = 3.14, Calm = 0.5 },
+		},
+		Puffs = { { "Brilho", { -4.2, 9.3, 0 }, 0.4, 2.5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
 	-- neon DJ: os dois discos giram e as barras do som sobem e descem
@@ -2438,14 +2442,14 @@ Config.FX.Treadmill.Theme = {
 		Puffs = { { "Brilho", { -4.2, 9, 1.4 }, 0.5, 3 }, { "Brilho", { -4.2, 9, -1.4 }, 0.5, 3 } },
 		Loose = {},
 	},
-	-- viatura roubada: a sirene gira
+	-- viatura roubada: as duas luzes do giroflex giram
 	[6] = {
 		Effect = "Esteira_TemaViatura",
 		Movers = {
 			GiroE = { At = { -5.3, 11.5, 3.9 }, Axis = { 0, 1, 0 }, Spin = 2.4 },
 			GiroD = { At = { -5.3, 11.5, -3.9 }, Axis = { 0, 1, 0 }, Spin = 2.4 },
 		},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Puffs = { { "Fumaca", { -8.6, 0.6, 4.6 }, 0, 4 }, { "Fumaca", { -8.6, 0.6, -4.6 }, 0, 4 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
 	-- pirata: o timão vai e volta, como quem segura o rumo, e a bandeira balança no alto do mastro
@@ -2458,18 +2462,24 @@ Config.FX.Treadmill.Theme = {
 		Puffs = { { "Fumaca", { 4, 1.9, 5 }, 0, 1.2 }, { "Fumaca", { 4, 1.9, -5 }, 0, 1.2 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
-	-- tóxica: o líquido sobe e desce
+	-- tóxica: as bolhas sobem e descem no líquido e o ponteiro do manômetro fica louco com alguém correndo
 	[8] = {
 		Effect = "Esteira_TemaToxica",
-		Movers = {},
+		Movers = {
+			Bolhas = { At = { -5.35, 6, 0 }, Axis = { 0, 1, 0 }, Slide = 0.22, Rate = 0.5, Calm = 0.5 },
+			Ponteiro = { At = { -4.24, 8.2, 0 }, Axis = { 1, 0, 0 }, Swing = 22, Rate = 0.8, Calm = 0.3 },
+		},
 		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
+		Loose = { { N = 7, Calm = 3, At = { -5.3, 16.4, 0 }, Mix = { 0.5, 0.2, 0.5 }, Fly = { 0, 0.9, 0 }, Fall = 0, Life = 2.6, Size = 0.34, Color = { 150, 240, 80 }, Alpha = 0.2 } },
 	},
-	-- cofre-forte: o volante da porta gira
+	-- cofre-forte: o volante gira para um lado e o segredo para o outro
 	[9] = {
 		Effect = "Esteira_TemaCofre",
-		Movers = {},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
+		Movers = {
+			Volante = { At = { -4.3, 10.35, 0 }, Axis = { 1, 0, 0 }, Spin = 0.9 },
+			Segredo = { At = { -4.75, 10.35, 0 }, Axis = { 1, 0, 0 }, Spin = -0.5 },
+		},
+		Puffs = { { "Brilho", { -4, 10.4, 0 }, 0.4, 3 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
 		Loose = {},
 	},
 	-- mecha: os pistões sobem e descem
@@ -7827,8 +7837,8 @@ Config.ShoeLook = {
 	Fly = 2.8,
 	Perch = {
 		EsteiraTema = {
-			{ -5.35, 12.5 }, { -5.4, 9.95 }, { -5.6, 14.1 }, { -5.4, 13 }, { -5.4, 16.9 }, { -5.4, 13 }, { -5.75, 18.6 }, { -5.4, 13 },
-			{ -5.4, 13 }, { -5.4, 14 }, { -5.4, 14.9 }, { -5.4, 14.9 }, { -6.5, 18.3 }, { -5.3, 17.7 }, { -6.95, 19.8 },
+			{ -5.35, 12.5 }, { -5.4, 9.95 }, { -5.6, 14.1 }, { -5.35, 16.4 }, { -5.4, 16.9 }, { -5.3, 16.8 }, { -5.75, 18.6 }, { -5.3, 16.7 },
+			{ -5.65, 17.4 }, { -5.4, 14 }, { -5.4, 14.9 }, { -5.4, 14.9 }, { -6.5, 18.3 }, { -5.3, 17.7 }, { -6.95, 19.8 },
 		},
 		EsteiraNova = {
 			{ -6.7, 11.25 }, { -7.7, 10 }, { -4.7, 10.6 }, { -5.9, 11.3 }, { -7, 13.1 }, { -7.1, 8.8 }, { -7.6, 14.25 }, { -7.6, 12.8 },
