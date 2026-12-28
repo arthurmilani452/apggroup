@@ -390,12 +390,16 @@ local ok, err = pcall(function()
 	local function sit() root.CFrame, camera.CFrame, own = ONBELT, BEHIND, BEHIND.LookVector end
 	local function window(w, h, phone) camera.ViewportSize, TELA.Phone = Vector2.new(w, h), phone or nil end
 
-	-- o quadro na tela: o meio e o tamanho de cada botão, medidos nas peças que estão no mundo
+	-- o quadro na tela: o meio e o tamanho de cada botão, medidos nas peças que estão no mundo (as nossas ou as do modelo de verdade: Quadro_<cor>)
+	local function plateOf(m)
+		for _, p in m:GetDescendants() do if p:IsA("BasePart") and (p.Name == "Quadro" or string.find(p.Name, "^Quadro_")) then return p end end
+		return nil
+	end
 	local function board(of)
 		local best, near = nil, 40
 		for _, m in fxFolder:GetChildren() do
 			if m.Name == "TreadmillMenu" then
-				local plate = m:FindFirstChild("Quadro") or m:FindFirstChild("Quadro_FF0000")
+				local plate = plateOf(m)
 				local far = if plate then (plate.Position - of.Position).Magnitude else 99
 				if far < near then best, near = m, far end
 			end
@@ -403,7 +407,7 @@ local ok, err = pcall(function()
 		return best
 	end
 	local function rings(m) -- os seis aros, na ordem dos botões (de cima para baixo e da esquerda para a direita de quem olha)
-		local plate = m:FindFirstChild("Quadro") or m:FindFirstChild("Quadro_FF0000")
+		local plate = plateOf(m)
 		local list = {}
 		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") and string.find(p.Name, "^Aro") and p.Size.Y > 0.17 * math.max(plate.Size.X, plate.Size.Y, plate.Size.Z) and p.Transparency < 0.5 then
@@ -416,9 +420,11 @@ local ok, err = pcall(function()
 	end
 	local function spot(ring) -- (x, y) do meio e o menor lado, em pixels
 		local p, low, high = ring.part, Vector2.new(1e5, 1e5), Vector2.new(-1e5, -1e5)
+		local deep = p.Size.Z < p.Size.X -- o aro do modelo é fino no Z; o nosso, um cilindro, no X
 		for i = 0, 23 do
 			local a = i / 24 * 2 * math.pi
-			local s = camera:WorldToScreenPoint(p.CFrame * Vector3.new(0, math.sin(a) * p.Size.Y / 2, math.cos(a) * p.Size.Z / 2))
+			local u, v = math.sin(a) * p.Size.Y / 2, math.cos(a) / 2
+			local s = camera:WorldToScreenPoint(p.CFrame * (if deep then Vector3.new(v * p.Size.X, u, 0) else Vector3.new(0, u, v * p.Size.Z)))
 			low, high = low:Min(Vector2.new(s.X, s.Y)), high:Max(Vector2.new(s.X, s.Y))
 		end
 		local mid = (low + high) / 2
@@ -615,6 +621,75 @@ local ok, err = pcall(function()
 		table.insert(r.sizes, row)
 	end
 
+	-- a coroa só entra no mundo com os seis ouros (a peça se chama Coroa nos blocos e Coroa_<cor> no modelo)
+	local function crowned()
+		for _, d in board(belt) and board(belt):GetDescendants() or {} do if string.match(d.Name, "^%a+") == "Coroa" then return true end end
+		return false
+	end
+	r.early = crowned()
+	-- com as peças de verdade (as que têm ID): em cada quadro do jogo, a coisa é a do modelo, com o tamanho e no lugar em que as nossas ficariam (menos o
+	-- ponteiro do cofre: o nosso é só a seta, o de verdade traz também o miolo); a cara que
+	-- sai do bueiro é a da regra, no bueiro dela e olhando para a câmera; e a chinela está na mão de quem joga
+	local parts = require(Client.TreadmillParts)
+	r.real = { used = {}, blocks = {}, wrong = {}, faces = 0, blind = 0, hand = 0, loose = 0, sizes = {} }
+	local EYES = { Bigode = "FCFAF4", Coxinha = "FCFAF4", Lurdinha = "FCFAF4", Novato = "FCFAF4", Magrela = "FCFAF4", Caramelo = "FFF8EC" }
+	local function wrong(text) if not table.find(r.real.wrong, text) and #r.real.wrong < 12 then table.insert(r.real.wrong, text) end end
+	for thing, spec in Toys.Models do
+		if string.find(spec.Model, "^Jogo") and thing ~= "JogoPonteiro" and ReplicatedStorage.Models3D:FindFirstChild(spec.Model) then
+			local a, _, k = parts.Make(thing)
+			a:ScaleTo(k)
+			a:PivotTo(CFrame.identity)
+			local b = parts.FromRows(Toys.Rows(thing))
+			local ac, as = a:GetBoundingBox()
+			local bc, bs = b:GetBoundingBox()
+			local least = math.min(as.X / bs.X, as.Y / bs.Y)
+			local most = math.max(as.X / bs.X, as.Y / bs.Y)
+			table.insert(r.real.sizes, { thing, least, most, (ac.Position - bc.Position).Magnitude, math.max(as.X, as.Y, as.Z) })
+			a:Destroy()
+			b:Destroy()
+		end
+	end
+	local function real(info)
+		return function(t, g)
+			local f = folderOf()
+			if not f then return end
+			for _, m in f:GetChildren() do
+				local n = tonumber(string.match(m.Name, "^cara(%d+)$"))
+				if m:IsA("Model") and n and g.Items[n] and info.Kind == "Slap" then
+					local item = g.Items[n]
+					local who = Toys.Models[if item.Bad then "CaraCaramelo" else item.Thing].Only
+					local eyes, low = nil, m:GetPivot()
+					for _, d in m:GetDescendants() do
+						if d:IsA("MeshPart") then
+							local label = string.match(d.Name, "^(%a+)_")
+							if label ~= who then wrong(`{d.Name} no lugar de {who}`) end
+							if d.Name == who .. "_" .. EYES[who] then eyes = d end
+						elseif d:IsA("BasePart") then
+							r.real.blocks.Slap = true
+						end
+					end
+					if eyes then
+						r.real.faces += 1
+						local flat = Vector3.new(1, 0, 1)
+						local look, way = low.LookVector * flat, (camera.CFrame.Position - low.Position) * flat
+						local ahead = -low:PointToObjectSpace(eyes.Position).Z -- os olhos na frente do modelo (o tombo da pancada gira em volta do olhar)
+						local far = angle(look.Unit, way.Unit)
+						r.real.far = math.max(r.real.far or 0, far)
+						r.real.ahead = math.min(r.real.ahead or 9, ahead)
+						if ahead < 0.03 or far > 72 then r.real.blind += 1 end
+						local x, z = Sets.Hole(item.Lane)
+						local at2 = frame:PointToObjectSpace(low.Position)
+						if math.abs(at2.X - x) > 0.3 or math.abs(at2.Z - z) > 0.3 then wrong(string.format("%s fora do bueiro %d (%.1f, %.1f)", who, item.Lane, at2.X, at2.Z)) end
+					end
+				elseif m.Name == "namao" then
+					r.real.hand += 1
+					if (m:GetPivot().Position - body.RightHand.Position).Magnitude > 1.6 then r.real.loose += 1 end
+				end
+				for _, d in m:GetDescendants() do if d:IsA("MeshPart") then r.real.used[info.Kind] = (r.real.used[info.Kind] or 0) + 1 break end end
+			end
+		end
+	end
+
 	-- 2) os seis, um depois do outro, cada um escolhido de um jeito e jogado certinho; o vizinho parado do lado
 	r.six, r.starts = {}, {}
 	local how = { Hop = { "mouse", 1280, 720 }, Catch = { "dedo", 812, 375, true }, Laser = { "dedo", 390, 844, true }, Safe = { "controle", 1280, 720 }, Slap = { "dedo", 812, 375, true }, Stack = { "mouse", 1920, 1080 } }
@@ -629,13 +704,17 @@ local ok, err = pcall(function()
 		local info = pick(kind, h[1])
 		if info then
 			local rect = #r.picks
-			local seen = playAll(info)
+			local was = {} -- o que já estava no mundo antes do jogo (o quadro e a placa da própria esteira)
+			for _, m in fxFolder:GetChildren() do was[m] = true end
+			local seen = playAll(info, { watch = real(info) })
 			frames(20)
 			local row = summary(info.Kind, player, seen)
 			row.start = info.Start
 			table.insert(r.six, row)
 			frames(70)
 			row.clean = folderOf() == nil and next(steps) == nil
+			row.over = {} -- o que ficou no mundo e não estava lá antes
+			for _, m in fxFolder:GetChildren() do if not was[m] and #row.over < 6 then table.insert(row.over, m.Name) end end
 			row.back = camera.FieldOfView
 			row.board = board(belt) ~= nil
 			local list = if board(belt) then rings(board(belt)) else {}
@@ -649,7 +728,7 @@ local ok, err = pcall(function()
 	r.decoders.after = decoders(player)
 	r.notes, r.logged = table.clone(notes), table.clone(logged)
 	r.save = saves[player].Data.Toys
-	r.crown = board(belt) and board(belt):FindFirstChild("Coroa") ~= nil
+	r.crown = crowned()
 	r.loops = loops
 
 	-- 3) de novo um que já é ouro: nada de prêmio outra vez; e logo depois do que pagou, vale só pela brincadeira
@@ -1124,6 +1203,17 @@ def check(result):
     row(all(p.get("hand") and p.get("up", 0) > 0.03 for (k, w), p in picks.items() if w == "mouse"), "o mouse em cima: o botão sai um pouco e o cursor vira a mãozinha (" + ", ".join(f"{NAMES[k]} {p.get('up', 0):.2f}{'' if p.get('hand') else ' sem mãozinha'}{' (esperou %d quadros)' % p['rising'] if p.get('rising') else ''}" for (k, w), p in picks.items() if w == "mouse") + ")")
     six = {g["kind"]: g for g in r.get("six") or []}
     row(set(six) == set(KINDS), f"os seis jogados ({sorted(six)})")
+    real = of("real")
+    sizes3d = real.get("sizes") or []
+    if sizes3d:
+        odd = [f"{n} {a:.2f} a {b:.2f} vezes, {far:.2f} para o lado" for n, a, b, far, big in sizes3d if a < 0.65 or b > 1.65 or far > 0.25 * big]
+        row(not odd, f"as {len(sizes3d)} peças de verdade no tamanho e no lugar das que elas trocam ({odd or 'todas'})")
+        row(real.get("faces", 0) > 60 and not real.get("blind") and not real.get("wrong"), f"a cara certa sai do bueiro da regra, olhando para a câmera (vista {real.get('faces')} vezes, {real.get('blind')} de costas, no máximo {real.get('far') or 0:.0f} graus de lado, olhos {real.get('ahead') or 0:.2f} à frente, {real.get('wrong') or 'nenhuma trocada'})")
+        row(real.get("hand", 0) > 60 and not real.get("loose"), f"a chinela fica na mão de quem joga ({real.get('hand')} quadros, {real.get('loose')} fora da mão)")
+        row(all((real.get("used") or {}).get(k) for k in KINDS), f"os seis usam as peças do modelo ({real.get('used')})")
+    else:
+        lines.append("--     sem as peças de verdade nesta versão: o jogo mostrou as de blocos")
+    row(all(not g.get("over") for g in six.values()), f"nada sobra no mundo quando o jogo acaba ({ {NAMES[k]: g['over'] for k, g in six.items() if g.get('over')} or 'nada' })")
     for kind in KINDS:
         g = six.get(kind) or {}
         row(g.get("medal") == 3 and g.get("cheers") == 1 and g.get("trips") == 0 and g.get("left") and g.get("jumped") == 0,
@@ -1142,7 +1232,8 @@ def check(result):
     before, after = dec.get("before") or [0, 0, 0], dec.get("after") or [0, 0, 0]
     row([a - b for a, b in zip(after, before)] == [0, 6, 1], f"o prêmio: um decodificador raro por jogo e, com os seis, um épico ({before} -> {after})")
     notes = r.get("notes") or []
-    row(notes.count("Bia:TREAD_GOLD_PRIZE") == 6 and notes.count("Bia:TREAD_CROWN_PRIZE") == 1 and r.get("crown"), f"um aviso para cada, e a coroa no quadro ({len(notes)} avisos)")
+    row(notes.count("Bia:TREAD_GOLD_PRIZE") == 6 and notes.count("Bia:TREAD_CROWN_PRIZE") == 1 and r.get("crown") and r.get("early") is False,
+        f"um aviso para cada, e a coroa no quadro só depois do sexto ouro ({len(notes)} avisos, coroa antes {r.get('early')}, depois {r.get('crown')})")
     toys = r.get("save") or {}
     row(sorted((toys.get("Gold") or {})) == sorted((*KINDS, "All")) and all(isinstance(v, int) or float(v).is_integer() for v in (toys.get("Best") or {}).values()), f"no save: {toys}")
     logged = [x for x in r.get("logged") or [] if x["veio"] == "quadro"]
