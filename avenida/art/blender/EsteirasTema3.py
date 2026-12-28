@@ -238,6 +238,186 @@ def neon():
     return e.done()
 
 
+# ------------------------------------------------------------------------------------------------------------------------------------------- 8
+
+
+def shape_trefoil(bm, r):
+    """O sinal de perigo, olhando para +X: as três pás e o miolo."""
+    for k in range(3):
+        for i in range(4):
+            a, b = (math.radians(120 * k - 30 + 15 * (i + d)) for d in (0, 1))
+            bm.faces.new([bm.verts.new((0, q * math.cos(t), q * math.sin(t))) for q, t in ((r * 0.32, a), (r, a), (r, b), (r * 0.32, b))])
+    bm.faces.new([bm.verts.new((0, r * 0.2 * math.cos(2 * math.pi * k / 10), r * 0.2 * math.sin(2 * math.pi * k / 10))) for k in range(10)])
+    lp.bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+
+
+def hazard(m, dark, p, way, wide, high, n, label="Perigo", slant=0.7):
+    """As listras tortas pretas em cima da faixa amarela, chapadas, olhando para `way`; `wide` vai para o lado."""
+    step = wide / n
+
+    def bars(bm):
+        for k in range(n):
+            z = -wide / 2 + step * k
+            q = [(z, -high / 2), (z + step * 0.5, -high / 2), (z + step * 0.5 + high * slant, high / 2), (z + high * slant, high / 2)]
+            q = [(max(-wide / 2, min(wide / 2, u)), v) for u, v in q]
+            if q[0] != q[1] and q[2] != q[3]:
+                bm.faces.new([bm.verts.new((0, v, u)) for u, v in q][::-1])
+    raw(m, label, dark, bars, aim(p, way))
+
+
+def shape_goo(bm, skin, lip, high, falls, thick=0.13, dome=((0.0, 1.0), (0.5, 0.8), (0.9, 0.3))):
+    """A gosma que cobre a boca redonda e escorre em volta, numa pele só: `skin(y)` é o raio do vidro naquela altura, `lip` a altura da boca, `high` quanto a
+    gosma sobe no meio e `falls` quanto cada fatia desce (as vizinhas de uma gota comprida descem menos)."""
+    n = len(falls)
+    edge = skin(lip) + thick
+    rings = [[(edge * u, lip + high * v)] * n for u, v in dome[1:]]
+    rows = [[(edge * 1.02, lip - 0.02)] * n]
+    for q, w in ((0.35, 1.0), (0.7, 0.85), (0.92, 1.35), (1.0, 0.7), (1.03, -0.4)):
+        rows.append([(skin(lip - f * q) + thick * w, lip - f * q) for f in falls])
+    top = bm.verts.new((0, lip + high, 0))
+    vs = []
+    for ring in rings + rows:
+        vs.append([bm.verts.new((r * math.cos(2 * math.pi * k / n), y, -r * math.sin(2 * math.pi * k / n))) for k, (r, y) in enumerate(ring)])
+    for k in range(n):
+        bm.faces.new((top, vs[0][k], vs[0][(k + 1) % n]))
+    for a, b in zip(vs, vs[1:]):
+        for k in range(n):
+            j = (k + 1) % n
+            bm.faces.new((a[k], b[k], b[j], a[j]))
+
+
+def runs(*lengths, dip=0.35):
+    """O desenho do escorrido: cada gota tem três fatias quase iguais (a ponta fica redonda) e um vale até a próxima."""
+    return [v for q in lengths for v in (0.86 * q, q, 0.86 * q, dip)]
+
+
+def shape_curtain(bm, x0, x1, y, zs, falls, thick=0.12):
+    """A gosma que caiu numa laje e escorre pela frente dela: de `x0` (em cima) até a beirada `x1`, e dali para baixo, `falls` em cada z."""
+    way = 1 if x1 > x0 else -1
+    rows = []
+    for k, (z, f) in enumerate(zip(zs, falls)):
+        out = k in (0, len(zs) - 1)
+        h = 0.02 if out else thick
+        rows.append([bm.verts.new(v) for v in ((x0, y + h, z), (x1 - 0.2 * way, y + h * 1.1, z), (x1 + h * 0.8 * way, y - 0.06, z), (x1 + h * way, y - f * 0.6, z), (x1 + h * 1.5 * way, y - f * 0.93, z), (x1 - 0.06 * way, y - f - 0.05, z))])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(5):
+            q = (a[i], b[i], b[i + 1], a[i + 1])
+            bm.faces.new(q[::-1] if way < 0 else q)
+
+
+def valve(m, color, hub, p, way, r):
+    """O volante de registro."""
+    q = seated(m, p, way)
+    q.torus("Valvula", color, r, r * 0.2, pos=(0.2, 0, 0), rot=(0, 0, -90), segments=11, tube_segments=4)
+    for a in (0, 90):
+        q.box("Valvula", color, (0.1, 2 * r, r * 0.24), (0.2, 0, 0), (a, 0, 0))
+    q.cylinder("Valvula", hub, 0.4, r * 0.26, pos=(0.08, 0, 0), axis="X", segments=6, **METAL)
+
+
+def toxica():
+    """O laboratório que passou do ponto: em cima, o frasco gigante transbordando; os dois pilares são tanques de vidro com a gosma borbulhando; canos,
+    registros, o manômetro com o ponteiro louco e as faixas de perigo. Os corrimãos são canos amarelos que saem dos tambores. Atrás, o sinal de perigo."""
+    steel, black, yellow, chrome = c(84, 94, 124), c(32, 34, 46), c(255, 204, 36), c(222, 230, 240)
+    goo, goo2, glass = c(126, 236, 44), c(206, 255, 140), c(190, 255, 190)
+    red, white, copper = c(236, 62, 50), c(250, 250, 246), c(232, 132, 62)
+    dial = (FRONT + 0.36, 8.2, 0)
+    e = Tema(8, far=3000, sharp=math.radians(52), movers={"Bolhas": ((MID, 6.0, 0), (0, 1, 0)), "Ponteiro": (dial, (1, 0, 0))}, keep=("Frasco", "Tanque", "Vidro"))
+    m = e.m
+    e.deck(black, black, yellow, chrome)
+    e.hollow(black)
+    e.screen(black, yellow)
+    e.motor(steel, black)
+    e.skirt(steel)
+    for s in SIDES:
+        rbox(m, "Faixa", yellow, (7.0, 0.44, 0.12), (-0.7, 0.48, s * 4.04), bevel=0.04)
+        hazard(m, black, (-0.7, 0.48, s * 4.105), (0, 0, s), 6.8, 0.42, 10)
+
+    # o arco: os dois tanques de vidro entre as sapatas e a verga de aço
+    for s in SIDES:
+        z = s * 3.86
+        rbox(m, "Arco", steel, (0.5, 7.4, 0.42), (MID, 3.7, s * 2.84), bevel=0.1)
+        soft(m, "Arco", steel, (2.3, 1.2, 2.7), (MID, 0.62, z), 0.5, plane="XZ", bevel=0.16, segments=1, steps=2)
+        for y0, y1 in ((1.16, 1.86), (6.76, 7.4)):
+            m.lathe("Tanque", black, [(1.16, y0), (1.2, y0 + 0.12), (1.2, y1 - 0.12), (1.1, y1)], pos=(MID, 0, z), segments=14)
+            m.add("Aro", yellow, shape_band, lp.place((MID, (y0 + y1) / 2, z)), profile=[(1.19, -0.15), (1.28, 0.0), (1.19, 0.15)], segments=14)
+        m.lathe("Vidro", glass, [(1.06, 1.8), (1.06, 6.8)], pos=(MID, 0, z), segments=14, **GLASS)
+        m.lathe("Tanque", goo, [(0.9, 1.7), (0.92, 5.3), (0.76, 5.58), (0.0, 5.5)], pos=(MID, 0, z), segments=12)
+        for x, y, dz, r in ((0.64, 3.4, 0.5, 0.34), (-0.72, 3.0, -0.4, 0.3), (-0.7, 4.4, 0.36, 0.36), (0.1, 5.68, 0.2, 0.36)):
+            m.sphere("Bolhas", goo2 if y < 5.5 else goo, r, pos=(MID + x, y, z + dz), segments=7, rings=4)
+    soft(m, "Arco", steel, (1.7, 1.75, 10.0), (MID, 8.18, 0), 0.5, plane="ZY", bevel=0.18, segments=1, steps=3)
+    for x, way in ((MID + 0.86, 1), (MID - 0.86, -1)):
+        rbox(m, "Faixa", yellow, (0.08, 0.62, 7.2), (x, 8.12, 0), bevel=0.03)
+        for z, wide, n in ((-2.2, 2.6, 5), (2.2, 2.6, 5)) if way > 0 else ((0, 7.0, 13),):
+            hazard(m, black, (x + 0.05 * way, 8.12, z), (way, 0, 0), wide, 0.6, n)
+        for s in SIDES:
+            valve(m, red, chrome, (x, 8.15, s * 4.25), (way, 0, 0), 0.52)
+
+    # o manômetro
+    q = Sub(m, dial, (0, 0, -90))
+    q.add("Mostrador", chrome, shape_band, None, "Metal", profile=[(0.9, -0.46), (0.92, 0.0), (0.82, 0.12), (0.7, -0.06)], segments=16)
+    q.lathe("Mostrador", white, [(0.72, -0.06), (0.0, -0.05)], segments=16)
+    for k in range(7):
+        a = math.radians(-120 + 40 * k)
+        q.box("Mostrador", red if k > 4 else black, (0.18, 0.03, 0.07), (0.56 * math.cos(a), -0.03, -0.56 * math.sin(a)), (0, math.degrees(a), 0))
+    n = Sub(m, dial, (0, 0, -90), label="Ponteiro")
+    n.prism("P", red, [(-0.16, -0.07), (0.56, 0.0), (-0.16, 0.07)], 0.06, pos=(0, 0.06, 0), rot=(0, 50, 0))
+    n.lathe("P", red, [(0.12, 0.0), (0.12, 0.12), (0.0, 0.14)], segments=8)
+
+    # o frasco gigante no anel preto, com a gosma dentro e transbordando
+    foot = 9.05
+    m.lathe("Frasco", black, [(2.5, foot - 0.1), (3.0, foot), (3.1, foot + 0.3), (2.8, foot + 0.5)], pos=(MID, 0, 0), segments=18)
+    cone = [(2.75, foot + 0.3), (3.12, foot + 0.62), (3.06, foot + 1.05), (1.14, 13.6), (0.98, 14.0), (0.98, 15.05), (1.3, 15.32), (1.3, 15.52)]
+    m.lathe("Vidro", glass, cone, pos=(MID, 0, 0), segments=18, **GLASS)
+    m.lathe("Frasco", goo, [(2.6, foot + 0.4), (2.92, foot + 0.68), (2.84, foot + 1.02), (1.76, 12.1), (1.4, 12.32), (0.0, 12.26)], pos=(MID, 0, 0), segments=18)
+    for x, y, z, r in ((2.3, 10.4, 0.9, 0.44), (2.02, 11.0, -0.8, 0.38), (2.5, 10.2, -0.35, 0.3), (-2.3, 10.4, -0.9, 0.44), (-2.02, 11.0, 0.8, 0.38), (-2.5, 10.2, 0.3, 0.3), (0.3, 12.3, 0.4, 0.4)):
+        m.sphere("Bolhas", goo2 if y < 12.0 else goo, r, pos=(MID + x, y, z), segments=8, rings=4)
+    skin = lambda y: 1.3 if y > 15.25 else 1.0 if y > 14.0 else 1.0 + (14.0 - y) * 0.68  # noqa: E731
+    falls = runs(2.5, 1.2, 1.9, 1.05, 2.7, 1.35, 1.75, dip=0.45)
+    raw(m, "Gosma", goo, shape_goo, lp.place((MID, 0, 0)), skin=skin, lip=15.62, high=0.62, falls=falls)
+    for a, r in ((30, 0.42), (150, 0.34), (265, 0.38)):
+        t = math.radians(a)
+        m.sphere("Gosma", goo, r, pos=(MID + 0.62 * math.cos(t), 16.0, 0.62 * math.sin(t)), segments=9, rings=5)
+
+    # a gosma que caiu na verga e pinga dos dois lados
+    for z0, step, falls in ((-4.45, 0.17, [0.15] + runs(0.8, 1.45, 0.6, dip=0.28) + [0.15]), (2.1, 0.17, [0.15] + runs(0.55, 1.3, 0.75, dip=0.28) + [0.15])):
+        for x in (FRONT + 0.11, BACK - 0.11):
+            raw(m, "Gosma", goo, shape_curtain, x0=MID, x1=x, y=9.06, zs=[z0 + step * k for k in range(14)], falls=falls if x > MID else falls[::-1])
+
+    # os canos que ligam a verga ao frasco
+    for s in SIDES:
+        pts = curve([(MID, 8.9, s * 4.5), (MID, 10.2, s * 4.5), (MID, 11.1, s * 4.1), (MID, 11.35, s * 3.2), (MID, 11.35, s * 2.2)], n=2)
+        m.tube("Cano", copper, pts, 0.36, segments=9, cap_rings=1, **METAL)
+        hoop(m, "Cano", chrome, (MID, 9.3, s * 4.5), 0.36, 0.34, thick=0.16, segments=10, **METAL)
+        band(m, "Cano", chrome, (MID, 11.35, s * 2.75), (0, 0, 1), 0.36, 0.34, thick=0.16, segments=10, kind="step", **METAL)
+
+    # os corrimãos: canos amarelos que saem do tambor e sobem até a verga
+    path = [(4.4, 2.3), (3.4, 2.66), (1.6, 3.2), (-0.6, 3.9), (-2.6, 4.7), (-3.7, 5.5), (-4.25, 6.5), (-4.4, 7.6)]
+    high, way = e.rails(yellow, line=path, r=0.4, segments=8, label="Corrimao")
+    e.rails(yellow, line=path, r=0.34, segments=5, n=1, label="Vulto")  # o miolo: o que se vê de longe
+    for s in SIDES:
+        z = s * RAIL
+        for x in (2.6, 0.5, -1.7, -3.1):
+            band(m, "Flange", black, (x, high(x), z), way(x), 0.4, 0.42, thick=0.16, segments=8)
+        x = 4.5
+        m.lathe("Tambor", yellow, [(0.86, 0.0), (0.86, 0.76), (0.95, 0.86), (0.86, 0.96), (0.86, 1.62), (0.95, 1.72), (0.86, 1.82), (0.86, 2.4)], pos=(x, 0, z), segments=13)
+        raw(m, "Tambor", black, shape_trefoil, lp.place((x + 0.87, 1.29, z)), r=0.31)
+        falls = runs(1.0, 0.5, 0.85, 0.45, 1.15, dip=0.22)
+        raw(m, "Gosma", goo, shape_goo, lp.place((x, 0, z), (0, -54, 0)), skin=lambda y: 0.86, lip=2.42, high=0.32, falls=falls, thick=0.1)
+        m.cylinder("Vulto", yellow, 2.3, 0.74, pos=(x, 1.15, z), segments=7)
+
+    # as costas, para a praça: a chapa com o sinal de perigo e a poça
+    out = e.back(steel, black, high=6.5, wide=5.0)
+    y = 3.7
+    q = seated(m, (out, y, 0), (-1, 0, 0))
+    q.lathe("Sinal", yellow, [(1.98, -0.1), (2.02, 0.1), (1.9, 0.2), (0.0, 0.2)], rot=(0, 0, -90), segments=24)
+    raw(q, "Sinal", black, shape_trefoil, lp.place((0.215, 0, 0)), r=1.62)
+    q.add("Sinal", black, shape_band, lp.place(rot=(0, 0, -90)), profile=[(1.86, 0.205), (1.76, 0.215)], segments=24)
+    for s in SIDES:
+        for yy in (1.1, 6.2):
+            m.dome("Parafuso", chrome, 0.2, 0.14, pos=(out + 0.03, yy, s * 1.75), rot=(0, 0, 90), segments=7, rings=2, **METAL)
+    return e.done()
+
+
 # ------------------------------------------------------------------------------------------------------------------------------------------ 11
 
 
@@ -756,7 +936,7 @@ def galaxia():
     return e.done()
 
 
-ALL = {5: neon, 11: samurai, 12: gelo, 14: galaxia}
+ALL = {5: neon, 8: toxica, 11: samurai, 12: gelo, 14: galaxia}
 
 
 def build():

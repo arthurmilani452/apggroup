@@ -114931,6 +114931,168 @@
   "script": "EsteirasTema3.py"
  },
  {
+  "name": "EsteiraTema8",
+  "triangles": 8268,
+  "limit": 10600,
+  "parts": [
+   "Arco_545E7C",
+   "Bolhas_7EEC2C",
+   "Bolhas_CEFF8C",
+   "Corpo_20222E",
+   "Perto_20222E",
+   "Perto_545E7C",
+   "Perto_7EEC2C",
+   "Perto_DEE6F0_Metal",
+   "Perto_E8843E_Metal",
+   "Perto_EC3E32",
+   "Perto_FAFAF6",
+   "Perto_FFCC24",
+   "Pivot",
+   "Ponteiro_EC3E32",
+   "Tanque_7EEC2C",
+   "Vidro_BEFFBE_Glass",
+   "Vulto_FFCC24"
+  ],
+  "part_centers": {
+   "Arco_545E7C": [
+    -5.575,
+    4.528,
+    0.0
+   ],
+   "Bolhas_7EEC2C": [
+    -5.125,
+    9.01,
+    0.218
+   ],
+   "Bolhas_CEFF8C": [
+    -5.35,
+    7.04,
+    0.085
+   ],
+   "Corpo_20222E": [
+    -1.515,
+    4.77,
+    0.0
+   ],
+   "Perto_20222E": [
+    -0.938,
+    4.413,
+    0.0
+   ],
+   "Perto_545E7C": [
+    -0.3,
+    0.83,
+    0.0
+   ],
+   "Perto_7EEC2C": [
+    -0.657,
+    8.828,
+    -0.07
+   ],
+   "Perto_DEE6F0_Metal": [
+    -0.8,
+    5.905,
+    0.0
+   ],
+   "Perto_E8843E_Metal": [
+    -5.339,
+    10.13,
+    0.0
+   ],
+   "Perto_EC3E32": [
+    -5.35,
+    8.137,
+    0.0
+   ],
+   "Perto_FAFAF6": [
+    -4.295,
+    8.2,
+    0.0
+   ],
+   "Perto_FFCC24": [
+    -0.89,
+    4.215,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Ponteiro_EC3E32": [
+    -4.17,
+    8.098,
+    -0.131
+   ],
+   "Tanque_7EEC2C": [
+    -5.35,
+    7.01,
+    0.0
+   ],
+   "Vidro_BEFFBE_Glass": [
+    -5.35,
+    8.66,
+    0.0
+   ],
+   "Vulto_FFCC24": [
+    0.274,
+    3.968,
+    -0.037
+   ]
+  },
+  "min": [
+   -8.47,
+   -0.06,
+   -5.21
+  ],
+  "max": [
+   5.54,
+   16.42,
+   5.21
+  ],
+  "center": [
+   -1.465,
+   8.18,
+   0.0
+  ],
+  "size": [
+   14.01,
+   16.48,
+   10.42
+  ],
+  "longest": 16.48,
+  "pivot": true,
+  "spin_axes": {
+   "Bolhas": {
+    "point": [
+     -5.35,
+     6.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "Ponteiro": {
+    "point": [
+     -4.24,
+     8.2,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 9130,
+  "near": 5298,
+  "script": "EsteirasTema3.py"
+ },
+ {
   "name": "EsteiraTema11",
   "triangles": 8251,
   "limit": 10600,
