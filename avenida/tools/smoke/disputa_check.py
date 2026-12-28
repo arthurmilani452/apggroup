@@ -508,10 +508,15 @@ run("fio", function()
 	put(hall(2) * CFrame.new(8, standing, -20))
 	camera.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 3, 0), hall(2) * Vector3.new(L.Machine.X, 2, L.Machine.Z))
 	task.wait(1.2)
-	local cat = models("GatoMaquina")[1]
-	local lo, hi = box(cat and cat:GetDescendants() or {})
-	local mint = plots[2].Built.Mint.Anchor.Position
-	r.mordendo = { cat ~= nil, cat and v3((lo + hi) / 2 - mint), cat and v3(hi - lo) }
+	-- são dois na tela: a carinha na caixinha da rua e o que morde a máquina. Vale o mais perto dela (a ordem na pasta muda com a hora em que o modelo chega)
+	local mint, cat, lo, hi = plots[2].Built.Mint.Anchor.Position, nil, nil, nil
+	for _, one in models("GatoMaquina") do
+		local a, b = box(one:GetDescendants())
+		if a.X < b.X and (not cat or ((a + b) / 2 - mint).Magnitude < ((lo + hi) / 2 - mint).Magnitude) then
+			cat, lo, hi = one, a, b
+		end
+	end
+	r.mordendo = { cat ~= nil, cat and v3((lo + hi) / 2 - mint), cat and v3(hi - lo), #models("GatoMaquina") }
 	player:SetAttribute("HomeIn", nil)
 	put(base(2) * CFrame.new(-6, FLOOR + standing, 12))
 	task.wait(0.6)

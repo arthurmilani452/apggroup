@@ -4,7 +4,8 @@ Fotos e filme de estudo da DISPUTA (a coroa no telhado, o voo, o fio do gato na 
 
     python3 avenida/tools/preview/export.py avenida/place/AvenidaDoAssalto.rbxlx mapa.json
     python3 avenida/tools/preview/disputa.py mapa.json <pasta> <foto> [<foto> ...] [--tamanho=960x540] [--clock=22]     as fotos com esses nomes (veja FOTOS)
-    python3 avenida/tools/preview/disputa.py mapa.json <pasta> --filme=<voo|fio> [--fps=24] [--tamanho=960x540]         um filme (.mp4)
+    python3 avenida/tools/preview/disputa.py mapa.json <pasta> --filme=<cena>[,<cena>...] [--fps=24] [--tamanho=960x540]   um filme só (disputa.mp4), com
+                                                                                                                         essas cenas (veja CENAS)
 
 As contas são as do jogo (disputa.luau pergunta ao Shared). É ESTUDO: a luz é a da prévia. A prova é no Roblox.
 """
@@ -194,6 +195,15 @@ class Fio:
         k = max(0, min(1, (s - i * passo) / passo))
         return olhando([a[n] + (b[n] - a[n]) * k for n in range(3)], [b[n] - a[n] for n in range(3)])
 
+    def trecho(self, a, b):
+        """Os cilindros entre `a` e `b` studs (o fio que recolhe para a casa do ladrão)."""
+        out, passo = [], self.W["Step"]
+        for i, j in self.pedacos:
+            ini, fim = max(a, (i - 1) * passo), min(b, (j - 1) * passo)
+            if fim - ini > 0.05:
+                out += cano(self.lugar(ini)[:3], self.lugar(fim)[:3], self.r, LARANJA)
+        return out
+
     def partes(self, ate=None):
         """Os cilindros, do começo até `ate` studs (nil = o fio inteiro)."""
         out, fim, antes = [], (self.comprido if ate is None else ate) / self.W["Step"] + 1, None
@@ -349,7 +359,7 @@ def rastro(mapa, de, ate, t, semente=5):
         ponto = [meio[i] + caixa[i] + (math.copysign(anda, caixa[i]) if i == face else 0) for i in range(3)]
         size = mapa.look["Trail"]["Size"] * (k / 0.35 if k < 0.35 else (1 - k) / 0.65)
         cor = [a + (b - a) * k for a, b in zip(tipo["Color"], tipo["Deep"])]
-        out.append(dict(at=ponto, size=max(0.05, size * 0.6), color="%02X%02X%02X" % tuple(round(c) for c in cor), alpha=1, glow=False))
+        out.append(dict(at=ponto, size=max(0.05, size * 0.5), color="%02X%02X%02X" % tuple(round(c) for c in cor), alpha=1, glow=False))
     return out
 
 
@@ -445,10 +455,19 @@ def _(m):
 
 @foto("voo_rastro")
 def _(m):
-    """A coroa trocando de telhado por cima da praça, com o rastro de ouro atrás."""
-    t = 1.62
-    v = voo(m, 2, 5, [t])[0]
-    return dict(quadro([-66, 5.5, 12], [-122, 30, 34], 64, [modelo("CoroaAvenida", v["cf"], v["escala"])]), puffs=rastro(m, 2, 5, t))
+    """A coroa trocando de telhado por cima da praça, com o rastro de ouro atrás: por quem está lá embaixo."""
+    t = 1.12
+    v = voo(m, 4, 5, [t])[0]
+    x, y, z = v["cf"][:3]
+    return dict(quadro([-66, 6, -3], [x, y - 7, z - 3], 44, [coroa_no_ar(m, v)]), puffs=ouro(m, 4, 5, t))
+
+
+@foto("voo_cena")
+def _(m):
+    """O mesmo voo na cena curta de quem ganhou: a câmera vai atrás dela."""
+    t = 1.08
+    v = voo(m, 4, 5, [t])[0]
+    return dict(quadro(v["cam"][:3], v["cam"][3:6], v["cam"][6], [coroa_no_ar(m, v)]), puffs=ouro(m, 4, 5, t))
 
 
 def no_terreno(m, n, x, y, z):
@@ -524,18 +543,166 @@ for _n in range(1, 8):
     FOTOS[f"tenis_casa{_n}"] = _esteira
 
 
+# ------------------------------------------------------------------ o filme: cada cena devolve um quadro (como o das fotos) por instante
+
+CENAS = {}
+SUMIU = [0, -999, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]  # a peça que não aparece neste quadro vai para baixo do chão
+QUIETO = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+
+
+def cena(nome):
+    def guarda(f):
+        CENAS[nome] = f
+        return f
+    return guarda
+
+
+def suave(pontos, raio):
+    """Os mesmos pontos sem tranco: cada um é a média dos vizinhos, com mais peso para os de perto."""
+    out = []
+    for i in range(len(pontos)):
+        perto = [(1 - abs(k) / (raio + 1), pontos[max(0, min(len(pontos) - 1, i + k))]) for k in range(-raio, raio + 1)]
+        soma = sum(w for w, _ in perto)
+        out.append([sum(w * q[e] for w, q in perto) / soma for e in range(3)])
+    return out
+
+
+def coroa_no_ar(mapa, v):
+    return dict(modelo("CoroaAvenida", v["cf"]), scale=[v["escala"] * e for e in v["estica"]])
+
+
+def ouro(mapa, de, ate, t):
+    """O rastro do voo e a poeira do pouso, a t segundos de ela sair."""
+    pe, _, _ = mapa.pouso(ate)
+    pousa = mapa.crown["Fly"] - mapa.look["Settle"]
+    return rastro(mapa, de, ate, t) + estouro(mapa.look["Land"], [pe[0], pe[1] + 1, pe[2]], [0.02, 1, 0], t - pousa)
+
+
+@cena("voo")
+def _(m, fps):
+    """A coroa trocando de telhado, por quem está na praça olhando para cima."""
+    de, ate, antes, depois = 4, 5, 0.5, 1.1  # da mansão para a casa pequena
+    n = round((antes + m.crown["Fly"] + depois) * fps)
+    ts = [i / fps - antes for i in range(n)]
+    voos = voo(m, de, ate, [max(0, t) for t in ts])
+    olha = suave([[v["cf"][0], v["cf"][1] + 1, v["cf"][2]] for v in voos], round(0.4 * fps))
+    return [dict(quadro([-66, 6, -3], a, 44, [coroa_no_ar(m, v)]), puffs=ouro(m, de, ate, t)) for t, v, a in zip(ts, voos, olha)]
+
+
+@cena("vencedor")
+def _(m, fps):
+    """A cena curta de quem ganhou: a câmera vai atrás dela até o telhado da casa dele (o CrownRules.Chase)."""
+    de, ate = 4, 5
+    ts = [i / fps for i in range(round((m.crown["Fly"] + 0.5) * fps))]
+    voos = voo(m, de, ate, ts)
+    return [dict(quadro(v["cam"][:3], v["cam"][3:6], v["cam"][6], [coroa_no_ar(m, v)]), puffs=ouro(m, de, ate, t)) for t, v in zip(ts, voos)]
+
+
+@cena("fio")
+def _(m, fps):
+    """O dinheiro correndo dentro do fio, da casa de quem foi puxado para a do ladrão: a câmera acompanha uma notinha pela praça."""
+    fio, L = Fio(m, 1, 4), m.gato
+    n, corre = round(4.2 * fps), L["Notes"][1]
+    quantas = int(fio.comprido // L["Notes"][0])
+    partes, pecas = gato_ligado(m, 1, 4, False)
+    comeco = 96
+    ts = [i / fps for i in range(n)]
+    flui = [fio.comprido / corre + (comeco / corre) + t for t in ts]
+    notas = pergunta([["TapActs", "Note", f, k + 1, quantas, fio.comprido] for f in flui for k in range(quantas)])
+    alvo = suave([fio.lugar(comeco + corre * t + 2)[:3] for t in ts], round(0.5 * fps))
+    atras = suave([vezes(fio.lugar(comeco + corre * t - 11), lugar(4.5, 0, 0))[:3] for t in ts], round(0.8 * fps))
+    out = []
+    for i in range(n):
+        aqui = [modelo("NotaFio", fio.lugar(q), k) if k > 0.02 else modelo("NotaFio", SUMIU, 1) for q, k in notas[i * quantas:(i + 1) * quantas]]
+        out.append(quadro([atras[i][0], 5.4, atras[i][2]], [alvo[i][0], 0.6, alvo[i][2]], 56, pecas + aqui, partes))
+    return out
+
+
+@cena("fuga")
+def _(m, fps):
+    """O dono arrancou o fio: faísca, o gatinho pula, mia e corre até o bueiro."""
+    casa, antes, L = 5, 0.8, m.gato
+    dura = pergunta([["TapActs", "EscapeTime"]])[0][0]
+    fio = Fio(m, casa, 2)
+    x, y = m.tap["Box"][m.nivel[casa] - 1]
+    frente = [m.terreno[casa][5], 0, m.terreno[casa][11]]
+    ts = [i / fps - antes for i in range(int((antes + dura) * fps))]
+    out = []
+    for t in ts:
+        a, b = pergunta([["TapActs", "Wire", 99, fio.comprido] + ([t] if t > 0 else [])])[0]
+        k = macio((t - 0.55) / 0.9)
+        pos = [p + (q - p) * k for p, q in zip(no_terreno(m, casa, -9.2, 2.9, 9.4), no_terreno(m, casa, 3, 2.9, 16.8))]
+        olho = [p + (q - p) * k for p, q in zip(no_terreno(m, casa, -4.6, 3.3, 0.2), no_terreno(m, casa, -0.3, 1.4, 6))]
+        if t < 0:
+            partes, pecas = [], espia(m, casa, 1.2 + t + antes, medo=1 if t > -0.45 else 0, puxao=macio((t + antes) / antes))
+        else:
+            partes, pecas = fuga(m, casa, t, 200)
+        faisca = estouro(L["Spark"], no_terreno(m, casa, x, y + L["HoleUp"], PORTA_Z + 1), frente, t)
+        out.append(dict(quadro(pos, olho, 50, pecas, partes + (fio.trecho(a, b) if b > a else [])), puffs=faisca, perto=16))
+    return out
+
+
+def filma(mapa, quadros, pasta, tamanho, extra):
+    """Os quadros de uma cena no navegador (render.mjs --filme), em `pasta`. O modelo que muda de rótulo escondido no meio da cena esconde pelo lugar."""
+    rotulos = {}  # (modelo, qual cópia): todos os rótulos que alguma hora se mexem ou somem
+    conta = [[(p["name"], sum(1 for q in f["swaps"][:i] if q["name"] == p["name"])) for i, p in enumerate(f["swaps"])] for f in quadros]
+    for f, quais in zip(quadros, conta):
+        for p, quem in zip(f["swaps"], quais):
+            rotulos.setdefault(quem, set()).update([m["label"] for m in p["moves"]] + list(p["alphas"]))
+    frames = []
+    for f, quais in zip(quadros, conta):
+        models = []
+        for p, quem in zip(f["swaps"], quais):
+            moves = {r: QUIETO for r in rotulos[quem]}
+            moves.update({m["label"]: m["cf"] for m in p["moves"]})
+            moves.update({r: SUMIU for r, a in p["alphas"].items() if a >= 1})
+            models.append(dict(name=p["name"], at=[*p["pos"], *p["rot"]], scale=p["scale"], moves=moves, colors=p["colors"], alphas={}))
+        frames.append(dict(cam=[*f["pos"], *f["look"], f["fov"], 0], parts=f["parts"], models=models, puffs=f["puffs"], tris=None, lights=[]))
+    um = quadros[len(quadros) // 2]
+    luz = dict(pos=um["pos"], target=um["look"], zone=0, sombra=um.get("perto"))
+    arquivo = os.path.join(pasta, "filme.json")
+    with open(arquivo, "w", encoding="utf-8") as f:
+        json.dump(dict(luz=luz, frames=frames), f)
+    roda = [subprocess.Popen(["nice", "-n", "5", "node", os.path.join(HERE, "render.mjs"), mapa.caminho, pasta, "--tamanho=" + tamanho, f"--filme={arquivo}:{n}/2", *extra],
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for n in range(2)]
+    for um in roda:
+        texto = um.communicate()[0]
+        if um.returncode:
+            raise SystemExit(texto[-1500:])
+
+
+def filme(mapa, nomes, pasta, tamanho, fps, extra):
+    with tempfile.TemporaryDirectory(dir=pasta) as tmp:
+        lista = []
+        for nome in nomes:
+            aqui = os.path.join(tmp, nome)
+            os.makedirs(aqui)
+            filma(mapa, CENAS[nome](mapa, fps), aqui, tamanho, extra)
+            lista.append(os.path.join(tmp, nome + ".mp4"))
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(aqui, "q%04d.png"), "-c:v", "libx264", "-crf", "18",
+                            "-pix_fmt", "yuv420p", lista[-1]], check=True)
+            for velho in os.listdir(aqui):
+                os.remove(os.path.join(aqui, velho))
+        junta = os.path.join(tmp, "lista.txt")
+        with open(junta, "w", encoding="utf-8") as f:
+            f.writelines(f"file '{c}'\n" for c in lista)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", junta, "-c", "copy", "-movflags", "+faststart", os.path.join(pasta, "disputa.mp4")], check=True)
+
+
 def main(argv):
     opcoes = {a.split("=")[0]: a.partition("=")[2] for a in argv if a.startswith("--")}
     nomes = [a for a in argv if not a.startswith("--")]
     mapa, pasta = Mapa(nomes[0]), nomes[1]
     os.makedirs(pasta, exist_ok=True)
     tamanho = opcoes.get("--tamanho", "960x540")
+    extra = ["--clock=" + opcoes["--clock"]] if "--clock" in opcoes else []
+    if "--filme" in opcoes:
+        return filme(mapa, opcoes["--filme"].split(","), pasta, tamanho, int(opcoes.get("--fps", 24)), extra)
     quadros = [dict(FOTOS[n](mapa), name=n) for n in nomes[2:]]
     with tempfile.TemporaryDirectory() as tmp:
         arquivo = os.path.join(tmp, "quadros.json")
         with open(arquivo, "w", encoding="utf-8") as f:
             json.dump(quadros, f)
-        extra = ["--clock=" + opcoes["--clock"]] if "--clock" in opcoes else []
         subprocess.run(["nice", "-n", "5", "node", os.path.join(HERE, "render.mjs"), mapa.caminho, pasta, "--tamanho=" + tamanho, "--quadros=" + arquivo, *extra], check=True)
 
 
