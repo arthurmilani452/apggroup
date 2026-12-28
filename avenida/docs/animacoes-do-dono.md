@@ -298,13 +298,13 @@ Eu não abro o Moon Animator daqui. Então não sei dizer qual botão dele cria 
 | `Esteira_TemaFerroVelho` | Fumacinha saindo da chaminé de lata e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaAcademia` | Poeira de magnésio saindo da lona, brilho nos pesos da barra. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaTurbo` | Fumaça de pneu na lona e nos escapamentos. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
-| `Esteira_TemaFliperama` | Brilho no letreiro de pixels e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_TemaFliperama` | Poeira saindo da lona e um brilho de vitória no letreiro. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaNeon` | Brilho colorido na frente dos dois toca-discos. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
-| `Esteira_TemaViatura` | Fumaça dos pneus e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_TemaViatura` | Poeira de arrancada saindo da lona e luz de giroflex. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaPirata` | Fumacinha na boca dos dois canhões e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaToxica` | Bolhas verdes saindo da boca do frasco e poeira da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
-| `Esteira_TemaCofre` | Brilho na porta do cofre e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
-| `Esteira_TemaMecha` | Fumaça dos escapes das costas e faísca nas mãos de aço. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_TemaCofre` | Brilho no ouro das costas e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
+| `Esteira_TemaMecha` | Faísca nos cotovelos de aço e poeira saindo da lona. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaSamurai` | Pétalas de cerejeira voando em volta. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaGelo` | Névoa gelada rente ao chão e neve caindo. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
 | `Esteira_TemaLava` | Brasas subindo da cratera e das duas colunas. **Fica ligado** | no meio da esteira, no chão | sempre ligado |
