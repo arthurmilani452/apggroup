@@ -28,7 +28,9 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
-fs.writeFile(process.args[2], serde.encode("json", luau.load(fs.readFile(process.args[1]))()))
+local layout = luau.load(fs.readFile(process.args[1]))()
+layout.Globes = nil -- mistura nomes e número de casa (o JSON não aceita); quem confere os globos é o test_luminarias
+fs.writeFile(process.args[2], serde.encode("json", layout))
 """
 
 

@@ -15,7 +15,7 @@ def _scene():
     natal = re.search(r"^Config\.Natal = \{(.*?)^\}", text, re.S | re.M).group(1)
     scene = [(name, float(x), float(z)) for name, x, z in re.findall(r'\{ "(\w+)", (-?[\d.]+), -?[\d.]+, (-?[\d.]+), -?[\d.]+, [\d.]+ \}', natal)]
     giver = re.search(r"GiverAt = \{ (-?[\d.]+), -?[\d.]+, (-?[\d.]+) \}", natal)
-    assert len(scene) == 24, len(scene)  # 8 varais, 14 bengalas e 2 bonecos de neve
+    assert len(scene) == 2, len(scene)  # os 2 bonecos de neve: o dono mandou tirar os varais e as bengalas (27/12)
     return [("ArvoreNatal", 0.0, 0.0), ("LadraoNoel", float(giver.group(1)), float(giver.group(2))), *scene]
 
 
