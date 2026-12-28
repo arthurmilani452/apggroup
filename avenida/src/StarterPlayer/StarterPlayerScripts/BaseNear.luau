@@ -6,6 +6,7 @@
 	As contas são do Shared/CullRules (Near), os números do Config.FX.Near. Só esta tela muda (LocalTransparencyModifier).
 	  BaseNear.Start()
 	  BaseNear.Scan(eye?)   uma volta agora, olhando de `eye` (o laço chama; as conferências também)
+	  BaseNear.Again(plot)  outra cena escondeu esta base e a devolveu inteira (BaseUp): a próxima volta confere o miúdo dela de novo
 ]]
 
 local Players = game:GetService("Players")
@@ -21,7 +22,7 @@ local S = Config.FX.Near
 local PREFIX = "Perto"
 
 -- o modelo de cada peça da base (o clone com o atributo Stage, o cofre, cada trava) -> o miúdo dele e se aparece agora
-local known: { [Instance]: { parts: { BasePart }, shown: boolean } } = {}
+local known: { [Instance]: { parts: { BasePart }, shown: boolean? } } = {} -- (nil: não se sabe, confere)
 local started = false
 
 local function entry(skin: Instance, whole: boolean)
@@ -59,7 +60,7 @@ function BaseNear.Scan(eye: Vector3?)
 	local low = player ~= nil and player:GetAttribute("LowGfx") == true
 	local function look(skin: Model, whole: boolean)
 		local e = entry(skin, whole)
-		local show = CullRules.Near((skin.WorldPivot.Position - from).Magnitude, e.shown, S, low)
+		local show = CullRules.Near((skin.WorldPivot.Position - from).Magnitude, e.shown == true, S, low)
 		if show ~= e.shown then
 			e.shown = show
 			for _, part in e.parts do
@@ -85,6 +86,14 @@ function BaseNear.Scan(eye: Vector3?)
 	for skin in known do
 		if not skin:IsDescendantOf(workspace) then
 			known[skin] = nil
+		end
+	end
+end
+
+function BaseNear.Again(plot: Instance)
+	for skin, e in known do
+		if skin:IsDescendantOf(plot) then
+			e.shown = nil
 		end
 	end
 end

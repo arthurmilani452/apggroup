@@ -299,6 +299,25 @@ return function(t)
 	w.film(2.5)
 	t.check(view(1) == 0 and view(2) == 0, "a casa assentou: aparecem com ela")
 
+	------------------------------------------------ o miúdo das peças, que o BaseNear apaga de longe, continua apagado depois que a casa assenta
+	for _, z in { 260, 90 } do
+		w = new({ Eye = Vector3.new(0, 12, z) })
+		local Near = w.client("BaseNear")
+		w.settle(BIA)
+		local skin = w.make("Model", w.plot:FindFirstChild("Built"):FindFirstChild("Treadmill"))
+		skin.Name, skin.WorldPivot = "Esteira3", CFrame.new(17, 2, 55)
+		skin:SetAttribute("Stage", 3)
+		local bolt = w.make("Part", skin)
+		bolt.Name, bolt.CFrame, bolt.Size, bolt.LocalTransparencyModifier = "PertoParafuso", CFrame.new(17, 2, 55), Vector3.one, 0
+		w.plot:FindFirstChild("Built").DescendantAdded:Fire(bolt)
+		for _ = 1, 12 do -- o laço dele, com a casa ainda caindo e depois
+			Near.Scan()
+			w.film(0.2)
+		end
+		t.eq(w.rig(), nil)
+		t.eq(bolt.LocalTransparencyModifier, if z > 200 then 1 else 0, `a {z} studs`)
+	end
+
 	------------------------------------------------ quem entra com a casa já de pé não a vê cair, mas a vê ir embora
 	w = new({ Standing = true })
 	t.eq(w.shown(), 4, "já estava lá")
