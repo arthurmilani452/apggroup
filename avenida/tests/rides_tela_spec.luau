@@ -172,6 +172,12 @@ return function(t)
 
 	---------------------------------------------------------------- sem as figurinhas (antes do envio), o próprio modelo aparece
 	w = new(nil, true)
+	local ids = w.shared("AssetIds") -- (com a versão no ar elas têm número: aqui o jogo fica sem elas, como quando uma não carrega)
+	for key in table.clone(ids) do
+		if string.sub(key, 1, 5) == "veic_" then
+			ids[key] = nil
+		end
+	end
 	P = w.client("RidePanel")
 	P.Update(state(1, "Bicicleta", false))
 	P.Open()
