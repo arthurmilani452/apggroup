@@ -1,6 +1,6 @@
 --[[
 	O caminho a pé dos bonecos do servidor (Game/Route), sem mundo: o PathfindingService e as paredes são de mentira.
-	- quem volta para o lugar dele não pula móvel: dá a volta; não havendo, por onde veio; e só então de um passo ao lado, e pulando;
+	- quem volta para o lugar dele não pula móvel: dá a volta; não havendo, o caminho de lá para cá, ao contrário; de um passo ao lado; por onde veio; e só então pulando;
 	- de NEAR studs de um ponto só passa ao seguinte se o corpo vai reto até ele; as marcas esquecem as voltas.
 	(No mundo inteiro, com a polícia e os seguranças de verdade: volta_spec; no mapa do jogo: tools/smoke/volta_check.py.)
 ]]
@@ -17,7 +17,7 @@ return function(t)
 		return Vector3.new(x, 3.2, z)
 	end
 
-	---------------------------------------------------------------- o PathfindingService de mentira: `finds(de onde, pulando)` diz se acha
+	---------------------------------------------------------------- o PathfindingService de mentira: `finds(de onde, pulando, para onde)` diz se acha
 	local finds: any = nil
 	local asked: { any } = {}
 	local service = { CreatePath = function(_, cfg: any): any
@@ -25,8 +25,8 @@ return function(t)
 		local from, to = nil, nil
 		function path:ComputeAsync(a: any, b: any)
 			from, to = a, b
-			table.insert(asked, { From = a, Jump = cfg.AgentCanJump, Radius = cfg.AgentRadius })
-			path.Status = if finds(a, cfg.AgentCanJump) then Enum.PathStatus.Success else Enum.PathStatus.NoPath
+			table.insert(asked, { From = a, To = b, Jump = cfg.AgentCanJump, Radius = cfg.AgentRadius })
+			path.Status = if finds(a, cfg.AgentCanJump, b) then Enum.PathStatus.Success else Enum.PathStatus.NoPath
 		end
 		function path:GetWaypoints(): { any }
 			return { { Position = from, Tag = cfg.AgentCanJump }, { Position = to, Tag = cfg.AgentCanJump } }
@@ -82,8 +82,8 @@ return function(t)
 	end
 	t.eq(find(false, back), back, "sem volta a dar nem de um passo ao lado: por onde veio, antes de sair pulando")
 	t.eq(find(false)[1].Tag, true, "sem ter por onde voltar, aí pula")
-	finds = function(p: any): boolean -- só acha saída de quem está para lá de x = 3
-		return p.X > 3
+	finds = function(p: any, _, q: any): boolean -- um canto fora da malha: para cá de x = 3 não se parte nem se chega
+		return p.X > 3 and q.X > 3
 	end
 	local way = find(false)
 	t.check(way ~= nil and way[1].Position == way[2].Position and (way[2].Position - at(3.5, 0)).Magnitude < 0.01, "encostado num canto: um passo para dentro, e dali")
@@ -93,8 +93,8 @@ return function(t)
 	asked = {}
 	t.eq(Route.Find(from, to, false), nil, "nem no passeio, em que o lugar pode ser dentro de um móvel")
 	t.eq(#asked, 2, "aí são duas contas: andando e pulando")
-	finds = function(p: any): boolean
-		return p.X > 6
+	finds = function(p: any, _, q: any): boolean
+		return p.X > 6 and q.X > 6
 	end
 	way = find(false)
 	t.check(way ~= nil and (way[2].Position - at(7, 0)).Magnitude < 0.01, "um passo não chega: dois")
@@ -104,6 +104,19 @@ return function(t)
 	t.eq(find(false), nil, "nem raspando numa quina")
 	walls = { { 1.5, 1.2, 2.5, 9, 3 } }
 	t.check(find(false) ~= nil, "com a quina mais longe, passa")
+
+	---------------------------------------------------------------- a quina de mão única: dela o Roblox não acha saída (nem de um passo, nem de dois), e até ela acha caminho
+	walls = {}
+	finds = function(p: any): boolean
+		return p.X > 12
+	end
+	way = find(false, back)
+	t.check(way ~= nil and way[1].Position == from and way[#way].Position == to and way[1].Tag == false, "numa quina de mão única: o caminho de lá para cá, ao contrário, sem pular")
+	t.eq(#asked, 2, "com duas contas: a ida, e a volta")
+	t.check(asked[2].From == to and asked[2].To == from, "a segunda é de lá para cá")
+	t.eq(find(true), nil, "atrás de alguém, não: segue reto, como sempre")
+	t.eq(#asked, 1, "e com uma conta só")
+	t.eq(Route.Find(from, to, false), nil, "no passeio também não")
 
 	---------------------------------------------------------------- o ponto seguinte
 	walls = {}

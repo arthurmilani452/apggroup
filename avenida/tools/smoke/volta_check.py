@@ -8,9 +8,10 @@ Confere a VOLTA A PÉ (NP4, NP6) no mapa de verdade (Open Cloud, Luau Execution)
 
 O Police, o Guards e o ShopDoors são os do jogo, no mapa publicado, e o caminho é o do PathfindingService do Roblox. O teste põe cada policial (quatro por zona, só aqui) num
 lugar de uma loja da zona dele aonde uma pessoa chega a pé, com a porta da frente fechada, e o derruba; e cada segurança, num lugar longe do posto. A FÍSICA NÃO RODA na Luau
-Execution: quem leva cada um até onde o Humanoid dele quer ir é o motor do passo.py, que para nas paredes. Quatro rodadas: derrubados com gente na zona, derrubados com a rua
-vazia (a zona dormindo), só os policiais, sem derrubar (o que perdeu a pessoa lá dentro), e um policial que segue alguém até os fundos da Relojoaria, por uma passagem em que um
-corpo cabe e o PathfindingService acha que não (volta por onde veio). O nocaute dura o do jogo (20 s).
+Execution: quem leva cada um até onde o Humanoid dele quer ir é o motor do passo.py, que para nas paredes. Cinco rodadas: derrubados com gente na zona, derrubados com a rua
+vazia (a zona dormindo), só os policiais, sem derrubar (o que perdeu a pessoa lá dentro), um policial em cada quina de vitrine das lojinhas (de onde o Roblox pode dizer que
+não há saída), e um policial que segue alguém até os fundos da Relojoaria, por uma passagem em que um corpo cabe e o PathfindingService acha que não (tem de voltar andando).
+O nocaute dura o do jogo (20 s).
 Não exercitado aqui: a física de verdade (degrau, quina, empurrão) e o reforço da câmera (é do turmas_check).
 """
 import json
@@ -131,6 +132,26 @@ for zone, list in spots do -- uma de cada loja por vez
 	end
 end
 
+-- as quinas da vitrine de cada lojinha, encostado na parede e no peitoril: a malha do Roblox tem ali, em algumas, um bolsão de onde só se entra (Route: o caminho ao contrário)
+local corners = {}
+r.corners = 0
+for _, shop in Workspace.SmallShops:GetChildren() do
+	local hall, front, id = shop:FindFirstChild("Hall"), shop:FindFirstChild("Fachada"), shop:GetAttribute("ShopId")
+	local sill = front and front:FindFirstChild("Sill")
+	local zone = if sill then PR.ZoneAt(sill.Position.X, sill.Position.Z) else 0
+	if not hall or not sill or not P.PerZone[zone] then continue end
+	corners[zone] = corners[zone] or {}
+	for _, name in { "WallL", "WallR" } do
+		local wall, c = hall[name], shop.Register.Position
+		local dx, dz = math.sign(c.X - wall.Position.X), math.sign(c.Z)
+		local at = Vector3.new(wall.Position.X + dx * (wall.Size.X / 2 + 1.05), 3.4, sill.Position.Z + dz * (sill.Size.Z / 2 + 1.05))
+		if Step.Free(at.X, at.Y, at.Z) and not Step.Free(at.X - dx * 0.2, at.Y, at.Z) and not Step.Free(at.X, at.Y, at.Z - dz * 0.2) then
+			table.insert(corners[zone], { id = id, at = at })
+			r.corners += 1
+		end
+	end
+end
+
 local home = {} -- o posto de cada segurança
 for _, m in all("Guards") do home[m] = m.PrimaryPart.Position end
 
@@ -214,19 +235,21 @@ local turn = {} -- zona -> o próximo lugar
 r.rounds = {}
 local ok, err = pcall(function()
 	for _, round in { { name = "derrubados, com gente na zona", crowd = true, knock = true, guards = true }, { name = "derrubados, com a rua vazia", crowd = false, knock = true, guards = true },
-		{ name = "perderam a pessoa lá dentro", crowd = true, knock = false, guards = false } } do
+		{ name = "perderam a pessoa lá dentro", crowd = true, knock = false, guards = false },
+		{ name = "encostados na quina da vitrine", crowd = true, knock = false, guards = false, corners = true } } do
 		local row = { name = round.name, cops = {}, guards = {}, before = table.clone(pushes) }
 		table.insert(r.rounds, row)
 		people(round.crowd)
 		task.wait(P.WakeCheck + 0.5)
 		shut()
 		table.clear(seen)
-		local list = {}
+		local list, nth = {}, {}
 		for _, m in all("Police") do
 			local zone = m:GetAttribute("Zone")
 			local mine = spots[zone] or {}
 			turn[zone] = (turn[zone] or 0) % math.max(#mine, 1) + 1
-			local spot = mine[turn[zone]]
+			nth[zone] = (nth[zone] or 0) + 1
+			local spot = if round.corners then (corners[zone] or {})[nth[zone]] else mine[turn[zone]]
 			if not spot then continue end
 			place(m, spot.at)
 			table.insert(list, { m = m, id = spot.id, at = spot.at, kind = "cops" })
@@ -327,6 +350,7 @@ def check(res):
     row(r["count"][0] == 20 and r["count"][1] == r["count"][2], f"{r['count'][0]} policiais e {r['count'][1]} seguranças no mapa ({r['count'][2]} postos)")
     shops = {s["id"]: s for s in r["shops"]}
     row(all(s["n"] >= 2 for s in shops.values()), "lugares de cada loja com caminho até a rua: " + ", ".join(f"{s['id']} (z{s['zone']}) {s['n']} de {s['tried']}" for s in shops.values()))
+    row(r["corners"] == 18, f"{r['corners']} quinas de vitrine nas lojinhas com polícia (18: duas em cada uma das nove)")
     row("fail" not in res, "as rodadas foram até o fim" + (f": {res.get('fail')}" if "fail" in res else ""))
     for one in r["rounds"]:
         for kind, what in (("cops", "policiais"), ("guards", "seguranças")):
@@ -352,7 +376,7 @@ def check(res):
         row(with_door <= pushed, f"{one['name']}: a porta fechada é empurrada por dentro ({', '.join(sorted(pushed & with_door))}" + (f"; faltou {', '.join(sorted(with_door - pushed))}" if with_door - pushed else "") + ")")
     deep = r.get("deep") or {}
     row(deep.get("chased") and deep.get("close", 99) < 6 and deep.get("blind"), f"atrás de alguém até os fundos da Relojoaria: chegou a {deep.get('close', -1):.0f} studs dele, em {deep.get('from')}, de onde o Roblox não acha saída")
-    row(deep.get("done") and deep["leap"] < LEAP, f"atrás de alguém até os fundos da Relojoaria: volta por onde veio, andando ({deep.get('done') or -1:.0f} s, maior passo {deep.get('leap', -1):.1f})"
+    row(deep.get("done") and deep["leap"] < LEAP, f"atrás de alguém até os fundos da Relojoaria: volta de lá andando ({deep.get('done') or -1:.0f} s, maior passo {deep.get('leap', -1):.1f})"
         + ("" if deep.get("done") and deep["leap"] < LEAP else "; " + " ".join(deep.get("trail") or [])))
     noise = [m for m in res["logs"] if "Animation" not in m["text"]]
     row(not noise, "nenhum erro nem aviso" + (": " + json.dumps(noise[:4], ensure_ascii=False)[:600] if noise else ""))

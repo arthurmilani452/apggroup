@@ -8,8 +8,10 @@
 	- leap = está atrás de alguém: pode pular por cima dos móveis, como o ladrão pulou. Quem só volta para o lugar dele dá a volta. Não havendo volta (numa
 	  passagem estreita, atrás de um balcão, um corpo cabe e o PathfindingService acha que não), vai por onde veio (back), que é mais comprido; sem ele, pula.
 	- clear(a, b) = nada na linha de a até b (com a folga de 1,5 stud no fim que o clearLine dos dois tem).
-	- Encostado num canto, o Roblox não acha de onde partir. Quem precisa chegar (dá o clear) tenta então de um passo para dentro, em volta dele (não dando, de
-	  dois), e esse passo vira o começo. São muitas contas: quem passeia, ou está atrás de alguém que subiu num telhado, não faz isso a cada vez.
+	- Encostado num canto, o Roblox pode não achar de onde partir. Quem precisa chegar (dá o clear) pede então o caminho de lá para cá e o faz ao contrário: em volta
+	  de algumas quinas (a da vitrine de cinco lojinhas) a malha do Roblox tem um bolsão de uns 9 studs em que se entra e de onde ele diz que não se sai. Não dando,
+	  tenta de um passo para dentro, em volta dele (e depois de dois), e esse passo vira o começo. São muitas contas: quem passeia, ou está atrás de alguém que subiu
+	  num telhado, não faz isso a cada vez.
 ]]
 
 local PathfindingService = game:GetService("PathfindingService")
@@ -51,6 +53,19 @@ function Route.Fits(clear: Clear, a: Vector3, b: Vector3): boolean
 	return clear(from, to) and clear(from + side, to + side) and clear(from - side, to - side)
 end
 
+-- o caminho de lá para cá, ao contrário
+local function reversed(from: Vector3, to: Vector3): Way?
+	local way = ask(to, from, false)
+	if way == nil then
+		return nil
+	end
+	local turned = {}
+	for k = #way, 1, -1 do
+		table.insert(turned, way[k])
+	end
+	return turned
+end
+
 -- de um passo para dentro, em volta dele
 local function aside(from: Vector3, to: Vector3, clear: Clear): Way?
 	for _, step in ASIDE do
@@ -73,7 +88,7 @@ function Route.Find(from: Vector3, to: Vector3, leap: boolean, clear: Clear?, ba
 	if leap then
 		return ask(from, to, true)
 	end
-	return ask(from, to, false) or (if clear then aside(from, to, clear) else nil) or back or ask(from, to, true)
+	return ask(from, to, false) or (if clear then reversed(from, to) or aside(from, to, clear) else nil) or back or ask(from, to, true)
 end
 
 function Route.Next(way: Way, index: number, at: Vector3, clear: Clear): number

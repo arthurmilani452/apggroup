@@ -15,6 +15,7 @@ local CFrame, Vector3, Enum = roblox.CFrame, roblox.Vector3, roblox.Enum
 local SRC = "avenida/src/"
 local FRAME = 1 / 30
 local CELL = 1
+local EDGE = { 765, -112, 1005, 36 } -- a borda do mapa (x0, z0, x1, z1), em volta da ronda da zona 4 e da loja: sem ela a procura do caminho até a ponta da ronda não acaba
 
 -- x0, z0, x1, z1 e a altura: tudo o que segura quem anda na Eletrônicos (zona 4, do lado de z negativo; a porta fica em z = -36, de x = 947 a 963)
 local WALLS = {
@@ -33,6 +34,14 @@ local PIT = { { 918, -86.4, 926, -85.4, 18 }, { 918, -79.6, 926, -78.6, 18 }, { 
 -- e um beco com curva (só no teste): entra-se por (932, -54.8), sobe-se até a passagem de (925.5, -46.2) e chega-se ao fundo. As duas passagens têm 2,4 studs: um corpo
 -- cabe, e o caminho em grade (que quer 2,8) acha que não
 local NOOK = { { 919, -57, 932, -56, 18 }, { 919, -45, 932, -44, 18 }, { 919, -57, 920, -44, 18 }, { 931, -53.6, 932, -44, 18 }, { 925, -56, 926, -47.4, 18 } }
+-- e uma quina (só no teste), a da vitrine da Antiquário: a parede da esquerda e o peitoril, com a rua do outro lado dos dois. Em volta dela, a malha do Roblox tem um bolsão
+-- de mão única: de dentro dele para fora o PathfindingService diz que não há caminho, e de fora para dentro há (medido no mapa em 28/12/2026: do canto, 0 de 25; para
+-- ele, 25 de 25). Dos passos para dentro do Route, nenhum sai do bolsão
+local CORNER = { { 929, -64, 930, -37, 18 } }
+local CORNER_AT = { X = 931.05, Z = -38.05 }
+local function trapped(at: any): boolean
+	return at.X > 930 and at.X < 941 and at.Z > -49 and at.Z < -37
+end
 local FAR = Vector3.new(0, 3.4, 0) -- a praça
 
 local chunks: { [string]: any } = {} -- cada módulo compila uma vez só; cada mundo tem o seu
@@ -263,7 +272,7 @@ local function World(more: { any }?): any
 	local function open(x: number, z: number): boolean
 		local key = x * 10000 + z
 		if free[key] == nil then
-			free[key] = not solid(x * CELL, z * CELL, 1.4, true)
+			free[key] = x > EDGE[1] and x < EDGE[3] and z > EDGE[2] and z < EDGE[4] and not solid(x * CELL, z * CELL, 1.4, true)
 		end
 		return free[key]
 	end
@@ -287,7 +296,7 @@ local function World(more: { any }?): any
 		local x0, z0 = near(math.round(from.X / CELL), math.round(from.Z / CELL))
 		local x1, z1 = near(math.round(to.X / CELL), math.round(to.Z / CELL))
 		local list, came, at = { { x0, z0 } }, { [x0 * 10000 + z0] = 0 }, 1
-		while at <= #list and #list < 30000 do
+		while at <= #list and #list < 40000 do
 			local n = list[at]
 			if math.abs(n[1] - x1) <= 1 and math.abs(n[2] - z1) <= 1 then
 				local back, i = { to }, at
@@ -321,7 +330,8 @@ local function World(more: { any }?): any
 		function path:ComputeAsync(from: any, to: any)
 			W.paths += 1
 			task.wait(0.08)
-			points = route(from, to)
+			local trap = W.trap
+			points = if trap and trap(from) and not trap(to) then nil else route(from, to)
 			path.Status = if points then Enum.PathStatus.Success else Enum.PathStatus.NoPath
 		end
 		function path:GetWaypoints(): { any }
@@ -682,6 +692,16 @@ return function(t)
 		local seconds, leap = out(W, root, W.Config.Police.Astray - 5)
 		t.check(seconds ~= nil and leap < 2, ("policial num beco: sai por onde entrou (%s s, maior salto %.1f)"):format(tostring(seconds), leap))
 		quiet(W, "policial num beco")
+	end
+	for _, case in { { true, true, "derrubado" }, { false, true, "que só perdeu a pessoa" }, { true, false, "derrubado, com a rua vazia" } } :: { any } do -- na quina de mão única
+		local W, Police, cop, root = officer(CORNER_AT.X, CORNER_AT.Z, case[2], CORNER)
+		W.trap = trapped
+		if case[1] then
+			knock(Police, cop)
+		end
+		local seconds, leap = out(W, root, W.Config.Police.DownTime + 10)
+		t.check(seconds ~= nil and leap < 2, ("policial %s na quina da vitrine: sai andando (%s s, maior salto %.1f, está em %.1f, %.1f)"):format(case[3], tostring(seconds), leap, root.Position.X, root.Position.Z))
+		quiet(W, "policial na quina da vitrine")
 	end
 	do -- o vão da porta (16 studs, em x = 955 e z = -36, a rua do lado de z maior): atravessa-se pelo meio, e de lado primeiro se vai para a frente dele
 		local W = World()
