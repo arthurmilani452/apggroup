@@ -104,7 +104,7 @@ local ok, err = xpcall(function()
 	Registry.RateLimit = { Allow = function() return true end }
 	local lot = Instance.new("Model") -- a base dela, perto do segundo bueiro
 	lot.WorldPivot, lot.Parent = CFrame.new(230, 0, 60), map
-	Registry.Plots = { Of = function(p) return if p.plot then lot else nil end, Models = function() return {} end, OwnerOf = function() return nil end, IsInside = function() return false end, IndexOf = function() return nil end }
+	Registry.Plots = { Of = function(p) return if p.plot then lot else nil end, Models = function() return {} end, OwnerOf = function() return nil end, HolderOf = function() return nil end, IsInside = function() return false end, IndexOf = function() return nil end }
 	Registry.Ranking = { Earned = function() end }
 	Registry.Store = { SpeedTimes = function() return 1 end, Has = function() return false end }
 	local restored = {}

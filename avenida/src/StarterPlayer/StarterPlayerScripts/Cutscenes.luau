@@ -333,6 +333,7 @@ type Extra = {
 }
 local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, number?), caption: string?, stillOk: (() -> boolean)?, extra: Extra?)
 	cinemaActive = true
+	local body = player.Character -- resetou no meio (Game/Reset): a cena era do corpo antigo e acaba na hora
 	local gui: ScreenGui? = nil
 	local top: Frame?, bottom: Frame? = nil, nil
 	local skipped = false
@@ -385,7 +386,7 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, 
 		while not skipped do
 			local elapsed = os.clock() - t0
 			local alpha = if extra and extra.clock then extra.clock(elapsed) else elapsed / seconds
-			if alpha >= 1 or not (stillOk or calm)() then
+			if alpha >= 1 or player.Character ~= body or not (stillOk or calm)() then
 				break
 			end
 			camera = workspace.CurrentCamera

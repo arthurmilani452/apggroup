@@ -1,11 +1,14 @@
 --[[
 	RevengeRules: as contas da VINGANÇA (Config.Revenge), sem Roblox (o Lune testa). Quem marca, paga e guarda é o servidor (Game/Revenge); a tela
 	só mostra. Levaram dinheiro do cofre da pessoa: o ladrão fica marcado por 24 horas, e invadir ele de volta paga metade a mais.
-	`state` é o campo Revenge do save da VÍTIMA: { List = { { Id, Name, Took, Until } }, Paid = { ["id"] = até quando }, Count, Day, Today }.
-	Took = quanto ele levou dela nestas 24 h; Until e Paid = segundos Unix do servidor; Count = vinganças da vida; Today = as pagas no dia Day.
+	`state` é o campo Revenge do save da VÍTIMA: { List = { { Id, Name, Took, Until, Away? } }, Paid = { ["id"] = até quando }, Count, Day, Today }.
+	Took = quanto ele levou nestas 24 h (o teto da vingança); Away = quanto disso foi com ela fora do jogo (o recado dos vizinhos): quem pagou foi o
+	jogo, dela não saiu nada (nil = nenhum; o save de antes não tem); Until e Paid = segundos Unix do servidor; Count = vinganças da vida; Today = as
+	pagas no dia Day.
 	  RevengeRules.Clean(state, agora)                  - o que veio do save, sem nada torto nem vencido (sempre uma tabela nova e completa)
-	  RevengeRules.Mark(state, id, nome, levou, agora)  - marca o ladrão (o mesmo renova: soma o que levou e o relógio recomeça). Passou de Max: sai
-	                                                      o que ia acabar primeiro. Devolve a marca, ou nil
+	  RevengeRules.Mark(state, id, nome, levou, agora, fora?) - marca o ladrão (o mesmo renova: soma o que levou e o relógio recomeça). Passou de Max: sai
+	                                                      o que ia acabar primeiro. fora = foi com ela fora do jogo. Devolve a marca, ou nil
+	  RevengeRules.Lost(marca)                          - quanto saiu mesmo do cofre dela: o número que a tela mostra (0 = só invadiu com ela fora)
 	  RevengeRules.Find(state, id, agora)               - a marca dele, se ainda está de pé
 	  RevengeRules.From(state, id, agora)               - desde quando ele paga: já (agora), quando fizer 24 h da última vingança nele, ou quando o
 	                                                      dia virar (as PerDay de hoje acabaram)
@@ -17,7 +20,7 @@
 	  RevengeRules.Day(agora) / NextDay(agora)          - o dia de Brasília (o das missões), e quando ele vira
 	Para a tela (RevengeFX):
 	  RevengeRules.Live(lista, agora, bases)            - da lista do State, quem paga agora e está no servidor, o que levou mais primeiro: { { Id, Name,
-	                                                      Took, Plot } }. bases = { [id do dono] = número da base }
+	                                                      Took, Plot, Away? } }. bases = { [id do dono] = número da base }
 	  RevengeRules.Seal(carimbo, até) / Sealed(texto, agora) - o atributo Juros do terreno ("2|1798200600"): escreve, e lê (nil = nenhum, ou já passou)
 ]]
 
@@ -26,7 +29,7 @@ local MissionRules = require(script.Parent.MissionRules)
 
 local RevengeRules = {}
 
-export type Mark = { Id: number, Name: string, Took: number, Until: number }
+export type Mark = { Id: number, Name: string, Took: number, Until: number, Away: number? }
 export type State = { List: { Mark }, Paid: { [string]: number }, Count: number, Day: number, Today: number }
 export type Paid = { Extra: number, Count: number, Stamp: number, New: boolean }
 
@@ -50,6 +53,16 @@ end
 
 function RevengeRules.NextDay(now: number): number
 	return MissionRules.NextAt(Config.Missions, now)
+end
+
+-- o Away de uma marca, do save ou da tela: nunca mais que o Took dela, e nil quando não há
+local function away(one: any): number?
+	local paid = math.clamp(number(one.Away, 0), 0, math.max(0, number(one.Took, 0)))
+	return if paid > 0 then paid else nil
+end
+
+function RevengeRules.Lost(one: any): number
+	return math.floor(math.max(0, number(one.Took, 0)) - (away(one) or 0))
 end
 
 ---------------------------------------------------------------------
@@ -85,7 +98,7 @@ function RevengeRules.Clean(raw: any, now: number): State
 		if type(one) == "table" and valid(one.Id) and not indexOf(state.List, one.Id) then
 			local took, untilAt = number(one.Took, 0), math.min(number(one.Until, 0), now + SPAN)
 			if took > 0 and untilAt > now then
-				table.insert(state.List, { Id = one.Id, Name = if type(one.Name) == "string" and one.Name ~= "" then one.Name else NAMELESS, Took = took, Until = untilAt })
+				table.insert(state.List, { Id = one.Id, Name = if type(one.Name) == "string" and one.Name ~= "" then one.Name else NAMELESS, Took = took, Until = untilAt, Away = away(one) })
 			end
 		end
 	end
@@ -108,16 +121,18 @@ function RevengeRules.Find(state: State, id: any, now: number): Mark?
 	return if one and one.Until > now then one else nil
 end
 
-function RevengeRules.Mark(state: State, id: any, name: any, took: any, now: number): Mark?
+function RevengeRules.Mark(state: State, id: any, name: any, took: any, now: number, outside: boolean?): Mark?
 	if not valid(id) or not (number(took, 0) > 0) then
 		return nil
 	end
 	local old = RevengeRules.Find(state, id, now)
+	local paid = (if old then old.Away or 0 else 0) + (if outside then took else 0)
 	local new: Mark = {
 		Id = id,
 		Name = if type(name) == "string" and name ~= "" then name else NAMELESS,
 		Took = took + (if old then old.Took else 0),
 		Until = now + SPAN,
+		Away = if paid > 0 then paid else nil,
 	}
 	local at = indexOf(state.List, id)
 	if at then
@@ -203,14 +218,14 @@ end
 -- A tela
 ---------------------------------------------------------------------
 
-export type Live = { Id: number, Name: string, Took: number, Plot: number }
+export type Live = { Id: number, Name: string, Took: number, Plot: number, Away: number? }
 
 function RevengeRules.Live(list: any, now: number, plots: { [number]: number }): { Live }
 	local out: { Live } = {}
 	for _, one in if type(list) == "table" then list else {} do
 		local plot = if type(one) == "table" and valid(one.Id) then plots[one.Id] else nil
 		if plot and number(one.From, math.huge) <= now and number(one.Until, 0) > now then
-			table.insert(out, { Id = one.Id, Name = if type(one.Name) == "string" then one.Name else NAMELESS, Took = math.max(0, number(one.Took, 0)), Plot = plot })
+			table.insert(out, { Id = one.Id, Name = if type(one.Name) == "string" then one.Name else NAMELESS, Took = math.max(0, number(one.Took, 0)), Plot = plot, Away = away(one) })
 		end
 	end
 	table.sort(out, function(a, b)

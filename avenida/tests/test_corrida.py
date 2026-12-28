@@ -18,6 +18,7 @@ import common  # noqa: E402
 import corrida  # noqa: E402
 import ranking  # noqa: E402
 from acabamento import SPAWN_AT  # noqa: E402
+from PIL import ImageFont  # noqa: E402
 from test_blender_models import rows  # noqa: E402
 from test_builder import _attrs, _blocking, _box, _corners, _hits_rect, _kids, _name, _parts, _pos, _size, _walk, _workspace  # noqa: E402
 
@@ -97,6 +98,19 @@ def test_the_sign_says_it_on_both_sides(sign):
     assert solid == ["Hitbox"]
     assert {n for n in _attrs(sign) if n.startswith("Pivot_")} == {"Pivot_AsaD", "Pivot_AsaE", "Pivot_PeD", "Pivot_Botao"}  # o que se mexe no último minuto
     assert len(_parts(sign)) <= 22
+
+
+def test_the_half_hour_countdown_fits_the_sign(sign):
+    """A corrida é de meia em meia hora: de 30:00 para baixo o número tem uma letra a mais, enche a altura toda do visor e ainda sobra dos lados."""
+    assert _number(RACE, "Every") == 1800
+    label = _kids(_kids(_kids(sign)["Visor"])["Front"])["Time"]
+    assert _value(label, "Text").text == "30:00" and _value(label, "TextScaled").text == "true"
+    size = {k: float(_value(label, "Size").find(k).text) for k in ("XS", "YS")}
+    wide, high = corrida.VISOR[0] * corrida.PPS * size["XS"], corrida.VISOR[1] * corrida.PPS * size["YS"]
+    font = ImageFont.truetype(os.path.join(AVENIDA, "art", "blender", "fontes", "LuckiestGuy-Regular.ttf"), high)
+    for left in range(0, 1801):
+        text = f"{left // 60}:{left % 60:02d}"
+        assert font.getlength(text) < wide * 0.9, text
 
 
 def test_the_sign_is_in_sight_and_out_of_the_way(ws, sign):

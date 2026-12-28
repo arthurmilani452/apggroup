@@ -5,7 +5,6 @@
 	  - SoundRules.ShopClosed(antes, agora, desdeVirada): FECHADA só quando a loja FECHA no meio da rodada (antes aberta, agora
 	    fechada); nunca ao entrar (sem leitura de antes), nem ao reabrir, nem junto da virada da rodada;
 	  - SoundRules.Grab(raridade): o nome do som do item pela raridade; raridade ruim, nenhum;
-	  - SoundRules.BeltRunning(velocidade, distância, alcance): o laço da esteira só com a lona andando e perto;
 	  - todos os nomes que a regra devolve existem no Config.Sounds.
 	Puro (sem o Lune): roda também dentro do Roblox no game_check.
 ]]
@@ -54,14 +53,6 @@ return function(t)
 	t.eq(S.Grab("Mitico"), nil, "raridade que não existe: nenhum som")
 	t.eq(S.Grab(nil), nil, "sem raridade: nenhum som")
 
-	-- a esteira: lona andando e perto
-	local far = Config.Sounds.MaxDistance
-	t.eq(S.BeltRunning(16, 10, far), true, "andando e perto: toca")
-	t.eq(S.BeltRunning(0, 10, far), false, "parada: não toca")
-	t.eq(S.BeltRunning(16, far + 1, far), false, "longe: não toca")
-	t.eq(S.BeltRunning(16, far, far), true, "no limite: toca")
-	t.eq(S.BeltRunning(0 / 0, 10, far), false, "velocidade NaN: não toca")
-
 	-- os nomes de som que o resto da tela usa (Legendary, LevelUp, ShopClosed, Treadmill, Siren) têm ID
 	for _, name in { "Legendary", "LevelUp", "ShopClosed", "Treadmill", "Siren" } do
 		t.check(type(Config.Sounds[name]) == "string" and Config.Sounds[name] ~= "", "Config.Sounds." .. name .. " tem ID")
@@ -82,7 +73,7 @@ return function(t)
 	t.check(string.find(main, 'FX.Sound("LevelUp")', 1, true) ~= nil, "ClientMain: LevelUp só do Event do dono, sem posição")
 	t.check(string.find(main, "SoundFX", 1, true) ~= nil, "ClientMain liga o SoundFX")
 	local sfx = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/SoundFX.luau")
-	t.check(string.find(sfx, 'FX.Loop("Treadmill"', 1, true) ~= nil, "SoundFX: laço da esteira")
+	t.eq(string.find(sfx, "FX.Loop", 1, true), nil, "SoundFX: nenhum laço (a esteira não faz barulho: esteira_muda_spec)")
 	t.check(string.find(sfx, 'FX.Sound("ShopClosed"', 1, true) ~= nil, "SoundFX: FECHADA")
 	t.check(string.find(sfx, "SoundRules.ShopClosed", 1, true) ~= nil, "SoundFX: FECHADA vem da regra")
 end

@@ -34,9 +34,9 @@ OPEN = range(1, common.MAP["ActiveZones"] + 1)
 # quantas peças cada zona ganhou (e o teto: menos peças, maiores)
 CAME_IN = {
     1: {"ArvoreRedonda": 3, "Bandeirinhas": 1, "Orelhao": 1, "VaralRoupa": 1},  # a quarta árvore deu lugar à vitrine da Pata Suja (27/12)
-    2: {"Coqueiro": 3, "VaralLuz": 2, "ChineloPerdido": 1},  # o varal de luz é uma peça só, em duas âncoras
+    2: {"Coqueiro": 3, "ChineloPerdido": 1},
     3: {"Cacto": 2, "CactoChapeu": 1},  # o terceiro cacto ficava na frente da porta da Osso Duro (27/12)
-    5: {"VaralLuz": 2, "Canteiro": 4, "CarameloOuro": 1},
+    5: {"Canteiro": 4, "CarameloOuro": 1},
 }
 WENT_OUT = {1: ("Lixeira", "Vaso", "Hidrante"), 2: ("Vaso", "Hidrante"), 3: ("Vaso", "Hidrante"), 5: ("Hidrante", "Balaustrada")}
 
@@ -188,8 +188,7 @@ def test_few_big_pieces_and_the_small_ones_left(mapa, ruas_do_mapa):
     for name, x, _, _ in _anchors(ruas_do_mapa):
         got[_zone(x)][name] += 1
     assert {n: dict(c) for n, c in got.items()} == CAME_IN
-    pieces = sum(sum(c.values()) for c in CAME_IN.values()) - 2  # cada varal de luz são duas âncoras
-    assert pieces == 20
+    assert sum(sum(c.values()) for c in CAME_IN.values()) == 18
     gone = [(name, round(x), round(z)) for name, x, _, z in _anchors(mapa)
             if x < world.BARRIER_X and x >= world.X0 and world.WALK0 - 0.5 < abs(z) < world.WALK1 + 2
             and name in WENT_OUT.get(_zone(x), ())]
@@ -227,7 +226,8 @@ def test_new_pieces_stay_out_of_the_way(ruas_do_mapa):
 def test_strings_pass_high_above_the_road():
     """O ponto mais baixo das bandeirinhas e dos varais fica acima de um caminhão (e a corda não passa do alto dos postes)."""
     assert ruas.TOP - ruas.STRING["sag"] - 2.0 > 8.0
-    assert len(ruas.FLAGS) == 1 and len(ruas.LIGHTS) == 2, "poucos trechos: a avenida não vira feira"
+    assert len(ruas.FLAGS) == 1, "poucos trechos: a avenida não vira feira"
+    assert not hasattr(ruas, "LIGHTS"), "varal de lâmpadas de poste a poste não volta (dono, 27/12)"
 
 
 def test_the_map_draw_is_left_alone():
@@ -408,7 +408,7 @@ def test_pictures_on_disk_match_the_scripts():
 
 
 def test_models_are_built_and_light():
-    """Os dez modelos das quatro zonas (art/blender/RuaZonas.py) e o poste do Centro Financeiro (Cofrao.py) estão no models.json, cada um embaixo
+    """Os dez modelos das quatro zonas (RuaZonas.py e, os postes, PostesVidro.py) e o poste do Centro Financeiro estão no models.json, cada um embaixo
     do teto dele e da regra da rua; os dez juntos, no teto de sempre."""
     rows = {r["name"]: r for r in json.load(open(os.path.join(AVENIDA, "art", "blender", "out", "models.json"), encoding="utf-8"))}
     for name, limit in ruas.MODELS.items():

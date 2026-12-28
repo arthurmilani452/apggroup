@@ -35,6 +35,7 @@ def test_the_tools_match_the_blender_models():
         seen.add(name)
     acts = "".join((SHARED / (name + ".luau")).read_text(encoding="utf-8") for name in ("RobActsBig", "RobActsSmall", "RobActsNew", "RobItemsBig", "RobItemsSmall", "RobItemsHack"))
     used = set(re.findall(r'^\t(?:Model|Prop) = "(\w+)"', acts, re.M))
+    used |= set(re.findall(r'^\t{1,2}(?:Model|Prop) = "(\w+)"', (SHARED / "RobGestures.luau").read_text(encoding="utf-8"), re.M))
     assert used <= seen and seen <= used, f"ferramentas: nas cenas {sorted(used)}, em RobActs.Tools {sorted(seen)}"
 
 

@@ -117,9 +117,11 @@ local function ghostOf(model: Model?, life: number): (Model?, BasePart?)
 			d:Destroy()
 		end
 	end
-	local skate = ghost:FindFirstChild("Skate")
-	if skate then
-		skate:Destroy()
+	for _, name in { "Skate", "Veiculo" } do
+		local under = ghost:FindFirstChild(name)
+		if under then
+			under:Destroy()
+		end
 	end
 	local humanoid = ghost:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -464,7 +466,7 @@ function EscapeFX.Start()
 		end
 		local born = false -- quem entrou no meio já está andando: não sobe de novo
 		local function refresh()
-			if character:GetAttribute("Skate") == true then
+			if character:GetAttribute("Skate") == true and character:GetAttribute("Ride") == nil then -- (num veículo da corrida quem anima é o RideFX)
 				startRide(character)
 				local ride = riding[character] and riding[character].Ride
 				if ride and born then

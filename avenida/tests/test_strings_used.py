@@ -157,10 +157,11 @@ def treadmill_stages():
     return len(stages)
 
 
-def hud_counters():
-    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "Hud.luau"), encoding="utf-8").read()
-    m = re.search(r"local COUNTERS = \{([^}]*)\}", text)
-    assert m, "COUNTERS do Hud não achado"
+def menu_tiles():
+    """Os ladrilhos do MENU (cada um tem o nome dele escrito embaixo do desenho)."""
+    text = open(os.path.join(SHARED, "MenuRules.luau"), encoding="utf-8").read()
+    m = re.search(r"MenuRules\.Tiles = \{([^}]*)\}", text)
+    assert m, "MenuRules.Tiles não achado"
     return re.findall(r'"(\w+)"', m.group(1))
 
 
@@ -236,11 +237,12 @@ def malas_finds():
 
 
 def mark_ids(name):
-    """O cartão do ladrão (Config.Card): as 12 portas (Doors) ou os 12 desenhos (Styles)."""
+    """O cartão do ladrão (Config.Card): as portas (Doors, uma por linha: loja nova ganha a dela) ou os 12 desenhos (Styles)."""
     block = re.search(r"^\t" + name + r" = \{\n(.*?)^\t\}", _config_block("Card"), re.S | re.M)
     assert block, f"Config.Card.{name} não achado"
     ids = re.findall(r'^\t\t(?:\{ Id = "(\w+)"|(\w+) = \{)', block.group(1), re.M)
-    assert len(ids) == 12, f"Config.Card.{name} mudou de forma"
+    want = 12 if name == "Styles" else len(re.findall(r"^\t\t[^\s}-]", block.group(1), re.M))
+    assert len(ids) == want >= 12, f"Config.Card.{name} mudou de forma"
     return [a or b for a, b in ids]
 
 
@@ -249,6 +251,13 @@ def shelves():
     text = open(CONFIG, encoding="utf-8").read()
     prize = re.search(r"\bPrize = \{([^}]*)\}", text[text.index("Config.Trophies = {"):]).group(1)
     return [str(n) for n in range(1, len(prize.split(",")) + 1)]
+
+
+def rides():
+    """Os veículos da corrida (Config.Rides.Order)."""
+    ids = re.findall(r'"(\w+)"', re.search(r"\bOrder = \{([^}]*)\}", _config_block("Rides")).group(1))
+    assert len(ids) == 6, "Config.Rides.Order mudou de forma"
+    return ids
 
 
 def prefix_rules():
@@ -270,7 +279,7 @@ def prefix_rules():
         "CLIMA_ON_": clima,
         "HUD_DEC_": config_ids("Decoders", True),
         "HUD_PIS_": config_ids("Pistons", True),
-        "HUD_ICON_": hud_counters(),
+        "MENU_": menu_tiles(),
         "TUT_": [str(n) for n in range(1, config_number("Tutorial", "Steps") + 1)],
         # as duas metades do nome da quadrilha (GangBadge.Name)
         "GANG_A_": gang_words("First"),
@@ -311,6 +320,9 @@ def prefix_rules():
         # as malas trancadas: as quatro malas, e o nome e a piada de cada achado
         "MALA_NAME_": ["Comum", "Rara", "Epica", "Lendaria", "Amanha"],
         "TOMORROW_GIFT_": ["Natal", "Carimbo"],  # o presente de amanhã (TomorrowRules.Gift)
+        # a janela dos golpes: a placa de cada quarteirão do mapa (a praça tem a PHONE_PLAZA) e o que a base e o ferro-velho fazem
+        "PHONE_ZONE_": [str(n) for n in range(1, config_number("Map", "ActiveZones") + 1)],
+        "PHONE_ABOUT_": ["Base", "JunkShop"],
         "LOOK_": re.findall(r'Kind = "(\w+)", Cookies = ', _config_block("HomeGuards")),  # os visuais raros do cachorro (LookRules)
         "CODE_PIG_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),  # o porquinho de cada marco da senha do dia
         "CODE_PRIZE_": re.findall(r'Pig = "(\w+)"', _config_block("DailyCode")),
@@ -328,11 +340,15 @@ def prefix_rules():
         "ARM_": re.findall(r'\{ Id = "(\w+)", Model = "Rara', _config_block("RareArms")),  # os visuais raros das armas (ArmRules)
         "ARM_LOOK_": ["Raro", "Epico", "Lendario"],
         "RIVAL_": re.findall(r'\{ Id = "(\w+)", User = ', _config_block("Rivals")),
-        # o cartão do ladrão: a zona (0 = a avenida inteira), "na loja tal" de cada uma das 12 portas, e o nome e o feito de cada desenho
+        # o cartão do ladrão: a zona (0 = a avenida inteira), "na loja tal" de cada uma das portas, e o nome e o feito de cada desenho
         "MARK_ZONE_": [str(n) for n in range(0, config_number("Map", "ActiveZones") + 1)],
         "MARK_AT_": mark_ids("Doors"),
         "MARK_STYLE_": mark_ids("Styles"),
         "MARK_DEED_": mark_ids("Styles"),
+        # os veículos da corrida: o nome (o skate é mais um da garagem), "para o quê" faltam as taças e a dica da primeira vez
+        "RIDE_": rides() + ["Skate"],
+        "RIDE_TO_": rides(),
+        "RIDE_ON_": rides(),
     }
 
 

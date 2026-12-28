@@ -7,7 +7,8 @@
 	  OfferRules.Wants(cfg, own, key)              -> esse item está à venda e ainda serve para ele?
 	  OfferRules.Pick(cfg, memory, own, moment, now, skip?) -> a chave a oferecer, ou nil. skip = { [chave] = true }: agora não
 	  OfferRules.Show(memory, key, now)            -> apareceu: conta o respiro (Every) e as vezes do item (PerItem)
-	  OfferRules.Calm(t)                           -> dá para mostrar agora? Nunca em perseguição, com o malote, caído, escondido, em cena, com um painel aberto ou no tutorial
+	  OfferRules.Calm(t)                           -> dá para mostrar agora? Nunca em perseguição, com o malote, caído, escondido, em cena, com um painel
+	                                                  aberto, com uma festa ou um prêmio na tela ou no tutorial
 	  OfferRules.For(cfg, key)                     -> o que se compra quando a pessoa prova `key` (a dança do VIP vem no VIP)
 	  OfferRules.Spot(tela, altura)                -> em pixels: a beirada direita do cartão, o meio da altura dele e o x de fora da tela, por onde
 	                                                  entra e sai. tela = a do HudLayout (Hud.Screen()); altura antes da escala
@@ -21,7 +22,7 @@ local OfferRules = {}
 
 export type Memory = { Began: number, Last: number?, Shown: { [string]: number }, Count: number, Sum: number }
 
-local BUSY = { "Chased", "Carrying", "Knocked", "Hidden", "Scene", "Panel", "Tutorial", "Dead", "Trying" }
+local BUSY = { "Chased", "Carrying", "Knocked", "Hidden", "Scene", "Panel", "Prize", "Tutorial", "Dead", "Trying" }
 
 function OfferRules.New(now: number): Memory
 	return { Began = now, Last = nil, Shown = {}, Count = 0, Sum = 0 }
@@ -76,8 +77,8 @@ function OfferRules.Calm(t: { [string]: any }): boolean
 	return true
 end
 
--- do lado direito, no meio da altura (no tablet, em cima do ATACAR). No celular, embaixo dos botões e do cartão da rota, do lado esquerdo, porque a
--- direita é do ATACAR, da fuga e do pulo. Deitado, o canto de baixo à esquerda é do dedão que anda: o cartão encosta no boneco
+-- do lado direito, no meio da altura (no tablet, em cima do ATACAR). No celular, embaixo do cartão da rota, do lado esquerdo, porque a direita é do
+-- ATACAR, da fuga e do pulo. Deitado, o canto de baixo à esquerda é do dedão que anda: o cartão encosta no boneco
 function OfferRules.Spot(s: HudLayout.Screen, height: number): (number, number, number)
 	local L, k = Config.UI.Offer, s.Scale
 	if not s.Touch or math.min(s.W, s.H) > Config.UI.Escape.SmallScreen then
@@ -89,9 +90,8 @@ function OfferRules.Spot(s: HudLayout.Screen, height: number): (number, number, 
 	end
 	local at = HudLayout.Of(s)
 	local route = at.CenterTop + (Config.Route.Card.H + L.Close / 2 - 8) * k + 2 -- a folga do dedo no X não pega o cartão da rota
-	local top = if at.Stacked then route else math.max(route, at.Menu.Y + at.Menu.H + L.Gap) -- com os botões em pé, na lateral, ele cabe do lado
-	local x = if s.W > s.H then s.W / 2 - L.Body * k else (L.Margin + L.W) * k
-	return math.floor(x), math.ceil(top + height * k / 2), -60
+	local x = if s.W > s.H then HudLayout.Beside(s, L.W * k, L.Body) + L.W * k else (L.Margin + L.W) * k
+	return math.floor(x), math.ceil(route + height * k / 2), -60
 end
 
 function OfferRules.For(cfg: any, key: string): string

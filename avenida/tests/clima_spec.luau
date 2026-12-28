@@ -26,7 +26,7 @@ return function(t)
 		end
 	end)
 
-	part("nunca dois iguais seguidos, nem na emenda da fila; os três aparecem o mesmo tanto", function()
+	part("nunca dois iguais seguidos, nem na emenda da fila; os dois aparecem o mesmo tanto, e a neblina saiu", function()
 		local seen = {}
 		for slot = 0, #C.Order - 1 do
 			local kind = R.Kind(slot)
@@ -34,8 +34,18 @@ return function(t)
 			t.check(C[kind] and C[kind].Light, kind)
 			seen[kind] = (seen[kind] or 0) + 1
 		end
-		t.eq(seen.Apagao, seen.Pastel)
-		t.eq(seen.Pastel, seen.Dinheiro)
+		t.eq(seen.Apagao, seen.Dinheiro)
+		-- a neblina de pastel (a fumaça bege que cobria a rua) foi tirada a pedido do dono: nem na fila, nem nos números, nem nos textos
+		t.eq(seen.Pastel, nil)
+		t.eq(C.Pastel, nil)
+		for kind, spec in C do
+			local light = type(spec) == "table" and spec.Light
+			t.check(not light or (light.Density == nil and light.Haze == nil and light.Air == nil), kind .. ": nenhum clima fecha a vista da rua")
+		end
+		for _, lang in { "pt", "en" } do
+			t.eq(Strings[lang].CLIMA_SOON_Pastel, nil)
+			t.eq(Strings[lang].CLIMA_ON_Pastel, nil)
+		end
 	end)
 
 	part("o próximo é o que o At diz quando chega a hora dele, e o contador só aparece no último minuto", function()
@@ -52,18 +62,19 @@ return function(t)
 		t.eq(R.Eta(now, nil), nil)
 	end)
 
-	part("só na neblina a polícia enxerga menos e desiste antes; quem já some mais de perto continua sumindo", function()
-		t.eq(R.Sight("Apagao", nil), nil)
-		t.eq(R.Sight(nil, 12), 12)
-		t.eq(R.Sight("Pastel", nil), C.Pastel.Sight)
-		t.eq(R.Sight("Pastel", 9), 9)
-		t.check(C.Pastel.Sight < Config.Police.ChaseRadius)
-		t.eq(R.Lost("Apagao"), 0)
-		t.eq(R.Lost("Pastel"), C.Pastel.Lost)
-		t.check(C.Pastel.Lost < Config.Police.GiveUpAfter)
+	part("a hora de chuvas paga o de sempre: duas viagens de roubo, seja qual for a fila", function()
+		local rains = 0
+		for slot = 0, #C.Order - 1 do
+			rains += if R.Kind(slot) == "Dinheiro" then 1 else 0
+		end
+		local hour = 3600 / C.Every * rains / #C.Order
+		t.eq(hour, 3, "chuvas por hora")
+		-- quando a fila tinha a neblina eram duas por hora, valendo uma viagem cada (e no mínimo $60)
+		t.check(math.abs(hour * M.Trips - 2) < 1e-6, "as chuvas da hora valem " .. hour * M.Trips .. " viagens")
+		t.eq(hour * M.Least, 2 * 60, "e o mínimo da hora também não muda")
 	end)
 
-	part("a chuva inteira vale uma viagem de roubo da zona da pessoa, contando a arma dela", function()
+	part("a chuva inteira vale dois terços de uma viagem de roubo da zona da pessoa, contando a arma dela", function()
 		local function total(weapons: any): number
 			local prize, sum = R.Prize(weapons), 0
 			t.eq(#prize, M.Waves * M.Notes)
@@ -75,17 +86,17 @@ return function(t)
 		end
 		local top = 0
 		for id in Config.Weapons do
-			local want = M.Least
+			local best = 0
 			for _, heist in HeistBook.List() do
 				if not heist.Big and HeistBook.Ready(heist, { [id] = 1 }) then
-					want = math.max(want, heist.Money)
+					best = math.max(best, heist.Money)
 				end
 			end
-			t.eq(total({ [id] = 1 }), want, id)
-			top = math.max(top, want)
+			t.eq(total({ [id] = 1 }), math.max(M.Least, math.floor(best * M.Trips)), id)
+			top = math.max(top, best)
 		end
-		t.eq(top, Config.Shops.Joalheria.Money, "com a melhor arma, uma Joalheria")
-		t.eq(total({ Soco = 1 }), Config.Shops.Pastelaria.Money, "no soco, uma Pastelaria")
+		t.eq(top, Config.Shops.Joalheria.Money, "com a melhor arma, a conta é a da Joalheria")
+		t.eq(total({ Soco = 1 }), Config.Shops.Pastelaria.Money * 2 / 3, "no soco, a da Pastelaria")
 		t.eq(total({}), total({ Soco = 1 }))
 		t.eq(total(nil), total({}))
 	end)
@@ -165,7 +176,7 @@ return function(t)
 	-- o aviso do topo tem 404 de largura: com mais de uns 36 sinais a letra fica menor que 22 e some no celular
 	part("os avisos existem nas duas línguas e cabem no aviso do topo com letra que se lê no celular", function()
 		for lang, texts in { pt = Strings.pt, en = Strings.en } do
-			for _, kind in { "Apagao", "Pastel", "Dinheiro" } do
+			for _, kind in { "Apagao", "Dinheiro" } do
 				for _, key in { "CLIMA_SOON_" .. kind, "CLIMA_ON_" .. kind } do
 					t.check(type(texts[key]) == "string" and utf8.len(texts[key]) <= 36, lang .. " " .. key)
 				end

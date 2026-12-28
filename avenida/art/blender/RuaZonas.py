@@ -49,7 +49,7 @@ def taper(a, b, n):
 
 
 def model(name, view=VIEW):
-    return lp.Model(name, limit=ruas.MODELS[name]["tris"], view=view, sharp=lp.ORGANIC_ANGLE)
+    return lp.Model(name, limit=(ruas.MODELS.get(name) or ruas.OLD_LAMPS[name])["tris"], view=view, sharp=lp.ORGANIC_ANGLE)
 
 
 # ------------------------------------------------------------------ os postes

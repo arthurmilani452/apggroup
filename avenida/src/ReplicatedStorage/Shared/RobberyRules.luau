@@ -14,8 +14,9 @@
 	  RobberyRules.ArmPose(t)           os ângulos dos ombros (direito, esquerdo) em rad, de 0 (o braço solto) ao
 	                                    Config.RobberyFX.Reach (o braço para a frente, no fundo da gaveta). t em ciclos: em cada
 	                                    ciclo a mão direita vai e volta (a 1ª metade) e depois a esquerda (a 2ª), sem pulo; o
-	                                    começo de todo ciclo é (0, 0), a mesma pose da volta. A tela passa um ciclo por quarto
-	                                    do segurar (t = elapsed / (hold / 4)). Entrada ruim (não número, NaN, infinito): 0, 0.
+	                                    começo de todo ciclo é (0, 0), a mesma pose da volta. Um ciclo por quarto do segurar
+	                                    (t = elapsed / (hold / 4)). Entrada ruim (não número, NaN, infinito): 0, 0. Foi o gesto
+	                                    de quem não tem a cena até o RobHands chegar; hoje só as folhas de estudo o desenham.
 	  RobberyRules.Bills(lowGfx)        as notas que voam a cada quarto: Config.RobberyFX.Bills; com gráficos baixos, metade
 	                                    (pelo menos 1).
 	A cena do roubo (RobberyFX e RobberyScene):

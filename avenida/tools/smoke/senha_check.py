@@ -26,7 +26,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 CLIENT = ("CodeGame", "NoteRain")
-SERVER = ("Registry", "Models", "Swaps", "RateLimit", "NoteRain", "DailyCode")
+SERVER = ("Registry", "Models", "Swaps", "RateLimit", "NoteRain", "DiscordInfo", "DailyCode")
 FAKE_STORE = ('game:GetService("DataStoreService")', "(_G.Tela.Store :: any)")
 SIGNS = ("Coxinha", "Pastel", "Pombo", "Diamante", "Chave", "Colher", "Mascara", "Nota")
 GREEN = "4acc62"  # Config.DailyCode.Look.Marks: lugar certo
@@ -62,9 +62,10 @@ def server_sources():
     for name, text in game_check.modules(game_check.GAME):
         if name in SERVER:
             text = text.replace('game:GetService("Players")', "(_G.Tela.Players :: any)")
-            if name == "DailyCode":
+            if name in ("DailyCode", "DiscordInfo"):
                 text = screens_check.swap(text, FAKE_STORE[0], FAKE_STORE[1], name)
                 text = screens_check.swap(text, "Now = os.time,", "Now = function() return os.time() + _G.Tela.Shift end,", name)
+            if name == "DailyCode":
                 text = screens_check.swap(text, "game:BindToClose(function()", "_G.Tela.Closing = (function()", name)
             out.append((name, text))
     return out
@@ -171,7 +172,9 @@ T.HomeChanged, T.HomeFrame = signal(), CFrame.new(300, 260, 300) * CFrame.Angles
 local serverRemote = {} -- o Game/DailyCode põe o OnServerInvoke aqui
 local mute = false -- a rede caiu: o servidor não responde
 local asks = 0
+local robbery = signal() -- o Remotes.Alarm: estão roubando a casa dela
 T.Remotes = { WaitForChild = function(_, name)
+	if name == "Alarm" then return { OnClientEvent = robbery } end
 	if name == "DailyCode" then
 		return { InvokeServer = function(_, day, list)
 			asks += 1
@@ -196,6 +199,7 @@ local pump
 local ok, err = xpcall(function()
 	local Config = require(Shared.Config)
 	local C = Config.DailyCode
+	C.From = nil -- as senhas daqui são as que já estão no DataStore de mentira (num dia da conta, a da data valeria mais: discord_spec)
 	for name in table.clone(Config.Models) do Config.Models[name] = nil end
 	local Rules = require(Shared.CodeRules)
 	local Formulas = require(Shared.Formulas)
@@ -236,7 +240,10 @@ local ok, err = xpcall(function()
 	require(GameFolder.Models).Init()
 	Registry.NoteRain = require(GameFolder.NoteRain)
 	Registry.NoteRain.Init()
+	Registry.DiscordInfo = require(GameFolder.DiscordInfo)
 	DailyCode = require(GameFolder.DailyCode)
+	Registry.DailyCode = DailyCode
+	Registry.DiscordInfo.Init()
 	local today = Rules.Day(os.time())
 	local CODE = "3715" -- Pombo, Mascara, Coxinha, Chave
 	cloud.data[Rules.Key(today)] = { Code = CODE, Opened = 1283 }
@@ -246,7 +253,8 @@ local ok, err = xpcall(function()
 	task.wait(0.3)
 	local prompt = foot.PromptPoint:FindFirstChild("CodePrompt")
 	r.prompt = { prompt ~= nil, prompt and prompt.HoldDuration, prompt and prompt:GetAttribute("For"), prompt and prompt:GetAttribute("ActionKey"), prompt and prompt.MaxActivationDistance }
-	r.store = { (next(cloud.names)), cloud.reads }
+	r.store = { cloud.names.SenhaDoDia_v1 == true, cloud.reads }
+	r.discord = { cloud.names.DiscordInfo == true, HttpService:JSONEncode(cloud.data.hoje or {}), Rules.OfDay(20815) }
 
 	local function put(p, x, z, y) p.Character:PivotTo(frame * CFrame.new(x, (y or 0) + 3, z) * CFrame.Angles(0, math.pi, 0)) end
 	local function waitFor(test, seconds)
@@ -533,6 +541,7 @@ local ok, err = xpcall(function()
 	DailyCode.System.Turn()
 	task.wait(0.4)
 	r.newDay = { plaque(), DailyCode.State(me).Over, DailyCode.State(me).Total, #DailyCode.State(me).Tries }
+	r.discord[4] = HttpService:JSONEncode(cloud.data.hoje or {})
 
 	-- 7) no computador, com o teclado: por pouco (engole seco), e depois perde nas seis
 	set(1280, 720, "keys")
@@ -626,6 +635,17 @@ local ok, err = xpcall(function()
 	r.far = serverRemote.OnServerInvoke(me, Rules.Day(os.time() + T.Shift), { 1, 2, 3, 4 }).Why
 	put(me, 0, -5.4)
 
+	-- 9b) um dia da conta da data (é como o jogo está desde 28/12/2026): outra senha gravada por engano não vale, e o placar e o recado do Discord seguem
+	T.Shift += 86400
+	local lawDay = Rules.Day(os.time() + T.Shift)
+	C.From = lawDay
+	cloud.data[Rules.Key(lawDay)] = { Code = if Rules.OfDay(lawDay) == "1234" then "4321" else "1234", Opened = 7 }
+	DailyCode.System.Turn()
+	task.wait(0.4)
+	local kept = cloud.data[Rules.Key(lawDay)]
+	r.law = { kept.Code == Rules.OfDay(lawDay), kept.Opened, (cloud.data.hoje or {}).senhaNumeros == Rules.OfDay(lawDay), DailyCode.State(me).Over }
+	C.From = nil
+
 	-- 10) o modelo do Blender chega depois (Game/Swaps): as peças novas mexem, o pedestal não
 	T.Shift += 86400
 	cloud.down = true
@@ -710,6 +730,34 @@ local ok, err = xpcall(function()
 	r.pigs[5] = { hex(C.Pigs.Bronze), hex(C.Pigs.Prata), hex(C.Pigs.Ouro), hex(C.Pigs.Shadow) }
 	T.HomeChanged:Fire(1, false)
 	plot:SetAttribute("CodePig", before)
+
+	-- 12) estão roubando a casa dela com a senha aberta: a tela sai da frente, e o alarme de verdade (o Alarm, o ScreenTurn e a sirene) aparece
+	T.Shift += 86400
+	cloud.down = false
+	cloud.data[Rules.Key(Rules.Day(os.time() + T.Shift))] = { Code = CODE, Opened = 0 }
+	DailyCode.System.Turn()
+	task.wait(0.4)
+	CodeGame.SetSnapshot(DailyCode.State(me))
+	local Alarm = require(Client.Alarm)
+	T.Alarm = Alarm
+	local notes = Instance.new("ScreenGui") -- a tela dos avisos, onde a faixa mora: a senha a esconde
+	notes.Name, notes.Parent = "AvenidaToasts", me.Gui
+	Alarm.Start(notes)
+	put(me, 0, -5.4)
+	CodeGame.Open()
+	task.wait(3)
+	local function seen() return notes.AlarmBanner.Visible and notes.Enabled end
+	r.robbed = { gui() ~= nil, notes.Enabled, seen() }
+	plot:SetAttribute("Robber", friend.UserId)
+	robbery:Fire(true, friend.Name, 1, { Id = friend.UserId, Horn = true })
+	local _, left = waitFor(function() return gui() == nil end, 4)
+	local _, shown = waitFor(seen, 4)
+	task.wait(0.3)
+	r.robbed[4], r.robbed[5], r.robbed[6], r.robbed[7] = left, left + shown, seen(), free()
+	plot:SetAttribute("Robber", nil)
+	robbery:Fire(false)
+	task.wait(0.5)
+	r.robbed[8] = seen()
 end, debug.traceback)
 if pump then pump:Disconnect() end
 if not ok then out.err = tostring(err) end
@@ -739,7 +787,17 @@ def check(result):
 
     row("err" not in result, "o roteiro foi até o fim" + ("" if "err" not in result else ": " + str(result.get("err"))[:900]))
     row(get("broke") is None, f"o servidor respondeu a todos os palpites sem erro {get('broke') or ''}")
-    row(pick("store", 1)[0] == "SenhaDoDia_v1", f"o servidor pede o DataStore da senha pelo nome certo (de mentira aqui: {get('store')})")
+    row(pick("store", 1)[0] is True, f"o servidor pede o DataStore da senha pelo nome certo (de mentira aqui: {get('store')})")
+    disc = pick("discord", 4)
+    first, second = (json.loads(x) if isinstance(x, str) and x.startswith("{") else {} for x in (disc[1], disc[3]))
+    row(disc[0] is True and first.get("senha") == "Pombo, Máscara, Coxinha, Chave" and first.get("senhaNumeros") == "3715" and re.match(r"20\d\d-\d\d-\d\d$", str(first.get("dia"))),
+        f"o recado do Discord sai no DiscordInfo, chave hoje, com a senha que vale: {disc[1]}")
+    row(re.match(r"20\d\d-\d\d-\d\dT\d\d:[03]2:30-03:00$", str(first.get("proximoDelegado"))) and first.get("delegadoCadaMinutos") == 30, "e com a próxima vinda do Delegado Robô")
+    row(second.get("senhaNumeros") == "6482" and second.get("diaNumero") == first.get("diaNumero", 0) + 1, f"na virada do dia o recado muda sozinho: {disc[3]}")
+    row(disc[2] == "3471", f"a conta da data dá a mesma senha que o robô do Discord calcula ({disc[2]})")
+    law = pick("law", 4)
+    row(law[0] is True and law[1] == 7, f"num dia da conta, a senha errada que estava gravada vira a da data, e o placar fica ({law})")
+    row(law[2] is True and law[3] is False, "e o recado do Discord leva a da data")
     p = pick("prompt", 5)
     row(p[0] is True and near(p[1], 0.3) and p[2] == "All" and p[3] == "PROMPT_CODE", f"o botão TENTAR A SENHA: segurar 0,3 s, para todos ({p})")
     row(pick("ready", 1)[0] is True, "o porco acorda na tela")
@@ -824,7 +882,10 @@ def check(result):
     row(sorted(a) == ["Bronze", "Ouro", "Prata"] and [a[n][2] for n in ("Bronze", "Prata", "Ouro")] == [tint[0], tint[3], tint[3]], f"com o de bronze, os outros dois são sombra ({ {n: v[2] for n, v in a.items()} })")
     row(bool(a) and all(near(v[0], 0, 0.03) and 1.8 < v[1] < 2.6 and (v[3] or 0) > 0.3 and v[4] == 16 for v in a.values()), f"em peças: em pé no tampo, virados para a porta ({a})")
     row(sorted(b) == ["Bronze", "Ouro", "Prata"] and [b[n][2] for n in ("Bronze", "Prata", "Ouro")] == tint[:3] and all(near(v[0], 0.05, 0.05) and (v[3] or 0) > 0.3 and v[4] == 2 for v in b.values()), f"com o de ouro, os três na cor deles, no modelo do Blender ({b})")
-    noise = [m["text"][:260] for m in result.get("logs", []) if re.search(r"DailyCode|Code(Game|Pig|Screen|Sign|Rules|Home)|ClientCheck|\[FX\]|Cutscenes|NoteRain", m["text"]) and "de mentira" not in m["text"]]
+    rb = pick("robbed", 8)
+    row(rb[:3] == [True, False, False] and (rb[3] or 9) < 0.3 and (rb[4] or 9) <= 1.2 and rb[5] is True and rb[6] is True and rb[7] is False,
+        f"estão roubando a casa dela: a senha sai em {round(rb[3] or 9, 2)} s, a faixa aparece em {round(rb[4] or 9, 2)} s, e tudo volta ({rb})")
+    noise = [m["text"][:260] for m in result.get("logs", []) if re.search(r"DailyCode|DiscordInfo|Code(Game|Pig|Screen|Sign|Rules|Home)|\[Alarm\]|HomeSiren|ClientCheck|\[FX\]|Cutscenes|NoteRain", m["text"]) and "de mentira" not in m["text"]]
     row(not noise, f"nenhum erro nem aviso dos nossos módulos {noise[:4] if noise else ''}")
     return lines, bad
 

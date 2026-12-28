@@ -7,8 +7,11 @@
 	  CodeRules.Day(now) / Left(now)         -> o dia de Brasília, e quantos segundos faltam para ele virar (o mesmo das missões)
 	  CodeRules.Key(day)                     -> "2026-12-25": a chave do dia no DataStore
 	  CodeRules.Clock(seconds)               -> horas e minutos, para cima: nunca promete antes da hora
-	  CodeRules.Draw(rand)                   -> uma senha nova; rand() dá um número de 0 a 1. O servidor usa o Random do Roblox, sem semente: o código
-	                                            é público, então a senha nunca pode sair de uma conta que alguém refaça em casa
+	  CodeRules.OfDay(day)                   -> a senha daquele dia, calculada só pela data. É a conta que o robô do Discord refaz: só soma, vezes, resto e
+	                                            divisão inteira, sempre abaixo de 2^53
+	  CodeRules.Fixed(day)                   -> naquele dia vale a conta da data? (desde o Config.DailyCode.From)
+	  CodeRules.Draw(rand)                   -> uma senha sorteada, para os outros dias; rand() dá um número de 0 a 1, e o servidor usa o Random do Roblox,
+	                                            sem semente
 	  CodeRules.Is(text)                     -> é uma senha? (quatro desenhos que existem, sem repetir)
 	  CodeRules.Clean(list)                  -> o palpite que veio da tela ({ 1, 3, 5, 2 }) como texto, ou nil se não serve
 	  CodeRules.Mark(code, guess)            -> a resposta das quatro janelas
@@ -22,6 +25,8 @@
 	  CodeRules.Money(minutes, income, zone) -> dólares inteiros: minutos da máquina dela, com piso pela zona da arma
 	  CodeRules.State(save, day, code, now, world) -> tudo que a tela pode saber. A senha só entra depois do fim. Não mexe no save
 	  CodeRules.Known(tries)                 -> o que já se sabe de cada desenho: a melhor cor que ele teve (as teclas mostram)
+	  CodeRules.Refusal(who)                 -> por que a tela não abre agora (a chave do aviso), ou nil. who = { Ready = o State já chegou, Tutorial, Carrying,
+	                                            Chased, RaceIn }, os atributos da pessoa como estão
 	  CodeRules.Shot(aspect, room, free?)    -> a câmera na barriga do porco: altura, distância, e quanto ela vira de lado e para baixo (radianos), no quadro dele
 	  CodeRules.Pose(act, t, calm)           -> o porco no segundo t de Blink, Twitch, Laugh, Gulp ou Sneeze: quanto cada peça gira (graus, no eixo dela) e
 	                                            anda (x, y, z; a frente é -Z), quanto as bochechas encheram e onde está a gota de suor (de 0 a 1)
@@ -75,6 +80,27 @@ end
 ---------------------------------------------------------------------
 -- A senha e a resposta
 ---------------------------------------------------------------------
+
+function CodeRules.OfDay(day: number): string
+	local times, plus, prime = C.Formula[1], C.Formula[2], C.Formula[3]
+	local n = (day * times + plus) % prime
+	n = (n * n + plus) % prime
+	n = (n * n + plus) % prime
+	local bag, out = {}, ""
+	for i = 1, #C.Signs do
+		bag[i] = i
+	end
+	for _ = 1, C.Slots do -- um desenho por vez, dos que ainda sobraram: o resto da divisão diz qual, e o resultado inteiro segue para o próximo
+		local size = #bag
+		out ..= table.remove(bag, n % size + 1) :: number
+		n //= size
+	end
+	return out
+end
+
+function CodeRules.Fixed(day: number): boolean
+	return C.From ~= nil and day >= C.From
+end
 
 function CodeRules.Draw(rand: () -> number): string
 	local bag, out = {}, ""
@@ -279,6 +305,16 @@ function CodeRules.Known(tries: { Row }): { [number]: number }
 		end
 	end
 	return best
+end
+
+-- RaceIn: na largada o servidor leva o corpo dela para o fim da avenida, e com esta tela aberta a contagem e o cronômetro ficariam escondidos
+function CodeRules.Refusal(who: { Ready: boolean, Tutorial: any, Carrying: any, Chased: any, RaceIn: any }): string?
+	return if not who.Ready then "CODE_WAIT"
+		elseif (tonumber(who.Tutorial) or 0) <= Config.Tutorial.Steps then "CODE_NO_TUTORIAL"
+		elseif (tonumber(who.Carrying) or 0) > 0 then "CODE_NO_CARRYING"
+		elseif who.Chased == true then "CODE_NO_CHASED"
+		elseif who.RaceIn ~= nil then "CODE_NO_RACE"
+		else nil
 end
 
 -- A faixa do porco que tem de aparecer (View.Low a View.High) cabe entre o alto da tela e onde começam as teclas (room = partes da altura da tela). free = a

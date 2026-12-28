@@ -13,7 +13,8 @@
 	    nível, quanto falta e qual é a próxima esteira a liberar;
 	  • em volta de quem corre não tem texto nenhum (pedido do dono, 24/12): o ganho é a barra enchendo;
 	  • a placa de melhorar o treino ao lado da própria esteira (só o dono vê): quanto treina agora e depois, o preço e o botão, que faz a
-	    mesma compra do painel da base; com dinheiro para comprar, um "!" pula em cima dela;
+	    mesma compra do painel da base; com dinheiro para comprar, um "!" pula em cima dela. Num mini-jogo ela desce no palco (os bueiros e o placar
+	    ficam naquele canto) e sobe de novo no fim;
 	  • a festa de cada nível (Level): o letreiro "+2 km/h"; quando chega uma esteira nova, o nome dela, maior e com confete.
 	  TreadmillRun.Start(screenGui)
 	  TreadmillRun.Update(snapshot)   o State novo (o dinheiro e a esteira comprada: a placa)
@@ -23,6 +24,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -238,7 +240,7 @@ local function paintSign()
 		if price then PanelKit.Money(price) else nil,
 		can
 	)
-	s.Alert.Enabled = can and not running -- correndo, nada escrito no ar em volta dele: o botão verde já chama
+	s.Alert.Enabled = can and not running and not s.Tucked -- correndo, nada escrito no ar em volta dele: o botão verde já chama
 end
 
 -- a placa ao lado da própria esteira; some e volta com a base
@@ -256,6 +258,29 @@ local function buildSign(m: Model, b: BasePart)
 	})
 	made.Model = m
 	sign = made
+	paintSign()
+end
+
+-- num mini-jogo a placa desce no palco, inteira, e no fim sobe de novo; a lona dela só responde em cima
+local function tuckSign(down: boolean)
+	local s = sign
+	if not s or (s.Tucked == true) == down then
+		return
+	end
+	s.Tucked, s.Homes = down, s.Homes or {}
+	for _, piece in s.Folder:GetChildren() do
+		if piece:IsA("BasePart") then
+			local home = s.Homes[piece] or piece.CFrame
+			s.Homes[piece] = home
+			local goal = if down then home - Vector3.new(0, S.Sign.Sink, 0) else home
+			if UI.lessMotion() then
+				piece.CFrame = goal
+			else
+				TweenService:Create(piece, TweenInfo.new(0.4, Enum.EasingStyle.Back, if down then Enum.EasingDirection.In else Enum.EasingDirection.Out), { CFrame = goal }):Play()
+			end
+		end
+	end
+	s.Button.Active = not down
 	paintSign()
 end
 
@@ -342,7 +367,7 @@ function TreadmillRun.Level(data: any)
 	local level = math.floor(tonumber(data.level) or 0)
 	local now, before = TreadmillRules.Shown(tonumber(data.speed) or TreadmillRules.Speed(level)), TreadmillRules.Shown(tonumber(data.from) or TreadmillRules.Speed(level - 1))
 	local stage = tonumber(data.stage)
-	FX.Sound(if stage then "Legendary" else "LevelUp") -- só o dono recebe o Event: sem posição
+	FX.Sound(if stage then "Legendary" else "LevelUp", nil, 0.5) -- só o dono recebe o Event: sem posição. Baixo: é o único som dela
 	local screen = gui
 	if not screen then
 		return
@@ -478,6 +503,7 @@ function TreadmillRun.Start(screen: ScreenGui)
 		elseif not belt then
 			dropSign()
 		end
+		tuckSign(model ~= nil and TreadmillGames.Busy(model))
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		show(belt ~= nil and root ~= nil and root:IsA("BasePart") and spot(belt, root) ~= nil)

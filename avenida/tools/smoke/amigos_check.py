@@ -250,14 +250,14 @@ local ok, err = pcall(function()
 		view = VIEWS[name]
 		_G.Tela.UserInputService.TouchEnabled = name ~= "pc" and name ~= "tv"
 	end
-	-- 1) o lugar do lado do dinheiro
+	-- 1) o ladrilho AMIGOS do MENU: se ele existe, e o que a plaquinha dele diz
+	local tag = nil
 	screen("pc")
 	Hud.Update(snap({}, { Tutorial = 3 }))
-	Seat.Start({ Host = host, Order = function() return 1 end, State = snap({}, { Tutorial = 3 }), Gallery = function() gallery += 1 end })
+	Seat.Start({ Host = host, Order = function() return 1 end, State = snap({}, { Tutorial = 3 }), Gallery = function() gallery += 1 end, Tag = function(text) tag = text end })
 	task.wait(0.5)
-	local button = hudGui:FindFirstChild("Friend", true)
-	local function look() return { button.Visible, button:FindFirstChildOfClass("TextLabel").Text, button.Icon.Visible, button:FindFirstChild("Photo") ~= nil } end
-	r.lesson = button.Visible == false
+	local function look() return { Hud.On.Friends ~= nil, tag or "" } end
+	r.lesson = Hud.On.Friends == nil
 	local function state(s) Hud.Update(s) stateSignal:Fire(s) task.wait(0.6) end
 	state(snap({}))
 	r.alone = look()
@@ -270,7 +270,7 @@ local ok, err = pcall(function()
 	r.greeted = #toasts
 	state(snap({ 12 }))
 	r.back = look()
-	-- a chegada com os movimentos ligados: a foto voa, senta, e nada sobra
+	-- a chegada com os movimentos ligados: a foto voa, entra no botão do MENU, e nada sobra
 	player:SetAttribute("LessMotion", false)
 	state(snap({}))
 	local before = #toasts
@@ -294,7 +294,13 @@ local ok, err = pcall(function()
 		for _, d in page:GetDescendants() do
 			if d:IsA("GuiObject") and d.Visible and d.Rotation == 0 and d.AbsoluteSize.X > 0 then
 				local a, b = d.AbsolutePosition, d.AbsolutePosition + d.AbsoluteSize
-				if a.X < low.X - 24 or b.X > high.X + 24 or a.Y < low.Y - 24 or b.Y > high.Y + 24 then table.insert(fits, name .. " " .. d.Name) end
+				local up = d.Parent
+				while up ~= page do -- o que um pai corta (a listra dentro da barra do bônus) não aparece: vale o pedaço que sobra
+					if up:IsA("GuiObject") and up.ClipsDescendants then a, b = a:Max(up.AbsolutePosition), b:Min(up.AbsolutePosition + up.AbsoluteSize) end
+					up = up.Parent
+				end
+				local seen = b.X > a.X and b.Y > a.Y
+				if seen and (a.X < low.X - 24 or b.X > high.X + 24 or a.Y < low.Y - 24 or b.Y > high.Y + 24) then table.insert(fits, name .. " " .. d.Name) end
 			end
 		end
 	end
@@ -317,7 +323,7 @@ local ok, err = pcall(function()
 	Locale.Set("pt")
 	screen("pc")
 	Panel.Update({}, true)
-	press[button]()
+	Hud.On.Friends()
 	task.wait(0.3)
 	r.opened = find("Primary") ~= nil
 	press[find("Primary")]() press[find("Primary")]()
@@ -476,11 +482,11 @@ def check_servidor(result):
 def check_telas(result):
     get, row, lines = judge(result)
     row(not get("err"), f"tudo monta sem erro {get('err') or ''}")
-    row(get("lesson") is True and get("alone") == [True, "CHAMAR", True, False], f"some na lição; sozinho, os dois ladrõezinhos e CHAMAR ({get('alone')})")
-    row(get("one") == [True, "+10%", False, True] and get("arrived") == 1, f"chegou um amigo: a foto dele, +10% e um aviso ({get('one')}, {get('arrived')})")
-    row(get("four") == [True, "+30%", False, True] and get("greeted") == 4, f"com quatro, o bônus para em 30% ({get('four')}, {get('greeted')})")
-    row(get("back") == [True, "+10%", False, True], f"saíram três, volta a +10% ({get('back')})")
-    row(get("flight") == [True, True, 1] and get("landed") == [True, "+10%", False, True], f"a foto entra voando, senta e nada sobra ({get('flight')}, {get('landed')})")
+    row(get("lesson") is True and get("alone") == [True, ""], f"não existe na lição; sozinho, sem plaquinha ({get('alone')})")
+    row(get("one") == [True, "+10%"] and get("arrived") == 1, f"chegou um amigo: +10% e um aviso ({get('one')}, {get('arrived')})")
+    row(get("four") == [True, "+30%"] and get("greeted") == 4, f"com quatro, o bônus para em 30% ({get('four')}, {get('greeted')})")
+    row(get("back") == [True, "+10%"], f"saíram três, volta a +10% ({get('back')})")
+    row(get("flight") == [True, True, 1] and get("landed") == [True, "+10%"], f"a foto entra voando no MENU e nada sobra ({get('flight')}, {get('landed')})")
     row(get("gift") is True, "os biscoitos do amigo novo viram um cartão")
     row(get("outside") == "", f"na telinha nada passa da folha ({get('outside')})")
     invite = get("invite") or []

@@ -27,7 +27,8 @@ local RobPose = {}
 
 export type Link = { C0: CFrame, C1: CFrame }
 -- Stand = do chão ao meio da HumanoidRootPart; Item = largura, altura e fundo do item da vitrine (só nas cenas dele)
-export type Rig = { Stand: number, Scale: number, Joints: { [string]: Link }, Item: Vector3? }
+-- Low e Twist = só nos gestos feitos no lugar (Shared/RobGestures): o quanto ele agacha (studs) e o quanto a cintura vira para a coisa (radianos)
+export type Rig = { Stand: number, Scale: number, Joints: { [string]: Link }, Item: Vector3?, Low: number?, Twist: number? }
 export type State = {
 	Mark: CFrame, -- o chão embaixo do ladrão desenhado
 	Root: CFrame, -- onde a HumanoidRootPart estaria para o corpo ficar ali
@@ -279,6 +280,9 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		else C * CFrame.new(0, 0, -drawer * (act.Slide or 1.6))
 	local ba, bb, bw = pick(tracks.Bag, t)
 	local bag = mix(ba, bb, bw)
+	if act.Fill then -- o saco que cresce com o progresso (os gestos no lugar)
+		bag *= mix(act.Fill[1], act.Fill[2], extra and extra.Progress or 0)
+	end
 	local G = if act.Bag then CFrame.new(act.Bag[1], act.Bag[2], act.Bag[3]) * CFrame.Angles(0, math.rad(act.Bag[4] or 0), 0) else CFrame.identity
 	local function number(name: string): number
 		local a, b, w = pick(tracks[name], t)
@@ -290,11 +294,16 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 	local root = turn(tracks.Root, t, s)
 	local waist = turn(tracks.Waist, t, s)
 	local neck = turn(tracks.Neck, t, s)
+	if rig.Low then
+		root = CFrame.new(0, -rig.Low, 0) * root
+		waist = CFrame.Angles(0, rig.Twist or 0, 0) * waist
+	end
 	local lower = H * link(joints, "Root").C0 * root * link(joints, "Root").C1:Inverse()
 	local upper = lower * link(joints, "Waist").C0 * waist * link(joints, "Waist").C1:Inverse()
+	local head = upper * link(joints, "Neck").C0 * neck * link(joints, "Neck").C1:Inverse()
 
 	local T: CFrame? = nil
-	local frames: { [string]: CFrame } = { C = C, D = D, G = G, M = M, B = upper, H = lower }
+	local frames: { [string]: CFrame } = { C = C, D = D, G = G, M = M, B = upper, H = lower, N = head }
 	if act.Cut then
 		frames.O = C * RobPose.CutAt(act, extra and extra.Progress or 0)
 	end
@@ -310,7 +319,7 @@ function RobPose.Solve(act: any, rig: Rig, phase: string, t: number, home: CFram
 		if v[1] == "I" then
 			return Vector3.new(v[2] * size.X / 2, v[3] * size.Y, v[4] * size.Z / 2) * itemScale
 		end
-		return Vector3.new(v[2], v[3], v[4]) * (if v[1] == "M" or v[1] == "B" or v[1] == "H" then s else 1)
+		return Vector3.new(v[2], v[3], v[4]) * (if v[1] == "M" or v[1] == "B" or v[1] == "H" or v[1] == "N" then s else 1)
 	end
 	local function place(v: any): CFrame
 		return frames[v[1]] * CFrame.new(spot(v)) * CFrame.Angles(math.rad(v[5] or 0), math.rad(v[6] or 0), math.rad(v[7] or 0))

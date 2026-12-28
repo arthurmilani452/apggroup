@@ -56,13 +56,13 @@ local started = false
 -- Quem é o marcado
 ---------------------------------------------------------------------
 
--- [id do dono] = o número da base, só de quem está no servidor
+-- [id do dono] = o número da base: a de quem está no servidor, e a do vizinho que está fora do jogo mas tem a casa na praça (Game/Neighbors)
 local function plotsNow(): { [number]: number }
 	local out: { [number]: number } = {}
 	local plots = Workspace:FindFirstChild("Plots")
 	for _, plot in if plots then plots:GetChildren() else {} do
 		local owner, index = tonumber(plot:GetAttribute("Owner")), tonumber(plot:GetAttribute("Index"))
-		if owner and index and Players:GetPlayerByUserId(owner) then
+		if owner and index and (plot:GetAttribute("Away") == true or Players:GetPlayerByUserId(owner)) then
 			out[owner] = index
 		end
 	end

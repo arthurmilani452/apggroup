@@ -496,12 +496,6 @@ def hex_of(color):
     return "".join(f"{int(c):02X}" for c in rgb)
 
 
-def off_axis(x, z):
-    """A distância de um ponto ao eixo do caminho das bases mais perto (90, 120 ... 270 graus)."""
-    return min(abs(x * math.sin(math.radians(a)) - z * math.cos(math.radians(a))) for a in range(90, 271, 30)
-               if x * math.cos(math.radians(a)) + z * math.sin(math.radians(a)) > 0)
-
-
 def check(result):
     lines, bad = [], 0
 
@@ -539,11 +533,9 @@ def check(result):
     way = on.get("way") or {}
     row(way.get("owner") == "LadraoNoel" and 10 < way.get("z", 0) < 10.7, f"do disco de nascer, o primeiro no caminho é o Ladrão Noel ({way})")
     s = on["scene"]
-    row(s["total"] == s["swapped"] == 25 and s["loose"] == 0, f"os 24 enfeites e o Ladrão Noel trocados pelos modelos, sem colidir ({s['swapped']} de {s['total']})")
+    row(s["total"] == s["swapped"] == 3 and s["loose"] == 0, f"os 2 bonecos de neve e o Ladrão Noel trocados pelos modelos, sem colidir ({s['swapped']} de {s['total']})")
     row(s["lamps"] == 6, f"as 6 luzes da árvore nascem apagadas e com o NightLight dos postes ({s['lamps']})")
-    row(s["lights"] == [30, 105, 135, 165, 195, 225, 255, 285], f"os varais vão para os 8 postes ({s['lights']})")
-    row(len(s["canes"]) == 14 and all(abs(off_axis(c["x"], c["z"]) - 4) < 0.01 and abs(off_axis(c["ax"], c["az"]) - 5.2) < 0.01 for c in s["canes"]),
-        "as 14 bengalas a 5,2 do eixo dos caminhos das bases, com o gancho para dentro")
+    row(not s["lights"] and not s["canes"], f"nenhum varal nos postes e nenhuma bengala na frente das bases ({s['lights']}, {s['canes']})")
     row(len(s["snowmen"]) == 2 and all(math.hypot(m["x"], m["z"]) < 51 for m in s["snowmen"]), "os 2 bonecos de neve olham para a árvore")
     h = s.get("hit") or {}
     row(h.get("solid") is True and h.get("touch") is False and h.get("clear") == 1 and abs(h.get("up", 0) - 1) < 1e-3 and abs(h.get("y", 0) - 3.8) < 0.01
@@ -605,8 +597,8 @@ def check(result):
     look = {**bare["look"], "water": round(bare["look"].get("water") or 0, 3)}
     later = {**bare["later"], "water": round(bare["later"].get("water") or 0, 3)}
     row(look == whole and later == whole, f"sem o modelo da árvore o chafariz e a estátua ficam inteiros, mesmo quando ele chega depois ({look})")
-    row(bare["names"] == {"BengalaDoce": 14, "BonecoNeve": 2} and prompt_ok(bare["prompts"], "PlazaFountain", "NATAL_READY") and bare["claim"] == "true:nil",
-        f"sem a árvore: sem varal no ar, e o presente no chafariz, no mesmo ponto ({bare['names']}, {bare['claim']})")
+    row(bare["names"] == {"BonecoNeve": 2} and prompt_ok(bare["prompts"], "PlazaFountain", "NATAL_READY") and bare["claim"] == "true:nil",
+        f"sem a árvore: os bonecos ficam, e o presente no chafariz, no mesmo ponto ({bare['names']}, {bare['claim']})")
     al = r["alone"]
     row(prompt_ok(al["prompts"], "LadraoNoel", "NATAL_READY") and al["hit"] is False and al["claim"] == "true:nil" and al["later"] is True,
         "sem o Ladrão Noel: o prompt no lugar dele e nenhuma colisão no ar; ele chega e ganha a dele")

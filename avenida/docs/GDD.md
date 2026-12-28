@@ -187,6 +187,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
    - Casa com segurança 0 (sem pistão) tem a porta sempre destrancada para invasores. Mesmo assim o roubo só vale se a base não estiver protegida.
 4. **Cofre.** No salão, o invasor segura E no cofre por **3 s** e sai com um **malote de 40%** do cofre naquele momento. O valor sai do cofre na hora.
    - Cada invasor pega um malote por abertura. Um segundo invasor pega 40% do que sobrou.
+   - **A casa grita:** no segundo em que alguém entra para roubar, e de novo quando pega a mala, toca uma buzina que o dono escuta de qualquer lugar da avenida; a sirene pula do telhado, e a tela do dono mostra a foto de quem é. No máximo três por minuto em cada casa.
    - Cofre abaixo de $10 não dá malote **(decisão minha)**.
    - Enquanto um decodificador está trabalhando ou a porta está destrancada, o cofre fica **trancado pelo alarme**: nem o dono consegue recolher **(decisão minha)**. Sem isso, o dono esvaziaria o cofre antes do invasor e a invasão nunca daria nada.
 5. **Fuga.** Ver o malote (seção 8).
@@ -242,7 +243,7 @@ O Banco da zona 6 abriu de outro jeito: é o **Banco Cofrão**, um golpe que o s
 
 **Itens dourados e arco-íris.** A cada rodada das vitrines (5 min) o servidor sorteia cada item: 1 em 20 nasce **dourado** (2,5 vezes o preço) e 1 em 150 nasce **arco-íris** (6 vezes, com aviso para o servidor inteiro). Nenhum passa de 36 vezes o caixa da loja. Um boneco inflável gigante do item no telhado e um cavalete na calçada mostram onde ele está; quando alguém leva, o boneco se solta e sai voando. O ganho médio das vitrines sobe menos de 15%. Não existe sorteio pago.
 
-**Clima maluco.** A cada 10 minutos, no meio do caminho entre dois carros-fortes, a rua muda por 2 minutos, com aviso 12 segundos antes. São três, sem repetir o anterior: **apagão** (rua escura, câmera e laser das lojas desligados, vela na garrafa e lanterna do celular), **neblina de pastel** (a polícia enxerga a 20 studs em vez de 50 e desiste antes) e **chuva de dinheiro** (o helicóptero com o saco rasgado; cada um vê e pega as suas notas, que juntas valem um caixa da zona dele). No fim tudo volta ao que era.
+**Clima maluco.** A cada 10 minutos, no meio do caminho entre dois carros-fortes, a rua muda por 2 minutos, com aviso 12 segundos antes. São dois, um de cada vez: **apagão** (rua escura, câmera e laser das lojas desligados, vela na garrafa e lanterna do celular) e **chuva de dinheiro** (o helicóptero com o saco rasgado; cada um vê e pega as suas notas, que juntas valem dois terços de um caixa da zona dele: são três chuvas por hora). No fim tudo volta ao que era.
 
 ### 7.2 Como é um assalto
 1. Cada estabelecimento tem um **caixa** (ou cofre) com um ProximityPrompt. Segurar E leva **3, 4, 6, 8 e 10 s** nas zonas 1 a 5 e **12 s** nas próximas.

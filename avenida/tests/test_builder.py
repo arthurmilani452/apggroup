@@ -884,7 +884,7 @@ def test_avenue_lamp_every_40_studs(tmp_path):
         pole = _kids(m)["Pole"]
         assert any(_name(h) == "Hitbox" and _flag(h, "CanCollide") for h in _parts(m)), (x, z)  # poste bloqueia (a Hitbox)
         if zone4[0] < x < zone4[1]:
-            assert _prop(pole, "Material").text == "288", (x, z)  # na Cidade Neon o poste é de neon
+            assert _prop(pole, "Material").text == "1088", (x, z)  # na Cidade Neon o poste é de metal escuro: só a lâmpada brilha (LV4, o dono pediu menos brilho)
 
 
 def test_zone_entrance_arches(tmp_path):
@@ -1846,7 +1846,7 @@ def test_street_props_recolour_attributes(tmp_path):
     bins = {_attrs(m)["Color_Bin"] for m in _anchored(ws, {"Bin"})}
     assert len(bins) >= 3, bins  # uma cor de lixeira por zona
     lamps = [_attrs(m) for m in _anchored(ws, {"StreetLamp"})]
-    assert any("Color_Bulb" in a and "Color_Iron" in a for a in lamps)  # os postes neon e dourados
+    assert any("Color_Lampada" in a and "Color_Iron" in a for a in lamps)  # os postes neon e dourados
     assert any("Color_Body" in _attrs(m) for m in _anchored(ws, {"Newsstand"}))
 
 

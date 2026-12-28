@@ -26,7 +26,6 @@ local FeedbackPanel = require(script.Parent:WaitForChild("FeedbackPanel"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local ScreenTurn = require(script.Parent:WaitForChild("ScreenTurn"))
-local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
@@ -51,8 +50,8 @@ local function tell(what: string, stars: number?)
 	end
 end
 
--- a tela está livre? Nada de painel, tutorial, perseguição, malote, corrida ou cartão grande (ScreenTurn), nem de cena, da oferta da loja ou do cartão
--- da corrida, que no computador mora no mesmo canto. `mine` = a tela de quem pergunta: a nota e o cartão do amanhã moram no mesmo lugar, um por vez
+-- a tela está livre? Nada de painel, tutorial, perseguição, malote, corrida, cena ou cartão grande (ScreenTurn), nem da oferta da loja ou do cartão da
+-- corrida, que no computador mora no mesmo canto. `mine` = a tela de quem pergunta: a nota e o cartão do amanhã moram no mesmo lugar, um por vez
 local function free(mine: string): boolean
 	local gui = player:WaitForChild("PlayerGui")
 	for _, name in CARDS do
@@ -63,11 +62,6 @@ local function free(mine: string): boolean
 	local camera = Workspace.CurrentCamera
 	if not ScreenTurn.Free(column) or camera and camera.CameraType == Enum.CameraType.Scriptable then
 		return false
-	end
-	for _, child in gui:GetChildren() do
-		if child:IsA("ScreenGui") and child.Enabled and string.sub(child.Name, 1, 5) == "Scene" then
-			return false
-		end
 	end
 	local offer, race = gui:FindFirstChild("AvenidaOffer"), gui:FindFirstChild("AvenidaRace")
 	local signUp = race and race:FindFirstChild("Card")
@@ -95,15 +89,8 @@ function RateCard.Show()
 	})
 	local frame = UI.create("Frame", { Name = "Rate", Position = rest, Size = UDim2.fromOffset(spot.W / screen.Scale, spot.H / screen.Scale), BackgroundTransparency = 1, Active = true, Parent = gui })
 	UI.autoScale(frame)
-	local paper = UI.create("Frame", { Name = "Paper", Position = UDim2.fromOffset(0, R.Peek), Size = UDim2.new(1, 0, 1, -R.Peek), BackgroundColor3 = C.Purple, ZIndex = 2, Parent = frame }, { UI.corner(18), UI.border(C.Ink, 3) })
-	Skin.When(function()
-		if paper.Parent then
-			paper.BackgroundTransparency = 1;
-			(paper:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-			Toy.Shadow(paper, 0.55, 7)
-			Toy.Slice(paper, "Art", "cartela", { ZIndex = 2 }, 0.46, C.Purple)
-		end
-	end)
+	local paper = Toy.Card(frame, { Name = "Paper", Position = UDim2.fromOffset(0, R.Peek), Size = UDim2.new(1, 0, 1, -R.Peek), ZIndex = 2 }, "Epico")
+	Toy.Dots(paper, 60)
 	-- quem pergunta é o ladrãozinho, com a cabeça para fora do papel: a cara muda com a nota
 	local face = PanelKit.Sticker(frame, "Face", RateRules.Faces[4], UDim2.fromOffset(R.Face / 2 - 8, R.Face / 2 - 6), R.Face, 7, -6)
 	local title = UI.label({
@@ -182,7 +169,7 @@ function RateCard.Show()
 			vote(i)
 		end)
 		pictures[i] = UI.create("ImageLabel", {
-			Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.94, 0.94), Rotation = (i - 3) * 4, BackgroundTransparency = 1, Image = AssetIds.kit_i_estrela or "",
+			Name = "Picture", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.3, 1.3), Rotation = (i - 3) * 4, BackgroundTransparency = 1, Image = AssetIds.kit_i_estrela or "",
 			ImageColor3 = SOCKET, ImageTransparency = HOLE, ScaleType = Enum.ScaleType.Fit, ZIndex = 6, Parent = button,
 		})
 	end

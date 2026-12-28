@@ -6,6 +6,7 @@
 	                                              41 da folha de desenhos (toy_trofeus), na ordem dela; no fim os das lojas que vieram depois
 	                                              (Config.Trophies.Later), que têm desenho próprio: Icon = item_<nome>
 	  TrophyRules.Zone(zona)                    - os da prateleira
+	  TrophyRules.Held(itens, item)             - o que está guardado de um item: 0 (falta), 1 normal, 2 ouro, 3 arco-íris
 	  TrophyRules.Of(item)                      - o troféu do item, ou nil (item que não é de vitrine)
 	  TrophyRules.Spot(troféu)                  - onde ele fica: x, z (studs, no meio da estante), se é a fila de trás (no degrau) e a altura do pé dele
 	  TrophyRules.Add(itens, item, acabamento)  - põe no save; devolve "novo", "melhor" (acabamento mais raro que o que estava lá) ou nil
@@ -121,6 +122,8 @@ local function held(items: any, item: string): number
 	local value = if type(items) == "table" then items[item] else nil
 	return if type(value) == "number" and value >= 1 and value <= TrophyRules.Best then math.floor(value) else 0
 end
+
+TrophyRules.Held = held -- o álbum (Shared/AlbumRules) lê do mesmo jeito
 
 function TrophyRules.Add(items: Items, item: any, shine: any): string?
 	local trophy = TrophyRules.Of(item)

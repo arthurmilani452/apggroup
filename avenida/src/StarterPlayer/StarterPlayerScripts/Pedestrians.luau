@@ -248,7 +248,7 @@ local function localFolder(): Folder
 end
 
 -- a cara: a boca de sempre ou a do susto, e os olhos arregalados (as peças do corpo do Blender; a reserva não tem). O ladrão rival traz os olhos no modelo dele
-local EYES = { Olho = true, Pupila = true, HeadOlho = true, HeadPupila = true }
+local EYES = { Olho = true, Pupila = true, HeadOlho = true, HeadIris = true, HeadPupila = true }
 local function eyes(model: Model, k: number)
 	local wear = model:FindFirstChild("Wear")
 	for _, group in { model, wear } :: { Instance } do

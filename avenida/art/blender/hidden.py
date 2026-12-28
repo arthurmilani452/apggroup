@@ -79,6 +79,8 @@ FLOATS |= {"ZeGazua", "MalaComum", "MalaRara", "MalaEpica", "MalaLendaria", "Gaz
 FLOATS |= {"MalaAmanha", "LuaAmanha", "LuaAcordada", "MalaEtiqueta"}
 # a corrida (Corrida.py): a capivara pula e levanta o pé, o tênis corre no pé de gente, a fita e o pombo ficam no ar, a garrafinha boia na pista
 FLOATS |= {"CapivaraJuiza", "PomboFotografo", "FitaChegada", "Garrafinha", "TenisOuro"}
+# os veículos da corrida (Veiculos.py): inclinam, pulam e dão pirueta com a pessoa em cima
+FLOATS |= {"VeicBicicleta", "VeicPatinete", "VeicRolima", "VeicHoverboard", "VeicCarrinho", "VeicCapivara", "VeicCaixa"}
 # ---- o Banco Cofrão por dentro (CofraoDentro.py): o piso dele fica 1,2 acima da praça, o relógio na parede e a boca do tubo na fachada, no alto
 FLOATS |= {"CofraoSaguao", "CofraoSala", "CofraoMontanha", "CofraoParede", "CofraoPorta", "CofraoTubo", "CofraoRelogio", "CofraoFuradeira",
            "CofraoPilhaNota", "CofraoPilhaMoeda", "CofraoPilhaOuro"}
@@ -90,6 +92,8 @@ FLOATS |= {"PodaPombo", "PodaGato", "PodaCapivara", "QuepePerdido"}  # o labirin
 FLOATS |= {"Porquinho", "PlacaCartao", "BandeiraQuadrilha"}
 # ---- fim da senha, do cartão e da quadrilha
 FLOATS |= {"CartazProcurado", "CarimboGigante", "MarcaCarimbo"}  # a vingança (Vinganca.py): no alto do portão, e o carimbo no ar
+# a disputa (Disputa.py): a coroa em cima do telhado, voando, e na cabeça; o gatinho pulando e correndo, e as peças dele na parede e no fio
+FLOATS |= {"CoroaAvenida", "CoroaCabeca", "GatoMaquina", "CaixaGato", "PataGato", "NotaFio"}
 # o Delegado Robô (Robo.py): ele cai do céu e levanta o pé, a rosquinha rola, as peças ficam no ar. O buraco, a rachadura e o mini ficam no chão
 FLOATS |= {"DelegadoRobo", "Rosquinha", "PecaSirene", "PecaDistintivo", "PecaBigode", "PecaBateria", "PecaPezinho"}
 # ---- a cadeia (Cadeia.py): o buraco da cela desce do chão, o Sargento pula quando acorda, a ferramenta vai na mão e o ladrilho da flor sobe do buraco
@@ -106,6 +110,9 @@ FLOATS |= {"PomboCorreio", "PacPao", "PacSapato", "PacBiscoito", "PacSorvete", "
 FLOATS |= {"SacoMaoLeve", "SacoFumaca", "SacoPantufa", "NotasMaoLeve", "LequeFumaca", "PizzaPantufa"}
 # ---- os bichos com juntas (Bichos.py): voam, pulam, levantam a pata, e o pedaço que um giro descobre não pode faltar
 FLOATS |= {"BicPombo", "BicCaranguejo", "BicCao", "BicGato", "BicGaivota", "BicGolfinho", "BicPeixe"}
+# ---- os mini-jogos da esteira (Minijogos.py): o quadro pode ficar no alto, a porta abre, a tampa vira, o guindaste passa por cima e a sacola cai rolando
+FLOATS |= {"QuadroJogos", "JogoCofre", "JogoPorta", "JogoFocinho", "JogoTrava", "JogoPonteiro", "JogoLente", "JogoBueiro", "JogoTampa", "JogoCabecas",
+           "JogoCaminhao", "JogoGuindaste", "JogoSacola"}
 FOOT = 1e-3  # a câmera nunca desce abaixo do pé do modelo: ela precisa de meio GAP acima do chão, e o chão está a no máximo 0,35
 SINK = 0.9  # quanto o chão pode ficar abaixo do pé dos outros, em parte do GAP (no mapa: até 0,35 stud)
 # quanto o mapa aumenta o modelo (o maior Model3DScale das âncoras, com folga): o vão da câmera e a tolerância encolhem junto. O
@@ -117,6 +124,7 @@ SCALE = {
     "Holofote": 2.4, "BolaMato": 2.4, "Coqueiro": 2.0, "Morro": 1.8, "PredioFinanceiro1": 1.8, "Cacto": 1.7, "Arbusto2": 1.7, "ArbustoEsconde": 1.7,
     "CercaViva": 1.6, "ArvoreAlta": 1.6, "PredioNeon1": 1.6, "Canteiro": 1.6, "ArvoreFlorida": 1.6, "Ossada": 1.6,
     "TorreHorizonte": 1.6, "ChineloPerdido": 1.6,
+    "QuadroJogos": 2.0,  # o tamanho dele muda com a tela de cada um (Shared/TreadmillMenu)
 }
 # os que o mapa aumentou depois de enviados (props.BIN_SCALE e BIN_HIDE, carros.SCALE, police.CAR_S): o arquivo continua o mesmo, feito para USUAL_SCALE.
 # Refeitos para a escala nova sairiam quase iguais (de 0,3 a 7% de triângulos a mais, nas curvas): não vale enviar de novo
@@ -286,6 +294,16 @@ def hold_box(triangles, keep):
                 keep[best] = True
                 used.append(best)
     return keep
+
+
+# rótulo que só deixa ver quando é de vidro: o globo das luminárias (LojasNovasKit.py). O globo espelhado do fliperama e o do trio têm o mesmo
+# nome, são de massa e continuam escondendo o que está dentro
+GLASS_ONLY = {"Globo"}
+
+
+def clear(labels, material):
+    """A peça não esconde nada: pelo material (NO_SHADOW) ou pelo rótulo (SEE_THROUGH)."""
+    return material in NO_SHADOW or bool(labels & (SEE_THROUGH - GLASS_ONLY))
 
 
 def trim(parts, floor=None, gap=GAP):

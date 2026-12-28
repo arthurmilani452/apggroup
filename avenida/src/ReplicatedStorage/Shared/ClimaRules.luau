@@ -5,10 +5,8 @@
 	  ClimaRules.At(now)                  - o que está valendo agora: tipo e quando começou (nil = nada)
 	  ClimaRules.Next(now)                - o próximo: quando começa e o tipo
 	  ClimaRules.Eta(now, next)           - quanto falta, só no último minuto (nil = ainda não é hora de contar)
-	  ClimaRules.Sight(kind, radius)      - até onde a polícia enxerga a pessoa (nil = o normal dela)
-	  ClimaRules.Lost(kind)               - quantos segundos antes ela desiste
 	  A chuva de dinheiro:
-	  ClimaRules.Prize(weapons)           - quanto vale cada nota das Waves juntas: uma viagem de roubo da zona da pessoa, somando exatamente isso
+	  ClimaRules.Prize(weapons)           - quanto vale cada nota das Waves juntas: Trips de uma viagem de roubo da zona da pessoa, em dólar inteiro
 	  ClimaRules.Wave(age)                - quantas vezes já caiu nota (0 a Waves)
 	  ClimaRules.Share(prize, wave)       - as notas daquela vez
 	  ClimaRules.Spots(x, seed)           - onde caem, na avenida, perto de x
@@ -49,17 +47,6 @@ end
 function ClimaRules.Eta(now: number, next: any): number?
 	local left = (tonumber(next) or 0) - now
 	return if left > 0 and left <= C.Counter then left else nil
-end
-
-function ClimaRules.Sight(kind: string?, radius: number?): number?
-	if kind ~= "Pastel" then
-		return radius
-	end
-	return math.min(radius or C.Pastel.Sight, C.Pastel.Sight)
-end
-
-function ClimaRules.Lost(kind: string?): number
-	return if kind == "Pastel" then C.Pastel.Lost else 0
 end
 
 function ClimaRules.Prize(weapons: any): { number }

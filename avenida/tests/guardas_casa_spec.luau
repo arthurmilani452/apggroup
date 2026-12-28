@@ -95,9 +95,9 @@ return function(t)
 				game = { GetService = function(_, name)
 					return services[name] or error("serviço " .. name)
 				end },
-				script = { Parent = { CraftedBody = "CraftedBody" } },
+				script = { Parent = { CraftedBody = "CraftedBody", PoliceBody = "PoliceBody", BeastBody = "BeastBody" } },
 				require = function(name)
-					if name == "CraftedBody" then
+					if name == "CraftedBody" or name == "PoliceBody" or name == "BeastBody" then
 						return {} -- (aqui é o corpo de reserva: o feito no Blender, da ficha KeeperLook, é do bonecos_spec)
 					end
 					return if name == "Config" then setmetatable({ KeeperLook = false } :: any, { __index = Config }) elseif name == "Strings" then Strings elseif name == "Crew" then t.require("ReplicatedStorage/Shared/Crew") else error("require " .. tostring(name))

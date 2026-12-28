@@ -261,7 +261,7 @@ local ok, err = xpcall(function()
 	Workspace:SetAttribute("Natal", true)
 	Config.Natal.Until = now() + 12 * 86400 -- (o mês do Natal pode já ter passado quando isto roda)
 	local input = _G.Tela.UserInputService
-	local VIEWS = { pc = { 1280, 720, false }, celular = { 812, 375, true }, empe = { 375, 812, true }, pequeno = { 667, 375, true } }
+	local VIEWS = { pc = { 1280, 720, false }, monitor = { 1920, 1080, false }, celular = { 812, 375, true }, empe = { 375, 812, true }, pequeno = { 667, 375, true } }
 
 	---------------------------------------------------------------------
 	-- uma entrada no jogo: todos os módulos em folha, ligados como no ClientMain
@@ -318,7 +318,14 @@ local ok, err = xpcall(function()
 		W = w
 		return w
 	end
-	local function wake() require(W.M.NextSources).Start(W.Next) W.Next.Start({ Open = function(which) table.insert(W.opened, which) end }) W.Next.Update(W.state) end
+	local function wake(menu) -- menu: com o MENU aberto o tempo todo; é lá que mora o bilhete do próximo prêmio, e ele só anda na tela
+		require(W.M.NextSources).Start(W.Next) W.Next.Start({ Open = function(which) table.insert(W.opened, which) end }) W.Next.Update(W.state)
+		if menu and not W.menu then
+			W.menu = Instance.new("Frame")
+			W.menu.Visible, W.menu.Parent = false, W.gui
+			W.Next.Mount(W.menu, 300, 110)
+		end
+	end
 
 	---------------------------------------------------------------------
 	-- as ferramentas
@@ -438,8 +445,7 @@ local ok, err = xpcall(function()
 	r.noteWords = words(card())
 	room("bilhete pc")
 	photo("bilhete_pc")
-	local hidden = W.gui.Stats:FindFirstChild("NextPrize")
-	r.note[4] = hidden == nil or not hidden.Visible -- a linha do próximo prêmio não briga com ele
+	r.note[4] = W.Next.Now() == nil -- o bilhete do próximo prêmio mora dentro do MENU: aqui fora ele não briga com ninguém
 	r.note[5] = wait(8, function() return card() == nil end)
 	r.stay = os.clock() - born
 	r.note[6] = W.Tomorrow.Note() == false -- de novo, na mesma entrada: não
@@ -525,16 +531,18 @@ local ok, err = xpcall(function()
 		T.Note.Stay = full
 		W.Phone.Show("Missions")
 		task.wait(0.6)
-		local bar = playerGui.AvenidaPanels:FindFirstChild("Tomorrow", true)
+		local bar, week = playerGui.AvenidaPanels:FindFirstChild("Tomorrow", true), playerGui.AvenidaPanels:FindFirstChild("Days", true)
 		if bar then
 			local a = place(bar)
 			table.insert(r.strip, { name, a[1] >= 0 and a[4] <= view.Y + 0.5, math.floor(view.Y - a[4]), words(bar) })
+		elseif week then -- onde ela não cabe embaixo da janela, quem conta o amanhã é a folhinha dele, na fila dos dias
+			table.insert(r.strip, { name, table.find(words(week), Locale.T("TOMORROW_TITLE")) ~= nil, "folhinha", words(week) })
 		end
 		photo("quadro_" .. name)
 		W.Panel.CloseCurrent()
 		settle()
 	end
-	enter("pc")
+	enter("monitor") -- (na tela de 720 de altura não sobra lugar embaixo da janela)
 	W.send(state())
 	W.Phone.Show("Missions")
 	task.wait(0.6)
@@ -582,12 +590,12 @@ local ok, err = xpcall(function()
 		if card() then table.insert(list, card().Name) end
 		return list
 	end
-	local function line() local l = W.gui.Stats:FindFirstChild("NextPrize") return if l and l.Visible then l.Flap.Face.Text.Text else nil end
+	local function line() local t = W.menu and W.menu:FindFirstChild("Ticket") return if t and t.Text.Text ~= "" then t.Text.Text else nil end
 	enter("pc")
 	W.Phone.Wanted = function() return { Id = 77, Name = "Zeca", Took = 900, Plot = 2 } end
 	wake()
 	W.send(everything())
-	wake()
+	wake(true)
 	W.Missions.On("MissionLate", { items = { { kind = "Money", amount = 480 } } })
 	r.apart[10] = W.Tomorrow.Note() == false -- na volta, os prêmios primeiro
 	local began, saw, open, together, said, shut = os.clock(), {}, {}, {}, {}, 0
@@ -694,7 +702,9 @@ def check_screen(result):
     row(get("film") == ["Note > Case", True, "Case", "Note"], f"a mala do amanhã e o bilhete nunca estão juntos: com ele na tela ela espera; com ele na fila ela passa na frente, e ele fica para a próxima entrega ({get('film')})")
     n = get("noteWords") or []
     row(n[:1] == ["AMANHÃ"] and len(n) == 7, f"no máximo três coisas, cada uma com o resto dela ({n})")
-    row(len(get("strip") or []) == 6 and all(s[1] for s in get("strip")), f"a faixa no pé do quadro de missões cabe nas seis telas ({get('strip')})")
+    strip = get("strip") or []
+    row(len(strip) == 6 and all(s[1] for s in strip) and [s[0] for s in strip if s[2] != "folhinha"] == ["empe", "empe_en"],
+        f"o amanhã está no quadro de missões nas seis telas: em pé, na faixa do pé; deitado, na folhinha dele ({strip})")
     row(get("stripPc") == ["AMANHÃ", "$1.440", get("stripPc")[2], "até $11.520"] and re.fullmatch(r"(HOJE, )?\d+:\d\d", get("stripPc")[2]) if len(get("stripPc") or []) == 4 else False, f"e diz tudo em três números ({get('stripPc')})")
     row(len(get("stripPc") or []) == 4 and get("stripGone") is True, f"no computador também, e a outra aba a leva embora ({get('stripPc')}, {get('stripGone')})")
     places = get("room") or []
@@ -709,7 +719,7 @@ def check_screen(result):
     row(bool(get("nightShot")) and get("claimed") == ["Night", "Card"], f"a mala pronta vai numa linha do cartão da noite, e cada um pagou uma vez ({get('nightShot')}, {get('claimed')})")
     said = get("said") or []
     at = [next((i for i, x in enumerate(said) if w in x), 99) for w in ("CARIMBO", "MALA DO AMANHÃ", "NOEL", "VINGANÇA")]
-    row(at == sorted(at) and at[-1] < 99, f"entre eles, a linha do próximo prêmio leva ao resto, na mesma ordem ({said})")
+    row(at == sorted(at) and at[-1] < 99, f"entre eles, o bilhete do próximo prêmio, no MENU, leva ao resto, na mesma ordem ({said})")
     hello = {h[0]: h for h in get("hello") or []}
     row(len(hello) == 6 and all(h[1] == (k != "volta_comum_pc") for k, h in hello.items()), f"sem o cofre nem o carimbo, um cartão pequeno; num dia comum, nenhum ({list(hello.values())})")
     row(all(not h[3] for k, h in hello.items()), "e o aviso do Noel não repete o que o cartão já disse")

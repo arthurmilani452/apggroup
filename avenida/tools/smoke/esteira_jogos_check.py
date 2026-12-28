@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """
-Confere os mini-jogos da esteira (PULA! e PEGA!) num servidor do Roblox de verdade: a tela (TreadmillGames, com a TreadmillRun junto) e o juiz do
-servidor (TreadmillReferee), os dois do avenida/src, com um "jogador" que toca na hora certa, no teclado, no botão de pular, no dedo e na alavanca.
+Confere os seis mini-jogos da esteira e o quadro deles num servidor do Roblox de verdade, o caminho inteiro: a tela (TreadmillPicker, TreadmillGames,
+TreadmillStage, TreadmillParts e TreadmillRun) e o servidor (Treadmill e TreadmillReferee), todos do avenida/src, com um "jogador" que clica no quadro
+e joga certinho no mouse, no dedo, no teclado e no controle, e um vizinho que joga na esteira dele ao mesmo tempo.
 
-    python3 avenida/tools/smoke/esteira_jogos_check.py
+    python3 avenida/tools/smoke/esteira_jogos_check.py                      # confere
+    python3 avenida/tools/smoke/esteira_jogos_check.py --dump volta.json    # também grava a resposta inteira
 
-O tempo é de mentira (cada quadro vale 1/30 s, para um jogo de 11 s caber em poucos segundos), e também são dublês: o jogador, a câmera do
-Roblox (as duas que existem: a que fica onde está e a que segue o boneco, a do celular), os quadros, a esteira empurrando o boneco, o FX e o
-BodyAnim (aqui só se anota o que foi pedido). Não exercitado: o personagem de verdade, a rede, as animações, o som, e um celular na mão.
+O tempo é de mentira (cada quadro vale 1/30 s, para um jogo de 30 s caber em poucos segundos), e também são dublês: os dois jogadores e o save deles, a
+rede (0,12 s de ida), a câmera do Roblox (as duas que existem: a que fica onde está e a que segue o boneco, a do celular), os quadros, a esteira
+empurrando o boneco, o FX e o BodyAnim (aqui só se anota o que foi pedido). Não exercitado: o personagem de verdade, a rede de verdade, as animações, o
+som, e um celular na mão.
 """
+import json
 import os
 import re
 import sys
@@ -21,51 +25,84 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = esteira_check.MODULES + ("TreadmillGames",)
-MODELS = ("Cone", "CascaBanana", "Cachorro", "NotaChao", "ItemCoxinha")
+MODULES = esteira_check.MODULES + ("TreadmillParts", "TreadmillStage", "TreadmillGames", "TreadmillPicker")
+KINDS = ("Hop", "Catch", "Laser", "Safe", "Slap", "Stack")
+NAMES = dict(Hop="PULA!", Catch="PEGA!", Laser="LASER!", Safe="COFRE!", Slap="CHINELADA!", Stack="PILHA!")
+
+
+def models():
+    """Os modelos do Blender que os jogos e o quadro usam (os que ainda têm ID 0 ficam nas nossas peças)."""
+    toys = game_check.read(os.path.join(game_check.SHARED, "TreadmillToys.luau"))
+    return sorted(set(re.findall(r'Model = "(\w+)"', toys)) | {"QuadroJogos"})
 
 
 def client_source(name):
-    text = esteira_check.client_source(name, games=True)
-    if name in ("TreadmillRun", "TreadmillGames"):
+    text, swap = esteira_check.client_source(name, games=True), screens_check.swap
+    ours = name in ("TreadmillParts", "TreadmillStage", "TreadmillGames", "TreadmillPicker")
+    if ours or name == "TreadmillRun":
         text = text.replace("os.clock()", "_G.Tela.Clock()")
+    if ours:
+        text = swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
+        text = text.replace("workspace.CurrentCamera", "(_G.Tela.Camera :: any)")
+    if name in ("TreadmillStage", "TreadmillGames"):
+        text = swap(text, 'require(script.Parent:WaitForChild("BodyAnim"))', "_G.Tela.BodyAnim", name)
+    if name in ("TreadmillPicker", "TreadmillGames"):
+        text = swap(text, 'require(script.Parent:WaitForChild("Hud"))', "_G.Tela.Hud :: any", name)
+    if name == "TreadmillRun":  # a volta que procura a lona, no mesmo relógio
+        text = swap(text, "task.wait(0.2)", "_G.Tela.Wait()", name)
     if name == "TreadmillGames":
         for old, new in (
-            ('require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX"),
-            ('require(script.Parent:WaitForChild("BodyAnim"))', "_G.Tela.BodyAnim"),
-            ('require(script.Parent:WaitForChild("Hud"))', "_G.Tela.Hud :: any"),
             ('ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TreadmillPlay", 20) :: any', "_G.Tela.PlayRemote :: any"),
             ("workspace:GetServerTimeNow()", "_G.Tela.Clock()"),
             ("task.wait(0.1)", "_G.Tela.Wait()"),
             ("humanoid.MoveDirection", "_G.Tela.Move"),
         ):
-            text = screens_check.swap(text, old, new, name)
-        text = text.replace("workspace.CurrentCamera", "(_G.Tela.Camera :: any)")
+            text = swap(text, old, new, name)
+    if name == "TreadmillPicker":
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TreadmillPick", 20) :: any', "_G.Tela.PickRemote :: any", name)
+        text = swap(text, "task.wait(NEAR.Scan)", "_G.Tela.Wait()", name)
     return text
 
 
+def server_sources():
+    """O servidor da esteira e tudo o que ele pede, com o relógio de mentira."""
+    texts = dict(game_check.modules(game_check.GAME))
+    used, pending = set(), ["Models", "Registry", "RateLimit", "Treadmill"]
+    while pending:
+        name = pending.pop()
+        if name not in used:
+            used.add(name)
+            pending.extend(game_check.game_requires(texts[name]))
+    for name in ("Treadmill", "RateLimit"):
+        texts[name] = texts[name].replace("os.clock()", "_G.Tela.Clock()")
+    texts["TreadmillReferee"] = screens_check.swap(texts["TreadmillReferee"], "Workspace:GetServerTimeNow()", "_G.Tela.Clock()", "TreadmillReferee")
+    return [(n, t) for n, t in sorted(texts.items()) if n in used]
+
+
 BODY = r"""
-local Play, Rules = require(Shared.TreadmillPlay), require(Shared.TreadmillRules)
+local Play, Menu, Sets, Toys = require(Shared.TreadmillPlay), require(Shared.TreadmillMenu), require(Shared.TreadmillSets), require(Shared.TreadmillToys)
+local Bot = require(makeFolder(ReplicatedStorage, "BotCheck", { { "Bot", BOT } }).Bot)(Play)
 local ok, err = pcall(function()
-	local P, V, T = Config.TreadmillPlay, Config.FX.TreadmillPlay, Config.PlotLook.Treadmill
+	local P, V, M, T = Config.TreadmillPlay, Config.FX.TreadmillPlay, Config.FX.TreadmillMenu, Config.PlotLook.Treadmill
 	local TELA = _G.Tela
+	local function at(where) TELA.At = where end
+	at("a montagem")
 	Locale.Set("pt")
 	local B = T.Belt
-	local function treadmill(where, owner, at)
+	local function treadmill(where, owner, cf)
 		where:SetAttribute("Owner", owner)
-		local built = Instance.new("Folder")
+		local built = where:FindFirstChild("Built") or Instance.new("Folder")
 		built.Name, built.Parent = "Built", where
 		local m = Instance.new("Model")
 		m.Name = "Treadmill"
-		m:SetAttribute("Level", 4) m:SetAttribute("Tier", 1) m:SetAttribute("Bar", 0)
 		local belt = Instance.new("Part")
 		belt.Name, belt.Anchored, belt.Size = "Belt", true, Vector3.new(B.X1 - B.X0, B.Top, B.Half * 2)
-		belt.CFrame, belt.Parent = at * CFrame.new((B.X0 + B.X1) / 2, B.Top / 2, 0), m
+		belt.CFrame, belt.Parent = cf * CFrame.new((B.X0 + B.X1) / 2, B.Top / 2, 0), m
 		m.Parent = built
 		return m, belt
 	end
 	-- lá em cima, longe do mapa de verdade, com o chão (terreno) dois studs mais baixo que o pé da esteira: ela mora do lado de fora, num palco
-	Workspace.Terrain:FillBlock(CFrame.new(20, 392, 30), Vector3.new(120, 16, 120), Enum.Material.Grass)
+	Workspace.Terrain:FillBlock(CFrame.new(20, 392, 30), Vector3.new(160, 16, 160), Enum.Material.Grass)
 	task.wait(0.3) -- o terreno novo só aparece para as linhas depois de um quadro, e com a altura dele (não a do bloco)
 	local dirt = Workspace:Raycast(Vector3.new(20, 480, 30), Vector3.new(0, -200, 0))
 	local DOWN = 2
@@ -74,17 +111,42 @@ local ok, err = pcall(function()
 	local mine, belt = treadmill(plot, 1, frame)
 	local other = Instance.new("Folder")
 	other.Name, other.Parent = "Plot2", plots
-	local there = CFrame.new(-20, HIGH, 30)
-	local theirs = treadmill(other, 2, there)
+	local there = CFrame.new(-26, HIGH, 30)
+	local theirs, theirBelt = treadmill(other, 2, there)
+
+	-- os corpos: as quinze peças do boneco, para o raio-x do LASER! e a chinela na mão
+	local LIMBS = {
+		UpperTorso = { 2, 1.6, 1, 0, 0.4, 0 }, LowerTorso = { 2, 0.5, 1, 0, -0.7, 0 }, Head = { 1.2, 1.2, 1.2, 0, 1.6, 0 },
+		LeftUpperArm = { 1, 1.2, 1, -1.5, 0.6, 0 }, LeftLowerArm = { 1, 1, 1, -1.5, -0.3, 0 }, LeftHand = { 1, 0.4, 1, -1.5, -1, 0 },
+		RightUpperArm = { 1, 1.2, 1, 1.5, 0.6, 0 }, RightLowerArm = { 1, 1, 1, 1.5, -0.3, 0 }, RightHand = { 1, 0.4, 1, 1.5, -1, 0 },
+		LeftUpperLeg = { 1, 1.2, 1, -0.5, -1.4, 0 }, LeftLowerLeg = { 1, 1, 1, -0.5, -2.2, 0 }, LeftFoot = { 1, 0.4, 1, -0.5, -2.8, 0 },
+		RightUpperLeg = { 1, 1.2, 1, 0.5, -1.4, 0 }, RightLowerLeg = { 1, 1, 1, 0.5, -2.2, 0 }, RightFoot = { 1, 0.4, 1, 0.5, -2.8, 0 },
+	}
+	local function limbs(who)
+		for name, l in LIMBS do
+			local p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.Size, p.Parent = name, true, false, Vector3.new(l[1], l[2], l[3]), who
+		end
+		local humanoid = Instance.new("Humanoid")
+		humanoid.Parent = who
+		return humanoid
+	end
+	local function pose(who)
+		local base = who.HumanoidRootPart.CFrame
+		for name, l in LIMBS do who[name].CFrame = base * CFrame.new(l[4], l[5], l[6]) end
+	end
 	local neighbourBody = body:Clone()
-	Instance.new("Humanoid").Parent = neighbourBody
-	local coat = Instance.new("Part") -- largo e que colide, para a linha da câmera bater nele
-	coat.Name, coat.Anchored, coat.Size, coat.Parent = "UpperTorso", true, Vector3.new(4, 5, 4), neighbourBody
-	local function stranger(at) for _, d in neighbourBody:GetChildren() do if d:IsA("BasePart") then d.CFrame = at end end end
-	local HOME = there * CFrame.new(2.5, B.Top + 3, 0)
+	local humanoid, rivalHumanoid = limbs(body), limbs(neighbourBody)
+	local coat = neighbourBody.UpperTorso -- largo e que colide, para a linha da câmera bater nele
+	coat.CanCollide, coat.Size = true, Vector3.new(4, 5, 4)
+	local function stranger(cf) neighbourBody.HumanoidRootPart.CFrame = cf pose(neighbourBody) end
+	local STAND = HIGH + B.Top + 3
+	local HOME = there * CFrame.new(0.4, B.Top + 3, 0)
 	stranger(HOME)
 	neighbourBody.Parent = Workspace
-	local neighbour = { Character = neighbourBody, UserId = 2 }
+	local mouse = { Icon = "" }
+	player.Name, player.GetMouse = "Bia", function() return mouse end
+	local neighbour = { Character = neighbourBody, UserId = 2, Name = "Vizinho", DisplayName = "Vizinho" }
 	TELA.Players.GetPlayerByUserId = function(_, id) return if id == 1 then player elseif id == 2 then neighbour else nil end
 	TELA.Players.GetPlayers = function() return { player, neighbour } end
 	local function wall(side)
@@ -92,47 +154,85 @@ local ok, err = pcall(function()
 		p.Name, p.Anchored, p.Size, p.CFrame, p.Parent = "Muro", true, Vector3.new(30, 24, 1), frame * CFrame.new(3, 10, 5 * side), Workspace
 		return p
 	end
-
-	-- o corpo: em cima da lona, o que a esteira empurra e o que ele anda
-	local humanoid = Instance.new("Humanoid")
-	humanoid.Parent = body
-	local head = Instance.new("Part")
-	head.Name, head.Anchored, head.Size, head.Parent = "Head", true, Vector3.new(1.2, 1.2, 1.2), body
-	local STAND = HIGH + B.Top + 3
-	root.CFrame = CFrame.new(-60, STAND, -60)
+	local AWAY = CFrame.new(-90, STAND, -60)
+	root.CFrame = AWAY
 
 	-- os dublês da tela
-	local now, told, sent, sounds, clips, puffs, tossed = 5000, {}, {}, {}, {}, 0, {}
+	local now, told, sent, picks, sounds, clips, puffs, tossed, loops = 5000, {}, {}, {}, {}, {}, 0, {}, 0
 	local waiting, lines = {}, {}
-	local Referee = require(GameFolder.TreadmillReferee)
-	Referee.Now = function() return now end
 	TELA.Clock = function() return now end
 	TELA.Wait = function() table.insert(waiting, coroutine.running()) coroutine.yield() end
 	TELA.Move = Vector3.zero
-	TELA.RunRemote = { FireServer = function(_, on) table.insert(told, on) end }
-	TELA.PlayRemote = { FireServer = function(_, id, at, value) table.insert(sent, { id = id, at = at, value = value, now = now }) table.insert(lines, { now + 0.12, id, at, value }) end }
 	local steps = {}
 	TELA.RunService.PreSimulation, TELA.RunService.PreRender = signal(), signal()
-	TELA.RunService.BindToRenderStep = function(_, name, at, fn) steps[name] = { at = at, fn = fn } end
+	TELA.RunService.BindToRenderStep = function(_, name, order, fn) steps[name] = { at = order, fn = fn } end
 	TELA.RunService.UnbindFromRenderStep = function(_, name) steps[name] = nil end
-	TELA.UserInputService.JumpRequest = signal()
-	TELA.UserInputService.IsMouseButtonPressed = function() return TELA.Right == true end
-	TELA.UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	local UIS, INSET = TELA.UserInputService, 58
+	TELA.Last, TELA.MouseAt = Enum.UserInputType.MouseMovement, Vector2.new(-50, -50)
+	UIS.JumpRequest = signal()
+	UIS.MouseEnabled = true
+	UIS.IsMouseButtonPressed = function() return TELA.Right == true end
+	UIS.MouseBehavior = Enum.MouseBehavior.Default
+	UIS.GetLastInputType = function() return TELA.Last end
+	UIS.GetMouseLocation = function() return TELA.MouseAt + Vector2.new(0, INSET) end
 	local ZOOM = 12.5
 	local camera = { CameraType = Enum.CameraType.Custom, FieldOfView = 70, ViewportSize = Vector2.new(1280, 720), CFrame = CFrame.new(), Focus = CFrame.new() }
+	function camera:WorldToScreenPoint(p) -- sem a faixa de cima do Roblox, como a de verdade
+		local a, size = self.CFrame:PointToObjectSpace(p), self.ViewportSize
+		local k = size.Y / 2 / math.tan(math.rad(self.FieldOfView) / 2) / math.max(0.01, -a.Z)
+		return Vector3.new(size.X / 2 + a.X * k, size.Y / 2 - a.Y * k - INSET, -a.Z), true
+	end
+	function camera:ScreenPointToRay(x, y)
+		local size, half = self.ViewportSize, math.tan(math.rad(self.FieldOfView) / 2)
+		local way = Vector3.new((x - size.X / 2) / (size.Y / 2) * half, -(y + INSET - size.Y / 2) / (size.Y / 2) * half, -1)
+		return { Origin = self.CFrame.Position, Direction = self.CFrame:VectorToWorldSpace(way).Unit }
+	end
 	TELA.Camera = camera
 	local fxFolder = Instance.new("Folder")
 	fxFolder.Name, fxFolder.Parent = "FXCheck", Workspace
+	-- um modelo "do Blender" de mentira, com as nossas peças e os nomes de lá (o rótulo antes do _), o pivô no meio da caixa e a peça Pivot na origem
+	local function double(name)
+		local model = Instance.new("Model")
+		model.Name = name
+		local function add(row, label)
+			local p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.Size = label .. "_FF0000", true, false, false, Vector3.new(row.Size[1], row.Size[2], row.Size[3])
+			p.CFrame, p.Parent = CFrame.new(row.At[1], row.At[2], row.At[3]) * CFrame.Angles(0, math.rad(row.At[5] or 0), 0) * CFrame.Angles(math.rad(row.At[4] or 0), 0, math.rad(row.At[6] or 0)), model
+		end
+		if name == M.Model then
+			for _, row in Menu.Rows() do add(row, row.Part) end
+			for n, kind in Menu.Kinds do local right, up = Menu.Spot(n) add({ Size = { 1.2, 1.2, 0.5 }, At = { -right, up, -0.3 } }, kind) end
+		else
+			for thing, m in Toys.Models do
+				if m.Model == name then for _, row in Toys.Rows(thing) do add(row, m.Only or "Peca") end end
+			end
+		end
+		add({ Size = { 0.1, 0.1, 0.1 }, At = { 0, 0, 0 } }, "Pivot")
+		model:FindFirstChild("Pivot_FF0000").Name = "Pivot"
+		model:PivotTo(CFrame.new(3, 40, 2))
+		return model
+	end
 	TELA.FX = {
-		Folder = function() return fxFolder end, Sound = function(name) table.insert(sounds, name) end, Play = function() end, Puff = function() puffs += 1 end,
+		Folder = function() return fxFolder end, Play = function() end, Puff = function() puffs += 1 end, Loop = function() loops += 1 return nil end,
+		Sound = function(name, _, volume) table.insert(sounds, { name = name, volume = volume or 1, at = now }) end,
 		Block = function(parent, size, rgb, shape)
 			local p = Instance.new("Part")
-			p.Anchored, p.CanCollide, p.Size, p.Color, p.Shape, p.Parent = true, false, size, Color3.fromRGB(rgb[1], rgb[2], rgb[3]), shape or Enum.PartType.Block, parent
+			p.Anchored, p.CanCollide, p.CanQuery, p.Size, p.Color, p.Shape, p.Parent = true, false, false, size, Color3.fromRGB(rgb[1], rgb[2], rgb[3]), shape or Enum.PartType.Block, parent
 			return p
 		end,
 		Prop = function(name)
+			if TELA.Doubles and (string.find(name, "^Jogo") or name == M.Model) then return double(name) end
 			local from = not TELA.NoModels and ReplicatedStorage.Models3D:FindFirstChild(name)
 			return if from then from:Clone() else nil
+		end,
+		Made = function(name)
+			local model = TELA.FX.Prop(name)
+			local pivot = model and model:FindFirstChild("Pivot", true)
+			if model and pivot then
+				model.PrimaryPart, model.WorldPivot = nil, pivot.CFrame
+				pivot:Destroy()
+			end
+			return model
 		end,
 		Toss = function(thing, _, _, _, _, floor)
 			table.insert(tossed, thing.Name)
@@ -144,17 +244,61 @@ local ok, err = pcall(function()
 	TELA.BodyAnim = { Play = function(who, name) table.insert(clips, { who = who, name = name, at = now }) return function() end end }
 	TELA.Hud = { Screen = function(dock)
 		local w, h, S = camera.ViewportSize.X, camera.ViewportSize.Y, Config.UI.Scale
-		return { W = w, H = h, Touch = TELA.Phone == true, Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Menu = 3, Small = 2, Dock = dock.Y, DockW = dock.X }
+		return { W = w, H = h, Touch = TELA.Phone == true, Scale = math.clamp(math.min(w / S.RefW, h / S.RefH), S.Min, S.Max), Inset = Config.UI.TopInset, Dock = dock.Y, DockW = dock.X }
 	end, Dock = function() end }
-	local overGui = {}
-	playerGui:SetAttribute("Fake", true)
-	player.FindFirstChildOfClass = function(_, class) return if class == "PlayerGui" then { GetGuiObjectsAtPosition = function() return overGui end } elseif class == "Backpack" then bag else nil end
-
 	local screen = Instance.new("ScreenGui")
 	screen.Name, screen.Parent = "Avenida", playerGui
-	local Run, Games = require(Client.TreadmillRun), require(Client.TreadmillGames)
+	local stick = Instance.new("Frame")
+	stick.Name = "DynamicThumbstickFrame"
+	-- o que está embaixo do dedo: a área do direcional (os 40% da esquerda) e, nos jogos que pedem, o botão invisível nosso (o resto)
+	local function covers(x, y)
+		local list, shield = {}, screen:FindFirstChild("TreadmillShield")
+		if TELA.Phone and x < 0.4 * camera.ViewportSize.X and y > camera.ViewportSize.Y / 3 then table.insert(list, stick) end
+		if shield and shield.Visible and x >= 0.4 * camera.ViewportSize.X then table.insert(list, shield) end
+		return list, #list > 0 and list[#list] == shield
+	end
+	player.FindFirstChildOfClass = function(_, class)
+		return if class == "PlayerGui" then { GetGuiObjectsAtPosition = function(_, x, y) return (covers(x, y)) end, FindFirstChild = function() return nil end } elseif class == "Backpack" then bag else nil
+	end
+
+	-- o servidor: o de verdade, com o save, a base e os avisos de mentira
+	local Registry, Referee, Treadmill = require(GameFolder.Registry), require(GameFolder.TreadmillReferee), require(GameFolder.Treadmill)
+	local function save() return { CanSave = true, Final = false, Data = defaultData() } end
+	local saves, notes, logged, pushes = { [player] = save(), [neighbour] = save() }, {}, {}, 0
+	local plotOf = { [player] = plot, [neighbour] = other }
+	local function remoteEvent() return { OnServerEvent = signal() } end
+	Registry.Data = { Get = function(who) return saves[who] end }
+	Registry.Plots = { Of = function(who) return plotOf[who] end }
+	Registry.RateLimit = require(GameFolder.RateLimit)
+	Registry.Economy = { Push = function() pushes += 1 end, applyMovement = function() end }
+	Registry.Analytics = { Log = function(who, event, value, fields) table.insert(logged, { who = who.Name, event = event, value = value, jogo = fields.jogo, medalha = fields.medalha, veio = fields.veio }) end }
+	Registry.Remotes = {
+		TreadmillRun = remoteEvent(), TreadmillPlay = remoteEvent(), TreadmillPick = remoteEvent(), Event = { FireClient = function() end },
+		NotifyPlayer = function(who, key) table.insert(notes, who.Name .. ":" .. key) end,
+	}
+	local gains = { [player] = 0, [neighbour] = 0 }
+	local judgeStep = Referee.Step
+	Referee.Step = function(who, ...) -- quanto o juiz mandou somar na barra
+		local won = judgeStep(who, ...)
+		gains[who] += won
+		return won
+	end
+	Treadmill.Init()
+	Treadmill.OnPlot(player)
+	Treadmill.OnPlot(neighbour)
+	local function send(name, ...) -- a rede: 0,12 s de ida
+		local args = table.pack(...)
+		table.insert(lines, { now + 0.12, function() Registry.Remotes[name].OnServerEvent:Fire(table.unpack(args, 1, args.n)) end })
+	end
+	TELA.RunRemote = { FireServer = function(_, on) table.insert(told, on) send("TreadmillRun", player, on) end }
+	TELA.PlayRemote = { FireServer = function(_, id, when, value) table.insert(sent, { id = id, at = when, value = value }) send("TreadmillPlay", player, id, when, value) end }
+	TELA.PickRemote = { FireServer = function(_, kind) table.insert(picks, kind) send("TreadmillPick", player, kind) end }
+
+	at("as telas ligando")
+	local Run, Games, Picker = require(Client.TreadmillRun), require(Client.TreadmillGames), require(Client.TreadmillPicker)
 	task.spawn(Run.Start, screen)
 	task.spawn(Games.Start, screen)
+	task.spawn(Picker.Start)
 
 	-- a câmera do Roblox: continua da direção que encontra (a do computador) ou desfaz o giro dos outros (a que segue o boneco, a do celular)
 	local follow, own = false, nil
@@ -169,21 +313,35 @@ local ok, err = pcall(function()
 		camera.Focus = CFrame.new(focus)
 		camera.CFrame = CFrame.lookAt(focus - look * ZOOM, focus)
 	end
-	local count, tick, gain, running = 0, 0, 0, false
-	local autoRun, bot = true, nil
-	local function onBelt() local at = belt.CFrame:PointToObjectSpace(root.Position) return math.abs(at.X) < belt.Size.X / 2 and math.abs(at.Z) < belt.Size.Z / 2 end
-	local function step1()
-		local dt = 1 / 30
-		now += dt
-		count += 1
-		if bot then bot() end
-		-- a rede: 0,12 s
-		while lines[1] and lines[1][1] <= now do
-			local l = table.remove(lines, 1)
-			Referee.OnPress(player, l[2], l[3], l[4])
+	local count, tick, eachFrame = 0, 0, nil
+	local function onBelt() local a = belt.CFrame:PointToObjectSpace(root.Position) return math.abs(a.X) < belt.Size.X / 2 and math.abs(a.Z) < belt.Size.Z / 2 and a.Y > 0 end
+
+	-- o vizinho: corre e joga certinho, com a hora exata de cada toque
+	local rival = { on = false, told = 0, id = 0, late = 0 }
+	local function rivalStep()
+		if not rival.on then return end
+		if now - rival.told > 0.7 then
+			rival.told = now
+			send("TreadmillRun", neighbour, true)
 		end
+		local info = Play.Decode(theirs:GetAttribute("Game"))
+		if info and info.Id ~= rival.id then rival.id, rival.game, rival.presses, rival.start = info.Id, Play.Make(info.Kind, info.Seed), {}, info.Start end
+		while info and not rival.idle do
+			local p = Bot.Next(rival.game, rival.presses)
+			if not p or rival.start + p.T > now then break end
+			table.insert(rival.presses, { T = p.T, V = p.V })
+			send("TreadmillPlay", neighbour, info.Id, rival.start + p.T, p.V)
+		end
+	end
+
+	local function step1(target)
+		local dt = 1 / 30
+		now = target or now + dt
+		count += 1
+		rivalStep()
+		while lines[1] and lines[1][1] <= now do table.remove(lines, 1)[2]() end
 		local order = {}
-		for name, s in steps do table.insert(order, s) end
+		for _, s in steps do table.insert(order, s) end
 		table.insert(order, { at = Enum.RenderPriority.Camera.Value, fn = robloxCamera })
 		table.sort(order, function(a, b) return a.at < b.at end)
 		for _, s in order do s.fn(dt) end
@@ -192,7 +350,7 @@ local ok, err = pcall(function()
 		if onBelt() then
 			root.CFrame = CFrame.new(root.Position + (belt.AssemblyLinearVelocity * Vector3.new(1, 0, 1) + TELA.Move * humanoid.WalkSpeed) * dt) * root.CFrame.Rotation
 		end
-		head.CFrame = root.CFrame * CFrame.new(0, 1.6, 0)
+		pose(body)
 		TELA.RunService.PreRender:Fire(dt)
 		if count % 3 == 0 then
 			local list = waiting
@@ -201,24 +359,24 @@ local ok, err = pcall(function()
 		end
 		tick += dt
 		if tick >= Config.Treadmill.CheckEvery then
+			Treadmill.Step(player, tick)
+			Treadmill.Step(neighbour, tick)
 			tick = 0
-			gain += Referee.Step(player, mine, autoRun and onBelt(), false)
 		end
-		if count % 25 == 0 then task.wait() end
+		if eachFrame then eachFrame() end
+		if count % 40 == 0 then task.wait() end
 	end
 	local function frames(n) for _ = 1, n do step1() end end
-	local function call() return Play.Decode(mine:GetAttribute("Game")) end
-	local function waitGame(limit) for _ = 1, limit * 30 do if call() then return call() end step1() end return nil end
+	local function call(model) return Play.Decode((model or mine):GetAttribute("Game")) end
+	local function waitGame(limit, model) for _ = 1, limit * 30 do if call(model) then return call(model) end step1() end return nil end
+	local function waitOver(limit, model) for _ = 1, limit * 30 do if not call(model) then return true end step1() end return false end
+	local function named(name) local n = 0 for _, d in fxFolder:GetChildren() do if d.Name == name then n += 1 end end return n end
 	local function folderOf() return fxFolder:FindFirstChild("TreadmillGame") end
 	local function clipCount(name, who) local n = 0 for _, c in clips do if c.name == name and c.who == (who or body) then n += 1 end end return n end
-	local function reset() table.clear(clips) table.clear(sent) table.clear(sounds) table.clear(told) table.clear(tossed) gain, puffs, TELA.Jumped = 0, 0, 0 end
+	local function reset() table.clear(clips) table.clear(sent) table.clear(picks) table.clear(sounds) table.clear(told) table.clear(tossed) gains[player], gains[neighbour], puffs, TELA.Jumped = 0, 0, 0, 0 end
 	local function eyeSide() return if frame:PointToObjectSpace(camera.CFrame.Position).Z >= 0 then 1 else -1 end -- de que lado da lona está a câmera
-	local function dogs() -- até onde o caramelo desce quando vai embora
-		for _, d in fxFolder:GetDescendants() do
-			if d.Name == "CoisaCaramelo" and d:IsA("Model") then r.dog = math.min(r.dog or 99, d:GetPivot().Position.Y - HIGH) end
-		end
-	end
 	local function angle(a, b) return math.deg(math.acos(math.clamp(a:Dot(b), -1, 1))) end
+	local function count2(where) local n = 0 for _, d in where:GetDescendants() do if d:IsA("BasePart") then n += 1 end end return n end
 	r.texts = {}
 	local function written() -- todo texto solto no ar em volta de quem corre: nenhum (o placar é feito de peças)
 		for _, where in { body, fxFolder } do
@@ -227,330 +385,649 @@ local ok, err = pcall(function()
 			end
 		end
 	end
-	local function touchAt(x, y) return { UserInputType = Enum.UserInputType.Touch, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(x, y, 0) } end
-	local UIS = TELA.UserInputService
+	local BEHIND = CFrame.lookAt(Vector3.zero, frame:VectorToWorldSpace(Vector3.new(-math.cos(math.rad(17)), -math.sin(math.rad(17)), 0))) -- a câmera de sempre de quem corre
+	local ONBELT = belt.CFrame * CFrame.new(0, belt.Size.Y / 2 + 3, 0)
+	local function sit() root.CFrame, camera.CFrame, own = ONBELT, BEHIND, BEHIND.LookVector end
+	local function window(w, h, phone) camera.ViewportSize, TELA.Phone = Vector2.new(w, h), phone or nil end
 
-	-- 1) subiu: corre sozinho; o primeiro jogo vem uns 12 s depois, e é o PULA!
-	local START = CFrame.lookAt(Vector3.zero, (frame:VectorToWorldSpace(Vector3.new(0.3, -0.35, 0.9))).Unit) -- olhando de frente e de lado, longe do lugar do jogo
-	camera.CFrame = START
-	root.CFrame = belt.CFrame * CFrame.new(1, belt.Size.Y / 2 + 3, 0.5)
-	frames(20)
-	reset()
-	stranger(frame * CFrame.new(3.8, 8.1, -3.6)) -- o vizinho bem na linha entre o meio da cena e o lugar da câmera
-	local began = now
-	local game1 = waitGame(20)
-	r.first = game1 and { kind = game1.Kind, after = now - began }
-
-	-- 2) PULA! perfeito, um toque de cada jeito
-	local seen, middle = {}, nil
-	local done = {}
-	local function jumpBot(g, info)
-		local ways = { "tecla", "botao", "dedo", "mouse", "tecla", "dedo" }
-		return function()
-			local t = now - info.Start
-			for n, item in g.Items do
-				if not done[n] and t >= item.At - 0.25 then
-					done[n] = true
-					local way = ways[n]
-					if way == "tecla" then UIS.JumpRequest:Fire() elseif way == "botao" then humanoid.Jump = true
-					elseif way == "dedo" then local i = touchAt(700, 300) UIS.InputBegan:Fire(i, false) UIS.InputEnded:Fire(i, false)
-					else UIS.InputBegan:Fire({ UserInputType = Enum.UserInputType.MouseButton1, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(600, 300, 0) }, false) end
-				end
+	-- o quadro na tela: o meio e o tamanho de cada botão, medidos nas peças que estão no mundo
+	local function board(of)
+		local best, near = nil, 40
+		for _, m in fxFolder:GetChildren() do
+			if m.Name == "TreadmillMenu" then
+				local plate = m:FindFirstChild("Quadro") or m:FindFirstChild("Quadro_FF0000")
+				local far = if plate then (plate.Position - of.Position).Magnitude else 99
+				if far < near then best, near = m, far end
 			end
 		end
+		return best
 	end
-	local function watch(g, info)
-		-- cada coisa na hora de cada quicada: o pé dela encosta na lona, e o tamanho
-		local folder = folderOf()
-		if not folder then return end
-		for n, item in g.Items do
-			local way = Play.Way(now - info.Start, item, g.RunX)
-			for _, thing in folder:GetChildren() do
-				if thing.Name == "Coisa" .. item.Thing and way.S > 0.86 and way.S < 1 and not seen[item.Thing] then
-					local cf, size = thing:GetBoundingBox()
-					local low, high, wide = math.huge, -math.huge, 0
-					for _, p in thing:GetDescendants() do
-						if p:IsA("BasePart") then
-							for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
-								local c = frame:PointToObjectSpace((p.CFrame * CFrame.new(p.Size.X / 2 * sx, p.Size.Y / 2 * sy, p.Size.Z / 2 * sz)).Position)
-								low, high, wide = math.min(low, c.Y - B.Top), math.max(high, c.Y - B.Top), math.max(wide, math.abs(c.Z))
-							end end end
+	local function rings(m) -- os seis aros, na ordem dos botões (de cima para baixo e da esquerda para a direita de quem olha)
+		local plate = m:FindFirstChild("Quadro") or m:FindFirstChild("Quadro_FF0000")
+		local list = {}
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and string.find(p.Name, "^Aro") and p.Size.Y > 1 and p.Transparency < 0.5 then
+				local a = plate.CFrame:PointToObjectSpace(p.Position)
+				table.insert(list, { part = p, x = -a.X, y = a.Y })
+			end
+		end
+		table.sort(list, function(a, b) return if math.abs(a.y - b.y) > 0.5 then a.y > b.y else a.x < b.x end)
+		return list
+	end
+	local function spot(ring) -- (x, y) do meio e o menor lado, em pixels
+		local p, low, high = ring.part, Vector2.new(1e5, 1e5), Vector2.new(-1e5, -1e5)
+		for i = 0, 23 do
+			local a = i / 24 * 2 * math.pi
+			local s = camera:WorldToScreenPoint(p.CFrame * Vector3.new(0, math.sin(a) * p.Size.Y / 2, math.cos(a) * p.Size.Z / 2))
+			low, high = low:Min(Vector2.new(s.X, s.Y)), high:Max(Vector2.new(s.X, s.Y))
+		end
+		local mid = (low + high) / 2
+		return mid.X, mid.Y, math.min(high.X - low.X, high.Y - low.Y), low, high
+	end
+
+	-- as mãos
+	local function finger(x, y, dx) -- um toque; com dx, um arrasto
+		TELA.Last = Enum.UserInputType.Touch
+		local _, ours = covers(x, y)
+		local i = { UserInputType = Enum.UserInputType.Touch, KeyCode = Enum.KeyCode.Unknown, UserInputState = Enum.UserInputState.Begin, Position = Vector3.new(x, y, 0) }
+		UIS.InputBegan:Fire(i, ours)
+		if dx then
+			i.UserInputState, i.Position = Enum.UserInputState.Change, Vector3.new(x + dx, y + 4, 0)
+			UIS.InputChanged:Fire(i, ours)
+		end
+		i.UserInputState = Enum.UserInputState.End
+		UIS.InputEnded:Fire(i, ours)
+	end
+	local function click(x, y)
+		TELA.Last, TELA.MouseAt = Enum.UserInputType.MouseButton1, Vector2.new(x, y)
+		local i = { UserInputType = Enum.UserInputType.MouseButton1, KeyCode = Enum.KeyCode.Unknown, UserInputState = Enum.UserInputState.Begin, Position = Vector3.new(x, y, 0) }
+		UIS.InputBegan:Fire(i, false)
+		UIS.InputEnded:Fire(i, false)
+	end
+	local function key(code)
+		TELA.Last = Enum.UserInputType.Keyboard
+		local fn = binds["AvenidaEsteiraTeclas"]
+		if fn then
+			fn(nil, Enum.UserInputState.Begin, { KeyCode = code })
+			fn(nil, Enum.UserInputState.End, { KeyCode = code })
+		end
+	end
+	local function space() TELA.Last = Enum.UserInputType.Keyboard UIS.JumpRequest:Fire() end
+	local function button(name, code) TELA.Last = Enum.UserInputType.Gamepad1 if binds[name] then binds[name](nil, Enum.UserInputState.Begin, { KeyCode = code }) return true end return false end
+
+	-- escolhe um jogo no quadro: com o mouse, com o dedo ou com o controle
+	local order = {}
+	for n, kind in Menu.Kinds do order[kind] = n end
+	r.picks = {}
+	local function pick(kind, way)
+		at("escolher " .. kind .. " (" .. way .. ")")
+		local n, m, began = order[kind], board(belt), now
+		local list = if m then rings(m) else {}
+		local row = { kind = kind, way = way, rings = #list, ground = not onBelt() }
+		table.insert(r.picks, row)
+		if #list ~= 6 then return nil, row end
+		local x, y, size = spot(list[n])
+		row.px, row.x, row.y = size, x, y
+		if way == "mouse" then
+			TELA.Last, TELA.MouseAt = Enum.UserInputType.MouseMovement, Vector2.new(x, y)
+			local before = list[n].part.Position
+			frames(8)
+			row.hand = mouse.Icon ~= ""
+			row.up = (list[n].part.Position - before).Magnitude
+			click(x, y)
+		elseif way == "dedo" then
+			finger(x, y)
+		else -- o controle: os lados chamam, o alto e o baixo andam, A aperta
+			TELA.Last = Enum.UserInputType.Gamepad1
+			frames(6)
+			row.woke = button("TreadmillPickerMove", Enum.KeyCode.DPadRight)
+			frames(6)
+			for _ = 2, (n - 1) % 3 + 1 do button("TreadmillPickerMove", Enum.KeyCode.DPadRight) frames(2) end
+			if n > 3 then button("TreadmillPickerMove", Enum.KeyCode.DPadDown) frames(2) end
+			button("TreadmillPickerPress", Enum.KeyCode.ButtonA)
+		end
+		local rest = list[n].part.Position
+		for _ = 1, 5 do step1() row.dip = math.max(row.dip or 0, (list[n].part.Position - rest).Magnitude) end
+		local info = waitGame(4)
+		row.got, row.wait = info and info.Kind, info and now - began
+		return info, row
+	end
+
+	-- joga um jogo inteiro, certinho, cada toque de um jeito
+	local turn = 0
+	local function hands(kind, value, show, lane)
+		local w, h = camera.ViewportSize.X, camera.ViewportSize.Y
+		turn += 1
+		local way = turn % 4
+		if kind == "Hop" or kind == "Safe" or kind == "Stack" then
+			if way == 0 then space() elseif way == 1 then TELA.Last = Enum.UserInputType.Touch humanoid.Jump = true elseif way == 2 then finger(w * 0.3, h * 0.55) else click(w * 0.6, h * 0.45) end
+		elseif kind == "Laser" then
+			if way == 0 then key(if value > 0 then Enum.KeyCode.W else Enum.KeyCode.S) elseif way == 1 then finger(w * 0.2, if value > 0 then h * 0.35 else h * 0.7)
+			elseif way == 2 then finger(w * 0.75, if value > 0 then h * 0.2 else h * 0.65) else click(w * 0.5, if value > 0 then h * 0.25 else h * 0.6) end
+		elseif kind == "Slap" then
+			local x, z = Sets.Hole(value)
+			local p = camera:WorldToScreenPoint(frame * Vector3.new(x, V.Head * 0.6, z))
+			if way % 2 == 0 then finger(p.X, p.Y) else click(p.X, p.Y) end
+		else -- PEGA!: a faixa do lado, na direção em que ela está na tela
+			local right = camera.CFrame.RightVector:Dot(frame:VectorToWorldSpace(Vector3.zAxis))
+			local s = if right > 0 then value else -value
+			if way == 0 then key(if s < 0 then Enum.KeyCode.A else Enum.KeyCode.D) elseif way == 1 then finger(w * (0.5 + 0.3 * s), h * 0.5) elseif way == 2 then finger(w * 0.6, h * 0.5, 60 * s)
+			else TELA.Move = frame:VectorToWorldSpace(Vector3.new(0, 0, value)) end
+		end
+	end
+	local function playAll(info, o)
+		o = o or {}
+		local g, presses, soon = Play.Make(info.Kind, info.Seed), {}, {}
+		at("jogar " .. info.Kind)
+		local seen = { most = 0, edge = 0, off = 0, letters = 0, clean = true, lens = 0, body = 0 }
+		local nextPress = Bot.Next(g, presses)
+		local free = 0
+		while call() and call().Id == info.Id do
+			local target = now + 1 / 30
+			while true do
+				local due = soon[1]
+				if due and due[1] <= target then
+					now = math.max(now, due[1])
+					table.remove(soon, 1)
+					due[2]()
+				elseif nextPress and not o.idle and info.Start + nextPress.T <= target and not due then
+					now = math.max(now, info.Start + nextPress.T)
+					local last = presses[#presses]
+					local lane = if last then last.V else 0
+					if info.Kind == "Catch" then
+						-- duas faixas de uma vez: um passo e, logo depois, o outro
+						local dir = math.sign(nextPress.V - lane)
+						hands("Catch", dir)
+						table.insert(presses, { T = now - info.Start, V = lane + dir })
+						free = now + 0.1
+						table.insert(soon, { free, function() TELA.Move = Vector3.zero end })
+					else
+						hands(info.Kind, nextPress.V)
+						table.insert(presses, { T = now - info.Start, V = nextPress.V })
+					end
+					nextPress = Bot.Next(g, presses)
+				else
+					break
+				end
+			end
+			step1(target)
+			local t, f = now - info.Start, folderOf()
+			if f then
+				seen.most = math.max(seen.most, count2(f))
+				if t > 1.6 and t < g.Last then
+					local plate = f:FindFirstChild("Placar")
+					for _, d in f:GetChildren() do
+						if d.Name == "Letra" or d.Name == "Placar" then
+							for _, part in d:GetChildren() do
+								local s = camera:WorldToScreenPoint(part.Position)
+								local size = camera.ViewportSize
+								seen.edge = math.max(seen.edge, math.abs(s.X / size.X * 2 - 1), math.abs((s.Y + INSET) / size.Y * 2 - 1))
+							end
 						end
 					end
-					local parts = 0
-					for _, p in thing:GetDescendants() do if p:IsA("BasePart") then parts += 1 end end
-					seen[item.Thing] = { low = low - way.Y, high = high - way.Y, wide = wide, parts = parts, y = way.Y }
+					seen.placar = plate ~= nil
+					seen.lens = math.max(seen.lens, camera.FieldOfView)
 				end
 			end
+			if o.watch then o.watch(t, g) end
+			if t > 60 then break end
 		end
-	end
-	local function play(info, makeBot, before)
-		local g = Play.Make(info.Kind, info.Seed)
-		done = {}
-		local act = makeBot and makeBot(g, info)
-		local most = 0
-		bot = function()
-			if act then act() end
-			watch(g, info)
-			if before then before(now - info.Start, g) end
-			local f = folderOf()
-			if f then local n = 0 for _, d in f:GetDescendants() do if d:IsA("BasePart") then n += 1 end end most = math.max(most, n) end
-		end
-		while call() and call().Id == info.Id do step1() end
-		bot = nil
-		return g, most
-	end
-	local words, views, offs = {}, {}, 0
-	local function note(t, g)
-		local f = folderOf()
-		if not f then return end
-		written()
-		local letters, plate = 0, f:FindFirstChild("Placar")
-		if plate and t > 1.2 and t < g.Last then -- mora na esteira, sempre no mesmo lugar, e olha para quem joga
-			local at, spot = plate:GetPivot(), Play.Spot(g.Kind, 1280 / 720).Board
-			words.away = math.max(words.away or 0, (frame:PointToObjectSpace(at.Position) - Vector3.new(spot[1], B.Top + spot[2], 0)).Magnitude)
-			words.face = math.min(words.face or 1, at.ZVector:Dot((camera.CFrame.Position - at.Position).Unit))
-		end
-		for _, d in f:GetChildren() do
-			if d.Name == "Letra" or d.Name == "Placar" then
-				letters += if d.Name == "Letra" then 1 else 0
-				-- cabe na tela? 1 = na beirada (só com a câmera já no lugar)
-				if t > 1.2 and t < g.Length - 0.4 then
-					for _, part in d:GetChildren() do
-						local at = camera.CFrame:PointToObjectSpace(part.Position)
-						local half = math.tan(math.rad(camera.FieldOfView) / 2) * -at.Z
-						words.edge = math.max(words.edge or 0, math.abs(at.Y) / half, math.abs(at.X) / (half * camera.ViewportSize.X / camera.ViewportSize.Y))
-					end
-				end
-			end
-		end
-		if f:FindFirstChild("Luz") then words.lamp = true end
-		if t > 0.35 and t < 0.6 then words.start = math.max(words.start or 0, letters) end
-		if t > g.Last + 1.2 and t < g.Last + 1.5 then words.last = math.max(words.last or 0, letters) end
-		if t > P.Beat * 3 + 0.7 and t < g.Last then words.middle = math.max(words.middle or 0, letters) end
-		if t > g.Items[1].At - P.Fly and t < g.Last then
-			local back = frame:VectorToObjectSpace(-camera.CFrame.LookVector)
-			local view = Play.View(g.Kind, ZOOM, 1, 1280 / 720)
-			local yaw, lift = math.deg(math.atan2(back.Z, back.X)), math.deg(math.asin(back.Y))
-			views.off = math.max(views.off or 0, math.abs(math.abs(yaw) - view.Yaw), math.abs(lift + view.Pitch)) -- de qualquer um dos lados
-			views.yaw = yaw
-			views.lens = camera.FieldOfView
-			views.x = math.max(views.x or -99, frame:PointToObjectSpace(camera.CFrame.Position).X)
-		end
-	end
-	local crowd = {}
-	local function meet(t, g) -- o vizinho para do lado da câmera, depois do outro lado, e volta: fica ali até o fim
-		note(t, g)
-		dogs()
-		if t > 3 then
-			stranger(frame * CFrame.new(3, STAND - HIGH, if t >= 5 and t < 7 then 5 else -4))
-			if t > 3.2 and t < 5 then crowd.near = coat.LocalTransparencyModifier elseif t > 5.2 and t < 7 then crowd.far = coat.LocalTransparencyModifier elseif t > 7.2 and t < g.Last then crowd.again = coat.LocalTransparencyModifier end
-			Referee.OnPress(neighbour, game1.Id, now, 0) -- e tenta jogar no meu jogo
-		end
-	end
-	if game1 then
-		local g, most = play(game1, jumpBot, meet)
-		r.hop = { gain = gain, sent = #sent, hops = clipCount("BeltHop"), trips = clipCount("BeltTrip"), cheers = clipCount("Escaped"), most = most, left = not table.find(told, false), jumped = TELA.Jumped,
-			sounds = table.concat(sounds, ","), id = sent[1] and sent[1].id == game1.Id, late = 0 }
-		for i, s in sent do r.hop.late = math.max(r.hop.late, math.abs((s.at - game1.Start) - (g.Items[i].At - 0.25))) end
-		r.hop.words, r.hop.view = table.clone(words), table.clone(views)
-		frames(75)
-		r.hop.clean = folderOf() == nil and next(steps) == nil
-		r.hop.back, r.hop.lens = angle(camera.CFrame.LookVector, START.LookVector), camera.FieldOfView
-		r.hop.tip = screen:FindFirstChild("TreadmillTip") ~= nil and screen.TreadmillTip.Visible == false
-		crowd.after = coat.LocalTransparencyModifier
-		r.crowd = crowd
-	end
-	stranger(HOME)
-
-	-- 3) PEGA! perfeito: tecla, toque num lado, arrasto e alavanca; com a câmera que segue o boneco
-	reset() table.clear(words) table.clear(views)
-	follow, own = true, camera.CFrame.LookVector
-	began = now
-	local game2 = waitGame(45)
-	r.gap = game1 and game2 and game2.Start - game1.Start
-	local wanted, lane, turn = nil, 0, 0
-	local function side(dir) -- a faixa para +Z: de que lado da tela ela está agora?
-		local right = camera.CFrame.RightVector:Dot(frame:VectorToWorldSpace(Vector3.zAxis))
-		return if right > 0 then dir else -dir
-	end
-	local held = 0
-	local function catchBot(g, info)
-		return function()
-			local t = now - info.Start
-			if held > 0 then held -= 1 if held == 0 then TELA.Move = Vector3.zero end end
-			for n, item in g.Items do
-				if not done[n] and not item.Bad and t >= item.At - 0.32 then
-					done[n] = true
-					if item.Lane ~= lane then
-						local dir = math.sign(item.Lane - lane)
-						lane += dir
-						turn += 1
-						local s = side(dir)
-						local way = turn % 4
-						if way == 1 then binds["AvenidaEsteiraFaixa"](nil, Enum.UserInputState.Begin, { KeyCode = if s < 0 then Enum.KeyCode.A else Enum.KeyCode.D })
-						elseif way == 2 then local i = touchAt(camera.ViewportSize.X * (0.5 + 0.3 * s), 300) UIS.InputBegan:Fire(i, false) UIS.InputEnded:Fire(i, false)
-						elseif way == 3 then local i = touchAt(camera.ViewportSize.X / 2, 300) UIS.InputBegan:Fire(i, false) i.Position += Vector3.new(60 * s, 5, 0) UIS.InputChanged:Fire(i, false) UIS.InputEnded:Fire(i, false)
-						else TELA.Move = frame:VectorToWorldSpace(Vector3.new(0, 0, dir)) held = 4 end
-					end
-				end
-				-- na hora em que ela chega, onde está o corpo?
-				if not item.Bad and t >= item.At and t < item.At + 1 / 30 then
-					local z = frame:PointToObjectSpace(root.Position).Z
-					offs = math.max(offs, math.abs(z - item.Lane * P.Catch.Lane))
-				end
-			end
-		end
-	end
-	if game2 then
-		local g, most = play(game2, catchBot, note)
-		r.catch = { gain = gain, kind = game2.Kind, trips = clipCount("BeltTrip"), cheers = clipCount("Escaped"), turns = turn, sides = clipCount("BeltLeft") + clipCount("BeltRight"), grabs = clipCount("BeltGrab"),
-			most = most, off = offs, left = not table.find(told, false), words = table.clone(words), view = table.clone(views), sounds = table.concat(sounds, ",") }
-		frames(75)
-		r.catch.clean = folderOf() == nil and next(steps) == nil
-		r.catch.back, r.catch.lens = angle(camera.CFrame.LookVector, own), camera.FieldOfView
-	end
-	r.seen = seen
-
-	-- 4) ninguém toca, e agora num celular deitado: seis tropeços, nada de prêmio, e a corrida continua; a faixa de pedestre fica em cima da barra
-	-- da esteira e do dinheiro, e o placar não tapa a cabeça dele
-	-- e tem um muro do lado em que a câmera da pessoa está
-	reset() follow = false
-	camera.ViewportSize, TELA.Phone = Vector2.new(844, 390), true
-	local from = eyeSide()
-	local fence = wall(from)
-	local game3 = waitGame(45)
-	local function spot(at) -- na tela, de 0 a 1 (de cima para baixo) e o lado, na mesma medida
-		local p = camera.CFrame:PointToObjectSpace(at)
-		local whole = 2 * math.tan(math.rad(camera.FieldOfView) / 2) * -p.Z
-		return 0.5 - p.Y / whole, p.X / whole
-	end
-	if game3 then
-		local pile = require(Shared.HudLayout).Of(TELA.Hud.Screen(Vector2.new(Config.FX.Treadmill.Bar.W, Config.FX.Treadmill.Bar.H))).Breath
-		r.phone = { ledge = (pile.Y + pile.H) / 390, low = 0, cover = 9, letters = 0 }
-		play(game3, nil, function(t, g)
-			written()
-			dogs()
-			if t > 3 and t < g.Last then r.walled = { from = from, at = eyeSide(), lens = camera.FieldOfView } end
-			local f = folderOf()
-			if not f or t < 1 or t > g.Last then return end
-			local high, wide = spot(head.Position)
-			for _, d in f:GetChildren() do
-				if d.Name == "Faixa" then
-					r.phone.low = math.max(r.phone.low, (spot(d.Position)))
-				elseif d.Name == "Letra" or d.Name == "Placar" then
-					r.phone.letters += 1
-					for _, part in d:GetChildren() do
-						local y, x = spot(part.Position)
-						r.phone.cover = math.min(r.phone.cover, math.max(math.abs(y - high), math.abs(x - wide)))
-					end
-				end
-			end
-		end)
-		r.miss = { gain = gain, trips = clipCount("BeltTrip"), cheers = clipCount("Escaped"), running = not table.find(told, false) }
-	end
-	fence:Destroy()
-	camera.ViewportSize, TELA.Phone = Vector2.new(1280, 720), nil
-	frames(75)
-
-	-- 5) no meio do jogo a pessoa gira a câmera: ela é dela na hora, sem tranco
-	reset()
-	local game4 = waitGame(45)
-	if game4 then
-		local jump, was, free = 0, nil, nil
-		play(game4, nil, function(t)
-			if t > 3 and t < 3.4 then TELA.Right, TELA.Pan = true, math.rad(3) UIS.InputChanged:Fire({ UserInputType = Enum.UserInputType.MouseMovement, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(5, 0, 0) }, false)
-			else TELA.Right, TELA.Pan = false, nil end
-			if was and t > 2.9 and t < 5 then jump = math.max(jump, angle(was, camera.CFrame.LookVector)) end
-			was = camera.CFrame.LookVector
-			if t > 4 and not free then free = was end
-			if t > 4 and t < 9 then r.panned = math.max(r.panned or 0, angle(free, was)) end
-		end)
-		r.panJump = jump
-	end
-	frames(75)
-	r.panLens = camera.FieldOfView
-
-	-- 6) puxou para trás no meio: a lona solta e o jogo some; desceu, o juiz apaga o dele. Num beco, com muro dos dois lados, a câmera é a da pessoa
-	reset()
-	local alley = { wall(1), wall(-1) }
-	local game5 = waitGame(45)
-	if game5 then
-		local before = camera.CFrame.LookVector
-		frames(90)
-		r.alley = { kind = game5.Kind, moved = angle(before, camera.CFrame.LookVector), lens = camera.FieldOfView }
-		local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
-		TELA.Move = -look.Unit
-		frames(20)
-		r.quit = { gone = folderOf() == nil, off = table.find(told, false) ~= nil }
 		TELA.Move = Vector3.zero
-		root.CFrame = CFrame.new(-60, STAND, -60)
+		seen.presses = #presses
+		seen.game = g
+		return seen
+	end
+	local function summary(kind, who, seen)
+		local toys = Play.DecodeToys((if who == player then mine else theirs):GetAttribute("Toys"))
+		return { kind = kind, gain = gains[who], best = toys.Best[kind], medal = toys.Medal[kind], crown = toys.Crown, need = Play.Full and Play.Full(kind) or nil, cheers = clipCount("Escaped", if who == player then body else neighbourBody),
+			trips = clipCount("BeltTrip"), sent = #sent, presses = seen and seen.presses, most = seen and seen.most, edge = seen and seen.edge, lens = seen and seen.lens, placar = seen and seen.placar, left = not table.find(told, false), jumped = TELA.Jumped, sounds = #sounds }
+	end
+	local function decoders(who) local d = saves[who].Data.Decoders return { d.Comum, d.Raro, d.Epico } end
+
+	-- 1) de longe, os dois quadros já estão lá, um por base; em cada tela os seis botões do meu têm o tamanho do dedo
+	at("os quadros")
+	window(1280, 720)
+	camera.CFrame = BEHIND
+	root.CFrame = frame * CFrame.new(18, 3, 2)
+	frames(40)
+	r.boards = { count = named("TreadmillMenu"), mine = board(belt) and count2(board(belt)), theirs = board(theirBelt) and count2(board(theirBelt)) }
+	r.sizes = {}
+	sit()
+	for _, size in { { 1280, 720 }, { 812, 375, true }, { 390, 844, true }, { 667, 375, true }, { 1920, 1080 } } do
+		window(size[1], size[2], size[3])
 		frames(45)
-		r.quit.over, r.quit.lens, r.quit.gain = call() == nil, camera.FieldOfView, gain
+		local m = board(belt)
+		local row = { w = size[1], h = size[2], least = 999, inside = true }
+		for _, ring in if m then rings(m) else {} do
+			local _, _, px, low, high = spot(ring)
+			row.least = math.min(row.least, px)
+			row.inside = row.inside and low.X >= 0 and low.Y >= -INSET and high.X <= size[1] and high.Y <= size[2] - INSET
+			row.n = (row.n or 0) + 1
+		end
+		table.insert(r.sizes, row)
 	end
-	for _, p in alley do p:Destroy() end
 
-	-- 7) o jogo do vizinho: a tela mostra, com o pulo dele, sem mexer na câmera nem nos toques daqui
-	reset()
-	root.CFrame = CFrame.new(-40, STAND, 10) -- a uns 28 studs da esteira dele
-	frames(3)
-	theirs:SetAttribute("Game", Play.Encode(900, "Hop", 77, now + P.Lead))
-	local start9 = now + P.Lead
-	local g9 = Play.Make("Hop", 77)
-	frames(6)
-	r.near = { shown = folderOf() ~= nil, alone = next(steps) == nil }
-	for n, item in g9.Items do
-		while now < start9 + item.At - 0.25 do step1() end
-		theirs:SetAttribute("Act", string.format("%d;0;%.3f", n, now))
+	-- 2) os seis, um depois do outro, cada um escolhido de um jeito e jogado certinho; o vizinho parado do lado
+	r.six, r.starts = {}, {}
+	local how = { Hop = { "mouse", 1280, 720 }, Catch = { "dedo", 812, 375, true }, Laser = { "dedo", 390, 844, true }, Safe = { "controle", 1280, 720 }, Slap = { "dedo", 812, 375, true }, Stack = { "mouse", 1920, 1080 } }
+	r.decoders = { before = decoders(player) }
+	for _, kind in Menu.Kinds do
+		local h = how[kind]
+		if call() then waitOver(40) end -- um jogo que veio sozinho no meio da troca de tela
+		window(h[2], h[3], h[4])
+		sit()
+		frames(60)
+		reset()
+		local info = pick(kind, h[1])
+		if info then
+			local rect = #r.picks
+			local seen = playAll(info)
+			frames(20)
+			local row = summary(info.Kind, player, seen)
+			row.start = info.Start
+			table.insert(r.six, row)
+			frames(70)
+			row.clean = folderOf() == nil and next(steps) == nil
+			row.back = camera.FieldOfView
+			row.board = board(belt) ~= nil
+			local list = if board(belt) then rings(board(belt)) else {}
+			row.gold = list[order[kind]] and list[order[kind]].part.Color:ToHex()
+			written()
+			local loud, long = 0, {}
+			for _, s in sounds do loud = math.max(loud, s.volume) if not table.find(long, s.name) then table.insert(long, s.name) end end
+			row.loud, row.names = loud, table.concat(long, ",")
+		end
 	end
-	frames(100)
-	written()
-	r.near.hops, r.near.trips, r.near.cheers, r.near.sounds = clipCount("BeltHop", neighbourBody), clipCount("BeltTrip", neighbourBody), clipCount("Escaped", neighbourBody), #sounds
-	theirs:SetAttribute("Game", nil)
-	frames(10)
-	r.near.clean = folderOf() == nil
+	r.decoders.after = decoders(player)
+	r.notes, r.logged = table.clone(notes), table.clone(logged)
+	r.save = saves[player].Data.Toys
+	r.crown = board(belt) and board(belt):FindFirstChild("Coroa") ~= nil
+	r.loops = loops
 
-	-- 8) sem os modelos do Blender, com "Menos movimento" e "Gráficos leves", em inglês, com o celular em pé
-	Locale.Set("en")
-	attributes:SetAttribute("LessMotion", true) attributes:SetAttribute("LowGfx", true)
-	TELA.NoModels, camera.ViewportSize = true, Vector2.new(390, 844)
+	-- 3) de novo um que já é ouro: nada de prêmio outra vez; e logo depois do que pagou, vale só pela brincadeira
+	at("o ouro de novo")
+	table.clear(notes)
+	window(1280, 720)
+	sit()
+	frames(30)
 	reset()
-	root.CFrame = belt.CFrame * CFrame.new(1, belt.Size.Y / 2 + 3, 0)
-	local game6 = waitGame(60)
-	if game6 then
-		local before = camera.CFrame.LookVector
-		local moved = 0
-		local _, most = play(game6, if game6.Kind == "Hop" then jumpBot else function(g, info) lane = 0 return catchBot(g, info) end, function() moved = math.max(moved, angle(before, camera.CFrame.LookVector)) end)
-		r.light = { gain = gain, moved = moved, most = most, cheers = clipCount("Escaped"), kind = game6.Kind }
+	local again = pick("Safe", "mouse")
+	if again then
+		local seen = playAll(again)
+		frames(20)
+		r.again = summary("Safe", player, seen)
+		r.again.decoders, r.again.notes, r.again.start = decoders(player), #notes, again.Start
+	end
+	frames(70)
+
+	-- 4) do lado da lona: o toque no quadro sobe o boneco e começa; de longe, nada; o quadro do vizinho só balança
+	at("subir pelo quadro")
+	reset()
+	window(812, 375, true)
+	frames(20)
+	root.CFrame = frame * CFrame.new(2.5, 3, -5.6)
+	camera.CFrame, own = BEHIND, BEHIND.LookVector
+	frames(60)
+	do
+		root.Anchored = false -- solto, como o de verdade: preso, ele iria andando
+		local info, row = pick("Slap", "dedo")
+		root.Anchored = true
+		r.climb = { got = info and info.Kind, on = onBelt(), sent = #picks, wait = row.wait, ground = row.ground, px = row.px }
+		-- 5) e no meio do jogo ele pula fora: acaba na hora, sem medalha nova e sem prender nada
+		if info then
+			frames(150)
+			root.CFrame = frame * CFrame.new(2, 3, 9)
+			local left = now
+			waitOver(5)
+			r.leave = { after = now - left, over = call() == nil }
+			frames(75)
+			r.leave.clean = folderOf() == nil and next(steps) == nil
+			r.leave.board = board(belt) ~= nil
+			r.leave.lens = camera.FieldOfView
+		end
+	end
+	at("de longe")
+	reset()
+	root.CFrame = frame * CFrame.new(26, 3, 3)
+	camera.CFrame, own = BEHIND, BEHIND.LookVector
+	frames(60)
+	do
+		local list = if board(belt) then rings(board(belt)) else {}
+		if list[1] then local x, y = spot(list[1]) finger(x, y) end
+		frames(30)
+		r.far = { rings = #list, sent = #picks, sounds = #sounds, game = call() ~= nil }
+		-- e a mensagem direta de quem burla: longe, caído, jogo que não existe
+		for _, bad in { "Hop", "Hack", 5, {}, false } do send("TreadmillPick", player, bad) frames(25) end
+		r.far.cheat = call() ~= nil
+		root.CFrame = ONBELT
+		humanoid.Health = 0
+		frames(5)
+		send("TreadmillPick", player, "Hop")
+		frames(20)
+		r.far.dead = call() ~= nil
+		humanoid.Health = 100
+		for _, bad in { "Hack", 5, {}, "hop", false } do send("TreadmillPick", player, bad) frames(25) end
+		r.far.bad = call() ~= nil
+	end
+	at("o quadro do vizinho")
+	reset()
+	window(1280, 720)
+	root.CFrame = there * CFrame.new(6, 3, 1)
+	camera.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(-math.cos(math.rad(12)), -math.sin(math.rad(12)), 0.25))
+	own = camera.CFrame.LookVector
+	frames(60)
+	do
+		local list = if board(theirBelt) then rings(board(theirBelt)) else {}
+		r.guest = { rings = #list, shake = 0 }
+		if list[2] then
+			local x, y = spot(list[2])
+			local before = list[2].part.Position
+			click(x, y)
+			for _ = 1, 12 do step1() r.guest.shake = math.max(r.guest.shake, (list[2].part.Position - before).Magnitude) end
+		end
+		r.guest.sent, r.guest.sounds, r.guest.game = #picks, if sounds[1] then sounds[1].name else "", call(theirs) ~= nil
+	end
+
+	-- 6) toques de quem burla: atrasado, adiantado, de outro jogo, de outra pessoa, que não é número, em rajada e o mesmo duas vezes
+	at("os toques inválidos")
+	reset()
+	sit()
+	frames(40)
+	do
+		local info = call() or pick("Hop", "mouse")
+		if info then
+			local function acts() return #Play.DecodePresses(mine:GetAttribute("Act")) end
+			local function press(who, id, when, value) Registry.Remotes.TreadmillPlay.OnServerEvent:Fire(who, id, when, value) end
+			frames(140)
+			for _, bad in { { player, info.Id, now - P.Lag - 0.2, 0 }, { player, info.Id, now + P.Ahead + 0.2, 0 }, { player, info.Id + 1, now, 0 }, { player, info.Id - 1, now, 0 }, { player, info.Id, 0 / 0, 0 },
+				{ player, info.Id, "agora", 0 }, { player, tostring(info.Id), now, 0 }, { player, info.Id, now, 0 / 0 }, { player, info.Id, now, 99 }, { player, info.Id, now, "x" }, { player, nil, nil, nil }, { neighbour, info.Id, now, 0 } } do
+				press(bad[1], bad[2], bad[3], bad[4])
+				frames(4)
+			end
+			r.bad = { kind = info.Kind, wrong = acts() }
+			local value = if info.Kind == "Laser" then 1 elseif info.Kind == "Slap" then 2 elseif info.Kind == "Catch" then 1 else 0
+			local when = now
+			for _ = 1, 5 do press(player, info.Id, when, value) end
+			r.bad.twice = acts()
+			for i = 1, 60 do press(player, info.Id, now + i * 1e-4, value) end
+			r.bad.burst = acts()
+			waitOver(40)
+		end
+	end
+	frames(70)
+
+	-- 7) dois ao mesmo tempo: eu no COFRE!, o vizinho na PILHA!; cada um ganha o seu, e a minha tela mostra os dois
+	at("dois ao mesmo tempo")
+	reset()
+	table.clear(notes)
+	saves[player], saves[neighbour] = save(), save()
+	Referee.Forget(player) -- como quem saiu do jogo e entrou de novo: o primeiro dele já paga
+	stranger(HOME)
+	rival.on = true
+	sit()
+	frames(45)
+	do
+		local both, most = 0, 0
+		send("TreadmillPick", neighbour, "Stack")
+		local info = pick("Safe", "mouse")
+		if info then
+			local seen = playAll(info, { watch = function() both = math.max(both, named("TreadmillGame")) end })
+			waitOver(40, theirs)
+			frames(30)
+			r.two = { mine = summary("Safe", player, seen), theirs = summary("Stack", neighbour), both = both, notes = table.concat(notes, " "), decoders = { decoders(player), decoders(neighbour) } }
+		end
+	end
+	frames(80)
+	-- 8) só o jogo do vizinho, comigo do lado: aparece aqui, com o boneco dele, sem som, sem mexer na câmera nem nos toques
+	at("o jogo do vizinho")
+	root.CFrame = there * CFrame.new(8, 3, 6)
+	camera.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(-1, -0.3, -0.4))
+	own = camera.CFrame.LookVector
+	if call(theirs) then waitOver(45, theirs) end
+	frames(30)
+	reset()
+	r.near = {}
+	for _, kind in { "Slap", "Laser", "Hop" } do
+		send("TreadmillPick", neighbour, kind)
+		local info = waitGame(3, theirs)
+		local look, shown, moved, alone, most = camera.CFrame.LookVector, false, 0, true, 0
+		while info and call(theirs) and call(theirs).Id == info.Id do
+			step1()
+			shown = shown or folderOf() ~= nil
+			moved = math.max(moved, angle(look, camera.CFrame.LookVector))
+			alone = alone and next(steps) == nil
+			if folderOf() then most = math.max(most, count2(folderOf())) end
+		end
+		frames(60)
+		local row = summary(kind, neighbour)
+		row.shown, row.moved, row.alone, row.most, row.clean, row.quiet = shown, moved, alone, most, folderOf() == nil, #sounds == 0
+		table.insert(r.near, row)
+		reset()
+	end
+	-- 9) no nível máximo e com o save que não pode gravar: joga, mas não paga
+	at("o nível máximo e o save preso")
+	do
+		local full = save()
+		full.Data.Treadmill.Level = 9999
+		saves[neighbour] = full
+		frames(30)
+		send("TreadmillPick", neighbour, "Safe")
+		waitGame(3, theirs)
+		waitOver(45, theirs)
+		frames(10)
+		r.top = summary("Safe", neighbour)
+		r.top.decoders = decoders(neighbour)
+		reset()
+		saves[neighbour] = save()
+		saves[neighbour].CanSave = false
+		frames(30)
+		send("TreadmillPick", neighbour, "Safe")
+		waitGame(3, theirs)
+		waitOver(45, theirs)
+		frames(10)
+		r.stuck = { toys = saves[neighbour].Data.Toys, decoders = decoders(neighbour) }
+		saves[neighbour] = save()
+	end
+	rival.on = false
+
+	-- 10) escolheu e não tocou em nada: vai embora sozinho, sem prêmio e sem medalha
+	at("ninguém tocou")
+	sit()
+	frames(45)
+	if call() then waitOver(45) end
+	frames(60)
+	reset()
+	saves[player] = save()
+	do
+		local info = pick("Laser", "mouse")
+		if info then
+			playAll(info, { idle = true })
+			r.idle = { lasted = now - info.Start, gain = gains[player], best = saves[player].Data.Toys.Best.Laser, cheers = clipCount("Escaped"), running = not table.find(told, false) }
+			frames(75)
+		end
+	end
+	-- 11) sozinhos: vem um a cada 35 a 40 s, nunca o mesmo duas vezes seguidas (aqui ninguém toca neles)
+	at("os que vêm sozinhos")
+	r.alone = {}
+	for _ = 1, 4 do
+		local info = waitGame(60)
+		if not info then break end
+		table.insert(r.alone, { kind = info.Kind, start = info.Start })
+		waitOver(45)
 	end
 	frames(60)
 
-	-- 9) a base refeita no meio do jogo: some tudo, sem erro
-	attributes:SetAttribute("LessMotion", nil) attributes:SetAttribute("LowGfx", nil)
+	-- 12) gente parada na frente da câmera; muro do lado; beco; a pessoa gira a câmera; puxa para trás
+	at("a câmera")
+	local START = CFrame.lookAt(Vector3.zero, (frame:VectorToWorldSpace(Vector3.new(0.3, -0.35, 0.9))).Unit) -- olhando de frente e de lado, longe do lugar do jogo
+	local function fromSide() sit() camera.CFrame, own = START, START.LookVector frames(6) end
+	local function start(kind) -- o pedido direto: a câmera está virada para longe do quadro
+		if call() then waitOver(45) frames(45) end
+		fromSide()
+		send("TreadmillPick", player, kind)
+		return waitGame(3)
+	end
 	reset()
-	local game7 = waitGame(60)
-	if game7 then
-		frames(100)
+	do
+		local info, crowd, view = start("Hop"), {}, {}
+		if info then
+			playAll(info, { watch = function(t, g)
+				written()
+				if t > 3 then
+					stranger(frame * CFrame.new(3, STAND - HIGH, if t >= 5 and t < 7 then 5 else -4))
+					if t > 3.2 and t < 5 then crowd.near = coat.LocalTransparencyModifier elseif t > 5.2 and t < 7 then crowd.far = coat.LocalTransparencyModifier elseif t > 7.2 and t < g.Last then crowd.again = coat.LocalTransparencyModifier end
+				end
+				if t > g.Items[1].At - P.Fly and t < g.Last then
+					local back, seat = frame:VectorToObjectSpace(-camera.CFrame.LookVector), Play.View("Hop", ZOOM, 1, 1280 / 720)
+					view.off = math.max(view.off or 0, math.abs(math.abs(math.deg(math.atan2(back.Z, back.X))) - seat.Yaw), math.abs(math.deg(math.asin(back.Y)) + seat.Pitch))
+				end
+			end })
+			frames(75)
+			crowd.after = coat.LocalTransparencyModifier
+			r.crowd, view.back, view.lens = crowd, angle(camera.CFrame.LookVector, START.LookVector), camera.FieldOfView
+			r.view = view
+		end
+	end
+	stranger(HOME)
+	do
+		fromSide()
+		local from = eyeSide()
+		local fence = wall(from)
+		local info = start("Catch")
+		if info then
+			playAll(info, { idle = true, watch = function(t) if t > 3 and t < 8 then r.walled = { from = from, at = eyeSide(), lens = camera.FieldOfView } end end })
+		end
+		fence:Destroy()
+		frames(60)
+	end
+	do
+		local info, jump, was, free = start("Hop"), 0, nil, nil
+		if info then
+			playAll(info, { idle = true, watch = function(t)
+				if t > 3 and t < 3.4 then TELA.Right, TELA.Pan = true, math.rad(3) UIS.InputChanged:Fire({ UserInputType = Enum.UserInputType.MouseMovement, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(5, 0, 0) }, false)
+				else TELA.Right, TELA.Pan = false, nil end
+				if was and t > 2.9 and t < 5 then jump = math.max(jump, angle(was, camera.CFrame.LookVector)) end
+				was = camera.CFrame.LookVector
+				if t > 4 and not free then free = was end
+				if t > 4 and t < 8.5 then r.panned = math.max(r.panned or 0, angle(free, was)) end
+			end })
+			r.panJump = jump
+			frames(75)
+			r.panLens = camera.FieldOfView
+		end
+	end
+	do
+		local alley = { wall(1), wall(-1) }
+		local info = start("Hop")
+		if info then
+			local before = camera.CFrame.LookVector
+			frames(90)
+			r.alley = { moved = angle(before, camera.CFrame.LookVector), lens = camera.FieldOfView }
+			local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+			TELA.Move = -look.Unit
+			frames(20)
+			r.quit = { gone = folderOf() == nil, off = table.find(told, false) ~= nil }
+			TELA.Move = Vector3.zero
+			root.CFrame = AWAY
+			frames(45)
+			r.quit.over, r.quit.lens = call() == nil, camera.FieldOfView
+		end
+		for _, p in alley do p:Destroy() end
+	end
+
+	-- 13) com "Menos movimento" e "Gráficos leves", em inglês, no celular em pé; e com os modelos do Blender no lugar das nossas peças
+	at("leve")
+	Locale.Set("en")
+	attributes:SetAttribute("LessMotion", true) attributes:SetAttribute("LowGfx", true)
+	TELA.NoModels = true
+	window(390, 844, true)
+	saves[player] = save()
+	sit()
+	frames(60)
+	if call() then waitOver(45) frames(60) end
+	reset()
+	do
+		local info = pick("Hop", "dedo")
+		if info then
+			local before, moved = camera.CFrame.LookVector, 0
+			local seen = playAll(info, { watch = function() moved = math.max(moved, angle(before, camera.CFrame.LookVector)) end })
+			frames(20)
+			r.light = summary("Hop", player, seen)
+			r.light.moved = moved
+		end
+	end
+	attributes:SetAttribute("LessMotion", nil) attributes:SetAttribute("LowGfx", nil)
+	TELA.NoModels = nil
+	Locale.Set("pt")
+	at("os modelos")
+	TELA.Doubles = true
+	window(1280, 720)
+	-- a base refeita: a esteira some e volta (o quadro também), agora com os modelos
+	local function rebuilt()
 		mine:Destroy()
 		frames(20)
-		r.rebuilt = folderOf() == nil and steps["AvenidaEsteiraPulo"] == nil
+		mine, belt = treadmill(plot, 1, frame)
+		Treadmill.OnPlot(player)
+		sit()
 		frames(60)
-		r.rebuiltLens = camera.FieldOfView
 	end
+	frames(40)
+	rebuilt()
+	r.dressed = { rings = board(belt) and #rings(board(belt)), named = board(belt) ~= nil and board(belt):FindFirstChild("Quadro_FF0000") ~= nil, games = {} }
+	for _, kind in { "Slap", "Stack", "Safe", "Laser" } do
+		if call() then waitOver(45) frames(60) end
+		reset()
+		local info = pick(kind, "mouse")
+		if info then
+			local heads = 0
+			local seen = playAll(info, { watch = function()
+				local f = folderOf()
+				for _, d in if f and kind == "Slap" then f:GetDescendants() else {} do if d:IsA("BasePart") and string.find(d.Name, "^Bigode_") then heads += 1 end end
+			end })
+			frames(20)
+			local row = summary(kind, player, seen)
+			row.heads = heads
+			table.insert(r.dressed.games, row)
+			frames(70)
+		end
+	end
+	-- 14) a base refeita no meio do jogo: some tudo, sem erro, e o quadro volta
+	at("a base refeita")
+	reset()
+	do
+		local info = pick("Stack", "mouse")
+		if info then
+			frames(150)
+			mine:Destroy()
+			frames(20)
+			r.rebuilt = { gone = folderOf() == nil and steps["AvenidaEsteiraPulo"] == nil and board(belt) == nil }
+			frames(60)
+			r.rebuilt.lens = camera.FieldOfView
+			mine, belt = treadmill(plot, 1, frame)
+			Treadmill.OnPlot(player)
+			sit()
+			frames(60)
+			r.rebuilt.back = board(belt) ~= nil and #rings(board(belt))
+		end
+	end
+	r.frames, r.left = count, named("TreadmillGame")
 end)
-if not ok then r.err = tostring(err) end
+if not ok then r.err = tostring(err) .. " (em: " .. tostring(_G.Tela.At) .. ")" end
 return HttpService:JSONEncode(out)
 """
 
 
 def build():
-    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry", "TreadmillReferee")]
+    game = server_sources()
+    names = ", ".join(f'"{w}"' for w in (*screens_check.WEAPONS, *models()))
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in MODULES]),
+        "local BOT = " + game_check.long_string(game_check.read(os.path.join(game_check.TESTS, "treadmill_bot.luau"))),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in screens_check.icons_without_id()) + " }",
-        "local WEAPONS = {" + ", ".join(f'"{w}"' for w in screens_check.WEAPONS + MODELS) + "}",
+        "local WEAPONS = {" + names + "}",
+        game_check.default_data(),
         museum_check.HEAD, screens_check.PRELUDE, BODY,
     ])
 
@@ -558,6 +1035,7 @@ def build():
 def check(result):
     lines, bad = [], 0
     r = result["r"]
+    FULL = 3.5  # Config.TreadmillPlay: Hit + Perfect
 
     def row(ok, text):
         nonlocal bad
@@ -567,62 +1045,94 @@ def check(result):
     def of(name):
         return r.get(name) or {}
 
-    row(not r.get("err"), f"os dois jogos rodam sem erro {r.get('err') or ''}")
-    first = of("first")
-    row(first.get("kind") == "Hop" and 11 < (first.get("after") or 0) < 14, f"o primeiro é o PULA!, uns 12 s depois de subir ({first})")
-    hop, catch = of("hop"), of("catch")
-    row(abs((hop.get("gain") or 0) - 3.5) < 1e-6 and hop.get("sent") == 6 and hop.get("id"), f"PULA!: seis toques (tecla, botão, dedo e mouse) valem os seis no juiz: {hop.get('gain')} s de corrida, {hop.get('sent')} toques")
-    row((hop.get("late") or 9) < 0.05, f"cada toque vai com a hora em que foi feito (até {hop.get('late')} s)")
-    row(hop.get("hops") == 6 and hop.get("trips") == 0 and hop.get("cheers") == 1, f"o boneco pula seis vezes, não tropeça e comemora ({hop.get('hops')}, {hop.get('trips')}, {hop.get('cheers')})")
-    row(hop.get("left") and hop.get("jumped") == 0, f"pular no jogo não tira ele da esteira ({hop.get('jumped')} pulos de verdade)")
-    words = hop.get("words") or {}
-    row((words.get("start") or 0) >= 6 and (words.get("last") or 0) >= 8 and words.get("middle") == 3 and words.get("lamp"), f"o placar em 3D: PULA! e 3 no começo, a conta (3/6) no meio, PERFEITO! no fim ({words})")
-    row(all((w.get("away") if w.get("away") is not None else 9) < 0.1 and (w.get("face") or 0) > 0.99 for w in (words, catch.get("words") or {})), f"ele mora na esteira, sempre no mesmo lugar, e olha para quem joga ({words.get('away')}, {words.get('face')})")
+    def near(a, b, by=1e-6):
+        return a is not None and abs(a - b) <= by
+
+    row(not r.get("err"), f"o caminho inteiro roda sem erro {r.get('err') or ''}")
+    boards = of("boards")
+    row(boards.get("count") == 2 and boards.get("mine"), f"cada base com o quadro dela, à vista de quem passa ({boards})")
+    sizes = r.get("sizes") or []
+    row(len(sizes) == 5 and all(s.get("n") == 6 and s["least"] >= 44 and s["inside"] for s in sizes),
+        "correndo, os seis botões cabem na tela e têm pelo menos 44 px: " + ", ".join(f"{s['w']}x{s['h']} {s['least']:.0f} px" for s in sizes))
+    picks = {(p["kind"], p["way"]): p for p in reversed(r.get("picks") or [])}
+    row(len(picks) >= 6 and all(p.get("got") == p["kind"] for p in r["picks"]), f"os {len(r.get('picks') or [])} toques no quadro começam o jogo do botão: " + ("" if all(p.get("got") == p["kind"] for p in r["picks"]) else str([p for p in r["picks"] if p.get("got") != p["kind"]])) + " o jogo dele: " + ", ".join(f"{NAMES[k]} no {w} em {p.get('wait') or 0:.1f} s" for (k, w), p in picks.items()))
+    row(all((p.get("dip") or 0) > 0.05 for p in picks.values()), f"o botão afunda ({min((p.get('dip') or 0) for p in picks.values()) if picks else None} stud no mínimo)")
+    row(all(p.get("hand") and p.get("up", 0) > 0.03 for (k, w), p in picks.items() if w == "mouse"), "o mouse em cima: o botão sai um pouco e o cursor vira a mãozinha")
+    six = {g["kind"]: g for g in r.get("six") or []}
+    row(set(six) == set(KINDS), f"os seis jogados ({sorted(six)})")
+    for kind in KINDS:
+        g = six.get(kind) or {}
+        row(g.get("medal") == 3 and g.get("cheers") == 1 and g.get("trips") == 0 and g.get("left") and g.get("jumped") == 0,
+            f"{NAMES[kind]}: jogado certinho com tudo o que é jeito de tocar dá o ouro (recorde {g.get('best')}, {g.get('sent')} toques, medalha {g.get('medal')}, tropeços {g.get('trips')}, comemorou {g.get('cheers')})")
+        row(g.get("clean") and near(g.get("back"), 70, 0.01) and g.get("board") and g.get("placar") and (g.get("edge") or 9) < 0.97 and (g.get("most") or 0) < 700,
+            f"{NAMES[kind]}: placar inteiro na tela ({g.get('edge') or 0:.2f} de 1), {g.get('most')} peças no máximo, e no fim some tudo, a câmera volta e o quadro também")
+    starts, last, paid = [six[k] for k in KINDS if k in six], None, []
+    for g in starts:
+        gap = None if last is None else g["start"] - last
+        should = None if gap is not None and 35 <= gap <= 40 else (gap is None or gap > 40)
+        paid.append((NAMES[g["kind"]], round(g["gain"], 2), None if gap is None else round(gap, 1), should is None or near(g["gain"], FULL if should else 0)))
+        if g["gain"] > 0:
+            last = g["start"]
+    row(bool(paid) and all(p[3] for p in paid) and paid[0][1] == FULL, "só paga corrida quem já passou da hora (jogo, segundos a mais, tempo desde o último que pagou): " + "; ".join(f"{a} {b} {c}" for a, b, c, _ in paid))
+    dec = of("decoders")
+    before, after = dec.get("before") or [0, 0, 0], dec.get("after") or [0, 0, 0]
+    row([a - b for a, b in zip(after, before)] == [0, 6, 1], f"o prêmio: um decodificador raro por jogo e, com os seis, um épico ({before} -> {after})")
+    notes = r.get("notes") or []
+    row(notes.count("Bia:TREAD_GOLD_PRIZE") == 6 and notes.count("Bia:TREAD_CROWN_PRIZE") == 1 and r.get("crown"), f"um aviso para cada, e a coroa no quadro ({len(notes)} avisos)")
+    toys = r.get("save") or {}
+    row(sorted((toys.get("Gold") or {})) == sorted((*KINDS, "All")) and all(isinstance(v, int) or float(v).is_integer() for v in (toys.get("Best") or {}).values()), f"no save: {toys}")
+    logged = [x for x in r.get("logged") or [] if x["veio"] == "quadro"]
+    row(len(logged) >= 6 and all(x["event"] == "minijogo" and x["medalha"] == "ouro" for x in logged), f"o registro de cada jogo ({logged[:2]})")
+    row(r.get("loops") == 0 and all((g.get("loud") or 0) <= 0.75 for g in six.values()), f"nenhum som contínuo; os toques são baixos (o mais alto {max([g.get('loud') or 0 for g in six.values()] or [0])}): " + " | ".join(f"{NAMES[k]} {six[k].get('names')}" for k in KINDS if k in six))
     row(r.get("texts") in ([], {}), f"em volta de quem corre, nenhum texto solto no ar ({r.get('texts')})")
+    again = of("again")
+    row(again.get("medal") == 3 and again.get("decoders") == after and again.get("notes") == 0, f"ouro de novo no mesmo jogo não dá outro prêmio ({again.get('decoders')}, {again.get('notes')} avisos)")
+    climb, leave = of("climb"), of("leave")
+    row(climb.get("got") == "Slap" and climb.get("on") and climb.get("ground") and climb.get("sent") == 1, f"do lado da lona: o toque no quadro sobe o boneco e o jogo começa ({climb})")
+    row(leave.get("over") and leave.get("clean") and leave.get("board") and (leave.get("after") or 9) < 2 and near(leave.get("lens"), 70, 0.01), f"saiu da esteira no meio: o jogo acaba, tudo some e o quadro volta ({leave})")
+    far = of("far")
+    row(far.get("rings") == 6 and far.get("sent") == 0 and not far.get("game") and not far.get("cheat") and not far.get("dead") and not far.get("bad"),
+        f"de longe o botão não faz nada; e o servidor recusa quem está longe, quem caiu e jogo que não existe ({far})")
+    guest = of("guest")
+    row(guest.get("rings") == 6 and guest.get("sent") == 0 and guest.get("shake", 0) > 0.03 and guest.get("sounds") == "UiDeny" and not guest.get("game"), f"o quadro do vizinho só balança ({guest})")
+    wrong = of("bad")
+    row(wrong.get("wrong") == 0 and wrong.get("twice") == 1 and (wrong.get("burst") or 99) <= 2, f"toque atrasado, adiantado, de outro jogo, de outra pessoa ou sem sentido não vale; repetido vale uma vez ({wrong})")
+    two = of("two")
+    a, b = two.get("mine") or {}, two.get("theirs") or {}
+    row(a.get("medal") == 3 and b.get("medal") == 3 and near(a.get("gain"), FULL) and near(b.get("gain"), FULL) and two.get("both") == 2 and two.get("decoders") == [[0, 1, 0], [0, 1, 0]],
+        f"dois ao mesmo tempo: cada um com o jogo, a medalha e o prêmio dele ({a.get('gain')}, {b.get('gain')}, {two.get('decoders')}), e a tela mostra os dois")
+    for g in r.get("near") or [{}]:
+        row(g.get("shown") and g.get("alone") and g.get("quiet") and g.get("clean") and (g.get("moved") if g.get("moved") is not None else 9) < 0.1 and g.get("medal") == 3 and g.get("cheers") == 1,
+            f"o do vizinho ({NAMES.get(g.get('kind'))}) aparece aqui sem som e sem mexer na câmera nem nos toques ({g})")
+    top, stuck = of("top"), of("stuck")
+    row(top.get("gain") == 0 and top.get("medal") == 3 and top.get("decoders") == [0, 1, 0], f"no nível máximo a barra não ganha nada, e a medalha vale ({top.get('gain')}, {top.get('medal')})")
+    row(not ((stuck.get("toys") or {}).get("Gold") or {}) and stuck.get("decoders") == [0, 0, 0], f"save que não pode gravar: sem prêmio ({stuck})")
+    idle = of("idle")
+    row(8 < (idle.get("lasted") or 0) < 12 and idle.get("gain") == 0 and not idle.get("best") and idle.get("cheers") == 0 and idle.get("running"), f"ninguém tocou em nada: vai embora sozinho e ele continua correndo ({idle})")
+    alone = r.get("alone") or []
+    gaps = [round(b["start"] - a["start"], 1) for a, b in zip(alone, alone[1:])]
+    row(len(alone) == 4 and all(35 <= g <= 41 for g in gaps) and all(a["kind"] != b["kind"] for a, b in zip(alone, alone[1:])), f"sozinhos, um a cada {gaps} s e nunca o mesmo duas vezes seguidas ({[a['kind'] for a in alone]})")
     crowd = of("crowd")
     row(crowd.get("near") == 0.75 and crowd.get("again") == 0.75 and crowd.get("far") == 0 and crowd.get("after") == 0,
         f"gente parada na frente da câmera fica quase transparente só na minha tela, e volta no fim; do outro lado, ninguém muda ({crowd})")
+    view = of("view")
+    row((view.get("off") if view.get("off") is not None else 99) < 3 and (view.get("back") if view.get("back") is not None else 99) < 1 and near(view.get("lens"), 70, 0.01), f"a câmera chega no lugar antes da primeira coisa, fica, e no fim volta para onde estava ({view})")
     walled, alley = of("walled"), of("alley")
     row(walled.get("at") and walled["at"] == -walled["from"] and walled["lens"] < 66, f"com um muro do lado da câmera, ela vai para o outro ({walled})")
-    row(alley.get("kind") == "Hop" and alley["moved"] < 0.1 and abs(alley["lens"] - 70) < 0.01, f"num beco ela fica com a pessoa ({alley})")
-    floors = r.get("floors") or [99, 99]
-    row(abs(floors[0] + 1.8) < 0.4 and abs(floors[1] + 1.8) < 0.4 and -2.6 < (r.get("dog") or 0) < -1.4,
-        f"o que voa e o caramelo vão até o chão de verdade, 2 studs abaixo do pé da esteira ({floors}, {r.get('dog')})")
-    row((words.get("edge") or 9) < 0.95 and ((catch.get("words") or {}).get("edge") or 9) < 0.95, f"o placar cabe na tela (1 = a beirada): {words.get('edge')} e {(catch.get('words') or {}).get('edge')}")
-    for name, g in (("PULA!", hop), ("PEGA!", catch)):
-        view = g.get("view") or {}
-        row((view.get("off") if view.get("off") is not None else 99) < 3 and (view.get("lens") or 70) < 60, f"{name}: a câmera chega no lugar antes da primeira coisa e fica ({view})")
-        row(g.get("clean") and (g.get("back") if g.get("back") is not None else 99) < 1 and abs((g.get("lens") or 0) - 70) < 0.01, f"{name}: no fim some tudo e a câmera volta para onde estava ({g.get('back')} graus, lente {g.get('lens')})")
-        row((g.get("most") or 0) < 420, f"{name}: no máximo {g.get('most')} peças de uma vez")
-    row(35 <= (r.get("gap") or 0) <= 41, f"de um jogo ao outro: {r.get('gap')} s")
-    row(catch.get("kind") == "Catch" and abs((catch.get("gain") or 0) - 3.5) < 1e-6 and catch.get("trips") == 0 and catch.get("cheers") == 1,
-        f"PEGA!: tecla, toque, arrasto e alavanca, {catch.get('turns')} trocas de faixa, pega tudo e desvia dos boletos ({catch.get('gain')} s)")
-    row(catch.get("sides") == catch.get("turns") and (catch.get("grabs") or 0) >= 5 and catch.get("left"), f"o boneco vai para o lado certo e pega ({catch.get('sides')} passos, {catch.get('grabs')} pegadas), sem sair da esteira")
-    row((catch.get("off") if catch.get("off") is not None else 9) < 0.8, f"na hora de cada coisa o corpo está na faixa (longe do meio dela no máximo {catch.get('off')} stud)")
-    seen = of("seen")
-    for thing in ("Cone", "Chinelo", "Banana", "Caramelo"):
-        s = seen.get(thing)
-        sunk = {"Caramelo": -1, "Chinelo": -0.45}.get(thing, -0.25)  # o caramelo dorme de barriga na lona (as patas ficam para dentro); o chinelo ainda está empinando
-        row(bool(s) and sunk < s["low"] < 0.35 and 0.5 < s["high"] < 2.6 and s["wide"] < 2.6, f"{thing}: na lona, sem afundar nem flutuar ({ {k: round(v, 2) for k, v in s.items()} if s else s})")
-    for thing in ("Nota", "Coxinha", "Moeda", "Boleto"):
-        s = seen.get(thing)
-        row(bool(s) and s["low"] > -0.2 and s["high"] < 4.6 and s["wide"] < 3, f"{thing}: dentro da faixa e na altura da mão ({ {k: round(v, 2) for k, v in s.items()} if s else s})")
-    phone = of("phone")
-    row(phone.get("letters") and phone["low"] <= phone["ledge"] + 0.01 and phone["cover"] > 0.07,
-        f"celular deitado: a faixa de pedestre em cima da barra e do dinheiro, e o placar longe da cabeça dele ({ {k: round(v, 3) for k, v in phone.items()} })")
-    miss = of("miss")
-    row(miss.get("gain") == 0 and miss.get("trips") == 6 and miss.get("cheers") == 0 and miss.get("running"), f"sem tocar: seis tropeços, nenhum prêmio, e continua correndo ({miss.get('trips')})")
-    row((r.get("panJump") if r.get("panJump") is not None else 99) < 12 and (r.get("panned") if r.get("panned") is not None else 99) < 0.5 and abs((r.get("panLens") or 0) - 70) < 0.01,
+    row((alley.get("moved") if alley.get("moved") is not None else 9) < 0.1 and near(alley.get("lens"), 70, 0.01), f"num beco ela fica com a pessoa ({alley})")
+    row((r.get("panJump") if r.get("panJump") is not None else 99) < 12 and (r.get("panned") if r.get("panned") is not None else 99) < 0.5 and near(r.get("panLens"), 70, 0.01),
         f"girou a câmera no meio: fica com a pessoa, sem tranco (maior passo {r.get('panJump')} graus, depois parada {r.get('panned')}, lente {r.get('panLens')})")
     q = of("quit")
-    row(q.get("gone") and q.get("off") and q.get("over") and abs((q.get("lens") or 0) - 70) < 0.01, f"puxar para trás sai do jogo e da esteira ({q})")
-    near = of("near")
-    row(near.get("shown") and near.get("alone") and near.get("hops") == 6 and near.get("trips") == 0 and near.get("cheers") == 1 and near.get("sounds") == 0 and near.get("clean"),
-        f"o do vizinho aparece com o boneco dele, sem mexer em nada daqui ({near})")
+    row(q.get("gone") and q.get("off") and q.get("over") and near(q.get("lens"), 70, 0.01), f"puxar para trás sai do jogo e da esteira ({q})")
+    floors = r.get("floors") or [99, 99]
+    row(abs(floors[0] + 1.8) < 0.4 and floors[1] < 0.6, f"o que voa cai até o chão de verdade, 2 studs abaixo do pé da esteira ({floors})")
     light = of("light")
-    row(abs((light.get("gain") or 0) - 3.5) < 1e-6 and (light.get("moved") if light.get("moved") is not None else 99) < 0.1 and light.get("cheers") == 1,
-        f"com menos movimento, gráficos leves, sem os modelos e com o celular em pé: joga igual, e a câmera não se mexe ({light})")
-    row(r.get("rebuilt") and abs((r.get("rebuiltLens") or 0) - 70) < 0.01, "a esteira some no meio do jogo: tudo vai junto, sem erro")
+    row(near(light.get("gain"), FULL) and (light.get("moved") if light.get("moved") is not None else 99) < 0.1 and light.get("medal") == 3, f"com menos movimento, gráficos leves, sem os modelos e com o celular em pé: joga igual, e a câmera não se mexe ({light})")
+    dressed = of("dressed")
+    row(dressed.get("rings") == 6 and dressed.get("named") and len(dressed.get("games") or []) == 4 and all(g["medal"] == 3 for g in dressed["games"]) and any(g.get("heads") for g in dressed["games"]),
+        f"com os modelos do Blender no lugar das nossas peças (dublês com os nomes de lá), tudo joga igual ({[(g['kind'], g['medal'], g['most']) for g in dressed.get('games') or []]})")
+    rebuilt = of("rebuilt")
+    row(rebuilt.get("gone") and near(rebuilt.get("lens"), 70, 0.01) and rebuilt.get("back") == 6 and r.get("left") == 0, f"a base refeita no meio do jogo: some tudo junto, sem erro, e o quadro volta ({rebuilt}, {r.get('frames')} quadros)")
     errors = [q["text"][:220] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[Treadmill", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:3] if errors else ''}")
     return lines, bad
@@ -633,9 +1143,12 @@ def main():
     if "--script" in sys.argv:
         print(script)
         return 0
-    result = game_check.run_one("dos jogos da esteira", script, "240s")
+    result = game_check.run_one("dos jogos da esteira", script, "280s")
     if result is None:
         return 1
+    if "--dump" in sys.argv:  # a resposta inteira, para procurar um erro
+        with open(sys.argv[sys.argv.index("--dump") + 1], "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False, indent=1)
     lines, bad = check(result)
     print("\n".join(lines))
     print(f"\n{len(lines) - bad} ok, {bad} falharam")

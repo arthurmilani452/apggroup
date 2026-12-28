@@ -160,13 +160,14 @@ local ok, err = pcall(function()
 		_G.Tela.UserInputService.TouchEnabled = name ~= "pc" and name ~= "tv"
 	end
 	-- o botão: escondido no tutorial, depois com o tempo, e com o número quando há o que pegar
-	local button = hudGui:FindFirstChild("Gifts", true)
+	local function view() return Hud.GiftView() or { Text = "", Ready = 0 } end -- o que o ladrilho PRESENTES do MENU mostra
+	local function count() return Hud.Waiting().Gifts or 0 end -- e o número da bolinha dele
 	Gifts.SetSnapshot(snapshot({ Tutorial = 3 })) task.wait(0.4)
-	r.hidden = button.Visible == false
+	r.hidden = Hud.GiftView() == nil
 	Gifts.SetSnapshot(snap(60, 0)) task.wait(0.6)
-	r.counting = { button.Visible, button:FindFirstChildOfClass("TextLabel").Text, button.Badge.Visible }
+	r.counting = { Hud.GiftView() ~= nil, view().Text, count() > 0 }
 	Gifts.SetSnapshot(snap(1000, 1)) task.wait(0.6)
-	r.ready = { button.Badge.Visible, button.Badge:FindFirstChild("Text", true).Text }
+	r.ready = { count() > 0, tostring(count()) }
 	-- o armário nos seis tamanhos e nas duas línguas
 	for _, case in { { "pc", 1000, 1 }, { "celular", 1000, 1 }, { "empe", 1000, 1 }, { "iphone", 4000, 3 }, { "tablet", 10, 0 }, { "tv", 4000, 4095 }, { "celular", 4000, 4095 }, { "empe", 100, 0 } } do
 		for _, lang in { "pt", "en" } do
@@ -330,7 +331,7 @@ def check_telas(result):
     get = result["r"].get
     row(not get("err"), f"tudo monta sem erro {get('err') or ''}")
     counting = get("counting") or [None] * 3
-    row(get("hidden") is True and counting[0] is True and re.fullmatch(r"\d:\d\d", counting[1] or "") and counting[2] is False, f"o botão aparece depois do tutorial, com o tempo ({counting})")
+    row(get("hidden") is True and counting[0] is True and re.fullmatch(r"\d:\d\d", counting[1] or "") and counting[2] is False, f"o ladrilho dos presentes só tem o que dizer depois do tutorial: o tempo ({counting})")
     row(get("ready") == [True, "5"], f"com o número dos que esperam ({get('ready')})")
     row(get("cells") == [True, True, False], f"pego, pronto e contando ({get('cells')})")
     row(get("took") == [1, 2, 0, 1, True], f"dois toques, um pedido, um recado e o carimbo, sem sair do armário ({get('took')})")

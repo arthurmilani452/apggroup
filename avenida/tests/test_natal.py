@@ -116,27 +116,12 @@ def test_the_giver_stands_on_the_tree_base():
 # ---------------------------------------------------------------------------- os enfeites
 
 def test_the_scene_follows_the_plan():
-    """As contas: 8 varais no meio da árvore, nos ângulos dos postes; 14 bengalas em par (raio 46,5 no eixo de cada caminho das bases, a
-    5,2 dele), o gancho (-X do modelo) para dentro; 2 bonecos no raio 52, a 62 e 255 graus (em 298 agora é o Ferro-Velho), de frente para a árvore."""
+    """Só 2 bonecos de neve no raio 52, a 62 e 255 graus (em 298 é o Ferro-Velho), de frente para a árvore. As bengalas da boca dos caminhos e
+    os varais da árvore aos postes saíram a pedido do dono (27/12): nada do Natal se pendura num poste nem fica na frente de uma base."""
     scene = _scene()
-    assert {k: len(v) for k, v in scene.items()} == {"VaralNatal": 8, "BengalaDoce": 14, "BonecoNeve": 2}
+    assert {k: len(v) for k, v in scene.items()} == {"BonecoNeve": 2}
+    assert re.search(r"\bNeedsTree = \{\}", _natal())
     # o +X do modelo girado de t graus aponta para o ângulo -t da praça (x = r cos a, z = r sen a)
-    assert all((x, y, z, s) == (0, 0.3, 0, 1) for x, y, z, _, s in scene["VaralNatal"])
-    assert sorted(-t % 360 for *_, t, _ in scene["VaralNatal"]) == [30, 105, 135, 165, 195, 225, 255, 285]
-    want = []
-    for a in range(90, 271, 30):
-        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        for side in (-1, 1):
-            want.append((round(46.5 * c - side * 5.2 * s, 2), round(46.5 * s + side * 5.2 * c, 2), a, side))
-    canes = {(x, z): t for x, y, z, t, s in scene["BengalaDoce"] if y == -0.15 and s == 1}
-    assert len(canes) == 14
-    for x, z, a, side in want:
-        near = [t for (cx, cz), t in canes.items() if math.hypot(cx - x, cz - z) < 0.02]
-        assert len(near) == 1, (x, z)
-        t = math.radians(near[0])
-        hook = (-math.cos(t), math.sin(t))  # o -X do modelo no mundo
-        inward = (side * math.sin(math.radians(a)), -side * math.cos(math.radians(a)))
-        assert hook == pytest.approx(inward, abs=1e-6), (x, z, near[0])
     for x, y, z, t, s in scene["BonecoNeve"]:
         assert (y, s) == (-0.15, 1) and math.hypot(x, z) == pytest.approx(52, abs=0.01)
         front = (-math.sin(math.radians(t)), -math.cos(math.radians(t)))
@@ -152,25 +137,15 @@ def test_the_tree_lights_stand_outside_the_leaves():
         assert 9 <= math.hypot(x, z) <= 16 and 6 <= y <= 33 and math.hypot(x, z) - 3 < reach <= 60, (x, y, z)
 
 
-def test_the_garlands_end_on_the_garden_lamps(ws):
-    """Cada varal aponta para um poste de jardim da praça de verdade, à distância em que o fio do modelo acaba (41,6; plano, frente A)."""
-    lamps = [_pos(p) for m in _walk(_kids(ws)["Map"]) if m.get("class") == "Model" and "Poste" in str(_attrs(m).get("Model3D"))
-             for p in _parts(m) if _name(p) == "Anchor"]
-    ring = [(math.degrees(math.atan2(z, x)) % 360, math.hypot(x, z)) for x, _, z in lamps if 20 < math.hypot(x, z) < 45]
-    for x, y, z, t, s in _scene()["VaralNatal"]:
-        near = [r for a, r in ring if abs((a + t + 180) % 360 - 180) < 1.0]
-        assert near and abs(near[0] - 41.6) < 0.6, (t, near, sorted((round(a, 1), round(r, 1)) for a, r in ring))
-
-
-def test_canes_and_snowmen_have_room(ws):
-    """No gramado (o topo do xadrez é y = 0; o pé entra 0,15, como o das árvores) e a 3 studs ou mais de qualquer objeto do mapa e das outras âncoras (a bengala tem 1,5 de
-    largura e o boneco 3): ninguém nasce dentro de um banco, de um arbusto ou de um poste."""
+def test_snowmen_have_room(ws):
+    """No gramado (o topo do xadrez é y = 0; o pé entra 0,15, como o das árvores) e a 3 studs ou mais de qualquer objeto do mapa (o boneco tem 3 de
+    largura): ninguém nasce dentro de um banco, de um arbusto ou de um poste."""
     mp = _kids(ws)["Map"]
     others = []
     for m in _walk(ws):
         if m.get("class") == "Model" and _attrs(m).get("Model3D"):
             others += [(_attrs(m)["Model3D"], _pos(p)) for p in _parts(m) if _name(p) == "Anchor"]
-    rows_ = [(n, x, z) for n in ("BengalaDoce", "BonecoNeve") for x, _, z, *_ in _scene()[n]]
+    rows_ = [(n, x, z) for n in ("BonecoNeve",) for x, _, z, *_ in _scene()[n]]
     tops = {round(_pos(p)[1] + _size(p)[1] / 2, 3) for p in _parts(_kids(mp)["Checker"]) if _name(p).startswith("Checker_bairro_")}
     assert tops == {0.0}
     for name, x, z in rows_:

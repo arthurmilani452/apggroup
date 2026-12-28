@@ -73,6 +73,8 @@ DISTANCE = {"PisoPraca": None} | DISTANCE | {"BancoPraca": 15, "CaminhoPraca": N
 DISTANCE |= {"PlacaCartao": None, "BandeiraQuadrilha": None}
 # ---- fim do cartão e da quadrilha
 DISTANCE |= {"CartazProcurado": None, "CarimboGigante": None, "MarcaCarimbo": None}  # a vingança (Vinganca.py): no portão se chega de pertinho
+# a disputa (Disputa.py): a câmera da cena da coroa passa de pertinho, e no gatinho e na caixinha dele se encosta
+DISTANCE |= {"CoroaAvenida": None, "CoroaCabeca": None, "GatoMaquina": None, "CaixaGato": None, "PataGato": None, "NotaFio": None}
 # o Delegado Robô (Robo.py): um só, visto de 15 a 40 studs, com a cena de entrada chegando perto; o resto já nasce leve e se vê de pertinho
 DISTANCE |= {"DelegadoRobo": 15, "MiniDelegado": None, "Rosquinha": None, "BuracoPe": None, "Rachadura": None, "Peca": None}
 # ---- a cadeia (Cadeia.py) e o túnel (Tunel.py): a câmera das cenas chega de pertinho, e o que vai na mão já nasce leve
@@ -86,6 +88,17 @@ DISTANCE |= {"CaoCristal": None, "CaoAnjo": None, "CaoDragao": None, "CaoCarneir
 DISTANCE |= {"CasinhaCao": 15}  # as casinhas deles (Casinhas.py): o dono para do lado
 DISTANCE |= {"PomboCorreio": None, "Pac": None}  # os presentes do dia (Pacotes.py): a cena da entrega chega de pertinho; já nascem leves
 DISTANCE |= {"Bic": None}  # os bichos da rua e do mar com juntas (Bichos.py): já nascem leves
+DISTANCE |= {"Veic": None}  # os veículos da corrida (Veiculos.py): a câmera anda colada neles, e já nascem leves
+# ---- as seis lojas novas (LojasNovasKit.py): o item do pedestal se vê de pertinho e já nasce leve; o móvel, como os das lojinhas (a MesaEscavacao vem
+# antes de tudo, porque a "Mesa" é a montanha)
+DISTANCE |= {"Coleira": None, "AquarioBravo": None, "OssoOuro": None, "PeDePato": None, "PranchaTubarao": None, "ConchaPerola": None, "DenteDino": None,
+             "OvoRachado": None, "CranioCristal": None, "CadarcoNeon": None, "TenisFoguete": None, "TenisDiamante": None, "VasoRachado": None,
+             "QuadroCapivara": None, "CoroaRei": None, "Cofrinho": None, "BarraOuro": None, "MoedaGigante": None}
+DISTANCE = {"MesaEscavacao": 15} | DISTANCE | {name: 15 for name in (
+    "BanheiraPet", "CasinhasPet", "RackPranchas", "AraraBoias", "EstanteFosseis", "ParedeTenis", "ProvadorTenis", "PianoVelho", "CristaleiraVelha",
+    "CofreMoedas", "MaquinaMoedas")}
+# ---- fim das seis lojas novas
+DISTANCE |= {"QuadroJogos": None, "Jogo": None}  # os mini-jogos da esteira (Minijogos.py): a câmera deles chega de pertinho; já nascem leves
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

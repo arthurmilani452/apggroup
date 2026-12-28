@@ -2,7 +2,7 @@
 	TutorialUI (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	O tutorial na tela (GDD 12 e 13.3, regra 6): uma pílula no topo "n/5  texto" (no máximo 4 palavras) e uma seta no mundo
 	do jogador até o alvo (Wayfinder: setas douradas andando na calçada e um marco em cima do alvo). No passo 4, em casa e com o dinheiro da
-	máquina, a seta do mundo dá lugar a uma de tela, pulando sobre o botão Base. O passo 5 mostra o progresso "$320 / $500" e o que se compra com ele;
+	máquina, a seta do mundo dá lugar a uma de tela: primeiro em cima do botão do MENU e, com ele aberto, no ladrilho BASE (Hud.BaseRect). O passo 5 mostra o progresso "$320 / $500" e o que se compra com ele;
 	quando a seta é a do cofre, a pílula conta quanto tem lá (o número sobe sozinho) e o desenho da ponta é o cofre.
 	Some no passo 6. O servidor decide o passo (Game/Tutorial); para onde a seta leva dentro dele é o StartRules.Guide: esvaziar o cofre, roubar
 	a vitrine, comprar. Dentro da casa o marco fica no cofre, ou na saída.
@@ -42,6 +42,7 @@ local C = UI.Colors
 local player = Players.LocalPlayer
 local DONE = T.Steps + 1
 local PRIZE = "chinelo" -- o desenho do que o passo 5 compra
+local ORDER = 5 -- a camada: acima do HUD (0), abaixo dos painéis (10) e dos avisos (20)
 
 local step = 0 -- 0 = ainda não sei (sem State); 1..5 passo; 6 terminou
 local wallet, vault, delivered = 0, 0, 0
@@ -54,6 +55,7 @@ local pill: Frame? = nil
 local mainLabel: TextLabel? = nil
 local progressLabel: TextLabel? = nil
 local prizeIcon: ImageLabel? = nil
+local arrowGui: ScreenGui? = nil -- a seta tem a camada dela: por cima do MENU aberto, mas não das outras janelas
 local uiArrow: Frame? = nil
 local uiArrowInner: Frame? = nil
 local arrowTween: Tween? = nil
@@ -129,50 +131,38 @@ end
 -- Seta de tela (passo 4: aponta o botão Base)
 ---------------------------------------------------------------------
 
-local function buildUiArrow(parent: Instance)
+local function buildUiArrow()
 	local A = T.UiArrow
-	local holder = UI.create("Frame", {
-		Name = "BaseArrow",
-		AnchorPoint = Vector2.new(0.5, 0),
-		BackgroundTransparency = 1,
-		Visible = false,
-		Size = UDim2.fromOffset(A.W, A.H),
-		Parent = parent,
+	local layer = UI.create("ScreenGui", {
+		Name = "AvenidaTutorialArrow", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = ORDER, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
 	})
-	-- "^" feito de duas barras inclinadas (a de baixo é só o corpo que pula)
-	local inner = UI.create("Frame", {
-		Name = "Inner",
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		Parent = holder,
-	})
-	local gold = color(Config.Route.Color)
-	for i, rotation in { 45, -45 } do
-		UI.create("Frame", {
-			Name = "Bar" .. i,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = gold,
-			BorderSizePixel = 0,
-			Position = UDim2.fromScale(if i == 1 then 0.3 else 0.7, 0.55),
-			Rotation = rotation,
-			Size = UDim2.fromOffset(A.Bar[1], A.Bar[2]),
-			Parent = inner,
-		}, { UI.corner(4), UI.border(C.Dark, 2) })
+	local holder = UI.create("Frame", { Name = "BaseArrow", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Visible = false, Size = UDim2.fromOffset(A.Size, A.Size), Parent = layer })
+	UI.autoScale(holder)
+	local inner = UI.create("Frame", { Name = "Inner", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = holder })
+	-- o desenho aponta para a direita (quem vira é o holder); sem ele, um ">" de duas barras
+	if (AssetIds.mi_seta or "") ~= "" then
+		Toy.Image(inner, "Arrow", "mi_seta", { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit })
+	else
+		for i, rotation in { 45, -45 } do
+			UI.create("Frame", {
+				Name = "Bar" .. i, AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = color(Config.Route.Color), BorderSizePixel = 0, Position = UDim2.fromScale(0.55, if i == 1 then 0.34 else 0.66), Rotation = rotation,
+				Size = UDim2.fromScale(0.6, 0.24), Parent = inner,
+			}, { UI.corner(4), UI.border(C.Ink, 3) })
+		end
 	end
-	uiArrow = holder
-	uiArrowInner = inner
+	arrowGui, uiArrow, uiArrowInner = layer, holder, inner
 end
 
 local function updateUiArrow()
-	local holder, inner = uiArrow, uiArrowInner
-	if not (holder and inner) then
+	local layer, holder, inner = arrowGui, uiArrow, uiArrowInner
+	if not (layer and holder and inner) then
 		return
 	end
-	local position, size = nil, nil
+	local position, size, inside = nil, nil, false
 	if lead and lead.Button and gui and gui.Enabled then
-		position, size = Hud.BaseRect()
+		position, size, inside = Hud.BaseRect()
 	end
-	Hud.Lead(position ~= nil and Hud.Stacked())
+	Hud.Lead(position ~= nil)
 	if not (position and size) then
 		holder.Visible = false
 		if arrowTween then
@@ -181,26 +171,16 @@ local function updateUiArrow()
 		end
 		return
 	end
+	-- no botão ela aponta para baixo, de cima dele; no ladrilho, para cima, do pé dele (a posição absoluta conta a barra do Roblox)
 	local A = T.UiArrow
-	local scale = UI.currentScale()
-	holder.Size = UDim2.fromOffset(A.W * scale, A.H * scale)
-	if Hud.Stacked() then -- embaixo da Base fica o Golpes: a seta entra pela direita, deitada, no lugar dos botões pequenos
-		holder.Rotation = -90
-		holder.Position = UDim2.fromOffset(position.X + size.X + (A.Gap + A.H / 2) * scale, position.Y + (size.Y - A.H * scale) / 2)
-	else
-		holder.Rotation = 0
-		holder.Position = UDim2.fromOffset(position.X + size.X / 2, position.Y + size.Y + A.Gap * scale)
-	end
-	if not holder.Visible then
-		holder.Visible = true
-	end
+	local at, far = position - layer.AbsolutePosition, (A.Gap + A.Size / 2) * UI.currentScale()
+	layer.DisplayOrder = if inside then Config.UI.Panel.DisplayOrder + 1 else ORDER
+	holder.Rotation = if inside then -90 else 90
+	holder.Position = UDim2.fromOffset(at.X + size.X / 2, if inside then at.Y + size.Y + far else at.Y - far)
+	holder.Visible = true
 	if not arrowTween then
 		inner.Position = UDim2.fromOffset(0, 0)
-		arrowTween = TweenService:Create(
-			inner,
-			TweenInfo.new(A.BounceTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Position = UDim2.fromOffset(0, A.Bounce * scale) }
-		)
+		arrowTween = TweenService:Create(inner, TweenInfo.new(A.BounceTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.fromOffset(A.Bounce, 0) })
 		arrowTween:Play()
 	end
 end
@@ -375,7 +355,7 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 		Name = "AvenidaTutorial",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
-		DisplayOrder = 5, -- acima do HUD (0), abaixo dos painéis (10) e dos avisos (20)
+		DisplayOrder = ORDER,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = player:WaitForChild("PlayerGui"),
 	})
@@ -420,7 +400,7 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 	prizeIcon = Toy.Image(frame, "Prize", PRIZE, {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -T.PrizeSize * 0.3, 0.5, -3), Size = UDim2.fromOffset(T.PrizeSize, T.PrizeSize), Rotation = 8, ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 3,
 	}) :: ImageLabel
-	buildUiArrow(screen)
+	buildUiArrow()
 
 	RunService.Heartbeat:Connect(function()
 		local ok, err = pcall(function()

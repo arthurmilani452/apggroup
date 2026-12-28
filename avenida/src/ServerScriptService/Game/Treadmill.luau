@@ -18,8 +18,9 @@
 	- A esteira fica do lado de fora do muro, à vista de todos. Quem corre na própria não leva golpe, tiro nem empurrão de outro jogador, e
 	  também não bate (Training; a regra é do CombatRules.CanHit: quem carrega o malote ou foi visto roubando não ganha isso). Quem sobe na
 	  de outra pessoa lê um aviso curto: de quem ela é e onde fica a dele (remind).
-	- Os mini-jogos (PULA! e PEGA!) são do Game/TreadmillReferee: a cada passo ele diz quantos segundos de corrida os acertos valem, e a barra
-	  ganha os dois juntos.
+	- Os seis mini-jogos são do Game/TreadmillReferee: a cada passo ele diz quantos segundos de corrida os acertos valem, e a barra ganha os dois
+	  juntos. O botão do quadro do lado da esteira chega aqui (OnPick): só o dono, de pé e perto da dele. Os recordes e as medalhas vão no
+	  atributo Toys do modelo, para o quadro na tela de todo mundo.
 	- O nível muda a cara (Shared/TreadmillLook): passou para a próxima das 15, PlotBuilder.SkinTreadmill troca só o modelo.
 	- A tela do painel é da tela de cada jogador (WorldSigns, no idioma dele): o servidor publica no modelo Treadmill os
 	  atributos Tier, Level e Bar (a barra do nível de agora, em centésimos) e os acerta a cada passo (a esteira comprada no
@@ -28,6 +29,7 @@
 	  • Treadmill.OnPlot(player)           liga a esteira do Built novo (o Plots.Rebuild chama)
 	  • Treadmill.Step(player, dt)         um passo de um jogador (o laço chama; o game_check chama com um dono falso)
 	  • Treadmill.OnRun(player, running)   o aviso da tela dele
+	  • Treadmill.OnPick(player, kind)     o botão do quadro dos jogos
 	  • Treadmill.Training(player)         está correndo na própria esteira agora? (o Combat pergunta)
 	  • Treadmill.MoveOf(humanoid)         para onde o personagem anda (o MoveDirection; o game_check troca: sem controle lá)
 	  • Treadmill.OnPlayerRemoving(player)
@@ -38,7 +40,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local TreadmillLook = require(ReplicatedStorage.Shared.TreadmillLook)
+local TreadmillPlay = require(ReplicatedStorage.Shared.TreadmillPlay)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local PlotBuilder = require(script.Parent.PlotBuilder)
 local Registry = require(script.Parent.Registry)
@@ -62,6 +66,9 @@ params.FilterType = Enum.RaycastFilterType.Include
 params.FilterDescendantsInstances = {}
 
 local function dataOf(player: any): any?
+	if NeighborRules.Away(player) then
+		return player.Data -- a esteira da casa de quem está fora do jogo (Game/Neighbors): só os números dela, ninguém treina
+	end
 	local profile = Registry.Data and Registry.Data.Get(player)
 	return if profile then profile.Data else nil
 end
@@ -97,6 +104,7 @@ local function publish(hook: Hook, data: any)
 	setAttr(hook.model, "Tier", TreadmillRules.TierOf(data))
 	setAttr(hook.model, "Level", TreadmillRules.LevelOf(data))
 	setAttr(hook.model, "Bar", if bar == bar then math.floor(math.max(0, bar) * 100 + 0.5) / 100 else 0)
+	setAttr(hook.model, "Toys", TreadmillPlay.EncodeToys(data.Toys)) -- os recordes dos mini-jogos
 end
 
 -- data.Treadmill sempre uma tabela (save estragado ou de antes da parte D)
@@ -174,6 +182,23 @@ function Treadmill.OnRun(player: any, running: any)
 		return
 	end
 	told[player] = if running == true then os.clock() else 0
+end
+
+-- o botão do quadro dos jogos: quem já corre na lona começa na hora; quem está do lado tem uns segundos para subir (a tela dele sobe por ele)
+function Treadmill.OnPick(player: any, kind: any)
+	local Pick = Config.TreadmillPlay.Pick
+	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "TreadmillPick", Pick.Rate) then
+		return
+	end
+	local hook, character = hooks[player], player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (hook and hook.belt.Parent and humanoid and humanoid.Health > 0 and root and root:IsA("BasePart")) then
+		return
+	end
+	if (root.Position - hook.belt.Position).Magnitude <= Pick.Near and TreadmillReferee.Pick(player, kind) then
+		Treadmill.Step(player, 0)
+	end
 end
 
 -- o quanto ele anda agora (0 a 1): pelo aviso da tela dele; sem aviso nenhum até hoje, pelo MoveDirection
@@ -256,6 +281,7 @@ end
 function Treadmill.Init()
 	Registry.Remotes.TreadmillRun.OnServerEvent:Connect(Treadmill.OnRun)
 	Registry.Remotes.TreadmillPlay.OnServerEvent:Connect(TreadmillReferee.OnPress)
+	Registry.Remotes.TreadmillPick.OnServerEvent:Connect(Treadmill.OnPick)
 	task.spawn(function()
 		while true do
 			local dt = task.wait(Config.Treadmill.CheckEvery)

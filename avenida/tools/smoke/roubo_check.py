@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
 Confere as cenas do roubo num servidor do Roblox de verdade, num boneco R15 criado pelo Roblox: o caixa das dez lojas e, nas vitrines do mapa
-publicado, um item de cada jeito de roubar (Shared/RobItems), com a câmera medida nos 41 lugares.
+publicado, um item de cada jeito de roubar (Shared/RobItems), com a câmera medida nos 41 lugares. E o gesto de cada botão que se segura (RobHands):
+começa na hora, as mãos do boneco de verdade caem onde a conta manda, encosta na coisa, e para quando o dedo sobe.
 
     python3 avenida/tools/smoke/roubo_check.py                # confere
     python3 avenida/tools/smoke/roubo_check.py --itens        # só as vitrines
+    python3 avenida/tools/smoke/roubo_check.py --gestos       # só os gestos
     python3 avenida/tools/smoke/roubo_check.py --dump r.json  # também grava os números medidos
 
-Os módulos são os de avenida/src (RobberyFX, RobStage, RobCase, RobberyScene, RobPose, RobMoney, RobActs, BodyAnim, FX, Cutscenes, PromptFilter, PromptUI).
+Os módulos são os de avenida/src (RobberyFX, RobHands, RobGestures, RobStage, RobCase, RobberyScene, RobPose, RobMoney, RobActs, BodyAnim, FX, Cutscenes, PromptFilter, PromptUI).
 O caixa é um dublê com os nomes e os lugares das peças do modelo do Blender (models.json), e o modelo de cada item uma caixa do tamanho dele; o
 que só existe na tela de um jogador (ele, o quadro
 de física e o de desenho, o dedo) também. Não exercitado: como fica na tela, o som, um celular, e o que o Roblox faz com o prompt quando a
@@ -26,8 +28,8 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "ClipCook", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "Cutscenes", "PromptFilter", "PromptUI", "Wayfinder",
-           "RobCase", "ShineFX", "RobStage", "RobberyScene", "RobberyFX", "VaultLock")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "ClipCook", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "CopLights", "Cutscenes", "PromptFilter", "PromptUI", "Wayfinder",
+           "RobCase", "ShineFX", "RobStage", "RobberyScene", "RobHands", "RobberyFX", "VaultLock")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 
 
@@ -38,6 +40,8 @@ def client_source(name):
         text = screens_check.swap(text, "ContentProvider:GetAssetFetchStatus(id)", "Enum.AssetFetchStatus.None", name)
     if name == "RobberyFX":  # sem a física, o chão de um boneco é sempre Air
         text = screens_check.swap(text, "humanoid.FloorMaterial == Enum.Material.Air", "_G.Tela.Air", name)
+    if name == "RobHands":
+        text = screens_check.swap(text, "humanoid.FloorMaterial ~= Enum.Material.Air", "not _G.Tela.Air", name)
     return text
 
 
@@ -154,7 +158,7 @@ local function fakePlayer(id, body)
 	return { Character = body, UserId = id, Name = "P" .. id, CharacterAdded = signal(), CharacterRemoving = signal(),
 		GetAttribute = function(_, k) return f:GetAttribute(k) end, SetAttribute = function(_, k, v) f:SetAttribute(k, v) end,
 		GetAttributeChangedSignal = function(_, k) return f:GetAttributeChangedSignal(k) end,
-		WaitForChild = function() return playerGui end, FindFirstChild = function() return playerGui end }
+		WaitForChild = function() return playerGui end, FindFirstChild = function(_, k) if k == "Hands" then return f:FindFirstChild(k) end return playerGui end, Parent = place }
 end
 local function before(id) local b = built[id] return b.floor + Vector3.new(4.5 * b.k / 2, 0, -3.2 * b.k - 0.6), Vector3.new(-0.5, 0, 0.87) end
 local at, look = before("Pastelaria")
@@ -221,11 +225,15 @@ local heard = {}
 local realSound = FX.Sound
 FX.Sound = function(name, ...) heard[name] = (heard[name] or 0) + 1 return realSound(name, ...) end
 local RobStage = require(Client.RobStage)
-local stages, planTime = {}, {}
+local stages, gestures, planTime = {}, {}, {} -- gestures: o gesto no lugar, sem cena (RobHands)
 local realPlay = RobStage.Play
 RobStage.Play = function(spec)
 	local t0 = os.clock()
 	local s = realPlay(spec)
+	if spec.stay then
+		table.insert(gestures, s)
+		return s
+	end
 	planTime[spec.act] = (os.clock() - t0) * 1000
 	table.insert(stages, s)
 	return s
@@ -288,7 +296,17 @@ end
 local function view(cf) camera.CameraType, camera.CFrame, camera.FieldOfView = Enum.CameraType.Custom, cf, 70 end
 local titles = {}
 local function title(filmed) table.insert(titles, { os.clock(), filmed == true }) end
-local function held(id, who) built[id].reg:SetAttribute("HeldBy", who) end
+-- o dedo desce no botão e sobe; fired = segurou até o fim: o Roblox avisa que estourou
+local function down(prompt) PPS.PromptButtonHoldBegan:Fire(prompt, people[1]) end
+local function up(prompt, fired)
+	if fired then PPS.PromptTriggered:Fire(prompt, people[1]) end
+	PPS.PromptButtonHoldEnded:Fire(prompt, people[1])
+end
+-- o caixa de uma loja ocupado por alguém: o meu dedo desce e sobe antes de o servidor saber
+local function held(id, who)
+	if who == 1 then down(built[id].prompt) elseif who == 0 then up(built[id].prompt) end
+	built[id].reg:SetAttribute("HeldBy", who)
+end
 local function until_(limit, fn) local t0 = os.clock() while not fn() do if os.clock() - t0 > limit then return false end task.wait() end return true end
 local function idle(m) return until_(5, function() return bent(m) < 0.5 end) end
 
@@ -296,6 +314,7 @@ local function idle(m) return until_(5, function() return bent(m) < 0.5 end) end
 
 OPEN = r"""
 local ok, err = xpcall(function()
+	r.gestures = {}
 	local P = built.Pastelaria
 	local behind = CFrame.lookAt(me.HumanoidRootPart.Position + Vector3.new(4, 6, -14), me.HumanoidRootPart.Position)
 	view(behind)
@@ -453,7 +472,7 @@ ITEMS = r"""
 		for kind, n in most do most[kind] = math.max(n, folderCount("Rob" .. kind)) end
 		if stage.filmed then table.insert(eyes, camera.CFrame.Position) end
 	end
-	PPS.PromptButtonHoldBegan:Fire(spot.prompt, people[1])
+	down(spot.prompt)
 	spot.inst:SetAttribute("HeldBy", 1)
 	local t0 = os.clock()
 	r.itemStarted = until_(1, function() return #stages > 0 end)
@@ -464,6 +483,7 @@ ITEMS = r"""
 	local moved = mine.last and mine.last.Item and ((mine.frame * mine.last.Item).Position - (spot.anchor.Position))
 	r.itemPlace = moved and { Vector2.new(moved.X, moved.Z).Magnitude, moved.Y }
 	until_(3, function() watch(mine) return os.clock() - t0 >= spot.prompt.HoldDuration end)
+	up(spot.prompt, true)
 	me:SetAttribute("Carrying", 100)
 	r.itemHandled = RobberyFX.Robbed(spot.shop, title)
 	spot.inst:SetAttribute("HeldBy", 0)
@@ -570,7 +590,6 @@ MINE = r"""
 	-- 1) o meu roubo na Pastelaria, inteiro, com a câmera
 	local rest = restOf(P)
 	local limbs = {} for _, d in me:GetChildren() do if d:IsA("BasePart") then d.CanCollide = true limbs[d] = d.CanCollide end end
-	PPS.PromptButtonHoldBegan:Fire(P.prompt, people[1])
 	held("Pastelaria", 1)
 	t0 = os.clock()
 	r.started = until_(1, function() return #stages > 0 end)
@@ -589,6 +608,7 @@ MINE = r"""
 	until_(4, function() watch() return os.clock() - t0 >= P.hold - 0.1 end)
 	r.hitsBefore = top
 	until_(1, function() watch() return os.clock() - t0 >= P.hold end)
+	up(P.prompt, true)
 	me:SetAttribute("Carrying", 500)
 	local back = Instance.new("Model") back.Name = "MaloteBack"
 	local sack = Instance.new("Part") sack.Name = "Bag" sack.CanCollide = false sack.CFrame = me.UpperTorso.CFrame * CFrame.new(0, 0, 1) sack.Parent = back back.PrimaryPart = sack
@@ -596,7 +616,6 @@ MINE = r"""
 	back.Parent = me
 	r.handled = RobberyFX.Robbed("Pastelaria", title)
 	held("Pastelaria", 0)
-	PPS.PromptButtonHoldEnded:Fire(P.prompt, people[1])
 	until_(0.5, function() watch() return false end)
 	r.finale = { title = #titles, open = moved(P, rest), backHidden = sack.LocalTransparencyModifier, filmed = mine.filmed }
 	local doneAt = os.clock()
@@ -617,7 +636,6 @@ MINE = r"""
 	-- 2) solta no meio: volta logo, sem ASSALTO!; a câmera volta junto
 	local function again(seconds)
 		table.clear(stages) table.clear(titles)
-		PPS.PromptButtonHoldBegan:Fire(P.prompt, people[1])
 		held("Pastelaria", 1)
 		until_(1, function() return #stages > 0 end)
 		task.wait(seconds)
@@ -691,9 +709,11 @@ MINE = r"""
 	task.wait(0.4)
 	s = again(0.7) -- ele já está perto quando a pessoa começa: a cena no corpo, sem a câmera
 	r.chaseHere = { s ~= nil, s ~= nil and s.filmed, camera.CameraType.Name }
-	me:SetAttribute("Knocked", true)
+	me:SetAttribute("Knocked", true) -- o nocaute do servidor (Combat.Knock): a marca e a âncora, no mesmo quadro
+	me.HumanoidRootPart.Anchored = true
 	task.wait(0.1)
-	r.knocked = { s ~= nil and s.leaving ~= nil, not me.HumanoidRootPart.Anchored }
+	r.knocked = { s ~= nil and s.leaving ~= nil, me.HumanoidRootPart.Anchored }
+	me.HumanoidRootPart.Anchored = false -- e ele solta (Combat.Rise)
 	me:SetAttribute("Knocked", nil)
 	held("Pastelaria", 0)
 	attrs[1]:SetAttribute("Chased", nil)
@@ -712,7 +732,6 @@ MINE = r"""
 	me:PivotTo(CFrame.new(before("Quiosque")) * CFrame.new(0, home.Position.Y - HOME.Y, 0) * home.Rotation)
 	view(CFrame.lookAt(me.HumanoidRootPart.Position + Vector3.new(4, 6, -14), me.HumanoidRootPart.Position))
 	table.clear(stages)
-	PPS.PromptButtonHoldBegan:Fire(Q.prompt, people[1])
 	held("Quiosque", 1)
 	until_(1, function() return #stages > 0 and stages[1].filmed end)
 	r.newShop = stages[1] ~= nil and stages[1].filmed
@@ -839,6 +858,154 @@ OTHERS = r"""
 	attrs[1]:SetAttribute("LessMotion", nil)
 """
 
+# cada botão que se segura: o texto dele, quanto dura, o tamanho da peça e onde ela fica (a pessoa do lado do +Z, no chão), se ele mora num Attachment e a que
+# distância a pessoa está (os mesmos lugares do tests/roubo_gesto_spec.luau)
+GESTOS = r"""
+	local Gestures = require(Shared.RobGestures)
+	local BodyAnim = require(Client.BodyAnim)
+	local v = Vector3.new
+	local HALL = { v(6.72, 6.3, 5.04), CFrame.new(0, 3.885, -2.52) }
+	local LUGARES = {
+		{ "PROMPT_ROB", 3, v(4, 3, 2), CFrame.new(0, 1.5, -1) },
+		{ "PROMPT_STEAL", Config.Invasion.StealHold, HALL[1], HALL[2] },
+		{ "PROMPT_DECODER", Config.Invasion.HoldDoor, v(4, 6, 0.4), CFrame.new(0, 3.4, -0.2) },
+		{ "PROMPT_COLLECT", Config.Economy.CollectHold, HALL[1], HALL[2] },
+		{ "PROMPT_PICKUP", Config.Carry.PickHold, v(1.4, 1.7, 0.9), CFrame.new(0, 0.95, 0) },
+		{ "PROMPT_MUSEUM", Config.BigHeists.MuseuSol.Hold, v(3.6, 5.3, 3.6), CFrame.new(0, 2.65, -1.8) },
+		{ "PROMPT_COFRAO", Config.BigHeists[Config.Cofrao.Id].Hold, Vector3.one, CFrame.new(0, 3.6, 2.4) * CFrame.Angles(0, math.pi, 0), stand = 4.6, free = true },
+		{ "NATAL_PROMPT", Config.Natal.Hold, Vector3.one, CFrame.new(0, 3, -0.5), loose = true },
+		{ "PLAZA_PROMPT", Config.PlazaMonth.Hold, Vector3.one, CFrame.new(0, 1.6, -0.5), loose = true },
+		{ "PROMPT_CODE", Config.DailyCode.Hold, Vector3.one, CFrame.new(0, 3.4, -0.5), loose = true },
+		{ "PROMPT_WHEEL", 0.35, Vector3.one, CFrame.new(0, 2.5, -0.5), free = true },
+		{ "PROMPT_LUGAR_NOVO", 2, v(3, 3, 3), CFrame.new(0, 1.5, -1.5) }, -- um botão que ninguém previu
+	}
+	local function put(i, row)
+		local at = HOME + v(0, 0, 300 + i * 40)
+		local part = Instance.new("Part")
+		part.Anchored, part.CanCollide, part.Size, part.CFrame, part.Parent = true, true, row[3], CFrame.new(at) * row[4], place
+		local host = part
+		if row.loose then
+			part.CanCollide = false
+			host = Instance.new("Attachment")
+			host.Parent = part
+		end
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.HoldDuration = row[2]
+		prompt:SetAttribute("ActionKey", row[1])
+		prompt:SetAttribute("For", "All")
+		prompt.Parent = host
+		return at, part, prompt
+	end
+	local floor = Instance.new("Part") -- um chão embaixo de tudo (o gesto confere onde pisa)
+	floor.Anchored, floor.Size, floor.CFrame, floor.Parent = true, v(60, 1, 700), CFrame.new(HOME + v(0, -0.5, 500)), place
+	local function goTo(m, at, far)
+		local y = m.HumanoidRootPart.Size.Y / 2 + m.Humanoid.HipHeight
+		m:PivotTo(CFrame.lookAt(at + v(0.2, y, far), at + v(0, y, 0)))
+	end
+	local function handsOf(m) local at = bodyNow(m) return at[m.RightHand].Position, at[m.LeftHand].Position end
+	-- a distância da palma até a pele da coisa
+	local function touch(part, hand, k)
+		local at = part.CFrame:PointToObjectSpace(hand)
+		local half = part.Size / 2
+		return (at - v(math.clamp(at.X, -half.X, half.X), math.clamp(at.Y, -half.Y, half.Y), math.clamp(at.Z, -half.Z, half.Z))).Magnitude / k
+	end
+	local slot = Instance.new("ObjectValue") -- o que o servidor escreve em cada jogador (Game/Hands)
+	slot.Name, slot.Parent = "Hands", attrs[2]
+	local pal = people[2].Character
+	local function drive(who, prompt, on, fired)
+		if who == 1 then
+			if on then down(prompt) else up(prompt, fired) end
+		else
+			if on then slot:SetAttribute("At", Workspace:GetServerTimeNow()) elseif fired then slot:SetAttribute("Fired", slot:GetAttribute("At")) end
+			slot.Value = if on then prompt else nil
+		end
+	end
+	for i, row in LUGARES do
+		local at, part, prompt = put(i, row)
+		for who, m in { me, pal } do
+			table.clear(gestures)
+			goTo(m, at, row.stand or 2.6)
+			view(CFrame.lookAt(m.HumanoidRootPart.Position + v(3, 4, 9), m.HumanoidRootPart.Position))
+			task.wait(0.1)
+			local r0, l0 = handsOf(m)
+			local size = m.HumanoidRootPart.Size.Y / 2
+			local one = { key = row[1], who = who, gap = 0, touching = 0, seen = 0, free = row.free == true }
+			drive(who, prompt, true)
+			local t1 = os.clock()
+			until_(if who == 1 then row[2] - 0.08 else row[2] * 0.6, function()
+				local r1, l1 = handsOf(m)
+				local far = math.max((r1 - r0).Magnitude, (l1 - l0).Magnitude)
+				if far > 0.45 and not one.start then one.start = os.clock() - t1 end
+				one.gap = math.max(one.gap, gap(gestures[#gestures]))
+				if os.clock() - t1 > 0.25 or row[2] < 0.5 then
+					one.seen += 1
+					if math.min(touch(part, r1, size), touch(part, l1, size)) < 0.75 then one.touching += 1 end
+				end
+				return false
+			end)
+			one.anchored = m.HumanoidRootPart.Anchored
+			one.act = gestures[1] ~= nil and gestures[1].act == Gestures.For(row[1])
+			local function stops() -- soltou antes do fim: para (em quanto tempo)
+				drive(who, prompt, false)
+				t1 = os.clock()
+				return until_(1, function() local r1, l1 = handsOf(m) return math.max((r1 - r0).Magnitude, (l1 - l0).Magnitude) < 0.05 end) and os.clock() - t1
+			end
+			one.stop = stops()
+			if who == 2 then -- e um tiquinho antes: a minha tela espera um instante pelo servidor dizer se foi até o fim
+				drive(who, prompt, true)
+				task.wait(row[2] - 0.08)
+				one.late = stops()
+			end
+			one.free2 = who == 2 or not m.HumanoidRootPart.Anchored
+			-- de novo, até o fim: comemora só quem levou
+			table.clear(gestures)
+			drive(who, prompt, true)
+			task.wait(row[2])
+			drive(who, prompt, false, true)
+			one.calm = until_(3, function() return bent(m) < 0.5 end)
+			one.left = folderCount("Rob")
+			one.count = #gestures
+			table.insert(r.gestures, one)
+		end
+		part:Destroy()
+	end
+	-- o boneco antigo (R6): o clipe no corpo
+	slot.Parent = attrs[11]
+	local old = people[11].Character
+	local at, part, prompt = put(13, LUGARES[2])
+	old:PivotTo(CFrame.lookAt(at + v(0, 3, 2.6), at + v(0, 3, 0)))
+	view(CFrame.lookAt(at + v(3, 6, 12), at + v(0, 3, 0)))
+	task.wait(0.1)
+	drive(2, prompt, true)
+	task.wait(0.35)
+	r.oldBody = { bent(old) }
+	drive(2, prompt, false)
+	task.wait(0.5)
+	r.oldBody[2] = bent(old)
+	slot.Parent = attrs[2]
+	-- o que custa: dez pessoas segurando ao mesmo tempo
+	local list = {}
+	cost, frames, worst = 0, 0, 0
+	for i = 2, 10 do
+		local s = if i == 2 then slot else slot:Clone()
+		s.Parent = attrs[i]
+		goTo(people[i].Character, at + v((i - 6) * 1.5, 0, 0), 2.6)
+		s:SetAttribute("At", Workspace:GetServerTimeNow())
+		s.Value = prompt
+		table.insert(list, s)
+	end
+	goTo(me, at, 2.6)
+	view(CFrame.lookAt(me.HumanoidRootPart.Position + v(3, 4, 9), me.HumanoidRootPart.Position))
+	table.clear(gestures)
+	down(prompt)
+	task.wait(1.5)
+	r.crowd = { #gestures, cost / math.max(1, frames) * 1000, worst * 1000, frames }
+	up(prompt)
+	for _, s in list do s.Value = nil end
+	task.wait(0.5)
+	r.crowdLeft = folderCount("Rob")
+"""
+
 TAIL = r"""
 end, function(e) return tostring(e) .. " " .. debug.traceback() end)
 r.err = if ok then false else tostring(err)
@@ -880,6 +1047,22 @@ def check_items(r, row):
         print("   sem câmera: %s:%s %s, lado %s: sobra %.2f na câmera %s (espelhada: %.2f na %s)" % tuple(t))
 
 
+def check_gestures(r, row):
+    for g in r.get("gestures") or []:
+        who = "eu" if g["who"] == 1 else "um amigo"
+        part = g["touching"] / max(1, g["seen"])
+        row(g.get("start") is not None and g["start"] <= 0.13 and g["act"] is True, f"{g['key']}, {who}: começa em {g.get('start') or 9:.3f} s, com o gesto dele")
+        row(g["gap"] < 0.06, f"{g['key']}, {who}: as mãos e o tronco do boneco caem onde a conta manda (erro de {g['gap']:.3f} stud)")
+        row(g["free"] or part > 0.3, f"{g['key']}, {who}: encosta na coisa ({part:.0%} do tempo)")
+        late = g.get("late", 0)
+        row(isinstance(g["stop"], (int, float)) and g["stop"] is not True and g["stop"] <= 0.17 and g["free2"] is True and late is not False and late <= 0.17,
+            f"{g['key']}, {who}: soltou, para em {g['stop']:.3f} s e o boneco fica solto" + (f" (a um tiquinho do fim, {late:.3f} s)" if late else ""))
+        row(g["calm"] is True and g["left"] == 0, f"{g['key']}, {who}: no fim o corpo volta e não sobra peça ({g['left']})")
+    old, crowd = r.get("oldBody") or [0, 9], r.get("crowd") or [0, 99, 99, 0]
+    row(old[0] > 20 and old[1] < 0.5, f"o boneco antigo (R6) também trabalha e também para ({old})")
+    row(crowd[0] >= 10 and crowd[1] < 8 and r.get("crowdLeft") == 0, f"dez pessoas segurando ao mesmo tempo: {crowd[1]:.2f} ms por quadro (o pior, {crowd[2]:.1f} ms; {crowd[0]} gestos), sem sobrar peça ({r.get('crowdLeft')})")
+
+
 def check(result):
     lines, bad = [], 0
 
@@ -893,8 +1076,10 @@ def check(result):
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
     if "styles" in r:
         check_items(r, row)
+    if "crowd" in r:
+        check_gestures(r, row)
     if "started" not in r and "all" not in r:
-        noise = [m["text"] for m in result.get("logs", []) if re.search(r"RobStage|RobberyFX|Cutscenes|PromptUI|\[FX\]|ClientCheck", m["text"])]
+        noise = [m["text"] for m in result.get("logs", []) if re.search(r"RobStage|RobberyFX|RobHands|Cutscenes|PromptUI|\[FX\]|ClientCheck", m["text"])]
         row(not noise, f"nenhum aviso dos nossos módulos {noise[:4]}")
         return lines, bad
     mid, scene, after, finale = get("mid") or {}, get("scene") or {}, get("after") or {}, get("finale") or {}
@@ -924,7 +1109,7 @@ def check(result):
     row(late[:4] == [0, 1, 1, 0] and 1 <= late[4] <= 2.2, f"apertou correndo: o jeito simples até a pessoa parar, e aí a cena com o tempo que falta ({late})")
     row(get("chased") == [1, 0, True, "Scriptable"], f"com segurança vindo atrás, longe: a cena passa inteira, com a câmera ({get('chased')})")
     row(get("chaseNear") == [True, False, "Custom", True] and get("chaseHere") == [True, False, "Custom"], f"com ele perto: a câmera volta para a pessoa e a cena no corpo continua ({get('chaseNear')}, {get('chaseHere')})")
-    row(get("knocked") == [True, True], f"caiu tonta: a cena acaba e solta a pessoa ({get('knocked')})")
+    row(get("knocked") == [True, True], f"caiu tonta: a cena acaba, e a pessoa fica presa onde o servidor a prendeu ({get('knocked')})")
     row(get("r6") == [0, 1], f"boneco R6: do jeito simples ({get('r6')})")
     row(get("newShop") is True and get("skip") == ["Custom", False, True, True] and get("refused") is True, f"loja nova, câmera de novo; PULAR devolve a câmera, a cena segue, e ali ela não volta ({get('newShop')}, {get('skip')}, {get('refused')})")
     row(get("shaky") == [False, True], f"o segurar caiu com o dedo no botão: dali em diante a câmera espera o fim ({get('shaky')})")
@@ -937,15 +1122,17 @@ def check(result):
     row(get("takeover") == [True, 2] and get("takeoverBack") == 0, f"outra pessoa no mesmo caixa: a cena de antes sai da frente ({get('takeover')}, {get('takeoverBack')})")
     row(get("vanished") == [True, 0], f"o boneco some no meio: o caixa volta ({get('vanished')})")
     row(get("calm") == [1, False], f"menos movimento: a cena passa, a câmera não ({get('calm')})")
-    noise = [m["text"] for m in result.get("logs", []) if re.search(r"RobStage|RobberyFX|Cutscenes|PromptUI|\[FX\]|ClientCheck", m["text"])]
+    noise = [m["text"] for m in result.get("logs", []) if re.search(r"RobStage|RobberyFX|RobHands|Cutscenes|PromptUI|\[FX\]|ClientCheck", m["text"])]
     row(not noise, f"nenhum aviso dos nossos módulos {noise[:4]}")
     return lines, bad
 
 
 def main():
-    scripts = [("do meu roubo", build_script(MINE)), ("dos outros", build_script(OTHERS)), ("das vitrines", build_script(ITEMS, real=True))]
+    scripts = [("do meu roubo", build_script(MINE)), ("dos outros", build_script(OTHERS)), ("das vitrines", build_script(ITEMS, real=True)), ("dos gestos", build_script(GESTOS))]
     if "--itens" in sys.argv:
-        scripts = scripts[2:]
+        scripts = scripts[2:3]
+    elif "--gestos" in sys.argv:
+        scripts = scripts[3:]
     elif "--caixas" in sys.argv:
         scripts = scripts[:2]
     if "--script" in sys.argv:
@@ -957,7 +1144,7 @@ def main():
         return 1
     result = {"r": {}, "logs": []}
     for one in results:
-        result["r"].update(one["r"])
+        result["r"].update({k: v for k, v in one["r"].items() if k != "gestures" or v})
         result["logs"] += one["logs"]
     result["r"]["err"] = " / ".join(one["r"]["err"] for one in results if one["r"].get("err")) or False
     if "--dump" in sys.argv:

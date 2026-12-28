@@ -203,6 +203,7 @@ if not robberyLoaded then
 		end,
 	}
 end
+AttackInput.Shoved = RobberyFX.Shove -- quem leva um golpe que empurra voa, mesmo segurando um botão
 -- Painéis do ranking na praça: se o módulo falhar ao carregar, eles ficam no "Carregando..." e a tela segue
 local rankingLoaded, RankingBoards = pcall(function()
 	return require(script.Parent:WaitForChild("RankingBoards"))
@@ -254,6 +255,17 @@ if not mintLoaded then
 end
 local MintPanel = require(script.Parent:WaitForChild("MintPanel"))
 local ShelfPanel = require(script.Parent:WaitForChild("ShelfPanel"))
+local MenuPanel: any = nil -- o MENU é a porta das outras telas: se ele falhar ao carregar, o resto continua e o botão dele abre os golpes
+do
+	local ok, panel = pcall(function()
+		return require(script.Parent:WaitForChild("MenuPanel")) :: any
+	end)
+	if not ok then
+		warn("[ClientMain] MenuPanel falhou ao carregar:", panel)
+	end
+	local function none() end
+	MenuPanel = if ok then panel else { Update = none, Tag = none, Close = none }
+end
 local RebirthPanel = require(script.Parent:WaitForChild("RebirthPanel"))
 -- O ouro de quem limpou a ficha: puro enfeite, quem conta é o servidor (atributo Rebirths)
 local goldLoaded, GoldLook = pcall(function()
@@ -441,6 +453,22 @@ local Tunnel = (function(): any
 	end
 	return module
 end)()
+-- >>> VIZINHOS (Config.Neighbors): quem invadiu a casa da pessoa enquanto ela estava fora, na linha do cartão da volta (uma variável só: veja o Tunnel)
+local NeighborNote = (function(): any
+	local loaded, module = pcall(function()
+		return require(script.Parent:WaitForChild("NeighborNote")) :: any
+	end)
+	if not loaded then
+		warn("[ClientMain] NeighborNote falhou ao carregar:", module)
+		return { SetSnapshot = function() end }
+	end
+	local before = NightCard.Extra
+	NightCard.Extra = function()
+		return module.Line(before)
+	end
+	return module
+end)()
+-- <<< VIZINHOS
 -- a loja de Robux e o que ela mostra na tela de todos (a festa, as danças, os rastros), a oferta na hora certa e a roda de danças
 local storeLoaded, StorePanel = pcall(function()
 	return require(script.Parent:WaitForChild("StorePanel"))
@@ -551,12 +579,17 @@ end
 local C = UI.Colors
 local T = Config.UI.Toast
 
--- Sem botão de Reset: o jogador não "foge" do malote ou do nocaute. O SetCore falha até o núcleo da tela carregar,
--- então tenta de novo até dar certo.
+-- >>> RESETAR: o "Redefinir" do menu do Roblox não mata o boneco, pede ao servidor para voltar para a base (Game/Reset: o malote fica na rua, quem
+-- está preso continua preso). O SetCore falha até o núcleo da tela carregar, então tenta de novo até dar certo.
 task.spawn(function()
+	local asked = Instance.new("BindableEvent")
+	asked.Name, asked.Parent = "ResetAsked", script
+	asked.Event:Connect(function()
+		Remotes:WaitForChild("Reset"):FireServer()
+	end)
 	while true do
 		local ok = pcall(function()
-			StarterGui:SetCore("ResetButtonCallback", false)
+			StarterGui:SetCore("ResetButtonCallback", asked)
 		end)
 		if ok then
 			break
@@ -564,6 +597,7 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
+-- <<< RESETAR
 
 -- IgnoreGuiInset: o HUD calcula a margem do topo sozinho (UI.TOP_INSET)
 local gui = UI.create("ScreenGui", {
@@ -597,6 +631,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	pcall(Tomorrow.SetSnapshot, snapshot) -- antes dos que se abrem sozinhos: num dia novo, eles esperam a vez
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
+	NeighborNote.SetSnapshot(snapshot)
 	NightCard.SetSnapshot(snapshot) -- com dinheiro no cofre da noite, o cartão entra na fila
 	Missions.SetSnapshot(snapshot) -- as missões do dia e o cartão de carimbos (abre sozinho quando a tela estiver livre)
 	pcall(Gifts.SetSnapshot, snapshot) -- os presentes por tempo de jogo e os biscoitos de ouro
@@ -631,6 +666,8 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 		if not hudOk then
 			warn("[ClientMain] HUD falhou:", hudErr)
 		end
+		pcall(WeaponBar.Update, snapshot) -- a bolsinha dos decodificadores
+		pcall(MenuPanel.Update, snapshot) -- depois do HUD: as bolinhas são as contas dele
 	end
 	if filterReady then
 		local filterOk, filterErr = pcall(PromptFilter.SetSnapshot, snapshot)
@@ -683,7 +720,10 @@ if not promptOk then
 end
 
 -- a barra das armas e o ataque (clique, ferramenta ou o botão do celular); se falharem, o resto da tela continua
-local barOk, barErr = pcall(WeaponBar.Start, gui)
+local barOk, barErr = pcall(function()
+	WeaponBar.Start(gui)
+	WeaponBar.Update(latestState)
+end)
 if not barOk then
 	warn("[ClientMain] WeaponBar falhou:", barErr)
 end
@@ -877,6 +917,19 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		end
 		Juice.Confetti(gui)
 		toastCount += 1
+		-- >>> COROA (frente coroa): esta entrega trouxe a coroa da avenida. Quem ganhou vê o voo dela, e o cartão espera
+		if type(data.crown) == "table" then
+			DeliveryCard.HoldForOrbit()
+			task.spawn(function()
+				local fine, problem = pcall(function()
+					(require(script.Parent:WaitForChild("CrownFX")) :: any).Won(data.crown)
+				end)
+				if not fine then
+					warn("[ClientMain] CrownFX falhou:", problem)
+				end
+			end)
+		end
+		-- <<< COROA
 		if type(data.arm) == "table" and data.arm.Won == true then -- a arma rara daquele lugar saiu: ela aparece antes (RareScene), e o cartão espera
 			DeliveryCard.HoldForOrbit()
 			task.spawn(function()
@@ -995,7 +1048,7 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 end)
 
 ---------------------------------------------------------------------
--- Painéis: botão Base (só dentro do próprio terreno) e balcão do Ferro-Velho (ProximityPrompt)
+-- Painéis: o MENU, com um ladrilho para cada um, a LOJA e o balcão do Ferro-Velho (ProximityPrompt)
 ---------------------------------------------------------------------
 -- abrir painel antes do primeiro State: avisa "Carregando…" e abre quando o State chegar (se foi há pouco)
 
@@ -1019,15 +1072,35 @@ local panelsOk, panelsErr = pcall(function()
 	PanelKit.Init(playerGui, toast)
 	BasePanel.Update(latestState)
 	JunkShop.Update(latestState)
-	Hud.OnBase = function()
-		requestOpen("Base")
-	end
-	Hud.OnPhone = PhonePanel.Toggle
 	PhonePanel.OnTake = Missions.Take
-	Hud.OnStore = StorePanel.Toggle
-	Hud.OnDance = DanceWheel.Toggle
-	Hud.OnSettings = SettingsPanel.Open
 	SettingsPanel.OnFeedback = FeedbackPanel.Open
+	Hud.OnStore = StorePanel.Toggle
+	-- o que cada ladrilho do MENU abre (o dos presentes é do Gifts, o dos amigos do FriendSeat e o da quadrilha do GangPanel: cada um liga o seu)
+	local on = Hud.On
+	on.Base = function() -- em casa (ou na esteira), as melhorias; na rua, as setas levam até lá
+		local index = if type(latestState) == "table" then latestState.PlotIndex else nil
+		if not RouteGuide.Playing() or player:GetAttribute("Treading") == true or require(script.Parent:WaitForChild("Wayfinder")).Home(index) then
+			requestOpen("Base")
+		else
+			RouteGuide.Mark("Base")
+			toast(Locale.T("MENU_HOME"), "info")
+		end
+	end
+	for _, tab in { "Heists", "Missions", "Card" } do
+		on[tab] = function()
+			PhonePanel.Show(tab)
+		end
+	end
+	on.Album = function()
+		ShelfPanel.Open(latestState)
+	end
+	on.Dance = DanceWheel.Toggle
+	on.Settings = SettingsPanel.Open
+	Hud.OnMenu = PhonePanel.Toggle
+	if MenuPanel.Start then
+		MenuPanel.Start() -- o botão passa a abrir o MENU
+		MenuPanel.Update(latestState)
+	end
 	JunkShop.Start(function()
 		requestOpen("Shop")
 	end)
@@ -1035,12 +1108,33 @@ end)
 if not panelsOk then
 	warn("[ClientMain] painéis falharam:", panelsErr)
 end
--- o celular também abre na tecla P e, no controle, na seta para baixo (não enquanto se escreve nem quando a seta anda pelos
--- botões; a seta para cima é dos gestos do Roblox)
+-- os ladrilhos das telas que outro módulo pode não trazer: sem o módulo, o ladrilho nem aparece
+for tile, name in { Dispute = "DisputePanel", Garage = "RidePanel" } do
+	task.spawn(function()
+		local module = script.Parent:FindFirstChild(name)
+		local ok, open = pcall(function()
+			return if module then (require(module :: ModuleScript) :: any).Open else nil
+		end)
+		if not ok then
+			warn("[ClientMain] " .. name .. " falhou:", open)
+		elseif open then
+			Hud.On[tile] = open
+		end
+	end)
+end
+-- o MENU também abre na tecla M e, no controle, no gatilho da esquerda; os golpes, na tecla P e na seta para baixo (não enquanto se escreve nem
+-- quando a seta anda pelos botões; a seta para cima é dos gestos do Roblox, e as dos lados são da fuga)
 UserInputService.InputBegan:Connect(function(input, taken)
-	if not taken and (input.KeyCode == Enum.KeyCode.P or (input.KeyCode == Enum.KeyCode.DPadDown and GuiService.SelectedObject == nil)) then
+	local key, free = input.KeyCode, GuiService.SelectedObject == nil
+	if taken then
+		return
+	elseif table.find(Config.UI.Menu.Keys, key.Name) then
+		if Hud.OnMenu then
+			Hud.OnMenu()
+		end
+	elseif key == Enum.KeyCode.P or (key == Enum.KeyCode.DPadDown and free) then
 		PhonePanel.Toggle()
-	elseif not taken and input.KeyCode == DanceWheel.Button() then
+	elseif key == DanceWheel.Button() then
 		DanceWheel.Toggle()
 	end
 end)
@@ -1094,7 +1188,7 @@ for name, start in
 				end,
 			})
 		end,
-		FriendSeat = function() -- o lugar do amigo, do lado do dinheiro, e a telinha do convite
+		FriendSeat = function() -- o amigo: o ladrilho dele no MENU, a telinha do convite e os avisos
 			(require(script.Parent:WaitForChild("FriendSeat")) :: any).Start({
 				Host = toastHost, State = latestState,
 				Order = function()
@@ -1103,6 +1197,9 @@ for name, start in
 				end,
 				Gallery = function()
 					require(script.Parent:WaitForChild("GuardPanel")).Open(latestState, "Looks")
+				end,
+				Tag = function(text: string?)
+					MenuPanel.Tag("Friends", text)
 				end,
 			})
 		end,
@@ -1170,6 +1267,9 @@ for name, start in
 		TreadmillGames = function()
 			TreadmillGames.Start(gui)
 		end,
+		TreadmillPicker = function() -- o quadro dos jogos, do lado da esteira
+			require(script.Parent:WaitForChild("TreadmillPicker")).Start()
+		end,
 		MuseumGame = MuseumGame.Start,
 		CofraoWorld = Cofrao.World,
 		CofraoGame = function()
@@ -1213,7 +1313,10 @@ local routeHeight = 0 -- antes da escala: virar o celular muda a escala
 local raceBottom = 0 -- até onde desce o cronômetro da corrida (px)
 local roboBottom = 0 -- e a vida do DELEGADO ROBÔ (nunca os dois juntos)
 local function layoutTop()
-	local base = math.max(Hud.CenterTop(), UI.TOP_INSET + T.Margin + alarmShift)
+	local top = UI.TOP_INSET + T.Margin
+	local under = math.max(top, raceBottom, roboBottom) -- a faixa do alarme também aparece na corrida: embaixo do cronômetro
+	pcall(Alarm.SetTop, under)
+	local base = math.max(Hud.CenterTop(), if alarmShift > 0 then under + alarmShift else top)
 	pcall(TutorialUI.SetTop, base)
 	pcall(RouteGuide.SetTop, base)
 	toastHost.Position = UDim2.new(0.5, 0, 0, math.max(base + math.max(tutorialShift, routeHeight * UI.currentScale()), raceBottom, roboBottom))
@@ -1254,7 +1357,8 @@ TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 	return gold
 end
 
-local alarmOk, alarmErr = pcall(Alarm.Start, gui, function(visible: boolean, height: number)
+-- na tela dos avisos: a do jogo fica atrás de qualquer janela aberta, e a pessoa ouviria a buzina sem ver o que é
+local alarmOk, alarmErr = pcall(Alarm.Start, toastGui, function(visible: boolean, height: number)
 	alarmShift = if visible then height * UI.currentScale() else 0
 	layoutTop()
 end)
@@ -1301,11 +1405,42 @@ task.spawn(function()
 		warn("[ClientMain] RaceScene falhou:", err)
 	end
 end)
+-- >>> os VEÍCULOS que ela abre (Config.Rides): quem anda, sobe, desce e cai deles
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RideFX")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] RideFX falhou:", err)
+	end
+end)
+-- a caixa que cai do céu com o veículo novo e o recado das taças, na coluna dos avisos do alto
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RideScene")) :: any).Start({ Host = toastHost, Order = function()
+			toastCount += 1
+			return toastCount
+		end })
+	end)
+	if not ok then
+		warn("[ClientMain] RideScene falhou:", err)
+	end
+end)
+-- a garagem: quem abre é o ladrilho dela no MENU (RidePanel.Open) e o recado das taças
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("RidePanel")) :: any).Start(latestState)
+	end)
+	if not ok then
+		warn("[ClientMain] RidePanel falhou:", err)
+	end
+end)
+-- <<<
 -- o DELEGADO ROBÔ (sábado): o robô, os avisos no chão e a vida dele no alto da tela; depois, as cenas (sem elas, a briga continua igual)
 task.spawn(function()
 	local ok, err = pcall(function()
 		local fight = require(script.Parent:WaitForChild("RoboFight")) :: any
-		Hud.Robo = fight.Eta
+		Hud.Robo, fight.Shoved = fight.Eta, RobberyFX.Shove
 		fight.Start(function(bottom: number)
 			roboBottom = bottom
 			layoutTop()
@@ -1350,11 +1485,11 @@ task.spawn(function()
 	end
 end)
 
--- a linha do próximo prêmio, em cima da velocidade e do dinheiro; ela mesma ouve o State e as entregas
+-- o bilhete do próximo prêmio, dentro do MENU; ele mesmo ouve o State e as entregas
 task.spawn(function()
 	local ok, err = pcall(function()
 		local NextPrize = require(script.Parent:WaitForChild("NextPrize")) :: any
-		NextPrize.Start({ Open = requestOpen })
+		NextPrize.Start({ Open = requestOpen, Close = MenuPanel.Close })
 		NextPrize.Update(latestState);
 		(require(script.Parent:WaitForChild("NextSources")) :: any).Start(NextPrize) -- o cartão, a senha do dia e o túnel
 		Remotes:WaitForChild("State").OnClientEvent:Connect(NextPrize.Update)
@@ -1436,6 +1571,9 @@ task.spawn(function()
 				return toastCount
 			end,
 		})
+		Hud.On.Gang = function()
+			PhonePanel.Show("Gang")
+		end
 	end)
 	if not ok then
 		warn("[ClientMain] GangPanel falhou:", err)
@@ -1477,3 +1615,43 @@ task.spawn(function()
 		warn("[ClientMain] Stride falhou:", err)
 	end
 end)
+-- o álbum de figurinhas: a figurinha colando no canto a cada item novo entregue, e a festa da página fechada
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("AlbumFX")) :: any).Start({
+			Host = toastHost,
+			Order = function()
+				toastCount += 1
+				return toastCount
+			end,
+		})
+	end)
+	if not ok then
+		warn("[ClientMain] AlbumFX falhou:", err)
+	end
+end)
+-- >>> COROA (frente coroa): a coroa da avenida em cima do telhado de quem está com ela, o voo de uma casa à outra e a coroinha na cabeça
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("CrownFX")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] CrownFX falhou:", err)
+	end
+end)
+-- o gato da máquina: a caixinha na parede, o fio na praça e o gatinho mecânico; ele ouve o aviso de que um gato acabou, e por quê
+task.spawn(function()
+	local ok, err = pcall(function()
+		local TapFX = require(script.Parent:WaitForChild("TapFX")) :: any
+		Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
+			if kind == "TapEnd" then
+				TapFX.Ended(data)
+			end
+		end)
+		TapFX.Start()
+	end)
+	if not ok then
+		warn("[ClientMain] TapFX falhou:", err)
+	end
+end)
+-- <<< COROA

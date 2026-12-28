@@ -65,11 +65,12 @@ return function(t)
 	for i in t.require("ReplicatedStorage/Shared/Config").Treadmill.Stages do
 		t.eq(MN.ServerOnly("Esteira" .. i), true, "Esteira" .. i)
 		t.eq(MN.ServerOnly("EsteiraNova" .. i), true, "EsteiraNova" .. i)
+		t.eq(MN.ServerOnly("EsteiraGuarda" .. i), true, "EsteiraGuarda" .. i)
 	end
 	for i in t.require("ReplicatedStorage/Shared/Config").PlotLook.Mint.Stages do
 		t.eq(MN.ServerOnly("Maquina" .. i), true, "Maquina" .. i)
 	end
-	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x", "EsteiraNova", "EsteiraNova1x", "Maquina", "MaquinaGarra", "Farm" } do
+	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x", "EsteiraNova", "EsteiraNova1x", "EsteiraGuarda", "EsteiraGuarda1x", "Maquina", "MaquinaGarra", "Farm" } do
 		t.eq(MN.ServerOnly(name), false, name)
 	end
 	-- o Banco Cofrão: o miolo não pesa no celular de quem está longe; o que se vê da rua (o saguão, a parede, a porta e o tubo) vai para todos
@@ -92,11 +93,30 @@ return function(t)
 	for name in models do
 		old += if MN.Redone(models, name) then 1 else 0
 	end
-	t.eq(old, 12, "as doze pessoas de antes")
+	t.eq(old, 12 + 8 + 3, "as doze pessoas de antes, as sete luminárias e o quintal de antes do vidro, e o que saiu do mapa")
 	t.eq(MN.Redone(models, "PedVo"), true)
-	for _, name in { "PedCorpo", "PovVo", "PedestalTrofeu", "Pombo" } do
+	for _, name in { "PedCorpo", "PovVo", "PedestalTrofeu", "Pombo", "PosteRuaVidro", "Quintal3", "BonecoNeve" } do
 		t.eq(MN.Redone(models, name), false, name)
 	end
+	for _, name in { "PosteRua", "PosteJardim", "Quintal2", "Quintal", "BengalaDoce", "VaralNatal" } do
+		t.eq(MN.Redone(models, name), true, name)
+	end
+	-- o novo ainda sem ID (ou que não carregou) dá lugar ao de antes, com o nome do novo: nunca os blocos
+	local ids = MN.Ids({ PosteRuaVidro = 0, PosteRua = 7, Pombo = 5, Quintal3 = 9, Quintal2 = 8, Vazio = 0 } :: any, "PosteRuaVidro")
+	t.eq(#ids, 1)
+	t.eq(ids[1], 7, "sem o de vidro, o poste de antes")
+	ids = MN.Ids({ Quintal3 = 9, Quintal2 = 8 }, "Quintal3")
+	t.eq(#ids, 2)
+	t.eq(ids[1], 9, "primeiro o novo")
+	t.eq(ids[2], 8, "e o de antes, se ele falhar")
+	t.eq(MN.Ids({ Pombo = 5 }, "Pombo")[1], 5)
+	t.eq(#MN.Ids({ Vazio = 0 }, "Vazio"), 0)
+	for name in models do -- quem tem um de antes o tem na lista, com ID
+		if string.find(name, "Vidro$") and string.find(name, "^Poste") or name == "Quintal3" then
+			t.check(#MN.Ids(models, name) >= 1, name .. " tem alguém para pôr no lugar")
+		end
+	end
+	t.check(src:find("local ids = ModelNames.Ids(Config.Models, name)", 1, true) ~= nil and src:find("pcall(load, target, name, id)", 1, true) ~= nil, "o Models tenta os dois, com o nome do novo")
 	t.check(src:find("if ModelNames.Redone(Config.Models, name) then\n\t\t\tcontinue", 1, true) ~= nil, "o Models não carrega quem foi refeito")
 	t.check(src:find("ModelNames.Retry(function()", 1, true) ~= nil and src:find("Config.ModelsLoad, task.wait)", 1, true) ~= nil,
 		"o Models carrega pelo ModelNames.Retry")
