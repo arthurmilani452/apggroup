@@ -1723,6 +1723,8 @@ return {
 		CROWN_LOST = "{name} levou a sua coroa! Roube o cofre de lá e traga de volta.",
 		CROWN_GOT = "A coroa da avenida pousou no seu telhado!",
 		CROWN_TOOK = "{name} levou a coroa da avenida!",
+		CROWN_REST = "A coroa acabou de pousar aqui: só dá para levar daqui a {time}.",
+		CROWN_ROOKIE = "Novato ainda não leva a coroa: por enquanto, só o dinheiro.",
 		CROWN_MINE = "A COROA É SUA!",
 		CROWN_MINE_WHY = "De hora em hora, a sua máquina solta notas de ouro.",
 		SHOE_GOT = "Ninguém aqui corre mais que você: o tênis de ouro é seu!",
@@ -1741,6 +1743,7 @@ return {
 		TAP_OFF_BY = "{name} arrancou o gato da sua máquina!",
 		TAP_DONE = "O gatinho voltou da casa de {name} com ${amount}!",
 		TAP_GONE = "{name} foi embora, e o gatinho voltou com ${amount}.",
+		TAP_MATE = "{name} agora é do seu bando: o gatinho foi para casa.",
 		-- <<< COROA, GATO E SAPATO DE OURO
 	},
 	en = {
@@ -3454,6 +3457,8 @@ return {
 		CROWN_LOST = "{name} took your crown! Rob their vault and bring it back.",
 		CROWN_GOT = "The Avenue crown just landed on your roof!",
 		CROWN_TOOK = "{name} took the Avenue crown!",
+		CROWN_REST = "The crown just landed here: you can take it in {time}.",
+		CROWN_ROOKIE = "New thieves can't take the crown yet: only the money for now.",
 		CROWN_MINE = "THE CROWN IS YOURS!",
 		CROWN_MINE_WHY = "Every hour, your machine drops golden bills.",
 		SHOE_GOT = "Nobody here is faster than you: the golden shoe is yours!",
@@ -3472,6 +3477,7 @@ return {
 		TAP_OFF_BY = "{name} unplugged the kitty on your machine!",
 		TAP_DONE = "The kitty came back from {name}'s house with ${amount}!",
 		TAP_GONE = "{name} left, and the kitty came back with ${amount}.",
+		TAP_MATE = "{name} is in your gang now: the kitty went home.",
 		-- <<< COROA, GATO E SAPATO DE OURO
 	},
 }
