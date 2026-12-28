@@ -1722,7 +1722,7 @@ Config.UI = {
 	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },
 	-- o botão redondo de atacar do celular, com a arma da mão: em cima do pulo do Roblox, que é pequeno na tela de até Escape.SmallScreen px no lado
 	-- menor (Small) e grande no tablet (Big). Px, Right e Bottom em pixels da tela; Size é a medida do desenho dele
-	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 } },
+	Attack = { Size = 92, Icon = 0.8, NameH = 24, Small = { Px = 86, Right = 28, Bottom = 200 }, Big = { Px = 116, Right = 52, Bottom = 224 }, Tall = 4 }, -- Tall: com o celular em pé ele sobe isto (px), para não encostar na bolsinha
 	-- os botões da fuga (EscapeBar): no PC, no canto de baixo à direita. No toque, o recuo da direita e o de baixo, em pixels: TouchSmall entre o pulo
 	-- e o de atacar; TouchTall (celular em pé) em cima do de atacar, um em cima do outro; TouchBig (tablet) do lado esquerdo do de atacar
 	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchTall = { 28, 296 }, TouchBig = { 184, 236 }, CountW = 44, CountH = 28, KeySize = 26 },
