@@ -114709,6 +114709,198 @@
   "script": "EsteirasGuarda2.py"
  },
  {
+  "name": "EsteiraTema11",
+  "triangles": 8251,
+  "limit": 10600,
+  "parts": [
+   "Coluna_DE2A26",
+   "Corpo_261E2A",
+   "Lamina_C4D0E4_Metal",
+   "Lamina_FCF8F0",
+   "Lamina_FFBE38_Metal",
+   "LanternaD_261E2A",
+   "LanternaD_DE2A26",
+   "LanternaD_FFA840_Neon",
+   "LanternaD_FFE8BA_Glass",
+   "LanternaE_261E2A",
+   "LanternaE_DE2A26",
+   "LanternaE_FFA840_Neon",
+   "LanternaE_FFE8BA_Glass",
+   "Perto_261E2A",
+   "Perto_343E68",
+   "Perto_DE2A26",
+   "Perto_ECCA88",
+   "Perto_FCF8F0",
+   "Perto_FF9EC2",
+   "Perto_FFBE38_Metal",
+   "Pivot",
+   "Telhado_343E68"
+  ],
+  "part_centers": {
+   "Coluna_DE2A26": [
+    -1.036,
+    7.122,
+    0.0
+   ],
+   "Corpo_261E2A": [
+    -0.765,
+    6.527,
+    0.0
+   ],
+   "Lamina_C4D0E4_Metal": [
+    -2.93,
+    14.024,
+    0.0
+   ],
+   "Lamina_FCF8F0": [
+    -5.452,
+    10.082,
+    0.0
+   ],
+   "Lamina_FFBE38_Metal": [
+    -5.425,
+    6.809,
+    0.0
+   ],
+   "LanternaD_261E2A": [
+    -5.35,
+    9.88,
+    -6.75
+   ],
+   "LanternaD_DE2A26": [
+    -5.35,
+    8.295,
+    -6.75
+   ],
+   "LanternaD_FFA840_Neon": [
+    -5.35,
+    9.3,
+    -6.75
+   ],
+   "LanternaD_FFE8BA_Glass": [
+    -5.35,
+    9.34,
+    -6.75
+   ],
+   "LanternaE_261E2A": [
+    -5.35,
+    9.88,
+    6.75
+   ],
+   "LanternaE_DE2A26": [
+    -5.35,
+    8.295,
+    6.75
+   ],
+   "LanternaE_FFA840_Neon": [
+    -5.35,
+    9.3,
+    6.75
+   ],
+   "LanternaE_FFE8BA_Glass": [
+    -5.35,
+    9.34,
+    6.75
+   ],
+   "Perto_261E2A": [
+    -0.35,
+    3.47,
+    0.0
+   ],
+   "Perto_343E68": [
+    -4.975,
+    11.654,
+    0.0
+   ],
+   "Perto_DE2A26": [
+    -0.221,
+    7.2,
+    0.0
+   ],
+   "Perto_ECCA88": [
+    -5.336,
+    9.267,
+    -0.002
+   ],
+   "Perto_FCF8F0": [
+    -1.109,
+    7.297,
+    0.0
+   ],
+   "Perto_FF9EC2": [
+    -0.429,
+    0.973,
+    0.008
+   ],
+   "Perto_FFBE38_Metal": [
+    -1.24,
+    8.625,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Telhado_343E68": [
+    -5.66,
+    8.559,
+    0.0
+   ]
+  },
+  "min": [
+   -8.36,
+   -0.06,
+   -8.62
+  ],
+  "max": [
+   5.54,
+   17.579,
+   8.62
+  ],
+  "center": [
+   -1.41,
+   8.759,
+   0.0
+  ],
+  "size": [
+   13.9,
+   17.639,
+   17.239
+  ],
+  "longest": 17.639,
+  "pivot": true,
+  "spin_axes": {
+   "LanternaD": {
+    "point": [
+     -5.35,
+     12.15,
+     -6.75
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "LanternaE": {
+    "point": [
+     -5.35,
+     12.15,
+     6.75
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 9170,
+  "near": 4973,
+  "script": "EsteirasTema3.py"
+ },
+ {
   "name": "VeicCaixa",
   "triangles": 2494,
   "limit": 2500,
