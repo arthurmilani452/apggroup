@@ -4485,10 +4485,11 @@ Config.Clima = {
 	},
 	-- CHUVA DE DINHEIRO: o helicóptero da polícia ia devolver o dinheiro e o saco rasgou. Cada um vê e pega as suas notas (Game/NoteRain): Waves vezes,
 	-- uma a cada Gap s, caem Notes na avenida, perto de onde a pessoa está, e ficam Stay s. Todas juntas valem Trips viagem de roubo da zona dela (o
-	-- caixa da loja grande que a arma dela já encara), nunca menos que Least. Street = até onde podem cair
+	-- caixa da loja grande que a arma dela já encara), nunca menos que Least. Desde que a neblina saiu da fila são três chuvas por hora, e não duas: cada
+	-- uma vale dois terços, e a hora paga o mesmo (clima_spec). Street = até onde podem cair
 	Dinheiro = {
 		Light = { Tint = { 247, 255, 234 }, Saturation = 0.34 },
-		Trips = 1, Least = 60, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
+		Trips = 2 / 3, Least = 40, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
 		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1476, Half = 13 },
 		Chopper = {
 			Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900,

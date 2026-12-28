@@ -6,7 +6,7 @@
 	  ClimaRules.Next(now)                - o próximo: quando começa e o tipo
 	  ClimaRules.Eta(now, next)           - quanto falta, só no último minuto (nil = ainda não é hora de contar)
 	  A chuva de dinheiro:
-	  ClimaRules.Prize(weapons)           - quanto vale cada nota das Waves juntas: uma viagem de roubo da zona da pessoa, somando exatamente isso
+	  ClimaRules.Prize(weapons)           - quanto vale cada nota das Waves juntas: Trips de uma viagem de roubo da zona da pessoa, em dólar inteiro
 	  ClimaRules.Wave(age)                - quantas vezes já caiu nota (0 a Waves)
 	  ClimaRules.Share(prize, wave)       - as notas daquela vez
 	  ClimaRules.Spots(x, seed)           - onde caem, na avenida, perto de x

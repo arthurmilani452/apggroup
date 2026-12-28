@@ -62,7 +62,19 @@ return function(t)
 		t.eq(R.Eta(now, nil), nil)
 	end)
 
-	part("a chuva inteira vale uma viagem de roubo da zona da pessoa, contando a arma dela", function()
+	part("a hora de chuvas paga o de sempre: duas viagens de roubo, seja qual for a fila", function()
+		local rains = 0
+		for slot = 0, #C.Order - 1 do
+			rains += if R.Kind(slot) == "Dinheiro" then 1 else 0
+		end
+		local hour = 3600 / C.Every * rains / #C.Order
+		t.eq(hour, 3, "chuvas por hora")
+		-- quando a fila tinha a neblina eram duas por hora, valendo uma viagem cada (e no mínimo $60)
+		t.check(math.abs(hour * M.Trips - 2) < 1e-6, "as chuvas da hora valem " .. hour * M.Trips .. " viagens")
+		t.eq(hour * M.Least, 2 * 60, "e o mínimo da hora também não muda")
+	end)
+
+	part("a chuva inteira vale dois terços de uma viagem de roubo da zona da pessoa, contando a arma dela", function()
 		local function total(weapons: any): number
 			local prize, sum = R.Prize(weapons), 0
 			t.eq(#prize, M.Waves * M.Notes)
@@ -74,17 +86,17 @@ return function(t)
 		end
 		local top = 0
 		for id in Config.Weapons do
-			local want = M.Least
+			local best = 0
 			for _, heist in HeistBook.List() do
 				if not heist.Big and HeistBook.Ready(heist, { [id] = 1 }) then
-					want = math.max(want, heist.Money)
+					best = math.max(best, heist.Money)
 				end
 			end
-			t.eq(total({ [id] = 1 }), want, id)
-			top = math.max(top, want)
+			t.eq(total({ [id] = 1 }), math.max(M.Least, math.floor(best * M.Trips)), id)
+			top = math.max(top, best)
 		end
-		t.eq(top, Config.Shops.Joalheria.Money, "com a melhor arma, uma Joalheria")
-		t.eq(total({ Soco = 1 }), Config.Shops.Pastelaria.Money, "no soco, uma Pastelaria")
+		t.eq(top, Config.Shops.Joalheria.Money, "com a melhor arma, a conta é a da Joalheria")
+		t.eq(total({ Soco = 1 }), Config.Shops.Pastelaria.Money * 2 / 3, "no soco, a da Pastelaria")
 		t.eq(total({}), total({ Soco = 1 }))
 		t.eq(total(nil), total({}))
 	end)
