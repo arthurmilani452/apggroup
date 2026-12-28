@@ -85,6 +85,12 @@ return function(t)
 	t.eq(card(w, "Rolima").Pic.Image.Image, w.shared("AssetIds").veic_rolima, "o próximo já aparece")
 	t.eq(w.find("Left", w.find("Top", w.find("RidePanel"))).Text, "Faltam 2 taças para o rolimã")
 	t.eq(#w.models, 0, "com a figurinha, nenhum modelo na tela")
+	for _, id in { "Patinete", "Rolima", "Carrinho" } do -- o desenho destes vai até 3% do pé da figura: o nome não pode tapar as rodas
+		local pic, name = card(w, id).Pic, w.find("Name", card(w, id))
+		local wheels = pic.Position.Y.Offset + pic.Size.Y.Offset * 0.47
+		local top = card(w, id).Size.Y.Offset + name.Position.Y.Offset - name.Size.Y.Offset
+		t.check(wheels <= top + 3, id .. ": as rodas atrás do nome (" .. wheels .. " > " .. top .. ")")
+	end
 
 	---------------------------------------------------------------- novidade: marca até fechar, e o servidor fica sabendo
 	local function marked(id: string): boolean
@@ -259,4 +265,13 @@ return function(t)
 	board, more = scene.Sign(w.screen, "Hoverboard", {})
 	t.eq(board.Who.Text, w.shared("Locale").T("RIDE_Hoverboard")); t.eq(more, nil, "abriu um só")
 	clean(w, "o recado")
+
+	---------------------------------------------------------------- desligados no Config: o MENU põe o ladrilho de quem tem Open, e uma garagem vazia não pode aparecer lá
+	w = new()
+	w.shared("Config").Rides.On = false
+	t.eq(w.client("RidePanel").Open, nil, "sem veículos, sem ladrilho GARAGEM")
+	w.shared("Config").Rides.On = true
+	w = new()
+	t.eq(type(w.client("RidePanel").Open), "function", "ligados, ele volta")
+	clean(w, "desligados")
 end
