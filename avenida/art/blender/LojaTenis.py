@@ -747,19 +747,28 @@ def cadarco_neon():
         pts.append((r * math.cos(a), .26 + .5 * max(0, i - 3) / n, r * math.sin(a)))
     x, y, z = pts[-1]
     pts += [(x * .45, y + .42, z * .55 + .25), (-.12, y + .86, .1), (.02, y + 1.22, .3)]
-    cano(F, "Item", MENTAF, pts, [.2] + [.27] * voltas + [.27, .25, .22], 5, (False, False))
+    aneis = [[Vector(p) for p in anel] for anel in cano(F, "Item", MENTAF, pts, [.2] + [.27] * voltas + [.27, .25, .22], 5, (False, False))]
     # a ponteira de plástico na ponta do rabo
     (xa, ya, za), (xb, yb, zb) = pts[0], pts[1]
     d = Vector((xa - xb, ya - yb, za - zb)).normalized()
     cano(F, "Item", CREMEF, [Vector(pts[0]) - d * .04, Vector(pts[0]) + d * .42], [.22, .16], 5, (False, True))
-    fio = [Vector(p) for p in pts[1:voltas]]
-    F.faces("Item", FIO, [[tuple(p + Vector((p.x, 0, p.z)).normalized() * e + Vector((0, h, 0))) for p, e, h in ((a, .2, .16), (b, .2, .16), (b, .11, .245), (a, .11, .245))] for a, b in zip(fio, fio[1:])], NEON)
+    # o fio aceso, colado na face do corpo que olha para fora e para cima
+    c = Vector(pts[1])
+    rumo = Vector((c.x, 0, c.z)).normalized() * .6 + Vector((0, .8, 0))
+    i = max(range(5), key=lambda i: (aneis[1][i] + aneis[1][(i + 1) % 5] - c * 2).normalized().dot(rumo))
+    beira = []
+    for c, u in zip(pts[1:voltas], aneis[1:voltas]):
+        a, b = u[i], u[(i + 1) % 5]
+        fora = (a + b - Vector(c) * 2).normalized() * .014
+        beira.append([tuple(a.lerp(b, t) + fora) for t in (.3, .68)])
+    F.faces("Item", FIO, [[a, b, d, c] for (a, b), (c, d) in zip(beira, beira[1:])], NEON)
     # a cabeça é a outra ponteira, de máscara
     x, y, z = pts[-1]
     h = F.at((x, y + .1, z + .14), (8, -4, 0))
     c = Casca(h, .42, .34, .48)
     c.bola("Item", CREMEF, 7, 4)
-    c.fita("Item", TINTA, [-90, -45, 0, 45, 90], -2, 44, 1.07)
+    gs = ((-90, .97), (-45, 1.07), (0, 1.07), (45, 1.07), (90, .97))  # a máscara: as duas pontas entram na cabeça, para não abrirem atrás
+    h.faces("Item", TINTA, [[c.p(g, -2, f), c.p(w, -2, e), c.p(w, 44, e), c.p(g, 44, f)] for (g, f), (w, e) in zip(gs, gs[1:])])
     for l in (-1, 1):
         c.disco("Item", DENTE, l * 34, 21, .15, .15, 1.12, 8)
         c.disco("Item", TINTA, l * 30, 21, .07, .08, 1.17, 7)

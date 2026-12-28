@@ -6,6 +6,7 @@ import importlib
 import json
 import math
 import os
+import random
 import re
 import sys
 
@@ -32,6 +33,10 @@ NOMES = {"Fosseis": ("OSSO DURO", "HARD BONE"), "Tenis": ("PÉ DE VENTO", "WINDF
 CORPOS = {"Fosseis": (((-15.7, 2.1, 17.8), (2.6, 4.2, 7.2)), ((15.7, 2.6, 17.8), (2.6, 5.2, 7.0))),
           "Tenis": (((-15.7, 3.4, 17.6), (2.6, 6.8, 7.2)), ((15.7, 1.6, 17.6), (2.6, 3.2, 7.6)))}
 ATENDENTES = {"AtdFosseis": "Fosseis", "AtdTenis": "Tenis"}
+# de onde o jogador olha cada tipo de modelo: os dois cantos da caixa em que ficam os olhos
+OLHOS = {"Telhado": ((-36.0, -11.0, -45.0), (36.0, -4.0, -14.0)), "Fachada": ((-26.0, 2.0, -32.0), (26.0, 9.0, -5.0)), "Sala": ((-10.0, 5.2, 2.0), (10.0, 8.5, 24.0)),
+         "Vivo": ((-10.0, 5.2, 2.0), (10.0, 8.5, 24.0)), "Mesao": ((-10.0, 4.6, 1.0), (10.0, 8.0, 11.0)), "Movel": ((-8.0, 4.4, -14.0), (8.0, 8.0, -4.0)),
+         "Item": ((-7.0, 0.6, -7.0), (7.0, 4.5, 7.0))}
 FIGURINHAS = ("item_dente_dino", "item_ovo_rachado", "item_cranio_cristal", "loja_fosseis", "item_cadarco_neon", "item_tenis_foguete", "item_tenis_diamante", "loja_tenis")
 
 with open(os.path.join(BLENDER, "out", "models.json"), encoding="utf-8") as _f:
@@ -246,6 +251,45 @@ def test_a_pe_de_vento_quase_nao_brilha(desenhos):
             assert max(g["color"][:3]) <= 200, (nome, g["color"], "clara demais: estoura no jogo")
             aceso += sum(f.calc_area() for f in g["bm"].faces)
     assert 0 < aceso <= 3.0, aceso
+
+
+@pytest.mark.parametrize("loja,nome", TODOS)
+def test_nada_aparece_pelo_avesso(desenhos, loja, nome):
+    """O jogo só desenha a frente das faces: uma asa ou uma folha montada ao contrário vira um buraco, e a prévia do Blender (que desenha os dois lados) não
+    mostra. Foi assim que sumiram, sem ninguém notar, as asas da placa, do relógio e do pterodátilo. De onde o jogador olha, quase nenhum raio (1 em 250)
+    bate primeiro no avesso de uma folha."""
+    desenho = desenhos(loja)[nome]
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    tipo, sorte = modelos(loja)[nome], random.Random(3)
+    pts, tris, donos = [], [], []
+    for g in desenho.groups.values():
+        for t in g["bm"].calc_loop_triangles() if g["label"] != "Pivot" else ():
+            tris.append((len(pts), len(pts) + 1, len(pts) + 2))
+            donos.append(g["label"])
+            pts += [Vector(q.vert.co) for q in t]
+    area = [(pts[b] - pts[a]).cross(pts[c] - pts[a]).length for a, b, c in tris]
+    predio = []
+    if tipo == "Telhado":  # o prédio tapa o que fica por baixo do marco: a laje e a parede da frente
+        for quina in (((-18, -.02, -6), (18, -.02, -6), (18, -.02, 22), (-18, -.02, 22)), ((-18, -13, -6), (18, -13, -6), (18, -.02, -6), (-18, -.02, -6))):
+            predio += [(len(pts), len(pts) + 1, len(pts) + 2), (len(pts), len(pts) + 2, len(pts) + 3)]
+            pts += [Vector(q) for q in quina]
+    arvore = BVHTree.FromPolygons(pts, tris + predio)
+    lo, hi = OLHOS[tipo]
+    raios, avesso = 0, []
+    while raios < 10000:
+        olho = Vector([sorte.uniform(lo[k], hi[k]) for k in range(3)])
+        if tipo == "Item" and math.hypot(olho.x, olho.z) < 3:
+            continue
+        for a, b, c in sorte.choices(tris, area, k=25):
+            u, v = sorted((sorte.random(), sorte.random()))
+            rumo = (pts[a] * u + pts[b] * (v - u) + pts[c] * (1 - v) - olho).normalized()
+            onde, normal, i, _ = arvore.ray_cast(olho, rumo)
+            raios += 1
+            # a folha desenhada dos dois lados (a asa do pterodátilo, a fita do laço) não conta
+            if onde is not None and i < len(tris) and normal.dot(rumo) > 1e-4 and all(q[1].dot(rumo) >= 0 for q in arvore.find_nearest_range(onde, 0.05)):
+                avesso.append((donos[i], tuple(round(x, 1) for x in onde)))
+    assert len(avesso) <= raios / 250, (len(avesso), raios, avesso[:: max(1, len(avesso) // 8)][:8])
 
 
 # ------------------------------------------------------------------------------------------------- quem atende e as figurinhas
