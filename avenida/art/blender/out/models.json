@@ -106097,7 +106097,7 @@
    "Modelo_F6B842",
    "Moldura_FF7A5C",
    "Noite_22202E",
-   "Painel_7A66C6",
+   "Painel_8C78D6",
    "Pivot",
    "Tabua_484084",
    "Tabua_5CC4AE",
@@ -106140,7 +106140,7 @@
     4.119,
     -0.583
    ],
-   "Painel_7A66C6": [
+   "Painel_8C78D6": [
     0.0,
     4.0,
     0.96
@@ -106291,13 +106291,13 @@
  },
  {
   "name": "SalaTenis",
-  "triangles": 3348,
+  "triangles": 3347,
   "limit": 4800,
   "parts": [
    "Asinha_8CE8CA",
    "Caixa_7056C8",
    "Cano_D2C6F6_Metal",
-   "Couro_7A66C6",
+   "Couro_8C78D6",
    "Couro_FFCB58",
    "Dente_FCF2D8",
    "Forro_968AD6",
@@ -106307,7 +106307,7 @@
    "Lampada_FFD684_Neon",
    "Lesma_FFDE98",
    "Listra_FF7A5C",
-   "Parede_B0A2EC",
+   "Parede_B4A6F0",
    "Piso_E8B478",
    "Pista_EC7258",
    "Pivot",
@@ -106331,7 +106331,7 @@
     2.759,
     17.6
    ],
-   "Couro_7A66C6": [
+   "Couro_8C78D6": [
     0.0,
     1.65,
     13.8
@@ -106381,7 +106381,7 @@
     5.784,
     13.8
    ],
-   "Parede_B0A2EC": [
+   "Parede_B4A6F0": [
     0.0,
     6.0,
     13.8
@@ -106793,7 +106793,7 @@
   "limit": 700,
   "parts": [
    "Bico_F6B842",
-   "Par_7A66C6",
+   "Par_8C78D6",
    "Par_8CE8CA",
    "Par_FFF0D0",
    "Pivot",
@@ -106807,7 +106807,7 @@
     11.566,
     10.508
    ],
-   "Par_7A66C6": [
+   "Par_8C78D6": [
     0.0,
     10.043,
     11.0
