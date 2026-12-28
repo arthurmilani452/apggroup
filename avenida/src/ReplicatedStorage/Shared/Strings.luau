@@ -1292,6 +1292,7 @@ return {
 		CODE_NO_FAR = "Chegue mais perto do Barão!",
 		CODE_NO_CARRYING = "Com malote não dá: leve para casa primeiro!",
 		CODE_NO_CHASED = "A polícia está atrás de você: despiste primeiro!",
+		CODE_NO_RACE = "A corrida já vai começar!",
 		-- o CARTÃO DO LADRÃO (Game/Cards; na tela, o CardFX e o CardPanel). O prefixo é MARK_: o CARD_ é do cartão de 7 carimbos
 		MARK_TITLE = "MEU CARTÃO",
 		MARK_TAB = "CARTÃO",
@@ -1439,7 +1440,7 @@ return {
 		GANG_FRIEND = "É do seu bando!",
 		GANG_FRIEND_CALL = "CONVIDAR UM AMIGO",
 		GANG_BACK = "VOLTAR",
-		GANG_READY = "JÁ DÁ PARA MONTAR O SEU BANDO! Olhe no celular",
+		GANG_READY = "MONTE O SEU BANDO! Abra MENU e QUADRILHA",
 		GANG_FULL = "O bando já tem {n} pessoas!",
 		GANG_GONE = "Esse bando não existe mais",
 		GANG_NOT_BOSS = "Só quem é chefe do bando pode fazer isso",
@@ -1454,7 +1455,7 @@ return {
 		SETTINGS_GANG_DESC = "Quem está no servidor pode te chamar.",
 		RANKING_TITLE_THIEVES = "LADRÕES DA SEMANA",
 		RANKING_TITLE_GANGS = "QUADRILHAS DA SEMANA",
-		GANG_BOARD_EMPTY = "Nenhuma ainda. Monte a sua no celular!",
+		GANG_BOARD_EMPTY = "Nenhuma ainda. Monte a sua no MENU!",
 		GANG_BOARD_VALUE = "{n} pts",
 		-- o amanhã (StarterPlayerScripts/Tomorrow e TomorrowCard): a mala que só abre no dia seguinte, o bilhete de quem vai embora e a volta
 		MALA_NAME_Amanha = "MALA DO AMANHÃ",
@@ -3023,6 +3024,7 @@ return {
 		CODE_NO_FAR = "Get closer to the Baron!",
 		CODE_NO_CARRYING = "Not with a loot bag: carry it home first!",
 		CODE_NO_CHASED = "The cops are after you: shake them off first!",
+		CODE_NO_RACE = "The race is about to start!",
 		-- the THIEF'S CARD (Game/Cards; on screen, CardFX and CardPanel). The prefix is MARK_: CARD_ belongs to the 7-stamp card
 		MARK_TITLE = "MY CARD",
 		MARK_TAB = "CARD",
@@ -3170,7 +3172,7 @@ return {
 		GANG_FRIEND = "That is your own gang!",
 		GANG_FRIEND_CALL = "INVITE A FRIEND",
 		GANG_BACK = "BACK",
-		GANG_READY = "YOU CAN START YOUR OWN GANG! Check your phone",
+		GANG_READY = "START YOUR OWN GANG! Open MENU, then GANG",
 		GANG_FULL = "The gang already has {n} people!",
 		GANG_GONE = "That gang is gone",
 		GANG_NOT_BOSS = "Only the gang boss can do that",
@@ -3185,7 +3187,7 @@ return {
 		SETTINGS_GANG_DESC = "People in the server can invite you.",
 		RANKING_TITLE_THIEVES = "THIEVES OF THE WEEK",
 		RANKING_TITLE_GANGS = "GANGS OF THE WEEK",
-		GANG_BOARD_EMPTY = "None yet. Start yours on the phone!",
+		GANG_BOARD_EMPTY = "None yet. Start yours in the MENU!",
 		GANG_BOARD_VALUE = "{n} pts",
 		-- o amanhã (StarterPlayerScripts/Tomorrow e TomorrowCard)
 		MALA_NAME_Amanha = "TOMORROW CASE",
