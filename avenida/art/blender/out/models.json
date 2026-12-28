@@ -114710,7 +114710,7 @@
  },
  {
   "name": "EsteiraTema4",
-  "triangles": 8279,
+  "triangles": 8286,
   "limit": 10600,
   "parts": [
    "Alavanca_1C1A3A",
@@ -114926,8 +114926,8 @@
     ]
    }
   },
-  "drawn": 9492,
-  "near": 5084,
+  "drawn": 9500,
+  "near": 5091,
   "script": "EsteirasTema3.py"
  },
  {
