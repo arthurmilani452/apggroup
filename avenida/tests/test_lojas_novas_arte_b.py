@@ -303,6 +303,23 @@ def test_atendente(nome):
     assert not any(p.endswith("_Neon") for p in row["parts"]), row["parts"]
 
 
+def cor_da_ficha(texto, nome, tinta):
+    """A cor `tinta` do atendente na ficha dele (Config.ClerkLook), em seis letras; None: a ficha ainda não está neste ramo."""
+    achou = re.search(r'Model = "%s".*?\b%s = \{ (\d+), (\d+), (\d+) \}' % (nome, tinta), texto, re.S)
+    return achou and "%02X%02X%02X" % tuple(map(int, achou.groups()))
+
+
+@pytest.mark.parametrize("nome,tinta", [("AtdFosseis", "Glove"), ("AtdTenis", "Skin")])
+def test_a_mao_do_modelo_tem_a_cor_da_ficha(nome, tinta):
+    """Os dedos são do modelo e o braço é pintado pela ficha: com cores diferentes, o atendente fica com a mão de outra pessoa."""
+    with open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8") as f:
+        ficha = cor_da_ficha(f.read(), nome, tinta)
+    if ficha is None:
+        pytest.skip("a ficha do atendente entra com a frente do mapa")
+    dedos = {p.split("_")[1] for p in ROWS[nome]["parts"] if re.match(r"Hand[LR]Dedos_", p)}
+    assert dedos == {ficha}, f"Config.ClerkLook, {nome}: {tinta} tem de ser {[tuple(bytes.fromhex(d)) for d in dedos]}, a cor da mão do modelo"
+
+
 def test_atendentes_seguram_o_que_e_deles():
     """O cabo passa por dentro da mão e os dedos fecham em volta: o que está na mão não flutua quando o braço mexe."""
     pytest.importorskip("bpy")
