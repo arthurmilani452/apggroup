@@ -163,8 +163,8 @@ local function pin(grip: Grip, root: BasePart?)
 	end
 	local old = grip.pinned
 	grip.pinned = nil
-	if old and old.Parent then
-		old.Anchored = false
+	if old then
+		RobStage.Loose(old)
 	end
 	if root and not root.Anchored then
 		root.Anchored = true
@@ -347,7 +347,7 @@ local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
 	end
 	local covered = hooks.Covered ~= nil and hooks.Covered(character)
 	local far = not grip.mine and eye ~= nil and (root.Position - eye).Magnitude > (if localPlayer:GetAttribute("LowGfx") == true then R.FarLow else R.Far)
-	if covered or far or character:GetAttribute("Knocked") == true or humanoid.Health <= 0 then
+	if covered or far or RobStage.Tied(character) or humanoid.Health <= 0 then
 		if grip.stage or grip.clip then
 			rest(grip, now)
 		end
