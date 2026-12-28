@@ -1167,6 +1167,7 @@ return {
 		REVENGE_WARN = "{name} QUER VINGANÇA!",
 		REVENGE_WANTED = "PROCURADO",
 		REVENGE_TOOK = "LEVOU ${amount}",
+		REVENGE_RAIDED = "INVADIU A SUA CASA", -- com a pessoa fora do jogo: dela não saiu nada
 		REVENGE_PAYS = "VINGANÇA: {h} HORAS, PAGA +{n}%",
 		REVENGE_GO = "IR ATRÁS",
 		REVENGE_NEXT = "FALTAM {n} PARA O CARIMBO DE {stamp}",
@@ -2899,6 +2900,7 @@ return {
 		REVENGE_WARN = "{name} WANTS REVENGE!",
 		REVENGE_WANTED = "WANTED",
 		REVENGE_TOOK = "STOLE ${amount}",
+		REVENGE_RAIDED = "RAIDED YOUR HOUSE",
 		REVENGE_PAYS = "REVENGE: {h} HOURS, PAYS +{n}%",
 		REVENGE_GO = "GO GET THEM",
 		REVENGE_NEXT = "{n} MORE FOR THE {stamp} STAMP",

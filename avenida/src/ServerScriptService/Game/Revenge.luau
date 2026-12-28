@@ -10,7 +10,7 @@
 	  Revenge.Extra(player, dono, valor)   - { For, Id, Name, Extra, Stamp } para o registro do malote, ou nil: não há o que vingar agora
 	  Revenge.Stolen(player, dono, valor)  - o malote saiu: marca o ladrão no save do dono, mostra o cartaz a ele e avisa quem roubou
 	  Revenge.OnDelivered(player, m)       - { Extra, Count, Stamp, New, Name } ou nil: vai no aviso da entrega. Depois, m.Revenge.Done = true
-	  Revenge.State(player)                - { Count, List = { { Id, Name, Took, Until, From } } } para o State. From = desde quando ele paga
+	  Revenge.State(player)                - { Count, List = { { Id, Name, Took, Until, From, Away? } } } para o State. From = desde quando ele paga
 	  Revenge.Make(deps)                   - as mesmas regras com o relógio, os perfis e os envios de fora (o spec do Lune usa falsos)
 ]]
 
@@ -114,7 +114,7 @@ function Revenge.Make(deps: Deps)
 		local state = Rules.Clean(data.Revenge, now)
 		local list = {}
 		for _, one in state.List do
-			table.insert(list, { Id = one.Id, Name = one.Name, Took = math.floor(one.Took), Until = one.Until, From = Rules.From(state, one.Id, now) })
+			table.insert(list, { Id = one.Id, Name = one.Name, Took = math.floor(one.Took), Until = one.Until, From = Rules.From(state, one.Id, now), Away = one.Away })
 		end
 		return { Count = state.Count, List = list }
 	end
@@ -160,7 +160,7 @@ local system = Revenge.Make({
 	end,
 	Marked = function(victim, thief, mark, state)
 		Registry.Economy.Push(victim) -- a marca nova vai no State: é por ele que o cartaz do portão e a foto do mural aparecem
-		Registry.Remotes.Event:FireClient(victim, "Wanted", { id = mark.Id, name = mark.Name, took = math.floor(mark.Took), count = state.Count })
+		Registry.Remotes.Event:FireClient(victim, "Wanted", { id = mark.Id, name = mark.Name, took = Rules.Lost(mark), count = state.Count })
 		task.delay(C.Warn, function()
 			if thief.Parent and victim.Parent then -- dá tempo de ele correr para defender a base
 				Registry.Remotes.NotifyPlayer(thief, "REVENGE_WARN", { name = victim.DisplayName }, "bad")

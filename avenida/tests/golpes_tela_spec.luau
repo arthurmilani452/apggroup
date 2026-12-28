@@ -32,6 +32,19 @@ return function(t)
 		return object.Position.Y.Offset + object.Size.Y.Offset
 	end
 
+	-- quem roubou a pessoa, o primeiro da praça: LEVOU $x só quando saiu dinheiro dela. Com ela fora do jogo quem pagou foi o jogo, e o cartão da volta já
+	-- disse "Nada sumiu!" (Neighbors)
+	for _, case in {
+		{ "pt", 4400, nil, "LEVOU $4.400" }, { "en", 4400, nil, "STOLE $4,400" }, { "pt", 4400, 4400, "INVADIU A SUA CASA" }, { "en", 4400, 4400, "RAIDED YOUR HOUSE" }, { "pt", 4900, 4400, "LEVOU $500" },
+	} :: { any } do
+		local w = open(812, 375, case[1])
+		w.Phone.Wanted = function() return { Id = 7, Name = "Zeca", Took = case[2], Away = case[3], Plot = 2 } end
+		w.Phone.Toggle("Heists")
+		local card = w.find("Plot2", w.panels)
+		t.check(card.Visible, "abre na praça, com o cartão dele")
+		t.eq(card.Shot.Took:FindFirstChild("Text").Text, case[4], string.format("levou %d, %s com a pessoa fora", case[2], tostring(case[3])))
+	end
+
 	-- deitadas (celular, tablet, computador) e em pé (celular, tablet e a janela do computador mais alta que larga)
 	local SCREENS = { { 812, 375 }, { 667, 375 }, { 1024, 768 }, { 1280, 720 }, { 1920, 1080 }, { 375, 667 }, { 360, 640 }, { 390, 844 }, { 412, 915 }, { 768, 1024 }, { 960, 1009 } }
 	for _, screen in SCREENS do
