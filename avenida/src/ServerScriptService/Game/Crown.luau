@@ -7,11 +7,12 @@
 	- Tomar: quem rouba o cofre da base coroada sai com a marca no registro do malote (Invasion.giveBag -> Crown.Mark). O saco chegou em casa
 	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Caiu com a polícia ou ficou no chão, não vale. Depois de trocar, descansa (na
 	  casa de um vizinho, não: ele não perde nada, e lá cada um só entra uma vez por dia).
-	- Vale: a máquina de quem está com ela solta notas de ouro (o Bonus "Farm") por uma parte de cada hora.
+	- Vale: a máquina de quem está com ela solta notas de ouro (Config.Crown.Bonus) por uma parte de cada hora.
 	  Crown.Mark(player, plot)      - a marca para o malote de quem roubou aquele terreno, ou nil
 	  Crown.Stuck(player, plot)     - o aviso { Key, Args } para quem segura o cofre dali e ainda não pode levar a coroa, ou nil (Invasion.onVaultBegan)
 	  Crown.OnDelivered(player, m)  - { From, Count } ou nil: vai no aviso da entrega
-	  Crown.Times(player, kind)     - quantas vezes mais rende (o Bonus pergunta)
+	  Crown.Times(player)           - quantas vezes mais a máquina dele imprime agora. Só a máquina (Economy) e o que o gato puxa dela (Tap): fica fora do
+	                                  Bonus "Farm" de propósito, que paga também o cofre da noite, as malas, a senha do dia e o baú da quadrilha
 	  Crown.Holder() / Where()      - o jogador daqui que está com ela (nil = ninguém, ou um vizinho); o terreno onde ela está
 	  Crown.Make(deps)              - as mesmas regras com o relógio, as bases e os envios de fora (o spec do Lune usa falsos)
 	  Crown.Board(deps)             - o placar: a cada passo recebe as linhas das casas e diz quando o SAPATO DE OURO muda de esteira
@@ -179,8 +180,8 @@ function Crown.Make(deps: Deps)
 		return { From = prev.Name, Count = save.Took }
 	end
 
-	function system.Times(player: any, kind: string): number
-		return if kind == "Farm" and holder ~= nil and player == holder and deps.Now() < gold then C.Bonus else 1
+	function system.Times(player: any): number
+		return if holder ~= nil and player == holder and deps.Now() < gold then C.Bonus else 1
 	end
 
 	function system.Holder(): any?
@@ -299,6 +300,11 @@ local function column(player: Player, name: string, value: number)
 	end
 end
 
+-- com a coroa desligada (Config.Crown.On), a máquina de todos é a de sempre
+function Crown.Times(_: any): number
+	return 1
+end
+
 function Crown.Init()
 	if not C.On then
 		return
@@ -370,7 +376,6 @@ function Crown.Init()
 		end
 		return got
 	end
-	Registry.Bonus.Add("Crown", system.Times)
 
 	local board = Crown.Board({
 		Rows = function(rows)
