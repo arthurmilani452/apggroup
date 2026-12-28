@@ -5,7 +5,7 @@
 	bônus (o que se compra na loja não compra a coroa); Off = ainda não concorre (escudo de novato ou na lição), mas quem já está com ela a mantém.
 	  CrownRules.New()                        - o estado de um servidor que abriu: { Round, Rest, Plot?, Id?, Name?, From?, How?, At? }
 	  CrownRules.Best(bases)                  - a que mais imprime. Empate: gente antes de vizinho, depois quem está há mais tempo, depois o terreno menor
-	  CrownRules.Settle(state, bases, agora)  - o dono sumiu da lista (ou não há dono): passa para a melhor. true = mudou
+	  CrownRules.Settle(state, bases, agora)  - o dono sumiu da lista (ou não há dono): passa para a melhor, e descansa (na casa de um vizinho, não). true = mudou
 	  CrownRules.Mark(state, plot, id, agora) - `id` roubou o cofre do terreno `plot`: a marca que o malote leva, ou nil (não é a base da coroa, é o
 	                                            próprio dono, ou ela acabou de trocar)
 	  CrownRules.Takes(state, marca, id)      - o malote com essa marca chegou na casa de `id`: a coroa é dele? A marca vale até alguém tomar a coroa;
@@ -93,7 +93,8 @@ function CrownRules.Settle(state: State, bases: { Base }, now: number): boolean
 		return false
 	end
 	move(state, best, "best", now)
-	state.Rest = now + C.Rest
+	-- o descanso protege gente. O vizinho está fora do jogo e não perde nada, e a casa dele só abre uma vez por dia para cada um: lá ela sai na hora
+	state.Rest = if best and best.Neighbor then now else now + C.Rest
 	return true
 end
 

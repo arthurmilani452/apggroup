@@ -980,6 +980,12 @@ local function onVaultBegan(index: number, player: Player)
 		end
 	elseif not st.rules.Open then
 		notifyLimited(player, "DOOR_LOCKED", nil, "bad")
+		return
+	end
+	-- Crown (frente coroa): a coroa está neste telhado e ainda não pode ir com esta pessoa? Ela sabe antes de gastar a vez (o vizinho só abre uma por dia)
+	local word = hook("Crown", "Stuck", player, index)
+	if word then
+		notifyLimited(player, word.Key, word.Args, "info")
 	end
 end
 

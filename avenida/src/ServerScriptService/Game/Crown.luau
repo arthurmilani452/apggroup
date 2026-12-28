@@ -5,9 +5,11 @@
 	  para a próxima melhor. As casas dos vizinhos que não estão jogando (Registry.Neighbors.Bases, se existir) concorrem também: com uma pessoa só no
 	  servidor, ela pode ter de ir buscar a coroa na casa de um deles.
 	- Tomar: quem rouba o cofre da base coroada sai com a marca no registro do malote (Invasion.giveBag -> Crown.Mark). O saco chegou em casa
-	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Caiu com a polícia ou ficou no chão, não vale. Depois de trocar, descansa.
+	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Caiu com a polícia ou ficou no chão, não vale. Depois de trocar, descansa (na
+	  casa de um vizinho, não: ele não perde nada, e lá cada um só entra uma vez por dia).
 	- Vale: a máquina de quem está com ela solta notas de ouro (o Bonus "Farm") por uma parte de cada hora.
 	  Crown.Mark(player, plot)      - a marca para o malote de quem roubou aquele terreno, ou nil
+	  Crown.Stuck(player, plot)     - o aviso { Key, Args } para quem segura o cofre dali e ainda não pode levar a coroa, ou nil (Invasion.onVaultBegan)
 	  Crown.OnDelivered(player, m)  - { From, Count } ou nil: vai no aviso da entrega
 	  Crown.Times(player, kind)     - quantas vezes mais rende (o Bonus pergunta)
 	  Crown.Holder() / Where()      - o jogador daqui que está com ela (nil = ninguém, ou um vizinho); o terreno onde ela está
@@ -133,6 +135,22 @@ function Crown.Make(deps: Deps)
 		end
 		local mine = find(deps.Bases(), player.UserId)
 		return if mine and not mine.Off then mark else nil -- de escudo ninguém poderia tomar dele: ainda não carrega a coroa
+	end
+
+	-- quem começou a segurar o cofre da casa coroada mas ainda não pode levar a coroa: o aviso { Key, Args }, antes de a pessoa gastar a vez dela ali
+	function system.Stuck(player: any, plot: number): { Key: string, Args: { [string]: any } }?
+		if state.Plot ~= plot or state.Id == player.UserId then
+			return nil
+		end
+		local mine = find(deps.Bases(), player.UserId)
+		if not mine or mine.Off then
+			return { Key = "CROWN_ROOKIE", Args = {} }
+		end
+		local left = math.ceil(Rules.RestLeft(state, deps.Now()))
+		if left > Config.Invasion.StealHold then
+			return { Key = "CROWN_REST", Args = { time = string.format("%d:%02d", left // 60, left % 60) } }
+		end
+		return nil
 	end
 
 	function system.OnDelivered(player: any, m: any): any?
@@ -328,6 +346,7 @@ function Crown.Init()
 		end,
 	})
 	Crown.Mark = system.Mark
+	Crown.Stuck = system.Stuck
 	Crown.Times = system.Times
 	Crown.Holder = system.Holder
 	Crown.Where = system.Where

@@ -73,6 +73,17 @@ return function(t)
 	t.eq(s.Plot, 1, "passou para a próxima")
 	t.eq(R.Takes(s, mark, 103), true, "sair do jogo não salva a coroa de quem já foi roubado")
 
+	-- o vizinho que está fora do jogo não perde nada, e a casa dele só abre uma vez por dia para cada um: lá a coroa não descansa
+	s = R.New()
+	R.Settle(s, { base(1, 8), base(5, 55, { Neighbor = true }) }, T0)
+	t.check(R.Mark(s, 5, 101, T0 + 1) ~= nil, "na casa do vizinho dá para levar na hora")
+	t.eq(R.RestLeft(s, T0 + 1), 0, "sem descanso nenhum")
+	R.Settle(s, { base(1, 8) }, T0 + 50)
+	t.eq(R.Mark(s, 1, 105, T0 + 51), nil, "foi para a casa de gente: volta a descansar")
+	t.eq(R.RestLeft(s, T0 + 51), C.Rest - 1, "os 2 minutos")
+	R.Settle(s, { base(6, 30, { Neighbor = true }) }, T0 + 60)
+	t.check(R.Mark(s, 6, 101, T0 + 61) ~= nil, "o dono saiu e ela voou para um vizinho: quem correr para lá leva")
+
 	-- as notas de ouro: um quarto de cada hora ------------------------------------------------------------------------------------------
 	local start, stop = R.Gold(0, T0)
 	t.eq(start - T0 .. " " .. stop - T0, "0 900", "a primeira vez: começa já, 15 minutos")
@@ -234,7 +245,7 @@ return function(t)
 	w = world()
 	w.here = { A }
 	w.neighbors = { { Plot = 5, Id = 900, Name = "Vizinho", Income = 15, Neighbor = true } }
-	w.go(C.Settle + C.Rest + 1)
+	w.go(C.Settle + 5) -- quem corre direto para lá, sem esperar nada
 	t.eq(w.system.Holder(), nil, "nenhum jogador daqui está com ela")
 	t.eq(w.system.Where(), 5, "ela está na casa do vizinho")
 	m = w.rob(A, 5)
@@ -242,6 +253,29 @@ return function(t)
 	t.eq(w.system.Holder(), A, "e trouxe")
 	w.go(3 * 3600)
 	t.eq(w.system.Holder(), A, "e fica com ela enquanto ninguém tomar")
+	-- quem ainda não pode levar a coroa fica sabendo quando começa a segurar o cofre, e não depois de gastar a vez do dia
+	w = world()
+	w.go(C.Settle + 1)
+	local word = w.system.Stuck(A, 2)
+	t.eq(word and word.Key .. " " .. word.Args.time, "CROWN_REST 2:00", "a coroa acabou de pousar: quanto falta")
+	t.eq(w.system.Stuck(A, 3), nil, "na casa sem coroa, nada a dizer")
+	t.eq(w.system.Stuck(B, 2), nil, "nem ao dono dela")
+	w.go(C.Rest - Config.Invasion.StealHold)
+	t.eq(w.system.Stuck(A, 2), nil, "falta menos que o tempo de segurar: já vai dar")
+	w.go(5)
+	w.off[1] = true
+	word = w.system.Stuck(A, 2)
+	t.eq(word and word.Key, "CROWN_ROOKIE", "de escudo ou na lição: leva só o dinheiro")
+	w.off[1] = nil
+	t.eq(w.system.Stuck(A, 2), nil, "pode levar: nada a dizer")
+	w = world()
+	w.here = { A }
+	w.neighbors = { { Plot = 5, Id = 900, Name = "Vizinho", Income = 15, Neighbor = true } }
+	w.go(C.Settle + 1)
+	t.eq(w.system.Stuck(A, 5), nil, "no vizinho não há espera")
+	w.off[1] = true
+	word = w.system.Stuck(A, 5)
+	t.eq(word and word.Key, "CROWN_ROOKIE", "o novato não gasta a vez do dia sem saber")
 	-- save que não carregou ou só de leitura: não ganha nem perde nada
 	w = world()
 	w.profiles[1].CanSave = false
@@ -266,6 +300,8 @@ return function(t)
 	local invasion = code("ServerScriptService/Game/Invasion.luau")
 	local give = string.match(invasion, "local function giveBag.-\nend\n") or ""
 	t.check(string.find(give, 'Crown = hook("Crown", "Mark", player, index)', 1, true) ~= nil, "a marca vai no registro do malote da invasão")
+	local began = string.match(invasion, "local function onVaultBegan.-\nend\n") or ""
+	t.check(string.find(began, 'hook("Crown", "Stuck", player, index)', 1, true) ~= nil, "e o aviso de quem ainda não pode levar sai quando ele começa a segurar o cofre")
 	local carry = code("ServerScriptService/Game/Carry.luau")
 	local deliver = string.match(carry, "local function deliver%(.-\nend\n") or ""
 	local revenge, crown = string.find(deliver, "Registry.Revenge.OnDelivered", 1, true), string.find(deliver, "Registry.Crown.OnDelivered", 1, true)
