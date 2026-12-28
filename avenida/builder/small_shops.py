@@ -374,7 +374,10 @@ MOVES.update({name: _mark_moves(name, ways) for name, ways in MARK_MOVES.items()
 CLEAR = dict(margin=1.0, door=5.5, walk=25.0)
 HOME = ("House", "Mailbox", "PicketFence", "Hedge")  # o que é de uma casinha do Bairro, e o terreno dela a partir da porta:
 HOME_LOT = (13.0, -9.0, 16.0)  # para cada lado (meio passo da fileira), para a rua e para trás
-LETTERS = 700  # triângulos de cada nome em 3D na fachada de duas línguas (letters)
+# triângulos de cada nome em 3D na fachada de duas línguas (letters), quando o modelo ainda não chegou: a tela desenha um nome só. Era 700, um palpite de
+# antes da arte; os nomes saíram com 264 a 599 e a fachada usou a diferença (a mais cheia desenha 2.617). Quem segura o que aparece é a vista inteira, com
+# o peso de verdade de cada modelo (VIEW_CAP, test_builder: a pior vista, a da Pata Suja, segue uns 33.000 abaixo dos 600.000)
+LETTERS = 350
 YARD = ("FlowerBed", "Flowers")  # as flores do quintal de uma casinha que saiu: sem a casa, ficavam soltas atrás da loja
 PAINT = ("ParkingLine",)  # as vagas pintadas do estacionamento são peças soltas, não um Model
 SLIDE = {"RoyalPalm": 16.0}  # este não sai: anda isto ao longo da avenida (o Bairro Nobre tem de ter as sete palmeiras-imperiais)
