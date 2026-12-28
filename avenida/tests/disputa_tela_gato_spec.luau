@@ -534,6 +534,42 @@ return function(t)
 	t.eq(#w.puffs, 0, "com o efeito do dono, a nossa faísca não sai")
 	t.eq(w.templates[1] and w.templates[1].name, "GatoChega", "o nome dele")
 
+	------------------------------------------------ os modelos chegam depois: o mesmo gato continua, agora com eles
+	do
+		local models: any = {}
+		local v = new({ models = models })
+		watch(v, 2)
+		v.skin(2, 4)
+		show(v, { tap(v, 2, 5, 60) })
+		v.start()
+		v.run(1)
+		local place = v.find("CaixaGato")[1]:GetChildren()[1].CFrame.Position
+		for _, name in { "GatoMaquina", "CaixaGato", "PataGato", "NotaFio" } do
+			local list = {}
+			for _, piece in Look.Get(name) do
+				table.insert(list, { piece.Label .. "_FFC634", piece.At, piece.Size })
+			end
+			models[name] = list
+		end
+		v.run(1.5)
+		for name, count in { GatoMaquina = 2, CaixaGato = 1, PataGato = 1 } do -- a cara na caixinha e o bicho na máquina (visto da rua: a patinha de dentro ainda não existe)
+			local found = v.find(name)
+			t.eq(#found, count, "modelo atrasado: quantos " .. name)
+			for _, model in found do
+				t.check(string.find(model:GetChildren()[1].Name, "_", 1, true) ~= nil, "modelo atrasado: " .. name .. " agora é o de verdade")
+			end
+		end
+		t.check((v.find("CaixaGato")[1]:GetChildren()[1].CFrame.Position - place).Magnitude < 0.05, "modelo atrasado: a caixinha no mesmo lugar")
+		t.eq(#v.sounds + #v.puffs, 0, "modelo atrasado: sem barulho")
+		local first = v.find("CaixaGato")[1]
+		v.run(2)
+		t.check(v.find("CaixaGato")[1] == first, "modelo atrasado: troca uma vez só")
+		show(v, {})
+		v.run(3)
+		t.eq(parts(v), 0, "modelo atrasado: e no fim não sobra nada")
+		clean(v, "modelo atrasado")
+	end
+
 	------------------------------------------------ um tropeço não repete a cada quadro, e a tela volta sozinha
 	w = new()
 	watch(w, 2)

@@ -27,7 +27,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 KIND = sys.argv[sys.argv.index("--juntas") + 1] if "--juntas" in sys.argv else "AnimationConstraint"
-MINE = ("RideFX", "RideScene", "RidePanel")
+MINE = ("RideFX", "RideScene", "RidePanel")  # (o SoundFX, dono do silêncio dos passos, vem junto com o RideFX)
 OURS = ("[Rides]", "[RideFX]", "[RideScene]", "[EscapeBar]", "[Race]", "[Escape]", "RidePic", "RidePanel", "RideMoves", "RideModel")
 
 
@@ -286,6 +286,10 @@ RIDES = r"""
 			if plate and plate.Visible and not seen.sign then
 				seen.sign = { plate.Who.Text, fits(phone, plate), t }
 			end
+			local also = cinema and cinema:FindFirstChild("Also") -- o que abriu junto
+			if also and also.Visible and not seen.also then
+				seen.also = { also.Title.Text, fits(phone, also), t, also.Pic.AbsoluteSize.Y }
+			end
 			if bia.Character:GetAttribute("Ride") and not seen.mount then seen.mount = t end
 			if v.Crates == 0 and seen.both > 0 and not seen.gone then seen.gone = t end
 		end)
@@ -301,6 +305,7 @@ RIDES = r"""
 		r.body = { parts, heavy, ride:GetAttribute("Whole") == #ride:GetDescendants() }
 		r.rides = {}
 		Escape.Use(zeca, "Skate") -- o outro desce: a conta guardada tem de ser a dela
+		Escape.Use(bia, "Skate") -- e ela também: cada um dos seis é montado agora, e as soldas dele são guardadas antes de se mexerem
 		go(0.6)
 		for _, id in L.Order do -- os seis, um depois do outro, como quem abriu tudo
 			bia.profile.Data.Rides.Cups = 40
@@ -338,6 +343,15 @@ RIDES = r"""
 			r.rides[id] = { ok, why or "", bia.Character:GetAttribute("Ride"), walk(bia), worst, joints, air, idle }
 		end
 
+		-- os passos do Roblox (aqui, um som com o nome do dele): mudos em cima do veículo. Ela desce dele já correndo na própria esteira: continuam mudos, e
+		-- só voltam quando a esteira também solta. As duas telas olham o mesmo som, e no jogo cada uma tem o seu: só a dela mexe
+		local steps, Steps = Instance.new("Sound"), require(phone.M.SoundFX)
+		require(pc.M.SoundFX).Hush = function() end
+		steps.Name, steps.Volume, steps.Parent = "Running", 0.65, bia.Character.HumanoidRootPart
+		go(0.2)
+		r.steps = { steps.Volume }
+		Steps.Hush(steps, "esteira", true)
+
 		-- 4) a tecla: desce (ele dobra e some) e sobe de novo
 		told = {}
 		local barOn = phone.hud.EscapeBar.Skate
@@ -351,13 +365,18 @@ RIDES = r"""
 		for _, d in phone.fx:GetChildren() do if d:IsA("Model") then left += 1 end end
 		r.off[3], r.off[4], r.off[5], r.off[6], r.off[7], r.off[8] = bia.Character:FindFirstChild(RideModel.NAME) == nil, bia.Character:GetAttribute("Ride") == nil, bia.Character:GetAttribute("Skate") == nil, fast - walk(bia), folding, left
 		r.off[9] = toldOf(bia, "RideOff")[1] and toldOf(bia, "RideOff")[1].Why
+		r.steps[2] = steps.Volume
+		Steps.Hush(steps, "esteira", false)
+		r.steps[3] = steps.Volume
 		r.on = { Escape.Use(bia, "Skate") }
 		go(0.3)
 		r.on[3], r.on[4] = bia.Character:GetAttribute("Ride"), #toldOf(bia, "RideOn")
+		r.steps[4] = steps.Volume
 
 		-- 5) pegou o malote: ele some sozinho, o botão apaga e a tecla explica
 		Carry.Give(bia, { Kind = "shop", Amount = 50, ShopId = "Pastelaria" })
 		go(0.5)
+		r.steps[5] = steps.Volume
 		r.bag = { bia.Character:GetAttribute("Ride") == nil, toldOf(bia, "RideOff")[2] and toldOf(bia, "RideOff")[2].Why, { Escape.Use(bia, "Skate") } }
 		Carry.OnPlayerRemoving(bia)
 		bia.Character:SetAttribute("Carrying", 0)
@@ -453,15 +472,17 @@ def check(result):
         lines.append(json.dumps({k: v for k, v in r.items() if k != "serverErr"}, ensure_ascii=False)[:3000])
         return lines, bad
     row(r["start"][:3] == [0, False, False], "sem taça nenhuma: sem veículo, sem botão, e a tecla continua do skate", r["start"])
-    row(r["cups"] == [3, 2, 3, "Patinete", 1, 1, 1], "a corrida paga: 3 taças para o primeiro, 2 para o segundo, no aviso da chegada e no save", r["cups"])
-    row(r["open"] == ["Patinete", "Bicicleta", True, "Rolima", 4], "acabou o pódio: o aviso do veículo novo, com o próximo e quantas faltam", r["open"])
+    row(r["cups"] == [3, 2, 3, "Bicicleta", 1, 1, 1], "a corrida paga: 3 taças para o primeiro, 2 para o segundo, no aviso da chegada e no save", r["cups"])
+    row(r["open"] == ["Bicicleta", "Patinete", True, "Rolima", 4], "acabou o pódio: na primeira corrida da vida o veículo da cena é a bicicleta, com o que abriu junto, o próximo e quantas faltam", r["open"])
     s = r["scene"]
     row(s["both"] == 4 and s.get("from") is not None and s["till"] <= 3.05 and s.get("gone") and s["gone"] < 3.1, f"a caixa de cada um cai nas duas telas; a câmera fica fora {s.get('till', 0):.2f} s e a rua fica limpa em {s.get('gone', 0) or 0:.2f} s", s)
-    row(bool(s["sign"]) and s["sign"][0] == "PATINETE REMENDADO" and not s["sign"][1], "o nome do veículo entra na tela quando a caixa abre, e cabe", s["sign"])
+    row(bool(s.get("sign")) and s["sign"][0] == "BICICLETA DO PÃO" and not s["sign"][1], "o nome do veículo entra na tela quando a caixa abre, e cabe", s.get("sign"))
+    a = s.get("also")
+    row(bool(a) and a[0] == "E também: o patinete" and not a[1] and s["sign"][2] < a[2] < 2.2 and a[3] > 20, "e logo depois a plaquinha do que abriu junto, com o retrato, na faixa preta", a)
     row(s.get("mount") is not None and 1.4 < s["mount"] < 2.4, f"o servidor a põe em cima no meio da cena ({s.get('mount') or 0:.2f} s)", s.get("mount"))
     row(r["after"][0] and r["afterPc"][0], "a câmera, os controles e os botões voltam nas duas telas", [r["after"], r["afterPc"]])
     m = r["mount"]
-    row(m[0] == "Patinete" and m[1] is True and m[2] == "Bicicleta" and m[5] == 1 and m[6] == 1, "cada um em cima do seu", m)
+    row(m[0] == "Bicicleta" and m[1] is True and m[2] == "Bicicleta" and m[5] == 1 and m[6] == 1, "cada um em cima da sua bicicleta", m)
     row(r["body"][0] >= 4 and r["body"][1] == 0 and r["body"][2], f"o veículo é soldado no boneco ({r['body'][0]} peças), sem peso, sem batida e sem toque", r["body"])
     for id_, v in r["rides"].items():
         w = v[4]
@@ -472,6 +493,8 @@ def check(result):
     o = r["off"]
     row(o[0] is True and o[2] and o[3] and o[4] and 4 <= o[5] <= 8 and o[6] >= 1 and o[7] == 0 and o[8] == "key", f"a tecla desce: ele se dobra na rua e some, e a velocidade volta ({o[5]:.1f} a menos)", o)
     row(r["on"][0] is True and r["on"][2] == "Capivara" and r["on"][3] == 1, "e sobe de novo", r["on"])
+    p = [round(v, 3) for v in r["steps"]]
+    row(p == [0, 0, 0.65, 0, 0.65], "os passos: mudos em cima dele e na esteira em que ela desceu dele; saiu dela, voltam; subiu de novo, mudos; desceu, voltam", p)
     g = r["bag"]
     row(g[0] and g[1] == "bag" and g[2][0] is False and g[2][1] == "RIDE_BAG" and g[3][0] is True, "pegou o malote: ele some sozinho e a tecla explica; largou, volta", g)
     h = r["hit"]

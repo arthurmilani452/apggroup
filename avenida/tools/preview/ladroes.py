@@ -108,7 +108,7 @@ class Palco(pedestres.Studio):
                 grown[g["label"]] = lambda x, y, z, mid=mid, k=k: tuple(c + (v - c) * k for c, v in zip(mid, (x, y, z)))
         return {r["Label"] for r in rows} - set(on), set(on), grown
 
-    def dressed(self, data, person):
+    def uniform(self, data, person):
         """A patente da tropa nova: os rótulos das outras duas e as cores do corpo que mudam nela (Dress)."""
         who = data["look"]["People"][person]
         shown = (data["look"].get("Ranks") or {}).get("Shown") or {}  # o fim do rótulo -> as patentes em que ele aparece
@@ -182,7 +182,7 @@ class Palco(pedestres.Studio):
             data = dict(data, pieces=[[p for p in row if p["piece"] not in ("Olho", "Pupila")] for row in data["pieces"]])
         wink = who.get("Wink", ("HeadPisca", "HeadPiscaRisco"))
         hide = (() if face == "dor" else tuple(wink)) + tuple(who.get("Skip", ())) + tuple(who.get("Calm" if face == "bravo" else "Angry", ())) + (tuple(who.get("Hat", ())) if self.bare else ())
-        data, off = self.dressed(data, person)
+        data, off = self.uniform(data, person)
         gone, on, grown = self.moments(data, who)
         gone = gone | off
         floor = [g for g in self.models[who["Model"]].groups.values() if g["label"].startswith("Stand")]

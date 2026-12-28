@@ -6,6 +6,7 @@
 	- Puxar: o Economy pergunta a cada passo da máquina da vítima (Tap.Pull) e só o que coube no cofre do ladrão sai dela. O vizinho que não está
 	  jogando não perde nada: quem paga é o jogo, com o mesmo teto.
 	- Arrancar: o dono, ou alguém da quadrilha dele, na caixinha da parede da casa, do lado de fora. O gatinho foge para o bueiro (a cena é da tela).
+	- Os dois entraram na mesma quadrilha com o gato na máquina: ele volta na hora, e os dois sabem por quê.
 	  Tap.Check(player, plot)         - dá para pôr agora? (a resposta, a chave do aviso)
 	  Tap.Put(player, plot) / Cut(player, plot) - (deu certo, a chave do aviso)
 	  Tap.Pull(player, renda, dt)     - quanto sai da máquina dele neste passo (já foi para o cofre de quem pôs o gato)
@@ -188,6 +189,10 @@ function Tap.Make(deps: Deps)
 			if now > tap.Until then
 				finish(tap, "time")
 				after(deps.Tell, tap.Thief, "TAP_DONE", { name = tap.Victim.Name, amount = math.floor(tap.Got) })
+			elseif tap.Victim.Player and deps.Same(tap.Thief, tap.Victim.Player) then
+				finish(tap, "gone") -- viraram da mesma quadrilha com ele na máquina: amigo não puxa luz de amigo
+				after(deps.Tell, tap.Thief, "TAP_MATE", { name = tap.Victim.Name })
+				after(deps.Tell, tap.Victim.Player, "TAP_MATE", { name = tap.Thief.DisplayName })
 			elseif not tap.Victim.Player then
 				local neighbor = deps.Victim(plot)
 				if neighbor and neighbor.Id == tap.Victim.Id then
@@ -271,7 +276,7 @@ local function tell(player: any, key: string, args: { [string]: any }?)
 		fields.time = string.format("%d:%02d", left // 60, left % 60)
 	end
 	local good = key == "TAP_PUT" or key == "TAP_OFF" or key == "TAP_OFF_BY" or key == "TAP_DONE"
-	Registry.Remotes.NotifyPlayer(player, key, fields, if good then "good" elseif key == "TAP_GONE" then "info" else "bad")
+	Registry.Remotes.NotifyPlayer(player, key, fields, if good then "good" elseif key == "TAP_GONE" or key == "TAP_MATE" then "info" else "bad")
 end
 
 -- o "não" de um botão, sem repetir enquanto a pessoa insiste

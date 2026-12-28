@@ -662,19 +662,23 @@ function hooks.Filming(): boolean
 	return false
 end
 
+-- a minha cena sai da frente já, e o corpo fica solto
+local function leave()
+	for _, show in shows do
+		if show.stage.mine then
+			RobStage.Leave(show.stage, os.clock(), LET)
+		end
+	end
+end
+
 -- apertei: a minha cena de antes (a comemoração) sai da frente. No mesmo botão, antes de o servidor soltar o segurar de antes (o HeldBy fica igual), é
 -- outro segurar, do começo
 function hooks.Began(prompt: ProximityPrompt)
-	local now = os.clock()
-	for _, show in shows do
-		if show.stage.mine then
-			RobStage.Leave(show.stage, now, LET)
-		end
-	end
+	leave()
 	local target = targetOf(prompt)
 	if target and target.holder == localPlayer.UserId then
 		stop(target)
-		target.since, target.show, target.plain = now, nil, false
+		target.since, target.show, target.plain = os.clock(), nil, false
 	end
 end
 
@@ -688,6 +692,12 @@ function hooks.Ended(prompt: ProximityPrompt, completed: boolean)
 	RobberyScene.Lost(show.stage, prompt)
 	RobStage.Leave(show.stage, os.clock(), LET)
 	target.show, target.plain = nil, true
+end
+
+-- um golpe que empurra (ou o trampolim) vai jogar o meu corpo: quem o prende no lugar é só esta tela, e o golpe manda mais. Quem põe a velocidade chama antes
+function RobberyFX.Shove()
+	leave()
+	RobHands.Shove()
 end
 
 function RobberyFX.Start()

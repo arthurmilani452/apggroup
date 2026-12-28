@@ -24,15 +24,16 @@ ESTREITA = .66  # a fachada fica mais estreita que no mapa e o marco do telhado,
 
 
 def item(loja, desenho, view):
-    """O item do pedestal, redondo: a rodela pintada (oval) e a colada na bola (disco) saem com o triplo de lados."""
+    """O item do pedestal, redondo: a rodela pintada (oval; arco, a moeda do cofrinho) e a colada na bola (disco) saem com o triplo de lados."""
     def desenha():
-        oval, disco = loja.oval, nk.Casca.disco
+        oval, disco, arco = loja.oval, nk.Casca.disco, getattr(loja, "arco", None)
+        loja.arco = lambda r, a0, a1, n: arco(r, a0, a1, n * 3)
         loja.oval = lambda rx, ry, n=16, *a, **kw: oval(rx, ry, n * 3, *a, **kw)
         nk.Casca.disco = lambda self, label, cor, g, a, w, h, folga=1.03, n=10, **kw: disco(self, label, cor, g, a, w, h, folga, n * 3, **kw)
         try:
             return desenho()
         finally:
-            loja.oval, nk.Casca.disco = oval, disco
+            loja.oval, nk.Casca.disco, loja.arco = oval, disco, arco
     return base.liso(desenha, view)
 
 

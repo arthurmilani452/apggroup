@@ -102,7 +102,7 @@ local function put(at: CFrame, scale: number, squash: number)
 end
 
 local function build()
-	rig = MalaModel.New(BIG, FX.Folder(), DisputeLook)
+	rig = Kit.Model(BIG)
 	if not rig then
 		return
 	end
@@ -354,12 +354,12 @@ local function wear()
 	end
 	local top = topOf(character, head)
 	local now = hat
-	if now and (now.Head ~= head or now.User ~= id or math.abs(now.Top - top) > 0.06 or not now.Rig.Model.Parent) then
+	if now and (now.Head ~= head or now.User ~= id or math.abs(now.Top - top) > 0.06 or not now.Rig.Model.Parent or Kit.Late(now.Rig)) then
 		undress()
 		now = nil
 	end
 	if not now then
-		local new = MalaModel.New(SMALL, FX.Folder(), DisputeLook)
+		local new = Kit.Model(SMALL)
 		if not new then
 			return
 		end
@@ -460,6 +460,13 @@ function CrownFX.Start()
 				goal, goalSize = seat.Position, want
 			end
 		end)
+		if not flight and Kit.Late(rig) then
+			guard("modelo", function() -- o modelo chegou depois: a mesma coroa continua, no mesmo lugar, agora com ele
+				MalaModel.Drop(rig)
+				rig = Kit.Model(BIG)
+				step(0)
+			end)
+		end
 		guard("cabeça", wear)
 		guard("notas", gild)
 		if number("Crown") > 0 and not rig then

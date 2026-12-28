@@ -10,6 +10,7 @@
 	Ajustes, a buzina toca mais baixa e o toque baixo não toca. O nosso som ainda sem ID: toca o segundo do Config.HomeAlarm.Sounds no lugar.
 	A sirene: pula do meio do telhado de quem está sendo roubado (o cume é o encontro das duas empenas da casa), gira e pisca, com uma corneta de cada lado que
 	pula enquanto a buzina toca, e a frente da casa pisca junto. "Menos movimento": acesa e parada. "Gráficos leves": só a peça, sem luz nem facho.
+	A coroa da avenida (CrownFX) paira em cima da cumeeira: na casa dela a sirene nasce mais para a frente, no telhado, e as duas aparecem.
 ]]
 
 local Players = game:GetService("Players")
@@ -27,6 +28,7 @@ local C = Config.HomeAlarm
 local S = C.Siren
 local LIFT = 0.85 -- da ponta da empena até o alto da cumeeira (medido nos quatro modelos Casa1 a Casa4: 0,80 a 0,85)
 local SUNK = 6 -- quanto a sirene espera embaixo do telhado
+local ASIDE = 0.8 -- na casa da coroa: a que parte do caminho da cumeeira até a parede da frente ela nasce (o telhado já desceu, e a cúpula cabe na frente do aro)
 local GLASS = 1.4 -- o raio da cúpula de vidro (menos um fio, para o facho nascer encostado)
 local UP = CFrame.Angles(0, 0, math.pi / 2) -- o eixo do cilindro (X) em pé
 local ALONG = CFrame.Angles(0, math.pi / 2, 0) -- e deitado, para a frente
@@ -34,7 +36,9 @@ local ALONG = CFrame.Angles(0, math.pi / 2, 0) -- e deitado, para a frente
 local player = Players.LocalPlayer
 
 type Piece = { Part: BasePart, At: CFrame, Horn: number? }
-type Rig = { Model: Model, Built: Instance?, Frame: CFrame, Pieces: { Piece }, Mirror: BasePart, Lights: { { Light: Light, Power: number } }, Born: number, Gone: number? }
+type Rig = {
+	Model: Model, Built: Instance?, Aside: boolean, Frame: CFrame, Pieces: { Piece }, Mirror: BasePart, Lights: { { Light: Light, Power: number } }, Born: number, Gone: number?,
+}
 type House = {
 	Plot: Instance, Index: number, Horns: number,
 	Loud: number, Low: number, Up: number, -- até quando: a buzina, o toque baixo, a sirene no telhado
@@ -61,8 +65,15 @@ local function roleOf(house: House): string
 	return if player:GetAttribute("HomeIn") == house.Index then "Inside" else "Near"
 end
 
--- o alto do telhado: o meio das duas empenas da casa em blocos (com o modelo por cima, elas continuam lá, seguram o corpo). Sem casa, em cima da âncora
-local function ridge(plot: Instance): (CFrame?, boolean)
+-- a coroa da avenida está em cima desta casa? (quem diz é o servidor, o Game/Crown)
+local function crowned(house: House): boolean
+	local dispute = ReplicatedStorage:FindFirstChild("Dispute")
+	return dispute ~= nil and dispute:GetAttribute("Crown") == house.Index
+end
+
+-- o alto do telhado: o meio das duas empenas da casa em blocos (com o modelo por cima, elas continuam lá, seguram o corpo). Sem casa, em cima da âncora.
+-- aside = descendo a água da frente (o +Z do terreno é a rua): a parte ASIDE do fundo e da altura da empena
+local function ridge(plot: Instance, aside: boolean): (CFrame?, boolean)
 	local anchors = plot:FindFirstChild("Anchors")
 	if not (anchors and anchors:IsA("BasePart")) then
 		return nil, false
@@ -70,16 +81,18 @@ local function ridge(plot: Instance): (CFrame?, boolean)
 	local built = plot:FindFirstChild("Built")
 	local house = built and built:FindFirstChild("House")
 	local sum, n, tip = Vector3.zero, 0, 0
+	local down = Vector3.zero
 	for _, part in if house then house:GetChildren() else {} do
 		if part.Name == "Gable" and part:IsA("BasePart") then
 			local at = part.CFrame.Position
 			sum += at
 			n += 1
 			tip = at.Y + part.Size.Y / 2
+			down = if aside then anchors.CFrame.Rotation * Vector3.new(0, -part.Size.Y * ASIDE, part.Size.Z * ASIDE) else down
 		end
 	end
 	local at = if n > 0 then Vector3.new(sum.X / n, tip + LIFT, sum.Z / n) else anchors.CFrame.Position + Vector3.new(0, 12, 0)
-	return CFrame.new(at) * anchors.CFrame.Rotation, n > 0
+	return CFrame.new(at + down) * anchors.CFrame.Rotation, n > 0
 end
 
 local function sound(kind: string, looped: boolean): Sound?
@@ -172,7 +185,7 @@ local function still(): boolean
 end
 
 -- as peças, no quadro do cume (x = o cume da casa, +z = a rua): o pé entra no telhado
-local function build(house: House, frame: CFrame): Rig
+local function build(house: House, frame: CFrame, aside: boolean): Rig
 	local model = Instance.new("Model")
 	model.Name = "HomeSiren"
 	local pieces: { Piece } = {}
@@ -233,7 +246,7 @@ local function build(house: House, frame: CFrame): Rig
 		end
 	end
 	model.Parent = FX.Folder()
-	return { Model = model, Built = house.Plot:FindFirstChild("Built"), Frame = frame, Pieces = pieces, Mirror = mirror, Lights = lights, Born = os.clock(), Gone = nil }
+	return { Model = model, Built = house.Plot:FindFirstChild("Built"), Aside = aside, Frame = frame, Pieces = pieces, Mirror = mirror, Lights = lights, Born = os.clock(), Gone = nil }
 end
 
 -- 0 = escondida embaixo do telhado, 1 = no lugar (passa um pouco e volta, como uma mola)
@@ -267,8 +280,9 @@ end
 
 local function show(house: House, now: number)
 	local wanted = now < house.Up or house.Plot:GetAttribute("Robber") ~= nil
-	local rig = house.Rig
-	if rig and rig.Built ~= house.Plot:FindFirstChild("Built") then -- o terreno foi refeito (casa nova): o telhado pode ser outro
+	local rig, crown = house.Rig, crowned(house)
+	-- o terreno foi refeito (casa nova): o telhado pode ser outro. Ou a coroa acabou de pousar em cima dela
+	if rig and (rig.Built ~= house.Plot:FindFirstChild("Built") or (crown and not rig.Aside)) then
 		rig.Model:Destroy()
 		house.Rig, rig = nil, nil
 	end
@@ -276,9 +290,9 @@ local function show(house: House, now: number)
 		if rig then
 			rig.Gone, rig.Born = nil, now
 		else
-			local frame, roof = ridge(house.Plot)
+			local frame, roof = ridge(house.Plot, crown)
 			if frame and roof then
-				house.Rig = build(house, frame)
+				house.Rig = build(house, frame, crown)
 			end
 		end
 	elseif not wanted and rig and not rig.Gone then
