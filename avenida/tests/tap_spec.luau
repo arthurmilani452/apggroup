@@ -381,6 +381,52 @@ return function(t)
 	local x9, _, z9 = R.Along(route, route.Length + 5)
 	t.check(x0 == route.Points[1].X and z0 == route.Points[1].Z and x9 == route.Points[#route.Points].X and z9 == route.Points[#route.Points].Z, "nas pontas ela para")
 
+	-- os pedaços retos do fio: poucos, um emendado no outro, e nenhum foge do caminho
+	local function pieces(points, loose, most)
+		local list = R.Pieces(points, loose, most)
+		local want, worst, longest = 1, 0, 0
+		for _, p in list do
+			t.eq(p[1], want, "cada pedaço começa onde o outro acabou")
+			t.check(p[2] > p[1], "e anda para a frente")
+			want = p[2]
+			local a, b = points[p[1]], points[p[2]]
+			local dx, dy, dz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
+			local size = math.sqrt(dx * dx + dy * dy + dz * dz)
+			longest = math.max(longest, size)
+			for i = p[1] + 1, p[2] - 1 do
+				local px, py, pz = points[i][1] - a[1], points[i][2] - a[2], points[i][3] - a[3]
+				local k = math.clamp((px * dx + py * dy + pz * dz) / (size * size), 0, 1)
+				worst = math.max(worst, math.sqrt((px - dx * k) ^ 2 + (py - dy * k) ^ 2 + (pz - dz * k) ^ 2))
+			end
+		end
+		t.eq(want, #points, "até a outra ponta")
+		return #list, worst, longest
+	end
+	local line = {}
+	for i = 0, 20 do
+		table.insert(line, { i * 1.5, 0.3, 0 })
+	end
+	local n, _, long = pieces(line, 0.05, 12)
+	t.eq(n, 3, "reto: um pedaço comprido depois do outro")
+	t.check(long <= 12, "sem passar do maior")
+	local most, light = 0, 0
+	for from = 1, 7 do
+		for to = 1, 7 do
+			if from ~= to then
+				local points = {}
+				for _, at in R.Route(plot(from), plot(to), 4, from).Points do
+					table.insert(points, { at.X, if at.Floor then 0.4 else at.Y, at.Z })
+				end
+				local many, off = pieces(points, W.Loose[1], W.Piece)
+				local few, far = pieces(points, W.Loose[2], W.Piece)
+				t.check(off <= W.Loose[1] and far <= W.Loose[2], "nenhum foge do caminho")
+				most, light = math.max(most, many), math.max(light, few)
+			end
+		end
+	end
+	t.check(most <= 130, "o fio mais comprido em poucas peças: " .. most)
+	t.check(light <= 0.75 * most, "e em menos ainda nos gráficos leves: " .. light)
+
 	-- onde ele entra no jogo -------------------------------------------------------------------------------------------------------------------------
 	local function code(path)
 		return t.readFile("avenida/src/" .. path)

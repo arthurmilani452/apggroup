@@ -3556,6 +3556,7 @@ Config.Models = {
 	Caixa = 76162033033326,
 	CaixaCorreio = 136589091398052,
 	CaixaDagua = 122551255073772,
+	CaixaGato = 0,
 	CaixaLuz = 82354459723503,
 	CaixaPet = 71450813079782,
 	Calha = 104637869173594,
@@ -3776,6 +3777,7 @@ Config.Models = {
 	Garrafinha = 125437665503974,
 	Gato = 133641704114857,
 	GatoBandido = 121696749250952,
+	GatoMaquina = 0,
 	GazuaEstetoscopio = 107802252933656,
 	GazuaFerro = 110654717626280,
 	GazuaMartelo = 90227193530855,
@@ -3928,6 +3930,7 @@ Config.Models = {
 	NomeRelojoariaEn = 81623657028879,
 	NomeSorveteriaEn = 101139263065734,
 	NotaChao = 72657330909988,
+	NotaFio = 0,
 	NotasMaoLeve = 91313381370163,
 	Obelisco = 108188894877586,
 	ObrPedreiro = 71357209021497,
@@ -3967,6 +3970,7 @@ Config.Models = {
 	Parquinho = 133179554550299,
 	Passarela = 94394060856505,
 	PassarinhoTonto = 80890176707627,
+	PataGato = 0,
 	PeDeCabra = 81268903754360,
 	PecaBateria = 99512874192634,
 	PecaBigode = 105755311051935,
@@ -7647,7 +7651,7 @@ Config.Tap = {
 	Hold = 2, CutHold = 1, Near = 9, CutNear = 10,
 	Wind = 40, MinWind = 120, Tick = 1,
 	Point = { 4.2, 3, 0 },
-	Box = { { -5.2, 4.4 }, { -5.6, 5 }, { -5.9, 6.2 }, { -5.9, 7.2 } }, BoxSize = { 2.3, 2.4, 0.9 },
+	Box = { { -5.2, 4.9 }, { -5.6, 5 }, { -5.9, 6.2 }, { -5.9, 7.2 } }, BoxSize = { 2.3, 2.4, 0.9 },
 	Event = "gato_fim", -- Analytics (valor: quanto trouxe; campo: como = cortado, tempo ou saiu)
 	-- o fio (TapRules.Route), da caixinha à casa do ladrão, rente ao chão. No terreno: x = para o lado, z = para a praça (studs)
 	Wire = {
@@ -7658,7 +7662,58 @@ Config.Tap = {
 		-- a volta da praça, por dentro dos bancos: o raio; o desvio do Barão Toucinho { ângulo, quanto, largura }; e a faixa de cada casa
 		Ring = 34.62, Dip = { 135, 2.9, 11 }, Lane = 0.44,
 		Bend = 5, Sway = { 0.13, 0.34 }, -- o raio das curvas, e o balanço de fio largado no chão (quanto, por stud)
+		Loose = { 0.06, 0.16 }, Piece = 12, -- quanto um pedaço reto pode fugir do caminho (e nos gráficos leves), e o maior deles (studs)
 	},
+}
+-- Como o gato aparece (StarterPlayerScripts/TapFX; as poses e o tempo de cada coisa moram no Shared/TapActs)
+--   Cat              as juntas do gatinho, o pai antes do filho: Label = o começo do nome das peças; At = o ponto de giro no modelo (o do Disputa.py)
+--   Color            a cor do fio (o rabo dele é o mesmo fio)
+--   HeadScale, HoleUp   a cabeça dele no buraco da caixinha: o tamanho, e o meio do buraco acima do meio da caixa (studs)
+--   Peek             feito cuco: de quanto em quanto tempo ele põe a cara para fora, e por quanto { a volta inteira, fora } (s)
+--   Fear             quem pode arrancar o fio chegou a tantos studs da caixinha: ele se esconde e treme. Pull = quanto a caixa sacode enquanto puxam (studs)
+--   Grow, Back       o fio corre até a casa do ladrão, e recolhe para lá quando acaba (s)
+--   Notes            as notinhas dentro do fio: { uma a cada tantos studs, quantos studs andam por segundo }
+--   See, Near        até onde, da câmera, o fio e as notinhas se mexem; e o gatinho da caixa e o da máquina (studs)
+--   Bite             onde as presas pegam em cada máquina (Maquina1 a Maquina15), no quadro dela e em studs do salão: { x, altura, z, para onde ele olha }
+--                    (graus: 0 = o +Z da máquina, abrindo para o +X). Medido no modelo de cada uma: ele fica em pé no chão e nada dele entra nela
+--   Size             o tamanho dele dentro de casa
+--   Cord             o rabo-fio no salão: por onde entra na parede { x, altura, z } (no quadro da máquina) e a meia grossura
+--   Escape           a fuga. No terreno (x = para o lado, z = para a praça): Land = onde ele cai do pulo; Hole = o bueiro, e o tamanho dele; Lap = a volta
+--                    que ele dá em redor, esperando a tampa abrir (raio); Run = studs por segundo; Stride = o chão de um galope
+Config.TapLook = {
+	Cat = {
+		{ Label = "Corpo" },
+		{ Label = "Cabeca", Parent = "Corpo", At = { 0, 1.06, -0.5 } },
+		{ Label = "Queixo", Parent = "Cabeca", At = { 0, 1.2, -0.96 } },
+		{ Label = "Pisca", Parent = "Cabeca", At = { 0, 1.5, -1.2 } },
+		{ Label = "PataFE", Parent = "Corpo", At = { -0.315, 0.56, -0.31 } },
+		{ Label = "PataFD", Parent = "Corpo", At = { 0.315, 0.56, -0.31 } },
+		{ Label = "PataTE", Parent = "Corpo", At = { -0.315, 0.56, 0.36 } },
+		{ Label = "PataTD", Parent = "Corpo", At = { 0.315, 0.56, 0.36 } },
+		{ Label = "Rabo", Parent = "Corpo", At = { 0, 0.84, 0.56 } },
+		{ Label = "Chave", Parent = "Corpo", At = { 0, 1.25, 0.085 } },
+	},
+	Color = { 255, 122, 26 },
+	HeadScale = 0.96, HoleUp = 0.17,
+	Peek = { 8, 3.4 }, Fear = 14, Pull = 0.06,
+	Grow = 1.8, Back = 1,
+	Notes = { 40, 30 },
+	See = 170, Near = 90,
+	Bite = {
+		{ 1.57, 1.33, -3.69, 25 }, { 3.28, 1.33, -2.04, 25 }, { 0.97, 1.33, -2.54, 20 }, { 1.02, 1.33, -2.16, 15 }, { 0.5, 1.33, -4.26, 25 },
+		{ 5.24, 1.33, -1.21, 25 }, { 3.13, 1.33, -4.9, 25 }, { 5.84, 1.33, -1.33, 25 }, { 4.07, 1.33, -1, 15 }, { 5.58, 1.33, -0.89, 35 },
+		{ 2.78, 1.13, -4.92, 25 }, { -2.6, 1.13, -3.43, 20 }, { 1.51, 1.33, -2.92, 25 }, { 3.38, 0.93, -3.62, 25 }, { 1.2, 1.13, -3.51, 15 },
+	},
+	Size = 1.15,
+	Cord = { At = { -7.75, 1.3, -4.8 }, Radius = 0.11 },
+	Escape = { Land = { -3.3, 3.4 }, Hole = { 1, 9.2, 1.25 }, Lap = 2.6, Run = 17, Stride = 4.6 },
+	-- as fumacinhas e faíscas (FX.Puff): Spark = o choque (quem pôs, a mordida, quem arrancou); Bit = a faisquinha de cada puxão; Dust = a poeira das patas;
+	-- Poof = a caixinha que some; Arrive = o dinheiro chegando na casa do ladrão
+	Spark = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 24, Life = 0.5, Speed = 17, Spread = 80, Size = { 0.8, 0 }, Alpha = 0, Color = { 255, 226, 120 }, Glow = 1, Rise = -18, Drag = 2 },
+	Bit = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 5, Life = 0.35, Speed = 8, Spread = 70, Size = { 0.45, 0 }, Alpha = 0, Color = { 255, 236, 150 }, Glow = 1, Rise = -14, Drag = 2 },
+	Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 8, Life = 0.55, Speed = 6, Spread = 80, Size = { 0.7, 1.7 }, Alpha = 0.45, Color = { 232, 222, 206 }, Glow = 0.1, Rise = 2, Drag = 4 },
+	Poof = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.7, Speed = 7, Spread = 180, Size = { 1, 2.6 }, Alpha = 0.35, Color = { 255, 240, 214 }, Glow = 0.2, Rise = 3, Drag = 4 },
+	Arrive = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 16, Life = 0.6, Speed = 12, Spread = 70, Size = { 0.7, 0 }, Alpha = 0, Color = { 150, 255, 170 }, Glow = 1, Rise = -10, Drag = 2 },
 }
 -- <<< COROA, GATO E SAPATO DE OURO --------------------------------------------------------------------------------------------------------------
 

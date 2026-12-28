@@ -116016,5 +116016,517 @@
   },
   "drawn": 515,
   "script": "LojaCambio.py"
+ },
+ {
+  "name": "CaixaGato",
+  "triangles": 1100,
+  "limit": 1200,
+  "parts": [
+   "Caixa_858B99",
+   "Caixa_8791A1",
+   "Caixa_C6CAD2",
+   "Fundo_181E3E",
+   "Fundo_2F7FF0",
+   "Fundo_E8304A",
+   "Fundo_FFC22E",
+   "Pivot",
+   "Porta_181E3E",
+   "Porta_AEB6C2",
+   "Porta_C6CAD2",
+   "Porta_E8304A",
+   "Porta_FF7A1A",
+   "Porta_FFD23A",
+   "Porta_FFFFFF"
+  ],
+  "part_centers": {
+   "Caixa_858B99": [
+    0.0,
+    1.232,
+    -0.541
+   ],
+   "Caixa_8791A1": [
+    0.0,
+    0.0,
+    -0.31
+   ],
+   "Caixa_C6CAD2": [
+    -0.55,
+    1.667,
+    -0.192
+   ],
+   "Fundo_181E3E": [
+    0.15,
+    0.0,
+    -0.35
+   ],
+   "Fundo_2F7FF0": [
+    0.265,
+    0.132,
+    -0.19
+   ],
+   "Fundo_E8304A": [
+    -0.37,
+    0.072,
+    -0.19
+   ],
+   "Fundo_FFC22E": [
+    0.489,
+    -0.048,
+    -0.19
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Porta_181E3E": [
+    0.721,
+    -0.865,
+    -0.928
+   ],
+   "Porta_AEB6C2": [
+    0.0,
+    0.0,
+    -0.78
+   ],
+   "Porta_C6CAD2": [
+    0.142,
+    -0.07,
+    -0.786
+   ],
+   "Porta_E8304A": [
+    -0.675,
+    -0.785,
+    -0.925
+   ],
+   "Porta_FF7A1A": [
+    0.0,
+    0.17,
+    -0.87
+   ],
+   "Porta_FFD23A": [
+    0.72,
+    -0.827,
+    -0.9
+   ],
+   "Porta_FFFFFF": [
+    -0.72,
+    -0.82,
+    -0.915
+   ]
+  },
+  "min": [
+   -1.31,
+   -1.2,
+   -1.081
+  ],
+  "max": [
+   1.31,
+   2.185,
+   0.084
+  ],
+  "center": [
+   0.0,
+   0.492,
+   -0.498
+  ],
+  "size": [
+   2.62,
+   3.385,
+   1.166
+  ],
+  "longest": 3.385,
+  "pivot": true,
+  "spin_axes": {
+   "Porta": {
+    "point": [
+     1.06,
+     0.0,
+     -0.68
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 1147,
+  "script": "Disputa.py"
+ },
+ {
+  "name": "GatoMaquina",
+  "triangles": 2835,
+  "limit": 3000,
+  "parts": [
+   "Cabeca_181E3E",
+   "Cabeca_7A1730",
+   "Cabeca_8BF060",
+   "Cabeca_C6CAD2",
+   "Cabeca_D0702E",
+   "Cabeca_FF7A1A",
+   "Cabeca_FF7F96",
+   "Cabeca_FFC22E",
+   "Cabeca_FFE9C4",
+   "Cabeca_FFFFFF",
+   "Chave_858B99",
+   "Chave_FFC22E",
+   "Corpo_181E3E",
+   "Corpo_858B99",
+   "Corpo_C6CAD2",
+   "Corpo_FF7A1A",
+   "Corpo_FFD23A",
+   "Corpo_FFE9C4",
+   "PataFD_181E3E",
+   "PataFD_C6CAD2",
+   "PataFD_FFE9C4",
+   "PataFE_181E3E",
+   "PataFE_C6CAD2",
+   "PataFE_FFE9C4",
+   "PataTD_181E3E",
+   "PataTD_C6CAD2",
+   "PataTD_FFE9C4",
+   "PataTE_181E3E",
+   "PataTE_C6CAD2",
+   "PataTE_FFE9C4",
+   "Pisca_181E3E",
+   "Pisca_F2D7A6",
+   "Pivot",
+   "Queixo_FFFFFF",
+   "Rabo_181E3E",
+   "Rabo_FF7A1A",
+   "Rabo_FFC22E"
+  ],
+  "part_centers": {
+   "Cabeca_181E3E": [
+    0.0,
+    1.563,
+    -0.58
+   ],
+   "Cabeca_7A1730": [
+    0.003,
+    1.2,
+    -1.027
+   ],
+   "Cabeca_8BF060": [
+    0.0,
+    1.576,
+    -1.252
+   ],
+   "Cabeca_C6CAD2": [
+    0.0,
+    1.569,
+    -1.214
+   ],
+   "Cabeca_D0702E": [
+    0.0,
+    1.38,
+    -1.157
+   ],
+   "Cabeca_FF7A1A": [
+    -0.002,
+    1.854,
+    -0.876
+   ],
+   "Cabeca_FF7F96": [
+    0.0,
+    1.43,
+    -1.31
+   ],
+   "Cabeca_FFC22E": [
+    0.262,
+    1.625,
+    -1.043
+   ],
+   "Cabeca_FFE9C4": [
+    0.003,
+    1.704,
+    -0.658
+   ],
+   "Cabeca_FFFFFF": [
+    0.04,
+    1.422,
+    -1.173
+   ],
+   "Chave_858B99": [
+    0.0,
+    1.245,
+    0.082
+   ],
+   "Chave_FFC22E": [
+    0.005,
+    1.576,
+    0.085
+   ],
+   "Corpo_181E3E": [
+    0.002,
+    0.858,
+    0.391
+   ],
+   "Corpo_858B99": [
+    0.0,
+    0.971,
+    -0.31
+   ],
+   "Corpo_C6CAD2": [
+    0.0,
+    0.81,
+    0.085
+   ],
+   "Corpo_FF7A1A": [
+    -0.0,
+    1.03,
+    0.103
+   ],
+   "Corpo_FFD23A": [
+    0.0,
+    0.883,
+    0.382
+   ],
+   "Corpo_FFE9C4": [
+    0.0,
+    0.81,
+    0.006
+   ],
+   "PataFD_181E3E": [
+    0.315,
+    0.083,
+    -0.365
+   ],
+   "PataFD_C6CAD2": [
+    0.442,
+    0.54,
+    -0.306
+   ],
+   "PataFD_FFE9C4": [
+    0.315,
+    0.388,
+    -0.365
+   ],
+   "PataFE_181E3E": [
+    -0.315,
+    0.083,
+    -0.365
+   ],
+   "PataFE_C6CAD2": [
+    -0.442,
+    0.54,
+    -0.314
+   ],
+   "PataFE_FFE9C4": [
+    -0.315,
+    0.388,
+    -0.365
+   ],
+   "PataTD_181E3E": [
+    0.315,
+    0.083,
+    0.305
+   ],
+   "PataTD_C6CAD2": [
+    0.442,
+    0.54,
+    0.364
+   ],
+   "PataTD_FFE9C4": [
+    0.315,
+    0.388,
+    0.305
+   ],
+   "PataTE_181E3E": [
+    -0.315,
+    0.083,
+    0.305
+   ],
+   "PataTE_C6CAD2": [
+    -0.442,
+    0.54,
+    0.356
+   ],
+   "PataTE_FFE9C4": [
+    -0.315,
+    0.388,
+    0.305
+   ],
+   "Pisca_181E3E": [
+    0.0,
+    1.576,
+    -1.266
+   ],
+   "Pisca_F2D7A6": [
+    0.0,
+    1.517,
+    -1.321
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Queixo_FFFFFF": [
+    0.003,
+    1.165,
+    -1.072
+   ],
+   "Rabo_181E3E": [
+    0.0,
+    1.412,
+    0.953
+   ],
+   "Rabo_FF7A1A": [
+    0.0,
+    1.394,
+    0.847
+   ],
+   "Rabo_FFC22E": [
+    0.0,
+    2.001,
+    1.461
+   ]
+  },
+  "min": [
+   -0.88,
+   -0.05,
+   -1.365
+  ],
+  "max": [
+   0.88,
+   2.458,
+   1.565
+  ],
+  "center": [
+   0.0,
+   1.204,
+   0.1
+  ],
+  "size": [
+   1.76,
+   2.508,
+   2.93
+  ],
+  "longest": 2.93,
+  "pivot": true,
+  "drawn": 2987,
+  "script": "Disputa.py"
+ },
+ {
+  "name": "NotaFio",
+  "triangles": 320,
+  "limit": 420,
+  "parts": [
+   "Nota_2FB457",
+   "Nota_D9F5C4",
+   "Nota_FF7A1A",
+   "Nota_FFC22E",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Nota_2FB457": [
+    0.0,
+    0.217,
+    0.0
+   ],
+   "Nota_D9F5C4": [
+    0.0,
+    0.45,
+    0.0
+   ],
+   "Nota_FF7A1A": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Nota_FFC22E": [
+    0.0,
+    0.575,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.545,
+   -0.5,
+   -1.15
+  ],
+  "max": [
+   0.545,
+   0.615,
+   1.15
+  ],
+  "center": [
+   0.0,
+   0.058,
+   0.0
+  ],
+  "size": [
+   1.089,
+   1.115,
+   2.3
+  ],
+  "longest": 2.3,
+  "pivot": true,
+  "drawn": 320,
+  "script": "Disputa.py"
+ },
+ {
+  "name": "PataGato",
+  "triangles": 638,
+  "limit": 640,
+  "parts": [
+   "Pata_181E3E",
+   "Pata_FF7A1A",
+   "Pata_FFF6E2",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Pata_181E3E": [
+    0.0,
+    -0.013,
+    -0.145
+   ],
+   "Pata_FF7A1A": [
+    0.007,
+    -0.2,
+    -0.21
+   ],
+   "Pata_FFF6E2": [
+    0.0,
+    -0.01,
+    -0.05
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -0.7,
+   -0.752,
+   -0.285
+  ],
+  "max": [
+   0.701,
+   0.732,
+   0.05
+  ],
+  "center": [
+   0.0,
+   -0.01,
+   -0.117
+  ],
+  "size": [
+   1.401,
+   1.484,
+   0.335
+  ],
+  "longest": 1.484,
+  "pivot": true,
+  "drawn": 640,
+  "script": "Disputa.py"
  }
 ]

@@ -10,6 +10,8 @@
 	                                    onde ele olha); nivel = o da casa da vítima (a caixinha muda de altura); faixa = o número do terreno dela. Cada ponto:
 	                                    X, Z, e Y = a altura na parede, ou Floor = true: no chão, e quem acha a altura do piso é a tela
 	  TapRules.Along(caminho, s)      - o ponto a `s` studs do começo: x, y, z, está no chão?, e para onde ele anda (dx, dz)
+	  TapRules.Pieces(pontos, folga, maior) - os pedaços retos que desenham o fio: { { do ponto, ao ponto } }. pontos = { { x, y, z } } já com a altura do
+	                                    chão; nenhum ponto fica a mais de `folga` do pedaço dele, e nenhum pedaço passa de `maior` studs
 ]]
 
 local Config = require(script.Parent.Config)
@@ -197,6 +199,35 @@ function TapRules.Along(route: Route, s: number): (number, number, number, boole
 	local dx, dz = b.X - a.X, b.Z - a.Z
 	local flat = math.max(1e-6, math.sqrt(dx * dx + dz * dz))
 	return a.X + dx * k, a.Y + (b.Y - a.Y) * k, a.Z + dz * k, if k < 0.5 then a.Floor else b.Floor, dx / flat, dz / flat
+end
+
+function TapRules.Pieces(points: { Node }, loose: number, most: number): { { number } }
+	-- todos os pontos do meio cabem num pedaço reto de i a j?
+	local function straight(i: number, j: number): boolean
+		local a, b = points[i], points[j]
+		local size = far(a, b)
+		if size > most then
+			return false
+		end
+		for m = i + 1, j - 1 do
+			local p = points[m]
+			local k = ((p[1] - a[1]) * (b[1] - a[1]) + (p[2] - a[2]) * (b[2] - a[2]) + (p[3] - a[3]) * (b[3] - a[3])) / math.max(1e-6, size * size)
+			if far(p, between(a, b, math.clamp(k, 0, 1))) > loose then
+				return false
+			end
+		end
+		return true
+	end
+	local out, i = {}, 1
+	while i < #points do
+		local j = i + 1
+		while j < #points and straight(i, j + 1) do
+			j += 1
+		end
+		table.insert(out, { i, j })
+		i = j
+	end
+	return out
 end
 
 return TapRules
