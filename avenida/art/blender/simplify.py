@@ -74,7 +74,7 @@ DISTANCE |= {"PlacaCartao": None, "BandeiraQuadrilha": None}
 # ---- fim do cartão e da quadrilha
 DISTANCE |= {"CartazProcurado": None, "CarimboGigante": None, "MarcaCarimbo": None}  # a vingança (Vinganca.py): no portão se chega de pertinho
 # a disputa (Disputa.py): a câmera da cena da coroa passa de pertinho, e no gatinho e na caixinha dele se encosta
-DISTANCE |= {"CoroaAvenida": None, "CoroaCabeca": None, "GatoMaquina": None, "CaixaGato": None, "PataGato": None, "NotaFio": None}
+DISTANCE |= {"CoroaAvenida": None, "CoroaCabeca": None, "GatoMaquina": None, "CaixaGato": None, "PataGato": None, "NotaFio": None, "TenisAsa": None, "PegadaOuro": None}
 # o Delegado Robô (Robo.py): um só, visto de 15 a 40 studs, com a cena de entrada chegando perto; o resto já nasce leve e se vê de pertinho
 DISTANCE |= {"DelegadoRobo": 15, "MiniDelegado": None, "Rosquinha": None, "BuracoPe": None, "Rachadura": None, "Peca": None}
 # ---- a cadeia (Cadeia.py) e o túnel (Tunel.py): a câmera das cenas chega de pertinho, e o que vai na mão já nasce leve

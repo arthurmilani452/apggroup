@@ -12,6 +12,7 @@ As peças que se mexem têm rótulo próprio, e o ponto e o eixo delas saem no m
 Aqui ficam os níveis 1 a 5 e as formas que todas usam; do 6 ao 10, no EsteirasGuarda2.py; do 11 ao 15, no EsteirasGuarda3.py.
 
 Rodar: python3 avenida/builder/build.py e depois python3 avenida/art/blender/build_all.py EsteirasGuarda"""
+import copy
 import math
 import os
 import sys
@@ -227,10 +228,12 @@ def eye(m, clay, p, way, r, iris, liner, lid, wide=1.15, tilt=0.0, look=0.55, wh
             bowl("Palpebra", lid, r * 1.12, x=0.02, deep=0.62, wide=wide, seg=10, rings=2, **(lid_mat or {}))
 
 
-def shade(m, color, at, size, segments=7, rings=5, **mat):
-    """O vulto do corpo: uma bola simples escondida dentro do desenho de perto. De longe o corpo detalhado some (Perto) e é ela que segura o rabo e a
-    cabeça no lugar."""
-    m.sphere("Vulto", color, 1.0, pos=at, scale=size, segments=segments, rings=rings, **mat)
+def shade(m, clay, triangles, base, regions=(), inset=0.2, cell=0.34):
+    """O vulto do corpo: a mesma argila com poucos triângulos e um dedo para dentro, escondida debaixo da pele de perto. De longe a pele some (Perto) e
+    fica ele: as costas cheias, o quadril largo, o rabo e a cabeça com onde se apoiar. `base`: (cor, material); cada região: (cor, material, conta)."""
+    inner = copy.copy(clay)
+    inner.field = lambda q: clay.field(q) + inset
+    paint(m, inner, triangles, ("Vulto", *base), [("Vulto", *row) for row in regions], cell=cell)
 
 
 def head(m, y=7.62, k=1.2, x=-5.2, turn=0.0):
@@ -394,6 +397,7 @@ def academia():
     for s in SIDES:
         cup = lp.rounded_outline([(-0.75, 0.0), (0.75, 0.0), (0.75, 1.5), (0.38, 1.5), (0.38, 0.86), (-0.38, 0.86), (-0.38, 1.5), (-0.75, 1.5)], [0.02, 0.02, 0.16, 0.16, 0.3, 0.3, 0.16, 0.16], 2)
         m.prism("Gancho", blue, cup, 0.6, pos=(x, TOP_OUT - 0.1, s * 1.9), plane="XY")
+        m.box("Vulto", blue, (1.3, 1.0, 0.5), (x, TOP_OUT + 0.35, s * 1.9))  # de longe, o miolo do berço: a barra não fica no ar
     m.cylinder("Barra", CHROME, 7.2, 0.24, pos=bar, axis="Z", segments=9, **METAL)
     for s in SIDES:
         m.cylinder("Barra", CHROME, 0.34, 0.56, pos=(x, y, s * 3.74), axis="Z", segments=10, bevel=0.08, **METAL)
@@ -404,8 +408,8 @@ def academia():
         m.lathe("Barra", CHROME, [(0.3, 0.0), (0.3, 0.42), (0.22, 0.5), (0.0, 0.5)], pos=(x, y, s * 6.0), rot=(90 * s, 0, 0), segments=9, **METAL)
 
     # as costas, para a praça: a caixa azul do motor com a chapa preta, a ventoinha de cromo, as frestas e as rodinhas de carregar
-    soft(m, "Costas", blue, (1.2, 6.9, 6.6), (-6.35, 3.75, 0), 1.3, plane="ZY", bevel=0.36, segments=2, steps=4)
-    soft(m, "Costas", navy, (0.3, 6.0, 5.6), (-6.88, 3.75, 0), 0.95, plane="ZY", bevel=0.1, segments=1, steps=3)
+    soft(m, "Vulto", blue, (1.2, 6.9, 6.6), (-6.35, 3.75, 0), 1.3, plane="ZY", bevel=0.36, segments=2, steps=4)
+    soft(m, "Vulto", navy, (0.3, 6.0, 5.6), (-6.88, 3.75, 0), 0.95, plane="ZY", bevel=0.1, segments=1, steps=3)
     for k in range(3):
         m.box("Costas", CHROME, (0.12, 0.17, 3.7 - 0.5 * k), (-7.06, 6.2 - 0.34 * k, 0), **METAL)
     for s in SIDES:  # os raios brancos dos cantos de baixo
@@ -526,7 +530,7 @@ def caramelo():
     saddle = either(egg((-9.0, 6.1, 0), (2.2, 2.3, 1.9)), egg((-9.0, 3.9, 0), (2.0, 2.0, 1.1)))
     socks = egg((-6.4, 0.3, 3.75), (1.3, 0.62, 0.95), pair=True)
     paint(m, b, 540, ("Corpo", fur, ""), [("Corpo", cream, "", socks), ("Corpo", back, "", saddle)], cell=0.2)
-    shade(m, fur, (-7.0, 4.3, 0), (1.55, 4.1, 2.2))
+    shade(m, b, 120, (fur, ""), [(cream, "", socks)], inset=0.3)
     # o rabo em gancho, de ponta branca
     pts, rad = curve([(-8.4, 1.6, 0), (-9.7, 2.2, 0), (-10.7, 3.5, 0), (-10.8, 5.0, 0), (-9.9, 5.9, 0), (-9.1, 5.4, 0)], [0.55, 0.66, 0.72, 0.68, 0.52, 0.2], n=2)
     m.tube("Rabo", fur, pts[:-3], rad[:-3], segments=9, cap_rings=0)
@@ -620,6 +624,7 @@ def capivara():
     soft(top, "Toalha", white, (2.0, 0.3, 1.8), (-5.6, 12.56, 0), 0.3, plane="XZ", bevel=0.12, segments=1, steps=2)
     for z in (-0.55, 0.55):
         top.box("Toalha", blue, (2.02, 0.03, 0.2), (-5.6, 12.725, z))
+    top.box("Vulto", white, (1.6, 0.6, 1.3), (-5.58, 12.4, 0))  # de longe, o miolo da toalhinha: a laranja senta nele
     top.sphere("Laranja", orange, 0.92, pos=(-5.6, 13.5, 0), scale=(1, 0.93, 1), segments=12, rings=7)
     top.cylinder("Laranja", leaf, 0.22, 0.09, pos=(-5.6, 14.42, 0), segments=6)
     for turn in (20, 150):
@@ -684,7 +689,7 @@ def capivara():
     b.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
     b.slice((0, 2.8, 0), (0, -1, 0), k=0.02)
     paint(m, b, 360, ("Corpo", fur, ""), cell=0.21)
-    shade(m, fur, (-7.85, 5.4, 0), (1.55, 3.6, 2.2))
+    shade(m, b, 90, (fur, ""))
     return e.done()
 
 
@@ -782,15 +787,15 @@ def tucano():
     b.ball((-7.8, 5.0, 1.75), (1.35, 3.6, 1.35), rot=(-7, 0, 0), k=0.14, pair=True)
     b.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
     b.slice((0, 0.03, 0), (0, -1, 0), k=0.02)
-    wings = egg((-7.8, 5.0, 1.75), (1.5, 3.72, 1.45), rot=(-7, 0, 0), pair=True)
-    paint(m, b, 450, ("Corpo", night, ""), [("Corpo", violet, "", wings), ("Corpo", white, "", egg((-8.6, 2.6, 0), (1.2, 1.15, 1.6)))], cell=0.2)
+    wings, rump = egg((-7.8, 5.0, 1.75), (1.5, 3.72, 1.45), rot=(-7, 0, 0), pair=True), egg((-8.6, 2.6, 0), (1.2, 1.15, 1.6))
+    paint(m, b, 450, ("Corpo", night, ""), [("Corpo", violet, "", wings), ("Corpo", white, "", rump)], cell=0.2)
     for s in SIDES:
         for k, (color, line) in enumerate((
                 (cyan, [(-8.4, 7.4, 1.2), (-9.2, 6.0, 2.3), (-9.2, 4.6, 2.9), (-8.6, 3.0, 2.7)]),
                 (pink, [(-8.8, 6.6, 1.0), (-9.2, 5.0, 1.9), (-9.1, 3.6, 2.3), (-8.4, 2.2, 2.1)]),
                 (cyan, [(-9.0, 5.6, 0.85), (-9.2, 4.2, 1.5), (-8.9, 2.9, 1.75), (-8.4, 1.7, 1.55)]))):
             stroke(m, b, "Neon", color, [(x, y, z * s) for x, y, z in line], 0.1, n=2, **NEON)
-    shade(m, night, (-7.0, 4.4, 0), (1.5, 4.1, 2.1))
+    shade(m, b, 100, (night, ""), [(violet, "", wings), (white, "", rump)], inset=0.3)
     for dz, reach, low in ((0.0, -11.2, 0.75), (0.62, -10.7, 0.62), (-0.62, -10.7, 0.62)):
         feather(m, "Rabo", night, [(-8.1, 2.5, dz * 0.7), (-9.5, 1.5, dz * 1.2), (reach, low, dz * 2.3)], 0.62, 0.2, up=(0.5, 1, 0), tip=cyan if dz == 0 else pink, cut=0.72, **NEON)
     return e.done()
@@ -931,6 +936,10 @@ def velha():
     # as costas: a caixa amassada, o buraco da tampa que caiu com as engrenagens, a tábua pregada, os fios e o tijolo no lugar da rodinha
     soft(m, "Costas", mint, (1.2, 7.3, 6.6), (-6.35, 3.95, 0), 1.2, plane="ZY", bevel=0.34, segments=2, steps=4)
     soft(m, "Costas", dark, (0.12, 4.0, 4.6), (-6.95, 3.6, 0), 0.7, plane="ZY", bevel=0.03, segments=1, steps=3)
+    # de longe, o miolo delas: a engrenagem fica encostada no buraco escuro, e o pombo no ninho
+    m.prism("Vulto", mint, lp.rounded_outline([(-3.2, 0.4), (3.2, 0.4), (3.2, 7.5), (-3.2, 7.5)], 1.1, 2), 0.9, pos=(-6.35, 0, 0), plane="ZY")
+    m.prism("Vulto", dark, lp.rounded_outline([(-2.2, 1.7), (2.2, 1.7), (2.2, 5.5), (-2.2, 5.5)], 0.6, 1), 0.12, pos=(-6.84, 0, 0), plane="ZY")
+    m.cylinder("Vulto", straw, 0.5, 1.8, pos=(-5.35, 8.4, 0), segments=10)
     m.loop("Costas", rust, [(-6.95, 3.6 + y, z) for z, y in lp.rounded_outline([(-2.3, -2.0), (2.3, -2.0), (2.3, 2.0), (-2.3, 2.0)], 0.7, 3)], 0.16, segments=5)
     def cog(label, color, r, pos, teeth):
         q = Sub(m, pos, (0, 0, 90))

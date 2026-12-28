@@ -12,6 +12,9 @@
   CaixaGato     a caixa de luz da parede em que ele se esconde, com o buraco redondo na porta. A origem é o meio das costas (a parede), a frente é -Z.
                 Rótulos: Caixa, Fundo e Porta (gira em pé na dobradiça, do lado +X).
   PataGato      a patinha na parede de quem pôs o gato, por onde o fio entra. A origem é o meio das costas, a frente é -Z. Rótulo: Pata.
+  TenisAsa      o tênis de ouro de cano alto, com asas, em cima da esteira de quem corre mais. A origem é o meio da sola, o bico é -Z. Rótulos: Tenis,
+                AsaE e AsaD (batem no eixo Z, na junta: Config.ShoeLook.Wing).
+  PegadaOuro    a pegada que o dono dele deixa no chão. A origem é o meio dela, no chão, o bico é -Z. Rótulo: Pegada.
   NotaFio       a notinha que corre dentro do fio: ele incha onde ela passa. A origem é o meio do fio, que anda no Z. Rótulo: Nota.
 
 Rodar: python3 avenida/art/blender/build_all.py Disputa"""
@@ -331,7 +334,7 @@ RAIO_ = [(0.14, 0.5), (-0.30, -0.08), (-0.04, -0.06), (-0.16, -0.5), (0.31, 0.12
 def gato():
     m = Peca("GatoMaquina", 3000, view=(-0.95, 0.42, -1.2))
     m.sharp = math.radians(64)
-    for r in ("Corpo", "Cabeca", "Queixo", "Pisca", "PataFE", "PataFD", "PataTE", "PataTD", "Rabo", "Chave"):
+    for r in ("Corpo", "Cabeca", "Queixo", "Pisca", "Astuto", "PataFE", "PataFD", "PataTE", "PataTD", "Rabo", "Chave"):
         m.separate(r)
     q = Q(m)
 
@@ -415,7 +418,7 @@ def gato():
         # a pálpebra de lata: fecha o olho em cima de uma reta que desce para o nariz
         a0, a1 = (math.radians(v) for v in ((14, 192) if s < 0 else (-12, 166)))
         arco = [(r * 1.03 * math.cos(a0 + (a1 - a0) * i / 9), r * 1.03 * math.sin(a0 + (a1 - a0) * i / 9)) for i in range(10)]
-        g.aberta("Cabeca", NOITE, shape_figura, pontos=arco, alto=0.09)
+        g.aberta("Astuto", NOITE, shape_figura, pontos=arco, alto=0.09)  # peça solta: no susto ela some e o olho arregala
         g.aberta("Pisca", NOITE, k.shape_torno, rot=(-90, 0, 0), perfil=[(r * 1.05, 0.04), (r * 0.98, 0.092), (0, 0.112)], seg=10, topo=False)
         g.aberta("Pisca", LATA2, shape_figura, pontos=[(r * 0.8 * x, -0.03 - 0.05 * (1 - x * x) + b) for x, b in ((-1, 0), (-0.5, -0.016), (0, -0.02), (0.5, -0.016), (1, 0), (0.5, 0.016), (0, 0.02), (-0.5, 0.016))],
                  alto=0.118, beira=False)
@@ -444,7 +447,7 @@ def gato():
     q.torus("Cabeca", OURO, 0.075, 0.021, pos=tuple(p), rot=(90, 25, 0), segments=8, tube_segments=3)
 
     # a chave de corda, nas costas
-    q.cylinder("Chave", ACO2, 0.06, 0.10, pos=(0, 1.245, 0.085), segments=9)
+    q.cylinder("Chave", OURO, 0.06, 0.10, pos=(0, 1.245, 0.085), segments=9)
     q.cylinder("Chave", OURO, 0.24, 0.05, pos=(0, 1.38, 0.085), segments=7)
     for s in (-1, 1):
         q.torus("Chave", OURO, 0.185, 0.06, pos=(s * 0.205, 1.65, 0.085), rot=(90, 0, 0), segments=11, tube_segments=4)
@@ -602,8 +605,145 @@ def nota():
     return m
 
 
+# ------------------------------------------------------------------------------------------------------------------------- o tênis de ouro da esteira
+
+def volta_pe(y, larga, frente, tras, n=24, meio=0.0, cola=0.0):
+    """A volta de um pé na altura y: gorda na bola do pé, fina no meio e redonda no calcanhar. O ponto 0 é o bico (-Z), e daí para +X. `cola` empurra
+    para fora. O bico da sola sobe um tico."""
+    out = []
+    for i in range(n):
+        a = TAU * i / n
+        si, co = math.sin(a), math.cos(a)
+        z = meio - math.copysign((frente + meio if co > 0 else tras - meio) * abs(co) ** (2 / 2.5), co)
+        w = 0.80 + 0.20 * math.exp(-((z + 0.95) / 0.75) ** 2) + 0.05 * math.exp(-((z - 1.0) / 0.5) ** 2)
+        x = math.copysign(larga * w * abs(si) ** (2 / 2.5), si)
+        r = math.hypot(x, z - meio) or 1
+        out.append((x * (1 + cola / r), y + 0.16 * max(0.0, (-z - 1.1) / 0.9) ** 2 * max(0.0, 1 - y / 1.4), meio + (z - meio) * (1 + cola / r)))
+    return out
+
+
+def shape_faixa(bm, linhas):
+    """Uma tira fechada, com o lado de fora para fora de verdade."""
+    tira(bm, linhas)
+    if sum(f.normal.dot(Vector((f.calc_center_median().x, 0, f.calc_center_median().z + 0.2))) for f in bm.faces) < 0:
+        for f in bm.faces:
+            f.normal_flip()
+
+
+def tenis():
+    """O tênis de cano alto com asas, de quem corre mais que todo mundo. A origem é o meio da sola, o bico é -Z. As asas giram na junta delas."""
+    m = Peca("TenisAsa", 2400, view=(-1.25, 0.35, -0.55))
+    m.sharp = math.radians(48)
+    for s, r in ((-1, "AsaE"), (1, "AsaD")):
+        m.spin(r, (s * 0.62, 1.62, 0.62), (0, 0, 1))
+    q = Q(m)
+    n = 24
+    # a sola fofa, com a onda do calçadão dando a volta, e as três ondas de borracha embaixo (quem corre vê o tênis de baixo)
+    sola = [(0.0, 0.70, 1.92, 1.40, 0.0), (0.08, 0.80, 2.05, 1.52, 0.0), (0.46, 0.81, 2.06, 1.54, 0.0), (0.57, 0.73, 1.92, 1.44, 0.0)]
+    pele(q, "Tenis", [volta_pe(y, w, f, b, n) for y, w, f, b, _ in sola], CREME, pontas=((0, 0, -0.2), None))
+    fino = 72
+    base = volta_pe(0.27, 0.81, 2.06, 1.54, fino, cola=0.014)
+    q.aberta("Tenis", NOITE, shape_faixa, linhas=[[(x, y + 0.075 * math.sin(TAU * i / 8) + d, z) for d in (-0.065, 0.065)] for i, (x, y, z) in enumerate(base)])
+    for z0 in (-1.25, -0.45, 0.85):
+        meia = 0.62 if z0 < 0 else 0.5
+        xs = [meia * (-1 + 2 * i / 8) for i in range(9)]
+        q.aberta("Tenis", NOITE, shape_pano, linhas=[[(x, -0.012 + 0.16 * max(0.0, (-z0 - 1.1) / 0.9) ** 2, z0 + 0.09 * math.sin(3 * math.pi * x) + d) for x in xs] for d in (-0.1, 0.1)])
+    # o cano: ouro, com a biqueira clara e o calcanhar escuro
+    alto = [(0.50, 0.745, 1.95, 1.46, 0.0), (0.80, 0.78, 1.93, 1.47, 0.0), (1.06, 0.74, 1.70, 1.46, 0.0), (1.24, 0.69, 1.28, 1.44, 0.05), (1.42, 0.65, 0.90, 1.40, 0.2), (1.62, 0.615, 0.66, 1.35, 0.35),
+            (1.84, 0.60, 0.54, 1.31, 0.4), (2.10, 0.64, 0.52, 1.35, 0.42)]
+
+    def cor_cano(i, k):
+        k = k if k < n / 2 else k - n
+        if i < 2 and -5 <= k < 5:
+            return OURO_CLARO
+        if i < 4 and (k >= 8 or k < -8):
+            return OURO_FUNDO
+        return OURO
+    pele(q, "Tenis", [volta_pe(y, w, f, b, n, c) for y, w, f, b, c in alto], cor_cano)
+    # a gola fofa e o escuro de dentro
+    gola = [(2.04, 0.65, 0.52, 1.35), (2.16, 0.77, 0.63, 1.47), (2.33, 0.76, 0.62, 1.46), (2.41, 0.64, 0.50, 1.34)]
+    pele(q, "Tenis", [volta_pe(y, w, f, b, n, 0.42) for y, w, f, b in gola], OURO_CLARO)
+    q.aberta("Tenis", OURO_CLARO, shape_aneis, aneis=[volta_pe(y, w, f, b, n, 0.42) for y, w, f, b in (gola[-1], (2.31, 0.54, 0.40, 1.24))], dentro=True)
+    q.aberta("Tenis", NOITE, shape_aneis, aneis=[volta_pe(y, w, f, b, 12, 0.42) for y, w, f, b in ((2.32, 0.55, 0.41, 1.25), (1.95, 0.52, 0.38, 1.20))], tampa1=True, dentro=True)
+    casca = casco(m, "Tenis", cores=[OURO, OURO_CLARO, OURO_FUNDO])
+    # a onda da avenida, no lado: gorda no meio e fina nas pontas
+    for s in (-1, 1):
+        cima, baixo = [], []
+        for i in range(17):
+            t = i / 16
+            z, y = -1.0 + 2.08 * t, 0.92 + 0.16 * t - 0.115 * math.sin(TAU * t * 1.75)
+            g = 0.095 * min(1.0, math.sqrt(4 * t + 0.12), math.sqrt(4 * (1 - t) + 0.12))
+            cima.append((z, y + g))
+            baixo.append((z, y - g))
+        desenho = [(s * z, y - 1.1) for z, y in cima + baixo[::-1]]
+        q.aberta("Tenis", NOITE, pinta, arvore=casca, olho=(s * 3, 1.1, 0), para=(-s, 0, 0), cima=(0, 1, 0), desenho=desenho, fora=0.018, passo=0.30)
+    # a língua, com a máscara de ladrão bordada, e os cadarços com o laço
+    lamina(q, "Tenis", [((0, 1.80, -0.44), (1, 0, 0), (0, 0.3, -1), 0.38, 0.10), ((0, 2.30, -0.58), (1, 0, 0), (0, 0.3, -1), 0.44, 0.11), ((0, 2.72, -0.74), (1, 0, 0), (0, 0.35, -1), 0.46, 0.12),
+                         ((0, 2.90, -0.81), (1, 0, 0), (0, 0.4, -1), 0.36, 0.11), ((0, 2.98, -0.84), (1, 0, 0), (0, 0.4, -1), 0.20, 0.07)], OURO, n=8, bico=(0, 3.0, -0.85))
+    g = virado(q, (0, 2.62, -0.82), (0, 0.36, -1), 0)
+    mascara = []
+    for i in range(16):
+        a = TAU * i / 16
+        x, y = math.cos(a), math.sin(a)
+        mascara.append((0.36 * x, 0.16 * math.copysign(abs(y) ** 0.8, y) * (1 - 0.35 * math.exp(-(x / 0.3) ** 2)) + 0.05 * x * x))
+    g.aberta("Tenis", NOITE, shape_figura, pontos=mascara, alto=0.05)
+    for s in (-1, 1):
+        g.aberta("Tenis", BRANCO, shape_figura, pontos=[(s * 0.155 + 0.075 * math.cos(TAU * i / 8), 0.02 + min(0.07 * math.sin(TAU * i / 8), 0.022 + 0.03 * math.cos(TAU * i / 8) * s)) for i in range(8)], alto=0.065, beira=False)
+    for i in range(4):
+        t = i / 3
+        y, z, w = 1.17 + 0.68 * t, -1.44 + 0.80 * t ** 0.72, 0.42 - 0.05 * t
+        membro(q, "Tenis", [(-w, y - 0.13, z + 0.24), (-w * 0.5, y + 0.03, z + 0.02), (w * 0.5, y + 0.03, z + 0.02), (w, y - 0.13, z + 0.24)], [0.07, 0.085, 0.085, 0.07], BRANCO, n=5, cima=(0, 0.6, -1))
+    for s in (-1, 1):
+        membro(q, "Tenis", [(s * 0.03, 2.05, -0.70), (s * 0.32, 2.22, -0.90), (s * 0.54, 2.12, -0.94), (s * 0.45, 1.92, -0.88), (s * 0.05, 2.00, -0.73)], [0.055, 0.075, 0.085, 0.075, 0.055], BRANCO, n=5, cima=(0, 0, -1))
+        membro(q, "Tenis", [(s * 0.04, 2.00, -0.72), (s * 0.22, 1.80, -0.96), (s * 0.34, 1.58, -1.05)], [0.05, 0.05, 0.055], BRANCO, n=5, cima=(0, 0, -1), bico=(s * 0.36, 1.54, -1.06))
+    ovo(q, "Tenis", BRANCO, (0, 2.03, -0.74), (0.10, 0.10, 0.09), n=7, voltas_=3)
+    q.torus("Tenis", NOITE, 0.16, 0.05, pos=(0, 2.34, 1.48), rot=(0, 0, 90), segments=10, tube_segments=4)  # a alça de puxar
+    # as asas: quatro penas em leque, as de cobrir a raiz, e o botão de ouro da junta
+    for s, r in ((-1, "AsaE"), (1, "AsaD")):
+        o = Vector((s * 0.64, 1.62, 0.62))
+        abre = Vector((s * 0.30, 0, 0))
+        for graus, comp, larga in ((58, 2.35, 0.25), (39, 2.15, 0.255), (20, 1.80, 0.25), (1, 1.35, 0.23)):
+            a = math.radians(graus)
+            d = (Vector((0, math.sin(a), math.cos(a))) + abre).normalized()
+            lado = Vector((0, math.cos(a), -math.sin(a)))
+            fora_ = Vector((s, -0.2, -0.3))
+            sai = fora_ * (0.035 * (58 - graus) / 19)
+            curva = lado * 0.16
+            pts = [(o + sai + d * comp * t + curva * math.sin(math.pi * t) + Vector((s * 0.10 * t * t, 0, 0)), lado, fora_, larga * w, 0.055) for t, w in ((0.05, 0.5), (0.38, 0.95), (0.74, 1.0), (0.93, 0.62))]
+            lamina(q, r, [(tuple(c), tuple(l), tuple(f), w, g_) for c, l, f, w, g_ in pts], BRANCO, n=6, bico=tuple(o + sai + d * comp + Vector((s * 0.10, 0, 0))))
+        for graus, comp in ((50, 1.10), (24, 0.95)):
+            a = math.radians(graus)
+            d = (Vector((0, math.sin(a), math.cos(a))) + abre * 1.3).normalized()
+            lado = Vector((0, math.cos(a), -math.sin(a)))
+            pts = [(o + Vector((s * 0.10, 0, 0)) + d * comp * t, lado, (s, -0.2, -0.3), 0.27 * w, 0.075) for t, w in ((0.0, 0.6), (0.45, 1.0), (0.82, 0.8))]
+            lamina(q, r, [(tuple(c), tuple(l), f, w, g_) for c, l, f, w, g_ in pts], LATA2, n=6, bico=tuple(o + Vector((s * 0.10, 0, 0)) + d * comp))
+        virado(q, o + Vector((s * 0.10, 0.02, 0.02)), (s, 0, -0.1)).dome(r, OURO_CLARO, 0.24, 0.17, rot=(-90, 0, 0), segments=10, rings=2)
+    return m
+
+
+def pegada():
+    """A pegada de ouro que o dono do tênis deixa no chão: a sola, com as ondas do calçadão. A origem é o meio dela no chão, o bico é -Z."""
+    m = Peca("PegadaOuro", 200, view=(0.4, 1.3, -0.5))
+    q = Q(m)
+    volta = volta_pe(0.0, 0.36, 0.86, 0.66, 28)
+
+    def corta(z0, z1):
+        """O pedaço da sola entre z0 e z1, com a beirada do corte em onda."""
+        def larga(z):
+            return max((abs(x) for x, _, zz in volta if abs(zz - z) < 0.09), default=0.0)
+        borda = [(x, z) for x, _, z in volta if z0 <= z <= z1]
+        borda.sort(key=lambda p: math.atan2(p[1] - (z0 + z1) / 2, p[0]))
+        return borda
+    for z0, z1 in ((-0.9, 0.02), (0.22, 0.7)):
+        q.aberta("Pegada", OURO, shape_figura, pontos=[(x, -z) for x, z in corta(z0, z1)][::-1], alto=0.05, rot=(90, 0, 0))
+    for z0, meia in ((-0.52, 0.27), (-0.24, 0.24), (0.42, 0.17)):
+        xs = [meia * (-1 + 2 * i / 6) for i in range(7)]
+        q.aberta("Pegada", OURO_CLARO, shape_pano, linhas=[[(x, 0.058, z0 + 0.045 * math.sin(math.pi * x / meia) + d) for x in xs] for d in (0.04, -0.04)])
+    return m
+
+
 def build():
-    return [coroa(), coroinha(), gato(), caixa(), pata(), nota()]
+    return [coroa(), coroinha(), gato(), caixa(), pata(), nota(), tenis(), pegada()]
 
 
 if __name__ == "__main__":

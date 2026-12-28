@@ -190,7 +190,7 @@ local function shelf(list: { Prize }, snap: any, x: Pace)
 	local items, paid = TrophyRules.Decode(snap.Trophies), TrophyRules.Paid(snap.Trophies)
 	local best: Prize? = nil
 	for zone = 1, math.min(MissionRules.Zone(snap.Weapons), #Config.Trophies.Prize) do
-		local all, left, seconds = TrophyRules.Zone(zone), 0, 0
+		local all, left, seconds = TrophyRules.Asked(zone), 0, 0 -- só as peças que o prêmio pede
 		for _, trophy in all do
 			if not items[trophy.Item] then
 				left += 1

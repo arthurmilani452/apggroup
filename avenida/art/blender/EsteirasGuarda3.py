@@ -106,7 +106,7 @@ def onca():
     for x, z in toes:
         a.ball((x, 0.62, z), (0.8, 0.64, 0.42), k=0.09)
     a.slice((0, 0.03, 0), (0, -1, 0))
-    pts, tris = a.skin(424, 0.14, mirror=False)
+    pts, tris = a.skin(406, 0.14, mirror=False)
     for side in (False, True):
         lay(m, "Braco", gold, pts, tris, "Metal", mirror=side)
     rosettes(m, a, "Pinta", dark, amber, [((-4.5, 7.8, 4.2), 0.62, dict(angle=20)), ((-3.6, 6.9, 3.4), 0.52, dict(angle=120)), ((-4.0, 6.3, 5.1), 0.62, dict(angle=200))])
@@ -145,7 +145,7 @@ def onca():
         q = math.radians(deg)
         out = lp.Vector((math.cos(q) / 0.76, 0.12, math.sin(q))).normalized()
         gem(ring, (2.62 * 0.76 * math.cos(q) + 0.3 * out.x, 0.04, 2.62 * math.sin(q) + 0.3 * out.z), out, 0.4 if deg != 180 else 0.56, emerald, gold, **METAL)
-    shade(m, gold, (-7.0, 4.4, 0), (1.55, 4.2, 2.3), **METAL)
+    shade(m, b, 104, (gold, "Metal"))
     # o rabo
     pts, rad = curve([(-8.2, 1.3, -0.1), (-9.6, 0.85, 0.6), (-10.6, 1.6, 1.6), (-10.7, 3.1, 1.95), (-10.1, 4.4, 1.7), (-10.1, 5.7, 1.4)], [0.62, 0.6, 0.56, 0.52, 0.5, 0.5], n=3)
     m.tube("Rabo", gold, pts[:-3], rad[:-3], segments=9, cap_rings=0, **METAL)
@@ -456,6 +456,9 @@ def harpia():
         # a nuvem
         for x, y, z, r in ((-3.2, 0.42, 4.55, 0.9), (-1.7, 0.3, 4.75, 0.65), (-4.9, 0.6, 4.35, 1.1), (-6.7, 0.55, 4.0, 1.3), (-8.6, 0.5, 3.0, 1.35), (-10.0, 0.4, 1.2, 1.15)):
             m.dome("Nuvem", white if r > 1.2 or r < 0.7 else pearl, r * 1.05, r * 1.2, pos=(x, -0.04, s * z), scale=(1.12, 1, 1), segments=9, rings=4)
+    # de longe, o miolo da nuvem: uma chapa branca de gomos, dentro das bolas de trás
+    rim = [(-5.6, 3.2), (-4.4, 4.5), (-4.9, 4.95), (-5.8, 4.6), (-6.7, 4.9), (-7.9, 3.9), (-9.2, 3.5), (-9.6, 2.35), (-10.7, 1.4)]
+    m.prism("Vulto", white, rim + [(-9.9, 0.0)] + [(x, -z) for x, z in rim[::-1]], 0.8, pos=(0, 0.4, 0), plane="XZ")
 
     # a cabeça
     top = head(m, y=7.75, k=1.18)
@@ -521,7 +524,7 @@ def harpia():
     a.slice((0, 0.03, 0), (0, -1, 0))
     # a calça de penas: branca, com uma volta azul e a barra recortada em cima da canela de ouro
     scallop = lambda q: 0.32 * np.sin(5 * np.arctan2(q[..., 1] - 4.2, q[..., 2] - 3.6))
-    limbs(m, a, 294, gold, "Metal", regions=[(white, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 6.35 + scallop(q)), (sky, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 5.25 + scallop(q)),
+    limbs(m, a, 262, gold, "Metal", regions=[(white, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 6.35 + scallop(q)), (sky, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 5.25 + scallop(q)),
                                              (white, "", lambda q: q[..., 0] - 0.62 * q[..., 1] + 4.3 + scallop(q))])
     for s in SIDES:
         for x, y, z in toes:
@@ -537,7 +540,7 @@ def harpia():
     b.slice((-5.9, 0, 0), (1, 0, 0), k=0.1)
     b.slice((0, 0.03, 0), (0, -1, 0), k=0.02)
     paint(m, b, 280, ("Corpo", white, ""), cell=0.21)
-    shade(m, white, (-7.0, 4.4, 0), (1.5, 4.1, 2.1))
+    shade(m, b, 80, (white, ""), [(sky, "", lambda q: np.maximum(q[..., 1] - 7.9, q[..., 0] + 6.5))])
     for i, (y, zs, color) in enumerate(((3.0, (-1.8, -0.6, 0.6, 1.8), sky), (4.1, (-2.2, -1.1, 0.0, 1.1, 2.2), blue), (5.2, (-1.9, -0.65, 0.65, 1.9), sky), (6.3, (-2.2, -1.1, 0.0, 1.1, 2.2), blue), (7.4, (-1.7, -0.6, 0.6, 1.7), sky))):
         for z in zs:
             p = b.hit((-12, y, z), (1, 0, 0))
@@ -549,6 +552,7 @@ def harpia():
     for i, z in enumerate((-2.0, -1.05, 0.0, 1.05, 2.0)):
         far = 1.0 - 0.06 * abs(z)
         feather(m, "Rabo", blue if i % 2 else white, [(-8.3, 2.6, z * 0.4), (-9.6, 1.9, z * 0.9), (-8.7 - 2.6 * far, 1.35, z * 1.45)], 0.72, 0.2, up=(0.4, 1, 0), tip=gold, cut=0.76)
+    feather(m, "Vulto", blue, [(-8.2, 2.45, 0), (-11.0, 1.2, 0)], 2.6, 0.12, up=(0.4, 1, 0), shape=((0.0, 0.3), (0.9, 1.0), (1.0, 0.0)))  # o leque, de longe
     # as penas da nuca, em cima do colar
     for y, zs, color in ((9.7, (-1.5, -0.5, 0.5, 1.5), sky), (11.0, (-1.0, 0.0, 1.0), white)):
         for z in zs:
@@ -670,7 +674,7 @@ def dragao():
     for x, z in toes:
         a.ball((x, 0.62, z), (0.8, 0.64, 0.42), k=0.09)
     a.slice((0, 0.03, 0), (0, -1, 0))
-    limbs(m, a, 286, purple, regions=[(deep, "", lambda q: 2.2 - q[..., 0] + 0.2 * np.sin(4 * q[..., 2])), (deep, "", lambda q: q[..., 1] + 0.7 * q[..., 0] - 1.55 - 0.3 * np.sin(1.9 * q[..., 0]))])
+    limbs(m, a, 268, purple, regions=[(deep, "", lambda q: 2.2 - q[..., 0] + 0.2 * np.sin(4 * q[..., 2])), (deep, "", lambda q: q[..., 1] + 0.7 * q[..., 0] - 1.55 - 0.3 * np.sin(1.9 * q[..., 0]))])
     for s in SIDES:
         for x, z in toes:
             claw(m, gold, (x + 0.62, 0.72, s * z), 1.05, 0.25, way=(1, -0.3, 0.04 * s), hook=0.5, **METAL)
@@ -720,7 +724,7 @@ def dragao():
         p = b.hit((-12, y, z), (1, 0, 0))
         q = seated(m, p, b.normal(p[None])[0])
         q.add("Estrela", star, shape_star, None, "Neon", r=r * 2.1, inner=0.36, high=0.12)
-    shade(m, purple, (-7.0, 4.4, 0), (1.5, 4.1, 2.2))
+    shade(m, b, 84, (purple, ""), [(deep, "", nebula)], inset=0.34)
     tail = [(-8.4, 1.5, -0.2), (-9.8, 1.0, 0.8), (-10.6, 1.4, 2.0), (-10.3, 2.4, 3.0), (-9.8, 3.8, 3.3), (-10.1, 5.0, 3.2)]
     pts, rad = curve(tail, [0.95, 0.88, 0.74, 0.58, 0.42, 0.26], n=3)
     m.tube("Rabo", purple, pts, rad, segments=7, cap_rings=1)

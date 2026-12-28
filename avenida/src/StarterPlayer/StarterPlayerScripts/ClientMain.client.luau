@@ -1656,4 +1656,13 @@ task.spawn(function()
 		warn("[ClientMain] TapFX falhou:", err)
 	end
 end)
+-- o tênis de ouro em cima da esteira de quem corre mais, e as pegadas douradas dele
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("ShoeFX")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] ShoeFX falhou:", err)
+	end
+end)
 -- <<< COROA

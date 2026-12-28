@@ -181,7 +181,8 @@ def fachada():
 
 # ------------------------------------------------------------------------------------------------- a sala
 CINZA, AZUL, ROXO = rgb(126, 140, 164), rgb(46, 134, 204), rgb(146, 104, 196)
-RACAO = LAMA2
+RACAO = LAMA2  # a da tigela do balcão
+RACAO_SALA = LAMA  # a que caiu pela sala é da cor da lama: uma cor a menos para o celular desenhar
 
 
 def rodape_de_azulejo(k):
@@ -302,7 +303,7 @@ def guaxinim(k):
     for l in (-1, 1):
         k.tube("Cinza", CINZA, [(l * .72, 1.1, .2), (l * .8, .72, .72), (l * .3, .82, .98)], [.22, .2, .17], seg=4, caps=0)
         k.ball("Mascara", TINTA, 1.0, pos=(l * .5, .14, .82), rot=(-30, l * 14, 0), scale=(.24, .32, .16), seg=5, rings=2)
-    k.ball("Racao", RACAO, .27, pos=(0, .88, 1.08), seg=5, rings=3)
+    k.ball("Racao", RACAO_SALA, .27, pos=(0, .88, 1.08), seg=5, rings=3)
     pts = [(.55, .3, -.2), (1.05, .2, .45), (1.2, -.2, 1.0), (1.05, -.72, 1.3)]
     for i, (a, b) in enumerate(zip(pts, pts[1:])):
         k.tube("Mascara" if i % 2 else "Cinza", TINTA if i % 2 else CINZA, [a, b], [.32 - .02 * i, .3 - .02 * i], seg=5, caps=1 if i == 2 else 0)
@@ -337,7 +338,7 @@ def sacos(k):
             pos = (.6 + rng.uniform(-.4, .4), 1.1 + rng.uniform(-.1, .1), 2.42)
         else:
             pos = (1.0 + rng.uniform(-1.3, 1.6), .14, 2.75 + rng.uniform(-.1, .22))
-        p.lathe("Racao", RACAO, [(0, -.13), (.19, 0), (0, .13)], pos=pos, rot=(rng.uniform(-40, 40), 0, rng.uniform(-40, 40)), seg=5)
+        p.lathe("Racao", RACAO_SALA, [(0, -.13), (.19, 0), (0, .13)], pos=pos, rot=(rng.uniform(-40, 40), 0, rng.uniform(-40, 40)), seg=5)
     guaxinim(p.at((2.6, 1.02, 1.12), (0, -10, 0)))
 
 
@@ -502,7 +503,7 @@ def entalado_dentro(k):
     h.ball("Bico", ROSA, 1.0, pos=(.1, -.5, .56), rot=(-20, 0, 6), scale=(.2, .38, .08), seg=5, rings=2)
     q = f.at((.2, 0, 1.9))
     roda(q, "Moldura", AMARELO, [(.95, .0), (.7, .33), (.58, .2)], 8)
-    q.flat("Racao", RACAO, oval(.62, .62, 8), y=.22)
+    q.flat("Racao", RACAO_SALA, oval(.62, .62, 8), y=.22)
 
 
 def sala():

@@ -1945,6 +1945,7 @@ Config.Sounds = {
 	CrownFly = "", CrownLand = "", -- a disputa (art/sons/disputa.py), vazios até subirem: a coroa voa de um telhado ao outro, e pousa
 	-- o gatinho da máquina: morde, mia, a mola estica (segurando o ARRANCAR), pula da caixinha, corre até o bueiro, e a primeira nota que chega
 	TapBite = "", TapMeow = "", TapWind = "", TapCut = "", TapRun = "", TapArrive = "",
+	ShoeFly = "", ShoeLand = "", -- o tênis de ouro voa de uma esteira à outra, e pousa
 }
 
 -- Som de fundo de cada lugar (StarterPlayerScripts/Ambience, Task 23): um laço por zona, só na tela de cada jogador. Zones é pelo
@@ -2616,11 +2617,11 @@ Config.FX.TreadmillPlay = {
 	Tall = 5.4,
 	Camera = {
 		Turn = 0.8, Let = 0.3, Near = 12.5, Most = 16, Far = 26, Skin = 0.8, Least = 8.5, Tall = 66,
-		Hop = { Yaw = 40, Pitch = -48, Fov = 56, X = 1, Y = 4, Board = { 0.4, 5.2, -9.4, 0.86 }, Up = { Yaw = 30, Pitch = -50, X = 0.4, Y = 3, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
+		Hop = { Yaw = 52.5, Pitch = -52, Fov = 42, Far = 13.6, X = 2.5, Y = 1.8, Z = -0.8, Board = { 3.5, 2.9, -7.55, 0.74 }, Post = { 0.4, -9.15 }, Up = { Yaw = 30, Pitch = -50, Far = 14, X = 0.4, Y = 3, Z = 0, Board = { 4.25, 10, 2.2, 1 }, Post = { 5, -6.4 } } },
 		Catch = { Yaw = 0, Pitch = -56, Fov = 54, Wide = 62, X = 1.2, Y = 3.6, Board = { 0.2, 6.1, -5.6, 0.8 }, Up = { Board = { 3.4, 10, 0, 1 } } },
-		Laser = { Yaw = 20, Pitch = -32, Fov = 56, Far = 14.5, X = 0.4, Y = 3.6, Foot = { 2.5, 0, 2.2 }, Board = { -0.2, 6.3, -7.7, 0.8 }, Up = { Far = 17, X = 0, Y = 3.6, Board = { 5, 9.9, 1.9, 1 } } },
-		Safe = { Yaw = 0, Pitch = -31, Fov = 56, Far = 14.5, X = 0.8, Y = 4.6, Foot = { 1, 0, 0 }, Board = { -0.4, 8.4, -7.8, 0.86 }, Up = { Far = 16.5, Y = 5.4, Board = { 3.4, 11.1, 0, 1 } } },
-		Slap = { Yaw = 0, Pitch = -50, Fov = 56, Far = 17.5, X = -2.2, Y = 0.6, Foot = { 3, -0.8, 6.2 }, Board = { -0.6, 7.2, -6.8, 0.76 }, Up = { Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
+		Laser = { Yaw = 29.5, Pitch = -18, Fov = 47.6, Far = 14.5, X = 2.95, Y = 2.15, Z = -4.2, Foot = { 2.5, 0, 2.2 }, Board = { 1.55, 4.45, -8.45, 0.85 }, Post = { 0.6, -9.1 }, Up = { Yaw = 20, Pitch = -32, Far = 17, X = 0, Y = 3.6, Z = 0, Board = { 5, 9.9, 1.9, 1 }, Post = { 3.2, -8.1 } } },
+		Safe = { Yaw = 24.5, Pitch = -40, Fov = 42.3, Far = 15.2, X = 0.75, Y = 3.05, Z = -2.9, Foot = { 1, 0, 0 }, Board = { -1.3, 4.2, -9.75, 0.81 }, Post = { -4.4, -9.4 }, Up = { Yaw = 0, Pitch = -31, Far = 16.5, X = 0.8, Y = 5.4, Z = 0, Board = { 3.4, 11.1, 0, 1 }, Post = { 3.2, -8.1 } } },
+		Slap = { Yaw = 0, Pitch = -37, Fov = 44.8, Far = 18, X = -1.6, Y = -0.35, Z = -0.6, Foot = { 3, -0.8, 6.2 }, Board = { -4.05, 2.85, -9.9, 0.73 }, Post = { -5, -9.25 }, Up = { Z = 0, Pitch = -46, Far = 30, X = -2.6, Y = 0.6, Board = { 3, 14.4, 0, 1 }, Post = { 2.6, -8.4 } } },
 		Stack = { Yaw = 90, Fixed = true, Pitch = -9, Fov = 56, Far = 15.5, X = -1.6, Y = 4.4, Z = 6.6, Foot = { -2.5, -0.8, 7.6 }, Up = { X = -2.5, Far = 18.5, Y = 5.4 } },
 	},
 	-- a esteira mora do lado de fora, com gente em volta: quem para em cima da lona, ou até Side studs dela do lado da câmera (Back, atrás), fica quase
@@ -2679,8 +2680,9 @@ Config.FX.TreadmillSets = {
 	-- de cor); Half = a distância dos pilares ao meio da lona; Thick = a grossura do miolo, do clarão e da bola de luz na lente; Zap = quanto ele fica de
 	-- raio-x
 	Laser = {
-		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.24, Brass = { 236, 176, 58 }, Thick = { 0.2, 0.62, 0.42 }, Core = { 255, 246, 240 }, Red = { 255, 22, 46 }, Blue = { 24, 140, 255 },
-		Good = { 104, 236, 128 }, Glow = 0.26, Zap = 0.65,
+		Low = 0.85, High = 4.15, Slide = 0.22, Half = 2.1, Pole = 0.24, Brass = { 236, 176, 58 }, Thick = { 0.2, 0.8, 0.46 }, Core = { 255, 246, 240 }, Red = { 255, 22, 46 }, Blue = { 24, 140, 255 },
+		Good = { 104, 236, 128 }, Glow = 0.14, Zap = 0.65,
+		Spill = { Wide = 0.5, Low = 0.1, High = 0.6 }, -- a luz do feixe na lona: a largura e quanto ela é transparente, com o feixe embaixo e em cima
 	},
 	-- COFRE!: X e Y (acima da lona) = o meio da porta, na frente da cara do guardião; Size = o tamanho (os outros números são do desenho, em tamanho 1);
 	-- Deep = de quão fundo ele vem; Ring = onde ficam as travas e quanto recolhem; Bolts = o ângulo de cada uma; Lamp = a luz delas (raio, frente,
@@ -2701,7 +2703,7 @@ Config.FX.TreadmillSets = {
 	-- para cima, para quem corre e para a câmera (a aba do quepe tapava o olho). Fly = o voo da
 	-- chinela; Stun, Bite = quanto fica tonto (e o cachorro, com a chinela na boca); Bounce = a que se perdeu quica
 	Slap = {
-		Many = 6, Holes = { { -4.6, 6.8 }, { -1.2, 7.1 }, { 1.8, 5.9 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
+		Many = 6, Holes = { { -3.95, 7.05 }, { -0.7, 7.05 }, { 2, 5.7 } }, R = 1.2, Rim = 0.14, From = 0.1, Warn = 0.34, Out = 0.24, Down = 0.2, Lid = 104,
 		High = { 3, 2.7 }, Chin = 30,
 		Fly = 0.18, Hand = 3.9, Arc = 1.3, Slipper = 1.3, Stun = 0.34, Bite = 0.75, Stars = 0.42, Bounce = 0.5,
 	},
@@ -4011,6 +4013,7 @@ Config.Models = {
 	Pedra3 = 136713721353190,
 	PedraDeserto1 = 135240798986095,
 	PedraDeserto2 = 73634666815732,
+	PegadaOuro = 0,
 	PeitoralOuro = 132093186119606,
 	Peixe = 77561295045102,
 	PeluciaGarra = 123436595599641,
@@ -4206,6 +4209,7 @@ Config.Models = {
 	TelhadoPadaria = 101610318293401,
 	TelhadoRelojoaria = 109834760863202,
 	TelhadoSorveteria = 101626841535531,
+	TenisAsa = 0,
 	TenisOuro = 89096815433148,
 	TernoTonhao = 83508688505124,
 	ToalhaPraia = 115396891446261,
@@ -4508,7 +4512,7 @@ Config.Clima = {
 	Order = { "Apagao", "Dinheiro" },
 	-- APAGÃO: "não pagaram a conta de luz". Escurece como noite sem lua, a rua apaga quarteirão por quarteirão, de longe para perto (Wave s, em Steps
 	-- vezes), e a câmera e o laser das lojas não funcionam. Light = o alvo do ZoneLight (Clock = a hora; Ambient e Outdoor = o claro da sombra; Moon =
-	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta das lojas); Torch = a lanterna do celular na mão de cada um
+	-- o Brightness). Candles = onde fica cada vela na calçada ({ X, Z }, junto da porta: uma por loja do mapa); Torch = a lanterna do celular na mão de cada um
 	-- (as People pessoas mais perto; gráficos leves: só a sua)
 	Apagao = {
 		Light = { Clock = 23.5, Tint = { 214, 222, 255 }, Saturation = 0.12, Bloom = 0.9, Ambient = { 52, 60, 98 }, Outdoor = { 70, 80, 130 }, Moon = 1.4 },
@@ -4519,6 +4523,7 @@ Config.Clima = {
 		Candles = {
 			{ 215.2, 32.4 }, { 485.5, -32.6 }, { 727.6, 32.6 }, { 967.6, -32.6 }, { 1174.3, 32.4 },
 			{ 108.6, -36 }, { 304.1, -36 }, { 614.1, -36 }, { 816.7, 36.2 }, { 1096.8, -36.2 },
+			{ 215, -36 }, { 490, 36 }, { 736, -36 }, { 970, 36 }, { 1122, 36 }, { 1328, 36 }, -- as seis novas (Pata Suja a Moeda Forte)
 		},
 		Torch = { Model = "ItemCelular", Scale = 0.36, People = 6, Near = 130, Range = 50, Angle = 66, Brightness = 3.4, Color = { 255, 244, 214 }, Own = 11, Shaft = { Long = 16, Wide = 9, Alpha = 0.84 } },
 	},
@@ -7004,8 +7009,12 @@ Config.TroopLook = {
 	},
 	Dress = {
 		Tropa = {
-			Body = { Shirt = { 34, 62, 168 }, Pants = { 28, 32, 58 }, Boots = { 28, 32, 58 }, Gold = { 206, 220, 246 } },
-			Gear = { ["2C74FF"] = { 34, 62, 168 }, FFC42E = { 206, 220, 246 }, E28A14 = { 132, 150, 196 } },
+			-- bem mais claro que a farda parece: a luz da Cidade Neon escurece tudo e o chão lá é quase preto. A calça de aço e o capacete destacam o corpo; o colete é o escuro
+			Body = { Shirt = { 112, 168, 255 }, Pants = { 196, 208, 240 }, Boots = { 140, 158, 220 }, Gold = { 206, 220, 246 } },
+			Gear = {
+				["2C74FF"] = { 112, 168, 255 }, FFC42E = { 206, 220, 246 }, E28A14 = { 132, 150, 196 },
+				["1C203A"] = { 56, 68, 124 }, ["141A42"] = { 74, 90, 158 }, HeadCapaceteTropa = { 128, 146, 212 },
+			},
 		},
 		Elite = {
 			Body = { Shirt = { 24, 30, 78 }, Gloves = { 255, 196, 46 } },
@@ -7168,8 +7177,8 @@ Config.StaffLook = {
 
 -- >>> ATENDENTES DAS LOJAS PEQUENAS --------------------------------------------------------------------------------------------------------
 -- Um atrás de cada balcão pequeno, com a cara da loja: fica na mania dele, cumprimenta quem chega e, no assalto, leva um susto, se esconde e espia. O corpo é o do povo
--- da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/AtendentesBalcao.py); o jeito de cada um se mexer é o Shared/ClerkClips; quem
--- põe na loja e toca é o Clerks (StarterPlayerScripts), com os números do Config.Counter.
+-- da rua (mesmo formato do Config.PedestrianLook), com o modelo só de cada um (art/blender/AtendentesBalcao.py e AtendentesNovos*.py); o jeito de cada um se mexer é o
+-- Shared/ClerkClips (o dos seis das lojas novas, o ClerkClipsNew); quem põe na loja e toca é o Clerks (StarterPlayerScripts), com os números do Config.Counter.
 --   Kind    a loja (o Id dela)
 --   Spot    onde fica: U = para a direita de quem sai da loja, Back = quanto atrás do balcão, Up = quanto sobe do chão (studs)
 --   Eyes, Scream   como nos outros: os olhos do modelo e a boca que abre no susto
@@ -7260,6 +7269,73 @@ Config.ClerkLook = {
 				{ "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.4, 5.62, 5.83, 6.02, 6.23, 6.42 },
 			}, { { "TorsoMola TorsoCuco TorsoCucoBico TorsoCucoOlho", "Idle", 5.3, 5.4, 5.74, 5.83, 6.14, 6.23 } }),
 			Beats = { { Kind = "Idle", At = 5.3, Sound = "GiftPru", Volume = 0.25, Speed = 1.7 }, { Kind = "Idle", At = 5.74, Sound = "GiftPru", Volume = 0.25, Speed = 1.5 } },
+		},
+		-- os das seis lojas que vieram depois (art/blender/AtendentesNovos*.py; o jeito é o Shared/ClerkClipsNew)
+		{ -- Pata Suja: o capacete e a barba de espuma, o avental com a pata e o pato mascarado que mora na cabeça; lava o sovaco com a escova dos cachorros, se sacode e fom!
+			Id = "PetShop", Kind = "PetShop", Name = "Zeca Espuma", Model = "AtdPetShop", Scale = { 1.28, 1.16 }, Head = 1.5, Spot = { U = -2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 226, 158, 112 }, Shirt = { 58, 146, 168 }, Pants = { 74, 84, 116 }, Glove = { 252, 122, 156 }, Shoes = { 255, 208, 60 }, Sole = { 255, 138, 44 } },
+			Wear = { Fore = { "Antebraco", "Skin" }, Hand = { "Mao", "Glove" }, Mouth = {} },
+			Props = moments({
+				{ "HeadLingua", "Idle", 2.64, 4.06 }, { "HeadLingua", "Greet", 0.24, 1.3 }, { "HeadPisca HeadPiscaRisco", "Idle", 2.64, 4.06 }, { "RootGotas", "Idle", 3.1, 4.06 },
+				{ "HeadBicoFom", "Idle", 5.98, 6.16, 6.42, 6.6 },
+			}, { { "RootGotas", "Idle", 2.66, 3.1 } }),
+			Beats = {
+				{ Kind = "Idle", At = 1.0, Puff = "RightHand", Color = { 236, 248, 255 } }, { Kind = "Idle", At = 1.84, Puff = "RightHand", Color = { 236, 248, 255 } },
+				{ Kind = "Idle", At = 5.98, Sound = "Boing", Volume = 0.2, Speed = 2.2 }, { Kind = "Idle", At = 6.42, Sound = "Boing", Volume = 0.2, Speed = 2.4 },
+			},
+		},
+		{ -- Onda Braba: o cabelão queimado de sol, a marca dos óculos e o hang loose; passa parafina no balcão, surfa na onda que só ele vê, quase cai e ajeita o cabelo
+			Id = "Surf", Kind = "Surf", Name = "Parafina", Model = "AtdSurf", Scale = { 1.32, 1.12 }, Head = 1.5, Spot = { U = 2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 204, 114, 74 }, Shirt = { 34, 138, 200 }, Pants = { 255, 108, 80 }, Shoes = { 204, 114, 74 }, Sole = { 96, 204, 206 } },
+			Wear = { Arm = { "Braco", "Skin" }, Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Skin" }, Mouth = {} },
+			Props = moments({ -- a pálpebra pesada só levanta no quase tombo e no assalto
+				{ "HeadPreguica", "Idle", 0, 4.12, 5.26, 8 }, { "HeadPreguica", "Greet", 0, 1.4 }, { "HeadPreguica", "Rise", 0.46, 0.9 },
+				{ "RootRespingo", "Idle", 4.96, 5.3 }, { "HeadPisca HeadPiscaRisco", "Idle", 6.1, 7.1 },
+			}, { { "RootRespingo", "Idle", 4.56, 4.96 } }),
+			Beats = { { Kind = "Idle", At = 4.12, Sound = "Slip", Volume = 0.2, Speed = 1.2 } },
+		},
+		{ -- Osso Duro: a arqueóloga coberta de pó, com os óculos no capacete; espana o ossinho, o pó sobe no nariz, ela espirra e some na nuvem
+			Id = "Fosseis", Kind = "Fosseis", Name = "Dra. Poeira", Model = "AtdFosseis", Scale = { 1.2, 1.12 }, Head = 1.54, Spot = { U = -2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 226, 186, 136 }, Shirt = { 240, 214, 166 }, Pants = { 122, 86, 62 }, Glove = { 176, 104, 56 }, Shoes = { 96, 62, 48 }, Sole = { 62, 44, 42 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Hand = { "Mao", "Glove" }, Mouth = {} },
+			Props = moments({
+				{ "HeadPisca HeadPiscaRisco", "Idle", 3.0, 3.86 }, { "HeadEspirro", "Idle", 3.3, 3.86 }, { "RootPo", "Idle", 3.7, 4.86 },
+			}, { { "RootPo", "Idle", 3.4, 3.7 } }),
+			Beats = {
+				{ Kind = "Idle", At = 1.12, Puff = "RightHand", Color = { 248, 230, 196 } }, { Kind = "Idle", At = 1.6, Puff = "RightHand", Color = { 248, 230, 196 } },
+				{ Kind = "Idle", At = 2.08, Puff = "RightHand", Color = { 248, 230, 196 } }, { Kind = "Idle", At = 3.36, Sound = "TossDust", Volume = 0.25, Speed = 1.3 },
+			},
+		},
+		{ -- Pé de Vento: o patinador do cabelão redondo, com o tênis de asinha preso no cadarço como um balão; dança, o tênis quer ir embora, ele puxa de volta e dá um laço no ar
+			Id = "Tenis", Kind = "Tenis", Name = "Rolimã", Model = "AtdTenis", Scale = { 1.32, 1.06 }, Head = 1.46, Spot = { U = 2.6, Back = 1.6, Up = 0.4 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 206, 144, 102 }, Shirt = { 246, 222, 184 }, Pants = { 72, 64, 132 }, Shoes = { 226, 90, 68 }, Sole = { 246, 222, 184 } },
+			Wear = { Leg = { "Bermuda", "Pants" }, Shin = { "Canela", "Sole" }, Mouth = {} },
+			Props = moments({ { "RootLaco", "Idle", 5.5, 7.1 }, { "HeadPisca HeadPiscaRisco", "Idle", 5.96, 6.5 } }, { { "RootLaco", "Idle", 4.9, 5.5 } }),
+			Beats = { { Kind = "Idle", At = 2.42, Sound = "GiftAsas", Volume = 0.2, Speed = 1.4 }, { Kind = "Idle", At = 7.1, Puff = "RightHand", Color = { 180, 236, 214 } } },
+		},
+		{ -- Trem Velho: a cartola que virou casa de rato, o bigodão e o roupão de veludo; espana o monóculo, o olho enorme dá de cara com você, e ele dorme em pé espanando
+			Id = "Antiquario", Kind = "Antiquario", Name = "Seu Ferrugem", Model = "AtdAntiquario", Scale = { 1.2, 1.24 }, Head = 1.56, Spot = { U = -2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 250, 200, 164 }, Shirt = { 244, 230, 204 }, Pants = { 96, 68, 58 }, Shoes = { 146, 38, 58 }, Sole = { 226, 168, 62 }, Manto = { 146, 38, 58 } },
+			Wear = { Arm = { "Braco", "Manto" }, Fore = { "Antebraco", "Manto" }, Mouth = {} },
+			Props = moments({ { "HeadOlhao HeadPupilao", "Idle", 1.52, 3.5 }, { "HeadPisca HeadPiscaRisco", "Idle", 0.5, 1.52, 3.5, 3.62, 5.0, 6.74 } }),
+			Beats = {
+				{ Kind = "Idle", At = 0.72, Puff = "RightHand" }, { Kind = "Idle", At = 1.2, Puff = "RightHand" },
+				{ Kind = "Idle", At = 6.74, Puff = "RightHand" }, { Kind = "Idle", At = 6.74, Sound = "Boing", Volume = 0.2, Speed = 1.5 },
+			},
+		},
+		{ -- Moeda Forte: a viseira de caixa, os óculos de fundo de garrafa e os quatro fios de cabelo; molha o dedo, conta as notas atrás do vidro, se perde e começa de novo
+			Id = "Cambio", Kind = "Cambio", Name = "Seu Troco", Model = "AtdCambio", Scale = { 1.3, 1.08 }, Head = 1.5, Spot = { U = 2.6, Back = 1.6, Up = 0 },
+			Eyes = true, Wink = { "HeadPisca", "HeadPiscaRisco" }, Scream = "HeadBoca",
+			Colors = { Skin = { 244, 196, 160 }, Shirt = { 236, 240, 236 }, Pants = { 52, 60, 66 }, Shoes = { 44, 40, 46 }, Sole = { 30, 28, 34 } },
+			Wear = { Fore = { "Antebraco", "Shirt" }, Mouth = {} },
+			Props = moments({ -- a nota levantada, uma por uma
+				{ "HandLNota", "Idle", 0.8, 0.98, 1.06, 1.24, 1.32, 1.5, 1.58, 1.76, 1.84, 2.02, 2.76, 2.94, 3.08, 3.26, 3.44, 3.66 }, { "HeadPisca HeadPiscaRisco", "Idle", 5.56, 6.3 },
+			}),
 		},
 	},
 }
@@ -7706,9 +7782,10 @@ Config.Tap = {
 	Event = "gato_fim", -- Analytics (valor: quanto trouxe; campo: como = cortado, tempo ou saiu)
 	-- o fio (TapRules.Route), da caixinha à casa do ladrão, rente ao chão. No terreno: x = para o lado, z = para a praça (studs)
 	Wire = {
-		Radius = 0.23, Step = 1.5, -- meia grossura, e a distância entre um ponto dele e o outro
+		Radius = 0.23, Step = 0.75, -- meia grossura, e a distância entre um ponto dele e o outro
+		Knee = 7, -- dois pedaços retos que se emendam dobrando mais que isto (graus) ganham uma bolinha na emenda: o fio dobra, não quebra
 		Drop = { -7.3, 1.6 }, -- por onde ele desce a parede (x), por fora das travas, e onde larga dela para o caminho (z)
-		Side = 3.4, Join = 8, -- anda rente à beirada do caminho: sai de casa por -Side e entra por +Side; Join = onde pega o caminho (z)
+		Side = 3.4, Join = 7.7, -- anda rente à beirada do caminho: sai de casa por -Side e entra por +Side; Join = onde pega o caminho (z)
 		In = { 4.75, 1.3 }, -- onde entra na parede do ladrão, entre a porta e a janela (x, altura)
 		-- a volta da praça, por dentro dos bancos: o raio; o desvio do Barão Toucinho { ângulo, quanto, largura }; e a faixa de cada casa
 		Ring = 34.62, Dip = { 135, 2.9, 11 }, Lane = 0.44,
@@ -7736,7 +7813,8 @@ Config.TapLook = {
 		{ Label = "Corpo" },
 		{ Label = "Cabeca", Parent = "Corpo", At = { 0, 1.06, -0.5 } },
 		{ Label = "Queixo", Parent = "Cabeca", At = { 0, 1.2, -0.96 } },
-		{ Label = "Pisca", Parent = "Cabeca", At = { 0, 1.5, -1.2 } },
+		{ Label = "Pisca", Parent = "Cabeca", At = { 0, 1.5, -1.2 } }, -- o olho fechado
+		{ Label = "Astuto", Parent = "Cabeca", At = { 0, 1.62, -1.2 } }, -- a pálpebra caída de quem está aprontando
 		{ Label = "PataFE", Parent = "Corpo", At = { -0.315, 0.56, -0.31 } },
 		{ Label = "PataFD", Parent = "Corpo", At = { 0.315, 0.56, -0.31 } },
 		{ Label = "PataTE", Parent = "Corpo", At = { -0.315, 0.56, 0.36 } },
@@ -7766,6 +7844,59 @@ Config.TapLook = {
 	Poof = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 14, Life = 0.7, Speed = 7, Spread = 180, Size = { 1, 2.6 }, Alpha = 0.35, Color = { 255, 240, 214 }, Glow = 0.2, Rise = 3, Drag = 4 },
 	Arrive = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 16, Life = 0.6, Speed = 12, Spread = 70, Size = { 0.7, 0 }, Alpha = 0, Color = { 150, 255, 170 }, Glow = 1, Rise = -10, Drag = 2 },
 }
+-- O TÊNIS DE OURO: fica em cima da esteira de quem corre mais no servidor (Shared/DisputeRules.Shoe diz quem; ReplicatedStorage.Dispute, onde). Não dá
+-- velocidade nenhuma: dá pegadas douradas. Os movimentos moram no Shared/ShoeActs, e quem os mostra é o StarterPlayerScripts/ShoeFX
+--   Fly              o voo de uma esteira à outra (s)
+--   Perch            onde ele paira, por modelo de esteira e por número (1 a 15), no frame dela: { x, a altura da sola }. Medido no desenho de cada uma:
+--                    logo acima do ponto mais alto, sem encostar em orelha, chifre nem galhada. Plain = na esteira em blocos
+--   Turn             quanto ele vira o lado para a praça (graus); Size = o tamanho, perto do modelo
+--   Bob              parado, sobe e desce um tico { studs, segundos de uma volta }
+--   Wing             as asas: o rótulo e a junta de cada uma no modelo; Fold = quase fechadas, e quanto respiram { graus, mais ou menos, segundos }
+--   Flutter          de vez em quando ele bate as asas e sobe { a cada tantos s, dura, batidas por s, graus, studs }
+--   Tag              quanto o nome da esteira sobe, para não ficar em cima dele (studs)
+--   Spark            um brilho a cada tantos segundos; Trail = o rastro do voo (partículas por s, e nos gráficos leves); Land = o pouso
+--   Print            as pegadas: Every = uma a cada tantos studs; Side = para o lado do meio; Stay, Fade = quanto ficam, e quanto levam para sumir (s);
+--                    Most, Low = quantas ao mesmo tempo (e nos gráficos leves); See = até onde, da câmera; Jump = andou mais que isto de uma vez não é
+--                    passo (studs); Size
+Config.ShoeLook = {
+	Fly = 2.8,
+	Perch = {
+		EsteiraGuarda = {
+			{ -4.4, 15.1 }, { -5.4, 9.95 }, { -5.4, 15 }, { -5.6, 16.15 }, { -5.7, 15.35 }, { -6.1, 16.35 }, { -5, 14.95 }, { -7.9, 15.35 },
+			{ -5.4, 16.3 }, { -9.9, 17.75 }, { -5.1, 14.5 }, { -4.1, 16.1 }, { -6.6, 18.35 }, { -7.5, 16.95 }, { -4.9, 15.2 },
+		},
+		EsteiraNova = {
+			{ -6.7, 11.25 }, { -7.7, 10 }, { -4.7, 10.6 }, { -5.9, 11.3 }, { -7, 13.1 }, { -7.1, 8.8 }, { -7.6, 14.25 }, { -7.6, 12.8 },
+			{ -7.4, 12.65 }, { -8.3, 14.15 }, { -7.6, 10.5 }, { -8.1, 14.1 }, { -7.7, 11.35 }, { -7.9, 14.45 }, { -7.2, 12.7 },
+		},
+		Esteira = {
+			{ -5.9, 11.25 }, { -5.3, 12.5 }, { -5.6, 10.4 }, { -9, 12.5 }, { -6, 12.7 }, { -6, 9.7 }, { -7.6, 16.55 }, { -6.4, 13.65 },
+			{ -7.1, 13.5 }, { -6.8, 16.2 }, { -5.8, 14.05 }, { -5.7, 13.05 }, { -9.7, 13.65 }, { -7.9, 16 }, { -5.4, 15.1 },
+		},
+	},
+	Plain = { -4.6, 7.3 },
+	Turn = -14, Size = 1.25, Bob = { 0.13, 3.4 },
+	Wing = { AsaE = { -0.62, 1.62, 0.62 }, AsaD = { 0.62, 1.62, 0.62 } }, Fold = { 4, 5, 3.4 },
+	Flutter = { 7, 1.2, 4.5, 34, 0.7 },
+	Tag = 4.4,
+	Spark = { Every = 2.4, Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.6, 1.1 }, Speed = { 0.5, 2 }, Size = 0.9, Color = { 255, 236, 160 } },
+	Trail = { Rate = 30, Low = 9 },
+	Land = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 20, Life = 0.7, Speed = 13, Spread = 75, Size = { 0.9, 0 }, Alpha = 0, Color = { 255, 214, 96 }, Glow = 0.9, Rise = -12, Drag = 2 },
+	Print = { Every = 3.2, Side = 0.42, Stay = 2.6, Fade = 0.9, Most = 12, Low = 6, See = 110, Jump = 14, Size = 1 },
+}
+-- A janela DISPUTA (StarterPlayerScripts/DisputePanel): três cartões, a COROA, a MÁQUINA e a ESTEIRA, lado a lado (no celular em pé, um em cima do outro).
+--   W, H, TallH      a janela, em pixels de referência (TallH = com o celular em pé); Gap = o vão entre os cartões; Narrow = mais estreito que isto, empilha
+--   Cards            na ordem: o cartão, o nome dele, o tom (Kit.Tones) e os desenhos, o primeiro que tiver ID; Side = o tamanho do desenho;
+--                    Bar = a cor da barra enquanto falta passar alguém (na frente, ela fica de ouro)
+Config.DisputePanel = {
+	W = 1120, H = 620, TallH = 1120, Gap = 16, Narrow = 760,
+	Cards = {
+		{ Id = "Crown", Title = "DISPUTE_CROWN", Tone = "Lendario", Pics = { "dis_coroa", "EmblemaCoroa" }, Side = 196 },
+		{ Id = "Farm", Title = "DISPUTE_FARM", Tone = "Dinheiro", Pics = { "farm" }, Side = 184, Bar = "#2FBF62" },
+		{ Id = "Speed", Title = "DISPUTE_SPEED", Tone = "Epico", Pics = { "dis_tenis", "esteira" }, Side = 196, Bar = "#4F9BFF" },
+	},
+}
+Config.UI.Kit.Windows.DisputePanel = { "#2F6BFF", "mi_disputa", "medalha_1" } -- a cor da faixa e o desenho dela
 -- <<< COROA, GATO E SAPATO DE OURO --------------------------------------------------------------------------------------------------------------
 
 return Config

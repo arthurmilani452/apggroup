@@ -1759,6 +1759,7 @@ function setLighting(v) {
 	// --clock: a hora das fotos, menos na zona com FixedClock (a Cidade Neon fica no fim de tarde, como no jogo)
 	const clock = CLOCK !== null && !zone?.FixedClock ? CLOCK : zone?.ClockTime ?? lt.ClockTime ?? 14.5;
 	const dir = sunDirection(clock);
+	if (v.sol) dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(v.sol)); // o quadro que pede o sol de outro lado (lugares.py)
 	const day = smooth(-0.08, 0.3, dir.y);
 	const low = 1 - smooth(0.05, 0.45, dir.y);
 
@@ -1887,6 +1888,7 @@ window.view = (name) => {
 // ---------------------------------------------------------------- quadros de cena (render.mjs --quadros=<arquivo>; quem monta é o abertura.py)
 // Um quadro é uma câmera (pos, look, fov e roll em graus, e zone = a zona, para o céu e a névoa dela) e o que a cena põe por cima do mesmo mapa: parts (as mesmas filas do mapa, e a forma
 // 5 = caixa de cantos redondos, com o raio no fim), swaps (modelos, com o giro inteiro em rot), lights, texts, cones (o facho de um farol:
+// (sol: quantos graus o sol anda em volta do mapa só nesta foto; sem ele, o sol de sempre)
 // { from, to, r0, r1, color, alpha }), spots (a luz que ele faz no chão: { from, to, color, power, angle }) e puffs (fumaça e faísca:
 // { at, size, color, alpha, glow }). O mapa só é montado uma vez.
 let stagePieces = [];
@@ -1936,7 +1938,7 @@ window.quadro = async (f) => {
 	stagePieces.push(...puffSprites(f.puffs || []));
 	for (const o of stagePieces) scene.add(o);
 	await placeSwaps(f.swaps || [], stagePieces);
-	const v = { pos: new THREE.Vector3(...f.pos), target: new THREE.Vector3(...f.look), lights: f.lights, zone: f.zone };
+	const v = { pos: new THREE.Vector3(...f.pos), target: new THREE.Vector3(...f.look), lights: f.lights, zone: f.zone, sol: f.sol };
 	camera.fov = f.fov || 70;
 	camera.updateProjectionMatrix();
 	camera.position.copy(v.pos);

@@ -224,6 +224,9 @@ def main(args):
     for key in ("texts", "textures", "pictures"):
         data[key] = [t for t in data[key] if math.hypot(t["c"][0] - bx, t["c"][2] - bz) < reach]
     data["terrain"] = data["life"] = None
+    # o letreiro da esteira também: ele diz o nome do modelo que está na foto
+    panel = [t for t in data["texts"] if math.hypot(t["c"][0] - bx, t["c"][2] - bz) < 7]
+    data["texts"] = [t for t in data["texts"] if t not in panel]
     with open(os.path.join(HERE, "boneco_r15.json"), encoding="utf-8") as f:
         sizes = json.load(f)["parts"]
     parsed = []
@@ -231,7 +234,7 @@ def main(args):
         bits = a.split(":")
         belt_name = next(({"e": "Esteira", "g": "EsteiraGuarda"}[b[0]] + b[1:] for b in bits[3:] if b[0] in "eg" and b[1:].isdigit()), mat["name"])
         parsed.append(dict(kind="Hop" if bits[0] == "Run" else bits[0], run=bits[0] == "Run", seed=int(bits[1]), t=float(bits[2]), play=next((b for b in bits if b in ("nada", "misto")), "certo"), lang="en" if "en" in bits else "pt", look=side, far=far, screen=screen,
-                           esteira=belt_name, limbs=sizes, medals=[int(v) for v in options["--medalhas"].split(",")] if options.get("--medalhas") else None, stand="--de-fora" in options))
+                           esteira=belt_name, belt=belt_name, limbs=sizes, medals=[int(v) for v in options["--medalhas"].split(",")] if options.get("--medalhas") else None, stand="--de-fora" in options))
     with tempfile.TemporaryDirectory() as tmp:
         answer = lune("esteira", parsed, tmp)
         V, P, belt = answer["fixos"]["V"], answer["fixos"]["P"], answer["fixos"]["Belt"]
@@ -331,7 +334,8 @@ def main(args):
                 if "--sem-luz" not in options:
                     over = L["Over"][ask["kind"]]
                     lights.append([*mul(frame, place(over[0], over[1], over[2] * side))[:3], int(hexed(L["Color"]), 16), L["Range"], L["Bright"]])
-            rows.append(dict(name=a.replace(":", "_"), pos=pos, look=look, fov=fov, roll=0, parts=parts, swaps=swaps, lights=lights, cones=[], spots=[], puffs=smoke))
+            wrote = [dict(t, text=row["sign"]["title" if "Nv" in t["text"] else "speed"]) if t.get("text") else t for t in panel]
+            rows.append(dict(name=a.replace(":", "_"), texts=wrote, pos=pos, look=look, fov=fov, roll=0, parts=parts, swaps=swaps, lights=lights, cones=[], spots=[], puffs=smoke))
         cut, path = os.path.join(tmp, "mapa.json"), os.path.join(tmp, "quadros.json")
         with open(cut, "w", encoding="utf-8") as f:
             json.dump(data, f)

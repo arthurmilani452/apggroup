@@ -304,7 +304,7 @@ def letreiro(m, F):
 
 # ------------------------------------------------------------------------------------------------- a sala
 PAPEL, PAPEL2, PAPEL3 = rgb(100, 136, 92), NOTA2, NOTA  # as notas da parede: o escuro da máscara, o papel e o desenho
-PISO, PISO2 = rgb(206, 192, 150), rgb(142, 166, 118)  # o mármore creme e o verde
+PISO, PISO2 = CREME2, rgb(142, 166, 118)  # o mármore creme (o mesmo tom do saco: uma cor a menos para o celular desenhar) e o verde
 # o que já tem coisa pendurada, por parede: (u0, u1, y0, y1); ali a nota da parede fica sem o desenho do meio
 PENDURADO = {"esq": ((2.4, 11.0, 4.7, 10.8), (13.0, 22.4, 5.2, 10.2)), "dir": ((-23, -13, 6.0, 9.2), (-9.6, -5.2, 4.4, 8.4), (-11.8, -2.6, 9.0, 11.0)), "fundo": ((-15, -7, 4, 9), (7, 15, 4, 9), (-2.6, 2.6, 5, 11.2), (-7, -3, 6, 10), (3, 7, 6, 10))}
 
@@ -638,7 +638,7 @@ def altar(k):
     roda(q.at((0, 6.1, .8), (90, 0, 0)), "Ouro", OURO, [(.36, 0), (.48, .05), (.48, .3), (.34, .36)], 8)
     luva = ("Creme", CREME)
     q.ball(*luva, 1.0, pos=(0, 6.2, 1.5), scale=(.45, .42, .46), seg=8, rings=5)
-    q.tube(*luva, [(0, 6.36, 1.74), (0, 6.74, 1.8), (0, 7.05, 1.8)], [.2, .17, .13], seg=6)
+    q.tube(*luva, [(0, 6.36, 1.74), (0, 6.78, 1.8), (0, 7.2, 1.8)], [.2, .17, .13], seg=6)
     for i in range(3):
         q.ball(*luva, .17, pos=(-.02, 6.3 - .2 * i, 1.94 - .05 * i), scale=(1.5, 1, 1), seg=5, rings=3)
     q.tube(*luva, [(.32, 6.24, 1.5), (.28, 6.48, 1.84)], [.16, .13], seg=5)
@@ -740,7 +740,7 @@ def mesao():
     b.decal("Ouro", OURO, oval(.34, .34, 12), z=.14)
     b.decal("Tinta", TINTA, [(x * .34, y * .34) for x, y in MASCARA], z=.16)
     for s in (-1, 1):
-        b.decal("Olho", OLHO, oval(.06, .06, 6, s * .125, .045), z=.18)
+        b.decal("Creme", CREME, oval(.06, .06, 6, s * .125, .045), z=.18)  # do creme do cartão: tão pequenos, não pedem o branco só para eles
     # o bolso dos cartões, do lado direito, e a costura do esquerdo
     q = k.at((3.05, 0, zf + .06))
     for i, (cor, y, g) in enumerate(((("Vermelho", VERM), 2.42, 3), (("Creme", CREME), 2.16, -2), (("Nota", NOTA), 1.92, 2))):
@@ -823,7 +823,7 @@ def vivo():
     m = nk.dentro("Vivo", LOJA, view=(-.3, .1, -1))
     m.spin("Moeda", (0, 8.8, 25.2), (0, 1, 0))
     k = nk.Kit(m).at((0, 8.8, 25.2), (0, 180, 0))
-    so, r, t = "Moeda", 1.7, .4
+    so, r, t = "Moeda", 1.58, .4  # dando a volta, a beirada passa rente ao sol pintado atrás (26,84) sem entrar nele
     q = k.at((0, 0, -t / 2), (90, 0, 0))
     n = 24
     roda(q, so, OURO, [(r * .82, .06), (r * .86, 0), (r * .95, 0), (r, .08)], n)

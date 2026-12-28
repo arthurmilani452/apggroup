@@ -1,6 +1,6 @@
 --[[
-	Os cinco atendentes das lojas pequenas (Config.ClerkLook, Shared/ClerkClips): a ficha (cada um na sua loja, em cima do pé, a peça de momento e o som dentro do
-	clipe), todo jeito existe para os cinco e só faz as contas quando a tela pede, o laço emenda, uma cena emenda na outra (susto, esconderijo, espiada, volta), o pé
+	Os atendentes das lojas pequenas (Config.ClerkLook, Shared/ClerkClips e ClerkClipsNew): a ficha (cada um na sua loja, em cima do pé, a peça de momento e o som dentro do
+	clipe), nenhuma loja pequena sem o dela, todo jeito existe para todos e só faz as contas quando a tela pede, o laço emenda, uma cena emenda na outra (susto, esconderijo, espiada, volta), o pé
 	não sai do lugar, a cabeça some atrás do balcão e o olho aparece por cima na espiada, e a mania de um não é a do outro.
 	Os modelos do Blender são conferidos no test_atendentes_balcao.py, que mede também cada ponto deles nas poses daqui; quem põe na loja e toca é o Clerks (clerks_spec).
 ]]
@@ -10,7 +10,9 @@ local KINDS = {
 	Idle = { 6, 8, true, 91 }, Greet = { 1.2, 1.6, false, 31 }, Scare = { 0.5, 0.5, false, 31 }, Hide = { 0.8, 1.2, true, 31 }, Peek = { 2.2, 2.2, false, 31 },
 	Rise = { 0.9, 0.9, false, 31 },
 }
-local PEOPLE = { "Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria" }
+local PEOPLE = { -- os cinco de sempre e os das seis lojas que vieram depois
+	"Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria", "PetShop", "Surf", "Fosseis", "Tenis", "Antiquario", "Cambio",
+}
 local COUNTER, HALF = 3.1, 4 -- o balcão pequeno: até onde ele tapa e metade da largura (studs)
 
 type V = { number }
@@ -57,9 +59,17 @@ return function(t)
 
 	---------------------------------------------------------------- a ficha
 	t.eq(#LOOK.People, #PEOPLE, "um atendente por loja pequena com balcão")
+	-- loja nova sem atendente: o balcão fica vazio e, no alarme, um pedestre qualquer sobe em engradados (achado mundo-4 da revisão de 28/12)
+	local behind: { [string]: boolean } = {}
+	for _, person in LOOK.People do
+		behind[person.Kind] = true
+	end
+	for _, spot in t.require("ReplicatedStorage/Shared/SmallLootSpots") :: { any } do
+		t.check(behind[spot.ShopId], spot.ShopId .. ": loja pequena sem ninguém no balcão (falta a ficha no Config.ClerkLook)")
+	end
 	for i, id in PEOPLE do
 		local person = LOOK.People[i]
-		t.eq(person.Id, id, "a ordem dos cinco é contrato")
+		t.eq(person.Id, id, "a ordem deles é contrato")
 		t.eq(person.Kind, id, id .. ": a loja dele")
 		t.check((Config.SmallShops :: any)[id] ~= nil, id .. ": essa loja não existe")
 		t.eq(person.Model, "Atd" .. id, "o modelo de " .. id)

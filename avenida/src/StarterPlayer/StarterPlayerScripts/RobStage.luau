@@ -27,6 +27,7 @@
 	  • RobStage.Stop(stage)               corta e devolve tudo já
 	  • RobStage.Clock(stage, now) -> (parte, segundo dentro dela, relógio da cena, depois do segurar?)
 	  • RobStage.Tied(character) -> boolean   é o servidor quem prende este corpo agora (nocaute, cadeia, esconderijo, cabine da roda-gigante)
+	  • RobStage.Pin(root) -> boolean      prende a raiz nesta tela (false = já estava presa: não é nossa)
 	  • RobStage.Loose(root)               tira da raiz a trava desta tela; a do servidor fica
 ]]
 
@@ -347,11 +348,37 @@ function RobStage.Tied(character: Model): boolean
 	return false
 end
 
+local owed: RBXScriptConnection? = nil -- a nossa trava ficou por baixo da do servidor: espera a última marca sair
+
+local function settled()
+	if owed then
+		owed:Disconnect()
+		owed = nil
+	end
+end
+
+function RobStage.Pin(root: BasePart): boolean
+	if root.Anchored then
+		return false
+	end
+	settled() -- alguém já a soltou: a trava de agora é outra
+	root.Anchored = true
+	return true
+end
+
 -- tira a trava que esta tela pôs na raiz. A do servidor é a mesma propriedade, e ele não a manda de novo: se é ele quem prende agora, ela fica, e é ele quem
--- solta (sem isso, quem foi nocauteado segurando um botão andava tonto, só na tela dele)
+-- solta (sem isso, quem foi nocauteado segurando um botão andava tonto, só na tela dele). Com a última marca sai a nossa também: ninguém fica preso
 function RobStage.Loose(root: BasePart)
-	local character = root.Parent
-	if character and not RobStage.Tied(character :: Model) then
+	local character = root.Parent :: Model?
+	settled()
+	if character and RobStage.Tied(character) then
+		owed = character.AttributeChanged:Connect(function()
+			if owed and not RobStage.Tied(character) then
+				settled()
+				root.Anchored = false
+			end
+		end)
+	elseif character then
 		root.Anchored = false
 	end
 end
@@ -481,9 +508,8 @@ function RobStage.Play(spec: Spec): Stage?
 		return stage
 	end
 	stage.limbs = soften(character, root)
-	if spec.mine and not root.Anchored then
+	if spec.mine and RobStage.Pin(root) then
 		stage.held = true
-		root.Anchored = true
 		-- o vigia: a cena nunca prende ninguém além do tempo dela
 		task.delay((if act.Live then Config.Hacker.Session else spec.hold) + stage.length + 2, function()
 			if stage.held then

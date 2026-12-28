@@ -40,6 +40,7 @@ return function(t)
 		end
 	end
 	t.eq(Acts.Moves({}).Pisca, false, "de olho aberto, a pálpebra não aparece")
+	t.check(Acts.Moves({}).Astuto ~= false and Acts.Moves({ Wide = 1 }).Astuto == false, "meio olho de quem está aprontando; no susto, arregala")
 	for _, low in soles({}) do
 		near(low, 0, 1e-4, "parado, as quatro patas no chão")
 	end
@@ -52,6 +53,7 @@ return function(t)
 			local out, pose = Acts.Peek(i * STEP, mood[1], mood[2])
 			t.check(out >= 0 and out <= 0.42, "a cabeça fica no buraco: " .. out)
 			t.check(math.abs(out - lastOut) < 0.06 and math.abs(pose.HeadY - last.HeadY) < 8, "sem tranco")
+			t.eq((pose.Wide or 0) > 0.5, mood[1] + mood[2] > 0, "com medo, o olho arregala")
 			t.check(math.abs(pose.HeadY) <= 40 and math.abs(pose.HeadX) <= 26 and pose.Jaw <= 0.01 and pose.Jaw >= -45, "a cabeça vira só o que dá")
 			lastOut, last = out, pose
 			if mood[1] == 0 and mood[2] == 0 then
@@ -140,7 +142,7 @@ return function(t)
 		for _, look in { 180, 120, 240 } do
 			local label = `casa {level}, olhando para {look}`
 			local last, order, i = nil, {}, 0
-			local fastest, wet = 0, false
+			local fastest, wet, crossed = 0, false, false
 			while true do
 				local now = i * STEP
 				local step = Acts.Escape(now, box, look)
@@ -150,6 +152,7 @@ return function(t)
 				if order[#order] ~= step.Beat then
 					table.insert(order, step.Beat)
 				end
+				t.check(step.Beat == "gone" or step.Pose.Wide == 1, label .. ": foge de olho arregalado")
 				if last and step.Beat ~= "gone" then
 					local way = math.sqrt((step.X - last.X) ^ 2 + (step.Z - last.Z) ^ 2 + (step.High - last.High) ^ 2) / STEP
 					fastest = math.max(fastest, way)
@@ -167,6 +170,15 @@ return function(t)
 					t.check(low > -0.12, `{label}: as patas não afundam aos {now} s ({low})`)
 					t.check(math.abs(step.X) < 4 - 0.3 and step.Z > 2.4, label .. ": em cima da passarela")
 				end
+				if step.Beat == "run" and step.Lid > 0.98 then -- a tampa escorregou para o lado, bem no caminho dele: ele sobe nela
+					local k = L.Escape.Hole[3]
+					local far = math.sqrt((step.X - L.Escape.Hole[1] - Acts.Slide * k) ^ 2 + (step.Z - L.Escape.Hole[2]) ^ 2)
+					if far < 1.2 * k then
+						crossed = true
+						local low = soles(step.Pose)[1] * step.Scale + step.High
+						t.check(low > 0.2 * k, `{label}: as patas em cima da tampa, e não dentro ({low})`)
+					end
+				end
 				if step.Beat == "dive" then
 					wet = true
 					t.check(step.Lid > 0.98 and step.Pit > 0.98, label .. ": o bueiro já está aberto")
@@ -175,6 +187,7 @@ return function(t)
 				last, i = step, i + 1
 			end
 			t.eq(table.concat(order, " "), "box leap land meow run dive gone", label)
+			t.check(crossed, label .. ": passa por cima da tampa")
 			t.check(wet and fastest > Config.TapLook.Escape.Run * 0.98, label .. ": corre de verdade")
 			t.check(last.Pit < 0.05 and last.Lid < 0.01, label .. ": o bueiro fecha e some")
 			-- no fim do mergulho, nada dele ficou para fora do buraco

@@ -25,13 +25,15 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 LUNE = shutil.which("lune") or os.path.expanduser("~/.local/bin/lune")
 # nome: (teto de triângulos, os rótulos). O que não se mexe sozinho e é da mesma cor sai numa peça só: a Bola vai com o Ouro, a Mascara com a Onda
 CROWN = {"Ouro", "Bola", "Onda", "Pedra", "Forro", "Mascara", "Olho"}
-CAT = {"Corpo", "Cabeca", "Queixo", "Pisca", "PataFE", "PataFD", "PataTE", "PataTD", "Rabo", "Chave"}
+CAT = {"Corpo", "Cabeca", "Queixo", "Pisca", "Astuto", "PataFE", "PataFD", "PataTE", "PataTD", "Rabo", "Chave"}
 MODELS = {"CoroaAvenida": (3000, CROWN), "CoroaCabeca": (1000, CROWN), "GatoMaquina": (3000, CAT), "CaixaGato": (1200, {"Caixa", "Fundo", "Porta"}),
-          "PataGato": (640, {"Pata"}), "NotaFio": (420, {"Nota"})}
+          "PataGato": (640, {"Pata"}), "NotaFio": (420, {"Nota"}),
+          "TenisAsa": (2400, {"Tenis", "AsaE", "AsaD"}), "PegadaOuro": (200, {"Pegada"})}
 JOINED = {"Bola", "Mascara"}
 PARTS = {"GatoMaquina": 36}  # as peças de cada um: o resto fica em até 14
-# de onde se vê cada um (a direção do meio dele até o olho): os da parede, só de fora dela; a nota, de lado e de cima (as pontas dela estão dentro do fio)
-SEEN = {"CaixaGato": lambda way: way.z < -0.1, "PataGato": lambda way: way.z < -0.1, "NotaFio": lambda way: abs(way.z) < 0.6 and way.y > -0.2}
+# de onde se vê cada um (a direção do meio dele até o olho): os da parede, só de fora dela; a nota, de lado e de cima (as pontas dela estão dentro do fio); a pegada, só de cima
+SEEN = {"CaixaGato": lambda way: way.z < -0.1, "PataGato": lambda way: way.z < -0.1, "NotaFio": lambda way: abs(way.z) < 0.6 and way.y > -0.2,
+        "PegadaOuro": lambda way: way.y > 0.3}
 _cache = {}
 
 
@@ -170,6 +172,69 @@ def test_the_box_fits_the_server_part_and_the_cat_head():
     assert ring >= 0.78 and max(abs(p.x) for p in skull) * scale <= ring + 0.02, (ring, scale)
 
 
+def _shoe_look():
+    text = _config()
+    return text[text.index("\nConfig.ShoeLook = {"):]
+
+
+def test_wings_turn_on_their_joints():
+    """A junta de cada asa no Config (ShoeLook.Wing) é a do modelo, e cai dentro dela e encostada no tênis."""
+    m = _built()["TenisAsa"]
+    shoe = _points(m, "Tenis")
+    for label, at in re.findall(r"(Asa[ED]) = \{ ([-\d., ]+) \}", _shoe_look()):
+        joint = [float(v) for v in at.split(",")]
+        lo, hi = _box(_points(m, label))
+        assert all(lo[k] - 0.05 <= joint[k] <= hi[k] + 0.05 for k in range(3)), (label, joint, lo, hi)
+        assert min(sum((p[k] - joint[k]) ** 2 for k in range(3)) for p in shoe) < 0.45 ** 2, label
+        assert list(rows()["TenisAsa"]["spin_axes"][label]["point"]) == pytest.approx(joint, abs=0.02)
+
+
+def _treadmills():
+    """{ esteira: onde a sola do tênis paira } do Config.ShoeLook.Perch."""
+    look = _shoe_look()
+    look = look[look.index("Perch = {"):look.index("Plain = {")]
+    out = {}
+    for kind, body in re.findall(r"(Esteira\w*) = \{(.*?)\n\t\t\}", look, re.S):
+        for i, (x, y) in enumerate(re.findall(r"\{ (-?[\d.]+), ([\d.]+) \}", body)):
+            out[f"{kind}{i + 1}"] = float(x), float(y)
+    return out
+
+
+def test_shoe_hovers_just_above_every_treadmill():
+    """Em cima de cada uma das 45 esteiras ele não encosta em nada (nem na orelha, nem no chifre, nem virando) e não fica perdido no ar."""
+    bpy = pytest.importorskip("bpy")
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    shoe = _built()["TenisAsa"]
+    size = float(re.search(r"\bSize = ([\d.]+), Bob", _shoe_look()).group(1))
+    low = {}  # o ponto mais baixo do tênis em cada quadradinho visto de cima, com ele virado como fica parado (e o tanto que balança)
+    for turn in (-21, -14, -7):
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        for p in [p * size for p in _points(shoe, "Tenis", "AsaE", "AsaD")]:
+            key = round((p.x * c + p.z * s) / 0.12), round((-p.x * s + p.z * c) / 0.12)
+            low[key] = min(low.get(key, 99), p.y)
+    places = _treadmills()
+    assert len(places) == 45
+    for name, (x, y) in places.items():
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.fbx(filepath=os.path.join(BLENDER, "out", name + ".fbx"))
+        points, faces = [], []
+        for ob in [o for o in bpy.data.objects if o.type == "MESH"]:
+            base = len(points)
+            points += [Vector((-w.x * 100, w.z * 100, w.y * 100)) for w in (ob.matrix_world @ v.co for v in ob.data.vertices)]
+            faces += [[base + i for i in f.vertices] for f in ob.data.polygons]
+        lo, hi = _box(points)
+        row = rows()[name]
+        assert lo == pytest.approx(row["min"], abs=0.05) and hi == pytest.approx(row["max"], abs=0.05), name  # a leitura está no quadro do jogo
+        tree = BVHTree.FromPolygons(points, faces)
+        gap = 99.0
+        for (i, k), bottom in low.items():
+            hit = tree.ray_cast(Vector((x + i * 0.12, 60, k * 0.12)), Vector((0, -1, 0)))[0]
+            if hit is not None:
+                gap = min(gap, y + bottom - hit.y)
+        assert 0.14 <= gap <= 1.1, (name, round(gap, 2))
+
+
 def test_fallback_has_the_same_measures(tmp_path):
     """As peças redondas do DisputeLook (é o que aparece até os modelos subirem) ocupam o mesmo lugar do modelo, com os mesmos rótulos."""
     script = tmp_path / "mede.luau"
@@ -282,3 +347,13 @@ def test_the_kitten_sounds_keep_the_time_of_the_scene():
     assert abs(sons.GALOPE - stride / run) < 1e-6 and sons.SEGURA == hold
     acts = open(os.path.join(SHARED, "TapActs.luau"), encoding="utf-8").read()
     assert "EscapeBeats" in acts and 1.3 <= sons.CORRE <= 1.5  # o tap_cena_spec mede a corrida de verdade
+
+
+def test_the_shoe_sounds_keep_the_time_of_the_flight():
+    """As asinhas batem no compasso do voo, o vento começa quando ele sai e acaba quando encosta (ShoeActs e Config.ShoeLook.Fly)."""
+    fly = float(re.search(r"\bFly = ([\d.]+)", _shoe_look()).group(1))
+    with open(os.path.join(SHARED, "ShoeActs.luau"), encoding="utf-8") as f:
+        acts = f.read()
+    leaves, stops = (float(v) for v in re.search(r"local LEAVES, STOPS = ([\d.]+), ([\d.]+)", acts).groups())
+    beat = float(re.search(r"local BEAT, OPEN = ([\d.]+)", acts).group(1))
+    assert sons.DECOLA == leaves and abs(sons.ENCOSTA - (fly - stops)) < 1e-6 and sons.BATIDAS == beat

@@ -324,8 +324,17 @@ return function(t)
 					t.check(math.abs(x - box[1]) <= C.BoxSize[1] / 2 and math.abs(pts[1].Y - box[2]) <= C.BoxSize[2] / 2 and math.abs(z + 2) < 1, label .. ": sai da caixinha")
 					x, z = inside(pts[#pts], b)
 					t.check(math.abs(x - W.In[1]) < 0.01 and z < -2 and pts[#pts].Y == W.In[2] and not pts[#pts].Floor, label .. ": entra na parede da casa do ladrão")
-					local floor, turns = 0, 0
+					local floor, turns, corner = 0, 0, 0
 					for i, p in pts do
+						if i > 1 and i < #pts and not (p.Floor and pts[i - 1].Floor and pts[i + 1].Floor) then -- na parede, onde se vê de perto: o fio dobra, não quebra
+							local q, n = pts[i - 1], pts[i + 1]
+							local function high(at) -- no chão do quintal o fio anda por cima do piso
+								return if at.Floor then 0.1 + W.Radius else at.Y
+							end
+							local ax, ay, az, bx, by, bz = p.X - q.X, high(p) - high(q), p.Z - q.Z, n.X - p.X, high(n) - high(p), n.Z - p.Z
+							local size = math.sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz))
+							corner = math.max(corner, math.deg(math.acos(math.clamp((ax * bx + ay * by + az * bz) / size, -1, 1))))
+						end
 						if i > 1 and i < #pts then
 							local q, n = pts[i - 1], pts[i + 1]
 							local step = math.sqrt((p.X - q.X) ^ 2 + (p.Z - q.Z) ^ 2 + (if p.Floor ~= q.Floor then 0 else (p.Y - q.Y) ^ 2))
@@ -362,6 +371,7 @@ return function(t)
 						end
 					end
 					t.check(turns < 40, `{label}: sem quina ({turns} graus)`)
+					t.check(corner < 48, `{label}: nem na parede ({corner} graus)`)
 					t.check(floor > 0.9 * #pts and #pts * W.Step < 420, label .. ": pelo chão")
 					if level == 1 then
 						laps[from * 10 + to] = pts
@@ -385,7 +395,7 @@ return function(t)
 						end
 					end
 				end
-				t.check(stuck <= 4, `{one} e {two}: um em cima do outro por {stuck * W.Step} studs`)
+				t.check(stuck * W.Step <= 6, `{one} e {two}: um em cima do outro por {stuck * W.Step} studs`)
 			end
 		end
 	end

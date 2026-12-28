@@ -31,6 +31,7 @@ local MIDDLE = Vector2.new(0.5, 0.5)
 -- as medidas, em pixels de referência: a janela (TallH = com o celular em pé), a faixa das taças no alto e o cartão (Foot = a plaquinha do pé, Name = o nome)
 local W, H, TALL_H, TOP, GAP = 1120, 620, 1040, 90, 14
 local FOOT, NAME, RADIUS = 38, 27, 16
+local TALL: { [string]: boolean } = { Patinete = true, Rolima = true, Carrinho = true }
 -- a cor de cada cartão: a que faz o veículo saltar do fundo
 local TONES: { [string]: string | Color3 } = {
 	Bicicleta = Color3.fromHex("#FF9A3D"), Patinete = "Raro", Rolima = "Dinheiro", Hoverboard = "Epico", Carrinho = Color3.fromHex("#2FC9D6"), Capivara = "Lendario", Skate = "Evento",
@@ -139,8 +140,9 @@ local function build(host: Frame, id: string, order: number): Cell
 		Place = function(x: number, y: number, w: number, h: number)
 			card.Position, card.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
 			local room = h - FOOT - 14 -- a figurinha enche o que sobra em cima da plaquinha, passa um pouco do alto do cartão e fica atrás do nome
-			local side = math.min(w * 0.9, room + 8)
-			pic.Object.Position, pic.Object.Size = UDim2.fromOffset(w / 2, room / 2 - 8), UDim2.fromOffset(side, side)
+			local tall = TALL[id] == true -- as de pé vão até embaixo no desenho: um pouco menores e mais altas, para o nome não tapar as rodas
+			local side = math.min(w * 0.9, if tall then room - 8 else room + 8)
+			pic.Object.Position, pic.Object.Size = UDim2.fromOffset(w / 2, room / 2 - (if tall then 16 else 8)), UDim2.fromOffset(side, side)
 			name.Position, name.Size = UDim2.new(0.5, 0, 1, -FOOT - 13), UDim2.new(1, -26, 0, NAME)
 		end,
 		Paint = function(item: Item, all: any)
@@ -326,6 +328,10 @@ function RidePanel.Start(snapshot: any?)
 	started = true
 	local state = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("State") :: RemoteEvent
 	state.OnClientEvent:Connect(RidePanel.Update)
+end
+
+if not R.On then
+	(RidePanel :: any).Open = nil -- desligados no Config: sem janela, o MENU nem mostra o ladrilho
 end
 
 return RidePanel

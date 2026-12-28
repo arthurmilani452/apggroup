@@ -3,10 +3,10 @@
 	TreadmillSets e TreadmillToys).
 	  lune run avenida/tools/preview/esteira entrada.json saida.json     (rode da pasta do repositório)
 	entrada: [ { kind = um dos seis, seed, t, lang = "pt" | "en", play = "certo" | "misto" | "nada", screen = { W, H, toque }, limbs = o boneco,
-	run = só correndo, medals = { seis de 0 a 3 } }, ... ]  (correndo aparece o quadro dos jogos, no lugar que ele tem nessa tela: menu; t =
+	run = só correndo, medals = { seis de 0 a 3 }, belt = o modelo da esteira }, ... ]  (correndo aparece o quadro dos jogos, no lugar que ele tem nessa tela: menu; t =
 	segundos desde o começo do jogo; screen = a tela, em pixels: o que mora embaixo nela empurra a câmera, HudLayout; misto = erra de vez em quando)
 	saída: { fixos, quadros = [ { things = [ { model, scale, lift, at } | { pieces, at } ], nodes = o cenário dos quatro novos, cues = o que acabou de
-	acontecer, clip = o corpo dele, board = o placar, press = o último toque, lane, ... } ] }, tudo no frame da esteira
+	acontecer, clip = o corpo dele, board = o placar, press = o último toque, lane, sign = o que está escrito no letreiro dela, ... } ] }, tudo no frame da esteira
 ]]
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -130,6 +130,22 @@ local function menu(ask: any): any
 	return row
 end
 
+-- o letreiro da esteira desta foto: o nome do modelo que está nela, o nível em que ele chega e a velocidade (o WorldSigns)
+local function sign(belt: string, lang: string): any
+	local Look, Rules, strings = shared("TreadmillLook"), shared("TreadmillRules"), shared("Strings")[lang]
+	local stage = tonumber(string.match(belt, "%d+$")) or 1
+	local level = Config.Treadmill.Stages[stage].Level
+	local function fill(key: string, args: any): string
+		return (string.gsub(strings[key], "{(%w+)}", function(name)
+			return tostring(args[name])
+		end))
+	end
+	return {
+		title = fill("TREADMILL_TITLE", { name = strings[Look.NameKey(stage, nil, belt)], level = level }),
+		speed = fill(if Rules.Need(level) == nil then "TREADMILL_SPEED_MAX" else "TREADMILL_SPEED", { speed = Rules.Shown(Rules.Speed(level)) }),
+	}
+end
+
 local out = {}
 for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	local game, t = Play.Make(ask.kind, ask.seed), ask.t
@@ -202,6 +218,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		end
 	end
 	row.near = near
+	row.sign = if ask.belt then sign(ask.belt, ask.lang or "pt") else nil
 	row.menu = if ask.run then menu(ask) else nil
 	-- o placar: a palavra com o 3, 2, 1 do lado, a conta dos acertos, ou PERFEITO!
 	local words, count = WORDS[ask.lang or "pt"], Play.Count(t)

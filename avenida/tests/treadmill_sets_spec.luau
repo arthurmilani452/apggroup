@@ -129,6 +129,18 @@ return function(t)
 
 	do -- a faixa de pedestre dele: do tamanho do tempo que vale, e acende quando é a hora
 		local game = Play.Make("Laser", 3)
+		-- a luz do feixe corre na lona, embaixo dele e na cor dele: diz onde ele está mesmo com as pernas na frente; a do feixe de baixo é a mais forte
+		local strong: { [boolean]: number } = {}
+		for n, item in game.Items do
+			for _, before in { 0.9, 0.6, 0.3 } do
+				local scene = byKey(Sets.Scene(game, {}, item.At - before))
+				local lit, glow = scene["luz" .. n], scene["clarao" .. n]
+				t.check(lit and glow and near(lit.At[1], glow.At[1]) and same(lit.Color, glow.Color) and lit.Neon, "a luz na lona, embaixo do feixe")
+				t.check(lit.At[2] - lit.Size[2] / 2 > TOP - 0.03 and lit.At[2] + lit.Size[2] / 2 < TOP + 0.12 and lit.Size[3] > 1.6 * L.Half and lit.Size[3] <= 2 * L.Half, "fina e de lado a lado")
+			end
+			strong[item.Lane > 0] = byKey(Sets.Scene(game, {}, item.At - 0.3))["luz" .. n].Alpha
+		end
+		t.check(strong[true] < 0.3 and strong[false] > strong[true] + 0.2, "a do de baixo é a mais forte")
 		local item = game.Items[1]
 		local a, b = Play.Zone(game)
 		t.check(near(Play.Way(item.At - P.Laser.Early, item, game.RunX).X, a) and near(Play.Way(item.At + P.Laser.Late, item, game.RunX).X, b), "a faixa é o tempo que vale")
@@ -374,6 +386,12 @@ return function(t)
 		local right = (x - view.X) * math.sin(ry) - (z - view.Z) * math.cos(ry)
 		return 0.5 + right / (2 * depth * math.tan(math.rad(view.Fov) / 2) * aspect), high, depth
 	end
+	-- no tablet a lente abre: para os lados cabe o mesmo tanto da tela larga, e o placar não precisa encolher
+	for _, kind in Play.Kinds do
+		local wide, square = Play.View(kind, 14, 1, V.Board.Wide), Play.View(kind, 14, 1, 4 / 3)
+		t.check(near(math.tan(math.rad(square.Fov) / 2) * 4 / 3, math.tan(math.rad(wide.Fov) / 2) * V.Board.Wide), kind .. ": no tablet cabe o mesmo tanto de lado")
+		t.eq(Sets.Board(Play.Make(kind, 2), {}, 4, 4 / 3).K, Sets.Board(Play.Make(kind, 2), {}, 4, V.Board.Wide).K)
+	end
 	for _, screen in SCREENS do
 		local w, h, ledge = screen[1], screen[2], screen[3]
 		local aspect = w / h
@@ -445,6 +463,19 @@ return function(t)
 				for _, spot in spots_ do
 					t.check(not hidden(view, spot[1], TOP + (if kind == "Laser" then L.Low else 0.2), spot[2]), string.format("%s %dx%d: o guardião não tapa a lona em (%.1f, %.1f)", kind, w, h, spot[1], spot[2]))
 				end
+			end
+		end
+		-- PULA!: o corpo dele não esconde o que vem: do meio do caminho até perto dele, a coisa aparece do lado dele ou por cima do chapéu
+		for _, look in { 1, -1 } do
+			local view = Play.View("Hop", 14, look, aspect, ledge)
+			local ex, ey, ez = eyeOf(view)
+			for _, ahead in { 4.6, 3.6, 2.6 } do
+				local dx, dz = V.RunX.Hop - ahead - ex, -ez
+				local flat = math.sqrt(dx * dx + dz * dz)
+				local along = ((V.RunX.Hop - ex) * dx + -ez * dz) / flat
+				local aside = math.abs((V.RunX.Hop - ex) * dz + ez * dx) / flat
+				local over = ey + (TOP + 0.7 - ey) * along / flat - (TOP + 5.6)
+				t.check(aside > (if aspect < 1 then 1.2 else 1.45) or over > 0, string.format("%dx%d: ele tapa o que vem a %.1f dele (%.2f de lado)", w, h, ahead, aside))
 			end
 		end
 		for hole = 1, 6 do
@@ -530,6 +561,46 @@ return function(t)
 			end
 		end
 	end
+	---------------------------------------------------------------------
+	-- o que a tela vai buscar existe: som, clipe, letra, e os modelos
+	---------------------------------------------------------------------
+	local Belt, Body, Toys = t.require("ReplicatedStorage/Shared/BeltClips"), t.require("ReplicatedStorage/Shared/BodyClips"), t.require("ReplicatedStorage/Shared/TreadmillToys")
+	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+	for _, kind in NEW do
+		t.check(S.Cues[kind] ~= nil, kind .. ": sem acontecimentos")
+		for what, cue in S.Cues[kind] do
+			if cue.Sound then
+				t.check(Config.Sounds[cue.Sound[1]] ~= nil and Config.Sounds[cue.Sound[1]] ~= "", `{kind} {what}: o som {cue.Sound[1]} não existe ou é mudo`)
+				t.check(cue.Sound[2] <= 0.4, `{kind} {what}: toque curto e baixo ({cue.Sound[2]})`)
+			end
+			for _, clip in (if type(cue.Clip) == "table" then cue.Clip else { cue.Clip }) do
+				t.check(Belt[clip] ~= nil or Body[clip] ~= nil or (Body.Clips and Body.Clips[clip] ~= nil), `{kind} {what}: o clipe {clip} não existe`)
+			end
+		end
+		for seed = 1, 12 do -- e todo acontecimento que o jogo solta tem o que fazer
+			local game = Play.Make(kind, seed)
+			for _, cue in Sets.Cues(game, clumsy(game, seed)) do
+				t.check(S.Cues[kind][cue.What] ~= nil, `{kind}: ninguém trata o {cue.What}`)
+			end
+		end
+	end
+	for _, lang in { "pt", "en" } do
+		for _, key in { "HOP", "CATCH", "LASER", "SAFE", "SLAP", "STACK", "PERFECT", "RECORD" } do
+			local word = Strings[lang]["TREAD_PLAY_" .. key]
+			t.check(Toys.Has(word) and V.Board.Room / Toys.Text(word, V.Word).Width * V.Word.Tall > 0.8, lang .. ": falta letra no placar, ou fica miúda: " .. word)
+		end
+	end
+	local rows = t.readFile("avenida/art/blender/out/models.json")
+	for _, name in { "JogoBueiro", "JogoCabecas", "JogoCaminhao", "JogoCofre", "JogoFocinho", "JogoGuindaste", "JogoLente", "JogoPilar", "JogoPonteiro", "JogoPorta", "JogoSacola", "JogoTampa", "JogoTrava", "QuadroJogos" } do
+		t.check(Config.Models[name] ~= nil and rows:find('"' .. name .. '"', 1, true) ~= nil, name .. ": falta no Config.Models ou no models.json")
+	end
+	-- a tela nunca oferece o quadro de onde o servidor recusa
+	t.check(Config.FX.TreadmillMenu.Reach < P.Pick.Near, "o alcance do quadro na tela é menor que o do servidor")
+	-- ninguém tocou em nada: o jogo vai embora sozinho
+	for _, kind in Play.Kinds do
+		t.check(near(Play.EndsAt(Play.Make(kind, 5), {}), P.Idle), kind .. ": sem nenhum toque, acaba no Idle")
+	end
+
 	-- o braço do poste acaba nas costas da placa: encosta nela e nunca fura a frente, venha de onde vier
 	for _, k in { 0.4, 0.55, 0.8, 1 } do
 		for _, along in { -1, -0.7, -0.3, 0, 0.3, 0.7, 1 } do
