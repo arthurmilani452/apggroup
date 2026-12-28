@@ -9,6 +9,7 @@
 return function(t)
 	local L = t.require("ReplicatedStorage/Shared/SpeedLook")
 	local R = t.require("ReplicatedStorage/Shared/TreadmillRules")
+	local Look = t.require("ReplicatedStorage/Shared/TreadmillLook")
 	local H = t.require("ReplicatedStorage/Shared/HudLayout")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
 	local S = Config.FX.Speed
@@ -61,10 +62,10 @@ return function(t)
 
 	-- a cor do vento é a da esteira, clareada: os riscos finos quase brancos, os grossos com a cor dela
 	for stage, row in Config.Treadmill.Stages do
-		local thin, thick = L.Tint(row.Level, 0), L.Tint(row.Level, 1)
+		local thin, thick, color = L.Tint(row.Level, 0), L.Tint(row.Level, 1), Look.Tones(stage).Color -- a do guardião só quando ele já está no jogo
 		for i = 1, 3 do
-			t.check(thick[i] >= row.Color[i] - 1e-6 and thin[i] >= thick[i] and thin[i] <= 255, "a cor da esteira " .. stage .. " clareada")
-			t.check(math.abs(thick[i] - row.Color[i]) <= 0.4 * 255, "no risco grosso dá para reconhecer a cor da esteira " .. stage)
+			t.check(thick[i] >= color[i] - 1e-6 and thin[i] >= thick[i] and thin[i] <= 255, "a cor da esteira " .. stage .. " clareada")
+			t.check(math.abs(thick[i] - color[i]) <= 0.4 * 255, "no risco grosso dá para reconhecer a cor da esteira " .. stage)
 		end
 	end
 	t.check(table.concat(L.Tint(0, 1), ",") ~= table.concat(L.Tint(17, 1), ","), "cada esteira, uma cor")

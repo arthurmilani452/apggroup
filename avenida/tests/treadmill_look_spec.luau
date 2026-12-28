@@ -98,6 +98,45 @@ return function(t: any)
 		end
 	end)
 
+	T.test("treadmill look: o nome e as cores são os do modelo que entrou de verdade: com o guardião, os dele; sem ele, os da esteira de antes", function()
+		local Strings = t.require("ReplicatedStorage/Shared/Strings")
+		T.eq(Look.NameKey(7, { EsteiraNova7 = 77 }), "TREAD_OLD_7")
+		T.eq(Look.NameKey(7, { EsteiraGuarda7 = 78, EsteiraNova7 = 77 }), "TREAD_NAME_7")
+		for i, row in S do
+			local guard, new, base = "EsteiraGuarda" .. i, "EsteiraNova" .. i, "Esteira" .. i
+			-- o que o guardião precisa, nas quinze: a linha do modelo, o corpo e o jeito de mexer. E os dois nomes, nas duas línguas
+			T.ok(Config.Models[guard] ~= nil and Config.PlotLook.Treadmill.GuardBodies[i] ~= nil and FX.Guard[i] ~= nil, "falta alguma coisa do guardião " .. i)
+			for lang, text in { pt = Strings.pt, en = Strings.en } do
+				local name, old = text["TREAD_NAME_" .. i], text["TREAD_OLD_" .. i]
+				T.ok(name ~= nil and old ~= nil, lang .. ": os dois nomes da " .. i)
+				T.eq(name ~= old, i > 2) -- a velha e a da academia continuam com o nome delas; as outras treze mudam de nome com o guardião
+			end
+			local old = row.Old or row
+			T.ok(#old.Color == 3 and #old.Belt == 3, "as cores de antes da " .. i)
+			-- pelo número do Config.Models: sem número (ou zero), o nome de antes; com número, o do guardião
+			for _, ids in { {}, { [new] = 77 }, { [guard] = 0, [new] = 77 } } do
+				T.eq(Look.NameKey(i, ids), "TREAD_OLD_" .. i)
+				T.eq(Look.Tones(i, ids), old)
+			end
+			local sent = { [guard] = 78, [new] = 77 }
+			T.eq(Look.NameKey(i, sent), "TREAD_NAME_" .. i)
+			T.eq(Look.Tones(i, sent), row)
+			-- pelo modelo que o servidor pôs, que manda mais que o número: o guardião enviado que falhou (ou ainda vem) não dá nome a ninguém
+			for _, used in { "", new, base, "Esteira" } do
+				T.eq(Look.NameKey(i, sent, used), "TREAD_OLD_" .. i)
+				T.eq(Look.Tones(i, sent, used), old)
+			end
+			T.eq(Look.NameKey(i, {}, guard), "TREAD_NAME_" .. i)
+			T.eq(Look.Tones(i, {}, guard), row)
+			-- a da vez não veio de jeito nenhum e a de antes ficou no lugar: o nome é o da que está lá
+			if i > 1 then
+				T.eq(Look.NameKey(i, sent, "EsteiraGuarda" .. i - 1), "TREAD_NAME_" .. i - 1)
+				T.eq(Look.NameKey(i, sent, "EsteiraNova" .. i - 1), "TREAD_OLD_" .. i - 1)
+				T.eq(Look.Tones(i, sent, "EsteiraGuarda" .. i - 1), S[i - 1])
+			end
+		end
+	end)
+
 	T.test("treadmill look: a esteira do guardião entra na frente das outras duas, só depois de enviada, e com o corpo e o jeito dela", function()
 		local look = Config.PlotLook.Treadmill
 		for i in S do
