@@ -203,6 +203,7 @@ if not robberyLoaded then
 		end,
 	}
 end
+AttackInput.Shoved = RobberyFX.Shove -- quem leva um golpe que empurra voa, mesmo segurando um botão
 -- Painéis do ranking na praça: se o módulo falhar ao carregar, eles ficam no "Carregando..." e a tela segue
 local rankingLoaded, RankingBoards = pcall(function()
 	return require(script.Parent:WaitForChild("RankingBoards"))
@@ -1435,7 +1436,7 @@ end)
 task.spawn(function()
 	local ok, err = pcall(function()
 		local fight = require(script.Parent:WaitForChild("RoboFight")) :: any
-		Hud.Robo = fight.Eta
+		Hud.Robo, fight.Shoved = fight.Eta, RobberyFX.Shove
 		fight.Start(function(bottom: number)
 			roboBottom = bottom
 			layoutTop()

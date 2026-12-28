@@ -7501,12 +7501,14 @@ Config.CofraoPig = {
 -- Again e For: o servidor recusou o começo por um instante só (ainda via a pessoa longe, ou ela apertou rápido demais): confere de novo a cada Again s, por
 -- até For s, enquanto o dedo não sair do botão (Shops e Loot). O tempo de segurar não muda
 -- Resume: o botão apareceu com a tecla (ou o dedo) já apertada: espera isto para ver se o Roblox começa sozinho, e começa por ele (PromptUI)
+-- Shove: um golpe que empurra solta quem está preso no lugar, e por isto nada o prende de novo (o voo do Taco de Madeira cabe aí)
 Config.RobHands = {
 	Near = 5, Step = 0.2, Extra = 0.6, Floor = 0.7, Turn = 0.1, Walk = 0.12, Out = 0.12, Back = 0.3,
 	Proof = 0.4, Linger = 0.22, Far = 90, FarLow = 55, Pin = 3,
 	RateLimit = 12, Slack = 8, Margin = 3,
 	Again = 0.06, For = 1,
 	Resume = 0.05,
+	Shove = 0.5,
 }
 -- <<< AS MAOS DE QUEM SEGURA ----------------------------------------------------------------------------------------------------------------
 -- >>> VEÍCULOS DA CORRIDA (ramo pacote28-veiculos) -----------------------------------------------------------------------------------------------
