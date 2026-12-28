@@ -22,6 +22,7 @@ return function(t)
 		SAVE_OTHER_SERVER_KICK = "a mesma caixa",
 		GANG_PITCH = "o texto grande da janela da quadrilha",
 		FRIEND_NEW = "o cartão da janela dos amigos",
+		DISPUTE_CROWN_NONE = "a página da coroa, na janela da disputa",
 	}
 
 	---------------------------------------------------------------------

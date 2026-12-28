@@ -25,7 +25,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = esteira_check.MODULES + ("TreadmillParts", "TreadmillStage", "TreadmillGames", "TreadmillPicker")
+MODULES = esteira_check.MODULES + ("TreadmillParts", "TreadmillStage", "TreadmillCamera", "TreadmillGames", "TreadmillPicker")
 KINDS = ("Hop", "Catch", "Laser", "Safe", "Slap", "Stack")
 NAMES = dict(Hop="PULA!", Catch="PEGA!", Laser="LASER!", Safe="COFRE!", Slap="CHINELADA!", Stack="PILHA!")
 
@@ -406,7 +406,7 @@ local ok, err = pcall(function()
 		local plate = m:FindFirstChild("Quadro") or m:FindFirstChild("Quadro_FF0000")
 		local list = {}
 		for _, p in m:GetDescendants() do
-			if p:IsA("BasePart") and string.find(p.Name, "^Aro") and p.Size.Y > 1 and p.Transparency < 0.5 then
+			if p:IsA("BasePart") and string.find(p.Name, "^Aro") and p.Size.Y > 0.22 * plate.Size.Y and p.Transparency < 0.5 then -- (com o celular em pé o quadro é pequeno e chega perto)
 				local a = plate.CFrame:PointToObjectSpace(p.Position)
 				table.insert(list, { part = p, x = -a.X, y = a.Y })
 			end
@@ -1023,7 +1023,7 @@ def build():
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in MODULES]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in dict.fromkeys(("PanelBits", *MODULES))]),
         "local BOT = " + game_check.long_string(game_check.read(os.path.join(game_check.TESTS, "treadmill_bot.luau"))),
         "local ICONS_WITHOUT_ID = { " + ", ".join(f'"{n}"' for n in screens_check.icons_without_id()) + " }",
         "local WEAPONS = {" + names + "}",
