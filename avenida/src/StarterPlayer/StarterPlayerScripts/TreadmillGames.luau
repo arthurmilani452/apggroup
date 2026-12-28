@@ -43,6 +43,7 @@ local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
+local TreadmillCamera = require(script.Parent:WaitForChild("TreadmillCamera"))
 local TreadmillFX = require(script.Parent:WaitForChild("TreadmillFX"))
 local TreadmillParts = require(script.Parent:WaitForChild("TreadmillParts"))
 local TreadmillStage = require(script.Parent:WaitForChild("TreadmillStage"))
@@ -59,7 +60,6 @@ local CUES = Config.FX.TreadmillSets.Cues
 local BELT = Config.PlotLook.Treadmill.Belt
 local BAR = Config.FX.Treadmill.Bar
 local C = UI.Colors
-local LENS = 70 -- a lente de sempre do Roblox
 local JUMP, KEYS, LENS_STEP = "AvenidaEsteiraPulo", "AvenidaEsteiraTeclas", "AvenidaEsteiraCamera"
 local WORDS = {
 	Hop = "TREAD_PLAY_HOP", Catch = "TREAD_PLAY_CATCH", Laser = "TREAD_PLAY_LASER", Safe = "TREAD_PLAY_SAFE", Slap = "TREAD_PLAY_SLAP", Stack = "TREAD_PLAY_STACK",
@@ -95,11 +95,6 @@ type Show = {
 	signs: { Sign }, board: Board?, beside: number, marks: { BasePart }, count: number?, went: boolean, cheered: boolean, look: number, -- beside: o lugar do 3, 2, 1
 	best: number, stage: TreadmillStage.Stage?, act: any, -- best: o recorde de antes; stage: o cenário, nos quatro novos; act: os toques do vizinho, como vieram
 }
--- a câmera do jogo: yaw, lift = de que lado do centro at ela fica (radianos, no frame da esteira); home = de onde a pessoa olhava; w = quanto já é nossa
-type Ride = {
-	frame: CFrame, yaw: number, lift: number, far: number, lens: number, at: Vector3, home: { number }?, w: number, goal: number, rate: number, last: Vector3?, center: Vector3, dist: number,
-	up: number, -- up: quanto o centro já subiu com a pilha
-}
 
 local player = Players.LocalPlayer
 local gui: ScreenGui? = nil
@@ -119,7 +114,17 @@ local jumpGone: GuiObject? = nil -- o botão de pular do celular, escondido
 local askedAt = 0
 local seen: { [string]: number } = {}
 local tipTill = 0
-local ride: Ride? = nil
+local ride = TreadmillCamera.Make({
+	Camera = function(): Camera?
+		return workspace.CurrentCamera
+	end,
+	Bind = function(step: (number) -> ())
+		RunService:BindToRenderStep(LENS_STEP, Enum.RenderPriority.Camera.Value + 1, step)
+	end,
+	Unbind = function()
+		RunService:UnbindFromRenderStep(LENS_STEP)
+	end,
+})
 local fingers: { [any]: { x: number, y: number, at: number, stick: boolean, done: boolean } } = {}
 local stick = { dir = 0, again = 0, row = 0 }
 local aimed: { side: number, row: number, ring: BasePart }? = nil -- CHINELADA! no controle e nas teclas: o bueiro da vez
@@ -734,8 +739,8 @@ local function draw(show: Show, camera: Camera)
 			react(show, show.judged, item, Play.Judge(game_, item, show.presses), t)
 		end
 	end
-	if show.mine and ride and ride.goal == 1 then -- a câmera sobe com a pilha
-		ride.up = Sets.Lift(game_, show.presses, t)
+	if show.mine then -- a câmera sobe com a pilha
+		ride.Rise(Sets.Lift(game_, show.presses, t))
 	end
 	if not show.cheered and #show.presses > 0 and t >= Play.OverAt(game_, show.presses) + PARTY[kind] then
 		show.hits = Sets.Score(game_, show.presses, t)
@@ -746,43 +751,6 @@ end
 ---------------------------------------------------------------------
 -- A câmera: vira macio para um lugar de onde se vê a lona, e volta
 ---------------------------------------------------------------------
-
--- de que lado do centro está quem olha para lá: o giro (0 = atrás do corredor) e a subida
-local function sideOf(frame: CFrame, look: Vector3): (number, number)
-	local back = frame:VectorToObjectSpace(-look)
-	return math.atan2(back.Z, back.X), math.asin(math.clamp(back.Y, -1, 1))
-end
-
--- roda logo depois da câmera do Roblox, por cima dela: w vai de 0 (a da pessoa) a 1 (a do jogo) e volta
-local function steer(dt: number)
-	local r, camera = ride, workspace.CurrentCamera
-	if not (r and camera) then
-		return
-	end
-	if camera.CameraType ~= Enum.CameraType.Custom then -- uma cena no meio: a volta (e a lente) continua quando ela acabar
-		r.last = nil
-		return
-	end
-	r.w = if r.goal > r.w then math.min(1, r.w + dt * r.rate) else math.max(0, r.w - dt * r.rate)
-	local u = smooth(r.w)
-	local look, focus = camera.CFrame.LookVector, camera.Focus.Position
-	local yaw, lift = sideOf(r.frame, look)
-	if r.home and (not r.last or look:Dot(r.last) > 0.999) then -- a câmera do Roblox continuou da nossa: a volta é para onde a pessoa olhava
-		yaw, lift = r.home[1], r.home[2]
-	end
-	yaw += ((r.yaw - yaw + math.pi) % (2 * math.pi) - math.pi) * u
-	lift += (r.lift - lift) * u
-	local far = (camera.CFrame.Position - focus).Magnitude
-	r.center, r.dist = focus:Lerp(r.at + Vector3.new(0, r.up, 0), u), far + (r.far - far) * u
-	local back = r.frame:VectorToWorldSpace(Vector3.new(math.cos(lift) * math.cos(yaw), math.sin(lift), math.cos(lift) * math.sin(yaw)))
-	camera.CFrame = CFrame.lookAt(r.center + back * r.dist, r.center)
-	camera.FieldOfView = LENS + (r.lens - LENS) * u
-	r.last = camera.CFrame.LookVector
-	if r.goal == 0 and r.w <= 0 then
-		ride = nil
-		RunService:UnbindFromRenderStep(LENS_STEP)
-	end
-end
 
 -- quanto a câmera pode se afastar do centro da tela, até a distância que ela quer
 local function room(show: Show, view: any): number
@@ -797,6 +765,9 @@ local function aim(show: Show)
 	local camera, still = workspace.CurrentCamera, UI.lessMotion()
 	if not camera or (still and not show.stage) or camera.CameraType ~= Enum.CameraType.Custom or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
 		return -- com a trava de mira o boneco vira junto com a câmera: nela ninguém mexe
+	end
+	if player:GetAttribute("Racing") == true then -- a corrida acabou de levar a pessoa
+		return
 	end
 	local fixed = Play.Spot(show.game.Kind, 2).Fixed == true
 	if fixed then -- o caminhão da PILHA! só tem um lado
@@ -820,34 +791,17 @@ local function aim(show: Show)
 	if not view or free < V.Camera.Least then
 		return
 	end
-	view.Far = free
-	local old = ride
-	local yaw, lift = sideOf(show.frame, camera.CFrame.LookVector)
+	local yaw = TreadmillCamera.SideOf(show.frame, camera.CFrame.LookVector)
 	local wide = math.abs((math.rad(view.Yaw) - yaw + math.pi) % (2 * math.pi) - math.pi)
-	ride = {
-		frame = show.frame, yaw = math.rad(view.Yaw), lift = math.rad(-view.Pitch), far = view.Far, lens = view.Fov, at = (show.frame * CFrame.new(view.X, BELT.Top + view.Y, view.Z)).Position,
-		home = if old then old.home else { yaw, lift }, w = if old then old.w else 0, goal = 1, last = nil, center = Vector3.zero, dist = 0, up = 0,
-		rate = if still then 1e3 else 1 / (V.Camera.Turn * (0.6 + wide / 2.6)), -- com "menos movimento", os que precisam da câmera cortam em vez de virar
-	}
-	if not old then
-		RunService:BindToRenderStep(LENS_STEP, Enum.RenderPriority.Camera.Value + 1, steer)
-	end
-end
-
-local function aimBack()
-	if ride then
-		ride.goal = 0
-	end
+	ride.Take({
+		Frame = show.frame, Yaw = math.rad(view.Yaw), Lift = math.rad(-view.Pitch), Far = free, Lens = view.Fov, At = (show.frame * CFrame.new(view.X, BELT.Top + view.Y, view.Z)).Position,
+		Rate = if still then 1e3 else 1 / (V.Camera.Turn * (0.6 + wide / 2.6)), -- com "menos movimento", os que precisam da câmera cortam em vez de virar
+	})
 end
 
 -- a pessoa mexeu na câmera: ela é dela, sem tranco
 local function letGo()
-	local r, camera = ride, workspace.CurrentCamera
-	if r and camera and r.home and r.last then
-		r.yaw, r.lift = sideOf(r.frame, r.last)
-		r.at, r.far, r.lens, r.up = r.center, r.dist, camera.FieldOfView, 0
-		r.home, r.w, r.goal, r.rate = nil, 1, 0, 1 / V.Camera.Let
-	end
+	ride.Let(1 / V.Camera.Let)
 end
 
 ---------------------------------------------------------------------
@@ -1215,7 +1169,7 @@ local function giveBack()
 	if tip then
 		tip.Visible = false
 	end
-	aimBack()
+	ride.Back()
 end
 
 local function close(show: Show)
@@ -1374,6 +1328,12 @@ function TreadmillGames.Start(screen: ScreenGui)
 	shield = UI.create("TextButton", {
 		Name = "TreadmillShield", Position = UDim2.fromScale(0.4, 0), Size = UDim2.fromScale(0.6, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Selectable = false, ZIndex = -10, Visible = false, Skin = false, Parent = screen,
 	})
+	-- a corrida da avenida leva a pessoa no meio do jogo: a câmera da esteira solta na hora, antes da cena da largada (o servidor liga Racing primeiro)
+	player:GetAttributeChangedSignal("Racing"):Connect(function()
+		if player:GetAttribute("Racing") == true then
+			ride.Drop()
+		end
+	end)
 	UserInputService.JumpRequest:Connect(hop)
 	UserInputService.InputBegan:Connect(began)
 	UserInputService.InputChanged:Connect(moved)
