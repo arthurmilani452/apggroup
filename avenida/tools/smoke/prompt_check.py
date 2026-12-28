@@ -44,6 +44,10 @@ local ok, err = pcall(function()
 	Locale.Set("pt")
 	PPS.PromptShown, PPS.PromptHidden, UIS.WindowFocusReleased = signal(), signal(), signal()
 	UIS.GetStringForKeyCode = function(_, key) return if key == Enum.KeyCode.E then "E" else "" end
+	-- a tecla que está apertada agora: o botão pergunta quando aparece (roubo_dedo_spec confere o que ele faz com quem já chega apertando)
+	local pressed = nil
+	UIS.IsKeyDown = function(_, key) return pressed == key end
+	UIS.IsGamepadButtonDown = function() return false end
 	UIS.GetImageForKeyCode = function() return "rbxasset://textures/ui/Controls/xboxX.png" end
 	local frame, down = nil, {}
 	RS.BindToRenderStep = function(_, _, _, fn) frame = fn end
@@ -82,9 +86,9 @@ local ok, err = pcall(function()
 		end
 		return p
 	end
-	local function finish(p) p.holding = false PPS.PromptButtonHoldEnded:Fire(p, player) PPS.PromptTriggered:Fire(p, player) end
-	local function keyDown(p) p.holding = true PPS.PromptButtonHoldBegan:Fire(p, player) end
-	local function keyUp(p) p.holding = false PPS.PromptButtonHoldEnded:Fire(p, player) end
+	local function finish(p) pressed, p.holding = nil, false PPS.PromptButtonHoldEnded:Fire(p, player) PPS.PromptTriggered:Fire(p, player) end
+	local function keyDown(p) pressed, p.holding = p.KeyboardKeyCode, true PPS.PromptButtonHoldBegan:Fire(p, player) end
+	local function keyUp(p) pressed, p.holding = nil, false PPS.PromptButtonHoldEnded:Fire(p, player) end
 	local function show(p, input) PPS.PromptShown:Fire(p, input) end
 	local function hide(p) PPS.PromptHidden:Fire(p) end
 	local function finger(state, kind) return { UserInputType = kind or Enum.UserInputType.Touch, UserInputState = state or Enum.UserInputState.Begin } end
@@ -494,8 +498,8 @@ def check(result):
         small = d.get("small") or 1
         clear = (d.get("right") or 0) > 270 * small + 20 or h * 0.89 - 12 <= h - 10 - 83 * small
         row(d.get("held") and d.get("ends") == 0 and near(d.get("bar"), 12, 1) and near(d.get("middle"), 0, 1) and d.get("left", -1) > 0 and clear and d.get("order") == 27,
-            f"{name}: preso no meio de baixo, a {d.get('bar')} px da faixa, sem soltar ({d.get('left'):.0f} px de cada lado, camada {d.get('order')})")
-        row((d.get("jump") or 999) < 0.2 * max(w, h), f"{name}: vai andando mesmo com a câmera cortando (o maior passo: {d.get('jump'):.0f} px)")
+            f"{name}: preso no meio de baixo, a {d.get('bar')} px da faixa, sem soltar ({d.get('left') or 0:.0f} px de cada lado, camada {d.get('order')})")
+        row((d.get("jump") or 999) < 0.2 * max(w, h), f"{name}: vai andando mesmo com a câmera cortando (o maior passo: {d.get('jump') or 0:.0f} px)")
         row((d.get("home") or 0) < 1.5 and d.get("still") and (d.get("back") or 0) < 1.5 and d.get("under") == 4, f"{name}: Dock(false) devolve sem soltar, e soltar também devolve ({d.get('home')}, {d.get('back')}, camada {d.get('under')})")
     row((get("stale") if get("stale") is not None else 99) < 1, f"pedir para prender sem ninguém segurando não vale para o próximo ({get('stale')})")
     row(get("plain") == ["ImageLabelImageLabelImageLabel", "FrameFrameFrame"], f"sem as imagens o botão é desenhado inteiro com quadros ({get('plain')})")
