@@ -410,7 +410,7 @@ def tight(text):
 ONLY_LOADED = r"""do
 	local shelf = game:GetService("ServerStorage"):FindFirstChild("Models3D")
 	for name in Config.Models do
-		local kind = string.match(name, "^(%u%l%l)%u")
+		local kind = string.match(name, "^(%u%l%l)[%u%d]")
 		if kind and string.find("Lad Pol Seg Eli Cas Atd Ven Obr Noe", kind, 1, true) and not (shelf and shelf:FindFirstChild(name)) then
 			Config.Models[name] = 0
 		end

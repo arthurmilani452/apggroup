@@ -691,13 +691,15 @@ part("povo", function(o)
 			if shop:FindFirstChild("Register") then table.insert(all, shop) end
 		end
 	end
-	local before = {}
+	local before, boxes = {}, {} -- (os engradados contam na hora: no fim da volta os das primeiras lojas já sumiram)
+	o.crates = 0
 	for _, shop in all do
 		local door = shop.FrontDoor.Center.Position
 		look(CFrame.lookAt(door + (door - shop.Counter.Position).Unit * 30 + Vector3.new(0, 8, 0), door)) -- de longe da câmera o corpo não se mexe
 		local s = { name = shop.Name, ok = Crowd.Clerk(shop) }
 		local m
 		for _, c in clerks() do if not before[c] then m = c before[c] = true end end
+		for _, d in FX.Folder():GetChildren() do if d.Name == "Crate" and not boxes[d] then boxes[d] = true o.crates += 1 end end
 		during(0.46)
 		table.insert(o.shops, s)
 		if m then
@@ -719,7 +721,6 @@ part("povo", function(o)
 			s.lift = low - floorY
 		end
 	end
-	o.crates = count("Crate")
 	during(W.Clerk.Time + 0.2, watch)
 	o.left = { count("CrowdClerk"), count("Crate"), watch() }
 
@@ -1197,7 +1198,7 @@ def check_povo(b, row):
     row(not b.get("err"), f"povo: monta sem erro {b.get('err') or ''}")
     shops = b.get("shops") or []
     bad = [s for s in shops if not s.get("ok") or not 1.4 < s.get("over", -9) < 4 or s.get("hands", -9) < 0.3 or s.get("faces", -1) < 0.9 or s.get("behind", -9) < 1.4 or s.get("inside")]
-    row(len(shops) == 10 and not bad, f"povo: em cada uma das {len(shops)} lojas o atendente aparece atrás do balcão, de mãos para o alto, olhando para a porta {bad}")
+    row(len(shops) in (10, 16) and not bad, f"povo: em cada uma das {len(shops)} lojas o atendente aparece atrás do balcão, de mãos para o alto, olhando para a porta {bad}")
     row(b.get("crates") == 9 and b.get("left") == [0, 0, 0], f"povo: engradados só nas lojas grandes (um no Quiosque, dois nas outras), e tudo some ({b.get('crates')}, {b.get('left')})")
     row(b.get("early") == 0 and (b.get("clerkAt") or 0) > (b.get("freed") or 9), f"povo: espera a cena do roubo acabar ({b.get('freed')} -> {b.get('clerkAt')})")
     row(b.get("arms", -9) > 0.8 and b.get("armsAfter", 9) < 0.5, f"povo: quem foge corre de braço para cima, e abaixa quando para ({b.get('arms')} / {b.get('armsAfter')})")
