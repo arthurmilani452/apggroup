@@ -368,7 +368,7 @@ local function ready(target: Target, now: number): boolean?
 		return false
 	end
 	if who == localPlayer then
-		return if moving(humanoid) or humanoid.FloorMaterial == Enum.Material.Air then nil else true
+		return if moving(humanoid) or humanoid.FloorMaterial == Enum.Material.Air or RobHands.Shoved() then nil else true
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > C.Walk then nil else true
