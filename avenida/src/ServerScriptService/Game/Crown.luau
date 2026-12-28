@@ -5,8 +5,9 @@
 	  para a próxima melhor. As casas dos vizinhos que não estão jogando (Registry.Neighbors.Bases, se existir) concorrem também: com uma pessoa só no
 	  servidor, ela pode ter de ir buscar a coroa na casa de um deles.
 	- Tomar: quem rouba o cofre da base coroada sai com a marca no registro do malote (Invasion.giveBag -> Crown.Mark). O saco chegou em casa
-	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Caiu com a polícia ou ficou no chão, não vale. Depois de trocar, descansa (na
-	  casa de um vizinho, não: ele não perde nada, e lá cada um só entra uma vez por dia).
+	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Enquanto o saco está no chão ou com a polícia, ela não muda de dono; quem foge da
+	  cadeia e entrega a metade que sobrou leva a coroa inteira, como na Vingança. Depois de trocar, descansa (na casa de um vizinho, não: ele não perde
+	  nada, e lá cada um só entra uma vez por dia).
 	- Vale: a máquina de quem está com ela solta notas de ouro (Config.Crown.Bonus) por uma parte de cada hora.
 	  Crown.Mark(player, plot)      - a marca para o malote de quem roubou aquele terreno, ou nil
 	  Crown.Stuck(player, plot)     - o aviso { Key, Args } para quem segura o cofre dali e ainda não pode levar a coroa, ou nil (Invasion.onVaultBegan)
