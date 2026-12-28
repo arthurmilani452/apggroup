@@ -2,6 +2,7 @@
 """
 Confere os itens dourados e arco-íris (Config.Loot.Shine) num servidor do Roblox de verdade, no mapa publicado: o Loot e o Carry (servidor), o ShineFX
 e o ShineStreet (tela) de avenida/src ligados um no outro: a vitrine, a rua (o boneco no telhado e o cartaz), as costas, a entrega e a rodada.
+As lojinhas são as do gerador de agora (builder/small_shops.py), no lugar das do mapa publicado: as que ainda não foram para o ar também entram.
 
     python3 avenida/tools/smoke/dourados_check.py             # confere
     python3 avenida/tools/smoke/dourados_check.py --script    # só escreve o script
@@ -20,9 +21,19 @@ sys.path.insert(0, HERE)
 import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
+import smallshops_check  # noqa: E402
 
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "ShineFX", "ShineStreet")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
+
+
+def spots():
+    """As lojas do mapa: as grandes e as lojinhas que o gerador monta."""
+    sys.path.insert(0, os.path.join(game_check.AVENIDA, "builder"))
+    import common
+    import small_shops
+
+    return {*common.SHOPS, *small_shops.SHOPS}
 
 
 def models():
@@ -48,11 +59,14 @@ def build_script():
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, screens_check.client_source(n)) for n in MODULES]),
-        models(), museum_check.HEAD, BODY,
+        models(), "local TREE = " + game_check.lua_inst(smallshops_check.small_tree()),
+        museum_check.HEAD.replace('Workspace:FindFirstChild("BigHeists") }', 'Workspace:FindFirstChild("SmallShops") }'),
+        museum_check.build_node_source(), BODY,
     ])
 
 
 BODY = r"""
+buildNode(TREE, Workspace)
 local CollectionService = game:GetService("CollectionService")
 local function signal()
 	local s = { list = {} }
@@ -316,7 +330,7 @@ local ok, err = xpcall(function()
 	r.as_before = { look(item) == before, lamp(item).Color:ToHex() == lampBefore[1] and lamp(item).Range == lampBefore[2] and lamp(item).Brightness == lampBefore[3],
 		item:FindFirstChild("ShineGlints", true) == nil, place_of("Pastelaria") == nil, beat:Count() - idle, #CollectionService:GetTagged("Shine") }
 
-	-- 7) a rodada em que tudo nasce arco-íris (no jogo, nunca): o aviso de cada um, as dez lojas de pé e o que isso custa
+	-- 7) a rodada em que tudo nasce arco-íris (no jogo, nunca): o aviso de cada um, todas as lojas de pé e o que isso custa
 	table.clear(all)
 	odds(0, 1)
 	nextRound()
@@ -324,15 +338,25 @@ local ok, err = xpcall(function()
 	r.live = #CollectionService:GetTagged("Shine")
 	r.news = 0
 	for _, n in all do if n[1] == "LOOT_RAINBOW" and ShopBook.Any(n[2]) then r.news += 1 end end
-	r.ten = until_(8, function() local n = 0 for _, x in Street.Shows() do if x.Phase == "fica" then n += 1 end end return n == 10 end)
+	r.shops, r.slots = 0, 0
+	for shop in W.Spots do
+		r.shops += 1
+		for _ in shops[shop] or {} do r.slots += 1 end
+	end
+	r.stand = until_(8, function() local n = 0 for _, x in Street.Shows() do if x.Phase == "fica" then n += 1 end end return n == r.shops end)
 	meter()
 	task.wait(1.5)
 	r.cost = { cost / math.max(frames, 1) * 1000, worst * 1000, frames }
-	-- em cada loja: o pé no telhado do mapa (o raio só acha o que colide) e o cartaz na calçada
+	-- em cada loja: o pé no telhado (o raio só acha o que colide) e o cartaz na calçada. O raio das lojinhas só olha para a lojinha: no mapa publicado
+	-- pode estar ainda o prédio que saiu para ela entrar (se algo do mapa novo atravessa o boneco, quem acha é o test_dourados.py)
 	r.roofs, r.floors = {}, {}
-	local params = RaycastParams.new()
-	params.RespectCanCollide = true
 	for shop, at in W.Spots do
+		local params, small = RaycastParams.new(), Workspace.SmallShops:FindFirstChild(shop)
+		params.RespectCanCollide = true
+		if small then
+			params.FilterType = Enum.RaycastFilterType.Include
+			params.FilterDescendantsInstances = { small }
+		end
 		local hit = Workspace:Raycast(Vector3.new(at.Roof[1], 60, at.Roof[3]), Vector3.new(0, -58, 0), params)
 		r.roofs[shop] = if hit then at.Roof[2] - hit.Position.Y else 99
 		hit = Workspace:Raycast(Vector3.new(at.Board[1], 12, at.Board[2]), Vector3.new(0, -14, 0), params)
@@ -459,15 +483,17 @@ def check(result):
     row(get("restored") == [True, "ArcoIris"] and get("back") is True, "a polícia devolveu: ele volta para a vitrine como era")
     row(get("wilts") and get("clean"), "a rodada virou sem ninguém pegar: ele murcha e some")
     row(get("as_before") == [True, True, True, True, 0, 0], f"o item e a luz voltam exatamente ao que eram, e nada fica rodando ({get('as_before')})")
-    row(get("news") == get("live") and (get("live") or 0) >= 30, f"cada arco-íris avisa o servidor inteiro em que loja está ({get('news')} de {get('live')})")
-    row(get("ten") is True, "as dez lojas aguentam um boneco ao mesmo tempo")
+    # o Lendário é o único que não nasce especial em toda rodada: ele só vem de vez em quando
+    row(get("news") == get("live") and (get("slots") or 0) - 5 <= (get("live") or 0) <= (get("slots") or 0), f"cada arco-íris avisa o servidor inteiro em que loja está ({get('news')} de {get('live')}, em {get('slots')} lugares de item)")
+    count = get("shops") or 0
+    row(get("stand") is True and count == len(spots()), f"as {count} lojas aguentam um boneco ao mesmo tempo")
     cost = get("cost") or [99, 99, 0]
     row(cost[0] < 2, f"o que custa no pior caso, tudo arco-íris: {cost[0]:.2f} ms por quadro (o pior, {cost[1]:.1f} ms, em {cost[2]})")
     roofs, floors = get("roofs") or {}, get("floors") or {}
     off = {k: round(v, 2) for k, v in roofs.items() if not -0.05 <= v <= 1.8}
-    row(len(roofs) == 10 and not off, f"nas dez lojas do mapa no ar, o pé do boneco no telhado {off or ''}")
+    row(len(roofs) == count and not off, f"nas {count} lojas, o pé do boneco no telhado {off or ''}")
     off = {k: round(v, 2) for k, v in floors.items() if abs(v) > 0.12}
-    row(len(floors) == 10 and not off, f"e o cavalete na calçada {off or ''}")
+    row(len(floors) == count and not off, f"e o cavalete na calçada {off or ''}")
     row((get("few") or 0) < 10 and get("empties"), f"com o sorteio do jogo, uma rodada traz poucos ({get('few')} no mapa inteiro)")
     bag = get("bag") or [0, "", False]
     row(get("gave") and near(bag[0], 1.4, 0.02) and bag[1:] == ["ArcoIris", True] and get("bagTurns"), f"nas costas ele vai 1,4 vez maior, com luz e as cores passando ({bag})")
