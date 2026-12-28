@@ -87,6 +87,20 @@ def espinho(k, label, cor, pos, ponta, r, seg=5, mat=""):
     k.faces(label, cor, [[tuple(an[i]), tuple(an[(i + 1) % seg]), tuple(B)] for i in range(seg)], mat)
 
 
+def folha(k, label, cor, loops, mat=""):
+    """Folhas finas (asa, fita, aleta), vistas dos dois lados. Uma chamada por lado: na mesma, o pincel acha que é a mesma face duas vezes e joga a segunda
+    fora, e no jogo o avesso é um buraco. O quadro torto é cortado na mesma diagonal dos dois lados, senão um lado passa na frente do outro."""
+    tri = [t for o in loops for t in ([o[:3], [o[0], o[2], o[3]]] if len(o) == 4 else [o])]
+    k.faces(label, cor, tri, mat)
+    k.faces(label, cor, [o[::-1] for o in tri], mat)
+
+
+def fundo_da_tampa(k, pos, label, cor, r, seg):
+    """O lado de baixo da tampa de uma luminária: o vidro é transparente, e sem ele quem olha de baixo veria o teto através da tampa."""
+    x, y, z = pos
+    k.faces(label, cor, [[(x + r * math.cos(2 * math.pi * i / seg), y, z + r * math.sin(2 * math.pi * i / seg)) for i in range(seg)]])
+
+
 def cano(k, label, cor, pontos, raios, seg=6, pontas=(False, False), mat="", achata=1.0):
     """Um tubo de raio variável por uma linha de pontos, aberto (a ponta que a peça vizinha tapa não gasta triângulo); pontas: quais fecham, num bico
     curto. achata: a grossura no outro sentido."""
@@ -177,7 +191,7 @@ def caramelo(k, s=1.0, humor="", puxa=False, mascara=True, seg=8, rabo=True):
     olhos(c, 27, 15, .2, humor)
     for l, y, g in ((-1, .72, 26), (1, .4, 62)):  # uma orelha em pé e a outra caída
         h.ball("Orelha", MADEIRA, 1.0, pos=(l * (.5 if l < 0 else .7), y, -.08), rot=(0, 0, -l * g), scale=(.24, .44, .12), seg=5, rings=2)
-    roda(h.at((0, -.74, -.1), (14, 0, 0)), "Lenco", VERMELHO, [(.56, -.1), (.66, .06), (.54, .22)], 7)
+    roda(h.at((0, -.74, -.1), (14, 0, 0)), "Lenco", VERMELHO, [(.3, -.16), (.66, .04), (.36, .26)], 7)
     return h
 
 
@@ -233,14 +247,14 @@ def perna(F, pontos, giro, perto=True):
     """Da bacia ao pé: o osso da coxa, o da canela, o do pé e os dedos com garra."""
     quadril, joelho, tornozelo, pe = [Vector(p) for p in pontos]
     n = 6 if perto else 5
-    cano(F, "Osso", OSSO, [quadril, quadril.lerp(joelho, .5), joelho], [1.2, .66, 1.0], n, (False, True))
-    cano(F, "Osso", OSSO, [joelho, joelho.lerp(tornozelo, .4), tornozelo], [.74, .5, .62], n)
-    cano(F, "Osso", OSSO, [tornozelo, pe], [.62, .7], n, (True, False))
+    cano(F, "Osso", OSSO, [quadril, quadril.lerp(joelho, .5), joelho], [1.2, .66, 1.0], n, (True, True))
+    cano(F, "Osso", OSSO, [joelho, joelho.lerp(tornozelo, .4), tornozelo], [.74, .5, .5], n)
+    cano(F, "Osso", OSSO, [tornozelo, Vector((pe.x, .36, pe.z))], [.62, .74], n, (True, False))  # o calcanhar entra no telhado: a boca do osso não aparece
     q = F.at((pe.x, 0, pe.z), (0, giro, 0))
     for g in (-32, 0, 32) if perto else (0,):
         t = q.at((0, 0, 0), (0, g, 0))
         cano(t, "Osso", OSSO, [(0, .7, .0), (0, .92, 1.3), (0, .55, 2.2)], [.5, .52, .44], 4)
-        espinho(t, "Dente", DENTE, (0, .55, 2.1), (0, .3, 3.15), .42)
+        espinho(t, "Dente", DENTE, (0, .56, 2.15), (0, .3, 3.2), .47, 4)  # os mesmos quatro lados do dedo: a garra fecha a ponta dele
 
 
 def braco(F, ombro, cotovelo, mao):
@@ -261,7 +275,7 @@ def telhado():
     caveira(m, F)
     # o pescoço, as costas e a bacia; depois o rabo, até a boca do caramelo
     costas = [(-1.75, 11.65, 2.7), (-.2, 13.1, 1.0), (1.5, 13.4, .3), (3.2, 12.8, -.2), (4.8, 11.9, -.6), (6.3, 10.9, -.9)]
-    coluna(F, "Osso", OSSO, costas, [1.15, 1.25, 1.32, 1.32, 1.28, 1.45], 6, gorda=False, cintura=.62)
+    coluna(F, "Osso", OSSO, costas, [1.15, 1.25, 1.32, 1.32, 1.28, 1.45], 6, gorda=False, cintura=.62, pontas=(False, True))  # a bacia fecha por dentro do rabo
     rabo = [costas[-1], (8.3, 10.0, -.9), (10.15, 8.8, -.1), (11.05, 6.95, 1.4), (10.55, 4.95, 3.2), (9.0, 3.45, 4.4), (7.3, 2.3, 4.95)]
     coluna(F, "Osso", OSSO, rabo, [1.0, 1.05, .95, .85, .73, .6, .44], 5, gorda=False, cintura=.64, pontas=(False, True))
     linha = costas + rabo[1:4]
@@ -567,6 +581,7 @@ def teto(k):
 def lampiao(k, pos, r=.66, fio=.28, seg=6):
     """O lampião de querosene: o gancho, a chaminé, o vidro transparente com a lâmpada acesa dentro e o fundo de lata."""
     globo(k, pos, r, fio, tampa=[(.0, .06), (r * .46, .0), (r * .98, -r * .3), (r * .8, -r * .46)], cor_tampa=TURQUESA2, rotulo="Lampiao", seg=seg, vidro=nk.VIDRO_QUENTE)
+    fundo_da_tampa(k, (pos[0], pos[1] - fio - r * .45, pos[2]), "Lampiao", TURQUESA2, r * .8, seg)
     roda(k.at((pos[0], pos[1] - fio - r * 2.0, pos[2])), "Lampiao", TURQUESA2, [(0.0, -r * .28), (r * .78, -r * .2), (r * .7, r * .2)], seg)
 
 
@@ -837,8 +852,8 @@ def vivo():
         tras = [(l * .3, .06, -1.15), (l * 1.55, .1, -1.0), (l * 3.0, .2, -1.05)]
         meio = [tuple(Vector(ombro).lerp(Vector(punho), t)) for t in (.0, .55, 1.0)]
         panos = [(VERMELHO, [tras[0], tras[1], meio[1], meio[0]]), (LONA, [tras[1], tras[2], meio[2], meio[1]]), (TURQUESA, [tras[2], ponta, meio[2]])]
-        for cor, o in panos:  # os três retalhos de cada asa, dos dois lados
-            k.faces(V, cor, [o, o[::-1]])
+        for cor, o in panos:  # os três retalhos de cada asa
+            folha(k, V, cor, [o])
         cano(k, V, OSSO, [ombro, (l * 1.1, .42, 1.12), punho], [.2, .15, .19], 5)
         cano(k, V, OSSO, [punho, (l * 3.5, .56, .3), ponta], [.17, .12, .05], 5, (True, True))
         for o in (tras[1], tras[2]):
@@ -855,7 +870,7 @@ def vivo():
     bico = Focinho([(.45, .34, -.28, .22), (1.4, .2, -.2, .1), (2.55, .04, -.1, .02)], quina=.9)
     bico.pele(h, V, OSSO, n=6, tras=False)
     Focinho([(.0, .26, -.2, .02), (1.0, .14, -.14, .0), (1.8, .03, -.05, .0)], quina=.9).pele(h.at((0, -.16, .35), (17, 0, 0)), V, OSSO, n=5, tras=False)
-    h.at((0, .28, -.05), (0, 0, 0)).faces(V, VERMELHO, [o[::t] for t in (1, -1) for o in ([(0, 0, .3), (0, .06, -.5), (0, .5, -1.5), (0, .42, -.3)],)])
+    folha(h.at((0, .28, -.05)), V, VERMELHO, [[(0, 0, .3), (0, .06, -.5), (0, .5, -1.5), (0, .42, -.3)]])
     c.fita(V, TINTA, [-88, -56, -26, 0, 26, 56, 88], lambda g: -4 if abs(g) > 10 else 6, 40, 1.05)
     for l in (-1, 1):
         c.disco(V, DENTE, l * 34, 18, .17, .18, 1.09, 8)
@@ -975,8 +990,8 @@ def dente_dino():
     cano(F, "Item", OSSO2, linha[:3], [.5, .64, .66], 9)
     cano(F, "Item", DENTE, linha[2:], [.68, .6, .46, .28, .07], 9, (False, True))
     q = F.at((.19, .78, 0), (0, 0, 3))
-    roda(q, "Item", OURO, [(.68, -.1), (.76, -.05), (.76, .07), (.68, .12)], 10, mat=METAL)
-    F.at((.12, 1.24, .52), (-14, 8, 0)).dome("Item", OURO, .2, .1, rot=(90, 0, 0), scale=(1.1, 1, .85), seg=6, rings=1, mat=METAL)
+    roda(q, "Item", OURO, [(.56, -.13), (.76, -.05), (.76, .07), (.56, .15)], 10, mat=METAL)  # as beiradas entram no dente
+    F.at((-.02, 1.24, .53), (-16, -10, 0)).dome("Item", OURO, .19, .1, rot=(90, 0, 0), seg=6, rings=1, mat=METAL)  # no meio de um dos lados chatos
     return nk.pronto(m)
 
 
@@ -996,21 +1011,25 @@ def ovo_rachado():
     pt = lambda y, i, f=1.0: (ovo(y) * f * math.cos(2 * math.pi * i / n), y, ovo(y) * f * math.sin(2 * math.pi * i / n))  # noqa: E731
     baixo = [[pt(y, i) for i in range(n)] for y in (.22, .5, .95)] + [[pt(1.38 + dente[i], i) for i in range(n)]]
     F.faces("Item", COR, [[a[(i + 1) % n], a[i], b[i], b[(i + 1) % n]] for a, b in zip(baixo, baixo[1:]) for i in range(n)])
-    # o escuro de dentro e os olhos
-    F.ball("Item", ESCURO, 1.0, pos=(0, 1.36, 0), scale=(.74, .42, .74), seg=10, rings=4)
+    # o escuro de dentro (o forro das duas metades: sem ele a casca é oca e no jogo se veria através dela), o dono e os olhos
+    b = baixo[-1]
+    F.faces("Item", ESCURO, [[b[(i + 1) % n], b[i], (0, .95, 0)] for i in range(n)])
+    F.ball("Item", ESCURO, 1.0, pos=(0, 1.52, .1), scale=(.6, .34, .56), seg=8, rings=3)
     for l in (-1, 1):
-        q = F.at((l * .25, 1.6, .7), (-10, l * 16, 0))
+        q = F.at((l * .25, 1.6, .68), (-10, l * 16, 0))
         q.decal("Item", OURO, oval(.2, .22, 8), z=.0)
         q.decal("Item", TINTA, oval(.06, .16, 5, l * -.03, 0), z=.02)
     t = F.at((0, .3, -.06), (-13, 0, 7))  # a tampa
     cima = [[pt(1.38 + dente[i], i) for i in range(n)]] + [[pt(y, i) for i in range(n)] for y in (1.78, 2.06)]
     t.faces("Item", COR, [[a[(i + 1) % n], a[i], b[i], b[(i + 1) % n]] for a, b in zip(cima, cima[1:]) for i in range(n)] + [[cima[-1][(i + 1) % n], cima[-1][i], (0, 2.24, 0)] for i in range(n)])
-    for g, y, r in ((60, .72, .2), (118, .95, .15), (20, 1.0, .17), (150, .6, .16), (90, .5, .13)):
-        rr, a = ovo(y), math.radians(g)
-        F.at((rr * math.cos(a), y, rr * math.sin(a)), (0, 90 - g, 0)).decal("Item", PINTA, oval(r, r * 1.15, 6), z=.03)
-    for g, y, r in ((75, 1.9, .16), (125, 1.75, .13)):
-        rr, a = ovo(y), math.radians(g)
-        t.at((rr * math.cos(a), y, rr * math.sin(a)), (0, 90 - g, 0)).at((0, 0, 0), (-38, 0, 0)).decal("Item", PINTA, oval(r, r, 6), z=.03)
+    t.faces("Item", ESCURO, [[cima[0][i], cima[0][(i + 1) % n], (0, 1.94, 0)] for i in range(n)])
+    # as pintas, cada uma deitada no meio de um gomo da casca
+    for k, i, y0, y1, r in ((F, 1, .5, .95, .19), (F, 3, .5, .95, .15), (F, 5, .5, .95, .17), (F, 4, .97, 1.3, .13), (F, 0, .97, 1.3, .15), (t, 2, 1.78, 2.06, .13), (t, 4, 1.48, 1.78, .12)):
+        a, b, c = (Vector(pt(y, j)) for y, j in ((y0, i + 1), (y0, i), (y1, i)))
+        u = (b - a).normalized()
+        f = u.cross(c - b).normalized()
+        v, meio = f.cross(u), (a + Vector(pt(y1, i))) / 2 + f * .015
+        k.faces("Item", PINTA, [[tuple(meio + (u * math.cos(math.radians(g)) + v * math.sin(math.radians(g)) * 1.1) * r) for g in range(0, 360, 60)]])
     return nk.pronto(m)
 
 
@@ -1031,8 +1050,8 @@ def cranio_cristal():
         c.disco("Item", A3, l * 34, 12, .24, .25, 1.07, 7)
         c.disco("Item", C, l * 32, 10, .1, .11, 1.12, 6)
         h.at((l * .17, -.02, 1.26), (-20, l * 20, 0)).decal("Item", A3, oval(.08, .06, 5), z=.03)
-        for z in (.55, .85, 1.12):
-            espinho(h, "Item", DENTE, (l * (.52 - .3 * max(0, z - .8)), -.44, z), (l * (.5 - .3 * max(0, z - .8)), -.74, z), .13, 4)
+        for z, x, r in ((.55, .34, .16), (.85, .31, .15), (1.12, .2, .13)):  # os dentes nascem dentro do focinho
+            espinho(h, "Item", DENTE, (l * x, -.22, z), (l * (x + .15), -.8, z + .03), r, 4)
         espinho(h, "Item", C, (l * .42, .5, -.1), (l * .7, 1.02, -.25), .17, 5)
     nk.faisca(F, "Item", rgb(230, 255, 252), (.95, 2.0, .45), .26)
     nk.faisca(F, "Item", rgb(230, 255, 252), (-.98, 1.7, .5), .2)
