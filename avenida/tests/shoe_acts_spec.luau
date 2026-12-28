@@ -19,7 +19,7 @@ return function(t)
 	end
 
 	------------------------------------------------ onde ele paira: um lugar para cada esteira que existe
-	for _, kind in { "EsteiraGuarda", "EsteiraNova", "Esteira" } do
+	for _, kind in { "EsteiraTema", "EsteiraNova", "Esteira" } do
 		for n = 1, #Config.Treadmill.Stages do
 			local x, y = Acts.Perch(kind .. n)
 			t.eq(x, L.Perch[kind][n][1], kind .. n)

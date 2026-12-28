@@ -185,16 +185,16 @@ return function(t)
 	w.ready = { [8] = "EsteiraNova8" }
 	local said = rise(7, "EsteiraNova7")
 	t.eq(said.skin, "EsteiraNova7", "o aviso leva o modelo que entrou")
-	t.eq(Look.NameKey(said.stage, nil, said.skin), "TREAD_OLD_7", "o guardião não veio: o letreiro diz o nome da que entrou")
+	t.eq(Look.NameKey(said.stage, nil, said.skin), "TREAD_OLD_7", "a do tema não veio: o letreiro diz o nome da que entrou")
 	t.eq(tread.attrs.NextSkin, "EsteiraNova8", "e a barra promete a próxima com o modelo que ela terá")
-	said = rise(7, "EsteiraGuarda7")
-	t.eq(Look.NameKey(said.stage, nil, said.skin), "TREAD_NAME_7", "o guardião entrou: o nome dele")
-	w.ready[8] = "EsteiraGuarda8" -- o guardião da próxima chegou enquanto ela corria
+	said = rise(7, "EsteiraTema7")
+	t.eq(Look.NameKey(said.stage, nil, said.skin), "TREAD_NAME_7", "a do tema entrou: o nome dela")
+	w.ready[8] = "EsteiraTema8" -- a do tema da próxima chegou enquanto ela corria
 	step(ana, anaBelt, true)
-	t.eq(tread.attrs.NextSkin, "EsteiraGuarda8", "a promessa muda sem refazer a base")
+	t.eq(tread.attrs.NextSkin, "EsteiraTema8", "a promessa muda sem refazer a base")
 	said = rise(7, nil)
-	t.eq(Look.NameKey(said.stage, nil, said.skin), "TREAD_OLD_7", "base em blocos: o nome de antes, nunca o do guardião")
-	rise(#T.Stages, "EsteiraGuarda" .. #T.Stages)
+	t.eq(Look.NameKey(said.stage, nil, said.skin), "TREAD_OLD_7", "base em blocos: o nome de antes, nunca o do tema")
+	rise(#T.Stages, "EsteiraTema" .. #T.Stages)
 	t.eq(tread.attrs.NextSkin, nil, "na última não tem próxima")
 	t.eq(#w.warned, 0, "nenhum aviso de erro: " .. table.concat(w.warned, " | "))
 

@@ -85,7 +85,7 @@ local RUNTIME = { "Casa1", "Casa2", "Casa3", "Casa4", "Cerca1", "Cerca2", "Cerca
 	"Porta", "TravaFerro", "TravaAco", "TravaBlindado", "TravaVazia", "Estante" }
 for n = 1, 15 do
 	table.insert(RUNTIME, "Esteira" .. n) -- a esteira de cada nível (Shared/TreadmillLook)
-	table.insert(RUNTIME, "EsteiraGuarda" .. n) -- a do guardião: entra na frente assim que tiver número no Config.Models
+	table.insert(RUNTIME, "EsteiraTema" .. n) -- a do tema: entra na frente assim que tiver número no Config.Models
 	table.insert(RUNTIME, "Maquina" .. n) -- a máquina de dinheiro de cada nível (Shared/MintLook)
 end
 for _, name in { "ArvoreFlorida", "Banco", "BoiaPato", "CadeiraPraia", "Flores", "FonteNobre", "GuardaSol", "TopiariaBola", "TufoFlores", "Vaso" } do

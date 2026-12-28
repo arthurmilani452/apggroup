@@ -5,7 +5,7 @@
 	com a MESMA conta. Puro, sem serviços do Roblox (tests/treadmill_sets_spec). Os números são do Config.FX.TreadmillSets; as peças, do TreadmillToys.
 	Medidas em studs no frame da esteira: o painel fica no -X, o +Z é a esquerda de quem corre e y = 0 é o tampo do palco (a lona está em Belt.Top).
 	  LASER!      dois pilares de museu vêm pela lona com o feixe entre eles; alguns trocam de altura no caminho
-	  COFRE!      o porco-cofre sobe da lona, na frente do guardião da esteira; o ponteiro anda na trilha da porta dele, o verde é onde vale, e no fim a
+	  COFRE!      o porco-cofre sobe da lona, na frente do arco da esteira; o ponteiro anda na trilha da porta dele, o verde é onde vale, e no fim a
 	              porta salta feito rolha, dá a volta por cima e cai na beirada do palco, tonta
 	  CHINELADA!  seis bueiros no palco; a tampa treme, abre, e sai a cabeça; a chinela voa da mão dele até ela
 	  PILHA!      o guindaste balança a sacola em cima do caminhãozinho; o que fica para fora cai rolando

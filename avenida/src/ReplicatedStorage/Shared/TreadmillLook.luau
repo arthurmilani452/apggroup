@@ -2,22 +2,22 @@
 	TreadmillLook (ModuleScript em ReplicatedStorage > Shared)
 	Regras puras da cara da esteira e da corrida na tela. Sem serviços do Roblox: testadas no Lune (tests/treadmill_look_spec).
 	Config.Treadmill.Stages = as 15 esteiras do visual ({ Level = o nível em que aparece, Color, Belt }), uma nova a cada 5 ou 6 níveis; o modelo
-	da esteira n é o EsteiraGuarda<n> do Blender (a esteira tradicional com o guardião em cima do arco: art/blender/EsteirasGuarda*.py), se ele já
+	da esteira n é o EsteiraTema<n> do Blender (a esteira tradicional com o tema dela: art/blender/EsteirasTema*.py), se ele já
 	foi enviado; senão o EsteiraNova<n> (EsteirasNovas*.py), se esse já foi; e senão o Esteira<n> de sempre (Esteiras.py). O nome e as cores
-	seguem o modelo que entrou de verdade: com o guardião, TREAD_NAME_<n> e Color/Belt; sem ele, TREAD_OLD_<n> e Old (os de antes). Nada aqui
+	seguem o modelo que entrou de verdade: com o tema, TREAD_NAME_<n> e Color/Belt; sem ele, TREAD_OLD_<n> e Old (os de antes). Nada aqui
 	muda a velocidade, a barra ou o preço (isso é do TreadmillRules).
 
 	  TreadmillLook.Stage(level): number          qual das esteiras o nível mostra (1 a #Stages)
-	  TreadmillLook.Models(stage, ids?): { string }  os modelos desta esteira, na ordem em que o servidor tenta: a guardiã e a nova (cada uma só se
+	  TreadmillLook.Models(stage, ids?): { string }  os modelos desta esteira, na ordem em que o servidor tenta: a do tema e a nova (cada uma só se
 	                                              tem número no Config.Models), a de sempre e a esteira antiga
 	  TreadmillLook.Model(stage, ids?): string    o primeiro deles
 	  TreadmillLook.IsNew(name): boolean          é um EsteiraNova<n>?
-	  TreadmillLook.IsGuard(name): boolean        é um EsteiraGuarda<n>?
+	  TreadmillLook.IsTheme(name): boolean        é um EsteiraTema<n>?
 	  TreadmillLook.NameKey(stage, ids?, used?): string  a chave do nome. used = o modelo que entrou (o atributo Skin do Treadmill, que o servidor
 	                                              põe; "" = a base ainda em blocos); sem ele, vale o primeiro de Models
 	  TreadmillLook.Tones(stage, ids?, used?): { Color, Belt }  as cores, pela mesma regra do nome
-	  TreadmillLook.Life(name, stage): any?       o jeito de mexer do modelo que entrou (Config.FX.Treadmill.Guard ou .New); nil no de sempre
-	  TreadmillLook.Bodies(name, stage): { { number } }  o corpo que não deixa passar, do modelo que entrou (a guardiã e a nova têm o delas)
+	  TreadmillLook.Life(name, stage): any?       o jeito de mexer do modelo que entrou (Config.FX.Treadmill.Theme ou .New); nil no de sempre
+	  TreadmillLook.Bodies(name, stage): { { number } }  o corpo que não deixa passar, do modelo que entrou (a do tema e a nova têm o delas)
 	  TreadmillLook.Pose(row, clock, live): (number, number, number)
 	                                              uma peça que mexe (os Movers do jeito): quanto gira (radianos, em volta de Axis no ponto At), quanto
 	                                              anda no Axis (studs) e quanto some (0 aparece, 1 some). clock = o relógio da esteira (corre mais
@@ -75,7 +75,7 @@ end
 function TreadmillLook.Models(stage: number, ids: { [string]: any }?): { string }
 	local n = math.clamp(math.floor(stage), 1, #T.Stages)
 	local list = {}
-	for _, kind in { "EsteiraGuarda", "EsteiraNova" } do -- só depois de enviadas ao grupo
+	for _, kind in { "EsteiraTema", "EsteiraNova" } do -- só depois de enviadas ao grupo
 		local id = (ids or Config.Models :: any)[kind .. n]
 		if type(id) == "number" and id > 0 then
 			table.insert(list, kind .. n)
@@ -94,35 +94,35 @@ function TreadmillLook.IsNew(name: any): boolean
 	return type(name) == "string" and string.match(name, "^EsteiraNova%d+$") ~= nil
 end
 
-function TreadmillLook.IsGuard(name: any): boolean
-	return type(name) == "string" and string.match(name, "^EsteiraGuarda%d+$") ~= nil
+function TreadmillLook.IsTheme(name: any): boolean
+	return type(name) == "string" and string.match(name, "^EsteiraTema%d+$") ~= nil
 end
 
--- de quem são o nome e as cores: do guardião? e de que número. O número é o do modelo: se o da vez não veio e o de antes ficou, vale o de antes
+-- de quem são o nome e as cores: do tema? e de que número. O número é o do modelo: se o da vez não veio e o de antes ficou, vale o de antes
 local function face(stage: number, ids: { [string]: any }?, used: string?): (boolean, number)
 	local n = math.clamp(math.floor(stage), 1, #T.Stages)
 	local name = used or TreadmillLook.Model(n, ids)
-	return TreadmillLook.IsGuard(name), math.clamp(tonumber(string.match(name, "%d+$")) or n, 1, #T.Stages)
+	return TreadmillLook.IsTheme(name), math.clamp(tonumber(string.match(name, "%d+$")) or n, 1, #T.Stages)
 end
 
 function TreadmillLook.NameKey(stage: number, ids: { [string]: any }?, used: string?): string
-	local guard, n = face(stage, ids, used)
-	return if guard then "TREAD_NAME_" .. n else "TREAD_OLD_" .. n
+	local theme, n = face(stage, ids, used)
+	return if theme then "TREAD_NAME_" .. n else "TREAD_OLD_" .. n
 end
 
 function TreadmillLook.Tones(stage: number, ids: { [string]: any }?, used: string?): { Color: { number }, Belt: { number } }
-	local guard, n = face(stage, ids, used)
+	local theme, n = face(stage, ids, used)
 	local row: any = T.Stages[n]
-	return if guard then row else row.Old or row
+	return if theme then row else row.Old or row
 end
 
 function TreadmillLook.Life(name: any, stage: number): any?
-	return if TreadmillLook.IsGuard(name) then FX.Guard[stage] elseif TreadmillLook.IsNew(name) then FX.New[stage] else nil
+	return if TreadmillLook.IsTheme(name) then FX.Theme[stage] elseif TreadmillLook.IsNew(name) then FX.New[stage] else nil
 end
 
 function TreadmillLook.Bodies(name: any, stage: number): { { number } }
 	local look = Config.PlotLook.Treadmill
-	local own = if TreadmillLook.IsGuard(name) then look.GuardBodies elseif TreadmillLook.IsNew(name) then look.NewBodies else look.Bodies
+	local own = if TreadmillLook.IsTheme(name) then look.ThemeBodies elseif TreadmillLook.IsNew(name) then look.NewBodies else look.Bodies
 	return own[stage] or look.Bodies[stage]
 end
 
@@ -143,10 +143,6 @@ function TreadmillLook.Pose(row: any, clock: number, live: number): (number, num
 	local gone = 0
 	if row.Flicker then
 		gone = if luck(math.floor(clock * row.Flicker), 3) > 0.3 then 0 else 1
-	elseif row.Blink then -- a pálpebra: um instante a cada Blink segundos, e às vezes duas piscadas seguidas
-		local lap = math.floor(clock / row.Blink)
-		local t = clock - lap * row.Blink
-		gone = if t < FX.Move.Lid or (luck(lap, 5) > 0.6 and t > 2 * FX.Move.Lid and t < 3 * FX.Move.Lid) then 0 else 1
 	elseif row.Pulse then -- a luz que respira: some até Pulse e volta
 		gone = row.Pulse * (0.5 - 0.5 * wave)
 	end

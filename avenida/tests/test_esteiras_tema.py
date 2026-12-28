@@ -1,8 +1,8 @@
 """
-As esteiras tradicionais com o guardião em cima do arco (art/blender/EsteirasGuarda.py, 2 e 3: EsteiraGuarda<n>): o mesmo corpo de esteira de verdade
+As esteiras tradicionais com tema (art/blender/EsteirasTema.py, 2 e 3: EsteiraTema<n>), sem bicho nenhum: o mesmo corpo de esteira de verdade
 em todas, igual dos dois lados, com a lona, as luzes e a tela no lugar de sempre; cabem no palco redondo da frente da base e no limite de triângulos
-(também de longe) e de peças; o caminho de quem corre, a tela e os lados ficam livres; cada guardião com a silhueta dele; e cada peça que mexe com o
-nome, o ponto e o eixo do Config.FX.Treadmill.Guard. Modelo sem número no Config.Models não entra no jogo: fica a EsteiraNova<n>.
+(também de longe) e de peças; o caminho de quem corre, a tela e os lados ficam livres; cada tema com a silhueta dele; e cada peça que mexe com o
+nome, o ponto e o eixo do Config.FX.Treadmill.Theme. Modelo sem número no Config.Models não entra no jogo: fica a EsteiraNova<n>.
 """
 import math
 import os
@@ -21,20 +21,20 @@ import bases  # noqa: E402
 from test_esteiras import CONFIG, MOVES, _belt, _numbers, rows  # noqa: E402
 from test_esteiras_novas import FRONT, STAGE  # noqa: E402
 
-SCRIPTS = {"EsteirasGuarda.py": range(1, 6), "EsteirasGuarda2.py": range(6, 11), "EsteirasGuarda3.py": range(11, 16)}
+SCRIPTS = {"EsteirasTema.py": (1, 2, 3, 15), "EsteirasTema2.py": (6, 7, 9, 10, 13), "EsteirasTema3.py": (4, 5, 8, 11, 12, 14)}
 PARTS = 26  # peças de cada modelo, com a Pivot
 WIDE, LOW = 5.5, 6  # abaixo de LOW studs nada passa de WIDE para os lados: é por onde se anda e onde ficam os mini-jogos
 EYE = (14.6, 9.6, 0)  # a câmera de quem corre
 NEAR = "Perto"  # o miúdo: some de longe (130 studs; 70 nos gráficos leves)
-HOLDS = {"Ponta": {"Galho"}, "Patinho": {"Agua", "Tina"}, "Laranja": {"Cabeca"}, "Touca": {"Pombo"}}  # quem fica de longe pede quem o segura
-FACE = {3: "302022", 4: "68422A"}  # a cor do focinho: é da cabeça, não da boca
-DONE = sorted(int(n) for n in re.findall(r"^\tEsteiraGuarda(\d+) = \d+,", CONFIG, re.M))
-NAMES = [f"EsteiraGuarda{n}" for n in DONE]
+FLY = {13: {"Pedras", "Chama"}, 15: {"AnelDentro", "Coroa"}}  # o que voa de propósito: as pedras da erupção; a coroa e o anel de dentro do portal
+BEASTS = ("Cabeca", "Olho", "Palpebra", "Orelha", "Focinho", "Bico", "Boca", "Rabo", "Cauda", "Pata", "Garra", "Chifre", "Galho", "Crista", "Lingua", "Pena")
+DONE = sorted(int(n) for n in re.findall(r"^\tEsteiraTema(\d+) = \d+,", CONFIG, re.M))
+NAMES = [f"EsteiraTema{n}" for n in DONE]
 
 
 def _life():
-    """{ n: { rótulo: (ponto, eixo) ou None (só aparece e some) } } do Config.FX.Treadmill.Guard."""
-    block = CONFIG[CONFIG.index("Config.FX.Treadmill.Guard = {"):]
+    """{ n: { rótulo: (ponto, eixo) ou None (só aparece e some) } } do Config.FX.Treadmill.Theme."""
+    block = CONFIG[CONFIG.index("Config.FX.Treadmill.Theme = {"):]
     block = block[:block.index("\n}\n")]
     out = {}
     for n, text in re.findall(r"^\t\[(\d+)\] = \{\n(.*?)^\t\},$", block, re.M | re.S):
@@ -43,19 +43,19 @@ def _life():
         for label, row in re.findall(r"^\t\t\t(\w+) = \{ (.*) \},", movers, re.M):
             spot = re.match(r"At = \{([^}]*)\}, Axis = \{([^}]*)\}", row)
             out[int(n)][label] = (_numbers(spot.group(1)), _numbers(spot.group(2))) if spot else None
-            assert spot or re.fullmatch(r"Blink = [\d.]+|Pulse = 0\.\d+, Rate = [\d.]+", row), (n, label, row)
+            assert spot or re.fullmatch(r"Pulse = 0\.\d+, Rate = [\d.]+", row), (n, label, row)
     return out
 
 
 def _bodies():
-    block = CONFIG[CONFIG.index("\t\tGuardBodies = {"):]
+    block = CONFIG[CONFIG.index("\t\tThemeBodies = {"):]
     block = block[:block.index("\n\t\t}")]
     return {int(n): [_numbers(b) for b in re.findall(r"\{([^{}]*)\}", line)] for n, line in re.findall(r"^\t\t\t\[(\d+)\] = \{(.*)\},", block, re.M)}
 
 
 def test_every_one_is_built_and_light():
     stats = rows()
-    assert DONE == list(range(1, 16)) and sorted(n for n in stats if n.startswith("EsteiraGuarda")) == sorted(NAMES)
+    assert DONE == list(range(1, 16)) and sorted(n for n in stats if n.startswith("EsteiraTema")) == sorted(NAMES)
     for n, name in zip(DONE, NAMES):
         row = stats[name]
         assert n in SCRIPTS[row["script"]] and row["pivot"] is True, name
@@ -73,7 +73,6 @@ def test_moving_parts_match_the_config():
         spin = stats[name].get("spin_axes") or {}
         assert set(life[n]) <= labels, (name, set(life[n]) - labels)
         assert set(spin) <= set(life[n]), (name, "peça que mexe sem jeito no Config", set(spin) - set(life[n]))
-        assert ("Palpebra" in labels) == ("Palpebra" in life[n]), (name, "a pálpebra vem escondida do servidor: sem o Blink ela nunca fecha")
         assert 2 <= len(set(life[n]) | (labels & MOVES)) <= 8, (name, "poucas peças mexem, e com calma")
         for label, spot in life[n].items():
             if label in spin:
@@ -92,16 +91,13 @@ def test_solid_bodies_follow_the_drawing():
             assert 1.5 <= top <= hi[1] + 0.05 and 1.5 <= half <= hi[2] + 0.1, (name, top, half, hi)
 
 
-def test_far_away_nothing_loses_what_holds_it():
-    """De longe a tela esconde as peças Perto. O que fica traz o que o segura: a ponta acesa pede a galhada, o patinho pede a tina, e o focinho é da
-    cor certa e do rótulo da cabeça (sem ele, a cara fica com um buraco)."""
+def test_no_animals():
+    """O dono não quer bicho nas esteiras: nenhum rótulo é parte de bicho, e as do guardião não voltam nem para o jogo nem para a lista de envio."""
     stats = rows()
-    for n, name in zip(DONE, NAMES):
-        stay = [p.split("_") for p in stats[name]["parts"] if not p.startswith(NEAR)]
-        labels = {p[0] for p in stay}
-        for label in labels & set(HOLDS):
-            assert HOLDS[label] & labels, (name, label, "ficou sem", HOLDS[label])
-        assert n not in FACE or ["Cabeca", FACE[n]] in stay, (name, "sem o focinho", sorted(labels))
+    for name in NAMES:
+        assert not {p.split("_")[0] for p in stats[name]["parts"]} & set(BEASTS), name
+    assert not [n for n in stats if n.startswith("EsteiraGuarda")]
+    assert "EsteiraGuarda" not in CONFIG and not [f for f in os.listdir(os.path.join(BLENDER, "out")) if f.startswith("EsteiraGuarda")]
 
 
 @pytest.fixture(scope="module")
@@ -205,14 +201,14 @@ def _hollow(groups, way, step=0.3):
 
 
 def _far(groups):
-    """O que a tela mostra de longe. (A pálpebra vem no modelo, mas só aparece na piscada.)"""
-    return [g for g in groups if g["label"] not in (NEAR, "Palpebra")]
+    """O que a tela mostra de longe. (O Fogo só aparece com alguém correndo.)"""
+    return [g for g in groups if g["label"] not in (NEAR, "Fogo")]
 
 
 def test_far_away_nothing_floats_and_the_body_stays_whole(models):
-    """A esteira vista do outro lado da praça: nenhum pedaço no ar, a cara inteira para quem corre e as costas cheias para a praça."""
+    """A esteira vista do outro lado da praça: nenhum pedaço no ar (fora o que voa de propósito), a frente inteira para quem corre e as costas cheias para a praça."""
     for name, groups in models.items():
-        assert {p[0] for p in _floating(_far(groups), 0.2)} == set(), name
+        assert {p[0] for p in _floating(_far(groups), 0.2)} <= FLY.get(int(name[11:]), set()), name
         for way, most in ((1, 8), (-1, 3)):
             assert _hollow(groups, way) <= most, (name, "da praça" if way > 0 else "de trás", round(_hollow(groups, way), 1))
 
@@ -241,7 +237,7 @@ def test_room_to_run(drawn):
 
 
 def test_the_runner_sees_the_whole_screen(drawn):
-    """Entre a câmera de quem corre e a tela (a placa no SignPoint, W por H) não tem nada: nem o queixo do guardião."""
+    """Entre a câmera de quem corre e a tela (a placa no SignPoint, W por H) não tem nada."""
     look = CONFIG[CONFIG.index("\n\tTreadmill = {", CONFIG.index("Config.PlotLook = {")):]
     x0, y0 = _numbers(re.search(r"SignPoint = \{([^}]*)\}", look).group(1))
     screen = re.search(r"\bScreen = \{\s*W = ([\d.]+), H = ([\d.]+)", look)
@@ -274,13 +270,13 @@ def test_the_body_is_a_real_treadmill_on_both_sides(drawn):
             assert rail[0] >= 4.4 and rail[-1] <= 3.4 and max(rail[:3]) > max(rail[3:6]) > rail[-1], (name, rail)
 
 
-def test_each_guardian_has_its_own_silhouette(drawn):
+def test_each_theme_has_its_own_silhouette(drawn):
     """O que passa por cima do arco, visto por quem corre: enorme, e a largura em cada altura muda de uma para outra."""
     shape = {}
     for name, verts in drawn.items():
         high = [(y, abs(z)) for label, x, y, z in verts if y > 8.6]
         shape[name] = [max((z for y, z in high if low <= y < low + 1.2), default=0) for low in (8.6, 9.8, 11, 12.2, 13.4, 14.6, 15.8, 17)]
-        assert max(y for y, z in high) >= (11 if name == "EsteiraGuarda2" else 14), (name, "o guardião é enorme (o da academia é a barra de pesos)")
+        assert max(y for y, z in high) >= (11 if name in ("EsteiraTema1", "EsteiraTema2") else 14), (name, "o tema aparece de longe (a do ferro-velho e a da academia são as simples)")
     names = sorted(shape)
     for i, a in enumerate(names):
         for b in names[i + 1:]:

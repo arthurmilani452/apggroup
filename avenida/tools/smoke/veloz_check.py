@@ -273,7 +273,7 @@ local ok, err = pcall(function()
 	-- a cor do vento é a da esteira
 	Feel.Update(save(Config.Treadmill.Stages[4].Level))
 	push(4)
-	local c = require(Shared.TreadmillLook).Tones(4).Color -- a do guardião só quando ele já está no jogo
+	local c = require(Shared.TreadmillLook).Tones(4).Color -- a do tema só quando ela já está no jogo
 	r.tint, r.tints = 0, 0
 	for _, one in wind:GetChildren() do -- entre a cor dela e o branco: o matiz é o mesmo
 		if one.Visible then
