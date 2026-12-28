@@ -192,6 +192,12 @@ end
 ---------------------------------------------------------------------
 -- O próximo prêmio: o único botão grande da mesa. A loja que falta e o dinheiro de um lado, o que se ganha do outro e a seta de quem leva até lá
 ---------------------------------------------------------------------
+-- a frase com dois pontos que não cabe numa linha quebra depois deles, e não no meio do nome da loja
+local function fold(text: string, size: number, room: number): (string, boolean)
+	local two = Bits.Wide(text, size) > room
+	return if two then (string.gsub(text, ": ", ":\n", 1)) else text, two
+end
+
 local function strip(parent: Instance, x: number, y: number, w: number, h: number, act: any)
 	local target: string? = nil
 	local icon: ImageLabel
@@ -202,11 +208,12 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 	end)
 	local side = 98 -- o lado da loja
 	icon = PanelKit.Sticker(button, "Icon", "malote", UDim2.fromOffset(side / 2 + 2, h * 0.37), h * 0.72, 3, -5)
-	local arrow = Toy.Image(button, "Go", "toy_seta", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -27, 0.47, 0), Size = UDim2.fromOffset(40, 40), Rotation = 90, ZIndex = 4 })
-	local room = w - side - 8 - 58
-	local top = Bits.Text(button, "Text", "", 29, { side + 8, 8, room, 30 }, { StrokeThickness = 3.5 })
-	local low = Bits.Text(button, "Where", "", Bits.Small + 1, { side + 8, 38, room, 46 }, { Lines = 2, TextColor3 = C.Paper })
-	local money = Bits.Text(button, "Money", "", 25, { 4, h - 36, side, 25 }, { TextXAlignment = CENTER, TextColor3 = C.Action, StrokeThickness = 3.5, ZIndex = 5 })
+	local arrow = Toy.Image(button, "Go", "toy_seta", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -26, 0.47, 0), Size = UDim2.fromOffset(38, 38), Rotation = 90, ZIndex = 4 })
+	local from = side + 2
+	local room = w - from - 47
+	local top = Bits.Text(button, "Text", "", 29, { from, 8, room, 30 }, { StrokeThickness = 3.5 })
+	local low = Bits.Text(button, "Where", "", Bits.Small + 1, { from, 38, room, 46 }, { Lines = 2, TextColor3 = C.Paper })
+	local money = Bits.Text(button, "Money", "", 25, { 2, h - 36, side - 6, 25 }, { TextXAlignment = CENTER, TextColor3 = C.Action, StrokeThickness = 3.5, ZIndex = 5 })
 	return function(owners: { [string]: any }, info: any)
 		local day = CardRules.Day(os.time())
 		local next = CardRules.Next(owners :: any, player.UserId, { Day = day, Zones = info.Mark.Zones }, day, info.Weapons)
@@ -216,8 +223,8 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 			local crown = AssetIds.DonoDaRua -- o ícone da frente dos desenhos; sem ID, o malote
 			icon.Image, arrow.Visible = if crown and crown ~= "" then crown else AssetIds.malote or "", false
 			-- sem a seta, cabe mais; a de cima pode quebrar em duas linhas (em inglês é comprida)
-			top.Position, top.Size = UDim2.fromOffset(side + 8, 5), UDim2.fromOffset(room + 36, 48)
-			low.Position, low.Size = UDim2.fromOffset(side + 8, 56), UDim2.fromOffset(room + 36, 28)
+			top.Position, top.Size = UDim2.fromOffset(from, 5), UDim2.fromOffset(room + 32, 48)
+			low.Position, low.Size = UDim2.fromOffset(from, 56), UDim2.fromOffset(room + 32, 28)
 			Skin.Tone(button, "Lendario")
 			return
 		end
@@ -225,14 +232,16 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 		local name = RouteGuide.Name(target :: string)
 		icon.Image = AssetIds[RouteGuide.Icon(target :: string)] or ""
 		local paid = CardRules.Paid({ Day = day, Zones = info.Mark.Zones }, day, next.Zone or "Avenue")
-		top.Text = UI.upper(if next.Left == 1 then Locale.T("MARK_NEXT_ONE", { shop = name }) else name)
+		-- "SÓ MAIS UMA: LOJA DE SURFE" não cabe numa linha no celular: em vez de encolher a letra, a de cima quebra em duas e a de baixo cede um pouco
+		local said, two = fold(UI.upper(if next.Left == 1 then Locale.T("MARK_NEXT_ONE", { shop = name }) else name), Bits.Small, room)
+		top.Text = said
 		local where = Locale.T("MARK_ZONE_" .. tostring(next.Zone or 0))
-		low.Text = UI.upper(if next.Left == 1 then Locale.T("MARK_OWN", { where = where }) else Locale.T("MARK_NEXT_MANY", { where = where, n = next.Left }))
+		low.Text = fold(UI.upper(if next.Left == 1 then Locale.T("MARK_OWN", { where = where }) else Locale.T("MARK_NEXT_MANY", { where = where, n = next.Left })), Bits.Small + 1, room)
 		money.Visible = not paid
 		money.Text = "+" .. PanelKit.Money(CardRules.Worth(next.Zone or "Avenue", Formulas.FarmIncome(info.Farm or 1)))
 		arrow.Visible = true
-		top.Position, top.Size = UDim2.fromOffset(side + 8, 8), UDim2.fromOffset(room, 30)
-		low.Position, low.Size = UDim2.fromOffset(side + 8, 38), UDim2.fromOffset(room, 46)
+		top.Position, top.Size = UDim2.fromOffset(from, if two then 5 else 8), UDim2.fromOffset(room, if two then 46 else 30)
+		low.Position, low.Size = UDim2.fromOffset(from, if two then 52 else 38), UDim2.fromOffset(room, if two then 34 else 46)
 		Skin.Tone(button, C.Buy)
 	end
 end

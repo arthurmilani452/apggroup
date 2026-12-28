@@ -1,7 +1,8 @@
 --[[
 	MEU CARTÃO na tela (StarterPlayerScripts/CardPanel de verdade, dentro da janela do celular, em tools/preview/telas): com as lojas de hoje, com as seis
 	novas e só com as 12 portas do começo, em cada tamanho de tela, toda porta aparece inteira no tapete, o tapete acaba antes do botão do próximo prêmio e
-	o cartão grande não encolhe a ponto de o nome nele ficar miúdo. O desenho em si é conferido por foto.
+	o cartão grande não encolhe a ponto de o nome nele ficar miúdo. E no botão do próximo prêmio, seja qual for a loja que falta, a letra dá para ler. O
+	desenho em si é conferido por foto.
 ]]
 return function(t)
 	local luau = require("@lune/luau")
@@ -10,9 +11,45 @@ return function(t)
 	local NEW = { "PetShop", "Surf", "Fosseis", "Tenis", "Antiquario", "Cambio" }
 	local NAME = 0.137 -- a letra do nome, de cada ponto de altura do cartão grande (medido na foto: 13,5 num de 99)
 
+	-- a largura de cada letra da fonte dos títulos, em milésimos do tamanho dela, e a conta do TextScaled: a maior letra que cabe na caixa, quebrando a
+	-- linha só entre as palavras
+	local WIDE = { [" "] = 195 }
+	for letter, wide in string.gmatch("0634 1388 2510 3529 4540 5532 6574 7507 8572 9556 :248 A627 B595 C516 D584 E480 F488 G627 H627 I297 J511 K615 L453 M792 N705 O639 P597 Q692 "
+		.. "R607 S532 T544 U624 V614 W909 X589 Y608 Z488 Á627 Ã627 Ê480 Ó639 Ô639", "([^%s]-)(%d%d%d)%f[%s%z]") do
+		WIDE[letter] = tonumber(wide)
+	end
+	local function wideOf(text: string, size: number): number
+		local n = 0
+		for _, code in utf8.codes(text) do
+			n += WIDE[utf8.char(code)] or error("letra sem medida: " .. utf8.char(code) .. " em " .. text)
+		end
+		return n * size / 1000
+	end
+	local function letterOf(label: any): number
+		local w, h = label.Size.X.Offset, label.Size.Y.Offset
+		for size = 60, 8, -0.5 do
+			local lines, fits = 0, true
+			for _, part in string.split(label.Text, "\n") do
+				local line = ""
+				lines += 1
+				for word in string.gmatch(part, "%S+") do
+					local more = if line == "" then word else line .. " " .. word
+					if wideOf(more, size) > w then
+						lines, more = lines + 1, word
+					end
+					fits, line = fits and wideOf(word, size) <= w, more
+				end
+			end
+			if fits and lines * size <= h then
+				return size
+			end
+		end
+		return 0
+	end
+
 	-- shops = "hoje" (o que o Config diz), "todas" (as seis novas abertas) ou "doze" (nenhuma nova); least = a menor bolinha, no lugar da do Config
-	local function new(size: { number }, shops: string, least: number?): (any, any)
-		local w = Telas(t.readFile, { lang = "pt" })
+	local function new(size: { number }, shops: string, least: number?, lang: string?): (any, any, any)
+		local w = Telas(t.readFile, { lang = lang or "pt" })
 		w.view = roblox.Vector2.new(size[1], size[2])
 		w.services.Workspace.CurrentCamera.ViewportSize = w.view
 		w.player:SetAttribute("LessMotion", true)
@@ -34,14 +71,15 @@ return function(t)
 			Mark = { Style = "Coxinha", Own = { Coxinha = true }, Have = {}, Zones = 0 },
 			Missions = { Left = 20000, Kit = "open", List = { { Kind = "Caixas", Goal = 3, Have = 1, Money = 12500, Paid = false, Icon = "pastelaria" } } }, -- sem elas o mural não tem abas
 		}
-		-- as plaquinhas da rua ficam de fora: ninguém tem porta nenhuma, e a que falta é a primeira da zona
-		w.fakes.CardFX = { Owners = function() return {} end, King = function() return nil end, Target = function(ids) return ids[1] end }
+		-- as plaquinhas da rua ficam de fora: quem tem cada porta é o w.owners (ninguém), e a que falta é a primeira da lista
+		w.owners = {}
+		w.fakes.CardFX = { Owners = function() return w.owners end, King = function() return nil end, Target = function(ids) return ids[1] end }
 		local Phone = w.client("PhonePanel")
 		Phone.Update(state)
 		w.client("RouteGuide").Update(state)
 		Phone.Toggle("Card")
 		w.run(0.5)
-		return w, w.shared("CardRules")
+		return w, w.shared("CardRules"), state
 	end
 
 	-- as portas que saem do tapete, a menor bolinha (na tela), as pastilhas, e se o tapete acaba antes do botão
@@ -107,4 +145,37 @@ return function(t)
 	t.eq(n, 3, "sem poder diminuir a bolinha, três fileiras")
 	t.eq(hidden, "", "três fileiras: portas que saem do tapete")
 	t.check(before, "três fileiras: o tapete entra por baixo do botão")
+
+	-- o botão do próximo prêmio no celular: falta uma porta só, uma de cada vez
+	for _, lang in { "pt", "en" } do
+		local w, Rules, state = new({ 812, 375 }, "hoje", nil, lang)
+		w.services.TextService.GetTextSize = function(_, text, size) return roblox.Vector2.new(math.ceil(wideOf(text, size)), size) end
+		for id in w.shared("Config").Weapons do
+			state.Weapons[id] = 1 -- encara qualquer zona
+		end
+		local scale, button = w.client("UIKit").currentScale(), w.find("Primary")
+		local top, low, go = button:FindFirstChild("Text", true), button:FindFirstChild("Where", true), button:FindFirstChild("Go", true)
+		local tiny, right = {}, button.Size.X.Offset + go.Position.X.Offset - go.Size.X.Offset / 2
+		for _, zone in Rules.Zones() do
+			for _, id in Rules.Zone(zone) do
+				w.owners = {}
+				for _, other in Rules.Zone(zone) do
+					w.owners[other] = if other ~= id then { UserId = w.player.UserId, Name = "Bia", Style = "Coxinha" } else nil
+				end
+				w.client("PhonePanel").Update(state)
+				for _, label in { top, low } do
+					local size = letterOf(label) * scale
+					if size < 12 then
+						table.insert(tiny, string.format("%s (%.1f)", label.Text, size))
+					end
+					t.check(label.Position.X.Offset + label.Size.X.Offset <= right, `{lang}, {id}: "{label.Text}" vai até a seta`)
+				end
+				t.check(top.Position.Y.Offset + top.Size.Y.Offset <= low.Position.Y.Offset + 1, `{lang}, {id}: uma linha em cima da outra`)
+				t.check(wideOf(string.gsub(top.Text, "\n", " "), 22) <= top.Size.X.Offset or string.find(top.Text, ":\n", 1, true) ~= nil, `{lang}, {id}: "{top.Text}" quebra no meio do nome`)
+				t.check(low.Position.Y.Offset + low.Size.Y.Offset <= button.Size.Y.Offset - 10, `{lang}, {id}: a de baixo sai do botão`)
+			end
+		end
+		t.eq(table.concat(tiny, ", "), "", lang .. ": letra menor que 12 no botão")
+		t.eq(#w.warns, 0, lang .. ": " .. tostring(w.warns[1]))
+	end
 end
