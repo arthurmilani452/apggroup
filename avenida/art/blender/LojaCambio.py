@@ -337,9 +337,10 @@ def paredes(k):
         faixa(w, "Verde2", VERDE2, a, b, [(0, .3), (.55, .3), (.75, .1)])
         faixa(w, "Ouro", OURO, a, b, [(3.86, .1), (4.02, .34), (4.26, .38), (4.42, .06)])
         n = round((b - a) / 4.5)
-        d = (b - a) / n
+        de, ate = a + (.62 if lado == "esq" else 0), b - (.62 if lado == "dir" else 0)  # o peitoril da vitrine entra na sala: o primeiro painel começa depois dele
+        d = (ate - de) / n
         for i in range(n):
-            w.decal("Verde2", VERDE2, soft(rect(d - .9, 2.3, a + (i + .5) * d, 2.32), .3, 1), z=.13)
+            w.decal("Verde2", VERDE2, soft(rect(d - .9, 2.3, de + (i + .5) * d, 2.32), .3, 1), z=.13)
         w.faces("Piso2", PISO2, [[(a, 4.36, .04), (b, 4.36, .04), (b, H, .04), (a, H, .04)]])  # o vão entre as notas, quase da cor delas: escuro, virava muro de pedra
         comp = (b - a) / round((b - a) / 6.7)
         for j in range(2):
