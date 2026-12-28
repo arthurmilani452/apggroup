@@ -115154,7 +115154,7 @@
  },
  {
   "name": "EsteiraTema8",
-  "triangles": 8268,
+  "triangles": 8289,
   "limit": 10600,
   "parts": [
    "Arco_545E7C",
@@ -115310,7 +115310,7 @@
     ]
    }
   },
-  "drawn": 9130,
+  "drawn": 9150,
   "near": 5298,
   "script": "EsteirasTema3.py"
  },
