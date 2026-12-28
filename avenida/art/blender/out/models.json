@@ -105447,7 +105447,7 @@
  },
  {
   "name": "SalaSurf",
-  "triangles": 4211,
+  "triangles": 4451,
   "limit": 4800,
   "parts": [
    "Agua1_2668A8",
@@ -105459,11 +105459,11 @@
    "Coral_FF6C50",
    "Creme_FAE6BC",
    "Espuma_FFFEF8",
-   "Fio_22202E",
    "Globo_FFEECE_Glass",
    "Lampada_FFD684_Neon",
    "Madeira2_885434",
    "Madeira_CA884E",
+   "Mascara_22202E",
    "Pele_D68254",
    "Pivot",
    "Roxo_9668CE",
@@ -105509,18 +105509,13 @@
    ],
    "Creme_FAE6BC": [
     -0.062,
-    5.71,
-    14.66
+    5.347,
+    13.685
    ],
    "Espuma_FFFEF8": [
     0.0,
     7.113,
     13.8
-   ],
-   "Fio_22202E": [
-    0.666,
-    8.345,
-    12.465
    ],
    "Globo_FFEECE_Glass": [
     0.0,
@@ -105541,6 +105536,11 @@
     0.0,
     3.303,
     13.685
+   ],
+   "Mascara_22202E": [
+    0.0,
+    6.035,
+    10.761
    ],
    "Pele_D68254": [
     15.997,
@@ -105595,7 +105595,7 @@
   ],
   "longest": 34.073,
   "pivot": true,
-  "drawn": 4448,
+  "drawn": 4716,
   "script": "LojaSurf.py"
  },
  {
@@ -105725,7 +105725,7 @@
  },
  {
   "name": "VivoSurf",
-  "triangles": 596,
+  "triangles": 603,
   "limit": 700,
   "parts": [
    "Ciranda_22202E",
@@ -105740,8 +105740,8 @@
   "part_centers": {
    "Ciranda_22202E": [
     0.442,
-    10.167,
-    9.074
+    10.122,
+    9.091
    ],
    "Ciranda_708CAC": [
     3.1,
@@ -105815,7 +105815,7 @@
     ]
    }
   },
-  "drawn": 612,
+  "drawn": 625,
   "script": "LojaSurf.py"
  }
 ]
