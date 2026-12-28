@@ -451,7 +451,7 @@ RunService.Heartbeat:Connect(function()
 		end
 		if life.Lights and #life.Lights.Rows > 0 then -- a tropa nova: a peça que acende está em Neon?
 			local neon = false
-			for _, lamp in life.Lights.Rows do neon = neon or lamp.Part.Material == Enum.Material.Neon end
+			for _, lamp in life.Lights.Rows do neon = neon or (lamp.Material ~= Enum.Material.Neon and lamp.Part.Material == Enum.Material.Neon) end -- (a faixa do colete fica acesa sempre: não conta)
 			s.lit += if neon then 1 else 0
 			s.dark += if neon then 0 else 1
 			s.odd += if neon ~= (life.Chasing and not life.Down) then 1 else 0
