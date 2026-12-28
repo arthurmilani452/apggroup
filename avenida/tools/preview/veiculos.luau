@@ -2,8 +2,8 @@
 	Os veículos da corrida em números, para o veiculos.py montar as fotos e o filme de estudo fora do Roblox. As contas são as do jogo: Shared/RideMoves.
 	  lune run avenida/tools/preview/veiculos entrada.json saida.json     (rode da pasta do repositório)
 	entrada: { rides = { { id, seed?, mount?, dt, every, input = { { speed, turn, rise, ground (0 ou 1), height } } } }, scene? = { dt, aspect } }
-	saída:   { rides = { { frames = { { parts = { peça do corpo = 12 números, vista da raiz }, moves = { rótulo = 12 números, no quadro do modelo }, base, miss, go, fast } },
-	           events = { { passo, nome, força } }, joints = { rótulo } } }, feet,
+	saída:   { rides = { { frames = { { parts = { peça do corpo = 12 números, vista da raiz }, moves = { rótulo = 12 números, no quadro do modelo }, base, miss, go, fast, jet? } },
+	           events = { { passo, nome, força } }, mouth? = { at, on } (o bico do jato e a peça dele) } }, feet, jet = Config.FX.Rides.Jet,
 	           sound = { events, loops, hush (os nomes do Config.FX.Rides), volume, loop },
 	           scene? = { mount, land, burst, back, frames = { { eye = { olho, alvo e lente }, parts, crate? = { at, scale, moves }, ride?, size, bits } } } }
 	A cena é a de quem abriu um veículo (Shared/RideCut), no quadro da pessoa: a origem no chão embaixo dela.
@@ -93,10 +93,11 @@ for i, one in ask.rides do
 			for label, cf in pose.Moves do
 				moves[label] = nums(home:Inverse() * cf * home)
 			end
-			table.insert(frames, { parts = parts(pose.Joints), moves = moves, base = nums(home:Inverse() * pose.Base * home), miss = math.max(pose.Miss, pose.HandMiss), go = rider.Go, fast = rider.Fast })
+			table.insert(frames, { parts = parts(pose.Joints), moves = moves, base = nums(home:Inverse() * pose.Base * home), miss = math.max(pose.Miss, pose.HandMiss), go = rider.Go, fast = rider.Fast, jet = rider.own.jet })
 		end
 	end
-	rides[i] = { frames = frames, events = events }
+	local mouth = (load("RideMovesKit").Shape(one.id) :: any).Points.Jato
+	rides[i] = { frames = frames, events = events, mouth = if mouth then { at = mouth.At, on = mouth.On } else nil }
 end
 
 -- a caixa que cai do céu, o veículo que pula dela, o susto da pessoa, a palha e a câmera
@@ -147,6 +148,6 @@ end
 
 local X = Config.FX.Rides
 fs.writeFile(process.args[2], serde.encode("json", {
-	rides = rides, feet = FEET, scene = if ask.scene then scene(ask.scene) else nil,
+	rides = rides, feet = FEET, jet = X.Jet, scene = if ask.scene then scene(ask.scene) else nil,
 	sound = { events = X.Sounds, loops = X.Loops, hush = X.Hush, volume = Config.Sounds.Volume, loop = Config.Sounds.LoopVolume },
 }))
