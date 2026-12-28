@@ -3,7 +3,7 @@
 	rua (um SurfaceGui). Tudo em partes do pai, então serve em qualquer tamanho; a proporção certa é a do CardLook (512 x 352).
 	  CardArt.Card(pai, { Style, Name?, Gold?, Locked?, Close?, Props? })  a cartinha: a imagem Marca<Style> do AssetIds; sem ela, o desenho de peças
 	                                                               do Shared/CardLook. Name = o que vai no lugar do nome; Gold = a moldura dourada
-	                                                               (quem tem as 12 portas); Locked = escurecida, com o cadeado no canto; Close = de
+	                                                               (quem tem as 18 portas); Locked = escurecida, com o cadeado no canto; Close = de
 	                                                               perto: só o bicho, sem o lugar do nome (a grade dos 12). Devolve o quadro
 	  CardArt.Back(pai, style)      o verso, nas cores dela (o cartão girando)
 	  CardArt.Empty(pai)            o contorno de um cartão, com um "?": a porta que ninguém marcou
