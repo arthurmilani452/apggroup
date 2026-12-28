@@ -27656,6 +27656,192 @@
   "script": "EsteirasNovas3.py"
  },
  {
+  "name": "EsteiraTema15",
+  "triangles": 7823,
+  "limit": 10600,
+  "parts": [
+   "AnelDentro_963EFF",
+   "AnelDentro_FFC42C_Metal",
+   "AnelFora_963EFF",
+   "AnelFora_FFC42C_Metal",
+   "Bola_963EFF",
+   "Coroa_963EFF",
+   "Coroa_DEBEFF",
+   "Coroa_FFC42C_Metal",
+   "Corpo_2C2442",
+   "Fogo_DEBEFF_Neon",
+   "Lona_161226",
+   "Perto_161226",
+   "Perto_2C2442",
+   "Perto_963EFF",
+   "Perto_FFC42C_Metal",
+   "Pivot",
+   "Raio_DEBEFF_Neon",
+   "Raio_FFC42C",
+   "Raio_FFF0AA_Neon"
+  ],
+  "part_centers": {
+   "AnelDentro_963EFF": [
+    -6.95,
+    11.0,
+    0.0
+   ],
+   "AnelDentro_FFC42C_Metal": [
+    -6.95,
+    11.0,
+    0.0
+   ],
+   "AnelFora_963EFF": [
+    -6.95,
+    11.0,
+    0.0
+   ],
+   "AnelFora_FFC42C_Metal": [
+    -6.95,
+    11.0,
+    0.0
+   ],
+   "Bola_963EFF": [
+    -6.036,
+    9.055,
+    0.0
+   ],
+   "Coroa_963EFF": [
+    -6.885,
+    11.125,
+    0.0
+   ],
+   "Coroa_DEBEFF": [
+    -6.95,
+    12.17,
+    0.016
+   ],
+   "Coroa_FFC42C_Metal": [
+    -6.95,
+    11.235,
+    0.0
+   ],
+   "Corpo_2C2442": [
+    -1.575,
+    4.2,
+    0.0
+   ],
+   "Fogo_DEBEFF_Neon": [
+    -6.263,
+    10.862,
+    0.0
+   ],
+   "Lona_161226": [
+    0.01,
+    3.745,
+    0.0
+   ],
+   "Perto_161226": [
+    -4.9,
+    5.8,
+    0.0
+   ],
+   "Perto_2C2442": [
+    0.025,
+    0.805,
+    0.0
+   ],
+   "Perto_963EFF": [
+    0.234,
+    4.85,
+    0.0
+   ],
+   "Perto_FFC42C_Metal": [
+    -1.295,
+    4.67,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Raio_DEBEFF_Neon": [
+    -6.95,
+    13.463,
+    0.0
+   ],
+   "Raio_FFC42C": [
+    -7.24,
+    9.925,
+    0.0
+   ],
+   "Raio_FFF0AA_Neon": [
+    -7.24,
+    9.935,
+    0.0
+   ]
+  },
+  "min": [
+   -8.466,
+   -0.06,
+   -5.757
+  ],
+  "max": [
+   5.54,
+   18.1,
+   5.757
+  ],
+  "center": [
+   -1.463,
+   9.02,
+   0.0
+  ],
+  "size": [
+   14.006,
+   18.16,
+   11.514
+  ],
+  "longest": 18.16,
+  "pivot": true,
+  "spin_axes": {
+   "AnelDentro": {
+    "point": [
+     -6.95,
+     11.0,
+     0.0
+    ],
+    "axis": [
+     -1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "AnelFora": {
+    "point": [
+     -6.95,
+     11.0,
+     0.0
+    ],
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Coroa": {
+    "point": [
+     -6.95,
+     10.55,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 8624,
+  "near": 4604,
+  "script": "EsteirasTema.py"
+ },
+ {
   "name": "EsteiraTema2",
   "triangles": 8160,
   "limit": 10600,
