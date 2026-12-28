@@ -170,9 +170,18 @@ return function(t)
 	one = find(Rules.All(snap({ Trophies = TrophyRules.Encode(items) }), pace(), NOW), "Shelf1")
 	t.eq(one.Key .. " " .. one.N, "NEXT_SHELFS 2", "FALTAM 2")
 	t.eq(one.What[1], "NEXT_SHELF_1", "do bairro")
-	local shelf = #TrophyRules.Zone(1)
+	local shelf = #TrophyRules.Asked(1)
 	t.eq(one.Have .. "/" .. one.Need, (shelf - 2) .. "/" .. shelf, "a barra")
 	t.eq(one.Seconds, 2 * TRIP, "duas voltas")
+	-- as peças da loja nova não entram na conta: faltando elas também, continuam faltando as mesmas duas
+	local short = table.clone(items)
+	for _, trophy in TrophyRules.Zone(1) do
+		if table.find(Config.Trophies.Later, trophy.ShopId) then
+			short[trophy.Item] = nil
+		end
+	end
+	one = find(Rules.All(snap({ Trophies = TrophyRules.Encode(short) }), pace(), NOW), "Shelf1")
+	t.eq(one.Key .. " " .. one.N .. " " .. one.Have .. "/" .. one.Need, "NEXT_SHELFS 2 " .. (shelf - 2) .. "/" .. shelf, "só o que o prêmio pede")
 	items.PaoFrances = 1
 	one = find(Rules.All(snap({ Trophies = TrophyRules.Encode(items) }), pace(), NOW), "Shelf1")
 	t.eq(one.Key .. " " .. one.N, "NEXT_SHELF 1", "FALTA 1")

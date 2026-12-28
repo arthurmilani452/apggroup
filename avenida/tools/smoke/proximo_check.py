@@ -245,13 +245,13 @@ local ok, err = pcall(function()
 	task.wait(M.CloseTime + 0.4)
 	-- a prateleira: falta um item; a entrega que a fecha enche a barra, e o toque leva à estante
 	local most, last = {}, nil
-	for _, trophy in TrophyRules.Zone(1) do most[trophy.Item] = 1 last = trophy.Item end
+	for _, trophy in TrophyRules.Asked(1) do most[trophy.Item] = 1 last = trophy.Item end
 	most[last] = nil
 	state(start({ Wallet = 0, Trophies = TrophyRules.Encode(most) }))
 	task.wait(1.8)
 	r.shelf = { say() }
 	most[last] = 1
-	state(start({ Wallet = 0, Trophies = TrophyRules.Encode(most) }))
+	state(start({ Wallet = 0, Trophies = TrophyRules.Encode(most, { ["1"] = true }) })) -- o servidor paga e marca na mesma hora
 	task.wait(1.2)
 	table.insert(r.shelf, say())
 	table.insert(r.shelf, math.floor(fill() * 100 + 0.5))
