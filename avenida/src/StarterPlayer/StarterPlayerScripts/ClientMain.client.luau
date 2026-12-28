@@ -1312,7 +1312,10 @@ local routeHeight = 0 -- antes da escala: virar o celular muda a escala
 local raceBottom = 0 -- até onde desce o cronômetro da corrida (px)
 local roboBottom = 0 -- e a vida do DELEGADO ROBÔ (nunca os dois juntos)
 local function layoutTop()
-	local base = math.max(Hud.CenterTop(), UI.TOP_INSET + T.Margin + alarmShift)
+	local top = UI.TOP_INSET + T.Margin
+	local under = math.max(top, raceBottom, roboBottom) -- a faixa do alarme também aparece na corrida: embaixo do cronômetro
+	pcall(Alarm.SetTop, under)
+	local base = math.max(Hud.CenterTop(), if alarmShift > 0 then under + alarmShift else top)
 	pcall(TutorialUI.SetTop, base)
 	pcall(RouteGuide.SetTop, base)
 	toastHost.Position = UDim2.new(0.5, 0, 0, math.max(base + math.max(tutorialShift, routeHeight * UI.currentScale()), raceBottom, roboBottom))
@@ -1353,7 +1356,8 @@ TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 	return gold
 end
 
-local alarmOk, alarmErr = pcall(Alarm.Start, gui, function(visible: boolean, height: number)
+-- na tela dos avisos: a do jogo fica atrás de qualquer janela aberta, e a pessoa ouviria a buzina sem ver o que é
+local alarmOk, alarmErr = pcall(Alarm.Start, toastGui, function(visible: boolean, height: number)
 	alarmShift = if visible then height * UI.currentScale() else 0
 	layoutTop()
 end)

@@ -768,6 +768,32 @@ return function(t)
 		w.rob(true) -- a porta e, logo depois, o roubo: a faixa cresce na hora, e os avisos vão junto
 		t.check(w.text() == "ROBBING | ROBBING_WHO:Beto" and w.shift == C.Banner[2] + Config.AlarmBanner.Gap, "e vira a do roubo")
 	end
+	do -- com uma janela aberta (a loja, o álbum, os golpes) a faixa fica na frente dela; na corrida, embaixo do cronômetro
+		local main = t.readFile(CLIENT .. "ClientMain.client.luau")
+		t.check(string.find(main, "pcall(Alarm.Start, toastGui, ", 1, true) ~= nil, "a faixa mora na tela dos avisos")
+		t.check(string.find(main, 'local toastGui = UI%.create%("ScreenGui", {[^}]-DisplayOrder = Config%.UI%.Panel%.ToastDisplayOrder') ~= nil, "que tem a camada dela")
+		t.check(Config.UI.Panel.ToastDisplayOrder > Config.UI.Panel.DisplayOrder, "em cima das janelas")
+		local w = owner()
+		local spot, tutorial = 66, nil
+		local toasts = {}
+		local top = luau.load(string.match(main, "\n(local alarmShift = 0\n.-\nend\n)") .. "return function(alarm, race, robo) alarmShift, raceBottom, roboBottom = alarm, race, robo layoutTop() end", {
+			debugName = "layoutTop",
+			environment = setmetatable({
+				Hud = { CenterTop = function() return 0 end }, UI = { TOP_INSET = 58, currentScale = function() return 1 end }, T = { Margin = 8 }, UDim2 = roblox.UDim2, toastHost = toasts,
+				TutorialUI = { SetTop = function(y) tutorial = y end }, RouteGuide = { SetTop = function() end }, Alarm = { SetTop = function(y) spot = y w.Alarm.SetTop(y) end },
+			}, { __index = getfenv() }) :: any,
+		})() :: any
+		top(0, 0, 0)
+		t.check(toasts.Position.Y.Offset == 66 and tutorial == 66, "sem alarme, os avisos onde sempre estiveram")
+		top(78, 0, 0)
+		t.check(spot == 66 and w.banner.Position.Y.Offset == 66 and toasts.Position.Y.Offset == 144, "com ele, a faixa no alto e os avisos embaixo dela")
+		top(0, 117, 0)
+		t.check(toasts.Position.Y.Offset == 117 and tutorial == 66, "correndo: os avisos embaixo do cronômetro, como antes")
+		top(78, 117, 0)
+		t.check(w.banner.Position.Y.Offset == 117 and toasts.Position.Y.Offset == 195, "correndo e roubado: o cronômetro, a faixa e os avisos, um embaixo do outro")
+		top(78, 0, 90)
+		t.eq(w.banner.Position.Y.Offset, 90, "e embaixo da vida do robô")
+	end
 	do -- a beirada não fica acesa o tempo todo, mesmo com o ladrão morando lá
 		local w = owner()
 		w.rob(true)
