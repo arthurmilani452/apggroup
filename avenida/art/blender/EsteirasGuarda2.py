@@ -602,7 +602,11 @@ def tatu():
     way = (b - a) / np.linalg.norm(b - a)
     for s in SIDES:
         side = (1, 1, s)
-        plates(m, "Braco", (a * side, way * side), [(steel if k % 2 == 0 else slate, 0.9 + 1.16 * k, 2.2 + 1.16 * k, 1.02 - 0.055 * k, copper) for k in range(6)], sides=11)
+        plates(m, "Braco", (a * side, way * side), [(steel if k % 2 == 0 else slate, 0.72 + 1.16 * k, 2.2 + 1.16 * k, 1.02 - 0.055 * k, copper) for k in range(6)], sides=11)
+        # o miolo escuro do braço, até dentro da pata: não some de longe, e sem ele as placas ficariam ocas
+        core = Sub(m)
+        core.at = aim(a * side, way * side) @ lp.place(rot=(0, 0, -90))
+        core.add("Braco", ink, shape_band, None, profile=[(0.8, 0.6), (0.66, 9.6)], segments=9)
         # o ombro redondo com a rodela, e o punho
         m.sphere("Ombro", ink, 1.2, pos=(-4.4, 6.6, s * 3.8), segments=11, rings=6)
         capsule_between(m, "Ombro", ink, (1.0, 2.45, s * 3.6), (2.3, 1.45, s * 3.6), 0.72, segments=10, rings=2)
