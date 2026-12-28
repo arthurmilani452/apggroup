@@ -290,6 +290,17 @@ return function(t)
 	t.check(small() == nil and #w.find("CoroaAvenida") == 1, "vizinho é casa: só a coroa do telhado")
 	clean(w, "a coroinha")
 
+	-- no corpo de blocos antigo a peça da cabeça mede o dobro da largura da cabeça que se vê: a coroinha tem o mesmo tamanho nos dois corpos
+	w = new()
+	local block = w.person("Bloco", 88, 40, 10)
+	block.Head.Size = Vector3.new(2, 1, 1)
+	w.set({ Crown = 3, CrownUser = 88, CrownFrom = 0, CrownAt = w.UTC })
+	w.start()
+	w.run(0.6)
+	local _, worn = pose(w, "CoroaCabeca")
+	near(worn, L.Head.Scale, 0.01, "no corpo de blocos")
+	clean(w, "o corpo de blocos")
+
 	------------------------------------------------ as notas de ouro: a hora começa, a cópia nasce dourada, a hora acaba e tudo volta à cor de sempre
 	w = new()
 	w.set({ Crown = 3, CrownUser = 1, CrownFrom = 0, CrownGold = w.UTC + w.now + 6, CrownAt = w.UTC })
