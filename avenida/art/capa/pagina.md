@@ -81,6 +81,7 @@ Segunda opção: **Simulação > Tycoon**, pela base e pela farm. O Roblox só d
 
 | Onde | Arquivo | O que mostra |
 | --- | --- | --- |
+| **Página e tela inicial, desde 28/12/2026** | `clique/1_fuga.jpg` a `clique/5_nada_tudo.jpg` | feitas para o clique, sem nada escrito: a fuga (a primeira), o flagra do diamante, o cachorro que abre um olho, o ladrão preso e o nada/tudo |
 | Ícone (512 x 512) | `novas/icone_pt.png` | o ladrão de corpo de blocos com o saco de dinheiro, o letreiro da avenida e a luz da polícia atrás |
 | Ícone em inglês | `novas/icone_en.png` | o mesmo com ROB THE AVENUE |
 | Página, 1ª (até 6 de janeiro) | `novas/capa_natal_pt.png` | a praça com neve, a árvore acesa e o ladrão com o saco de presentes |
@@ -103,6 +104,14 @@ São desenhos feitos com os nossos modelos, não fotos do jogo. O Roblox pede qu
 4. Gênero: Configurações de publicação > Detalhes do jogo.
 
 Dá para fazer nome, descrição, ícone e imagens pela Open Cloud, a API que já usamos para publicar. A chave precisa das permissões `universe.place:write` (nome e descrição) e `asset:write` na conta dona do jogo (ícone e imagens; a do grupo não vale para isso).
+
+**Estado em 28/12/2026, 20h29 UTC (vale este):** nome, descrição, ícone e as cinco capas do clique trocados pela API, nas duas páginas (a do jogo e a tela inicial do Roblox).
+
+- Ícone: 92147255401271. Capas da página: fuga 103393369289816, flagra 73109944541645, cachorro 111046305494734, preso 99658837924958, nada/tudo 80918399278703.
+- Ícone e capas têm que ser enviados **na conta pessoal dona do jogo, de uso aberto (`assetPrivacy: OpenUse`)**. Os do grupo e os de uso restrito são recusados, e o anúncio também exige uso aberto.
+- A tela inicial do Roblox tem capas próprias: `thumbnail-personalization-api/v1/universes/<id>/thumbnails/uploads`, depois `personalization/create` com até cinco. As quatro de antes ficaram guardadas lá, desligadas.
+- Nome e descrição em inglês e espanhol: `PATCH legacy-game-internationalization/v1/name-description/games/<id>`.
+- Nada se promete sobre cliques: comparar os números e ficar com a que mais gente clica.
 
 **Estado em 25/12/2026, 23h14 UTC:** nome e descrição trocados. O ícone e as quatro capas em português foram enviados como uso aberto e aprovados: ícone 91035607261421, Natal 89983341906978, fuga 121985942819694, salto 87428145065939 e casa 119444054748035. Falta ligá-los na página: a chave só tem `asset:write` no grupo.
 Os nomes em inglês e em espanhol são traduções escritas à mão no painel (Localização) e não mudam sozinhos: trocar lá por `Rob the Avenue` e `Roba la Avenida`.

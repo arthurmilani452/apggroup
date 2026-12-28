@@ -1593,3 +1593,15 @@ O dono pediu para publicar ("temos que publicar o jogo") e para guardar no GitHu
 - **Só se vê com gente jogando:** o peso no celular, os sons e os minutos por pessoa, comparados com os de antes.
 - **Volta atrás:** 420 (2fa3dd5).
 - **Nunca mude depois de publicar:** os campos `Crown`, `Tap`, `Rides`, `Toys`, `Neighbors` e `Album` do save, a ORDEM de `Config.Rides`, dos jogos da esteira e das páginas do álbum, e os DataStores `Vizinhos_v1` e `VizinhosRecados_v1`.
+
+## A versão 424 (28/12/2026, publicada às 20:26 UTC): consertos da gravação e fim do beta
+
+O dono mandou uma gravação, escolheu "Consertar os três" e "Publicar os consertos", e disse "ja pode trocar o nome do jogo nao e beta mais". A 423 é uma cópia da 422 que o Studio salvou (482 scripts iguais).
+
+- **Câmera ao sair da casa:** ela entrava embaixo do telhado por cerca de 1 s. A casa do Blender não tem colisão, e a câmera do Roblox ignora parede invisível. Agora `HomeSceneRules.Free` e `Follow` seguram o olho do lado de fora (`Config.Home.Scene.Eye`). Antes, 28 de uns 91 quadros ficavam dentro da casa; depois, 0 de 90, nas quatro casas.
+- **Brancos estourados:** neve com tom mais escuro (`Config.Natal.Snow.Tint` e `Color`) e lâmpadas mais fracas no Banco Cofrão e nas lojas. A conta foi calibrada pela gravação; **falta alguém olhar no jogo de verdade**.
+- **Aviso repetido:** o mesmo aviso ("Not enough money") renova o que já está na tela, em vez de empilhar.
+- **Decisão FB1: o jogo não é mais beta.** Saíram o [BETA] do nome e do texto da página e o carimbo do carregamento e da abertura. O botão Opinião e as estrelas ficam, porque o dono quer continuar ouvindo o pessoal.
+- **Decisão FB2 (regra fixa do dono, "tem que ter um ctr grande nessa nova capas", "lembresse disso"): toda capa, ícone e anúncio é feito para o clique.** Um rosto enorme com emoção forte, uma pergunta na cabeça, pouca coisa na imagem, contraste forte, nada escrito ou no máximo uma coisa. Tem que se ler em 300 x 170. A fuga é a principal. Nada de cara de IA nem de imagem clara demais. Mostrar antes de trocar, comparar os números e ficar com a que mais gente clica; nunca prometer resultado.
+- **Conferido:** 228 regras e, na 424 escondida, o jogo inteiro (300 pontos), a entrada (158), a casa (80), o Banco (59) e o começo (31), sem falha. Os 137 grupos de testes passaram no commit anterior (87b9e56); depois do fim do beta foram repetidos só os quatro grupos que ele toca. Depois de publicar, 482 scripts iguais aos testados.
+- **Volta atrás:** 422 (24493ab).
