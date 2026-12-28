@@ -104666,7 +104666,7 @@
  },
  {
   "name": "CranioCristal",
-  "triangles": 342,
+  "triangles": 343,
   "limit": 350,
   "parts": [
    "Item_683EA8",
@@ -104710,9 +104710,9 @@
     -0.469
    ],
    "Item_FCF2D8": [
-    0.145,
-    0.809,
-    -0.611
+    0.138,
+    0.897,
+    -0.621
    ],
    "Pivot": [
     0.0,
@@ -104761,7 +104761,7 @@
  },
  {
   "name": "DenteDino",
-  "triangles": 341,
+  "triangles": 338,
   "limit": 350,
   "parts": [
    "Item_249490",
@@ -104794,7 +104794,7 @@
    ],
    "Item_FFBE38_Metal": [
     -0.189,
-    1.014,
+    1.01,
     -0.0
    ],
    "Pivot": [
@@ -105340,7 +105340,7 @@
  },
  {
   "name": "OvoRachado",
-  "triangles": 350,
+  "triangles": 346,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -105355,17 +105355,17 @@
    "Item_22202E": [
     -0.003,
     1.603,
-    -0.727
+    -0.707
    ],
    "Item_308084": [
-    -0.054,
-    1.385,
-    -0.441
+    -0.011,
+    1.463,
+    -0.402
    ],
    "Item_542E26": [
-    0.0,
-    1.36,
-    0.0
+    0.073,
+    1.563,
+    0.193
    ],
    "Item_70C4AA": [
     0.059,
@@ -105380,7 +105380,7 @@
    "Item_FFBE38": [
     0.0,
     1.6,
-    -0.7
+    -0.68
    ],
    "Pivot": [
     0.0,
@@ -105424,12 +105424,12 @@
     ]
    }
   },
-  "drawn": 350,
+  "drawn": 346,
   "script": "LojaFosseis.py"
  },
  {
   "name": "SalaFosseis",
-  "triangles": 4685,
+  "triangles": 4701,
   "limit": 4800,
   "parts": [
    "Arenito_EEB876",
@@ -105505,8 +105505,8 @@
     8.65
    ],
    "Lenco_D03C2E": [
-    -15.737,
-    6.54,
+    -15.739,
+    6.542,
     16.19
    ],
    "Lona_E2BE84": [
@@ -105577,12 +105577,12 @@
   ],
   "longest": 34.008,
   "pivot": true,
-  "drawn": 4849,
+  "drawn": 4865,
   "script": "LojaFosseis.py"
  },
  {
   "name": "TelhadoFosseis",
-  "triangles": 1482,
+  "triangles": 1494,
   "limit": 1500,
   "parts": [
    "Caramelo_D88E42",
@@ -105607,7 +105607,7 @@
    ],
    "Dente_FCF2D8": [
     -1.605,
-    4.674,
+    4.645,
     -3.42
    ],
    "Fundo_542E26": [
@@ -105616,8 +105616,8 @@
     -6.034
    ],
    "Lenco_D03C2E": [
-    -8.663,
-    1.673,
+    -8.666,
+    1.668,
     -5.069
    ],
    "Madeira_9C6238": [
@@ -105637,7 +105637,7 @@
    ],
    "Osso_EAD29E": [
     -2.514,
-    7.866,
+    7.773,
     -2.714
    ],
    "Pele_C49C64": [
@@ -105702,12 +105702,12 @@
     ]
    }
   },
-  "drawn": 1513,
+  "drawn": 1526,
   "script": "LojaFosseis.py"
  },
  {
   "name": "VivoFosseis",
-  "triangles": 588,
+  "triangles": 600,
   "limit": 700,
   "parts": [
    "Pivot",
@@ -105797,12 +105797,12 @@
     ]
    }
   },
-  "drawn": 599,
+  "drawn": 611,
   "script": "LojaFosseis.py"
  },
  {
   "name": "CadarcoNeon",
-  "triangles": 299,
+  "triangles": 305,
   "limit": 350,
   "parts": [
    "Item_22202E",
@@ -105886,7 +105886,7 @@
     ]
    }
   },
-  "drawn": 299,
+  "drawn": 305,
   "script": "LojaTenis.py"
  },
  {
@@ -106198,7 +106198,7 @@
  },
  {
   "name": "ProvadorTenis",
-  "triangles": 599,
+  "triangles": 589,
   "limit": 600,
   "parts": [
    "Banco_2E7C76",
@@ -106215,8 +106215,8 @@
   "part_centers": {
    "Banco_2E7C76": [
     -0.6,
-    0.749,
-    0.349
+    0.7,
+    0.35
    ],
    "Brilho_BCAEE2": [
     2.09,
@@ -106244,14 +106244,14 @@
     -0.137
    ],
    "Meia_8066C4": [
-    -0.218,
+    -0.207,
     2.373,
-    -0.515
+    -0.521
    ],
    "Moldura_E25A44": [
-    -0.134,
+    -0.156,
     3.568,
-    0.032
+    0.012
    ],
    "Pivot": [
     0.0,
@@ -106286,12 +106286,12 @@
   ],
   "longest": 7.027,
   "pivot": true,
-  "drawn": 599,
+  "drawn": 589,
   "script": "LojaTenis.py"
  },
  {
   "name": "SalaTenis",
-  "triangles": 3347,
+  "triangles": 3373,
   "limit": 4800,
   "parts": [
    "Asinha_8CE8CA",
@@ -106439,12 +106439,12 @@
   ],
   "longest": 34.04,
   "pivot": true,
-  "drawn": 3480,
+  "drawn": 3504,
   "script": "LojaTenis.py"
  },
  {
   "name": "TelhadoTenis",
-  "triangles": 1199,
+  "triangles": 1225,
   "limit": 1500,
   "parts": [
    "AsaA_8CE8CA",
@@ -106594,12 +106594,12 @@
     ]
    }
   },
-  "drawn": 1256,
+  "drawn": 1284,
   "script": "LojaTenis.py"
  },
  {
   "name": "TenisDiamante",
-  "triangles": 266,
+  "triangles": 272,
   "limit": 350,
   "parts": [
    "Item_484084",
@@ -106683,12 +106683,12 @@
     ]
    }
   },
-  "drawn": 266,
+  "drawn": 272,
   "script": "LojaTenis.py"
  },
  {
   "name": "TenisFoguete",
-  "triangles": 311,
+  "triangles": 309,
   "limit": 350,
   "parts": [
    "Item_221C42",
@@ -106729,7 +106729,7 @@
    ],
    "Item_F0DAB4": [
     -0.296,
-    1.196,
+    1.201,
     -0.0
    ],
    "Item_F6B842": [
@@ -106784,12 +106784,12 @@
     ]
    }
   },
-  "drawn": 314,
+  "drawn": 312,
   "script": "LojaTenis.py"
  },
  {
   "name": "VivoTenis",
-  "triangles": 403,
+  "triangles": 389,
   "limit": 700,
   "parts": [
    "Bico_F6B842",
@@ -106879,7 +106879,7 @@
     ]
    }
   },
-  "drawn": 424,
+  "drawn": 410,
   "script": "LojaTenis.py"
  },
  {
@@ -107068,7 +107068,7 @@
  },
  {
   "name": "AtdTenis",
-  "triangles": 1484,
+  "triangles": 1488,
   "limit": 1500,
   "parts": [
    "FootLRoda_F6B842",
@@ -107247,7 +107247,7 @@
     1.0
    ]
   },
-  "drawn": 1484,
+  "drawn": 1488,
   "script": "AtendentesNovosB.py"
  }
 ]

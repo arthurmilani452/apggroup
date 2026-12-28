@@ -20,7 +20,7 @@ from mathutils import Vector  # noqa: E402
 from AtendentesBalcao import HAPPY, TIGHT, UP, Atendente, eyes, held, shut  # noqa: E402
 from Ladroes import MOUTH, Medida, hem  # noqa: E402
 from LojasNovasKit import Kit, osso  # noqa: E402
-from LojaTenis import laco_gordo, tenis  # noqa: E402
+from LojaTenis import folha, laco_gordo, tenis  # noqa: E402
 from Pedestres import HEAD_Y, TORSO, band, bun, face, fringe, lock, oval, patch, smile, wrap  # noqa: E402
 from Policiais import fist, near  # noqa: E402
 
@@ -123,7 +123,7 @@ def asinha(k, label, color, side):
     """Uma asinha de três penas, vista dos dois lados: a raiz na origem, aberta para trás (-x), para cima e para fora."""
     pts = [(0.0, 0.0, 0.0), (0.25, 0.5, 0.1), (-0.35, 1.15, 0.45), (-1.25, 1.55, 0.7), (-0.95, 1.0, 0.55), (-1.35, 0.85, 0.55), (-0.85, 0.5, 0.35), (-1.05, 0.25, 0.3)]
     loop = [(x, y, side * z) for x, y, z in pts]
-    k.faces(label, color, [loop, loop[::-1]])
+    folha(k, label, color, [loop])
 
 
 def crespo(bm, r, segments, rings):
@@ -149,9 +149,9 @@ def rolima():
     # o cabelão redondo, uma nuvem mais larga que a cabeça
     top = lp.place((0, HEAD_Y + 0.8, 0.38), (0, 0, 0), (1.18, 1.0, 1.0))
     m.add("HeadCabelo", hair, crespo, top, r=1.15, segments=12, rings=7)
-    # o fonão, com o arco largo rente ao cabelo
+    # o fonão, com o arco largo; as beiradas entram no cabelo (sem vão: por dentro o arco não tem face)
     arch = [(Vector((1.38 * math.cos(a), HEAD_Y + 0.8 + 1.18 * math.sin(a), 0.12)), Vector((math.cos(a), math.sin(a), 0)), Vector((0, 0, 1))) for a in (math.radians(-42 + 29.34 * i) for i in range(10))]
-    hem(m, "HeadFone", mint, arch, [(-0.05, -0.19), (0.08, -0.13), (0.08, 0.13), (-0.05, 0.19)], closed=False, middle=(0, HEAD_Y + 0.8, 0.12))
+    hem(m, "HeadFone", mint, arch, [(-0.22, -0.17), (0.08, -0.13), (0.08, 0.13), (-0.22, 0.17)], closed=False, middle=(0, HEAD_Y + 0.8, 0.12))
     for s in (-1, 1):
         bun(m, "HeadFone", mint, 0.42, 0.4, (s * 0.95, HEAD_Y - 0.02, 0.06), segments=9)
         m.add("HeadPente", coral, lp.shape_lathe, lp.place((s * 1.12, HEAD_Y - 0.02, 0.06), (0, 0, -s * 90)), profile=[(0.26, 0.0), (0.21, 0.09), (0, 0.11)], segments=9)
