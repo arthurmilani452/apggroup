@@ -96367,11 +96367,11 @@
  },
  {
   "name": "Pol2Lurdinha",
-  "triangles": 2980,
+  "triangles": 2992,
   "limit": 3700,
   "parts": [
    "FootLChinelo_FF4254",
-   "ForeLAlgema_FFC42E",
+   "ForeLAlgemaGala_FFC42E",
    "ForeLBolsa_AA2660",
    "HandRChinelo_FF4254",
    "HandRDedos_F6C29E",
@@ -96404,6 +96404,7 @@
    "TorsoCapaElite_141A42",
    "TorsoColeteTropa_1C203A",
    "TorsoFranjaRua_FFC42E",
+   "TorsoLuzTropa_5CD6FF_Neon",
    "TorsoOmbreiraElite_FFC42E",
    "TorsoXale_141A42"
   ],
@@ -96413,7 +96414,7 @@
     0.21,
     -0.203
    ],
-   "ForeLAlgema_FFC42E": [
+   "ForeLAlgemaGala_FFC42E": [
     -1.019,
     2.15,
     1.019
@@ -96578,6 +96579,11 @@
     2.651,
     -0.017
    ],
+   "TorsoLuzTropa_5CD6FF_Neon": [
+    0.0,
+    2.49,
+    -1.145
+   ],
    "TorsoOmbreiraElite_FFC42E": [
     0.0,
     2.496,
@@ -96624,7 +96630,7 @@
     1.0
    ]
   },
-  "drawn": 2980,
+  "drawn": 2992,
   "script": "Policia2.py"
  },
  {
