@@ -6136,11 +6136,12 @@ Config.Card = {
 	Sounds = { Throw = { "Throw", 0.5, 1.4 }, Stick = { "Hit_TacoMadeira", 0.55, 1.7 } } :: { [string]: { any } }, -- som, volume e velocidade: os que o jogo já tem
 	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.4, Speed = 5, Spread = 80, Size = { 0.3, 1.1 }, Alpha = 0.35, Color = { 238, 222, 196 }, Glow = 0.1, Rise = 1, Drag = 4 }, -- a poeirinha do "tac"
 	-- a tela MEU CARTÃO (StarterPlayerScripts/CardPanel), em pixels da referência: a mesa com o cartão grande (Big), o feito, a conta com as bolinhas (Dot;
-	-- em pé, DotTall; Map = a altura que o tapete delas precisa) e o botão do próximo prêmio (Strip); e os 12, em Cols colunas. Com o aparelho deitado a mesa é a coluna da esquerda, de Left de
-	-- largura; em pé ela fica em cima, com TallTop de altura e o cartão do tamanho BigTall. Coins = as moedas largadas do lado do cartão (-1 = à
-	-- esquerda; quanto da folga dali; a altura, de -0,5 a 0,5 dele; o tamanho). Flip = a virada do cartão grande (s); Tick = de quanto em quanto tempo olha as portas (s)
+	-- em pé, DotTall; com mais lojas elas diminuem, até DotMin, para caber em Rows fileiras) e o botão do próximo prêmio (Strip); e os 12, em Cols
+	-- colunas. Com o aparelho deitado a mesa é a coluna da esquerda, de Left de largura; em pé ela fica em cima, com TallTop de altura e o cartão do
+	-- tamanho BigTall. Coins = as moedas largadas do lado do cartão (-1 = à esquerda; quanto da folga dali; a altura, de -0,5 a 0,5 dele; o tamanho).
+	-- Flip = a virada do cartão grande (s); Tick = de quanto em quanto tempo olha as portas (s)
 	Panel = {
-		Left = 408, Big = { 298, 205 }, BigTall = { 336, 231 }, Dot = 40, DotTall = 44, Map = 153, Strip = 98, Cols = 4, Gap = 10, TallTop = 586, Name = 26, Bar = 34, Flip = 0.5, Tick = 0.5, CardStep = 0.025,
+		Left = 408, Big = { 298, 205 }, BigTall = { 336, 231 }, Dot = 40, DotTall = 44, DotMin = 28, Rows = 2, Strip = 98, Cols = 4, Gap = 10, TallTop = 586, Name = 26, Bar = 34, Flip = 0.5, Tick = 0.5, CardStep = 0.025,
 		Coins = { { -1, 0.6, 0.4, 40 }, { -1, 0.46, 0.24, 32 }, { 1, 0.5, -0.4, 38 } },
 	},
 	-- o lugar de cada uma, visto da rua: quanto para a ESQUERDA do meio da porta, a altura do meio dela, quanto as costas saem da linha da frente

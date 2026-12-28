@@ -120,14 +120,16 @@ local function bigCard(parent: Instance, x: number, y: number, w: number, h: num
 end
 
 ---------------------------------------------------------------------
--- As 12 portas em bolinhas, em duas linhas: as da mesma zona na mesma pastilha, para ver que são elas que fecham juntas
+-- As portas em bolinhas, em duas fileiras: as da mesma zona na mesma pastilha, para ver que são elas que fecham juntas
 ---------------------------------------------------------------------
-local function doorMap(parent: Instance, y: number, w: number, dot: number)
-	local dots = {}
-	local step, gap = dot + 6, 12
+local LOOSE = 6 -- o vão de sempre entre duas bolinhas; as menores ficam mais juntas
+-- as pastilhas em fileiras de `w`, com a bolinha deste tamanho, e o vão entre elas (entre duas pastilhas, o dobro)
+local function lineUp(w: number, dot: number): ({ { Wide: number, Zones: { number } } }, number)
+	local air = math.clamp(dot - 34, 3, LOOSE)
+	local step, gap = dot + air, 2 * air
 	local lines: { { Wide: number, Zones: { number } } } = { { Wide = -gap, Zones = {} } }
 	for _, zone in CardRules.Zones() do
-		local wide = #CardRules.Zone(zone) * step + 8 + gap
+		local wide = CardRules.Total(zone) * step + 8 + gap
 		local line = lines[#lines]
 		if line.Wide + wide > w then
 			line = { Wide = -gap, Zones = {} }
@@ -136,8 +138,25 @@ local function doorMap(parent: Instance, y: number, w: number, dot: number)
 		line.Wide += wide
 		table.insert(line.Zones, zone)
 	end
+	return lines, air
+end
+
+-- a bolinha e a altura do tapete. Com mais lojas na rua, elas diminuem até caber em Rows fileiras; se nem a menor couber, abre outra fileira e quem
+-- cede é o cartão grande
+local function fitDoors(w: number, dot: number): (number, number)
+	while dot > P.DotMin and #lineUp(w, dot) > P.Rows do
+		dot -= 1
+	end
+	return dot, 41 + #lineUp(w, dot) * (dot + 16)
+end
+
+local function doorMap(parent: Instance, y: number, w: number, dot: number)
+	local dots = {}
+	local lines, air = lineUp(w, dot)
+	local step, gap = dot + air, 2 * air
+	local tight = air < LOOSE -- apertadas: o contorno mais fino, para um não morder o outro, e a figura enchendo a bolinha
 	for row, line in lines do
-		local x = (w - line.Wide) / 2
+		local x = 6 + (w - line.Wide) / 2 -- (o tapete tem 6 a mais de cada lado)
 		for _, zone in line.Zones do
 			local ids = CardRules.Zone(zone)
 			local wide = #ids * step + 8
@@ -147,8 +166,8 @@ local function doorMap(parent: Instance, y: number, w: number, dot: number)
 			for i, id in ids do
 				local one = UI.create("Frame", {
 					Name = id, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 4 + (i - 0.5) * step, 0.5, 0), Size = UDim2.fromOffset(dot, dot), Skin = false, ZIndex = 2, Parent = pill,
-				}, { UI.corner(99), UI.border(C.Ink, 2.5) })
-				PanelKit.Sticker(one, "Icon", RouteGuide.Icon(id), UDim2.fromScale(0.5, 0.5), dot * 0.8, 2)
+				}, { UI.corner(99), UI.border(C.Ink, if tight then 1.5 else 2.5) })
+				PanelKit.Sticker(one, "Icon", RouteGuide.Icon(id), UDim2.fromScale(0.5, 0.5), dot * (if tight then 0.94 else 0.8), 2)
 				dots[id] = one
 			end
 			dots[zone] = pill
@@ -291,8 +310,9 @@ function CardPanel.Mount(open: any, first: any, act: any): (any) -> ()
 		local side = if flat then P.Left else w -- a largura da mesa
 		local tall = if flat then h else P.TallTop
 		local desk = tabletop(page, side, tall)
+		local dot, map = fitDoors(side - 32, if flat then P.Dot else P.DotTall)
 		-- no celular deitado a janela é mais baixa: quem cede é o cartão grande, porque as portas e o botão têm que caber inteiros
-		local k = math.min(1, (tall - P.Strip - P.Map - 91) / big[2])
+		local k = math.min(1, (tall - P.Strip - map - 91) / big[2])
 		local bigW, bigH = big[1] * k, big[2] * k
 		local mid = bigH / 2 + 20
 		for _, spot in P.Coins do
@@ -306,9 +326,10 @@ function CardPanel.Mount(open: any, first: any, act: any): (any) -> ()
 		local deedAt = y + 13
 		y += 38
 		-- a conta das portas, num tapete escuro
-		local mat = UI.create("Frame", { Name = "Mat", Position = UDim2.fromOffset(10, y), Size = UDim2.fromOffset(side - 20, tall - y - P.Strip - 20), BackgroundColor3 = Color3.fromHex("#1B2250"), Skin = false, ZIndex = 3, Parent = desk }, { UI.corner(14), UI.border(C.Ink, 3) })
+		local matH = tall - y - P.Strip - 20
+		local mat = UI.create("Frame", { Name = "Mat", Position = UDim2.fromOffset(10, y), Size = UDim2.fromOffset(side - 20, matH), BackgroundColor3 = Color3.fromHex("#1B2250"), Skin = false, ZIndex = 3, Parent = desk }, { UI.corner(14), UI.border(C.Ink, 3) })
 		local count = Toy.Title(mat, "", { Name = "Count", Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 29), StrokeThickness = 4, ZIndex = 3 })
-		local paintDots = doorMap(mat, 41, side - 32, if flat then P.Dot else P.DotTall)
+		local paintDots = doorMap(mat, 41 + math.max(0, matH - map) / 2, side - 32, dot)
 		local paintStrip = strip(desk, 10, tall - P.Strip - 10, side - 20, P.Strip, act)
 
 		local function show(id: string, still: boolean)
