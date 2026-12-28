@@ -25,7 +25,7 @@ from LojasNovasKit import BALCAO_D, METAL, OLHO, TINTA, H, X, Z0, Z1, Casca, bol
 
 LOJA = "Surf"
 rgb = lp.rgb
-AREIA, AREIA2, PESSEGO = rgb(246, 210, 142), rgb(220, 174, 106), rgb(255, 214, 164)
+AREIA, AREIA2 = rgb(246, 210, 142), rgb(220, 174, 106)
 MAR, MAR2, AQUA, ESPUMA = rgb(34, 138, 200), rgb(24, 82, 146), rgb(96, 204, 206), rgb(232, 246, 255)
 AMARELO, CORAL, CORAL2, ROSA = rgb(255, 206, 62), rgb(255, 108, 80), rgb(168, 40, 52), rgb(255, 128, 162)
 MADEIRA, MADEIRA2, CREME = rgb(202, 136, 78), rgb(136, 84, 52), rgb(250, 230, 188)

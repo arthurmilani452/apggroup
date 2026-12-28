@@ -288,6 +288,16 @@ def hold_box(triangles, keep):
     return keep
 
 
+# rótulo que só deixa ver quando é de vidro: o globo das luminárias (LojasNovasKit.py). O globo espelhado do fliperama e o do trio têm o mesmo
+# nome, são de massa e continuam escondendo o que está dentro
+GLASS_ONLY = {"Globo"}
+
+
+def clear(labels, material):
+    """A peça não esconde nada: pelo material (NO_SHADOW) ou pelo rótulo (SEE_THROUGH)."""
+    return material in NO_SHADOW or bool(labels & (SEE_THROUGH - GLASS_ONLY))
+
+
 def trim(parts, floor=None, gap=GAP):
     """parts: [{"object": malha triangulada, "moves": rótulo ou None, "clear": translúcida?}]. Tira as faces escondidas de cada
     objeto e devolve quantas saíram."""
