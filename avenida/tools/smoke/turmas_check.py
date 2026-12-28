@@ -913,8 +913,11 @@ def check(result, which):
         if troop:
             lamps = {k: (v.get("lit", 0), v.get("dark", 0)) for k, v in states.items() if v.get("lit", 0) + v.get("dark", 0)}
             odd, lit, total = sum(v.get("odd", 0) for v in states.values()), sum(v[0] for v in lamps.values()), sum(map(sum, lamps.values()))
-            row(lit > 40 and lit < total and odd <= 0.01 * total and not any(v[0] for k, v in lamps.items() if k in ("sat", "back")),
-                f"o olho e a sirene acendem em quem corre atrás do ladrão, e só nele ({odd} de {total} fora da hora; acesos e apagados: {lamps})")
+            if which == "lojas":  # aqui ninguém leva saco: eles só correm até a porta da loja do alarme, sem ver ladrão nenhum
+                row(lit == 0 and odd == 0 and lamps.get("Run", (0, 0))[1] > 20, f"quem só corre para o alarme, sem ver o ladrão, fica com o olho e a sirene apagados ({odd} de {total} fora da hora; acesos e apagados: {lamps})")
+            else:
+                row(lit > 40 and lit < total and odd <= 0.01 * total and not any(v[0] for k, v in lamps.items() if k in ("sat", "back")),
+                    f"o olho e a sirene acendem em quem corre atrás do ladrão, e só nele ({odd} de {total} fora da hora; acesos e apagados: {lamps})")
         faces = {k: (v["angry"], v["calm"], v["both"], v["n"]) for k, v in states.items()}
         row(all(v["both"] <= max(2, 0.03 * v["n"]) for v in states.values()), f"uma sobrancelha de cada vez, a de bravo ou a de sempre ({faces})")
         chasers = states.get("Run") or {}
