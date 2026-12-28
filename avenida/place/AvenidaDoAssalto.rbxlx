@@ -2689,7 +2689,7 @@ end
 -- sobe na volta; Toe e Curl = o calcanhar ao sair do chão e no meio do ar (graus)
 local GAITS: { [string]: any } = {
 	Walk = { Duty = 0.5, Step = 2.6, Loops = 1, At = { FR = 0, HL = 0.03, FL = 0.5, HR = 0.53 }, From = { -1.25, -1.35 }, Lift = { 0.55, 0.45 }, Toe = { 34, 30 }, Curl = { 62, 48 } },
-	Run = { Duty = 0.27, Step = 3.5, Loops = 1, At = { HL = 0, HR = 0.09, FR = 0.47, FL = 0.57 }, From = { -1.75, -2.2 }, Lift = { 0.95, 0.75 }, Toe = { 52, 46 }, Curl = { 96, 84 } },
+	Run = { Duty = 0.27, Step = 3.5, Loops = 1, At = { HL = 0, HR = 0.09, FR = 0.47, FL = 0.57 }, From = { -1.75, -2.2 }, Lift = { 0.66, 0.6 }, Toe = { 48, 44 }, Curl = { 74, 72 } },
 }
 BeastClips.Gaits = GAITS
 
@@ -7253,7 +7253,7 @@ return ClerkClips
 	  ClimaRules.Next(now)                - o próximo: quando começa e o tipo
 	  ClimaRules.Eta(now, next)           - quanto falta, só no último minuto (nil = ainda não é hora de contar)
 	  A chuva de dinheiro:
-	  ClimaRules.Prize(weapons)           - quanto vale cada nota das Waves juntas: uma viagem de roubo da zona da pessoa, somando exatamente isso
+	  ClimaRules.Prize(weapons)           - quanto vale cada nota das Waves juntas: Trips de uma viagem de roubo da zona da pessoa, em dólar inteiro
 	  ClimaRules.Wave(age)                - quantas vezes já caiu nota (0 a Waves)
 	  ClimaRules.Share(prize, wave)       - as notas daquela vez
 	  ClimaRules.Spots(x, seed)           - onde caem, na avenida, perto de x
@@ -7975,6 +7975,8 @@ return ClipRig
 	  CodeRules.Money(minutes, income, zone) -> dólares inteiros: minutos da máquina dela, com piso pela zona da arma
 	  CodeRules.State(save, day, code, now, world) -> tudo que a tela pode saber. A senha só entra depois do fim. Não mexe no save
 	  CodeRules.Known(tries)                 -> o que já se sabe de cada desenho: a melhor cor que ele teve (as teclas mostram)
+	  CodeRules.Refusal(who)                 -> por que a tela não abre agora (a chave do aviso), ou nil. who = { Ready = o State já chegou, Tutorial, Carrying,
+	                                            Chased, RaceIn }, os atributos da pessoa como estão
 	  CodeRules.Shot(aspect, room, free?)    -> a câmera na barriga do porco: altura, distância, e quanto ela vira de lado e para baixo (radianos), no quadro dele
 	  CodeRules.Pose(act, t, calm)           -> o porco no segundo t de Blink, Twitch, Laugh, Gulp ou Sneeze: quanto cada peça gira (graus, no eixo dela) e
 	                                            anda (x, y, z; a frente é -Z), quanto as bochechas encheram e onde está a gota de suor (de 0 a 1)
@@ -8253,6 +8255,16 @@ function CodeRules.Known(tries: { Row }): { [number]: number }
 		end
 	end
 	return best
+end
+
+-- RaceIn: na largada o servidor leva o corpo dela para o fim da avenida, e com esta tela aberta a contagem e o cronômetro ficariam escondidos
+function CodeRules.Refusal(who: { Ready: boolean, Tutorial: any, Carrying: any, Chased: any, RaceIn: any }): string?
+	return if not who.Ready then "CODE_WAIT"
+		elseif (tonumber(who.Tutorial) or 0) <= Config.Tutorial.Steps then "CODE_NO_TUTORIAL"
+		elseif (tonumber(who.Carrying) or 0) > 0 then "CODE_NO_CARRYING"
+		elseif who.Chased == true then "CODE_NO_CHASED"
+		elseif who.RaceIn ~= nil then "CODE_NO_RACE"
+		else nil
 end
 
 -- A faixa do porco que tem de aparecer (View.Low a View.High) cabe entre o alto da tela e onde começam as teclas (room = partes da altura da tela). free = a
@@ -10715,9 +10727,9 @@ Config.UI = {
 	-- os GOLPES (PhonePanel): o mapa da avenida no alto e, embaixo, os cartões da zona escolhida. Zones: a praça e cada zona: a cor do alto e a do pé do
 	-- bloco do mapa e a dos cartões dela. Map: H = a altura (TallH, em pé), Road = a pista, Icon = o desenho de cada loja, Face = a cara
 	-- da pessoa, NameH = a faixa do nome (só com bloco de NameFrom para cima), PlazaFrom = o X do mundo em que a praça começa. WideFrom: cartão desta
-	-- largura para cima tem a foto do lado; WantH: a faixa da arma que falta
+	-- largura para cima tem a foto do lado; CardLow: em pé, mais baixo que isto e eles ficam dois por linha; WantH: a faixa da arma que falta
 	Phone = {
-		W = 1120, H = 640, TallH = 1180, Gap = 14, Tick = 0.5, LineH = 38, CardMax = 640, CardTallH = 420, WideFrom = 440, NameH = 31, PrizeH = 42, ActH = 54, WantH = 54,
+		W = 1120, H = 640, TallH = 1180, Gap = 14, Tick = 0.5, LineH = 38, CardMax = 640, CardTallH = 420, CardLow = 220, WideFrom = 440, NameH = 31, PrizeH = 42, ActH = 54, WantH = 54,
 		Map = { H = 184, TallH = 184, Road = 30, Icon = 58, Face = 44, NameH = 30, NameFrom = 110, PlazaFrom = -200 },
 		Zones = {
 			{ "#93A6CC", "#5C6E98", "#7F94C2" }, { "#8BD96A", "#3F9A48", "#5DC24F" }, { "#4BDCD4", "#1690A8", "#25BCC6" }, { "#FFB765", "#D8692B", "#FF8F33" }, { "#BD7BFF", "#6B31D1", "#9A52F7" },
@@ -11900,8 +11912,10 @@ Config.BaseUp = {
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
 		Treadmill = { Names = { "Treadmill" }, Film = { 2, 5 }, Height = 30, Hop = 1.6, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 16, Puffs = 3 },
 	},
-	-- a casa inteira de um ladrão rival, que cai do céu e some com ele; mais longe que Far, só aparece. Dust = a poeirona da batida, em volta do terreno todo
-	Guest = { Height = 70, Hop = 2.4, Spread = 0.04, Puffs = 17, Far = 330,
+	-- a casa inteira de um ladrão rival, ou de quem está fora do jogo (Config.Neighbors), que cai do céu e some; mais longe que Far, só aparece. Dust = a poeirona da
+	-- batida, em volta do terreno todo; Cloud = a nuvem dos gráficos leves, que não têm a queda (largura, altura e fundo); With = o que outras telas põem no
+	-- terreno (até Lot studs do meio) e chega junto com ela
+	Guest = { Height = 70, Hop = 2.4, Spread = 0.04, Puffs = 17, Far = 330, Cloud = { 50, 14, 62 }, With = { TreadmillView = true, RevengePoster = true }, Lot = 62,
 		Dust = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 1.1, Speed = 21, Spread = 34, Size = { 3.2, 9.5 }, Alpha = 0.22, Color = { 238, 222, 196 }, Glow = 0.05, Rise = 3, Drag = 3.4 } },
 	-- a máquina de dinheiro dentro de casa: a tela pisca em Cut s (na ida e na volta), a câmera olha a antiga Look s antes do tremor; quem entra em
 	-- casa com uma festa esperando a vê Wait s depois de a cena da porta acabar. A nova brota com Small do tamanho e termina de crescer em Sprout
@@ -13404,10 +13418,11 @@ Config.Clima = {
 	},
 	-- CHUVA DE DINHEIRO: o helicóptero da polícia ia devolver o dinheiro e o saco rasgou. Cada um vê e pega as suas notas (Game/NoteRain): Waves vezes,
 	-- uma a cada Gap s, caem Notes na avenida, perto de onde a pessoa está, e ficam Stay s. Todas juntas valem Trips viagem de roubo da zona dela (o
-	-- caixa da loja grande que a arma dela já encara), nunca menos que Least. Street = até onde podem cair
+	-- caixa da loja grande que a arma dela já encara), nunca menos que Least. Desde que a neblina saiu da fila são três chuvas por hora, e não duas: cada
+	-- uma vale dois terços, e a hora paga o mesmo (clima_spec). Street = até onde podem cair
 	Dinheiro = {
 		Light = { Tint = { 247, 255, 234 }, Saturation = 0.34 },
-		Trips = 1, Least = 60, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
+		Trips = 2 / 3, Least = 40, Waves = 6, Notes = 5, Gap = 18, First = 3, Stay = 21,
 		Inner = 5, Outer = 28, Apart = 9, Street = { From = 52, To = 1476, Half = 13 },
 		Chopper = {
 			Model = "Helicoptero", Scale = 0.9, High = 33, Rope = 5, Bag = "SacoRasgado", BagScale = 0.9, Speed = 30, Ahead = 24, Sway = 7, Rotor = 900,
@@ -14952,8 +14967,12 @@ Config.DailyCode = {
 		Push = { Back = 7.5, Up = 3.4, Tilt = 11, Time = 0.45 }, Behind = { Wide = 2.5, From = 2.7, To = 9 }, Close = 7,
 	},
 	-- a tela (CodeScreen), na referência de 1280 x 720: a tecla, a vaga, o vão, o quadradinho dos palpites, a coluna da direita, os botões, a folga da
-	-- beirada e o cartão do dia. Note = quanto o recado fica (s); Wait = quanto espera a resposta do servidor (s); Word = a letra do ATCHIM
-	UI = { DisplayOrder = 26, Key = 106, Slot = 98, Gap = 12, Small = 46, Side = 256, Erase = 158, Try = 206, Edge = 14, Card = { 780, 590 }, Note = 2.4, Wait = 8, Word = 74 },
+	-- beirada e o cartão do dia. Note = quanto o recado fica (s); Wait = quanto espera a resposta do servidor (s); Word = a letra do ATCHIM; Robbed = estão
+	-- roubando a casa da pessoa: quanto o cartão que acabou de abrir fica antes de a tela sair da frente do alarme (s)
+	UI = {
+		DisplayOrder = 26, Key = 106, Slot = 98, Gap = 12, Small = 46, Side = 256, Erase = 158, Try = 206, Edge = 14, Card = { 780, 590 }, Note = 2.4, Wait = 8, Word = 74,
+		Robbed = 2,
+	},
 	-- o sopro do espirro (FX.Puff)
 	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 26, Life = 0.7, Speed = 26, Spread = 34, Size = { 0.5, 2.6 }, Alpha = 0.25, Color = { 240, 246, 255 }, Glow = 0.2, Rise = 1, Drag = 4 },
 	-- onde ele mora: o ângulo na praça (0 = a avenida, 90 = o disco de nascer; os caminhos das bases vão de 90 a 270, de 30 em 30) e o raio, de frente para o
@@ -15055,11 +15074,12 @@ Config.Card = {
 	Sounds = { Throw = { "Throw", 0.5, 1.4 }, Stick = { "Hit_TacoMadeira", 0.55, 1.7 } } :: { [string]: { any } }, -- som, volume e velocidade: os que o jogo já tem
 	Puff = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 7, Life = 0.4, Speed = 5, Spread = 80, Size = { 0.3, 1.1 }, Alpha = 0.35, Color = { 238, 222, 196 }, Glow = 0.1, Rise = 1, Drag = 4 }, -- a poeirinha do "tac"
 	-- a tela MEU CARTÃO (StarterPlayerScripts/CardPanel), em pixels da referência: a mesa com o cartão grande (Big), o feito, a conta com as bolinhas (Dot;
-	-- em pé, DotTall; Map = a altura que o tapete delas precisa) e o botão do próximo prêmio (Strip); e os 12, em Cols colunas. Com o aparelho deitado a mesa é a coluna da esquerda, de Left de
-	-- largura; em pé ela fica em cima, com TallTop de altura e o cartão do tamanho BigTall. Coins = as moedas largadas do lado do cartão (-1 = à
-	-- esquerda; quanto da folga dali; a altura, de -0,5 a 0,5 dele; o tamanho). Flip = a virada do cartão grande (s); Tick = de quanto em quanto tempo olha as portas (s)
+	-- em pé, DotTall; com mais lojas elas diminuem, até DotMin, para caber em Rows fileiras) e o botão do próximo prêmio (Strip); e os 12, em Cols
+	-- colunas. Com o aparelho deitado a mesa é a coluna da esquerda, de Left de largura; em pé ela fica em cima, com TallTop de altura e o cartão do
+	-- tamanho BigTall. Coins = as moedas largadas do lado do cartão (-1 = à esquerda; quanto da folga dali; a altura, de -0,5 a 0,5 dele; o tamanho).
+	-- Flip = a virada do cartão grande (s); Tick = de quanto em quanto tempo olha as portas (s)
 	Panel = {
-		Left = 408, Big = { 298, 205 }, BigTall = { 336, 231 }, Dot = 40, DotTall = 44, Map = 153, Strip = 98, Cols = 4, Gap = 10, TallTop = 586, Name = 26, Bar = 34, Flip = 0.5, Tick = 0.5, CardStep = 0.025,
+		Left = 408, Big = { 298, 205 }, BigTall = { 336, 231 }, Dot = 40, DotTall = 44, DotMin = 28, Rows = 2, Strip = 98, Cols = 4, Gap = 10, TallTop = 586, Name = 26, Bar = 34, Flip = 0.5, Tick = 0.5, CardStep = 0.025,
 		Coins = { { -1, 0.6, 0.4, 40 }, { -1, 0.46, 0.24, 32 }, { 1, 0.5, -0.4, 38 } },
 	},
 	-- o lugar de cada uma, visto da rua: quanto para a ESQUERDA do meio da porta, a altura do meio dela, quanto as costas saem da linha da frente
@@ -15609,7 +15629,7 @@ Config.Neighbors = {
 	Pile = 0.6, -- a pilha de dinheiro que se vê no cofre dele: esta parte do que caberia. É só enfeite: ninguém sabe (nem leva) o que ele tem
 	Recados = 5, -- quantos recados esperam por quem está fora
 	-- a placa do portão (PlotBuilder), do lado esquerdo do caminho e virada para ele: At = do meio do portão, em studs (x para a direita de quem chega, z para a
-	-- praça); W, H, Y = a tábua e a altura do meio dela; Tag = a plaquinha "fora do jogo" (x, y, largura, altura); Body = a caixa que não deixa atravessar
+	-- praça); W, H, Y = a tábua e a altura do meio dela; Tag = a plaquinha "saiu pro rolê" (x, y, largura, altura); Body = a caixa que não deixa atravessar
 	Plate = {
 		At = { -11, 2.7 }, Yaw = 9, W = 7.6, H = 3.1, Y = 4.4,
 		Tag = { 0.5, 2.1, 3.7, 0.8 }, Tilt = -4, Body = { 7.8, 7, 0.7 },
@@ -15878,7 +15898,7 @@ Config.TroopLook = {
 	Dress = {
 		Tropa = {
 			Body = { Shirt = { 34, 62, 168 }, Pants = { 28, 32, 58 }, Boots = { 28, 32, 58 }, Gold = { 206, 220, 246 } },
-			Gear = { ["2C74FF"] = { 34, 62, 168 }, ["FFC42E"] = { 206, 220, 246 }, ["E28A14"] = { 132, 150, 196 } },
+			Gear = { ["2C74FF"] = { 34, 62, 168 }, FFC42E = { 206, 220, 246 }, E28A14 = { 132, 150, 196 } },
 		},
 		Elite = {
 			Body = { Shirt = { 24, 30, 78 }, Gloves = { 255, 196, 46 } },
@@ -15963,7 +15983,7 @@ Config.BeastLook = {
 			{ "ShankR", "RightUpperLeg", "RightLowerLeg", { 1.07, 1.58, 2.82 } },
 			{ "HockR", "RightLowerLeg", "RightFoot", { 1.07, 0.72, 3.58 } },
 		},
-		Toe = { -1.18, 2.38 }, Heel = { -0.05, 3.1 },
+		Toe = { -1.5, 2.06 }, Heel = { -0.05, 3.1 },
 	},
 	People = {
 		{
@@ -16420,12 +16440,14 @@ Config.CofraoPig = {
 -- Again e For: o servidor recusou o começo por um instante só (ainda via a pessoa longe, ou ela apertou rápido demais): confere de novo a cada Again s, por
 -- até For s, enquanto o dedo não sair do botão (Shops e Loot). O tempo de segurar não muda
 -- Resume: o botão apareceu com a tecla (ou o dedo) já apertada: espera isto para ver se o Roblox começa sozinho, e começa por ele (PromptUI)
+-- Shove: um golpe que empurra solta quem está preso no lugar, e por isto nada o prende de novo (o voo do Taco de Madeira cabe aí)
 Config.RobHands = {
 	Near = 5, Step = 0.2, Extra = 0.6, Floor = 0.7, Turn = 0.1, Walk = 0.12, Out = 0.12, Back = 0.3,
 	Proof = 0.4, Linger = 0.22, Far = 90, FarLow = 55, Pin = 3,
 	RateLimit = 12, Slack = 8, Margin = 3,
 	Again = 0.06, For = 1,
 	Resume = 0.05,
+	Shove = 0.5,
 }
 -- <<< AS MAOS DE QUEM SEGURA ----------------------------------------------------------------------------------------------------------------
 -- >>> VEÍCULOS DA CORRIDA (ramo pacote28-veiculos) -----------------------------------------------------------------------------------------------
@@ -18827,13 +18849,16 @@ return CrowdRules
 	bônus (o que se compra na loja não compra a coroa); Off = ainda não concorre (escudo de novato ou na lição), mas quem já está com ela a mantém.
 	  CrownRules.New()                        - o estado de um servidor que abriu: { Round, Rest, Plot?, Id?, Name?, From?, How?, At? }
 	  CrownRules.Best(bases)                  - a que mais imprime. Empate: gente antes de vizinho, depois quem está há mais tempo, depois o terreno menor
-	  CrownRules.Settle(state, bases, agora)  - o dono sumiu da lista (ou não há dono): passa para a melhor. true = mudou
+	  CrownRules.Settle(state, bases, agora)  - o dono sumiu da lista (ou não há dono): passa para a melhor, e descansa (na casa de um vizinho, não). true = mudou
 	  CrownRules.Mark(state, plot, id, agora) - `id` roubou o cofre do terreno `plot`: a marca que o malote leva, ou nil (não é a base da coroa, é o
 	                                            próprio dono, ou ela acabou de trocar)
 	  CrownRules.Takes(state, marca, id)      - o malote com essa marca chegou na casa de `id`: a coroa é dele? A marca vale até alguém tomar a coroa;
 	                                            o dono sair do jogo no meio do caminho não a apaga
 	  CrownRules.Take(state, base, agora)     - tomou: a coroa vai para `base`, e descansa Config.Crown.Rest segundos
 	  CrownRules.RestLeft(state, agora)       - quanto falta do descanso (s)
+	  CrownRules.Told(state, antes, id)       - ela mudou: o que `id` lê (a chave do texto), ou nil. antes = { Id?, Here? }, quem estava com ela e se estava
+	                                            jogando. Quem a tomou vê a cena; quem já era o dono e só mudou de terreno não lê nada; quem entrou no jogo
+	                                            e é dono da casa onde ela já estava ganhou agora
 	  CrownRules.Gold(ultima, agora)          - as notas de ouro de quem está com ela: (quando começou a vez de agora, até quando vai)
 	  CrownRules.Clean(save)                  - { Took, Seconds, Gold } do save, sem nada torto
 	  CrownRules.Arc(ax, ay, az, bx, by, bz, u) - onde ela está no voo, de 0 a 1: (x, y, z)
@@ -18915,7 +18940,8 @@ function CrownRules.Settle(state: State, bases: { Base }, now: number): boolean
 		return false
 	end
 	move(state, best, "best", now)
-	state.Rest = now + C.Rest
+	-- o descanso protege gente. O vizinho está fora do jogo e não perde nada, e a casa dele só abre uma vez por dia para cada um: lá ela sai na hora
+	state.Rest = if best and best.Neighbor then now else now + C.Rest
 	return true
 end
 
@@ -18938,6 +18964,17 @@ function CrownRules.Take(state: State, base: Base, now: number)
 	move(state, base, "took", now)
 	state.Rest = now + C.Rest
 	state.Round += 1 -- as outras marcas que estavam na rua não valem mais
+end
+
+function CrownRules.Told(state: State, before: { Id: number?, Here: boolean?, [string]: any }, id: number): string?
+	if not state.Id then
+		return nil
+	end
+	local took = state.How == "took" and before.Id ~= state.Id -- alguém a trouxe agora, na entrega
+	if id == state.Id then
+		return if took or before.Id == id and before.Here then nil else "CROWN_GOT"
+	end
+	return if not took then nil elseif id == before.Id then "CROWN_LOST" else "CROWN_TOOK"
 end
 
 function CrownRules.Gold(last: number, now: number): (number, number)
@@ -19882,6 +19919,8 @@ return DisputeLook
 	                                          está logo na frente, quanto falta para alcançar, em que nível passa (nil = o da frente já está no último);
 	                                          e, para o primeiro, quem vem atrás e a quanto
 	  DisputeRules.Shoe(linhas, dono)       - quem fica com o sapato de ouro: o maior nível de esteira (de 1 para cima). Empate: quem já o tinha
+	  DisputeRules.Told(agora, antes, treinou, id) - o sapato mudou de esteira: o que `id` lê (a chave do texto), ou nil. Só há o que dizer quando quem ficou
+	                                          com ele acabou de treinar: quem chega ao servidor já mais rápido, ou um vizinho, não passou ninguém
 	  DisputeRules.Clean(lista)             - só as linhas inteiras do que veio do servidor
 ]]
 
@@ -19966,6 +20005,13 @@ function DisputeRules.Shoe(rows: { Row }, holder: number?): Row?
 		end
 	end
 	return best
+end
+
+function DisputeRules.Told(now: Row?, before: Row?, trained: boolean, id: number): string?
+	if not now or not trained or before and before.Id == now.Id then
+		return nil
+	end
+	return if id == now.Id then "SHOE_GOT" elseif before and id == before.Id then "SHOE_LOST" else nil
 end
 
 function DisputeRules.Clean(list: any): { Row }
@@ -38820,7 +38866,8 @@ return NoteRules
 	  OfferRules.Wants(cfg, own, key)              -> esse item está à venda e ainda serve para ele?
 	  OfferRules.Pick(cfg, memory, own, moment, now, skip?) -> a chave a oferecer, ou nil. skip = { [chave] = true }: agora não
 	  OfferRules.Show(memory, key, now)            -> apareceu: conta o respiro (Every) e as vezes do item (PerItem)
-	  OfferRules.Calm(t)                           -> dá para mostrar agora? Nunca em perseguição, com o malote, caído, escondido, em cena, com um painel aberto ou no tutorial
+	  OfferRules.Calm(t)                           -> dá para mostrar agora? Nunca em perseguição, com o malote, caído, escondido, em cena, com um painel
+	                                                  aberto, com uma festa ou um prêmio na tela ou no tutorial
 	  OfferRules.For(cfg, key)                     -> o que se compra quando a pessoa prova `key` (a dança do VIP vem no VIP)
 	  OfferRules.Spot(tela, altura)                -> em pixels: a beirada direita do cartão, o meio da altura dele e o x de fora da tela, por onde
 	                                                  entra e sai. tela = a do HudLayout (Hud.Screen()); altura antes da escala
@@ -38834,7 +38881,7 @@ local OfferRules = {}
 
 export type Memory = { Began: number, Last: number?, Shown: { [string]: number }, Count: number, Sum: number }
 
-local BUSY = { "Chased", "Carrying", "Knocked", "Hidden", "Scene", "Panel", "Tutorial", "Dead", "Trying" }
+local BUSY = { "Chased", "Carrying", "Knocked", "Hidden", "Scene", "Panel", "Prize", "Tutorial", "Dead", "Trying" }
 
 function OfferRules.New(now: number): Memory
 	return { Began = now, Last = nil, Shown = {}, Count = 0, Sum = 0 }
@@ -44948,11 +44995,14 @@ return RebirthRules
           <string name="Source"><![CDATA[--[[
 	RevengeRules: as contas da VINGANÇA (Config.Revenge), sem Roblox (o Lune testa). Quem marca, paga e guarda é o servidor (Game/Revenge); a tela
 	só mostra. Levaram dinheiro do cofre da pessoa: o ladrão fica marcado por 24 horas, e invadir ele de volta paga metade a mais.
-	`state` é o campo Revenge do save da VÍTIMA: { List = { { Id, Name, Took, Until } }, Paid = { ["id"] = até quando }, Count, Day, Today }.
-	Took = quanto ele levou dela nestas 24 h; Until e Paid = segundos Unix do servidor; Count = vinganças da vida; Today = as pagas no dia Day.
+	`state` é o campo Revenge do save da VÍTIMA: { List = { { Id, Name, Took, Until, Away? } }, Paid = { ["id"] = até quando }, Count, Day, Today }.
+	Took = quanto ele levou nestas 24 h (o teto da vingança); Away = quanto disso foi com ela fora do jogo (o recado dos vizinhos): quem pagou foi o
+	jogo, dela não saiu nada (nil = nenhum; o save de antes não tem); Until e Paid = segundos Unix do servidor; Count = vinganças da vida; Today = as
+	pagas no dia Day.
 	  RevengeRules.Clean(state, agora)                  - o que veio do save, sem nada torto nem vencido (sempre uma tabela nova e completa)
-	  RevengeRules.Mark(state, id, nome, levou, agora)  - marca o ladrão (o mesmo renova: soma o que levou e o relógio recomeça). Passou de Max: sai
-	                                                      o que ia acabar primeiro. Devolve a marca, ou nil
+	  RevengeRules.Mark(state, id, nome, levou, agora, fora?) - marca o ladrão (o mesmo renova: soma o que levou e o relógio recomeça). Passou de Max: sai
+	                                                      o que ia acabar primeiro. fora = foi com ela fora do jogo. Devolve a marca, ou nil
+	  RevengeRules.Lost(marca)                          - quanto saiu mesmo do cofre dela: o número que a tela mostra (0 = só invadiu com ela fora)
 	  RevengeRules.Find(state, id, agora)               - a marca dele, se ainda está de pé
 	  RevengeRules.From(state, id, agora)               - desde quando ele paga: já (agora), quando fizer 24 h da última vingança nele, ou quando o
 	                                                      dia virar (as PerDay de hoje acabaram)
@@ -44964,7 +45014,7 @@ return RebirthRules
 	  RevengeRules.Day(agora) / NextDay(agora)          - o dia de Brasília (o das missões), e quando ele vira
 	Para a tela (RevengeFX):
 	  RevengeRules.Live(lista, agora, bases)            - da lista do State, quem paga agora e está no servidor, o que levou mais primeiro: { { Id, Name,
-	                                                      Took, Plot } }. bases = { [id do dono] = número da base }
+	                                                      Took, Plot, Away? } }. bases = { [id do dono] = número da base }
 	  RevengeRules.Seal(carimbo, até) / Sealed(texto, agora) - o atributo Juros do terreno ("2|1798200600"): escreve, e lê (nil = nenhum, ou já passou)
 ]]
 
@@ -44973,7 +45023,7 @@ local MissionRules = require(script.Parent.MissionRules)
 
 local RevengeRules = {}
 
-export type Mark = { Id: number, Name: string, Took: number, Until: number }
+export type Mark = { Id: number, Name: string, Took: number, Until: number, Away: number? }
 export type State = { List: { Mark }, Paid: { [string]: number }, Count: number, Day: number, Today: number }
 export type Paid = { Extra: number, Count: number, Stamp: number, New: boolean }
 
@@ -44997,6 +45047,16 @@ end
 
 function RevengeRules.NextDay(now: number): number
 	return MissionRules.NextAt(Config.Missions, now)
+end
+
+-- o Away de uma marca, do save ou da tela: nunca mais que o Took dela, e nil quando não há
+local function away(one: any): number?
+	local paid = math.clamp(number(one.Away, 0), 0, math.max(0, number(one.Took, 0)))
+	return if paid > 0 then paid else nil
+end
+
+function RevengeRules.Lost(one: any): number
+	return math.floor(math.max(0, number(one.Took, 0)) - (away(one) or 0))
 end
 
 ---------------------------------------------------------------------
@@ -45032,7 +45092,7 @@ function RevengeRules.Clean(raw: any, now: number): State
 		if type(one) == "table" and valid(one.Id) and not indexOf(state.List, one.Id) then
 			local took, untilAt = number(one.Took, 0), math.min(number(one.Until, 0), now + SPAN)
 			if took > 0 and untilAt > now then
-				table.insert(state.List, { Id = one.Id, Name = if type(one.Name) == "string" and one.Name ~= "" then one.Name else NAMELESS, Took = took, Until = untilAt })
+				table.insert(state.List, { Id = one.Id, Name = if type(one.Name) == "string" and one.Name ~= "" then one.Name else NAMELESS, Took = took, Until = untilAt, Away = away(one) })
 			end
 		end
 	end
@@ -45055,16 +45115,18 @@ function RevengeRules.Find(state: State, id: any, now: number): Mark?
 	return if one and one.Until > now then one else nil
 end
 
-function RevengeRules.Mark(state: State, id: any, name: any, took: any, now: number): Mark?
+function RevengeRules.Mark(state: State, id: any, name: any, took: any, now: number, outside: boolean?): Mark?
 	if not valid(id) or not (number(took, 0) > 0) then
 		return nil
 	end
 	local old = RevengeRules.Find(state, id, now)
+	local paid = (if old then old.Away or 0 else 0) + (if outside then took else 0)
 	local new: Mark = {
 		Id = id,
 		Name = if type(name) == "string" and name ~= "" then name else NAMELESS,
 		Took = took + (if old then old.Took else 0),
 		Until = now + SPAN,
+		Away = if paid > 0 then paid else nil,
 	}
 	local at = indexOf(state.List, id)
 	if at then
@@ -45150,14 +45212,14 @@ end
 -- A tela
 ---------------------------------------------------------------------
 
-export type Live = { Id: number, Name: string, Took: number, Plot: number }
+export type Live = { Id: number, Name: string, Took: number, Plot: number, Away: number? }
 
 function RevengeRules.Live(list: any, now: number, plots: { [number]: number }): { Live }
 	local out: { Live } = {}
 	for _, one in if type(list) == "table" then list else {} do
 		local plot = if type(one) == "table" and valid(one.Id) then plots[one.Id] else nil
 		if plot and number(one.From, math.huge) <= now and number(one.Until, 0) > now then
-			table.insert(out, { Id = one.Id, Name = if type(one.Name) == "string" then one.Name else NAMELESS, Took = math.max(0, number(one.Took, 0)), Plot = plot })
+			table.insert(out, { Id = one.Id, Name = if type(one.Name) == "string" then one.Name else NAMELESS, Took = math.max(0, number(one.Took, 0)), Plot = plot, Away = away(one) })
 		end
 	end
 	table.sort(out, function(a, b)
@@ -60008,6 +60070,7 @@ return {
 		REVENGE_WARN = "{name} QUER VINGANÇA!",
 		REVENGE_WANTED = "PROCURADO",
 		REVENGE_TOOK = "LEVOU ${amount}",
+		REVENGE_RAIDED = "INVADIU A SUA CASA", -- com a pessoa fora do jogo: dela não saiu nada
 		REVENGE_PAYS = "VINGANÇA: {h} HORAS, PAGA +{n}%",
 		REVENGE_GO = "IR ATRÁS",
 		REVENGE_NEXT = "FALTAM {n} PARA O CARIMBO DE {stamp}",
@@ -60020,7 +60083,7 @@ return {
 		REVENGE_NEW = "CARIMBO DE {stamp}!",
 		-- os vizinhos (Config.Neighbors): a placa do portão de quem está fora do jogo, por que não dá para invadir, e a linha do cartão de quem voltou
 		NEIGHBOR_PLATE = "CASA DE",
-		NEIGHBOR_AWAY = "FORA DO JOGO",
+		NEIGHBOR_AWAY = "SAIU PRO ROLÊ", -- a pessoa pode estar jogando em outro servidor: a placa só diz que ela não está aqui
 		NEIGHBOR_DONE = "Você já invadiu esta casa hoje. Amanhã tem mais!",
 		NEIGHBOR_LIMIT = "Chega de vizinho por hoje: a rua inteira está de olho em você!",
 		NEIGHBOR_DECODERS = "Seus decodificadores voltaram com você!",
@@ -60133,6 +60196,7 @@ return {
 		CODE_NO_FAR = "Chegue mais perto do Barão!",
 		CODE_NO_CARRYING = "Com malote não dá: leve para casa primeiro!",
 		CODE_NO_CHASED = "A polícia está atrás de você: despiste primeiro!",
+		CODE_NO_RACE = "A corrida já vai começar!",
 		-- o CARTÃO DO LADRÃO (Game/Cards; na tela, o CardFX e o CardPanel). O prefixo é MARK_: o CARD_ é do cartão de 7 carimbos
 		MARK_TITLE = "MEU CARTÃO",
 		MARK_TAB = "CARTÃO",
@@ -60280,7 +60344,7 @@ return {
 		GANG_FRIEND = "É do seu bando!",
 		GANG_FRIEND_CALL = "CONVIDAR UM AMIGO",
 		GANG_BACK = "VOLTAR",
-		GANG_READY = "JÁ DÁ PARA MONTAR O SEU BANDO! Olhe no celular",
+		GANG_READY = "MONTE O SEU BANDO! Abra MENU e QUADRILHA",
 		GANG_FULL = "O bando já tem {n} pessoas!",
 		GANG_GONE = "Esse bando não existe mais",
 		GANG_NOT_BOSS = "Só quem é chefe do bando pode fazer isso",
@@ -60295,7 +60359,7 @@ return {
 		SETTINGS_GANG_DESC = "Quem está no servidor pode te chamar.",
 		RANKING_TITLE_THIEVES = "LADRÕES DA SEMANA",
 		RANKING_TITLE_GANGS = "QUADRILHAS DA SEMANA",
-		GANG_BOARD_EMPTY = "Nenhuma ainda. Monte a sua no celular!",
+		GANG_BOARD_EMPTY = "Nenhuma ainda. Monte a sua no MENU!",
 		GANG_BOARD_VALUE = "{n} pts",
 		-- o amanhã (StarterPlayerScripts/Tomorrow e TomorrowCard): a mala que só abre no dia seguinte, o bilhete de quem vai embora e a volta
 		MALA_NAME_Amanha = "MALA DO AMANHÃ",
@@ -60562,6 +60626,8 @@ return {
 		CROWN_LOST = "{name} levou a sua coroa! Roube o cofre de lá e traga de volta.",
 		CROWN_GOT = "A coroa da avenida pousou no seu telhado!",
 		CROWN_TOOK = "{name} levou a coroa da avenida!",
+		CROWN_REST = "A coroa acabou de pousar aqui: só dá para levar daqui a {time}.",
+		CROWN_ROOKIE = "Novato ainda não leva a coroa: por enquanto, só o dinheiro.",
 		CROWN_MINE = "A COROA É SUA!",
 		CROWN_MINE_WHY = "De hora em hora, a sua máquina solta notas de ouro.",
 		SHOE_GOT = "Ninguém aqui corre mais que você: o tênis de ouro é seu!",
@@ -60580,6 +60646,7 @@ return {
 		TAP_OFF_BY = "{name} arrancou o gato da sua máquina!",
 		TAP_DONE = "O gatinho voltou da casa de {name} com ${amount}!",
 		TAP_GONE = "{name} foi embora, e o gatinho voltou com ${amount}.",
+		TAP_MATE = "{name} agora é do seu bando: o gatinho foi para casa.",
 		-- <<< COROA, GATO E SAPATO DE OURO
 	},
 	en = {
@@ -61739,6 +61806,7 @@ return {
 		REVENGE_WARN = "{name} WANTS REVENGE!",
 		REVENGE_WANTED = "WANTED",
 		REVENGE_TOOK = "STOLE ${amount}",
+		REVENGE_RAIDED = "RAIDED YOUR HOUSE",
 		REVENGE_PAYS = "REVENGE: {h} HOURS, PAYS +{n}%",
 		REVENGE_GO = "GO GET THEM",
 		REVENGE_NEXT = "{n} MORE FOR THE {stamp} STAMP",
@@ -61751,7 +61819,7 @@ return {
 		REVENGE_NEW = "{stamp} STAMP!",
 		-- the neighbors (Config.Neighbors): the sign on the gate of whoever is offline, why they can't be raided, and the line on the welcome-back card
 		NEIGHBOR_PLATE = "HOME OF",
-		NEIGHBOR_AWAY = "OFFLINE",
+		NEIGHBOR_AWAY = "OUT AND ABOUT",
 		NEIGHBOR_DONE = "You already raided this house today. Come back tomorrow!",
 		NEIGHBOR_LIMIT = "No more neighbors today: the whole street is watching you!",
 		NEIGHBOR_DECODERS = "Your decoders came back with you!",
@@ -61864,6 +61932,7 @@ return {
 		CODE_NO_FAR = "Get closer to the Baron!",
 		CODE_NO_CARRYING = "Not with a loot bag: carry it home first!",
 		CODE_NO_CHASED = "The cops are after you: shake them off first!",
+		CODE_NO_RACE = "The race is about to start!",
 		-- the THIEF'S CARD (Game/Cards; on screen, CardFX and CardPanel). The prefix is MARK_: CARD_ belongs to the 7-stamp card
 		MARK_TITLE = "MY CARD",
 		MARK_TAB = "CARD",
@@ -62011,7 +62080,7 @@ return {
 		GANG_FRIEND = "That is your own gang!",
 		GANG_FRIEND_CALL = "INVITE A FRIEND",
 		GANG_BACK = "BACK",
-		GANG_READY = "YOU CAN START YOUR OWN GANG! Check your phone",
+		GANG_READY = "START YOUR OWN GANG! Open MENU, then GANG",
 		GANG_FULL = "The gang already has {n} people!",
 		GANG_GONE = "That gang is gone",
 		GANG_NOT_BOSS = "Only the gang boss can do that",
@@ -62026,7 +62095,7 @@ return {
 		SETTINGS_GANG_DESC = "People in the server can invite you.",
 		RANKING_TITLE_THIEVES = "THIEVES OF THE WEEK",
 		RANKING_TITLE_GANGS = "GANGS OF THE WEEK",
-		GANG_BOARD_EMPTY = "None yet. Start yours on the phone!",
+		GANG_BOARD_EMPTY = "None yet. Start yours in the MENU!",
 		GANG_BOARD_VALUE = "{n} pts",
 		-- o amanhã (StarterPlayerScripts/Tomorrow e TomorrowCard)
 		MALA_NAME_Amanha = "TOMORROW CASE",
@@ -62291,6 +62360,8 @@ return {
 		CROWN_LOST = "{name} took your crown! Rob their vault and bring it back.",
 		CROWN_GOT = "The Avenue crown just landed on your roof!",
 		CROWN_TOOK = "{name} took the Avenue crown!",
+		CROWN_REST = "The crown just landed here: you can take it in {time}.",
+		CROWN_ROOKIE = "New thieves can't take the crown yet: only the money for now.",
 		CROWN_MINE = "THE CROWN IS YOURS!",
 		CROWN_MINE_WHY = "Every hour, your machine drops golden bills.",
 		SHOE_GOT = "Nobody here is faster than you: the golden shoe is yours!",
@@ -62309,6 +62380,7 @@ return {
 		TAP_OFF_BY = "{name} unplugged the kitty on your machine!",
 		TAP_DONE = "The kitty came back from {name}'s house with ${amount}!",
 		TAP_GONE = "{name} left, and the kitty came back with ${amount}.",
+		TAP_MATE = "{name} is in your gang now: the kitty went home.",
 		-- <<< COROA, GATO E SAPATO DE OURO
 	},
 }
@@ -76939,9 +77011,11 @@ return CraftedBody
 	  para a próxima melhor. As casas dos vizinhos que não estão jogando (Registry.Neighbors.Bases, se existir) concorrem também: com uma pessoa só no
 	  servidor, ela pode ter de ir buscar a coroa na casa de um deles.
 	- Tomar: quem rouba o cofre da base coroada sai com a marca no registro do malote (Invasion.giveBag -> Crown.Mark). O saco chegou em casa
-	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Caiu com a polícia ou ficou no chão, não vale. Depois de trocar, descansa.
+	  (Carry.deliver -> Crown.OnDelivered): a coroa é de quem entregou. Caiu com a polícia ou ficou no chão, não vale. Depois de trocar, descansa (na
+	  casa de um vizinho, não: ele não perde nada, e lá cada um só entra uma vez por dia).
 	- Vale: a máquina de quem está com ela solta notas de ouro (o Bonus "Farm") por uma parte de cada hora.
 	  Crown.Mark(player, plot)      - a marca para o malote de quem roubou aquele terreno, ou nil
+	  Crown.Stuck(player, plot)     - o aviso { Key, Args } para quem segura o cofre dali e ainda não pode levar a coroa, ou nil (Invasion.onVaultBegan)
 	  Crown.OnDelivered(player, m)  - { From, Count } ou nil: vai no aviso da entrega
 	  Crown.Times(player, kind)     - quantas vezes mais rende (o Bonus pergunta)
 	  Crown.Holder() / Where()      - o jogador daqui que está com ela (nil = ninguém, ou um vizinho); o terreno onde ela está
@@ -76975,7 +77049,8 @@ export type Deps = {
 	Now: () -> number, -- segundos Unix
 	Bases: () -> { Rules.Base }, -- as casas que existem agora; Player = o dono, se ele está no servidor
 	Same: (a: any, b: any) -> boolean, -- os dois são da mesma quadrilha? (jogador ou UserId)
-	Changed: (state: Rules.State, prev: { Id: number?, Name: string?, Plot: number? }) -> (), -- trocou de dono: os avisos
+	-- trocou de dono (ou o dono entrou no jogo, ou saiu): os avisos. Here = quem estava com ela estava jogando
+	Changed: (state: Rules.State, prev: { Id: number?, Name: string?, Plot: number?, Here: boolean }) -> (),
 	Show: (state: Rules.State, gold: number) -> (), -- o que toda tela lê; gold = até quando as notas são de ouro
 }
 
@@ -77031,6 +77106,11 @@ function Crown.Make(deps: Deps)
 		return gold ~= before
 	end
 
+	-- quem está com ela agora, para os avisos de depois
+	local function was()
+		return { Id = state.Id, Name = state.Name, Plot = state.Plot, Here = holder ~= nil }
+	end
+
 	local function changed(bases: { Rules.Base }, prev: any, now: number)
 		local base = find(bases, state.Id)
 		holder = if base then base.Player else nil
@@ -77046,8 +77126,11 @@ function Crown.Make(deps: Deps)
 			return
 		end
 		local bases = deps.Bases()
-		local prev = { Id = state.Id, Name = state.Name, Plot = state.Plot }
-		if Rules.Settle(state, bases, now) then
+		local prev = was()
+		local moved = Rules.Settle(state, bases, now)
+		-- a coroa não saiu do lugar, mas a casa mudou de mãos: era de um vizinho e a dona dela entrou no jogo (ou o contrário)
+		local base = find(bases, state.Id)
+		if moved or (if base then base.Player else nil) ~= holder then
 			changed(bases, prev, now)
 			return
 		end
@@ -77069,6 +77152,22 @@ function Crown.Make(deps: Deps)
 		return if mine and not mine.Off then mark else nil -- de escudo ninguém poderia tomar dele: ainda não carrega a coroa
 	end
 
+	-- quem começou a segurar o cofre da casa coroada mas ainda não pode levar a coroa: o aviso { Key, Args }, antes de a pessoa gastar a vez dela ali
+	function system.Stuck(player: any, plot: number): { Key: string, Args: { [string]: any } }?
+		if state.Plot ~= plot or state.Id == player.UserId then
+			return nil
+		end
+		local mine = find(deps.Bases(), player.UserId)
+		if not mine or mine.Off then
+			return { Key = "CROWN_ROOKIE", Args = {} }
+		end
+		local left = math.ceil(Rules.RestLeft(state, deps.Now()))
+		if left > Config.Invasion.StealHold then
+			return { Key = "CROWN_REST", Args = { time = string.format("%d:%02d", left // 60, left % 60) } }
+		end
+		return nil
+	end
+
 	function system.OnDelivered(player: any, m: any): any?
 		if type(m) ~= "table" or not Rules.Takes(state, m.Crown, player.UserId) then
 			return nil
@@ -77079,7 +77178,7 @@ function Crown.Make(deps: Deps)
 			return nil
 		end
 		local now = deps.Now()
-		local prev = { Id = state.Id, Name = state.Name, Plot = state.Plot }
+		local prev = was()
 		Rules.Take(state, mine, now)
 		save.Took += 1
 		changed(bases, prev, now)
@@ -77119,7 +77218,9 @@ function Crown.Board(deps: BoardDeps)
 		local trained = best ~= nil and last ~= nil and (best.Level :: number) > last
 		table.clear(levels)
 		for _, row in rows do
-			levels[row.Id] = row.Level :: number
+			if not row.Neighbor then -- o vizinho que entra no jogo chega com o nível dele: não treinou agora
+				levels[row.Id] = row.Level :: number
+			end
 		end
 		shoe = best
 		if (if best then best.Id else nil) ~= (if before then before.Id else nil) or best and before and best.Plot ~= before.Plot then
@@ -77134,6 +77235,8 @@ end
 ---------------------------------------------------------------------
 -- O servidor de verdade
 ---------------------------------------------------------------------
+
+local TOLD = { CROWN_LOST = "bad", CROWN_GOT = "good", CROWN_TOOK = "info", SHOE_GOT = "good", SHOE_LOST = "bad" } -- a cor de cada aviso
 
 local since: { [number]: number } = {} -- quando cada um chegou: o desempate de quem imprime igual
 
@@ -77246,22 +77349,22 @@ function Crown.Init()
 			set("CrownAt", state.At or 0) -- por último: é por ele que as telas sabem que ela voou
 		end,
 		Changed = function(state, prev)
-			local old, new = playerOf(prev.Id), playerOf(state.Id)
 			for _, player in Players:GetPlayers() do
-				if player == old and state.How == "took" then
-					Remotes.NotifyPlayer(player, "CROWN_LOST", { name = state.Name }, "bad")
-				elseif player == new and state.How == "best" and prev.Id ~= state.Id then
-					Remotes.NotifyPlayer(player, "CROWN_GOT", nil, "good") -- quem a tomou vê a cena, na entrega
-				elseif player ~= new and state.How == "took" then
-					Remotes.NotifyPlayer(player, "CROWN_TOOK", { name = state.Name }, "info")
+				local key = Rules.Told(state, prev, player.UserId)
+				if key then
+					Remotes.NotifyPlayer(player, key, { name = state.Name }, TOLD[key])
 				end
 			end
-			for _, player in { old, new } :: { any } do
-				Registry.Economy.Push(player) -- o que a máquina rende mudou
+			for _, id in { prev.Id or 0, state.Id or 0 } do
+				local player = playerOf(id)
+				if player then
+					Registry.Economy.Push(player) -- o que a máquina rende mudou
+				end
 			end
 		end,
 	})
 	Crown.Mark = system.Mark
+	Crown.Stuck = system.Stuck
 	Crown.Times = system.Times
 	Crown.Holder = system.Holder
 	Crown.Where = system.Where
@@ -77291,16 +77394,15 @@ function Crown.Init()
 			set("Rows", HttpService:JSONEncode(out))
 		end,
 		Shoe = function(now, before, trained)
-			local old, new = playerOf(if before then before.Id else nil), playerOf(if now then now.Id else nil)
 			set("Shoe", if now then now.Plot else 0)
 			set("ShoeUser", if now then now.Id else 0)
 			set("ShoeFrom", if before then before.Plot else 0)
 			set("ShoeAt", workspace:GetServerTimeNow()) -- por último, como o CrownAt
-			if new and trained then
-				Remotes.NotifyPlayer(new, "SHOE_GOT", nil, "good")
-			end
-			if now and old and old ~= new then
-				Remotes.NotifyPlayer(old, "SHOE_LOST", { name = now.Name }, "bad")
+			for _, player in Players:GetPlayers() do
+				local key = Dispute.Told(now, before, trained, player.UserId)
+				if key then
+					Remotes.NotifyPlayer(player, key, { name = (now :: Dispute.Row).Name }, TOLD[key])
+				end
 			end
 		end,
 	})
@@ -86781,7 +86883,7 @@ local function blockedBy(st: State, now: number, player: Player): string?
 	if friend(player, st) then
 		return "GANG_FRIEND"
 	end
-	local limit = tired(player, st)
+	local limit = if st.rules.StoleThisOpening[player.UserId] then nil else tired(player, st) -- levou o malote e a porta ainda está aberta: a invasão de hoje é esta
 	if limit then
 		return limit
 	end
@@ -87475,6 +87577,12 @@ local function onVaultBegan(index: number, player: Player)
 		end
 	elseif not st.rules.Open then
 		notifyLimited(player, "DOOR_LOCKED", nil, "bad")
+		return
+	end
+	-- Crown (frente coroa): a coroa está neste telhado e ainda não pode ir com esta pessoa? Ela sabe antes de gastar a vez (o vizinho só abre uma por dia)
+	local word = hook("Crown", "Stuck", player, index)
+	if word then
+		notifyLimited(player, word.Key, word.Args, "info")
 	end
 end
 
@@ -91124,14 +91232,20 @@ function Neighbors.Make(deps: Deps)
 		return set
 	end
 
-	-- quem não pode ser vizinho agora
-	local function barred(people: { Person }): { [number]: boolean }
+	-- quem está aqui e quem é da quadrilha de alguém daqui
+	local function kin(people: { Person }): { [number]: boolean }
 		local set = here(people)
 		for _, person in people do
 			for id in matesOf(person.Player) do
 				set[id] = true
 			end
 		end
+		return set
+	end
+
+	-- quem não pode ser vizinho agora
+	local function barred(people: { Person }): { [number]: boolean }
+		local set = kin(people)
 		for _, home in homes do
 			set[home.Ghost.UserId] = true
 		end
@@ -91205,15 +91319,15 @@ function Neighbors.Make(deps: Deps)
 
 	-- levanta o primeiro da fila que ainda serve
 	local function build(people: { Person }, room: number, free: { number })
-		local present = here(people)
+		local out = kin(people)
 		while #queue > 0 do
 			local one = table.remove(queue, 1) :: any
-			local fits = not present[one.Record.Id] and not plotOf(one.Record.Id)
+			local fits = not out[one.Record.Id] and not plotOf(one.Record.Id)
 			if fits and count() >= room then
-				local out = if one.Role == 0 and room > 0 then idle(people) else nil -- quem invadiu tem prioridade: um comum dá o lugar
-				if out then
-					leave(out)
-					table.insert(free, out)
+				local spare = if one.Role == 0 and room > 0 then idle(people) else nil -- quem invadiu tem prioridade: um comum dá o lugar
+				if spare then
+					leave(spare)
+					table.insert(free, spare)
 				else
 					fits = false
 				end
@@ -91221,7 +91335,7 @@ function Neighbors.Make(deps: Deps)
 			if fits then
 				local calm, houses = {}, owners(people)
 				for _, index in free do
-					if not deps.Inside(index) then -- ninguém fica preso dentro de uma parede
+					if not deps.Near(index) then -- ninguém fica preso numa parede, nem na esteira e na placa, que ficam do lado de fora do muro
 						table.insert(calm, index)
 					end
 				end
@@ -91243,10 +91357,14 @@ function Neighbors.Make(deps: Deps)
 		if #people == 0 then
 			return
 		end
-		local present = here(people)
+		local present, friends = here(people), kin(people)
 		for index, home in table.clone(homes) do
-			if present[home.Ghost.UserId] then
+			local id = home.Ghost.UserId
+			if present[id] then
 				leave(index)
+			elseif friends[id] and not deps.Near(index) then -- chegou gente do bando dele, que não pode invadir esta: dá lugar a outra
+				leave(index)
+				soon()
 			end
 		end
 		-- quem está jogando também é guardado, de tempos em tempos
@@ -91337,7 +91455,7 @@ function Neighbors.Make(deps: Deps)
 			for i = #notes, 1, -1 do -- do mais antigo ao mais novo: se não couber, sai o mais antigo
 				local note = notes[i]
 				if note.Id ~= player.UserId and not same[note.Id] then -- da mesma quadrilha não se marca
-					RevengeRules.Mark(state, note.Id, note.Name, note.Took, now)
+					RevengeRules.Mark(state, note.Id, note.Name, note.Took, now, true) -- com ele fora: quem pagou foi o jogo, e a tela não diz LEVOU
 					table.insert(list, 1, { Id = note.Id, Name = note.Name })
 				end
 			end
@@ -94584,7 +94702,7 @@ local function buildPlate(ctx: Ctx, gate: Vector3, who: { Name: string, Id: numb
 	face.Image = `rbxthumb://type=AvatarHeadShot&id={who.Id}&w=150&h=150` -- quem está fora do jogo não tem boneco aqui para copiar
 	write(name, "Of", 0.355, 0.13, 0.57, 0.27, P.Ink, "CASA DE", "NEIGHBOR_PLATE")
 	write(name, "Who", 0.355, 0.38, 0.57, 0.5, P.Ink, who.Name)
-	write(sheet(away), "Text", 0, 0.08, 1, 0.86, P.TagInk, "FORA DO JOGO", "NEIGHBOR_AWAY")
+	write(sheet(away), "Text", 0, 0.08, 1, 0.86, P.TagInk, "SAIU PRO ROLÊ", "NEIGHBOR_AWAY")
 	m.Parent = ctx.built
 end
 -- <<< VIZINHOS
@@ -99654,7 +99772,7 @@ return Reset
 	  Revenge.Extra(player, dono, valor)   - { For, Id, Name, Extra, Stamp } para o registro do malote, ou nil: não há o que vingar agora
 	  Revenge.Stolen(player, dono, valor)  - o malote saiu: marca o ladrão no save do dono, mostra o cartaz a ele e avisa quem roubou
 	  Revenge.OnDelivered(player, m)       - { Extra, Count, Stamp, New, Name } ou nil: vai no aviso da entrega. Depois, m.Revenge.Done = true
-	  Revenge.State(player)                - { Count, List = { { Id, Name, Took, Until, From } } } para o State. From = desde quando ele paga
+	  Revenge.State(player)                - { Count, List = { { Id, Name, Took, Until, From, Away? } } } para o State. From = desde quando ele paga
 	  Revenge.Make(deps)                   - as mesmas regras com o relógio, os perfis e os envios de fora (o spec do Lune usa falsos)
 ]]
 
@@ -99758,7 +99876,7 @@ function Revenge.Make(deps: Deps)
 		local state = Rules.Clean(data.Revenge, now)
 		local list = {}
 		for _, one in state.List do
-			table.insert(list, { Id = one.Id, Name = one.Name, Took = math.floor(one.Took), Until = one.Until, From = Rules.From(state, one.Id, now) })
+			table.insert(list, { Id = one.Id, Name = one.Name, Took = math.floor(one.Took), Until = one.Until, From = Rules.From(state, one.Id, now), Away = one.Away })
 		end
 		return { Count = state.Count, List = list }
 	end
@@ -99804,7 +99922,7 @@ local system = Revenge.Make({
 	end,
 	Marked = function(victim, thief, mark, state)
 		Registry.Economy.Push(victim) -- a marca nova vai no State: é por ele que o cartaz do portão e a foto do mural aparecem
-		Registry.Remotes.Event:FireClient(victim, "Wanted", { id = mark.Id, name = mark.Name, took = math.floor(mark.Took), count = state.Count })
+		Registry.Remotes.Event:FireClient(victim, "Wanted", { id = mark.Id, name = mark.Name, took = Rules.Lost(mark), count = state.Count })
 		task.delay(C.Warn, function()
 			if thief.Parent and victim.Parent then -- dá tempo de ele correr para defender a base
 				Registry.Remotes.NotifyPlayer(thief, "REVENGE_WARN", { name = victim.DisplayName }, "bad")
@@ -99993,7 +100111,9 @@ function Rides.Make(deps: Deps)
 			try("o registro", deps.Log, player, C.Event, { ride = id })
 		end
 		local next, left = Rules.Next(save.Cups)
-		local prize: Prize = { Got = got, Cups = save.Cups, Id = table.remove(fresh), Also = fresh, Next = next, Left = left }
+		-- abriu mais de um: a cena e a tecla são do melhor; na primeira corrida da vida, da bicicleta (o prometido é sair pedalando). O outro vai em Also
+		local id = table.remove(fresh, if before == 0 then 1 else #fresh)
+		local prize: Prize = { Got = got, Cups = save.Cups, Id = id, Also = fresh, Next = next, Left = left }
 		riderOf(player).Prize = prize
 		push(player)
 		return prize
@@ -104199,6 +104319,7 @@ return Swaps
 	- Puxar: o Economy pergunta a cada passo da máquina da vítima (Tap.Pull) e só o que coube no cofre do ladrão sai dela. O vizinho que não está
 	  jogando não perde nada: quem paga é o jogo, com o mesmo teto.
 	- Arrancar: o dono, ou alguém da quadrilha dele, na caixinha da parede da casa, do lado de fora. O gatinho foge para o bueiro (a cena é da tela).
+	- Os dois entraram na mesma quadrilha com o gato na máquina: ele volta na hora, e os dois sabem por quê.
 	  Tap.Check(player, plot)         - dá para pôr agora? (a resposta, a chave do aviso)
 	  Tap.Put(player, plot) / Cut(player, plot) - (deu certo, a chave do aviso)
 	  Tap.Pull(player, renda, dt)     - quanto sai da máquina dele neste passo (já foi para o cofre de quem pôs o gato)
@@ -104381,6 +104502,10 @@ function Tap.Make(deps: Deps)
 			if now > tap.Until then
 				finish(tap, "time")
 				after(deps.Tell, tap.Thief, "TAP_DONE", { name = tap.Victim.Name, amount = math.floor(tap.Got) })
+			elseif tap.Victim.Player and deps.Same(tap.Thief, tap.Victim.Player) then
+				finish(tap, "gone") -- viraram da mesma quadrilha com ele na máquina: amigo não puxa luz de amigo
+				after(deps.Tell, tap.Thief, "TAP_MATE", { name = tap.Victim.Name })
+				after(deps.Tell, tap.Victim.Player, "TAP_MATE", { name = tap.Thief.DisplayName })
 			elseif not tap.Victim.Player then
 				local neighbor = deps.Victim(plot)
 				if neighbor and neighbor.Id == tap.Victim.Id then
@@ -104464,7 +104589,7 @@ local function tell(player: any, key: string, args: { [string]: any }?)
 		fields.time = string.format("%d:%02d", left // 60, left % 60)
 	end
 	local good = key == "TAP_PUT" or key == "TAP_OFF" or key == "TAP_OFF_BY" or key == "TAP_DONE"
-	Registry.Remotes.NotifyPlayer(player, key, fields, if good then "good" elseif key == "TAP_GONE" then "info" else "bad")
+	Registry.Remotes.NotifyPlayer(player, key, fields, if good then "good" elseif key == "TAP_GONE" or key == "TAP_MATE" then "info" else "bad")
 end
 
 -- o "não" de um botão, sem repetir enquanto a pessoa insiste
@@ -107922,8 +108047,10 @@ end)
 	roubo = { Id, Horn }: tem gente lá dentro roubando (Config.HomeAlarm). A faixa vira "ESTÃO ROUBANDO SUA CASA!" com a foto de quem é, a beirada da tela
 	pulsa vermelha (ShopAlarmEdge) enquanto a pessoa está lá, no máximo Edge s, e a buzina toca (HomeSiren; Horn = false: só o toque baixo). No meio de uma
 	cena do dono (o título, um cineminha, os quadrinhos) nada disso aparece nem toca: espera a cena acabar e, se o ladrão ainda estiver lá, aí sim.
-	  • Alarm.Start(screenGui, onVisible)  - onVisible(visible, height) avisa o ClientMain para descer os avisos
+	  • Alarm.Start(screenGui, onVisible)  - onVisible(visible, height) avisa o ClientMain para descer os avisos. A tela é a dos avisos, em cima das janelas
+	  • Alarm.SetTop(px)                   - onde a faixa fica (o cronômetro da corrida e a vida do robô moram no alto também)
 	  • Alarm.IsActive()                   - true enquanto há alarme (as cutscenes não rodam nessa hora)
+	  • Alarm.Waiting()                    - estão roubando a casa e a faixa espera a cena acabar: a tela que só fecha quando a pessoa quer (a SENHA DO DIA) sai
 ]]
 
 local Players = game:GetService("Players")
@@ -107960,6 +108087,7 @@ local robPane: Frame? = nil -- a foto e os dois escritos do roubo, no lugar do t
 local robbery: Robbery? = nil -- o roubo que está na faixa
 local waiting: Robbery? = nil -- o que espera a cena do dono acabar
 local tall = A.BannerH -- a altura da faixa agora (a do roubo é maior: cabe a foto e o nome)
+local topNow = UI.TOP_INSET + Config.UI.Toast.Margin
 
 -- a sirene e a beirada da tela: pedidas só na hora do roubo (as cenas carregam o Alarm só para saber se há alarme)
 local function siren(): any
@@ -108173,12 +108301,23 @@ function Alarm.IsActive(): boolean
 	return active
 end
 
+function Alarm.Waiting(): boolean
+	return waiting ~= nil
+end
+
+function Alarm.SetTop(px: number)
+	topNow = px
+	if banner then
+		banner.Position = UDim2.new(0.5, 0, 0, px)
+	end
+end
+
 function Alarm.Start(gui: ScreenGui, visibleCallback: ((boolean, number) -> ())?)
 	onVisible = visibleCallback
 	local frame = UI.create("Frame", {
 		Name = "AlarmBanner",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, UI.TOP_INSET + Config.UI.Toast.Margin),
+		Position = UDim2.new(0.5, 0, 0, topNow),
 		Size = UDim2.fromOffset(A.BannerW, A.BannerH),
 		BackgroundColor3 = C.Red,
 		Visible = false,
@@ -109681,7 +109820,8 @@ return ArmoredTruck
 	  • Celular: o botão redondo de atacar, em cima do de pulo, com o desenho da arma que está na mão; mira no centro da câmera.
 	  • O golpe é do WeaponFX (AttackInput.Strike, que o ClientMain põe aqui): o de cada arma, na hora do clique. Sem ele, o clipe
 	    simples do BodyAnim. As outras telas recebem o efeito "Swing" do servidor, um por ataque aceito (FX).
-	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem.
+	  • Evento "Knockback": o servidor manda o empurrão e a tela da vítima aplica na raiz do personagem. Se é esta tela que a prende no lugar (a cena de
+	    um roubo, as mãos num botão), o AttackInput.Shoved solta antes; a âncora do servidor (o nocaute) fica.
 	  • Evento "Launch": o trampolim (o servidor conferiu quem, onde e o intervalo) manda a velocidade para cima e a tela de
 	    quem pulou a põe na raiz (Formulas.LaunchSpeed confere a mensagem), do mesmo jeito: o cliente é dono do corpo.
 	  • Trocar de arma, as balas e a espera de cada golpe aparecem na WeaponBar.
@@ -109711,6 +109851,7 @@ local WeaponBar = require(script.Parent:WaitForChild("WeaponBar"))
 
 local AttackInput = {}
 AttackInput.Strike = nil :: ((Model, string) -> boolean)? -- o golpe da arma na tela (WeaponFX.Strike); false = não deu
+AttackInput.Shoved = nil :: (() -> ())? -- o corpo vai voar: solta o que esta tela prendeu (RobberyFX.Shove, que o ClientMain põe aqui)
 
 local AIM_REACH = 500 -- até onde a mira procura uma superfície (o servidor corta no alcance da arma)
 
@@ -109909,6 +110050,9 @@ function AttackInput.Start(gui: ScreenGui)
 	end
 
 	Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
+		if (kind == "Knockback" or kind == "Launch") and AttackInput.Shoved then
+			AttackInput.Shoved()
+		end
 		if kind == "Knockback" and type(data) == "table" and typeof(data.velocity) == "Vector3" then
 			local root = rootOf()
 			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -111284,7 +111428,9 @@ return BaseSign
 	  BaseUp.Before(tipo, id, state) -> função(ok)?   o PanelKit.Buy avisa que vai pedir a compra: guarda a cópia da peça de agora
 	  BaseUp.Bought(dados)                            o servidor confirmou (Event "Bought")
 	  BaseUp.Play(tipo, nível, filma?)                a festa agora, na própria base (as conferências)
-	  BaseUp.Guest(plot, chega?, com?) -> larga()     a casa inteira de um ladrão rival: cai do céu quando ele chega, treme e some numa nuvem quando ele se vai
+	  BaseUp.Guest(plot, chega?, com?, depois?) -> larga()   a casa inteira de um ladrão rival, ou de quem está fora do jogo (Game/Neighbors): cai do céu
+	                                                  quando chega, treme e some numa nuvem quando se vai; depois() = acabou, por bem ou por mal
+	A dos vizinhos chega e sai sem avisar, então o Start põe um Guest em cada terreno, e outro quando ele acaba: nada aparece nem some a seco na praça.
 ]]
 
 local Debris = game:GetService("Debris")
@@ -111326,6 +111472,7 @@ type Show = {
 	home: number?, -- a peça fica no salão desta base (a máquina de dinheiro, com a casa por dentro)
 	old: Rig?, new: Rig?, t0: number, puffed: boolean, hit: boolean, inside: boolean,
 	hidden: { [BasePart]: number }, off: { Instance }, links: { RBXScriptConnection },
+	after: (() -> ())?, -- acabou: quem espera o próximo efeito deste terreno
 }
 
 local current: Show? = nil
@@ -111395,6 +111542,10 @@ local function rigOf(plot: Instance, kind: string, with: Instance?): Rig?
 		if not d:IsA("BasePart") or d.Transparency >= 0.9 or d.Name == "Pivot" then
 			return
 		end
+		local rel = base:ToObjectSpace(d.CFrame)
+		if kind == "Guest" and rel.Position.Y > HomeLayout.Up / 2 then
+			return -- o que fica no salão, lá no alto: da rua ninguém vê, e a nuvem subiria até ele
+		end
 		local copy = d:Clone()
 		for _, child in copy:GetChildren() do
 			if not MESHES[child.ClassName] then
@@ -111404,7 +111555,6 @@ local function rigOf(plot: Instance, kind: string, with: Instance?): Rig?
 		copy.Anchored, copy.CanCollide, copy.CanTouch, copy.CanQuery = true, false, false, false
 		copy.LocalTransparencyModifier = 0
 		copy.CastShadow = copy.CastShadow and not low
-		local rel = base:ToObjectSpace(d.CFrame)
 		local half = d.Size / 2
 		local reach = Vector3.new(
 			math.abs(rel.RightVector.X) * half.X + math.abs(rel.UpVector.X) * half.Y + math.abs(rel.LookVector.X) * half.Z,
@@ -111495,6 +111645,29 @@ local function cover(show: Show)
 	end
 end
 
+-- a casa inteira de um vizinho: o que já chegou e o que ainda vai chegar (pela rede, a pasta vem antes das peças)
+local function veil(show: Show, built: Instance)
+	for _, d in built:GetDescendants() do
+		hide(show, d)
+	end
+	table.insert(show.links, built.DescendantAdded:Connect(function(d)
+		hide(show, d)
+	end))
+end
+
+-- o que outras telas põem num terreno com casa (o cachorro, as luzes da esteira, o cartaz de PROCURADO): espera junto com ela
+local function company(show: Show)
+	local base, dog = frameOf(show.plot, "Guest"), "Cao" .. tostring(show.plot:GetAttribute("Index"))
+	for _, view in FX.Folder():GetChildren() do
+		local first = if base and B.Guest.With[view.Name] then view:FindFirstChildWhichIsA("BasePart", true) else nil
+		if view.Name == dog or (first and (first.Position - (base :: CFrame).Position).Magnitude < B.Guest.Lot) then
+			for _, d in view:GetDescendants() do
+				hide(show, d)
+			end
+		end
+	end
+end
+
 -- a cópia da antiga aparece no lugar dela, se a tela mostra esse lugar agora
 local function stand(show: Show)
 	local seen = not show.home or player:GetAttribute("HomeIn") == show.home or HomeInside.Shown(show.home :: number)
@@ -111528,6 +111701,9 @@ local function finish(show: Show)
 	drop(show.new)
 	if show.kind == "Farm" then
 		MintFX.Free(show.plot)
+	end
+	if show.after then
+		task.defer(show.after)
 	end
 end
 
@@ -111601,6 +111777,9 @@ end
 ---------------------------------------------------------------------
 
 local function step(show: Show, t: number)
+	if show.kind == "Guest" and show.new then
+		company(show)
+	end
 	for part in show.hidden do
 		if part.LocalTransparencyModifier ~= 1 then -- o BaseNear mexe no miúdo quando a câmera chega perto
 			part.LocalTransparencyModifier = 1
@@ -111612,6 +111791,10 @@ local function step(show: Show, t: number)
 		if o.size <= 0 then
 			drop(old)
 			show.old = nil
+			if not new then -- a casa que foi embora: se já há outra base no lugar, ela aparece dentro da nuvem
+				finish(show)
+				return
+			end
 		else
 			local n = t * 34
 			local shake = CFrame.new(math.noise(n, 1) * B.Jolt * 2 * o.shake, 0, math.noise(n, 7) * B.Jolt * 2 * o.shake)
@@ -111680,16 +111863,21 @@ local function early(show: Show): number
 	return if show.old then 0 else B.Shake * 0.7
 end
 
-local function run(show: Show, lead: number)
-	show.stage = "playing"
+-- a cópia da nova espera, longe, a hora de cair
+local function ready(show: Show)
 	local new = show.new
-	if new then -- (a casa do ladrão que vai embora não tem outra no lugar)
+	if new then -- (a casa que vai embora não tem outra no lugar)
 		place(new, AWAY, 1, 1)
 		new.folder.Parent = FX.Folder()
 		local root = PanelKit.RootPart()
 		local rel = if root then new.frame:PointToObjectSpace(root.Position) else Vector3.one * 1e4
 		show.inside = not show.film and math.abs(rel.X) < new.size.X / 2 and math.abs(rel.Z) < new.size.Z / 2 and math.abs(rel.Y) < 60 and show.kind ~= "Fence"
 	end
+end
+
+local function run(show: Show, lead: number)
+	show.stage = "playing"
+	ready(show)
 	show.t0 = os.clock() + lead - early(show)
 	table.insert(show.links, RunService.PreRender:Connect(function()
 		local ok, err = pcall(step, show, os.clock() - show.t0)
@@ -112024,19 +112212,33 @@ function BaseUp.Play(kind: string, level: number, film: boolean?): boolean
 end
 
 ---------------------------------------------------------------------
--- A casa de um ladrão rival (Rivals): ninguém compra, ela chega e vai embora com ele
+-- A casa de um ladrão rival (Rivals) ou de quem está fora do jogo (Game/Neighbors): ninguém compra, ela chega e vai embora
 ---------------------------------------------------------------------
 
--- com "menos movimento", gráficos baixos ou de muito longe, a casa só aparece (e só some)
-local function dull(plot: Instance): boolean
+-- como ela chega ou sai agora, nesta tela: "fall" = a cena inteira; "cloud" = gráficos leves, sem a cópia (são umas 300 peças), só a nuvem; nil = com "menos
+-- movimento", ou de muito longe, ela só aparece (e só some)
+local function manner(plot: Instance): string?
 	local base, camera = frameOf(plot, "Guest"), workspace.CurrentCamera
-	return SceneKit.Still() or SceneKit.Low() or base == nil or camera == nil or ((base :: CFrame).Position - camera.CFrame.Position).Magnitude > B.Guest.Far
+	if SceneKit.Still() or not base or not camera or (base.Position - camera.CFrame.Position).Magnitude > B.Guest.Far then
+		return nil
+	end
+	return if SceneKit.Low() then "cloud" else "fall"
+end
+
+local function cloud(plot: Instance)
+	local base, size = frameOf(plot, "Guest"), B.Guest.Cloud
+	if base then
+		puff({ frame = base, size = Vector3.new(size[1], size[2], size[3]) } :: any, B.Guest)
+	end
 end
 
 -- coming = espera a casa nascer neste terreno vago, e ela cai do céu; senão, guarda como ela é agora (with = o que mais vai junto) e, quando o servidor a tirar, ela
 -- treme e some numa nuvem. Devolve a função que larga tudo: a de verdade aparece, se houver
-function BaseUp.Guest(plot: Instance, coming: boolean, with: Instance?): () -> ()
+function BaseUp.Guest(plot: Instance, coming: boolean, with: Instance?, after: (() -> ())?): () -> ()
 	local show = blank("Guest", plot, B.Guest)
+	show.after = after
+	local owner = plot:GetAttribute("Owner")
+	local veiled = false -- a casa que chegou está escondida, esperando a hora dela
 	local function go()
 		local ok, err = pcall(run, show, 0)
 		if not ok then
@@ -112044,47 +112246,111 @@ function BaseUp.Guest(plot: Instance, coming: boolean, with: Instance?): () -> (
 			finish(show)
 		end
 	end
-	-- a casa chega inteira antes de o nome dele entrar no terreno
+	-- a casa chega inteira antes de o nome do ladrão, ou o Away do vizinho, entrar no terreno
 	local function land()
-		if show.stage == "asked" and plot:FindFirstChild("Built") and plot:GetAttribute("Rival") ~= nil then
+		if not plot:FindFirstChild("Built") or (plot:GetAttribute("Rival") == nil and plot:GetAttribute("Away") ~= true) then
+			return
+		end
+		if coming and show.stage == "asked" then
 			show.stage = "waiting"
-			show.new = if next(show.hidden) then rigOf(plot, "Guest") else nil
+			show.new = if veiled then rigOf(plot, "Guest") else nil
 			if show.new then
 				go()
-			else
-				finish(show)
+				return
 			end
+			if manner(plot) == "cloud" then
+				cloud(plot)
+			end
+			finish(show)
+		elseif show.stage == "playing" and veiled and not show.new then -- um vizinho deu o lugar a outro: um some, e o outro cai
+			show.new = rigOf(plot, "Guest")
+			ready(show)
 		end
 	end
-	if coming then
-		table.insert(show.links, plot:GetAttributeChangedSignal("Rival"):Connect(land))
-	elseif not dull(plot) then
+	if not coming and not SceneKit.Still() and not SceneKit.Low() then
 		show.old = rigOf(plot, "Guest", with)
 	end
+	for _, name in { "Rival", "Away" } do
+		table.insert(show.links, plot:GetAttributeChangedSignal(name):Connect(land))
+	end
+	-- a base de quem joga não espera nada: assim que se sabe que é a dela, aparece
+	local function mine(): boolean
+		return plot:GetAttribute("Owner") ~= nil and plot:GetAttribute("Away") ~= true
+	end
+	table.insert(show.links, plot:GetAttributeChangedSignal("Owner"):Connect(function()
+		if coming and show.stage == "asked" and plot:FindFirstChild("Built") and mine() then
+			finish(show)
+		end
+	end))
 	table.insert(show.links, plot.ChildAdded:Connect(function(child)
 		if child.Name ~= "Built" then
 			return
-		elseif not coming or show.stage ~= "asked" then
+		elseif not coming and show.stage == "playing" and not show.new then
+			veiled = true -- a vaga já é de outra pessoa: a base dela aparece quando a nuvem tapar a troca
+			veil(show, child)
+			land()
+			return
+		elseif not coming or show.stage ~= "asked" or mine() then
 			finish(show) -- a base de alguém nasceu no meio do efeito: a de verdade manda
 			return
 		end
-		if not dull(plot) then
-			cover(show)
+		if manner(plot) == "fall" then
+			veiled = true
+			veil(show, child)
 		end
+		task.delay(B.Wait, function() -- ninguém disse de quem ela é: nada fica escondido
+			if show.stage == "asked" then
+				finish(show)
+			end
+		end)
 		land()
 	end))
 	table.insert(show.links, plot.ChildRemoved:Connect(function(child)
 		if child.Name ~= "Built" then
 			return
-		elseif coming or show.stage ~= "asked" or not show.old then
-			finish(show)
+		end
+		local same = plot:GetAttribute("Away") == true and plot:GetAttribute("Owner") == owner -- a mesma casa, refeita com um modelo que chegou depois
+		local how = if coming or same or show.stage ~= "asked" then nil else manner(plot)
+		if how == "fall" and show.old then
+			show.old.folder.Parent = FX.Folder()
+			go()
 			return
 		end
-		(show.old :: Rig).folder.Parent = FX.Folder()
-		go()
+		if how then
+			cloud(plot)
+		end
+		finish(show)
 	end))
 	return function()
 		finish(show)
+	end
+end
+
+-- este terreno pode virar a casa de quem está fora do jogo, e voltar a ser vaga, a qualquer hora: acabou um efeito, ele já espera o próximo
+local function watch(plot: Instance)
+	local function again()
+		watch(plot)
+	end
+	local built = plot:FindFirstChild("Built")
+	if built and plot:GetAttribute("Away") == true then
+		BaseUp.Guest(plot, false, nil, again)
+		return
+	elseif not built and plot:GetAttribute("Owner") == nil then
+		BaseUp.Guest(plot, true, nil, again)
+		return
+	end
+	local links: { RBXScriptConnection } = {} -- a base de quem joga: espera mudar
+	local function changed()
+		if #links > 0 then
+			for _, link in links do
+				link:Disconnect()
+			end
+			table.clear(links)
+			task.defer(again)
+		end
+	end
+	for _, signal in { plot.ChildAdded, plot.ChildRemoved, plot:GetAttributeChangedSignal("Owner"), plot:GetAttributeChangedSignal("Away") } :: { RBXScriptSignal } do
+		table.insert(links, signal:Connect(changed))
 	end
 end
 
@@ -112097,6 +112363,10 @@ end
 function BaseUp.Start()
 	PanelKit.OnBuy = BaseUp.Before
 	player:GetAttributeChangedSignal("HomeIn"):Connect(arrived)
+	local plots = if Config.Neighbors.On and not Config.Rivals.On then workspace:WaitForChild("Plots", 30) else nil -- (os ladrões rivais, se voltarem, cuidam da casa deles)
+	for _, plot in if plots then plots:GetChildren() else {} do
+		watch(plot)
+	end
 end
 
 BaseUp.On = { Bought = BaseUp.Bought }
@@ -114010,14 +114280,16 @@ local function bigCard(parent: Instance, x: number, y: number, w: number, h: num
 end
 
 ---------------------------------------------------------------------
--- As 12 portas em bolinhas, em duas linhas: as da mesma zona na mesma pastilha, para ver que são elas que fecham juntas
+-- As portas em bolinhas, em duas fileiras: as da mesma zona na mesma pastilha, para ver que são elas que fecham juntas
 ---------------------------------------------------------------------
-local function doorMap(parent: Instance, y: number, w: number, dot: number)
-	local dots = {}
-	local step, gap = dot + 6, 12
+local LOOSE = 6 -- o vão de sempre entre duas bolinhas; as menores ficam mais juntas
+-- as pastilhas em fileiras de `w`, com a bolinha deste tamanho, e o vão entre elas (entre duas pastilhas, o dobro)
+local function lineUp(w: number, dot: number): ({ { Wide: number, Zones: { number } } }, number)
+	local air = math.clamp(dot - 34, 3, LOOSE)
+	local step, gap = dot + air, 2 * air
 	local lines: { { Wide: number, Zones: { number } } } = { { Wide = -gap, Zones = {} } }
 	for _, zone in CardRules.Zones() do
-		local wide = #CardRules.Zone(zone) * step + 8 + gap
+		local wide = CardRules.Total(zone) * step + 8 + gap
 		local line = lines[#lines]
 		if line.Wide + wide > w then
 			line = { Wide = -gap, Zones = {} }
@@ -114026,8 +114298,25 @@ local function doorMap(parent: Instance, y: number, w: number, dot: number)
 		line.Wide += wide
 		table.insert(line.Zones, zone)
 	end
+	return lines, air
+end
+
+-- a bolinha e a altura do tapete. Com mais lojas na rua, elas diminuem até caber em Rows fileiras; se nem a menor couber, abre outra fileira e quem
+-- cede é o cartão grande
+local function fitDoors(w: number, dot: number): (number, number)
+	while dot > P.DotMin and #lineUp(w, dot) > P.Rows do
+		dot -= 1
+	end
+	return dot, 41 + #lineUp(w, dot) * (dot + 16)
+end
+
+local function doorMap(parent: Instance, y: number, w: number, dot: number)
+	local dots = {}
+	local lines, air = lineUp(w, dot)
+	local step, gap = dot + air, 2 * air
+	local tight = air < LOOSE -- apertadas: o contorno mais fino, para um não morder o outro, e a figura enchendo a bolinha
 	for row, line in lines do
-		local x = (w - line.Wide) / 2
+		local x = 6 + (w - line.Wide) / 2 -- (o tapete tem 6 a mais de cada lado)
 		for _, zone in line.Zones do
 			local ids = CardRules.Zone(zone)
 			local wide = #ids * step + 8
@@ -114037,8 +114326,8 @@ local function doorMap(parent: Instance, y: number, w: number, dot: number)
 			for i, id in ids do
 				local one = UI.create("Frame", {
 					Name = id, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 4 + (i - 0.5) * step, 0.5, 0), Size = UDim2.fromOffset(dot, dot), Skin = false, ZIndex = 2, Parent = pill,
-				}, { UI.corner(99), UI.border(C.Ink, 2.5) })
-				PanelKit.Sticker(one, "Icon", RouteGuide.Icon(id), UDim2.fromScale(0.5, 0.5), dot * 0.8, 2)
+				}, { UI.corner(99), UI.border(C.Ink, if tight then 1.5 else 2.5) })
+				PanelKit.Sticker(one, "Icon", RouteGuide.Icon(id), UDim2.fromScale(0.5, 0.5), dot * (if tight then 0.94 else 0.8), 2)
 				dots[id] = one
 			end
 			dots[zone] = pill
@@ -114063,6 +114352,12 @@ end
 ---------------------------------------------------------------------
 -- O próximo prêmio: o único botão grande da mesa. A loja que falta e o dinheiro de um lado, o que se ganha do outro e a seta de quem leva até lá
 ---------------------------------------------------------------------
+-- a frase com dois pontos que não cabe numa linha quebra depois deles, e não no meio do nome da loja
+local function fold(text: string, size: number, room: number): (string, boolean)
+	local two = Bits.Wide(text, size) > room
+	return if two then (string.gsub(text, ": ", ":\n", 1)) else text, two
+end
+
 local function strip(parent: Instance, x: number, y: number, w: number, h: number, act: any)
 	local target: string? = nil
 	local icon: ImageLabel
@@ -114073,11 +114368,12 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 	end)
 	local side = 98 -- o lado da loja
 	icon = PanelKit.Sticker(button, "Icon", "malote", UDim2.fromOffset(side / 2 + 2, h * 0.37), h * 0.72, 3, -5)
-	local arrow = Toy.Image(button, "Go", "toy_seta", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -27, 0.47, 0), Size = UDim2.fromOffset(40, 40), Rotation = 90, ZIndex = 4 })
-	local room = w - side - 8 - 58
-	local top = Bits.Text(button, "Text", "", 29, { side + 8, 8, room, 30 }, { StrokeThickness = 3.5 })
-	local low = Bits.Text(button, "Where", "", Bits.Small + 1, { side + 8, 38, room, 46 }, { Lines = 2, TextColor3 = C.Paper })
-	local money = Bits.Text(button, "Money", "", 25, { 4, h - 36, side, 25 }, { TextXAlignment = CENTER, TextColor3 = C.Action, StrokeThickness = 3.5, ZIndex = 5 })
+	local arrow = Toy.Image(button, "Go", "toy_seta", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -26, 0.47, 0), Size = UDim2.fromOffset(38, 38), Rotation = 90, ZIndex = 4 })
+	local from = side + 2
+	local room = w - from - 47
+	local top = Bits.Text(button, "Text", "", 29, { from, 8, room, 30 }, { StrokeThickness = 3.5 })
+	local low = Bits.Text(button, "Where", "", Bits.Small + 1, { from, 38, room, 46 }, { Lines = 2, TextColor3 = C.Paper })
+	local money = Bits.Text(button, "Money", "", 25, { 2, h - 36, side - 6, 25 }, { TextXAlignment = CENTER, TextColor3 = C.Action, StrokeThickness = 3.5, ZIndex = 5 })
 	return function(owners: { [string]: any }, info: any)
 		local day = CardRules.Day(os.time())
 		local next = CardRules.Next(owners :: any, player.UserId, { Day = day, Zones = info.Mark.Zones }, day, info.Weapons)
@@ -114087,8 +114383,8 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 			local crown = AssetIds.DonoDaRua -- o ícone da frente dos desenhos; sem ID, o malote
 			icon.Image, arrow.Visible = if crown and crown ~= "" then crown else AssetIds.malote or "", false
 			-- sem a seta, cabe mais; a de cima pode quebrar em duas linhas (em inglês é comprida)
-			top.Position, top.Size = UDim2.fromOffset(side + 8, 5), UDim2.fromOffset(room + 36, 48)
-			low.Position, low.Size = UDim2.fromOffset(side + 8, 56), UDim2.fromOffset(room + 36, 28)
+			top.Position, top.Size = UDim2.fromOffset(from, 5), UDim2.fromOffset(room + 32, 48)
+			low.Position, low.Size = UDim2.fromOffset(from, 56), UDim2.fromOffset(room + 32, 28)
 			Skin.Tone(button, "Lendario")
 			return
 		end
@@ -114096,14 +114392,16 @@ local function strip(parent: Instance, x: number, y: number, w: number, h: numbe
 		local name = RouteGuide.Name(target :: string)
 		icon.Image = AssetIds[RouteGuide.Icon(target :: string)] or ""
 		local paid = CardRules.Paid({ Day = day, Zones = info.Mark.Zones }, day, next.Zone or "Avenue")
-		top.Text = UI.upper(if next.Left == 1 then Locale.T("MARK_NEXT_ONE", { shop = name }) else name)
+		-- "SÓ MAIS UMA: LOJA DE SURFE" não cabe numa linha no celular: em vez de encolher a letra, a de cima quebra em duas e a de baixo cede um pouco
+		local said, two = fold(UI.upper(if next.Left == 1 then Locale.T("MARK_NEXT_ONE", { shop = name }) else name), Bits.Small, room)
+		top.Text = said
 		local where = Locale.T("MARK_ZONE_" .. tostring(next.Zone or 0))
-		low.Text = UI.upper(if next.Left == 1 then Locale.T("MARK_OWN", { where = where }) else Locale.T("MARK_NEXT_MANY", { where = where, n = next.Left }))
+		low.Text = fold(UI.upper(if next.Left == 1 then Locale.T("MARK_OWN", { where = where }) else Locale.T("MARK_NEXT_MANY", { where = where, n = next.Left })), Bits.Small + 1, room)
 		money.Visible = not paid
 		money.Text = "+" .. PanelKit.Money(CardRules.Worth(next.Zone or "Avenue", Formulas.FarmIncome(info.Farm or 1)))
 		arrow.Visible = true
-		top.Position, top.Size = UDim2.fromOffset(side + 8, 8), UDim2.fromOffset(room, 30)
-		low.Position, low.Size = UDim2.fromOffset(side + 8, 38), UDim2.fromOffset(room, 46)
+		top.Position, top.Size = UDim2.fromOffset(from, if two then 5 else 8), UDim2.fromOffset(room, if two then 46 else 30)
+		low.Position, low.Size = UDim2.fromOffset(from, if two then 52 else 38), UDim2.fromOffset(room, if two then 34 else 46)
 		Skin.Tone(button, C.Buy)
 	end
 end
@@ -114181,8 +114479,9 @@ function CardPanel.Mount(open: any, first: any, act: any): (any) -> ()
 		local side = if flat then P.Left else w -- a largura da mesa
 		local tall = if flat then h else P.TallTop
 		local desk = tabletop(page, side, tall)
+		local dot, map = fitDoors(side - 32, if flat then P.Dot else P.DotTall)
 		-- no celular deitado a janela é mais baixa: quem cede é o cartão grande, porque as portas e o botão têm que caber inteiros
-		local k = math.min(1, (tall - P.Strip - P.Map - 91) / big[2])
+		local k = math.min(1, (tall - P.Strip - map - 91) / big[2])
 		local bigW, bigH = big[1] * k, big[2] * k
 		local mid = bigH / 2 + 20
 		for _, spot in P.Coins do
@@ -114196,9 +114495,10 @@ function CardPanel.Mount(open: any, first: any, act: any): (any) -> ()
 		local deedAt = y + 13
 		y += 38
 		-- a conta das portas, num tapete escuro
-		local mat = UI.create("Frame", { Name = "Mat", Position = UDim2.fromOffset(10, y), Size = UDim2.fromOffset(side - 20, tall - y - P.Strip - 20), BackgroundColor3 = Color3.fromHex("#1B2250"), Skin = false, ZIndex = 3, Parent = desk }, { UI.corner(14), UI.border(C.Ink, 3) })
+		local matH = tall - y - P.Strip - 20
+		local mat = UI.create("Frame", { Name = "Mat", Position = UDim2.fromOffset(10, y), Size = UDim2.fromOffset(side - 20, matH), BackgroundColor3 = Color3.fromHex("#1B2250"), Skin = false, ZIndex = 3, Parent = desk }, { UI.corner(14), UI.border(C.Ink, 3) })
 		local count = Toy.Title(mat, "", { Name = "Count", Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 29), StrokeThickness = 4, ZIndex = 3 })
-		local paintDots = doorMap(mat, 41, side - 32, if flat then P.Dot else P.DotTall)
+		local paintDots = doorMap(mat, 41 + math.max(0, matH - map) / 2, side - 32, dot)
 		local paintStrip = strip(desk, 10, tall - P.Strip - 10, side - 20, P.Strip, act)
 
 		local function show(id: string, still: boolean)
@@ -115534,6 +115834,7 @@ if not robberyLoaded then
 		end,
 	}
 end
+AttackInput.Shoved = RobberyFX.Shove -- quem leva um golpe que empurra voa, mesmo segurando um botão
 -- Painéis do ranking na praça: se o módulo falhar ao carregar, eles ficam no "Carregando..." e a tela segue
 local rankingLoaded, RankingBoards = pcall(function()
 	return require(script.Parent:WaitForChild("RankingBoards"))
@@ -116643,7 +116944,10 @@ local routeHeight = 0 -- antes da escala: virar o celular muda a escala
 local raceBottom = 0 -- até onde desce o cronômetro da corrida (px)
 local roboBottom = 0 -- e a vida do DELEGADO ROBÔ (nunca os dois juntos)
 local function layoutTop()
-	local base = math.max(Hud.CenterTop(), UI.TOP_INSET + T.Margin + alarmShift)
+	local top = UI.TOP_INSET + T.Margin
+	local under = math.max(top, raceBottom, roboBottom) -- a faixa do alarme também aparece na corrida: embaixo do cronômetro
+	pcall(Alarm.SetTop, under)
+	local base = math.max(Hud.CenterTop(), if alarmShift > 0 then under + alarmShift else top)
 	pcall(TutorialUI.SetTop, base)
 	pcall(RouteGuide.SetTop, base)
 	toastHost.Position = UDim2.new(0.5, 0, 0, math.max(base + math.max(tutorialShift, routeHeight * UI.currentScale()), raceBottom, roboBottom))
@@ -116684,7 +116988,8 @@ TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 	return gold
 end
 
-local alarmOk, alarmErr = pcall(Alarm.Start, gui, function(visible: boolean, height: number)
+-- na tela dos avisos: a do jogo fica atrás de qualquer janela aberta, e a pessoa ouviria a buzina sem ver o que é
+local alarmOk, alarmErr = pcall(Alarm.Start, toastGui, function(visible: boolean, height: number)
 	alarmShift = if visible then height * UI.currentScale() else 0
 	layoutTop()
 end)
@@ -116766,7 +117071,7 @@ end)
 task.spawn(function()
 	local ok, err = pcall(function()
 		local fight = require(script.Parent:WaitForChild("RoboFight")) :: any
-		Hud.Robo = fight.Eta
+		Hud.Robo, fight.Shoved = fight.Eta, RobberyFX.Shove
 		fight.Start(function(bottom: number)
 			roboBottom = bottom
 			layoutTop()
@@ -117823,6 +118128,7 @@ return ClipCook
 	Teclado: 1 a 8, Backspace e Enter. Controle: o direcional e o A nas teclas, X apaga, Y tenta, B sai.
 	Ninguém fica preso: o X, andar de verdade ou pular fecha na hora, e o que já foi tentado está guardado no servidor. A câmera é a de uma cena
 	(Cutscenes.Film), então levar uma pancada ou nascer de novo também a devolve. Sem ela (outra cena na tela), o jogo continua igual, sem o zoom.
+	Estão roubando a casa da pessoa: a tela sai da frente, para ela ver e ouvir o alarme (que espera qualquer cena acabar), sem cortar o prêmio dela.
 	Errou: o porco ri, e as teclas já valem de novo. Abriu: ele espirra as moedas (com PULAR), e vem o cartão do dia.
 ]]
 
@@ -117840,6 +118146,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local Rules = require(Shared:WaitForChild("CodeRules"))
+local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local CodePig = require(script.Parent:WaitForChild("CodePig"))
 local CodeScreen = require(script.Parent:WaitForChild("CodeScreen"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
@@ -118114,6 +118421,12 @@ local function leaving(o: Open): boolean
 	return o.still and (humanoid.Jump or RobberyRules.Walked(o.walk, os.clock(), Config.RobberyFX.Scene.Nudge))
 end
 
+-- o alarme da casa dela está esperando esta tela? A resposta e o espirro acabam antes, e o cartão que acabou de abrir fica Robbed segundos (depois, o botão
+-- do porco o mostra de novo). Os palpites já estão no servidor
+local function robbed(o: Open): boolean
+	return Alarm.Waiting() and (not o.busy or (o.carded ~= nil and os.clock() - o.carded >= M.Robbed))
+end
+
 local function boom(o: Open)
 	o.boom = os.clock()
 	local at = CodePig.Frame() * CFrame.new(D.Rain.From[1], D.Rain.From[2], D.Rain.From[3])
@@ -118131,7 +118444,7 @@ local function boom(o: Open)
 end
 
 local function step(o: Open)
-	if leaving(o) then
+	if leaving(o) or robbed(o) then
 		CodeGame.Close()
 		return
 	end
@@ -118149,11 +118462,10 @@ function CodeGame.Open(): boolean
 		return false
 	end
 	local character = player.Character
-	local why = if not state then "CODE_WAIT"
-		elseif (tonumber(player:GetAttribute("Tutorial")) or 0) <= Config.Tutorial.Steps then "CODE_NO_TUTORIAL"
-		elseif character and (tonumber(character:GetAttribute("Carrying")) or 0) > 0 then "CODE_NO_CARRYING"
-		elseif player:GetAttribute("Chased") == true then "CODE_NO_CHASED"
-		else nil
+	local why = Rules.Refusal({
+		Ready = state ~= nil, Tutorial = player:GetAttribute("Tutorial"), Carrying = if character then character:GetAttribute("Carrying") else nil, Chased = player:GetAttribute("Chased"),
+		RaceIn = player:GetAttribute("RaceIn"),
+	})
 	if why or not state then
 		if say and why then
 			say(Locale.T(why), "info")
@@ -123059,7 +123371,7 @@ local function put(at: CFrame, scale: number, squash: number)
 end
 
 local function build()
-	rig = MalaModel.New(BIG, FX.Folder(), DisputeLook)
+	rig = Kit.Model(BIG)
 	if not rig then
 		return
 	end
@@ -123311,12 +123623,12 @@ local function wear()
 	end
 	local top = topOf(character, head)
 	local now = hat
-	if now and (now.Head ~= head or now.User ~= id or math.abs(now.Top - top) > 0.06 or not now.Rig.Model.Parent) then
+	if now and (now.Head ~= head or now.User ~= id or math.abs(now.Top - top) > 0.06 or not now.Rig.Model.Parent or Kit.Late(now.Rig)) then
 		undress()
 		now = nil
 	end
 	if not now then
-		local new = MalaModel.New(SMALL, FX.Folder(), DisputeLook)
+		local new = Kit.Model(SMALL)
 		if not new then
 			return
 		end
@@ -123417,6 +123729,13 @@ function CrownFX.Start()
 				goal, goalSize = seat.Position, want
 			end
 		end)
+		if not flight and Kit.Late(rig) then
+			guard("modelo", function() -- o modelo chegou depois: a mesma coroa continua, no mesmo lugar, agora com ele
+				MalaModel.Drop(rig)
+				rig = Kit.Model(BIG)
+				step(0)
+			end)
+		end
 		guard("cabeça", wear)
 		guard("notas", gild)
 		if number("Crown") > 0 and not rig then
@@ -125340,6 +125659,7 @@ function DeliveryCard.Show(host: GuiObject, order: number, data: any, money: (nu
 	serial += 1
 	local ticket = serial
 	dismiss()
+	host:SetAttribute("Coming", true) -- a vez já é deste: a missão pronta e o baú do bando chegam no mesmo instante e esperam (ScreenTurn)
 	-- o aviso de primeira entrega chega logo depois deste; e a volta de câmera pode levar até OrbitGrace s para começar
 	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	task.wait(D.Settle)
@@ -125347,9 +125667,10 @@ function DeliveryCard.Show(host: GuiObject, order: number, data: any, money: (nu
 		task.wait()
 	end
 	if ticket ~= serial then
-		return
+		return -- chegou outra entrega: a vez agora é dela
 	end
 	local ok, err = pcall(draw, host, order, data, money)
+	host:SetAttribute("Coming", nil)
 	if not ok then
 		dismiss()
 		error(err)
@@ -125370,17 +125691,23 @@ return DeliveryCard
 	  DisputeKit.Plot(terreno) -> (quadro, porta, modelo)   o CFrame do terreno (+Z = a praça), o ponto da porta nele e o Plot<n>; nil = não está no mapa
 	  DisputeKit.Level(terreno) -> number          o nível da casa que está de pé ali
 	  DisputeKit.Sound(nome, outro, onde?, volume?, velocidade?)   o som novo; enquanto ele não subiu (ID ""), toca `outro`, que já está no jogo, naquela velocidade
+	  DisputeKit.Model(nome) -> Rig?               o modelo na pasta dos efeitos; sem ele (ID 0, ou ainda não chegou), as peças do Shared/DisputeLook
+	  DisputeKit.Late(rig) -> boolean              foi montado em peças e o modelo chegou depois: está na hora de trocar (uma vez só)
 	  DisputeKit.Guard(módulo) -> (o quê, fn)      roda fn; se ela falhar, avisa e o resto da tela continua
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local DisputeLook = require(Shared:WaitForChild("DisputeLook"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
 
 local DisputeKit = {}
 
 local TOP = #Config.Crown.Seat -- quantos níveis de casa há
+local WHOLE = 0.3 -- o modelo que acabou de aparecer pode ainda estar chegando: espera isto (s)
 local folder: Instance? = nil
 
 function DisputeKit.Folder(): Instance?
@@ -125424,6 +125751,27 @@ function DisputeKit.Sound(name: string, other: string, at: Vector3?, volume: num
 	else
 		FX.Sound(other, at, volume, speed)
 	end
+end
+
+local function arrived(name: string): boolean
+	local models = ReplicatedStorage:FindFirstChild("Models3D")
+	return models ~= nil and models:FindFirstChild(name) ~= nil
+end
+
+function DisputeKit.Model(name: string): any?
+	local rig: any = MalaModel.New(name, FX.Folder(), DisputeLook)
+	if rig then
+		rig.Kind, rig.Whole = name, arrived(name)
+	end
+	return rig
+end
+
+function DisputeKit.Late(rig: any): boolean
+	if not rig or rig.Whole or not arrived(rig.Kind) then
+		return false
+	end
+	rig.Seen = rig.Seen or os.clock()
+	return os.clock() - rig.Seen > WHOLE
 end
 
 function DisputeKit.Guard(module: string): (string, (...any) -> ()) -> boolean
@@ -130046,8 +130394,9 @@ return GangBadge
 	  • entrou alguém (GangJoined): um quadrinho de gibi com os bonecos do bando que estão no servidor batendo as mãos no alto (2 s)
 	  • baú aberto (GangChest): o baú pula, a tampa estoura, voam moedas e o emblema aparece na luz, com o quanto a pessoa ganhou (2,6 s). Depois dela,
 	    o aviso com o próximo baú
-	Cada cena espera a vez (ScreenTurn): nada por cima de um roubo, de uma fuga ou de um painel, e se um deles começa no meio, ela some. Passou de
-	Config.Gang.Fx.Wait segundos esperando, vira só um aviso. "Menos movimento": a foto parada. Gráficos baixos: menos bonecos e menos moedas.
+	Cada cena espera a vez (ScreenTurn): nada por cima de um roubo, de uma fuga ou de um painel. Se um deles começa no meio, ela sai da frente e, se
+	ainda não tinha contado o que era, volta depois. Passou de Config.Gang.Fx.Wait segundos esperando, vira só um aviso, com o quanto. "Menos
+	movimento": a foto parada. Gráficos baixos: menos bonecos e menos moedas.
 	  GangFX.Start({ Host = a coluna dos avisos })
 	  GangFX.On(kind, data)                              os dois eventos do servidor (Game/Gangs)
 	  GangFX.Five(parent, models, look, words) -> Shot?  o quadrinho, montado; GangFX.Chest(parent, look, data) -> Shot: o baú
@@ -130078,6 +130427,8 @@ local F = Config.Gang.Fx
 local C = UI.Colors
 local MID = Vector2.new(0.5, 0.5)
 local WHITE, CREAM, SUN = Color3.new(1, 1, 1), Color3.fromHex("#FFF3B0"), Color3.fromHex("#FFD93B")
+local NAME = "SceneGang"
+local TOLD = 0.72 -- desta parte da cena em diante tudo já foi dito (o dinheiro do baú acaba de contar): cortada aí, ela não repete
 local player = Players.LocalPlayer
 
 export type Shot = { Length: number, Paint: (number) -> (), Beats: { { any } } }
@@ -130379,11 +130730,13 @@ end
 
 -- pode aparecer agora? (e continuar na tela: a polícia chegou, abriu um painel, ela some)
 local function free(): boolean
-	return not SceneKit.Busy() and ScreenTurn.Free(host)
+	return not SceneKit.Busy() and ScreenTurn.Free(host, NAME)
 end
 
-function GangFX.Play(build: (ScreenGui) -> Shot?): boolean
-	local gui = UI.create("ScreenGui", { Name = "SceneGang", DisplayOrder = F.DisplayOrder, IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
+-- toca a cena: true se ela passou; o segundo, se foi cortada antes de contar o que era
+function GangFX.Play(build: (ScreenGui) -> Shot?): (boolean, boolean)
+	local cut = false
+	local gui = UI.create("ScreenGui", { Name = NAME, DisplayOrder = F.DisplayOrder, IgnoreGuiInset = true, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
 	local ok, err = pcall(function()
 		local shot = build(gui)
 		if not shot then
@@ -130397,6 +130750,7 @@ function GangFX.Play(build: (ScreenGui) -> Shot?): boolean
 			elseif t - looked > 0.2 then
 				looked = t
 				if not free() then
+					cut = t < shot.Length * TOLD
 					break
 				end
 			end
@@ -130412,7 +130766,7 @@ function GangFX.Play(build: (ScreenGui) -> Shot?): boolean
 	if not ok then
 		warn("[GangFX] a cena não tocou:", err)
 	end
-	return ok
+	return ok, cut
 end
 
 local function run()
@@ -130426,7 +130780,13 @@ local function run()
 			while not free() and os.clock() < scene.Until do
 				task.wait(0.25)
 			end
-			if not (free() and GangFX.Play(scene.Build)) then
+			local played, cut = false, false
+			if free() then
+				played, cut = GangFX.Play(scene.Build)
+			end
+			if cut and os.clock() < scene.Until then
+				table.insert(line, 1, scene) -- espera a vez dela de novo
+			elseif cut or not played then
 				scene.Say()
 			elseif scene.After then
 				scene.After()
@@ -139182,6 +139542,7 @@ return HomeScene
 	Ajustes, a buzina toca mais baixa e o toque baixo não toca. O nosso som ainda sem ID: toca o segundo do Config.HomeAlarm.Sounds no lugar.
 	A sirene: pula do meio do telhado de quem está sendo roubado (o cume é o encontro das duas empenas da casa), gira e pisca, com uma corneta de cada lado que
 	pula enquanto a buzina toca, e a frente da casa pisca junto. "Menos movimento": acesa e parada. "Gráficos leves": só a peça, sem luz nem facho.
+	A coroa da avenida (CrownFX) paira em cima da cumeeira: na casa dela a sirene nasce mais para a frente, no telhado, e as duas aparecem.
 ]]
 
 local Players = game:GetService("Players")
@@ -139199,6 +139560,7 @@ local C = Config.HomeAlarm
 local S = C.Siren
 local LIFT = 0.85 -- da ponta da empena até o alto da cumeeira (medido nos quatro modelos Casa1 a Casa4: 0,80 a 0,85)
 local SUNK = 6 -- quanto a sirene espera embaixo do telhado
+local ASIDE = 0.8 -- na casa da coroa: a que parte do caminho da cumeeira até a parede da frente ela nasce (o telhado já desceu, e a cúpula cabe na frente do aro)
 local GLASS = 1.4 -- o raio da cúpula de vidro (menos um fio, para o facho nascer encostado)
 local UP = CFrame.Angles(0, 0, math.pi / 2) -- o eixo do cilindro (X) em pé
 local ALONG = CFrame.Angles(0, math.pi / 2, 0) -- e deitado, para a frente
@@ -139206,7 +139568,9 @@ local ALONG = CFrame.Angles(0, math.pi / 2, 0) -- e deitado, para a frente
 local player = Players.LocalPlayer
 
 type Piece = { Part: BasePart, At: CFrame, Horn: number? }
-type Rig = { Model: Model, Built: Instance?, Frame: CFrame, Pieces: { Piece }, Mirror: BasePart, Lights: { { Light: Light, Power: number } }, Born: number, Gone: number? }
+type Rig = {
+	Model: Model, Built: Instance?, Aside: boolean, Frame: CFrame, Pieces: { Piece }, Mirror: BasePart, Lights: { { Light: Light, Power: number } }, Born: number, Gone: number?,
+}
 type House = {
 	Plot: Instance, Index: number, Horns: number,
 	Loud: number, Low: number, Up: number, -- até quando: a buzina, o toque baixo, a sirene no telhado
@@ -139233,8 +139597,15 @@ local function roleOf(house: House): string
 	return if player:GetAttribute("HomeIn") == house.Index then "Inside" else "Near"
 end
 
--- o alto do telhado: o meio das duas empenas da casa em blocos (com o modelo por cima, elas continuam lá, seguram o corpo). Sem casa, em cima da âncora
-local function ridge(plot: Instance): (CFrame?, boolean)
+-- a coroa da avenida está em cima desta casa? (quem diz é o servidor, o Game/Crown)
+local function crowned(house: House): boolean
+	local dispute = ReplicatedStorage:FindFirstChild("Dispute")
+	return dispute ~= nil and dispute:GetAttribute("Crown") == house.Index
+end
+
+-- o alto do telhado: o meio das duas empenas da casa em blocos (com o modelo por cima, elas continuam lá, seguram o corpo). Sem casa, em cima da âncora.
+-- aside = descendo a água da frente (o +Z do terreno é a rua): a parte ASIDE do fundo e da altura da empena
+local function ridge(plot: Instance, aside: boolean): (CFrame?, boolean)
 	local anchors = plot:FindFirstChild("Anchors")
 	if not (anchors and anchors:IsA("BasePart")) then
 		return nil, false
@@ -139242,16 +139613,18 @@ local function ridge(plot: Instance): (CFrame?, boolean)
 	local built = plot:FindFirstChild("Built")
 	local house = built and built:FindFirstChild("House")
 	local sum, n, tip = Vector3.zero, 0, 0
+	local down = Vector3.zero
 	for _, part in if house then house:GetChildren() else {} do
 		if part.Name == "Gable" and part:IsA("BasePart") then
 			local at = part.CFrame.Position
 			sum += at
 			n += 1
 			tip = at.Y + part.Size.Y / 2
+			down = if aside then anchors.CFrame.Rotation * Vector3.new(0, -part.Size.Y * ASIDE, part.Size.Z * ASIDE) else down
 		end
 	end
 	local at = if n > 0 then Vector3.new(sum.X / n, tip + LIFT, sum.Z / n) else anchors.CFrame.Position + Vector3.new(0, 12, 0)
-	return CFrame.new(at) * anchors.CFrame.Rotation, n > 0
+	return CFrame.new(at + down) * anchors.CFrame.Rotation, n > 0
 end
 
 local function sound(kind: string, looped: boolean): Sound?
@@ -139344,7 +139717,7 @@ local function still(): boolean
 end
 
 -- as peças, no quadro do cume (x = o cume da casa, +z = a rua): o pé entra no telhado
-local function build(house: House, frame: CFrame): Rig
+local function build(house: House, frame: CFrame, aside: boolean): Rig
 	local model = Instance.new("Model")
 	model.Name = "HomeSiren"
 	local pieces: { Piece } = {}
@@ -139405,7 +139778,7 @@ local function build(house: House, frame: CFrame): Rig
 		end
 	end
 	model.Parent = FX.Folder()
-	return { Model = model, Built = house.Plot:FindFirstChild("Built"), Frame = frame, Pieces = pieces, Mirror = mirror, Lights = lights, Born = os.clock(), Gone = nil }
+	return { Model = model, Built = house.Plot:FindFirstChild("Built"), Aside = aside, Frame = frame, Pieces = pieces, Mirror = mirror, Lights = lights, Born = os.clock(), Gone = nil }
 end
 
 -- 0 = escondida embaixo do telhado, 1 = no lugar (passa um pouco e volta, como uma mola)
@@ -139439,8 +139812,9 @@ end
 
 local function show(house: House, now: number)
 	local wanted = now < house.Up or house.Plot:GetAttribute("Robber") ~= nil
-	local rig = house.Rig
-	if rig and rig.Built ~= house.Plot:FindFirstChild("Built") then -- o terreno foi refeito (casa nova): o telhado pode ser outro
+	local rig, crown = house.Rig, crowned(house)
+	-- o terreno foi refeito (casa nova): o telhado pode ser outro. Ou a coroa acabou de pousar em cima dela
+	if rig and (rig.Built ~= house.Plot:FindFirstChild("Built") or (crown and not rig.Aside)) then
 		rig.Model:Destroy()
 		house.Rig, rig = nil, nil
 	end
@@ -139448,9 +139822,9 @@ local function show(house: House, now: number)
 		if rig then
 			rig.Gone, rig.Born = nil, now
 		else
-			local frame, roof = ridge(house.Plot)
+			local frame, roof = ridge(house.Plot, crown)
 			if frame and roof then
-				house.Rig = build(house, frame)
+				house.Rig = build(house, frame, crown)
 			end
 		end
 	elseif not wanted and rig and not rig.Gone then
@@ -155933,6 +156307,7 @@ local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local RaceRules = require(Shared:WaitForChild("RaceRules"))
+local RevengeRules = require(Shared:WaitForChild("RevengeRules"))
 local RoboRules = require(Shared:WaitForChild("RoboRules"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
@@ -155953,7 +156328,7 @@ local PhonePanel = {}
 PhonePanel.OnTake = nil :: ((number | string) -> ())?
 PhonePanel.BaseTag = nil :: (() -> string?)?
 -- a vingança (o RevengeFX põe): quem está marcado e no servidor agora, e o retrato de verdade dele
-PhonePanel.Wanted = nil :: (() -> { Id: number, Name: string, Took: number, Plot: number }?)?
+PhonePanel.Wanted = nil :: (() -> RevengeRules.Live?)?
 PhonePanel.Portrait = nil :: ((Instance, number, { [string]: any }) -> GuiObject)?
 PhonePanel.Pages = {} :: { [string]: (open: any) -> () } -- as outras abas do mural: a QUADRILHA (GangPanel)
 
@@ -155992,19 +156367,22 @@ local function zoneAt(x: number): (number, number)
 	return zone, math.clamp((x - start) / long - (zone - 1), 0, 1)
 end
 
--- as lojas do mesmo lado da rua não se encostam: a fila abre até caber, sem mudar a ordem. At = o meio de cada uma, em pixels
-local function spread(list: { { At: number, Goal: string } }, wide: number)
+-- as lojas do mesmo lado da rua não se encostam: a fila abre até caber, sem mudar a ordem. At = o meio de cada uma, em pixels. Devolve o tamanho dos
+-- desenhos: onde o bloco é estreito eles encolhem, para um nunca tapar mais que um pedaço do outro
+local function spread(list: { { At: number, Goal: string } }, wide: number): number
 	table.sort(list, function(a, b)
 		return a.At < b.At
 	end)
-	local low, high = M.Icon / 2, wide - M.Icon / 2
-	local step = math.min(M.Icon, (high - low) / math.max(1, #list - 1))
+	local size = math.min(M.Icon, wide / (1 + 0.6 * (#list - 1)))
+	local low, high = size / 2, wide - size / 2
+	local step = math.min(size, (high - low) / math.max(1, #list - 1))
 	for i, one in list do
 		one.At = math.max(one.At, if i == 1 then low else list[i - 1].At + step)
 	end
 	for i = #list, 1, -1 do
 		list[i].At = math.min(list[i].At, if i == #list then high else list[i + 1].At - step)
 	end
+	return size
 end
 
 local function ramp(tint: { string }): UIGradient
@@ -156074,9 +156452,9 @@ local function avenue(parent: Instance, wide: number, high: number, tiles: { Til
 					table.insert(list, { Goal = tile.Goal, At = (if heist then at else 0.32) * w })
 				end
 			end
-			spread(list, w)
+			local size = spread(list, w)
 			for _, one in list do
-				local icon = PanelKit.Sticker(blocks[zone], one.Goal, RouteGuide.Icon(one.Goal), UDim2.fromOffset(one.At, if up then side / 2 - 1 else high - (if names then M.NameH else 0) - side / 2 + 1), M.Icon, 5)
+				local icon = PanelKit.Sticker(blocks[zone], one.Goal, RouteGuide.Icon(one.Goal), UDim2.fromOffset(one.At, if up then side / 2 - 1 else high - (if names then M.NameH else 0) - side / 2 + 1), size, 5)
 				local ring = UI.create("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Parent = icon }, { UI.corner(99), UI.border(C.Action, 4) })
 				table.insert(spots, { Goal = one.Goal, Icon = icon, Ring = ring:FindFirstChildOfClass("UIStroke") :: UIStroke })
 			end
@@ -156190,7 +156568,8 @@ local function place(tile: Tile, box: { number })
 	end
 end
 
--- quem roubou a pessoa: o primeiro da praça, com o retrato de verdade, quanto levou e quanto a mais a vingança paga
+-- quem roubou a pessoa: o primeiro da praça, com o retrato de verdade, quanto levou e quanto a mais a vingança paga. Se foi com ela fora do jogo, dela não
+-- saiu nada: em vez do número, o que ele fez
 local function wantedCard(parent: Instance, wanted: any): Tile
 	local tile = build(parent, "Plot" .. wanted.Plot, PLAZA)
 	local shot = tile.Button.Shot
@@ -156201,8 +156580,9 @@ local function wantedCard(parent: Instance, wanted: any): Tile
 	if PhonePanel.Portrait then
 		PhonePanel.Portrait(shot, wanted.Id, { Size = UDim2.new(1, 0, 1, -34), ZIndex = 1 }) -- inteiro, em cima da faixa do que ele levou
 	end
+	local lost = RevengeRules.Lost(wanted)
 	local took = slab(shot, "Took", UDim2.new(0, 0, 1, -42), UDim2.new(1, 0, 0, 42), C.Ink, 4, { BackgroundTransparency = 0.2 }, { UI.corner(10) })
-	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -16, 0, 28), Text = Locale.T("REVENGE_TOOK", { amount = PanelKit.Full(wanted.Took) }), Font = UI.TitleFont, TextColor3 = Color3.fromHex("#FF97A3"), StrokeThickness = 3, ZIndex = 2, Parent = took })
+	UI.label({ Name = "Text", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -16, 0, 28), Text = if lost > 0 then Locale.T("REVENGE_TOOK", { amount = PanelKit.Full(lost) }) else Locale.T("REVENGE_RAIDED"), Font = UI.TitleFont, TextColor3 = Color3.fromHex("#FF97A3"), StrokeThickness = 3, ZIndex = 2, Parent = took })
 	return tile
 end
 
@@ -156448,7 +156828,7 @@ local function heists(open: PanelKit.PanelShell)
 		end
 		map.Pick(zone)
 		local under = mapH + 14 + line(mapH + 14, wide, tall)
-		-- os cartões da zona numa fila que enche a largura; em pé, um embaixo do outro
+		-- os cartões da zona numa fila que enche a largura; em pé, um embaixo do outro, ou dois por linha se assim ficariam baixos demais para o preço
 		local top, gap = under + 10, S.Gap
 		local mine: { Tile } = {}
 		for _, tile in tiles do
@@ -156457,8 +156837,8 @@ local function heists(open: PanelKit.PanelShell)
 				table.insert(mine, tile)
 			end
 		end
-		local cols = if tall then 1 else math.max(1, #mine)
-		local w = if tall then wide else math.min(S.CardMax, (wide - gap * (cols - 1)) / cols)
+		local cols = if not tall then math.max(1, #mine) elseif (high - top - gap * (#mine - 1)) / #mine < S.CardLow then 2 else 1
+		local w = math.min(if tall then wide else S.CardMax, (wide - gap * (cols - 1)) / cols)
 		local rows = math.ceil(#mine / cols)
 		local h = if tall then math.min(S.CardTallH, (high - top - gap * (rows - 1)) / rows) else high - top
 		local from = (wide - cols * w - (cols - 1) * gap) / 2
@@ -160456,6 +160836,11 @@ function heard.RaceStart(data: any)
 	end
 	pushed, freed, word, result = false, false, nil, nil
 	PanelKit.CloseCurrent()
+	for _, name in { "CodeGame", "DanceWheel" } do -- as duas telas cheias que não são janelas do PanelKit: abertas, a contagem ficaria atrás
+		pcall(function()
+			(require(script.Parent:WaitForChild(name)) :: any).Close()
+		end)
+	end
 	face()
 end
 
@@ -161477,8 +161862,8 @@ local function tell(what: string, stars: number?)
 	end
 end
 
--- a tela está livre? Nada de painel, tutorial, perseguição, malote, corrida ou cartão grande (ScreenTurn), nem de cena, da oferta da loja ou do cartão
--- da corrida, que no computador mora no mesmo canto. `mine` = a tela de quem pergunta: a nota e o cartão do amanhã moram no mesmo lugar, um por vez
+-- a tela está livre? Nada de painel, tutorial, perseguição, malote, corrida, cena ou cartão grande (ScreenTurn), nem da oferta da loja ou do cartão da
+-- corrida, que no computador mora no mesmo canto. `mine` = a tela de quem pergunta: a nota e o cartão do amanhã moram no mesmo lugar, um por vez
 local function free(mine: string): boolean
 	local gui = player:WaitForChild("PlayerGui")
 	for _, name in CARDS do
@@ -161489,11 +161874,6 @@ local function free(mine: string): boolean
 	local camera = Workspace.CurrentCamera
 	if not ScreenTurn.Free(column) or camera and camera.CameraType == Enum.CameraType.Scriptable then
 		return false
-	end
-	for _, child in gui:GetChildren() do
-		if child:IsA("ScreenGui") and child.Enabled and string.sub(child.Name, 1, 5) == "Scene" then
-			return false
-		end
 	end
 	local offer, race = gui:FindFirstChild("AvenidaOffer"), gui:FindFirstChild("AvenidaRace")
 	local signUp = race and race:FindFirstChild("Card")
@@ -163972,10 +164352,12 @@ return RidePic
 	  • Quem está perto vê a caixa do outro cair, sem câmera nem letreiro.
 	  • Com "menos movimento", longe do pódio, ou com outra cena na tela: nada cai do céu, só o recado parado no alto, com o retrato do veículo.
 	  • Não abriu nada: o recado diz quantas taças entraram, com a barra, e quantas faltam para o próximo. Tocar nele abre a garagem.
+	  • Abriu dois de uma vez (quem ganha a primeira corrida da vida): a cena é de um, e o outro vem na plaquinha "E também" e com NOVO! na garagem.
 	  RideScene.Start({ Host, Order })  liga; Host = a coluna dos avisos do alto, Order() = o lugar do próximo nela
 	  RideScene.On(kind, data)          um aviso do servidor (a conferência chama daqui)
 	  RideScene.Step(now)               um quadro das cenas (o jogo chama; a conferência também)
 	  RideScene.Playing()               quantas caixas estão na rua agora
+	  RideScene.Sign(screen, id, also)  o letreiro da cena e a plaquinha de quem abriu junto (o teste e a foto chamam daqui)
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -164284,8 +164666,23 @@ local function controls(free: boolean)
 	end)
 end
 
--- o letreiro: a plaquinha e o nome do veículo, no pé da tela, em cima da faixa preta
-local function sign(screen: ScreenGui, id: string): Frame
+-- "E também: o patinete", com o retrato dele na ponta da plaquinha; nil = só abriu um
+local function plus(parent: Instance, also: { string }, center: UDim2, height: number, max: number, z: number): Frame?
+	if #also == 0 then
+		return nil
+	end
+	local names = {}
+	for _, id in also do
+		table.insert(names, Locale.T("RIDE_TO_" .. id))
+	end
+	local plate = Toy.Sign(parent, Locale.T("RIDE_ALSO", { ride = table.concat(names, ", ") }), Color3.fromHex(Config.UI.Kit.Tones.Epico[1]), center, height, max, z)
+	plate.Name = "Also"
+	RidePic.New(plate, also[1], { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, height * 0.36, 0.5, 1), Size = UDim2.fromOffset(height * 1.5, height * 1.5), Rotation = 6, ZIndex = 4 })
+	return plate
+end
+
+-- o letreiro: a plaquinha e o nome do veículo, no pé da tela, em cima da faixa preta; dentro da faixa, o que abriu junto
+local function sign(screen: ScreenGui, id: string, also: { string }): (Frame, Frame?)
 	local view = UI.viewport()
 	local wide = math.min(760, view.X / UI.currentScale() - 32)
 	local box = UI.create("Frame", {
@@ -164295,8 +164692,15 @@ local function sign(screen: ScreenGui, id: string): Frame
 	Toy.Title(box, Locale.T("RIDE_" .. id), { Name = "Who", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 86), StrokeThickness = 6, ZIndex = 2 })
 	local plate = Toy.Sign(box, Locale.T("RIDE_OPENED"), Color3.fromHex(Config.UI.Kit.Tones.Perigo[1]), UDim2.new(0.5, 0, 0, 26), 46, wide, 3)
 	plate.Rotation = -2
-	return box
+	local more = plus(screen, also, UDim2.fromScale(0.5, 1 - Config.Cutscenes.BarFrac * 0.52), 42, wide, 3)
+	if more then
+		more.Visible = false
+		UI.autoScale(more)
+	end
+	return box, more
 end
+
+RideScene.Sign = sign
 
 local function ask(action: string)
 	task.spawn(function()
@@ -164308,8 +164712,8 @@ local function ask(action: string)
 	end)
 end
 
-local function film(s: Stage): boolean
-	local board: Frame? = nil
+local function film(s: Stage, also: { string }): boolean
+	local board: Frame?, more: Frame? = nil, nil
 	return Cutscenes.Film(function(): (CFrame?, number?)
 		local t = os.clock() - s.From
 		local camera = Workspace.CurrentCamera
@@ -164320,6 +164724,10 @@ local function film(s: Stage): boolean
 			board.Visible = true
 			UI.popIn(board)
 		end
+		if more and not more.Visible and t > S.Burst + 0.6 then
+			more.Visible = true
+			UI.popIn(more)
+		end
 		local eye, to, lens = RideCut.Eye(t, S)
 		local k, side = s.Scale, s.Side
 		local view = camera.ViewportSize
@@ -164328,7 +164736,7 @@ local function film(s: Stage): boolean
 		blend = S.Blend, out = S.Glide, high = true, keep = {},
 		setup = function(screen: ScreenGui)
 			controls(false)
-			board = sign(screen, s.Id)
+			board, more = sign(screen, s.Id, also)
 		end,
 		skip = function() -- já sobe: o servidor põe o veículo embaixo dela, e o resto da cena some
 			ask("Go")
@@ -164344,7 +164752,7 @@ end
 -- O recado do alto
 ---------------------------------------------------------------------
 
-local W, H, PIC = 500, 118, 132
+local W, H, PIC, PLUS = 500, 118, 132, 42 -- PLUS: quanto ele cresce quando dois abriram de uma vez
 
 local function garage()
 	local module = script.Parent:FindFirstChild("RidePanel")
@@ -164367,6 +164775,7 @@ local function notice(data: any)
 		return
 	end
 	local id, left = data.Id, tonumber(data.Left) or 0
+	local tall = H + if #data.Also > 0 then PLUS else 0
 	local gone = false
 	local card: TextButton
 	local function close()
@@ -164375,7 +164784,7 @@ local function notice(data: any)
 			UI.popOut(card, Config.UI.Motion.CloseTime)
 		end
 	end
-	card = Toy.Card(host, { Name = "RideCall", LayoutOrder = if options.Order then options.Order() else 0, Size = UDim2.fromOffset(W, H), Selectable = false }, if id then "Lendario" else "Noite", function()
+	card = Toy.Card(host, { Name = "RideCall", LayoutOrder = if options.Order then options.Order() else 0, Size = UDim2.fromOffset(W, tall), Selectable = false }, if id then "Lendario" else "Noite", function()
 		close()
 		garage()
 	end)
@@ -164398,6 +164807,10 @@ local function notice(data: any)
 		Name = "Left", Position = UDim2.fromOffset(x, 82), Size = UDim2.new(1, -x - 16, 0, 25), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, StrokeThickness = 2.5, TextColor3 = UI.Colors.Paper, Parent = card,
 		Text = if not data.Next then Locale.T("RIDE_FULL") elseif left == 1 then Locale.T("RIDE_LEFT_ONE", { ride = Locale.T("RIDE_TO_" .. data.Next) }) else Locale.T("RIDE_LEFT", { n = left, ride = Locale.T("RIDE_TO_" .. data.Next) }),
 	})
+	local more = plus(card, data.Also, UDim2.fromOffset(x - 2, H + PLUS / 2 - 7), 34, W - x - 50, 4)
+	if more then
+		more.AnchorPoint = Vector2.new(0, 0.5) -- alinhada com o texto de cima; o retrato fica na outra ponta, longe dele
+	end
 	FX.Sound("VeicTaca")
 	UI.popIn(card)
 	task.delay(S.Card, close)
@@ -164417,6 +164830,13 @@ local function on(kind: string, data: any)
 	if data.Next and not Config.Rides.List[data.Next] then
 		data.Next = nil
 	end
+	local also: { string } = {}
+	for _, one in if type(data.Also) == "table" then data.Also else {} do
+		if Config.Rides.List[one] then
+			table.insert(also, one)
+		end
+	end
+	data.Also = also
 	local model = if typeof(data.Model) == "Instance" and data.Model:IsA("Model") and data.Model.Parent then data.Model else nil
 	local root = model and model:FindFirstChild("HumanoidRootPart")
 	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
@@ -164428,7 +164848,7 @@ local function on(kind: string, data: any)
 		if mine or (not far and #stages < (if has("LowGfx") then BAGS.Low else BAGS.High)) then
 			if not mine or not Cutscenes.Busy() then
 				local s = open(id, model, root, humanoid, mine)
-				filmed = mine and film(s)
+				filmed = mine and film(s, also)
 			end
 		end
 	end
@@ -165702,6 +166122,7 @@ return RobCase
 	  • RobHands.Of(jogador) -> botão?     o que ele está segurando
 	  • RobHands.Quit(jogador, botão, desde) -> boolean     outra pessoa soltou este botão antes do fim, neste segurar que começou em `desde` (é o servidor
 	                                       quem diz; o HeldBy dela pode demorar mais)
+	  • RobHands.Shove()                   um golpe vai jogar o meu corpo: a trava do gesto sai já, e por Config.RobHands.Shove s nada o prende de novo
 ]]
 
 local Players = game:GetService("Players")
@@ -165748,6 +166169,7 @@ local grips: { [Player]: Grip } = {}
 local fading: { RobStage.Stage } = {} -- os que já acabaram, saindo
 local seen: { [Player]: { value: any, at: any, prompt: any, since: number } } = {} -- o que o servidor já disse de cada um: o último botão, e desde quando
 local let: ProximityPrompt? = nil
+local shoved = 0 -- até quando (os.clock()) o meu corpo é de um golpe que o jogou
 local focused = false -- os outros botões estão desligados por nossa causa
 local SURE = 0.04 -- o soltar e o estouro chegam no mesmo quadro, em qualquer ordem: o quanto se espera pelo segundo (s). Os dos outros vêm juntos: metade
 local params: RaycastParams? = nil
@@ -165786,12 +166208,13 @@ end
 -- O corpo: onde ele fica, para onde vira e o quanto agacha
 ---------------------------------------------------------------------
 
--- parado no chão? (andando, no ar, sentado ou no skate, as pernas não são nossas)
+-- parado no chão? (andando, no ar, sentado, no skate ou levando um empurrão, as pernas não são nossas)
 local function steady(grip: Grip, character: Model, humanoid: Humanoid, root: BasePart): boolean
 	if humanoid.Sit or character:FindFirstChild("Skate") then
 		return false
 	elseif grip.mine then -- (presa, a raiz não cai: o chão que o Humanoid diz não conta)
-		return humanoid.MoveDirection.Magnitude <= 0.1 and not humanoid.Jump and (grip.pinned ~= nil or humanoid.FloorMaterial ~= Enum.Material.Air)
+		return os.clock() >= shoved and humanoid.MoveDirection.Magnitude <= 0.1 and not humanoid.Jump
+			and (grip.pinned ~= nil or humanoid.FloorMaterial ~= Enum.Material.Air)
 	end
 	local v = root.AssemblyLinearVelocity
 	return (v * FLAT).Magnitude <= C.Walk and math.abs(v.Y) < 4
@@ -165843,8 +166266,8 @@ local function pin(grip: Grip, root: BasePart?)
 	end
 	local old = grip.pinned
 	grip.pinned = nil
-	if old and old.Parent then
-		old.Anchored = false
+	if old then
+		RobStage.Loose(old)
 	end
 	if root and not root.Anchored then
 		root.Anchored = true
@@ -166027,7 +166450,7 @@ local function step(grip: Grip, now: number, dt: number, eye: Vector3?): boolean
 	end
 	local covered = hooks.Covered ~= nil and hooks.Covered(character)
 	local far = not grip.mine and eye ~= nil and (root.Position - eye).Magnitude > (if localPlayer:GetAttribute("LowGfx") == true then R.FarLow else R.Far)
-	if covered or far or character:GetAttribute("Knocked") == true or humanoid.Health <= 0 then
+	if covered or far or RobStage.Tied(character) or humanoid.Health <= 0 then
 		if grip.stage or grip.clip then
 			rest(grip, now)
 		end
@@ -166216,6 +166639,14 @@ function RobHands.Yield(character: Model)
 	end
 end
 
+function RobHands.Shove()
+	shoved = os.clock() + R.Shove
+	local own = grips[localPlayer]
+	if own then
+		pin(own, nil)
+	end
+end
+
 -- (só quem não está com o dedo em nada: o dedo manda mais)
 function RobHands.Drive(who: Player, prompt: ProximityPrompt, since: number)
 	if not grips[who] and os.clock() - since < Config.Hacker.Session then
@@ -166291,7 +166722,8 @@ return RobHands
 	Aqui é só o desenho:
 	  • o corpo (BodyAnim.Pose): quem sobe no balcão é o corpo DESENHADO, pela junta da raiz. A HumanoidRootPart fica no chão, onde a pessoa
 	    está de verdade: para o servidor, os seguranças e a distância do caixa nada muda. A do próprio jogador fica presa (Anchored, só na tela
-	    dele) enquanto a cena dura, para o corpo fora do lugar não empurrar ninguém; solta sempre no fim, e um vigia solta se tudo falhar;
+	    dele) enquanto a cena dura, para o corpo fora do lugar não empurrar ninguém; solta sempre no fim (menos quando é o servidor quem a prende: Loose),
+	    e um vigia solta se tudo falhar;
 	  • o caixa (treme e sai do lugar), a gaveta, a ferramenta, o saco, as notas, as moedas, o confete, as faíscas, os números do aparelho e o
 	    corte do maçarico; a poeira, o clarão e os sons de cada batida. No fim, tudo volta ao CFrame exato de antes;
 	  • o item da vitrine: o de verdade some só nesta tela e uma cópia dele vai para a mão do ladrão (o servidor é que diz se ele levou), mais a
@@ -166311,6 +166743,8 @@ return RobHands
 	  • RobStage.Flush()                   depois do último Step do quadro: leva as peças soltas ao lugar
 	  • RobStage.Stop(stage)               corta e devolve tudo já
 	  • RobStage.Clock(stage, now) -> (parte, segundo dentro dela, relógio da cena, depois do segurar?)
+	  • RobStage.Tied(character) -> boolean   é o servidor quem prende este corpo agora (nocaute, cadeia, esconderijo, cabine da roda-gigante)
+	  • RobStage.Loose(root)               tira da raiz a trava desta tela; a do servidor fica
 ]]
 
 local Debris = game:GetService("Debris")
@@ -166618,6 +167052,27 @@ local function harden(character: Model)
 	end
 end
 
+-- o servidor prendeu este corpo? (o nocaute, a cadeia, o esconderijo, a cabine da roda-gigante)
+local TIED = { "Knocked", "Jailed", "Hidden", "Wheel" }
+function RobStage.Tied(character: Model): boolean
+	for _, name in TIED do
+		local value = character:GetAttribute(name)
+		if value ~= nil and value ~= false then
+			return true
+		end
+	end
+	return false
+end
+
+-- tira a trava que esta tela pôs na raiz. A do servidor é a mesma propriedade, e ele não a manda de novo: se é ele quem prende agora, ela fica, e é ele quem
+-- solta (sem isso, quem foi nocauteado segurando um botão andava tonto, só na tela dele)
+function RobStage.Loose(root: BasePart)
+	local character = root.Parent
+	if character and not RobStage.Tied(character :: Model) then
+		root.Anchored = false
+	end
+end
+
 function RobStage.Can(character: Model): boolean
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.RigType == Enum.HumanoidRigType.R15 and humanoid.Health > 0 and BodyAnim.Links(character, JOINTS) ~= nil
@@ -166769,9 +167224,7 @@ end
 local function free(stage: Stage)
 	if stage.held then
 		stage.held = false
-		if stage.root.Parent then
-			stage.root.Anchored = false
-		end
+		RobStage.Loose(stage.root)
 	end
 end
 
@@ -168030,19 +168483,23 @@ function hooks.Filming(): boolean
 	return false
 end
 
+-- a minha cena sai da frente já, e o corpo fica solto
+local function leave()
+	for _, show in shows do
+		if show.stage.mine then
+			RobStage.Leave(show.stage, os.clock(), LET)
+		end
+	end
+end
+
 -- apertei: a minha cena de antes (a comemoração) sai da frente. No mesmo botão, antes de o servidor soltar o segurar de antes (o HeldBy fica igual), é
 -- outro segurar, do começo
 function hooks.Began(prompt: ProximityPrompt)
-	local now = os.clock()
-	for _, show in shows do
-		if show.stage.mine then
-			RobStage.Leave(show.stage, now, LET)
-		end
-	end
+	leave()
 	local target = targetOf(prompt)
 	if target and target.holder == localPlayer.UserId then
 		stop(target)
-		target.since, target.show, target.plain = now, nil, false
+		target.since, target.show, target.plain = os.clock(), nil, false
 	end
 end
 
@@ -168056,6 +168513,12 @@ function hooks.Ended(prompt: ProximityPrompt, completed: boolean)
 	RobberyScene.Lost(show.stage, prompt)
 	RobStage.Leave(show.stage, os.clock(), LET)
 	target.show, target.plain = nil, true
+end
+
+-- um golpe que empurra (ou o trampolim) vai jogar o meu corpo: quem o prende no lugar é só esta tela, e o golpe manda mais. Quem põe a velocidade chama antes
+function RobberyFX.Shove()
+	leave()
+	RobHands.Shove()
 end
 
 function RobberyFX.Start()
@@ -168481,6 +168944,7 @@ export type Live = {
 }
 
 RoboFight.After = {} :: { [string]: (any) -> () }
+RoboFight.Shoved = nil :: (() -> ())? -- a pisada vai jogar o corpo: solta o que esta tela prendeu (RobberyFX.Shove, que o ClientMain põe aqui)
 
 local live: Live? = nil
 local onBottom: (number) -> () = function(_: number) end
@@ -169042,6 +169506,9 @@ function heard.Caught(data: any)
 	end
 	local seconds = tonumber(data.Seconds) or 1
 	if typeof(data.Velocity) == "Vector3" then
+		if RoboFight.Shoved then
+			RoboFight.Shoved()
+		end
 		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		root.AssemblyLinearVelocity = if UI.lessMotion() then data.Velocity * 0.6 else data.Velocity
 	end
@@ -171452,11 +171919,16 @@ return Scenes
           <string name="Name">ScreenTurn</string>
           <string name="Source"><![CDATA[--[[
 	ScreenTurn (ModuleScript em StarterPlayer > StarterPlayerScripts): a vez das telas que aparecem sozinhas (o presente do Natal, o cartão de 7
-	carimbos, o aviso de missão). Nenhuma entra por cima do título, do tutorial, de um roubo, de uma fuga, de um painel aberto ou de outra delas.
+	carimbos, o aviso de missão). Nenhuma entra por cima do título, do tutorial, de um roubo, de uma fuga, de um painel aberto, de uma cena ou de outra
+	delas.
 	  ScreenTurn.Start()        - passa a olhar quem está segurando o botão de um prompt. Pode chamar de novo: só a primeira vez vale
 	  ScreenTurn.Busy()         - o que a pessoa está fazendo: { [motivo] = true ou false }, com os nomes do NatalScreenRules.Blocks
 	  ScreenTurn.PanelOpen()    - tem um painel do PanelKit na tela?
-	  ScreenTurn.Free(coluna?)  - pode aparecer agora? Com a coluna dos avisos, também não enquanto houver um cartão grande nela
+	  ScreenTurn.Free(coluna?, tela?) - pode aparecer agora? Com a coluna dos avisos, também não enquanto houver um cartão grande nela, ou a caminho
+	                              dela (o atributo Coming da coluna: o DeliveryCard liga assim que a entrega chega). tela = o nome da cena de quem
+	                              pergunta: a dela não conta
+	  ScreenTurn.Prize()        - tem uma festa ou um prêmio na tela? Um cartão grande na coluna (ou a caminho), uma cena ou uma das PRIZES. A oferta em
+	                              Robux espera (StoreOffer)
 	  ScreenTurn.Left(tela)     - um cartãozinho do canto saiu (a mala e o bilhete do amanhã, a nota rápida, a oferta da loja); tela = o nome da dele
 	  ScreenTurn.Rested(tela?)  - já faz Config.Tomorrow.Note.Apart segundos que o último deles saiu? Com o nome da tela: sem contar os dela
 ]]
@@ -171472,8 +171944,11 @@ local Alarm = require(script.Parent:WaitForChild("Alarm"))
 
 local ScreenTurn = {}
 
-local HOLD = 20 -- s: nenhum prompt segura mais que isto (o que some da mão sem avisar não prende a tela)
-local CARDS = { "Delivery", "NatalCall", "MissionCall", "GangCall", "AlbumCall" } -- os cartões grandes da coluna dos avisos
+local HOLD = 20 -- s: nenhum prompt e nenhuma cena seguram mais que isto (o que some sem avisar não prende a tela)
+local CARDS = { "Delivery", "NatalCall", "MissionCall", "GangCall", "AlbumCall", "RideCall" } -- os cartões grandes da coluna dos avisos
+-- as festas e os prêmios que não moram na coluna nem são cena (a tela e, se ela fica depois, a peça que conta): a figurinha colando, o prêmio do robô, a
+-- mala abrindo, o cartaz da festa do servidor, e a corrida, com o tempo de quem corre e a placa do dinheiro na chegada
+local PRIZES = { { "AvenidaAlbum" }, { "AvenidaRoboCard" }, { "AvenidaMala" }, { "AvenidaParty", "PartyTitle" }, { "AvenidaRace", "Watch" } }
 
 local player = Players.LocalPlayer
 local started = false
@@ -171527,15 +172002,54 @@ function ScreenTurn.PanelOpen(): boolean
 	return gui ~= nil and gui:FindFirstChildWhichIsA("TextButton") ~= nil
 end
 
-function ScreenTurn.Free(column: Instance?): boolean
-	if column then
-		for _, name in CARDS do
-			if column:FindFirstChild(name) then
-				return false
+-- um cartão grande na coluna dos avisos, ou a caminho dela
+local function carded(column: Instance): boolean
+	if column:GetAttribute("Coming") == true then
+		return true
+	end
+	for _, name in CARDS do
+		if column:FindFirstChild(name) then
+			return true
+		end
+	end
+	return false
+end
+
+-- uma cena por cima de tudo: as telas "Scene..." (o baú do bando, a fuga da cadeia, a foto da delegacia), sem contar a de quem pergunta
+local function playing(mine: string?): boolean
+	for _, screen in player:WaitForChild("PlayerGui"):GetChildren() do
+		if screen.Name ~= mine and string.sub(screen.Name, 1, 5) == "Scene" and screen:IsA("ScreenGui") and screen.Enabled then
+			local at = screen:GetAttribute("SeenAt") or os.clock()
+			screen:SetAttribute("SeenAt", at)
+			if os.clock() - at < HOLD then
+				return true
 			end
 		end
 	end
-	return Rules.Free(ScreenTurn.Busy()) and not ScreenTurn.PanelOpen()
+	return false
+end
+
+function ScreenTurn.Free(column: Instance?, mine: string?): boolean
+	return not (column and carded(column)) and not playing(mine) and Rules.Free(ScreenTurn.Busy()) and not ScreenTurn.PanelOpen()
+end
+
+function ScreenTurn.Prize(): boolean
+	local gui = player:WaitForChild("PlayerGui")
+	local toasts = gui:FindFirstChild("AvenidaToasts")
+	local column = toasts and toasts:FindFirstChild("Toasts")
+	if column and carded(column) or playing() then
+		return true
+	end
+	for _, row in PRIZES do
+		local one = gui:FindFirstChild(row[1])
+		if one and row[2] then
+			one = one:FindFirstChild(row[2])
+		end
+		if one and not (one:IsA("GuiObject") and not one.Visible) then
+			return true
+		end
+	end
+	return false
 end
 
 function ScreenTurn.Left(screen: string)
@@ -176110,8 +176624,9 @@ return StoreFX
 	  • a oferta na hora certa (Shared/OfferRules): depois de uma entrega boa, na esteira e parado na própria base. Diz o que dá, por quanto
 	    tempo e o preço em Robux; fecha no X, some sozinha e tem "não mostrar mais hoje". Sem relógio de promoção, sem tapar o meio da tela;
 	  • o "Provando": a dança, a fantasia ou o rastro no próprio boneco, por Config.Store.Try segundos, só nesta tela.
-	Começou perseguição, pegou o malote, abriu painel ou entrou uma cena: o cartão sai na hora. Se acabou de sair outro cartãozinho (o bilhete ou a mala
-	do amanhã, a nota rápida), a oferta espera o respiro (ScreenTurn.Rested).
+	Começou perseguição, pegou o malote, abriu painel ou entrou uma cena: o cartão sai na hora. Nunca fica em cima nem embaixo de uma festa ou de um prêmio
+	(ScreenTurn.Prize): espera acabar e, se já estava aberto, sai da frente, porque o X tem de estar sempre livre. Se acabou de sair outro cartãozinho (o
+	bilhete ou a mala do amanhã, a nota rápida), a oferta espera o respiro (ScreenTurn.Rested).
 	  StoreOffer.Start()            - liga (chamar uma vez)
 	  StoreOffer.Update(snapshot)   - recebe o State: o que foi comprado sai da frente
 	  StoreOffer.Delivered(amount)  - o malote chegou na base com esse valor
@@ -176147,6 +176662,8 @@ local L = Config.UI.Offer
 local S = Config.Store
 local O = S.Offer
 local TICK = 0.5
+local LOOK = 0.1 -- com o cartão aberto olha mais vezes (s): a festa que chega não fica por cima dele
+local REST = 1 -- a tela tem de estar sem festa nem prêmio há tantos s: quem está na fila (o álbum, a missão, o baú do bando) passa na frente
 local AFTER = 5 -- a oferta da entrega espera o cartão da entrega sair
 local ARM = 0.7 -- (s) o dedo que já estava ali não compra: o botão do preço só vale depois que o cartão chegou
 
@@ -176159,6 +176676,7 @@ local card: Card? = nil
 local memory = OfferRules.New(os.clock())
 local due: { Moment: string, At: number }? = nil -- a hora que já veio e espera a calma
 local treadFor, homeFor = 0, 0
+local prizeAt = -REST -- quando se viu a última festa ou prêmio na tela
 local plotIndex: number? = nil
 
 local function busy(): { [string]: any }
@@ -176176,6 +176694,7 @@ local function busy(): { [string]: any }
 		Scene = camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable or on("Hacking"),
 		Panel = PanelKit.IsOpen() or screens:FindFirstChild("AvenidaRate") ~= nil or screens:FindFirstChild("AvenidaAmanha") ~= nil, -- (a nota rápida e o amanhã: um cartão por vez)
 		Tutorial = type(step) ~= "number" or step <= Config.Tutorial.Steps, -- ainda sem o atributo: carregando
+		Prize = ScreenTurn.Prize(),
 		Dead = not humanoid or humanoid.Health <= 0,
 	}
 end
@@ -176286,7 +176805,7 @@ local function build(key: string, trying: string?): Card?
 	buy, price = UI.button({
 		Name = "Buy", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 14), Size = UDim2.new(1, -24, 0, L.ButtonH), BackgroundColor3 = C.Buy, ZIndex = 7, Parent = frame,
 	}, priceNow(), function()
-		if os.clock() < ready then
+		if os.clock() < ready or not (card and card.Frame == frame) then -- (o que está saindo da tela já não vende)
 			return
 		end
 		if S.Groups[key] then
@@ -176343,6 +176862,10 @@ end
 function StoreOffer.Try(key: string)
 	StoreOffer.Close()
 	local from = busy()
+	if from.Prize then
+		PanelKit.Toast("STORE_FAILED", "info")
+		return
+	end
 	from.Tutorial, from.Panel, from.Chased = nil, nil, nil
 	local stop = if OfferRules.Calm(from) then StoreFX.Try(key) else nil
 	if not stop then
@@ -176395,6 +176918,9 @@ end
 
 local function tick()
 	local now = busy()
+	if now.Prize then
+		prizeAt = os.clock()
+	end
 	if card then
 		if card.Trying then
 			now.Tutorial = nil -- provar pode sempre: foi a pessoa que pediu
@@ -176410,7 +176936,7 @@ local function tick()
 	local treading = player:GetAttribute("Treading") == true
 	treadFor = if treading then treadFor + TICK else math.max(0, treadFor - TICK / 4) -- desceu um pouco e voltou: continua contando
 	homeFor = if still and not treading and atHome(root) then homeFor + TICK else 0
-	if not calm or not ScreenTurn.Rested(NAME) or StorePanel.Own().Quiet == true then
+	if not calm or os.clock() - prizeAt < REST or not ScreenTurn.Rested(NAME) or StorePanel.Own().Quiet == true then
 		return
 	end
 	local moment: string? = nil
@@ -176452,7 +176978,7 @@ function StoreOffer.Start()
 	})
 	StorePanel.OnTry = StoreOffer.Try
 	while true do
-		task.wait(TICK)
+		task.wait(if card then LOOK else TICK)
 		local ok, err = pcall(tick)
 		if not ok then
 			warn("[StoreOffer]", err)
@@ -177595,7 +178121,6 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Acts = require(Shared:WaitForChild("TapActs"))
-local DisputeLook = require(Shared:WaitForChild("DisputeLook"))
 local Rules = require(Shared:WaitForChild("TapRules"))
 local Kit = require(script.Parent:WaitForChild("DisputeKit"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -177845,13 +178370,13 @@ local function build(plot: number, from: number, t0: number): Cat?
 	if not (here and door and there and gate) then
 		return nil
 	end
-	local place, level = FX.Folder(), Kit.Level(plot)
+	local level = Kit.Level(plot)
 	local at = C.Box[level]
-	local box, face, paw = MalaModel.New(BOX, place, DisputeLook), only(MalaModel.New(CAT, place, DisputeLook), FACE), MalaModel.New(PAW, place, DisputeLook)
+	local box, face, paw = Kit.Model(BOX), only(Kit.Model(CAT), FACE), Kit.Model(PAW)
 	local wire = string_(here, there, level, plot)
 	local notes = {}
 	for i = 1, if SceneKit.Low() then 1 else math.max(1, math.floor(wire.Length / L.Notes[1])) do
-		notes[i] = MalaModel.New(NOTE, place, DisputeLook)
+		notes[i] = Kit.Model(NOTE)
 	end
 	return {
 		Plot = plot, From = from, T0 = t0, Level = level, Frame = here, Door = door,
@@ -177874,7 +178399,7 @@ local function flee(cat: Cat, now: number)
 		local at = cat.Frame:PointToObjectSpace(who.Position)
 		look = math.deg(math.atan2(E.Land[1] - at.X, E.Land[2] - at.Z))
 	end
-	local rig = MalaModel.New(CAT, FX.Folder(), DisputeLook)
+	local rig = Kit.Model(CAT)
 	if rig then
 		aim()
 		cat.Flee = { T0 = now, Rig = rig, Look = look, Floor = 0.1, Beat = "box", Dust = 0, Open = false }
@@ -177911,7 +178436,7 @@ local function fleeing(cat: Cat, f: Flee, now: number, dt: number): number
 			sound("TapMeow", "DogWhine", floor, 0.9, 1.9)
 		elseif step.Beat == "run" then
 			sound("TapRun", "RivalPassos", floor, 0.7, 1.7)
-			f.Pit = MalaModel.New(PIT, FX.Folder(), DisputeLook)
+			f.Pit = Kit.Model(PIT)
 			local disc = FX.Block(FX.Folder(), Vector3.one * 0.1, DARK, Enum.PartType.Cylinder)
 			disc.Name, disc.CastShadow, disc.Transparency = "Bueiro", false, 1
 			f.Disc = disc
@@ -178057,7 +178582,7 @@ end
 
 -- põe o gatinho na máquina. hand = acabou de sair da mão do ladrão
 local function enter(cat: Cat, anchor: CFrame, stage: number, now: number, hand: boolean)
-	local rig = MalaModel.New(CAT, FX.Folder(), DisputeLook)
+	local rig = Kit.Model(CAT)
 	if not rig then
 		return
 	end
@@ -178143,7 +178668,7 @@ local function indoors(cat: Cat, den: Den, now: number, dt: number, still: boole
 	MalaModel.Put(den.Rig, place, moves, L.Size)
 	cord(den, place, pose)
 	if not den.Plate then
-		den.Plate = MalaModel.New(PAW, FX.Folder(), DisputeLook)
+		den.Plate = Kit.Model(PAW)
 		if den.Plate then
 			MalaModel.Put(den.Plate, den.Anchor * CFrame.new(L.Cord.At[1], L.Cord.At[2] + PALM, L.Cord.At[3]) * CFrame.Angles(0, -math.pi / 2, 0))
 		end
@@ -178259,12 +178784,20 @@ local function prompts()
 	end
 end
 
+-- algum modelo dele chegou depois das peças? Só troca com ele quieto: no meio da chegada, espera
+local function late(cat: Cat, now: number): boolean
+	if not cat.Come or now - cat.Come < NEW then
+		return false
+	end
+	return Kit.Late(cat.Box) or Kit.Late(cat.Face) or Kit.Late(cat.Paw) or Kit.Late(cat.Notes[1])
+end
+
 local function check()
 	local now = os.clock()
 	for key, cat in cats do
-		-- a casa subiu de nível, ou alguém limpou a pasta dos efeitos: monta de novo, sem barulho
+		-- a casa subiu de nível, o modelo chegou depois, ou alguém limpou a pasta dos efeitos: monta de novo, sem barulho
 		local whole = cat.Wire.Folder.Parent and cat.Box and cat.Box.Model.Parent
-		if not cat.Lost and (Kit.Level(cat.Plot) ~= cat.Level or not whole) then
+		if not cat.Lost and (Kit.Level(cat.Plot) ~= cat.Level or not whole or late(cat, now)) then
 			local fresh = build(cat.Plot, cat.From, now - OLD)
 			if fresh then
 				drop(cat)
@@ -178274,7 +178807,8 @@ local function check()
 		end
 		local anchor, stage = machineOf(cat.Plot)
 		local den = cat.Den
-		if den and (not anchor or stage ~= den.Stage or (anchor.Position - den.Anchor.Position).Magnitude > 0.05) then
+		local other = den and not cat.Lost and now - den.T0 > NEW and (Kit.Late(den.Rig) or Kit.Late(den.Plate))
+		if den and (not anchor or stage ~= den.Stage or (anchor.Position - den.Anchor.Position).Magnitude > 0.05 or other) then
 			dropDen(cat)
 			den = nil
 		end
