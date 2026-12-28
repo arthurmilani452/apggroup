@@ -104,6 +104,7 @@ SHOPS = {
     #   hangs    (nome, x) do que fica do lado de fora do terreno e sai junto (estava pendurado no prédio que saiu) ou anda (slide)
     #   slide    {nome: quanto anda ao longo da avenida} do que muda de lugar em vez de sair, no lugar do SLIDE
     #   desk     o que fica em cima do balcão, na versão em blocos (o Mesao)
+    #   shine    quanto da luz dos pedestais (interiors.ITEM_LIGHT) esta loja usa: na de tinta clara, a inteira lavava a cor dos itens
     "PetShop": dict(
         zone=1, side=-1, start=175,
         wall=(118, 200, 206), trim=(226, 56, 58), floor=(250, 224, 178), roof=(58, 146, 168), counter=(226, 56, 58),
@@ -151,7 +152,7 @@ SHOPS = {
     ),
     "Fosseis": dict(
         zone=3, side=-1, start=696,
-        wall=(232, 196, 140), trim=(150, 74, 44), floor=(222, 186, 134), roof=(176, 96, 56), counter=(120, 78, 50),
+        wall=(190, 100, 54), trim=(36, 148, 144), floor=(222, 166, 106), roof=(150, 74, 44), counter=(190, 100, 54),
         sign="OSSO DURO", text=(255, 244, 214),
         items=(("DenteDino", (250, 240, 210)), ("OvoRachado", (196, 222, 160)), ("CranioCristal", (150, 224, 255))),
         furniture=(("MesaEscavacao", (8, 4.5, 4), (150, 96, 58)), ("EstanteFosseis", (8, 8, 3), (120, 78, 50))),
@@ -168,29 +169,31 @@ SHOPS = {
             "EstanteFosseis": (("box", (0, 4.0, 0.6), (8, 8, 1.8), (120, 78, 50), "solid"), ("cylz", (-2.0, 5.8, -0.6), (0.9, 2.6), (222, 176, 120)), ("ball", (2.0, 5.6, -0.5), 2.0, (196, 222, 160)), ("cylz", (0.2, 2.2, -0.6), (0.9, 2.4), BONE)),
         },
         lamp=(255, 226, 170), limits=NEXT_LIMITS,
+        # o carro velho e o poste torto do terreno vão para a areia vazia, um de cada lado da loja, e o banco sai da frente da vitrine
+        slide={"ParkedCar": -32.0, "DesertPole": 32.5, "Bench": 32.0}, hangs=(("Bench", 730.0),),
     ),
     "Tenis": dict(
-        zone=4, side=1, start=930, hangs=(("NeonLetreiro", 955.3),),
-        wall=(132, 112, 222), trim=(60, 240, 190), floor=(98, 88, 184), roof=(70, 58, 150), counter=(255, 92, 170),
+        zone=4, side=1, start=930, hangs=(("NeonLetreiro", 955.3), ("Bench", 967.0)), slide={"Bench": 33.0},  # o banco sai da frente da vitrine
+        wall=(108, 205, 182), trim=(255, 122, 92), floor=(232, 180, 120), roof=(74, 60, 150), counter=(226, 90, 68),
         sign="PÉ DE VENTO", text=(255, 255, 255),
-        items=(("CadarcoNeon", (90, 255, 190)), ("TenisFoguete", (240, 84, 84)), ("TenisDiamante", (170, 236, 255))),
-        furniture=(("ParedeTenis", (8, 8, 2.5), (74, 62, 150)), ("ProvadorTenis", (7, 7, 4), (255, 92, 170))),
-        # o tênis de cano alto com o bico para o -x: a sola redonda, o bico, o corpo, o cano, a bolinha do lado, os cadarços e a asa acesa
-        mark=(("box", (0.3, 1.0, 0), (15.0, 2.0, 6.2), (250, 250, 255)), ("cyl", (-7.2, 1.0, 0), (2.0, 6.2), (250, 250, 255)), ("cyl", (7.8, 1.0, 0), (2.0, 6.2), (250, 250, 255)), ("ball", (-6.4, 3.4, 0), 5.6, (60, 240, 190)),
-              ("cylx", (-1.6, 4.3, 0), (8.6, 5.6), (255, 92, 170)), ("cyl", (5.0, 6.6, 0), (9.6, 6.4), (255, 92, 170)), ("cyl", (5.0, 11.2, 0), (1.4, 7.0), (60, 240, 190)), ("cylz", (5.0, 8.4, -3.1), (0.6, 3.0), (250, 250, 255)),
-              ("cylz", (-3.4, 7.1, 0), (4.8, 0.8), (250, 250, 255)), ("cylz", (-1.4, 7.4, 0), (4.8, 0.8), (250, 250, 255)), ("cylz", (0.6, 7.7, 0), (4.8, 0.8), (250, 250, 255)), ("cylx", (8.6, 9.6, -3.4), (5.6, 1.3), (190, 255, 236), "Neon"),
-              ("cylx", (8.0, 8.3, -3.4), (4.2, 1.2), (150, 255, 224), "Neon"), ("cylx", (7.4, 7.1, -3.4), (2.8, 1.1), (110, 255, 210), "Neon")),
-        front=(("cylx", (0, 9.5, -1.0), (34.6, 1.5), (255, 92, 170)), ("cyl", (-17.3, 6.0, -0.4), (12.0, 1.9), (60, 240, 190)), ("cyl", (17.3, 6.0, -0.4), (12.0, 1.9), (60, 240, 190))),
+        items=(("CadarcoNeon", (84, 196, 164)), ("TenisFoguete", (240, 84, 84)), ("TenisDiamante", (170, 236, 255))),
+        furniture=(("ParedeTenis", (8, 8, 2.5), (74, 62, 150)), ("ProvadorTenis", (7, 7, 4), (255, 122, 92))),
+        # o tênis de cano alto com o bico para o -x: a sola redonda, o bico, o corpo, o cano, a bolinha do lado, os cadarços e a asinha branca
+        mark=(("box", (0.3, 1.0, 0), (15.0, 2.0, 6.2), (250, 250, 255)), ("cyl", (-7.2, 1.0, 0), (2.0, 6.2), (250, 250, 255)), ("cyl", (7.8, 1.0, 0), (2.0, 6.2), (250, 250, 255)), ("ball", (-6.4, 3.4, 0), 5.6, (240, 218, 180)),
+              ("cylx", (-1.6, 4.3, 0), (8.6, 5.6), (255, 122, 92)), ("cyl", (5.0, 6.6, 0), (9.6, 6.4), (255, 122, 92)), ("cyl", (5.0, 11.2, 0), (1.4, 7.0), (98, 190, 164)), ("cylz", (5.0, 8.4, -3.1), (0.6, 3.0), (250, 250, 255)),
+              ("cylz", (-3.4, 7.1, 0), (4.8, 0.8), (250, 250, 255)), ("cylz", (-1.4, 7.4, 0), (4.8, 0.8), (250, 250, 255)), ("cylz", (0.6, 7.7, 0), (4.8, 0.8), (250, 250, 255)), ("cylx", (8.6, 9.6, -3.4), (5.6, 1.3), (255, 250, 240)),
+              ("cylx", (8.0, 8.3, -3.4), (4.2, 1.2), (246, 236, 220)), ("cylx", (7.4, 7.1, -3.4), (2.8, 1.1), (236, 222, 200))),
+        front=(("cylx", (0, 9.5, -1.0), (34.6, 1.5), (240, 218, 180)), ("cyl", (-17.3, 6.0, -0.4), (12.0, 1.9), (255, 122, 92)), ("cyl", (17.3, 6.0, -0.4), (12.0, 1.9), (255, 122, 92))),
         blocks={
-            "CadarcoNeon": (("cyl", (0, 0.2, 0), (0.4, 1.9), (250, 250, 255)), ("cyl", (0, 1.2, 0), (1.6, 1.3), (90, 255, 190), "Neon"), ("cyl", (0, 2.2, 0), (0.4, 1.9), (250, 250, 255))),
+            "CadarcoNeon": (("cyl", (0, 0.2, 0), (0.4, 1.9), (250, 250, 255)), ("cyl", (0, 1.2, 0), (1.6, 1.3), (84, 196, 164)), ("cyl", (0, 2.2, 0), (0.4, 1.9), (250, 250, 255))),
             "TenisFoguete": (("cylx", (0, 0.35, 0), (2.4, 0.7), (250, 250, 255)), ("ball", (-0.75, 0.95, 0), 1.2, (240, 84, 84)), ("cyl", (0.5, 1.3, 0), (1.7, 1.2), (240, 84, 84)), ("cylx", (1.45, 0.9, 0), (0.9, 0.7), (255, 176, 46))),
             "TenisDiamante": (("cylx", (0, 0.35, 0), (2.4, 0.7), (255, 255, 255)), ("ball", (-0.75, 0.95, 0), 1.2, (170, 236, 255), "Glass", 0.2), ("cyl", (0.5, 1.3, 0), (1.7, 1.2), (170, 236, 255), "Glass", 0.2)),
-            "ParedeTenis": (("box", (0, 4.0, 0.5), (8, 8, 1.5), (74, 62, 150), "solid"), ("cylx", (-2.2, 5.9, -0.6), (2.4, 1.2), (60, 240, 190)), ("cylx", (2.0, 5.9, -0.6), (2.4, 1.2), (255, 210, 60)), ("cylx", (-2.0, 2.9, -0.6), (2.4, 1.2), (240, 84, 84)),
+            "ParedeTenis": (("box", (0, 4.0, 0.5), (8, 8, 1.5), (74, 62, 150), "solid"), ("cylx", (-2.2, 5.9, -0.6), (2.4, 1.2), (98, 190, 164)), ("cylx", (2.0, 5.9, -0.6), (2.4, 1.2), (255, 210, 60)), ("cylx", (-2.0, 2.9, -0.6), (2.4, 1.2), (240, 84, 84)),
                             ("cylx", (2.2, 2.9, -0.6), (2.4, 1.2), (250, 250, 255))),
-            "ProvadorTenis": (("box", (0, 3.5, 1.3), (7, 7, 1.4), (74, 62, 150), "solid"), ("cyl", (-2.5, 3.5, 0.0), (7.0, 1.9), (255, 92, 170), "solid"), ("cyl", (2.5, 3.5, 0.0), (7.0, 1.9), (255, 92, 170), "solid"),
+            "ProvadorTenis": (("box", (0, 3.5, 1.3), (7, 7, 1.4), (74, 62, 150), "solid"), ("cyl", (-2.5, 3.5, 0.0), (7.0, 1.9), (255, 122, 92), "solid"), ("cyl", (2.5, 3.5, 0.0), (7.0, 1.9), (255, 122, 92), "solid"),
                               ("cylx", (0, 1.0, -0.6), (3.2, 1.8), (250, 250, 255), "solid")),
         },
-        lamp=(170, 255, 226), limits=NEXT_LIMITS,
+        lamp=(255, 226, 190), shine=0.55, limits=NEXT_LIMITS,
     ),
     "Antiquario": dict(
         zone=5, side=1, start=1082,
@@ -199,7 +202,7 @@ SHOPS = {
         items=(("VasoRachado", (92, 142, 204)), ("QuadroCapivara", (255, 204, 64)), ("CoroaRei", (255, 204, 64))),
         furniture=(("PianoVelho", (8, 6.5, 4), (104, 58, 40)), ("CristaleiraVelha", (7.5, 8.5, 3), (122, 40, 58))),
         # o gramofone: a caixa de madeira, o disco, o braço e a corneta que abre para a rua e para o -x
-        mark=(("box", (3.4, 1.9, 0.4), (9.4, 3.8, 7.4), (134, 72, 46)), ("box", (3.4, 0.4, 0.4), (10.4, 0.8, 8.2), (92, 46, 32)), ("cyl", (3.4, 4.1, 0.4), (0.5, 6.6), (30, 28, 34)), ("cyl", (3.4, 4.3, 0.4), (0.5, 2.3), (214, 64, 64)),
+        mark=(("box", (3.4, 2.1, 0.4), (9.4, 3.4, 7.4), (134, 72, 46)), ("box", (3.4, 0.4, 0.4), (10.4, 0.8, 8.2), (92, 46, 32)), ("cyl", (3.4, 4.1, 0.4), (0.5, 6.6), (30, 28, 34)), ("cyl", (3.4, 4.3, 0.4), (0.5, 2.3), (214, 64, 64)),
               ("cyl", (7.0, 6.6, 1.6), (5.6, 1.0), GOLD), ("ball", (6.6, 9.4, 1.4), 1.9, GOLD), ("ball", (5.0, 10.4, 0.8), 2.6, GOLD), ("cylz", (3.4, 10.6, -0.6), (1.8, 4.0), GOLD), ("cylz", (2.4, 10.5, -2.0), (1.4, 6.6), GOLD),
               ("cylz", (1.6, 10.4, -3.1), (1.0, 9.4), (255, 214, 96)), ("cylz", (1.6, 10.4, -3.7), (0.3, 8.0), (196, 128, 36)), ("cylz", (1.8, 10.4, -3.9), (0.3, 3.4), (110, 62, 24))),
         front=(("cylx", (0, 9.5, -1.0), (34.6, 1.5), (255, 232, 178)), ("cyl", (-17.3, 6.0, -0.4), (12.0, 1.9), GOLD), ("cyl", (17.3, 6.0, -0.4), (12.0, 1.9), GOLD)),
@@ -207,16 +210,17 @@ SHOPS = {
             "VasoRachado": (("ball", (0, 1.0, 0), 1.9, (92, 142, 204)), ("cyl", (0, 1.95, 0), (0.7, 0.9), (92, 142, 204)), ("cyl", (0, 2.35, 0), (0.25, 1.4), (240, 246, 252)), ("box", (0.35, 1.1, -0.88), (1.0, 0.25, 0.16), (252, 240, 190))),
             "QuadroCapivara": (("box", (0, 1.35, 0.1), (2.6, 2.4, 0.3), GOLD), ("box", (0, 1.35, -0.08), (2.0, 1.8, 0.12), (120, 176, 156)), ("ball", (0, 1.3, 0.0), 1.2, (158, 102, 62)), ("ball", (0, 1.1, -0.5), 0.6, (190, 134, 86))),
             "CoroaRei": (("cyl", (0, 0.6, 0), (1.0, 2.1), GOLD), ("ball", (0, 1.05, 0), 1.7, (190, 34, 66)), ("ball", (-0.85, 1.4, 0), 0.6, GOLD), ("ball", (0.85, 1.4, 0), 0.6, GOLD), ("ball", (0, 2.0, 0), 0.7, GOLD)),
-            "PianoVelho": (("box", (0, 3.2, 0.9), (8, 6.4, 2.2), (104, 58, 40), "solid"), ("box", (0, 1.4, -0.9), (7.4, 2.8, 1.7), (104, 58, 40), "solid"), ("box", (0, 2.95, -1.0), (7.0, 0.3, 1.5), (252, 246, 232)), ("box", (0, 3.15, -0.7), (6.6, 0.3, 0.8), (34, 30, 34))),
+            "PianoVelho": (("box", (0, 3.2, 0.9), (8, 6.4, 2.2), (104, 58, 40), "solid"), ("box", (0, 1.45, -0.9), (7.4, 2.7, 1.7), (104, 58, 40), "solid"), ("box", (0, 2.95, -1.0), (7.0, 0.3, 1.5), (252, 246, 232)), ("box", (0, 3.15, -0.7), (6.6, 0.3, 0.8), (34, 30, 34))),
             "CristaleiraVelha": (("box", (0, 4.2, 0.5), (7.5, 8.4, 2.0), (122, 40, 58), "solid"), ("box", (0, 5.2, -0.7), (6.4, 5.0, 0.6), (210, 236, 246), "Glass", 0.55), ("cylz", (-1.5, 5.6, -0.6), (0.2, 1.9), (120, 160, 214)), ("cylz", (1.4, 4.4, -0.6), (0.2, 1.7), GOLD)),
         },
         lamp=(255, 226, 170), limits=NEXT_LIMITS,
         # a palmeira muda de canteiro, e o banco e a lixeira da calçada, que tapavam a vitrine, vão para a frente da joalheria
-        slide={"RoyalPalm": -56.0, "Bench": 12.0, "Bin": 24.0}, hangs=(("Bench", 1139.0), ("Bin", 1133.0)),
+        # (a árvore do gramado do lado anda também: sem ela o trecho ficava ralo, test_lawn_scatter)
+        slide={"RoyalPalm": -56.0, "Bench": 12.0, "Bin": 24.0, "LawnTree": -20.0}, hangs=(("Bench", 1139.0), ("Bin", 1133.0)),
     ),
     "Cambio": dict(
         zone=6, side=1, start=1288,
-        wall=(162, 202, 148), trim=(26, 92, 72), floor=(202, 180, 136), roof=(40, 134, 98), counter=(176, 104, 62),
+        wall=(142, 178, 116), trim=(255, 198, 64), floor=(206, 192, 150), roof=(62, 142, 90), counter=(176, 104, 62),
         sign="MOEDA FORTE", text=(255, 226, 120),
         items=(("Cofrinho", (255, 160, 190)), ("BarraOuro", (255, 204, 64)), ("MoedaGigante", (255, 204, 64))),
         furniture=(("CofreMoedas", (7, 8, 4), (70, 84, 96)), ("MaquinaMoedas", (5.5, 8.5, 4), (24, 104, 74))),
@@ -314,7 +318,7 @@ ROOMS = {
         vivo={"VivoFosseis": dict(rpm=2, label="Voador", at=(0.0, 10.0, 11.4), axis=(0.0, 1.0, 0.0), block=("cyl", (0, 10.2, 11.4), (0.3, 5.0), (246, 236, 206)))}),
     "Tenis": dict(
         solids=(("ShoeBoxes", (-15.7, 3.4, 17.6), (2.6, 6.8, 7.2), (255, 176, 46)), ("SkateRamp", (15.7, 1.6, 17.6), (2.6, 3.2, 7.6), (178, 118, 66))),
-        vivo={"VivoTenis": dict(rpm=3, label="Par", at=(0.0, 9.8, 11.0), axis=(0.0, 1.0, 0.0), block=("ball", (0, 9.8, 11.0), 2.0, (60, 240, 190)))}),
+        vivo={"VivoTenis": dict(rpm=3, label="Par", at=(0.0, 9.8, 11.0), axis=(0.0, 1.0, 0.0), block=("ball", (0, 9.8, 11.0), 2.0, (98, 190, 164)))}),
     "Antiquario": dict(
         solids=(("OldSofa", (-15.7, 2.3, 17.8), (2.6, 4.6, 7.4), (150, 60, 74)), ("Trunks", (15.7, 2.6, 17.8), (2.6, 5.2, 7.0), (134, 84, 50))),
         vivo={"VivoAntiquario": dict(rpm=6, label="Bailarina", at=(0.0, 8.0, 25.4), axis=(0.0, 1.0, 0.0), block=("cyl", (0, 8.0, 25.4), (2.6, 1.6), (255, 170, 190)))}),
@@ -349,7 +353,7 @@ MOVES.update({name: _spin_of(name, spec) for room in ROOMS.values() for name, sp
 # O que se mexe no marco das seis de 27/12: aqui fica só o jeito (graus do balanço, voltas por minuto); o ponto e o eixo são os do modelo. Sem o
 # modelo no models.json não há peça para mexer
 MARK_MOVES = {
-    "TelhadoPetShop": dict(Sway={"Rabo": 14, "Orelha": 6}),
+    "TelhadoPetShop": dict(Sway={"Rabo": 14}),
     "TelhadoSurf": dict(Sway={"Tubarao": 6}),
     "TelhadoFosseis": dict(Sway={"Queixo": 7}),
     "TelhadoTenis": dict(Sway={"AsaA": 12, "AsaB": 12}),
@@ -498,6 +502,8 @@ def _slide(inst, dx):
             i = next(i for i, a in enumerate(common.ANCHORS) if all(abs(p - q) < 1e-6 for p, q in zip(a[1], frame.p)))
             common.ANCHORS[i] = (common.ANCHORS[i][0], moved, *common.ANCHORS[i][2:])
         inst.props["CFrame"] = CF(*moved, frame.r)
+    if getattr(inst, "spec", None):  # o carro parado: o carros.grow, que roda depois, parte daqui
+        inst.spec["x"] += dx
     for child in inst.children:
         _slide(child, dx)
 
@@ -733,7 +739,7 @@ def build_shop(sid):
             decor.D(loot, "Item", x, y + interiors.ITEM_FLOAT + ih / 2, z, iw, ih, idp, color, ry=face, exact=True, shadow=False)
         spot = anchor(loot, name, x, y + interiors.ITEM_FLOAT, z, ry=face, parts=interiors.ITEM_SPIN)
         look = interiors.ITEM_LIGHT
-        spot.add(decor.light(Inst("Attachment", "ItemLight", CFrame=CF(0, 3.2, -1.2)), look["color"], look["range"], look["brightness"]))
+        spot.add(decor.light(Inst("Attachment", "ItemLight", CFrame=CF(0, 3.2, -1.2)), look["color"], look["range"], look["brightness"] * spec.get("shine", 1)))
         loot.attributes["Spin"] = interiors.item_spin_attribute()
     shop.add(items)
 
