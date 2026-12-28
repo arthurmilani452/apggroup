@@ -1605,3 +1605,10 @@ O dono mandou uma gravação, escolheu "Consertar os três" e "Publicar os conse
 - **Decisão FB2 (regra fixa do dono, "tem que ter um ctr grande nessa nova capas", "lembresse disso"): toda capa, ícone e anúncio é feito para o clique.** Um rosto enorme com emoção forte, uma pergunta na cabeça, pouca coisa na imagem, contraste forte, nada escrito ou no máximo uma coisa. Tem que se ler em 300 x 170. A fuga é a principal. Nada de cara de IA nem de imagem clara demais. Mostrar antes de trocar, comparar os números e ficar com a que mais gente clica; nunca prometer resultado.
 - **Conferido:** 228 regras e, na 424 escondida, o jogo inteiro (300 pontos), a entrada (158), a casa (80), o Banco (59) e o começo (31), sem falha. Os 137 grupos de testes passaram no commit anterior (87b9e56); depois do fim do beta foram repetidos só os quatro grupos que ele toca. Depois de publicar, 482 scripts iguais aos testados.
 - **Volta atrás:** 422 (24493ab).
+
+## Sem as casas de quem está fora (28/12/2026, ainda não publicado)
+
+- **Decisão SV1: as vagas da praça voltam a ficar vazias** (`Config.Neighbors.On = false`). O dono perguntou se quem está fora perdia dinheiro; não perdia, e ele escolheu "Tirar essas casas". Só se invade quem está jogando.
+- O código, o campo `Neighbors` do save e os DataStores `Vizinhos_v1` e `VizinhosRecados_v1` ficam guardados, sem uso: ligar de novo é trocar o `false`.
+- A coroa e o gato na máquina continuam, só entre quem está no servidor. Com uma pessoa só, a coroa fica com ela.
+- O recado de quem foi invadido antes desta versão não aparece mais.

@@ -650,6 +650,15 @@ return function(t)
 	-- NO JOGO: o que ficou ligado nos outros arquivos ----------------------------------------------------------------------------------
 	t.eq(#Neighbors.Bases(), 0, "sem o Init, nenhuma casa")
 	t.eq(Neighbors.Yield(), nil)
+	-- dono, 28/12: "Tirar essas casas". Desligado, o jogo responde como se não houvesse ninguém fora, e nada abre os DataStores
+	t.eq(C.On, false, "as casas de quem está fora saíram da praça")
+	local opened = 0
+	local open = Neighbors.Open
+	Neighbors.Open = function() opened += 1 end
+	Neighbors.Init()
+	Neighbors.OnLoaded({}) Neighbors.OnPlayerRemoving({}) Neighbors.Step()
+	t.eq(#Neighbors.Bases(), 0, "desligado, nenhuma casa"); t.eq(Neighbors.PlotOf(1), nil); t.eq(Neighbors.Back({}), nil, "nenhum recado"); t.eq(opened, 0, "e nenhum DataStore aberto")
+	Neighbors.Open = open
 	local main = t.readFile("avenida/src/ServerScriptService/Main.server.luau")
 	local loaded, assign = string.find(main, "Registry.Neighbors.OnLoaded(player)", 1, true), string.find(main, 'step("Plots.Assign"', 1, true)
 	t.check(loaded ~= nil and assign ~= nil and loaded < assign, "a casa dele sai antes de ele ganhar o terreno")

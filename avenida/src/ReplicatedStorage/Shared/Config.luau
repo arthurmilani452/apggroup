@@ -6701,7 +6701,7 @@ Config.UI.Friends = { W = 790, H = 590, TallH = 716, NarrowW = 700, BeachH = 254
 --   Count          quantas casas com 1, 2, 3... pessoas no servidor; acabou a lista, nenhuma. Sempre sobra pelo menos um terreno livre
 --   Roles          quem aparece, na ordem: Aim = quanto a base dele passa (ou não) da sua, em pontos de Weight. Um degrau da máquina vale Weight.Farm
 Config.Neighbors = {
-	On = true,
+	On = false, -- DESLIGADO (dono, 28/12: "Tirar essas casas"): vaga sem jogador fica vazia, e só se invade quem está jogando. true = as casas voltam
 	Store = "Vizinhos_v1", Notes = "VizinhosRecados_v1",
 	Count = { 3, 3, 2, 2, 1 },
 	Roles = { { Id = "Melhor", Aim = 9 }, { Id = "Parecido", Aim = 0 }, { Id = "Fraco", Aim = -12 } } :: { { Id: string, Aim: number } },
