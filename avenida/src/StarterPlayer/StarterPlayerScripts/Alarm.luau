@@ -10,6 +10,7 @@
 	  • Alarm.Start(screenGui, onVisible)  - onVisible(visible, height) avisa o ClientMain para descer os avisos. A tela é a dos avisos, em cima das janelas
 	  • Alarm.SetTop(px)                   - onde a faixa fica (o cronômetro da corrida e a vida do robô moram no alto também)
 	  • Alarm.IsActive()                   - true enquanto há alarme (as cutscenes não rodam nessa hora)
+	  • Alarm.Waiting()                    - estão roubando a casa e a faixa espera a cena acabar: a tela que só fecha quando a pessoa quer (a SENHA DO DIA) sai
 ]]
 
 local Players = game:GetService("Players")
@@ -258,6 +259,10 @@ end
 
 function Alarm.IsActive(): boolean
 	return active
+end
+
+function Alarm.Waiting(): boolean
+	return waiting ~= nil
 end
 
 function Alarm.SetTop(px: number)

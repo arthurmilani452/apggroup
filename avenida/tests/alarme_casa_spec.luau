@@ -3,7 +3,8 @@
 	  1) as contas (Shared/HomeAlarmRules): entrou, toca; pegou a mala, toca de novo; o teto por minuto; quem entra e sai sem parar;
 	  2) o servidor (Game/Invasion de verdade, com o mundo de mentira): quem conta como ladrão, quando a buzina toca e o que cada tela fica sabendo;
 	  3) a tela de quem está perto, do ladrão e do dono (HomeSiren): de onde vem o som, o toque baixo, o fim, os Ajustes e a sirene no telhado;
-	  4) a tela do dono (Alarm): a faixa com a foto, a beirada vermelha, e nada no meio de uma cena.
+	  4) a tela do dono (Alarm): a faixa com a foto, a beirada vermelha, e nada no meio de uma cena;
+	  5) a SENHA DO DIA aberta (CodeGame, Cutscenes e ScreenTurn de verdade): ela sai da frente, sem cortar o prêmio.
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -22,6 +23,7 @@ local function signal(): any
 		table.insert(s.list, c)
 		return c
 	end
+	function s:Wait() coroutine.yield(0) end
 	function s:Fire(...: any)
 		for _, c in table.clone(s.list) do
 			if c.on then
@@ -453,13 +455,16 @@ return function(t)
 			player:SetAttribute(key, value)
 		end
 		player.Character = new("Model", "Eu", nil, { new("Part", "HumanoidRootPart", { Position = Vector3.new(0, 3, 40) }) })
-		local function gable(z: number): any
-			return new("WedgePart", "Gable", { Position = Vector3.new(0, RIDGE - 2.6, z), Size = Vector3.new(20, 5.2, 11), CFrame = CFrame.new(0, RIDGE - 2.6, z) })
+		local look = me.Look or { W = 20, D = 22, H = 10, Rise = 5.2 } -- a cumeeira no z 0, a parede da frente no +z
+		local half = look.D / 2
+		local function gable(side: number): any
+			local at = CFrame.new(0, look.H + look.Rise / 2, side * half / 2)
+			return new("WedgePart", "Gable", { Position = at.Position, Size = Vector3.new(look.W, look.Rise, half), CFrame = at })
 		end
-		local door = new("Attachment", "Door", { WorldPosition = Vector3.new(0, 0, 11), WorldCFrame = CFrame.new(0, 0, 11), Position = Vector3.new(0, 0, 11) })
+		local door = new("Attachment", "Door", { WorldPosition = Vector3.new(0, 0, half), WorldCFrame = CFrame.new(0, 0, half), Position = Vector3.new(0, 0, half) })
 		local plot = new("Model", "Plot1", nil, {
 			new("Part", "Anchors", { CFrame = CFrame.new(0, 0, 0), Position = Vector3.zero }, { door }),
-			new("Model", "Built", nil, { new("Model", "House", nil, { gable(5.5), gable(-5.5) }) }),
+			new("Model", "Built", nil, { new("Model", "House", nil, { gable(1), gable(-1) }) }),
 		})
 		plot:SetAttribute("Owner", 1)
 		local world = new("Workspace", "Workspace", nil, { new("Folder", "Plots", nil, { plot }) })
@@ -686,6 +691,67 @@ return function(t)
 		local light = look({ LowGfx = true })
 		t.check(light.parts >= 5 and #light.lights == 0 and light.beams == 0, "gráficos leves: a peça, sem luz nem facho")
 	end
+	do -- a casa da coroa (CrownFX), que paira em cima da cumeeira: a sirene nasce na frente dela, no telhado, sem uma entrar na outra nem tapar a outra
+		local RIM = 5.28 -- o raio do aro da coroa grande (CoroaAvenida, no art/blender/Disputa.py), vezes o tamanho dela em cada casa
+		for level, look in Config.PlotLook.House do
+			local seat, half = Config.Crown.Seat[level], look.D / 2
+			local foot, rim, axis = seat[1] - Config.CrownLook.Bob[1], RIM * seat[3], half + seat[2]
+			local function rise(crown: number): (any, any)
+				local w = screen({ UserId = 9, Look = look })
+				local dispute = new("Folder", "Dispute", { Parent = w.services.ReplicatedStorage })
+				dispute:SetAttribute("Crown", crown)
+				w.module("HomeSiren").Start()
+				w.ring()
+				w.pass(1.2)
+				return w, dispute
+			end
+			local function base(w: any): any return w.folder:FindFirstChild("Base", true) end
+			-- cada peça: o raio dela deitada, e de que altura até que altura
+			local function gap(w: any): number
+				local least = math.huge
+				for _, d in w.folder:GetDescendants() do
+					if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
+						local at, stands = d.CFrame.Position, d.Name == "Base" or d.Name == "Ring" or d.Name == "Lens" or d.Name == "Leg"
+						local r = if stands then d.Size.Y / 2 else math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2
+						local tall = if stands then d.Size.X / 2 else r
+						if at.Y + tall > foot then
+							local wide = if stands then r else math.sqrt(math.max(0, r * r - math.max(0, foot - at.Y) ^ 2)) -- da bola, só a fatia que passa do pé da coroa
+							least = math.min(least, math.sqrt(at.X ^ 2 + (at.Z - axis) ^ 2) - wide - rim)
+						end
+					end
+				end
+				return least
+			end
+			local plain = rise(2) -- a coroa está em outra casa
+			t.check(math.abs(base(plain).CFrame.Position.Z) < 0.01 and gap(plain) < 0, "casa " .. level .. ": sem a coroa, no meio do telhado")
+			local w, dispute = rise(1)
+			t.check(gap(w) > 0.2, "casa " .. level .. ": a sirene não entra na coroa (folga " .. string.format("%.2f", gap(w)) .. ")")
+			local at, size = base(w).CFrame.Position, base(w).Size
+			local ring = w.folder:FindFirstChild("Ring", true)
+			t.check(at.Z + ring.Size.Y / 2 < half + Config.PlotLook.Roof.Eave, "casa " .. level .. ": e não passa do beiral")
+			local slope = look.Rise / half
+			t.check(at.Y - size.X / 2 < look.H + look.Rise - (at.Z + size.Y / 2) * slope + 0.3, "casa " .. level .. ": o pé entra no telhado até na beirada de baixo")
+			local dome = w.folder:FindFirstChild("Dome", true)
+			local top, z = dome.CFrame.Position.Y + dome.Size.Y / 2, dome.CFrame.Position.Z
+			t.check(top > look.H + look.Rise - z * slope + 3, "casa " .. level .. ": e a cúpula aparece inteira")
+			local eye = Vector3.new(0, 5.5, half + 32) -- quem está na rua
+			local line = top + (top - eye.Y) / (eye.Z - z) * (z - axis - rim)
+			t.check(line - foot < 1.6, "casa " .. level .. ": da rua, ela tapa no máximo o rodapé da coroa (" .. string.format("%.2f", line - foot) .. ")")
+			-- a coroa chegou no meio do alarme (o dono daqui acabou de tomar): a sirene muda de lugar; foi embora: não precisa voltar
+			local late, there = rise(0)
+			t.check(math.abs(base(late).CFrame.Position.Z) < 0.01, "casa " .. level .. ": ninguém com a coroa")
+			there:SetAttribute("Crown", 1)
+			late.pass(1)
+			t.check(gap(late) > 0.2 and #late.folder:GetChildren() == 1, "casa " .. level .. ": a coroa pousou, a sirene sai de baixo")
+			there:SetAttribute("Crown", 2)
+			late.pass(0.1)
+			t.check(gap(late) > 0.2 and #late.heard() == 1, "casa " .. level .. ": e a coroa foi embora: tudo continua")
+			dispute:SetAttribute("Crown", 1)
+			w.plot:SetAttribute("Robber", nil)
+			w.pass(C.After + 1)
+			t.check(#w.folder:GetChildren() == 0 and #w.warns == 0, "casa " .. level .. ": e some sozinha")
+		end
+	end
 	do -- entrou no servidor com o roubo no meio: vê a sirene e escuta o toque baixo, sem a buzina atrasada
 		local w = screen({ UserId = 9 })
 		w.plot:SetAttribute("Horn", 7)
@@ -827,5 +893,103 @@ return function(t)
 		local w = owner()
 		w.rob(false)
 		t.check(w.banner.Visible and #w.rings == 1 and w.rings[1].loud == false, "sem a buzina, só o toque baixo")
+	end
+
+	-----------------------------------------------------------------
+	-- 5) a SENHA DO DIA: para o alarme ela é uma cena, e só acaba quando a pessoa quer
+	-----------------------------------------------------------------
+	local D = Config.DailyCode
+	local function code(state: { [string]: any }, reply: any): any
+		local w = owner()
+		local shared = w.services.ReplicatedStorage:FindFirstChild("Shared")
+		for _, name in { "NatalScreenRules", "CodeRules", "RobberyRules", "HeistRules", "CutRules", "OpeningRules" } do
+			new("ModuleScript", name, { Parent = shared })
+			w.modules[name] = t.require("ReplicatedStorage/Shared/" .. name)
+		end
+		local all = new("PlayerGui", "PlayerGui", { Parent = w.player })
+		w.toasts = w.banner.Parent -- a tela dos avisos, onde a faixa mora (a cena a esconde)
+		w.toasts.Name, w.toasts.Enabled, w.toasts.Parent = "AvenidaToasts", true, all
+		w.player:SetAttribute("Tutorial", Config.Tutorial.Steps + 1)
+		new("Humanoid", "Humanoid", { Health = 100, MoveDirection = Vector3.zero, Jump = false, Parent = w.player.Character })
+		w.world.CurrentCamera = new("Camera", "Camera", { CFrame = CFrame.new(0, 10, 20), FieldOfView = 70 })
+		local quiet = function() end
+		local services = w.services
+		services.Players.GetPlayers = function() return { w.player } end
+		services.RunService.PreRender, services.RunService.BindToRenderStep, services.RunService.UnbindFromRenderStep = services.RunService.RenderStepped, quiet, quiet
+		services.ContextActionService, services.GuiService = { BindActionAtPriority = quiet, UnbindAction = quiet }, {}
+		services.ProximityPromptService = { Enabled = true, PromptTriggered = signal() }
+		services.UserInputService = { TouchEnabled = true, KeyboardEnabled = false, GetLastInputType = function() return roblox.Enum.UserInputType.Touch end, LastInputTypeChanged = signal() }
+		new("RemoteFunction", "DailyCode", { Parent = services.ReplicatedStorage:FindFirstChild("Remotes"), InvokeServer = function() return reply end })
+		local UI = w.modules.UIKit
+		UI.viewport, UI.popOut = function() return roblox.Vector2.new(812, 375) end, quiet
+		UI.button = function(props) return UI.create("TextButton", props) end
+		UI.burst = function(parent, name) return UI.create("TextLabel", { Name = name, Parent = parent }) end
+		w.modules.FX.Puff, w.modules.UISound, w.modules.Wayfinder = quiet, { Play = quiet }, { Veil = quiet }
+		w.modules.CodePig = setmetatable({
+			Ready = function() return true end, Frame = function() return CFrame.new() end, Act = function(act, over) if over then w.env.task.delay(D.Scene[act], over) end end,
+		}, { __index = function() return quiet end })
+		w.cards = 0
+		w.modules.CodeScreen = { Build = function()
+			return setmetatable({ Card = function() w.cards += 1 end }, { __index = function() return quiet end })
+		end }
+		w.module("ScreenTurn")
+		w.module("Cutscenes")
+		w.CodeGame = w.module("CodeGame")
+		w.CodeGame.Start()
+		w.CodeGame.SetSnapshot(state)
+		function w.screen(): any return all:FindFirstChild("AvenidaCode") end
+		function w.seen(): boolean return w.banner.Visible == true and w.toasts.Enabled == true end
+		return w
+	end
+	local today = { Day = 7, Left = 3600, Tries = {}, Won = false, Over = false, Total = 0 }
+	do
+		local w = code(today)
+		t.check(w.CodeGame.Open() and w.screen() ~= nil, "a tela da senha abre")
+		w.pass(20)
+		t.check(w.screen() ~= nil and not w.toasts.Enabled, "fica aberta o tempo que a pessoa quiser, sem os avisos")
+		w.rob(true)
+		w.pass(0.9)
+		t.eq(w.screen(), nil, "estão roubando a casa dela: a senha sai da frente")
+		t.check(w.seen() and w.edge, "em 1 s ela vê a faixa e a beirada")
+		t.check(#w.rings == 1 and w.rings[1].loud, "e escuta a buzina, uma vez só")
+	end
+	do -- no meio do prêmio: o porco espirra as moedas, o cartão aparece, e aí sim
+		local won = { Day = 7, Left = 3600, Tries = {}, Won = true, Over = true, Total = 1, Code = "1234" }
+		local w = code(today, { Ok = true, Money = 900, Result = { Marks = { 2, 2, 2, 2 }, N = 1, Won = true, Over = true, Near = false }, State = won })
+		w.CodeGame.Open()
+		w.pass(1)
+		for n = 1, D.Slots do
+			w.CodeGame.Key(n)
+		end
+		w.env.task.spawn(w.CodeGame.Try)
+		w.pass(0.2)
+		w.rob(true) -- a resposta ainda está virando
+		w.pass(D.Slots * D.Scene.Flip + D.Scene.Read + D.Scene.Sneeze - 0.8)
+		t.check(w.screen() ~= nil and w.cards == 0 and #w.rings == 0, "o prêmio dela não é cortado")
+		w.pass(1)
+		t.check(w.screen() ~= nil and w.cards == 1, "e dá para ver o cartão")
+		w.pass(D.UI.Robbed + 1)
+		t.check(w.screen() == nil and w.seen() and #w.rings == 1, "depois a senha sai, e o alarme toca")
+	end
+	do -- com o cartão do dia aberto há muito tempo, sai na hora
+		local w = code({ Day = 7, Left = 3600, Tries = {}, Won = false, Over = true, Total = 0, Code = "1234" })
+		w.CodeGame.Open()
+		w.pass(20)
+		t.check(w.screen() ~= nil and w.cards == 1, "o cartão do dia")
+		w.rob(true)
+		w.pass(0.9)
+		t.check(w.screen() == nil and w.seen() and #w.rings == 1, "não segura o alarme")
+	end
+	do -- quem já viu o alarme e abriu a senha mesmo assim não é expulsa; pegaram a mala: é notícia nova
+		local w = code(today)
+		w.rob(true)
+		w.pass(1)
+		t.check(w.seen() and #w.rings == 1, "o alarme")
+		w.CodeGame.Open()
+		w.pass(3)
+		t.check(w.screen() ~= nil, "ela sabe, e escolheu jogar")
+		w.rob(true)
+		w.pass(0.9)
+		t.check(w.screen() == nil and w.seen() and #w.rings == 2, "pegaram a mala: aí ela sai")
 	end
 end
