@@ -3,7 +3,8 @@
 	  1) as contas (Shared/HomeAlarmRules): entrou, toca; pegou a mala, toca de novo; o teto por minuto; quem entra e sai sem parar;
 	  2) o servidor (Game/Invasion de verdade, com o mundo de mentira): quem conta como ladrão, quando a buzina toca e o que cada tela fica sabendo;
 	  3) a tela de quem está perto, do ladrão e do dono (HomeSiren): de onde vem o som, o toque baixo, o fim, os Ajustes e a sirene no telhado;
-	  4) a tela do dono (Alarm): a faixa com a foto, a beirada vermelha, e nada no meio de uma cena.
+	  4) a tela do dono (Alarm): a faixa com a foto, a beirada vermelha, e nada no meio de uma cena;
+	  5) a SENHA DO DIA aberta (CodeGame, Cutscenes e ScreenTurn de verdade): ela sai da frente, sem cortar o prêmio.
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -22,6 +23,7 @@ local function signal(): any
 		table.insert(s.list, c)
 		return c
 	end
+	function s:Wait() coroutine.yield(0) end
 	function s:Fire(...: any)
 		for _, c in table.clone(s.list) do
 			if c.on then
@@ -827,5 +829,103 @@ return function(t)
 		local w = owner()
 		w.rob(false)
 		t.check(w.banner.Visible and #w.rings == 1 and w.rings[1].loud == false, "sem a buzina, só o toque baixo")
+	end
+
+	-----------------------------------------------------------------
+	-- 5) a SENHA DO DIA: para o alarme ela é uma cena, e só acaba quando a pessoa quer
+	-----------------------------------------------------------------
+	local D = Config.DailyCode
+	local function code(state: { [string]: any }, reply: any): any
+		local w = owner()
+		local shared = w.services.ReplicatedStorage:FindFirstChild("Shared")
+		for _, name in { "NatalScreenRules", "CodeRules", "RobberyRules", "HeistRules", "CutRules", "OpeningRules" } do
+			new("ModuleScript", name, { Parent = shared })
+			w.modules[name] = t.require("ReplicatedStorage/Shared/" .. name)
+		end
+		local all = new("PlayerGui", "PlayerGui", { Parent = w.player })
+		w.toasts = w.banner.Parent -- a tela dos avisos, onde a faixa mora (a cena a esconde)
+		w.toasts.Name, w.toasts.Enabled, w.toasts.Parent = "AvenidaToasts", true, all
+		w.player:SetAttribute("Tutorial", Config.Tutorial.Steps + 1)
+		new("Humanoid", "Humanoid", { Health = 100, MoveDirection = Vector3.zero, Jump = false, Parent = w.player.Character })
+		w.world.CurrentCamera = new("Camera", "Camera", { CFrame = CFrame.new(0, 10, 20), FieldOfView = 70 })
+		local quiet = function() end
+		local services = w.services
+		services.Players.GetPlayers = function() return { w.player } end
+		services.RunService.PreRender, services.RunService.BindToRenderStep, services.RunService.UnbindFromRenderStep = services.RunService.RenderStepped, quiet, quiet
+		services.ContextActionService, services.GuiService = { BindActionAtPriority = quiet, UnbindAction = quiet }, {}
+		services.ProximityPromptService = { Enabled = true, PromptTriggered = signal() }
+		services.UserInputService = { TouchEnabled = true, KeyboardEnabled = false, GetLastInputType = function() return roblox.Enum.UserInputType.Touch end, LastInputTypeChanged = signal() }
+		new("RemoteFunction", "DailyCode", { Parent = services.ReplicatedStorage:FindFirstChild("Remotes"), InvokeServer = function() return reply end })
+		local UI = w.modules.UIKit
+		UI.viewport, UI.popOut = function() return roblox.Vector2.new(812, 375) end, quiet
+		UI.button = function(props) return UI.create("TextButton", props) end
+		UI.burst = function(parent, name) return UI.create("TextLabel", { Name = name, Parent = parent }) end
+		w.modules.FX.Puff, w.modules.UISound, w.modules.Wayfinder = quiet, { Play = quiet }, { Veil = quiet }
+		w.modules.CodePig = setmetatable({
+			Ready = function() return true end, Frame = function() return CFrame.new() end, Act = function(act, over) if over then w.env.task.delay(D.Scene[act], over) end end,
+		}, { __index = function() return quiet end })
+		w.cards = 0
+		w.modules.CodeScreen = { Build = function()
+			return setmetatable({ Card = function() w.cards += 1 end }, { __index = function() return quiet end })
+		end }
+		w.module("ScreenTurn")
+		w.module("Cutscenes")
+		w.CodeGame = w.module("CodeGame")
+		w.CodeGame.Start()
+		w.CodeGame.SetSnapshot(state)
+		function w.screen(): any return all:FindFirstChild("AvenidaCode") end
+		function w.seen(): boolean return w.banner.Visible == true and w.toasts.Enabled == true end
+		return w
+	end
+	local today = { Day = 7, Left = 3600, Tries = {}, Won = false, Over = false, Total = 0 }
+	do
+		local w = code(today)
+		t.check(w.CodeGame.Open() and w.screen() ~= nil, "a tela da senha abre")
+		w.pass(20)
+		t.check(w.screen() ~= nil and not w.toasts.Enabled, "fica aberta o tempo que a pessoa quiser, sem os avisos")
+		w.rob(true)
+		w.pass(0.9)
+		t.eq(w.screen(), nil, "estão roubando a casa dela: a senha sai da frente")
+		t.check(w.seen() and w.edge, "em 1 s ela vê a faixa e a beirada")
+		t.check(#w.rings == 1 and w.rings[1].loud, "e escuta a buzina, uma vez só")
+	end
+	do -- no meio do prêmio: o porco espirra as moedas, o cartão aparece, e aí sim
+		local won = { Day = 7, Left = 3600, Tries = {}, Won = true, Over = true, Total = 1, Code = "1234" }
+		local w = code(today, { Ok = true, Money = 900, Result = { Marks = { 2, 2, 2, 2 }, N = 1, Won = true, Over = true, Near = false }, State = won })
+		w.CodeGame.Open()
+		w.pass(1)
+		for n = 1, D.Slots do
+			w.CodeGame.Key(n)
+		end
+		w.env.task.spawn(w.CodeGame.Try)
+		w.pass(0.2)
+		w.rob(true) -- a resposta ainda está virando
+		w.pass(D.Slots * D.Scene.Flip + D.Scene.Read + D.Scene.Sneeze - 0.8)
+		t.check(w.screen() ~= nil and w.cards == 0 and #w.rings == 0, "o prêmio dela não é cortado")
+		w.pass(1)
+		t.check(w.screen() ~= nil and w.cards == 1, "e dá para ver o cartão")
+		w.pass(D.UI.Robbed + 1)
+		t.check(w.screen() == nil and w.seen() and #w.rings == 1, "depois a senha sai, e o alarme toca")
+	end
+	do -- com o cartão do dia aberto há muito tempo, sai na hora
+		local w = code({ Day = 7, Left = 3600, Tries = {}, Won = false, Over = true, Total = 0, Code = "1234" })
+		w.CodeGame.Open()
+		w.pass(20)
+		t.check(w.screen() ~= nil and w.cards == 1, "o cartão do dia")
+		w.rob(true)
+		w.pass(0.9)
+		t.check(w.screen() == nil and w.seen() and #w.rings == 1, "não segura o alarme")
+	end
+	do -- quem já viu o alarme e abriu a senha mesmo assim não é expulsa; pegaram a mala: é notícia nova
+		local w = code(today)
+		w.rob(true)
+		w.pass(1)
+		t.check(w.seen() and #w.rings == 1, "o alarme")
+		w.CodeGame.Open()
+		w.pass(3)
+		t.check(w.screen() ~= nil, "ela sabe, e escolheu jogar")
+		w.rob(true)
+		w.pass(0.9)
+		t.check(w.screen() == nil and w.seen() and #w.rings == 2, "pegaram a mala: aí ela sai")
 	end
 end
