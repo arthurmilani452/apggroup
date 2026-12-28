@@ -1741,6 +1741,7 @@ return {
 		TAP_OFF_BY = "{name} arrancou o gato da sua máquina!",
 		TAP_DONE = "O gatinho voltou da casa de {name} com ${amount}!",
 		TAP_GONE = "{name} foi embora, e o gatinho voltou com ${amount}.",
+		TAP_MATE = "{name} agora é do seu bando: o gatinho foi para casa.",
 		-- <<< COROA, GATO E SAPATO DE OURO
 	},
 	en = {
@@ -3472,6 +3473,7 @@ return {
 		TAP_OFF_BY = "{name} unplugged the kitty on your machine!",
 		TAP_DONE = "The kitty came back from {name}'s house with ${amount}!",
 		TAP_GONE = "{name} left, and the kitty came back with ${amount}.",
+		TAP_MATE = "{name} is in your gang now: the kitty went home.",
 		-- <<< COROA, GATO E SAPATO DE OURO
 	},
 }
