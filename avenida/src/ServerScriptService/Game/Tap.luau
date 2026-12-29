@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Rules = require(ReplicatedStorage.Shared.TapRules)
 local Registry = require(script.Parent.Registry)
 
@@ -379,7 +380,7 @@ function Tap.Boxes()
 		local door = anchors and anchors:FindFirstChild("Door")
 		if data and anchors and anchors:IsA("BasePart") and door and door:IsA("Attachment") then
 			on[index] = true
-			local at = C.Box[math.clamp(math.floor(tonumber(data.House) or 1), 1, #C.Box)]
+			local at = C.Box[if LevelRules.IsTower(LevelRules.Level(data)) then #C.Box else math.clamp(math.floor(tonumber(data.House) or 1), 1, #C.Box - 1)] -- o último é o do prédio
 			local box = boxes[index]
 			if not box then
 				box = Instance.new("Part")

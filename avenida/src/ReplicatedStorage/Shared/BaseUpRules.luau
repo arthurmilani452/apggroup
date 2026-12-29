@@ -84,10 +84,11 @@ function BaseUpRules.Pick(child: string, floor: number?, name: string, level: nu
 		-- a antiga: o que o nível novo não tem mais (o telhado do andar que ganhou outro em cima); a nova: o que o de antes não tinha
 		local other = floorOf(if old then level else before, floor)
 		return other == nil or not LevelRules.Keeps(name, other.Step, other.Top)
-	elseif child == "Fence" or child == "Gate" then
+	elseif child == "Fence" or child == "Gate" or string.sub(child, 1, 8) == "Portaria" then
 		return was ~= now or (not old and not LevelRules.Keeps(name, step, false))
 	end
-	return LevelRules.Gives(before).House ~= LevelRules.Gives(level).House -- a casa da frente
+	-- a casa da frente (só a madeira tem) e o que mora na porta dela
+	return LevelRules.IsTower(before) ~= LevelRules.IsTower(level) or (not LevelRules.IsTower(level) and LevelRules.Gives(before).House ~= LevelRules.Gives(level).House)
 end
 
 function BaseUpRules.Total(): number

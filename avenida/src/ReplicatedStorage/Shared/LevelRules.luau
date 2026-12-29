@@ -169,6 +169,52 @@ function LevelRules.Floors(level: number): { Floor }
 	return out
 end
 
+-- da Pedra em diante a base é o prédio, no lugar da casa; antes, o barraco com o puxadinho
+function LevelRules.IsTower(level: number): boolean
+	local _, now = LevelRules.Ore(level)
+	return now >= 2
+end
+
+-- o alto do prédio, com o enfeite do telhado (0 = ainda não há prédio)
+function LevelRules.Roof(level: number): number
+	local list = if LevelRules.IsTower(level) then LevelRules.Floors(level) else {}
+	local last = list[#list]
+	return if last then last.Y + last.Ore.Top else 0
+end
+
+-- o que ocupa o chão no lugar da casa, no frame da porta: { x0, x1, y1, z0, z1 }. A portaria e o corpo do prédio, ou o barraco
+function LevelRules.Masses(level: number, door: number): { { number } }
+	if not LevelRules.IsTower(level) then
+		local look = Config.PlotLook.House[LevelRules.Gives(level).House]
+		return { { -look.W / 2, look.W / 2, look.H + look.Rise, -look.D, 0 } }
+	end
+	local T, P, list = Book.Tower, Book.Porch, LevelRules.Floors(level)
+	local last = list[#list]
+	local tall = last.Y + T.Floor * (if last.Index == 2 then T.Low else 1)
+	return { { -P.W / 2, P.W / 2, P.H, P.Back, P.Front }, { -T.W / 2, T.W / 2, tall, T.Z - T.D / 2 - door, T.Z + T.D / 2 - door } }
+end
+
+-- o andar tem o anexo de trás? (a peça "P2_" da Pedra e "P3_" dos outros, no modelo)
+function LevelRules.HasAnnex(floor: Floor): boolean
+	return floor.Index >= 2 and floor.Step >= (if floor.Index == 2 then 2 else 3)
+end
+
+-- alguma coisa passa pelo meio do muro de trás? (o puxadinho do barraco ou o anexo do térreo)
+function LevelRules.CrossesBack(level: number): boolean
+	local first = LevelRules.Floors(level)[1]
+	return first ~= nil and (first.Index == 1 or LevelRules.HasAnnex(first))
+end
+
+-- dentro do que ocupa o chão no lugar da casa? (x, y, z no frame da porta; encostado pelo lado de fora não conta)
+function LevelRules.Within(level: number, door: number, x: number, y: number, z: number): boolean
+	for _, m in LevelRules.Masses(level, door) do
+		if x > m[1] + 0.2 and x < m[2] - 0.2 and y > 0 and y < m[3] and z > m[4] + 0.2 and z < m[5] - 0.2 then
+			return true
+		end
+	end
+	return false
+end
+
 function LevelRules.Keeps(name: string, step: number, top: boolean): boolean
 	local roof = string.match(name, "^Topo(%d?)_")
 	local need = roof or string.match(name, "^P(%d)_")

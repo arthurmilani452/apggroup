@@ -718,48 +718,60 @@ local function sendTitleDone()
 	player:SetAttribute("TitleStage", "Pronto") -- a tela de carregamento sai (o título já avisou; aqui é para quando ele falha)
 	Remotes:WaitForChild("TitleDone"):FireServer()
 end
-local titleOk, titleErr = pcall(Cutscenes.Title, sendTitleDone)
-if not titleOk then
-	warn("[ClientMain] título falhou:", titleErr)
-	sendTitleDone()
+do
+	local titleOk, titleErr = pcall(Cutscenes.Title, sendTitleDone)
+	if not titleOk then
+		warn("[ClientMain] título falhou:", titleErr)
+		sendTitleDone()
+	end
 end
 
 -- HUD e filtro de prompts separados: um que falha não congela o outro
-local mounted, mountErr = pcall(Hud.Mount, gui)
-if mounted then
-	hudReady = true
-	if latestState ~= nil then
-		pcall(Hud.Update, latestState)
+do
+	local mounted, mountErr = pcall(Hud.Mount, gui)
+	if mounted then
+		hudReady = true
+		if latestState ~= nil then
+			pcall(Hud.Update, latestState)
+		end
+	else
+		warn("[ClientMain] HUD falhou:", mountErr)
 	end
-else
-	warn("[ClientMain] HUD falhou:", mountErr)
 end
-local filterStarted, filterErr = pcall(PromptFilter.Start)
-if filterStarted then
-	filterReady = true
-	if latestState ~= nil then
-		pcall(PromptFilter.SetSnapshot, latestState)
+do
+	local filterStarted, filterErr = pcall(PromptFilter.Start)
+	if filterStarted then
+		filterReady = true
+		if latestState ~= nil then
+			pcall(PromptFilter.SetSnapshot, latestState)
+		end
+	else
+		warn("[ClientMain] PromptFilter falhou:", filterErr)
 	end
-else
-	warn("[ClientMain] PromptFilter falhou:", filterErr)
 end
-local promptOk, promptErr = pcall(PromptUI.Start, PromptFilter.SetStyle)
-if not promptOk then
-	warn("[ClientMain] PromptUI falhou:", promptErr)
-	pcall(PromptFilter.SetStyle, Enum.ProximityPromptStyle.Default)
+do
+	local promptOk, promptErr = pcall(PromptUI.Start, PromptFilter.SetStyle)
+	if not promptOk then
+		warn("[ClientMain] PromptUI falhou:", promptErr)
+		pcall(PromptFilter.SetStyle, Enum.ProximityPromptStyle.Default)
+	end
 end
 
 -- a barra das armas e o ataque (clique, ferramenta ou o botão do celular); se falharem, o resto da tela continua
-local barOk, barErr = pcall(function()
-	WeaponBar.Start(gui)
-	WeaponBar.Update(latestState)
-end)
-if not barOk then
-	warn("[ClientMain] WeaponBar falhou:", barErr)
+do
+	local barOk, barErr = pcall(function()
+		WeaponBar.Start(gui)
+		WeaponBar.Update(latestState)
+	end)
+	if not barOk then
+		warn("[ClientMain] WeaponBar falhou:", barErr)
+	end
 end
-local attackOk, attackErr = pcall(AttackInput.Start, gui)
-if not attackOk then
-	warn("[ClientMain] AttackInput falhou:", attackErr)
+do
+	local attackOk, attackErr = pcall(AttackInput.Start, gui)
+	if not attackOk then
+		warn("[ClientMain] AttackInput falhou:", attackErr)
+	end
 end
 
 ---------------------------------------------------------------------
@@ -1407,12 +1419,14 @@ end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTop) -- virou o celular
 
 TutorialUI.Notes = StartTrail.Guiding -- enquanto as notas mostram o caminho, as setas do chão somem
-local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
-	tutorialShift = if visible then height * UI.currentScale() else 0
-	layoutTop()
-end)
-if not tutorialStarted then
-	warn("[ClientMain] TutorialUI falhou:", tutorialStartErr)
+do
+	local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
+		tutorialShift = if visible then height * UI.currentScale() else 0
+		layoutTop()
+	end)
+	if not tutorialStarted then
+		warn("[ClientMain] TutorialUI falhou:", tutorialStartErr)
+	end
 end
 if latestState ~= nil then
 	pcall(TutorialUI.Update, latestState)
@@ -1420,12 +1434,14 @@ end
 
 Hud.Truck = ArmoredTruck.Eta -- no último minuto, o relógio das lojas vira o do carro-forte
 RouteGuide.OnCarry = Hud.SetStockHidden -- com o malote na mão, o relógio das lojas some
-local routeStarted, routeStartErr = pcall(RouteGuide.Start, function(visible: boolean, height: number)
-	routeHeight = if visible then height else 0
-	layoutTop()
-end)
-if not routeStarted then
-	warn("[ClientMain] RouteGuide falhou:", routeStartErr)
+do
+	local routeStarted, routeStartErr = pcall(RouteGuide.Start, function(visible: boolean, height: number)
+		routeHeight = if visible then height else 0
+		layoutTop()
+	end)
+	if not routeStarted then
+		warn("[ClientMain] RouteGuide falhou:", routeStartErr)
+	end
 end
 
 -- o nome dourado do VIP no bate-papo, e o do dono do jogo com o selo na frente (o resto da mensagem fica como o Roblox mandou)
@@ -1442,12 +1458,14 @@ TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 end
 
 -- na tela dos avisos: a do jogo fica atrás de qualquer janela aberta, e a pessoa ouviria a buzina sem ver o que é
-local alarmOk, alarmErr = pcall(Alarm.Start, toastGui, function(visible: boolean, height: number)
-	alarmShift = if visible then height * UI.currentScale() else 0
-	layoutTop()
-end)
-if not alarmOk then
-	warn("[ClientMain] Alarm falhou:", alarmErr)
+do
+	local alarmOk, alarmErr = pcall(Alarm.Start, toastGui, function(visible: boolean, height: number)
+		alarmShift = if visible then height * UI.currentScale() else 0
+		layoutTop()
+	end)
+	if not alarmOk then
+		warn("[ClientMain] Alarm falhou:", alarmErr)
+	end
 end
 
 -- as poças da Cidade Neon: o espirro de quem corre, o tombo do policial e a poça que enche de novo; puro enfeite (ele mesmo ouve o Event)

@@ -147,7 +147,7 @@ local ok, err = pcall(function()
 	r.quiet = say() == Locale.T("MENU_NEXT_NONE") and not line().Tap.Visible and speed() -- sem State
 	state(start({ Wallet = 200 }))
 	task.wait(0.8)
-	r.first = { say(), speed(), math.floor(fill() * 100 + 0.5), line().Tap.Visible, line().Take.Visible, line().Icon.Image == AssetIds.farm }
+	r.first = { say(), speed(), math.floor(fill() * 100 + 0.5), line().Tap.Visible, line().Take.Visible, line().Icon.Image == AssetIds.casa }
 	state(start({ Wallet = 380 }))
 	task.wait(1.2)
 	r.grew = { say(), math.floor(fill() * 100 + 0.5) }

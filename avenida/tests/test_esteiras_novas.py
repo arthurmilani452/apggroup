@@ -1,7 +1,7 @@
 """
 As esteiras refeitas (art/blender/EsteirasNovas.py, 2 e 3: EsteiraNova<n>, a mesma ideia da Esteira<n> com outro acabamento): cabem no palco redondo da
 frente da base, no limite de triângulos (também de longe), com a lona no mesmo lugar, o caminho de quem corre livre, a tela visível, e cada
-peça que mexe com o nome, o ponto e o eixo do Config.FX.Treadmill.New. Modelo sem número no Config.Models não entra no jogo: fica a de sempre.
+peça que mexe com o nome, o ponto e o eixo do Shared/TreadmillLives.New. Modelo sem número no Config.Models não entra no jogo: fica a de sempre.
 """
 import json
 import math
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 sys.path.insert(0, HERE)
 
 import bases  # noqa: E402
-from test_esteiras import CONFIG, MOVES, _belt, _numbers, rows  # noqa: E402
+from test_esteiras import CONFIG, LIVES, MOVES, _belt, _numbers, rows  # noqa: E402
 
 STAGE = (-2.5, 9.5)  # o palco: o meio em x e até onde o desenho vai, em volta dele
 FRONT = 11.7  # a cara (o lado -X, virado para o meio da praça): até onde ela vai, da origem
@@ -28,8 +28,8 @@ NAMES = [f"EsteiraNova{n}" for n in DONE]
 
 
 def _new():
-    """{ n: { rótulo: (ponto, eixo) } } do Config.FX.Treadmill.New."""
-    block = CONFIG[CONFIG.index("Config.FX.Treadmill.New = {"):]
+    """{ n: { rótulo: (ponto, eixo) } } do Shared/TreadmillLives.New."""
+    block = LIVES[LIVES.index("TreadmillLives.New = {"):]
     block = block[:block.index("\n}\n")]
     out = {}
     for n, text in re.findall(r"^\t\[(\d+)\] = \{\n(.*?)^\t\},$", block, re.M | re.S):

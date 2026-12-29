@@ -21,6 +21,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local LookRules = require(ReplicatedStorage.Shared.LookRules)
 local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local Rules = require(ReplicatedStorage.Shared.HomeGuardRules)
@@ -716,7 +717,7 @@ function HomeGuards.Init()
 		House = function(index)
 			local owner = holderOf(index)
 			local data = if owner then Registry.Plots.SaveOf(owner) else nil
-			return if data then tonumber(data.House) or 1 else 1
+			return if data then LevelRules.Level(data) else 1 -- o nível da base: o que ocupa o chão no lugar da casa
 		end,
 		Yard = yard,
 		Crowd = crowd,

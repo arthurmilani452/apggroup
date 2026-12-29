@@ -155,3 +155,32 @@ def test_owner_guide_has_the_revenge_effect():
         assert 'FX.Play("Juros"' in f.read()
     with open(os.path.join(screen, "FX.luau"), encoding="utf-8") as f:
         assert re.search(r"^handlers\.Juros = function", f.read(), re.M)
+
+
+def test_the_poster_and_the_seal_sit_on_every_wall():
+    """O cartaz e o carimbo no portão (Config.RevengeLook.Gate.Spots) ficam na frente do muro de cada minério, nunca enterrados no pilar, e encostados
+    nele: nada flutua."""
+    pytest.importorskip("bpy")
+    from mathutils import Vector
+
+    import test_muralhas
+
+    block = re.search(r"\tGate = \{\n\t\tFar = 110.*?Spots = \{\n(.*?)\n\t\t\}", _read("Config"), re.S).group(1)
+    spots = {int(n): [float(v) for v in at] for n, *at in re.findall(r"\[(\d)\] = \{ X = ([\d.]+), Y = ([\d.]+), Z = ([\d.]+) \}", block)}
+    lift = float(re.search(r"SealY = ([\d.]+)", _read("Config")).group(1))
+    stats = rows()
+    for n in test_muralhas.LEVELS:
+        tree = test_muralhas._tree(test_muralhas._tris(f"Muralha{n}"))
+        x, y, z = spots[min(n, max(spots))]
+        for name, side, up in (("CartazProcurado", 1, 0), ("MarcaCarimbo", -1, lift)):
+            row = stats[name]
+            front, back, wide, tall = z - row["min"][2], z - row["max"][2], row["size"][0] / 2, row["size"][1] / 2  # (a frente da peça é o -Z dela, virado para a rua)
+            seen = []
+            for i in range(9):
+                for j in range(9):
+                    at = Vector((side * x + wide * (i / 4 - 1) * 0.95, y + up + tall * (j / 4 - 1) * 0.95, 60))
+                    hit = tree.ray_cast(at, Vector((0, 0, -1)), 30)
+                    if hit[0] is not None:
+                        seen.append(hit[0].z - test_muralhas.GATE_Z)
+            assert seen and max(seen) < front - 0.03, (n, name, "enterrado no muro", round(max(seen), 2), round(front, 2))
+            assert max(seen) > back - 0.3, (n, name, "solto no ar", round(max(seen), 2), round(back, 2))

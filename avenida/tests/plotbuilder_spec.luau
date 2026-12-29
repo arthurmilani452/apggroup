@@ -316,8 +316,8 @@ return function(t)
 				local R, pos, aligned = localFrame(base, part.CFrame)
 				local h = halfExtents(R, part.Size)
 				-- a esteira fica do lado de fora do muro, no palco dela (o bases_spec confere que cabe nele); o resto, dentro do terreno
-				-- o prédio (Tower) cresce para trás do terreno: no meio, sem chegar aos vizinhos
-				local out = if string.sub(fullName(part), 1, 6) == "Tower." then math.abs(pos.X) + h[1] > 16 or pos.Z - h[3] < -64 or pos.Z + h[3] > -18.5
+				-- o prédio (Tower) fica no lugar da casa e passa do muro de trás: no meio, sem chegar aos vizinhos nem à portaria
+				local out = if string.sub(fullName(part), 1, 6) == "Tower." then math.abs(pos.X) + h[1] > 16 or pos.Z - h[3] < -64 or pos.Z + h[3] > -7
 					elseif string.sub(fullName(part), 1, 10) == "Treadmill."
 					then pos.Z - h[3] < Config.Map.PlotDepth / 2 or math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS
 					else math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS or math.abs(pos.Z) + h[3] > Config.Map.PlotDepth / 2 + EPS
@@ -422,8 +422,9 @@ return function(t)
 			t.check(n <= MAX_PARTS, ("casa %d, nível %d: %d peças (máximo %d)"):format(house, farm, n, MAX_PARTS))
 		end
 	end
-	-- piso: o teste não pode ir encolhendo sem ninguém ver (Task 22: 2969 conferidas)
-	t.check(checkedTotal > 2800, "peças conferidas no teste de cintilação: " .. checkedTotal)
+	-- piso: o teste não pode ir encolhendo sem ninguém ver (Task 22: 2969 conferidas; 2423 desde que o prédio tomou o lugar da casa: a
+	-- portaria tem bem menos peças que ela)
+	t.check(checkedTotal > 2350, "peças conferidas no teste de cintilação: " .. checkedTotal)
 	print(("     plotbuilder: maior base %d peças (%s), %d peças conferidas na cintilação"):format(maxParts, maxAt, checkedTotal))
 
 	-- sem pistões: porta e luzes, nenhuma trava; o mesmo terreno sai igual duas vezes
@@ -556,7 +557,7 @@ return function(t)
 		local wall = fenceModel and fenceModel:FindFirstChild("Muralha" .. ore)
 		t.check(wall ~= nil and has(wall, "Muro"), label .. ": o muro do minério entrou")
 		t.check(has(wall, "P2_Lampiao") == (step >= 2) and has(wall, "P3_Faixa") == (step >= 3) and has(wall, "P4_Emblema") == (step >= 4), label .. ": só os passos que já chegaram")
-		t.eq(has(wall, "Fundo"), farm == 1, label .. ": o meio do muro de trás só sem o prédio")
+		t.eq(has(wall, "Fundo"), not LevelRules.CrossesBack(farm), label .. ": o meio do muro de trás sai quando algo passa por ele")
 		for _, name in { "FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR" } do
 			local piece = fenceModel and fenceModel:FindFirstChild(name)
 			t.check(piece ~= nil and piece.CanCollide, label .. ": " .. name .. " sólida")
@@ -574,6 +575,19 @@ return function(t)
 		t.eq(built:FindFirstChild("Gate"):GetAttribute("Level"), ore, label .. ": o Gate diz o minério")
 		local tower = built:FindFirstChild("Tower")
 		local floors = LevelRules.Floors(farm)
+		local front = built:FindFirstChild("House")
+		t.check(front ~= nil and (front:FindFirstChild("WallBack") ~= nil) == not LevelRules.IsTower(farm), label .. ": as paredes da casa só no barraco de madeira")
+		if LevelRules.IsTower(farm) then
+			for lv = 1, 4 do
+				t.check(built:FindFirstChild("Casa" .. lv) == nil, label .. ": sem a casinha: a base é o prédio")
+			end
+			local depth = LevelRules.Masses(farm, -2)
+			t.check(depth[2][5] < depth[1][4] + 0.05, label .. ": a portaria encosta na parede do prédio")
+			for _, name in { "WallFrontL", "WallFrontR", "Lintel", "Floor" } do
+				local piece = front and front:FindFirstChild(name)
+				t.check(piece and piece.CanCollide and not seeThrough(piece), label .. ": a portaria segura o corpo e o golpe (" .. name .. ")")
+			end
+		end
 		t.eq(tower ~= nil, #floors > 0, label .. ": o prédio")
 		t.eq(if tower then #tower:GetChildren() else 0, #floors, label .. ": um modelo por pavimento")
 		for _, f in floors do
@@ -593,13 +607,17 @@ return function(t)
 	do
 		HomeOf.On = true
 		local inHall = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 7, Pistons = {} })
-		t.check(not builder.Waits(inHall, "Cofre") and builder.Waits(inHall, "Casa2"), "com a casa por dentro o terreno não espera o Cofre")
+		t.check(not builder.Waits(inHall, "Cofre") and builder.Waits(inHall, "Porta"), "com a casa por dentro o terreno não espera o Cofre")
+		t.check(not builder.Waits(inHall, "Casa2"), "da Pedra em diante a base é o prédio: não espera a casa")
 		inHall:Destroy()
+		local shack = Shim.Build(builder, plot, 1, { House = 1, Fence = 1, Farm = 2, Pistons = {} })
+		t.check(builder.Waits(shack, "Casa1") and not builder.Waits(shack, "Casa2"), "o barraco espera a casa dele, e só ela")
+		shack:Destroy()
 		HomeOf.On = false
 		local plain = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 7, Pistons = {} })
 		HomeOf.On = true
 		local expected = 0
-		for _, name in { "Casa2", "Muralha3", "PortaoMinerio3", "Predio2", "Predio3", "Cofre", "Porta", "Farm", "Esteira" } do
+		for _, name in { "Muralha3", "PortaoMinerio3", "Predio2", "Predio3", "Cofre", "Porta", "Farm", "Esteira" } do
 			local id = Config.Models[name]
 			if type(id) == "number" and id > 0 then
 				expected += 1
@@ -608,12 +626,12 @@ return function(t)
 		end
 		t.check(expected >= 4, "os modelos da base têm ID em Config.Models")
 		t.check(not builder.Waits(plain, "Banco"), "um modelo que o terreno não usa não é esperado")
-		t.check(not builder.Waits(plain, "Casa"), "o nome inteiro, não um pedaço")
-		t.check(not builder.Waits(plain, "Casa1"), "só a casa do nível")
+		t.check(not builder.Waits(plain, "Port"), "o nome inteiro, não um pedaço")
+		t.check(not builder.Waits(plain, "Casa1") and not builder.Waits(plain, "Casa2"), "o prédio não espera casa nenhuma")
 		plain:Destroy()
 		local withFence = Shim.Build(builderModels, plot, 1, { House = 2, Fence = 3, Farm = 7, Pistons = {} })
 		t.check(not builder.Waits(withFence, "Muralha3"), "com a Muralha3 em Models3D, não espera o muro")
-		t.check(builder.Waits(withFence, "Casa2"), "mas ainda espera a casa")
+		t.check(builder.Waits(withFence, "Porta"), "mas ainda espera a porta")
 		withFence:Destroy()
 		local plotsSrc = fs.readFile("avenida/src/ServerScriptService/Game/Plots.luau")
 		t.check(string.find(plotsSrc, "models3d.ChildAdded:Connect", 1, true) ~= nil

@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "MintPanel", "Wayfinder", "RouteGuide", "ShelfPanel", "RebirthPanel", "GuardPanel", "BasePanel", "BaseSign", "BaseNear", "MintFX")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "MintPanel", "Wayfinder", "RouteGuide", "ShelfPanel", "RebirthPanel", "GuardPanel", "PrizeWords", "BasePanel", "BaseSign", "BaseNear", "MintFX")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 STAGES = (1, 2, 3, 5, 10, 15)
 
@@ -358,7 +358,7 @@ def check(result):
     row(get("near") == [0, 1, 0, 0], f"o miúdo some de longe e volta de perto; a nota fica ({get('near')})")
     row(get("album") and get("tiles") == 15 and get("locked") == 8 and get("using") == "5 " and get("first") == ["CHICLETE DE MOEDA", "EM USO"],
         f"o álbum abre pela placa, com as 15 e a de agora marcada ({get('tiles')}, {get('locked')} trancadas, em uso {get('using')}, {get('first')})")
-    row((get("shut") or [""])[0] == "ÁRVORE DO DINHEIRO" and get("shut")[1:] == ["MELHORE ATÉ O NÍVEL 9", "TRANCADA"] and get("refused") == "Esse visual ainda está trancado", f"a trancada diz o que falta e não chama o servidor ({get('shut')}, {get('refused')})")
+    row((get("shut") or [""])[0] == "ÁRVORE DO DINHEIRO" and get("shut")[1:] == ["SUBA A BASE AO NÍVEL 9", "TRANCADA"] and get("refused") == "Esse visual ainda está trancado", f"a trancada diz o que falta e não chama o servidor ({get('shut')}, {get('refused')})")
     row(get("can") == ["BALEIA", "USAR"] and get("used") == ["MintLook", "12"] and get("usedTag") and get("usedText") == "EM USO", f"usar uma aberta avisa o servidor e a marca muda ({get('can')}, {get('used')}, {get('usedText')})")
     row(get("follow") == ["MintLook", "0"], f"escolher a do nível volta a seguir o nível ({get('follow')})")
     row(get("fromBase"), "o painel da Base abre o álbum da máquina")
