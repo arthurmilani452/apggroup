@@ -4,9 +4,13 @@
 	    para o save: reembolso, compra pelo site e o teste grátis do Roblox funcionam sem mexer aqui. Só o turbo que vem no kit é para sempre:
 	    ele exige a compra de verdade (o campo Owned), e entra uma vez na vida;
 	  • o VIP de presente (o dono do jogo dá: Game/Admin) soma ao comprado e não vai para o save. Tirar o presente nunca tira o de quem comprou;
-	  • produtos (Festa 2x e Turbo): o recibo e o que foi comprado entram JUNTOS no save, e a compra só é confirmada depois de gravada. O
+	  • produtos (Festa 2x, Turbo, as malas de dinheiro e os presentes): o recibo e o que foi comprado entram JUNTOS no save, e a compra só é confirmada depois de gravada. O
 	    Roblox pergunta de novo até ouvir o sim: o mesmo recibo nunca dá duas vezes, e uma festa paga que não aconteceu (o servidor caiu, a
 	    pessoa saiu com ela na fila) acontece na próxima entrada. Uma festa por vez no servidor;
+	  • as malas de dinheiro (Minutes): o valor é contado aqui, na hora de entregar, e nunca é menos do que a cartela mostrava. Entra na carteira e só: não é
+	    roubo entregue, então não conta para a coroa, os ladrões da semana, as missões nem o álbum;
+	  • dar de presente: cada item tem um produto só para isso (GiftOf), e quem o passa de um save para o outro é o Game/StoreGifts. Passe ganho de presente
+	    vale como o comprado, para sempre, e esse sim fica no save (data.Store.Got), porque o Roblox não sabe dele;
 	  • o dinheiro em dobro (passes e festa) são contas do Game/Bonus; o turbo é o SpeedTimes, que o Economy põe na velocidade de quem está sem
 	    o malote (com ele, a velocidade e a checagem de teleporte são as de sempre, e o relógio do turbo para);
 	  • servidor privado: compra-se na página do jogo (a tela só mostra onde);
@@ -20,7 +24,7 @@
 	  Store.StyleOf(player)       - o estilo do skate que aparece agora
 	  Store.Win(player, key)      - ganhou um prêmio do jogo (Kind "Prize"; o save já diz que é dele): sai vestindo, se não está com outra fantasia
 	  Store.Gift(player, key, on, now) - o dono do jogo deu (ou tirou) um passe de presente; now = agora mesmo, com a pessoa aqui
-	  Store.Whose(player, key)    - "Paid" (comprou), "Given" (é presente) ou nil
+	  Store.Whose(player, key)    - "Paid" (comprou, ou ganhou de alguém que comprou), "Given" (é presente do dono do jogo) ou nil
 	  Store.OnLoaded(player) / Store.OnReady(player) (já nasceu) / Store.OnPlayerRemoving(player)
 ]]
 
@@ -29,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rules = require(ReplicatedStorage.Shared.StoreRules)
 local Registry = require(script.Parent.Registry)
+local StoreGifts = require(script.Parent.StoreGifts)
 
 local Store = { Warn = warn :: (...any) -> () } -- o teste troca o aviso para conferir que ele saiu
 
@@ -56,9 +61,19 @@ export type Deps = {
 	Speed: (player: any, left: number) -> (), -- o turbo começou, andou um segundo ou acabou
 	Day: () -> number, -- o dia de hoje (para o "não mostrar mais hoje")
 	Later: (seconds: number, fn: () -> ()) -> (),
+	Wait: (seconds: number) -> (),
+	Time: () -> number, -- segundos Unix
+	Players: () -> { any }, -- quem está no servidor
+	Peek: (userId: number) -> (boolean, any), -- o save de quem não está aqui, só para olhar: (conseguiu ler?, os dados)
+	Cash: (player: any, amount: number, mine: boolean) -> (), -- o dinheiro entrou na carteira: a chuva de notas (mine = foi ele que comprou)
+	Gave: (player: any, from: any, key: string, amount: number?) -> (), -- a cena de quem recebeu um presente
 }
--- owned = tudo o que vale; paid = o que o Roblox confirmou (ou um prêmio do jogo); gift = o que o dono do jogo deu
-type Seat = { owned: { [string]: boolean }, paid: { [string]: boolean }, gift: { [string]: boolean }, posedAt: number?, dancedAt: number?, ready: boolean?, gone: boolean }
+-- owned = tudo o que vale; paid = o que o Roblox confirmou (ou um prêmio do jogo); gift = o que o dono do jogo deu; got = o que outra pessoa deu, com Robux.
+-- asked = o Roblox já respondeu sobre os passes dele; giving = o presente que ele está pagando agora
+export type Seat = {
+	owned: { [string]: boolean }, paid: { [string]: boolean }, gift: { [string]: boolean }, got: { [string]: boolean }, posedAt: number?, dancedAt: number?, seenAt: number?,
+	ready: boolean?, asked: boolean?, gone: boolean, giving: StoreGifts.Giving?,
+}
 
 -- um erro num aviso ou num enfeite nunca desfaz uma compra
 local function try(what: string, fn: (...any) -> ...any, ...: any): (boolean, any)
@@ -74,6 +89,7 @@ function Store.Make(deps: Deps)
 	local cfg = deps.Cfg
 	local seats: { [any]: Seat } = {}
 	local unsaved: { [string]: boolean } = {} -- recibos que estão na memória mas ainda não foram gravados
+	local paidCash: { [string]: number } = {} -- quanto cada um deles pagou em dinheiro do jogo: para o aviso
 	local queue: { any } = {}
 	local running = false
 	local partying = false -- a festa está valendo (o respiro entre duas não conta)
@@ -81,7 +97,7 @@ function Store.Make(deps: Deps)
 	local function seatOf(player: any): Seat
 		local seat = seats[player]
 		if not seat then
-			seat = { owned = {}, paid = {}, gift = {}, gone = false }
+			seat = { owned = {}, paid = {}, gift = {}, got = {}, gone = false }
 			seats[player] = seat
 		end
 		return seat
@@ -207,7 +223,7 @@ function Store.Make(deps: Deps)
 
 	function system.Whose(player: any, key: string): string?
 		local seat = seats[player]
-		return if not seat then nil elseif seat.paid[key] then "Paid" elseif seat.gift[key] then "Given" else nil
+		return if not seat then nil elseif seat.paid[key] or seat.got[key] then "Paid" elseif seat.gift[key] then "Given" else nil
 	end
 
 	-- o presente do dono do jogo. Quem comprou nunca perde: antes de tirar, pergunta de novo ao Roblox (e, se ele não respondeu, continua perguntando)
@@ -226,7 +242,7 @@ function Store.Make(deps: Deps)
 		end
 		seat.gift[key] = nil
 		check(player, seat, key, false, 1)
-		if not seat.paid[key] and not seat.gift[key] and not seat.gone then
+		if not seat.paid[key] and not seat.got[key] and not seat.gift[key] and not seat.gone then
 			seat.owned[key] = nil
 			if deps.Taken then
 				try("tirar o presente", deps.Taken, player, key)
@@ -276,6 +292,20 @@ function Store.Make(deps: Deps)
 		end
 	end
 
+	local gifts = StoreGifts.Make({ Cfg = cfg, Deps = deps, Seat = seatOf, Writable = writable, Own = own, Try = try })
+
+	-- as malas de dinheiro: a conta depende dos passes dele. Quem acabou de entrar espera o Roblox responder (o recibo costuma vir junto com a entrada)
+	local function settled(player: any): any?
+		local seat = seatOf(player)
+		for _ = 1, cfg.CheckTries * cfg.CheckWait do
+			if seat.asked or seat.gone then
+				break
+			end
+			deps.Wait(1)
+		end
+		return writable(player)
+	end
+
 	-- o recibo de um produto: true = entregue (o Roblox fica com o Robux e não pergunta mais); false = pergunte de novo depois
 	function system.Receipt(info: any): boolean
 		local purchase = type(info) == "table" and info.PurchaseId
@@ -284,7 +314,8 @@ function Store.Make(deps: Deps)
 			return false
 		end
 		local player = deps.PlayerById(info.PlayerId)
-		local profile = player and writable(player)
+		local it = cfg.Items[key]
+		local profile = player and (if it.Minutes then settled(player) else writable(player))
 		if not profile then
 			return false
 		end
@@ -294,7 +325,14 @@ function Store.Make(deps: Deps)
 			end
 		else
 			unsaved[purchase] = true
-			Rules.Add(cfg, profile.Data, key, purchase)
+			local more: { [string]: any }? = nil
+			if it.GiftOf then
+				more = gifts.Aim(player, it.GiftOf)
+			elseif it.Minutes then -- o que a máquina rende agora ou, se for mais, o que a cartela mostrava
+				more = { Amount = math.max(Rules.Cash(cfg, seatOf(player).owned, profile.Data, key), Rules.Seen(profile.Data, key)) }
+				paidCash[purchase] = more.Amount
+			end
+			Rules.Add(cfg, profile.Data, key, purchase, more)
 		end
 		if not deps.Save(player) then
 			return false -- fica no save da memória; a próxima pergunta grava e confirma
@@ -303,6 +341,14 @@ function Store.Make(deps: Deps)
 			unsaved[purchase] = nil
 			if key == "Party" then
 				enqueue(player)
+			elseif it.GiftOf then
+				gifts.Send(player, purchase, profile.Data)
+			elseif it.Minutes then
+				try("o State", deps.Changed, player)
+				if paidCash[purchase] then
+					try("a chuva de notas", deps.Cash, player, paidCash[purchase], true)
+					paidCash[purchase] = nil
+				end
 			else
 				try("o turbo", deps.Speed, player, Rules.Turbo(profile.Data))
 				try("o aviso", deps.Notify, player, "TURBO_ON", { min = math.ceil(Rules.Turbo(profile.Data) / 60) })
@@ -330,6 +376,21 @@ function Store.Make(deps: Deps)
 	---------------------------------------------------------------------
 	-- Os pedidos da tela
 	---------------------------------------------------------------------
+	-- o valor que a cartela mostra agora fica no save: se o servidor cair no meio da compra, a pessoa recebe pelo menos ele
+	local function promise(player: any, data: any, key: string)
+		local seat, amount = seatOf(player), Rules.Cash(cfg, seatOf(player).owned, data, key)
+		if Rules.Seen(data, key) == amount then
+			return
+		end
+		Rules.SetSeen(data, key, amount)
+		if not seat.seenAt or deps.Now() - seat.seenAt >= 10 then -- (abrir e fechar a compra sem parar não vira uma gravação atrás da outra)
+			seat.seenAt = deps.Now()
+			deps.Later(0, function()
+				try("o save", deps.Save, player) -- em segundo plano: a compra do Roblox abre já
+			end)
+		end
+	end
+
 	local function buy(player: any, key: any): (boolean, string?)
 		local it = cfg.Items[key]
 		if not it or it.Kind == "Page" or not Rules.ForSale(cfg, key) then
@@ -343,9 +404,18 @@ function Store.Make(deps: Deps)
 			if ok and owns == true then
 				grant(player, key, true) -- comprou pelo site: vale sem cobrar de novo
 				return false, "STORE_OWNED"
+			elseif Rules.Low(cfg, seatOf(player).owned, key) then
+				return false, "STORE_STEP" -- a loja mostra um degrau por vez: primeiro o 2x
 			end
-		elseif not writable(player) then
-			return false, "STORE_FAILED" -- sem poder gravar o recibo, nem começa a venda
+		else
+			local profile = writable(player)
+			if not profile or it.GiftOf then
+				return false, "STORE_FAILED" -- sem poder gravar o recibo, nem começa a venda (e presente se pede com "Gift", dizendo para quem)
+			elseif key == "Turbo" and Rules.Full(cfg, profile.Data) then
+				return false, "TURBO_FULL" -- não caberia: ninguém paga por nada
+			elseif it.Minutes then
+				promise(player, profile.Data, key)
+			end
 		end
 		deps.Prompt(player, it.Kind, it.Id)
 		return true, nil
@@ -427,14 +497,29 @@ function Store.Make(deps: Deps)
 		return true, nil
 	end
 
-	local actions: { [string]: (any, any) -> (boolean, string?) } = { Buy = buy, Style = style, Pose = pose, Dance = dance, Wear = wear, Quiet = quiet }
+	local actions: { [string]: (any, any, any) -> (boolean, string?, any?) } = {
+		Buy = buy, Style = style, Pose = pose, Dance = dance, Wear = wear, Quiet = quiet, Who = gifts.Who, Gift = gifts.Ask, Hand = gifts.Hand,
+	}
 
-	function system.Request(player: any, action: any, id: any): (boolean, string?)
+	function system.Request(player: any, action: any, id: any, to: any): (boolean, string?, any?)
 		local run = if type(action) == "string" then actions[action] else nil
 		if not run or not deps.Allow(player) then
 			return false, nil
 		end
-		return run(player, id)
+		return run(player, id, to)
+	end
+
+	-- a janela de compra de um produto fechou. Comprou: quem entrega é o recibo; desistiu: o valor prometido e o lugar de quem ia receber ficam livres
+	function system.OnProduct(player: any, productId: any, bought: any)
+		local key = Rules.ById(cfg, "Product", productId)
+		local profile = key and deps.Profile(player)
+		if not key or not profile then
+			return
+		elseif cfg.Items[key].GiftOf then
+			gifts.Closed(player, cfg.Items[key].GiftOf, bought == true)
+		elseif cfg.Items[key].Minutes and bought ~= true then
+			Rules.SetSeen(profile.Data, key, nil)
+		end
 	end
 
 	---------------------------------------------------------------------
@@ -450,9 +535,15 @@ function Store.Make(deps: Deps)
 		for _, key in if profile then Rules.Prizes(cfg, profile.Data) else {} do
 			grant(player, key, false)
 		end
-		for _, key in Rules.Passes(cfg) do
-			check(player, seatOf(player), key, false, 1)
+		for _, key in if profile then Rules.Got(cfg, profile.Data) else {} do -- o que alguém já deu para ele
+			seatOf(player).got[key] = true
+			own(player, key, false)
 		end
+		local seat = seatOf(player)
+		for _, key in Rules.Passes(cfg) do
+			check(player, seat, key, false, 1)
+		end
+		seat.asked = true
 	end
 
 	-- já nasceu (fora da tela de título): vale a festa que está rolando, e saem as pagas que não chegaram a acontecer
@@ -465,6 +556,9 @@ function Store.Make(deps: Deps)
 		local profile = writable(player)
 		for _ = 1, if profile then Rules.Owed(profile.Data) else 0 do
 			enqueue(player)
+		end
+		if profile then
+			gifts.Resume(player)
 		end
 	end
 
@@ -700,11 +794,29 @@ function Store.Init()
 			end
 		end,
 		Later = task.delay,
+		Wait = task.wait,
+		Time = os.time,
+		Players = function()
+			return Players:GetPlayers()
+		end,
+		Peek = Registry.Data.Peek,
+		Cash = function(player, amount, mine)
+			if mine then
+				Registry.Remotes.NotifyPlayer(player, "CASH_GOT", { amount = amount }, "good")
+			end
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				Registry.Remotes.Effect:FireAllClients("CashRain", root.Position)
+			end
+		end,
+		Gave = function(player, from, key, amount)
+			Registry.Remotes.Event:FireClient(player, "StoreGift", { Id = from.UserId, Name = from.DisplayName, Key = key, Amount = amount })
+		end,
 	})
 	system = made
 
-	Registry.Remotes.Store.OnServerInvoke = function(player: Player, action: any, id: any): (boolean, string?)
-		return made.Request(player, action, id)
+	Registry.Remotes.Store.OnServerInvoke = function(player: Player, action: any, id: any, to: any): (boolean, string?, any?)
+		return made.Request(player, action, id, to)
 	end
 	local function watch(player: Player)
 		player.CharacterAdded:Connect(function(character)
@@ -735,6 +847,12 @@ function Store.Init()
 		return -- nada à venda: nem fala com o Roblox
 	end
 	Market.PromptGamePassPurchaseFinished:Connect(made.OnPass)
+	Market.PromptProductPurchaseFinished:Connect(function(userId, productId, bought)
+		local player = Players:GetPlayerByUserId(userId)
+		if player then
+			made.OnProduct(player, productId, bought)
+		end
+	end)
 	Market.ProcessReceipt = function(info: any): Enum.ProductPurchaseDecision
 		local ok, done = pcall(made.Receipt, info)
 		if not ok then

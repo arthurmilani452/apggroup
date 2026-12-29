@@ -25,7 +25,7 @@ Remotes.HeistKey = make("RemoteEvent", "HeistKey") -- jogador -> servidor: (step
 Remotes.HackKey = make("RemoteEvent", "HackKey") -- jogador -> servidor: (id, step, a, b?) o aparelho que abre a vitrine do Lendário; step "stop" = fechou
 Remotes.SendFeedback = make("RemoteFunction", "SendFeedback") -- jogador -> servidor: (stars, text) -> (ok, reasonKey?) botão de opinião
 
-Remotes.Store = make("RemoteFunction", "Store") -- jogador -> servidor: ("Buy" | "Style" | "Pose", id?) -> (ok, reasonKey?) a loja de Robux
+Remotes.Store = make("RemoteFunction", "Store") -- jogador -> servidor: ("Buy" | "Style" | "Pose" | "Dance" | "Wear" | "Quiet", id?) -> (ok, reasonKey?) | ("Who", item) -> (ok, reasonKey?, lista) | ("Gift" | "Hand", item, para quem) a loja de Robux
 Remotes.TreadmillRun = make("RemoteEvent", "TreadmillRun") -- jogador -> servidor: (running) está correndo na esteira (o servidor confere onde ele está)
 Remotes.Rebirth = make("RemoteFunction", "Rebirth") -- jogador -> servidor: ("Start" | "Stamp") -> (ok, reasonKey?, quantas?) a ficha limpa
 Remotes.NightVault = make("RemoteFunction", "NightVault") -- jogador -> servidor: () -> (ok, quanto?) pegar o cofre da noite
