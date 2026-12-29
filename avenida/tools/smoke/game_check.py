@@ -1505,7 +1505,8 @@ do
 		root.Anchored = true
 		FAKE.Character = rig
 		local D = profile.Data
-		local kept = {{ D.Tutorial, D.Stats.Delivered, D.Wallet, D.Trail }}
+		local kept = {{ D.Tutorial, D.Stats.Delivered, D.Wallet, D.Trail, D.Farm, D.MintLook, D.House, D.Fence, D.Treadmill }}
+		D.Treadmill = if type(D.Treadmill) == "table" then table.clone(D.Treadmill) else D.Treadmill
 		local realRemotes = Registry.Remotes
 		local notes = {{}}
 		Registry.Remotes = setmetatable({{ NotifyPlayer = function(_, key) table.insert(notes, key) end }}, {{ __index = realRemotes }})
@@ -1513,14 +1514,18 @@ do
 		local okRun, errRun = pcall(function()
 			D.Tutorial, D.Stats.Delivered, D.Wallet, D.Trail = 1, 0, 0, 0
 			local home = spawn.WorldPosition
-			local from = {{ X = home.X, Z = home.Z }}
-			local path = RouteRules.Path(from, shop.At, RouteRules.AllDoors())
-			local trail = S.Trail(from, shop.At)
+			local from, goal = (S.Born()), {{ X = home.X, Z = home.Z }}
+			local path = RouteRules.Path(from, goal, RouteRules.AllDoors())
+			local trail = S.Trail(from, goal)
 			local function at(x, z)
 				rig:PivotTo(CFrame.new(x, home.Y + 3, z))
 				NC.Step(FAKE)
 			end
-			-- nasce virado para a rua; o turbo liga e a tela fica sabendo
+			-- o primeiro boneco da visita nasce na loja, na frente do caixa; em casa (o segundo), virado para a rua. O turbo liga e a tela fica sabendo
+			r.born = NC.Birth(FAKE)
+			local seat = Vector3.new(root.Position.X, 0, root.Position.Z)
+			r.bornAt = {{ (seat - Vector3.new(from.X, 0, from.Z)).Magnitude, root.CFrame.LookVector:Dot((Vector3.new(shop.At.X, 0, shop.At.Z) - seat).Unit) }}
+			r.bornAgain = NC.Birth(FAKE)
 			local out = (spawn.WorldCFrame * CFrame.Angles(0, math.pi, 0)).LookVector
 			r.homed = Registry.Plots.TeleportHome(FAKE)
 			r.faces = root.CFrame.LookVector:Dot(out)
@@ -1529,7 +1534,10 @@ do
 			r.turbo, r.trail = attrs.Turbo, attrs.Trail
 			Registry.Economy.RefreshSpeed(FAKE)
 			r.walk, r.base = humanoid.WalkSpeed, rig:GetAttribute("BaseWalkSpeed")
-			-- pula da base direto para o caixa: só vale o que está ali
+			-- antes do roubo não há nota nenhuma; depois dele (passo 3), levado da loja direto para casa, só vale o que está ali
+			at(trail[2].X, trail[2].Z)
+			r.early = D.Wallet
+			D.Tutorial = 3
 			local last = trail[#trail]
 			at(last.X, last.Z)
 			r.jumped, r.jumpPaid = C.Notes - S.Left(D.Trail), D.Wallet
@@ -1540,7 +1548,7 @@ do
 			r.knocked = D.Wallet
 			rig:SetAttribute("Knocked", false)
 			-- corre o caminho inteiro, com a conferência a cada Check: pega todas e recebe por cada uma, uma vez só
-			at(home.X, home.Z)
+			at(from.X, from.Z)
 			local length = RouteRules.Length(path)
 			for d = 0, length, C.Speed * C.Check do
 				at(RouteRules.At(path, d))
@@ -1550,15 +1558,18 @@ do
 				at(RouteRules.At(path, d))
 			end
 			r.again = D.Wallet
-			-- com o malote (passo 3): a tela recolhe as notas; o turbo continua até a entrega
-			D.Tutorial = 3
+			-- com o malote o turbo continua até a entrega
 			NC.Step(FAKE)
-			r.carryTrail, r.carryTurbo = attrs.Trail == nil, attrs.Turbo
+			r.carryTurbo = attrs.Turbo
 			rig:SetAttribute("Carrying", 60)
 			Registry.Economy.RefreshSpeed(FAKE)
 			r.carryWalk = humanoid.WalkSpeed
 			rig:SetAttribute("Carrying", 0)
 			-- a primeira entrega: a velocidade volta na hora à da esteira, o aviso vem depois, e ele nasce virado para a casa
+			-- (e a base sobe um nível de presente, uma vez só, sem mexer na carteira)
+			D.Farm = 1
+			local purse = D.Wallet
+			r.gift = {{ NC.Gift(FAKE) or 0, D.Farm, NC.Gift(FAKE) or 0, D.Wallet - purse }}
 			D.Tutorial, D.Stats.Delivered, D.Trail = 4, 1, 0
 			C.EndDelay = 0.2
 			NC.Step(FAKE)
@@ -1572,7 +1583,7 @@ do
 		end)
 		C.EndDelay = realDelay
 		Registry.Remotes = realRemotes
-		D.Tutorial, D.Stats.Delivered, D.Wallet, D.Trail = table.unpack(kept, 1, 4)
+		D.Tutorial, D.Stats.Delivered, D.Wallet, D.Trail, D.Farm, D.MintLook, D.House, D.Fence, D.Treadmill = table.unpack(kept, 1, 9)
 		r.err = if okRun then false else tostring(errRun)
 		FAKE.Character = nil
 		rig:Destroy()
@@ -3151,16 +3162,20 @@ def check(result):
     fast, total = st.get("speed") or 0, st.get("total") or 0
     row(st.get("exists") is True and st.get("err") is False, "começo: o Newcomer ligou e a corrida inteira foi conferida" + (f": {st.get('err')}" if st.get("err") else ""))
     row(st.get("homed") is True and (st.get("faces") or 0) > 0.99 and (st.get("away") or 0) > 0.99,
-        f"começo: quem é novo nasce virado para a rua ({st.get('faces')}, para a praça {st.get('away')})")
+        f"começo: em casa, quem é novo nasce virado para a rua ({st.get('faces')}, para a praça {st.get('away')})")
+    born = st.get("bornAt") or [9, 0]
+    row(st.get("born") is True and st.get("bornAgain") is False and born[0] < 0.1 and born[1] > 0.99,
+        f"começo: o primeiro boneco nasce na loja, de frente para o caixa, e o segundo não ({st.get('born')}, {st.get('bornAgain')}, {born})")
+    row(st.get("gift") == [2, 2, 0, 0], f"começo: a primeira entrega dá um nível da base, uma vez só e sem mexer na carteira ({st.get('gift')})")
     row(st.get("turbo") is True and st.get("trail") == 0 and st.get("walk") == fast and st.get("base") == fast,
         f"começo: o turbo liga (WalkSpeed {st.get('walk')}, BaseWalkSpeed {st.get('base')}) e a tela sabe (Turbo {st.get('turbo')}, Trail {st.get('trail')})")
-    row(1 <= (st.get("jumped") or 0) <= 2 and st.get("jumpPaid") == 2 * st["jumped"],
-        f"começo: levado da base ao caixa de uma vez, só vale a nota de onde ele está ({st.get('jumped')} nota, ${st.get('jumpPaid')})")
+    row(st.get("early") == 0 and 1 <= (st.get("jumped") or 0) <= 2 and st.get("jumpPaid") == 2 * st["jumped"],
+        f"começo: levado da loja até em casa de uma vez, só vale a nota de onde ele está ({st.get('jumped')} nota, ${st.get('jumpPaid')})")
     row(st.get("knocked") == 0, f"começo: tonto não pega nota (${st.get('knocked')})")
     row(st.get("left") == 0 and st.get("paid") == total and st.get("told") is True and st.get("again") == total,
         f"começo: correndo o caminho ele pega todas (faltaram {st.get('left')}) e recebe ${st.get('paid')} de ${total}; voltando por cima, nada de novo (${st.get('again')})")
-    row(st.get("carryTrail") is True and st.get("carryTurbo") is True and abs((st.get("carryWalk") or 0) - fast * 0.75) < 1e-3,
-        f"começo: com o malote as notas somem e o turbo continua (WalkSpeed {st.get('carryWalk')})")
+    row(st.get("carryTurbo") is True and abs((st.get("carryWalk") or 0) - fast * 0.75) < 1e-3,
+        f"começo: com o malote o turbo continua (WalkSpeed {st.get('carryWalk')})")
     row(st.get("endTurbo") is True and st.get("endWalk") == st.get("endBase") and 24 <= (st.get("endWalk") or 0) < 25 and st.get("endPaid") == total
         and (st.get("endFaces") or 0) < -0.99,
         f"começo: na primeira entrega o turbo acaba na hora (WalkSpeed {st.get('endWalk')}), nota nenhuma paga mais (${st.get('endPaid')}) e ele nasce virado para a casa ({st.get('endFaces')})")

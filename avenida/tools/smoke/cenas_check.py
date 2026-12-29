@@ -327,12 +327,20 @@ part("base", function(o)
 		end
 		return n, hidden
 	end
-	local function buy(kind, watch)
+	local function buy(kind, watch, given) -- given = o presente da primeira entrega: ninguém pede a compra, o servidor avisa e a base cresce logo depois
 		local row = { high = 0, notes = 0, low = 1, rigs = 0, scriptable = 0, hiddenAll = true }
 		task.wait(Config.UI.Motion.BuyQuiet)
 		table.clear(sounds)
 		local before = camera.CFrame
-		task.spawn(function() row.ok = PanelKit.Buy(button, kind, nil, state()) end)
+		task.spawn(function()
+			if given then
+				Scenes.On("FirstDelivery", { gift = data.Farm + 1 })
+				task.wait(Config.Start.Gift.Wait)
+				row.ok = bought(kind)
+			else
+				row.ok = PanelKit.Buy(button, kind, nil, state())
+			end
+		end)
 		local t0, seen = os.clock(), false
 		while os.clock() - t0 < 5 do
 			local rigs = 0
@@ -370,7 +378,8 @@ part("base", function(o)
 		row.rigsLeft = fxCount("BaseUpRig")
 		return row
 	end
-	o.n2, o.n3, o.n4, o.n5 = buy("Level"), buy("Level"), buy("Level"), buy("Level")
+	o.n2 = buy("Level", nil, true)
+	o.n3, o.n4, o.n5 = buy("Level"), buy("Level"), buy("Level")
 	o.n6 = buy("Level")
 	o.n7 = buy("Level")
 	during(2)
@@ -1142,9 +1151,9 @@ PARTS = [("base", BASEUP), ("foto", MUG), ("cofre", VAULT), ("povo", CROWD), ("v
 
 def check_base(b, row):
     row(not b.get("err") and b.get("hooked"), f"base: a festa roda sem erro {b.get('err') or ''}")
-    for key, name, film in (("n2", "nível 2", True), ("n3", "nível 3", True), ("n4", "nível 4 (Pedra)", True), ("n5", "nível 5", True), ("n6", "nível 6", True), ("n7", "nível 7 (Ferro)", True)):
+    for key, name, film in (("n2", "nível 2 (o presente da primeira entrega)", True), ("n3", "nível 3", True), ("n4", "nível 4 (Pedra)", True), ("n5", "nível 5", True), ("n6", "nível 6", True), ("n7", "nível 7 (Ferro)", True)):
         x = b.get(key) or {}
-        row(x.get("ok") and x.get("high", 0) > 20 and x.get("hiddenAll") and x.get("left") == 0 and x.get("rigsLeft") == 0 and x.get("notes", 0) > 10 and 1.2 < (x.get("time") or 0) < 3.4,
+        row(x.get("ok") and x.get("high", 0) > 20 and x.get("hiddenAll") and x.get("left") == 0 and x.get("rigsLeft") == 0 and x.get("notes", 0) > 10 and 1.2 < (x.get("time") or 0) < (4.6 if key == "n2" else 3.4),
             f"base: {name} cai do alto e a de verdade aparece no fim ({x})")
         row((x.get("scriptable", 0) > 20 and x.get("moved", 0) > 5) == film and x.get("custom"), f"base: {name} {'com' if film else 'sem'} câmera, e a câmera volta")
     row(b.get("notesLeft") == 0, f"base: as notas somem ({b.get('notesLeft')})")
