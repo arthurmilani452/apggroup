@@ -33,6 +33,7 @@
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -83,6 +84,7 @@ local ROLL, FAR = 0.35, 5 -- (s) a virada do número da velocidade; mais que FAR
 local OVER = { "AvenidaRate", "AvenidaAmanha", "AvenidaClube", "AvenidaOffer", "AvenidaCofrao" }
 
 local screen: ScreenGui? = nil
+local tv = GuiService:IsTenFootInterface() -- console: a TV pode cortar as beiradas
 local stats: Frame? = nil
 local walletFrame: Frame? = nil
 local walletIcon: GuiObject? = nil
@@ -171,6 +173,7 @@ function Hud.Screen(dock: Vector2?, bag: HudLayout.Pouch?): HudLayout.Screen
 	end
 	return {
 		W = area.X, H = area.Y, Touch = UserInputService.TouchEnabled, Scale = UI.currentScale(), Inset = UI.TOP_INSET, Dock = size.Y, DockW = size.X, Pouch = bag or pouch,
+		Edge = if tv then { area.X * HudLayout.Tv, area.Y * HudLayout.Tv } else nil,
 	}
 end
 
@@ -215,7 +218,7 @@ local function fitChip()
 	local room = if area.X > 0 then area.X else UI.viewport().X
 	local fit = math.min(1, high / (S.LineH * scale), (room - S.Margin) / (S.W * scale))
 	UI.autoScale(c.Frame, fit)
-	c.Frame.Position = UDim2.new(1, -S.Margin, 0, math.max(0, math.floor((high - S.LineH * scale * fit) / 2)))
+	c.Frame.Position = UDim2.new(1, -S.Margin - (if tv then UI.area(screen).X * HudLayout.Tv else 0), 0, math.max(0, math.floor((high - S.LineH * scale * fit) / 2)))
 end
 
 -- as bolinhas: na do MENU, a soma do que está lá dentro; na da LOJA, só o dela
@@ -473,7 +476,13 @@ function buildDoors(side: number, word: number, step: number)
 		end
 	end)
 	menuButton = menu
-	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
+	local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	local fine, picture = pcall(UserInputService.GetImageForKeyCode, UserInputService, (Enum.KeyCode :: any)[Config.UI.Menu.Keys[2]])
+	if pad and fine and picture ~= "" then -- no controle, o desenho do botão que abre (o do aparelho: Xbox, PlayStation)
+		UI.create("ImageLabel", {
+			Name = "Key", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(38, 38), BackgroundTransparency = 1, Image = picture, ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = menu,
+		})
+	elseif UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
 		UI.label({ Name = "Key", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(22, 19), Font = UI.TitleFont, StrokeThickness = 3, Text = Config.UI.Menu.Keys[1], ZIndex = 5, Parent = menu })
 	end
 	if StoreRules.Open(Config.Store) then
@@ -807,6 +816,10 @@ function Hud.Mount(screenGui: ScreenGui)
 	buildChip(screenGui)
 	Hud.Place()
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(Hud.Place)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function() -- pegou (ou largou) o controle: a dica do MENU muda
+		doorSize = Vector2.zero
+		Hud.Place()
+	end)
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(Hud.Place)

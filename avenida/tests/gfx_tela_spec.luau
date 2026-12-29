@@ -12,7 +12,7 @@ return function(t)
 	local G = t.require(SHARED .. "Config").AutoGfx
 	local CUSTOM, SCENE = roblox.Enum.CameraType.Custom, roblox.Enum.CameraType.Scriptable
 
-	local function World(saved: string?): any
+	local function World(saved: string?, mouse: boolean?): any
 		local kit = luau.load(t.readFile("avenida/tools/preview/telacao.luau"), { debugName = "telacao" })()
 		local Instance, signal = kit.Instance, kit.signal
 		local w: any = { warns = {}, toasts = {}, told = {}, beat = signal(), out = signal(), back = signal(), menu = { MenuIsOpen = false }, now = 1000, later = {} }
@@ -40,7 +40,7 @@ return function(t)
 			game = { GetService = function(_, service)
 				return ({
 					GuiService = w.menu, Players = { LocalPlayer = me }, RunService = { Heartbeat = w.beat }, Workspace = { CurrentCamera = w.camera },
-					UserInputService = { TouchEnabled = true, WindowFocusReleased = w.out, WindowFocused = w.back },
+					UserInputService = { TouchEnabled = not mouse, WindowFocusReleased = w.out, WindowFocused = w.back },
 					ReplicatedStorage = {
 						WaitForChild = function() return { WaitForChild = function(_, k) return k end } end,
 						FindFirstChild = function(_, name) return if name == "Remotes" then remotes else nil end,
@@ -109,6 +109,13 @@ return function(t)
 	t.check(#w.toasts == 1 and #w.told == 2 and w.told[2][2] == 2, "sem outro aviso")
 	w.play(300, 5)
 	t.check(w.level() == 2 and #w.told == 2, "e não há terceiro")
+
+	-- o computador que grava a tela (21 a 27 por segundo) fica como está; o que mal anda recebe a ajuda
+	w = World(nil, true)
+	w.play(300, 22)
+	t.check(w.level() == 0 and #w.toasts == 0 and #w.told == 0, "computador a 22 por segundo: nada muda")
+	w.play(12, 16)
+	t.check(w.level() == 1 and w.told[1][1] == "M812x375", "computador a 16 por segundo: liga")
 
 	-- cena, menu, sem boneco e outra janela não contam
 	for what, set in {

@@ -19,9 +19,17 @@
 	                                       rua (ModelCull.Crowd): o miúdo some mais perto, a Config.Details.Crowd. `low` também
 	                                       pode ser a tabela a usar no lugar do Config.LowGfx (o segundo degrau dele, ou a
 	                                       distância que ainda está fechando).
-	  • Hidden(dx, dz, size, was, cfg)  -> a âncora fica escondida agora? (dx, dz) vai da câmera até a âncora, no chão; was =
-	                                       escondida antes. Com histerese: aparece a até Range, some só passando de
-	                                       Range + cfg.CullMargin; entre os dois fica como estava (não pisca na borda).
+	  • Hidden(dx, dz, size, was, cfg, lead, keep) -> a âncora fica escondida agora? (dx, dz) vai da câmera até a âncora, no chão;
+	                                       was = escondida antes. Com histerese: aparece a até Range, some só passando de
+	                                       Range + cfg.CullMargin; entre os dois fica como estava (não pisca na borda). lead =
+	                                       aparece esses studs antes (Lead); keep = e some esses studs depois (o maior lead que
+	                                       há: quem corre e para bem na beira não faz ninguém piscar).
+	  • Lead(dx, dz, vx, vz, cfg)       -> quantos studs antes ela aparece para quem corre a (vx, vz) studs/s: o que ele vai andar
+	                                       na direção dela em cfg.Lead segundos, no máximo cfg.LeadMax (Config.CullSmooth).
+	  • Low(touch, more)                -> a tabela dos gráficos leves deste aparelho: a do celular (Config.LowGfx) ou a do
+	                                       computador (Config.LowGfxDesk), ou o segundo degrau dela.
+	  • See(p, steps)                   -> quanto aparece (0 a 1) quem está em p (0 a 1) do caminho de acender, em steps passos,
+	                                       saindo e chegando devagar.
 	  • Near(distance, was, cfg, low)   -> o miúdo de uma base (as peças Perto_ das esteiras e das máquinas de dinheiro) aparece agora? Até
 	                                       cfg.Far studs da câmera (cfg.LowFar com gráficos baixos); was = aparecia antes, com a folga cfg.Margin.
 	  • Shell(p)                        -> a peça em blocos é a casca quase invisível que colide (as paredes, o piso e o telhado
@@ -87,14 +95,27 @@ function CullRules.Rule(size: number?, low: any, at: number?, crowd: boolean?): 
 	return if low == true then Config.LowGfx elseif low then low else nil
 end
 
-function CullRules.Hidden(dx: number, dz: number, size: number?, was: boolean, cfg: any): boolean
-	local range = CullRules.Range(size, cfg)
-	local d2 = dx * dx + dz * dz
-	if was then
-		return d2 > range * range
+function CullRules.Hidden(dx: number, dz: number, size: number?, was: boolean, cfg: any, lead: number?, keep: number?): boolean
+	local far = CullRules.Range(size, cfg) + (if was then lead or 0 else cfg.CullMargin + (keep or 0))
+	return dx * dx + dz * dz > far * far
+end
+
+function CullRules.Lead(dx: number, dz: number, vx: number, vz: number, cfg: any): number
+	local far = math.sqrt(dx * dx + dz * dz)
+	if not (far > 0) then
+		return 0
 	end
-	local far = range + cfg.CullMargin
-	return d2 > far * far
+	return math.clamp((dx * vx + dz * vz) / far * cfg.Lead, 0, cfg.LeadMax)
+end
+
+function CullRules.Low(touch: boolean, more: boolean): any
+	local own = if touch then Config.LowGfx else Config.LowGfxDesk
+	return if more then own.More else own
+end
+
+function CullRules.See(p: number, steps: number): number
+	local k = math.clamp(math.floor(p * steps + 1e-6) / steps, 0, 1)
+	return k * k * (3 - 2 * k)
 end
 
 function CullRules.Near(distance: number, was: boolean, cfg: any, low: boolean?): boolean

@@ -1188,6 +1188,11 @@ for tile, name in { Dispute = "DisputePanel", Garage = "RidePanel" } do
 		end
 	end)
 end
+if GuiService:IsTenFootInterface() then -- na TV, sem a janela do chat (a regra do Roblox para consoles)
+	pcall(function()
+		(game:GetService("TextChatService"):WaitForChild("ChatWindowConfiguration", 10) :: any).Enabled = false
+	end)
+end
 -- o MENU também abre na tecla M e, no controle, no gatilho da esquerda; os golpes, na tecla P e na seta para baixo (não enquanto se escreve nem
 -- quando a seta anda pelos botões; a seta para cima é dos gestos do Roblox, e as dos lados são da fuga)
 UserInputService.InputBegan:Connect(function(input, taken)
