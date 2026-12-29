@@ -1645,6 +1645,9 @@ return {
 		LIKE_ASK = "CURTIU?",
 		LIKE_SAY = "DEIXA O SEU LIKE NA PÁGINA DO JOGO!",
 		LIKE_OK = "BELEZA!",
+		FAV_ASK = "TÁ GOSTANDO?",
+		FAV_SAY = "FAVORITA E ACHA O JOGO FÁCIL AMANHÃ!",
+		FAV_GO = "FAVORITAR",
 
 		-- o PAINEL DO DONO (AdminPanel, AdminNote e Game/Admin): só o dono do jogo vê o painel. O recado dele, o aviso de quem saiu e o do VIP, todo mundo pode ver
 		ADM_SEAL = "DONO",
@@ -3602,6 +3605,9 @@ return {
 		LIKE_ASK = "LIKED IT?",
 		LIKE_SAY = "LEAVE A LIKE ON THE GAME PAGE!",
 		LIKE_OK = "COOL!",
+		FAV_ASK = "HAVING FUN?",
+		FAV_SAY = "FAVORITE IT AND FIND IT EASILY TOMORROW!",
+		FAV_GO = "FAVORITE",
 
 		-- o PAINEL DO DONO (AdminPanel, AdminNote e Game/Admin): só o dono do jogo vê o painel. O recado dele, o aviso de quem saiu e o do VIP, todo mundo pode ver
 		ADM_SEAL = "OWNER",

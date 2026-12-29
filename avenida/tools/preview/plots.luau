@@ -100,6 +100,8 @@ for n = 1, 8 do -- os oito minérios (Shared/LevelBook)
 	table.insert(RUNTIME, "Muralha" .. n)
 	table.insert(RUNTIME, "PortaoMinerio" .. n)
 	table.insert(RUNTIME, "Predio" .. n)
+	table.insert(RUNTIME, "Andar" .. n) -- o pavimento de cada nível dentro do minério
+	table.insert(RUNTIME, "Portaria" .. n)
 end
 for n = 0, 5 do
 	table.insert(RUNTIME, "CasinhaCao" .. n) -- a casinha do cachorro de cada nível (Config.HomeGuards)
@@ -142,6 +144,7 @@ local Config = load("Config")
 local glass = sources.HouseLayout and load("HouseLayout").GlassAlpha
 local GateRules = sources.GateRules and load("GateRules")
 local LevelRules = sources.LevelRules and load("LevelRules")
+local LevelBook = sources.LevelBook and load("LevelBook")
 for _, arg in args do
 	local i = 0
 	for n in string.gmatch(string.match(arg, "^niveis=([%d,]+)$") or "", "%d+") do
@@ -461,7 +464,26 @@ for _, plot in plots:GetChildren() do
 				local clone = m:FindFirstChild(m.Name)
 				if clone then
 					local top = #LevelRules.Floors(data.Farm) == m:GetAttribute("Floor") - 1 or m:GetAttribute("Floor") == 1
-					swap(m.Name, clone, "Tower/" .. m.Name, {}, unseen(m.Name, m:GetAttribute("Step"), top))
+					local lift = 0
+					for _, f in if top then LevelRules.Floors(data.Farm) else {} do
+						lift = f.More * LevelBook.Tower.Extra
+					end
+					swap(m.Name, clone, "Tower/" .. m.Name, {}, unseen(m.Name, m:GetAttribute("Step"), top and lift == 0))
+					if top and lift > 0 then -- o telhado, que sobe com os pavimentos: outra troca, só com ele
+						local alphas = unseen(m.Name, m:GetAttribute("Step"), true)
+						for part in centers[m.Name] or {} do
+							if string.sub(part, 1, 4) ~= "Topo" then
+								alphas[part] = 1
+							end
+						end
+						swap(m.Name, clone, "Tower/" .. m.Name .. "/Topo", {}, alphas)
+						swaps[#swaps].pos[2] += lift
+					end
+				end
+				for _, extra in m:GetChildren() do
+					if string.sub(extra.Name, 1, 5) == "Andar" then
+						swap(extra.Name, extra, "Tower/" .. m.Name .. "/" .. extra.Name, {}, {})
+					end
 				end
 			end
 			local wall = built:FindFirstChild("Fence")
@@ -469,12 +491,19 @@ for _, plot in plots:GetChildren() do
 				if string.sub(clone.Name, 1, 8) == "Muralha" .. data.Fence then
 					local alphas = unseen(clone.Name, step, false)
 					for part in centers[clone.Name] or {} do
-						if tower and string.sub(part, 1, 6) == "Fundo_" then
+						if LevelRules.CrossesBack(data.Farm) and string.sub(part, 1, 6) == "Fundo_" then
 							alphas[part] = 1
 						end
 					end
 					swap(clone.Name, clone, "Fence/" .. clone.Name, {}, alphas)
 				end
+			end
+			local porch = built:FindFirstChild("Portaria" .. data.Fence)
+			if porch then
+				local alphas, stake = unseen(porch.Name, step, false), plot:FindFirstChild("Stake")
+				alphas.Vidro = LevelBook.Glass
+				local c = if stake then stake.Color else nil
+				swap(porch.Name, porch, "Portaria/" .. porch.Name, if c then { Cor = ("%02X%02X%02X"):format(c.R * 255 + 0.5, c.G * 255 + 0.5, c.B * 255 + 0.5) } else {}, alphas)
 			end
 			local leaves = built:FindFirstChild("Gate") and built.Gate:FindFirstChild("PortaoMinerio" .. data.Fence)
 			if leaves then

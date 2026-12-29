@@ -51,7 +51,7 @@ local random = Random.new()
 
 -- a cópia de uma peça da base: cada parte no frame do meio dela, no chão, virado como a base
 type Piece = { part: BasePart, at: Vector3, turn: CFrame, size: Vector3, x: Vector3, y: Vector3, z: Vector3 }
-type Rig = { folder: Folder, pieces: { Piece }, parts: { BasePart }, frames: { CFrame }, frame: CFrame, size: Vector3, tall: number, wide: number, view: { frame: CFrame, size: Vector3 }? } -- view = o que a câmera enquadra, se não for só a peça
+type Rig = { folder: Folder, pieces: { Piece }, parts: { BasePart }, frames: { CFrame }, frame: CFrame, size: Vector3, tall: number, wide: number, view: { frame: CFrame, size: Vector3 }?, whole: { frame: CFrame, size: Vector3 }? } -- view = o que a câmera enquadra, se não for só a peça; whole = o prédio inteiro, no fim
 type Show = {
 	kind: string, level: number, plot: Instance, row: any, stage: string, film: boolean,
 	home: number?, -- a peça fica no salão desta base (a máquina de dinheiro, com a casa por dentro)
@@ -115,10 +115,11 @@ local function picked(kind: string, source: Instance, d: Instance, level: number
 		return true
 	end
 	local floor = d:FindFirstAncestorWhichIsA("Model")
+	local extra = tonumber(floor and floor:GetAttribute("Extra")) -- um dos pavimentos simples (Andar<n>): qual
 	while floor and floor.Parent and floor.Parent ~= source do
 		floor = floor:FindFirstAncestorWhichIsA("Model")
 	end
-	return BaseUpRules.Pick(source.Name, if floor and floor ~= source then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, level, old)
+	return BaseUpRules.Pick(source.Name, if floor and floor ~= source then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, level, old, extra)
 end
 
 -- with = o que mais vai junto (o monte de sacos do ladrão); level e old = o nível a que a base está subindo e se esta é a cópia da antiga (picked)
@@ -176,7 +177,11 @@ local function rigOf(plot: Instance, kind: string, with: Instance?, level: numbe
 	local middle = CFrame.new((lo.X + hi.X) / 2, foot, (lo.Z + hi.Z) / 2)
 	local rig: Rig = { folder = folder, pieces = {}, parts = {}, frames = {}, frame = base * middle, size = Vector3.new(hi.X - lo.X, hi.Y - foot, hi.Z - lo.Z), tall = 1, wide = 1 }
 	local view = B.Kinds.Level.View
-	rig.view = if kind == "Level" then { frame = base * CFrame.new(0, 0, -14), size = Vector3.new(view[1], math.max(hi.Y, 20), view[2]) } else nil
+	if kind == "Level" then
+		local see = BaseUpRules.View(hi.Y)
+		rig.view = { frame = base * CFrame.new(0, see.low, -14), size = Vector3.new(view[1], see.tall, view[2]) }
+		rig.whole = if see.whole then { frame = base * CFrame.new(0, 0, -14), size = Vector3.new(view[1], see.whole, view[2]) } else nil
+	end
 	for i, f in found do
 		local rel = middle:ToObjectSpace(f.rel)
 		rig.pieces[i] = { part = f.part, at = rel.Position, turn = rel.Rotation, size = f.part.Size, x = rel.RightVector, y = rel.UpVector, z = rel.LookVector }
@@ -425,8 +430,8 @@ local function step(show: Show, t: number)
 end
 
 -- a câmera: olha a peça de frente, meio de lado, pelo primeiro lado livre; vai girando e chegando perto
-local function shotOf(rig: Rig, row: any): (number) -> CFrame
-	local from_ = rig.view or rig
+local function shotOf(rig: Rig, row: any, side: number?): ((number) -> CFrame, number) -- side = o lado já escolhido: o prédio inteiro (rig.whole), visto dali
+	local from_ = if side then rig.whole :: any else rig.view or rig
 	local size, frame = from_.size, from_.frame
 	local look = frame.Position + Vector3.yAxis * size.Y * 0.4
 	local camera = workspace.CurrentCamera
@@ -442,7 +447,7 @@ local function shotOf(rig: Rig, row: any): (number) -> CFrame
 		return flat * math.cos(up) + Vector3.yAxis * math.sin(up)
 	end
 	local best, bestTurn = -1, 0
-	for _, turn in TURNS do
+	for _, turn in if side then { side } else TURNS do
 		-- de fora para dentro: as caixas da própria peça não contam como parede
 		local dir = toward(math.rad(turn))
 		local near = look + dir * (math.max(size.X, size.Z) * 0.6)
@@ -460,7 +465,7 @@ local function shotOf(rig: Rig, row: any): (number) -> CFrame
 		local eased = u * u * (3 - 2 * u)
 		local turn = from + math.rad(B.Drift) * (eased - 0.5) * (if bestTurn < 0 then 1 else -1)
 		return CFrame.lookAt(look + toward(turn) * far * (1 - B.Push * eased), look)
-	end
+	end, bestTurn
 end
 
 -- a primeira cerca não tem antiga para tremer: começa já no fim do tremor
@@ -631,13 +636,19 @@ local function begin(show: Show)
 		run(show, 0)
 		return
 	end
-	local eye, total, t0 = shotOf(show.new :: Rig, show.row), BaseUpRules.Total() + B.Blend - early(show), os.clock()
+	local new = show.new :: Rig
+	local eye, side = shotOf(new, show.row)
+	local all = if new.whole then shotOf(new, show.row, side) else nil -- o prédio inteiro, no fim
+	local pull = if all then show.row.Pull else 0
+	local total, t0 = BaseUpRules.Total() + pull + B.Blend - early(show), os.clock()
 	local filmed = Cutscenes.Film(function(): (CFrame?, number?)
 		local t = os.clock() - t0
 		if t > total then
 			return nil, nil
 		end
-		return quake(eye(t / total), t, t - B.Blend - BaseUpRules.Land() + early(show)), B.Fov
+		local beat = t - B.Blend + early(show)
+		local at = eye(math.min(1, t / (total - pull)))
+		return quake(if all then at:Lerp(all(1), BaseUpRules.Back(beat, pull)) else at, t, beat - BaseUpRules.Land()), B.Fov
 	end, {
 		blend = B.Blend, out = B.Out, keep = KEEP,
 		skip = function()

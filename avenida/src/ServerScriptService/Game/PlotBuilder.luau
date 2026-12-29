@@ -1255,7 +1255,7 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	local decor = swapModel("Muralha" .. level, ctx.base, m, false)
 	if decor then
 		stepped(decor, step, false)
-		for _, part in labeled(decor, "P2_Vidro") do
+		for _, part in labeled(decor, "P2" .. "_Vidro") do
 			part.Transparency = LevelBook.Glass
 		end
 		if LevelRules.CrossesBack(farm) then -- o puxadinho, ou o anexo do prédio, está no meio do muro de trás
@@ -1431,24 +1431,39 @@ local function buildTower(ctx: Ctx, farm: number)
 		local clone = swapModel("Predio" .. f.Index, ctx.base * CFrame.new(0, f.Y, at), m, false)
 		if clone then
 			stepped(clone, f.Step, f.Top)
+			for _, part in if f.Top and f.More > 0 then clone:GetDescendants() else {} do -- o telhado sobe com os pavimentos
+				if part:IsA("BasePart") and string.sub(part.Name, 1, 4) == "Topo" then
+					part.CFrame += Vector3.new(0, f.More * T.Extra, 0)
+				end
+			end
 		end
-		local tall = T.Floor * (if f.Index == 1 then f.Step - 1 elseif f.Index == 2 then T.Low else 1)
+		local all = LevelRules.Tall(f)
+		local tall = all - f.More * T.Extra -- só o andar do minério, sem os pavimentos dos níveis de depois
+		for k = 1, f.More do
+			local extra = swapModel("Andar" .. f.Index, ctx.base * CFrame.new(0, f.Y + tall + (k - 1) * T.Extra, at), m, false)
+			if extra then
+				extra:SetAttribute("Extra", k)
+			end
+		end
 		local y0 = if f.Y == 0 then SINK - 0.11 else f.Y + Gap
 		local half = (if f.Index == 1 then T.Lean.W else T.W) / 2 - 0.04 -- um tico a menos: nenhuma face no mesmo plano das outras da base
 		local body: Opts = { solid = true, alpha = if clone then Config.Combat.WallModelAlpha else nil, shadow = clone == nil }
 		if f.Index == 1 then -- o puxadinho encosta no barraco
-			span(ctx, m, "Body", -half, half, y0, f.Y + tall + 0.02, at - T.D / 2, at + T.Lean.Front, f.Ore.Tone[1], "SmoothPlastic", body)
+			span(ctx, m, "Body", -half, half, y0, f.Y + all + 0.02, at - T.D / 2, at + T.Lean.Front, f.Ore.Tone[1], "SmoothPlastic", body)
 		else
-			span(ctx, m, "Body", -half, half, y0, f.Y + tall + 0.02, T.Z - T.D / 2, T.Z + T.D / 2, f.Ore.Tone[1], "SmoothPlastic", body)
+			span(ctx, m, "Body", -half, half, y0, f.Y + all + 0.02, T.Z - T.D / 2, T.Z + T.D / 2, f.Ore.Tone[1], "SmoothPlastic", body)
 			if LevelRules.HasAnnex(f) then -- o anexo de trás
 				span(ctx, m, "Annex", -T.Wing / 2, T.Wing / 2, y0 - Gap, f.Y + tall - 1, T.Z - T.D / 2 - T.Back, T.Z - T.D / 2 - 2 * Gap, f.Ore.Tone[3], "SmoothPlastic", body)
 			end
 		end
-		if not clone and (f.Top or f.Index ~= 2) then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as do térreo ficam atrás da portaria)
+		if not clone then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as do térreo ficam atrás da portaria)
 			local wide = 2 * half
 			local front = at + (if f.Index == 1 then T.Lean.Front else T.D / 2)
-			span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, f.Y + tall - 0.9, f.Y + tall - 0.06, at - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
-			span(ctx, m, "Window", -wide * 0.4, wide * 0.4, f.Y + tall - 5.04, f.Y + tall - 2.54, front - 0.1, front + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
+			for k = 0, f.More do
+				local y1 = f.Y + tall + k * T.Extra
+				span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, y1 - 0.9, y1 - 0.06, at - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
+				span(ctx, m, "Window", -wide * 0.4, wide * 0.4, y1 - 4.14, y1 - 1.94, front - 0.1, front + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
+			end
 		end
 	end
 end

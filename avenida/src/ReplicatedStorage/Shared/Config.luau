@@ -2613,10 +2613,11 @@ Config.BaseUp = {
 	Tilt = 3.2, Jolt = 0.16, -- a antiga tremendo: graus e studs
 	Blend = 0.3, Out = 0.45, Fov = 58, Drift = 12, Push = 0.14, Quake = 0.55, -- a câmera: entra, volta, lente, gira (graus), chega perto (parte) e treme na batida
 	Kinds = {
-		-- a base inteira sobe de nível: caem do céu só as peças que chegam agora (BaseUpRules.Pick); View = o tamanho do que a câmera enquadra (a altura é a do prédio)
+		-- a base inteira sobe de nível: caem do céu só as peças que chegam agora (BaseUpRules.Pick); View = o tamanho do que a câmera enquadra (a altura é a do prédio).
+		-- Prédio mais alto que Window: a câmera vê só o alto dele, onde o andar cai, e depois da batida recua (mais Pull s) até mostrar o prédio inteiro
 		Level = {
 			Names = { "Tower", "House", "Casa", "Door", "Porta", "Locks", "Trava", "Fence", "Gate" }, Film = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 },
-			Height = 60, Hop = 2.2, Spread = 0.12, Eye = { Far = 0.95, Add = 14, Up = 15 }, Notes = 30, Puffs = 10, View = { 52, 62 },
+			Height = 60, Hop = 2.2, Spread = 0.12, Eye = { Far = 0.95, Add = 14, Up = 15 }, Notes = 30, Puffs = 10, View = { 52, 62 }, Window = 70, Pull = 0.9,
 		},
 		House = { Names = { "House", "Casa", "Door", "Porta", "Locks", "Trava" }, Film = { 2, 3, 4 }, Height = 52, Hop = 2.2, Spread = 0.45, Eye = { Far = 1.05, Add = 10, Up = 17 }, Notes = 26, Puffs = 7 },
 		Fence = { Names = { "Fence", "Gate" }, Film = { 1, 3 }, Height = 30, Hop = 1.6, Spread = 0.03, Eye = { Far = 0.72, Add = 12, Up = 36 }, Notes = 24, Puffs = 8 },
@@ -6364,11 +6365,13 @@ Config.Club = {
 	Group = 869887016, -- Critter Club Studios
 	Cookies = 3, Each = 0.05,
 	Invite = { Good = 2, Most = 3 }, -- o convite: a partir de tantas entregas boas na visita, e tantas vezes na vida (cada uma numa visita)
+	Fav = { After = 420, Gap = 180, Most = 3 }, -- o de favoritar: a partir de tantos segundos de jogo (somados), longe do outro cartão da visita (s), e tantas vezes na vida
 	Like = { After = 900, Most = 2 }, -- o de curtir: a partir de tantos segundos de jogo, somando as visitas, e tantas vezes na vida
 	Retry = 3, Tries = 4, -- o Roblox não respondeu se a pessoa é do grupo: pergunta de novo daqui a tanto (s), tantas vezes
 	Again = 60, -- (s) ele respondeu que não, ou desistiu: só depois disto o servidor pergunta de novo
 	UseRate = 4, -- pedidos ao remoto Club por segundo por jogador
 	Event = "comunidade_entrou", -- Analytics: alguém entrou no grupo pela janela do jogo
+	EventStar = "favoritou", -- Analytics: a pessoa disse sim na janela de favoritar
 	EventCard = "comunidade_cartao", -- Analytics: um dos cartõezinhos apareceu (valor: quantas vezes ela já viu; campo cartao: comunidade ou curtir)
 }
 
@@ -7394,6 +7397,7 @@ Config.Crown = {
 	-- onde ela paira em cada casa, no frame da casa (studs): { a altura do pé dela, o Z (a cumeeira), o tamanho }. O pé fica acima da boca da
 	-- chaminé, que é o mais alto de cada telhado (13,15 / 14,95 / 16,95 / 23,95)
 	Seat = { { 13.6, -9.05, 1 }, { 15.4, -10.05, 1.05 }, { 17.4, -11.05, 1.1 }, { 24.5, -12.05, 1.3 }, { 1.6, 0, 1.5 } }, -- o último é o do prédio (Shared/LevelRules.Roof): só o quanto acima do telhado e o tamanho
+	Tower = { From = 40, Grow = 1 / 130, Most = 2.2 }, -- no prédio ela cresce com a altura: a partir de From studs, Grow por stud, até Most vezes
 	Event = "coroa_tomada", -- Analytics (valor: quantas a pessoa já tomou; campo: de = jogador ou vizinho)
 }
 -- Como a coroa aparece (StarterPlayerScripts/CrownFX). O tempo do voo é o Config.Crown.Fly

@@ -55,6 +55,10 @@ return function(t)
 		local _, index, step = LevelRules.Ore(level)
 		local label = if step == 1 then "Corpo" elseif index <= 2 and step == 3 then "P3_X" else "P" .. step .. "_X"
 		t.check(R.Pick("Tower", index, label .. C, level, false), "no nível " .. level .. " cai peça nova")
+		if level > 4 and step > 1 then
+			t.check(R.Pick("Tower", index, "Parede" .. C, level, false, step - 1) and not R.Pick("Tower", index, "Parede" .. C, level, false, step - 2) and not R.Pick("Tower", index, "Parede" .. C, level, true, step - 2), "e o pavimento dele: só o último")
+			t.check(R.Pick("Tower", index, "Topo_Laje" .. C, level, false) and R.Pick("Tower", index, "Topo_Laje" .. C, level, true), "e o telhado sobe junto")
+		end
 	end
 	for _, name in { "Tower", "House", "Casa2", "Door", "Fence", "Gate" } do
 		t.check(R.Mine("Level", name), name .. " entra na festa do nível")
@@ -136,6 +140,24 @@ return function(t)
 
 	-- curta: a cena inteira cabe em menos de 2,6 s
 	t.check(R.Total() + B.Blend < 2.6, "curta (" .. R.Total() + B.Blend .. " s)")
+
+	-- o prédio alto na câmera: o alto dele, onde o andar cai, e no fim o prédio inteiro
+	do
+		local L = B.Kinds.Level
+		local small, tall = R.View(38), R.View(205)
+		t.check(small.low == 0 and small.tall == 38 and small.whole == nil, "prédio baixo: cabe inteiro, sem recuo")
+		t.eq(R.View(8).tall, 20, "o barraco não cola a câmera no chão")
+		t.check(tall.low == 205 - L.Window and tall.tall == L.Window and tall.whole == 205, "prédio alto: a janela termina no telhado")
+		t.eq(R.Back(R.Land(), L.Pull), 0, "na batida a câmera ainda está perto")
+		t.eq(R.Back(R.Total() + L.Pull, L.Pull), 1, "no fim ela vê tudo")
+		local last = 0
+		for i = 0, 40 do
+			local u = R.Back((R.Total() + L.Pull) * i / 40, L.Pull)
+			t.check(u >= last and u <= 1, "só recua")
+			last = u
+		end
+		t.check(R.Total() + L.Pull + B.Blend < 3.5, "e continua curta")
+	end
 
 	-- as notas: sobem, caem, param no chão e somem
 	local luck = { 0.2, 0.7, 0.6, 0.3, 0.8, 0 }

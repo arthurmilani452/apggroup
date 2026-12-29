@@ -450,6 +450,43 @@ return function(t)
 			end
 		end
 
+		-- no prédio (dono, 29/12): ela cresce com a altura, e a câmera do voo acaba mais longe, com ela inteira no quadro
+		do
+			local base, top = C.Seat[#C.Seat][3], 205
+			t.eq(R.Size(base, 20), base, "prédio baixo: o tamanho de sempre")
+			local last = 0
+			for roof = 0, 260, 10 do
+				local size = R.Size(base, roof)
+				t.check(size >= last and size <= base * C.Tower.Most, "só cresce, até o teto")
+				last = size
+			end
+			local big = R.Size(base, top) / base
+			t.check(big > 1.8, "no mais alto de todos, quase o dobro ou mais (" .. big .. ")")
+			for i, a in places do
+				for j, b in places do
+					if i ~= j then
+						local from, to = { a.X, 13.6, a.Z }, { b.X, top, b.Z }
+						local before
+						for n = 0, 90 do
+							local at = C.Fly * n / 90
+							local x, y, z, lx, ly, lz, lens = R.Chase(from, to, { b.Fx, b.Fz }, at, big)
+							local cx, cy, cz = R.Arc(from[1], from[2], from[3], to[1], to[2], to[3], R.Fly(at))
+							local ax, ay, az, bx, by, bz = lx - x, ly - y, lz - z, cx - x, cy + 4 - y, cz - z
+							local dot = (ax * bx + ay * by + az * bz) / math.sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz))
+							t.check(math.deg(math.acos(math.clamp(dot, -1, 1))) < lens / 2 - 6, string.format("prédio %d->%d em %.2f: a coroa está no quadro", i, j, at))
+							if before then
+								t.check(math.sqrt((x - before[1]) ^ 2 + (y - before[2]) ^ 2 + (z - before[3]) ^ 2) < 14, string.format("prédio %d->%d: sem tranco", i, j))
+							end
+							before = { x, y, z }
+						end
+						local x, y, z = R.Chase(from, to, { b.Fx, b.Fz }, C.Fly, big)
+						local far = math.sqrt((x - to[1]) ^ 2 + (z - to[3]) ^ 2)
+						t.check(far > 9.2 * base * big * 0.9 and far < 110, "no fim cabe inteira na tela (" .. far .. ")")
+					end
+				end
+			end
+		end
+
 		-- a versão em peças simples: as medidas e os rótulos do modelo
 		local Look = t.require("ReplicatedStorage/Shared/DisputeLook")
 		for name, box in { CoroaAvenida = { 13, 9.2, 13 }, CoroaCabeca = { 2.1, 1.5, 2.1 } } do

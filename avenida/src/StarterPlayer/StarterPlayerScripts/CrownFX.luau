@@ -74,7 +74,7 @@ function CrownFX.Seat(index: number): (CFrame?, number)
 	local _, _, lot = Kit.Plot(index)
 	local roof = LevelRules.Roof(tonumber(lot and lot:GetAttribute("BaseLevel")) or 1)
 	if roof > 0 then -- o prédio: em cima do enfeite do telhado, à vista da avenida inteira
-		return at * CFrame.new(door.X, roof + seat[1], LevelBook.Tower.Z), seat[3]
+		return at * CFrame.new(door.X, roof + seat[1], LevelBook.Tower.Z), CrownRules.Size(seat[3], roof)
 	end
 	return at * CFrame.new(door.X, seat[1], door.Z + seat[2]), seat[3]
 end
@@ -323,12 +323,13 @@ function CrownFX.Won(_: any): boolean
 		return false
 	end
 	local from, to, front = { f.From.X, f.From.Y, f.From.Z }, { f.To.X, f.To.Y, f.To.Z }, { f.Front.X, f.Front.Z }
+	local big = f.Grow / C.Seat[#C.Seat][3]
 	return Cutscenes.Film(function()
 		local t = os.clock() - f.T0
 		if t >= C.Scene or (flight ~= f and not f.Landed) then
 			return nil
 		end
-		local x, y, z, lx, ly, lz, lens = CrownRules.Chase(from, to, front, t)
+		local x, y, z, lx, ly, lz, lens = CrownRules.Chase(from, to, front, t, big)
 		return CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(lx, ly, lz)), lens
 	end, { blend = 0, out = L.Out, setup = title, keep = { AvenidaCinema = true } })
 end

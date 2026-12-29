@@ -38,13 +38,15 @@ return function(t)
 		t.eq(Rules.Seen(save, "Club"), 3, "mais um convite visto")
 		t.eq(Rules.Seen(save, "Like"), 2, "mais um lembrete visto")
 		t.check(save.Asked == 3 and save.Liked == 2, "cada um na sua conta")
+		t.eq(Rules.Seen(save, "Fav"), 1, "o de favoritar tem a conta dele")
+		t.check(Rules.Clean({ Star = 1 }).Star == false and Rules.Clean({ Star = true, Faved = 2 }).Faved == 2, "e o sim fica guardado")
 		t.eq(Rules.Seen(save, "Outro"), 0, "nome que não existe não conta nada")
 	end
 
 	---------------------------------------------------------------- que cartão vem nesta entrega
 	do
 		local function card(x: any): string?
-			local facts: any = { Good = true, Goods = 2, Grown = true, Mine = true, Seen = false, Out = true, Seconds = 9999, Save = Rules.Clean(x.Save) }
+			local facts: any = { Fav = true, Good = true, Goods = 2, Grown = true, Mine = true, Seen = false, Out = true, Seconds = 9999, Save = Rules.Clean(x.Save) }
 			for key, value in x do
 				if key ~= "Save" then
 					facts[key] = value
@@ -52,6 +54,21 @@ return function(t)
 			end
 			return Rules.Card(facts)
 		end
+		-- o de favoritar (dono, 29/12): vem depois dos outros, longe deles, e nunca mais para quem já disse sim
+		local none = { Asked = 3, Liked = 2 }
+		t.eq(card({ Fav = false }), "Club", "o convite vem antes")
+		t.eq(card({ Fav = false, Save = { Asked = 3 } }), "Like", "o de curtir também")
+		t.eq(card({ Fav = false, Save = none }), "Fav", "sem os outros: favoritar")
+		t.eq(card({ Fav = false, Save = none, Mine = false, Taken = true, Since = 5 }), nil, "a nota rápida acabou de perguntar: espera")
+		t.eq(card({ Fav = false, Save = none, Mine = false, Taken = true, Since = C.Fav.Gap }), "Fav", "e depois do respiro pode")
+		t.eq(card({ Fav = false, Save = none, Mine = false }), nil, "mas enquanto ela não perguntou, a visita é dela")
+		t.eq(card({ Fav = false, Save = none, Seconds = C.Fav.After - 1 }), nil, "só para quem já jogou um tempinho")
+		t.eq(card({ Fav = false, Save = none, Goods = 1 }), nil, "e na segunda entrega boa em diante")
+		t.eq(card({ Fav = false, Save = none, Good = false }), nil, "numa entrega boa")
+		t.eq(card({ Fav = false, Seen = true, Since = C.Fav.Gap - 1 }), nil, "acabou de ver outro cartão: espera")
+		t.eq(card({ Fav = false, Seen = true, Since = C.Fav.Gap }), "Fav", "passou o respiro: pode, na mesma visita")
+		t.eq(card({ Fav = false, Save = { Asked = 3, Liked = 2, Faved = C.Fav.Most } }), nil, "já pediu vezes demais na vida")
+		t.eq(card({ Fav = false, Save = { Asked = 3, Liked = 2, Star = true } }), nil, "já favoritou")
 		t.eq(card({}), "Club", "a segunda entrega boa: o convite")
 		t.eq(card({ Goods = 1 }), nil, "na primeira ainda não, e o de curtir espera a vez dele")
 		t.eq(card({ Goods = 7 }), "Club", "passou da segunda: continua valendo")
@@ -431,7 +448,7 @@ return function(t)
 			end
 			t.eq(w.sys.Ask(w.who, 1e6), nil, "um por visita")
 		end
-		t.eq(table.concat(shown, " "), "Club Club Like Like - - - -", "na vida: três convites, dois lembretes, e silêncio")
+		t.eq(table.concat(shown, " "), "Club Club Like Like Fav Fav Fav -", "na vida: três convites, dois lembretes, três de favoritar, e silêncio")
 		t.check(w.data.Club.Asked == 3 and w.data.Club.Liked == 2 and w.data.Club.Paid == false)
 		t.eq(w.rb.asks.Server + w.rb.asks.Role, 0, "e o servidor nunca precisou perguntar")
 	end
