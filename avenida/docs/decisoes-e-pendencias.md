@@ -1641,7 +1641,7 @@ O dono pediu: "tem que colocar algo no jogo pro pessoal curtir ele e tambem entr
 - **Anúncios:** com o jogo fechado, o Roblox recusa todos com o motivo PRIVATE. Depois de abrir, espere uns minutos e crie de novo.
 - **Imagens de página e de anúncio** precisam ser do mesmo dono do jogo ou estar em Open Use.
 
-## Os Tesouros (na cópia de teste; publicar pede o sim do dono)
+## Os Tesouros (publicados na versão 426 do lugar)
 
 O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no dinheiro. Ele fica à vista de todo mundo, em cima do mostruário na frente da base, e rende por segundo no mesmo cofre da máquina, também com a pessoa fora. Outro jogador pode levar um, e no caminho dá para tomar de volta.
 
@@ -1652,5 +1652,16 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Levar o dos outros:** segurar o botão no mostruário. Leva o segundo que mais rende; o alarme toca, o ladrão anda mais devagar, e uma pancada devolve o item na hora. Ninguém perde o único que tem, quem está no escudo de novato não perde, quem saiu do jogo não perde, e de cada pessoa só sai um a cada dez minutos.
 - **O jogo não fica mais fácil de zerar:** com a renda nova, a base ficaria completa uns 8 a 10% mais cedo. Por isso os quatro últimos níveis da máquina ficam mais caros (de 200 mil, 750 mil, 2,5 milhões e 8 milhões para 250 mil, 950 mil, 2,86 milhões e 8,6 milhões): a base completa volta a levar o tempo de antes (3% a menos). É conta de simulação, não de jogador de verdade.
 - **Arquivos:** `Shared/TreasureBook` (números), `Shared/TreasureRules` (contas), `Game/Treasures` (quem manda), `StarterPlayerScripts/TreasureStand` (a tela), `art/blender/Tesouros.py` (as quatro vitrines). Conferência no Roblox: `tools/smoke/tesouros_check.py`.
+- **A disputa da praça:** quem rende mais em tesouros ganha o estandarte de ouro, prata ou bronze na frente da base, visível da praça; um aviso curto diz quem passou quem. De perto, cada item mostra quanto rende. Contas em `TreasureRules.Rank` e `Moved`; arte em `art/blender/Estandartes.py`.
+- **O caminho até o próximo:** depois do tutorial, a seta leva à loja do próximo tesouro até o mostruário encher ou a pessoa fechar o cartão no X.
+- **Peças no Roblox:** VitrineTesouro1 a 4, EstandarteTesouro1 a 3 e o ícone `tesouro` (números em `Config.Models` e `AssetIds`). Nunca atualizar por cima: a versão no ar usa todas.
 - **Nunca mudar depois de publicar:** o campo `Treasures` do save.
 - **Junto vai um conserto nos registros:** os detalhes de cada evento (loja, zona) iam com a chave errada e o Roblox jogava fora sem avisar. A contagem dos eventos também parou de chegar em 25/12, e para isso ainda não há causa provada: conferir depois de publicar.
+
+## A versão 426 (29/12/2026, publicada às 00:54 UTC): os Tesouros
+
+- **Autorização:** o dono viu as quatro fotos e escreveu "e publica os tesouros", com as sete peças, o ícone e os quatro últimos níveis da máquina mais caros.
+- **Conferido:** 232 regras, os 140 grupos de testes e, na 426 escondida, os tesouros (41 pontos), as peças, o jogo inteiro (302), o começo (31), o próximo prêmio (24), a casa (80), a vingança (59), a disputa (58), a loja (43), o amanhã (44), os presentes (36), a comunidade (43), os amigos (51), a entrada (158) e as telas em inglês, sem falha.
+- **Dois acertos nos testes, nenhum no jogo:** a conferência das peças passava do tempo do Roblox e agora carrega oito de cada vez; a prévia contava os estandartes como se fossem casas.
+- **Não conferido:** jogador de verdade, celular de verdade e a câmera do primeiro tesouro numa tela de verdade. Depois de publicar: ver se a contagem dos eventos voltou e comparar quanto tempo quem chega fica.
+- **Volta atrás:** 425 (a11a81e).
