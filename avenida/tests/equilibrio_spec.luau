@@ -13,20 +13,19 @@ return function(t)
 	local function fight(id, star, life, regen, kind)
 		local w = Config.Weapons[id]
 		local dmg = Combat.Damage(id, star, false, kind or "guard")
-		local hp, n, at, last = life, 0, 0, nil
+		local hp, n, at = life, 0, 0
 		while n < 2000 do
 			if n > 0 then
-				at += Formulas.WeaponWait(id, star) + (if w.Magazine and n % w.Magazine == 0 then Formulas.WeaponReload(id, star) else 0)
+				local wait = Formulas.WeaponWait(id, star) + (if w.Magazine and n % w.Magazine == 0 then Formulas.WeaponReload(id, star) else 0)
+				at += wait
+				if regen then
+					hp = math.min(life, hp + math.max(0, wait - Config.Combat.RegenDelay) * Config.Combat.Regen)
+				end
 			end
-			local land = if kind then at else Combat.Land(last, id, star, at)
-			if last and regen then
-				hp = math.min(life, hp + math.max(0, land - last.At - Config.Combat.RegenDelay) * Config.Combat.Regen)
-			end
-			last = { Weapon = id, At = land }
 			n += 1
 			hp -= dmg
 			if hp <= 1e-9 then
-				return n, land
+				return n, at
 			end
 		end
 		return nil, nil
@@ -80,7 +79,7 @@ return function(t)
 		end
 	end
 
-	-- e só na briga com gente: o policial, o segurança e o cachorro caem no mesmo instante de antes, com o mesmo número de golpes
+	-- no policial, no segurança e no cachorro o golpe também entra na hora: os mesmos golpes, até 15% mais depressa no Diamante, e nada a mais que isso
 	local bodies = {}
 	for _, life in Config.Police.Health do
 		table.insert(bodies, life)
@@ -91,17 +90,14 @@ return function(t)
 	for _, one in Config.HomeGuards.Dog.Levels do
 		table.insert(bodies, one.Health)
 	end
-	local slowest = 0
 	for _, id in ids do
 		local w = Config.Weapons[id]
 		for star = 1, 8 do
 			for _, life in bodies do
 				local n, seconds = fight(id, star, life)
 				local blows = math.ceil(life / Formulas.WeaponDamage(id, star) - 1e-9)
-				t.check(n == blows and math.abs(seconds - (n - 1) * w.Cooldown - math.floor((n - 1) / (w.Magazine or 99)) * (w.Reload or 0)) < 1e-6, ("%s no %d, num policial ou guarda de %d: %d golpes em %.2f s, como antes"):format(id, star, life, n, seconds))
-				if not w.Root then -- (a rede, de 6 em 6 segundos, ninguém usa para derrubar policial)
-					slowest = math.max(slowest, (n - 1) * (w.Cooldown - Formulas.WeaponWait(id, star)))
-				end
+				local before = (n - 1) * w.Cooldown + math.floor((n - 1) / (w.Magazine or 99)) * (w.Reload or 0)
+				t.check(n == blows and math.abs(seconds - before * Formulas.StarWait(star)) < 1e-6 and seconds >= before * 0.85 - 1e-6, ("%s no %d, num policial ou guarda de %d: %d golpes em %.2f s, e com a espera inteira %.2f s"):format(id, star, life, n, seconds, before))
 			end
 			-- o portão: por segundo é o mesmo, então muda no máximo o tempo de um golpe
 			for _, ore in Book.Ores do
@@ -111,7 +107,8 @@ return function(t)
 			end
 		end
 	end
-	t.check(slowest <= 1, ("e o golpe que espera a vez não fica para trás: no máximo %.2f s"):format(slowest))
+	local combat = t.readFile("avenida/src/ServerScriptService/Game/Combat.luau")
+	t.check(string.find(combat, "local function applyHit", 1, true) ~= nil and not string.find(combat, "delay%([^\n]*applyHit"), "golpe que acerta entra na hora, em qualquer alvo")
 
 	---------------------------------------------------------------- trocar de arma a cada golpe (todas as ordens, até seis golpes)
 	local hands = { "PeDeCabra", "TacoAluminio", "Pistola", "EscopetaEspuma", "BazucaGrana" }

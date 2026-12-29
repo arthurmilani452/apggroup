@@ -31,7 +31,6 @@ type Mag = { ammo: number, reloadUntil: number }
 local lastAttack: { [Player]: { [string]: number } } = {} -- os.clock do último golpe, por arma
 local mags: { [Player]: Mag } = {} -- carregador da Pistola
 local knockSerial: { [Player]: number } = {}
-local beats: { [Instance]: { [Player]: CombatRules.Beat } } = setmetatable({}, { __mode = "k" }) :: any -- o último golpe de cada um em cada policial, segurança e cachorro
 local nets: { [Instance]: CombatRules.Net } = setmetatable({}, { __mode = "k" }) :: any -- a última rede em cada corpo (o do jogador e o do segurança)
 
 ---------------------------------------------------------------------
@@ -541,32 +540,9 @@ local function knockVelocity(def: any, from: Vector3, to: Vector3): Vector3
 	return dir * (def.Knockback * Config.Combat.KnockSpeedPerStud) + Vector3.new(0, def.Lift or Config.Combat.KnockLift, 0)
 end
 
--- quanto falta para este golpe entrar neste policial, segurança ou cachorro (s): o ritmo dele é o da espera inteira (CombatRules.Land)
-local function beat(attacker: Player, body: Instance, weaponId: string, star: number): number
-	local mine = beats[body] or setmetatable({}, { __mode = "k" }) :: any
-	beats[body] = mine
-	local now = serverNow()
-	local at = CombatRules.Land(mine[attacker], weaponId, star, now)
-	mine[attacker] = { Weapon = weaponId, At = at }
-	return at - now
-end
-
--- devolve true se o golpe realmente acertou. from = de onde vem o empurrão (o estouro do maço); sem ele, de quem bateu. landed = já esperou a hora dele (beat)
-local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: string, star: number, target: Target, from: Vector3?, landed: boolean?): boolean
+-- devolve true se o golpe realmente acertou. from = de onde vem o empurrão (o estouro do maço); sem ele, de quem bateu
+local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: string, star: number, target: Target, from: Vector3?): boolean
 	local def: any = Config.Weapons[weaponId]
-	if target.kind == "guard" and target.model then
-		local late = if landed then 0 else beat(attacker, target.model, weaponId, star)
-		if late > 0 then
-			task.delay(late, applyHit, attacker, attackerRoot, weaponId, star, target, from, true)
-			return true
-		elseif landed then
-			local root = guardRoot(target.model)
-			if not (attacker.Parent and root) then
-				return false
-			end
-			target.point = root.Position -- ele andou nesse instante
-		end
-	end
 	local source = from or attackerRoot.Position
 	local netted = false
 	local hit = false

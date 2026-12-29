@@ -1282,7 +1282,7 @@ Config.Weapons = {
 -- A estrela do save (Weapons[id]) é o DEGRAU da arma, de 1 a 8, um minério cada (Shared/LevelBook.Ores: Madeira, Pedra, Ferro, Aço, Ouro, Esmeralda, Rubi, Diamante).
 -- Até a Old é a conta de sempre: DamagePerStar a mais por estrela, e o preço = MoneyPct do preço da arma vezes os degraus já subidos. Daí em diante a força sobe
 -- DamagePerOre por degrau (pouco: o novato ainda briga com o rico), a espera entre um golpe e outro cai WaitPerOre (Formulas.StarWait: todo degrau se sente, mesmo quando o
--- número de golpes é o mesmo; só na briga com gente: na polícia, nos guardas, no portão e nos chefões o ritmo que vale é o de antes, CombatRules.Land e Damage) e o preço acompanha a economia: de Minutes[1] (o punho) a Minutes[2] (a bazuca) minutos da máquina
+-- número de golpes é o mesmo; no portão e nos chefões cada golpe vale menos na mesma medida, e por segundo é igual: CombatRules.Damage e o Strike deles) e o preço acompanha a economia: de Minutes[1] (o punho) a Minutes[2] (a bazuca) minutos da máquina
 -- no primeiro nível daquele minério. Até que degrau está à venda é o Formulas.TopStar, que segue o LevelBook.Open. Max = as estrelinhas de perigo dos golpes (HeistBook)
 Config.Stars = { Old = 3, Max = 5, DamagePerStar = 0.15, DamagePerOre = 0.06, WaitPerOre = 0.03, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2, Minutes = { 4, 15 } }
 

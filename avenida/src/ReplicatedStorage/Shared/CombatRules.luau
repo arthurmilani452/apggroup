@@ -50,16 +50,6 @@ function CombatRules.Star(character: any, weaponId: string): number
 	return tonumber(star) or 1
 end
 
--- quando o golpe entra no policial, no segurança ou no cachorro: a mão mais ligeira dos degraus de minério é para a briga com gente, e neles vale o ritmo de antes (a espera
--- inteira da arma), para ninguém ficar mais fácil nem mais difícil. last = o golpe de antes desta pessoa no mesmo corpo. Até o Ferro, é na hora
-export type Beat = { Weapon: string, At: number }
-function CombatRules.Land(last: Beat?, weaponId: string, star: number, now: number): number
-	if star <= Config.Stars.Old or not last or last.Weapon ~= weaponId then
-		return now
-	end
-	return math.max(now, last.At + Config.Weapons[weaponId].Cooldown)
-end
-
 -- está na praça? O círculo dela e a vaga do Ferro-Velho, que fica encostada do lado de fora: quem compra no balcão também está protegido
 function CombatRules.InPlaza(x: number, z: number): boolean
 	if math.sqrt(x * x + z * z) <= Config.Map.PlazaRadius then
