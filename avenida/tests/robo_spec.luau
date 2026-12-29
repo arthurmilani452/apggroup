@@ -351,8 +351,12 @@ return function(t)
 	-- piso e teto, pela zona da pessoa
 	local low = R.Prize({ Parts = 0, Day = 0 }, day, true, 0, 1)
 	t.check(low.Money > 0, "tem piso")
-	local high = R.Prize({ Parts = 0, Day = 0 }, day, true, 1e9, 1)
-	t.check(high.Money < 1e6, "e tem teto: " .. high.Money)
+	local high = R.Prize({ Parts = 0, Day = 0 }, day, true, 1249, 1)
+	t.check(high.Money < 1e6 and high.Money == R.Prize({ Parts = 0, Day = 0 }, day, true, 1200, 1).Money, "e tem teto: " .. high.Money)
+	-- piso e teto são em preço de loja: do nível 11 em diante crescem com a base, como o que se rouba
+	local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
+	local far = R.Prize({ Parts = 0, Day = 0 }, day, true, Config.Farm.Income[20], 1)
+	t.check(math.abs(far.Money / (high.Money * LevelRules.Loot(20)) - 1) < 1e-6, "no nível 20 o teto subiu junto")
 	-- save quebrado não quebra ninguém
 	for _, bad in { {}, { Parts = -3, Day = 0 / 0 }, { Parts = "x", Day = "y" }, { Parts = 99, Day = 1 } } do
 		local prize = R.Prize(bad, day, true, income, 3)

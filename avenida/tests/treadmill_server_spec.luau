@@ -209,6 +209,7 @@ return function(t)
 	local reconcile = luau.load(piece("defaultData") .. piece("fill") .. piece("reconcile") .. "return reconcile", {
 		environment = setmetatable({
 			TreadmillRules = t.require("ReplicatedStorage/Shared/TreadmillRules"), TreadmillPlay = t.require("ReplicatedStorage/Shared/TreadmillPlay"),
+			LevelRules = t.require("ReplicatedStorage/Shared/LevelRules"),
 		}, { __index = getfenv() }) :: any,
 	})()
 	local old = reconcile({ Wallet = 5 })

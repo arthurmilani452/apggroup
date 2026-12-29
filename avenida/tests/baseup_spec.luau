@@ -19,7 +19,7 @@ return function(t)
 		t.check(R.Film(kind, level), kind .. ": a primeira vez tem câmera")
 	end
 	t.check(not R.Film("Farm", 3) and not R.Film("Farm", 7), "os níveis do meio da máquina não tiram o controle")
-	t.check(R.Film("Farm", Config.Farm.MaxLevel), "o último nível da máquina tem câmera")
+	t.check(R.Film("Farm", 10), "o último nível da máquina tem câmera")
 	t.check(not R.Film("Weapon", 1) and not R.Film("Farm", nil), "compra de outra coisa ou sem nível: sem câmera")
 	local many = 0
 	for level = 2, Config.Farm.MaxLevel do

@@ -17,8 +17,8 @@
 	  DisputeRules.Clean(lista)             - só as linhas inteiras do que veio do servidor
 ]]
 
-local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
+local LevelBook = require(script.Parent.LevelBook)
 local TreadmillRules = require(script.Parent.TreadmillRules)
 
 local DisputeRules = {}
@@ -46,7 +46,7 @@ local function need(row: Row, kind: string): number?
 		local level = (row.Level :: number) + 1
 		return if TreadmillRules.Need(level - 1) then level else nil
 	end
-	for level = 1, Config.Farm.MaxLevel do
+	for level = 1, LevelBook.Open do -- só o que já dá para comprar
 		if Formulas.FarmIncome(level) > row.Income then
 			return level
 		end

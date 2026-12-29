@@ -306,7 +306,7 @@ return function(t)
 	local function has(name: string, text: string, why: string)
 		t.check(string.find(code(name), text, 1, true) ~= nil, why)
 	end
-	has("Game/Carry", 'm.Kind == "loot" and Registry.Album then Registry.Album.Extra(player, m.Amount)', "só o item de vitrine paga a mais: nunca o caixa nem o cofre de outra pessoa")
+	has("Game/Carry", 'm.Kind == "loot" and Registry.Album then Registry.Album.Extra(player, value)', "só o item de vitrine paga a mais: nunca o caixa nem o cofre de outra pessoa")
 	has("Game/Carry", "Registry.Album.OnDelivered(player, payload.trophy)", "e a tela recebe a figurinha")
 	has("Game/Data", "Album = { Took = {} }", "o save começa sem prêmio pego")
 	has("Game/Economy", "Registry.Album.State(player)", "vai no State")

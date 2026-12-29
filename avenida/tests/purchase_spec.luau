@@ -13,21 +13,24 @@ return function(t)
 	t.eq(select(2, PR.Apply(p, "Star", "TacoMadeira")), "MAX_LEVEL")
 	t.eq(select(2, PR.Apply(p, "Decoder", "Raro")), "NOT_FOR_SALE")
 	p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Stamina") end; t.eq(p.Stamina, 0); t.check(p.Wallet >= 0)
-	for _ = 1, 5 do PR.Apply(p, "Treadmill") end; t.eq(p.Treadmill.Tier, 1); t.eq(p.Wallet, 10)
+	for _ = 1, 5 do PR.Apply(p, "Level") end; t.eq(p.Farm, 1); t.eq(p.Wallet, 10)
 	-- nível ou contador ausente conta como 0 (Task 24): compra sem erro depois de cobrar
-	p = fresh(); p.Stamina = nil; p.Treadmill = nil; p.Pistons.Ferro = nil; p.Wallet = 10^6
+	p = fresh(); p.Stamina = nil; p.Farm = nil; p.Treadmill = nil; p.Pistons.Ferro = nil; p.Wallet = 10^6
 	t.check(PR.Apply(p, "Stamina"), "Stamina ausente compra"); t.eq(p.Stamina, 1, "Stamina ausente vira 1")
-	t.check(PR.Apply(p, "Treadmill"), "Treadmill ausente compra"); t.eq(p.Treadmill.Tier, 2, "Treadmill ausente vira a esteira 2")
+	t.check(PR.Apply(p, "Level"), "nível ausente compra"); t.eq(p.Farm, 2, "vira o 2"); t.eq(p.Treadmill.Tier, 1, "e a esteira ausente vira a 1")
 	t.check(PR.Apply(p, "Piston", "Ferro"), "Ferro ausente compra"); t.eq(p.Pistons.Ferro, 1, "Ferro ausente vira 1")
 
 	-- Validate devolve o custo
 	p = fresh(); p.Wallet = 900
 	local ok, cost = PR.Validate(p, "Stamina")
 	t.check(ok); t.eq(cost.Money, 800); t.eq(cost.Parts, 0)
-	t.eq(select(3, PR.Validate(p, "Fence")), "NO_MONEY", "cerca 1 custa 1000")
+	p.Farm = 3
+	t.eq(select(3, PR.Validate(p, "Level")), "NO_MONEY", "o nível 4 custa 2500")
 	p.Wallet = 100
 	t.eq(select(3, PR.Validate(p, "Stamina")), "NO_MONEY")
-	t.eq(select(3, PR.Validate(p, "Treadmill")), "NO_MONEY", "a esteira 2 custa $25K")
+	for _, kind in { "House", "Fence", "Farm", "Treadmill" } do
+		t.eq(select(3, PR.Validate(p, kind)), "NOT_FOR_SALE", kind .. " sobe com a base")
+	end
 	t.eq(select(3, PR.Validate(p, "Speed")), "NOT_FOR_SALE", "a Velocidade saiu (D-1)")
 
 	-- ordem e motivos
@@ -56,16 +59,15 @@ return function(t)
 	t.check(PR.Apply(p, "Star", "Soco")); t.eq(p.Weapons.Soco, 2); t.eq(p.Wallet, 860)
 
 	-- Upgrades
-	p = fresh(); p.Wallet = 5000
-	t.check(PR.Apply(p, "House")); t.eq(p.House, 2); t.eq(p.Wallet, 3000)
-	t.check(PR.Apply(p, "Fence")); t.eq(p.Fence, 1)
-	t.check(PR.Apply(p, "Farm")); t.eq(p.Farm, 2)
-	p.Wallet = 10^9; p.House = 4
-	t.eq(select(2, PR.Apply(p, "House")), "MAX_LEVEL", "Mansão desligada")
+	p = fresh(); p.Wallet = 100 + 500 + 2500 + 40; p.MintLook = 12
+	t.check(PR.Apply(p, "Level")); t.eq(p.Farm, 2); t.eq(p.Wallet, 3040); t.eq(p.MintLook, 0, "a máquina nova aparece")
+	t.check(PR.Apply(p, "Level")); t.check(PR.Apply(p, "Level")); t.eq(p.Farm, 4); t.eq(p.Wallet, 40)
+	t.eq(p.House .. " " .. p.Fence .. " " .. p.Treadmill.Tier, "2 2 1", "a Pedra traz a casa e o muro novos")
+	t.eq(select(2, PR.Apply(p, "Level")), "NO_MONEY")
+	p.Wallet = 1e22; p.Farm = t.require("ReplicatedStorage/Shared/LevelBook").Open
+	t.eq(select(2, PR.Apply(p, "Level")), "MAX_LEVEL", "o último que está aberto"); t.eq(p.Wallet, 1e22)
 	p.Stamina = 5
 	t.eq(select(2, PR.Apply(p, "Stamina")), "MAX_LEVEL")
-	p.Treadmill.Tier = 5
-	t.eq(select(2, PR.Apply(p, "Treadmill")), "MAX_LEVEL", "a esteira 5 é a última")
 
 	-- Pistão e decodificador (sem teto de contagem)
 	p = fresh(); p.Wallet = 20000

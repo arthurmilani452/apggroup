@@ -22,7 +22,7 @@ local C = Config.Rebirth
 -- o que volta ao começo: o dinheiro (na mão, no cofre e no cofre da noite), a casa, o cercado, a máquina com o visual, as travas e as armas.
 -- Compra com Robux, esteira, fôlego, estante, estatísticas, ranking, presentes e o resto ficam: não estão aqui
 RebirthRules.Reset = table.freeze({ "Wallet", "Vault", "Night", "House", "Fence", "Farm", "MintLook", "Pistons", "Weapons" })
-local ORDER = { "House", "Fence", "Farm" }
+local ORDER = { "Farm" } -- o nível da base (Shared/LevelRules): casa e cercado sobem com ele
 
 export type Step = { Kind: string, Have: number, Need: number, Ok: boolean }
 
