@@ -5426,16 +5426,16 @@ Config.RevengeLook = {
 	},
 	-- o retrato: a cabeça e os ombros do boneco de verdade. Pose em graus; Top e Chest = a folga acima da cabeça e quanto de peito entra (em cabeças)
 	Face = { Lens = 24, Top = 0.42, Chest = 1.15, Pose = { Neck = { -4, 9, 5 }, RightShoulder = { 8, 0, 10 }, LeftShoulder = { 8, 0, -10 } }, Tint = { 255, 236, 206 } },
-	-- no portão do ladrão, no quadro da âncora dele (+Z = a rua): de qual lado e em que altura fica cada peça, pelo nível da cerca. O cartaz à
-	-- direita de quem chega... e o carimbo à esquerda, os dois longe das folhas do portão, que abrem até 4,35 studs do meio. Nível 0 = sem cerca:
+	-- no portão do ladrão, no quadro da âncora dele (+Z = a rua): de qual lado e em que altura fica cada peça, pelo muro (1 = Madeira; o último
+	-- lugar vale da Pedra em diante, no pilar do portão: tests/test_vinganca_modelos.py mede nos muros de verdade). O cartaz à
+	-- direita de quem chega... e o carimbo à esquerda, os dois longe das folhas do portão, que abrem até 4,5 studs do meio. Nível 0 = sem cerca:
 	-- uma estaca de madeira segura os dois
 	Gate = {
 		Far = 110, Near = 45, -- (studs) mais longe que Far não há peça; o retrato só existe a até Near
 		Spots = {
 			[0] = { X = 5.6, Y = 2.7, Z = 0.12 },
 			[1] = { X = 5.6, Y = 2.15, Z = 0.42 },
-			[2] = { X = 5.6, Y = 4.7, Z = 0.4 },
-			[3] = { X = 5.5, Y = 4.9, Z = 0.97 },
+			[2] = { X = 5.75, Y = 4.9, Z = 0.97 },
 		},
 		Tilt = 3, Pane = { 2, 2.6, 0.27 }, -- a folha escrita: largura, altura e a que distância das costas da madeira
 		SealTilt = -7, SealPane = { 1.72, 1.72, 0.16 }, SealY = 0.15, Stake = { 0.34, 4.6 },

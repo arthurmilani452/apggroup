@@ -1287,13 +1287,13 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	local g = box(ctx, ctx.built, "Gate", gate.X, H / 2, gate.Z, gw, H, t, look.Gate, look.Material, { solid = true, group = group, alpha = 1, shadow = false })
 	g:SetAttribute("GatePlot", index)
 	g:SetAttribute("Level", level)
-	sky(g, "Sky", gate.X, gate.Z, gw, t, group)
 	local skin = swapModel("PortaoMinerio" .. level, ctx.base * CFrame.new(gate.X, 0, gate.Z), g, false)
 	if skin then
 		stepped(skin, step, false)
 	else
 		blockLeaves(ctx, g, gate, level)
 	end
+	sky(g, "Sky", gate.X, gate.Z, gw, t, group) -- (depois das folhas: ela não é de nenhuma, e a tela não a gira com o portão)
 	local postW = if wall then 2.2 else 1.0 -- pilar/poste do portão
 	local ge = gate.X + gw / 2 + postW / 2 + 2 * Gap -- centro do pilar do portão
 	if wall and step >= 2 then -- a luz dos lampiões, em cima de cada pilar do portão
