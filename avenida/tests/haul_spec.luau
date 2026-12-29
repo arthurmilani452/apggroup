@@ -121,6 +121,7 @@ return function(t)
 			Profile = function() return w.profile end, Ready = function() return w.ready end, Now = function() return w.now end, Clock = function() return w.clock end,
 			Played = function() return w.played end, Dress = function() w.dressed += 1 if w.boom then error("deu ruim") end end,
 			Log = function(_, event, value) table.insert(w.logs, event .. ":" .. value) end,
+			Warn = function() w.warned = (w.warned or 0) + 1 end, -- (o erro de propósito não suja o Output do servidor de teste)
 		})
 		-- um roubo inteiro: pega, anda, entrega. Devolve o degrau e o a mais
 		function w.trip(m: any?)

@@ -34,18 +34,19 @@ export type Deps = {
 	Played: (player: any) -> number, -- o tempo de jogo da vida (s)
 	Dress: (player: any) -> (), -- as ferramentas da mochila de novo (uma arma rara)
 	Log: (player: any, event: string, value: number) -> (),
+	Warn: ((...any) -> ())?, -- quem escuta um erro; nil: o Output
 }
-
--- um erro num envio só avisa: nunca desfaz o prêmio
-local function try(what: string, fn: (...any) -> ...any, ...: any)
-	local ok, err = pcall(fn, ...)
-	if not ok then
-		warn("[Haul] " .. what .. " falhou:", err)
-	end
-end
 
 function Haul.Make(deps: Deps)
 	local system = {}
+	local tell = deps.Warn or warn
+	-- um erro num envio só avisa: nunca desfaz o prêmio
+	local function try(what: string, fn: (...any) -> ...any, ...: any)
+		local ok, err = pcall(fn, ...)
+		if not ok then
+			tell("[Haul] " .. what .. " falhou:", err)
+		end
+	end
 	local runs: { [any]: { Count: number, Last: number } } = {} -- as entregas seguidas de cada um, nesta visita
 
 	-- sem carregar, só-leitura ou já saindo: o que se desse agora se perderia
