@@ -25,7 +25,7 @@ return {
 	},
 	-- o prédio, no frame do terreno (a âncora Anchors; +Z = a praça): Z = o meio dele, atrás da casa; W e D = a largura e o fundo do miolo; Floor = a altura de cada
 	-- andar; Wing = a largura do anexo de trás. A Madeira é o puxadinho (Lean: a largura e até onde vem a frente); da Pedra em diante, cada minério é um andar a mais (a Pedra são dois: o de baixo fica atrás da casa). Back = o anexo de trás
-	Tower = { Z = -20.65, W = 30, D = 26, Floor = 8, Low = 2, Back = 12, Wing = 22, Lean = { Z = -38, W = 20, Front = 18.5 } },
+	Tower = { Z = -20.65, W = 30, D = 26, Floor = 8, Extra = 5.6, Low = 2, Back = 12, Wing = 22, Lean = { Z = -38, W = 20, Front = 18.5 } },
 	-- a portaria (Portaria<n>, da Pedra em diante), no frame da porta (a âncora Door; +Z = a praça): o volume que sai da parede do prédio com a porta da base.
 	-- Room = o hall de dentro (x0, x1, fundo), por onde a porta gira; Perch = onde a sirene do alarme pousa, em cima dela
 	-- (x, z); Lamp = a lâmpada das duas lanternas (art/blender/Portarias.py)

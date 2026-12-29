@@ -199,6 +199,7 @@ return function(t)
 	-- cada casa com quatro níveis da base: os oito minérios, e o primeiro e o último passo deles
 	local LEVELS = { { 1, 5, 10, 27 }, { 2, 7, 14, 30 }, { 3, 8, 15, 22 }, { 4, 6, 19, 26 } }
 	local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
+	local LevelBook = t.require("ReplicatedStorage/Shared/LevelBook")
 	for house = 1, 4 do
 		for _, farm in LEVELS[house] do
 			local _, fence = LevelRules.Ore(farm)
@@ -543,6 +544,7 @@ return function(t)
 	for n = 1, 8 do
 		template("Muralha" .. n, { "Muro_AABBCC", "Fundo_AABBCC", "P2_Lampiao_AABBCC", "P3_Faixa_AABBCC", "P4_Emblema_AABBCC" })
 		template("PortaoMinerio" .. n, { "FolhaE_AABBCC", "FolhaD_AABBCC", "P3_FolhaE_AABBCC" })
+		template("Andar" .. n, { "Parede_AABBCC", "Janela_AABBCC" })
 		template("Predio" .. n, { "Corpo_AABBCC", "Topo_Laje_AABBCC", "P2_Sacada_AABBCC", "P3_Anexo_AABBCC", "Topo3_Caixa_AABBCC", "Topo4_Mascote_AABBCC" })
 	end
 	local builderModels = Shim.Load(sources, models)
@@ -595,7 +597,20 @@ return function(t)
 			local clone = m and m:FindFirstChild("Predio" .. f.Index)
 			t.check(clone ~= nil and has(clone, "Corpo"), label .. ": o pavimento de " .. f.Ore.Id)
 			t.check(has(clone, "Topo_Laje") == f.Top and has(clone, "Topo4_Mascote") == (f.Top and f.Step >= 4) and has(clone, "P3_Anexo") == (f.Step >= 3), label .. ": o telhado só no de cima")
+			local extras = {}
+			for _, extra in m:GetChildren() do
+				if extra.Name == "Andar" .. f.Index then
+					extras[extra:GetAttribute("Extra")] = extra
+				end
+			end
+			t.eq(#extras, f.More, label .. ": um pavimento a mais por nível dentro do minério")
+			local low = (plot:FindFirstChild("Anchors") :: any).CFrame.Position.Y
+			for k, extra in extras do
+				local want = low + f.Y + LevelRules.Tall(f) - (f.More - k + 1) * LevelBook.Tower.Extra
+				t.check(math.abs(extra.WorldPivot.Position.Y - want) < 0.01, label .. ": o pavimento " .. k .. " em cima do outro")
+			end
 			local body = m and m:FindFirstChild("Body")
+			t.check(body ~= nil and math.abs(body.CFrame.Position.Y + body.Size.Y / 2 - (low + f.Y + LevelRules.Tall(f) + 0.02)) < 0.01, label .. ": a caixa vai até o alto")
 			t.check(body ~= nil and body.CanCollide and not seeThrough(body) and body.Transparency > 0.9, label .. ": a caixa do pavimento segura, quase invisível")
 			t.check(m:FindFirstChild("Window") == nil, label .. ": sem as janelas em blocos")
 		end

@@ -55,6 +55,10 @@ return function(t)
 		local _, index, step = LevelRules.Ore(level)
 		local label = if step == 1 then "Corpo" elseif index <= 2 and step == 3 then "P3_X" else "P" .. step .. "_X"
 		t.check(R.Pick("Tower", index, label .. C, level, false), "no nível " .. level .. " cai peça nova")
+		if level > 4 and step > 1 then
+			t.check(R.Pick("Tower", index, "Parede" .. C, level, false, step - 1) and not R.Pick("Tower", index, "Parede" .. C, level, false, step - 2) and not R.Pick("Tower", index, "Parede" .. C, level, true, step - 2), "e o pavimento dele: só o último")
+			t.check(R.Pick("Tower", index, "Topo_Laje" .. C, level, false) and R.Pick("Tower", index, "Topo_Laje" .. C, level, true), "e o telhado sobe junto")
+		end
 	end
 	for _, name in { "Tower", "House", "Casa2", "Door", "Fence", "Gate" } do
 		t.check(R.Mine("Level", name), name .. " entra na festa do nível")

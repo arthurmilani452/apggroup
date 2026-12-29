@@ -84,12 +84,28 @@ return function(t)
 		local floors = R.Floors(n)
 		local _, index, step = R.Ore(n)
 		t.eq(#floors, index - 1, "no " .. n .. " um pavimento por minério")
+		local ground = 0
 		for i, f in floors do
-			t.eq(f.Y, if i == 1 then 0 else (i) * Book.Tower.Floor, "um em cima do outro")
+			t.check(math.abs(f.Y - ground) < 1e-9, "um em cima do outro")
+			t.eq(f.More, f.Step - 1, "e um pavimento a mais por nível dentro do minério")
+			ground += R.Tall(f)
 			t.eq(f.Top, i == #floors, "só o último tem o enfeite do telhado")
 			t.eq(f.Step, if f.Top then step else R.Steps(f.Index), "os de baixo estão completos")
 		end
 	end
+
+	-- a base cresce em TODO nível (dono, 29/12: "tem que ir aumentando a cada nível"), e ninguém passa por dentro dela
+	for n = 5, 30 do
+		local a, b = R.Masses(n - 1, -2), R.Masses(n, -2)
+		t.check(b[2][3] >= a[2][3] + Book.Tower.Extra - 1e-9, "o " .. n .. " é mais alto que o " .. n - 1)
+	end
+	for n = 4, 30 do
+		local roof, box = R.Roof(n), R.Masses(n, -2)
+		t.check(roof > box[2][3] and roof < 230, "no " .. n .. " o telhado fica em cima do corpo")
+		t.check(R.IsTower(n) and R.Within(n, -2, 0, 3, -3) and R.Within(n, -2, 14, 3, -20) and not R.Within(n, -2, 0, 3, 2) and not R.Within(n, -2, 14, 3, -3), "no " .. n .. ": a portaria e o prédio ocupam o lugar da casa")
+	end
+	t.check(not R.IsTower(3) and R.Roof(3) == 0 and #R.Masses(3, -2) == 1, "na madeira ainda é o barraco")
+	t.check(R.CrossesBack(2) and not R.CrossesBack(4) and R.CrossesBack(5) and not R.CrossesBack(1), "o muro de trás abre só quando algo passa por ele")
 
 	-- as peças do modelo que cada passo mostra
 	t.check(R.Keeps("Corpo_AABBCC", 1, false) and R.Keeps("P2_Sacada_AABBCC", 2, false) and R.Keeps("Topo3_Caixa_AABBCC_Metal", 3, true), "o que já chegou fica")

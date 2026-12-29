@@ -2727,14 +2727,21 @@ local function floorOf(level: number, index: number?): any
 	return nil
 end
 
-function BaseUpRules.Pick(child: string, floor: number?, name: string, level: number, old: boolean): boolean
+function BaseUpRules.Pick(child: string, floor: number?, name: string, level: number, old: boolean, extra: number?): boolean
 	local before = math.max(1, level - 1)
 	local _, was, step = LevelRules.Ore(before)
 	local _, now = LevelRules.Ore(level)
 	if child == "Tower" then
 		-- a antiga: o que o nível novo não tem mais (o telhado do andar que ganhou outro em cima); a nova: o que o de antes não tinha
 		local other = floorOf(if old then level else before, floor)
-		return other == nil or not LevelRules.Keeps(name, other.Step, other.Top)
+		if other == nil then
+			return true
+		elseif extra then -- um pavimento simples: chega o que o nível de antes não tinha
+			return extra > other.More
+		elseif string.sub(name, 1, 4) == "Topo" then -- o telhado sai da altura de antes e cai na nova
+			return true
+		end
+		return not LevelRules.Keeps(name, other.Step, other.Top)
 	elseif child == "Fence" or child == "Gate" or string.sub(child, 1, 8) == "Portaria" then
 		return was ~= now or (not old and not LevelRules.Keeps(name, step, false))
 	end
@@ -34147,7 +34154,7 @@ return {
 	},
 	-- o prédio, no frame do terreno (a âncora Anchors; +Z = a praça): Z = o meio dele, atrás da casa; W e D = a largura e o fundo do miolo; Floor = a altura de cada
 	-- andar; Wing = a largura do anexo de trás. A Madeira é o puxadinho (Lean: a largura e até onde vem a frente); da Pedra em diante, cada minério é um andar a mais (a Pedra são dois: o de baixo fica atrás da casa). Back = o anexo de trás
-	Tower = { Z = -20.65, W = 30, D = 26, Floor = 8, Low = 2, Back = 12, Wing = 22, Lean = { Z = -38, W = 20, Front = 18.5 } },
+	Tower = { Z = -20.65, W = 30, D = 26, Floor = 8, Extra = 5.6, Low = 2, Back = 12, Wing = 22, Lean = { Z = -38, W = 20, Front = 18.5 } },
 	-- a portaria (Portaria<n>, da Pedra em diante), no frame da porta (a âncora Door; +Z = a praça): o volume que sai da parede do prédio com a porta da base.
 	-- Room = o hall de dentro (x0, x1, fundo), por onde a porta gira; Perch = onde a sirene do alarme pousa, em cima dela
 	-- (x, z); Lamp = a lâmpada das duas lanternas (art/blender/Portarias.py)
@@ -34249,8 +34256,8 @@ return LevelNews
 	  LevelRules.Stolen(quanto, dono, ladrão)  -> o dinheiro do cofre do outro na escala de quem leva: os mesmos minutos, da máquina dele
 	  LevelRules.Income(renda)                 -> o Loot de quem tem essa renda da máquina (para quem só conhece a renda): os pisos e tetos em preço de loja crescem com ela
 	  LevelRules.Bag(malote, nível)            -> quanto o malote (o registro do Game/Carry) vale para quem está nesse nível, sem os bônus
-	  LevelRules.Floors(nível)                 -> os andares do prédio, de baixo para cima: { { Ore, Y, Step, Top } }. Step = quantos passos dele já apareceram; Top = é
-	                                              o último (leva o enfeite do telhado)
+	  LevelRules.Floors(nível)                 -> os andares do prédio, de baixo para cima: { { Ore, Y, Step, More, Top } }. Step = quantos passos dele já apareceram; More =
+	                                              quantos pavimentos simples ele tem em cima (Andar<n>, um por nível depois do primeiro); Top = é o último (leva o telhado)
 	  LevelRules.Keeps(peça, passo, topo)      -> a peça do modelo (o nome dela) já aparece? P2_ a P4_ = a partir desse passo do minério; Topo_ e Topo2_ a Topo4_ = só no andar de cima
 	  LevelRules.Kmh(kmh, nível) / Legs(nível) -> o número da velocidade na tela, e as pernas a mais de verdade (studs/s)
 ]]
@@ -34261,7 +34268,7 @@ local Config = require(script.Parent.Config)
 local LevelRules = {}
 
 export type Ore = { Id: string, From: number, House: number, Gate: number, High: number, Tone: { { number } } }
-export type Floor = { Ore: Ore, Index: number, Y: number, Step: number, Top: boolean }
+export type Floor = { Ore: Ore, Index: number, Y: number, Step: number, More: number, Top: boolean }
 
 local ORES = Book.Ores :: { Ore }
 local INCOME, COSTS = Config.Farm.Income, Config.Farm.Costs
@@ -34388,18 +34395,26 @@ function LevelRules.Stolen(amount: number, owner: number, thief: number): number
 	return math.floor(amount * INCOME[whole(thief, 1, LAST)] / INCOME[whole(owner, 1, LAST)] + 0.5)
 end
 
+-- a altura de tudo o que um minério pôs no prédio: o andar dele (o da Pedra vale por dois) e os pavimentos de cada nível depois
+function LevelRules.Tall(floor: Floor): number
+	local T = Book.Tower
+	return if floor.Index == 1 then T.Floor * (floor.Step - 1) else T.Floor * (if floor.Index == 2 then T.Low else 1) + floor.More * T.Extra
+end
+
 function LevelRules.Floors(level: number): { Floor }
 	local _, now, step = LevelRules.Ore(level)
 	local out: { Floor } = {}
 	if now == 1 then -- a madeira: o puxadinho entra no nível 2 e o andar de cima no 3
 		if step >= 2 then
-			table.insert(out, { Ore = ORES[1], Index = 1, Y = 0, Step = step, Top = true })
+			table.insert(out, { Ore = ORES[1], Index = 1, Y = 0, Step = step, More = 0, Top = true })
 		end
 		return out
 	end
+	local y = 0
 	for i = 2, now do
-		local y = if i == 2 then 0 else (Book.Tower.Low + i - 3) * Book.Tower.Floor
-		table.insert(out, { Ore = ORES[i], Index = i, Y = y, Step = if i == now then step else LevelRules.Steps(i), Top = i == now })
+		local at = if i == now then step else LevelRules.Steps(i)
+		table.insert(out, { Ore = ORES[i], Index = i, Y = y, Step = at, More = at - 1, Top = i == now })
+		y += LevelRules.Tall(out[#out])
 	end
 	return out
 end
@@ -34414,7 +34429,7 @@ end
 function LevelRules.Roof(level: number): number
 	local list = if LevelRules.IsTower(level) then LevelRules.Floors(level) else {}
 	local last = list[#list]
-	return if last then last.Y + last.Ore.Top else 0
+	return if last then last.Y + last.Ore.Top + last.More * Book.Tower.Extra else 0
 end
 
 -- o que ocupa o chão no lugar da casa, no frame da porta: { x0, x1, y1, z0, z1 }. A portaria e o corpo do prédio, ou o barraco
@@ -34425,7 +34440,7 @@ function LevelRules.Masses(level: number, door: number): { { number } }
 	end
 	local T, P, list = Book.Tower, Book.Porch, LevelRules.Floors(level)
 	local last = list[#list]
-	local tall = last.Y + T.Floor * (if last.Index == 2 then T.Low else 1)
+	local tall = last.Y + LevelRules.Tall(last)
 	return { { -P.W / 2, P.W / 2, P.H, P.Back, P.Front }, { -T.W / 2, T.W / 2, tall, T.Z - T.D / 2 - door, T.Z + T.D / 2 - door } }
 end
 
@@ -98524,24 +98539,39 @@ local function buildTower(ctx: Ctx, farm: number)
 		local clone = swapModel("Predio" .. f.Index, ctx.base * CFrame.new(0, f.Y, at), m, false)
 		if clone then
 			stepped(clone, f.Step, f.Top)
+			for _, part in if f.Top and f.More > 0 then clone:GetDescendants() else {} do -- o telhado sobe com os pavimentos
+				if part:IsA("BasePart") and string.sub(part.Name, 1, 4) == "Topo" then
+					part.CFrame += Vector3.new(0, f.More * T.Extra, 0)
+				end
+			end
 		end
-		local tall = T.Floor * (if f.Index == 1 then f.Step - 1 elseif f.Index == 2 then T.Low else 1)
+		local all = LevelRules.Tall(f)
+		local tall = all - f.More * T.Extra -- só o andar do minério, sem os pavimentos dos níveis de depois
+		for k = 1, f.More do
+			local extra = swapModel("Andar" .. f.Index, ctx.base * CFrame.new(0, f.Y + tall + (k - 1) * T.Extra, at), m, false)
+			if extra then
+				extra:SetAttribute("Extra", k)
+			end
+		end
 		local y0 = if f.Y == 0 then SINK - 0.11 else f.Y + Gap
 		local half = (if f.Index == 1 then T.Lean.W else T.W) / 2 - 0.04 -- um tico a menos: nenhuma face no mesmo plano das outras da base
 		local body: Opts = { solid = true, alpha = if clone then Config.Combat.WallModelAlpha else nil, shadow = clone == nil }
 		if f.Index == 1 then -- o puxadinho encosta no barraco
-			span(ctx, m, "Body", -half, half, y0, f.Y + tall + 0.02, at - T.D / 2, at + T.Lean.Front, f.Ore.Tone[1], "SmoothPlastic", body)
+			span(ctx, m, "Body", -half, half, y0, f.Y + all + 0.02, at - T.D / 2, at + T.Lean.Front, f.Ore.Tone[1], "SmoothPlastic", body)
 		else
-			span(ctx, m, "Body", -half, half, y0, f.Y + tall + 0.02, T.Z - T.D / 2, T.Z + T.D / 2, f.Ore.Tone[1], "SmoothPlastic", body)
+			span(ctx, m, "Body", -half, half, y0, f.Y + all + 0.02, T.Z - T.D / 2, T.Z + T.D / 2, f.Ore.Tone[1], "SmoothPlastic", body)
 			if LevelRules.HasAnnex(f) then -- o anexo de trás
 				span(ctx, m, "Annex", -T.Wing / 2, T.Wing / 2, y0 - Gap, f.Y + tall - 1, T.Z - T.D / 2 - T.Back, T.Z - T.D / 2 - 2 * Gap, f.Ore.Tone[3], "SmoothPlastic", body)
 			end
 		end
-		if not clone and (f.Top or f.Index ~= 2) then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as do térreo ficam atrás da portaria)
+		if not clone then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as do térreo ficam atrás da portaria)
 			local wide = 2 * half
 			local front = at + (if f.Index == 1 then T.Lean.Front else T.D / 2)
-			span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, f.Y + tall - 0.9, f.Y + tall - 0.06, at - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
-			span(ctx, m, "Window", -wide * 0.4, wide * 0.4, f.Y + tall - 5.04, f.Y + tall - 2.54, front - 0.1, front + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
+			for k = 0, f.More do
+				local y1 = f.Y + tall + k * T.Extra
+				span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, y1 - 0.9, y1 - 0.06, at - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
+				span(ctx, m, "Window", -wide * 0.4, wide * 0.4, y1 - 4.14, y1 - 1.94, front - 0.1, front + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
+			end
 		end
 	end
 end
@@ -117297,10 +117327,11 @@ local function picked(kind: string, source: Instance, d: Instance, level: number
 		return true
 	end
 	local floor = d:FindFirstAncestorWhichIsA("Model")
+	local extra = tonumber(floor and floor:GetAttribute("Extra")) -- um dos pavimentos simples (Andar<n>): qual
 	while floor and floor.Parent and floor.Parent ~= source do
 		floor = floor:FindFirstAncestorWhichIsA("Model")
 	end
-	return BaseUpRules.Pick(source.Name, if floor and floor ~= source then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, level, old)
+	return BaseUpRules.Pick(source.Name, if floor and floor ~= source then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, level, old, extra)
 end
 
 -- with = o que mais vai junto (o monte de sacos do ladrão); level e old = o nível a que a base está subindo e se esta é a cópia da antiga (picked)
