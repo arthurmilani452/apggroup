@@ -2750,6 +2750,19 @@ function BaseUpRules.Pick(child: string, floor: number?, name: string, level: nu
 	return LevelRules.IsTower(before) ~= LevelRules.IsTower(level) or (not LevelRules.IsTower(level) and LevelRules.Gives(before).House ~= LevelRules.Gives(level).House)
 end
 
+-- a base que cresceu na câmera: de que altura para cima ela enquadra e quanto, na queda; whole = há mais prédio embaixo, e no fim a câmera recua até ver tudo
+function BaseUpRules.View(top: number): { low: number, tall: number, whole: number? }
+	local window = B.Kinds.Level.Window
+	return if top > window then { low = top - window, tall = window, whole = top } else { low = 0, tall = math.max(top, 20) }
+end
+
+-- quanto a câmera já recuou (0 a 1) no instante t da festa; pull = os segundos a mais que ela tem para isso
+function BaseUpRules.Back(t: number, pull: number): number
+	local from = BaseUpRules.Land() + 0.2
+	local u = math.clamp((t - from) / (BaseUpRules.Total() + pull - 0.3 - from), 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
 function BaseUpRules.Total(): number
 	return B.Shake + B.Puff + B.Fall + B.Bounce + B.Stay
 end
@@ -12580,10 +12593,11 @@ Config.BaseUp = {
 	Tilt = 3.2, Jolt = 0.16, -- a antiga tremendo: graus e studs
 	Blend = 0.3, Out = 0.45, Fov = 58, Drift = 12, Push = 0.14, Quake = 0.55, -- a câmera: entra, volta, lente, gira (graus), chega perto (parte) e treme na batida
 	Kinds = {
-		-- a base inteira sobe de nível: caem do céu só as peças que chegam agora (BaseUpRules.Pick); View = o tamanho do que a câmera enquadra (a altura é a do prédio)
+		-- a base inteira sobe de nível: caem do céu só as peças que chegam agora (BaseUpRules.Pick); View = o tamanho do que a câmera enquadra (a altura é a do prédio).
+		-- Prédio mais alto que Window: a câmera vê só o alto dele, onde o andar cai, e depois da batida recua (mais Pull s) até mostrar o prédio inteiro
 		Level = {
 			Names = { "Tower", "House", "Casa", "Door", "Porta", "Locks", "Trava", "Fence", "Gate" }, Film = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 },
-			Height = 60, Hop = 2.2, Spread = 0.12, Eye = { Far = 0.95, Add = 14, Up = 15 }, Notes = 30, Puffs = 10, View = { 52, 62 },
+			Height = 60, Hop = 2.2, Spread = 0.12, Eye = { Far = 0.95, Add = 14, Up = 15 }, Notes = 30, Puffs = 10, View = { 52, 62 }, Window = 70, Pull = 0.9,
 		},
 		House = { Names = { "House", "Casa", "Door", "Porta", "Locks", "Trava" }, Film = { 2, 3, 4 }, Height = 52, Hop = 2.2, Spread = 0.45, Eye = { Far = 1.05, Add = 10, Up = 17 }, Notes = 26, Puffs = 7 },
 		Fence = { Names = { "Fence", "Gate" }, Film = { 1, 3 }, Height = 30, Hop = 1.6, Spread = 0.03, Eye = { Far = 0.72, Add = 12, Up = 36 }, Notes = 24, Puffs = 8 },
@@ -117311,7 +117325,7 @@ local random = Random.new()
 
 -- a cópia de uma peça da base: cada parte no frame do meio dela, no chão, virado como a base
 type Piece = { part: BasePart, at: Vector3, turn: CFrame, size: Vector3, x: Vector3, y: Vector3, z: Vector3 }
-type Rig = { folder: Folder, pieces: { Piece }, parts: { BasePart }, frames: { CFrame }, frame: CFrame, size: Vector3, tall: number, wide: number, view: { frame: CFrame, size: Vector3 }? } -- view = o que a câmera enquadra, se não for só a peça
+type Rig = { folder: Folder, pieces: { Piece }, parts: { BasePart }, frames: { CFrame }, frame: CFrame, size: Vector3, tall: number, wide: number, view: { frame: CFrame, size: Vector3 }?, whole: { frame: CFrame, size: Vector3 }? } -- view = o que a câmera enquadra, se não for só a peça; whole = o prédio inteiro, no fim
 type Show = {
 	kind: string, level: number, plot: Instance, row: any, stage: string, film: boolean,
 	home: number?, -- a peça fica no salão desta base (a máquina de dinheiro, com a casa por dentro)
@@ -117437,7 +117451,11 @@ local function rigOf(plot: Instance, kind: string, with: Instance?, level: numbe
 	local middle = CFrame.new((lo.X + hi.X) / 2, foot, (lo.Z + hi.Z) / 2)
 	local rig: Rig = { folder = folder, pieces = {}, parts = {}, frames = {}, frame = base * middle, size = Vector3.new(hi.X - lo.X, hi.Y - foot, hi.Z - lo.Z), tall = 1, wide = 1 }
 	local view = B.Kinds.Level.View
-	rig.view = if kind == "Level" then { frame = base * CFrame.new(0, 0, -14), size = Vector3.new(view[1], math.max(hi.Y, 20), view[2]) } else nil
+	if kind == "Level" then
+		local see = BaseUpRules.View(hi.Y)
+		rig.view = { frame = base * CFrame.new(0, see.low, -14), size = Vector3.new(view[1], see.tall, view[2]) }
+		rig.whole = if see.whole then { frame = base * CFrame.new(0, 0, -14), size = Vector3.new(view[1], see.whole, view[2]) } else nil
+	end
 	for i, f in found do
 		local rel = middle:ToObjectSpace(f.rel)
 		rig.pieces[i] = { part = f.part, at = rel.Position, turn = rel.Rotation, size = f.part.Size, x = rel.RightVector, y = rel.UpVector, z = rel.LookVector }
@@ -117686,8 +117704,8 @@ local function step(show: Show, t: number)
 end
 
 -- a câmera: olha a peça de frente, meio de lado, pelo primeiro lado livre; vai girando e chegando perto
-local function shotOf(rig: Rig, row: any): (number) -> CFrame
-	local from_ = rig.view or rig
+local function shotOf(rig: Rig, row: any, side: number?): ((number) -> CFrame, number) -- side = o lado já escolhido: o prédio inteiro (rig.whole), visto dali
+	local from_ = if side then rig.whole :: any else rig.view or rig
 	local size, frame = from_.size, from_.frame
 	local look = frame.Position + Vector3.yAxis * size.Y * 0.4
 	local camera = workspace.CurrentCamera
@@ -117703,7 +117721,7 @@ local function shotOf(rig: Rig, row: any): (number) -> CFrame
 		return flat * math.cos(up) + Vector3.yAxis * math.sin(up)
 	end
 	local best, bestTurn = -1, 0
-	for _, turn in TURNS do
+	for _, turn in if side then { side } else TURNS do
 		-- de fora para dentro: as caixas da própria peça não contam como parede
 		local dir = toward(math.rad(turn))
 		local near = look + dir * (math.max(size.X, size.Z) * 0.6)
@@ -117721,7 +117739,7 @@ local function shotOf(rig: Rig, row: any): (number) -> CFrame
 		local eased = u * u * (3 - 2 * u)
 		local turn = from + math.rad(B.Drift) * (eased - 0.5) * (if bestTurn < 0 then 1 else -1)
 		return CFrame.lookAt(look + toward(turn) * far * (1 - B.Push * eased), look)
-	end
+	end, bestTurn
 end
 
 -- a primeira cerca não tem antiga para tremer: começa já no fim do tremor
@@ -117892,13 +117910,19 @@ local function begin(show: Show)
 		run(show, 0)
 		return
 	end
-	local eye, total, t0 = shotOf(show.new :: Rig, show.row), BaseUpRules.Total() + B.Blend - early(show), os.clock()
+	local new = show.new :: Rig
+	local eye, side = shotOf(new, show.row)
+	local all = if new.whole then shotOf(new, show.row, side) else nil -- o prédio inteiro, no fim
+	local pull = if all then show.row.Pull else 0
+	local total, t0 = BaseUpRules.Total() + pull + B.Blend - early(show), os.clock()
 	local filmed = Cutscenes.Film(function(): (CFrame?, number?)
 		local t = os.clock() - t0
 		if t > total then
 			return nil, nil
 		end
-		return quake(eye(t / total), t, t - B.Blend - BaseUpRules.Land() + early(show)), B.Fov
+		local beat = t - B.Blend + early(show)
+		local at = eye(math.min(1, t / (total - pull)))
+		return quake(if all then at:Lerp(all(1), BaseUpRules.Back(beat, pull)) else at, t, beat - BaseUpRules.Land()), B.Fov
 	end, {
 		blend = B.Blend, out = B.Out, keep = KEEP,
 		skip = function()

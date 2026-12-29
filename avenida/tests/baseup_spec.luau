@@ -141,6 +141,24 @@ return function(t)
 	-- curta: a cena inteira cabe em menos de 2,6 s
 	t.check(R.Total() + B.Blend < 2.6, "curta (" .. R.Total() + B.Blend .. " s)")
 
+	-- o prédio alto na câmera: o alto dele, onde o andar cai, e no fim o prédio inteiro
+	do
+		local L = B.Kinds.Level
+		local small, tall = R.View(38), R.View(205)
+		t.check(small.low == 0 and small.tall == 38 and small.whole == nil, "prédio baixo: cabe inteiro, sem recuo")
+		t.eq(R.View(8).tall, 20, "o barraco não cola a câmera no chão")
+		t.check(tall.low == 205 - L.Window and tall.tall == L.Window and tall.whole == 205, "prédio alto: a janela termina no telhado")
+		t.eq(R.Back(R.Land(), L.Pull), 0, "na batida a câmera ainda está perto")
+		t.eq(R.Back(R.Total() + L.Pull, L.Pull), 1, "no fim ela vê tudo")
+		local last = 0
+		for i = 0, 40 do
+			local u = R.Back((R.Total() + L.Pull) * i / 40, L.Pull)
+			t.check(u >= last and u <= 1, "só recua")
+			last = u
+		end
+		t.check(R.Total() + L.Pull + B.Blend < 3.5, "e continua curta")
+	end
+
 	-- as notas: sobem, caem, param no chão e somem
 	local luck = { 0.2, 0.7, 0.6, 0.3, 0.8, 0 }
 	local _, y0, _, _, _, size0 = R.Note(B.Note, luck, 0, -5)
