@@ -242,25 +242,7 @@ local function shownStar(s: any): number
 	return s.Step or star
 end
 
--- os modelos dos degraus moram no servidor (ModelNames.ServerOnly): a loja pede o que vai mostrar, uma vez cada. Enquanto não chega, a arma pintada com o minério
-local asked: { [string]: boolean } = {}
 local showItem: (s: any) -> ()
-local function fetch(s: any, id: string, star: number)
-	local name = WeaponBuilder.Name(id, star)
-	local list = ReplicatedStorage:FindFirstChild("Models3D")
-	if asked[name] or (list and list:FindFirstChild(name)) then
-		return
-	end
-	asked[name] = true
-	task.spawn(function()
-		local called, ok = pcall(function()
-			return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
-		end)
-		if called and ok == true and state == s and s.Id == id and shownStar(s) == star and not shownLook(s) then
-			showItem(s)
-		end
-	end)
-end
 
 showItem = function(s: any)
 	if s.Item then
@@ -286,7 +268,12 @@ showItem = function(s: any)
 	end
 	s.Item = item
 	if tab.Kind == "Weapon" and not look then
-		fetch(s, id, shownStar(s))
+		local star = shownStar(s)
+		ArmPhoto.Want(id, star, function() -- o modelo do degrau chegou: entra no lugar da arma pintada, se ainda é ela que está no ímã
+			if state == s and s.Id == id and shownStar(s) == star and not shownLook(s) then
+				showItem(s)
+			end
+		end)
 	end
 	-- o ímã sobe com o cabo vazio e desce com a peça
 	s.Crane.Position = UDim2.new()

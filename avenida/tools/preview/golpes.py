@@ -385,6 +385,10 @@ class Set:
                 models.append(dict(name="Chinelo", at=mul([*spot, *self.home[3:]], place(0, 0, 0, 0, math.degrees(-spin), 14)), scale=1.15, moves={}))
                 if e < q["fly"]:
                     self.comet(tris, start, spot, cam, kit, 0.8)
+        glove = "ArmaSoco%d" % GRADE
+        if weapon == "Soco" and os.path.exists(os.path.join(MODELS, glove + ".fbx")):  # a luva do degrau, uma em cada mão (o WeaponFX põe do mesmo jeito)
+            for hand in ("RightHand", "LeftHand"):
+                models.append(dict(name=glove, at=mul(mul(self.home, me["parts"][hand]), place(0, -0.15, 0, -90)), scale=self.sizes[hand][0] / 0.98, moves={}))
         if weapon != "Soco" and not away and t >= cena.draw + (cena.moves[kit["Draw"]].get("Show") or 0):
             long = fx[row["stretch"]] if "stretch" in row else 1
             scale = [1, long, 1] if kit["Axis"] == "Y" else [1, 1, long]

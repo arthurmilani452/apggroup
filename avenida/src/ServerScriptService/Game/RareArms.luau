@@ -132,7 +132,10 @@ function RareArms.Init()
 	Registry.Remotes.Arms.OnServerInvoke = function(player, weapon, id)
 		if type(id) == "number" then -- a loja quer mostrar o degrau `id` desta arma: o modelo dele vai para as telas
 			local known = type(weapon) == "string" and Config.Weapons[weapon] ~= nil and id % 1 == 0 and id >= 1 and id <= Formulas.Stars()
-			return known and Registry.RateLimit.Allow(player, "Arms", C.Rate) and Registry.Models ~= nil and Registry.Models.Show("Arma" .. weapon .. id)
+			if known and not Registry.RateLimit.Allow(player, "Arms", C.Rate) then
+				return nil -- depressa demais: a tela pede de novo depois
+			end
+			return known and Registry.Models ~= nil and Registry.Models.Show("Arma" .. weapon .. id)
 		end
 		return system.Wear(player, weapon, id)
 	end

@@ -33,7 +33,7 @@ local Moves: { [string]: any } = {}
 ---------------------------------------------------------------------
 
 -- a guarda: um ombro na frente, os punhos na altura do queixo, no balanço
-local BOX = { Waist = { -6, -16, 0 }, Neck = { 4, 14, 0 }, R = { 0.62, 0.62, -0.98 }, L = { -0.5, 0.78, -1.38 }, Re = { 0.7, -1, 0.1 }, Le = { -0.6, -1, 0 } }
+local BOX = { Waist = { -6, -16, 0 }, Neck = { 4, 14, 0 }, R = { 0.84, 0.62, -0.98 }, L = { -0.76, 0.78, -1.38 }, Re = { 0.7, -1, 0.1 }, Le = { -0.6, -1, 0 } }
 
 local function mix(base: any, more: any): any
 	local out = table.clone(base)
@@ -47,9 +47,9 @@ Moves.SocoGuard = {
 	Weapon = "Soco", Length = 0.8, Looped = true, Priority = GUARD, In = 0.1, Out = 0.3,
 	Keys = {
 		mix(BOX, { T = 0 }),
-		mix(BOX, { T = 0.2, Ease = "Spline", Waist = { -8, -14, -2 }, R = { 0.62, 0.52, -1.0 }, L = { -0.5, 0.88, -1.36 } }),
-		mix(BOX, { T = 0.4, Ease = "Spline", R = { 0.62, 0.66, -0.96 }, L = { -0.5, 0.76, -1.4 } }),
-		mix(BOX, { T = 0.6, Ease = "Spline", Waist = { -8, -18, 2 }, R = { 0.62, 0.72, -0.98 }, L = { -0.5, 0.68, -1.36 } }),
+		mix(BOX, { T = 0.2, Ease = "Spline", Waist = { -8, -14, -2 }, R = { 0.84, 0.52, -1.0 }, L = { -0.76, 0.88, -1.36 } }),
+		mix(BOX, { T = 0.4, Ease = "Spline", R = { 0.84, 0.66, -0.96 }, L = { -0.76, 0.76, -1.4 } }),
+		mix(BOX, { T = 0.6, Ease = "Spline", Waist = { -8, -18, 2 }, R = { 0.84, 0.72, -0.98 }, L = { -0.76, 0.68, -1.36 } }),
 		mix(BOX, { T = 0.8, Ease = "Spline" }),
 	},
 }

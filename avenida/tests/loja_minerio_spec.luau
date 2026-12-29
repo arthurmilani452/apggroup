@@ -33,7 +33,7 @@ return function(t)
 		w.services.UserInputService.GetFocusedTextBox = function() return nil end
 		w.services.UserInputService.TouchEnabled, w.services.UserInputService.KeyboardEnabled = size[1] < 1000, size[1] >= 1000
 		w.shared("LevelBook").Open = open
-		-- o modelo da arma é do WeaponBuilder (arma_minerio_spec): aqui só interessa qual foi pedida
+		-- o modelo da arma é do WeaponBuilder (arma_minerio_spec) e a foto, do ArmPhoto (a conferência no Roblox): aqui só interessa qual foi pedida
 		w.built = {}
 		w.fakes.WeaponBuilder = {
 			Name = function(id, star) return "Arma" .. id .. star end,

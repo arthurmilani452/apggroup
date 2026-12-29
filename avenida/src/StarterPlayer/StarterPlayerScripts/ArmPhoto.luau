@@ -3,6 +3,8 @@
 	Quem tem desenho enviado (ShopView.WeaponIcons no AssetIds, ou a figurinha do visual raro) aparece nele. As que ainda não têm (as três de zoeira) aparecem no
 	próprio modelo, já no minério do degrau, parado numa janelinha (ViewportFrame): quando o desenho chegar, ele entra sozinho no lugar.
 	  ArmPhoto.Set(imagem, arma, degrau, visual raro?)   põe ou troca a foto
+	  ArmPhoto.Want(arma, degrau, função)                os modelos dos degraus moram no servidor (ModelNames.ServerOnly): pede este, uma vez, e chama a função quando
+	                                                    ele chegar. Se já está aqui, ou se não existe, a função não é chamada
 	  ArmPhoto.Shade(imagem, cor)                         a foto inteira dessa cor (a sombra de quem falta a Planta; branco = normal)
 ]]
 
@@ -37,6 +39,27 @@ local function draw(icon: ImageLabel, id: string, star: number)
 	camera.CFrame = CFrame.new(0, 0, wide / 2 / math.tan(math.rad(FOV / 2)) + size.X / 2)
 end
 
+local asked: { [string]: boolean } = {}
+
+function ArmPhoto.Want(id: string, star: number, done: () -> ())
+	local name = WeaponBuilder.Name(id, star)
+	local list = ReplicatedStorage:FindFirstChild("Models3D")
+	if asked[name] or (list and list:FindFirstChild(name)) then
+		return
+	end
+	asked[name] = true
+	task.spawn(function()
+		local called, ok = pcall(function()
+			return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
+		end)
+		if not called or ok == nil then
+			asked[name] = nil -- pediu depressa demais: na próxima vez pede de novo
+		elseif ok == true then
+			done()
+		end
+	end)
+end
+
 function ArmPhoto.Set(icon: any, id: string, star: number, look: string?)
 	local picture = ArmRules.Picture(AssetIds, look, ShopView.WeaponIcons[id])
 	local key = if picture ~= "" then "" else id .. star
@@ -51,6 +74,13 @@ function ArmPhoto.Set(icon: any, id: string, star: number, look: string?)
 	end
 	if key ~= "" then
 		draw(icon, id, star)
+		ArmPhoto.Want(id, star, function()
+			local plain = icon:FindFirstChild("Photo")
+			if plain and icon:GetAttribute("Photo") == key then
+				plain:Destroy()
+				draw(icon, id, star)
+			end
+		end)
 	end
 end
 

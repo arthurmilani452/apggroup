@@ -27704,7 +27704,7 @@ HitShow.Center = {
 	PassarinhoTonto = Vector3.new(0, 0.1, 0.026),
 	SolaCarimbo = Vector3.new(0.006, 0.005, 0),
 	RedeVoando = Vector3.new(0, 0, -0.046),
-	RedePreso = Vector3.new(0, -0.02, -0.161),
+	RedePreso = Vector3.new(0, -0.02, -0.152),
 	BolaEspuma = Vector3.new(-0.005, 0.065, 0.024),
 	MacoGrana = Vector3.new(0.094, 0.258, -0.017),
 } :: { [string]: Vector3 }
@@ -74560,7 +74560,7 @@ local Moves: { [string]: any } = {}
 ---------------------------------------------------------------------
 
 -- a guarda: um ombro na frente, os punhos na altura do queixo, no balanço
-local BOX = { Waist = { -6, -16, 0 }, Neck = { 4, 14, 0 }, R = { 0.62, 0.62, -0.98 }, L = { -0.5, 0.78, -1.38 }, Re = { 0.7, -1, 0.1 }, Le = { -0.6, -1, 0 } }
+local BOX = { Waist = { -6, -16, 0 }, Neck = { 4, 14, 0 }, R = { 0.84, 0.62, -0.98 }, L = { -0.76, 0.78, -1.38 }, Re = { 0.7, -1, 0.1 }, Le = { -0.6, -1, 0 } }
 
 local function mix(base: any, more: any): any
 	local out = table.clone(base)
@@ -74574,9 +74574,9 @@ Moves.SocoGuard = {
 	Weapon = "Soco", Length = 0.8, Looped = true, Priority = GUARD, In = 0.1, Out = 0.3,
 	Keys = {
 		mix(BOX, { T = 0 }),
-		mix(BOX, { T = 0.2, Ease = "Spline", Waist = { -8, -14, -2 }, R = { 0.62, 0.52, -1.0 }, L = { -0.5, 0.88, -1.36 } }),
-		mix(BOX, { T = 0.4, Ease = "Spline", R = { 0.62, 0.66, -0.96 }, L = { -0.5, 0.76, -1.4 } }),
-		mix(BOX, { T = 0.6, Ease = "Spline", Waist = { -8, -18, 2 }, R = { 0.62, 0.72, -0.98 }, L = { -0.5, 0.68, -1.36 } }),
+		mix(BOX, { T = 0.2, Ease = "Spline", Waist = { -8, -14, -2 }, R = { 0.84, 0.52, -1.0 }, L = { -0.76, 0.88, -1.36 } }),
+		mix(BOX, { T = 0.4, Ease = "Spline", R = { 0.84, 0.66, -0.96 }, L = { -0.76, 0.76, -1.4 } }),
+		mix(BOX, { T = 0.6, Ease = "Spline", Waist = { -8, -18, 2 }, R = { 0.84, 0.72, -0.98 }, L = { -0.76, 0.68, -1.36 } }),
 		mix(BOX, { T = 0.8, Ease = "Spline" }),
 	},
 }
@@ -104979,7 +104979,10 @@ function RareArms.Init()
 	Registry.Remotes.Arms.OnServerInvoke = function(player, weapon, id)
 		if type(id) == "number" then -- a loja quer mostrar o degrau `id` desta arma: o modelo dele vai para as telas
 			local known = type(weapon) == "string" and Config.Weapons[weapon] ~= nil and id % 1 == 0 and id >= 1 and id <= Formulas.Stars()
-			return known and Registry.RateLimit.Allow(player, "Arms", C.Rate) and Registry.Models ~= nil and Registry.Models.Show("Arma" .. weapon .. id)
+			if known and not Registry.RateLimit.Allow(player, "Arms", C.Rate) then
+				return nil -- depressa demais: a tela pede de novo depois
+			end
+			return known and Registry.Models ~= nil and Registry.Models.Show("Arma" .. weapon .. id)
 		end
 		return system.Wear(player, weapon, id)
 	end
@@ -116002,6 +116005,8 @@ return Ambience
 	Quem tem desenho enviado (ShopView.WeaponIcons no AssetIds, ou a figurinha do visual raro) aparece nele. As que ainda não têm (as três de zoeira) aparecem no
 	próprio modelo, já no minério do degrau, parado numa janelinha (ViewportFrame): quando o desenho chegar, ele entra sozinho no lugar.
 	  ArmPhoto.Set(imagem, arma, degrau, visual raro?)   põe ou troca a foto
+	  ArmPhoto.Want(arma, degrau, função)                os modelos dos degraus moram no servidor (ModelNames.ServerOnly): pede este, uma vez, e chama a função quando
+	                                                    ele chegar. Se já está aqui, ou se não existe, a função não é chamada
 	  ArmPhoto.Shade(imagem, cor)                         a foto inteira dessa cor (a sombra de quem falta a Planta; branco = normal)
 ]]
 
@@ -116036,6 +116041,27 @@ local function draw(icon: ImageLabel, id: string, star: number)
 	camera.CFrame = CFrame.new(0, 0, wide / 2 / math.tan(math.rad(FOV / 2)) + size.X / 2)
 end
 
+local asked: { [string]: boolean } = {}
+
+function ArmPhoto.Want(id: string, star: number, done: () -> ())
+	local name = WeaponBuilder.Name(id, star)
+	local list = ReplicatedStorage:FindFirstChild("Models3D")
+	if asked[name] or (list and list:FindFirstChild(name)) then
+		return
+	end
+	asked[name] = true
+	task.spawn(function()
+		local called, ok = pcall(function()
+			return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
+		end)
+		if not called or ok == nil then
+			asked[name] = nil -- pediu depressa demais: na próxima vez pede de novo
+		elseif ok == true then
+			done()
+		end
+	end)
+end
+
 function ArmPhoto.Set(icon: any, id: string, star: number, look: string?)
 	local picture = ArmRules.Picture(AssetIds, look, ShopView.WeaponIcons[id])
 	local key = if picture ~= "" then "" else id .. star
@@ -116050,6 +116076,13 @@ function ArmPhoto.Set(icon: any, id: string, star: number, look: string?)
 	end
 	if key ~= "" then
 		draw(icon, id, star)
+		ArmPhoto.Want(id, star, function()
+			local plain = icon:FindFirstChild("Photo")
+			if plain and icon:GetAttribute("Photo") == key then
+				plain:Destroy()
+				draw(icon, id, star)
+			end
+		end)
 	end
 end
 
@@ -152240,25 +152273,7 @@ local function shownStar(s: any): number
 	return s.Step or star
 end
 
--- os modelos dos degraus moram no servidor (ModelNames.ServerOnly): a loja pede o que vai mostrar, uma vez cada. Enquanto não chega, a arma pintada com o minério
-local asked: { [string]: boolean } = {}
 local showItem: (s: any) -> ()
-local function fetch(s: any, id: string, star: number)
-	local name = WeaponBuilder.Name(id, star)
-	local list = ReplicatedStorage:FindFirstChild("Models3D")
-	if asked[name] or (list and list:FindFirstChild(name)) then
-		return
-	end
-	asked[name] = true
-	task.spawn(function()
-		local called, ok = pcall(function()
-			return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
-		end)
-		if called and ok == true and state == s and s.Id == id and shownStar(s) == star and not shownLook(s) then
-			showItem(s)
-		end
-	end)
-end
 
 showItem = function(s: any)
 	if s.Item then
@@ -152284,7 +152299,12 @@ showItem = function(s: any)
 	end
 	s.Item = item
 	if tab.Kind == "Weapon" and not look then
-		fetch(s, id, shownStar(s))
+		local star = shownStar(s)
+		ArmPhoto.Want(id, star, function() -- o modelo do degrau chegou: entra no lugar da arma pintada, se ainda é ela que está no ímã
+			if state == s and s.Id == id and shownStar(s) == star and not shownLook(s) then
+				showItem(s)
+			end
+		end)
 	end
 	-- o ímã sobe com o cabo vazio e desce com a peça
 	s.Crane.Position = UDim2.new()
