@@ -56,7 +56,7 @@ def test_guide_lists_every_scene_and_effect():
     fx, config = _read(SCREEN, "FX.luau"), _read(SHARED, "Config.luau")
     effects = re.findall(r"^\| `(\w+)` ", _section(3), re.M)
     # as armas ligadas têm uma tabela só delas, com os três momentos: o golpe, a batida e o nocaute
-    on = [n for n, v in re.findall(r"^\t(\w+) = \{ Index = \d+,.*Enabled = (true|false) \},$", config, re.M) if v == "true"]
+    on = [n for n, v in re.findall(r"^\t(\w+) = \{ Index = \d+,.*Enabled = (true|false) \},(?: --.*)?$", config, re.M) if v == "true"]
     assert re.findall(r"^\| [^|`]+ \| `Swing_(\w+)` \| `Hit_(\w+)` \| `KO_(\w+)`: ", _section(3), re.M) == [(n, n, n) for n in on]
     assert [e for e in effects if e.startswith("Hit_")] == ["Hit_Guard"]
     assert 'FX.Template("Swing_" ..' in _read(SCREEN, "WeaponFX.luau") and 'FX.Template("KO_" ..' in _read(SCREEN, "KnockFX.luau") and '"Hit_"' in fx
