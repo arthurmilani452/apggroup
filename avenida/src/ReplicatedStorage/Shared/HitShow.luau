@@ -8,7 +8,7 @@
 	  • HitShow.Look(arma, t)                           a cara do corpo no nocaute: { Flash, Dark, Bones } (clarão, chamuscado, esqueletinho)
 	  • HitShow.Fly(arma, u, t, distância, leve?)       o que voa das três de zoeira (a rede que abre girando, as bolas de espuma, o maço). No quadro do tiro: a origem é
 	                                                    o cano e -Z é o alvo; u = quanto do caminho (0 a 1), t = segundos desde que saiu
-	  • HitShow.Land(arma, t, leve?)                    o estouro de onde ela chegou (as notas que voam e caem). No quadro da pancada; nil depois que acabou
+	  • HitShow.Land(arma, t, leve?, chão?)             o estouro de onde ela chegou (as notas que voam e caem). No quadro da pancada; nil depois que acabou
 	  • HitShow.Net(t, falta, leve?)                    a rede nas pernas de quem ficou preso. No quadro da raiz dele; falta = segundos até soltar
 	  • HitShow.Foam(t, leve?)                          a espuma grudada em quem levou o jato (On = "Head" e "Chest"); nil depois que escorreu
 	  • HitShow.Stretch(golpe, relógio)                 quanto a arma estica no meio do golpe (1 = nada)
@@ -62,12 +62,12 @@ HitShow.Moons = {
 
 -- o acerto: o tamanho da estrela, e quantos raios no lugar dela (a Pistola)
 local STAR: { [string]: { number } } = { Soco = { 0.58 }, Chinelo = { 0.52 }, TacoMadeira = { 0.7 }, PeDeCabra = { 0.62 }, Estilingue = { 0.46 }, TacoAluminio = { 0.84 }, Pistola = { 0.42, 3 },
-	LancaRede = { 0.36 }, EscopetaEspuma = { 0.6 }, BazucaGrana = { 0.95 } }
+	LancaRede = { 0.36 }, EscopetaEspuma = { 0.6 }, BazucaGrana = { 0.7 } }
 -- as de cano: o estalo é na ponta, e elas não espicham
 local GUNS = { Estilingue = 0.32, Pistola = 0.46, LancaRede = 0.4, EscopetaEspuma = 0.7, BazucaGrana = 0.8 }
 HitShow.Guns = GUNS
 local FOAM, FOAM2 = { 250, 249, 255 }, { 214, 226, 250 }
-local CASH, CASH2, BAND = { 99, 185, 106 }, { 63, 143, 80 }, { 246, 227, 168 }
+local CASH, CASH2, BAND = { 132, 216, 128 }, { 74, 176, 92 }, { 250, 236, 176 }
 
 local function clamp(u: number): number
 	return math.clamp(u, 0, 1)
@@ -315,10 +315,10 @@ function HitShow.Fly(weapon: string, u: number, t: number, far: number, light: b
 			end
 		end
 	elseif weapon == "EscopetaEspuma" then -- um cacho de bolas que vai abrindo
-		for i = 1, if light then 4 else 9 do
-			local a, wide = i * 2.4, far * (0.03 + 0.2 * dice(i, 2)) * u
-			local late = math.clamp(u * (1.12 - 0.3 * dice(i, 5)), 0, 1)
-			local s = (0.34 + 0.4 * dice(i, 9)) * (0.6 + 0.8 * u)
+		for i = 1, if light then 4 else 13 do
+			local a, wide = i * 2.4, far * (0.05 + 0.22 * dice(i, 2)) * u
+			local late = math.clamp(u * (1.15 - 0.62 * dice(i, 5)), 0, 1)
+			local s = (0.44 + 0.5 * dice(i, 9)) * (0.6 + 0.9 * u)
 			put(list, if i % 3 == 0 then "Ball" else "BolaEspuma", CFrame.new(at(late) + Vector3.new(math.cos(a) * wide, math.sin(a) * wide * 0.5, 0)) * CFrame.Angles(t * 6 + i, i, 0), if i % 3 == 0 then Vector3.one * s else s * 0.9, 0, if i % 3 == 0 then { Color = FOAM } else nil)
 		end
 	elseif weapon == "BazucaGrana" then -- o maço dando cambalhota, soltando uma nota ou outra
@@ -327,7 +327,7 @@ function HitShow.Fly(weapon: string, u: number, t: number, far: number, light: b
 			local v = u - i * 0.09
 			if v > 0 then
 				local fall = i * 0.09
-				put(list, "Block", CFrame.new(at(v) + Vector3.new(0.5 * math.sin(i * 3.1), -fall * 3, 0)) * CFrame.Angles(t * 8 + i, i * 1.7, t * 5), Vector3.new(0.5, 0.05, 0.26), 0, { Color = if i % 2 == 0 then CASH else CASH2 })
+				put(list, "Block", CFrame.new(at(v) + Vector3.new(0.5 * math.sin(i * 3.1), -fall * 3, 0)) * CFrame.Angles(t * 8 + i, i * 1.7, t * 5), Vector3.new(0.7, 0.06, 0.38), 0, { Color = if i % 2 == 0 then CASH else CASH2 })
 			end
 		end
 	end
@@ -336,7 +336,7 @@ end
 
 -- quanto dura o estouro de cada uma (s)
 HitShow.LandTime = { BazucaGrana = 1.25 } :: { [string]: number }
-function HitShow.Land(weapon: string, t: number, light: boolean?): { Piece }?
+function HitShow.Land(weapon: string, t: number, light: boolean?, floor: number?): { Piece }?
 	local long = HitShow.LandTime[weapon]
 	if not long or t >= long then
 		return nil
@@ -344,23 +344,23 @@ function HitShow.Land(weapon: string, t: number, light: boolean?): { Piece }?
 	local list: { Piece } = {}
 	if t < 0.24 then
 		local shut = smooth((t - 0.13) / 0.11)
-		put(list, "EstrelaPancada", CFrame.Angles(0, 0, t * 5), 1.9 * pop(t, 0.06) * (1 - 0.6 * shut), shut, { Face = true })
+		put(list, "EstrelaPancada", CFrame.Angles(0, 0, t * 5), 1.35 * pop(t, 0.06) * (1 - 0.6 * shut), shut, { Face = true })
 	end
 	if t >= 0.04 and t < 0.5 and not light then -- a nuvem redonda
-		for i = 1, 6 do
-			local a, u = i * 1.05, (t - 0.04) / 0.46
+		for i = 1, 5 do
+			local a, u = i * 1.26, (t - 0.04) / 0.46
 			local go = 2.6 * out2(u) * (0.7 + 0.4 * dice(i, 3))
-			put(list, "PoeiraRedonda", CFrame.new(math.cos(a) * go, 0.4 + 0.8 * u + 0.5 * math.sin(i * 2), math.sin(a) * go), (1.1 + 0.5 * dice(i, 6)) * (1 - 0.7 * smooth((u - 0.5) / 0.5)), smooth((u - 0.45) / 0.55))
+			put(list, "PoeiraRedonda", CFrame.new(math.cos(a) * go, 0.4 + 0.8 * u + 0.5 * math.sin(i * 2), math.sin(a) * go), (0.75 + 0.35 * dice(i, 6)) * (1 - 0.7 * smooth((u - 0.5) / 0.5)), smooth((u - 0.45) / 0.55))
 		end
 	end
-	for i = 1, if light then 6 else 16 do -- as notas: sobem de uma vez e descem balançando
+	for i = 1, if light then 7 else 20 do -- as notas: sobem de uma vez e descem balançando
 		local a = i * 2.39996
 		local speed, high = 3.2 + 4.5 * dice(i, 1), 5 + 4.5 * dice(i, 2)
 		local rise = out2(t / 0.42)
 		local x = speed * (1 - math.exp(-t * 3.2)) / 1.4
 		local y = high * 0.55 * rise - (if t > 0.3 then 4.6 * (t - 0.3) else 0) + 0.12 * math.sin(t * 9 + i)
 		local sway = 0.5 * math.sin(t * 6 + i * 1.3)
-		put(list, "Block", CFrame.new(math.cos(a) * x + sway, math.max(-2.4, y), math.sin(a) * x) * CFrame.Angles(0.5 * math.sin(t * 7 + i), a + t * 2, 0.8 * math.sin(t * 5 + i * 2)), Vector3.new(0.62, 0.05, 0.32) * (1 - 0.9 * smooth((t - long + 0.25) / 0.25)), 0,
+		put(list, "Block", CFrame.new(math.cos(a) * x + sway, math.max(floor or -2.4, y), math.sin(a) * x) * CFrame.Angles(0.5 * math.sin(t * 7 + i), a + t * 2, 0.8 * math.sin(t * 5 + i * 2)), Vector3.new(0.95, 0.06, 0.52) * (1 - 0.9 * smooth((t - long + 0.25) / 0.25)), 0,
 			{ Color = if i % 5 == 0 then BAND elseif i % 2 == 0 then CASH else CASH2 })
 	end
 	return list
@@ -393,7 +393,7 @@ function HitShow.Foam(t: number, light: boolean?): { Piece }?
 		if not light or i % 2 == 1 then
 			local born = 0.02 * i
 			local slip = 0.9 * smooth((t - 0.55 - 0.05 * i) / 0.8) -- escorre
-			local s = b[5] * pop(t - born, 0.12) * (1 - smooth((t - 1.05 - 0.04 * i) / 0.3))
+			local s = b[5] * 1.35 * pop(t - born, 0.12) * (1 - smooth((t - 1.05 - 0.04 * i) / 0.3))
 			if t > born and s > 0.02 then
 				put(list, "Ball", CFrame.new(b[2], b[3] - slip, b[4]), Vector3.new(s, s * (1 + 0.4 * slip), s * 0.8), 0, { On = b[1], Color = if i % 3 == 0 then FOAM2 else FOAM })
 			end
@@ -564,7 +564,7 @@ function HitShow.Knock(weapon: string, t: number, light: boolean?): { Piece }
 				local y = math.max(FLOOR + 0.06, 6.2 - 5.2 * e)
 				local lying = y <= FLOOR + 0.07
 				put(list, "Block", CFrame.new(math.cos(a) * r + (if lying then 0 else 0.6 * math.sin(e * 5 + i)), y, 2.2 + math.sin(a) * r) * CFrame.Angles(if lying then 0 else 0.7 * math.sin(e * 6 + i), a, if lying then 0 else 0.8 * math.cos(e * 5 + i)),
-					Vector3.new(0.68, 0.05, 0.36) * smooth(e / 0.1) * (1 - smooth((t - 2.05) / 0.25)), 0, { Color = if i % 6 == 0 then BAND elseif i % 2 == 0 then CASH else CASH2 })
+					Vector3.new(0.95, 0.06, 0.52) * smooth(e / 0.1) * (1 - smooth((t - 2.05) / 0.25)), 0, { Color = if i % 6 == 0 then BAND elseif i % 2 == 0 then CASH else CASH2 })
 			end
 		end
 		if t > 1.12 and t < 1.6 then -- e a que cai na cara

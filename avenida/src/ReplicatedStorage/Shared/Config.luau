@@ -2018,12 +2018,12 @@ Config.FX = {
 		BazucaGrana = { Color = { 99, 185, 106 }, Size = 1.1, Count = 24, Speed = 20 },
 		Guard = { Color = { 255, 90, 90 }, Size = 0.8, Count = 10, Speed = 14 },
 	},
-	-- o tiro das três de zoeira: a que velocidade a coisa voa (studs/s), o tempo mínimo e o máximo no ar (s), o quanto sobe no caminho (parte da distância) e os
-	-- sons, dos que já existem: Shot sai do cano; Land, onde ela chega; Pop, quando a rede solta a pessoa. { nome no Config.Sounds, volume, velocidade }
+	-- o tiro das três de zoeira: a que velocidade a coisa voa (studs/s), o tempo mínimo e o máximo no ar (s) e os sons, dos
+	-- que já existem: Shot sai do cano; Land, onde ela chega; Pop, quando a rede solta a pessoa. { nome no Config.Sounds, volume, velocidade }
 	Guns = {
-		LancaRede = { Speed = 74, Min = 0.12, Max = 0.7, Arc = 0.06, Shot = { { "Throw", 0.7, 0.72 }, { "Boing", 0.22, 1.5 } }, Land = {}, Pop = { { "Boing", 0.3, 1.35 } } },
-		EscopetaEspuma = { Speed = 78, Min = 0.09, Max = 0.26, Arc = 0.02, Shot = { { "Smoke", 0.75, 1.5 }, { "Slip", 0.25, 1.4 } }, Land = {} },
-		BazucaGrana = { Speed = 92, Min = 0.16, Max = 1.1, Arc = 0.08, Shot = { { "Boing", 0.35, 0.6 }, { "Throw", 0.8, 0.6 } }, Land = { { "Notas", 0.8, 1.1 }, { "Hit_TacoAluminio", 0.22, 0.7 } } },
+		LancaRede = { Speed = 74, Min = 0.12, Max = 0.7, Shot = { { "Throw", 0.7, 0.72 }, { "Boing", 0.22, 1.5 } }, Land = {}, Pop = { { "Boing", 0.3, 1.35 } } },
+		EscopetaEspuma = { Speed = 78, Min = 0.09, Max = 0.26, Shot = { { "Smoke", 0.75, 1.5 }, { "Slip", 0.25, 1.4 } }, Land = {} },
+		BazucaGrana = { Speed = 92, Min = 0.16, Max = 1.1, Shot = { { "Boing", 0.35, 0.6 }, { "Throw", 0.8, 0.6 } }, Land = { { "Notas", 0.8, 1.1 }, { "Hit_TacoAluminio", 0.22, 0.7 } } },
 	},
 	HitLife = 0.5,
 	GuardReach = 9, -- o soco do segurança: o aviso Hit_Guard só diz onde acertou; bate o mais perto dali, até tantos studs

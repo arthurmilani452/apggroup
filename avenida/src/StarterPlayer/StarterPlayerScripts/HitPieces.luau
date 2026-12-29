@@ -165,7 +165,7 @@ local function reserve(name: string): Made
 		end
 	elseif name == "MacoGrana" then -- o maço: as notas empilhadas e a cinta
 		for i = -1, 1 do
-			add(m, Vector3.new(0.66, 0.2, 1.24), if i == 0 then { 126, 206, 132 } else { 72, 160, 90 }, CFrame.new(i * 0.03, i * 0.2, 0) * CFrame.Angles(0, i * 0.08, 0))
+			add(m, Vector3.new(0.66, 0.2, 1.24), if i == 0 then { 150, 224, 144 } else { 74, 176, 92 }, CFrame.new(i * 0.03, i * 0.2, 0) * CFrame.Angles(0, i * 0.08, 0))
 		end
 		add(m, Vector3.new(0.74, 0.66, 0.4), { 246, 227, 168 }, CFrame.identity)
 	end

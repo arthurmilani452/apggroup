@@ -8,6 +8,7 @@ O filme, as fotos e a folha "hoje e novo" dos golpes: cada arma saca, bate A, B 
     python3 avenida/tools/preview/golpes.py mapa.json <pasta> --folha [Arma ...]      armas.jpg: o jogo no ar de um lado, o novo do outro
     python3 avenida/tools/preview/golpes.py mapa.json <pasta> --fotos [Arma ...]      três fotos grandes de cada arma: carrega, acerta, nocaute
     python3 avenida/tools/preview/golpes.py mapa.json <pasta> --pecas             as peças do efeito, uma a uma (pecas.jpg)
+    --grau=1 a 8  o minério da arma (o modelo Arma<Id><degrau>; nas três de zoeira, sem ele, a versão de código)
     --fundo=<pasta> guarda as fotos do mapa (as câmeras são sempre as mesmas) para a próxima vez
     python3 avenida/tools/preview/golpes.py mapa.json <pasta> --instantes=0.8,C+0.05,K+0.4 <Arma>    esses segundos (A, B, C = a pancada; K = o nocaute);
                                                                                       um T no fim é por trás (C+0.05T)
@@ -32,18 +33,25 @@ import abertura  # noqa: E402
 import roubo  # noqa: E402
 
 HERE, ROOT, mul, place, part = abertura.HERE, abertura.ROOT, abertura.mul, abertura.place, abertura.part
-ORDER = ["Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola"]
-COOL = dict(Soco=0.5, Chinelo=0.7, TacoMadeira=0.8, PeDeCabra=0.8, Estilingue=0.9, TacoAluminio=1.0, Pistola=0.4)  # o Cooldown de cada uma no Config
-FAR = dict(Soco=3.5, Chinelo=5.6, TacoMadeira=5.1, PeDeCabra=5.0, Estilingue=5.8, TacoAluminio=5.3, Pistola=6.6)  # de um corpo ao outro
+ORDER = ["Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola", "LancaRede", "EscopetaEspuma", "BazucaGrana"]
+NEW = ("LancaRede", "EscopetaEspuma", "BazucaGrana")  # as três de zoeira: sem o "hoje" da folha
+RESERVE = ("RedeVoando", "RedePreso", "BolaEspuma", "MacoGrana")  # as peças que têm versão de código (HitPieces) enquanto o modelo não chega
+MODELS = os.path.join(ROOT, "avenida", "art", "blender", "out")
+SHAPES = dict(Ball=0, Block=1, Cylinder=2)
+COOL = dict(Soco=0.5, Chinelo=0.7, TacoMadeira=0.8, PeDeCabra=0.8, Estilingue=0.9, TacoAluminio=1.0, Pistola=0.4, LancaRede=1.5, EscopetaEspuma=1.2, BazucaGrana=1.45)  # (as três novas: o filme não espera o intervalo todo) o Cooldown de cada uma no Config
+FAR = dict(Soco=3.5, Chinelo=5.6, TacoMadeira=5.1, PeDeCabra=5.0, Estilingue=5.8, TacoAluminio=5.3, Pistola=6.6, LancaRede=8.4, EscopetaEspuma=7.2, BazucaGrana=9.6)  # de um corpo ao outro
 SPOT, YAW, FLOOR = (287.0, 71.0), 90, 0.0  # a areia aberta, com o mar atrás; ele olha para a direita da tela
 TINT = (255, 246, 235)  # Config.Zones[2].Light.Tint
 FPS, MARGIN = 24, 14  # quadros por segundo; a sobra em volta para o tranco da câmera
 CAP = (0x16204A, 0x0E1430, 0xFFC83D)
 NOTICE = "Estudo. Ainda não está no jogo."
 FONT = next((p for p in (os.environ.get("LUCKIEST", ""), abertura.FONT) if p and os.path.exists(p)), abertura.FONT)
-TITLES = dict(Soco="SOCO", Chinelo="CHINELO", TacoMadeira="TACO DE MADEIRA", PeDeCabra="PÉ DE CABRA", Estilingue="ESTILINGUE", TacoAluminio="TACO DE ALUMÍNIO", Pistola="PISTOLA DE BRINQUEDO")
-INKS = dict(Soco=(255, 214, 74), Chinelo=(140, 240, 120), TacoMadeira=(255, 190, 104), PeDeCabra=(255, 116, 104), Estilingue=(120, 184, 255), TacoAluminio=(214, 230, 250), Pistola=(92, 244, 228))
-MUZZLE = dict(Chinelo=(0, 0, -0.9), Estilingue=(0, 1.4, 0), Pistola=(0, 0.78, -2.3))  # de onde a coisa sai, no quadro da arma
+TITLES = dict(Soco="SOCO", Chinelo="CHINELO", TacoMadeira="TACO DE MADEIRA", PeDeCabra="PÉ DE CABRA", Estilingue="ESTILINGUE", TacoAluminio="TACO DE ALUMÍNIO", Pistola="PISTOLA DE BRINQUEDO",
+              LancaRede="LANÇA-REDE", EscopetaEspuma="ESCOPETA DE ESPUMA", BazucaGrana="BAZUCA DE GRANA")
+INKS = dict(Soco=(255, 214, 74), Chinelo=(140, 240, 120), TacoMadeira=(255, 190, 104), PeDeCabra=(255, 116, 104), Estilingue=(120, 184, 255), TacoAluminio=(214, 230, 250), Pistola=(92, 244, 228),
+            LancaRede=(92, 236, 206), EscopetaEspuma=(190, 220, 255), BazucaGrana=(130, 232, 140))
+MUZZLE = dict(Chinelo=(0, 0, -0.9), Estilingue=(0, 1.4, 0), Pistola=(0, 0.78, -2.3), LancaRede=(0, 0.86, -2.05), EscopetaEspuma=(0, 0.8, -2.2), BazucaGrana=(0, 1.0, -2.25))  # de onde a coisa sai, no quadro da arma
+GRADE = 3  # o degrau (o minério) da arma na mão: --grau=1 a 8
 GAME = (12.5, 18, 30, 70)  # a câmera de quem joga: a que distância, quanto de cima e de lado (graus) e a lente, como o Roblox deixa
 # hoje, no jogo no ar (c6d94dc): o clipe de cada arma, o segundo mais forte dele, e as faíscas (cor, tamanho, quantas, velocidade) do Config.FX.Hit
 TODAY = dict(Soco=("Punch", 0.2, (255, 255, 255), 0.6, 8, 14), Chinelo=("Throw", 0.25, (255, 170, 70), 0.7, 10, 14), TacoMadeira=("Melee", 0.29, (190, 140, 80), 0.9, 14, 18),
@@ -51,7 +59,8 @@ TODAY = dict(Soco=("Punch", 0.2, (255, 255, 255), 0.6, 8, 14), Chinelo=("Throw",
              Pistola=("Shoot", 0.07, (255, 220, 90), 0.9, 18, 30))
 # a tomada aberta (o golpe C e o nocaute) de cada arma, no quadro de quem bate: o meio dela (z, y), a que distância e a lente
 WIDE = dict(Soco=(-2.2, 0.35, 11.6, 40), Chinelo=(-4.9, 0.0, 14.4, 41), TacoMadeira=(-5.2, 2.0, 15.4, 42), PeDeCabra=(-3.2, 1.95, 15.4, 43), Estilingue=(-4.7, 0.0, 14.2, 42),
-            TacoAluminio=(-3.1, 0.7, 12.0, 43), Pistola=(-3.8, 0.4, 12.0, 41))
+            TacoAluminio=(-3.1, 0.7, 12.0, 43), Pistola=(-3.8, 0.4, 12.0, 41),
+            LancaRede=(-5.0, 0.4, 14.5, 42), EscopetaEspuma=(-4.6, 0.3, 15.0, 44), BazucaGrana=(-5.6, 2.2, 17.5, 46))
 
 
 
@@ -141,7 +150,7 @@ class Cena:
         self.strikes = []
         for i, name in enumerate(kit["Strikes"]):
             m = moves[name]
-            fly = {"Chinelo": 0.1, "Estilingue": 0.04}.get(weapon, 0)
+            fly = {"Chinelo": 0.1, "Estilingue": 0.04, "LancaRede": 0.12, "EscopetaEspuma": 0.09, "BazucaGrana": 0.16}.get(weapon, 0)
             self.strikes.append(dict(name=name, start=t, hit=m["Hit"], fly=fly, land=t + m["Hit"] + fly, pause=kit["Pause"], length=m["Length"], special=i == 2))
             t += COOL[weapon] + (0.05 if i == 0 else 0.0)
         self.ko = self.strikes[2]["land"]
@@ -171,6 +180,9 @@ class Cena:
         if e >= 0:
             return dict(base=rest(self.ko, 2), move=self.kit["KO"], t=max(0, e - self.kit["Pause"]))
         plays = []
+        for i, s in enumerate(self.strikes[:2]):  # preso na rede: pula no lugar
+            if self.weapon == "LancaRede" and s["land"] <= t < min(s["land"] + 1.3, self.strikes[i + 1]["land"]):
+                plays.append(dict(move="NetHop", start=s["land"]))
         for s in self.strikes[:2]:
             k = t - s["land"]
             if k >= 0:
@@ -203,6 +215,21 @@ def poses(cena, times, folder):
                 row["struck"] = (s, e)
                 row["cap"] = len(fx)
                 fx.append(dict(cap=[e, 0.5, 1.2]))
+            if cena.weapon in NEW:
+                gone, far = t - s["start"] - s["hit"], FAR[cena.weapon] - 2.6
+                if 0 <= gone < s["fly"]:
+                    row["fly"] = (len(fx), cena.strikes.index(s), far)
+                    fx.append(dict(fly=[cena.weapon, gone / s["fly"], gone, far, False]))
+                if e >= 0 and cena.weapon == "BazucaGrana":
+                    row.setdefault("land", []).append((len(fx), s))
+                    fx.append(dict(land=[cena.weapon, e, False, -3.0]))
+                if e >= 0 and not s["special"] and t < cena.strikes[cena.strikes.index(s) + 1]["land"]:
+                    if cena.weapon == "LancaRede" and e < 1.3:
+                        row["net"] = len(fx)
+                        fx.append(dict(net=[e, 1.3 - e, False]))
+                    elif cena.weapon == "EscopetaEspuma":
+                        row["foam"] = len(fx)
+                        fx.append(dict(foam=[e, False]))
         e = t - cena.ko
         if e >= 0:
             k = max(0, e - cena.kit["Pause"])
@@ -270,7 +297,13 @@ class Set:
                 z = [-k for k in f]
                 spot = plus(cf[:3], f, -0.9)
                 cf = [*spot, x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]
-            if p["name"] in ("Ball", "Block"):
+            if p["name"] in RESERVE and not os.path.exists(os.path.join(MODELS, p["name"] + ".fbx")):
+                k = sum(p["size"]) / 3
+                for form, sub, size, color, material in self.cena.info["reserve"][p["name"]]:
+                    square = max(abs(v) for v in sub[3:12]) > 0.999 and sum(abs(v) for v in sub[3:12]) < 3.01
+                    full = [size[n] * p["size"][n] for n in range(3)] if square else [v * k for v in size]
+                    rows.append(part(SHAPES[form], mul(cf, [sub[n] * p["size"][n] for n in range(3)] + sub[3:12]), full, color, material, alpha=p["alpha"], cast=0))
+            elif p["name"] in ("Ball", "Block"):
                 color = "%02X%02X%02X" % tuple(int(k) for k in p["color"])
                 rows.append(part(0 if p["name"] == "Ball" else 1, cf, p["size"], color, alpha=p["alpha"], cast=0))
             else:
@@ -364,7 +397,14 @@ class Set:
                     for tip in kit["Fork"]:
                         tris.ribbon(at(tool, *tip), palm, 0.17, 0.12, cam[:3], kit["Band"])
                     parts.append(part(0, [*palm, 1, 0, 0, 0, 1, 0, 0, 0, 1], (0.36, 0.36, 0.36), "9A9CA8"))
-            models.append(dict(name=weapon, at=tool, scale=scale, moves=moves))
+            made = "Arma%s%d" % (weapon, GRADE)
+            if os.path.exists(os.path.join(MODELS, made + ".fbx")):
+                models.append(dict(name=made, at=tool, scale=scale, moves=moves))
+            elif weapon in NEW:
+                for form, sub, size, color, material in cena.info["arms"][weapon]:
+                    parts.append(part(SHAPES[form], mul(tool, sub), size, color, material))
+            else:
+                models.append(dict(name=weapon, at=tool, scale=scale, moves=moves))
         for q, launch in zip(cena.strikes, data["launch"]):
             e = t - q["start"] - q["hit"]
             goal = plus(self.foe[:3], unit(plus(self.home[:3], self.foe[:3], -1)), 0.7)
@@ -382,6 +422,27 @@ class Set:
                     lights.append([*start, 0x2EE6D6, 9, 1.2])
         # as peças
         anchors = dict(Muzzle=[*at(tool, *MUZZLE.get(weapon, (0, 0, 0))), 1, 0, 0, 0, 1, 0, 0, 0, 1], Head=head, Halo=[*head[:3], 1, 0, 0, 0, 1, 0, 0, 0, 1])
+        anchors["Chest"] = mul(foe, him["parts"]["UpperTorso"])
+        if "fly" in row:
+            n, j, far = row["fly"]
+            start = at(mul(self.home, data["launch"][j]["tool"]), *MUZZLE[weapon])
+            m, r = self.pieces([*start, *self.home[3:]], fx[n], cam, anchors)
+            models += m
+            parts += r
+        for n, s in row.get("land", []):
+            spot = plus(self.foe[:3], unit(plus(self.home[:3], self.foe[:3], -1)), 0.75)
+            m, r = self.pieces([*spot, *self.home[3:]], fx[n], cam, anchors)
+            models += m
+            parts += r
+        if "net" in row:
+            low = [(him["parts"]["LeftLowerLeg"][n] + him["parts"]["RightLowerLeg"][n]) / 2 for n in range(3)]
+            m, r = self.pieces(mul(foe, place(low[0], low[1] + 2.3, low[2])), fx[row["net"]], cam, anchors)
+            models += m
+            parts += r
+        if "foam" in row:
+            m, r = self.pieces(foe, fx[row["foam"]], cam, anchors)
+            models += m
+            parts += r
         for key, base in (("swing", self.home), ("knock", self.foe)):
             if key in row:
                 m, r = self.pieces(base, fx[row[key]], cam, anchors)
@@ -503,7 +564,7 @@ def beats_of(cena, start):
             out.append(("Throw", start + s["start"] + s["hit"], 1, 1))
         elif weapon in ("Estilingue", "Pistola"):
             out.append(("Tracer", start + s["start"] + s["hit"], 0.8, 1.35 if weapon == "Estilingue" else 1))
-    thump = dict(Soco=[1.04], Chinelo=[0.66, 0.86], TacoMadeira=[0.66, 1.08], PeDeCabra=[0.54, 1.36], Estilingue=[1.62], TacoAluminio=[0.13, 1.76], Pistola=[1.38]).get(weapon, [])
+    thump = dict(Soco=[1.04], Chinelo=[0.66, 0.86], TacoMadeira=[0.66, 1.08], PeDeCabra=[0.54, 1.36], Estilingue=[1.62], TacoAluminio=[0.13, 1.76], Pistola=[1.38], LancaRede=[0.38, 0.88, 1.36], EscopetaEspuma=[0.34, 1.64], BazucaGrana=[0.84, 1.03]).get(weapon, [])
     for i, e in enumerate(thump):
         out.append(("Slip", start + cena.ko + kit["Pause"] + e - 0.04, 0.55 - 0.15 * i, 0.8))
     out.append(("Dizzy", start + cena.ko + kit["Pause"] + (thump[0] if thump else 1) + 0.25, 0.45, 1))
@@ -536,7 +597,8 @@ def second(cena, text):
 
 # as três fotos grandes: o instante e a câmera de cada uma
 SHEET = dict(Soco=("C-0.08", "C+0.02", "K+0.42"), Chinelo=("C-0.2", "C+0.02", "K+0.92"), TacoMadeira=("C-0.1", "C+0.02", "K+0.36"), PeDeCabra=("C-0.1", "C+0.02", "K+0.68"),
-             Estilingue=("C-0.07", "C+0.02", "K+0.95"), TacoAluminio=("C-0.1", "C+0.02", "K+0.32"), Pistola=("C-0.03", "C+0.02", "K+0.2"))
+             Estilingue=("C-0.07", "C+0.02", "K+0.95"), TacoAluminio=("C-0.1", "C+0.02", "K+0.32"), Pistola=("C-0.03", "C+0.02", "K+0.2"),
+             LancaRede=("A-0.05", "A+0.4", "K+0.7"), EscopetaEspuma=("A-0.05", "A+0.15", "K+0.7"), BazucaGrana=("A-0.05", "A+0.2", "K+0.5"))
 
 
 PIECES = ["LuaSoco", "LuaChinelo", "LuaTaco", "LuaPeDeCabra", "LuaAluminio", "EstrelaPancada", "AnelChao", "PoeiraRedonda", "RaioChoque", "PassarinhoTonto", "SolaCarimbo"]
@@ -602,7 +664,8 @@ def folha(rows, target):
 
 # os segundos da folha: a pancada, o nocaute de lado e a foto por trás
 BEST = dict(Soco=("C+0.03", "K+1.3", "C+0.03"), Chinelo=("C+0.03", "K+0.62", "C+0.03"), TacoMadeira=("C+0.03", "K+0.36", "K+0.3"), PeDeCabra=("C+0.03", "K+0.4", "K+0.36"),
-            Estilingue=("C+0.03", "K+0.95", "C+0.03"), TacoAluminio=("C+0.03", "K+0.32", "K+0.2"), Pistola=("C+0.03", "K+0.2", "K+0.2"))
+            Estilingue=("C+0.03", "K+0.95", "C+0.03"), TacoAluminio=("C+0.03", "K+0.32", "K+0.2"), Pistola=("C+0.03", "K+0.2", "K+0.2"),
+            LancaRede=("A+0.4", "K+0.8", "A+0.3"), EscopetaEspuma=("A+0.1", "K+0.7", "A+0.05"), BazucaGrana=("A+0.15", "K+0.5", "K+0.3"))
 
 
 def main(args):
@@ -610,6 +673,8 @@ def main(args):
     args = [a for a in args if not a.startswith("--")]
     source, out, weapons = args[0], os.path.abspath(args[1]), args[2:] or ORDER
     os.makedirs(out, exist_ok=True)
+    global GRADE
+    GRADE = int(opts.get("grau", GRADE))
     size = tuple(map(int, opts.get("tamanho", "960x540").split("x")))
     full = (size[0] + 2 * MARGIN, size[1] + 2 * MARGIN)
     with open(source, encoding="utf-8") as f:
@@ -627,7 +692,8 @@ def main(args):
         return
     film, sheet = "filme" in opts, "folha" in opts
     with tempfile.TemporaryDirectory() as tmp:
-        info = abertura.lune("armas", dict(asks=[]), tmp)
+        info = abertura.lune("armas", dict(asks=[], arms=[[w, GRADE] for w in NEW], reserve=list(RESERVE)), tmp)
+        info["arms"] = dict(zip(NEW, info["arms"]))
         frames, notes, plates, cenas = [], [], [], []
         for w, weapon in enumerate(weapons):
             cena = Cena(weapon, info)

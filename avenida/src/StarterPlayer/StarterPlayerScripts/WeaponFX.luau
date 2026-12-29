@@ -8,6 +8,10 @@
 	           Hit do golpe, ou a coisa que voa) e aí vêm juntos o som, a estrela, o tranco da câmera, a paradinha e o corpo de quem
 	           apanhou: pisca, treme parado, escorrega, e o boné voa e volta
 	  derrubar o golpe que deixou a pessoa Knocked: o nocaute daquela arma (KnockFX)
+	As três de zoeira (Lança-Rede, Escopeta de Espuma e Bazuca de Grana): o que voa, o estouro das notas, a espuma grudada e a rede nas pernas são contas do HitShow
+	(Fly, Land, Foam, Net). Quem prende e quem solta é o servidor: aqui a rede fica enquanto o atributo Netted da pessoa estiver ligado, e ela pula no lugar (NetHop).
+	A LUVA: quem está de mãos vazias mostra a luva do minério do punho dele (o atributo Fist); a de Madeira, que todo mundo tem, só aparece na hora da briga.
+	Do Aço em diante a arma na mão solta uns brilhos da cor do minério.
 	Os movimentos são do Shared/WeaponMoves, a cara de cada arma é do Shared/WeaponKits e quem mexe nas juntas é o BodyAnim.
 	  • WeaponFX.Start()                    liga em todos os jogadores
 	  • WeaponFX.Watch(character)           cuida das armas deste boneco (o Start chama; a conferência ao vivo também)
@@ -30,6 +34,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
 local HitShow = require(Shared:WaitForChild("HitShow"))
+local ShopView = require(Shared:WaitForChild("ShopView"))
+local WeaponBuilder = require(Shared:WaitForChild("WeaponBuilder"))
 local WeaponMoves = require(Shared:WaitForChild("WeaponMoves"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -43,7 +49,7 @@ local Kits, Moves = WeaponMoves.Kits, WeaponMoves.Moves
 BodyClips.Add(WeaponMoves.Clips) -- antes do BodyAnim.Start: ele já baixa os IDs do dono, se houver
 
 type Play = { name: string, clip: any, grip: any?, opts: { at: number? }, start: number, order: number, stopAt: number?, stop: () -> (), legs: (() -> ())?, v: { [string]: { number } } }
-type Hit = { name: string, weapon: string, point: Vector3, on: Instance?, at: number? } -- at = o segundo do golpe em que aparece
+type Hit = { name: string, weapon: string, point: Vector3, on: Instance?, at: number?, net: number? } -- at = o segundo do golpe em que aparece
 type Strike = {
 	weapon: string,
 	kit: any,
@@ -90,6 +96,9 @@ type Rig = {
 	moving: boolean,
 	band: { Beam }?,
 	drag: ParticleEmitter?,
+	gleam: ParticleEmitter?, -- os brilhos do minério
+	gloves: { Model }?, -- as luvas do punho, e de que degrau são
+	fist: number?,
 	conns: { RBXScriptConnection },
 }
 
@@ -103,6 +112,10 @@ local SHOWN = 0.45 -- quanto as peças de um acerto ficam na tela (s)
 local CROWD, FULL = 5, 12 -- tantos acertos na tela ao mesmo tempo: os dos outros ficam leves; e, daí em diante, só o corpo e o som
 local SPARKS = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 9, Life = 0.35, Speed = 20, Spread = 55, Size = { 0.42, 0 }, Alpha = 0, Color = { 255, 214, 120 }, Glow = 1, Rise = -40, Drag = 1 }
 local SMOKE = { Texture = "rbxasset://textures/particles/smoke_main.dds", Count = 5, Life = 0.7, Speed = 2.4, Spread = 14, Size = { 0.16, 0.6 }, Alpha = 0.35, Color = { 236, 244, 250 }, Glow = 0.3, Rise = 2.2, Drag = 2 }
+
+local GLEAM = { [4] = 1.2, [5] = 2.5, [6] = 3, [7] = 3, [8] = 5 } -- brilhos por segundo de cada degrau
+local GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(-math.pi / 2, 0, 0) -- onde a pega fica na mão (o RightGripAttachment)
+local LOOK = 0.35 -- de quanto em quanto tempo se confere a luva de quem está parado (s)
 
 local player = Players.LocalPlayer
 local rigs: { [Model]: Rig } = {}
@@ -315,7 +328,7 @@ local function swing(rig: Rig, strike: Strike)
 		strike.board = board
 	end
 	local p = strike.play
-	local tip = if strike.weapon == "Estilingue" or strike.weapon == "Pistola" then { Muzzle = CFrame.new(muzzle(rig)) } else nil;
+	local tip = if HitShow.Guns[strike.weapon] then { Muzzle = CFrame.new(muzzle(rig)) } else nil;
 	(board :: HitPieces.Board).Draw(stand(rig), HitShow.Swing(strike.name, strike.clock, p ~= nil and p.legs ~= nil, strike.low), tip)
 end
 
@@ -514,6 +527,44 @@ local function fireRay(from: Vector3, to: Vector3): number
 	return 0
 end
 
+local function say(list: { any }, at: Vector3)
+	for _, one in list do
+		FX.Sound(one[1], at, one[2], one[3] * (0.96 + math.random() * 0.08))
+	end
+end
+
+-- a rede, a espuma e o maço: o HitShow diz onde cada peça está; chegando, o que estoura fica mais um pouco
+local function lob(rig: Rig, weapon: string, from: Vector3, to: Vector3): number
+	local cfg = (Config.FX.Guns :: any)[weapon]
+	local far = (to - from).Magnitude
+	local time = math.clamp(far / cfg.Speed, cfg.Min, cfg.Max)
+	say(cfg.Shot, from)
+	if not near(from) and not near(to) then
+		return time
+	end
+	local base = if far > 0.1 then CFrame.lookAt(from, to) else CFrame.new(from)
+	local floor = math.clamp(ground(rig) + 0.06 - to.Y, -7, 0)
+	local board, light, landed = HitPieces.Board(), low(), false
+	job(function(t: number): boolean
+		if t < time then
+			board.Draw(base, HitShow.Fly(weapon, t / time, t, far, light))
+			return true
+		end
+		if not landed then
+			landed = true
+			say(cfg.Land, to)
+		end
+		local list = HitShow.Land(weapon, t - time, light, floor)
+		if list then
+			board.Draw(CFrame.new(to), list)
+			return true
+		end
+		board.Clear()
+		return false
+	end)
+	return time
+end
+
 ---------------------------------------------------------------------
 -- A borracha do estilingue: da forquilha até a mão esquerda enquanto ele puxa
 ---------------------------------------------------------------------
@@ -604,6 +655,139 @@ local function dragSparks(rig: Rig, on: boolean)
 end
 
 ---------------------------------------------------------------------
+-- A luva do punho e os brilhos do minério
+---------------------------------------------------------------------
+
+local function dropGloves(rig: Rig)
+	for _, model in rig.gloves or {} do
+		model:Destroy()
+	end
+	rig.gloves, rig.fist = nil, nil
+end
+
+local function gloves(rig: Rig)
+	local character = rig.character
+	local star = tonumber(character:GetAttribute("Fist"))
+	if not star or rig.tool or carrying(character) or BodyAnim.Taken(character) or character:GetAttribute("Hidden") == true or not near(rig.root.Position)
+		or (star <= 1 and not rig.strike and not rig.guard) then
+		star = nil
+	end
+	if star == rig.fist then
+		return
+	end
+	dropGloves(rig)
+	if not star then
+		return
+	end
+	local list = {}
+	for side, name in { "RightHand", "LeftHand" } do
+		local hand = character:FindFirstChild(name)
+		if hand and hand:IsA("BasePart") then
+			local model, handle = WeaponBuilder.Weapon("Soco", nil, star)
+			model:ScaleTo(math.clamp(hand.Size.X / 0.98, 0.7, 1.6))
+			if side == 2 then -- a esquerda: o dedão do outro lado (o modelo do Blender é o mesmo nas duas)
+				for _, d in model:GetDescendants() do
+					local at = if d:IsA("BasePart") and string.match(d.Name, "^Dedao") then handle.CFrame:ToObjectSpace(d.CFrame) else nil
+					if at then
+						(d :: BasePart).CFrame = handle.CFrame * (CFrame.new(-at.X, at.Y, at.Z) * at.Rotation)
+					end
+				end
+			end
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CastShadow = false
+				end
+			end
+			model:PivotTo(hand.CFrame * GRIP)
+			local weld = Instance.new("Weld")
+			weld.Part0, weld.Part1, weld.C0 = hand, handle, GRIP
+			weld.Parent = handle
+			model.Name = "Luva"
+			model.Parent = FX.Folder()
+			table.insert(list, model)
+		end
+	end
+	rig.gloves, rig.fist = list, star
+end
+
+local function gleam(rig: Rig, tool: Tool)
+	local star = tonumber(tool:GetAttribute("Star")) or 0
+	local rate, handle = GLEAM[star], tool:FindFirstChild("Handle")
+	local spot = handle and handle:FindFirstChild("Muzzle")
+	if not (rate and spot and fancy()) then
+		return
+	end
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "OreGleam"
+	e.Texture = SPARKS.Texture
+	e.Color = ColorSequence.new(Color3.fromHex(ShopView.Tone(star)[2]))
+	e.Rate = rate
+	e.Lifetime = NumberRange.new(0.4, 0.8)
+	e.Speed = NumberRange.new(0.6, 2)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.34), NumberSequenceKeypoint.new(1, 0) })
+	e.LightEmission = 0.9
+	e.Parent = spot
+	rig.gleam = e
+end
+
+---------------------------------------------------------------------
+-- Preso na rede, e coberto de espuma
+---------------------------------------------------------------------
+
+local tangled: { [Model]: boolean } = {}
+
+-- a rede chegou nas pernas: fica até o servidor soltar (o atributo Netted), ou até ele cair
+local function wrap(victim: Model, seconds: number)
+	local root = victim:FindFirstChild("HumanoidRootPart")
+	local humanoid = victim:FindFirstChildOfClass("Humanoid")
+	if tangled[victim] or not (root and root:IsA("BasePart") and humanoid) then
+		return
+	end
+	tangled[victim] = true
+	local board, light = HitPieces.Board(), low()
+	local left, right = victim:FindFirstChild("LeftLowerLeg"), victim:FindFirstChild("RightLowerLeg")
+	local stop = if calm() then nil else BodyAnim.Play(victim, "NetHop")
+	job(function(t: number): boolean
+		if t >= seconds or not victim.Parent or not root.Parent or knocked(victim) or (t > 0.4 and victim:GetAttribute("Netted") == nil) then
+			tangled[victim] = nil
+			board.Clear()
+			if stop then
+				stop()
+			end
+			if victim.Parent and near(root.Position) then
+				say(Config.FX.Guns.LancaRede.Pop, root.Position)
+			end
+			return false
+		end
+		local at = root.Position + Vector3.new(0, -root.Size.Y / 2 - humanoid.HipHeight + 3.19, 0)
+		if left and right and left:IsA("BasePart") and right:IsA("BasePart") then -- a rede pula junto com as pernas
+			local middle = left.Position:Lerp(right.Position, 0.5)
+			at = middle + Vector3.new(0, 2.3, 0)
+		end
+		board.Draw(CFrame.new(at) * root.CFrame.Rotation, HitShow.Net(t, seconds - t, light))
+		return true
+	end)
+end
+
+local function lather(victim: Model)
+	local head, chest = victim:FindFirstChild("Head"), victim:FindFirstChild("UpperTorso") or victim:FindFirstChild("Torso")
+	if not (head and head:IsA("BasePart") and chest and chest:IsA("BasePart")) then
+		return
+	end
+	local board, light = HitPieces.Board(), low()
+	job(function(t: number): boolean
+		local list = if victim.Parent and head.Parent and chest.Parent and not knocked(victim) then HitShow.Foam(t, light) else nil
+		if not list then
+			board.Clear()
+			return false
+		end
+		board.Draw(CFrame.identity, list, { Head = head.CFrame, Chest = chest.CFrame })
+		return true
+	end)
+end
+
+---------------------------------------------------------------------
 -- O acerto
 ---------------------------------------------------------------------
 
@@ -659,6 +843,9 @@ local function contact(hit: Hit, rig: Rig?, strike: Strike?)
 	local special = strike ~= nil and strike.move.Special == true
 	local light = low()
 	FX.Sound(hit.name, hit.point, nil, (if special then 0.88 else 0.94) + math.random() * 0.12) -- nunca igualzinho ao de antes
+	if kit.Thud then
+		say({ kit.Thud }, hit.point)
+	end
 	if near(pos) and (mine or me or hitting() < FULL) and not FX.Template(hit.name, side) then
 		local board = HitPieces.Board()
 		local floor = (if rig then ground(rig) else pos.Y - 3) - pos.Y
@@ -699,6 +886,11 @@ local function contact(hit: Hit, rig: Rig?, strike: Strike?)
 			end
 		else
 			hurt(victim, kit.Hurt, pause, from)
+			if hit.net then
+				wrap(victim, hit.net)
+			elseif hit.weapon == "EscopetaEspuma" and near(pos) then
+				lather(victim)
+			end
 			if fancy() and not calm() then
 				KnockFX.Flash(victim, job)
 				KnockFX.Cap(victim, job, 0.5, 1.2)
@@ -725,6 +917,8 @@ local function launch(rig: Rig, strike: Strike)
 	elseif strike.weapon == "Estilingue" then
 		FX.Sound("Tracer", from, 0.8, 1.35)
 		time = shootPebble(from, to)
+	elseif (Config.FX.Guns :: any)[strike.weapon] then
+		time = lob(rig, strike.weapon, from, to)
 	else
 		FX.Sound("Tracer", from, nil, 0.96 + math.random() * 0.08)
 		time = fireRay(from, to)
@@ -762,7 +956,7 @@ local function stepStrike(rig: Rig, strike: Strike, dt: number): boolean
 	if p and p.opts.at then
 		p.opts.at = strike.clock
 	end
-	if p and p.legs and rig.moving then -- saiu andando: as pernas voltam a ser do Roblox
+	if p and p.legs and rig.moving and not (strike.kit.Kick and strike.clock < (move.Hit or 0) + 0.5) then -- saiu andando (o coice da espuma não conta): as pernas voltam a ser do Roblox
 		p.legs()
 		p.legs = nil
 	end
@@ -876,7 +1070,7 @@ function WeaponFX.On(name: string, at: any, extra: any): boolean
 		wake()
 		return true
 	end
-	local hit: Hit = { name = name, weapon = weapon, point = at, on = if typeof(extra.on) == "Instance" then extra.on else nil }
+	local hit: Hit = { name = name, weapon = weapon, point = at, net = tonumber(extra.net), on = if typeof(extra.on) == "Instance" then extra.on else nil }
 	if not (rig and strike) then
 		contact(hit, rig, nil)
 		return true
@@ -908,6 +1102,10 @@ local function putAway(rig: Rig)
 		(rig.drag.Parent :: Instance):Destroy()
 		rig.drag = nil
 	end
+	if rig.gleam then
+		rig.gleam:Destroy()
+		rig.gleam = nil
+	end
 	stretch(rig, 1)
 	rig.pieces = nil
 	hide(rig, false)
@@ -932,6 +1130,8 @@ local function takeOut(rig: Rig, tool: Tool, gesture: boolean)
 	end
 	halt(rig.draw)
 	rig.tool, rig.kit, rig.weapon, rig.hidden, rig.retry = tool, kit, weapon, false, 0
+	gloves(rig)
+	gleam(rig, tool)
 	if gesture and not carrying(rig.character) and not knocked(rig.character) then
 		rig.draw = play(rig, kit.Draw)
 		if rig.draw and rig.draw.grip and (Moves[kit.Draw].Show or 0) > 0 then
@@ -974,6 +1174,7 @@ local function stepRig(rig: Rig, now: number, dt: number): boolean
 		hide(rig, taken or wait == true)
 	end
 	setIdle(rig, now, free)
+	gloves(rig)
 	if not free then
 		halt(rig.guard)
 		halt(rig.after)
@@ -1038,6 +1239,7 @@ local function forget(rig: Rig)
 	end
 	table.clear(rig.conns)
 	pcall(putAway, rig)
+	pcall(dropGloves, rig)
 end
 
 ---------------------------------------------------------------------
@@ -1205,6 +1407,16 @@ function WeaponFX.Start()
 	for _, other in Players:GetPlayers() do
 		task.spawn(onPlayer, other)
 	end
+	task.spawn(function() -- a luva de quem está parado de mãos vazias (o laço de quadros está desligado para ele)
+		while true do
+			task.wait(LOOK)
+			for character, rig in rigs do
+				if character.Parent and rig.root.Parent then
+					pcall(gloves, rig)
+				end
+			end
+		end
+	end)
 end
 
 return WeaponFX
