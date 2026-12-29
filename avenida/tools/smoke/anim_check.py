@@ -19,7 +19,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Juice", "BodyAnim", "ClipCook", "FX", "Alarm", "SkateFX", "EscapeFX", "ZoneLight", "NightLights", "Opening", "CopLights", "Cutscenes")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "PanelKit", "LootTag", "Juice", "BodyAnim", "ClipCook", "FX", "Alarm", "SkateFX", "EscapeFX", "ZoneLight", "NightLights", "Opening", "CopLights", "Cutscenes")
 
 
 def clip_count():

@@ -500,7 +500,7 @@ def check(result):
     row(get("hidden") is False and get("shown") is True, "escondido, ele apaga e não entrega a pessoa; ao sair, acende")
     row(get("fallen") == ["ArcoIris", True], f"caído no chão continua arco-íris ({get('fallen')})")
     done = get("delivered") or []
-    row(get("arrives") and done[:3] == ["BoiaFlamingo", "Epico", "ArcoIris"] and done[3] == done[4] == done[5] == 7200, f"a entrega paga uma vez e leva o acabamento ({done})")
+    row(get("arrives") and done[:3] == ["BoiaFlamingo", "Epico", "ArcoIris"] and done[3] == done[4] == done[5] == 21600, f"a entrega paga uma vez e leva o acabamento ({done})")
     row(get("calmOpens") and get("low") == [0, 0, 0] and near(get("calm"), 0, 0.001), f"gráficos leves e menos movimento: sem luz nem brilhinhos, parado ({get('low')}, {get('calm')})")
     row(get("calmGoes") and get("calmStamp") and get("calmClean"), "e some no lugar, sem voar, com o carimbo no cartaz")
     plain = get("plainSet") or [0, False, 9, 0, 0]

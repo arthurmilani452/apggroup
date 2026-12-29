@@ -172,7 +172,7 @@ local ok, err = pcall(function()
 	-- 3) a troca: segura um tempo, e passa para o que sai antes
 	---------------------------------------------------------------------
 	_G.Tela.At = "a parte 3"
-	state(start({ Wallet = 200 })) -- faltam uns 40 s de jogo para a máquina: a mala abre antes
+	state(start({ Wallet = 0 })) -- faltam uns 40 s de jogo para a base: a mala abre antes
 	malas({ { Slot = 1, Kind = "Comum", Ready = now() + 21 } })
 	local t0, seen = os.clock(), {}
 	while os.clock() - t0 < 2.6 do

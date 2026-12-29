@@ -713,7 +713,7 @@ return function(t)
 		t.check(string.find(plotsSrc, "models3d.ChildAdded:Connect", 1, true) ~= nil
 			and string.find(plotsSrc, "task.defer(came, template.Name)", 1, true) ~= nil
 			and string.find(plotsSrc, "PlotBuilder.Waits(built :: Instance, name)", 1, true) ~= nil
-			and string.find(plotsSrc, 'redo("o terreno", Plots.Rebuild, player)', 1, true) ~= nil,
+			and string.find(plotsSrc, 'redo("Rebuild", Plots.Rebuild, player)', 1, true) ~= nil,
 			"o Plots refaz o terreno quando o modelo esperado chega")
 
 		-- a base do nível 30 num servidor que acabou de ligar: quantos modelos ela espera, e quantas vezes ela se refaz com eles chegando um a um. A regra de verdade
