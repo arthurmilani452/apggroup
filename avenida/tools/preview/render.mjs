@@ -94,7 +94,7 @@ const ringArg = args.find((a) => a.startsWith('--anel='));
 const progressArg = args.find((a) => a.startsWith('--progresso='));
 // --filme=<filme.json>[:<i>/<n>]: os quadros de uma cena (roubo.py), gravados como q0000.png...; :i/n = só a parte i (de 0) de n, para rodar em paralelo
 const filmArg = args.find((a) => a.startsWith('--filme='));
-const actors = args.includes('--atores'); // o filme só com os atores e a sombra deles, em PNG transparente (o fundo é uma foto à parte: golpes.py)
+const actors = args.includes('--atores'); // o filme só com os atores e a sombra deles, em PNG transparente (o fundo é uma foto à parte: golpes.py). Com câmeras em vez de filme: a cena do json sem o céu, transparente
 const [filmPath, filmPart] = filmArg ? filmArg.slice('--filme='.length).split(':') : [];
 const progress = progressArg ? Number(progressArg.slice('--progresso='.length)) : null;
 if (progressArg && !(progress >= 0 && progress <= 1)) {
@@ -258,7 +258,7 @@ async function shoot(page) {
 		const t0 = Date.now();
 		await page.evaluate((n) => window.view(n), name);
 		const file = path.join(outDir, `${name}.png`);
-		await page.locator('#wrap').screenshot({ path: file });
+		await page.locator('#wrap').screenshot({ path: file, omitBackground: actors });
 		console.log(`${path.relative(process.cwd(), file)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 	}
 }

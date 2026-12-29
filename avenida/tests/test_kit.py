@@ -95,7 +95,7 @@ def test_the_middle_stretches_without_a_seam(name):
 
 
 # as que a tela já espera e ainda vão ser desenhadas (sem elas o painel usa a figurinha de sempre). Desenhou? Tire daqui: o teste cobra
-ON_THE_WAY = {"toy_niveis"}  # a folha com a base em cada um dos 30 níveis (BasePanel.Offset)
+ON_THE_WAY = set()
 
 
 def test_every_piece_the_screens_ask_for_exists_and_has_an_id():

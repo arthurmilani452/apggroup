@@ -1657,6 +1657,11 @@ async function load() {
 
 function renderFrame() {
 	if (ACTORS) { // sem o brilho em volta: o compositor não guarda a transparência
+		if (!film.frames.length) { // com câmeras em vez de filme: a cena inteira do json, sem o céu, em fundo transparente
+			sky.visible = nightSky.visible = false;
+			for (const e of [document.body, document.documentElement, document.getElementById('wrap')]) e.style.background = 'transparent';
+			document.getElementById('tint').style.display = 'none';
+		}
 		renderer.setRenderTarget(null);
 		renderer.render(scene, camera);
 		return;
