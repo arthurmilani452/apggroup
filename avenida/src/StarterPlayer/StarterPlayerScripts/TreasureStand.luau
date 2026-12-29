@@ -329,6 +329,7 @@ local function flag(plot: Instance, medal: number?, from: Vector3)
 			return
 		end
 		model.Name = "TreasureFlag" .. want
+		model:ScaleTo(R.Scale)
 		model:PivotTo(frame)
 		model.Parent = workspace
 		local one = { medal = want, model = model }
@@ -338,7 +339,7 @@ local function flag(plot: Instance, medal: number?, from: Vector3)
 				local start = os.clock()
 				while flags[plot] == one and model.Parent do
 					local t = math.min(1, (os.clock() - start) / 0.45)
-					model:ScaleTo(math.max(0.05, 1 + 2.2 * (t - 1) ^ 3 + 1.2 * (t - 1) ^ 2)) -- cresce, passa um pouco e volta
+					model:ScaleTo(R.Scale * math.max(0.05, 1 + 2.2 * (t - 1) ^ 3 + 1.2 * (t - 1) ^ 2)) -- cresce, passa um pouco e volta
 					model:PivotTo(frame)
 					if t >= 1 then
 						break

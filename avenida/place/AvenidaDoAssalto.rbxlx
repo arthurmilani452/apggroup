@@ -60643,7 +60643,7 @@ return {
 		ROUTE_BAG = "Malote de ${amount}",
 		ROUTE_CHASED = "Polícia atrás de você!",
 		ROUTE_ARRIVED = "Chegou!",
-		ROUTE_TREASURE = "Tesouro: {loot}",
+		ROUTE_TREASURE = "Tesouro: {shop}",
 		CLIMA_CLOCK = "Clima maluco", -- o recado do canto de cima, no último minuto antes de ele começar
 		HUD_DIZZY = "Tonto!",
 		HUD_PARTS = "Peças",
@@ -62499,7 +62499,7 @@ return {
 		ROUTE_BAG = "Bag worth ${amount}",
 		ROUTE_CHASED = "The cops are after you!",
 		ROUTE_ARRIVED = "You made it!",
-		ROUTE_TREASURE = "Treasure: {loot}",
+		ROUTE_TREASURE = "Treasure: {shop}",
 		HUD_DIZZY = "Dizzy!",
 		HUD_PARTS = "Parts",
 		HUD_DEC_Comum = "Common",
@@ -68449,6 +68449,7 @@ return {
 	},
 	-- a tela (StarterPlayerScripts/TreasureStand)
 	Look = {
+		Low = 1.9, -- a altura do item do meio da fileira da frente: mais que isso ele tapa o melhor de todos, que fica atrás
 		Item = { 2.6, 3.7, 2.4 }, Turn = 3.2, Shade = 0.45, -- o tamanho máximo do item, quanto os de fora viram para o meio (graus por stud) e a transparência da sombra
 		Scan = 0.35, Far = 130, MineFar = 230, LowFar = 60, Keep = 12, Max = 5, LowMax = 2, SignFar = 48,
 		Pop = 2.6, PopFar = 75, -- de quanto em quanto tempo um deles mostra quanto rende (s), e de quantos studs se vê
@@ -68456,8 +68457,9 @@ return {
 		Tag = { Near = 15, Far = 30, W = 2.7, H = 0.92, Up = 0.75 }, -- quem para na frente lê quanto cada um rende: de quantos studs, o tamanho (studs) e a altura
 		First = { Time = 2.8, From = { 9, 6.2, 17 }, To = { 3.4, 4.8, 11.5 }, Fov = 52 }, -- a câmera da primeira vez, no frame do mostruário
 	},
-	-- a disputa da praça: o estandarte de quem tem os melhores tesouros (ouro, prata e bronze), no frame do mostruário, e o aviso de quem passou quem
-	Rank = { Models = { "EstandarteTesouro1", "EstandarteTesouro2", "EstandarteTesouro3" }, At = { -9.4, 0, -1 }, Far = 330, LowFar = 150, Rest = 25, Wait = 2.6 },
+	-- a disputa da praça: o estandarte de quem tem os melhores tesouros (ouro, prata e bronze), na beira do caminho e grande, para se ler da praça (At no frame
+	-- do mostruário), e o aviso de quem passou quem
+	Rank = { Models = { "EstandarteTesouro1", "EstandarteTesouro2", "EstandarteTesouro3" }, At = { 2.5, 0, 25 }, Scale = 1.5, Far = 330, LowFar = 150, Rest = 25, Wait = 2.6 },
 	-- levar o tesouro dos outros
 	Steal = {
 		Hold = 2.2, Prompt = 7, Slack = 5, -- segurar o botão (s), de quantos studs, e a folga do servidor
@@ -175364,6 +175366,7 @@ local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RouteRules = require(Shared:WaitForChild("RouteRules"))
 local TreasureRules = require(Shared:WaitForChild("TreasureRules"))
+local TrophyRules = require(Shared:WaitForChild("TrophyRules"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -175516,16 +175519,22 @@ local function paint(goal: string?)
 	local color = if chased then C.Danger elseif carrying then C.Gain else C.Action
 	card.rim(color)
 	card.dial.ImageColor3, card.meters.TextColor3 = Skin.Tint(color), color
-	card.icon.Image = AssetIds[if carrying then "kit_i_malote" else RouteGuide.Icon(goal)] or AssetIds.malote or ""
-	card.title.Text = UI.upper(if arrivedAt then Locale.T("ROUTE_ARRIVED") elseif carrying then Locale.T("ROUTE_CARRY") else RouteGuide.Name(goal))
+	local prize = if carrying then nil else treasure() -- a rota até o próximo tesouro mostra o item, e a loja embaixo
+	prize = if prize and prize.ShopId == goal then prize else nil
+	local trophy = if prize then TrophyRules.Of(prize.Item) else nil
+	card.icon.Image = (if trophy then AssetIds[trophy.Icon] else nil) or AssetIds[if carrying then "kit_i_malote" else RouteGuide.Icon(goal)] or AssetIds.malote or ""
+	card.title.Text = UI.upper(if arrivedAt
+		then Locale.T("ROUTE_ARRIVED")
+		elseif carrying then Locale.T("ROUTE_CARRY")
+		elseif prize then Locale.T("ITEM_" .. prize.Item)
+		else RouteGuide.Name(goal))
 	local character = player.Character
 	local bag = tonumber(character and character:GetAttribute("Carrying")) or 0
-	local prize = treasure()
 	card.caption.Text = if chased
 		then Locale.T("ROUTE_CHASED")
 		elseif carrying then Locale.T("ROUTE_BAG", { amount = Format.Number(bag, 0, if Locale.Language() == "pt" then "." else ",") })
 		elseif arrivedAt then RouteGuide.Name(goal)
-		elseif prize and prize.ShopId == goal then Locale.T("ROUTE_TREASURE", { loot = Locale.T("ITEM_" .. prize.Item) })
+		elseif prize then Locale.T("ROUTE_TREASURE", { shop = RouteGuide.Name(goal) })
 		else "" -- as setas no chão já dizem o resto
 	card.caption.TextColor3 = if chased then C.Danger else SOFT
 	place(not carrying and arrivedAt == nil)
@@ -188981,7 +188990,8 @@ local function put(view: View, place: number, key: string, item: string, finish:
 		return nil
 	end
 	local box, size = model:GetBoundingBox()
-	local scale = math.min(L.Item[1] / size.X, L.Item[2] / size.Y, L.Item[3] / size.Z)
+	local high = if spot[3] > 0 and math.abs(spot[1]) < 1 then L.Low else L.Item[2]
+	local scale = math.min(L.Item[1] / size.X, high / size.Y, L.Item[3] / size.Z)
 	local middle = model:GetPivot():PointToObjectSpace(box.Position) * scale
 	-- os itens olham para -Z e a praça é +Z; os de fora viram um pouco para o meio, como numa vitrine
 	local turn = math.pi + math.rad(-spot[1] * L.Turn)
@@ -189076,7 +189086,8 @@ local function tags(view: View, list: { TreasureRules.Shown }, on: boolean)
 		local mini, one = view.minis[place], list[place]
 		local want = on and one ~= nil and not one.Out and mini ~= nil and mini.finish ~= SHADE
 		local gui = view.tags[place]
-		if gui and (not want or gui:GetAttribute("Rate") ~= (one :: any).Rate) then
+		local key = if one then one.Item .. one.Finish else ""
+		if gui and (not want or gui:GetAttribute("Key") ~= key) then
 			gui:Destroy()
 			view.tags[place], gui = nil :: any, nil :: any
 		end
@@ -189086,7 +189097,7 @@ local function tags(view: View, list: { TreasureRules.Shown }, on: boolean)
 				Name = "TreasureTag", Adornee = view.stand:FindFirstChild("Anchor"), Size = UDim2.fromScale(T.W, T.H), MaxDistance = T.Far, LightInfluence = 0, Parent = view.folder,
 				StudsOffsetWorldSpace = (view.frame * Vector3.new(table.unpack(Book.Stand[view.level].Spots[place]))) - (view.stand:FindFirstChild("Anchor") :: BasePart).Position + Vector3.new(0, (mini :: Mini).tall + T.Up, 0),
 			})
-			made:SetAttribute("Rate", (one :: any).Rate)
+			made:SetAttribute("Key", key)
 			local text = UI.create("TextLabel", {
 				Name = "Text", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextScaled = true, Parent = made,
 				Text = Locale.T("TREASURE_TAG", { amount = money((one :: any).Rate) }), TextColor3 = Color3.fromHex(TINT[if trophy then trophy.Rarity else "Comum"] or TINT.Comum),
@@ -189221,6 +189232,7 @@ local function flag(plot: Instance, medal: number?, from: Vector3)
 			return
 		end
 		model.Name = "TreasureFlag" .. want
+		model:ScaleTo(R.Scale)
 		model:PivotTo(frame)
 		model.Parent = workspace
 		local one = { medal = want, model = model }
@@ -189230,7 +189242,7 @@ local function flag(plot: Instance, medal: number?, from: Vector3)
 				local start = os.clock()
 				while flags[plot] == one and model.Parent do
 					local t = math.min(1, (os.clock() - start) / 0.45)
-					model:ScaleTo(math.max(0.05, 1 + 2.2 * (t - 1) ^ 3 + 1.2 * (t - 1) ^ 2)) -- cresce, passa um pouco e volta
+					model:ScaleTo(R.Scale * math.max(0.05, 1 + 2.2 * (t - 1) ^ 3 + 1.2 * (t - 1) ^ 2)) -- cresce, passa um pouco e volta
 					model:PivotTo(frame)
 					if t >= 1 then
 						break

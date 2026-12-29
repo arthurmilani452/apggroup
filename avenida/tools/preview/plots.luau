@@ -239,9 +239,7 @@ end
 -- os tesouros na frente da base (Built.Treasures), como o TreasureStand os põe: os do terreno, a sombra do próximo e a plaquinha
 local treasureBook = sources.TreasureBook and load("TreasureBook")
 local treasureRules = sources.TreasureRules and load("TreasureRules")
-local function addTreasures(m: any, data: any, plot: any, path: string)
-	local L, stage = treasureBook.Look, treasureBook.Stand[m:GetAttribute("Level")]
-	local frame = plot:FindFirstChild("Anchors").CFrame * roblox.CFrame.new(treasureBook.At.X, 0, treasureBook.At.Z)
+local function treasuresOf(data: any): string
 	local text = data.Treasures
 	if text == "@6" then -- os seis melhores que existem
 		local all = {}
@@ -253,6 +251,24 @@ local function addTreasures(m: any, data: any, plot: any, path: string)
 		end)
 		text = ("%s=3,%s=2,%s=1,%s=1,%s=1,%s=1"):format(all[1].Item, all[2].Item, all[3].Item, all[4].Item, all[5].Item, all[6].Item)
 	end
+	return text
+end
+local medals: { [any]: any } = {} -- a disputa da praça: quem leva o estandarte
+if treasureRules and treasureRules.Rank then
+	local bases = {}
+	for index, level in LEVELS do
+		if not away[index] then
+			table.insert(bases, { Key = level, Id = index, Name = level.Owner, Text = treasuresOf(level) })
+		end
+	end
+	for _, row in treasureRules.Rank(bases) do
+		medals[row.Key] = row.Medal
+	end
+end
+local function addTreasures(m: any, data: any, plot: any, path: string)
+	local L, stage = treasureBook.Look, treasureBook.Stand[m:GetAttribute("Level")]
+	local frame = plot:FindFirstChild("Anchors").CFrame * roblox.CFrame.new(treasureBook.At.X, 0, treasureBook.At.Z)
+	local text = treasuresOf(data)
 	local list, income = treasureRules.Decode(text), 0
 	local rows = {}
 	for _, one in list do
@@ -275,10 +291,15 @@ local function addTreasures(m: any, data: any, plot: any, path: string)
 			table.insert(swaps, { name = trophy.Model, model = path .. "/" .. place .. one[1], pos = { c[1], c[2], c[3] }, yaw = math.deg(math.atan2(c[6], c[4])), scale = scale, colors = paintOf(row, one[2]), alphas = {} })
 		end
 	end
+	if medals[data] then
+		local at = frame * roblox.CFrame.new(table.unpack(treasureBook.Rank.At))
+		local c = { at:GetComponents() }
+		table.insert(swaps, { name = treasureBook.Rank.Models[medals[data]], model = path .. "/Estandarte", pos = { c[1], c[2], c[3] }, yaw = math.deg(math.atan2(c[6], c[4])), scale = treasureBook.Rank.Scale, colors = {}, alphas = {} })
+	end
 	local board = m:FindFirstChild("Board")
 	local cf = board.CFrame
 	table.insert(texts, { c = vec(cf.Position + cf.LookVector * 0.03), u = vec(-cf.RightVector), v = vec(cf.UpVector), w = board.Size.X * 0.94, h = board.Size.Y * 0.86,
-		text = (string.gsub(strings_pt().TREASURE_SIGN, "{amount}", tostring(income))), color = L.Ink[1] * 65536 + L.Ink[2] * 256 + L.Ink[3], font = 38 })
+		text = (string.gsub(string.gsub(if medals[data] then strings_pt().TREASURE_SIGN_PLACE else strings_pt().TREASURE_SIGN, "{amount}", tostring(income)), "{n}", tostring(medals[data]))), color = L.Ink[1] * 65536 + L.Ink[2] * 256 + L.Ink[3], font = 38 })
 end
 
 -- a tela da esteira posada como a tela do jogo a deixa (WorldSigns), em português: o título, a velocidade e a barra
