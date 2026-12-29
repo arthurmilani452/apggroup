@@ -804,7 +804,7 @@ O dono: "ta tendo que bater demais nos policias e os policiais tem que bater dem
 - **Decisão B2: o pasteleiro do Bairro continua sem bater**, e o tutorial continua sem polícia.
 - **Não conferido:** nenhuma briga foi vista com jogador de verdade.
 
-## Armas conferidas uma por uma (29/12/2026, no ramo `armas-certas`, ainda não publicado)
+## Armas conferidas uma por uma (29/12/2026, publicado na versão 432 do lugar)
 
 O dono: "verifique o jogo, veja se tem algum bug ou melhorias na economia, velocidade, força dos objetos". As contas ficam no `tests/equilibrio_spec` (com `AVENIDA_TABELA=1` ele escreve as tabelas inteiras).
 
@@ -1776,7 +1776,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Antes de religar os vizinhos ou a ficha limpa:** a casa de um vizinho fora do jogo é tratada como nível 1 (`Home.stuckIn`), e `Fence = 0` pode deixar o portão sem abrir.
 - **Não provado:** jogador de verdade, celular de verdade, console de verdade e uma compra de verdade.
 
-## O nome acima da cabeça e o muro que ninguém pula (feito em 29/12/2026; ainda não publicado)
+## O nome acima da cabeça e o muro que ninguém pula (feito em 29/12/2026, publicado na versão 432 do lugar)
 
 - **O pedido do dono, com foto:** "o nome da pessoa + cargo (vip, dono...) ficam por dentro da cabeça não acima da cabeça, mesmo se fosse acima a coroa iria atrapalhar"; "todos os tipos de muros não podem ser aceito a pessoa pular por cima do muro simplesmente pulando ou fazendo escadinha em algum amigo".
 - **Por que o nome caía:** o Roblox troca a cabeça do boneco quando o visual acaba de carregar. A etiqueta ficava presa na cabeça velha e descia para o meio do corpo. Além disso o meio dela é que ficava na altura, e o tamanho era em pontos: de perto, metade entrava na cabeça.
@@ -1787,7 +1787,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Provado:** `muro_check.py` no servidor do Roblox (404.712 tentativas nos 30 níveis e nos 7 terrenos, nenhuma passou), `adm_check.py` (38 de 38), e as regras `muro_spec`, `nome_spec` e `placa_toque_spec`.
 - **Não provado:** um jogador de verdade pulando, e o toque na placa num celular de verdade.
 
-## O PRIMEIRO ROUBO COM UM TOQUE (29/12/2026, ramo `toque-roubo`, ainda não publicado)
+## O PRIMEIRO ROUBO COM UM TOQUE (29/12/2026, publicado na versão 432 do lugar)
 
 - **O buraco, medido na versão 430** (29/12, das 9h às 16h UTC, gente nova, de "chegou na Pastelaria" a "roubou"): celular 121 para 85 (70%), tablet 52 para 38 (73%), console 23 para 21, computador 12 para 11.
 - **O que havia de errado no toque, provado no código do jogo:** um toque curto, ou sete seguidos, não roubava nada e não dizia nada; o botão tinha 48 pontos, com o desenho de uma mão tocando e a palavra ASSALTAR; e, com o celular deitado, ficava no alto da tela, embaixo da pílula, longe dos dedões. Que é isso que faz a pessoa sair é o mais provável, e não uma prova: ninguém viu alguém jogando.
@@ -1798,13 +1798,13 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Cuidado ao ler o funil:** o passo 3 ("Chegou na Pastelaria") conta quando o boneco nasce atrás da abertura, uns 5 segundos antes de o botão aparecer. Quem sai nesses segundos entra na conta de quem não roubou. O "1 viu o botao" do evento novo não tem esse erro.
 - **Não provado:** um dedo num celular de verdade.
 
-## O turbo do começo agora começa no roubo (29/12/2026; ainda não publicado)
+## O turbo do começo agora começa no roubo (29/12/2026, publicado na versão 432 do lugar)
 
 - **O que mudou:** quem é novo anda no passo de sempre (80 km/h na tela) até roubar o primeiro caixa. O turbo de 147 km/h liga no roubo e dura até a primeira entrega.
 - **Por quê:** a pessoa nasce ao lado do caixa, a 1,3 stud da beirada do alcance do botão. Com o turbo ligado, um esbarrão no analógico já a levava para longe, e o roubo parava.
 - **Arquivos:** `StartRules.Speed` e `Game/Newcomer`. Regra: `start_spec`; no servidor do Roblox, `comeco_check.py` (35 de 35).
 
-## A economia revisada (29/12/2026; ainda não publicado)
+## A economia revisada (29/12/2026, publicado na versão 432 do lugar)
 
 - **O pedido do dono:** "verifique o jogo veja se tem algum bug ou melhorias que podemos fazer na economia, velocidade, força dos objetos"; "tudo vai ter que acompanhar a economia".
 - **Os preços de loja acompanham a base.** Pistões, decodificador, fumaça, banana, skate, fôlego, cachorro, segurança e túnel tinham preço fixo e viravam troco do nível 11 em diante. Até o nível 10 nada muda. Dali em diante custam os mesmos minutos da máquina que no 10 (`LevelRules.Price`). Quem cobra e quem mostra perguntam na mesma conta (`PurchaseRules.Price`, `TunnelRules.Price`). Quem já comprou fica com tudo.
@@ -1814,11 +1814,19 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Ideias que ficaram para o dono:** uma compra nova por minério do nível 15 em diante (quem já tem os guardas e o túnel só tem a base e as armas para comprar) e a proteção de quem levanta do chão, de 2 para 4 segundos.
 - **Não provado:** os números vêm de simulação, não de gente jogando.
 
-## O aviso do roubo, calmo e bem feito (29/12/2026; ainda não publicado)
+## O aviso do roubo, calmo e bem feito (29/12/2026, publicado na versão 432 do lugar)
 
 - **O pedido do dono:** "quando esta roubando aparece o negocio de assalto esta com muita cara de ia e tambem muito grande poderia ser mais tranquilo sabe?". Depois de ver uma faixa lisa: "nao um negocio mais feito", "bem mais bonito sabe". E, com a etiqueta pronta: "mas pode aparecer o assalto ali tambem ne".
 - **O que saiu:** o estouro de quadrinho com ASSALTO! torto no meio da tela e a tremida.
 - **O que entrou (`LootTag`):** o saco de dinheiro com uma etiqueta de couro costurada, em 3D (`toy_ficha`), amarrada nele por um cordão. Na chapinha vermelha, ASSALTO!; na janela de papel, a foto da loja, o nome dela e o dinheiro contando até o valor. A etiqueta balança uma vez, o saco dá uma enchidinha, e tudo some subindo. Com "menos movimento" ligado, nada balança. O ESCAPOU! da fuga usa a mesma peça.
 - **Continuam com o estouro:** as festas (chuva de dinheiro, esteira nova, fuga da cadeia, senha) e as palavras curtas do bote do policial.
 - **Medidas:** `Config.UI.LootTag`, iguais às da `FICHA` em `art/telas3d/pecas.py`. **Regra:** `loottag_spec` (três telas, duas línguas, todas as lojas abertas).
-- **Falta:** enviar a imagem `toy_ficha` ao Roblox antes de publicar.
+- **Enviada ao Roblox:** 1 imagem, `toy_ficha`, com nome novo.
+
+## OS CONSERTOS DE 29/12 NO AR (versão 432 do lugar; volta atrás: 430)
+
+- **O que entrou:** o nome acima da coroa, o muro que ninguém pula, o primeiro roubo com um toque, o turbo que começa no roubo, as armas conferidas, a economia revisada e a etiqueta do roubo.
+- **Regra nova para quem joga:** quem acabou de entrar não apanha nem bate em outro jogador até a primeira entrega.
+- **Conferido antes de publicar:** 258 regras, 148 arquivos de pytest e 96 conferências no servidor do Roblox. Falhas aceitas: o pombo atravessa uma divisória em um ponto da Pastelaria (já era assim na 430) e, uma vez em duas, um policial levou 45 segundos para sair da Casa de Câmbio (o jogo o leva de volta ao posto sozinho). Depois de publicar, o código no ar saiu igual ao testado (525 scripts) e os servidores foram reiniciados.
+- **Voltar para a 430:** nenhum campo do save mudou; é só publicar a antiga e reiniciar os servidores.
+- **Não provado:** jogador de verdade, celular de verdade e console de verdade.
