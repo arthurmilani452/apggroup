@@ -143,6 +143,7 @@ return function(readFile: (string) -> string, spec: any): any
 	---------------------------------------------------------------- os objetos de tela
 	local plain: { [string]: any } = {} -- um de cada classe, para os valores de fábrica
 	local Node, meta = {}, {}
+	w.methods = Node -- o spec que precisa de mais um método nos objetos (o GetBoundingBox de um modelo) põe aqui
 	local function make(class: string, parent: any?): any
 		if not plain[class] then
 			plain[class] = roblox.Instance.new(class)
@@ -197,6 +198,7 @@ return function(readFile: (string) -> string, spec: any): any
 	meta.__newindex = function(self: any, key: string, value: any)
 		local props = raw(self, "props")
 		if key == "Parent" then
+			value = if value ~= nil and value == w.space then w.workspace else value -- o workspace dos módulos é um embrulho da pasta que segura tudo
 			local old = props.Parent
 			if old then
 				local kids = raw(old, "kids")
@@ -399,7 +401,7 @@ return function(readFile: (string) -> string, spec: any): any
 	end, __newindex = function(_, key, value)
 		(spaceNode :: any)[key] = value
 	end })
-	services.Workspace = space
+	services.Workspace, w.space = space, space
 	local under = Node.IsDescendantOf
 	function Node:IsDescendantOf(other: any): boolean -- o workspace dos módulos é um embrulho da pasta que segura tudo
 		return under(self, if other == space then spaceNode else other)

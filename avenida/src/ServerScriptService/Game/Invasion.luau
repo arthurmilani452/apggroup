@@ -402,11 +402,14 @@ end
 local function stepSiren(index: number, st: State, data: any, now: number)
 	local home = Registry.Home
 	local inside, people = {}, {}
-	local rich = Formulas.StealAmount(data.Vault) > 0 or (Registry.Floors ~= nil and Registry.Floors.Any(st.owner))
+	local rich: boolean? = nil -- há o que levar, no cofre ou num andar? (só se pergunta com gente de fora lá dentro)
 	for _, player in if home then home.PlayerList() else {} do
 		if player ~= st.owner and home.InsideOf(player) == index then
 			people[player.UserId] = player
-			inside[player.UserId] = rich and not isCarrying(player) and not st.rules.StoleThisOpening[player.UserId] and blockedBy(st, now, player) == nil
+			if rich == nil then
+				rich = Formulas.StealAmount(data.Vault) > 0 or (Registry.Floors ~= nil and Registry.Floors.Any(st.owner))
+			end
+			inside[player.UserId] = rich == true and not isCarrying(player) and not st.rules.StoleThisOpening[player.UserId] and blockedBy(st, now, player) == nil
 		end
 	end
 	local before = st.siren.Who
@@ -1244,7 +1247,7 @@ end
 
 -- o botão de levar o monte de um andar (o Game/Floors chama com a peça dele, quando a sala nasce)
 function Invasion.AttachFloor(index: number, floor: number, at: BasePart)
-	local prompt = makePrompt(at, "StealPrompt", index, "PROMPT_STEAL", "ORE_" .. FloorRules.Ore(floor).Id, "Roubar", "Tesouro", FloorRules.Hold(floor))
+	local prompt = makePrompt(at, "StealPrompt", index, "FLOOR_STEAL", "ORE_" .. FloorRules.Ore(floor).Id, "Roubar", "Tesouro", FloorRules.Hold(floor))
 	prompt.MaxActivationDistance = FloorBook.Prompt
 	prompt.PromptButtonHoldBegan:Connect(function(player: Player)
 		onVaultBegan(index, player, at, floor)

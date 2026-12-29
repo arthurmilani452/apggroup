@@ -1698,3 +1698,18 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 ## Sem os postes na frente das bases (29/12/2026)
 
 - **O pedido do dono, com a foto do poste:** "tira isso aqui", "de todas as bases". Saíram os 21 postes de jardim do caminho das sete bases (`world.py`); o lugar deles fica livre e nada mais do gramado mudou. Os da praça ficam.
+
+## Os andares por dentro da base (feito em 29/12/2026, ainda não publicado)
+
+- **O pedido do dono:** "pode ter andares pra pessoa roubar tambem", "por dentro dela [tudo cresce junto]", "o jogo nao pode ser facil de zerar", "nao quero deixar poluido".
+- **O que é:** da Pedra (nível 4) em diante a base tem, por dentro, um andar por minério em cima do salão, com um elevador na parede da esquerda. No meio de cada andar, um monte daquele minério que enche em 2 horas, também com o dono fora, até um cheio.
+- **O dono recolhe.** Os sete cheios dão 448 segundos da máquina dele. Quem só tem a máquina e recolhe tudo na hora faz o caminho do nível 1 ao 30 em 4% menos tempo; quem também rouba, em 2% (o teto combinado é 5%; a conta está no `floors_spec`).
+- **O ladrão leva um** num malote na cor do minério, na escala dele: 2,5 vezes o caixa da loja grande da zona mais alta que ele já roubou, vezes 1,0 (Pedra) a 2,2 (Diamante), com o teto de 240 segundos da máquina dele: a metade do que um cofre cheio paga.
+- **Decisão A1: um malote por ladrão em cada abertura da porta, do cofre OU de um andar.** É a regra que o cofre já tinha; e no máximo dois andares por abertura. Roubar um andar também dá à vítima os 3 minutos de proteção.
+- **Decisão A2: a porta fechou com o ladrão lá em cima, ele vai para a rua SEM o malote.** No salão, quem ainda está dentro sai com ele, como sempre. Lá em cima não: senão bastava esperar a porta fechar para não passar pelo segurança.
+- **Decisão A3: o segurança fica no salão.** Ele não persegue quem está num andar: o ladrão passa por ele na ida e na volta.
+- **Decisão A4: a casa de um vizinho que está fora do jogo não tem andares** (os vizinhos estão desligados; a ficha deles não diz quanto há em cada um).
+- **As salas de agora são de peças simples.** O modelo bonito de cada uma é o `AndarDentro2` a `AndarDentro8`: o contrato (origem, medidas, pedestal, elevador, luzes) está no alto do `Shared/FloorLayout`. Chegou o modelo, a tela usa ele sozinha.
+- **O interruptor:** `On` no `Shared/FloorBook`. Desligado, o jogo é o de antes, e o save de quem já tinha andares fica como está.
+- **Arquivos:** `Shared/FloorBook` (números), `FloorLayout` (medidas), `FloorRules` (contas), `FloorRooms` (as peças); `Game/Floors` (quem manda), com o elevador no `Game/Home` e o roubo no `Game/Invasion`; `Floors`, `FloorLift`, `FloorPile`, `FloorPanel` e `FloorRide` (a tela).
+- **Não provado:** ninguém jogou isto. A porta correndo, a viagem, a câmera, o som e o peso num celular de verdade só se veem no jogo.

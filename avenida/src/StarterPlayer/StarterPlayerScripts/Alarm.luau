@@ -4,7 +4,7 @@
 	("<nome> está invadindo sua casa!"), uma seta no mundo (Beam) do jogador até a porta da base, "soco" de FOV e
 	tremida pequena. Nunca muda o tipo da câmera nem tira o controle. (false) esconde tudo; some sozinho depois de
 	Config.AlarmBanner.Timeout s se o servidor não mandar o fim.
-	roubo = { Id, Horn }: tem gente lá dentro roubando (Config.HomeAlarm). A faixa vira "ESTÃO ROUBANDO SUA CASA!" com a foto de quem é, a beirada da tela
+	roubo = { Id, Horn, Floor? }: tem gente lá dentro roubando (Config.HomeAlarm). A faixa vira "ESTÃO ROUBANDO SUA CASA!" com a foto de quem é, a beirada da tela
 	pulsa vermelha (ShopAlarmEdge) enquanto a pessoa está lá, no máximo Edge s, e a buzina toca (HomeSiren; Horn = false: só o toque baixo). No meio de uma
 	cena do dono (o título, um cineminha, os quadrinhos) nada disso aparece nem toca: espera a cena acabar e, se o ladrão ainda estiver lá, aí sim.
 	  • Alarm.Start(screenGui, onVisible)  - onVisible(visible, height) avisa o ClientMain para descer os avisos. A tela é a dos avisos, em cima das janelas
@@ -42,7 +42,7 @@ local active = false
 local token = 0 -- cada ligar/desligar muda o número; o tempo limite antigo não desliga um alarme novo
 local plotIndexNow: number? = nil
 local lastPunch = -1e9
-type Robbery = { Name: string?, Index: number, Id: number, Horn: boolean, At: number }
+type Robbery = { Name: string?, Index: number, Id: number, Horn: boolean, At: number, Floor: number? } -- Floor = o andar de cima em que o ladrão está (Shared/FloorBook)
 local robPane: Frame? = nil -- a foto e os dois escritos do roubo, no lugar do texto da faixa
 local robbery: Robbery? = nil -- o roubo que está na faixa
 local waiting: Robbery? = nil -- o que espera a cena do dono acabar
@@ -121,6 +121,12 @@ local function buildBeam()
 	beamAttachment = a0
 end
 
+-- quem é e, se ele subiu, em que andar está
+local function whereText(one: Robbery, name: string): string
+	local ore = if one.Floor then require(Shared:WaitForChild("LevelBook")).Ores[one.Floor] else nil
+	return if ore then Locale.T("ROBBING_FLOOR", { name = name, ore = Locale.T("ORE_" .. ore.Id) }) else Locale.T("ROBBING_WHO", { name = name })
+end
+
 -- os escritos e a foto do roubo, por cima da faixa; nil = a faixa volta ao texto de sempre
 local function paint(one: Robbery?, name: string)
 	local frame, label = banner, bannerLabel
@@ -143,7 +149,7 @@ local function paint(one: Robbery?, name: string)
 	local pane = UI.create("Frame", { Name = "Robbery", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = frame })
 	PanelKit.Face(pane, one.Id, UDim2.new(0, -12, 0.5, -side / 2), side, 3, side / 2)
 	UI.label({ Name = "Title", Position = UDim2.fromOffset(side - 2, 6), Size = UDim2.new(1, -side - 12, 0, 36), Font = UI.TitleFont, Text = Locale.T("ROBBING"), ZIndex = 2, Parent = pane })
-	UI.label({ Name = "Who", Position = UDim2.fromOffset(side - 2, 41), Size = UDim2.new(1, -side - 12, 0, 23), Text = Locale.T("ROBBING_WHO", { name = name }), ZIndex = 2, Parent = pane })
+	UI.label({ Name = "Who", Position = UDim2.fromOffset(side - 2, 41), Size = UDim2.new(1, -side - 12, 0, 23), Text = whereText(one, name), ZIndex = 2, Parent = pane })
 	robPane = pane
 end
 
@@ -190,11 +196,25 @@ local function show(invaderName: string?, plotIndex: number?, rob: Robbery?)
 	end
 	token += 1
 	local mine = token
+	local function expire()
+		task.delay(A.Timeout, function()
+			if token == mine then
+				hide()
+			end
+		end)
+	end
 	local name = if type(invaderName) == "string" and invaderName ~= "" then invaderName else "?"
 	if string.match(name, "^RIVAL_%a+$") then
 		name = Locale.T(name) -- um ladrão rival (Game/Rivals): o nome dele, no idioma daqui
 	end
 	label.Text = Locale.T("INVADING", { name = name })
+	local now = robbery
+	if rob and now and active and not rob.Horn and now.Id == rob.Id and now.Floor ~= rob.Floor then -- o mesmo ladrão trocou de andar: só o escrito muda, sem tocar de novo
+		now.Floor = rob.Floor
+		paint(now, name)
+		expire()
+		return
+	end
 	local before = tall
 	if rob then
 		robbery = rob
@@ -228,11 +248,7 @@ local function show(invaderName: string?, plotIndex: number?, rob: Robbery?)
 			FX.Sound("Alarm")
 		end
 	end
-	task.delay(A.Timeout, function()
-		if token == mine then
-			hide()
-		end
-	end)
+	expire()
 end
 
 -- o roubo chegou no meio de uma cena: espera ela acabar; o ladrão saiu antes, não toca atrasado
@@ -297,7 +313,7 @@ function Alarm.Start(gui: ScreenGui, visibleCallback: ((boolean, number) -> ())?
 		local ok, err = pcall(function()
 			local name = if type(invaderName) == "string" then invaderName else nil
 			if isActive == true and type(info) == "table" and type(info.Id) == "number" and type(plotIndex) == "number" then
-				local one: Robbery = { Name = name, Index = plotIndex, Id = info.Id, Horn = info.Horn == true, At = os.clock() }
+				local one: Robbery = { Name = name, Index = plotIndex, Id = info.Id, Horn = info.Horn == true, At = os.clock(), Floor = tonumber(info.Floor) }
 				if inScene() then
 					wait(one)
 				else

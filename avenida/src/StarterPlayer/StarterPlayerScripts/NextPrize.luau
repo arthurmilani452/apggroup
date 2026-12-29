@@ -182,7 +182,8 @@ local function walk()
 	end
 	now.Until = now.Until or os.clock() + LEAD
 	local inside = place == "In"
-	local goal = if inside then indoor(now.Goal) else Wayfinder.Find("Vault", plotIndex())
+	-- (num andar de cima da casa o marco espera: o alvo está no salão, lá embaixo)
+	local goal = if not inside then Wayfinder.Find("Vault", plotIndex()) elseif player:GetAttribute("HomeFloor") == nil then indoor(now.Goal) else nil
 	if not goal then
 		guide:Hide()
 	elseif inside and ((goal.WorldPosition - root.Position) * Vector3.new(1, 0, 1)).Magnitude <= Config.Tutorial.Arrive then

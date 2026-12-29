@@ -79,8 +79,9 @@ function Floors.Make(deps: Deps)
 
 	function system.Any(owner: any): boolean
 		local data = dataOf(owner)
-		for floor = 2, if data then Rules.Top(LevelRules.Level(data)) else 1 do
-			if system.Full(owner, floor) > 0 then
+		local save = if data then open(data) else { Since = {} }
+		for i in save.Since do
+			if Rules.Fill(save, i + 1, deps.Now()) >= Book.Least then
 				return true
 			end
 		end
@@ -185,13 +186,13 @@ function Floors.TopOf(index: number): number
 end
 
 -- um botão numa peça invisível. Quem vê cada um é o PromptFilter da tela (For, PlotIndex); quem pode, o servidor confere no pedido
-local function pointAt(parent: Instance, name: string, at: CFrame): BasePart
+local function pointAt(parent: Instance, name: string, at: CFrame, size: Vector3?): BasePart
 	local point = Instance.new("Part")
 	point.Name = name
 	point.Anchored = true
 	point.CanCollide, point.CanTouch, point.CanQuery, point.CastShadow = false, false, false, false
 	point.Transparency = 1
-	point.Size = Vector3.new(1, 1, 1)
+	point.Size = size or Vector3.new(1, 1, 1)
 	point.CFrame = at
 	point.Parent = parent
 	return point
@@ -218,15 +219,18 @@ end
 -- o monte: o botão do dono e o do ladrão, na mesma peça
 local function pilePoint(parent: Instance, frame: CFrame, index: number, floor: number)
 	local P = Layout.Pedestal
-	local point = pointAt(parent, "PilePoint", frame * CFrame.new(P.X, P.Top + 1.4, P.Z))
-	local prompt = promptOn(point, "TakePrompt", index, "Owner", "PROMPT_COLLECT", "ORE_" .. Rules.Ore(floor).Id, { "Recolher", "Tesouro" }, Book.Hold.Own, Book.Prompt)
+	local point = pointAt(parent, "PilePoint", frame * CFrame.new(P.X, P.Top + 0.9, P.Z), Vector3.new(5, 2.2, 5)) -- do tamanho do monte: as mãos de quem segura encostam nele
+	local prompt = promptOn(point, "TakePrompt", index, "Owner", "FLOOR_TAKE", "ORE_" .. Rules.Ore(floor).Id, { "Recolher", "Tesouro" }, Book.Hold.Own, Book.Prompt)
 	local since: { [Player]: number } = {} -- quem está segurando, desde quando: o tempo é conferido aqui também
 	prompt.PromptButtonHoldBegan:Connect(function(who: Player)
 		since[who] = os.clock()
 	end)
 	prompt.PromptButtonHoldEnded:Connect(function(who: Player)
-		task.defer(function()
-			since[who] = nil
+		local from = since[who]
+		task.defer(function() -- (o Triggered pode chegar logo depois)
+			if since[who] == from then
+				since[who] = nil
+			end
 		end)
 	end)
 	prompt.Triggered:Connect(function(who: Player)

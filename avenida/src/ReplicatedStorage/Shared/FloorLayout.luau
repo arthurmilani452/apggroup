@@ -29,10 +29,10 @@ return {
 	-- o pedestal do monte: o meio dele, o raio, a altura do tampo e as caixas que seguram o corpo { largura, fundo } (uma cruz: ele é redondo). Tall = até onde elas sobem
 	Pedestal = { X = 0, Z = -15, R = 3.4, Top = 1.5, Tall = 7, Body = { { 6, 4.2 }, { 4.2, 6 } } },
 	-- as lâmpadas, sem sombra: { x, y, z, alcance, brilho }. A cor é a do minério misturada com a luz quente (FloorRooms.Lights)
-	Lights = { { 0, 11.5, -15, 26, 0.85 }, { -13, 8, -8, 17, 0.5 }, { 13, 8, -8, 17, 0.5 }, { -12, 8, -23, 17, 0.5 }, { 12, 8, -23, 17, 0.5 }, { 0, 7, -2.5, 12, 0.45 } },
+	Lights = { { 0, 10.5, -13.5, 28, 1.15 }, { -13, 8.6, -8, 18, 0.7 }, { 13, 8.6, -8, 18, 0.7 }, { -12, 8.6, -22, 18, 0.7 }, { 12, 8.6, -22, 18, 0.7 }, { 0, 7, -3, 14, 0.6 } },
 	-- a luz do dia lá dentro, a mesma em todos os andares: noite calma, para o monte ser o que mais aparece (o formato do Config.Home.Worlds)
 	World = {
-		Clock = 22.4, Brightness = 0.8, Ambient = { 92, 90, 104 }, Outdoor = { 70, 70, 88 }, Shift = { 255, 232, 200 },
+		Clock = 22.4, Brightness = 0.9, Ambient = { 124, 120, 128 }, Outdoor = { 92, 92, 104 }, Shift = { 255, 232, 200 },
 		Air = { Density = 0.2, Haze = 0, Glare = 0, Offset = 0, Color = { 60, 60, 78 }, Decay = { 30, 30, 44 } },
 		Grade = { Tint = { 255, 250, 242 }, Saturation = 0.1, Contrast = 0.08, Brightness = 0 }, Bloom = 0.15, Glow = 0.7,
 		Lamp = { 255, 226, 180 }, Sound = "som_nobre", Volume = 0.3, Speed = 0.8, Muffle = { -20, -8 },
