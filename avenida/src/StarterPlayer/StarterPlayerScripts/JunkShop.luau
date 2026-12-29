@@ -254,7 +254,7 @@ local function fetch(s: any, id: string, star: number)
 	asked[name] = true
 	task.spawn(function()
 		local called, ok = pcall(function()
-			return (ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
+			return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
 		end)
 		if called and ok == true and state == s and s.Id == id and shownStar(s) == star and not shownLook(s) then
 			showItem(s)
@@ -614,7 +614,7 @@ local function pickLook(s: any, def: any?, chip: any)
 		asking = true
 		local id = if def then def.Id else ""
 		local called, ok = pcall(function()
-			return (ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Arms", 10) :: any):InvokeServer(weapon, id)
+			return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(weapon, id)
 		end)
 		asking = false
 		if not called or ok ~= true then
