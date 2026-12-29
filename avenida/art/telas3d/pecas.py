@@ -27,6 +27,8 @@ CORTE = {
 }
 
 
+FICHA, FICHA_FORA = (250, 82), (44, 22, 8, 8)  # a etiqueta do malote na tela; quanto a imagem passa dela: esquerda (o cordão vai para trás do saco), cima, direita e baixo
+FICHA_CHAPA = (80, -14, 122, 29)  # a chapinha vermelha: x, y, largura, altura, na etiqueta
 TINGE = "#D9D9DF"  # o branco das peças que o jogo tinge: um pouco mais escuro, para a luz ter para onde subir
 
 
@@ -440,6 +442,43 @@ def etiqueta():
     _corte("etiqueta")
 
 
+def ficha():  # a etiqueta de couro do malote, com a janela de papel: o aviso do roubo (UIKit.ficha). Medidas em FICHA
+    from kit3d import ball, ell, rpoly, rr, slab, tube
+    w, h = FICHA
+    couro, claro, ouro, linha = "#6A2706", "#A0460E", "#FFC93F", "#FFDE94"
+    fora = rpoly([(34, 0), (w, 0), (w, h), (34, h), (0, h - 30), (0, 30)], [16, 20, 20, 16, 14, 14], k=10)
+    dentro = rpoly([(38, 5), (w - 5, 5), (w - 5, h - 5), (38, h - 5), (5, h - 32), (5, 32)], [14, 17, 17, 14, 12, 12], k=10)
+    jan = rr(48, 14, w - 48 - 16, h - 28, 11)
+    olho = ell(25, h / 2, 7.5, k=28)
+    slab(fora, 0, 13, couro, 5, "madeira", holes=[rr(50, 16, w - 50 - 18, h - 32, 10), olho])
+    slab(dentro, 9, 9, claro, 4, "madeira", holes=[jan, olho])
+    slab(rr(46, 12, w - 46 - 14, h - 24, 11), -4, 6, "#FFF4DC", 2, "papel")
+    # a costura: pontinhos de linha grossa em volta da janela
+    x0, y0, x1, y1 = 43, 9.5, w - 11, h - 9.5
+    lados = [((x0 + 9, y0), (x1 - 9, y0), 17), ((x1, y0 + 9), (x1, y1 - 9), 5), ((x1 - 9, y1), (x0 + 9, y1), 17), ((x0, y1 - 9), (x0, y0 + 9), 5)]
+    for (ax, ay), (bx, by), n in lados:
+        for i in range(n):
+            a, b = (i + 0.2) / n, (i + 0.8) / n
+            tube([(ax + (bx - ax) * a, ay + (by - ay) * a, 18.4), (ax + (bx - ax) * b, ay + (by - ay) * b, 18.4)], 1.25, linha, "fosco")
+    # o ilhós dourado e o cordão torcido que sai dele
+    tube([(25 + 9.5 * math.cos(a), h / 2 + 9.5 * math.sin(a), 19) for a in (2 * math.pi * i / 24 for i in range(24))], 3.4, ouro, "metal", cyc=True)
+    for lado in (0, math.pi):
+        pts = []
+        for i in range(70):
+            s = i / 69
+            x, y = 25 - 68 * s, h / 2 - 34 * s + 16 * math.sin(math.pi * s)
+            g = lado + s * 28
+            pts.append((x + 1.0 * math.cos(g), y + 2.3 * math.sin(g), 21 + 2.3 * math.cos(g) - 24 * max(0, 0.1 - s) / 0.1))
+        tube(pts, 2.6, "#F0CF93", "fosco")
+    # a chapinha esmaltada em cima da costura, com dois rebites: nela o jogo escreve ASSALTO! ou ESCAPOU!
+    px, py, pw, ph = FICHA_CHAPA
+    slab(rr(px, py, pw, ph, 9), 15, 13, ouro, 4, "metal")
+    slab(rr(px + 3, py + 3, pw - 6, ph - 6, 6.5), 22, 9, "#D91F33", 3, "plastico")
+    for x in (px + 10.5, px + pw - 10.5):
+        ball(x, py + ph / 2, 31, 3.6, ouro, "metal", sz=0.7)
+    _sai("ficha", -FICHA_FORA[0], -FICHA_FORA[1], w + FICHA_FORA[0] + FICHA_FORA[2], h + FICHA_FORA[1] + FICHA_FORA[3], 2.5, outline=4, samples=64)
+
+
 def sombra():  # a sombra macia do que está pendurado (uma só, para tudo)
     from PIL import Image, ImageDraw, ImageFilter
     im = Image.new("L", (144, 144), 0)
@@ -491,7 +530,7 @@ def xis():
     _sai("xis", -8, -8, 96, 98, 2, outline=5)
 
 
-TUDO = {f.__name__: f for f in (corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, nicho, nicho_ouro, nicho_fundo, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, botao, anel, miolo, mao, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
+TUDO = {f.__name__: f for f in (ficha, corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, nicho, nicho_ouro, nicho_fundo, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, botao, anel, miolo, mao, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
 TUDO.update({f"janela_{k + 1}": (lambda k=k: janela(k)) for k in range(5)})
 
 if __name__ == "__main__":

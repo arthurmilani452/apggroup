@@ -1814,10 +1814,11 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Ideias que ficaram para o dono:** uma compra nova por minério do nível 15 em diante (quem já tem os guardas e o túnel só tem a base e as armas para comprar) e a proteção de quem levanta do chão, de 2 para 4 segundos.
 - **Não provado:** os números vêm de simulação, não de gente jogando.
 
-## O aviso do roubo, calmo (29/12/2026; ainda não publicado)
+## O aviso do roubo, calmo e bem feito (29/12/2026; ainda não publicado)
 
-- **O pedido do dono:** "quando esta roubando aparece o negocio de assalto esta com muita cara de ia e tambem muito grande poderia ser mais tranquilo sabe?"
-- **O que saiu:** o estouro de quadrinho com ASSALTO! torto no meio da tela, o soco de câmera e a tremida.
-- **O que entrou:** uma faixa pequena e lisa (`UIKit.strip`): o saco de dinheiro, NO MALOTE, o nome da loja e quanto está nele. Entra subindo um pouco, fica parada 1,3 s e some. O ESCAPOU! da fuga usava o mesmo estouro e agora usa a mesma faixa.
+- **O pedido do dono:** "quando esta roubando aparece o negocio de assalto esta com muita cara de ia e tambem muito grande poderia ser mais tranquilo sabe?". Depois de ver uma faixa lisa: "nao um negocio mais feito", "bem mais bonito sabe". E, com a etiqueta pronta: "mas pode aparecer o assalto ali tambem ne".
+- **O que saiu:** o estouro de quadrinho com ASSALTO! torto no meio da tela e a tremida.
+- **O que entrou (`LootTag`):** o saco de dinheiro com uma etiqueta de couro costurada, em 3D (`toy_ficha`), amarrada nele por um cordão. Na chapinha vermelha, ASSALTO!; na janela de papel, a foto da loja, o nome dela e o dinheiro contando até o valor. A etiqueta balança uma vez, o saco dá uma enchidinha, e tudo some subindo. Com "menos movimento" ligado, nada balança. O ESCAPOU! da fuga usa a mesma peça.
 - **Continuam com o estouro:** as festas (chuva de dinheiro, esteira nova, fuga da cadeia, senha) e as palavras curtas do bote do policial.
-- **Regra:** `faixa_spec` (três telas, duas línguas, todas as lojas).
+- **Medidas:** `Config.UI.LootTag`, iguais às da `FICHA` em `art/telas3d/pecas.py`. **Regra:** `loottag_spec` (três telas, duas línguas, todas as lojas abertas).
+- **Falta:** enviar a imagem `toy_ficha` ao Roblox antes de publicar.

@@ -16,7 +16,6 @@
 	  • iconButton() - botão com ícone grande em cima e texto embaixo (menus)
 	  • popIn() / pulse() / shake() - animações prontas (todas com TweenService); queue(lista) - os cartões entram em fila
 	  • cross(props, fechar) - o quadrado vermelho com o X
-	  • strip() - a faixa de aviso calma: um desenho, uma linha e um valor, sem estouro, sem contorno e sem pulo
 	Escala: o Roblox aplica UM UIScale por objeto. Aqui cada objeto tem um só, e o tamanho dele é a escala da tela
 	(autoScale, atributo Base) vezes as animações (mola do botão, popIn, pulse), cada uma num fator próprio: um
 	botão pode ter autoScale, mola e pulo juntos (JOGAR, Pular, ATACAR, comprar) sem um apagar o outro.
@@ -27,7 +26,6 @@
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -796,64 +794,6 @@ function UIKit.burst(parent: Instance, name: string, text: string, size: number,
 		if star then
 			TweenService:Create(star, info, { ImageTransparency = 1 }):Play()
 		end
-	end
-end
-
--- a faixa de aviso calma, no meio, à altura y da tela: o desenho (o nome dele no AssetIds), a letra miúda em cima do nome e, na direita, o valor em verde. Entra subindo um pouco e
--- fica parada. Devolve o quadro e a função que o apaga em t segundos
-function UIKit.strip(parent: Instance, name: string, y: number, o: { Icon: string?, Small: string?, Text: string, Value: string?, In: number?, Rise: number? }): (Frame, (number) -> ())
-	local S = KIT.Strip
-	local function wide(text: string, size: number): number
-		return math.ceil(TextService:GetTextSize(text, size, UIKit.Font, Vector2.new(4000, 200)).X) + 2
-	end
-	local left = S.Pad + (if o.Icon and AssetIds[o.Icon] then S.Icon + S.Gap else 0)
-	local middle = math.max(wide(o.Text, S.Text), if o.Small then wide(o.Small, S.Small) else 0)
-	local value = if o.Value then S.Gap * 2 + wide(o.Value, S.Text) else 0
-	local frame = create("Frame", {
-		Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, y), Size = UDim2.fromOffset(left + middle + value + S.Pad, S.H),
-		BackgroundColor3 = C.Ink, BackgroundTransparency = 1, Skin = false, Parent = parent,
-	}, { create("UICorner", { CornerRadius = UDim.new(0, S.Radius) }) })
-	local function line(key: string, text: string, size: number, x: number, w: number, top: number, color: Color3): TextLabel
-		return create("TextLabel", {
-			Name = key, Position = UDim2.fromOffset(x, top), Size = UDim2.fromOffset(w, size + 4), BackgroundTransparency = 1, Font = UIKit.Font, TextSize = size, Text = text,
-			TextColor3 = color, TextTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame,
-		})
-	end
-	local top = if o.Small then (S.H - S.Small - S.Text - 6) / 2 else (S.H - S.Text - 4) / 2
-	local texts = { line("Text", o.Text, S.Text, left, middle, if o.Small then top + S.Small + 2 else top, C.White) }
-	if o.Small then
-		table.insert(texts, line("Small", o.Small, S.Small, left, middle, top, C.TextSoft))
-	end
-	if o.Value then
-		table.insert(texts, line("Value", o.Value, S.Text, left + middle + S.Gap * 2, value - S.Gap * 2, (S.H - S.Text - 4) / 2, C.Green))
-	end
-	local icon = if o.Icon and AssetIds[o.Icon]
-		then create("ImageLabel", {
-			Name = "Icon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, S.Pad, 0.5, 0), Size = UDim2.fromOffset(S.Icon, S.Icon), BackgroundTransparency = 1,
-			Image = AssetIds[o.Icon], ScaleType = Enum.ScaleType.Fit, ImageTransparency = 1, Parent = frame,
-		})
-		else nil
-	local camera = workspace.CurrentCamera
-	UIKit.autoScale(frame, if camera and math.min(camera.ViewportSize.X, camera.ViewportSize.Y) < S.Below then S.Phone else 1) -- (no celular a escala da tela deixaria a letra miúda demais)
-	local function show(on: boolean, seconds: number)
-		local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, if on then Enum.EasingDirection.Out else Enum.EasingDirection.In)
-		TweenService:Create(frame, info, { BackgroundTransparency = if on then S.Alpha else 1 }):Play()
-		for _, text in texts do
-			TweenService:Create(text, info, { TextTransparency = if on then 0 else 1 }):Play()
-		end
-		if icon then
-			TweenService:Create(icon, info, { ImageTransparency = if on then 0 else 1 }):Play()
-		end
-	end
-	local time = o.In or 0.18
-	show(true, time)
-	if o.Rise and not UIKit.lessMotion() then
-		local home = frame.Position
-		frame.Position = home + UDim2.fromOffset(0, o.Rise)
-		TweenService:Create(frame, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = home }):Play()
-	end
-	return frame, function(seconds: number)
-		show(false, seconds)
 	end
 end
 

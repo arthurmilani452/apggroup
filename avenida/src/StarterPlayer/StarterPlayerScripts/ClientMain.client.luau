@@ -970,10 +970,10 @@ local function toastDrops(drops: any)
 	end
 end
 
--- o aviso do roubo: uma faixa pequena com a loja e quanto está no malote (Config.HeistTitle), e um empurrãozinho de câmera
+-- o aviso do roubo: o saco com a etiqueta da loja e quanto está nele (LootTag, Config.HeistTitle), e um empurrãozinho de câmera
 local heistGui: ScreenGui? = nil
 local heistShop: string? = nil -- a loja do último roubo
--- (com a câmera da cena do roubo, que tem a lente dela, só a faixa)
+-- (com a câmera da cena do roubo, que tem a lente dela, só o aviso)
 local function showHeistTitle(filmed: boolean?)
 	local H = Config.HeistTitle
 	if not heistGui then
@@ -988,14 +988,13 @@ local function showHeistTitle(filmed: boolean?)
 	end
 	local character = player.Character
 	local worth = if character then tonumber(character:GetAttribute("Carrying")) or 0 else 0
-	local title, fade = UI.strip(heistGui, "HeistTitle", H.Y, {
-		Icon = "malote", Small = Locale.T("HEIST_TITLE"), Text = if heistShop then Locale.T("SHOP_" .. heistShop) else "", Value = if worth > 0 then "$" .. moneyText(worth) else nil,
-		In = H.In, Rise = H.Rise,
+	local tag = (require(script.Parent:WaitForChild("LootTag")) :: any).New(heistGui, {
+		Word = Locale.T("HEIST_TITLE"), Shop = heistShop, Title = if heistShop then Locale.T("SHOP_" .. heistShop) else nil, Money = if worth > 0 then worth else nil,
 	})
-	task.delay(H.In + H.Hold, function()
-		fade(H.Fade)
+	task.delay(H.Hold, function()
+		tag.Fade(H.Fade)
 		task.delay(H.Fade + 0.05, function()
-			title:Destroy()
+			tag.Frame:Destroy()
 		end)
 	end)
 	if not filmed then
@@ -1103,7 +1102,7 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		return -- o cofre do Banco fica aberto por poucos segundos: nada de quadrinho nem letreiro por cima (o CofraoGame mostra)
 	elseif kind == "Robbed" and type(data) == "table" then
 		heistShop = data.shopId
-		-- golpe grande pela primeira vez: a cena em quadrinhos e, quando ela acaba, a faixa do roubo
+		-- golpe grande pela primeira vez: a cena em quadrinhos e, quando ela acaba, o aviso do roubo
 		local big = Config.BigHeists[data.shopId] ~= nil
 		if big and data.first == true then
 			local okComic, played = pcall(Comic.Play, data.shopId, showHeistTitle)
@@ -1113,17 +1112,17 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 				warn("[ClientMain] Comic falhou:", played)
 			end
 		end
-		-- a cena do roubo está passando: ela põe a faixa na hora dela
+		-- a cena do roubo está passando: ela põe o aviso na hora dela
 		local okScene, scene = pcall(RobberyFX.Robbed, data.shopId, showHeistTitle)
 		if okScene and scene == true then
 			return
 		elseif not okScene then
 			warn("[ClientMain] a cena do roubo falhou:", scene)
 		end
-		-- o malote foi para a mão: a faixa e, na primeira vez nesta loja, a volta de câmera de 1,5 s
+		-- o malote foi para a mão: o aviso e, na primeira vez nesta loja, a volta de câmera de 1,5 s
 		local ok, err = pcall(showHeistTitle)
 		if not ok then
-			warn("[ClientMain] a faixa do roubo falhou:", err)
+			warn("[ClientMain] o aviso do roubo falhou:", err)
 		end
 		if data.first == true and not big then
 			local okCut, errCut = pcall(Cutscenes.Heist, Config.Cutscenes.Heist.Seconds)

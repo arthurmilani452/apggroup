@@ -782,7 +782,7 @@ return {
 		CUT_UNLOCKED = "Novo na avenida: {name}!",
 		CUT_UNLOCKED_RUN = "Próximo alvo: {name}! Treine até {need} km/h", -- a arma já dá, mas ele ainda corre pouco para roubar lá
 		ESCAPED_BANNER = "ESCAPOU!",
-		HEIST_TITLE = "NO MALOTE", -- a letra miúda da faixa do roubo, em cima do nome da loja
+		HEIST_TITLE = "ASSALTO!", -- na chapinha da etiqueta do roubo (LootTag)
 		-- Museu do Sol (o golpe grande do Deserto)
 		SHOP_MuseuSol = "Museu do Sol",
 		PROMPT_MUSEUM = "Pegar a máscara",
@@ -2831,7 +2831,7 @@ return {
 		CUT_UNLOCKED = "New on the avenue: {name}!",
 		CUT_UNLOCKED_RUN = "Next target: {name}! Train up to {need} km/h",
 		ESCAPED_BANNER = "ESCAPED!",
-		HEIST_TITLE = "IN THE BAG",
+		HEIST_TITLE = "HEIST!",
 		-- Sun Museum (the big heist in the Desert)
 		SHOP_MuseuSol = "Sun Museum",
 		PROMPT_MUSEUM = "Take the mask",

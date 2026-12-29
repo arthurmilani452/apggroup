@@ -723,7 +723,7 @@ function Cutscenes.Sewer(at: Vector3, to: Vector3, seconds: number?): boolean
 	return true
 end
 
--- a faixa do ESCAPOU!; devolve a função que a tira
+-- o aviso do ESCAPOU! (o mesmo saco com a etiqueta do roubo); devolve a função que o tira
 local function banner(text: string, seconds: number): () -> ()
 	local cfg = CC.Escaped
 	local screen = UI.create("ScreenGui", {
@@ -734,10 +734,12 @@ local function banner(text: string, seconds: number): () -> ()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui(),
 	})
-	local _, fade = UI.strip(screen, "Banner", cfg.Y, { Icon = "malote", Text = text, Rise = 10 })
+	local character = player.Character
+	local worth = if character then tonumber(character:GetAttribute("Carrying")) or 0 else 0
+	local tag = (require(script.Parent:WaitForChild("LootTag")) :: any).New(screen, { Word = text, Icon = "sirene", Money = if worth > 0 then worth else nil })
 	task.delay(math.max(0.1, seconds - cfg.Fade), function()
 		if screen.Parent then
-			fade(cfg.Fade)
+			tag.Fade(cfg.Fade)
 		end
 	end)
 	task.delay(seconds + 0.1, function()

@@ -731,18 +731,18 @@ function Plots.Init()
 		Redo = function(names)
 			for index, home in table.clone(guestHome) do -- as dos ladrões rivais (o Raise não espera por nada)
 				if late(index, names) then
-					redo("a casa do ladrão", Plots.Raise, index, home)
+					redo("Raise", Plots.Raise, index, home)
 				end
 			end
 			for index, ghost in table.clone(neighborOf) do -- e as dos vizinhos que estão fora do jogo
 				if late(index, names) then
-					redo("a casa do vizinho", Plots.Settle, index, ghost)
+					redo("Settle", Plots.Settle, index, ghost)
 				end
 			end
 			-- a lista primeiro: um jogador que entra ou sai no meio mexe no ownerOf
 			for index, player in table.clone(ownerOf) do
 				if ownerOf[index] == player and late(index, names) then -- (ainda é dele, e não foi refeita no meio, por uma melhoria?)
-					redo("o terreno", Plots.Rebuild, player)
+					redo("Rebuild", Plots.Rebuild, player)
 					task.wait() -- uma base por quadro: sete de uma vez seria um engasgo
 				end
 			end

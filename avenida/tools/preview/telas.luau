@@ -218,7 +218,7 @@ return function(readFile: (string) -> string, spec: any): any
 				events["p" .. key]:Fire()
 			end
 			if events.Changed then
-				events.Changed:Fire(key)
+				events.Changed:Fire(if raw(self, "class") == "NumberValue" then value else key) -- (o de um NumberValue passa o valor, como no Roblox)
 			end
 		end
 	end

@@ -25,7 +25,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "ArmPhoto", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "GuardPanel", "BasePanel",
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "LootTag", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "ArmPhoto", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "GuardPanel", "BasePanel",
            "Wayfinder", "RouteGuide", "CardArt", "CardFX", "CardPanel", "PhonePanel", "Hud", "NextPrize", "MenuPanel", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "NightCard", "Natal", "NightLights", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService", "StarterGui")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
@@ -1246,12 +1246,13 @@ task.spawn(function() ok, err = pcall(function()
 	for _, s in { { "assalto", 1280, 720 }, { "celular_assalto", 750, 381 } } do
 		view = Vector2.new(s[2], s[3])
 		local big = Instance.new("ScreenGui", playerGui)
-		local H = Config.HeistTitle
-		local title, fade = UIKit.strip(big, "HeistTitle", H.Y, { Icon = "malote", Small = Locale.T("HEIST_TITLE"), Text = Locale.T("SHOP_Pastelaria"), Value = "$60", In = H.In, Rise = H.Rise })
-		task.wait(0.6)
+		local tag = require(Client.LootTag).New(big, { Word = Locale.T("HEIST_TITLE"), Shop = "Pastelaria", Title = Locale.T("SHOP_Pastelaria"), Money = 60 })
+		task.wait(0.9)
 		out.shots[s[1]] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(big)) }
-		fade(0.1) task.wait(0.25)
-		r.burst = title.Text.TextTransparency > 0.95 and title.Icon.ImageTransparency > 0.95 and title.BackgroundTransparency > 0.95 and title.AbsoluteSize.X < 0.45 * view.X
+		local arm = tag.Frame.Arm
+		r.tagSays = { arm.Word.Text, arm.Title.Text, arm.Money.Text, math.abs(arm.Rotation) < 0.1, arm.Word.TextFits and arm.Title.TextFits and arm.Money.TextFits }
+		tag.Fade(0.1) task.wait(0.25)
+		r.burst = arm.Tag.ImageTransparency > 0.95 and arm.Money.TextTransparency > 0.95 and tag.Frame.Bag.ImageTransparency > 0.95 and tag.Frame.AbsoluteSize.X < 0.45 * view.X
 		big:Destroy()
 		-- o desafio do Museu, com o mesmo kit
 		local hall = Instance.new("ScreenGui", playerGui)
@@ -1684,7 +1685,7 @@ def check(result):
     row(get("pinDisc") is True, "o marco em cima do alvo continua um disco pequeno, sem moldura de cartão")
     row(get("museumKit") is True, "a tela do Museu usa o mesmo kit")
     row((get("kitLeft") or 999) < (get("kitHeld") or 0) and (get("kitLeft") or 999) < 60, f"tela destruída sai da lista do kit ({get('kitHeld')} para {get('kitLeft')})")
-    row(get("burst") is True, "a faixa do roubo é pequena (menos da metade da largura) e some inteira")
+    row(get("burst") is True and get("tagSays") == ["ASSALTO!", "Pastelaria", "$60", True, True], f"o aviso do roubo: pequeno, com o nome e o valor inteiros na etiqueta, e some inteiro ({get('tagSays')})")
     sliced, tight = skin_fit(result.get("shots") or {})
     row(sliced > 300 and not tight, f"as bordas do kit cabem em todos os botões e cartões ({sliced} imagens; apertadas: {tight[:6]})")
     row(get("opened") is True and get("door") is True and get("doorGone") is True, "o balcão abre a loja, a porta de aço cobre e sai sozinha")

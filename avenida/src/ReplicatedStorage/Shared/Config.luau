@@ -1681,9 +1681,6 @@ Config.UI = {
 			Comum = { "#8FA3C8", "#5C6E98" }, Raro = { "#4FB4FF", "#1F6FE0" }, Epico = { "#C27BFF", "#7B34E0" }, Lendario = { "#FFD84A", "#FF9A1F" },
 			Dinheiro = { "#6BF08B", "#1FB457" }, Evento = { "#FF7BB8", "#E03682" }, Noite = { "#3B4785", "#272F5E" }, Perigo = { "#FF5A6E", "#E11D3C" },
 		},
-		-- a faixa de aviso calma (UIKit.strip): H de altura, o desenho de Icon, a letra miúda de Small e a de Text; Pad = as beiradas; Alpha = quanto se vê através; numa tela
-		-- com o lado menor abaixo de Below pontos ela cresce Phone vezes
-		Strip = { H = 52, Icon = 34, Small = 13, Text = 21, Pad = 14, Gap = 10, Radius = 14, Alpha = 0.18, Below = 500, Phone = 1.7 },
 		Bar = { Track = "#0A0D1E", Stripe = 0.86, Slant = 26, Text = 0.72 }, -- a barra: o trilho, as listras inclinadas (a largura de cada uma) e a letra do meio
 		Badge = { Size = 26, Color = "#FF2F4B", Text = 0.86 }, -- a bolinha com número, no que espera a pessoa
 		Ask = { W = 480, H = 268, Button = 66, Gap = 16 }, -- a janelinha do "tem certeza?"
@@ -1778,6 +1775,17 @@ Config.UI = {
 	-- e o de atacar; TouchTall (celular em pé) em cima do de atacar, um em cima do outro; TouchBig (tablet) do lado esquerdo do de atacar
 	Escape = { Size = 76, Gap = 6, Right = 20, Bottom = 24, TouchMul = 1.3, SmallScreen = 500, TouchSmall = { 28, 130 }, TouchTall = { 28, 296 }, TouchBig = { 184, 236 }, CountW = 44, CountH = 28, KeySize = 26 },
 	-- o botão dos lugares (Assaltar, Pegar, Esconder...; PromptUI): redondo e solto, com o verbo e o nome do lugar do lado
+	-- o aviso do roubo (StarterPlayerScripts/LootTag), em pontos da tela de 720: W x H = a etiqueta de couro (toy_ficha; as mesmas medidas da FICHA do
+	-- art/telas3d/pecas.py); Out = quanto a imagem passa dela (esquerda, cima, direita, baixo); Window = a janela de papel nela (x, y, largura, altura); Size = o
+	-- aviso inteiro; Tag = o canto da etiqueta nele; Knot = o nó do saco, onde ela gira; Y = a altura na tela (0 a 1). Numa tela com o lado menor abaixo de Below
+	-- ele cresce Phone vezes. In = aparece (s); Drop = de quanto acima desce; Swing = o balanço da etiqueta (de From graus, em Time s); Count = o dinheiro contando
+	LootTag = {
+		W = 250, H = 82, Out = { 44, 22, 8, 8 }, Window = { 46, 12, 190, 58 }, Size = { 334, 106 }, Tag = { 76, 15 }, Knot = { 50, 52 }, Y = 0.25, Below = 500, Phone = 1.5,
+		In = 0.2, Drop = 14, Swing = { From = -13, Time = 0.55 }, Count = 0.5, Pad = 7, Ink = { 92, 46, 22 },
+		Bag = { X = 50, Y = 52, Size = 94, Puff = 0.1 }, Photo = { W = 63, H = 45, Rim = 3, Tilt = -3, Down = 2 },
+		-- Plate = a chapinha vermelha em cima da costura (x, y, largura, altura; a FICHA_CHAPA do desenho), Word = a letra da palavra nela
+		Plate = { 80, -14, 122, 29 }, Word = { Pad = 18, Size = 19 }, Title = { Top = 4, Size = 17 }, Money = { Top = 23, Alone = 13, Size = 32, Edge = 2.5, Color = { 52, 196, 98 }, Dark = { 18, 70, 40 } },
+	},
 	Prompt = {
 		DisplayOrder = 4, DockOrder = 27, -- em cima da tela do jogo (0); preso embaixo, em cima das faixas da cena (25)
 		Size = 62, TouchPx = 48, -- o botão; no toque ele cresce até ter TouchPx na tela (no celular a escala é 0,55)
@@ -2622,7 +2630,7 @@ Config.Cutscenes = {
 	-- atrás do boneco; Near = a esta distância da saída o jogador já chegou
 	Sewer = { Dive = 0.3, Gate = 0.64, Hold = 1.2, Back = 7, Eye = 7.5, Aim = 2.5, Plunge = 0.55, Near = 14, Rings = 7, Ring = { 74, 104, 120 }, Water = { 92, 190, 236 }, Drops = 6 },
 	-- despistou a polícia: o letreiro e a câmera se afastando (Pull = quantas vezes mais longe, Up = studs mais alto) e voltando
-	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Y = 0.27, Fade = 0.3 },
+	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Fade = 0.3 },
 }
 
 -- As cenas curtas que reagem ao jogo (StarterPlayerScripts/Scenes): tudo aparece e some, só na tela de quem vê, e nada mexe em prêmio, preço,
@@ -3011,9 +3019,9 @@ Config.Opening = {
 -- O servidor deixa os corpos deles prontos (PedestrianBodies: ReplicatedStorage.PoliceBodies), para a cena não depender de quem está na rua
 Config.Opening.Crew = { "Coxinha", "Lurdinha", "Magrela" }
 
--- O aviso do roubo, quando o malote vai para a mão: uma faixa pequena e lisa com a loja e quanto está no malote. Era um estouro de quadrinho com ASSALTO!
--- de 84 pontos no meio da tela, com soco de câmera e tremida; o dono pediu (29/12) menor e mais tranquilo. In = entra subindo Rise pontos; Fov = um empurrãozinho de câmera
-Config.HeistTitle = { In = 0.18, Rise = 10, Hold = 1.3, Fade = 0.35, Fov = 2, FovTime = 0.2, DisplayOrder = 22, Y = 0.27 }
+-- O aviso do roubo, quando o malote vai para a mão: o saco com a etiqueta de couro (LootTag; as medidas em Config.UI.LootTag). Hold = quanto fica (s); Fov = um
+-- empurrãozinho de câmera. Era um estouro de quadrinho com ASSALTO! no meio da tela, com tremida: o dono pediu (29/12) menor, mais tranquilo e bem feito
+Config.HeistTitle = { Hold = 1.7, Fade = 0.3, Fov = 2, FovTime = 0.2, DisplayOrder = 22 }
 
 -- Faixa de alarme da invasão (só para o dono)
 Config.AlarmBanner = {

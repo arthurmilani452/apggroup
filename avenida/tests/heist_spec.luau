@@ -26,7 +26,7 @@ return function(t)
 	t.eq(H.Radius, 12)
 	t.eq(H.Height, 5)
 	t.eq(H.Turn, 200)
-	t.check(Strings.pt.HEIST_TITLE ~= nil and Strings.en.HEIST_TITLE ~= nil, "HEIST_TITLE em PT e EN")
+	t.check(Strings.pt.ESCAPED_BANNER ~= nil and Strings.en.ESCAPED_BANNER ~= nil, "ESCAPED_BANNER em PT e EN")
 
 	-- o código: servidor marca e avisa; Chased no Guards; Juice.Punch no Alarm; Cutscenes.Heist e calm()
 	local data = t.readFile("avenida/src/ServerScriptService/Game/Data.luau")
