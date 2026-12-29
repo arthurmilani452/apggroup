@@ -442,6 +442,11 @@ function GateFX.Scan()
 			drop(plot)
 			continue
 		end
+		-- a parede invisível em cima dele (PlotBuilder) não segura o dono, mas o toque dele na placa da esteira, do lado de fora, batia nela: na tela dele, ela sai
+		local sky: any = gate:FindFirstChild("Sky")
+		if sky and sky.CanCollide and plot:GetAttribute("Owner") == player.UserId then
+			sky.CanCollide, sky.CanQuery = false, false
+		end
 		local count = 0
 		for _, d in gate:GetDescendants() do
 			count += if d:IsA("BasePart") then 1 else 0
