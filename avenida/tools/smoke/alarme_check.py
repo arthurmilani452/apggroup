@@ -406,7 +406,9 @@ run("telhados", function()
 		rob(2, nil)
 		quiet_(2)
 	end
-	plots[2]:SetAttribute("BaseLevel", nil)
+	plots[2]:SetAttribute("BaseLevel", nil) -- e o barraco de volta, para as próximas partes
+	plots[2].Built:Destroy()
+	Builder.Build(plots[2], 2, { House = 1, Fence = 0, Farm = 1, Pistons = HOUSES[2].Pistons, Vault = 1000, Treadmill = 0 }).Parent = plots[2]
 	dispute:Destroy()
 end)
 

@@ -534,7 +534,10 @@ ON = r"""
 		v = at(beto, baseOf(g))
 		row[15] = { isFront(v), footing(beto, baseOf(g) * CFrame.new(v[1], v[2], v[3])) }
 		row[16] = walk(beto, baseOf(g), { 0, 26 }) or "livre"
-		Carry.Drop(beto, "left")
+		if Carry.Get(beto) then Carry.Get(beto).PickedAt -= 120 end -- a caminhada até em casa
+		local purse = beto.profile.Data.Wallet
+		pivot(beto, baseOf(b) * CFrame.new(0, 0.6 + standing(beto), 24))
+		row[17] = waitFor(function() return not Carry.IsCarrying(beto) end, 2) and beto.profile.Data.Wallet > purse
 		for _, name in { "Carry", "Combat", "Invasion", "Home" } do
 			if Registry[name].OnPlayerRemoving then Registry[name].OnPlayerRemoving(gil) end
 		end
@@ -803,14 +806,14 @@ def check(result, on):
         g = get("bagOut") or [99] * 3
         row(abs(g[0]) < 3 and 0.3 < g[1] < 2 and 0 < g[2] < 6, f"o malote de loja que ficou no salão vai junto ({g})")
         for x in get("towers") or [[0]]:
-            x = x + [None] * (16 - len(x))
+            x = x + [None] * (17 - len(x))
             where = f"prédio, nível {x[0]}"
             feet = lambda v: bool(v) and v[0] is True and len(v) == 2 and -0.1 <= v[1] <= 0.5  # noqa: E731
             row(x[1] and x[2] == "livre" and str(x[3]).startswith("Door"), f"{where}: do portão à portaria se anda livre, e a porta fechada segura ({x[1:4]})")
             row(x[4] and x[5] == "livre" and feet(x[6]), f"{where}: o dono entra e sai para a frente da porta ({x[4:7]})")
             row(x[7] == [True, True], f"{where}: preso dentro da portaria ou do prédio, vai para a frente ({x[7]})")
             row(x[8] == "livre" and x[9] and x[10] and x[11] == "livre" and x[12], f"{where}: o invasor chega, solta o pistão, entra e rouba o cofre ({x[8:13]})")
-            row(x[13] == "livre" and feet(x[14]) and x[15] == "livre", f"{where}: e sai com o malote até o portão ({x[13:16]})")
+            row(x[13] == "livre" and feet(x[14]) and x[15] == "livre" and x[16] is True, f"{where}: sai com o malote até o portão e entrega em casa ({x[13:17]})")
         row(len(get("towers") or []) == 3, "o prédio foi conferido nos níveis 4, 10 e 30")
         row(get("noLocks") == [True, True, True], f"casa sem pistão: fechada, mas entra quem quiser ({get('noLocks')})")
         row(get("caioIn") and get("anaIn") and get("caioWay") == "livre" and get("pending") == [True, False], f"segurar tranca o cofre, soltar destranca ({get('caioIn')}, {get('anaIn')}, {get('caioWay')}, {get('pending')})")

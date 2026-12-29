@@ -300,14 +300,15 @@ run("vizinho", function()
 	quiet()
 end)
 -- 8b) o nível da base, comprado dentro de casa: a máquina nova já está lá, ninguém perde a câmera, e a festa da base espera a pessoa sair
+-- (os níveis em que chega minério novo: aqui o prédio é em blocos, e entre eles só o modelo traz peça nova; o cenas_check passa por todos)
 run("nivel", function()
-	farm = 4
+	farm = 3
 	make()
 	atStreet(1)
 	enter(1, false, 0.55)
 	quiet()
 	r.nivel = buy(3, "Level")
-	r.nivel.agora = { skinOf(1) and skinOf(1).Name or "", shown(1), viewOf(1) ~= nil and viewOf(1).Shine.MintTag.Name_.Text or "", Locale.T("MINT_NAME_5") }
+	r.nivel.agora = { skinOf(1) and skinOf(1).Name or "", shown(1), viewOf(1) ~= nil and viewOf(1).Shine.MintTag.Name_.Text or "", Locale.T("MINT_NAME_4") }
 	local stages, seen, rigs = {}, nil, 0
 	watch = function()
 		local now = BaseUp.Stage() or "fim"
@@ -324,11 +325,15 @@ run("nivel", function()
 end)
 -- 8c) e da rua: a festa é lá fora; quem entra depois encontra a máquina do nível novo
 run("nivelrua", function()
-	farm = 9
+	local Book = require(Shared.LevelBook)
+	local open_ = Book.Open
+	Book.Open = 11
+	farm = 10
 	make()
 	atStreet(1)
 	task.wait(1)
 	r.nivelrua = buy(8, "Level")
+	Book.Open = open_
 	r.nivelrua.fora_ = { Inside.Shown(1), shown(1) }
 	enter(1, false, 0.55)
 	quiet()
@@ -460,7 +465,7 @@ def judge(result):
     row(len(v) == 5 and v[0] > 3 and v[1:] == [0, 1, 0, True], f"na casa do outro: só a dele, sem placa de compra ({v})")
     p = r.get("nivel") or {}
     now = p.get("agora") or ["", 0, "", "?"]
-    row(p.get("ok") is True and p.get("fim") == "later" and p.get("cams") == 0 and p.get("avisos") == ["Sua base cresceu! Saia para ver."] and now[0] == "Maquina5" and now[1] > 3 and now[2] == now[3],
+    row(p.get("ok") is True and p.get("fim") == "later" and p.get("cams") == 0 and p.get("avisos") == ["Sua base cresceu! Saia para ver."] and now[0] == "Maquina4" and now[1] > 3 and now[2] == now[3],
         f"subiu a base dentro de casa: a máquina nova já está no salão, com o nome dela, e a festa espera a pessoa sair ({p.get('fim')}, {p.get('avisos')}, {now})")
     e = r.get("saiu") or {}
     row((e.get("fases") or [""])[-1] == "fim" and "playing" in e["fases"] and e.get("rigs", 0) >= 1 and e.get("sobra") == 0 and e.get("tipo") == "Custom", f"saiu: a festa da base toca lá fora, uma vez, e não sobra nada ({e})")

@@ -401,17 +401,20 @@ part("base", function(o)
 	answer = false
 	o.refused = buy("Level")
 	answer = true
-	-- com um painel aberto, a festa sem câmera espera ele fechar
+	-- com um painel aberto, a festa filmada (hoje, todas as da base) fecha o painel e só então começa
+	PanelKit.Shell({ Name = "Teste", Width = 400, Height = 300, Title = "Base" })
+	local covered
+	o.panel = buy("Level", function() if BaseUp.Stage() == "playing" and covered == nil then covered = PanelKit.IsOpen() end end)
+	o.covered = covered
+	-- perseguido: nem a filmada tira a câmera, e sem câmera ela espera o painel fechar
+	during(1)
 	local shell = PanelKit.Shell({ Name = "Teste", Width = 400, Height = 300, Title = "Base" })
-	local closedAt
+	attributes:SetAttribute("Chased", true)
+	local closedAt, landed
 	local t0 = os.clock()
 	task.delay(1.6, function() closedAt = os.clock() - t0 shell.Close() end)
-	local landed
-	o.panel = buy("Level", function() if BaseUp.Stage() == "playing" and not landed then landed = os.clock() - t0 end end)
+	o.chased = buy("Level", function() if BaseUp.Stage() == "playing" and not landed then landed = os.clock() - t0 end end)
 	o.waited = { closedAt, landed }
-	-- perseguido: nem a filmada tira a câmera
-	attributes:SetAttribute("Chased", true)
-	o.chased = buy("Level")
 	attributes:SetAttribute("Chased", nil)
 	-- menos movimento: troca na hora, sem nada voando
 	during(2)
@@ -427,6 +430,7 @@ part("base", function(o)
 	local n, hidden = real("Level")
 	o.cut = { hidden, fxCount("BaseUpRig"), n }
 	for _, m in fakes do m:Destroy() end
+	during(2) -- a câmera acaba de voltar antes da próxima cena
 end)
 """
 
@@ -1175,7 +1179,9 @@ def check_base(b, row):
     x = b.get("refused") or {}
     row(x.get("ok") is False and x.get("left") == 0 and x.get("rigsLeft") == 0 and x.get("notes") == 0, f"base: compra recusada não faz festa nem deixa nada ({x})")
     w = b.get("waited") or [0, 0]
-    row(len(w) == 2 and w[1] > w[0] >= 1.5 and (b.get("panel") or {}).get("scriptable") == 0, f"base: com o painel aberto a festa espera ele fechar ({w})")
+    x = b.get("panel") or {}
+    row(b.get("covered") is False and x.get("scriptable", 0) > 20 and x.get("custom") and x.get("left") == 0, f"base: com o painel aberto, a festa filmada o fecha antes de começar ({b.get('covered')}, {x.get('scriptable')})")
+    row(len(w) == 2 and w[1] > w[0] >= 1.5, f"base: e sem câmera (perseguido) ela espera a pessoa fechar ({w})")
     x = b.get("chased") or {}
     row(x.get("scriptable") == 0 and x.get("high", 0) > 20, f"base: perseguido, a festa não tira a câmera ({x.get('scriptable')})")
     x = b.get("still") or {}

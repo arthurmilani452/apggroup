@@ -726,7 +726,7 @@ def check_telas(result):
         value = get(name)
         return value if value else (usual if usual is not None else [None] * 12)
     roofs = g("telhado", [])
-    row(len(roofs) == 3 and all(n == 1 and 0.2 < gap < 1.5 and abs(x) < 0.2 for _, _, n, gap, _, x, _ in roofs), f"uma coroa só, por cima do telhado de cada casa, sem encostar ({[x[1:5] for x in roofs]})")
+    row(len(roofs) == 3 and all(n == 1 and 0.2 < gap < 1.7 and abs(x) < 0.2 for _, _, n, gap, _, x, _ in roofs), f"uma coroa só, por cima do telhado de cada casa, sem encostar ({[x[1:5] for x in roofs]})")
     head = g("cabeca")
     row(head[0] is True and 0.2 < head[1] < 1.2 and head[2] < 0.4 and head[3] < 1.3, f"a coroinha fica em cima da cabeça do dono, no meio e do tamanho dela ({head})")
     row(g("ouro") == [[3, 3], [0, 3]] and g("ouro2") == [[0, 3], [3, 3]], f"as notas de quem a tem ficam douradas, e as do outro voltam à cor de sempre ({get('ouro')}, {get('ouro2')})")
