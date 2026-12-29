@@ -2368,11 +2368,11 @@ def build_bases_decor(m):
         x, z = L(6.6, pd / 2 + 2.4)
         decor.mailbox(deco, x, z, ry, color=bases.COLORS[i - 1])
         ko.circle(x, z, 1.5)
-        # postes de jardim ao longo do caminho, alternando os lados
+        # os postes de jardim do caminho das bases saíram (dono, 29/12: "tira isso aqui", "de todas as bases"); só sorteiam, e o lugar deles fica livre
         for j, rr in enumerate((62, 88, 114)):
             off = 7.2 * (1 if j % 2 == 0 else -1)
             lx, lz = rr * math.cos(th) - off * math.sin(th), rr * math.sin(th) + off * math.cos(th)
-            decor.garden_lamp(deco, lx, lz, FLOOR, h=6.5, lit=j != 1)
+            drawn_and_dropped(lambda: decor.garden_lamp(Inst("Model", "Out"), lx, lz, FLOOR, h=6.5, lit=j != 1))
             ko.circle(lx, lz, 1.5)
     # os dois lagos do lado da praça saíram (Task 19b): o gramado deles fica livre e o sorteio do resto continua igual
     gone_ponds(ko)
