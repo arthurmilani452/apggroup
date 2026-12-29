@@ -305,6 +305,12 @@ return function(t)
 	ticket = w.window().Body.Next.Ticket
 	w.run(2)
 	t.check(not ticket.Take.Visible and not ticket.Tap.Visible and ticket.Bar.Visible, "o que ainda falta: a barra, sem botão")
+	-- a janela arrancada da tela sem o Unmount (29/12, tablets no jogo no ar: "Shade is not a valid member"): ele percebe e larga, sem aviso de erro
+	ticket.Parent:Destroy()
+	w.run(6)
+	w.send(snap({ Missions = { Left = 900, Kit = "wait", List = { { Kind = "Heists", Goal = 3, Have = 3, Paid = false, Money = 500 } } } }))
+	w.run(6)
+	t.eq(w.Next.Now(), nil, "sem bilhete na tela, ele não conta mais como aberto")
 	clean(w, "o bilhete")
 
 	---------------------------------------------------------------- no controle: abriu, a escolha já está na BASE
