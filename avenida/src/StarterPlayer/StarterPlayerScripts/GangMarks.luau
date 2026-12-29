@@ -264,7 +264,7 @@ local function buildFlag(plot: Instance, look: any, crown: boolean, key: string)
 	local built = plot:FindFirstChild("Built")
 	local door = built and built:FindFirstChild("Gate")
 	local level = tonumber(door and door:GetAttribute("Level")) or 0
-	local post = if level >= 3 then 2.2 else 1 -- a grossura do pilar do portão (PlotBuilder)
+	local post = if level >= 2 then 2.2 else 1 -- a grossura do pilar do portão (PlotBuilder): da Pedra em diante é muro
 	local tall = if Config.Fence[level] then Config.Fence[level].Height else 0
 	local at = gate.Position
 	local folder = Instance.new("Folder")

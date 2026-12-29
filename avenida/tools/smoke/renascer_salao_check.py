@@ -26,7 +26,7 @@ ON = r"""
 	Registry.Analytics = { Log = function() end } -- o serviço de verdade não aceita jogador falso
 	local items = {}
 	for _, id in { "Coxinha", "Coroa", "DiamanteGigante" } do items[id] = 1 end
-	local ana = fake("Ana", { House = RB.Need.House, Fence = RB.Need.Fence, Farm = RB.Need.Farm, Wallet = RB.Price[1] + 777, Vault = 500, Night = { Money = 40, Away = 100 },
+	local ana = fake("Ana", { House = 4, Fence = 8, Farm = RB.Need.Farm, Wallet = RB.Price[1] + 777, Vault = 500, Night = { Money = 40, Away = 100 },
 		Pistons = { Ferro = 1, Aco = 0, Blindado = 0 }, Trophies = { Items = items, Paid = {} } })
 	ana.profile.CanSave, ana.profile.Final = true, false
 	local a = Plots.Assign(ana)

@@ -488,10 +488,13 @@ local ok, err = pcall(function()
 	local LOOKS = { "Bonde,Pastel,Pombo,1", "Primos,Capivara,Capivara,4", "Turma,Bueiro,Gato,3", "Firma,Madrugada,Coroa,6" }
 	local NAMES = { "DUDA", "Téo_Fujão", "ZecaDoPastel_BR_oficial", "BIA" }
 	local bases = {}
+	local Levels = require(Shared.LevelRules)
+	local FARMS = { 10, 1, 4, 30 } -- o nível da base de cada um: o muro do Ferro, a cerca de madeira, o muro da Pedra e o do Diamante
 	for i = 1, 4 do
 		local base = realPlots:FindFirstChild("Plot" .. i)
 		local save = defaultData()
-		save.Fence, save.House = i - 1, i
+		save.Farm = FARMS[i]
+		Levels.Raise(save)
 		local built = Builder.Build(base, i, save)
 		built.Parent = base
 		people[100 + i] = Instance.new("Folder")
@@ -555,7 +558,8 @@ local ok, err = pcall(function()
 	people[101]:SetAttribute("GangLook", nil)
 	bases[2].Built:Destroy()
 	local save = defaultData()
-	save.Fence = 3
+	save.Farm = 4 -- a cerca de madeira vira o muro da Pedra: o pilar do portão é mais largo
+	Levels.Raise(save)
 	Builder.Build(bases[2], 2, save).Parent = bases[2]
 	Marks.Scan()
 	r.gone = { FX.Folder():FindFirstChild("GangFlagPlot1") == nil, bases[1].Anchors.OwnerSign:FindFirstChild("GangBadge") == nil, bases[1].Anchors.OwnerSign["Text"].Size == UDim2.fromScale(1, 1) }

@@ -97,8 +97,9 @@ local ok, err = xpcall(function()
 	root.Name, root.Size, root.Anchored, root.Parent = "HumanoidRootPart", Vector3.new(2, 2, 1), true, body
 	body.PrimaryPart, body.Parent = root, workspace
 	local data = defaultData()
-	local top = { House = R.Need.House, Fence = R.Need.Fence, Farm = R.Need.Farm, Wallet = R.Price[1] + 777, Vault = 5000, Night = { Money = 40, Away = 100 }, Weapons = { Soco = 1, Chinelo = 3, Pistola = 1 }, Pistons = { Titanio = 2 } }
+	local top = { Farm = R.Need.Farm, Wallet = R.Price[1] + 777, Vault = 5000, Night = { Money = 40, Away = 100 }, Weapons = { Soco = 1, Chinelo = 3, Pistola = 1 }, Pistons = { Titanio = 2 } }
 	for k, v in top do data[k] = v end
+	require(Shared.LevelRules).Raise(data) -- a casa, o muro e a esteira do último nível
 	data.Trophies = { Items = { Coxinha = 1 }, Paid = {} }
 	local tier = data.Treadmill and data.Treadmill.Tier
 	data.Stats = data.Stats or {}
@@ -125,7 +126,7 @@ local ok, err = xpcall(function()
 	local first = { ask(p, "Start") }
 	task.wait(0.4)
 	r.early = { first[1], ask(p, "Stamp") }
-	r.same = data.House == R.Need.House and data.Wallet == R.Price[1] + 777 and plot.Built == old and saves == 0 and #news == 0
+	r.same = data.House == 4 and data.Farm == R.Need.Farm and data.Wallet == R.Price[1] + 777 and plot.Built == old and saves == 0 and #news == 0
 	-- 2) segurou até o fim: a ficha nova inteira, a base pequena, a pessoa na frente dela, as armas, o ouro e o bônus
 	r.start = { ask(p, "Start") }
 	task.wait(R.Hold)
@@ -388,7 +389,7 @@ local ok, err = xpcall(function()
 	for _, one in Trophies.List do if one.Zone <= 3 then items[one.Item] = 1 end end
 	local relics = Trophies.Encode(items)
 	local function state(count, over)
-		local s = snapshot({ House = R.Need.House, Fence = R.Need.Fence, Farm = R.Need.Farm, Wallet = (R.Price[count + 1] or 0) + 250000, Rebirth = { Count = count }, Trophies = relics })
+		local s = snapshot({ House = 4, Fence = 8, Farm = R.Need.Farm, Wallet = (R.Price[count + 1] or 0) + 250000, Rebirth = { Count = count }, Trophies = relics })
 		for k, v in over or {} do s[k] = v end
 		return s
 	end
@@ -417,7 +418,7 @@ local ok, err = xpcall(function()
 	-- 2) o que vai, o que fica e o que ganha
 	local function names(card) local t = {} for _, c in find(card):GetChildren() do if c:FindFirstChild("Name", false) and c:FindFirstChild("Name"):IsA("TextLabel") then table.insert(t, c.Name) end end table.sort(t) return table.concat(t, " ") end
 	r.lists = { names("Lose"), names("Keep") }
-	r.gain = { find("Gain").Piece.Text, find("Gain").Times.Text, find("Foot").Note.Text, find("Foot").Bar.Visible, find("House").Parent.Name }
+	r.gain = { find("Gain").Piece.Text, find("Gain").Times.Text, find("Foot").Note.Text, find("Foot").Bar.Visible, find("Farm").Parent.Name }
 	r.crossed = #(function() local t = {} for _, d in find("Lose"):GetDescendants() do if d.Name == "Pen" then table.insert(t, d) end end return t end)()
 	-- 3) encostou e soltou: desiste, sem carimbar
 	table.clear(toasts)
@@ -476,9 +477,9 @@ local ok, err = xpcall(function()
 	task.spawn(Panel.Hold, true)
 	task.wait(0.2)
 	local foot = find("Foot")
-	r.missing = { foot.Note.Text, foot.Bar.Visible, foot.House.Text.Text, foot.Farm.Text.Text, foot.Wallet.Text.Text, #asks }
+	r.missing = { foot.Note.Text, foot.Bar.Visible, foot:FindFirstChild("House") == nil and foot:FindFirstChild("Fence") == nil, foot.Farm.Text.Text, foot.Wallet.Text.Text, #asks }
 	Panel.Update(state(0))
-	r.became = { foot.Note.Text, foot.Bar.Visible, foot.House.Visible }
+	r.became = { foot.Note.Text, foot.Bar.Visible, foot.Farm.Visible }
 	PanelKit.CloseCurrent()
 	settle()
 	Panel.Update(state(0))
@@ -602,7 +603,7 @@ def check_screen(result):
     row(get("late") == ["Start Stamp", "Segura até o carimbo bater!", True, "SEGURA PRA CARIMBAR"], f"recusado no fim: volta ao começo ({get('late')})")
     row(get("mark") is True and get("prize") == ["CORDÃO DO PASTEL", "DINHEIRO x1,25"] and get("once") == ["Start Stamp", True, True], f"até o fim, com o Enter: um carimbo só, a festa e fecha sozinha ({get('prize')}, {get('once')})")
     m = get("missing") or []
-    row(m == ["Antes, tudo no máximo:", False, "4/4", "7/10", "$420K/$1M", 0], f"falta coisa: mostra quanto, e segurar não faz nada ({m})")
+    row(m == ["Antes, tudo no máximo:", False, True, "7/30", "$420K/$1M", 0], f"falta coisa: mostra quanto (a base num número só), e segurar não faz nada ({m})")
     row(get("became") == ["Taxa do cartório: $1M", True, False], f"comprou o que faltava com a ficha aberta: a barra aparece ({get('became')})")
     row(get("legend") == ["LENDA DA AVENIDA", "DINHEIRO x2,25", False, False, 0], f"a lenda: só a glória ({get('legend')})")
     fit = result.get("fit") or {}
