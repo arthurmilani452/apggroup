@@ -291,7 +291,7 @@ local ok, err = pcall(function()
 	attributes:SetAttribute("LessMotion", true)
 	Locale.Set("en")
 	mine, skin = machine(plot, 1, frame, 10)
-	Fx.Update(snapshot({ Wallet = 1e12, Farm = 10, MintLook = 0, Delivered = 0, Vault = 10 }))
+	Fx.Update(snapshot({ Wallet = 1e12, Farm = require(Shared.LevelBook).Open, MintLook = 0, Delivered = 0, Vault = 10 }))
 	during(0.4)
 	r.top = face().Title.Text .. " | " .. face().Gain.Text
 	r.topButton, r.topLook = face().Buy.Visible, face().Look.AnchorPoint.X == 0.5
