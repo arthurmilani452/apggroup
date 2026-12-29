@@ -498,52 +498,52 @@ ON = r"""
 
 	-- 8b) o prédio: do portão à portaria a pé, a porta fechada segura, o dono entra e sai, o invasor solta o pistão, entra, rouba e sai; e quem ficou
 	-- preso dentro da parede do prédio ou da portaria vai para a frente da porta
+	-- (cada nível com um dono novo: a base da Ana está protegida, acabou de ser roubada)
 	r.towers = {}
-	local after = Inv.ProtectAfterSteal
-	Inv.ProtectAfterSteal = 0.2
 	for _, level in { 4, 10, 30 } do
-		grow(level)
-		d.Vault, d.Pistons, d.ProtectedUntil = 1000, { Ferro = 1, Aco = 0, Blindado = 0 }, 0
-		Plots.Rebuild(ana)
-		local row = { level, builtOf(a):FindFirstChild("Tower") ~= nil and builtOf(a):FindFirstChild("Casa1") == nil }
+		local own = { House = 1, Farm = level, Vault = 1000, Pistons = { Ferro = 1, Aco = 0, Blindado = 0 } }
+		local gil = fake("Gil" .. level, Levels.Raise(own))
+		local g = Plots.Assign(gil)
+		local row = { level, builtOf(g):FindFirstChild("Tower") ~= nil and builtOf(g):FindFirstChild("Casa1") == nil }
 		table.insert(r.towers, row)
-		pivot(ana, baseOf(a) * CFrame.new(0, 0.2 + standing(ana), 31))
-		row[3] = walk(ana, baseOf(a), { 0, 3 }) or "livre"
-		row[4] = walk(ana, baseOf(a), { 0, -4 }) or "livre" -- a porta fechada, para o dono também
-		row[5] = goIn(ana, a, "EnterPrompt")
-		row[6] = walk(ana, hallOf(a), { 1, -1.3 }) or "livre"
-		waitFor(function() return ana.attrs.HomeIn == nil end, 3)
-		local v = at(ana, baseOf(a))
-		row[7] = { isFront(v), footing(ana, baseOf(a) * CFrame.new(v[1], v[2], v[3])) }
+		pivot(gil, baseOf(g) * CFrame.new(0, 0.2 + standing(gil), 31))
+		row[3] = walk(gil, baseOf(g), { 0, 3 }) or "livre"
+		row[4] = walk(gil, baseOf(g), { 0, -4 }) or "livre" -- a porta fechada, para o dono também
+		row[5] = goIn(gil, g, "EnterPrompt")
+		row[6] = walk(gil, hallOf(g), { 1, -1.3 }) or "livre"
+		waitFor(function() return gil.attrs.HomeIn == nil end, 3)
+		local v = at(gil, baseOf(g))
+		row[7] = { isFront(v), footing(gil, baseOf(g) * CFrame.new(v[1], v[2], v[3])) }
 		task.wait(C.Settle + 0.1)
 		row[8] = {}
 		for _, z in { -5, -12 } do -- na portaria e no corpo do prédio
-			pivot(ana, baseOf(a) * CFrame.new(if z == -5 then 5 else 0, Config.PlotLook.FloorTop + standing(ana), z))
-			table.insert(row[8], waitFor(function() return isFront(at(ana, baseOf(a))) end, 1.5))
+			pivot(gil, baseOf(g) * CFrame.new(if z == -5 then 5 else 0, Config.PlotLook.FloorTop + standing(gil), z))
+			table.insert(row[8], waitFor(function() return isFront(at(gil, baseOf(g))) end, 1.5))
 			task.wait(C.Settle + 0.1)
 		end
-		waitFor(function() return doorPrompt(a, "DecoderPrompt") ~= nil and builtOf(a):GetAttribute("DoorFree") == false end, 4)
-		pivot(beto, baseOf(a) * CFrame.new(1.2, 0.2 + standing(beto), 26))
-		row[9] = walk(beto, baseOf(a), { 1.2, 3 }) or "livre"
-		atDoor(beto, a, 1)
-		row[10] = press(beto, doorPrompt(a, "DecoderPrompt")) and waitFor(function() return builtOf(a):GetAttribute("DoorFree") == true end, 14)
+		pivot(beto, baseOf(g) * CFrame.new(1.2, 0.2 + standing(beto), 26))
+		row[9] = walk(beto, baseOf(g), { 1.2, 3 }) or "livre"
+		atDoor(beto, g, 1)
+		row[10] = press(beto, doorPrompt(g, "DecoderPrompt")) and waitFor(function() return builtOf(g):GetAttribute("DoorFree") == true end, 12)
 		task.wait(0.3)
-		row[11] = goIn(beto, a, "RaidPrompt")
-		row[12] = walk(beto, hallOf(a), { 0, -35.4 }) or "livre"
-		row[13] = press(beto, vaultPrompt(a, "StealPrompt")) and Carry.IsCarrying(beto)
-		row[14] = walk(beto, hallOf(a), { 0, -1.3 }) or "livre"
+		row[11] = goIn(beto, g, "RaidPrompt")
+		row[12] = walk(beto, hallOf(g), { 0, -35.4 }) or "livre"
+		row[13] = press(beto, vaultPrompt(g, "StealPrompt")) and Carry.IsCarrying(beto)
+		row[14] = walk(beto, hallOf(g), { 0, -1.3 }) or "livre"
 		waitFor(function() return beto.attrs.HomeIn == nil end, 3)
-		v = at(beto, baseOf(a))
-		row[15] = { isFront(v), footing(beto, baseOf(a) * CFrame.new(v[1], v[2], v[3])) }
-		row[16] = walk(beto, baseOf(a), { 0, 26 }) or "livre"
+		v = at(beto, baseOf(g))
+		row[15] = { isFront(v), footing(beto, baseOf(g) * CFrame.new(v[1], v[2], v[3])) }
+		row[16] = walk(beto, baseOf(g), { 0, 26 }) or "livre"
 		Carry.Drop(beto, "left")
-		waitFor(function() return builtOf(a):GetAttribute("DoorFree") == false end, Inv.OpenFor + 3)
+		for _, name in { "Carry", "Combat", "Invasion", "Home" } do
+			if Registry[name].OnPlayerRemoving then Registry[name].OnPlayerRemoving(gil) end
+		end
+		table.remove(people, table.find(people, gil))
+		gil.Parent = nil
+		Plots.Release(gil)
+		gil.Character:Destroy()
 		task.wait(0.4)
 	end
-	Inv.ProtectAfterSteal = after
-	grow(1)
-	d.Vault, d.Pistons, d.ProtectedUntil = 0, { Ferro = 1, Aco = 0, Blindado = 0 }, 0
-	Plots.Rebuild(ana)
 
 	-- 9) casa sem pistão (a do Beto): vale para todos, com a porta fechada. Segurar tranca o cofre; soltar destranca
 	local bd = beto.profile.Data

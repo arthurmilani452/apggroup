@@ -167,8 +167,10 @@ def check(result):
     row(len(levels) == 30 and [n[0] for n in levels] == list(range(1, 31)), f"do 1 ao 30, um por vez ({len(levels)})")
     row(g("bad") == [], f"em cada nível: os andares, o portão, o muro, o lugar e o troco ({g('bad')})")
     by = {n[0]: n[1:] for n in levels}
-    row([by.get(n) for n in (1, 2, 3, 4, 7, 11, 30)] == [[1, 1, 1, 0, 0], [1, 1, 1, 1, 8], [1, 1, 1, 1, 16], [2, 2, 1, 1, 16], [3, 3, 2, 2, 24], [4, 4, 4, 3, 32], [4, 8, 5, 7, 64]],
+    row([by.get(n) for n in (1, 2, 3, 4, 7, 11, 30)] == [[1, 1, 1, 0, 0], [1, 1, 1, 1, 8], [1, 1, 1, 1, 16], [2, 2, 1, 1, 16], [3, 3, 2, 2, 35], [4, 4, 4, 3, 60], [4, 8, 5, 7, 176]],
         f"casa, muro, esteira, pavimentos e altura do prédio ({[by.get(n) for n in (1, 2, 3, 4, 7, 11, 30)]})")
+    tall = [by[n][4] for n in range(3, 31) if n in by]  # (o 4 troca o andar de madeira pelos dois de pedra, da mesma altura; daí em diante todo nível cresce)
+    row(len(tall) == 28 and tall[1] >= tall[0] and all(b - a >= 5 for a, b in zip(tall[1:], tall[2:])), f"o prédio cresce em todo nível ({tall})")
     print(f"       refazer a base: {g('time')} ms em média")
     row(g("top") == [False, "MAX_LEVEL"], f"no 30 acabou ({g('top')})")
     row((g("bought") or [""])[0] == "Level" and (g("bought") or [0, 0])[1] == 27, f"a tela é avisada, e as pernas ganham 3 studs/s ({g('bought')})")

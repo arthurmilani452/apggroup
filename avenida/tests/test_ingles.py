@@ -33,7 +33,8 @@ from test_strings_used import luau_sources  # noqa: E402
 
 PT, EN = tabela("pt"), tabela("en")
 # as placas do mapa sem chave: o que está escrito nelas não é palavra
-SEM_CHAVE = {"": "o código preenche (o quadro dos mais ricos)", "$": "um sinal", "0:00": "o relógio da corrida", "30:00": "o relógio da corrida (a placa da praça)"}
+SEM_CHAVE = {"": "o código preenche (o quadro dos mais ricos)", "$": "um sinal", "0:00": "o relógio da corrida", "30:00": "o relógio da corrida (a placa da praça)",
+             "KM/H": "a unidade da placa da velocidade mínima (builder/cartao.py), igual nas duas línguas"}
 
 
 @pytest.fixture(scope="module")
@@ -62,13 +63,13 @@ def test_detector_sees_portuguese_and_lets_english_pass():
 # ------------------------------------------------------------------ o mapa
 
 def test_every_sign_of_the_map_has_a_key(lugar):
-    """Toda placa (TextLabel) do lugar gerado tem TextKey, com o texto nos dois idiomas; sem chave, só o que não é palavra (SEM_CHAVE)."""
+    """Toda placa (TextLabel) do lugar gerado tem TextKey, com o texto nos dois idiomas; sem chave, só o que não é palavra (SEM_CHAVE, ou um número)."""
     signs = [i for i in lugar if i.get("class") in ("TextLabel", "TextButton", "TextBox")]
     assert len(signs) > 200
     bad = []
     for i in signs:
         key, text = _attrs(i).get("TextKey"), _text(i, "Text")
-        if (text not in SEM_CHAVE) if key is None else (key not in PT or key not in EN):
+        if (text not in SEM_CHAVE and not re.fullmatch(r"\d+", text)) if key is None else (key not in PT or key not in EN):
             bad.append((_name(i), text, key))
     assert not bad, f"placa sem o inglês (use key= em decor.sign/face_text e ponha a chave em Strings.pt e Strings.en): {bad}"
 
