@@ -495,7 +495,8 @@ local function buildCard(list: Instance, key: string, open: PanelKit.PanelShell,
 				card.Gift.Size = UDim2.fromOffset(if tall then picW - 14 else math.min(230, wide - pillW - 12), L.GiftH)
 			end
 			if apart then
-				apart.Position = if tall then UDim2.fromOffset(picW / 2 - 8, h - 40) else UDim2.fromOffset(w - 14 - 20 - buyW / 2, 31)
+				-- em pé o DAR DE PRESENTE mora embaixo da figura: a etiqueta fica logo acima dele
+				apart.Position = if tall then UDim2.fromOffset(picW / 2 - 8, h - 40 - (if card.Gift then L.GiftH + 4 else 0)) else UDim2.fromOffset(w - 14 - 20 - buyW / 2, 31)
 			end
 			return
 		end

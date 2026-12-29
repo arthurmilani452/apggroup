@@ -26,6 +26,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local Bits = require(script.Parent:WaitForChild("PanelBits"))
@@ -192,8 +193,14 @@ local function art(parent: Instance, mission: any, w: number, h: number)
 	end
 end
 
+-- a missão de levar dinheiro é contada em preço de loja (Game/Missions). Na tela ela aparece no dinheiro de quem joga, o mesmo do cartão da entrega e dos golpes do
+-- MENU: num nível alto da base o mesmo roubo vale mais, e a barra tem de andar tanto quanto o que chegou
+local function cash(n: number): number
+	return n * LevelRules.Loot(game:GetService("Players").LocalPlayer:GetAttribute("BaseLevel") :: any)
+end
+
 local function title(mission: any): string
-	return Locale.T("MISSION_" .. mission.Kind, { n = if M.Kinds[mission.Kind].Shops then PanelKit.Full(mission.Goal) else mission.Goal })
+	return Locale.T("MISSION_" .. mission.Kind, { n = if M.Kinds[mission.Kind].Shops then PanelKit.Full(cash(mission.Goal)) else mission.Goal })
 end
 
 local function done(mission: any): boolean
@@ -281,8 +288,7 @@ local function mission(parent: Instance, i: number, m: any, box: Box, flat: bool
 		local text = title(m)
 		Bits.Text(card, "Title", if flat then text else (string.gsub(text, "\n", " ")), 24, { x, name - lift + S.Name + 2, wide, what }, { Font = UI.NumberFont, StrokeThickness = 2.5, Lines = if flat then 2 else 1, TextXAlignment = align })
 	end
-	-- (a meta em dinheiro e o que já veio contam em preço de loja: aqui não entra o nível da base)
-	local have = if M.Kinds[m.Kind].Shops then PanelKit.Money(m.Have) .. "/" .. PanelKit.Money(m.Goal) else m.Have .. "/" .. m.Goal
+	local have = if M.Kinds[m.Kind].Shops then PanelKit.Money(cash(m.Have)) .. "/" .. PanelKit.Money(cash(m.Goal)) else m.Have .. "/" .. m.Goal
 	local _, fill = Toy.Tube(card, { Name = "Progress", Position = UDim2.fromOffset(x, bar - lift), Size = UDim2.fromOffset(wide, S.Bar), ZIndex = 3 }, C.Buy, have)
 	fill(m.Have / m.Goal)
 	if not ready then

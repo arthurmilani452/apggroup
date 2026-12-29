@@ -362,4 +362,28 @@ return function(t)
 		end
 		clean(w, "quem recebe")
 	end
+
+	---------------------------------------------------------------- o KIT: quanto daria separado não fica embaixo do DAR DE PRESENTE nem do preço, em nenhuma tela
+	for _, lang in { "pt", "en" } do
+		for _, size in { { 1280, 720 }, { 844, 390 }, { 667, 375 }, { 390, 844 }, { 375, 667 }, { 768, 1024 } } do
+			local w = new({ size = size, lang = lang })
+			w.open("Kit")
+			local card = w.find("Kit", w.find("Cards"))
+			-- os cantos de cada um, no quadro da cartela (as medidas dele são todas em pontos; o preço conta da ponta de baixo, à direita)
+			local function box(one: any, x: number, y: number, W: number, H: number): { number }
+				local w1, h1 = one.Size.X.Offset, one.Size.Y.Offset
+				local left, top = x + one.Position.X.Scale * W + one.Position.X.Offset - one.AnchorPoint.X * w1, y + one.Position.Y.Scale * H + one.Position.Y.Offset - one.AnchorPoint.Y * h1
+				return { left, top, left + w1, top + h1 }
+			end
+			local W, H = card.Size.X.Offset, card.Size.Y.Offset
+			local tag = card:FindFirstChild("Apart", true)
+			local seen = box(tag, tag.Parent.Position.X.Offset, tag.Parent.Position.Y.Offset, tag.Parent.Size.X.Offset, tag.Parent.Size.Y.Offset)
+			for name, one in { Presente = card:FindFirstChild("Give", true) or card:FindFirstChild("Gift", true), Preco = card:FindFirstChild("Primary") } do
+				local other = box(one, 0, 0, W, H)
+				local wide, tall = math.min(seen[3], other[3]) - math.max(seen[1], other[1]), math.min(seen[4], other[4]) - math.max(seen[2], other[2])
+				t.check(wide <= 0 or tall <= 8, `{lang} {size[1]} x {size[2]}: o SEPARADO não fica embaixo do {name} ({tall} pontos)`)
+			end
+			clean(w, "o kit em " .. size[1])
+		end
+	end
 end
