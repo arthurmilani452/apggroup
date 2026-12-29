@@ -124595,5 +124595,251 @@
   "pivot": true,
   "drawn": 2576,
   "script": "PostesVidro.py"
+ },
+ {
+  "name": "Portaria2",
+  "triangles": 2272,
+  "limit": 3100,
+  "parts": [
+   "Claro_C8CDD6",
+   "Cor_FFFFFF",
+   "Escuro_626876",
+   "Folha_4C9A50",
+   "Janela_FFD690",
+   "Lampada_FFE08A",
+   "P2_Claro_C8CDD6",
+   "P2_Telha_BC4040",
+   "P3_Mascara_22242C",
+   "P3_Pedra_626876",
+   "P3_Pedra_8E94A0",
+   "P3_Pedra_C8CDD6",
+   "Pedra_8E94A0",
+   "Pivot",
+   "Vidro_D6ECFF"
+  ],
+  "part_centers": {
+   "Claro_C8CDD6": [
+    0.0,
+    6.275,
+    -2.45
+   ],
+   "Cor_FFFFFF": [
+    0.0,
+    4.125,
+    -2.34
+   ],
+   "Escuro_626876": [
+    0.0,
+    5.423,
+    -1.505
+   ],
+   "Folha_4C9A50": [
+    4.978,
+    2.194,
+    -1.365
+   ],
+   "Janela_FFD690": [
+    0.855,
+    5.062,
+    -2.675
+   ],
+   "Lampada_FFE08A": [
+    0.0,
+    8.33,
+    -1.395
+   ],
+   "P2_Claro_C8CDD6": [
+    0.0,
+    15.51,
+    -0.6
+   ],
+   "P2_Telha_BC4040": [
+    0.0,
+    13.25,
+    -0.6
+   ],
+   "P3_Mascara_22242C": [
+    0.12,
+    13.715,
+    -1.596
+   ],
+   "P3_Pedra_626876": [
+    0.027,
+    12.355,
+    -1.657
+   ],
+   "P3_Pedra_8E94A0": [
+    0.105,
+    13.737,
+    -1.534
+   ],
+   "P3_Pedra_C8CDD6": [
+    -0.06,
+    14.41,
+    -1.198
+   ],
+   "Pedra_8E94A0": [
+    0.0,
+    6.02,
+    -2.5
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vidro_D6ECFF": [
+    0.0,
+    9.3,
+    0.62
+   ]
+  },
+  "min": [
+   -10.16,
+   -0.05,
+   -5.9
+  ],
+  "max": [
+   10.16,
+   15.82,
+   2.4
+  ],
+  "center": [
+   0.0,
+   7.885,
+   -1.75
+  ],
+  "size": [
+   20.32,
+   15.87,
+   8.3
+  ],
+  "longest": 20.32,
+  "pivot": true,
+  "drawn": 2338,
+  "script": "Portarias.py"
+ },
+ {
+  "name": "Portaria5",
+  "triangles": 2597,
+  "limit": 3100,
+  "parts": [
+   "Claro_FFD978",
+   "Cor_FFFFFF",
+   "Creme_F3EBDC",
+   "Escuro_BE8018",
+   "Folha_4C9A50",
+   "Janela_FFD690",
+   "Lampada_FFE08A",
+   "Ouro_F2B233",
+   "P2_Creme_F3EBDC",
+   "P2_Folha_4C9A50",
+   "P3_Raio_FFD978",
+   "P4_Coroa_C42C3E",
+   "P4_Coroa_FFD978_Metal",
+   "Pivot",
+   "Vidro_D6ECFF"
+  ],
+  "part_centers": {
+   "Claro_FFD978": [
+    0.0,
+    6.0,
+    -2.05
+   ],
+   "Cor_FFFFFF": [
+    0.0,
+    4.825,
+    -1.16
+   ],
+   "Creme_F3EBDC": [
+    0.355,
+    7.122,
+    -1.92
+   ],
+   "Escuro_BE8018": [
+    0.0,
+    5.785,
+    -2.18
+   ],
+   "Folha_4C9A50": [
+    4.94,
+    2.367,
+    -2.081
+   ],
+   "Janela_FFD690": [
+    1.89,
+    7.07,
+    -2.6
+   ],
+   "Lampada_FFE08A": [
+    0.0,
+    8.3,
+    -1.375
+   ],
+   "Ouro_F2B233": [
+    0.0,
+    7.297,
+    -1.49
+   ],
+   "P2_Creme_F3EBDC": [
+    0.0,
+    11.45,
+    0.0
+   ],
+   "P2_Folha_4C9A50": [
+    0.0,
+    12.821,
+    -0.023
+   ],
+   "P3_Raio_FFD978": [
+    0.0,
+    13.934,
+    -0.35
+   ],
+   "P4_Coroa_C42C3E": [
+    0.164,
+    16.145,
+    -0.7
+   ],
+   "P4_Coroa_FFD978_Metal": [
+    0.143,
+    15.275,
+    -0.7
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Vidro_D6ECFF": [
+    0.0,
+    9.25,
+    0.66
+   ]
+  },
+  "min": [
+   -9.626,
+   -0.05,
+   -5.9
+  ],
+  "max": [
+   9.626,
+   16.315,
+   2.92
+  ],
+  "center": [
+   0.0,
+   8.132,
+   -1.49
+  ],
+  "size": [
+   19.252,
+   16.365,
+   8.82
+  ],
+  "longest": 19.252,
+  "pivot": true,
+  "drawn": 2633,
+  "script": "Portarias.py"
  }
 ]
