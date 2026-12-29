@@ -450,6 +450,11 @@ Config.Invasion = {
 	UnlockedGrace = 1, -- casa sem segurança: segurar o cofre tranca o cofre por StealHold + isto (s); só um roubo estende para OpenFor
 }
 
+-- O LEMBRETE de que dá para roubar a base dos outros (dono, 29/12; contas no Shared/RaidRules, tela no RaidTip). First = quanto depois de a pessoa estar
+-- jogando vem o primeiro, e Every, os seguintes (s). Minutes = o cofre tem de dar pelo menos tantos minutos da máquina dela. Again = quanto vale, na escolha,
+-- quem foi apontado da última vez. Tick = de quanto em quanto tempo se olha (s)
+Config.RaidTip = { First = 240, Every = 420, Minutes = 1.5, Again = 0.4, Tick = 5 }
+
 ---------------------------------------------------------------------
 -- ESTABELECIMENTOS (GDD 7)
 ---------------------------------------------------------------------

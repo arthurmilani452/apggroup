@@ -177,7 +177,7 @@ local function fake(offset)
 	rig.HumanoidRootPart.Anchored = true
 	rig:PivotTo(CFrame.new(pedestal.Position + (offset or Vector3.new(0, 0, 5))))
 	-- save antigo: sem a tabela ShopsRobbed
-	local data = { Stats = { Robberies = 0, Delivered = 0 }, Weapons = {}, Blueprints = {}, Decoders = {}, Pistons = {}, Parts = 0 }
+	local data = { Treadmill = { Tier = 1, Level = 80, Bar = 0 }, Stats = { Robberies = 0, Delivered = 0 }, Weapons = {}, Blueprints = {}, Decoders = {}, Pistons = {}, Parts = 0 }
 	return { Name = "MuseumCheck", UserId = nextId, Parent = Players, Character = rig, CharacterRemoving = noop, pushes = 0,
 		profile = { Data = data }, GetAttribute = function() return nil end, SetAttribute = function() end }
 end

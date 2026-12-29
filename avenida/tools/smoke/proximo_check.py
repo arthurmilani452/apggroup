@@ -58,7 +58,7 @@ local ok, err = pcall(function()
 	local HOME, INSIDE, STREET = CFrame.new(0, 5, 20), CFrame.new(0, 201, 5), CFrame.new(300, 5, 0)
 
 	local function start(over) -- o State de quem acabou o tutorial
-		local s = snapshot({ Wallet = 120, Vault = 0, VaultCap = 1200, Income = 4, House = 1, Fence = 0, Farm = 2, Treadmill = { Tier = 1, Level = 0, Bar = 0 }, Stamina = 0, Parts = 0, Decoders = {}, Pistons = {},
+		local s = snapshot({ Wallet = 120, Vault = 0, VaultCap = 1200, Income = 4, House = 1, Fence = 0, Farm = 2, Treadmill = { Tier = 1, Level = 80, Bar = 0 }, Stamina = 0, Parts = 0, Decoders = {}, Pistons = {},
 			Weapons = { Soco = 1, Chinelo = 1 }, Escape = { Smoke = 0, Banana = 0, Skate = false }, Security = 1, Trophies = TrophyRules.Encode({ Broa = 1 }), Tutorial = Config.Tutorial.Steps + 1, Delivered = 5 })
 		for k, v in over or {} do s[k] = v end
 		return s
@@ -395,27 +395,27 @@ def check(result):
     get = r.get
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
     row(get("quiet") is True, "sem o State, o bilhete chama para roubar, sem botão")
-    row(get("first") == ["FALTAM $300: MÁQUINA 3", True, 40, False, False, True], f"o que ainda falta: a barra em 40% e sem botão, e a velocidade continua na tela ({get('first')})")
-    row(get("grew") == ["FALTAM $120: MÁQUINA 3", 76], f"o dinheiro cresceu: o número e a barra andam ({get('grew')})")
+    row(get("first") == ["FALTAM $300: BASE NÍVEL 3", True, 40, False, False, True], f"o que ainda falta: a barra em 40% e sem botão, e a velocidade continua na tela ({get('first')})")
+    row(get("grew") == ["FALTAM $120: BASE NÍVEL 3", 76], f"o dinheiro cresceu: o número e a barra andam ({get('grew')})")
     row(get("shut") == [True, False, True], f"com o MENU fechado ele para; abriu de novo, o prêmio está lá ({get('shut')})")
     speed = get("speed") or [False, "", "", False]
     row(speed[0] is True and speed[1] != speed[2] and speed[3] is True, f"a velocidade muda e o turbo entra ({speed})")
     mala = get("mala") or ["", False, ""]
-    row(mala[1] is True and mala[2].endswith(": MÁQUINA 3") and get("malaBar") is True, f"segura o prêmio um tempo e passa para a mala, com o relógio e a barra do servidor ({mala}, {get('malaBar')})")
+    row(mala[1] is True and mala[2].endswith(": BASE NÍVEL 3") and get("malaBar") is True, f"segura o prêmio um tempo e passa para a mala, com o relógio e a barra do servidor ({mala}, {get('malaBar')})")
     row(get("ready") == ["PRONTO! MALA COMUM", True, 100, 1], f"a mala abriu: PRONTO!, o botão PEGAR, e o toque fecha o MENU ({get('ready')})")
     row(get("goes") == ["Base", "Door", "MalaPoint", 1] or get("goes") == ["Base", "Door", "MalaPoint", 0], f"o toque traça a rota para casa, depois até a porta e até a bancada, e acaba ({get('goes')})")
     row(bool(get("turn")) and "PRONTO" not in get("turn"), f"ninguém foi buscar: ele dá a vez para outro prêmio ({get('turn')})")
-    row(get("vault") == ["PEGUE NO COFRE: MÁQUINA 3", True, "Base", True], f"o resto está no cofre: manda pegar, e o X da rota cancela ({get('vault')})")
-    row(get("buy") == ["PRONTO! MÁQUINA 3", "Base", "Base"], f"deu para comprar: na rua traça a rota, em casa abre a Base ({get('buy')})")
+    row(get("vault") == ["PEGUE NO COFRE: BASE NÍVEL 3", True, "Base", True], f"o resto está no cofre: manda pegar, e o X da rota cancela ({get('vault')})")
+    row(get("buy") == ["PRONTO! BASE NÍVEL 3", "Base", "Base"], f"deu para comprar: na rua traça a rota, em casa abre a Base ({get('buy')})")
     row(get("mission") == ["PRONTO! MISSÃO +$480", True], f"missão pronta: o toque abre o celular ({get('mission')})")
     going = get("going") or ["", ""]
-    row(going[0] == "PEGUE NO COFRE: MÁQUINA 3" and going[1] and going[1] != going[0], f"enquanto a pessoa vai buscar, o prêmio fica no bilhete; se ela desiste, dá a vez ({going})")
+    row(going[0] == "PEGUE NO COFRE: BASE NÍVEL 3" and going[1] and going[1] != going[0], f"enquanto a pessoa vai buscar, o prêmio fica no bilhete; se ela desiste, dá a vez ({going})")
     row(get("shelf") == ["FALTA 1: TROFÉU DO BAIRRO", "PRONTO! TROFÉU DO BAIRRO", 100, "Base", "Shelf", True], f"a prateleira fechou: PRONTO!, barra cheia, e o toque leva até a estante ({get('shelf')})")
     row(get("source") == ["MISSÃO: QUIOSQUE", True, True], f"um prêmio de fora entra pela NextPrize.Source, e um que quebra não derruba o bilhete ({get('source')})")
     tre = get("treasure") or [""] * 7
     row(tre[0] == tre[1] == tre[5] and tre[2] == "Tesouro: " + tre[3] and get("treasureTitle")[0] == get("treasureTitle")[1] and tre[4] is True and tre[6] is True, f"a rota aponta a loja do próximo tesouro, até encher ou fechar no X ({tre})")
     row(bool((get("calm") or [""])[0]), f"menos movimento: troca do mesmo jeito ({get('calm')})")
-    row(get("english") == "$300 TO GO: MACHINE 3", f"em inglês ({get('english')})")
+    row(get("english") == "$300 TO GO: BASE LEVEL 3", f"em inglês ({get('english')})")
     fit = get("fit") or []
     row(len(fit) == 20 and all(f[2] for f in fit), f"os cinco momentos nas quatro telas ({[f[:3] for f in fit]})")
     small = [f for f in fit if f[4] > f[3] * 1.12]

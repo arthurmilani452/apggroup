@@ -172,7 +172,7 @@ local function fake(name, x, z, y, weapons)
 	nextId -= 1
 	local attrs = {}
 	-- quem não diz as armas é alguém que já pode levar dinheiro do Banco: tutorial terminado e a arma que o golpe pede
-	local data = { Tutorial = Config.Tutorial.Steps + 1, Stats = { Robberies = 0, Delivered = 0 }, Weapons = weapons or { Soco = 1, [B.Weapon] = 1 }, Blueprints = {}, Decoders = {}, Pistons = {}, Parts = 0 }
+	local data = { Treadmill = { Tier = 1, Level = 80, Bar = 0 }, Tutorial = Config.Tutorial.Steps + 1, Stats = { Robberies = 0, Delivered = 0 }, Weapons = weapons or { Soco = 1, [B.Weapon] = 1 }, Blueprints = {}, Decoders = {}, Pistons = {}, Parts = 0 }
 	local p = { Name = name, UserId = nextId, Parent = Players, Character = rigAt(name, x, z, y), CharacterRemoving = noop, attrs = attrs, profile = { Data = data },
 		GetAttribute = function(_, k) return attrs[k] end, SetAttribute = function(_, k, v) attrs[k] = v end }
 	table.insert(crowd, p)
