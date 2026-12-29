@@ -1675,7 +1675,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **O que não está provado:** que era isto que o dono via. A gravação mostra de 21 a 27 quadros por segundo, mas não diz se os gráficos leves estavam ligados. Falta ver numa tela de verdade.
 - **Outros suspeitos, sem mudança:** a entrada e a saída da Cidade Neon (x = 765 e 1005), onde o sol anda até 12 horas em 1,5 segundo e as seis imagens do céu trocam de uma vez, sem carregar antes; a qualidade automática do próprio Roblox, que também corta o que está longe; a neve, que nasce transparente a até 45 studs da câmera: quem corre a 54 por segundo passa por ela antes de ela aparecer inteira.
 
-## O painel do dono (feito em 29/12/2026, ainda não publicado)
+## O painel do dono (feito em 29/12/2026, publicado na versão 430 do lugar)
 
 - **O pedido do dono:** "painel de adm e ter cargo de dono para mim smurfzada27" e "a gente conseguir mandar mensagem, banir o pessoal, dar vip".
 - **Onde abre:** a plaquinha DONO na faixa do MENU, do lado do X. Só na tela da conta dele; o servidor confere cada pedido pelo número da conta, que mora só em `Game/Admin`.
@@ -1699,7 +1699,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 
 - **O pedido do dono, com a foto do poste:** "tira isso aqui", "de todas as bases". Saíram os 21 postes de jardim do caminho das sete bases (`world.py`); o lugar deles fica livre e nada mais do gramado mudou. Os da praça ficam.
 
-## Os quatro painéis de líderes (29/12/2026, ainda não publicado)
+## Os quatro painéis de líderes (29/12/2026, publicado na versão 430 do lugar)
 
 - **O pedido do dono, com as fotos dos dois gramados:** "coloca os paneis de lideres aqui bem grandes e bem feitos, atualizando a cada momento, quero um para os mais ricos, um para os ladroes da semana, um para tempo de jogo, e um para a quadrilha".
 - **O lugar (`builder/ranking.py`):** de um lado da avenida, na frente das casinhas, OS MAIS RICOS (50,6; 64) e LADRÕES DA SEMANA (37,7; 86,3); do outro, ao lado da torre do relógio, QUADRILHAS DA SEMANA (50,6; -64) e TEMPO DE JOGO (37,7; -86,3). Mesmo tamanho (uns 22 x 21), mesma altura e mesmo giro (30 graus para a praça), um lado espelho do outro. Os dois pequenos da boca da avenida saíram, e ela ficou livre.
@@ -1716,22 +1716,22 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Decisão LD3: só avisa quem passou alguém.** O aviso de que entrou no Top 10 só sai com a lista cheia, e uma vez por pessoa em cada servidor: com os placares novos vazios, todo mundo entraria neles no mesmo minuto.
 - **Decisão LD4: a linha VOCÊ** diz o valor da pessoa e quanto falta para o Top 10; dentro dele, quanto falta para o lugar de cima.
 - **Peso, medido no servidor do Roblox com sete pessoas de mentira:** a volta ao vivo leva 0,08 ms, uma novidade na tela 0,03 ms, as listas todas juntas têm 1,8 KB, e montar um painel, 4 ms, uma vez. Cada modelo tem até 3.500 triângulos.
-- **Modelos novos (`art/blender/Lideres.py`), ainda sem número:** `PainelRicos`, `PainelLadroes`, `PainelTempo` e `PainelQuadrilha`. Com 0, aparece a versão redonda em peças. O `PainelRanking` continua no Roblox por causa da versão no ar: nunca atualizar por cima.
+- **Modelos novos (`art/blender/Lideres.py`), no Roblox desde 29/12:** `PainelRicos`, `PainelLadroes`, `PainelTempo` e `PainelQuadrilha`. Com 0, aparece a versão redonda em peças. O `PainelRanking` continua no Roblox por causa da versão no ar: nunca atualizar por cima.
 - **Nunca mudar depois de publicar:** `LadroesSemana_v1_<semana>`, `TempoDeJogo_v1` e o campo `Week.Heists`.
 - **Não conferido:** jogador de verdade, celular de verdade, o retrato das contas nas telas e o Top 10 com os placares cheios de verdade.
 
-## A LOJA NOVA: o 4x, as malas de dinheiro e dar de presente (feito em 29/12/2026, ainda não publicado e DESLIGADO)
+## A LOJA NOVA: o 4x, as malas de dinheiro e dar de presente (feito em 29/12/2026, publicado na versão 430 do lugar)
 
 - **O pedido do dono:** "quando comprar os 2x vai dobrando o cara comprou 2x vai pra 4x", "ter como enviar como presente todos os compraveis na loja para outra pessoa" e "tambem pacotes de dinheiro". Os preços são os que ele aprovou.
-- **Desligado de verdade:** os itens novos estão com `Id = 0` (`Config.Store.Items` e a lista DAR DE PRESENTE logo abaixo dela). Sem número, a loja é a de sempre. Para ligar: criar no Roblox, pôr os números, tirar os criados da lista `WAITING` do `tests/store_spec.luau` e rodar as conferências.
+- **Ligada em 29/12:** os 28 itens (2 passes e 26 produtos) foram criados no Roblox e postos à venda no dia da publicação, com os preços do dono. A loja mostra quem tem número em `Config.Store.Items` e não confere se o item está à venda: quem tirar um item de venda no Roblox tira também o número daqui.
 - **O 4x** é o total: quem tem o 2x e o 4x ganha 4 vezes, não 8. É uma cartela só: 2x, depois 4x, depois É SEU. O 8x não existe, de propósito. O teto do `Config.Bonus` subiu de 10 para 14 para não cortar quem tem o 4x, o VIP, a festa, três amigos e a comunidade ao mesmo tempo.
 - **As malas** pagam 20 min, 1h30, 4 h e 10 h do que a máquina da pessoa rende por minuto, com os passes dela e sem a festa. Abaixo do nível 3 da base vale o nível 3. O valor da cartela fica guardado quando a compra abre: ela nunca recebe menos. Entra só na carteira: nada de coroa, ladrões da semana, missões ou álbum. **Conta para o painel dos mais ricos**, que soma carteira e cofre. Uma mala de 10 h paga de 1,5 a 4 níveis entre o 10 e o 20 e menos de 1 perto do 30.
 - **O presente:** cada item tem um produto só para isso (`Gift_<item>`), do mesmo preço. O servidor confere quem recebe antes de cobrar. A compra passa por três gravações, nesta ordem: o save de quem paga, o de quem recebe, e de novo o de quem paga (`Game/StoreGifts`). Se o servidor cair no meio, sai um presente só. Se a pessoa saiu, o presente fica guardado na LOJA.
 - **O que se ganha de presente fica no save** (`Store.Got`), porque o Roblox não sabe dele. Se o Roblox devolver o dinheiro a quem pagou, o presente continua com quem recebeu: o jogo não fica sabendo. O passe comprado continua fora do save.
-- **Os desenhos** `dinheiro_maco`, `dinheiro_mala` e `dinheiro_caminhao` esperam o envio; até lá valem `mi_dinheiro`, `mi_mala` e `caminhao`.
+- **Os desenhos** `dinheiro_maco`, `dinheiro_mala` e `dinheiro_caminhao` foram enviados em 29/12.
 - **Não provado:** uma compra de verdade e um celular de verdade.
 
-## Os andares por dentro da base (feito em 29/12/2026, ainda não publicado)
+## Os andares por dentro da base (feito em 29/12/2026, publicado na versão 430 do lugar)
 
 - **O pedido do dono:** "pode ter andares pra pessoa roubar tambem", "por dentro dela [tudo cresce junto]", "o jogo nao pode ser facil de zerar", "nao quero deixar poluido".
 - **O que é:** da Pedra (nível 4) em diante a base tem, por dentro, um andar por minério em cima do salão, com um elevador na parede da esquerda. No meio de cada andar, um monte daquele minério que enche em 2 horas, também com o dono fora, até um cheio.
@@ -1745,3 +1745,14 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **O interruptor:** `On` no `Shared/FloorBook`. Desligado, o jogo é o de antes, e o save de quem já tinha andares fica como está.
 - **Arquivos:** `Shared/FloorBook` (números), `FloorLayout` (medidas), `FloorRules` (contas), `FloorRooms` (as peças); `Game/Floors` (quem manda), com o elevador no `Game/Home` e o roubo no `Game/Invasion`; `Floors`, `FloorLift`, `FloorPile`, `FloorPanel` e `FloorRide` (a tela).
 - **Não provado:** ninguém jogou isto. A porta correndo, a viagem, a câmera, o som e o peso num celular de verdade só se veem no jogo.
+
+## O PACOTE DOS 30 NÍVEIS NO AR (29/12/2026, versão 430 do lugar; volta atrás: 427)
+
+- **O que entrou:** a base de 30 níveis (só o prédio, com as sete portarias), os andares por dentro, as dez armas com oito minérios, a velocidade mínima por zona, o começo novo, os quatro painéis de líderes com o Ferro-Velho no lugar novo, a loja nova, o painel do dono, os tesouros dentro do muro, ninguém entra por cima do muro, o lembrete de favoritar e o de roubar a base dos outros, e a rua sem os postes na frente das bases.
+- **Enviados ao Roblox:** 136 modelos e 5 imagens, todos com nome novo: nenhum asset da versão 427 mudou.
+- **Conferido antes de publicar:** 249 regras, 148 arquivos de pytest e as conferências principais no servidor do Roblox com os modelos de verdade. Depois de publicar, o código do jogo no ar saiu igual ao testado (521 scripts).
+- **Voltar para a 427:** o save não se perde (a versão antiga guarda os campos que não conhece), mas quem passou do nível 10 fica sem muro e sem portão enquanto a antiga estiver no ar, e o 4x e os presentes não valem lá. O recibo dos produtos novos espera a versão nova voltar.
+- **Reiniciar todos os servidores ao publicar ou voltar:** um servidor antigo recalcularia o muro de quem comprou na versão nova.
+- **Nunca mudar daqui em diante:** a ordem e o `From` de `LevelBook.Ores`, os campos `Levels`, `Floors`, `Club.Faved`, `Club.Star`, `Store.Got` e `Week.Heists`, e as DataStores `AdmVip_v1`, `LadroesSemana_v1_*` e `TempoDeJogo_v1`.
+- **Antes de religar os vizinhos ou a ficha limpa:** a casa de um vizinho fora do jogo é tratada como nível 1 (`Home.stuckIn`), e `Fence = 0` pode deixar o portão sem abrir.
+- **Não provado:** jogador de verdade, celular de verdade, console de verdade e uma compra de verdade.

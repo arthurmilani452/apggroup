@@ -826,7 +826,7 @@ Tudo aparece e some sozinho. Nada começa com a polícia atrás de você, e com 
 - Deve: a loja está no lugar de um prédio que era só cenário, com um marco grande no telhado e o nome em português ou em inglês, conforme os Ajustes. O caixa paga o mesmo que o da outra lojinha da zona (na 6 ela é a única), e o golpe é só dela. Quem atende leva susto e se esconde. Quando os três itens acabam, ela fecha e abre de novo depois. O item vai para a estante da base e a figurinha entra no álbum. À noite as lâmpadas acendem dentro do vidro.
 - Se falhar: diga a loja e o que você fazia, e mande um print da frente dela.
 
-### Z. A comunidade e o like (ainda não publicados)
+### Z. A comunidade e o like (publicados na versão 425 do lugar)
 
 **130. O presente da comunidade** (uma conta fora do grupo Critter Club Studios)
 - Faça: acabe a lição, abra MENU > PRESENTES e toque em ENTRAR na faixa de baixo. Feche a janela do Roblox sem entrar. Toque de novo e entre. Depois roube uma loja, saia do grupo pelo site, saia do jogo e volte.
