@@ -10,6 +10,9 @@
 	o LENGTH e o centro de cada montador são o maior lado e o centro da caixa deles (out/models.json),
 	então o modelo entra exatamente onde foi desenhado.
 	VISUAIS RAROS: Weapon(id, "RaraPastel") troca só a cara da arma (veja LOOKS, mais embaixo).
+	OS OITO DEGRAUS (Shared/LevelBook.Ores): Weapon(id, visual, degrau) usa o modelo Arma<Id><degrau> ("ArmaTacoMadeira5", de ouro) quando ele existe; os tamanhos e
+	os centros deles estão no Shared/ArmShapes. Sem ele, é a arma de sempre pintada com as cores do minério. O visual raro manda em tudo. O Soco é a luva: a tela a
+	prende na mão (WeaponFX), e ela não é uma ferramenta.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +39,10 @@ local LENGTH: { [string]: number } = {
 	Estilingue = 2.2,
 	TacoAluminio = 4.2,
 	Pistola = 2.18,
+	LancaRede = 2.9,
+	EscopetaEspuma = 3.9,
+	BazucaGrana = 4.1,
+	Soco = 1.2,
 }
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
@@ -80,10 +87,20 @@ local function weldAll(model: Model, root: BasePart)
 	end
 end
 
+-- o modelo do Blender com esse nome: o que todas as telas têm ou, no servidor, o que fica guardado só nele (os degraus: ModelNames.ServerOnly)
+local function sourceOf(name: string): Instance?
+	local folder = ReplicatedStorage:FindFirstChild("Models3D")
+	local found = folder and folder:FindFirstChild(name)
+	if not found and string.match(name, "^Arma%u") then
+		local hidden = game:GetService("ServerStorage"):FindFirstChild("Models3D") -- (na tela de um jogador ele é sempre vazio)
+		found = hidden and hidden:FindFirstChild(name)
+	end
+	return found
+end
+
 -- Usa um modelo 3D importado (Models3D) no lugar das peças, se existir
 local function try3D(id: string, holder: Model, length: number, center: CFrame): boolean
-	local folder = ReplicatedStorage:FindFirstChild("Models3D")
-	local source = folder and folder:FindFirstChild(id)
+	local source = sourceOf(id)
 	if not source then
 		return false
 	end
@@ -180,6 +197,65 @@ builders.Pistola = function(model)
 	part(model, "Sight", Vector3.new(0.16, 0.2, 0.2), CFrame.new(0, 1.18, -1.2), PINK)
 	return handle, Vector3.new(0, 0.78, -2.3), CFrame.new(0, 0.36, -0.65)
 end
+
+---------------------------------------------------------------------
+-- As três de zoeira e a luva: a versão feita por código, enquanto o modelo não chega. Nas mesmas linhas dos visuais raros (LOOKS); uma cor "@1", "@2" ou "@3" é a do
+-- minério (o corpo, a clara e a escura). Tip = o cano; Grip = o tamanho da pega, que fica na origem
+---------------------------------------------------------------------
+type Shape = { Tip: { number }, Grip: { number }, Center: { number }, Parts: { any } }
+local SHAPES: { [string]: Shape } = {
+	-- o canhãozinho de boca larga: o tubo gordo, a corda enrolada em cima e a rede aparecendo na boca
+	LancaRede = { Tip = { 0, 0.72, -1.95 }, Grip = { 0.42, 1, 0.56 }, Center = { 0, 0.42, -0.5 }, Parts = {
+		{ "Bar", "Pega_@3", 0.44, { 0, 0.5, -0.02 }, { 0, -0.5, 0.18 } },
+		{ "Bar", "Tubo_@1", 0.72, { 0, 0.72, 0.7 }, { 0, 0.72, -1.15 } },
+		{ "Egg", "Fundo_@2", { 0.76, 0.76, 0.5 }, { 0, 0.72, 0.72 } },
+		{ "Bar", "Boca_@2", 1.0, { 0, 0.72, -1.12 }, { 0, 0.72, -1.5 } },
+		{ "Bar", "Boca_@3", 1.14, { 0, 0.72, -1.42 }, { 0, 0.72, -1.58 } },
+		{ "Egg", "Rede_F3EBDC", { 0.8, 0.8, 0.62 }, { 0, 0.72, -1.6 } },
+		{ "Rod", "Corda_FF8A2B", { 0.82, 0.07 }, { 0, 0.72, -1.7 } },
+		{ "Rod", "Corda_FF8A2B", { 0.82, 0.07 }, { 0, 0.72, -1.7 }, { 0, 0, 90 } },
+		{ "Rod", "Carretel_@3", { 0.56, 0.5 }, { 0, 1.2, -0.1 }, { 0, 0, 90 } },
+		{ "Rod", "Carretel_FF8A2B", { 0.66, 0.34 }, { 0, 1.2, -0.1 }, { 0, 0, 90 } },
+		{ "Bar", "Punho_@3", 0.32, { 0, 0.5, -0.92 }, { 0, -0.12, -0.98 } },
+	} },
+	-- a espingarda de espuma: dois canos, a garrafa de sabão em cima e a coronha gorda
+	EscopetaEspuma = { Tip = { 0, 0.72, -2.55 }, Grip = { 0.4, 0.95, 0.5 }, Center = { 0, 0.45, -0.65 }, Parts = {
+		{ "Bar", "Pega_@3", 0.42, { 0, 0.42, -0.04 }, { 0, -0.48, 0.2 } },
+		{ "Pod", "Coronha_@3", 0.66, { 0, 0.5, 0.1 }, { 0, 0.24, 1.3 } },
+		{ "Box", "Caixa_@1", { 0.62, 0.62, 1.2 }, { 0, 0.64, -0.42 } },
+		{ "Bar", "Cano_@1", 0.4, { 0.21, 0.74, -0.9 }, { 0.21, 0.74, -2.3 } },
+		{ "Bar", "Cano_@1", 0.4, { -0.21, 0.74, -0.9 }, { -0.21, 0.74, -2.3 } },
+		{ "Bar", "Bico_@2", 0.54, { 0.22, 0.74, -2.2 }, { 0.22, 0.74, -2.5 } },
+		{ "Bar", "Bico_@2", 0.54, { -0.22, 0.74, -2.2 }, { -0.22, 0.74, -2.5 } },
+		{ "Egg", "Espuma_F1EEFA", { 0.5, 0.46, 0.4 }, { 0.1, 0.8, -2.5 } },
+		{ "Egg", "Garrafa_7FD6FF", { 0.56, 0.54, 1.05 }, { 0, 1.16, -0.45 } },
+		{ "Egg", "Espuma_F1EEFA", { 0.44, 0.4, 0.44 }, { 0, 1.24, -0.92 } },
+		{ "Egg", "Tampa_FF8A2B", { 0.36, 0.36, 0.3 }, { 0, 1.16, 0.1 } },
+		{ "Pod", "Bomba_FF8A2B", 0.56, { 0, 0.5, -1.05 }, { 0, 0.5, -1.85 } },
+	} },
+	-- a bazuca: o tubão que vai no ombro, os aros, a moeda do lado e as notas aparecendo na boca
+	BazucaGrana = { Tip = { 0, 0.8, -2.35 }, Grip = { 0.42, 1, 0.52 }, Center = { 0, 0.55, -0.3 }, Parts = {
+		{ "Bar", "Pega_@3", 0.42, { 0, 0.5, -0.02 }, { 0, -0.5, 0.16 } },
+		{ "Bar", "Tubo_@1", 0.8, { 0, 0.8, 1.45 }, { 0, 0.8, -1.8 } },
+		{ "Bar", "Aro_@2", 1.02, { 0, 0.8, -1.7 }, { 0, 0.8, -2.05 } },
+		{ "Bar", "Aro_@2", 0.96, { 0, 0.8, 1.3 }, { 0, 0.8, 1.66 } },
+		{ "Bar", "Faixa_63B96A", 0.86, { 0, 0.8, -0.75 }, { 0, 0.8, -1.25 } },
+		{ "Bar", "Faixa_F6E3A8", 0.89, { 0, 0.8, -0.94 }, { 0, 0.8, -1.06 } },
+		{ "Rod", "Moeda_FFC83D", { 0.62, 0.92 }, { 0, 0.8, 0.45 }, { 0, 0, 90 } },
+		{ "Box", "Nota_63B96A", { 0.6, 0.26, 0.5 }, { 0.02, 0.92, -2.12 }, { 14, 8, 6 } },
+		{ "Box", "Nota_3F8F50", { 0.54, 0.22, 0.46 }, { -0.04, 0.66, -2.1 }, { -10, -10, -8 } },
+		{ "Bar", "Punho_@3", 0.32, { 0, 0.5, -0.86 }, { 0, -0.1, -0.92 } },
+		{ "Box", "Mira_FF8A2B", { 0.14, 0.34, 0.5 }, { 0, 1.34, -0.2 } },
+	} },
+	-- a luva de boxe: o punho fechado para a frente (-Z), o polegar e o cano que cobre o pulso
+	Soco = { Tip = { 0, 0, -0.6 }, Grip = { 0.2, 0.2, 0.2 }, Center = { 0, 0, -0.05 }, Parts = {
+		{ "Egg", "Luva_@1", { 1.04, 1.0, 1.02 }, { 0, 0.02, -0.12 } },
+		{ "Egg", "Luva_@2", { 0.86, 0.5, 0.56 }, { 0, 0.22, -0.34 } },
+		{ "Egg", "Dedao_@1", { 0.4, 0.4, 0.62 }, { -0.44, 0.2, -0.04 } },
+		{ "Bar", "Cano_@3", 0.94, { 0, 0, 0.26 }, { 0, 0, 0.52 } },
+		{ "Bar", "Friso_@2", 1.0, { 0, 0, 0.42 }, { 0, 0, 0.5 } },
+	} },
+}
 
 ---------------------------------------------------------------------
 -- As armas raras: outra cara para a mesma arma (a força, o alcance e a pega são os da base)
@@ -333,9 +409,29 @@ local function roundOff(p: Part)
 	mesh.Parent = p
 end
 
-local function drawLook(model: Model, rows: { any })
+-- as cores do minério de um degrau, em hexadecimal: o corpo, a clara e a escura
+local tones: { [number]: { string } } = {}
+local function toneOf(star: number): { string }
+	local out = tones[star]
+	if not out then
+		out = {}
+		local ores = (require(script.Parent.LevelBook) :: any).Ores
+		for i, c in ores[math.clamp(star, 1, #ores)].Tone do
+			out[i] = string.format("%02X%02X%02X", c[1], c[2], c[3])
+		end
+		tones[star] = out
+	end
+	return out
+end
+
+local function drawLook(model: Model, rows: { any }, tone: { string }?)
 	for _, row in rows do
 		local form, name = row[1], row[2]
+		if tone then
+			name = string.gsub(name, "@(%d)", function(n: string): string
+				return tone[tonumber(n) :: number]
+			end)
+		end
 		local hex, glow = string.match(name, "_(%x+)_?(%a*)$")
 		local color = Color3.fromHex(hex :: string)
 		local material = if glow == "Neon" then Enum.Material.Neon else nil
@@ -365,11 +461,66 @@ local function drawLook(model: Model, rows: { any })
 	end
 end
 
+for id, shape in SHAPES do
+	builders[id] = function(model)
+		local handle = part(model, "Handle", Vector3.new(table.unpack(shape.Grip)), CFrame.new(), Color3.fromHex("7A4C2A"))
+		handle.Transparency = 1
+		return handle, Vector3.new(table.unpack(shape.Tip)), CFrame.new(table.unpack(shape.Center))
+	end
+end
+
+-- o nome do modelo de um degrau, e o maior lado e o centro dele (Shared/ArmShapes, tirado da ficha dos modelos); sem ficha, os da arma de sempre
+function WeaponBuilder.Name(id: string, star: number): string
+	return "Arma" .. id .. star
+end
+
+local function shapeOf(id: string, star: number, center: CFrame): (number, CFrame)
+	local row = (require(script.Parent.ArmShapes) :: any)[WeaponBuilder.Name(id, star)]
+	if row then
+		return row[1], CFrame.new(row[2], row[3], row[4])
+	end
+	return LENGTH[id] or 2, center
+end
+
+-- Sem o modelo do degrau, a arma de sempre se pinta com o minério: que peça vai com a cor do corpo (1), com a clara (2) e com a escura (3). As que não estão aqui (a
+-- fita vermelha do taco, o elástico, o bico da pistola) ficam como são: é o que faz a arma continuar sendo ela. Os nomes são os do modelo do Blender e os das peças
+local COAT: { [string]: { [string]: number } } = {
+	Chinelo = { Sole = 1, Insole = 2, Strap = 3, Handle = 1, StrapL = 3, StrapR = 3 },
+	TacoMadeira = { Bat = 1, Knob = 3, Handle = 3, Head = 1, Cap = 1 },
+	PeDeCabra = { Bar = 1, Tip = 2, Handle = 1, Hook = 1, Claw = 2, Grip = 3 },
+	Estilingue = { Wood = 1, Wrap = 3, Handle = 3, ForkL = 1, ForkR = 1 },
+	TacoAluminio = { Bat = 1, Knob = 2, Handle = 3, Head = 1, Cap = 1 },
+	Pistola = { Body = 1, Top = 2, Grip = 3, Handle = 3, Barrel = 2 },
+}
+-- o quanto a pele do degrau espelha: do ouro em diante a arma pega a luz do céu
+local SHEEN = { 0, 0, 0.02, 0.1, 0.16, 0.12, 0.12, 0.2 }
+
+local function coat(model: Model, id: string, star: number)
+	local map = COAT[id]
+	if not map then
+		return
+	end
+	local tone = toneOf(star)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local n = map[string.match(d.Name, "^%a+") or ""]
+			if n then
+				d.Color = Color3.fromHex(tone[n])
+				d.Reflectance = SHEEN[math.clamp(star, 1, #SHEEN)]
+				if d.Material == Enum.Material.Wood and star ~= 1 or d.Material == Enum.Material.Metal and star < 3 then
+					d.Material = Enum.Material.SmoothPlastic
+				end
+			end
+		end
+	end
+end
+
 --[[ Monta a arma. Devolve (model, handle, muzzleAttachment).
 	O Handle fica na origem; a ponta (Muzzle) marca de onde sai o rastro.
+	star = o degrau (1 a 8); nil = a arma de sempre, sem minério (a cena de uma arma rara).
 	look = o nome do visual raro (RaraPastel...), ou nil: a arma de sempre. O Handle e o Muzzle são os da arma base; um visual que não é desta
 	arma (ou que não existe) não muda nada. ]]
-function WeaponBuilder.Weapon(id: string, look: string?): (Model, BasePart, Attachment)
+function WeaponBuilder.Weapon(id: string, look: string?, star: number?): (Model, BasePart, Attachment)
 	local build = builders[id] or builders.Pistola
 	local model = Instance.new("Model")
 	model.Name = id
@@ -394,8 +545,20 @@ function WeaponBuilder.Weapon(id: string, look: string?): (Model, BasePart, Atta
 			drawLook(shape, rare.Parts)
 			shape.Parent = model
 		end
+	elseif star and try3D(WeaponBuilder.Name(id, star), model, shapeOf(id, star, center)) then
+		handle.Transparency = 1
 	elseif try3D(id, model, LENGTH[id] or 2, center) then
 		handle.Transparency = 1
+		if star then
+			coat(model, id, star)
+		end
+	elseif SHAPES[id] then
+		local body = Instance.new("Model")
+		body.Name = "Model3D"
+		drawLook(body, SHAPES[id].Parts, toneOf(star or 1))
+		body.Parent = model
+	elseif star then
+		coat(model, id, star)
 	end
 	weldAll(model, handle)
 	model.PrimaryPart = handle

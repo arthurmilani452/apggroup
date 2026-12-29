@@ -13,7 +13,8 @@
 	                                           corpos já montados (PedestrianBodies, GuardBody); e o miolo
 	                                           do Banco Cofrão (o cofre por dentro, a montanha, o relógio, as pilhas, a furadeira e as peças dos
 	                                           robôs): quem o entrega, quando o golpe existe, é o servidor do golpe. O DELEGADO ROBÔ, a rosquinha e
-	                                           os buracos dele também: o Game/Robo os empresta às telas do aviso até ele ir embora
+	                                           os buracos dele também: o Game/Robo os empresta às telas do aviso até ele ir embora. E os 72 degraus das armas
+	                                           (ArmaTacoMadeira5): a tela recebe os que estão na mão de alguém e os que olhou na loja (Models.Show)
 	  ModelNames.Redone(modelos, nome)      -> foi refeito com outro nome, ou saiu do mapa? O povo da rua de antes (Ped<Quem>, quando há Pov<Quem>), as
 	                                           luminárias de antes do vidro e as bengalas continuam na lista para a versão de antes, e nesta ninguém os usa:
 	                                           o Models não os carrega
@@ -54,6 +55,7 @@ function ModelNames.ServerOnly(name: string): boolean
 	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^EsteiraTema%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
 		or BODIES[string.match(name, "^(%u%l%l)%u") or ""] == true or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
 		or string.match(name, "^Pol2%u") ~= nil -- a tropa nova (Config.TroopLook)
+		or (string.match(name, "^Arma%u%a+%d$") ~= nil and string.match(name, "^ArmaSoco") == nil) -- os degraus das armas (a luva do Soco é cada tela que prende na mão)
 end
 
 function ModelNames.Redone(models: { [string]: number }, name: string): boolean
