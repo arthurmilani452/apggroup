@@ -686,7 +686,7 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			end },
 		}
 		if spec.hits and not server then -- (a barra das armas e o botão do celular não entram aqui)
-			for _, name in { "Hud", "HudLayout", "ShopView", "ArmRules", "AssetIds", "Skin", "Toy", "WeaponBar" } do
+			for _, name in { "Hud", "HudLayout", "ShopView", "ArmRules", "AssetIds", "Skin", "Toy", "WeaponBar", "ArmPhoto" } do
 				made[name] = made[name] or fake(name)
 			end
 		end

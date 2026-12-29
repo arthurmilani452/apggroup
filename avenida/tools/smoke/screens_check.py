@@ -25,7 +25,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 
 CLIENT = os.path.join(game_check.SRC, "StarterPlayer", "StarterPlayerScripts")
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "GuardPanel", "BasePanel",
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PrizeWords", "ScreenTurn", "MissionBoard", "Missions", "ArmPhoto", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "SettingsPanel", "FeedbackPanel", "MintPanel", "ShelfPanel", "RebirthPanel", "GuardPanel", "BasePanel",
            "Wayfinder", "RouteGuide", "CardArt", "CardFX", "CardPanel", "PhonePanel", "Hud", "NextPrize", "MenuPanel", "StorePanel", "PartyFX", "TutorialUI", "EscapeBar", "WeaponBar", "AttackInput", "MuseumScreen", "NightCard", "Natal", "NightLights", "Weather")
 FAKES = ("Players", "GuiService", "UserInputService", "RunService", "ContextActionService", "ProximityPromptService", "StarterGui")
 WEAPONS = ("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
@@ -55,6 +55,8 @@ def client_source(name):
     if name == "StorePanel":
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Store", 20) :: any', "_G.Tela.Store :: any", name)
         text = swap(text, 'game:GetService("MarketplaceService")', "(_G.Tela.MarketplaceService :: any)", name)
+    if name == "StoreGift":  # o aviso do servidor: aqui, quem chama é o teste
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes")', "(_G.Tela.Remotes :: any)", name)
     if name == "PartyFX":  # os foguetes e a pose: aqui só se conta onde estouram (o desenho deles é do anim_check)
         text = swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
         text = swap(text, 'require(script.Parent:WaitForChild("BodyAnim"))', "{ Play = function() return nil end }", name)
@@ -419,7 +421,7 @@ task.spawn(function() ok, err = pcall(function()
 	r.rows = 0
 	for _, c in find("Items"):GetChildren() do if c:IsA("TextButton") then r.rows += 1 end end
 	r.viewports = 0
-	for _, d in panels:GetDescendants() do if d:IsA("ViewportFrame") then r.viewports += 1 end end
+	for _, d in panels:GetDescendants() do if d:IsA("ViewportFrame") and d.Name ~= "Photo" then r.viewports += 1 end end -- (Photo: a foto parada das armas que ainda não têm desenho)
 	r.spin = step:Count()
 	-- o 3D é o modelo do Blender
 	local mesh = find("Weapon") and find("Weapon"):FindFirstChildWhichIsA("MeshPart", true)
@@ -449,7 +451,7 @@ task.spawn(function() ok, err = pcall(function()
 	task.wait(0.55)
 	r.wallet = find("WalletChip").Value.Text
 	r.star = find("Card").Left.Text
-	r.owned = { find("PeDeCabra").Tag.Text.Text, find("PeDeCabra").Star1.Visible, find("PeDeCabra").Star2.Visible }
+	r.owned = { find("PeDeCabra").Tag.Text.Text, find("PeDeCabra").Ore.Visible, find("PeDeCabra").Ready.Visible, find("Ladder").Visible }
 	shot("comprou")
 	-- o servidor recusa: o botão volta e nada de carimbo
 	task.wait(M.BuyQuiet)
@@ -995,6 +997,7 @@ task.spawn(function() ok, err = pcall(function()
 	local bat = arm("TacoMadeira")
 	arm("Chinelo") arm("PeDeCabra") arm("Estilingue") arm("TacoAluminio")
 	local gun = arm("Pistola", 6)
+	arm("LancaRede") arm("EscopetaEspuma") arm("BazucaGrana")
 	task.wait(0.2)
 	local function row_() -- os quadradinhos, da esquerda para a direita
 		local t = {}
@@ -1683,14 +1686,14 @@ def check(result):
     sliced, tight = skin_fit(result.get("shots") or {})
     row(sliced > 300 and not tight, f"as bordas do kit cabem em todos os botões e cartões ({sliced} imagens; apertadas: {tight[:6]})")
     row(get("opened") is True and get("door") is True and get("doorGone") is True, "o balcão abre a loja, a porta de aço cobre e sai sozinha")
-    row(get("rows") == 7 and get("first") == "PÉ DE CABRA", f"sete armas na lista; abre na primeira que falta ({get('first')})")
+    row(get("rows") == 10 and get("first") == "PÉ DE CABRA", f"dez armas na lista; abre na primeira que falta ({get('first')})")
     row(get("viewports") == 1 and get("mesh") is True and get("spin") == 1, "um modelo 3D só, o do Blender, girando")
     row(get("need") == "$25.000" and get("needNote") == "FALTAM $17.000 + PLANTA", f"o botão é o preço e a linha de cima diz quanto falta e que falta a Planta ({get('need')} / {get('needNote')})")
     row(get("noCall") is True, "sem dinheiro não chama o servidor: avisa o motivo")
     row(get("canBuy") == ["$25.000", "COMPRAR", "green"] and get("busy") == "Comprando…", f"dá para comprar; esperando o servidor o botão avisa ({get('canBuy')} / {get('busy')})")
     row(get("once") == 1 and get("call") == ["Weapon", "PeDeCabra"], f"onze toques seguidos, uma compra ({get('once')}, {get('call')})")
     row(get("stamp") == "É SEU!" and get("wallet") == "$35.000" and get("midCount") != "$35.000", f"carimbo, e o dinheiro conta até o novo valor ({get('stamp')}, {get('midCount')} até {get('wallet')})")
-    row(get("owned") == ["SEU", True, False] and get("star") == "SUBIR ESTRELA", f"a arma vira sua na lista e o botão passa a falar da estrela ({get('owned')} / {get('star')})")
+    row(get("owned") == ["SEU", True, True, True] and get("star") == "SUBIR PARA PEDRA", f"a arma vira sua na lista, com o disco do minério, e o botão passa a falar do próximo ({get('owned')} / {get('star')})")
     row(get("refused") is True, "compra recusada: sem carimbo, e o botão volta a funcionar")
     row(get("piston") == "PISTÃO FERRO" and get("spinIcon") == 0 and get("decoder") == "SÓ NO ASSALTO", f"abas trocam o conteúdo e param o giro do 3D ({get('piston')}, {get('decoder')})")
     row(get("far") is True, "longe do balcão a loja fecha")
@@ -1770,7 +1773,7 @@ def check(result):
     row(get("tokens") == ["-", "17"], f"a ficha das peças fica escondida e só aparece um instante quando elas mudam ({get('tokens')})")
     row(get("breath") == [False, True, False], f"o fôlego só aparece quando gasta, e some cheio ({get('breath')})")
     arms = get("arms") or {}
-    row(arms.get("robloxBar") is True and arms.get("alone") is True and arms.get("shown") is True and arms.get("row") == "Soco Chinelo TacoMadeira PeDeCabra Estilingue TacoAluminio Pistola",
+    row(arms.get("robloxBar") is True and arms.get("alone") is True and arms.get("shown") is True and arms.get("row") == "Soco Chinelo TacoMadeira PeDeCabra Estilingue TacoAluminio Pistola LancaRede EscopetaEspuma BazucaGrana",
         f"a barra das armas é nossa (a do Roblox sai), some com só o punho e mostra uma por arma, na ordem da loja ({arms})")
     row(arms.get("hand") == "TACO DE MADEIRA" and arms.get("ammo") == "6", f"a arma na mão sobe, acende e diz o nome; a pistola mostra as balas ({arms.get('hand')}, {arms.get('ammo')})")
     row(arms.get("shade") is True and arms.get("ready") is True and arms.get("reload") is True, "bateu: o quadradinho escurece e clareia até dar para bater de novo; sem bala, a barrinha da recarga")

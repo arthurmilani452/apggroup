@@ -504,7 +504,7 @@ return function(t)
 		}
 		w.beeps, w.tasks = {}, {}
 		local services: { [string]: any } = {
-			ReplicatedStorage = new("ReplicatedStorage", nil, nil, { new("Folder", "Shared", nil, { new("ModuleScript", "Config"), new("ModuleScript", "HomeAlarmRules"), new("ModuleScript", "Locale"), new("ModuleScript", "LevelBook"), new("ModuleScript", "LevelRules") }), new("Folder", "Remotes", nil, { new("RemoteEvent", "Alarm") }) }),
+			ReplicatedStorage = new("ReplicatedStorage", nil, nil, { new("Folder", "Shared", nil, { new("ModuleScript", "Config"), new("ModuleScript", "HomeAlarmRules"), new("ModuleScript", "LevelBook"), new("ModuleScript", "LevelRules"), new("ModuleScript", "Locale") }), new("Folder", "Remotes", nil, { new("RemoteEvent", "Alarm") }) }),
 			Players = { LocalPlayer = player, GetPlayerByUserId = function(_, id) return if id == 2 then { DisplayName = "Beto", UserId = 2 } else nil end },
 			RunService = { RenderStepped = frame, Heartbeat = frame }, SoundService = soundService,
 			TweenService = { Create = function(_, one, _, goal) return { Play = function() for key, value in goal do one[key] = value end end, Cancel = function() end } end }, Workspace = world,

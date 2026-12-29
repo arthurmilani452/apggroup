@@ -12,7 +12,7 @@ return function(t)
 		RightHip = true, RightKnee = true, RightAnkle = true, LeftHip = true, LeftKnee = true, LeftAnkle = true,
 	}
 	local NAMES = {
-		"Punch", "Melee", "Throw", "Shoot", "Carry", "GrabCash", "Dizzy", "ThrowSmoke", "DropBanana", "Slip", "SkateOn", "SkateRide",
+		"Punch", "Melee", "Throw", "Shoot", "Carry", "GrabCash", "Dizzy", "ThrowSmoke", "DropBanana", "Slip", "NetHop", "SkateOn", "SkateRide",
 		"SkateFall", "HideJump", "HideOut", "SewerDown", "SewerUp", "Escaped", "VipPose", "Leap", "SewerPeek", "Shrug",
 		"HomeKey", "HomeSneak", -- entrando em casa
 		"DiveReady", "Dive", "DiveDown", "Brace", "Pant", "Stumble", -- a perseguição da polícia
@@ -22,7 +22,7 @@ return function(t)
 		"PetDog", -- o carinho no cachorro da casa
 	}
 	local LOOPS = {
-		Carry = true, Dizzy = true, SkateRide = true, HomeSneak = true, Brace = true, Pant = true, HandsUp = true, Panic = true, CountCash = true, TipToe = true, Winded = true,
+		Carry = true, Dizzy = true, NetHop = true, SkateRide = true, HomeSneak = true, Brace = true, Pant = true, HandsUp = true, Panic = true, CountCash = true, TipToe = true, Winded = true,
 		WheelSit = true, ParasolFly = true,
 	}
 

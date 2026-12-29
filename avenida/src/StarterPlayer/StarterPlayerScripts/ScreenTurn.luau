@@ -26,7 +26,7 @@ local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local ScreenTurn = {}
 
 local HOLD = 20 -- s: nenhum prompt e nenhuma cena seguram mais que isto (o que some sem avisar não prende a tela)
-local CARDS = { "Delivery", "NatalCall", "MissionCall", "GangCall", "AlbumCall", "RideCall" } -- os cartões grandes da coluna dos avisos
+local CARDS = { "Delivery", "NatalCall", "MissionCall", "GangCall", "AlbumCall", "RideCall", "StoreGift" } -- os cartões grandes da coluna dos avisos
 -- as festas e os prêmios que não moram na coluna nem são cena (a tela e, se ela fica depois, a peça que conta): a figurinha colando, o prêmio do robô, a
 -- mala abrindo, o cartaz da festa do servidor, e a corrida, com o tempo de quem corre e a placa do dinheiro na chegada
 local PRIZES = { { "AvenidaAlbum" }, { "AvenidaRoboCard" }, { "AvenidaMala" }, { "AvenidaParty", "PartyTitle" }, { "AvenidaRace", "Watch" } }

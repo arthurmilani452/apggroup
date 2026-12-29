@@ -26,7 +26,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-SERVER = ("Registry", "Models", "Bonus", "NoteRain", "Armored", "Combat", "Robo")
+SERVER = ("Registry", "Models", "Bonus", "NoteRain", "Armored", "Pace", "Combat", "Robo")
 CLOCKED = ("RoboFight", "RoboScene", "RoboMini", "Cutscenes", "ArmoredTruck", "SceneKit", "FX", "Juice")
 OURS = re.compile(r"Robo|ClientCheck|\[FX\]|Combat|Armored|Critters|Cutscenes")
 

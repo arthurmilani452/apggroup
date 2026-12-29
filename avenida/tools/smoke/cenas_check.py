@@ -26,7 +26,7 @@ import screens_check  # noqa: E402
 # as cenas (na ordem do módulo Scenes): as que ainda não existem ficam de fora
 SCENES = ("BaseUp", "MugShot", "VaultCam", "Crowd", "LiveBody", "Cheer", "ZoneTitle")
 MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "Alarm", "ZoneLight", "NightLights", "Opening", "CopLights", "Cutscenes", "PanelKit",
-           "JunkShop", "MintPanel", "BaseSign", "BaseNear", "MintFX", "ShopAlarmEdge", "SceneKit", "Mood", "ClipCook", "Clerks", *SCENES, "Scenes")
+           "ArmPhoto", "JunkShop", "MintPanel", "BaseSign", "BaseNear", "MintFX", "ShopAlarmEdge", "SceneKit", "Mood", "ClipCook", "Clerks", *SCENES, "Scenes")
 GAME = ("Models", "Registry", "PlotBuilder")
 
 

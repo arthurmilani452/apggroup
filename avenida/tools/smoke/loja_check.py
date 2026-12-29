@@ -7,7 +7,8 @@ prova, a roda de danças, a oferta na hora certa, o relógio do turbo e da festa
     python3 avenida/tools/smoke/loja_check.py --dump <a.json> # também grava a árvore das telas, para desenhar o estudo de composição
 
 Os módulos são os de avenida/src, com um boneco R15 criado pelo Roblox. Os IDs são os de verdade, do Config; a primeira parte apaga, SÓ aqui
-dentro, os dos itens novos, para conferir que o que não existe no Roblox não aparece. Nenhuma compra é feita. Não exercitado: o dedo num botão, o som, o desenho numa tela de verdade e o convite de compra do Roblox.
+dentro, os dos itens novos, para conferir que o que não existe no Roblox não aparece; e a parte do 4x, das malas de dinheiro e dos presentes põe
+números de mentira nos que o dono ainda não criou. Nenhuma compra é feita. Não exercitado: o dedo num botão, o som, o desenho numa tela de verdade e o convite de compra do Roblox.
 """
 import json
 import os
@@ -21,7 +22,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "FriendPanel", "BodyAnim", "FX", "StoreFX", "Doll", "StorePanel", "StoreOffer", "DanceWheel",
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "FriendPanel", "BodyAnim", "FX", "StoreFX", "Doll", "StorePanel", "StoreGive", "StoreGift", "StoreOffer", "DanceWheel",
            "Hud", "PartyFX")
 
 
@@ -244,6 +245,93 @@ local ok, err = pcall(function()
 	settle()
 	r.left, r.preLeft = #panels:GetChildren(), pre:Count()
 	mine({})
+
+	---------------------------------------------------------------------
+	-- o que o dono ainda vai criar, com números de mentira: o 4x, as malas de dinheiro e dar de presente
+	---------------------------------------------------------------------
+	do
+		local fake = {}
+		for key, item in Store.Items do
+			if (item.Kind == "Pass" or item.Kind == "Product") and item.Id == 0 then
+				table.insert(fake, item)
+				item.Id = 9000 + #fake
+			end
+		end
+		r.newOnes = #fake
+		local before = _G.Tela.Store.InvokeServer
+		local PEOPLE = { { Id = 156, Name = "PipocaDoida", Amount = 540000 }, { Id = 157, Name = "RexBananada", Why = "GIFT_HAS" }, { Id = 158, Name = "LolaTurbo99", Why = "GIFT_WAIT" } }
+		_G.Tela.Store.InvokeServer = function(_, action, id, to)
+			table.insert(orders, action .. (if id then " " .. id else "") .. (if to then " " .. to else ""))
+			if action == "Who" then return true, nil, PEOPLE end
+			return orderAnswer(action, id)
+		end
+		local CASH = { Cash = { Cash1 = 780000, Cash2 = 3510000, Cash3 = 9360000, Cash4 = 3.168e21 } }
+		view = Vector2.new(1280, 720)
+		mine({}, CASH) StorePanel.Open("Money") task.wait(0.8)
+		r.pages = { body():FindFirstChild("TabForte") ~= nil, body():FindFirstChild("TabDinheiro") ~= nil, body():FindFirstChild("TabEstilo") ~= nil }
+		r.two = { number(face(button(body().Cards.Money))), body().Cards.Party:FindFirstChild("Gift") == nil, body().Cards.Money:FindFirstChild("Gift") ~= nil }
+		mine({ Money = true }, CASH) task.wait(0.2)
+		local four = body().Cards.Money4
+		r.four = { body().Cards:FindFirstChild("Money") == nil, number(face(button(four))), four.Picture.Step.Text1.Text, four.Picture.Step.Text2.Text, four.What.Text }
+		press[button(four)]() task.wait()
+		r.fourOrder = orders[#orders]
+		mine({ Money = true, Money4 = true }, CASH) task.wait(0.2)
+		r.fourMine = { face(button(body().Cards.Money4)), body().Cards.Money4.Term.Text }
+		press[body().TabDinheiro]() task.wait(0.8)
+		r.cash = {}
+		for _, key in { "Cash1", "Cash2", "Cash3", "Cash4" } do local c = body().Cards[key] table.insert(r.cash, c.Term.Text .. " " .. number(face(button(c)))) end
+		-- o presente: a lista, a pergunta e só então o pedido
+		table.clear(orders)
+		press[body().Cards.Cash2.Gift]() task.wait(0.5)
+		local side = body().Side
+		r.who = { orders[1], side.People.Person1.Who.Text, side.People.Person1.Say.Text, side.People.Person2.Say.Text, side.People.Person3.Say.Text }
+		r.whoFace = side.People.Person1.Face.Photo.Image
+		press[side.People.Person2]() task.wait(0.1)
+		r.whoNo = body().Side:FindFirstChild("Ask") == nil and #orders == 1
+		press[side.People.Person1]() task.wait(0.4)
+		r.sure = { body().Side.Ask.Sure.Text .. " " .. body().Side.Ask.For.Text, body().Side.Ask.Gains.Text, face(body().Side.Primary), #orders }
+		press[body().Side.Primary]() task.wait(0.4)
+		r.gave = { orders[2], body():FindFirstChild("Cards") ~= nil }
+		-- o guardado: a mesma página, sem preço
+		mine({}, { Cash = CASH.Cash, Bag = { { Key = "Vip" } } }) task.wait(0.2)
+		r.bag = { body().Bag.What.Text }
+		press[body().Bag.Hand]() task.wait(0.4)
+		press[body().Side.People.Person1]() task.wait(0.4)
+		table.insert(r.bag, body().Side.Ask.For.Text)
+		table.insert(r.bag, face(body().Side.Primary))
+		press[body().Side.Primary]() task.wait(0.2)
+		table.insert(r.bag, orders[#orders])
+		StorePanel.Toggle() settle()
+		-- quem recebe: a caixa abre no alto
+		local top, column = Instance.new("ScreenGui"), Instance.new("Frame")
+		top.Name, top.Parent, column.Name, column.Size, column.Parent = "PresenteProva", playerGui, "Toasts", UDim2.fromOffset(470, 10), top
+		local StoreGift = require(Client.StoreGift)
+		StoreGift.Start({ Host = column, Order = function() return 1 end })
+		StoreGift.Show({ Id = 156, Name = "PipocaDoida", Key = "Cash3", Amount = 9360000 })
+		task.wait(2.6)
+		local got = column:FindFirstChild("StoreGift")
+		r.got = if got then { got.From.Text, got.Item.Text, got.Gives.Text } else {}
+		task.wait(5)
+		r.gotGone = column:FindFirstChild("StoreGift") == nil
+		-- as fotos
+		calm(true)
+		for _, s in { { "pc", 1280, 720, "pt" }, { "celular", 844, 390, "pt" }, { "celular_en", 844, 390, "en" }, { "empe", 390, 844, "pt" } } do
+			view = Vector2.new(s[2], s[3]) Locale.Set(s[4])
+			mine({ Money = true }, CASH)
+			StorePanel.Open("Kit") task.wait(0.1) grab(s[1] .. "_novo_melhorias", panels)
+			press[body().TabDinheiro]() task.wait(0.05) grab(s[1] .. "_novo_dinheiro", panels)
+			press[body().Cards.Cash2.Gift]() task.wait(0.1) grab(s[1] .. "_novo_pessoas", panels)
+			press[body().Side.People.Person1]() task.wait(0.05) grab(s[1] .. "_novo_pergunta", panels)
+			StorePanel.Toggle() settle()
+		end
+		StoreGift.Show({ Id = 156, Name = "PipocaDoida", Key = "Money" }) task.wait(0.8) grab("pc_novo_recebe", top)
+		Locale.Set("pt") calm(false)
+		task.wait(5.5)
+		top:Destroy()
+		for _, item in fake do item.Id = 0 end
+		_G.Tela.Store.InvokeServer = before
+		table.clear(orders) mine({})
+	end
 
 	---------------------------------------------------------------------
 	-- a roda cheia: as de graça tocam; as outras têm preço, e tocar é provar
@@ -487,8 +575,8 @@ def check(result):
     get = result["r"].get
     row(not get("err"), f"a tela monta sem erro {get('err') or ''}")
     # só três com número
-    ids = store_ids()
-    row(len(ids) == 17 == len(set(ids)) and min(ids) > 1e9, f"as 17 vendas têm número do Roblox, nenhum repetido ({len(set(ids))})")
+    ids = [n for n in store_ids() if n]  # (0 = o dono ainda não criou: não aparece)
+    row(len(ids) >= 17 and len(ids) == len(set(ids)) and min(ids) > 1e9, f"as vendas têm número do Roblox, nenhum repetido ({len(set(ids))}; à espera de número: {store_ids().count(0)})")
     row(get("today") == ["Vip", "Skate", "Party"] and get("todayTabs") is False, f"o que não tem número do Roblox não aparece, e três cabem numa página só ({get('today')})")
     row(get("todayPrices") == ["129", "99", "49"], f"o preço é o que o Roblox respondeu, e o do Config enquanto ele não responde ({get('todayPrices')})")
     row(get("todayTerm") == ["PARA SEMPRE", "POR 5 MIN"], f"cada cartela diz por quanto tempo ({get('todayTerm')})")
@@ -519,6 +607,21 @@ def check(result):
     row(get("wheel") == "Britadeira=49 Dono=129 Pombo=49 Posto=49 Sanfona=49 Varal Ventilador" and get("wheelTry") == "BONECO DE POSTO",
         f"a roda cheia: seis em volta, quatro com preço; tocar numa que não é dele é provar ({get('wheel')}, {get('wheelTry')})")
     row("VipPose" in (get("wheelVip") or "") and "Dono " in (get("wheelVip") or "") and get("wheelPose") == "Pose", f"quem tem o VIP ganha a dança e continua com a pose ({get('wheelVip')}, {get('wheelPose')})")
+    # o que o dono ainda vai criar, com números de mentira
+    robux = "\ue002"
+    row(get("newOnes") == store_ids().count(0) + 22 and get("pages") == [True, True, True], f"com os novos criados, três páginas ({get('newOnes')} números de mentira, {get('pages')})")
+    row(get("two") == ["199", True, True], f"quem não tem nada vê o DINHEIRO 2x, com o DAR DE PRESENTE; a FESTA não se dá ({get('two')})")
+    four = get("four") or [None] * 5
+    row(four[:4] == [True, "399", "2x", "4x"] and "4 vezes" in (four[4] or "") and get("fourOrder") == "Buy Money4" and get("fourMine") == ["LIGADO", "É SEU!"],
+        f"comprou o 2x: a cartela vira a do 4x, com o preço dela; comprou o 4x: É SEU ({four}, {get('fourOrder')}, {get('fourMine')})")
+    row(get("cash") == ["$780K 29", "$3.51M 79", "$9.36M 179", "$3.16SX 399"], f"cada mala mostra quanto dá para esta pessoa, até sextilhões, e o preço ({get('cash')})")
+    who = get("who") or [None] * 5
+    row(who == ["Who Cash2", "PipocaDoida", "recebe $540K", "JÁ TEM", "ENTRANDO"] and "id=156" in (get("whoFace") or "") and get("whoNo") is True, f"a lista tem a foto, o nome, o que a pessoa recebe e por que não pode ({who})")
+    sure = get("sure") or [""] * 4
+    row("MALA DE NOTAS para PipocaDoida" in sure[0] and "79" in sure[0] and sure[1] == "recebe $540K" and robux in sure[2] and sure[3] == 1, f"a pergunta diz o quê, para quem e por quanto, antes de qualquer pedido ({sure})")
+    row(get("gave") == ["Gift Cash2 156", True], f"o DAR pede ao servidor, com a pessoa certa, e a loja volta ({get('gave')})")
+    row(get("bag") == ["PRESENTE GUARDADO: VIP", "Já está pago: é só entregar", "ENTREGAR", "Hand Vip 156"], f"o presente guardado se entrega sem preço ({get('bag')})")
+    row(get("got") == ["de PipocaDoida", "COFRE CHEIO", "+$9.36M"] and get("gotGone") is True, f"quem recebe vê quem deu e o que veio, e o cartão sai sozinho ({get('got')})")
     # a oferta
     row(get("offerTutorial") is False, f"nenhuma oferta no tutorial ({get('offerTutorial')})")
     home, nxt = get("offerHome") or [False, 0], get("offerNext") or [False, 0, 0]

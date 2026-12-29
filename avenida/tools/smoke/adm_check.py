@@ -26,7 +26,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-GAME = ("Admin", "NameTag", "Registry", "Store")
+GAME = ("Admin", "NameTag", "Registry", "Store", "StoreGifts")
 FAKES = ("Players", "MessagingService", "DataStoreService", "TextService", "GroupService", "MarketplaceService")
 ALLOWED = {"ReplicatedStorage", "Workspace"}  # o que os dois podem pedir ao Roblox de verdade
 TELA = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PanelBits", "JunkShop", "DeliveryCard", "ScreenTurn", "MenuPanel", "AdminPanel", "AdminNote")
@@ -124,7 +124,7 @@ local ok, err = xpcall(function()
 		end },
 		GroupService = { GetGroupInfoAsync = function(_, id) assert(id == Config.Club.Group) broken("group") return { Owner = { Id = TOP } } end },
 		MarketplaceService = { UserOwnsGamePassAsync = function(_, id, pass) task.wait() return owns[id] == true and pass == Config.Store.Items.Vip.Id end, GetPassOwnershipAsync = function() return { Owned = false } end,
-			PromptGamePassPurchaseFinished = signal() },
+			PromptGamePassPurchaseFinished = signal(), PromptProductPurchaseFinished = signal() },
 	}
 	local Registry = require(GameFolder.Registry)
 	local told, shown, replies, asked = {}, {}, {}, signal()

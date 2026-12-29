@@ -141,13 +141,60 @@ end
 local fx = {}
 for i, f in ask.fx or {} do
 	local kind, args = next(f)
-	local call = ({ swing = "Swing", hit = "Hit", knock = "Knock", look = "Look", stretch = "Stretch", cap = "Cap" } :: { [string]: string })[kind]
+	local call = ({ swing = "Swing", hit = "Hit", knock = "Knock", look = "Look", stretch = "Stretch", cap = "Cap", fly = "Fly", land = "Land", net = "Net", foam = "Foam" } :: { [string]: string })[kind]
 	local out = (HitShow :: any)[call](table.unpack(args))
-	if kind == "swing" or kind == "hit" or kind == "knock" then
+	if table.find({ "swing", "hit", "knock", "fly", "land", "net", "foam" }, kind) and out then
 		for k, p in out do
 			out[k] = { name = p.Name, at = nums(p.CF), size = { p.Size.X, p.Size.Y, p.Size.Z }, alpha = p.Alpha, face = p.Face, on = p.On, color = p.Color, flap = p.Flap }
 		end
 	end
-	fx[i] = if typeof(out) == "Vector3" then { out.X, out.Y, out.Z } else out
+	fx[i] = if out == nil then {} elseif typeof(out) == "Vector3" then { out.X, out.Y, out.Z } else out
 end
-fs.writeFile(process.args[2], serde.encode("json", { frames = frames, moves = moves, kits = WeaponMoves.Kits, fx = fx, bones = HitShow.Bones }))
+
+-- as armas de um degrau e as peças de efeito que ainda não têm o modelo do Blender: as versões de código do WeaponBuilder e do HitPieces, em peças
+-- arms = { { id, degrau } } -> arms = { { peça = { forma, 12 números, tamanho, cor } } }; reserve = { nome } -> reserve = { nome = { peças } }
+local function shape(p: any): any
+	local round = p:FindFirstChildOfClass("SpecialMesh") ~= nil or p.Shape == roblox.Enum.PartType.Ball
+	return { if round then "Ball" elseif p.Shape == roblox.Enum.PartType.Cylinder then "Cylinder" else "Block", nums(p.CFrame), { p.Size.X, p.Size.Y, p.Size.Z }, string.upper(p.Color:ToHex()), p.Material.Name }
+end
+local function dump(model: any): { any }
+	local list = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			table.insert(list, shape(d))
+		end
+	end
+	return list
+end
+local world: any = { script = { Parent = setmetatable({}, { __index = function(_, k) return k end }) }, require = load, game = { GetService = function() return { FindFirstChild = function() return nil end, WaitForChild = function() return { WaitForChild = function(_, k) return k end } end } end } }
+for _, class in { "Instance", "Vector3", "CFrame", "Color3", "Enum" } do
+	world[class] = (roblox :: any)[class]
+end
+local arms, reserves = {}, {}
+if ask.arms then
+	local Builder = luau.load(luau.compile(fs.readFile(SHARED .. "WeaponBuilder.luau")), { debugName = "WeaponBuilder", environment = setmetatable(world, { __index = getfenv() }) :: any })()
+	for i, a in ask.arms do
+		arms[i] = dump((Builder.Weapon(a[1], nil, a[2])))
+	end
+end
+if ask.reserve then
+	local folder = roblox.Instance.new("Folder")
+	local env = table.clone(world)
+	env.workspace = { CurrentCamera = nil }
+	env.script = { Parent = { WaitForChild = function(_, k) return k end } }
+	env.require = function(name)
+		return if name == "FX" then { Folder = function() return folder end, Prop = function() return nil end, Block = function(parent, size, color)
+			local p = roblox.Instance.new("Part")
+			p.Size, p.Color, p.Parent = size, roblox.Color3.fromRGB(color[1], color[2], color[3]), parent
+			return p
+		end } else load(name)
+	end
+	local Pieces = luau.load(luau.compile(fs.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/HitPieces.luau")), { debugName = "HitPieces", environment = setmetatable(env, { __index = getfenv() }) :: any })()
+	for _, name in ask.reserve do
+		local board = Pieces.Board()
+		board.Draw(CFrame.new(), { { Name = name, CF = CFrame.new(), Size = roblox.Vector3.new(1, 1, 1), Alpha = 0 } })
+		reserves[name] = dump(folder)
+		board.Clear()
+	end
+end
+fs.writeFile(process.args[2], serde.encode("json", { arms = arms, reserve = reserves, frames = frames, moves = moves, kits = WeaponMoves.Kits, fx = fx, bones = HitShow.Bones }))

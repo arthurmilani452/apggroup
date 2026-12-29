@@ -5,7 +5,7 @@
 --   LastProgress     instante do último decodificador completo
 --   Open, OpenUntil  porta aberta e até quando
 --   ProtectedUntil   proteção depois de roubo
---   StoleThisOpening { [invasorId] = true } quem já pegou malote nesta abertura
+--   StoleThisOpening { [invasorId] = true, ou o andar } quem já pegou malote nesta abertura: do cofre, ou do tesouro de um andar (o número dele)
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
 
@@ -165,6 +165,24 @@ function InvasionRules.TrySteal(s, invaderId, vault: number, now: number): numbe
 	end
 	s.StoleThisOpening[invaderId] = true
 	return amount
+end
+
+-- o tesouro de um andar (Shared/FloorRules): o mesmo malote único por invasor por abertura, e no máximo `most` deles ao todo. Devolve se levou e, se não, por quê
+function InvasionRules.TryFloor(s, invaderId, floor: number, most: number, now: number): (boolean, string?)
+	if not s.Open or now >= s.OpenUntil then
+		return false, "DOOR_LOCKED"
+	elseif s.StoleThisOpening[invaderId] then
+		return false, "ALREADY_STOLE"
+	end
+	local taken = 0
+	for _, what in s.StoleThisOpening do
+		taken += if type(what) == "number" then 1 else 0
+	end
+	if taken >= most then
+		return false, "FLOOR_LIMIT"
+	end
+	s.StoleThisOpening[invaderId] = floor
+	return true, nil
 end
 
 -- o dono saiu: com invasão em andamento, 40% do cofre se divide entre os invasores no terreno

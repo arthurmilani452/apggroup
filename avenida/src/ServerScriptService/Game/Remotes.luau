@@ -25,7 +25,7 @@ Remotes.HeistKey = make("RemoteEvent", "HeistKey") -- jogador -> servidor: (step
 Remotes.HackKey = make("RemoteEvent", "HackKey") -- jogador -> servidor: (id, step, a, b?) o aparelho que abre a vitrine do Lendário; step "stop" = fechou
 Remotes.SendFeedback = make("RemoteFunction", "SendFeedback") -- jogador -> servidor: (stars, text) -> (ok, reasonKey?) botão de opinião
 
-Remotes.Store = make("RemoteFunction", "Store") -- jogador -> servidor: ("Buy" | "Style" | "Pose", id?) -> (ok, reasonKey?) a loja de Robux
+Remotes.Store = make("RemoteFunction", "Store") -- jogador -> servidor: ("Buy" | "Style" | "Pose" | "Dance" | "Wear" | "Quiet", id?) -> (ok, reasonKey?) | ("Who", item) -> (ok, reasonKey?, lista) | ("Gift" | "Hand", item, para quem) a loja de Robux
 Remotes.TreadmillRun = make("RemoteEvent", "TreadmillRun") -- jogador -> servidor: (running) está correndo na esteira (o servidor confere onde ele está)
 Remotes.Rebirth = make("RemoteFunction", "Rebirth") -- jogador -> servidor: ("Start" | "Stamp") -> (ok, reasonKey?, quantas?) a ficha limpa
 Remotes.NightVault = make("RemoteFunction", "NightVault") -- jogador -> servidor: () -> (ok, quanto?) pegar o cofre da noite
@@ -34,6 +34,7 @@ Remotes.TreadmillPick = make("RemoteEvent", "TreadmillPick") -- jogador -> servi
 Remotes.Escape = make("RemoteFunction", "Escape") -- jogador -> servidor: ("Smoke" | "Banana" | "Skate" | "Leave") -> (ok, reasonKey?) a fuga
 Remotes.Malas = make("RemoteFunction", "Malas") -- jogador -> servidor: (lugar na bancada) -> (ok, prêmio | reasonKey?) abrir uma mala trancada
 Remotes.Tunnel = make("RemoteFunction", "Tunnel") -- jogador -> servidor: ("Dig" | "Ride", parada) -> (ok, { Stop, ... } | reasonKey?) cavar ou viajar | ("Seen") -> (ok, parada inaugurada?)
+Remotes.Floors = make("RemoteFunction", "Floors") -- jogador -> servidor: ("Ride", andar; 1 = o salão) -> (ok, reasonKey?, segundos?) o elevador dos andares de cima
 Remotes.Missions = make("RemoteFunction", "Missions") -- jogador -> servidor: (1 a 3 | "Kit" | "Card") -> (ok, { items, stamp? }?) o prêmio das missões
 Remotes.Cofrao = make("RemoteEvent", "Cofrao") -- jogador -> servidor: ("Cool") esfriar a furadeira | ("Grab", i) passou por uma pilha do Banco Cofrão
 Remotes.Race = make("RemoteEvent", "Race") -- jogador -> servidor: ("Join") quero correr | ("Leave") desisti | ("Dash", hora do toque) a arrancada
@@ -43,7 +44,7 @@ Remotes.Rate = make("RemoteEvent", "Rate") -- jogador -> servidor: ("Seen") o ca
 Remotes.Jail = make("RemoteEvent", "Jail") -- a cadeia: jogador -> servidor ("Tap", número, hora, apertou) | ("Quit", número); servidor -> jogador ("In" | "Fix" | "Out" | "Rise", dados)
 Remotes.Mark = make("RemoteFunction", "Mark") -- jogador -> servidor: ("Style", desenho) -> (ok, reasonKey?) o desenho do cartão do ladrão
 Remotes.HomeGuards = make("RemoteFunction", "HomeGuards") -- jogador -> servidor: ("Pet") carinho no cachorro | ("Name", número do nome) | ("Look", visual raro) -> (ok, reasonKey?)
-Remotes.Arms = make("RemoteFunction", "Arms") -- jogador -> servidor: (arma, visual raro | "") -> (ok) veste um visual que já é dele
+Remotes.Arms = make("RemoteFunction", "Arms") -- jogador -> servidor: (arma, visual raro | "") -> (ok) veste um visual que já é dele; (arma, degrau) -> (existe?) manda o modelo daquele degrau para as telas
 Remotes.Gfx = make("RemoteEvent", "Gfx") -- jogador -> servidor: (aparelho, degrau 0 a 2, à mão?) os gráficos leves que ligaram, para lembrar na próxima visita
 Remotes.Reset = make("RemoteEvent", "Reset") -- jogador -> servidor: () o "Redefinir" do menu do Roblox: voltar para a base (Game/Reset)
 Remotes.Gifts = make("RemoteFunction", "Gifts") -- jogador -> servidor: (número do presente) -> (ok, { items, k }?) os presentes por tempo de jogo

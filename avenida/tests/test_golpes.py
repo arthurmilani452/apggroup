@@ -59,8 +59,9 @@ def test_every_key_has_a_file():
         # vazia até o som subir; depois, o ID do arquivo dela
         sent = re.search(rf'^\tsom_golpe_{name} = "(rbxassetid://\d+)",$', ids, re.M)
         assert keys.get(key) == (sent.group(1) if sent else ""), key
-    # nenhuma pancada do jogo ficou sem som feito
-    assert {k for k in keys if k.startswith("Hit_")} <= set(golpes.KEYS.values())
+    # nenhuma pancada do jogo ficou sem som feito: as três de zoeira tocam o de outra coisa que o jogo já tem
+    borrowed = {k for k in keys if k in ("Hit_LancaRede", "Hit_EscopetaEspuma", "Hit_BazucaGrana") and keys[k] in {v for n, v in keys.items() if n != k and v}}
+    assert {k for k in keys if k.startswith("Hit_")} <= set(golpes.KEYS.values()) | borrowed
 
 
 def test_link_fills_only_what_was_sent():

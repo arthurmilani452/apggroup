@@ -96,6 +96,9 @@ end
 -- escreve o prêmio de agora. Outro prêmio: o desenho pula e a barra enche do começo
 local function paint()
 	local prize, p = current, parts
+	if p and p.stub.Parent == nil then -- a janela foi embora sem avisar (Unmount): o bilhete já não existe
+		parts, p = nil :: any, nil :: any
+	end
 	if not p then
 		return
 	end
@@ -182,7 +185,8 @@ local function walk()
 	end
 	now.Until = now.Until or os.clock() + LEAD
 	local inside = place == "In"
-	local goal = if inside then indoor(now.Goal) else Wayfinder.Find("Vault", plotIndex())
+	-- (num andar de cima da casa o marco espera: o alvo está no salão, lá embaixo)
+	local goal = if not inside then Wayfinder.Find("Vault", plotIndex()) elseif player:GetAttribute("HomeFloor") == nil then indoor(now.Goal) else nil
 	if not goal then
 		guide:Hide()
 	elseif inside and ((goal.WorldPosition - root.Position) * Vector3.new(1, 0, 1)).Magnitude <= Config.Tutorial.Arrive then

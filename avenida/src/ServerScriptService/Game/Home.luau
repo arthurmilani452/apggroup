@@ -12,6 +12,10 @@
 	  dentro (nil = na rua).
 	    step "enter" / "leave": vai entrar / sair daqui a `time` s;  "out": já está na rua (posto para fora, renasceu, ou o pedido não valeu mais)
 	    "toss": o segurança da casa o jogou para fora: já está caído na rua, e a tela mostra o voo pela porta em `time` s
+	    "lift" (com from e to): o elevador dos andares de cima vai levá-lo daqui a `time` s;  "stay": não levou (caiu, foi embora da porta)
+	- Os ANDARES (Shared/FloorRules; as salas e o monte são do Game/Floors): quem está num deles continua dentro da casa (HomeIn), e o atributo HomeFloor diz qual (2 a 8;
+	  nil = o salão). Só o elevador leva e traz, e só quem já está dentro, na porta dele: de lá de cima ninguém sai direto para a rua. Tudo que põe gente para fora do
+	  salão vale lá também; a porta fechou com o ladrão lá em cima: ele vai para a rua sem o malote (Upstairs).
 	- Sair: andando para dentro do vão da porta (HomeLayout.Leave) ou no SAIR. Vai para a frente da porta na hora: gente de fora quando a porta fecha,
 	  todo mundo quando o dono sai do jogo, quem caiu do salão e quem ficou preso na casinha da rua.
 	Home.Make(deps) monta as regras de quem está onde com o relógio, os jogadores e o teleporte de fora (o spec do Lune usa falsos).
@@ -24,6 +28,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
 local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
+local FloorRules = require(ReplicatedStorage.Shared.FloorRules)
 local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local Registry = require(script.Parent.Registry)
 
@@ -33,7 +38,7 @@ local Home = {}
 
 -- onde a pessoa está, no frame do salão de uma base (Far = studs até a porta da rua dela; Ready = vivo, em pé e solto)
 export type Body = { Ready: boolean, Far: number, X: number, Y: number, Z: number }
-type Walk = { step: string, index: number, at: number }
+type Walk = { step: string, index: number, at: number, to: number? } -- to = o andar para onde o elevador vai
 
 export type Deps = {
 	Now: () -> number,
@@ -45,13 +50,17 @@ export type Deps = {
 	Body: (player: any, index: number) -> Body?, -- nil = sem personagem
 	Stuck: (player: any) -> number?, -- a base em cuja casinha da rua ele está preso
 	-- leva para o salão (no tapete, ou em at) ou para a rua (na frente da porta, ou em at, no frame do terreno)
-	Place: (player: any, index: number, inside: boolean, side: number, at: { number }?) -> boolean,
+	-- (at com um terceiro número = para onde olha; floor = o andar, no lugar do salão)
+	Place: (player: any, index: number, inside: boolean, side: number, at: { number }?, floor: number?) -> boolean,
 	SetIn: (player: any, index: number?) -> (), -- o atributo HomeIn
 	Signal: (player: any, extra: { [string]: any }) -> (),
 	Notify: (player: any, key: string) -> (),
 	Friend: ((a: any, b: any) -> boolean)?, -- são do mesmo bando? (Game/Gangs)
 	Sweep: (index: number, all: boolean) -> (), -- os malotes caídos no salão vão para a frente da porta
 	Later: (seconds: number, fn: () -> ()) -> (),
+	Top: ((index: number) -> number)?, -- o andar mais alto que essa base tem agora (1 = só o salão)
+	SetFloor: ((player: any, floor: number?) -> ())?, -- o atributo HomeFloor
+	Upstairs: ((player: any) -> ())?, -- a porta fechou com ele lá em cima: o malote fica
 }
 
 function Home.Make(deps: Deps)
@@ -63,6 +72,7 @@ function Home.Make(deps: Deps)
 	local walked: { [any]: boolean } = {} -- já entrou alguma vez nesta partida
 	local free: { [number]: boolean } = {} -- bases em que a porta vale para os de fora
 	local turn: { [number]: number } = {}
+	local floors: { [any]: number } = {} -- quem está num andar de cima, e em qual
 
 	local function side(index: number): number
 		turn[index] = (turn[index] or 0) + 1
@@ -80,8 +90,21 @@ function Home.Make(deps: Deps)
 		end
 	end
 
-	local function place(player: any, index: number, into: boolean, at: { number }?): boolean
-		if not deps.Place(player, index, into, if at then 0 else side(index), at) then
+	local function setFloor(player: any, floor: number?)
+		if floors[player] ~= floor then
+			floors[player] = floor
+			if deps.SetFloor then
+				deps.SetFloor(player, floor)
+			end
+		end
+	end
+
+	local function top(index: number): number
+		return if deps.Top then deps.Top(index) else 1
+	end
+
+	local function place(player: any, index: number, into: boolean, at: { number }?, floor: number?): boolean
+		if not deps.Place(player, index, into, if at then 0 else side(index), at, floor) then
 			return false
 		end
 		settle[player] = deps.Now() + C.Settle
@@ -92,6 +115,7 @@ function Home.Make(deps: Deps)
 	local function out(player: any, index: number, move: boolean)
 		walks[player] = nil
 		setIn(player, nil)
+		setFloor(player, nil)
 		if move then
 			last[player] = deps.Now()
 			place(player, index, false)
@@ -112,10 +136,32 @@ function Home.Make(deps: Deps)
 		return if last[player] then deps.Now() - last[player] else math.huge
 	end
 
+	-- o elevador chegou: só leva quem ainda está de pé na porta dele. Quem não foi e já tinha entrado na cabine volta para a frente dela
+	local function arrive(player: any, walk: Walk)
+		local index, from, to = walk.index, floors[player] or 1, walk.to :: number
+		local body = deps.Body(player, index)
+		if not body or inside[player] ~= index then
+			return
+		end
+		local near = FloorRules.NearLift(from, body.X, body.Y, body.Z)
+		if near and body.Ready and to <= top(index) and place(player, index, true, FloorRules.Out(to, side(index)), to) then
+			setFloor(player, if to > 1 then to else nil)
+			return
+		end
+		if near and from <= top(index) then
+			place(player, index, true, FloorRules.Out(from, 0), from)
+		end
+		signal(player, "stay", index, 0)
+	end
+
 	-- o fim da espera: confere de novo (a porta pode ter fechado, a pessoa pode ter ido embora ou caído) e leva
 	local function finish(player: any, walk: Walk)
 		walks[player] = nil
 		last[player] = deps.Now()
+		if walk.step == "lift" then
+			arrive(player, walk)
+			return
+		end
 		local index = walk.index
 		local owner, body = deps.Owner(index), deps.Body(player, index)
 		if walk.step == "leave" then
@@ -141,7 +187,8 @@ function Home.Make(deps: Deps)
 			out(player, index, false)
 			return
 		end
-		local where = HomeRules.Where(body.X, body.Y, body.Z)
+		local floor = floors[player]
+		local where = if not floor then HomeRules.Where(body.X, body.Y, body.Z) elseif FloorRules.Where(body.X, body.Y, body.Z) == floor then "in" else "out"
 		if where == "door" then
 			if HomeRules.CanLeave({ Ready = body.Ready, Busy = false, Since = since(player) }) then
 				begin(player, "leave", index)
@@ -160,7 +207,7 @@ function Home.Make(deps: Deps)
 			local body = deps.Body(player, index)
 			if not body then
 				return
-			elseif HomeRules.InRoom(body.X, body.Y, body.Z) then
+			elseif HomeRules.InRoom(body.X, body.Y, body.Z) or FloorRules.Where(body.X, body.Y, body.Z) then
 				out(player, index, true)
 				return
 			elseif body.Y < -HomeLayout.Up / 2 then
@@ -216,7 +263,7 @@ function Home.Make(deps: Deps)
 
 	function system.Leave(player: any, index: number): boolean
 		local body = deps.Body(player, index)
-		if not body or inside[player] ~= index then
+		if not body or inside[player] ~= index or floors[player] then -- lá de cima, só pelo elevador
 			return false
 		end
 		-- o Triggered pode vir de longe (cliente modificado)
@@ -228,11 +275,37 @@ function Home.Make(deps: Deps)
 		return true
 	end
 
+	-- o elevador: to = o andar (1 = o salão). Devolve se vai, a chave do aviso e quanto demora
+	function system.Ride(player: any, to: any): (boolean, string?, number?)
+		local index = inside[player]
+		local body = if index then deps.Body(player, index) else nil
+		if not index or not body then
+			return false, nil, nil
+		end
+		local from = floors[player] or 1
+		local ok, why = FloorRules.CanRide({
+			Inside = true, Top = top(index), From = from, To = to, Ready = body.Ready, Busy = walks[player] ~= nil, Since = since(player),
+			Near = top(index) > 1 and FloorRules.NearLift(from, body.X, body.Y, body.Z),
+		})
+		if not ok then
+			return false, why, nil
+		end
+		local time = FloorRules.Time(from, to)
+		walks[player] = { step = "lift", index = index, at = deps.Now() + time, to = to }
+		last[player] = deps.Now()
+		deps.Signal(player, { step = "lift", plot = index, from = from, to = to, by = player.UserId, time = time })
+		deps.Later(time, system.Step)
+		return true, nil, time
+	end
+
 	-- a base ficou sem gente de fora (all = nem o dono)
 	local function clear(index: number, all: boolean)
 		local owner = deps.Owner(index)
 		for player, at in table.clone(inside) do
 			if at == index and (all or player ~= owner) then
+				if floors[player] and not all and deps.Upstairs then
+					deps.Upstairs(player)
+				end
 				out(player, index, true)
 			end
 		end
@@ -270,6 +343,21 @@ function Home.Make(deps: Deps)
 		end
 	end
 
+	-- os andares da base mudaram (subiu de nível, ou recomeçou do zero): quem estava num que não existe mais, ou no lugar do elevador novo, vai para a entrada do salão
+	function system.OnFloors(index: number)
+		for player, at in table.clone(inside) do
+			local body = if at == index then deps.Body(player, index) else nil
+			local gone = (floors[player] or 1) > top(index)
+			if body and (gone or (floors[player] == nil and top(index) > 1 and walks[player] == nil and FloorRules.InLift(body.X, body.Y, body.Z))) then
+				if gone then
+					walks[player] = nil
+					setFloor(player, nil)
+				end
+				place(player, index, true)
+			end
+		end
+	end
+
 	-- a máquina de dinheiro trocou: quem ficou dentro do corpo novo dela sai para a frente
 	function system.OnMachine(index: number)
 		local bodies = deps.Machine(index)
@@ -289,6 +377,7 @@ function Home.Make(deps: Deps)
 		walks[player] = nil
 		last[player] = deps.Now()
 		setIn(player, nil)
+		setFloor(player, nil)
 		signal(player, "toss", index, time)
 		return true
 	end
@@ -298,10 +387,15 @@ function Home.Make(deps: Deps)
 		walks[player] = nil
 		last[player], settle[player] = deps.Now(), deps.Now() + C.Settle
 		setIn(player, nil)
+		setFloor(player, nil)
 	end
 
 	function system.Forget(player: any)
-		inside[player], walks[player], last[player], settle[player], walked[player] = nil, nil, nil, nil, nil
+		inside[player], walks[player], last[player], settle[player], walked[player], floors[player] = nil, nil, nil, nil, nil, nil
+	end
+
+	function system.FloorOf(player: any): number?
+		return floors[player]
 	end
 
 	function system.InsideOf(player: any): number?
@@ -371,7 +465,7 @@ local function stuckIn(player: Player): number?
 	return nil
 end
 
-local function place(player: Player, index: number, inside: boolean, side: number, at: { number }?): boolean
+local function place(player: Player, index: number, inside: boolean, side: number, at: { number }?, floor: number?): boolean
 	local room, root, character, humanoid = rooms[index], rootOf(player), player.Character, humanoidOf(player)
 	if not (room and root and character) then
 		return false
@@ -379,7 +473,7 @@ local function place(player: Player, index: number, inside: boolean, side: numbe
 	local up = (if humanoid then humanoid.HipHeight else 2) + root.Size.Y / 2 + 0.05
 	local spot = at or HomeLayout.Enter
 	local to = if inside
-		then room.frame * CFrame.new(spot[1] + side, up, spot[2])
+		then room.frame * CFrame.new(spot[1] + side, FloorRules.Up(floor or 1) + up, spot[2]) * CFrame.Angles(0, math.rad(spot[3] or 0), 0)
 		elseif at then room.base * CFrame.new(at[1] + side, up, at[2]) -- caído na calçada
 		else room.front * CFrame.new(side, up, 0)
 	local from = root.Position
@@ -403,7 +497,7 @@ local function sweep(index: number, all: boolean)
 	for _, bag in folder:GetChildren() do
 		if bag:IsA("Model") and (all or bag:GetAttribute("Kind") ~= "invasion" or bag:GetAttribute("Neighbor") == true) then
 			local at = room.frame:PointToObjectSpace(bag:GetPivot().Position)
-			if HomeRules.InRoom(at.X, at.Y, at.Z) then
+			if HomeRules.InRoom(at.X, at.Y, at.Z) or FloorRules.Where(at.X, at.Y, at.Z) then
 				n += 1
 				bag:PivotTo(room.front * CFrame.new(HomeRules.Side(n), Config.Carry.DropLift, -1.5))
 			end
@@ -411,7 +505,7 @@ local function sweep(index: number, all: boolean)
 	end
 end
 
-local function solid(parent: Instance, frame: CFrame, box: HomeRules.Box)
+local function solid(parent: Instance, frame: CFrame, box: HomeRules.Box): BasePart
 	local part: BasePart = if box.Wedge then Instance.new("WedgePart") else Instance.new("Part")
 	part.Name = box.Name
 	part.Anchored = true
@@ -422,7 +516,9 @@ local function solid(parent: Instance, frame: CFrame, box: HomeRules.Box)
 	part.Size = Vector3.new(box.Size[1], box.Size[2], box.Size[3])
 	part.CFrame = frame * CFrame.new(box.At[1], box.At[2], box.At[3]) * CFrame.Angles(0, math.rad(box.Yaw or 0), 0)
 	part.Parent = parent
+	return part
 end
+Home.Solid = solid -- o Game/Floors faz as salas de cima com ele
 
 -- quem vê cada um é o PromptFilter da tela (For, PlotIndex); quem pode, o servidor confere no pedido
 local PROMPTS = {
@@ -611,6 +707,24 @@ function Home.InsideOf(player: Player): number?
 	return if system then system.InsideOf(player) else nil
 end
 
+-- o andar em que ele está (nil = o salão, ou a rua), o pedido do elevador, e o aviso do Game/Floors: os andares desta base mudaram
+function Home.FloorOf(player: Player): number?
+	return if system then system.FloorOf(player) else nil
+end
+
+function Home.Ride(player: Player, to: any): (boolean, string?, number?)
+	if not system then
+		return false, nil, nil
+	end
+	return system.Ride(player, to)
+end
+
+function Home.OnFloors(index: number)
+	if system then
+		system.OnFloors(index)
+	end
+end
+
 -- o frame do salão de uma base (Shared/HomeLayout)
 function Home.Frame(index: number): CFrame?
 	return if rooms[index] then rooms[index].frame else nil
@@ -674,6 +788,17 @@ function Home.Init()
 		Sweep = sweep,
 		Later = function(seconds, fn)
 			task.delay(seconds, fn)
+		end,
+		Top = function(index)
+			return if Registry.Floors then Registry.Floors.TopOf(index) else 1
+		end,
+		SetFloor = function(player, floor)
+			player:SetAttribute("HomeFloor", floor)
+		end,
+		Upstairs = function(player)
+			if Registry.Carry then
+				Registry.Carry.Drop(player, "upstairs")
+			end
 		end,
 	})
 	task.spawn(function()

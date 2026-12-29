@@ -77,7 +77,7 @@ SERVER = r"""
 	end
 	local function beat(model, who, done)
 		local blows = 0
-		while not done() and blows < 9 do blows += 1 Combat.DamageGuard(model, 8, who) task.wait(0.15) end
+		while not done() and blows < 9 do blows += 1 Combat.DamageGuard(model, Config.Weapons.Chinelo.Damage, who) task.wait(0.15) end
 		return blows
 	end
 
@@ -257,15 +257,15 @@ def check(result):
     row(part("bite", 0) is True and 85 <= part("bite", 1, 0) < 100 and part("bite", 3, 1) < 1, f"a mordida tira o fôlego do nível e segura a pessoa ({get('bite')})")
     row(part("street", 0, 0) >= 100 and part("street", 1) not in ("chase", "hold"), f"na rua ele não vai ({get('street')})")
     row(get("backHome") is True and get("calm") is True, f"volta para a casinha e a perseguição acaba ({get('backHome')}, {get('calm')})")
-    row(get("spared") == [False, 24], f"o dono não consegue bater nele ({get('spared')})")
-    row(get("fell") == [3, "down", True] and get("up") == [True, 24], f"cai com três pancadas e volta com a vida cheia ({get('fell')}, {get('up')})")
+    row(get("spared") == [False, 52], f"o dono não consegue bater nele ({get('spared')})")
+    row(get("fell") == [3, "down", True] and get("up") == [True, 52], f"cai com três pancadas e volta com a vida cheia ({get('fell')}, {get('up')})")
     row(get("alone") is True and get("anaIn") is True and get("born") == [True, "CasaZe", 1], f"o segurança só aparece quando entra alguém ({get('alone')}, {get('born')})")
     row(get("friend") == [100, True, False] and get("gone") is True, f"com o dono ele nem acorda, e some depois ({get('friend')}, {get('gone')})")
     row(get("raid") is True and get("asleep") is True and get("near") == "livre" and get("toVault") == "livre",
         f"cochila enquanto o ladrão está longe ({get('raid')}, {get('asleep')}, {get('near')}, {get('toVault')})")
     row(get("keeperFell") == [4, True], f"cai com quatro pancadas ({get('keeperFell')})")
     row(part("stole", 0) is True and part("stole", 1, 500) < 499, f"quem passa por ele leva o malote ({get('stole')})")
-    row(part("awake", 0) is True and part("awake", 1) == 32 and get("knocked") is True, f"levanta com a vida cheia, acorda e derruba ({get('awake')}, {get('knocked')})")
+    row(part("awake", 0) is True and part("awake", 1) == 66 and get("knocked") is True, f"levanta com a vida cheia, acorda e derruba ({get('awake')}, {get('knocked')})")
     row(get("over") == [True, True, True, True], f"fica por cima de quem caiu, com o malote no chão da sala ({get('over')})")
     row(part("out", 0) is True and 0.6 <= part("out", 1, 0) <= 1.6, f"0,9 s depois a pessoa está fora ({get('out')})")
     spot = part("landed", 0) or [9, 9, 9]
@@ -284,7 +284,7 @@ def check(result):
         f"anda até o posto e fica olhando para a porta ({get('newWalks')}, {get('newPost')}, {get('newLooks')}, {get('swapCount')} no salão)")
     doors = get("doors") or []
     row([d[1] if len(d) > 1 else None for d in doors] == [True, False] and doors[0][0] < doors[1][0], f"a porta abre duas vezes: ele sai, o outro entra ({doors})")
-    row((get("dog2") or [])[:3] == [True, 30000, 2] and get("bigger") == [2, 2, 45, True], f"o nível 2 troca a casinha e o cachorro ({get('dog2')}, {get('bigger')})")
+    row((get("dog2") or [])[:3] == [True, 30000, 2] and get("bigger") == [2, 2, 74, True], f"o nível 2 troca a casinha e o cachorro ({get('dog2')}, {get('bigger')})")
     row(get("empty") == [True, True], f"quem sai leva os guardas ({get('empty')})")
     errors = [q["text"][:240] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Home|HomeGuards|Guards|Plots|Carry|Combat|Economy|Invasion|PlotBuilder)\]", q["text"])]
     row(not errors, f"nenhum erro na Saída {errors[:4] if errors else ''}")

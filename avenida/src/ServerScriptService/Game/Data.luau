@@ -71,8 +71,9 @@ local function defaultData()
 		Levels = 0, -- os 30 níveis da base (LevelRules.Migrate): 1 = o que ele tinha comprado separado já virou nível
 		Week = { Key = "", Earned = 0, Heists = 0 }, -- ranking: o que ganhou e quantos roubos entregou na semana Key (RankingRules zera os dois na semana nova)
 		-- a loja de Robux: o skate escolhido, festas pagas a dar, os recibos, o turbo que resta (s), se o turbo do kit já entrou, a roupa e o rastro
-		-- escolhidos e o dia em que pediu para não ver mais ofertas (StoreRules)
-		Store = { Style = "Classico", Owed = 0, Receipts = {}, Turbo = 0, Kit = false, Outfit = "", Trail = "", Quiet = 0 },
+		-- escolhidos e o dia em que pediu para não ver mais ofertas (StoreRules). Seen = o valor que a cartela de uma mala de dinheiro mostrou quando a compra
+		-- abriu; Bag = os presentes que ele pagou e ainda não chegaram em ninguém; Got = os que ele recebeu: os passes (Own) e os números das compras (Ids)
+		Store = { Style = "Classico", Owed = 0, Receipts = {}, Turbo = 0, Kit = false, Outfit = "", Trail = "", Quiet = 0, Seen = {}, Bag = {}, Got = { Own = {}, Ids = {} } },
 		Natal = { Day = 0, Count = 0 }, -- Natal: o dia do último presente (NatalRules.Day) e quantos já pegou
 		-- Praça do mês (PlazaMonthRules): o tema da conta, o dia do último presente, quantos dias diferentes e os prêmios ganhos (para sempre)
 		Plaza = { Theme = "", Day = 0, Count = 0, Own = {} },
@@ -126,6 +127,8 @@ local function defaultData()
 		Neighbors = { Day = 0, Done = {} },
 		-- a comunidade e o like (ClubRules): se já recebeu os biscoitos de quem é do grupo, e quantas vezes viu o convite e o lembrete de curtir
 		Club = { Paid = false, Asked = 0, Liked = 0 },
+		-- os andares por dentro da base (FloorRules): desde quando (segundos Unix) o monte de cada um enche, do de Pedra em diante; o que não está aqui começa vazio
+		Floors = { Since = {} },
 	}
 end
 
@@ -234,6 +237,16 @@ end
 
 function Data.Get(player: Player): Profile?
 	return profiles[player]
+end
+
+-- O save de quem não está neste servidor, só para olhar (nunca grava): (deu para ler?, os dados ou nil para quem nunca jogou)
+function Data.Peek(userId: number): (boolean, any)
+	if not store then
+		return false, nil
+	end
+	return pcall(function()
+		return (store :: DataStore):GetAsync("u_" .. userId)
+	end)
 end
 
 -- Tempo de jogo somado até agora: o salvo mais o desta sessão desde o último save (escudo de novato)

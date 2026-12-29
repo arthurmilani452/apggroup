@@ -35,12 +35,15 @@ return function(t)
 		and string.find(combat, 'Chased = player:GetAttribute("Chased") == true', 1, true) ~= nil, "o servidor diz quem treina e quem foi visto")
 
 	t.eq(CB.Damage("PeDeCabra", 1, false, "gate"), 66)
-	t.eq(CB.Damage("PeDeCabra", 1, false, "player"), 22)
-	t.eq(CB.Damage("Soco", 1, false, "gate"), 5, "sem GateMult")
-	t.eq(CB.Damage("TacoMadeira", 1, true, "player"), 7.5, "dono em casa leva metade")
-	t.eq(CB.Damage("TacoMadeira", 1, true, "guard"), 15)
+	t.eq(CB.Damage("PeDeCabra", 1, false, "player"), 34)
+	t.eq(CB.Damage("Soco", 1, false, "gate"), 5, "no portão, o soco vale o de sempre")
+	t.eq(CB.Damage("PeDeCabra", 8, false, "gate"), CB.Damage("PeDeCabra", 3, false, "gate"), "e a estrela só conta até a 3 no portão")
+	t.eq(CB.Damage("Soco", 8, false, "truck"), CB.Damage("Soco", 3, false, "truck"), "nem nos chefões")
+	t.check(CB.Damage("Soco", 8, false, "guard") > CB.Damage("Soco", 3, false, "guard"), "na rua ela conta inteira")
+	t.eq(CB.Damage("TacoMadeira", 1, true, "player"), 13.5, "dono em casa leva metade")
+	t.eq(CB.Damage("TacoMadeira", 1, true, "guard"), 27)
 	t.eq(CB.Damage("TacoMadeira", 1, true, "gate"), 15, "portão não tem metade")
-	t.eq(CB.Damage("TacoMadeira", 3, false, "player"), 15 * 1.3, "estrelas")
+	t.eq(CB.Damage("TacoMadeira", 3, false, "player"), 27 * 1.3, "estrelas")
 
 	local o = { X = 0, Y = 0, Z = 0 }
 	local look = { X = 0, Y = 0, Z = -2 } -- não é unitário
@@ -81,4 +84,33 @@ return function(t)
 	t.check(CB.SeeThrough(piece({ Hitbox = false, Transparency = 1 })), "caixa invisível que não se chama Hitbox (cerca, alambrado): ainda passa")
 	t.check(not CB.SeeThrough(piece({ Hitbox = false, Transparency = C.Combat.WallModelAlpha })), "casca das lojas e muro com modelo (WallModelAlpha): ainda segura")
 	t.check(not CB.SeeThrough(piece({ Hitbox = true, Gate = true, Transparency = 1 })), "portão continua segurando")
+
+	-- a rede: prende 2 s, e quem saiu dela fica 8 s sem poder ser preso, por mais redes que joguem
+	local net = C.Weapons.LancaRede
+	local first = CB.Net(nil, net, 100)
+	t.check(first ~= nil and first.Until == 102 and first.Free == 110, "prende até o 102 e livra até o 110")
+	for _, at in { 100.5, 102, 105, 109.9 } do
+		t.eq(CB.Net(first, net, at), nil, "aos " .. at .. " não prende de novo")
+	end
+	t.check(CB.Net(first, net, 110) ~= nil, "passado o tempo, pode")
+	t.eq(CB.Net(nil, C.Weapons.Pistola, 100), nil, "só a rede prende")
+	local stuck, last = 0, nil
+	for at = 0, 120, 0.1 do -- cinco pessoas jogando rede em um só, sem parar
+		local got = CB.Net(last, net, at)
+		if got then
+			stuck += net.Root
+			last = got
+		end
+	end
+	t.check(stuck <= 120 * 0.21, "com o servidor inteiro jogando rede, ele joga 8 de cada 10 segundos: " .. stuck)
+
+	-- o leque da espuma, visto de cima
+	local foam = C.Weapons.EscopetaEspuma
+	local function fan(x, y, z)
+		return CB.InFan({ X = 0, Y = 0, Z = 0 }, { X = 0, Y = -0.3, Z = -1 }, { X = x, Y = y, Z = z }, foam.Range, foam.Spread)
+	end
+	t.check(fan(0, 0, -19) and fan(3, 0, -14) and fan(-3, 0, -14), "pega quem está na frente e dos lados")
+	t.check(not fan(9, 0, -12) and not fan(0, 0, -21) and not fan(0, 0, 6), "e não quem está de lado, longe ou atrás")
+	t.check(fan(2, -2, -2) and not fan(0, 0, 3), "colado, pega de qualquer lado da frente")
+	t.check(not fan(0, 12, -10), "no andar de cima não")
 end

@@ -48,6 +48,7 @@ return function(t)
 		["src/ServerScriptService/Game/Invasion.luau"] = { segura = { hold = 1 }, botoes = {
 			PROMPT_STEAL = { Config.Invasion.StealHold, v(6.72, 6.3, 5.04), c(0, 3.885, -2.52) },
 			PROMPT_DECODER = { Config.Invasion.HoldDoor, v(4, 6, 0.4), c(0, 3.4, -0.2) },
+			FLOOR_STEAL = { 3.6, v(5, 2.2, 5), c(0, 2.4, -2.5), sempre = true }, -- o monte de um andar de cima (Game/Floors), no pedestal: ele cata do monte
 		} },
 		["src/ServerScriptService/Game/Economy.luau"] = { segura = { ["Config.Economy.CollectHold"] = 1 }, botoes = {
 			PROMPT_COLLECT = { Config.Economy.CollectHold, v(6.72, 6.3, 5.04), c(0, 3.885, -2.52) },

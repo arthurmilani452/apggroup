@@ -38,12 +38,15 @@ function CombatRules.InPlaza(x: number, z: number): boolean
 	return false
 end
 
--- targetKind: "player" | "guard" | "gate"
+-- targetKind: "player" | "guard" | "gate" | "truck" (o carro-forte e o DELEGADO ROBÔ). O portão tem a conta dele (Gate), e nele e nos chefões a estrela só conta até a 3:
+-- os degraus de minério são para a briga de rua, e não deixam nada disso mais fácil
 function CombatRules.Damage(weaponId: string, star: number, victimIsOwnerAtHome: boolean, targetKind: string): number
+	if targetKind == "gate" or targetKind == "truck" then
+		local def = Config.Weapons[weaponId]
+		return (if targetKind == "gate" then def.Gate else def.Damage) * Formulas.StarForce(math.min(star, Config.Stars.Old))
+	end
 	local dmg = Formulas.WeaponDamage(weaponId, star)
-	if targetKind == "gate" then
-		return dmg * (Config.Weapons[weaponId].GateMult or 1)
-	elseif targetKind == "player" and victimIsOwnerAtHome then
+	if targetKind == "player" and victimIsOwnerAtHome then
 		return dmg * Config.Combat.OwnerHomeMult
 	end
 	return dmg
@@ -69,6 +72,31 @@ function CombatRules.SeeThrough(p: { IsPart: boolean, Gate: boolean, Transparenc
 		return false
 	end
 	return p.Transparency >= Config.Combat.SeeThrough or not p.CanCollide
+end
+
+-- A Lança-Rede: preso por def.Root s, e depois livre por def.Free s (nenhuma rede pega de novo). last = o que o último Net devolveu para este corpo.
+-- nil = desta vez ela não prende (só dá a pancadinha)
+export type Net = { Until: number, Free: number }
+function CombatRules.Net(last: Net?, def: any, now: number): Net?
+	if not def.Root or (last and now < last.Free) then
+		return nil
+	end
+	return { Until = now + def.Root, Free = now + def.Root + def.Free }
+end
+
+-- o leque da Escopeta de Espuma, visto de cima: o alvo está a até `range` e dentro de `degrees` para onde se mirou? Colado no corpo pega de qualquer lado da frente
+function CombatRules.InFan(origin, look, target, range: number, degrees: number): boolean
+	local dx, dz = target.X - origin.X, target.Z - origin.Z
+	local dist = math.sqrt(dx * dx + dz * dz)
+	if dist > range or math.abs(target.Y - origin.Y) > 8 then
+		return false
+	end
+	local ll = math.sqrt(look.X * look.X + look.Z * look.Z)
+	if ll == 0 or dist == 0 then
+		return dist == 0
+	end
+	local cos = (dx * look.X + dz * look.Z) / (dist * ll)
+	return cos >= math.cos(math.rad(if dist < 5 then math.max(degrees, 100) / 2 else degrees / 2))
 end
 
 function CombatRules.InCone(origin, look, target, range: number, coneDeg: number): boolean

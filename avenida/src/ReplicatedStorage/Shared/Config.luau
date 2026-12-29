@@ -401,7 +401,7 @@ end
 -- ECONOMIA (GDD 5.3)
 ---------------------------------------------------------------------
 -- o dinheiro a mais (Game/Bonus): o renascer, o passe e os eventos se multiplicam, no máximo até aqui
-Config.Bonus = { Max = 10 }
+Config.Bonus = { Max = 14 } -- (cabe o DINHEIRO 4x com o VIP, a festa, três amigos e a comunidade: 13,65)
 
 Config.Economy = {
 	FarmTick = 1, -- de quanto em quanto tempo a farm soma no cofre (s)
@@ -798,19 +798,19 @@ Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 
 
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
-	Pasteleiro = { Health = 25, Damage = 0, Cooldown = 1, Speed = 12 },
-	SalvaVidas = { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 19.5 },
-	Posto = { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 27 },
-	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 31.5 },
-	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 34.5 },
+	Pasteleiro = { Health = 52, Damage = 0, Cooldown = 1, Speed = 12 },
+	SalvaVidas = { Health = 60, Damage = 15, Cooldown = 1.4, Speed = 19.5 },
+	Posto = { Health = 68, Damage = 20, Cooldown = 1.2, Speed = 27 },
+	Eletronicos = { Health = 76, Damage = 25, Cooldown = 1.1, Speed = 31.5 },
+	Joalheria = { Health = 140, Damage = 34, Cooldown = 1.0, Speed = 34.5 },
 	-- os da casa do jogador (Config.HomeGuards.Guard), um por nível. By = quem derruba (a pessoa voa para a rua: Game/HomeGuards); Down = quanto fica
 	-- tonto (s); Sight = de quão longe ele repara em quem entrou (o Seu Zé cochila); Wake = o susto antes de correr (s); Still = não passeia: fica no posto;
 	-- Gloat = quanto ele fica por cima de quem derrubou, olhando, antes de voltar (s)
-	CasaZe = { Health = 32, Damage = 20, Cooldown = 1.2, Speed = 17, By = "house", Down = 28, Sight = 15, Wake = 1.1, Still = true, Gloat = 1.2 },
-	CasaNeide = { Health = 60, Damage = 25, Cooldown = 1.2, Speed = 20, By = "house", Down = 28, Sight = 24, Wake = 0.8, Still = true, Gloat = 1.2 },
-	CasaTonhao = { Health = 88, Damage = 30, Cooldown = 1.2, Speed = 23, By = "house", Down = 28, Sight = 30, Wake = 0.7, Still = true, Gloat = 1.2 },
-	CasaTrovao = { Health = 160, Damage = 34, Cooldown = 1.2, Speed = 27, By = "house", Down = 28, Sight = 36, Wake = 0.6, Still = true, Gloat = 1.2 },
-	CasaCavaleiro = { Health = 200, Damage = 40, Cooldown = 1.2, Speed = 31, By = "house", Down = 28, Sight = 44, Wake = 0.5, Still = true, Gloat = 1.2 },
+	CasaZe = { Health = 66, Damage = 20, Cooldown = 1.2, Speed = 17, By = "house", Down = 28, Sight = 15, Wake = 1.1, Still = true, Gloat = 1.2 },
+	CasaNeide = { Health = 106, Damage = 25, Cooldown = 1.2, Speed = 20, By = "house", Down = 28, Sight = 24, Wake = 0.8, Still = true, Gloat = 1.2 },
+	CasaTonhao = { Health = 128, Damage = 30, Cooldown = 1.2, Speed = 23, By = "house", Down = 28, Sight = 30, Wake = 0.7, Still = true, Gloat = 1.2 },
+	CasaTrovao = { Health = 194, Damage = 34, Cooldown = 1.2, Speed = 27, By = "house", Down = 28, Sight = 36, Wake = 0.6, Still = true, Gloat = 1.2 },
+	CasaCavaleiro = { Health = 250, Damage = 40, Cooldown = 1.2, Speed = 31, By = "house", Down = 28, Sight = 44, Wake = 0.5, Still = true, Gloat = 1.2 },
 }
 Config.GuardAI = {
 	ChaseRadius = 40,
@@ -855,9 +855,9 @@ Config.Police = {
 	Speed = { [2] = 21, [3] = 27, [4] = 33, [5] = 39, [6] = 45 },
 	Patrol = 12, -- o passo da ronda, no máximo (studs/s; até ela, metade da Speed): ele anda; correr é só atrás de alguém
 	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
-	-- Neon com 3 pés de cabra e no Centro Financeiro com 3 tacos de alumínio); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria:
+	-- Neon com 3 pés de cabra e no Centro Financeiro com 3 tacos de alumínio; subiu junto com as armas em 29/12); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria:
 	-- 5 na Praia, 4 no Deserto e na Neon, 3 no Bairro Nobre e no Centro Financeiro). A fuga com estes números está no tests/policefuga_spec
-	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80, [6] = 100 },
+	Health = { [2] = 60, [3] = 68, [4] = 76, [5] = 100, [6] = 110 },
 	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34, [6] = 40 },
 	Cooldown = 1.2,
 	Reach = 8.5,
@@ -1257,19 +1257,30 @@ Config.Carry = {
 ---------------------------------------------------------------------
 -- ARMAS (GDD 9)
 ---------------------------------------------------------------------
+-- Damage = o fôlego que tira de gente, de policial e de segurança (na estrela 1; 29/12: o dono pediu armas mais fortes, "principalmente a primeira": o soco era 5, 20
+-- acertos para derrubar um novato, e agora são 8); quando ele muda, a vida do outro lado muda junto (Config.Police.Health, Config.Guards, os cachorros do HomeGuards e o
+-- Heavy dos rivais). Gate = o que tira do portão da base, que não mudou: o portão e os chefões (o carro-forte e o DELEGADO ROBÔ) não ficam mais fáceis com arma forte
 Config.Weapons = {
-	Soco = { Index = 1, Kind = "Melee", Damage = 5, Range = 5, Cooldown = 0.5, Price = 0, Enabled = true },
-	Chinelo = { Index = 2, Kind = "Ranged", Damage = 8, Range = 15, Cooldown = 0.7, Price = 500, Returns = true, Enabled = true },
-	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
-	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 22, Range = 6, Cooldown = 0.8, Price = 25000, GateMult = 3, Blueprint = true, Enabled = true },
-	Estilingue = { Index = 5, Kind = "Ranged", Damage = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
-	TacoAluminio = { Index = 6, Kind = "Melee", Damage = 40, Range = 7, Cooldown = 1.0, Price = 1200000, Radius = 7, Enabled = true },
-	Pistola = { Index = 7, Kind = "Ranged", Damage = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
-	LancaRede = { Index = 8, Kind = "Ranged", Damage = 10, Range = 50, Cooldown = 2.0, Price = 15000000, Root = 2.5, Enabled = false },
-	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 70, Range = 20, Cooldown = 1.2, Price = 60000000, Knockback = 30, Enabled = false },
-	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 140, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12, Blueprint = true, Enabled = false },
+	Soco = { Index = 1, Kind = "Melee", Damage = 13, Gate = 5, Range = 5, Cooldown = 0.5, Price = 0, Knockback = 2.5, Lift = 7, Enabled = true },
+	Chinelo = { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 500, Returns = true, Enabled = true },
+	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 27, Gate = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
+	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 34, Gate = 66, Range = 6, Cooldown = 0.8, Price = 25000, Blueprint = true, Enabled = true },
+	Estilingue = { Index = 5, Kind = "Ranged", Damage = 30, Gate = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
+	TacoAluminio = { Index = 6, Kind = "Melee", Damage = 50, Gate = 40, Range = 7, Cooldown = 1.0, Price = 1200000, Radius = 7, Enabled = true },
+	Pistola = { Index = 7, Kind = "Ranged", Damage = 38, Gate = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
+	-- a rede prende as pernas por Root s (dá para bater e pular no lugar) e quem saiu dela fica Free s sem poder ser preso de novo; no policial, no segurança e no
+	-- ladrão rival é o mesmo tempo parado da casca de banana
+	LancaRede = { Index = 8, Kind = "Ranged", Damage = 16, Gate = 10, Range = 50, Cooldown = 6, Price = 15000000, Root = 2, Free = 8, Enabled = true },
+	-- a espuma abre em leque: pega até Most pessoas a até Range, dentro de Spread graus; Kick = o coice em quem atirou (studs/s)
+	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 55, Gate = 45, Range = 20, Cooldown = 1.2, Price = 60000000, Knockback = 18, Spread = 34, Most = 3, Kick = 26, Enabled = true },
+	-- o maço estoura onde bate: quem está a até Radius dali também leva. (Sem Planta: ela só caía na loja da Zona 7, que ainda não abriu; é só dinheiro)
+	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 62, Gate = 60, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12, Knockback = 8, Enabled = true },
 }
-Config.Stars = { MaxTest = 3, Max = 5, DamagePerStar = 0.15, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2 }
+-- A estrela do save (Weapons[id]) é o DEGRAU da arma, de 1 a 8, um minério cada (Shared/LevelBook.Ores: Madeira, Pedra, Ferro, Aço, Ouro, Esmeralda, Rubi, Diamante).
+-- Até a Old é a conta de sempre: DamagePerStar a mais por estrela, e o preço = MoneyPct do preço da arma vezes os degraus já subidos. Daí em diante a força sobe
+-- DamagePerOre por degrau (pouco: o novato ainda briga com o rico) e o preço acompanha a economia: de Minutes[1] (o punho) a Minutes[2] (a bazuca) minutos da máquina
+-- no primeiro nível daquele minério. Até que degrau está à venda é o Formulas.TopStar, que segue o LevelBook.Open. Max = as estrelinhas de perigo dos golpes (HeistBook)
+Config.Stars = { Old = 3, Max = 5, DamagePerStar = 0.15, DamagePerOre = 0.06, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2, Minutes = { 4, 15 } }
 
 ---------------------------------------------------------------------
 -- COMBATE (GDD 10) E PERSONAGEM (GDD 11)
@@ -1734,7 +1745,7 @@ Config.UI = {
 	-- cor dela. TouchPx: o menor tamanho no toque. Belt: a tira, as alças e a costura, em medidas de um lugar de Slot (crescem com ele no toque).
 	-- Hang: { giro em graus, lugar X, lugar Y } do desenho da arma guardada, para o cabo dela entrar na alça
 	Weapons = {
-		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0055, Rise = 9, Grow = 1.12, Icon = 1, PickIcon = 1.06,
+		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0036, Rise = 9, Grow = 1.12, Icon = 1, PickIcon = 1.06,
 		KeyH = 24, NameH = 28, NameStay = 1.1, Time = 0.16,
 		-- a bolsinha dos decodificadores, no fim do cinto. Wide: a largura com um, dois e três tipos, em lugares de arma. O resto em partes da altura: Art = o
 		-- desenho, Out = quanto ele passa do alto, Back e Front = onde começam o couro de trás e o da frente, Num = o número; Hop = o pulinho
@@ -1743,7 +1754,9 @@ Config.UI = {
 		Hang = {
 			Soco = { -46, 0.5, 0.4 }, Chinelo = { -20, 0.47, 0.4 }, TacoMadeira = { -36, 0.5, 0.4 }, PeDeCabra = { -28, 0.53, 0.4 },
 			Estilingue = { -2, 0.54, 0.4 }, TacoAluminio = { -34, 0.5, 0.4 }, Pistola = { -10, 0.68, 0.36 },
+			LancaRede = { -10, 0.56, 0.36 }, EscopetaEspuma = { -10, 0.56, 0.36 }, BazucaGrana = { -10, 0.56, 0.36 },
 		} :: { [string]: { number } },
+		Gem = 13, -- a fivela da alça: a pedra do minério da arma, em medidas de um lugar de Slot
 	},
 	-- o recado do canto de cima à direita, sem placa: uma linha só (o evento que chega ou, dentro de uma zona, o que ainda tem nas lojas dela)
 	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },
@@ -1764,7 +1777,7 @@ Config.UI = {
 		Words = 2, Keep = 0.85, -- no toque o Roblox mostra vários de uma vez: só os Words mais perto têm texto (Keep: a folga de quem já tem)
 		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
 		Colors = {
-			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
+			PROMPT_ROB = "Red", PROMPT_STEAL = "Red", FLOOR_STEAL = "Red", FLOOR_TAKE = "Green", PROMPT_MUSEUM = "Red", PROMPT_GRAB = "Orange", PROMPT_PICKUP = "Orange", PROMPT_COLLECT = "Green",
 			PROMPT_SHOP = "Purple", PROMPT_DECODER = "Purple", PROMPT_HACK = "Purple", HIDE_PROMPT = "Teal", SEWER_PROMPT = "Teal", NATAL_PROMPT = "Pink", PLAZA_PROMPT = "Pink",
 			PROMPT_ENTER = "Green", PROMPT_RAID = "Red", PROMPT_LEAVE = "Teal",
 		},
@@ -1811,13 +1824,14 @@ Config.UI = {
 			Wheel = 54, WheelX = 142, WheelUp = 10, -- as rodas do ônibus, no pé da janela
 			-- cada desenho por dentro, em partes da altura dele: onde começa, onde acaba, onde a corda pega e onde o ímã pega (sem o quarto número: no começo)
 			Fit = {
-				Soco = { 0.16, 0.84, 0.24, 0.22 }, Chinelo = { 0.09, 0.91, 0.25 }, Estilingue = { 0.04, 0.96, 0.22 }, Pistola = { 0.09, 0.91, 0.18 }, Ferro = { 0.25, 0.75, 0.31 }, Aco = { 0.25, 0.75, 0.3 },
+				Soco = { 0.16, 0.84, 0.24, 0.22 }, Chinelo = { 0.09, 0.91, 0.25 }, Estilingue = { 0.04, 0.96, 0.22 }, Pistola = { 0.09, 0.91, 0.18 }, LancaRede = { 0.14, 0.86, 0.3 }, EscopetaEspuma = { 0.14, 0.86, 0.3 }, BazucaGrana = { 0.14, 0.86, 0.3 }, Ferro = { 0.25, 0.75, 0.31 }, Aco = { 0.25, 0.75, 0.3 },
 				Blindado = { 0.26, 0.74, 0.35, 0.3 }, Comum = { 0.04, 0.96, 0.19 }, Raro = { 0.04, 0.96, 0.27 }, Epico = { 0.04, 0.96, 0.08 }, Smoke = { 0.03, 0.97, 0.23 }, Banana = { 0.2, 0.81, 0.22 },
 				Skate = { 0.24, 0.76, 0.38, 0.32 }, Other = { 0.04, 0.96, 0.33 },
 			},
 			TagW = 112, TagH = 42, TagText = 25, Sway = 13, -- a etiqueta do preço; Sway: quantos graus a peça balança
 			CardColors = { -- a cor de cada peça (o cartão da entrega usa)
 				Soco = "#FF9A2E", Chinelo = "#19C7EA", TacoMadeira = "#C5DF1E", PeDeCabra = "#2F8DF0", Estilingue = "#A06BE8", TacoAluminio = "#F04A92", Pistola = "#FF6A5A",
+				LancaRede = "#1CC2A0", EscopetaEspuma = "#6FB4FF", BazucaGrana = "#35B957",
 				Ferro = "#8FA3C8", Aco = "#3A78FF", Blindado = "#FFB020", Comum = "#35D97C", Raro = "#3A78FF", Epico = "#A06BE8",
 				Smoke = "#8E7BFF", Banana = "#19C7EA", Skate = "#FF6A5A",
 			},
@@ -1825,6 +1839,7 @@ Config.UI = {
 			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
 			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
 			LookSize = 62, LookGap = 8, LookTop = 14, -- as bolinhas dos visuais raros, do lado da arma
+			Gem = { Big = 54, Small = 26, Peep = 1.8 }, -- a escada dos minérios: o próximo e os outros; Peep = quanto dura a espiada num deles (s)
 		},
 		TabTween = 0.25,
 	},
@@ -1834,13 +1849,15 @@ Config.UI = {
 		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 650, BigTallH = 1130, NarrowW = 800, Gap = 14, Spin = 0.9,
 		-- o toldo pendurado na faixa (a imagem toy_toldo, só as listras: Cut = quantas linhas do pé dela): Y e H na janela; Top: onde começa o miolo, embaixo dele
 		Awning = { Y = 2, H = 104, Cut = 96, Over = 5, Shade = 30 }, Top = 37, NoteH = 24, NoteLow = 10, -- NoteLow: quanto o aviso do pé desce na margem
-		TabW = 196, TabH = 48, TabX = 46, TabTall = 54, -- as duas abas ficam na faixa, até TabX da ponta do miolo; com o celular em pé, embaixo do toldo
+		TabW = 196, TabH = 48, TabX = 46, TabTall = 54, -- as abas ficam na faixa, até TabX da ponta do miolo; com o celular em pé, embaixo do toldo
 		-- a cartela grande atravessa a janela: a figura, o que é e o preço do lado (BuyW x BuyH). Em pé (BannerTall) o preço desce
 		Banner = { H = 160, Tall = 262, Pic = 250, PicTall = 226, Title = 46, BuyW = 262, BuyH = 76, BuyTall = 66 },
 		CardH = 318, SmallH = 262, SmallTallH = 300, ButtonH = 56, Words = 52, WordsThin = 76, ThinW = 214, Pill = 30, -- Words: a altura do que ela dá (ThinW: mais estreita que isto, três linhas); Pill: por quanto tempo
 		StageW = 330, StageTall = 330, TileH = 128, RowH = 128, TagW = 108, TagH = 40, -- a lista: a altura de cada uma (duas por linha; uma por linha) e a plaquinha do preço
+		GiftH = 38, GiftGap = 9, BagH = 56, -- o DAR DE PRESENTE, embaixo do preço; e a faixa do presente já pago que ficou guardado
 		SwapEvery = 1.6, LookEvery = 3.2, -- no cartão, o skate troca de estilo a cada tantos s; o boneco, de roupa, dança ou rastro
 		Tones = { -- o tom de cada cartela (Kit.Tones): nenhum repete na mesma página
+			Money4 = "Dinheiro", Train4 = "Raro", Cash1 = "Dinheiro", Cash2 = "Raro", Cash3 = "Epico", Cash4 = "Lendario",
 			Kit = "Lendario", Money = "Dinheiro", Train = "Raro", Turbo = "Epico", Party = "Evento", Vip = "Epico", Skate = "Lendario", Outfits = "Evento", Dances = "Raro", Trails = "Dinheiro", Private = "Comum",
 		},
 		Plates = { -- a cor de cada coisa fora da loja (a oferta e a roda de danças)
@@ -1941,7 +1958,9 @@ Config.Sounds = {
 	Alarm = "", -- faixa vermelha de invasão
 	HomeHorn = "rbxassetid://90245103123541", HomeLow = "rbxassetid://94132502738456", -- estão roubando a casa (Config.HomeAlarm): a buzina em dois tons com o sino e o latido, e o toque baixo de depois (art/sons/alarme; o alarme.py --ligar põe os IDs). Vazias até subirem
 	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)
-	Hit_Soco = "rbxassetid://116969760560313", Hit_Chinelo = "rbxassetid://119943431379144", Hit_TacoMadeira = "rbxassetid://97566013570401", Hit_PeDeCabra = "rbxassetid://97242291361451", Hit_Estilingue = "rbxassetid://96236470669787", Hit_TacoAluminio = "rbxassetid://84974162668290", Hit_Pistola = "rbxassetid://121982664104108", Hit_Guard = "rbxassetid://129295823190915",
+	Hit_Soco = "rbxassetid://116969760560313", Hit_Chinelo = "rbxassetid://119943431379144", Hit_TacoMadeira = "rbxassetid://97566013570401", Hit_PeDeCabra = "rbxassetid://97242291361451", Hit_Estilingue = "rbxassetid://96236470669787", Hit_TacoAluminio = "rbxassetid://84974162668290", Hit_Pistola = "rbxassetid://121982664104108",
+	-- as três de zoeira usam sons que já existem: o tapa do chinelo, a nuvem de fumaça e as notas (o Config.FX.Guns diz como toca cada tiro)
+	Hit_LancaRede = "rbxassetid://119943431379144", Hit_EscopetaEspuma = "rbxassetid://75625815989293", Hit_BazucaGrana = "rbxassetid://126496325592583", Hit_Guard = "rbxassetid://129295823190915",
 	-- os da fuga (F-7). Estes, os Hit_*, Throw, Tracer, Dizzy, Decoder e Pistons têm o .ogg em art/sons/golpes: depois de enviar, o
 	-- golpes.py --ligar põe aqui os som_golpe_<nome> do Shared/AssetIds
 	Whistle = "rbxassetid://121851081977979", Heart = "rbxassetid://107852325422895", -- a polícia: o apito do bote e o coração de quem é perseguido (golpes/apito.ogg e golpes/coracao.ogg)
@@ -1993,7 +2012,7 @@ Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = 
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, BackDoor = 0, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
+	Shake = { Default = 0.25, BackDoor = 0, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_Soco = 0.32, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Hit_LancaRede = 0.2, Hit_EscopetaEspuma = 0.35, Hit_BazucaGrana = 0.55, Bounce = 0, Flip = 0,
 		Tchaching = 0, Gaveta = 0, Notas = 0, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
 		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
@@ -2009,7 +2028,17 @@ Config.FX = {
 		Estilingue = { Color = { 90, 170, 255 }, Size = 0.8, Count = 12, Speed = 22 },
 		TacoAluminio = { Color = { 235, 240, 250 }, Size = 1.3, Count = 24, Speed = 26 },
 		Pistola = { Color = { 255, 220, 90 }, Size = 0.9, Count = 18, Speed = 30 },
+		LancaRede = { Color = { 255, 170, 90 }, Size = 0.7, Count = 10, Speed = 14 },
+		EscopetaEspuma = { Color = { 241, 238, 250 }, Size = 1.1, Count = 20, Speed = 16 },
+		BazucaGrana = { Color = { 99, 185, 106 }, Size = 1.1, Count = 24, Speed = 20 },
 		Guard = { Color = { 255, 90, 90 }, Size = 0.8, Count = 10, Speed = 14 },
+	},
+	-- o tiro das três de zoeira: a que velocidade a coisa voa (studs/s), o tempo mínimo e o máximo no ar (s) e os sons, dos
+	-- que já existem: Shot sai do cano; Land, onde ela chega; Pop, quando a rede solta a pessoa. { nome no Config.Sounds, volume, velocidade }
+	Guns = {
+		LancaRede = { Speed = 74, Min = 0.12, Max = 0.7, Shot = { { "Throw", 0.7, 0.72 }, { "Boing", 0.22, 1.5 } }, Land = {}, Pop = { { "Boing", 0.3, 1.35 } } },
+		EscopetaEspuma = { Speed = 78, Min = 0.09, Max = 0.26, Shot = { { "Smoke", 0.75, 1.5 }, { "Slip", 0.25, 1.4 } }, Land = {} },
+		BazucaGrana = { Speed = 92, Min = 0.16, Max = 1.1, Shot = { { "Boing", 0.35, 0.6 }, { "Throw", 0.8, 0.6 } }, Land = { { "Notas", 0.8, 1.1 }, { "Hit_TacoAluminio", 0.22, 0.7 } } },
 	},
 	HitLife = 0.5,
 	GuardReach = 9, -- o soco do segurança: o aviso Hit_Guard só diz onde acertou; bate o mais perto dali, até tantos studs
@@ -3019,6 +3048,7 @@ Config.Animations = {
 	WheelSit = "", ParasolFly = "", -- a Roda das Frutas: sentado na cabine e pendurado no guarda-sol (laços)
 	Estalo = "", -- a vingança: estalando os dedos na casa de quem roubou ele
 	PetDog = "", -- o carinho no cachorro da casa: num joelho, esfregando a barriga dele
+	NetHop = "", -- as pernas presas na rede: pulando no lugar (laço)
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
@@ -3046,6 +3076,9 @@ for name, id in {
 	EstilingueDraw = "", EstilingueHold = "", EstilingueRun = "", EstilingueA = "", EstilingueB = "", EstilingueC = "", EstilingueHurt = "", EstilingueKO = "",
 	TacoAluminioDraw = "", TacoAluminioHold = "", TacoAluminioRun = "", TacoAluminioA = "", TacoAluminioB = "", TacoAluminioC = "", TacoAluminioHurt = "", TacoAluminioKO = "",
 	PistolaDraw = "", PistolaHold = "", PistolaRun = "", PistolaGuard = "", PistolaA = "", PistolaB = "", PistolaC = "", PistolaBlow = "", PistolaHurt = "", PistolaKO = "",
+	LancaRedeDraw = "", LancaRedeHold = "", LancaRedeRun = "", LancaRedeA = "", LancaRedeB = "", LancaRedeC = "", LancaRedeHurt = "", LancaRedeKO = "",
+	EscopetaEspumaDraw = "", EscopetaEspumaHold = "", EscopetaEspumaRun = "", EscopetaEspumaA = "", EscopetaEspumaB = "", EscopetaEspumaC = "", EscopetaEspumaHurt = "", EscopetaEspumaKO = "",
+	BazucaGranaDraw = "", BazucaGranaHold = "", BazucaGranaRun = "", BazucaGranaA = "", BazucaGranaB = "", BazucaGranaC = "", BazucaGranaHurt = "", BazucaGranaKO = "",
 } do
 	(Config.Animations :: any)[name] = id
 end
@@ -3094,6 +3127,86 @@ Config.Models = {
 	ArcoNobre = 74521309344997,
 	ArcoObra = 114015737249935,
 	ArcoPraia = 73373481054806,
+	ArmaBazucaGrana1 = 0,
+	ArmaBazucaGrana2 = 0,
+	ArmaBazucaGrana3 = 0,
+	ArmaBazucaGrana4 = 0,
+	ArmaBazucaGrana5 = 0,
+	ArmaBazucaGrana6 = 0,
+	ArmaBazucaGrana7 = 0,
+	ArmaBazucaGrana8 = 0,
+	ArmaChinelo1 = 0,
+	ArmaChinelo2 = 0,
+	ArmaChinelo3 = 0,
+	ArmaChinelo4 = 0,
+	ArmaChinelo5 = 0,
+	ArmaChinelo6 = 0,
+	ArmaChinelo7 = 0,
+	ArmaChinelo8 = 0,
+	ArmaEscopetaEspuma1 = 0,
+	ArmaEscopetaEspuma2 = 0,
+	ArmaEscopetaEspuma3 = 0,
+	ArmaEscopetaEspuma4 = 0,
+	ArmaEscopetaEspuma5 = 0,
+	ArmaEscopetaEspuma6 = 0,
+	ArmaEscopetaEspuma7 = 0,
+	ArmaEscopetaEspuma8 = 0,
+	ArmaEstilingue1 = 0,
+	ArmaEstilingue2 = 0,
+	ArmaEstilingue3 = 0,
+	ArmaEstilingue4 = 0,
+	ArmaEstilingue5 = 0,
+	ArmaEstilingue6 = 0,
+	ArmaEstilingue7 = 0,
+	ArmaEstilingue8 = 0,
+	ArmaLancaRede1 = 0,
+	ArmaLancaRede2 = 0,
+	ArmaLancaRede3 = 0,
+	ArmaLancaRede4 = 0,
+	ArmaLancaRede5 = 0,
+	ArmaLancaRede6 = 0,
+	ArmaLancaRede7 = 0,
+	ArmaLancaRede8 = 0,
+	ArmaPeDeCabra1 = 0,
+	ArmaPeDeCabra2 = 0,
+	ArmaPeDeCabra3 = 0,
+	ArmaPeDeCabra4 = 0,
+	ArmaPeDeCabra5 = 0,
+	ArmaPeDeCabra6 = 0,
+	ArmaPeDeCabra7 = 0,
+	ArmaPeDeCabra8 = 0,
+	ArmaPistola1 = 0,
+	ArmaPistola2 = 0,
+	ArmaPistola3 = 0,
+	ArmaPistola4 = 0,
+	ArmaPistola5 = 0,
+	ArmaPistola6 = 0,
+	ArmaPistola7 = 0,
+	ArmaPistola8 = 0,
+	ArmaSoco1 = 0,
+	ArmaSoco2 = 0,
+	ArmaSoco3 = 0,
+	ArmaSoco4 = 0,
+	ArmaSoco5 = 0,
+	ArmaSoco6 = 0,
+	ArmaSoco7 = 0,
+	ArmaSoco8 = 0,
+	ArmaTacoAluminio1 = 0,
+	ArmaTacoAluminio2 = 0,
+	ArmaTacoAluminio3 = 0,
+	ArmaTacoAluminio4 = 0,
+	ArmaTacoAluminio5 = 0,
+	ArmaTacoAluminio6 = 0,
+	ArmaTacoAluminio7 = 0,
+	ArmaTacoAluminio8 = 0,
+	ArmaTacoMadeira1 = 0,
+	ArmaTacoMadeira2 = 0,
+	ArmaTacoMadeira3 = 0,
+	ArmaTacoMadeira4 = 0,
+	ArmaTacoMadeira5 = 0,
+	ArmaTacoMadeira6 = 0,
+	ArmaTacoMadeira7 = 0,
+	ArmaTacoMadeira8 = 0,
 	ArvoreAlta = 91444337343906,
 	ArvoreFlorida = 137332001741209,
 	ArvoreNatal = 120720664441859,
@@ -3144,6 +3257,7 @@ Config.Models = {
 	BiscoitoOuro = 131120768603226,
 	Boia = 119226248298340,
 	BoiaPato = 117066891808581,
+	BolaEspuma = 0,
 	BolaMato = 89300045348985,
 	BoloMorango = 87631792158720,
 	BombaFumaca = 84138354911833,
@@ -3488,6 +3602,7 @@ Config.Models = {
 	LuaSoco = 85456537239588,
 	LuaTaco = 120171137614296,
 	Macarico = 116346323727201,
+	MacoGrana = 0,
 	MadameEstatua = 137895025363307,
 	MalaAmanha = 88957767559051,
 	MalaBancada = 114994971935575,
@@ -3760,6 +3875,8 @@ Config.Models = {
 	RaraPastel = 104288606188818,
 	RaraPicole = 136377054669168,
 	RaraPorco = 91810407833595,
+	RedePreso = 0,
+	RedeVoando = 0,
 	RedeVolei = 78915168197018,
 	RelogioBolso = 70870713010149,
 	RelogioCuco = 99664764756786,
@@ -4953,11 +5070,14 @@ Config.UI.Missions = {
 -- Kind: "Pass" (uma vez, para sempre), "Product" (cada compra), "Free" (de todo mundo), "Gift" (só vem dentro de outro) e "Page" (na página do jogo).
 -- "Prize": ninguém compra; é de quem ganhou no jogo (a Praça do mês: data.Plaza.Own) e só aparece para essa pessoa.
 -- Type: "Dance" | "Outfit" | "Trail" (o que a pessoa escolhe usar). Gives: o que vem junto. Rob / Farm: quantas vezes o roubo e a máquina rendem.
+-- Over: vem por cima desse outro (o 4x por cima do 2x): os dois são uma cartela só, e valem o maior, nunca um vezes o outro.
+-- Minutes: dinheiro na hora, tantos minutos do que a máquina da pessoa rende (StoreRules.Cash). GiftOf: o produto que dá esse item de presente a outra pessoa.
 ---------------------------------------------------------------------
 Config.Store = {
 	-- as páginas da loja: a primeira cartela é a grande. Uma cartela com nada à venda some, e a página vazia também
 	Pages = {
 		{ Id = "Forte", Items = { "Kit", "Money", "Train", "Turbo", "Party" } },
+		{ Id = "Dinheiro", Items = { "Cash1", "Cash2", "Cash3", "Cash4" }, Even = true }, -- Even: sem cartela grande, todas do mesmo tamanho
 		{ Id = "Estilo", Items = { "Vip", "Skate", "Outfits", "Dances", "Trails", "Private" } },
 	},
 	-- as cartelas que abrem uma escolha: tudo do Type, na ordem
@@ -4991,7 +5111,18 @@ Config.Store = {
 		Rabiola = { Kind = "Pass", Id = 2132804177, Price = 39, Type = "Trail" },
 		Troco = { Kind = "Pass", Id = 2133332564, Price = 39, Type = "Trail" },
 		Penas = { Kind = "Prize", Type = "Outfit" }, -- a máscara de penas: três dias diferentes no Carnaval da praça
+		-- os preços que o dono aprovou em 29/12/2026. Id = 0: esperando o dono criar no Roblox
+		Money4 = { Kind = "Pass", Id = 2134329894, Price = 399, Rob = 4, Farm = 4, Over = "Money" },
+		Train4 = { Kind = "Pass", Id = 2134948491, Price = 299, Train = 4, Over = "Train" },
+		Cash1 = { Kind = "Product", Id = 3754931780, Price = 29, Minutes = 20 },
+		Cash2 = { Kind = "Product", Id = 3754931806, Price = 79, Minutes = 90 },
+		Cash3 = { Kind = "Product", Id = 3754931824, Price = 179, Minutes = 240 },
+		Cash4 = { Kind = "Product", Id = 3754931859, Price = 399, Minutes = 600 },
 	} :: { [string]: any },
+	CashFloor = 3, -- quem está abaixo deste nível da base recebe o dinheiro como se estivesse nele: o piso de quem está no começo
+	GiftHold = 60, -- (s) enquanto um paga, outro não começa a dar a mesma coisa para a mesma pessoa
+	-- (s) o servidor caiu com um presente a caminho: só depois disto, e de olhar o save de quem ia receber, ele pode ir para outra pessoa
+	GiftSettle = 180, GiftRetry = 20,
 	-- a roda de danças (DanceWheel): a ordem em volta; no meio, a do VIP. Every: o respiro entre duas (s)
 	Wheel = { Order = { "Ventilador", "Britadeira", "Sanfona", "Varal", "Pombo", "Posto" }, Vip = "Dono", Every = 1.2, Button = "H" },
 	Try = 12, -- experimentar uma roupa, uma dança ou um rastro: tantos segundos, só na tela de quem experimenta
@@ -5002,8 +5133,8 @@ Config.Store = {
 	Offer = {
 		First = 330, Every = 300, Stay = 14, PerItem = 2, Rich = 1.2, Deliveries = 3, Tread = 150, Home = 12,
 		Moments = {
-			Delivery = { "Money", "Vip" },
-			Tread = { "Train" },
+			Delivery = { "Money", "Money4", "Vip" },
+			Tread = { "Train", "Train4" },
 			Home = { "Kit", "Turbo", "Outfits", "Party" },
 		} :: { [string]: { string } },
 	},
@@ -5054,6 +5185,13 @@ Config.Store = {
 		Banner = 5, -- o cartaz com o nome de quem deu a festa fica tantos segundos
 	},
 }
+-- DAR DE PRESENTE: passe não se dá pelo Roblox, então cada item tem um produto só para isso, do mesmo preço dele. O número é o do produto; 0 = ainda não se dá
+for key, id in {
+	Money = 3754931880, Money4 = 3754931907, Train = 3754931923, Train4 = 3754931955, Turbo = 3754931978, Cash1 = 3754932013, Cash2 = 3754932033, Cash3 = 3754932057, Cash4 = 3754932100, Kit = 3754932121, Vip = 3754932157, Skate = 3754932186,
+	Vovo = 3754932231, Ninja = 3754932258, Caramelo = 3754932293, DancePack = 3754932311, Britadeira = 3754932336, Sanfona = 3754932365, Pombo = 3754932395, Posto = 3754932432, Rabiola = 3754932450, Troco = 3754932476,
+} do
+	Config.Store.Items["Gift_" .. key] = { Kind = "Product", Id = id, GiftOf = key, Price = Config.Store.Items[key].Price }
+end
 
 ---------------------------------------------------------------------
 -- O BANCO COFRÃO, na zona 6 (Shared/CofraoRules, Game/Cofrao, builder/cofrao.py, StarterPlayerScripts/CofraoScreen e CofraoWorld): um golpe
@@ -5135,7 +5273,7 @@ Config.Cofrao = {
 	Event = "banco_cofrao", -- no Analytics: quantas pilhas cada um levou
 }
 -- três tacadas de alumínio e ele reinicia em Down segundos (o segurança de carne e osso fica 20): dois juntos, é melhor não ficar parado
-Config.Guards.RoboCofrao = { Health = 120, Damage = 20, Cooldown = 1.6, Speed = 22.5, Down = 12, Patrol = 22.5 } -- (Patrol: a ronda do golpe não muda)
+Config.Guards.RoboCofrao = { Health = 145, Damage = 20, Cooldown = 1.6, Speed = 22.5, Down = 12, Patrol = 22.5 } -- (Patrol: a ronda do golpe não muda)
 -- o corpo (GuardBody, Outfit Robot): o caixa eletrônico que ganhou pernas, com a máscara de aba e o chinelo
 Config.GuardLook.Kinds.RoboCofrao = {
 	Outfit = "Robot", Shirt = { 46, 104, 226 }, Pants = { 26, 40, 82 }, Gloves = { 255, 206, 34 }, Hat = { 26, 40, 82 },
@@ -6036,11 +6174,11 @@ Config.HomeGuards = {
 		},
 		-- Kind = o modelo (Cao<Kind>); Speed em studs/s (a pessoa anda a 24 no começo e a 72 no fim da esteira)
 		Levels = {
-			{ Kind = "Caramelo", Price = 2500, Health = 24, Damage = 10, Speed = 26 },
-			{ Kind = "Salsicha", Price = 30000, Health = 45, Damage = 14, Speed = 32 },
-			{ Kind = "Marombeiro", Price = 300000, Health = 66, Damage = 18, Speed = 36 },
-			{ Kind = "Agente", Price = 1500000, Health = 120, Damage = 22, Speed = 44 },
-			{ Kind = "TresCabecas", Price = 7000000, Health = 150, Damage = 26, Speed = 52 },
+			{ Kind = "Caramelo", Price = 2500, Health = 52, Damage = 10, Speed = 26 },
+			{ Kind = "Salsicha", Price = 30000, Health = 74, Damage = 14, Speed = 32 },
+			{ Kind = "Marombeiro", Price = 300000, Health = 98, Damage = 18, Speed = 36 },
+			{ Kind = "Agente", Price = 1500000, Health = 146, Damage = 22, Speed = 44 },
+			{ Kind = "TresCabecas", Price = 7000000, Health = 190, Damage = 26, Speed = 52 },
 		},
 		-- os visuais raros (Shared/LookRules): só o jeito dele muda, a força é a do nível. Cookies = quantos biscoitos de ouro custa (vêm nos presentes por
 		-- tempo de jogo, Config.Gifts). A ordem é a do Shared/DogLook, depois dos cinco níveis: nunca mude nem os nomes, estão no save
@@ -6250,7 +6388,7 @@ Config.Rivals = {
 	Settle = { 3, 8 }, -- quem acabou de se mudar espera isto para sair pela primeira vez (s)
 	Rest = { 14, 26 }, -- descanso entre um roubo e outro (s)
 	Won = { 24, 40 }, -- o de quem conseguiu levar o saco para casa
-	Heavy = 20, -- dano de arma que vale por duas pancadas
+	Heavy = 34, -- dano de arma que vale por duas pancadas
 	Stagger = { Time = 0.45, Keep = 0.3 }, -- levou uma: perde o passo
 	Down = 3.6, Up = 0.8, Angry = 1.6, Laugh = 2.2, -- no chão, levantando, bravo e rindo de quem não o alcançou (s)
 	Smoke = { Time = 0.9, Jump = 46, Range = 13, Safe = 1.2 }, -- a nuvem: some, reaparece Jump studs à frente e ninguém acerta por Safe s

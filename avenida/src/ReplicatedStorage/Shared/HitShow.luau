@@ -6,10 +6,15 @@
 	  • HitShow.Hit(arma, especial, e, chão, leve?)     a estrela (ou os raios) do acerto e o risco de poeira. No quadro da pancada: -Z é para onde ela vai
 	  • HitShow.Knock(arma, t, leve?)                   o que acompanha o nocaute. No quadro de quem cai: -Z é quem bateu; On = "Head" é no quadro da cabeça
 	  • HitShow.Look(arma, t)                           a cara do corpo no nocaute: { Flash, Dark, Bones } (clarão, chamuscado, esqueletinho)
+	  • HitShow.Fly(arma, u, t, distância, leve?)       o que voa das três de zoeira (a rede que abre girando, as bolas de espuma, o maço). No quadro do tiro: a origem é
+	                                                    o cano e -Z é o alvo; u = quanto do caminho (0 a 1), t = segundos desde que saiu
+	  • HitShow.Land(arma, t, leve?, chão?)             o estouro de onde ela chegou (as notas que voam e caem). No quadro da pancada; nil depois que acabou
+	  • HitShow.Net(t, falta, leve?)                    a rede nas pernas de quem ficou preso. No quadro da raiz dele; falta = segundos até soltar
+	  • HitShow.Foam(t, leve?)                          a espuma grudada em quem levou o jato (On = "Head" e "Chest"); nil depois que escorreu
 	  • HitShow.Stretch(golpe, relógio)                 quanto a arma estica no meio do golpe (1 = nada)
 	  • HitShow.Cap(t, tempo, altura)                   o boné no ar: { quanto do caminho, altura, giro } (0 e 1 = na cabeça)
 	Peça = { Name, CF, Size, Alpha, Face?, On?, Color?, Flap? }. Name é um modelo do Blender (GolpesPecas.py), com Size em escala, ou "Ball"/"Block" em studs.
-	Face = de frente para a câmera; On = "Muzzle" (a ponta da arma), "Head" ou "Halo" (em volta da cabeça, sem girar
+	Face = de frente para a câmera; On = "Chest" (o peito), "Muzzle" (a ponta da arma), "Head" ou "Halo" (em volta da cabeça, sem girar
 	com ela); Flap = quanto a asa do passarinho sobe (-1 a 1).
 	Leve (gráficos baixos ou muita gente batendo): só a lua e a estrela.
 ]]
@@ -39,6 +44,10 @@ HitShow.Center = {
 	RaioChoque = Vector3.new(0.061, -0.025, 0),
 	PassarinhoTonto = Vector3.new(0, 0.1, 0.026),
 	SolaCarimbo = Vector3.new(0.006, 0.005, 0),
+	RedeVoando = Vector3.new(0, 0, -0.046),
+	RedePreso = Vector3.new(0, -0.02, -0.152),
+	BolaEspuma = Vector3.new(-0.005, 0.065, 0.024),
+	MacoGrana = Vector3.new(0.094, 0.258, -0.017),
 } :: { [string]: Vector3 }
 
 -- a lua de cada arma: o raio, a largura e o giro (graus) dela no desenho, onde fica a barriga e as duas cores. A versão de
@@ -52,7 +61,13 @@ HitShow.Moons = {
 } :: { [string]: any }
 
 -- o acerto: o tamanho da estrela, e quantos raios no lugar dela (a Pistola)
-local STAR: { [string]: { number } } = { Soco = { 0.58 }, Chinelo = { 0.52 }, TacoMadeira = { 0.7 }, PeDeCabra = { 0.62 }, Estilingue = { 0.46 }, TacoAluminio = { 0.84 }, Pistola = { 0.42, 3 } }
+local STAR: { [string]: { number } } = { Soco = { 0.58 }, Chinelo = { 0.52 }, TacoMadeira = { 0.7 }, PeDeCabra = { 0.62 }, Estilingue = { 0.46 }, TacoAluminio = { 0.84 }, Pistola = { 0.42, 3 },
+	LancaRede = { 0.36 }, EscopetaEspuma = { 0.6 }, BazucaGrana = { 0.7 } }
+-- as de cano: o estalo é na ponta, e elas não espicham
+local GUNS = { Estilingue = 0.32, Pistola = 0.46, LancaRede = 0.4, EscopetaEspuma = 0.7, BazucaGrana = 0.8 }
+HitShow.Guns = GUNS
+local FOAM, FOAM2 = { 250, 249, 255 }, { 214, 226, 250 }
+local CASH, CASH2, BAND = { 132, 216, 128 }, { 74, 176, 92 }, { 250, 236, 176 }
 
 local function clamp(u: number): number
 	return math.clamp(u, 0, 1)
@@ -207,11 +222,25 @@ function HitShow.Swing(name: string, clock: number, legs: boolean?, light: boole
 	if light then
 		return list
 	end
-	if weapon == "Estilingue" or weapon == "Pistola" then -- o estalo na ponta
+	local spark = GUNS[weapon]
+	if spark then -- o estalo na ponta
 		local e = clock - hit
-		if e >= 0 and e < 0.1 then
-			local s = (if weapon == "Pistola" then 0.46 else 0.32) * pop(e, 0.04) * (1 - smooth((e - 0.05) / 0.05))
+		if e >= 0 and e < 0.1 and weapon ~= "EscopetaEspuma" then
+			local s = spark * pop(e, 0.04) * (1 - smooth((e - 0.05) / 0.05))
 			put(list, "EstrelaPancada", CFrame.Angles(0, 0, e * 9), s, 0, { Face = true, On = "Muzzle" })
+		end
+		if weapon == "EscopetaEspuma" and e >= 0 and e < 0.34 then -- o espirro de espuma em volta do bico
+			for i = 1, 5 do
+				local a = i * 2.4
+				local go = (0.5 + 0.7 * dice(i, 4)) * out2(e / 0.3)
+				put(list, "Ball", CFrame.new(math.cos(a) * go, math.sin(a) * go * 0.8 - e * e * 5, 0), Vector3.one * (0.34 + 0.3 * dice(i, 8)) * pop(e, 0.06) * (1 - smooth((e - 0.2) / 0.14)), 0, { On = "Muzzle", Color = if i % 2 == 0 then FOAM else FOAM2 })
+			end
+		elseif weapon ~= "Estilingue" and weapon ~= "Pistola" and e >= 0.03 and e < 0.42 then -- a fumacinha redonda que sai do cano
+			for i = 1, if weapon == "BazucaGrana" then 4 else 2 do
+				local a = i * 2.1
+				local u = (e - 0.03) / 0.39
+				put(list, "PoeiraRedonda", CFrame.new(math.cos(a) * 0.5 * u, 0.9 * u + 0.2 * math.sin(a), 0.3 * math.sin(a)), (if weapon == "BazucaGrana" then 0.7 else 0.42) * (0.5 + u) * (1 - 0.6 * smooth((u - 0.5) / 0.5)), smooth((u - 0.4) / 0.6), { On = "Muzzle" })
+			end
 		end
 	end
 	if move.Slam then -- a marretada
@@ -231,7 +260,7 @@ end
 function HitShow.Stretch(name: string, clock: number): number
 	local move = WeaponMoves.Moves[name]
 	local hit = move.Hit
-	if not hit or not move.Weapon or move.Weapon == "Pistola" or move.Weapon == "Estilingue" then
+	if not hit or not move.Weapon or GUNS[move.Weapon] then
 		return 1
 	end
 	local from, to = hit - 0.05, hit + 0.02
@@ -260,6 +289,115 @@ function HitShow.Hit(weapon: string, special: boolean?, e: number, floor: number
 	end
 	if not light then -- os pés riscando o chão para trás
 		dust(list, Vector3.new(0, floor, -0.5 - 0.9 * out2(e / 0.3)), e - 0.05, if special then 3 else 2, 0.5, 0.7, 0.34, rad(-70), rad(140))
+	end
+	return list
+end
+
+---------------------------------------------------------------------
+-- As três de zoeira: o que voa, o estouro, a rede nas pernas e a espuma grudada
+---------------------------------------------------------------------
+
+function HitShow.Fly(weapon: string, u: number, t: number, far: number, light: boolean?): { Piece }
+	local list: { Piece } = {}
+	local tall = far * (if weapon == "BazucaGrana" then 0.08 elseif weapon == "LancaRede" then 0.06 else 0.02)
+	local function at(v: number): Vector3
+		return Vector3.new(0, tall * 4 * v * (1 - v), -far * v)
+	end
+	if weapon == "LancaRede" then -- sai embolada, abre girando e chega do tamanho da pessoa
+		local open = 0.3 + 0.9 * out2(u * 1.5)
+		put(list, "RedeVoando", CFrame.new(at(u)) * CFrame.Angles(rad(8) * math.sin(t * 14), rad(8) * math.cos(t * 14), t * 11), Vector3.new(open, open, 1), 0)
+		if not light then -- os pesos puxam um rabo de poeirinha
+			for i = 1, 3 do
+				local v = u - i * 0.07
+				if v > 0 then
+					put(list, "PoeiraRedonda", CFrame.new(at(v)), 0.3 * (1 - i * 0.22), 0.45)
+				end
+			end
+		end
+	elseif weapon == "EscopetaEspuma" then -- um cacho de bolas que vai abrindo
+		for i = 1, if light then 4 else 13 do
+			local a, wide = i * 2.4, far * (0.05 + 0.22 * dice(i, 2)) * u
+			local late = math.clamp(u * (1.15 - 0.62 * dice(i, 5)), 0, 1)
+			local s = (0.44 + 0.5 * dice(i, 9)) * (0.6 + 0.9 * u)
+			put(list, if i % 3 == 0 then "Ball" else "BolaEspuma", CFrame.new(at(late) + Vector3.new(math.cos(a) * wide, math.sin(a) * wide * 0.5, 0)) * CFrame.Angles(t * 6 + i, i, 0), if i % 3 == 0 then Vector3.one * s else s * 0.9, 0, if i % 3 == 0 then { Color = FOAM } else nil)
+		end
+	elseif weapon == "BazucaGrana" then -- o maço dando cambalhota, soltando uma nota ou outra
+		put(list, "MacoGrana", CFrame.new(at(u)) * CFrame.Angles(-t * 13, t * 3, 0), pop(t, 0.08), 0)
+		for i = 1, if light then 0 else 5 do
+			local v = u - i * 0.09
+			if v > 0 then
+				local fall = i * 0.09
+				put(list, "Block", CFrame.new(at(v) + Vector3.new(0.5 * math.sin(i * 3.1), -fall * 3, 0)) * CFrame.Angles(t * 8 + i, i * 1.7, t * 5), Vector3.new(0.7, 0.06, 0.38), 0, { Color = if i % 2 == 0 then CASH else CASH2 })
+			end
+		end
+	end
+	return list
+end
+
+-- quanto dura o estouro de cada uma (s)
+HitShow.LandTime = { BazucaGrana = 1.25 } :: { [string]: number }
+function HitShow.Land(weapon: string, t: number, light: boolean?, floor: number?): { Piece }?
+	local long = HitShow.LandTime[weapon]
+	if not long or t >= long then
+		return nil
+	end
+	local list: { Piece } = {}
+	if t < 0.24 then
+		local shut = smooth((t - 0.13) / 0.11)
+		put(list, "EstrelaPancada", CFrame.Angles(0, 0, t * 5), 1.35 * pop(t, 0.06) * (1 - 0.6 * shut), shut, { Face = true })
+	end
+	if t >= 0.04 and t < 0.5 and not light then -- a nuvem redonda
+		for i = 1, 5 do
+			local a, u = i * 1.26, (t - 0.04) / 0.46
+			local go = 2.6 * out2(u) * (0.7 + 0.4 * dice(i, 3))
+			put(list, "PoeiraRedonda", CFrame.new(math.cos(a) * go, 0.4 + 0.8 * u + 0.5 * math.sin(i * 2), math.sin(a) * go), (0.75 + 0.35 * dice(i, 6)) * (1 - 0.7 * smooth((u - 0.5) / 0.5)), smooth((u - 0.45) / 0.55))
+		end
+	end
+	for i = 1, if light then 7 else 20 do -- as notas: sobem de uma vez e descem balançando
+		local a = i * 2.39996
+		local speed, high = 3.2 + 4.5 * dice(i, 1), 5 + 4.5 * dice(i, 2)
+		local rise = out2(t / 0.42)
+		local x = speed * (1 - math.exp(-t * 3.2)) / 1.4
+		local y = high * 0.55 * rise - (if t > 0.3 then 4.6 * (t - 0.3) else 0) + 0.12 * math.sin(t * 9 + i)
+		local sway = 0.5 * math.sin(t * 6 + i * 1.3)
+		put(list, "Block", CFrame.new(math.cos(a) * x + sway, math.max(floor or -2.4, y), math.sin(a) * x) * CFrame.Angles(0.5 * math.sin(t * 7 + i), a + t * 2, 0.8 * math.sin(t * 5 + i * 2)), Vector3.new(0.95, 0.06, 0.52) * (1 - 0.9 * smooth((t - long + 0.25) / 0.25)), 0,
+			{ Color = if i % 5 == 0 then BAND elseif i % 2 == 0 then CASH else CASH2 })
+	end
+	return list
+end
+
+-- em volta das coxas e das canelas. Fecha de uma vez, aperta a cada pulinho e, no fim, abre e cai no chão
+function HitShow.Net(t: number, left: number, light: boolean?): { Piece }
+	local list: { Piece } = {}
+	local shut = pop(t, 0.12)
+	local loose = 1 - smooth(left / 0.16)
+	local beat = 0.05 * math.sin(t * 20)
+	put(list, "RedePreso", CFrame.new(0, -1.95 - 0.9 * loose, 0) * CFrame.Angles(0, 0.3 * math.sin(t * 6), 0), Vector3.new(shut * (1 + beat + 0.7 * loose), shut * (1 - beat - 0.75 * loose), shut * (1 + beat + 0.7 * loose)), loose * 0.7)
+	if not light then
+		dust(list, Vector3.new(0, FLOOR, 0), t, 4, 0.5, 1.3, 0.34)
+	end
+	return list
+end
+
+HitShow.FoamTime = 1.5
+local BLOBS = { -- onde cada bola gruda: { em quem, x, y, z, tamanho }
+	{ "Head", 0.26, 0.24, -0.5, 0.5 }, { "Head", -0.3, -0.06, -0.52, 0.46 }, { "Head", 0.06, -0.36, -0.5, 0.6 }, { "Head", 0, 0.6, -0.08, 0.7 },
+	{ "Chest", 0.4, 0.5, -0.5, 0.7 }, { "Chest", -0.42, 0.24, -0.5, 0.64 }, { "Chest", 0.02, -0.1, -0.52, 0.76 }, { "Chest", 0.7, 0.05, -0.2, 0.5 }, { "Chest", -0.78, 0.6, -0.14, 0.56 },
+}
+function HitShow.Foam(t: number, light: boolean?): { Piece }?
+	if t >= HitShow.FoamTime then
+		return nil
+	end
+	local list: { Piece } = {}
+	for i, b in BLOBS do
+		if not light or i % 2 == 1 then
+			local born = 0.02 * i
+			local slip = 0.9 * smooth((t - 0.55 - 0.05 * i) / 0.8) -- escorre
+			local s = b[5] * 1.35 * pop(t - born, 0.12) * (1 - smooth((t - 1.05 - 0.04 * i) / 0.3))
+			if t > born and s > 0.02 then
+				put(list, "Ball", CFrame.new(b[2], b[3] - slip, b[4]), Vector3.new(s, s * (1 + 0.4 * slip), s * 0.8), 0, { On = b[1], Color = if i % 3 == 0 then FOAM2 else FOAM })
+			end
+		end
 	end
 	return list
 end
@@ -376,6 +514,64 @@ function HitShow.Knock(weapon: string, t: number, light: boolean?): { Piece }
 			end
 		end
 		dust(list, ground + Vector3.new(0, 0, -2.6), t - 1.37, 5, 0.75, 2.2, 0.42)
+	elseif weapon == "LancaRede" then -- o pacote que rola
+		local fall = smooth((t - 0.6) / 0.28)
+		if t < 1.78 then -- a rede vai com o corpo: em pé, tombando de lado e rolando deitada
+			local roll = 2.5 * (if t < 1.28 then out2((t - 1.02) / 0.26) elseif t < 1.36 then 1 else 1 - smooth((t - 1.36) / 0.32))
+			local turn = math.pi * 2 * (if t < 1.28 then out2((t - 1.02) / 0.26) elseif t < 1.36 then 1 else 1 - smooth((t - 1.36) / 0.32))
+			local s = 1.12 * pop(t, 0.12) * (1 + 0.04 * math.sin(t * 24))
+			put(list, "RedePreso", CFrame.new(0.2 + 1.6 * fall, -1.1 - 1.15 * fall, math.max(0, roll)) * CFrame.Angles(math.max(0, turn), 0, -math.pi / 2 * fall), Vector3.new(s, s * 1.5, s), 0)
+		elseif t < 2.05 then -- arrebentou: os pedaços voam
+			for i = 1, 6 do
+				local a, e = i * 1.05, t - 1.78
+				put(list, "Block", CFrame.new(1 + math.cos(a) * 6 * e, -1.6 + 4 * e - 9 * e * e, math.sin(a) * 6 * e) * CFrame.Angles(e * 14, a, e * 9), Vector3.new(0.5, 0.07, 0.07), smooth(e / 0.27), { Color = if i % 2 == 0 then { 243, 235, 220 } else { 255, 138, 43 } })
+			end
+		end
+		dust(list, ground + Vector3.new(1.6, 0, 0), t - 0.87, 6, 0.85, 2.2, 0.45)
+		dust(list, ground + Vector3.new(1.6, 0, 1.4), t - 1.1, 4, 0.6, 1.6, 0.4)
+		halo(list, "EstrelaPancada", 3, t, 1.85, 2.28, 1.05, 0.8, 0.26, 5)
+	elseif weapon == "EscopetaEspuma" then -- o tobogã de espuma: um rastro branco no chão e a barba que fica
+		for i = 1, if light then 4 else 9 do
+			local born = 0.3 + i * 0.05
+			local e = t - born
+			if e >= 0 and t < 2.0 then
+				local z = 2.1 + 2.5 * out2((born - 0.34) / 0.66)
+				put(list, "Ball", CFrame.new((dice(i, 2) - 0.5) * 1.6, FLOOR + 0.12, z), Vector3.new(1.1 + 0.6 * dice(i, 6), 0.42, 1 + 0.5 * dice(i, 4)) * pop(e, 0.14) * (1 - smooth((t - 1.7) / 0.3)), 0, { Color = if i % 3 == 0 then FOAM2 else FOAM })
+			end
+		end
+		if not light and t > 0.36 and t < 1.1 then -- a espuma que espirra da roda
+			for i = 1, 5 do
+				local a, u = t * 15 + i * 1.26, (t * 3 + i * 0.2) % 1
+				put(list, "Ball", CFrame.new(math.cos(a) * (0.8 + 1.4 * u), -2.4 + 1.6 * u * (1 - u), 2.1 + 2.5 * out2((t - 0.34) / 0.66) + math.sin(a) * (0.8 + 1.4 * u)), Vector3.one * 0.42 * (1 - u), 0, { Color = FOAM })
+			end
+		end
+		local beard = pop(t - 0.05, 0.14) * (1 - smooth((t - 1.95) / 0.3))
+		if t > 0.05 and t < 2.25 then
+			for i, b in { { 0, -0.42, -0.5, 0.62 }, { 0.3, -0.24, -0.46, 0.42 }, { -0.3, -0.24, -0.46, 0.42 }, { 0, 0.62, 0, 0.8 }, { 0.2, 0.9, 0.06, 0.46 } } do
+				put(list, "Ball", CFrame.new(b[1], b[2], b[3]), Vector3.one * b[4] * beard, 0, { On = "Head", Color = if i == 2 then FOAM2 else FOAM })
+			end
+		end
+		dust(list, ground + Vector3.new(0, 0, 3.4), t - 1.64, 4, 0.7, 1.7, 0.4)
+		halo(list, "EstrelaPancada", 3, t, 1.7, 2.3, 1.05, 0.95, 0.26, 5)
+	elseif weapon == "BazucaGrana" then -- a chuva de notas
+		ring(list, ground + Vector3.new(0, 0.05, 0), t - 0.05, 5.4, 0.42, 1.8)
+		dust(list, ground, t - 0.05, 6, 1, 2.6, 0.5)
+		for i = 1, if light then 7 else 18 do -- descem em volta de onde ele cai, balançando
+			local a, r = i * 2.39996, 0.8 + 3.2 * math.sqrt(dice(i, 1))
+			local start = 0.25 + 0.75 * dice(i, 2)
+			local e = t - start
+			if e >= 0 and t < 2.3 then
+				local y = math.max(FLOOR + 0.06, 6.2 - 5.2 * e)
+				local lying = y <= FLOOR + 0.07
+				put(list, "Block", CFrame.new(math.cos(a) * r + (if lying then 0 else 0.6 * math.sin(e * 5 + i)), y, 2.2 + math.sin(a) * r) * CFrame.Angles(if lying then 0 else 0.7 * math.sin(e * 6 + i), a, if lying then 0 else 0.8 * math.cos(e * 5 + i)),
+					Vector3.new(0.95, 0.06, 0.52) * smooth(e / 0.1) * (1 - smooth((t - 2.05) / 0.25)), 0, { Color = if i % 6 == 0 then BAND elseif i % 2 == 0 then CASH else CASH2 })
+			end
+		end
+		if t > 1.12 and t < 1.6 then -- e a que cai na cara
+			put(list, "Block", CFrame.new(0, 0.05, -0.64 - 0.8 * (1 - smooth((t - 1.12) / 0.16))) * CFrame.Angles(rad(90), 0, rad(12)), Vector3.new(1, 0.05, 0.56), 0, { On = "Head", Color = CASH })
+		end
+		dust(list, ground + Vector3.new(0, 0, 2.2), t - 0.83, 7, 1, 2.6, 0.48)
+		halo(list, "EstrelaPancada", 3, t, 1.76, 2.36, 1.05, 0.9, 0.26, 5)
 	end
 	return list
 end
@@ -428,9 +624,10 @@ function HitShow.HasBones(weapon: string): boolean
 end
 
 -- os segundos do nocaute em que o corpo bate no chão (o som)
-HitShow.Thumps = { Soco = { 1.04 }, Chinelo = { 0.66, 0.86 }, TacoMadeira = { 0.66, 1.08 }, PeDeCabra = { 0.54, 1.36 }, Estilingue = { 1.62 }, TacoAluminio = { 0.13, 1.76 }, Pistola = { 1.38 } } :: { [string]: { number } }
+HitShow.Thumps = { Soco = { 1.04 }, Chinelo = { 0.66, 0.86 }, TacoMadeira = { 0.66, 1.08 }, PeDeCabra = { 0.54, 1.36 }, Estilingue = { 1.62 }, TacoAluminio = { 0.13, 1.76 }, Pistola = { 1.38 },
+	LancaRede = { 0.38, 0.88, 1.36 }, EscopetaEspuma = { 0.34, 1.64 }, BazucaGrana = { 0.84, 1.03 } } :: { [string]: { number } }
 -- o segundo em que o corpo já está no chão e ainda não se levantou: o boneco do Blender (que fica sentado, tonto, e só depois levanta) sai do nocaute daqui
-HitShow.Floor = { Soco = 1.5, Chinelo = 1.45, TacoMadeira = 1.4, PeDeCabra = 1.86, Estilingue = 1.9, TacoAluminio = 1.8, Pistola = 1.92 } :: { [string]: number }
+HitShow.Floor = { Soco = 1.5, Chinelo = 1.45, TacoMadeira = 1.4, PeDeCabra = 1.86, Estilingue = 1.9, TacoAluminio = 1.8, Pistola = 1.92, LancaRede = 1.7, EscopetaEspuma = 1.66, BazucaGrana = 1.76 } :: { [string]: number }
 
 function HitShow.Cap(t: number, time: number, tall: number): { number }
 	local u = clamp(t / time)

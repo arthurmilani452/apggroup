@@ -69,7 +69,7 @@ def world_script():
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
-        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PanelBits", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "TrophyShelf")]),
+        "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PanelBits", "ArmPhoto", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "TrophyShelf")]),
         "local ICONS_WITHOUT_ID = {}", "local WEAPONS = {}", models(), museum_check.HEAD, screens_check.PRELUDE, WORLD,
     ])
 
