@@ -7,6 +7,7 @@
 	  local w = require(isto)(readFile, exists, load, { lag?, behind?, low?, still?, triggerFirst?, stride? })     behind = o servidor vê cada pessoa onde ela estava
 	                                                há tantos segundos; triggerFirst = o estouro do botão chega antes do soltar; stride = quem anda mexe as pernas (fotos)
 	                                                screen = "Keyboard" ou "Touch": com o PromptUI do jogo na tela; aí o dedo é o w.key ou o w.touch
+	                                                view, scale = o tamanho da tela (Vector2) e a escala dela (UIKit), com screen
 	                                                hits = com o AttackInput do jogo na tela: é ele quem põe a velocidade de um golpe
 	  w.person(nome, x, z, { turn?, r6?, bare?, scale? }) -> pessoa      { Name, Player, Character, Humanoid, Root }; a primeira é a dona da tela (w.me). bare = as juntas
 	                                                ainda não chegaram (pessoa.joints() as entrega); turn = para onde olha (graus); scale = o tamanho do boneco (R15)
@@ -18,6 +19,7 @@
 	  w.key(apertada, jogo?), w.touch(no botão?)    com screen: a tecla do botão (jogo = um minijogo ou o chat ficou com ela) e o dedo, que desce no botão que está na
 	                                                tela. Como no Roblox, a tecla só começa a segurar se o botão já está na tela quando ela desce. w.blur() = a janela
 	                                                perdeu o foco
+	  w.button() -> TextButton?                     com screen: o nosso botão na tela (o atributo Mul = quantas vezes o tamanho normal)
 	  w.look(ponto), w.shown() -> botão?            a minha câmera vira para o ponto; o botão que o Roblox mostra para mim agora
 	  w.holding(pessoa?) -> botão?                  o que ela está segurando
 	  w.walk(pessoa, vx, vz)                        anda (studs/s); w.walk(pessoa, 0, 0) para
@@ -709,9 +711,10 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			UI.label = function(props: any): any return UI.create("TextLabel", props) end
 			UI.border, UI.lid = function(): any return new("UIStroke") end, function(): any return new("Frame") end
 			UI.popOut = function(one: any) one:Destroy() end
-			UI.viewport, UI.currentScale = function(): any return roblox.Vector2.new(1280, 720) end, function(): number return 1 end
+			UI.viewport, UI.currentScale = function(): any return spec.view or roblox.Vector2.new(1280, 720) end, function(): number return spec.scale or 1 end
 			UI.lessMotion = function(): boolean return spec.still == true end
-			UI.icon, UI.autoScale, UI.popIn, UI.pulse = function() end, function() end, function() end, function() end
+			UI.icon, UI.popIn, UI.pulse = function() end, function() end, function() end
+			UI.autoScale = function(one: any, mul: number?) one:SetAttribute("Mul", mul) end
 			made.UIKit = UI
 			made.Toy = { Image = function(parent: any, name: string, image: string, props: any): any
 				props.Name, props.Parent = name, parent
@@ -800,6 +803,9 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			go()
 		end
 		client.require("PromptFilter").Start()
+		if w.onClient then
+			w.onClient(client)
+		end
 		if spec.screen then
 			client.require("PromptUI").Start(client.require("PromptFilter").SetStyle)
 		end
@@ -961,6 +967,14 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 			keyboard.InputEnded:Fire(finger, false)
 			finger = nil
 		end
+	end
+	function w.button(): any
+		for _, d in top:GetDescendants() do
+			if d.Name == "Prompt" and d:IsA("TextButton") then
+				return d
+			end
+		end
+		return nil
 	end
 	function w.blur()
 		keyboard.WindowFocusReleased:Fire()

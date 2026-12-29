@@ -16,6 +16,10 @@
 	sobe, em qualquer lugar da tela (o botão pode andar à vontade). Se o prompt some ou desliga, ou a pessoa é nocauteada, solta também.
 	Quem já estava com o dedo (ou a tecla) apertado quando o botão aparece, ou volta: o segurar começa sozinho, do zero (resume). O mesmo aperto
 	não vale para dois botões, e o de apertar (HoldDuration 0) nunca dispara assim.
+	O PRIMEIRO ROUBO da vida (StartRules.FirstRob): no toque e no clique, um toque basta. O dedo sobe e o botão continua enchendo (loose) enquanto a pessoa estiver
+	perto; o tempo, a distância e o pagamento são os de sempre, do servidor. Segurar até o fim também vale, e outro toque no meio não recomeça. No celular esse
+	botão é maior, fica ao alcance do dedão (à direita do boneco, fora do analógico e do pulo), diz SEGURE! e uma mão mostra como se faz. Nos outros lugares nada muda: quem só dá um toque lê SEGURE! no botão.
+	  PromptUI.Seen             função que o ClientMain põe: o botão do primeiro roubo apareceu na tela (o nome do ProximityPromptInputType)
 ]]
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -30,6 +34,8 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
+local Locale = require(Shared:WaitForChild("Locale"))
+local StartRules = require(Shared:WaitForChild("StartRules"))
 
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -37,6 +43,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 
 local PromptUI = {}
+PromptUI.Seen = nil :: ((string) -> ())?
 
 local player = Players.LocalPlayer
 local P = Config.UI.Prompt
@@ -51,10 +58,11 @@ local HALF = NumberSequence.new({
 })
 
 type Half = { clip: Frame, shade: UIGradient }
-type Finger = { prompt: ProximityPrompt, input: InputObject, spent: boolean? } -- spent = já estourou um botão: não vale para outro
+type Finger = { prompt: ProximityPrompt, input: InputObject, at: number, spent: boolean? } -- at = quando desceu; spent = já estourou um botão: não vale para outro
 type View = {
 	prompt: ProximityPrompt, root: TextButton, cap: Frame, grow: UIScale, tip: Frame, right: Half, left: Half, words: Frame, verb: TextLabel, place: TextLabel,
 	fill: UIGradient, color: Color3, touch: boolean, mul: number, wide: number, w: number, full: boolean, far: number, ring: number, down: number,
+	first: boolean, hand: ImageLabel?, born: number, teach: boolean, hint: number, -- o primeiro roubo, a mão que ensina, e até quando o SEGURE! de quem só deu um toque fica
 	world: Vector2?, at: Vector2?, from: Vector2?, shift: Vector2, low: boolean, pull: number, speed: number, conns: { RBXScriptConnection },
 }
 
@@ -68,6 +76,8 @@ local finger: Finger? = nil
 local lost: Finger? = nil -- o dedo que ficou no lugar do botão que sumiu
 local keys: { [string]: boolean } = {} -- as teclas apertadas que ainda não estouraram um botão (sem as que um minijogo ou o chat pegou)
 local key: ProximityPrompt? = nil -- o botão que a tecla segura por nossa conta
+local loose: ProximityPrompt? = nil -- o do primeiro roubo, que enche sem o dedo
+local looseAt = 0
 local docked, dockAt, frontUntil = false, 0, 0
 
 ---------------------------------------------------------------------
@@ -81,13 +91,51 @@ local function letGo()
 	end
 end
 
+local function letLoose()
+	local prompt = loose
+	if prompt then
+		loose = nil
+		prompt:InputHoldEnd()
+	end
+end
+
 local function press(prompt: ProximityPrompt, input: InputObject)
 	if finger then
 		return -- já tem um dedo segurando: o outro não conta
 	end
-	finger, lost = { prompt = prompt, input = input }, nil
+	local going = loose == prompt -- já enchia sozinho: o dedo só pega de volta, sem recomeçar
+	if not going then
+		letLoose()
+	end
+	finger, lost, loose = { prompt = prompt, input = input, at = os.clock() }, nil, nil
 	UISound.Play("UiPress")
-	prompt:InputHoldBegin()
+	if not going then
+		prompt:InputHoldBegin()
+	end
+end
+
+-- é o caixa do primeiro roubo da vida desta pessoa?
+local function first(prompt: ProximityPrompt): boolean
+	local holder = prompt.Parent
+	return StartRules.FirstRob(player:GetAttribute("Tutorial"), prompt:GetAttribute("ActionKey"), holder and holder:GetAttribute("ShopId"))
+end
+
+-- o dedo subiu
+local function raise()
+	local f = finger
+	if not f then
+		return
+	end
+	local prompt = f.prompt
+	if not f.spent and shown[prompt] and prompt.Enabled and first(prompt) then
+		finger, loose, looseAt = nil, prompt, os.clock()
+		return
+	end
+	local view = views[prompt]
+	if view and not f.spent and prompt.HoldDuration > P.Tap and os.clock() - f.at < P.Tap then
+		view.hint = os.clock() + P.Hint -- só deu um toque: o botão diz como é
+	end
+	letGo()
 end
 
 -- o botão sumiu (ou desligou) debaixo do dedo: solta, mas lembra dele
@@ -136,7 +184,7 @@ end
 -- o Roblox só começa a segurar quando a tecla (ou o dedo) desce com o botão já na tela: quem chegava correndo com ela apertada, ou saía do alcance
 -- um instante, segurava à toa. Se ele começou sozinho, held já diz
 local function resume(prompt: ProximityPrompt)
-	if held or finger or key or not shown[prompt] or not prompt.Enabled or prompt.HoldDuration <= 0 or knocked() then
+	if held or finger or key or loose or not shown[prompt] or not prompt.Enabled or prompt.HoldDuration <= 0 or knocked() then
 		return
 	end
 	local old, code = lost, pushed(prompt)
@@ -153,7 +201,7 @@ local function checkHold()
 	local f = finger
 	if f then
 		if lifted(f.input) then
-			letGo()
+			raise()
 		elseif not f.prompt.Enabled then
 			slip()
 		end
@@ -161,8 +209,13 @@ local function checkHold()
 	if key and not (key.Enabled and pushed(key)) then
 		letKey()
 	end
+	-- (o Roblox pode ter parado sozinho: sem isto o próximo toque acharia que ainda enche)
+	if loose and (not loose.Enabled or (held ~= loose and os.clock() - looseAt > 0.3)) then
+		letLoose()
+	end
 	if knocked() then
 		letKey()
+		letLoose()
 		forget()
 	end
 	if (finger or held) and knocked() then
@@ -246,6 +299,18 @@ local function glyph(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTy
 	}, image, text)
 end
 
+-- a mão que ensina, a `t` segundos do começo: o quanto ela está longe do botão (1 = fora, 0 = encostada), se aperta, e a volta que mostra
+local function lesson(t: number): (number, boolean, number)
+	local F = P.First
+	t = t % F.Every
+	if t < F.Down then
+		return (1 - t / F.Down) ^ 2, false, 0
+	elseif t < F.Up then
+		return 0, true, (t - F.Down) / (F.Up - F.Down)
+	end
+	return math.min(1, (t - F.Up) / F.Off), false, 0
+end
+
 local function turn(view: View)
 	local part = math.clamp(view.ring, 0, 1)
 	local angle = part * 360
@@ -276,6 +341,9 @@ local function write(view: View)
 		return wide
 	end
 	local verb, place = UI.upper(view.prompt.ActionText), UI.upper(view.prompt.ObjectText)
+	if view.teach then
+		verb, place = UI.upper(Locale.T("PROMPT_HOLD")), verb
+	end
 	view.wide = math.max(fit(view.verb, verb, P.Verb), fit(view.place, place, P.Place))
 	local top = (P.Size - P.Verb - (if place == "" then 0 else P.Place)) / 2
 	view.verb.Position, view.place.Position = UDim2.fromOffset(0, top), UDim2.fromOffset(0, top + P.Verb)
@@ -283,9 +351,9 @@ local function write(view: View)
 	widen(view)
 end
 
--- no toque o botão tem pelo menos TouchPx na tela, qualquer que seja a escala dela
-local function growth(touch: boolean): number
-	return if touch then math.max(1, P.TouchPx / (P.Size * UI.currentScale())) else 1
+-- no toque o botão tem pelo menos TouchPx na tela, qualquer que seja a escala dela (o do primeiro roubo, mais)
+local function growth(touch: boolean, isFirst: boolean): number
+	return if touch then math.max(1, (if isFirst then P.First.TouchPx else P.TouchPx) / (P.Size * UI.currentScale())) else 1
 end
 
 local guard: (fn: (...any) -> ()) -> (...any) -> ()
@@ -293,7 +361,8 @@ local guard: (fn: (...any) -> ()) -> (...any) -> ()
 local function build(prompt: ProximityPrompt, input: Enum.ProximityPromptInputType)
 	again[prompt] = nil
 	local touch = input == Enum.ProximityPromptInputType.Touch
-	local mul = growth(touch)
+	local isFirst = first(prompt)
+	local mul = growth(touch, isFirst)
 	local px = P.Size * UI.currentScale() * mul
 	local color = C[if prompt:GetAttribute("Slow") == true then "Red" else P.Colors[prompt:GetAttribute("ActionKey")] or "Blue"]
 	local art = ready("toy_botao") and ready("toy_anel") and ready("toy_miolo")
@@ -310,6 +379,14 @@ local function build(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTy
 		UI.lid().Parent = circle(cap, "Dome", 0.58, 3, color, 2)
 	end
 	glyph(prompt, input, cap)
+	local hand: ImageLabel? = nil
+	if touch and isFirst then
+		hand = UI.create("ImageLabel", {
+			Name = "Hand", Image = if ready("toy_mao") then AssetIds.toy_mao else TAP, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, ZIndex = 6,
+			Size = UDim2.fromScale(P.First.Hand, P.First.Hand),
+			AnchorPoint = Vector2.new(0.42, 0.06), Position = UDim2.fromScale(0.5, 0.5), Parent = round, -- (a ponta do dedo é a âncora)
+		})
+	end
 	local words = UI.create("Frame", { Name = "Words", Position = UDim2.fromOffset(P.Size + P.Gap, 0), BackgroundTransparency = 1, Parent = root })
 	local function line(name: string, size: number, color3: Color3, stroke: number): TextLabel
 		return UI.label({
@@ -321,7 +398,7 @@ local function build(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTy
 		words = words, verb = line("Verb", P.Verb, C.White, 3.5), place = line("Place", P.Place, color:Lerp(C.White, 0.45), 3), fill = UI.create("UIGradient", {
 			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.Action), ColorSequenceKeypoint.new(0.499, C.Action), ColorSequenceKeypoint.new(0.501, C.White), ColorSequenceKeypoint.new(1, C.White) }),
 		}),
-		color = color, touch = touch, mul = mul, wide = 0, w = P.Size, full = true, far = 0, ring = 0, down = 0, world = nil, at = nil, from = nil, shift = Vector2.zero, low = false, pull = 0, speed = 0, conns = {},
+		color = color, touch = touch, mul = mul, wide = 0, w = P.Size, full = true, first = isFirst, hand = hand, born = os.clock(), teach = hand ~= nil, hint = 0, far = 0, ring = 0, down = 0, world = nil, at = nil, from = nil, shift = Vector2.zero, low = false, pull = 0, speed = 0, conns = {},
 	}
 	view.fill.Parent = view.verb
 	views[prompt] = view
@@ -332,15 +409,26 @@ local function build(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTy
 			write(view)
 		end)))
 	end
-	root.InputBegan:Connect(guard(function(event: InputObject)
+	local down = guard(function(event: InputObject)
 		local kind = event.UserInputType
 		-- o dedo que já arrastava a câmera e passou por cima do botão chega aqui como Change: não segura nada
 		if event.UserInputState == Enum.UserInputState.Begin and (kind == Enum.UserInputType.Touch or (kind == Enum.UserInputType.MouseButton1 and prompt.ClickablePrompt)) and shown[prompt] and not knocked() then
 			press(prompt, event)
 		end
-	end))
+	end)
+	root.InputBegan:Connect(down)
+	if hand then -- quem toca na mão, e não no botão, também acertou
+		local reach = UI.create("TextButton", {
+			Name = "Reach", Text = "", AutoButtonColor = false, Selectable = false, BackgroundTransparency = 1, ZIndex = 0, AnchorPoint = Vector2.new(0.5, 0.35), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1.3, 1.8), Parent = round,
+		})
+		reach.InputBegan:Connect(down)
+	end
 	UI.autoScale(root, mul)
 	UI.popIn(root)
+	if isFirst and PromptUI.Seen then
+		task.spawn(pcall, PromptUI.Seen, input.Name) -- (um erro lá não pode tirar o botão)
+	end
 end
 
 local function remove(prompt: ProximityPrompt)
@@ -368,6 +456,9 @@ local function gone(prompt: ProximityPrompt)
 	end
 	if key == prompt then
 		letKey()
+	end
+	if loose == prompt then
+		letLoose()
 	end
 	remove(prompt)
 end
@@ -447,7 +538,12 @@ local function place(view: View, size: Vector2, taken: { { number } }, dt: numbe
 	local mid, right = P.Size / 2 * k, view.w * k - P.Size / 2 * k
 	local world = view.world :: Vector2
 	local x0, y0 = P.Margin + mid, UI.TOP_INSET + P.Margin + mid
-	local home = Vector2.new(math.clamp(world.X, x0, math.max(x0, size.X - P.Margin - right)), math.clamp(world.Y, y0, math.max(y0, size.Y - P.Margin - mid)))
+	local spot = world
+	if view.hand then -- o do primeiro roubo, no toque: ao alcance do dedão, e não lá em cima, no caixa
+		local F = P.First
+		spot = Vector2.new(size.X * F.X, size.Y * (if size.Y > size.X then F.YTall else F.Y))
+	end
+	local home = Vector2.new(math.clamp(spot.X, x0, math.max(x0, size.X - P.Margin - right)), math.clamp(spot.Y, y0, math.max(y0, size.Y - P.Margin - mid)))
 	local dock = Vector2.new(size.X / 2 - (right - mid) / 2, size.Y * (1 - Config.Cutscenes.BarFrac) - P.DockGap - mid)
 	local low = docked and held == view.prompt
 	if low and not view.low then
@@ -479,10 +575,28 @@ local function feel(view: View, now: number, dt: number)
 	local mine = held == prompt
 	local hold = prompt.HoldDuration
 	local goal = if hold <= 0 then 1 elseif mine then (now - since) / hold else 0
-	view.ring = if goal >= view.ring then goal else math.max(goal, view.ring - 7 * dt)
-	turn(view)
 	-- apertado, o miolo afunda; no toque o botão também cresce um pouco, para a volta aparecer em volta do dedo
 	local pressed = mine or (finger ~= nil and finger.prompt == prompt)
+	local hand = view.hand
+	if hand then
+		hand.Visible = not pressed
+		local icon = view.cap:FindFirstChild("Key") :: GuiObject?
+		if icon then
+			icon.Visible = pressed -- uma mão só
+		end
+		if not pressed and not UI.lessMotion() then
+			local away, down, part = lesson(now - view.born)
+			hand.Position = UDim2.fromScale(0.5 + 0.34 * away, 0.5 + 0.5 * away)
+			pressed, goal = down, part
+		end
+	end
+	local teach = (hand ~= nil and not mine) or view.hint > now
+	if teach ~= view.teach then
+		view.teach = teach
+		write(view)
+	end
+	view.ring = if goal >= view.ring then goal else math.max(goal, view.ring - 7 * dt)
+	turn(view)
 	local down = if UI.lessMotion() then 0 else view.down + ((if pressed then 1 else 0) - view.down) * (1 - math.exp(-22 * dt))
 	view.down = down
 	view.cap.Size = UDim2.fromScale(1 - 0.1 * down, 1 - 0.1 * down)
@@ -541,7 +655,7 @@ local function step(dt: number)
 			view.full = i <= P.Words
 			widen(view)
 		end
-		local mul = growth(view.touch)
+		local mul = growth(view.touch, view.first)
 		if mul ~= view.mul then -- virou o celular, ou mudou o tamanho da janela
 			view.mul = mul
 			UI.autoScale(view.root, mul)
@@ -571,6 +685,7 @@ local function fail(err: any)
 	warn("[PromptUI] fica o botão do Roblox:", err)
 	pcall(letGo)
 	pcall(letKey)
+	pcall(letLoose)
 	pcall(RunService.UnbindFromRenderStep, RunService, STEP)
 	for _, c in conns do
 		c:Disconnect()
@@ -637,6 +752,9 @@ local function draw()
 			if key == prompt then
 				letKey()
 			end
+			if loose == prompt then
+				letLoose()
+			end
 		end
 		local view = views[prompt]
 		if who ~= player or not view then
@@ -666,7 +784,7 @@ local function draw()
 			return f ~= nil and (event == f.input or (event.UserInputType == click and f.input.UserInputType == click))
 		end
 		if up(finger) then
-			letGo()
+			raise()
 		end
 		if up(lost) then
 			lost = nil
@@ -681,6 +799,7 @@ local function draw()
 	on(UserInputService.WindowFocusReleased, function()
 		letGo()
 		letKey()
+		letLoose()
 		forget()
 	end)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Last.Value, guard(step))
@@ -719,7 +838,7 @@ function PromptUI.Ready(): boolean
 end
 
 function PromptUI.Pressed(prompt: ProximityPrompt): boolean
-	return (finger ~= nil and finger.prompt == prompt) or pushed(prompt) ~= nil
+	return (finger ~= nil and finger.prompt == prompt) or loose == prompt or pushed(prompt) ~= nil
 end
 
 function PromptUI.Holding(): (ProximityPrompt?, number?)

@@ -1774,6 +1774,11 @@ Config.UI = {
 		DockGap = 12, Stiff = 190, Damp = 22, -- preso embaixo: a folga até a faixa preta e a mola que leva e traz
 		After = 0.7, -- encheu a volta: o botão estoura e some; se o lugar ainda valer, volta depois deste tempo
 		Burst = 0.32,
+		-- o primeiro roubo da vida (StartRules.FirstRob), no toque: o botão tem First.TouchPx na tela, o meio dele fica em X e Y (YTall com o celular em pé), em partes
+		-- dela: o caixa aparece lá em cima, debaixo da pílula, onde o dedão não chega. O analógico do Roblox é dos 40% da esquerda (em pé, dos 40% de baixo). Ele diz SEGURE!, e uma mão mostra como (a cada Every s: desce em
+		-- Down, segura até Up enquanto a volta enche, e levanta em Off); Hand = o tamanho dela, em partes do botão. Em qualquer lugar, quem dá um toque curto (menos de
+		-- Tap s) num botão de segurar lê SEGURE! por Hint s
+		First = { TouchPx = 80, X = 0.62, Y = 0.62, YTall = 0.52, Every = 2.8, Down = 0.3, Up = 1.8, Off = 0.25, Hand = 0.95 }, Tap = 0.6, Hint = 1.6,
 		Words = 2, Keep = 0.85, -- no toque o Roblox mostra vários de uma vez: só os Words mais perto têm texto (Keep: a folga de quem já tem)
 		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
 		Colors = {

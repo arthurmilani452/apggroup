@@ -413,6 +413,44 @@ local ok, err = pcall(function()
 		during(0.3)
 	end
 
+	-- 9b) o primeiro roubo da vida, no celular: um toque basta, com o botão grande e a mão; depois dele, um toque só mostra SEGURE!
+	screen(844, 390)
+	attributes:SetAttribute("Tutorial", 1)
+	local till = newPrompt("PROMPT_ROB", "Assaltar", "Pastelaria", 30, Vector3.new(0, 6, 0))
+	till.Parent:SetAttribute("ShopId", "Pastelaria")
+	local seen = {}
+	PromptUI.Seen = function(input) table.insert(seen, input) end
+	show(till, Touch)
+	during(0.5)
+	b = buttonOf("SEGURE!")
+	r.lesson = { b ~= nil, b and P.Size * scaleOf(b), b and b.Round.Hand.Visible, b and spot(b).X / view.X, table.concat(seen, " ") }
+	one = press(b, finger())
+	during(0.1)
+	UIS.InputEnded:Fire(one)
+	during(0.4)
+	r.oneTap = { (PromptUI.Holding()) == till, till.begins, till.ends, b.Round.Hand.Visible, b.Words.Verb.Text }
+	one = press(b, finger()) -- outro toque no meio
+	UIS.InputEnded:Fire(one)
+	during(0.05)
+	r.twoTaps = { (PromptUI.Holding()) == till, till.begins, till.ends }
+	hide(till) -- saiu de perto
+	during(0.3)
+	r.leftTap = { PromptUI.Holding() == nil, till.ends }
+	attributes:SetAttribute("Tutorial", 3)
+	till.begins, till.ends = 0, 0
+	show(till, Touch)
+	during(0.4)
+	b = buttonOf("ASSALTAR")
+	one = press(b, finger())
+	during(0.1)
+	UIS.InputEnded:Fire(one)
+	during(0.1)
+	r.later = { till.begins, till.ends, b.Words.Verb.Text, b.Round:FindFirstChild("Hand") == nil, P.Size * scaleOf(b) }
+	attributes:SetAttribute("Tutorial", nil)
+	PromptUI.Seen = nil
+	hide(till)
+	during(0.3)
+
 	-- 10) menos movimento: sem estouro, e o preso vai direto
 	attributes:SetAttribute("LessMotion", true)
 	shop.HoldDuration, shop.Parent = 30, part(Vector3.new(0, 6, 0))
@@ -510,6 +548,11 @@ def check(result):
         row((d.get("home") or 0) < 1.5 and d.get("still") and (d.get("back") or 0) < 1.5 and d.get("under") == 4, f"{name}: Dock(false) devolve sem soltar, e soltar também devolve ({d.get('home')}, {d.get('back')}, camada {d.get('under')})")
     row((get("stale") if get("stale") is not None else 99) < 1, f"pedir para prender sem ninguém segurando não vale para o próximo ({get('stale')})")
     row(get("plain") == ["ImageLabelImageLabelImageLabel", "FrameFrameFrame"], f"sem as imagens o botão é desenhado inteiro com quadros ({get('plain')})")
+    lesson, later = get("lesson") or [None, 0, None, 0, ""], get("later") or [None] * 4 + [99]
+    row(lesson[0] and near(lesson[1], 80, 0.5) and lesson[2] is True and near(lesson[3], 0.62, 0.01) and lesson[4] == "Touch", f"o primeiro roubo no celular: botão grande, SEGURE!, a mão, ao alcance do dedão ({lesson})")
+    row(get("oneTap") == [True, 1, 0, False, "ASSALTAR"] and get("twoTaps") == [True, 1, 0], f"nele um toque basta, e outro no meio não recomeça ({get('oneTap')}, {get('twoTaps')})")
+    row(get("leftTap") == [True, 1], f"saiu de perto: solta ({get('leftTap')})")
+    row(later[:4] == [1, 1, "SEGURE!", True] and later[4] < 50, f"depois do primeiro, um toque só mostra SEGURE! no botão de sempre ({later})")
     row(near((get("calm") or [99])[0], 12, 1) and get("calm")[1] is True, f"com menos movimento não estoura e o preso vai direto ({get('calm')})")
     row(get("fail") == [1, True, True, "Default", "Default", 0, True, True], f"um erro no meio: solta, tira a tela e volta o botão do Roblox, ligado ({get('fail')})")
     row(get("failStart") == ["Default", True], f"um erro ao ligar: fica o botão do Roblox ({get('failStart')})")

@@ -15,6 +15,8 @@
 	  StartRules.Left(mask) / Full()         - quantas faltam / a marca de quem pegou todas
 	  StartRules.Grow(i, t)                  - o tamanho da nota i, t segundos depois de a trilha acender (0 a 1, com um pulinho)
 	  StartRules.Pitch(n)                    - o tom do som da n-ésima nota
+	  StartRules.FirstRob(passo, ação, loja) - é o caixa do primeiro roubo da vida dela? (o passo é o atributo Tutorial; a ação, o ActionKey do botão). Nele um
+	                                           toque basta: o botão enche sozinho enquanto ela estiver perto (StarterPlayerScripts/PromptUI)
 	  StartRules.Armed(data)                 - já tem alguma arma além do soco? (o último passo do tutorial)
 	O guia (a pílula e as setas do TutorialUI). Só aponta: os passos e o que cada um pede são do Game/Tutorial.
 	  StartRules.Guide(x, memória)           - para onde ir agora: { Goal, Text, Icon, Button? }, ou nil fora do tutorial. Goal = a loja, "Base",
@@ -43,6 +45,11 @@ function StartRules.Fresh(data: any): boolean
 	end
 	local delivered = if type(data.Stats) == "table" then tonumber(data.Stats.Delivered) or 0 else 0
 	return delivered <= 0 and (tonumber(data.Tutorial) or 0) <= C.Steps
+end
+
+-- (sem o passo ainda, não: o save não chegou)
+function StartRules.FirstRob(step: any, action: any, shop: any): boolean
+	return type(step) == "number" and step < C.NoteStep and action == "PROMPT_ROB" and shop == T.TargetShop
 end
 
 -- o último passo (comprar o Chinelo): qualquer arma serve, e da entrega Config.Tutorial.Enough em diante ele se dá por feito. Quem pulava o Chinelo
