@@ -1682,3 +1682,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Conferido:** 233 regras; 92 testes do construtor do mapa; na 427 escondida, 21 conferências sem falha: o controle (10 pontos), o jogo inteiro (302), as telas (171), a entrada (158), as armas (136), a casa (80), o carro-forte (41), a loja (43), a comunidade (43), a esteira (44), os tesouros (41), o robô (47), os veículos (32), o começo (31), os botões (33), as peças e as placas. A dos modelos falhou uma vez porque a peça de teste ficava a 460 studs, e no computador os gráficos leves agora vão até 500; com a peça mais longe, passou. No ar, 492 scripts iguais aos testados.
 - **Não conferido:** console de verdade e controle de verdade (só um controle de mentira); se o que o dono via era isto.
 - **Volta atrás:** 426 (68b4cb9).
+
+## Sem os postes na frente das bases (29/12/2026)
+
+- **O pedido do dono, com a foto do poste:** "tira isso aqui", "de todas as bases". Saíram os 21 postes de jardim do caminho das sete bases (`world.py`); o lugar deles fica livre e nada mais do gramado mudou. Os da praça ficam.
