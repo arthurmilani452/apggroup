@@ -5,6 +5,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelBook = require(script.Parent.LevelBook)
 local LevelRules = require(script.Parent.LevelRules)
 local TreadmillRules = require(script.Parent.TreadmillRules)
 
@@ -76,17 +77,45 @@ function Formulas.Security(pistons: { [string]: number }, slots: number): number
 	return total
 end
 
+-- até que degrau de arma está à venda: o do minério mais alto que o jogo já abriu, nunca menos que os três de sempre. O servidor e as telas perguntam aqui
+function Formulas.TopStar(): number
+	local _, ore = LevelRules.Ore(LevelBook.Open)
+	return math.max(Config.Stars.Old, ore)
+end
+
+-- o minério do degrau (Id, From, Tone) e quantos degraus existem
+function Formulas.StarOre(star: number): LevelRules.Ore
+	return (LevelBook.Ores :: any)[math.clamp(math.floor(star), 1, #LevelBook.Ores)]
+end
+
+function Formulas.Stars(): number
+	return #LevelBook.Ores
+end
+
 -- custo (dinheiro, peças) de chegar à estrela toStar
 function Formulas.StarCost(weaponId: string, toStar: number): (number, number)
-	local w = Config.Weapons[weaponId]
+	local w, S = Config.Weapons[weaponId], Config.Stars
 	local steps = toStar - 1
-	local price = if w.Price > 0 then w.Price else Config.Stars.PunchPrice
-	return round(price * Config.Stars.MoneyPct * steps), Config.Stars.PartsPerStar * steps * w.Index
+	local price = if w.Price > 0 then w.Price else S.PunchPrice
+	local money = round(price * S.MoneyPct * steps)
+	if toStar > S.Old then
+		local minutes = S.Minutes[1] + (S.Minutes[2] - S.Minutes[1]) * (w.Index - 1) / 9
+		local machine = Formulas.FarmIncome(Formulas.StarOre(toStar).From) * 60 * minutes
+		local unit = 10 ^ (math.floor(math.log10(machine)) - 1) -- dois algarismos: $1,7M, e não $1.656.000
+		money = math.max(money, round(machine / unit) * unit)
+	end
+	return money, S.PartsPerStar * steps * w.Index
+end
+
+-- quantas vezes a força da primeira
+function Formulas.StarForce(star: number): number
+	local S = Config.Stars
+	local n = math.clamp(star, 1, #LevelBook.Ores)
+	return 1 + S.DamagePerStar * (math.min(n, S.Old) - 1) + S.DamagePerOre * math.max(0, n - S.Old)
 end
 
 function Formulas.WeaponDamage(weaponId: string, star: number): number
-	local w = Config.Weapons[weaponId]
-	return w.Damage * (1 + Config.Stars.DamagePerStar * (star - 1))
+	return Config.Weapons[weaponId].Damage * Formulas.StarForce(star)
 end
 
 function Formulas.StealAmount(vault: number): number

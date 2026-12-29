@@ -36,7 +36,7 @@ return function(t)
 	-- ordem e motivos
 	t.eq(select(3, PR.Validate(p, "Weapon", "Banana")), "NOT_FOR_SALE", "id desconhecido")
 	t.eq(select(3, PR.Validate(p, "Foo", "x")), "NOT_FOR_SALE", "tipo desconhecido")
-	t.eq(select(3, PR.Validate(p, "Weapon", "LancaRede")), "DISABLED")
+	t.eq(select(3, PR.Validate(p, "Weapon", "LancaRede")), "NO_MONEY", "as três novas estão à venda")
 	t.eq(select(3, PR.Validate(p, "Piston", "Titanio")), "DISABLED")
 	t.eq(select(3, PR.Validate(p, "Piston", "Quantico")), "DISABLED", "desligado vem antes de não à venda")
 	t.eq(select(3, PR.Validate(p, "Weapon", "Soco")), "OWNED")

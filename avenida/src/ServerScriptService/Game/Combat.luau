@@ -5,6 +5,10 @@
 	  cone + linha de visão; arma de longe usa raycast a partir da cabeça. Alvos: jogadores, seguranças (IsGuard), portões (GatePlot) e o
 	  carro-forte (Game/Armored: ele diz onde está e conta as pancadas).
 	- Empurrão: em jogador, quem aplica é o cliente da vítima (Event "Knockback"); em segurança, o servidor.
+	- As três de zoeira: a Lança-Rede prende as pernas (o atributo Netted; a velocidade 0 vem do Pace, e no policial, no segurança e no cachorro é o mesmo parado da
+	  casca de banana) e quem saiu dela fica um tempo sem poder ser preso (CombatRules.Net); a Escopeta de Espuma abre em leque e dá um coice em quem atira; o maço da
+	  Bazuca de Grana estoura onde bate e pega quem está em volta.
+	- Degrau: a ferramenta leva o Star (o minério, de 1 a 8) e o personagem leva o Fist (o do punho: a luva que as telas desenham).
 	- Segurança e portão: Combat.DamageGuard baixa o atributo Health e avisa o Guards; o portão vai para o Invasion.
 ]]
 
@@ -15,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
 local WeaponBuilder = require(ReplicatedStorage.Shared.WeaponBuilder)
+local Pace = require(script.Parent.Pace)
 local Registry = require(script.Parent.Registry)
 
 local Combat = {}
@@ -24,6 +29,7 @@ type Mag = { ammo: number, reloadUntil: number }
 local lastAttack: { [Player]: { [string]: number } } = {} -- os.clock do último golpe, por arma
 local mags: { [Player]: Mag } = {} -- carregador da Pistola
 local knockSerial: { [Player]: number } = {}
+local nets: { [Instance]: CombatRules.Net } = setmetatable({}, { __mode = "k" }) :: any -- a última rede em cada corpo (o do jogador e o do segurança)
 
 ---------------------------------------------------------------------
 -- Utilidades
@@ -96,6 +102,53 @@ local function findTool(player: Player, id: string): Tool?
 		end
 	end
 	return nil
+end
+
+---------------------------------------------------------------------
+-- A rede
+---------------------------------------------------------------------
+
+local function free(body: Instance, net: CombatRules.Net)
+	if nets[body] == net and body:GetAttribute("Netted") ~= nil then
+		body:SetAttribute("Netted", nil)
+		local owner = Players:GetPlayerFromCharacter(body :: Model)
+		if owner then
+			Pace.Refresh(owner)
+		end
+	end
+end
+
+-- quem cuida deste corpo: o parado da casca de banana é dele
+local function keeperOf(model: Model): any
+	return if model:GetAttribute("HomeDog") ~= nil then Registry.HomeGuards
+		elseif model:GetAttribute("Rival") ~= nil then Registry.Rivals
+		elseif model:GetAttribute("IsPolice") == true then Registry.Police
+		else Registry.Guards
+end
+
+-- a rede embrulha as pernas: a pessoa não anda (bate e pula no lugar), o segurança fica parado. Devolve se prendeu
+local function tangle(body: Model, owner: Player?, def: any): boolean
+	local net = CombatRules.Net(nets[body], def, serverNow())
+	if not net or body:GetAttribute("Knocked") == true then
+		return false
+	end
+	if not owner then
+		local keeper = keeperOf(body)
+		if not (keeper and keeper.Slip) then
+			return false
+		end
+		local ok, held = pcall(keeper.Slip, body, def.Root)
+		if not (ok and held == true) then
+			return false
+		end
+	end
+	nets[body] = net
+	body:SetAttribute("Netted", net.Until)
+	if owner then
+		Pace.Refresh(owner)
+	end
+	task.delay(def.Root, free, body, net)
+	return true
 end
 
 ---------------------------------------------------------------------
@@ -177,6 +230,9 @@ function Combat.Knock(player: Player, by: string?)
 	character:SetAttribute("Stamina", 0)
 	character:SetAttribute("LastHit", serverNow())
 	character:SetAttribute("Knocked", true)
+	if nets[character] then
+		free(character, nets[character]) -- caiu: a rede se solta (e continua valendo o tempo sem ser preso)
+	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid:UnequipTools()
@@ -502,9 +558,11 @@ local function knockVelocity(def: any, from: Vector3, to: Vector3): Vector3
 	return dir * (def.Knockback * Config.Combat.KnockSpeedPerStud) + Vector3.new(0, Config.Combat.KnockLift, 0)
 end
 
--- devolve true se o golpe realmente acertou
-local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: string, star: number, target: Target): boolean
-	local def = Config.Weapons[weaponId]
+-- devolve true se o golpe realmente acertou. from = de onde vem o empurrão (o estouro do maço); sem ele, de quem bateu
+local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: string, star: number, target: Target, from: Vector3?): boolean
+	local def: any = Config.Weapons[weaponId]
+	local source = from or attackerRoot.Position
+	local netted = false
 	local hit = false
 	local good = false -- no DELEGADO ROBÔ: foi na portinha das costas, com o pé dele preso
 	if target.kind == "player" and target.player then
@@ -516,13 +574,19 @@ local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: stri
 		local character = victim.Character
 		if hit and def.Knockback and character and character:GetAttribute("Knocked") ~= true and Registry.Remotes then
 			-- o cliente da vítima é dono do corpo dela: ele aplica o empurrão
-			Registry.Remotes.Event:FireClient(victim, "Knockback", { velocity = knockVelocity(def, attackerRoot.Position, target.point) })
+			Registry.Remotes.Event:FireClient(victim, "Knockback", { velocity = knockVelocity(def, source, target.point) })
+		end
+		if hit and def.Root and character then
+			netted = tangle(character, victim, def)
 		end
 	elseif target.kind == "guard" and target.model then
 		hit = Combat.DamageGuard(target.model, CombatRules.Damage(weaponId, star, false, "guard"), attacker)
 		local root = guardRoot(target.model)
 		if hit and def.Knockback and root then
-			root.AssemblyLinearVelocity = knockVelocity(def, attackerRoot.Position, root.Position) -- segurança é do servidor
+			root.AssemblyLinearVelocity = knockVelocity(def, source, root.Position) -- segurança é do servidor
+		end
+		if hit and def.Root then
+			netted = tangle(target.model, nil, def)
 		end
 	elseif target.kind == "gate" and target.plotIndex then
 		damageGate(target.plotIndex, CombatRules.Damage(weaponId, star, false, "gate"), attacker)
@@ -545,7 +609,7 @@ local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: stri
 		effect("Hit_" .. (def.HitFx or weaponId), target.point, if target.kind == "truck"
 			then { By = attacker.UserId, Truck = true, by = attacker.Character, on = target.instance }
 			elseif target.kind == "robo" then { By = attacker.UserId, Robo = true, Good = good, by = attacker.Character, on = target.instance }
-			else { by = attacker.Character, on = target.instance })
+			else { by = attacker.Character, on = target.instance, net = if netted then def.Root else nil }) -- net: a rede pegou (as telas embrulham as pernas)
 	end
 	return hit
 end
@@ -608,6 +672,63 @@ local function muzzlePosition(player: Player, weaponId: string, fallback: Vector
 	return fallback
 end
 
+-- um alvo que leva golpe deste jogador e está à vista daquele ponto
+local function fair(player: Player, character: Model, root: BasePart, from: Vector3, target: Target): boolean
+	if target.kind == "player" and not (target.player and canHitPlayer(player, character, root, target.player)) then
+		return false
+	end
+	return if BIG[target.kind] then reachesTruck(character, from, target) else lineOfSight(character, from, target)
+end
+
+-- bate em cada um da lista, do mais perto ao mais longe, até `most`. O carro-forte e o DELEGADO ROBÔ são grandes: com um deles na lista, a pancada é dele
+local function strikeAll(player: Player, root: BasePart, weaponId: string, star: number, list: { Target }, center: Vector3, most: number, from: Vector3?)
+	table.sort(list, function(a: Target, b: Target)
+		return (a.point - center).Magnitude < (b.point - center).Magnitude
+	end)
+	for _, target in list do
+		if BIG[target.kind] then
+			applyHit(player, root, weaponId, star, target, from)
+			return
+		end
+	end
+	for i = 1, math.min(most, #list) do
+		applyHit(player, root, weaponId, star, list[i], from)
+	end
+end
+
+-- a Escopeta de Espuma: um leque na frente. first = quem o tiro do meio acertou
+local function doFan(player: Player, character: Model, root: BasePart, weaponId: string, star: number, way: Vector3, first: Target?)
+	local def: any = Config.Weapons[weaponId]
+	local head = headOf(character) or root
+	local list: { Target } = {}
+	local slack = Config.Combat.RangeSlack
+	for _, target in collectMelee(player, root.Position) do
+		local direct = first ~= nil and first.instance == target.instance
+		if (direct or CombatRules.InFan(root.Position, way, target.point, def.Range + slack, def.Spread)) and fair(player, character, root, head.Position, target) then
+			table.insert(list, target)
+		end
+	end
+	strikeAll(player, root, weaponId, star, list, root.Position, def.Most)
+	local back = -horizontal(way) * def.Kick
+	if Registry.Remotes then -- o coice: o corpo é da tela de quem atirou
+		Registry.Remotes.Event:FireClient(player, "Knockback", { velocity = back + Vector3.new(0, 10, 0), kick = true })
+	end
+end
+
+-- a Bazuca de Grana: o maço estoura no ponto em que bateu e pega quem está em volta (com parede no meio, não)
+local function doBurst(player: Player, character: Model, root: BasePart, weaponId: string, star: number, at: Vector3, way: Vector3, first: Target?)
+	local def: any = Config.Weapons[weaponId]
+	local from = at - way * 0.6 + Vector3.new(0, 0.6, 0) -- um tico para fora da parede, senão ela tapa tudo
+	local list: { Target } = {}
+	for _, target in collectMelee(player, at) do
+		local direct = first ~= nil and first.instance == target.instance
+		if direct or ((target.point - at).Magnitude <= def.Radius and fair(player, character, root, from, target)) then
+			table.insert(list, target)
+		end
+	end
+	strikeAll(player, root, weaponId, star, list, at, #list, at)
+end
+
 local function doRanged(player: Player, character: Model, root: BasePart, weaponId: string, star: number, aim: Vector3)
 	local def = Config.Weapons[weaponId]
 	local head = headOf(character) or root
@@ -643,17 +764,17 @@ local function doRanged(player: Player, character: Model, root: BasePart, weapon
 		effect("Tracer", from, { to = endPoint, weapon = weaponId, by = character })
 	end
 
-	if result then
-		local target = resolveHit(result.Instance, result.Position)
-		if target and target.player == player then
-			target = nil
-		end
-		if target and target.kind == "gate" and target.plotIndex == (Registry.Plots and Registry.Plots.IndexOf(player)) then
-			target = nil
-		end
-		if target and (target.kind ~= "player" or (target.player and canHitPlayer(player, character, root, target.player))) then
-			applyHit(player, root, weaponId, star, target)
-		end
+	local target = if result then resolveHit(result.Instance, result.Position) else nil
+	local me = target ~= nil and (target.player == player or (target.kind == "gate" and target.plotIndex == (Registry.Plots and Registry.Plots.IndexOf(player)))) -- nem ele, nem o próprio portão
+	if me or (target and target.kind == "player" and not (target.player and canHitPlayer(player, character, root, target.player))) then
+		target = nil
+	end
+	if (def :: any).Spread then
+		doFan(player, character, root, weaponId, star, direction.Unit, target)
+	elseif def.Radius then
+		doBurst(player, character, root, weaponId, star, endPoint, direction.Unit, target)
+	elseif target then
+		applyHit(player, root, weaponId, star, target)
 	end
 end
 
@@ -805,15 +926,16 @@ end
 -- Ferramentas na mochila
 ---------------------------------------------------------------------
 
-local function buildTool(id: string, look: any?): Tool
+local function buildTool(id: string, look: any?, star: number): Tool
 	local def = Config.Weapons[id]
-	local model = WeaponBuilder.Weapon(id, if look then look.Model else nil)
+	local model = WeaponBuilder.Weapon(id, if look then look.Model else nil, star)
 	local tool = Instance.new("Tool")
 	tool.Name = id
 	tool.RequiresHandle = true
 	tool.CanBeDropped = false
 	tool:SetAttribute("WeaponId", id) -- a tela traduz o nome/dica pelo WEAPON_<id>
 	tool:SetAttribute("Kind", def.Kind)
+	tool:SetAttribute("Star", star) -- o degrau: o minério que as telas mostram
 	tool:SetAttribute("Look", if look then look.Id else nil) -- o visual raro (Game/RareArms); sem ele, a cara de sempre
 	for _, child in model:GetChildren() do
 		child.Parent = tool
@@ -823,7 +945,7 @@ local function buildTool(id: string, look: any?): Tool
 end
 
 -- Deixa na mochila uma ferramenta para cada arma comprada (menos o Soco), sem repetir, e tira as que não são mais dele. A que trocou de visual é outra
--- ferramenta: se estava na mão, a nova volta para a mão.
+-- ferramenta, e a que subiu de degrau também: se estava na mão, a nova volta para a mão. A luva do punho é só o Fist no personagem.
 function Combat.GiveWeapons(player: Player)
 	local data = dataOf(player)
 	local backpack = player:FindFirstChildOfClass("Backpack")
@@ -837,6 +959,12 @@ function Combat.GiveWeapons(player: Player)
 	local function lookOf(id: string): any?
 		return if Registry.RareArms then Registry.RareArms.Worn(player, id) else nil
 	end
+	local function starOf(id: string): number
+		return math.max(1, math.floor(data.Weapons[id]))
+	end
+	if player.Character then
+		player.Character:SetAttribute("Fist", if type(data.Weapons.Soco) == "number" then starOf("Soco") else 1)
+	end
 	local have: { [string]: boolean } = {}
 	local held: string? = nil
 	for _, container in { backpack, player.Character } do
@@ -845,7 +973,7 @@ function Combat.GiveWeapons(player: Player)
 				if child:IsA("Tool") and child:GetAttribute("WeaponId") ~= nil then
 					local id = child:GetAttribute("WeaponId")
 					local look = lookOf(id)
-					if owned(id) and not have[id] and child:GetAttribute("Look") == (if look then look.Id else nil) then
+					if owned(id) and not have[id] and child:GetAttribute("Look") == (if look then look.Id else nil) and child:GetAttribute("Star") == starOf(id) then
 						have[id] = true
 					else
 						if container == player.Character then
@@ -859,7 +987,7 @@ function Combat.GiveWeapons(player: Player)
 	end
 	for id in Config.Weapons do
 		if owned(id) and not have[id] then
-			local tool = buildTool(id, lookOf(id))
+			local tool = buildTool(id, lookOf(id), starOf(id))
 			if id == "Pistola" then
 				tool:SetAttribute("Ammo", magOf(player).ammo)
 			end
@@ -927,6 +1055,10 @@ function Combat.Init()
 				for _, player in Players:GetPlayers() do
 					local character = player.Character
 					if character and character.Parent and character:GetAttribute("Knocked") ~= true then
+						local legs = if character:GetAttribute("Netted") ~= nil then character:FindFirstChildOfClass("Humanoid") else nil
+						if legs and legs.WalkSpeed > 0 then
+							Pace.Refresh(player) -- soltou o malote no meio da rede: as pernas continuam presas
+						end
 						local maxStamina = num(character, "MaxStamina", 0)
 						local stamina = num(character, "Stamina", 0)
 						if stamina < maxStamina and now - num(character, "LastHit", -math.huge) >= Config.Combat.RegenDelay then

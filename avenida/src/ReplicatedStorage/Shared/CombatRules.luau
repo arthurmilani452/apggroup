@@ -62,6 +62,31 @@ function CombatRules.SeeThrough(p: { IsPart: boolean, Gate: boolean, Transparenc
 	return p.Transparency >= Config.Combat.SeeThrough or not p.CanCollide
 end
 
+-- A Lança-Rede: preso por def.Root s, e depois livre por def.Free s (nenhuma rede pega de novo). last = o que o último Net devolveu para este corpo.
+-- nil = desta vez ela não prende (só dá a pancadinha)
+export type Net = { Until: number, Free: number }
+function CombatRules.Net(last: Net?, def: any, now: number): Net?
+	if not def.Root or (last and now < last.Free) then
+		return nil
+	end
+	return { Until = now + def.Root, Free = now + def.Root + def.Free }
+end
+
+-- o leque da Escopeta de Espuma, visto de cima: o alvo está a até `range` e dentro de `degrees` para onde se mirou? Colado no corpo pega de qualquer lado da frente
+function CombatRules.InFan(origin, look, target, range: number, degrees: number): boolean
+	local dx, dz = target.X - origin.X, target.Z - origin.Z
+	local dist = math.sqrt(dx * dx + dz * dz)
+	if dist > range or math.abs(target.Y - origin.Y) > 8 then
+		return false
+	end
+	local ll = math.sqrt(look.X * look.X + look.Z * look.Z)
+	if ll == 0 or dist == 0 then
+		return dist == 0
+	end
+	local cos = (dx * look.X + dz * look.Z) / (dist * ll)
+	return cos >= math.cos(math.rad(if dist < 5 then math.max(degrees, 100) / 2 else degrees / 2))
+end
+
 function CombatRules.InCone(origin, look, target, range: number, coneDeg: number): boolean
 	local dx, dy, dz = target.X - origin.X, target.Y - origin.Y, target.Z - origin.Z
 	local dist = math.sqrt(dx * dx + dy * dy + dz * dz)

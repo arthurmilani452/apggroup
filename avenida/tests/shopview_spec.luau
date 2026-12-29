@@ -26,8 +26,10 @@ return function(t)
 	t.eq(b.Key, "SHOP_BTN_PART", "falta uma: no singular")
 	b = V.Button(snap({ Wallet = 0, Parts = 0, Weapons = { Soco = 1, Chinelo = 1 } }), "Weapon", "Chinelo")
 	t.eq(b.Key, "SHOP_BTN_MONEY", "faltam dinheiro e Peças: o dinheiro primeiro")
-	b = V.Button(snap({ Wallet = 1e9, Parts = 1e9, Weapons = { Soco = Config.Stars.MaxTest } }), "Weapon", "Soco")
-	t.eq(b.Ok, false) t.eq(b.Key, "SHOP_BTN_MAX") t.eq(b.Money, 0)
+	b = V.Button(snap({ Wallet = 1e9, Parts = 1e9, Weapons = { Soco = 3 } }), "Weapon", "Soco")
+	t.eq(b.Ok, false) t.eq(b.Key, "SHOP_BTN_ORE", "o Aço ainda não abriu") t.eq(b.Ore, "ORE_Aco") t.eq(b.Money, 0)
+	b = V.Button(snap({ Wallet = 1e22, Parts = 1e9, Weapons = { Soco = 8 } }), "Weapon", "Soco")
+	t.eq(b.Ok, false) t.eq(b.Key, "SHOP_BTN_MAX", "no Diamante acabou") t.eq(b.Ore, nil)
 
 	-- com e sem a Planta
 	b = V.Button(snap({ Wallet = 25000 }), "Weapon", "PeDeCabra")
@@ -48,7 +50,7 @@ return function(t)
 	for _, id in V.Weapons() do
 		for _, wallet in { 0, 99, 500, 24999, 25000, 4000000, 1e9 } do
 			for _, parts in { 0, 3, 1000 } do
-				for star = 0, Config.Stars.MaxTest do
+				for star = 0, 8 do
 					for _, plan in { false, true } do
 						local s = snap({ Wallet = wallet, Parts = parts, Weapons = { [id] = if star > 0 then star else nil }, Blueprints = { [id] = plan or nil } })
 						local view = V.Button(s, "Weapon", id)
@@ -73,8 +75,8 @@ return function(t)
 	rows, shown = V.Compare(s, "Chinelo", "Chinelo")
 	t.eq(shown, 2)
 	t.eq(rows[1].Better, 1) t.eq(rows[2].Better, 0) t.eq(rows[3].Better, 0)
-	rows, shown = V.Compare(snap({ Weapons = { Chinelo = Config.Stars.MaxTest } }), "Chinelo", "Chinelo")
-	t.eq(shown, Config.Stars.MaxTest) t.eq(rows[1].Better, 0)
+	rows, shown = V.Compare(snap({ Weapons = { Chinelo = 3 } }), "Chinelo", "Chinelo")
+	t.eq(shown, 3) t.eq(rows[1].Better, 0)
 	for _, using in V.Weapons() do
 		for _, id in V.Weapons() do
 			for _, r in (V.Compare(s, using, id)) do
@@ -92,8 +94,20 @@ return function(t)
 	for _, id in V.Weapons() do
 		all[id] = 1
 	end
-	t.eq(V.First(snap({ Weapons = all })), "Pistola", "tem todas: abre na melhor")
-	t.eq(#V.Weapons(), 7)
+	t.eq(V.First(snap({ Weapons = all })), "BazucaGrana", "tem todas: abre na melhor")
+	t.eq(#V.Weapons(), 10)
+	-- a escada dos oito minérios: o que já subiu, o próximo, e os que ainda não abriram
+	local steps = V.Ladder(snap({ Weapons = { Chinelo = 2 } }), "Chinelo")
+	local states = {}
+	for i, s2 in steps do
+		states[i] = s2.State
+		t.eq(s2.Star, i)
+		t.check(Strings.pt[s2.Ore] ~= nil and Strings.en[s2.Ore] ~= nil, "o nome do minério: " .. s2.Ore)
+	end
+	t.eq(table.concat(states, " "), "own own next shut shut shut shut shut")
+	t.eq(V.Ladder(snap(), "Chinelo")[1].State, "next", "sem a arma, o próximo é a de madeira")
+	t.eq(V.Ladder(snap(), "Chinelo")[2].State, "later")
+	t.eq(V.Tone(8)[1], "#9FDDF2")
 	t.eq(V.Weapons()[1], "Soco")
 
 	-- cada arma e peça tem cor de fundo e uma frase do mecânico nos dois idiomas

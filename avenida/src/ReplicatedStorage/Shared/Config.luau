@@ -1256,11 +1256,19 @@ Config.Weapons = {
 	Estilingue = { Index = 5, Kind = "Ranged", Damage = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
 	TacoAluminio = { Index = 6, Kind = "Melee", Damage = 40, Range = 7, Cooldown = 1.0, Price = 1200000, Radius = 7, Enabled = true },
 	Pistola = { Index = 7, Kind = "Ranged", Damage = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
-	LancaRede = { Index = 8, Kind = "Ranged", Damage = 10, Range = 50, Cooldown = 2.0, Price = 15000000, Root = 2.5, Enabled = false },
-	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 70, Range = 20, Cooldown = 1.2, Price = 60000000, Knockback = 30, Enabled = false },
-	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 140, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12, Blueprint = true, Enabled = false },
+	-- a rede prende as pernas por Root s (dá para bater e pular no lugar) e quem saiu dela fica Free s sem poder ser preso de novo; no policial, no segurança e no
+	-- ladrão rival é o mesmo tempo parado da casca de banana
+	LancaRede = { Index = 8, Kind = "Ranged", Damage = 10, Range = 50, Cooldown = 6, Price = 15000000, Root = 2, Free = 8, Enabled = true },
+	-- a espuma abre em leque: pega até Most pessoas a até Range, dentro de Spread graus; Kick = o coice em quem atirou (studs/s)
+	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 45, Range = 20, Cooldown = 1.2, Price = 60000000, Knockback = 18, Spread = 34, Most = 3, Kick = 26, Enabled = true },
+	-- o maço estoura onde bate: quem está a até Radius dali também leva. (Sem Planta: ela só caía na loja da Zona 7, que ainda não abriu; é só dinheiro)
+	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 60, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12, Knockback = 8, Enabled = true },
 }
-Config.Stars = { MaxTest = 3, Max = 5, DamagePerStar = 0.15, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2 }
+-- A estrela do save (Weapons[id]) é o DEGRAU da arma, de 1 a 8, um minério cada (Shared/LevelBook.Ores: Madeira, Pedra, Ferro, Aço, Ouro, Esmeralda, Rubi, Diamante).
+-- Até a Old é a conta de sempre: DamagePerStar a mais por estrela, e o preço = MoneyPct do preço da arma vezes os degraus já subidos. Daí em diante a força sobe
+-- DamagePerOre por degrau (pouco: o novato ainda briga com o rico) e o preço acompanha a economia: de Minutes[1] (o punho) a Minutes[2] (a bazuca) minutos da máquina
+-- no primeiro nível daquele minério. Até que degrau está à venda é o Formulas.TopStar, que segue o LevelBook.Open. Max = as estrelinhas de perigo dos golpes (HeistBook)
+Config.Stars = { Old = 3, Max = 5, DamagePerStar = 0.15, DamagePerOre = 0.06, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2, Minutes = { 4, 15 } }
 
 ---------------------------------------------------------------------
 -- COMBATE (GDD 10) E PERSONAGEM (GDD 11)

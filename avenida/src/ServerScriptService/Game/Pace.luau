@@ -5,7 +5,8 @@
 	  passo do Carry, que perguntam aqui. A velocidade BASE (BaseWalkSpeed) não muda: o velocímetro, a conferência de teleporte do
 	  malote e o tempo mínimo da entrega seguem na de sempre.
 	  Pace.Set(player, mult, seconds)   vale por `seconds`; um novo no meio troca o de antes
-	  Pace.Of(character) -> number      quanto vale agora
+	  Pace.Of(character) -> number      quanto vale agora. Preso na rede (o atributo Netted, do Combat) é 0
+	  Pace.Refresh(player)              refaz a velocidade (a rede pegou, ou soltou)
 ]]
 
 local Registry = require(script.Parent.Registry)
@@ -17,6 +18,9 @@ local MIN, MAX = 0.3, 1.5
 local serials: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 function Pace.Of(character: Instance): number
+	if character:GetAttribute("Netted") ~= nil then
+		return 0
+	end
 	local mult = character:GetAttribute("Pace")
 	return if type(mult) == "number" and mult == mult then math.clamp(mult, MIN, MAX) else 1
 end
@@ -30,6 +34,8 @@ local function refresh(player: any)
 		end
 	end
 end
+
+Pace.Refresh = refresh
 
 function Pace.Set(player: any, mult: number, seconds: number)
 	local character = player.Character

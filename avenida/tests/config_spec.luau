@@ -34,18 +34,14 @@ return function(t)
 		t.check(pt[key] ~= nil, "acao sem texto: " .. key)
 		t.check(string.find(palette, "\n\t" .. color .. " = hex(", 1, true) ~= nil, "cor fora da paleta: " .. color)
 	end
-	for _, id in { "Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola" } do
+	for _, id in { "Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola", "LancaRede", "EscopetaEspuma", "BazucaGrana" } do
 		t.check(C.Weapons[id].Enabled == true, id .. " ligada")
-	end
-	for _, id in { "LancaRede", "EscopetaEspuma", "BazucaGrana" } do
-		t.check(C.Weapons[id].Enabled == false, id .. " desligada")
 	end
 	local byIndex = {}
 	for id, w in C.Weapons do byIndex[w.Index] = id end
 	for i = 1, 10 do t.check(byIndex[i] ~= nil, "arma numero " .. i) end
 	t.eq(#C.Zones, 8, "8 zonas")
 	t.eq(C.Map.PlotRadius, 160)
-	t.eq(C.Stars.MaxTest, 3)
 	t.eq(C.Stars.MoneyPct, 0.2); t.eq(C.Stars.PartsPerStar, 2)
 	t.eq(C.Decoders.Comum.Points, 1); t.eq(C.Pistons.Blindado.Points, 3)
 
@@ -122,7 +118,19 @@ return function(t)
 	pin(C.Weapons.TacoAluminio, { Index = 6, Kind = "Melee", Damage = 40, Range = 7, Cooldown = 1.0, Price = 1200000, Radius = 7 }, "Weapons.TacoAluminio")
 	pin(C.Weapons.Pistola, { Index = 7, Kind = "Ranged", Damage = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true }, "Weapons.Pistola")
 	-- 9.2 Estrelas
-	pin(C.Stars, { MaxTest = 3, Max = 5, DamagePerStar = 0.15, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2 }, "Stars")
+	pin(C.Weapons.LancaRede, { Index = 8, Kind = "Ranged", Damage = 10, Range = 50, Cooldown = 6, Price = 15000000, Root = 2, Free = 8 }, "Weapons.LancaRede")
+	pin(C.Weapons.EscopetaEspuma, { Index = 9, Kind = "Ranged", Damage = 45, Range = 20, Cooldown = 1.2, Price = 60000000 }, "Weapons.EscopetaEspuma")
+	pin(C.Weapons.BazucaGrana, { Index = 10, Kind = "Ranged", Damage = 60, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12 }, "Weapons.BazucaGrana")
+	for id, w in C.Weapons do -- a Planta de cada arma cai em alguma loja aberta: sem isso ninguém a compra
+		local found = not w.Blueprint
+		for _, shop in C.Shops do
+			for _, d in if shop.Enabled then shop.Drops else {} do
+				found = found or (d.Kind == "Blueprint" and d.Id == id)
+			end
+		end
+		t.check(found, id .. ": dá para achar a Planta")
+	end
+	pin(C.Stars, { Old = 3, Max = 5, DamagePerStar = 0.15, DamagePerOre = 0.06, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2 }, "Stars")
 	-- 10 Combate
 	pin(C.Combat, { Regen = 10, RegenDelay = 4, KnockTime = 3, GetUpProtect = 2, MeleeCone = 70, OwnerHomeMult = 0.5 }, "Combat")
 	-- 11 Personagem
