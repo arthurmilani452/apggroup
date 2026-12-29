@@ -113,4 +113,58 @@ return function(t)
 	t.check(not fan(9, 0, -12) and not fan(0, 0, -21) and not fan(0, 0, 6), "e não quem está de lado, longe ou atrás")
 	t.check(fan(2, -2, -2) and not fan(0, 0, 3), "colado, pega de qualquer lado da frente")
 	t.check(not fan(0, 12, -10), "no andar de cima não")
+
+	---------------------------------------------------------------- a mira da tela (AttackInput) atravessa o que o tiro atravessa, e nunca aponta para trás de quem atira
+	local roblox = require("@lune/roblox")
+	local V3 = roblox.Vector3
+	local w = require("@lune/luau").load(t.readFile("avenida/tools/preview/telas.luau"), { debugName = "telas" })()(t.readFile, { lang = "pt" })
+	for name, fake in { BodyAnim = { Play = function() end }, WeaponBar = { Struck = function() end, OnChange = function() end }, ArmPhoto = { Set = function() end }, Hud = {} } do
+		w.fakes[name] = fake
+	end
+	local function solid(name: string, z: number, alpha: number, parent: any?): any
+		local part = w.make("Part", parent or w.space)
+		part.Name, part.Z, part.Transparency, part.CanCollide = name, z, alpha, true
+		return part
+	end
+	local walls: { any } = {}
+	w.space.Raycast = function(_, from, way, params)
+		local best, at = nil, 1
+		for _, wall in walls do -- cada parede é o plano z = Z
+			local k = (wall.Z - from.Z) / way.Z
+			if k > 0 and k < at and not table.find(params.FilterDescendantsInstances, wall) then
+				best, at = wall, k
+			end
+		end
+		return if best then { Instance = best, Position = from + way * at } else nil
+	end
+	local me = w.make("Model", w.space)
+	local root = w.make("Part", me)
+	root.Name, root.Position = "HumanoidRootPart", V3.new(0, 3, 0)
+	w.services.Players.LocalPlayer.Character = me
+	local eye, enemy = V3.new(0, 10, -14), V3.new(0, 3, 20) -- a câmera atrás dele, e quem ele quer acertar
+	w.services.UserInputService.TouchEnabled = false
+	w.services.UserInputService.GetMouseLocation = function() return roblox.Vector2.new(0, 0) end
+	w.services.Workspace.CurrentCamera.ViewportPointToRay = function() return { Origin = eye, Direction = (enemy - eye).Unit } end
+	local rival = w.make("Model", w.space)
+	w.make("Humanoid", rival)
+	w.client("AttackInput").Start(w.make("ScreenGui", w.gui))
+	local function aim(list: { any }): number
+		walls = list
+		w.run(5)
+		table.clear(w.calls)
+		w.services.UserInputService.InputBegan:Fire({ KeyCode = "Unknown", UserInputType = roblox.Enum.UserInputType.MouseButton1 }, false)
+		for _, call in w.calls do
+			if call[1] == "Attack" then
+				return math.floor(call[3].Z + 0.5)
+			end
+		end
+		return -999
+	end
+	local body, sky, back = solid("UpperTorso", 20, 0, rival), solid("SkyFrontL", 3, 1), solid("FenceBack", -6, 0)
+	t.eq(aim({ body }), 20, "sem nada no meio, a mira é o rival")
+	t.eq(aim({ body, sky }), 20, "a parede invisível em cima do muro não segura a mira")
+	t.eq(aim({ body, sky, back }), 20, "nem o muro que ficou entre a câmera e quem atira")
+	t.eq(aim({ solid("Wall", 9, 0), body }), 9, "uma parede de verdade na frente dele, sim")
+	t.eq(aim({ solid("Arm", -4, 0, rival), body }), -4, "gente atrás dele continua sendo alvo")
+	t.eq(table.concat(w.warns, " | "), "", "nenhum erro na mira")
 end

@@ -65,6 +65,33 @@ function CombatRules.SeeThrough(p: { IsPart: boolean, Gate: boolean, Transparenc
 	return p.Transparency >= Config.Combat.SeeThrough or not p.CanCollide
 end
 
+-- a peça é de uma pessoa ou de um segurança?
+function CombatRules.Body(part: any): boolean
+	local model = part:FindFirstAncestorOfClass("Model")
+	while model do
+		if model:FindFirstChildOfClass("Humanoid") or model:GetAttribute("IsGuard") == true then
+			return true
+		end
+		model = model:FindFirstAncestorOfClass("Model")
+	end
+	return false
+end
+
+-- o SeeThrough de uma peça do mundo: o tiro do servidor (Combat.castSolid) e a mira da tela (AttackInput) perguntam a mesma coisa
+function CombatRules.Passes(part: any): boolean
+	if not part:IsA("BasePart") then
+		return false
+	end
+	return CombatRules.SeeThrough({
+		IsPart = true,
+		Gate = part:GetAttribute("GatePlot") ~= nil or part:GetAttribute("ArmoredTruck") == true or part:GetAttribute("Robo") == true, -- invisíveis, e sempre alvo
+		Transparency = part.Transparency,
+		CanCollide = part.CanCollide,
+		Character = CombatRules.Body(part),
+		Hitbox = part.Name == "Hitbox",
+	})
+end
+
 -- A Lança-Rede: preso por def.Root s, e depois livre por def.Free s (nenhuma rede pega de novo). last = o que o último Net devolveu para este corpo.
 -- nil = desta vez ela não prende (só dá a pancadinha)
 export type Net = { Until: number, Free: number }

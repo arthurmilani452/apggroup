@@ -485,6 +485,7 @@ return function(readFile: (string) -> string, spec: any): any
 		Instance = { new = make }, Vector2 = Vector2, Vector3 = roblox.Vector3, UDim2 = UDim2, UDim = roblox.UDim, Enum = Enum, Color3 = roblox.Color3, Rect = roblox.Rect, CFrame = roblox.CFrame,
 		ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
 		Random = { new = function() return { NextNumber = function(_, a, b) return ((a or 0) + (b or 1)) / 2 end, NextInteger = function(_, a, b) return (a + b) // 2 end } end }, -- o meio, sempre
+		RaycastParams = { new = function() return { FilterDescendantsInstances = {}, AddToFilter = function(self, one) table.insert(self.FilterDescendantsInstances, one) end } end }, -- (quem precisa do raio põe o w.space.Raycast)
 		TweenInfo = { new = function(...) return { ... } end }, task = clock, os = { clock = function() return w.now end, time = os.time, date = os.date }, tick = function() return w.now end,
 		require = load, warn = function(...)
 			local said = {}
