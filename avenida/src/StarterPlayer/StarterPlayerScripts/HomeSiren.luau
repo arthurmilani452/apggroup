@@ -75,7 +75,8 @@ end
 
 -- o alto do telhado: o meio das duas empenas da casa em blocos (com o modelo por cima, elas continuam lá, seguram o corpo). Sem casa, em cima da âncora.
 -- aside = descendo a água da frente (o +Z do terreno é a rua): a parte ASIDE do fundo e da altura da empena
-local function ridge(plot: Instance, aside: boolean): (CFrame?, boolean)
+-- Devolve o lugar, se há onde pousar, e se é em cima da portaria do prédio
+local function ridge(plot: Instance, aside: boolean): (CFrame?, boolean, boolean?)
 	local anchors = plot:FindFirstChild("Anchors")
 	if not (anchors and anchors:IsA("BasePart")) then
 		return nil, false
@@ -97,7 +98,7 @@ local function ridge(plot: Instance, aside: boolean): (CFrame?, boolean)
 	local door = anchors:FindFirstChild("Door")
 	if n == 0 and house and LevelRules.IsTower(base) and door and door:IsA("Attachment") then -- o prédio: em cima da portaria, à vista de quem está no portão
 		local P = LevelBook.Porch
-		return anchors.CFrame * CFrame.new(door.Position.X + P.Perch[1], P.H + LIFT, door.Position.Z + P.Perch[2]), true
+		return anchors.CFrame * CFrame.new(door.Position.X + P.Perch[1], P.H + LIFT, door.Position.Z + P.Perch[2]), true, true
 	end
 	local at = if n > 0 then Vector3.new(sum.X / n, tip + LIFT, sum.Z / n) else anchors.CFrame.Position + Vector3.new(0, 12, 0)
 	return CFrame.new(at + down) * anchors.CFrame.Rotation, n > 0
@@ -192,19 +193,21 @@ local function still(): boolean
 	return player:GetAttribute("LessMotion") == true
 end
 
--- as peças, no quadro do cume (x = o cume da casa, +z = a rua): o pé entra no telhado
-local function build(house: House, frame: CFrame, aside: boolean): Rig
+-- as peças, no quadro do cume (x = o cume da casa, +z = a rua): o pé entra no telhado. porch = em cima da portaria: menor e sem as cornetas, que ficariam
+-- no ar, fora da beirada
+local function build(house: House, frame: CFrame, aside: boolean, porch: boolean?): Rig
+	local scale = if porch then LevelBook.Porch.Siren else S.Scale
 	local model = Instance.new("Model")
 	model.Name = "HomeSiren"
 	local pieces: { Piece } = {}
 	local function add(name: string, size: Vector3, color: { number }, at: CFrame, shape: Enum.PartType?, glow: number?, horn: number?): BasePart
-		local part = FX.Block(model, size * S.Scale, color, shape)
+		local part = FX.Block(model, size * scale, color, shape)
 		part.Name = name
 		if glow then
 			part.Material = Enum.Material.Neon
 			part.Transparency = glow
 		end
-		table.insert(pieces, { Part = part, At = at + at.Position * (S.Scale - 1), Horn = horn })
+		table.insert(pieces, { Part = part, At = at + at.Position * (scale - 1), Horn = horn })
 		return part
 	end
 	local cylinder, ball = Enum.PartType.Cylinder, Enum.PartType.Ball
@@ -213,7 +216,7 @@ local function build(house: House, frame: CFrame, aside: boolean): Rig
 	local lens = add("Lens", Vector3.new(1.6, 2.9, 2.9), S.Glass, CFrame.new(0, 1.5, 0) * UP, cylinder, 0.15)
 	add("Dome", Vector3.new(2.9, 2.9, 2.9), S.Glass, CFrame.new(0, 2.3, 0), ball, 0.15)
 	local mirror = add("Mirror", Vector3.new(1.8, 1.5, 0.16), S.Glow, CFrame.new(0, 1.75, 0), nil, 0)
-	for _, side in { -1, 1 } do -- as cornetas: a perna no telhado, a pera de borracha e a boca virada para a rua, um pouco aberta para fora
+	for _, side in if porch then {} else { -1, 1 } do -- as cornetas: a perna no telhado, a pera de borracha e a boca virada para a rua, um pouco aberta para fora
 		local horn = CFrame.new(side * 3.05, 1.25, 0) * CFrame.Angles(math.rad(-8), side * math.rad(20), 0)
 		add("Leg", Vector3.new(2.4, 0.5, 0.5), S.Dark, CFrame.new(side * 3.05, 0, 0) * UP, cylinder)
 		add("Pear", Vector3.new(1.35, 1.35, 1.35), S.Rubber, horn * CFrame.new(0, 0, -1.05), ball, nil, side)
@@ -241,7 +244,7 @@ local function build(house: House, frame: CFrame, aside: boolean): Rig
 		end
 		for _, way in { -1, 1 } do -- os fachos saem da beirada do vidro, e não do meio dele: a cúpula continua vermelha
 			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-			a0.Position, a1.Position = Vector3.new(0, 0, way * GLASS * S.Scale), Vector3.new(0, 0, way * S.Shaft)
+			a0.Position, a1.Position = Vector3.new(0, 0, way * GLASS * scale), Vector3.new(0, 0, way * S.Shaft)
 			a0.Parent, a1.Parent = mirror, mirror
 			local beam = Instance.new("Beam")
 			beam.Attachment0, beam.Attachment1 = a0, a1
@@ -298,9 +301,9 @@ local function show(house: House, now: number)
 		if rig then
 			rig.Gone, rig.Born = nil, now
 		else
-			local frame, roof = ridge(house.Plot, crown)
+			local frame, roof, porch = ridge(house.Plot, crown)
 			if frame and roof then
-				house.Rig = build(house, frame, crown)
+				house.Rig = build(house, frame, crown, porch)
 			end
 		end
 	elseif not wanted and rig and not rig.Gone then

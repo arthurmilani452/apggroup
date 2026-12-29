@@ -6,7 +6,7 @@ quem está dentro sai; o invasor fica de fora; o portão treme quando apanha, ar
     python3 avenida/tools/smoke/portao_check.py                      # confere
     python3 avenida/tools/smoke/portao_check.py --dump portao.json   # também grava os números
 
-Seis bases ao mesmo tempo, uma em cada terreno do lugar publicado: os três cercados com o modelo Portao<n> e os três com as folhas em
+Seis bases ao mesmo tempo, uma em cada terreno do lugar publicado: três minérios (Shared/LevelBook) com o modelo PortaoMinerio<n> e três com as folhas em
 blocos. O PlotBuilder, o Invasion e os grupos de colisão do Plots são os de verdade (avenida/src), e a tela (GateFX, FX) também, com o que só
 existe na tela de um jogador como dublê. As pessoas são de mentira (um corpo que anda em linha reta) e os modelos são dublês com os nomes e os
 lugares das peças do Blender (models.json): a malha só existe depois do envio. O tempo de portão aberto é curto só neste teste. Não exercitado:
@@ -25,7 +25,7 @@ import museum_check  # noqa: E402
 import porta_check  # noqa: E402
 import screens_check  # noqa: E402
 
-NAMES = ("Cerca1", "Cerca2", "Cerca3", "Portao1", "Portao2", "Portao3")
+NAMES = tuple(f"{kind}{n}" for kind in ("Muralha", "PortaoMinerio") for n in (1, 2, 8))
 SERVER = ("Registry", "PlotBuilder", "Plots", "Invasion")
 REAL_PLAYER = 'if typeof(attacker) ~= "Instance" or not attacker:IsA("Player") then'
 
@@ -63,9 +63,11 @@ BODY = r"""
 local PhysicsService = game:GetService("PhysicsService")
 local Config = require(Shared.Config)
 local CASES = {
-	{ name = "madeira", level = 1, model = true }, { name = "alambrado", level = 2, model = true }, { name = "grade", level = 3, model = true },
-	{ name = "madeira em blocos", level = 1 }, { name = "alambrado em blocos", level = 2 }, { name = "grade em blocos", level = 3 },
+	{ name = "madeira", level = 1, model = true }, { name = "pedra", level = 2, model = true }, { name = "diamante", level = 8, model = true },
+	{ name = "madeira em blocos", level = 1 }, { name = "pedra em blocos", level = 2 }, { name = "ferro em blocos", level = 3 },
 }
+local LevelRules = require(Shared.LevelRules)
+for _, c in CASES do c.farm = require(Shared.LevelBook).Ores[c.level].From end -- o nível da base em que o minério chega
 r.cases = {}
 local ok, err = pcall(function()
 	local S, Inv, Groups = Config.FX.Gate, Config.Invasion, Config.Plots.Groups
@@ -152,7 +154,7 @@ local ok, err = pcall(function()
 		c.guest, c.guestRoot = person(200 + i, Groups.Exit .. i)
 		ownerOf[c.plot] = c.owner
 		c.plot:SetAttribute("Owner", i)
-		profiles[c.owner] = { Data = { House = 1, Fence = c.level, Farm = 1, Pistons = { Ferro = 1 }, Vault = 100, Stats = {} } }
+		profiles[c.owner] = { Data = { House = 1, Fence = c.level, Farm = c.farm, Pistons = { Ferro = 1 }, Vault = 100, Stats = {} } }
 		if not c.model then build(c) end
 	end
 	for name in MODELS do double(name).Parent = folder end -- as bases em blocos nasceram antes dos modelos
@@ -277,9 +279,11 @@ local ok, err = pcall(function()
 		local n = { name = c.name, level = c.level, pieces = {} }
 		r.cases[c.index] = n
 		for kind, list in c.pieces do n.pieces[kind] = #list end
-		n.model = c.gate:FindFirstChild("Portao" .. c.level) ~= nil
-		n.old = 0
-		for _, d in c.built.Fence:GetDescendants() do if string.sub(d.Name, 1, 7) == "Portao_" then n.old += 1 end end
+		n.model = c.gate:FindFirstChild("PortaoMinerio" .. c.level) ~= nil and c.built.Fence:FindFirstChild("Muralha" .. c.level) ~= nil
+		n.old = 0 -- enfeite que o nível ainda não deu
+		for _, root in { c.built.Fence, c.gate } do
+			for _, d in root:GetDescendants() do if d:IsA("BasePart") and not LevelRules.Keeps(d.Name, 1, false) then n.old += 1 end end
+		end
 		task.wait(0.5)
 		n.first = { off(c), c.gate.CanCollide, #c.sounds, ray(c) }
 
@@ -440,10 +444,10 @@ def check(result):
     cases = get("cases") or []
     row(len(cases) == 6 and all(c.get("done") for c in cases), f"as seis bases chegaram ao fim ({[c.get('name') for c in cases if not c.get('done')]} ficaram no meio)")
     for c in cases:
-        who, stop, tilt = c["name"], stops[c["level"] - 1], tilts[c["level"] - 1]
+        who, stop, tilt = c["name"], stops[min(c["level"], len(stops)) - 1], tilts[min(c["level"], len(tilts)) - 1]  # (o último vale do Ferro em diante)
         p = c.get("pieces") or {}
-        row(c.get("model") == ("blocos" not in who) and c.get("old") == 0 and p.get("FolhaE", 0) > 2 and p.get("FolhaD", 0) > 2 and p.get("Cadeado", 0) > 0
-            and p.get("Argola", 0) > 0, f"{who}: as duas folhas, o cadeado e a argola na peça Gate, sem o portão antigo da cerca ({p})")
+        row(c.get("model") == ("blocos" not in who) and c.get("old") == 0 and p.get("FolhaE", 0) >= 2 and p.get("FolhaD", 0) >= 2 and p.get("Cadeado", 0) > 0
+            and p.get("Argola", 0) > 0, f"{who}: as duas folhas, o cadeado e a argola na peça Gate, sem enfeite de nível que ainda não chegou ({p})")
         f = c.get("first") or [9, False, 9, ""]
         row(f[0] < 0.001 and f[1] is True and f[2] == 0 and f[3] == "portao", f"{who}: nasce fechado, no lugar do desenho, e segura o tiro ({f})")
         i = c.get("invader") or [9, 9, False, 9, 0]
@@ -477,7 +481,7 @@ def check(result):
     f = get("far") or [9, 0, 0, 9]
     row(f[0] == 0 and abs(f[1] - 66) < 3 and abs(f[2] - 88) < 0.1 and f[3] == 0, f"longe também ({f})")
     n = get("near") or [0, 9, 9]
-    row(n[0] >= 5 and n[1] == 0 and n[2] == 0, f"de longe o miúdo do portão (cadeado, parafusos, olhos) sai da tela e as folhas ficam ({n})")
+    row(n[0] >= 4 and n[1] == 0 and n[2] == 0, f"de longe o miúdo do portão (cadeado, parafusos, olhos) sai da tela e as folhas ficam ({n})")
     groups = get("groups") or []
     row(len(groups) == 6 and all(g == [False, False, True, True] for g in groups), "a passagem é do servidor: só o dono e quem está saindo atravessam a peça do portão fechado")
     row(get("alarm") is True, "o aviso de portão apanhando continua chegando ao dono")

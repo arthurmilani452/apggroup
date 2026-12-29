@@ -247,7 +247,9 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("Owner", player.UserId)
 	plot:SetAttribute("OwnerName", player.DisplayName)
 	plot:SetAttribute("BaseLevel", LevelRules.Level(data)) -- o nível da base (Shared/LevelRules): o prédio, o muro, a placa e o rendimento dos tesouros na tela
-	player:SetAttribute("BaseLevel", LevelRules.Level(data))
+	if (player :: any).SetAttribute then -- (o vizinho que está fora do jogo é só uma ficha: Game/Neighbors)
+		player:SetAttribute("BaseLevel", LevelRules.Level(data))
+	end
 	plot:SetAttribute("Vault", math.floor(tonumber(data.Vault) or 0))
 	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)

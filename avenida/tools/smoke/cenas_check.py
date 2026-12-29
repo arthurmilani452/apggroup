@@ -48,6 +48,15 @@ def wanted(name):
     return only is None or name in only.split(",")
 
 
+def base_models():
+    """BASE_MODELS = {modelo = {{nome, x, y, z}, ...}}: o prédio, a portaria, o muro e o portão de cada minério, com os nomes e os lugares das peças dos
+    modelos do Blender (o que cada nível põe a mais só existe neles: P2_, P3_, Topo2_...)."""
+    with open(os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json"), encoding="utf-8") as f:
+        rows = [r for r in json.load(f) if re.fullmatch(r"(Predio|Portaria|Muralha|PortaoMinerio)[1-8]", r["name"])]
+    lua = [f'["{r["name"]}"] = {{ ' + ", ".join(f'{{ "{n}", {x}, {y}, {z} }}' for n, (x, y, z) in r["part_centers"].items()) + " }" for r in rows]
+    return "local BASE_MODELS: any = {\n" + ",\n".join(lua) + "\n}"
+
+
 def build():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in GAME]
     names = [n for n in ("PanelBits", *MODULES) if os.path.exists(os.path.join(screens_check.CLIENT, n + ".luau"))]
@@ -56,7 +65,7 @@ def build():
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list([(n, client_source(n)) for n in names]),
-        museum_check.HEAD, WORLD, PLOT, DUMP, *(text for name, text in PARTS if wanted(name)), "return HttpService:JSONEncode(out)",
+        museum_check.HEAD, WORLD, base_models(), PLOT, DUMP, *(text for name, text in PARTS if wanted(name)), "return HttpService:JSONEncode(out)",
     ])
 
 
@@ -289,6 +298,19 @@ part("base", function(o)
 	local BaseUp = require(Client.BaseUp)
 	local B = Config.BaseUp
 	local data = { House = 1, Fence = 0, Farm = 1, Pistons = { Madeira = 1 }, Treadmill = { Tier = 1, Level = 0, Bar = 0 } }
+	local fakes = {} -- o que cada nível traz só existe nos modelos: caixinhas com os nomes e os lugares das peças deles
+	for name, rows in BASE_MODELS do
+		if not models3D:FindFirstChild(name) then
+			local m = Instance.new("Model")
+			m.Name = name
+			for _, row in rows do
+				local p = Instance.new("Part")
+				p.Name, p.Size, p.Anchored, p.CFrame, p.Parent = row[1], Vector3.new(3, 2, 1), true, CFrame.new(row[2], row[3], row[4]), m
+			end
+			m.Parent = models3D
+			table.insert(fakes, m)
+		end
+	end
 	local plot, anchors, rebuild = newPlot(data)
 	Scenes.Start()
 	task.wait(0.2)
@@ -403,6 +425,7 @@ part("base", function(o)
 	task.wait(0.2)
 	local n, hidden = real("Level")
 	o.cut = { hidden, fxCount("BaseUpRig"), n }
+	for _, m in fakes do m:Destroy() end
 end)
 """
 

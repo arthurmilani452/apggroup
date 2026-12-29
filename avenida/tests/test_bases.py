@@ -906,9 +906,11 @@ def test_preview_bases_carry_the_runtime_models(tmp_path):
 
 
 def test_lugar_do_predio():
-    """O prédio que cresce atrás da casa (Shared/LevelBook.Tower) não nasce dentro de árvore, toco nem pedra do gramado."""
+    """O prédio (Shared/LevelBook.Tower: da Pedra em diante, no lugar da casa, com o anexo para trás) e o puxadinho do barraco (Lean) não nascem dentro de
+    árvore, toco nem pedra do gramado: o gerador limpa do mais à frente ao mais atrás dos dois."""
     book = open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "LevelBook.luau"), encoding="utf-8").read()
     line = re.search(r"Tower = \{[^\n]*", book).group(0)
     num = lambda key: float(re.search(r"\b%s = (-?[\d.]+)" % key, line).group(1))
-    T = bases.TOWER
-    assert T["from"] == -num("Z") - num("D") / 2 and T["to"] == -num("Z") + num("D") / 2 + num("Back") and T["half"] == num("W") / 2
+    lean = float(re.search(r"Lean = \{ Z = (-?[\d.]+)", line).group(1))
+    T, deep = bases.TOWER, num("D") / 2
+    assert T["from"] == pytest.approx(-num("Z") - deep) and T["to"] == pytest.approx(max(-num("Z") + deep + num("Back"), -lean + deep)) and T["half"] == num("W") / 2

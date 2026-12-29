@@ -28,8 +28,8 @@ return {
 	Tower = { Z = -20.65, W = 30, D = 26, Floor = 8, Low = 2, Back = 12, Wing = 22, Lean = { Z = -38, W = 20, Front = 18.5 } },
 	-- a portaria (Portaria<n>, da Pedra em diante), no frame da porta (a âncora Door; +Z = a praça): o volume que sai da parede do prédio com a porta da base.
 	-- Room = o hall de dentro (x0, x1, fundo), por onde a porta gira; Perch = onde a sirene do alarme pousa, em cima dela
-	-- (x, z); Lamp = a lâmpada das duas lanternas (art/blender/Portarias.py)
-	Porch = { W = 15, H = 10.5, Front = -0.05, Back = -5.65, Room = { -2.5, 2.4, -5.25 }, Perch = { -5.6, -1.6 }, Lamp = { 6.2, 9.4, 0.7 } },
+	-- (x, z), entre o emblema e a torrinha: ali só cabe a cúpula, sem as cornetas, com Siren do tamanho; Lamp = a lâmpada das duas lanternas (art/blender/Portarias.py)
+	Porch = { W = 15, H = 10.5, Front = -0.05, Back = -5.65, Room = { -2.5, 2.4, -5.25 }, Perch = { -5.6, -1.6 }, Siren = 0.7, Lamp = { 6.2, 9.4, 0.7 } },
 	Belts = { 1, 6, 8, 10, 13 }, -- em que nível a base ganha cada esteira (o Rate de cada uma está no Config.Treadmill.Tiers)
 	-- o que se rouba acompanha a base: quem está num nível alto ganha RobHour vezes mais pelo mesmo roubo. É quanto um bom ladrão junta por hora pelos preços de
 	-- tabela; daí em diante roubar uma hora vale o mesmo que a máquina rende nela. O valor é sempre o de quem ENTREGA: um novato com o malote de um rico ganha como novato

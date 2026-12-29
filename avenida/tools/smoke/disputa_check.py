@@ -311,12 +311,15 @@ local function clock() return Workspace:GetServerTimeNow() end
 
 -- as casas: a da pessoa (4), a do outro (1), as duas com esteira, e a de um vizinho do outro lado da praça (3)
 local LEVELS, FAR = { [1] = 4, [2] = 1, [5] = 3 }, 5
+local BASES = { [1] = 4, [2] = 1, [5] = 30 } -- o nível da base de cada uma: o prédio da Pedra, o barraco e o prédio inteiro
+local LevelRules = require(Shared.LevelRules)
 local function house(i)
 	local plot = Workspace.Plots["Plot" .. i]
 	if plot:FindFirstChild("Built") then plot.Built:Destroy() end
-	local built = Builder.Build(plot, i, { House = LEVELS[i], Fence = 0, Farm = if LEVELS[i] == 1 then 1 else 4, Pistons = { Ferro = 1, Aco = 0, Blindado = 0 }, Vault = 1000, Treadmill = { Tier = 2, Level = 12 } })
+	local built = Builder.Build(plot, i, { House = LEVELS[i], Fence = 0, Farm = BASES[i], Pistons = { Ferro = 1, Aco = 0, Blindado = 0 }, Vault = 1000, Treadmill = { Tier = 2, Level = 12 } })
 	built:SetAttribute("LocksOut", 0)
 	built.Parent = plot
+	plot:SetAttribute("BaseLevel", BASES[i]) -- como o Plots.SetSignAttributes
 	if not homes:FindFirstChild("Home" .. i) then
 		local home = Instance.new("Model")
 		home.Name = "Home" .. i
@@ -374,7 +377,8 @@ run("telhado", function()
 		local lo, hi = box(big[1] and big[1]:GetDescendants() or {})
 		local center = (lo + hi) / 2
 		-- o telhado de verdade embaixo dela: o ponto mais alto do que ela toca de cima
-		local roof = -999
+		-- (no prédio, o enfeite do telhado só vem com o modelo: vale o alto dele, que é o do models.json; tests/test_predios.py)
+		local roof = if LevelRules.Roof(BASES[i]) > 0 then plots[i].Anchors.Position.Y + LevelRules.Roof(BASES[i]) else -999
 		for _, d in plots[i].Built:GetDescendants() do
 			if d:IsA("BasePart") and d.Transparency < 0.95 then
 				local a, b = box({ d })

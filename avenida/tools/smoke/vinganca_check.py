@@ -185,7 +185,7 @@ def check_server(result):
     row(get("police") == [False, 0, f"Beto {took}", True, True], f"a polícia pegou: não entra nada, e a marca continua ({get('police')})")
     row(get("shut") == [True, True, True, f"Beto {took}"], f"a proteção de depois do roubo vale para a vingança também ({get('shut')})")
     f, o = get("fell") or [False, 0], get("other") or [0] * 5
-    row(get("raid3") is True and f[0] is True and o == [True, True, o[4], f"Beto {took}"] and 0 < o[4] < f[1], f"o malote dela nas costas do Caio vale só o normal, e a marca continua ({get('raid3')}, {f}, {o})")
+    row(get("raid3") is True and f[0] is True and o[:4] == [True, True, o[4], f"Beto {took}"] and 0 < o[4] < f[1], f"o malote dela nas costas do Caio vale só o normal, e a marca continua ({get('raid3')}, {f}, {o})")
     p, t = get("paid") or [0] * 6, get("last") or [0, 0]
     row(get("raid4") is True and t[1] > 0 and p[0] == t[0] + t[1] and p[1] == t[0], f"em casa: ${t[0]} do malote mais ${t[1]} de juros ({get('raid4')}, {p[:2]})")
     row((p[2] or {}).get("Extra") == t[1] and (p[2] or {}).get("New") is True and (p[2] or {}).get("Name") == "Beto" and get("done") is True, f"o aviso da entrega leva a linha da vingança ({p[2]})")

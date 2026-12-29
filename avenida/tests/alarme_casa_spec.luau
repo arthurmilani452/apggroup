@@ -488,15 +488,17 @@ return function(t)
 		local door = new("Attachment", "Door", { WorldPosition = Vector3.new(0, 0, half), WorldCFrame = CFrame.new(0, 0, half), Position = Vector3.new(0, 0, half) })
 		local plot = new("Model", "Plot1", nil, {
 			new("Part", "Anchors", { CFrame = CFrame.new(0, 0, 0), Position = Vector3.zero }, { door }),
-			new("Model", "Built", nil, { new("Model", "House", nil, { gable(1), gable(-1) }) }),
+			new("Model", "Built", nil, { new("Model", "House", nil, if me.Base then { new("Part", "Lintel"), new("Part", "WallFrontL") } else { gable(1), gable(-1) }) }), -- (o prédio não tem empena)
 		})
+		plot:SetAttribute("BaseLevel", me.Base)
 		plot:SetAttribute("Owner", 1)
 		local world = new("Workspace", "Workspace", nil, { new("Folder", "Plots", nil, { plot }) })
 		local soundService = new("SoundService")
 		local gone = new("Folder", "AvenidaFX", { Parent = world })
 		local frame = signal()
 		w.modules = {
-			Config = Config, HomeAlarmRules = Rules, Locale = { T = function(key, args) return key .. (if args and args.name then ":" .. args.name else "") end },
+			Config = Config, HomeAlarmRules = Rules, LevelBook = t.require("ReplicatedStorage/Shared/LevelBook"), LevelRules = t.require("ReplicatedStorage/Shared/LevelRules"),
+			Locale = { T = function(key, args) return key .. (if args and args.name then ":" .. args.name else "") end },
 			FX = {
 				Folder = function() return gone end, Sound = function(name) table.insert(w.beeps, name) end,
 				Block = function(parent, size, color, shape) return new("Part", "Part", { Size = size, Color = color, Shape = shape, CFrame = CFrame.new(), Transparency = 0, Parent = parent }) end,
@@ -504,7 +506,7 @@ return function(t)
 		}
 		w.beeps, w.tasks = {}, {}
 		local services: { [string]: any } = {
-			ReplicatedStorage = new("ReplicatedStorage", nil, nil, { new("Folder", "Shared", nil, { new("ModuleScript", "Config"), new("ModuleScript", "HomeAlarmRules"), new("ModuleScript", "Locale") }), new("Folder", "Remotes", nil, { new("RemoteEvent", "Alarm") }) }),
+			ReplicatedStorage = new("ReplicatedStorage", nil, nil, { new("Folder", "Shared", nil, { new("ModuleScript", "Config"), new("ModuleScript", "HomeAlarmRules"), new("ModuleScript", "Locale"), new("ModuleScript", "LevelBook"), new("ModuleScript", "LevelRules") }), new("Folder", "Remotes", nil, { new("RemoteEvent", "Alarm") }) }),
 			Players = { LocalPlayer = player, GetPlayerByUserId = function(_, id) return if id == 2 then { DisplayName = "Beto", UserId = 2 } else nil end },
 			RunService = { RenderStepped = frame, Heartbeat = frame }, SoundService = soundService,
 			TweenService = { Create = function(_, one, _, goal) return { Play = function() for key, value in goal do one[key] = value end end, Cancel = function() end } end }, Workspace = world,
@@ -774,6 +776,32 @@ return function(t)
 			w.plot:SetAttribute("Robber", nil)
 			w.pass(C.After + 1)
 			t.check(#w.folder:GetChildren() == 0 and #w.warns == 0, "casa " .. level .. ": e some sozinha")
+		end
+	end
+	do -- da Pedra em diante a base é o prédio: a sirene fica em cima da portaria, pousada nela, do lado da porta e à vista do portão; com a coroa ou sem
+		local P = t.require("ReplicatedStorage/Shared/LevelBook").Porch
+		for _, level in { 4, 10, 30 } do
+			for _, crown in { 1, 2 } do
+				local w = screen({ UserId = 9, Base = level })
+				new("Folder", "Dispute", { Parent = w.services.ReplicatedStorage }):SetAttribute("Crown", crown)
+				w.module("HomeSiren").Start()
+				w.ring()
+				w.pass(1.2)
+				local where, low, front = "nível " .. level .. ": ", math.huge, 11 -- (a porta do estúdio: z = half)
+				t.eq(#w.folder:GetChildren(), 1, where .. "uma sirene")
+				for _, d in w.folder:GetDescendants() do
+					if d:IsA("BasePart") and (d.Transparency or 0) < 1 then
+						local at, half = d.CFrame.Position, math.max(d.Size.X, d.Size.Y, d.Size.Z) / 2
+						low = math.min(low, at.Y - half)
+						t.check(math.abs(at.X) + half < P.W / 2 + 0.05 and at.Z + half < front + P.Front + 0.05, where .. d.Name .. " não sobra da portaria")
+						t.check(d.Name ~= "Bell" and d.Name ~= "Leg", where .. "sem as cornetas, que ficariam no ar")
+					end
+				end
+				local base = w.folder:FindFirstChild("Base", true).CFrame.Position
+				t.check(low < P.H + 0.1 and base.Y > P.H - 0.6 and base.Y < P.H + 3, where .. "o pé pousa em cima da portaria (" .. string.format("%.2f", low - P.H) .. ")")
+				t.check(base.Z < front + P.Front and base.Z > front + P.Back, where .. "em cima dela, e não na rua nem dentro do prédio")
+				t.eq(#w.warns, 0, where .. "sem aviso na Saída")
+			end
 		end
 	end
 	do -- entrou no servidor com o roubo no meio: vê a sirene e escuta o toque baixo, sem a buzina atrasada

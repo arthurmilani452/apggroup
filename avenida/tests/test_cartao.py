@@ -1,6 +1,6 @@
 """As plaquinhas do cartão do ladrão (builder/cartao.py, Config.Card): uma ao lado da porta de cada golpe, na altura do peito, no mesmo lugar que as
 regras (Shared/CardRules) calculam; só um ponto por plaquinha no arquivo do lugar, sem colisão; fora do vão da porta; com o cartão à vista de quem
-passa na calçada, sem nada na frente; e a conta de peças e de triângulos."""
+passa na calçada, sem nada na frente; e a conta de peças e de triângulos. Em cima de cada uma, da zona 2 em diante, a placa da velocidade mínima."""
 import math
 import os
 import re
@@ -144,3 +144,34 @@ def test_model_is_light_and_fits():
     _, _, board = cartao.table()
     assert row["triangles"] <= cartao.TRIANGLES
     assert abs(row["max"][0] - row["min"][0] - board["W"]) <= 0.4 and abs(row["max"][1] - row["min"][1] - board["H"]) <= 0.7
+
+
+def test_speed_sign_above_each_card_with_the_number_of_the_zone(ws, spots):
+    """A placa redonda da velocidade mínima (Config.SpeedGate): uma por golpe da zona 2 em diante, no plano da plaquinha do cartão, em cima dela e sem
+    encostar, na altura de quem chega, fora do vão da porta, sem segurar ninguém, com o número da zona escrito para a rua."""
+    folder = next(i for i in _walk(ws) if i.get("class") == "Folder" and _name(i) == "SpeedSpots")
+    signs = {_name(m): m for m in folder.findall("Item")}
+    need = [int(n) for n in re.search(r"^Config\.SpeedGate = \{ Min = \{ ([\d, ]+) \}", _config(), re.M).group(1).split(",")]
+    assert need[0] == 0 and need == sorted(need) and len(need) == 6, "a primeira zona é livre, e cada uma pede mais"
+    zones = {sid: cartao.zone_of(sid) for sid in ALL}
+    assert set(signs) == {sid for sid in ALL if zones[sid] > 1}
+    front, _, board = cartao.table()
+    for sid, model in signs.items():
+        assert _attrs(model)["Model3D"] == cartao.SPEED, sid
+        parts = {_name(p): p for p in _parts(model)}
+        assert set(parts) == {"Anchor", "Face"} and not any(_flag(p, flag) for p in parts.values() for flag in ("CanCollide", "CanTouch", "CanQuery")), sid
+        texts = {_name(i): _prop(i, "Text").text for i in _walk(model) if i.get("class") == "TextLabel"}
+        assert texts == {"Num": str(need[zones[sid] - 1]), "Unit": "KM/H"}, (sid, texts)
+        p, f, r = _frame(model)
+        q, g, _ = _frame(spots[sid])
+        k, card = _attrs(model).get("Model3DScale", 1), _attrs(spots[sid]).get("Model3DScale", 1)
+        assert math.dist((p[0], p[2]), (q[0], q[2])) < 1e-3 and math.dist(f, g) < 1e-3, (sid, "no mesmo lugar da parede")
+        gap = (p[1] - cartao.SPEED_R * k) - (q[1] + board["H"] / 2 * card)
+        assert 0.05 <= gap <= 0.4 and p[1] + cartao.SPEED_R * k <= 11.5, (sid, "logo em cima do cartão", round(gap, 2), round(p[1], 2))
+        dx, dz, (ox, oz) = cartao.door_line(sid, front)
+        side = abs((p[0] - dx) * -oz + (p[2] - dz) * ox)
+        assert side - cartao.SPEED_R * k * abs(-oz * r[0] + ox * r[2]) >= HALF_DOOR[sid] - 0.6, (sid, "fora do vão da porta", round(side, 2))
+        c, _, _ = _box(parts["Face"])
+        assert sum((c[i] - p[i]) * f[i] for i in range(3)) > 0.2, (sid, "o número na frente da placa")
+    row = rows().get(cartao.SPEED)
+    assert row is None or row["triangles"] <= cartao.SPEED_TRIANGLES

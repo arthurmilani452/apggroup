@@ -41,6 +41,7 @@ NOT_KEYS = {
     "Level",  # BaseUp: o tipo da compra (a base inteira sobe um nível); o aviso que ele escolhe é a chave do lado
     "LATE",  # Gifts: o motivo interno de um pedido feito na virada do dia (a tela não mostra: o presente já entrou, e o pombo avisa)
     "NEON",  # world.py: nome de material
+    "P2_Vidro",  # PlotBuilder: o começo do nome da peça do modelo (o vidro dos lampiões do portão, do segundo nível do minério)
     "OPEN", "OWNER", "PROTECTED", "SHIELD",  # InvasionRules: motivos internos (Invasion troca pelo REASON_KEY)
     "VFX",  # pasta ReplicatedStorage/VFX
     "VIP", "Vip",  # a etiqueta no nome (igual nas duas línguas) e o id do passe na loja

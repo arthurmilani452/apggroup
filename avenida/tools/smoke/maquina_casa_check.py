@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
 Confere a máquina de dinheiro DENTRO da casa num servidor do Roblox de verdade: só existe na tela de quem está naquele salão, cabe nele (paredes e
-teto), a placa e as notas também, e a festa da máquina nova nas três horas: comprada lá dentro, da rua (a câmera vai e volta) e perseguido (espera a
-pessoa entrar). No fim, o cantinho do quintal onde ela ficava.
+teto), a placa e as notas também, e a festa da máquina nova nas três horas: lá dentro, da rua (a câmera vai e volta) e perseguido (espera a
+pessoa entrar). Desde os níveis da base quem compra compra o nível inteiro ("Level"): a festa é a da base, do lado de fora, e aqui se confere que a máquina
+nova já está no salão, dentro e da rua; a da máquina sozinha ("Farm", que não se vende mais) é chamada direto no BaseUp. No fim, o cantinho do
+quintal onde ela ficava.
 
     python3 avenida/tools/smoke/maquina_casa_check.py                # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/maquina_casa_check.py --dump <a.json>
@@ -121,7 +123,8 @@ local function viewOf(i) for _, v in FX.Folder():GetChildren() do if v.Name == "
 
 -- uma compra, com tudo o que passa na tela enquanto a festa roda
 local button = UIKit.button({ Size = UDim2.fromOffset(100, 40), Parent = playerGui.AvenidaPanels }, "Comprar", function() end)
-local function buy(limit)
+-- kind = "Level": o botão de verdade; sem ele, a festa da máquina sozinha, chamada direto (não está mais à venda)
+local function buy(limit, kind)
 	local row = { cams = 0, fora = {}, saltos = {}, fases = {}, folga = 0, escondida = true, velha = 0 }
 	task.wait(Config.UI.Motion.BuyQuiet)
 	table.clear(toasts)
@@ -152,7 +155,13 @@ local function buy(limit)
 		if now == "playing" and (Inside.Shown(1)) and shown(1) > 0 then row.escondida = false end
 		if now ~= stage then stage = now table.insert(row.fases, now .. " " .. math.floor((os.clock() - t0) * 100) / 100) end
 	end
-	row.ok = PanelKit.Buy(button, "Farm", nil, state())
+	if kind then
+		row.ok = PanelKit.Buy(button, kind, nil, state())
+	else
+		local done = BaseUp.Before("Farm", nil, state())
+		row.ok = bought("Farm")
+		if done then done(row.ok) end
+	end
 	untilTrue(function() return BaseUp.Stage() == nil or BaseUp.Stage() == "later" end, limit or 8)
 	untilTrue(function() return not Cutscenes.Busy() end, 3)
 	row.tempo = os.clock() - t0
@@ -290,6 +299,44 @@ run("vizinho", function()
 	leave(2, 0.55)
 	quiet()
 end)
+-- 8b) o nível da base, comprado dentro de casa: a máquina nova já está lá, ninguém perde a câmera, e a festa da base espera a pessoa sair
+run("nivel", function()
+	farm = 4
+	make()
+	atStreet(1)
+	enter(1, false, 0.55)
+	quiet()
+	r.nivel = buy(3, "Level")
+	r.nivel.agora = { skinOf(1) and skinOf(1).Name or "", shown(1), viewOf(1) ~= nil and viewOf(1).Shine.MintTag.Name_.Text or "", Locale.T("MINT_NAME_5") }
+	local stages, seen, rigs = {}, nil, 0
+	watch = function()
+		local now = BaseUp.Stage() or "fim"
+		if now ~= seen then seen = now table.insert(stages, now) end
+		rigs = math.max(rigs, fx("BaseUpRig"))
+	end
+	leave(1, 0.55)
+	untilTrue(function() return BaseUp.Stage() == nil end, 9)
+	untilTrue(function() return not Cutscenes.Busy() end, 3)
+	task.wait(0.8)
+	watch = nil
+	r.saiu = { fases = stages, rigs = rigs, sobra = fx("BaseUpRig"), tipo = camera.CameraType.Name }
+	quiet()
+end)
+-- 8c) e da rua: a festa é lá fora; quem entra depois encontra a máquina do nível novo
+run("nivelrua", function()
+	farm = 9
+	make()
+	atStreet(1)
+	task.wait(1)
+	r.nivelrua = buy(8, "Level")
+	r.nivelrua.fora_ = { Inside.Shown(1), shown(1) }
+	enter(1, false, 0.55)
+	quiet()
+	task.wait(0.4)
+	r.nivelrua.agora = { skinOf(1) and skinOf(1).Name or "", shown(1) }
+	leave(1, 0.55)
+	quiet()
+end)
 -- 9) menos movimento, da rua: só o aviso; e a base refeita sem compra não faz festa
 run("parado", function()
 	atStreet(1)
@@ -411,6 +458,15 @@ def judge(result):
         f"da de blocos, no quintal, para a de dentro de casa: a nova cai no salão, embaixo do teto ({now}, {short(p.get('lugar'))}, {p.get('fases')})")
     v = r.get("vizinho") or []
     row(len(v) == 5 and v[0] > 3 and v[1:] == [0, 1, 0, True], f"na casa do outro: só a dele, sem placa de compra ({v})")
+    p = r.get("nivel") or {}
+    now = p.get("agora") or ["", 0, "", "?"]
+    row(p.get("ok") is True and p.get("fim") == "later" and p.get("cams") == 0 and p.get("avisos") == ["Sua base cresceu! Saia para ver."] and now[0] == "Maquina5" and now[1] > 3 and now[2] == now[3],
+        f"subiu a base dentro de casa: a máquina nova já está no salão, com o nome dela, e a festa espera a pessoa sair ({p.get('fim')}, {p.get('avisos')}, {now})")
+    e = r.get("saiu") or {}
+    row((e.get("fases") or [""])[-1] == "fim" and "playing" in e["fases"] and e.get("rigs", 0) >= 1 and e.get("sobra") == 0 and e.get("tipo") == "Custom", f"saiu: a festa da base toca lá fora, uma vez, e não sobra nada ({e})")
+    p = r.get("nivelrua") or {}
+    row(p.get("ok") is True and p.get("fim") is None and any(x.startswith("playing") for x in p.get("fases") or []) and p.get("sobra") == 0 and p.get("fora_") == [False, 0] and p.get("agora", [""])[0] == "Maquina10",
+        f"subiu a base da rua: a festa é lá fora, sem ir ao salão, e quem entra encontra a máquina nova ({p.get('fases')}, {p.get('fora_')}, {p.get('agora')})")
     p = r.get("parado") or {}
     row(p.get("ok") is True and p.get("fim") is None and p.get("cams") == 0 and p.get("avisos") == ["Máquina nova na sua casa! Entre para ver."] and r.get("quieta") == ["nada", 0, 0], f"menos movimento, da rua: só o aviso ({p.get('avisos')}, {r.get('quieta')})")
     errors = [q["text"][:220] for q in result.get("logs") or [] if q["kind"] == "MessageError" or re.search(r"\[Mint|\[BaseUp|\[BaseNear|\[Home|\[Cutscenes|\[PanelKit", q["text"])]

@@ -341,8 +341,15 @@ ON = r"""
 	r.sofa = { sofa ~= nil and sofa.CanCollide, at(ana, hallOf(a))[3], inside(ana, a) }
 	L.Solids = kept
 	r.levels = {}
-	for house = 1, 4 do
-		d.House = house
+	-- (o nível da base: o barraco e, da Pedra em diante, o prédio; a casa por dentro vai do 1 ao 4)
+	local Levels = require(Shared.LevelRules)
+	local BASES = { 1, 4, 10, 30 }
+	local function grow(level)
+		d.House, d.Farm = 1, level
+		Levels.Raise(d)
+	end
+	for _, level in BASES do
+		grow(level)
 		local before = rootOf(ana).Position
 		Plots.Rebuild(ana)
 		local model = Workspace.Homes["Home" .. a]
@@ -370,7 +377,7 @@ ON = r"""
 	for n, look in STAGES do
 		local boxes = R.Machine(look.Bodies)
 		pivot(ana, hallOf(a) * CFrame.new((boxes[1][1] + boxes[1][2]) / 2, standing(ana), (boxes[1][5] + boxes[1][6]) / 2))
-		if n <= Config.Farm.MaxLevel then
+		if require(Shared.MintLook).Stage(n) == n then -- a máquina do nível; as outras são só visuais
 			d.Farm = n
 			Plots.Rebuild(ana)
 		else
@@ -404,10 +411,10 @@ ON = r"""
 	d.Farm, d.MintLook = 1, 0
 	Plots.Rebuild(ana)
 
-	-- 6) sai andando para o vão da porta: na frente da casa, olhando a rua, com o chão embaixo, em qualquer casa
+	-- 6) sai andando para o vão da porta: na frente da casa, olhando a rua, com o chão embaixo, no barraco e no prédio
 	r.out = {}
-	for house = 1, 4 do
-		d.House = house
+	for _, level in BASES do
+		grow(level)
 		Plots.Rebuild(ana)
 		if not inside(ana, a) then goIn(ana, a, "EnterPrompt") end
 		local leaves = count(ana, "leave")
@@ -429,7 +436,8 @@ ON = r"""
 	r.leavePrompt = { press(ana, Workspace.Homes["Home" .. a].Exit.LeavePrompt), waitFor(function() return ana.attrs.HomeIn == nil end, 2) }
 
 	-- 7) pedido de longe, ou de quem não pode: nada acontece
-	d.House, d.Vault = 1, 1000
+	grow(1)
+	d.Vault = 1000
 	Plots.Rebuild(ana)
 	task.wait(C.EnterEvery + 0.1)
 	local quiet = #signals
@@ -487,6 +495,55 @@ ON = r"""
 		d.ProtectedUntil > Workspace:GetServerTimeNow(), Invasion.VaultLocked(ana) }
 	r.bagOut = bag.Parent and bagAt(baseOf(a))
 	caio.Character:SetAttribute("Knocked", false)
+
+	-- 8b) o prédio: do portão à portaria a pé, a porta fechada segura, o dono entra e sai, o invasor solta o pistão, entra, rouba e sai; e quem ficou
+	-- preso dentro da parede do prédio ou da portaria vai para a frente da porta
+	r.towers = {}
+	local after = Inv.ProtectAfterSteal
+	Inv.ProtectAfterSteal = 0.2
+	for _, level in { 4, 10, 30 } do
+		grow(level)
+		d.Vault, d.Pistons, d.ProtectedUntil = 1000, { Ferro = 1, Aco = 0, Blindado = 0 }, 0
+		Plots.Rebuild(ana)
+		local row = { level, builtOf(a):FindFirstChild("Tower") ~= nil and builtOf(a):FindFirstChild("Casa1") == nil }
+		table.insert(r.towers, row)
+		pivot(ana, baseOf(a) * CFrame.new(0, 0.2 + standing(ana), 31))
+		row[3] = walk(ana, baseOf(a), { 0, 3 }) or "livre"
+		row[4] = walk(ana, baseOf(a), { 0, -4 }) or "livre" -- a porta fechada, para o dono também
+		row[5] = goIn(ana, a, "EnterPrompt")
+		row[6] = walk(ana, hallOf(a), { 1, -1.3 }) or "livre"
+		waitFor(function() return ana.attrs.HomeIn == nil end, 3)
+		local v = at(ana, baseOf(a))
+		row[7] = { isFront(v), footing(ana, baseOf(a) * CFrame.new(v[1], v[2], v[3])) }
+		task.wait(C.Settle + 0.1)
+		row[8] = {}
+		for _, z in { -5, -12 } do -- na portaria e no corpo do prédio
+			pivot(ana, baseOf(a) * CFrame.new(if z == -5 then 5 else 0, Config.PlotLook.FloorTop + standing(ana), z))
+			table.insert(row[8], waitFor(function() return isFront(at(ana, baseOf(a))) end, 1.5))
+			task.wait(C.Settle + 0.1)
+		end
+		waitFor(function() return doorPrompt(a, "DecoderPrompt") ~= nil and builtOf(a):GetAttribute("DoorFree") == false end, 4)
+		pivot(beto, baseOf(a) * CFrame.new(1.2, 0.2 + standing(beto), 26))
+		row[9] = walk(beto, baseOf(a), { 1.2, 3 }) or "livre"
+		atDoor(beto, a, 1)
+		row[10] = press(beto, doorPrompt(a, "DecoderPrompt")) and waitFor(function() return builtOf(a):GetAttribute("DoorFree") == true end, 14)
+		task.wait(0.3)
+		row[11] = goIn(beto, a, "RaidPrompt")
+		row[12] = walk(beto, hallOf(a), { 0, -35.4 }) or "livre"
+		row[13] = press(beto, vaultPrompt(a, "StealPrompt")) and Carry.IsCarrying(beto)
+		row[14] = walk(beto, hallOf(a), { 0, -1.3 }) or "livre"
+		waitFor(function() return beto.attrs.HomeIn == nil end, 3)
+		v = at(beto, baseOf(a))
+		row[15] = { isFront(v), footing(beto, baseOf(a) * CFrame.new(v[1], v[2], v[3])) }
+		row[16] = walk(beto, baseOf(a), { 0, 26 }) or "livre"
+		Carry.Drop(beto, "left")
+		waitFor(function() return builtOf(a):GetAttribute("DoorFree") == false end, Inv.OpenFor + 3)
+		task.wait(0.4)
+	end
+	Inv.ProtectAfterSteal = after
+	grow(1)
+	d.Vault, d.Pistons, d.ProtectedUntil = 0, { Ferro = 1, Aco = 0, Blindado = 0 }, 0
+	Plots.Rebuild(ana)
 
 	-- 9) casa sem pistão (a do Beto): vale para todos, com a porta fechada. Segurar tranca o cofre; soltar destranca
 	local bd = beto.profile.Data
@@ -721,7 +778,7 @@ def check(result, on):
         o = get("out") or []
         row(len(o) == 4 and all(x[0] == "livre" and x[1] == 1 and 0.5 <= x[2] <= 1.0 for x in o), f"andar para o vão da porta sai, uma vez só ({[x[:3] for x in o]})")
         row(all(x[3] and x[4] > 0.999 and x[6] for x in o), f"na frente da porta, olhando a rua ({[x[3:5] for x in o]})")
-        row(all(len(s) == 1 and -0.1 <= s[0] <= 0.5 for x in o for s in x[5]), f"com o chão embaixo e nada no corpo, nas quatro casas ({[x[5] for x in o]})")
+        row(all(len(s) == 1 and -0.1 <= s[0] <= 0.5 for x in o for s in x[5]), f"com o chão embaixo e nada no corpo, no barraco e no prédio ({[x[5] for x in o]})")
         row(0.5 <= (get("again") or 0) <= 1.0, f"a segunda entrada é rápida ({get('again'):.2f} s)")
         row(get("leavePrompt") == [True, True], f"o SAIR também sai ({get('leavePrompt')})")
         c = get("cheat") or [9, 9, False, False]
@@ -745,6 +802,16 @@ def check(result, on):
         row(get("closed") and z == [True, True, True, True, 1, True, False], f"a porta fechou: quem ficou vai para a frente dela, e a base fica protegida ({z})")
         g = get("bagOut") or [99] * 3
         row(abs(g[0]) < 3 and 0.3 < g[1] < 2 and 0 < g[2] < 6, f"o malote de loja que ficou no salão vai junto ({g})")
+        for x in get("towers") or [[0]]:
+            x = x + [None] * (16 - len(x))
+            where = f"prédio, nível {x[0]}"
+            feet = lambda v: bool(v) and v[0] is True and len(v) == 2 and -0.1 <= v[1] <= 0.5  # noqa: E731
+            row(x[1] and x[2] == "livre" and str(x[3]).startswith("Door"), f"{where}: do portão à portaria se anda livre, e a porta fechada segura ({x[1:4]})")
+            row(x[4] and x[5] == "livre" and feet(x[6]), f"{where}: o dono entra e sai para a frente da porta ({x[4:7]})")
+            row(x[7] == [True, True], f"{where}: preso dentro da portaria ou do prédio, vai para a frente ({x[7]})")
+            row(x[8] == "livre" and x[9] and x[10] and x[11] == "livre" and x[12], f"{where}: o invasor chega, solta o pistão, entra e rouba o cofre ({x[8:13]})")
+            row(x[13] == "livre" and feet(x[14]) and x[15] == "livre", f"{where}: e sai com o malote até o portão ({x[13:16]})")
+        row(len(get("towers") or []) == 3, "o prédio foi conferido nos níveis 4, 10 e 30")
         row(get("noLocks") == [True, True, True], f"casa sem pistão: fechada, mas entra quem quiser ({get('noLocks')})")
         row(get("caioIn") and get("anaIn") and get("caioWay") == "livre" and get("pending") == [True, False], f"segurar tranca o cofre, soltar destranca ({get('caioIn')}, {get('anaIn')}, {get('caioWay')}, {get('pending')})")
         y = get("fell") or [False, None]
@@ -772,7 +839,7 @@ def main():
     if "--script" in sys.argv:
         print(script)
         return 0
-    result = game_check.run_one("da casa por dentro" if on else "da casa de antes", script, "240s")
+    result = game_check.run_one("da casa por dentro" if on else "da casa de antes", script, "290s")
     if result is None:
         return 1
     lines, bad = check(result, on)
