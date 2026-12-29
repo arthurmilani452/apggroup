@@ -255,7 +255,8 @@ local ok, err = xpcall(function()
 	r.stranger = { find("Admin") == nil, #asked }
 	-- o MENU: o botão só na tela do dono
 	Hud.On.Owner = Panel.Open
-	Hud.On.Settings = function() end
+	Locale.Set("pt")
+	for _, name in require(Shared.MenuRules).Tiles do Hud.On[name] = function() end end
 	player:SetAttribute("Tutorial", 99)
 	local human = Instance.new("Humanoid") human.Parent = body
 	Menu.Update(snapshot({}))
