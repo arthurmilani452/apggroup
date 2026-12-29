@@ -817,7 +817,7 @@ O dono: "verifique o jogo, veja se tem algum bug ou melhorias na economia, veloc
 
 - **Decisão AC1: arma comprada nunca derruba mais devagar que o soco.** Chinelo 19 → 21; a Bazuca espera 1,6 s em vez de 3 s; a Lança-Rede tira 34 em vez de 16 (batia menos que o Chinelo). Nenhum preço mudou e ninguém perdeu nada.
 - **Decisão AC2: a mão é uma só** (`Config.Combat.SwapWait`, 0,8 s; `CombatRules.Ready`, no servidor e na tela). A espera era de cada arma: bazuca e escopeta, uma atrás da outra, derrubavam qualquer pessoa sem dar tempo de nada. A rede seguida do taco continua valendo.
-- **Decisão AC3: ninguém bate no novato até a primeira entrega dele** (`CombatRules.Learning`), e ele também não bate em ninguém. Com o malote nas costas não dá para revidar, e era ali que ele perdia o primeiro roubo. Quem leva o cofre ou o tesouro de outra pessoa não entra nisso.
+- **Decisão AC3: ninguém bate no novato até a primeira entrega dele** (`CombatRules.Learning`), e ele também não bate em ninguém. Com o malote nas costas não dá para revidar, e a polícia, os seguranças e os rivais já poupavam quem está na lição; os outros jogadores, não. (Quantas vezes isso aconteceu não se sabe: não há registro.) Quem leva o cofre ou o tesouro de outra pessoa não entra nisso.
 - **A prova da fuga estava com a polícia devagar:** desde a velocidade mínima o policial acelera com as pernas de quem foge, e o `policefuga_spec` não sabia. Refeita: quem tem a velocidade da zona escapa em 92 a 100% das vezes. Nas zonas 5 e 6 desviar do bote já quase não ajuda.
 - **Conferido** no servidor do Roblox (`armas_check`), sem jogador de verdade.
 
