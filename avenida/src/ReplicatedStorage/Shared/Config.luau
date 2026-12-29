@@ -1779,6 +1779,11 @@ Config.UI = {
 		DockGap = 12, Stiff = 190, Damp = 22, -- preso embaixo: a folga até a faixa preta e a mola que leva e traz
 		After = 0.7, -- encheu a volta: o botão estoura e some; se o lugar ainda valer, volta depois deste tempo
 		Burst = 0.32,
+		-- o primeiro roubo da vida (StartRules.FirstRob), no toque: o botão tem First.TouchPx na tela, o meio dele fica em X e Y (YTall com o celular em pé), em partes
+		-- dela: o caixa aparece lá em cima, debaixo da pílula, onde o dedão não chega. O analógico do Roblox é dos 40% da esquerda (em pé, dos 40% de baixo). Ele diz SEGURE!, e uma mão mostra como (a cada Every s: desce em
+		-- Down, segura até Up enquanto a volta enche, e levanta em Off); Hand = o tamanho dela, em partes do botão. Em qualquer lugar, quem dá um toque curto (menos de
+		-- Tap s) num botão de segurar lê SEGURE! por Hint s
+		First = { TouchPx = 80, X = 0.62, Y = 0.62, YTall = 0.52, Every = 2.8, Down = 0.3, Up = 1.8, Off = 0.25, Hand = 0.95 }, Tap = 0.6, Hint = 1.6,
 		Words = 2, Keep = 0.85, -- no toque o Roblox mostra vários de uma vez: só os Words mais perto têm texto (Keep: a folga de quem já tem)
 		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
 		Colors = {
@@ -2517,7 +2522,7 @@ Config.Tutorial = {
 -- entrega corre mais, e as notas marcam a volta para casa. Na primeira entrega a base sobe um nível de presente (Gift). O servidor decide a velocidade e
 -- paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
 Config.Start = {
-	Speed = 44, -- a velocidade até a primeira entrega (147 km/h, a da esteira no nível 33, de 80); com o malote, menos 25% como sempre
+	Speed = 44, -- a velocidade do primeiro roubo até a primeira entrega (147 km/h, a da esteira no nível 33, de 80); com o malote, menos 25% como sempre
 	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
 	NoteStep = 3, -- as notas ficam no chão neste passo: ele roubou e volta para casa
 	Born = { Back = 7, Floor = 0.2 }, -- onde ele nasce: a tanto do meio do caixa, de frente para ele e já ao alcance do botão; Floor = a altura do piso da loja
@@ -4767,6 +4772,12 @@ Config.Analytics = {
 	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
 	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
 	Toy = "minijogo", -- jogou um mini-jogo da esteira até o fim (valor: os acertos; campos: jogo, medalha e veio = do quadro ou sozinho)
+	-- o primeiro roubo por dentro, fora do funil (que não muda): só gente nova, cada passo uma vez por visita (valor: segundos desde que o boneco nasceu; campos: passo,
+	-- aparelho = como o botão apareceu na tela dela, e segurou = quanto tempo ela tinha segurado quando soltou). Rate = recados da tela por segundo
+	FirstRob = {
+		Event = "primeiro_roubo", Rate = 1, Devices = { Touch = "toque", Gamepad = "controle", Keyboard = "teclado" },
+		Steps = { Seen = "1 viu o botao", Began = "2 apertou", Quit = "3 soltou antes", Done = "4 roubou" }, Held = { { 0.5, "ate 0.5 s" }, { 1.5, "ate 1.5 s" }, { math.huge, "mais" } },
+	},
 	-- o funil do começo (Shared/FunnelRules, Game/Analytics): os passos de quem nunca jogou, na ordem, um por vez, para o painel Funil do Roblox. A ORDEM não muda depois de
 	-- publicada (o save guarda o número do último). Stay = segundos jogados do último passo; Fresh = com menos tempo de jogo que isto, e sem nada feito, é gente nova (s)
 	Funnel = {
@@ -5386,6 +5397,8 @@ Config.Malas = {
 -- A CONTA (25/12, simulador de horas, não medida com gente): o túnel não encurta o jogo. As seis paradas custam 44,75 milhões e poupam menos de duas
 -- horas de caminhada ao todo; quem compra chega ao fim depois de quem não compra, e mesmo de graça ele pouparia menos de 4%. É conforto e troféu, não
 -- atalho. Mudou um preço ou um tempo? Refaça.
+-- Price é o preço até o nível 10 da base; daí em diante ele acompanha a máquina (LevelRules.Price), como os pistões, o decodificador, os itens de fuga, o
+-- fôlego e os guardas da casa: ninguém lê o Price daqui para cobrar nem para mostrar.
 Config.Tunnel = {
 	House = 3,
 	Stops = {

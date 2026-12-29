@@ -11,6 +11,7 @@
 
 local Config = require(script.Parent.Config)
 local CodeRules = require(script.Parent.CodeRules)
+local LevelRules = require(script.Parent.LevelRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NextRules = require(script.Parent.NextRules)
 local SpeedGate = require(script.Parent.SpeedGate)
@@ -110,7 +111,7 @@ function NextMore.Tunnel(snap: any, x: NextRules.Pace, now: number): NextRules.P
 	elseif left then
 		return { Id = "Tunnel" .. stop, Icon = "tunel", Color = "Orange", Key = "NEXT_TUNNEL", Time = left, Have = math.max(0, def.Time - left), Need = def.Time, Seconds = left }
 	end
-	return NextRules.Buy(snap, x, def.Price, { Id = "Dig" .. stop, Icon = "tunel", Color = "Orange", What = name, Go = "Hatch" })
+	return NextRules.Buy(snap, x, TunnelRules.Price(stop, LevelRules.Level(snap)), { Id = "Dig" .. stop, Icon = "tunel", Color = "Orange", What = name, Go = "Hatch" })
 end
 
 return NextMore

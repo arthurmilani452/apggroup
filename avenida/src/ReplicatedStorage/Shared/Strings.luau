@@ -70,6 +70,7 @@ return {
 		ROB_CARRYING = "Leve o malote para casa antes de assaltar de novo!",
 		ROB_KNOCKED = "Você está tonto: espere passar!",
 		PROMPT_ROB = "Assaltar",
+		PROMPT_HOLD = "Segure!", -- no botão, para quem só deu um toque (PromptUI)
 		PROMPT_SLOW = "Precisa de {need} km/h", -- quem corre menos do que o lugar pede (SpeedGate)
 		RAID_TIP = "O cofre de {name} encheu: invada e leve {amount}!",
 		SPEED_OPEN = "Você já corre {need} km/h: dá para roubar em {zone}!",
@@ -2126,6 +2127,7 @@ return {
 		ROB_CARRYING = "Take the loot bag home before robbing again!",
 		ROB_KNOCKED = "You're dizzy: wait for it to pass!",
 		PROMPT_ROB = "Rob",
+		PROMPT_HOLD = "Hold it!",
 		PROMPT_SLOW = "Needs {need} km/h",
 		RAID_TIP = "{name}'s vault is full: raid it for {amount}!",
 		SPEED_OPEN = "You run {need} km/h now: {zone} is open to rob!",

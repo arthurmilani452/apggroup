@@ -11,6 +11,9 @@
 	  LevelRules.Migrate(save)                 -> uma vez na vida (save.Levels): o que a pessoa já gastou em casa, cercado, máquina e esteira vira o nível
 	  LevelRules.Scale(nível)                  -> quantas vezes a máquina rende mais que a do nível 10 (1 até ele): o que é medido nela (os tesouros) acompanha
 	  LevelRules.Loot(nível)                   -> quantas vezes mais vale o que se rouba
+	  LevelRules.Price(preço, nível)           -> quanto custa, para quem está nesse nível, o que tem preço de loja (pistão, decodificador, fumaça, skate, fôlego,
+	                                              guardas, túnel): os mesmos minutos da máquina de quem está no 10. Até ele é o preço da tabela; daí em diante sobe com o
+	                                              Scale, em dois algarismos ($27 mil, e não $26.538). Quem cobra e quem mostra perguntam aqui
 	  LevelRules.Stolen(quanto, dono, ladrão, rende?)  -> o dinheiro do cofre do outro na escala de quem leva: os mesmos minutos, da máquina dele. rende = o
 	                                              que a base do dono dá por segundo com os tesouros e os passes: sem isso, um amigo de nível baixo cheio deles fabricava dinheiro
 	  LevelRules.Income(renda)                 -> o Loot de quem tem essa renda da máquina (para quem só conhece a renda): os pisos e tetos em preço de loja crescem com ela
@@ -135,6 +138,16 @@ end
 
 function LevelRules.Loot(level: number): number
 	return math.max(1, INCOME[whole(level, 1, LAST)] * 3600 / Book.RobHour)
+end
+
+function LevelRules.Price(price: number, level: number): number
+	local times = LevelRules.Scale(level)
+	if times == 1 or price <= 0 then
+		return price
+	end
+	local money = price * times
+	local unit = 10 ^ (math.floor(math.log10(money)) - 1)
+	return math.floor(money / unit + 0.5) * unit
 end
 
 function LevelRules.Income(income: number): number

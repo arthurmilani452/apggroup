@@ -189,14 +189,15 @@ local function write(target: Hole, time: number)
 		put(target.lid.Top, Locale.T("TUNNEL_STOP_" .. stop), MalaModel.Color(Rules.Color[stop]))
 	end
 	put(target.lid.Low, if digging then count else Locale.T("TUNNEL_ONE_WAY"), CREAM)
-	-- a tábua da parede: só se pinta de novo quando a linha cresce, uma obra começa ou a língua muda
+	-- a tábua da parede: só se pinta de novo quando a linha cresce, uma obra começa, a base sobe ou a língua muda
 	local open = Rules.Open(state, time - FADE)
-	local drawn = open .. tostring(digging) .. Locale.Language()
+	local level = tonumber(target.Plot:GetAttribute("BaseLevel")) or 1 -- o preço da próxima acompanha a base
+	local drawn = open .. tostring(digging) .. level .. Locale.Language()
 	if target.drawn ~= drawn then
 		target.drawn = drawn
 		target.sign.Top.Text = Locale.T("TUNNEL_SIGN_NAME")
 		target.wall:ClearAllChildren()
-		TunnelMap.Paper(target.wall, PAPER[1] * PAPER[3], PAPER[2] * PAPER[3], open, digging)
+		TunnelMap.Paper(target.wall, PAPER[1] * PAPER[3], PAPER[2] * PAPER[3], open, digging, level)
 	end
 end
 

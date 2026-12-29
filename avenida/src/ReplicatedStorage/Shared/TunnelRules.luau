@@ -10,7 +10,8 @@
 	  TunnelRules.Settle(state, agora)          - inaugura: devolve a parada, ou nil (nada pronto, ou já inaugurada)
 	  TunnelRules.Next(state)                   - a próxima que não foi inaugurada; nil = linha completa
 	  TunnelRules.Full(state)                   - tem as seis inauguradas?
-	  TunnelRules.Dig(state, parada, casa, carteira, agora) -> preço ou (nil, motivo)   começa a obra no state. Cobrar é de quem chama. O pedido diz QUAL
+	  TunnelRules.Price(parada, nível)          - quanto a obra dela custa para quem está nesse nível da base (LevelRules.Price)
+	  TunnelRules.Dig(state, parada, casa, carteira, agora, nível) -> preço ou (nil, motivo)   começa a obra no state. Cobrar é de quem chama. O pedido diz QUAL
 	                                              parada quer: repetido ou atrasado, ele não paga a seguinte
 	  TunnelRules.Refuse(ask) -> motivo?        - pode viajar agora? nil = pode
 	  TunnelRules.Middle(zona) / Spot(pontos, zona)   - o x do meio da zona; o ponto dela mais perto dele
@@ -20,6 +21,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelRules = require(script.Parent.LevelRules)
 
 local TunnelRules = {}
 
@@ -84,7 +86,11 @@ function TunnelRules.Full(state: State): boolean
 	return state.Level >= LAST
 end
 
-function TunnelRules.Dig(state: State, stop: any, house: any, wallet: any, now: number): (number?, string?)
+function TunnelRules.Price(stop: number, level: number): number
+	return LevelRules.Price(C.Stops[stop].Price, level)
+end
+
+function TunnelRules.Dig(state: State, stop: any, house: any, wallet: any, now: number, level: number): (number?, string?)
 	if TunnelRules.Left(state, now) then
 		return nil, "TUNNEL_DIGGING"
 	end
@@ -96,12 +102,12 @@ function TunnelRules.Dig(state: State, stop: any, house: any, wallet: any, now: 
 	elseif whole(house) < C.House then
 		return nil, "TUNNEL_HOUSE"
 	end
-	local def = C.Stops[stop]
-	if whole(wallet) < def.Price then
+	local price = TunnelRules.Price(stop, level)
+	if whole(wallet) < price then
 		return nil, "NO_MONEY"
 	end
-	state.Level, state.Digging = open, now + def.Time
-	return def.Price, nil
+	state.Level, state.Digging = open, now + C.Stops[stop].Time
+	return price, nil
 end
 
 ---------------------------------------------------------------------

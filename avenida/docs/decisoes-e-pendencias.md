@@ -1786,3 +1786,20 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Quem passa:** só o dono e quem já está dentro, e só pelo vão do portão. Ninguém sobe em cima de ninguém.
 - **Provado:** `muro_check.py` no servidor do Roblox (404.712 tentativas nos 30 níveis e nos 7 terrenos, nenhuma passou), `adm_check.py` (38 de 38), e as regras `muro_spec`, `nome_spec` e `placa_toque_spec`.
 - **Não provado:** um jogador de verdade pulando, e o toque na placa num celular de verdade.
+
+## O PRIMEIRO ROUBO COM UM TOQUE (29/12/2026, ramo `toque-roubo`, ainda não publicado)
+
+- **O buraco, medido na versão 430** (29/12, das 9h às 16h UTC, gente nova, de "chegou na Pastelaria" a "roubou"): celular 121 para 85 (70%), tablet 52 para 38 (73%), console 23 para 21, computador 12 para 11.
+- **O que havia de errado no toque, provado no código do jogo:** um toque curto, ou sete seguidos, não roubava nada e não dizia nada; o botão tinha 48 pontos, com o desenho de uma mão tocando e a palavra ASSALTAR; e, com o celular deitado, ficava no alto da tela, embaixo da pílula, longe dos dedões. Que é isso que faz a pessoa sair é o mais provável, e não uma prova: ninguém viu alguém jogando.
+- **Decisão T1: no caixa do primeiro roubo da vida, um toque basta** (`StartRules.FirstRob`). O botão enche sozinho enquanto a pessoa estiver perto. O tempo (3 s), a distância e o pagamento são os mesmos, e quem manda é o servidor. Segurar também vale, e tocar de novo não recomeça.
+- **Decisão T2: ele ensina a segurar.** No toque, esse botão tem 80 pontos, fica ao alcance do dedão (fora do analógico e do pulo), diz SEGURE! e uma mão mostra como se faz. Dali em diante o botão é o de sempre, no lugar de sempre.
+- **Decisão T3: nos outros lugares segurar continua sendo segurar.** Quem só dá um toque lê SEGURE! no próprio botão por 1,6 s.
+- **A medida nova:** o evento `primeiro_roubo` (`Config.Analytics.FirstRob`): 1 viu o botão, 2 apertou, 3 soltou antes (e quanto segurou), 4 roubou, com o aparelho. O funil do começo não mudou.
+- **Cuidado ao ler o funil:** o passo 3 ("Chegou na Pastelaria") conta quando o boneco nasce atrás da abertura, uns 5 segundos antes de o botão aparecer. Quem sai nesses segundos entra na conta de quem não roubou. O "1 viu o botao" do evento novo não tem esse erro.
+- **Não provado:** um dedo num celular de verdade.
+
+## O turbo do começo agora começa no roubo (29/12/2026; ainda não publicado)
+
+- **O que mudou:** quem é novo anda no passo de sempre (80 km/h na tela) até roubar o primeiro caixa. O turbo de 147 km/h liga no roubo e dura até a primeira entrega.
+- **Por quê:** a pessoa nasce ao lado do caixa, a 1,3 stud da beirada do alcance do botão. Com o turbo ligado, um esbarrão no analógico já a levava para longe, e o roubo parava.
+- **Arquivos:** `StartRules.Speed` e `Game/Newcomer`. Regra: `start_spec`; no servidor do Roblox, `comeco_check.py` (35 de 35).

@@ -601,7 +601,7 @@ return function(readFile: (string) -> string, spec: any): any
 		elseif o:IsA("UITextSizeConstraint") then
 			n.max, n.min = o.MaxTextSize, o.MinTextSize
 		elseif o:IsA("UIGradient") then
-			n.rot, n.colors, n.alphas = o.Rotation, {}, {}
+			n.rot, n.colors, n.alphas, n.offset = o.Rotation, {}, {}, { o.Offset.X, o.Offset.Y }
 			for _, k in o.Color.Keypoints do
 				table.insert(n.colors, { k.Time, hex(k.Value) })
 			end

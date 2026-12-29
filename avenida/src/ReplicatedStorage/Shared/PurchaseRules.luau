@@ -24,6 +24,20 @@ local function delivered(profile): number
 	return tonumber(stats) or tonumber(profile.Delivered) or 0
 end
 
+-- quanto custa agora, para esta pessoa, o que tem preço de loja: "Piston", "Decoder", "Escape", "Dog", "Guard" (o nível seguinte dele) e "Stamina" (o seguinte). O
+-- preço acompanha a base dela (LevelRules.Price). As telas mostram este, e é este que o servidor cobra; nil = não se compra
+function PurchaseRules.Price(profile, kind: string, id: string?): number?
+	local base = LevelRules.Level(profile)
+	if LEVELS[kind] then
+		return Formulas.UpgradeCost(kind, (profile[kind] or 0) + 1, base)
+	elseif GUARDS[kind] then
+		return HomeGuardRules.Price(kind, HomeGuardRules.Clean(profile.Guards)[kind] + 1, base)
+	end
+	local list: any = if kind == "Piston" then Config.Pistons elseif kind == "Decoder" then Config.Decoders elseif kind == "Escape" then Config.Escape else nil
+	local def = if list and id then list[id] else nil
+	return if type(def) == "table" and def.Price then LevelRules.Price(def.Price, base) else nil
+end
+
 -- devolve (ok, custo, motivo)
 function PurchaseRules.Validate(profile, kind: string, id: string?)
 	local money, parts = 0, 0
@@ -34,7 +48,7 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 		end
 		money = cost
 	elseif LEVELS[kind] then
-		local cost = Formulas.UpgradeCost(kind, (profile[kind] or 0) + 1)
+		local cost = PurchaseRules.Price(profile, kind)
 		if cost == nil then
 			return false, nil, "MAX_LEVEL"
 		end
@@ -43,7 +57,7 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 		if not Config.HomeGuards.On then
 			return false, nil, "NOT_FOR_SALE"
 		end
-		local cost = HomeGuardRules.Price(kind, HomeGuardRules.Clean(profile.Guards)[kind] + 1)
+		local cost = PurchaseRules.Price(profile, kind)
 		if cost == nil then
 			return false, nil, "MAX_LEVEL"
 		end
@@ -54,10 +68,12 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 			return false, nil, "NOT_FOR_SALE"
 		elseif not def.Enabled then
 			return false, nil, "DISABLED"
-		elseif def.Price == nil then
+		end
+		local cost = PurchaseRules.Price(profile, kind, id)
+		if cost == nil then
 			return false, nil, "NOT_FOR_SALE"
 		end
-		money = def.Price
+		money = cost
 	elseif kind == "Weapon" or kind == "Star" then
 		local def = id and Config.Weapons[id]
 		if def == nil then
@@ -92,7 +108,7 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 		if PurchaseRules.EscapeCount(profile, id) >= (def.Max or 1) then
 			return false, nil, if def.Max then "ESCAPE_MAX" else "ESCAPE_OWNED"
 		end
-		money = def.Price
+		money = PurchaseRules.Price(profile, kind, id) :: number
 	elseif kind == "MintLook" then
 		-- o visual da máquina de dinheiro: de graça, só os que já abriu ("0" = o do nível)
 		local stage = tonumber(id)

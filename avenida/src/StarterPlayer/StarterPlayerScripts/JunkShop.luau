@@ -426,7 +426,7 @@ local function refreshCell(s: any, id: string)
 	elseif tab.Kind == "Escape" and owned(tab, id) >= (tab.Defs[id].Max or 1) then
 		note, color = UI.upper(T(if tab.Defs[id].Max then "SHOP_FULL" else "SHOP_OWNED")), MINE
 	else
-		local price = tab.Defs[id].Price
+		local price = PurchaseRules.Price(latest, tab.Kind, id)
 		note = if price then PanelKit.Money(price) else UI.upper(T("SHOP_HEIST_TAG"))
 	end
 	cell.Note.Text, cell.Note.TextColor3 = note, color

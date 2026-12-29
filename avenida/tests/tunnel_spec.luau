@@ -253,6 +253,13 @@ return function(t)
 	t.eq(ok, true, "a parada 2")
 	t.eq(w.data.Wallet, 1e9 - 750000, "cobrou a 2")
 	same(w.data.Tunnel, 1, T0 + 300 + 1200, "no save")
+	-- a base grande paga o preço da base grande (LevelRules.Price): o que o servidor tira é o que ele responde
+	w = world()
+	w.data.Farm, w.data.Wallet = 20, 1e16
+	local price20 = T.Price(1, 20)
+	ok, out = w.sys.Dig(ME, 1)
+	t.check(ok == true and out.Price == price20 and price20 > 150000 * 1e6, "o preço do nível 20")
+	t.eq(w.data.Wallet, 1e16 - price20, "e foi ele que saiu da carteira")
 	-- dinheiro contado
 	w = world()
 	w.data.Wallet = 150000
