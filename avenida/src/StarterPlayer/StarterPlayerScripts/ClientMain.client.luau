@@ -894,7 +894,7 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 	end
 	local fields = if type(args) == "table" then table.clone(args) else nil
 	if fields and type(fields.amount) == "number" then
-		fields.amount = moneyText(fields.amount)
+		fields.amount = Format.Digits(math.floor(fields.amount + 0.5), if Locale.Language() == "pt" then "." else ",") -- (de um milhão em diante, curto: o aviso é uma linha só)
 	end
 	if fields and type(fields.shop) == "string" then
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela

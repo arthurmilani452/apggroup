@@ -60,7 +60,7 @@ function RankingRules.Short(n: number): string
 	for i = #Format.Suffixes, 2, -1 do
 		local size = 1000 ^ (i - 1)
 		if n >= size then
-			local tenths = math.floor(n / size * 10 + 1e-9)
+			local tenths = math.floor(n / size * 10 + 1e-6)
 			local rest = tenths % 10
 			return string.format("$%d", tenths // 10) .. (if rest > 0 then "," .. rest else "") .. Format.Suffixes[i]
 		end
