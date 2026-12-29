@@ -131,7 +131,9 @@ function StageSpot.Sees(params: RaycastParams, frame: CFrame, camera: (number) -
 	for _, t in times do
 		local eye, aim = camera(t)
 		local look = frame * aim
-		if cast(params, look, frame * eye - look, lens) then
+		local way = frame * eye - look
+		-- a bola não enxerga a parede em que já nasce encostada: o raio fino, pelo mesmo caminho, enxerga
+		if cast(params, look, way, lens) or cast(params, look, way) then
 			return false
 		end
 	end

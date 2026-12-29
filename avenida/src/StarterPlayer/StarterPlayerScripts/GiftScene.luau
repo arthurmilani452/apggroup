@@ -137,11 +137,14 @@ local function flightOf(n: number, side: GiftActs.Stage): Flight
 	return known[side]
 end
 
--- a bola larga não enxerga a parede em que já nasce encostada: por isso cada voo sai de cima do pacote, que está livre, e vai de ponto em ponto
+-- a bola larga não enxerga a parede em que já nasce encostada: por isso cada voo sai de cima do pacote, que está livre, e vai de ponto em ponto, com um raio fino junto
 local function open(params: RaycastParams, frame: CFrame, from: Vector3, path: { Vector3 }): boolean
 	for _, at in path do
-		if (at - from).Magnitude > 0.05 and StageSpot.Cast(params, frame * from, frame:VectorToWorldSpace(at - from), BODY) then
-			return false
+		if (at - from).Magnitude > 0.05 then
+			local start, way = frame * from, frame:VectorToWorldSpace(at - from)
+			if StageSpot.Cast(params, start, way, BODY) or StageSpot.Cast(params, start, way) then
+				return false
+			end
 		end
 		from = at
 	end
