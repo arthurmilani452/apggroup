@@ -43,13 +43,30 @@ return function(t)
 	t.check(C.Speed > F.WalkSpeed(30) and C.Speed < F.WalkSpeed(Config.Treadmill.MaxLevel), "um gosto da esteira boa, sem passar da melhor")
 	t.check(C.Speed > 36 and C.Speed > 1.5 * F.WalkSpeed(0), "e corre mais que na versão de 24/12 (36), bem acima de quem ainda não treinou: a queda se sente")
 
-	-- as notas: só nos passos 1 e 2 e enquanto sobra alguma
-	t.check(S.Notes(save(0)) and S.Notes(save(1)) and S.Notes(save(2, 0, 5)), "aparecem até o caixa")
-	t.check(not S.Notes(save(3)), "com o malote na mão ele volta para casa: sem notas")
-	t.check(not S.Notes(save(1, 1)) and not S.Notes(nil), "nem para quem não é novo")
-	t.check(not S.Notes(save(1, 0, S.Full())), "pegou todas")
-	t.check(S.Street(save(0)) and S.Street(save(2, 0, S.Full())), "nasce virado para a rua até roubar o caixa, com ou sem notas")
-	t.check(not S.Street(save(3)) and not S.Street(save(1, 1)) and not S.Street(nil), "depois, para a casa")
+	-- as notas: só no passo 3 (roubou e volta para casa) e enquanto sobra alguma
+	t.check(not S.Notes(save(0)) and not S.Notes(save(1)) and not S.Notes(save(2, 0, 5)), "ele já nasce na frente do caixa: nada a seguir até roubar")
+	t.check(S.Notes(save(3)) and S.Notes(save(3, 0, 5)), "com o malote na mão elas mostram a casa")
+	t.check(not S.Notes(save(3, 1)) and not S.Notes(save(4)) and not S.Notes(nil), "nem para quem não é novo")
+	t.check(not S.Notes(save(3, 0, S.Full())), "pegou todas")
+	t.check(S.Homeward(save(3, 0, S.Full())) and not S.Homeward(save(2)) and not S.Homeward(save(3, 1)), "a volta para casa, com ou sem notas")
+
+	-- ele nasce dentro da loja do tutorial, entre o balcão e a porta, de frente para o caixa e já ao alcance do botão de roubar
+	local born, side = S.Born()
+	local at, shopSide = HB.Find(T.TargetShop).At, Config.Shops[T.TargetShop].Side
+	t.eq(born.X, at.X, "bem na frente do caixa")
+	t.eq(side, shopSide, "virado para ele")
+	local gap = (at.Z - born.Z) * side
+	t.check(gap >= 5 and gap <= 20, "do lado de cá do balcão (a frente dele fica a 3 do caixa) e com a loja nas costas: " .. gap)
+	t.check(math.sqrt(gap ^ 2 + 5.6 ^ 2) + 0.5 < t.require("ReplicatedStorage/Shared/ShopBook").PromptDistance(T.TargetShop), "o botão já aparece: o meio do caixa fica 5,6 acima do meio do corpo")
+	t.check((born.Z - 37 * side) * side > Config.Opening.Eye.Back, "a câmera do jogo cabe entre ele e a parede da frente")
+
+	-- a base de presente: só quem ainda está no primeiro nível, e o presente é um nível só
+	local P = t.require("ReplicatedStorage/Shared/PurchaseRules")
+	local gifted = { Farm = 1, Wallet = 100, Parts = 0, Tutorial = 3, Stats = { Delivered = 1 } }
+	t.check(S.Gift(gifted) and S.Gift({}), "primeira entrega")
+	t.eq(P.Grant(gifted), T.FarmLevel)
+	t.check(gifted.Farm == T.FarmLevel and gifted.Wallet == 100, "a base sobe e a carteira fica igual")
+	t.check(not S.Gift(gifted) and not S.Gift({ Farm = 7 }) and not S.Gift(nil), "nunca de novo")
 	t.eq(S.Left(0), C.Notes)
 	t.eq(S.Left(S.Full()), 0)
 	t.eq(S.Left(nil), C.Notes, "save antigo, sem o campo")
@@ -70,13 +87,12 @@ return function(t)
 	t.check(C.Notes * C.Value >= first / 2 and C.Notes * C.Value < first, "menos que o caixa da Pastelaria")
 	t.check(C.Notes <= 30, "cabe num número do save")
 
-	-- o caminho das 7 bases: as notas em fila, no mesmo passo, da frente dele até perto do caixa
-	local goal = HB.Find(T.TargetShop).At
+	-- o caminho das 7 bases: as notas em fila, no mesmo passo, da frente dele até perto do portão
 	local doors = R.AllDoors()
 	local slowest, quickest = 0, math.huge
 	for n, angle in Config.Map.PlotAngles do
 		local a, r = math.rad(angle), Config.Map.PlotRadius - 24 -- onde ele nasce, na frente da casa
-		local from = { X = r * math.cos(a), Z = r * math.sin(a) }
+		local from, goal = born, { X = r * math.cos(a), Z = r * math.sin(a) } -- da loja até onde ele entra em casa
 		local trail = S.Trail(from, goal)
 		local path = R.Path(from, goal, doors)
 		local length = R.Length(path)
@@ -95,8 +111,8 @@ return function(t)
 		end
 		local last = trail[#trail]
 		local rest = math.sqrt((last.X - goal.X) ^ 2 + (last.Z - goal.Z) ^ 2)
-		t.check(math.abs(rest - C.Last) < 0.01, "a última perto do caixa")
-		t.check(math.abs(last.Z) < math.abs(goal.Z), "e na frente dele, não atrás")
+		t.check(rest <= C.Last + 0.01 and rest > C.Last * 0.6, "base " .. n .. ": a última perto do portão: " .. rest)
+		t.check(math.sqrt(last.X ^ 2 + last.Z ^ 2) < Config.Map.PlotRadius - Config.Map.PlotDepth / 2, "base " .. n .. ": e do lado de fora dele: passou do portão, entregou, e ela sumiria")
 		slowest, quickest = math.max(slowest, length / C.Speed), math.min(quickest, length / C.Speed)
 		-- quem anda pelo caminho pega todas, mesmo com a conferência do servidor pulando
 		local got, last2 = 0, nil
@@ -111,7 +127,7 @@ return function(t)
 		t.eq(got, S.Full(), "base " .. n .. ": pegou todas andando")
 	end
 	t.check(C.Sway + 1 < C.Reach, "quem corre pelo meio, sem ziguezague, também pega todas")
-	t.check(slowest <= 14 and quickest >= 8, "da base ao caixa em até 14 s: " .. slowest)
+	t.check(slowest <= 14 and quickest >= 3, "do caixa até a casa em até 14 s: " .. slowest .. " e " .. quickest)
 
 	-- a varrida: pega só o que falta, dentro do alcance, no trecho andado
 	local row = { { X = 0, Z = 0 }, { X = 10, Z = 0 }, { X = 20, Z = 0 }, { X = 60, Z = 0 } }
@@ -126,7 +142,7 @@ return function(t)
 	t.eq(S.Near(row, S.Add(0, 2), p(10, 0)), 10)
 	t.eq(S.Near({}, 0, p(0, 0)), nil, "sem notas")
 
-	-- o relógio da tela: elas nascem em onda, da perna dele até a loja, e somem ao pegar
+	-- o relógio da tela: elas nascem em onda, da perna dele até a casa, e somem ao pegar
 	t.eq(S.Grow(1, -1), 0)
 	t.eq(S.Grow(1, 99), 1)
 	t.check(S.Grow(C.Notes, C.Look.Wave * 3) == 0, "a última espera a vez dela")
@@ -145,7 +161,7 @@ return function(t)
 	t.check(C.Pitch.To <= 1.8, "sem ficar fino demais")
 
 	-- os textos, nos dois idiomas
-	for _, key in { "TUT_1_NOTES", "HUD_TURBO", "START_TURBO_END" } do
+	for _, key in { "TUT_3_NOTES", "HUD_TURBO", "START_TURBO_END" } do
 		t.check(Strings.pt[key] and Strings.en[key], key .. " nos dois idiomas")
 	end
 	t.check(utf8.len(Strings.pt.HUD_TURBO) <= 6 and utf8.len(Strings.en.HUD_TURBO) <= 6, "cabe do lado do número")

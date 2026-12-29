@@ -253,16 +253,7 @@ def word(draw, text, x, y, size, fill="#FFFFFF", stroke="#14102A"):
     draw.text((x, y), text, font=font, fill=fill, anchor="mm", stroke_width=max(2, int(size * 0.075)), stroke_fill=stroke)
 
 
-def project(photo, frame, point):
-    """Onde um ponto do mundo cai na foto (pixels)."""
-    cf = facing(frame["pos"], frame["look"])
-    d = [point[i] - frame["pos"][i] for i in range(3)]
-    x, y, z = (sum(d[i] * cf[3 + i * 3 + c] for i in range(3)) for c in range(3))
-    k = photo.size[1] / 2 / math.tan(math.radians(frame["fov"] / 2)) / -z
-    return photo.size[0] / 2 + x * k, photo.size[1] / 2 - y * k
-
-
-def overlay(photo, f, frame, sign):
+def overlay(photo, f):
     w, h = photo.size
     k = min(w / 1280, h / 720) if w > h else w / 620
     layer = Image.new("RGBA", photo.size, (0, 0, 0, 0))
@@ -274,11 +265,6 @@ def overlay(photo, f, frame, sign):
                 edge = max(0, 1 - i / 10, 1 - (63 - i) / 10, 1 - j / 13, 1 - (63 - j) / 13)
                 glow.putpixel((i, j), int(150 * min(1, edge)))
         layer.paste(Image.new("RGBA", photo.size, (255, 40, 40, 255)), (0, 0), glow.resize(photo.size, Image.BILINEAR))
-    if f["base"]:  # o nome do dono na moldura de neon (o WorldSigns põe no jogo)
-        x, y = project(photo, frame, sign)
-        if 0 < y < h:
-            draw.rounded_rectangle((x - 100 * k, y - 24 * k, x + 100 * k, y + 24 * k), 14 * k, fill=(30, 33, 58, 235))
-            word(draw, "SEU NOME", x, y, 34 * k)
     bar = int(h * FIX["bar"] * f.get("bars", 1))
     draw.rectangle((0, 0, w, bar), fill=(0, 0, 0, 255))
     draw.rectangle((0, h - bar, w, h), fill=(0, 0, 0, 255))
@@ -330,10 +316,6 @@ def main(args):
     os.makedirs(out, exist_ok=True)
     size = options.get("--tamanho") or "960x540"
     aspect = float(size.split("x")[0]) / float(size.split("x")[1])
-    with open(source, encoding="utf-8") as f:
-        plot = json.load(f)["marks"]["plots"][0]
-    fx, _, fz = plot["front"]
-    home = place(*plot["pos"], 0, math.degrees(math.atan2(fx, fz)))  # o +Z do terreno é a frente dele
     with open(os.path.join(HERE, "boneco_r15.json"), encoding="utf-8") as f:
         sizes = json.load(f)["parts"]
     files = []
@@ -351,6 +333,8 @@ def main(args):
                     os.symlink(os.path.join(os.path.abspath(folder), name), os.path.join(models, name))
         answer = lune("abertura", [[int(a.split(":")[0]), float(a.split(":")[1]), aspect] for a in asks], tmp)
         FIX.update(answer["fixos"])
+        bx, by, bz, side = FIX["born"]  # onde a pessoa nasce: os quadros da loja são medidos dali, com o caixa no -Z
+        home = place(bx, by, bz, 0, 180 if side > 0 else 0)
         frames = answer["quadros"]
         poses = []
         for f in frames:
@@ -374,11 +358,11 @@ def main(args):
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(rows, f)
             extra = ["--clock=" + clock] if clock else []
-            subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), source, out, "--tamanho=" + size, "--quadros=" + path, "--portas", "Joalheria=aberta", *extra],
+            subprocess.run(["nice", "node", os.path.join(HERE, "render.mjs"), source, out, "--tamanho=" + size, "--quadros=" + path, "--portas", "Joalheria=aberta,Pastelaria=aberta", *extra],
                            cwd=AVENIDA, check=True, env=dict(os.environ, AVENIDA_MODELS_DIR=models))
     if "--limpa" not in options:
-        for path, f, row in files:
-            overlay(Image.open(path), f, row, mul(home, place(0, 24, 2))[:3]).save(path)
+        for path, f, _ in files:
+            overlay(Image.open(path), f).save(path)
     if options.get("--folha"):
         print("folha", sheet([p for p, *_ in files], options["--folha"], 2 if aspect > 1 else 6))
 

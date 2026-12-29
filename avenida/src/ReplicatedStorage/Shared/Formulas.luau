@@ -96,7 +96,7 @@ end
 function Formulas.StarCost(weaponId: string, toStar: number): (number, number)
 	local w, S = Config.Weapons[weaponId], Config.Stars
 	local steps = toStar - 1
-	local price = if w.Price > 0 then w.Price else S.PunchPrice
+	local price = if (w.Worth or w.Price) > 0 then (w.Worth or w.Price) else S.PunchPrice
 	local money = round(price * S.MoneyPct * steps)
 	if toStar > S.Old then
 		local minutes = S.Minutes[1] + (S.Minutes[2] - S.Minutes[1]) * (w.Index - 1) / 9

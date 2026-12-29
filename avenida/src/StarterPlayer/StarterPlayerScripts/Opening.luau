@@ -2,10 +2,10 @@
 	Opening (ModuleScript em StarterPlayer > StarterPlayerScripts): a cena de abertura, uma vez só, para quem entra pela primeira vez
 	(Config.Opening; as contas no Shared/OpeningRules; quem chama, e cuida do Pular, da legenda, do boneco de verdade e dos prazos, é o
 	Cutscenes.Title). A fuga da polícia: a câmera da tela de carregamento passa por baixo do letreiro aceso e atravessa a avenida, ele sai da
-	joalheria com o saco, foge, a casca de banana roda uma viatura, o helicóptero caça, ele some no bueiro, sai na frente da própria base,
-	comemora, e a câmera dá a volta até virar a do jogo. É sempre no mesmo fim de tarde; a hora de verdade volta aos poucos depois do fim.
+	joalheria com o saco, foge, a casca de banana roda uma viatura, o helicóptero caça, ele some no bueiro, sai na frente da Pastelaria, entra
+	correndo, faz a festa na frente do caixa ("só mais um roubo…"), e a câmera sobe nas costas dele até virar a do jogo: é a pessoa, já no roubo. É sempre no mesmo fim de tarde; a hora de verdade volta aos poucos depois do fim.
 	Só na tela deste jogador: nada vai ao servidor por aqui e nada muda no save. Os atores são cópias (o avatar de quem joga, com a máscara de
-	ladrão, e os policiais) guardadas numa pasta própria; o mapa é o de verdade, só com a porta da joalheria aberta enquanto dura.
+	ladrão, e os policiais) guardadas numa pasta própria; o mapa é o de verdade, só com a porta das duas lojas aberta enquanto dura.
 	Os policiais são três pessoas diferentes (Config.Opening.Crew), dos corpos que o servidor deixa prontos (ReplicatedStorage.PoliceBodies) ou, sem eles, dos que
 	estão na rua: cada um com a cara de bravo, piscando, e com a corrida dele (Shared/PoliceClips; as contas passam na frente da fila do ClipCook, antes da cena).
 	O boneco que não é do Blender corre com a animação do Roblox; sem policial nenhum, um corpo de rua de farda azul e quepe faz o papel.
@@ -14,9 +14,9 @@
 	  local scene = Opening.Prepare(prazo, lente?)  monta tudo (espera até `prazo` s); nil = não deu, e o título segue sem ela. lente = a do jogo
 	  scene.Mount(PlayerGui)                 a tela da cena e a câmera no primeiro quadro
 	  scene.Play(hooks)                      toca até o fim. hooks (todos podem faltar):
-	      Base()                 começou o primeiro quadro na base da pessoa
+	      Base()                 começou o primeiro quadro na loja em que a pessoa nasce
 	      Caption(ligado)        a hora da legenda, e a de ela sair
-	      Here() -> boolean      o boneco de verdade já está na base? Só então a nuvem de fumaça abre, em cima do ator...
+	      Here() -> boolean      o boneco de verdade já está na frente do caixa? Só então a nuvem de fumaça abre, em cima do ator...
 	      Reveal()               ...e, atrás dela, o ator some: é a hora de o boneco aparecer
 	      Eye() -> CFrame?       a câmera do jogo neste instante: os últimos Land segundos do último quadro pousam nela
 	      Wait(passou) -> boolean  a cena acabou há `passou` s: ainda espera o boneco? A última imagem fica na tela
@@ -47,6 +47,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Crew = require(Shared:WaitForChild("Crew"))
 local PoliceClips = require(Shared:WaitForChild("PoliceClips"))
 local Rules = require(Shared:WaitForChild("OpeningRules"))
+local StartRules = require(Shared:WaitForChild("StartRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local ClipCook = require(script.Parent:WaitForChild("ClipCook"))
 local CopLights = require(script.Parent:WaitForChild("CopLights"))
@@ -397,24 +398,11 @@ local function openDoor(shop: Instance?): () -> ()
 	end
 end
 
--- o terreno da pessoa (a peça Anchors: o +Z dela é a frente); se ele ainda não foi dado, um que esteja livre
-local function plotFrame(): CFrame?
-	local plots = Workspace:FindFirstChild("Plots")
-	local function frame(plot: Instance?): CFrame?
-		local anchors = plot and plot:FindFirstChild("Anchors")
-		return if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
-	end
-	local mine = plots and frame(plots:FindFirstChild("Plot" .. tostring(player:GetAttribute("Plot"))))
-	if mine or not plots then
-		return mine
-	end
-	for i = 1, #plots:GetChildren() do
-		local plot = plots:FindFirstChild("Plot" .. i)
-		if plot and (tonumber(plot:GetAttribute("Owner")) or 0) <= 0 and plot:GetAttribute("Rival") == nil and frame(plot) then
-			return frame(plot)
-		end
-	end
-	return nil
+-- onde a pessoa vai nascer, dentro da loja do tutorial, no piso e virada para o caixa: os quadros com Base = true são medidos daqui (-Z é o caixa e +Z, a rua)
+local function bornFrame(): CFrame
+	local at, side = StartRules.Born()
+	local floor = Vector3.new(at.X, Config.Start.Born.Floor, at.Z)
+	return CFrame.lookAt(floor, floor + Vector3.new(0, 0, side))
 end
 
 -- as plaquinhas que flutuam no mundo (o cofre, o nome da esteira, "reabre em"...) não entram no filme: só o nome do dono, em cima da base
@@ -713,7 +701,7 @@ function Opening.Prepare(budget: number, lens: number?): any?
 	-----------------------------------------------------------------
 	local scene: any = { Folder = folder, Actors = actors, Props = props }
 	local hooks: Hooks = {}
-	local home: CFrame? = nil -- o terreno, a partir do primeiro quadro na base
+	local home: CFrame? = nil -- onde a pessoa nasce, a partir do primeiro quadro na loja
 	local gui: ScreenGui?, alarm: Frame? = nil, nil
 	local current, cleared = 0, false
 	local undo: { () -> () } = {}
@@ -837,10 +825,7 @@ function Opening.Prepare(budget: number, lens: number?): any?
 	local function enter(index: number)
 		local shot = O.Shots[index]
 		if shot.Base and not home then
-			home = plotFrame()
-			if not home then
-				error("ainda sem terreno para mostrar", 0)
-			end
+			home = bornFrame()
 			if hooks.Base then
 				hooks.Base()
 			end

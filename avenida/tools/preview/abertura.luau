@@ -23,7 +23,7 @@ local function shared(name: string): any -- cada módulo uma vez só: os clipes 
 	end
 	return loaded[name]
 end
-local Rules, Config, Strings = shared("OpeningRules"), shared("Config"), shared("Strings")
+local Rules, Config, Strings, StartRules = shared("OpeningRules"), shared("Config"), shared("Strings"), shared("StartRules")
 local BodyClips, PedRig, PoliceClips = shared("BodyClips"), shared("PedRig"), shared("PoliceClips")
 local O, LOOK = Config.Opening, Config.PoliceLook
 PoliceClips.Register(BodyClips.Clips, LOOK)
@@ -102,7 +102,7 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 		alarm = shot.Alarm ~= nil and t >= shot.Alarm, lamps = shot.Lamps, first = math.floor(t / O.Siren) % 2 == 0,
 		actors = {}, props = {}, puffs = Rules.Puffs(shot, t), sparks = Rules.Sparks(shot, t), cash = Rules.Cash(shot, t),
 		lid = if shot.Lid then { Rules.Lid(shot.Lid, t) } else nil, hole = if shot.Lid then shot.Lid.At else nil,
-		caption = if shot.Caption and t >= shot.Caption[1] and t < shot.Caption[2] then Strings.pt.OPENING_BASE else nil,
+		caption = if shot.Caption and t >= shot.Caption[1] and t < shot.Caption[2] then Strings.pt.OPENING_LAST else nil,
 	}
 	local swapped = shot.Swap ~= nil and t >= shot.Swap + O.Cover -- daqui em diante é o boneco de verdade: sem a máscara e sem o saco
 	for _, actor in shot.Actors do
@@ -134,5 +134,5 @@ for _, ask in serde.decode("json", fs.readFile(process.args[1])) :: any do
 	row.flood = shot == O.Shots[1]
 	table.insert(out, row)
 end
-local fixed = { clock = O.Clock, bar = O.Bar, bag = O.Bag, note = O.Note, fill = O.Fill, flood = O.Flood, glow = O.Glow, caption = O.Caption, scale = Config.UI.Scale }
+local fixed = { clock = O.Clock, bar = O.Bar, bag = O.Bag, note = O.Note, fill = O.Fill, flood = O.Flood, glow = O.Glow, born = { StartRules.Born().X, Config.Start.Born.Floor, StartRules.Born().Z, select(2, StartRules.Born()) }, caption = O.Caption, scale = Config.UI.Scale }
 fs.writeFile(process.args[2], serde.encode("json", { fixos = fixed, quadros = out }))

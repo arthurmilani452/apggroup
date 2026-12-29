@@ -147,7 +147,7 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("BaseWalkSpeed", baseSpeed)
 	character:SetAttribute("SpeedLevel", if type(data.Treadmill) == "table" then data.Treadmill.Level else 0) -- o efeito do pé (Stride)
 	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
-	if plots then
+	if plots and not (Registry.Newcomer and Registry.Newcomer.Birth(player)) then -- quem é novo nasce na loja, na frente do caixa
 		plots.TeleportHome(player)
 	end
 

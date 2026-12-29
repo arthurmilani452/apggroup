@@ -10265,7 +10265,7 @@ Config.Pistons = {
 -- SERVIDOR DOS TERRENOS (GDD 5, 10)
 ---------------------------------------------------------------------
 Config.Plots = {
-	TitleTimeout = 24, -- espera pelo TitleDone antes de criar o personagem (s): passa da hora em que a abertura chega na base
+	TitleTimeout = 24, -- espera pelo TitleDone antes de criar o personagem (s): passa da hora em que a abertura chega na loja em que ele nasce
 	TitleDoneRate = 2, -- pedidos TitleDone por segundo por jogador
 	SpawnLift = 3, -- o personagem nasce tantos studs acima do ponto Spawn
 	ReloadDelay = 2, -- se o Humanoid morrer, recria o personagem depois disso (s). O "Redefinir" do menu não passa por aqui (Config.Reset)
@@ -11425,7 +11425,7 @@ Config.Carry = {
 -- Heavy dos rivais). Gate = o que tira do portão da base, que não mudou: o portão e os chefões (o carro-forte e o DELEGADO ROBÔ) não ficam mais fáceis com arma forte
 Config.Weapons = {
 	Soco = { Index = 1, Kind = "Melee", Damage = 13, Gate = 5, Range = 5, Cooldown = 0.5, Price = 0, Knockback = 2.5, Lift = 7, Enabled = true },
-	Chinelo = { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 500, Returns = true, Enabled = true },
+	Chinelo = { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 150, Worth = 500, Returns = true, Enabled = true }, -- custava 500 até 29/12: a primeira arma vem logo depois da primeira entrega. Worth = o valor de que saem os preços dos minérios dela, que ficaram iguais
 	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 27, Gate = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
 	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 34, Gate = 66, Range = 6, Cooldown = 0.8, Price = 25000, Blueprint = true, Enabled = true },
 	Estilingue = { Index = 5, Kind = "Ranged", Damage = 30, Gate = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
@@ -12658,6 +12658,7 @@ Config.Tutorial = {
 	TargetShop = "Pastelaria", -- passos 1 e 2: o caixa dessa loja
 	WeaponId = "Chinelo", -- passo 5: a arma a comprar (qualquer outra também serve: StartRules.Armed)
 	Enough = 5, -- a partir desta entrega o passo 5 vale como feito
+	Count = { 1, 1, 2, 3, 3 }, -- o número que a pílula mostra em cada passo: ele nasce na loja (o 1 se faz sozinho) e a base vem de presente (o 4 também)
 	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
 	-- pílula no topo
 	PillW = 400, PillH = 46, PillWProgress = 540, ProgressW = 150, PrizeSize = 62, Gap = 6, -- PrizeSize: o desenho do que se compra, na ponta da pílula
@@ -12669,15 +12670,18 @@ Config.Tutorial = {
 	UiArrow = { Size = 72, Gap = 8, Bounce = 12, BounceTime = 0.4 },
 }
 
--- O começo de quem é novo (Shared/StartRules; no servidor, o Game/Newcomer; na tela, o StarterPlayerScripts/StartTrail). Até a primeira entrega ele
--- corre mais, e as notas que caíram do saco na fuga marcam o caminho até a loja do tutorial: ele já nasce virado para elas. O servidor decide a
--- velocidade e paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
+-- O começo de quem é novo (Shared/StartRules; no servidor, o Game/Newcomer; na tela, o StarterPlayerScripts/StartTrail). Ele nasce DENTRO da loja do
+-- tutorial, na frente do caixa, e já rouba (dono, 29/12: de 267 pessoas, 119 saíam antes do primeiro roubo, no caminho da base até a loja). Até a primeira
+-- entrega corre mais, e as notas marcam a volta para casa. Na primeira entrega a base sobe um nível de presente (Gift). O servidor decide a velocidade e
+-- paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
 Config.Start = {
 	Speed = 44, -- a velocidade até a primeira entrega (147 km/h, a da esteira no nível 33, de 80); com o malote, menos 25% como sempre
 	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
-	NoteSteps = 2, -- as notas ficam no chão até este passo: do 3 em diante ele volta para casa
+	NoteStep = 3, -- as notas ficam no chão neste passo: ele roubou e volta para casa
+	Born = { Back = 7, Floor = 0.2 }, -- onde ele nasce: a tanto do meio do caixa, de frente para ele e já ao alcance do botão; Floor = a altura do piso da loja
+	Gift = { Wait = 1 }, -- o presente da primeira entrega: tanto depois dela a base cresce (a tela guarda a de antes nesse meio tempo)
 	Notes = 20, Value = 2, -- quantas, e quanto vale cada uma: 40 no total, menos que o primeiro roubo (60)
-	First = 12, Last = 13, -- pelo caminho: a primeira a tanto de onde ele nasce, a última a tanto do caixa
+	First = 12, Last = 40, -- pelo caminho: a primeira a tanto do caixa, a última a tanto da porta de casa (antes do portão: passou dele, entregou)
 	Sway = 4, -- em cobra onde o caminho é reto: a até tanto do meio, de um lado e do outro, para nem ele nem a de trás esconderem a da frente
 	Reach = 5.5, Slack = 3.5, -- a tela pega a nota a até tanto do corpo; o servidor aceita mais Slack (a rede atrasa)
 	Check = 0.15, Jump = 40, -- o servidor confere a cada tanto; de uma conferência à outra, mais longe que Jump é pulo de lugar e não varre o caminho
@@ -12743,7 +12747,7 @@ Config.Cutscenes = {
 		Dive = { From = 0.75, Blend = 0.25, Least = 0.7 },
 		Play = { Y = 0.87, W = 300, H = 84 }, PulseEvery = 1.4, PulseAmount = 0.05,
 		-- quem pula a abertura no meio vê a base de cima (recuado e acima dela) até o boneco nascer; sem terreno ainda, a praça
-		Land = { Back = 70, Up = 34 }, NoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } },
+		Land = { Back = 70, Up = 34 }, Shop = { Back = 48, Up = 13, Look = 9 }, NoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } },
 	},
 	-- primeira entrega: gira em volta da casa (Seconds) enquanto o dinheiro cai
 	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
@@ -13114,36 +13118,37 @@ Config.Opening = {
 			Beam = { Who = "Helicoptero", At = { 0, 0.6, 2.9 }, Wide = 5, Path = { { 0, 1131, 0.2, -11 }, { 0.6, 1126, 0.2, 0 }, { 1.05, 1115, 0.2, 1 }, { 1.6, 1108, 0.2, 12 }, { 2.2, 1117, 0.2, 15 }, { 3, 1113, 0.2, 11 } } },
 			Lid = { At = { 1113.27, 0.24, 9 }, Keys = { { 0, 0, 0, 0, 0, 0, 0 }, { 1.26, 0, 0, 0, 0, 0, 0 }, { 1.46, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.05, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.28, 0, 0, 0, 0, 0, 0 } } },
 		},
-		{ -- o bueiro da base: ele espia de tampa na cabeça, a viatura passa reto na cara da câmera, e ele pula para fora
-			Id = "bueiro", Time = 2.4, Still = 0.5, Base = true, Wail = { { 0, 0.3, 1.04 }, { 0.8, 0.7, 1.05 }, { 1.2, 1, 1 }, { 1.45, 0.6, 0.94 }, { 2.4, 0.2, 0.93 } }, Star = { 0, 46 }, Sounds = { { 1.42, "HideIn" } },
+		{ -- o bueiro da Pastelaria (daqui em diante as medidas são de onde a pessoa nasce, na frente do caixa: -Z é o caixa, +Z a rua): ele espia de tampa na
+		  -- cabeça, a viatura passa reto na cara da câmera, e ele pula para fora e corre para a porta
+			Id = "bueiro", Time = 2.4, Still = 0.5, Base = true, Shop = "Pastelaria", Wail = { { 0, 0.3, 1.04 }, { 0.8, 0.7, 1.05 }, { 1.2, 1, 1 }, { 1.45, 0.6, 0.94 }, { 2.4, 0.2, 0.93 } }, Star = { 0, 34 }, Sounds = { { 1.42, "HideIn" } },
 			Camera = {
-				{ 0, { 1.6, 2, 57.6 }, { 0, 2.5, 46 }, 32, 2 },
-				{ 1.15, { 1.4, 2.1, 57.4 }, { 0, 2.6, 46 }, 31, 0 },
-				{ 1.6, { 1.5, 2.4, 58.4 }, { 0, 4.4, 45 }, 48, -1 },
-				{ 2.4, { 0.6, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
+				{ 0, { 1.6, 2, 45.6 }, { 0, 2.5, 34 }, 32, 2 },
+				{ 1.15, { 1.4, 2.1, 45.4 }, { 0, 2.6, 34 }, 31, 0 },
+				{ 1.6, { 1.5, 2.4, 46.4 }, { 0, 4.4, 33 }, 48, -1 },
+				{ 2.4, { 0.6, 3.6, 48 }, { 0, 5.6, 30 }, 52, 0 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 46, 180 }, { 1.72, 0, 0, 46, 180 }, { 2.05, 0, 0, 45.4, 340 }, { 2.4, 0, 0, 40.5, 360 } },
+			Actors = { { Who = "Robber", Path = { { 0, 0, -0.1, 34, 180 }, { 1.72, 0, -0.1, 34, 180 }, { 2.05, 0, -0.1, 33.4, 340 }, { 2.4, 0, 0, 26, 360 } },
 				Clips = { { Name = "SewerPeek", T = 0, Seconds = 1.4 }, { Name = "SewerUp", T = 1.4, Seconds = 0.86 } } } },
-			Props = { { Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0.7, -52, 0, 52.4, -90 }, { 1.7, 40, 0, 52.1, -90 } } } },
+			Props = { { Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0.7, -52, -0.1, 40.4, -90 }, { 1.7, 40, -0.1, 40.1, -90 } } } },
 			Smoke = { { Who = "Viatura1", From = 0.7, To = 1.7, Every = 0.022, Life = 0.42, At = { { 2.7, 0, 4.9 }, { 2.7, 0, 7.2 } }, Size = { 0.5, 1.5 }, Wide = 1.1, Rise = 0.5, Color = { 236, 224, 194 } } },
-			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
+			Lid = { At = { 0, 0.04, 34 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
 				{ 1.38, 0, 0, 0, 0, 0, 0 }, { 1.75, 3.4, 6, 2, 170, 0, 120 }, { 2.2, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
-		{ -- a base: a câmera entra atrás dele, bem perto do chão; ele se vira e comemora com a casa acesa atrás, ela sobe dando a volta, ele gira e, no meio
-		  -- do giro, já é a pessoa. A volta acaba nas costas dele: já é o jogo, com a praça e o letreiro aceso lá na frente
-			Id = "base", Time = 3.1, Still = 1.35, Base = true, Join = true, Land = 0.5, Swap = 2.08, Caption = { 0.6, 2.7 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 0.95, "LevelUp" }, { 1.92, "Throw" }, { 2.08, "Tchaching" } },
+		{ -- o caixa: a câmera entra na loja atrás dele, bem perto do chão; ele freia na frente do caixa, vira para nós e faz a festa ("só mais um roubo…"), gira de
+		  -- volta para o caixa e, no meio do giro, já é a pessoa. A câmera sobe nas costas dele: já é o jogo, com o botão de roubar na mão
+			Id = "caixa", Time = 3.1, Still = 1.6, Base = true, Join = true, Land = 0.5, Swap = 2.08, Caption = { 0.6, 2.7 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 1.2, "LevelUp" }, { 1.92, "Throw" }, { 2.08, "Tchaching" } },
 			Camera = {
-				{ 0, { 0.6, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
-				{ 0.7, { 2.2, 3.2, 40.6 }, { 0, 5, 24 }, 54, 0 },
-				{ 1.35, { 5.4, 3.4, 35.4 }, { 0, 4.4, 24 }, 52, 0 },
-				{ 1.85, { 10.4, 7.6, 30 }, { 0, 4.2, 24 }, 54, 0 },
-				{ 2.4, { 10.6, 10.4, 18 }, { 0, 4.2, 24 }, 60, 0 },
-				{ 3.1, { 0, 7.9, 11.9 }, { 0, 4.7, 24 }, 70, 0 },
+				{ 0, { 0.6, 3.6, 48 }, { 0, 5.6, 30 }, 52, 0 },
+				{ 0.8, { 1.6, 3.2, 17 }, { 0, 5, 0 }, 54, 0 },
+				{ 1.35, { 3.6, 3.4, 11.4 }, { 0, 4.4, 0 }, 50, 0 },
+				{ 1.85, { 4.2, 4.4, 10.8 }, { 0, 4.2, 0 }, 52, 0 },
+				{ 2.4, { 2.6, 6.8, 11.4 }, { 0, 4.3, 0 }, 62, 0 },
+				{ 3.1, { 0, 7.9, 12.1 }, { 0, 4.7, 0 }, 70, 0 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 40.5, 360 }, { 0.8, 0, 0.1, 24, 360 }, { 1.08, 0, 0.1, 24, 180 }, { 1.86, 0, 0.1, 24, 180 }, { 2.3, 0, 0.1, 24, -180 } }, Clips = { { Name = "Escaped", T = 0.98, Seconds = 0.9 } } } },
+			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 26, 360 }, { 1.2, 0, 0, 0, 360 }, { 1.4, 0, 0, 0, 180 }, { 1.92, 0, 0, 0, 180 }, { 2.32, 0, 0, 0, 0 } }, Clips = { { Name = "Escaped", T = 1.28, Seconds = 0.76 } } } },
 			Smoke = { { Who = "Robber", From = 2.08, To = 2.12, Every = 0.03, Life = 0.42, At = { { -1, 0.3, 0 }, { 1, 0.3, 0 }, { 0, 0.3, 1 }, { 0, 0.3, -1 }, { 0, 1.8, 0 }, { 0, 3.4, 0 } }, Size = { 1.4, 2.9 }, Wide = 2.6, Rise = 0.5, Color = { 255, 240, 226 } } },
 			Cash = { { Who = "Robber", From = 2.04, To = 2.22, Every = 0.012, Life = 1.5, At = { { 0, 3.4, 0 } }, Up = 17, Back = 0, Wide = 15, Fall = 5, Floor = 0.2 } },
-			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 2.6, 0.1, 2.9, 360, 0, 360 } } },
+			Lid = { At = { 0, 0.04, 34 }, Keys = { { 0, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
 	},
 }
@@ -25201,7 +25206,7 @@ end
 function Formulas.StarCost(weaponId: string, toStar: number): (number, number)
 	local w, S = Config.Weapons[weaponId], Config.Stars
 	local steps = toStar - 1
-	local price = if w.Price > 0 then w.Price else S.PunchPrice
+	local price = if (w.Worth or w.Price) > 0 then (w.Worth or w.Price) else S.PunchPrice
 	local money = round(price * S.MoneyPct * steps)
 	if toStar > S.Old then
 		local minutes = S.Minutes[1] + (S.Minutes[2] - S.Minutes[1]) * (w.Index - 1) / 9
@@ -45511,6 +45516,14 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 	return true, { Money = money, Parts = parts }, nil
 end
 
+-- sobe a base um nível, sem cobrar; devolve o nível novo
+function PurchaseRules.Grant(profile): number
+	profile.Farm = LevelRules.Level(profile) + 1
+	profile.MintLook = 0 -- a máquina nova aparece na hora (o visual dá para escolher de novo)
+	LevelRules.Raise(profile)
+	return profile.Farm
+end
+
 -- valida de novo e aplica; devolve (ok, motivo?)
 function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, string?)
 	local ok, cost, reason = PurchaseRules.Validate(profile, kind, id)
@@ -45521,9 +45534,7 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 	profile.Parts = math.max(0, profile.Parts - cost.Parts)
 	-- nível ou contador ausente conta como 0 (o Validate já tratou assim): nunca dá erro depois de cobrar
 	if kind == "Level" then
-		profile.Farm = LevelRules.Level(profile) + 1
-		profile.MintLook = 0 -- a máquina nova aparece na hora (o visual dá para escolher de novo)
-		LevelRules.Raise(profile)
+		PurchaseRules.Grant(profile)
 	elseif LEVELS[kind] then
 		profile[kind] = (profile[kind] or 0) + 1
 	elseif GUARDS[kind] then
@@ -61403,9 +61414,11 @@ return StaffClips
 	`data` é o save; `mask` é o data.Trail, um bit por nota que ele já pegou; pontos são { X, Z } no chão.
 	  StartRules.Fresh(data)                 - ainda não fez a primeira entrega?
 	  StartRules.Speed(base, data)           - a velocidade: a do começo, se for maior que a dele
-	  StartRules.Street(data)                - ainda vai para a loja do tutorial? (nasce virado para a rua)
-	  StartRules.Notes(data)                 - as notas estão no chão para ele?
-	  StartRules.Trail(de, até)              - onde fica cada nota: em cobra em volta do caminho das setas do tutorial (RouteRules)
+	  StartRules.Born()                      - onde ele nasce, dentro da loja do tutorial: { X, Z } e para que lado do Z ele olha (1 ou -1)
+	  StartRules.Gift(data)                  - a primeira entrega dá um nível da base de presente a este save?
+	  StartRules.Homeward(data)              - roubou o caixa e ainda não chegou em casa? (é quando as notas aparecem)
+	  StartRules.Notes(data)                 - ainda há notas no chão para ele?
+	  StartRules.Trail(de, até)              - onde fica cada nota, da loja até a casa: em cobra em volta do caminho das setas do tutorial (RouteRules)
 	  StartRules.Sweep(notas, mask, a, b, r) - as que faltam a até r studs do trecho de a até b (os índices)
 	  StartRules.Near(notas, mask, p)        - a distância até a mais perto das que faltam (nil = nenhuma)
 	  StartRules.Has / Add(mask, i)          - já pegou a i? / a marca com a i
@@ -61423,6 +61436,7 @@ return StaffClips
 ]]
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
+local LevelRules = require(script.Parent.LevelRules)
 local RouteRules = require(script.Parent.RouteRules)
 
 export type Point = RouteRules.Point
@@ -61549,12 +61563,22 @@ function StartRules.Left(mask: any): number
 	return left
 end
 
-function StartRules.Street(data: any): boolean
-	return StartRules.Fresh(data) and (tonumber(data.Tutorial) or 0) <= C.NoteSteps
+function StartRules.Homeward(data: any): boolean
+	return StartRules.Fresh(data) and (tonumber(data.Tutorial) or 0) == C.NoteStep
 end
 
 function StartRules.Notes(data: any): boolean
-	return StartRules.Street(data) and clean(data.Trail) ~= FULL
+	return StartRules.Homeward(data) and clean(data.Trail) ~= FULL
+end
+
+function StartRules.Born(): (Point, number)
+	local shop, R = Config.Shops[T.TargetShop], Config.Route
+	return { X = shop.Start + R.ShopX, Z = shop.Side * (R.ShopZ - C.Born.Back) }, shop.Side
+end
+
+-- só quem ainda está no primeiro nível: quem já comprou o segundo não perde nada, e ninguém ganha duas vezes
+function StartRules.Gift(data: any): boolean
+	return type(data) == "table" and LevelRules.Level(data) < T.FarmLevel
 end
 
 function StartRules.Trail(from: Point, to: Point): { Point }
@@ -63058,11 +63082,11 @@ return {
 		BUY_ERROR = "Não deu certo. Tente de novo!",
 		LOADING = "Carregando…",
 		TUT_1 = "Vá até a Pastelaria",
-		TUT_1_NOTES = "Siga as notas!",
+		TUT_3_NOTES = "Siga as notas até a base!",
 		HUD_TURBO = "TURBO",
 		HUD_KMH = "km/h", -- do lado do número da velocidade
 		START_TURBO_END = "O turbo acabou! Treine na esteira para correr assim de novo.",
-		TUT_2 = "Segure E no caixa",
+		TUT_2 = "Segure e roube o caixa!",
 		TUT_3 = "Leve para casa!",
 		TUT_4 = "Melhore a sua base",
 		TUT_5 = "Compre o Chinelo",
@@ -63070,7 +63094,8 @@ return {
 		TUT_VAULT = "Seu cofre tem {money}: pegue!",
 		TUT_LOOT = "Roube a vitrine!",
 		TUT_ROB = "Roube de novo!",
-		OPENING_BASE = "Essa é a sua base",
+		OPENING_LAST = "Só mais um roubo…",
+		GIFT_BASE = "PRESENTE! Sua base cresceu de graça!",
 		-- a casa por dentro (HomeScene): o nome do lugar, na primeira vez da sessão, e a frase no papel
 		HOME_NAME_1 = "BARRACO MALANDRO",
 		HOME_NAME_2 = "CASINHA DA VÓ",
@@ -65087,18 +65112,19 @@ return {
 		BUY_ERROR = "That did not work. Try again!",
 		LOADING = "Loading…",
 		TUT_1 = "Visit the Pastry Shop",
-		TUT_1_NOTES = "Follow the cash!",
+		TUT_3_NOTES = "Follow the cash home!",
 		HUD_TURBO = "TURBO",
 		HUD_KMH = "km/h",
 		START_TURBO_END = "Turbo's over! Train on the treadmill to run this fast again.",
-		TUT_2 = "Hold E at the register",
+		TUT_2 = "Hold to rob the register!",
 		TUT_3 = "Take it home!",
 		TUT_4 = "Upgrade your base",
 		TUT_5 = "Buy the Flip-Flop",
 		TUT_VAULT = "Your vault has {money}: grab it!",
 		TUT_LOOT = "Rob the display!",
 		TUT_ROB = "Rob it again!",
-		OPENING_BASE = "This is your base",
+		OPENING_LAST = "One last heist…",
+		GIFT_BASE = "GIFT! Your base grew for free!",
 		-- inside the house (HomeScene): the place's name, first time each session, and the line on the paper
 		HOME_NAME_1 = "SHADY SHACK",
 		HOME_NAME_2 = "GRANNY'S COTTAGE",
@@ -80558,7 +80584,13 @@ local function deliver(player: Player, state: Carrier)
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then
-			Registry.Remotes.Event:FireClient(player, "FirstDelivery", {})
+			local given, level = pcall(function(): number? -- a base sobe um nível de presente
+				return if Registry.Newcomer then Registry.Newcomer.Gift(player) else nil
+			end)
+			if not given then
+				warn("[Carry] Newcomer.Gift falhou:", level)
+			end
+			Registry.Remotes.Event:FireClient(player, "FirstDelivery", { gift = if given then level else nil })
 		end
 		if root then
 			Registry.Remotes.Effect:FireAllClients("CashRain", root.Position)
@@ -85567,6 +85599,25 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 		Registry.Missions.Count(player, "Melhorar", 1)
 	end
 	Economy.Push(player)
+end
+
+-- um nível da base de presente (o Newcomer, na primeira entrega): o save muda agora, sem cobrar nada; a base, a festa e o aviso vêm `wait` segundos depois.
+-- Devolve o nível novo (nil = não deu)
+function Economy.Grant(player: Player, wait: number): number?
+	local data = dataOf(player)
+	if not data then
+		return nil
+	end
+	local level = PurchaseRules.Grant(data)
+	task.delay(wait, function()
+		if player.Parent and dataOf(player) == data then
+			local ok, err = pcall(onBought, player, "Level", nil, data)
+			if not ok then
+				warn("[Economy] o presente da base falhou:", err)
+			end
+		end
+	end)
+	return level
 end
 
 local function handleBuy(player: Player, kind: any, id: any): (boolean, string?)
@@ -99077,12 +99128,17 @@ return Neighbors
 	  • O turbo: até a primeira entrega ele corre a Config.Start.Speed. Quem escreve a velocidade continua sendo o Economy.applyMovement (e o Main,
 	    ao nascer), que perguntam aqui. Na primeira entrega ela volta na hora à da esteira dele, e um aviso conta como correr assim de novo: não por
 	    cima da compra da máquina nem da ida ao cofre: só quando ele sai para a rua (StartRules.Tell).
-	  • As notas no caminho até a loja do tutorial: este laço confere, pela posição no servidor, por quais ele passou, e paga. Cada uma vale uma vez
+	  • Ele nasce dentro da loja do tutorial, na frente do caixa (Birth): só o primeiro boneco de cada visita, e só até a primeira entrega. Quem reseta, cai do
+	    mapa ou volta depois de entregar nasce em casa, como todo mundo.
+	  • As notas no caminho da loja até a casa, depois do roubo: este laço confere, pela posição no servidor, por quais ele passou, e paga. Cada uma vale uma vez
 	    por save (data.Trail, um bit por nota): sair e voltar não rende de novo. A tela só desenha, lendo o atributo Trail do jogador.
-	  • Ele nasce virado para a rua, de frente para as notas (o Plots.TeleportHome pergunta).
+	  • O presente: na primeira entrega a base sobe um nível de graça (Gift). O save muda na hora; a base cresce Config.Start.Gift.Wait segundos depois, com
+	    a mesma festa de quem compra.
 	    A tela sabe pelos atributos do jogador: Turbo (true enquanto dura) e Trail (as notas que ele já pegou; nil = não há notas no chão).
 	  Newcomer.Speed(player, base): number     - a velocidade dele (base = a da esteira)
-	  Newcomer.FacesStreet(player): boolean    - nasce virado para a rua?
+	  Newcomer.Birth(player): boolean          - o boneco acabou de nascer: põe na loja, se for a hora (false = vai para casa)
+	  Newcomer.FacesStreet(player): boolean    - em casa, nasce virado para a rua? (ainda não entregou: é para lá que ele vai)
+	  Newcomer.Gift(player): number?           - a primeira entrega: dá o nível e devolve qual é (nil = já tinha)
 	  Newcomer.Step(player)                    - uma conferência deste jogador (o laço chama)
 ]]
 
@@ -99090,7 +99146,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local HeistBook = require(ReplicatedStorage.Shared.HeistBook)
 local StartRules = require(ReplicatedStorage.Shared.StartRules)
 local GameFolder = script.Parent
 local Registry = require(GameFolder.Registry)
@@ -99100,6 +99155,7 @@ local Newcomer = {}
 local C = Config.Start
 
 type State = {
+	Born: boolean?, -- o primeiro boneco desta visita já nasceu
 	Fast: boolean?, -- está com o turbo
 	Ended: number?, -- quando ele acabou (os.clock), até o aviso sair
 	Last: Vector3?, -- onde estava na última conferência
@@ -99127,10 +99183,36 @@ function Newcomer.Speed(player: Player, base: number): number
 end
 
 function Newcomer.FacesStreet(player: Player): boolean
-	return StartRules.Street(dataOf(player))
+	return StartRules.Fresh(dataOf(player))
 end
 
--- as notas do terreno dele: saem do ponto em que ele nasce
+function Newcomer.Birth(player: Player): boolean
+	local state = stateOf(player)
+	local first = not state.Born
+	state.Born = true
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (first and StartRules.Fresh(dataOf(player)) and character and root and root:IsA("BasePart")) then
+		return false
+	end
+	local at, side = StartRules.Born()
+	local place = Vector3.new(at.X, C.Born.Floor + Config.Plots.SpawnLift, at.Z)
+	character:PivotTo(CFrame.lookAt(place, place + Vector3.new(0, 0, side)))
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	return true
+end
+
+function Newcomer.Gift(player: Player): number?
+	local data = dataOf(player)
+	if not StartRules.Gift(data) then
+		return nil
+	end
+	local level = Registry.Economy.Grant(player, C.Gift.Wait)
+	return level
+end
+
+-- as notas do terreno dele: saem do ponto em que ele nasce, na loja, e vão até a porta de casa
 local function trailOf(player: Player, state: State): { StartRules.Point }?
 	local plot = Registry.Plots and Registry.Plots.Of(player)
 	if not plot then
@@ -99139,12 +99221,11 @@ local function trailOf(player: Player, state: State): { StartRules.Point }?
 	if state.Plot ~= plot or not state.Trail then
 		local anchors = plot:FindFirstChild("Anchors")
 		local spawn = anchors and anchors:FindFirstChild("Spawn")
-		local shop = HeistBook.Find(Config.Tutorial.TargetShop)
-		if not (spawn and spawn:IsA("Attachment") and shop) then
+		if not (spawn and spawn:IsA("Attachment")) then
 			return nil
 		end
 		local at = spawn.WorldPosition
-		state.Plot, state.Trail = plot, StartRules.Trail({ X = at.X, Z = at.Z }, shop.At)
+		state.Plot, state.Trail = plot, StartRules.Trail((StartRules.Born()), { X = at.X, Z = at.Z })
 	end
 	return state.Trail
 end
@@ -99202,8 +99283,8 @@ function Newcomer.Step(player: Player)
 	if StartRules.Notes(data) then
 		pick(player, state, data)
 	end
-	-- até ele roubar o caixa; daí em diante a tela recolhe o que sobrou
-	local shown = if StartRules.Street(data) then tonumber(data.Trail) or 0 else nil
+	-- do roubo do caixa até a entrega; daí em diante a tela recolhe o que sobrou
+	local shown = if StartRules.Homeward(data) then tonumber(data.Trail) or 0 else nil
 	if player:GetAttribute("Trail") ~= shown then
 		player:SetAttribute("Trail", shown)
 	end
@@ -116356,7 +116437,7 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("BaseWalkSpeed", baseSpeed)
 	character:SetAttribute("SpeedLevel", if type(data.Treadmill) == "table" then data.Treadmill.Level else 0) -- o efeito do pé (Stride)
 	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
-	if plots then
+	if plots and not (Registry.Newcomer and Registry.Newcomer.Birth(player)) then -- quem é novo nasce na loja, na frente do caixa
 		plots.TeleportHome(player)
 	end
 
@@ -134189,6 +134270,7 @@ local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local HeistRules = require(Shared:WaitForChild("HeistRules"))
 local CutRules = require(Shared:WaitForChild("CutRules"))
 local OpeningRules = require(Shared:WaitForChild("OpeningRules"))
+local StartRules = require(Shared:WaitForChild("StartRules"))
 -- a cena de abertura é um extra: se o módulo dela falhar, o título segue sem ela
 local openingLoaded, Opening = pcall(function()
 	return require(script.Parent:WaitForChild("Opening")) :: any
@@ -134945,7 +135027,7 @@ end
 -- o boneco de verdade durante a cena de abertura: nasce atrás dela, invisível e parado, sem o direcional nem os botões de ação na tela
 type Double = {
 	Hold: () -> (), -- prende os controles (de novo, se eles só chegaram agora)
-	Here: () -> boolean, -- já está na base dele?
+	Here: () -> boolean, -- já está na frente do caixa?
 	Eye: () -> CFrame?, -- a câmera do Roblox atrás dele, como quando se nasce
 	Show: () -> (), -- aparece
 	Free: () -> (), -- aparece e anda
@@ -135002,8 +135084,8 @@ local function backstage(): Double
 			controls(false)
 		end,
 		Here = function()
-			local root, plot = rootPart(), plotModel(nil)
-			return root ~= nil and plot ~= nil and (root.Position - plotCenter(plot)).Magnitude < 14
+			local root, at = rootPart(), StartRules.Born()
+			return root ~= nil and (root.Position - Vector3.new(at.X, root.Position.Y, at.Z)).Magnitude < 14
 		end,
 		Eye = function()
 			local root = rootPart()
@@ -135105,8 +135187,14 @@ function Cutscenes.Title(onPlay: () -> ())
 		sign()
 	end
 
-	-- quem pula a abertura no meio: a base vista de cima até o boneco nascer (ou a praça, se ainda não há terreno)
+	-- quem pula a abertura no meio: a fachada da loja em que ele vai nascer, até o boneco chegar. Quem já entregou nasce em casa: a base vista de cima
+	-- (ou a praça, se ainda não há terreno)
 	local function landing(): CFrame
+		if OpeningRules.Wants(true, player:GetAttribute("Tutorial")) then
+			local at, side = StartRules.Born()
+			local L = TC.Shop
+			return CFrame.lookAt(Vector3.new(at.X, L.Up, at.Z - side * L.Back), Vector3.new(at.X, L.Look, at.Z))
+		end
 		local model = plotModel(nil)
 		if model then
 			local at = plotCenter(model)
@@ -135312,7 +135400,7 @@ function Cutscenes.Title(onPlay: () -> ())
 		finish()
 	end)
 
-	-- a primeira vez: a cena de abertura, que acaba na base com a câmera do jogo. false = não deu para montar
+	-- a primeira vez: a cena de abertura, que acaba na frente do caixa da Pastelaria com a câmera do jogo. false = não deu para montar
 	local function playOpening(): boolean
 		if not openingLoaded or not content or not gui then
 			return false
@@ -135342,7 +135430,7 @@ function Cutscenes.Title(onPlay: () -> ())
 		local behind = backstage()
 		double = behind
 
-		-- na cena não há nada por cima: só as faixas, o Pular e, no fim, a legenda da base
+		-- na cena não há nada por cima: só as faixas, o Pular e, no fim, a legenda
 		local function film(on: boolean)
 			group.Visible = not on
 			for _, bar in bars or {} do
@@ -135361,7 +135449,7 @@ function Cutscenes.Title(onPlay: () -> ())
 			ZIndex = 4,
 			Parent = screen,
 		}, {
-			UI.label({ Name = "Texto", Size = UDim2.fromScale(1, 1), Text = Locale.T("OPENING_BASE"), TextScaled = false, TextSize = K.Size, StrokeThickness = 2.5 }),
+			UI.label({ Name = "Texto", Size = UDim2.fromScale(1, 1), Text = Locale.T("OPENING_LAST"), TextScaled = false, TextSize = K.Size, StrokeThickness = 2.5 }),
 		})
 		UI.autoScale(caption)
 		local skip = skipButton(screen, finish)
@@ -166179,10 +166267,10 @@ return NoteRain
 	Opening (ModuleScript em StarterPlayer > StarterPlayerScripts): a cena de abertura, uma vez só, para quem entra pela primeira vez
 	(Config.Opening; as contas no Shared/OpeningRules; quem chama, e cuida do Pular, da legenda, do boneco de verdade e dos prazos, é o
 	Cutscenes.Title). A fuga da polícia: a câmera da tela de carregamento passa por baixo do letreiro aceso e atravessa a avenida, ele sai da
-	joalheria com o saco, foge, a casca de banana roda uma viatura, o helicóptero caça, ele some no bueiro, sai na frente da própria base,
-	comemora, e a câmera dá a volta até virar a do jogo. É sempre no mesmo fim de tarde; a hora de verdade volta aos poucos depois do fim.
+	joalheria com o saco, foge, a casca de banana roda uma viatura, o helicóptero caça, ele some no bueiro, sai na frente da Pastelaria, entra
+	correndo, faz a festa na frente do caixa ("só mais um roubo…"), e a câmera sobe nas costas dele até virar a do jogo: é a pessoa, já no roubo. É sempre no mesmo fim de tarde; a hora de verdade volta aos poucos depois do fim.
 	Só na tela deste jogador: nada vai ao servidor por aqui e nada muda no save. Os atores são cópias (o avatar de quem joga, com a máscara de
-	ladrão, e os policiais) guardadas numa pasta própria; o mapa é o de verdade, só com a porta da joalheria aberta enquanto dura.
+	ladrão, e os policiais) guardadas numa pasta própria; o mapa é o de verdade, só com a porta das duas lojas aberta enquanto dura.
 	Os policiais são três pessoas diferentes (Config.Opening.Crew), dos corpos que o servidor deixa prontos (ReplicatedStorage.PoliceBodies) ou, sem eles, dos que
 	estão na rua: cada um com a cara de bravo, piscando, e com a corrida dele (Shared/PoliceClips; as contas passam na frente da fila do ClipCook, antes da cena).
 	O boneco que não é do Blender corre com a animação do Roblox; sem policial nenhum, um corpo de rua de farda azul e quepe faz o papel.
@@ -166191,9 +166279,9 @@ return NoteRain
 	  local scene = Opening.Prepare(prazo, lente?)  monta tudo (espera até `prazo` s); nil = não deu, e o título segue sem ela. lente = a do jogo
 	  scene.Mount(PlayerGui)                 a tela da cena e a câmera no primeiro quadro
 	  scene.Play(hooks)                      toca até o fim. hooks (todos podem faltar):
-	      Base()                 começou o primeiro quadro na base da pessoa
+	      Base()                 começou o primeiro quadro na loja em que a pessoa nasce
 	      Caption(ligado)        a hora da legenda, e a de ela sair
-	      Here() -> boolean      o boneco de verdade já está na base? Só então a nuvem de fumaça abre, em cima do ator...
+	      Here() -> boolean      o boneco de verdade já está na frente do caixa? Só então a nuvem de fumaça abre, em cima do ator...
 	      Reveal()               ...e, atrás dela, o ator some: é a hora de o boneco aparecer
 	      Eye() -> CFrame?       a câmera do jogo neste instante: os últimos Land segundos do último quadro pousam nela
 	      Wait(passou) -> boolean  a cena acabou há `passou` s: ainda espera o boneco? A última imagem fica na tela
@@ -166224,6 +166312,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Crew = require(Shared:WaitForChild("Crew"))
 local PoliceClips = require(Shared:WaitForChild("PoliceClips"))
 local Rules = require(Shared:WaitForChild("OpeningRules"))
+local StartRules = require(Shared:WaitForChild("StartRules"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local ClipCook = require(script.Parent:WaitForChild("ClipCook"))
 local CopLights = require(script.Parent:WaitForChild("CopLights"))
@@ -166574,24 +166663,11 @@ local function openDoor(shop: Instance?): () -> ()
 	end
 end
 
--- o terreno da pessoa (a peça Anchors: o +Z dela é a frente); se ele ainda não foi dado, um que esteja livre
-local function plotFrame(): CFrame?
-	local plots = Workspace:FindFirstChild("Plots")
-	local function frame(plot: Instance?): CFrame?
-		local anchors = plot and plot:FindFirstChild("Anchors")
-		return if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
-	end
-	local mine = plots and frame(plots:FindFirstChild("Plot" .. tostring(player:GetAttribute("Plot"))))
-	if mine or not plots then
-		return mine
-	end
-	for i = 1, #plots:GetChildren() do
-		local plot = plots:FindFirstChild("Plot" .. i)
-		if plot and (tonumber(plot:GetAttribute("Owner")) or 0) <= 0 and plot:GetAttribute("Rival") == nil and frame(plot) then
-			return frame(plot)
-		end
-	end
-	return nil
+-- onde a pessoa vai nascer, dentro da loja do tutorial, no piso e virada para o caixa: os quadros com Base = true são medidos daqui (-Z é o caixa e +Z, a rua)
+local function bornFrame(): CFrame
+	local at, side = StartRules.Born()
+	local floor = Vector3.new(at.X, Config.Start.Born.Floor, at.Z)
+	return CFrame.lookAt(floor, floor + Vector3.new(0, 0, side))
 end
 
 -- as plaquinhas que flutuam no mundo (o cofre, o nome da esteira, "reabre em"...) não entram no filme: só o nome do dono, em cima da base
@@ -166890,7 +166966,7 @@ function Opening.Prepare(budget: number, lens: number?): any?
 	-----------------------------------------------------------------
 	local scene: any = { Folder = folder, Actors = actors, Props = props }
 	local hooks: Hooks = {}
-	local home: CFrame? = nil -- o terreno, a partir do primeiro quadro na base
+	local home: CFrame? = nil -- onde a pessoa nasce, a partir do primeiro quadro na loja
 	local gui: ScreenGui?, alarm: Frame? = nil, nil
 	local current, cleared = 0, false
 	local undo: { () -> () } = {}
@@ -167014,10 +167090,7 @@ function Opening.Prepare(budget: number, lens: number?): any?
 	local function enter(index: number)
 		local shot = O.Shots[index]
 		if shot.Base and not home then
-			home = plotFrame()
-			if not home then
-				error("ainda sem terreno para mostrar", 0)
-			end
+			home = bornFrame()
 			if hooks.Base then
 				hooks.Base()
 			end
@@ -188998,12 +189071,12 @@ return StageSpot
           <string name="Name">StartTrail</string>
           <string name="Source"><![CDATA[--[[
 	StartTrail (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	O começo de quem é novo, na tela (Config.Start; as contas no Shared/StartRules), só para ele: as notas que caíram do saco na fuga, no caminho
-	até a loja do tutorial, e o risco dourado de cada pé enquanto ele está com o turbo.
+	O começo de quem é novo, na tela (Config.Start; as contas no Shared/StartRules), só para ele: as notas no caminho da loja do tutorial até a casa dele,
+	depois do primeiro roubo, e o risco dourado de cada pé enquanto ele está com o turbo.
 	O servidor (Game/Newcomer) decide, por dois atributos do jogador: Trail = as notas que ele já pegou (nil = não há notas no chão) e Turbo =
 	ainda corre mais. A tela pega a nota na hora em que ele encosta (ela voa para o corpo, o som sobe um tom e o "+$" soma); se o servidor não
 	confirmar em Config.Start.Wait segundos, ela volta para o chão. O dinheiro é sempre o do servidor.
-	As notas acendem quando ele aparece no fim da cena de abertura (o atributo Landed, do Cutscenes) ou, sem a cena, quando a tela de título sai.
+	As notas acendem quando ele acaba de roubar o caixa (nunca com a cena de abertura ou a tela de título na frente: o atributo Landed, do Cutscenes).
 	Menos movimento: paradas, de frente para quem vem. Gráficos leves: sem o brilho no chão, os riscos e as estrelinhas.
 	  StartTrail.Start()
 	  StartTrail.Guiding()   - true = há notas perto dele mostrando o caminho (o TutorialUI troca as setas do chão por elas)
@@ -189016,7 +189089,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local StartRules = require(Shared:WaitForChild("StartRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -189128,15 +189200,15 @@ local function clear()
 	table.clear(points)
 end
 
--- põe no chão as que faltam, do ponto em que ele nasce até a loja
+-- põe no chão as que faltam, do ponto em que ele nasce, na loja, até a casa dele
 local function build(mask: number, now: number): boolean
-	local spawn, shop = Wayfinder.Find("Base"), HeistBook.Find(Config.Tutorial.TargetShop)
-	if not (spawn and shop) then
+	local spawn = Wayfinder.Find("Base")
+	if not spawn then
 		return false
 	end
 	clear()
 	local home = spawn.WorldPosition
-	points = StartRules.Trail({ X = home.X, Z = home.Z }, shop.At)
+	points = StartRules.Trail((StartRules.Born()), { X = home.X, Z = home.Z })
 	local parent = UI.create("Folder", { Name = "AvenidaStartTrail", Parent = Workspace })
 	folder = parent
 	local lit = 0
@@ -200665,7 +200737,7 @@ local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
 local TutorialUI = {}
 TutorialUI.Notes = nil :: (() -> boolean)?
 
-local T = Config.Tutorial
+local T, S = Config.Tutorial, Config.Start
 local C = UI.Colors
 local player = Players.LocalPlayer
 local DONE = T.Steps + 1
@@ -200728,8 +200800,8 @@ local function render(popped: boolean)
 	if not show then
 		return
 	end
-	local key = if step == 1 and byNotes then "TUT_1_NOTES" elseif lead then lead.Text else "TUT_" .. step
-	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(key, { money = money(math.floor(vault)) })
+	local key = if step == S.NoteStep and byNotes then "TUT_3_NOTES" elseif lead then lead.Text else "TUT_" .. step
+	label.Text = T.Count[step] .. "/" .. T.Count[T.Steps] .. "  " .. Locale.T(key, { money = money(math.floor(vault)) })
 	local toVault = lead ~= nil and lead.Goal == "Vault"
 	local withProgress = step == T.Steps and not toVault
 	progress.Visible = withProgress
@@ -200917,7 +200989,7 @@ local function updateWorld()
 		hideWorld()
 		return
 	end
-	local led = step <= 2 and TutorialUI.Notes ~= nil and TutorialUI.Notes()
+	local led = step == S.NoteStep and now.Goal == "Base" and TutorialUI.Notes ~= nil and TutorialUI.Notes()
 	if led ~= byNotes then
 		byNotes = led
 		render(false)

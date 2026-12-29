@@ -48,9 +48,9 @@ return function(t)
 	t.check(M.Volume >= 0.3 and M.Volume <= 0.8, "a música não passa por cima dos efeitos")
 	t.check(M.Fade >= 0.3 and M.Fade <= 1, "quem pula para de ouvir em menos de 1 s, sem estalo")
 	t.check(M.Ring >= 2 and M.Ring <= 6, "o último acorde acaba de soar e o som sai da memória")
-	-- o aviso de criar o boneco sai no primeiro quadro na base, antes do prazo em que o servidor cria sozinho (2 = a tela de carregamento saindo)
+	-- o aviso de criar o boneco sai no primeiro quadro na loja em que ele nasce, antes do prazo em que o servidor cria sozinho (2 = a tela de carregamento saindo)
 	local spawn = R.Start(O.Shots, "bueiro")
-	t.check(TC.LoadWait + O.Prepare + 2 + spawn < Config.Plots.TitleTimeout, "o boneco só nasce na base")
+	t.check(TC.LoadWait + O.Prepare + 2 + spawn < Config.Plots.TitleTimeout, "o boneco só nasce na loja")
 	t.check(total - spawn >= 5, "e a cena ainda dá uns segundos para ele chegar")
 
 	-- os quadros em ordem, sem buraco
@@ -66,7 +66,7 @@ return function(t)
 			end
 		end
 	end
-	t.eq(table.concat(order, " "), "letreiro saida fuga casca helicoptero bueiro base")
+	t.eq(table.concat(order, " "), "letreiro saida fuga casca helicoptero bueiro caixa")
 	t.eq(R.At(O.Shots, total + 1e-6), nil, "no fim, acabou")
 	t.eq(R.At(O.Shots, -1), 1, "antes do começo é o primeiro")
 	t.eq(R.Start(O.Shots, "letreiro"), 0)
@@ -78,7 +78,7 @@ return function(t)
 	for _, shot in O.Shots do
 		if shot.Caption then
 			captions += 1
-			t.eq(shot.Id, "base")
+			t.eq(shot.Id, "caixa")
 			local from, to = shot.Caption[1], shot.Caption[2]
 			t.check(from >= 0.4 and to - from >= 1.6 and to + O.Caption.Fade <= shot.Time + 1e-6, "a legenda entra e sai dentro do quadro")
 		end
@@ -86,7 +86,7 @@ return function(t)
 	end
 	t.eq(captions, 1)
 	for _, lang in { "pt", "en" } do
-		local text = Strings[lang].OPENING_BASE
+		local text = Strings[lang].OPENING_LAST
 		t.check(text and utf8.len(text) <= 28 and text ~= string.upper(text), "legenda de filme: curta e sem gritar")
 	end
 
@@ -150,34 +150,42 @@ return function(t)
 	end
 	t.check(under and math.abs(under[3]) < 2.5 and under[2] < 7, "passa pelo meio do vão do letreiro")
 
-	-- o fim é a câmera do jogo: a do Roblox atrás de quem nasceu no Spawn do terreno, olhando a rua (o Plots.TeleportHome vira quem é novo)
+	-- o fim é a câmera do jogo: a do Roblox atrás de quem nasceu na frente do caixa, olhando para ele (o Newcomer.Birth; os quadros são medidos dali)
 	local base = O.Shots[#O.Shots]
 	local rise, back = O.Eye.Back * math.sin(math.rad(O.Eye.Tilt)), O.Eye.Back * math.cos(math.rad(O.Eye.Tilt))
 	local pos, look, fov = R.Camera(base, base.Time)
 	local head = 3.1 + O.Eye.Up -- o meio do boneco padrão fica a 3,1 do chão
 	near(pos[2], head + rise, 0.3, "altura")
-	near(pos[3], 24 - back, 0.3, "distância")
+	near(pos[3], back, 0.3, "distância")
 	t.check(pos[1] == 0 and look[1] == 0 and fov == 70, "atrás dele, com a lente do jogo")
-	near((pos[2] - look[2]) / (look[3] - pos[3]), math.tan(math.rad(O.Eye.Tilt)), 0.02, "a mesma inclinação")
+	near((pos[2] - look[2]) / (pos[3] - look[3]), math.tan(math.rad(O.Eye.Tilt)), 0.02, "a mesma inclinação")
 	-- e ela chega lá dando a volta em volta dele, sem passar por cima da cabeça nem entrar no chão, e sem dar um tranco
-	local star, yaw = { 0, 24 }, nil
+	local star, yaw = { 0, 0 }, nil
 	for i = 0, 125 do
 		local at = 1.85 + i / 100
 		local p, l = R.Camera(base, at)
-		t.check(math.sqrt((p[1] - star[1]) ^ 2 + (p[3] - star[2]) ^ 2) > 9 and p[2] > 6, "perto demais dele em " .. at)
+		t.check(math.sqrt((p[1] - star[1]) ^ 2 + (p[3] - star[2]) ^ 2) > 9 and p[2] > 4, "perto demais dele em " .. at)
 		local now = math.deg(math.atan2(l[1] - p[1], l[3] - p[3]))
 		if yaw then
 			t.check(math.abs((now - yaw + 180) % 360 - 180) < 3.6, "a câmera gira rápido demais em " .. at)
 		end
 		yaw = now
 	end
-	-- ele comemora virado para a rua e a troca é no meio de uma volta inteira, que acaba no mesmo lado: o boneco de verdade nasce virado para lá
-	for _, at in { base.Swap - 0.22, base.Time } do
+	-- ele comemora virado para a câmera e a troca é no meio do giro de volta para o caixa: o boneco de verdade nasce virado para ele
+	for at, want in { [base.Swap - 0.22] = 180, [base.Time] = 0 } do
 		local _, turned = R.Place(base, "Robber", at)
-		near(turned % 360, 180, 1, "virado para a rua")
+		near(turned % 360, want, 1, "virado para o lado certo em " .. at)
 	end
 	local _, spin = R.Place(base, "Robber", base.Swap)
-	t.check(math.abs(spin - 180) > 90, "a troca é no meio do giro")
+	t.check(spin > 30 and spin < 150, "a troca é no meio do giro")
+	-- da porta para dentro a câmera passa pelo vão (a parede da frente fica de 19 a 21 atrás dele; o vão tem 16 de largura e 12 de altura) e não sai da loja
+	for i = 0, 310 do
+		local p = R.Camera(base, i / 100)
+		t.check(p[3] > 8 and p[2] < 15, "nem no balcão nem no teto em " .. i / 100)
+		if p[3] < 23 then
+			t.check(math.abs(p[1]) < 7 and p[2] > 1 and p[2] < 11, "passa pelo vão em " .. i / 100)
+		end
+	end
 	t.eq(R.Land(base.Time, base.Time, base.Land), 1, "no fim, é toda do jogo")
 	t.eq(R.Land(base.Time - base.Land, base.Time, base.Land), 0)
 	t.eq(R.Land(0, base.Time, base.Land), 0)

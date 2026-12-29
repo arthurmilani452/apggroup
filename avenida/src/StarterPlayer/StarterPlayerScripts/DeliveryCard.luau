@@ -9,7 +9,7 @@
 	                                                              rival = o ladrão rival de quem o saco foi tomado (Game/Rivals)
 	                                                              arm = a arma rara daquele lugar (Game/RareArms): saiu, ou quantas entregas faltam
 	                                                              friends = os UserId dos amigos que estão juntos (Game/Friends): o a mais que veio deles
-	  DeliveryCard.HoldForOrbit()                               - primeira entrega: o cartão espera a volta de câmera acabar
+	  DeliveryCard.HoldForOrbit(segundos?)                      - primeira entrega: o cartão espera a câmera acabar (ela pode demorar tantos segundos para começar)
 	Uma entrega nova troca o cartão da anterior (nunca empilha). A espera pela câmera veio do lote do Codex, testada por ele no Studio.
 ]]
 local Players = game:GetService("Players")
@@ -359,8 +359,8 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 	task.delay(D.Life, close)
 end
 
-function DeliveryCard.HoldForOrbit()
-	holdUntil = os.clock() + D.OrbitGrace
+function DeliveryCard.HoldForOrbit(seconds: number?)
+	holdUntil = os.clock() + (seconds or D.OrbitGrace)
 end
 
 function DeliveryCard.Show(host: GuiObject, order: number, data: any, money: (number) -> string)

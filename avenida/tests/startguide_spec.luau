@@ -59,19 +59,30 @@ return function(t)
 	t.eq(goal(5, { Wallet = 0, Vault = register - 1, Home = true }), "Loot TUT_LOOT")
 	-- o cofre enche sozinho: esvaziou, ele não chama de novo até ela dar uma volta na rua
 	local memory = {}
-	t.eq(goal(5, { Wallet = 0, Vault = 148, Home = true }, memory), "Vault TUT_VAULT")
-	t.eq(goal(5, { Wallet = 148, Vault = 0, Home = true }, memory), "Loot TUT_LOOT")
-	t.eq(goal(5, { Wallet = 148, Vault = 90, Home = true }, memory), "Loot TUT_LOOT", "ficou em casa: continua mandando para a rua")
-	t.eq(goal(5, { Wallet = 148, Vault = 200, Home = false }, memory), "Loot TUT_LOOT")
-	t.eq(goal(5, { Wallet = 238, Vault = 230, Home = true, Delivered = 2 }, memory), "Vault TUT_VAULT", "voltou de um roubo: o cofre encheu de novo")
-	t.eq(goal(5, { Wallet = 148, Vault = slipper - 148, Home = true }, { Full = false }), "Vault TUT_VAULT", "com o cofre já dá para comprar: vai buscar")
+	t.eq(goal(5, { Wallet = 0, Vault = 62, Home = true }, memory), "Vault TUT_VAULT")
+	t.eq(goal(5, { Wallet = 62, Vault = 0, Home = true }, memory), "Loot TUT_LOOT")
+	t.eq(goal(5, { Wallet = 62, Vault = 70, Home = true }, memory), "Loot TUT_LOOT", "ficou em casa: continua mandando para a rua")
+	t.eq(goal(5, { Wallet = 62, Vault = 80, Home = false }, memory), "Loot TUT_LOOT")
+	t.eq(goal(5, { Wallet = 70, Vault = 70, Home = true, Delivered = 2 }, memory), "Vault TUT_VAULT", "voltou de um roubo: o cofre encheu de novo")
+	t.eq(goal(5, { Wallet = 100, Vault = slipper - 100, Home = true }, { Full = false }), "Vault TUT_VAULT", "com o cofre já dá para comprar: vai buscar")
 	-- na rua: com o cofre dá; mas quem já está na avenida termina o roubo antes
-	t.eq(goal(5, { Wallet = 200, Vault = 300 }), "Vault TUT_VAULT")
-	t.eq(goal(5, { Wallet = 200, Vault = 300, Away = true }), "Loot TUT_LOOT")
+	t.eq(goal(5, { Wallet = 80, Vault = 90 }), "Vault TUT_VAULT")
+	t.eq(goal(5, { Wallet = 80, Vault = 90, Away = true }), "Loot TUT_LOOT")
 	-- a segunda volta traz uma coisa nova: a vitrine. Da terceira em diante, ou sem item, o caixa
-	t.eq(goal(5, { Wallet = 148, Delivered = 1 }), "Loot TUT_LOOT")
-	t.eq(goal(5, { Wallet = 148, Delivered = 1, Item = false }), T.TargetShop .. " TUT_ROB")
-	t.eq(goal(5, { Wallet = 148, Delivered = 2 }), T.TargetShop .. " TUT_ROB")
+	t.eq(goal(5, { Wallet = 80, Delivered = 1 }), "Loot TUT_LOOT")
+	t.eq(goal(5, { Wallet = 80, Delivered = 1, Item = false }), T.TargetShop .. " TUT_ROB")
+	t.eq(goal(5, { Wallet = 80, Delivered = 2 }), T.TargetShop .. " TUT_ROB")
+	-- a conta do começo: o primeiro caixa e as notas quase pagam o Chinelo, e a máquina do nível dado de presente rende o resto em menos de meio minuto
+	local pocket = register + C.Notes * C.Value
+	t.check(pocket < slipper and (slipper - pocket) / Config.Farm.Income[T.FarmLevel] <= 30, "da primeira entrega à primeira arma")
+
+	-- o número da pílula: começa no 1, nunca volta e acaba no último
+	local before = 1
+	for step = 1, T.Steps do
+		t.check(T.Count[step] >= before and T.Count[step] <= before + 1, "passo " .. step)
+		before = T.Count[step]
+	end
+	t.check(T.Count[1] == 1 and T.Count[2] == 1 and T.Count[3] == 2 and T.Count[T.Steps] == 3 and #T.Count == T.Steps, "roubar, levar e se armar")
 
 	-- tudo o que ele responde existe: o texto nos dois idiomas (no máximo 4 palavras depois do número, como sempre) e o desenho
 	for step = 1, T.Steps do

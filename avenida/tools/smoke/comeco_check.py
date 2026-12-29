@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Confere o começo de quem é novo do começo ao fim (Config.Start) num servidor do Roblox de verdade, no mapa publicado: o Newcomer (servidor) e o
-StartTrail (tela) de avenida/src ligados um no outro, com um boneco R15 levado pelo caminho da base 4 (a mais longe) até a Pastelaria, a Config.Start.Speed.
+StartTrail (tela) de avenida/src ligados um no outro: um boneco R15 nasce na frente do caixa da Pastelaria e é levado pelo caminho até a base 4 (a mais longe),
+a Config.Start.Speed. E o presente da primeira entrega (o Economy é um dublê: a conta do nível é a de verdade).
 
     python3 avenida/tools/smoke/comeco_check.py             # confere
     python3 avenida/tools/smoke/comeco_check.py --script    # só escreve o script
@@ -93,7 +94,7 @@ Workspace.CurrentCamera = camera
 local pump
 local ok, err = xpcall(function()
 	local Client = makeFolder(ReplicatedStorage, "ClientCheck", CLIENT_SOURCES)
-	local Config, Rules, RouteRules, HeistBook = require(Shared.Config), require(Shared.StartRules), require(Shared.RouteRules), require(Shared.HeistBook)
+	local Config, Rules, RouteRules = require(Shared.Config), require(Shared.StartRules), require(Shared.RouteRules)
 	local S, L = Config.Start, Config.Start.Look
 	local UIKit, FX = require(Client.UIKit), require(Client.FX)
 	UIKit.viewport = function() return Vector2.new(1280, 720) end
@@ -105,23 +106,46 @@ local ok, err = xpcall(function()
 
 	-- o servidor de verdade (Game/Newcomer), com o save e a carteira de mentira, e o terreno do mapa publicado
 	local plot = Workspace.Plots.Plot4
-	local data = { Tutorial = 1, Stats = { Delivered = 0 }, Trail = 0 }
+	local data = { Tutorial = 1, Farm = 1, Stats = { Delivered = 0 }, Trail = 0 }
 	local wallet, told = 0, {}
 	local Registry = require(GameFolder.Registry)
 	Registry.Data = { Get = function() return { Data = data } end }
 	local atHome = true
 	Registry.Plots = { Of = function() return plot end, IsInside = function() return atHome end }
-	Registry.Economy = { AddWallet = function(_, v) wallet += v end, RefreshSpeed = function() end }
+	local granted = {}
+	Registry.Economy = {
+		AddWallet = function(_, v) wallet += v end, RefreshSpeed = function() end,
+		Grant = function(_, wait) table.insert(granted, wait) return require(Shared.PurchaseRules).Grant(data) end,
+	}
 	Registry.Remotes = { NotifyPlayer = function(_, key) table.insert(told, key) end }
 	local Newcomer = require(GameFolder.Newcomer)
 	attributes:SetAttribute("Plot", 4)
 
 	local spawn = plot.Anchors.Spawn.WorldPosition
-	local shop = HeistBook.Find(Config.Tutorial.TargetShop)
-	local from = { X = spawn.X, Z = spawn.Z }
-	local path = RouteRules.Path(from, shop.At, RouteRules.AllDoors())
+	local shop = Workspace.Shops[Config.Tutorial.TargetShop]
+	-- 0) ele nasce na loja: em pé no piso, livre, de frente para o caixa e já ao alcance do botão; o segundo boneco da visita nasce em casa
+	do
+		local body = player.Character.HumanoidRootPart
+		local first = Newcomer.Birth(player)
+		local register, me = shop:FindFirstChild("Register", true), body.CFrame
+		local params = RaycastParams.new()
+		params.FilterType, params.FilterDescendantsInstances, params.RespectCanCollide = Enum.RaycastFilterType.Exclude, { place }, true
+		local floor = Workspace:Raycast(me.Position, Vector3.new(0, -8, 0), params)
+		local around = OverlapParams.new()
+		around.FilterType, around.FilterDescendantsInstances, around.RespectCanCollide = Enum.RaycastFilterType.Exclude, { place }, true
+		local back = Workspace:Raycast(me.Position + Vector3.new(0, 2, 0), -me.LookVector * 40, params)
+		r.birth = {
+			first, Newcomer.Birth(player), (register.Position - me.Position).Magnitude, me.LookVector:Dot(((register.Position - me.Position) * Vector3.new(1, 0, 1)).Unit),
+			floor and me.Position.Y - floor.Position.Y or -1, #Workspace:GetPartBoundsInBox(me * CFrame.new(0, 0.2, 0), Vector3.new(4, 5, 3), around), back and back.Distance or 40,
+			Newcomer.FacesStreet(player),
+		}
+		r.reach = require(Shared.ShopBook).PromptDistance(Config.Tutorial.TargetShop)
+	end
+	data.Tutorial = 3 -- roubou o caixa: hora de voltar para casa
+	local from, home = (Rules.Born()), { X = spawn.X, Z = spawn.Z }
+	local path = RouteRules.Path(from, home, RouteRules.AllDoors())
 	local long = RouteRules.Length(path)
-	local points = Rules.Trail(from, shop.At)
+	local points = Rules.Trail(from, home)
 	local function root() return player.Character.HumanoidRootPart end
 	local function put(d, speed)
 		local x, z, ux, uz = RouteRules.At(path, math.clamp(d, 0, long - 0.01))
@@ -144,7 +168,7 @@ local ok, err = xpcall(function()
 		if walk then
 			gone += S.Speed * dt
 			put(gone, S.Speed)
-			walk = gone < long - 6 -- o caixa fica atrás do balcão: ele para na frente
+			walk = gone < long - 6 -- ele para um pouco antes do meio do quintal
 			if not walk then root().AssemblyLinearVelocity = Vector3.zero end
 		end
 		camera.CFrame = root().CFrame * CFrame.new(0, 5, 12)
@@ -220,9 +244,9 @@ local ok, err = xpcall(function()
 	local was = near.CFrame
 	task.wait(0.2)
 	r.spins = math.deg(select(2, (was.Rotation:Inverse() * near.CFrame.Rotation):ToAxisAngle()))
-	r.first = (Vector3.new(points[1].X - spawn.X, 0, points[1].Z - spawn.Z)).Magnitude
+	r.first = (Vector3.new(points[1].X - from.X, 0, points[1].Z - from.Z)).Magnitude
 
-	-- 2) corre até o caixa: pega as vinte, uma vez cada
+	-- 2) corre até em casa: pega as vinte, uma vez cada
 	cost, frames, worst = 0, 0, 0
 	local texts, mid = {}, nil
 	local t0 = os.clock()
@@ -255,17 +279,17 @@ local ok, err = xpcall(function()
 	task.wait(S.Sum.Hold + S.Sum.Fade + 0.2)
 	r.sumGone = sum().Enabled == false
 
-	-- 3) o malote na mão (passo 3): o servidor recolhe as notas; e quem ainda tinha notas vê as que sobraram encolherem
-	data.Tutorial = 3
+	-- 3) fora da volta para casa (aqui, o passo 2) o servidor recolhe as notas; e quem ainda tinha notas vê as que sobraram encolherem
+	data.Tutorial = 2
 	r.cleaned = until_(1.5, function() return trail() == nil end)
-	local function again() -- só no teste: de volta à base com as vinte no chão
-		data.Tutorial, data.Trail, gone = 1, 0, 0
+	local function again() -- só no teste: de volta à loja com as vinte no chão
+		data.Tutorial, data.Trail, gone = 3, 0, 0
 		put(0)
 		until_(1, function() return trail() ~= nil end)
 		return ready()
 	end
 	r.again = again()
-	data.Tutorial = 3
+	data.Tutorial = 2
 	until_(0.6, function() return attributes:GetAttribute("Trail") == nil end)
 	task.wait(L.Pop / 2)
 	local shrinking = trail() and noteAt(1)
@@ -314,7 +338,7 @@ local ok, err = xpcall(function()
 	old:Destroy()
 
 	-- 6) gráficos leves e menos movimento: sem brilho nem riscos, as notas paradas, de frente para quem vem
-	data.Tutorial = 3
+	data.Tutorial = 2
 	until_(1.5, function() return trail() == nil end)
 	attributes:SetAttribute("LowGfx", true)
 	attributes:SetAttribute("LessMotion", true)
@@ -327,14 +351,14 @@ local ok, err = xpcall(function()
 	local come = Vector3.new(points[1].X - points[3].X, 0, points[1].Z - points[3].Z).Unit
 	r.faces = { (near.Position - was.Position).Magnitude, near.CFrame.LookVector:Dot(come), near.CFrame.LookVector.Y }
 	local quiet = puffs
-	stand(12) -- longe da base: a volta conta como pulo de lugar e não varre as de lá
+	stand(12) -- longe da loja: a volta conta como pulo de lugar e não varre as de lá
 	task.wait(0.4)
 	r.lowPuffs = puffs - quiet
 	attributes:SetAttribute("LowGfx", nil)
 	attributes:SetAttribute("LessMotion", nil)
 
 	-- 7) quando a nota do Blender tiver ID: o servidor a carrega e pinta, e é ela que aparece
-	data.Tutorial = 3
+	data.Tutorial = 2
 	until_(1.5, function() return trail() == nil end)
 	local models = Instance.new("Folder")
 	models.Name = "Models3D"
@@ -357,6 +381,7 @@ local ok, err = xpcall(function()
 	models:Destroy()
 
 	-- 8) a primeira entrega: o turbo e os riscos acabam na hora, e o laço da tela para sozinho
+	r.gift = { Newcomer.Gift(player) or -1, data.Farm, Newcomer.Gift(player) or -1, #granted, granted[1] or -1 }
 	data.Stats.Delivered, data.Tutorial = 1, 4
 	r.turboOff = until_(0.6, function() return attributes:GetAttribute("Turbo") == nil end)
 	task.wait(0.1)
@@ -395,6 +420,11 @@ def check(result):
         lines.append(("ok     " if ok else "FALHOU ") + text)
 
     row(not get("err"), f"o começo roda inteiro sem erro {get('err') or ''}")
+    birth = get("birth") or [False, True, 99, 0, 0, 9, 0, False]
+    row(birth[0] is True and birth[1] is False and birth[7] is True, f"o primeiro boneco da visita nasce na loja; o segundo vai para casa ({birth[0]}, {birth[1]})")
+    row(birth[2] + 0.3 < (get("reach") or 0) and birth[3] > 0.99, f"de frente para o caixa e já ao alcance do botão ({birth[2]:.1f} de {get('reach')} studs)")
+    row(2.5 < birth[4] < 3.6 and birth[5] == 0 and birth[6] > 13, f"em pé no piso, sem encostar em nada e com espaço para a câmera ({birth[4]:.2f} do chão, {birth[5]} peças, {birth[6]:.0f} livres atrás)")
+    row(get("gift") == [2, 2, -1, 1, 1], f"a primeira entrega dá um nível da base, uma vez só ({get('gift')})")
     row(get("early") and get("attrs") == [0, True], f"com a tela de título não há nota nem risco, e o servidor já ligou o turbo ({get('attrs')})")
     row(get("lights") and 0 < (get("wave") or 0) < 20, f"ele aparece e as notas acendem em onda ({get('wave')} depois de 0,35 s)")
     row(get("all") == [20, 20, 20], f"vinte notas, cada uma com a luz dela no chão ({get('all')})")
@@ -403,7 +433,7 @@ def check(result):
     row(abs(size[0] - 4.455) < 0.02 and abs(size[1] - 4.455) < 0.02 and get("pieces") == 4, f"sem o modelo enviado, a nota de peças, do tamanho certo ({size[0]:.2f} a {size[1]:.2f} studs, {get('pieces')} peças)")
     row(10 < (get("spins") or 0) < 45, f"elas giram ({get('spins')} graus em 0,2 s)")
     row(get("guiding") is True and get("still", [0, 1])[1] == 0, f"elas guiam no lugar das setas, e parado não há risco ({get('guiding')}, {get('still')})")
-    row(abs((get("time") or 0) - ((get("long") or 0) - 6) / (get("speed") or 1)) < 0.6, f"da base 4 até a frente do caixa em {get('time')} s correndo ({get('long')} studs)")
+    row(abs((get("time") or 0) - ((get("long") or 0) - 6) / (get("speed") or 1)) < 0.6, f"do caixa até a base 4 em {get('time')} s correndo ({get('long')} studs)")
     texts = get("texts") or []
     row(get("wallet") == 40 and get("full") is True, f"o servidor pagou cada nota uma vez: ${get('wallet')}")
     row(texts and texts[-1] == "+$40" and texts == sorted(texts, key=lambda t: int(t[2:])), f"o número em cima da cabeça soma até o fim ({', '.join(texts)})")
@@ -414,7 +444,7 @@ def check(result):
     row(get("left") == [0, 20, 0] and get("after") is False and get("sumGone") is True, f"no fim não sobra nota nem luz, e o número some ({get('left')})")
     cost = get("cost") or [99, 99, 0]
     row(cost[0] < 1, f"o que custa: {cost[0]:.2f} ms por quadro correndo (o pior quadro, {cost[1]:.1f} ms, em {cost[2]})")
-    row(get("cleaned") is True and get("again") is True, "com o malote na mão a pasta das notas some")
+    row(get("cleaned") is True and get("again") is True, "fora da volta para casa a pasta das notas some")
     row(0 < (get("shrinks") or -1) < 4 and get("gone") is True, f"as que sobraram encolhem antes de sumir ({get('shrinks')})")
     row(get("takes") and get("flown") and get("back") and get("jumped") == 1, f"nota que o servidor não confirmou volta para o chão; pulo de lugar não varre o caminho ({get('jumped')})")
     row(get("knocked") == [1, 0], f"caído ele não pega nem recebe ({get('knocked')})")

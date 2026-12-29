@@ -27,7 +27,7 @@ def test_os_cortes_vem_dos_quadros_da_cena():
     """Mudou o tempo de um quadro? A música tem de ser refeita: os três instantes saem do Config, não de número escrito aqui."""
     hole, home, end = entrada.cuts(_read(CONFIG))
     assert (hole, home, end) == pytest.approx((11.35, 13.75, 16.85))
-    fake = 'Config.Opening = {\n\tShots = {\n\t\t{ Id = "saida", Time = 2 },\n\t\t{ Id = "bueiro", Time = 1.5 },\n\t\t{ Id = "base", Time = 3 },\n\t},\n}\n'
+    fake = 'Config.Opening = {\n\tShots = {\n\t\t{ Id = "saida", Time = 2 },\n\t\t{ Id = "bueiro", Time = 1.5 },\n\t\t{ Id = "caixa", Time = 3 },\n\t},\n}\n'
     assert entrada.cuts(fake) == pytest.approx((2, 3.5, 6.5))
 
 

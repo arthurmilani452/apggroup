@@ -4,9 +4,11 @@
 	`data` é o save; `mask` é o data.Trail, um bit por nota que ele já pegou; pontos são { X, Z } no chão.
 	  StartRules.Fresh(data)                 - ainda não fez a primeira entrega?
 	  StartRules.Speed(base, data)           - a velocidade: a do começo, se for maior que a dele
-	  StartRules.Street(data)                - ainda vai para a loja do tutorial? (nasce virado para a rua)
-	  StartRules.Notes(data)                 - as notas estão no chão para ele?
-	  StartRules.Trail(de, até)              - onde fica cada nota: em cobra em volta do caminho das setas do tutorial (RouteRules)
+	  StartRules.Born()                      - onde ele nasce, dentro da loja do tutorial: { X, Z } e para que lado do Z ele olha (1 ou -1)
+	  StartRules.Gift(data)                  - a primeira entrega dá um nível da base de presente a este save?
+	  StartRules.Homeward(data)              - roubou o caixa e ainda não chegou em casa? (é quando as notas aparecem)
+	  StartRules.Notes(data)                 - ainda há notas no chão para ele?
+	  StartRules.Trail(de, até)              - onde fica cada nota, da loja até a casa: em cobra em volta do caminho das setas do tutorial (RouteRules)
 	  StartRules.Sweep(notas, mask, a, b, r) - as que faltam a até r studs do trecho de a até b (os índices)
 	  StartRules.Near(notas, mask, p)        - a distância até a mais perto das que faltam (nil = nenhuma)
 	  StartRules.Has / Add(mask, i)          - já pegou a i? / a marca com a i
@@ -24,6 +26,7 @@
 ]]
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
+local LevelRules = require(script.Parent.LevelRules)
 local RouteRules = require(script.Parent.RouteRules)
 
 export type Point = RouteRules.Point
@@ -150,12 +153,22 @@ function StartRules.Left(mask: any): number
 	return left
 end
 
-function StartRules.Street(data: any): boolean
-	return StartRules.Fresh(data) and (tonumber(data.Tutorial) or 0) <= C.NoteSteps
+function StartRules.Homeward(data: any): boolean
+	return StartRules.Fresh(data) and (tonumber(data.Tutorial) or 0) == C.NoteStep
 end
 
 function StartRules.Notes(data: any): boolean
-	return StartRules.Street(data) and clean(data.Trail) ~= FULL
+	return StartRules.Homeward(data) and clean(data.Trail) ~= FULL
+end
+
+function StartRules.Born(): (Point, number)
+	local shop, R = Config.Shops[T.TargetShop], Config.Route
+	return { X = shop.Start + R.ShopX, Z = shop.Side * (R.ShopZ - C.Born.Back) }, shop.Side
+end
+
+-- só quem ainda está no primeiro nível: quem já comprou o segundo não perde nada, e ninguém ganha duas vezes
+function StartRules.Gift(data: any): boolean
+	return type(data) == "table" and LevelRules.Level(data) < T.FarmLevel
 end
 
 function StartRules.Trail(from: Point, to: Point): { Point }

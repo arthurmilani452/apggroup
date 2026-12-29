@@ -878,7 +878,13 @@ local function deliver(player: Player, state: Carrier)
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then
-			Registry.Remotes.Event:FireClient(player, "FirstDelivery", {})
+			local given, level = pcall(function(): number? -- a base sobe um nível de presente
+				return if Registry.Newcomer then Registry.Newcomer.Gift(player) else nil
+			end)
+			if not given then
+				warn("[Carry] Newcomer.Gift falhou:", level)
+			end
+			Registry.Remotes.Event:FireClient(player, "FirstDelivery", { gift = if given then level else nil })
 		end
 		if root then
 			Registry.Remotes.Effect:FireAllClients("CashRain", root.Position)

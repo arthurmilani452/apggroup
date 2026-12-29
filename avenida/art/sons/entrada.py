@@ -38,17 +38,17 @@ TARGET, LIMIT = -18.0, -3.0  # LUFS e dBFS
 
 
 def cuts(config):
-    """Os segundos da cena em que ela corta para o bueiro e para a base, e o fim (do Config.Opening)."""
+    """Os segundos da cena em que ela corta para o bueiro e para o caixa, e o fim (do Config.Opening)."""
     block = config.split("Config.Opening = {", 1)[1].split("\n}\n", 1)[0]
     at, out = 0.0, {}
     for shot in re.findall(r'Id = "(\w+)", Time = ([\d.]+)', block):
         out[shot[0]] = at
         at += float(shot[1])
-    return out["bueiro"], out["base"], at
+    return out["bueiro"], out["caixa"], at
 
 
 def fit(x, hole, home, end):
-    """A música no tempo da cena: até a pancada, o silêncio do bueiro, e a volta na base."""
+    """A música no tempo da cena: até a pancada, o silêncio do bueiro, e a volta no caixa."""
     n = make.seconds_to_samples
     first = x[n(HIT - hole): n(HIT + home - hole - LEAD)].copy()
     rest = x[n(BACK - LEAD):].copy()

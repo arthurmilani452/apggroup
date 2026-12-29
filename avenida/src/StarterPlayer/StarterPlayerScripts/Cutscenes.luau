@@ -42,6 +42,7 @@ local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local HeistRules = require(Shared:WaitForChild("HeistRules"))
 local CutRules = require(Shared:WaitForChild("CutRules"))
 local OpeningRules = require(Shared:WaitForChild("OpeningRules"))
+local StartRules = require(Shared:WaitForChild("StartRules"))
 -- a cena de abertura é um extra: se o módulo dela falhar, o título segue sem ela
 local openingLoaded, Opening = pcall(function()
 	return require(script.Parent:WaitForChild("Opening")) :: any
@@ -798,7 +799,7 @@ end
 -- o boneco de verdade durante a cena de abertura: nasce atrás dela, invisível e parado, sem o direcional nem os botões de ação na tela
 type Double = {
 	Hold: () -> (), -- prende os controles (de novo, se eles só chegaram agora)
-	Here: () -> boolean, -- já está na base dele?
+	Here: () -> boolean, -- já está na frente do caixa?
 	Eye: () -> CFrame?, -- a câmera do Roblox atrás dele, como quando se nasce
 	Show: () -> (), -- aparece
 	Free: () -> (), -- aparece e anda
@@ -855,8 +856,8 @@ local function backstage(): Double
 			controls(false)
 		end,
 		Here = function()
-			local root, plot = rootPart(), plotModel(nil)
-			return root ~= nil and plot ~= nil and (root.Position - plotCenter(plot)).Magnitude < 14
+			local root, at = rootPart(), StartRules.Born()
+			return root ~= nil and (root.Position - Vector3.new(at.X, root.Position.Y, at.Z)).Magnitude < 14
 		end,
 		Eye = function()
 			local root = rootPart()
@@ -958,8 +959,14 @@ function Cutscenes.Title(onPlay: () -> ())
 		sign()
 	end
 
-	-- quem pula a abertura no meio: a base vista de cima até o boneco nascer (ou a praça, se ainda não há terreno)
+	-- quem pula a abertura no meio: a fachada da loja em que ele vai nascer, até o boneco chegar. Quem já entregou nasce em casa: a base vista de cima
+	-- (ou a praça, se ainda não há terreno)
 	local function landing(): CFrame
+		if OpeningRules.Wants(true, player:GetAttribute("Tutorial")) then
+			local at, side = StartRules.Born()
+			local L = TC.Shop
+			return CFrame.lookAt(Vector3.new(at.X, L.Up, at.Z - side * L.Back), Vector3.new(at.X, L.Look, at.Z))
+		end
 		local model = plotModel(nil)
 		if model then
 			local at = plotCenter(model)
@@ -1165,7 +1172,7 @@ function Cutscenes.Title(onPlay: () -> ())
 		finish()
 	end)
 
-	-- a primeira vez: a cena de abertura, que acaba na base com a câmera do jogo. false = não deu para montar
+	-- a primeira vez: a cena de abertura, que acaba na frente do caixa da Pastelaria com a câmera do jogo. false = não deu para montar
 	local function playOpening(): boolean
 		if not openingLoaded or not content or not gui then
 			return false
@@ -1195,7 +1202,7 @@ function Cutscenes.Title(onPlay: () -> ())
 		local behind = backstage()
 		double = behind
 
-		-- na cena não há nada por cima: só as faixas, o Pular e, no fim, a legenda da base
+		-- na cena não há nada por cima: só as faixas, o Pular e, no fim, a legenda
 		local function film(on: boolean)
 			group.Visible = not on
 			for _, bar in bars or {} do
@@ -1214,7 +1221,7 @@ function Cutscenes.Title(onPlay: () -> ())
 			ZIndex = 4,
 			Parent = screen,
 		}, {
-			UI.label({ Name = "Texto", Size = UDim2.fromScale(1, 1), Text = Locale.T("OPENING_BASE"), TextScaled = false, TextSize = K.Size, StrokeThickness = 2.5 }),
+			UI.label({ Name = "Texto", Size = UDim2.fromScale(1, 1), Text = Locale.T("OPENING_LAST"), TextScaled = false, TextSize = K.Size, StrokeThickness = 2.5 }),
 		})
 		UI.autoScale(caption)
 		local skip = skipButton(screen, finish)

@@ -14,9 +14,9 @@ return function(t)
 	end
 
 	-- os seis textos
-	local b = V.Button(snap({ Wallet = 500 }), "Weapon", "Chinelo")
-	t.eq(b.Ok, true) t.eq(b.Key, "SHOP_BTN_BUY") t.eq(b.Kind, "Weapon") t.eq(b.Money, 500) t.eq(b.Note, nil)
-	b = V.Button(snap({ Wallet = 499 }), "Weapon", "Chinelo")
+	local b = V.Button(snap({ Wallet = 150 }), "Weapon", "Chinelo")
+	t.eq(b.Ok, true) t.eq(b.Key, "SHOP_BTN_BUY") t.eq(b.Kind, "Weapon") t.eq(b.Money, 150) t.eq(b.Note, nil)
+	b = V.Button(snap({ Wallet = 149 }), "Weapon", "Chinelo")
 	t.eq(b.Ok, false) t.eq(b.Key, "SHOP_BTN_MONEY") t.eq(b.Args.amount, 1)
 	b = V.Button(snap({ Wallet = 100, Parts = 4, Weapons = { Soco = 1, Chinelo = 1 } }), "Weapon", "Chinelo")
 	t.eq(b.Ok, true) t.eq(b.Key, "SHOP_BTN_STAR") t.eq(b.Kind, "Star", "a arma que ele já tem pede a estrela") t.eq(b.Money, 100) t.eq(b.Parts, 4)

@@ -100,7 +100,7 @@ Config.Pistons = {
 -- SERVIDOR DOS TERRENOS (GDD 5, 10)
 ---------------------------------------------------------------------
 Config.Plots = {
-	TitleTimeout = 24, -- espera pelo TitleDone antes de criar o personagem (s): passa da hora em que a abertura chega na base
+	TitleTimeout = 24, -- espera pelo TitleDone antes de criar o personagem (s): passa da hora em que a abertura chega na loja em que ele nasce
 	TitleDoneRate = 2, -- pedidos TitleDone por segundo por jogador
 	SpawnLift = 3, -- o personagem nasce tantos studs acima do ponto Spawn
 	ReloadDelay = 2, -- se o Humanoid morrer, recria o personagem depois disso (s). O "Redefinir" do menu não passa por aqui (Config.Reset)
@@ -1260,7 +1260,7 @@ Config.Carry = {
 -- Heavy dos rivais). Gate = o que tira do portão da base, que não mudou: o portão e os chefões (o carro-forte e o DELEGADO ROBÔ) não ficam mais fáceis com arma forte
 Config.Weapons = {
 	Soco = { Index = 1, Kind = "Melee", Damage = 13, Gate = 5, Range = 5, Cooldown = 0.5, Price = 0, Knockback = 2.5, Lift = 7, Enabled = true },
-	Chinelo = { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 500, Returns = true, Enabled = true },
+	Chinelo = { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 150, Worth = 500, Returns = true, Enabled = true }, -- custava 500 até 29/12: a primeira arma vem logo depois da primeira entrega. Worth = o valor de que saem os preços dos minérios dela, que ficaram iguais
 	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 27, Gate = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
 	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 34, Gate = 66, Range = 6, Cooldown = 0.8, Price = 25000, Blueprint = true, Enabled = true },
 	Estilingue = { Index = 5, Kind = "Ranged", Damage = 30, Gate = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
@@ -2493,6 +2493,7 @@ Config.Tutorial = {
 	TargetShop = "Pastelaria", -- passos 1 e 2: o caixa dessa loja
 	WeaponId = "Chinelo", -- passo 5: a arma a comprar (qualquer outra também serve: StartRules.Armed)
 	Enough = 5, -- a partir desta entrega o passo 5 vale como feito
+	Count = { 1, 1, 2, 3, 3 }, -- o número que a pílula mostra em cada passo: ele nasce na loja (o 1 se faz sozinho) e a base vem de presente (o 4 também)
 	FarmLevel = 2, -- passo 4 vale como feito a partir deste nível de Farm
 	-- pílula no topo
 	PillW = 400, PillH = 46, PillWProgress = 540, ProgressW = 150, PrizeSize = 62, Gap = 6, -- PrizeSize: o desenho do que se compra, na ponta da pílula
@@ -2504,15 +2505,18 @@ Config.Tutorial = {
 	UiArrow = { Size = 72, Gap = 8, Bounce = 12, BounceTime = 0.4 },
 }
 
--- O começo de quem é novo (Shared/StartRules; no servidor, o Game/Newcomer; na tela, o StarterPlayerScripts/StartTrail). Até a primeira entrega ele
--- corre mais, e as notas que caíram do saco na fuga marcam o caminho até a loja do tutorial: ele já nasce virado para elas. O servidor decide a
--- velocidade e paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
+-- O começo de quem é novo (Shared/StartRules; no servidor, o Game/Newcomer; na tela, o StarterPlayerScripts/StartTrail). Ele nasce DENTRO da loja do
+-- tutorial, na frente do caixa, e já rouba (dono, 29/12: de 267 pessoas, 119 saíam antes do primeiro roubo, no caminho da base até a loja). Até a primeira
+-- entrega corre mais, e as notas marcam a volta para casa. Na primeira entrega a base sobe um nível de presente (Gift). O servidor decide a velocidade e
+-- paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
 Config.Start = {
 	Speed = 44, -- a velocidade até a primeira entrega (147 km/h, a da esteira no nível 33, de 80); com o malote, menos 25% como sempre
 	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
-	NoteSteps = 2, -- as notas ficam no chão até este passo: do 3 em diante ele volta para casa
+	NoteStep = 3, -- as notas ficam no chão neste passo: ele roubou e volta para casa
+	Born = { Back = 7, Floor = 0.2 }, -- onde ele nasce: a tanto do meio do caixa, de frente para ele e já ao alcance do botão; Floor = a altura do piso da loja
+	Gift = { Wait = 1 }, -- o presente da primeira entrega: tanto depois dela a base cresce (a tela guarda a de antes nesse meio tempo)
 	Notes = 20, Value = 2, -- quantas, e quanto vale cada uma: 40 no total, menos que o primeiro roubo (60)
-	First = 12, Last = 13, -- pelo caminho: a primeira a tanto de onde ele nasce, a última a tanto do caixa
+	First = 12, Last = 40, -- pelo caminho: a primeira a tanto do caixa, a última a tanto da porta de casa (antes do portão: passou dele, entregou)
 	Sway = 4, -- em cobra onde o caminho é reto: a até tanto do meio, de um lado e do outro, para nem ele nem a de trás esconderem a da frente
 	Reach = 5.5, Slack = 3.5, -- a tela pega a nota a até tanto do corpo; o servidor aceita mais Slack (a rede atrasa)
 	Check = 0.15, Jump = 40, -- o servidor confere a cada tanto; de uma conferência à outra, mais longe que Jump é pulo de lugar e não varre o caminho
@@ -2578,7 +2582,7 @@ Config.Cutscenes = {
 		Dive = { From = 0.75, Blend = 0.25, Least = 0.7 },
 		Play = { Y = 0.87, W = 300, H = 84 }, PulseEvery = 1.4, PulseAmount = 0.05,
 		-- quem pula a abertura no meio vê a base de cima (recuado e acima dela) até o boneco nascer; sem terreno ainda, a praça
-		Land = { Back = 70, Up = 34 }, NoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } },
+		Land = { Back = 70, Up = 34 }, Shop = { Back = 48, Up = 13, Look = 9 }, NoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } },
 	},
 	-- primeira entrega: gira em volta da casa (Seconds) enquanto o dinheiro cai
 	Orbit = { Seconds = 2, Radius = 36, Height = 24, Turn = 150, LookUp = 3 },
@@ -2949,36 +2953,37 @@ Config.Opening = {
 			Beam = { Who = "Helicoptero", At = { 0, 0.6, 2.9 }, Wide = 5, Path = { { 0, 1131, 0.2, -11 }, { 0.6, 1126, 0.2, 0 }, { 1.05, 1115, 0.2, 1 }, { 1.6, 1108, 0.2, 12 }, { 2.2, 1117, 0.2, 15 }, { 3, 1113, 0.2, 11 } } },
 			Lid = { At = { 1113.27, 0.24, 9 }, Keys = { { 0, 0, 0, 0, 0, 0, 0 }, { 1.26, 0, 0, 0, 0, 0, 0 }, { 1.46, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.05, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.28, 0, 0, 0, 0, 0, 0 } } },
 		},
-		{ -- o bueiro da base: ele espia de tampa na cabeça, a viatura passa reto na cara da câmera, e ele pula para fora
-			Id = "bueiro", Time = 2.4, Still = 0.5, Base = true, Wail = { { 0, 0.3, 1.04 }, { 0.8, 0.7, 1.05 }, { 1.2, 1, 1 }, { 1.45, 0.6, 0.94 }, { 2.4, 0.2, 0.93 } }, Star = { 0, 46 }, Sounds = { { 1.42, "HideIn" } },
+		{ -- o bueiro da Pastelaria (daqui em diante as medidas são de onde a pessoa nasce, na frente do caixa: -Z é o caixa, +Z a rua): ele espia de tampa na
+		  -- cabeça, a viatura passa reto na cara da câmera, e ele pula para fora e corre para a porta
+			Id = "bueiro", Time = 2.4, Still = 0.5, Base = true, Shop = "Pastelaria", Wail = { { 0, 0.3, 1.04 }, { 0.8, 0.7, 1.05 }, { 1.2, 1, 1 }, { 1.45, 0.6, 0.94 }, { 2.4, 0.2, 0.93 } }, Star = { 0, 34 }, Sounds = { { 1.42, "HideIn" } },
 			Camera = {
-				{ 0, { 1.6, 2, 57.6 }, { 0, 2.5, 46 }, 32, 2 },
-				{ 1.15, { 1.4, 2.1, 57.4 }, { 0, 2.6, 46 }, 31, 0 },
-				{ 1.6, { 1.5, 2.4, 58.4 }, { 0, 4.4, 45 }, 48, -1 },
-				{ 2.4, { 0.6, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
+				{ 0, { 1.6, 2, 45.6 }, { 0, 2.5, 34 }, 32, 2 },
+				{ 1.15, { 1.4, 2.1, 45.4 }, { 0, 2.6, 34 }, 31, 0 },
+				{ 1.6, { 1.5, 2.4, 46.4 }, { 0, 4.4, 33 }, 48, -1 },
+				{ 2.4, { 0.6, 3.6, 48 }, { 0, 5.6, 30 }, 52, 0 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 46, 180 }, { 1.72, 0, 0, 46, 180 }, { 2.05, 0, 0, 45.4, 340 }, { 2.4, 0, 0, 40.5, 360 } },
+			Actors = { { Who = "Robber", Path = { { 0, 0, -0.1, 34, 180 }, { 1.72, 0, -0.1, 34, 180 }, { 2.05, 0, -0.1, 33.4, 340 }, { 2.4, 0, 0, 26, 360 } },
 				Clips = { { Name = "SewerPeek", T = 0, Seconds = 1.4 }, { Name = "SewerUp", T = 1.4, Seconds = 0.86 } } } },
-			Props = { { Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0.7, -52, 0, 52.4, -90 }, { 1.7, 40, 0, 52.1, -90 } } } },
+			Props = { { Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0.7, -52, -0.1, 40.4, -90 }, { 1.7, 40, -0.1, 40.1, -90 } } } },
 			Smoke = { { Who = "Viatura1", From = 0.7, To = 1.7, Every = 0.022, Life = 0.42, At = { { 2.7, 0, 4.9 }, { 2.7, 0, 7.2 } }, Size = { 0.5, 1.5 }, Wide = 1.1, Rise = 0.5, Color = { 236, 224, 194 } } },
-			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
+			Lid = { At = { 0, 0.04, 34 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
 				{ 1.38, 0, 0, 0, 0, 0, 0 }, { 1.75, 3.4, 6, 2, 170, 0, 120 }, { 2.2, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
-		{ -- a base: a câmera entra atrás dele, bem perto do chão; ele se vira e comemora com a casa acesa atrás, ela sobe dando a volta, ele gira e, no meio
-		  -- do giro, já é a pessoa. A volta acaba nas costas dele: já é o jogo, com a praça e o letreiro aceso lá na frente
-			Id = "base", Time = 3.1, Still = 1.35, Base = true, Join = true, Land = 0.5, Swap = 2.08, Caption = { 0.6, 2.7 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 0.95, "LevelUp" }, { 1.92, "Throw" }, { 2.08, "Tchaching" } },
+		{ -- o caixa: a câmera entra na loja atrás dele, bem perto do chão; ele freia na frente do caixa, vira para nós e faz a festa ("só mais um roubo…"), gira de
+		  -- volta para o caixa e, no meio do giro, já é a pessoa. A câmera sobe nas costas dele: já é o jogo, com o botão de roubar na mão
+			Id = "caixa", Time = 3.1, Still = 1.6, Base = true, Join = true, Land = 0.5, Swap = 2.08, Caption = { 0.6, 2.7 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 1.2, "LevelUp" }, { 1.92, "Throw" }, { 2.08, "Tchaching" } },
 			Camera = {
-				{ 0, { 0.6, 3.6, 60 }, { 0, 5.6, 42 }, 52, 0 },
-				{ 0.7, { 2.2, 3.2, 40.6 }, { 0, 5, 24 }, 54, 0 },
-				{ 1.35, { 5.4, 3.4, 35.4 }, { 0, 4.4, 24 }, 52, 0 },
-				{ 1.85, { 10.4, 7.6, 30 }, { 0, 4.2, 24 }, 54, 0 },
-				{ 2.4, { 10.6, 10.4, 18 }, { 0, 4.2, 24 }, 60, 0 },
-				{ 3.1, { 0, 7.9, 11.9 }, { 0, 4.7, 24 }, 70, 0 },
+				{ 0, { 0.6, 3.6, 48 }, { 0, 5.6, 30 }, 52, 0 },
+				{ 0.8, { 1.6, 3.2, 17 }, { 0, 5, 0 }, 54, 0 },
+				{ 1.35, { 3.6, 3.4, 11.4 }, { 0, 4.4, 0 }, 50, 0 },
+				{ 1.85, { 4.2, 4.4, 10.8 }, { 0, 4.2, 0 }, 52, 0 },
+				{ 2.4, { 2.6, 6.8, 11.4 }, { 0, 4.3, 0 }, 62, 0 },
+				{ 3.1, { 0, 7.9, 12.1 }, { 0, 4.7, 0 }, 70, 0 },
 			},
-			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 40.5, 360 }, { 0.8, 0, 0.1, 24, 360 }, { 1.08, 0, 0.1, 24, 180 }, { 1.86, 0, 0.1, 24, 180 }, { 2.3, 0, 0.1, 24, -180 } }, Clips = { { Name = "Escaped", T = 0.98, Seconds = 0.9 } } } },
+			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 26, 360 }, { 1.2, 0, 0, 0, 360 }, { 1.4, 0, 0, 0, 180 }, { 1.92, 0, 0, 0, 180 }, { 2.32, 0, 0, 0, 0 } }, Clips = { { Name = "Escaped", T = 1.28, Seconds = 0.76 } } } },
 			Smoke = { { Who = "Robber", From = 2.08, To = 2.12, Every = 0.03, Life = 0.42, At = { { -1, 0.3, 0 }, { 1, 0.3, 0 }, { 0, 0.3, 1 }, { 0, 0.3, -1 }, { 0, 1.8, 0 }, { 0, 3.4, 0 } }, Size = { 1.4, 2.9 }, Wide = 2.6, Rise = 0.5, Color = { 255, 240, 226 } } },
 			Cash = { { Who = "Robber", From = 2.04, To = 2.22, Every = 0.012, Life = 1.5, At = { { 0, 3.4, 0 } }, Up = 17, Back = 0, Wide = 15, Fall = 5, Floor = 0.2 } },
-			Lid = { At = { 0, 0.14, 46 }, Keys = { { 0, 2.6, 0.1, 2.9, 360, 0, 360 } } },
+			Lid = { At = { 0, 0.04, 34 }, Keys = { { 0, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
 	},
 }
