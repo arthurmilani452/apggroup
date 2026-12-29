@@ -4,7 +4,7 @@
 	cfg = Config.Store; own = { [chave] = true } (o StoreRules.State.Own); now = segundos de um relógio que só anda.
 	  OfferRules.New(now)                          -> a memória desta entrada: { Began, Last?, Shown, Count, Sum }
 	  OfferRules.Delivered(cfg, memory, amount)    -> guarda a entrega; true se foi "boa" (Rich vezes a média das outras, depois de Deliveries)
-	  OfferRules.Wants(cfg, own, key)              -> esse item está à venda e ainda serve para ele?
+	  OfferRules.Wants(cfg, own, key)              -> esse item está à venda e ainda serve para ele? (o 4x, só para quem já tem o 2x)
 	  OfferRules.Pick(cfg, memory, own, moment, now, skip?) -> a chave a oferecer, ou nil. skip = { [chave] = true }: agora não
 	  OfferRules.Show(memory, key, now)            -> apareceu: conta o respiro (Every) e as vezes do item (PerItem)
 	  OfferRules.Calm(t)                           -> dá para mostrar agora? Nunca em perseguição, com o malote, caído, escondido, em cena, com um painel
@@ -45,7 +45,7 @@ function OfferRules.Wants(cfg: any, own: { [string]: boolean }, key: string): bo
 		end
 	end
 	local item = cfg.Items[key]
-	return item ~= nil and StoreRules.ForSale(cfg, key) and (item.Kind == "Product" or not StoreRules.Useless(cfg, own, key))
+	return item ~= nil and StoreRules.ForSale(cfg, key) and not StoreRules.Low(cfg, own, key) and (item.Kind == "Product" or not StoreRules.Useless(cfg, own, key))
 end
 
 function OfferRules.Pick(cfg: any, memory: Memory, own: { [string]: boolean }, moment: string, now: number, skip: { [string]: boolean }?): string?

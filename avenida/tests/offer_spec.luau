@@ -76,13 +76,33 @@ return function(t)
 	-- quem já tem não vê de novo; o que se gasta continua valendo
 	do
 		local cfg, memory = open(), R.New(0)
-		t.eq(R.Pick(cfg, memory, { Money = true }, "Delivery", 9000), "Vip", "quem já tem não vê de novo; o que se gasta continua valendo")
-		t.eq(R.Pick(cfg, memory, { Money = true, Vip = true }, "Delivery", 9000), nil, "quem já tem não vê de novo; o que se gasta continua valendo")
+		t.eq(R.Pick(cfg, memory, { Money = true, Money4 = true }, "Delivery", 9000), "Vip", "quem já tem não vê de novo; o que se gasta continua valendo")
+		t.eq(R.Pick(cfg, memory, { Money = true, Money4 = true, Vip = true }, "Delivery", 9000), nil, "quem já tem não vê de novo; o que se gasta continua valendo")
 		t.eq(R.Wants(cfg, { Turbo = true }, "Turbo"), true, "quem já tem não vê de novo; o que se gasta continua valendo")
 		t.eq(R.Wants(cfg, { Ninja = true, Rabiola = true, Pombo = true }, "Kit"), false, "quem já tem não vê de novo; o que se gasta continua valendo") -- já tem tudo o que vem no kit
 		t.eq(R.Wants(cfg, { Vovo = true, Ninja = true }, "Outfits"), true, "quem já tem não vê de novo; o que se gasta continua valendo")
 		t.eq(R.Wants(cfg, { Vovo = true, Ninja = true, Caramelo = true }, "Outfits"), false, "quem já tem não vê de novo; o que se gasta continua valendo")
 		t.eq(R.Pick(cfg, memory, {}, "Home", 9000, { Kit = true, Turbo = true }), "Outfits", "quem já tem não vê de novo; o que se gasta continua valendo")
+	end
+
+	-- o 4x: só para quem já tem o 2x, na mesma hora, com o mesmo respiro
+	do
+		local cfg, memory = open(), R.New(0)
+		for _, x in { { "Money", "Money4", "Delivery" }, { "Train", "Train4", "Tread" } } do
+			local two, four, moment = x[1], x[2], x[3]
+			t.eq(R.Wants(cfg, {}, four), false, four .. " para quem não tem o 2x: nunca")
+			t.eq(R.Wants(cfg, { [two] = true }, four), true, four .. " para quem tem o 2x")
+			t.eq(R.Wants(cfg, { [two] = true, [four] = true }, four) or R.Wants(cfg, { [four] = true }, two), false, "quem tem o 4x não vê mais nenhum dos dois")
+			t.eq(R.Pick(cfg, memory, {}, moment, 9000), two, "primeiro o 2x")
+			t.eq(R.Pick(cfg, memory, { [two] = true }, moment, 9000), four, "depois o 4x")
+			local shown = R.New(0)
+			R.Show(shown, four, 9000)
+			t.eq(R.Pick(cfg, shown, { [two] = true }, moment, 9000 + O.Every - 1), nil, "o respiro é o de sempre")
+			local waiting = open()
+			waiting.Items[four].Id = 0
+			t.eq(R.Pick(waiting, R.New(0), { [two] = true }, moment, 9000), if moment == "Delivery" then "Vip" else nil, "sem número, a oferta não fala do 4x")
+		end
+		t.eq(O.Every .. "," .. O.First .. "," .. O.PerItem, "300,330,2", "os respiros não mudaram")
 	end
 
 	-- entrega boa: acima da média das outras, depois das primeiras

@@ -18,11 +18,25 @@ return function(t)
 	local T = table.clone(C) -- a de verdade, com o aviso do servidor só de amigos ligado
 	T.Items = table.clone(C.Items)
 	T.Items.Private = S.Items.Private
-	local names = {}
-	for key in C.Items do
-		table.insert(names, key)
+	local names, gifts = {}, {} -- os itens; e os produtos que dão cada um de presente
+	for key, item in C.Items do
+		table.insert(if item.GiftOf then gifts else names, key)
 	end
 	table.sort(names)
+	-- os que o dono aprovou em 29/12/2026 e ainda não criou no Roblox: entram com Id 0. Criou? Ponha o número no Config e tire daqui
+	local WAITING = { Money4 = true, Train4 = true, Cash1 = true, Cash2 = true, Cash3 = true, Cash4 = true }
+	-- a loja inteira, com números de mentira nos que esperam
+	local G = table.clone(T)
+	G.Items = {}
+	local nextId = 900
+	for key, item in T.Items do
+		local copy = table.clone(item)
+		if WAITING[key] or item.GiftOf then
+			nextId += 1
+			copy.Id = nextId
+		end
+		G.Items[key] = copy
+	end
 	-- a loja de antes de 24/12/2026: só as três primeiras com ID (item novo sem ID nunca aparece)
 	local first = { Vip = true, Skate = true, Party = true }
 	local N = table.clone(C)
@@ -51,17 +65,47 @@ return function(t)
 	local approved = { -- os preços que o dono aprovou (os três primeiros em 23/12/2026, os outros em 24/12/2026)
 		Vip = 149, Skate = 99, Party = 49, Private = 49, Money = 199, Train = 149, Turbo = 29, Kit = 79, DancePack = 129, Britadeira = 49, Sanfona = 49,
 		Pombo = 49, Posto = 49, Vovo = 69, Ninja = 69, Caramelo = 69, Rabiola = 39, Troco = 39,
+		Money4 = 399, Train4 = 299, Cash1 = 29, Cash2 = 79, Cash3 = 179, Cash4 = 399, -- 29/12/2026
 	}
 	local seenId = {}
 	for _, key in names do
 		local item = C.Items[key]
 		t.eq(item.Price, approved[key], key .. ": o preço que o dono aprovou")
-		if item.Kind == "Pass" or item.Kind == "Product" then
+		if WAITING[key] then
+			t.eq(item.Id, 0, key .. ": ainda não existe no Roblox (nunca inventar um número)")
+			t.check(not Rules.ForSale(C, key), key .. ": sem número, não aparece nem é vendido")
+		elseif item.Kind == "Pass" or item.Kind == "Product" then
 			t.check(Rules.ForSale(C, key), key .. " tem ID: publicar com Id = 0 fecharia a venda")
 			t.check(item.Id > 1e8 and item.Id % 1 == 0 and not seenId[item.Id], key .. ": o número de verdade, e só dele")
 			seenId[item.Id] = true
 		end
 	end
+	-- o presente: um produto para cada item que se compra, menos a festa e o servidor privado, do mesmo preço
+	local giftOf = {}
+	for _, key in gifts do
+		local item = C.Items[key]
+		t.eq(key, "Gift_" .. item.GiftOf, "o nome do produto")
+		t.eq(item.Kind, "Product", key .. ": passe não se dá pelo Roblox")
+		t.eq(item.Price, approved[item.GiftOf], key .. ": o presente custa o mesmo que o item")
+		giftOf[item.GiftOf] = true
+		if item.Id == 0 then
+			t.eq(tostring(Rules.GiftKey(C, item.GiftOf)), "nil", key .. ": sem número, o botão de presente nem aparece")
+		else
+			t.check(item.Id > 1e8 and item.Id % 1 == 0 and not seenId[item.Id], key .. ": o número de verdade, e só dele")
+			seenId[item.Id] = true
+		end
+	end
+	for _, key in names do
+		local kind = C.Items[key].Kind
+		t.eq(giftOf[key] == true, (kind == "Pass" or kind == "Product") and key ~= "Party", key .. ": dá para dar de presente?")
+		t.eq(tostring(Rules.GiftKey(G, key)), if giftOf[key] then "Gift_" .. key else "nil", key .. ": o produto do presente dele")
+	end
+	t.eq(tostring(Rules.GiftKey(G, "Gift_Money")) .. tostring(Rules.GiftKey(G, nil)) .. tostring(Rules.GiftKey(G, "Moto")), "nilnilnil", "presente de presente não existe")
+	t.eq(
+		keys(Rules.Pages(G)),
+		"Forte=Kit,Money,Train,Turbo,Party Dinheiro=Cash1,Cash2,Cash3,Cash4 Estilo=Vip,Skate,Outfits,Dances,Trails,Private",
+		"com os novos criados, três páginas; o 4x não é outra cartela"
+	)
 	t.eq(keys(Rules.Pages(N)), "Tudo=Vip,Skate,Party", "sem os IDs novos, só as três primeiras, numa página só")
 	for _, key in names do
 		if N.Items[key].Id == 0 then
@@ -103,10 +147,11 @@ return function(t)
 	-- vende tempo e estilo; nunca arma, escudo, peças ou sorteio
 	---------------------------------------------------------------------
 	for key, item in C.Items do
+		local top = if item.Over then 4 else 2
 		for _, power in { "Damage", "Shield", "Wallet", "Parts", "Weapon", "Chance", "Random" } do
 			t.eq(tostring(item[power]), "nil", key .. " não dá " .. power)
 		end
-		t.check((item.Rob or 1) <= 2 and (item.Farm or 1) <= 2 and (item.Train or 1) <= 2 and (item.Speed or 1) <= 2, key .. ": no máximo o dobro")
+		t.check((item.Rob or 1) <= top and (item.Farm or 1) <= top and (item.Train or 1) <= top and (item.Speed or 1) <= 2, key .. ": no máximo o dobro; por cima dele, quatro vezes")
 		for _, given in item.Gives or {} do
 			t.check(C.Items[given] ~= nil and C.Items[given].Type ~= nil, key .. " traz algo que existe: " .. given)
 		end
@@ -123,6 +168,63 @@ return function(t)
 	t.eq(Rules.Times(T, { Train = true }, "Train") .. "," .. Rules.Times(T, { Train = true }, "Rob") .. "," .. Rules.Times(T, { Money = true }, "Speed"), "2,1,1", "cada um na sua conta")
 	t.check(Rules.Useless(T, { DancePack = true }, "Posto") and Rules.Useless(T, { Britadeira = true, Sanfona = true, Pombo = true, Posto = true }, "DancePack"), "já tem tudo: não vende")
 	t.check(not Rules.Useless(T, { Pombo = true }, "DancePack") and not Rules.Useless(T, none(), "Money"), "falta alguma: vende")
+	-- a escadinha: o 4x é o total, com ou sem o 2x
+	for _, x in { { "Money", "Money4", "Rob" }, { "Money", "Money4", "Farm" }, { "Train", "Train4", "Train" } } do
+		local two, four, what = x[1], x[2], x[3]
+		t.eq(Rules.Times(G, { [two] = true }, what) .. "," .. Rules.Times(G, { [four] = true }, what) .. "," .. Rules.Times(G, { [two] = true, [four] = true }, what), "2,4,4", four .. " em " .. what .. ": quatro vezes no total, nunca oito")
+		t.eq(Rules.Step(G, none(), two), two, "quem não tem nada vê o 2x")
+		t.eq(Rules.Step(G, { [two] = true }, two), four, "quem tem o 2x vê o 4x")
+		t.eq(Rules.Step(G, { [four] = true }, two) .. "," .. Rules.Step(G, { [two] = true, [four] = true }, two), four .. "," .. four, "quem tem o 4x vê que é dele")
+		t.eq(Rules.Step(T, { [two] = true }, two), two, "sem o 4x criado, a cartela continua a do 2x")
+		t.check(Rules.Low(G, none(), four) and not Rules.Low(G, { [two] = true }, four) and not Rules.Low(G, none(), two), "o 4x vem depois do 2x")
+		t.check(Rules.Useless(G, { [four] = true }, two) and not Rules.Useless(G, { [two] = true }, four), "para quem já tem o 4x o 2x não serve; o contrário serve")
+	end
+	t.eq(Rules.Times(G, { Money = true, Money4 = true, Vip = true }, "Rob"), 5, "com o VIP, 4 vezes 1,25")
+	local M = Config.Friends
+	t.check(4 * 1.25 * G.Items.Party.Rob * (1 + M.Each * M.Max) * (1 + Config.Club.Each) <= Config.Bonus.Max, "o teto do bônus não corta o que a pessoa comprou")
+
+	-- as malas de dinheiro, do nível 1 ao 30
+	do
+		local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
+		local Format = t.require("ReplicatedStorage/Shared/Format")
+		local income, before = Config.Farm.Income, {}
+		for level = 1, Config.Farm.MaxLevel do
+			for i, minutes in { 20, 90, 240, 600 } do
+				local key = "Cash" .. i
+				t.eq(G.Items[key].Minutes, minutes, key .. ": os minutos que o dono aprovou")
+				local plain, all = Rules.Cash(G, none(), { Farm = level }, key), Rules.Cash(G, { Money = true, Money4 = true, Vip = true }, { Farm = level }, key)
+				t.eq(plain, income[math.max(level, G.CashFloor)] * 60 * minutes, key .. " no nível " .. level)
+				t.eq(all, math.floor(plain * 5), key .. " com os passes, no nível " .. level)
+				t.check(plain >= (before[key] or 0) and plain % 1 == 0 and all < 1e30, key .. ": nunca cai de um nível para o outro, e é dinheiro inteiro")
+				t.check(string.match(Format.Short(all), "^%d[%d%.]*%a?%a?$") ~= nil, key .. " no nível " .. level .. " se lê: " .. Format.Short(all))
+				before[key] = plain
+			end
+			t.check(Rules.Cash(G, none(), { Farm = level }, "Cash4") > Rules.Cash(G, none(), { Farm = level }, "Cash1") * 20, "a maior rende mais por Robux")
+		end
+		t.check(before.Cash4 > 3e21 and before.Cash4 + 1 > 0, "no fim do jogo são sextilhões")
+		t.eq(Rules.Cash(G, none(), {}, "Cash1"), income[G.CashFloor] * 1200, "save novo: o piso")
+		t.eq(Rules.Cash(G, none(), { Farm = 5 }, "Turbo") + Rules.Cash(G, none(), { Farm = 5 }, "Moto"), 0, "só mala dá dinheiro")
+		t.eq(LevelRules.Level({ Farm = "x" }), 1, "nível estragado conta como o primeiro")
+		-- o que entra no save: o dinheiro e o recibo, juntos, uma vez
+		local rich = { Wallet = 8e21, Farm = 30 }
+		t.check(Rules.Add(G, rich, "Cash4", "c1", { Amount = before.Cash4 }) and not Rules.Add(G, rich, "Cash4", "c1", { Amount = before.Cash4 }), "o recibo vale uma vez")
+		t.eq(rich.Wallet, 8e21 + before.Cash4, "o dinheiro entrou inteiro")
+		t.eq(Rules.Owed(rich) .. "," .. Rules.Turbo(rich), "0,0", "e nada mais")
+		for _, bad in { 0 / 0, math.huge, -5, "mil", false } do
+			local save = { Wallet = 100 }
+			t.check(Rules.Add(G, save, "Cash1", "c2", { Amount = bad }), "valor estranho não derruba a compra")
+			t.eq(save.Wallet, 100, "nem estraga a carteira (" .. tostring(bad) .. ")")
+		end
+		-- o valor visto fica guardado até a compra
+		local save = {}
+		t.eq(Rules.Seen(save, "Cash1"), 0, "não viu nada")
+		Rules.SetSeen(save, "Cash1", 9600)
+		t.eq(Rules.Seen(save, "Cash1") .. "," .. Rules.Seen(save, "Cash2"), "9600,0", "o da mala dela")
+		Rules.Add(G, save, "Cash1", "c3", { Amount = 9600 })
+		t.eq(Rules.Seen(save, "Cash1"), 0, "comprou: o próximo é visto de novo")
+		t.eq(Rules.Seen({ Store = { Seen = 3 } }, "Cash1") + Rules.Seen({ Store = { Seen = { Cash1 = 0 / 0 } } }, "Cash1"), 0, "save torto")
+	end
+
 	local worn = {}
 	t.check(not Rules.Wear(T, none(), worn, "Outfit", "Vovo") and Rules.Worn(T, none(), worn, "Outfit") == nil, "roupa que não é dele não veste")
 	t.check(not Rules.Wear(T, { Vovo = true }, worn, "Trail", "Vovo") and not Rules.Wear(T, { Vovo = true }, worn, "Outfit", {}), "nem no lugar errado")
@@ -238,7 +340,7 @@ return function(t)
 	local function world(over)
 		local w = {
 			players = {}, owns = {}, saves = 0, saveOk = true, parties = {}, prompts = {}, changed = 0, notices = {}, granted = {}, poses = 0,
-			asks = 0, askFails = 0, now = 0, tasks = {}, poseOk = true, allow = true, bought = {}, over = 0, dressed = 0, dances = {}, speeds = {}, free = true, day = 9,
+			asks = 0, askFails = 0, now = 0, tasks = {}, poseOk = true, allow = true, bought = {}, over = 0, dressed = 0, cash = {}, dances = {}, speeds = {}, free = true, day = 9,
 		}
 		for k, v in over or {} do
 			w[k] = v
@@ -298,6 +400,12 @@ return function(t)
 			Day = function() return w.day end,
 			Restyle = function(player, style) w.restyled = player.UserId .. ":" .. style end,
 			Later = function(seconds, fn) table.insert(w.tasks, { at = w.now + seconds, fn = fn }) end,
+			Wait = function(seconds) w.pass(seconds) end,
+			Time = function() return 1e9 + w.now end,
+			Players = function() local list = {} for _, e in w.players do table.insert(list, e.player) end return list end,
+			Peek = function() return true, nil end,
+			Cash = function(player, amount) table.insert(w.cash, player.UserId .. ":" .. amount) end,
+			Gave = function() end,
 		})
 		-- anda o relógio de mentira e roda o que venceu
 		function w.pass(seconds)
@@ -565,6 +673,96 @@ return function(t)
 	t.eq(w.sys.State(ana).Quiet, false, "amanhã pode de novo")
 	-- não cobra pelo que a pessoa já tem dentro de outro
 	t.eq(ask(ana, "Buy", "Pombo") .. " " .. ask(ana, "Buy", "Vovo") .. " " .. ask(ana, "Buy", "Dono") .. " " .. ask(ana, "Buy", "Outfits"), "false:STORE_OWNED true:nil false:STORE_SOON false:STORE_SOON", "o que veio no kit já é dele")
+
+	---------------------------------------------------------------------
+	-- o 4x e as malas de dinheiro no servidor
+	---------------------------------------------------------------------
+	w = world({ cfg = G })
+	ana, rui = w.join(1, { Farm = 5, Wallet = 70 }), w.join(2)
+	w.sys.OnLoaded(ana)
+	t.eq(ask(ana, "Buy", "Money4"), "false:STORE_STEP", "o 4x sem o 2x: um degrau por vez")
+	pass(ana, "Money")
+	pass(ana, "Train")
+	t.eq(ask(ana, "Buy", "Money4") .. " " .. ask(ana, "Buy", "Money"), "true:nil false:STORE_OWNED", "com o 2x, o 4x abre; o 2x não se vende de novo")
+	t.eq(w.prompts[#w.prompts], "1:Pass:" .. G.Items.Money4.Id, "o número do 4x")
+	w.owns["1:" .. G.Items.Money4.Id], w.owns["1:" .. G.Items.Train4.Id], w.owns["2:" .. G.Items.Money4.Id] = true, true, true
+	w.sys.OnPass(ana, G.Items.Money4.Id, true)
+	w.sys.OnPass(ana, G.Items.Train4.Id, true)
+	w.sys.OnPass(rui, G.Items.Money4.Id, true)
+	t.eq(w.sys.Times(ana, "Rob") .. "," .. w.sys.Times(ana, "Farm") .. "," .. w.sys.Times(ana, "Train") .. "," .. w.sys.Times(rui, "Farm"), "4,4,4,4", "quatro vezes, com ou sem o 2x")
+	t.eq(ask(ana, "Buy", "Money4") .. " " .. ask(rui, "Buy", "Money"), "false:STORE_OWNED false:STORE_OWNED", "quem tem o 4x não compra mais nada desse assunto")
+
+	-- a mala: o valor é o do servidor, com os passes, e o recibo vale uma vez
+	local rate = Config.Farm.Income
+	local function cash(id, key, purchase)
+		return w.sys.Receipt({ PlayerId = id, ProductId = G.Items[key].Id, PurchaseId = purchase })
+	end
+	local wallet = function() return w.players[1].profile.Data.Wallet end
+	t.eq(w.sys.State(ana).Cash.Cash1, rate[5] * 1200 * 4, "a cartela mostra o valor de verdade, com o 4x")
+	t.eq(ask(ana, "Buy", "Cash1"), "true:nil", "abre a compra")
+	t.check(cash(1, "Cash1", "d1") and cash(1, "Cash1", "d1"), "confirmada, e de novo se o Roblox perguntar")
+	t.eq(wallet(), 70 + rate[5] * 1200 * 4, "o dinheiro entrou uma vez")
+	t.eq(table.concat(w.cash, " "), "1:" .. rate[5] * 1200 * 4, "e a pessoa vê uma vez")
+	-- viu, e subiu de nível no meio da compra: recebe mais
+	local had = wallet()
+	ask(ana, "Buy", "Cash2")
+	w.players[1].profile.Data.Farm = 6
+	cash(1, "Cash2", "d2")
+	t.eq(wallet() - had, rate[6] * 5400 * 4, "subiu de nível no meio: recebe pelo nível novo")
+	-- viu com os passes, e o servidor caiu: na volta o Roblox ainda não respondeu sobre eles
+	had = wallet()
+	ask(ana, "Buy", "Cash3")
+	w.pass(1)
+	local kept4 = w.players[1].profile.Data
+	t.eq(kept4.Store.Seen.Cash3, rate[6] * 14400 * 4, "o valor visto fica no save")
+	w.sys.Remove(ana)
+	ana = w.join(1, kept4)
+	w.owns = {}
+	t.check(cash(1, "Cash3", "d3"), "o recibo que ficou para trás")
+	t.eq(wallet() - had, rate[6] * 14400 * 4, "nunca menos do que viu")
+	-- desistiu da compra: o valor prometido não fica guardado
+	ask(ana, "Buy", "Cash1")
+	w.sys.OnProduct(ana, G.Items.Cash1.Id, false)
+	t.eq(Rules.Seen(w.players[1].profile.Data, "Cash1"), 0, "desistiu: nada prometido")
+	-- acabou de entrar, com o recibo de uma compra feita fora do jogo: espera o Roblox dizer os passes
+	w = world({ cfg = G })
+	w.owns["1:" .. G.Items.Money.Id] = true
+	ana = w.join(1, { Farm = 5 })
+	table.insert(w.tasks, { at = 3, fn = function() w.sys.OnLoaded(ana) end })
+	t.check(cash(1, "Cash1", "e1"), "confirmada")
+	t.eq(w.players[1].profile.Data.Wallet, rate[5] * 1200 * 2, "a conta esperou o 2x dela")
+	-- sem gravar não confirma; depois grava e paga uma vez só
+	w = world({ cfg = G, saveOk = false })
+	ana = w.join(1, { Farm = 1, Wallet = 5 })
+	w.sys.OnLoaded(ana)
+	t.check(not cash(1, "Cash1", "f1") and not cash(1, "Cash1", "f1"), "sem gravar não confirma")
+	w.saveOk = true
+	t.check(cash(1, "Cash1", "f1"), "agora sim")
+	t.eq(w.players[1].profile.Data.Wallet, 5 + rate[G.CashFloor] * 1200, "pagou uma vez, e quem está no começo tem o piso")
+	-- a festa não entra na conta
+	w = world({ cfg = G })
+	ana = w.join(1, { Farm = 5 })
+	w.sys.OnLoaded(ana)
+	w.sys.OnReady(ana)
+	cash(1, "Party", "g0")
+	t.eq(w.sys.PartyTimes(ana, "Farm") .. "," .. w.sys.State(ana).Cash.Cash1, "2," .. rate[5] * 1200, "com a festa rolando, o valor é o de sempre")
+	-- o turbo cheio não se vende
+	w.players[1].profile.Data.Store.Turbo = G.Items.Turbo.Max
+	t.eq(ask(ana, "Buy", "Turbo"), "false:TURBO_FULL", "não cabe mais: ninguém paga por nada")
+	t.eq(ask(ana, "Buy", "Gift_Money"), "false:STORE_FAILED", "presente se pede dizendo para quem")
+	-- o dinheiro comprado só mexe na carteira: nada de coroa, semana, missão ou álbum
+	local source = t.readFile("avenida/src/ServerScriptService/Game/Store.luau") .. t.readFile("avenida/src/ServerScriptService/Game/StoreGifts.luau")
+	for _, name in { "Ranking", "Crown", "Missions", "Album", "Trophies", "Stats" } do
+		t.check(string.find(source, "Registry." .. name, 1, true) == nil, "a loja não fala com o " .. name)
+	end
+
+	-- sem número no Config, nada disso existe
+	w = world({ cfg = T })
+	ana = w.join(1)
+	w.sys.OnLoaded(ana)
+	pass(ana, "Money")
+	t.eq(ask(ana, "Buy", "Money4") .. " " .. ask(ana, "Buy", "Cash1") .. " " .. ask(ana, "Gift", "Money", 2) .. " " .. ask(ana, "Who", "Money"), "false:STORE_SOON false:STORE_SOON false:STORE_SOON false:STORE_SOON", "Id 0 não se vende nem se dá")
+	t.eq(tostring(next(w.sys.State(ana).Cash)), "nil", "nem aparece")
 
 	-- tudo desligado: ninguém pergunta nada ao Roblox
 	w = world({ cfg = shut })
