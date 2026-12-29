@@ -78538,6 +78538,7 @@ function Admin.Make(deps: Deps)
 	end
 
 	-- a entrada: `wait` roda o que espera o Roblox em outra linha, para não segurar a pessoa
+	local RETRY = { 5, 20, 60, 180 } -- quanto esperar antes de cada nova tentativa (s)
 	function system.Enter(player: any, wait: (() -> ()) -> ())
 		if isOwner(player) then
 			deps.Mark(player, true, false) -- o selo espera a resposta: quem o desligou não aparece com ele nem por um instante
@@ -78551,7 +78552,17 @@ function Admin.Make(deps: Deps)
 			end)
 		end
 		wait(function()
-			local _, has = given(player.UserId)
+			local answered, has = given(player.UserId)
+			for _, seconds in RETRY do -- o Roblox não respondeu: pergunta de novo daqui a pouco, senão o VIP dele não valeria nesta visita
+				if answered then
+					break
+				end
+				deps.Pause(seconds)
+				if deps.PlayerById(player.UserId) ~= player then
+					return
+				end
+				answered, has = given(player.UserId)
+			end
 			if has and deps.PlayerById(player.UserId) == player then -- (pode ter saído enquanto o Roblox respondia)
 				deps.Gift(player, true, false)
 			end
@@ -78650,6 +78661,7 @@ function Admin.Init()
 		end,
 		Now = os.time,
 		Clock = os.clock,
+		Pause = task.wait,
 	})
 	system = made
 	Remotes.Admin.OnServerEvent:Connect(function(player: Player, action: any, a: any, b: any, c: any)
