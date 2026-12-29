@@ -576,7 +576,7 @@ return function(t)
 		local tower = built:FindFirstChild("Tower")
 		local floors = LevelRules.Floors(farm)
 		local front = built:FindFirstChild("House")
-		t.check(front ~= nil and (built:FindFirstChild("Casa1") ~= nil or LevelRules.IsTower(farm)), label .. ": a casa só no barraco de madeira")
+		t.check(front ~= nil and (front:FindFirstChild("WallBack") ~= nil) == not LevelRules.IsTower(farm), label .. ": as paredes da casa só no barraco de madeira")
 		if LevelRules.IsTower(farm) then
 			for lv = 1, 4 do
 				t.check(built:FindFirstChild("Casa" .. lv) == nil, label .. ": sem a casinha: a base é o prédio")
