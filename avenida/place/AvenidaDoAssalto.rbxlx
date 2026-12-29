@@ -103753,7 +103753,9 @@ local function moveToward(o: Officer, goal: Vector3, now: number)
 		return
 	end
 	local waypoints, pathGoal = o.waypoints, o.pathGoal
-	if (o.stuck or leaving) and (not waypoints or not pathGoal or (pathGoal - goal).Magnitude > 6) then
+	-- saindo de uma loja, o ponto do passeio mudou no meio do caminho: o que ele já tem também dá na rua, então termina (reto, bateria na parede)
+	local same = waypoints ~= nil and pathGoal ~= nil and ((pathGoal - goal).Magnitude <= 6 or (leaving and not o.stuck and math.abs(pathGoal.Z) <= P.Cut.Street))
+	if (o.stuck or leaving) and not same then
 		if not o.pathBusy and now >= o.nextPath then
 			o.nextPath = now + AI.PathCooldown
 			computePathAsync(o, goal)
@@ -103766,7 +103768,7 @@ local function moveToward(o: Officer, goal: Vector3, now: number)
 		end
 		return
 	end
-	if waypoints and pathGoal and (pathGoal - goal).Magnitude <= 6 then
+	if waypoints and same then
 		o.wpIndex = Route.Next(waypoints, o.wpIndex, pos, clearLine)
 		local wp = waypoints[o.wpIndex]
 		if wp then

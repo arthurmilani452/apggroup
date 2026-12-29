@@ -630,6 +630,16 @@ return function(t)
 		t.check(W.paths <= 4, ("policial que perdeu a pessoa: um caminho só, não um a cada passo (%d)"):format(W.paths))
 		quiet(W, "policial que perdeu a pessoa")
 	end
+	-- sem ninguém para pegar, no meio da loja: o ponto do passeio muda enquanto ele sai, e ele termina o caminho que já tem (antes ia reto para o ponto novo, batia na
+	-- parede e ficava no canto até o Astray)
+	for _, at in { { 925, -53 }, { 925, -42 }, { 955, -57 }, { 955, -72 }, { 919, -56 }, { 990, -91 } } do
+		local W, _, _, root = officer(at[1], at[2], true)
+		local seconds, leap = out(W, root, W.Config.Police.Astray + 5)
+		local label = ("policial à toa dentro da loja, em (%d, %d)"):format(at[1], at[2])
+		t.check(seconds ~= nil and seconds < 20 and leap < 2, ("%s: sai andando (%s s, maior salto %.1f)"):format(label, tostring(seconds), leap))
+		t.check(W.paths <= 3, ("%s: um caminho só (%d)"):format(label, W.paths))
+		quiet(W, label)
+	end
 	do -- atrás de quem saiu: empurra também
 		local W, _, cop, root = officer(955, -45, true)
 		local runner = W.person(955, -10)
