@@ -55,9 +55,9 @@ def dedos(m, cor, r=0.165, meia=0.42, z=-0.42, n=8, label="Dedo"):
 def soco1(m):
     """Os toquinhos: uma barriquinha de ripas veste a mão, e quatro tocos de lenha amarrados fazem os dedos."""
     A, B, D = k.TOM[1]
-    aneis = [[(x, y, z) for x, z_, y in anel(r, 0, 16, 3.2, giro=11.25)] for r, z in ((0.6, 0.62), (0.66, 0.2), (0.6, -0.22))]
+    aneis = [[(x, y, z) for x, z_, y in anel(r, 0, 16, 3.2, giro=11.25)] for r, z in ((0.63, 0.62), (0.68, 0.2), (0.61, -0.22))]
     pele(m, "Ripa", lambda i, j: B if j % 4 == 1 else A, aneis, ((0, 0, 0.56), (0, 0, -0.22)))
-    for z, r in ((0.44, 0.635), (-0.06, 0.645)):
+    for z, r in ((0.44, 0.66), (-0.06, 0.655)):
         aneis = [[(x, y, z + w) for x, z_, y in anel(q, 0, 14, 3.2)] for q, w in ((r - 0.02, 0.06), (r + 0.045, 0), (r - 0.02, -0.06))]
         pele(m, "Corda", k.CORDA, aneis)
     for i, (y, r, meia, g) in enumerate(((0.42, 0.17, 0.5, 4), (0.12, 0.185, 0.54, -5), (-0.18, 0.17, 0.5, 3), (-0.44, 0.15, 0.44, -6))):
@@ -77,7 +77,7 @@ def soco2(m):
     for i, (y, x, c) in enumerate(((0.47, 0.5, B), (0.16, 0.6, A), (-0.17, 0.56, B), (-0.48, 0.46, D))):
         pedra(m, "Pedra", c, (0.02 * (-1) ** i, y, -0.42), (x, 0.2, 0.27), 11 + i, n=10, voltas=4, e=2.3, bruto=0.04, giro=(6 * (-1) ** i, 0, 5 * (-1) ** (i + 1)))
     pedra(m, "Pedra", D, (0, 0.74, -0.16), (0.23, 0.2, 0.38), 21, n=9, voltas=4, bruto=0.05, giro=(-8, 0, 0))
-    voltas = [(0.58, 0.3)] + [(q, 0.34 + 0.1 * i + w) for i in range(3) for q, w in ((0.66, 0.05), (0.6, 0.1))]
+    voltas = [(0.6, 0.3)] + [(q, 0.34 + 0.1 * i + w) for i in range(3) for q, w in ((0.71, 0.05), (0.65, 0.1))]
     aneis = [[(x, y + 0.02 * x, z) for x, z_, y in anel(q, 0, 13, 3.0)] for q, z in voltas]
     pele(m, "Corda", lambda i, j: C("C9A66C") if i in (2, 3) else k.CORDA, aneis, (None, (0, 0, 0.62)))
     bola(m, "Musgo", k.MUSGO, (0.46, 0.5, 0.12), 0.24, 7, 3, (0.9, 0.5, 1.2), (0, 0, -42))
@@ -87,7 +87,7 @@ def soco3(m):
     """A manopla da caldeira: chapas de ferro uma por cima da outra, a gola de cobre rebitada e um rebite gordo em cada nó de dedo."""
     A, B, D = k.TOM[3]
     luva(m, lambda i, j: (B, B, D, A, D, A)[i] if 0 <= i < 6 else D,
-         [(0.68, 0.68, 0.64), (0.72, 0.72, 0.56), (0.6, 0.6, 0.4), (0.64, 0.64, 0.24), (0.6, 0.6, 0.08), (0.65, 0.65, -0.06), (0.56, 0.56, -0.3)], 14, 3.2)
+         [(0.68, 0.68, 0.64), (0.72, 0.72, 0.56), (0.64, 0.64, 0.4), (0.67, 0.67, 0.24), (0.6, 0.6, 0.08), (0.65, 0.65, -0.06), (0.56, 0.56, -0.3)], 14, 3.2)
     for i in range(6):
         a = math.radians(60 * i + 30)
         rebite(m, "Cobre", B, (0.735 * math.cos(a), 0.735 * math.sin(a), 0.5), (math.cos(a), math.sin(a), 0), 0.07, n=5)
@@ -124,17 +124,27 @@ def cano_z(m, label, cor, perfil, c, n=10):
 def soco5(m):
     """A luva de campeão: a luva de boxe de ouro, com punho de veludo, cadarço, e a placa do cinturão de campeão dos dois lados."""
     A, B, D = (k.OUR, M), (k.OUR2, M), k.OUR3
-    luva(m, lambda i, j: (B, k.VINHO, k.VINHO, B, A, A, A, A)[i] if 0 <= i < 8 else A if i > 0 else D,
-         [(0.64, 0.64, 0.74), (0.69, 0.69, 0.68), (0.66, 0.66, 0.58), (0.61, 0.61, 0.34), (0.65, 0.65, 0.27), (0.67, 0.67, 0.12), (0.75, 0.73, -0.2), (0.69, 0.67, -0.54), (0.42, 0.44, -0.78)], 16, 2.5)
-    # o vinco dos dedos e o polegar
-    tubo(m, "Luva", A, [(0, 0.56, 0.26), (0, 0.9, 0.08), (0, 0.97, -0.24), (0, 0.86, -0.52)], [0.17, 0.22, 0.23, 0.19], n=10, pontas=(0, 3))
-    tubo(m, "Vinco", D, [(-0.68, -0.1, -0.46), (-0.4, -0.1, -0.775), (0, -0.09, -0.835), (0.4, -0.1, -0.775), (0.68, -0.1, -0.46)], [0.03, 0.04, 0.04, 0.04, 0.03], n=5, pontas=1)
-    estrelinha(m, "Ouro", B, (0, 0.29, -0.795), (0, 0.3, -1), 0.23, 0.3, giro=90)
+    perfil = [(0.67, 0.67, 0.74), (0.71, 0.71, 0.68), (0.68, 0.68, 0.58), (0.65, 0.65, 0.34), (0.67, 0.67, 0.27), (0.68, 0.68, 0.12), (0.76, 0.74, -0.2), (0.7, 0.68, -0.54), (0.44, 0.44, -0.78)]
+    luva(m, lambda i, j: (B, k.VINHO, k.VINHO, B, A, A, A, A)[i] if 0 <= i < 8 else A if i > 0 else D, perfil, 18, 2.8)
+
+    def na_pele(x, y, fora=0.0):
+        """O ponto da frente da luva em (x, y), um tiquinho para fora."""
+        for (w0, h0, z0), (w1, h1, z1) in zip(perfil[6:], perfil[7:] + [(0.02, 0.02, -0.84)]):
+            c0, c1 = ((abs(x / w) ** 2.8 + abs(y / h) ** 2.8) ** (1 / 2.8) for w, h in ((w0, h0), (w1, h1)))
+            if c0 <= 1 <= c1:
+                return (x, y, z0 + (z1 - z0) * (1 - c0) / (c1 - c0) - fora)
+        return (x, y, perfil[-1][2])
+    # o polegar, o vinco da palma fechada e a estrela
+    tubo(m, "Luva", A, [(0, 0.56, 0.26), (0, 0.88, 0.05), (0, 0.97, -0.24), (0, 0.86, -0.52)], [0.17, 0.22, 0.23, 0.19], n=10, pontas=(0, 3))
+    tubo(m, "Vinco", D, [na_pele(x, -0.12 - 0.05 * abs(x), 0.012) for x in (-0.69, -0.6, -0.42, -0.2, 0.0, 0.2, 0.42, 0.6, 0.69)], [0.02, 0.035, 0.04, 0.04, 0.04, 0.04, 0.04, 0.035, 0.02], n=5, pontas=1)
+    for x in (-0.36, 0.36):  # a costura
+        tubo(m, "Vinco", D, [na_pele(x, y, 0.004) for y in (-0.16, -0.32, -0.46)], [0.035, 0.03, 0.015], n=5, pontas=1)
+    estrelinha(m, "Ouro", B, na_pele(0, 0.27, 0.01), (0, 0.24, -1), 0.24, 0.3, giro=90)
     for i in range(3):  # o cadarço, embaixo do pulso
         for s in (-1, 1):
-            tubo(m, "Cadarco", k.CREME, [(-0.2 * s, -0.635, 0.6 - 0.09 * i), (0.2 * s, -0.655, 0.52 - 0.09 * i)], 0.035, n=4, pontas=0)
+            tubo(m, "Cadarco", k.CREME, [(-0.2 * s, -0.67, 0.6 - 0.09 * i), (0.2 * s, -0.67, 0.52 - 0.09 * i)], 0.035, n=4, pontas=0)
     for s in (-1, 1):
-        with m.em((s * 0.67, 0.02, 0.18), para=(s, 0, 0)):  # a placa do cinturão
+        with m.em((s * 0.69, 0.02, 0.18), para=(s, 0, 0)):  # a placa do cinturão
             torno(m, "Ouro", [B, B, B, k.VINHO, k.VINHO], [(0.34, -0.04), (0.38, 0.03), (0.35, 0.09), (0.28, 0.1), (0.25, 0.06), (0, 0.06)], 14)
             estrelinha(m, "Ouro", B, (0, 0.06, 0), (0, 1, 0), 0.24, 0.3)
 
@@ -142,7 +152,7 @@ def soco5(m):
 def soco6(m):
     """O ouriço: a mão entra num arbusto de cristais que crescem para trás, e em cada dedo vai uma esmeralda lapidada."""
     T = A, B, D = k.TOM[6]
-    luva(m, lambda i, j: (k.JOIA, k.JOIA, D, D, D)[i] if 0 <= i < 5 else D, [(0.6, 0.6, 0.62), (0.68, 0.68, 0.57), (0.67, 0.67, 0.46), (0.62, 0.62, 0.3), (0.66, 0.66, 0.0), (0.56, 0.58, -0.32)], 14, 3.0)
+    luva(m, lambda i, j: (k.JOIA, k.JOIA, D, D, D)[i] if 0 <= i < 5 else D, [(0.64, 0.64, 0.62), (0.68, 0.68, 0.57), (0.67, 0.67, 0.46), (0.64, 0.64, 0.3), (0.66, 0.66, 0.0), (0.56, 0.58, -0.32)], 14, 3.0)
     dedos(m, D, 0.17, 0.42, -0.4, n=8)
     for y in (0.4, 0.13, -0.13, -0.38):
         lapidada(m, "Pedra", T, octogono(0.7, 0.24, 0.32), (0, y, -0.52), (0, 0, -1), 0.13, 0.6)
@@ -160,7 +170,7 @@ def soco7(m):
     T = A, B, D = k.TOM[7]
     J = (k.JOIA, M)
     luva(m, lambda i, j: (J, J, D, J, A, A, A)[i] if 0 <= i < 7 else A if i > 0 else D,
-         [(0.6, 0.6, 0.66), (0.67, 0.67, 0.62), (0.67, 0.67, 0.56), (0.62, 0.62, 0.5), (0.64, 0.64, 0.36), (0.66, 0.66, 0.2), (0.72, 0.7, -0.12), (0.6, 0.62, -0.42)], 15, 2.7)
+         [(0.64, 0.64, 0.66), (0.67, 0.67, 0.62), (0.67, 0.67, 0.56), (0.66, 0.66, 0.5), (0.66, 0.66, 0.36), (0.66, 0.66, 0.2), (0.72, 0.7, -0.12), (0.6, 0.62, -0.42)], 15, 2.7)
     dedos(m, A, 0.18, 0.44, -0.46, n=9)
     for y in (0.4, 0.14, -0.13, -0.38):
         lapidada(m, "Rubi", (B, B, A), octogono(0.34, 0.22, 0.32), (0, y, -0.61), FRENTE, 0.1, 0.55)
