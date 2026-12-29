@@ -22,8 +22,8 @@ sys.path.insert(0, HERE)
 
 import ArmasMinerioKit as k  # noqa: E402
 import lowpoly as lp  # noqa: E402
-from ArmasMinerioKit import (C, M, Arma, anel, aro, aro_livre, bola, brilhante, coracao, coroa, corda, cristal, curve, espiral, espuma, folha, lapidada, moeda, nota,  # noqa: E402
-                             octogono, olho, onde, pedra, pele, pena, rebite, torno, tubo)
+from ArmasMinerioKit import (C, M, Arma, anel, aro, aro_livre, bola, brilhante, cano, coracao, coroa, corda, cristal, curve, espiral, espuma, folha, gatilho, lapidada, moeda, nota,  # noqa: E402
+                             octogono, olho, onde, pedra, pele, pena, punho, rebite, torno, tubo)
 
 FRENTE = (0, 0, -1)
 BOCA = dict(LancaRede=(0, 0.86, -2.05), EscopetaEspuma=(0, 0.8, -2.2), BazucaGrana=(0, 1.0, -2.25))
@@ -33,25 +33,6 @@ FIO, FIO2 = k.CORDA, C("C9A66C")  # o fio da rede
 
 
 # ----------------------------------------------------------------------------------------------------------------------- o que é de todas
-
-
-def punho(m, cor, pe=None, n=10, e=3.0, larg=0.21, topo=0.7, label="Punho"):
-    """O punho da Pistola: inclinado, de canto redondo. pe: a cor da sola dele."""
-    linha = [(topo, 0.27), (0.28, 0.25), (-0.08, 0.235), (-0.4, 0.265), (-0.53, 0.275), (-0.6, 0.22)]
-    aneis = [anel(larg if y > -0.55 else larg * 0.8, y, n, e, oval=f / larg if y > -0.55 else f / larg / 0.8, cz=0.02 + (0.46 - y) * 0.17) for y, f in linha]
-    pele(m, label, (lambda i, j: pe if i >= 3 else cor) if pe else cor, aneis, ((0, topo + 0.01, -0.02), (0, -0.61, 0.2)))
-
-
-def gatilho(m, guarda=None, y=0.66, z=-0.44):
-    """O gatilho laranja de brinquedo e, com `guarda`, o aro em volta dele."""
-    tubo(m, "Gatilho", k.LARANJA, [(0, y, z), (0, y - 0.17, z - 0.05), (0, y - 0.3, z + 0.02)], [0.07, 0.065, 0.045], n=6, pontas=(0, 2))
-    if guarda:
-        tubo(m, "Punho", guarda, [(0, y, z + 0.16), (0, y - 0.34, z + 0.12), (0, y - 0.44, z - 0.12), (0, y - 0.3, z - 0.34), (0, y, z - 0.38)], 0.05, n=5, pontas=0)
-
-
-def cano(m, label, cor, perfil, y, n=12, x=0.0, **kw):
-    """Um torno deitado, apontando para a frente: perfil [(raio, quanto para a frente da pega), ...]."""
-    torno(m, label, cor, perfil, n, onde((x, y, 0), FRENTE), **kw)
 
 
 def rede_na_boca(m, y, z, r, fios=4, alto=0.8):
@@ -110,11 +91,11 @@ def rede2(m):
     """O pilão: a boca é uma tigela de pedra gorda, a roda é a dos carrões da idade da pedra, tudo amarrado num pau."""
     A, B, D = k.TOM[2]
     tubo(m, "Pau", k.MAD, [(0.02, RY - 0.02, 0.66), (0, RY, 0.2), (0.03, RY - 0.05, -0.4), (0, RY, -1.25)], [0.18, 0.2, 0.18, 0.2], n=9, pontas=(2, 0))
-    cano(m, "Pedra", [D, A, A, A, B, B, D], [(0.21, 0.98), (0.37, 1.06), (0.45, 1.34), (0.47, 1.62), (0.58, 1.74), (0.58, 1.92), (0.42, 1.98), (0, 1.6)], RY, 12)
+    cano(m, "Pedra", [D, A, A, A, B, B, D], [(0.21, 0.98), (0.34, 1.06), (0.42, 1.34), (0.44, 1.62), (0.55, 1.74), (0.55, 1.92), (0.42, 1.98), (0, 1.6)], RY, 12)
     rede_na_boca(m, RY, -1.86, 0.4)
     for i, a in enumerate((90, 210, 330)):
         a = math.radians(a)
-        pedra(m, "Pedra", B if i else A, (0.6 * math.cos(a), RY + 0.6 * math.sin(a), -1.5), (0.16, 0.14, 0.18), semente=i + 2, n=7, voltas=3)
+        pedra(m, "Pedra", B if i else A, (0.55 * math.cos(a), RY + 0.55 * math.sin(a), -1.5), (0.14, 0.12, 0.16), semente=i + 2, n=7, voltas=3)
     corda(m, "Rede", FIO, 0.8, 0.2, 2, 0.05, 10, c=(0, RY, 0), para=FRENTE)
     # a roda de pedra, com o furo e o pau
     for s in (-1, 1):
@@ -131,7 +112,7 @@ def rede3(m):
     """A manivela: o cano de ferro com flange, o funil rebitado de cobre e a engrenagem que puxa a linha."""
     A, B, D = k.TOM[3]
     cano(m, "Ferro", [D, A, A, D, D, D], [(0, -0.66), (0.19, -0.66), (0.23, -0.6), (0.21, 0.42), (0.3, 0.44), (0.3, 0.56), (0.21, 0.58)], RY, 11)
-    cano(m, "Ferro", [A, A, B, B, D, D], [(0.21, 0.57), (0.23, 1.08), (0.5, 1.68), (0.57, 1.76), (0.55, 1.94), (0.42, 1.95), (0, 1.6)], RY, 13)
+    cano(m, "Ferro", [A, A, B, B, D, D], [(0.21, 0.57), (0.23, 1.08), (0.51, 1.68), (0.59, 1.76), (0.57, 1.94), (0.42, 1.95), (0, 1.6)], RY, 13)
     rede_na_boca(m, RY, -1.86, 0.4)
     for i in range(5):
         a = math.radians(18 + 72 * i)
@@ -228,9 +209,9 @@ def rede6(m):
 def pinca(m, s):
     """A pinça do caranguejo: o braço dobrado e os dois dedos gordos, o de cima mexe menos."""
     A, B, D = k.TOM[7]
-    tubo(m, "Rubi", A, [(s * 0.26, RY + 0.05, -0.8), (s * 0.6, RY + 0.12, -0.92), (s * 0.68, RY + 0.02, -1.28)], [0.12, 0.12, 0.13], n=7, pontas=(0, 2))
-    tubo(m, "Rubi", A, [(s * 0.68, RY + 0.0, -1.22), (s * 0.76, RY, -1.52), (s * 0.7, RY + 0.02, -1.86), (s * 0.5, RY + 0.04, -2.12)], [0.15, 0.25, 0.18, 0.05], n=8, liso=2, pontas=(2, 1), oval=0.8)
-    tubo(m, "Rubi", B, [(s * 0.6, RY - 0.02, -1.5), (s * 0.44, RY, -1.72), (s * 0.4, RY + 0.02, -2.02)], [0.14, 0.12, 0.04], n=7, pontas=(0, 1), oval=0.8)
+    tubo(m, "Rubi", A, [(s * 0.26, RY + 0.05, -0.8), (s * 0.66, RY + 0.14, -0.88), (s * 0.78, RY + 0.04, -1.2)], [0.13, 0.13, 0.14], n=7, pontas=(0, 2))
+    tubo(m, "Rubi", A, [(s * 0.76, RY + 0.0, -1.16), (s * 0.88, RY + 0.02, -1.48), (s * 0.82, RY + 0.05, -1.86), (s * 0.58, RY + 0.08, -2.16)], [0.17, 0.31, 0.23, 0.05], n=8, liso=2, pontas=(2, 1), oval=0.85)
+    tubo(m, "Rubi", B, [(s * 0.68, RY - 0.02, -1.46), (s * 0.48, RY, -1.72), (s * 0.44, RY + 0.02, -2.06)], [0.17, 0.14, 0.04], n=7, pontas=(0, 1), oval=0.8)
 
 
 def rede7(m):
@@ -245,8 +226,8 @@ def rede7(m):
         bola(m, "Rubi", B, (x, RY + 0.4 - abs(x) * 0.16, z), 0.075, 6, 3)
     for s in (-1, 1):
         pinca(m, s)
-        tubo(m, "Rubi", A, [(s * 0.2, RY + 0.36, -0.98), (s * 0.26, RY + 0.66, -1.06)], [0.07, 0.065], n=6, pontas=0)
-        with m.em((s * 0.27, RY + 0.74, -1.08)):
+        tubo(m, "Rubi", A, [(s * 0.2, RY + 0.36, -0.96), (s * 0.27, RY + 0.74, -1.02)], [0.07, 0.065], n=6, pontas=0)
+        with m.em((s * 0.28, RY + 0.83, -1.04), scale=1.15):
             olho(m, (0, 0, 0), (s * 0.25, 0.25, -1), 0.17, (-0.15 * s, 0.1))
             bola(m, "Rubi", A, (0, 0.02, 0.05), 0.165, 8, 4)
         for q in range(2):  # as perninhas
@@ -325,8 +306,8 @@ def espuma2(m):
     for i, (z, r, c, g) in enumerate(((0.62, 0.3, B, 4), (1.12, 0.33, A, -5), (1.62, 0.38, D, 3))):
         torno(m, "Pedra", c, [(r * 0.55, 0), (r, 0.09), (r * 1.02, 0.42), (r * 0.55, 0.5)], 10, onde((0, EY, 0), FRENTE) @ lp.place((0, z, 0), (g, 0, -g)), giro=20 * i)
     # a pia
-    torno(m, "Pedra", [D, A, B, B, D], [(0.2, 0.98), (0.34, 1.1), (0.46, 1.42), (0.48, 1.52), (0.37, 1.53), (0, 1.4)], 11, onde((0, 0, -0.14)), e=2.6)
-    espuma(m, [(0.02, 1.54, -0.1, 0.34), (0.2, 1.72, -0.26, 0.21), (-0.17, 1.74, 0.02, 0.25), (0.42, 1.46, -0.02, 0.15, 1), (-0.36, 1.5, -0.36, 0.14, 1)])
+    torno(m, "Pedra", [D, A, B, B, D], [(0.2, 0.98), (0.32, 1.08), (0.43, 1.36), (0.45, 1.46), (0.35, 1.47), (0, 1.4)], 11, onde((0, 0, -0.14)), e=2.6)
+    espuma(m, [(0.02, 1.47, -0.1, 0.32), (0.2, 1.62, -0.26, 0.2), (-0.17, 1.66, 0.02, 0.23), (0.4, 1.4, -0.02, 0.14, 1), (-0.33, 1.44, -0.34, 0.13, 1)])
     tubo(m, "Lenha", k.MAD, [(0, 0.72, 0.36), (0.02, 0.62, 0.7), (0, 0.5, 1.02)], [0.18, 0.2, 0.24], n=8, pontas=(0, -1))
     corda(m, "Corda", k.CORDA, 0.0, 0.2, 2, 0.05, 8, c=(0, 0.7, 0.42), para=(0, -0.3, 1))
     pedra(m, "Lenha", k.MAD, (0, 0.5, -1.25), (0.26, 0.15, 0.34), n=8, voltas=3, bruto=0.03)
@@ -339,15 +320,15 @@ def espuma2(m):
 def espuma3(m):
     """A caldeira: o tacho de ferro com cintas de cobre, a chaminé soltando espuma, o relógio de pressão e o chuveiro na ponta."""
     A, B, D = k.TOM[3]
-    cano(m, "Ferro", [D, A, B, B, A, B, B, A, D], [(0, -0.6), (0.26, -0.54), (0.38, -0.3), (0.43, -0.28), (0.43, -0.14), (0.38, -0.12), (0.43, 0.36), (0.43, 0.5), (0.32, 0.62), (0, 0.66)], 0.86, 11)
+    cano(m, "Ferro", [D, A, B, B, A, B, B, A, D], [(0, -0.6), (0.26, -0.54), (0.42, -0.32), (0.48, -0.3), (0.48, -0.14), (0.43, -0.12), (0.48, 0.38), (0.48, 0.52), (0.35, 0.64), (0, 0.66)], 0.86, 11)
     for s in (-1, 1):  # o relógio, dos dois lados
-        torno(m, "Ferro", [D, k.CREME], [(0.19, 0), (0.17, 0.1), (0, 0.11)], 11, onde((s * 0.36, 0.78, -0.12), (s, 0, 0)))
-        m.box("Gatilho", k.LARANJA, (0.02, 0.05, 0.17), (s * 0.475, 0.81, -0.14), (28, 0, 0))
+        torno(m, "Ferro", [D, k.CREME], [(0.19, 0), (0.17, 0.1), (0, 0.11)], 11, onde((s * 0.41, 0.8, -0.12), (s, 0, 0)))
+        m.box("Gatilho", k.LARANJA, (0.02, 0.05, 0.17), (s * 0.525, 0.83, -0.14), (28, 0, 0))
         cano(m, "Cobre", B, [(0.12, 0.6), (0.12, 1.75)], EY, 7, x=0.15 * s)
-    cano(m, "Ferro", [D, A, A, D], [(0.14, 1.6), (0.34, 1.74), (0.38, 1.94), (0.33, 2.02), (0, 2.0)], EY, 11)
+    cano(m, "Ferro", [D, A, A, D], [(0.14, 1.6), (0.37, 1.74), (0.42, 1.94), (0.36, 2.02), (0, 2.0)], EY, 11)
     cano(m, "Ferro", D, [(0.08, 0.98), (0.35, 1.04), (0.35, 1.12), (0.3, 1.2), (0.35, 1.28), (0.35, 1.36), (0.08, 1.42)], EY - 0.06, 9)
-    torno(m, "Cobre", [B, B, B, D], [(0.12, 1.15), (0.12, 1.5), (0.21, 1.54), (0.21, 1.64), (0, 1.6)], 9, onde((0, 0, -0.32), (0, 1, -0.06)))
-    espuma(m, [(0, 1.74, -0.4, 0.21), (0.13, 1.95, -0.3, 0.16), (-0.08, 1.92, -0.52, 0.12, 1)])
+    torno(m, "Cobre", [B, B, B, D], [(0.14, 1.15), (0.14, 1.54), (0.25, 1.6), (0.25, 1.72), (0, 1.66)], 9, onde((0, 0, -0.32), (0, 1, -0.06)))
+    espuma(m, [(0, 1.82, -0.4, 0.25), (0.15, 2.06, -0.28, 0.18), (-0.1, 2.04, -0.54, 0.14, 1)])
     tubo(m, "Ferro", A, [(0, 0.8, 0.5), (0, 0.78, 0.86), (0, 0.58, 1.02), (0, 0.32, 0.98), (0, 0.28, 0.8)], 0.08, n=6, pontas=(0, 1))
     punho(m, D, B, n=8)
     gatilho(m)
@@ -652,8 +633,8 @@ def grana5(m):
 def grana6(m):
     """O jacaré: a boca aberta segura o rolo entre os dentes, os olhos saltam em cima, e das costas até o rabo sobem duas filas de esmeraldas."""
     A, B, D = k.TOM[6]
-    cano(m, "Jacare", lambda i, j: B if j in (3, 4, 5, 6) and i < 4 else A if i < 5 else D, [(0.1, -1.5), (0.3, -1.05), (0.42, -0.4), (0.44, 0.4), (0.44, 1.0), (0.46, 1.2), (0, 1.12)], BY, 12, giro=0)
-    tubo(m, "Jacare", A, [(0, BY, 1.36), (0, BY + 0.06, 1.62), (0, BY + 0.28, 1.86), (0, BY + 0.5, 1.92)], [0.17, 0.13, 0.09, 0.05], n=8, pontas=(0, 1))
+    cano(m, "Jacare", lambda i, j: B if j in (3, 4, 5, 6) and i < 4 else A if i < 5 else D, [(0.1, -1.5), (0.32, -1.05), (0.45, -0.4), (0.48, 0.4), (0.48, 1.0), (0.48, 1.2), (0, 1.12)], BY, 12, giro=0)
+    tubo(m, "Jacare", A, [(0, BY, 1.36), (0, BY + 0.06, 1.64), (0, BY + 0.32, 1.9), (0, BY + 0.62, 1.96)], [0.2, 0.16, 0.12, 0.05], n=8, pontas=(0, 1))
     # as mandíbulas: a de cima comprida, com as narinas; a de baixo caída
     def queixo(y0, sobe, comp, alto, cor, dentro):
         linhas = []
@@ -676,10 +657,10 @@ def grana6(m):
         olho(m, (s * 0.28, BY + 0.54, -1.2), (s * 0.7, 0.35, -0.8), 0.15, (0, 0))
     rolo_de_grana(m, 1.72, 0.27, costas=True)
     for i in range(6):  # a crista
-        z, h = -0.78 + 0.38 * i, (0.34, 0.42, 0.46, 0.42, 0.34, 0.26)[i]
+        z, h = -0.78 + 0.38 * i, (0.46, 0.56, 0.62, 0.56, 0.46, 0.36)[i]
         y = (0.42, 0.43, 0.43, 0.41, 0.34, 0.22)[i]
         for s in (-1, 1):
-            cristal(m, "Esmeralda", (A, B, D), (s * 0.15, BY + y * 0.86, z), (s * 0.35, 1, 0.3), h, 0.12, 5)
+            cristal(m, "Esmeralda", (A, B, D), (s * 0.15, BY + y * 0.86, z), (s * 0.4, 1, 0.3), h, 0.15, 5)
     nota(m, (0.0, BY + 0.66, -0.2), (62, 12, 0), 0.5, 0.3, 0.045, 0.05)
     nota(m, (0.0, BY + 0.62, 0.2), (70, -14, 0), 0.5, 0.3, 0.045, 0.05)
     punho(m, D, B)
@@ -691,25 +672,25 @@ def grana7(m):
     """O canhão de circo: listrado, de roda dourada, com a bola na culatra, um coração de cada lado e o saquinho de pipoca cheio de notas."""
     T = A, B, D = k.TOM[7]
     J = (k.JOIA, M)
-    cano(m, "Rubi", lambda i, j: k.CREME if j % 4 == 0 else A, [(0.36, -1.0), (0.45, -0.7), (0.43, 0.2), (0.4, 1.2), (0.46, 1.7)], BY, 16)
+    cano(m, "Rubi", lambda i, j: k.CREME if j % 4 == 0 else A, [(0.38, -1.0), (0.47, -0.7), (0.45, 0.2), (0.42, 1.2), (0.47, 1.7)], BY, 16)
     cano(m, "Ouro", J, [(0, -1.42), (0.1, -1.4), (0.14, -1.3), (0.1, -1.2), (0.06, -1.14), (0.3, -1.08), (0.38, -1.0), (0.38, -0.94)], BY, 10)
-    for z, r in ((-0.3, 0.45), (0.62, 0.42)):
+    for z, r in ((-0.3, 0.46), (0.62, 0.435)):
         cano(m, "Ouro", J, [(r - 0.02, z), (r + 0.05, z + 0.03), (r + 0.05, z + 0.11), (r - 0.02, z + 0.14)], BY, 14)
-    cano(m, "Ouro", [J, J, J, D], [(0.44, 1.64), (0.58, 1.74), (0.6, 1.9), (0.5, 1.98), (0, 1.7)], BY, 16)
+    cano(m, "Ouro", [J, J, J, D], [(0.44, 1.64), (0.61, 1.74), (0.63, 1.9), (0.52, 1.98), (0, 1.7)], BY, 16)
     rolo_de_grana(m, 2.04, 0.34)
     for s in (-1, 1):
         with m.em((s * 0.6, BY - 0.14, 0.42), para=(s, 0, 0)):  # a roda
-            aro(m, "Ouro", J, 0.42, 0.075, n=13, lados=4)
+            aro(m, "Ouro", J, 0.48, 0.08, n=13, lados=4)
             torno(m, "Rubi", A, [(0.13, -0.14), (0.13, 0.07), (0.07, 0.12), (0, 0.12)], 8)
             for g in (0, 60, 120):
-                m.box("Rubi", A, (0.07, 0.06, 0.82), rot=(0, g, 0))
+                m.box("Rubi", A, (0.08, 0.06, 0.94), rot=(0, g, 0))
         lapidada(m, "Rubi", T, coracao(0.3), (s * 0.4, BY + 0.02, -0.36), (s, 0, 0), 0.14, 0.5)
     # o saquinho de pipoca
     with m.em((0, 1.36, -0.0), (0, 0, -5)):
-        pele(m, "Rubi", lambda i, j: k.CREME if j % 2 else A, [[(u, y, v) for u, v in lp.rounded_outline([(-a, -a), (a, -a), (a, a), (-a, a)], 0.09, 1)] for a, y in ((0.22, 0), (0.32, 0.44))], (None, (0, 0.4, 0)))
-        maco(m, (0.02, 0.5, -0.12), (6, 0, 6), 0.4, 0.4, 0.17)
-        maco(m, (-0.03, 0.46, 0.12), (-10, 0, -8), 0.4, 0.38, 0.17)
-    nota(m, (0.2, 1.98, 0.06), (70, 40, 14), 0.42, 0.26, 0.04)
+        pele(m, "Rubi", lambda i, j: k.CREME if j % 2 else A, [[(u, y, v) for u, v in lp.rounded_outline([(-a, -a), (a, -a), (a, a), (-a, a)], 0.09, 1)] for a, y in ((0.24, 0), (0.35, 0.5))], (None, (0, 0.46, 0)))
+        maco(m, (0.02, 0.58, -0.12), (6, 0, 6), 0.4, 0.4, 0.17)
+        maco(m, (-0.03, 0.54, 0.12), (-10, 0, -8), 0.4, 0.38, 0.17)
+    nota(m, (0.2, 2.06, 0.06), (70, 40, 14), 0.42, 0.26, 0.04)
     punho(m, D, J)
     cabo_da_frente(m, D, J)
     gatilho(m, J)

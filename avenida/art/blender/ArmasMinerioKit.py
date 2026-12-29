@@ -174,8 +174,9 @@ def facetas(m, label, faces, meio, onde=None):
 # ---------------------------------------------------------------------------------------------------------------------------- as pedras
 
 
-def cristal(m, label, cores, base, para, comp, r, n=6, pe=0.74, ombro=0.62, torto=(0.0, 0.0), giro=0.0, oval=1.0):
-    """Uma ponta de cristal que nasce em `base` e acaba em bico, em três tons: as faces claras de um lado, as escuras do outro."""
+def cristal(m, label, cores, base, para, comp, r, n=6, pe=0.74, ombro=0.62, torto=(0.0, 0.0), giro=0.0, oval=1.0, fundo=False):
+    """Uma ponta de cristal que nasce em `base` e acaba em bico, em três tons: as faces claras de um lado, as escuras do outro.
+    fundo: fecha embaixo (a que não nasce dentro de outra peça)."""
     corpo, claro, escuro = cores
     baixo, cima = anel(r * pe, 0, n, oval=oval, giro=giro), anel(r, comp * ombro, n, oval=oval, giro=giro)
     bico = (torto[0] * r, comp, torto[1] * r)
@@ -184,6 +185,8 @@ def cristal(m, label, cores, base, para, comp, r, n=6, pe=0.74, ombro=0.62, tort
     for k in range(n):
         j = (k + 1) % n
         faces += [(ordem[k], (baixo[k], baixo[j], cima[j], cima[k])), (ordem[(k + 1) % n], (cima[k], cima[j], bico))]
+    if fundo:
+        faces.append((escuro, baixo))
     facetas(m, label, faces, (0, comp * 0.4, 0), onde(base, para))
 
 
@@ -274,6 +277,11 @@ def bola(m, label, cor, c, r, n=8, voltas=4, escala=(1, 1, 1), giro=(0, 0, 0)):
 def rebite(m, label, cor, c, para, r, alto=0.6, n=6):
     """A cabeça redonda de um rebite, sem o fundo."""
     torno(m, label, cor, [(r, -r * 0.1), (r * 0.74, r * alto * 0.7), (0, r * alto)], n, onde(c, para), liso=True)
+
+
+def veio(m, label, cor, pts, r=0.03):
+    """Um risco da madeira (ou da pedra): um fio que afina nas pontas, quase todo enterrado."""
+    tubo(m, label, cor, pts, [r * 0.4] + [r] * (len(pts) - 2) + [r * 0.4], n=4, pontas=1)
 
 
 def corda(m, label, cor, y0, r, voltas, grosso=0.05, n=10, c=(0, 0, 0), para=(0, 1, 0), torto=0.0, oval=1.0):
@@ -398,3 +406,55 @@ def espiral(r0, r1, voltas, passos, giro=0.0):
         a, r = math.radians(giro) + 2 * math.pi * voltas * t, r0 + (r1 - r0) * t ** 0.8
         out.append((r * math.cos(a), r * math.sin(a)))
     return out
+
+
+def pano(m, cores, raiz, bicos, grosso=0.022, label="Asa"):
+    """O pano de uma asa de morcego: um leque da `raiz` até os `bicos`, com as duas faces (cores: a do pano e a da beirada)."""
+    raiz, bicos = Vector(raiz), [Vector(p) for p in bicos]
+    for i, (a, b) in enumerate(zip(bicos, bicos[1:])):
+        g = (a - raiz).cross(b - raiz).normalized() * grosso
+        meio = tuple((raiz + a + b) / 3)
+        facetas(m, label, [(cores[0], [tuple(p + g) for p in (raiz, a, b)]), (cores[0], [tuple(p - g) for p in (raiz, a, b)]), (cores[1], [tuple(p) for p in (a + g, b + g, b - g, a - g)])], meio)
+
+
+def estrelinha(m, label, cor, c, para, r, alto=0.3, dentro=0.46, giro=0.0, bicos=5):
+    """Uma estrela estufada, sem fundo, encostada numa superfície."""
+    volta = []
+    for i in range(bicos * 2):
+        a, q = math.pi * i / bicos + math.radians(giro), r * (dentro if i % 2 else 1.0)
+        volta.append((q * math.cos(a), 0.0, q * math.sin(a)))
+    facetas(m, label, [(cor, (volta[i], volta[(i + 1) % len(volta)], (0, r * alto, 0))) for i in range(len(volta))], (0, -r, 0), onde(c, para))
+
+
+def para_dentro(pts, d, fechado=True):
+    """Um contorno (x, z) encolhido `d` pela normal de cada ponto."""
+    ps, out = [Vector(p) for p in pts], []
+    n = len(ps)
+    meio = sum(ps, Vector((0, 0))) / n
+    for i, p in enumerate(ps):
+        t = (ps[(i + 1) % n if fechado else min(i + 1, n - 1)] - ps[i - 1 if fechado else max(i - 1, 0)]).normalized()
+        q = Vector((-t.y, t.x))
+        out.append(tuple(p + (q if q.dot(meio - p) > 0 else -q) * d))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------- o que é das armas de atirar
+
+
+def punho(m, cor, pe=None, n=10, e=3.0, larg=0.21, topo=0.7, label="Punho"):
+    """O punho da Pistola: inclinado, de canto redondo. pe: a cor da sola dele."""
+    linha = [(topo, 0.27), (0.28, 0.25), (-0.08, 0.235), (-0.4, 0.265), (-0.53, 0.275), (-0.6, 0.22)]
+    aneis = [anel(larg if y > -0.55 else larg * 0.8, y, n, e, oval=f / larg if y > -0.55 else f / larg / 0.8, cz=0.02 + (0.46 - y) * 0.17) for y, f in linha]
+    pele(m, label, (lambda i, j: pe if i >= 3 else cor) if pe else cor, aneis, ((0, topo + 0.01, -0.02), (0, -0.61, 0.2)))
+
+
+def gatilho(m, guarda=None, y=0.66, z=-0.44, frente=0.0):
+    """O gatilho laranja de brinquedo e, com `guarda`, o aro em volta dele. frente: quanto a ponta da frente do aro sobe, para achar um cano fino."""
+    tubo(m, "Gatilho", LARANJA, [(0, y, z), (0, y - 0.17, z - 0.05), (0, y - 0.3, z + 0.02)], [0.07, 0.065, 0.045], n=6, pontas=(0, 2))
+    if guarda:
+        tubo(m, "Punho", guarda, [(0, y, z + 0.16), (0, y - 0.34, z + 0.12), (0, y - 0.44, z - 0.12), (0, y - 0.3, z - 0.34), (0, y + frente, z - 0.38)], 0.05, n=5, pontas=0)
+
+
+def cano(m, label, cor, perfil, y, n=12, x=0.0, **kw):
+    """Um torno deitado, apontando para a frente: perfil [(raio, quanto para a frente da pega), ...]."""
+    torno(m, label, cor, perfil, n, onde((x, y, 0), (0, 0, -1)), **kw)
