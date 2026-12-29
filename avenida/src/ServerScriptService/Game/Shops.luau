@@ -219,6 +219,17 @@ local function occupy(station: Station, player: Player, hold: number, from: numb
 	task.delay(hold + Config.Robbery.HoldMargin, dropIfHolder)
 end
 
+-- o primeiro roubo de quem é novo, passo a passo (Analytics.FirstRob: só conta; um erro lá não pode parar o roubo)
+local function note(station: Station, player: Player, step: string, held: number?)
+	local analytics = Registry.Analytics
+	if station.id == Config.Tutorial.TargetShop and analytics and analytics.FirstRob then
+		local ok, err = pcall(analytics.FirstRob, player, step, held)
+		if not ok then
+			warn("[Shops] a conta do primeiro roubo falhou:", err)
+		end
+	end
+end
+
 -- o dedo de cada um, desde que desceu até subir, tenha o servidor deixado ou não. from = desde quando ele está ao alcance
 type Press = { station: Station, at: number, from: number? }
 local pressing: { [Player]: Press } = {}
@@ -292,6 +303,7 @@ end
 local function onHoldBegan(station: Station, player: Player)
 	local press: Press = { station = station, at = os.clock(), from = nil }
 	pressing[player] = press
+	note(station, player, "Began")
 	if try(station, player, press) == false then
 		insist(player, press)
 	end
@@ -305,6 +317,11 @@ local function lift(station: Station, player: Player)
 end
 
 local function onHoldEnded(station: Station, player: Player)
+	local press = pressing[player]
+	local held = if press and press.station == station then os.clock() - press.at else nil
+	if held and held < ShopBook.Find(station.id).Hold * Config.Robbery.HoldTolerance then
+		note(station, player, "Quit", held)
+	end
 	lift(station, player)
 	if station.holder ~= player then
 		return
@@ -388,6 +405,7 @@ local function onTriggered(station: Station, player: Player)
 		cooldowns[player.UserId] = list
 		list[station.id] = os.time() + shop.Reopen
 		release(station)
+		note(station, player, "Done") -- antes do passo do tutorial: depois dele já não é o primeiro
 		-- um erro aqui não pode pular o Push nem o passo do tutorial
 		local okRobbed, errRobbed = pcall(Shops.Robbed, player, station.id, station.register)
 		if not okRobbed then
