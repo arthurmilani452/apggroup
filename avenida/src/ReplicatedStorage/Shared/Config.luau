@@ -1928,7 +1928,9 @@ Config.Sounds = {
 	Alarm = "", -- faixa vermelha de invasão
 	HomeHorn = "rbxassetid://90245103123541", HomeLow = "rbxassetid://94132502738456", -- estão roubando a casa (Config.HomeAlarm): a buzina em dois tons com o sino e o latido, e o toque baixo de depois (art/sons/alarme; o alarme.py --ligar põe os IDs). Vazias até subirem
 	Boing = "rbxassetid://128157788139289", -- o trampolim (Task 23: o som_boing do Shared/AssetIds, art/sons/boing.ogg)
-	Hit_Soco = "rbxassetid://116969760560313", Hit_Chinelo = "rbxassetid://119943431379144", Hit_TacoMadeira = "rbxassetid://97566013570401", Hit_PeDeCabra = "rbxassetid://97242291361451", Hit_Estilingue = "rbxassetid://96236470669787", Hit_TacoAluminio = "rbxassetid://84974162668290", Hit_Pistola = "rbxassetid://121982664104108", Hit_Guard = "rbxassetid://129295823190915",
+	Hit_Soco = "rbxassetid://116969760560313", Hit_Chinelo = "rbxassetid://119943431379144", Hit_TacoMadeira = "rbxassetid://97566013570401", Hit_PeDeCabra = "rbxassetid://97242291361451", Hit_Estilingue = "rbxassetid://96236470669787", Hit_TacoAluminio = "rbxassetid://84974162668290", Hit_Pistola = "rbxassetid://121982664104108",
+	-- as três de zoeira usam sons que já existem: o tapa do chinelo, a nuvem de fumaça e as notas (o Config.FX.Guns diz como toca cada tiro)
+	Hit_LancaRede = "rbxassetid://119943431379144", Hit_EscopetaEspuma = "rbxassetid://75625815989293", Hit_BazucaGrana = "rbxassetid://126496325592583", Hit_Guard = "rbxassetid://129295823190915",
 	-- os da fuga (F-7). Estes, os Hit_*, Throw, Tracer, Dizzy, Decoder e Pistons têm o .ogg em art/sons/golpes: depois de enviar, o
 	-- golpes.py --ligar põe aqui os som_golpe_<nome> do Shared/AssetIds
 	Whistle = "rbxassetid://121851081977979", Heart = "rbxassetid://107852325422895", -- a polícia: o apito do bote e o coração de quem é perseguido (golpes/apito.ogg e golpes/coracao.ogg)
@@ -1980,7 +1982,7 @@ Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = 
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, BackDoor = 0, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Bounce = 0, Flip = 0,
+	Shake = { Default = 0.25, BackDoor = 0, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Hit_LancaRede = 0.2, Hit_EscopetaEspuma = 0.35, Hit_BazucaGrana = 0.55, Bounce = 0, Flip = 0,
 		Tchaching = 0, Gaveta = 0, Notas = 0, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
 		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
@@ -1996,7 +1998,17 @@ Config.FX = {
 		Estilingue = { Color = { 90, 170, 255 }, Size = 0.8, Count = 12, Speed = 22 },
 		TacoAluminio = { Color = { 235, 240, 250 }, Size = 1.3, Count = 24, Speed = 26 },
 		Pistola = { Color = { 255, 220, 90 }, Size = 0.9, Count = 18, Speed = 30 },
+		LancaRede = { Color = { 255, 170, 90 }, Size = 0.7, Count = 10, Speed = 14 },
+		EscopetaEspuma = { Color = { 241, 238, 250 }, Size = 1.1, Count = 20, Speed = 16 },
+		BazucaGrana = { Color = { 99, 185, 106 }, Size = 1.1, Count = 24, Speed = 20 },
 		Guard = { Color = { 255, 90, 90 }, Size = 0.8, Count = 10, Speed = 14 },
+	},
+	-- o tiro das três de zoeira: a que velocidade a coisa voa (studs/s), o tempo mínimo e o máximo no ar (s), o quanto sobe no caminho (parte da distância) e os
+	-- sons, dos que já existem: Shot sai do cano; Land, onde ela chega; Pop, quando a rede solta a pessoa. { nome no Config.Sounds, volume, velocidade }
+	Guns = {
+		LancaRede = { Speed = 74, Min = 0.12, Max = 0.7, Arc = 0.06, Shot = { { "Throw", 0.7, 0.72 }, { "Boing", 0.22, 1.5 } }, Land = {}, Pop = { { "Boing", 0.3, 1.35 } } },
+		EscopetaEspuma = { Speed = 78, Min = 0.09, Max = 0.26, Arc = 0.02, Shot = { { "Smoke", 0.75, 1.5 }, { "Slip", 0.25, 1.4 } }, Land = {} },
+		BazucaGrana = { Speed = 92, Min = 0.16, Max = 1.1, Arc = 0.08, Shot = { { "Boing", 0.35, 0.6 }, { "Throw", 0.8, 0.6 } }, Land = { { "Notas", 0.8, 1.1 }, { "Hit_TacoAluminio", 0.22, 0.7 } } },
 	},
 	HitLife = 0.5,
 	GuardReach = 9, -- o soco do segurança: o aviso Hit_Guard só diz onde acertou; bate o mais perto dali, até tantos studs
@@ -3466,6 +3478,10 @@ for name, id in {
 	EstilingueDraw = "", EstilingueHold = "", EstilingueRun = "", EstilingueA = "", EstilingueB = "", EstilingueC = "", EstilingueHurt = "", EstilingueKO = "",
 	TacoAluminioDraw = "", TacoAluminioHold = "", TacoAluminioRun = "", TacoAluminioA = "", TacoAluminioB = "", TacoAluminioC = "", TacoAluminioHurt = "", TacoAluminioKO = "",
 	PistolaDraw = "", PistolaHold = "", PistolaRun = "", PistolaGuard = "", PistolaA = "", PistolaB = "", PistolaC = "", PistolaBlow = "", PistolaHurt = "", PistolaKO = "",
+	LancaRedeDraw = "", LancaRedeHold = "", LancaRedeRun = "", LancaRedeA = "", LancaRedeB = "", LancaRedeC = "", LancaRedeHurt = "", LancaRedeKO = "",
+	EscopetaEspumaDraw = "", EscopetaEspumaHold = "", EscopetaEspumaRun = "", EscopetaEspumaA = "", EscopetaEspumaB = "", EscopetaEspumaC = "", EscopetaEspumaHurt = "", EscopetaEspumaKO = "",
+	BazucaGranaDraw = "", BazucaGranaHold = "", BazucaGranaRun = "", BazucaGranaA = "", BazucaGranaB = "", BazucaGranaC = "", BazucaGranaHurt = "", BazucaGranaKO = "",
+	NetHop = "", -- as pernas presas na rede: pulando no lugar (laço)
 } do
 	(Config.Animations :: any)[name] = id
 end

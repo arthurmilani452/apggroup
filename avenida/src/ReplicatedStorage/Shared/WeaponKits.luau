@@ -10,11 +10,15 @@
 	  Estilingue  moleque: do bolso de trás, estica a borracha para testar; deita para trás numa perna só. A pessoa roda zonza e tomba devagar
 	  TacoAluminio pesado: arrasta no chão, rebatedor; o pião (acerta em volta) e a marretada. Prega a pessoa no chão
 	  Pistola     herói de filme: gira no dedo, cano para cima; tiros com tranco, o da cintura e o sopro no cano. Choque de esqueletinho
+	  LancaRede   pescador: cai das costas nas duas mãos, o cano na barriga; puxa e solta a linha, e a tarrafa. A pessoa vira pacote e sai rolando
+	  EscopetaEspuma lavador de carro: gira na mão e para atravessada no peito; o coice o joga para trás e ele puxa a bomba. A pessoa senta e roda na espuma
+	  BazucaGrana dono da festa: pesa, vai para o ombro, a mão na cintura; num joelho, e o tranco que o faz rodar. A pessoa vai para o céu e cai nas notas
 
 	No fim, as medidas e o resto de cada uma (as peças do golpe, a estrela e o nocaute são do HitShow; quem desenha é o WeaponFX):
 	  Trail  a cauda do que voa (o chinelo e a pedrinha): Color = { começo, fim }; Alpha = transparência no começo; Life = quanto dura (s);
 	         Strips = { { de, até }, ... } as fitas, em studs; Thin = a largura que sobra no fim da fita (1 = não afina)
 	  Pause  a paradinha do acerto, só na tela de quem bateu (s)
+	  Kick   o tiro joga quem atirou para trás (o servidor empurra): as pernas do golpe continuam nesse pedaço
 	  Air    o som de cortar o ar: { volume, velocidade } do Throw que já existe; Bits = as lascas: { quantas, tamanho, cores }
 ]]
 
@@ -255,6 +259,90 @@ Moves.PistolaBlow = {
 }
 
 ---------------------------------------------------------------------
+-- Lança-Rede
+---------------------------------------------------------------------
+
+-- o pescador: o corpo de lado, o cano na barriga e as duas mãos nele, procurando peixe
+local FISHER = { Waist = { -6, -42, 0 }, Neck = { 4, 40, 0 }, R = { 0.52, -0.12, -0.5 }, Re = { 1, -0.3, 0.7 }, Aim = { -0.09, -0.14, -1 }, Face = { 0, 1, 0 }, Spin = 0, L = { "T", 0.8 }, Le = { -0.6, -1, 0.1 } }
+
+Moves.LancaRedeHold = {
+	Weapon = "LancaRede", Length = 3, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
+	Keys = {
+		mix(FISHER, { T = 0 }),
+		mix(FISHER, { T = 0.7, Ease = "Spline", Waist = { -6, -52, 0 }, Neck = { 2, 26, 0 }, Aim = { 0.24, -0.1, -1 }, R = { 0.56, -0.06, -0.46 } }), -- vai com o cano para um lado...
+		mix(FISHER, { T = 1.5, Ease = "Spline", Waist = { -7, -42, 0 }, Neck = { 6, 44, 0 }, R = { 0.52, -0.16, -0.5 } }),
+		mix(FISHER, { T = 2.2, Ease = "Spline", Waist = { -6, -30, 0 }, Neck = { 2, 54, 0 }, Aim = { -0.36, -0.1, -1 }, R = { 0.5, -0.06, -0.54 } }), -- ...e para o outro
+		mix(FISHER, { T = 3, Ease = "Spline" }),
+	},
+}
+Moves.LancaRedeRun = { -- correndo: abraçada na frente do corpo, no balanço
+	Weapon = "LancaRede", Length = 0.6, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
+	Keys = {
+		mix(FISHER, { T = 0, Waist = { -12, -34, 0 }, Neck = { 8, 34, 0 }, Aim = { -0.35, 0.3, -0.9 } }),
+		mix(FISHER, { T = 0.15, Ease = "Spline", Waist = { -13, -37, 0 }, Neck = { 8, 35, 0 }, Aim = { -0.42, 0.36, -0.86 }, R = { 0.52, -0.02, -0.5 } }),
+		mix(FISHER, { T = 0.3, Ease = "Spline", Waist = { -12, -40, 0 }, Neck = { 8, 36, 0 }, Aim = { -0.35, 0.3, -0.9 } }),
+		mix(FISHER, { T = 0.45, Ease = "Spline", Waist = { -13, -37, 0 }, Neck = { 8, 35, 0 }, Aim = { -0.42, 0.36, -0.86 }, R = { 0.52, -0.02, -0.5 } }),
+		mix(FISHER, { T = 0.6, Ease = "Spline", Waist = { -12, -34, 0 }, Neck = { 8, 34, 0 }, Aim = { -0.35, 0.3, -0.9 } }),
+	},
+}
+
+---------------------------------------------------------------------
+-- Escopeta de Espuma
+---------------------------------------------------------------------
+
+-- o lavador de carro: o cano atravessado no peito, a mão na bomba e o queixo erguido
+local WASHER = { Waist = { -4, -24, 0 }, Neck = { 2, 22, 4 }, R = { 0.78, -0.45, -0.66 }, Re = { 1, -0.1, 0.7 }, Aim = { -0.52, 0.72, -0.46 }, Face = { 0.54, 0.69, 0.48 }, Spin = 0, L = { "T", 1.3 }, Le = { -1, -0.6, 0.1 } }
+
+Moves.EscopetaEspumaHold = {
+	Weapon = "EscopetaEspuma", Length = 2.8, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
+	Keys = {
+		mix(WASHER, { T = 0 }),
+		mix(WASHER, { T = 0.7, Ease = "Spline", Waist = { -2, -24, 0 }, Neck = { 0, 30, 6 }, R = { 0.78, -0.38, -0.65 } }),
+		mix(WASHER, { T = 1.4, Ease = "Spline", Waist = { -4, -20, 2 }, Neck = { 2, 8, -2 }, R = { 0.78, -0.46, -0.66 } }),
+		mix(WASHER, { T = 2.1, Ease = "Spline", Waist = { -2, -22, 0 }, Neck = { 0, 16, 4 }, R = { 0.78, -0.38, -0.65 } }),
+		mix(WASHER, { T = 2.8, Ease = "Spline" }),
+	},
+}
+Moves.EscopetaEspumaRun = {
+	Weapon = "EscopetaEspuma", Length = 0.6, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
+	Keys = {
+		mix(WASHER, { T = 0, Waist = { -12, -18, 0 }, Neck = { 8, 18, 0 } }),
+		mix(WASHER, { T = 0.15, Ease = "Spline", Waist = { -13, -21, 0 }, Neck = { 8, 19, 0 }, R = { 0.8, -0.34, -0.66 }, Aim = { -0.62, 0.62, -0.48 }, Face = { 0.49, 0.78, 0.38 } }),
+		mix(WASHER, { T = 0.3, Ease = "Spline", Waist = { -12, -24, 0 }, Neck = { 8, 20, 0 } }),
+		mix(WASHER, { T = 0.45, Ease = "Spline", Waist = { -13, -21, 0 }, Neck = { 8, 19, 0 }, R = { 0.8, -0.34, -0.66 }, Aim = { -0.62, 0.62, -0.48 }, Face = { 0.49, 0.78, 0.38 } }),
+		mix(WASHER, { T = 0.6, Ease = "Spline", Waist = { -12, -18, 0 }, Neck = { 8, 18, 0 } }),
+	},
+}
+
+---------------------------------------------------------------------
+-- Bazuca de Grana
+---------------------------------------------------------------------
+
+-- o dono da festa: o tubo no ombro, a cabeça tombada para o outro lado e a mão na cintura
+local BOSS = { Waist = { 2, -12, -3 }, Neck = { -2, 10, 9 }, R = { 1.12, 0.46, -0.84 }, Re = { 1, -1, 0.1 }, Aim = { 0, 0.16, -1 }, Face = { 0, 1, 0.16 }, Spin = 0, L = { -1.18, -0.45, -0.22 }, Le = { -1, 0.1, 0.5 } }
+
+Moves.BazucaGranaHold = {
+	Weapon = "BazucaGrana", Length = 3.2, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
+	Keys = {
+		mix(BOSS, { T = 0 }),
+		mix(BOSS, { T = 0.8, Ease = "Spline", Waist = { 3, -12, -5 }, Neck = { -4, 18, 11 }, R = { 1.12, 0.52, -0.83 } }),
+		mix(BOSS, { T = 1.6, Ease = "Spline", Waist = { 1, -8, -1 }, Neck = { -2, -8, 8 }, R = { 1.12, 0.44, -0.84 } }),
+		mix(BOSS, { T = 2.4, Ease = "Spline", Waist = { 3, -10, -4 }, Neck = { -4, 0, 10 }, R = { 1.12, 0.52, -0.83 } }),
+		mix(BOSS, { T = 3.2, Ease = "Spline" }),
+	},
+}
+Moves.BazucaGranaRun = { -- correndo: a outra mão sobe para o tubo não pular do ombro
+	Weapon = "BazucaGrana", Length = 0.6, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
+	Keys = {
+		mix(BOSS, { T = 0, Waist = { -10, -44, 0 }, Neck = { 8, 42, 8 }, R = { 1.02, 0.5, -0.78 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
+		mix(BOSS, { T = 0.15, Ease = "Spline", Waist = { -12, -46, 0 }, Neck = { 9, 44, 8 }, R = { 1.02, 0.6, -0.77 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
+		mix(BOSS, { T = 0.3, Ease = "Spline", Waist = { -10, -48, 0 }, Neck = { 8, 45, 8 }, R = { 1.02, 0.5, -0.78 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
+		mix(BOSS, { T = 0.45, Ease = "Spline", Waist = { -12, -46, 0 }, Neck = { 9, 44, 8 }, R = { 1.02, 0.6, -0.77 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
+		mix(BOSS, { T = 0.6, Ease = "Spline", Waist = { -10, -44, 0 }, Neck = { 8, 42, 8 }, R = { 1.02, 0.5, -0.78 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
+	},
+}
+
+---------------------------------------------------------------------
 -- As armas: para que lado cada modelo fica na mão, e os nomes dos movimentos
 --   Axis      "Y" = a ponta é o +Y do modelo (tacos, pé de cabra, forquilha); "Z" = o -Z (cano, bico do chinelo)
 --   Slip      onde a mão pega (studs, no quadro da arma); Pivot = em volta de onde ela gira no dedo
@@ -290,6 +378,16 @@ local Kits: { [string]: any } = {
 		Draw = "PistolaDraw", Hold = "PistolaHold", Run = "PistolaRun", Guard = "PistolaGuard", GuardTime = 1.1, After = "PistolaBlow", Strikes = { "PistolaA", "PistolaB", "PistolaC" }, Hurt = "PistolaHurt", KO = "PistolaKO",
 		Ray = { 46, 230, 214 },
 		Pause = 0.05 },
+	LancaRede = { Axis = "Z", Tip = 1.95, Body = { { -0.8, 1.5, 0.44, 0.72 } },
+		Draw = "LancaRedeDraw", Hold = "LancaRedeHold", Run = "LancaRedeRun", Strikes = { "LancaRedeA", "LancaRedeB", "LancaRedeC" }, Hurt = "LancaRedeHurt", KO = "LancaRedeKO",
+		Pause = 0.05 },
+	EscopetaEspuma = { Axis = "Z", Tip = 2.55, Body = { { -1.2, 0, 0.26, 0.36 }, { 0, 2.45, 0.3, 0.74 } },
+		Draw = "EscopetaEspumaDraw", Hold = "EscopetaEspumaHold", Run = "EscopetaEspumaRun", Strikes = { "EscopetaEspumaA", "EscopetaEspumaB", "EscopetaEspumaC" }, Hurt = "EscopetaEspumaHurt", KO = "EscopetaEspumaKO",
+		Kick = true, Pause = 0.06 },
+	BazucaGrana = { Axis = "Z", Tip = 2.35, Body = { { -1.6, 2.0, 0.46, 0.8 } },
+		Draw = "BazucaGranaDraw", Hold = "BazucaGranaHold", Run = "BazucaGranaRun", Strikes = { "BazucaGranaA", "BazucaGranaB", "BazucaGranaC" }, Hurt = "BazucaGranaHurt", KO = "BazucaGranaKO",
+		Calm = "BazucaGranaB", -- "menos movimento": sem a volta
+		Pause = 0.08 },
 }
 
 -- com um visual raro na mão (Config.RareArms), o que muda no jeito dela; o resto é o da arma de sempre
