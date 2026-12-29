@@ -115,10 +115,11 @@ local function picked(kind: string, source: Instance, d: Instance, level: number
 		return true
 	end
 	local floor = d:FindFirstAncestorWhichIsA("Model")
+	local extra = tonumber(floor and floor:GetAttribute("Extra")) -- um dos pavimentos simples (Andar<n>): qual
 	while floor and floor.Parent and floor.Parent ~= source do
 		floor = floor:FindFirstAncestorWhichIsA("Model")
 	end
-	return BaseUpRules.Pick(source.Name, if floor and floor ~= source then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, level, old)
+	return BaseUpRules.Pick(source.Name, if floor and floor ~= source then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, level, old, extra)
 end
 
 -- with = o que mais vai junto (o monte de sacos do ladrão); level e old = o nível a que a base está subindo e se esta é a cópia da antiga (picked)

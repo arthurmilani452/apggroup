@@ -653,7 +653,7 @@ function dye(inst, s) {
 	// Alpha_<Rótulo> da âncora: as malhas <Rótulo>_... ficam com essa transparência (o vidro dos interiores, como o Swaps)
 	for (const [label, alpha] of Object.entries(s.alphas || {})) {
 		inst.traverse((o) => {
-			if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
+			if (!o.isMesh || (o.name !== label && !o.name.startsWith(`${label}_`))) return; // o rótulo, ou o nome inteiro de uma peça
 			if (alpha >= 1) { // invisível (o vidro da loja numa cena de vitrine)
 				o.visible = false;
 				return;

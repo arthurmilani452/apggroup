@@ -14,8 +14,8 @@
 	  LevelRules.Stolen(quanto, dono, ladrão)  -> o dinheiro do cofre do outro na escala de quem leva: os mesmos minutos, da máquina dele
 	  LevelRules.Income(renda)                 -> o Loot de quem tem essa renda da máquina (para quem só conhece a renda): os pisos e tetos em preço de loja crescem com ela
 	  LevelRules.Bag(malote, nível)            -> quanto o malote (o registro do Game/Carry) vale para quem está nesse nível, sem os bônus
-	  LevelRules.Floors(nível)                 -> os andares do prédio, de baixo para cima: { { Ore, Y, Step, Top } }. Step = quantos passos dele já apareceram; Top = é
-	                                              o último (leva o enfeite do telhado)
+	  LevelRules.Floors(nível)                 -> os andares do prédio, de baixo para cima: { { Ore, Y, Step, More, Top } }. Step = quantos passos dele já apareceram; More =
+	                                              quantos pavimentos simples ele tem em cima (Andar<n>, um por nível depois do primeiro); Top = é o último (leva o telhado)
 	  LevelRules.Keeps(peça, passo, topo)      -> a peça do modelo (o nome dela) já aparece? P2_ a P4_ = a partir desse passo do minério; Topo_ e Topo2_ a Topo4_ = só no andar de cima
 	  LevelRules.Kmh(kmh, nível) / Legs(nível) -> o número da velocidade na tela, e as pernas a mais de verdade (studs/s)
 ]]
@@ -26,7 +26,7 @@ local Config = require(script.Parent.Config)
 local LevelRules = {}
 
 export type Ore = { Id: string, From: number, House: number, Gate: number, High: number, Tone: { { number } } }
-export type Floor = { Ore: Ore, Index: number, Y: number, Step: number, Top: boolean }
+export type Floor = { Ore: Ore, Index: number, Y: number, Step: number, More: number, Top: boolean }
 
 local ORES = Book.Ores :: { Ore }
 local INCOME, COSTS = Config.Farm.Income, Config.Farm.Costs
@@ -153,18 +153,26 @@ function LevelRules.Stolen(amount: number, owner: number, thief: number): number
 	return math.floor(amount * INCOME[whole(thief, 1, LAST)] / INCOME[whole(owner, 1, LAST)] + 0.5)
 end
 
+-- a altura de tudo o que um minério pôs no prédio: o andar dele (o da Pedra vale por dois) e os pavimentos de cada nível depois
+function LevelRules.Tall(floor: Floor): number
+	local T = Book.Tower
+	return if floor.Index == 1 then T.Floor * (floor.Step - 1) else T.Floor * (if floor.Index == 2 then T.Low else 1) + floor.More * T.Extra
+end
+
 function LevelRules.Floors(level: number): { Floor }
 	local _, now, step = LevelRules.Ore(level)
 	local out: { Floor } = {}
 	if now == 1 then -- a madeira: o puxadinho entra no nível 2 e o andar de cima no 3
 		if step >= 2 then
-			table.insert(out, { Ore = ORES[1], Index = 1, Y = 0, Step = step, Top = true })
+			table.insert(out, { Ore = ORES[1], Index = 1, Y = 0, Step = step, More = 0, Top = true })
 		end
 		return out
 	end
+	local y = 0
 	for i = 2, now do
-		local y = if i == 2 then 0 else (Book.Tower.Low + i - 3) * Book.Tower.Floor
-		table.insert(out, { Ore = ORES[i], Index = i, Y = y, Step = if i == now then step else LevelRules.Steps(i), Top = i == now })
+		local at = if i == now then step else LevelRules.Steps(i)
+		table.insert(out, { Ore = ORES[i], Index = i, Y = y, Step = at, More = at - 1, Top = i == now })
+		y += LevelRules.Tall(out[#out])
 	end
 	return out
 end
@@ -179,7 +187,7 @@ end
 function LevelRules.Roof(level: number): number
 	local list = if LevelRules.IsTower(level) then LevelRules.Floors(level) else {}
 	local last = list[#list]
-	return if last then last.Y + last.Ore.Top else 0
+	return if last then last.Y + last.Ore.Top + last.More * Book.Tower.Extra else 0
 end
 
 -- o que ocupa o chão no lugar da casa, no frame da porta: { x0, x1, y1, z0, z1 }. A portaria e o corpo do prédio, ou o barraco
@@ -190,7 +198,7 @@ function LevelRules.Masses(level: number, door: number): { { number } }
 	end
 	local T, P, list = Book.Tower, Book.Porch, LevelRules.Floors(level)
 	local last = list[#list]
-	local tall = last.Y + T.Floor * (if last.Index == 2 then T.Low else 1)
+	local tall = last.Y + LevelRules.Tall(last)
 	return { { -P.W / 2, P.W / 2, P.H, P.Back, P.Front }, { -T.W / 2, T.W / 2, tall, T.Z - T.D / 2 - door, T.Z + T.D / 2 - door } }
 end
 

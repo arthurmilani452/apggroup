@@ -76,14 +76,21 @@ local function floorOf(level: number, index: number?): any
 	return nil
 end
 
-function BaseUpRules.Pick(child: string, floor: number?, name: string, level: number, old: boolean): boolean
+function BaseUpRules.Pick(child: string, floor: number?, name: string, level: number, old: boolean, extra: number?): boolean
 	local before = math.max(1, level - 1)
 	local _, was, step = LevelRules.Ore(before)
 	local _, now = LevelRules.Ore(level)
 	if child == "Tower" then
 		-- a antiga: o que o nível novo não tem mais (o telhado do andar que ganhou outro em cima); a nova: o que o de antes não tinha
 		local other = floorOf(if old then level else before, floor)
-		return other == nil or not LevelRules.Keeps(name, other.Step, other.Top)
+		if other == nil then
+			return true
+		elseif extra then -- um pavimento simples: chega o que o nível de antes não tinha
+			return extra > other.More
+		elseif string.sub(name, 1, 4) == "Topo" then -- o telhado sai da altura de antes e cai na nova
+			return true
+		end
+		return not LevelRules.Keeps(name, other.Step, other.Top)
 	elseif child == "Fence" or child == "Gate" or string.sub(child, 1, 8) == "Portaria" then
 		return was ~= now or (not old and not LevelRules.Keeps(name, step, false))
 	end
