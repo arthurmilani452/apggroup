@@ -1,6 +1,7 @@
 --[[
 	Route: o caminho a pé de um boneco do servidor (Police, Guards).
-	  Route.Find(from, to, leap, clear?, back?): { PathWaypoint }?  pelo PathfindingService (cede enquanto o Roblox calcula); nil = não há; o primeiro ponto é de onde ele parte
+	  Route.Find(from, to, leap, clear?, back?, near?): { PathWaypoint }?  pelo PathfindingService (cede enquanto o Roblox calcula); nil = não há; o primeiro ponto é de onde
+	                                                                ele parte. near = um lugar mais perto que também serve, se até `to` não há (a rua em frente à loja)
 	  Route.Next(way, index, at, clear): number                     o ponto do caminho a seguir agora (além do último = chegou)
 	  Route.Fits(clear, a, b): boolean                              um corpo vai reto de a até b?
 	  Route.Mark(trail, at)                                         guarda por onde ele entrou num lugar (a cada passo); as voltas que deu lá dentro não ficam
@@ -69,11 +70,11 @@ local function aside(from: Vector3, to: Vector3, clear: Clear): Way?
 	return nil
 end
 
-function Route.Find(from: Vector3, to: Vector3, leap: boolean, clear: Clear?, back: Way?): Way?
+function Route.Find(from: Vector3, to: Vector3, leap: boolean, clear: Clear?, back: Way?, near: Vector3?): Way?
 	if leap then
 		return ask(from, to, true)
 	end
-	return ask(from, to, false) or (if clear then aside(from, to, clear) else nil) or back or ask(from, to, true)
+	return ask(from, to, false) or (if near then ask(from, near, false) else nil) or (if clear then aside(from, near or to, clear) else nil) or back or ask(from, to, true)
 end
 
 function Route.Next(way: Way, index: number, at: Vector3, clear: Clear): number

@@ -53,6 +53,7 @@ Police.Source = nil :: (() -> { any })?
 
 local P = Config.Police
 local AI = Config.GuardAI
+local MOVED = 24 -- entre dois passos da IA ninguém anda tanto (studs): foi posto noutro lugar
 local PATROL_MULT = 0.5 -- a patrulha anda na metade da velocidade da zona, e no máximo a P.Patrol; a perseguição, na da zona
 
 type Lane = { A: Vector3, B: Vector3 }
@@ -521,7 +522,9 @@ local function computePathAsync(o: Officer, goal: Vector3)
 		local back = if leap then nil else Route.Back(o.trail, o.root.Position)
 		local ok, waypoints = true, back
 		if back == nil or o.snags % 2 == 0 then -- (travou no caminho do Roblox: por onde veio; travou de novo: tenta o outro)
-			ok, waypoints = pcall(Route.Find, o.root.Position, goal, leap, clearLine, back)
+			local at = o.root.Position
+			local _, near = nearestLane(o.zone, at) -- de dentro de uma loja, a calçada em frente: a ponta da pista pode ser longe demais para o Roblox
+			ok, waypoints = pcall(Route.Find, at, goal, leap, clearLine, back, if math.abs(at.Z) > P.Cut.Street and math.abs(goal.Z) <= P.Cut.Street then near else nil)
 		end
 		o.pathBusy = false
 		if ok and o.model.Parent and (o.back or not o.knocked) then -- (nocauteado que já levantou volta a pé)
@@ -1160,6 +1163,11 @@ local function aiStep()
 	for model, o in officers do
 		local okLost, lost = pcall(isLost, o)
 		if okLost and not lost then
+			local last = o.trail[#o.trail]
+			if last and flatDist(last, o.root.Position) > MOVED then -- puseram ele noutro lugar: nem o caminho que tinha nem por onde veio servem dali
+				table.clear(o.trail)
+				o.waypoints, o.stuck, o.snags, o.nextPath = nil, false, 0, 0
+			end
 			if math.abs(o.root.Position.Z) > P.Cut.Street then
 				Route.Mark(o.trail, o.root.Position)
 			else

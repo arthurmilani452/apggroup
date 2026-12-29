@@ -321,7 +321,7 @@ local function World(more: { any }?): any
 		function path:ComputeAsync(from: any, to: any)
 			W.paths += 1
 			task.wait(0.08)
-			points = route(from, to)
+			points = if W.now < (W.mute or 0) then nil else route(from, to) -- W.mute = até quando o Roblox não acha caminho nenhum
 			path.Status = if points then Enum.PathStatus.Success else Enum.PathStatus.NoPath
 		end
 		function path:GetWaypoints(): { any }
@@ -638,6 +638,16 @@ return function(t)
 		local label = ("policial à toa dentro da loja, em (%d, %d)"):format(at[1], at[2])
 		t.check(seconds ~= nil and seconds < 20 and leap < 2, ("%s: sai andando (%s s, maior salto %.1f)"):format(label, tostring(seconds), leap))
 		t.check(W.paths <= 3, ("%s: um caminho só (%d)"):format(label, W.paths))
+		quiet(W, label)
+	end
+	-- e quando o Roblox não acha o caminho logo: bate na parede, mas assim que ele responde sai pela calçada em frente (a ponta da pista pode ser longe demais). O rastro
+	-- de antes de o porem ali não conta: por ele a volta era através da parede, e ele ficava indo e vindo até o Astray
+	for _, at in { { 925, -53 }, { 940, -42 }, { 955, -72 } } do
+		local W, _, _, root = officer(at[1], at[2], true)
+		W.mute = W.now + 2
+		local seconds, leap = out(W, root, W.Config.Police.Astray + 5)
+		local label = ("policial na loja sem caminho por 2 s, em (%d, %d)"):format(at[1], at[2])
+		t.check(seconds ~= nil and seconds < 15 and leap < 2, ("%s: sai andando (%s s, maior salto %.1f)"):format(label, tostring(seconds), leap))
 		quiet(W, label)
 	end
 	do -- atrás de quem saiu: empurra também
