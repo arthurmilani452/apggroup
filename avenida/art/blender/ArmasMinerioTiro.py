@@ -655,7 +655,7 @@ def grana6(m):
         # os olhos
         bola(m, "Jacare", A, (s * 0.25, BY + 0.5, -1.12), 0.2, 8, 4)
         olho(m, (s * 0.28, BY + 0.54, -1.2), (s * 0.7, 0.35, -0.8), 0.15, (0, 0))
-    rolo_de_grana(m, 1.72, 0.27, costas=True)
+    rolo_de_grana(m, 1.86, 0.27, costas=True)
     for i in range(6):  # a crista
         z, h = -0.78 + 0.38 * i, (0.46, 0.56, 0.62, 0.56, 0.46, 0.36)[i]
         y = (0.42, 0.43, 0.43, 0.41, 0.34, 0.22)[i]
@@ -763,7 +763,7 @@ def rede_preso():
         c, s = (math.copysign(abs(v) ** 0.72, v) for v in (math.cos(a), math.sin(a)))
         y0, y1 = -0.66 + 0.1 * math.sin(a + 1), 0.62 - 0.1 * math.sin(a + 2)
         barriga = 1 - 0.09 * math.sin(math.pi * t)
-        return ((1.26 + folga) * c * barriga, y0 + (y1 - y0) * t, (0.8 + folga) * s * barriga)
+        return ((1.33 + folga) * c * barriga, y0 + (y1 - y0) * t, (0.86 + folga) * s * barriga)
     for t, r in ((0, 0.11), (1, 0.11)):
         aro_livre(m, "Rede", FIO, [ponto(q, t) for q in range(n)], r, 5)
     for q in range(n):
@@ -771,10 +771,10 @@ def rede_preso():
             tubo(m, "Rede", FIO2, [ponto(q, 0), ponto(q + s, 0.5, 0.03 * s), ponto(q + 2 * s, 1)], 0.055, n=3, pontas=0)
     aro_livre(m, "Rede", FIO, [ponto(q, 0.5 + 0.12 * math.sin(2 * math.pi * q / n), 0.06) for q in range(n)], 0.09, 5)
     # o nó
-    bola(m, "Rede", FIO, (0.1, 0.0, -0.92), 0.22, 8, 4, (1.2, 1, 0.8))
+    bola(m, "Rede", FIO, (0.1, 0.0, -0.98), 0.22, 8, 4, (1.2, 1, 0.8))
     for s, t in ((-1, 0.3), (1, 0.12)):
-        tubo(m, "Rede", FIO, [(0.1, 0.0, -0.94), (0.1 + 0.3 * s, -0.16, -1.08), (0.1 + 0.42 * s, -0.46 - t * 0.4, -1.04)], 0.065, n=5, pontas=0)
-        bola(m, "Peso", k.LARANJA, (0.1 + 0.42 * s, -0.54 - t * 0.4, -1.04), 0.16, 8, 4)
+        tubo(m, "Rede", FIO, [(0.1, 0.0, -1.0), (0.1 + 0.3 * s, -0.16, -1.12), (0.1 + 0.42 * s, -0.46 - t * 0.4, -1.08)], 0.065, n=5, pontas=0)
+        bola(m, "Peso", k.LARANJA, (0.1 + 0.42 * s, -0.54 - t * 0.4, -1.08), 0.16, 8, 4)
     return m
 
 
