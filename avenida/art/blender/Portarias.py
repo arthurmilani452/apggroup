@@ -12,8 +12,11 @@ Rótulos: sem prefixo = chega com o minério; P2_, P3_ e P4_ = daquele passo em 
 frente). Vidro e Lampada = as lanternas (LAMPS diz onde fica a lâmpada; a do hall está em HALL).
   2 Pedra      o castelo com cara: a porta é a boca, duas janelas acesas são os olhos, as torrinhas; ganha telhado nas torres e as pedras empilhadas de máscara
   3 Ferro      a oficina: as caldeiras, o toldo de chapa curvada e o manômetro na engrenagem; ganha as chaminés, as engrenagens, e o martelo com a chave
-  4 Aco        o cinema: as colunas de vidro acesas, a marquise de três lajes e o totem; ganha as asas, a crista de setas e a porta do cofre
+  4 Aco        o cinema: as colunas de vidro acesas, a marquise de três lajes e o totem; ganha as asas, as antenas e a porta do cofre
   5 Ouro       o palácio das moedas: as colunas gordas, a marquise barriguda, o meio sol de vidro aceso; ganha os vasos, os raios e a coroa
+  6 Esmeralda  a estufa: os feixes de cristal e o telhado de vidro em duas águas; ganha a folhagem, os brotos e a esmeralda gigante
+  7 Rubi       o teatro: as colunas torcidas, a marquise de lampadinhas e o palco de cortina aberta; ganha o gradil, as pontas e o coração
+  8 Diamante   a tiara de gelo: as colunas lapidadas e a marquise em proa; ganha as pontas, as lascas e o brilhante mascarado
 
 Rodar: python3 avenida/art/blender/build_all.py Portarias"""
 import math
@@ -26,9 +29,9 @@ sys.path.insert(0, HERE)
 import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
 from mathutils import Vector  # noqa: E402
 
-from Muralhas import (GLASS, INK, WARM, WHITE, Obra, beam, block, circle, crown, ores, rod, shape_block, shape_disc, shape_facets, shape_gear, shape_rings,  # noqa: E402
-                      shape_run, shape_star, shape_stone, shape_turn, turn)
-from Predios import CREME, FOLHA, LUZ, C, arco, shape_aro  # noqa: E402
+from Muralhas import (GLASS, INK, WARM, Obra, beam, block, brilliant, circle, crown, crystal, heart, ores, rod, shape_block, shape_cut,  # noqa: E402
+                      shape_disc, shape_facets, shape_gear, shape_rings, shape_run, shape_star, shape_stone, shape_turn, shape_twist, step_cut, turn)
+from Predios import CREME, FOLHA, LUZ, VASO, C, arco, shape_aro  # noqa: E402
 
 TRIS, DESENHO = 2600, 3100  # o que vai para o jogo, e como desenhado
 FACE, BACK = -0.05, -5.9  # a fachada, e até onde o corpo entra na parede do prédio
@@ -259,8 +262,8 @@ def ferro():
     # o manômetro: a engrenagem grande com o mostrador aceso e o ponteiro no vermelho
     cy = 12.55
     m.add("Aco", STEEL, shape_gear, P((0, cy, -0.35)), raw=True, R=2.55, r=0.0, teeth=11, depth=0.9, tooth=0.46)
-    m.add("Cobre", copper, shape_disc, P((0, cy, 0.1)), METAL, raw=True, prof=[(2.15, 0), (2.15, 0.35), (1.95, 0.46), (1.74, 0.3)], seg=14)
-    m.add("Janela", LUZ, shape_disc, P((0, cy, 0.38)), raw=True, prof=[(1.78, 0.02), (0, 0.05)], seg=14)
+    m.add("Cobre", copper, shape_disc, P((0, cy, 0.1)), METAL, raw=True, prof=[(2.15, 0), (2.15, 0.35), (1.95, 0.46), (1.74, 0.3)], seg=13)
+    m.add("Janela", LUZ, shape_disc, P((0, cy, 0.38)), raw=True, prof=[(1.78, 0.02), (0, 0.05)], seg=13)
     for a in (210, 170, 130, 90, 50, 10, -30):
         t = math.radians(a)
         m.add("Escuro", dark, shape_stone, P((1.42 * math.cos(t), cy + 1.42 * math.sin(t), 0.41), (0, 0, a)), raw=True, w=0.42, h=0.15, d=0.06, bev=0.01)
@@ -285,8 +288,8 @@ def ferro():
 # ---------------------------------------------------------------------------
 
 def aco():
-    _, _, body, light, dark = ores()[3]
-    GOLD = C("E8B23E")  # o volante do Predio4
+    _, _, body, _, dark = ores()[3]
+    light, GOLD = C("DCE5EE"), C("E8B23E")  # o claro um tom abaixo do LevelBook (a fachada inteira dele estourava no sol), e o ouro do volante do Predio4
     m = nova(4, "P2_Claro", "P3_Claro", "P4_Aro", "P4_Porta", "P4_Volante")
     body_of(m, ("Aco", body, ""), ("Claro", light, ""), ("Aco", body, ""))
     hall(m, ("Janela", LUZ, ""), ("Escuro", dark, ""), ("Escuro", dark, ""), ("Claro", light, ""), ("Claro", light, ""))
@@ -296,11 +299,11 @@ def aco():
         block(m, "Claro", light, (DOOR + 0.27, 0, FACE + 0.05), 0.5, 0.5, [(0, 0), (0, TOP + 0.05)], 0.14)
         # a coluna de vidro acesa, com os anéis claros e a cabeça redonda
         cx, cz = 8.5, 0.1
-        turn(m, "Janela", LUZ, (cx, 0.8, cz), [(0.62, 0), (0.62, 9.6)], 10, top=False)
-        turn(m, "Claro", light, (cx, 0, cz), [(0.84, 0), (0.84, 0.75), (0.7, 1.0)], 10)
+        turn(m, "Janela", LUZ, (cx, 0.8, cz), [(0.62, 0), (0.62, 9.6)], 9, top=False)
+        turn(m, "Claro", light, (cx, 0, cz), [(0.84, 0), (0.84, 0.75), (0.7, 1.0)], 9)
         for y in (2.9, 4.8, 6.7, 8.6):
-            turn(m, "Claro", light, (cx, y, cz), [(0.6, -0.16), (0.78, -0.1), (0.78, 0.1), (0.6, 0.16)], 10, top=False)
-        turn(m, "Claro", light, (cx, 10.2, cz), [(0.7, 0), (1.05, 0.14), (1.05, 0.5), (0.8, 0.95), (0.35, 1.2)], 10, bottom=True)
+            turn(m, "Claro", light, (cx, y, cz), [(0.6, -0.2), (0.82, 0), (0.6, 0.2)], 9, top=False)
+        turn(m, "Claro", light, (cx, 10.2, cz), [(0.7, 0), (1.05, 0.14), (1.05, 0.5), (0.8, 0.95), (0.35, 1.2)], 9, bottom=True)
         # a lanterna: um tubo de vidro entre dois discos
         lx, ly, lz = 6.25, 9.4, 0.66
         for y in (ly - 0.6, ly + 0.4):
@@ -313,11 +316,15 @@ def aco():
             w = 2.5 - 0.62 * k
             wing = [(0.0, -0.17), (w - 0.18, -0.17), (w, 0.0), (w - 0.18, 0.17), (0.0, 0.17)]
             m.add("P2_Claro", light, lp.shape_prism, P((1.7, 11.0 + 0.78 * k, 0.25)), outline=wing, depth=1.3, plane="XY")
+        # passo 3: a antena de discos na cabeça de cada coluna, como a de um foguete antigo
+        turn(m, "P3_Claro", light, (cx, 11.3, cz), [(0.42, 0), (0.3, 0.3), (0.12, 0.5), (0.1, 3.0), (0, 4.2)], 5)
+        for y, r in ((12.2, 0.72), (13.0, 0.54), (13.8, 0.36)):
+            turn(m, "P3_Claro", light, (cx, y, cz), [(0.08, -0.14), (r, 0), (0.08, 0.14)], 7, top=False)
     m.both(draw)
     # as três vigias do lado de lá da porta
     for y in (2.6, 4.75, 6.9):
-        m.add("Claro", light, shape_disc, face(6.1, y), raw=True, prof=[(0.98, 0), (0.98, 0.2), (0.86, 0.32), (0.7, 0.3), (0.68, 0.1)], seg=12)
-        m.add("Janela", LUZ, shape_disc, face(6.1, y, 0.1), raw=True, prof=[(0.7, 0.01), (0, 0.12)], seg=12)
+        m.add("Claro", light, shape_disc, face(6.1, y), raw=True, prof=[(0.98, 0), (0.94, 0.26), (0.74, 0.32), (0.68, 0.1)], seg=10)
+        m.add("Janela", LUZ, shape_disc, face(6.1, y, 0.1), raw=True, prof=[(0.7, 0.01), (0, 0.12)], seg=10)
     # o friso de linhas corridas em cima da porta
     for y in (7.15, 7.6, 8.05):
         m.add("Claro", light, shape_stone, face(0, y), raw=True, w=6.6 - (y - 7.15) * 1.6, h=0.24, d=0.22, bev=0.07)
@@ -330,21 +337,16 @@ def aco():
     # o totem em degraus
     for w, top in ((3.4, 12.6), (2.2, 13.9), (1.0, 15.0)):
         m.add("Escuro" if w == 2.2 else "Aco", dark if w == 2.2 else body, shape_block, P((0, 10.0, -0.3)), raw=True, w=w, d=2.2 - 0.3 * w, prof=[(0, 0), (0, top - 10.2), (-0.2, top - 10.0)], ch=0.3)
-    # passo 3: a crista de setas que sobe pelo totem
-    for k in range(4):
-        y, w = 10.6 + 1.08 * k, 1.15 - 0.12 * k
-        tip = [(-w, 0), (0, 0.62), (w, 0), (w, 0.36), (0, 0.98), (-w, 0.36)]
-        m.add("P3_Claro", light, lp.shape_prism, P((0, y, 0.72)), outline=tip, depth=0.5, plane="XY")
     # passo 4: a porta redonda do cofre, com o volante de ouro
     at = P((0, 13.35, 0.9))
-    m.add("P4_Aro", light, shape_disc, at, METAL, raw=True, prof=[(2.35, -0.7), (2.6, -0.5), (2.6, 0.2), (2.4, 0.42), (2.0, 0.42), (1.92, 0.2)], seg=16)
-    m.add("P4_Aro", light, shape_disc, at @ P((0, 0, -0.69), (0, 180, 0)), METAL, raw=True, prof=[(2.35, 0)], seg=16)
-    m.add("P4_Porta", dark, shape_disc, at @ P((0, 0, 0.18)), raw=True, prof=[(1.95, 0), (1.8, 0.22), (1.2, 0.22), (1.1, 0.42), (0, 0.5)], seg=16)
+    m.add("P4_Aro", light, shape_disc, at, METAL, raw=True, prof=[(2.4, -0.7), (2.6, -0.4), (2.56, 0.24), (2.1, 0.44), (1.92, 0.2)], seg=14)
+    m.add("P4_Aro", light, shape_disc, at @ P((0, 0, -0.69), (0, 180, 0)), METAL, raw=True, prof=[(2.4, 0)], seg=14)
+    m.add("P4_Porta", dark, shape_disc, at @ P((0, 0, 0.18)), raw=True, prof=[(1.95, 0), (1.8, 0.22), (1.2, 0.22), (1.05, 0.46)], seg=14)
     for k in range(6):
         a = math.radians(60 * k + 30)
         m.add("P4_Aro", light, shape_disc, at @ P((1.5 * math.cos(a), 1.5 * math.sin(a), 0.4)), METAL, raw=True, prof=[(0.2, 0), (0.12, 0.16)], seg=6)
     wheel = [(1.0 * math.cos(math.pi * k / 6), 1.0 * math.sin(math.pi * k / 6), 0.0) for k in range(12)]
-    m.add("P4_Volante", GOLD, lp.shape_loop, at @ P((0, 0, 0.95)), points=wheel, radius=0.16, normal=(0, 0, 1), segments=5)
+    m.add("P4_Volante", GOLD, lp.shape_loop, at @ P((0, 0, 0.95)), points=wheel, radius=0.17, normal=(0, 0, 1), segments=4)
     for k in range(3):
         a = math.radians(60 * k + 30)
         rod(m, "P4_Volante", GOLD, tuple(at @ Vector((-1.35 * math.cos(a), -1.35 * math.sin(a), 0.95))), tuple(at @ Vector((1.35 * math.cos(a), 1.35 * math.sin(a), 0.95))), 0.12, 5, material="")
@@ -447,7 +449,293 @@ def ouro():
     return m
 
 
-FAZ = [pedra, ouro]
+# ---------------------------------------------------------------------------
+# 6 esmeralda: a estufa
+# ---------------------------------------------------------------------------
+
+def gem_frame(m, frame, glow, x, y, w, h, cut, wide=0.34):
+    """A janela lapidada: a moldura de canto cortado e o vidro aceso com a mesa saltada."""
+    out, mid = step_cut(w + 2 * wide, h + 2 * wide, cut + 0.3 * wide), step_cut(w, h, cut)
+    m.add(*frame[:2], shape_aro, face(x, y), frame[2], fora=out, dentro=mid, fundo=-0.1, frente=0.33, chanfro=0.16)
+    m.add(*glow[:2], shape_facets, face(x, y, 0.02), glow[2], raw=True, rings=[(step_cut(w + 0.04, h + 0.04, cut), 0.0), (step_cut(w * 0.55, h * 0.6, cut * 0.6), 0.2)], back=False)
+
+
+def shape_frond(bm, path, wide):
+    """Uma folha comprida que arqueia: um losango dobrado ao meio ao longo de path, com as duas faces."""
+    pts = [Vector(p) for p in path]
+    side = (pts[-1] - pts[0]).cross(Vector((0, 1, 0))).normalized() * wide
+    rows = [[pts[0]], [pts[1] - side * 0.8, pts[1] - Vector((0, 0.14, 0)), pts[1] + side * 0.8], [pts[2] - side, pts[2] - Vector((0, 0.18, 0)), pts[2] + side], [pts[3]]]
+    out = Vector((pts[-1].x - pts[0].x, 0, pts[-1].z - pts[0].z)).normalized()
+    for up in (True, False):  # (a de baixo um tico abaixo e para fora da de cima)
+        vs = [[bm.verts.new(p if up else p + out * 0.005 - Vector((0, 0.012, 0))) for p in row] for row in rows]
+        for a, b in zip(vs, vs[1:]):
+            for k in range(2):
+                f = bm.faces.new((a[0], b[k], b[k + 1]) if len(a) == 1 else (a[k], b[0], a[k + 1]) if len(b) == 1 else (a[k], b[k], b[k + 1], a[k + 1]))
+                f.normal_update()
+                if (f.normal.y > 0) != up:
+                    f.normal_flip()
+
+
+def shape_pleat(bm, rows, deep):
+    """Uma prega de pano: rows = [(ponto da direita, ponto da esquerda), ...] de baixo para cima; o meio salta `deep` para a frente. Com as costas."""
+    lines = []
+    for a, b in rows:
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2] + deep)
+        lines.append([bm.verts.new(q) for q in (a, mid, b)])
+    for lo, hi in zip(lines, lines[1:]):
+        for k in range(2):
+            bm.faces.new((lo[k], hi[k], hi[k + 1], lo[k + 1]))
+        bm.faces.new((lo[2], hi[2], hi[0], lo[0]))
+    for row, flip in ((lines[0], False), (lines[-1], True)):
+        bm.faces.new(row[::-1] if flip else row)
+
+
+def esmeralda():
+    _, _, body, light, dark = ores()[5]
+    MID = C("3FBF8A")  # o verde do meio do Predio6
+    m = nova(6, "P2_Folha", "P2_Vaso", "P3_Claro", "P4_Verde", "P4_Claro", sharp=30, heavy=False)
+    body_of(m, ("Verde", body, ""), ("Escuro", dark, ""), ("Verde", body, ""))
+    hall(m, ("Janela", LUZ, ""), ("Escuro", dark, ""), ("Escuro", dark, ""), ("Claro", light, ""), ("Claro", light, ""))
+    half, eave, ridge, z0, z1 = 5.1, 8.75, 11.95, FACE, 2.5
+    slope = math.degrees(math.atan2(ridge - eave, half))
+
+    def draw(s):
+        ledge(m, ("Escuro", dark, ""), [(0.24, 0), (0.24, 0.5), (0.0, 0.72)], 2.62, 7.5)
+        block(m, "Claro", light, (DOOR + 0.27, 0, FACE + 0.05), 0.5, 0.5, [(0, 0), (0, TOP + 0.05)])
+        # o feixe de cristais de cada lado
+        for x, z, r, h, lean, tone in ((8.52, -0.2, 0.82, 12.6, 0, MID), (9.2, 0.5, 0.52, 8.2, 3, light), (8.35, 0.75, 0.42, 5.2, 1.5, body), (9.35, -0.9, 0.5, 9.8, 2, body)):
+            crystal(m, {MID: "Menta", light: "Claro", body: "Verde"}[tone], tone, P((x, 0, z), (0, 0, -lean)), r, h, 0.2)
+        # a lanterna de seis lados
+        lx, ly, lz = 6.2, 9.32, 0.7
+        turn(m, "Escuro", dark, (lx, ly - 0.58, lz), [(0.24, 0), (0.46, 0.08), (0.46, 0.2)], 6, bottom=True)
+        turn(m, "Escuro", dark, (lx, ly + 0.36, lz), [(0.54, 0), (0.54, 0.08), (0, 0.6)], 6, bottom=True)
+        beam(m, "Escuro", dark, (lx, ly - 0.46, FACE), (lx, ly - 0.46, lz), 0.24, 0.16)
+        m.add("Vidro", GLASS, shape_turn, P((lx, ly - 0.38, lz)), raw=True, prof=[(0.36, 0), (0.48, 0.38), (0.36, 0.76)], seg=6, top=False)
+        bulb(m, 6, lx, ly, lz)
+        # a água do telhado de vidro: a chapa verde, as vigas claras e a beirada
+        run = math.hypot(half, ridge - eave)
+        roof = P((0, ridge, (z0 + z1) / 2), (0, 0, -slope))
+        m.add("Menta", MID, lp.shape_box, roof @ P((run / 2, 0.0, 0)), size=(run, 0.14, z1 - z0 - 0.1))
+        for t in (0.02, 0.34, 0.67, 0.98):
+            m.add("Claro", light, shape_stone, roof @ P((run * t, 0.07, 0), (-90, 0, 0)), raw=True, w=0.3, h=z1 - z0, d=0.16, bev=0.05)
+        # o vidro aceso da empena e as vigas dela
+        rod(m, "Claro", light, (0, ridge + 0.05, z1), (half + 0.1, eave - 0.04, z1), 0.24, 4, material="")
+        rod(m, "Claro", light, (0, 9.3, z1), (half * 0.52, 10.28, z1), 0.13, 4, material="")
+        # as bandeirinhas da cor do terreno, penduradas na beirada da empena
+        for k in range(3):
+            t = (0.15, 0.38, 0.61)[k]
+            x, y = half * t, ridge - (ridge - eave) * t - 0.2
+            m.add("Cor", PAINT, shape_facets, P((x, y, z1 + 0.22), (0, 0, -slope)), raw=True, rings=[([(-0.62, 0), (0, -1.05), (0.62, 0)], 0.0), ([(-0.55, -0.03), (0, -0.95), (0.55, -0.03)], 0.1)])
+        # passo 2: a folhagem que escorre da beirada do telhado
+        for x, y, z, r in ((4.75, 9.28, 2.15, 0.7), (4.95, 9.2, 1.1, 0.6), (4.2, 9.75, 2.4, 0.52)):
+            m.blob("P2_Folha", FOLHA, r, (x, y, z), (20 * x, 30, 0), scale=(1, 0.85, 0.8), subdivisions=1, lumps=0.08, seed=int(10 * r))
+        # passo 3: o leque de cristais que brota atrás da empena
+        for x, y, r, h, lean in ((2.0, 11.0, 0.5, 3.7, 24), (3.0, 10.5, 0.42, 3.0, 36), (1.35, 11.4, 0.4, 3.9, 12)):
+            crystal(m, "P3_Claro", light, P((x, y, -0.95), (4, 0, -lean)), r, h, 0.34)
+    m.both(draw)
+    m.add("Janela", LUZ, shape_facets, P((0, 0, z1 - 0.12)), raw=True, rings=[([(-half + 0.2, eave), (half - 0.2, eave), (0, ridge - 0.1)], 0.0), ([(-half * 0.7, eave + 0.35), (half * 0.7, eave + 0.35), (0, ridge - 0.9)], 0.08)], back=False)
+    rod(m, "Claro", light, (-half - 0.1, eave, z1), (half + 0.1, eave, z1), 0.2, 4, material="")
+    rod(m, "Claro", light, (0, eave, z1), (0, ridge, z1), 0.14, 4, material="")
+    m.add("Claro", light, lp.shape_box, P((0, eave, (z0 + z1) / 2)), size=(2 * half, 0.18, z1 - z0 - 0.1))
+    # passo 2: a samambaia do lado da porta, no vaso de barro
+    turn(m, "P2_Vaso", VASO, (6.3, 0, 1.5), [(0.6, 0), (0.84, 0.95), (1.0, 1.0), (0.96, 1.3)], 8)
+    for a in range(7):
+        q = math.radians(360 / 7 * a)
+        out = lambda r, h: (6.3 + 0.8 * r * math.cos(q), 1.2 + h, 1.5 + 0.75 * r * math.sin(q))  # noqa: E731,B023
+        m.add("P2_Folha", FOLHA, shape_frond, None, raw=True, path=[out(0.1, 0), out(0.7, 1.5), out(1.35, 1.9), out(1.75, 1.35)], wide=0.44)
+    # a lapidação em cima da porta e a janela do lado de lá, com a jardineira
+    for x in (-1.9, 0.0, 1.9):
+        m.add("Claro", light, shape_facets, face(x, 7.65), raw=True, rings=[(step_cut(1.66, 1.2, 0.36), 0.0), (step_cut(1.4, 0.94, 0.28), 0.18)], back=False)
+        m.add("Menta", MID, shape_facets, face(x, 7.65, 0.12), raw=True, rings=[(step_cut(1.12, 0.7, 0.2), 0.0), (step_cut(0.8, 0.42, 0.13), 0.2)], back=False)
+    gem_frame(m, ("Claro", light, ""), ("Janela", LUZ, ""), 6.05, 4.9, 2.0, 4.0, 0.6)
+    m.add("Escuro", dark, lp.shape_box, face(6.12, 1.75, 0.45), size=(2.44, 0.8, 1.0), bevel=0.14)
+    for x, r in ((5.4, 0.5), (6.12, 0.62), (6.86, 0.5)):
+        m.blob("Folha", FOLHA, r, (x, 2.3, 0.45), (10, 50 * x, 0), subdivisions=1, lumps=0.05, seed=3)
+    # passo 4: a esmeralda gigante, de pé atrás da empena, com a mesa clara
+    at = P((0, 13.75, -0.6), (-4, 0, 0))
+    m.add("P4_Verde", body, shape_facets, at, raw=True, rings=[(step_cut(4.3, 5.0, 1.25), 0.0), (step_cut(3.6, 4.2, 1.05), 0.6), (step_cut(2.6, 3.1, 0.75), 0.95)])
+    for back in (0, 180):
+        m.add("P4_Claro", light, shape_facets, at @ P(rot=(0, back, 0)), raw=True, rings=[(step_cut(2.35, 2.85, 0.68), 0.94), (step_cut(1.8, 2.3, 0.52), 1.08)], back=False)
+    m.pivot()
+    return m
+
+
+# ---------------------------------------------------------------------------
+# 7 rubi: o teatro
+# ---------------------------------------------------------------------------
+
+def rubi():
+    _, _, body, light, dark = ores()[6]
+    GOLD, ALIVE = C("E8B23E"), C("D8405E")  # o ouro e o vermelho vivo do Predio7
+    m = nova(7, "P2_Ouro", "P3_Claro", "P4_Coracao", "P4_Claro", sharp=38, heavy=False)
+    body_of(m, ("Rubi", body, ""), ("Escuro", dark, ""), ("Rubi", body, ""))
+    hall(m, ("Janela", LUZ, ""), ("Escuro", dark, ""), ("Escuro", dark, ""), ("Ouro", GOLD, ""), ("Creme", CREME, ""))
+
+    def draw(s):
+        ledge(m, ("Escuro", dark, ""), [(0.24, 0), (0.24, 0.5), (0.0, 0.72)], 2.62, 7.5)
+        block(m, "Ouro", GOLD, (DOOR + 0.27, 0, FACE + 0.05), 0.5, 0.5, [(0, 0), (0, TOP + 0.05)])
+        # a coluna torcida, com a base, o capitel e a gota
+        cx, cz = 8.52, 0.1
+        block(m, "Escuro", dark, (cx, 0, cz), 1.7, 1.7, [(0, 0), (0, 0.9), (-0.2, 1.15)])
+        m.add("Claro", light, shape_twist, P((cx, 0, cz)), raw=True, w=1.18, y0=1.1, y1=9.3, steps=8, angle=-250 * s, ch=0.24)
+        block(m, "Escuro", dark, (cx, 9.2, cz), 1.9, 1.9, [(-0.3, 0), (0, 0.4), (0, 1.1), (-0.12, 1.25)], bottom=True)
+        # a lanterna de teatro
+        lx, ly, lz = 6.2, 9.3, 0.7
+        turn(m, "Ouro", GOLD, (lx, ly - 0.6, lz), [(0.08, 0), (0.44, 0.14), (0.44, 0.22)], 6)
+        turn(m, "Ouro", GOLD, (lx, ly + 0.36, lz), [(0.5, 0), (0.42, 0.14), (0.14, 0.4), (0, 0.6)], 6, bottom=True)
+        beam(m, "Ouro", GOLD, (lx, ly - 0.46, FACE), (lx, ly - 0.46, lz), 0.22, 0.16)
+        m.add("Vidro", GLASS, shape_turn, P((lx, ly - 0.38, lz)), raw=True, prof=[(0.36, 0), (0.5, 0.42), (0.34, 0.76)], seg=6, top=False)
+        bulb(m, 7, lx, ly, lz)
+        # a cortina do palco, aberta e amarrada, da cor do terreno
+        for k, (x, w, sway) in enumerate(((3.05, 0.86, 0.0), (2.35, 0.8, 0.45), (1.72, 0.74, 0.95))):
+            fold = [[(x + w / 2, 10.7, -0.35 + 0.1 * k), (x - w / 2 + sway * 0.3, 10.7, -0.35 + 0.1 * k)], [(x + w * 0.42 + sway * 0.9, 12.0, -0.3), (x - w * 0.42 + sway * 1.1, 12.0, -0.3)],
+                    [(x + w * 0.4, (13.7, 14.3, 14.6)[k], -0.4), (x - w / 2, (14.0, 14.5, 14.7)[k], -0.4)]]
+            m.add("Cor", PAINT, shape_pleat, None, raw=True, rows=fold, deep=0.42)
+        # passo 2: o gradil de ouro da marquise e a gota em cima da coluna
+        rod(m, "P2_Ouro", GOLD, (4.5, 11.05, 1.35), (2.5, 11.05, 2.7), 0.13, 4, material="")
+        rod(m, "P2_Ouro", GOLD, (2.5, 11.05, 2.7), (0, 11.05, 2.7), 0.13, 4, material="")
+        for x, z in ((4.5, 1.35), (3.5, 2.02), (2.5, 2.7), (1.25, 2.7)):
+            turn(m, "P2_Ouro", GOLD, (x, 10.2, z), [(0.1, 0), (0.24, 0.42), (0.1, 0.85), (0.22, 1.02), (0, 1.3)], 5)
+        turn(m, "P2_Ouro", GOLD, (cx, 10.4, cz), [(0.66, 0), (0.5, 0.25), (0.3, 0.5), (0.72, 1.2), (0, 2.6)], 6)
+    m.both(draw)
+    # a marquise em ponta de proa, com as lampadinhas em volta (lisas, sem brilho) e os corações no lugar do letreiro
+    def prow(o=0.0):
+        a = 0.45 * o
+        return [(-5.2 - o, -0.5), (5.2 + o, -0.5), (5.2 + o, 1.1 + a), (2.7 + a, 2.72 + o), (-2.7 - a, 2.72 + o), (-5.2 - o, 1.1 + a)][::-1]
+    rings = lambda prof: [[(x, y, z) for x, z in prow(o)] for o, y in prof]  # noqa: E731
+    m.add("Creme", CREME, shape_rings, None, raw=True, rings=rings([(-0.1, 8.8), (-0.1, 9.86)]), top=False)
+    m.add("Ouro", GOLD, shape_rings, None, raw=True, rings=rings([(-0.4, 8.56), (0.1, 8.62), (0.1, 8.86), (-0.12, 8.9)]), top=False, bottom=True)
+    m.add("Ouro", GOLD, shape_rings, None, raw=True, rings=rings([(-0.12, 9.78), (0.18, 9.84), (0.18, 10.14), (-0.1, 10.24)]), bottom=True)
+    edge = prow(0.0)
+    sides = [(edge[0], edge[1], 3), (edge[1], edge[2], 5), (edge[2], edge[3], 3)] if edge[0][0] < edge[1][0] else [(edge[5], edge[4], 3), (edge[4], edge[3], 5), (edge[3], edge[2], 3)]
+    for (ax, az), (bx, bz), n in sides:
+        g = math.degrees(math.atan2(az - bz, bx - ax))
+        g = g if az + bz > 0 else g
+        for k in range(n):
+            t = (k + 0.5) / n
+            at = P((ax + (bx - ax) * t, 9.33, az + (bz - az) * t), (0, g, 0))
+            if n == 5 and k == 2 or n == 3 and k == 1:
+                m.add("Rubi", body, shape_facets, at @ P((0, 0.0, -0.08)), raw=True, rings=[(heart(0.46), 0.0), (heart(0.28, 0, 0.02), 0.2)], back=False)
+            else:
+                m.add("Janela", LUZ, shape_disc, at @ P((0, 0, -0.1)), raw=True, prof=[(0.24, 0), (0.17, 0.16)], seg=6)
+    # o palco em cima dela: o fundo aceso, o arco de ponta e o estrado
+    arch = [(3.75, 0), (3.75, 3.3), (3.35, 4.3), (2.3, 5.0), (0.9, 5.45), (0, 6.0), (-0.9, 5.45), (-2.3, 5.0), (-3.35, 4.3), (-3.75, 3.3), (-3.75, 0)]
+    inner = [(3.0, 0.4), (3.0, 3.2), (2.7, 3.9), (1.9, 4.4), (0.75, 4.75), (0, 5.1), (-0.75, 4.75), (-1.9, 4.4), (-2.7, 3.9), (-3.0, 3.2), (-3.0, 0.4)]
+    m.add("Claro", light, shape_aro, P((0, 10.2, -0.5)), fora=arch, dentro=inner, fundo=-1.6, frente=0.55, chanfro=0.24)
+    m.add("Janela", LUZ, shape_facets, P((0, 10.2, -1.0)), raw=True, rings=[(inner, 0.0), (inner, 0.05)], back=False)
+    # a verga: o pano franzido de pedra, em meias-luas
+    for x in (-2.0, 0.0, 2.0):
+        half_moon = [(1.0 * math.cos(math.pi * k / 5), -0.95 * math.sin(math.pi * k / 5)) for k in range(6)][::-1]
+        m.add("Claro", light, shape_facets, face(x, 8.05), raw=True, rings=[(half_moon, 0.0), ([(u * 0.6, v * 0.6 - 0.1) for u, v in half_moon], 0.28)], back=False)
+    # o cartaz do lado de lá: a moldura de ouro com o coração da estreia
+    w, h = 2.1, 3.9
+    frame = lambda o=0.0: [(-w / 2 - o, -h / 2 - o), (w / 2 + o, -h / 2 - o), (w / 2 + o, h / 2 + o), (-w / 2 - o, h / 2 + o)]  # noqa: E731
+    m.add("Ouro", GOLD, shape_aro, face(6.1, 4.6), fora=frame(0.32), dentro=frame(), fundo=-0.1, frente=0.36, chanfro=0.14)
+    m.add("Creme", CREME, lp.shape_prism, face(6.1, 4.6, 0.02), outline=frame(0.02), depth=0.1, plane="XY")
+    m.add("Rubi", body, shape_facets, face(6.1, 4.8, 0.07), raw=True, rings=[(heart(0.86), 0.0), (heart(0.5, 0, 0.03), 0.22)], back=False)
+    # passo 3: as pontas em volta do arco
+    crystal(m, "P3_Claro", light, P((0, 15.6, -0.6)), 0.3, 0.75, 0.6, 5)
+    for x, y, a in ((1.55, 15.42, -24), (-1.55, 15.42, 24), (2.95, 14.95, -36), (-2.95, 14.95, 36), (3.72, 13.8, -72), (-3.72, 13.8, 72)):
+        crystal(m, "P3_Claro", light, P((x, y - 0.15, -0.6), (0, 0, a)), 0.32, 1.12, 0.6, 5)
+    # passo 4: o coração de rubi no meio do palco, na garra de ouro
+    at = P((0, 12.75, 0.1))
+    m.add("P4_Coracao", ALIVE, shape_facets, at, raw=True, rings=[(heart(1.75), 0.0), (heart(1.42, 0, 0.05), 0.55), (heart(0.9, 0, 0.1), 0.85)])
+    m.add("P4_Claro", light, shape_facets, at @ P((0, 0, 0.84)), raw=True, rings=[(heart(0.74, 0, 0.1), 0.0), (heart(0.62, 0, 0.1), 0.06)], back=False)
+    turn(m, "P4_Claro", light, (0, 10.3, 0.1), [(1.1, 0), (1.0, 0.3), (0.4, 0.6), (0.3, 1.1)], 8)
+    m.pivot()
+    return m
+
+
+# ---------------------------------------------------------------------------
+# 8 diamante: a tiara de gelo
+# ---------------------------------------------------------------------------
+
+def diamante():
+    _, _, body, light, dark = ores()[7]
+    GOLD, ICE = C("E8B23E"), C("D3F2FB")  # o ouro e o gelo do Predio8
+    m = nova(8, "P2_Branco", "P3_Gelo", "P4_Gema", "P4_Mascara", "P4_Ouro", sharp=20, heavy=False)
+    WHITEICE = C("DDEBF3")  # o branco do Predio8 um tom abaixo: a coluna inteira dele estourava no sol
+    body_of(m, ("Gelo", body, ""), ("Branco", WHITEICE, ""), ("Gelo", body, ""))
+    hall(m, ("Janela", LUZ, ""), ("Escuro", dark, ""), ("Escuro", dark, ""), ("Branco", WHITEICE, ""), ("Gelo", body, ""))
+
+    def draw(s):
+        ledge(m, ("Escuro", dark, ""), [(0.24, 0), (0.24, 0.5), (0.0, 0.72)], 2.62, 7.5)
+        block(m, "Branco", WHITEICE, (DOOR + 0.27, 0, FACE + 0.05), 0.5, 0.5, [(0, 0), (0, TOP + 0.05)])
+        # a coluna lapidada e os cristais no pé dela
+        cx, cz = 8.6, 0.0
+        m.add("Branco", WHITEICE, shape_cut, P((cx, 0, cz)), raw=True, rs=[0.94, 0.8, 0.92, 0.78, 0.9, 1.05, 0.8], ys=[0, 2.2, 4.4, 6.6, 8.3, 9.9, 10.8], seg=6)
+        for x, z, r, h, lean, tone in ((9.25, 0.75, 0.44, 4.6, 5, "Gelo"), (8.45, 1.05, 0.36, 3.0, -1, "Escuro"), (9.3, -0.7, 0.5, 6.8, 3, "Escuro")):
+            crystal(m, tone, body if tone == "Gelo" else dark, P((x, 0, z), (5, 0, -lean)), r, h, 0.34, 5)
+        # a lanterna lapidada
+        lx, ly, lz = 6.2, 9.35, 0.72
+        turn(m, "Escuro", dark, (lx, ly - 0.56, lz), [(0.2, 0), (0.36, 0.1), (0.3, 0.2)], 6)
+        turn(m, "Escuro", dark, (lx, ly + 0.36, lz), [(0.4, 0), (0.4, 0.1), (0, 0.55)], 6, bottom=True)
+        beam(m, "Escuro", dark, (lx, ly - 0.46, FACE), (lx, ly - 0.46, lz), 0.22, 0.16)
+        m.add("Vidro", GLASS, shape_turn, P((lx, ly - 0.4, lz)), raw=True, prof=[(0.28, 0), (0.54, 0.44), (0.34, 0.78)], seg=6, top=False)
+        bulb(m, 8, lx, ly, lz)
+        # passo 2: a ponta de cristal em cima da coluna, no colar
+        turn(m, "P2_Branco", WHITEICE, (cx, 10.7, cz), [(0.9, 0), (1.05, 0.12), (1.05, 0.36), (0.7, 0.5)], 6, bottom=True)
+        crystal(m, "P2_Branco", WHITEICE, P((cx, 11.1, cz)), 0.66, 3.6, 0.5)
+    m.both(draw)
+    # a marquise em proa: a barriga de gelo, a faixa de pedras da cor do terreno e a beirada branca
+    def bow(o=0.0):
+        a = 0.6 * o
+        return [(-5.2 - o, -0.5), (5.2 + o, -0.5), (5.2 + o, 0.9 + a), (2.9 + a, 2.1 + o), (0, 2.72 + o), (-2.9 - a, 2.1 + o), (-5.2 - o, 0.9 + a)][::-1]
+    def deck(paint, prof, **kw):
+        m.add(*paint, shape_rings, None, raw=True, rings=[[(x, y, z) for x, z in bow(o)] for o, y in prof], **kw)
+    deck(("Escuro", dark), [(-0.9, 8.56), (-0.06, 8.86), (-0.06, 9.74)], bottom=True, top=False)
+    deck(("Branco", WHITEICE), [(-0.06, 9.7), (0.18, 9.8), (0.18, 10.06), (-0.3, 10.3)], bottom=True)
+    corner = [(-5.2, 0.9), (-2.9, 2.1), (0, 2.72), (2.9, 2.1), (5.2, 0.9)]
+    for (ax, az), (bx, bz) in zip(corner, corner[1:]):
+        g, long = math.degrees(math.atan2(az - bz, bx - ax)), math.hypot(bx - ax, bz - az)
+        for k in range(2):
+            t = (k + 0.5) / 2
+            w = long / 4 - 0.08
+            stone = [(-w, 0), (-w * 0.55, -0.4), (w * 0.55, -0.4), (w, 0), (w * 0.55, 0.4), (-w * 0.55, 0.4)]
+            m.add("Cor", PAINT, shape_facets, P((ax + (bx - ax) * t, 9.29, az + (bz - az) * t), (0, g, 0)), raw=True, rings=[(stone, -0.08), ([(u * 0.5, v * 0.45) for u, v in stone], 0.2)], back=False)
+    # as pontas de diamante em cima da porta, como as do andar de cima
+    los = [(0, -0.62), (0.72, 0), (0, 0.62), (-0.72, 0)]
+    for x in (-3.0, -1.5, 0.0, 1.5, 3.0):
+        m.add("Branco", WHITEICE, shape_facets, face(x, 7.72), raw=True, rings=[(los, 0.0), ([(0, 0.1)], 0.33)], back=False)
+    # a janela em forma de brilhante, do lado de lá
+    gem = lambda o=0.0: [(0, -2.4 - 1.35 * o), (1.05 + o, 0.9), (0.6 + 0.6 * o, 1.9 + o), (-0.6 - 0.6 * o, 1.9 + o), (-1.05 - o, 0.9)]  # noqa: E731
+    m.add("Branco", WHITEICE, shape_aro, face(6.05, 4.7), fora=gem(0.36), dentro=gem(), fundo=-0.1, frente=0.34, chanfro=0.16)
+    m.add("Janela", LUZ, shape_facets, face(6.05, 4.7, 0.02), raw=True, rings=[(gem(0.02), 0.0), ([(0, 0.6)], 0.3)], back=False)
+    for x, z, h, lean in ((5.62, 0.55, 1.5, 8), (6.35, 0.7, 2.0, -5), (6.98, 0.5, 1.3, -14)):
+        crystal(m, "Gelo", body, P((x, 0, z), (6, 0, lean)), 0.32, h, 0.4, 5)
+    # a tiara: cinco pontas, a do meio mais alta
+    for x, w, h, z in ((-3.75, 1.5, 2.3, -0.5), (3.75, 1.5, 2.3, -0.5), (-2.1, 1.9, 3.4, -0.35), (2.1, 1.9, 3.4, -0.35), (0, 2.5, 4.4, -0.2)):
+        tip = [(-w / 2, 0), (w / 2, 0), (w / 2 + 0.15, h * 0.4), (0, h), (-w / 2 - 0.15, h * 0.4)]
+        m.add("Branco" if w < 2 and w > 1.6 else "Gelo" if w < 1.6 else "Escuro", WHITEICE if w < 2 and w > 1.6 else body if w < 1.6 else dark, shape_facets, P((x, 10.1, z)), raw=True,
+              rings=[(tip, 0.0), ([(0, h * 0.42)], 0.75)])
+    # passo 3: os pingentes de gelo na beirada da marquise e as lascas da tiara
+    for k in range(9):
+        t = k / 8 * 4
+        i = min(int(t), 3)
+        (ax, az), (bx, bz) = corner[i], corner[i + 1]
+        x, z, h = ax + (bx - ax) * (t - i), az + (bz - az) * (t - i), 0.0
+        m.add("P3_Gelo", ICE, shape_rings, P((x * 0.98, 10.2, z * 0.96)), raw=True, rings=[circle(0.3, 0, 4), circle(0.36, 0.3, 4), [(0, (1.0, 1.5)[k % 2], 0)]])
+    for x, h, a in ((-3.0, 3.6, 12), (3.0, 3.6, -12), (-1.15, 4.9, 6), (1.15, 4.9, -6)):
+        crystal(m, "P3_Gelo", ICE, P((x, 10.2, -1.0), (0, 0, a)), 0.42, h, 0.4, 5)
+    # passo 4: o brilhante mascarado, na garra de ouro
+    at = P((0, 14.0, 0.35), (6, 0, 0))
+    k, d = 1.2, 1.35
+    brilliant(m, "P4_Gema", body, WHITEICE, body, at, k, d)
+    m.add("P4_Mascara", INK, lp.shape_prism, at @ P((0, 0.2 * k, 0)), outline=[(-2.32 * k, -0.18 * k), (-0.9 * k, -0.62 * k), (0, -0.4 * k), (0.9 * k, -0.62 * k), (2.32 * k, -0.18 * k), (2.24 * k, 0.4 * k), (-2.24 * k, 0.4 * k)],
+          depth=2 * d + 0.1, plane="XY")
+    for v in (-1, 1):
+        eye = at @ P((0.82 * k * v, 0.12 * k, d + 0.05))
+        m.add("P4_Gema", WHITEICE, shape_disc, eye, raw=True, prof=[(0.42 * k, 0), (0.33 * k, 0.1)], seg=10, sy=1.0 if v > 0 else 0.68)
+        m.add("P4_Mascara", INK, shape_disc, eye @ P((-0.08 * k, -0.04 * k, 0.09)), raw=True, prof=[(0.19 * k, 0), (0, 0.07)], seg=7)
+    m.add("P4_Mascara", INK, lp.shape_sweep, at, points=[(-0.62, -0.62, 0.98), (-0.2, -0.9, 0.86), (0.35, -0.86, 0.88), (0.85, -0.42, 1.0)], radius=[0.06, 0.11, 0.11, 0.06], segments=5)  # o sorriso
+    turn(m, "P4_Ouro", GOLD, (0, 10.2, 0.2), [(1.3, 0), (1.2, 0.35), (0.5, 0.7), (0.6, 1.5)], 8)
+    for v in (-1, 1):
+        m.sweep("P4_Ouro", GOLD, [(0.3 * v, 11.3, 0.3), (1.5 * v, 12.4, 0.35), (2.15 * v, 13.6, 0.4)], [0.3, 0.26, 0.16], segments=5)
+    m.pivot()
+    return m
+
+
+FAZ = [pedra, ferro, aco, ouro, esmeralda, rubi, diamante]
 
 
 def build():

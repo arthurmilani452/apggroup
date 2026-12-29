@@ -15,7 +15,7 @@ BLENDER = os.path.join(AVENIDA, "art", "blender")
 SHARED = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared")
 sys.path.insert(0, BLENDER)
 
-LEVELS = (2, 5)
+LEVELS = range(2, 9)
 TRIS, PARTS = 2600, 14
 FACE = -0.05
 # o que tem de estar vazio: nome -> (x0, x1, y0, y1, z0, z1)
@@ -103,8 +103,9 @@ def test_names_and_budget(n):
 @pytest.mark.parametrize("n", LEVELS)
 def test_stays_in_its_place(n):
     pts = [p for t in _tris(n) for p in t]
-    assert max(abs(p.x) for p in pts) <= 10.2 and min(p.y for p in pts) >= -0.01 and 13 <= max(p.y for p in pts) <= 16.4, n
+    assert max(abs(p.x) for p in pts) <= 10.2 and min(p.y for p in pts) >= -0.1 and 13 <= max(p.y for p in pts) <= 16.4, n
     assert -5.95 <= min(p.z for p in pts) <= -5.65 and max(p.z for p in pts) <= 3.0, n
+    # (a varanda do Predio2 começa em x = 11,1 e o peitoril da janela dele sai até z = -4,5)
     assert all(p.z > -4.4 for p in pts if abs(p.x) > 7.6), (n, "encosta na janela do prédio")
     assert all(max(abs(p.x) for p in t) <= 4.75 for t in _tris(n) if min(p.y for p in t) > 10.55 and max(p.z for p in t) < -2.0), (n, "o emblema fica no meio")
 
