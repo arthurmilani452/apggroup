@@ -69,8 +69,10 @@ function StartRules.Armed(data: any): boolean
 	return type(data.Stats) == "table" and (tonumber(data.Stats.Delivered) or 0) >= Config.Tutorial.Enough
 end
 
+-- o turbo é para fugir com o malote. Antes do primeiro roubo ele anda no passo de sempre: nasce ao lado do caixa, e a 147 km/h um esbarrão no analógico
+-- já o levava para longe do botão
 function StartRules.Speed(base: number, data: any): number
-	return if StartRules.Fresh(data) then math.max(base, C.Speed) else base
+	return if StartRules.Homeward(data) then math.max(base, C.Speed) else base
 end
 
 -- só na rua: é andando nela que se sente a falta do turbo, e em casa há sempre outra ordem na tela (a máquina, o cofre, a cena da porta).

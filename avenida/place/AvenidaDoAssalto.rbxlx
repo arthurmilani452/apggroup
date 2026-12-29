@@ -12752,7 +12752,7 @@ Config.Tutorial = {
 -- entrega corre mais, e as notas marcam a volta para casa. Na primeira entrega a base sobe um nível de presente (Gift). O servidor decide a velocidade e
 -- paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
 Config.Start = {
-	Speed = 44, -- a velocidade até a primeira entrega (147 km/h, a da esteira no nível 33, de 80); com o malote, menos 25% como sempre
+	Speed = 44, -- a velocidade do primeiro roubo até a primeira entrega (147 km/h, a da esteira no nível 33, de 80); com o malote, menos 25% como sempre
 	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
 	NoteStep = 3, -- as notas ficam no chão neste passo: ele roubou e volta para casa
 	Born = { Back = 7, Floor = 0.2 }, -- onde ele nasce: a tanto do meio do caixa, de frente para ele e já ao alcance do botão; Floor = a altura do piso da loja
@@ -61808,8 +61808,10 @@ function StartRules.Armed(data: any): boolean
 	return type(data.Stats) == "table" and (tonumber(data.Stats.Delivered) or 0) >= Config.Tutorial.Enough
 end
 
+-- o turbo é para fugir com o malote. Antes do primeiro roubo ele anda no passo de sempre: nasce ao lado do caixa, e a 147 km/h um esbarrão no analógico
+-- já o levava para longe do botão
 function StartRules.Speed(base: number, data: any): number
-	return if StartRules.Fresh(data) then math.max(base, C.Speed) else base
+	return if StartRules.Homeward(data) then math.max(base, C.Speed) else base
 end
 
 -- só na rua: é andando nela que se sente a falta do turbo, e em casa há sempre outra ordem na tela (a máquina, o cofre, a cena da porta).
@@ -99631,7 +99633,7 @@ return Neighbors
           <string name="Name">Newcomer</string>
           <string name="Source"><![CDATA[--[[
 	Newcomer (servidor): o começo de quem é novo (Config.Start; as contas no Shared/StartRules).
-	  • O turbo: até a primeira entrega ele corre a Config.Start.Speed. Quem escreve a velocidade continua sendo o Economy.applyMovement (e o Main,
+	  • O turbo: do primeiro roubo até a primeira entrega ele corre a Config.Start.Speed (StartRules.Speed). Quem escreve a velocidade continua sendo o Economy.applyMovement (e o Main,
 	    ao nascer), que perguntam aqui. Na primeira entrega ela volta na hora à da esteira dele, e um aviso conta como correr assim de novo: não por
 	    cima da compra da máquina nem da ida ao cofre: só quando ele sai para a rua (StartRules.Tell).
 	  • Ele nasce dentro da loja do tutorial, na frente do caixa (Birth): só o primeiro boneco de cada visita, e só até a primeira entrega. Quem reseta, cai do
@@ -99765,10 +99767,11 @@ function Newcomer.Step(player: Player)
 		return
 	end
 	local state = stateOf(player)
-	if StartRules.Fresh(data) then
-		if not state.Fast then
+	if StartRules.Homeward(data) then
+		if not state.Fast then -- roubou agora: a corrida para casa é no turbo
 			state.Fast = true
 			player:SetAttribute("Turbo", true)
+			Registry.Economy.RefreshSpeed(player)
 		end
 	elseif state.Fast then
 		-- a primeira entrega: a velocidade volta à da esteira; o aviso espera a hora dele

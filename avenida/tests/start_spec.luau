@@ -36,8 +36,9 @@ return function(t)
 	t.check(not S.Armed(nil) and not S.Armed({}) and not S.Armed(7), "save estranho não termina nada")
 
 	-- a velocidade: sobe até a do começo, nunca diminui a de ninguém, e volta a ser a da esteira
-	t.eq(S.Speed(F.WalkSpeed(0), save(0)), C.Speed)
-	t.eq(S.Speed(F.WalkSpeed(80), save(0)), 72, "quem já corre mais continua correndo mais")
+	t.eq(S.Speed(F.WalkSpeed(0), save(3)), C.Speed, "roubou: corre para casa no turbo")
+	t.check(S.Speed(F.WalkSpeed(0), save(0)) == 24 and S.Speed(F.WalkSpeed(0), save(2)) == 24, "antes do primeiro roubo, o passo de sempre: um esbarrão não tira ninguém de perto do caixa")
+	t.eq(S.Speed(F.WalkSpeed(80), save(3)), 72, "quem já corre mais continua correndo mais")
 	t.eq(S.Speed(F.WalkSpeed(0), save(4, 1)), 24, "depois da entrega, a de sempre")
 	t.eq(S.Speed(F.WalkSpeed(0), nil), 24)
 	t.check(C.Speed > F.WalkSpeed(30) and C.Speed < F.WalkSpeed(Config.Treadmill.MaxLevel), "um gosto da esteira boa, sem passar da melhor")

@@ -1796,3 +1796,9 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Cuidado ao ler o funil:** o passo 3 ("Chegou na Pastelaria") conta quando o boneco nasce atrás da abertura, uns 5 segundos antes de o botão aparecer. Quem sai nesses segundos entra na conta de quem não roubou. O "1 viu o botao" do evento novo não tem esse erro.
 - **Para o dono decidir:** quem é novo nasce a 1,3 stud da beirada do alcance do botão e já corre com o turbo (147 km/h): um empurrão no analógico o tira de perto do caixa. O turbo podia começar só depois do primeiro roubo.
 - **Não provado:** um dedo num celular de verdade.
+
+## O turbo do começo agora começa no roubo (29/12/2026; ainda não publicado)
+
+- **O que mudou:** quem é novo anda no passo de sempre (80 km/h na tela) até roubar o primeiro caixa. O turbo de 147 km/h liga no roubo e dura até a primeira entrega.
+- **Por quê:** a pessoa nasce ao lado do caixa, a 1,3 stud da beirada do alcance do botão. Com o turbo ligado, um esbarrão no analógico já a levava para longe, e o roubo parava.
+- **Arquivos:** `StartRules.Speed` e `Game/Newcomer`. Regra: `start_spec`; no servidor do Roblox, `comeco_check.py` (35 de 35).

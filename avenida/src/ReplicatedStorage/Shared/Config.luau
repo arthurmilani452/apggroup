@@ -2521,7 +2521,7 @@ Config.Tutorial = {
 -- entrega corre mais, e as notas marcam a volta para casa. Na primeira entrega a base sobe um nível de presente (Gift). O servidor decide a velocidade e
 -- paga cada nota, uma vez por save. Depois da primeira entrega tudo é como sempre foi. Medidas em studs, tempos em segundos
 Config.Start = {
-	Speed = 44, -- a velocidade até a primeira entrega (147 km/h, a da esteira no nível 33, de 80); com o malote, menos 25% como sempre
+	Speed = 44, -- a velocidade do primeiro roubo até a primeira entrega (147 km/h, a da esteira no nível 33, de 80); com o malote, menos 25% como sempre
 	Steps = 3, -- até este passo do tutorial (o 3 acaba na primeira entrega)
 	NoteStep = 3, -- as notas ficam no chão neste passo: ele roubou e volta para casa
 	Born = { Back = 7, Floor = 0.2 }, -- onde ele nasce: a tanto do meio do caixa, de frente para ele e já ao alcance do botão; Floor = a altura do piso da loja
