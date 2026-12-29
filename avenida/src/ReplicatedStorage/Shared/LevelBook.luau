@@ -10,15 +10,17 @@ return {
 	Open = 10, -- até que nível dá para comprar hoje (cada pacote abre mais um pedaço)
 	-- os minérios, de baixo para cima. From = o nível em que começa; House = a casa da frente (1 a 4) e as vagas e minutos dela (Config.House); Gate = a vida do
 	-- portão; High = a altura do muro; Tone = a cor do corpo, a clara e a escura (as telas e o que se pinta por cima usam estas)
+	Glass = 0.5, -- a transparência do vidro dos lampiões do portão, a mesma dos postes (builder/decor.py GLASS)
+	-- Lamp = a lâmpada dos lampiões do portão no modelo Muralha<n> (uma de cada lado; art/blender/Muralhas.py LAMPS), do segundo nível do minério em diante
 	Ores = {
-		{ Id = "Madeira", From = 1, House = 1, Gate = 100, High = 4, Tone = { { 186, 126, 72 }, { 226, 176, 116 }, { 122, 76, 42 } } },
-		{ Id = "Pedra", From = 4, House = 2, Gate = 250, High = 9, Tone = { { 142, 148, 160 }, { 200, 205, 214 }, { 98, 104, 118 } } },
-		{ Id = "Ferro", From = 7, House = 3, Gate = 600, High = 10, Tone = { { 86, 91, 105 }, { 199, 123, 69 }, { 58, 62, 74 } } },
-		{ Id = "Aco", From = 11, House = 4, Gate = 1000, High = 11, Tone = { { 157, 180, 204 }, { 238, 243, 248 }, { 108, 134, 162 } } },
-		{ Id = "Ouro", From = 15, House = 4, Gate = 1500, High = 12, Tone = { { 242, 178, 51 }, { 255, 217, 120 }, { 190, 128, 24 } } },
-		{ Id = "Esmeralda", From = 19, House = 4, Gate = 2200, High = 12, Tone = { { 30, 154, 102 }, { 143, 224, 184 }, { 18, 104, 70 } } },
-		{ Id = "Rubi", From = 23, House = 4, Gate = 3000, High = 12, Tone = { { 185, 35, 63 }, { 245, 138, 156 }, { 124, 20, 42 } } },
-		{ Id = "Diamante", From = 27, House = 4, Gate = 4000, High = 12, Tone = { { 159, 221, 242 }, { 255, 255, 255 }, { 96, 170, 204 } } },
+		{ Id = "Madeira", From = 1, House = 1, Gate = 100, High = 4, Tone = { { 186, 126, 72 }, { 226, 176, 116 }, { 122, 76, 42 } }, Lamp = { 6.5, 4.35, 34.42 } },
+		{ Id = "Pedra", From = 4, House = 2, Gate = 250, High = 9, Tone = { { 142, 148, 160 }, { 200, 205, 214 }, { 98, 104, 118 } }, Lamp = { 5.45, 10.18, 33.98 } },
+		{ Id = "Ferro", From = 7, House = 3, Gate = 600, High = 10, Tone = { { 86, 91, 105 }, { 199, 123, 69 }, { 58, 62, 74 } }, Lamp = { 7.75, 7.09, 34.46 } },
+		{ Id = "Aco", From = 11, House = 4, Gate = 1000, High = 11, Tone = { { 157, 180, 204 }, { 238, 243, 248 }, { 108, 134, 162 } }, Lamp = { 5.16, 11.36, 34 } },
+		{ Id = "Ouro", From = 15, House = 4, Gate = 1500, High = 12, Tone = { { 242, 178, 51 }, { 255, 217, 120 }, { 190, 128, 24 } }, Lamp = { 5.2, 13.26, 34 } },
+		{ Id = "Esmeralda", From = 19, House = 4, Gate = 2200, High = 12, Tone = { { 30, 154, 102 }, { 143, 224, 184 }, { 18, 104, 70 } }, Lamp = { 5.2, 13.04, 33.9 } },
+		{ Id = "Rubi", From = 23, House = 4, Gate = 3000, High = 12, Tone = { { 185, 35, 63 }, { 245, 138, 156 }, { 124, 20, 42 } }, Lamp = { 5.2, 13.12, 33.95 } },
+		{ Id = "Diamante", From = 27, House = 4, Gate = 4000, High = 12, Tone = { { 159, 221, 242 }, { 255, 255, 255 }, { 96, 170, 204 } }, Lamp = { 5.2, 12.82, 33.95 } },
 	},
 	-- o prédio, no frame do terreno (a âncora Anchors; +Z = a praça): Z = o meio dele, atrás da casa; W e D = a largura e o fundo do miolo; Floor = a altura de cada
 	-- andar; Wing = a largura do anexo de trás. A Madeira é o puxadinho (Lean: a largura e até onde vem a frente); da Pedra em diante, cada minério é um andar a mais (a Pedra são dois: o de baixo fica atrás da casa). Back = o anexo de trás

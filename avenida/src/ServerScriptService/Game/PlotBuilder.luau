@@ -1255,6 +1255,9 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	local decor = swapModel("Muralha" .. level, ctx.base, m, false)
 	if decor then
 		stepped(decor, step, false)
+		for _, part in labeled(decor, "P2_Vidro") do
+			part.Transparency = LevelBook.Glass
+		end
 		if #LevelRules.Floors(farm) > 0 then -- o prédio está no meio do muro de trás
 			for _, part in labeled(decor, "Fundo") do
 				part:Destroy()
@@ -1296,9 +1299,10 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	end
 	local postW = if wall then 2.2 else 1.0 -- pilar/poste do portão
 	local ge = gate.X + gw / 2 + postW / 2 + 2 * Gap -- centro do pilar do portão
-	if wall and step >= 2 then -- a luz dos lampiões, em cima de cada pilar do portão
+	if step >= 2 and (wall or decor) then -- a luz dos lampiões do portão: a do modelo ou, sem ele, em cima de cada pilar
+		local lamp = LevelBook.Ores[level].Lamp
 		for _, s in { -1, 1 } do
-			local at = CFrame.new(gate.X + s * (ge - gate.X), H + 2.05, gate.Z)
+			local at = if decor then CFrame.new(gate.X + s * lamp[1], lamp[2], lamp[3]) else CFrame.new(gate.X + s * (ge - gate.X), H + 2.05, gate.Z)
 			light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at, Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
 		end
 	end

@@ -322,3 +322,14 @@ def test_the_hinges_touch_the_pillar():
             assert near < 0.09, (n, label, round(near, 3))
             if pins:
                 assert min(side * p.x for p in pins) < cfg["hinge"], n
+
+
+def test_the_lamps_of_the_game_are_the_ones_of_the_art():
+    """A luz do jogo (Shared/LevelBook.Ores[n].Lamp) mora dentro da lâmpada do modelo, e o vidro dela é transparente."""
+    book = open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "LevelBook.luau"), encoding="utf-8").read()
+    import Muralhas
+
+    lamps = [tuple(float(v) for v in row.split(",")) for row in re.findall(r"Lamp = \{ ([^}]*) \}", book)]
+    Muralhas.build()
+    assert lamps == [Muralhas.LAMPS[n] for n in range(1, 9)]
+    assert re.search(r"\tGlass = 0\.5,", book)
