@@ -13,6 +13,8 @@
 	    pedestal é do modelo: redondo, raio até R, tampo em y = Top. Fica no meio da sala.
 	  • Nomes que a tela conhece (os mesmos do CasaDentro): Frente_ (a parede do elevador, que some com a câmera atrás dela), Gira_, Girax_, Giraz_, Balanca_ e Pisca_ (se
 	    mexem), Luz_ (lâmpada: apaga na invasão), Ceu_ (nunca some). As outras paredes e o teto somem sozinhos, pelo lugar.
+	  • Janela, nicho e cúpula podem ir até 9 studs para fora da sala (a casca escura fica a Shell). O que é chapado e olha para dentro (Casca_, no AndaresDentro.py) pode
+	    ser uma malha só na sala inteira: por trás não se desenha.
 	  • Cores: o tom do minério (LevelBook.Ores[n].Tone) com neutros. Nada estourado: _Neon só em lâmpada pequena. Até umas 6.000 faces por sala (celular fraco).
 	  • As lâmpadas de verdade são as de Lights, aqui; o modelo só tem o desenho delas. Mudou o modelo de lugar, mude aqui.
 ]]

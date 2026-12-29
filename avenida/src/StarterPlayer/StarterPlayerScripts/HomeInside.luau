@@ -724,7 +724,8 @@ local function buildFloor(index: number, floor: number): Room?
 	local far, mid = FloorLayout.Shell, (R.Z0 + R.Z1) / 2
 	local wide, deep, tall = R.X1 - R.X0 + 2 * far, R.Z1 - R.Z0 + 2 * far, R.H + 2 * far
 	for _, row in { { 0, -far, mid, wide, 1, deep }, { 0, R.H + far, mid, wide, 1, deep }, { R.X0 - far, R.H / 2, mid, 1, tall, deep }, { R.X1 + far, R.H / 2, mid, 1, tall, deep }, { 0, R.H / 2, R.Z0 - far, wide, tall, 1 }, { 0, R.H / 2, R.Z1 + far, wide, tall, 1 } } do
-		piece("Ceu_Casca", "Block", Vector3.new(row[4], row[5], row[6]), rgb(I.Edge), "SmoothPlastic", 0, frame * CFrame.new(row[1], row[2], row[3]), folder)
+		-- (faz sombra: as malhas do modelo chegam sem, e a lua atravessaria o teto)
+		piece("Ceu_Casca", "Block", Vector3.new(row[4], row[5], row[6]), rgb(I.Edge), "SmoothPlastic", 0, frame * CFrame.new(row[1], row[2], row[3]), folder).CastShadow = true
 	end
 	scene.Parent = folder
 	lamps(fresh, true)

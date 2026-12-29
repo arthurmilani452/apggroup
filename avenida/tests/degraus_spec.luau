@@ -43,7 +43,7 @@ return function(t)
 	-- o preço e a força: do 1 ao 3 como sempre foi; daí em diante os minutos da máquina daquele minério
 	for _, id in ids do
 		local w = Config.Weapons[id]
-		local base = if w.Price > 0 then w.Worth or w.Price else Config.Stars.PunchPrice -- (o Chinelo barateou na loja, e os degraus dele não: Worth)
+		local base = if w.Price > 0 then (w.Worth or w.Price) else Config.Stars.PunchPrice -- (Worth: o Chinelo ficou mais barato, os minérios dele não)
 		local last, strong = 0, 0
 		for star = 1, 8 do
 			local force = Formulas.WeaponDamage(id, star)
