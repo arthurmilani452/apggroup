@@ -125,6 +125,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "FerroVelho",
            # a mala do amanhã (Config.Tomorrow): a mala da noite, a lua sozinha das telas e a plaquinha com o nome do achado
            "MalaAmanha",
+           # o BOA NOITE, LADRÃO: a cama de dinheiro, a coberta, a touca e o tapa-olho
+           "BoaNoite",
            # os guardas da casa: os cinco cachorros, o pano, o osso e a caixa em que eles chegam
            "Caes",
            # as casinhas dos guardas: a vazia e uma para cada cachorro

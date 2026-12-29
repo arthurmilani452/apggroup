@@ -429,6 +429,50 @@ def mao():
     _sai("mao", 1, 1, 66, 66, 2.4, outline=3.4)
 
 
+def boanoite():  # o BOA NOITE do menu: a lua minguante de máscara, dormindo com a touca listrada
+    from kit3d import ball, slab, tube
+    # a lua: bolas bem juntas num arco, gordas no meio e finas na ponta, com o nariz
+    for i in range(111):
+        k = i / 110
+        a = math.radians(296 - 262 * k)
+        w = 4.6 + 21.4 * math.sin(math.pi * min(1, 0.03 + 0.97 * k) ** 0.94) ** 0.95
+        ball(80 + 39.5 * math.cos(a), 72 + 41 * math.sin(a), 20, w, "#FFD75E", sz=0.8)
+    ball(67, 80, 22, 8, "#FFD75E", sz=0.8, sx=1.15)
+    for x, y, z, a in ((31, 98, 36, 5.6), (50, 112, 36, 4), (24, 84, 32, 3.4)):
+        ball(x, y, z, a, "#EFB637", sz=0.4)
+    # a máscara de ladrão, que dá a volta na lua: o olho fechado, e o nó com as duas pontas atrás
+    faixa = [(8, 60), (24, 55.5), (42, 54), (59, 57), (60, 66), (58, 76), (42, 80), (24, 79), (8, 78)]
+    for (x, y), ponta in (((9, 68), (-12, 57)), ((9, 70), (-10, 82))):
+        tube([(x, y, 28), ((x + ponta[0]) / 2, (y + ponta[1]) / 2 - 2, 30), (*ponta, 24)], 5.2, "#232A5E")
+    from kit3d import rpoly
+    slab(rpoly(faixa, [6, 3, 3, 5, 3, 5, 3, 3, 6]), 28, 18, "#232A5E", 6)
+    ball(8.5, 69, 32, 8, "#2F3879")
+    ox, oy = 41, 66
+    tube([(ox - 13, oy - 1.5, 47), (ox - 7, oy + 4.4, 48), (ox, oy + 6.2, 48), (ox + 7, oy + 4.4, 48), (ox + 13, oy - 1.5, 47)], 2.7, "#FFF7E4")
+    for dx, dy in ((-9, 3), (0, 6), (9, 3)):
+        tube([(ox + dx, oy + dy, 47.6), (ox + dx * 1.45, oy + dy + 7, 47)], 2, "#FFF7E4")
+    # a bochecha, e a boquinha aberta do ronco
+    ball(43, 92, 38.6, 6.6, "#FF9A7A", sz=0.4, sy=0.8)
+    ball(61, 95.5, 37, 5, "#A8462F", sz=0.6)
+    # a touca: o cone listrado que cai para trás, a barra fofa e o pompom
+    trilho = [(56, 34), (50, 20), (38, 9), (23, 6), (9, 11), (0, 22), (-4, 35)]
+    larg = [27, 23, 18.5, 14.5, 11, 8, 6]
+    passos = 44
+    def ponto(u):
+        k = u * (len(trilho) - 1)
+        i = min(int(k), len(trilho) - 2)
+        f = k - i
+        return tuple(a + (b - a) * f for a, b in zip((*trilho[i], larg[i]), (*trilho[i + 1], larg[i + 1])))
+    for j in range(passos):
+        x, y, w = ponto(j / (passos - 1))
+        ball(x, y, 20, w, "#2E49C8" if (j // 6) % 2 == 0 else "#FFF7E4", "fosco", sz=0.85)
+    for j in range(13):
+        k = j / 12
+        ball(24 + 64 * k, 47 - 12 * k - 9 * math.sin(math.pi * k), 40, 8.6, "#FFF7E4", "fosco")
+    ball(-5, 43, 26, 11, "#FFF7E4", "fosco")
+    _sai("boanoite", -31, -17, 156, 156, 1.642, outline=5.4)
+
+
 def seta():  # a seta que gira dentro da bússola
     from kit3d import rpoly, slab
     slab(rpoly([(32, 3), (59, 33), (43, 33), (43, 61), (21, 61), (21, 33), (5, 33)], [6, 6, 3, 6, 6, 3, 6]), 0, 24, TINGE, 7)
@@ -607,7 +651,7 @@ def xis():
     _sai("xis", -8, -8, 96, 98, 2, outline=5)
 
 
-TUDO = {f.__name__: f for f in (ficha, chama, dobro, corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, nicho, nicho_ouro, nicho_fundo, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, botao, anel, miolo, mao, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
+TUDO = {f.__name__: f for f in (ficha, chama, dobro, corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, nicho, nicho_ouro, nicho_fundo, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, botao, anel, miolo, mao, seta, etiqueta, foto, pino, xis, sombra, rabisco, boanoite)}
 TUDO.update({f"janela_{k + 1}": (lambda k=k: janela(k)) for k in range(5)})
 
 if __name__ == "__main__":

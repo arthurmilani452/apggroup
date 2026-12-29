@@ -77,6 +77,8 @@ FLOATS |= {"ZeGazua", "MalaComum", "MalaRara", "MalaEpica", "MalaLendaria", "Gaz
            "AchadoChuleEngarrafado", "AchadoOvoFritoDeCristal", "AchadoCoxinhaDeDiamante"}
 # a mala do amanhã (MalaAmanha.py): vai na mão e na cabeça do Zé, a lua mora nas telas e a plaquinha fica na beirada do tampo
 FLOATS |= {"MalaAmanha", "LuaAmanha", "LuaAcordada", "MalaEtiqueta"}
+# o boa noite (BoaNoite.py): a cama fica no chão; a coberta, a touca e o tapa-olho vão no boneco
+FLOATS |= {"CobertaLadrao", "ToucaDormir", "TapaOlho"}
 # a corrida (Corrida.py): a capivara pula e levanta o pé, o tênis corre no pé de gente, a fita e o pombo ficam no ar, a garrafinha boia na pista
 FLOATS |= {"CapivaraJuiza", "PomboFotografo", "FitaChegada", "Garrafinha", "TenisOuro"}
 # os veículos da corrida (Veiculos.py): inclinam, pulam e dão pirueta com a pessoa em cima

@@ -61,6 +61,8 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "TorreHorizonte": 100}
 # a mala do amanhã (MalaAmanha.py): a cena e as telas chegam de pertinho
 DISTANCE |= {"MalaAmanha": None, "LuaAmanha": None, "LuaAcordada": None, "MalaEtiqueta": None}
+# o boa noite (BoaNoite.py): a câmera da cena chega de pertinho
+DISTANCE |= {"CamaGrana": None, "CobertaLadrao": None, "ToucaDormir": None, "TapaOlho": None}
 # o balcão, o piso e o salão das lojas grandes (Salao*.py): por dentro e de pertinho, como o Interior
 DISTANCE |= {part + shop: 15 for shop in ("Eletronicos", "Joalheria", "Quiosque") for part in ("Balcao", "Piso", "Salao")}
 # ---- o Banco Cofrão por dentro (CofraoDentro.py): a porta passa rente à câmera na cena do assalto e as pilhas se pegam na mão; o resto é de

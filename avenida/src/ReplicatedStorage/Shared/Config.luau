@@ -1740,6 +1740,7 @@ Config.UI = {
 		BagH = 138, Deep = "#4A2614", Zip = 16, Big = 1.3, Count = 31, TicketW = 392, TicketH = 130,
 		Look = 0.25, Fight = 3, -- (s) de quanto em quanto tempo ela confere se ainda pode ficar aberta; e por quanto tempo uma pancada levada vale como briga
 		Owner = { W = 158, H = 50, Gap = 24, Art = 60, Word = 32 }, -- a plaquinha do PAINEL DO DONO na faixa, do lado do X (só na tela dele)
+		Night = { W = 236, H = 50, Low = 86, Gap = 14, Art = 82, Word = 32 }, Title = 250, -- a do BOA NOITE, para todos: do lado dela ou do X. Low = a largura sem a palavra (não cabe com a do dono, em pé); Title = o que o nome da janela ocupa
 		Keys = { "M", "ButtonL2" }, -- abre e fecha: a tecla e, no controle, o gatilho da esquerda (as setas dele já são da fuga e dos golpes)
 		-- a cara de cada ladrilho: o tom do kit (ou a cor) e o desenho (o primeiro que tiver ID)
 		Looks = {
@@ -3331,6 +3332,7 @@ Config.Models = {
 	CaixaLuz = 82354459723503,
 	CaixaPet = 71450813079782,
 	Calha = 104637869173594,
+	CamaGrana = 0,
 	CaminhoNobre = 76588422816587,
 	CaminhoPraca = 129264267274363,
 	Canteiro = 72455317926832,
@@ -3418,6 +3420,7 @@ Config.Models = {
 	ChineloNeide = 104767119773781,
 	ChineloPerdido = 132528007929520,
 	CinturaoTrovao = 101895911435390,
+	CobertaLadrao = 0,
 	CoberturaPosto = 89349889825753,
 	CofraoFuradeira = 113472100597386,
 	CofraoMontanha = 93334093588111,
@@ -4037,6 +4040,7 @@ Config.Models = {
 	TacoAluminio = 117483605779338,
 	TacoMadeira = 137233444502994,
 	TampaFlor = 124917420819999,
+	TapaOlho = 0,
 	Tapume = 71115569027416,
 	TelaoNeon = 74182620942862,
 	TelhadoAntiquario = 106096649471840,
@@ -4070,6 +4074,7 @@ Config.Models = {
 	TorreTirolesa = 140723558841205,
 	TorreTirolesaBaixa = 79580792977045,
 	TotemPosto = 101952682585155,
+	ToucaDormir = 0,
 	Trampolim = 127497004568887,
 	TravaAco = 97012457316999,
 	TravaBlindado = 97466351711710,

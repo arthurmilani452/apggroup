@@ -370,4 +370,7 @@ function TomorrowCard.Strip(panel: GuiObject, lines: { Rules.Line }, tall: boole
 	return bar
 end
 
+-- as peças destes cartões, para o do boa noite (BedtimeCard) sair igual
+TomorrowCard.Kit = { Text = text, Plain = plain, Paper = paper, Window = window, Slot = slot, Sticker = sticker, Model = model, When = when, Tell = tell, Open = open }
+
 return TomorrowCard

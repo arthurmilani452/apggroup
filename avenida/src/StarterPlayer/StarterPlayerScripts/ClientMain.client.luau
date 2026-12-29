@@ -1747,6 +1747,17 @@ task.spawn(function()
 		warn("[ClientMain] o painel do dono falhou:", err)
 	end
 end)
+-- o boa noite, ladrão: a plaquinha do MENU, a cena de dormir no dinheiro, o cartão de HOJE e AMANHÃ, e o convite do canto
+task.spawn(function()
+	local ok, err = pcall(function()
+		local bed = require(script.Parent:WaitForChild("Bedtime")) :: any
+		bed.Start()
+		Hud.On.Night = if (require(Shared:WaitForChild("BedtimeBook")) :: any).On then bed.Open else nil
+	end)
+	if not ok then
+		warn("[ClientMain] o boa noite falhou:", err)
+	end
+end)
 -- alguém deu um item da LOJA para esta pessoa: a caixa abre no alto, com o nome de quem deu
 task.spawn(function()
 	local ok, err = pcall(function()
