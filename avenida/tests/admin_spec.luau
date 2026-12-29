@@ -60,7 +60,7 @@ return function(t)
 	local OWNER, TOP = 1000, 2000
 	local function world(over: any?): any
 		local w: any = {
-			here = {}, replies = {}, shown = {}, sent = {}, bans = {}, unbans = {}, kicks = {}, told = {}, marks = {}, disk = {}, now = 5000, clock = 100, accounts = { Longe_1 = 77, Dona = TOP, smurf = OWNER },
+			here = {}, replies = {}, shown = {}, sent = {}, bans = {}, unbans = {}, kicks = {}, told = {}, marks = {}, disk = {}, pauses = {}, now = 5000, clock = 100, accounts = { Longe_1 = 77, Dona = TOP, smurf = OWNER },
 			filter = function(text) return text end, allow = true, owns = {},
 		}
 		for key, value in over or {} do
@@ -117,6 +117,7 @@ return function(t)
 			Tell = function(player, key) table.insert(w.told, player.UserId .. ":" .. key) end,
 			Mark = function(player, open, seal) player.open, player.seal = open, seal end,
 			Now = function() return w.now end, Clock = function() return w.clock end,
+			Pause = function(seconds) table.insert(w.pauses, seconds) if w.onPause then w.onPause(#w.pauses) end end,
 		})
 		w.owner = w.join(OWNER, "smurf")
 		function w.enter(player: any)
@@ -313,6 +314,21 @@ return function(t)
 	local fe = w.join(11, "fe")
 	w.enter(fe)
 	t.eq(w.store.Has(fe, "Vip"), false, "entra sem o presente")
+	t.check(#w.pauses >= 3 and w.pauses[1] <= 10, "e ele pergunta de novo algumas vezes, a primeira logo")
+	-- o Roblox voltou na segunda tentativa: o presente chega na mesma visita. Quem saiu no meio não é perguntado de novo
+	w.disk["21"] = { By = OWNER, At = 1 }
+	table.clear(w.pauses)
+	local rita = w.join(21, "rita")
+	w.onPause = function(n) if n == 2 then w.storeDown = false end end
+	w.sys.Enter(rita, function(fn) fn() end)
+	t.eq(w.store.Whose(rita, "Vip") .. #w.pauses, "Given2", "o presente chega assim que o Roblox responde")
+	w.storeDown = true
+	table.clear(w.pauses)
+	local sara = w.join(22, "sara")
+	w.onPause = function() w.here[22] = nil end
+	w.sys.Enter(sara, function(fn) fn() end)
+	t.eq(#w.pauses, 1, "quem saiu não segura nada")
+	w.onPause = nil
 	w.owns[12] = true
 	local gui = w.join(12, "gui")
 	w.enter(gui)
