@@ -77,6 +77,13 @@ return function(t)
 		t.eq(w.sys.OnDelivered(ana, { Kind = "invasion" }), nil, "do cofre dos outros não vem")
 		local s = w.sys.State(ana)
 		t.check(s.Text == text(ana) and s.Income == 4 and s.Slots == 3 and s.Next ~= nil and s.Next.Zone == 1, "o que a tela recebe")
+		-- o próximo é de um lugar que ela já consegue roubar: com a arma e com as pernas (SpeedGate). É para lá que a rota aponta no fim do tutorial
+		local save = ana.profile.Data
+		save.Weapons, save.Treadmill = { Soco = 1, Chinelo = 1 }, { Tier = 1, Level = 0, Bar = 0 }
+		t.eq(w.sys.State(ana).Next.Zone, 1, "com o Chinelo, mas a 80 km/h: a praia pede 90, e o próximo ainda é do bairro")
+		save.Treadmill.Level = 5
+		t.eq(w.sys.State(ana).Next.Zone, 2, "aos 90 km/h, a praia")
+		save.Weapons = { Soco = 1 }
 		t.check(ana.changed == 2 and #w.logs == 2, "avisa o terreno e o registro uma vez por tesouro")
 	end
 

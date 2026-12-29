@@ -1442,10 +1442,13 @@ local function buildTower(ctx: Ctx, farm: number)
 		end
 		local all = LevelRules.Tall(f)
 		local tall = all - f.More * T.Extra -- só o andar do minério, sem os pavimentos dos níveis de depois
+		local gaps = {} -- os pavimentos simples que ainda não chegaram, com o prédio já aqui: sem eles o telhado ficaria voando
 		for k = 1, f.More do
 			local extra = swapModel("Andar" .. f.Index, ctx.base * CFrame.new(0, f.Y + tall + (k - 1) * T.Extra, at), m, false)
 			if extra then
 				extra:SetAttribute("Extra", k)
+			elseif clone then
+				table.insert(gaps, k)
 			end
 		end
 		local y0 = if f.Y == 0 then SINK - 0.11 else f.Y + Gap
@@ -1458,6 +1461,12 @@ local function buildTower(ctx: Ctx, farm: number)
 			if LevelRules.HasAnnex(f) then -- o anexo de trás
 				span(ctx, m, "Annex", -T.Wing / 2, T.Wing / 2, y0 - Gap, f.Y + tall - 1, T.Z - T.D / 2 - T.Back, T.Z - T.D / 2 - 2 * Gap, f.Ore.Tone[3], "SmoothPlastic", body)
 			end
+		end
+		for _, k in gaps do
+			local y = f.Y + tall + (k - 1) * T.Extra
+			span(ctx, m, "Storey", -half, half, y, y + T.Extra - Gap, at - T.D / 2, at + T.D / 2, f.Ore.Tone[1], "SmoothPlastic")
+			span(ctx, m, "Band", -half - 0.5, half + 0.5, y + T.Extra - 0.9, y + T.Extra - 0.06, at - T.D / 2 - 0.5, at + T.D / 2 + 0.5, f.Ore.Tone[2], "SmoothPlastic")
+			span(ctx, m, "Window", -half * 0.8, half * 0.8, y + T.Extra - 4.14, y + T.Extra - 1.94, at + T.D / 2 - 0.1, at + T.D / 2 + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
 		end
 		if not clone then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as do térreo ficam atrás da portaria)
 			local wide = 2 * half

@@ -37,7 +37,7 @@ return function(t)
 		return w
 	end
 	local function snap(w: any, held: { [string]: number }, took: any?): any
-		return { Trophies = w.Rules.Encode(held), Album = { Took = took or {} } }
+		return { Trophies = w.Rules.Encode(held), Album = { Took = took or {} }, Farm = 1, Treadmill = { Tier = 1, Level = w.legs or 80, Bar = 0 } } -- (corre o que qualquer zona pede)
 	end
 	-- as figurinhas de uma loja, menos as `less` últimas
 	local function page(w: any, shop: string, less: number?, into: any?, finish: number?): { [string]: number }
@@ -131,7 +131,13 @@ return function(t)
 	w.route.playing, w.route.state, w.route.left = true, "closed", 90
 	w.press(w.find("Primary", w.find("Foot")))
 	t.check(string.find(w.toasts[2].text, "1:30") ~= nil and w.route.mark == nil, "fechada: diz quando abre")
-	w.route.state = "open"
+	w.route.state, w.legs = "open", 0
+	w.Panel.Update(snap(w, held))
+	w.press(w.find("Primary", w.find("Foot")))
+	t.eq(w.toasts[3] and w.toasts[3].text, w.shared("Locale").T("ROB_SLOW", { now = 80, need = 90 }), "aberta, mas ela corre pouco para roubar ali: diz quanto falta, como no celular dos golpes")
+	t.check(w.route.mark == nil, "e não manda a pessoa à toa")
+	w.legs = nil
+	w.Panel.Update(snap(w, held))
 	w.press(w.find("Primary", w.find("Foot")))
 	t.eq(w.route.mark, "Quiosque", "marca a loja")
 	t.eq(w.route.flew, 1, "o desenho voa para o cartão da rota")

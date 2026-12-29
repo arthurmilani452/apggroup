@@ -85,4 +85,27 @@ return function(t)
 	local main = t.readFile("avenida/src/ServerScriptService/Main.server.luau")
 	t.check(string.find(main, "local legs = SpeedGate.Legs(data)", 1, true) and string.find(main, 'character:SetAttribute("Legs", legs)', 1, true), "o Main põe as pernas no corpo novo")
 	t.eq(Gate.Legs({}), Config.Treadmill.Base, "o save que ainda não chegou vale o começo")
+	---------------------------------------------------------------- o botão de quem corre pouco: a conta é a das pernas, e com o turbo do começo ligado ele diz isso (a tela mostra 147)
+	local w = require("@lune/luau").load(t.readFile("avenida/tools/preview/telas.luau"), { debugName = "telas" })()(t.readFile, { lang = "pt" })
+	local host = w.make("Part", w.space)
+	local prompt = w.make("ProximityPrompt", host)
+	for name, value in { For = "All", ActionKey = "PROMPT_ROB", ObjectKey = "SHOP_Quiosque", Gate = "Quiosque", Hold = 4 } do
+		prompt:SetAttribute(name, value)
+	end
+	prompt.HoldDuration, prompt.Enabled, prompt.AttributeChanged = 4, true, { Connect = function() return {} end }
+	local body = w.make("Model", w.space)
+	body:SetAttribute("Legs", 24)
+	body:SetAttribute("BaseWalkSpeed", Config.Start.Speed)
+	w.services.Players.LocalPlayer.Character = body
+	local Filter = w.client("PromptFilter")
+	Filter.Start()
+	local function told(level: number): string
+		Filter.SetSnapshot({ Farm = 1, Treadmill = { Tier = 1, Level = level, Bar = 0 } })
+		return prompt.ActionText .. " | " .. prompt.ObjectText .. " | " .. prompt.HoldDuration
+	end
+	t.eq(told(0), "Precisa de 90 km/h | Só com as pernas: 80 km/h | 0", "com o turbo")
+	body:SetAttribute("BaseWalkSpeed", 24)
+	t.eq(told(0), "Precisa de 90 km/h | Você corre a 80 km/h | 0", "sem ele")
+	t.eq(told(5), "Assaltar | Quiosque | 4", "treinou: o botão de sempre")
+	t.eq(table.concat(w.warns, " "), "", "nenhum erro")
 end

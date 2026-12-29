@@ -72,6 +72,16 @@ return function(t)
 			return n
 		end
 
+		---------------------------------------------------------------- a parede invisível de cima (PlotBuilder: Sky)
+		for owner, mine in { [1] = true, [7] = false } do
+			local w = new()
+			local sky = setmetatable({ ClassName = "Part", Name = "Sky", Parent = w.gate, Kids = {}, Attributes = {}, Signals = {}, CanCollide = true, CanQuery = true }, getmetatable(w.gate))
+			table.insert(w.gate.Kids, sky)
+			w.plot.Attributes.Owner = owner
+			w.scan()
+			t.check(sky.CanCollide == not mine and sky.CanQuery == not mine, label .. if mine then ": na tela do dono ela não está lá: o toque na placa da esteira passa" else ": para os outros, ela segura")
+		end
+
 		---------------------------------------------------------------- o dono chega, passa, fecha
 		for _, way in { 1, -1 } do
 			local w = new()

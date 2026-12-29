@@ -631,6 +631,25 @@ return function(t)
 		end
 		built:Destroy()
 	end
+	-- o prédio já chegou e o pavimento simples ainda não (ou falhou): no lugar dele entra o de blocos, e o telhado não fica voando
+	models:FindFirstChild("Andar3"):Destroy()
+	do
+		local built = Shim.Build(builderModels, plot, 1, { House = 3, Farm = 9, Pistons = {} })
+		local low = (plot:FindFirstChild("Anchors") :: any).CFrame.Position.Y
+		for _, f in LevelRules.Floors(9) do
+			local m = built:FindFirstChild("Tower"):FindFirstChild("Predio" .. f.Index)
+			local holes, filled = if f.Index == 3 then f.More else 0, 0
+			for _, piece in m:GetChildren() do
+				if piece.Name == "Storey" then
+					filled += 1
+					local at = piece.CFrame.Position.Y - low - f.Y - (LevelRules.Tall(f) - f.More * LevelBook.Tower.Extra)
+					t.check(piece.Transparency == 0 and not piece.CanCollide and math.abs(piece.Size.Y - LevelBook.Tower.Extra) < 0.1 and at > 0 and at < f.More * LevelBook.Tower.Extra, "nível 9 sem o Andar3: o pavimento em blocos no vão")
+				end
+			end
+			t.eq(filled, holes, "nível 9 sem o Andar3: um por pavimento que falta (" .. f.Ore.Id .. ")")
+		end
+		built:Destroy()
+	end
 
 	-- revisão final (M4): o Build anota no Built (WaitingModels) os modelos com ID em Config.Models que ainda não estavam em
 	-- Models3D, e o Plots refaz o terreno quando um deles chega (PlotBuilder.Waits)

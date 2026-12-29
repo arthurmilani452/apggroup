@@ -74,6 +74,7 @@ return {
 		RAID_TIP = "O cofre de {name} encheu: invada e leve {amount}!",
 		SPEED_OPEN = "Você já corre {need} km/h: dá para roubar em {zone}!",
 		PROMPT_SLOW_NOW = "Você corre a {now} km/h",
+		PROMPT_SLOW_LEGS = "Só com as pernas: {now} km/h", -- a mesma linha, para quem está com o turbo do começo ou o skate
 		ROB_SLOW = "Aqui precisa de {need} km/h, você faz {now}. Treine na esteira!",
 		PROMPT_DOOR_OPEN = "Abrir", -- a porta da frente das lojas (Task 19)
 		PROMPT_DOOR_CLOSE = "Fechar",
@@ -1167,7 +1168,7 @@ return {
 		TUNNEL_READY_BOTH = "O Zé e o Doutor Tatu terminaram!",
 		TUNNEL_NOT_YOURS = "Esse túnel é do dono da casa",
 		TUNNEL_FAR = "Chegue mais perto do alçapão",
-		TUNNEL_HOUSE = "O túnel pede a casa de tijolo",
+		TUNNEL_HOUSE = "O túnel pede a base de Ferro (nível 7)", -- o primeiro nível com a casa do Config.Tunnel.House (tunnel_spec)
 		TUNNEL_BAG = "O túnel é só para ir: com malote, a volta é a pé!",
 		TUNNEL_CHASED = "Com a polícia atrás, não! Despiste ela primeiro",
 		TUNNEL_NOT_NOW = "Agora não dá para entrar no túnel",
@@ -2128,6 +2129,7 @@ return {
 		RAID_TIP = "{name}'s vault is full: raid it for {amount}!",
 		SPEED_OPEN = "You run {need} km/h now: {zone} is open to rob!",
 		PROMPT_SLOW_NOW = "You run {now} km/h",
+		PROMPT_SLOW_LEGS = "On your own legs: {now} km/h",
 		ROB_SLOW = "You need {need} km/h here, you run {now}. Use your treadmill!",
 		PROMPT_DOOR_OPEN = "Open", -- the shops' front door (Task 19)
 		PROMPT_DOOR_CLOSE = "Close",
@@ -3210,7 +3212,7 @@ return {
 		TUNNEL_READY_BOTH = "Zé and Doctor Tatu are both done!",
 		TUNNEL_NOT_YOURS = "That tunnel belongs to the owner of the house",
 		TUNNEL_FAR = "Step closer to the hatch",
-		TUNNEL_HOUSE = "The tunnel needs the brick house",
+		TUNNEL_HOUSE = "The tunnel needs an Iron base (level 7)",
 		TUNNEL_BAG = "The tunnel is one way: with a loot bag, you walk home!",
 		TUNNEL_CHASED = "Not with the cops after you! Lose them first",
 		TUNNEL_NOT_NOW = "You can't get into the tunnel right now",

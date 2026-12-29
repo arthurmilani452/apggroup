@@ -257,4 +257,32 @@ return function(t)
 	v.run(0.2)
 	t.eq(v.star, 5, "o Soco subiu: a barra fica sabendo na hora")
 	clean(v, "as teclas")
+
+	---------------------------------------------------------------- o modelo do degrau que chega depois: a mesma arma no cinto e no botão de atacar, e o servidor dizendo "depressa demais"
+	local p = new({ 844, 390 }, 10)
+	local real, list = p.services.ReplicatedStorage, p.make("Folder")
+	local function find(_, key) return if key == "Models3D" then list else real:FindFirstChild(key) end
+	p.services.ReplicatedStorage = setmetatable({ FindFirstChild = find, WaitForChild = function(_, key) return if key == "Models3D" then list else real:WaitForChild(key) end }, { __index = find })
+	local asks = 0
+	p.answer = function(_, id, star)
+		asks += 1
+		if asks == 1 then
+			return nil
+		end
+		p.make("Model", list).Name = "Arma" .. id .. star
+		return true
+	end
+	local Photo = p.client("ArmPhoto")
+	local icons, first = { p.make("ImageLabel"), p.make("ImageLabel") }, {}
+	for i, icon in icons do
+		Photo.Set(icon, "LancaRede", 3, nil)
+		first[i] = icon:FindFirstChild("Photo")
+	end
+	p.run(4)
+	for i, icon in icons do
+		local now = icon:FindFirstChild("Photo")
+		t.check(now ~= nil and now ~= first[i], "o modelo de verdade entra na foto " .. i)
+	end
+	t.eq(asks, 2, "um pedido só para as duas fotos, repetido porque o primeiro foi depressa demais")
+	clean(p, "a foto da arma")
 end
