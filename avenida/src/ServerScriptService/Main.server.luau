@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local GameFolder = script.Parent:WaitForChild("Game")
 local Registry = require(GameFolder.Registry)
 
@@ -125,7 +126,9 @@ local function onCharacter(player: Player, character: Model)
 	local maxStamina = Formulas.MaxStamina(data.Stamina or 0)
 
 	-- a esteira dá a velocidade (parte D, D-1); nível ruim ou ausente conta como 0 (TreadmillRules.Speed)
-	local baseSpeed = Formulas.WalkSpeed(if type(data.Treadmill) == "table" then data.Treadmill.Level else 0)
+	-- e a base, do nível 11 em diante, dá um tantinho a mais (SpeedGate.Legs): a mesma conta do Economy.applyMovement
+	local legs = SpeedGate.Legs(data)
+	local baseSpeed = legs
 	if Registry.Newcomer then
 		baseSpeed = Registry.Newcomer.Speed(player, baseSpeed) -- até a primeira entrega, a do começo
 	end
@@ -145,6 +148,7 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Carrying", 0)
 	character:SetAttribute("FreeWalkSpeed", free)
 	character:SetAttribute("BaseWalkSpeed", baseSpeed)
+	character:SetAttribute("Legs", legs) -- a polícia corre conforme elas (SpeedGate.Chase), desde a primeira perseguição
 	character:SetAttribute("SpeedLevel", if type(data.Treadmill) == "table" then data.Treadmill.Level else 0) -- o efeito do pé (Stride)
 	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
 	if plots then

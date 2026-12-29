@@ -153,7 +153,8 @@ function LevelRules.Bag(m: any, level: number): number
 end
 
 function LevelRules.Stolen(amount: number, owner: number, thief: number): number
-	return math.floor(amount * INCOME[whole(thief, 1, LAST)] / INCOME[whole(owner, 1, LAST)] + 0.5)
+	local worth = math.floor(amount * INCOME[whole(thief, 1, LAST)] / INCOME[whole(owner, 1, LAST)] + 0.5)
+	return if amount > 0 then math.max(1, worth) else worth
 end
 
 -- a altura de tudo o que um minério pôs no prédio: o andar dele (o da Pedra vale por dois) e os pavimentos de cada nível depois

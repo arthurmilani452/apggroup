@@ -75,6 +75,7 @@ return function(t)
 	t.eq(R.Stolen(1000, 5, 5), 1000, "do mesmo nível: o dinheiro é o mesmo")
 	t.check(R.Stolen(4.4e18, 30, 1) == 100, "um novato que rouba o mais rico leva os mesmos segundos, da máquina dele")
 	t.check(R.Stolen(100, 1, 30) == 4.4e18, "e o rico que rouba um novato também")
+	t.check(R.Stolen(120, 10, 1) == 1 and R.Stolen(0, 10, 1) == 0, "um cofre quase vazio nunca vira um malote de zero: o jogo acharia que ele não leva nada")
 	t.check(R.Kmh(100, 10) == 100 and R.Kmh(100, 12) == 225 and R.Legs(10) == 0 and R.Legs(30) == 3, "o número da velocidade voa, as pernas quase não")
 
 	-- o prédio
