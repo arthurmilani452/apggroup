@@ -99,20 +99,25 @@ return function(t)
 			end
 		end
 	end
-	for _, file in { "NatalRules", "PlazaMonthRules" } do
-		local text = t.readFile("avenida/src/ReplicatedStorage/Shared/" .. file .. ".luau")
+	-- (o caminho por extenso em cada readFile: é assim que o game_check acha os arquivos para levar ao Roblox)
+	for file, text in {
+		NatalRules = t.readFile("avenida/src/ReplicatedStorage/Shared/NatalRules.luau"), PlazaMonthRules = t.readFile("avenida/src/ReplicatedStorage/Shared/PlazaMonthRules.luau"),
+	} do
 		t.check(string.find(text, "LevelRules.Price(config.Escape[id].Price, LevelRules.Level(data))", 1, true) ~= nil, file .. ": o que não cabe vale o preço da base dele")
 	end
 
 	-- ninguém lê o preço da tabela por fora: nem a tela, nem o servidor
-	for file, bad in {
-		["StarterPlayer/StarterPlayerScripts/TunnelMap"] = "%f[%w]def%.Price", ["StarterPlayer/StarterPlayerScripts/GuardPanel"] = "after%.Price", ["StarterPlayer/StarterPlayerScripts/JunkShop"] = "Defs%[id%]%.Price",
-		["StarterPlayer/StarterPlayerScripts/BasePanel"] = "UpgradeCost", ["ServerScriptService/Game/Tunnel"] = "%]%.Price", ["ServerScriptService/Game/Economy"] = "Escape%[id%]%.Price",
-		["ReplicatedStorage/Shared/NextMore"] = "def%.Price",
+	for _, one in {
+		{ "TunnelMap", "%f[%w]def%.Price", t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/TunnelMap.luau") },
+		{ "GuardPanel", "after%.Price", t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/GuardPanel.luau") },
+		{ "JunkShop", "Defs%[id%]%.Price", t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/JunkShop.luau") },
+		{ "BasePanel", "UpgradeCost", t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/BasePanel.luau") },
+		{ "Tunnel", "%]%.Price", t.readFile("avenida/src/ServerScriptService/Game/Tunnel.luau") },
+		{ "Economy", "Escape%[id%]%.Price", t.readFile("avenida/src/ServerScriptService/Game/Economy.luau") },
+		{ "NextMore", "def%.Price", t.readFile("avenida/src/ReplicatedStorage/Shared/NextMore.luau") },
 	} do
-		local text = t.readFile("avenida/src/" .. file .. ".luau")
-		t.eq(string.match(text, bad), nil, file .. " não pega o preço da tabela")
-		t.eq(string.match(text, "Stops%[[^%]]+%]%.Price"), nil, file .. " nem o da parada")
+		t.eq(string.match(one[3], one[2]), nil, one[1] .. " não pega o preço da tabela")
+		t.eq(string.match(one[3], "Stops%[[^%]]+%]%.Price"), nil, one[1] .. " nem o da parada")
 	end
 	local hole = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/TunnelHole.luau")
 	t.check(string.find(hole, 'GetAttribute("BaseLevel")', 1, true) ~= nil and string.find(hole, "digging, level)", 1, true) ~= nil, "o mapa na parede mostra o preço da base do dono dela")
