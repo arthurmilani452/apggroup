@@ -1,5 +1,8 @@
 -- O que o Ferro-Velho escreve (ShopView): os textos do botão principal, a comparação e a arma em que a loja abre
 return function(t)
+	local Book = t.require("ReplicatedStorage/Shared/LevelBook")
+	local open = Book.Open
+	Book.Open = 10 -- como quando nem todos os minérios estavam à venda; no fim, com todos
 	local V = t.require("ReplicatedStorage/Shared/ShopView")
 	local PurchaseRules = t.require("ReplicatedStorage/Shared/PurchaseRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
@@ -105,6 +108,14 @@ return function(t)
 		t.check(Strings.pt[s2.Ore] ~= nil and Strings.en[s2.Ore] ~= nil, "o nome do minério: " .. s2.Ore)
 	end
 	t.eq(table.concat(states, " "), "own own next shut shut shut shut shut")
+	Book.Open = open
+	states = {}
+	for i, s2 in V.Ladder(snap({ Weapons = { Chinelo = 2 } }), "Chinelo") do
+		states[i] = s2.State
+	end
+	t.eq(table.concat(states, " "), "own own next later later later later later", "com os oito à venda, nenhum cadeado")
+	b = V.Button(snap({ Wallet = 1e9, Parts = 1e9, Weapons = { Soco = 3 } }), "Weapon", "Soco")
+	t.check(b.Ok and b.Kind == "Star" and b.Ore == "ORE_Aco" and b.Money > 1e6, "do Ferro para o Aço")
 	t.eq(V.Ladder(snap(), "Chinelo")[1].State, "next", "sem a arma, o próximo é a de madeira")
 	t.eq(V.Ladder(snap(), "Chinelo")[2].State, "later")
 	t.eq(V.Tone(8)[1], "#9FDDF2")

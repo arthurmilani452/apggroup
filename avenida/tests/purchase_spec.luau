@@ -9,8 +9,8 @@ return function(t)
 	t.check(PR.Apply(p, "Weapon", "Chinelo")); t.eq(p.Wallet, 450); t.eq(p.Weapons.Chinelo, 1)
 	t.eq(select(2, PR.Apply(p, "Weapon", "Chinelo")), "OWNED")
 	t.eq(select(2, PR.Apply(p, "Weapon", "PeDeCabra")), "NEED_BLUEPRINT")
-	p.Wallet = 10^9; p.Parts = 999; p.Weapons.TacoMadeira = 3
-	t.eq(select(2, PR.Apply(p, "Star", "TacoMadeira")), "MAX_LEVEL")
+	p.Weapons.TacoMadeira = 8; p.Wallet = 1e22; p.Parts = 1e6
+	t.eq(select(2, PR.Apply(p, "Star", "TacoMadeira")), "MAX_LEVEL", "o Diamante é o último")
 	t.eq(select(2, PR.Apply(p, "Decoder", "Raro")), "NOT_FOR_SALE")
 	p.Wallet = 10; for _ = 1, 5 do PR.Apply(p, "Stamina") end; t.eq(p.Stamina, 0); t.check(p.Wallet >= 0)
 	for _ = 1, 5 do PR.Apply(p, "Level") end; t.eq(p.Farm, 1); t.eq(p.Wallet, 10)
