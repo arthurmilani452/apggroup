@@ -92608,6 +92608,490 @@
   "script": "ArmasRaras.py"
  },
  {
+  "name": "ArmaSoco1",
+  "triangles": 496,
+  "limit": 1000,
+  "parts": [
+   "Corda_EBD6A6",
+   "Folha_5FA84C",
+   "Ripa_7A4C2A",
+   "Ripa_BA7E48",
+   "Ripa_E2B074"
+  ],
+  "part_centers": {
+   "Corda_EBD6A6": [
+    0.0,
+    0.006,
+    -0.074
+   ],
+   "Folha_5FA84C": [
+    0.243,
+    0.884,
+    0.093
+   ],
+   "Ripa_7A4C2A": [
+    0.025,
+    0.121,
+    -0.357
+   ],
+   "Ripa_BA7E48": [
+    0.0,
+    0.092,
+    -0.008
+   ],
+   "Ripa_E2B074": [
+    0.0,
+    0.124,
+    -0.008
+   ]
+  },
+  "min": [
+   -0.69,
+   -0.679,
+   -0.647
+  ],
+  "max": [
+   0.69,
+   0.967,
+   0.62
+  ],
+  "center": [
+   0.0,
+   0.144,
+   -0.014
+  ],
+  "size": [
+   1.38,
+   1.646,
+   1.267
+  ],
+  "longest": 1.646,
+  "drawn": 496,
+  "script": "ArmasMinerio.py"
+ },
+ {
+  "name": "ArmaSoco2",
+  "triangles": 685,
+  "limit": 1000,
+  "parts": [
+   "Corda_C9A66C",
+   "Corda_EBD6A6",
+   "Musgo_7FAF4B",
+   "Pedra_626876",
+   "Pedra_8E94A0",
+   "Pedra_C8CDD6"
+  ],
+  "part_centers": {
+   "Corda_C9A66C": [
+    0.006,
+    0.003,
+    0.49
+   ],
+   "Corda_EBD6A6": [
+    0.006,
+    0.003,
+    0.47
+   ],
+   "Musgo_7FAF4B": [
+    0.467,
+    0.494,
+    0.12
+   ],
+   "Pedra_626876": [
+    -0.02,
+    0.135,
+    -0.24
+   ],
+   "Pedra_8E94A0": [
+    -0.003,
+    0.005,
+    -0.088
+   ],
+   "Pedra_C8CDD6": [
+    0.02,
+    0.148,
+    -0.422
+   ]
+  },
+  "min": [
+   -0.666,
+   -0.682,
+   -0.679
+  ],
+  "max": [
+   0.66,
+   0.952,
+   0.64
+  ],
+  "center": [
+   -0.003,
+   0.135,
+   -0.019
+  ],
+  "size": [
+   1.326,
+   1.634,
+   1.319
+  ],
+  "longest": 1.634,
+  "drawn": 685,
+  "script": "ArmasMinerio.py"
+ },
+ {
+  "name": "ArmaSoco3",
+  "triangles": 838,
+  "limit": 1000,
+  "parts": [
+   "Luva_3A3E4A",
+   "Luva_565B69",
+   "Luva_C77B45"
+  ],
+  "part_centers": {
+   "Luva_3A3E4A": [
+    0.0,
+    0.0,
+    0.136
+   ],
+   "Luva_565B69": [
+    0.0,
+    0.13,
+    -0.167
+   ],
+   "Luva_C77B45": [
+    0.0,
+    0.068,
+    0.004
+   ]
+  },
+  "min": [
+   -0.709,
+   -0.777,
+   -0.632
+  ],
+  "max": [
+   0.709,
+   0.914,
+   0.64
+  ],
+  "center": [
+   0.0,
+   0.068,
+   0.004
+  ],
+  "size": [
+   1.417,
+   1.691,
+   1.271
+  ],
+  "longest": 1.691,
+  "drawn": 838,
+  "script": "ArmasMinerio.py"
+ },
+ {
+  "name": "ArmaSoco4",
+  "triangles": 1093,
+  "limit": 1400,
+  "parts": [
+   "Aco_6C86A2",
+   "Fogo_FF8A2B",
+   "Janela_7CC0E6",
+   "Luva_3E5F8A",
+   "Luva_9DB4CC_Metal",
+   "Luva_EEF3F8"
+  ],
+  "part_centers": {
+   "Aco_6C86A2": [
+    0.0,
+    0.264,
+    0.275
+   ],
+   "Fogo_FF8A2B": [
+    0.0,
+    -0.0,
+    0.78
+   ],
+   "Janela_7CC0E6": [
+    0.0,
+    0.585,
+    0.12
+   ],
+   "Luva_3E5F8A": [
+    0.0,
+    0.01,
+    0.07
+   ],
+   "Luva_9DB4CC_Metal": [
+    0.0,
+    0.0,
+    0.1
+   ],
+   "Luva_EEF3F8": [
+    0.0,
+    0.128,
+    -0.079
+   ]
+  },
+  "min": [
+   -1.0,
+   -0.7,
+   -0.618
+  ],
+  "max": [
+   1.0,
+   0.927,
+   0.98
+  ],
+  "center": [
+   0.0,
+   0.114,
+   0.181
+  ],
+  "size": [
+   2.0,
+   1.627,
+   1.598
+  ],
+  "longest": 2.0,
+  "drawn": 1093,
+  "script": "ArmasMinerio.py"
+ },
+ {
+  "name": "ArmaSoco5",
+  "triangles": 778,
+  "limit": 1550,
+  "parts": [
+   "Cadarco_F3EBDC",
+   "Luva_8C3040",
+   "Luva_BE8018",
+   "Luva_F2B233_Metal",
+   "Luva_FFD978_Metal"
+  ],
+  "part_centers": {
+   "Cadarco_F3EBDC": [
+    0.0,
+    -0.645,
+    0.47
+   ],
+   "Luva_8C3040": [
+    0.0,
+    0.0,
+    0.29
+   ],
+   "Luva_BE8018": [
+    0.0,
+    0.0,
+    -0.064
+   ],
+   "Luva_F2B233_Metal": [
+    0.0,
+    0.235,
+    -0.214
+   ],
+   "Luva_FFD978_Metal": [
+    0.0,
+    0.0,
+    -0.061
+   ]
+  },
+  "min": [
+   -0.802,
+   -0.719,
+   -0.867
+  ],
+  "max": [
+   0.802,
+   1.188,
+   0.74
+  ],
+  "center": [
+   0.0,
+   0.235,
+   -0.064
+  ],
+  "size": [
+   1.604,
+   1.907,
+   1.607
+  ],
+  "longest": 1.907,
+  "drawn": 778,
+  "script": "ArmasMinerio.py"
+ },
+ {
+  "name": "ArmaSoco6",
+  "triangles": 929,
+  "limit": 1650,
+  "parts": [
+   "Luva_126846",
+   "Luva_E8B23E",
+   "Pedra_1E9A66",
+   "Pedra_8FE0B8"
+  ],
+  "part_centers": {
+   "Luva_126846": [
+    0.0,
+    0.201,
+    0.056
+   ],
+   "Luva_E8B23E": [
+    0.0,
+    0.0,
+    0.54
+   ],
+   "Pedra_1E9A66": [
+    0.0,
+    0.203,
+    0.056
+   ],
+   "Pedra_8FE0B8": [
+    0.0,
+    0.203,
+    0.056
+   ]
+  },
+  "min": [
+   -1.155,
+   -0.68,
+   -0.65
+  ],
+  "max": [
+   1.155,
+   1.072,
+   0.763
+  ],
+  "center": [
+   0.0,
+   0.196,
+   0.056
+  ],
+  "size": [
+   2.31,
+   1.752,
+   1.413
+  ],
+  "longest": 2.31,
+  "drawn": 929,
+  "script": "ArmasMinerio.py"
+ },
+ {
+  "name": "ArmaSoco7",
+  "triangles": 1167,
+  "limit": 1650,
+  "parts": [
+   "Luva_7C142A",
+   "Luva_B9233F",
+   "Luva_E8B23E_Metal",
+   "Rubi_F58A9C"
+  ],
+  "part_centers": {
+   "Luva_7C142A": [
+    0.0,
+    0.0,
+    0.082
+   ],
+   "Luva_B9233F": [
+    0.0,
+    0.128,
+    0.225
+   ],
+   "Luva_E8B23E_Metal": [
+    -0.005,
+    0.0,
+    0.51
+   ],
+   "Rubi_F58A9C": [
+    0.0,
+    0.178,
+    0.292
+   ]
+  },
+  "min": [
+   -0.928,
+   -0.697,
+   -0.71
+  ],
+  "max": [
+   0.928,
+   0.953,
+   1.294
+  ],
+  "center": [
+   0.0,
+   0.128,
+   0.292
+  ],
+  "size": [
+   1.857,
+   1.651,
+   2.004
+  ],
+  "longest": 2.004,
+  "drawn": 1167,
+  "script": "ArmasMinerio.py"
+ },
+ {
+  "name": "ArmaSoco8",
+  "triangles": 1299,
+  "limit": 1650,
+  "parts": [
+   "Brilhante_60AACC",
+   "Brilhante_E9F8FD",
+   "Luva_3E78A8",
+   "Luva_9FDDF2",
+   "Luva_E8B23E_Metal"
+  ],
+  "part_centers": {
+   "Brilhante_60AACC": [
+    0.056,
+    0.026,
+    0.167
+   ],
+   "Brilhante_E9F8FD": [
+    0.056,
+    0.026,
+    0.167
+   ],
+   "Luva_3E78A8": [
+    -0.005,
+    0.0,
+    0.086
+   ],
+   "Luva_9FDDF2": [
+    0.056,
+    0.026,
+    0.167
+   ],
+   "Luva_E8B23E_Metal": [
+    -0.005,
+    0.0,
+    -0.035
+   ]
+  },
+  "min": [
+   -0.915,
+   -0.977,
+   -0.76
+  ],
+  "max": [
+   1.027,
+   1.03,
+   1.093
+  ],
+  "center": [
+   0.056,
+   0.026,
+   0.167
+  ],
+  "size": [
+   1.942,
+   2.007,
+   1.853
+  ],
+  "longest": 2.007,
+  "drawn": 1299,
+  "script": "ArmasMinerio.py"
+ },
+ {
   "name": "ArmaLancaRede1",
   "triangles": 977,
   "limit": 1000,
