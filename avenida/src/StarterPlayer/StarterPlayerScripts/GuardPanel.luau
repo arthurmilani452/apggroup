@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local LookRules = require(Shared:WaitForChild("LookRules"))
 local Rules = require(Shared:WaitForChild("HomeGuardRules"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -234,8 +235,8 @@ local function buildCard(body: Instance, side: any, rename: () -> ()): Card
 		end
 		lay(more, pen ~= nil and level > 0)
 		if after then
-			local cash = tonumber(latest.Wallet) or 0
-			PanelKit.Style(button, caption, if cash >= after.Price then "green" else "gray", Locale.T(if level > 0 then "GUARDS_SWAP" else side.Take) .. "  " .. PanelKit.Money(after.Price))
+			local cash, price = tonumber(latest.Wallet) or 0, PurchaseRules.Price(latest, side.Kind) or 0
+			PanelKit.Style(button, caption, if cash >= price then "green" else "gray", Locale.T(if level > 0 then "GUARDS_SWAP" else side.Take) .. "  " .. PanelKit.Money(price))
 		else
 			PanelKit.Style(button, caption, "gray", Locale.T("BASE_MAX"))
 		end

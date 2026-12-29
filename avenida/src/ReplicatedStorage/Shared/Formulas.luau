@@ -32,8 +32,8 @@ function Formulas.VaultCap(houseLevel: number, farmLevel: number): number
 	return round(house.Minutes * 60 * Formulas.FarmIncome(farmLevel))
 end
 
--- custo do próximo nível da base ("Level") ou do fôlego; nil no último que está aberto
-function Formulas.UpgradeCost(kind: string, nextLevel: number): number?
+-- custo do próximo nível da base ("Level") ou do fôlego; nil no último que está aberto. base = o nível da base de quem compra: o preço do fôlego a acompanha
+function Formulas.UpgradeCost(kind: string, nextLevel: number, base: number?): number?
 	if kind == "Level" then -- o nível da base (LevelBook): sobe casa, prédio, muro, máquina e esteira de uma vez
 		local up, price = LevelRules.Next(nextLevel - 1)
 		return if up == nextLevel then price else nil
@@ -42,7 +42,7 @@ function Formulas.UpgradeCost(kind: string, nextLevel: number): number?
 	if u == nil or nextLevel < 1 or nextLevel > u.Max then
 		return nil
 	end
-	return round(u.CostBase * u.CostGrowth ^ (nextLevel - 1))
+	return LevelRules.Price(round(u.CostBase * u.CostGrowth ^ (nextLevel - 1)), base or 1)
 end
 
 -- velocidade de andar pelo nível da esteira (parte D: a esteira substitui a melhoria Velocidade)

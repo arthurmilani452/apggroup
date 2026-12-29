@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Rules = require(ReplicatedStorage.Shared.TunnelRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local Registry = require(script.Parent.Registry)
@@ -42,7 +43,7 @@ export type Deps = {
 	Look: (player: any, riding: boolean?) -> Look, -- o que ele está fazendo agora; riding = no meio da viagem: sumido, mas por causa dela
 	Go: (player: any, stop: number, may: () -> boolean) -> boolean, -- some com o corpo e o leva; no meio pergunta `may`. false = não pôde sair
 	Saves: (player: any, data: any) -> { number },
-	Done: (player: any, what: string, value: any) -> (), -- já está no save: gravar, avisar, State
+	Done: (player: any, what: string, value: any, price: number?) -> (), -- já está no save: gravar, avisar, State
 }
 
 -- sem carregar, só-leitura ou já saindo: o que se cobrasse agora se perderia
@@ -59,8 +60,8 @@ function Tunnel.Make(deps: Deps)
 		return if open(profile) then profile.Data else nil
 	end
 
-	local function done(player: any, what: string, value: any)
-		local ok, err = pcall(deps.Done, player, what, value)
+	local function done(player: any, what: string, value: any, price: number?)
+		local ok, err = pcall(deps.Done, player, what, value, price)
 		if not ok then
 			Tunnel.Warn("[Tunnel] o depois falhou:", err)
 		end
@@ -86,14 +87,14 @@ function Tunnel.Make(deps: Deps)
 		end
 		local now = deps.Now()
 		local state = Rules.Clean(data.Tunnel, now)
-		local price, why = Rules.Dig(state, stop, data.House, data.Wallet, now)
+		local price, why = Rules.Dig(state, stop, data.House, data.Wallet, now, LevelRules.Level(data))
 		if not price then
 			return false, why
 		end
 		-- a obra e o pagamento entram no save juntos: daqui até a carteira nada espera
 		data.Tunnel = state
 		data.Wallet -= price
-		done(player, "Dig", stop)
+		done(player, "Dig", stop, price)
 		return true, { Stop = stop, Ready = state.Digging, Price = price }
 	end
 
@@ -264,14 +265,14 @@ local system = Tunnel.Make({
 	Look = look,
 	Go = go,
 	Saves = saves,
-	Done = function(player, what, stop)
+	Done = function(player, what, stop, price)
 		if what ~= "Ride" then
 			task.spawn(Registry.Data.Save, player) -- espera a rede: numa thread à parte
 			try("Plots.SetSignAttributes", Registry.Plots.SetSignAttributes, player) -- o alçapão de quem está vendo a casa
 		end
 		try("Economy.Push", Registry.Economy.Push, player)
 		if what ~= "Seen" and Registry.Analytics then
-			Registry.Analytics.Log(player, if what == "Dig" then C.Event else C.EventRide, if what == "Dig" then C.Stops[stop].Price else 1, { parada = tostring(stop) })
+			Registry.Analytics.Log(player, if what == "Dig" then C.Event else C.EventRide, price or 1, { parada = tostring(stop) })
 		end
 	end,
 })

@@ -5,7 +5,7 @@
 	  HomeGuardRules.Clean(save)                 - { Dog, Guard, Name, Out } sem nada torto (sempre uma tabela nova): os níveis (0 = não tem), o nome (0 = o
 	                                               de fábrica) e quantos ladrões eles já puseram para correr
 	  HomeGuardRules.Def(what, nível)            - a linha do nível ("Dog" ou "Guard"), ou nil
-	  HomeGuardRules.Price(what, nível)          - quanto custa CHEGAR nesse nível; nil = não existe
+	  HomeGuardRules.Price(what, nível, base?)   - quanto custa CHEGAR nesse nível para quem tem a base nesse outro; nil = não existe
 	  HomeGuardRules.DogName(nome)               - o texto do nome escolhido; nil = o de fábrica
 	  HomeGuardRules.Kennel() / Rest() / Door()  - onde fica a casinha (x, z, yaw); onde ele deita na frente dela; para onde ela olha
 	  HomeGuardRules.InYard(x, z)                - dentro do quintal (onde ele pega gente)
@@ -62,9 +62,9 @@ function HomeGuardRules.Def(what: string, level: any): any?
 	return if list and type(level) == "number" then list[level] else nil
 end
 
-function HomeGuardRules.Price(what: string, level: number): number?
+function HomeGuardRules.Price(what: string, level: number, base: number?): number?
 	local def = HomeGuardRules.Def(what, level)
-	return if def then def.Price else nil
+	return if def then LevelRules.Price(def.Price, base or 1) else nil
 end
 
 function HomeGuardRules.DogName(name: any): string?
