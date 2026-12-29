@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local WeaponBuilder = require(ReplicatedStorage.Shared.WeaponBuilder)
 local Pace = require(script.Parent.Pace)
 local Registry = require(script.Parent.Registry)
@@ -247,7 +248,7 @@ function Combat.Knock(player: Player, by: string?)
 	local lost = nil -- o que ele levava: a tela dele faz a foto da delegacia (MugShot), só enfeite
 	if Registry.Carry then
 		local bag = Registry.Carry.Get and Registry.Carry.Get(player)
-		lost = if bag then { Kind = bag.Kind, ShopId = bag.ShopId, Item = bag.Item, Amount = bag.Amount } else nil
+		lost = if bag then LevelRules.Slip(bag) else nil
 		Registry.Carry.Drop(player, if by == "police" then "police" else "knocked")
 	end
 	if player.Parent and Registry.Remotes then

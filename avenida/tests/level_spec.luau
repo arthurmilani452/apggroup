@@ -133,4 +133,21 @@ return function(t)
 	t.eq(R.Bag({ Kind = "invasion", Amount = 100, Level = 2, Neighbor = true }, 1), 100, "vizinho que está fora: é preço de loja")
 	t.eq(R.Bag({ Kind = "treasure", Amount = 1 }, 30), 1, "tesouro não é dinheiro")
 	t.check(R.Income(650) == 1 and math.abs(R.Income(income[20]) - R.Loot(20)) < 1e-6 and R.Income(0 / 0) == 1, "a mesma conta só com a renda")
+
+	-- a foto da delegacia e a cela dizem o mesmo valor que a entrega pagaria: do cofre de alguém de outro nível, do tesouro de um andar, de um vizinho e de uma loja
+	for name, m in {
+		cofre = { Kind = "invasion", Amount = 1.92e9, Level = 15, Flow = 4.1e6, VictimId = 9, PickPos = "longe" },
+		andar = { Kind = "invasion", Floor = 8, Amount = 1650000, Rate = 240 / 1650000, Per = 1 / 1650000, Level = 30 },
+		vizinho = { Kind = "invasion", Neighbor = true, Amount = 40000, Level = 12 },
+		loja = { Kind = "shop", ShopId = "Joalheria", Amount = 60000 },
+		item = { Kind = "loot", ShopId = "Joalheria", Item = "RelogioOuro", Amount = 90000 },
+	} do
+		for _, level in { 1, 3, 10, 15, 22, 30 } do
+			t.eq(R.Bag(R.Slip(m), level), R.Bag(m, level), name .. " para quem está no " .. level)
+		end
+		local slip = R.Slip(m)
+		t.check(slip.Kind == m.Kind and slip.ShopId == m.ShopId and slip.Item == m.Item and slip.VictimId == nil and slip.PickPos == nil, name .. ": o crime vai junto, e nada do que é só do servidor")
+	end
+	local combat = t.readFile("avenida/src/ServerScriptService/Game/Combat.luau")
+	t.check(string.find(combat, "LevelRules.Slip(bag)", 1, true) ~= nil and string.find(combat, "local LevelRules = require", 1, true) ~= nil, "é isso que o nocaute conta à tela")
 end

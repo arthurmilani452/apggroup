@@ -16,6 +16,7 @@
 	  LevelRules.Income(renda)                 -> o Loot de quem tem essa renda da máquina (para quem só conhece a renda): os pisos e tetos em preço de loja crescem com ela
 	  LevelRules.Bag(malote, nível)            -> quanto o malote (o registro do Game/Carry) vale para quem está nesse nível, sem os bônus. O do tesouro de
 	                                              um andar (Rate) sobe com o nível como o de loja, até o teto dele
+	  LevelRules.Slip(malote)                  -> do registro do malote, só o que a tela de quem o levava precisa para dizer quanto ele valia (o Bag de novo, lá)
 	  LevelRules.Floors(nível)                 -> os andares do prédio, de baixo para cima: { { Ore, Y, Step, More, Top } }. Step = quantos passos dele já apareceram; More =
 	                                              quantos pavimentos simples ele tem em cima (Andar<n>, um por nível depois do primeiro); Top = é o último (leva o telhado)
 	  LevelRules.Keeps(peça, passo, topo)      -> a peça do modelo (o nome dela) já aparece? P2_ a P4_ = a partir desse passo do minério; Topo_ e Topo2_ a Topo4_ = só no andar de cima
@@ -151,6 +152,10 @@ function LevelRules.Bag(m: any, level: number): number
 	end
 	local times = LevelRules.Loot(level)
 	return if times == 1 then m.Amount else math.floor(m.Amount * times + 0.5)
+end
+
+function LevelRules.Slip(m: any): any
+	return { Kind = m.Kind, ShopId = m.ShopId, Item = m.Item, Amount = m.Amount, Neighbor = m.Neighbor, Level = m.Level, Flow = m.Flow, Rate = m.Rate }
 end
 
 function LevelRules.Stolen(amount: number, owner: number, thief: number, flow: number?): number
