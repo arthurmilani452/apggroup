@@ -249,7 +249,7 @@ local ok, err = xpcall(function()
 	Fx.On("TreasureTaken", { item = "Prancha" })
 	Fx.On("TreasureStolen", { item = "Prancha", news = { Rate = 3 } })
 	Fx.On("TreasureStolen", { item = "Coxinha", cash = 1200 })
-	r.toasts, r.films = toasts, films
+	r.toasts, r.films = table.clone(toasts), films
 	-- 6) os vizinhos: até cinco, sem sombra; no celular fraco, dois
 	local others = {}
 	for i = 2, 7 do
@@ -281,7 +281,7 @@ local ok, err = xpcall(function()
 	end
 	plot:SetAttribute("Treasures", "Coxinha=1")
 	local function flags() local t = {} for _, c in workspace:GetChildren() do if string.sub(c.Name, 1, 12) == "TreasureFlag" then
-		local who = "?" for _, q in { plot, rivals[1], rivals[2] } do if (c:GetPivot().Position - (q.Anchors.CFrame * CFrame.new(Book.At.X, 0, Book.At.Z) * CFrame.new(table.unpack(Book.Rank.At))).Position).Magnitude < 0.1 then who = q:GetAttribute("OwnerName") or "eu" end end
+		local who = "?" for _, q in { plot, rivals[1], rivals[2] } do if q:FindFirstChild("Anchors") and (c:GetPivot().Position - (q.Anchors.CFrame * CFrame.new(Book.At.X, 0, Book.At.Z) * CFrame.new(table.unpack(Book.Rank.At))).Position).Magnitude < 0.1 then who = q:GetAttribute("OwnerName") or "eu" end end
 		table.insert(t, string.sub(c.Name, 13) .. who) end end table.sort(t) return table.concat(t, " ") end
 	Fx.Scan(eye) task.wait(0.6)
 	r.rank = { flags(), folder(mine).TreasureSign.Text.Text, #toasts }
@@ -399,8 +399,8 @@ def check_mundo(result):
     row(g("low") == [2, True, "BoiaFlamingo Coxinha Prancha TachoOuro"], f"no celular fraco dois, sem sombra ({g('low')})")
     row(g("left") == 0, f"longe de tudo não sobra nada ({g('left')})")
     row(g("rank") == ["1Bia 2Zé", "RENDE $1/s", 0], f"a disputa: ouro e prata para as duas da frente, e o último sem nada ({g('rank')})")
-    row(g("up") == ["1eu 2Bia", "1º LUGAR: $9/s", "good Você passou Bia! Seus tesouros: 1º lugar da praça"], f"passei: o ouro vem para a minha base ({g('up')})")
-    row(g("down") == ["1Bia 2eu", "2º LUGAR: $9/s", "bad Bia passou você! Faltam $4/s para voltar"], f"me passaram: o quanto falta ({g('down')})")
+    row(g("up") == ["1eu 2Bia", "1º LUGAR: $9/s", "good Você passou Bia! 1º em tesouros"], f"passei: o ouro vem para a minha base ({g('up')})")
+    row(g("down") == ["1Bia 2eu", "2º LUGAR: $9/s", "bad Bia passou você! Faltam $4/s"], f"me passaram: o quanto falta ({g('down')})")
     row(g("gone") == ["1eu", 2], f"quem sai do jogo leva o estandarte, e ninguém é avisado de virada ({g('gone')})")
     row(g("tags") == ["$1/s $8/s", "$1/s", ""], f"na frente, quanto cada um rende; de longe, nada ({g('tags')})")
     return bad
