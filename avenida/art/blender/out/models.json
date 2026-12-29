@@ -92608,6 +92608,2114 @@
   "script": "ArmasRaras.py"
  },
  {
+  "name": "ArmaLancaRede1",
+  "triangles": 977,
+  "limit": 1000,
+  "parts": [
+   "Cano_7A4C2A",
+   "Cano_BA7E48",
+   "Cano_E2B074",
+   "Gatilho_FF8A2B",
+   "Rede_C9A66C",
+   "Rede_EBD6A6"
+  ],
+  "part_centers": {
+   "Cano_7A4C2A": [
+    0.017,
+    0.461,
+    -0.686
+   ],
+   "Cano_BA7E48": [
+    0.0,
+    0.592,
+    -0.813
+   ],
+   "Cano_E2B074": [
+    0.0,
+    0.86,
+    -0.644
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Rede_C9A66C": [
+    -0.012,
+    0.86,
+    -2.0
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    0.689,
+    -0.904
+   ]
+  },
+  "min": [
+   -0.545,
+   -0.61,
+   -2.207
+  ],
+  "max": [
+   0.579,
+   1.585,
+   0.593
+  ],
+  "center": [
+   0.017,
+   0.487,
+   -0.807
+  ],
+  "size": [
+   1.124,
+   2.195,
+   2.8
+  ],
+  "longest": 2.8,
+  "drawn": 977,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaLancaRede2",
+  "triangles": 990,
+  "limit": 1000,
+  "parts": [
+   "Gatilho_FF8A2B",
+   "Musgo_7FAF4B",
+   "Pau_BA7E48",
+   "Pedra_626876",
+   "Pedra_8E94A0",
+   "Pedra_C8CDD6",
+   "Rede_C9A66C",
+   "Rede_EBD6A6"
+  ],
+  "part_centers": {
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Musgo_7FAF4B": [
+    -0.192,
+    1.284,
+    -1.35
+   ],
+   "Pau_BA7E48": [
+    0.02,
+    0.395,
+    -0.212
+   ],
+   "Pedra_626876": [
+    0.0,
+    0.955,
+    -0.975
+   ],
+   "Pedra_8E94A0": [
+    0.0,
+    0.995,
+    -0.736
+   ],
+   "Pedra_C8CDD6": [
+    0.002,
+    0.995,
+    -0.856
+   ],
+   "Rede_C9A66C": [
+    -0.012,
+    0.86,
+    -2.0
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    0.909,
+    -0.913
+   ]
+  },
+  "min": [
+   -0.672,
+   -0.61,
+   -2.207
+  ],
+  "max": [
+   0.675,
+   1.71,
+   0.84
+  ],
+  "center": [
+   0.002,
+   0.55,
+   -0.684
+  ],
+  "size": [
+   1.347,
+   2.32,
+   3.046
+  ],
+  "longest": 3.046,
+  "drawn": 990,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaLancaRede3",
+  "triangles": 995,
+  "limit": 1000,
+  "parts": [
+   "Ferro_3A3E4A",
+   "Ferro_565B69",
+   "Ferro_C77B45",
+   "Gatilho_FF8A2B",
+   "Rede_C9A66C",
+   "Rede_EBD6A6"
+  ],
+  "part_centers": {
+   "Ferro_3A3E4A": [
+    -0.008,
+    0.503,
+    -0.645
+   ],
+   "Ferro_565B69": [
+    -0.007,
+    0.818,
+    -0.51
+   ],
+   "Ferro_C77B45": [
+    0.031,
+    0.56,
+    -0.738
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Rede_C9A66C": [
+    -0.012,
+    0.86,
+    -2.0
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    1.016,
+    -1.04
+   ]
+  },
+  "min": [
+   -0.57,
+   -0.61,
+   -2.207
+  ],
+  "max": [
+   0.633,
+   1.729,
+   0.66
+  ],
+  "center": [
+   0.031,
+   0.56,
+   -0.773
+  ],
+  "size": [
+   1.203,
+   2.339,
+   2.867
+  ],
+  "longest": 2.867,
+  "drawn": 995,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaLancaRede4",
+  "triangles": 1309,
+  "limit": 1400,
+  "parts": [
+   "Aco_3E5F8A",
+   "Aco_6C86A2",
+   "Aco_9DB4CC_Metal",
+   "Aco_EEF3F8",
+   "Gatilho_FF8A2B",
+   "Rede_C9A66C",
+   "Rede_EBD6A6"
+  ],
+  "part_centers": {
+   "Aco_3E5F8A": [
+    0.0,
+    0.555,
+    -0.501
+   ],
+   "Aco_6C86A2": [
+    -0.004,
+    0.665,
+    -0.444
+   ],
+   "Aco_9DB4CC_Metal": [
+    -0.006,
+    1.065,
+    -0.27
+   ],
+   "Aco_EEF3F8": [
+    -0.007,
+    0.491,
+    -0.643
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.778,
+    -1.261
+   ],
+   "Rede_C9A66C": [
+    -0.011,
+    0.86,
+    -1.826
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    0.99,
+    -0.976
+   ]
+  },
+  "min": [
+   -0.562,
+   -0.61,
+   -2.142
+  ],
+  "max": [
+   0.562,
+   1.666,
+   1.1
+  ],
+  "center": [
+   0.0,
+   0.528,
+   -0.521
+  ],
+  "size": [
+   1.124,
+   2.276,
+   3.242
+  ],
+  "longest": 3.242,
+  "drawn": 1309,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaLancaRede5",
+  "triangles": 1541,
+  "limit": 1550,
+  "parts": [
+   "Gatilho_FF8A2B",
+   "Ouro_8C3040",
+   "Ouro_BE8018",
+   "Ouro_F2B233_Metal",
+   "Ouro_FFD978_Metal",
+   "Rede_C9A66C",
+   "Rede_EBD6A6"
+  ],
+  "part_centers": {
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Ouro_8C3040": [
+    0.0,
+    0.525,
+    -0.326
+   ],
+   "Ouro_BE8018": [
+    0.0,
+    0.86,
+    -1.795
+   ],
+   "Ouro_F2B233_Metal": [
+    0.0,
+    0.879,
+    -0.547
+   ],
+   "Ouro_FFD978_Metal": [
+    0.0,
+    0.545,
+    -0.768
+   ],
+   "Rede_C9A66C": [
+    -0.011,
+    0.86,
+    -1.913
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    1.018,
+    -0.883
+   ]
+  },
+  "min": [
+   -0.691,
+   -0.61,
+   -2.109
+  ],
+  "max": [
+   0.691,
+   1.7,
+   0.875
+  ],
+  "center": [
+   0.0,
+   0.545,
+   -0.617
+  ],
+  "size": [
+   1.382,
+   2.31,
+   2.985
+  ],
+  "longest": 2.985,
+  "drawn": 1541,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaLancaRede6",
+  "triangles": 1327,
+  "limit": 1650,
+  "parts": [
+   "Cipo_0D4A32",
+   "Cipo_126846",
+   "Cipo_1E9A66",
+   "Esmeralda_8FE0B8",
+   "Gatilho_FF8A2B",
+   "Rede_C9A66C",
+   "Rede_EBD6A6"
+  ],
+  "part_centers": {
+   "Cipo_0D4A32": [
+    0.0,
+    0.86,
+    -1.535
+   ],
+   "Cipo_126846": [
+    -0.0,
+    0.684,
+    -0.431
+   ],
+   "Cipo_1E9A66": [
+    -0.0,
+    0.579,
+    -0.683
+   ],
+   "Esmeralda_8FE0B8": [
+    -0.0,
+    0.891,
+    -0.676
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Rede_C9A66C": [
+    -0.01,
+    0.86,
+    -1.739
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    0.72,
+    -0.761
+   ]
+  },
+  "min": [
+   -0.733,
+   -0.61,
+   -2.071
+  ],
+  "max": [
+   0.733,
+   1.769,
+   1.062
+  ],
+  "center": [
+   -0.0,
+   0.579,
+   -0.504
+  ],
+  "size": [
+   1.466,
+   2.379,
+   3.133
+  ],
+  "longest": 3.133,
+  "drawn": 1327,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaLancaRede7",
+  "triangles": 1613,
+  "limit": 1650,
+  "parts": [
+   "Gatilho_FF8A2B",
+   "Olho_2A2840",
+   "Olho_F3EBDC",
+   "Rede_C9A66C",
+   "Rede_EBD6A6",
+   "Rubi_7C142A",
+   "Rubi_B9233F",
+   "Rubi_E8B23E",
+   "Rubi_F58A9C"
+  ],
+  "part_centers": {
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Olho_2A2840": [
+    -0.003,
+    1.595,
+    -1.152
+   ],
+   "Olho_F3EBDC": [
+    0.0,
+    1.592,
+    -1.092
+   ],
+   "Rede_C9A66C": [
+    -0.011,
+    0.86,
+    -1.75
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    1.038,
+    -0.787
+   ],
+   "Rubi_7C142A": [
+    0.0,
+    0.625,
+    -0.5
+   ],
+   "Rubi_B9233F": [
+    0.0,
+    1.223,
+    -0.837
+   ],
+   "Rubi_E8B23E": [
+    0.0,
+    0.355,
+    -0.583
+   ],
+   "Rubi_F58A9C": [
+    0.006,
+    1.19,
+    -0.788
+   ]
+  },
+  "min": [
+   -1.009,
+   -0.61,
+   -2.157
+  ],
+  "max": [
+   1.009,
+   1.785,
+   0.7
+  ],
+  "center": [
+   0.0,
+   0.587,
+   -0.729
+  ],
+  "size": [
+   2.019,
+   2.395,
+   2.857
+  ],
+  "longest": 2.857,
+  "drawn": 1613,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaLancaRede8",
+  "triangles": 1122,
+  "limit": 1650,
+  "parts": [
+   "Diamante_60AACC",
+   "Diamante_9FDDF2",
+   "Diamante_E9F8FD",
+   "Gatilho_FF8A2B",
+   "Ouro_E8B23E_Metal",
+   "Punho_3E78A8",
+   "Rede_C9A66C",
+   "Rede_EBD6A6"
+  ],
+  "part_centers": {
+   "Diamante_60AACC": [
+    0.0,
+    0.585,
+    -0.612
+   ],
+   "Diamante_9FDDF2": [
+    0.0,
+    0.585,
+    -0.612
+   ],
+   "Diamante_E9F8FD": [
+    0.0,
+    0.585,
+    -0.612
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Ouro_E8B23E_Metal": [
+    0.0,
+    0.631,
+    -0.553
+   ],
+   "Punho_3E78A8": [
+    0.0,
+    0.155,
+    0.07
+   ],
+   "Rede_C9A66C": [
+    -0.011,
+    0.86,
+    -1.726
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    1.064,
+    -0.853
+   ]
+  },
+  "min": [
+   -0.741,
+   -0.67,
+   -2.116
+  ],
+  "max": [
+   0.741,
+   1.872,
+   0.891
+  ],
+  "center": [
+   0.0,
+   0.601,
+   -0.612
+  ],
+  "size": [
+   1.482,
+   2.542,
+   3.007
+  ],
+  "longest": 3.007,
+  "drawn": 1122,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaEscopetaEspuma1",
+  "triangles": 978,
+  "limit": 1000,
+  "parts": [
+   "Bambu_E2B074",
+   "Corda_EBD6A6",
+   "Escuro_7A4C2A",
+   "Espuma_B9BDE6",
+   "Espuma_E2E4F6",
+   "Gatilho_FF8A2B",
+   "Tabua_BA7E48"
+  ],
+  "part_centers": {
+   "Bambu_E2B074": [
+    -0.093,
+    1.052,
+    -0.534
+   ],
+   "Corda_EBD6A6": [
+    -0.073,
+    1.075,
+    -0.73
+   ],
+   "Escuro_7A4C2A": [
+    -0.0,
+    0.185,
+    -0.466
+   ],
+   "Espuma_B9BDE6": [
+    0.187,
+    1.157,
+    -0.928
+   ],
+   "Espuma_E2E4F6": [
+    -0.099,
+    1.33,
+    -1.018
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Tabua_BA7E48": [
+    -0.093,
+    0.623,
+    -0.435
+   ]
+  },
+  "min": [
+   -0.567,
+   -0.61,
+   -2.25
+  ],
+  "max": [
+   0.403,
+   2.061,
+   1.108
+  ],
+  "center": [
+   -0.082,
+   0.725,
+   -0.571
+  ],
+  "size": [
+   0.97,
+   2.671,
+   3.358
+  ],
+  "longest": 3.358,
+  "drawn": 978,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaEscopetaEspuma2",
+  "triangles": 995,
+  "limit": 1000,
+  "parts": [
+   "Corda_EBD6A6",
+   "Espuma_B9BDE6",
+   "Espuma_E2E4F6",
+   "Gatilho_FF8A2B",
+   "Lenha_BA7E48",
+   "Musgo_7FAF4B",
+   "Pedra_626876",
+   "Pedra_8E94A0",
+   "Pedra_C8CDD6"
+  ],
+  "part_centers": {
+   "Corda_EBD6A6": [
+    0.0,
+    0.671,
+    0.516
+   ],
+   "Espuma_B9BDE6": [
+    0.04,
+    1.093,
+    -1.017
+   ],
+   "Espuma_E2E4F6": [
+    -0.005,
+    1.265,
+    -1.045
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Lenha_BA7E48": [
+    0.0,
+    0.141,
+    -0.242
+   ],
+   "Musgo_7FAF4B": [
+    0.24,
+    0.95,
+    -0.5
+   ],
+   "Pedra_626876": [
+    -0.017,
+    0.966,
+    -0.953
+   ],
+   "Pedra_8E94A0": [
+    0.007,
+    0.915,
+    -0.593
+   ],
+   "Pedra_C8CDD6": [
+    0.008,
+    1.005,
+    -0.399
+   ]
+  },
+  "min": [
+   -0.469,
+   -0.61,
+   -2.36
+  ],
+  "max": [
+   0.55,
+   1.99,
+   1.104
+  ],
+  "center": [
+   0.04,
+   0.69,
+   -0.628
+  ],
+  "size": [
+   1.019,
+   2.6,
+   3.464
+  ],
+  "longest": 3.464,
+  "drawn": 995,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaEscopetaEspuma3",
+  "triangles": 970,
+  "limit": 1000,
+  "parts": [
+   "Espuma_B9BDE6",
+   "Espuma_E2E4F6",
+   "Ferro_3A3E4A",
+   "Ferro_565B69",
+   "Ferro_C77B45",
+   "Ferro_F3EBDC",
+   "Gatilho_FF8A2B"
+  ],
+  "part_centers": {
+   "Espuma_B9BDE6": [
+    0.019,
+    1.27,
+    -1.289
+   ],
+   "Espuma_E2E4F6": [
+    -0.01,
+    1.365,
+    -1.212
+   ],
+   "Ferro_3A3E4A": [
+    0.0,
+    0.625,
+    -0.71
+   ],
+   "Ferro_565B69": [
+    -0.009,
+    0.749,
+    -0.467
+   ],
+   "Ferro_C77B45": [
+    -0.009,
+    0.52,
+    -0.643
+   ],
+   "Ferro_F3EBDC": [
+    0.0,
+    0.78,
+    -0.12
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.595,
+    -0.3
+   ]
+  },
+  "min": [
+   -0.485,
+   -0.61,
+   -2.28
+  ],
+  "max": [
+   0.485,
+   2.11,
+   1.087
+  ],
+  "center": [
+   0.0,
+   0.75,
+   -0.597
+  ],
+  "size": [
+   0.97,
+   2.72,
+   3.367
+  ],
+  "longest": 3.367,
+  "drawn": 970,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaEscopetaEspuma4",
+  "triangles": 1385,
+  "limit": 1400,
+  "parts": [
+   "Aco_9DB4CC_Metal",
+   "Aro_6C86A2",
+   "Aro_7CC0E6",
+   "Azul_3E5F8A",
+   "Caixa_EEF3F8",
+   "Espuma_B9BDE6",
+   "Espuma_E2E4F6",
+   "Gatilho_FF8A2B"
+  ],
+  "part_centers": {
+   "Aco_9DB4CC_Metal": [
+    0.0,
+    0.8,
+    -0.98
+   ],
+   "Aro_6C86A2": [
+    0.0,
+    1.085,
+    -0.084
+   ],
+   "Aro_7CC0E6": [
+    0.0,
+    0.99,
+    -0.05
+   ],
+   "Azul_3E5F8A": [
+    0.0,
+    0.6,
+    -0.414
+   ],
+   "Caixa_EEF3F8": [
+    0.0,
+    0.445,
+    -0.72
+   ],
+   "Espuma_B9BDE6": [
+    -0.169,
+    1.162,
+    -1.17
+   ],
+   "Espuma_E2E4F6": [
+    0.006,
+    1.21,
+    -1.117
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.774,
+    -0.215
+   ]
+  },
+  "min": [
+   -0.577,
+   -0.61,
+   -2.3
+  ],
+  "max": [
+   0.59,
+   1.86,
+   1.132
+  ],
+  "center": [
+   0.006,
+   0.625,
+   -0.584
+  ],
+  "size": [
+   1.167,
+   2.47,
+   3.432
+  ],
+  "longest": 3.432,
+  "drawn": 1385,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaEscopetaEspuma5",
+  "triangles": 1515,
+  "limit": 1550,
+  "parts": [
+   "Espuma_B9BDE6",
+   "Espuma_E2E4F6",
+   "Gatilho_FF8A2B",
+   "Olho_2A2840",
+   "Ouro_BE8018",
+   "Ouro_F2B233_Metal",
+   "Ouro_FFD978_Metal",
+   "Pato_FFD84A",
+   "Veludo_8C3040"
+  ],
+  "part_centers": {
+   "Espuma_B9BDE6": [
+    0.157,
+    1.098,
+    -0.965
+   ],
+   "Espuma_E2E4F6": [
+    0.028,
+    1.245,
+    -0.865
+   ],
+   "Gatilho_FF8A2B": [
+    0.068,
+    1.252,
+    -0.479
+   ],
+   "Olho_2A2840": [
+    0.097,
+    2.2,
+    -0.385
+   ],
+   "Ouro_BE8018": [
+    0.0,
+    1.359,
+    -0.805
+   ],
+   "Ouro_F2B233_Metal": [
+    0.0,
+    1.33,
+    -0.386
+   ],
+   "Ouro_FFD978_Metal": [
+    0.0,
+    0.932,
+    -0.654
+   ],
+   "Pato_FFD84A": [
+    -0.006,
+    2.008,
+    -0.11
+   ],
+   "Veludo_8C3040": [
+    0.005,
+    0.175,
+    -0.582
+   ]
+  },
+  "min": [
+   -0.52,
+   -0.61,
+   -2.28
+  ],
+  "max": [
+   0.573,
+   2.488,
+   0.788
+  ],
+  "center": [
+   0.026,
+   0.939,
+   -0.746
+  ],
+  "size": [
+   1.093,
+   3.098,
+   3.068
+  ],
+  "longest": 3.098,
+  "drawn": 1515,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaEscopetaEspuma6",
+  "triangles": 1086,
+  "limit": 1650,
+  "parts": [
+   "Esmeralda_126846",
+   "Esmeralda_1E9A66",
+   "Esmeralda_8FE0B8",
+   "Espuma_B9BDE6",
+   "Espuma_E2E4F6",
+   "Gatilho_FF8A2B",
+   "Ouro_E8B23E",
+   "Pera_C9A66C",
+   "Pera_EBD6A6"
+  ],
+  "part_centers": {
+   "Esmeralda_126846": [
+    0.0,
+    0.75,
+    -0.67
+   ],
+   "Esmeralda_1E9A66": [
+    0.0,
+    1.105,
+    -0.67
+   ],
+   "Esmeralda_8FE0B8": [
+    0.0,
+    1.105,
+    -0.649
+   ],
+   "Espuma_B9BDE6": [
+    -0.162,
+    0.665,
+    -1.932
+   ],
+   "Espuma_E2E4F6": [
+    0.008,
+    0.824,
+    -2.0
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Ouro_E8B23E": [
+    -0.006,
+    0.85,
+    -0.603
+   ],
+   "Pera_C9A66C": [
+    0.006,
+    1.544,
+    0.932
+   ],
+   "Pera_EBD6A6": [
+    0.006,
+    1.89,
+    0.583
+   ]
+  },
+  "min": [
+   -0.566,
+   -0.61,
+   -2.266
+  ],
+  "max": [
+   0.566,
+   2.31,
+   1.085
+  ],
+  "center": [
+   0.0,
+   0.85,
+   -0.59
+  ],
+  "size": [
+   1.131,
+   2.92,
+   3.351
+  ],
+  "longest": 3.351,
+  "drawn": 1086,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaEscopetaEspuma7",
+  "triangles": 1645,
+  "limit": 1650,
+  "parts": [
+   "Biscoito_EBD6A6",
+   "Cereja_5FA84C",
+   "Espuma_B9BDE6",
+   "Espuma_E2E4F6",
+   "Gatilho_FF8A2B",
+   "Ouro_E8B23E_Metal",
+   "Rubi_7C142A",
+   "Rubi_B9233F",
+   "Rubi_F58A9C"
+  ],
+  "part_centers": {
+   "Biscoito_EBD6A6": [
+    -0.21,
+    2.025,
+    0.14
+   ],
+   "Cereja_5FA84C": [
+    0.122,
+    2.512,
+    -0.092
+   ],
+   "Espuma_B9BDE6": [
+    -0.144,
+    0.68,
+    -1.96
+   ],
+   "Espuma_E2E4F6": [
+    0.0,
+    1.424,
+    -0.972
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Ouro_E8B23E_Metal": [
+    -0.006,
+    0.335,
+    -0.703
+   ],
+   "Rubi_7C142A": [
+    0.0,
+    0.64,
+    -0.769
+   ],
+   "Rubi_B9233F": [
+    0.0,
+    1.344,
+    -0.296
+   ],
+   "Rubi_F58A9C": [
+    0.038,
+    1.121,
+    -0.791
+   ]
+  },
+  "min": [
+   -0.555,
+   -0.61,
+   -2.26
+  ],
+  "max": [
+   0.555,
+   2.637,
+   1.368
+  ],
+  "center": [
+   0.0,
+   1.013,
+   -0.446
+  ],
+  "size": [
+   1.11,
+   3.247,
+   3.628
+  ],
+  "longest": 3.628,
+  "drawn": 1645,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaEscopetaEspuma8",
+  "triangles": 1276,
+  "limit": 1650,
+  "parts": [
+   "Diamante_60AACC",
+   "Diamante_9FDDF2",
+   "Diamante_E9F8FD",
+   "Espuma_B9BDE6",
+   "Espuma_E2E4F6",
+   "Gatilho_FF8A2B",
+   "Ouro_E8B23E_Metal",
+   "Punho_3E78A8"
+  ],
+  "part_centers": {
+   "Diamante_60AACC": [
+    0.0,
+    1.431,
+    -0.591
+   ],
+   "Diamante_9FDDF2": [
+    0.0,
+    1.431,
+    -0.591
+   ],
+   "Diamante_E9F8FD": [
+    0.0,
+    1.431,
+    -0.591
+   ],
+   "Espuma_B9BDE6": [
+    -0.129,
+    1.333,
+    -1.148
+   ],
+   "Espuma_E2E4F6": [
+    -0.005,
+    1.36,
+    -0.963
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Ouro_E8B23E_Metal": [
+    0.001,
+    0.83,
+    -0.563
+   ],
+   "Punho_3E78A8": [
+    0.005,
+    0.155,
+    -0.557
+   ]
+  },
+  "min": [
+   -0.55,
+   -0.61,
+   -2.246
+  ],
+  "max": [
+   0.55,
+   2.611,
+   0.857
+  ],
+  "center": [
+   0.0,
+   1.0,
+   -0.694
+  ],
+  "size": [
+   1.1,
+   3.221,
+   3.103
+  ],
+  "longest": 3.221,
+  "drawn": 1276,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaBazucaGrana1",
+  "triangles": 878,
+  "limit": 1000,
+  "parts": [
+   "Casca_7A4C2A",
+   "Casca_BA7E48",
+   "Corda_EBD6A6",
+   "Folha_5FA84C",
+   "Gatilho_FF8A2B",
+   "Miolo_E2B074",
+   "Nota_63B96A",
+   "Nota_F6E3A8"
+  ],
+  "part_centers": {
+   "Casca_7A4C2A": [
+    -0.043,
+    0.436,
+    -0.375
+   ],
+   "Casca_BA7E48": [
+    0.12,
+    0.554,
+    -0.375
+   ],
+   "Corda_EBD6A6": [
+    -0.01,
+    1.0,
+    -0.82
+   ],
+   "Folha_5FA84C": [
+    0.732,
+    1.551,
+    -1.152
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Miolo_E2B074": [
+    0.0,
+    1.136,
+    -0.375
+   ],
+   "Nota_63B96A": [
+    0.0,
+    1.283,
+    -0.931
+   ],
+   "Nota_F6E3A8": [
+    0.0,
+    1.285,
+    -0.929
+   ]
+  },
+  "min": [
+   -0.493,
+   -0.61,
+   -2.25
+  ],
+  "max": [
+   0.865,
+   1.866,
+   1.3
+  ],
+  "center": [
+   0.186,
+   0.628,
+   -0.475
+  ],
+  "size": [
+   1.359,
+   2.476,
+   3.55
+  ],
+  "longest": 3.55,
+  "drawn": 878,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaBazucaGrana2",
+  "triangles": 991,
+  "limit": 1000,
+  "parts": [
+   "Corda_EBD6A6",
+   "Gatilho_FF8A2B",
+   "Lenha_BA7E48",
+   "Musgo_7FAF4B",
+   "Nota_63B96A",
+   "Nota_F6E3A8",
+   "Pedra_626876",
+   "Pedra_8E94A0",
+   "Pedra_C8CDD6"
+  ],
+  "part_centers": {
+   "Corda_EBD6A6": [
+    -0.01,
+    0.98,
+    -0.26
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Lenha_BA7E48": [
+    0.0,
+    0.05,
+    -0.325
+   ],
+   "Musgo_7FAF4B": [
+    -0.294,
+    1.336,
+    0.75
+   ],
+   "Nota_63B96A": [
+    0.0,
+    1.302,
+    -0.943
+   ],
+   "Nota_F6E3A8": [
+    0.0,
+    1.302,
+    -0.932
+   ],
+   "Pedra_626876": [
+    -0.012,
+    1.173,
+    -0.162
+   ],
+   "Pedra_8E94A0": [
+    0.026,
+    1.014,
+    -0.735
+   ],
+   "Pedra_C8CDD6": [
+    -0.035,
+    1.1,
+    -0.578
+   ]
+  },
+  "min": [
+   -0.51,
+   -0.61,
+   -2.24
+  ],
+  "max": [
+   0.547,
+   1.918,
+   1.266
+  ],
+  "center": [
+   0.019,
+   0.654,
+   -0.487
+  ],
+  "size": [
+   1.057,
+   2.528,
+   3.506
+  ],
+  "longest": 3.506,
+  "drawn": 991,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaBazucaGrana3",
+  "triangles": 985,
+  "limit": 1000,
+  "parts": [
+   "Ferro_3A3E4A",
+   "Ferro_565B69",
+   "Ferro_C77B45",
+   "Gatilho_FF8A2B",
+   "Nota_63B96A",
+   "Nota_F6E3A8"
+  ],
+  "part_centers": {
+   "Ferro_3A3E4A": [
+    0.0,
+    0.605,
+    -0.34
+   ],
+   "Ferro_565B69": [
+    0.0,
+    1.0,
+    -0.01
+   ],
+   "Ferro_C77B45": [
+    0.0,
+    0.628,
+    -0.352
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Nota_63B96A": [
+    0.0,
+    1.271,
+    -0.981
+   ],
+   "Nota_F6E3A8": [
+    0.0,
+    1.275,
+    -0.97
+   ]
+  },
+  "min": [
+   -0.57,
+   -0.61,
+   -2.27
+  ],
+  "max": [
+   0.57,
+   1.874,
+   1.3
+  ],
+  "center": [
+   0.0,
+   0.632,
+   -0.485
+  ],
+  "size": [
+   1.14,
+   2.484,
+   3.57
+  ],
+  "longest": 3.57,
+  "drawn": 985,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaBazucaGrana4",
+  "triangles": 1335,
+  "limit": 1400,
+  "parts": [
+   "Aco_3E5F8A",
+   "Aco_6C86A2",
+   "Aco_9DB4CC_Metal",
+   "Aco_EEF3F8",
+   "Luz_FF8A2B",
+   "Nota_63B96A",
+   "Nota_F6E3A8"
+  ],
+  "part_centers": {
+   "Aco_3E5F8A": [
+    0.0,
+    0.849,
+    -0.295
+   ],
+   "Aco_6C86A2": [
+    0.0,
+    0.766,
+    0.226
+   ],
+   "Aco_9DB4CC_Metal": [
+    0.0,
+    1.0,
+    -0.285
+   ],
+   "Aco_EEF3F8": [
+    0.0,
+    0.551,
+    -0.748
+   ],
+   "Luz_FF8A2B": [
+    0.0,
+    0.739,
+    -0.008
+   ],
+   "Nota_63B96A": [
+    -0.005,
+    1.39,
+    -1.044
+   ],
+   "Nota_F6E3A8": [
+    -0.005,
+    1.36,
+    -1.054
+   ]
+  },
+  "min": [
+   -0.94,
+   -0.61,
+   -2.09
+  ],
+  "max": [
+   0.94,
+   2.098,
+   1.36
+  ],
+  "center": [
+   0.0,
+   0.744,
+   -0.365
+  ],
+  "size": [
+   1.88,
+   2.708,
+   3.45
+  ],
+  "longest": 3.45,
+  "drawn": 1335,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaBazucaGrana5",
+  "triangles": 1476,
+  "limit": 1550,
+  "parts": [
+   "Creme_F3EBDC",
+   "Gatilho_FF8A2B",
+   "Nota_63B96A",
+   "Nota_F6E3A8",
+   "Ouro_BE8018",
+   "Ouro_F2B233_Metal",
+   "Ouro_FFD978_Metal",
+   "Veludo_8C3040"
+  ],
+  "part_centers": {
+   "Creme_F3EBDC": [
+    0.003,
+    1.63,
+    0.16
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Nota_63B96A": [
+    0.0,
+    1.228,
+    -0.915
+   ],
+   "Nota_F6E3A8": [
+    0.0,
+    1.238,
+    -0.905
+   ],
+   "Ouro_BE8018": [
+    0.0,
+    1.0,
+    -0.33
+   ],
+   "Ouro_F2B233_Metal": [
+    0.0,
+    0.777,
+    -0.13
+   ],
+   "Ouro_FFD978_Metal": [
+    0.01,
+    0.734,
+    -0.333
+   ],
+   "Veludo_8C3040": [
+    0.0,
+    0.88,
+    -0.303
+   ]
+  },
+  "min": [
+   -0.601,
+   -0.61,
+   -2.23
+  ],
+  "max": [
+   0.62,
+   2.16,
+   1.32
+  ],
+  "center": [
+   0.01,
+   0.775,
+   -0.455
+  ],
+  "size": [
+   1.221,
+   2.77,
+   3.55
+  ],
+  "longest": 3.55,
+  "drawn": 1476,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaBazucaGrana6",
+  "triangles": 1396,
+  "limit": 1650,
+  "parts": [
+   "Dente_F3EBDC",
+   "Gatilho_FF8A2B",
+   "Jacare_126846",
+   "Jacare_1E9A66",
+   "Jacare_8FE0B8",
+   "Jacare_F58A9C",
+   "Nota_63B96A",
+   "Nota_F6E3A8",
+   "Olho_2A2840"
+  ],
+  "part_centers": {
+   "Dente_F3EBDC": [
+    -0.0,
+    1.181,
+    -1.592
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Jacare_126846": [
+    0.0,
+    0.694,
+    -0.452
+   ],
+   "Jacare_1E9A66": [
+    0.0,
+    1.164,
+    -0.18
+   ],
+   "Jacare_8FE0B8": [
+    0.0,
+    0.589,
+    -0.336
+   ],
+   "Jacare_F58A9C": [
+    0.0,
+    1.026,
+    -1.704
+   ],
+   "Nota_63B96A": [
+    0.001,
+    1.285,
+    -0.767
+   ],
+   "Nota_F6E3A8": [
+    0.0,
+    1.245,
+    -0.822
+   ],
+   "Olho_2A2840": [
+    0.0,
+    1.556,
+    -1.246
+   ]
+  },
+  "min": [
+   -0.478,
+   -0.61,
+   -2.328
+  ],
+  "max": [
+   0.478,
+   1.826,
+   1.968
+  ],
+  "center": [
+   -0.0,
+   0.608,
+   -0.18
+  ],
+  "size": [
+   0.956,
+   2.436,
+   4.296
+  ],
+  "longest": 4.296,
+  "drawn": 1396,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaBazucaGrana7",
+  "triangles": 1546,
+  "limit": 1650,
+  "parts": [
+   "Gatilho_FF8A2B",
+   "Nota_63B96A",
+   "Nota_F6E3A8",
+   "Ouro_7C142A",
+   "Ouro_E8B23E_Metal",
+   "Rubi_B9233F",
+   "Rubi_F3EBDC",
+   "Rubi_F58A9C"
+  ],
+  "part_centers": {
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Nota_63B96A": [
+    0.042,
+    1.408,
+    -0.993
+   ],
+   "Nota_F6E3A8": [
+    0.0,
+    1.382,
+    -0.985
+   ],
+   "Ouro_7C142A": [
+    0.0,
+    0.55,
+    -0.779
+   ],
+   "Ouro_E8B23E_Metal": [
+    0.0,
+    0.495,
+    -0.28
+   ],
+   "Rubi_B9233F": [
+    0.0,
+    1.138,
+    -0.35
+   ],
+   "Rubi_F3EBDC": [
+    0.0,
+    1.183,
+    -0.35
+   ],
+   "Rubi_F58A9C": [
+    0.0,
+    1.099,
+    -0.36
+   ]
+  },
+  "min": [
+   -0.72,
+   -0.61,
+   -2.23
+  ],
+  "max": [
+   0.72,
+   2.14,
+   1.42
+  ],
+  "center": [
+   0.0,
+   0.765,
+   -0.405
+  ],
+  "size": [
+   1.44,
+   2.75,
+   3.65
+  ],
+  "longest": 3.65,
+  "drawn": 1546,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "ArmaBazucaGrana8",
+  "triangles": 1391,
+  "limit": 1650,
+  "parts": [
+   "Diamante_60AACC",
+   "Diamante_9FDDF2",
+   "Diamante_E9F8FD",
+   "Gatilho_FF8A2B",
+   "Mascara_2A2840",
+   "Nota_63B96A",
+   "Nota_F6E3A8",
+   "Ouro_E8B23E_Metal",
+   "Punho_3E78A8"
+  ],
+  "part_centers": {
+   "Diamante_60AACC": [
+    0.0,
+    1.248,
+    -0.469
+   ],
+   "Diamante_9FDDF2": [
+    0.0,
+    1.248,
+    -0.469
+   ],
+   "Diamante_E9F8FD": [
+    0.0,
+    1.248,
+    -0.469
+   ],
+   "Gatilho_FF8A2B": [
+    0.0,
+    0.498,
+    -0.463
+   ],
+   "Mascara_2A2840": [
+    -0.014,
+    1.825,
+    0.23
+   ],
+   "Nota_63B96A": [
+    0.0,
+    1.488,
+    -0.767
+   ],
+   "Nota_F6E3A8": [
+    0.0,
+    1.361,
+    -0.769
+   ],
+   "Ouro_E8B23E_Metal": [
+    0.0,
+    0.468,
+    -0.58
+   ],
+   "Punho_3E78A8": [
+    0.0,
+    0.155,
+    -0.387
+   ]
+  },
+  "min": [
+   -1.009,
+   -0.61,
+   -2.238
+  ],
+  "max": [
+   1.009,
+   2.289,
+   1.3
+  ],
+  "center": [
+   0.0,
+   0.84,
+   -0.469
+  ],
+  "size": [
+   2.019,
+   2.899,
+   3.538
+  ],
+  "longest": 3.538,
+  "drawn": 1391,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "RedeVoando",
+  "triangles": 896,
+  "limit": 1000,
+  "parts": [
+   "Peso_FF8A2B",
+   "Rede_C9A66C",
+   "Rede_EBD6A6"
+  ],
+  "part_centers": {
+   "Peso_FF8A2B": [
+    0.008,
+    0.0,
+    -0.45
+   ],
+   "Rede_C9A66C": [
+    0.0,
+    0.0,
+    -0.45
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    0.0,
+    0.013
+   ]
+  },
+  "min": [
+   -1.681,
+   -1.681,
+   -0.606
+  ],
+  "max": [
+   1.681,
+   1.681,
+   0.513
+  ],
+  "center": [
+   0.0,
+   0.0,
+   -0.046
+  ],
+  "size": [
+   3.361,
+   3.361,
+   1.119
+  ],
+  "longest": 3.361,
+  "drawn": 896,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "RedePreso",
+  "triangles": 940,
+  "limit": 1000,
+  "parts": [
+   "Peso_FF8A2B",
+   "Rede_C9A66C",
+   "Rede_EBD6A6"
+  ],
+  "part_centers": {
+   "Peso_FF8A2B": [
+    0.1,
+    -0.624,
+    -1.04
+   ],
+   "Rede_C9A66C": [
+    0.012,
+    -0.022,
+    -0.0
+   ],
+   "Rede_EBD6A6": [
+    0.0,
+    -0.02,
+    -0.132
+   ]
+  },
+  "min": [
+   -1.353,
+   -0.861,
+   -1.2
+  ],
+  "max": [
+   1.353,
+   0.821,
+   0.878
+  ],
+  "center": [
+   0.0,
+   -0.02,
+   -0.161
+  ],
+  "size": [
+   2.706,
+   1.682,
+   2.078
+  ],
+  "longest": 2.706,
+  "drawn": 940,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "BolaEspuma",
+  "triangles": 538,
+  "limit": 1000,
+  "parts": [
+   "Bolha_9ED6F2",
+   "Espuma_B9BDE6",
+   "Espuma_E2E4F6"
+  ],
+  "part_centers": {
+   "Bolha_9ED6F2": [
+    -0.003,
+    0.275,
+    0.018
+   ],
+   "Espuma_B9BDE6": [
+    -0.001,
+    -0.32,
+    0.01
+   ],
+   "Espuma_E2E4F6": [
+    -0.005,
+    0.125,
+    0.024
+   ]
+  },
+  "min": [
+   -0.68,
+   -0.62,
+   -0.686
+  ],
+  "max": [
+   0.67,
+   0.75,
+   0.734
+  ],
+  "center": [
+   -0.005,
+   0.065,
+   0.024
+  ],
+  "size": [
+   1.35,
+   1.37,
+   1.42
+  ],
+  "longest": 1.42,
+  "drawn": 538,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
+  "name": "MacoGrana",
+  "triangles": 390,
+  "limit": 1000,
+  "parts": [
+   "Cinta_F6E3A8",
+   "Nota2_3F8F50",
+   "Nota_63B96A",
+   "Pavio_2A2840",
+   "Pavio_FF8A2B"
+  ],
+  "part_centers": {
+   "Cinta_F6E3A8": [
+    0.08,
+    0.17,
+    0.0
+   ],
+   "Nota2_3F8F50": [
+    0.0,
+    -0.03,
+    0.0
+   ],
+   "Nota_63B96A": [
+    0.101,
+    0.212,
+    -0.037
+   ],
+   "Pavio_2A2840": [
+    -0.008,
+    0.344,
+    0.03
+   ],
+   "Pavio_FF8A2B": [
+    0.04,
+    0.57,
+    0.07
+   ]
+  },
+  "min": [
+   -0.635,
+   -0.21,
+   -0.413
+  ],
+  "max": [
+   0.822,
+   0.726,
+   0.38
+  ],
+  "center": [
+   0.094,
+   0.258,
+   -0.017
+  ],
+  "size": [
+   1.457,
+   0.936,
+   0.793
+  ],
+  "longest": 1.457,
+  "drawn": 390,
+  "script": "ArmasMinerioTiro.py"
+ },
+ {
   "name": "LadFumaca",
   "triangles": 1590,
   "limit": 1600,

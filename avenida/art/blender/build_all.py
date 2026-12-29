@@ -135,6 +135,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Pacotes",
            # as armas raras: oito visuais novos para as armas de sempre (a mesma força)
            "ArmasRaras",
+           # as armas nos oito minérios da base (Shared/LevelBook): o pincel é o ArmasMinerioKit; nesta, as três de atirar que chegaram e o que elas atiram
+           "ArmasMinerioTiro",
            # os três ladrões rivais, que moram nas casas vagas (Config.RivalLook), e o saco de cada um
            "Ladroes",
            # o canto da casa de cada um deles e o monte de sacos roubados
