@@ -121366,6 +121366,7 @@ return BaseSign
 	O efeito do dono: um modelo ReplicatedStorage/VFX/MelhoriaBase toca no lugar da batida (docs/animacoes-do-dono.md).
 	  BaseUp.Before(tipo, id, state) -> função(ok)?   o PanelKit.Buy avisa que vai pedir a compra: guarda a cópia da peça de agora
 	  BaseUp.Bought(dados)                            o servidor confirmou (Event "Bought")
+	  BaseUp.Given(dados)                             a primeira entrega: vem um nível de presente (Event "FirstDelivery", gift = o nível)
 	  BaseUp.Play(tipo, nível, filma?)                a festa agora, na própria base (as conferências)
 	  BaseUp.Guest(plot, chega?, com?, depois?) -> larga()   a casa inteira de um ladrão rival, ou de quem está fora do jogo (Game/Neighbors): cai do céu
 	                                                  quando chega, treme e some numa nuvem quando se vai; depois() = acabou, por bem ou por mal
@@ -122126,6 +122127,16 @@ function BaseUp.Before(kind: string, _: string?, state: any): ((boolean) -> ())?
 	end
 end
 
+-- a base de presente (a primeira entrega; Game/Newcomer): ninguém abriu a janela de comprar, então a cópia da base de agora é guardada aqui. O "Bought" que
+-- vem Config.Start.Gift.Wait segundos depois toca a festa, com a câmera
+function BaseUp.Given(data: any)
+	local level = if type(data) == "table" then tonumber(data.gift) else nil
+	local answer = if level then BaseUp.Before("Level", nil, { Farm = level - 1 }) else nil
+	if answer then
+		answer(true)
+	end
+end
+
 function BaseUp.Bought(data: any)
 	local kind = if type(data) == "table" then data.kind else nil
 	if not BaseUpRules.Kind(kind) then
@@ -122350,7 +122361,7 @@ function BaseUp.Start()
 	end
 end
 
-BaseUp.On = { Bought = BaseUp.Bought }
+BaseUp.On = { Bought = BaseUp.Bought, FirstDelivery = BaseUp.Given }
 
 return BaseUp
 ]]></string>
@@ -126695,6 +126706,10 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		PoliceFX.On(data)
 	elseif kind == "TrainSlam" then
 		TrainFX.On(data)
+	elseif kind == "FirstDelivery" and type(data) == "table" and data.gift then
+		-- a base cresce de presente: a câmera é a da festa dela (o BaseUp), e o cartão da entrega vem depois
+		DeliveryCard.HoldForOrbit(Config.Start.Gift.Wait + 1)
+		toast(Locale.T("GIFT_BASE"), "good", true)
 	elseif kind == "FirstDelivery" then
 		DeliveryCard.HoldForOrbit()
 		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)
@@ -136044,7 +136059,7 @@ return DanceWheel
 	                                                              rival = o ladrão rival de quem o saco foi tomado (Game/Rivals)
 	                                                              arm = a arma rara daquele lugar (Game/RareArms): saiu, ou quantas entregas faltam
 	                                                              friends = os UserId dos amigos que estão juntos (Game/Friends): o a mais que veio deles
-	  DeliveryCard.HoldForOrbit()                               - primeira entrega: o cartão espera a volta de câmera acabar
+	  DeliveryCard.HoldForOrbit(segundos?)                      - primeira entrega: o cartão espera a câmera acabar (ela pode demorar tantos segundos para começar)
 	Uma entrega nova troca o cartão da anterior (nunca empilha). A espera pela câmera veio do lote do Codex, testada por ele no Studio.
 ]]
 local Players = game:GetService("Players")
@@ -136394,8 +136409,8 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 	task.delay(D.Life, close)
 end
 
-function DeliveryCard.HoldForOrbit()
-	holdUntil = os.clock() + D.OrbitGrace
+function DeliveryCard.HoldForOrbit(seconds: number?)
+	holdUntil = os.clock() + (seconds or D.OrbitGrace)
 end
 
 function DeliveryCard.Show(host: GuiObject, order: number, data: any, money: (number) -> string)
