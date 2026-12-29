@@ -74,6 +74,7 @@ return {
 		RAID_TIP = "O cofre de {name} encheu: invada e leve {amount}!",
 		SPEED_OPEN = "Você já corre {need} km/h: dá para roubar em {zone}!",
 		PROMPT_SLOW_NOW = "Você corre a {now} km/h",
+		PROMPT_SLOW_LEGS = "Só com as pernas: {now} km/h", -- a mesma linha, para quem está com o turbo do começo ou o skate
 		ROB_SLOW = "Aqui precisa de {need} km/h, você faz {now}. Treine na esteira!",
 		PROMPT_DOOR_OPEN = "Abrir", -- a porta da frente das lojas (Task 19)
 		PROMPT_DOOR_CLOSE = "Fechar",
@@ -2110,6 +2111,7 @@ return {
 		RAID_TIP = "{name}'s vault is full: raid it for {amount}!",
 		SPEED_OPEN = "You run {need} km/h now: {zone} is open to rob!",
 		PROMPT_SLOW_NOW = "You run {now} km/h",
+		PROMPT_SLOW_LEGS = "On your own legs: {now} km/h",
 		ROB_SLOW = "You need {need} km/h here, you run {now}. Use your treadmill!",
 		PROMPT_DOOR_OPEN = "Open", -- the shops' front door (Task 19)
 		PROMPT_DOOR_CLOSE = "Close",
