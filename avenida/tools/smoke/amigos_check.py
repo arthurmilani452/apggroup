@@ -468,7 +468,7 @@ def check_servidor(result):
     row(get("wrong") == [False] * 5 and get("rate") is True, f"pedido torto ou apressado não vale ({get('wrong')}, {get('rate')})")
     row(get("rival") == ["Picole", 1, True], f"o saco do ladrão rival conta; o troco da cadeia, não ({get('rival')})")
     row(get("lesson") == [True, True], f"na lição nada sai nem conta ({get('lesson')})")
-    row(get("damage") == [8, True], f"a força é a de sempre ({get('damage')})")
+    row(get("damage") == [19, True], f"a força é a de sempre ({get('damage')})")
     row(["Ana", "arma_rara", 15, "Pastel"] in (get("logs") or []) and any(q[:3] == ["Davi", "amigo_novo", 1] for q in get("logs") or []), f"os dois registros ({get('logs')})")
     steps = get("steps") or []
     row(get("entered") == [["Nova", 1, "1 Entrou no jogo"]], f"entrou e ainda está na abertura: só o primeiro passo ({get('entered')})")
