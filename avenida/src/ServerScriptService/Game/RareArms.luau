@@ -135,7 +135,10 @@ function RareArms.Init()
 			if known and not Registry.RateLimit.Allow(player, "Arms", C.Rate) then
 				return nil -- depressa demais: a tela pede de novo depois
 			end
-			return known and Registry.Models ~= nil and Registry.Models.Show("Arma" .. weapon .. id)
+			if not known or not Registry.Models then
+				return false
+			end
+			return Registry.Models.Show("Arma" .. weapon .. id) -- (nil também quando ele ainda não chegou)
 		end
 		return system.Wear(player, weapon, id)
 	end

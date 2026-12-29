@@ -61,6 +61,29 @@ return function(t)
 	ok, result, tries = run(9, 0)
 	t.check(not ok and tries == 1, "sem Retries, uma tentativa só")
 	local src = t.readFile("avenida/src/ServerScriptService/Game/Models.luau")
+	do -- Models.Show: o degrau que a tela pediu antes de ele chegar do Roblox não é "não existe": é "peça de novo"
+		local luau, roblox = require("@lune/luau"), require("@lune/roblox")
+		local stores = { ReplicatedStorage = roblox.Instance.new("Folder"), ServerStorage = roblox.Instance.new("Folder") }
+		local shared = setmetatable({}, { __index = function(_, name) return name end })
+		local places: any = { InsertService = {} }
+		for name, store in stores do
+			local list = roblox.Instance.new("Folder")
+			list.Name, list.Parent = "Models3D", store
+			places[name] = { Shared = shared, FindFirstChild = function(_, key) return store:FindFirstChild(key) end }
+		end
+		local Models = luau.load(luau.compile(src), { debugName = "Models", environment = setmetatable({
+			game = { GetService = function(_, name) return places[name] end },
+			require = function(name) return if name == "Costume" then { Pieces = {} } else t.require("ReplicatedStorage/Shared/" .. name) end,
+		}, { __index = getfenv() }) })()
+		t.eq(Models.Show("ArmaTacoMadeira5"), nil, "tem ID e ainda não chegou")
+		t.eq(Models.Show("ArmaQueNaoExiste5"), false, "sem ID: não existe")
+		local late = roblox.Instance.new("Model")
+		late.Name = "ArmaTacoMadeira5"
+		late.Parent = stores.ServerStorage:FindFirstChild("Models3D")
+		t.eq(Models.Show("ArmaTacoMadeira5"), true, "chegou")
+		t.check(stores.ReplicatedStorage:FindFirstChild("Models3D"):FindFirstChild("ArmaTacoMadeira5") ~= nil, "e foi para as telas")
+		t.check(string.find(t.readFile("avenida/src/ServerScriptService/Game/RareArms.luau"), 'return Registry.Models.Show("Arma" .. weapon .. id)', 1, true) ~= nil, "a resposta chega inteira à tela (nil = de novo)")
+	end
 	-- as esteiras dos níveis ficam só no servidor: cada tela recebe as das bases, e não as 15
 	for i in t.require("ReplicatedStorage/Shared/Config").Treadmill.Stages do
 		t.eq(MN.ServerOnly("Esteira" .. i), true, "Esteira" .. i)
