@@ -100,12 +100,12 @@ return function(t)
 	for name in models do
 		old += if MN.Redone(models, name) then 1 else 0
 	end
-	t.eq(old, 12 + 8 + 1 + 3, "as doze pessoas de antes, as sete luminárias e o quintal de antes do vidro, a praça com a vaga no lugar de antes, e o que saiu do mapa")
+	t.eq(old, 12 + 8 + 1 + 1 + 3, "as doze pessoas de antes, as sete luminárias e o quintal de antes do vidro, a praça com a vaga no lugar de antes, o quintal com os pedestais encostados no muro, e o que saiu do mapa")
 	t.eq(MN.Redone(models, "PedVo"), true)
-	for _, name in { "PedCorpo", "PovVo", "PedestalTrofeu", "Pombo", "PosteRuaVidro", "Quintal3", "PisoPraca2", "BonecoNeve" } do
+	for _, name in { "PedCorpo", "PovVo", "PedestalTrofeu", "Pombo", "PosteRuaVidro", "Quintal4", "PisoPraca2", "BonecoNeve" } do
 		t.eq(MN.Redone(models, name), false, name)
 	end
-	for _, name in { "PosteRua", "PosteJardim", "PisoPraca", "Quintal2", "Quintal", "BengalaDoce", "VaralNatal" } do
+	for _, name in { "PosteRua", "PosteJardim", "PisoPraca", "Quintal3", "Quintal2", "Quintal", "BengalaDoce", "VaralNatal" } do
 		t.eq(MN.Redone(models, name), true, name)
 	end
 	-- o novo ainda sem ID (ou que não carregou) dá lugar ao de antes, com o nome do novo: nunca os blocos
@@ -119,7 +119,7 @@ return function(t)
 	t.eq(MN.Ids({ Pombo = 5 }, "Pombo")[1], 5)
 	t.eq(#MN.Ids({ Vazio = 0 }, "Vazio"), 0)
 	for name in models do -- quem tem um de antes o tem na lista, com ID
-		if string.find(name, "Vidro$") and string.find(name, "^Poste") or name == "Quintal3" or name == "PisoPraca2" then
+		if string.find(name, "Vidro$") and string.find(name, "^Poste") or name == "Quintal4" or name == "PisoPraca2" then
 			t.check(#MN.Ids(models, name) >= 1, name .. " tem alguém para pôr no lugar")
 		end
 	end
