@@ -52,13 +52,16 @@ Config.House = {
 }
 
 -- Cercado: Gate = vida do portão, Height = altura em studs
-Config.Fence = {
+Config.Fence = { -- um por minério (Shared/LevelBook.Ores): ninguém compra o muro, ele sobe com a base
 	[0] = { Name = "Sem cerca", Gate = 0, Height = 0, Cost = 0, Enabled = true },
-	[1] = { Name = "Cerca de Madeira", Gate = 100, Height = 3, Cost = 1000, Enabled = true },
-	[2] = { Name = "Alambrado", Gate = 250, Height = 12, Cost = 40000, Enabled = true },
-	[3] = { Name = "Muro de Tijolo", Gate = 600, Height = 12, Cost = 1200000, Enabled = true },
-	[4] = { Name = "Muro com Arame", Gate = 1500, Height = 14, Cost = 12000000, Enabled = false },
-	[5] = { Name = "Muro Eletrico", Gate = 4000, Height = 14, Cost = 100000000, Enabled = false },
+	[1] = { Name = "Madeira", Gate = 100, Height = 4, Cost = 0, Enabled = true },
+	[2] = { Name = "Pedra", Gate = 250, Height = 9, Cost = 0, Enabled = true },
+	[3] = { Name = "Ferro", Gate = 600, Height = 10, Cost = 0, Enabled = true },
+	[4] = { Name = "Aco", Gate = 1000, Height = 11, Cost = 0, Enabled = true },
+	[5] = { Name = "Ouro", Gate = 1500, Height = 12, Cost = 0, Enabled = true },
+	[6] = { Name = "Esmeralda", Gate = 2200, Height = 12, Cost = 0, Enabled = true },
+	[7] = { Name = "Rubi", Gate = 3000, Height = 12, Cost = 0, Enabled = true },
+	[8] = { Name = "Diamante", Gate = 4000, Height = 12, Cost = 0, Enabled = true },
 }
 Config.Gate = {
 	OpenFor = 30, -- com a vida zerada, abre por 30 s
@@ -71,10 +74,16 @@ Config.Gate = {
 Config.Farm = {
 	-- "mais difícil de upar e ganhar mais dinheiro" (o dono, 24/12): Income = o que cada nível rende por segundo, quase o dobro do anterior;
 	-- Costs = o preço para chegar nele: os primeiros quase de graça (a máquina muda logo no começo), os últimos para muitas horas de jogo.
-	Income = { 2, 4, 8, 15, 30, 55, 100, 190, 350, 650 },
-	Costs = { 0, 100, 500, 2500, 12000, 50000, 250000, 950000, 2860000, 8600000 }, -- os quatro últimos subiram com os tesouros (Shared/TreasureBook), que também rendem
-	MaxLevel = 10, -- no teste
-	MaxLevelFull = 20,
+	-- São os 30 níveis da base (Shared/LevelBook: um botão só sobe a casa, o prédio, o muro, a máquina e a esteira juntos). Do 11 em diante o que se rouba cresce junto.
+	Income = {
+		2, 4, 8, 15, 30, 55, 100, 190, 350, 650, 6900, 34000, 170000, 810000, 4000000, 19000000, 93000000, 460000000, 2300000000, 11000000000, 53000000000, 260000000000,
+		1300000000000, 6300000000000, 32000000000000, 150000000000000, 740000000000000, 3.5e15, 1.8e16, 8.8e16,
+	},
+	Costs = {
+		0, 100, 500, 2500, 12000, 50000, 250000, 950000, 2860000, 8600000, 10000000, 60000000, 330000000, 1800000000, 9600000000, 52000000000, 280000000000, 1500000000000,
+		8300000000000, 45000000000000, 240000000000000, 1.3e15, 7.2e15, 3.9e16, 2.1e17, 1.2e18, 6.3e18, 3.4e19, 1.8e20, 1e21,
+	},
+	MaxLevel = 30, -- os que existem; até onde dá para comprar hoje é o LevelBook.Open
 	CollectHold = 0.5, -- segurar E no cofre
 }
 

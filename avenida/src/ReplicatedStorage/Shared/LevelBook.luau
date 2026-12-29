@@ -1,0 +1,33 @@
+--[[
+	LevelBook (ModuleScript em ReplicatedStorage > Shared): os 30 NÍVEIS DA BASE, num lugar só (Shared/LevelRules faz as contas).
+	O nível da base é o Farm do save. Um botão só, MELHORAR A BASE, sobe tudo junto: a casa da frente, o prédio atrás dela, o muro e o portão, a máquina de
+	dinheiro, a esteira e o que a pessoa ganha roubando. Cada minério são três ou quatro níveis: o primeiro traz o andar novo, e os outros enfeitam.
+	Num módulo próprio porque o Config está perto do tamanho máximo; os preços e as rendas dos 30 estão no Config.Farm (Costs e Income).
+	Nunca mude depois de publicar: a ordem dos minérios e o nível em que cada um começa.
+]]
+
+return {
+	On = true,
+	Open = 10, -- até que nível dá para comprar hoje (cada pacote abre mais um pedaço)
+	-- os minérios, de baixo para cima. From = o nível em que começa; House = a casa da frente (1 a 4) e as vagas e minutos dela (Config.House); Gate = a vida do
+	-- portão; High = a altura do muro; Tone = a cor do corpo, a clara e a escura (as telas e o que se pinta por cima usam estas)
+	Ores = {
+		{ Id = "Madeira", From = 1, House = 1, Gate = 100, High = 4, Tone = { { 186, 126, 72 }, { 226, 176, 116 }, { 122, 76, 42 } } },
+		{ Id = "Pedra", From = 4, House = 2, Gate = 250, High = 9, Tone = { { 142, 148, 160 }, { 200, 205, 214 }, { 98, 104, 118 } } },
+		{ Id = "Ferro", From = 7, House = 3, Gate = 600, High = 10, Tone = { { 86, 91, 105 }, { 199, 123, 69 }, { 58, 62, 74 } } },
+		{ Id = "Aco", From = 11, House = 4, Gate = 1000, High = 11, Tone = { { 157, 180, 204 }, { 238, 243, 248 }, { 108, 134, 162 } } },
+		{ Id = "Ouro", From = 15, House = 4, Gate = 1500, High = 12, Tone = { { 242, 178, 51 }, { 255, 217, 120 }, { 190, 128, 24 } } },
+		{ Id = "Esmeralda", From = 19, House = 4, Gate = 2200, High = 12, Tone = { { 30, 154, 102 }, { 143, 224, 184 }, { 18, 104, 70 } } },
+		{ Id = "Rubi", From = 23, House = 4, Gate = 3000, High = 12, Tone = { { 185, 35, 63 }, { 245, 138, 156 }, { 124, 20, 42 } } },
+		{ Id = "Diamante", From = 27, House = 4, Gate = 4000, High = 12, Tone = { { 159, 221, 242 }, { 255, 255, 255 }, { 96, 170, 204 } } },
+	},
+	-- o prédio, no frame do terreno (a âncora Anchors; +Z = a praça): Z = o meio dele, atrás da casa; W e D = a largura e o fundo do miolo; Floor = a altura de cada
+	-- andar. A Madeira é o puxadinho; da Pedra em diante, cada minério é um andar a mais (a Pedra são dois: o de baixo fica atrás da casa). Back = o anexo de trás
+	Tower = { Z = -38, W = 30, D = 26, Floor = 8, Low = 2, Back = 12 },
+	Belts = { 1, 6, 8, 10, 13 }, -- em que nível a base ganha cada esteira (o Rate de cada uma está no Config.Treadmill.Tiers)
+	-- o que se rouba acompanha a base: quem está num nível alto ganha RobHour vezes mais pelo mesmo roubo. É quanto um bom ladrão junta por hora pelos preços de
+	-- tabela; daí em diante roubar uma hora vale o mesmo que a máquina rende nela. O valor é sempre o de quem ENTREGA: um novato com o malote de um rico ganha como novato
+	RobHour = 4500000,
+	-- a esteira: o número da tela cresce SpeedTimes por nível depois do Tier mais alto dos níveis de hoje (o 10); as pernas ganham só SpeedLegs studs/s por nível
+	SpeedTimes = 1.5, SpeedLegs = 0.15,
+}
