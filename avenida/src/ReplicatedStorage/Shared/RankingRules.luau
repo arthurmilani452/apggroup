@@ -5,6 +5,8 @@
 	                                                        a primeira quinta do ano, então o ano da chave é o dessa quinta)
 	  RankingRules.AddEarned(week, amount, key)          -- soma um ganho no { Key, Earned } do save; semana nova = zera primeiro
 	  RankingRules.Short(n)                              -> "$950", "$12,5K", "$1,2M", "$3,4B" (corta, nunca arredonda para cima)
+	  RankingRules.Pack(n) / Unpack(v)                   -> o valor como fica guardado (o placar do Roblox só aceita inteiro até 9 quintilhões, e exato só até 9
+	                                                        quadrilhões): até um quatrilhão é o próprio número, como sempre foi; daí em diante, comprimido, na mesma ordem
 	  RankingRules.Clean(entries, exclude, top)          -> cópia sem os de fora, do maior para o menor (empate: menor Id), até top
 	  RankingRules.Entered(before?, after)               -> os Ids do after que não estavam no before (sem before: é a primeira
 	                                                        leitura do servidor, ninguém "entrou")
@@ -65,6 +67,21 @@ function RankingRules.Short(n: number): string
 		end
 	end
 	return string.format("$%d", math.floor(n))
+end
+
+local PLAIN, STEP = 1e15, 1e13 -- o número cru até PLAIN; depois, STEP por casa decimal: ainda cabem mais de 400 casas
+
+function RankingRules.Pack(n: number): number
+	if not finite(n) or n < 1 then
+		return 0
+	elseif n <= PLAIN then
+		return math.floor(n)
+	end
+	return PLAIN + math.floor((math.log10(n) - 15) * STEP + 0.5)
+end
+
+function RankingRules.Unpack(value: number): number
+	return if value <= PLAIN then value else 10 ^ (15 + (value - PLAIN) / STEP)
 end
 
 function RankingRules.Clean(entries: { Entry }, exclude: { number }, top: number): { Entry }
