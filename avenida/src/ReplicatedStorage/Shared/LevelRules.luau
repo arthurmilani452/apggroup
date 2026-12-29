@@ -231,16 +231,21 @@ function LevelRules.Within(level: number, door: number, x: number, y: number, z:
 	return false
 end
 
--- e dentro do que cresce atrás dela: o puxadinho da Madeira ou o anexo do prédio (as caixas Body e Annex do Game/PlotBuilder)
-function LevelRules.Behind(level: number, door: number, x: number, y: number, z: number): boolean
+-- o que cresce atrás dela, no mesmo frame e do mesmo jeito das Masses: o puxadinho da Madeira ou o anexo do prédio (as caixas Body e Annex do Game/PlotBuilder)
+function LevelRules.Backs(level: number, door: number): { { number } }
 	local T, first = Book.Tower, LevelRules.Floors(level)[1]
 	if not first or not LevelRules.CrossesBack(level) then
-		return false
+		return {}
 	elseif first.Index == 1 then
-		return holds({ -T.Lean.W / 2, T.Lean.W / 2, LevelRules.Tall(first), T.Lean.Z - T.D / 2 - door, T.Lean.Z + T.Lean.Front - door }, x, y, z)
+		return { { -T.Lean.W / 2, T.Lean.W / 2, LevelRules.Tall(first), T.Lean.Z - T.D / 2 - door, T.Lean.Z + T.Lean.Front - door } }
 	end
 	local back = T.Z - T.D / 2 - door
-	return holds({ -T.Wing / 2, T.Wing / 2, LevelRules.Tall(first) - first.More * T.Extra - 1, back - T.Back, back }, x, y, z)
+	return { { -T.Wing / 2, T.Wing / 2, LevelRules.Tall(first) - first.More * T.Extra - 1, back - T.Back, back } }
+end
+
+function LevelRules.Behind(level: number, door: number, x: number, y: number, z: number): boolean
+	local back = LevelRules.Backs(level, door)[1]
+	return back ~= nil and holds(back, x, y, z)
 end
 
 function LevelRules.Keeps(name: string, step: number, top: boolean): boolean

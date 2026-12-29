@@ -69,7 +69,15 @@ return function(t)
 	local function inside(box, x, z)
 		return x > box[1] - D.Body and x < box[2] + D.Body and z > box[3] - D.Body and z < box[4] + D.Body
 	end
-	for _, house in { 1, 3, 4, 10, 30 } do -- o nível da base: o barraco e, da Pedra em diante, o prédio com a portaria
+	-- o puxadinho dos níveis 2 e 3 fica no meio do quintal de trás: o cachorro dá a volta, não passa por dentro dele
+	do
+		local boxes = R.Boxes(2)
+		local x, z, arrived = R.Way(-20, -26, 20, -26, boxes)
+		t.check(not arrived and not (z < -19 and x > -8 and x < 8), "de um lado ao outro do quintal, no nível 2, não é reto (" .. x .. ", " .. z .. ")")
+		x, z, arrived = R.Way(-20, -26, 20, -26, R.Boxes(1))
+		t.check(arrived and x == 20, "no 1, sem o puxadinho, é")
+	end
+	for _, house in { 1, 2, 3, 4, 5, 10, 30 } do -- o nível da base: o barraco e, da Pedra em diante, o prédio com a portaria
 		local boxes = R.Boxes(house)
 		for i, box in boxes do
 			t.check(box[1] < box[2] and box[3] < box[4], "caixa " .. i .. " certa")
