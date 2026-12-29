@@ -267,7 +267,8 @@ local function addTreasures(m: any, data: any, plot: any, path: string)
 		local trophy = trophyRules.Of(one[1])
 		local row = trophy and boxes[trophy.Model]
 		if spot and row then
-			local scale = math.min(L.Item[1] / row.size[1], L.Item[2] / row.size[2], L.Item[3] / row.size[3])
+			local high = if spot[3] > 0 and math.abs(spot[1]) < 1 then L.Low else L.Item[2]
+			local scale = math.min(L.Item[1] / row.size[1], high / row.size[2], L.Item[3] / row.size[3])
 			local at = frame * roblox.CFrame.new(spot[1], spot[2], spot[3]) * roblox.CFrame.Angles(0, math.pi + math.rad(-spot[1] * L.Turn), 0)
 				* roblox.CFrame.new(-row.center[1] * scale, -row.min[2] * scale, -row.center[3] * scale)
 			local c = { at:GetComponents() }

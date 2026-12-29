@@ -341,7 +341,7 @@ return {
 		ROUTE_BAG = "Malote de ${amount}",
 		ROUTE_CHASED = "Polícia atrás de você!",
 		ROUTE_ARRIVED = "Chegou!",
-		ROUTE_TREASURE = "Tesouro: {loot}",
+		ROUTE_TREASURE = "Tesouro: {shop}",
 		CLIMA_CLOCK = "Clima maluco", -- o recado do canto de cima, no último minuto antes de ele começar
 		HUD_DIZZY = "Tonto!",
 		HUD_PARTS = "Peças",
@@ -2197,7 +2197,7 @@ return {
 		ROUTE_BAG = "Bag worth ${amount}",
 		ROUTE_CHASED = "The cops are after you!",
 		ROUTE_ARRIVED = "You made it!",
-		ROUTE_TREASURE = "Treasure: {loot}",
+		ROUTE_TREASURE = "Treasure: {shop}",
 		HUD_DIZZY = "Dizzy!",
 		HUD_PARTS = "Parts",
 		HUD_DEC_Comum = "Common",

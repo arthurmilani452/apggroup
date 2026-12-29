@@ -87,7 +87,8 @@ local function put(view: View, place: number, key: string, item: string, finish:
 		return nil
 	end
 	local box, size = model:GetBoundingBox()
-	local scale = math.min(L.Item[1] / size.X, L.Item[2] / size.Y, L.Item[3] / size.Z)
+	local high = if spot[3] > 0 and math.abs(spot[1]) < 1 then L.Low else L.Item[2]
+	local scale = math.min(L.Item[1] / size.X, high / size.Y, L.Item[3] / size.Z)
 	local middle = model:GetPivot():PointToObjectSpace(box.Position) * scale
 	-- os itens olham para -Z e a praça é +Z; os de fora viram um pouco para o meio, como numa vitrine
 	local turn = math.pi + math.rad(-spot[1] * L.Turn)
@@ -182,7 +183,8 @@ local function tags(view: View, list: { TreasureRules.Shown }, on: boolean)
 		local mini, one = view.minis[place], list[place]
 		local want = on and one ~= nil and not one.Out and mini ~= nil and mini.finish ~= SHADE
 		local gui = view.tags[place]
-		if gui and (not want or gui:GetAttribute("Rate") ~= (one :: any).Rate) then
+		local key = if one then one.Item .. one.Finish else ""
+		if gui and (not want or gui:GetAttribute("Key") ~= key) then
 			gui:Destroy()
 			view.tags[place], gui = nil :: any, nil :: any
 		end
@@ -192,7 +194,7 @@ local function tags(view: View, list: { TreasureRules.Shown }, on: boolean)
 				Name = "TreasureTag", Adornee = view.stand:FindFirstChild("Anchor"), Size = UDim2.fromScale(T.W, T.H), MaxDistance = T.Far, LightInfluence = 0, Parent = view.folder,
 				StudsOffsetWorldSpace = (view.frame * Vector3.new(table.unpack(Book.Stand[view.level].Spots[place]))) - (view.stand:FindFirstChild("Anchor") :: BasePart).Position + Vector3.new(0, (mini :: Mini).tall + T.Up, 0),
 			})
-			made:SetAttribute("Rate", (one :: any).Rate)
+			made:SetAttribute("Key", key)
 			local text = UI.create("TextLabel", {
 				Name = "Text", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextScaled = true, Parent = made,
 				Text = Locale.T("TREASURE_TAG", { amount = money((one :: any).Rate) }), TextColor3 = Color3.fromHex(TINT[if trophy then trophy.Rarity else "Comum"] or TINT.Comum),

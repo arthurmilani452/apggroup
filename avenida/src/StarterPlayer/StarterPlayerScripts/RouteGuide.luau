@@ -30,6 +30,7 @@ local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RouteRules = require(Shared:WaitForChild("RouteRules"))
 local TreasureRules = require(Shared:WaitForChild("TreasureRules"))
+local TrophyRules = require(Shared:WaitForChild("TrophyRules"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -182,16 +183,22 @@ local function paint(goal: string?)
 	local color = if chased then C.Danger elseif carrying then C.Gain else C.Action
 	card.rim(color)
 	card.dial.ImageColor3, card.meters.TextColor3 = Skin.Tint(color), color
-	card.icon.Image = AssetIds[if carrying then "kit_i_malote" else RouteGuide.Icon(goal)] or AssetIds.malote or ""
-	card.title.Text = UI.upper(if arrivedAt then Locale.T("ROUTE_ARRIVED") elseif carrying then Locale.T("ROUTE_CARRY") else RouteGuide.Name(goal))
+	local prize = if carrying then nil else treasure() -- a rota até o próximo tesouro mostra o item, e a loja embaixo
+	prize = if prize and prize.ShopId == goal then prize else nil
+	local trophy = if prize then TrophyRules.Of(prize.Item) else nil
+	card.icon.Image = (if trophy then AssetIds[trophy.Icon] else nil) or AssetIds[if carrying then "kit_i_malote" else RouteGuide.Icon(goal)] or AssetIds.malote or ""
+	card.title.Text = UI.upper(if arrivedAt
+		then Locale.T("ROUTE_ARRIVED")
+		elseif carrying then Locale.T("ROUTE_CARRY")
+		elseif prize then Locale.T("ITEM_" .. prize.Item)
+		else RouteGuide.Name(goal))
 	local character = player.Character
 	local bag = tonumber(character and character:GetAttribute("Carrying")) or 0
-	local prize = treasure()
 	card.caption.Text = if chased
 		then Locale.T("ROUTE_CHASED")
 		elseif carrying then Locale.T("ROUTE_BAG", { amount = Format.Number(bag, 0, if Locale.Language() == "pt" then "." else ",") })
 		elseif arrivedAt then RouteGuide.Name(goal)
-		elseif prize and prize.ShopId == goal then Locale.T("ROUTE_TREASURE", { loot = Locale.T("ITEM_" .. prize.Item) })
+		elseif prize then Locale.T("ROUTE_TREASURE", { shop = RouteGuide.Name(goal) })
 		else "" -- as setas no chão já dizem o resto
 	card.caption.TextColor3 = if chased then C.Danger else SOFT
 	place(not carrying and arrivedAt == nil)

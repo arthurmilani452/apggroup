@@ -42,6 +42,7 @@ return {
 	},
 	-- a tela (StarterPlayerScripts/TreasureStand)
 	Look = {
+		Low = 1.9, -- a altura do item do meio da fileira da frente: mais que isso ele tapa o melhor de todos, que fica atrás
 		Item = { 2.6, 3.7, 2.4 }, Turn = 3.2, Shade = 0.45, -- o tamanho máximo do item, quanto os de fora viram para o meio (graus por stud) e a transparência da sombra
 		Scan = 0.35, Far = 130, MineFar = 230, LowFar = 60, Keep = 12, Max = 5, LowMax = 2, SignFar = 48,
 		Pop = 2.6, PopFar = 75, -- de quanto em quanto tempo um deles mostra quanto rende (s), e de quantos studs se vê
