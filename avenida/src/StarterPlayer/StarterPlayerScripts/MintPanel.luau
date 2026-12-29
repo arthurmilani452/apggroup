@@ -1,7 +1,7 @@
 --[[
 	MintPanel (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	O visual da máquina de dinheiro: as 15 (Config.PlotLook.Mint). De um lado a escolhida, grande, em cima da esteira por onde a fita de notas sai, com o
-	nome e o botão USAR; do outro, as que abrem pelo nível da máquina e, na prateleira de baixo, as que abrem com entregas, com a barra do que falta. A que
+	nome e o botão USAR; do outro, as que abrem pelo nível da base e, na prateleira de baixo, as que abrem com entregas, com a barra do que falta. A que
 	ainda não abriu aparece em sombra, com o que ela pede. Só muda a cara: a renda é a do nível. Quem confere é o servidor (Buy "MintLook", as regras no
 	PurchaseRules).
 	  MintPanel.Open(snapshot)
@@ -130,11 +130,12 @@ function MintPanel.Open(snapshot: any)
 	action, actionText = UI.button({
 		Name = "Primary", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, -24, 0, L.ButtonH), BackgroundColor3 = C.Buy, ZIndex = 8, Parent = stage,
 	}, "", function()
-		local farm = tonumber(latest.Farm) or 1
+		local own = MintLook.Stage(tonumber(latest.Farm) or 1) -- a do nível da base: escolher essa é voltar ao de sempre (0)
+		local want = if picked == own then 0 else picked
 		if picked == current(latest) then
 			return
-		elseif PanelKit.Buy(action, "MintLook", tostring(if picked == farm then 0 else picked), latest) and stage.Parent then
-			latest.MintLook = if picked == farm then 0 else picked -- o State confirma logo depois
+		elseif PanelKit.Buy(action, "MintLook", tostring(want), latest) and stage.Parent then
+			latest.MintLook = want -- o State confirma logo depois
 			UI.pulse(big, 0.06)
 			paint()
 		end

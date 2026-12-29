@@ -175,18 +175,18 @@ local ok, err = pcall(function()
 	r.signs = 0
 	for _, c in fxFolder:GetChildren() do if c.Name == "TreadmillSign" then r.signs += 1 end end
 	local alert = sign():FindFirstChild("Alert", true)
-	Run.Update(snapshot({ Wallet = 10 }))
+	Run.Update(snapshot({ Wallet = 10, Farm = 5 }))
 	r.poor = alert.Enabled == false and face().Buy.BackgroundColor3 == UIKit.Colors.Track
-	Run.Update(snapshot({ Wallet = 1e9 }))
+	Run.Update(snapshot({ Wallet = 1e9, Farm = 5 })) -- (o nível 6 da base traz a segunda esteira)
 	r.rich = alert.Enabled == false and face().Buy.BackgroundColor3 == UIKit.Colors.Buy -- correndo, só o botão verde
 	r.sign, r.gain, r.price = face().Title.Text, face().Gain.Text, face().Buy:FindFirstChildOfClass("TextLabel").Text
-	r.wantPrice = PanelKit.Money(Rules.TierPrice(2))
+	r.wantPrice = PanelKit.Money(select(2, require(Shared.LevelRules).Next(5)))
 	look("placa", face(), 300, 186)
 	-- comprar: o State novo chega antes da resposta, e o preço no botão é o da próxima
-	answer = function() Run.Update(snapshot({ Wallet = 1e9, Treadmill = { Tier = 2, Level = 4, Bar = 10 } })) return true end
+	answer = function() Run.Update(snapshot({ Wallet = 1e9, Farm = 6, Treadmill = { Tier = 2, Level = 4, Bar = 10 } })) return true end
 	press[face().Buy]()
-	r.bought = #calls == 1 and calls[1][1] == "Treadmill"
-	r.after, r.wantAfter = face().Buy:FindFirstChildOfClass("TextLabel").Text, PanelKit.Money(Rules.TierPrice(3))
+	r.bought = #calls == 1 and calls[1][1] == "Level"
+	r.after, r.wantAfter = face().Buy:FindFirstChildOfClass("TextLabel").Text, PanelKit.Money(select(2, require(Shared.LevelRules).Next(6)))
 	mine:SetAttribute("Tier", 2)
 
 	-- 3) empurrando para o painel: corre igual, parado no lugar; avisa o servidor. Em volta dele, nada escrito
@@ -455,7 +455,7 @@ local ok, err = pcall(function()
 	while Rules.Need(last) do last += 1 end
 	mine:SetAttribute("Level", last) mine:SetAttribute("Tier", top)
 	skin(#Config.Treadmill.Stages, { "Fogo", "Sobe" }, "EsteiraTema") -- a última, a do tema
-	Run.Update(snapshot({ Wallet = 1e12, Treadmill = { Tier = top, Level = last, Bar = 0 } }))
+	Run.Update(snapshot({ Wallet = 1e12, Farm = require(Shared.LevelBook).Open, Treadmill = { Tier = top, Level = last, Bar = 0 } }))
 	frames(20)
 	task.wait(0.3)
 	r.topTip = bar.Goal.Text
@@ -524,7 +524,7 @@ def check(result):
     row(not get("crossed"), f"nada na barra em cima de outra coisa {get('crossed') or ''}")
     row(get("signs") == 1, f"uma placa só, a da própria base ({get('signs')})")
     row(get("poor") and get("rich"), "a placa só chama quando o dinheiro dá: verde e, com ele fora da esteira, com o !")
-    row(get("sign") == "MELHORAR TREINO" and get("price") == get("wantPrice"), f"a placa diz o que faz e quanto custa ({get('sign')} | {get('gain')} | {get('price')})")
+    row(get("sign") == "BASE NÍVEL 6" and get("price") == get("wantPrice"), f"a placa diz o que faz e quanto custa ({get('sign')} | {get('gain')} | {get('price')})")
     row(get("bought") and get("after") == get("wantAfter"), f"comprar pela placa manda a mesma compra do painel, e o preço vira o da próxima ({get('after')}, esperado {get('wantAfter')})")
     row(get("told") and get("repeats"), "empurrando para o painel corre igual, e o servidor é avisado de novo a cada segundo")
     row(get("push"), "a lona anula o passo: ele corre parado")

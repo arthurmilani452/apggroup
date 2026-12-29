@@ -543,24 +543,23 @@ task.spawn(function() ok, err = pcall(function()
 	view = Vector2.new(1280, 720)
 	require(Client.BasePanel).Open(rich)
 	r.base = find("BasePanelScrim") ~= nil and find("Upgrade") ~= nil
-	r.baseCards = {}
-	for _, k in { "House", "Fence", "Farm", "Treadmill", "Stamina" } do
-		local c = find("Row" .. k)
-		local value = c.Upgrade:FindFirstChildOfClass("TextLabel")
-		r.baseCards[k] = { c.Badge.Level.Text, c.Next.Text, value.Text, c.Upgrade:GetAttribute("State") or "green" }
-	end
-	do -- o que a janela da máquina tem de dizer sai do Config.Farm, que muda de preço
-		local F, up = require(Shared.Formulas), rich.Farm + 1
-		r.farmWant = { tostring(rich.Farm), "+" .. PanelKit.Money(F.FarmIncome(up)) .. "/S", PanelKit.Money(F.FarmCost(up)), if rich.Wallet >= F.FarmCost(up) then "green" else "gray" }
+	do -- um botão só sobe a base inteira: o que a janela tem de dizer sai do Config.Farm e do LevelBook, que mudam de preço
+		local F, Levels = require(Shared.Formulas), require(Shared.LevelRules)
+		local up, cost = Levels.Next(rich.Farm)
+		r.baseCard = { find("Now").Plate.Level.Text, find("Next").Plate.Level.Text, find("News3").Text.Text, find("Price").Text, find("Upgrade"):GetAttribute("State") }
+		r.baseWant = {
+			Locale.T("BASE_LEVEL", { n = rich.Farm }), Locale.T("BASE_LEVEL_ORE", { n = up, ore = Locale.T("ORE_" .. Levels.Ore(up :: number).Id) }), "+" .. PanelKit.Money(F.FarmIncome(up :: number)) .. "/s", PanelKit.Money(cost :: number),
+			if rich.Wallet >= (cost :: number) then "green" else "gray",
+		}
 	end
 	r.baseVault = math.floor(find("Track").Room.Fill.Size.X.Scale * 1000 + 0.5)
 	do -- a compra passa pelo mesmo caminho das outras; no último nível não há o que comprar; sem dinheiro, o botão diz quanto falta
 		settle(Config.UI.Motion.BuyQuiet + 0.1)
 		local before = #calls
-		press[find("RowFarm").Upgrade]()
+		press[find("Upgrade")]()
 		r.baseBuy = calls[before + 1] and tostring(calls[before + 1][1])
-		require(Client.BasePanel).Update(snapshot({ Wallet = 10, House = 4 }))
-		r.baseTop = { find("RowHouse").Upgrade:FindFirstChildOfClass("TextLabel").Text, find("RowHouse").Next.Text, find("RowFarm").Upgrade:GetAttribute("State") }
+		require(Client.BasePanel).Update(snapshot({ Wallet = 10, Farm = require(Shared.LevelBook).Open }))
+		r.baseTop = { find("Top").Visible, find("Upgrade").Visible, find("Next").Visible }
 		require(Client.BasePanel).Update(rich)
 	end
 	shot("base")
@@ -571,7 +570,7 @@ task.spawn(function() ok, err = pcall(function()
 	PanelKit.CloseCurrent()
 	view = Vector2.new(390, 844)
 	require(Client.BasePanel).Open(rich)
-	r.baseTall = { find("RowHouse").Position.Y.Offset == find("RowFence").Position.Y.Offset, find("RowFarm").Position.Y.Offset > 0 }
+	r.baseTall = { find("Shelf").Position.Y.Offset == find("Guards").Position.Y.Offset, find("Stairs").Position.Y.Offset > find("Hero").Size.Y.Offset }
 	shot("empe_base")
 	PanelKit.CloseCurrent()
 	do -- a esteira fica do lado de fora do muro: perto dela a Base também abre; na praça lá longe, não, e quem vai embora vê fechar
@@ -1685,10 +1684,10 @@ def check(result):
     row(get("calm") is True and get("calmClose") is True, "menos movimento: sem porta, sem giro, sem molas, e fecha na hora")
     row(get("hidden") == "", f"a arma escolhida aparece na lista, em pé e deitado (escondida em: {get('hidden') or 'nenhum'})")
     row(get("base") is True and get("narrowRow") == 202, f"a Base abre com o topo novo; com o celular em pé os ganchos ficam três por linha em todas as abas ({get('narrowRow')})")
-    cards = get("baseCards") or {}
-    row(cards.get("House") == ["2", "3 VAGAS", "$60K", "gray"] and cards.get("Farm") == get("farmWant") and get("baseVault") == 63,
-        f"cinco janelas na Base, com o nível, o que o próximo dá e o preço (verde só se dá para comprar) ({cards}, cofre {get('baseVault')})")
-    row(get("baseBuy") == "Farm" and get("baseTop") == ["MÁX", "4 VAGAS", "gray"] and get("baseTall") == [True, True], f"o cartão compra pelo mesmo caminho; no último nível diz MÁX; em pé, dois por linha ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
+    row(get("baseCard") and get("baseCard") == get("baseWant") and get("baseVault") == 63,
+        f"a Base: o nível de hoje, o próximo, quanto a máquina passa a render e o preço (verde só se dá para comprar) ({get('baseCard')}, cofre {get('baseVault')})")
+    row(get("baseBuy") == "Level" and get("baseTop") == [True, False, False] and get("baseTall") == [True, True],
+        f"um botão compra o nível inteiro; no último que está aberto ele sai; em pé, os botões do lado viram uma fileira ({get('baseBuy')}, {get('baseTop')}, {get('baseTall')})")
     row(get("stageFar") == [False, 1, True] and get("stage") == [True, 1] and get("stageLeft") is True,
         f"a Base abre também perto da esteira, do lado de fora do muro, e fecha para quem vai embora; na praça lá longe ela manda ir à base ({get('stageFar')}, {get('stage')}, {get('stageLeft')})")
     row(get("faces") == "cara_1 cara_2 cara_3 cara_3 cara_4" and len(set(get("says") or [])) == 5, f"na Opinião o ladrãozinho muda de cara e de fala em cada nota ({get('faces')})")

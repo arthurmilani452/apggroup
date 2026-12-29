@@ -94,6 +94,10 @@ def test_the_middle_stretches_without_a_seam(name):
             assert inside == (0 if image.endswith("_aro") else 255), (image, inside)
 
 
+# as que a tela já espera e ainda vão ser desenhadas (sem elas o painel usa a figurinha de sempre). Desenhou? Tire daqui: o teste cobra
+ON_THE_WAY = {"toy_niveis"}  # a folha com a base em cada um dos 30 níveis (BasePanel.Offset)
+
+
 def test_every_piece_the_screens_ask_for_exists_and_has_an_id():
     used = set()
     for path in glob.glob(os.path.join(CLIENT, "*.luau")):
@@ -102,6 +106,7 @@ def test_every_piece_the_screens_ask_for_exists_and_has_an_id():
     drawn = {os.path.basename(p)[:-4] for p in glob.glob(os.path.join(KIT, "*.png"))}
     assert used <= drawn, used - drawn
     toys = set(re.findall(r'"(toy_[a-z]\w*[a-z])"', "".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(CLIENT, "*.luau"))))) | {"toy_" + n for n in TOYS}
-    assert toys <= drawn, toys - drawn  # os IDs delas entram junto com a publicação (sem ID o jogo usa o desenho simples)
+    assert not ON_THE_WAY & drawn, "já foi desenhada: tire do ON_THE_WAY"
+    assert toys - ON_THE_WAY <= drawn, toys - drawn  # os IDs delas entram junto com a publicação (sem ID o jogo usa o desenho simples)
     without = sorted(n for n in used if not re.search(rf'^\t{n} = "rbxassetid://\d+"', IDS, re.M))
     assert not without, f"sem ID no AssetIds.luau: {without}"

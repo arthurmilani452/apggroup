@@ -1769,15 +1769,20 @@ Config.UI = {
 		CloseSize = 50,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
-		-- MINHA BASE: a janela é a casa, com um cartão por melhoria (mais estreito que NarrowW, com o celular em pé, dois por linha). Embaixo da faixa, as telhas
-		-- (toy_telhado) e a chaminé; no pé, o muro de tijolo com o cofre e a grama (toy_grama), que passam um pouco da janela. Top: onde começam os cartões,
-		-- embaixo das telhas; Foot: quanto o muro ocupa do miolo; Low: desce mais que as outras, para a chaminé. Chimney: Show = quantas linhas do desenho
-		-- aparecem em cima da faixa; Clear = os pontos de tela que sobram em cima dela
+		-- MINHA BASE: a janela é a casa. Embaixo da faixa, as telhas (toy_telhado) e a chaminé; no pé, o muro de tijolo com o cofre e a grama (toy_grama), que
+		-- passam um pouco da janela. Top: onde começa o miolo, embaixo das telhas; Foot: quanto o muro ocupa dele; Low: desce mais que as outras, para a chaminé.
+		-- Chimney: Show = quantas linhas do desenho aparecem em cima da faixa; Clear = os pontos de tela que sobram em cima dela
 		Base = {
-			W = 1060, H = 596, TallH = 1370, Low = 11, NarrowW = 800, Gap = 12, RowGap = 18, CardH = 356, CardW = 290, Top = 36, Foot = 108,
-			Window = 172, Icon = 130, Machine = 152, LookW = 138, LookH = 44, ButtonH = 56, TubeH = 20, StatsH = 58,
+			W = 1040, H = 596, TallH = 1104, Low = 11, NarrowW = 800, Gap = 12, Top = 38, Foot = 108, StatsH = 58,
+			-- o cartão grande (o que sobra da escada e da coluna da direita): a base de hoje (Now) e, maior, a do próximo nível (Next), cada uma em cima da placa
+			-- dela; do lado (Side), as novidades (ChipH) e o preço (ButtonH). Em pé (mais estreita que NarrowW), as duas crescem Grow e o resto vai para baixo
+			Now = { W = 168, Pic = 130, PlateH = 60 }, Next = { W = 268, Pic = 188, PlateH = 46 }, Arrow = 56, Side = 372, ChipH = 58, ButtonH = 82, Grow = 1.28,
+			-- a escada dos 30 níveis: StairsH = a altura da faixa; Step = a altura do primeiro degrau e a do último; Split = de um minério para o outro
+			StairsH = 94, Step = { 14, 53 }, Split = 8, Marker = 42, Lock = 30,
+			Rail = 102, RailTall = 92, -- a coluna da direita (o fôlego e os álbuns); em pé vira uma fileira desta altura
+			-- a folha com os retratos dos 30 níveis (AssetIds.toy_niveis): Cell = o lado de cada quadro; Cols = quantos por linha. Do 1 ao 30, da esquerda para a direita
+			Levels = { Cell = 170, Cols = 6 },
 			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, Rect = { 780, 0, 110, 88 }, Show = 64, Min = 0.3, Max = 0.62, Clear = 8 }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
-			Tones = { House = "Raro", Fence = "Lendario", Farm = "Dinheiro", Treadmill = "Epico", Stamina = "Evento" },
 		},
 		-- FERRO-VELHO (JunkShop): a parede de peças, o balcão da escolhida e as quatro abas no pé. No celular a escala é 0,55: texto com 22 ou mais aqui
 		-- dá 12 px na tela

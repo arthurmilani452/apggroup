@@ -12,12 +12,12 @@
 	  • a barra embaixo da tela enquanto ele está na esteira: a velocidade de agora em km/h, bem grande, e a do próximo nível; o nome da esteira, o
 	    nível, quanto falta e qual é a próxima esteira a liberar;
 	  • em volta de quem corre não tem texto nenhum (pedido do dono, 24/12): o ganho é a barra enchendo;
-	  • a placa de melhorar o treino ao lado da própria esteira (só o dono vê): quanto treina agora e depois, o preço e o botão, que faz a
-	    mesma compra do painel da base; com dinheiro para comprar, um "!" pula em cima dela. Num mini-jogo ela desce no palco (os bueiros e o placar
-	    ficam naquele canto) e sobe de novo no fim;
+	  • a placa de melhorar a base ao lado da própria esteira (só o dono vê): a esteira troca quando a base sobe (Shared/LevelRules), então ela diz o
+	    próximo nível, o que ele muda no treino (ou em que nível vem a próxima esteira), o preço e o botão, que faz a mesma compra do painel da base; com
+	    dinheiro para comprar, um "!" pula em cima dela. Num mini-jogo ela desce no palco (os bueiros e o placar ficam naquele canto) e sobe de novo no fim;
 	  • a festa de cada nível (Level): o letreiro "+2 km/h"; quando chega uma esteira nova, o nome dela, maior e com confete.
 	  TreadmillRun.Start(screenGui)
-	  TreadmillRun.Update(snapshot)   o State novo (o dinheiro e a esteira comprada: a placa)
+	  TreadmillRun.Update(snapshot)   o State novo (o dinheiro e o nível da base: a placa)
 	  TreadmillRun.Level(data)   o Event "TreadmillLevel" { level, speed, from, stage?, skin }
 ]]
 
@@ -32,6 +32,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Format = require(Shared:WaitForChild("Format"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
+local LevelBook = require(Shared:WaitForChild("LevelBook"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local SpeedLook = require(Shared:WaitForChild("SpeedLook"))
@@ -203,6 +205,14 @@ local function animate(character: Model, humanoid: Humanoid, on: boolean)
 	mine:AdjustSpeed(SpeedLook.Legs(TreadmillLook.Roll(humanoid.WalkSpeed))) -- as pernas andam com a lona
 end
 
+local function shown(speed: number): number -- o km/h da tela, com o nível da base
+	return TreadmillRules.Shown(speed, tonumber(player:GetAttribute("BaseLevel")))
+end
+
+local function digits(n: number): string
+	return Format.Digits(n, if Locale.Language() == "pt" then "." else ",")
+end
+
 local function tell(on: boolean)
 	local now = os.clock()
 	if remote and (on ~= running or (on and now - toldAt >= S.Refresh)) then
@@ -231,12 +241,16 @@ local function paintSign()
 		return
 	end
 	local tier = if type(snapshot) == "table" then TreadmillRules.TierOf(snapshot) else tonumber(s.Model:GetAttribute("Tier")) or 1
-	local price = TreadmillRules.TierPrice(tier + 1)
+	local base = if type(snapshot) == "table" then LevelRules.Level(snapshot) else tonumber(player:GetAttribute("BaseLevel")) or 1
+	local up, price = LevelRules.Next(base)
 	local now = TreadmillLook.StepPoints(TreadmillRules.Rate(tier))
-	local can = price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Treadmill", nil) == true
+	local can = price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Level", nil) == true
+	local newer = LevelBook.Belts[tier + 1] -- o nível em que vem a próxima esteira
 	s.Paint(
-		Locale.T(if price then "TREAD_SIGN" else "TREAD_SIGN_MAX"),
-		if price then Locale.T("TREAD_SIGN_GAIN", { now = now, next = TreadmillLook.StepPoints(TreadmillRules.Rate(tier + 1)) }) else Locale.T("TREAD_STEP", { n = now }),
+		if up then Locale.T("BASE_SIGN", { n = up }) elseif newer then Locale.T("BASE_SIGN_MAX") else Locale.T("TREAD_SIGN_MAX"),
+		if up and newer and up >= newer then Locale.T("TREAD_SIGN_GAIN", { now = now, next = TreadmillLook.StepPoints(TreadmillRules.Rate(tier + 1)) })
+			elseif up and newer and newer <= LevelBook.Open then Locale.T("TREAD_SIGN_AT", { n = newer })
+			else Locale.T("TREAD_STEP", { n = now }),
 		if price then PanelKit.Money(price) else nil,
 		can
 	)
@@ -252,7 +266,7 @@ local function buildSign(m: Model, b: BasePart)
 		Name = "TreadmillSign", Size = P,
 		Frame = b.CFrame * CFrame.new(-(L.X0 + L.X1) / 2, b.Size.Y / 2 - L.Top, 0) * CFrame.new(P.X, 0, P.Z) * CFrame.Angles(0, math.rad(P.Turn + 180), 0),
 		Buy = function(button: TextButton)
-			PanelKit.Buy(button, "Treadmill", nil, snapshot)
+			PanelKit.Buy(button, "Level", nil, snapshot)
 			paintSign() -- o State novo chega antes da resposta da compra: sem isto ficava o preço antigo no botão
 		end,
 	})
@@ -317,8 +331,10 @@ local function show(standing: boolean)
 	c.title.Text = UI.upper(nameOf(TreadmillLook.Stage(level), skin))
 	c.title.TextColor3 = rgb
 	c.level.Text = tostring(level)
-	c.speed.Text = Locale.T("TREADMILL_SPEED", { speed = TreadmillRules.Shown(TreadmillRules.Speed(level)) })
-	c.after.Text = if TreadmillRules.Need(level) == nil then "" else Locale.T("TREAD_AFTER", { next = TreadmillRules.Shown(TreadmillRules.Speed(level + 1)) }) -- no máximo, quem diz é o Goal
+	c.speed.Text = Locale.T("TREADMILL_SPEED", { speed = digits(shown(TreadmillRules.Speed(level))) })
+	c.after.Text = if TreadmillRules.Need(level) == nil then "" else Locale.T("TREAD_AFTER", { next = digits(shown(TreadmillRules.Speed(level + 1))) }) -- no máximo, quem diz é o Goal
+	local long = #c.speed.Text > 9 -- num nível alto da base o número tem mais algarismos: ele fica com o lugar do próximo
+	c.speed.Size, c.after.Visible = UDim2.fromOffset(if long then 166 else 104, 24), not long
 	local stage, at = TreadmillLook.Next(level)
 	local need = TreadmillRules.Need(level)
 	c.points.Text = if need then Format.Short(TreadmillLook.Points(tonumber(m:GetAttribute("Bar")) or 0)) .. " / " .. Format.Short(TreadmillLook.Points(need)) else ""
@@ -366,7 +382,7 @@ end
 
 function TreadmillRun.Level(data: any)
 	local level = math.floor(tonumber(data.level) or 0)
-	local now, before = TreadmillRules.Shown(tonumber(data.speed) or TreadmillRules.Speed(level)), TreadmillRules.Shown(tonumber(data.from) or TreadmillRules.Speed(level - 1))
+	local now, before = shown(tonumber(data.speed) or TreadmillRules.Speed(level)), shown(tonumber(data.from) or TreadmillRules.Speed(level - 1))
 	local stage = tonumber(data.stage)
 	FX.Sound(if stage then "Legendary" else "LevelUp", nil, 0.5) -- só o dono recebe o Event: sem posição. Baixo: é o único som dela
 	local screen = gui
@@ -379,14 +395,14 @@ function TreadmillRun.Level(data: any)
 	end
 	local time = if stage then S.NewTime else S.UpTime
 	local size = if stage then 92 else 84
-	local holder, fade = UI.burst(screen, "TreadmillUp", if stage then nameOf(stage, data.skin) .. "!" else Locale.T("TREAD_UP", { n = now - before }), size, 0.24)
+	local holder, fade = UI.burst(screen, "TreadmillUp", if stage then nameOf(stage, data.skin) .. "!" else Locale.T("TREAD_UP", { n = digits(now - before) }), size, 0.24)
 	local star = holder:FindFirstChild("Burst")
 	if stage and star and star:IsA("ImageLabel") then -- o nome da esteira é comprido: o estouro abre para os lados
 		star.ScaleType, star.Size = Enum.ScaleType.Stretch, UDim2.fromOffset(size * 8.4, size * 3.3)
 	end
 	UI.label({
 		Name = "Speed", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, math.floor(size * 0.7)), Size = UDim2.new(1, 0, 0, 44), Font = UI.TitleFont, TextColor3 = C.Gain, StrokeThickness = 4,
-		Text = if stage then Locale.T("TREAD_NEW_SUB", { now = now }) else Locale.T("TREAD_UP_SUB", { level = level, now = now }),
+		Text = if stage then Locale.T("TREAD_NEW_SUB", { now = digits(now) }) else Locale.T("TREAD_UP_SUB", { level = level, now = digits(now) }),
 		Parent = holder,
 	})
 	if stage then

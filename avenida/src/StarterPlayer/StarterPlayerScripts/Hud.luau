@@ -46,6 +46,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local ShopBook = require(Shared:WaitForChild("ShopBook"))
 local StockRules = require(Shared:WaitForChild("StockRules"))
@@ -144,6 +145,10 @@ local function money(n: number): string
 	return "$" .. (if n >= 1e9 then Format.Short(n) else Format.Number(n, 0, if Locale.Language() == "pt" then "." else ","))
 end
 
+local function digits(n: number): string -- a velocidade: até um milhão, inteira
+	return Format.Digits(n, if Locale.Language() == "pt" then "." else ",")
+end
+
 -- a largura de um texto na letra dos títulos
 local function wide(text: string, size: number): number
 	return TextService:GetTextSize(text, size, UI.TitleFont, Vector2.new(4000, 200)).X
@@ -191,9 +196,9 @@ local function arrange()
 	wallet.Position, wallet.Size = UDim2.fromOffset(0, Z.StatsH - Z.MoneyH), UDim2.fromOffset(Z.W, Z.MoneyH)
 	speed.Position, speed.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(Z.W, Z.SpeedH)
 	seat(bag, amount, Z.Bag, Z.Bag, Z.MoneyH, Z.W - Z.Bag - 4)
-	local number, word = wide(value.Text, Z.SpeedH) + 4, Z.UnitH + 3
-	seat(shoe, value, Z.Bag, Z.Shoe, Z.SpeedH, number)
 	local after = wide(unit.Text, Z.UnitH) + 4
+	local number, word = math.min(wide(value.Text, Z.SpeedH) + 4, Z.W - Z.Bag - 4 - after), Z.UnitH + 3 -- (o número de um nível alto da base encolhe para a linha caber)
+	seat(shoe, value, Z.Bag, Z.Shoe, Z.SpeedH, number)
 	unit.Position, unit.Size = UDim2.new(0, Z.Bag + 4 + number, 0.5, (Z.SpeedH - Z.UnitH) * 0.36), UDim2.fromOffset(after, Z.UnitH) -- na linha do pé do número
 	unit.Visible = not tag.Visible -- o turbo fica no lugar do "km/h": a linha não cresce
 	tag.Position, tag.Size = UDim2.new(0, Z.Bag + 4 + number, 0.5, 0), UDim2.fromOffset(wide(tag.Text, word) + 4, word)
@@ -349,13 +354,15 @@ end
 -- nível o número vira; de longe (o skate, o turbo do começo) ele corre até o novo
 local function refreshSpeed(speed: number?)
 	local label = speedLabel
-	local now, last = if speed then TreadmillRules.Shown(speed) else nil, lastSpeed
+	local base = tonumber(player:GetAttribute("BaseLevel")) or 1
+	-- (o que as pernas ganham com a base fica fora: o número é o mesmo da tela da esteira)
+	local now, last = if speed then TreadmillRules.Shown(speed - LevelRules.Legs(base), base) else nil, lastSpeed
 	if not label or not now or now == last then
 		return
 	end
 	lastSpeed = now
 	local function paint(n: number)
-		label.Text = tostring(math.floor(n + 0.5))
+		label.Text = digits(math.floor(n + 0.5))
 		arrange()
 	end
 	if last and math.abs(now - last) > FAR then
@@ -363,7 +370,7 @@ local function refreshSpeed(speed: number?)
 	else
 		UI.countTo(label, now, now, 0, paint) -- para a conta que estava correndo
 		if last and not UI.lessMotion() then
-			roll(label, tostring(last))
+			roll(label, digits(last))
 		end
 	end
 	if last and now > last then
@@ -402,6 +409,7 @@ local function bindCharacter(character: Model)
 		refreshSpeed(tonumber(character:GetAttribute("BaseWalkSpeed")))
 	end
 	table.insert(characterConns, character:GetAttributeChangedSignal("BaseWalkSpeed"):Connect(speed))
+	table.insert(characterConns, player:GetAttributeChangedSignal("BaseLevel"):Connect(speed))
 	speed()
 	for _, name in { "Stamina", "MaxStamina", "Knocked" } do
 		table.insert(characterConns, character:GetAttributeChangedSignal(name):Connect(refresh))
