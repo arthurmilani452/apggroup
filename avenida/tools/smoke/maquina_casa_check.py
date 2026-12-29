@@ -38,6 +38,9 @@ casa.client_source = lambda name: screens_check.client_source(name) if name in E
 ANTES = r"""
 _G.Tela.ContextActionService = { BindActionAtPriority = function() end, BindAction = function() end, UnbindAction = function() end }
 _G.Tela.UserInputService.GetFocusedTextBox = function() return nil end
+for _, name in { "TouchTapInWorld", "InputBegan" } do -- o toque no mundo, que a placa de melhorar também ouve (BaseSign)
+	_G.Tela.UserInputService[name] = _G.Tela.UserInputService[name] or { Connect = function() return { Disconnect = function() end } end }
+end
 local bought = nil
 _G.Tela.Buy = { InvokeServer = function(_, kind, id) return bought(kind, id) end }
 """
