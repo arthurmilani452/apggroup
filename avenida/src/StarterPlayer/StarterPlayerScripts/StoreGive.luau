@@ -91,6 +91,10 @@ function StoreGive.Open(open: PanelKit.PanelShell, key: string, paid: boolean, b
 	local function load()
 		task.spawn(function()
 			local ok, list = K.Ask(nil, "Who", key)
+			while not ok and list == "Wait" and right.Parent do
+				task.wait(0.3)
+				ok, list = K.Ask(nil, "Who", key)
+			end
 			if not right.Parent then
 				return
 			end
@@ -125,7 +129,7 @@ function StoreGive.Open(open: PanelKit.PanelShell, key: string, paid: boolean, b
 			end)
 			PanelKit.Face(row, who.Id, UDim2.fromOffset(12, (ROW - FACE) // 2 - 4), FACE, 6, 18)
 			local x = FACE + 26
-			UI.label({ Name = "Name", Position = UDim2.fromOffset(x, if can and not who.Amount then 29 else 16), Size = UDim2.new(1, -x - 12, 0, 34), Text = who.Name, TextXAlignment = LEFT, StrokeThickness = 3, ZIndex = 6, Parent = row })
+			UI.label({ Name = "Who", Position = UDim2.fromOffset(x, if can and not who.Amount then 29 else 16), Size = UDim2.new(1, -x - 12, 0, 34), Text = who.Name, TextXAlignment = LEFT, StrokeThickness = 3, ZIndex = 6, Parent = row })
 			local under = if not can then Locale.T(TAGS[who.Why :: string] or "GIFT_WAIT_TAG") elseif who.Amount then Locale.T("GIFT_GETS", { amount = PanelKit.Money(who.Amount) }) else ""
 			UI.label({ Name = "Say", Position = UDim2.fromOffset(x, 53), Size = UDim2.new(1, -x - 12, 0, 25), Text = under, TextColor3 = if can then C.Gain else C.Paper, TextXAlignment = LEFT, StrokeThickness = 2.5, ZIndex = 6, Parent = row })
 			frames[i] = row
@@ -144,18 +148,16 @@ function StoreGive.Open(open: PanelKit.PanelShell, key: string, paid: boolean, b
 			PanelKit.Face(box, id, UDim2.new(0.5, (if i == 1 then -far else far) - side // 2, 0, middle - side // 2), side, 6, 26).Name = "Face" .. i
 		end
 		PanelKit.Sticker(box, "Gift", "presente", UDim2.new(0.5, -8, 0, middle), 84, 7, -7)
-		local y = middle + BIG // 2 + 14
-		local function sure(): string
-			return Locale.T(if paid then "GIFT_SURE" else "GIFT_SURE_FOR", { what = Locale.T("STORE_" .. key), name = who.Name, price = string.gsub(price(), " ", "\194\160") })
+		-- o quê e para quem; por quanto; e o que a pessoa ganha
+		local y = middle + BIG // 2 + 12
+		local function line(name: string, text: string, tall: number, color: Color3): TextLabel
+			local label = UI.label({ Name = name, Position = UDim2.fromOffset(18, y), Size = UDim2.new(1, -36, 0, tall), Text = text, TextColor3 = color, StrokeThickness = 3.5, ZIndex = 6, Parent = box })
+			y += tall + 6
+			return label
 		end
-		local ask = UI.label({
-			Name = "Sure", Position = UDim2.fromOffset(18, y), Size = UDim2.new(1, -36, 0, 72), Text = sure(), TextWrapped = true, StrokeThickness = 3.5, ZIndex = 6, Parent = box,
-		})
-		UI.create("UITextSizeConstraint", { MaxTextSize = math.ceil(34 * math.max(1, UI.currentScale())), Parent = ask })
-		UI.label({ Name = "Gains", Position = UDim2.fromOffset(18, y + 78), Size = UDim2.new(1, -36, 0, 28), Text = gains(who), TextColor3 = if who.Amount then C.Gain else C.Action, StrokeThickness = 3, ZIndex = 6, Parent = box })
-		if paid then
-			UI.label({ Name = "Paid", Position = UDim2.fromOffset(18, y + 108), Size = UDim2.new(1, -36, 0, 25), Text = Locale.T("GIFT_PAID"), TextColor3 = C.Paper, StrokeThickness = 2.5, ZIndex = 6, Parent = box })
-		end
+		line("Sure", Locale.T(if paid then "GIFT_SURE" else "GIFT_SURE_PAY", { what = Locale.T("STORE_" .. key), name = who.Name }), 36, C.White)
+		local cost = line("For", if paid then Locale.T("GIFT_PAID") else Locale.T("GIFT_FOR", { price = price() }), if paid then 28 else 36, if paid then C.Paper else C.White)
+		line("Gains", gains(who), 28, if who.Amount then C.Gain else C.Action)
 		UI.popIn(box)
 		UI.button({ Name = "Back", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0.36, -8, 0, L.ButtonH), BackgroundColor3 = C.Gray, ZIndex = 5, Parent = right }, Locale.T("STORE_BACK"), function()
 			asked = nil
@@ -180,7 +182,7 @@ function StoreGive.Open(open: PanelKit.PanelShell, key: string, paid: boolean, b
 		if product and not paid then
 			K.Price(product, function() -- o preço de verdade chegou
 				if text.Parent then
-					text.Text, ask.Text = words(), sure()
+					text.Text, cost.Text = words(), Locale.T("GIFT_FOR", { price = price() })
 				end
 			end)
 		end

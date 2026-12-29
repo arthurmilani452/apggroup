@@ -116,7 +116,8 @@ end
 
 function StoreGift.Start(opts: { Host: GuiObject, Order: () -> number })
 	host, order = opts.Host, opts.Order
-	ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: any)
+	local events = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Event") :: RemoteEvent
+	events.OnClientEvent:Connect(function(kind: any, data: any)
 		if kind == "StoreGift" then
 			StoreGift.Show(data)
 		end

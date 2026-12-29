@@ -73,7 +73,7 @@ local own = StorePanel.Own
 -- um pedido por vez; a recusa vira aviso. Devolve se deu certo e, no "Who", a lista das pessoas
 function StorePanel.Ask(button: GuiObject?, action: string, id: string?, to: number?, name: string?): (boolean, any)
 	if asking then
-		return false, nil
+		return false, "Wait" -- outro pedido ainda está no ar
 	end
 	asking = true
 	local called, ok, reason, got = pcall(function()
