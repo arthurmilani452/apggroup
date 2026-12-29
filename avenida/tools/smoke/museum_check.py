@@ -222,7 +222,7 @@ local ok, err = pcall(function()
 	Registry.Tutorial = nil
 	r.lesson = #lessons == 1 and lessons[1][1] and lessons[1][2] == "RegisterDone" and lessons[1][3] == "MuseuSol"
 	local m = Carry.Get(a)
-	r.won = Museum.Player() == nil and pedestal:GetAttribute("HeldBy") == 0 and m ~= nil and m.Amount == 1100 and m.Kind == "shop" and m.ShopId == "MuseuSol"
+	r.won = Museum.Player() == nil and pedestal:GetAttribute("HeldBy") == 0 and m ~= nil and m.Amount == 2600 and m.Kind == "shop" and m.ShopId == "MuseuSol"
 	r.wonEnd = last("MuseumEnd") and last("MuseumEnd").reason
 	r.robbed = last("Robbed")
 	r.noAlarm = sirens == 0 and not Shops.AlarmOn("MuseuSol")
@@ -347,13 +347,13 @@ def check(result):
     robbed = r.get("robbed") or {}
     row(r.get("lesson") is True, "vencer avisa o tutorial uma vez, como o caixa das lojas")
     row(r.get("won") is True and r.get("wonEnd") == "won" and robbed.get("first") is True and robbed.get("shopId") == "MuseuSol" and r.get("noAlarm") is True,
-        f"acertar os quatro dá o malote de $1.100, sem alarme, e avisa a primeira vez ({r.get('won')}, {r.get('wonEnd')}, {robbed}, sem alarme {r.get('noAlarm')})")
+        f"acertar os quatro dá o malote de $2.600, sem alarme, e avisa a primeira vez ({r.get('won')}, {r.get('wonEnd')}, {robbed}, sem alarme {r.get('noAlarm')})")
     row(r.get("bag") is True and 1 < r.get("bagSize", 0) < 6, f"a máscara vai nas costas (tamanho {r.get('bagSize')})")
     row(123 <= (r.get("cooldown") or 0) <= 125 and r.get("closed") is True, f"o museu fecha para quem venceu ({r.get('cooldown')} s)")
     d = r.get("delivered") or {}
-    row(r.get("before") == 0 and r.get("paid") == 1100 and d.get("amount") == 1100 and d.get("origin") == "MuseuSol" and r.get("empty") is True
+    row(r.get("before") == 0 and r.get("paid") == 2600 and d.get("amount") == 2600 and d.get("origin") == "MuseuSol" and r.get("empty") is True
         and (r.get("stats") or {}).get("Robberies") == 1 and (r.get("stats") or {}).get("ShopsRobbed") == {"MuseuSol": True} and r.get("parts") == 5,
-        f"a entrega paga $1.100 uma vez só e soma peças num save antigo (pago {r.get('paid')}, {r.get('stats')}, peças {r.get('parts')})")
+        f"a entrega paga $2.600 uma vez só e soma peças num save antigo (pago {r.get('paid')}, {r.get('stats')}, peças {r.get('parts')})")
     w = r.get("wrong") or {}
     row(w.get("over") is True and w.get("reason") == "wrong" and w.get("sirens") == 1 and w.get("on") is True and w.get("light") is True and w.get("bag") is False
         and 5 <= w.get("wait", 0) <= 6 and w.get("note") == "MUSEUM_WRONG" and r.get("retryBlocked") is True, f"errar encerra, toca o alarme e não dá malote ({w})")

@@ -465,20 +465,23 @@ Config.RaidTip = { First = 240, Every = 420, Minutes = 1.5, Again = 0.4, Tick = 
 ---------------------------------------------------------------------
 -- Start = distância da borda da praça; Weapon = arma recomendada da zona (placa)
 -- Drops: { Kind = "Decoder" | "Piston" | "Parts" | "Blueprint", Id, Chance 0..1, Count }
+-- Money: o Quiosque era 300 e o Posto 1.500 até 29/12. Do nível 4 ao 7 da base a máquina rendia de duas a cinco vezes o caixa da melhor loja ao alcance:
+-- compensava ficar parado. Com 900 e 3.500 o caixa rende por minuto pelo menos metade da máquina (caixas_spec); na simulação o nível 10 chega 5 a 7 minutos
+-- antes e o 30 no mesmo tempo
 Config.Shops = {
 	Pastelaria = {
 		Zone = 1, Start = 150, Side = 1, Hold = 3, Money = 60, Reopen = 20, Weapon = "Soco", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.05, Count = 1 } },
 	},
 	Quiosque = {
-		Zone = 2, Start = 430, Side = -1, Hold = 4, Money = 300, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 430, Side = -1, Hold = 4, Money = 900, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 1 },
 		},
 	},
 	Posto = {
-		Zone = 3, Start = 670, Side = 1, Hold = 6, Money = 1500, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Zone = 3, Start = 670, Side = 1, Hold = 6, Money = 3500, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.25, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 2 },
@@ -535,7 +538,7 @@ Config.Shops = {
 Config.BigHeists = {
 	MuseuSol = {
 		Zone = 3, Start = 635, Side = -1, Weapon = "TacoMadeira", -- lugar e arma sugerida, para a lista de golpes (Shared/HeistBook)
-		Money = 1100, Hold = 1, Keys = 4, Seconds = 16, Reopen = 125, Retry = 6, PromptDistance = 8, Leave = 12,
+		Money = 2600, Hold = 1, Keys = 4, Seconds = 16, Reopen = 125, Retry = 6, PromptDistance = 8, Leave = 12,
 		AnswerRate = 8, BackModel = "MuseuReliquia",
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.35, Count = 1 },
@@ -572,14 +575,14 @@ Config.SmallShops = {
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
 	},
 	Sorveteria = {
-		Zone = 2, Start = 263.5, Side = -1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 263.5, Side = -1, Hold = 2.4, Money = 495, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.10, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.5, Count = 1 },
 		},
 	},
 	Brinquedos = {
-		Zone = 3, Start = 575.5, Side = -1, Hold = 3.6, Money = 800, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Zone = 3, Start = 575.5, Side = -1, Hold = 3.6, Money = 1900, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 1 },
@@ -603,14 +606,14 @@ Config.SmallShops = {
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
 	},
 	Surf = {
-		Zone = 2, Start = 450, Side = 1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 450, Side = 1, Hold = 2.4, Money = 495, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.10, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.5, Count = 1 },
 		},
 	},
 	Fosseis = {
-		Zone = 3, Start = 696, Side = -1, Hold = 3.6, Money = 800, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Zone = 3, Start = 696, Side = -1, Hold = 3.6, Money = 1900, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 1 },
@@ -1400,7 +1403,7 @@ Config.Trophies = {
 	Later = { "PetShop", "Surf", "Fosseis", "Tenis", "Antiquario", "Cambio" } :: { string },
 	Body = { -3.45, 3.45, -1.1, 0.95, 8.6 }, -- a caixa que não deixa atravessar: { X0, X1, Z0, Z1, Top }
 	Board = { 0, 9.17, 1.02, 4.3, 1 }, -- a placa pintada à mão: o meio (x, y, z), a largura e a altura
-	Prize = { 60, 300, 1500, 8000, 40000, 200000 },
+	Prize = { 60, 900, 3500, 8000, 40000, 200000 },
 	Event = "trofeu", EventZone = "estante_zona", -- Analytics: item e zona; valor da zona = o prêmio
 	Gold = { 255, 197, 61 }, Shade = { 58, 48, 92 }, -- os pés da estante completa e a sombra dos que faltam (só o dono vê); o ouro dos troféus é o das vitrines (ShineRules)
 	-- a tela (TrophyShelf): as miniaturas só nas estantes perto da câmera (as Max mais próximas), PerFrame por quadro; com gráficos leves só na própria
@@ -5264,9 +5267,9 @@ end
 -- O BANCO COFRÃO, na zona 6 (Shared/CofraoRules, Game/Cofrao, builder/cofrao.py, StarterPlayerScripts/CofraoScreen e CofraoWorld): um golpe
 -- do servidor inteiro. Só existe com a zona 6 aberta (Config.Map.ActiveZones): sem ela não há prédio, golpe nem linha no celular.
 -- A conta do dinheiro, na escada das zonas 1 a 5 (o tests/cofrao_spec refaz):
---   o caixa da loja grande de cada zona: 60, 300, 1.500, 8.000 e 40.000, umas 5 vezes a de antes   -> o caixa da zona 6 seria Register = 200.000
---   por minuto de roubo (ida, segurar e volta, na velocidade de quem está naquela zona): 59, 213, 890, 4.260 e 19.500, umas 4,3 vezes a de
---   antes -> a zona 6 pede uns 83.000 por minuto. O Banco abre a cada 5,6 minutos (Reopen e mais o golpe): com as 14 pilhas (Full, três
+--   o caixa da loja grande de cada zona: 60, 900, 3.500, 8.000 e 40.000, em média 5 vezes a de antes   -> o caixa da zona 6 seria Register = 200.000
+--   por minuto de roubo (ida, segurar e volta, na velocidade de quem está naquela zona): 59, 640, 2.080, 4.260 e 19.500, em média 4,3 vezes a
+--   de antes -> a zona 6 pede uns 83.000 por minuto. O Banco abre a cada 5,6 minutos (Reopen e mais o golpe): com as 14 pilhas (Full, três
 --   caixas) dá 107.000 por minuto; quem pega o de sempre, três de cada quatro, 80.000. Metade das pilhas é o básico (Money, o do celular)
 -- Reopen = depois que a porta fecha (s): no simulador de horas (conta nossa, não medida com gente) o jogo inteiro segue no tamanho de hoje
 -- O lugar: o canto do fim da zona, com a rua passando reta do lado. Side = o lado da rua (-1: o esquerdo de quem sai da praça central); Back = da

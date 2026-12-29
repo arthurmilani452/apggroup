@@ -197,7 +197,7 @@ return function(t)
 	t.eq(A.Stage(0), 3)
 
 	-- o prêmio: uma viagem de roubo da zona da pessoa, que vem da arma dela; o iniciante tem o mínimo; quem mais bateu, um pouco a mais
-	local want = { { {}, 1, C.Prize.Least }, { { Soco = 1 }, 1, C.Prize.Least }, { { Soco = 1, Chinelo = 1 }, 2, 300 }, { { TacoMadeira = 2 }, 3, 1500 }, { { PeDeCabra = 1 }, 4, 8000 }, { { Estilingue = 1 }, 5, 40000 }, { { Pistola = 1 }, 5, 40000 } }
+	local want = { { {}, 1, C.Prize.Least }, { { Soco = 1 }, 1, C.Prize.Least }, { { Soco = 1, Chinelo = 1 }, 2, 900 }, { { TacoMadeira = 2 }, 3, 3500 }, { { PeDeCabra = 1 }, 4, 8000 }, { { Estilingue = 1 }, 5, 40000 }, { { Pistola = 1 }, 5, 40000 } }
 	for _, case in want do
 		t.eq(A.Zone(case[1]), case[2])
 		local plain, top = A.Prize(case[1], false), A.Prize(case[1], true)

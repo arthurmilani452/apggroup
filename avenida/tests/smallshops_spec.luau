@@ -26,7 +26,7 @@ return function(t)
 	local Vault = Config.BigHeists.Cofrao
 	local first = { "Padaria", "Sorveteria", "Brinquedos", "Arcade", "Relojoaria" }
 	local later = { PetShop = 1, Surf = 2, Fosseis = 3, Tenis = 4, Antiquario = 5, Cambio = 6 } -- as de 27/12 e a zona de cada uma
-	local money = { 35, 165, 800, 4400, 22000, 80000 }
+	local money = { 35, 495, 1900, 4400, 22000, 80000 }
 	local ids, zoneOf = table.clone(first), {}
 	for zone, id in first do
 		zoneOf[id] = zone
