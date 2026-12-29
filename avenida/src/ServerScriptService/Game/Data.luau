@@ -67,7 +67,7 @@ local function defaultData()
 		Trail = 0, -- o começo: as notas do caminho que ele já pegou, um bit por nota (Shared/StartRules)
 		Stats = { Robberies = 0, Invasions = 0, Loot = 0, Delivered = 0, InvasionTries = 0, FirstHeistLogged = false, FirstInvasionLogged = false, ShopsRobbed = {} },
 		SaveSeq = 0,
-		Week = { Key = "", Earned = 0 }, -- ranking: o que ganhou na semana Key (RankingRules.AddEarned zera na semana nova)
+		Week = { Key = "", Earned = 0, Heists = 0 }, -- ranking: o que ganhou e quantos roubos entregou na semana Key (RankingRules zera os dois na semana nova)
 		-- a loja de Robux: o skate escolhido, festas pagas a dar, os recibos, o turbo que resta (s), se o turbo do kit já entrou, a roupa e o rastro
 		-- escolhidos e o dia em que pediu para não ver mais ofertas (StoreRules)
 		Store = { Style = "Classico", Owed = 0, Receipts = {}, Turbo = 0, Kit = false, Outfit = "", Trail = "", Quiet = 0 },
