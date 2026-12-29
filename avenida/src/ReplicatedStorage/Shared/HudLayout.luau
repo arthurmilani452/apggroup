@@ -110,8 +110,13 @@ function HudLayout.Belt(s: Screen, weapons: number, kinds: number): (number, Pou
 	while shown > 1 and slot * W.Pouch.Wide[shown] > free do
 		shown -= 1
 	end
+	-- no computador com o cinto cheio, ela sobe com todos os tipos em vez de esconder algum
+	local lift = not s.Touch and belt > 0 and shown < math.min(kinds, #W.Pouch.Wide)
+	if lift then
+		shown = math.min(kinds, #W.Pouch.Wide)
+	end
 	local wide = math.floor(slot * W.Pouch.Wide[shown])
-	local up = tall or (belt > 0 and wide > free)
+	local up = tall or lift or (belt > 0 and wide > free)
 	return if up then belt elseif belt > 0 then belt + W.Gap + wide else wide, { W = wide, Kinds = shown, Up = up }
 end
 

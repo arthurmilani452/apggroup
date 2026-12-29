@@ -3041,6 +3041,7 @@ Config.Animations = {
 	WheelSit = "", ParasolFly = "", -- a Roda das Frutas: sentado na cabine e pendurado no guarda-sol (laços)
 	Estalo = "", -- a vingança: estalando os dedos na casa de quem roubou ele
 	PetDog = "", -- o carinho no cachorro da casa: num joelho, esfregando a barriga dele
+	NetHop = "", -- as pernas presas na rede: pulando no lugar (laço)
 	-- Seguranças (Task 23): as animações R15 padrão do próprio Roblox (do Roblox, públicas: tocam em qualquer jogo).
 	-- São as do script Animate que o Players:CreateHumanoidModelFromDescription põe no boneco R15 (idle.Animation1,
 	-- walk.WalkAnim, run.RunAnim), conferidas num servidor de verdade pelo avenida/tools/smoke/guards_check.py.
@@ -3071,7 +3072,6 @@ for name, id in {
 	LancaRedeDraw = "", LancaRedeHold = "", LancaRedeRun = "", LancaRedeA = "", LancaRedeB = "", LancaRedeC = "", LancaRedeHurt = "", LancaRedeKO = "",
 	EscopetaEspumaDraw = "", EscopetaEspumaHold = "", EscopetaEspumaRun = "", EscopetaEspumaA = "", EscopetaEspumaB = "", EscopetaEspumaC = "", EscopetaEspumaHurt = "", EscopetaEspumaKO = "",
 	BazucaGranaDraw = "", BazucaGranaHold = "", BazucaGranaRun = "", BazucaGranaA = "", BazucaGranaB = "", BazucaGranaC = "", BazucaGranaHurt = "", BazucaGranaKO = "",
-	NetHop = "", -- as pernas presas na rede: pulando no lugar (laço)
 } do
 	(Config.Animations :: any)[name] = id
 end

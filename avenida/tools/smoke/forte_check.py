@@ -24,7 +24,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 CLIENT = ("UISound", "Skin", "UIKit", "Toy", "Juice", "BodyAnim", "FX", "NoteRain", "ModelCull", "ArmoredTruck")
-SERVER = ("Registry", "Models", "Bonus", "NoteRain", "Armored", "Combat")
+SERVER = ("Registry", "Models", "Bonus", "NoteRain", "Armored", "Pace", "Combat")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 
 
