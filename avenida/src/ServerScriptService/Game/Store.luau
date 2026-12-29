@@ -826,6 +826,9 @@ function Store.Init()
 				dress(player)
 			end
 		end)
+		if player.Character then -- o corpo chegou antes de a gente começar a ouvir
+			task.spawn(NameTag.Paint, player)
+		end
 	end
 	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do

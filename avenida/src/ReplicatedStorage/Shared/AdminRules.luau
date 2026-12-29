@@ -27,7 +27,10 @@ local A = {
 	Keep = 20, -- quantas ações o registro guarda (só na memória do servidor)
 	Again = 4, -- (s) quanto tempo o botão espera o segundo toque
 	Late = 12, -- (s) sem resposta do servidor: o painel volta a aceitar toques
-	Tag = { W = 220, H = 66, Up = 2.2 }, -- o selo e o nome em cima da cabeça: o tamanho e a altura (studs)
+	-- o nome em cima da cabeça, com o cargo em cima dele: W x H com o cargo, Plain a altura de quem só tem o nome (pontos); Air = o ar entre o topo da
+	-- cabeça, com cabelo, chapéu ou coroa, e o pé da etiqueta; Tall = no máximo quanto o cabelo ou o chapéu sobe a etiqueta (studs)
+	-- Check = de quanto em quanto tempo a tela confere (s), de quem está a menos de Far da câmera (studs)
+	Tag = { W = 220, H = 66, Plain = 30, Air = 0.35, Tall = 3.5, Check = 0.25, Far = 150 },
 	-- o recado na tela de todos, na coluna dos avisos do alto. Wait: quanto espera a tela ficar livre (s); Stay: o mínimo e o máximo na tela, e quantas
 	-- letras a pessoa lê por segundo; Lines: no máximo tantas linhas; Most: quantos esperam na fila
 	Note = { Rim = "#FFC21F", W = 640, Air = 20, Letter = 27, Line = 33, Lines = 5, Pad = 22, Head = 34, Foot = 20, Art = 96, Seal = 36, Wait = 120, Check = 0.25, Stay = { 5, 11 }, Read = 13, Out = 0.25, Most = 3 },

@@ -10,6 +10,7 @@
 	  CrownFX.Start()                      liga tudo (ClientMain)
 	  CrownFX.Won(dados) -> boolean        a entrega que trouxe a coroa ({ From, Count }): a cena. false = agora não dá, fica só o aviso
 	  CrownFX.Seat(terreno) -> (CFrame?, número)   onde ela pousa ali, com a frente (+Z) para a praça, e o tamanho
+	  CrownFX.Worn(UserId) -> { peças }    a coroinha que essa pessoa tem na cabeça agora ({} = nenhuma): o nome vai por cima dela (NameLift)
 	  CrownFX.Card(parent) -> Frame        o cartão parado (as fotos de conferência usam)
 	Sem o modelo (ID 0), a coroa é montada em peças redondas (Shared/DisputeLook).
 ]]
@@ -25,6 +26,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local LevelBook = require(Shared:WaitForChild("LevelBook"))
 local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local CrownRules = require(Shared:WaitForChild("CrownRules"))
+local HeadTop = require(Shared:WaitForChild("HeadTop"))
 local DisputeLook = require(Shared:WaitForChild("DisputeLook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
@@ -338,22 +340,6 @@ end
 -- A coroinha na cabeça
 ---------------------------------------------------------------------
 
--- a altura do que está na cabeça (cabelo, gorro, chapéu), a partir do meio dela. Asa, brinco e mochila não contam
-local function topOf(character: Model, head: BasePart): number
-	local bare = head.Size.Y / 2
-	local top = bare
-	for _, thing in character:GetChildren() do
-		local handle = if thing:IsA("Accessory") then thing:FindFirstChild("Handle") else nil
-		if handle and handle:IsA("BasePart") and handle.Transparency < 0.9 then
-			local at = head.CFrame:PointToObjectSpace(handle.Position)
-			if math.abs(at.X) < head.Size.X * 0.45 and math.abs(at.Z) < head.Size.Z * 0.75 and at.Y > -0.35 * head.Size.Y then
-				top = math.max(top, at.Y + handle.Size.Y / 2)
-			end
-		end
-	end
-	return math.min(top, bare + L.Head.Tall)
-end
-
 local function undress()
 	if hat then
 		MalaModel.Drop(hat.Rig)
@@ -370,7 +356,7 @@ local function wear()
 		undress()
 		return
 	end
-	local top = topOf(character, head)
+	local top = HeadTop.Of(character, head, L.Head.Tall)
 	local now = hat
 	if now and (now.Head ~= head or now.User ~= id or math.abs(now.Top - top) > 0.06 or not now.Rig.Model.Parent or Kit.Late(now.Rig)) then
 		undress()
@@ -394,6 +380,10 @@ local function wear()
 	for _, part in (now :: any).Rig.Parts do
 		part.LocalTransparencyModifier = veil
 	end
+end
+
+function CrownFX.Worn(userId: number): { BasePart }
+	return if hat and hat.User == userId then hat.Rig.Parts else {}
 end
 
 ---------------------------------------------------------------------

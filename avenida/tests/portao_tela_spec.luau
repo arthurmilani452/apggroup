@@ -85,8 +85,7 @@ return function(t)
 			w.plot.Attributes.Owner = owner
 			w.scan()
 			for name, sky in walls do
-				local gone = mine and name ~= "SkyL" and name ~= "SkyBack"
-				t.check(sky.CanCollide == not gone and sky.CanQuery == not gone, label .. ", " .. name .. if gone then ": na tela do dono ela não está lá: o toque na placa da esteira passa" else ": continua segurando")
+				t.check(sky.CanCollide and sky.CanQuery, label .. ", " .. name .. ": na tela " .. (if mine then "do dono da base" else "dos outros") .. " a parede de cima do muro continua lá")
 			end
 		end
 

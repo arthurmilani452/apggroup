@@ -170,6 +170,17 @@ local ok, err = xpcall(function()
 	task.wait(0.4)
 	r.marks = { dono.marks.GameOwner, dono.marks.OwnerSeal, ze.marks.GameOwner == nil and ze.marks.OwnerSeal == nil }
 	r.tags = { tag(dono), tag(ze) }
+	-- o nome fica em cima da cabeça, com o que houver nela; e o Roblox troca a cabeça quando o visual acaba de carregar
+	do
+		local HeadTop = require(game:GetService("ReplicatedStorage").Shared.HeadTop)
+		local gui, head = dono.Character.NameTag, dono.Character.Head
+		local over = gui.StudsOffsetWorldSpace.Y - HeadTop.Of(dono.Character, head, 9)
+		local fresh = head:Clone()
+		head:Destroy()
+		fresh.Parent = dono.Character
+		task.wait(0.1)
+		r.over = { math.floor(over * 100 + 0.5) / 100, gui.SizeOffset.Y, gui.Adornee == fresh, gui.Adornee ~= nil and gui.Adornee.Parent == dono.Character }
+	end
 	-- a tela do dono pede, o servidor responde só a ele
 	local function ask(who, ...)
 		table.clear(replies)
@@ -358,15 +369,16 @@ def check_server(result):
         (g("group")[0] and g("group")[1] == {"Owner": False, "Id": True}, f"o Roblox diz quem é o dono do grupo, e não é a mesma conta ({g('group')})"),
         (g("topic") == "AdmRecado" and g("store") == "AdmVip_v1", f"o canal e a DataStore ({g('topic')}, {g('store')})"),
         (g("marks") == [True, True, True], f"só o dono ganha o painel e o selo ({g('marks')})"),
-        (g("tags") == [["Owner", "None", True, "Dono"], ["nenhum", "Viewer", False, ""]], f"o selo num corpo de verdade; os outros com o nome de sempre ({g('tags')})"),
+        (g("tags") == [["Owner", "None", True, "Dono"], ["Plain", "None", False, "Ze"]], f"o selo num corpo de verdade; os outros só com o nome ({g('tags')})"),
+        (g("over") == [0.35, 0.5, True, True], f"o pé da etiqueta acima da cabeça, e presa na cabeça nova quando o Roblox troca ({g('over')})"),
         (g("stranger") == [0] * 6 and g("quiet") == [0, 0, 0, True, True], f"quem não é o dono: silêncio, e nada acontece ({g('stranger')}, {g('quiet')})"),
         (g("look") == ["State"] and g("state")[:3] == [2, True, True], f"o painel recebe as pessoas, e a resposta cabe num remoto ({g('state')[:3]})"),
         (g("say")[0] == [True, "ADM_SAY_DONE"] and g("say")[1] == [True, "ADM_SAY_DONE"] and g("say")[2:4] == ["Oi, gente!", "Evento hoje!"], f"o recado sai ({g('say')[:4]})"),
         (g("say")[4][0] == "AdmRecado" and json.loads(g("say")[4][1])["Text"] == "Evento hoje!" and len(g("say")[4][1]) < 1000, f"e vai para os outros servidores ({g('say')[4]})"),
         (g("cut") == [False, "ADM_FILTER_CUT"] and g("filter") == [False, "ADM_FILTER_DOWN"] and g("unsaid") == 2, f"o filtro cortou ou caiu: não sai ({g('cut')}, {g('filter')})"),
         (g("other") == ["de outro servidor", 3], f"o dos outros aparece, o eco do daqui não ({g('other')})"),
-        (vip[0] == [True, "ADM_VIP_DONE"] and vip[1] is True and vip[2] == ["Vip", "None", False, "Ze"] and vip[3] and vip[4] == "Ze ADM_VIP_GOT" and vip[5], f"o VIP de presente vale na hora, com o nome dourado ({vip})"),
-        (novip[0] == [True, "ADM_NOVIP_DONE"] and novip[1] and novip[2] == ["nenhum", "Viewer", False, ""] and not novip[3] and novip[4] == "Ze ADM_VIP_OVER" and novip[5], f"tirou: volta o nome comum ({novip})"),
+        (vip[0] == [True, "ADM_VIP_DONE"] and vip[1] is True and vip[2] == ["Vip", "None", True, "Ze"] and vip[3] and vip[4] == "Ze ADM_VIP_GOT" and vip[5], f"o VIP de presente vale na hora, com o nome dourado ({vip})"),
+        (novip[0] == [True, "ADM_NOVIP_DONE"] and novip[1] and novip[2] == ["Plain", "None", False, "Ze"] and not novip[3] and novip[4] == "Ze ADM_VIP_OVER" and novip[5], f"tirou: volta o nome comum ({novip})"),
         (g("paid")[0] == "Paid" and g("paid")[4] is True and g("paid")[5][0] == "Vip", f"quem comprou continua com o dele ({g('paid')})"),
         (g("gift") == ["Given", True], f"o presente guardado chega na entrada ({g('gift')})"),
         (g("find") == [[False, "ADM_NAME_NONE"], [True]], f"achar pelo nome ({g('find')})"),
@@ -376,7 +388,7 @@ def check_server(result):
         (g("bandown") == [False, "ADM_BAN_DOWN"], f"o Roblox recusou: o dono sabe ({g('bandown')})"),
         (g("unban")[0] == [True, "ADM_UNBAN_DONE"] and g("unban")[1] == {"UserIds": [77], "ApplyToUniverse": True}, f"tirar o banimento ({g('unban')})"),
         (g("kick")[0] == [True, "ADM_KICK_DONE"] and "dono do jogo" in (g("kick")[1] or ""), f"expulsar, com um texto educado ({g('kick')})"),
-        (g("seal") == [[True], True, True, ["nenhum", "Viewer", False, ""], False], f"o selo desligado some, e o painel continua ({g('seal')})"),
+        (g("seal") == [[True], True, True, ["Plain", "None", False, "Dono"], False], f"o selo desligado some, e o painel continua ({g('seal')})"),
         (g("sealon") == [[True], ["Owner", "None", True, "Dono"]], f"e volta ({g('sealon')})"),
         (g("untouched") == [True, 1], f"nenhum save foi tocado ({g('untouched')})"),
         (not [x for x in result["logs"] if "Admin" in x["text"] or "NameTag" in x["text"] or "Store" in x["text"]], f"nenhum erro no Output ({result['logs'][:3]})"),

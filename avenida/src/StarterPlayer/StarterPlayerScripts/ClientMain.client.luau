@@ -1343,6 +1343,9 @@ for name, start in
 			end)
 		end,
 		GoldLook = GoldLook.Start,
+		NameLift = function() -- o nome e o cargo por cima do cabelo, do chapéu e da coroa
+			(require(script.Parent:WaitForChild("NameLift")) :: any).Start()
+		end,
 		DoorFX = DoorFX.Start,
 		HomeInside = Home.Inside,
 		HomeScene = Home.Scene,

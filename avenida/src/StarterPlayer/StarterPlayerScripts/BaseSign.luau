@@ -5,12 +5,18 @@
 	                                                 Buy(botão) = tocou no preço; Look(botão) = o segundo botão, menor (trocar o visual)
 	  sign.Paint(título, ganho, preço?, dá para comprar?)       preço nil = no máximo: o botão some
 	  sign.Drop()
+	Entre a câmera e a placa pode estar a frente do muro, que é invisível mas segura o corpo de todos, e o Roblox não deixa o toque passar por ela.
+	Aí o toque chega aqui como um toque no mundo, e a placa vê sozinha se ele caiu num botão dela:
+	  BaseSign.Spot(ponto na chapa, largura, altura, tela) -> Vector2   onde o toque caiu, em pontos da tela
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
+local CombatRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatRules"))
 local Locale = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Locale"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -18,11 +24,46 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local BaseSign = {}
 
 local C = UI.Colors
+local PASS = 8 -- quantas peças que se vê através o toque atravessa, no máximo
 
 export type Sign = {
 	Folder: Folder, Gui: SurfaceGui, Button: TextButton, Alert: BillboardGui,
 	Paint: (string, string, string?, boolean) -> (), Drop: () -> (),
 }
+
+-- a frente da chapa olha para o -Z dela: a direita de quem lê é o -X, e o alto da tela é o +Y
+function BaseSign.Spot(point: Vector3, wide: number, tall: number, canvas: Vector2): Vector2
+	return Vector2.new((0.5 - point.X / wide) * canvas.X, (0.5 - point.Y / tall) * canvas.Y)
+end
+
+local function inside(button: GuiObject, spot: Vector2): boolean
+	local at, size = button.AbsolutePosition, button.AbsoluteSize
+	return button.Visible and button.Active and spot.X >= at.X and spot.Y >= at.Y and spot.X <= at.X + size.X and spot.Y <= at.Y + size.Y
+end
+
+-- o ponto da chapa que esse toque acertou, atravessando só o que se vê através (a frente do muro, a grade). nil = outra coisa no caminho
+local function hit(board: BasePart, x: number, y: number, far: number): Vector3?
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return nil
+	end
+	local ray = camera:ViewportPointToRay(x, y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { Players.LocalPlayer.Character :: Instance? }
+	for _ = 1, PASS do
+		local result = Workspace:Raycast(ray.Origin, ray.Direction * far, params)
+		if not result then
+			return nil
+		elseif result.Instance == board then
+			return if board.CFrame:VectorToObjectSpace(result.Normal).Z < -0.9 then board.CFrame:PointToObjectSpace(result.Position) else nil
+		elseif not CombatRules.Passes(result.Instance) then
+			return nil
+		end
+		params:AddToFilter(result.Instance)
+	end
+	return nil
+end
 
 function BaseSign.New(o: { Name: string, Frame: CFrame, Size: any, Buy: (TextButton) -> (), Look: ((TextButton) -> ())? }): Sign
 	local P = o.Size
@@ -57,10 +98,12 @@ function BaseSign.New(o: { Name: string, Frame: CFrame, Size: any, Buy: (TextBut
 	local title = UI.label({ Name = "Title", Position = UDim2.fromScale(0.05, 0.06), Size = UDim2.fromScale(0.9, 0.25), Text = "", TextColor3 = C.Action, Parent = screen })
 	local gain = UI.label({ Name = "Gain", Position = UDim2.fromScale(0.05, 0.33), Size = UDim2.fromScale(0.9, 0.2), Text = "", TextColor3 = C.Gain, Parent = screen })
 	local wide = if o.Look then 0.54 else 0.8 -- com os dois botões, o do preço é o maior
+	local pressed = 0 -- a hora do último toque que valeu: o mesmo dedo não compra duas vezes
 	local button: TextButton
 	button = UI.button({
 		Name = "Buy", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(if o.Look then 0.05 + wide / 2 else 0.5, 0.58), Size = UDim2.fromScale(wide, 0.34), BackgroundColor3 = C.Buy, Parent = screen,
 	}, "", function()
+		pressed = os.clock()
 		o.Buy(button)
 	end)
 	local look: TextButton? = nil
@@ -69,10 +112,42 @@ function BaseSign.New(o: { Name: string, Frame: CFrame, Size: any, Buy: (TextBut
 		made = UI.button({
 			Name = "Look", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.95, 0.58), Size = UDim2.fromScale(0.33, 0.34), BackgroundColor3 = C.Purple, Parent = screen,
 		}, Locale.T("MINT_LOOK"), function()
+			pressed = os.clock();
 			(o.Look :: any)(made)
 		end)
 		look = made
 	end
+	-- o toque que a frente do muro segurou (processed = a tela já o usou)
+	local function world(x: number, y: number, processed: boolean)
+		if processed or not screen.Enabled then
+			return
+		end
+		task.delay(0.1, function() -- se o botão recebeu o toque do jeito dele, este não conta
+			local point = if os.clock() - pressed > 0.4 and screen.Parent then hit(board, x, y, P.Far) else nil
+			if not point then
+				return
+			end
+			local spot = BaseSign.Spot(point, P.W, P.H, screen.AbsoluteSize)
+			if inside(button, spot) then
+				pressed = os.clock()
+				o.Buy(button)
+			elseif look and inside(look, spot) then
+				pressed = os.clock();
+				(o.Look :: any)(look)
+			end
+		end)
+	end
+	local links = {
+		UserInputService.TouchTapInWorld:Connect(function(at: Vector2, processed: boolean)
+			world(at.X, at.Y, processed)
+		end),
+		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				local at = UserInputService:GetMouseLocation() -- (o do InputObject não conta a barra do alto)
+				world(at.X, at.Y, processed)
+			end
+		end),
+	}
 	local alert = Instance.new("BillboardGui")
 	alert.Name = "Alert"
 	alert.Size = UDim2.fromScale(2, 2.6)
@@ -104,6 +179,9 @@ function BaseSign.New(o: { Name: string, Frame: CFrame, Size: any, Buy: (TextBut
 			end
 		end,
 		Drop = function()
+			for _, link in links do
+				link:Disconnect()
+			end
 			screen:Destroy()
 			folder:Destroy()
 		end,

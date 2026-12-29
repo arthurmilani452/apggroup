@@ -117,7 +117,8 @@ Config.Plots = {
 	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
 	-- People = quem não tem terreno. As pessoas não batem umas nas outras: em cima da cabeça de um amigo dava para pular o muro
 	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot", People = "People" },
-	Sky = 40, -- a parede invisível em cima do muro e do portão vai até esta altura: para entrar, só arrombando o portão
+	Sky = 80, -- a parede invisível em cima do muro e do portão vai até esta altura (o trampolim da praça joga a 33): ninguém passa por cima de nenhum muro, nem o
+	-- dono, nem de cima de um amigo; para entrar, só arrombando o portão. Ela segura o toque na tela: a placa da esteira, do lado de fora, sabe disso (BaseSign)
 }
 
 -- >>> RESETAR (Game/Reset): o "Redefinir" do menu do Roblox leva a pessoa para a base dela

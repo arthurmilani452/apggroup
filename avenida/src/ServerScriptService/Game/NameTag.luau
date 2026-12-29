@@ -1,19 +1,21 @@
 --[[
-	NameTag (servidor): o nome diferente em cima da cabeça. O selo DONO (só do dono do jogo: quem decide é o Game/Admin) ou o dourado do VIP
-	(Game/Store); sem nenhum dos dois, a etiqueta comum do Roblox. A etiqueta comum não muda de cor, por isso ela sai e esta entra no lugar. Quem se
-	esconde some com ela junto (o Escape desliga toda BillboardGui do corpo).
+	NameTag (servidor): o nome em cima da cabeça, com o cargo em cima dele: o selo DONO (só do dono do jogo: quem decide é o Game/Admin), o selo VIP
+	(Game/Store) ou só o nome, branco. A etiqueta comum do Roblox sai, porque ela não muda de cor nem desvia da coroa. O pé da etiqueta encosta no topo
+	do que há na cabeça (SizeOffset), então de perto e de longe ela nunca entra no cabelo; cada tela sobe mais para a coroa da avenida (NameLift).
+	Quem se esconde some com ela junto (o Escape desliga toda BillboardGui do corpo). Quem só tem o nome não vê o próprio, como no Roblox (NameLift).
 	  NameTag.Paint(player, character?)  arruma a etiqueta dele agora. Lê os atributos do jogador: OwnerSeal (o selo) e Vip
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local HeadTop = require(ReplicatedStorage.Shared.HeadTop)
 local Strings = require(ReplicatedStorage.Shared.Strings) :: any
 
 local NameTag = {}
 
 local V, T = Config.Store.Vip, require(ReplicatedStorage.Shared.AdminRules).Numbers.Tag
-local SEAL = Config.UI.Kit.Tones.Lendario -- as cores da plaquinha, de cima para baixo
+local SEALS: { [string]: { string } } = { Owner = Config.UI.Kit.Tones.Lendario, Vip = Config.UI.Kit.Tones.Epico } -- as cores da plaquinha, de cima para baixo
 local WHITE = Color3.new(1, 1, 1)
 
 local function ink(parent: Instance, thickness: number)
@@ -38,26 +40,25 @@ local function text(parent: Instance, name: string, at: UDim2, size: UDim2, word
 	return label
 end
 
--- a plaquinha dourada: tudo quadro e contorno, sem imagem (ninguém espera nada carregar)
-local function seal(gui: BillboardGui)
+-- a plaquinha do cargo: tudo quadro e contorno, sem imagem (ninguém espera nada carregar)
+local function seal(gui: BillboardGui, kind: string)
 	local plate = Instance.new("Frame")
 	plate.Name, plate.AnchorPoint, plate.BorderSizePixel, plate.BackgroundColor3 = "Seal", Vector2.new(0.5, 0), 0, WHITE
 	plate.Position, plate.Size = UDim2.new(0.5, 0, 0, 3), UDim2.fromScale(0.42, 0.42)
 	local round = Instance.new("UICorner")
 	round.CornerRadius, round.Parent = UDim.new(0.4, 0), plate
 	ink(plate, 3)
-	down(plate, SEAL[1], SEAL[2])
-	local word = text(plate, "Word", UDim2.fromScale(0.06, 0.15), UDim2.fromScale(0.88, 0.8), Strings.pt.ADM_SEAL, Enum.Font.LuckiestGuy) -- (essa letra nasce alta: desce um pouco)
-	word:SetAttribute("TextKey", "ADM_SEAL") -- a tela de cada um põe na língua dela (WorldSigns)
+	down(plate, SEALS[kind][1], SEALS[kind][2])
+	local word = text(plate, "Word", UDim2.fromScale(0.06, 0.15), UDim2.fromScale(0.88, 0.8), if kind == "Owner" then Strings.pt.ADM_SEAL else "VIP", Enum.Font.LuckiestGuy) -- (essa letra nasce alta: desce um pouco)
+	if kind == "Owner" then
+		word:SetAttribute("TextKey", "ADM_SEAL") -- a tela de cada um põe na língua dela (WorldSigns)
+	end
 	plate.Parent = gui
 end
 
 function NameTag.Paint(player: Player, body: Model?)
 	local character = body or player.Character
-	local function wanted(): string?
-		return if player:GetAttribute("OwnerSeal") == true then "Owner" elseif player:GetAttribute("Vip") == true then "Vip" else nil
-	end
-	if not character or not wanted() and not character:FindFirstChild("NameTag") then
+	if not character then
 		return
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
@@ -65,10 +66,9 @@ function NameTag.Paint(player: Player, body: Model?)
 	if not humanoid or not humanoid:IsA("Humanoid") or not head or not head:IsA("BasePart") then
 		return
 	end
-	local kind = wanted() -- (a espera pelo corpo pode ter mudado)
-	local owner = kind == "Owner"
+	local kind = if player:GetAttribute("OwnerSeal") == true then "Owner" elseif player:GetAttribute("Vip") == true then "Vip" else "Plain" -- (depois da espera pelo corpo)
 	local old = character:FindFirstChild("NameTag")
-	if (if old then old:GetAttribute("Kind") else nil) == kind then
+	if old and old:GetAttribute("Kind") == kind then
 		return
 	end
 	if character:GetAttribute("Hidden") == true then -- escondido, a etiqueta nova entregaria o lugar: espera sair
@@ -79,28 +79,33 @@ function NameTag.Paint(player: Player, body: Model?)
 	end
 	if old then
 		old:Destroy()
-		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer -- a etiqueta comum volta
 	end
-	if not kind then
-		return
-	end
+	local plain = kind == "Plain"
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NameTag"
 	gui:SetAttribute("Kind", kind)
 	gui.Adornee = head
-	gui.Size = if owner then UDim2.fromOffset(T.W, T.H) else UDim2.fromOffset(220, 46)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, if owner then T.Up else 1.9, 0)
+	gui.Size = UDim2.fromOffset(T.W, if plain then T.Plain else T.H)
+	gui.SizeOffset = Vector2.new(0, 0.5) -- o pé da etiqueta é que fica na altura, e não o meio: o tamanho dela é em pontos, e de perto o meio cairia na cabeça
+	gui.StudsOffsetWorldSpace = Vector3.new(0, HeadTop.Of(character, head, T.Tall) + T.Air, 0)
 	gui.MaxDistance = humanoid.NameDisplayDistance
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
-	if owner then
-		seal(gui)
-	else
-		text(gui, "Tag", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.4), "VIP", Enum.Font.Bangers)
+	if not plain then
+		seal(gui, kind)
 	end
-	down(text(gui, "Name", UDim2.fromScale(0, if owner then 0.53 else 0.38), UDim2.fromScale(1, if owner then 0.45 else 0.62), player.DisplayName, Enum.Font.FredokaOne), V.Light, V.Gold)
+	local name = text(gui, "Name", UDim2.fromScale(0, if plain then 0 else 0.53), UDim2.fromScale(1, if plain then 1 else 0.45), player.DisplayName, Enum.Font.FredokaOne)
+	if not plain then
+		down(name, V.Light, V.Gold)
+	end
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	gui.Parent = character
+	-- o Roblox troca a cabeça quando o visual acaba de carregar; presa na velha, a etiqueta cairia para o meio do corpo
+	character.ChildAdded:Connect(function(child)
+		if child.Name == "Head" and child:IsA("BasePart") and gui.Parent == character then
+			gui.Adornee = child
+		end
+	end)
 end
 
 return NameTag
