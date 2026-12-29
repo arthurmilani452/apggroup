@@ -3996,7 +3996,11 @@ Config.Models = {
 	PacPizza = 111302271049253,
 	PacSapato = 79141663053093,
 	PacSorvete = 105236378788613,
+	PainelLadroes = 0,
+	PainelQuadrilha = 0,
 	PainelRanking = 127986210553781,
+	PainelRicos = 0,
+	PainelTempo = 0,
 	PalcoEsteira = 97037344275230,
 	PalmeiraImperial = 117403570490872,
 	PanoCalca = 135307668977015,
@@ -5040,12 +5044,12 @@ Config.Natal = {
 	GiverHit = { 2.4, 5 }, -- a colisão dele, a única do Natal: um cilindro invisível em pé (diâmetro, altura)
 	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
 	-- os enfeites da praça: modelo, x, y, z, giro em graus, escala. Ângulo na praça: x = r cos(a), z = r sin(a); a avenida está em 0
-	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Só os bonecos de neve, no gramado (raio 52): um a 62
-	-- graus, ao lado do painel TOP DA SEMANA, e o outro a 255, entre os dois últimos caminhos (em 298 agora é o Ferro-Velho), de frente
+	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Só os bonecos de neve, no gramado (raio 52): um a 105
+	-- graus e o outro a 255, um espelho do outro, entre os caminhos (do lado da avenida ficam os painéis de líderes, sem nada na frente), de frente
 	-- para a árvore. O pé fica em -0,15, como as árvores e os postes do gerador. Dono, 27/12: "tirar essas bengalas na base" e "tirar
 	-- aquelas luz que estao nos postes que estao feias": as bengalas na boca dos caminhos e os varais da árvore aos postes saíram
 	Scene = {
-		{ "BonecoNeve", 24.41, -0.15, 45.91, 28, 1 }, { "BonecoNeve", -13.46, -0.15, -50.23, 195, 1 },
+		{ "BonecoNeve", -13.46, -0.15, 50.23, 345, 1 }, { "BonecoNeve", -13.46, -0.15, -50.23, 195, 1 },
 	} :: { { any } },
 	-- a árvore de noite: luzes quentes em volta dela (as lâmpadas de Neon brilham, mas não iluminam). Acendem e apagam com os postes
 	-- (o atributo NightLight; StarterPlayerScripts/NightLights), e com gráficos baixos ficam apagadas. Cada uma: x, y, z
@@ -5119,8 +5123,8 @@ Config.PlazaMonth = {
 			-- seis postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
 			-- gigantes de Olinda embaixo do arco, um de cada lado, de frente para quem vem da avenida e com os painéis do ranking nas costas
 			Scene = {
-				{ "Serpentina", 36.027, 0.2, 20.8, 0, 1.071 }, { "Serpentina", 10.767, 0.2, 40.183, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
-				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", 10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
+				{ "Serpentina", -40.183, 0.2, 10.767, 0, 1.071 }, { "Serpentina", -40.183, 0.2, -10.767, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
+				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", -10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
 				{ "GiganteLadrao", 41.5, 0, 30.5, -90, 1, 4, 9 }, { "GigantePolicial", 41.5, 0, -30.5, -90, 1, 4, 9 },
 			} :: { { any } },
 			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },
@@ -6267,7 +6271,6 @@ Config.Gang = {
 	Tick = 5, WriteEvery = 60, ReadEvery = 75, -- (s) o laço; gravar os pontos (e reler o bando); reler o placar da semana
 	Grace = 75, -- (s) depois da virada, até a última máquina ter gravado a semana que acabou
 	Top = 10,
-	Flip = 12, -- s de cada página do painel da semana, na praça (RankingBoards)
 	-- a bandeira no pilar do portão da base (GangMarks), em studs: Gate = o vão do portão; Top = o alto do pano; Wave = { altura, aperto, pressa } da
 	-- onda; Move = até onde o pano se mexe; Far e PatchFar = até onde se vê o emblema dela e o do malote
 	Flag = { Gate = 8, Pole = 10.4, Top = 10, Cloth = { 4.6, 3.1 }, Strips = 10, Badge = 2.5, Wave = { 0.2, 1.25, 3 }, Move = 120, Far = 260, PatchFar = 110 },

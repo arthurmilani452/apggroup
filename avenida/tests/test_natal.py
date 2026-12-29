@@ -116,7 +116,7 @@ def test_the_giver_stands_on_the_tree_base():
 # ---------------------------------------------------------------------------- os enfeites
 
 def test_the_scene_follows_the_plan():
-    """Só 2 bonecos de neve no raio 52, a 62 e 255 graus (em 298 é o Ferro-Velho), de frente para a árvore. As bengalas da boca dos caminhos e
+    """Só 2 bonecos de neve no raio 52, a 105 e 255 graus (do lado da avenida ficam os painéis de líderes), de frente para a árvore. As bengalas da boca dos caminhos e
     os varais da árvore aos postes saíram a pedido do dono (27/12): nada do Natal se pendura num poste nem fica na frente de uma base."""
     scene = _scene()
     assert {k: len(v) for k, v in scene.items()} == {"BonecoNeve": 2}

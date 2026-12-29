@@ -350,7 +350,7 @@ return function(t)
 		return select(2, string.gsub(text, piece, ""))
 	end
 	t.eq(count(code("Carry"), "Registry%.Ranking%.Earned"), 1, "Carry: só a entrega")
-	t.eq(count(code("Carry"), "Registry%.Ranking%.Heist"), 1, "Carry: cada malote entregue é um roubo da semana")
+	t.eq(count(code("Carry"), "pcall%(Registry%.Ranking%.Heist"), 1, "Carry: cada malote entregue é um roubo da semana")
 	t.eq(count(code("Invasion"), "Registry%.Ranking%.Earned"), 1, "Invasion: só a parte do invasor")
 	t.eq(count(code("Economy"), "Registry%.Ranking%.Earned"), 1, "Economy: um ganho (o cofre parado e a farm usam o mesmo)")
 	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Main.server.luau"), '"Economy", "Ranking"', 1, true) ~= nil, "Main liga o Ranking depois do Economy")

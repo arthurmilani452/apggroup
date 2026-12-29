@@ -54,9 +54,10 @@ PILE = dict(center=(7.35, -2.1), size=(4.0, 3.4, 3.0))
 # o ímã: onde ele pende (x, z: em cima da metade de fora da pilha, longe do toldo quando gira), o alto do cabo (o Pivot_Ima,
 # dentro do carrinho na ponta da lança) e o alto e o pé do ímã
 MAGNET = dict(at=(9.6, -2.1), cable_top=14.9, top=9.0, bottom=6.3)
-# os postes da borda da praça (graus; raio 41,6): longe da porta do Ferro-Velho e da frente dos painéis do ranking (os de 30 e 75 eram em 42 e 60, bem na
-# frente do TOP DA SEMANA; agora são o par do relógio da corrida e o do poste de 285, do outro lado)
+# os postes da borda da praça (graus; raio 41,6), do lado das bases. Os três do lado da avenida (LAMPS_OUT) saíram: ficavam na frente dos painéis de líderes
+# (dono: nada na frente dos rankings, nem poste); só sorteiam. De noite, quem clareia aqueles dois gramados são as luzes dos próprios painéis (ranking.py)
 LAMPS = (105, 135, 165, 195, 255, 30, 75, 285, 225)
+LAMPS_OUT = (30, 75, 285)
 # as 2 floreiras redondas: o pé, o raio na praça, os ângulos e o tamanho (diâmetro, altura)
 PLANTER = dict(y0=0.25, r=29.5, angles=(45, 225), d=7.0, h=1.0)
 
