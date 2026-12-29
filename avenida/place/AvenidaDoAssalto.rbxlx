@@ -12009,6 +12009,11 @@ Config.UI = {
 		DockGap = 12, Stiff = 190, Damp = 22, -- preso embaixo: a folga até a faixa preta e a mola que leva e traz
 		After = 0.7, -- encheu a volta: o botão estoura e some; se o lugar ainda valer, volta depois deste tempo
 		Burst = 0.32,
+		-- o primeiro roubo da vida (StartRules.FirstRob), no toque: o botão tem First.TouchPx na tela, o meio dele fica em X e Y (YTall com o celular em pé), em partes
+		-- dela: o caixa aparece lá em cima, debaixo da pílula, onde o dedão não chega. O analógico do Roblox é dos 40% da esquerda (em pé, dos 40% de baixo). Ele diz SEGURE!, e uma mão mostra como (a cada Every s: desce em
+		-- Down, segura até Up enquanto a volta enche, e levanta em Off); Hand = o tamanho dela, em partes do botão. Em qualquer lugar, quem dá um toque curto (menos de
+		-- Tap s) num botão de segurar lê SEGURE! por Hint s
+		First = { TouchPx = 80, X = 0.62, Y = 0.62, YTall = 0.52, Every = 2.8, Down = 0.3, Up = 1.8, Off = 0.25, Hand = 0.95 }, Tap = 0.6, Hint = 1.6,
 		Words = 2, Keep = 0.85, -- no toque o Roblox mostra vários de uma vez: só os Words mais perto têm texto (Keep: a folga de quem já tem)
 		-- a cor por ação (o ActionKey do prompt); o que não está aqui é azul
 		Colors = {
@@ -14997,6 +15002,12 @@ Config.Analytics = {
 	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
 	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
 	Toy = "minijogo", -- jogou um mini-jogo da esteira até o fim (valor: os acertos; campos: jogo, medalha e veio = do quadro ou sozinho)
+	-- o primeiro roubo por dentro, fora do funil (que não muda): só gente nova, cada passo uma vez por visita (valor: segundos desde que o boneco nasceu; campos: passo,
+	-- aparelho = como o botão apareceu na tela dela, e segurou = quanto tempo ela tinha segurado quando soltou). Rate = recados da tela por segundo
+	FirstRob = {
+		Event = "primeiro_roubo", Rate = 1, Devices = { Touch = "toque", Gamepad = "controle", Keyboard = "teclado" },
+		Steps = { Seen = "1 viu o botao", Began = "2 apertou", Quit = "3 soltou antes", Done = "4 roubou" }, Held = { { 0.5, "ate 0.5 s" }, { 1.5, "ate 1.5 s" }, { math.huge, "mais" } },
+	},
 	-- o funil do começo (Shared/FunnelRules, Game/Analytics): os passos de quem nunca jogou, na ordem, um por vez, para o painel Funil do Roblox. A ORDEM não muda depois de
 	-- publicada (o save guarda o número do último). Stay = segundos jogados do último passo; Fresh = com menos tempo de jogo que isto, e sem nada feito, é gente nova (s)
 	Funnel = {
@@ -15616,6 +15627,8 @@ Config.Malas = {
 -- A CONTA (25/12, simulador de horas, não medida com gente): o túnel não encurta o jogo. As seis paradas custam 44,75 milhões e poupam menos de duas
 -- horas de caminhada ao todo; quem compra chega ao fim depois de quem não compra, e mesmo de graça ele pouparia menos de 4%. É conforto e troféu, não
 -- atalho. Mudou um preço ou um tempo? Refaça.
+-- Price é o preço até o nível 10 da base; daí em diante ele acompanha a máquina (LevelRules.Price), como os pistões, o decodificador, os itens de fuga, o
+-- fôlego e os guardas da casa: ninguém lê o Price daqui para cobrar nem para mostrar.
 Config.Tunnel = {
 	House = 3,
 	Stops = {
@@ -25275,8 +25288,8 @@ function Formulas.VaultCap(houseLevel: number, farmLevel: number): number
 	return round(house.Minutes * 60 * Formulas.FarmIncome(farmLevel))
 end
 
--- custo do próximo nível da base ("Level") ou do fôlego; nil no último que está aberto
-function Formulas.UpgradeCost(kind: string, nextLevel: number): number?
+-- custo do próximo nível da base ("Level") ou do fôlego; nil no último que está aberto. base = o nível da base de quem compra: o preço do fôlego a acompanha
+function Formulas.UpgradeCost(kind: string, nextLevel: number, base: number?): number?
 	if kind == "Level" then -- o nível da base (LevelBook): sobe casa, prédio, muro, máquina e esteira de uma vez
 		local up, price = LevelRules.Next(nextLevel - 1)
 		return if up == nextLevel then price else nil
@@ -25285,7 +25298,7 @@ function Formulas.UpgradeCost(kind: string, nextLevel: number): number?
 	if u == nil or nextLevel < 1 or nextLevel > u.Max then
 		return nil
 	end
-	return round(u.CostBase * u.CostGrowth ^ (nextLevel - 1))
+	return LevelRules.Price(round(u.CostBase * u.CostGrowth ^ (nextLevel - 1)), base or 1)
 end
 
 -- velocidade de andar pelo nível da esteira (parte D: a esteira substitui a melhoria Velocidade)
@@ -29289,7 +29302,7 @@ return HomeAlarmRules
 	  HomeGuardRules.Clean(save)                 - { Dog, Guard, Name, Out } sem nada torto (sempre uma tabela nova): os níveis (0 = não tem), o nome (0 = o
 	                                               de fábrica) e quantos ladrões eles já puseram para correr
 	  HomeGuardRules.Def(what, nível)            - a linha do nível ("Dog" ou "Guard"), ou nil
-	  HomeGuardRules.Price(what, nível)          - quanto custa CHEGAR nesse nível; nil = não existe
+	  HomeGuardRules.Price(what, nível, base?)   - quanto custa CHEGAR nesse nível para quem tem a base nesse outro; nil = não existe
 	  HomeGuardRules.DogName(nome)               - o texto do nome escolhido; nil = o de fábrica
 	  HomeGuardRules.Kennel() / Rest() / Door()  - onde fica a casinha (x, z, yaw); onde ele deita na frente dela; para onde ela olha
 	  HomeGuardRules.InYard(x, z)                - dentro do quintal (onde ele pega gente)
@@ -29346,9 +29359,9 @@ function HomeGuardRules.Def(what: string, level: any): any?
 	return if list and type(level) == "number" then list[level] else nil
 end
 
-function HomeGuardRules.Price(what: string, level: number): number?
+function HomeGuardRules.Price(what: string, level: number, base: number?): number?
 	local def = HomeGuardRules.Def(what, level)
-	return if def then def.Price else nil
+	return if def then LevelRules.Price(def.Price, base or 1) else nil
 end
 
 function HomeGuardRules.DogName(name: any): string?
@@ -35751,6 +35764,9 @@ return LevelNews
 	  LevelRules.Migrate(save)                 -> uma vez na vida (save.Levels): o que a pessoa já gastou em casa, cercado, máquina e esteira vira o nível
 	  LevelRules.Scale(nível)                  -> quantas vezes a máquina rende mais que a do nível 10 (1 até ele): o que é medido nela (os tesouros) acompanha
 	  LevelRules.Loot(nível)                   -> quantas vezes mais vale o que se rouba
+	  LevelRules.Price(preço, nível)           -> quanto custa, para quem está nesse nível, o que tem preço de loja (pistão, decodificador, fumaça, skate, fôlego,
+	                                              guardas, túnel): os mesmos minutos da máquina de quem está no 10. Até ele é o preço da tabela; daí em diante sobe com o
+	                                              Scale, em dois algarismos ($27 mil, e não $26.538). Quem cobra e quem mostra perguntam aqui
 	  LevelRules.Stolen(quanto, dono, ladrão, rende?)  -> o dinheiro do cofre do outro na escala de quem leva: os mesmos minutos, da máquina dele. rende = o
 	                                              que a base do dono dá por segundo com os tesouros e os passes: sem isso, um amigo de nível baixo cheio deles fabricava dinheiro
 	  LevelRules.Income(renda)                 -> o Loot de quem tem essa renda da máquina (para quem só conhece a renda): os pisos e tetos em preço de loja crescem com ela
@@ -35875,6 +35891,16 @@ end
 
 function LevelRules.Loot(level: number): number
 	return math.max(1, INCOME[whole(level, 1, LAST)] * 3600 / Book.RobHour)
+end
+
+function LevelRules.Price(price: number, level: number): number
+	local times = LevelRules.Scale(level)
+	if times == 1 or price <= 0 then
+		return price
+	end
+	local money = price * times
+	local unit = 10 ^ (math.floor(math.log10(money)) - 1)
+	return math.floor(money / unit + 0.5) * unit
 end
 
 function LevelRules.Income(income: number): number
@@ -39553,6 +39579,7 @@ return MintLook
 ]]
 
 local HeistBook = require(script.Parent.HeistBook)
+local LevelRules = require(script.Parent.LevelRules)
 local NatalRules = require(script.Parent.NatalRules)
 local PurchaseRules = require(script.Parent.PurchaseRules)
 local Rng = require(script.Parent.Rng)
@@ -39773,7 +39800,7 @@ function MissionRules.Give(cfg: any, tools: any, profile: any, prize: Prize, inc
 		local fits = math.clamp(want, 0, math.max(0, tools[id].Max - have))
 		gift[id] = fits
 		-- não cabe: o preço da loja daria ao novato mais que as três missões juntas. Vira o que for menor
-		gift.Money += (want - fits) * math.min(tools[id].Price, MissionRules.Money(cfg.FullSeconds, income))
+		gift.Money += (want - fits) * math.min(LevelRules.Price(tools[id].Price, LevelRules.Level(profile)), MissionRules.Money(cfg.FullSeconds, income))
 		count[id] = have + fits
 	end
 	profile.Wallet = math.max(0, field(profile, "Wallet") + gift.Money)
@@ -40247,6 +40274,7 @@ return MuseumRules
 	state = data.Natal = { Day = dia do último presente, Count = quantos já pegou }; ausente ou estragado conta como nunca.
 ]]
 
+local LevelRules = require(script.Parent.LevelRules)
 local PurchaseRules = require(script.Parent.PurchaseRules)
 
 local NatalRules = {}
@@ -40330,7 +40358,7 @@ function NatalRules.Apply(cfg: any, config: any, data: any, now: number, income:
 	for _, id in TOOLS do
 		local have = PurchaseRules.EscapeCount(data, id)
 		local fits = math.clamp(gift[id], 0, math.max(0, config.Escape[id].Max - have))
-		gift.Money += (gift[id] - fits) * config.Escape[id].Price
+		gift.Money += (gift[id] - fits) * LevelRules.Price(config.Escape[id].Price, LevelRules.Level(data))
 		gift[id] = fits
 		tools[id] = have + fits
 	end
@@ -40950,6 +40978,7 @@ return NeighborRules
 
 local Config = require(script.Parent.Config)
 local CodeRules = require(script.Parent.CodeRules)
+local LevelRules = require(script.Parent.LevelRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NextRules = require(script.Parent.NextRules)
 local SpeedGate = require(script.Parent.SpeedGate)
@@ -41049,7 +41078,7 @@ function NextMore.Tunnel(snap: any, x: NextRules.Pace, now: number): NextRules.P
 	elseif left then
 		return { Id = "Tunnel" .. stop, Icon = "tunel", Color = "Orange", Key = "NEXT_TUNNEL", Time = left, Have = math.max(0, def.Time - left), Need = def.Time, Seconds = left }
 	end
-	return NextRules.Buy(snap, x, def.Price, { Id = "Dig" .. stop, Icon = "tunel", Color = "Orange", What = name, Go = "Hatch" })
+	return NextRules.Buy(snap, x, TunnelRules.Price(stop, LevelRules.Level(snap)), { Id = "Dig" .. stop, Icon = "tunel", Color = "Orange", What = name, Go = "Hatch" })
 end
 
 return NextMore
@@ -43258,6 +43287,7 @@ return PedRig
 	true } (para sempre) }; ausente ou estragado conta como nunca.
 ]]
 
+local LevelRules = require(script.Parent.LevelRules)
 local NatalRules = require(script.Parent.NatalRules)
 local PurchaseRules = require(script.Parent.PurchaseRules)
 
@@ -43502,7 +43532,7 @@ function PlazaMonthRules.Apply(cfg: any, natal: any, config: any, data: any, now
 	for _, id in TOOLS do
 		local have = PurchaseRules.EscapeCount(data, id)
 		local fits = math.clamp(gift[id], 0, math.max(0, config.Escape[id].Max - have))
-		gift.Money += (gift[id] - fits) * config.Escape[id].Price
+		gift.Money += (gift[id] - fits) * LevelRules.Price(config.Escape[id].Price, LevelRules.Level(data))
 		gift[id] = fits
 		tools[id] = have + fits
 	end
@@ -45638,6 +45668,20 @@ local function delivered(profile): number
 	return tonumber(stats) or tonumber(profile.Delivered) or 0
 end
 
+-- quanto custa agora, para esta pessoa, o que tem preço de loja: "Piston", "Decoder", "Escape", "Dog", "Guard" (o nível seguinte dele) e "Stamina" (o seguinte). O
+-- preço acompanha a base dela (LevelRules.Price). As telas mostram este, e é este que o servidor cobra; nil = não se compra
+function PurchaseRules.Price(profile, kind: string, id: string?): number?
+	local base = LevelRules.Level(profile)
+	if LEVELS[kind] then
+		return Formulas.UpgradeCost(kind, (profile[kind] or 0) + 1, base)
+	elseif GUARDS[kind] then
+		return HomeGuardRules.Price(kind, HomeGuardRules.Clean(profile.Guards)[kind] + 1, base)
+	end
+	local list: any = if kind == "Piston" then Config.Pistons elseif kind == "Decoder" then Config.Decoders elseif kind == "Escape" then Config.Escape else nil
+	local def = if list and id then list[id] else nil
+	return if type(def) == "table" and def.Price then LevelRules.Price(def.Price, base) else nil
+end
+
 -- devolve (ok, custo, motivo)
 function PurchaseRules.Validate(profile, kind: string, id: string?)
 	local money, parts = 0, 0
@@ -45648,7 +45692,7 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 		end
 		money = cost
 	elseif LEVELS[kind] then
-		local cost = Formulas.UpgradeCost(kind, (profile[kind] or 0) + 1)
+		local cost = PurchaseRules.Price(profile, kind)
 		if cost == nil then
 			return false, nil, "MAX_LEVEL"
 		end
@@ -45657,7 +45701,7 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 		if not Config.HomeGuards.On then
 			return false, nil, "NOT_FOR_SALE"
 		end
-		local cost = HomeGuardRules.Price(kind, HomeGuardRules.Clean(profile.Guards)[kind] + 1)
+		local cost = PurchaseRules.Price(profile, kind)
 		if cost == nil then
 			return false, nil, "MAX_LEVEL"
 		end
@@ -45668,10 +45712,12 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 			return false, nil, "NOT_FOR_SALE"
 		elseif not def.Enabled then
 			return false, nil, "DISABLED"
-		elseif def.Price == nil then
+		end
+		local cost = PurchaseRules.Price(profile, kind, id)
+		if cost == nil then
 			return false, nil, "NOT_FOR_SALE"
 		end
-		money = def.Price
+		money = cost
 	elseif kind == "Weapon" or kind == "Star" then
 		local def = id and Config.Weapons[id]
 		if def == nil then
@@ -45706,7 +45752,7 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 		if PurchaseRules.EscapeCount(profile, id) >= (def.Max or 1) then
 			return false, nil, if def.Max then "ESCAPE_MAX" else "ESCAPE_OWNED"
 		end
-		money = def.Price
+		money = PurchaseRules.Price(profile, kind, id) :: number
 	elseif kind == "MintLook" then
 		-- o visual da máquina de dinheiro: de graça, só os que já abriu ("0" = o do nível)
 		local stage = tonumber(id)
@@ -59366,8 +59412,7 @@ function ShopView.Button(snap: any, kind: string, id: string): Button
 	if kind == "Star" then
 		view.Money, view.Parts = Formulas.StarCost(id, star)
 	else
-		local def = if kind == "Weapon" then Config.Weapons[id] elseif kind == "Piston" then Config.Pistons[id] elseif kind == "Escape" then Config.Escape[id] else Config.Decoders[id]
-		view.Money = def.Price
+		view.Money = if kind == "Weapon" then Config.Weapons[id].Price else PurchaseRules.Price(snap, kind, id) or 0
 	end
 	if ok then
 		view.Key = if kind == "Star" then "SHOP_BTN_STAR" else "SHOP_BTN_BUY"
@@ -61709,6 +61754,8 @@ return StaffClips
 	  StartRules.Left(mask) / Full()         - quantas faltam / a marca de quem pegou todas
 	  StartRules.Grow(i, t)                  - o tamanho da nota i, t segundos depois de a trilha acender (0 a 1, com um pulinho)
 	  StartRules.Pitch(n)                    - o tom do som da n-ésima nota
+	  StartRules.FirstRob(passo, ação, loja) - é o caixa do primeiro roubo da vida dela? (o passo é o atributo Tutorial; a ação, o ActionKey do botão). Nele um
+	                                           toque basta: o botão enche sozinho enquanto ela estiver perto (StarterPlayerScripts/PromptUI)
 	  StartRules.Armed(data)                 - já tem alguma arma além do soco? (o último passo do tutorial)
 	O guia (a pílula e as setas do TutorialUI). Só aponta: os passos e o que cada um pede são do Game/Tutorial.
 	  StartRules.Guide(x, memória)           - para onde ir agora: { Goal, Text, Icon, Button? }, ou nil fora do tutorial. Goal = a loja, "Base",
@@ -61737,6 +61784,11 @@ function StartRules.Fresh(data: any): boolean
 	end
 	local delivered = if type(data.Stats) == "table" then tonumber(data.Stats.Delivered) or 0 else 0
 	return delivered <= 0 and (tonumber(data.Tutorial) or 0) <= C.Steps
+end
+
+-- (sem o passo ainda, não: o save não chegou)
+function StartRules.FirstRob(step: any, action: any, shop: any): boolean
+	return type(step) == "number" and step < C.NoteStep and action == "PROMPT_ROB" and shop == T.TargetShop
 end
 
 -- o último passo (comprar o Chinelo): qualquer arma serve, e da entrega Config.Tutorial.Enough em diante ele se dá por feito. Quem pulava o Chinelo
@@ -62685,6 +62737,7 @@ return {
 		ROB_CARRYING = "Leve o malote para casa antes de assaltar de novo!",
 		ROB_KNOCKED = "Você está tonto: espere passar!",
 		PROMPT_ROB = "Assaltar",
+		PROMPT_HOLD = "Segure!", -- no botão, para quem só deu um toque (PromptUI)
 		PROMPT_SLOW = "Precisa de {need} km/h", -- quem corre menos do que o lugar pede (SpeedGate)
 		RAID_TIP = "O cofre de {name} encheu: invada e leve {amount}!",
 		SPEED_OPEN = "Você já corre {need} km/h: dá para roubar em {zone}!",
@@ -64741,6 +64794,7 @@ return {
 		ROB_CARRYING = "Take the loot bag home before robbing again!",
 		ROB_KNOCKED = "You're dizzy: wait for it to pass!",
 		PROMPT_ROB = "Rob",
+		PROMPT_HOLD = "Hold it!",
 		PROMPT_SLOW = "Needs {need} km/h",
 		RAID_TIP = "{name}'s vault is full: raid it for {amount}!",
 		SPEED_OPEN = "You run {need} km/h now: {zone} is open to rob!",
@@ -73117,7 +73171,8 @@ return TunnelPose
 	  TunnelRules.Settle(state, agora)          - inaugura: devolve a parada, ou nil (nada pronto, ou já inaugurada)
 	  TunnelRules.Next(state)                   - a próxima que não foi inaugurada; nil = linha completa
 	  TunnelRules.Full(state)                   - tem as seis inauguradas?
-	  TunnelRules.Dig(state, parada, casa, carteira, agora) -> preço ou (nil, motivo)   começa a obra no state. Cobrar é de quem chama. O pedido diz QUAL
+	  TunnelRules.Price(parada, nível)          - quanto a obra dela custa para quem está nesse nível da base (LevelRules.Price)
+	  TunnelRules.Dig(state, parada, casa, carteira, agora, nível) -> preço ou (nil, motivo)   começa a obra no state. Cobrar é de quem chama. O pedido diz QUAL
 	                                              parada quer: repetido ou atrasado, ele não paga a seguinte
 	  TunnelRules.Refuse(ask) -> motivo?        - pode viajar agora? nil = pode
 	  TunnelRules.Middle(zona) / Spot(pontos, zona)   - o x do meio da zona; o ponto dela mais perto dele
@@ -73127,6 +73182,7 @@ return TunnelPose
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelRules = require(script.Parent.LevelRules)
 
 local TunnelRules = {}
 
@@ -73191,7 +73247,11 @@ function TunnelRules.Full(state: State): boolean
 	return state.Level >= LAST
 end
 
-function TunnelRules.Dig(state: State, stop: any, house: any, wallet: any, now: number): (number?, string?)
+function TunnelRules.Price(stop: number, level: number): number
+	return LevelRules.Price(C.Stops[stop].Price, level)
+end
+
+function TunnelRules.Dig(state: State, stop: any, house: any, wallet: any, now: number, level: number): (number?, string?)
 	if TunnelRules.Left(state, now) then
 		return nil, "TUNNEL_DIGGING"
 	end
@@ -73203,12 +73263,12 @@ function TunnelRules.Dig(state: State, stop: any, house: any, wallet: any, now: 
 	elseif whole(house) < C.House then
 		return nil, "TUNNEL_HOUSE"
 	end
-	local def = C.Stops[stop]
-	if whole(wallet) < def.Price then
+	local price = TunnelRules.Price(stop, level)
+	if whole(wallet) < price then
 		return nil, "NO_MONEY"
 	end
-	state.Level, state.Digging = open, now + def.Time
-	return def.Price, nil
+	state.Level, state.Digging = open, now + C.Stops[stop].Time
+	return price, nil
 end
 
 ---------------------------------------------------------------------
@@ -79043,6 +79103,8 @@ return Album
 	  Analytics.OnPlayerRemoving(player)          - sessao_fim
 	O funil do começo (Shared/FunnelRules): a cada Check s, o próximo passo de quem é novo vai para o painel do Roblox, uma vez só (Stats.Funnel guarda o último).
 	  Analytics.Follow(player)                    - uma volta do funil desta pessoa (o laço do Init chama; a conferência ao vivo também)
+	O primeiro roubo por dentro (Config.Analytics.FirstRob): em que ponto quem é novo para, na frente do caixa. Não mexe no funil.
+	  Analytics.FirstRob(player, passo, segurou?) - "Seen" (a tela dela avisou: Remotes.FirstRob) | "Began" | "Quit" (segurou = por quanto tempo) | "Done" (o Shops)
 	Sem nomes nem UserIds nos campos: só loja, zona, resultado e passo do tutorial.
 ]]
 
@@ -79053,6 +79115,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local FunnelRules = require(ReplicatedStorage.Shared.FunnelRules)
+local StartRules = require(ReplicatedStorage.Shared.StartRules)
 local Registry = require(script.Parent.Registry)
 
 local Analytics = {}
@@ -79060,6 +79123,7 @@ local Analytics = {}
 local A = Config.Analytics
 local joinedAt: { [Player]: number } = {} -- os.clock() da entrada nesta sessão
 local spawnedAt: { [Player]: number } = {} -- os.clock() do primeiro personagem (o jogador começou a jogar)
+local robbing: { [Player]: { [string]: string } } = {} -- o primeiro roubo: os passos já contados nesta visita, e o Device
 local printed: { [string]: boolean } = {} -- Studio: um print por nome de evento
 
 -- a chave é o NOME (texto): com o item do Enum o Roblox aceita calado e joga o campo fora
@@ -79133,6 +79197,40 @@ function Analytics.OnRegisterStarted(player: Player, shopId: string)
 	Analytics.LogFirst(player, "FirstHeistLogged", A.FirstHeist, seconds, { shop = shopId })
 end
 
+function Analytics.FirstRob(player: Player, step: string, held: number?)
+	local F = A.FirstRob
+	local profile = Registry.Data and Registry.Data.Get(player)
+	local data = profile and profile.Data
+	local told = robbing[player] or {}
+	if not F.Steps[step] or told[step] or not data or type(data.Stats) ~= "table" or tonumber(data.Stats.Funnel) == nil then
+		return -- (sem o Funnel no save, já jogava antes: o painel só quer saber de gente nova)
+	elseif not StartRules.FirstRob(tonumber(data.Tutorial) or 0, "PROMPT_ROB", Config.Tutorial.TargetShop) then
+		return
+	end
+	robbing[player], told[step] = told, step
+	local fields: { [string]: string } = { passo = F.Steps[step], aparelho = told.Device or "?" }
+	if held then
+		for _, row in F.Held do
+			if held < row[1] then
+				fields.segurou = row[2]
+				break
+			end
+		end
+	end
+	local since = spawnedAt[player] or joinedAt[player]
+	Analytics.Log(player, F.Event, if since then round(os.clock() - since, A.SecondsStep) else 0, fields)
+end
+
+-- a tela dela: o botão apareceu. De resto quem conta é o servidor
+function Analytics.OnSeen(player: Player, device: any)
+	local name = if type(device) == "string" then A.FirstRob.Devices[device] else nil
+	if name and Registry.RateLimit.Allow(player, "FirstRob", A.FirstRob.Rate) and not (robbing[player] and robbing[player].Device) then
+		robbing[player] = robbing[player] or {}
+		robbing[player].Device = name
+		Analytics.FirstRob(player, "Seen")
+	end
+end
+
 -- o próximo passo do funil. Quem já jogava antes do funil não conta: o painel só quer saber de gente nova
 function Analytics.Follow(player: Player)
 	local profile = Registry.Data and Registry.Data.Get(player)
@@ -79160,6 +79258,7 @@ function Analytics.OnPlayerRemoving(player: Player)
 	local joined = joinedAt[player]
 	joinedAt[player] = nil
 	spawnedAt[player] = nil
+	robbing[player] = nil
 	if not joined then
 		return
 	end
@@ -79184,6 +79283,7 @@ local function track(player: Player)
 end
 
 function Analytics.Init()
+	Registry.Remotes.FirstRob.OnServerEvent:Connect(Analytics.OnSeen)
 	Players.PlayerAdded:Connect(track)
 	for _, player in Players:GetPlayers() do
 		track(player)
@@ -85877,7 +85977,7 @@ local function checkLocation(player: Player, kind: string): (boolean, string?)
 	return true, nil
 end
 
-local function onBought(player: Player, kind: string, id: string?, data: any)
+local function onBought(player: Player, kind: string, id: string?, data: any, price: number?)
 	if kind == "MintLook" then -- trocou só a cara da máquina: nada foi pago, nada mais muda
 		Registry.Plots.SkinMint(player)
 		Economy.Push(player)
@@ -85905,7 +86005,7 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 	end
 
 	if kind == "Escape" and id and Registry.Analytics and Registry.Analytics.Log then
-		Registry.Analytics.Log(player, Config.Analytics.EscapeBuy, Config.Escape[id].Price, { item = id })
+		Registry.Analytics.Log(player, Config.Analytics.EscapeBuy, price or 0, { item = id })
 	end
 
 	cashRain(player)
@@ -85962,12 +86062,13 @@ local function handleBuy(player: Player, kind: any, id: any): (boolean, string?)
 	if not inPlace then
 		return false, whyNot
 	end
+	local price = PurchaseRules.Price(data, kind, id) -- (antes de comprar: depois o próximo já é outro)
 	local ok, reason = PurchaseRules.Apply(data, kind, id)
 	if not ok then
 		return false, reason or "NOT_FOR_SALE"
 	end
 	-- a compra já está feita: um erro nos efeitos não pode desfazer nem travar a resposta
-	local effectsOk, err = pcall(onBought, player, kind, id, data)
+	local effectsOk, err = pcall(onBought, player, kind, id, data, price)
 	if not effectsOk then
 		warn("[Economy] efeitos da compra falharam:", err)
 	end
@@ -107695,6 +107796,7 @@ Remotes.Mark = make("RemoteFunction", "Mark") -- jogador -> servidor: ("Style", 
 Remotes.HomeGuards = make("RemoteFunction", "HomeGuards") -- jogador -> servidor: ("Pet") carinho no cachorro | ("Name", número do nome) | ("Look", visual raro) -> (ok, reasonKey?)
 Remotes.Arms = make("RemoteFunction", "Arms") -- jogador -> servidor: (arma, visual raro | "") -> (ok) veste um visual que já é dele; (arma, degrau) -> (existe?) manda o modelo daquele degrau para as telas
 Remotes.Gfx = make("RemoteEvent", "Gfx") -- jogador -> servidor: (aparelho, degrau 0 a 2, à mão?) os gráficos leves que ligaram, para lembrar na próxima visita
+Remotes.FirstRob = make("RemoteEvent", "FirstRob") -- jogador -> servidor: ("Touch" | "Gamepad" | "Keyboard") o botão do primeiro roubo apareceu na tela dele (Game/Analytics)
 Remotes.Reset = make("RemoteEvent", "Reset") -- jogador -> servidor: () o "Redefinir" do menu do Roblox: voltar para a base (Game/Reset)
 Remotes.Gifts = make("RemoteFunction", "Gifts") -- jogador -> servidor: (número do presente) -> (ok, { items, k }?) os presentes por tempo de jogo
 -- jogador -> servidor: ("State" | "Create" | "Invite" | "Answer" | "Leave" | "Kick" | "NoInvite", ...) -> (ok, reasonKey?, args?, estado) a quadrilha
@@ -111181,6 +111283,17 @@ local function occupy(station: Station, player: Player, hold: number, from: numb
 	task.delay(hold + Config.Robbery.HoldMargin, dropIfHolder)
 end
 
+-- o primeiro roubo de quem é novo, passo a passo (Analytics.FirstRob: só conta; um erro lá não pode parar o roubo)
+local function note(station: Station, player: Player, step: string, held: number?)
+	local analytics = Registry.Analytics
+	if station.id == Config.Tutorial.TargetShop and analytics and analytics.FirstRob then
+		local ok, err = pcall(analytics.FirstRob, player, step, held)
+		if not ok then
+			warn("[Shops] a conta do primeiro roubo falhou:", err)
+		end
+	end
+end
+
 -- o dedo de cada um, desde que desceu até subir, tenha o servidor deixado ou não. from = desde quando ele está ao alcance
 type Press = { station: Station, at: number, from: number? }
 local pressing: { [Player]: Press } = {}
@@ -111254,6 +111367,7 @@ end
 local function onHoldBegan(station: Station, player: Player)
 	local press: Press = { station = station, at = os.clock(), from = nil }
 	pressing[player] = press
+	note(station, player, "Began")
 	if try(station, player, press) == false then
 		insist(player, press)
 	end
@@ -111267,6 +111381,11 @@ local function lift(station: Station, player: Player)
 end
 
 local function onHoldEnded(station: Station, player: Player)
+	local press = pressing[player]
+	local held = if press and press.station == station then os.clock() - press.at else nil
+	if held and held < ShopBook.Find(station.id).Hold * Config.Robbery.HoldTolerance then
+		note(station, player, "Quit", held)
+	end
 	lift(station, player)
 	if station.holder ~= player then
 		return
@@ -111350,6 +111469,7 @@ local function onTriggered(station: Station, player: Player)
 		cooldowns[player.UserId] = list
 		list[station.id] = os.time() + shop.Reopen
 		release(station)
+		note(station, player, "Done") -- antes do passo do tutorial: depois dele já não é o primeiro
 		-- um erro aqui não pode pular o Push nem o passo do tutorial
 		local okRobbed, errRobbed = pcall(Shops.Robbed, player, station.id, station.register)
 		if not okRobbed then
@@ -115378,6 +115498,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Rules = require(ReplicatedStorage.Shared.TunnelRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local Registry = require(script.Parent.Registry)
@@ -115398,7 +115519,7 @@ export type Deps = {
 	Look: (player: any, riding: boolean?) -> Look, -- o que ele está fazendo agora; riding = no meio da viagem: sumido, mas por causa dela
 	Go: (player: any, stop: number, may: () -> boolean) -> boolean, -- some com o corpo e o leva; no meio pergunta `may`. false = não pôde sair
 	Saves: (player: any, data: any) -> { number },
-	Done: (player: any, what: string, value: any) -> (), -- já está no save: gravar, avisar, State
+	Done: (player: any, what: string, value: any, price: number?) -> (), -- já está no save: gravar, avisar, State
 }
 
 -- sem carregar, só-leitura ou já saindo: o que se cobrasse agora se perderia
@@ -115415,8 +115536,8 @@ function Tunnel.Make(deps: Deps)
 		return if open(profile) then profile.Data else nil
 	end
 
-	local function done(player: any, what: string, value: any)
-		local ok, err = pcall(deps.Done, player, what, value)
+	local function done(player: any, what: string, value: any, price: number?)
+		local ok, err = pcall(deps.Done, player, what, value, price)
 		if not ok then
 			Tunnel.Warn("[Tunnel] o depois falhou:", err)
 		end
@@ -115442,14 +115563,14 @@ function Tunnel.Make(deps: Deps)
 		end
 		local now = deps.Now()
 		local state = Rules.Clean(data.Tunnel, now)
-		local price, why = Rules.Dig(state, stop, data.House, data.Wallet, now)
+		local price, why = Rules.Dig(state, stop, data.House, data.Wallet, now, LevelRules.Level(data))
 		if not price then
 			return false, why
 		end
 		-- a obra e o pagamento entram no save juntos: daqui até a carteira nada espera
 		data.Tunnel = state
 		data.Wallet -= price
-		done(player, "Dig", stop)
+		done(player, "Dig", stop, price)
 		return true, { Stop = stop, Ready = state.Digging, Price = price }
 	end
 
@@ -115620,14 +115741,14 @@ local system = Tunnel.Make({
 	Look = look,
 	Go = go,
 	Saves = saves,
-	Done = function(player, what, stop)
+	Done = function(player, what, stop, price)
 		if what ~= "Ride" then
 			task.spawn(Registry.Data.Save, player) -- espera a rede: numa thread à parte
 			try("Plots.SetSignAttributes", Registry.Plots.SetSignAttributes, player) -- o alçapão de quem está vendo a casa
 		end
 		try("Economy.Push", Registry.Economy.Push, player)
 		if what ~= "Seen" and Registry.Analytics then
-			Registry.Analytics.Log(player, if what == "Dig" then C.Event else C.EventRide, if what == "Dig" then C.Stops[stop].Price else 1, { parada = tostring(stop) })
+			Registry.Analytics.Log(player, if what == "Dig" then C.Event else C.EventRide, price or 1, { parada = tostring(stop) })
 		end
 	end,
 })
@@ -121001,7 +121122,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
-local Formulas = require(Shared:WaitForChild("Formulas"))
 local LevelBook = require(Shared:WaitForChild("LevelBook"))
 local LevelNews = require(Shared:WaitForChild("LevelNews"))
 local LevelRules = require(Shared:WaitForChild("LevelRules"))
@@ -121545,7 +121665,7 @@ function BasePanel.Open(snapshot: any)
 			big.Paint()
 			climb.Paint()
 			local valid = PurchaseRules.Validate(latest, "Stamina", nil) == true
-			local cost = Formulas.UpgradeCost("Stamina", (tonumber(latest.Stamina) or 0) + 1)
+			local cost = PurchaseRules.Price(latest, "Stamina")
 			PanelKit.Style(breath.Button, breath.Text, if valid then "green" else "gray", if cost then PanelKit.Money(cost) else Locale.T("BASE_MAX"))
 			Skin.Tone(breath.Button, "Noite")
 			breath.Text.TextColor3 = if valid then C.Gain elseif cost then C.Mute else C.Action
@@ -126814,6 +126934,9 @@ do
 	end
 end
 do
+	PromptUI.Seen = function(input: string) -- só para a conta de onde quem é novo para (Game/Analytics)
+		Remotes:WaitForChild("FirstRob"):FireServer(input)
+	end
 	local promptOk, promptErr = pcall(PromptUI.Start, PromptFilter.SetStyle)
 	if not promptOk then
 		warn("[ClientMain] PromptUI falhou:", promptErr)
@@ -147316,6 +147439,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local LookRules = require(Shared:WaitForChild("LookRules"))
 local Rules = require(Shared:WaitForChild("HomeGuardRules"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -147532,8 +147656,8 @@ local function buildCard(body: Instance, side: any, rename: () -> ()): Card
 		end
 		lay(more, pen ~= nil and level > 0)
 		if after then
-			local cash = tonumber(latest.Wallet) or 0
-			PanelKit.Style(button, caption, if cash >= after.Price then "green" else "gray", Locale.T(if level > 0 then "GUARDS_SWAP" else side.Take) .. "  " .. PanelKit.Money(after.Price))
+			local cash, price = tonumber(latest.Wallet) or 0, PurchaseRules.Price(latest, side.Kind) or 0
+			PanelKit.Style(button, caption, if cash >= price then "green" else "gray", Locale.T(if level > 0 then "GUARDS_SWAP" else side.Take) .. "  " .. PanelKit.Money(price))
 		else
 			PanelKit.Style(button, caption, "gray", Locale.T("BASE_MAX"))
 		end
@@ -156635,7 +156759,7 @@ local function refreshCell(s: any, id: string)
 	elseif tab.Kind == "Escape" and owned(tab, id) >= (tab.Defs[id].Max or 1) then
 		note, color = UI.upper(T(if tab.Defs[id].Max then "SHOP_FULL" else "SHOP_OWNED")), MINE
 	else
-		local price = tab.Defs[id].Price
+		local price = PurchaseRules.Price(latest, tab.Kind, id)
 		note = if price then PanelKit.Money(price) else UI.upper(T("SHOP_HEIST_TAG"))
 	end
 	cell.Note.Text, cell.Note.TextColor3 = note, color
@@ -171279,6 +171403,10 @@ return PromptFilter
 	sobe, em qualquer lugar da tela (o botão pode andar à vontade). Se o prompt some ou desliga, ou a pessoa é nocauteada, solta também.
 	Quem já estava com o dedo (ou a tecla) apertado quando o botão aparece, ou volta: o segurar começa sozinho, do zero (resume). O mesmo aperto
 	não vale para dois botões, e o de apertar (HoldDuration 0) nunca dispara assim.
+	O PRIMEIRO ROUBO da vida (StartRules.FirstRob): no toque e no clique, um toque basta. O dedo sobe e o botão continua enchendo (loose) enquanto a pessoa estiver
+	perto; o tempo, a distância e o pagamento são os de sempre, do servidor. Segurar até o fim também vale, e outro toque no meio não recomeça. No celular esse
+	botão é maior, fica ao alcance do dedão (à direita do boneco, fora do analógico e do pulo), diz SEGURE! e uma mão mostra como se faz. Nos outros lugares nada muda: quem só dá um toque lê SEGURE! no botão.
+	  PromptUI.Seen             função que o ClientMain põe: o botão do primeiro roubo apareceu na tela (o nome do ProximityPromptInputType)
 ]]
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -171293,6 +171421,8 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
+local Locale = require(Shared:WaitForChild("Locale"))
+local StartRules = require(Shared:WaitForChild("StartRules"))
 
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -171300,6 +171430,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local UISound = require(script.Parent:WaitForChild("UISound"))
 
 local PromptUI = {}
+PromptUI.Seen = nil :: ((string) -> ())?
 
 local player = Players.LocalPlayer
 local P = Config.UI.Prompt
@@ -171314,10 +171445,11 @@ local HALF = NumberSequence.new({
 })
 
 type Half = { clip: Frame, shade: UIGradient }
-type Finger = { prompt: ProximityPrompt, input: InputObject, spent: boolean? } -- spent = já estourou um botão: não vale para outro
+type Finger = { prompt: ProximityPrompt, input: InputObject, at: number, spent: boolean? } -- at = quando desceu; spent = já estourou um botão: não vale para outro
 type View = {
 	prompt: ProximityPrompt, root: TextButton, cap: Frame, grow: UIScale, tip: Frame, right: Half, left: Half, words: Frame, verb: TextLabel, place: TextLabel,
 	fill: UIGradient, color: Color3, touch: boolean, mul: number, wide: number, w: number, full: boolean, far: number, ring: number, down: number,
+	first: boolean, hand: ImageLabel?, born: number, teach: boolean, hint: number, -- o primeiro roubo, a mão que ensina, e até quando o SEGURE! de quem só deu um toque fica
 	world: Vector2?, at: Vector2?, from: Vector2?, shift: Vector2, low: boolean, pull: number, speed: number, conns: { RBXScriptConnection },
 }
 
@@ -171331,6 +171463,8 @@ local finger: Finger? = nil
 local lost: Finger? = nil -- o dedo que ficou no lugar do botão que sumiu
 local keys: { [string]: boolean } = {} -- as teclas apertadas que ainda não estouraram um botão (sem as que um minijogo ou o chat pegou)
 local key: ProximityPrompt? = nil -- o botão que a tecla segura por nossa conta
+local loose: ProximityPrompt? = nil -- o do primeiro roubo, que enche sem o dedo
+local looseAt = 0
 local docked, dockAt, frontUntil = false, 0, 0
 
 ---------------------------------------------------------------------
@@ -171344,13 +171478,51 @@ local function letGo()
 	end
 end
 
+local function letLoose()
+	local prompt = loose
+	if prompt then
+		loose = nil
+		prompt:InputHoldEnd()
+	end
+end
+
 local function press(prompt: ProximityPrompt, input: InputObject)
 	if finger then
 		return -- já tem um dedo segurando: o outro não conta
 	end
-	finger, lost = { prompt = prompt, input = input }, nil
+	local going = loose == prompt -- já enchia sozinho: o dedo só pega de volta, sem recomeçar
+	if not going then
+		letLoose()
+	end
+	finger, lost, loose = { prompt = prompt, input = input, at = os.clock() }, nil, nil
 	UISound.Play("UiPress")
-	prompt:InputHoldBegin()
+	if not going then
+		prompt:InputHoldBegin()
+	end
+end
+
+-- é o caixa do primeiro roubo da vida desta pessoa?
+local function first(prompt: ProximityPrompt): boolean
+	local holder = prompt.Parent
+	return StartRules.FirstRob(player:GetAttribute("Tutorial"), prompt:GetAttribute("ActionKey"), holder and holder:GetAttribute("ShopId"))
+end
+
+-- o dedo subiu
+local function raise()
+	local f = finger
+	if not f then
+		return
+	end
+	local prompt = f.prompt
+	if not f.spent and shown[prompt] and prompt.Enabled and first(prompt) then
+		finger, loose, looseAt = nil, prompt, os.clock()
+		return
+	end
+	local view = views[prompt]
+	if view and not f.spent and prompt.HoldDuration > P.Tap and os.clock() - f.at < P.Tap then
+		view.hint = os.clock() + P.Hint -- só deu um toque: o botão diz como é
+	end
+	letGo()
 end
 
 -- o botão sumiu (ou desligou) debaixo do dedo: solta, mas lembra dele
@@ -171399,7 +171571,7 @@ end
 -- o Roblox só começa a segurar quando a tecla (ou o dedo) desce com o botão já na tela: quem chegava correndo com ela apertada, ou saía do alcance
 -- um instante, segurava à toa. Se ele começou sozinho, held já diz
 local function resume(prompt: ProximityPrompt)
-	if held or finger or key or not shown[prompt] or not prompt.Enabled or prompt.HoldDuration <= 0 or knocked() then
+	if held or finger or key or loose or not shown[prompt] or not prompt.Enabled or prompt.HoldDuration <= 0 or knocked() then
 		return
 	end
 	local old, code = lost, pushed(prompt)
@@ -171416,7 +171588,7 @@ local function checkHold()
 	local f = finger
 	if f then
 		if lifted(f.input) then
-			letGo()
+			raise()
 		elseif not f.prompt.Enabled then
 			slip()
 		end
@@ -171424,8 +171596,13 @@ local function checkHold()
 	if key and not (key.Enabled and pushed(key)) then
 		letKey()
 	end
+	-- (o Roblox pode ter parado sozinho: sem isto o próximo toque acharia que ainda enche)
+	if loose and (not loose.Enabled or (held ~= loose and os.clock() - looseAt > 0.3)) then
+		letLoose()
+	end
 	if knocked() then
 		letKey()
+		letLoose()
 		forget()
 	end
 	if (finger or held) and knocked() then
@@ -171509,6 +171686,18 @@ local function glyph(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTy
 	}, image, text)
 end
 
+-- a mão que ensina, a `t` segundos do começo: o quanto ela está longe do botão (1 = fora, 0 = encostada), se aperta, e a volta que mostra
+local function lesson(t: number): (number, boolean, number)
+	local F = P.First
+	t = t % F.Every
+	if t < F.Down then
+		return (1 - t / F.Down) ^ 2, false, 0
+	elseif t < F.Up then
+		return 0, true, (t - F.Down) / (F.Up - F.Down)
+	end
+	return math.min(1, (t - F.Up) / F.Off), false, 0
+end
+
 local function turn(view: View)
 	local part = math.clamp(view.ring, 0, 1)
 	local angle = part * 360
@@ -171539,6 +171728,9 @@ local function write(view: View)
 		return wide
 	end
 	local verb, place = UI.upper(view.prompt.ActionText), UI.upper(view.prompt.ObjectText)
+	if view.teach then
+		verb, place = UI.upper(Locale.T("PROMPT_HOLD")), verb
+	end
 	view.wide = math.max(fit(view.verb, verb, P.Verb), fit(view.place, place, P.Place))
 	local top = (P.Size - P.Verb - (if place == "" then 0 else P.Place)) / 2
 	view.verb.Position, view.place.Position = UDim2.fromOffset(0, top), UDim2.fromOffset(0, top + P.Verb)
@@ -171546,9 +171738,9 @@ local function write(view: View)
 	widen(view)
 end
 
--- no toque o botão tem pelo menos TouchPx na tela, qualquer que seja a escala dela
-local function growth(touch: boolean): number
-	return if touch then math.max(1, P.TouchPx / (P.Size * UI.currentScale())) else 1
+-- no toque o botão tem pelo menos TouchPx na tela, qualquer que seja a escala dela (o do primeiro roubo, mais)
+local function growth(touch: boolean, isFirst: boolean): number
+	return if touch then math.max(1, (if isFirst then P.First.TouchPx else P.TouchPx) / (P.Size * UI.currentScale())) else 1
 end
 
 local guard: (fn: (...any) -> ()) -> (...any) -> ()
@@ -171556,7 +171748,8 @@ local guard: (fn: (...any) -> ()) -> (...any) -> ()
 local function build(prompt: ProximityPrompt, input: Enum.ProximityPromptInputType)
 	again[prompt] = nil
 	local touch = input == Enum.ProximityPromptInputType.Touch
-	local mul = growth(touch)
+	local isFirst = first(prompt)
+	local mul = growth(touch, isFirst)
 	local px = P.Size * UI.currentScale() * mul
 	local color = C[if prompt:GetAttribute("Slow") == true then "Red" else P.Colors[prompt:GetAttribute("ActionKey")] or "Blue"]
 	local art = ready("toy_botao") and ready("toy_anel") and ready("toy_miolo")
@@ -171573,6 +171766,14 @@ local function build(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTy
 		UI.lid().Parent = circle(cap, "Dome", 0.58, 3, color, 2)
 	end
 	glyph(prompt, input, cap)
+	local hand: ImageLabel? = nil
+	if touch and isFirst then
+		hand = UI.create("ImageLabel", {
+			Name = "Hand", Image = if ready("toy_mao") then AssetIds.toy_mao else TAP, BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, ZIndex = 6,
+			Size = UDim2.fromScale(P.First.Hand, P.First.Hand),
+			AnchorPoint = Vector2.new(0.42, 0.06), Position = UDim2.fromScale(0.5, 0.5), Parent = round, -- (a ponta do dedo é a âncora)
+		})
+	end
 	local words = UI.create("Frame", { Name = "Words", Position = UDim2.fromOffset(P.Size + P.Gap, 0), BackgroundTransparency = 1, Parent = root })
 	local function line(name: string, size: number, color3: Color3, stroke: number): TextLabel
 		return UI.label({
@@ -171584,7 +171785,7 @@ local function build(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTy
 		words = words, verb = line("Verb", P.Verb, C.White, 3.5), place = line("Place", P.Place, color:Lerp(C.White, 0.45), 3), fill = UI.create("UIGradient", {
 			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.Action), ColorSequenceKeypoint.new(0.499, C.Action), ColorSequenceKeypoint.new(0.501, C.White), ColorSequenceKeypoint.new(1, C.White) }),
 		}),
-		color = color, touch = touch, mul = mul, wide = 0, w = P.Size, full = true, far = 0, ring = 0, down = 0, world = nil, at = nil, from = nil, shift = Vector2.zero, low = false, pull = 0, speed = 0, conns = {},
+		color = color, touch = touch, mul = mul, wide = 0, w = P.Size, full = true, first = isFirst, hand = hand, born = os.clock(), teach = hand ~= nil, hint = 0, far = 0, ring = 0, down = 0, world = nil, at = nil, from = nil, shift = Vector2.zero, low = false, pull = 0, speed = 0, conns = {},
 	}
 	view.fill.Parent = view.verb
 	views[prompt] = view
@@ -171595,15 +171796,26 @@ local function build(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTy
 			write(view)
 		end)))
 	end
-	root.InputBegan:Connect(guard(function(event: InputObject)
+	local down = guard(function(event: InputObject)
 		local kind = event.UserInputType
 		-- o dedo que já arrastava a câmera e passou por cima do botão chega aqui como Change: não segura nada
 		if event.UserInputState == Enum.UserInputState.Begin and (kind == Enum.UserInputType.Touch or (kind == Enum.UserInputType.MouseButton1 and prompt.ClickablePrompt)) and shown[prompt] and not knocked() then
 			press(prompt, event)
 		end
-	end))
+	end)
+	root.InputBegan:Connect(down)
+	if hand then -- quem toca na mão, e não no botão, também acertou
+		local reach = UI.create("TextButton", {
+			Name = "Reach", Text = "", AutoButtonColor = false, Selectable = false, BackgroundTransparency = 1, ZIndex = 0, AnchorPoint = Vector2.new(0.5, 0.35), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(1.3, 1.8), Parent = round,
+		})
+		reach.InputBegan:Connect(down)
+	end
 	UI.autoScale(root, mul)
 	UI.popIn(root)
+	if isFirst and PromptUI.Seen then
+		task.spawn(pcall, PromptUI.Seen, input.Name) -- (um erro lá não pode tirar o botão)
+	end
 end
 
 local function remove(prompt: ProximityPrompt)
@@ -171631,6 +171843,9 @@ local function gone(prompt: ProximityPrompt)
 	end
 	if key == prompt then
 		letKey()
+	end
+	if loose == prompt then
+		letLoose()
 	end
 	remove(prompt)
 end
@@ -171710,7 +171925,12 @@ local function place(view: View, size: Vector2, taken: { { number } }, dt: numbe
 	local mid, right = P.Size / 2 * k, view.w * k - P.Size / 2 * k
 	local world = view.world :: Vector2
 	local x0, y0 = P.Margin + mid, UI.TOP_INSET + P.Margin + mid
-	local home = Vector2.new(math.clamp(world.X, x0, math.max(x0, size.X - P.Margin - right)), math.clamp(world.Y, y0, math.max(y0, size.Y - P.Margin - mid)))
+	local spot = world
+	if view.hand then -- o do primeiro roubo, no toque: ao alcance do dedão, e não lá em cima, no caixa
+		local F = P.First
+		spot = Vector2.new(size.X * F.X, size.Y * (if size.Y > size.X then F.YTall else F.Y))
+	end
+	local home = Vector2.new(math.clamp(spot.X, x0, math.max(x0, size.X - P.Margin - right)), math.clamp(spot.Y, y0, math.max(y0, size.Y - P.Margin - mid)))
 	local dock = Vector2.new(size.X / 2 - (right - mid) / 2, size.Y * (1 - Config.Cutscenes.BarFrac) - P.DockGap - mid)
 	local low = docked and held == view.prompt
 	if low and not view.low then
@@ -171742,10 +171962,28 @@ local function feel(view: View, now: number, dt: number)
 	local mine = held == prompt
 	local hold = prompt.HoldDuration
 	local goal = if hold <= 0 then 1 elseif mine then (now - since) / hold else 0
-	view.ring = if goal >= view.ring then goal else math.max(goal, view.ring - 7 * dt)
-	turn(view)
 	-- apertado, o miolo afunda; no toque o botão também cresce um pouco, para a volta aparecer em volta do dedo
 	local pressed = mine or (finger ~= nil and finger.prompt == prompt)
+	local hand = view.hand
+	if hand then
+		hand.Visible = not pressed
+		local icon = view.cap:FindFirstChild("Key") :: GuiObject?
+		if icon then
+			icon.Visible = pressed -- uma mão só
+		end
+		if not pressed and not UI.lessMotion() then
+			local away, down, part = lesson(now - view.born)
+			hand.Position = UDim2.fromScale(0.5 + 0.34 * away, 0.5 + 0.5 * away)
+			pressed, goal = down, part
+		end
+	end
+	local teach = (hand ~= nil and not mine) or view.hint > now
+	if teach ~= view.teach then
+		view.teach = teach
+		write(view)
+	end
+	view.ring = if goal >= view.ring then goal else math.max(goal, view.ring - 7 * dt)
+	turn(view)
 	local down = if UI.lessMotion() then 0 else view.down + ((if pressed then 1 else 0) - view.down) * (1 - math.exp(-22 * dt))
 	view.down = down
 	view.cap.Size = UDim2.fromScale(1 - 0.1 * down, 1 - 0.1 * down)
@@ -171804,7 +172042,7 @@ local function step(dt: number)
 			view.full = i <= P.Words
 			widen(view)
 		end
-		local mul = growth(view.touch)
+		local mul = growth(view.touch, view.first)
 		if mul ~= view.mul then -- virou o celular, ou mudou o tamanho da janela
 			view.mul = mul
 			UI.autoScale(view.root, mul)
@@ -171834,6 +172072,7 @@ local function fail(err: any)
 	warn("[PromptUI] fica o botão do Roblox:", err)
 	pcall(letGo)
 	pcall(letKey)
+	pcall(letLoose)
 	pcall(RunService.UnbindFromRenderStep, RunService, STEP)
 	for _, c in conns do
 		c:Disconnect()
@@ -171900,6 +172139,9 @@ local function draw()
 			if key == prompt then
 				letKey()
 			end
+			if loose == prompt then
+				letLoose()
+			end
 		end
 		local view = views[prompt]
 		if who ~= player or not view then
@@ -171929,7 +172171,7 @@ local function draw()
 			return f ~= nil and (event == f.input or (event.UserInputType == click and f.input.UserInputType == click))
 		end
 		if up(finger) then
-			letGo()
+			raise()
 		end
 		if up(lost) then
 			lost = nil
@@ -171944,6 +172186,7 @@ local function draw()
 	on(UserInputService.WindowFocusReleased, function()
 		letGo()
 		letKey()
+		letLoose()
 		forget()
 	end)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Last.Value, guard(step))
@@ -171982,7 +172225,7 @@ function PromptUI.Ready(): boolean
 end
 
 function PromptUI.Pressed(prompt: ProximityPrompt): boolean
-	return (finger ~= nil and finger.prompt == prompt) or pushed(prompt) ~= nil
+	return (finger ~= nil and finger.prompt == prompt) or loose == prompt or pushed(prompt) ~= nil
 end
 
 function PromptUI.Holding(): (ProximityPrompt?, number?)
@@ -200766,14 +201009,15 @@ local function write(target: Hole, time: number)
 		put(target.lid.Top, Locale.T("TUNNEL_STOP_" .. stop), MalaModel.Color(Rules.Color[stop]))
 	end
 	put(target.lid.Low, if digging then count else Locale.T("TUNNEL_ONE_WAY"), CREAM)
-	-- a tábua da parede: só se pinta de novo quando a linha cresce, uma obra começa ou a língua muda
+	-- a tábua da parede: só se pinta de novo quando a linha cresce, uma obra começa, a base sobe ou a língua muda
 	local open = Rules.Open(state, time - FADE)
-	local drawn = open .. tostring(digging) .. Locale.Language()
+	local level = tonumber(target.Plot:GetAttribute("BaseLevel")) or 1 -- o preço da próxima acompanha a base
+	local drawn = open .. tostring(digging) .. level .. Locale.Language()
 	if target.drawn ~= drawn then
 		target.drawn = drawn
 		target.sign.Top.Text = Locale.T("TUNNEL_SIGN_NAME")
 		target.wall:ClearAllChildren()
-		TunnelMap.Paper(target.wall, PAPER[1] * PAPER[3], PAPER[2] * PAPER[3], open, digging)
+		TunnelMap.Paper(target.wall, PAPER[1] * PAPER[3], PAPER[2] * PAPER[3], open, digging, level)
 	end
 end
 
@@ -200974,7 +201218,7 @@ return TunnelHole
 	  TunnelMap.Update(snapshot)
 	  TunnelMap.Shown() -> boolean / TunnelMap.Close()
 	  TunnelMap.Lines(tábua, largura, altura, jeito) -> pontos, pontinhos     só a linha pintada
-	  TunnelMap.Paper(lugar, largura, altura, abertas, cavando) -> a folha     o mapa pregado na tábua da parede do salão (TunnelHole): sem letra miúda
+	  TunnelMap.Paper(lugar, largura, altura, abertas, cavando, nível) -> a folha     (nível = o da base dona do túnel) o mapa pregado na tábua da parede do salão (TunnelHole): sem letra miúda
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -200982,6 +201226,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MalaRules = require(Shared:WaitForChild("MalaRules"))
 local Rules = require(Shared:WaitForChild("TunnelRules"))
@@ -201028,6 +201273,10 @@ end
 
 local function mine(): Rules.State
 	return Rules.Clean(latest and latest.Tunnel)
+end
+
+local function priceOf(stop: number): number
+	return Rules.Price(stop, LevelRules.Level(latest))
 end
 
 ---------------------------------------------------------------------
@@ -201144,7 +201393,7 @@ local function say(parent: Instance, name: string, text: string, at: UDim2, size
 end
 
 -- a folha da tábua do salão, para ler do meio da sala: quantas paradas já existem, a linha e, embaixo, a próxima parada com o preço
-function TunnelMap.Paper(parent: Instance, w: number, h: number, open: number, digging: boolean): Frame
+function TunnelMap.Paper(parent: Instance, w: number, h: number, open: number, digging: boolean, level: number): Frame
 	local full = open >= LAST
 	local head, foot = math.floor(h * 0.23), math.floor(h * 0.25)
 	local sheet = UI.create("Frame", { Name = "Paper", Size = UDim2.fromOffset(w, h), BackgroundColor3 = PAPER, Skin = false, Parent = parent }, { UI.corner(10) })
@@ -201171,7 +201420,7 @@ function TunnelMap.Paper(parent: Instance, w: number, h: number, open: number, d
 	if full then
 		plate("Next", 14, h - foot + 2, w - 28, foot - 13, GOLD, Locale.T("TUNNEL_FULL"), INK)
 	else
-		plate("Next", 14, h - foot + 2, w - 28, foot - 13, tone(open + 1), if digging then Locale.T("TUNNEL_BUSY") .. ": " .. nameOf(open + 1) else nameOf(open + 1) .. "  " .. PanelKit.Money(T.Stops[open + 1].Price), INK)
+		plate("Next", 14, h - foot + 2, w - 28, foot - 13, tone(open + 1), if digging then Locale.T("TUNNEL_BUSY") .. ": " .. nameOf(open + 1) else nameOf(open + 1) .. "  " .. PanelKit.Money(Rules.Price(open + 1, level)), INK)
 	end
 	return sheet
 end
@@ -201290,7 +201539,7 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 			else
 				PanelKit.Sticker(button, "Lock", "kit_i_cadeado", UDim2.fromScale(0.5, 0.5), size * 0.74, 9).ImageTransparency = if nextOne then 0 else 0.4
 			end
-			local note = if ready then (if tall then Locale.T("TUNNEL_SAVES", { n = saves[stop] or 0 }) else nil) elseif nextOne and digging then (if tall then Locale.T("TUNNEL_BUSY") else nil) else PanelKit.Money(T.Stops[stop].Price)
+			local note = if ready then (if tall then Locale.T("TUNNEL_SAVES", { n = saves[stop] or 0 }) else nil) elseif nextOne and digging then (if tall then Locale.T("TUNNEL_BUSY") else nil) else PanelKit.Money(priceOf(stop))
 			words(at, up, if chosen then size + 14 else size, nameOf(stop), note, if ready or nextOne then 0 else 0.35, if ready then CREAM else GOLD)
 		end
 		-- o recado dele, num papel preso na tábua
@@ -201350,8 +201599,9 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 				MalaModel.Picture(frame, "DoutorTatu", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 100, 0.5, -10), Size = UDim2.fromOffset(206, 206), ZIndex = 7 })
 			end
 			local wallet = latest and tonumber(latest.Wallet) or 0
-			local rich = wallet >= def.Price
-			heads(frame, left, stop, Locale.T(if digging then "TUNNEL_BUSY" else "TUNNEL_NEXT"), if digging then nil elseif rich then Locale.T("TUNNEL_TAKES", { time = Rules.Span(def.Time) }) else Locale.T("TUNNEL_MISSING", { amount = PanelKit.Money(def.Price - wallet) }))
+			local price = priceOf(stop)
+			local rich = wallet >= price
+			heads(frame, left, stop, Locale.T(if digging then "TUNNEL_BUSY" else "TUNNEL_NEXT"), if digging then nil elseif rich then Locale.T("TUNNEL_TAKES", { time = Rules.Span(def.Time) }) else Locale.T("TUNNEL_MISSING", { amount = PanelKit.Money(price - wallet) }))
 			local low = UDim2.new(0, left - 6, 1, -K.Button - 13)
 			if digging then
 				local _, level = Toy.Tube(frame, { Name = "Clock", Position = low + UDim2.fromOffset(0, 5), Size = UDim2.new(1, -left - 12, 0, K.Button - 10), ZIndex = 8 }, tone(stop))
@@ -201359,7 +201609,7 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 				clock = UI.label({ Name = "Left", Position = low + UDim2.fromOffset(20, 12), Size = UDim2.new(1, -left - 52, 0, K.Button - 24), Text = "", Font = UI.TitleFont, StrokeThickness = 3.5, ZIndex = 11, Parent = frame })
 			else
 				local dig: TextButton
-				dig = UI.button({ Name = if picked then "Dig" else "Primary", Position = low, Size = UDim2.new(1, -left - 12, 0, K.Button), BackgroundColor3 = if rich then C.Buy else C.Off, Radius = 18, ZIndex = 8, Parent = frame }, Locale.T("TUNNEL_DIG") .. " " .. PanelKit.Money(def.Price), function()
+				dig = UI.button({ Name = if picked then "Dig" else "Primary", Position = low, Size = UDim2.new(1, -left - 12, 0, K.Button), BackgroundColor3 = if rich then C.Buy else C.Off, Radius = 18, ZIndex = 8, Parent = frame }, Locale.T("TUNNEL_DIG") .. " " .. PanelKit.Money(price), function()
 					if not rich then
 						PanelKit.Toast("NO_MONEY", "bad")
 						UI.shake(dig)
@@ -201414,8 +201664,8 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 	local function sign(): string
 		local state, box = mine(), latest and latest.Tunnel
 		local coming, wallet = Rules.Next(state), latest and tonumber(latest.Wallet) or 0
-		local price = if coming then T.Stops[coming].Price else 0
-		return table.concat({ state.Level, state.Digging, if wallet >= price then "rico" else PanelKit.Money(price - wallet), table.concat(box and box.Saves or {}, ",") }, "|")
+		local price = if coming then priceOf(coming) else 0
+		return table.concat({ state.Level, state.Digging, price, if wallet >= price then "rico" else PanelKit.Money(price - wallet), table.concat(box and box.Saves or {}, ",") }, "|")
 	end
 	build()
 	local drawn = sign()
