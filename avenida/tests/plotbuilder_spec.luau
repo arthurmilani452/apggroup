@@ -653,7 +653,10 @@ return function(t)
 
 	-- os pavimentos dos níveis (Andar<n>) que ainda não chegaram, com o resto do prédio já no lugar: um bloco em cada um, encostado no de baixo, e o telhado em cima
 	for n = 1, 8 do
-		(models:FindFirstChild("Andar" .. n) :: any):Destroy()
+		local simple = models:FindFirstChild("Andar" .. n)
+		if simple then -- (o 3 já saiu, aqui em cima)
+			simple:Destroy()
+		end
 	end
 	for _, farm in { 4, 6, 10, 30 } do
 		local built = Shim.Build(builderModels, plot, 1, { House = 2, Farm = farm, Pistons = {} })
