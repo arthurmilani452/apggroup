@@ -296,7 +296,7 @@ def test_streamers_hug_the_garden_lamps(month, anchors):
         scale = lamp[3] if isinstance(lamp[3], (int, float)) else max(lamp[3])
         assert abs(s - scale) < 0.01, (s, lamp[3])
         used.add(lamp[:3])
-    assert len(used) == 6
+    assert len(used) == len(lamps) == 5, "os cinco postes da borda, todos enfeitados"
 
 
 def test_the_giants_have_room(month, ws):

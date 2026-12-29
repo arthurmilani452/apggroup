@@ -499,7 +499,7 @@ As fotos posadas (gente inventada) saem do `avenida/tools/preview/lideres.py`. N
 - Se falhar: diga o aparelho e o tamanho da janela, e mande uma foto do canto.
 
 **77. Os quatro painéis**
-- Faça: saia da praça para a avenida e pare em cada gramado: na frente das casinhas (OS MAIS RICOS e LADRÕES DA SEMANA) e entre o Ferro-Velho e a torre do relógio (TEMPO DE JOGO e QUADRILHAS DA SEMANA).
+- Faça: saia da praça para a avenida e pare em cada gramado: na frente das casinhas (OS MAIS RICOS e LADRÕES DA SEMANA) e do outro lado da avenida, do lado da torre do relógio (TEMPO DE JOGO e QUADRILHAS DA SEMANA). Depois olhe os quatro do disco onde se nasce, do meio da praça e dando a volta no chafariz: aparecem inteiros. O Ferro-Velho fica no fundo, entre os caminhos das duas bases de trás, com o chão de pedra na frente.
 - Deve: os painéis começam com "Carregando..." e em poucos segundos mostram o pódio, as fileiras e, embaixo, a linha VOCÊ, com o seu valor e quanto falta para o Top 10 (ou para o lugar de cima, se você já está nele). O seu retrato e a sua fileira ficam acesos só para você. Em cima de OS MAIS RICOS fica um boneco com a roupa de quem está em primeiro, de coroa. Nada fica na frente das telas para quem está no gramado. De noite dá para ler igual.
 - Se falhar: diga quanto tempo esperou e copie do Output as linhas que começam com `[Ranking`.
 

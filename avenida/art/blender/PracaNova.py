@@ -1,11 +1,12 @@
 """A praça nova (pedido do dono, 25/12: "a praça faz bem mais feita também"): o piso inteiro, o banco redondo e o caminho das bases. Chão do
 mundo em y = 0, peça Pivot na origem. As medidas moram no builder/plaza.py (PISO, BANCO e CAMINHO), que o gerador e os testes também usam.
 
-  PisoPraca     o piso da praça redonda (o centro é a origem, o X aponta para a avenida). De fora para dentro: o meio-fio de pedras de ponta
+  PisoPraca2    o piso da praça redonda (o centro é a origem, o X aponta para a avenida). De fora para dentro: o meio-fio de pedras de ponta
                 redonda, aberto na boca de cada caminho; o anel de calçadão, com as ondas escuras correndo em volta; a rosa dos ventos de doze
                 pontas, uma para cada saída (a da avenida é dourada: aponta para onde se rouba); e o anel de mármore do chafariz. É UMA superfície só,
                 recortada (nada por cima de nada: não cintila de longe), na mesma altura dos cilindros que colidem. Encostada do lado de fora, a vaga
                 do Ferro-Velho (VAGA): as lajes em que o ônibus está estacionado, com o meio-fio da praça rente na frente dela
+  PisoPraca     o mesmo, com a vaga onde ela era até 29/12 (VAGA_ANTES): é o da versão no ar, NÃO se envia de novo
   BancoPraca    o banco em arco, que segue a volta da praça: a frente (+Z, como o decor.bench) olha para o chafariz
   CaminhoPraca  o caminho de pedra da praça até a base, de lajes de ponta redonda (o comprido é o Z; a ponta da praça é o +Z)"""
 import math
@@ -139,19 +140,18 @@ def clipped(poly, loop):
     return poly
 
 
-def bay_loop():
+def bay_loop(V):
     """A volta da vaga pelo lado de fora da pedra (x, z), convexa: da ponta esquerda da abertura do meio-fio, pelo fundo, até a ponta direita."""
-    V, r = pz.VAGA, pz.PISO["curb"][1]
-    (a0, a1), (x0, x1), (back, bend), (soft, fold) = V["opens"], V["x"], (V["back"], V["bend"]), V["corner"]
-    first, last = at(r, a0, 0), at(r, a1, 0)
-    return softened([(first[0], first[2]), (x0, back), (x1, back), (x1, bend), (last[0], last[2])], (soft, soft, fold), 5)
+    r = pz.PISO["curb"][1]
+    first, last = (at(r, a, 0) for a in V["opens"])
+    return softened([(first[0], first[2]), *V["points"], (last[0], last[2])], V["corner"], 5)
 
 
-def vaga(m):
+def vaga(m, V):
     """A vaga do Ferro-Velho: as lajes claras, a linha de barro e o meio-fio baixo em volta, do lado de fora da praça."""
-    V, r, rng = pz.VAGA, pz.PISO["curb"][1], random.Random(2512)
+    r, rng = pz.PISO["curb"][1], random.Random(2512)
     top, gap, wide = V["top"], V["joint"], V["curb"]
-    outer = bay_loop()
+    outer = bay_loop(V)
     way = 1 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outer, outer[1:] + outer[:1])) > 0 else -1
 
     def inside(d):
@@ -165,7 +165,7 @@ def vaga(m):
     area_ = inside(wide + V["line"] + 0.05)
     x0, x1 = min(p[0] for p in area_), max(p[0] for p in area_)
     ux0, ux1, uz0, uz1 = V["under"]
-    ox, oz = pz.JUNK["at"]
+    ox, oz = V["bus"]
     step, faces, last = (x1 - x0) / V["columns"], {k: [] for k in range(3)}, None
     for k in range(V["columns"]):
         xa, xb = x0 + step * k + gap / 2, x0 + step * (k + 1) - gap / 2
@@ -223,9 +223,9 @@ def vaga(m):
     mesh_of(m, "Pedra", STONE, curb, ROUGH)
 
 
-def piso():
+def piso(name, bay):
     P = pz.PISO
-    m = lp.Model("PisoPraca", limit=P["tris"], view=(0.35, 1.6, 1.0), sharp=lp.ORGANIC_ANGLE)
+    m = lp.Model(name, limit=P["tris"], view=(0.35, 1.6, 1.0), sharp=lp.ORGANIC_ANGLE)
     m.heavy = True  # a face grande manda na sombra: o chão fica chapado e só a beirada arredonda
     y_curb, y_line, y_walk, y_star, y_ring = P["levels"]
 
@@ -234,13 +234,13 @@ def piso():
     for k in range(round(360 / step)):
         a = k * step
         middle = a + step / 2
-        door = any(abs((middle - e + 180) % 360 - 180) < half for e, half in P["exits"].items()) or pz.VAGA["opens"][0] < middle < pz.VAGA["opens"][1]
+        door = any(abs((middle - e + 180) % 360 - 180) < half for e, half in P["exits"].items()) or bay["opens"][0] < middle < bay["opens"][1]
         if door:
             ring(m, "Soleira", CREAM, P["curb"][0], P["curb"][1] + 0.05, y_curb + 0.02, 3, a0=a, a1=a + step)
         else:
             curb_stone(m, a, a + step)
     ring(m, "Rejunte", JOINT, P["curb"][0] - 0.02, P["curb"][1] - 0.12, y_curb - 0.02, 96)
-    vaga(m)
+    vaga(m, bay)
     # ---- a linha de barro entre o meio-fio e o calçadão
     lathe_ring(m, "Barro", CLAY_DARK, [(P["walk"][1], y_walk), (P["walk"][1] + 0.12, y_walk + 0.05), (P["curb"][0] - 0.12, y_walk + 0.05), (P["curb"][0], y_line)], 96, ROUGH)
 
@@ -445,7 +445,7 @@ def caminho():
 
 
 def build():
-    return [piso(), banco(), caminho()]
+    return [piso("PisoPraca", pz.VAGA_ANTES), piso("PisoPraca2", pz.VAGA), banco(), caminho()]
 
 
 if __name__ == "__main__":

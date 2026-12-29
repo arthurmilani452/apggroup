@@ -23,7 +23,9 @@ Config.Player = {
 ---------------------------------------------------------------------
 Config.Map = {
 	PlazaRadius = 45,
-	ShopBay = { 11.65, 37.2, -57.9, -31.8 }, -- a vaga do Ferro-Velho, encostada na praça do lado de fora (x0, x1, z0, z1; builder/plaza.py VAGA): quem compra ali está na praça (CombatRules.InPlaza)
+	-- a vaga do Ferro-Velho, encostada na praça do lado de fora, entre os caminhos das bases de 240 e 270 graus: três lajes (o meio, a largura, o fundo e o
+	-- giro; builder/plaza.py bay_floor). Quem compra ali está na praça (CombatRules.InPlaza)
+	ShopBay = { { X = -11.5, Z = -62.23, W = 11.51, D = 41.13, Yaw = 0 }, { X = -16.68, Z = -53.95, W = 13.29, D = 20.68, Yaw = 30 }, { X = -22.43, Z = -71.19, W = 10.34, D = 23.22, Yaw = 0 } },
 	PlotRadius = 160, -- GDD diz 140, mas terrenos de 60 a 30 graus se sobrepõem nos cantos de dentro
 	PlotWidth = 60, -- tangente (a frente olha a praça)
 	PlotDepth = 70,
@@ -2509,7 +2511,9 @@ Config.Start = {
 Config.Route = {
 	AvenueX = 45, -- a boca da avenida (Config.Map.AvenueStartX)
 	Lane = 30, Inside = 37, -- |Z| da calçada, por onde se entra e sai das lojas; dali para dentro é prédio
-	Ring = 20, -- a volta em torno do chafariz (raio 11), por dentro do Ferro-Velho (a 32)
+	Ring = 20, -- a volta em torno do chafariz (raio 11)
+	Edge = 58, -- a volta de quem não precisa passar pelo chafariz (de uma base ao Ferro-Velho, quase ao lado): por fora da praça, pela frente do balcão
+	Base = 90, -- mais longe que isto do meio da praça, quem está fora da avenida está numa base (o balcão do Ferro-Velho fica a 72)
 	RingStep = 35, -- graus de um ponto ao outro na volta
 	FrontRing = 112, NearTurn = 60, -- entre bases a até tantos graus uma da outra: pela frente delas
 	ShopX = 45, ShopZ = 63, -- o caixa: a tantos studs do Start da loja, a tantos do meio da rua
@@ -3654,6 +3658,7 @@ Config.Models = {
 	PisoPastelaria = 88738555296002,
 	PisoPosto = 120049569612509,
 	PisoPraca = 99801135454379,
+	PisoPraca2 = 0, -- a praça com a vaga do Ferro-Velho no lugar novo; enquanto for 0 aparece o PisoPraca (ModelNames)
 	PisoQuiosque = 99339159958062,
 	Pistola = 118461033566476,
 	PizzaPantufa = 110955757034634,
@@ -4644,11 +4649,11 @@ Config.Natal = {
 	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
 	-- os enfeites da praça: modelo, x, y, z, giro em graus, escala. Ângulo na praça: x = r cos(a), z = r sin(a); a avenida está em 0
 	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Só os bonecos de neve, no gramado (raio 52): um a 105
-	-- graus e o outro a 255, um espelho do outro, entre os caminhos (do lado da avenida ficam os painéis de líderes, sem nada na frente), de frente
-	-- para a árvore. O pé fica em -0,15, como as árvores e os postes do gerador. Dono, 27/12: "tirar essas bengalas na base" e "tirar
+	-- graus e o outro a 225, entre os caminhos (do lado da avenida ficam os painéis de líderes, sem nada na frente, e a 255 é a vaga do Ferro-Velho), de
+	-- frente para a árvore. O pé fica em -0,15, como as árvores e os postes do gerador. Dono, 27/12: "tirar essas bengalas na base" e "tirar
 	-- aquelas luz que estao nos postes que estao feias": as bengalas na boca dos caminhos e os varais da árvore aos postes saíram
 	Scene = {
-		{ "BonecoNeve", -13.46, -0.15, 50.23, 345, 1 }, { "BonecoNeve", -13.46, -0.15, -50.23, 195, 1 },
+		{ "BonecoNeve", -13.46, -0.15, 50.23, 345, 1 }, { "BonecoNeve", -36.77, -0.15, -36.77, 225, 1 },
 	} :: { { any } },
 	-- a árvore de noite: luzes quentes em volta dela (as lâmpadas de Neon brilham, mas não iluminam). Acendem e apagam com os postes
 	-- (o atributo NightLight; StarterPlayerScripts/NightLights), e com gráficos baixos ficam apagadas. Cada uma: x, y, z
@@ -4719,11 +4724,11 @@ Config.PlazaMonth = {
 				CapivaraCabeca = { Pivot = { 0, 4.3, 7.45 }, Axis = { 1, 0, 0 }, Turn = 5, Move = "Sway", Beats = 4, Phase = 0.25 },
 			} :: { [string]: any },
 			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = { { 0, 8, 15 }, { 15, 7, 2 }, { -14, 9, 0 }, { 0, 8, -14 } } :: { { number } } },
-			-- seis postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
+			-- cinco postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
 			-- gigantes de Olinda embaixo do arco, um de cada lado, de frente para quem vem da avenida e com os painéis do ranking nas costas
 			Scene = {
 				{ "Serpentina", -40.183, 0.2, 10.767, 0, 1.071 }, { "Serpentina", -40.183, 0.2, -10.767, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
-				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", -10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
+				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
 				{ "GiganteLadrao", 41.5, 0, 30.5, -90, 1, 4, 9 }, { "GigantePolicial", 41.5, 0, -30.5, -90, 1, 4, 9 },
 			} :: { { any } },
 			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },

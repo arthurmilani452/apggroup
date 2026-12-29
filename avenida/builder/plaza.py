@@ -36,15 +36,18 @@ MODELS[nome]:
 SPIN, RPM, HOVER e ALPHAS: as peças que se mexem (rótulo -> (ponto, eixo)), o atributo Spin ("<rótulo>:<rpm>"), o atributo
 Hover ("<rótulo>:<studs>", a Vida no mapa sobe, desce e gira a peça) e o Alpha_<Rótulo> (a água).
 """
+import math
 
 # o chafariz: o pé (o topo do piso do meio da praça), a bacia grande (diâmetro, altura), a coluna (diâmetro, altura, do topo da
 # bacia para cima) e a altura da taça de cima, onde a estátua pisa
 FOUNTAIN = dict(top=0.30, basin=(22.0, 1.0), pillar=(3.0, 5.0), cup=9.5)
 STATUE = dict(ry=180.0)  # a frente (-Z do modelo) olha +Z: o Spawn, de onde o jogador chega
-# o Ferro-Velho: o pé do ônibus (x, z; y = world.TOP), de frente para quem nasce, estacionado na vaga dele, do lado de fora do meio-fio da praça. Era em
-# (23, -30), na frente do painel OS MAIS RICOS (dono, 25/12: "o ferro velho tinha que ir mais pra tras, ta tampando os rankings"): daqui ele não tampa
-# nada dos dois painéis para quem nasce, nem para quem está em qualquer ponto da praça, de onde quer que venha (tests/test_praca_nova.py)
-JUNK = dict(at=(26.0, -48.5))
+# o Ferro-Velho: o pé do ônibus (x, z; y = world.TOP), de frente para quem nasce, estacionado na vaga dele, do lado de fora do meio-fio da praça, no vão
+# entre os caminhos das bases de 240 e 270 graus. Era em (23, -30) e depois em (26, -48.5), sempre na frente de um painel de líderes (dono, 25/12: "o ferro
+# velho tinha que ir mais pra tras, ta tampando os rankings"): daqui ele não tampa nenhum dos quatro para quem está em qualquer ponto da praça
+# (tests/test_ranking_boards.py), sobra um stud e meio ou mais entre ele e cada caminho (tests/test_praca_nova.py), e quem corre na esteira da base de 240
+# graus continua vendo o chafariz, por fora da cara dele (tests/test_bases.py): é por isso que ele não fica mais perto da praça
+JUNK = dict(at=(-16.3, -73.75))
 # o guindaste: o mastro no canto de trás à esquerda do barraco (x, z, lado), dentro da Hitbox do fundo; o alto do mastro, as
 # vigas da lança (de baixo, de cima; a lança vai até o ímã), a ponta da torre e o carrinho na ponta da lança (de baixo, de cima)
 CRANE = dict(mast=(-6.35, -3.62, 1.0), top=15.2, jib=(15.3, 16.3), peak=17.6, trolley=(14.3, 15.35))
@@ -54,10 +57,11 @@ PILE = dict(center=(7.35, -2.1), size=(4.0, 3.4, 3.0))
 # o ímã: onde ele pende (x, z: em cima da metade de fora da pilha, longe do toldo quando gira), o alto do cabo (o Pivot_Ima,
 # dentro do carrinho na ponta da lança) e o alto e o pé do ímã
 MAGNET = dict(at=(9.6, -2.1), cable_top=14.9, top=9.0, bottom=6.3)
-# os postes da borda da praça (graus; raio 41,6), do lado das bases. Os três do lado da avenida (LAMPS_OUT) saíram: ficavam na frente dos painéis de líderes
-# (dono: nada na frente dos rankings, nem poste); só sorteiam. De noite, quem clareia aqueles dois gramados são as luzes dos próprios painéis (ranking.py)
+# os postes da borda da praça (graus; raio 41,6), do lado das bases. Os LAMPS_OUT saíram e só sorteiam: os três do lado da avenida ficavam na frente dos painéis de
+# líderes (dono: nada na frente dos rankings, nem poste) e o de 255 graus, na boca da vaga do Ferro-Velho. De noite, quem clareia são as luzes dos painéis
+# (ranking.py) e as do ônibus
 LAMPS = (105, 135, 165, 195, 255, 30, 75, 285, 225)
-LAMPS_OUT = (30, 75, 285)
+LAMPS_OUT = (30, 75, 285, 255)
 # as 2 floreiras redondas: o pé, o raio na praça, os ângulos e o tamanho (diâmetro, altura)
 PLANTER = dict(y0=0.25, r=29.5, angles=(45, 225), d=7.0, h=1.0)
 
@@ -73,19 +77,36 @@ PLANTER = dict(y0=0.25, r=29.5, angles=(45, 225), d=7.0, h=1.0)
 PISO = dict(levels=(0.10, 0.15, 0.20, 0.25, 0.30), curb=(43.2, 45.1), curb_top=0.24, stone=7.5, joint=0.07,
             exits={0: 30.0, **{a: 7.0 for a in (90, 120, 150, 180, 210, 240, 270)}}, walk=(31.7, 42.6), bands=3, band=1.5, waves=18, amp=1.2, shore=0.35, smooth=12,
             star=(15.6, 31.0), long=30.3, short=27.0, valley=20.5, gold=15.0, spawn=(0.0, 28.0, 5.05), lights=24, tris=9000)
-# a vaga do Ferro-Velho: o chão de pedra encostado no lado de fora do meio-fio, onde o ônibus está estacionado (desenhado junto com o piso, no PisoPraca)
+# a vaga do Ferro-Velho: o chão de pedra encostado no lado de fora do meio-fio, onde o ônibus está estacionado (desenhado junto com o piso, no PisoPraca2).
+# Fica no vão entre os caminhos das bases de 240 e 270 graus, e o lado esquerdo dela segue o caminho de 240
+#   bus     o ônibus que para nela (o meio dele)
 #   opens   de que ângulo a que ângulo o meio-fio da praça fica rente, na frente dela
-#   x, back os dois cantos do fundo; bend = até que z o lado direito é reto: dali ele vai para a ponta da abertura, por fora do painel do ranking
-#   corner  o raio dos cantos do fundo e o da dobra
+#   points  os cantos dela (x, z), da ponta esquerda da abertura, pelo fundo, até a direita; corner = o raio de cada um
 #   top     a altura do que se pisa (a da beira da praça e a do pé do ônibus); curb e curb_top = a largura e o alto da pedra em volta; stones = quantas
 #   line    a linha de barro por dentro da pedra; columns e slab = as fileiras de lajes e o comprido de cada uma; joint = a junta
 #   under   (x0, x1, z0, z1) no quadro do ônibus: o que ele esconde; as lajes dali não têm beirada
-VAGA = dict(opens=(285.0, 315.0), x=(14.0, 37.2), back=-57.9, bend=-47.5, corner=(4.5, 6.0), top=0.10, curb=0.8, curb_top=0.29, stones=11, line=0.5,
-            columns=6, slab=4.0, joint=0.09, under=(-9.0, 6.6, -6.9, -0.2))
+VAGA = dict(bus=JUNK["at"], opens=(247.5, 262.5), points=((-27.6, -59.58), (-27.6, -82.8), (-5.75, -82.8)), corner=(6.0, 4.5, 4.5),
+            top=0.10, curb=0.8, curb_top=0.29, stones=12, line=0.5, columns=6, slab=4.0, joint=0.09, under=(-9.0, 6.6, -6.9, -0.2))
+# a de antes (até 29/12), na frente dos painéis de líderes: é a do modelo PisoPraca, o da versão no ar, que não se exporta de novo
+VAGA_ANTES = VAGA | dict(bus=(26.0, -48.5), opens=(285.0, 315.0), points=((14.0, -57.9), (37.2, -57.9), (37.2, -47.5)), corner=(4.5, 4.5, 6.0), stones=11)
+
+
+def bay_floor():
+    """O que segura a pessoa na vaga: três lajes (x, z, largura, fundo, giro em graus) que juntas são o desenho dela, sem sobrar para fora. A da direita
+    e a do fundo são retas; a da esquerda segue o caminho da base de 240 graus. São as do Config.Map.ShopBay (quem compra está na praça)."""
+    r, a = PISO["curb"][1], math.radians(VAGA["opens"][0])
+    (x0, z0), ((kx, kz), (_, back), (right, _)) = (r * math.cos(a), r * math.sin(a)), VAGA["points"]
+    long, turn = math.hypot(x0 - kx, z0 - kz), math.atan2(x0 - kx, z0 - kz)
+    wide = (right - x0) / math.cos(turn)  # até encostar no lado direito
+    return [((x0 + right) / 2, (z0 + back) / 2, right - x0, z0 - back, 0.0),
+            ((x0 + kx) / 2 + wide / 2 * math.cos(turn), (z0 + kz) / 2 - wide / 2 * math.sin(turn), wide, long, math.degrees(turn)),
+            ((kx + x0) / 2, (kz + back) / 2, x0 - kx, kz - back, 0.0)]
+
+
 # o banco em arco, que segue a volta da praça: radius o raio do meio do assento, half meia largura (graus), seat a altura do assento e back a do encosto
 #   box: a Hitbox (largura, altura, fundo) e shift o quanto ela recua do meio do assento. Nos vãos entre os caminhos: angles (o de 135 graus é do Barão
-#   Toucinho e os outros dois ficaram vazios: a praça respira)
-BANCO = dict(radius=37.4, half=6.2, seat=1.55, back=3.45, box=(7.6, 1.6, 2.0), shift=0.15, angles=(105, 165, 195, 225, 255), tris=1800)
+#   Toucinho, o de 255 é a boca da vaga do Ferro-Velho e os outros dois ficaram vazios: a praça respira)
+BANCO = dict(radius=37.4, half=6.2, seat=1.55, back=3.45, box=(7.6, 1.6, 2.0), shift=0.15, angles=(105, 165, 195, 225), tris=1800)
 # o caminho da praça até o portão de cada base (o comprido é o Z do modelo; o +Z é a praça), na altura dos blocos que colidem (world.py): lajes de
 # ponta redonda no meio e o meio-fio baixo dos lados. slab = o comprido de cada fileira, joint = a junta, half = meia largura das lajes, curb = de que x
 # a que x vai a pedra do lado, stone = o comprido dela
@@ -179,6 +200,9 @@ DOOR = dict(x=(-6.9, -4.2), y=(0.95, 7.35), hinges=dict(PortaA=(-6.85, 0.95, 0.4
 SHOP_CRANE = dict(base=(3.1, 10.05, -4.7), tip=(8.5, 16.4, -2.3))
 SHOP_MAGNET = dict(at=(8.5, -2.3), top=8.6, bottom=5.7)
 # drawn: quantos triângulos o desenho pode ter antes do que ninguém vê sair (o que vale no jogo é o `tris`)
+# a sombra dele no chão (x, z), a volta toda: a cara, o canto do para-choque, o degrau, o balcão e a pilha (medida no OnibusSucata.fbx)
+BUS_OUTLINE = ((-9.51, -5.61), (-8.95, -6.83), (-5.6, -7.59), (4.6, -7.59), (6.88, -7.04), (9.56, -2.81), (9.68, -2.3), (9.37, -0.8), (6.25, 2.73), (5.85, 2.93),
+               (-2.65, 2.93), (-7.98, 1.52), (-9.24, 0.51))
 MODELS |= {
     "OnibusSucata": dict(
         box=((-9.52, 0.0, -7.22), (9.65, 16.741, 2.9)),

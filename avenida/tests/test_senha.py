@@ -114,7 +114,7 @@ def test_it_took_the_place_of_two_benches(ws):
             at.setdefault(_attrs(m)["Model3D"], []).append((round(math.degrees(math.atan2(z, x))) % 360, round(math.hypot(x, z), 1)))
     assert (porco.ANGLE, porco.RADIUS) == (135, 36.2)
     assert set(at) == {"BancoPraca"}
-    assert sorted(at["BancoPraca"]) == [(a, plaza.BANCO["radius"]) for a in (105, 165, 195, 225, 255)]
+    assert sorted(at["BancoPraca"]) == [(a, plaza.BANCO["radius"]) for a in (105, 165, 195, 225)], "o de 255 graus também saiu (29/12): é a boca da vaga do Ferro-Velho"
 
 
 def test_the_pig_looks_at_the_middle(pig):

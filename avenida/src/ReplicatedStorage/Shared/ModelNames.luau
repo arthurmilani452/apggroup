@@ -35,7 +35,7 @@ local BODIES = { Ped = true, Pov = true, Lad = true, Pol = true, Seg = true, Eli
 -- refeito com outro nome: [o novo] = o de antes, que entra no lugar se o novo não vier
 local BEFORE: { [string]: string } = {
 	PosteJardimVidro = "PosteJardim", PosteRuaVidro = "PosteRua", PosteBairroVidro = "PosteBairro", PostePraiaVidro = "PostePraia", PosteDesertoVidro = "PosteDeserto",
-	PosteNobreVidro = "PosteNobre", PosteFinanceiroVidro = "PosteFinanceiro", Quintal3 = "Quintal2", Quintal4 = "Quintal3",
+	PosteNobreVidro = "PosteNobre", PosteFinanceiroVidro = "PosteFinanceiro", Quintal3 = "Quintal2", Quintal4 = "Quintal3", PisoPraca2 = "PisoPraca",
 }
 local GONE: { [string]: boolean } = { Quintal = true, BengalaDoce = true, VaralNatal = true } -- saíram do mapa (a versão de antes ainda os usa)
 

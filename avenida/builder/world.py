@@ -1437,18 +1437,16 @@ def build_plaza(m):
     plaza.attributes["SafeZone"] = True
     m.add(plaza)
     deco = Inst("Model", "PlazaDecor")
-    # piso em anéis (cada anel um pouco mais alto que o de fora): estes só colidem. O que se vê é o PisoPraca (plaza_floor), na mesma altura
+    # piso em anéis (cada anel um pouco mais alto que o de fora): estes só colidem. O que se vê é o PisoPraca2 (plaza_floor), na mesma altura
     for who, name, cy, h, d, color, mat in ((m, "PlazaFloor", TOP - 0.5, 1, R * 2, (214, 208, 198), "Concrete"),
                                             (deco, "PlazaRing", 0.10, 0.1, 86.4, (160, 120, 96), "Brick"),
                                             (deco, "PlazaRing", 0.15, 0.1, 83.6, (222, 216, 204), "Concrete"),
                                             (m, "PlazaInner", 0.2, 0.1, 62, (196, 186, 170), "Cobblestone"),
                                             (deco, "PlazaCenter", 0.25, 0.1, 30, (230, 224, 214), "Marble")):
         C(who, name, 0, cy, 0, h, d, color, mat, solid=True, shadow=False).props["Transparency"] = 1.0
-    # a vaga do Ferro-Velho, do lado de fora do círculo: a laje que segura a pessoa, na altura da beira da praça (o desenho dela vem com o PisoPraca)
-    V = plaza_spec.VAGA
-    left, front = R * math.cos(math.radians(V["opens"][0])), R * math.sin(math.radians(V["opens"][1]))
-    D(m, "PlazaBay", (left + V["x"][1]) / 2, V["top"] - 0.5, (V["back"] + front) / 2, V["x"][1] - left, 1, front - V["back"], (214, 208, 198), "Concrete",
-      solid=True, shadow=False, exact=True, transparency=1.0)
+    # a vaga do Ferro-Velho, do lado de fora do círculo: as lajes que seguram a pessoa, na altura da beira da praça (o desenho dela vem com o piso)
+    for x, z, wide, deep, ry in plaza_spec.bay_floor():
+        D(m, "PlazaBay", x, plaza_spec.VAGA["top"] - 0.5, z, wide, 1, deep, (214, 208, 198), "Concrete", ry=ry, solid=True, shadow=False, exact=True, transparency=1.0)
     top = plaza_spec.FOUNTAIN["top"]  # 0,30: o topo do piso do meio
     for k in range(8):  # (os raios claros de antes: só o sorteio da cor deles)
         drawn_and_dropped(lambda: D(Inst("Model", "Out"), "PlazaSpoke", 0, 0, 0, 1, 1, 1, (232, 226, 214), "Concrete"))
@@ -1487,18 +1485,17 @@ def build_plaza(m):
 
 
 def plaza_floor(parent):
-    """O piso que se vê na praça (25/12, pedido do dono): âncora do modelo PisoPraca, uma superfície só na altura dos cilindros que colidem, com a
-    vaga do Ferro-Velho encostada nela. Até o modelo chegar, os mesmos anéis lisos em blocos, sem as ondas nem a rosa dos ventos, e a vaga num bloco
-    só. Nada aqui colide nem sorteia."""
+    """O piso que se vê na praça (25/12, pedido do dono): âncora do modelo PisoPraca2, uma superfície só na altura dos cilindros que colidem, com a
+    vaga do Ferro-Velho encostada nela (o PisoPraca, o da versão no ar, tem a vaga no lugar de antes: entra enquanto o novo não vem, ModelNames). Sem
+    modelo nenhum, os mesmos anéis lisos em blocos, sem as ondas nem a rosa dos ventos, e a vaga em três. Nada aqui colide nem sorteia."""
     P = plaza_spec.PISO
     m = Inst("Model", "PlazaPaving")
-    anchor(m, "PisoPraca", 0, 0, 0)
+    anchor(m, "PisoPraca2", 0, 0, 0)
     for y, r, color in zip(P["levels"], (45.0, P["curb"][0], P["walk"][1], P["star"][1], P["star"][0]),
                            ((214, 206, 194), (184, 96, 66), (236, 228, 212), (233, 214, 180), (246, 242, 234))):
         C(m, "PavingRing", 0, y - 0.05, 0, 0.1, r * 2, color, "Concrete", exact=True, shadow=False)
-    V = plaza_spec.VAGA
-    D(m, "PavingBay", sum(V["x"]) / 2, V["top"] - 0.05, (V["back"] + V["bend"]) / 2, V["x"][1] - V["x"][0], 0.1, V["bend"] - V["back"], (226, 214, 194), "Concrete",
-      exact=True, shadow=False)
+    for x, z, wide, deep, ry in plaza_spec.bay_floor():
+        D(m, "PavingBay", x, plaza_spec.VAGA["top"] - 0.05, z, wide, 0.1, deep, (226, 214, 194), "Concrete", ry=ry, exact=True, shadow=False)
     parent.add(m)
     return m
 

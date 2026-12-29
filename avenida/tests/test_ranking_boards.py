@@ -120,8 +120,8 @@ LOW = 0.8  # studs: até aqui é chão (o piso, o xadrez, a pedra do caminho)
 
 
 def test_nothing_stands_in_front_of_them(ws, boards):
-    """O pedido do dono: nada na frente dos rankings (nem árvore, nem carro, nem flor, nem poste). Da tela até a beira da praça, na largura do painel, só tem
-    grama. Só o Ferro-Velho, que já morava ali, fica entre a praça e os dois do lado dele, a mais de 18 studs: o gramado onde se para e lê é livre."""
+    """O pedido do dono: nada na frente dos rankings (nem árvore, nem carro, nem flor, nem poste, nem o Ferro-Velho). Da tela até a beira da praça (ou até 40
+    studs, de onde já não se lê), na largura do painel, só tem grama. O que se vê da praça é o teste de baixo que mede."""
     mine = {id(p) for b in boards.values() for p in _walk(b)}
     found = {}
     for top in ("Map", "Plots", "Zones"):
@@ -134,15 +134,12 @@ def test_nothing_stands_in_front_of_them(ws, boards):
                 continue
             for name in boards:
                 x, z, _ = ranking.places()[name]
-                far = math.hypot(x, z) - common.MAP["PlazaRadius"]  # até a beira da praça
+                far = min(40, math.hypot(x, z) - common.MAP["PlazaRadius"])
                 for px, _, pz in pts:
                     u, w = _local(name, px, pz)
                     if abs(u) < WIDE / 2 + 1 and -far < w < -1.5:
                         found.setdefault(name, {})[_name(item)] = max(w, found.get(name, {}).get(_name(item), -99))
-    shop = {_name(p) for p in _walk(_kids(_kids(ws)["Map"])["JunkShop"])}
-    for name, things in found.items():
-        assert ranking.places()[name][1] < 0 and set(things) <= shop, (name, things)
-        assert max(things.values()) < -18, (name, things)
+    assert found == {}
 
 
 def _covered(eye, points, things):
@@ -150,30 +147,82 @@ def _covered(eye, points, things):
     return sum(any(_segment_hits_obb(eye, p, *b) for b in things) for p in points) / len(points)
 
 
-def test_how_much_of_them_is_seen_from_the_plaza(ws, boards):
-    """De onde se nasce e de cada caminho das bases, com a câmera do jogo atrás do boneco: os dois do lado das casinhas aparecem inteiros. Do outro lado o
-    Ferro-Velho fica no meio do caminho: o de dentro aparece inteiro para quem nasce, e os dois, para quem chega pelos caminhos daquele lado."""
+def _seen_things(ws, tops):
+    """As caixas do que se vê (o chão, não) dos grupos do mapa com esses nomes. O chafariz, no meio de tudo, não entra na conta: some com dois passos."""
     mp = _kids(ws)["Map"]
-    # (o chafariz, no meio de tudo, não entra na conta: some quando a pessoa anda dois passos)
-    things = [_box(p) for name in ("JunkShop", "PlazaDecor", "DailyCode", "CronometroPlaca") if name in _kids(mp) for p in _parts(_kids(mp)[name])
-              if (_value(p, "Transparency") is None or float(_value(p, "Transparency").text) < 0.9) and "Fountain" not in _name(p) and "Statue" not in _name(p)]
-    assert len(things) > 60
-    points = {}
-    for name, board in boards.items():
-        at, axes, size = _box(_kids(board)["Screen"])
-        points[name] = [tuple(at[k] + u * axes[0][k] * size[0] + v * axes[1][k] * size[1] for k in range(3)) for u in GRID for v in GRID]
+    out = [_box(p) for name in tops if name in _kids(mp) for p in _parts(_kids(mp)[name])
+           if (_value(p, "Transparency") is None or float(_value(p, "Transparency").text) < 0.9) and "Fountain" not in _name(p) and "Statue" not in _name(p)
+           and max(q[1] for q in _corners(p)) > LOW]
+    assert len(out) > 40
+    return out
+
+
+def _eye(x, z, tx, tz, solid=()):
+    """A câmera do jogo, atrás e em cima do boneco em (x, z) que olha para (tx, tz). Se tem uma das coisas de solid no meio, ela chega para perto, como no
+    Roblox."""
+    from test_senha import _segment_hits_obb
+    far, head = math.hypot(tx - x, tz - z), (x, 5.0, z)
+    for k in range(12, 1, -1):
+        eye = (x - (tx - x) / far * 11.9 * k / 12, 5.0 + 3.6 * k / 12, z - (tz - z) / far * 11.9 * k / 12)
+        if not any(_segment_hits_obb(head, eye, *b) for b in solid):
+            break
+    return eye
+
+
+def _face(piece):
+    at, axes, size = _box(piece)
+    return [tuple(at[k] + u * axes[0][k] * size[0] + v * axes[1][k] * size[1] for k in range(3)) for u in GRID for v in GRID]
+
+
+# de onde se olha: o disco de nascer (o meio e a volta dele), o meio da praça e a volta do chafariz (a bacia tem 11 de raio)
+SPOTS = {"nascer": [SPAWN_AT, *((SPAWN_AT[0] + 5 * math.cos(math.radians(a)), SPAWN_AT[1] + 5 * math.sin(math.radians(a))) for a in range(0, 360, 45))],
+         "meio": [(0.0, 0.0)], "chafariz": [(14 * math.cos(math.radians(a)), 14 * math.sin(math.radians(a))) for a in range(0, 360, 15)]}
+
+
+def test_the_four_are_seen_whole_from_the_plaza(ws, boards):
+    """Do disco de nascer, do meio da praça e de toda a volta do chafariz, com a câmera do jogo atrás do boneco, os QUATRO painéis aparecem inteiros. De quem
+    vem pelos caminhos das bases também, menos os dois do lado do Ferro-Velho para quem ainda está longe, atrás dele, nos caminhos de 210 e 240 graus."""
+    things = _seen_things(ws, ("JunkShop", "PlazaDecor", "DailyCode", "CronometroPlaca"))
+    points = {name: _face(_kids(board)["Screen"]) for name, board in boards.items()}
+
+    bus = [_box(p) for p in _parts(_kids(_kids(ws)["Map"])["JunkShop"])]
 
     def seen(name, x, z):
-        tx, _, tz = points[name][24]
-        far = math.hypot(tx - x, tz - z)
-        return 1 - _covered((x - (tx - x) / far * 11.9, 8.6, z - (tz - z) / far * 11.9), points[name], things)
-    for name in ("Board_Now", "Board_Thieves", "Board_Gangs"):
-        assert seen(name, *SPAWN_AT) >= 0.95, (name, seen(name, *SPAWN_AT))
+        return 1 - _covered(_eye(x, z, points[name][24][0], points[name][24][2], bus), points[name], things)
+    for where, spots in SPOTS.items():
+        for name in boards:
+            shares = [seen(name, x, z) for x, z in spots]
+            # (o poste ou o porco bem do lado da câmera cobre uma tira por um passo)
+            assert min(shares) >= 0.9 and sum(shares) / len(shares) >= 0.98, (where, name, [round(v, 2) for v in shares])
     for name in boards:
-        for base in (90, 120, 150, 180, 210, 240) if ranking.places()[name][1] > 0 else (240, 270):
+        for base in BASES:
+            if ranking.places()[name][1] < 0 and base in (210, 240):  # (passa atrás do ônibus: um deles some por uns passos e volta)
+                continue
             way = [seen(name, r * math.cos(math.radians(base)), r * math.sin(math.radians(base))) for r in range(65, 111, 15)]
-            # (um poste ou o porco bem do lado de quem anda cobre um pedaço por um passo ou dois)
-            assert min(way) >= 0.7 and sum(way) / len(way) >= 0.88, (name, base, [round(v, 2) for v in way])
+            assert min(way) >= 0.6 and sum(way) / len(way) >= 0.85, (name, base, [round(v, 2) for v in way])
+
+
+def test_the_junk_shop_is_easy_to_find_and_hides_nobody(ws):
+    """Quem nasce vê o Ferro-Velho quase de frente: o letreiro e o balcão, sem nada no meio (o chafariz conta, aqui). E ele não tampa a base de ninguém: de
+    onde se nasce, o portão e a frente da casa das bases dos dois lados dele aparecem."""
+    mp = _kids(ws)["Map"]
+    shop = _kids(mp)["JunkShop"]
+    x, _, z = _pos(_kids(shop)["Anchor"])
+    away = abs(math.degrees(math.atan2(x - SPAWN_AT[0], SPAWN_AT[1] - z)))
+    assert away <= 20, "a menos de 20 graus de para onde se olha quando nasce"
+    things = [_box(p) for name in _kids(mp) if name not in ("JunkShop", "FallbackGround", "Checker") for p in _parts(_kids(mp)[name])
+              if (_value(p, "Transparency") is None or float(_value(p, "Transparency").text) < 0.9) and max(q[1] for q in _corners(p)) > LOW]
+    for part, least in (("Title", 0.9), ("Counter", 0.4)):
+        share = 1 - _covered(_eye(*SPAWN_AT, x, z), _face(_kids(shop)[part]), things)
+        assert share >= least, (part, share)
+    bus = [_box(p) for p in _parts(shop)]
+    for base in (210, 240, 270):
+        gate = _front_of(base, common.MAP["PlotRadius"] - common.MAP["PlotDepth"] / 2)
+        assert _covered(_eye(*SPAWN_AT, *gate), [(gate[0], h, gate[1]) for h in (1, 3, 5, 7, 9)], bus) == 0, base
+
+
+def _front_of(base, r):
+    return r * math.cos(math.radians(base)), r * math.sin(math.radians(base))
 
 
 def test_the_mouth_of_the_avenue_is_free(ws):

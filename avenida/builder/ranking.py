@@ -1,6 +1,6 @@
 """
 Os quatro painéis de líderes, grandes, nos dois gramados da boca da avenida (dono, 29/12: "coloca os paneis de lideres aqui bem grandes e bem
-feitos"): de um lado, em frente às casinhas, OS MAIS RICOS e LADRÕES DA SEMANA; do outro, entre o Ferro-Velho e a torre do relógio, TEMPO DE JOGO e
+feitos"): de um lado, em frente às casinhas, OS MAIS RICOS e LADRÕES DA SEMANA; do outro, ao lado da torre do relógio, TEMPO DE JOGO e
 QUADRILHAS DA SEMANA. Os quatro têm o mesmo tamanho, a mesma altura e a mesma tela, dois a dois numa linha só, virados para o meio da praça, e um lado é
 o espelho do outro na avenida. A boca da avenida, onde ficavam os dois pequenos, é livre.
 

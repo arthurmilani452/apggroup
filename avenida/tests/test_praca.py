@@ -130,7 +130,7 @@ def test_statue_stands_on_the_fountain_facing_the_spawn(mapa):
 
 def test_junkshop_counter_keeps_its_gameplay_place(mapa):
     """O balcão de compra fica no lugar: o Attachment PromptPoint (o único do Ferro-Velho) está no mesmo ponto do quadro da loja de sempre (a loja
-    inteira foi 15 studs para trás em 25/12, para não tampar os painéis do ranking: plaza.JUNK). A peça Counter dele encurtou de 13 para 10 e foi 1,6 para a direita, para a porta do ônibus caber do lado (o deslocamento do ponto na peça
+    inteira mudou de lugar em 25/12 e em 29/12, para não tampar os painéis de líderes: plaza.JUNK). A peça Counter dele encurtou de 13 para 10 e foi 1,6 para a direita, para a porta do ônibus caber do lado (o deslocamento do ponto na peça
     compensa). O nome em blocos continua com o texto do jogo (TextKey SIGN_JUNKSHOP) e a lâmpada com a luz. Na frente do balcão (até o
     alcance do prompt) não há Hitbox, nem na frente da porta."""
     ws, _ = mapa
@@ -428,12 +428,14 @@ def test_plaza_blocks_stay_and_only_hitboxes_collide():
     assert sorted(solid(got, True)) == sorted(_geom(p)[1:] for p in parts)
 
     # o piso novo: a âncora no meio da praça, e os cinco cilindros de sempre só colidem
-    floor = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") == "PisoPraca"]
+    floor = [m for m in _walk_inst(got) if m.cls == "Model" and m.attributes.get("Model3D") == "PisoPraca2"]
     assert len(floor) == 1 and next(p for p in floor[0].children if p.name == "Anchor").props["CFrame"].p == (0, 0, 0)
     assert not [p for p in _parts_of(floor[0]) if p.props.get("CanCollide", True) is not False and p.name != "Anchor"]
-    bay, = [p for p in _parts_of(got) if p.name == "PlazaBay"]  # a vaga do Ferro-Velho: invisível, colide, rente com a beira da praça
-    assert bay.props["Transparency"] == 1 and bay.props.get("CanCollide", True) is not False
-    assert bay.props["CFrame"].p[1] + bay.props["Size"].y / 2 == pytest.approx(plaza.VAGA["top"]) == plaza.PISO["levels"][0] == TOP
+    bays = [p for p in _parts_of(got) if p.name == "PlazaBay"]  # a vaga do Ferro-Velho: três lajes invisíveis que colidem, rentes com a beira da praça
+    assert len(bays) == 3
+    for bay in bays:
+        assert bay.props["Transparency"] == 1 and bay.props.get("CanCollide", True) is not False
+        assert bay.props["CFrame"].p[1] + bay.props["Size"].y / 2 == pytest.approx(plaza.VAGA["top"]) == plaza.PISO["levels"][0] == TOP
     ground = [p for p in _parts_of(got) if p.name in ("PlazaFloor", "PlazaRing", "PlazaInner", "PlazaCenter")]
     assert len(ground) == 5 and all(p.props["Transparency"] == 1 and p.props.get("CanCollide", True) is not False for p in ground)
     tops = sorted({round(p.props["CFrame"].p[1] + p.props["Size"].x / 2, 3) for p in ground})

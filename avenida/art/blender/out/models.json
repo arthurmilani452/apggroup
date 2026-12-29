@@ -85066,6 +85066,141 @@
   "script": "PracaNova.py"
  },
  {
+  "name": "PisoPraca2",
+  "triangles": 8377,
+  "limit": 9000,
+  "parts": [
+   "Areia_E9D6B4_Concrete",
+   "Barro_C06A4E_Concrete",
+   "Barro_E49670_Concrete",
+   "LajeA_E2D6C2_Concrete",
+   "LajeB_D8CBB6_Concrete",
+   "LajeC_EBE1CF_Concrete",
+   "Lampada_FFE296",
+   "MarmoreClaro_F6F2EA",
+   "Marmore_E4DED4",
+   "Onda_5C5A68_Concrete",
+   "OuroEscuro_E29E28_Concrete",
+   "Ouro_FFC63E",
+   "Ouro_FFC63E_Concrete",
+   "Pedra_D6CEC2_Concrete",
+   "Pivot",
+   "Rejunte_968E84_Concrete",
+   "Soleira_ECE4D4_Concrete"
+  ],
+  "part_centers": {
+   "Areia_E9D6B4_Concrete": [
+    0.0,
+    0.215,
+    0.35
+   ],
+   "Barro_C06A4E_Concrete": [
+    0.0,
+    0.202,
+    -19.41
+   ],
+   "Barro_E49670_Concrete": [
+    -3.459,
+    0.25,
+    0.0
+   ],
+   "LajeA_E2D6C2_Concrete": [
+    -16.683,
+    0.078,
+    -61.887
+   ],
+   "LajeB_D8CBB6_Concrete": [
+    -16.683,
+    0.078,
+    -63.129
+   ],
+   "LajeC_EBE1CF_Concrete": [
+    -16.683,
+    0.078,
+    -63.439
+   ],
+   "Lampada_FFE296": [
+    0.0,
+    0.265,
+    0.0
+   ],
+   "MarmoreClaro_F6F2EA": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Marmore_E4DED4": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Onda_5C5A68_Concrete": [
+    0.0,
+    0.2,
+    0.0
+   ],
+   "OuroEscuro_E29E28_Concrete": [
+    22.684,
+    0.25,
+    -2.653
+   ],
+   "Ouro_FFC63E": [
+    0.0,
+    0.25,
+    8.975
+   ],
+   "Ouro_FFC63E_Concrete": [
+    22.684,
+    0.25,
+    2.653
+   ],
+   "Pedra_D6CEC2_Concrete": [
+    -2.851,
+    0.06,
+    -19.054
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rejunte_968E84_Concrete": [
+    0.0,
+    0.065,
+    -18.91
+   ],
+   "Soleira_ECE4D4_Concrete": [
+    0.0,
+    0.16,
+    0.0
+   ]
+  },
+  "min": [
+   -45.15,
+   -0.17,
+   -82.8
+  ],
+  "max": [
+   45.15,
+   0.35,
+   45.15
+  ],
+  "center": [
+   0.0,
+   0.09,
+   -18.825
+  ],
+  "size": [
+   90.3,
+   0.52,
+   127.95
+  ],
+  "longest": 127.95,
+  "pivot": true,
+  "drawn": 8382,
+  "script": "PracaNova.py"
+ },
+ {
   "name": "GambaSucata",
   "triangles": 2789,
   "limit": 3300,

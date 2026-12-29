@@ -41,6 +41,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 local Alarm = require(script.Parent:WaitForChild("Alarm"))
 local HeistRules = require(Shared:WaitForChild("HeistRules"))
 local CutRules = require(Shared:WaitForChild("CutRules"))
+local CombatRules = require(Shared:WaitForChild("CombatRules"))
 local OpeningRules = require(Shared:WaitForChild("OpeningRules"))
 -- a cena de abertura é um extra: se o módulo dela falhar, o título segue sem ela
 local openingLoaded, Opening = pcall(function()
@@ -252,15 +253,6 @@ local function plotCenter(model: Model): Vector3
 		return spawn.WorldPosition
 	end
 	return model:GetPivot().Position
-end
-
-local function plazaCenter(): Vector3
-	local map = Workspace:FindFirstChild("Map")
-	local plaza = map and map:FindFirstChild("Plaza")
-	if plaza and plaza:IsA("BasePart") then
-		return Vector3.new(plaza.Position.X, 0, plaza.Position.Z)
-	end
-	return Vector3.zero
 end
 
 ---------------------------------------------------------------------
@@ -537,9 +529,7 @@ function Cutscenes.Show(shopId: string, seconds: number?): boolean
 	if not (root and shop and shop:IsA("Model")) then
 		return false
 	end
-	local plaza = plazaCenter()
-	local flat = Vector3.new(root.Position.X - plaza.X, 0, root.Position.Z - plaza.Z)
-	if flat.Magnitude > Config.Map.PlazaRadius then
+	if not CombatRules.InPlaza(root.Position.X, root.Position.Z) then -- (o balcão do Ferro-Velho, onde a arma se compra, fica na vaga dele, fora do círculo)
 		return false
 	end
 	local S = CC.Show

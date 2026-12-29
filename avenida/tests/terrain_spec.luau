@@ -271,11 +271,14 @@ return function(t)
 			end
 		end
 	end
-	local bay = M.ShopBay -- e a vaga do Ferro-Velho, do lado de fora dela
-	for x = bay[1] - BLEND, bay[2] + BLEND, 2 do
-		for z = bay[3] - BLEND, bay[4], 2 do
-			local col = at(x, z)
-			t.check(col ~= nil and col.Material ~= "Grass" and col.Water == nil, ("vaga do Ferro-Velho em %d, %d"):format(x, z))
+	for _, slab in M.ShopBay do -- e a vaga do Ferro-Velho, do lado de fora dela
+		local c, s = math.cos(math.rad(slab.Yaw)), math.sin(math.rad(slab.Yaw))
+		for u = -slab.W / 2 - BLEND, slab.W / 2 + BLEND, 2 do
+			for w = -slab.D / 2 - BLEND, slab.D / 2 + BLEND, 2 do
+				local x, z = slab.X + u * c + w * s, slab.Z - u * s + w * c
+				local col = at(x, z)
+				t.check(col ~= nil and col.Material ~= "Grass" and col.Water == nil, ("vaga do Ferro-Velho em %d, %d"):format(x, z))
+			end
 		end
 	end
 	local pathHalf = 4.65 + BLEND -- caminho de 8 com as bordas de pedra (gerador) e a faixa de mistura
