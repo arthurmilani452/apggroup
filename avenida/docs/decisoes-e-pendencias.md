@@ -1640,3 +1640,17 @@ O dono pediu: "tem que colocar algo no jogo pro pessoal curtir ele e tambem entr
 - **O jogo fecha na troca.** Para abrir de novo: `POST https://apis.roblox.com/legacy-develop/v1/universes/10768216418/activate` com o corpo `{}`, e em Manage Audience > Manage access escolher Public (só o dono, no site). O campo `visibility` da API nova responde que deu certo e não muda nada.
 - **Anúncios:** com o jogo fechado, o Roblox recusa todos com o motivo PRIVATE. Depois de abrir, espere uns minutos e crie de novo.
 - **Imagens de página e de anúncio** precisam ser do mesmo dono do jogo ou estar em Open Use.
+
+## Os Tesouros (na cópia de teste; publicar pede o sim do dono)
+
+O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no dinheiro. Ele fica à vista de todo mundo, em cima do mostruário na frente da base, e rende por segundo no mesmo cofre da máquina, também com a pessoa fora. Outro jogador pode levar um, e no caminho dá para tomar de volta.
+
+- **O primeiro** vem com a primeira entrega da vida (uma coxinha), mesmo sendo só o dinheiro do caixa: a câmera mostra ele chegando.
+- **Os lugares** crescem com a casa: 3, 4, 5 e 6. Cheio, o item novo toma o lugar do que rende menos, se for melhor. Nada disso muda o que a entrega paga na hora.
+- **Quanto rende** depende da zona e da raridade (`Shared/TreasureBook.Rates`), dourado 1,5 vez, arco-íris 2,5 vezes.
+- **O próximo** aparece em sombra no lugar vago e na linha do próximo prêmio; o toque leva até a loja dele.
+- **Levar o dos outros:** segurar o botão no mostruário. Leva o segundo que mais rende; o alarme toca, o ladrão anda mais devagar, e uma pancada devolve o item na hora. Ninguém perde o único que tem, quem está no escudo de novato não perde, quem saiu do jogo não perde, e de cada pessoa só sai um a cada dez minutos.
+- **O jogo não fica mais fácil de zerar:** com a renda nova, a base ficaria completa uns 8 a 10% mais cedo. Por isso os quatro últimos níveis da máquina ficam mais caros (de 200 mil, 750 mil, 2,5 milhões e 8 milhões para 250 mil, 950 mil, 2,86 milhões e 8,6 milhões): a base completa volta a levar o tempo de antes (3% a menos). É conta de simulação, não de jogador de verdade.
+- **Arquivos:** `Shared/TreasureBook` (números), `Shared/TreasureRules` (contas), `Game/Treasures` (quem manda), `StarterPlayerScripts/TreasureStand` (a tela), `art/blender/Tesouros.py` (as quatro vitrines). Conferência no Roblox: `tools/smoke/tesouros_check.py`.
+- **Nunca mudar depois de publicar:** o campo `Treasures` do save.
+- **Junto vai um conserto nos registros:** os detalhes de cada evento (loja, zona) iam com a chave errada e o Roblox jogava fora sem avisar. A contagem dos eventos também parou de chegar em 25/12, e para isso ainda não há causa provada: conferir depois de publicar.

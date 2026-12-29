@@ -2,12 +2,14 @@
 	RouteGuide (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A rota na tela: o cartão no topo do meio (desenho do alvo, nome, metros e uma agulha que gira com a câmera), as setas no chão e o marco
 	em cima do alvo (Wayfinder). Quem escolhe o alvo é o RouteRules.Goal: com o malote na mão é sempre a minha base, sem X para fechar; sem
-	malote, o golpe que a pessoa marcou no celular (PhonePanel). Quando o tutorial acaba, marca sozinho o próximo golpe bom para ela.
+	malote, o golpe que a pessoa marcou no celular (PhonePanel). Quando o tutorial acaba, marca sozinho o próximo golpe bom para ela: a loja do próximo
+	tesouro (Shared/TreasureRules.Next). Depois de cada entrega também, até o mostruário encher ou ela fechar no X.
 	Só guia: não muda prêmio, tempo nem distância de nada.
 	  RouteGuide.Start(onHeight)    - cria tudo; onHeight(aparece, altura) avisa o ClientMain para descer o que vem embaixo
 	  RouteGuide.Update(snapshot)   - recebe o State (Tutorial, Weapons, Cooldowns, PlotIndex)
 	  RouteGuide.Mark(alvo ou nil)  - um golpe (o id dele), "Base", "JunkShop", "Plot<n>" (a vingança), "Crown<n>" (a coroa) ou nil para parar
 	  RouteGuide.Marked()           - o que está marcado
+	  RouteGuide.Suggest()          - entregou: sem nada marcado, aponta a loja do próximo tesouro
 	  RouteGuide.StateOf(golpe)     - HeistBook.State com o que a tela sabe agora
 	  RouteGuide.Fly(desenho, de, tamanho) - o desenho voa do celular até o cartão
 	  RouteGuide.SetTop(y)          - altura do cartão
@@ -27,6 +29,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RouteRules = require(Shared:WaitForChild("RouteRules"))
+local TreasureRules = require(Shared:WaitForChild("TreasureRules"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -56,6 +59,7 @@ local chased = false
 local target: Attachment? = nil
 local targetGoal: string? = nil
 local ticked = -1e9
+local enough = false -- fechou no X o tesouro que a rota sugeriu: nesta visita ela não sugere mais
 
 function RouteGuide.Name(goal: string): string
 	if goal == "Base" then
@@ -101,6 +105,17 @@ end
 
 local SOFT = Color3.fromHex("#6A6190") -- a letra pequena em cima do papel branco
 
+-- o próximo tesouro, enquanto há lugar vago no mostruário e a loja dele está aberta
+local function treasure(): any
+	local state = snapshotNow.Treasures
+	local goal = if type(state) == "table" and type(state.Next) == "table" then state.Next else nil
+	if not goal or #TreasureRules.Decode(state.Text) >= (tonumber(state.Slots) or 0) then
+		return nil
+	end
+	local heist = HeistBook.Find(goal.ShopId)
+	return if heist and RouteGuide.StateOf(heist) == "open" then goal else nil
+end
+
 ---------------------------------------------------------------------
 -- O cartão
 ---------------------------------------------------------------------
@@ -133,6 +148,8 @@ local function build(screen: ScreenGui)
 	local clear = UI.bare({
 		Name = "Clear", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(S.Clear, S.Clear), ZIndex = 5, Parent = frame,
 	}, "", function()
+		local prize = treasure()
+		enough = enough or prize ~= nil and prize.ShopId == mark
 		RouteGuide.Mark(nil)
 	end)
 	Toy.Image(clear, "Cross", "toy_xis", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.16, 1.16), ScaleType = Enum.ScaleType.Fit, ZIndex = 5 })
@@ -169,10 +186,12 @@ local function paint(goal: string?)
 	card.title.Text = UI.upper(if arrivedAt then Locale.T("ROUTE_ARRIVED") elseif carrying then Locale.T("ROUTE_CARRY") else RouteGuide.Name(goal))
 	local character = player.Character
 	local bag = tonumber(character and character:GetAttribute("Carrying")) or 0
+	local prize = treasure()
 	card.caption.Text = if chased
 		then Locale.T("ROUTE_CHASED")
 		elseif carrying then Locale.T("ROUTE_BAG", { amount = Format.Number(bag, 0, if Locale.Language() == "pt" then "." else ",") })
 		elseif arrivedAt then RouteGuide.Name(goal)
+		elseif prize and prize.ShopId == goal then Locale.T("ROUTE_TREASURE", { loot = Locale.T("ITEM_" .. prize.Item) })
 		else "" -- as setas no chão já dizem o resto
 	card.caption.TextColor3 = if chased then C.Danger else SOFT
 	place(not carrying and arrivedAt == nil)
@@ -273,6 +292,13 @@ function RouteGuide.Playing(): boolean
 	return tutorial ~= nil and tutorial > Config.Tutorial.Steps
 end
 
+function RouteGuide.Suggest()
+	local goal = if RouteGuide.Playing() and not mark and not enough then treasure() else nil
+	if goal then
+		RouteGuide.Mark(goal.ShopId)
+	end
+end
+
 function RouteGuide.Update(snapshot: any)
 	if type(snapshot) ~= "table" then
 		return
@@ -281,6 +307,9 @@ function RouteGuide.Update(snapshot: any)
 	local before = tutorial
 	tutorial = tonumber(snapshot.Tutorial) or tutorial
 	-- acabou de sair do tutorial: já aponta o próximo golpe
+	if before and before <= Config.Tutorial.Steps and RouteGuide.Playing() then
+		RouteGuide.Suggest()
+	end
 	if before and before <= Config.Tutorial.Steps and RouteGuide.Playing() and not mark then
 		local heist = HeistBook.Pick(snapshot.Weapons, function(h)
 			return RouteGuide.StateOf(h) == "open"

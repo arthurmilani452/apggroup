@@ -81,6 +81,12 @@ local ok, err = pcall(function()
 			press[b] = fn
 			return b, t
 		end
+		local flat = kit.bare
+		kit.bare = function(props, text, fn)
+			local b, t = flat(props, text, fn)
+			press[b] = fn
+			return b, t
+		end
 		require(M.Skin).Enable()
 		require(M.PanelKit).Init(playerGui, function(text) table.insert(toasts, text) end)
 		local gui = Instance.new("ScreenGui")
@@ -285,6 +291,29 @@ local ok, err = pcall(function()
 	press[line().Tap]()
 	table.insert(r.source, touched > 0)
 	C.Next.Source("Porquinho", nil) C.Next.Source("Quebrada", nil)
+	---------------------------------------------------------------------
+	-- 5b) o próximo tesouro: a rota aponta a loja dele quando a lição acaba e depois de cada entrega, até encher ou a pessoa fechar no X
+	---------------------------------------------------------------------
+	_G.Tela.At = "os tesouros"
+	local Treasure = require(Shared.TreasureRules)
+	local function chest(text, slots) local list = {} for _, one in Treasure.Decode(text) do table.insert(list, { Item = one.Item, Finish = one.Finish }) end
+		return { Text = text, Slots = slots, Income = 1, Next = Treasure.Next({ List = list, Given = true }, 1, 1) } end
+	local few, all = chest("Coxinha=1", 3), chest("Coxinha=1,Coxinha=1,Coxinha=1", 3)
+	local card = playerGui.AvenidaRoute.Route
+	C.Route.Mark(nil)
+	state(start({ Tutorial = Config.Tutorial.Steps, Treasures = few }))
+	state(start({ Treasures = few }))
+	step:Fire(1 / 60)
+	r.treasure = { few.Next.ShopId, C.Route.Marked(), card.Caption.Text, Locale.T("ITEM_" .. few.Next.Item) }
+	C.Route.Mark(nil)
+	state(start({ Treasures = all })) C.Route.Suggest()
+	table.insert(r.treasure, C.Route.Marked() == nil) -- cheio: não insiste
+	state(start({ Treasures = few })) C.Route.Suggest()
+	table.insert(r.treasure, C.Route.Marked())
+	step:Fire(1 / 60)
+	press[card.Clear]()
+	C.Route.Suggest()
+	table.insert(r.treasure, C.Route.Marked() == nil) -- fechou no X: nesta visita, chega
 	player:SetAttribute("LessMotion", true)
 	task.wait(1.6)
 	r.calm = { say(), line().Icon.Rotation }
@@ -320,6 +349,7 @@ local ok, err = pcall(function()
 		{ "4_pronto", { Wallet = 2150, Farm = 4, Income = 15, Missions = missions(day) }, {} },
 		{ "5_trofeu", { Wallet = 90, House = 3, Farm = 6, Income = 55, Treadmill = { Tier = 2, Level = 0, Bar = 0 }, Weapons = { Soco = 1, Chinelo = 1, TacoMadeira = 1 }, Trophies = TrophyRules.Encode(shelf) }, {} },
 	}
+	moments[2][2].Treasures = chest("Coxinha=1,Broa=1", 3)
 	for _, s in { { "celular", 812, 375, true, "pt" }, { "pc", 1280, 720, false, "pt" }, { "empe", 390, 844, true, "pt" }, { "celular_en", 812, 375, true, "en" } } do
 		world(s[2], s[3], s[4])
 		Locale.Set(s[5])
@@ -380,6 +410,8 @@ def check(result):
     row(going[0] == "PEGUE NO COFRE: MÁQUINA 3" and going[1] and going[1] != going[0], f"enquanto a pessoa vai buscar, o prêmio fica no bilhete; se ela desiste, dá a vez ({going})")
     row(get("shelf") == ["FALTA 1: TROFÉU DO BAIRRO", "PRONTO! TROFÉU DO BAIRRO", 100, "Base", "Shelf", True], f"a prateleira fechou: PRONTO!, barra cheia, e o toque leva até a estante ({get('shelf')})")
     row(get("source") == ["MISSÃO: QUIOSQUE", True, True], f"um prêmio de fora entra pela NextPrize.Source, e um que quebra não derruba o bilhete ({get('source')})")
+    tre = get("treasure") or [""] * 7
+    row(tre[0] == tre[1] == tre[5] and tre[2] == "Tesouro: " + tre[3] and tre[4] is True and tre[6] is True, f"a rota aponta a loja do próximo tesouro, até encher ou fechar no X ({tre})")
     row(bool((get("calm") or [""])[0]), f"menos movimento: troca do mesmo jeito ({get('calm')})")
     row(get("english") == "$300 TO GO: MACHINE 3", f"em inglês ({get('english')})")
     fit = get("fit") or []

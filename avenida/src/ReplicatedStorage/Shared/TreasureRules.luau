@@ -13,6 +13,10 @@
 	  TreasureRules.Fill(save, casa, troféus)      -> a estreia de quem já jogava: os melhores da estante dele. Devolve quantos entraram
 	  TreasureRules.Next(save, casa, zona)         -> o próximo a buscar: { Item, ShopId, Rarity, Zone, Rate } ou nil. zona = a mais longe que ele alcança
 	  TreasureRules.CanSteal(vítima, agora)        -> (true) ou (false, chave do aviso). vítima = { Save, House, Shield, Grown, Last }
+	  TreasureRules.Rank(bases)                    -> a disputa da praça. bases = { { Key, Id, Name, Text } }; devolve { { Key, Id, Name, Value, Place, Medal } }, do que
+	                                                  rende mais ao que rende menos (o que alguém está levando ainda conta). Medal = 1 a 3, ou nil: o último nunca leva
+	  TreasureRules.Moved(antes, agora, id)        -> a virada de `id` entre duas disputas: { Up, Who, Place, Gap } ou nil. Só vale quando o valor de alguém mudou: quem
+	                                                  entra e quem sai do jogo não passa ninguém
 	  TreasureRules.Encode(save, casa) / Decode(texto) -> "Coxinha=1,Prancha=2*": o atributo Treasures do terreno, na ordem dos lugares; * = alguém está levando
 	Quem está sendo levado fica no save da vítima com Out = true até a entrega: se o servidor cair, ou alguém sair, o tesouro nunca some nem dobra.
 ]]
@@ -212,6 +216,62 @@ function TreasureRules.Decode(text: any): { Shown }
 		table.insert(out, { Item = item, Finish = n, Rate = TreasureRules.Rate(item, n), Out = star == "*" })
 	end
 	return out
+end
+
+export type Base = { Key: any, Id: number, Name: string, Text: any }
+export type Row = { Key: any, Id: number, Name: string, Value: number, Place: number, Medal: number? }
+
+function TreasureRules.Rank(bases: { Base }): { Row }
+	local rows: { Row } = {}
+	for _, base in bases do
+		local value = 0
+		for _, one in TreasureRules.Decode(base.Text) do
+			value += one.Rate
+		end
+		if value > 0 then
+			table.insert(rows, { Key = base.Key, Id = base.Id, Name = base.Name, Value = value, Place = 0 } :: any)
+		end
+	end
+	table.sort(rows, function(a, b)
+		return if a.Value ~= b.Value then a.Value > b.Value else a.Id < b.Id
+	end)
+	for place, row in rows do
+		row.Place = if place > 1 and rows[place - 1].Value == row.Value then rows[place - 1].Place else place -- empatados dividem o lugar
+		row.Medal = if row.Place <= 3 and row.Value > rows[#rows].Value then row.Place else nil
+	end
+	return rows
+end
+
+function TreasureRules.Moved(before: { Row }, now: { Row }, id: number): { Up: boolean, Who: string, Place: number, Gap: number }?
+	local function find(rows: { Row }, who: number): Row?
+		for _, row in rows do
+			if row.Id == who then
+				return row
+			end
+		end
+		return nil
+	end
+	local was, is = find(before, id), find(now, id)
+	if not was or not is then
+		return nil
+	end
+	local passed: Row?, passedBy: Row? = nil, nil
+	for _, row in now do
+		local old = find(before, row.Id)
+		if old and row.Id ~= id then
+			if old.Value >= was.Value and row.Value < is.Value and is.Value > was.Value then
+				passed = passed or row -- o de mais valor entre os que ficaram para trás
+			elseif old.Value <= was.Value and row.Value > is.Value then
+				passedBy = row -- o de menos valor entre os que passaram: é o próximo a alcançar
+			end
+		end
+	end
+	if passed then
+		return { Up = true, Who = passed.Name, Place = is.Place, Gap = is.Value - passed.Value }
+	elseif passedBy then
+		return { Up = false, Who = passedBy.Name, Place = is.Place, Gap = passedBy.Value - is.Value }
+	end
+	return nil
 end
 
 return TreasureRules

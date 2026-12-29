@@ -430,7 +430,7 @@ local routeLoaded, RouteGuide = pcall(function()
 end)
 if not routeLoaded then
 	warn("[ClientMain] RouteGuide falhou ao carregar:", RouteGuide)
-	RouteGuide = { Start = function() end, Update = function() end, SetTop = function() end }
+	RouteGuide = { Start = function() end, Update = function() end, SetTop = function() end, Suggest = function() end }
 end
 local phoneLoaded, PhonePanel = pcall(function()
 	return require(script.Parent:WaitForChild("PhonePanel"))
@@ -1005,6 +1005,9 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		end
 		pcall(Malas.Delivered, data) -- a mala trancada foi para a bancada do Zé Gazua
 		pcall(Treasures.Delivered, data.treasure) -- o item foi para o mostruário da frente da base
+		task.delay(5, function() -- passada a festa, a rota aponta a loja do próximo tesouro
+			pcall(RouteGuide.Suggest)
+		end)
 		-- um cartãozinho por entrega: a mala do amanhã, a nota rápida, o da comunidade (ou o de curtir), o bilhete do amanhã ou a oferta da loja
 		if not Tomorrow.Delivered(data) and not RateCard.Delivered(data) and not Club.Delivered(data) and not Tomorrow.Note() then
 			StoreOffer.Delivered(amount) -- uma entrega boa: daqui a pouco, "e se valesse o dobro?"

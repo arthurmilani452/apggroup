@@ -22,7 +22,7 @@
 	  que é escrito por último: quando ele muda, os outros já são os novos
 	  Shoe (o terreno; 0 = ninguém treinou ainda), ShoeUser, ShoeFrom e ShoeAt, do mesmo jeito
 	  Rows, as linhas do placar em JSON (DisputeRules)
-	E a lista de jogadores do Roblox (leaderstats) ganha "$/s" (a máquina) e "km/h" (a esteira), depois do "$" do Ranking.
+	E a lista de jogadores do Roblox (leaderstats) ganha "$/s" (a máquina e os tesouros) e "km/h" (a esteira), depois do "$" do Ranking.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -396,7 +396,7 @@ function Crown.Init()
 			for _, row in rows :: { any } do
 				table.insert(out, { Id = row.Id, Name = row.Name, Plot = row.Plot, Farm = row.Farm, Income = row.Income, Level = row.Level, Neighbor = row.Neighbor })
 				if row.Player then
-					column(row.Player, "$/s", math.floor(row.Income))
+					column(row.Player, "$/s", math.floor(row.Income + (if Registry.Treasures then Registry.Treasures.Income(row.Player) else 0))) -- a base inteira: a máquina e os tesouros
 					column(row.Player, "km/h", Dispute.Value(row, "Speed") or 0)
 				end
 			end

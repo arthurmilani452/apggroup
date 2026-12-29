@@ -46,8 +46,11 @@ return {
 		Scan = 0.35, Far = 130, MineFar = 230, LowFar = 60, Keep = 12, Max = 5, LowMax = 2, SignFar = 48,
 		Pop = 2.6, PopFar = 75, -- de quanto em quanto tempo um deles mostra quanto rende (s), e de quantos studs se vê
 		Fly = 1, Wait = 12, Ink = { 74, 44, 30 },
+		Tag = { Near = 15, Far = 30, W = 2.7, H = 0.92, Up = 1.75 }, -- quem para na frente lê quanto cada um rende: de quantos studs, o tamanho (studs) e a altura
 		First = { Time = 2.8, From = { 9, 6.2, 17 }, To = { 3.4, 4.8, 11.5 }, Fov = 52 }, -- a câmera da primeira vez, no frame do mostruário
 	},
+	-- a disputa da praça: o estandarte de quem tem os melhores tesouros (ouro, prata e bronze), no frame do mostruário, e o aviso de quem passou quem
+	Rank = { Models = { "EstandarteTesouro1", "EstandarteTesouro2", "EstandarteTesouro3" }, At = { -9.4, 0, -1 }, Far = 330, LowFar = 150, Rest = 25, Wait = 2.6 },
 	-- levar o tesouro dos outros
 	Steal = {
 		Hold = 2.2, Prompt = 7, Slack = 5, -- segurar o botão (s), de quantos studs, e a folga do servidor

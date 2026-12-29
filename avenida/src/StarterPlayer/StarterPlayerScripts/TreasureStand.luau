@@ -4,7 +4,10 @@
 	  • os itens são os mesmos modelos das vitrines; o dourado e o arco-íris têm as cores de lá (TrophyShelf.Paint);
 	  • o tesouro novo voa do dono até o lugar dele, gira e quica; na primeira vez da vida a câmera mostra;
 	  • no mostruário da própria pessoa, de tempos em tempos um deles dá um pulinho e sobe o quanto ele rende; o lugar vago mostra a sombra do próximo;
-	  • o que alguém está levando some do lugar; a plaquinha diz quanto o mostruário rende.
+	  • o que alguém está levando some do lugar; a plaquinha diz quanto o mostruário rende, e a colocação dele na praça;
+	  • a disputa: quem tem os melhores tesouros ganha um estandarte (ouro, prata e bronze) que se vê da praça inteira, e a pessoa ouve quando passa alguém
+	    ou quando passam ela (TreasureRules.Rank e Moved). A conta é da tela, com o que o servidor já publica nos terrenos: não paga nada;
+	  • quem para na frente de um mostruário lê, em cima de cada item, quanto ele rende.
 	Só os mostruários perto da câmera (Near, no máximo Max); com gráficos leves, só o da própria pessoa e o mais perto. Em "menos movimento" nada voa nem pula.
 	  TreasureStand.Start()
 	  TreasureStand.SetSnapshot(snap)   o State do servidor: o próximo tesouro (a sombra)
@@ -30,6 +33,7 @@ local Juice = require(script.Parent:WaitForChild("Juice"))
 local TrophyShelf = require(script.Parent:WaitForChild("TrophyShelf"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 
+local R = Book.Rank
 local TreasureStand = { Toast = function(_: string, _: string) end } -- o ClientMain liga no aviso curto
 
 local L = Book.Look
@@ -37,12 +41,16 @@ local SHADE = 0 -- o "acabamento" da sombra do próximo
 local player = Players.LocalPlayer
 
 type Mini = { key: string, item: string, finish: number, rate: number, model: Model, at: CFrame, scale: number, busy: boolean, tints: any }
-type View = { stand: Instance, plot: Instance, frame: CFrame, folder: Folder, mine: boolean, level: number, minis: { [number]: Mini }, label: TextLabel, turn: number, pop: number }
+type View = { stand: Instance, plot: Instance, frame: CFrame, folder: Folder, mine: boolean, level: number, minis: { [number]: Mini }, label: TextLabel, turn: number, pop: number, tags: { [number]: BillboardGui } }
 
 local views: { [Instance]: View } = {}
 local seen: { [Instance]: { owner: any, items: { [string]: number } } } = {} -- quantos de cada havia na última olhada: o que não estava lá chega voando
 local goal: TreasureRules.Goal? = nil
 local started = false
+local ranking: { TreasureRules.Row } = {}
+local flags: { [Instance]: { medal: number, model: Model } } = {}
+local told = -1e9
+local TINT = { Comum = "#5FD35A", Raro = "#3FA9FF", Epico = "#B766FF", Lendario = "#FFC233" } -- a cor do rendimento em cima do item, pela raridade
 local hue = 0
 
 local function lowGfx(): boolean
@@ -167,6 +175,34 @@ end
 -- O mostruário
 ---------------------------------------------------------------------
 
+-- quanto cada um rende, em cima dele: só no mostruário em que a pessoa parou na frente
+local function tags(view: View, list: { TreasureRules.Shown }, on: boolean)
+	local T = L.Tag
+	for place in Book.Stand[view.level].Spots do
+		local mini, one = view.minis[place], list[place]
+		local want = on and one ~= nil and not one.Out and mini ~= nil and mini.finish ~= SHADE
+		local gui = view.tags[place]
+		if gui and (not want or gui:GetAttribute("Rate") ~= (one :: any).Rate) then
+			gui:Destroy()
+			view.tags[place], gui = nil :: any, nil :: any
+		end
+		if want and not gui then
+			local trophy = TrophyRules.Of((one :: any).Item)
+			local made = UI.create("BillboardGui", {
+				Name = "TreasureTag", Adornee = view.stand:FindFirstChild("Anchor"), Size = UDim2.fromScale(T.W, T.H), MaxDistance = T.Far, LightInfluence = 0, Parent = view.folder,
+				StudsOffsetWorldSpace = (view.frame * Vector3.new(table.unpack(Book.Stand[view.level].Spots[place]))) - (view.stand:FindFirstChild("Anchor") :: BasePart).Position + Vector3.new(0, L.Item[2] * 0.5 + T.Up, 0),
+			})
+			made:SetAttribute("Rate", (one :: any).Rate)
+			local text = UI.create("TextLabel", {
+				Name = "Text", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextScaled = true, Parent = made,
+				Text = Locale.T("TREASURE_TAG", { amount = money((one :: any).Rate) }), TextColor3 = Color3.fromHex(TINT[if trophy then trophy.Rarity else "Comum"] or TINT.Comum),
+			})
+			UI.create("UIStroke", { Thickness = 2.5, Color = Color3.fromHex("#2B2233"), Parent = text })
+			view.tags[place] = made
+		end
+	end
+end
+
 local function close(view: View)
 	if views[view.plot] == view then
 		views[view.plot] = nil
@@ -191,7 +227,7 @@ local function openView(stand: Instance, plot: Instance, mine: boolean): View?
 	})
 	folder.Parent = stand
 	return {
-		stand = stand, plot = plot, frame = anchors.CFrame * CFrame.new(Book.At.X, 0, Book.At.Z), folder = folder, mine = mine, minis = {}, label = label, turn = 0, pop = os.clock() + L.Pop,
+		stand = stand, plot = plot, frame = anchors.CFrame * CFrame.new(Book.At.X, 0, Book.At.Z), folder = folder, mine = mine, minis = {}, tags = {}, label = label, turn = 0, pop = os.clock() + L.Pop,
 		level = math.clamp(tonumber(stand:GetAttribute("Level")) or 1, 1, #Book.Stand),
 	}
 end
@@ -211,7 +247,13 @@ local function fill(view: View)
 	for _, one in list do
 		income += if one.Out then 0 else one.Rate
 	end
-	view.label.Text = if income > 0 then Locale.T("TREASURE_SIGN", { amount = money(income) }) elseif view.mine then Locale.T("TREASURE_SIGN_EMPTY") else ""
+	local row: TreasureRules.Row? = nil
+	for _, one in ranking do
+		row = if one.Key == view.plot then one else row
+	end
+	view.label.Text = if income > 0 and row and row.Medal
+		then Locale.T("TREASURE_SIGN_PLACE", { n = row.Place, amount = money(income) })
+		elseif income > 0 then Locale.T("TREASURE_SIGN", { amount = money(income) }) elseif view.mine then Locale.T("TREASURE_SIGN_EMPTY") else ""
 	local before = seen[view.plot]
 	local fresh = before ~= nil and before.owner == owner
 	seen[view.plot] = { owner = owner, items = now }
@@ -239,6 +281,9 @@ local function fill(view: View)
 			drop(view, place) -- vago, ou alguém está levando o que mora aqui
 		end
 	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	tags(view, list, root ~= nil and root:IsA("BasePart") and (root.Position - view.frame.Position).Magnitude <= L.Tag.Near)
 	-- na vez dele, um dá um pulinho e mostra quanto rende. Só no da própria pessoa, para a praça não virar uma chuva de números
 	if view.mine and os.clock() >= view.pop then
 		view.pop = os.clock() + L.Pop
@@ -260,6 +305,85 @@ local function fill(view: View)
 	end
 end
 
+---------------------------------------------------------------------
+-- A disputa da praça
+---------------------------------------------------------------------
+
+-- o estandarte de quem está entre os três: aparece crescendo, e some de quem perdeu o lugar
+local function flag(plot: Instance, medal: number?, from: Vector3)
+	local anchors = plot:FindFirstChild("Anchors")
+	local now = flags[plot]
+	local frame = if anchors and anchors:IsA("BasePart") then anchors.CFrame * CFrame.new(Book.At.X + R.At[1], R.At[2], Book.At.Z + R.At[3]) else nil
+	local far = if lowGfx() then R.LowFar else R.Far
+	local want = if frame and medal and (frame.Position - from).Magnitude <= far then medal else nil
+	if now and (now.medal ~= want or now.model.Parent == nil) then
+		now.model:Destroy()
+		flags[plot] = nil
+		now = nil :: any
+	end
+	if want and frame and not now then
+		local model = FX.Prop(R.Models[want])
+		if not model then
+			return
+		end
+		model.Name = "TreasureFlag" .. want
+		model:PivotTo(frame)
+		model.Parent = workspace
+		local one = { medal = want, model = model }
+		flags[plot] = one
+		if not UI.lessMotion() then
+			task.spawn(function()
+				local start = os.clock()
+				while flags[plot] == one and model.Parent do
+					local t = math.min(1, (os.clock() - start) / 0.45)
+					model:ScaleTo(math.max(0.05, 1 + 2.2 * (t - 1) ^ 3 + 1.2 * (t - 1) ^ 2)) -- cresce, passa um pouco e volta
+					model:PivotTo(frame)
+					if t >= 1 then
+						break
+					end
+					RunService.RenderStepped:Wait()
+				end
+			end)
+		end
+	end
+end
+
+local function compete(plots: Instance, from: Vector3)
+	local bases: { TreasureRules.Base } = {}
+	for _, plot in plots:GetChildren() do
+		local owner = tonumber(plot:GetAttribute("Owner")) or 0
+		if owner > 0 then
+			table.insert(bases, { Key = plot, Id = owner, Name = tostring(plot:GetAttribute("OwnerName") or "?"), Text = plot:GetAttribute("Treasures") })
+		end
+	end
+	local before = ranking
+	ranking = TreasureRules.Rank(bases)
+	local medals: { [Instance]: number } = {}
+	for _, row in ranking do
+		medals[row.Key] = row.Medal :: any
+	end
+	for _, plot in plots:GetChildren() do
+		flag(plot, medals[plot], from)
+	end
+	for plot, one in flags do
+		if not plot:IsDescendantOf(workspace) then
+			one.model:Destroy()
+			flags[plot] = nil
+		end
+	end
+	local moved = TreasureRules.Moved(before, ranking, player.UserId)
+	if moved and os.clock() - told >= R.Rest then
+		told = os.clock()
+		task.delay(R.Wait, function() -- depois do item pousar
+			if moved.Up then
+				TreasureStand.Toast(Locale.T("TREASURE_PASSED", { who = moved.Who, n = moved.Place }), "good")
+			else
+				TreasureStand.Toast(Locale.T("TREASURE_PASSED_BY", { who = moved.Who, amount = money(moved.Gap) }), "bad")
+			end
+		end)
+	end
+end
+
 function TreasureStand.Scan(eye: Vector3?)
 	local plots = workspace:FindFirstChild("Plots")
 	local camera = workspace.CurrentCamera
@@ -267,6 +391,7 @@ function TreasureStand.Scan(eye: Vector3?)
 	if not (plots and from and player and Book.On) then
 		return
 	end
+	compete(plots, from)
 	local low = lowGfx()
 	local near: { { plot: Instance, stand: Instance, mine: boolean, distance: number } } = {}
 	for _, plot in plots:GetChildren() do

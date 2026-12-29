@@ -24,7 +24,7 @@ local roblox = require("@lune/roblox")
 local PLACE = "avenida/place/AvenidaDoAssalto.rbxlx"
 local SHARED = "avenida/src/ReplicatedStorage/Shared"
 local BUILDER = "avenida/src/ServerScriptService/Game/PlotBuilder.luau"
-local MAX_PARTS = 406 -- sem os modelos 3D no lugar dos blocos (com eles são bem menos); os 6 a mais são o mostruário dos tesouros
+local MAX_PARTS = 408 -- sem os modelos 3D no lugar dos blocos (com eles são bem menos); os 8 a mais são o mostruário dos tesouros
 local EPS = 1e-3
 
 -- só estas peças colidem (o resto é enfeite)

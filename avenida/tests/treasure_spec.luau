@@ -137,6 +137,26 @@ return function(t)
 		t.eq(can({ Save = new() }), false)
 	end
 
+	---------------------------------------------------------------- a disputa da praça: os três primeiros, o empate, e quem passou quem
+	do
+		local function base(id, text) return { Key = id, Id = id, Name = "P" .. id, Text = text } end
+		local function show(rows) local out = {} for _, r in rows do table.insert(out, r.Name .. ":" .. r.Value .. ":" .. r.Place .. ":" .. tostring(r.Medal)) end return table.concat(out, " ") end
+		t.eq(show(R.Rank({})), "", "ninguém")
+		t.eq(show(R.Rank({ base(1, "Coxinha=1"), base(2, "") })), "P1:1:1:nil", "sozinho não há disputa, nem medalha")
+		t.eq(show(R.Rank({ base(1, "Coxinha=1"), base(2, "TachoOuro=1") })), "P2:5:1:1 P1:1:2:nil", "o último não leva medalha")
+		t.eq(show(R.Rank({ base(1, "Coxinha=1"), base(2, "Coxinha=1") })), "P1:1:1:nil P2:1:1:nil", "empate geral: ninguém")
+		t.eq(show(R.Rank({ base(4, "Coxinha=1"), base(3, "CaldoCana=1"), base(2, "TachoOuro=1*"), base(1, "TachoOuro=2"), base(5, "TachoOuro=1") })),
+			"P1:" .. R.Rate("TachoOuro", 2) .. ":1:1 P2:5:2:2 P5:5:2:2 P3:3:4:nil P4:1:5:nil", "empatados dividem o lugar, e o que estão levando ainda conta")
+		local before = R.Rank({ base(1, "Coxinha=1"), base(2, "CaldoCana=1"), base(3, "TachoOuro=1") })
+		local now = R.Rank({ base(1, "Coxinha=1,CaldoCana=1"), base(2, "CaldoCana=1"), base(3, "TachoOuro=1") })
+		local moved = R.Moved(before, now, 1)
+		t.check(moved ~= nil and moved.Up and moved.Who == "P2" and moved.Place == 2 and moved.Gap == 1, "passei a P2")
+		moved = R.Moved(before, now, 2)
+		t.check(moved ~= nil and not moved.Up and moved.Who == "P1" and moved.Place == 3 and moved.Gap == 1, "e ela soube quanto falta")
+		t.check(R.Moved(before, now, 3) == nil and R.Moved(before, now, 9) == nil, "quem não mudou, ou não está, não ouve nada")
+		t.check(R.Moved(before, R.Rank({ base(1, "Coxinha=1"), base(4, "TachoOuro=2"), base(3, "TachoOuro=1") }), 1) == nil, "quem entrou ou saiu não passou ninguém")
+	end
+
 	---------------------------------------------------------------- desligado, nada rende
 	do
 		Book.On = false

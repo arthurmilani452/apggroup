@@ -150,7 +150,7 @@ local ok, err = xpcall(function()
 		Sound = function(name) table.insert(sounds, name) end,
 		Puff = function(_, kind) assert(kind.Texture and kind.Life and kind.Count, "o sopro sem receita") puffs += 1 end,
 		Prop = function(name)
-			local box = BOXES[name]
+			local box = BOXES[name] or (string.sub(name, 1, 10) == "Estandarte" and { { -1.5, 0, -1 }, { 1.5, 8, 1 } })
 			if not box then return nil end
 			local m, p = Instance.new("Model"), Instance.new("Part")
 			local low, high = Vector3.new(table.unpack(box[1])), Vector3.new(table.unpack(box[2]))
@@ -263,6 +263,44 @@ local ok, err = xpcall(function()
 	-- 7) longe de tudo: não sobra nada
 	Fx.Scan(eye + Vector3.new(900, 0, 0))
 	r.left = open_()
+	-- 8) a disputa: os estandartes, a colocação na plaquinha, e quem passou quem
+	for _, m in others do m.Parent.Parent:Destroy() end
+	Book.Rank.Rest, Book.Rank.Wait = 0, 0.05
+	table.clear(toasts)
+	local rivals = {}
+	for i, one in { { "Bia", "TachoOuro=1" }, { "Zé", "CaldoCana=1" } } do
+		local f = Instance.new("Folder")
+		f.Name, f.Parent = "Plot2" .. i, plots
+		stand(f, base * CFrame.new(0, 0, i * 70), 20 + i, 2, one[2])
+		f:SetAttribute("OwnerName", one[1])
+		rivals[i] = f
+	end
+	plot:SetAttribute("Treasures", "Coxinha=1")
+	local function flags() local t = {} for _, c in workspace:GetChildren() do if string.sub(c.Name, 1, 12) == "TreasureFlag" then
+		local who = "?" for _, q in { plot, rivals[1], rivals[2] } do if (c:GetPivot().Position - (q.Anchors.CFrame * CFrame.new(Book.At.X, 0, Book.At.Z) * CFrame.new(table.unpack(Book.Rank.At))).Position).Magnitude < 0.1 then who = q:GetAttribute("OwnerName") or "eu" end end
+		table.insert(t, string.sub(c.Name, 13) .. who) end end table.sort(t) return table.concat(t, " ") end
+	Fx.Scan(eye) task.wait(0.6)
+	r.rank = { flags(), folder(mine).TreasureSign.Text.Text, #toasts }
+	plot:SetAttribute("Treasures", "TachoOuro=2,Coxinha=1")
+	Fx.Scan(eye) task.wait(0.6)
+	r.up = { flags(), folder(mine).TreasureSign.Text.Text, toasts[1] }
+	rivals[1]:SetAttribute("Treasures", "TachoOuro=3")
+	Fx.Scan(eye) task.wait(0.6)
+	r.down = { flags(), folder(mine).TreasureSign.Text.Text, toasts[2] }
+	rivals[1]:Destroy()
+	Fx.Scan(eye) task.wait(0.2)
+	r.gone = { flags(), #toasts }
+	-- 9) na frente do mostruário, quanto cada um rende; de longe, nada
+	local function tags() local t = {} for _, c in folder(mine):GetChildren() do if c.Name == "TreasureTag" then table.insert(t, c.Text.Text) end end table.sort(t) return table.concat(t, " ") end
+	root.CFrame = frame * CFrame.new(0, 3, 9)
+	Fx.Scan(eye)
+	r.tags = { tags() }
+	plot:SetAttribute("Treasures", "TachoOuro=2*,Coxinha=1")
+	Fx.Scan(eye)
+	r.tags[2] = tags()
+	root.CFrame = frame * CFrame.new(0, 3, 60)
+	Fx.Scan(eye)
+	r.tags[3] = tags()
 end, function(e) return debug.traceback(tostring(e), 2) end)
 r.err = if ok then nil else tostring(err)
 task.wait(0.2)
@@ -356,6 +394,11 @@ def check_mundo(result):
     row(g("open") == [5, True] and g("other") == "Coxinha Prancha", f"até cinco mostruários por vez ({g('open')}, {g('other')})")
     row(g("low") == [2, True, "BoiaFlamingo Coxinha Prancha TachoOuro"], f"no celular fraco dois, sem sombra ({g('low')})")
     row(g("left") == 0, f"longe de tudo não sobra nada ({g('left')})")
+    row(g("rank") == ["1Bia 2Zé", "RENDE $1/s", 0], f"a disputa: ouro e prata para as duas da frente, e o último sem nada ({g('rank')})")
+    row(g("up") == ["1eu 2Bia", "1º LUGAR: $9/s", "good Você passou Bia! Seus tesouros: 1º lugar da praça"], f"passei: o ouro vem para a minha base ({g('up')})")
+    row(g("down") == ["1Bia 2eu", "2º LUGAR: $9/s", "bad Bia passou você! Faltam $4/s para voltar"], f"me passaram: o quanto falta ({g('down')})")
+    row(g("gone") == ["1eu", 2], f"quem sai do jogo leva o estandarte, e ninguém é avisado de virada ({g('gone')})")
+    row(g("tags") == ["$1/s $8/s", "$1/s", ""], f"na frente, quanto cada um rende; de longe, nada ({g('tags')})")
     return bad
 
 
