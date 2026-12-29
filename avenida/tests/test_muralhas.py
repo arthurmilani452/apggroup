@@ -16,7 +16,7 @@ BLENDER = os.path.join(AVENIDA, "art", "blender")
 SHARED = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared")
 sys.path.insert(0, BLENDER)
 
-LEVELS = range(1, 4)
+LEVELS = range(1, 9)
 WALL_TRIS, GATE_TRIS, PARTS = 3000, 900, 12
 OUT_X, OUT_Z = 30.05, 35.05  # a beirada da Cerca3: a caixa do muro mais 0,05
 GATE_Z, OPEN = 34.0, 4.0
@@ -225,6 +225,8 @@ def test_no_face_is_inside_out():
                 aim = a * u + b * (v - u) + c * (1 - v)
                 eye = Vector((rng.uniform(-60, 60), rng.uniform(4, 30), rng.choice((rng.uniform(45, 100), rng.uniform(-20, 25))))) if spot else \
                     Vector((rng.uniform(-9, 9), rng.uniform(2, 14), rng.choice((-1, 1)) * rng.uniform(6, 20)))
+                if spot and 27.5 < abs(eye.x) < 30.5:
+                    continue  # (dentro do muro não tem câmera)
                 way = (aim - eye).normalized()
                 hit = tree.ray_cast(eye, way)
                 if hit[2] is not None:

@@ -121598,7 +121598,7 @@
  },
  {
   "name": "Muralha3",
-  "triangles": 2986,
+  "triangles": 2978,
   "limit": 3300,
   "parts": [
    "Chapa_565B69_Metal",
@@ -121629,7 +121629,7 @@
    "Escuro_3A3E4A_Metal": [
     0.0,
     5.18,
-    -0.23
+    -0.0
    ],
    "Fundo_3A3E4A_Metal": [
     0.0,
@@ -121704,7 +121704,562 @@
   ],
   "longest": 70.1,
   "pivot": true,
-  "drawn": 3036,
+  "drawn": 3028,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "Muralha4",
+  "triangles": 2690,
+  "limit": 3300,
+  "parts": [
+   "Aco_9DB4CC_Metal",
+   "Claro_EEF3F8",
+   "Escuro_6C86A2_Metal",
+   "Fundo_9DB4CC_Metal",
+   "Fundo_EEF3F8",
+   "P2_Capa_EEF3F8",
+   "P2_Lampada_FFE08A",
+   "P2_Vidro_D6ECFF",
+   "P3_Friso_EEF3F8",
+   "P4_Emblema_22242C",
+   "P4_Emblema_6C86A2_Metal",
+   "P4_Emblema_EEF3F8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Aco_9DB4CC_Metal": [
+    0.0,
+    5.8,
+    0.0
+   ],
+   "Claro_EEF3F8": [
+    0.0,
+    11.06,
+    -0.845
+   ],
+   "Escuro_6C86A2_Metal": [
+    0.0,
+    5.54,
+    0.0
+   ],
+   "Fundo_9DB4CC_Metal": [
+    0.0,
+    5.35,
+    -34.435
+   ],
+   "Fundo_EEF3F8": [
+    0.0,
+    11.06,
+    -34.465
+   ],
+   "P2_Capa_EEF3F8": [
+    0.0,
+    11.45,
+    34.013
+   ],
+   "P2_Lampada_FFE08A": [
+    0.0,
+    11.36,
+    34.0
+   ],
+   "P2_Vidro_D6ECFF": [
+    0.0,
+    11.36,
+    34.0
+   ],
+   "P3_Friso_EEF3F8": [
+    0.0,
+    5.6,
+    34.0
+   ],
+   "P4_Emblema_22242C": [
+    0.0,
+    13.18,
+    34.125
+   ],
+   "P4_Emblema_6C86A2_Metal": [
+    0.0,
+    13.18,
+    34.015
+   ],
+   "P4_Emblema_EEF3F8": [
+    0.0,
+    13.18,
+    34.22
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -30.05,
+   -0.05,
+   -35.05
+  ],
+  "max": [
+   30.05,
+   13.98,
+   35.05
+  ],
+  "center": [
+   0.0,
+   6.965,
+   -0.0
+  ],
+  "size": [
+   60.1,
+   14.03,
+   70.1
+  ],
+  "longest": 70.1,
+  "pivot": true,
+  "drawn": 2712,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "Muralha5",
+  "triangles": 2987,
+  "limit": 3300,
+  "parts": [
+   "Barra_F2B233",
+   "Barra_FFD978",
+   "Escuro_BE8018",
+   "Fundo_F2B233",
+   "Fundo_FFD978",
+   "P2_Capa_F2B233",
+   "P2_Capa_FFD978",
+   "P2_Lampada_FFE08A",
+   "P2_Vidro_D6ECFF",
+   "P3_Friso_FFD978",
+   "P4_Emblema_C42C3E",
+   "P4_Emblema_FFD978_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Barra_F2B233": [
+    0.0,
+    6.09,
+    0.0
+   ],
+   "Barra_FFD978": [
+    0.0,
+    6.21,
+    -0.02
+   ],
+   "Escuro_BE8018": [
+    0.0,
+    6.0,
+    0.0
+   ],
+   "Fundo_F2B233": [
+    0.0,
+    5.75,
+    -34.435
+   ],
+   "Fundo_FFD978": [
+    0.0,
+    11.93,
+    -34.405
+   ],
+   "P2_Capa_F2B233": [
+    0.0,
+    13.44,
+    34.0
+   ],
+   "P2_Capa_FFD978": [
+    0.0,
+    12.35,
+    34.0
+   ],
+   "P2_Lampada_FFE08A": [
+    0.0,
+    13.26,
+    34.0
+   ],
+   "P2_Vidro_D6ECFF": [
+    0.0,
+    13.3,
+    34.0
+   ],
+   "P3_Friso_FFD978": [
+    0.0,
+    11.753,
+    34.0
+   ],
+   "P4_Emblema_C42C3E": [
+    0.0,
+    14.81,
+    34.0
+   ],
+   "P4_Emblema_FFD978_Metal": [
+    0.0,
+    14.32,
+    34.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -30.05,
+   -0.05,
+   -35.05
+  ],
+  "max": [
+   30.05,
+   14.98,
+   35.05
+  ],
+  "center": [
+   0.0,
+   7.465,
+   -0.0
+  ],
+  "size": [
+   60.1,
+   15.03,
+   70.1
+  ],
+  "longest": 70.1,
+  "pivot": true,
+  "drawn": 3000,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "Muralha6",
+  "triangles": 2990,
+  "limit": 3300,
+  "parts": [
+   "Claro_8FE0B8",
+   "Escuro_126846",
+   "Fundo_1E9A66",
+   "P2_Capa_126846",
+   "P2_Capa_8FE0B8",
+   "P2_Lampada_FFE08A",
+   "P2_Vidro_D6ECFF",
+   "P3_Friso_1E9A66",
+   "P3_Friso_8FE0B8",
+   "P4_Emblema_1E9A66",
+   "P4_Emblema_8FE0B8",
+   "Pivot",
+   "Verde_1E9A66"
+  ],
+  "part_centers": {
+   "Claro_8FE0B8": [
+    0.0,
+    6.144,
+    -0.044
+   ],
+   "Escuro_126846": [
+    0.0,
+    6.01,
+    0.0
+   ],
+   "Fundo_1E9A66": [
+    0.0,
+    6.15,
+    -34.425
+   ],
+   "P2_Capa_126846": [
+    0.0,
+    13.475,
+    33.9
+   ],
+   "P2_Capa_8FE0B8": [
+    0.0,
+    13.21,
+    34.075
+   ],
+   "P2_Lampada_FFE08A": [
+    0.0,
+    13.04,
+    33.9
+   ],
+   "P2_Vidro_D6ECFF": [
+    0.0,
+    13.06,
+    33.9
+   ],
+   "P3_Friso_1E9A66": [
+    0.0,
+    6.95,
+    34.0
+   ],
+   "P3_Friso_8FE0B8": [
+    0.0,
+    6.95,
+    34.0
+   ],
+   "P4_Emblema_1E9A66": [
+    0.0,
+    13.179,
+    33.811
+   ],
+   "P4_Emblema_8FE0B8": [
+    0.0,
+    13.386,
+    33.778
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Verde_1E9A66": [
+    0.0,
+    6.2,
+    0.0
+   ]
+  },
+  "min": [
+   -30.05,
+   -0.05,
+   -35.05
+  ],
+  "max": [
+   30.05,
+   14.693,
+   35.05
+  ],
+  "center": [
+   0.0,
+   7.321,
+   -0.0
+  ],
+  "size": [
+   60.1,
+   14.743,
+   70.1
+  ],
+  "longest": 70.1,
+  "pivot": true,
+  "drawn": 3004,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "Muralha7",
+  "triangles": 2994,
+  "limit": 3300,
+  "parts": [
+   "Escuro_7C142A",
+   "Fundo_B9233F",
+   "P2_Capa_7C142A",
+   "P2_Capa_B9233F",
+   "P2_Capa_F58A9C",
+   "P2_Lampada_FFE08A",
+   "P2_Vidro_D6ECFF",
+   "P3_Friso_B9233F",
+   "P3_Friso_F58A9C",
+   "P4_Emblema_B9233F",
+   "P4_Emblema_F58A9C",
+   "Pivot",
+   "Rubi_B9233F"
+  ],
+  "part_centers": {
+   "Escuro_7C142A": [
+    0.0,
+    6.17,
+    -0.0
+   ],
+   "Fundo_B9233F": [
+    0.0,
+    6.17,
+    -34.425
+   ],
+   "P2_Capa_7C142A": [
+    0.0,
+    13.63,
+    33.95
+   ],
+   "P2_Capa_B9233F": [
+    0.0,
+    13.517,
+    34.065
+   ],
+   "P2_Capa_F58A9C": [
+    0.0,
+    12.46,
+    33.95
+   ],
+   "P2_Lampada_FFE08A": [
+    0.0,
+    13.12,
+    33.95
+   ],
+   "P2_Vidro_D6ECFF": [
+    0.0,
+    13.12,
+    33.95
+   ],
+   "P3_Friso_B9233F": [
+    0.0,
+    7.198,
+    34.0
+   ],
+   "P3_Friso_F58A9C": [
+    0.0,
+    12.582,
+    34.0
+   ],
+   "P4_Emblema_B9233F": [
+    0.0,
+    14.32,
+    33.95
+   ],
+   "P4_Emblema_F58A9C": [
+    0.0,
+    14.09,
+    33.737
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rubi_B9233F": [
+    0.0,
+    6.15,
+    0.0
+   ]
+  },
+  "min": [
+   -30.05,
+   -0.05,
+   -35.05
+  ],
+  "max": [
+   30.05,
+   14.92,
+   35.05
+  ],
+  "center": [
+   0.0,
+   7.435,
+   -0.0
+  ],
+  "size": [
+   60.1,
+   14.97,
+   70.1
+  ],
+  "longest": 70.1,
+  "pivot": true,
+  "drawn": 3012,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "Muralha8",
+  "triangles": 2353,
+  "limit": 3300,
+  "parts": [
+   "Claro_FFFFFF",
+   "Escuro_60AACC",
+   "Fundo_9FDDF2",
+   "Gelo_9FDDF2",
+   "P2_Capa_FFFFFF",
+   "P2_Lampada_FFE08A",
+   "P2_Vidro_D6ECFF",
+   "P3_Friso_FFFFFF",
+   "P4_Emblema_22242C",
+   "P4_Emblema_60AACC",
+   "P4_Emblema_9FDDF2",
+   "P4_Emblema_FFFFFF",
+   "Pivot"
+  ],
+  "part_centers": {
+   "Claro_FFFFFF": [
+    0.0,
+    6.183,
+    -0.012
+   ],
+   "Escuro_60AACC": [
+    0.0,
+    5.99,
+    0.0
+   ],
+   "Fundo_9FDDF2": [
+    0.0,
+    6.21,
+    -34.425
+   ],
+   "Gelo_9FDDF2": [
+    0.0,
+    6.2,
+    0.0
+   ],
+   "P2_Capa_FFFFFF": [
+    0.0,
+    13.03,
+    0.193
+   ],
+   "P2_Lampada_FFE08A": [
+    0.0,
+    12.82,
+    33.95
+   ],
+   "P2_Vidro_D6ECFF": [
+    0.0,
+    12.82,
+    33.95
+   ],
+   "P3_Friso_FFFFFF": [
+    0.0,
+    10.45,
+    34.0
+   ],
+   "P4_Emblema_22242C": [
+    0.0,
+    14.4,
+    33.985
+   ],
+   "P4_Emblema_60AACC": [
+    0.0,
+    13.778,
+    33.95
+   ],
+   "P4_Emblema_9FDDF2": [
+    0.0,
+    14.041,
+    33.95
+   ],
+   "P4_Emblema_FFFFFF": [
+    0.0,
+    14.597,
+    34.001
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -30.05,
+   -0.054,
+   -35.05
+  ],
+  "max": [
+   30.05,
+   14.958,
+   35.05
+  ],
+  "center": [
+   0.0,
+   7.452,
+   -0.0
+  ],
+  "size": [
+   60.1,
+   15.013,
+   70.1
+  ],
+  "longest": 70.1,
+  "pivot": true,
+  "drawn": 2392,
   "script": "Muralhas.py"
  },
  {
@@ -121961,7 +122516,7 @@
  },
  {
   "name": "PortaoMinerio3",
-  "triangles": 879,
+  "triangles": 885,
   "limit": 1000,
   "parts": [
    "FolhaD_3A3E4A_Metal",
@@ -122081,7 +122636,649 @@
     ]
    }
   },
-  "drawn": 879,
+  "drawn": 885,
+  "near": 193,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "PortaoMinerio4",
+  "triangles": 893,
+  "limit": 1000,
+  "parts": [
+   "FolhaD_6C86A2_Metal",
+   "FolhaD_9DB4CC_Metal",
+   "FolhaD_EEF3F8",
+   "FolhaE_6C86A2_Metal",
+   "FolhaE_9DB4CC_Metal",
+   "FolhaE_EEF3F8",
+   "PertoArgola_CED4E0_Metal",
+   "PertoCadeado_22242C",
+   "PertoCadeado_FAFAF8",
+   "PertoCadeado_FFC83D_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FolhaD_6C86A2_Metal": [
+    2.05,
+    4.9,
+    0.091
+   ],
+   "FolhaD_9DB4CC_Metal": [
+    1.738,
+    4.95,
+    0.0
+   ],
+   "FolhaD_EEF3F8": [
+    2.001,
+    4.941,
+    0.0
+   ],
+   "FolhaE_6C86A2_Metal": [
+    -2.05,
+    4.9,
+    0.091
+   ],
+   "FolhaE_9DB4CC_Metal": [
+    -1.738,
+    4.95,
+    0.0
+   ],
+   "FolhaE_EEF3F8": [
+    -2.001,
+    4.941,
+    0.0
+   ],
+   "PertoArgola_CED4E0_Metal": [
+    0.0,
+    3.717,
+    0.62
+   ],
+   "PertoCadeado_22242C": [
+    0.171,
+    3.084,
+    0.654
+   ],
+   "PertoCadeado_FAFAF8": [
+    0.008,
+    3.207,
+    0.901
+   ],
+   "PertoCadeado_FFC83D_Metal": [
+    0.0,
+    3.05,
+    0.62
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.04,
+   -0.05,
+   -0.3
+  ],
+  "max": [
+   4.04,
+   9.6,
+   0.951
+  ],
+  "center": [
+   0.0,
+   4.775,
+   0.325
+  ],
+  "size": [
+   8.08,
+   9.65,
+   1.251
+  ],
+  "longest": 9.65,
+  "pivot": true,
+  "spin_axes": {
+   "FolhaD": {
+    "point": [
+     3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "FolhaE": {
+    "point": [
+     -3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 893,
+  "near": 193,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "PortaoMinerio5",
+  "triangles": 721,
+  "limit": 1000,
+  "parts": [
+   "FolhaD_BE8018",
+   "FolhaD_F2B233",
+   "FolhaD_FFD978",
+   "FolhaE_BE8018",
+   "FolhaE_F2B233",
+   "FolhaE_FFD978",
+   "PertoArgola_CED4E0_Metal",
+   "PertoCadeado_22242C",
+   "PertoCadeado_CED4E0_Metal",
+   "PertoCadeado_FAFAF8",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FolhaD_BE8018": [
+    2.07,
+    5.0,
+    0.0
+   ],
+   "FolhaD_F2B233": [
+    1.974,
+    5.819,
+    0.0
+   ],
+   "FolhaD_FFD978": [
+    1.71,
+    6.911,
+    0.0
+   ],
+   "FolhaE_BE8018": [
+    -2.07,
+    5.0,
+    0.0
+   ],
+   "FolhaE_F2B233": [
+    -1.974,
+    5.819,
+    0.0
+   ],
+   "FolhaE_FFD978": [
+    -1.71,
+    6.911,
+    0.0
+   ],
+   "PertoArgola_CED4E0_Metal": [
+    0.0,
+    4.185,
+    0.52
+   ],
+   "PertoCadeado_22242C": [
+    0.163,
+    3.582,
+    0.553
+   ],
+   "PertoCadeado_CED4E0_Metal": [
+    0.0,
+    3.55,
+    0.52
+   ],
+   "PertoCadeado_FAFAF8": [
+    0.007,
+    3.7,
+    0.788
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.07,
+   -0.05,
+   -0.3
+  ],
+  "max": [
+   4.07,
+   12.242,
+   0.835
+  ],
+  "center": [
+   0.0,
+   6.096,
+   0.267
+  ],
+  "size": [
+   8.14,
+   12.292,
+   1.135
+  ],
+  "longest": 12.292,
+  "pivot": true,
+  "spin_axes": {
+   "FolhaD": {
+    "point": [
+     3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "FolhaE": {
+    "point": [
+     -3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 725,
+  "near": 193,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "PortaoMinerio6",
+  "triangles": 653,
+  "limit": 1000,
+  "parts": [
+   "FolhaD_126846",
+   "FolhaD_1E9A66",
+   "FolhaD_8FE0B8",
+   "FolhaE_126846",
+   "FolhaE_1E9A66",
+   "FolhaE_8FE0B8",
+   "PertoArgola_CED4E0_Metal",
+   "PertoCadeado_22242C",
+   "PertoCadeado_FAFAF8",
+   "PertoCadeado_FFC83D_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FolhaD_126846": [
+    2.065,
+    5.0,
+    0.0
+   ],
+   "FolhaD_1E9A66": [
+    1.95,
+    5.64,
+    0.0
+   ],
+   "FolhaD_8FE0B8": [
+    0.805,
+    5.198,
+    0.0
+   ],
+   "FolhaE_126846": [
+    -2.065,
+    5.0,
+    0.0
+   ],
+   "FolhaE_1E9A66": [
+    -1.95,
+    5.64,
+    0.0
+   ],
+   "FolhaE_8FE0B8": [
+    -0.805,
+    5.198,
+    0.0
+   ],
+   "PertoArgola_CED4E0_Metal": [
+    0.0,
+    2.785,
+    0.56
+   ],
+   "PertoCadeado_22242C": [
+    0.163,
+    2.182,
+    0.592
+   ],
+   "PertoCadeado_FAFAF8": [
+    0.007,
+    2.3,
+    0.827
+   ],
+   "PertoCadeado_FFC83D_Metal": [
+    0.0,
+    2.15,
+    0.56
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.07,
+   -0.05,
+   -0.51
+  ],
+  "max": [
+   4.07,
+   10.92,
+   0.875
+  ],
+  "center": [
+   0.0,
+   5.435,
+   0.183
+  ],
+  "size": [
+   8.14,
+   10.97,
+   1.385
+  ],
+  "longest": 10.97,
+  "pivot": true,
+  "spin_axes": {
+   "FolhaD": {
+    "point": [
+     3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "FolhaE": {
+    "point": [
+     -3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 669,
+  "near": 193,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "PortaoMinerio7",
+  "triangles": 656,
+  "limit": 1000,
+  "parts": [
+   "FolhaD_7C142A",
+   "FolhaD_B9233F",
+   "FolhaD_F58A9C",
+   "FolhaE_7C142A",
+   "FolhaE_B9233F",
+   "FolhaE_F58A9C",
+   "PertoArgola_CED4E0_Metal",
+   "PertoCadeado_22242C",
+   "PertoCadeado_FAFAF8",
+   "PertoCadeado_FFC83D_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FolhaD_7C142A": [
+    2.05,
+    6.096,
+    0.0
+   ],
+   "FolhaD_B9233F": [
+    1.78,
+    4.351,
+    0.0
+   ],
+   "FolhaD_F58A9C": [
+    0.366,
+    12.201,
+    0.0
+   ],
+   "FolhaE_7C142A": [
+    -2.05,
+    6.096,
+    0.0
+   ],
+   "FolhaE_B9233F": [
+    -1.78,
+    4.351,
+    0.0
+   ],
+   "FolhaE_F58A9C": [
+    -0.366,
+    12.201,
+    0.0
+   ],
+   "PertoArgola_CED4E0_Metal": [
+    0.0,
+    5.367,
+    0.68
+   ],
+   "PertoCadeado_22242C": [
+    0.171,
+    4.734,
+    0.714
+   ],
+   "PertoCadeado_FAFAF8": [
+    0.008,
+    4.858,
+    0.961
+   ],
+   "PertoCadeado_FFC83D_Metal": [
+    0.0,
+    4.7,
+    0.68
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.04,
+   -0.05,
+   -0.56
+  ],
+  "max": [
+   4.04,
+   12.8,
+   1.011
+  ],
+  "center": [
+   0.0,
+   6.375,
+   0.225
+  ],
+  "size": [
+   8.08,
+   12.85,
+   1.571
+  ],
+  "longest": 12.85,
+  "pivot": true,
+  "spin_axes": {
+   "FolhaD": {
+    "point": [
+     3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "FolhaE": {
+    "point": [
+     -3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 657,
+  "near": 193,
+  "script": "Muralhas.py"
+ },
+ {
+  "name": "PortaoMinerio8",
+  "triangles": 577,
+  "limit": 1000,
+  "parts": [
+   "FolhaD_22242C",
+   "FolhaD_60AACC",
+   "FolhaD_9FDDF2",
+   "FolhaD_FFFFFF",
+   "FolhaE_22242C",
+   "FolhaE_60AACC",
+   "FolhaE_9FDDF2",
+   "FolhaE_FFFFFF",
+   "PertoArgola_CED4E0_Metal",
+   "PertoCadeado_22242C",
+   "PertoCadeado_FAFAF8",
+   "PertoCadeado_FFC83D_Metal",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FolhaD_22242C": [
+    1.41,
+    6.26,
+    0.06
+   ],
+   "FolhaD_60AACC": [
+    2.06,
+    5.6,
+    0.0
+   ],
+   "FolhaD_9FDDF2": [
+    1.68,
+    5.15,
+    0.0
+   ],
+   "FolhaD_FFFFFF": [
+    1.68,
+    8.32,
+    0.075
+   ],
+   "FolhaE_22242C": [
+    -1.41,
+    6.26,
+    0.06
+   ],
+   "FolhaE_60AACC": [
+    -2.06,
+    5.6,
+    0.0
+   ],
+   "FolhaE_9FDDF2": [
+    -1.68,
+    5.15,
+    0.0
+   ],
+   "FolhaE_FFFFFF": [
+    -1.68,
+    8.392,
+    0.075
+   ],
+   "PertoArgola_CED4E0_Metal": [
+    0.0,
+    4.935,
+    0.7
+   ],
+   "PertoCadeado_22242C": [
+    0.163,
+    4.332,
+    0.732
+   ],
+   "PertoCadeado_FAFAF8": [
+    0.007,
+    4.45,
+    0.967
+   ],
+   "PertoCadeado_FFC83D_Metal": [
+    0.0,
+    4.3,
+    0.7
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -4.06,
+   -0.05,
+   -0.7
+  ],
+  "max": [
+   4.06,
+   10.9,
+   1.015
+  ],
+  "center": [
+   0.0,
+   5.425,
+   0.157
+  ],
+  "size": [
+   8.12,
+   10.95,
+   1.715
+  ],
+  "longest": 10.95,
+  "pivot": true,
+  "spin_axes": {
+   "FolhaD": {
+    "point": [
+     3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   },
+   "FolhaE": {
+    "point": [
+     -3.8,
+     0.0,
+     0.0
+    ],
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "drawn": 577,
   "near": 193,
   "script": "Muralhas.py"
  }
