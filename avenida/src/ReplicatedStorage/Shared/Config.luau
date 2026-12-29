@@ -4982,12 +4982,12 @@ Config.Store = {
 		Troco = { Kind = "Pass", Id = 2133332564, Price = 39, Type = "Trail" },
 		Penas = { Kind = "Prize", Type = "Outfit" }, -- a máscara de penas: três dias diferentes no Carnaval da praça
 		-- os preços que o dono aprovou em 29/12/2026. Id = 0: esperando o dono criar no Roblox
-		Money4 = { Kind = "Pass", Id = 0, Price = 399, Rob = 4, Farm = 4, Over = "Money" },
-		Train4 = { Kind = "Pass", Id = 0, Price = 299, Train = 4, Over = "Train" },
-		Cash1 = { Kind = "Product", Id = 0, Price = 29, Minutes = 20 },
-		Cash2 = { Kind = "Product", Id = 0, Price = 79, Minutes = 90 },
-		Cash3 = { Kind = "Product", Id = 0, Price = 179, Minutes = 240 },
-		Cash4 = { Kind = "Product", Id = 0, Price = 399, Minutes = 600 },
+		Money4 = { Kind = "Pass", Id = 2134329894, Price = 399, Rob = 4, Farm = 4, Over = "Money" },
+		Train4 = { Kind = "Pass", Id = 2134948491, Price = 299, Train = 4, Over = "Train" },
+		Cash1 = { Kind = "Product", Id = 3754931780, Price = 29, Minutes = 20 },
+		Cash2 = { Kind = "Product", Id = 3754931806, Price = 79, Minutes = 90 },
+		Cash3 = { Kind = "Product", Id = 3754931824, Price = 179, Minutes = 240 },
+		Cash4 = { Kind = "Product", Id = 3754931859, Price = 399, Minutes = 600 },
 	} :: { [string]: any },
 	CashFloor = 3, -- quem está abaixo deste nível da base recebe o dinheiro como se estivesse nele: o piso de quem está no começo
 	GiftHold = 60, -- (s) enquanto um paga, outro não começa a dar a mesma coisa para a mesma pessoa
@@ -5057,8 +5057,8 @@ Config.Store = {
 }
 -- DAR DE PRESENTE: passe não se dá pelo Roblox, então cada item tem um produto só para isso, do mesmo preço dele. O número é o do produto; 0 = ainda não se dá
 for key, id in {
-	Money = 0, Money4 = 0, Train = 0, Train4 = 0, Turbo = 0, Cash1 = 0, Cash2 = 0, Cash3 = 0, Cash4 = 0, Kit = 0, Vip = 0, Skate = 0,
-	Vovo = 0, Ninja = 0, Caramelo = 0, DancePack = 0, Britadeira = 0, Sanfona = 0, Pombo = 0, Posto = 0, Rabiola = 0, Troco = 0,
+	Money = 3754931880, Money4 = 3754931907, Train = 3754931923, Train4 = 3754931955, Turbo = 3754931978, Cash1 = 3754932013, Cash2 = 3754932033, Cash3 = 3754932057, Cash4 = 3754932100, Kit = 3754932121, Vip = 3754932157, Skate = 3754932186,
+	Vovo = 3754932231, Ninja = 3754932258, Caramelo = 3754932293, DancePack = 3754932311, Britadeira = 3754932336, Sanfona = 3754932365, Pombo = 3754932395, Posto = 3754932432, Rabiola = 3754932450, Troco = 3754932476,
 } do
 	Config.Store.Items["Gift_" .. key] = { Kind = "Product", Id = id, GiftOf = key, Price = Config.Store.Items[key].Price }
 end

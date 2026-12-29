@@ -23,8 +23,8 @@ return function(t)
 		table.insert(if item.GiftOf then gifts else names, key)
 	end
 	table.sort(names)
-	-- os que o dono aprovou em 29/12/2026 e ainda não criou no Roblox: entram com Id 0. Criou? Ponha o número no Config e tire daqui
-	local WAITING = { Money4 = true, Train4 = true, Cash1 = true, Cash2 = true, Cash3 = true, Cash4 = true }
+	-- item aprovado que ainda não foi criado no Roblox entra com Id 0 e o nome aqui. Criou? Ponha o número no Config e tire daqui (os de 29/12/2026 já foram)
+	local WAITING = {} :: { [string]: boolean } -- item no código que ainda não existe no Roblox (Id = 0)
 	-- a loja inteira, com números de mentira nos que esperam
 	local G = table.clone(T)
 	G.Items = {}
@@ -61,7 +61,7 @@ return function(t)
 	---------------------------------------------------------------------
 	-- o que está à venda
 	---------------------------------------------------------------------
-	t.eq(keys(Rules.Pages(C)), "Forte=Kit,Money,Train,Turbo,Party Estilo=Vip,Skate,Outfits,Dances,Trails", "a LOJA mostra tudo o que existe no Roblox, em duas páginas")
+	t.eq(keys(Rules.Pages(C)), "Forte=Kit,Money,Train,Turbo,Party Dinheiro=Cash1,Cash2,Cash3,Cash4 Estilo=Vip,Skate,Outfits,Dances,Trails", "a LOJA mostra tudo o que existe no Roblox, em três páginas")
 	local approved = { -- os preços que o dono aprovou (os três primeiros em 23/12/2026, os outros em 24/12/2026)
 		Vip = 149, Skate = 99, Party = 49, Private = 49, Money = 199, Train = 149, Turbo = 29, Kit = 79, DancePack = 129, Britadeira = 49, Sanfona = 49,
 		Pombo = 49, Posto = 49, Vovo = 69, Ninja = 69, Caramelo = 69, Rabiola = 39, Troco = 39,
@@ -114,8 +114,8 @@ return function(t)
 	end
 	t.eq(
 		keys(Rules.Pages(T)),
-		"Forte=Kit,Money,Train,Turbo,Party Estilo=Vip,Skate,Outfits,Dances,Trails,Private",
-		"com tudo criado, duas páginas"
+		"Forte=Kit,Money,Train,Turbo,Party Dinheiro=Cash1,Cash2,Cash3,Cash4 Estilo=Vip,Skate,Outfits,Dances,Trails,Private",
+		"com tudo criado, três páginas"
 	)
 	t.eq(#Rules.Dances(N, none()), 2, "a roda sem os IDs: as duas de graça")
 	t.eq(#Rules.Dances(T, none()), 6, "a roda cheia: seis")
@@ -175,7 +175,11 @@ return function(t)
 		t.eq(Rules.Step(G, none(), two), two, "quem não tem nada vê o 2x")
 		t.eq(Rules.Step(G, { [two] = true }, two), four, "quem tem o 2x vê o 4x")
 		t.eq(Rules.Step(G, { [four] = true }, two) .. "," .. Rules.Step(G, { [two] = true, [four] = true }, two), four .. "," .. four, "quem tem o 4x vê que é dele")
-		t.eq(Rules.Step(T, { [two] = true }, two), two, "sem o 4x criado, a cartela continua a do 2x")
+		local before = table.clone(T) -- como era antes de o 4x existir no Roblox
+		before.Items = table.clone(T.Items)
+		before.Items[four] = table.clone(T.Items[four])
+		before.Items[four].Id = 0
+		t.eq(Rules.Step(before, { [two] = true }, two), two, "sem o 4x criado, a cartela continua a do 2x")
 		t.check(Rules.Low(G, none(), four) and not Rules.Low(G, { [two] = true }, four) and not Rules.Low(G, none(), two), "o 4x vem depois do 2x")
 		t.check(Rules.Useless(G, { [four] = true }, two) and not Rules.Useless(G, { [two] = true }, four), "para quem já tem o 4x o 2x não serve; o contrário serve")
 	end
@@ -757,7 +761,15 @@ return function(t)
 	end
 
 	-- sem número no Config, nada disso existe
-	w = world({ cfg = T })
+	local bare = table.clone(T)
+	bare.Items = {}
+	for key, item in T.Items do
+		bare.Items[key] = table.clone(item)
+		if item.Over or item.Minutes or item.GiftOf then
+			bare.Items[key].Id = 0
+		end
+	end
+	w = world({ cfg = bare })
 	ana = w.join(1)
 	w.sys.OnLoaded(ana)
 	pass(ana, "Money")

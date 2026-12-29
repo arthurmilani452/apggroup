@@ -30,7 +30,10 @@ return function(t)
 		w.fakes.Juice = { Confetti = function() w.confetti += 1 end }
 		local S = w.shared("Config").Store
 		local n = 7000
-		for _, item in S.Items do
+		for key, item in S.Items do
+			if x.sold == false and (item.Over or item.Minutes or item.GiftOf) then
+				item.Id = 0 -- a loja antes de os novos existirem no Roblox
+			end
 			if x.sold ~= false and (item.Kind == "Pass" or item.Kind == "Product") and item.Id == 0 then
 				n += 1
 				item.Id = n
