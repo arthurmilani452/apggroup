@@ -28,7 +28,7 @@ local MAX_PARTS = 416 -- sem os modelos 3D no lugar dos blocos (com eles são be
 local EPS = 1e-3
 
 -- só estas peças colidem (o resto é enfeite)
-local STRUCTURE = { Sky = true, SkyL = true, SkyR = true, SkyBack = true, SkyFrontL = true, SkyFrontR = true,
+local STRUCTURE = { Column = true, Sky = true, SkyL = true, SkyR = true, SkyBack = true, SkyFrontL = true, SkyFrontR = true,
 	WallL = true, WallR = true, WallBack = true, WallFrontL = true, WallFrontR = true, Lintel = true, Floor = true,
 	Floor2 = true, Threshold = true, Gable = true, Roof = true, Landing = true, Balcony = true, Door = true, Gate = true,
 	FenceL = true, FenceR = true, FenceBack = true, FenceFrontL = true, FenceFrontR = true, Base = true, Body = true, Annex = true,
@@ -545,6 +545,9 @@ return function(t)
 		template("Muralha" .. n, { "Muro_AABBCC", "Fundo_AABBCC", "P2_Lampiao_AABBCC", "P3_Faixa_AABBCC", "P4_Emblema_AABBCC" })
 		template("PortaoMinerio" .. n, { "FolhaE_AABBCC", "FolhaD_AABBCC", "P3_FolhaE_AABBCC" })
 		template("Andar" .. n, { "Parede_AABBCC", "Janela_AABBCC" })
+		if n >= 2 then
+			template("Portaria" .. n, { "Parede_AABBCC", "Cor_AABBCC", "Vidro_AABBCC", "Lampada_AABBCC", "P2_Vaso_AABBCC", "P3_Raio_AABBCC", "P4_Coroa_AABBCC" })
+		end
 		template("Predio" .. n, { "Corpo_AABBCC", "Topo_Laje_AABBCC", "P2_Sacada_AABBCC", "P3_Anexo_AABBCC", "Topo3_Caixa_AABBCC", "Topo4_Mascote_AABBCC" })
 	end
 	local builderModels = Shim.Load(sources, models)
@@ -589,6 +592,18 @@ return function(t)
 				local piece = front and front:FindFirstChild(name)
 				t.check(piece and piece.CanCollide and not seeThrough(piece), label .. ": a portaria segura o corpo e o golpe (" .. name .. ")")
 			end
+			local skinned = built:FindFirstChild("Portaria" .. ore)
+			t.check(has(skinned, "Parede") and has(skinned, "P2_Vaso") == (step >= 2) and has(skinned, "P3_Raio") == (step >= 3) and has(skinned, "P4_Coroa") == (step >= 4), label .. ": a portaria do minério, só com os passos que já chegaram")
+			local columns, lamps = 0, 0
+			for _, piece in front and front:GetChildren() or {} do
+				if piece.Name == "Column" then
+					columns += 1
+					t.check(piece.CanCollide and not seeThrough(piece), label .. ": a coluna segura o corpo")
+				elseif piece.Name == "Light" then
+					lamps += 1
+				end
+			end
+			t.eq(columns .. "/" .. lamps, "2/3", label .. ": as duas colunas, as duas lanternas e a luz do hall")
 		end
 		t.eq(tower ~= nil, #floors > 0, label .. ": o prédio")
 		t.eq(if tower then #tower:GetChildren() else 0, #floors, label .. ": um modelo por pavimento")

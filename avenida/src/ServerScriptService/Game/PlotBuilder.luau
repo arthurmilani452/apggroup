@@ -1411,9 +1411,12 @@ local function buildPorch(ctx: Ctx, h: House, farm: number)
 		part.Color = ctx.stake :: Color3
 	end
 	for _, s in { -1, 1 } do
-		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(s * P.Lamp[1], P.Lamp[2], P.Lamp[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
+		local lamp, post = P.Lamps[ore], P.Sides[ore]
+		local x, z = h.x0 + s * post[1], h.f + Gap + post[2]
+		span(ctx, m, "Column", x - post[3], x + post[3], SINK, post[4], z - post[3], z + post[3], tone[1], "SmoothPlastic", wall) -- a coluna do modelo segura o corpo
+		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(s * lamp[1], lamp[2], lamp[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
 	end
-	light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(0, h.oh - 0.8, P.Back / 2), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })) -- a do hall
+	light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(P.Hall[1], P.Hall[2], P.Hall[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })) -- a do hall
 end
 
 local function buildTower(ctx: Ctx, farm: number)

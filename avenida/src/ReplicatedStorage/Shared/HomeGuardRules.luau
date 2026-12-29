@@ -17,6 +17,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelBook = require(script.Parent.LevelBook)
 local LevelRules = require(script.Parent.LevelRules)
 
 local HomeGuardRules = {}
@@ -107,6 +108,10 @@ function HomeGuardRules.Boxes(level: any): { Box }
 	table.insert(list, { D.Kennel.X - half, D.Kennel.X + half, D.Kennel.Z - half, D.Kennel.Z + half })
 	for _, m in LevelRules.Masses(math.max(1, whole(level)), DOOR) do -- o barraco, ou o prédio e a portaria
 		table.insert(list, { m[1], m[2], DOOR + m[4], DOOR + m[5] })
+	end
+	if LevelRules.IsTower(math.max(1, whole(level))) then -- as colunas da portaria
+		local side = LevelBook.Porch.Side
+		table.insert(list, { -side[1], side[1], DOOR - side[2], DOOR + side[2] })
 	end
 	return list
 end
