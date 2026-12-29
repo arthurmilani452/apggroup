@@ -10,11 +10,11 @@ A origem de cada peça é o meio da torre, na base DAQUELE andar; +Z é a praça
   Predio5   Ouro        o palácio: colunas gordas, arcos, friso de moeda, as cúpulas e a pilha de barras
   Predio6   Esmeralda   a estufa: canto chanfrado, janela lapidada, rede na sacada e o cacho de prismas
   Predio7   Rubi        o teatro: janelas que saltam da parede como pedras, toldo de pano e o coração lapidado
-  Predio8   Diamante    a coroa: parede em pontas de diamante, janela losango e o diamante gigante de máscara
+  Predio8   Diamante    a coroa: parede em pontas de diamante, janela lapidada e o diamante gigante de máscara
 
 O começo do nome da peça diz quando ela aparece (o servidor apaga as que ainda não chegaram):
   sem nada           assim que o minério chega
-  P2_ P3_ P4_        daquele passo em diante, e fica quando os outros andares chegam
+  P2_ P3_            daquele passo em diante, e fica quando os outros andares chegam (no passo 4 só vem o enfeite, que é Topo4_)
   Topo_              a laje e a mureta: só no andar que é o último agora
   Topo2_ .. Topo4_   o enfeite do telhado: só no último, daquele passo em diante
 
@@ -30,9 +30,7 @@ import lowpoly as lp  # noqa: E402  (o bpy antes do bmesh)
 from mathutils import Matrix, Vector  # noqa: E402
 
 VIEW = (0.62, 0.3, 1.3)
-ALT = 8.0  # a altura de um andar
-TETO = {2: 4600, 8: 4600}  # triângulos do que vai para o Roblox; os outros: 4.000
-DESENHO = 7000  # e de como é desenhado, antes de saírem as faces escondidas
+DESENHO = 7000  # triângulos de como é desenhado, antes de saírem as faces escondidas. O teto do que vai para o Roblox está no tests/test_predios.py
 METAL = "Metal"
 
 
@@ -363,8 +361,8 @@ def madeira():
 def pedra():
     p = Predio(2)
     corpo, claro, escuro = p.corpo, p.claro, p.escuro
-    AZUL, PAU = C("3C78BE"), C("9A6A40")
-    p.usa("P2_Sacada", "P2_Pedra", "P2_Quina", "P2_Janela", "P2_Vidro", "P2_Folha", "P2_Vaso", "Topo_Ameia", "Topo3_Caixa", "Topo3_Pe", "Topo3_Pedrona")
+    AZUL, PAU, CARMIM = C("3C78BE"), C("9A6A40"), C("BC4040")
+    p.usa("P2_Sacada", "P2_Pedra", "P2_Quina", "P2_Janela", "P2_Vidro", "P2_Folha", "P2_Vaso", "Topo_Ameia", "Topo2_Bandeira", "Topo3_Caixa", "Topo3_Pe", "Topo3_Pedrona")
     W, D = 30.0, 25.9
     base = desloca(redondo(W, D, 1.6, 3), 0, -0.05)
     # os dois andares numa parede só; a frente é lisa embaixo, onde a casa encosta, e o alto abre numa beirada de pedra
@@ -389,7 +387,7 @@ def pedra():
                 pedrona(F, s * (13.3 if longa else 13.9), y, 3.2 if longa else 2.0, 1.74, cor)
             pedrona(R if s > 0 else L, -s * (11.8 if longa else 11.2), y, 2.0 if longa else 3.2, 1.74, cor)
     for na, s in ((R, 1), (L, -1)):
-        for i, (u, v, w, h) in enumerate(((-5.4, 1.9, 2.9, 1.7), (2.2, 5.4, 2.6, 1.5), (7.0, 1.6, 2.6, 1.7), (-3.4, 8.3, 2.8, 1.6))):
+        for i, (u, v, w, h) in enumerate(((-5.4, 1.9, 2.9, 1.7), (2.2, 5.4, 2.6, 1.5), (7.0, 1.6, 2.6, 1.7))):
             pedrona(na, s * u, v, w, h, claro if i % 2 else escuro, 0.26)
     # as janelas de arco, fundas
     jan = arco(2.5, 3.9, 5)
@@ -416,8 +414,7 @@ def pedra():
     for na, us in ((AR, (-3.0,)), (AL, (3.0,)), (AT, (0.4,))):
         for i, u in enumerate(us):
             p.janela(na, u, 11.6, jan, claro, NOITE if i else LUZ, ("P2_Quina", "P2_Vidro" if i else "P2_Janela"), larga=0.55, sai=0.5, chanfro=0.18)
-        for u, v, w, h in ((-4.6, 4.6, 3.0, 1.7), (3.6, 7.4, 3.2, 1.8)):
-            p.placa("P2_Quina", claro, (w, h), 0.26, na(u, v), chanfro=0.24)
+        p.placa("P2_Quina", claro, (3.1, 1.8), 0.26, na(-4.4, 4.6), chanfro=0.24)
 
     # o topo: o piso e a mureta de forte, com ameias redondas
     p.torno("Topo_Ameia", corpo, base, [(-1.0, 15.9), (-1.0, 16.25)])
@@ -426,13 +423,23 @@ def pedra():
     for na, us in ((F, (-13.6, -8.2, -2.75, 2.75, 8.2, 13.6)), (R, (-10.6, -3.6, 3.6, 11.0)), (L, (-11.0, -3.6, 3.6, 10.6))):
         for u in us:
             p.placa("Topo_Ameia", corpo, ameia, 0.85, na(u, 17.1), fundo=-0.95, chanfro=0.22)
+    # passo 2: duas flâmulas nos cantos da frente: agora o forte tem dono
+    for px in (-14.2, 11.6):
+        p.lathe("Topo2_Bandeira", CARMIM, [(0.2, 17.0), (0.17, 24.2), (0.42, 24.6), (0, 25.1)], lp.place((px, 0, 12.0)), 5)
+        aneis = []
+        for i in range(5):
+            x, meia = i * 1.25, 1.35 - 0.3 * i
+            o = 0.35 * math.sin(i * 1.7)
+            aneis.append([(px + 0.1 + x, 22.6 + 0.12 * i + dy, 12.0 + o + dz) for dy, dz in ((-meia, -0.12), (meia, -0.12), (meia, 0.12), (-meia, 0.12))])
+        p.poe("Topo2_Bandeira", CARMIM, shape_gomos, None, aneis=aneis)
     # passo 3: a caixa d'água azul, no cavalete, e a pedrona que ninguém sabe como subiu
     p.lathe("Topo3_Caixa", AZUL, [(3.0, 0), (3.3, 1.8), (3.55, 1.9), (3.75, 3.7), (4.1, 3.8), (4.1, 4.3), (3.2, 5.0), (1.0, 5.4), (1.0, 5.8), (0, 5.8)], lp.place((-7.4, 19.4, 4.0)), 12)
     for a in range(4):
         x, z = 2.2 * math.cos(a * 1.571 + 0.785), 2.2 * math.sin(a * 1.571 + 0.785)
         p.caixa("Topo3_Pe", PAU, (0.8, 3.2, 0.8), lp.place((-7.4 + x, 17.8, 4.0 + z)))
     p.caixa("Topo3_Pe", PAU, (6.4, 0.5, 6.4), lp.place((-7.4, 19.2, 4.0), (0, 10, 0)))
-    p.m.blob("Topo3_Pedrona", corpo, 4.4, (6.6, 18.4, 3.0), (20, 30, 14), scale=(1.2, 0.98, 0.95), subdivisions=2, lumps=0.09, seed=5, floor=16.2)
+    p.m.blob("Topo3_Pedrona", corpo, 4.4, (6.6, 18.4, 3.0), (20, 30, 14), scale=(1.2, 1.08, 0.95), subdivisions=2, lumps=0.13, seed=9, floor=16.2)
+    p.caixa("Topo3_Pe", PAU, (0.9, 6.2, 0.9), lp.place((1.6, 18.2, 6.6), (18, 0, -38)))  # a escora: sem ela a pedrona rola em cima da casa
     p.m.blob("Topo3_Pedrona", corpo, 2.3, (11.2, 17.2, 6.4), (0, 0, 0), scale=(1.15, 0.9, 1.0), subdivisions=2, lumps=0.09, seed=8, floor=16.2)
     return p.pronto()
 
@@ -980,7 +987,7 @@ def diamante():
         for u in us:
             gema(lado(q, AW, AD, AZ), u, 4.1, 1.0, ("P3_Claro", "P3_Janela"))
     for s in (-1, 1):
-        cacho(p, [("Topo3_Torre", GELO)], s * 10.7, 3.4, 8.1, [(0, 0, 1.75, 13.0, 3, s * 80, 0), (s * 0.6, -2.4, 1.2, 9.0, 9, s * 120, 0), (s * 0.4, 2.3, 1.05, 6.6, 10, s * 40, 0)])
+        cacho(p, [("Topo3_Torre", GELO)], s * 11.5, 2.2, 8.1, [(0, 0, 1.75, 13.0, 3, s * 80, 0), (s * 0.3, -2.4, 1.2, 9.0, 9, s * 120, 0), (s * 0.2, 2.3, 1.05, 6.6, 10, s * 40, 0)])
 
     # o topo: a tiara
     p.torno("Topo_Tiara", claro, base, [(-1.0, 7.9), (-1.0, 8.25)])
@@ -998,7 +1005,7 @@ def diamante():
 
 def premio(p, GELO):
     claro, cx, y0, cz = p.claro, 0.0, 11.4, 2.4
-    alto = lp.place((cx, y0, cz), (7, 0, 0))  # ele olha um pouco para baixo, para a praça
+    alto = lp.place((cx, y0, cz), (7, 0, 0), 1.14)  # ele olha um pouco para baixo, para a praça
 
     # a pedra é um brilhante de verdade: a ponta, as oito facetas do pavilhão, a cinta alta (é nela que vai a cara), a coroa e a mesa
     R = 8.0
@@ -1006,7 +1013,7 @@ def premio(p, GELO):
     def roda_de(n, r, y, giro=0.0):
         return [Vector((r * math.sin(math.radians(360 * k / n + giro)), y, r * math.cos(math.radians(360 * k / n + giro)))) for k in range(n)]
     ponta, pav, baixo, cinta = Vector((0, 0, 0)), roda_de(8, R * 0.62, 4.6), roda_de(16, R, 7.2), roda_de(16, R, 9.9)
-    coroa, mesa = roda_de(8, R * 0.8, 11.7, 22.5), roda_de(8, R * 0.56, 12.9)
+    coroa, mesa = roda_de(8, R * 0.82, 12.3, 22.5), roda_de(8, R * 0.56, 14.2)
     pedra, brancas, azuis = [mesa[::-1]], [mesa], []
     for j in range(8):
         i, a, b, c = (j + 1) % 8, 2 * j, 2 * j + 1, (2 * j + 2) % 16
@@ -1015,8 +1022,8 @@ def premio(p, GELO):
         pedra += grandes + altas + [(pav[j], baixo[a - 1], baixo[a]), (pav[j], baixo[a], baixo[b]), (coroa[j], cinta[c], coroa[i]), (coroa[j], mesa[i], mesa[j]),
                                     (baixo[a], baixo[b], cinta[b], cinta[a]), (baixo[b], baixo[c], cinta[c], cinta[b])]
         brancas += [grandes[1], altas[0], altas[1] if j % 2 else altas[2]]
-        azuis += [] if j in (0, 7) else [grandes[0]]  # as duas da frente ficam lisas: ali vai a boca
-    p.poe("Topo4_Gema", C("A9E0F3"), shape_facetas, alto, faces=pedra)
+        azuis += [grandes[0]]
+    p.poe("Topo4_Gema", C("BCE8F7"), shape_facetas, alto, faces=pedra)
     # e as facetas claras e azuis são placas finas por cima dela, com a pedra aparecendo em volta
     for rot, cor, lista in (("Topo4_Branco", claro, brancas), ("Topo4_Azul", C("7CC6E2"), azuis)):
         for f in lista:
@@ -1050,7 +1057,7 @@ def premio(p, GELO):
     for a, b, c in (((1.4, 8.9, -8.2), (4.2, 10.0, -10.0), (6.8, 9.4, -10.6)), ((1.2, 8.4, -8.2), (3.6, 7.8, -10.2), (5.8, 6.2, -10.8))):
         p.poe("Topo4_Mascara", PRETO, shape_gomos, alto, aneis=[[(q[0], q[1] + h, q[2] + d) for h, d in ((-g, -0.2), (g, -0.2), (g, 0.2), (-g, 0.2))] for q, g in ((a, 0.4), (b, 0.95), (c, 0.75))])
     # o sorriso de canto, no pavilhão
-    p.poe("Topo4_Mascara", PRETO, lp.shape_sweep, alto, points=[(-1.9, 5.7, 6.15), (-1.1, 5.2, 6.0), (0.0, 4.95, 5.95), (1.1, 5.1, 5.95), (2.0, 5.6, 5.95), (2.6, 6.3, 6.05)], radius=[0.14, 0.24, 0.3, 0.3, 0.25, 0.14], segments=6)
+    p.poe("Topo4_Mascara", PRETO, lp.shape_sweep, alto, points=[(-1.9, 5.8, 6.2), (-1.1, 5.35, 6.1), (0.0, 5.15, 6.05), (1.1, 5.3, 6.1), (2.0, 5.8, 6.1), (2.7, 6.5, 6.25)], radius=[0.14, 0.24, 0.3, 0.3, 0.25, 0.14], segments=6)
     # o engaste: a base em degraus e as garras
     p.lathe("Topo4_Ouro", OURO, [(6.2, 8.2), (6.2, 9.1), (5.0, 9.4), (4.8, 10.2), (2.6, 11.0), (2.3, 12.2), (3.1, 13.2), (2.6, 13.3)], lp.place((cx, 0, cz)), 14, material=METAL)
     for g in (58, 122, 238, 302):
@@ -1058,7 +1065,7 @@ def premio(p, GELO):
         s, c = math.sin(g), math.cos(g)
         p.poe("Topo4_Ouro", OURO, lp.shape_tube, alto, METAL, points=[(r * s, y, r * c) for r, y in ((2.8, 0.9), (4.6, 2.6), (6.7, 4.8), (8.25, 6.6), (8.3, 7.5))], radius=[0.5, 0.52, 0.46, 0.4, 0.34], segments=6, cap_rings=1)
     # os brilhos em volta: estrelas de quatro pontas
-    for x, y, z, k in ((8.8, 13.2, 3.0, 1.5), (-9.2, 11.4, 4.0, 1.1), (-6.2, 15.4, 1.0, 0.9)):
+    for x, y, z, k in ((8.8, 13.6, 3.0, 1.5), (-9.2, 11.8, 4.0, 1.1), (-6.4, 16.2, 1.0, 0.9)):
         est = [(k * (1.0 if i % 2 == 0 else 0.3) * math.sin(math.pi * i / 4), k * (1.45 if i % 4 == 0 else 1.0 if i % 2 == 0 else 0.3) * math.cos(math.pi * i / 4)) for i in range(8)]
         for giro in (0, 180):
             p.ponta("Topo4_Branco", claro, est, 0.34 * k, alto @ lp.place((x, y, z), (0, giro, 0)))

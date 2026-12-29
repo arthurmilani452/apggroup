@@ -121505,7 +121505,7 @@
  },
  {
   "name": "Predio2",
-  "triangles": 4551,
+  "triangles": 4593,
   "limit": 7000,
   "parts": [
    "Janela_FFD690",
@@ -121519,6 +121519,7 @@
    "Pivot",
    "Quina_C8CDD6",
    "Rodape_626876",
+   "Topo2_Bandeira_BC4040",
    "Topo3_Caixa_3C78BE",
    "Topo3_Pe_9A6A40",
    "Topo3_Pedrona_8E94A0",
@@ -121548,7 +121549,7 @@
    ],
    "P2_Quina_C8CDD6": [
     0.0,
-    9.865,
+    9.84,
     -19.575
    ],
    "P2_Sacada_C8CDD6": [
@@ -121581,20 +121582,25 @@
     6.41,
     2.455
    ],
+   "Topo2_Bandeira_BC4040": [
+    1.08,
+    21.05,
+    12.012
+   ],
    "Topo3_Caixa_3C78BE": [
     -7.4,
     22.3,
     4.0
    ],
    "Topo3_Pe_9A6A40": [
-    -7.4,
-    17.825,
-    4.0
+    -3.626,
+    18.2,
+    4.139
    ],
    "Topo3_Pedrona_8E94A0": [
-    7.906,
-    19.53,
-    3.653
+    7.7,
+    19.493,
+    3.666
    ],
    "Topo_Ameia_8E94A0": [
     0.0,
@@ -121629,7 +121635,7 @@
   ],
   "longest": 44.076,
   "pivot": true,
-  "drawn": 5018,
+  "drawn": 5058,
   "script": "Predios.py"
  },
  {
@@ -122309,7 +122315,7 @@
  },
  {
   "name": "Predio8",
-  "triangles": 4373,
+  "triangles": 4388,
   "limit": 7000,
   "parts": [
    "Claro_F4F9FC",
@@ -122325,7 +122331,7 @@
    "Topo3_Torre_D3F2FB",
    "Topo4_Azul_7CC6E2",
    "Topo4_Branco_F4F9FC",
-   "Topo4_Gema_A9E0F3",
+   "Topo4_Gema_BCE8F7",
    "Topo4_Mascara_23263F",
    "Topo4_Ouro_E8B23E_Metal",
    "Topo_Tiara_F4F9FC"
@@ -122383,33 +122389,33 @@
    ],
    "Topo3_Torre_D3F2FB": [
     0.0,
-    14.518,
-    3.291
+    14.517,
+    2.115
    ],
    "Topo4_Azul_7CC6E2": [
     0.0,
-    17.457,
-    1.213
+    18.186,
+    3.356
    ],
    "Topo4_Branco_F4F9FC": [
     0.0,
-    19.782,
-    4.079
+    21.408,
+    4.306
    ],
-   "Topo4_Gema_A9E0F3": [
+   "Topo4_Gema_BCE8F7": [
     0.0,
-    18.075,
-    3.442
+    19.745,
+    3.588
    ],
    "Topo4_Mascara_23263F": [
     0.0,
-    19.402,
-    1.982
+    20.627,
+    1.923
    ],
    "Topo4_Ouro_E8B23E_Metal": [
     0.0,
-    13.959,
-    2.4
+    14.541,
+    2.562
    ],
    "Topo_Tiara_F4F9FC": [
     0.0,
@@ -122424,22 +122430,22 @@
   ],
   "max": [
    15.35,
-   27.865,
+   31.075,
    16.637
   ],
   "center": [
    0.0,
-   13.877,
+   15.482,
    -4.057
   ],
   "size": [
    30.7,
-   27.975,
+   31.185,
    41.387
   ],
   "longest": 41.387,
   "pivot": true,
-  "drawn": 4626,
+  "drawn": 4642,
   "script": "Predios.py"
  }
 ]

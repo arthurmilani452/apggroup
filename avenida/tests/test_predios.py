@@ -19,7 +19,7 @@ TETO = {n: 4600 if n in (2, 8) else 4000 for n in ANDARES}  # triângulos do que
 MALHAS = 16
 PASSOS = {n: 3 if n < 3 else 4 for n in ANDARES}  # quantos níveis tem cada minério (Shared/LevelBook)
 # os começos de nome de cada um; os outros nomes não têm "_" antes da cor
-COMECOS = {1: {"P2", "P3"}, 2: {"P2", "Topo", "Topo3"}} | {n: {"P2", "P3", "Topo", "Topo3", "Topo4"} for n in range(3, 9)}
+COMECOS = {1: {"P2", "P3"}, 2: {"P2", "Topo", "Topo2", "Topo3"}} | {n: {"P2", "P3", "Topo", "Topo3", "Topo4"} for n in range(3, 9)}
 ANEXO = {n: "P2" if n == 2 else "P3" for n in range(2, 9)}
 FUNDO = {n: 16.0 if n == 2 else 8.0 for n in range(2, 9)}  # a altura do andar (a Pedra são dois)
 CASA = {1: (14, 18, 8, 3.4), 2: (16, 20, 9, 4.2), 3: (20, 22, 10, 5.2), 4: (24, 24, 16, 6.2)}  # Config.PlotLook.House: W, D, H, Rise
