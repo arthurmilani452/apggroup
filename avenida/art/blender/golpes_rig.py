@@ -185,7 +185,8 @@ def solve(v, kit):
         target = body @ Vector(v["L"])
         grab = (v.get("Grab") or [0])[0]
         if grab > 0 and palm is not None and point is not None:
-            target = target.lerp(palm + point * kit.get("Second", -0.8), min(1, grab))
+            high = tool.col[1] * kit["Up"] if kit.get("Up") else Vector((0, 0, 0))  # a mão de apoio mais alta que a pega
+            target = target.lerp(palm + point * kit.get("Second", -0.8) + high, min(1, grab))
         info["PalmL"] = arm(-1, target, v.get("Le") or (-0.55, -0.8, 0.35))[1]
 
     turn = (v.get("Turn") or [0])[0]

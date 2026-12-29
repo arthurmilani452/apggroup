@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "TreadmillFX", "BaseSign", "TreadmillRun", "SoundFX")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "ArmPhoto", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "TreadmillFX", "BaseSign", "TreadmillRun", "SoundFX")
 
 
 def client_source(name, games=False):

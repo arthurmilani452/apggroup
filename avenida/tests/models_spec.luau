@@ -73,6 +73,13 @@ return function(t)
 	for _, name in { "Esteira", "Casa1", "Cofre", "Esteira1x", "EsteiraNova", "EsteiraNova1x", "EsteiraTema", "EsteiraTema1x", "Maquina", "MaquinaGarra", "Farm" } do
 		t.eq(MN.ServerOnly(name), false, name)
 	end
+	-- os degraus das armas: a tela recebe os que estão na mão de alguém e os que olhou na loja; a luva do punho vai para todos (é a tela que a prende na mão)
+	for _, id in { "Chinelo", "TacoMadeira", "BazucaGrana" } do
+		t.eq(MN.ServerOnly("Arma" .. id .. "8"), true, id)
+	end
+	for _, name in { "ArmaSoco1", "ArmaSoco8", "RedeVoando", "RedePreso", "BolaEspuma", "MacoGrana", "RaraPastel", "Armario1" } do
+		t.eq(MN.ServerOnly(name), false, name)
+	end
 	-- o Banco Cofrão: o miolo não pesa no celular de quem está longe; o que se vê da rua (o saguão, a parede, a porta e o tubo) vai para todos
 	local street = { CofraoSaguao = true, CofraoParede = true, CofraoPorta = true, CofraoTubo = true }
 	local inner = 0

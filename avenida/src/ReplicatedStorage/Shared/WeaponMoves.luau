@@ -33,6 +33,7 @@
 local ArmIK = require(script.Parent.ArmIK)
 local BodyClips = require(script.Parent.BodyClips)
 local WeaponClips = require(script.Parent.WeaponClips)
+local WeaponClipsZoeira = require(script.Parent.WeaponClipsZoeira)
 local WeaponKits = require(script.Parent.WeaponKits)
 
 local WeaponMoves = {}
@@ -60,8 +61,10 @@ export type Move = {
 }
 
 local Moves: { [string]: Move } = table.clone(WeaponKits.Moves) :: any
-for name, move in WeaponClips :: any do
-	Moves[name] = move
+for _, clips in { WeaponClips, WeaponClipsZoeira } :: { any } do
+	for name, move in clips do
+		Moves[name] = move
+	end
 end
 WeaponMoves.Moves = Moves
 WeaponMoves.Kits = WeaponKits.Kits

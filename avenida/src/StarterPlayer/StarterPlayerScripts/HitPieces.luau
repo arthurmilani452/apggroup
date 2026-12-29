@@ -18,12 +18,13 @@ local HitPieces = {}
 type Sub = { part: BasePart, size: Vector3, at: Vector3, turn: CFrame, square: boolean, alpha: number, wing: boolean }
 type Made = { name: string, root: Instance, subs: { Sub }, moon: any? }
 
-local LIMIT = { EstrelaPancada = 14, AnelChao = 4, PoeiraRedonda = 26, RaioChoque = 9, PassarinhoTonto = 6, SolaCarimbo = 3, Ball = 24, Block = 60 }
+local LIMIT = { EstrelaPancada = 14, AnelChao = 4, PoeiraRedonda = 26, RaioChoque = 9, PassarinhoTonto = 6, SolaCarimbo = 3, Ball = 44, Block = 90, RedeVoando = 4, RedePreso = 8, BolaEspuma = 20, MacoGrana = 4 }
 local MOONS = 6 -- luas de cada tipo ao mesmo tempo
 local FLAT = { EstrelaPancada = true, RaioChoque = true } -- cor chapada de desenho (Neon); as luas também
 local FACE = 0.9 -- o que fica de frente para a câmera chega tanto mais perto dela
 local INK, DUST, DUST_LOW = { 40, 28, 56 }, { 255, 240, 214 }, { 226, 196, 150 }
 local YELLOW, WHITE, CYAN = { 255, 196, 44 }, { 255, 252, 240 }, { 46, 230, 255 }
+local NET, ROPE = { 243, 235, 220 }, { 255, 138, 43 }
 
 local spare: { [string]: { Made } } = {}
 local made: { [string]: number } = {}
@@ -135,6 +136,38 @@ local function reserve(name: string): Made
 		for _, y in { 0.6, 0.36, 0.12, -0.36, -0.58 } do
 			add(m, Vector3.new(0.4, 0.07, 0.13), { 176, 30, 34 }, CFrame.new(0, y, 0))
 		end
+	elseif name == "RedeVoando" then -- a rede aberta, de frente para onde vai (Z): os fios cruzados, a corda em volta e os pesos
+		for i = -2, 2 do
+			local long = 2 * math.sqrt(1.15 ^ 2 - (i * 0.44) ^ 2)
+			for turn = 0, 1 do
+				add(m, Vector3.new(0.07, long, 0.05), NET, CFrame.Angles(0, 0, math.rad(45 + 90 * turn)) * CFrame.new(i * 0.44, 0, 0))
+			end
+		end
+		for i = 1, 8 do
+			local a = math.pi * 2 * i / 8
+			add(m, Vector3.new(0.13, 0.92, 0.13), ROPE, CFrame.Angles(0, 0, a) * CFrame.new(1.13, 0, 0))
+			add(m, Vector3.one * 0.3, INK, CFrame.Angles(0, 0, a + math.pi / 8) * CFrame.new(1.2, 0, 0), true)
+		end
+	elseif name == "RedePreso" then -- a rede fechada em volta das pernas: os fios em X, a corda em cima e embaixo e o nó
+		for i = 1, 8 do
+			local a = math.pi * 2 * i / 8
+			for lean = -1, 1, 2 do
+				add(m, Vector3.new(0.08, 1.95, 0.08), NET, CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -0.9) * CFrame.Angles(0, 0, math.rad(24 * lean)))
+			end
+			for side = -1, 1, 2 do
+				add(m, Vector3.new(0.76, 0.16, 0.16), ROPE, CFrame.Angles(0, a, 0) * CFrame.new(0, side * 0.86, -0.92))
+			end
+		end
+		add(m, Vector3.new(0.4, 0.36, 0.3), ROPE, CFrame.new(0, 0.86, -1.02), true)
+	elseif name == "BolaEspuma" then
+		for i, ball in { { 0, 0, 0, 1 }, { 0.42, 0.24, 0.1, 0.56 }, { -0.36, 0.3, -0.14, 0.5 }, { 0.06, -0.38, 0.2, 0.52 } } do
+			add(m, Vector3.one * ball[4], if i == 3 then { 214, 226, 250 } else { 250, 249, 255 }, CFrame.new(ball[1], ball[2], ball[3]), true)
+		end
+	elseif name == "MacoGrana" then -- o maço: as notas empilhadas e a cinta
+		for i = -1, 1 do
+			add(m, Vector3.new(0.66, 0.2, 1.24), if i == 0 then { 150, 224, 144 } else { 74, 176, 92 }, CFrame.new(i * 0.03, i * 0.2, 0) * CFrame.Angles(0, i * 0.08, 0))
+		end
+		add(m, Vector3.new(0.74, 0.66, 0.4), { 246, 227, 168 }, CFrame.identity)
 	end
 	return m
 end

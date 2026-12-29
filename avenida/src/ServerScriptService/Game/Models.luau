@@ -15,6 +15,7 @@
 	os modelos prontos em Models3D e trocam as peças pelo nome, sem mudar nada neles.
 	- Os modelos de um tema da Praça do mês que não vale agora (PlazaMonthRules.Asleep) nem são pedidos: fora da época não ocupam o servidor
 	  nem a memória do celular.
+	- Models.Show(nome) -> um modelo que só o servidor tem vai para as telas (Models3D). false = não existe
 	- Models.Natal() -> este servidor liga o Natal? Decidido uma vez só, na primeira pergunta (a pintura): a neve dos modelos e o
 	  cenário do Game/Natal nunca discordam, mesmo num servidor que liga na virada da data.
 ]]
@@ -154,6 +155,19 @@ local function prepare(target: Folder, name: string, size: number?)
 			warn("[Models] " .. name .. " não ficou pronto:", err)
 		end
 	end
+end
+
+-- um modelo guardado só no servidor passa a chegar às telas (a loja das armas pede o degrau que a pessoa está olhando). false = não existe
+function Models.Show(name: string): boolean
+	local shared, server = folder(ReplicatedStorage), folder(ServerStorage)
+	if shared:FindFirstChild(name) then
+		return true
+	end
+	local hidden = server:FindFirstChild(name)
+	if hidden then
+		hidden:Clone().Parent = shared
+	end
+	return hidden ~= nil
 end
 
 function Models.Init()

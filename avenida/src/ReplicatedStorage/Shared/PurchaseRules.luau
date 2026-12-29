@@ -78,7 +78,7 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 			if not owned then
 				return false, nil, "NOT_OWNED"
 			end
-			if owned >= Config.Stars.MaxTest then
+			if owned >= Formulas.TopStar() then
 				return false, nil, "MAX_LEVEL"
 			end
 			money, parts = Formulas.StarCost(id, owned + 1)
