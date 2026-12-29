@@ -8,6 +8,7 @@
 	    aberta, ela fecha sozinha
 	  • as bolinhas são as do Hud.Waiting: a do ladrilho e a soma no botão contam a mesma coisa
 	  • o dono do jogo tem um botão a mais na faixa, do lado do X: o PAINEL DO DONO (Hud.On.Owner; quem diz que é ele é o servidor)
+	  • na faixa, para todos, a plaquinha do BOA NOITE, com a lua de máscara (Hud.On.Night)
 	  MenuPanel.Start()             depois do Hud.Mount e do PanelKit.Init
 	  MenuPanel.Update(snapshot)    cada State do servidor
 	  MenuPanel.Toggle(), Open(), Close(), IsOpen()
@@ -313,6 +314,39 @@ local function ownerButton(panel: Frame)
 	})
 end
 
+-- a do BOA NOITE, para todos (Hud.On.Night): do lado do X ou, na tela do dono, da dele. Sem lugar para a palavra, fica só a lua
+local function nightButton(panel: Frame, wide: number)
+	local open = Hud.On.Night
+	local old = panel:FindFirstChild("Night")
+	if old then
+		old:Destroy()
+	end
+	if not open then
+		return
+	end
+	local N, owner = M.Night, panel:FindFirstChild("Owner")
+	local from = Config.UI.Panel.CloseSize / 2 + M.Owner.Gap + (if owner then M.Owner.W + N.Gap else 0)
+	local worded = wide - from - M.Title >= N.W
+	local button = Toy.Card(panel, {
+		Name = "Night", AnchorPoint = Vector2.new(1, 0.5), Position = Toy.CloseAt() - UDim2.fromOffset(from, 0), Size = UDim2.fromOffset(if worded then N.W else N.Low, N.H), ZIndex = 9,
+	}, Color3.fromHex("#5560D8"), function()
+		MenuPanel.Close()
+		open()
+	end)
+	local center = if worded then UDim2.new(0, N.H * 0.72, 0.5, -5) else UDim2.new(0.5, 0, 0.5, -5)
+	if not filmed or not pcall(function()
+		(require(script.Parent:WaitForChild("BedtimeCard")) :: any).Moon(button, center, N.Art, 4, -6)
+	end) then
+		UI.icon({ Name = "Moon", AnchorPoint = MIDDLE, Position = center, Size = UDim2.fromOffset(N.H, N.H), ZIndex = 4, Parent = button }, nil, "Z")
+	end
+	if worded then
+		UI.label({
+			Name = "Word", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, N.H * 1.5, 0.5, -2), Size = UDim2.new(1, -N.H * 1.5 - 12, 0, N.Word), Text = Locale.T("BED_NAME"), Font = UI.TitleFont, TextColor3 = C.Paper,
+			StrokeThickness = 3.5, ZIndex = 4, Parent = button,
+		})
+	end
+end
+
 function MenuPanel.IsOpen(): boolean
 	return shell ~= nil
 end
@@ -345,8 +379,12 @@ function MenuPanel.Open()
 	})
 	shell = mine
 	ownerButton(mine.Panel)
+	nightButton(mine.Panel, (mine.Room()))
 	UI.queue(build(), 0.05)
-	mine.Fitted.Event:Connect(build) -- virou o celular
+	mine.Fitted.Event:Connect(function() -- virou o celular
+		build()
+		nightButton(mine.Panel, (mine.Room()))
+	end)
 	task.spawn(function() -- começou uma perseguição, uma cena: ela sai da frente
 		while shell == mine do
 			task.wait(M.Look)

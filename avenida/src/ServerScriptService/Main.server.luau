@@ -69,6 +69,7 @@ table.insert(SYSTEMS, "DailyCode")
 table.insert(SYSTEMS, "Cards") -- o cartão do ladrão: a marca de quem roubou por último na porta de cada loja. O Shops, o Hacker, a Missions, o Escape e o Carry o avisam
 table.insert(SYSTEMS, "Gangs") -- as quadrilhas: depois do Ranking, que cria a pasta onde o painel da praça lê
 table.insert(SYSTEMS, "Tomorrow") -- o amanhã: a mala da terceira entrega (o Carry chama) e os dias de quem volta
+table.insert(SYSTEMS, "Bedtime") -- o boa noite: como o dia de cada um começou, e o cartão de HOJE e AMANHÃ
 table.insert(SYSTEMS, "Gifts") -- os doze presentes por tempo de jogo de cada dia, que o pombo-correio traz
 table.insert(SYSTEMS, "Friends") -- o chamar amigo: quem é amigo de quem aqui (o Bonus pergunta a ele) e o prêmio do amigo novo
 table.insert(SYSTEMS, "Club") -- a comunidade (o grupo do Roblox) e o lembrete de curtir: o Bonus e o Carry perguntam a ele; ele só pergunta ao Roblox quando a tela avisa
@@ -193,6 +194,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Tomorrow then
 		step("Tomorrow.OnLoaded", Registry.Tomorrow.OnLoaded, player) -- é um dia novo para ele? Antes da Economy, que troca o LastSeen
+	end
+	if Registry.Bedtime then
+		step("Bedtime.OnLoaded", Registry.Bedtime.OnLoaded, player) -- o dia dele começa a contar aqui, com o que a máquina fez enquanto ele dormia
 	end
 	if Registry.Economy then
 		if Registry.Treasures then

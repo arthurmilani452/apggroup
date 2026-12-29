@@ -104,6 +104,8 @@ local function defaultData()
 		Gang = { Id = "", Week = "", Points = 0, Took = 0, NoInvite = false },
 		-- o amanhã (TomorrowRules): se já ganhou a mala do amanhã, em quantos dias diferentes já jogou (faltar não zera) e o último deles
 		Tomorrow = { Mala = false, Days = 0, Last = 0 },
+		-- o boa noite (BedtimeRules): quanto valiam as contas da vida e da semana quando o dia Day começou, se o convite de hoje já apareceu e se ele deu boa noite
+		Today = { Day = 0, Key = "", Earned = 0, Delivered = 0, Level = 1, Asked = false, Slept = false },
 		-- os guardas da casa (HomeGuardRules): o nível do cachorro e o do segurança (0 = não tem), o nome do cachorro e quantos ladrões eles puseram para correr
 		Guards = { Dog = 0, Guard = 0, Name = 0, Out = 0 },
 		-- os presentes por tempo de jogo (GiftRules): o dia, o PlayTime que ele tinha quando o dia começou, um bit por presente pego e quantos já ganhou na vida

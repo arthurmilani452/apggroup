@@ -1822,3 +1822,19 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Continuam com o estouro:** as festas (chuva de dinheiro, esteira nova, fuga da cadeia, senha) e as palavras curtas do bote do policial.
 - **Medidas:** `Config.UI.LootTag`, iguais às da `FICHA` em `art/telas3d/pecas.py`. **Regra:** `loottag_spec` (três telas, duas línguas, todas as lojas abertas).
 - **Falta:** enviar a imagem `toy_ficha` ao Roblox antes de publicar.
+
+## BOA NOITE, LADRÃO (29/12/2026, ramo `boa-noite`; ainda não publicado)
+
+- **A ideia, aprovada pelo dono:** na hora de sair, "o boneco dorme em cima do dinheiro, vê o que ganhou no dia e as 3 coisas que vão estar prontas amanhã". O cofre da noite, as malas trancadas e a senha do dia já existiam, cada um num canto.
+- **Onde fica:** a plaquinha BOA NOITE na faixa do MENU, com a lua de máscara e touca. Com malote na mão, em fuga, na cela, na corrida, na lição ou na casa dos outros, ela não abre e uma linha diz por quê.
+- **A cena (uns 10 segundos, com PULAR):** no salão da casa a noite cai; o ladrão da pessoa, com a roupa dela, de touca listrada e tapa-olho, se espreguiça, cai para trás num monte de dinheiro e ronca baixinho, com uma nota subindo a cada respirada. O travesseiro é o saco. O monte tem quatro tamanhos, na medida do dia: 10, 45 e 150 minutos do que a base rende. Com "menos movimento" não tem cena: o quarto parado e o cartão.
+- **O cartão:** HOJE (roubos entregues, dinheiro ganho e o prédio, com quantos níveis subiu) e AMANHÃ (no máximo três: a mala que abre primeiro, o cofre da noite depois de 8 horas, a senha do dia; se faltar, o presente do dia seguinte). Nenhuma contagem correndo. "Tudo guardado. Pode fechar o jogo. Até amanhã!" fica no lugar do botão de sair, que o Roblox não deixa o jogo ter.
+- **Não paga nada, de propósito:** o prêmio é ver o amanhã. E não protege ninguém: o boneco de verdade fica parado onde estava, e perseguição, briga, invasão ou dano tiram a cena e o cartão da frente na hora.
+- **O convite:** um cartãozinho no canto, uma vez por dia, na primeira chegada em casa depois de 25 minutos jogados naquele dia, com a tela livre e um minuto depois de qualquer outro cartãozinho.
+- **O campo novo do save, `Today`:** só lembra quanto valiam os contadores que já existiam (`Stats.Delivered` e `Week.Earned`) quando o dia de Brasília começou. Nada foi somado em dobro nem mudou na entrega.
+- **"O 1º roubo vale o dobro" está DESLIGADO** (`BedtimeBook.Double = false`). Só ligar junto com o servidor que paga o dobro: antes disso, seria promessa falsa.
+- **Analytics:** `boa_noite` (`viu`, com os roubos do dia; `voltou`, com quantos dias depois) e `boa_noite_convite`. Sem nome nem dado de ninguém.
+- **Arquivos:** `Shared/BedtimeBook` (números), `BedtimeRules` (contas), `BedtimeActs` (a cena em contas); `Game/Bedtime`; `Bedtime`, `BedtimeScene` e `BedtimeCard` na tela; `art/blender/BoaNoite.py`. Prévia: `tools/preview/boanoite.py`.
+- **Regras:** `boanoite_spec`, `boanoite_tela_spec`, `test_boanoite_modelo.py`; no servidor do Roblox, `boanoite_check.py` (nele, o cofre da noite pagou exatamente o que o cartão prometeu, em três casas).
+- **Falta enviar antes de publicar:** os modelos `CamaGrana`, `CobertaLadrao`, `ToucaDormir` e `TapaOlho` e a imagem `toy_boanoite`. Sem eles o jogo usa peças simples e a lua do amanhã.
+- **Não provado:** gente de verdade usando, o som, um celular e um console de verdade, e um avatar com cabelo muito grande (a touca alarga até um terço).

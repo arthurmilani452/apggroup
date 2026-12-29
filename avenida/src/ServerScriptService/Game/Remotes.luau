@@ -45,6 +45,7 @@ Remotes.Jail = make("RemoteEvent", "Jail") -- a cadeia: jogador -> servidor ("Ta
 Remotes.Mark = make("RemoteFunction", "Mark") -- jogador -> servidor: ("Style", desenho) -> (ok, reasonKey?) o desenho do cartão do ladrão
 Remotes.HomeGuards = make("RemoteFunction", "HomeGuards") -- jogador -> servidor: ("Pet") carinho no cachorro | ("Name", número do nome) | ("Look", visual raro) -> (ok, reasonKey?)
 Remotes.Arms = make("RemoteFunction", "Arms") -- jogador -> servidor: (arma, visual raro | "") -> (ok) veste um visual que já é dele; (arma, degrau) -> (existe?) manda o modelo daquele degrau para as telas
+Remotes.Bedtime = make("RemoteFunction", "Bedtime") -- jogador -> servidor: ("Open") -> o cartão do boa noite, ou nil | ("Ask") -> o convite pode aparecer? (Game/Bedtime)
 Remotes.Gfx = make("RemoteEvent", "Gfx") -- jogador -> servidor: (aparelho, degrau 0 a 2, à mão?) os gráficos leves que ligaram, para lembrar na próxima visita
 Remotes.FirstRob = make("RemoteEvent", "FirstRob") -- jogador -> servidor: ("Touch" | "Gamepad" | "Keyboard") o botão do primeiro roubo apareceu na tela dele (Game/Analytics)
 Remotes.Reset = make("RemoteEvent", "Reset") -- jogador -> servidor: () o "Redefinir" do menu do Roblox: voltar para a base (Game/Reset)

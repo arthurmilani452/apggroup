@@ -21,6 +21,7 @@
 	  Para outro módulo mostrar o salão com a pessoa na rua (a cena da máquina de dinheiro nova):
 	  HomeInside.Show(base, nível?) -> bool      põe na tela o salão dessa base, com o cofre, os troféus e a luz dele; false = não deu (a pessoa está dentro
 	                                             de outra casa). Quem chama termina com o Hide; esquecido, ele sai sozinho em Inside.Borrow segundos
+	  HomeInside.Keep()                          ainda está usando: o prazo recomeça (o BedtimeScene, com o cartão aberto)
 	  HomeInside.Hide()                          tira o que o Show pôs e devolve a luz de antes; com a pessoa dentro de casa não faz nada
 	  HomeInside.Shown(base) -> bool             o salão dessa base está na tela agora (de quem entrou ou do Show)?
 	  HomeInside.Changed:Connect(fn(base, bool)) um salão entrou na tela ou saiu dela
@@ -1179,6 +1180,11 @@ function HomeInside.Hide()
 			warn("[HomeInside]", err)
 		end
 	end
+end
+
+-- a cena de quem pegou o salão emprestado ainda está nele: o prazo do Inside.Borrow recomeça
+function HomeInside.Keep()
+	borrowed = if borrowed then os.clock() else nil
 end
 
 function HomeInside.Dim(k: number)
