@@ -461,8 +461,9 @@ local function canSeeThrough(part: Instance): boolean
 	})
 end
 
-local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector3): RaycastResult?
-	local ignore: { Instance } = { attackerCharacter }
+local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector3, through: { Instance }?): RaycastResult?
+	local ignore: { Instance } = if through then table.clone(through) else {}
+	table.insert(ignore, attackerCharacter)
 	local drops = Workspace:FindFirstChild("Drops")
 	if drops then
 		table.insert(ignore, drops)
@@ -672,12 +673,30 @@ local function muzzlePosition(player: Player, weaponId: string, fallback: Vector
 	return fallback
 end
 
+-- a espuma e o estouro passam por gente (quem está na frente não serve de escudo para quem está atrás); parede e portão seguram
+local CROWD = 6
+local function openWay(attackerCharacter: Model, from: Vector3, target: Target): boolean
+	local through: { Instance } = {}
+	for _ = 1, CROWD do
+		local result = castSolid(attackerCharacter, from, target.point - from, through)
+		if not result or result.Instance == target.instance or result.Instance:IsDescendantOf(target.instance) then
+			return true
+		end
+		local first = resolveHit(result.Instance, result.Position)
+		if not (first and (first.kind == "player" or first.kind == "guard")) then
+			return false
+		end
+		table.insert(through, first.instance)
+	end
+	return false
+end
+
 -- um alvo que leva golpe deste jogador e está à vista daquele ponto
 local function fair(player: Player, character: Model, root: BasePart, from: Vector3, target: Target): boolean
 	if target.kind == "player" and not (target.player and canHitPlayer(player, character, root, target.player)) then
 		return false
 	end
-	return if BIG[target.kind] then reachesTruck(character, from, target) else lineOfSight(character, from, target)
+	return if BIG[target.kind] then reachesTruck(character, from, target) else openWay(character, from, target)
 end
 
 -- bate em cada um da lista, do mais perto ao mais longe, até `most`. O carro-forte e o DELEGADO ROBÔ são grandes: com um deles na lista, a pancada é dele
