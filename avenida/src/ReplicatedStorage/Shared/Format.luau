@@ -9,6 +9,7 @@
 	                                   de um bilhão em diante o número inteiro não cabe em lugar nenhum: sai o do Short ("$1.24B")
 	  Format.Int(n, thousandsSep?)  -> inteiro com separador de milhar (arredonda para baixo)
 	  Format.Short(n)               -> "1.5K", "2.3M" (placas e placares com pouco espaço)
+	  Format.Digits(n, thousandsSep?) -> até um milhão, inteiro ("98.320"); daí em diante, curto ("1.2M"): a velocidade nas telas
 	  Format.Time(seconds)          -> "4:05" (minutos:segundos, para contagens)
 	  Format.Clock(minutesOfDay)    -> "05:00" (relógio do turno; mesmo formato em pt e en)
 	  Format.Percent(p)             -> "88%" (p de 0 a 100)
@@ -65,6 +66,7 @@ end
 
 -- mil, milhão, bilhão, trilhão, quadrilhão, quintilhão, sextilhão, septilhão: os de sempre dos jogos do Roblox
 local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp" }
+Format.Suffixes = SUFFIXES
 
 function Format.Short(n: number): string
 	if n ~= n then
@@ -96,6 +98,10 @@ function Format.Short(n: number): string
 		text ..= SUFFIXES[index]
 	end
 	return (if negative then "-" else "") .. text
+end
+
+function Format.Digits(n: number, thousandsSep: string?): string
+	return if math.abs(n) >= 1e6 then Format.Short(n) else Format.Int(n, thousandsSep)
 end
 
 function Format.Time(seconds: number): string

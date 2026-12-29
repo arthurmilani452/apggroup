@@ -24,6 +24,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Book = require(Shared:WaitForChild("TreasureBook"))
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local TreasureRules = require(Shared:WaitForChild("TreasureRules"))
 local TrophyRules = require(Shared:WaitForChild("TrophyRules"))
@@ -58,7 +59,12 @@ local function lowGfx(): boolean
 end
 
 local function money(n: number): string
-	return Format.Number(n, 0, if Locale.Language() == "pt" then "." else ",")
+	return Format.Digits(math.floor(n + 0.5), if Locale.Language() == "pt" then "." else ",")
+end
+
+-- os tesouros rendem uma parte da máquina: num nível alto da base, cada um rende mais (a mesma conta do Game/Treasures)
+local function grown(plot: Instance): number
+	return LevelRules.Scale(plot:GetAttribute("BaseLevel") :: any)
 end
 
 ---------------------------------------------------------------------
@@ -201,7 +207,7 @@ local function tags(view: View, list: { TreasureRules.Shown }, on: boolean)
 		local mini, one = view.minis[place], list[place]
 		local want = on and one ~= nil and not one.Out and mini ~= nil and mini.finish ~= SHADE
 		local gui = view.tags[place]
-		local key = if one then one.Item .. one.Finish else ""
+		local key = if one then one.Item .. one.Finish .. grown(view.plot) else ""
 		if gui and (not want or gui:GetAttribute("Key") ~= key) then
 			gui:Destroy()
 			view.tags[place], gui = nil :: any, nil :: any
@@ -215,7 +221,7 @@ local function tags(view: View, list: { TreasureRules.Shown }, on: boolean)
 			made:SetAttribute("Key", key)
 			local text = UI.create("TextLabel", {
 				Name = "Text", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextScaled = true, Parent = made,
-				Text = Locale.T("TREASURE_TAG", { amount = money((one :: any).Rate) }), TextColor3 = Color3.fromHex(TINT[if trophy then trophy.Rarity else "Comum"] or TINT.Comum),
+				Text = Locale.T("TREASURE_TAG", { amount = money((one :: any).Rate * grown(view.plot)) }), TextColor3 = Color3.fromHex(TINT[if trophy then trophy.Rarity else "Comum"] or TINT.Comum),
 			})
 			UI.create("UIStroke", { Thickness = 2.5, Color = Color3.fromHex("#2B2233"), Parent = text })
 			view.tags[place] = made
@@ -267,6 +273,7 @@ local function fill(view: View)
 	for _, one in list do
 		income += if one.Out then 0 else one.Rate
 	end
+	income *= grown(view.plot)
 	local row: TreasureRules.Row? = nil
 	for _, one in ranking do
 		row = if one.Key == view.plot then one else row
@@ -314,7 +321,7 @@ local function fill(view: View)
 				local part = mini.model.PrimaryPart or mini.model:FindFirstChildWhichIsA("BasePart", true)
 				local camera = workspace.CurrentCamera
 				if part and camera and (part.Position - camera.CFrame.Position).Magnitude <= L.PopFar then
-					Juice.MoneyPop(part, "+$" .. money(mini.rate), nil, 1.4)
+					Juice.MoneyPop(part, "+$" .. money(mini.rate * grown(view.plot)), nil, 1.4)
 					if not still then
 						task.spawn(hop, view, mini, 0.45, 0.42)
 					end
@@ -374,7 +381,7 @@ local function compete(plots: Instance, from: Vector3)
 	for _, plot in plots:GetChildren() do
 		local owner = tonumber(plot:GetAttribute("Owner")) or 0
 		if owner > 0 then
-			table.insert(bases, { Key = plot, Id = owner, Name = tostring(plot:GetAttribute("OwnerName") or "?"), Text = plot:GetAttribute("Treasures") })
+			table.insert(bases, { Key = plot, Id = owner, Name = tostring(plot:GetAttribute("OwnerName") or "?"), Text = plot:GetAttribute("Treasures"), Times = grown(plot) })
 		end
 	end
 	local before = ranking

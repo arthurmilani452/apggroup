@@ -26,6 +26,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MintLook = require(Shared:WaitForChild("MintLook"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
@@ -529,14 +530,13 @@ local function paintSign()
 		return
 	end
 	local level = if type(snapshot) == "table" then tonumber(snapshot.Farm) or 1 else tonumber(sign.Model:GetAttribute("Level")) or 1
-	local up = MintLook.Next(level)
-	local price = if up then Formulas.UpgradeCost("Farm", up) else nil
+	local up, price = LevelRules.Next(level) -- a máquina sobe com a base: a placa vende o próximo nível dela
 	local now = PanelKit.Money(income(level, true))
 	sign.Paint(
-		if up then Locale.T("MINT_SIGN", { name = Locale.T("MINT_NAME_" .. up) }) else Locale.T("MINT_SIGN_MAX"),
+		if up then Locale.T("BASE_SIGN", { n = up }) else Locale.T("BASE_SIGN_MAX"),
 		if up then Locale.T("MINT_SIGN_GAIN", { now = now, next = PanelKit.Money(income(up, true)) }) else Locale.T("MINT_RATE", { n = now }),
 		if price then PanelKit.Money(price) else nil,
-		price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Farm", nil) == true
+		price ~= nil and type(snapshot) == "table" and PurchaseRules.Validate(snapshot, "Level", nil) == true
 	)
 end
 
@@ -547,7 +547,7 @@ local function buildSign(model: Model, anchor: BasePart)
 		Name = "MintSign", Size = P,
 		Frame = anchor.CFrame * CFrame.new(P.X, 0, P.Z) * CFrame.Angles(0, math.rad(P.Turn + 180), 0),
 		Buy = function(button: TextButton)
-			PanelKit.Buy(button, "Farm", nil, snapshot)
+			PanelKit.Buy(button, "Level", nil, snapshot)
 			paintSign()
 		end,
 		Look = function()

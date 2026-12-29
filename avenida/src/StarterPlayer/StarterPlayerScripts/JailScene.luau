@@ -29,6 +29,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local JailActs = require(Shared:WaitForChild("JailActs"))
 local JailLook = require(Shared:WaitForChild("JailLook"))
 local JailRules = require(Shared:WaitForChild("JailRules"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Ambience = require(script.Parent:WaitForChild("Ambience"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
@@ -91,6 +92,11 @@ end
 ---------------------------------------------------------------------
 
 local veil: Frame? = nil
+
+-- quanto esse dinheiro do malote vale para a pessoa: o servidor manda o preço da rua, e num nível alto da base ele vale mais
+local function worth(bag: any, amount: number): number
+	return LevelRules.Bag({ Kind = bag.Kind, Amount = amount }, LevelRules.Level({ Farm = player:GetAttribute("BaseLevel") }))
+end
 
 local function curtain(clear: number, seconds: number)
 	local sheet = veil
@@ -565,7 +571,7 @@ local function advance(s: Stay, now: number)
 	end
 	if s.scene == "Enter" and not s.screen and now >= s.start - READY then
 		s.screen = JailScreen.New(player:WaitForChild("PlayerGui"), {
-			Kind = s.kind, Easy = s.round.Easy, Escapes = s.escapes, Seconds = s.seconds, Prize = JailRules.Split(tonumber(s.bag.Amount) or 0, false), Green = s.round.Set.Green,
+			Kind = s.kind, Easy = s.round.Easy, Escapes = s.escapes, Seconds = s.seconds, Prize = worth(s.bag, (JailRules.Split(tonumber(s.bag.Amount) or 0, false))), Green = s.round.Set.Green,
 		}, JailScene.Press, JailScene.Quit)
 		s.screen.Keys(inputKind())
 		s.screen.Show(JailRules.Play(s.round, {}, 0), 0, s.round)
@@ -728,7 +734,7 @@ function JailScene.On.Rise(data: any)
 	task.delay(math.max(0, at - now), controls, true) -- solta: já pode andar
 	local _, spoon = JailRules.Spoon(s.escapes)
 	local fresh = spoon.Need > 0 and spoon.Need == s.escapes
-	local wipe, sheet = JailScreen.Title(gui, "JAIL_OUT", tonumber(data.Money), s.escapes)
+	local wipe, sheet = JailScreen.Title(gui, "JAIL_OUT", worth(s.bag, tonumber(data.Money) or 0), s.escapes)
 	task.delay(WORD, wipe, 0.35)
 	sound("Won")
 	if fresh then

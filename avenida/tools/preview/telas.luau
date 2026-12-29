@@ -1,7 +1,7 @@
 --[[
 	As telas do jogo fora do Roblox: os módulos de StarterPlayerScripts são os de verdade; os objetos de tela, o relógio e os serviços são de mentira (só o
 	bastante para elas rodarem). Serve para conferir uma tela nova num spec do Lune e para desenhar o estudo de composição dela, sem servidor.
-	  local w = Telas(readFile, { lang = "pt" })    com motion = true os TweenService andam com o relógio (sem isso o objeto já chega no fim): para ver o movimento quadro a quadro
+	  local w = Telas(readFile, { lang = "pt" })    lang: "pt", "en" ou "es" (quem lê em espanhol vê o jogo em inglês: Locale); com motion = true os TweenService andam com o relógio (sem isso o objeto já chega no fim): para ver o movimento quadro a quadro
 	  w.client(nome) / w.shared(nome)   o módulo de verdade (w.fakes[nome] = {...} antes disso: o dublê dele)
 	  w.view = Vector2                  o tamanho da tela; w.step(dt) / w.run(segundos): o tempo
 	  w.panels                          o ScreenGui dos painéis (PanelKit.Init já foi chamado); w.make(classe, dentro de quem?): um objeto de tela
@@ -381,7 +381,7 @@ return function(readFile: (string) -> string, spec: any): any
 			return tween
 		end, GetValue = function(_, a) return a end },
 		TextService = { GetTextSize = function(_, text, size) return Vector2.new(utf8.len(text) * size * 0.6, size) end }, -- quem precisa do número de verdade troca (telas.py)
-		LocalizationService = { RobloxLocaleId = if spec and spec.lang == "en" then "en-us" else "pt-br" }, SoundService = make("Folder"), Lighting = make("Folder"), Workspace = nil :: any, ProximityPromptService = { PromptTriggered = signal(), PromptShown = signal(), PromptHidden = signal() },
+		LocalizationService = { RobloxLocaleId = if spec and spec.lang == "en" then "en-us" elseif spec and spec.lang == "es" then "es-es" else "pt-br" }, SoundService = make("Folder"), Lighting = make("Folder"), Workspace = nil :: any, ProximityPromptService = { PromptTriggered = signal(), PromptShown = signal(), PromptHidden = signal() },
 	}
 	w.triggered = services.ProximityPromptService.PromptTriggered
 	function w.hold()

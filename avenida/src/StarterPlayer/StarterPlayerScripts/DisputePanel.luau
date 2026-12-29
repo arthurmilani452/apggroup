@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
+local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Rules = require(Shared:WaitForChild("DisputeRules"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -79,7 +80,7 @@ end
 ---------------------------------------------------------------------
 
 local function amount(kind: string, n: number): string
-	return if kind == "Farm" then PanelKit.Money(n) .. "/s" else Locale.T("TREADMILL_SPEED", { speed = n })
+	return if kind == "Farm" then PanelKit.Money(n) .. "/s" else Locale.T("TREADMILL_SPEED", { speed = Format.Digits(n, if Locale.Language() == "pt" then "." else ",") })
 end
 
 local function say(kind: string, words: Rules.Words?): string?

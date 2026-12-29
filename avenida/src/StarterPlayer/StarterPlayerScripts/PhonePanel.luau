@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local RaceRules = require(Shared:WaitForChild("RaceRules"))
@@ -30,6 +31,7 @@ local ShopView = require(Shared:WaitForChild("ShopView"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
 local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
 local RouteGuide = require(script.Parent:WaitForChild("RouteGuide"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -270,7 +272,8 @@ local function place(tile: Tile, box: { number })
 	local top = y + nameH + (if beside then 8 else 4)
 	room = bottom - actH - top - 10
 	if heist then
-		Bits.Text(button, "Prize", "$" .. PanelKit.Full(heist.Money), if beside then 60 else S.PrizeH, { x, top, wide, if beside then room else S.PrizeH }, { TextColor3 = C.Gain, StrokeThickness = 4, TextXAlignment = align })
+		-- o que o golpe paga a quem tem a base neste nível (LevelRules.Loot), como na entrega
+		Bits.Text(button, "Prize", PrizeWords.Money(math.floor(heist.Money * LevelRules.Loot(Players.LocalPlayer:GetAttribute("BaseLevel") :: any) + 0.5)), if beside then 60 else S.PrizeH, { x, top, wide, if beside then room else S.PrizeH }, { TextColor3 = C.Gain, StrokeThickness = 4, TextXAlignment = align })
 	elseif not tile.Wanted then -- a base e o Ferro-Velho: para que servem
 		Bits.Text(button, "Prize", Locale.T("PHONE_ABOUT_" .. tile.Goal), if beside then 25 else Bits.Small, { x, top, wide, if beside then room else S.PrizeH + 4 }, { Font = UI.NumberFont, StrokeThickness = 2, Lines = if beside then 4 else 2, TextXAlignment = align })
 	end

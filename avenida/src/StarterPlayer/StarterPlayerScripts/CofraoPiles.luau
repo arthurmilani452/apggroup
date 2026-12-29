@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CofraoRules = require(Shared:WaitForChild("CofraoRules"))
 local Config = require(Shared:WaitForChild("Config"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local NoteRules = require(Shared:WaitForChild("NoteRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local NoteRain = require(script.Parent:WaitForChild("NoteRain"))
@@ -159,7 +160,7 @@ local function grab(i: number, pile: Pile)
 	if count == #C.Piles then
 		FX.Sound("Legendary", nil, Config.Start.Volume)
 	end
-	NoteRain.Sum(CofraoRules.Values[i])
+	NoteRain.Sum(CofraoRules.Values[i] * LevelRules.Loot(player:GetAttribute("BaseLevel") :: any)) -- vale mais num nível alto da base
 	if not low() then
 		FX.Puff(pile.At * CFrame.new(0, 1, 0) * CFrame.Angles(math.rad(90), 0, 0), Config.Start.Spark)
 	end

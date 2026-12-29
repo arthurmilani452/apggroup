@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MugRules = require(Shared:WaitForChild("MugRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -120,7 +121,7 @@ function MugShot.Build(parent: Instance, bag: any): (Frame, Frame, ViewportFrame
 	})
 	hand({ Name = "Head", Position = UDim2.fromScale(0.2, 0.01), Size = UDim2.fromScale(0.6, 0.22), Text = T("MUG_CRIME"), TextColor3 = rgb(M.Ink), ZIndex = 3, Parent = note })
 	hand({ Name = "Crime", Position = UDim2.fromScale(0.01, 0.24), Size = UDim2.fromScale(0.98, 0.49), Text = T(MugRules.Crime(bag)), TextColor3 = rgb(M.Ink), TextWrapped = true, ZIndex = 3, Parent = note })
-	hand({ Name = "Loss", Position = UDim2.fromScale(0.01, 0.75), Size = UDim2.fromScale(0.98, 0.25), Text = T("MUG_LOSS", { amount = SceneKit.Money(bag.Amount) }), TextColor3 = rgb(M.Loss), ZIndex = 3, Parent = note })
+	hand({ Name = "Loss", Position = UDim2.fromScale(0.01, 0.75), Size = UDim2.fromScale(0.98, 0.25), Text = T("MUG_LOSS", { amount = SceneKit.Money(LevelRules.Bag(bag, LevelRules.Level({ Farm = localPlayer:GetAttribute("BaseLevel") }))) }), TextColor3 = rgb(M.Loss), ZIndex = 3, Parent = note })
 	-- a fita crepe que segura a foto, a moldura branca por cima e a letra de caneta embaixo
 	if AssetIds.toy_foto then
 		Toy.Image(photo, "Paper", "toy_foto", { Size = UDim2.fromScale(1, 1), ZIndex = 4 })

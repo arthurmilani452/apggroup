@@ -7,8 +7,10 @@
 	  TreadmillRules.Need(level)          barra para ir de level a level + 1 (o nível n pede NeedBase × NeedGrowth^n, então
 	                                      Need(level) = NeedBase × NeedGrowth^(level + 1)); nil no máximo
 	  TreadmillRules.Speed(level)         WalkSpeed = Base + Per × level, com o nível entre 0 e MaxLevel
-	  TreadmillRules.Shown(speed)         a velocidade que as telas mostram: km/h inteiros (WalkSpeed × Kmh; cada nível dá +2). Toda tela que
-	                                      mostra velocidade passa por aqui
+	  TreadmillRules.Shown(speed, base?)  a velocidade que as telas mostram: km/h inteiros (WalkSpeed × Kmh; cada nível dá +2). Toda tela que
+	                                      mostra velocidade passa por aqui. base = o nível da base de quem corre (o atributo BaseLevel): do 11 em
+	                                      diante o número cresce com ela (LevelRules.Kmh). Sem ele, o número puro: é o da corrida, em que todos
+	                                      medem igual. Quem escreve usa o Format.Digits
 	  TreadmillRules.Add(state, amount)   soma amount na barra de state ({ Level, Bar }) e sobe quantos níveis couberem;
 	                                      devolve quantos subiu. No máximo a barra fica vazia; quantidade ruim não faz nada
 	  TreadmillRules.TierPrice(tier)      preço da esteira tier (0 na 1); nil se não existe
@@ -29,6 +31,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelRules = require(script.Parent.LevelRules)
 
 local TreadmillRules = {}
 
@@ -60,11 +63,11 @@ function TreadmillRules.Speed(level: number): number
 	return math.floor((T.Base + T.Per * cleanLevel(level)) * 100 + 0.5) / 100
 end
 
-function TreadmillRules.Shown(speed: number): number
+function TreadmillRules.Shown(speed: number, base: number?): number
 	if not finite(speed) or speed <= 0 then
 		return 0
 	end
-	return math.floor(speed * T.Kmh + 0.5)
+	return math.floor(LevelRules.Kmh(speed * T.Kmh, base or 1) + 0.5)
 end
 
 function TreadmillRules.Add(state: { Level: number, Bar: number }, amount: number): number

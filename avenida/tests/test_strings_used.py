@@ -137,18 +137,20 @@ def config_number(name, field):
     return int(m.group(1))
 
 
-def base_panel_kinds():
-    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "BasePanel.luau"), encoding="utf-8").read()
-    kinds = re.findall(r'\{ Kind = "(\w+)", Icon =', text)
-    assert kinds, "linhas do BasePanel não achadas"
-    return kinds
+def base_ores():
+    """Os minérios dos 30 níveis da base (LevelBook.Ores), na ordem."""
+    with open(os.path.join(SHARED, "LevelBook.luau"), encoding="utf-8") as f:
+        ores = re.findall(r'\{ Id = "(\w+)", From = ', f.read())
+    assert len(ores) == 8, "os minérios do LevelBook não achados"
+    return ores
 
 
-def base_panel_gains():
-    text = open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "BasePanel.luau"), encoding="utf-8").read()
-    gains = re.findall(r'\{ Kind = "\w+", Icon =.*?Gain = "(\w+)"', text)
-    assert gains, "ganhos do BasePanel não achados"
-    return gains
+def base_news():
+    """O que um nível da base traz de novo: cada novidade do LevelNews tem o desenho dela no BasePanel (ICONS)."""
+    with open(os.path.join(SRC, "StarterPlayer", "StarterPlayerScripts", "BasePanel.luau"), encoding="utf-8") as f:
+        icons = re.search(r"^local ICONS: .*? = \{\n(.*?)^\}", f.read(), re.S | re.M)
+    assert icons, "os desenhos das novidades (ICONS) do BasePanel não achados"
+    return re.findall(r'(\w+) = "', icons.group(1))
 
 
 def treadmill_stages():
@@ -285,9 +287,8 @@ def prefix_rules():
         # as duas metades do nome da quadrilha (GangBadge.Name)
         "GANG_A_": gang_words("First"),
         "GANG_B_": gang_words("Second"),
-        "BASE_ROW_": base_panel_kinds(),
-        "BASE_ICON_": base_panel_kinds(),
-        "BASE_NEXT_": base_panel_gains(),
+        "BASE_NEWS_": base_news(),
+        "ORE_": base_ores(),
         "TREAD_NAME_": [str(n) for n in range(1, treadmill_stages() + 1)],
         "TREAD_OLD_": [str(n) for n in range(1, treadmill_stages() + 1)],
         "HOME_NAME_": [str(n) for n in range(1, 5)],  # o nome do lugar, um por nível da casa (HomeScene)
@@ -471,7 +472,7 @@ def test_collector_finds_the_usual_places():
                 "NO_MONEY", "GO_HOME", "BASE_SHIELD", "TAB_WEAPONS", "SHOP_POINTS", "HUD_PARTS", "SOON", "SIGN_JUNKSHOP",
                 "GAME_NAME", "ZONE_1"):
         assert key in keys, "o coletor não achou " + key
-    for prefix in ("WEAPON_", "SHOP_", "HUD_DEC_", "BASE_NEXT_", "TREAD_NAME_", "TUT_", "SIGN_"):
+    for prefix in ("WEAPON_", "SHOP_", "HUD_DEC_", "BASE_NEWS_", "ORE_", "TREAD_NAME_", "TUT_", "SIGN_"):
         assert prefix in prefixes, "o coletor não achou o prefixo " + prefix
 
 

@@ -32,7 +32,7 @@ function NextMore.Treasure(snap: any, x: NextRules.Pace): NextRules.Prize?
 		return nil -- cheio: trocar um por outro melhor é lucro, não é meta
 	end
 	return {
-		Id = "Treasure" .. have .. goal.Item, Icon = "tesouro", Color = "Gold", Key = "NEXT_TREASURE", Money = number(goal.Rate), What = { "ITEM_" .. goal.Item },
+		Id = "Treasure" .. have .. goal.Item, Icon = "tesouro", Color = "Gold", Key = "NEXT_TREASURE", Money = math.floor(number(goal.Rate) * math.max(1, number(state.Times)) + 0.5), What = { "ITEM_" .. goal.Item },
 		Have = have, Need = slots, Seconds = x.Trip, Go = goal.ShopId, Tap = true,
 	}
 end
