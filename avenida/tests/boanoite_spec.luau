@@ -158,7 +158,7 @@ return function(t)
 	t.eq(info.Runs .. " " .. info.Money .. " " .. info.Hours .. " " .. info.Size, "3 600 8 1", "o cartão de HOJE")
 	t.eq(info.Lines[1].Id, "Night", "sem mala: o cofre da noite na frente")
 	t.eq(info.Lines[1].Money, 2 * R.Night(spec, w.data, 9000, 5, t.require("ReplicatedStorage/Shared/Formulas").FarmIncome(2), NOW), "com o bônus que ele tem na hora de pegar")
-	t.eq(info.Lines[2].Id .. " " .. info.Lines[2].At - NOW, "Code 7200", "e a senha do dia, na virada de Brasília")
+	t.eq(info.Lines[2].Id .. " " .. info.Lines[2].At - NOW, "Double 7200", "e o dobro do primeiro roubo, na virada de Brasília")
 	for _ = 1, 20 do
 		w.system.Open(P)
 	end
