@@ -377,7 +377,7 @@ local function crowd(index: number, owner: any): (boolean, { any })
 	for _, player in HomeGuards.PlayerList() do
 		if player:GetAttribute("HomeIn") == index then
 			any = true
-			if fair(player, owner) then
+			if player:GetAttribute("HomeFloor") == nil and fair(player, owner) then -- quem está num andar de cima ele não alcança: espera no salão
 				table.insert(list, player)
 			end
 		end

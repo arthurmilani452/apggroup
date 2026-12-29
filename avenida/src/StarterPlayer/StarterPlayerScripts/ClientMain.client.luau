@@ -359,11 +359,20 @@ local BaseNear = require(script.Parent:WaitForChild("BaseNear"))
 local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 -- A casa por dentro (Config.Home): o salão na tela de quem está nele e a cena de entrar e sair. Sem eles a pessoa entra igual, só sem a cena
 local homeLoaded, Home = pcall(function()
-	return { Inside = require(script.Parent:WaitForChild("HomeInside")).Start, Scene = require(script.Parent:WaitForChild("HomeScene")).Start }
+	return { Inside = require(script.Parent:WaitForChild("HomeInside")).Start, Scene = require(script.Parent:WaitForChild("HomeScene")).Start } :: any
 end)
 if not homeLoaded then
 	warn("[ClientMain] a casa por dentro falhou ao carregar:", Home)
 	Home = { Inside = function() end, Scene = function() end }
+end
+do -- os andares de cima dela (Shared/FloorBook): o elevador, o monte de cada minério e a janela. Sem eles, a casa é só o salão
+	local loaded, err = pcall(function()
+		Home.Floors = require(script.Parent:WaitForChild("Floors"))
+	end)
+	if not loaded then
+		warn("[ClientMain] os andares falharam ao carregar:", err)
+		Home.Floors = { Start = function() end, SetSnapshot = function() end }
+	end
 end
 local GateFX = require(script.Parent:WaitForChild("GateFX"))
 -- Som de fundo de cada lugar (Task 23): puro enfeite; se o módulo falhar ao carregar, a tela segue sem ele (em silêncio)
@@ -667,6 +676,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	pcall(Malas.SetSnapshot, snapshot) -- quanto cada mala trancada pagaria agora
 	pcall(Treasures.SetSnapshot, snapshot) -- o próximo tesouro (a sombra no lugar vago)
 	pcall(Tunnel.SetSnapshot, snapshot) -- as paradas do túnel da casa, a obra e os segundos que cada uma poupa
+	pcall(Home.Floors.SetSnapshot, snapshot) -- quanto o monte de cada andar da base vale para a pessoa
 	pcall(MintFX.Update, snapshot) -- a placa da máquina de dinheiro e o cofre cheio
 	pcall(TreadmillRun.Update, snapshot) -- a placa de melhorar o treino (preço e o "!")
 	pcall(SpeedFeel.Update, snapshot) -- a cor do vento é a da esteira
@@ -914,6 +924,9 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 	end
 	if fields and type(fields.shop) == "string" then
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
+	end
+	if fields and type(fields.ore) == "string" then
+		fields.ore = Locale.T("ORE_" .. fields.ore) -- e `ore`, como o minério de um andar da base
 	end
 	if fields and type(fields.loot) == "string" then
 		fields.loot = Locale.T("ITEM_" .. fields.loot) -- e `loot`, como o nome interno do item de vitrine
@@ -1329,6 +1342,7 @@ for name, start in
 		DoorFX = DoorFX.Start,
 		HomeInside = Home.Inside,
 		HomeScene = Home.Scene,
+		Floors = Home.Floors.Start,
 		HomeDogs = function() -- o cachorro de cada base; a casinha vazia abre o painel dos guardas
 			local dogs, guards = require(script.Parent:WaitForChild("HomeDogs")), require(script.Parent:WaitForChild("GuardPanel"))
 			guards.Stage = dogs.Stage -- trocou o visual: dá para filmar ele se transformando agora?

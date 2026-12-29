@@ -16,6 +16,7 @@ local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
+local FloorRules = require(ReplicatedStorage.Shared.FloorRules)
 local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local MalaRules = require(ReplicatedStorage.Shared.MalaRules)
@@ -34,6 +35,7 @@ table.insert(SIGN_ATTRIBUTES, "Treasures") -- os tesouros do mostruário da fren
 table.insert(SIGN_ATTRIBUTES, "Tunnel") -- as paradas do túnel e a obra, no alçapão do Doutor Tatu
 table.insert(SIGN_ATTRIBUTES, "CodePig") -- o melhor porquinho da senha do dia, em cima do cofre
 table.insert(SIGN_ATTRIBUTES, "Malas") -- as malas trancadas e os achados na bancada do Zé Gazua
+table.insert(SIGN_ATTRIBUTES, "Floors") -- desde quando enche o monte de cada andar de cima (Game/Floors)
 table.insert(SIGN_ATTRIBUTES, "Robber") -- quem está lá dentro roubando (Game/Invasion): o dono saiu, ninguém fica marcado
 
 local models: { [number]: Model } = {}
@@ -102,8 +104,8 @@ local function pointInside(index: number, position: Vector3, strict: boolean?): 
 	local hall = halls[index]
 	if hall then
 		local at = hall:PointToObjectSpace(position)
-		if HomeRules.InRoom(at.X, at.Y, at.Z) then
-			return true -- dentro da casa também é dentro da base
+		if HomeRules.InRoom(at.X, at.Y, at.Z) or FloorRules.Where(at.X, at.Y, at.Z) then
+			return true -- dentro da casa também é dentro da base, e nos andares de cima dela
 		end
 	end
 	local rel = box.CFrame:PointToObjectSpace(position)
@@ -258,6 +260,7 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("Trophies", TrophyRules.Encode(data.Trophies and data.Trophies.Items, data.Trophies and data.Trophies.Paid)) -- a tela de cada um desenha as miniaturas
 	plot:SetAttribute("Treasures", TreasureRules.Encode(data.Treasures, data.House))
 	plot:SetAttribute("Malas", MalaRules.Encode(data.Malas))
+	plot:SetAttribute("Floors", if FloorRules.On() and not NeighborRules.Away(player) then FloorRules.Encode(data.Floors, LevelRules.Level(data)) else nil)
 	plot:SetAttribute("RoboParts", RoboRules.Parts(data.Robo))
 	plot:SetAttribute("CodePig", CodeRules.Pig(tonumber(type(data.Code) == "table" and data.Code.Total) or 0))
 	if plot:GetAttribute("Alarm") == nil then
@@ -315,6 +318,13 @@ function Plots.Rebuild(player: Player)
 		local ok, err = pcall(Registry.Home.OnPlot, player)
 		if not ok then
 			warn("[Plots] Home.OnPlot falhou:", err)
+		end
+	end
+	-- e os andares de cima que o nível dá, com o elevador
+	if Registry.Floors then
+		local ok, err = pcall(Registry.Floors.OnPlot, player)
+		if not ok then
+			warn("[Plots] Floors.OnPlot falhou:", err)
 		end
 	end
 	-- e o cachorro e o segurança, com a casinha nova
@@ -575,6 +585,12 @@ function Plots.Release(player: Player)
 		local ok, err = pcall(Registry.Home.OnRelease, index)
 		if not ok then
 			warn("[Plots] Home.OnRelease falhou:", err)
+		end
+	end
+	if Registry.Floors then -- os andares de cima vão embora com a base (já sem ninguém neles)
+		local ok, err = pcall(Registry.Floors.OnRelease, index)
+		if not ok then
+			warn("[Plots] Floors.OnRelease falhou:", err)
 		end
 	end
 	if Registry.HomeGuards then -- e os guardas vão embora com o dono
