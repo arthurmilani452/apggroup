@@ -141,14 +141,14 @@ local ok, err = pcall(function()
 	for _, s in {
 		{ { Tutorial = 3, Wallet = 40, Vault = 90, Delivered = 0, Farm = 1, Bag = 60 }, AWAY }, -- o malote na mão
 		{ { Tutorial = 4, Wallet = 100, Vault = 100, Farm = 1 }, HOME }, -- entregou: a máquina, na BASE, que mora no MENU
-		{ { Tutorial = 5, Wallet = 0, Vault = 148 }, HOME }, -- comprou: $0, e o cofre dela tem dinheiro
-		{ { Tutorial = 5, Wallet = 0, Vault = 188 }, INSIDE }, -- passou pela porta: o marco no cofre
-		{ { Tutorial = 5, Wallet = 188, Vault = 4 }, INSIDE }, -- recolheu: a saída
-		{ { Tutorial = 5, Wallet = 188, Vault = 40 }, STREET }, -- na rua: o item mais caro da vitrine
-		{ { Tutorial = 5, Wallet = 188, Vault = 200, Bag = 240 }, AWAY },
-		{ { Tutorial = 5, Wallet = 428, Vault = 270, Delivered = 2 }, HOME }, -- voltou: com o cofre já dá para o Chinelo
-		{ { Tutorial = 5, Wallet = 698, Vault = 0, Delivered = 2 }, INSIDE },
-		{ { Tutorial = 5, Wallet = 698, Vault = 20, Delivered = 2 }, STREET }, -- só agora o Ferro-Velho
+		{ { Tutorial = 5, Wallet = 0, Vault = 62 }, HOME }, -- comprou: $0, e o cofre dela tem dinheiro
+		{ { Tutorial = 5, Wallet = 0, Vault = 70 }, INSIDE }, -- passou pela porta: o marco no cofre
+		{ { Tutorial = 5, Wallet = 70, Vault = 4 }, INSIDE }, -- recolheu: a saída
+		{ { Tutorial = 5, Wallet = 70, Vault = 40 }, STREET }, -- na rua: o item mais caro da vitrine
+		{ { Tutorial = 5, Wallet = 70, Vault = 60, Bag = 60 }, AWAY },
+		{ { Tutorial = 5, Wallet = 130, Vault = 90, Delivered = 2 }, HOME }, -- voltou: com o cofre já dá para o Chinelo
+		{ { Tutorial = 5, Wallet = 220, Vault = 0, Delivered = 2 }, INSIDE },
+		{ { Tutorial = 5, Wallet = 220, Vault = 20, Delivered = 2 }, STREET }, -- só agora o Ferro-Velho
 	} do table.insert(r.way, lesson(s[1], s[2])) end
 	-- com o MENU aberto a seta passa para o ladrilho BASE; fechou, ela volta para o botão
 	r.menu = { lesson({ Tutorial = 4, Wallet = 100, Vault = 100, Farm = 1 }, HOME)[3] }
@@ -185,9 +185,9 @@ local ok, err = pcall(function()
 		Locale.Set(s[5])
 		for _, m in {
 			{ "1_cofre", { Tutorial = 5, Wallet = 0, Vault = 148 }, HOME },
-			{ "2_vitrine", { Tutorial = 5, Wallet = 188, Vault = 40 }, STREET },
-			{ "3_cofre_de_novo", { Tutorial = 5, Wallet = 428, Vault = 1161, Delivered = 2 }, HOME },
-			{ "4_chinelo", { Tutorial = 5, Wallet = 698, Vault = 20, Delivered = 2 }, STREET },
+			{ "2_vitrine", { Tutorial = 5, Wallet = 70, Vault = 40 }, STREET },
+			{ "3_cofre_de_novo", { Tutorial = 5, Wallet = 130, Vault = 1161, Delivered = 2 }, HOME },
+			{ "4_chinelo", { Tutorial = 5, Wallet = 220, Vault = 20, Delivered = 2 }, STREET },
 		} do
 			lesson(m[2], m[3], 1.1)
 			for _, name in { "Text", "Progress" } do
@@ -215,16 +215,16 @@ return answer_(out)
 """
 
 WAY = [
-    ["3/5  Leve para casa!", "Spawn", "", "", ""],
-    ["4/5  Melhore a sua base", "", "MENU", "", ""],
-    ["5/5  Seu cofre tem $148: pegue!", "Door", "", "", "cofre"],
-    ["5/5  Seu cofre tem $188: pegue!", "Vault", "", "", "cofre"],
-    ["5/5  Roube a vitrine!", "Exit", "", "$188 / $500", "chinelo"],
-    ["5/5  Roube a vitrine!", "ItemEpico", "", "$188 / $500", "chinelo"],
-    ["5/5  Leve para casa!", "Spawn", "", "$188 / $500", "chinelo"],
-    ["5/5  Seu cofre tem $270: pegue!", "Door", "", "", "cofre"],
-    ["5/5  Compre o Chinelo", "Exit", "", "$500 / $500", "chinelo"],
-    ["5/5  Compre o Chinelo", "Part", "", "$500 / $500", "chinelo"],  # o Ferro-Velho: aqui, a peça que a própria tela cria no lugar dele
+    ["2/3  Leve para casa!", "Spawn", "", "", ""],
+    ["3/3  Melhore a sua base", "", "MENU", "", ""],
+    ["3/3  Seu cofre tem $62: pegue!", "Door", "", "", "cofre"],
+    ["3/3  Seu cofre tem $70: pegue!", "Vault", "", "", "cofre"],
+    ["3/3  Roube a vitrine!", "Exit", "", "$70 / $150", "chinelo"],
+    ["3/3  Roube a vitrine!", "ItemEpico", "", "$70 / $150", "chinelo"],
+    ["3/3  Leve para casa!", "Spawn", "", "$70 / $150", "chinelo"],
+    ["3/3  Seu cofre tem $90: pegue!", "Door", "", "", "cofre"],
+    ["3/3  Compre o Chinelo", "Exit", "", "$150 / $150", "chinelo"],
+    ["3/3  Compre o Chinelo", "Part", "", "$150 / $150", "chinelo"],  # o Ferro-Velho: aqui, a peça que a própria tela cria no lugar dele
 ]
 
 
@@ -248,9 +248,9 @@ def check(result):
         got = way[i] if i < len(way) else None
         row(got == want, f"{i + 1}. {want[0]}  ->  {want[1] or 'botão MENU'}  {want[3]}" + ("" if got == want else f"   veio {got}"))
     row(get("menu") == ["MENU", "BASE", "MENU"], f"a seta da compra aponta o MENU; com ele aberto, o ladrilho BASE; fechou, o MENU de novo ({get('menu')})")
-    row(get("short") == ["4/5  Seu cofre tem $90: pegue!", "Door", "", "", "cofre"], f"faltou dinheiro para a máquina: o cofre completa ({get('short')})")
-    row(get("taken") == ["ItemRaro", "Register", "5/5  Roube de novo!"], f"levaram o item: a seta vai para o seguinte, e depois para o caixa ({get('taken')})")
-    row(get("grows") == "5/5  Seu cofre tem $152: pegue!", f"o número do cofre sobe na pílula ({get('grows')})")
+    row(get("short") == ["3/3  Seu cofre tem $90: pegue!", "Door", "", "", "cofre"], f"faltou dinheiro para a máquina: o cofre completa ({get('short')})")
+    row(get("taken") == ["ItemRaro", "Register", "3/3  Roube de novo!"], f"levaram o item: a seta vai para o seguinte, e depois para o caixa ({get('taken')})")
+    row(get("grows") == "3/3  Seu cofre tem $152: pegue!", f"o número do cofre sobe na pílula ({get('grows')})")
     row(get("done") is True, "comprou o Chinelo: a pílula sai")
     fit = get("fit") or []
     small = [f for f in fit if f[4] > f[3] * 1.12]
