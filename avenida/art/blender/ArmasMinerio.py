@@ -136,9 +136,7 @@ def soco5(m):
         return (x, y, perfil[-1][2])
     # o polegar, o vinco da palma fechada e a estrela
     tubo(m, "Luva", A, [(0, 0.56, 0.26), (0, 0.88, 0.05), (0, 0.97, -0.24), (0, 0.86, -0.52)], [0.17, 0.22, 0.23, 0.19], n=10, pontas=(0, 3))
-    tubo(m, "Vinco", D, [na_pele(x, -0.12 - 0.05 * abs(x), 0.012) for x in (-0.69, -0.6, -0.42, -0.2, 0.0, 0.2, 0.42, 0.6, 0.69)], [0.02, 0.035, 0.04, 0.04, 0.04, 0.04, 0.04, 0.035, 0.02], n=5, pontas=1)
-    for x in (-0.36, 0.36):  # a costura
-        tubo(m, "Vinco", D, [na_pele(x, y, 0.004) for y in (-0.16, -0.32, -0.46)], [0.035, 0.03, 0.015], n=5, pontas=1)
+    tubo(m, "Vinco", D, [na_pele(x, -0.12 - 0.05 * abs(x), 0.012) for x in (-0.6, -0.42, -0.2, 0.0, 0.2, 0.42, 0.6)], [0.015, 0.035, 0.042, 0.042, 0.042, 0.035, 0.015], n=5, pontas=1)
     estrelinha(m, "Ouro", B, na_pele(0, 0.27, 0.01), (0, 0.24, -1), 0.24, 0.3, giro=90)
     for i in range(3):  # o cadarço, embaixo do pulso
         for s in (-1, 1):
@@ -736,10 +734,11 @@ def cabra8(m):
 ELASTICO = C("FF8C28")  # o laranja do Kits.Estilingue.Band: é a cor do elástico que o jogo estica
 
 
-def elastico(m, bolsa, pedrinha=None):
-    """O elástico amarrado nas pontas da forquilha e puxado até a bolsinha. pedrinha(): desenha a munição (rótulo Stone); None: a pedra de sempre."""
+def elastico(m, bolsa, pedrinha=None, r=0.165):
+    """O elástico amarrado nas pontas da forquilha e puxado até a bolsinha. pedrinha(): desenha a munição (rótulo Stone); None: a pedra de sempre.
+    r: o raio do nó em volta do braço."""
     for s in (-1, 1):
-        torno(m, "Band", ELASTICO, [(0.13, -0.09), (0.165, -0.06), (0.165, 0.06), (0.13, 0.09)], 9, onde((s * 0.49, 1.32, 0), (s * 0.12, 1, 0)))
+        torno(m, "Band", ELASTICO, [(r - 0.035, -0.09), (r, -0.06), (r, 0.06), (r - 0.035, 0.09)], 9, onde((s * 0.49, 1.32, 0), (s * 0.12, 1, 0)))
         tubo(m, "Band", ELASTICO, [(s * 0.48, 1.32, 0.12), (s * 0.3, 1.25, 0.25), (s * 0.13, 1.2, 0.35)], 0.045, n=6, pontas=(1, 0))
     bola(m, "Pouch", bolsa, (0, 1.2, 0.37), 0.17, 9, 4, (1.35, 0.85, 0.7))
     if pedrinha:
@@ -874,7 +873,7 @@ def estilingue7(m):
             tubo(m, "Rubi", A, [tuple(raiz), tuple((raiz + p) / 2 + Vector((0, 0.05, 0))), tuple(p)], [0.075, 0.055, 0.035], n=5, pontas=(0, 2))
     for z in (-1, 1):
         lapidada(m, "Rubi", T, coracao(0.24, 7), (0, 0.62, z * 0.12), (0, 0, z), 0.13, 0.5, costas=True)
-    elastico(m, k.JOIA, lambda: joia_solta(m, (A, B, A)))
+    elastico(m, k.JOIA, lambda: joia_solta(m, (A, B, A)), 0.19)
 
 
 def estilingue8(m):
@@ -893,7 +892,7 @@ def estilingue8(m):
     for z in (-1, 1):
         brilhante(m, "Diamante", T, (0, 0.62, z * 0.12), (0, 0, z), 0.25, 8, False, 0.5, 0.55)
         aro(m, "Ouro", J, 0.26, 0.045, (0, 0.62, z * 0.13), (0, 0, z), 11, 4)
-    elastico(m, GELO3, lambda: joia_solta(m, (A, B, A)))
+    elastico(m, GELO3, lambda: joia_solta(m, (A, B, A)), 0.235)
 
 
 # --------------------------------------------------------------------------------------------------------------------- o Taco de Alumínio
