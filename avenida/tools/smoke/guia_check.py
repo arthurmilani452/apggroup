@@ -216,7 +216,7 @@ return answer_(out)
 
 WAY = [
     ["3/5  Leve para casa!", "Spawn", "", "", ""],
-    ["4/5  Melhore a máquina de dinheiro", "", "MENU", "", ""],
+    ["4/5  Melhore a sua base", "", "MENU", "", ""],
     ["5/5  Seu cofre tem $148: pegue!", "Door", "", "", "cofre"],
     ["5/5  Seu cofre tem $188: pegue!", "Vault", "", "", "cofre"],
     ["5/5  Roube a vitrine!", "Exit", "", "$188 / $500", "chinelo"],
