@@ -25,6 +25,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local ShopBook = require(Shared:WaitForChild("ShopBook"))
+local SpeedGate = require(Shared:WaitForChild("SpeedGate"))
 local TrophyRules = require(Shared:WaitForChild("TrophyRules"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -549,6 +550,9 @@ local function show(snapshot: any, first: string?)
 				local state, left = RouteGuide.StateOf(heist)
 				if state ~= "open" then
 					PanelKit.Toast(if state == "busy" then "PHONE_BUSY_TOAST" else "PHONE_CLOSED_TOAST", "bad", { shop = Locale.T("SHOP_" .. page.ShopId), time = Locale.Time(left or 0) })
+					return
+				elseif not SpeedGate.May(page.ShopId, SpeedGate.Kmh(latest)) then
+					PanelKit.Toast("ROB_SLOW", "bad", { now = SpeedGate.Kmh(latest), need = SpeedGate.Need(page.ShopId) })
 					return
 				end
 				local from = go :: TextButton
