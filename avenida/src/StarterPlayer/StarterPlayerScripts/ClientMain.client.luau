@@ -1714,6 +1714,18 @@ task.spawn(function()
 		warn("[ClientMain] o painel do dono falhou:", err)
 	end
 end)
+-- alguém deu um item da LOJA para esta pessoa: a caixa abre no alto, com o nome de quem deu
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("StoreGift")) :: any).Start({ Host = toastHost, Order = function()
+			toastCount += 1
+			return toastCount
+		end })
+	end)
+	if not ok then
+		warn("[ClientMain] StoreGift falhou:", err)
+	end
+end)
 -- entrar no Ferro-Velho: a cena antes do painel e o gambá que vende lá (no mapa e no canto do painel)
 task.spawn(function()
 	local ok, err = pcall(function()

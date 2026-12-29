@@ -1698,3 +1698,14 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 ## Sem os postes na frente das bases (29/12/2026)
 
 - **O pedido do dono, com a foto do poste:** "tira isso aqui", "de todas as bases". Saíram os 21 postes de jardim do caminho das sete bases (`world.py`); o lugar deles fica livre e nada mais do gramado mudou. Os da praça ficam.
+
+## A LOJA NOVA: o 4x, as malas de dinheiro e dar de presente (feito em 29/12/2026, ainda não publicado e DESLIGADO)
+
+- **O pedido do dono:** "quando comprar os 2x vai dobrando o cara comprou 2x vai pra 4x", "ter como enviar como presente todos os compraveis na loja para outra pessoa" e "tambem pacotes de dinheiro". Os preços são os que ele aprovou.
+- **Desligado de verdade:** os itens novos estão com `Id = 0` (`Config.Store.Items` e a lista DAR DE PRESENTE logo abaixo dela). Sem número, a loja é a de sempre. Para ligar: criar no Roblox, pôr os números, tirar os criados da lista `WAITING` do `tests/store_spec.luau` e rodar as conferências.
+- **O 4x** é o total: quem tem o 2x e o 4x ganha 4 vezes, não 8. É uma cartela só: 2x, depois 4x, depois É SEU. O 8x não existe, de propósito. O teto do `Config.Bonus` subiu de 10 para 14 para não cortar quem tem o 4x, o VIP, a festa, três amigos e a comunidade ao mesmo tempo.
+- **As malas** pagam 20 min, 1h30, 4 h e 10 h do que a máquina da pessoa rende por minuto, com os passes dela e sem a festa. Abaixo do nível 3 da base vale o nível 3. O valor da cartela fica guardado quando a compra abre: ela nunca recebe menos. Entra só na carteira: nada de coroa, ladrões da semana, missões ou álbum. **Conta para o painel dos mais ricos**, que soma carteira e cofre. Uma mala de 10 h paga de 1,5 a 4 níveis entre o 10 e o 20 e menos de 1 perto do 30.
+- **O presente:** cada item tem um produto só para isso (`Gift_<item>`), do mesmo preço. O servidor confere quem recebe antes de cobrar. A compra passa por três gravações, nesta ordem: o save de quem paga, o de quem recebe, e de novo o de quem paga (`Game/StoreGifts`). Se o servidor cair no meio, sai um presente só. Se a pessoa saiu, o presente fica guardado na LOJA.
+- **O que se ganha de presente fica no save** (`Store.Got`), porque o Roblox não sabe dele. **Reembolso:** quem pagou pode pedir o dinheiro de volta ao Roblox, e o presente continua com quem recebeu. O passe comprado continua fora do save.
+- **Os desenhos** `dinheiro_maco`, `dinheiro_mala` e `dinheiro_caminhao` esperam o envio; até lá valem `mi_dinheiro`, `mi_mala` e `caminhao`.
+- **Não provado:** uma compra de verdade e um celular de verdade.
