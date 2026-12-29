@@ -4767,6 +4767,12 @@ Config.Analytics = {
 	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
 	DayCard = "cartao_dia", -- pegou o prêmio por voltar (valor: o número do carimbo)
 	Toy = "minijogo", -- jogou um mini-jogo da esteira até o fim (valor: os acertos; campos: jogo, medalha e veio = do quadro ou sozinho)
+	-- o primeiro roubo por dentro, fora do funil (que não muda): só gente nova, cada passo uma vez por visita (valor: segundos desde que o boneco nasceu; campos: passo,
+	-- aparelho = como o botão apareceu na tela dela, e segurou = quanto tempo ela tinha segurado quando soltou). Rate = recados da tela por segundo
+	FirstRob = {
+		Event = "primeiro_roubo", Rate = 1, Devices = { Touch = "toque", Gamepad = "controle", Keyboard = "teclado" },
+		Steps = { Seen = "1 viu o botao", Began = "2 apertou", Quit = "3 soltou antes", Done = "4 roubou" }, Held = { { 0.5, "ate 0.5 s" }, { 1.5, "ate 1.5 s" }, { math.huge, "mais" } },
+	},
 	-- o funil do começo (Shared/FunnelRules, Game/Analytics): os passos de quem nunca jogou, na ordem, um por vez, para o painel Funil do Roblox. A ORDEM não muda depois de
 	-- publicada (o save guarda o número do último). Stay = segundos jogados do último passo; Fresh = com menos tempo de jogo que isto, e sem nada feito, é gente nova (s)
 	Funnel = {

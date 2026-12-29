@@ -760,6 +760,9 @@ do
 	end
 end
 do
+	PromptUI.Seen = function(input: string) -- só para a conta de onde quem é novo para (Game/Analytics)
+		Remotes:WaitForChild("FirstRob"):FireServer(input)
+	end
 	local promptOk, promptErr = pcall(PromptUI.Start, PromptFilter.SetStyle)
 	if not promptOk then
 		warn("[ClientMain] PromptUI falhou:", promptErr)

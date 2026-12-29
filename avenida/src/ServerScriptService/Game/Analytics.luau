@@ -7,6 +7,8 @@
 	  Analytics.OnPlayerRemoving(player)          - sessao_fim
 	O funil do começo (Shared/FunnelRules): a cada Check s, o próximo passo de quem é novo vai para o painel do Roblox, uma vez só (Stats.Funnel guarda o último).
 	  Analytics.Follow(player)                    - uma volta do funil desta pessoa (o laço do Init chama; a conferência ao vivo também)
+	O primeiro roubo por dentro (Config.Analytics.FirstRob): em que ponto quem é novo para, na frente do caixa. Não mexe no funil.
+	  Analytics.FirstRob(player, passo, segurou?) - "Seen" (a tela dela avisou: Remotes.FirstRob) | "Began" | "Quit" (segurou = por quanto tempo) | "Done" (o Shops)
 	Sem nomes nem UserIds nos campos: só loja, zona, resultado e passo do tutorial.
 ]]
 
@@ -17,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local FunnelRules = require(ReplicatedStorage.Shared.FunnelRules)
+local StartRules = require(ReplicatedStorage.Shared.StartRules)
 local Registry = require(script.Parent.Registry)
 
 local Analytics = {}
@@ -24,6 +27,7 @@ local Analytics = {}
 local A = Config.Analytics
 local joinedAt: { [Player]: number } = {} -- os.clock() da entrada nesta sessão
 local spawnedAt: { [Player]: number } = {} -- os.clock() do primeiro personagem (o jogador começou a jogar)
+local robbing: { [Player]: { [string]: string } } = {} -- o primeiro roubo: os passos já contados nesta visita, e o Device
 local printed: { [string]: boolean } = {} -- Studio: um print por nome de evento
 
 -- a chave é o NOME (texto): com o item do Enum o Roblox aceita calado e joga o campo fora
@@ -97,6 +101,40 @@ function Analytics.OnRegisterStarted(player: Player, shopId: string)
 	Analytics.LogFirst(player, "FirstHeistLogged", A.FirstHeist, seconds, { shop = shopId })
 end
 
+function Analytics.FirstRob(player: Player, step: string, held: number?)
+	local F = A.FirstRob
+	local profile = Registry.Data and Registry.Data.Get(player)
+	local data = profile and profile.Data
+	local told = robbing[player] or {}
+	if not F.Steps[step] or told[step] or not data or type(data.Stats) ~= "table" or tonumber(data.Stats.Funnel) == nil then
+		return -- (sem o Funnel no save, já jogava antes: o painel só quer saber de gente nova)
+	elseif not StartRules.FirstRob(tonumber(data.Tutorial) or 0, "PROMPT_ROB", Config.Tutorial.TargetShop) then
+		return
+	end
+	robbing[player], told[step] = told, step
+	local fields: { [string]: string } = { passo = F.Steps[step], aparelho = told.Device or "?" }
+	if held then
+		for _, row in F.Held do
+			if held < row[1] then
+				fields.segurou = row[2]
+				break
+			end
+		end
+	end
+	local since = spawnedAt[player] or joinedAt[player]
+	Analytics.Log(player, F.Event, if since then round(os.clock() - since, A.SecondsStep) else 0, fields)
+end
+
+-- a tela dela: o botão apareceu. De resto quem conta é o servidor
+function Analytics.OnSeen(player: Player, device: any)
+	local name = if type(device) == "string" then A.FirstRob.Devices[device] else nil
+	if name and Registry.RateLimit.Allow(player, "FirstRob", A.FirstRob.Rate) and not (robbing[player] and robbing[player].Device) then
+		robbing[player] = robbing[player] or {}
+		robbing[player].Device = name
+		Analytics.FirstRob(player, "Seen")
+	end
+end
+
 -- o próximo passo do funil. Quem já jogava antes do funil não conta: o painel só quer saber de gente nova
 function Analytics.Follow(player: Player)
 	local profile = Registry.Data and Registry.Data.Get(player)
@@ -124,6 +162,7 @@ function Analytics.OnPlayerRemoving(player: Player)
 	local joined = joinedAt[player]
 	joinedAt[player] = nil
 	spawnedAt[player] = nil
+	robbing[player] = nil
 	if not joined then
 		return
 	end
@@ -148,6 +187,7 @@ local function track(player: Player)
 end
 
 function Analytics.Init()
+	Registry.Remotes.FirstRob.OnServerEvent:Connect(Analytics.OnSeen)
 	Players.PlayerAdded:Connect(track)
 	for _, player in Players:GetPlayers() do
 		track(player)
