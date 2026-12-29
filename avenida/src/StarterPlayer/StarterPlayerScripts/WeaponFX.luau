@@ -91,6 +91,7 @@ type Rig = {
 	strike: Strike?,
 	turn: number, -- o golpe da vez (A, B, C)
 	last: number, -- quando foi o último
+	with: string?, -- e com que arma
 	long: number, -- quanto a arma está espichada
 	pieces: { { part: BasePart, size: Vector3 } }?, -- as peças que espicham
 	moving: boolean,
@@ -998,8 +999,8 @@ function WeaponFX.Strike(character: Model, weapon: string): boolean
 		return false
 	end
 	local now = os.clock()
-	rig.turn = if now - rig.last > def.Cooldown + AGAIN then 1 else rig.turn % #kit.Strikes + 1 -- A, B e o terceiro seguido, o C
-	rig.last = now
+	rig.turn = if rig.with ~= weapon or now - rig.last > def.Cooldown + AGAIN then 1 else rig.turn % #kit.Strikes + 1 -- A, B e o terceiro seguido, o C; outra arma começa do A
+	rig.last, rig.with = now, weapon
 	local name = if calm() then kit.Calm or kit.Strikes[1 + (rig.turn + 1) % 2] else kit.Strikes[rig.turn]
 	local move = Moves[name]
 	local old = BodyClips.ForWeapon(weapon, def.Kind)

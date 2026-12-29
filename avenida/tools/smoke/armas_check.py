@@ -5,7 +5,7 @@ Confere as animações das armas (WeaponFX, KnockFX, HitPieces, HitShow, WeaponM
     python3 avenida/tools/smoke/armas_check.py                # confere
     python3 avenida/tools/smoke/armas_check.py --dump r.json  # também grava os números medidos
 
-Os módulos são os de avenida/src; os bonecos (R15 e R6) e as sete armas são os de verdade (WeaponBuilder, com os modelos 3D se o lugar os tiver).
+Os módulos são os de avenida/src; os bonecos (R15 e R6) e as dez armas, nos oito minérios, são os de verdade (WeaponBuilder, com os modelos 3D se o lugar os tiver).
 Os avisos do servidor (Swing, Throw, Tracer, Hit_<arma>) são os do contrato do Combat, mandados daqui. O que só existe na tela de um jogador
 (ele, o quadro de física e o de desenho, a câmera) entra como dublê. Não exercitado: como fica na tela, a animação de andar por baixo, o som, a
 rede de verdade e um celular.
@@ -23,8 +23,8 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = screens_check.with_needs(("WeaponFX", "EscapeFX", "Cutscenes"))
-WEAPONS = ("Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola")
+MODULES = screens_check.with_needs(("WeaponFX", "EscapeFX", "Cutscenes", "ArmPhoto"))
+WEAPONS = ("Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", "Pistola", "LancaRede", "EscopetaEspuma", "BazucaGrana")
 
 
 def build_script():
@@ -47,11 +47,18 @@ local HitPieces = require(Client.HitPieces)
 local KnockFX = require(Client.KnockFX)
 FX.Weapon = WeaponFX.On -- como no ClientMain
 
-local function build(id)
-	local model = WeaponBuilder.Weapon(id)
+local Formulas = require(Shared.Formulas)
+local ShopView = require(Shared.ShopView)
+local ArmPhoto = require(Client.ArmPhoto)
+local FLYERS = { LancaRede = "RedeVoando", EscopetaEspuma = "BolaEspuma", BazucaGrana = "MacoGrana" }
+
+local function build(id, star)
+	star = star or (table.find(WEAPONS, id) - 1) % Formulas.Stars() + 1 -- cada arma num minério, para passar por todos
+	local model = WeaponBuilder.Weapon(id, nil, star)
 	local tool = Instance.new("Tool")
 	tool.Name, tool.RequiresHandle, tool.CanBeDropped = id, true, false
 	tool:SetAttribute("WeaponId", id)
+	tool:SetAttribute("Star", star)
 	for _, child in model:GetChildren() do child.Parent = tool end
 	model:Destroy()
 	return tool
@@ -59,8 +66,8 @@ end
 local GRIP = CFrame.new(0, -0.15, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
 r.madeWeld = 0
 -- põe a arma na mão; se este servidor não criar o encaixe (sem física), ele entra como dublê
-local function equip(m, id)
-	local tool = build(id)
+local function equip(m, id, star)
+	local tool = build(id, star)
 	tool.Parent = m
 	local hand = m:FindFirstChild("RightHand") or m:FindFirstChild("Right Arm")
 	local weld = hand:FindFirstChild("RightGrip")
@@ -180,6 +187,7 @@ local ok, err = xpcall(function()
 				hit.legs = math.max(hit.legs, turned(CFrame.identity, hip.Transform))
 				if tool and not seen(tool) then hit.away = (hit.away or 0) + 1 end
 				for _, name in { "FlyingSlipper", "Pebble", "WeaponRay" } do if find(name) then hit[name] = true end end
+				if FLYERS[id] and piece(FLYERS[id]) then hit.fly = (hit.fly or 0) + 1 end
 				local band = tool and tool.Handle:FindFirstChild("Band")
 				if band and band.Enabled then hit.band = (hit.band or 0) + 1 end
 				local flyer = find("Quepe")
@@ -246,6 +254,94 @@ local ok, err = xpcall(function()
 			tool:Destroy()
 		end
 		row.base = nil
+	end
+
+	-- os oitenta degraus: cada arma em cada minério monta, com a mira e as peças soldadas, e a foto dela na tela também
+	do
+		r.steps, r.stepBad, r.stepParts, r.stepPhotos = 0, {}, 0, 0
+		for _, id in WEAPONS do
+			local colors = {}
+			for star = 1, Formulas.Stars() do
+				local fine, model, handle, muzzle = pcall(WeaponBuilder.Weapon, id, nil, star)
+				local parts, loose, look = 0, 0, {}
+				if fine then
+					for _, d in model:GetDescendants() do
+						if d:IsA("BasePart") then
+							parts += 1
+							if d ~= handle and not d:FindFirstChildWhichIsA("WeldConstraint", true) and not d:FindFirstChildWhichIsA("Weld", true) then loose += 1 end
+							if d.Transparency < 1 then table.insert(look, d.Color:ToHex()) end
+						end
+					end
+					table.sort(look)
+					look = table.concat(look)
+				end
+				if not fine or not handle or not muzzle or parts < 2 or parts > 60 or loose > 0 or colors[look] then
+					table.insert(r.stepBad, id .. star .. " " .. (if fine then parts .. "/" .. loose .. (if colors[look] then " igual a outro" else "") else tostring(model)))
+				end
+				colors[look] = true
+				r.steps += 1
+				r.stepParts = math.max(r.stepParts, parts)
+				if fine then model:Destroy() end
+				local icon = Instance.new("ImageLabel")
+				ArmPhoto.Set(icon, id, star, nil)
+				if icon.Image ~= "" or icon:FindFirstChild("Photo") and icon.Photo:FindFirstChildWhichIsA("BasePart", true) and icon.Photo.CurrentCamera then r.stepPhotos += 1 end
+				icon:Destroy()
+			end
+			task.wait()
+		end
+	end
+	-- a luva do Soco: só na briga no de Madeira, sempre à vista nos outros, uma em cada mão; e muda na hora em que sobe
+	do
+		local function worn() return fxCount("Luva") end
+		me:SetAttribute("Fist", 1)
+		task.wait(0.6)
+		r.gloveIdle = worn()
+		WeaponFX.Strike(me, "Soco")
+		task.wait(0.5)
+		r.gloveFight = worn()
+		me:SetAttribute("Fist", 6)
+		task.wait(3)
+		r.gloveOre = worn()
+		local tool = equip(me, "Chinelo", 3)
+		task.wait(0.6)
+		r.gloveAway = worn()
+		tool:Destroy()
+		me:SetAttribute("Fist", nil)
+		task.wait(1)
+		r.gloveEnd = worn()
+	end
+	-- a rede prende as pernas de quem foi pego e solta quando o servidor manda; quem cai preso não fica com ela
+	do
+		local tool = equip(me, "LancaRede", 5)
+		local root = cop.HumanoidRootPart
+		task.wait(0.8)
+		local function shoot()
+			cop:SetAttribute("Netted", true)
+			WeaponFX.Strike(me, "LancaRede")
+			FX.Play("Tracer", me.Head.Position, { to = root.Position, weapon = "LancaRede", by = me })
+			FX.Play("Hit_LancaRede", root.Position, { by = me, on = cop, net = Config.Weapons.LancaRede.Root })
+		end
+		shoot()
+		local t0, held, knees = os.clock(), 0, 0
+		while os.clock() - t0 < 3.2 do
+			task.wait()
+			if os.clock() - t0 > 2.2 then cop:SetAttribute("Netted", nil) end
+			if piece("RedePreso") then
+				held = os.clock() - t0
+				knees = math.max(knees, turned(CFrame.identity, joints(cop).LeftKnee.Transform))
+			end
+		end
+		r.netHeld, r.netKnees, r.netAfter = held, knees, bent(cop)
+		task.wait(0.6)
+		shoot()
+		task.wait(0.8)
+		cop:SetAttribute("Knocked", true)
+		task.wait(0.4)
+		r.netFell = piece("RedePreso") == nil
+		cop:SetAttribute("Knocked", nil)
+		cop:SetAttribute("Netted", nil)
+		tool:Destroy()
+		task.wait(2)
 	end
 
 	-- 2) clicar no meio do sacar: corta o gesto na hora e a arma aparece
@@ -351,7 +447,7 @@ local ok, err = xpcall(function()
 		for i = 1, 10 do
 			local m = rig("R15", HOME + Vector3.new(i * 5 - 25, 0, -26))
 			WeaponFX.Watch(m)
-			equip(m, WEAPONS[i % 6 + 2])
+			equip(m, WEAPONS[(i - 1) % 9 + 2])
 			crowd[i] = m
 		end
 		task.wait(1)
@@ -366,14 +462,14 @@ local ok, err = xpcall(function()
 			return sum / frames * 1000
 		end
 		r.costHold = cost(30)
-		for i, m in crowd do WeaponFX.Strike(m, WEAPONS[i % 6 + 2]) FX.Play("Hit_" .. WEAPONS[i % 6 + 2], m.Head.Position, { by = m, on = m }) end
+		for i, m in crowd do WeaponFX.Strike(m, WEAPONS[(i - 1) % 9 + 2]) FX.Play("Hit_" .. WEAPONS[(i - 1) % 9 + 2], m.Head.Position, { by = m, on = m }) end
 		r.costStrike = cost(30)
 		r.crowdPieces = HitPieces.Count()
 		task.wait(1)
 		for i, m in crowd do -- e agora cinco caindo ao mesmo tempo
 			if i <= 5 then
 				m:SetAttribute("Knocked", true)
-				FX.Play("Hit_" .. WEAPONS[i], m.HumanoidRootPart.Position, { by = crowd[i + 5], on = m })
+				FX.Play("Hit_" .. WEAPONS[if i <= 2 then i else i + 5], m.HumanoidRootPart.Position, { by = crowd[i + 5], on = m })
 			end
 		end
 		task.wait(0.2)
@@ -410,9 +506,13 @@ return HttpService:JSONEncode(out)
 """
 
 
+def clips():
+    return "".join(game_check.read(os.path.join(game_check.SHARED, n + ".luau")) for n in ("WeaponClips", "WeaponClipsZoeira"))
+
+
 def moves():
     """O Hit e a duração de cada golpe, lidos do WeaponClips (o que o Blender assou)."""
-    text = game_check.read(os.path.join(game_check.SHARED, "WeaponClips.luau"))
+    text = clips()
     found = {}
     for name in [w + k for w in WEAPONS for k in "ABC"]:
         head = re.search(r"\b%s = \{(.*?)Joints" % name, text, re.S).group(1)
@@ -436,13 +536,13 @@ def check(result):
         return v if isinstance(v, (int, float)) and not isinstance(v, bool) else default
 
     hits = moves()
-    kos = {n: float(v) for n, v in re.findall(r"\b(\w+KO) = \{[^\n]*?Length = ([\d.]+)", game_check.read(os.path.join(game_check.SHARED, "WeaponClips.luau")))}
+    kos = {n: float(v) for n, v in re.findall(r"\b(\w+KO) = \{[^\n]*?Length = ([\d.]+)", clips())}
     row(not get("err"), f"tudo roda sem erro {get('err') or ''}")
     lines.append(f"       (o encaixe da mão veio do Roblox em {get('madeWeld')} vezes; onde não veio, entrou o dublê)")
     for weapon in WEAPONS:
         w = (get("weapons") or {}).get(weapon) or {}
         if weapon != "Soco":
-            row(num("draw", of=w) > 30 and 0 <= num("shown", 9, w) < 0.2 and (num("drawTurn", of=w) > 20 or weapon in ("Estilingue", "TacoAluminio")),
+            row(num("draw", of=w) > 30 and 0 <= num("shown", 9, w) < 0.2 and (num("drawTurn", of=w) > 20 or weapon in ("Estilingue", "TacoAluminio", "LancaRede", "EscopetaEspuma", "BazucaGrana")),
                 f"{weapon}: saca com gesto ({num('draw', of=w):.0f} graus de corpo), a arma gira na mão ({num('drawTurn', of=w):.0f}) e aparece em {num('shown', of=w):.2f} s"
                 + ("" if w.get("model3D") else " [sem o modelo 3D neste lugar]"))
             row(num("hold", of=w) > 20 and num("run", of=w) > 15, f"{weapon}: pose de segurar ({num('hold', of=w):.0f}) e outra andando (muda {num('run', of=w):.0f})")
@@ -453,31 +553,41 @@ def check(result):
             name = weapon + "ABC"[i]
             hit = hits.get(name, (0, 0))[0]
             mark = num("mark", 9, one)
-            fly = {"Chinelo": 0.35, "Estilingue": 0.2}.get(weapon, 0.05)
+            fly = {"Chinelo": 0.35, "Estilingue": 0.2, "LancaRede": 0.25, "EscopetaEspuma": 0.2, "BazucaGrana": 0.3}.get(weapon, 0.05)
             row(one.get("ran") is True and num("top", of=one) > 45 and one.get("early") is False and hit - 0.02 <= mark <= hit + fly + 0.1 and 0 <= num("ms", 99, one) < 12,
                 f"{name}: começa na hora do toque ({num('ms', of=one):.1f} ms de conta), o corpo inteiro vai ({num('top', of=one):.0f} graus) e o acerto só aparece quando a arma chega ({mark:.2f} s; a pancada é em {hit:.2f})")
+            gun = weapon in ("LancaRede", "EscopetaEspuma", "BazucaGrana")
+            if gun:  # a estrela é o estalo na ponta do cano: quem apanha só reage quando a peça chega, e a espuma e as notas ficam mais um pouco
+                mark = num("hurtAt", 9, one) if hit < num("hurtAt", 9, one) <= hit + fly + 0.1 else 9
             row(num("hurt", of=one) > 25 and mark - 0.02 <= num("hurtAt", 9, one) <= mark + 0.12 and 0 <= num("hurtBack", 99, one) < 3,
                 f"{name}: quem apanhou reage junto ({num('hurt', of=one):.0f} graus) e volta")
-            row(one.get("texts") == 0 and 1 <= num("most", 0, one) <= 16 and one.get("left") == 0 and 0 <= num("gone", 9, one) - mark < 0.5,
-                f"{name}: nenhum texto na tela, no máximo {num('most', 0, one):.0f} peças, e a estrela some em {num('gone', 9, one) - mark:.2f} s")
+            row(one.get("texts") == 0 and 1 <= num("most", 0, one) <= (48 if gun else 16) and (gun or one.get("left") == 0) and 0 <= num("gone", 9, one) - mark < 0.5,
+                f"{name}: nenhum texto na tela, no máximo {num('most', 0, one):.0f} peças, e a estrela some em {num('gone', 9, one) - num('mark', 9, one):.2f} s")
             if weapon in ("Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "TacoAluminio"):
                 row(3 <= num("trail", 0, one) <= 32 and num("legs", of=one) > 3, f"{name}: a lua fica {num('trail', 0, one):.0f} quadros e as pernas ajudam parado")
             if w.get("model3D"):
-                row((num("long", of=one) > 1.1 or weapon in ("Chinelo", "Estilingue", "Pistola")) and num("long", 9, one) < 1.5 and abs(num("longBack", 9, one) - 1) < 0.01,
+                row((num("long", of=one) > 1.1 or weapon in ("Chinelo", "Estilingue", "Pistola", "LancaRede", "EscopetaEspuma", "BazucaGrana")) and num("long", 9, one) < 1.5 and abs(num("longBack", 9, one) - 1) < 0.01,
                     f"{name}: a arma espicha ({num('long', of=one):.2f}) e volta ao tamanho dela")
             if weapon == "Chinelo":
                 row(one.get("FlyingSlipper") is True and num("away", 0, one) > 3 and one.get("back") is True, f"{name}: o chinelo voa ({num('away', 0, one):.0f} quadros fora da mão) e volta")
             if weapon == "Estilingue":
                 row(one.get("Pebble") is True and num("band", 0, one) > 3, f"{name}: a borracha estica ({num('band', 0, one):.0f} quadros) e a pedrinha sai")
+            if weapon in ("LancaRede", "EscopetaEspuma", "BazucaGrana"):
+                row(num("fly", 0, one) >= 2, f"{name}: a peça dela voa ({num('fly', 0, one):.0f} quadros)")
             if weapon == "Pistola":
                 row(one.get("WeaponRay") is True, f"{name}: o raio sai do cano")
         ko = w.get("ko") or {}
         length = kos.get(weapon + "KO", 0)
         row(num("count", 0, ko) == 1 and num("bent", of=ko) > 60 and length - 0.2 <= num("time", of=ko) <= length + 0.5 and num("moved", 9, ko) < 0.01,
             f"{weapon}: o nocaute dela toca inteiro ({num('time', of=ko):.2f} s; {num('bent', of=ko):.0f} graus de corpo) e o corpo de verdade não sai do lugar ({num('moved', of=ko):.3f})")
-        row(ko.get("running") == 0 and ko.get("left") == 0 and ko.get("texts") == 0 and 0 <= num("after", 99, ko) < 3 and 1 <= num("most", 0, ko) <= 40,
+        row(ko.get("running") == 0 and ko.get("left") == 0 and ko.get("texts") == 0 and 0 <= num("after", 99, ko) < 3 and 1 <= num("most", 0, ko) <= (50 if weapon == "BazucaGrana" else 40),
             f"{weapon}: depois do nocaute tudo some (até {num('most', 0, ko):.0f} peças; juntas {num('after', of=ko):.2f})")
     row(num("blow", of=(get("weapons") or {}).get("Pistola") or {}) > 60, "Pistola: depois do tiroteio sopra o cano e gira no dedo")
+    row(get("steps") == 80 and not get("stepBad") and get("stepPhotos") == 80, f"os {num('steps'):.0f} degraus montam (até {num('stepParts'):.0f} peças), cada um com a cara dele, e {num('stepPhotos'):.0f} têm foto na tela {(get('stepBad') or [])[:4]}")
+    row(get("gloveIdle") == 0 and get("gloveFight") == 2 and get("gloveOre") == 2 and get("gloveAway") == 0 and get("gloveEnd") == 0,
+        f"a luva do Soco: de Madeira só na briga, de minério sempre, e some com outra arma na mão ({get('gloveIdle')}, {get('gloveFight')}, {get('gloveOre')}, {get('gloveAway')}, {get('gloveEnd')})")
+    row(1.8 <= num("netHeld") <= 2.6 and num("netKnees") > 5 and 0 <= num("netAfter", 99) < 3 and get("netFell") is True,
+        f"a rede prende as pernas por {num('netHeld'):.2f} s, a pessoa pula ({num('netKnees'):.0f} graus de joelho), solta, e quem cai não fica com ela")
     row(get("cutRan") is True and get("cutSeen") is True, "bater no meio do sacar corta o gesto na hora, com a arma na mão")
     row(get("takenHidden") is True and get("takenBack") is True, "uma cena que usa os braços guarda a arma e devolve")
     row(get("knockMark") is True and get("knockStrike") is True and get("knockBack") is True, "nocaute no meio: o acerto não se perde, não bate caído, e a pose volta")

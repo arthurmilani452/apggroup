@@ -1,7 +1,7 @@
 """
 Os golpes das armas animados no Blender: sacar, bater (A, B e o C, que é o terceiro seguido, maior), apanhar e o nocaute de cada arma.
 O esqueleto e a conta ficam no golpes_rig.py; aqui estão só os quadros de cada movimento, que viram curvas numa ação do Blender. Depois de assados e
-reduzidos, saem em src/ReplicatedStorage/Shared/WeaponClips.luau, no formato que o BodyClips já toca (o WeaponMoves junta com os da guarda e do andar).
+reduzidos, saem em src/ReplicatedStorage/Shared/WeaponClips.luau (e as três de zoeira no WeaponClipsZoeira.luau), no formato que o BodyClips já toca (o WeaponMoves junta com os da guarda e do andar).
 
     python3 avenida/art/blender/Golpes.py                       assa tudo e grava o WeaponClips.luau
     python3 avenida/art/blender/Golpes.py --blend=golpes.blend  grava também o arquivo do Blender, com uma ação por movimento, para abrir e mexer
@@ -24,7 +24,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import golpes_rig as rig  # noqa: E402
 
-TARGET = os.path.join(rig.AVENIDA, "src", "ReplicatedStorage", "Shared", "WeaponClips.luau")
+# dois arquivos: um só passava das 200 mil letras que o Roblox aceita quando um script escreve o Source de outro (é assim que as conferências no servidor rodam)
+TARGETS = {n: os.path.join(rig.AVENIDA, "src", "ReplicatedStorage", "Shared", n + ".luau") for n in ("WeaponClips", "WeaponClipsZoeira")}
+ZOEIRA = ("LancaRede", "EscopetaEspuma", "BazucaGrana")
 DRAW, HURT, ACTION, FALL = 2.4, 2.6, 3, 6
 HEEL, TOE, MID, SOLE = (0, -2.19, 0.5), (0, -2.19, -0.5), (0, 0.6, 0), (0, -2.19, 0)
 KITS = {
@@ -846,7 +848,7 @@ def cook(armature, name):
 
 
 HEAD = '''--[[
-	WeaponClips (ModuleScript em ReplicatedStorage.Shared): os golpes das armas animados no Blender, já assados nas juntas do R15 e com os quadros reduzidos.
+	NOME (ModuleScript em ReplicatedStorage.Shared): os golpes QUAIS, animados no Blender, já assados nas juntas do R15 e com os quadros reduzidos.
 	NÃO MEXER À MÃO: quem escreve este arquivo é o avenida/art/blender/Golpes.py (rode python3 avenida/art/blender/Golpes.py). Quem lê é o WeaponMoves.
 	[movimento] = { Weapon, Length, Hit, Show, Lead, Sweep, Priority, In, Out, Special = é o terceiro golpe, Slam = bate no chão, Whole = corpo inteiro,
 	                Joints = { [junta] = "milésimos x y z [px py pz]|..." em graus e studs; "Grip" é a arma na mão }, Turn = o pião, Pull = a borracha }
@@ -866,8 +868,14 @@ def value(v):
 
 
 def write(done):
-    lines = [HEAD + "return {"]
-    for name in MOVES:
+    for file, path in TARGETS.items():
+        pack(file, path, done, [n for n in MOVES if (MOVES[n]["Weapon"] in ZOEIRA) == (file != "WeaponClips")])
+
+
+def pack(file, path, done, names):
+    which = "das sete armas de sempre" if file == "WeaponClips" else "das três de zoeira (a Lança-Rede, a Escopeta de Espuma e a Bazuca de Grana)"
+    lines = [HEAD.replace("NOME", file).replace("QUAIS", which) + "return {"]
+    for name in names:
         data, made = MOVES[name], done[name]
         head = ["%s = %s" % (f, value(data[f])) for f in ("Weapon", "Length", "Hit", "Show", "Lead", "Sweep", "Priority", "In", "Out", "Special", "Slam", "Whole") if data.get(f) is not None]
         lines.append("\t%s = { %s," % (name, ", ".join(head)))
@@ -880,7 +888,7 @@ def write(done):
         lines.append("\t\t},")
         lines.append("\t},")
     lines.append("}")
-    with open(TARGET, "w", encoding="utf-8", newline="\n") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
 
@@ -893,7 +901,7 @@ def main():
         total += done[name]["count"]
         print("%-18s %.2f s  %3d quadros  mão a %.2f do alvo no acerto" % (name, MOVES[name]["Length"], done[name]["count"], done[name]["far"]))
     write(done)
-    print("WeaponClips.luau: %d movimentos, %d quadros, %.0f KB" % (len(done), total, os.path.getsize(TARGET) / 1024))
+    print("%d movimentos, %d quadros: %s" % (len(done), total, ", ".join("%s.luau %.0f KB" % (n, os.path.getsize(p) / 1024) for n, p in TARGETS.items())))
     for arg in sys.argv[1:]:
         if arg.startswith("--blend="):
             bpy.context.scene.frame_end = 150
