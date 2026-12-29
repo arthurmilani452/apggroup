@@ -79,7 +79,7 @@ return function(t)
 			In = function() return if w.down then nil else answer("Servidor") end, Role = function() return if w.down then nil else answer("Cargo") end,
 			Push = function() w.push() end, Log = function() end,
 		})
-		local CALLS = { Out = "Out", Member = "Member", Take = "Take", Seen = "Seen" }
+		local CALLS = { Out = "Out", Member = "Member", Take = "Take", Seen = "Seen", Star = "Star" }
 		w.answer = function(key, what, extra)
 			t.eq(key, "Club", "só este remoto")
 			table.insert(w.later, { w.now + 0.1, coroutine.running() }) -- a rede
@@ -278,9 +278,32 @@ return function(t)
 	t.check(w.card() == nil and w.prompts == 1, "ENTRAR: ele sai e a janela do Roblox abre")
 	w.run(2)
 	t.check(w.data.Looks.Cookies == 3 and said(w) == "Valeu por entrar! +3 biscoitos de ouro e +5% nas lojas.", "e o prêmio cai")
-	for _ = 1, 4 do
+	for _ = 1, 2 do
 		w.run(70)
-		t.eq(w.deliver(1e5), false, "nesta visita, mais nenhum")
+		t.eq(w.deliver(1e5), false, "logo depois, mais nenhum")
+	end
+	-- o de favoritar (dono, 29/12), na mesma visita, longe do convite: FAVORITAR abre a janela do Roblox, e quem disse sim não vê outra vez
+	do
+		local done, asked = w.make("BindableEvent"), {}
+		w.services.AvatarEditorService = { PromptSetFavoriteCompleted = done.Event, PromptSetFavorite = function(_, id, kind, on) table.insert(asked, { id, kind, on }) end }
+		w.run(70)
+		w.deliver(1e5)
+		w.run(3)
+		local fav = w.card()
+		t.check(fav ~= nil and fav.Name == "Fav" and fav:FindFirstChild("Title", true).Text == Strings.pt.FAV_ASK and fav:FindFirstChild("Say", true).Text == Strings.pt.FAV_SAY, "favoritar: na tela")
+		t.eq(w.data.Club.Faved, 1, "favoritar: contou")
+		local cookies = w.data.Looks.Cookies
+		w.press(fav:FindFirstChild("Go", true))
+		w.run(0.5)
+		t.check(w.card() == nil and #asked == 1 and asked[1][2] == roblox.Enum.AvatarItemType.Asset and asked[1][3] == true, "FAVORITAR: ele sai e a janela do Roblox abre")
+		t.eq(w.data.Club.Star, false, "ainda não disse sim")
+		done:Fire(roblox.Enum.AvatarPromptResult.Success)
+		w.run(1)
+		t.check(w.data.Club.Star == true and w.data.Looks.Cookies == cookies, "disse sim: fica guardado, sem prêmio nenhum")
+		for _ = 1, 4 do
+			w.run(100)
+			t.eq(w.deliver(1e5), false, "e nesta visita, mais nenhum")
+		end
 	end
 	clean(w, "o convite")
 

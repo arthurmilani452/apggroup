@@ -6333,11 +6333,13 @@ Config.Club = {
 	Group = 869887016, -- Critter Club Studios
 	Cookies = 3, Each = 0.05,
 	Invite = { Good = 2, Most = 3 }, -- o convite: a partir de tantas entregas boas na visita, e tantas vezes na vida (cada uma numa visita)
+	Fav = { After = 420, Gap = 180, Most = 3 }, -- o de favoritar: a partir de tantos segundos de jogo (somados), longe do outro cartão da visita (s), e tantas vezes na vida
 	Like = { After = 900, Most = 2 }, -- o de curtir: a partir de tantos segundos de jogo, somando as visitas, e tantas vezes na vida
 	Retry = 3, Tries = 4, -- o Roblox não respondeu se a pessoa é do grupo: pergunta de novo daqui a tanto (s), tantas vezes
 	Again = 60, -- (s) ele respondeu que não, ou desistiu: só depois disto o servidor pergunta de novo
 	UseRate = 4, -- pedidos ao remoto Club por segundo por jogador
 	Event = "comunidade_entrou", -- Analytics: alguém entrou no grupo pela janela do jogo
+	EventStar = "favoritou", -- Analytics: a pessoa disse sim na janela de favoritar
 	EventCard = "comunidade_cartao", -- Analytics: um dos cartõezinhos apareceu (valor: quantas vezes ela já viu; campo cartao: comunidade ou curtir)
 }
 

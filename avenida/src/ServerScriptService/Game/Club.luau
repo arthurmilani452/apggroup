@@ -28,7 +28,7 @@ local Registry = require(script.Parent.Registry)
 local Club = {}
 
 local C = Config.Club
-local CARDS = { Club = "comunidade", Like = "curtir" } -- o nome de cada cartão no registro
+local CARDS = { Club = "comunidade", Like = "curtir", Fav = "favoritar" } -- o nome de cada cartão no registro
 local PEEK = 0.5 -- (s) entre as olhadas de quem espera a pergunta que já está no ar
 
 export type Deps = {
@@ -47,6 +47,7 @@ export type Deps = {
 -- pergunta que está no ar e a hora em que dá para perguntar de novo; e se a entrada pelo jogo já foi para o registro
 type Visit = RateRules.Visit & {
 	Goods: number, Mine: boolean, Out: boolean?, Asked: { [string]: boolean }, Seen: boolean?, Member: boolean?, Asking: boolean?, Next: number?, Joined: boolean?,
+	Fav: boolean?, At: number?, -- o de favoritar já apareceu; a hora em que apareceu o outro
 }
 
 function Club.Make(deps: Deps)
@@ -168,9 +169,11 @@ function Club.Make(deps: Deps)
 		local visit = visitOf(player, data)
 		local good = RateRules.Good(visit, amount)
 		visit.Goods += if good then 1 else 0
+		local taken = deps.Taken ~= nil and deps.Taken(player)
+		visit.At = visit.At or (if taken then deps.Now() else nil) -- a nota rápida também conta como cartão da visita
 		local card = Rules.Card({
-			Good = good, Goods = visit.Goods, Grown = grown(data), Mine = visit.Mine, Taken = deps.Taken ~= nil and deps.Taken(player), Seen = visit.Seen == true, Out = visit.Out == true and not visit.Member,
-			Seconds = deps.PlayTime(player), Save = Rules.Clean(data.Club),
+			Good = good, Goods = visit.Goods, Grown = grown(data), Mine = visit.Mine, Taken = taken, Seen = visit.Seen == true, Out = visit.Out == true and not visit.Member,
+			Seconds = deps.PlayTime(player), Save = Rules.Clean(data.Club), Fav = visit.Fav, Since = if visit.At then deps.Now() - visit.At else nil,
 		})
 		if card then
 			visit.Asked[card] = true -- fica valendo: a tela pode esperar a vez dela até depois da próxima entrega
@@ -185,14 +188,32 @@ function Club.Make(deps: Deps)
 
 	function system.Seen(player: any, card: any)
 		local data, visit = dataOf(player), visits[player]
-		if not (data and visit) or visit.Seen or type(card) ~= "string" or not visit.Asked[card] then
+		if not (data and visit) or type(card) ~= "string" or not visit.Asked[card] or (if card == "Fav" then visit.Fav else visit.Seen) then
 			return
 		end
-		visit.Seen = true
+		if card == "Fav" then
+			visit.Fav = true
+		else
+			visit.Seen, visit.At = true, deps.Now()
+		end
 		local save = Rules.Clean(data.Club)
 		local times = Rules.Seen(save, card)
 		data.Club = save
 		deps.Log(player, C.EventCard, times, { cartao = CARDS[card] })
+	end
+
+	-- a pessoa disse sim na janela de favoritar do Roblox: ninguém pergunta de novo. É só a palavra da tela dela, e não vale prêmio nenhum
+	function system.Star(player: any)
+		local data, visit = dataOf(player), visits[player]
+		if not (data and visit and visit.Fav) then
+			return
+		end
+		local save = Rules.Clean(data.Club)
+		if not save.Star then
+			save.Star = true
+			data.Club = save
+			deps.Log(player, C.EventStar, save.Faved, nil)
+		end
 	end
 
 	function system.Times(player: any, kind: string): number
@@ -242,7 +263,7 @@ Club.Holds = safe("Holds")
 Club.State = safe("State")
 Club.OnPlayerRemoving = safe("OnPlayerRemoving")
 
-local CALLS = { Out = safe("Out"), Member = safe("Member"), Take = safe("Take"), Seen = safe("Seen") } -- o que a tela pode pedir
+local CALLS = { Out = safe("Out"), Member = safe("Member"), Take = safe("Take"), Seen = safe("Seen"), Star = safe("Star") } -- o que a tela pode pedir
 
 function Club.Init()
 	Registry.Remotes.Club.OnServerInvoke = function(player: Player, what: any, extra: any): (any, any)
