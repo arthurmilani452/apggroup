@@ -197,6 +197,7 @@ return function(t)
 		t.check(string.sub(each.Id, 1, 5) ~= "Shelf" or each.Id == "Shelf2", "o bairro fechou: só a praia, que o Chinelo encara")
 	end
 	t.eq(find(Rules.All(snap({ Weapons = { Soco = 1 }, Trophies = TrophyRules.Encode(items) }), pace(), NOW), "Shelf2"), nil, "só com o soco, a praia ainda não")
+	t.eq(find(Rules.All(snap({ Treadmill = { Tier = 1, Level = 4, Bar = 0 }, Trophies = TrophyRules.Encode(items) }), pace(), NOW), "Shelf2"), nil, "nem correndo 88 km/h: ela pede 90")
 	-- a que estava na linha fechou: a lista já não a traz, mas a barra cheia aparece uma vez, e o toque leva à estante
 	local full = snap({ Trophies = TrophyRules.Encode(items) })
 	local closed = Rules.Closed(one, full)

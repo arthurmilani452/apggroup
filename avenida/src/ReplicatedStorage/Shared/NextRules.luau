@@ -177,14 +177,14 @@ local function missions(list: { Prize }, snap: any, x: Pace)
 	end
 end
 
--- a prateleira que fecha primeiro, entre as zonas que a arma dela encara. O item trancado (Lendário) custa mais voltas
+-- a prateleira que fecha primeiro, entre as zonas que a arma e as pernas dela encaram. O item trancado (Lendário) custa mais voltas
 local function shelf(list: { Prize }, snap: any, x: Pace)
 	if type(snap.Trophies) ~= "string" then
 		return
 	end
 	local items, paid = TrophyRules.Decode(snap.Trophies), TrophyRules.Paid(snap.Trophies)
 	local best: Prize? = nil
-	for zone = 1, math.min(MissionRules.Zone(snap.Weapons), #Config.Trophies.Prize) do
+	for zone = 1, math.min(MissionRules.Zone(snap.Weapons, SpeedGate.Kmh(snap)), #Config.Trophies.Prize) do
 		local all, left, seconds = TrophyRules.Asked(zone), 0, 0 -- só as peças que o prêmio pede
 		for _, trophy in all do
 			if not items[trophy.Item] then
