@@ -233,12 +233,3 @@ def test_colours_are_the_ores():
     for n, cores in enumerate(livro, 1):
         assert all(math.dist(a, b) <= 14 for a, b in zip(tons[n], cores)), (n, tons[n], cores)
         assert "".join(f"{c:02X}" for c in tons[n][0]) in " ".join(parts(f"Predio{n}")), "e a do corpo está no prédio"
-
-
-def test_the_top_in_the_level_book_is_the_one_of_the_model():
-    """O alto de cada andar com o enfeite do telhado (LevelBook, Top): é em cima dele que a coroa da disputa pousa (LevelRules.Roof)."""
-    with open(os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared", "LevelBook.luau"), encoding="utf-8") as f:
-        tops = [float(v) for v in re.findall(r'\{ Id = "\w+", .*Top = ([\d.]+) \}', f.read())]
-    assert len(tops) == 8
-    for n in ANDARES:
-        assert 0 <= tops[n - 1] - rows()[f"Predio{n}"]["max"][1] + 0.02 < 0.1, (n, tops[n - 1], rows()[f"Predio{n}"]["max"][1])

@@ -187,6 +187,7 @@ SERVER = r"""
 	r.police = { had ~= "nada", mark(ana) == nil, #d.Malas.List }
 	-- o Banco: perdeu o malote lá dentro e pegou outra pilha. A mala é uma só, e continua no malote que caiu
 	d.Tutorial, d.Weapons.TacoAluminio = Config.Tutorial.Steps + 1, 1 -- o malote do Banco pede no chão o mesmo que lá dentro (CofraoRules.MayPick)
+	d.Treadmill = { Tier = 1, Level = 80, Bar = 0 } -- e correr o que a zona dele pede (Config.SpeedGate)
 	r.pile = { rob(ana, "Cofrao") }
 	Carry.Drop(ana, "knocked")
 	bag = bagOnFloor("shop")

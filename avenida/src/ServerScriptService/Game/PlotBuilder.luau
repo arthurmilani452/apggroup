@@ -1443,6 +1443,9 @@ local function buildTower(ctx: Ctx, farm: number)
 			local extra = swapModel("Andar" .. f.Index, ctx.base * CFrame.new(0, f.Y + tall + (k - 1) * T.Extra, at), m, false)
 			if extra then
 				extra:SetAttribute("Extra", k)
+			elseif clone then -- este ainda não chegou, e o andar do minério já: um bloco no lugar, para o telhado não ficar no ar
+				local wide, y = T.W / 2 + 0.12, f.Y + tall + (k - 1) * T.Extra
+				span(ctx, m, "Storey", -wide, wide, y + Gap, y + T.Extra - Gap, T.Z - T.D / 2 - 0.12, T.Z + T.D / 2 + 0.12, f.Ore.Tone[1], "SmoothPlastic")
 			end
 		end
 		local y0 = if f.Y == 0 then SINK - 0.11 else f.Y + Gap

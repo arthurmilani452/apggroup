@@ -750,12 +750,16 @@ run("giros", function()
 		end
 	end
 end)
--- 13) o caminho da câmera do lado de fora, nas quatro casas de verdade: nem dentro de peça, nem com algo na frente da pessoa
+-- { a casa por dentro, o nível da base }: as quatro casas (a madeira, e quem já tinha uma maior) e, da Pedra em diante, o prédio com a portaria
+local OUTSIDE = { { 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 3 }, { 2, 4 }, { 3, 10 }, { 4, 30 } }
+-- 13) o caminho da câmera do lado de fora, nas casas de verdade e no prédio: nem dentro de peça, nem com algo na frente da pessoa
 run("caminho", function()
 	r.caminho = {}
-	for house = 1, 4 do
+	for _, case in OUTSIDE do
+		local house, level = case[1], case[2]
+		plots[1]:SetAttribute("BaseLevel", level)
 		plots[1].Built:Destroy()
-		local built = Builder.Build(plots[1], 1, { House = house, Fence = 0, Farm = 1, Pistons = { Ferro = 1, Aco = 1, Blindado = 1 }, Vault = 1000, Treadmill = 0 })
+		local built = Builder.Build(plots[1], 1, { House = house, Fence = 0, Farm = level, Pistons = { Ferro = 1, Aco = 1, Blindado = 1 }, Vault = 1000, Treadmill = 0 })
 		built.Parent = plots[1]
 		built:SetAttribute("LocksOut", 0)
 		homes.Home1:SetAttribute("Level", house)
@@ -789,23 +793,27 @@ run("caminho", function()
 			send(player, "out", 1, raid, 0)
 			quiet()
 			ball:Destroy()
-			table.insert(r.caminho, { house, raid, frames, hits, blocks })
+			table.insert(r.caminho, { if level > 3 then "prédio " .. level else house, raid, frames, hits, blocks })
 		end
 	end
 	plots[1]:SetAttribute("Owner", 1)
+	plots[1]:SetAttribute("BaseLevel", nil)
 end)
 -- 13b) na rua, com a câmera de sempre (a do palco) atrás da pessoa, olhando para a rua: saindo pela porta ela não entra na casa
 run("olho", function()
 	r.olho = {}
 	local House = require(Shared.HouseLayout)
 	camera.CameraType = Enum.CameraType.Custom
-	for house = 1, 4 do
+	for _, case in OUTSIDE do
+		local house, level = case[1], case[2]
+		plots[1]:SetAttribute("BaseLevel", level)
 		plots[1].Built:Destroy()
-		local built = Builder.Build(plots[1], 1, { House = house, Fence = 0, Farm = 1, Pistons = { Ferro = 1, Aco = 1, Blindado = 1 }, Vault = 1000, Treadmill = 0 })
+		local built = Builder.Build(plots[1], 1, { House = house, Fence = 0, Farm = level, Pistons = { Ferro = 1, Aco = 1, Blindado = 1 }, Vault = 1000, Treadmill = 0 })
 		built.Parent = plots[1]
 		homes.Home1:SetAttribute("Level", house)
 		local shell, rise = House.Shell(house), Config.PlotLook.House[house].Rise
-		local one = { casa = house, dentro = 0, quadros = 0, perto = 99, longe = 0, pulo = 0 }
+		local Levels = require(Shared.LevelRules)
+		local one = { casa = if level > 3 then "prédio " .. level else house, dentro = 0, quadros = 0, perto = 99, longe = 0, pulo = 0 }
 		put(base(1) * CFrame.new(0, FLOOR + standing, 4))
 		camera.CFrame = CFrame.lookAt(root.Position, root.Position + base(1):VectorToWorldSpace(Vector3.new(0, -math.sin(math.rad(13)), math.cos(math.rad(13)))))
 		task.wait(0.15)
@@ -815,7 +823,11 @@ run("olho", function()
 			local at = base(1):PointToObjectSpace(camera.CFrame.Position) - plots[1].Anchors.Door.Position * Vector3.new(1, 0, 1) -- no quadro da porta
 			local far = (camera.CFrame.Position - root.Position - Vector3.new(0, 1.5, 0)).Magnitude
 			one.quadros += 1
-			if math.abs(at.X) < shell.W / 2 and at.Z < shell.Front and at.Z > shell.Back and at.Y > 0 and at.Y < shell.H + rise then one.dentro += 1 end
+			if Levels.IsTower(level) then
+				for _, m in Levels.Masses(level, plots[1].Anchors.Door.Position.Z) do
+					if at.X > m[1] and at.X < m[2] and at.Y > 0 and at.Y < m[3] and at.Z > m[4] and at.Z < m[5] then one.dentro += 1 end
+				end
+			elseif math.abs(at.X) < shell.W / 2 and at.Z < shell.Front and at.Z > shell.Back and at.Y > 0 and at.Y < shell.H + rise then one.dentro += 1 end
 			one.perto, one.longe = math.min(one.perto, far), math.max(one.longe, far)
 			if last then one.pulo = math.max(one.pulo, math.abs(far - last)) end
 			last = far
@@ -827,6 +839,7 @@ run("olho", function()
 		one.olha, one.fim = look.Z, last
 		table.insert(r.olho, one)
 	end
+	plots[1]:SetAttribute("BaseLevel", nil)
 end)
 -- 14) a passagem e o letreiro nas seis telas
 run("telas", function()
@@ -1022,11 +1035,11 @@ def judge(result):
     row(len(u) == 14 and all(u[k] is True for k in (0, 1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13)) and u[2] is False and u[9][0] < 0.01, f"outro módulo mostra o salão com a pessoa na rua, e tira ({u})")
     row(z[1][:4] == ["1+", "1-", "1+", "1-"], f"e quem ouve sabe quando ele entra e sai ({z[1]})")
     paths = r.get("caminho") or []
-    row(len(paths) == 8 and all(c[2] > 10 for c in paths), f"o caminho da câmera foi visto nas quatro casas ({[c[2] for c in paths]} quadros)")
+    row(len(paths) == 14 and all(c[2] > 10 for c in paths), f"o caminho da câmera foi visto nas quatro casas e no prédio dos níveis 4, 10 e 30 ({[c[2] for c in paths]} quadros)")
     for c in paths:
         blocked = sum((c[4] or {}).values()) if isinstance(c[4], dict) else 0
         row(not c[3] and blocked <= c[2] * 0.15, f"casa {c[0]}, {'invadindo' if c[1] else 'o dono'}: a câmera não entra em nada e vê a pessoa (dentro de {c[3] or 'nada'}; na frente {c[4] or 'nada'}, de {c[2]} quadros)")
-    row(len(r.get("olho") or []) == 4, "a câmera da rua foi vista nas quatro casas")
+    row(len(r.get("olho") or []) == 7, "a câmera da rua foi vista nas quatro casas e no prédio dos níveis 4, 10 e 30")
     for o in r.get("olho") or []:
         row(o["quadros"] > 40 and o["dentro"] == 0 and o["perto"] >= 1.9 and o["zoom"] > 8 and near(o["longe"], o["zoom"], 0.05) and near(o["fim"], o["zoom"], 0.05) and o["olha"] > 0.95 and o["pulo"] < 1.5,
             f"casa {o['casa']}, saindo pela porta: a câmera nunca entra na casa ({o['dentro']} de {o['quadros']} quadros), chega a {o['perto']:.1f} da pessoa e volta aos {o['fim']:.1f} sem pular ({o['pulo']:.2f}) nem virar")

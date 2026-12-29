@@ -377,7 +377,7 @@ run("telhado", function()
 		local lo, hi = box(big[1] and big[1]:GetDescendants() or {})
 		local center = (lo + hi) / 2
 		-- o telhado de verdade embaixo dela: o ponto mais alto do que ela toca de cima
-		-- (no prédio, o enfeite do telhado só vem com o modelo: vale o alto dele, que é o do models.json; tests/test_predios.py)
+		-- (no prédio, o enfeite do telhado só vem com o modelo: vale o alto dele, que é o do models.json; tests/test_andares.py)
 		local roof = if LevelRules.Roof(BASES[i]) > 0 then plots[i].Anchors.Position.Y + LevelRules.Roof(BASES[i]) else -999
 		for _, d in plots[i].Built:GetDescendants() do
 			if d:IsA("BasePart") and d.Transparency < 0.95 then

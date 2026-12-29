@@ -100,6 +100,7 @@ local function film(change, seconds)
 	return row
 end
 task.spawn(Near.Start)
+Config.Neighbors.On = true -- desligados no jogo (dono, 28/12: "Tirar essas casas"): ligam só aqui
 BaseUp.Start()
 task.wait(0.5)
 local ok, err = pcall(function()

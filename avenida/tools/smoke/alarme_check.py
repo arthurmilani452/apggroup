@@ -377,6 +377,36 @@ run("telhados", function()
 	local high, one = rig() and rig().Base.Position.Y, all()
 	r.mudou = { untilTrue(function() return rig() ~= nil and rig().Base.Position.Y < (high or 0) - 5 end, 2), math.floor((high or 0) * 10) / 10, rig() and math.floor(rig().Base.Position.Y * 10) / 10, #one, #all() }
 	r.fim3 = quiet_(2)
+	-- da Pedra em diante a base é o prédio: a sirene pousa em cima da portaria, só a cúpula; a coroa fica lá no alto e não a tira do lugar
+	r.portaria = {}
+	for _, level in { 4, 10, 30 } do
+		plots[2]:SetAttribute("BaseLevel", level)
+		plots[2].Built:Destroy()
+		local tower = Builder.Build(plots[2], 2, { House = 1, Fence = 0, Farm = level, Pistons = HOUSES[2].Pistons, Vault = 1000, Treadmill = 0 })
+		tower.Parent = plots[2]
+		rob(2, 77) horn(2)
+		untilTrue(function() return rig() ~= nil end, 1)
+		task.wait(H.Siren.Rise + 0.25)
+		local m = rig()
+		local rays = RaycastParams.new()
+		rays.FilterType, rays.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { tower }
+		local worst, foot = -9, 9 -- (em cinco pontos da beirada do aro: a portaria inteira embaixo dele)
+		for _, off in { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			local half = m.Ring.Size.Y / 2 * 0.95
+			local hit = Workspace:Raycast((plots[2].Anchors.CFrame.Rotation + m.Ring.Position) * Vector3.new(off[1] * half, 30, off[2] * half), Vector3.new(0, -60, 0), rays)
+			local y = if hit then hit.Position.Y else -99
+			worst, foot = math.max(worst, m.Ring.Position.Y - m.Ring.Size.X / 2 - y), math.min(foot, y - (m.Base.Position.Y - m.Base.Size.X / 2))
+		end
+		local at = plots[2].Anchors.CFrame:PointToObjectSpace(m.Base.Position)
+		dispute:SetAttribute("Crown", 2)
+		task.wait(H.Siren.Rise + 0.4)
+		local now = rig()
+		table.insert(r.portaria, { level, math.floor(foot * 100) / 100, math.floor(worst * 100) / 100, m:FindFirstChild("Lip") ~= nil, now ~= nil and (plots[2].Anchors.CFrame:PointToObjectSpace(now.Base.Position) - at).Magnitude < 0.05, #all() })
+		dispute:SetAttribute("Crown", 0)
+		rob(2, nil)
+		quiet_(2)
+	end
+	plots[2]:SetAttribute("BaseLevel", nil)
 	dispute:Destroy()
 end)
 
@@ -504,6 +534,8 @@ def check_screen(result):
     c = get("coroa") or []
     row(len(c) == 4 and all(x["gap"] > 0.2 for x in c), f"com a coroa em cima da casa, a sirene nasce na frente dela, sem entrar no aro (folga de {[x['gap'] for x in c]} studs)")
     row(len(c) == 4 and all((x.get("foot") or -9) > 0.1 and (x.get("under") or 9) < 3 and x["horns"] == 1 for x in c), f"e continua plantada no telhado, com um som só ({c})")
+    p = get("portaria") or []
+    row(len(p) == 3 and all(x[1] > 0.05 and 0 <= x[2] < 1.5 and x[3] is False and x[4] is True and x[5] == 1 for x in p), f"no prédio (níveis 4, 10 e 30) ela pousa em cima da portaria, sem sobrar da beirada nem as cornetas no ar, com a coroa ou sem ({p})")
     m = get("mudou") or [False, 0, 0, 0, 0]
     row(m[0] is True and m[3:] == [1, 1] and get("fim3") is True, f"comprou casa nova no meio: a sirene vai para o telhado novo e a buzina segue ({m})")
     row(get("parada") == [True, True] and get("fim4") is True, f"menos movimento: acesa e parada ({get('parada')})")

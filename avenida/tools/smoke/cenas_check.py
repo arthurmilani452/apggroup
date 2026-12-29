@@ -49,10 +49,10 @@ def wanted(name):
 
 
 def base_models():
-    """BASE_MODELS = {modelo = {{nome, x, y, z}, ...}}: o prédio, a portaria, o muro e o portão de cada minério, com os nomes e os lugares das peças dos
+    """BASE_MODELS = {modelo = {{nome, x, y, z}, ...}}: o prédio, os pavimentos, a portaria, o muro e o portão de cada minério, com os nomes e os lugares das peças dos
     modelos do Blender (o que cada nível põe a mais só existe neles: P2_, P3_, Topo2_...)."""
     with open(os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json"), encoding="utf-8") as f:
-        rows = [r for r in json.load(f) if re.fullmatch(r"(Predio|Portaria|Muralha|PortaoMinerio)[1-8]", r["name"])]
+        rows = [r for r in json.load(f) if re.fullmatch(r"(Predio|Andar|Portaria|Muralha|PortaoMinerio)[1-8]", r["name"])]
     lua = [f'["{r["name"]}"] = {{ ' + ", ".join(f'{{ "{n}", {x}, {y}, {z} }}' for n, (x, y, z) in r["part_centers"].items()) + " }" for r in rows]
     return "local BASE_MODELS: any = {\n" + ",\n".join(lua) + "\n}"
 
@@ -338,9 +338,10 @@ part("base", function(o)
 			if require(Shared.BaseUpRules).Mine(kind, child.Name) then
 				for _, d in { child, table.unpack(child:GetDescendants()) } do
 					local floor = d:FindFirstAncestorWhichIsA("Model")
+					local extra = tonumber(floor and floor:GetAttribute("Extra")) -- um pavimento simples (Andar<n>)
 					while floor and floor.Parent and floor.Parent ~= child do floor = floor:FindFirstAncestorWhichIsA("Model") end
 					-- só as peças que chegam neste nível (as de antes ficam onde estão)
-					if d:IsA("BasePart") and d.Transparency < 0.9 and require(Shared.BaseUpRules).Pick(child.Name, if floor and floor ~= child then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, data.Farm, false) then
+					if d:IsA("BasePart") and d.Transparency < 0.9 and require(Shared.BaseUpRules).Pick(child.Name, if floor and floor ~= child then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, data.Farm, false, extra) then
 						n += 1
 						if d.LocalTransparencyModifier == 1 then hidden += 1 end
 					end
