@@ -27911,6 +27911,7 @@ return HomeAlarmRules
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelBook = require(script.Parent.LevelBook)
 local LevelRules = require(script.Parent.LevelRules)
 
 local HomeGuardRules = {}
@@ -28001,6 +28002,10 @@ function HomeGuardRules.Boxes(level: any): { Box }
 	table.insert(list, { D.Kennel.X - half, D.Kennel.X + half, D.Kennel.Z - half, D.Kennel.Z + half })
 	for _, m in LevelRules.Masses(math.max(1, whole(level)), DOOR) do -- o barraco, ou o prédio e a portaria
 		table.insert(list, { m[1], m[2], DOOR + m[4], DOOR + m[5] })
+	end
+	if LevelRules.IsTower(math.max(1, whole(level))) then -- as colunas da portaria
+		local side = LevelBook.Porch.Side
+		table.insert(list, { -side[1], side[1], DOOR - side[2], DOOR + side[2] })
 	end
 	return list
 end
@@ -34202,8 +34207,15 @@ return {
 	Tower = { Z = -20.65, W = 30, D = 26, Floor = 8, Extra = 5.6, Low = 2, Back = 12, Wing = 22, Lean = { Z = -38, W = 20, Front = 18.5 } },
 	-- a portaria (Portaria<n>, da Pedra em diante), no frame da porta (a âncora Door; +Z = a praça): o volume que sai da parede do prédio com a porta da base.
 	-- Room = o hall de dentro (x0, x1, fundo), por onde a porta gira; Perch = onde a sirene do alarme pousa, em cima dela
-	-- (x, z); Lamp = a lâmpada das duas lanternas (art/blender/Portarias.py)
-	Porch = { W = 15, H = 10.5, Front = -0.05, Back = -5.65, Room = { -2.5, 2.4, -5.25 }, Perch = { -5.6, -1.6 }, Lamp = { 6.2, 9.4, 0.7 } },
+	-- (x, z). Lamps = a lâmpada da lanterna da direita de cada minério, e Hall = a luz de dentro (LAMPS e HALL do art/blender/Portarias.py). Sides = as colunas,
+	-- torres ou cristais dos dois lados, que seguram o corpo: { x, z, meia largura, altura }; a outra é o espelho. Side = até onde tudo isso vai (x, z para a frente)
+	Porch = { W = 15, H = 10.5, Front = -0.05, Back = -5.65, Room = { -2.5, 2.4, -5.25 }, Perch = { -5.6, -1.6 }, Hall = { 0.6, 6.6, -2.9 }, Side = { 10.2, 1.5 },
+		Lamps = { [2] = { 6.2, 9.3, 0.62 }, [3] = { 6.2, 9.2, 0.78 }, [4] = { 6.25, 9.4, 0.66 }, [5] = { 6.2, 9.24, 0.66 }, [6] = { 6.2, 9.32, 0.7 }, [7] = { 6.2, 9.3, 0.7 }, [8] = { 6.2, 9.35, 0.72 } },
+		Sides = {
+			[2] = { 8.66, -0.6, 0.92, 12 }, [3] = { 8.55, 0, 0.8, 11.3 }, [4] = { 8.5, 0.1, 0.78, 11.4 }, [5] = { 8.44, 0.35, 0.72, 10.7 },
+			[6] = { 8.8, 0.1, 1, 8 }, [7] = { 8.52, 0.1, 0.8, 10.4 }, [8] = { 8.6, 0, 0.86, 10.8 },
+		} :: { [number]: { number } },
+	},
 	Belts = { 1, 6, 8, 10, 13 }, -- em que nível a base ganha cada esteira (o Rate de cada uma está no Config.Treadmill.Tiers)
 	-- o que se rouba acompanha a base: quem está num nível alto ganha RobHour vezes mais pelo mesmo roubo. É quanto um bom ladrão junta por hora pelos preços de
 	-- tabela; daí em diante roubar uma hora vale o mesmo que a máquina rende nela. O valor é sempre o de quem ENTREGA: um novato com o malote de um rico ganha como novato
@@ -98591,9 +98603,12 @@ local function buildPorch(ctx: Ctx, h: House, farm: number)
 		part.Color = ctx.stake :: Color3
 	end
 	for _, s in { -1, 1 } do
-		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(s * P.Lamp[1], P.Lamp[2], P.Lamp[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
+		local lamp, post = P.Lamps[ore], P.Sides[ore]
+		local x, z = h.x0 + s * post[1], h.f + Gap + post[2]
+		span(ctx, m, "Column", x - post[3], x + post[3], SINK, post[4], z - post[3], z + post[3], tone[1], "SmoothPlastic", wall) -- a coluna do modelo segura o corpo
+		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(s * lamp[1], lamp[2], lamp[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
 	end
-	light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(0, h.oh - 0.8, P.Back / 2), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })) -- a do hall
+	light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(P.Hall[1], P.Hall[2], P.Hall[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })) -- a do hall
 end
 
 local function buildTower(ctx: Ctx, farm: number)

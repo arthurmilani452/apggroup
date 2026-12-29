@@ -232,3 +232,30 @@ def test_no_face_is_inside_out(n):
                 if normals[hit[2]].dot(way) > 1e-9:
                     wrong.append(tuple(round(q, 1) for q in hit[0]))
         assert len(wrong) <= 0.004 * seen, (n, step, len(wrong), seen, wrong[:6])
+
+
+def test_the_game_uses_the_numbers_of_the_models():
+    """O Shared/LevelBook.Porch: as lâmpadas e a luz do hall no lugar certo, e a caixa que segura o corpo dentro da coluna do modelo."""
+    import Portarias
+
+    with open(os.path.join(SHARED, "LevelBook.luau"), encoding="utf-8") as f:
+        porch = re.search(r"\n\tPorch = \{(.+?)\n\t\},\n", f.read(), re.S).group(1)
+
+    def rows(name):
+        block = re.search(rf"\b{name} = \{{(.+?)\}},? ?\}}", porch, re.S).group(1)
+        return {int(n): [float(v) for v in body.split(",")] for n, body in re.findall(r"\[(\d)\] = \{ ([^}]+?) ?(?:\}|$)", block)}
+
+    lamps, sides = rows("Lamps"), rows("Sides")
+    assert [float(v) for v in re.search(r"Hall = \{ ([^}]+) \}", porch).group(1).split(",")] == list(Portarias.HALL)
+    reach = [float(v) for v in re.search(r"Side = \{ ([^}]+) \}", porch).group(1).split(",")]
+    for n in LEVELS:
+        _model(n)
+        assert lamps[n] == pytest.approx(Portarias.LAMPS[n]), n
+        x, z, half, top = sides[n]
+        points = [p for label in _model(n) if not label.startswith("P") or not label[1].isdigit() for t in _tris(n, label) for p in t]
+        column = [p for p in points if p.x > 7.6 and 0.5 < p.y < top]
+        assert column and min(p.x for p in column) - 0.15 <= x - half and x + half <= max(p.x for p in column) + 0.15, n
+        assert min(p.z for p in column) - 0.3 <= z - half and z + half <= max(p.z for p in column) + 0.3, n
+        assert max(p.y for p in points if abs(p.x - x) < 1.4) >= top - 0.3, n
+        wide = [p for label in _model(n) for t in _tris(n, label) for p in t]
+        assert max(abs(p.x) for p in wide) <= reach[0] + 0.05, n
