@@ -284,6 +284,11 @@ local ok, err = xpcall(function()
 	tap("Primary")
 	r.shut = { #toasts, Route.Marked() == nil }
 	kiosk:SetAttribute("Closed", false) kiosk:SetAttribute("Stock", 2)
+	-- aberta, mas ela ainda corre pouco para roubar ali: diz quanto falta, e não traça. Treinou: traça
+	table.clear(toasts)
+	tap("Primary")
+	r.slow = { toasts[1], Route.Marked() == nil, #toasts }
+	Panel.Update(snapshot({ Trophies = some, Album = { Took = {}, Wait = 1, Percent = 1 }, Wallet = 5, Treadmill = { Tier = 1, Level = 80, Bar = 0 } }))
 	tap("Primary")
 	task.wait(0.5)
 	r.route = { Route.Marked(), find("ShelfPanelScrim") == nil }
@@ -500,6 +505,8 @@ def check_screen(result):
     t = get("tutorial") or ["", False, "?"]
     row(t[1] is True and bool(t[0]), f"no tutorial não traça rota ({t})")
     row(get("shut") == [1, True], f"loja fechada: avisa e não traça ({get('shut')})")
+    slow = get("slow") or ["", False, 0]
+    row("90 km/h" in str(slow[0]) and slow[1] is True and slow[2] == 1, f"quem corre pouco para aquela loja: diz quanto falta, e não traça ({slow})")
     row(get("route") == ["Quiosque", True] and (get("going") or [0, 1])[0] == (get("going") or [0, 1])[1] and get("stopped") is True, f"traça a rota, o álbum sai da frente, e o botão vira o de parar ({get('route')}, {get('going')})")
     row(get("ready") == ["PÁGINA FECHADA!", "PEGAR"] and (get("took") or [0])[:3] == [1, "Padaria", 1] and get("gone") is True, f"o PEGAR pede uma vez, avisa e some com o State novo ({get('took')})")
     old = get("old") or ["", "", ""]

@@ -1157,11 +1157,12 @@ task.spawn(function() ok, err = pcall(function()
 	-- o começo de quem é novo (Config.Start): o número dourado com a palavra TURBO do lado, e a pílula das notas sozinha no meio
 	r.start = { spots = {}, pills = {} }
 	do
-		local new = snapshot({ Tutorial = 1, Wallet = 0, Income = 2, Weapons = { Soco = 1 }, Parts = 0, Decoders = {} })
+		local new = snapshot({ Tutorial = 3, Wallet = 0, Income = 2, Weapons = { Soco = 1 }, Parts = 0, Decoders = {} })
 		local speed = hudGui.Stats.Speed
 		local value, tag = speed.Value, speed.Turbo
 		r.start.before = { tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
-		player:SetAttribute("Tutorial", 1)
+		player:SetAttribute("Tutorial", 3) -- as notas aparecem na volta para casa, com o malote nas costas
+		body:SetAttribute("Carrying", 60)
 		body:SetAttribute("BaseWalkSpeed", Config.Start.Speed)
 		player:SetAttribute("Turbo", true)
 		Lesson.Notes = function() return true end
@@ -1173,7 +1174,7 @@ task.spawn(function() ok, err = pcall(function()
 			Hud.Place()
 			Lesson.SetTop(Hud.CenterTop())
 			Route.Update(new) Hud.Update(new) Lesson.Update(new)
-			task.wait(0.8) -- a loja é procurada de tempos em tempos; achou, a pílula fala das notas
+			task.wait(0.8) -- a base é procurada de tempos em tempos; achou, a pílula fala das notas
 			game_(s[1])
 			r.start.pills[s[1]] = lesson.Pill.Visible and lesson.Pill:FindFirstChild("Text", true).Text
 			r.start.spots[s[1]] = { pill = spot(lesson.Pill), left = spot(hudGui.Left), clock = spot(stock), stats = spot(hudGui.Stats) }
@@ -1188,6 +1189,7 @@ task.spawn(function() ok, err = pcall(function()
 		r.start.off = { value.Text, tag.Visible, value.TextColor3 == UIKit.Colors.Gold }
 		body:SetAttribute("BaseWalkSpeed", 31.2)
 		Lesson.Notes = nil
+		body:SetAttribute("Carrying", 0)
 	end
 	lesson:Destroy()
 	lesson = nil
@@ -1749,7 +1751,7 @@ def check(result):
     row(len(words) == 5 and all(0 < q[0] <= min(q[1], q[4] - 4) and 0 < q[2] <= q[3] for q in words),
         f"o número acaba antes da palavra e ela cabe no lugar dela, em toda tela ({words})")
     pills = st.get("pills") or {}
-    row(len(pills) == 5 and all(t == ("1/5  Follow the cash!" if n.endswith("_en") else "1/5  Siga as notas!") for n, t in pills.items()),
+    row(len(pills) == 5 and all(t == ("2/3  Follow the cash home!" if n.endswith("_en") else "2/3  Siga as notas até a base!") for n, t in pills.items()),
         f"com as notas no chão a pílula manda seguir as notas ({pills})")
     apart = lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
     spots = st.get("spots") or {}
