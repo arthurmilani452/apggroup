@@ -1358,6 +1358,9 @@ for name, start in
 		HomeInside = Home.Inside,
 		HomeScene = Home.Scene,
 		Floors = Home.Floors.Start,
+		ScaffoldFX = function() -- a obra do próximo nível no alto de cada base, e o palete do lado da porta do dono
+			require(script.Parent:WaitForChild("ScaffoldFX")).Start()
+		end,
 		HomeDogs = function() -- o cachorro de cada base; a casinha vazia abre o painel dos guardas
 			local dogs, guards = require(script.Parent:WaitForChild("HomeDogs")), require(script.Parent:WaitForChild("GuardPanel"))
 			guards.Stage = dogs.Stage -- trocou o visual: dá para filmar ele se transformando agora?

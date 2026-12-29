@@ -1003,10 +1003,10 @@ local function watch(plot: Instance)
 	end
 end
 
--- a festa de agora (as conferências): "asked", "waiting", "playing", "later" (espera a pessoa entrar em casa) ou nil
-function BaseUp.Stage(): string?
+-- a festa de agora (a obra do próximo nível, o ScaffoldFX, e as conferências): "asked", "waiting", "playing", "later" (espera a pessoa entrar em casa) ou nil; e, tocando, o segundo dela
+function BaseUp.Stage(): (string?, number?)
 	local show = current or later
-	return if show then show.stage else nil
+	return if show then show.stage else nil, if show and show.stage == "playing" then os.clock() - show.t0 else nil
 end
 
 function BaseUp.Start()

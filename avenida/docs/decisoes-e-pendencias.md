@@ -1822,3 +1822,19 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Continuam com o estouro:** as festas (chuva de dinheiro, esteira nova, fuga da cadeia, senha) e as palavras curtas do bote do policial.
 - **Medidas:** `Config.UI.LootTag`, iguais às da `FICHA` em `art/telas3d/pecas.py`. **Regra:** `loottag_spec` (três telas, duas línguas, todas as lojas abertas).
 - **Falta:** enviar a imagem `toy_ficha` ao Roblox antes de publicar.
+
+## O próximo andar à vista (29/12/2026, ramo `andar-a-vista`, ainda não publicado)
+
+- **O pedido do dono:** uma lista de coisas para a criança querer continuar jogando e voltar no dia seguinte. Esta é a primeira das cinco que ele aprovou: olhar para casa e ver quanto falta.
+- **O que faz:** no alto de cada base com dono há a obra do próximo nível, um andaime de brinquedo. Ela enche uma fileira de tijolos a cada sexto do preço, com o material do nível que vem. Todo mundo vê. Com o dinheiro inteiro na carteira, a sexta fileira entra e a obra ganha a fita de inauguração com o laço e duas bandeirinhas. Ao melhorar a base, a festa de sempre tira a obra junto com o telhado antigo, e a do nível seguinte aparece quando a festa acaba.
+- **De perto, só para o dono:** um palete de tijolos do lado da porta mostra a mesma etapa, porque do quintal não se vê o alto de um prédio. Cheio, ele vira um presente de laço. Não há tela nem texto novo: o botão MELHORAR e o bilhete do próximo prêmio já mostram o número.
+- **Decisão O1: o servidor publica só a etapa** (`NextFloor`, de 0 a 6, no terreno), junto do `Flow` e do `BaseLevel`, no laço de 1 segundo que já existia. Nada do dinheiro de ninguém. A conta é a do preço que o botão cobra (`LevelRules.Next`).
+- **Decisão O2: não há obra** no nível 30, em terreno vago nem na casa de quem está fora do jogo (a ficha dele não tem carteira, de propósito).
+- **Decisão O3: gastou, a fileira só se apaga.** Sem som, sem aviso, nada que pareça castigo. A que entra cai, dá um pulinho e faz um toque baixo, só para o dono.
+- **Decisão O4: a coroa da avenida sobe um pouco em cima da obra** (`ScaffoldRules.Crown`, menos de 9 studs), para a parede pronta não a tapar de quem está no meio da praça. De muito perto, a parede cobre a borda de baixo dela.
+- **As cores:** o tijolo é o tom claro do minério que vem, para se destacar do andar de baixo. A fita é vermelha, e creme no Ferro e no Rubi. Os canos são amarelos, e azuis no Ouro.
+- **O peso:** 2.454 triângulos o andaime, 1.156 cada fileira, 854 a fita e 2.372 o palete. Uma base pronta tem perto de 10 mil, e o palete só existe na tela do dono. Parada, a obra não gasta quadro nenhum. A mais de 620 studs ela não existe (320 nos gráficos leves, que também tiram o guincho e as juntas).
+- **Arquivos:** `Shared/ScaffoldRules` (as contas), `Shared/ScaffoldLook` (a obra em peças simples, enquanto os modelos não têm ID), `ScaffoldFX` (a tela) e `art/blender/Andaime.py`. Fora deles: três linhas no `Plots`, o segundo da festa no `BaseUp.Stage` e a altura da coroa no `CrownFX`.
+- **Regras:** `obra_spec` (os 30 níveis: a etapa, o lugar, a coroa, as peças do tamanho do modelo) e `obra_tela_spec` (a tela de verdade num mundo de mentira). No servidor do Roblox: `obra_check.py`. As fotos: `tools/preview/andaime.py`.
+- **Falta:** enviar os modelos `AndaimeBase`, `AndaimeFileira`, `AndaimeLaco` e `AndaimePalete` ao Roblox e pôr os números no `Config.Models` antes de publicar. Sem eles o jogo funciona com as peças simples.
+- **Não provado:** os modelos do Blender dentro do Roblox (só as peças simples rodaram lá), o som, e gente jogando.

@@ -195,7 +195,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # a portaria do prédio, uma por minério da Pedra em diante
            "Portarias",
            # as salas dos andares por dentro (Shared/FloorLayout), uma por minério da Pedra em diante, cada uma um lugar diferente
-           "AndaresDentro"]
+           "AndaresDentro",
+           # a obra do próximo nível, no alto do prédio (Shared/ScaffoldRules): o andaime, uma fileira de tijolos e a fita de inauguração
+           "Andaime"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau e o WeaponClipsZoeira.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
@@ -204,7 +206,7 @@ STATS = os.path.join(lp.OUT, "models.json")
 SHEET = os.path.join(HERE, "preview.jpg")
 
 
-def contact_sheet(stats, path, cell=300, columns=5):
+def contact_sheet(stats, path, cell=300, columns=8):  # (um JPEG tem no máximo 65.535 de altura)
     from PIL import Image, ImageDraw, ImageFont
 
     rows = (len(stats) + columns - 1) // columns

@@ -1,6 +1,6 @@
 --[[
-	A DISPUTA na tela, fora do Roblox: a coroa (CrownFX), o gato (TapFX) e o tênis (ShoeFX) são os do jogo, com o MalaModel e o DisputeLook de verdade; os sete terrenos,
-	as pessoas, a câmera, os sons e as partículas são de mentira e ficam anotados. Quem usa: tests/disputa_tela_spec.
+	A DISPUTA na tela, fora do Roblox: a coroa (CrownFX), o gato (TapFX), o tênis (ShoeFX) e a obra do próximo nível (ScaffoldFX) são os do jogo, com o MalaModel e o DisputeLook de verdade; os sete terrenos,
+	as pessoas, a câmera, os sons e as partículas são de mentira e ficam anotados. Quem usa: tests/disputa_tela_spec e obra_tela_spec.
 	  local w = require(isto)(readFile, load, "CrownFX", { models? = { [nome] = { { "Rótulo_COR_Material", centro, tamanho } } }, levels? = { a casa de cada terreno } })
 	  w.start()                    liga o módulo (o Start dele roda como no jogo, com as esperas dele)
 	  w.step(dt) · w.run(s, fn?)   um quadro · vários, chamando fn(dt) depois de cada um
@@ -13,13 +13,14 @@
 	  w.floor(x, z)                a altura do chão (o raio da tela acha esta)
 	  w.find(nome) -> { modelo }   o que a tela pôs em cena com esse nome · w.at(modelo) = o CFrame dele (pela primeira peça)
 	  w.sounds, w.puffs, w.templates, w.films, w.warns     o que tocou, na ordem, com t = o segundo
+	  w.party, w.partyAt           a festa de "melhorou a base" (BaseUp.Stage): em que pé está e o segundo dela
 	  w.still, w.low, w.calm, w.eye                        "menos movimento", gráficos leves, ninguém ocupado, a câmera
 ]]
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 
 local SCREENS = "StarterPlayer/StarterPlayerScripts/"
-local REAL: { [string]: string } = { CrownFX = SCREENS, TapFX = SCREENS, ShoeFX = SCREENS, MalaModel = SCREENS, DisputeKit = SCREENS }
+local REAL: { [string]: string } = { CrownFX = SCREENS, TapFX = SCREENS, ShoeFX = SCREENS, ScaffoldFX = SCREENS, MalaModel = SCREENS, DisputeKit = SCREENS }
 local CFrame, Vector3, Vector2, Color3, Enum = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.Color3, roblox.Enum
 local UTC = 1700000000 -- o relógio do servidor quando w.now = 0
 
@@ -440,6 +441,7 @@ return function(readFile: (string) -> string, load: (string) -> any, module: str
 			end,
 		},
 		TreadmillFX = { FrameOf = frameOf },
+		BaseUp = { Stage = function() return w.party, w.partyAt end },
 		Cutscenes = { Film = function(at, extra)
 			if w.refuse or w.film then
 				return false
