@@ -34,6 +34,24 @@ return function(t)
 	t.check(string.find(combat, "Training = Registry.Treadmill ~= nil and Registry.Treadmill.Training(player)", 1, true) ~= nil
 		and string.find(combat, 'Chased = player:GetAttribute("Chased") == true', 1, true) ~= nil, "o servidor diz quem treina e quem foi visto")
 
+	-- a primeira volta da lição, da loja até a primeira entrega: com o malote nas costas o novato não pode revidar, então ninguém bate nele, e ele não bate em ninguém
+	local Steps = t.require("ReplicatedStorage/Shared/Config").Start.Steps
+	t.check(CB.Learning(1, nil) and CB.Learning(Steps, "shop") and CB.Learning(2, "loot"), "da loja até a primeira entrega")
+	t.check(not CB.Learning(Steps + 1, "shop") and not CB.Learning(99, nil) and not CB.Learning(nil, "shop"), "entregou (ou ninguém disse o passo): vale tudo")
+	t.check(not CB.Learning(2, "invasion") and not CB.Learning(2, "treasure"), "com o que é de outra pessoa nas costas ele é um ladrão como os outros")
+	t.check(not CB.CanHit(a, p({ Id = 2, Learning = true, Carrying = true }), 10), "ninguém derruba o novato no primeiro malote dele")
+	t.check(not CB.CanHit(p({ Id = 1, Learning = true }), v, 10), "e ele não bate em ninguém enquanto isso")
+	t.check(string.find(combat, 'Learning = CombatRules.Learning(player:GetAttribute("Tutorial"), if bag then bag.Kind else nil)', 1, true) ~= nil, "o servidor diz quem está aprendendo")
+
+	-- a espera: a mesma arma, o Cooldown dela; outra, o SwapWait desde o último golpe
+	t.check(CB.Ready({}, "Pistola", 10), "quem ainda não bateu, bate")
+	t.check(not CB.Ready({ Soco = 10 }, "Soco", 10.4) and CB.Ready({ Soco = 10 }, "Soco", 10.5), "a mesma arma: o intervalo dela")
+	t.check(not CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.7) and CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.8), "trocou de arma: espera o golpe de antes acabar")
+	t.check(CB.Ready({ LancaRede = 10 }, "TacoAluminio", 10.8) and not CB.Ready({ LancaRede = 10, TacoAluminio = 10.8 }, "LancaRede", 12), "a rede ainda serve para prender e bater com outra, e continua descansando")
+	t.check(CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.7, 0.85), "com a folga da rede")
+	t.check(string.find(combat, "if not CombatRules.Ready(times, weaponId, now, Config.Combat.CooldownSlack) then", 1, true) ~= nil
+		and string.find(t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/AttackInput.luau"), "if not CombatRules.Ready(lastSent, weaponId, now) then", 1, true) ~= nil, "o servidor e a tela usam esta conta")
+
 	t.eq(CB.Damage("PeDeCabra", 1, false, "gate"), 66)
 	t.eq(CB.Damage("PeDeCabra", 1, false, "player"), 34)
 	t.eq(CB.Damage("Soco", 1, false, "gate"), 5, "no portão, o soco vale o de sempre")

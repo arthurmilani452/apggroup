@@ -504,6 +504,7 @@ local function resolveHit(instance: Instance, hitPoint: Vector3): Target?
 end
 
 local function combatantOf(player: Player, character: Model, root: BasePart): any
+	local bag = if Registry.Carry and Registry.Carry.Get then Registry.Carry.Get(player) else nil
 	return {
 		Id = player.UserId,
 		Knocked = character:GetAttribute("Knocked") == true,
@@ -512,6 +513,7 @@ local function combatantOf(player: Player, character: Model, root: BasePart): an
 		Carrying = num(character, "Carrying", 0) > 0,
 		Training = Registry.Treadmill ~= nil and Registry.Treadmill.Training(player),
 		Chased = player:GetAttribute("Chased") == true,
+		Learning = CombatRules.Learning(player:GetAttribute("Tutorial"), if bag then bag.Kind else nil),
 	}
 end
 
@@ -902,8 +904,7 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 		times = {}
 		lastAttack[player] = times
 	end
-	local last = times[weaponId]
-	if last and now - last < def.Cooldown * Config.Combat.CooldownSlack then
+	if not CombatRules.Ready(times, weaponId, now, Config.Combat.CooldownSlack) then
 		return
 	end
 	times[weaponId] = now

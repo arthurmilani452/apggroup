@@ -855,7 +855,7 @@ Config.Police = {
 	Max = 9,
 	Speed = { [2] = 21, [3] = 27, [4] = 33, [5] = 39, [6] = 45 },
 	Patrol = 12, -- o passo da ronda, no máximo (studs/s; até ela, metade da Speed): ele anda; correr é só atrás de alguém
-	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
+	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 3 chinelos, no Deserto com 3 tacos, na
 	-- Neon com 3 pés de cabra e no Centro Financeiro com 3 tacos de alumínio; subiu junto com as armas em 29/12); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria:
 	-- 5 na Praia, 4 no Deserto e na Neon, 3 no Bairro Nobre e no Centro Financeiro). A fuga com estes números está no tests/policefuga_spec
 	Health = { [2] = 60, [3] = 68, [4] = 76, [5] = 100, [6] = 110 },
@@ -1261,9 +1261,11 @@ Config.Carry = {
 -- Damage = o fôlego que tira de gente, de policial e de segurança (na estrela 1; 29/12: o dono pediu armas mais fortes, "principalmente a primeira": o soco era 5, 20
 -- acertos para derrubar um novato, e agora são 8); quando ele muda, a vida do outro lado muda junto (Config.Police.Health, Config.Guards, os cachorros do HomeGuards e o
 -- Heavy dos rivais). Gate = o que tira do portão da base, que não mudou: o portão e os chefões (o carro-forte e o DELEGADO ROBÔ) não ficam mais fáceis com arma forte
+-- Arma comprada derruba mais depressa que o soco de graça, em qualquer degrau (tests/equilibrio_spec): o Chinelo empatava com ele (era 19) e a Bazuca, a mais cara de todas,
+-- demorava mais (esperava 3 s por tiro). A rede batia menos que o Chinelo (era 16)
 Config.Weapons = {
 	Soco = { Index = 1, Kind = "Melee", Damage = 13, Gate = 5, Range = 5, Cooldown = 0.5, Price = 0, Knockback = 2.5, Lift = 7, Enabled = true },
-	Chinelo = { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 150, Worth = 500, Returns = true, Enabled = true }, -- custava 500 até 29/12: a primeira arma vem logo depois da primeira entrega. Worth = o valor de que saem os preços dos minérios dela, que ficaram iguais
+	Chinelo = { Index = 2, Kind = "Ranged", Damage = 21, Gate = 8, Range = 15, Cooldown = 0.7, Price = 150, Worth = 500, Returns = true, Enabled = true }, -- custava 500 até 29/12: a primeira arma vem logo depois da primeira entrega. Worth = o valor de que saem os preços dos minérios dela, que ficaram iguais
 	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 27, Gate = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
 	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 34, Gate = 66, Range = 6, Cooldown = 0.8, Price = 25000, Blueprint = true, Enabled = true },
 	Estilingue = { Index = 5, Kind = "Ranged", Damage = 30, Gate = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
@@ -1271,11 +1273,11 @@ Config.Weapons = {
 	Pistola = { Index = 7, Kind = "Ranged", Damage = 38, Gate = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
 	-- a rede prende as pernas por Root s (dá para bater e pular no lugar) e quem saiu dela fica Free s sem poder ser preso de novo; no policial, no segurança e no
 	-- ladrão rival é o mesmo tempo parado da casca de banana
-	LancaRede = { Index = 8, Kind = "Ranged", Damage = 16, Gate = 10, Range = 50, Cooldown = 6, Price = 15000000, Root = 2, Free = 8, Enabled = true },
+	LancaRede = { Index = 8, Kind = "Ranged", Damage = 34, Gate = 10, Range = 50, Cooldown = 6, Price = 15000000, Root = 2, Free = 8, Enabled = true },
 	-- a espuma abre em leque: pega até Most pessoas a até Range, dentro de Spread graus; Kick = o coice em quem atirou (studs/s)
 	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 55, Gate = 45, Range = 20, Cooldown = 1.2, Price = 60000000, Knockback = 18, Spread = 34, Most = 3, Kick = 26, Enabled = true },
 	-- o maço estoura onde bate: quem está a até Radius dali também leva. (Sem Planta: ela só caía na loja da Zona 7, que ainda não abriu; é só dinheiro)
-	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 62, Gate = 60, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12, Knockback = 8, Enabled = true },
+	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 62, Gate = 60, Range = 120, Cooldown = 1.6, Price = 250000000, Radius = 12, Knockback = 8, Enabled = true },
 }
 -- A estrela do save (Weapons[id]) é o DEGRAU da arma, de 1 a 8, um minério cada (Shared/LevelBook.Ores: Madeira, Pedra, Ferro, Aço, Ouro, Esmeralda, Rubi, Diamante).
 -- Até a Old é a conta de sempre: DamagePerStar a mais por estrela, e o preço = MoneyPct do preço da arma vezes os degraus já subidos. Daí em diante a força sobe
@@ -1295,6 +1297,7 @@ Config.Combat = {
 	OwnerHomeMult = 0.5,
 	RegenTick = 0.25, -- de quanto em quanto tempo o servidor devolve fôlego (s)
 	CooldownSlack = 0.85, -- o servidor aceita o golpe com 85% do intervalo (jitter de rede)
+	SwapWait = 0.8, -- bateu com uma arma: com OUTRA, só depois de tanto (s). Sem isso, bazuca, escopeta e taco um atrás do outro derrubavam qualquer pessoa na hora
 	AttackRate = 8, -- pedidos de ataque por segundo por jogador (o intervalo da arma é conferido depois)
 	RangeSlack = 1.5, -- folga no alcance corpo a corpo (studs; latência)
 	-- golpe e tiro atravessam peça com Transparency a partir disto (zonas, gatilhos e as caixas invisíveis da

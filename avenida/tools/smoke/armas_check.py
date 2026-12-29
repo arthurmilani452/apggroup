@@ -682,6 +682,29 @@ local ok, err = xpcall(function()
 	local found = {}
 	for _, where in { me.Bag, me.Character } do for _, t in where:GetChildren() do if t.Name == "Pistola" then table.insert(found, t:GetAttribute("Star")) end end end
 	r.regear = { #found, found[1], me.Character:GetAttribute("Fist") }
+
+	-- 7) trocar de arma no meio: o tiro da outra só sai depois do SwapWait; e o novato no primeiro malote não leva pancada
+	at = corner()
+	me, victim = person(at), person(at + Vector3.new(0, 0, -5))
+	hold(me, "BazucaGrana", 1)
+	attack:Fire(me, "BazucaGrana", chest(victim.Character))
+	me.Character.BazucaGrana.Parent = me.Bag
+	hold(me, "Pistola", 1)
+	attack:Fire(me, "Pistola", chest(victim.Character))
+	r.swap = { lost(victim) }
+	task.wait(Config.Combat.SwapWait + 0.05)
+	attack:Fire(me, "Pistola", chest(victim.Character))
+	table.insert(r.swap, lost(victim))
+	at = corner()
+	me, victim = person(at), person(at + Vector3.new(0, 0, -4))
+	victim:SetAttribute("Tutorial", Config.Start.Steps)
+	victim.Character:SetAttribute("Carrying", 60)
+	attack:Fire(me, "Soco", chest(victim.Character))
+	r.learner = { lost(victim) }
+	victim:SetAttribute("Tutorial", Config.Start.Steps + 1)
+	task.wait(0.55)
+	attack:Fire(me, "Soco", chest(victim.Character))
+	table.insert(r.learner, lost(victim))
 end, function(e) return tostring(e) .. " " .. debug.traceback() end)
 r.err = if ok then false else tostring(err)
 place:Destroy()
@@ -720,15 +743,17 @@ def check_server(result):
             + "; ".join(" ".join("-" if weapon == "LancaRede" and z == 0 else str(blows[s, z]) for z in (0, 2, 3, 4, 5, 6)) + ("" if weapon == "LancaRede" else f" ({got[s, 0][1]:.1f} s a pessoa)") for s in (1, 3, 8))
             + (" (a pessoa ela só prende: o fôlego volta antes do tiro seguinte)" if weapon == "LancaRede" else ""))
     net = r.get("net") or [9, False, 0, 0, 0]
-    row(net[0] == 0 and net[1] is True and net[2] == 16 and 1.9 <= net[3] <= 2.2 and net[4] == 16, f"a rede: tira {net[2]}, as pernas param por {net[3]:.2f} s e voltam a {net[4]}")
+    row(net[0] == 0 and net[1] is True and net[2] == 34 and 1.9 <= net[3] <= 2.2 and net[4] == 16, f"a rede: tira {net[2]}, as pernas param por {net[3]:.2f} s e voltam a {net[4]}")
     again = r.get("netAgain") or [False, 0, 0]
-    row(r.get("netRest") == 16 and again[0] is True and again[1] == 16 and again[2] > 0, "a rede de novo antes da hora não sai, e quem acabou de sair dela leva o tiro mas não fica preso")
+    row(r.get("netRest") == 34 and again[0] is True and again[1] == 16 and again[2] > 0, "a rede de novo antes da hora não sai, e quem acabou de sair dela leva o tiro mas não fica preso")
     row(r.get("netGuard") == [2, True], f"o segurança na rede fica parado pelo tempo dela {r.get('netGuard')}")
     fan = r.get("fan") or []
     row(fan == [55, 55, 55, 0, 0, 0, 0] and r.get("kick") is True and r.get("pushed") is True, f"a espuma pega os três da frente, empurra, e o coice é de quem atirou {fan}")
     burst = r.get("burst") or []
     row(burst == [62, 62, 0, 0, 62], f"o maço pega quem está em volta de onde bateu; longe ou atrás da parede, não {burst}")
     row(abs((r.get("cheat") or 0) - 60.8) < 0.001, f"sem ter a arma ou sem ela na mão, nada; o dano é o do save, não o da ferramenta ({r.get('cheat')})")
+    row(r.get("swap") == [62, 100], f"bateu com a bazuca e puxou a pistola: o tiro dela espera o golpe de antes acabar {r.get('swap')}")
+    row(r.get("learner") == [0, 13], f"o novato no primeiro malote não leva pancada; entregou, leva como todos {r.get('learner')}")
     row(r.get("regear") == [1, 4, 5], f"subiu de degrau: uma ferramenta só, com a cara nova, e o punho também {r.get('regear')}")
     noise = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Combat|Pace)", q["text"])]
     row(not noise, f"o Output fica sem erro nem aviso {[q['text'][:300] for q in noise[:4]]}")

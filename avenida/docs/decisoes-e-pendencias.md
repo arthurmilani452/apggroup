@@ -804,6 +804,23 @@ O dono: "ta tendo que bater demais nos policias e os policiais tem que bater dem
 - **Decisão B2: o pasteleiro do Bairro continua sem bater**, e o tutorial continua sem polícia.
 - **Não conferido:** nenhuma briga foi vista com jogador de verdade.
 
+## Armas conferidas uma por uma (29/12/2026, no ramo `armas-certas`, ainda não publicado)
+
+O dono: "verifique o jogo, veja se tem algum bug ou melhorias na economia, velocidade, força dos objetos". As contas ficam no `tests/equilibrio_spec` (com `AVENIDA_TABELA=1` ele escreve as tabelas inteiras).
+
+| Para derrubar | Antes | Agora |
+|---|---|---|
+| Uma pessoa sem melhoria, com o Chinelo (com o soco de graça) | 3,5 s (3,5 s) | 2,8 s (3,5 s) |
+| O policial da Praia, com o Chinelo | 4 golpes | 3 golpes |
+| Uma pessoa com o fôlego todo, com a Bazuca (com o soco) | 9 s (7,5 s) | 4,8 s (7,5 s) |
+| Uma pessoa, trocando de arma a cada golpe | na hora | 0,8 s |
+
+- **Decisão AC1: arma comprada nunca derruba mais devagar que o soco.** Chinelo 19 → 21; a Bazuca espera 1,6 s em vez de 3 s; a Lança-Rede tira 34 em vez de 16 (batia menos que o Chinelo). Nenhum preço mudou e ninguém perdeu nada.
+- **Decisão AC2: a mão é uma só** (`Config.Combat.SwapWait`, 0,8 s; `CombatRules.Ready`, no servidor e na tela). A espera era de cada arma: bazuca e escopeta, uma atrás da outra, derrubavam qualquer pessoa sem dar tempo de nada. A rede seguida do taco continua valendo.
+- **Decisão AC3: ninguém bate no novato até a primeira entrega dele** (`CombatRules.Learning`), e ele também não bate em ninguém. Com o malote nas costas não dá para revidar, e a polícia, os seguranças e os rivais já poupavam quem está na lição; os outros jogadores, não. (Quantas vezes isso aconteceu não se sabe: não há registro.) Quem leva o cofre ou o tesouro de outra pessoa não entra nisso.
+- **A prova da fuga estava com a polícia devagar:** desde a velocidade mínima o policial acelera com as pernas de quem foge, e o `policefuga_spec` não sabia. Refeita: quem tem a velocidade da zona escapa em 92 a 100% das vezes. Nas zonas 5 e 6 desviar do bote já quase não ajuda.
+- **Conferido** no servidor do Roblox (`armas_check`), sem jogador de verdade.
+
 ## Hacker na vitrine do Lendário (24/12/2026, publicado na versão 406)
 
 O dono mudou o desenho: a tranca com pistões saiu das portas das lojas, e o hacker foi para dentro, só na vitrine do item Lendário das cinco lojas grandes (ele aparece em 20% das rodadas). As lojas ficam abertas, como sempre foram. Os números ficam em `Config.Hacker`; as contas, em `Shared/HackRules`; quem manda é o servidor, `Game/Hacker` (a sessão) e `Game/Loot` (o item e a entrega); a tela é `HackScreen`, `HackGame` e `VaultLock`; a cena é `Shared/RobItemsHack`.

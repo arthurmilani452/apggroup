@@ -129,7 +129,7 @@ local function attack(tool: Tool?)
 		return
 	end
 	local now = os.clock()
-	if now - (lastSent[weaponId] or 0) < def.Cooldown then
+	if not CombatRules.Ready(lastSent, weaponId, now) then -- a mesma conta do servidor: a espera da arma, e a de quem acabou de bater com outra
 		return
 	end
 	lastSent[weaponId] = now

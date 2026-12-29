@@ -4,11 +4,12 @@ local Formulas = require(script.Parent.Formulas)
 
 local CombatRules = {}
 
--- a, v = { Id, Knocked, ProtectedUntil, InPlaza, Carrying, Training, Chased }
+-- a, v = { Id, Knocked, ProtectedUntil, InPlaza, Carrying, Training, Chased, Learning }
 -- Training: correndo na PRÓPRIA esteira (Treadmill.Training), que fica do lado de fora do muro. Quem treina não bate, e ninguém bate em
 -- quem treina, menos em quem está com o malote nas costas ou foi visto roubando (Chased): a esteira não é esconderijo.
+-- Learning: a primeira entrega de quem é novo (CombatRules.Learning). Com o malote nas costas ele não pode revidar: ninguém bate nele, e ele não bate em ninguém.
 function CombatRules.CanHit(a, v, now: number): boolean
-	if a.Id == v.Id or a.Knocked or a.Carrying or a.Training then
+	if a.Id == v.Id or a.Knocked or a.Carrying or a.Training or a.Learning or v.Learning then
 		return false
 	end
 	if v.Training and not v.Carrying and not v.Chased then
@@ -19,6 +20,24 @@ function CombatRules.CanHit(a, v, now: number): boolean
 	end
 	if v.InPlaza and not v.Carrying then
 		return false
+	end
+	return true
+end
+
+-- ainda está na primeira volta da lição, da loja até a primeira entrega? step = o atributo Tutorial (nil = ninguém disse: não). Quem leva o que é de outra
+-- pessoa (o cofre, um andar ou um tesouro dela) não está aprendendo: leva pancada como todo ladrão
+function CombatRules.Learning(step: any, bagKind: string?): boolean
+	return type(step) == "number" and step <= Config.Start.Steps and bagKind ~= "invasion" and bagKind ~= "treasure"
+end
+
+-- a arma já pode bater? times = quando cada uma bateu pela última vez (segundos, por arma). A mesma espera o Cooldown dela; outra, o Config.Combat.SwapWait
+-- desde o último golpe: a mão é uma só, e trocar de arma não deixa derrubar mais rápido que a melhor delas. part = a parte da espera que vale (a folga da rede)
+function CombatRules.Ready(times: { [string]: number }, weaponId: string, now: number, part: number?): boolean
+	for id, at in times do
+		local wait = if id == weaponId then Config.Weapons[id].Cooldown else Config.Combat.SwapWait
+		if now - at < wait * (part or 1) then
+			return false
+		end
 	end
 	return true
 end
