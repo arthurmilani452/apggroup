@@ -21,6 +21,7 @@ local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MissionRules = require(ReplicatedStorage.Shared.MissionRules)
 local Rules = require(ReplicatedStorage.Shared.TreasureRules)
+local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 local Registry = require(script.Parent.Registry)
 
@@ -100,7 +101,7 @@ function Treasures.Make(deps: Deps)
 			Slots = Rules.Slots(data.House),
 			Income = income(data.Treasures, data),
 			Times = LevelRules.Scale(LevelRules.Level(data)), -- quantas vezes o rendimento de cada um cresceu com a base (a tela mostra já com ele)
-			Next = Rules.Next(data.Treasures, data.House, MissionRules.Zone(data.Weapons)),
+			Next = Rules.Next(data.Treasures, data.House, MissionRules.Zone(data.Weapons, SpeedGate.Kmh(data))), -- (a seta da rua leva até a loja dele: só onde a pessoa já pode roubar)
 		}
 	end
 

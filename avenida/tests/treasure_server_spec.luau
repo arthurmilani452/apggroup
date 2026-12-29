@@ -53,6 +53,15 @@ return function(t)
 		return Rules.Encode(p.profile.Data.Treasures, p.profile.Data.House)
 	end
 
+	---------------------------------------------------------------- o próximo que a tela manda buscar fica onde ela já pode roubar: a arma e a velocidade (SpeedGate)
+	do
+		local w = world()
+		local ana = w.join(1, "Ana", { weapons = { Soco = 1, Chinelo = 1 }, items = { one("Coxinha") } })
+		t.eq(w.sys.State(ana).Next.Zone, 1, "o chinelo já serve para a praia, mas quem começa ainda não corre o bastante")
+		ana.profile.Data.Treadmill = { Tier = 1, Level = 5, Bar = 0 }
+		t.eq(w.sys.State(ana).Next.Zone, 2, "com 90 km/h, a praia")
+	end
+
 	---------------------------------------------------------------- a primeira entrega da vida traz o primeiro, mesmo sendo dinheiro
 	do
 		local w = world()
