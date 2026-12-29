@@ -848,7 +848,7 @@ def cook(armature, name):
 
 
 HEAD = '''--[[
-	NOME (ModuleScript em ReplicatedStorage.Shared): os golpes QUAIS, animados no Blender, já assados nas juntas do R15 e com os quadros reduzidos.
+	%s (ModuleScript em ReplicatedStorage.Shared): os golpes %s, animados no Blender, já assados nas juntas do R15 e com os quadros reduzidos.
 	NÃO MEXER À MÃO: quem escreve este arquivo é o avenida/art/blender/Golpes.py (rode python3 avenida/art/blender/Golpes.py). Quem lê é o WeaponMoves.
 	[movimento] = { Weapon, Length, Hit, Show, Lead, Sweep, Priority, In, Out, Special = é o terceiro golpe, Slam = bate no chão, Whole = corpo inteiro,
 	                Joints = { [junta] = "milésimos x y z [px py pz]|..." em graus e studs; "Grip" é a arma na mão }, Turn = o pião, Pull = a borracha }
@@ -874,7 +874,7 @@ def write(done):
 
 def pack(file, path, done, names):
     which = "das sete armas de sempre" if file == "WeaponClips" else "das três de zoeira (a Lança-Rede, a Escopeta de Espuma e a Bazuca de Grana)"
-    lines = [HEAD.replace("NOME", file).replace("QUAIS", which) + "return {"]
+    lines = [HEAD % (file, which) + "return {"]
     for name in names:
         data, made = MOVES[name], done[name]
         head = ["%s = %s" % (f, value(data[f])) for f in ("Weapon", "Length", "Hit", "Show", "Lead", "Sweep", "Priority", "In", "Out", "Special", "Slam", "Whole") if data.get(f) is not None]

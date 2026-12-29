@@ -151,6 +151,12 @@ Quanto mais vale a entrega, maior a festa.
 
 Os cinco cachorros e o jeito de cada segurança (o Seu Zé cochilando, a Dona Neide batendo o chinelo na mão) são feitos em código e ainda não têm lugar para ID.
 
+**Preso na rede da Lança-Rede**
+
+| Nome | O que mostra | Duração |
+|---|---|---|
+| `NetHop` | Com as pernas presas na rede da Lança-Rede: pulando no lugar. **Repete**. Só pernas e corpo: os braços ficam livres para bater | 0,56 s |
+
 Em `SewerDown` e `SewerUp`, para descer ou subir o corpo inteiro, mova a peça **LowerTorso**.
 
 Com a sua animação no `SkateRide`, ela toca sempre igual e a prancha fica parada embaixo do pé. A remada que acompanha a velocidade, o corpo e a prancha tombando na curva, a manobra no pulo e a freada só existem na nossa versão.
@@ -324,6 +330,9 @@ As armas têm três momentos cada, e o nome é o do momento com o da arma:
 | Estilingue | `Swing_Estilingue` | `Hit_Estilingue` | `KO_Estilingue`: roda zonzo, com passarinhos |
 | Taco de alumínio | `Swing_TacoAluminio` | `Hit_TacoAluminio` | `KO_TacoAluminio`: afunda no chão feito prego |
 | Pistola de brinquedo | `Swing_Pistola` | `Hit_Pistola` | `KO_Pistola`: o esqueletinho do choque |
+| Lança-Rede | `Swing_LancaRede` | `Hit_LancaRede` | `KO_LancaRede`: a pessoa vira um pacote e sai rolando |
+| Escopeta de Espuma | `Swing_EscopetaEspuma` | `Hit_EscopetaEspuma` | `KO_EscopetaEspuma`: senta e roda na espuma |
+| Bazuca de Grana | `Swing_BazucaGrana` | `Hit_BazucaGrana` | `KO_BazucaGrana`: vai para o céu e cai nas notas |
 
 - `Swing_` nasce no meio do corpo de quem bate, virado para onde ele olha. Dura até 0,35 s.
 - `Hit_` nasce onde acertou, virado para onde a pancada vai. Dura até 0,5 s.
@@ -383,7 +392,7 @@ O nome é o da arma com o final do movimento. Exemplo: `ChineloDraw = 1234567890
 | `BazucaGrana` | 0,45 s | 3,2 s | 0,6 s | 1,1 s (0,2 s) | 1,1 s (0,18 s) | 1,3 s (0,2 s) | 0,66 s | 2,4 s |
 
 Mais três, que só uma ou outra tem: `SocoGuard` (a guarda depois do soco, 0,8 s, **repete**), `PistolaGuard` (mirando depois do tiro, 1,2 s, **repete**) e
-`PistolaBlow` (sopra o cano e gira a pistola, 0,95 s). E o `NetHop` (0,56 s, **repete**): quem está com as pernas presas na rede, pulando no lugar. Só pernas e corpo.
+`PistolaBlow` (sopra o cano e gira a pistola, 0,95 s).
 
 - `Hold` e `Run` **repetem**: o fim tem de encaixar no começo. Anime só braços, tronco e cabeça; as pernas são do Roblox.
 - "Bate em" é a hora em que a arma chega. O som, a estrela e o corpo de quem apanhou esperam por ela; na sua animação, deixe a pancada nessa hora.
