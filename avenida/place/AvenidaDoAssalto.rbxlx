@@ -1316,6 +1316,86 @@ return ArmRules
 	NÃO MEXER À MÃO: sai da ficha dos modelos (art/blender/out/models.json) com python3 avenida/art/blender/arm_shapes.py. Vazio = os modelos ainda não chegaram.
 ]]
 return {
+	ArmaBazucaGrana1 = { 3.55, 0.186, 0.628, -0.475 },
+	ArmaBazucaGrana2 = { 3.506, 0.019, 0.654, -0.487 },
+	ArmaBazucaGrana3 = { 3.57, 0, 0.632, -0.485 },
+	ArmaBazucaGrana4 = { 3.45, 0, 0.744, -0.365 },
+	ArmaBazucaGrana5 = { 3.55, 0.01, 0.775, -0.455 },
+	ArmaBazucaGrana6 = { 4.337, 0, 0.657, -0.159 },
+	ArmaBazucaGrana7 = { 3.65, 0, 0.805, -0.405 },
+	ArmaBazucaGrana8 = { 3.538, 0, 0.84, -0.469 },
+	ArmaChinelo1 = { 1.71, 0, 0.043, 0.005 },
+	ArmaChinelo2 = { 1.72, -0.018, 0.207, 0 },
+	ArmaChinelo3 = { 1.773, 0, 0.116, -0.014 },
+	ArmaChinelo4 = { 1.727, 0, 0.147, 0.005 },
+	ArmaChinelo5 = { 2.05, 0, 0.263, -0.125 },
+	ArmaChinelo6 = { 1.87, 0, 0.289, -0.045 },
+	ArmaChinelo7 = { 1.753, 0, 0.229, 0.005 },
+	ArmaChinelo8 = { 2.145, -0.005, 0.181, -0.178 },
+	ArmaEscopetaEspuma1 = { 3.36, -0.082, 0.725, -0.57 },
+	ArmaEscopetaEspuma2 = { 3.411, 0.043, 0.64, -0.654 },
+	ArmaEscopetaEspuma3 = { 3.372, 0, 0.815, -0.594 },
+	ArmaEscopetaEspuma4 = { 3.432, 0.006, 0.625, -0.584 },
+	ArmaEscopetaEspuma5 = { 3.098, 0.026, 0.939, -0.746 },
+	ArmaEscopetaEspuma6 = { 3.351, 0, 0.85, -0.59 },
+	ArmaEscopetaEspuma7 = { 3.628, 0, 1.013, -0.446 },
+	ArmaEscopetaEspuma8 = { 3.221, 0, 1, -0.694 },
+	ArmaEstilingue1 = { 2.318, -0.163, 0.449, 0.133 },
+	ArmaEstilingue2 = { 2.439, 0, 0.509, 0.111 },
+	ArmaEstilingue3 = { 2.24, 0.007, 0.48, 0.022 },
+	ArmaEstilingue4 = { 2.42, 0.006, 0.55, 0.118 },
+	ArmaEstilingue5 = { 2.577, 0, 0.588, 0.13 },
+	ArmaEstilingue6 = { 2.617, 0, 0.689, 0.119 },
+	ArmaEstilingue7 = { 2.49, 0, 0.565, 0.119 },
+	ArmaEstilingue8 = { 2.82, 0, 0.67, 0.121 },
+	ArmaLancaRede1 = { 2.8, 0.017, 0.487, -0.807 },
+	ArmaLancaRede2 = { 3.046, 0.001, 0.55, -0.684 },
+	ArmaLancaRede3 = { 2.867, 0.021, 0.56, -0.773 },
+	ArmaLancaRede4 = { 3.242, 0, 0.528, -0.521 },
+	ArmaLancaRede5 = { 2.985, 0, 0.545, -0.617 },
+	ArmaLancaRede6 = { 3.133, -0, 0.579, -0.504 },
+	ArmaLancaRede7 = { 2.897, 0, 0.646, -0.748 },
+	ArmaLancaRede8 = { 3.007, 0, 0.601, -0.612 },
+	ArmaPeDeCabra1 = { 3.26, 0.134, 1.27, -0.239 },
+	ArmaPeDeCabra2 = { 3.381, 0, 1.32, -0.221 },
+	ArmaPeDeCabra3 = { 3.282, 0, 1.294, -0.265 },
+	ArmaPeDeCabra4 = { 3.33, 0, 1.318, -0.335 },
+	ArmaPeDeCabra5 = { 3.37, 0, 1.265, -0.213 },
+	ArmaPeDeCabra6 = { 3.673, 0, 1.44, -0.296 },
+	ArmaPeDeCabra7 = { 3.546, -0.001, 1.426, -0.457 },
+	ArmaPeDeCabra8 = { 3.727, 0, 1.454, -0.22 },
+	ArmaPistola1 = { 2.203, 0.029, 0.348, -0.638 },
+	ArmaPistola2 = { 2.203, 0.009, 0.395, -0.638 },
+	ArmaPistola3 = { 2.203, 0, 0.425, -0.638 },
+	ArmaPistola4 = { 2.56, 0, 0.505, -0.48 },
+	ArmaPistola5 = { 2.817, 0, 0.485, -0.332 },
+	ArmaPistola6 = { 2.791, 0.001, 0.445, -0.376 },
+	ArmaPistola7 = { 2.791, 0.001, 0.54, -0.456 },
+	ArmaPistola8 = { 2.546, -0.012, 0.479, -0.467 },
+	ArmaSoco1 = { 1.661, 0, 0.137, -0.014 },
+	ArmaSoco2 = { 1.655, 0.007, 0.125, -0.019 },
+	ArmaSoco3 = { 1.694, 0, 0.07, 0.004 },
+	ArmaSoco4 = { 2, 0, 0.114, 0.181 },
+	ArmaSoco5 = { 1.929, 0, 0.224, -0.061 },
+	ArmaSoco6 = { 2.31, 0, 0.196, 0.056 },
+	ArmaSoco7 = { 2.004, 0, 0.128, 0.292 },
+	ArmaSoco8 = { 2.007, 0.056, 0.026, 0.167 },
+	ArmaTacoAluminio1 = { 4.15, 0.186, 1.175, -0.004 },
+	ArmaTacoAluminio2 = { 4.38, 0.032, 1.29, 0 },
+	ArmaTacoAluminio3 = { 4.125, -0.005, 1.163, 0 },
+	ArmaTacoAluminio4 = { 4.43, -0.172, 1.315, 0 },
+	ArmaTacoAluminio5 = { 4.609, 0, 1.404, 0 },
+	ArmaTacoAluminio6 = { 4.315, 0, 1.257, 0 },
+	ArmaTacoAluminio7 = { 4.3, 0.062, 1.25, 0.003 },
+	ArmaTacoAluminio8 = { 4.98, 0, 1.59, -0 },
+	ArmaTacoMadeira1 = { 3.546, 0.269, 0.973, -0.01 },
+	ArmaTacoMadeira2 = { 3.607, 0.005, 1.003, 0 },
+	ArmaTacoMadeira3 = { 3.6, 0.006, 1, 0 },
+	ArmaTacoMadeira4 = { 3.82, 0.006, 1.11, 0 },
+	ArmaTacoMadeira5 = { 3.85, 0.007, 1.125, 0 },
+	ArmaTacoMadeira6 = { 3.95, 0.004, 1.175, -0.031 },
+	ArmaTacoMadeira7 = { 4.144, 0, 1.272, 0 },
+	ArmaTacoMadeira8 = { 4.16, 0.044, 1.28, 0.001 },
 } :: { [string]: { number } }
 ]]></string>
         </Properties>
@@ -13203,6 +13283,86 @@ Config.Models = {
 	ArcoNobre = 74521309344997,
 	ArcoObra = 114015737249935,
 	ArcoPraia = 73373481054806,
+	ArmaBazucaGrana1 = 0,
+	ArmaBazucaGrana2 = 0,
+	ArmaBazucaGrana3 = 0,
+	ArmaBazucaGrana4 = 0,
+	ArmaBazucaGrana5 = 0,
+	ArmaBazucaGrana6 = 0,
+	ArmaBazucaGrana7 = 0,
+	ArmaBazucaGrana8 = 0,
+	ArmaChinelo1 = 0,
+	ArmaChinelo2 = 0,
+	ArmaChinelo3 = 0,
+	ArmaChinelo4 = 0,
+	ArmaChinelo5 = 0,
+	ArmaChinelo6 = 0,
+	ArmaChinelo7 = 0,
+	ArmaChinelo8 = 0,
+	ArmaEscopetaEspuma1 = 0,
+	ArmaEscopetaEspuma2 = 0,
+	ArmaEscopetaEspuma3 = 0,
+	ArmaEscopetaEspuma4 = 0,
+	ArmaEscopetaEspuma5 = 0,
+	ArmaEscopetaEspuma6 = 0,
+	ArmaEscopetaEspuma7 = 0,
+	ArmaEscopetaEspuma8 = 0,
+	ArmaEstilingue1 = 0,
+	ArmaEstilingue2 = 0,
+	ArmaEstilingue3 = 0,
+	ArmaEstilingue4 = 0,
+	ArmaEstilingue5 = 0,
+	ArmaEstilingue6 = 0,
+	ArmaEstilingue7 = 0,
+	ArmaEstilingue8 = 0,
+	ArmaLancaRede1 = 0,
+	ArmaLancaRede2 = 0,
+	ArmaLancaRede3 = 0,
+	ArmaLancaRede4 = 0,
+	ArmaLancaRede5 = 0,
+	ArmaLancaRede6 = 0,
+	ArmaLancaRede7 = 0,
+	ArmaLancaRede8 = 0,
+	ArmaPeDeCabra1 = 0,
+	ArmaPeDeCabra2 = 0,
+	ArmaPeDeCabra3 = 0,
+	ArmaPeDeCabra4 = 0,
+	ArmaPeDeCabra5 = 0,
+	ArmaPeDeCabra6 = 0,
+	ArmaPeDeCabra7 = 0,
+	ArmaPeDeCabra8 = 0,
+	ArmaPistola1 = 0,
+	ArmaPistola2 = 0,
+	ArmaPistola3 = 0,
+	ArmaPistola4 = 0,
+	ArmaPistola5 = 0,
+	ArmaPistola6 = 0,
+	ArmaPistola7 = 0,
+	ArmaPistola8 = 0,
+	ArmaSoco1 = 0,
+	ArmaSoco2 = 0,
+	ArmaSoco3 = 0,
+	ArmaSoco4 = 0,
+	ArmaSoco5 = 0,
+	ArmaSoco6 = 0,
+	ArmaSoco7 = 0,
+	ArmaSoco8 = 0,
+	ArmaTacoAluminio1 = 0,
+	ArmaTacoAluminio2 = 0,
+	ArmaTacoAluminio3 = 0,
+	ArmaTacoAluminio4 = 0,
+	ArmaTacoAluminio5 = 0,
+	ArmaTacoAluminio6 = 0,
+	ArmaTacoAluminio7 = 0,
+	ArmaTacoAluminio8 = 0,
+	ArmaTacoMadeira1 = 0,
+	ArmaTacoMadeira2 = 0,
+	ArmaTacoMadeira3 = 0,
+	ArmaTacoMadeira4 = 0,
+	ArmaTacoMadeira5 = 0,
+	ArmaTacoMadeira6 = 0,
+	ArmaTacoMadeira7 = 0,
+	ArmaTacoMadeira8 = 0,
 	ArvoreAlta = 91444337343906,
 	ArvoreFlorida = 137332001741209,
 	ArvoreNatal = 120720664441859,
@@ -13253,6 +13413,7 @@ Config.Models = {
 	BiscoitoOuro = 131120768603226,
 	Boia = 119226248298340,
 	BoiaPato = 117066891808581,
+	BolaEspuma = 0,
 	BolaMato = 89300045348985,
 	BoloMorango = 87631792158720,
 	BombaFumaca = 84138354911833,
@@ -13597,6 +13758,7 @@ Config.Models = {
 	LuaSoco = 85456537239588,
 	LuaTaco = 120171137614296,
 	Macarico = 116346323727201,
+	MacoGrana = 0,
 	MadameEstatua = 137895025363307,
 	MalaAmanha = 88957767559051,
 	MalaBancada = 114994971935575,
@@ -13864,6 +14026,8 @@ Config.Models = {
 	RaraPastel = 104288606188818,
 	RaraPicole = 136377054669168,
 	RaraPorco = 91810407833595,
+	RedePreso = 0,
+	RedeVoando = 0,
 	RedeVolei = 78915168197018,
 	RelogioBolso = 70870713010149,
 	RelogioCuco = 99664764756786,
@@ -28243,6 +28407,7 @@ return HomeAlarmRules
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelBook = require(script.Parent.LevelBook)
 local LevelRules = require(script.Parent.LevelRules)
 
 local HomeGuardRules = {}
@@ -28333,6 +28498,10 @@ function HomeGuardRules.Boxes(level: any): { Box }
 	table.insert(list, { D.Kennel.X - half, D.Kennel.X + half, D.Kennel.Z - half, D.Kennel.Z + half })
 	for _, m in LevelRules.Masses(math.max(1, whole(level)), DOOR) do -- o barraco, ou o prédio e a portaria
 		table.insert(list, { m[1], m[2], DOOR + m[4], DOOR + m[5] })
+	end
+	if LevelRules.IsTower(math.max(1, whole(level))) then -- as colunas da portaria
+		local side = LevelBook.Porch.Side
+		table.insert(list, { -side[1], side[1], DOOR - side[2], DOOR + side[2] })
 	end
 	return list
 end
@@ -34561,8 +34730,15 @@ return {
 	Tower = { Z = -20.65, W = 30, D = 26, Floor = 8, Extra = 5.6, Low = 2, Back = 12, Wing = 22, Lean = { Z = -38, W = 20, Front = 18.5 } },
 	-- a portaria (Portaria<n>, da Pedra em diante), no frame da porta (a âncora Door; +Z = a praça): o volume que sai da parede do prédio com a porta da base.
 	-- Room = o hall de dentro (x0, x1, fundo), por onde a porta gira; Perch = onde a sirene do alarme pousa, em cima dela
-	-- (x, z); Lamp = a lâmpada das duas lanternas (art/blender/Portarias.py)
-	Porch = { W = 15, H = 10.5, Front = -0.05, Back = -5.65, Room = { -2.5, 2.4, -5.25 }, Perch = { -5.6, -1.6 }, Lamp = { 6.2, 9.4, 0.7 } },
+	-- (x, z). Lamps = a lâmpada da lanterna da direita de cada minério, e Hall = a luz de dentro (LAMPS e HALL do art/blender/Portarias.py). Sides = as colunas,
+	-- torres ou cristais dos dois lados, que seguram o corpo: { x, z, meia largura, altura }; a outra é o espelho. Side = até onde tudo isso vai (x, z para a frente)
+	Porch = { W = 15, H = 10.5, Front = -0.05, Back = -5.65, Room = { -2.5, 2.4, -5.25 }, Perch = { -5.6, -1.6 }, Hall = { 0.6, 6.6, -2.9 }, Side = { 10.2, 1.5 },
+		Lamps = { [2] = { 6.2, 9.3, 0.62 }, [3] = { 6.2, 9.2, 0.78 }, [4] = { 6.25, 9.4, 0.66 }, [5] = { 6.2, 9.24, 0.66 }, [6] = { 6.2, 9.32, 0.7 }, [7] = { 6.2, 9.3, 0.7 }, [8] = { 6.2, 9.35, 0.72 } },
+		Sides = {
+			[2] = { 8.66, -0.6, 0.92, 12 }, [3] = { 8.55, 0, 0.8, 11.3 }, [4] = { 8.5, 0.1, 0.78, 11.4 }, [5] = { 8.44, 0.35, 0.72, 10.7 },
+			[6] = { 8.95, 0, 1, 8 }, [7] = { 8.52, 0.1, 0.8, 10.4 }, [8] = { 8.6, 0, 0.86, 10.8 },
+		} :: { [number]: { number } },
+	},
 	Belts = { 1, 6, 8, 10, 13 }, -- em que nível a base ganha cada esteira (o Rate de cada uma está no Config.Treadmill.Tiers)
 	-- o que se rouba acompanha a base: quem está num nível alto ganha RobHour vezes mais pelo mesmo roubo. É quanto um bom ladrão junta por hora pelos preços de
 	-- tabela; daí em diante roubar uma hora vale o mesmo que a máquina rende nela. O valor é sempre o de quem ENTREGA: um novato com o malote de um rico ganha como novato
@@ -99797,9 +99973,12 @@ local function buildPorch(ctx: Ctx, h: House, farm: number)
 		part.Color = ctx.stake :: Color3
 	end
 	for _, s in { -1, 1 } do
-		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(s * P.Lamp[1], P.Lamp[2], P.Lamp[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
+		local lamp, post = P.Lamps[ore], P.Sides[ore]
+		local x, z = h.x0 + s * post[1], h.f + Gap + post[2]
+		span(ctx, m, "Column", x - post[3], x + post[3], SINK, post[4], z - post[3], z + post[3], tone[1], "SmoothPlastic", wall) -- a coluna do modelo segura o corpo
+		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(s * lamp[1], lamp[2], lamp[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
 	end
-	light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(0, h.oh - 0.8, P.Back / 2), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })) -- a do hall
+	light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(P.Hall[1], P.Hall[2], P.Hall[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })) -- a do hall
 end
 
 local function buildTower(ctx: Ctx, farm: number)

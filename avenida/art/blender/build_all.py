@@ -189,7 +189,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o muro e o portão de cada minério da base (Shared/LevelBook): um desenho para cada um dos oito
            "Muralhas",
            # o pavimento que cada nível põe a mais no prédio da base, entre um minério e outro
-           "Andares"]
+           "Andares",
+           # a portaria do prédio, uma por minério da Pedra em diante
+           "Portarias"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau e o WeaponClipsZoeira.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
