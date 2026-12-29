@@ -230,7 +230,7 @@ function Treasures.Make(deps: Deps)
 		local news = put(player, mine, m.Item, m.Finish)
 		local cash = 0
 		if not news then -- os dele são todos melhores: vira dinheiro
-			cash = Rules.Rate(m.Item, m.Finish) * S.Cash
+			cash = math.floor(Rules.Rate(m.Item, m.Finish) * LevelRules.Scale(LevelRules.Level(mine)) * S.Cash + 0.5) -- (o que ele renderia na base dele, como na placa)
 			deps.Pay(player, cash)
 		end
 		deps.Event(player, "TreasureStolen", { item = m.Item, finish = m.Finish, owner = owner.DisplayName, news = news, cash = cash })

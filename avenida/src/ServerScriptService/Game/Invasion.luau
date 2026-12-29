@@ -1030,8 +1030,8 @@ local function flowOf(owner: any): number?
 	return if Registry.Economy and Registry.Economy.Flow and not NeighborRules.Away(owner) then Registry.Economy.Flow(owner) else nil
 end
 
-local function worth(player: Player, amount: number, owner: any): number
-	return LevelRules.Bag({ Kind = "invasion", Amount = amount, Neighbor = NeighborRules.Away(owner), Level = levelOf(owner), Flow = flowOf(owner) }, levelOf(player))
+local function worth(player: Player, amount: number, owner: any, flow: number?): number
+	return LevelRules.Bag({ Kind = "invasion", Amount = amount, Neighbor = NeighborRules.Away(owner), Level = levelOf(owner), Flow = flow or flowOf(owner) }, levelOf(player))
 end
 
 -- dá o malote; se der erro no meio, vale o que ficou (malote nas costas = dinheiro entregue)
@@ -1374,12 +1374,14 @@ local function ownerFled(index: number, st: State, owner: Player, now: number)
 			byId[other.UserId] = other
 		end
 	end
+	-- na saída a loja já esqueceu os passes dele, e a renda de agora sairia só a da máquina: o cofre cheio com o 4x valeria quatro vezes mais. Vale a que a placa mostrava
+	local flow = math.max(tonumber(plot:GetAttribute("Flow")) or 0, flowOf(owner) or 0)
 	local total = 0
 	for uid, share in InvasionRules.OwnerLeft(st.rules, data.Vault, ids, now) do
 		local invader = byId[uid]
 		if invader and share > 0 then
 			total += share
-			share = worth(invader, share, owner)
+			share = worth(invader, share, owner, flow)
 			economy.AddWallet(invader, share)
 			if Registry.Ranking then
 				pcall(Registry.Ranking.Earned, invader, share)

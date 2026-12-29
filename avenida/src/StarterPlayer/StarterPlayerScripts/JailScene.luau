@@ -95,7 +95,9 @@ local veil: Frame? = nil
 
 -- quanto esse dinheiro do malote vale para a pessoa: o servidor manda o preço da rua, e num nível alto da base ele vale mais
 local function worth(bag: any, amount: number): number
-	return LevelRules.Bag({ Kind = bag.Kind, Amount = amount }, LevelRules.Level({ Farm = player:GetAttribute("BaseLevel") }))
+	local part = table.clone(bag) -- (com o resto da ficha: o dinheiro de uma base se converte pelo nível e pela renda de quem foi roubado)
+	part.Amount = amount
+	return LevelRules.Bag(part, LevelRules.Level({ Farm = player:GetAttribute("BaseLevel") }))
 end
 
 local function curtain(clear: number, seconds: number)

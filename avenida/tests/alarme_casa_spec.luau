@@ -327,7 +327,7 @@ return function(t)
 			task = { spawn = function(fn) loop = coroutine.create(fn) assert(coroutine.resume(loop)) end, wait = function() coroutine.yield() end, delay = quiet },
 		})
 		w.Invasion.Init()
-		w.plots = plots
+		w.plots, w.Registry = plots, Registry
 		function w.pass(seconds: number)
 			for _ = 1, math.ceil(seconds / Config.Invasion.Tick) do
 				w.now += Config.Invasion.Tick
@@ -464,6 +464,27 @@ return function(t)
 		table.remove(x.players, table.find(x.players, caio))
 		x.pass(0.5)
 		t.eq(x.plots[1]:GetAttribute("Robber"), nil, "caiu do jogo: não fica ninguém lá")
+	end
+	do -- o dono foge no meio da invasão: na saída a loja já esqueceu os passes dele (Main: a Store antes da Invasion). O cofre que encheu com o DINHEIRO 4x continua
+		-- dividido pela renda com o 4x: senão cada ladrão levava quatro vezes mais, e dois amigos fabricavam dinheiro
+		local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
+		local w = server()
+		local income = Config.Farm.Income
+		local ana = w.join("Ana", 1, 1, { Farm = 10, House = 3, Vault = income[10] * 4 * 900 })
+		local beto = w.join("Beto", 2, 2, { Farm = 20 })
+		local got, times = 0, 4
+		w.Registry.Plots.PlayersInside = function() return { beto } end
+		w.Registry.Economy.Flow = function() return income[10] * times end
+		w.Registry.Economy.AddWallet = function(_, amount) got += amount end
+		w.plots[1]:SetAttribute("Flow", income[10] * times) -- a placa, a cada segundo (Plots.SetSignAttributes)
+		w.inside[beto] = 1
+		w.pass(1)
+		w.steal(beto, 1) -- a porta fica aberta: há invasão em andamento
+		local vault = ana.profile.Data.Vault
+		times = 1 -- a Store já soltou a Ana
+		w.Invasion.OnPlayerRemoving(ana)
+		local fair = LevelRules.Stolen(math.floor(vault * Config.Invasion.StealCut), 10, 20, income[10] * 4)
+		t.check(vault > 0 and math.abs(got - fair) <= fair * 1e-3, `o dono fugiu: o ladrão leva os mesmos minutos da máquina dele (deu {got}, eram {fair})`)
 	end
 	-- o terreno solto não guarda o ladrão de antes
 	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Game/Plots.luau"), 'table%.insert%(SIGN_ATTRIBUTES, "Robber"%)') ~= nil, "o Plots limpa o Robber ao soltar o terreno")

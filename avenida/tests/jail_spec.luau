@@ -503,6 +503,34 @@ return function(t)
 		end
 	end
 
+	-- o prêmio que a cela promete é o que a pessoa leva: o dinheiro tirado de uma base se converte pelo nível e pela renda de quem foi roubado, então a ficha vai inteira
+	-- para a tela. Sem isso, o novato que roubou um rico lia "$7Qa" e recebia $900 (e o rico que roubou um novato, o contrário)
+	do
+		local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
+		local FloorRules = t.require("ReplicatedStorage/Shared/FloorRules")
+		local street = FloorRules.Bag(8, 6, 1)
+		for name, m in {
+			["cofre de um rico"] = { Kind = "invasion", VictimId = 7, Amount = 4e18, Level = 30, Flow = 3.5e17 },
+			["cofre de um novato"] = { Kind = "invasion", VictimId = 7, Amount = 900, Level = 3, Flow = 8 },
+			["o monte de um andar"] = { Kind = "invasion", VictimId = 7, Amount = street.Amount, Rate = street.Rate, Per = 1 / street.Amount, Floor = 8, Level = 30 },
+		} do
+			for _, level in { 5, 20 } do
+				local w = world()
+				local p = w.join()
+				t.check(w.sys.Seize(p, m), name)
+				local sheet = table.clone(w.last("In").Bag)
+				sheet.Amount = (R.Split(sheet.Amount, false))
+				local half = table.clone(m)
+				half.Amount = (R.Split(m.Amount, false))
+				t.eq(LevelRules.Bag(sheet, level), LevelRules.Bag(half, level), name .. ", na tela de quem está no nível " .. level)
+			end
+		end
+		-- a foto da delegacia mostra o mesmo número, e a cela faz a conta com a ficha inteira
+		t.check(string.find(t.readFile("avenida/src/ServerScriptService/Game/Combat.luau"), "lost = if bag then LevelRules.Slip(bag) else nil", 1, true) ~= nil, "a foto leva a ficha inteira")
+		local scene = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/JailScene.luau")
+		t.check(string.find(scene, "local part = table.clone(bag)", 1, true) ~= nil and string.find(scene, "return LevelRules.Bag(part, ", 1, true) ~= nil, "e a cela não joga fora o resto dela")
+	end
+
 	-- não escapou: o tempo acabou, desistiu, saiu do jogo ou trocou de corpo, em qualquer hora: o malote inteiro para o destino de sempre, uma vez
 	local ENDS = {
 		tempo = function() end,
