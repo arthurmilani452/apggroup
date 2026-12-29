@@ -17373,6 +17373,7 @@ Config.Crown = {
 	-- onde ela paira em cada casa, no frame da casa (studs): { a altura do pé dela, o Z (a cumeeira), o tamanho }. O pé fica acima da boca da
 	-- chaminé, que é o mais alto de cada telhado (13,15 / 14,95 / 16,95 / 23,95)
 	Seat = { { 13.6, -9.05, 1 }, { 15.4, -10.05, 1.05 }, { 17.4, -11.05, 1.1 }, { 24.5, -12.05, 1.3 }, { 1.6, 0, 1.5 } }, -- o último é o do prédio (Shared/LevelRules.Roof): só o quanto acima do telhado e o tamanho
+	Tower = { From = 40, Grow = 1 / 130, Most = 2.2 }, -- no prédio ela cresce com a altura: a partir de From studs, Grow por stud, até Most vezes
 	Event = "coroa_tomada", -- Analytics (valor: quantas a pessoa já tomou; campo: de = jogador ou vizinho)
 }
 -- Como a coroa aparece (StarterPlayerScripts/CrownFX). O tempo do voo é o Config.Crown.Fly
@@ -19908,7 +19909,14 @@ function CrownRules.Fly(t: number): (number, number, number)
 	return 1, 1 - squash * math.cos(q * math.pi * 2.5) * (1 - q) ^ 2, 1
 end
 
-function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t: number): (number, number, number, number, number, number, number)
+-- o tamanho dela em cima de um prédio de `roof` studs: cresce com ele, para se ver da avenida (Config.Crown.Tower)
+function CrownRules.Size(base: number, roof: number): number
+	local T = Config.Crown.Tower
+	return base * math.clamp(1 + (roof - T.From) * T.Grow, 1, T.Most)
+end
+
+-- size = o tamanho dela na casa nova, em vezes o de um prédio baixo: a grande pede a câmera mais longe
+function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t: number, size: number?): (number, number, number, number, number, number, number)
 	local L = Config.CrownLook
 	local u = CrownRules.Fly(t)
 	local x, y, z = CrownRules.Arc(from[1], from[2], from[3], to[1], to[2], to[3], u)
@@ -19921,7 +19929,8 @@ function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t
 	local s, mid = ease(u), math.sin(math.pi * u)
 	-- começa atrás dela, na direção do voo, e acaba na frente da casa nova, um pouco de lado; no meio ela foge da câmera, que corre atrás
 	local back = L.Chase[1] + 10 * mid
-	local side, up, ahead = L.End[1], L.End[2], L.End[3]
+	local big = math.max(1, size or 1)
+	local side, up, ahead = L.End[1] * big, L.End[2] * big, L.End[3] * big
 	local ex, ez = front[1] * ahead + front[2] * side, front[2] * ahead - front[1] * side
 	local ox, oy, oz = -dx * back * (1 - s) + ex * s, L.Chase[2] + (up - L.Chase[2]) * s, -dz * back * (1 - s) + ez * s
 	-- as duas pontas podem ser quase opostas: a câmera dá a volta por fora dela, sem passar por dentro
@@ -19933,7 +19942,8 @@ function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t
 		ox, oz = ox / flat * least, oz / flat * least
 	end
 	local lens = L.Lens[1] + (L.Lens[3] - L.Lens[1]) * s + (L.Lens[2] - (L.Lens[1] + L.Lens[3]) / 2) * mid
-	return x + ox, y + 4 + oy, z + oz, x, y + 4 - L.Look * s, z, lens
+	local middle = 4 * (1 + (big - 1) * s)
+	return x + ox, y + middle + oy, z + oz, x, y + middle - L.Look * s, z, lens
 end
 
 return CrownRules
@@ -129955,7 +129965,7 @@ function CrownFX.Seat(index: number): (CFrame?, number)
 	local _, _, lot = Kit.Plot(index)
 	local roof = LevelRules.Roof(tonumber(lot and lot:GetAttribute("BaseLevel")) or 1)
 	if roof > 0 then -- o prédio: em cima do enfeite do telhado, à vista da avenida inteira
-		return at * CFrame.new(door.X, roof + seat[1], LevelBook.Tower.Z), seat[3]
+		return at * CFrame.new(door.X, roof + seat[1], LevelBook.Tower.Z), CrownRules.Size(seat[3], roof)
 	end
 	return at * CFrame.new(door.X, seat[1], door.Z + seat[2]), seat[3]
 end
@@ -130204,12 +130214,13 @@ function CrownFX.Won(_: any): boolean
 		return false
 	end
 	local from, to, front = { f.From.X, f.From.Y, f.From.Z }, { f.To.X, f.To.Y, f.To.Z }, { f.Front.X, f.Front.Z }
+	local big = f.Grow / C.Seat[#C.Seat][3]
 	return Cutscenes.Film(function()
 		local t = os.clock() - f.T0
 		if t >= C.Scene or (flight ~= f and not f.Landed) then
 			return nil
 		end
-		local x, y, z, lx, ly, lz, lens = CrownRules.Chase(from, to, front, t)
+		local x, y, z, lx, ly, lz, lens = CrownRules.Chase(from, to, front, t, big)
 		return CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(lx, ly, lz)), lens
 	end, { blend = 0, out = L.Out, setup = title, keep = { AvenidaCinema = true } })
 end

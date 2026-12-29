@@ -7366,6 +7366,7 @@ Config.Crown = {
 	-- onde ela paira em cada casa, no frame da casa (studs): { a altura do pé dela, o Z (a cumeeira), o tamanho }. O pé fica acima da boca da
 	-- chaminé, que é o mais alto de cada telhado (13,15 / 14,95 / 16,95 / 23,95)
 	Seat = { { 13.6, -9.05, 1 }, { 15.4, -10.05, 1.05 }, { 17.4, -11.05, 1.1 }, { 24.5, -12.05, 1.3 }, { 1.6, 0, 1.5 } }, -- o último é o do prédio (Shared/LevelRules.Roof): só o quanto acima do telhado e o tamanho
+	Tower = { From = 40, Grow = 1 / 130, Most = 2.2 }, -- no prédio ela cresce com a altura: a partir de From studs, Grow por stud, até Most vezes
 	Event = "coroa_tomada", -- Analytics (valor: quantas a pessoa já tomou; campo: de = jogador ou vizinho)
 }
 -- Como a coroa aparece (StarterPlayerScripts/CrownFX). O tempo do voo é o Config.Crown.Fly

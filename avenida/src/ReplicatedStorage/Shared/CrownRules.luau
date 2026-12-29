@@ -187,7 +187,14 @@ function CrownRules.Fly(t: number): (number, number, number)
 	return 1, 1 - squash * math.cos(q * math.pi * 2.5) * (1 - q) ^ 2, 1
 end
 
-function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t: number): (number, number, number, number, number, number, number)
+-- o tamanho dela em cima de um prédio de `roof` studs: cresce com ele, para se ver da avenida (Config.Crown.Tower)
+function CrownRules.Size(base: number, roof: number): number
+	local T = Config.Crown.Tower
+	return base * math.clamp(1 + (roof - T.From) * T.Grow, 1, T.Most)
+end
+
+-- size = o tamanho dela na casa nova, em vezes o de um prédio baixo: a grande pede a câmera mais longe
+function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t: number, size: number?): (number, number, number, number, number, number, number)
 	local L = Config.CrownLook
 	local u = CrownRules.Fly(t)
 	local x, y, z = CrownRules.Arc(from[1], from[2], from[3], to[1], to[2], to[3], u)
@@ -200,7 +207,8 @@ function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t
 	local s, mid = ease(u), math.sin(math.pi * u)
 	-- começa atrás dela, na direção do voo, e acaba na frente da casa nova, um pouco de lado; no meio ela foge da câmera, que corre atrás
 	local back = L.Chase[1] + 10 * mid
-	local side, up, ahead = L.End[1], L.End[2], L.End[3]
+	local big = math.max(1, size or 1)
+	local side, up, ahead = L.End[1] * big, L.End[2] * big, L.End[3] * big
 	local ex, ez = front[1] * ahead + front[2] * side, front[2] * ahead - front[1] * side
 	local ox, oy, oz = -dx * back * (1 - s) + ex * s, L.Chase[2] + (up - L.Chase[2]) * s, -dz * back * (1 - s) + ez * s
 	-- as duas pontas podem ser quase opostas: a câmera dá a volta por fora dela, sem passar por dentro
@@ -212,7 +220,8 @@ function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t
 		ox, oz = ox / flat * least, oz / flat * least
 	end
 	local lens = L.Lens[1] + (L.Lens[3] - L.Lens[1]) * s + (L.Lens[2] - (L.Lens[1] + L.Lens[3]) / 2) * mid
-	return x + ox, y + 4 + oy, z + oz, x, y + 4 - L.Look * s, z, lens
+	local middle = 4 * (1 + (big - 1) * s)
+	return x + ox, y + middle + oy, z + oz, x, y + middle - L.Look * s, z, lens
 end
 
 return CrownRules
