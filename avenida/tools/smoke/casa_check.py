@@ -370,7 +370,7 @@ ON = r"""
 	for n, look in STAGES do
 		local boxes = R.Machine(look.Bodies)
 		pivot(ana, hallOf(a) * CFrame.new((boxes[1][1] + boxes[1][2]) / 2, standing(ana), (boxes[1][5] + boxes[1][6]) / 2))
-		if n <= Config.Farm.MaxLevel then
+		if n <= 10 then -- (as dez dos primeiros níveis; daí em diante, os visuais das entregas: Shared/MintLook)
 			d.Farm = n
 			Plots.Rebuild(ana)
 		else
