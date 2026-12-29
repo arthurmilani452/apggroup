@@ -306,7 +306,7 @@ function ScaffoldFX.Scan(first: boolean?)
 	end
 	local eye = camera.CFrame.Position
 	for n = 1, Config.Map.PlotCount do
-		safe("terreno " .. n, look, n, eye, first)
+		safe("Plot " .. n, look, n, eye, first)
 	end
 	local moving = #leaving > 0
 	for _, site in sites do
