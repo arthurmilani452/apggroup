@@ -121403,7 +121403,7 @@
   ],
   "part_centers": {
    "P2_Chapa_A9B1B8": [
-    12.46,
+    12.41,
     3.688,
     16.535
    ],
@@ -121484,28 +121484,28 @@
    -2.692
   ],
   "max": [
-   17.02,
+   16.92,
    21.716,
    20.99
   ],
   "center": [
-   4.86,
+   4.81,
    10.826,
    9.149
   ],
   "size": [
-   24.32,
+   24.22,
    21.78,
    23.682
   ],
-  "longest": 24.32,
+  "longest": 24.22,
   "pivot": true,
   "drawn": 4670,
   "script": "Predios.py"
  },
  {
   "name": "Predio2",
-  "triangles": 4571,
+  "triangles": 4551,
   "limit": 7000,
   "parts": [
    "Janela_FFD690",
@@ -121548,7 +121548,7 @@
    ],
    "P2_Quina_C8CDD6": [
     0.0,
-    9.875,
+    9.865,
     -19.575
    ],
    "P2_Sacada_C8CDD6": [
@@ -121563,7 +121563,7 @@
    ],
    "Pedra_8E94A0": [
     0.0,
-    8.0,
+    7.75,
     1.225
    ],
    "Pivot": [
@@ -121629,7 +121629,7 @@
   ],
   "longest": 44.076,
   "pivot": true,
-  "drawn": 5050,
+  "drawn": 5018,
   "script": "Predios.py"
  },
  {
@@ -121688,7 +121688,7 @@
    ],
    "P3_Friso_C77B45": [
     0.0,
-    4.0,
+    3.99,
     -19.0
    ],
    "P3_Janela_FFD690": [
@@ -121698,12 +121698,12 @@
    ],
    "P3_Parede_565B69": [
     0.0,
-    4.0,
+    3.75,
     -19.0
    ],
    "Parede_565B69": [
     0.0,
-    4.0,
+    3.75,
     0.0
    ],
    "Pivot": [
@@ -121712,9 +121712,9 @@
     0.0
    ],
    "Topo3_Chamine_C77B45": [
-    0.115,
-    13.0,
-    -18.6
+    -0.085,
+    13.1,
+    -8.8
    ],
    "Topo4_Aco_8C919E_Metal": [
     0.591,
@@ -121749,22 +121749,697 @@
   ],
   "max": [
    16.8,
-   18.0,
+   18.2,
    15.8
   ],
   "center": [
    0.0,
-   8.975,
+   9.075,
    -5.45
   ],
   "size": [
    33.6,
-   18.05,
+   18.25,
    42.5
   ],
   "longest": 42.5,
   "pivot": true,
   "drawn": 4386,
+  "script": "Predios.py"
+ },
+ {
+  "name": "Predio4",
+  "triangles": 3789,
+  "limit": 7000,
+  "parts": [
+   "Friso_EEF3F8",
+   "Janela_FFD690",
+   "P2_Folha_4C9A50",
+   "P2_GuardaSol_D9664E",
+   "P2_Sacada_EEF3F8",
+   "P3_Friso_EEF3F8",
+   "P3_Janela_FFD690",
+   "P3_Parede_9DB4CC",
+   "P3_Vidro_4A6F96",
+   "Parede_9DB4CC",
+   "Pivot",
+   "Topo3_Antena_EEF3F8",
+   "Topo4_Aro_EEF3F8_Metal",
+   "Topo4_Porta_6C86A2",
+   "Topo4_Volante_E8B23E",
+   "Topo_Mureta_9DB4CC",
+   "Vidro_4A6F96"
+  ],
+  "part_centers": {
+   "Friso_EEF3F8": [
+    0.0,
+    5.05,
+    0.0
+   ],
+   "Janela_FFD690": [
+    0.0,
+    4.25,
+    4.555
+   ],
+   "P2_Folha_4C9A50": [
+    -0.508,
+    4.021,
+    14.392
+   ],
+   "P2_GuardaSol_D9664E": [
+    -0.335,
+    4.137,
+    15.636
+   ],
+   "P2_Sacada_EEF3F8": [
+    0.0,
+    3.357,
+    13.995
+   ],
+   "P3_Friso_EEF3F8": [
+    0.0,
+    5.04,
+    -18.4
+   ],
+   "P3_Janela_FFD690": [
+    0.0,
+    4.25,
+    -21.13
+   ],
+   "P3_Parede_9DB4CC": [
+    0.0,
+    1.15,
+    -18.4
+   ],
+   "P3_Vidro_4A6F96": [
+    0.0,
+    4.3,
+    -18.4
+   ],
+   "Parede_9DB4CC": [
+    0.0,
+    1.15,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Topo3_Antena_EEF3F8": [
+    10.6,
+    13.79,
+    -3.103
+   ],
+   "Topo4_Aro_EEF3F8_Metal": [
+    -1.6,
+    16.2,
+    3.4
+   ],
+   "Topo4_Porta_6C86A2": [
+    -0.625,
+    14.575,
+    3.4
+   ],
+   "Topo4_Volante_E8B23E": [
+    -1.6,
+    16.2,
+    6.3
+   ],
+   "Topo_Mureta_9DB4CC": [
+    0.0,
+    8.725,
+    0.0
+   ],
+   "Vidro_4A6F96": [
+    0.0,
+    4.3,
+    0.0
+   ]
+  },
+  "min": [
+   -16.95,
+   -0.05,
+   -26.35
+  ],
+  "max": [
+   16.95,
+   22.6,
+   18.375
+  ],
+  "center": [
+   0.0,
+   11.275,
+   -3.987
+  ],
+  "size": [
+   33.9,
+   22.65,
+   44.725
+  ],
+  "longest": 44.725,
+  "pivot": true,
+  "drawn": 4242,
+  "script": "Predios.py"
+ },
+ {
+  "name": "Predio5",
+  "triangles": 3996,
+  "limit": 7000,
+  "parts": [
+   "Base_BE8018",
+   "Friso_FFD978_Metal",
+   "Janela_FFD690",
+   "Moldura_F3EBDC",
+   "P2_Folha_4C9A50",
+   "P2_Sacada_F3EBDC",
+   "P2_Toldo_8C3040",
+   "P3_Friso_FFD978_Metal",
+   "P3_Janela_FFD690",
+   "P3_Parede_F2B233",
+   "Parede_F2B233",
+   "Pivot",
+   "Topo3_Cupula_FFD978_Metal",
+   "Topo4_Barra2_F2B233_Metal",
+   "Topo4_Barra_FFD978_Metal",
+   "Topo4_Saco_A8794A",
+   "Topo_Mureta_F3EBDC"
+  ],
+  "part_centers": {
+   "Base_BE8018": [
+    0.0,
+    0.525,
+    0.0
+   ],
+   "Friso_FFD978_Metal": [
+    0.0,
+    4.475,
+    0.08
+   ],
+   "Janela_FFD690": [
+    0.0,
+    3.586,
+    2.385
+   ],
+   "Moldura_F3EBDC": [
+    0.0,
+    3.574,
+    2.375
+   ],
+   "P2_Folha_4C9A50": [
+    -0.043,
+    3.562,
+    14.045
+   ],
+   "P2_Sacada_F3EBDC": [
+    0.0,
+    1.925,
+    14.253
+   ],
+   "P2_Toldo_8C3040": [
+    0.0,
+    5.75,
+    12.3
+   ],
+   "P3_Friso_FFD978_Metal": [
+    0.0,
+    4.365,
+    -18.2
+   ],
+   "P3_Janela_FFD690": [
+    0.0,
+    3.6,
+    -20.785
+   ],
+   "P3_Parede_F2B233": [
+    0.0,
+    3.75,
+    -18.2
+   ],
+   "Parede_F2B233": [
+    0.0,
+    3.75,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Topo3_Cupula_FFD978_Metal": [
+    0.09,
+    14.3,
+    -3.4
+   ],
+   "Topo4_Barra2_F2B233_Metal": [
+    -0.59,
+    14.11,
+    4.031
+   ],
+   "Topo4_Barra_FFD978_Metal": [
+    0.951,
+    13.626,
+    4.329
+   ],
+   "Topo4_Saco_A8794A": [
+    1.362,
+    11.016,
+    4.0
+   ],
+   "Topo_Mureta_F3EBDC": [
+    0.0,
+    9.85,
+    0.137
+   ]
+  },
+  "min": [
+   -16.5,
+   -0.05,
+   -25.8
+  ],
+  "max": [
+   16.5,
+   20.4,
+   16.807
+  ],
+  "center": [
+   0.0,
+   10.175,
+   -4.497
+  ],
+  "size": [
+   33.0,
+   20.45,
+   42.607
+  ],
+  "longest": 42.607,
+  "pivot": true,
+  "drawn": 4214,
+  "script": "Predios.py"
+ },
+ {
+  "name": "Predio6",
+  "triangles": 3881,
+  "limit": 7000,
+  "parts": [
+   "Base_126846",
+   "Claro_8FE0B8",
+   "Janela_FFD690",
+   "Menta_3FBF8A",
+   "P2_Folha_6FA83C",
+   "P2_Rede_F2D9B0",
+   "P2_Sacada_DDF3E6",
+   "P3_Claro_8FE0B8",
+   "P3_Janela_FFD690",
+   "P3_Parede_1E9A66",
+   "Parede_1E9A66",
+   "Pivot",
+   "Topo3_Cacho_3FBF8A",
+   "Topo4_Prisma2_3FBF8A",
+   "Topo4_Prisma_8FE0B8",
+   "Topo4_Rocha_126846",
+   "Topo_Coroa_8FE0B8"
+  ],
+  "part_centers": {
+   "Base_126846": [
+    0.0,
+    0.625,
+    0.0
+   ],
+   "Claro_8FE0B8": [
+    0.102,
+    3.959,
+    0.357
+   ],
+   "Janela_FFD690": [
+    0.0,
+    3.95,
+    3.465
+   ],
+   "Menta_3FBF8A": [
+    0.0,
+    3.061,
+    7.549
+   ],
+   "P2_Folha_6FA83C": [
+    -0.067,
+    1.888,
+    14.523
+   ],
+   "P2_Rede_F2D9B0": [
+    0.0,
+    4.408,
+    14.0
+   ],
+   "P2_Sacada_DDF3E6": [
+    0.0,
+    3.221,
+    13.975
+   ],
+   "P3_Claro_8FE0B8": [
+    0.0,
+    3.931,
+    -17.8
+   ],
+   "P3_Janela_FFD690": [
+    0.0,
+    3.9,
+    -20.44
+   ],
+   "P3_Parede_1E9A66": [
+    0.0,
+    3.75,
+    -17.8
+   ],
+   "Parede_1E9A66": [
+    0.0,
+    3.75,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Topo3_Cacho_3FBF8A": [
+    0.0,
+    13.283,
+    5.65
+   ],
+   "Topo4_Prisma2_3FBF8A": [
+    -0.117,
+    13.663,
+    4.078
+   ],
+   "Topo4_Prisma_8FE0B8": [
+    -0.151,
+    15.263,
+    2.965
+   ],
+   "Topo4_Rocha_126846": [
+    0.019,
+    9.184,
+    1.703
+   ],
+   "Topo_Coroa_8FE0B8": [
+    0.0,
+    9.55,
+    0.008
+   ]
+  },
+  "min": [
+   -16.25,
+   -0.118,
+   -25.25
+  ],
+  "max": [
+   16.25,
+   22.691,
+   16.45
+  ],
+  "center": [
+   0.0,
+   11.286,
+   -4.4
+  ],
+  "size": [
+   32.5,
+   22.809,
+   41.7
+  ],
+  "longest": 41.7,
+  "pivot": true,
+  "drawn": 3986,
+  "script": "Predios.py"
+ },
+ {
+  "name": "Predio7",
+  "triangles": 3796,
+  "limit": 7000,
+  "parts": [
+   "Claro_F58A9C",
+   "Escuro_7C142A",
+   "Janela_FFD690",
+   "P2_Ouro_E8B23E",
+   "P2_Pano_F3EBDC",
+   "P2_Sacada_7C142A",
+   "P3_Claro_F58A9C",
+   "P3_Janela_FFD690",
+   "P3_Parede_B9233F",
+   "Parede_B9233F",
+   "Pivot",
+   "Topo3_Ponta_D8405E",
+   "Topo3_Torre_F58A9C",
+   "Topo4_Coracao_D8405E",
+   "Topo4_Ouro_E8B23E_Metal",
+   "Topo4_Raio_F58A9C",
+   "Topo_Renda_F58A9C"
+  ],
+  "part_centers": {
+   "Claro_F58A9C": [
+    0.0,
+    4.375,
+    0.575
+   ],
+   "Escuro_7C142A": [
+    0.0,
+    3.75,
+    0.825
+   ],
+   "Janela_FFD690": [
+    0.0,
+    3.95,
+    3.458
+   ],
+   "P2_Ouro_E8B23E": [
+    0.053,
+    2.95,
+    13.663
+   ],
+   "P2_Pano_F3EBDC": [
+    0.0,
+    0.9,
+    15.645
+   ],
+   "P2_Sacada_7C142A": [
+    0.0,
+    0.7,
+    13.5
+   ],
+   "P3_Claro_F58A9C": [
+    0.0,
+    4.365,
+    -18.275
+   ],
+   "P3_Janela_FFD690": [
+    0.0,
+    3.95,
+    -20.758
+   ],
+   "P3_Parede_B9233F": [
+    0.0,
+    3.75,
+    -17.6
+   ],
+   "Parede_B9233F": [
+    0.0,
+    3.75,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Topo3_Ponta_D8405E": [
+    0.0,
+    16.15,
+    5.2
+   ],
+   "Topo3_Torre_F58A9C": [
+    0.0,
+    10.65,
+    5.2
+   ],
+   "Topo4_Coracao_D8405E": [
+    0.0,
+    15.35,
+    3.4
+   ],
+   "Topo4_Ouro_E8B23E_Metal": [
+    0.03,
+    11.784,
+    3.4
+   ],
+   "Topo4_Raio_F58A9C": [
+    0.0,
+    19.964,
+    3.348
+   ],
+   "Topo_Renda_F58A9C": [
+    0.0,
+    9.35,
+    0.0
+   ]
+  },
+  "min": [
+   -16.95,
+   -0.05,
+   -26.35
+  ],
+  "max": [
+   16.95,
+   26.6,
+   15.87
+  ],
+  "center": [
+   0.0,
+   13.275,
+   -5.24
+  ],
+  "size": [
+   33.9,
+   26.65,
+   42.22
+  ],
+  "longest": 42.22,
+  "pivot": true,
+  "drawn": 3904,
+  "script": "Predios.py"
+ },
+ {
+  "name": "Predio8",
+  "triangles": 4373,
+  "limit": 7000,
+  "parts": [
+   "Claro_F4F9FC",
+   "Escuro_60AACC",
+   "Janela_FFD690",
+   "P2_Ouro_E8B23E_Metal",
+   "P2_Sacada_F4F9FC",
+   "P3_Claro_F4F9FC",
+   "P3_Janela_FFD690",
+   "P3_Parede_9FDDF2",
+   "Parede_9FDDF2",
+   "Pivot",
+   "Topo3_Torre_D3F2FB",
+   "Topo4_Azul_7CC6E2",
+   "Topo4_Branco_F4F9FC",
+   "Topo4_Gema_A9E0F3",
+   "Topo4_Mascara_23263F",
+   "Topo4_Ouro_E8B23E_Metal",
+   "Topo_Tiara_F4F9FC"
+  ],
+  "part_centers": {
+   "Claro_F4F9FC": [
+    0.0,
+    3.945,
+    0.0
+   ],
+   "Escuro_60AACC": [
+    0.0,
+    0.575,
+    0.0
+   ],
+   "Janela_FFD690": [
+    0.0,
+    3.945,
+    2.556
+   ],
+   "P2_Ouro_E8B23E_Metal": [
+    0.0,
+    3.0,
+    13.718
+   ],
+   "P2_Sacada_F4F9FC": [
+    0.0,
+    1.5,
+    13.55
+   ],
+   "P3_Claro_F4F9FC": [
+    0.0,
+    4.314,
+    -17.4
+   ],
+   "P3_Janela_FFD690": [
+    0.0,
+    3.895,
+    -19.756
+   ],
+   "P3_Parede_9FDDF2": [
+    0.0,
+    3.75,
+    -17.4
+   ],
+   "Parede_9FDDF2": [
+    0.0,
+    3.75,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Topo3_Torre_D3F2FB": [
+    0.0,
+    14.518,
+    3.291
+   ],
+   "Topo4_Azul_7CC6E2": [
+    0.0,
+    17.457,
+    1.213
+   ],
+   "Topo4_Branco_F4F9FC": [
+    0.0,
+    19.782,
+    4.079
+   ],
+   "Topo4_Gema_A9E0F3": [
+    0.0,
+    18.075,
+    3.442
+   ],
+   "Topo4_Mascara_23263F": [
+    0.0,
+    19.402,
+    1.982
+   ],
+   "Topo4_Ouro_E8B23E_Metal": [
+    0.0,
+    13.959,
+    2.4
+   ],
+   "Topo_Tiara_F4F9FC": [
+    0.0,
+    9.852,
+    0.025
+   ]
+  },
+  "min": [
+   -15.35,
+   -0.11,
+   -24.75
+  ],
+  "max": [
+   15.35,
+   27.865,
+   16.637
+  ],
+  "center": [
+   0.0,
+   13.877,
+   -4.057
+  ],
+  "size": [
+   30.7,
+   27.975,
+   41.387
+  ],
+  "longest": 41.387,
+  "pivot": true,
+  "drawn": 4626,
   "script": "Predios.py"
  }
 ]
