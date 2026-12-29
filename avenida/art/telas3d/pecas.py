@@ -479,6 +479,83 @@ def ficha():  # a etiqueta de couro do malote, com a janela de papel: o aviso do
     _sai("ficha", -FICHA_FORA[0], -FICHA_FORA[1], w + FICHA_FORA[0] + FICHA_FORA[2], h + FICHA_FORA[1] + FICHA_FORA[3], 2.5, outline=4, samples=64)
 
 
+def _macia(pts, k=14):  # a curva fechada que passa por todos os pontos (Catmull-Rom)
+    out = []
+    n = len(pts)
+    for i in range(n):
+        a, b, c, d = (pts[(i + j) % n] for j in (-1, 0, 1, 2))
+        for q in range(k):
+            t = q / k
+            out.append(tuple(0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t ** 3) for e in (0, 1)))
+    return out
+
+
+def _fofa(pts, z, alto, raio, cor, passo=0.5):  # uma chapa estufada como almofada: some na beirada e chega em `alto` a `raio` dela, sem quina nas pontas
+    import bpy
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from kit3d import U, mat
+    x0, y0 = min(p[0] for p in pts) - 8, min(p[1] for p in pts) - 8
+    nx, ny = (int((max(p[e] for p in pts) + 8 - o) / passo) + 1 for e, o in ((0, x0), (1, y0)))
+    im = Image.new("L", (nx, ny), 0)
+    ImageDraw.Draw(im).polygon([((x - x0) / passo, (y - y0) / passo) for x, y in pts], fill=1)
+    dentro = np.array(im) > 0
+    beira = np.argwhere(dentro & ~(np.roll(dentro, 1, 0) & np.roll(dentro, -1, 0) & np.roll(dentro, 1, 1) & np.roll(dentro, -1, 1)))
+    perto = np.zeros(dentro.shape)
+    for lin, col in np.argwhere(dentro):
+        perto[lin, col] = min(1.0, math.sqrt(((beira - (lin, col)) ** 2).sum(1).min()) * passo / raio)
+    # a altura borrada só com o que é de dentro: sem as estrias do meio de cada ponta
+    def borra(a):
+        for eixo in (0, 1):
+            for _ in range(3):
+                a = sum(np.roll(a, k, eixo) for k in range(-4, 5)) / 9
+        return a
+    altura = borra(np.sqrt(1 - (1 - perto) ** 2) * dentro) / np.maximum(borra(dentro * 1.0), 1e-6)
+    altura = altura * np.sqrt(1 - (1 - np.minimum(1, perto * raio / 7)) ** 2)
+    lugar, verts = -np.ones(dentro.shape, int), []
+    for lin, col in np.argwhere(dentro):
+        lugar[lin, col] = len(verts)
+        verts.append(((x0 + col * passo) * U, -(y0 + lin * passo) * U, (z + alto * altura[lin, col]) * U))
+    faces = [(lugar[a, b], lugar[a + 1, b], lugar[a + 1, b + 1], lugar[a, b + 1]) for a, b in np.argwhere(dentro[:-1, :-1] & dentro[1:, :-1] & dentro[:-1, 1:] & dentro[1:, 1:])]
+    me = bpy.data.meshes.new("f")
+    me.from_pydata(verts, [], [tuple(int(v) for v in f) for f in faces])
+    me.polygons.foreach_set("use_smooth", [True] * len(faces))
+    ob = bpy.data.objects.new("f", me)
+    me.materials.append(mat(cor))
+    bpy.context.scene.collection.objects.link(ob)
+    liso = ob.modifiers.new("s", "SMOOTH")
+    liso.iterations = 6
+
+
+def chama():  # o fogo da mão quente (LootTag e DeliveryCard): três almofadas, da vermelha à amarela
+    fora = [(50, 118), (23, 109), (8, 85), (10, 60), (19, 38), (27, 60), (35, 48), (35, 26), (53, 2), (58, 25), (70, 42), (79, 28), (91, 57), (94, 84), (79, 109)]
+    meio = [(50, 112), (29, 104), (19, 86), (24, 66), (34, 76), (42, 62), (45, 40), (57, 46), (66, 63), (73, 60), (81, 82), (73, 103)]
+    dentro = [(50, 107), (37, 102), (32, 89), (41, 80), (49, 65), (58, 79), (68, 90), (63, 102)]
+    _fofa(_macia(fora), 0, 20, 17, "#E8391D")
+    _fofa(_macia(meio), 13, 14, 14, "#FF8A1F")
+    _fofa(_macia(dentro), 23, 10, 11, "#FFD440")
+    _sai("chama", -8, -8, 118, 134, 2, outline=5, samples=56)
+
+
+def dobro():  # o selo do primeiro roubo do dia (LootTag e DeliveryCard): o 2x no lacre vermelho com a beirada dourada
+    import bpy
+    from kit3d import U, ell, mat, slab
+    dentes = [(60 + (57 + 2.6 * math.cos(16 * a)) * math.cos(a), 60 + (57 + 2.6 * math.cos(16 * a)) * math.sin(a)) for a in (2 * math.pi * i / 320 for i in range(320))]
+    slab(dentes, 0, 20, "#FFC22E", 7, "metal", res=8)
+    slab(ell(60, 60, 48, k=80), 12, 16, "#D91F33", 6, res=8)
+    fonte = bpy.data.fonts.load(os.path.join(HERE, "..", "blender", "fontes", "LilitaOne-Regular.ttf"))
+    for cor, z, engorda in (("#6E0A19", 24, 0.036), ("#FFF6E0", 33, 0.012)):
+        for letra, x, tam in (("2", 41, 0.82), ("x", 80, 0.76)):
+            cu = bpy.data.curves.new("t", "FONT")
+            cu.body, cu.font, cu.size, cu.align_x, cu.align_y = letra, fonte, tam, "CENTER", "CENTER"
+            cu.extrude, cu.bevel_depth, cu.bevel_resolution, cu.offset = 0.04, 0.02, 4, engorda
+            ob = bpy.data.objects.new("t", cu)
+            cu.materials.append(mat(cor, "plastico"))
+            ob.location, ob.rotation_euler = (x * U, -(62 - (x - 60) * 0.08) * U, z * U), (0, 0, math.radians(5))
+            bpy.context.scene.collection.objects.link(ob)
+    _sai("dobro", -10, -10, 140, 140, 2, outline=5, samples=56)
+
+
 def sombra():  # a sombra macia do que está pendurado (uma só, para tudo)
     from PIL import Image, ImageDraw, ImageFilter
     im = Image.new("L", (144, 144), 0)
@@ -530,7 +607,7 @@ def xis():
     _sai("xis", -8, -8, 96, 98, 2, outline=5)
 
 
-TUDO = {f.__name__: f for f in (ficha, corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, nicho, nicho_ouro, nicho_fundo, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, botao, anel, miolo, mao, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
+TUDO = {f.__name__: f for f in (ficha, chama, dobro, corpo, base, aro, brilho, telhado, parede, grama, toldo, vitrine, cartela, nicho, nicho_ouro, nicho_fundo, moldura, topo, furos, faixa, cortica, parafuso, placa, placa_aro, rua, corrente, tubo, cheio, barra, barra_aro, barra_vidro, geleia, setas, medalha, bussola, botao, anel, miolo, mao, seta, etiqueta, foto, pino, xis, sombra, rabisco)}
 TUDO.update({f"janela_{k + 1}": (lambda k=k: janela(k)) for k in range(5)})
 
 if __name__ == "__main__":

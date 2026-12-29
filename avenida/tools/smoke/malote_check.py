@@ -463,6 +463,109 @@ local ok, err = xpcall(function()
 		table.insert(r.items, row)
 	end
 
+	-- o fogo da mão quente: o servidor diz o degrau no personagem (Game/Haul) e cada tela o acende na boca do saco (HotBag). Ainda sem o modelo do Blender vêm os ovinhos;
+	-- depois, com um modelo de mentira no lugar dele
+	for i = 1, 9 do Carry.Drop(people[i], "police") end
+	restAll()
+	run(0.5)
+	local hot = 0
+	Registry.Haul = { Begin = function() return { Step = hot, Double = hot == 5 } end, Lost = function() end }
+	local function flames(m)
+		local list, parts, wrong, low = {}, {}, 0, math.huge
+		for _, d in back(m):GetChildren() do
+			if d.Name == "MaoQuente" then
+				table.insert(list, d)
+				for _, p in d:GetDescendants() do
+					if p:IsA("BasePart") then
+						table.insert(parts, p)
+						if not p.Massless or p.Anchored or p.CanCollide or p.CanTouch or p.CanQuery or p.CastShadow or p.Material == Enum.Material.Neon then wrong += 1 end
+					end
+				end
+			end
+		end
+		return list, parts, wrong
+	end
+	local function grip(m) for _, d in back(m):GetDescendants() do if d:IsA("Weld") and d.Parent.Name == "Fogo" then return d end end return nil end
+	r.fire = {}
+	for _, step in { 0, 1, 3, 5 } do
+		hot = step
+		local gave = Carry.Give(people[3], { Kind = "shop", Amount = 8000, ShopId = "Pastelaria" })
+		task.wait(0.2)
+		run(0.3)
+		local list, parts, wrong = flames(m3)
+		local high, out_ = 0, 0
+		for _, one_ in list do
+			local size = one_:GetExtentsSize()
+			high, out_ = math.max(high, size.Y), math.max(out_, (one_:GetPivot().Position - m3.UpperTorso.Position).Magnitude)
+		end
+		local w, moved = grip(m3), 0
+		if w then
+			local from = w.C0
+			run(0.4, function() moved = math.max(moved, math.acos(math.clamp(from.UpVector:Dot(w.C0.UpVector), -1, 1))) end)
+		end
+		table.insert(r.fire, { step, gave, m3:GetAttribute("Hot") or 0, m3:GetAttribute("Twice") == true, #list, #parts, wrong, high, out_, moved })
+		if step == 5 then
+			m3:SetAttribute("Hidden", true)
+			run(0.2)
+			local shut = 0
+			for _, p in parts do if p.Transparency == 1 then shut += 1 end end
+			m3:SetAttribute("Hidden", nil)
+			run(0.2)
+			local open = 0
+			for _, p in parts do if p.Transparency == 0 then open += 1 end end
+			people[1]:SetAttribute("LessMotion", true)
+			run(0.3)
+			local from = w.C0
+			run(0.5)
+			r.fireRest = { shut, open, #parts, from == w.C0 }
+			people[1]:SetAttribute("LessMotion", nil)
+		end
+		Carry.Drop(people[3], "police")
+		run(0.4)
+	end
+	r.fireGone = { m3:GetAttribute("Hot") == nil, m3:GetAttribute("Twice") == nil }
+	people[1]:SetAttribute("LowGfx", true)
+	Carry.Give(people[3], { Kind = "shop", Amount = 8000, ShopId = "Pastelaria" })
+	task.wait(0.2)
+	run(0.3)
+	r.fireLow = #(flames(m3))
+	people[1]:SetAttribute("LowGfx", nil)
+	Carry.Drop(people[3], "police")
+	run(0.4)
+	-- com o modelo (o pivô no meio, como o Game/Models entrega), no saco e no item; e oito pessoas com o fogo inteiro, correndo
+	local made = Instance.new("Model")
+	for k, box in { { 0.73, 1, 0.4 }, { 0.5, 0.68, 0.4 }, { 0.33, 0.42, 0.25 } } do
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Anchored, p.CFrame = "Cor" .. k, Vector3.new(box[1], box[2], box[3]), true, CFrame.new(0, box[2] / 2 - 0.5, 0.05 * k)
+		p.Parent = made
+	end
+	made.Name, made.Parent = "FogoSaco", ReplicatedStorage:FindFirstChild("Models3D")
+	Carry.Give(people[3], { Kind = "loot", Amount = 7200, ShopId = "Quiosque", Item = "BoiaFlamingo", Rarity = "Epico", Slot = 4, Round = 5 })
+	for i, value in VALUES do if i ~= 3 then Carry.Give(people[i], { Kind = "shop", Amount = value, ShopId = "Pastelaria" }) end end
+	task.wait(0.3)
+	run(0.5)
+	r.fireModel = {}
+	for i = 1, 8 do
+		local m = people[i].Character
+		local list, parts, wrong = flames(m)
+		local high, buried = 0, 0
+		local torso = m.UpperTorso
+		for _, one_ in list do
+			high = math.max(high, one_:GetExtentsSize().Y)
+			local foot = torso.CFrame:PointToObjectSpace(one_:GetPivot() * Vector3.new(0, -one_:GetExtentsSize().Y / 2, 0))
+			if foot.Y < torso.Size.Y / 2 - 0.1 and foot.Z < torso.Size.Z / 2 then buried += 1 end -- (o meio do pé dela, nem em cima do ombro nem atrás das costas)
+		end
+		r.fireModel[i] = { #list, #parts, wrong, high, buried }
+	end
+	for _, v in movers do v.speed = 24 end
+	run(1)
+	cost, frames, worst = 0, 0, 0
+	run(3)
+	r.fireCost = { cost / frames * 1000, worst * 1000 }
+	made:Destroy()
+	Registry.Haul = nil
+	restAll()
+
 	-- nocauteado e entregue: a tela solta tudo e nenhum laço fica rodando
 	for i = 1, 9 do Carry.Drop(people[i], "police") end
 	run(3)
@@ -558,6 +661,19 @@ def check(result):
     row(cost[0] < 1.5, f"oito pessoas correndo com o malote: {cost[0]:.2f} ms por quadro (o pior, {cost[1]:.1f} ms)")
     noise = [m["text"][:240] for m in result.get("logs", []) if m["kind"] == "MessageError" or re.search(r"Bag|Carry|Body|ClientCheck|\[FX\]", m["text"])]
     row(not noise, f"nenhum erro nem aviso dos nossos módulos {noise[:4] if noise else ''}")
+    fire = get("fire") or []
+    row(len(fire) == 4 and all(f[1] and f[2] == f[0] and f[4] == f[0] and f[5] == 3 * f[0] and f[6] == 0 for f in fire),
+        f"mão quente: tantas chamas quanto o degrau, presas no saco, sem peso, sem brilho e sem tapar o clique ({[(f[0], f[4], f[5]) for f in fire]})")
+    row(len(fire) == 4 and fire[1][7] < fire[2][7] < fire[3][7] and fire[3][7] < 2.2, f"e o fogo cresce ({nums([f[7] for f in fire[1:]])} studs)")
+    row(len(fire) == 4 and all(0.02 < f[9] < 0.6 for f in fire[1:]) and all(f[8] < 3.2 for f in fire), f"tremulando de leve, sempre perto do ombro (giro {nums([f[9] for f in fire])}; distância {nums([f[8] for f in fire])})")
+    row(len(fire) == 4 and [f[3] for f in fire] == [False, False, False, True] and get("fireGone") == [True, True], "o dobro do dia também vai no personagem, e os dois saem com o saco")
+    rest = get("fireRest") or [0, 0, 1, False]
+    row(rest[0] == rest[1] == rest[2] and rest[3], f"escondido, o fogo some junto; com menos movimento ele fica parado ({rest})")
+    row(get("fireLow") == 1, f"gráficos baixos: uma chama só ({get('fireLow')})")
+    model = get("fireModel") or []
+    row(len(model) == 8 and all(m[0] == 5 and m[1] == 15 and m[2] == 0 and 0.6 < m[3] < 2.6 and m[4] == 0 for m in model), f"com o modelo no lugar, no saco e no item: altura {nums([m[3] for m in model])}, nenhuma nasce dentro do corpo ({[m[4] for m in model]})")
+    price = get("fireCost") or [99, 99]
+    row(price[0] < 1.6, f"oito pessoas correndo com o fogo inteiro: {price[0]:.2f} ms por quadro no servidor de teste (o pior {price[1]:.2f})")
     return lines, bad
 
 

@@ -4,7 +4,7 @@
 	  lune run avenida/tools/preview/malote entrada.json saida.json     (rode da pasta do repositório)
 	entrada: [ { amount, item? = { x, y, z, mx, my, mz } (o tamanho do item nas costas e o meio dele visto da origem do modelo), old? = o jeito de antes,
 	low? = "menos movimento", times = { ... }, path = { { t, x, y, z, giro em graus, corre (0 a 1) }, ... }, air? = { de, até, altura }, hitch? = { t, ... },
-	notes? = true } ]
+	notes? = true, fire? = o degrau da mão quente } ]
 	saída:   por pedido, por instante: as peças do corpo, a raiz, o saco (o quadro do modelo e a escala), a corda, as notas no ar e o quanto ele balançou
 ]]
 local fs = require("@lune/fs")
@@ -30,6 +30,7 @@ end
 
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local BagRules = load("BagRules")
+local HotFire = load("HotFire")
 local rig = serde.decode("json", fs.readFile("avenida/tools/preview/boneco_r15.json")) :: any
 local joints = {}
 for name, j in rig.joints do
@@ -150,6 +151,17 @@ local function notesAt(flying: any, t: number): any
 	return list
 end
 
+-- o fogo da mão quente, no mundo: o pé de cada chama e a altura dela, como o HotBag põe
+local function fireAt(step: number, joint: any, seat: any, t: number, pace: number): any
+	local list = {}
+	for i, flame in HotFire.Flames(step, seat.Size * seat.Tall, seat.Kind == "Item") do
+		local row = nums(joint * flame.At * HotFire.Sway(i, t, 0, pace))
+		row[13] = flame.Tall
+		table.insert(list, row)
+	end
+	return list
+end
+
 local function run(ask: any): any
 	local rows = {}
 	local w = BagRules.Weight(ask.amount)
@@ -240,6 +252,7 @@ local function run(ask: any): any
 				grip = if bag then (parts.UpperTorso:PointToObjectSpace(palm.Position) - BagRules.Cord(seat, 1)[1]).Magnitude else nil,
 				cords = if bag then cords(parts.UpperTorso, seat, bag) else nil,
 				notes = notesAt(flying, t),
+				fire = if ask.fire and bag then fireAt(ask.fire, parts.UpperTorso * bag, seat, t, speed) else nil,
 			})
 			next_ += 1
 		end

@@ -5,7 +5,8 @@
 	  • balança o saco (ou o item) na mola do Shared/BagRules: correr, virar, parar de repente, pular e cair;
 	  • faz o corpo sentir o peso: o BodyAnim pergunta a pose do clipe "Carry" aqui (BodyAnim.Live), com a mão de verdade na corda;
 	  • põe a corda por cima do ombro (e as duas do item), treme as notas da boca do saco, dá a ajeitada no ombro de tempos em tempos e solta uma
-	    nota aqui e ali nas corridas longas.
+	    nota aqui e ali nas corridas longas;
+	  • acende o fogo da mão quente na boca do saco (HotBag, o atributo Hot do personagem).
 	Só mexe no Transform de junta: não decide posição, velocidade, valor nem entrega. Longe (Config.BodyAnim.Far, e FarLow nos gráficos baixos) ou
 	escondido, tudo volta ao lugar de descanso e não custa nada. "Menos movimento": a pose fica, sem balanço. Boneco antigo (R6): o saco balança
 	igual e o corpo usa o clipe desenhado. Sem este módulo, o malote fica parado no lugar certo.
@@ -24,6 +25,7 @@ local BagRules = require(Shared:WaitForChild("BagRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
+local HotBag = require(script.Parent:WaitForChild("HotBag"))
 
 local BagLife = {}
 
@@ -53,6 +55,7 @@ type Carrier = {
 	nextHitch: number,
 	nextNote: number,
 	seed: number,
+	fire: any, -- HotBag
 }
 type Note = { model: Model, from: CFrame, start: number, seed: number, by: Carrier }
 
@@ -200,6 +203,18 @@ local function ready(c: Carrier): boolean
 		end
 	end
 	rope(c, torso, body, flag("LowGfx"))
+	local step = tonumber(c.character:GetAttribute("Hot"))
+	if step and step >= 1 then
+		local ok, fire, parts = pcall(HotBag.Light, c.model, body, joint.C1, c.seat, step, flag("LowGfx"))
+		if ok then
+			c.fire = fire
+			for _, part in parts :: any do
+				table.insert(c.cords, part) -- some junto com a corda quando a pessoa se esconde (veil)
+			end
+		else
+			warn("[BagLife] o fogo falhou:", fire)
+		end
+	end
 	veil(c)
 	return true
 end
@@ -364,6 +379,10 @@ local function stepOne(c: Carrier, dt: number, eye: Vector3?, far: number, still
 		)
 	end
 
+	if c.fire then
+		HotBag.Step(c.fire, clock, pace, still)
+	end
+
 	-- o corpo: quem escreve nas juntas é o BodyAnim, com a entrada e a saída suaves dele
 	if c.links then
 		local look = BagRules.Body(seat, swing, motion.Stride, sink * 0.13)
@@ -468,6 +487,7 @@ local function take(character: Model, model: Instance)
 		nextHitch = clock + 2.5 + rng:NextNumber() * 3,
 		nextNote = 0,
 		seed = rng:NextNumber() * 9,
+		fire = nil,
 	}
 	if not connection then
 		connection = RunService.PreSimulation:Connect(BagLife.Step)

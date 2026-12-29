@@ -5,12 +5,16 @@
 	  NextMore.Treasure(snap, passo)     - o próximo tesouro do mostruário da frente da base, até ele estar cheio: qual é, quanto rende e em que loja está
 	  NextMore.Code(snap, passo)         - a senha do dia que ela ainda não abriu: quanto vale a próxima tentativa; a barra são os cofres abertos até o marco
 	  NextMore.Speed(snap)               - a próxima zona que ela ainda não corre o bastante para roubar (SpeedGate): quantos km/h faltam, e quanto tempo de esteira é
+	  NextMore.Mark(snap, passo)         - a entrega marcada que vem: quantas faltam e o que ela dá (só quando já está perto)
+	  NextMore.Double(snap, passo)       - o primeiro roubo do dia, que paga em dobro
 	  NextMore.Tunnel(snap, passo, agora) - a obra que está andando, a parada que ficou pronta ou, sem obra, a próxima que dá para mandar cavar
 	Cada uma devolve nil quando não há o que mostrar. Os segundos são de jogo de verdade, no passo da pessoa; a obra do túnel anda sozinha.
 ]]
 
 local Config = require(script.Parent.Config)
 local CodeRules = require(script.Parent.CodeRules)
+local HaulBook = require(script.Parent.HaulBook)
+local HaulRules = require(script.Parent.HaulRules)
 local LevelRules = require(script.Parent.LevelRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NextRules = require(script.Parent.NextRules)
@@ -61,6 +65,34 @@ function NextMore.Code(snap: any, _x: NextRules.Pace): NextRules.Prize?
 		Id = "Code" .. tostring(code.Day), Icon = "SenhaDoDia", Color = "Pink", Key = "NEXT_CODE", Money = CodeRules.Money(minutes, number(snap.Income), MissionRules.Zone(snap.Weapons)),
 		Have = if goal then total - from else 1, Need = if goal then goal.At - from else 1, Seconds = Config.NextPrize.Code,
 	}
+end
+
+function NextMore.Mark(snap: any, x: NextRules.Pace): NextRules.Prize?
+	local state = if type(snap) == "table" then snap.Haul else nil
+	if type(state) ~= "table" or not HaulBook.Marks.On then
+		return nil
+	end
+	local count = number(snap.Delivered)
+	local from = math.min(number(state.Mark), count)
+	local at, row = HaulRules.Next(number(state.Mark))
+	local left = at - count
+	if left < 1 or left > HaulBook.Marks.Seen then
+		return nil
+	end
+	local prize = HaulRules.Prize(row, snap.Arms, snap.Weapons)
+	local key, n = HaulRules.Word(prize)
+	return {
+		Id = "Mark" .. at, Icon = HaulRules.Icon(prize), Color = "Orange", Key = if left == 1 then "NEXT_MARK" else "NEXT_MARKS", N = left, What = { key, n },
+		Have = count - from, Need = at - from, Seconds = left * x.Trip,
+	}
+end
+
+function NextMore.Double(snap: any, x: NextRules.Pace): NextRules.Prize?
+	local state = if type(snap) == "table" then snap.Haul else nil
+	if type(state) ~= "table" or state.Double ~= true then
+		return nil
+	end
+	return { Id = "Double", Icon = "toy_dobro", Color = "Red", Key = "NEXT_DOUBLE", Have = 0, Need = 1, Plain = true, Seconds = x.Trip }
 end
 
 function NextMore.Speed(snap: any): NextRules.Prize?

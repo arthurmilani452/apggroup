@@ -311,6 +311,10 @@ def prefix_rules():
         "SHELF_TAB_": shelves(),
         "SHELF_DECO_": shelves(),
         "NEXT_SHELF_": shelves(),  # a linha do próximo prêmio (NextRules)
+        # o prêmio de cada entrega marcada (HaulRules.Word, as linhas do HaulBook.Marks)
+        "MARK_": ["PARTS", "COOKIE", "ARM"],
+        "MARK_DECODER_": ["RARO", "EPICO"],
+        "MARK_DECODERS_": ["EPICO"],
         # a ficha limpa: o que vai e o que fica (as listas LOSE e KEEP da tela) e uma peça de ouro por vez
         "REBIRTH_ITEM_": rebirth_lists(),
         "REBIRTH_PIECE_": [str(n) for n in range(1, config_number("Rebirth", "Max") + 1)],

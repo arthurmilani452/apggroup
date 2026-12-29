@@ -27,11 +27,11 @@ import ranking_check  # noqa: E402
 import screens_check  # noqa: E402
 
 SPEC = os.path.join(game_check.TESTS, "gang_server_spec.luau")
-MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "FriendPanel", "PhonePanel", "MissionBoard", "Hud", "ScreenTurn", "SettingsPanel", "GangBadge", "GangPanel")  # os cinco primeiros são do motor do screens_check
+MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "HaulTag", "Toy", "UISound", "PrizeWords", "FriendPanel", "PhonePanel", "MissionBoard", "Hud", "ScreenTurn", "SettingsPanel", "GangBadge", "GangPanel")  # os cinco primeiros são do motor do screens_check
 GAME = ("Gangs", "Models", "Registry")
-WORLD_MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "FriendPanel", "GangBadge", "GangMarks", "RankingBoards", "WorldSigns")
+WORLD_MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "HaulTag", "Toy", "UISound", "PrizeWords", "FriendPanel", "GangBadge", "GangMarks", "RankingBoards", "WorldSigns")
 WORLD_GAME = ("Carry", "PlotBuilder", "Models", "Registry", "Remotes", "Data", "RateLimit")
-SCENE_MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "FriendPanel", "ScreenTurn", "GangBadge", "GangFX")
+SCENE_MODULES = ("Skin", "UIKit", "PanelKit", "JunkShop", "DeliveryCard", "HaulTag", "Toy", "UISound", "PrizeWords", "FriendPanel", "ScreenTurn", "GangBadge", "GangFX")
 SCENE_GAME = ("Models", "Registry")
 SERVER = ("Models", "Plots", "Bonus", "Economy", "Carry", "Ranking", "Combat", "Invasion", "Gangs")
 # as portas para as contas que só o Roblox chama (o golpe, a porta da casa): entram só no texto enviado

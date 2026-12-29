@@ -76,8 +76,8 @@ local function words(prize: Rules.Prize): string
 	local name = ""
 	if prize.What then
 		local key, n = prize.What[1], prize.What[2]
-		name = Locale.T(key, { money = if n then money(n) else nil })
-		if n and key ~= "NEXT_MISSION" then
+		name = Locale.T(key, { money = if n then money(n) else nil, n = n })
+		if n and key ~= "NEXT_MISSION" and string.sub(key, 1, 5) ~= "MARK_" then
 			name ..= " " .. n
 		end
 	end
@@ -109,9 +109,10 @@ local function paint()
 	local color = if ready then C.Buy elseif prize then (C :: any)[prize.Color] or C.Action else C.Action
 	p.text.Text = if prize then words(prize) else Locale.T("MENU_NEXT_NONE")
 	p.icon.Image = MenuRules.Picture({ if prize then prize.Icon else "presente", "presente" }) -- um desenho sem ID ainda: a caixa de presente
-	p.bar.Visible, p.take.Visible, p.tap.Visible = prize ~= nil and not ready, ready, ready
+	local plain = prize ~= nil and prize.Plain == true -- um passo só: sem barra, e o texto usa o lugar dela
+	p.bar.Visible, p.take.Visible, p.tap.Visible = prize ~= nil and not ready and not plain, ready, ready
 	p.title.Visible = not ready -- o texto do que está pronto já diz tudo: ele toma o lugar do título, e o botão, o da barra
-	p.text.Position, p.text.Size = UDim2.fromOffset(p.left, if ready then 2 else 11 + U.Title), UDim2.fromOffset(p.room, p.tall - (if ready then U.Take + 22 else U.Bar + U.Title + 27))
+	p.text.Position, p.text.Size = UDim2.fromOffset(p.left, if ready then 2 else 11 + U.Title), UDim2.fromOffset(p.room, p.tall - (if ready then U.Take + 22 elseif plain then U.Title + 20 else U.Bar + U.Title + 27))
 	if fresh then
 		p.stub.BackgroundColor3 = color
 		p.fill(0, color)

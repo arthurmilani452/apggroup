@@ -8,6 +8,7 @@
 	                                                              revenge = a vingança paga (Game/Revenge): a tábua com o extra e o próximo carimbo
 	                                                              rival = o ladrão rival de quem o saco foi tomado (Game/Rivals)
 	                                                              arm = a arma rara daquele lugar (Game/RareArms): saiu, ou quantas entregas faltam
+	                                                              run, mark = a entrega premiada (Game/Haul): as linhas do HaulTag
 	                                                              friends = os UserId dos amigos que estão juntos (Game/Friends): o a mais que veio deles
 	  DeliveryCard.HoldForOrbit(segundos?)                      - primeira entrega: o cartão espera a câmera acabar (ela pode demorar tantos segundos para começar)
 	Uma entrega nova troca o cartão da anterior (nunca empilha). A espera pela câmera veio do lote do Codex, testada por ele no Studio.
@@ -25,6 +26,7 @@ local RevengeRules = require(Shared:WaitForChild("RevengeRules"))
 local RivalRules = require(Shared:WaitForChild("RivalRules"))
 local ShineRules = require(Shared:WaitForChild("ShineRules"))
 
+local HaulTag = require(script.Parent:WaitForChild("HaulTag"))
 local FriendPanel = require(script.Parent:WaitForChild("FriendPanel"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
 local ShineFX = require(script.Parent:WaitForChild("ShineFX"))
@@ -240,7 +242,9 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 	end
 	local armH = if arm then armHeight(data.arm) else 0
 	local lift = (if news then D.PlankH else 0) + armH
-	local more = (if #list > 0 then D.Tile + D.NameH else 0) + lift + (if back then D.RevengeH else 0) -- o que vai na bandeja
+	local rows = HaulTag.Rows(data) -- o dobro do dia, a mão quente e a entrega marcada
+	local tiles = if #list > 0 then D.Tile + D.NameH else 0
+	local more = tiles + HaulTag.Height(rows) + lift + (if back then D.RevengeH else 0) -- o que vai na bandeja
 	local card = UI.create("TextButton", {
 		Name = "Delivery",
 		LayoutOrder = order,
@@ -336,6 +340,9 @@ local function draw(host: GuiObject, order: number, data: any, money: (number) -
 	for i, prize in list do
 		addPrize(card, i, #list, prize)
 	end
+	HaulTag.Draw(card, D.HeadH + D.Drop + tiles, rows, function()
+		return current == card
+	end)
 	if arm then
 		addArm(card, data.arm, arm)
 	end

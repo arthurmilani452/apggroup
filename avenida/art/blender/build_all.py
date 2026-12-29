@@ -40,6 +40,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Fuga",
            # o helicóptero da polícia e o rolo de fumaça (a cena de abertura)
            "Helicoptero", "Fumacinha",
+           # o fogo da mão quente, no saco das costas
+           "FogoSaco",
            # o carro-forte de cada 10 minutos
            "CarroForte",
            # o painel do ranking e a coroa do primeiro lugar

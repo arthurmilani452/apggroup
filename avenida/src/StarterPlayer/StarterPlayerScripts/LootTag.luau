@@ -2,8 +2,8 @@
 	LootTag (ModuleScript em StarterPlayer > StarterPlayerScripts): o aviso do roubo. O saco de dinheiro com uma etiqueta de couro costurada, amarrada nele por
 	um cordão: numa chapinha vermelha, a palavra; na janela da etiqueta, a foto da loja, o nome dela e quanto está no malote. Pequeno e calmo: a etiqueta balança uma vez, o dinheiro conta até o
 	valor, o saco dá uma enchidinha, e tudo some subindo. Nada treme. (Era um estouro de quadrinho com ASSALTO! no meio da tela.)
-	  LootTag.New(tela, { Word, Shop?, Icon?, Title?, Money? }) -> Tag     Word = a palavra da chapinha vermelha (ASSALTO!, ESCAPOU!); Shop = a loja da foto;
-	                         Icon = um desenho no lugar dela; Title = o nome da loja
+	  LootTag.New(tela, { Word, Shop?, Icon?, Title?, Money?, Run? }) -> Tag     Word = a palavra da chapinha vermelha (ASSALTO!, ESCAPOU!); Shop = a loja da foto;
+	                         Icon = um desenho no lugar dela; Title = o nome da loja; Run = o que a entrega premiada dá a este saco (HaulTag.Run)
 	  tag.Fade(segundos)     apaga; quem criou a tela é que a destrói
 	O desenho da etiqueta é o toy_ficha (art/telas3d/pecas.py); as medidas, Config.UI.LootTag.
 ]]
@@ -29,7 +29,7 @@ local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
-function LootTag.New(parent: Instance, o: { Word: string, Shop: string?, Icon: string?, Title: string?, Money: number? }): Tag
+function LootTag.New(parent: Instance, o: { Word: string, Shop: string?, Icon: string?, Title: string?, Money: number?, Run: any? }): Tag
 	local calm = UI.lessMotion()
 	local holder = UI.create("Frame", {
 		Name = "LootTag", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, L.Y), Size = UDim2.fromOffset(L.Size[1], L.Size[2]), BackgroundTransparency = 1, Parent = parent,
@@ -91,27 +91,34 @@ function LootTag.New(parent: Instance, o: { Word: string, Shop: string?, Icon: s
 		AnchorPoint = MIDDLE, Position = UDim2.fromOffset(L.Bag.X, L.Bag.Y), Size = UDim2.fromOffset(L.Bag.Size, L.Bag.Size), ZIndex = 4,
 	})
 
+	if o.Run and (o.Run.Percent or o.Run.Double) then
+		local fine, why = pcall((require(script.Parent:WaitForChild("HaulTag")) :: any).Loot, holder, arm, at, o.Run)
+		if not fine then
+			warn("[LootTag] HaulTag falhou:", why)
+		end
+	end
+
 	-- tudo o que se vê, e como é quando está inteiro
-	local seen: { { Object: any, Key: string } } = {}
+	local seen: { { Object: any, Field: string } } = {}
 	for _, d in holder:GetDescendants() do
 		if d:IsA("ImageLabel") then
-			table.insert(seen, { Object = d, Key = "ImageTransparency" })
+			table.insert(seen, { Object = d, Field = "ImageTransparency" })
 		elseif d:IsA("TextLabel") then
-			table.insert(seen, { Object = d, Key = "TextTransparency" })
+			table.insert(seen, { Object = d, Field = "TextTransparency" })
 		elseif d:IsA("UIStroke") then
-			table.insert(seen, { Object = d, Key = "Transparency" })
-		elseif d.Name == "Paper" then
-			table.insert(seen, { Object = d, Key = "BackgroundTransparency" })
+			table.insert(seen, { Object = d, Field = "Transparency" })
+		elseif d.Name == "Paper" or d.Name == "Chip" or d.Name == "Double" or d.Name == "Red" then
+			table.insert(seen, { Object = d, Field = "BackgroundTransparency" })
 		end
 	end
 	local function show(on: boolean, seconds: number)
 		local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, if on then Enum.EasingDirection.Out else Enum.EasingDirection.In)
 		for _, row in seen do
-			TweenService:Create(row.Object, info, { [row.Key] = if on then 0 else 1 }):Play()
+			TweenService:Create(row.Object, info, { [row.Field] = if on then 0 else 1 }):Play()
 		end
 	end
 	for _, row in seen do
-		row.Object[row.Key] = 1
+		row.Object[row.Field] = 1
 	end
 	show(true, L.In)
 	local home = holder.Position

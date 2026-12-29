@@ -11,6 +11,8 @@
 	  valor), PickedAt (os.clock), PickPos, Rival? (o Id do ladrão rival de quem este saco foi tomado: Game/Rivals), Neighbor? (true: a casa
 	  era de um vizinho que está fora do jogo, o dinheiro é do jogo e não volta para ninguém: Game/Neighbors), Floor? (Kind = "invasion": o tesouro de um andar de
 	  cima da casa, o número do minério, que dá a cor do saco; com Rate e Per, do Shared/FloorRules e do Game/Floors. O que volta, volta para o monte do andar) }.
+	- A entrega premiada (Game/Haul): state.run = o degrau do fogo e o dobro do dia que ESTE saco leva, decididos quando ele vai para as costas; as telas leem os
+	  atributos Hot (o degrau, 1 a 5) e Twice do personagem.
 	- Carry.Add soma no malote das costas (o Banco Cofrão: cada pilha entra no mesmo saco, que cresce).
 	- Nocaute dado pela polícia (Drop "police"): nada fica no chão. Assalto some; invasão volta para o cofre da vítima; item volta
 	  para a vitrine se a rodada é a mesma (CarryRules.OnPolice; Loot.Restore).
@@ -45,6 +47,7 @@ type Carrier = {
 	character: Model,
 	lastPos: Vector3,
 	conns: { RBXScriptConnection },
+	run: any, -- Game/Haul
 }
 
 local carriers: { [Player]: Carrier } = {}
@@ -292,6 +295,8 @@ local function releaseVisuals(state: Carrier)
 		character:SetAttribute("Carrying", 0)
 		character:SetAttribute("Mala", nil)
 		character:SetAttribute("Juros", nil)
+		character:SetAttribute("Hot", nil)
+		character:SetAttribute("Twice", nil)
 		local humanoid = humanoidOf(character)
 		local base = character:GetAttribute("FreeWalkSpeed") or baseSpeed(character) -- sem o malote o turbo da loja volta a valer (Economy)
 		if humanoid and type(base) == "number" then
@@ -587,6 +592,9 @@ function Carry.Drop(player: Player, reason: string)
 	local root = rootOf(state.character)
 	local at = if root and root.Parent then root.Position else state.lastPos
 	releaseVisuals(state)
+	if Registry.Haul then
+		Registry.Haul.Lost(player, state.m, reason) -- perdeu o saco: a mão esfria
+	end
 	if state.m.Kind == "treasure" then -- nunca fica no chão nem com a polícia: volta para o mostruário do dono
 		if Registry.Treasures then
 			Registry.Treasures.Back(state.m, player, reason)
@@ -671,11 +679,14 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 		character = character,
 		lastPos = root.Position,
 		conns = {},
+		run = if Registry.Haul then Registry.Haul.Begin(player, record) else nil,
 	}
 	carriers[player] = state
 
 	humanoid:UnequipTools() -- a arma vai para a mochila
 	humanoid.WalkSpeed = Indoors.Cap(character, carrySpeed(character, humanoid))
+	character:SetAttribute("Hot", if state.run and state.run.Step > 0 then state.run.Step else nil) -- antes do Carrying: a tela lê os três juntos
+	character:SetAttribute("Twice", if state.run and state.run.Double then true else nil)
 	character:SetAttribute("Carrying", worth(player, record)) -- quanto vale para ele: num nível alto da base, o mesmo roubo vale mais
 	character:SetAttribute("MalaFrom", nil)
 	character:SetAttribute("Mala", record.Mala) -- a mala vai na mão esquerda: cada tela a desenha (MalaHand)
@@ -783,6 +794,9 @@ local function deliver(player: Player, state: Carrier)
 	local paid = if Registry.Bonus and m.Kind ~= "invasion" then Registry.Bonus.Pay(player, "Rob", value) else value
 	-- as páginas fechadas do álbum pagam a mais no item de vitrine, por fora do bônus (nunca no caixa)
 	paid += if m.Kind == "loot" and Registry.Album then Registry.Album.Extra(player, value) else 0
+	-- por último a mão quente e o dobro do dia, cada um sobre o que o malote já pagaria: somam, nunca um em cima do outro (no pior caso, 2,5 vezes)
+	local run = if Registry.Haul then Registry.Haul.Pay(player, m, state.run, paid) else nil
+	paid += if run then run.Extra else 0
 	if Registry.Economy then
 		Registry.Economy.AddWallet(player, paid)
 	end
@@ -827,6 +841,7 @@ local function deliver(player: Player, state: Carrier)
 		local payload: { [string]: any } = { amount = amount, base = math.floor(value), drops = drops, origin = origin, rival = m.Rival } -- base = sem o bônus; rival = de quem foi tomado
 		local near = if Registry.Friends and m.Kind ~= "invasion" then Registry.Friends.State(player) else nil -- nil também com o Config.Friends desligado
 		payload.friends = near and near.Ids -- o cartão conta de onde veio o a mais
+		payload.run = run
 		if m.Kind == "loot" then
 			payload.item, payload.rarity, payload.shine = m.Item, m.Rarity, ShineRules.Of(m.Shine)
 			payload.trophy = if Registry.Trophies then Registry.Trophies.OnDelivered(player, m.Item, m.Shine) else nil -- a primeira vez vai para a estante
@@ -849,6 +864,13 @@ local function deliver(player: Player, state: Carrier)
 				payload.arm = got
 			else
 				warn("[Carry] RareArms.OnDelivered falhou:", got)
+			end
+		end
+		if Registry.Haul then -- a entrega marcada: saiu o prêmio dela, ou quantas faltam. Uma arma rara aparece como as outras
+			payload.mark = Registry.Haul.Delivered(player)
+			local won = payload.mark and payload.mark.Won
+			if won and won.kind == "Arm" and not (payload.arm and payload.arm.Won) then
+				payload.arm = { Id = won.id, Won = true, Have = 1, Need = 1, Buy = payload.mark.Buy }
 			end
 		end
 		if Registry.Tomorrow then -- a terceira entrega da vida dá a mala do amanhã, uma vez (depois da mala deste malote, que pega o lugar primeiro)

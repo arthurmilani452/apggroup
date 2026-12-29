@@ -39,7 +39,7 @@ local KINDS: { [string]: any } = {
 }
 local NEEDED = { "kit_balao", "kit_balao_aro", "toy_cartela", "toy_sombra", "toy_xis" }
 -- não fazem falta para vestir, mas já ficam baixadas para a hora em que aparecem
-local WARM = { "toy_ficha", "toy_foto_pastelaria", "toy_foto_pastelaria_en", "mi_ondas", "mi_brilho", "calcadao_ondas", "kit_estouro", "kit_i_estrela", "toy_foto", "toy_pino", "toy_rua", "toy_corrente", "toy_etiqueta", "toy_rabisco", "toy_barra", "toy_barra_aro", "toy_barra_vidro", "toy_geleia", "toy_setas", "toy_medalha", "toy_bussola", "toy_seta", "toy_botao", "toy_anel", "toy_miolo", "toy_mao", "toy_niveis" }
+local WARM = { "toy_ficha", "toy_chama", "toy_dobro", "toy_foto_pastelaria", "toy_foto_pastelaria_en", "mi_ondas", "mi_brilho", "calcadao_ondas", "kit_estouro", "kit_i_estrela", "toy_foto", "toy_pino", "toy_rua", "toy_corrente", "toy_etiqueta", "toy_rabisco", "toy_barra", "toy_barra_aro", "toy_barra_vidro", "toy_geleia", "toy_setas", "toy_medalha", "toy_bussola", "toy_seta", "toy_botao", "toy_anel", "toy_miolo", "toy_mao", "toy_niveis" }
 local MIN_RADIUS = 8 -- canto menor que isto é tracinho de enfeite, não cartão
 local MAX_RADIUS = 60 -- maior que isto é disco ou pílula (o canto 999), não cartão; e a moldura do balão nunca cresce mais que a deste canto
 local TRIES, RETRY = 4, 6 -- quantas vezes tenta baixar as imagens, e de quantos em quantos segundos

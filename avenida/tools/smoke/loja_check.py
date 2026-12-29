@@ -22,7 +22,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "FriendPanel", "BodyAnim", "FX", "StoreFX", "Doll", "StorePanel", "StoreGive", "StoreGift", "StoreOffer", "DanceWheel",
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "DeliveryCard", "HaulTag", "PrizeWords", "FriendPanel", "BodyAnim", "FX", "StoreFX", "Doll", "StorePanel", "StoreGive", "StoreGift", "StoreOffer", "DanceWheel",
            "Hud", "PartyFX")
 
 
