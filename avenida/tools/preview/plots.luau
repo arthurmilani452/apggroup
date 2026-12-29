@@ -286,7 +286,7 @@ local function addTreasures(m: any, data: any, plot: any, path: string)
 			local high = if spot[3] > 0 and math.abs(spot[1]) < 1 then L.Low else L.Item[2]
 			local scale = math.min(L.Item[1] / row.size[1], high / row.size[2], L.Item[3] / row.size[3])
 			local at = frame * roblox.CFrame.new(spot[1], spot[2], spot[3]) * roblox.CFrame.Angles(0, math.pi + math.rad(-spot[1] * L.Turn), 0)
-				* roblox.CFrame.new(-row.center[1] * scale, -row.min[2] * scale, -row.center[3] * scale)
+				* roblox.CFrame.new(-row.center[1] * scale, -(if string.sub(trophy.Model, 1, 4) == "Item" then 0.3 else row.min[2]) * scale, -row.center[3] * scale) -- 0,3: a folga dos Item* (ITEM_FLOAT)
 			local c = { at:GetComponents() }
 			table.insert(swaps, { name = trophy.Model, model = path .. "/" .. place .. one[1], pos = { c[1], c[2], c[3] }, yaw = math.deg(math.atan2(c[6], c[4])), scale = scale, colors = paintOf(row, one[2]), alphas = {} })
 		end

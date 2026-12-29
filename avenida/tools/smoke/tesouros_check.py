@@ -155,6 +155,10 @@ local ok, err = xpcall(function()
 			local m, p = Instance.new("Model"), Instance.new("Part")
 			local low, high = Vector3.new(table.unpack(box[1])), Vector3.new(table.unpack(box[2]))
 			p.Name, p.Anchored, p.Size, p.CFrame, p.Color, p.Parent = "Corpo_E0A766", true, high - low, CFrame.new((low + high) / 2), Color3.fromRGB(224, 167, 102), m
+			-- como os de verdade: o item começa 0,3 acima do chão, e a peça Pivot, invisível, fica no chão
+			p.Size, p.CFrame = p.Size - Vector3.new(0, 0.35, 0), p.CFrame + Vector3.new(0, 0.175, 0)
+			local foot = Instance.new("Part")
+			foot.Name, foot.Anchored, foot.Transparency, foot.Size, foot.CFrame, foot.Parent = "Pivot", true, 1, Vector3.one * 0.1, CFrame.identity, m
 			m.WorldPivot = CFrame.identity
 			return m
 		end,
@@ -199,7 +203,7 @@ local ok, err = xpcall(function()
 	-- cada um no meio do seu lugar, de pé no tampo, sem passar do tamanho, de frente para a praça
 	local bad = {}
 	for place, name in { "TachoOuro", "Prancha", "Coxinha", "BoiaFlamingo" } do
-		local cf, size = folder(mine)[name]:GetBoundingBox()
+		local cf, size = folder(mine)[name].Corpo_E0A766.CFrame, folder(mine)[name].Corpo_E0A766.Size
 		local at, spot = frame:ToObjectSpace(cf), Book.Stand[3].Spots[place]
 		if math.abs(at.X - spot[1]) > 0.02 or math.abs(at.Z - spot[3]) > 0.02 or math.abs(at.Y - size.Y / 2 - spot[2]) > 0.02 then table.insert(bad, name .. " fora do lugar") end
 		if size.X > L.Item[1] + 0.02 or size.Y > L.Item[2] + 0.02 or size.Z > L.Item[3] + 0.02 then table.insert(bad, name .. " grande") end
@@ -220,7 +224,7 @@ local ok, err = xpcall(function()
 		if m then local at = m:GetPivot().Position from = from or at high = math.max(high, at.Y) end
 		task.wait()
 	end
-	local cf, size = folder(mine).BoiaFlamingo:GetBoundingBox()
+	local cf, size = folder(mine).BoiaFlamingo.Corpo_E0A766.CFrame, folder(mine).BoiaFlamingo.Corpo_E0A766.Size
 	local at, spot = frame:ToObjectSpace(cf), Book.Stand[3].Spots[3]
 	r.flight = { from and (from - root.Position).Magnitude or -1, high, math.abs(at.X - spot[1]) < 0.05 and math.abs(at.Y - size.Y / 2 - spot[2]) < 0.05 }
 	r.sounds, r.after = table.concat(sounds, " "), list(mine)

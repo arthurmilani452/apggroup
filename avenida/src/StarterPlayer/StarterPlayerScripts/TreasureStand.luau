@@ -78,6 +78,24 @@ local function drop(view: View, place: number)
 	end
 end
 
+-- a caixa do que se vê, no frame do pivô: (o meio, o tamanho). A peça Pivot dos modelos é invisível e fica abaixo do item: com ela na conta, ele flutua
+local function visible(model: Model): (Vector3, Vector3)
+	local pivot = model:GetPivot()
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local cf, half = pivot:ToObjectSpace(part.CFrame), part.Size / 2
+			local r, u, l = cf.RightVector * half.X, cf.UpVector * half.Y, cf.LookVector * half.Z
+			local reach = Vector3.new(math.abs(r.X) + math.abs(u.X) + math.abs(l.X), math.abs(r.Y) + math.abs(u.Y) + math.abs(l.Y), math.abs(r.Z) + math.abs(u.Z) + math.abs(l.Z))
+			low, high = low:Min(cf.Position - reach), high:Max(cf.Position + reach)
+		end
+	end
+	if low.X > high.X then
+		return Vector3.zero, Vector3.one
+	end
+	return (low + high) / 2, high - low
+end
+
 local function put(view: View, place: number, key: string, item: string, finish: number, rate: number): Mini?
 	local trophy = TrophyRules.Of(item)
 	local spots = Book.Stand[view.level].Spots
@@ -86,10 +104,10 @@ local function put(view: View, place: number, key: string, item: string, finish:
 	if not (model and spot) then
 		return nil
 	end
-	local box, size = model:GetBoundingBox()
+	local center, size = visible(model)
 	local high = if spot[3] > 0 and math.abs(spot[1]) < 1 then L.Low else L.Item[2]
 	local scale = math.min(L.Item[1] / size.X, high / size.Y, L.Item[3] / size.Z)
-	local middle = model:GetPivot():PointToObjectSpace(box.Position) * scale
+	local middle = center * scale
 	-- os itens olham para -Z e a praça é +Z; os de fora viram um pouco para o meio, como numa vitrine
 	local turn = math.pi + math.rad(-spot[1] * L.Turn)
 	local at = view.frame * CFrame.new(spot[1], spot[2], spot[3]) * CFrame.Angles(0, turn, 0) * CFrame.new(-middle.X, size.Y * scale / 2 - middle.Y, -middle.Z)
