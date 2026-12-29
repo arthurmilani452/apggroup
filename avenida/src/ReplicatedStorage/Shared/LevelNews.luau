@@ -1,8 +1,8 @@
 --[[
 	LevelNews (ModuleScript em ReplicatedStorage > Shared): o que cada nível da base traz de novo, para a tela contar (o painel MINHA BASE). Sem Roblox: o Lune testa.
 	As contas são do Shared/LevelRules; aqui só se escolhe o que dizer, nunca mais que quatro coisas.
-	  LevelNews.Of(nível)     -> { { Id, N? } }, na ordem da tela: a obra (Shed = o puxadinho, Storey = andar novo, Balcony = sacada, Back = a base cresce para trás,
-	                             Roof = o prêmio do telhado); Wall = o muro do minério novo ou Belt = a esteira nova (N = qual); Income = quanto a máquina passa a
+	  LevelNews.Of(nível, esteira?) -> { { Id, N? } }, na ordem da tela: a obra (Shed = o puxadinho, Storey = andar novo, Balcony = sacada, Back = a base cresce para trás,
+	                             Roof = o prêmio do telhado); Wall = o muro do minério novo ou Belt = a esteira nova (N = qual; esteira = a que a pessoa já tem: quem comprou uma boa antes dos níveis não a ganha de novo); Income = quanto a máquina passa a
 	                             render por segundo; Loot = quantas vezes passa a valer o que se rouba (só quando muda)
 	  LevelNews.Has(nível)    -> o que a base já dá hoje (Income e, se passar de 1, Loot): para quem está no último nível
 	  LevelNews.NextOre(nível) -> o próximo minério e o índice dele, ou nil: já é o último
@@ -24,7 +24,7 @@ local function income(level: number): News
 	return { Id = "Income", N = Config.Farm.Income[level] }
 end
 
-function LevelNews.Of(level: number): { News }
+function LevelNews.Of(level: number, tier: number?): { News }
 	local out: { News } = {}
 	local _, index, step = LevelRules.Ore(level)
 	local work = (WORKS[index] or USUAL)[step]
@@ -34,7 +34,7 @@ function LevelNews.Of(level: number): { News }
 	local gives, before = LevelRules.Gives(level), LevelRules.Gives(level - 1)
 	if level > 1 and gives.Fence ~= before.Fence then
 		table.insert(out, { Id = "Wall" })
-	elseif level > 1 and gives.Tier ~= before.Tier then
+	elseif level > 1 and gives.Tier ~= before.Tier and (tier or 0) < gives.Tier then
 		table.insert(out, { Id = "Belt", N = gives.Tier })
 	end
 	table.insert(out, income(level))

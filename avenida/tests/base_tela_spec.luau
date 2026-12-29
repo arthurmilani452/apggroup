@@ -43,6 +43,14 @@ return function(t)
 		t.check(ore == nil or (ore :: any).From > n, n .. ": o próximo minério ainda não chegou")
 	end
 	t.eq(#News.Has(5), 1, "no começo a base só dá a máquina")
+	for n = 2, LAST do -- quem comprou a esteira separada, antes dos níveis (LevelRules.Migrate), já tem a que o nível daria
+		for tier = 1, #Config.Treadmill.Tiers do
+			for _, one in News.Of(n, tier) do
+				t.check(one.Id ~= "Belt" or (one.N :: number) > tier, n .. ": não promete a esteira " .. tostring(one.N) .. " a quem já tem a " .. tier)
+			end
+		end
+		t.eq(#News.Of(n, Rules.Gives(n - 1).Tier), #News.Of(n), n .. ": e a quem não tem, sim")
+	end
 	t.eq(News.Has(20)[2].N, Rules.Loot(20), "e, num nível alto, o roubo que vale mais")
 
 	---------------------------------------------------------------- a janela
@@ -117,6 +125,12 @@ return function(t)
 	t.check(math.abs(w.find("Fill", w.find("Saved")).Size.X.Scale - 0.5) < 1e-6, "metade do preço na carteira: o botão está pela metade")
 	t.check(not seen(w.find("Top")), "e ainda há o que subir")
 	t.eq(w.find("Value", w.find("Income")).Text .. " " .. w.find("Value", w.find("Security")).Text .. " " .. w.find("Value", w.find("Vault")).Text, "+$55/s 64 $82.500 / $165K", "o muro: a renda, a segurança e o cofre")
+
+	w.P.Open(state(5, { Treadmill = { Tier = 2, Level = 9, Bar = 0 } }))
+	w.run(1)
+	t.eq(news(w), "PRÊMIO NO TOPO | +$55/s", "o jogador antigo, no nível 5 com a esteira do 6 já comprada")
+	w.P.Open(state(6, { Wallet = 125000 }))
+	w.run(1)
 
 	-- a escada: a casinha no degrau 6, o 7 contornado, o nome do ferro em cima dele e um cadeado em cada minério que ainda não abriu
 	t.eq(w.find("Goal").Text, "FERRO")
