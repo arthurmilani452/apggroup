@@ -71,10 +71,10 @@ return {
 		ROB_KNOCKED = "Você está tonto: espere passar!",
 		PROMPT_ROB = "Assaltar",
 		PROMPT_SLOW = "Precisa de {need} km/h", -- quem corre menos do que o lugar pede (SpeedGate)
-		RAID_TIP = "O cofre de {name} está cheio: invada a base e leve {amount}!",
+		RAID_TIP = "O cofre de {name} encheu: invada e leve {amount}!",
 		SPEED_OPEN = "Você já corre {need} km/h: dá para roubar em {zone}!",
 		PROMPT_SLOW_NOW = "Você corre a {now} km/h",
-		ROB_SLOW = "Você corre a {now} km/h e aqui pede {need}. Treine na esteira da sua base!",
+		ROB_SLOW = "Aqui precisa de {need} km/h, você faz {now}. Treine na esteira!",
 		PROMPT_DOOR_OPEN = "Abrir", -- a porta da frente das lojas (Task 19)
 		PROMPT_DOOR_CLOSE = "Fechar",
 		PROMPT_ZIPLINE = "Descer", -- a tirolesa do morro do Bairro (Task 28)
@@ -1008,7 +1008,7 @@ return {
 		COFRAO_NEED = "Precisa: {what}",
 		COFRAO_NEED_TUTORIAL = "Termine o tutorial",
 		COFRAO_WEAPON = "Para levar grana do Cofrão, compre o Taco de Alumínio!",
-		COFRAO_SPEED = "Para levar grana do Cofrão, corra a 200 km/h: treine na esteira!",
+		COFRAO_SPEED = "O Cofrão precisa de 200 km/h. Treine na esteira!",
 		COFRAO_TUTORIAL = "O Cofrão não paga novato! Termine o tutorial: siga a seta!",
 
 		-- MALAS TRANCADAS: a oficina do Zé Gazua (Config.Malas)
@@ -1950,10 +1950,10 @@ return {
 		ROB_KNOCKED = "You're dizzy: wait for it to pass!",
 		PROMPT_ROB = "Rob",
 		PROMPT_SLOW = "Needs {need} km/h",
-		RAID_TIP = "{name}'s vault is full: raid the base and grab {amount}!",
+		RAID_TIP = "{name}'s vault is full: raid it for {amount}!",
 		SPEED_OPEN = "You run {need} km/h now: {zone} is open to rob!",
 		PROMPT_SLOW_NOW = "You run {now} km/h",
-		ROB_SLOW = "You run {now} km/h and this place needs {need}. Train on your base's treadmill!",
+		ROB_SLOW = "You need {need} km/h here, you run {now}. Use your treadmill!",
 		PROMPT_DOOR_OPEN = "Open", -- the shops' front door (Task 19)
 		PROMPT_DOOR_CLOSE = "Close",
 		PROMPT_ZIPLINE = "Ride down", -- the zipline on the Neighborhood hill (Task 28)
@@ -2878,7 +2878,7 @@ return {
 		COFRAO_NEED = "You need: {what}",
 		COFRAO_NEED_TUTORIAL = "Finish the tutorial",
 		COFRAO_WEAPON = "Buy the Aluminum Bat to take cash from the Piggy Bank!",
-		COFRAO_SPEED = "Run at 200 km/h to take cash from the Piggy Bank: hit the treadmill!",
+		COFRAO_SPEED = "The Piggy Bank needs 200 km/h. Use your treadmill!",
 		COFRAO_TUTORIAL = "No cash for rookies! Finish the tutorial: follow the arrow!",
 
 		-- LOCKED CASES: Zé Gazua's workshop (Config.Malas)

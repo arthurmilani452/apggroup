@@ -1,8 +1,8 @@
 """Bases em 3D por completo (fase 3, Task 27; spec A.9 item 2, A.10 "Bases: linhas pintadas" e a esteira da parte D).
 
 O que o gerador põe em cada terreno (as linhas pintadas em volta, na cor da base, com o modelo LinhasBase de cantos
-redondos; a âncora Treadmill da esteira) e o que o Blender desenha para o PlotBuilder trocar na hora (Cerca1 a Cerca3, a
-máquina de dinheiro Farm e a esteira Esteira; art/blender/Bases.py). As medidas do
+redondos; a âncora Treadmill da esteira) e o que o Blender desenha para o PlotBuilder trocar na hora (Muralha1 a 8 e PortaoMinerio1 a 8,
+do art/blender/Muralhas.py; a máquina de dinheiro Farm e a esteira Esteira; art/blender/Bases.py). As medidas do
 PlotBuilder chegam aqui pelo Lune (art/blender/baselayout.luau: o PlotBuilder de verdade montando as peças em blocos de
 cada coisa, no frame dela). Também o corredor da praça até cada base (a pilha de carros do Ferro-Velho saiu do caminho).
 """
@@ -31,7 +31,8 @@ import plaza  # noqa: E402
 from decor import OVERLAY  # noqa: E402
 from test_builder import PART_CLASSES, _attrs, _corners, _kids, _name, _pos, _prop, _size, _walk  # noqa: E402
 
-RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Portao1", "Portao2", "Portao3", "Farm") + tuple(f"{kind}{n}" for kind in ("Esteira", "Maquina") for n in range(1, 16))  # o PlotBuilder troca na hora
+ORES = range(1, 9)  # os minérios (Shared/LevelBook)
+RUNTIME = ("Cerca1", "Cerca2", "Cerca3", "Portao1", "Portao2", "Portao3", "Farm") + tuple(f"{kind}{n}" for kind in ("Muralha", "PortaoMinerio") for n in ORES) + tuple(f"{kind}{n}" for kind in ("Esteira", "Maquina") for n in range(1, 16))  # o PlotBuilder troca na hora
 EPS = 1e-3
 
 
@@ -708,44 +709,58 @@ def _block_box(blocks, names=None):
     return lo, hi
 
 
+def _walls():
+    """Os muros e portões dos oito minérios (Muralhas.py), como desenhados."""
+    pytest.importorskip("bpy")
+    if "walls" not in _BUILT:
+        sys.path.insert(0, BLENDER)
+        import Muralhas
+
+        _BUILT["walls"] = {m.name: m for m in Muralhas.build()}
+    return _BUILT["walls"]
+
+
 def test_fence_models_follow_the_collision_line():
-    """Cada Cerca<n> fica dentro do terreno (só a casca do muro passa 0,05 da borda, embrulhando o muro em blocos), chega
-    na linha do cercado dos 4 lados, tem a altura do cercado em blocos e o portão (Portao) no vão do Gate; o muro (3)
-    embrulha as caixas do muro em blocos (que ficam quase invisíveis, colidindo) por fora e por dentro."""
+    """Cada Muralha<n> fica dentro do terreno (só a casca do muro passa 0,05 da borda, embrulhando o muro em blocos), chega
+    na linha do cercado dos 4 lados, tem a altura do cercado em blocos, e as folhas do PortaoMinerio<n> ficam no vão do Gate; da Pedra
+    em diante ela embrulha as caixas dos lados e do fundo (opacas, colidindo) por fora, por dentro e por cima. As da frente são invisíveis: é grade."""
     data = _layout()
-    models = _models()
+    models = _walls()
     pw, pd = data["plot"]["width"], data["plot"]["depth"]
+    assert [f["level"] for f in data["fences"]] == list(range(1, 9))
     for fence in data["fences"]:
         n = fence["level"]
-        m = models[f"Cerca{n}"]
+        m = models[f"Muralha{n}"]
         lo, hi = _box(_verts(m))
         assert lo[0] >= -pw / 2 - 0.06 and hi[0] <= pw / 2 + 0.06 and lo[2] >= -pd / 2 - 0.06 and hi[2] <= pd / 2 + 0.06, (n, lo, hi)
-        blo, bhi = _block_box(fence["blocks"], {"FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR"})
+        line = {b["name"]: b for b in fence["blocks"] if b["name"] in ("FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR")}
+        assert len(line) == 5 and all(b["solid"] for b in line.values()), (n, sorted(line))
+        blo, bhi = _block_box(line.values())
         for a in (0, 2):
             assert lo[a] <= blo[a] + 0.6 and hi[a] >= bhi[a] - 0.6, (n, "xyz"[a], lo, hi, blo, bhi)
         h = data["look"]["FenceHeight"][n - 1]
         assert h - 0.5 <= hi[1] <= h + 3.0, (n, hi[1], h)
         gate = next(b for b in fence["gate"] if b["name"] == "Gate")
-        glo, ghi = _box(_verts(m, {"Portao"}))
-        gx0, gx1 = gate["pos"][0] - gate["size"][0] / 2, gate["pos"][0] + gate["size"][0] / 2
-        assert glo[0] >= gx0 - 0.3 and ghi[0] <= gx1 + 0.3, (n, glo, ghi, gx0, gx1)
-        assert abs((glo[2] + ghi[2]) / 2 - gate["pos"][2]) <= 0.4 and ghi[1] <= h + 1.0, (n, glo, ghi)
-    wall = models["Cerca3"]
-    body = _verts(wall, {"Muro"})
-    fence3 = next(f for f in data["fences"] if f["level"] == 3)
-    for b in fence3["blocks"]:
-        if b["name"] not in ("FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR"):
-            continue
-        hx, hz = _half_xz(b)
-        x, z = b["pos"][0], b["pos"][2]
-        # os cantos da casca do modelo em volta da peça (no eixo fino dela)
-        if b["name"] in ("FenceL", "FenceR"):
-            near = [c for c in body if abs(c.x - x) < 0.8 and abs(c.z - z) <= hz + 0.1]
-            assert min(c.x for c in near) <= x - hx - 0.049 and max(c.x for c in near) >= x + hx + 0.049, b["name"]
-        else:
-            near = [c for c in body if abs(c.z - z) < 0.8 and abs(c.x - x) <= hx + 0.1]
-            assert min(c.z for c in near) <= z - hz - 0.049 and max(c.z for c in near) >= z + hz + 0.049, b["name"]
-        assert min(c.y for c in near) <= b["pos"][1] - b["size"][1] / 2 + 0.01 and max(c.y for c in near) >= b["pos"][1] + b["size"][1] / 2 + 0.049
+        glo, ghi = _box(_verts(models[f"PortaoMinerio{n}"], {"FolhaE", "FolhaD"}))  # no frame do portão: o meio do vão, no chão
+        half = gate["size"][0] / 2
+        assert gate["pos"][0] == 0 and glo[0] >= -half - 0.3 and ghi[0] <= half + 0.3, (n, glo, ghi, half)
+        assert abs(glo[2] + ghi[2]) / 2 <= 0.4 and ghi[1] <= h + 1.5, (n, glo, ghi)
+        for b in line.values():
+            if n == 1 or b["name"].startswith("FenceFront"):
+                assert b["alpha"] == 1, (n, b["name"], "a caixa que os vãos mostrariam é invisível")
+                continue
+            assert b["alpha"] == 0, (n, b["name"], "a câmera do Roblox só respeita a caixa opaca")
+            hx, hz = _half_xz(b)
+            x, z = b["pos"][0], b["pos"][2]
+            # os cantos da casca do modelo em volta da peça (no eixo fino dela), sem os enfeites dos passos seguintes; ela vai até o chão (a caixa entra 0,3 nele)
+            body = _verts(m, {g["label"] for g in m.groups.values() if not re.match(r"P\d_", g["label"])})
+            if b["name"] in ("FenceL", "FenceR"):
+                near = [c for c in body if abs(c.x - x) < 0.8 and abs(c.z - z) <= hz + 0.1]
+                assert min(c.x for c in near) <= x - hx - 0.049 and max(c.x for c in near) >= x + hx + 0.049, (n, b["name"])
+            else:
+                near = [c for c in body if abs(c.z - z) < 0.8 and abs(c.x - x) <= hx + 0.1]
+                assert min(c.z for c in near) <= z - hz - 0.049 and max(c.z for c in near) >= z + hz + 0.049, (n, b["name"])
+            assert min(c.y for c in near) <= 0.01 and max(c.y for c in near) >= b["pos"][1] + b["size"][1] / 2 + 0.049, (n, b["name"])
 
 
 def test_farm_model_moving_parts_and_size():
@@ -859,7 +874,7 @@ def test_bases_models_closed_and_facing_out():
 # ---------------------------------------------------------------- prévia (plots.luau)
 
 def test_preview_bases_carry_the_runtime_models(tmp_path):
-    """O plots.luau (pelo export.py) monta as bases com os modelos do PlotBuilder quando o FBX existe (Cerca<n>, Farm,
+    """O plots.luau (pelo export.py) monta as bases com os modelos do PlotBuilder quando o FBX existe (Muralha<n>, PortaoMinerio<n>, Farm,
     Esteira1..15): cada um vira uma troca no frame onde o PlotBuilder o pôs (o mesmo formato das âncoras)."""
     place = os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx")
     script = os.path.join(AVENIDA, "tools", "preview", "plots.luau")
@@ -875,11 +890,12 @@ def test_preview_bases_carry_the_runtime_models(tmp_path):
         by.setdefault(s["name"], []).append(s)
     plots = {p["index"]: p for p in data["plots"]}
     fences = sorted(p["fence"] for p in plots.values() if p["fence"] > 0)
-    assert sorted(int(s["name"][5:]) for n in ("Cerca1", "Cerca2", "Cerca3") for s in by.get(n, [])) == fences
-    # as folhas do portão de cada cercado, no lugar do portão desenhado na cerca; a base invadida, com ele arrombado
-    assert sorted(int(s["name"][6:]) for n in (1, 2, 3) for s in by.get(f"Portao{n}", [])) == fences
-    assert all(s["alphas"]["Portao"] == 1 for n in (1, 2, 3) for s in by.get(f"Cerca{n}", []))
-    broken = [s for n in (1, 2, 3) for s in by.get(f"Portao{n}", []) if s.get("moves")]
+    assert len(fences) == len(plots)  # toda base tem muro: o do minério do nível dela
+    assert sorted(int(s["name"][7:]) for n in ORES for s in by.get(f"Muralha{n}", [])) == fences
+    # as folhas do portão do mesmo minério; a base invadida, com ele arrombado
+    assert sorted(int(s["name"][13:]) for n in ORES for s in by.get(f"PortaoMinerio{n}", [])) == fences
+    assert not any(name.startswith("Cerca") or re.fullmatch(r"Portao\d", name) for name in by)  # os de antes não entram mais
+    broken = [s for n in ORES for s in by.get(f"PortaoMinerio{n}", []) if s.get("moves")]
     assert [s["model"].split("/")[0] for s in broken] == [f"Plot{p['index']}" for p in plots.values() if p["open"]]
     assert {m["label"] for m in broken[0]["moves"]} >= {"FolhaE", "FolhaD", "PertoE", "PertoD", "PertoCadeado", "PertoArgola"}
     # a máquina de dinheiro: uma por base, a do nível dela (as pequenas só entram sem o modelo grande)

@@ -16,7 +16,7 @@
 	  TreadmillLook.NameKey(stage, ids?, used?): string  a chave do nome. used = o modelo que entrou (o atributo Skin do Treadmill, que o servidor
 	                                              põe; "" = a base ainda em blocos); sem ele, vale o primeiro de Models
 	  TreadmillLook.Tones(stage, ids?, used?): { Color, Belt }  as cores, pela mesma regra do nome
-	  TreadmillLook.Life(name, stage): any?       o jeito de mexer do modelo que entrou (Config.FX.Treadmill.Theme ou .New); nil no de sempre
+	  TreadmillLook.Life(name, stage): any?       o jeito de mexer do modelo que entrou (Shared/TreadmillLives, Theme ou New); nil no de sempre
 	  TreadmillLook.Bodies(name, stage): { { number } }  o corpo que não deixa passar, do modelo que entrou (a do tema e a nova têm o delas)
 	  TreadmillLook.Pose(row, clock, live): (number, number, number)
 	                                              uma peça que mexe (os Movers do jeito): quanto gira (radianos, em volta de Axis no ponto At), quanto
@@ -48,6 +48,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local Lives = require(script.Parent.TreadmillLives)
 
 local TreadmillLook = {}
 
@@ -117,7 +118,7 @@ function TreadmillLook.Tones(stage: number, ids: { [string]: any }?, used: strin
 end
 
 function TreadmillLook.Life(name: any, stage: number): any?
-	return if TreadmillLook.IsTheme(name) then FX.Theme[stage] elseif TreadmillLook.IsNew(name) then FX.New[stage] else nil
+	return if TreadmillLook.IsTheme(name) then Lives.Theme[stage] elseif TreadmillLook.IsNew(name) then Lives.New[stage] else nil
 end
 
 function TreadmillLook.Bodies(name: any, stage: number): { { number } }

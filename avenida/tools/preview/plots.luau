@@ -12,12 +12,12 @@
 	(só a peça Pivot): o PlotBuilder monta a casa como no jogo com o modelo (a estrutura quase invisível, sem enfeites em
 	blocos, as luzes da planta) e o JSON ganha swaps = [{ name, model, pos, yaw, scale, colors, alphas }] no frame da casa
 	(o mesmo formato das âncoras do export.py): a prévia põe o FBX ali. Task 27: o mesmo para os outros modelos que o
-	PlotBuilder troca na hora (Cerca1..3, Farm, Esteira1..15, Maquina1..15, Porta e as travas), cada um no frame em que o PlotBuilder o
+	PlotBuilder troca na hora (Muralha1..8 e PortaoMinerio1..8, Farm, Esteira1..15, Maquina1..15, Porta e as travas), cada um no frame em que o PlotBuilder o
 	pôs (o pivô do clone); a tela do alambrado o alpha da tela, a porta a cor da casa e o portão desenhado na cerca some (o Portao<n> fica no
 	lugar). As travas saem na ordem das vagas (slot), e as de um terreno sendo invadido com o movimento de recolhidas, a porta de escancarada e o
 	portão de arrombado (moves, o que o DoorFX e o GateFX fazem na tela).
 
-	Cada terreno ganha um nível diferente (LEVELS abaixo): do Barraco sem cerca (1) ao Sobrado com muro (4).
+	Cada terreno ganha um nível diferente (LEVELS abaixo): do Barraco com cerca de madeira (1) ao Sobrado com muro (4).
 	O terreno 6 aparece sendo invadido (Open: porta girada, travas recolhidas e portão quebrado, com as contas do
 	Invasion), para ver a base aberta.
 	Lugar antigo (outro PlotBuilder) também serve: é assim que a prévia "antes" sai do commit anterior.
@@ -442,6 +442,18 @@ for _, plot in plots:GetChildren() do
 				alphas = alphas,
 			})
 		end
+		local function broken(name: string) -- o portão que acabou de entrar, arrombado
+			local sum, n = { 0, 0, 0 }, 0
+			for part, at in centers[name] or { PertoCadeado_ = { 0, 1.5, 0.4 } } do
+				if string.find(part, "Cadeado_", 1, true) then
+					n += 1
+					for k = 1, 3 do
+						sum[k] += at[k]
+					end
+				end
+			end
+			swaps[#swaps].moves = Shim.GateMoves(Config, GateRules, data.Fence, { sum[1] / n, sum[2] / n, sum[3] / n })
+		end
 		if built and LevelRules then
 			local _, _, step = LevelRules.Ore(data.Farm)
 			local tower = built:FindFirstChild("Tower")
@@ -467,6 +479,9 @@ for _, plot in plots:GetChildren() do
 			local leaves = built:FindFirstChild("Gate") and built.Gate:FindFirstChild("PortaoMinerio" .. data.Fence)
 			if leaves then
 				swap(leaves.Name, leaves, "Gate/" .. leaves.Name, {}, unseen(leaves.Name, step, false))
+				if data.Open then
+					broken(leaves.Name)
+				end
 			end
 		end
 		if built then
@@ -493,16 +508,7 @@ for _, plot in plots:GetChildren() do
 					local clear = if data.Fence == 2 then { ["FolhaE_" .. mesh] = look.MeshAlpha, ["FolhaD_" .. mesh] = look.MeshAlpha } else {}
 					swap(portao.Name, portao, "Gate/" .. portao.Name, {}, clear)
 					if data.Open then
-						local sum, n = { 0, 0, 0 }, 0
-						for name, at in centers[portao.Name] or { PertoCadeado_ = { 0, 1.5, 0.4 } } do
-							if string.find(name, "Cadeado_", 1, true) then
-								n += 1
-								for k = 1, 3 do
-									sum[k] += at[k]
-								end
-							end
-						end
-						swaps[#swaps].moves = Shim.GateMoves(Config, GateRules, data.Fence, { sum[1] / n, sum[2] / n, sum[3] / n })
+						broken(portao.Name)
 					end
 				end
 			end

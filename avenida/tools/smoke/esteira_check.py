@@ -42,7 +42,7 @@ def client_source(name, games=False):
 
 
 BODY = r"""
-local Rules, Look = require(Shared.TreadmillRules), require(Shared.TreadmillLook)
+local Rules, Look, Lives = require(Shared.TreadmillRules), require(Shared.TreadmillLook), require(Shared.TreadmillLives)
 local ok, err = pcall(function()
 	local S, T = Config.FX.Treadmill, Config.PlotLook.Treadmill
 	Locale.Set("pt")
@@ -279,7 +279,7 @@ local ok, err = pcall(function()
 	r.remade, r.remadeBad, r.named, r.misnamed = 0, {}, 0, {}
 	local function remade(stage, kind3D)
 		local kinds = {}
-		for kind, row in (if kind3D == "EsteiraTema" then S.Theme else S.New)[stage].Movers do if row.At then table.insert(kinds, kind) end end
+		for kind, row in (if kind3D == "EsteiraTema" then Lives.Theme else Lives.New)[stage].Movers do if row.At then table.insert(kinds, kind) end end
 		local model = skin(stage, kinds, kind3D)
 		local parts = model:GetChildren()
 		task.wait(S.Scan + 0.1)
@@ -305,8 +305,8 @@ local ok, err = pcall(function()
 	end
 	local function rates(extra) local sum = 0 for _, d in extra:GetDescendants() do if d:IsA("ParticleEmitter") then sum += d.Rate end end return sum end
 	local all = {}
-	for stage, row in S.New do table.insert(all, { stage, row, "EsteiraNova" }) end
-	for stage, row in S.Theme do table.insert(all, { stage, row, "EsteiraTema" }) end
+	for stage, row in Lives.New do table.insert(all, { stage, row, "EsteiraNova" }) end
+	for stage, row in Lives.Theme do table.insert(all, { stage, row, "EsteiraTema" }) end
 	for _, one in all do
 		local stage, new = one[1], one[2]
 		root.CFrame = away
@@ -370,7 +370,7 @@ local ok, err = pcall(function()
 	local vfx = shelf:FindFirstChild("VFX") or Instance.new("Folder")
 	vfx.Name, vfx.Parent = "VFX", shelf
 	local own = Instance.new("Model")
-	own.Name = S.New[5].Effect
+	own.Name = Lives.New[5].Effect
 	local middle = Instance.new("Part")
 	middle.Name, middle.Size, middle.Transparency, middle.Parent = "Meio", Vector3.one, 1, own
 	own.PrimaryPart = middle

@@ -106,7 +106,9 @@ local ok, err = xpcall(function()
 		count += 1
 		local data = defaultData()
 		for k, v in over or {} do data[k] = v end
-		return { UserId = 700 + count, Name = "P" .. count, DisplayName = "P" .. count, Parent = Players, Character = nil, profile = { Data = data, CanSave = true, Final = false } }
+		local attrs = {}
+		return { UserId = 700 + count, Name = "P" .. count, DisplayName = "P" .. count, Parent = Players, Character = nil,
+			GetAttribute = function(_, k) return attrs[k] end, SetAttribute = function(_, k, v) attrs[k] = v end, profile = { Data = data, CanSave = true, Final = false } }
 	end
 	local function shelfOf(p) return Registry.Plots.Of(p):FindFirstChild("Built"):FindFirstChild("Shelf") end
 	local function labels(shelf)

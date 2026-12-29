@@ -2,7 +2,7 @@
 As esteiras tradicionais com tema (art/blender/EsteirasTema.py, 2 e 3: EsteiraTema<n>), sem bicho nenhum: o mesmo corpo de esteira de verdade
 em todas, igual dos dois lados, com a lona, as luzes e a tela no lugar de sempre; cabem no palco redondo da frente da base e no limite de triângulos
 (também de longe) e de peças; o caminho de quem corre, a tela e os lados ficam livres; cada tema com a silhueta dele; e cada peça que mexe com o
-nome, o ponto e o eixo do Config.FX.Treadmill.Theme. Modelo sem número no Config.Models não entra no jogo: fica a EsteiraNova<n>.
+nome, o ponto e o eixo do Shared/TreadmillLives.Theme. Modelo sem número no Config.Models não entra no jogo: fica a EsteiraNova<n>.
 """
 import math
 import os
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(AVENIDA, "builder"))
 sys.path.insert(0, HERE)
 
 import bases  # noqa: E402
-from test_esteiras import CONFIG, MOVES, _belt, _numbers, rows  # noqa: E402
+from test_esteiras import CONFIG, LIVES, MOVES, _belt, _numbers, rows  # noqa: E402
 from test_esteiras_novas import FRONT, STAGE  # noqa: E402
 
 SCRIPTS = {"EsteirasTema.py": (1, 2, 3, 15), "EsteirasTema2.py": (6, 7, 9, 10, 13), "EsteirasTema3.py": (4, 5, 8, 11, 12, 14)}
@@ -33,8 +33,8 @@ NAMES = [f"EsteiraTema{n}" for n in DONE]
 
 
 def _life():
-    """{ n: { rótulo: (ponto, eixo) } } do Config.FX.Treadmill.Theme."""
-    block = CONFIG[CONFIG.index("Config.FX.Treadmill.Theme = {"):]
+    """{ n: { rótulo: (ponto, eixo) } } do Shared/TreadmillLives.Theme."""
+    block = LIVES[LIVES.index("TreadmillLives.Theme = {"):]
     block = block[:block.index("\n}\n")]
     out = {}
     for n, text in re.findall(r"^\t\[(\d+)\] = \{\n(.*?)^\t\},$", block, re.M | re.S):

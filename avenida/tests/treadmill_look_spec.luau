@@ -12,6 +12,7 @@ return function(t: any)
 	local Look = t.require("ReplicatedStorage/Shared/TreadmillLook")
 	local S = Config.Treadmill.Stages
 	local FX = Config.FX.Treadmill
+	local Lives = t.require("ReplicatedStorage/Shared/TreadmillLives")
 	local belt = Config.PlotLook.Treadmill.Belt
 
 	T.test("treadmill look: 15 esteiras, a primeira no nível 0 e a última no máximo", function()
@@ -45,12 +46,12 @@ return function(t: any)
 			T.eq(Look.Bodies(new, i), bodies.NewBodies[i] or bodies.Bodies[i])
 			-- quem tem o modelo tem o corpo e o jeito de mexer
 			T.eq(id ~= nil, bodies.NewBodies[i] ~= nil)
-			T.eq(id ~= nil, FX.New[i] ~= nil)
+			T.eq(id ~= nil, Lives.New[i] ~= nil)
 		end
 	end)
 
 	T.test("treadmill look: cada peça da esteira refeita mexe parada, e mais com alguém correndo", function()
-		for n, new in FX.New do
+		for n, new in Lives.New do
 			T.ok(string.match(new.Effect, "^Esteira_%a+$") ~= nil, "o nome do efeito do dono da " .. n)
 			local alive = 0
 			for label, row in new.Movers do
@@ -105,7 +106,7 @@ return function(t: any)
 		for i, row in S do
 			local theme, new, base = "EsteiraTema" .. i, "EsteiraNova" .. i, "Esteira" .. i
 			-- o que o tema precisa, nas quinze: a linha do modelo, o corpo e o jeito de mexer. E os dois nomes, nas duas línguas
-			T.ok(Config.Models[theme] ~= nil and Config.PlotLook.Treadmill.ThemeBodies[i] ~= nil and FX.Theme[i] ~= nil, "falta alguma coisa do tema " .. i)
+			T.ok(Config.Models[theme] ~= nil and Config.PlotLook.Treadmill.ThemeBodies[i] ~= nil and Lives.Theme[i] ~= nil, "falta alguma coisa do tema " .. i)
 			for lang, text in { pt = Strings.pt, en = Strings.en } do
 				local name, old = text["TREAD_NAME_" .. i], text["TREAD_OLD_" .. i]
 				T.ok(name ~= nil and old ~= nil, lang .. ": os dois nomes da " .. i)
@@ -146,14 +147,14 @@ return function(t: any)
 			T.eq(table.concat(Look.Models(i, { [theme] = 78 }), " "), theme .. " Esteira" .. i .. " Esteira")
 			T.ok(Look.IsTheme(theme) and not Look.IsTheme(new) and not Look.IsTheme("Esteira" .. i) and not Look.IsTheme("EsteiraTema") and not Look.IsTheme(nil), "só a do tema")
 			T.ok(not Look.IsNew(theme), "a do tema não é a refeita")
-			T.eq(Look.Life(theme, i), FX.Theme[i])
-			T.eq(Look.Life(new, i), FX.New[i])
+			T.eq(Look.Life(theme, i), Lives.Theme[i])
+			T.eq(Look.Life(new, i), Lives.New[i])
 			T.eq(Look.Life("Esteira" .. i, i), nil)
 			T.eq(Look.Life(nil, i), nil)
 			T.eq(Look.Bodies(theme, i), look.ThemeBodies[i] or look.Bodies[i])
 			-- quem tem o modelo tem o corpo e o jeito de mexer
 			T.eq(Config.Models[theme] ~= nil, look.ThemeBodies[i] ~= nil)
-			T.eq(Config.Models[theme] ~= nil, FX.Theme[i] ~= nil)
+			T.eq(Config.Models[theme] ~= nil, Lives.Theme[i] ~= nil)
 			for _, b in look.ThemeBodies[i] or {} do
 				T.ok(b[1] < b[2] and b[2] <= look.Console.X0 and b[3] > 0 and b[4] > 0, "o corpo da " .. i .. " fica fora da lona")
 			end
@@ -162,7 +163,7 @@ return function(t: any)
 
 	T.test("treadmill look: a do tema mexe parada, e mais com alguém correndo, sempre com calma e sem som", function()
 		local seen = {}
-		for n, life in FX.Theme do
+		for n, life in Lives.Theme do
 			T.ok(string.match(life.Effect, "^Esteira_%a+$") ~= nil and not seen[life.Effect], "o nome do efeito do dono da " .. n)
 			seen[life.Effect] = true
 			for key in life do
