@@ -56,7 +56,12 @@ return function(t)
 			local foot = w.at(name, "Paper.You")
 			return if foot.Visible then foot.Left.Text .. " / " .. foot.Right.Text else ""
 		end
+		w.client("GangBadge") -- já lido do disco: a leitura do Lune espera, e quem está montando os painéis é outra linha
 		w.boards = w.client("RankingBoards")
+		function w.start() -- numa linha só dela, como o ClientMain: monta um painel por quadro
+			coroutine.resume(coroutine.create(w.boards.Start))
+			w.run(0.25)
+		end
 		return w
 	end
 	local function list(values: { number }): { any }
@@ -72,12 +77,13 @@ return function(t)
 
 	-- 1) antes da primeira leitura, vazio e cheio
 	local w = new()
-	w.boards.Start()
-	w.run(0.1)
+	w.start()
+	quiet(w)
 	for _, name in NAMES do
 		local status = w.at(name, "Status")
 		t.check(status.Visible and status.Text == "Carregando...", name .. ": sem leitura, está carregando")
 		t.eq(w.lines(name), "", name .. ": e nenhuma fileira")
+		t.check(not w.at(name, "Paper.Row4").Visible and w.at(name, "Paper.Card1").Visible, name .. ": o recado no lugar das fileiras, com o pódio vazio em cima")
 	end
 	t.eq(w.you("Board_Now"), "", "sem saber o valor da pessoa, a linha VOCÊ não aparece")
 	t.eq(w.you("Board_Gangs"), " / Monte o seu bando no MENU!", "sem quadrilha: o convite")
@@ -142,7 +148,7 @@ return function(t)
 	for why, given in { ["de longe"] = { away = 400 }, ["menos movimento"] = { still = true }, ["gráficos leves"] = { low = true } } do
 		local still = new(given)
 		still.send("Now", list({ 50, 40, 30, 20 }))
-		still.boards.Start()
+		still.start()
 		still.run(0.1)
 		local first = still.at("Board_Now", "Paper.Row4").Position
 		still.send("Now", { { Id = 4, Name = "P4", Value = 90 }, { Id = 1, Name = "P1", Value = 50 }, { Id = 2, Name = "P2", Value = 40 }, { Id = 3, Name = "P3", Value = 30 } })
@@ -159,7 +165,7 @@ return function(t)
 	w.data:SetAttribute("Crown", "b")
 	w.send("GangsHere", { b = 207, d = 12 })
 	w.player:SetAttribute("Gang", "b")
-	w.boards.Start()
+	w.start()
 	w.run(0.1)
 	t.eq(w.lines("Board_Gangs"), "1 BONDE DO PASTEL 312 pts | 2 OS PRIMOS DA CAPIVARA 207 pts | 3 ... 88 pts", "o nome e os pontos de cada bando; o estragado não derruba")
 	local badge = w.at("Board_Gangs", "Paper.Card2.Photo.GangBadge")
@@ -179,7 +185,7 @@ return function(t)
 	w.send("Time", list({ 4334400, 11100 }))
 	w.send("Thieves", list({ 1, 1 }))
 	w.send("Here", { ["5"] = { Now = 5000, Thieves = 1, Time = 60 } })
-	w.boards.Start()
+	w.start()
 	w.run(0.1)
 	t.eq(w.lines("Board_Now"), "1 P1 $1.2B | 2 P2 $12.5K", "o dinheiro em inglês")
 	t.eq(w.lines("Board_Time"), "1 P1 1,204h | 2 P2 3h 05min", "o tempo em inglês")
@@ -191,7 +197,7 @@ return function(t)
 	w.data:SetAttribute("Now", "isto não é uma lista")
 	w.send("Thieves", { { Id = 1 }, "lixo", { Name = 7, Value = "muitos" } })
 	w.data:SetAttribute("Here", "?")
-	w.boards.Start()
+	w.start()
 	w.run(0.1)
 	t.eq(w.at("Board_Now", "Status").Text, "Carregando...", "texto torto: continua carregando")
 	quiet(w)

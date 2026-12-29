@@ -457,6 +457,7 @@ function RankingBoards.Open(screen: Instance, name: string): any
 				slot.Shows, slot.Said = item, said[item.Id]
 			end
 			put(slot, item, not still)
+			slot.Root.Visible = place <= 3 or (list ~= nil and #list > 0) -- sem ninguém, o recado fica no lugar das fileiras
 			if moved and not still then
 				slide(slot, from)
 			elseif still then

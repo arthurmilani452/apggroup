@@ -47,7 +47,7 @@ for _, name in { "Board_Now", "Board_Thieves", "Board_Time", "Board_Gangs" } do
 	local board, screen, gui, status = w.make("Model"), w.make("Part"), w.make("SurfaceGui"), w.make("TextLabel")
 	board.Name, screen.Name, gui.Name, status.Name = name, "Screen", "Gui", "Status"
 	screen.CFrame = roblox.CFrame.new(0, 10, 20)
-	status.Position, status.Size, status.BackgroundTransparency, status.TextScaled = roblox.UDim2.fromScale(0.08, 0.44), roblox.UDim2.fromScale(0.84, 0.1), 1, true
+	status.Position, status.Size, status.BackgroundTransparency, status.TextScaled = roblox.UDim2.fromScale(0.08, 0.57), roblox.UDim2.fromScale(0.84, 0.12), 1, true
 	status.Font, status.TextColor3 = roblox.Enum.Font.LuckiestGuy, roblox.Color3.fromRGB(255, 244, 214)
 	board.Parent, screen.Parent, gui.Parent, status.Parent = folder, board, screen, gui
 end
@@ -62,7 +62,7 @@ local function publish(now: { any }, thieves: { any }, time: { any }, gangs: { a
 end
 -- a pessoa da foto: fora do Top nos ricos, quinta nos ladrões, fora no tempo; a quadrilha dela é a terceira
 w.player.UserId = if mode == "cheio" then 105 else 777
-send("Here", { [tostring(w.player.UserId)] = { Now = 61200, Thieves = HEISTS[5], Time = 5400 } })
+send("Here", { [tostring(w.player.UserId)] = if mode == "cheio" then { Now = 61200, Thieves = HEISTS[5], Time = 5400 } else { Now = 0, Thieves = 0, Time = 0 } })
 if mode ~= "carregando" then
 	w.player:SetAttribute("Gang", if mode == "cheio" then "b3" else nil)
 	send("GangsHere", { b3 = 424 })
@@ -73,9 +73,10 @@ if mode ~= "carregando" then
 	end
 	publish(now, people(HEISTS, 0), time, bands())
 end
+w.client("GangBadge") -- já lido do disco: a leitura do Lune espera, e quem monta os painéis é outra linha
 local Boards = w.client("RankingBoards")
-Boards.Start()
-w.run(0.2)
+coroutine.resume(coroutine.create(Boards.Start)) -- monta um painel por quadro
+w.run(0.4)
 if when then
 	local now, thieves = people(MONEY, 0), people(HEISTS, 0)
 	now[1], now[2] = { Id = 102, Name = WHO[2], Value = 1420000000 }, now[1]

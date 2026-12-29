@@ -126,7 +126,7 @@ def build_board(name, model, key, title, side, out, back, frame, plate):
     block("Base", 18.4, 0.6, 0.3, 3.4, 0.0, plate)
     _blocks(m, name, at, r, frame, plate)
     screen = block("Screen", SCREEN[0], SCREEN[1], SCREEN[2], 0.2, SCREEN[3], back)
-    screen.add(_gui(_label("Status", 0.08, 0.44, 0.84, 0.1, CREAM, text="Carregando...", key="RANKING_LOADING")))
+    screen.add(_gui(_label("Status", 0.08, 0.57, 0.84, 0.12, CREAM, text="Carregando...", key="RANKING_LOADING")))
     header = block("Header", HEADER[0], HEADER[1], HEADER[2], 0.1, HEADER[3], plate)
     sign = _label("Title", 0.03, 0.17, 0.94, 0.8, CREAM, text=title, key=key)
     sign.add(Inst("UIStroke", "Stroke", Color=Color.rgb(*INK), Thickness=4.0))  # a beirada escura: o letreiro se lê de longe em qualquer cor
