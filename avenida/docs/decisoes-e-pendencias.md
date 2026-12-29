@@ -1794,7 +1794,6 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Decisão T3: nos outros lugares segurar continua sendo segurar.** Quem só dá um toque lê SEGURE! no próprio botão por 1,6 s.
 - **A medida nova:** o evento `primeiro_roubo` (`Config.Analytics.FirstRob`): 1 viu o botão, 2 apertou, 3 soltou antes (e quanto segurou), 4 roubou, com o aparelho. O funil do começo não mudou.
 - **Cuidado ao ler o funil:** o passo 3 ("Chegou na Pastelaria") conta quando o boneco nasce atrás da abertura, uns 5 segundos antes de o botão aparecer. Quem sai nesses segundos entra na conta de quem não roubou. O "1 viu o botao" do evento novo não tem esse erro.
-- **Para o dono decidir:** quem é novo nasce a 1,3 stud da beirada do alcance do botão e já corre com o turbo (147 km/h): um empurrão no analógico o tira de perto do caixa. O turbo podia começar só depois do primeiro roubo.
 - **Não provado:** um dedo num celular de verdade.
 
 ## O turbo do começo agora começa no roubo (29/12/2026; ainda não publicado)
