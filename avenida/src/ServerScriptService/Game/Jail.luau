@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local JailRules = require(ReplicatedStorage.Shared.JailRules)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Registry = require(script.Parent.Registry)
 
 local J = Config.Jail
@@ -171,7 +172,7 @@ function Jail.Make(deps: Deps)
 		sessions[player] = s -- por último: daqui em diante o malote é daqui, e nada mais pode dar erro
 		tell(player, "In", {
 			Id = s.id, Kind = kind, Seed = seed, Easy = round.Easy, Seconds = round.Seconds, Start = s.start, Escapes = escapes, Cell = deps.Where(s.cell),
-			Bag = { Kind = m.Kind, ShopId = m.ShopId, Item = m.Item, Amount = m.Amount },
+			Bag = LevelRules.Slip(m),
 		})
 		return true
 	end
