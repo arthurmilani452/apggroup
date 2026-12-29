@@ -22,7 +22,7 @@ from swap import anchor, hitbox
 
 FLOOR = TERRAIN["Top"] - 0.05  # o pé entra um fio no gramado: nada flutua
 TURN = 30.0  # quanto cada par vira para a praça (graus; 0 = de frente para o oeste)
-NEAR, STEP = (50.0, 67.0), 26.5  # o meio do painel de dentro (x, |z|) e de um meio ao outro, na mesma linha
+NEAR, STEP = (50.6, 64.0), 25.8  # o meio do painel de dentro (x, |z|) e de um meio ao outro, na mesma linha: longe do quadro dos jogos da esteira das bases e da casinha
 # as medidas do modelo (art/blender/Lideres.py): a tela e o letreiro (largura, altura, o meio em y, o meio em z) e a caixa que colide
 SCREEN, HEADER = (18.6, 14.4, 10.0, -0.5), (14.0, 2.7, 19.1, -1.35)
 BODY = (22.2, 21.0, 2.6)

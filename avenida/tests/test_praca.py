@@ -328,7 +328,8 @@ def _old_plaza(m):
         decor.bench(deco if a not in (135, 45) else Inst("Model", "Out"), 36.2 * math.cos(r), 36.2 * math.sin(r), 270 - a, y0=0.2)
     for a in plaza.LAMPS:
         r = math.radians(a)
-        decor.garden_lamp(deco, 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)
+        # os três do lado da avenida saíram da frente dos painéis de líderes: sorteiam o de sempre, mas não aparecem
+        decor.garden_lamp(deco if a not in plaza.LAMPS_OUT else Inst("Model", "Out"), 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)
     for a in plaza.PLANTER["angles"]:
         r = math.radians(a)
         x, z = 29.5 * math.cos(r), 29.5 * math.sin(r)

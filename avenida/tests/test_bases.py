@@ -345,7 +345,7 @@ def test_nothing_tall_between_the_stage_and_the_plaza(tmp_path):
         a, b = ((sx * k, sz * k) for k in (1 - S["radius"] / far, common.MAP["PlazaRadius"] / far))
         gaps = sorted((_seg_polygon(poly, a, b), name) for name, poly in things if len(poly) > 2)
         assert gaps[0][0] >= S["sight"], (i, gaps[:4])
-        assert gaps[0][0] < 6, (i, gaps[0])  # a conta passou pelo gramado: o poste do caminho fica logo do lado
+        assert gaps[0][0] < 9, (i, gaps[0])  # a conta passou pelo gramado: um poste da praça ou o Ferro-Velho fica logo do lado
 
 
 def test_games_board_stands_beside_the_stage(tmp_path):

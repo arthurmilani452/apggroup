@@ -1,7 +1,7 @@
 """A praça nova (25/12, pedido do dono: "tirar uns arbusto e aquelas flores que ficam poluindo ali" e "a praça faz bem mais feita também"):
 os três modelos do art/blender/PracaNova.py (o piso, o banco em arco e o caminho de pedra), as medidas deles no builder/plaza.py, o lugar de
-cada um no mapa e o gramado limpo em volta (builder/world.py CLEAN). A vaga do Ferro-Velho, do lado de fora da praça, e os painéis do ranking livres
-("o ferro velho tinha que ir mais pra tras, ta tampando os rankings"). O que colide na praça fica no test_praca.py."""
+cada um no mapa e o gramado limpo em volta (builder/world.py CLEAN), e a vaga do Ferro-Velho, do lado de fora da praça. Os painéis de líderes ficam no
+test_ranking_boards.py e o que colide na praça, no test_praca.py."""
 import math
 import os
 import re
@@ -19,9 +19,8 @@ import plaza  # noqa: E402
 import ranking  # noqa: E402
 import swap  # noqa: E402
 import world  # noqa: E402
-from acabamento import SPAWN_AT  # noqa: E402
 from test_blender_models import rows  # noqa: E402
-from test_builder import _attrs, _box, _flag, _kids, _name, _parts, _pos, _prop, _segment_hits_obb, _size, _walk, _workspace  # noqa: E402
+from test_builder import _attrs, _flag, _kids, _name, _parts, _pos, _prop, _size, _walk, _workspace  # noqa: E402
 
 MAP = common.MAP
 BASES = (90, 120, 150, 180, 210, 240, 270)
@@ -100,10 +99,9 @@ def test_the_bus_is_parked_on_its_own_bay(ws):
     bus, (jx, jz) = rows()["OnibusSucata"], plaza.JUNK["at"]
     assert x0 + wall < jx + bus["min"][0] and jx + bus["max"][0] < x1 - wall / 2 and V["back"] + wall < jz + bus["min"][2]
     assert math.hypot(jx + bus["min"][0], jz + bus["max"][2]) > r, "nenhum pedaço dele em cima do meio-fio"
-    # o lado direito vai do canto da dobra até a ponta da abertura por fora do painel do ranking, sem encostar no pé dele
-    board, (bx, bz) = rows()["PainelRanking"], ranking.BOARDS[0][-2:]
-    x_at = r * math.cos(math.radians(a1)) + (V["x"][1] - r * math.cos(math.radians(a1))) * (r * math.sin(math.radians(a1)) - (bz - 7.0 * ranking.SCALE)) / (r * math.sin(math.radians(a1)) - V["bend"])
-    assert x_at + 0.5 < bx + board["min"][2] * ranking.SCALE, x_at
+    # os painéis de líderes daquele lado ficam longe da vaga: dá para passar entre os dois
+    for name, corners in ranking.corners().items():
+        assert min(math.hypot(max(x - x1, 0, left - x), max(z - front, 0, V["back"] - z)) for x, z in corners) > 8, name
     slab, = [p for p in _parts(_kids(ws)["Map"]) if _name(p) == "PlazaBay"]
     (cx, cy, cz), (sx, sy, sz) = _pos(slab), _size(slab)
     assert _flag(slab, "CanCollide") and cy + sy / 2 == pytest.approx(P["levels"][0])
@@ -116,53 +114,6 @@ def test_the_bus_is_parked_on_its_own_bay(ws):
             floor = math.hypot(px, pz) <= MAP["PlazaRadius"] or (left <= px <= x1 and V["back"] <= pz <= front)
             safe = math.hypot(px, pz) <= MAP["PlazaRadius"] or (bay[0] <= px <= bay[1] and bay[2] <= pz <= bay[3])
             assert floor and safe, (px, pz)
-
-
-GRID = [k / 3 - 1 for k in range(7)]
-
-
-def test_nothing_hides_the_two_ranking_boards(ws):
-    """O pedido do dono: o Ferro-Velho não fica na frente dos painéis do ranking. De onde se nasce e no caminho de cada base até a avenida, com a câmera do
-    jogo atrás do boneco (11,9 studs, 8,6 de altura), nenhum pedaço dele cobre nenhum ponto dos dois painéis (a base de 270 graus chega por trás dele: a
-    conta começa quando a pessoa pisa na praça). Nem parado em qualquer ponto da praça, olhando para o painel. Os postes também saíram da frente: de onde
-    se nasce, nenhum."""
-    mp = _kids(ws)["Map"]
-    shop = [_box(p) for p in _parts(mp["JunkShop"] if isinstance(mp, dict) else _kids(mp)["JunkShop"])]
-    lamps = [_box(p) for m in _walk(_kids(mp)["PlazaDecor"]) if m.get("class") == "Model" and _name(m) == "GardenLamp" for p in _parts(m)]
-    assert len(shop) > 20 and len(lamps) >= 9 * 4
-    boards = {}
-    for board in _kids(_kids(mp)["Ranking"]).values():
-        screen = _kids(board)["Screen"] if "Screen" in _kids(board) else next(p for p in _walk(board) if _name(p) == "Screen")
-        at, axes, size = _box(screen)
-        boards[_name(board)] = [tuple(at[k] + u * axes[0][k] * size[0] + v * axes[1][k] * size[1] - 0.05 * (k == 0) for k in range(3)) for u in GRID for v in GRID]
-    assert set(boards) == {"Board_Now", "Board_Week"}
-
-    def covered(eye, points, things):
-        return sum(any(_segment_hits_obb(eye, p, *b) for b in things) for p in points) / len(points)
-    born = (SPAWN_AT[0], 8.6, SPAWN_AT[1] + 11.9)
-    for name, points in boards.items():
-        assert covered(born, points, shop + lamps) == 0, name
-    for base in BASES:
-        a = math.radians(base)
-        side = 1 if base <= 180 else -1
-        way = [(r * math.cos(a), r * math.sin(a)) for r in (75, 45)] + ([(-9, 14 * side), (6, 14.5 * side)] if 120 < base < 240 else []) + [(32, 5 * side)]
-        for leg, ((x1, z1), (x2, z2)) in enumerate(zip(way, way[1:])):
-            far = math.hypot(x2 - x1, z2 - z1)
-            dx, dz = (x2 - x1) / far, (z2 - z1) / far
-            for k in range(0, int(far), 3):
-                x, z = x1 + dx * k, z1 + dz * k
-                if base == 270 and math.hypot(x, z) > 45:
-                    continue
-                eye = (x - dx * 11.9, 8.6, z - dz * 11.9)
-                for name, points in boards.items():
-                    assert covered(eye, points, shop) == 0, (name, base, leg, (round(x), round(z)))
-    for x in range(-42, 31, 8):
-        for z in range(-42, 43, 7):
-            if 11 < math.hypot(x, z) < 44:
-                for name, points in boards.items():
-                    tx, tz = points[24][0] - x, points[24][2] - z
-                    far = math.hypot(tx, tz)
-                    assert covered((x - tx / far * 11.9, 8.6, z - tz / far * 11.9), points, shop) == 0, (name, x, z)
 
 
 def test_the_floor_the_benches_and_the_paths_are_on_the_map(ws):
@@ -205,7 +156,7 @@ def test_the_lawn_around_the_plaza_is_clean(ws):
         if math.hypot(x, z) < world.CLEAN["radius"]:
             near.append(_name(m))
     assert not set(near) & set(world.CLEAN["names"]), sorted(set(near) & set(world.CLEAN["names"]))
-    assert near.count("GardenLamp") >= 9, "os postes ficam"
+    assert near.count("GardenLamp") == len(plaza.LAMPS) - len(plaza.LAMPS_OUT), "os postes ficam, menos os três da frente dos painéis de líderes"
     bases = [_name(m) for m in _kids(_kids(ws)["Map"])["BasesDecor"].findall("Item")]
     assert "GardenLamp" not in bases, "os postes do caminho das bases saíram (dono, 29/12)"
     whole = [m for m in _walk(_kids(ws)["Map"]) if m.get("class") == "Model" and "Anchor" in _kids(m)]

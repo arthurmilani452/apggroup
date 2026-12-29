@@ -119,7 +119,7 @@ def coins(m, x, z, count, radius=1.05):
 def medal(m, x, y, z, r):
     """A moeda grande, de frente, com o cifrão."""
     prof = [(0, 0.1), (r, 0.1), (r, 0.42), (r * 0.93, 0.54), (r * 0.8, 0.54), (r * 0.77, 0.44), (0, 0.44)]
-    m.add("Medalhao", OURO, shape_sleeve, lp.place((x, y, z), (-90, 0, 0)), profile=prof, segments=18)
+    m.add("Medalhao", OURO, shape_sleeve, lp.place((x, y, z), (-90, 0, 0)), profile=prof, segments=16)
     m.text("Cifrao", OURO2, "$", r * 1.75, 0.2, pos=(x, y, z - 0.5))
 
 
@@ -136,20 +136,20 @@ def ricos():
         m.capsule("Dobradica", ACO2, 2.2, 0.5, pos=(11.05, y, 0.1), segments=10, rings=2)
         m.slab("Dobradica", ACO, box(0.75, 0.7, 0.3, 2, cx=10.45, cy=y), 0.5, pos=(0, 0, -0.85), plane="XY", bevel=0.12, segments=1)
     behind(m, "Costas", OURO, disc(4.2, 18))
-    behind(m, "Costas", OURO2, disc(3.5, 16), z=0.24, fat=0.06)
+    behind(m, "Costas", OURO2, disc(3.5, 14), z=0.24, fat=0.06)
     m.text("CifraoCostas", OURO3, "$", 6.2, 0.24, pos=(0, SCREEN_Y, BACK + 1.36), rot=(0, 180, 0))
     # o volante, no meio de baixo: abre o cofre
-    y, z = 1.75, -1.55
+    y, z = 1.6, -1.55  # todo abaixo da tela
     m.cylinder("Volante", ACO2, 1.0, 0.42, pos=(0, y, z + 0.35), axis="Z", segments=12)
-    m.torus("Volante", ACO, 1.22, 0.2, pos=(0, y, z), rot=(90, 0, 0), segments=16, tube_segments=5)
-    m.dome("Volante", OURO, 0.5, 0.4, pos=(0, y, z), rot=(-90, 0, 0), segments=12, rings=3)
+    m.torus("Volante", ACO, 1.0, 0.19, pos=(0, y, z), rot=(90, 0, 0), segments=16, tube_segments=5)
+    m.dome("Volante", OURO, 0.44, 0.36, pos=(0, y, z), rot=(-90, 0, 0), segments=12, rings=3)
     for k in range(3):
-        a = math.radians(90 + 120 * k)
-        far = (1.75 * math.cos(a), y + 1.75 * math.sin(a), z)
+        a = math.radians(30 + 120 * k)
+        far = (1.38 * math.cos(a), y + 1.38 * math.sin(a), z)
         m.sweep("Volante", ACO, [(0, y, z), far], 0.15, segments=6, caps=False)
-        m.sphere("Pomo", OURO, 0.3, pos=far, segments=8, rings=6)
+        m.sphere("Pomo", OURO, 0.26, pos=far, segments=8, rings=6)
     # as pilhas, em volta dos pés; nenhuma chega na tela
-    for x, zz, n in ((8.9, -2.1, 5), (10.9, -1.6, 3), (7.0, -2.7, 2), (-8.7, -2.2, 2), (-10.7, -1.7, 4)):
+    for x, zz, n in ((8.9, -2.1, 5), (10.9, -1.6, 3), (7.0, -2.7, 2), (-8.7, -2.2, 2), (-10.7, -1.7, 3)):
         coins(m, x, zz, n)
     for x, zz, turn, roll in ((-6.5, -2.9, -20, 64),):  # uma escorada
         m.cylinder("Moeda", OURO, 0.4, 1.05, pos=(x, 0.95, zz), rot=(roll, turn, 0), axis="Y", segments=12, bevel=0.09)
@@ -293,8 +293,8 @@ def tempo():
         px, pz = x + 1.0 * math.cos(a), zz + 1.0 * math.sin(a)
         m.sweep("Madeira", MADEIRA, [(px, 0.4, pz), (px, 4.4, pz)], 0.13, segments=6, caps=False)
     # as engrenagens, do outro
-    gear(m, LARANJA, -10.75, 2.15, -1.3, 1.95, 10, 0.7)
-    gear(m, OURO2, -11.0, 5.05, -1.15, 1.25, 8, 0.6)
+    gear(m, LARANJA, -11.0, 1.8, -1.3, 1.65, 10, 0.7)
+    gear(m, OURO2, -11.15, 4.35, -1.15, 1.15, 8, 0.6)
     return m
 
 
@@ -347,7 +347,7 @@ def quadrilha():
     frame(m, ROXO, ROXO2)
     header(m, LARANJA, ROXO2, 0.3)
     for s in (-1, 1):  # as pontas da faixa, dobradas para trás do letreiro
-        x0, x1, y0, y1 = 6.6, 10.6, HEADER_Y - 2.35, HEADER_Y + 0.75
+        x0, x1, y0, y1 = 6.6, 10.6, HEADER_Y - 1.85, HEADER_Y + 1.15
         m.slab("Dobra", LARANJA2, [(s * a, b) for a, b in ((x0, y0), (x1, y0), (x1 - 1.0, (y0 + y1) / 2), (x1, y1), (x0, y1))][::s], 0.5, pos=(0, 0, -0.75), plane="XY", bevel=0.12, segments=1)
     base(m, ROXO2, LARANJA2)
     for s, cloth, band in ((1, AMARELO, VERMELHO), (-1, AZUL, AMARELO)):
