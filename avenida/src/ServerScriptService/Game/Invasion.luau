@@ -568,6 +568,11 @@ local function showGate(index: number, open: boolean)
 	end
 	gate.CanCollide = not open
 	gate.CanQuery = not open -- tiro passa pelo vão aberto (CanQuery só desliga com CanCollide desligado)
+	local sky = gate:FindFirstChild("Sky") -- a parede invisível em cima dele (PlotBuilder)
+	if sky and sky:IsA("BasePart") then
+		sky.CanCollide = not open
+		sky.CanQuery = not open
+	end
 	gate:SetAttribute("Open", open)
 end
 

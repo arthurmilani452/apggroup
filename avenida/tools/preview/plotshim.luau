@@ -166,14 +166,14 @@ end
 -- moves do main.js); heart = o meio do cadeado no desenho
 function Shim.GateMoves(Config: any, GateRules: any, level: number, heart: { number }): { any }
 	local S = Config.FX.Gate
-	local tilt = S.Tilt[level]
+	local tilt = S.Tilt[math.min(level, #S.Tilt)]
 	local lift = math.max(0, 3.6 * math.sin(math.rad(tilt)) - 0.12)
 	local x, y, z = GateRules.Flight(9, heart[2], S)
 	local moves = {}
 	for _, small in { "Folha", "Perto" } do
 		table.insert(moves, { label = small .. "E", pivot = { -S.Hinge, S.Foot, 0 }, offset = { 0, lift, 0 }, axis = "z", deg = -tilt })
 		table.insert(moves, { label = small .. "E", pivot = { -S.Hinge, 0, 0 }, axis = "y", deg = math.deg(GateRules.Turn(-1, S.Crooked)) })
-		table.insert(moves, { label = small .. "D", pivot = { S.Hinge, 0, 0 }, axis = "y", deg = math.deg(GateRules.Turn(1, Config.PlotLook.GateLeaf.Stop[level])) })
+		table.insert(moves, { label = small .. "D", pivot = { S.Hinge, 0, 0 }, axis = "y", deg = math.deg(GateRules.Turn(1, Config.PlotLook.GateLeaf.Stop[math.min(level, #Config.PlotLook.GateLeaf.Stop)])) })
 	end
 	for _, label in { "Cadeado", "Argola", "PertoCadeado", "PertoArgola" } do
 		table.insert(moves, { label = label, pivot = heart, axis = "x", deg = -90 })

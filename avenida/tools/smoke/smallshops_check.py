@@ -191,7 +191,7 @@ local function fake(at)
 	rig.HumanoidRootPart.Anchored = true
 	rig:PivotTo(CFrame.new(at))
 	-- save antigo: sem a tabela ShopsRobbed
-	local data = { Stats = { Robberies = 0, Delivered = 0 }, Weapons = {}, Blueprints = {}, Decoders = {}, Pistons = {}, Parts = 0 }
+	local data = { Treadmill = { Tier = 1, Level = 80, Bar = 0 }, Stats = { Robberies = 0, Delivered = 0 }, Weapons = {}, Blueprints = {}, Decoders = {}, Pistons = {}, Parts = 0 }
 	return { Name = "SmallShopsCheck", UserId = nextId, Parent = Players, Character = rig, CharacterRemoving = noop, pushes = 0, wallet = 0,
 		profile = { Data = data }, GetAttribute = function() return nil end, SetAttribute = function() end }
 end

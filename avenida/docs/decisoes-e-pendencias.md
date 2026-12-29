@@ -1675,6 +1675,18 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **O que não está provado:** que era isto que o dono via. A gravação mostra de 21 a 27 quadros por segundo, mas não diz se os gráficos leves estavam ligados. Falta ver numa tela de verdade.
 - **Outros suspeitos, sem mudança:** a entrada e a saída da Cidade Neon (x = 765 e 1005), onde o sol anda até 12 horas em 1,5 segundo e as seis imagens do céu trocam de uma vez, sem carregar antes; a qualidade automática do próprio Roblox, que também corta o que está longe; a neve, que nasce transparente a até 45 studs da câmera: quem corre a 54 por segundo passa por ela antes de ela aparecer inteira.
 
+## O painel do dono (feito em 29/12/2026, ainda não publicado)
+
+- **O pedido do dono:** "painel de adm e ter cargo de dono para mim smurfzada27" e "a gente conseguir mandar mensagem, banir o pessoal, dar vip".
+- **Onde abre:** a plaquinha DONO na faixa do MENU, do lado do X. Só na tela da conta dele; o servidor confere cada pedido pelo número da conta, que mora só em `Game/Admin`.
+- **O que faz:** recado para este servidor ou para todos (passa pelo filtro do Roblox; cortou uma palavra, não sai), VIP de presente, expulsar, banir (1 hora, 1 dia, 7 dias ou para sempre, com motivo pronto) e tirar o banimento; o registro das vinte últimas ações deste servidor; e a chave do selo DONO, que aparece no nome e no bate-papo.
+- **O que não faz, de propósito:** dar dinheiro, item ou nível, mexer em save, levar gente de um lugar para outro e escrever motivo de banimento à mão.
+- **O VIP de presente** mora na DataStore `AdmVip_v1`, fora do save, e soma ao comprado: quem comprou nunca perde. **Nunca mudar o nome dela.**
+- **O banimento é o do Roblox** (`Players:BanAsync`): vale para o jogo inteiro e alcança as outras contas que o Roblox acha que são da mesma pessoa (o padrão dele). O dono e o dono do grupo nunca são banidos.
+- **O que o Roblox exige de quem bane:** as regras do jogo escritas num lugar que todo mundo veja, e um jeito de a pessoa reclamar de um banimento errado. Falta o dono pôr na página do jogo ou do grupo.
+- **Arquivos:** `Shared/AdminRules` (contas), `Game/Admin` (quem manda), `Game/NameTag` (o nome em cima da cabeça: DONO e VIP), `AdminPanel` e `AdminNote` (a tela). Conferência no Roblox, com o banimento, os avisos e a DataStore de mentira: `tools/smoke/adm_check.py`.
+- **Não provado:** um banimento de verdade, o filtro de verdade, a entrega entre servidores e um celular de verdade.
+
 ## A versão 427 (29/12/2026, publicada às 01:51 UTC): console e o mapa que não surge do nada
 
 - **Autorização:** o dono escreveu "pode postar" para o pacote do console, junto com o conserto do mapa.
@@ -1682,3 +1694,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Conferido:** 233 regras; 92 testes do construtor do mapa; na 427 escondida, 21 conferências sem falha: o controle (10 pontos), o jogo inteiro (302), as telas (171), a entrada (158), as armas (136), a casa (80), o carro-forte (41), a loja (43), a comunidade (43), a esteira (44), os tesouros (41), o robô (47), os veículos (32), o começo (31), os botões (33), as peças e as placas. A dos modelos falhou uma vez porque a peça de teste ficava a 460 studs, e no computador os gráficos leves agora vão até 500; com a peça mais longe, passou. No ar, 492 scripts iguais aos testados.
 - **Não conferido:** console de verdade e controle de verdade (só um controle de mentira); se o que o dono via era isto.
 - **Volta atrás:** 426 (68b4cb9).
+
+## Sem os postes na frente das bases (29/12/2026)
+
+- **O pedido do dono, com a foto do poste:** "tira isso aqui", "de todas as bases". Saíram os 21 postes de jardim do caminho das sete bases (`world.py`); o lugar deles fica livre e nada mais do gramado mudou. Os da praça ficam.

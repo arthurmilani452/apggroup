@@ -54,6 +54,9 @@ Remotes.Album = make("RemoteFunction", "Album") -- jogador -> servidor: (loja) -
 -- jogador -> servidor: ("Out" | "Member") o que a tela soube do grupo | ("Take", entrou agora?) -> (ok, { cookies } | reasonKey?) | ("Seen", cartão) a comunidade
 Remotes.Club = make("RemoteFunction", "Club")
 Remotes.Rides = make("RemoteFunction", "Rides") -- jogador -> servidor: ("Use", veículo | "Skate") | ("Go") pulou a cena | ("Seen") abriu a garagem -> (ok, reasonKey?)
+-- o painel do dono (Game/Admin): só o dono do jogo recebe resposta. Ele -> servidor: ("Look" | "Say" | "Find" | "Vip" | "Kick" | "Ban" | "Unban" | "Seal", ...);
+-- servidor -> ele: ("State", estado) | ("Person", pessoa) | ("Done", ok, chave do aviso?, args?)
+Remotes.Admin = make("RemoteEvent", "Admin")
 
 folder.Parent = ReplicatedStorage
 

@@ -70,7 +70,10 @@ def test_the_yard_of_the_rules_is_the_yard_of_the_map():
     u, w, _ = bases.YARD["table"]
     assert boxes[0] == pytest.approx([u - 4.2, u + 4.2, w - 4.2, w + 4.2])  # a mesa e os banquinhos (o tapete dela ele pisa)
     beds = {tuple(round(v, 2) for v in (x - a / 2, x + a / 2, z - b / 2, z + b / 2)) for x, z, a, b in bases.YARD["beds"]}
-    assert {tuple(b) for b in boxes[1:3]} == beds
+    assert {tuple(boxes[1])} == beds
+    at = re.search(r"\tAt = \{ X = (-?[\d.]+), Z = (-?[\d.]+) \}", read(SHARED, "TreasureBook.luau"))
+    x, z = float(at.group(1)), float(at.group(2))
+    assert boxes[2] == pytest.approx([x - 7.3, x + 7.3, z - 4.35, z + 4.35])  # o mostruário dos tesouros
     x, z, a, b = bases.YARD["pads"]["FarmPad"]
     assert abs((boxes[3][0] + boxes[3][1]) / 2 - x) < 1e-6 and abs((boxes[3][2] + boxes[3][3]) / 2 - z) < 1e-6
     assert boxes[3][1] - boxes[3][0] <= a and boxes[3][3] - boxes[3][2] <= b  # as máquinas ficam dentro do piso delas

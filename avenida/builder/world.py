@@ -2151,7 +2151,7 @@ def build_plot(i, ang):
     # o chão da base é terreno (grama); a peça Ground fica só como referência do retângulo (invisível, sem colisão)
     ghost(plot, "Ground", x, TOP - 0.5, z, pw, 1, pd, ry=ry)
     ghost(plot, "Bounds", x, TOP + 20, z, pw, 40, pd, ry=ry)
-    # caminho do portão até a casa, pátio da casa e piso da máquina de dinheiro (o Quintal3 desenha por cima)
+    # caminho do portão até a casa, pátio da casa e piso da máquina de dinheiro (o Quintal4 desenha por cima)
     Bx(plot, "Walk", 0, TOP + 0.05, 17, 8, 0.1, 36, (205, 198, 186), "Concrete", solid=True, shadow=False)
     Bx(plot, "HousePad", 0, TOP + 0.05, -14, 30, 0.1, 24, (168, 162, 154), "Concrete", solid=True, shadow=False)
     u, w, su, sw = bases.YARD["pads"]["FarmPad"]
@@ -2172,7 +2172,7 @@ def build_plot(i, ang):
         Bx(lines, "Line", (u0 + u1) / 2, OVERLAY + thick / 2, (w0 + w1) / 2, u1 - u0, thick, w1 - w0, flag, exact=True, shadow=False)
     plot.add(lines)
     yard = Inst("Model", "Yard")
-    anchor(yard, "Quintal3", x, TOP, z, ry=ry, colors={"Cor": flag}, alphas=decor.GLASS)
+    anchor(yard, "Quintal4", x, TOP, z, ry=ry, colors={"Cor": flag}, alphas=decor.GLASS)
     build_table(yard, L, ry)
     plot.add(yard)
     plot.add(build_stage(L, ry, flag))
@@ -2189,7 +2189,7 @@ def build_plot(i, ang):
 
 
 def build_table(yard, L, ry):
-    """A mesa do plano, em peças, até o Quintal3 chegar: o carretel com o mapa em cima. A Hitbox do carretel fica (dá para contornar)."""
+    """A mesa do plano, em peças, até o Quintal4 chegar: o carretel com o mapa em cima. A Hitbox do carretel fica (dá para contornar)."""
     u, w, _ = bases.YARD["table"]
     x, z = L(u, w)
     C(yard, "TableFoot", x, TOP + 1.2, z, 2.4, 2.2, (150, 98, 54), "Wood", exact=True, shadow=False)
@@ -2368,11 +2368,11 @@ def build_bases_decor(m):
         x, z = L(6.6, pd / 2 + 2.4)
         decor.mailbox(deco, x, z, ry, color=bases.COLORS[i - 1])
         ko.circle(x, z, 1.5)
-        # postes de jardim ao longo do caminho, alternando os lados
+        # os postes de jardim do caminho das bases saíram (dono, 29/12: "tira isso aqui", "de todas as bases"); só sorteiam, e o lugar deles fica livre
         for j, rr in enumerate((62, 88, 114)):
             off = 7.2 * (1 if j % 2 == 0 else -1)
             lx, lz = rr * math.cos(th) - off * math.sin(th), rr * math.sin(th) + off * math.cos(th)
-            decor.garden_lamp(deco, lx, lz, FLOOR, h=6.5, lit=j != 1)
+            drawn_and_dropped(lambda: decor.garden_lamp(Inst("Model", "Out"), lx, lz, FLOOR, h=6.5, lit=j != 1))
             ko.circle(lx, lz, 1.5)
     # os dois lagos do lado da praça saíram (Task 19b): o gramado deles fica livre e o sorteio do resto continua igual
     gone_ponds(ko)
@@ -3185,6 +3185,7 @@ def build_world(asset_ids=None):
     train = trem.build(m)
     import cartao  # as plaquinhas do cartão do ladrão, ao lado de cada porta: só o ponto de cada uma (não sorteia)
     m.add(cartao.build())
+    m.add(cartao.build_speed())  # e, em cima delas, a placa da velocidade mínima do lugar
     roots = [m, plots, zones, shop_folder, heists, small, posts, train]
     import trilhas  # por onde os ladrões rivais andam, com o mapa inteiro montado (não sorteia); importa world
     m.add(trilhas.build(roots))

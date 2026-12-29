@@ -246,7 +246,7 @@ local ok, err = pcall(function()
 	ana.Character = nil
 	-- comprar gasta, mas não desconta do ganho
 	before = ana.profile.Data.Wallet
-	local bought, why = Registry.Remotes.Buy.OnServerInvoke(ana, "House")
+	local bought, why = Registry.Remotes.Buy.OnServerInvoke(ana, "Level")
 	task.wait(0.4)
 	r.buy = { ok = bought, why = why, spent = before - ana.profile.Data.Wallet, earned = ana.profile.Data.Week.Earned,
 		stat = stat(ana) == math.floor(ana.profile.Data.Wallet + ana.profile.Data.Vault) }

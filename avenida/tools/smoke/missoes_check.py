@@ -516,6 +516,7 @@ local function grown() -- o save de quem já terminou o tutorial
 	local data = defaultData()
 	data.Tutorial = Config.Tutorial.Steps + 1
 	data.Stats.Delivered = 1
+	data.Treadmill.Level = 80 -- corre o que qualquer lugar pede (SpeedGate)
 	return data
 end
 local function fake(at)
@@ -660,16 +661,16 @@ part("Base", function()
 			rig:PivotTo(CFrame.new(spot + up))
 			row.near[i], row.inside[i] = realPlots.NearTreadmill(c, plot), realPlots.IsInside(c, plot)
 		end
-		row.street = { Economy.Check.Buy(c, "Fence") } -- da praça
+		row.street = { Economy.Check.Buy(c, "Level") } -- da praça
 		rig:PivotTo(onBelt)
 	end
 	c.profile.Data.Wallet = 0
-	row.poor = { Economy.Check.Buy(c, "Fence") }
+	row.poor = { Economy.Check.Buy(c, "Level") }
 	row.poorHave = rows[2].Have
 	c.profile.Data.Wallet = 1e6
-	row.bought = { Economy.Check.Buy(c, "Fence") }
+	row.bought = { Economy.Check.Buy(c, "Level") }
 	row.up = rows[2].Have
-	row.fence = c.profile.Data.Fence
+	row.fence = c.profile.Data.Farm - 1 -- um nível da base: quantos subiu
 	row.look = { Economy.Check.Buy(c, "MintLook", "0") } -- "0": o visual do nível dela
 	row.upLook = rows[2].Have
 	local state = Economy.Snapshot(c)

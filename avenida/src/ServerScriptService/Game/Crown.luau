@@ -299,6 +299,7 @@ local function column(player: Player, name: string, value: number)
 	if not folder then
 		return
 	end
+	value = math.min(value, 9e18) -- o IntValue não passa disso
 	local stat = folder:FindFirstChild(name) :: IntValue?
 	if not stat then
 		stat = Instance.new("IntValue");

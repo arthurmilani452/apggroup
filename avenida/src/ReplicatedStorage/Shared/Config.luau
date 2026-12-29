@@ -113,7 +113,9 @@ Config.Plots = {
 	-- de dentro do cercado por tantos studs nos 4 lados; encostado no portão por fora não conta (>= 1,5)
 	FenceInside = 1.5,
 	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
-	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
+	-- People = quem não tem terreno. As pessoas não batem umas nas outras: em cima da cabeça de um amigo dava para pular o muro
+	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot", People = "People" },
+	Sky = 40, -- a parede invisível em cima do muro e do portão vai até esta altura: para entrar, só arrombando o portão
 }
 
 -- >>> RESETAR (Game/Reset): o "Redefinir" do menu do Roblox leva a pessoa para a base dela
@@ -449,6 +451,11 @@ Config.Invasion = {
 	EjectOut = 4, -- a porta fechou com invasor dentro da casa: ele sai tantos studs à frente da porta
 	UnlockedGrace = 1, -- casa sem segurança: segurar o cofre tranca o cofre por StealHold + isto (s); só um roubo estende para OpenFor
 }
+
+-- O LEMBRETE de que dá para roubar a base dos outros (dono, 29/12; contas no Shared/RaidRules, tela no RaidTip). First = quanto depois de a pessoa estar
+-- jogando vem o primeiro, e Every, os seguintes (s). Minutes = o cofre tem de dar pelo menos tantos minutos da máquina dela. Again = quanto vale, na escolha,
+-- quem foi apontado da última vez. Tick = de quanto em quanto tempo se olha (s)
+Config.RaidTip = { First = 240, Every = 420, Minutes = 1.5, Again = 0.4, Tick = 5 }
 
 ---------------------------------------------------------------------
 -- ESTABELECIMENTOS (GDD 7)
@@ -1306,8 +1313,8 @@ Config.Upgrades = {
 -- A VELOCIDADE MÍNIMA para roubar (dono, 29/12: "para roubar os lugares a pessoa tinha que estar em tal velocidade"; contas no Shared/SpeedGate). Min =
 -- os km/h que cada zona pede, no número que a tela mostra (0 = livre: a primeira zona é de quem está começando). A cada Step km/h acima do mínimo, o
 -- tempo de segurar cai Cut, até Least do normal. E a polícia acompanha: cada stud/s que a pessoa tem acima do mínimo dá Chase stud/s ao policial (a
--- metade: quem treina ainda foge, mas nunca fica fácil)
-Config.SpeedGate = { Min = { 0, 90, 120, 145, 170, 200 }, Step = 10, Cut = 0.05, Least = 0.5, Chase = 0.5 }
+-- metade: quem treina ainda foge, mas nunca fica fácil). Open e Shut = a cor do aro da placa da porta, para quem já corre o bastante e para quem não
+Config.SpeedGate = { Min = { 0, 90, 120, 145, 170, 200 }, Step = 10, Cut = 0.05, Least = 0.5, Chase = 0.5, Open = { 58, 190, 92 }, Shut = { 226, 54, 47 } }
 
 -- Esteira de velocidade de cada base (parte D, D-2; regras no Shared/TreadmillRules): WalkSpeed = Base + Per por nível, até
 -- MaxLevel; Kmh = quantos km/h a tela mostra para cada stud/s (80 no nível 0, +2 por nível, 240 no 80: TreadmillRules.Shown);
@@ -1722,6 +1729,7 @@ Config.UI = {
 		-- embaixo: a mochila (Deep = o fundo dos bolsos; Zip = o zíper; Big = o bolso de um decodificador, perto dos outros; Count = o número) e o bilhete do próximo prêmio
 		BagH = 138, Deep = "#4A2614", Zip = 16, Big = 1.3, Count = 31, TicketW = 392, TicketH = 130,
 		Look = 0.25, Fight = 3, -- (s) de quanto em quanto tempo ela confere se ainda pode ficar aberta; e por quanto tempo uma pancada levada vale como briga
+		Owner = { W = 158, H = 50, Gap = 24, Art = 60, Word = 32 }, -- a plaquinha do PAINEL DO DONO na faixa, do lado do X (só na tela dele)
 		Keys = { "M", "ButtonL2" }, -- abre e fecha: a tecla e, no controle, o gatilho da esquerda (as setas dele já são da fuga e dos golpes)
 		-- a cara de cada ladrilho: o tom do kit (ou a cor) e o desenho (o primeiro que tiver ID)
 		Looks = {
@@ -6799,6 +6807,8 @@ Config.Club = {
 	Event = "comunidade_entrou", -- Analytics: alguém entrou no grupo pela janela do jogo
 	EventCard = "comunidade_cartao", -- Analytics: um dos cartõezinhos apareceu (valor: quantas vezes ela já viu; campo cartao: comunidade ou curtir)
 }
+
+Config.UI.Kit.Windows.Admin = { "#FFB31A", "dis_coroa", "EmblemaCoroa" } -- o PAINEL DO DONO: a cor da faixa e o desenho (os números dele moram no Shared/AdminRules)
 
 -- >>> VIZINHOS (Shared/NeighborRules, Game/Neighbors e Game/NeighborStore): com pouca gente no servidor, algumas vagas da praça viram a casa de jogadores de
 -- verdade que estão fora do jogo, com o nome no portão. Dá para invadir e para se vingar. Quem está fora não perde nada: o dinheiro da invasão é do jogo.

@@ -1255,6 +1255,9 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	local decor = swapModel("Muralha" .. level, ctx.base, m, false)
 	if decor then
 		stepped(decor, step, false)
+		for _, part in labeled(decor, "P2_Vidro") do
+			part.Transparency = LevelBook.Glass
+		end
 		if #LevelRules.Floors(farm) > 0 then -- o prédio está no meio do muro de trás
 			for _, part in labeled(decor, "Fundo") do
 				part:Destroy()
@@ -1274,9 +1277,20 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	local seg = pw / 2 - t - gw / 2
 	piece("FenceFrontL", seg, -(gw / 2 + seg / 2), gate.Z, t, true)
 	piece("FenceFrontR", seg, gw / 2 + seg / 2, gate.Z, t, true)
+	-- a parede invisível em cima do cercado, até Config.Plots.Sky: ninguém entra por cima. A do portão é filha dele, some quando ele é arrombado
+	local top = Config.Plots.Sky
+	local function sky(parent: Instance, name: string, x: number, z: number, sx: number, sz: number, only: string?)
+		box(ctx, parent, name, x, (H + top) / 2, z, sx, top - H, sz, look.Color, look.Material, { solid = true, alpha = 1, shadow = false, group = only })
+	end
+	sky(m, "SkyL", -(pw / 2 - t / 2), 0, t, pd)
+	sky(m, "SkyR", pw / 2 - t / 2, 0, t, pd)
+	sky(m, "SkyBack", 0, -(pd / 2 - t / 2), pw - 2 * t, t)
+	sky(m, "SkyFrontL", -(gw / 2 + seg / 2), gate.Z, seg, t)
+	sky(m, "SkyFrontR", gw / 2 + seg / 2, gate.Z, seg, t)
 	local g = box(ctx, ctx.built, "Gate", gate.X, H / 2, gate.Z, gw, H, t, look.Gate, look.Material, { solid = true, group = group, alpha = 1, shadow = false })
 	g:SetAttribute("GatePlot", index)
 	g:SetAttribute("Level", level)
+	sky(g, "Sky", gate.X, gate.Z, gw, t, group)
 	local skin = swapModel("PortaoMinerio" .. level, ctx.base * CFrame.new(gate.X, 0, gate.Z), g, false)
 	if skin then
 		stepped(skin, step, false)
@@ -1285,9 +1299,10 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	end
 	local postW = if wall then 2.2 else 1.0 -- pilar/poste do portão
 	local ge = gate.X + gw / 2 + postW / 2 + 2 * Gap -- centro do pilar do portão
-	if wall and step >= 2 then -- a luz dos lampiões, em cima de cada pilar do portão
+	if step >= 2 and (wall or decor) then -- a luz dos lampiões do portão: a do modelo ou, sem ele, em cima de cada pilar
+		local lamp = LevelBook.Ores[level].Lamp
 		for _, s in { -1, 1 } do
-			local at = CFrame.new(gate.X + s * (ge - gate.X), H + 2.05, gate.Z)
+			local at = if decor then CFrame.new(gate.X + s * lamp[1], lamp[2], lamp[3]) else CFrame.new(gate.X + s * (ge - gate.X), H + 2.05, gate.Z)
 			light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at, Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
 		end
 	end
@@ -1530,7 +1545,7 @@ local function buildKennel(ctx: Ctx, data: any)
 	m.Parent = ctx.built
 end
 
--- O mostruário dos tesouros, do lado de fora do muro, à esquerda do portão (Shared/TreasureBook): o modelo do nível da casa (VitrineTesouro<n>), a Anchor (o
+-- O mostruário dos tesouros, dentro do muro, logo depois do portão, à esquerda (Shared/TreasureBook): o modelo do nível da casa (VitrineTesouro<n>), a Anchor (o
 -- botão LEVAR), a placa fantasma Board (o texto é da tela) e as duas caixas Body que seguram o corpo. Os itens em cima são da tela (TreasureStand).
 -- Sem o modelo no grupo: dois degraus e as almofadas em blocos
 local function buildTreasures(ctx: Ctx, level: number)

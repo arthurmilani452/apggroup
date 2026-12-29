@@ -206,6 +206,8 @@ def test_the_lawn_around_the_plaza_is_clean(ws):
             near.append(_name(m))
     assert not set(near) & set(world.CLEAN["names"]), sorted(set(near) & set(world.CLEAN["names"]))
     assert near.count("GardenLamp") >= 9, "os postes ficam"
+    bases = [_name(m) for m in _kids(_kids(ws)["Map"])["BasesDecor"].findall("Item")]
+    assert "GardenLamp" not in bases, "os postes do caminho das bases saíram (dono, 29/12)"
     whole = [m for m in _walk(_kids(ws)["Map"]) if m.get("class") == "Model" and "Anchor" in _kids(m)]
     around = [_name(m) for m in whole if math.hypot(*_pos(_kids(m)["Anchor"])[::2]) < world.CLEAN["radius"] + 60]
     assert around.count("Tree") >= 5, "as árvores ficam"

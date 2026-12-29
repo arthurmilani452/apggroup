@@ -3,6 +3,7 @@
 	  • passes: o servidor pergunta ao Roblox na entrada e logo depois da compra. O aviso de compra sozinho não vale nada, e a posse nunca vai
 	    para o save: reembolso, compra pelo site e o teste grátis do Roblox funcionam sem mexer aqui. Só o turbo que vem no kit é para sempre:
 	    ele exige a compra de verdade (o campo Owned), e entra uma vez na vida;
+	  • o VIP de presente (o dono do jogo dá: Game/Admin) soma ao comprado e não vai para o save. Tirar o presente nunca tira o de quem comprou;
 	  • produtos (Festa 2x e Turbo): o recibo e o que foi comprado entram JUNTOS no save, e a compra só é confirmada depois de gravada. O
 	    Roblox pergunta de novo até ouvir o sim: o mesmo recibo nunca dá duas vezes, e uma festa paga que não aconteceu (o servidor caiu, a
 	    pessoa saiu com ela na fila) acontece na próxima entrada. Uma festa por vez no servidor;
@@ -18,6 +19,8 @@
 	  Store.SpeedTimes(player)    - quantas vezes ele corre sem o malote (o turbo)
 	  Store.StyleOf(player)       - o estilo do skate que aparece agora
 	  Store.Win(player, key)      - ganhou um prêmio do jogo (Kind "Prize"; o save já diz que é dele): sai vestindo, se não está com outra fantasia
+	  Store.Gift(player, key, on, now) - o dono do jogo deu (ou tirou) um passe de presente; now = agora mesmo, com a pessoa aqui
+	  Store.Whose(player, key)    - "Paid" (comprou), "Given" (é presente) ou nil
 	  Store.OnLoaded(player) / Store.OnReady(player) (já nasceu) / Store.OnPlayerRemoving(player)
 ]]
 
@@ -40,7 +43,8 @@ export type Deps = {
 	Prompt: (player: any, kind: string, id: number) -> (), -- abre a janela de compra do Roblox
 	Allow: (player: any) -> boolean, -- a taxa de pedidos
 	Changed: (player: any) -> (), -- manda o State
-	Granted: (player: any, key: string, bought: boolean) -> (), -- o passe passou a valer (bought = acabou de comprar)
+	Granted: (player: any, key: string, bought: boolean, now: boolean?) -> (), -- o passe passou a valer (bought = acabou de comprar; now = acabou de ganhar de presente)
+	Taken: ((player: any, key: string) -> ())?, -- o presente acabou, e a pessoa não tinha comprado
 	Party: (player: any, seconds: number) -> (), -- a festa começou: na tela e no dinheiro de todo mundo
 	PartyOver: () -> (),
 	Notify: (player: any, key: string, args: any?) -> (),
@@ -53,7 +57,8 @@ export type Deps = {
 	Day: () -> number, -- o dia de hoje (para o "não mostrar mais hoje")
 	Later: (seconds: number, fn: () -> ()) -> (),
 }
-type Seat = { owned: { [string]: boolean }, posedAt: number?, dancedAt: number?, ready: boolean?, gone: boolean }
+-- owned = tudo o que vale; paid = o que o Roblox confirmou (ou um prêmio do jogo); gift = o que o dono do jogo deu
+type Seat = { owned: { [string]: boolean }, paid: { [string]: boolean }, gift: { [string]: boolean }, posedAt: number?, dancedAt: number?, ready: boolean?, gone: boolean }
 
 -- um erro num aviso ou num enfeite nunca desfaz uma compra
 local function try(what: string, fn: (...any) -> ...any, ...: any): (boolean, any)
@@ -76,7 +81,7 @@ function Store.Make(deps: Deps)
 	local function seatOf(player: any): Seat
 		local seat = seats[player]
 		if not seat then
-			seat = { owned = {}, gone = false }
+			seat = { owned = {}, paid = {}, gift = {}, gone = false }
 			seats[player] = seat
 		end
 		return seat
@@ -142,7 +147,8 @@ function Store.Make(deps: Deps)
 		end
 	end
 
-	local function grant(player: any, key: string, bought: boolean)
+	-- passou a valer: comprado, prêmio ou presente (o que já valia continua igual)
+	local function own(player: any, key: string, bought: boolean, now: boolean?)
 		local seat = seatOf(player)
 		if seat.owned[key] then
 			return
@@ -157,12 +163,17 @@ function Store.Make(deps: Deps)
 				end
 			end
 		end
-		try("o passe " .. key, deps.Granted, player, key, bought)
+		try("o passe " .. key, deps.Granted, player, key, bought, now)
 		try("a roupa", deps.Dress, player)
 		try("o State", deps.Changed, player)
 		if key == "Kit" then
 			kitTurbo(player, 1)
 		end
+	end
+
+	local function grant(player: any, key: string, bought: boolean)
+		seatOf(player).paid[key] = true
+		own(player, key, bought)
 	end
 
 	function system.Win(player: any, key: any)
@@ -178,7 +189,7 @@ function Store.Make(deps: Deps)
 
 	-- pergunta ao Roblox. Com erro (ou, logo depois da compra, ainda sem o passe), tenta de novo algumas vezes
 	local function check(player: any, seat: Seat, key: string, bought: boolean, attempt: number)
-		if seat.gone or seat.owned[key] then
+		if seat.gone or seat.paid[key] then
 			return
 		end
 		local ok, owns = pcall(deps.Owns, player, cfg.Items[key].Id)
@@ -192,6 +203,38 @@ function Store.Make(deps: Deps)
 				check(player, seat, key, bought, attempt + 1)
 			end)
 		end
+	end
+
+	function system.Whose(player: any, key: string): string?
+		local seat = seats[player]
+		return if not seat then nil elseif seat.paid[key] then "Paid" elseif seat.gift[key] then "Given" else nil
+	end
+
+	-- o presente do dono do jogo. Quem comprou nunca perde: antes de tirar, pergunta de novo ao Roblox (e, se ele não respondeu, continua perguntando)
+	function system.Gift(player: any, key: any, on: boolean, now: boolean?): boolean
+		local it = if type(key) == "string" then cfg.Items[key] else nil
+		if not it or it.Kind ~= "Pass" or not deps.Profile(player) then
+			return false
+		end
+		local seat = seatOf(player)
+		if on then
+			seat.gift[key] = true
+			own(player, key, false, now)
+			return true
+		elseif not seat.gift[key] then
+			return false
+		end
+		seat.gift[key] = nil
+		check(player, seat, key, false, 1)
+		if not seat.paid[key] and not seat.gift[key] and not seat.gone then
+			seat.owned[key] = nil
+			if deps.Taken then
+				try("tirar o presente", deps.Taken, player, key)
+			end
+			try("a roupa", deps.Dress, player)
+			try("o State", deps.Changed, player)
+		end
+		return true
 	end
 
 	-- a janela de compra de um passe fechou
@@ -444,7 +487,7 @@ end
 
 local system: any = nil
 local C = Config.Store
-local Players: any, Workspace: any, Costume: any = nil, nil, nil -- o Init põe (o store_spec carrega este módulo fora do Roblox)
+local Players: any, Workspace: any, Costume: any, NameTag: any = nil, nil, nil, nil -- o Init põe (o store_spec carrega este módulo fora do Roblox)
 
 function Store.State(player: Player): any
 	return if system then system.State(player) else nil
@@ -460,6 +503,14 @@ function Store.Win(player: Player, key: string)
 	end
 end
 
+function Store.Gift(player: Player, key: string, on: boolean, now: boolean?): boolean
+	return system ~= nil and system.Gift(player, key, on, now)
+end
+
+function Store.Whose(player: Player, key: string): string?
+	return if system then system.Whose(player, key) else nil
+end
+
 function Store.Train(player: Player): number
 	return if system then system.Times(player, "Train") else 1
 end
@@ -470,47 +521,6 @@ end
 
 function Store.StyleOf(player: Player): string
 	return if system then system.StyleOf(player) else C.Skates.Order[1]
-end
-
-local function gold(): Color3
-	return Color3.fromHex(C.Vip.Gold)
-end
-
--- o nome dourado em cima da cabeça: a etiqueta comum do Roblox sai (a cor dela não muda) e entra esta, no mesmo lugar. Quem se
--- esconde some com ela junto (o Escape desliga toda BillboardGui do corpo)
-local function nameTag(player: Player, character: Model)
-	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
-	local head = character:WaitForChild("Head", 10)
-	if not humanoid or not humanoid:IsA("Humanoid") or not head or not head:IsA("BasePart") or character:FindFirstChild("VipName") then
-		return
-	end
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "VipName"
-	gui.Adornee = head
-	gui.Size = UDim2.fromOffset(220, 46)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 1.9, 0)
-	gui.MaxDistance = humanoid.NameDisplayDistance
-	gui.LightInfluence = 0
-	gui.ResetOnSpawn = false
-	local function text(name: string, y: number, h: number, words: string, color: Color3, font: Enum.Font)
-		local label = Instance.new("TextLabel")
-		label.Name = name
-		label.BackgroundTransparency = 1
-		label.Position, label.Size = UDim2.fromScale(0, y), UDim2.fromScale(1, h)
-		label.Font, label.TextScaled, label.Text, label.TextColor3 = font, true, words, color
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness, stroke.Color, stroke.LineJoinMode = 2.5, Color3.fromHex(Config.UI.Colors.Tinta), Enum.LineJoinMode.Round
-		stroke.Parent = label
-		label.Parent = gui
-		return label
-	end
-	text("Tag", 0, 0.4, "VIP", Color3.new(1, 1, 1), Enum.Font.Bangers)
-	local shine = Instance.new("UIGradient") -- o dourado do alto para baixo, como nos títulos do jogo
-	shine.Rotation = 90
-	shine.Color = ColorSequence.new(Color3.fromHex(C.Vip.Light), gold())
-	shine.Parent = text("Name", 0.38, 0.62, player.DisplayName, Color3.new(1, 1, 1), Enum.Font.FredokaOne)
-	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	gui.Parent = character
 end
 
 -- o cofre que encheu com a pessoa fora foi contado antes de o Roblox confirmar o passe: agora entra a diferença. A festa que estiver rolando não conta
@@ -524,22 +534,27 @@ local function topUp(player: Player)
 	end
 end
 
-local function granted(player: Player, key: string, bought: boolean)
+local function granted(player: Player, key: string, bought: boolean, now: boolean?)
 	local item = C.Items[key]
 	if key == "Vip" then
 		player:SetAttribute("Vip", true) -- as telas: o nome dourado no bate-papo e na placa da base, e o botão da pose
-		if player.Character then
-			task.spawn(nameTag, player, player.Character)
-		end
+		task.spawn(NameTag.Paint, player)
 	elseif key == "Skate" and Registry.Escape and Registry.Escape.Restyle then
 		Registry.Escape.Restyle(player, Store.StyleOf(player))
 	end
-	if item.Farm and not bought then
-		topUp(player) -- quem comprou agora estava fora sem o passe: nada a completar
+	if item.Farm and not bought and not now then
+		topUp(player) -- quem comprou (ou ganhou) agora estava fora sem o passe: nada a completar
 	end
 	if bought then
 		Registry.Remotes.NotifyPlayer(player, "STORE_THANKS", nil, "good")
 		Registry.Remotes.Event:FireClient(player, "Bought", { kind = "Robux", id = key })
+	end
+end
+
+local function taken(player: Player, key: string)
+	if key == "Vip" then
+		player:SetAttribute("Vip", nil)
+		task.spawn(NameTag.Paint, player)
 	end
 end
 
@@ -624,7 +639,7 @@ end
 
 function Store.Init()
 	Players, Workspace = game:GetService("Players"), game:GetService("Workspace")
-	Costume = require(ReplicatedStorage.Shared.Costume)
+	Costume, NameTag = require(ReplicatedStorage.Shared.Costume), require(script.Parent.NameTag)
 	local Market = game:GetService("MarketplaceService")
 
 	local made = Store.Make({
@@ -655,6 +670,7 @@ function Store.Init()
 			Registry.Economy.Push(player)
 		end,
 		Granted = granted,
+		Taken = taken,
 		Party = party,
 		PartyOver = party,
 		Notify = function(player, key, args)
@@ -692,9 +708,7 @@ function Store.Init()
 	end
 	local function watch(player: Player)
 		player.CharacterAdded:Connect(function(character)
-			if made.Has(player, "Vip") then
-				task.spawn(nameTag, player, character)
-			end
+			task.spawn(NameTag.Paint, player, character)
 			if character:WaitForChild("UpperTorso", 10) or character:FindFirstChild("Torso") then
 				task.wait(0.3) -- o corpo de quem joga chega em pedaços: a roupa entra por cima dele inteiro
 				dress(player)
