@@ -13,7 +13,8 @@
 	  LevelRules.Loot(nível)                   -> quantas vezes mais vale o que se rouba
 	  LevelRules.Stolen(quanto, dono, ladrão)  -> o dinheiro do cofre do outro na escala de quem leva: os mesmos minutos, da máquina dele
 	  LevelRules.Income(renda)                 -> o Loot de quem tem essa renda da máquina (para quem só conhece a renda): os pisos e tetos em preço de loja crescem com ela
-	  LevelRules.Bag(malote, nível)            -> quanto o malote (o registro do Game/Carry) vale para quem está nesse nível, sem os bônus
+	  LevelRules.Bag(malote, nível)            -> quanto o malote (o registro do Game/Carry) vale para quem está nesse nível, sem os bônus. O do tesouro de
+	                                              um andar (Rate) sobe com o nível como o de loja, até o teto dele
 	  LevelRules.Floors(nível)                 -> os andares do prédio, de baixo para cima: { { Ore, Y, Step, More, Top } }. Step = quantos passos dele já apareceram; More =
 	                                              quantos pavimentos simples ele tem em cima (Andar<n>, um por nível depois do primeiro); Top = é o último (leva o telhado)
 	  LevelRules.Keeps(peça, passo, topo)      -> a peça do modelo (o nome dela) já aparece? P2_ a P4_ = a partir desse passo do minério; Topo_ e Topo2_ a Topo4_ = só no andar de cima
@@ -141,6 +142,8 @@ end
 function LevelRules.Bag(m: any, level: number): number
 	if m.Kind == "treasure" then
 		return m.Amount
+	elseif m.Rate then -- o tesouro de um andar (Shared/FloorRules.Bag): preço de rua, com o teto em segundos da máquina de quem leva
+		return math.floor(m.Amount * math.min(LevelRules.Loot(level), m.Rate * INCOME[whole(level, 1, LAST)]) + 0.5)
 	elseif m.Kind == "invasion" and not m.Neighbor then
 		local owner = tonumber(m.Level) or level -- o nível de quem foi roubado
 		return if owner == level then m.Amount else LevelRules.Stolen(m.Amount, owner, level)

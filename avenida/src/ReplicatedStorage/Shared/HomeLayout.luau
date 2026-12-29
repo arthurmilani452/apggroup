@@ -32,6 +32,9 @@ local HomeLayout = {
 	-- Map = o meio da tábua do mapa das linhas (o modelo MapaLinhas, vezes Scale), pregada na parede da porta, ao lado dela; Z por nível da casa: a mansão
 	-- tem um friso dourado na parede (3,05 de altura, 0,41 para fora), e a tábua fica na frente dele
 	Tunnel = { X = 7.6, Z = -6.4, Yaw = -90, Size = 5, Map = { X = 7, Y = 3.3, Z = { -0.28, -0.28, -0.28, -0.53 }, Scale = 1.2 } },
+	-- o ELEVADOR dos andares de cima (Shared/FloorBook), só da base de Pedra (nível 4) em diante: encostado na parede da esquerda, entre a estante e a porta, livre nas quatro
+	-- casas. X e Z = o meio do vão da porta dele, no piso; Yaw = -90: a porta olha para +X (o meio do salão) e a cabine vai até a parede. As medidas dele: FloorLayout.Lift
+	Lift = { X = -22.7, Z = -11.8, Yaw = -90 },
 	-- os porquinhos da senha do dia (Config.DailyCode.Marks), em pé no tampo do cofre, de frente para a porta: Y = o tampo; Scale = vezes o tamanho do
 	-- modelo Porquinho (1,2 x 1,8 x 1,2); Yaw em graus
 	Pigs = {

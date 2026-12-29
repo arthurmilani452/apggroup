@@ -126,6 +126,8 @@ local function defaultData()
 		Neighbors = { Day = 0, Done = {} },
 		-- a comunidade e o like (ClubRules): se já recebeu os biscoitos de quem é do grupo, e quantas vezes viu o convite e o lembrete de curtir
 		Club = { Paid = false, Asked = 0, Liked = 0 },
+		-- os andares por dentro da base (FloorRules): desde quando (segundos Unix) o monte de cada um enche, do de Pedra em diante; o que não está aqui começa vazio
+		Floors = { Since = {} },
 	}
 end
 

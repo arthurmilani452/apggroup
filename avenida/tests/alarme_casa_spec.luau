@@ -496,7 +496,7 @@ return function(t)
 		local gone = new("Folder", "AvenidaFX", { Parent = world })
 		local frame = signal()
 		w.modules = {
-			Config = Config, HomeAlarmRules = Rules, Locale = { T = function(key, args) return key .. (if args and args.name then ":" .. args.name else "") end },
+			Config = Config, HomeAlarmRules = Rules, LevelBook = t.require("ReplicatedStorage/Shared/LevelBook"), LevelRules = t.require("ReplicatedStorage/Shared/LevelRules"), Locale = { T = function(key, args) return key .. (if args and args.name then ":" .. args.name else "") end },
 			FX = {
 				Folder = function() return gone end, Sound = function(name) table.insert(w.beeps, name) end,
 				Block = function(parent, size, color, shape) return new("Part", "Part", { Size = size, Color = color, Shape = shape, CFrame = CFrame.new(), Transparency = 0, Parent = parent }) end,
@@ -504,7 +504,7 @@ return function(t)
 		}
 		w.beeps, w.tasks = {}, {}
 		local services: { [string]: any } = {
-			ReplicatedStorage = new("ReplicatedStorage", nil, nil, { new("Folder", "Shared", nil, { new("ModuleScript", "Config"), new("ModuleScript", "HomeAlarmRules"), new("ModuleScript", "Locale") }), new("Folder", "Remotes", nil, { new("RemoteEvent", "Alarm") }) }),
+			ReplicatedStorage = new("ReplicatedStorage", nil, nil, { new("Folder", "Shared", nil, { new("ModuleScript", "Config"), new("ModuleScript", "HomeAlarmRules"), new("ModuleScript", "LevelBook"), new("ModuleScript", "LevelRules"), new("ModuleScript", "Locale") }), new("Folder", "Remotes", nil, { new("RemoteEvent", "Alarm") }) }),
 			Players = { LocalPlayer = player, GetPlayerByUserId = function(_, id) return if id == 2 then { DisplayName = "Beto", UserId = 2 } else nil end },
 			RunService = { RenderStepped = frame, Heartbeat = frame }, SoundService = soundService,
 			TweenService = { Create = function(_, one, _, goal) return { Play = function() for key, value in goal do one[key] = value end end, Cancel = function() end } end }, Workspace = world,
