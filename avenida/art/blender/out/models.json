@@ -125921,5 +125921,1510 @@
   "pivot": true,
   "drawn": 1665,
   "script": "Portarias.py"
+ },
+ {
+  "name": "AndarDentro2",
+  "triangles": 5976,
+  "limit": 6900,
+  "parts": [
+   "Balanca_TetoLustre_E8DABC",
+   "Balanca_TetoLustre_FFB25C_Neon",
+   "Casca_3A3032",
+   "Casca_7F7779",
+   "Casca_B09F91",
+   "Casca_B85C36",
+   "Casca_C4A884",
+   "Casca_D68E4A",
+   "Casca_DCCEBA",
+   "Dir_7F7779",
+   "Dir_B09F91",
+   "Esq_7F7779",
+   "Esq_B09F91",
+   "Frente_Sala_7F7779",
+   "Frente_Sala_B09F91",
+   "Fundo_3A3032",
+   "Fundo_7F7779",
+   "Fundo_B09F91",
+   "Fundo_E8DABC",
+   "Luz_Dir_FFB25C_Neon",
+   "Luz_Esq_FFB25C_Neon",
+   "Pivot",
+   "Teto_7F7779"
+  ],
+  "part_centers": {
+   "Balanca_TetoLustre_E8DABC": [
+    0.0,
+    12.828,
+    -15.0
+   ],
+   "Balanca_TetoLustre_FFB25C_Neon": [
+    0.0,
+    12.73,
+    -15.0
+   ],
+   "Casca_3A3032": [
+    0.015,
+    7.442,
+    -19.229
+   ],
+   "Casca_7F7779": [
+    0.0,
+    6.49,
+    -14.0
+   ],
+   "Casca_B09F91": [
+    -0.218,
+    13.255,
+    -14.464
+   ],
+   "Casca_B85C36": [
+    0.0,
+    7.245,
+    -14.0
+   ],
+   "Casca_C4A884": [
+    0.0,
+    0.0,
+    -14.0
+   ],
+   "Casca_D68E4A": [
+    0.032,
+    1.45,
+    -15.0
+   ],
+   "Casca_DCCEBA": [
+    0.0,
+    6.95,
+    -13.916
+   ],
+   "Dir_7F7779": [
+    16.936,
+    6.704,
+    -14.0
+   ],
+   "Dir_B09F91": [
+    17.074,
+    7.114,
+    -14.0
+   ],
+   "Esq_7F7779": [
+    -16.936,
+    6.704,
+    -14.0
+   ],
+   "Esq_B09F91": [
+    -17.046,
+    7.187,
+    -14.0
+   ],
+   "Frente_Sala_7F7779": [
+    0.0,
+    6.716,
+    -0.702
+   ],
+   "Frente_Sala_B09F91": [
+    0.0,
+    7.04,
+    -0.864
+   ],
+   "Fundo_3A3032": [
+    0.62,
+    8.885,
+    -26.63
+   ],
+   "Fundo_7F7779": [
+    0.0,
+    6.752,
+    -26.88
+   ],
+   "Fundo_B09F91": [
+    0.0,
+    7.06,
+    -27.102
+   ],
+   "Fundo_E8DABC": [
+    0.003,
+    9.158,
+    -27.009
+   ],
+   "Luz_Dir_FFB25C_Neon": [
+    16.5,
+    8.92,
+    -15.021
+   ],
+   "Luz_Esq_FFB25C_Neon": [
+    -16.5,
+    8.92,
+    -15.021
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Teto_7F7779": [
+    0.0,
+    12.49,
+    -14.246
+   ]
+  },
+  "min": [
+   -18.6,
+   -0.592,
+   -28.6
+  ],
+  "max": [
+   18.6,
+   14.0,
+   0.6
+  ],
+  "center": [
+   0.0,
+   6.704,
+   -14.0
+  ],
+  "size": [
+   37.2,
+   14.592,
+   29.2
+  ],
+  "longest": 37.2,
+  "pivot": true,
+  "spin_axes": {
+   "Balanca_TetoLustre": {
+    "point": [
+     0.0,
+     13.9569,
+     -15.0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "drawn": 6349,
+  "script": "AndaresDentro.py"
+ },
+ {
+  "name": "AndarDentro3",
+  "triangles": 5992,
+  "limit": 6900,
+  "parts": [
+   "Casca_22242C",
+   "Casca_64697C",
+   "Casca_A5ABBA",
+   "Casca_DB9561",
+   "Casca_ECDEC2",
+   "Casca_F08E48",
+   "Dir_C84E42",
+   "Dir_DB9561",
+   "Esq_DB9561",
+   "Frente_Sala_DB9561",
+   "Fundo_A5ABBA",
+   "Fundo_DB9561",
+   "Gira_TetoVentilador_A5ABBA",
+   "Girax_DirRegistro_C84E42",
+   "Girax_EsqRegistro_C84E42",
+   "Giraz_FundoNariz_C84E42",
+   "Giraz_FundoRoda1_DB9561",
+   "Giraz_FundoRoda2_DB9561",
+   "Luz_Dir_FFCE8A_Neon",
+   "Luz_Esq_FFCE8A_Neon",
+   "Luz_Fundo_FFCE8A_Neon",
+   "Luz_Teto_FFCE8A_Neon",
+   "Pisca_DirAvisoA_FFCE8A_Neon",
+   "Pisca_DirAvisoB_FFCE8A_Neon",
+   "Pivot",
+   "Teto_DB9561"
+  ],
+  "part_centers": {
+   "Casca_22242C": [
+    -2.901,
+    7.934,
+    -13.305
+   ],
+   "Casca_64697C": [
+    0.0,
+    7.0,
+    -14.0
+   ],
+   "Casca_A5ABBA": [
+    0.0,
+    8.315,
+    -14.0
+   ],
+   "Casca_DB9561": [
+    0.0,
+    6.66,
+    -13.955
+   ],
+   "Casca_ECDEC2": [
+    0.09,
+    5.936,
+    -13.17
+   ],
+   "Casca_F08E48": [
+    0.0,
+    10.275,
+    -17.813
+   ],
+   "Dir_C84E42": [
+    16.633,
+    7.0,
+    -15.0
+   ],
+   "Dir_DB9561": [
+    17.205,
+    8.23,
+    -14.0
+   ],
+   "Esq_DB9561": [
+    -17.205,
+    8.23,
+    -14.0
+   ],
+   "Frente_Sala_DB9561": [
+    0.0,
+    6.16,
+    -0.38
+   ],
+   "Fundo_A5ABBA": [
+    0.0,
+    7.7,
+    -26.8
+   ],
+   "Fundo_DB9561": [
+    0.0,
+    8.15,
+    -27.0
+   ],
+   "Gira_TetoVentilador_A5ABBA": [
+    0.0,
+    14.706,
+    -15.0
+   ],
+   "Girax_DirRegistro_C84E42": [
+    16.455,
+    6.4,
+    -10.723
+   ],
+   "Girax_EsqRegistro_C84E42": [
+    -16.455,
+    6.4,
+    -10.723
+   ],
+   "Giraz_FundoNariz_C84E42": [
+    0.017,
+    7.35,
+    -25.814
+   ],
+   "Giraz_FundoRoda1_DB9561": [
+    -11.6,
+    8.6,
+    -27.04
+   ],
+   "Giraz_FundoRoda2_DB9561": [
+    11.6,
+    8.6,
+    -27.04
+   ],
+   "Luz_Dir_FFCE8A_Neon": [
+    17.29,
+    8.7,
+    -14.966
+   ],
+   "Luz_Esq_FFCE8A_Neon": [
+    -17.29,
+    8.7,
+    -14.966
+   ],
+   "Luz_Fundo_FFCE8A_Neon": [
+    0.0,
+    4.8,
+    -26.08
+   ],
+   "Luz_Teto_FFCE8A_Neon": [
+    0.018,
+    13.81,
+    -15.0
+   ],
+   "Pisca_DirAvisoA_FFCE8A_Neon": [
+    17.6,
+    9.4,
+    -15.0
+   ],
+   "Pisca_DirAvisoB_FFCE8A_Neon": [
+    17.6,
+    9.4,
+    -15.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Teto_DB9561": [
+    0.0,
+    13.29,
+    -14.0
+   ]
+  },
+  "min": [
+   -18.6,
+   -0.05,
+   -28.6
+  ],
+  "max": [
+   18.6,
+   16.6,
+   0.6
+  ],
+  "center": [
+   0.0,
+   8.275,
+   -14.0
+  ],
+  "size": [
+   37.2,
+   16.65,
+   29.2
+  ],
+  "longest": 37.2,
+  "pivot": true,
+  "spin_axes": {
+   "Gira_TetoVentilador": {
+    "point": [
+     0.0,
+     14.7059,
+     -15.0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   },
+   "Girax_DirRegistro": {
+    "point": [
+     16.455,
+     6.4,
+     -10.7233
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   },
+   "Girax_EsqRegistro": {
+    "point": [
+     -16.455,
+     6.4,
+     -10.7233
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   },
+   "Giraz_FundoNariz": {
+    "point": [
+     0.0168,
+     7.35,
+     -25.814
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "Giraz_FundoRoda1": {
+    "point": [
+     -11.6,
+     8.6,
+     -27.04
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "Giraz_FundoRoda2": {
+    "point": [
+     11.6,
+     8.6,
+     -27.04
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "drawn": 6354,
+  "script": "AndaresDentro.py"
+ },
+ {
+  "name": "AndarDentro4",
+  "triangles": 5984,
+  "limit": 6900,
+  "parts": [
+   "Casca_22242C",
+   "Casca_262E56",
+   "Casca_5B718F",
+   "Casca_B9CADB",
+   "Casca_DEE6EF",
+   "Casca_E8765C",
+   "Casca_F8BE8A",
+   "Dir_5B718F",
+   "Esq_5B718F",
+   "Frente_Sala_5B718F",
+   "Fundo_5B718F",
+   "Gira_TetoPlanetas_DEE6EF",
+   "Gira_TetoPlanetas_E8765C",
+   "Gira_TetoPlanetas_F8BE8A",
+   "Giraz_FundoAstronauta_22242C",
+   "Giraz_FundoAstronauta_DEE6EF",
+   "Giraz_FundoAstronauta_E8765C",
+   "Luz_Dir_C4E2FF_Neon",
+   "Luz_Esq_C4E2FF_Neon",
+   "Luz_Piso_C4E2FF_Neon",
+   "Luz_Teto_C4E2FF_Neon",
+   "Pivot",
+   "Teto_5B718F",
+   "Teto_DEE6EF"
+  ],
+  "part_centers": {
+   "Casca_22242C": [
+    7.903,
+    8.688,
+    -23.413
+   ],
+   "Casca_262E56": [
+    0.0,
+    7.95,
+    -17.28
+   ],
+   "Casca_5B718F": [
+    0.0,
+    6.97,
+    -14.0
+   ],
+   "Casca_B9CADB": [
+    0.0,
+    7.715,
+    -14.0
+   ],
+   "Casca_DEE6EF": [
+    0.0,
+    7.67,
+    -16.9
+   ],
+   "Casca_E8765C": [
+    0.0,
+    6.976,
+    -16.87
+   ],
+   "Casca_F8BE8A": [
+    -6.964,
+    8.4,
+    -23.975
+   ],
+   "Dir_5B718F": [
+    17.65,
+    5.825,
+    -14.9
+   ],
+   "Esq_5B718F": [
+    -17.65,
+    5.825,
+    -14.9
+   ],
+   "Frente_Sala_5B718F": [
+    0.0,
+    5.825,
+    -0.05
+   ],
+   "Fundo_5B718F": [
+    0.0,
+    7.263,
+    -28.1
+   ],
+   "Gira_TetoPlanetas_DEE6EF": [
+    0.0,
+    13.93,
+    -15.0
+   ],
+   "Gira_TetoPlanetas_E8765C": [
+    2.145,
+    12.9,
+    -15.198
+   ],
+   "Gira_TetoPlanetas_F8BE8A": [
+    -1.458,
+    12.9,
+    -15.362
+   ],
+   "Giraz_FundoAstronauta_22242C": [
+    -3.188,
+    10.87,
+    -31.67
+   ],
+   "Giraz_FundoAstronauta_DEE6EF": [
+    -3.605,
+    9.854,
+    -32.18
+   ],
+   "Giraz_FundoAstronauta_E8765C": [
+    -4.499,
+    11.952,
+    -31.66
+   ],
+   "Luz_Dir_C4E2FF_Neon": [
+    17.82,
+    11.1,
+    -14.95
+   ],
+   "Luz_Esq_C4E2FF_Neon": [
+    -17.82,
+    11.1,
+    -14.95
+   ],
+   "Luz_Piso_C4E2FF_Neon": [
+    0.012,
+    0.11,
+    -4.6
+   ],
+   "Luz_Teto_C4E2FF_Neon": [
+    0.018,
+    13.85,
+    -15.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Teto_5B718F": [
+    0.0,
+    12.825,
+    -13.35
+   ],
+   "Teto_DEE6EF": [
+    0.0,
+    12.825,
+    -14.3
+   ]
+  },
+  "min": [
+   -18.6,
+   -0.05,
+   -34.5
+  ],
+  "max": [
+   18.6,
+   15.4,
+   0.6
+  ],
+  "center": [
+   0.0,
+   7.675,
+   -16.95
+  ],
+  "size": [
+   37.2,
+   15.45,
+   35.1
+  ],
+  "longest": 37.2,
+  "pivot": true,
+  "spin_axes": {
+   "Gira_TetoPlanetas": {
+    "point": [
+     0.0464,
+     13.675,
+     -15.0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   },
+   "Giraz_FundoAstronauta": {
+    "point": [
+     -3.6049,
+     10.3912,
+     -31.9876
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "drawn": 6163,
+  "script": "AndaresDentro.py"
+ },
+ {
+  "name": "AndarDentro5",
+  "triangles": 5959,
+  "limit": 6900,
+  "parts": [
+   "Balanca_TetoLustre_FACC6E",
+   "Balanca_TetoLustre_FFD68C_Neon",
+   "Casca_22242C",
+   "Casca_3A467C",
+   "Casca_8E2E3E",
+   "Casca_C28735",
+   "Casca_D4B48A",
+   "Casca_ECDEC4",
+   "Casca_FACC6E",
+   "Dir_C28735",
+   "Dir_FACC6E",
+   "Esq_C28735",
+   "Esq_FACC6E",
+   "Frente_Sala_FACC6E",
+   "Fundo_22242C",
+   "Fundo_C28735",
+   "Fundo_FACC6E",
+   "Luz_Dir_FFD68C_Neon",
+   "Luz_Esq_FFD68C_Neon",
+   "Pivot",
+   "Teto_FACC6E"
+  ],
+  "part_centers": {
+   "Balanca_TetoLustre_FACC6E": [
+    0.0,
+    15.22,
+    -15.0
+   ],
+   "Balanca_TetoLustre_FFD68C_Neon": [
+    0.0,
+    13.49,
+    -15.0
+   ],
+   "Casca_22242C": [
+    0.0,
+    8.134,
+    -14.0
+   ],
+   "Casca_3A467C": [
+    0.0,
+    16.975,
+    -15.0
+   ],
+   "Casca_8E2E3E": [
+    0.0,
+    6.3,
+    -15.9
+   ],
+   "Casca_C28735": [
+    -0.09,
+    6.3,
+    -29.9
+   ],
+   "Casca_D4B48A": [
+    0.0,
+    7.5,
+    -15.6
+   ],
+   "Casca_ECDEC4": [
+    0.0,
+    7.0,
+    -14.0
+   ],
+   "Casca_FACC6E": [
+    0.0,
+    9.495,
+    -11.637
+   ],
+   "Dir_C28735": [
+    17.275,
+    6.4,
+    -14.975
+   ],
+   "Dir_FACC6E": [
+    17.5,
+    7.0,
+    -14.0
+   ],
+   "Esq_C28735": [
+    -17.275,
+    6.4,
+    -14.975
+   ],
+   "Esq_FACC6E": [
+    -17.5,
+    7.0,
+    -14.0
+   ],
+   "Frente_Sala_FACC6E": [
+    0.0,
+    7.0,
+    -0.2
+   ],
+   "Fundo_22242C": [
+    0.0,
+    9.26,
+    -27.251
+   ],
+   "Fundo_C28735": [
+    0.0,
+    6.4,
+    -27.594
+   ],
+   "Fundo_FACC6E": [
+    0.0,
+    7.0,
+    -27.641
+   ],
+   "Luz_Dir_FFD68C_Neon": [
+    17.6,
+    11.52,
+    -14.968
+   ],
+   "Luz_Esq_FFD68C_Neon": [
+    -17.6,
+    11.52,
+    -14.968
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Teto_FACC6E": [
+    0.0,
+    13.82,
+    -15.0
+   ]
+  },
+  "min": [
+   -18.6,
+   -0.05,
+   -31.8
+  ],
+  "max": [
+   18.6,
+   18.95,
+   0.6
+  ],
+  "center": [
+   0.0,
+   9.45,
+   -15.6
+  ],
+  "size": [
+   37.2,
+   19.0,
+   32.4
+  ],
+  "longest": 37.2,
+  "pivot": true,
+  "spin_axes": {
+   "Balanca_TetoLustre": {
+    "point": [
+     0.0,
+     18.69,
+     -15.0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "drawn": 6205,
+  "script": "AndaresDentro.py"
+ },
+ {
+  "name": "AndarDentro6",
+  "triangles": 5978,
+  "limit": 6900,
+  "parts": [
+   "Balanca_TetoCipo_68B260",
+   "Casca_22242C",
+   "Casca_22425C",
+   "Casca_265C50",
+   "Casca_3EAE7D",
+   "Casca_7C9E62",
+   "Casca_96B66E",
+   "Casca_96C4A8",
+   "Casca_B08662",
+   "Casca_E6E2CC",
+   "Casca_FFE69E",
+   "Dir_3EAE7D",
+   "Dir_68B260",
+   "Dir_E6E2CC",
+   "Esq_3EAE7D",
+   "Esq_68B260",
+   "Esq_E6E2CC",
+   "Frente_Sala_3EAE7D",
+   "Frente_Sala_68B260",
+   "Frente_Sala_E6E2CC",
+   "Fundo_3EAE7D",
+   "Fundo_68B260",
+   "Fundo_E6E2CC",
+   "Fundo_E86E86",
+   "Luz_Dir_FFE69E_Neon",
+   "Luz_Esq_FFE69E_Neon",
+   "Pivot",
+   "Teto_E6E2CC"
+  ],
+  "part_centers": {
+   "Balanca_TetoCipo_68B260": [
+    0.0,
+    13.65,
+    -14.9
+   ],
+   "Casca_22242C": [
+    0.0,
+    8.98,
+    -26.223
+   ],
+   "Casca_22425C": [
+    0.0,
+    10.4,
+    -14.0
+   ],
+   "Casca_265C50": [
+    0.0,
+    3.764,
+    -14.0
+   ],
+   "Casca_3EAE7D": [
+    0.0,
+    0.15,
+    -15.0
+   ],
+   "Casca_7C9E62": [
+    0.0,
+    0.065,
+    -14.0
+   ],
+   "Casca_96B66E": [
+    0.217,
+    0.03,
+    -14.789
+   ],
+   "Casca_96C4A8": [
+    0.0,
+    6.25,
+    -14.0
+   ],
+   "Casca_B08662": [
+    0.0,
+    0.08,
+    -5.04
+   ],
+   "Casca_E6E2CC": [
+    1.218,
+    9.147,
+    -14.761
+   ],
+   "Casca_FFE69E": [
+    -3.1,
+    15.1,
+    -27.94
+   ],
+   "Dir_3EAE7D": [
+    17.639,
+    4.317,
+    -15.86
+   ],
+   "Dir_68B260": [
+    17.148,
+    4.305,
+    -13.964
+   ],
+   "Dir_E6E2CC": [
+    17.128,
+    6.093,
+    -14.0
+   ],
+   "Esq_3EAE7D": [
+    -17.639,
+    4.317,
+    -15.86
+   ],
+   "Esq_68B260": [
+    -17.156,
+    4.388,
+    -13.964
+   ],
+   "Esq_E6E2CC": [
+    -17.128,
+    6.093,
+    -14.0
+   ],
+   "Frente_Sala_3EAE7D": [
+    0.118,
+    3.325,
+    -0.77
+   ],
+   "Frente_Sala_68B260": [
+    0.0,
+    6.77,
+    -0.855
+   ],
+   "Frente_Sala_E6E2CC": [
+    0.0,
+    6.093,
+    -0.23
+   ],
+   "Fundo_3EAE7D": [
+    -0.246,
+    5.156,
+    -27.578
+   ],
+   "Fundo_68B260": [
+    0.0,
+    5.953,
+    -26.95
+   ],
+   "Fundo_E6E2CC": [
+    0.0,
+    6.093,
+    -26.896
+   ],
+   "Fundo_E86E86": [
+    0.0,
+    8.396,
+    -26.71
+   ],
+   "Luz_Dir_FFE69E_Neon": [
+    16.75,
+    8.76,
+    -14.8
+   ],
+   "Luz_Esq_FFE69E_Neon": [
+    -16.75,
+    8.76,
+    -14.8
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Teto_E6E2CC": [
+    0.0,
+    15.443,
+    -14.0
+   ]
+  },
+  "min": [
+   -18.6,
+   -0.05,
+   -28.638
+  ],
+  "max": [
+   18.6,
+   18.785,
+   0.6
+  ],
+  "center": [
+   0.0,
+   9.368,
+   -14.019
+  ],
+  "size": [
+   37.2,
+   18.835,
+   29.238
+  ],
+  "longest": 37.2,
+  "pivot": true,
+  "spin_axes": {
+   "Balanca_TetoCipo": {
+    "point": [
+     0.0,
+     15.5,
+     -14.9
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "drawn": 6131,
+  "script": "AndaresDentro.py"
+ },
+ {
+  "name": "AndarDentro7",
+  "triangles": 5923,
+  "limit": 6900,
+  "parts": [
+   "Balanca_TetoLustre_CC304C",
+   "Balanca_TetoLustre_F8CC7A",
+   "Balanca_TetoLustre_FFDA96_Neon",
+   "Casca_22242C",
+   "Casca_761A2F",
+   "Casca_A43446",
+   "Casca_A66652",
+   "Casca_BE8064",
+   "Casca_CC304C",
+   "Casca_F0DECA",
+   "Casca_F69DA6",
+   "Casca_F8CC7A",
+   "Dir_F0DECA",
+   "Dir_F8CC7A",
+   "Esq_F0DECA",
+   "Esq_F8CC7A",
+   "Frente_Luz_FFDA96_Neon",
+   "Frente_Sala_CC304C",
+   "Frente_Sala_F0DECA",
+   "Frente_Sala_F8CC7A",
+   "Fundo_CC304C",
+   "Fundo_F0DECA",
+   "Fundo_F8CC7A",
+   "Gira_FundoRubi_CC304C",
+   "Gira_FundoRubi_F69DA6",
+   "Luz_Dir_FFDA96_Neon",
+   "Luz_Esq_FFDA96_Neon",
+   "Luz_Fundo_FFDA96_Neon",
+   "Luz_Pedestal_FFDA96_Neon",
+   "Pivot",
+   "Teto_F8CC7A"
+  ],
+  "part_centers": {
+   "Balanca_TetoLustre_CC304C": [
+    0.0,
+    12.14,
+    -15.0
+   ],
+   "Balanca_TetoLustre_F8CC7A": [
+    0.041,
+    15.2,
+    -15.0
+   ],
+   "Balanca_TetoLustre_FFDA96_Neon": [
+    0.0,
+    13.43,
+    -15.0
+   ],
+   "Casca_22242C": [
+    0.0,
+    8.54,
+    -13.069
+   ],
+   "Casca_761A2F": [
+    0.0,
+    6.8,
+    -16.3
+   ],
+   "Casca_A43446": [
+    0.0,
+    7.0,
+    -14.0
+   ],
+   "Casca_A66652": [
+    0.0,
+    0.0,
+    -14.0
+   ],
+   "Casca_BE8064": [
+    0.0,
+    1.25,
+    -16.0
+   ],
+   "Casca_CC304C": [
+    0.0,
+    5.84,
+    -14.0
+   ],
+   "Casca_F0DECA": [
+    0.0,
+    9.05,
+    -16.58
+   ],
+   "Casca_F69DA6": [
+    0.0,
+    9.115,
+    -19.762
+   ],
+   "Casca_F8CC7A": [
+    0.0,
+    0.866,
+    -13.48
+   ],
+   "Dir_F0DECA": [
+    17.147,
+    6.814,
+    -14.65
+   ],
+   "Dir_F8CC7A": [
+    17.158,
+    7.0,
+    -14.0
+   ],
+   "Esq_F0DECA": [
+    -17.147,
+    6.814,
+    -14.65
+   ],
+   "Esq_F8CC7A": [
+    -17.158,
+    7.0,
+    -14.0
+   ],
+   "Frente_Luz_FFDA96_Neon": [
+    -0.009,
+    12.0,
+    -1.045
+   ],
+   "Frente_Sala_CC304C": [
+    0.0,
+    6.2,
+    -0.5
+   ],
+   "Frente_Sala_F0DECA": [
+    -0.025,
+    7.74,
+    -0.25
+   ],
+   "Frente_Sala_F8CC7A": [
+    0.0,
+    7.0,
+    -0.225
+   ],
+   "Fundo_CC304C": [
+    0.0,
+    7.6,
+    -28.75
+   ],
+   "Fundo_F0DECA": [
+    0.0,
+    8.3,
+    -27.51
+   ],
+   "Fundo_F8CC7A": [
+    0.0,
+    7.0,
+    -29.388
+   ],
+   "Gira_FundoRubi_CC304C": [
+    0.0,
+    7.225,
+    -30.4
+   ],
+   "Gira_FundoRubi_F69DA6": [
+    0.0,
+    7.419,
+    -30.4
+   ],
+   "Luz_Dir_FFDA96_Neon": [
+    17.2,
+    8.59,
+    -14.725
+   ],
+   "Luz_Esq_FFDA96_Neon": [
+    -17.2,
+    8.59,
+    -14.725
+   ],
+   "Luz_Fundo_FFDA96_Neon": [
+    0.0,
+    2.7,
+    -27.07
+   ],
+   "Luz_Pedestal_FFDA96_Neon": [
+    0.0,
+    0.34,
+    -15.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Teto_F8CC7A": [
+    0.0,
+    13.8,
+    -15.0
+   ]
+  },
+  "min": [
+   -18.6,
+   -0.05,
+   -32.6
+  ],
+  "max": [
+   18.6,
+   18.1,
+   0.6
+  ],
+  "center": [
+   0.0,
+   9.025,
+   -16.0
+  ],
+  "size": [
+   37.2,
+   18.15,
+   33.2
+  ],
+  "longest": 37.2,
+  "pivot": true,
+  "spin_axes": {
+   "Balanca_TetoLustre": {
+    "point": [
+     0.041,
+     18.0,
+     -15.0
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "Gira_FundoRubi": {
+    "point": [
+     0.0,
+     7.225,
+     -30.4
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  "drawn": 6226,
+  "script": "AndaresDentro.py"
+ },
+ {
+  "name": "AndarDentro8",
+  "triangles": 4637,
+  "limit": 6900,
+  "parts": [
+   "Casca_22242C",
+   "Casca_242E64",
+   "Casca_629AC6",
+   "Casca_6896BE",
+   "Casca_68C4B2",
+   "Casca_74ACD1",
+   "Casca_8674C4",
+   "Casca_93CAE4",
+   "Casca_D0EEFF",
+   "Casca_DEF3FB",
+   "Casca_EEC070",
+   "Dir_93CAE4",
+   "Dir_DEF3FB",
+   "Dir_EEC070",
+   "Esq_93CAE4",
+   "Esq_DEF3FB",
+   "Esq_EEC070",
+   "Frente_Sala_22242C",
+   "Frente_Sala_93CAE4",
+   "Frente_Sala_DEF3FB",
+   "Frente_Sala_EEC070",
+   "Fundo_4F88BA",
+   "Fundo_93CAE4",
+   "Fundo_DEF3FB",
+   "Gira_TetoJoias_DEF3FB",
+   "Luz_Dir_D0EEFF_Neon",
+   "Luz_Esq_D0EEFF_Neon",
+   "Pivot",
+   "Teto_DEF3FB"
+  ],
+  "part_centers": {
+   "Casca_22242C": [
+    -3.279,
+    6.986,
+    -14.236
+   ],
+   "Casca_242E64": [
+    2.698,
+    12.164,
+    -15.34
+   ],
+   "Casca_629AC6": [
+    0.0,
+    7.0,
+    -14.0
+   ],
+   "Casca_6896BE": [
+    0.0,
+    0.0,
+    -14.0
+   ],
+   "Casca_68C4B2": [
+    -0.176,
+    20.093,
+    -17.109
+   ],
+   "Casca_74ACD1": [
+    0.0,
+    7.0,
+    -14.0
+   ],
+   "Casca_8674C4": [
+    -0.19,
+    21.106,
+    -16.924
+   ],
+   "Casca_93CAE4": [
+    0.0,
+    9.385,
+    -14.0
+   ],
+   "Casca_D0EEFF": [
+    -7.242,
+    18.048,
+    -21.593
+   ],
+   "Casca_DEF3FB": [
+    2.81,
+    11.252,
+    -13.633
+   ],
+   "Casca_EEC070": [
+    16.86,
+    7.0,
+    -15.0
+   ],
+   "Dir_93CAE4": [
+    17.389,
+    2.507,
+    -14.152
+   ],
+   "Dir_DEF3FB": [
+    17.264,
+    4.568,
+    -13.603
+   ],
+   "Dir_EEC070": [
+    16.955,
+    7.464,
+    -14.85
+   ],
+   "Esq_93CAE4": [
+    -17.389,
+    2.507,
+    -14.152
+   ],
+   "Esq_DEF3FB": [
+    -17.264,
+    4.568,
+    -13.603
+   ],
+   "Esq_EEC070": [
+    -16.75,
+    4.319,
+    -14.85
+   ],
+   "Frente_Sala_22242C": [
+    -10.6,
+    4.9,
+    -1.579
+   ],
+   "Frente_Sala_93CAE4": [
+    0.019,
+    2.966,
+    -0.718
+   ],
+   "Frente_Sala_DEF3FB": [
+    0.0,
+    5.112,
+    -0.808
+   ],
+   "Frente_Sala_EEC070": [
+    -10.611,
+    4.039,
+    -1.264
+   ],
+   "Fundo_4F88BA": [
+    0.0,
+    6.291,
+    -26.938
+   ],
+   "Fundo_93CAE4": [
+    -0.013,
+    5.762,
+    -27.314
+   ],
+   "Fundo_DEF3FB": [
+    0.166,
+    5.583,
+    -27.218
+   ],
+   "Gira_TetoJoias_DEF3FB": [
+    0.0,
+    12.56,
+    -15.0
+   ],
+   "Luz_Dir_D0EEFF_Neon": [
+    16.55,
+    8.65,
+    -14.85
+   ],
+   "Luz_Esq_D0EEFF_Neon": [
+    -16.55,
+    8.65,
+    -14.85
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Teto_DEF3FB": [
+    0.597,
+    12.516,
+    -14.24
+   ]
+  },
+  "min": [
+   -18.6,
+   -0.504,
+   -28.6
+  ],
+  "max": [
+   18.6,
+   22.888,
+   0.6
+  ],
+  "center": [
+   0.0,
+   11.192,
+   -14.0
+  ],
+  "size": [
+   37.2,
+   23.392,
+   29.2
+  ],
+  "longest": 37.2,
+  "pivot": true,
+  "spin_axes": {
+   "Gira_TetoJoias": {
+    "point": [
+     0.0,
+     12.56,
+     -15.0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ]
+   }
+  },
+  "drawn": 5159,
+  "script": "AndaresDentro.py"
  }
 ]

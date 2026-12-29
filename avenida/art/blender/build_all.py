@@ -189,7 +189,9 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # o pavimento que cada nível põe a mais no prédio da base, entre um minério e outro
            "Andares",
            # a portaria do prédio, uma por minério da Pedra em diante
-           "Portarias"]
+           "Portarias",
+           # as salas dos andares por dentro (Shared/FloorLayout), uma por minério da Pedra em diante, cada uma um lugar diferente
+           "AndaresDentro"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]
