@@ -1620,12 +1620,13 @@ local function share(weapon: string, last: number?, now: number): number
 	return math.min(1, if last then (now - last) / (wait * Config.Combat.CooldownSlack) else 1 / wait)
 end
 
-function ArmoredRules.Strike(run: Run, id: number, weapon: string, damage: number, now: number): (boolean, boolean)
+-- part = quanto da espera a arma desta pessoa tem (Formulas.StarWait): a que bate mais vezes por segundo vale menos em cada pancada
+function ArmoredRules.Strike(run: Run, id: number, weapon: string, damage: number, now: number, part: number?): (boolean, boolean)
 	if (run.Phase ~= "roll" and run.Phase ~= "parked") or run.Life <= 0 or not (damage > 0) then
 		return false, false
 	end
 	local seconds, rate = pace(weapon)
-	local worth = share(weapon, if run.Hits[id] then run.Hits[id].Last else nil, now)
+	local worth = share(weapon, if run.Hits[id] then run.Hits[id].Last else nil, now) * (part or 1)
 	local mine = run.Hits[id] or { Seconds = 0, Count = 0, Last = now, Rate = rate }
 	run.Hits[id] = mine
 	mine.Seconds += seconds * worth
@@ -10091,15 +10092,23 @@ function CombatRules.Learning(step: any, bagKind: string?): boolean
 end
 
 -- a arma já pode bater? times = quando cada uma bateu pela última vez (segundos, por arma). A mesma espera o Cooldown dela; outra, o Config.Combat.SwapWait
--- desde o último golpe: a mão é uma só, e trocar de arma não deixa derrubar mais rápido que a melhor delas. part = a parte da espera que vale (a folga da rede)
-function CombatRules.Ready(times: { [string]: number }, weaponId: string, now: number, part: number?): boolean
+-- desde o último golpe: a mão é uma só, e trocar de arma não deixa derrubar mais rápido que a melhor delas. part = a parte da espera que vale (a folga da rede);
+-- star = o degrau da arma (sem ele, o primeiro)
+function CombatRules.Ready(times: { [string]: number }, weaponId: string, now: number, part: number?, star: number?): boolean
 	for id, at in times do
-		local wait = if id == weaponId then Config.Weapons[id].Cooldown else Config.Combat.SwapWait
+		local wait = if id == weaponId then Formulas.WeaponWait(id, star or 1) else Config.Combat.SwapWait
 		if now - at < wait * (part or 1) then
 			return false
 		end
 	end
 	return true
+end
+
+-- o degrau da arma que está na mão deste boneco: o da ferramenta, ou o do punho (o atributo Fist)
+function CombatRules.Star(character: any, weaponId: string): number
+	local tool = character:FindFirstChildOfClass("Tool")
+	local star = if tool and tool:GetAttribute("WeaponId") == weaponId then tool:GetAttribute("Star") elseif weaponId == "Soco" then character:GetAttribute("Fist") else nil
+	return tonumber(star) or 1
 end
 
 -- está na praça? O círculo dela e a vaga do Ferro-Velho, que fica encostada do lado de fora: quem compra no balcão também está protegido
@@ -10122,7 +10131,8 @@ end
 function CombatRules.Damage(weaponId: string, star: number, victimIsOwnerAtHome: boolean, targetKind: string): number
 	if targetKind == "gate" or targetKind == "truck" then
 		local def = Config.Weapons[weaponId]
-		return (if targetKind == "gate" then def.Gate else def.Damage) * Formulas.StarForce(math.min(star, Config.Stars.Old))
+		local force = Formulas.StarForce(math.min(star, Config.Stars.Old))
+		return if targetKind == "gate" then def.Gate * force * Formulas.StarWait(star) else def.Damage * force -- (quem bate mais vezes por segundo no portão tira menos de cada vez; nos chefões quem desconta é o Strike deles)
 	end
 	local dmg = Formulas.WeaponDamage(weaponId, star)
 	if targetKind == "player" and victimIsOwnerAtHome then
@@ -10696,20 +10706,23 @@ Config.RaidTip = { First = 240, Every = 420, Minutes = 1.5, Again = 0.4, Tick = 
 ---------------------------------------------------------------------
 -- Start = distância da borda da praça; Weapon = arma recomendada da zona (placa)
 -- Drops: { Kind = "Decoder" | "Piston" | "Parts" | "Blueprint", Id, Chance 0..1, Count }
+-- Money: o Quiosque era 300 e o Posto 1.500 até 29/12. Do nível 4 ao 7 da base a máquina rendia de duas a cinco vezes o caixa da melhor loja ao alcance:
+-- compensava ficar parado. Com 900 e 3.500 o caixa rende por minuto pelo menos metade da máquina (caixas_spec); na simulação o nível 10 chega 5 a 7 minutos
+-- antes e o 30 no mesmo tempo
 Config.Shops = {
 	Pastelaria = {
 		Zone = 1, Start = 150, Side = 1, Hold = 3, Money = 60, Reopen = 20, Weapon = "Soco", Enabled = true,
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.05, Count = 1 } },
 	},
 	Quiosque = {
-		Zone = 2, Start = 430, Side = -1, Hold = 4, Money = 300, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 430, Side = -1, Hold = 4, Money = 900, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 1 },
 		},
 	},
 	Posto = {
-		Zone = 3, Start = 670, Side = 1, Hold = 6, Money = 1500, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Zone = 3, Start = 670, Side = 1, Hold = 6, Money = 3500, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.25, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 1, Count = 2 },
@@ -10766,7 +10779,7 @@ Config.Shops = {
 Config.BigHeists = {
 	MuseuSol = {
 		Zone = 3, Start = 635, Side = -1, Weapon = "TacoMadeira", -- lugar e arma sugerida, para a lista de golpes (Shared/HeistBook)
-		Money = 1100, Hold = 1, Keys = 4, Seconds = 16, Reopen = 125, Retry = 6, PromptDistance = 8, Leave = 12,
+		Money = 2600, Hold = 1, Keys = 4, Seconds = 16, Reopen = 125, Retry = 6, PromptDistance = 8, Leave = 12,
 		AnswerRate = 8, BackModel = "MuseuReliquia",
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.35, Count = 1 },
@@ -10803,14 +10816,14 @@ Config.SmallShops = {
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
 	},
 	Sorveteria = {
-		Zone = 2, Start = 263.5, Side = -1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 263.5, Side = -1, Hold = 2.4, Money = 495, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.10, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.5, Count = 1 },
 		},
 	},
 	Brinquedos = {
-		Zone = 3, Start = 575.5, Side = -1, Hold = 3.6, Money = 800, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Zone = 3, Start = 575.5, Side = -1, Hold = 3.6, Money = 1900, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 1 },
@@ -10834,14 +10847,14 @@ Config.SmallShops = {
 		Drops = { { Kind = "Decoder", Id = "Comum", Chance = 0.03, Count = 1 } },
 	},
 	Surf = {
-		Zone = 2, Start = 450, Side = 1, Hold = 2.4, Money = 165, Reopen = 40, Weapon = "Chinelo", Enabled = true,
+		Zone = 2, Start = 450, Side = 1, Hold = 2.4, Money = 495, Reopen = 40, Weapon = "Chinelo", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.10, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.5, Count = 1 },
 		},
 	},
 	Fosseis = {
-		Zone = 3, Start = 696, Side = -1, Hold = 3.6, Money = 800, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
+		Zone = 3, Start = 696, Side = -1, Hold = 3.6, Money = 1900, Reopen = 60, Weapon = "TacoMadeira", Enabled = true,
 		Drops = {
 			{ Kind = "Decoder", Id = "Comum", Chance = 0.15, Count = 1 },
 			{ Kind = "Parts", Id = "Parts", Chance = 0.6, Count = 1 },
@@ -11512,9 +11525,10 @@ Config.Weapons = {
 }
 -- A estrela do save (Weapons[id]) é o DEGRAU da arma, de 1 a 8, um minério cada (Shared/LevelBook.Ores: Madeira, Pedra, Ferro, Aço, Ouro, Esmeralda, Rubi, Diamante).
 -- Até a Old é a conta de sempre: DamagePerStar a mais por estrela, e o preço = MoneyPct do preço da arma vezes os degraus já subidos. Daí em diante a força sobe
--- DamagePerOre por degrau (pouco: o novato ainda briga com o rico) e o preço acompanha a economia: de Minutes[1] (o punho) a Minutes[2] (a bazuca) minutos da máquina
+-- DamagePerOre por degrau (pouco: o novato ainda briga com o rico), a espera entre um golpe e outro cai WaitPerOre (Formulas.StarWait: todo degrau se sente, mesmo quando o
+-- número de golpes é o mesmo; no portão e nos chefões cada golpe vale menos na mesma medida, e por segundo é igual: CombatRules.Damage e o Strike deles) e o preço acompanha a economia: de Minutes[1] (o punho) a Minutes[2] (a bazuca) minutos da máquina
 -- no primeiro nível daquele minério. Até que degrau está à venda é o Formulas.TopStar, que segue o LevelBook.Open. Max = as estrelinhas de perigo dos golpes (HeistBook)
-Config.Stars = { Old = 3, Max = 5, DamagePerStar = 0.15, DamagePerOre = 0.06, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2, Minutes = { 4, 15 } }
+Config.Stars = { Old = 3, Max = 5, DamagePerStar = 0.15, DamagePerOre = 0.06, WaitPerOre = 0.03, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2, Minutes = { 4, 15 } }
 
 ---------------------------------------------------------------------
 -- COMBATE (GDD 10) E PERSONAGEM (GDD 11)
@@ -11631,7 +11645,7 @@ Config.Trophies = {
 	Later = { "PetShop", "Surf", "Fosseis", "Tenis", "Antiquario", "Cambio" } :: { string },
 	Body = { -3.45, 3.45, -1.1, 0.95, 8.6 }, -- a caixa que não deixa atravessar: { X0, X1, Z0, Z1, Top }
 	Board = { 0, 9.17, 1.02, 4.3, 1 }, -- a placa pintada à mão: o meio (x, y, z), a largura e a altura
-	Prize = { 60, 300, 1500, 8000, 40000, 200000 },
+	Prize = { 60, 900, 3500, 8000, 40000, 200000 },
 	Event = "trofeu", EventZone = "estante_zona", -- Analytics: item e zona; valor da zona = o prêmio
 	Gold = { 255, 197, 61 }, Shade = { 58, 48, 92 }, -- os pés da estante completa e a sombra dos que faltam (só o dono vê); o ouro dos troféus é o das vitrines (ShineRules)
 	-- a tela (TrophyShelf): as miniaturas só nas estantes perto da câmera (as Max mais próximas), PerFrame por quadro; com gráficos leves só na própria
@@ -12079,7 +12093,7 @@ Config.UI = {
 			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
 			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
 			LookSize = 62, LookGap = 8, LookTop = 14, -- as bolinhas dos visuais raros, do lado da arma
-			Gem = { Big = 54, Small = 26, Peep = 1.8 }, -- a escada dos minérios: o próximo e os outros; Peep = quanto dura a espiada num deles (s)
+			Gem = { Big = 54, Small = 26, Peep = 1.8, Mid = 35, Row = 23.5, Tube = 18 }, -- a escada dos minérios: o próximo e os outros; Peep = quanto dura a espiada num deles (s). Com as duas barras embaixo dela (o dano e a espera, do Aço em diante): o próximo é Mid, e cada barra tem a linha Row e o tubo Tube
 		},
 		TabTween = 0.25,
 	},
@@ -15495,9 +15509,9 @@ end
 -- O BANCO COFRÃO, na zona 6 (Shared/CofraoRules, Game/Cofrao, builder/cofrao.py, StarterPlayerScripts/CofraoScreen e CofraoWorld): um golpe
 -- do servidor inteiro. Só existe com a zona 6 aberta (Config.Map.ActiveZones): sem ela não há prédio, golpe nem linha no celular.
 -- A conta do dinheiro, na escada das zonas 1 a 5 (o tests/cofrao_spec refaz):
---   o caixa da loja grande de cada zona: 60, 300, 1.500, 8.000 e 40.000, umas 5 vezes a de antes   -> o caixa da zona 6 seria Register = 200.000
---   por minuto de roubo (ida, segurar e volta, na velocidade de quem está naquela zona): 59, 213, 890, 4.260 e 19.500, umas 4,3 vezes a de
---   antes -> a zona 6 pede uns 83.000 por minuto. O Banco abre a cada 5,6 minutos (Reopen e mais o golpe): com as 14 pilhas (Full, três
+--   o caixa da loja grande de cada zona: 60, 900, 3.500, 8.000 e 40.000, em média 5 vezes a de antes   -> o caixa da zona 6 seria Register = 200.000
+--   por minuto de roubo (ida, segurar e volta, na velocidade de quem está naquela zona): 59, 640, 2.080, 4.260 e 19.500, em média 4,3 vezes a
+--   de antes -> a zona 6 pede uns 83.000 por minuto. O Banco abre a cada 5,6 minutos (Reopen e mais o golpe): com as 14 pilhas (Full, três
 --   caixas) dá 107.000 por minuto; quem pega o de sempre, três de cada quatro, 80.000. Metade das pilhas é o básico (Money, o do celular)
 -- Reopen = depois que a porta fecha (s): no simulador de horas (conta nossa, não medida com gente) o jogo inteiro segue no tamanho de hoje
 -- O lugar: o canto do fim da zona, com a rua passando reta do lado. Side = o lado da rua (-1: o esquerdo de quem sai da praça central); Back = da
@@ -25368,6 +25382,22 @@ function Formulas.StarForce(star: number): number
 	local S = Config.Stars
 	local n = math.clamp(star, 1, #LevelBook.Ores)
 	return 1 + S.DamagePerStar * (math.min(n, S.Old) - 1) + S.DamagePerOre * math.max(0, n - S.Old)
+end
+
+-- que parte da espera da arma sobra no degrau: 1 até o Ferro, e WaitPerOre a menos em cada minério depois dele
+function Formulas.StarWait(star: number): number
+	local S = Config.Stars
+	return 1 - S.WaitPerOre * math.max(0, math.clamp(star, 1, #LevelBook.Ores) - S.Old)
+end
+
+-- a espera entre um golpe e o seguinte (s): o servidor, a mira, a barra das armas, o gesto do golpe e a loja perguntam aqui
+function Formulas.WeaponWait(weaponId: string, star: number): number
+	return Config.Weapons[weaponId].Cooldown * Formulas.StarWait(star)
+end
+
+-- quanto demora para encher o pente (só a Pistola tem): encurta igual, senão o ritmo dela mudaria menos que o das outras
+function Formulas.WeaponReload(weaponId: string, star: number): number
+	return (Config.Weapons[weaponId].Reload or 0) * Formulas.StarWait(star)
 end
 
 function Formulas.WeaponDamage(weaponId: string, star: number): number
@@ -58697,7 +58727,8 @@ local function share(weapon: string, last: number?, now: number): number
 	return math.min(1, if last then (now - last) / (wait * Config.Combat.CooldownSlack) else 1 / wait)
 end
 
-function RoboRules.Strike(run: Run, id: number, weapon: string, damage: number, now: number, px: number, pz: number): (boolean, boolean, boolean)
+-- part = quanto da espera a arma desta pessoa tem (Formulas.StarWait): a que bate mais vezes por segundo vale menos em cada pancada
+function RoboRules.Strike(run: Run, id: number, weapon: string, damage: number, now: number, px: number, pz: number, part: number?): (boolean, boolean, boolean)
 	if run.Phase ~= "fight" or run.Life <= 0 or not (damage > 0) then
 		return false, false, false
 	end
@@ -58705,7 +58736,7 @@ function RoboRules.Strike(run: Run, id: number, weapon: string, damage: number, 
 	local good = RoboRules.Open(run, now) and RoboRules.Behind(x, z, yaw, px, pz)
 	local times = if good then S.Times else 1
 	local seconds, rate = pace(weapon)
-	local worth = share(weapon, if run.Hits[id] then run.Hits[id].Last else nil, now)
+	local worth = share(weapon, if run.Hits[id] then run.Hits[id].Last else nil, now) * (part or 1)
 	local mine = run.Hits[id] or { Seconds = 0, Count = 0, Last = now, Rate = rate }
 	run.Hits[id] = mine
 	mine.Seconds += seconds * times * worth
@@ -59462,7 +59493,7 @@ function ShopView.Compare(snap: any, using: string, id: string): ({ Row }, numbe
 	return {
 		row("SHOP_ROW_DAMAGE", Formulas.WeaponDamage(using, math.max(starOf(snap, using), 1)), Formulas.WeaponDamage(id, shown), top.Damage),
 		row("SHOP_ROW_RANGE", a.Range, b.Range, top.Range),
-		row("SHOP_ROW_WAIT", a.Cooldown, b.Cooldown, top.Cooldown, true),
+		row("SHOP_ROW_WAIT", Formulas.WeaponWait(using, math.max(starOf(snap, using), 1)), Formulas.WeaponWait(id, shown), top.Cooldown, true),
 	}, shown
 end
 
@@ -79496,13 +79527,13 @@ function Armored.Behind(from: Vector3, vector: Vector3): RaycastResult?
 	return Workspace:Raycast(from, vector, params)
 end
 
-function Armored.Hit(player: Player, weaponId: string, damage: number): boolean
+function Armored.Hit(player: Player, weaponId: string, damage: number, part: number?): boolean
 	local r = run
 	if not r then
 		return false
 	end
 	local now = Workspace:GetServerTimeNow()
-	local counted, broke = ArmoredRules.Strike(r, player.UserId, weaponId, damage, now)
+	local counted, broke = ArmoredRules.Strike(r, player.UserId, weaponId, damage, now, part)
 	if not counted then
 		return false
 	end
@@ -82669,6 +82700,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local WeaponBuilder = require(ReplicatedStorage.Shared.WeaponBuilder)
 local Pace = require(script.Parent.Pace)
@@ -83224,13 +83256,13 @@ local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: stri
 		damageGate(target.plotIndex, CombatRules.Damage(weaponId, star, false, "gate"), attacker)
 		hit = true
 	elseif target.kind == "truck" and Registry.Armored then
-		local ok, counted = pcall(Registry.Armored.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"))
+		local ok, counted = pcall(Registry.Armored.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"), Formulas.StarWait(star))
 		if not ok then
 			warn("[Combat] Armored.Hit falhou:", counted)
 		end
 		hit = ok and counted == true
 	elseif target.kind == "robo" and Registry.Robo then
-		local ok, counted, best = pcall(Registry.Robo.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"))
+		local ok, counted, best = pcall(Registry.Robo.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"), Formulas.StarWait(star))
 		if not ok then
 			warn("[Combat] Robo.Hit falhou:", counted)
 		end
@@ -83449,11 +83481,11 @@ local function setAmmoAttribute(player: Player, mag: Mag)
 end
 
 -- gasta um tiro; vazio: recarrega sozinho e avisa uma vez
-local function spendAmmo(player: Player, mag: Mag)
+local function spendAmmo(player: Player, mag: Mag, star: number)
 	mag.ammo -= 1
 	setAmmoAttribute(player, mag)
 	if mag.ammo <= 0 then
-		local reload = Config.Weapons.Pistola.Reload
+		local reload = Formulas.WeaponReload("Pistola", star)
 		mag.reloadUntil = os.clock() + reload
 		notify(player, "RELOADING", "info")
 		task.delay(reload, function()
@@ -83555,7 +83587,7 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 		times = {}
 		lastAttack[player] = times
 	end
-	if not CombatRules.Ready(times, weaponId, now, Config.Combat.CooldownSlack) then
+	if not CombatRules.Ready(times, weaponId, now, Config.Combat.CooldownSlack, star) then
 		return
 	end
 	times[weaponId] = now
@@ -83565,7 +83597,7 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 		doMelee(player, character, root, weaponId, star)
 	else
 		if mag then
-			spendAmmo(player, mag)
+			spendAmmo(player, mag, star)
 		end
 		doRanged(player, character, root, weaponId, star, aim :: Vector3)
 	end
@@ -110228,14 +110260,14 @@ function Robo.Behind(from: Vector3, vector: Vector3): RaycastResult?
 	return Workspace:Raycast(from, vector, params)
 end
 
-function Robo.Hit(player: Player, weaponId: string, damage: number): (boolean, boolean)
+function Robo.Hit(player: Player, weaponId: string, damage: number, part: number?): (boolean, boolean)
 	local r = run
 	local _, root = bodyOf(player)
 	if not r or not root then
 		return false, false
 	end
 	local now = Workspace:GetServerTimeNow()
-	local counted, broke, good = RoboRules.Strike(r, player.UserId, weaponId, damage, now, root.Position.X, root.Position.Z)
+	local counted, broke, good = RoboRules.Strike(r, player.UserId, weaponId, damage, now, root.Position.X, root.Position.Z, part)
 	if not counted then
 		return false, false
 	end
@@ -120080,7 +120112,7 @@ local function attack(tool: Tool?)
 		return
 	end
 	local now = os.clock()
-	if not CombatRules.Ready(lastSent, weaponId, now) then -- a mesma conta do servidor: a espera da arma, e a de quem acabou de bater com outra
+	if not CombatRules.Ready(lastSent, weaponId, now, 1, CombatRules.Star(player.Character, weaponId)) then -- a mesma conta do servidor: a espera da arma, e a de quem acabou de bater com outra
 		return
 	end
 	lastSent[weaponId] = now
@@ -156660,6 +156692,18 @@ local function refreshBars(s: any, animate: boolean)
 	local peek = s.Peek
 	local weapon = tab.Kind == "Weapon" and not peek
 	s.Say.Visible = not weapon
+	-- a arma já é dele: o que o próximo degrau muda é o dano e, do Aço em diante, também a espera (o alcance é o de sempre). Em cima deles fica a escada
+	local mine = weapon and (latest.Weapons[id] or 0) > 0
+	local gains = if mine then ShopView.Compare(latest, id, id) else {}
+	s.Quick = mine and gains[3].Better > 0
+	s.Ladder.Visible = mine
+	local step = if s.Quick then S.Gem.Row else S.BarStep
+	local under = 3 * S.BarStep - (if s.Quick then 2 else 1) * step -- a altura da escada
+	s.Ladder.Size = UDim2.fromOffset(s.Ladder.Size.X.Offset, under)
+	for i, row in s.Rows do
+		row.Frame.Position = UDim2.fromOffset(s.RowX, s.RowY + (if mine then under + (if i == 3 then step else 0) else (i - 1) * S.BarStep))
+		row.Frame.Size = UDim2.fromOffset(row.Frame.Size.X.Offset, step)
+	end
 	if peek then -- o visual que falta: de onde sai e quanto já andou
 		local have, need = ArmRules.Clean(latest.Arms).Miss[peek.Id] or 0, Config.RareArms.Odds[peek.Rarity].Sure
 		local row = s.Rows[1]
@@ -156672,20 +156716,18 @@ local function refreshBars(s: any, animate: boolean)
 		s.Say.Text = T("ARM_FROM", { shop = T("SHOP_" .. peek.Shop), n = need })
 		return
 	end
-	-- a arma já é dele: o que o próximo degrau muda é o dano (o alcance e a espera são os de sempre), e no lugar dos dois fica a escada
-	local mine = weapon and (latest.Weapons[id] or 0) > 0
-	s.Ladder.Visible = mine
-	s.Rows[1].Frame.Position = UDim2.fromOffset(s.RowX, s.RowY + (if mine then 2 * S.BarStep else 0))
 	if mine then
-		local row, r = s.Rows[1], ShopView.Compare(latest, id, id)[1]
-		row.Frame.Visible, s.Rows[2].Frame.Visible, s.Rows[3].Frame.Visible = true, false, false
-		row.Name.Text = UI.upper(T(r.Key))
-		local now, new = force(r.Now, r.New)
-		row.Value.Text = if r.Better > 0 then now .. " > " .. new else now
-		row.Value.TextColor3 = if r.Better > 0 then C.Gain else C.White
-		row.Fill(r.FillNew, BAR_COLORS[1], seconds)
-		row.Mark.Visible = r.Better > 0
-		row.Mark.Position = UDim2.fromScale(math.clamp(r.FillNow, 0.02, 0.98), 0.5)
+		for i, row in s.Rows do
+			local r = gains[i]
+			row.Frame.Visible = i == 1 or (i == 3 and s.Quick)
+			row.Name.Text = UI.upper(T(r.Key))
+			local now, new = force(r.Now, r.New)
+			row.Value.Text = if i == 3 then decimal(r.New) .. "s" elseif r.Better <= 0 then now elseif #now > 3 then new else now .. " > " .. new -- (a espera, e o dano com vírgula, só o novo: os dois não cabem com a barra, e o risco nela mostra o de agora)
+			row.Value.TextColor3 = if r.Better > 0 then C.Gain else C.White
+			row.Fill(r.FillNew, BAR_COLORS[i], seconds)
+			row.Mark.Visible = r.Better > 0
+			row.Mark.Position = UDim2.fromScale(math.clamp(r.FillNow, 0.02, 0.98), 0.5)
+		end
 		return
 	end
 	if weapon then
@@ -156734,8 +156776,11 @@ local function fitCard(s: any)
 		end
 	end
 	for _, row in s.Rows do
+		if s.Quick then -- o dano e a espera juntos: cada linha com a medida dela ("17,7 > 18,5" e "ESPERA" na mesma conta não deixavam barra)
+			names, values = Bits.Wide(row.Name.Text, 23), Bits.Wide(row.Value.Text, 25)
+		end
 		row.Name.Size, row.Value.Size = UDim2.fromOffset(names + 6, 23), UDim2.fromOffset(values + 6, 25)
-		row.Track.Position, row.Track.Size = UDim2.new(0, names + 13, 0.5, 0), UDim2.fromOffset(row.Frame.Size.X.Offset - names - values - 28, S.TubeH)
+		row.Track.Position, row.Track.Size = UDim2.new(0, names + 13, 0.5, 0), UDim2.fromOffset(row.Frame.Size.X.Offset - names - values - 28, if s.Quick then S.Gem.Tube else S.TubeH)
 	end
 end
 
@@ -156810,6 +156855,7 @@ local function refreshLadder(s: any)
 		return
 	end
 	local G = S.Gem
+	local top = if s.Quick then G.Mid else G.Big
 	local steps = ShopView.Ladder(latest, s.Id)
 	local goal = 0
 	for i, step in steps do
@@ -156819,11 +156865,11 @@ local function refreshLadder(s: any)
 		end
 	end
 	local wide = s.Ladder.Size.X.Offset
-	local gap = (wide - (if goal > 0 then G.Big + (#steps - 1) * G.Small else #steps * G.Small)) / (#steps - 1)
+	local gap = (wide - (if goal > 0 then top + (#steps - 1) * G.Small else #steps * G.Small)) / (#steps - 1)
 	local x = 0
 	for i, gem in s.Gems do
 		local step, big = steps[i], i == goal
-		local side = if big then G.Big else G.Small
+		local side = if big then top else G.Small
 		local shut, later = step.State == "shut", step.State == "later"
 		local tone = ShopView.Tone(i)
 		local dim = if shut then 0.66 elseif later then 0.34 else 0
@@ -204616,8 +204662,9 @@ local function watchTool(tool: Instance)
 			local id = tool:GetAttribute("WeaponId")
 			local slot, def = slots[id :: any], Config.Weapons[id :: any]
 			if slot and def and def.Reload and tool:GetAttribute("Ammo") == 0 then
-				run(slot.Fill, OPEN, SHUT, def.Reload) -- sem bala: a cor sobe enquanto recarrega
-				task.delay(def.Reload, function()
+				local reload = Formulas.WeaponReload(id :: any, starOf(id :: any))
+				run(slot.Fill, OPEN, SHUT, reload) -- sem bala: a cor sobe enquanto recarrega
+				task.delay(reload, function()
 					slot.Fill.Offset = Vector2.new(0, OPEN)
 				end)
 			end
@@ -204656,7 +204703,7 @@ end
 function WeaponBar.Struck(id: string)
 	local slot, def = slots[id], Config.Weapons[id]
 	if slot and def then
-		run(slot.Shade, SHUT, OPEN, def.Cooldown)
+		run(slot.Shade, SHUT, OPEN, Formulas.WeaponWait(id, starOf(id)))
 		UI.pulse(slot.Button, 0.08)
 	end
 end
@@ -204771,7 +204818,9 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
+local CombatRules = require(Shared:WaitForChild("CombatRules"))
 local Config = require(Shared:WaitForChild("Config"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
 local HitShow = require(Shared:WaitForChild("HitShow"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
 local WeaponBuilder = require(Shared:WaitForChild("WeaponBuilder"))
@@ -204796,6 +204845,7 @@ type Strike = {
 	name: string,
 	play: Play?,
 	clock: number,
+	rush: number, -- quantas vezes mais ligeiro o relógio dele anda (o degrau da arma)
 	freeze: number,
 	frozen: boolean,
 	to: Vector3?,
@@ -205663,7 +205713,7 @@ local function launch(rig: Rig, strike: Strike)
 		FX.Sound("Tracer", from, nil, 0.96 + math.random() * 0.08)
 		time = fireRay(from, to)
 	end
-	strike.land = strike.clock + time
+	strike.land = strike.clock + time * strike.rush
 end
 
 local function endStrike(rig: Rig)
@@ -205691,7 +205741,7 @@ local function stepStrike(rig: Rig, strike: Strike, dt: number): boolean
 		dt -= cut
 	end
 	local before = strike.clock
-	strike.clock += dt
+	strike.clock += dt * strike.rush
 	local p = strike.play
 	if p and p.opts.at then
 		p.opts.at = strike.clock
@@ -205737,8 +205787,8 @@ function WeaponFX.Strike(character: Model, weapon: string): boolean
 	if not rig then
 		return false
 	end
-	local now = os.clock()
-	rig.turn = if rig.with ~= weapon or now - rig.last > def.Cooldown + AGAIN then 1 else rig.turn % #kit.Strikes + 1 -- A, B e o terceiro seguido, o C; outra arma começa do A
+	local now, star = os.clock(), CombatRules.Star(character, weapon)
+	rig.turn = if rig.with ~= weapon or now - rig.last > Formulas.WeaponWait(weapon, star) + AGAIN then 1 else rig.turn % #kit.Strikes + 1 -- A, B e o terceiro seguido, o C; outra arma começa do A
 	rig.last, rig.with = now, weapon
 	local name = if calm() then kit.Calm or kit.Strikes[1 + (rig.turn + 1) % 2] else kit.Strikes[rig.turn]
 	local move = Moves[name]
@@ -205768,7 +205818,7 @@ function WeaponFX.Strike(character: Model, weapon: string): boolean
 	if not rig.away then
 		hide(rig, false)
 	end
-	rig.strike = { weapon = weapon, kit = kit, move = move, name = name, play = p, clock = 0, freeze = 0, frozen = false, hits = {} }
+	rig.strike = { weapon = weapon, kit = kit, move = move, name = name, play = p, clock = 0, rush = 1 / Formulas.StarWait(star), freeze = 0, frozen = false, hits = {} } -- rush: a mão do degrau alto é mais ligeira, e o gesto cabe na espera dela
 	if kit.Guard and p then -- a guarda entra por baixo e fica um pouco depois do golpe
 		if not rig.guard or rig.guard.stopAt then
 			rig.guard = play(rig, kit.Guard)
@@ -205802,7 +205852,7 @@ function WeaponFX.On(name: string, at: any, extra: any): boolean
 			return false
 		end
 		if not strike then -- o golpe já acabou nesta tela (rede lenta): sai agora
-			strike = { weapon = weapon, kit = Kits[weapon], move = Moves[Kits[weapon].Strikes[1]], name = Kits[weapon].Strikes[1], clock = 0, freeze = 0, frozen = true, hits = {} } :: Strike
+			strike = { weapon = weapon, kit = Kits[weapon], move = Moves[Kits[weapon].Strikes[1]], name = Kits[weapon].Strikes[1], clock = 0, rush = 1, freeze = 0, frozen = true, hits = {} } :: Strike
 			rig.strike = strike
 			strike.clock = strike.move.Hit
 		end
