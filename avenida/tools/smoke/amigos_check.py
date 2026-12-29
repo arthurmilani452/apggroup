@@ -417,7 +417,7 @@ def client_source(name, usual=screens_check.client_source):
     if name == "FriendSeat":
         text = screens_check.swap(text, 'local remotes = ReplicatedStorage:WaitForChild("Remotes")', "local remotes = _G.Tela.Remotes :: any", name)
     if name == "JunkShop":  # quem veste é o servidor: aqui, o do teste
-        text = screens_check.swap(text, '(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Arms", 10) :: any)', "(_G.Tela.Arms :: any)", name)
+        text = screens_check.swap(text, '((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any)', "(_G.Tela.Arms :: any)", name)
     return text
 
 

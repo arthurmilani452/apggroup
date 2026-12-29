@@ -458,9 +458,19 @@ local ok, err = xpcall(function()
 	r.cells = { cellText("Pombo"), cellText("Coxinha"), cellText("Fantasma"), cellText("Capivara"), cellText("Fogo"), find("Count").Text, find("Deed").Text }
 	local bar = find("Primary")
 	r.strip = { bar:FindFirstChild("Text").Text, bar.Where.Text, bar.Money.Text, bar.Money.Visible }
-	legs = 0 -- quem não treinou: a tira aponta a zona em que ela já pode roubar
-	Phone.Update(snapshot())
-	r.slowStrip = find("Primary"):FindFirstChild("Text").Text
+	-- faltando uma na zona 1 e uma na 2: quem corre o bastante vai para a que ela tem mais; quem não treinou, para a que ela já pode roubar
+	local owners = CardFX.Owners
+	CardFX.Owners = function() local all = owners() all.Padaria = nil return all end
+	r.legs = {}
+	for i, level in { 80, 0 } do
+		legs = level
+		local now = snapshot()
+		now.Mark = table.clone(now.Mark)
+		now.Mark.Zones = 0 -- nenhuma zona paga ainda
+		Phone.Update(now)
+		r.legs[i] = find("Primary"):FindFirstChild("Text").Text
+	end
+	CardFX.Owners = owners
 	legs = 80
 	Phone.Update(snapshot())
 	bar = find("Primary")
@@ -646,7 +656,8 @@ def check(result):
     u = g("pick") or [None] * 8
     row(u[:5] == ["Style Raio", "Raio", "USANDO", "USAR", "Raio"] and str(u[5]).startswith("1 Raio") and u[6] is True and u[7] == 1, f"o que é dela: usa na hora, e o da rua troca junto ({u})")
     row(g("kept") is True, "o State novo não refaz nada debaixo do dedo")
-    row("PADARIA" in str(g("slowStrip")), f"quem corre pouco: a tira aponta a loja que falta na zona em que ela já pode roubar ({g('slowStrip')})")
+    legs = g("legs") or ["", ""]
+    row("QUIOSQUE" in legs[0] and "PADARIA" in legs[1], f"quem corre pouco: a tira aponta a loja que falta na zona em que ela já pode roubar (quem corre, quem não: {legs})")
     row((g("route") or [None])[0] and g("closed") is True, f"a tira traça a rota ({(g('route') or [None])[0]}) e fecha o mural")
     v = g("avenue") or [None] * 7
     row(v[0] == 1 and v[1] is True and v[2] == v[3] and v[4] == "MARK_AVENUE_ALL Bia_Relampago" and v[5] == 1 and v[6] == doors, f"as {doors}: DONO DA AVENIDA, ${v[2]}, e o servidor inteiro sabe ({v[4]})")

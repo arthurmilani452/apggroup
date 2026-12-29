@@ -84,9 +84,9 @@ def test_night_windows_are_window_sized(window_area, mapa):
     exatamente os modelos com Janela_ de janelas."""
     import swap
 
-    # o prédio das bases não é âncora do mapa (é o PlotBuilder que monta, sem NightGlow); se um dia for, entra na lista
-    base = {n for n in window_area if re.fullmatch(r"(Predio|Andar|Portaria)[1-8]", n)}
-    assert not base & {name for name, *_ in mapa[1]}, "o prédio das bases virou âncora do mapa"
+    # o prédio das bases (é o PlotBuilder que monta, sem NightGlow) e as armas na mão não são âncoras do mapa; se um dia forem, entram na lista
+    base = {n for n in window_area if re.fullmatch(r"(Predio|Andar|Portaria)[1-8]|Arma[A-Z][A-Za-z]*[1-8]", n)}
+    assert not base & {name for name, *_ in mapa[1]}, "o prédio das bases ou uma arma virou âncora do mapa"
     # o salão da casa não fica na rua, o Ferro-Velho por dentro só existe na cena de entrar, e a "janela" do MesaoArcade é o visor da fita cassete
     small = {n for n, a in window_area.items() if a <= MAX_WINDOW_AREA and n not in base and not n.startswith(("CasaDentro", "LojaSucata", "MesaoArcade"))}
     assert swap.NIGHT_WINDOWS == small, (swap.NIGHT_WINDOWS ^ small, window_area)
