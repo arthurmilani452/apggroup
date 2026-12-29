@@ -2227,6 +2227,7 @@ local AssetIds: { [string]: string } = {
 	toy_cortica = "rbxassetid://121860947332759",
 	toy_etiqueta = "rbxassetid://85038171805247",
 	toy_faixa = "rbxassetid://123087929972214",
+	toy_ficha = "rbxassetid://88080852811235",
 	toy_foto = "rbxassetid://79042889018235",
 	toy_foto_antiquario = "rbxassetid://115781907510757",
 	toy_foto_antiquario_en = "rbxassetid://77474658812689",
