@@ -15,7 +15,7 @@
 	os modelos prontos em Models3D e trocam as peças pelo nome, sem mudar nada neles.
 	- Os modelos de um tema da Praça do mês que não vale agora (PlazaMonthRules.Asleep) nem são pedidos: fora da época não ocupam o servidor
 	  nem a memória do celular.
-	- Models.Show(nome) -> um modelo que só o servidor tem vai para as telas (Models3D). false = não existe
+	- Models.Show(nome) -> um modelo que só o servidor tem vai para as telas (Models3D). false = não existe; nil = ainda não chegou do Roblox (peça de novo)
 	- Models.Natal() -> este servidor liga o Natal? Decidido uma vez só, na primeira pergunta (a pintura): a neve dos modelos e o
 	  cenário do Game/Natal nunca discordam, mesmo num servidor que liga na virada da data.
 ]]
@@ -157,8 +157,9 @@ local function prepare(target: Folder, name: string, size: number?)
 	end
 end
 
--- um modelo guardado só no servidor passa a chegar às telas (a loja das armas pede o degrau que a pessoa está olhando). false = não existe
-function Models.Show(name: string): boolean
+-- um modelo guardado só no servidor passa a chegar às telas (a loja das armas pede o degrau que a pessoa está olhando). false = não existe;
+-- nil = tem ID e ainda não chegou: com um "não existe" a tela não perguntava mais, e ficava na arma pintada até a pessoa sair do jogo
+function Models.Show(name: string): boolean?
 	local shared, server = folder(ReplicatedStorage), folder(ServerStorage)
 	if shared:FindFirstChild(name) then
 		return true
@@ -166,8 +167,9 @@ function Models.Show(name: string): boolean
 	local hidden = server:FindFirstChild(name)
 	if hidden then
 		hidden:Clone().Parent = shared
+		return true
 	end
-	return hidden ~= nil
+	return if #ModelNames.Ids(Config.Models, name) > 0 then nil else false
 end
 
 function Models.Init()
