@@ -69,7 +69,7 @@ local function defaultData()
 		Stats = { Robberies = 0, Invasions = 0, Loot = 0, Delivered = 0, InvasionTries = 0, FirstHeistLogged = false, FirstInvasionLogged = false, ShopsRobbed = {} },
 		SaveSeq = 0,
 		Levels = 0, -- os 30 níveis da base (LevelRules.Migrate): 1 = o que ele tinha comprado separado já virou nível
-		Week = { Key = "", Earned = 0 }, -- ranking: o que ganhou na semana Key (RankingRules.AddEarned zera na semana nova)
+		Week = { Key = "", Earned = 0, Heists = 0 }, -- ranking: o que ganhou e quantos roubos entregou na semana Key (RankingRules zera os dois na semana nova)
 		-- a loja de Robux: o skate escolhido, festas pagas a dar, os recibos, o turbo que resta (s), se o turbo do kit já entrou, a roupa e o rastro
 		-- escolhidos e o dia em que pediu para não ver mais ofertas (StoreRules). Seen = o valor que a cartela de uma mala de dinheiro mostrou quando a compra
 		-- abriu; Bag = os presentes que ele pagou e ainda não chegaram em ninguém; Got = os que ele recebeu: os passes (Own) e os números das compras (Ids)

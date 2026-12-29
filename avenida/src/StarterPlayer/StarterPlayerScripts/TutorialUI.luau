@@ -37,7 +37,7 @@ local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
 local TutorialUI = {}
 TutorialUI.Notes = nil :: (() -> boolean)?
 
-local T = Config.Tutorial
+local T, S = Config.Tutorial, Config.Start
 local C = UI.Colors
 local player = Players.LocalPlayer
 local DONE = T.Steps + 1
@@ -100,8 +100,8 @@ local function render(popped: boolean)
 	if not show then
 		return
 	end
-	local key = if step == 1 and byNotes then "TUT_1_NOTES" elseif lead then lead.Text else "TUT_" .. step
-	label.Text = step .. "/" .. T.Steps .. "  " .. Locale.T(key, { money = money(math.floor(vault)) })
+	local key = if step == S.NoteStep and byNotes then "TUT_3_NOTES" elseif lead then lead.Text else "TUT_" .. step
+	label.Text = T.Count[step] .. "/" .. T.Count[T.Steps] .. "  " .. Locale.T(key, { money = money(math.floor(vault)) })
 	local toVault = lead ~= nil and lead.Goal == "Vault"
 	local withProgress = step == T.Steps and not toVault
 	progress.Visible = withProgress
@@ -289,7 +289,7 @@ local function updateWorld()
 		hideWorld()
 		return
 	end
-	local led = step <= 2 and TutorialUI.Notes ~= nil and TutorialUI.Notes()
+	local led = step == S.NoteStep and now.Goal == "Base" and TutorialUI.Notes ~= nil and TutorialUI.Notes()
 	if led ~= byNotes then
 		byNotes = led
 		render(false)

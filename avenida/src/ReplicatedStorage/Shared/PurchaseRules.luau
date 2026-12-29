@@ -113,6 +113,14 @@ function PurchaseRules.Validate(profile, kind: string, id: string?)
 	return true, { Money = money, Parts = parts }, nil
 end
 
+-- sobe a base um nível, sem cobrar; devolve o nível novo
+function PurchaseRules.Grant(profile): number
+	profile.Farm = LevelRules.Level(profile) + 1
+	profile.MintLook = 0 -- a máquina nova aparece na hora (o visual dá para escolher de novo)
+	LevelRules.Raise(profile)
+	return profile.Farm
+end
+
 -- valida de novo e aplica; devolve (ok, motivo?)
 function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, string?)
 	local ok, cost, reason = PurchaseRules.Validate(profile, kind, id)
@@ -123,9 +131,7 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 	profile.Parts = math.max(0, profile.Parts - cost.Parts)
 	-- nível ou contador ausente conta como 0 (o Validate já tratou assim): nunca dá erro depois de cobrar
 	if kind == "Level" then
-		profile.Farm = LevelRules.Level(profile) + 1
-		profile.MintLook = 0 -- a máquina nova aparece na hora (o visual dá para escolher de novo)
-		LevelRules.Raise(profile)
+		PurchaseRules.Grant(profile)
 	elseif LEVELS[kind] then
 		profile[kind] = (profile[kind] or 0) + 1
 	elseif GUARDS[kind] then

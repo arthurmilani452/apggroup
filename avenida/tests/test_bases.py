@@ -313,6 +313,8 @@ def _tall_things(ws, knee):
             scale = scale if isinstance(scale, (tuple, list)) else (scale,) * 3
             lo, hi = sizes[name]
             box = [[(lo, hi)[pick >> k & 1][k] for k in range(3)] for pick in range(8)]
+            if name == "OnibusSucata":  # o Ferro-Velho: a volta dele no chão, não a caixa (a caixa tem um canto vazio na frente da cara)
+                box = [[x, y, z] for x, z in plaza.BUS_OUTLINE for y in (lo[1], hi[1])]
             if name == "PosteJardimVidro":  # o poste é redondo: em pé, um círculo com a largura da caixa
                 box = [[hi[0] * math.cos(n * math.pi / 8), y, hi[0] * math.sin(n * math.pi / 8)] for n in range(16) for y in (lo[1], hi[1])]
             corners = []
@@ -346,7 +348,7 @@ def test_nothing_tall_between_the_stage_and_the_plaza(tmp_path):
         a, b = ((sx * k, sz * k) for k in (1 - S["radius"] / far, common.MAP["PlazaRadius"] / far))
         gaps = sorted((_seg_polygon(poly, a, b), name) for name, poly in things if len(poly) > 2)
         assert gaps[0][0] >= S["sight"], (i, gaps[:4])
-        assert gaps[0][0] < 6, (i, gaps[0])  # a conta passou pelo gramado: o poste do caminho fica logo do lado
+        assert gaps[0][0] < 14, (i, gaps[0])  # a conta passou pelo gramado: um poste da praça, o Ferro-Velho ou um painel de líderes fica do lado
 
 
 def test_games_board_stands_beside_the_stage(tmp_path):

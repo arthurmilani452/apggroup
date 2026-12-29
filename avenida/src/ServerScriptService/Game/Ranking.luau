@@ -1,13 +1,17 @@
 --[[
-	Ranking (servidor): os mais ricos do jogo.
-	  Ranking.Init()                   - liga a gravação e a leitura (Config.Ranking) e cria ReplicatedStorage.Ranking
+	Ranking (servidor): os líderes do jogo, nos painéis grandes dos dois gramados da boca da avenida: os mais ricos, os ladrões da semana (roubos
+	entregues) e o tempo de jogo. O das quadrilhas é do Game/Gangs, que publica na mesma pasta.
+	  Ranking.Init()                   - liga a gravação, a leitura e o que é ao vivo (Config.Ranking) e cria ReplicatedStorage.Ranking
 	  Ranking.Earned(player, amount)   - dinheiro GANHO (entrega, parte da invasão, renda da base): soma no Week do save.
 	                                     Recolher o cofre, devolução de roubo e gasto não passam por aqui
+	  Ranking.Heist(player)            - entregou um roubo (caixa, vitrine, golpe grande ou invasão): mais um no Week.Heists do save
 	  Ranking.Changed(player)          - o dinheiro mudou: atualiza a lista do canto (leaderstats); a próxima gravação leva o valor
 	  Ranking.OnPlayerRemoving(player) - grava uma vez, em outra thread, com o valor de depois dos ganchos de saída dos outros sistemas
 	  Ranking.Make(deps)               - monta o sistema com o DataStore, o relógio e os avisos de fora (o spec do Lune usa falsos)
-	O primeiro do Now vira o boneco de coroa em cima do painel da praça (RankingStatue).
-	As telas leem os atributos de ReplicatedStorage.Ranking: Now e Week (JSON: lista de { Id, Name, Value }, até Config.Ranking.Top) e
+	O primeiro do Now vira o boneco de coroa em cima do painel dele (RankingStatue).
+	De LiveEvery em LiveEvery (Live) o que foi lido do DataStore se junta com o que o servidor já sabe de quem está nele e, se algo mudou no que se lê
+	na tela, é publicado de novo, na ordem nova. As telas leem os atributos de ReplicatedStorage.Ranking: Now, Thieves e Time (JSON: lista de
+	{ Id, Name, Value }, até Config.Ranking.Top), Here (JSON: UserId -> { Now, Thieves, Time } de quem está aqui, para a linha VOCÊ) e
 	UpdatedAt. Só o nome público da conta e o valor saem daqui. Nada disso segura o jogo: tudo que espera (DataStore, nomes, o
 	boneco) roda nas threads daqui, com pcall; falhou, o painel fica com a última leitura e tenta de novo na próxima volta.
 ]]
@@ -34,7 +38,9 @@ export type Deps = {
 	Profile: (player: any) -> any?,
 	NameOf: (id: number) -> string, -- o nome público de quem não está no servidor (pode demorar e dar erro)
 	SetStat: (player: any, value: number) -> (),
+	Played: (player: any) -> number, -- o tempo de jogo da vida, em segundos
 	Publish: (board: string, rows: { Row }) -> (),
+	Here: (values: { [string]: { [string]: number } }) -> (), -- UserId -> os valores de quem está aqui
 	First: (id: number?) -> (), -- quem está em primeiro no Now (o boneco da praça); não pode esperar
 	Notify: (key: string, args: { [string]: any }) -> (),
 	Event: (player: any, name: string) -> (),
@@ -47,9 +53,11 @@ local CALL_GAP = 0.25 -- espera entre duas chamadas de DataStore (s)
 local LEAVE_TRIES, LEAVE_GAP = 3, 2 -- quem saiu não tem próxima volta: tenta de novo algumas vezes (s)
 local PAGE_MAX = 100 -- limite do Roblox por página
 
+-- Text = o que se lê na tela: só quando ele muda o painel é publicado de novo
 local BOARDS = {
-	{ Name = "Now", Notice = "RANKING_ENTERED", Event = A.TopNow },
-	{ Name = "Week", Notice = "RANKING_ENTERED_WEEK", Event = A.TopWeek },
+	{ Name = "Now", Notice = "RANKING_ENTERED", Event = A.TopNow, Text = Rules.Short },
+	{ Name = "Thieves", Notice = "RANKING_ENTERED_WEEK", Event = A.TopWeek, Text = tostring },
+	{ Name = "Time", Notice = "RANKING_ENTERED_TIME", Event = A.TopTime, Text = Rules.Played },
 }
 
 local function moneyOf(data: any): number
@@ -68,7 +76,10 @@ function Ranking.Make(deps: Deps)
 	local gone: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	local written: { [string]: { [number]: number } } = {} -- store -> UserId -> último valor gravado por este servidor
 	local names: { [number]: string } = {}
-	local last: { [string]: { store: string, ids: { number } } } = {} -- painel -> a última leitura
+	local last: { [string]: { store: string, ids: { number } } } = {} -- painel -> quem estava nele da última vez
+	local base: { [string]: { store: string, rows: { Rules.Entry } } } = {} -- painel -> a última leitura do DataStore
+	local shown: { [string]: string } = {} -- painel -> o que está escrito nele agora
+	local told: { [string]: boolean } = {} -- quem já foi avisado que entrou (uma vez por painel)
 	local pending = 0
 
 	local function weekKey(): string
@@ -76,7 +87,7 @@ function Ranking.Make(deps: Deps)
 	end
 
 	local function storeName(board: string, key: string): string
-		return if board == "Now" then C.NowStore else C.WeekPrefix .. key
+		return if board == "Now" then C.NowStore elseif board == "Time" then C.TimeStore else C.ThievesPrefix .. key
 	end
 
 	local function dataOf(player: any): any?
@@ -112,17 +123,17 @@ function Ranking.Make(deps: Deps)
 		return true
 	end
 
-	-- os dois valores de um jogador (o do momento de cada gravação)
-	local function saveBoth(id: number, data: any): boolean
+	-- os valores de um jogador (os do momento de cada gravação)
+	local function saveAll(id: number, data: any, played: number): boolean
 		if not save("Now", "", id, Rules.Pack(richOf(data))) then
 			return false
 		end
 		local key = weekKey()
-		local week = data.Week
-		if type(week) == "table" and week.Key == key and (tonumber(week.Earned) or 0) > 0 then
-			return save("Week", key, id, Rules.Pack(week.Earned))
+		local heists = Rules.Heists(data.Week, key)
+		if heists > 0 and not save("Thieves", key, id, heists) then
+			return false
 		end
-		return true
+		return played < 1 or save("Time", "", id, math.floor(played))
 	end
 
 	function system.Earned(player: any, amount: number)
@@ -139,6 +150,17 @@ function Ranking.Make(deps: Deps)
 		Rules.AddEarned(data.Week, whole, weekKey())
 	end
 
+	function system.Heist(player: any)
+		local data = dataOf(player)
+		if not data then
+			return
+		end
+		if type(data.Week) ~= "table" then
+			data.Week = { Key = "", Earned = 0 }
+		end
+		Rules.AddHeist(data.Week, weekKey())
+	end
+
 	function system.Changed(player: any)
 		local data = dataOf(player)
 		if data then
@@ -150,14 +172,25 @@ function Ranking.Make(deps: Deps)
 	function system.WriteAll()
 		local key = weekKey()
 		for name in written do -- a semana passada não volta
-			if name ~= C.NowStore and name ~= storeName("Week", key) then
+			if name ~= C.NowStore and name ~= C.TimeStore and name ~= storeName("Thieves", key) then
 				written[name] = nil
 			end
 		end
 		for _, player in deps.Players() do
 			local data = savedData(player)
-			if data and not saveBoth(player.UserId, data) then
+			if data and not saveAll(player.UserId, data, deps.Played(player)) then
 				return
+			end
+		end
+	end
+
+	-- quem saiu continua no painel com o último valor daqui, até a próxima leitura
+	local function keep(id: number, data: any, played: number)
+		local key = weekKey()
+		for name, value in { Now = richOf(data), Thieves = Rules.Heists(data.Week, key), Time = math.floor(played) } do
+			local read = base[name]
+			if read and read.store == storeName(name, key) then
+				read.rows = Rules.Merge(read.rows, { [id] = value }, C.Exclude, math.huge)
 			end
 		end
 	end
@@ -170,10 +203,12 @@ function Ranking.Make(deps: Deps)
 		gone[player] = true
 		cents[player] = nil
 		pending += 1
+		local played = deps.Played(player) -- daqui a pouco o perfil dele não existe mais
 		deps.Later(function()
 			local id = player.UserId
+			keep(id, data, played)
 			for try = 1, LEAVE_TRIES do
-				if saveBoth(id, data) then
+				if saveAll(id, data, played) then
 					break
 				elseif try < LEAVE_TRIES then
 					deps.Wait(LEAVE_GAP)
@@ -192,7 +227,7 @@ function Ranking.Make(deps: Deps)
 
 	local function fetch(name: string): { Row }?
 		local ok, result = pcall(function()
-			local size = math.min(PAGE_MAX, C.Top + #C.Exclude) -- os de fora não tiram o lugar de ninguém
+			local size = math.min(PAGE_MAX, C.Fetch + #C.Exclude) -- os de fora não tiram o lugar de ninguém
 			local entries = {}
 			for _, item in deps.Store(name):GetSortedAsync(false, size, 1):GetCurrentPage() do
 				local id = tonumber(item.key)
@@ -200,7 +235,7 @@ function Ranking.Make(deps: Deps)
 					table.insert(entries, { Id = id, Value = Rules.Unpack(item.value) })
 				end
 			end
-			return Rules.Clean(entries, C.Exclude, C.Top)
+			return Rules.Clean(entries, C.Exclude, C.Fetch)
 		end)
 		deps.Wait(CALL_GAP)
 		if not ok then
@@ -222,7 +257,78 @@ function Ranking.Make(deps: Deps)
 		return names[id] or ""
 	end
 
-	-- uma volta de leitura: os dois Top 10, o que as telas mostram e o aviso de quem deste servidor entrou agora
+	local function hereNow(): ({ [number]: any }, { [string]: { [string]: number } })
+		local here, values = {}, {}
+		local key = weekKey()
+		for _, player in deps.Players() do
+			here[player.UserId] = player
+			local data = savedData(player)
+			if data then
+				values[tostring(player.UserId)] = { Now = richOf(data), Thieves = Rules.Heists(data.Week, key), Time = math.floor(deps.Played(player)) }
+			end
+		end
+		return here, values
+	end
+
+	local function first(): number?
+		return last.Now and last.Now.ids[1]
+	end
+
+	-- um painel com o que foi lido e o que se sabe de quem está aqui. Nada aqui espera. true = o que está escrito mudou
+	local function show(board: any, here: { [number]: any }, values: { [string]: { [string]: number } }): boolean
+		local read = base[board.Name]
+		if not read then
+			return false -- a primeira leitura ainda não veio: o painel diz que está carregando
+		end
+		local store = storeName(board.Name, weekKey())
+		local live = {}
+		for id, own in values do
+			live[tonumber(id) :: number] = own[board.Name]
+		end
+		local rows: any = Rules.Merge(if read.store == store then read.rows else {}, live, C.Exclude, C.Top) -- a semana virou: começa vazio
+		local ids, said = {}, { store }
+		for i, row in rows do
+			ids[i] = row.Id
+			row.Name = if here[row.Id] then here[row.Id].Name else names[row.Id] or ""
+			table.insert(said, `{row.Id} {row.Name} {board.Text(row.Value)}`)
+		end
+		local text = table.concat(said, "\n")
+		if shown[board.Name] == text then
+			return false
+		end
+		shown[board.Name] = text
+		deps.Publish(board.Name, rows)
+		local before = last[board.Name]
+		last[board.Name] = { store = store, ids = ids }
+		if before and before.store == store and #before.ids >= C.Top then -- só com a lista cheia: aí quem entrou passou alguém
+			for _, id in Rules.Entered(before.ids, ids) do
+				local mark = store .. id
+				if here[id] and not told[mark] then
+					told[mark] = true
+					deps.Notify(board.Notice, { name = here[id].Name })
+					deps.Event(here[id], board.Event)
+				end
+			end
+		end
+		return true
+	end
+
+	local function sayHere(values: { [string]: { [string]: number } })
+		local said = {}
+		for id, own in values do
+			for _, board in BOARDS do
+				table.insert(said, `{id} {board.Name} {board.Text(own[board.Name])}`)
+			end
+		end
+		table.sort(said)
+		local text = table.concat(said, "\n")
+		if shown.Here ~= text then
+			shown.Here = text
+			deps.Here(values)
+		end
+	end
+
+	-- uma volta de leitura: os três Top 10, os nomes de quem está neles e o que as telas mostram
 	function system.ReadAll()
 		for _, board in BOARDS do
 			local name = storeName(board.Name, weekKey())
@@ -232,25 +338,30 @@ function Ranking.Make(deps: Deps)
 				for _, player in deps.Players() do
 					here[player.UserId] = player
 				end
-				local ids = {}
-				for i, row in rows do
-					ids[i] = row.Id
-					row.Name = nameOf(row.Id, here)
+				for i = 1, math.min(C.Top, #rows) do
+					nameOf(rows[i].Id, here)
 				end
-				local before = last[board.Name]
-				last[board.Name] = { store = name, ids = ids }
-				deps.Publish(board.Name, rows)
+				base[board.Name] = { store = name, rows = rows }
+				local now, values = hereNow()
+				show(board, now, values)
+				sayHere(values)
 				if board.Name == "Now" then
-					deps.First(ids[1])
-				end
-				for _, id in Rules.Entered(if before and before.store == name then before.ids else nil, ids) do
-					if here[id] then
-						deps.Notify(board.Notice, { name = here[id].Name })
-						deps.Event(here[id], board.Event)
-					end
+					deps.First(first())
 				end
 			end
 		end
+	end
+
+	-- entre uma leitura e outra: só o que o servidor já sabe, sem falar com o DataStore
+	function system.Live()
+		local here, values = hereNow()
+		for _, board in BOARDS do
+			local top = if board.Name == "Now" then first() else nil
+			if show(board, here, values) and board.Name == "Now" and first() ~= top then
+				deps.First(first())
+			end
+		end
+		sayHere(values)
 	end
 
 	return system
@@ -324,9 +435,15 @@ function Ranking.Init()
 			return Players:GetNameFromUserIdAsync(id)
 		end,
 		SetStat = setStat,
+		Played = function(player)
+			return if Registry.Data and Registry.Data.PlayTimeNow then Registry.Data.PlayTimeNow(player) else 0
+		end,
 		Publish = function(board, rows)
 			folder:SetAttribute(board, HttpService:JSONEncode(rows))
 			folder:SetAttribute("UpdatedAt", os.time())
+		end,
+		Here = function(values)
+			folder:SetAttribute("Here", HttpService:JSONEncode(values))
 		end,
 		First = Statue.Set,
 		Notify = function(key, args)
@@ -342,23 +459,28 @@ function Ranking.Init()
 		Log = warn,
 	})
 	Ranking.Earned = system.Earned
+	Ranking.Heist = system.Heist
 	Ranking.Changed = system.Changed
 	Ranking.OnPlayerRemoving = system.OnPlayerRemoving
 	Ranking.WriteAll = system.WriteAll
 	Ranking.ReadAll = system.ReadAll
+	Ranking.Live = system.Live
 
-	local function loop(name: string, every: number, first: number, fn: () -> ())
+	local function loop(name: string, every: number | () -> number, first: number, fn: () -> ())
 		task.delay(first, function()
 			while true do
 				local ok, err = pcall(fn)
 				if not ok then
 					warn("[Ranking] " .. name .. " falhou:", err)
 				end
-				task.wait(every)
+				task.wait(if type(every) == "function" then every() else every)
 			end
 		end)
 	end
-	loop("leitura", C.ReadEvery, 0, system.ReadAll)
+	loop("leitura", function()
+		return Rules.ReadEvery(#Ranking.Source(), C)
+	end, 0, system.ReadAll)
+	loop("ao vivo", C.LiveEvery, C.LiveEvery, system.Live)
 	loop("gravação", C.WriteEvery, C.WriteEvery, system.WriteAll)
 
 	-- o servidor fechando espera as gravações de quem saiu (por pouco tempo)

@@ -10,7 +10,7 @@
 	Um bando neste servidor é um Book: a última ficha lida e Owed, os totais que ainda faltam gravar. O jogo nunca espera o DataStore: os pontos contam
 	na hora na cópia daqui e vão em lotes a cada WriteEvery, na saída da pessoa e no fechamento; falhou, ficam no Owed e tentam de novo.
 	As telas leem os atributos Gang (o id) e GangLook (nome, emblema e cor) de cada jogador e, em ReplicatedStorage.Ranking, Gangs (o placar, JSON de
-	{ Id, Look, Value }) e Crown (o id da campeã da semana passada). O resto vai só para quem é do bando, pelo Event: GangState, GangInvite, GangJoined,
+	{ Id, Look, Value }), GangsHere (JSON: id -> os pontos dos bandos daqui, para a linha VOCÊ) e Crown (o id da campeã da semana passada). O resto vai só para quem é do bando, pelo Event: GangState, GangInvite, GangJoined,
 	GangChest, GangNear e GangOut.
 ]]
 
@@ -41,7 +41,7 @@ export type Deps = {
 	Paid: (player: any, money: number, levels: { number }, leaving: boolean) -> (), -- o dinheiro já está na carteira: salvar, o placar, a tela
 	Saved: (player: any) -> (), -- entrou ou saiu de um bando: salvar logo
 	Log: (player: any, event: string, value: number) -> (),
-	Publish: (name: string, value: any) -> (), -- "Gangs" (as linhas do placar) | "Crown" (id)
+	Publish: (name: string, value: any) -> (), -- "Gangs" (as linhas do placar) | "GangsHere" (id -> pontos) | "Crown" (id)
 	Wait: (seconds: number) -> (),
 	Later: (fn: () -> ()) -> (),
 	Warn: (...any) -> (),
@@ -288,6 +288,11 @@ function Gangs.Make(deps: Deps)
 			end
 		end
 		deps.Publish("Gangs", rows)
+		local week, here = Rules.Week(deps.Now()), {}
+		for id, book in books do
+			here[id] = Rules.Of(book.Gang, week)
+		end
+		deps.Publish("GangsHere", here)
 		deps.Publish("Crown", crown)
 	end
 

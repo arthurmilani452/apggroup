@@ -64,7 +64,7 @@ def rua(olho, mira, campo, tamanho, lingua="pt", arco=None, sem=(), arq="d.json"
     m = mapa.monta(arq, olho, mira, campo, tamanho, x=(-60, 1100), z=(-230, 230), lingua=lingua, sem=limpa(*sem), arco=arco, **mais)
     if "ArcoBairro" in m:
         mapa.luz_do_letreiro(m, move=arco.get("move", (0, 0, 0)))
-    molha(m.get("PisoPraca", []), laje=5.0)
+    molha(m.get("PisoPraca2", m.get("PisoPraca", [])), laje=5.0)
     molha(m["chaos"])
     mapa.sol((0.80, 0.20, sol), 3.6, LARANJA, 4)
     return m
@@ -72,7 +72,7 @@ def rua(olho, mira, campo, tamanho, lingua="pt", arco=None, sem=(), arq="d.json"
 
 def tampa_fresta(m, a=(1.2, 8.57), b=(-5.4, 6.62), larg=0.6, y=0.293):
     """O piso da praça tem uma fresta entre dois gomos (no jogo quem tampa é o piso de peças, que está embaixo): uma tira da mesma pedra por baixo dela."""
-    pedra = next((k.material for o in m.get("PisoPraca", []) for k in o.material_slots if k.material and "E9D6B4" in k.material.name), None)
+    pedra = next((k.material for o in m.get("PisoPraca2", m.get("PisoPraca", [])) for k in o.material_slots if k.material and "E9D6B4" in k.material.name), None)
     if pedra is None:
         return
     a, b = Vector((a[0], y, a[1])), Vector((b[0], y, b[1]))

@@ -1,11 +1,11 @@
 --[[
 	StartTrail (ModuleScript em StarterPlayer > StarterPlayerScripts)
-	O começo de quem é novo, na tela (Config.Start; as contas no Shared/StartRules), só para ele: as notas que caíram do saco na fuga, no caminho
-	até a loja do tutorial, e o risco dourado de cada pé enquanto ele está com o turbo.
+	O começo de quem é novo, na tela (Config.Start; as contas no Shared/StartRules), só para ele: as notas no caminho da loja do tutorial até a casa dele,
+	depois do primeiro roubo, e o risco dourado de cada pé enquanto ele está com o turbo.
 	O servidor (Game/Newcomer) decide, por dois atributos do jogador: Trail = as notas que ele já pegou (nil = não há notas no chão) e Turbo =
 	ainda corre mais. A tela pega a nota na hora em que ele encosta (ela voa para o corpo, o som sobe um tom e o "+$" soma); se o servidor não
 	confirmar em Config.Start.Wait segundos, ela volta para o chão. O dinheiro é sempre o do servidor.
-	As notas acendem quando ele aparece no fim da cena de abertura (o atributo Landed, do Cutscenes) ou, sem a cena, quando a tela de título sai.
+	As notas acendem quando ele acaba de roubar o caixa (nunca com a cena de abertura ou a tela de título na frente: o atributo Landed, do Cutscenes).
 	Menos movimento: paradas, de frente para quem vem. Gráficos leves: sem o brilho no chão, os riscos e as estrelinhas.
 	  StartTrail.Start()
 	  StartTrail.Guiding()   - true = há notas perto dele mostrando o caminho (o TutorialUI troca as setas do chão por elas)
@@ -18,7 +18,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local StartRules = require(Shared:WaitForChild("StartRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -130,15 +129,15 @@ local function clear()
 	table.clear(points)
 end
 
--- põe no chão as que faltam, do ponto em que ele nasce até a loja
+-- põe no chão as que faltam, do ponto em que ele nasce, na loja, até a casa dele
 local function build(mask: number, now: number): boolean
-	local spawn, shop = Wayfinder.Find("Base"), HeistBook.Find(Config.Tutorial.TargetShop)
-	if not (spawn and shop) then
+	local spawn = Wayfinder.Find("Base")
+	if not spawn then
 		return false
 	end
 	clear()
 	local home = spawn.WorldPosition
-	points = StartRules.Trail({ X = home.X, Z = home.Z }, shop.At)
+	points = StartRules.Trail((StartRules.Born()), { X = home.X, Z = home.Z })
 	local parent = UI.create("Folder", { Name = "AvenidaStartTrail", Parent = Workspace })
 	folder = parent
 	local lit = 0

@@ -26,7 +26,7 @@ NIGHT_WINDOWS = frozenset({
 NIGHT_LABELS = {"JanelaLateral": "Vidro"}
 NIGHT_BOARDS = {**{f"Poste{zone}Vidro": "Lampada" for zone in ("Bairro", "Praia", "Deserto", "Nobre", "Financeiro")}, "Bandeirinhas": "Lampada",
                 "PalcoEsteira": "Lampada",
-                "CofraoPraca": "Lampada", "CofraoPredio": "Lampada", "PisoPraca": "Lampada"}
+                "CofraoPraca": "Lampada", "CofraoPredio": "Lampada", "PisoPraca2": "Lampada"}
 # O brilho da Cidade Neon (dono, 27/12: "tirar um pouco o brilho da cidade neon"). No Neon do Roblox a cor é a própria luz: o atributo
 # NeonDim da âncora diz o tanto dela que fica em toda peça de Neon do clone (Swaps). Quem ofusca mais (o contorno das lojas, os telões)
 # desce mais; as linhas do chão descem na cor (NEON_LINES, com world.road_lines, walk_neon e dashes). O clarão em volta é o Bloom da

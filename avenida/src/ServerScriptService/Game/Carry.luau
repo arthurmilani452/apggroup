@@ -791,6 +791,12 @@ local function deliver(player: Player, state: Carrier)
 		if not ranked then
 			warn("[Carry] Ranking.Earned falhou:", why)
 		end
+		if Registry.Ranking.Heist then -- os ladrões da semana: cada roubo entregue vale um, do caixa da Pastelaria ao Banco
+			ranked, why = pcall(Registry.Ranking.Heist, player)
+			if not ranked then
+				warn("[Carry] Ranking.Heist falhou:", why)
+			end
+		end
 	end
 	if m.Kind == "loot" then
 		origin = m.ShopId or "loot"
@@ -878,7 +884,13 @@ local function deliver(player: Player, state: Carrier)
 		end
 		Registry.Remotes.Event:FireClient(player, "Delivered", payload)
 		if first then
-			Registry.Remotes.Event:FireClient(player, "FirstDelivery", {})
+			local given, level = pcall(function(): number? -- a base sobe um nível de presente
+				return if Registry.Newcomer then Registry.Newcomer.Gift(player) else nil
+			end)
+			if not given then
+				warn("[Carry] Newcomer.Gift falhou:", level)
+			end
+			Registry.Remotes.Event:FireClient(player, "FirstDelivery", { gift = if given then level else nil })
 		end
 		if root then
 			Registry.Remotes.Effect:FireAllClients("CashRain", root.Position)

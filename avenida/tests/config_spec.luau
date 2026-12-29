@@ -111,7 +111,7 @@ return function(t)
 	}, "Carry")
 	-- 9.1 Armas 1 a 7
 	pin(C.Weapons.Soco, { Index = 1, Kind = "Melee", Damage = 13, Gate = 5, Range = 5, Cooldown = 0.5, Price = 0 }, "Weapons.Soco")
-	pin(C.Weapons.Chinelo, { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 500, Returns = true }, "Weapons.Chinelo")
+	pin(C.Weapons.Chinelo, { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 150, Returns = true }, "Weapons.Chinelo")
 	pin(C.Weapons.TacoMadeira, { Index = 3, Kind = "Melee", Damage = 27, Gate = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10 }, "Weapons.TacoMadeira")
 	pin(C.Weapons.PeDeCabra, { Index = 4, Kind = "Melee", Damage = 34, Gate = 66, Range = 6, Cooldown = 0.8, Price = 25000, Blueprint = true }, "Weapons.PeDeCabra")
 	pin(C.Weapons.Estilingue, { Index = 5, Kind = "Ranged", Damage = 30, Gate = 18, Range = 60, Cooldown = 0.9, Price = 80000 }, "Weapons.Estilingue")

@@ -4,7 +4,7 @@ Confere as QUADRILHAS num servidor do Roblox de verdade (Open Cloud, Luau Execut
 
     python3 avenida/tools/smoke/quadrilha_check.py              # tudo (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/quadrilha_check.py --telas      # só as telas (com --dump <a.json> guarda as árvores, para desenhar o estudo)
-    python3 avenida/tools/smoke/quadrilha_check.py --mundo      # o painel da praça que vira, o remendo no malote, a bandeira no portão e a placa
+    python3 avenida/tools/smoke/quadrilha_check.py --mundo      # os painéis de líderes, o remendo no malote, a bandeira no portão e a placa
     python3 avenida/tools/smoke/quadrilha_check.py --cenas      # o toque no alto e o baú abrindo, com bonecos de verdade de vários tamanhos
     python3 avenida/tools/smoke/quadrilha_check.py --servidor   # o Gangs.Init de verdade com o Carry, o Economy, o Combat e a Invasion: a entrega vira ponto
     python3 avenida/tools/smoke/quadrilha_check.py --script     # só imprime o script Luau que seria enviado
@@ -400,83 +400,71 @@ local ok, err = pcall(function()
 	local function wants(good, why) if not good then table.insert(r.wrong, why) end end
 	player:SetAttribute("LessMotion", true)
 
-	-- 1) o painel da semana: sem quadrilhas publicadas ele é o de sempre; com elas, duas páginas que se alternam sozinhas
+	-- 1) o painel das quadrilhas e a tela dos outros três, com a pessoa da tela (o LocalPlayer de mentira): a linha VOCÊ e a troca de lugar com movimento
 	local boards = buildNode(TREE, map)
 	local data = Instance.new("Folder")
 	data.Name, data.Parent = "Ranking", ReplicatedStorage
 	local function publish(name, list) data:SetAttribute(name, HttpService:JSONEncode(list)) end
+	local me = player.UserId
 	publish("Now", { { Id = 9, Name = "Rica", Value = 5e9 } })
-	publish("Week", { { Id = 1, Name = "Bia_Relampago", Value = 48210 }, { Id = 2, Name = "Duda", Value = 31000 }, { Id = 3, Name = "Zeca", Value = 900 } })
+	publish("Thieves", { { Id = 21, Name = "Bia_Relampago", Value = 48 }, { Id = 22, Name = "Duda", Value = 31 }, { Id = 23, Name = "Zeca", Value = 20 }, { Id = 24, Name = "Caio", Value = 9 } })
+	publish("Here", { [tostring(me)] = { Now = 1500, Thieves = 4, Time = 3600 } })
+	local function slot(name, place) return boards[name].Screen:FindFirstChildOfClass("SurfaceGui").Paper[(if place <= 3 then "Card" else "Row") .. place] end
 	local function shown(name)
 		local gui = boards[name].Screen:FindFirstChildOfClass("SurfaceGui")
 		local list, badges, crowns = {}, 0, 0
 		for i = 1, 10 do
-			local line = gui["Row" .. i]
-			if line.Visible then table.insert(list, line.Place.Text .. " " .. line.PlayerName.Text .. " " .. line.Value.Text) end
-			local badge = line:FindFirstChild("GangBadge")
+			local line = slot(name, i)
+			if line.PlayerName.Text ~= "" then table.insert(list, i .. " " .. line.PlayerName.Text .. " " .. line.Value.Text) end
+			local badge = line.Photo:FindFirstChild("GangBadge")
 			if badge then badges += 1 crowns += if badge:FindFirstChild("Crown") then 1 else 0 end
 		end
-		return { title = gui.Title.Text, rows = list, status = if gui.Status.Visible then gui.Status.Text else "", badges = badges, crowns = crowns }
+		local you = gui.Paper.You
+		return { rows = list, status = if gui.Status.Visible then gui.Status.Text else "", badges = badges, crowns = crowns, you = if you.Visible then you.Left.Text .. " / " .. you.Right.Text else "" }
 	end
-	Config.Gang.Flip = 1.5
 	local Boards = require(Client.RankingBoards)
 	Boards.Start()
-	task.wait(1.8)
-	r.old = shown("Board_Week")
+	task.wait(0.3)
+	r.none = shown("Board_Gangs")
 	publish("Gangs", {})
-	local function waitTitle(title) local t0 = os.clock() while shown("Board_Week").title ~= title and os.clock() - t0 < 6 do task.wait(0.05) end return shown("Board_Week") end
-	r.empty = waitTitle("QUADRILHAS DA SEMANA")
+	task.wait(0.2)
+	r.empty = shown("Board_Gangs")
 	publish("Gangs", { { Id = "g1", Look = "Bonde,Pastel,Pombo,1", Value = 312 }, { Id = "g2", Look = "Primos,Capivara,Capivara,4", Value = 207 }, { Id = "g3", Look = "???", Value = 88 } })
+	publish("GangsHere", { g2 = 207 })
 	data:SetAttribute("Crown", "g2")
 	player:SetAttribute("Gang", "g2")
-	r.gangs = waitTitle("QUADRILHAS DA SEMANA")
-	r.thieves = waitTitle("LADRÕES DA SEMANA")
-	r.other = shown("Board_Now")
-	-- a virada, com movimento: as fileiras se fecham e voltam ao tamanho exato
-	local screen = boards.Board_Week.Screen:Clone()
-	screen.Parent = boards
+	task.wait(0.2)
+	r.gangs, r.thieves, r.other = shown("Board_Gangs"), shown("Board_Thieves"), shown("Board_Now")
+	-- com movimento, de perto: a quarta passa a terceira. Ela sai do lugar de baixo, sobe e acaba no lugar certo; o número rola até o fim
 	player:SetAttribute("LessMotion", nil)
 	local eye = Instance.new("Camera")
-	eye.CFrame, eye.Parent = CFrame.new(screen.Position + Vector3.new(-20, 0, 0), screen.Position), Workspace
+	local screen = boards.Board_Thieves.Screen
+	eye.CFrame, eye.Parent = CFrame.new(screen.Position + screen.CFrame.LookVector * 30, screen.Position), Workspace
 	Workspace.CurrentCamera = eye
-	r.camera = Workspace.CurrentCamera ~= nil
-	local gui = screen:FindFirstChildOfClass("SurfaceGui")
-	local turn = Boards.Pages(screen, data, 1)
-	local size, place = gui.Row2.Size, gui.Row2.Position
-	local thin, busy = 1, false
-	local watch = task.spawn(function() while true do thin = math.min(thin, gui.Row2.Size.Y.Scale / size.Y.Scale) task.wait() end end)
-	local t0 = os.clock()
-	task.spawn(turn)
-	task.wait(0.1)
-	turn() -- no meio da virada: não começa outra
-	publish("Week", { { Id = 1, Name = "Bia_Relampago", Value = 99999 } }) -- chegou dado no meio
-	while gui.Row3.PlayerName.Text ~= "..." and os.clock() - t0 < 5 do task.wait() end
-	task.wait(0.8)
-	r.flip = { thin = thin, seconds = os.clock() - t0, title = gui.Title.Text, same = gui.Row2.Size == size and gui.Row2.Position == place, name = gui.Row1.PlayerName.Text }
-	turn()
-	r.back = { gui.Title.Text, gui.Row1.PlayerName.Text .. " " .. gui.Row1.Value.Text, gui.Row1.Size == size, gui.Row1:FindFirstChild("GangBadge") == nil, gui.Row2.Visible }
+	local card, home = slot("Board_Thieves", 3), slot("Board_Thieves", 3).Position
+	local far, seen = 0, {}
+	local watch = task.spawn(function() while true do far = math.max(far, (card.Position.Y.Offset - home.Y.Offset)) seen[card.Value.Text] = true task.wait() end end)
+	publish("Thieves", { { Id = 21, Name = "Bia_Relampago", Value = 48 }, { Id = 22, Name = "Duda", Value = 31 }, { Id = 24, Name = "Caio", Value = 26 }, { Id = 23, Name = "Zeca", Value = 20 } })
+	task.wait(1.6)
 	task.cancel(watch)
-	-- para o estudo: o painel cheio, antes, no meio e depois da virada
-	local function picture(name) out.shots[name] = { w = 513, h = 385, lang = "pt", tree = round(dump(gui)) } end
+	local steps = 0
+	for _ in seen do steps += 1 end
+	r.swap = { far = far, steps = steps, rows = shown("Board_Thieves").rows, home = card.Position == home }
+	-- para o estudo: os quatro cheios
 	local many, bands = {}, {}
 	for i, name in { "Bia_Relampago", "Duda", "Zeca", "ninafujona", "Caio", "TéoVeloz", "LiaDoPastel", "pipoca22", "Rafa", "Juju_BR" } do
-		many[i] = { Id = i, Name = name, Value = 482100 // (i * i) }
+		many[i] = { Id = 20 + i, Name = name, Value = 482100 // (i * i) }
 	end
 	for i, look in { "Primos,Capivara,Capivara,5", "Bonde,Pastel,Pombo,1", "Turma,Bueiro,Gato,3", "Firma,Madrugada,Coroa,6", "Sindicato,Caramelo,Raio,2", "Galera,Coxinha,Coxinha,4", "Cla,Tatu,Tatu,7", "Liga,Bigode,Mascara,8", "Time,Chinelo,Porco,1", "Trupe,Soneca,Caveira,5" } do
 		bands[i] = { Id = "b" .. i, Look = look, Value = 460 - i * i * 4 }
 	end
-	publish("Week", many)
+	for _, name in { "Now", "Thieves", "Time" } do publish(name, many) end
 	publish("Gangs", bands)
-	data:SetAttribute("Crown", "b1")
-	player:SetAttribute("Gang", "b1")
-	picture("painel_ladroes")
-	task.spawn(turn)
-	task.wait(0.52)
-	picture("painel_virando")
-	task.wait(1.4)
-	picture("painel_quadrilhas")
-	data:SetAttribute("Crown", "g2")
-	player:SetAttribute("Gang", "g2")
+	task.wait(1.5)
+	for _, name in { "Board_Now", "Board_Thieves", "Board_Time", "Board_Gangs" } do
+		out.shots["painel_" .. name] = { w = 930, h = 720, lang = "pt", tree = round(dump(boards[name].Screen.Gui)) }
+	end
+	r.full = shown("Board_Gangs").rows
 
 	-- 2) a bandeira no portão, com cada cerca, e o emblema na placa
 	Workspace.Plots:Destroy()
@@ -643,18 +631,19 @@ def check_mundo(result):
 
     row(not result.get("fatal"), "o roteiro do mundo foi até o fim", result.get("fatal"))
     row(not r.get("wrong"), "as peças nascem soltas do mundo (sem colisão) e o que não é do bando fica sem marca", r.get("wrong"))
-    old = r.get("old") or {}
-    row(old.get("title") == "TOP DA SEMANA" and len(old.get("rows") or []) == 3 and old.get("badges") == 0, "sem quadrilhas publicadas, o painel da semana é o de sempre e não vira", old)
+    none = r.get("none") or {}
+    row(none.get("status") == "Carregando..." and none.get("rows") == [] and none.get("you") == " / Monte o seu bando no MENU!", "sem o placar publicado, o painel das quadrilhas diz que está carregando e convida", none)
     empty = r.get("empty") or {}
-    row(empty.get("title") == "QUADRILHAS DA SEMANA" and empty.get("rows") == [] or empty.get("rows") == {} and empty.get("status", "").startswith("Nenhuma ainda"), "semana sem nenhuma quadrilha: a página diz como montar a sua", empty)
+    row(empty.get("status") == "Nenhuma ainda. Monte a sua no MENU!" and empty.get("rows") == [], "sem nenhuma na semana ele diz onde montar", empty)
     gangs = r.get("gangs") or {}
-    row(gangs.get("rows") == ["1 BONDE DO PASTEL 312 pts", "2 OS PRIMOS DA CAPIVARA 207 pts", "3 ... 88 pts"] and gangs.get("badges") == 2 and gangs.get("crowns") == 1, "a página das quadrilhas: lugar, emblema, nome e pontos; a coroa na campeã", gangs)
+    row(gangs.get("rows") == ["1 BONDE DO PASTEL 312 pts", "2 OS PRIMOS DA CAPIVARA 207 pts", "3 ... 88 pts"] and gangs.get("badges") == 2 and gangs.get("crowns") == 1 and gangs.get("you") == "SEU BANDO: 2º lugar / mais 105 pts para o 1º",
+        "o painel das quadrilhas: o nome, o emblema, a coroa da campeã e a linha SEU BANDO", gangs)
     thieves = r.get("thieves") or {}
-    row(thieves.get("title") == "LADRÕES DA SEMANA" and thieves.get("badges") == 0 and len(thieves.get("rows") or []) == 3, "e volta sozinha para a dos ladrões, sem sobra de emblema", thieves)
-    row((r.get("other") or {}).get("title") == "OS MAIS RICOS", "o outro painel não muda", r.get("other"))
-    flip = r.get("flip") or {}
-    row(r.get("camera") is True and flip.get("thin", 1) < 0.35 and flip.get("same") is True and flip.get("title") == "QUADRILHAS DA SEMANA" and flip.get("name") == "BONDE DO PASTEL", "a virada fecha e abre cada fileira, e o tamanho volta exato", [r.get("camera"), flip])
-    row(r.get("back") == ["LADRÕES DA SEMANA", "Bia_Relampago $100 mil", True, True, False] or (r.get("back") or [None])[0] == "LADRÕES DA SEMANA" and r["back"][2:] == [True, True, False], "o dado que chegou no meio da virada aparece na página dele", r.get("back"))
+    row(thieves.get("rows") == ["1 Bia_Relampago 48", "2 Duda 31", "3 Zeca 20", "4 Caio 9"] and thieves.get("badges") == 0 and thieves.get("you") == "VOCÊ: 4 roubos / mais 1 roubo para o Top 10", "o dos ladrões, com a linha VOCÊ", thieves)
+    row((r.get("other") or {}).get("rows") == ["1 Rica $5B"], "e o dos mais ricos", r.get("other"))
+    swap = r.get("swap") or {}
+    row((swap.get("far") or 0) > 40 and (swap.get("steps") or 0) >= 4 and swap.get("home") is True and (swap.get("rows") or [])[2:] == ["3 Caio 26", "4 Zeca 20"], "quem passou desliza do lugar de baixo para o de cima, com o número rolando, e acaba certo", swap)
+    row(len(r.get("full") or []) == 10, "dez quadrilhas cabem", r.get("full"))
     flags = r.get("flags") or []
     row(len(flags) == 4 and all(f["x"] < -5 and 7 < f["y"] < 10 and f["z"] > 33 and f["out"] > 0.6 and f["up"] > 0.99 and f["faces"] >= 2 for f in flags), "a bandeira fica fora do vão do portão, na altura dos olhos da câmera, com o emblema virado para a praça", flags)
     row(all(f["parts"] <= 22 for f in flags), "no máximo 22 peças por bandeira", [f["parts"] for f in flags])

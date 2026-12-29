@@ -226,6 +226,19 @@ def bumps(ground, points):
     return out
 
 
+def over_plaza(ground, points):
+    """A mesma linha, com um ponto no alto da praça quando ela passa reto por ali: sem ele o pé ia pela altura das duas pontas e afundava no mármore."""
+    out = [points[0]]
+    for a, b in zip(points, points[1:]):
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        t = -(a[0] * dx + a[1] * dz) / max(dx * dx + dz * dz, 1e-9)  # onde ela passa mais perto do meio da praça
+        middle = (a[0] + dx * t, a[1] + dz * t)
+        if 0.1 < t < 0.9 and ground.height(*middle) - max(ground.height(*a), ground.height(*b)) > 0.25:
+            out.append(middle)
+        out.append(b)
+    return out
+
+
 def manhole(roots):
     """(x, z) do meio do bueiro da primeira quadra da avenida."""
     found = []
@@ -252,7 +265,7 @@ def routes(roots):
         lines[f"Casa{j}"] = ground.through([stage(j), HUB])
         for k in range(1, count + 1):
             if k != j:
-                lines[f"Casa{j}_{k}"] = ground.through([stage(j), gate(k)])
+                lines[f"Casa{j}_{k}"] = over_plaza(ground, ground.through([stage(j), gate(k)]))
     x, z = manhole(roots)
     lines["Bueiro"] = bumps(ground, ground.through([HUB, (x - HOLE - 5, z), (x - HOLE, z)]))  # chega de frente para ele
     for sid, (x, z) in sorted(tills(roots).items()):

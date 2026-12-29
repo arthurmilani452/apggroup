@@ -11,6 +11,7 @@
 	O efeito do dono: um modelo ReplicatedStorage/VFX/MelhoriaBase toca no lugar da batida (docs/animacoes-do-dono.md).
 	  BaseUp.Before(tipo, id, state) -> função(ok)?   o PanelKit.Buy avisa que vai pedir a compra: guarda a cópia da peça de agora
 	  BaseUp.Bought(dados)                            o servidor confirmou (Event "Bought")
+	  BaseUp.Given(dados)                             a primeira entrega: vem um nível de presente (Event "FirstDelivery", gift = o nível)
 	  BaseUp.Play(tipo, nível, filma?)                a festa agora, na própria base (as conferências)
 	  BaseUp.Guest(plot, chega?, com?, depois?) -> larga()   a casa inteira de um ladrão rival, ou de quem está fora do jogo (Game/Neighbors): cai do céu
 	                                                  quando chega, treme e some numa nuvem quando se vai; depois() = acabou, por bem ou por mal
@@ -771,6 +772,16 @@ function BaseUp.Before(kind: string, _: string?, state: any): ((boolean) -> ())?
 	end
 end
 
+-- a base de presente (a primeira entrega; Game/Newcomer): ninguém abriu a janela de comprar, então a cópia da base de agora é guardada aqui. O "Bought" que
+-- vem Config.Start.Gift.Wait segundos depois toca a festa, com a câmera
+function BaseUp.Given(data: any)
+	local level = if type(data) == "table" then tonumber(data.gift) else nil
+	local answer = if level then BaseUp.Before("Level", nil, { Farm = level - 1 }) else nil
+	if answer then
+		answer(true)
+	end
+end
+
 function BaseUp.Bought(data: any)
 	local kind = if type(data) == "table" then data.kind else nil
 	if not BaseUpRules.Kind(kind) then
@@ -995,6 +1006,6 @@ function BaseUp.Start()
 	end
 end
 
-BaseUp.On = { Bought = BaseUp.Bought }
+BaseUp.On = { Bought = BaseUp.Bought, FirstDelivery = BaseUp.Given }
 
 return BaseUp

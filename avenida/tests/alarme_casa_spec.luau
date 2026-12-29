@@ -954,7 +954,7 @@ return function(t)
 	local function code(state: { [string]: any }, reply: any): any
 		local w = owner()
 		local shared = w.services.ReplicatedStorage:FindFirstChild("Shared")
-		for _, name in { "NatalScreenRules", "CodeRules", "RobberyRules", "HeistRules", "CutRules", "OpeningRules" } do
+		for _, name in { "NatalScreenRules", "CodeRules", "RobberyRules", "HeistRules", "CutRules", "CombatRules", "OpeningRules" } do
 			new("ModuleScript", name, { Parent = shared })
 			w.modules[name] = t.require("ReplicatedStorage/Shared/" .. name)
 		end

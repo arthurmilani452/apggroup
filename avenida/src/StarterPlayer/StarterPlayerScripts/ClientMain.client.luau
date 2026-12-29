@@ -1080,6 +1080,10 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		PoliceFX.On(data)
 	elseif kind == "TrainSlam" then
 		TrainFX.On(data)
+	elseif kind == "FirstDelivery" and type(data) == "table" and data.gift then
+		-- a base cresce de presente: a câmera é a da festa dela (o BaseUp), e o cartão da entrega vem depois
+		DeliveryCard.HoldForOrbit(Config.Start.Gift.Wait + 1)
+		toast(Locale.T("GIFT_BASE"), "good", true)
 	elseif kind == "FirstDelivery" then
 		DeliveryCard.HoldForOrbit()
 		-- 2 s girando em volta da casa enquanto o dinheiro cai (não roda com nocaute, malote ou alarme)

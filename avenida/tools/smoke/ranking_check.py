@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Confere o ranking dos mais ricos num servidor do Roblox de verdade (Open Cloud, Luau Execution).
+Confere os painéis de líderes (os mais ricos, os ladrões da semana e o tempo de jogo) num servidor do Roblox de verdade (Open Cloud, Luau Execution).
 
     python3 avenida/tools/smoke/ranking_check.py            # roda e confere (sai com 1 se algo falhar)
     python3 avenida/tools/smoke/ranking_check.py --script   # só imprime o script Luau que seria enviado
 
 O molde do museum_check: os módulos de verdade de avenida/src no lugar dos do lugar publicado e jogadores falsos (tabela com UserId e um
-corpo), e os dois painéis da praça montados pelo gerador de agora. O dinheiro anda pelo código do jogo (Economy, Carry) e o Top 10 vai e volta pelo OrderedDataStore do Roblox, sempre nos stores
+corpo), e os quatro painéis montados pelo gerador de agora. O dinheiro anda pelo código do jogo (Economy, Carry) e o Top 10 vai e volta pelo OrderedDataStore do Roblox, sempre nos stores
 com "_check" no fim do nome (nunca os de verdade); no fim as linhas da conferência são apagadas. A tela dos painéis é o RankingBoards de
-verdade, rodado na sessão. Não exercitado aqui: a lista de jogadores desenhada pelo Roblox (a sessão não tem jogador), o desenho dos
-painéis na tela e o tempo das voltas de gravar e ler.
+verdade, rodado na sessão, e no fim o peso de tudo com sete pessoas. Não exercitado aqui: a lista de jogadores desenhada pelo Roblox (a sessão não tem
+jogador), o desenho dos painéis na tela, a linha VOCÊ (tests/lideres_tela_spec) e o tempo das voltas de gravar e ler. As quadrilhas: quadrilha_check.
 """
 import json
 import os
@@ -39,7 +39,7 @@ def game_sources():
 
 
 def boards_tree():
-    """A pasta Ranking (os dois painéis da praça), montada agora pelo gerador: Inst."""
+    """A pasta Ranking (os quatro painéis), montada agora pelo gerador: Inst."""
     sys.path.insert(0, os.path.join(game_check.AVENIDA, "builder"))
     import ranking
 
@@ -87,7 +87,7 @@ local quiet = { FireClient = function() end, FireAllClients = function() end }
 local Registry = require(GameFolder.Registry)
 Registry.Remotes = { Event = quiet, Effect = quiet, State = quiet, Buy = {},
 	NotifyPlayer = function() end, NotifyAll = function(key, args) table.insert(notes, key .. ":" .. tostring(args.name)) end }
-Registry.Data = { Get = function(p) return p.profile end }
+Registry.Data = { Get = function(p) return p.profile end, PlayTimeNow = function(p) return p.played or 0 end }
 Registry.RateLimit = { Allow = function() return true end }
 Registry.Plots = { Of = function(p) return p.plot end, IsInside = function() return true end, IndexOf = function() return 1 end, Rebuild = function() end, SetSignAttributes = function() end }
 local events = {}
@@ -150,10 +150,12 @@ local function shown(name)
 	local gui = boards[name].Screen:FindFirstChildOfClass("SurfaceGui")
 	local list = {}
 	for i = 1, 10 do
-		local line = gui["Row" .. i]
-		if line.Visible then table.insert(list, line.Place.Text .. " " .. line.PlayerName.Text .. " " .. line.Value.Text) end
+		local line = gui.Paper[(if i <= 3 then "Card" else "Row") .. i]
+		if line.PlayerName.Text ~= "" then table.insert(list, i .. " " .. line.PlayerName.Text .. " " .. line.Value.Text) end
 	end
-	return { rows = list, status = if gui.Status.Visible then gui.Status.Text else "", font = gui.Title.Font.Name, sibling = gui.ZIndexBehavior.Name, face = gui.Face.Name }
+	local sign = boards[name].Header:FindFirstChildOfClass("SurfaceGui")
+	return { rows = list, status = if gui.Status.Visible then gui.Status.Text else "", font = sign.Title.Font.Name, title = sign.Title.Text, sibling = gui.ZIndexBehavior.Name, face = gui.Face.Name,
+		size = { gui.Paper.AbsoluteSize.X, gui.Paper.AbsoluteSize.Y }, canvas = { gui.AbsoluteSize.X, gui.AbsoluteSize.Y }, turns = gui.Paper.Turns.Text, count = #gui:GetDescendants() }
 end
 -- o boneco em cima do painel: medidas a partir do ponto Statue
 local function doll()
@@ -206,7 +208,7 @@ local week = Rules.WeekKey(os.time(), C.UtcOffset)
 local realOpen = Ranking.Open
 local function wipe()
 	for _, id in { ANA, BIA, CAIO, 1 } do
-		for _, name in { C.NowStore, C.WeekPrefix .. week } do
+		for _, name in { C.NowStore, C.ThievesPrefix .. week, C.TimeStore } do
 			pcall(function() realOpen(name):RemoveAsync(tostring(id)) end)
 		end
 	end
@@ -215,13 +217,18 @@ end
 local ok, err = pcall(function()
 	wipe()
 	task.wait(1)
-	RankingBoards.Draw(boards.Board_Now.Screen, nil, nil)
-	r.loading = shown("Board_Now")
-	RankingBoards.Draw(boards.Board_Now.Screen, "[]", nil)
-	r.empty = shown("Board_Now")
-	RankingBoards.Draw(boards.Board_Now.Screen, "isto não é uma lista", nil)
-	r.garbage = shown("Board_Now")
+	local read = folder:GetAttribute("Now") -- a primeira leitura do servidor pode já ter chegado
+	folder:SetAttribute("Now", nil)
 	RankingBoards.Start()
+	task.wait(0.2)
+	r.loading = shown("Board_Now")
+	folder:SetAttribute("Now", "[]")
+	task.wait(0.2)
+	r.empty = shown("Board_Now")
+	folder:SetAttribute("Now", "isto não é uma lista")
+	task.wait(0.2)
+	r.garbage = shown("Board_Now")
+	folder:SetAttribute("Now", read)
 	-- 1) a lista do canto e o que conta como ganho, pelo caminho do jogo
 	local ana = fake(ANA, "AnaCheck")
 	ana.profile.Data.Vault = 40.5
@@ -241,7 +248,7 @@ local ok, err = pcall(function()
 	Carry.Give(ana, { Kind = "loot", Amount = 750, ShopId = "Pastelaria", Item = "Coxinha", Rarity = "Raro" })
 	local t0 = os.clock()
 	while Carry.IsCarrying(ana) and os.clock() - t0 < 5 do task.wait(0.1) end
-	r.delivery = { done = not Carry.IsCarrying(ana), earned = ana.profile.Data.Week.Earned, key = ana.profile.Data.Week.Key == week }
+	r.delivery = { done = not Carry.IsCarrying(ana), earned = ana.profile.Data.Week.Earned, key = ana.profile.Data.Week.Key == week, heists = ana.profile.Data.Week.Heists }
 	rig:Destroy()
 	ana.Character = nil
 	-- comprar gasta, mas não desconta do ganho
@@ -252,8 +259,10 @@ local ok, err = pcall(function()
 		stat = stat(ana) == math.floor(ana.profile.Data.Wallet + ana.profile.Data.Vault) }
 	-- semana virou: chave velha no save
 	local bia = fake(BIA, "BiaCheck")
-	bia.profile.Data.Week = { Key = "2020-01", Earned = 9e9 }
+	bia.profile.Data.Week = { Key = "2020-01", Earned = 9e9, Heists = 900 }
 	Ranking.Earned(bia, 321)
+	r.turnHeists = bia.profile.Data.Week.Heists
+	for _ = 1, 4 do Ranking.Heist(bia) end
 	r.turn = bia.profile.Data.Week
 	-- a renda da base conta sozinha (o laço do Economy, de segundo em segundo)
 	local e0 = bia.profile.Data.Week.Earned
@@ -264,17 +273,35 @@ local ok, err = pcall(function()
 	-- 2) gravar e ler de verdade (stores "_check"). Primeira leitura: ninguém é avisado
 	task.wait(1)
 	Ranking.ReadAll()
-	r.first = board("Now") ~= nil and board("Week") ~= nil and type(folder:GetAttribute("UpdatedAt")) == "number"
+	r.first = board("Now") ~= nil and board("Thieves") ~= nil and board("Time") ~= nil and type(folder:GetAttribute("UpdatedAt")) == "number"
 	table.clear(notes)
 	online = { ana, bia }
 	bia.profile.Data.Wallet = 8e12
+	ana.played, bia.played = 7384, 95000
 	Ranking.WriteAll()
-	r.read = readUntil(function() return has("Now", ANA) and has("Now", BIA) and has("Week", ANA) and has("Week", BIA) end)
+	online = {} -- o que aparece agora veio mesmo do DataStore, e não de quem está no servidor
+	r.read = readUntil(function() return has("Now", ANA) and has("Now", BIA) and has("Thieves", ANA) and has("Thieves", BIA) and has("Time", ANA) and has("Time", BIA) end)
+	r.stored = { realOpen(C.TimeStore):GetAsync(tostring(ANA)), realOpen(C.ThievesPrefix .. week):GetAsync(tostring(BIA)) }
+	online = { ana, bia }
+	Ranking.Live()
 	local place, row = has("Now", ANA)
-	local _, weekRow = has("Week", ANA)
-	r.row = row and { place = place, name = row.Name, value = row.Value, want = math.floor(ana.profile.Data.Wallet + ana.profile.Data.Vault), week = weekRow and weekRow.Value }
+	local _, heistRow = has("Thieves", ANA)
+	r.row = row and { place = place, name = row.Name, value = row.Value, want = math.floor(ana.profile.Data.Wallet + ana.profile.Data.Vault), heists = heistRow and heistRow.Value }
 	task.wait(0.5)
-	r.screens = { now = shown("Board_Now"), week = shown("Board_Week"), want = Rules.Short((has("Now", ANA) and row.Value) or 0) }
+	r.screens = { now = shown("Board_Now"), thieves = shown("Board_Thieves"), time = shown("Board_Time"), gangs = shown("Board_Gangs"), want = Rules.Short((has("Now", ANA) and row.Value) or 0) }
+	-- ao vivo: sem uma chamada de DataStore, a ordem e os valores mudam na hora, e só o que mudou é publicado
+	local calls = 0
+	Ranking.Open = function(name) calls += 1 return realOpen(name) end
+	local texts = { folder:GetAttribute("Thieves"), folder:GetAttribute("Time") }
+	bia.profile.Data.Wallet = 9.5e12
+	Ranking.Live()
+	task.wait(0.3)
+	r.live = { calls = calls, first = has("Now", BIA), rows = shown("Board_Now").rows, still = folder:GetAttribute("Thieves") == texts[1] and folder:GetAttribute("Time") == texts[2],
+		here = HttpService:JSONDecode(folder:GetAttribute("Here"))[tostring(BIA)] }
+	bia.profile.Data.Wallet = 8e12
+	Ranking.Live()
+	Ranking.Open = realOpen
+	Statue.Set(ANA)
 	r.simple = waitDoll(function() return true end) -- sem roupa: a do AnaCheck (uma conta que não existe) deu erro
 	table.sort(notes)
 	table.sort(events)
@@ -303,6 +330,19 @@ local ok, err = pcall(function()
 	Ranking.OnPlayerRemoving(bia)
 	task.wait(3)
 	r.left = { got = realOpen(C.NowStore):GetAsync(tostring(BIA)), want = want }
+
+	-- a riqueza dos últimos níveis não cabe num inteiro do placar: vai comprimida e volta igual, em primeiro
+	bia.profile.Data.Wallet = 3.4e21
+	online = { bia }
+	Ranking.WriteAll()
+	online = {}
+	r.huge = { ok = readUntil(function()
+		local at, row = has("Now", BIA)
+		return at == 1 and math.abs(row.Value / 3.4e21 - 1) < 1e-6
+	end), kept = tostring(realOpen(C.NowStore):GetAsync(tostring(BIA))) }
+	task.wait(0.3)
+	r.huge.shown = shown("Board_Now").rows[1]
+	pcall(function() realOpen(C.NowStore):RemoveAsync(tostring(BIA)) end)
 
 	-- 5) save que não carregou não vai para o ranking
 	local caio = fake(CAIO, "CaioCheck")
@@ -347,6 +387,46 @@ local ok, err = pcall(function()
 	r.dressed = doll()
 	Statue.Set(nil)
 	r.gone = doll() == nil
+
+	-- 8) o peso, com sete pessoas no servidor: a volta ao vivo do servidor, uma novidade na tela e o que vai pela rede
+	Statue.Set = function() end
+	local crowd = {}
+	for i = 1, 7 do
+		local p = fake(-24250100 - i, "Gente" .. i .. "Check")
+		p.profile.Data.Wallet, p.played = 1e6 * i, 3600 * i
+		p.profile.Data.Week = { Key = week, Earned = 0, Heists = 10 * i }
+		crowd[i] = p
+	end
+	online = crowd
+	Ranking.Live()
+	local rounds = 200
+	local t2 = os.clock()
+	for k = 1, rounds do
+		crowd[k % 7 + 1].profile.Data.Wallet += 5e6 -- toda volta alguém passa alguém
+		Ranking.Live()
+	end
+	local moving = (os.clock() - t2) / rounds
+	t2 = os.clock()
+	for _ = 1, rounds do Ranking.Live() end
+	local quietly = (os.clock() - t2) / rounds
+	task.wait(0.5)
+	t2 = os.clock()
+	local spare = boards.Board_Now.Screen:Clone()
+	spare.Gui.Paper:Destroy()
+	local view = RankingBoards.Open(spare, "Board_Now")
+	local build = os.clock() - t2
+	local list = {}
+	for i = 1, 10 do list[i] = { Id = i, Name = "Nome" .. i, Value = 1e6 * (11 - i), Mine = false } end
+	view.Show(list, nil)
+	t2 = os.clock()
+	for k = 1, rounds do
+		list[1], list[2] = list[2], list[1]
+		list[5].Value += k
+		view.Show(list, nil)
+	end
+	r.weight = { live = moving * 1000, idle = quietly * 1000, build = build * 1000, show = (os.clock() - t2) / rounds * 1000,
+		bytes = #(folder:GetAttribute("Now") or "") + #(folder:GetAttribute("Thieves") or "") + #(folder:GetAttribute("Time") or "") + #(folder:GetAttribute("Here") or "") }
+	online = {}
 end)
 r.err = if ok then false else tostring(err)
 online = {}
@@ -374,38 +454,48 @@ def check(result):
     row(r.get("notEarned") == 0 and c.get("moved") == 40 and c.get("earned") == 0 and c.get("stat") == 9e12 + 40,
         f"recolher o cofre não é ganho, e a lista não muda ({c})")
     d = r.get("delivery") or {}
-    row(d.get("done") is True and d.get("key") is True and 750 <= (d.get("earned") or 0) <= 770,
-        f"a entrega soma no ganho da semana ({d})")
+    row(d.get("done") is True and d.get("key") is True and 750 <= (d.get("earned") or 0) <= 770 and d.get("heists") == 1,
+        f"a entrega soma no ganho e conta um roubo na semana ({d})")
     b = r.get("buy") or {}
     row(b.get("ok") is True and (b.get("spent") or 0) > 0 and (b.get("earned") or 0) >= (d.get("earned") or 1e18) and b.get("stat") is True,
         f"comprar gasta da lista do canto, mas não diminui o ganho da semana ({b})")
     t = r.get("turn") or {}
     row(re.fullmatch(r"\d{4}-\d\d", t.get("Key") or "") is not None and t.get("Key") != "2020-01" and 321 <= (t.get("Earned") or 0) < 750, f"semana virou: zera e conta só na nova ({t})")
+    row(r.get("turnHeists") == 0 and t.get("Heists") == 4, f"e os roubos dela também ({r.get('turnHeists')}, {t.get('Heists')})")
     row((r.get("farm") or 0) >= 1, f"a renda da base conta como ganho ({r.get('farm')})")
-    row(r.get("first") is True, "a primeira leitura publica as duas listas e a hora")
+    row(r.get("first") is True, "a primeira leitura publica as três listas e a hora")
     m = r.get("row") or {}
-    row(r.get("read") is True and m.get("name") == "AnaCheck" and 0 <= (m.get("want") or 0) - (m.get("value") or 0) <= 60 and (m.get("week") or 0) >= 750,
-        f"grava e lê no OrderedDataStore de conferência: o jogador aparece no Top com o nome e o valor certos (want é o de agora: a base rendeu enquanto isso) ({m})")
-    row(r.get("notes") == "RANKING_ENTERED:AnaCheck RANKING_ENTERED:BiaCheck RANKING_ENTERED_WEEK:AnaCheck RANKING_ENTERED_WEEK:BiaCheck" and r.get("again") == 0
-        and len(re.findall(r"top10_(?:geral|semana):", r.get("events") or "")) == 4,
-        f"aviso só para quem entrou, uma vez, com o nome público ({r.get('notes')}; de novo: {r.get('again')})")
+    row(r.get("read") is True and m.get("name") == "AnaCheck" and 0 <= (m.get("want") or 0) - (m.get("value") or 0) <= 60 and m.get("heists") == 1 and r.get("stored") == [7384, 4],
+        f"grava e lê no OrderedDataStore de conferência: o jogador aparece no Top com o nome e o valor certos (want é o de agora: a base rendeu enquanto isso) ({m}, {r.get('stored')})")
+    row(r.get("notes") == "" and r.get("again") == 0 and "top10" not in (r.get("events") or ""),
+        f"lista com lugar sobrando: ninguém é avisado que entrou (com ela cheia: ranking_server_spec) ({r.get('notes')}; {r.get('events')})")
+    v = r.get("live") or {}
+    row(v.get("calls") == 0 and v.get("first") == 1 and (v.get("rows") or [""])[0].startswith("1 BiaCheck $9.5T") and v.get("still") is True and (v.get("here") or {}).get("Time") == 95000,
+        f"ao vivo: quem passou sobe na hora, na lista e na tela, sem falar com o DataStore, e os painéis que não mudaram ficam quietos ({v})")
     f = r.get("failing") or {}
     row(f.get("ok") is True and f.get("same") is True and f.get("stat") is True, f"ranking com DataStore falhando: nada quebra e o painel fica como estava ({f})")
     g = r.get("left") or {}
     row(g.get("got") is not None and g.get("got") == g.get("want") and (r.get("leaveFast") or 9) < 0.05, f"saiu e gravou, sem segurar a saída ({g}, {r.get('leaveFast')} s)")
+    h = r.get("huge") or {}
+    row(h.get("ok") is True and h.get("shown") == "1 BiaCheck $3.4Sx", f"três sextilhões e pouco, num OrderedDataStore de verdade: em primeiro, com o valor certo ({h})")
     row(r.get("noSave") is True, "save que não carregou não entra no ranking")
     o = r.get("other") or {}
     row(o.get("name") == "Roblox", f"quem está em outro servidor aparece com o nome público da conta ({o})")
     sc = r.get("screens") or {}
-    now, wk = sc.get("now") or {}, sc.get("week") or {}
+    now, wk, tm = sc.get("now") or {}, sc.get("thieves") or {}, sc.get("time") or {}
     row((r.get("loading") or {}).get("status") == "Loading..." and not (r.get("loading") or {}).get("rows") and (r.get("empty") or {}).get("status") == "Nobody yet. Be the first!"
         and (r.get("garbage") or {}).get("status") == "Loading...", f"painel sem leitura diz que está carregando; lista vazia chama o primeiro ({r.get('loading')})")
-    row((now.get("rows") or [""])[0] == f"1 AnaCheck {sc.get('want')}" and len(now["rows"]) >= 2 and now["rows"][1].startswith("2 BiaCheck $") and now.get("status") == ""
-        and (wk.get("rows") or [""])[0].startswith("1 AnaCheck $"), f"painel recebe as linhas ({now.get('rows')}; {wk.get('rows')})")
-    row(now.get("face") == "Front" and now.get("sibling") == "Sibling" and now.get("font") == "GothamBlack", f"a tela do painel é a da frente ({now.get('face')}, {now.get('font')})")
+    row((now.get("rows") or [""])[0] == "1 AnaCheck " + str(sc.get("want")).replace(",", ".") and len(now["rows"]) >= 2 and now["rows"][1].startswith("2 BiaCheck $") and now.get("status") == ""
+        and wk.get("rows") == ["1 BiaCheck 4", "2 AnaCheck 1"] and tm.get("rows") == ["1 BiaCheck 26h 23min", "2 AnaCheck 2h 03min"], f"painel recebe as linhas ({now.get('rows')}; {wk.get('rows')}; {tm.get('rows')})")
+    row(re.match(r"resets in \d+[dhm]", wk.get("turns") or "") is not None and now.get("turns") == "", f"o dos ladrões diz quando a semana vira ({wk.get('turns')})")
+    row(all((b.get("face"), b.get("sibling"), b.get("font")) == ("Front", "Sibling", "LuckiestGuy") for b in (now, wk, tm)), f"a tela do painel é a da frente ({now.get('face')}, {now.get('font')})")
+    row(now.get("canvas") == [930, 720] and now.get("size") == [930, 720], f"a tela tem a medida em que o RankingBoards desenha ({now.get('canvas')}, {now.get('count')} objetos)")
+    w = r.get("weight") or {}
+    row(0 < (w.get("live") or 0) < 2 and (w.get("idle") or 9) < 1 and (w.get("show") or 9) < 2 and (w.get("bytes") or 1e9) < 4000,
+        "o peso com 7 pessoas: " + ", ".join(f"{k} {round(x, 3)}" for k, x in w.items()) + " (ms por volta; bytes de todas as listas juntas)")
 
     def stands(d):
-        return bool(d) and d["count"] == 1 and d["loose"] == 0 and d["scripts"] == 0 and d["crown"] and abs(d["low"]) < 0.06 and 5 < d["top"] < 8 \
+        return bool(d) and d["count"] == 1 and d["loose"] == 0 and d["scripts"] == 0 and d["crown"] and abs(d["low"]) < 0.1 and 7 < d["top"] < 10.5 \
             and abs(d["x"]) < 0.4 and abs(d["z"]) < 0.6 and d["facing"] > 0.95 and d["crownUp"] > 0.3 and d["crownOff"] < 0.25
 
     row(stands(r.get("simple")) and not r["simple"]["human"], f"boneco do primeiro sem roupa: o simples, de coroa, em pé em cima do painel ({r.get('simple')})")

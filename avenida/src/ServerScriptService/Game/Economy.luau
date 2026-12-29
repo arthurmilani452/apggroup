@@ -571,6 +571,25 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 	Economy.Push(player)
 end
 
+-- um nível da base de presente (o Newcomer, na primeira entrega): o save muda agora, sem cobrar nada; a base, a festa e o aviso vêm `wait` segundos depois.
+-- Devolve o nível novo (nil = não deu)
+function Economy.Grant(player: Player, wait: number): number?
+	local data = dataOf(player)
+	if not data then
+		return nil
+	end
+	local level = PurchaseRules.Grant(data)
+	task.delay(wait, function()
+		if player.Parent and dataOf(player) == data then
+			local ok, err = pcall(onBought, player, "Level", nil, data)
+			if not ok then
+				warn("[Economy] o presente da base falhou:", err)
+			end
+		end
+	end)
+	return level
+end
+
 local function handleBuy(player: Player, kind: any, id: any): (boolean, string?)
 	-- primeiro o RateLimit (todo pedido passa por ele, até os malformados), depois a validação
 	if not Registry.RateLimit.Allow(player, "Buy", Config.Economy.BuyRate) then
