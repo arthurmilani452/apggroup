@@ -98,6 +98,19 @@ function BaseUpRules.Pick(child: string, floor: number?, name: string, level: nu
 	return LevelRules.IsTower(before) ~= LevelRules.IsTower(level) or (not LevelRules.IsTower(level) and LevelRules.Gives(before).House ~= LevelRules.Gives(level).House)
 end
 
+-- a base que cresceu na câmera: de que altura para cima ela enquadra e quanto, na queda; whole = há mais prédio embaixo, e no fim a câmera recua até ver tudo
+function BaseUpRules.View(top: number): { low: number, tall: number, whole: number? }
+	local window = B.Kinds.Level.Window
+	return if top > window then { low = top - window, tall = window, whole = top } else { low = 0, tall = math.max(top, 20) }
+end
+
+-- quanto a câmera já recuou (0 a 1) no instante t da festa; pull = os segundos a mais que ela tem para isso
+function BaseUpRules.Back(t: number, pull: number): number
+	local from = BaseUpRules.Land() + 0.2
+	local u = math.clamp((t - from) / (BaseUpRules.Total() + pull - 0.3 - from), 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
 function BaseUpRules.Total(): number
 	return B.Shake + B.Puff + B.Fall + B.Bounce + B.Stay
 end

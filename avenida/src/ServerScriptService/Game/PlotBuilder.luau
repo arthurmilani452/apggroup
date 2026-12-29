@@ -1255,7 +1255,7 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	local decor = swapModel("Muralha" .. level, ctx.base, m, false)
 	if decor then
 		stepped(decor, step, false)
-		for _, part in labeled(decor, "P2_Vidro") do
+		for _, part in labeled(decor, "P2" .. "_Vidro") do
 			part.Transparency = LevelBook.Glass
 		end
 		if LevelRules.CrossesBack(farm) then -- o puxadinho, ou o anexo do prédio, está no meio do muro de trás

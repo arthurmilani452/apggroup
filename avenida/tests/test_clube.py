@@ -8,7 +8,7 @@ import pytest
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHARED = os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared")
 ART = os.path.join(HERE, "..", "art")
-NOMES = ("comunidade", "curtir")
+NOMES = ("comunidade", "curtir", "favoritar")
 
 
 def _read(*path):
@@ -41,7 +41,7 @@ def test_an_old_drawing_stands_in_until_the_new_one_is_sent():
     looks = re.search(r"\n\tLooks = \{(.+?)\n\t\}", _read(SHARED, "ClubLook.luau"), re.S).group(1)
     rows = re.findall(r"Icons = \{ (.+?) \}", looks)
     ids = _read(SHARED, "AssetIds.luau")
-    assert len(rows) == 2
+    assert len(rows) == 3
     for row in rows:
         names = re.findall(r'"(\w+)"', row)
         assert names[0] in NOMES

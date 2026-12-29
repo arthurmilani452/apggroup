@@ -1736,6 +1736,7 @@ local AssetIds: { [string]: string } = {
 	corrida = "rbxassetid://107794410285077",
 	coxinha = "rbxassetid://88729991433455",
 	curtir = "rbxassetid://85709020903936",
+	favoritar = "",
 	danca = "rbxassetid://121487928768227",
 	decod_comum = "rbxassetid://126308764319650",
 	decod_epico = "rbxassetid://117184215431297",
@@ -2747,6 +2748,19 @@ function BaseUpRules.Pick(child: string, floor: number?, name: string, level: nu
 	end
 	-- a casa da frente (só a madeira tem) e o que mora na porta dela
 	return LevelRules.IsTower(before) ~= LevelRules.IsTower(level) or (not LevelRules.IsTower(level) and LevelRules.Gives(before).House ~= LevelRules.Gives(level).House)
+end
+
+-- a base que cresceu na câmera: de que altura para cima ela enquadra e quanto, na queda; whole = há mais prédio embaixo, e no fim a câmera recua até ver tudo
+function BaseUpRules.View(top: number): { low: number, tall: number, whole: number? }
+	local window = B.Kinds.Level.Window
+	return if top > window then { low = top - window, tall = window, whole = top } else { low = 0, tall = math.max(top, 20) }
+end
+
+-- quanto a câmera já recuou (0 a 1) no instante t da festa; pull = os segundos a mais que ela tem para isso
+function BaseUpRules.Back(t: number, pull: number): number
+	local from = BaseUpRules.Land() + 0.2
+	local u = math.clamp((t - from) / (BaseUpRules.Total() + pull - 0.3 - from), 0, 1)
+	return u * u * (3 - 2 * u)
 end
 
 function BaseUpRules.Total(): number
@@ -8884,6 +8898,7 @@ return ClipRig
 return {
 	Looks = {
 		Club = { Tone = "Raro", Icons = { "comunidade", "mi_presentes", "presente" } },
+		Fav = { Tone = "Epico", Icons = { "favoritar", "kit_i_estrela", "mi_estrela" } },
 		Like = { Tone = "Evento", Icons = { "curtir", "cara_4" } },
 	} :: { [string]: { Tone: string, Icons: { string } } },
 	Card = {
@@ -8906,12 +8921,13 @@ return {
 	Puro: o Game/Club manda, as telas (Club, ClubCard e a faixa da janela PRESENTES) desenham.
 	Quem é do grupo ganha Cookies biscoitos de ouro, uma vez na vida, e Each a mais no que entrega roubado das lojas enquanto for. O like não dá nada: o jogo
 	não consegue ver quem curtiu, e a regra do Roblox não deixa dar prêmio por isso.
-	O campo Club do save: Paid = já recebeu os biscoitos; Asked e Liked = quantas vezes já viu o convite e o lembrete de curtir.
+	O campo Club do save: Paid = já recebeu os biscoitos; Asked, Liked e Faved = quantas vezes já viu o convite, o lembrete de curtir e o de favoritar; Star =
+	já favoritou pela janela que o jogo abre (dono, 29/12: para achar o jogo e voltar amanhã). Favoritar também não dá nada.
 	  ClubRules.Clean(save)          { Paid, Asked, Liked } sem nada torto (sempre uma tabela nova)
 	  ClubRules.Percent()            5; ClubRules.Times(membro) o mesmo em quantas vezes (1 ou 1,05)
 	  ClubRules.Mine(rated)          a nota rápida já teve a vez dela? rated = o Rated do save quando a visita começou: enquanto ela ainda vem (RateRules),
 	                                 a visita é dela. Só o PRIMEIRO convite da vida passa na frente: quase ninguém volta no dia seguinte
-	  ClubRules.Card(fatos)          o cartão desta entrega: "Club" (o convite), "Like" (o de curtir) ou nil. O convite vem primeiro; o de curtir espera ele
+	  ClubRules.Card(fatos)          o cartão desta entrega: "Club" (o convite), "Like" (o de curtir), "Fav" (o de favoritar) ou nil. O convite vem primeiro; o de curtir espera ele
 	                                 acabar, também dentro da visita. Quem é do grupo, ou já ganhou e saiu, nunca vê o convite
 	  ClubRules.Seen(save, cartão)   ele apareceu: conta mais um e devolve quantos já foram
 	  ClubRules.Pay(save)            marca que recebeu. false = já tinha recebido
@@ -8924,7 +8940,7 @@ local Config = require(script.Parent.Config)
 
 local ClubRules = {}
 
-export type Save = { Paid: boolean, Asked: number, Liked: number }
+export type Save = { Paid: boolean, Asked: number, Liked: number, Faved: number, Star: boolean }
 export type Facts = {
 	Good: boolean, -- esta entrega foi boa (RateRules.Good)
 	Goods: number, -- quantas boas já teve nesta visita, com esta
@@ -8935,6 +8951,8 @@ export type Facts = {
 	Out: boolean, -- a tela olhou, e ele não é do grupo
 	Seconds: number, -- o tempo de jogo somado nas visitas
 	Save: Save,
+	Fav: boolean?, -- o de favoritar já apareceu nesta visita
+	Since: number?, -- há quantos segundos apareceu o outro cartão desta visita (nil = nenhum)
 }
 
 local C = Config.Club
@@ -8945,7 +8963,7 @@ end
 
 function ClubRules.Clean(raw: any): Save
 	local box = if type(raw) == "table" then raw else {}
-	return { Paid = box.Paid == true, Asked = whole(box.Asked), Liked = whole(box.Liked) }
+	return { Paid = box.Paid == true, Asked = whole(box.Asked), Liked = whole(box.Liked), Faved = whole(box.Faved), Star = box.Star == true }
 end
 
 function ClubRules.Percent(): number
@@ -8960,16 +8978,27 @@ function ClubRules.Mine(rated: any): boolean
 	return type(rated) == "number" and rated ~= 0 and rated ~= 1
 end
 
-function ClubRules.Card(x: Facts): string?
+-- o de favoritar o jogo (a estrela da página): só para quem ainda não favoritou por aqui, uma vez por visita e longe do outro cartão. Não dá prêmio nenhum
+local function star(x: Facts): string?
+	local save, F = x.Save, C.Fav
+	local rested = not (x.Seen or x.Taken) or (x.Since ~= nil and x.Since >= F.Gap)
+	return if x.Good and x.Goods >= C.Invite.Good and x.Grown and (x.Mine or x.Taken == true) and not x.Fav and not save.Star and save.Faved < F.Most and x.Seconds >= F.After and rested then "Fav" else nil
+end
+
+local function first(x: Facts): string?
 	local invites = x.Out and not x.Save.Paid and x.Save.Asked < C.Invite.Most
-	local first = invites and x.Save.Asked == 0 and not x.Taken
-	if not (x.Good and x.Grown and (x.Mine or first)) or x.Seen then
+	local soon = invites and x.Save.Asked == 0 and not x.Taken
+	if not (x.Good and x.Grown and (x.Mine or soon)) or x.Seen then
 		return nil
 	end
 	if invites then
 		return if x.Goods >= C.Invite.Good then "Club" else nil
 	end
 	return if x.Seconds >= C.Like.After and x.Save.Liked < C.Like.Most then "Like" else nil
+end
+
+function ClubRules.Card(x: Facts): string?
+	return first(x) or star(x)
 end
 
 function ClubRules.Seen(save: Save, card: any): number
@@ -8979,6 +9008,9 @@ function ClubRules.Seen(save: Save, card: any): number
 	elseif card == "Like" then
 		save.Liked += 1
 		return save.Liked
+	elseif card == "Fav" then
+		save.Faved += 1
+		return save.Faved
 	end
 	return 0
 end
@@ -12561,10 +12593,11 @@ Config.BaseUp = {
 	Tilt = 3.2, Jolt = 0.16, -- a antiga tremendo: graus e studs
 	Blend = 0.3, Out = 0.45, Fov = 58, Drift = 12, Push = 0.14, Quake = 0.55, -- a câmera: entra, volta, lente, gira (graus), chega perto (parte) e treme na batida
 	Kinds = {
-		-- a base inteira sobe de nível: caem do céu só as peças que chegam agora (BaseUpRules.Pick); View = o tamanho do que a câmera enquadra (a altura é a do prédio)
+		-- a base inteira sobe de nível: caem do céu só as peças que chegam agora (BaseUpRules.Pick); View = o tamanho do que a câmera enquadra (a altura é a do prédio).
+		-- Prédio mais alto que Window: a câmera vê só o alto dele, onde o andar cai, e depois da batida recua (mais Pull s) até mostrar o prédio inteiro
 		Level = {
 			Names = { "Tower", "House", "Casa", "Door", "Porta", "Locks", "Trava", "Fence", "Gate" }, Film = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 },
-			Height = 60, Hop = 2.2, Spread = 0.12, Eye = { Far = 0.95, Add = 14, Up = 15 }, Notes = 30, Puffs = 10, View = { 52, 62 },
+			Height = 60, Hop = 2.2, Spread = 0.12, Eye = { Far = 0.95, Add = 14, Up = 15 }, Notes = 30, Puffs = 10, View = { 52, 62 }, Window = 70, Pull = 0.9,
 		},
 		House = { Names = { "House", "Casa", "Door", "Porta", "Locks", "Trava" }, Film = { 2, 3, 4 }, Height = 52, Hop = 2.2, Spread = 0.45, Eye = { Far = 1.05, Add = 10, Up = 17 }, Notes = 26, Puffs = 7 },
 		Fence = { Names = { "Fence", "Gate" }, Film = { 1, 3 }, Height = 30, Hop = 1.6, Spread = 0.03, Eye = { Far = 0.72, Add = 12, Up = 36 }, Notes = 24, Puffs = 8 },
@@ -16308,11 +16341,13 @@ Config.Club = {
 	Group = 869887016, -- Critter Club Studios
 	Cookies = 3, Each = 0.05,
 	Invite = { Good = 2, Most = 3 }, -- o convite: a partir de tantas entregas boas na visita, e tantas vezes na vida (cada uma numa visita)
+	Fav = { After = 420, Gap = 180, Most = 3 }, -- o de favoritar: a partir de tantos segundos de jogo (somados), longe do outro cartão da visita (s), e tantas vezes na vida
 	Like = { After = 900, Most = 2 }, -- o de curtir: a partir de tantos segundos de jogo, somando as visitas, e tantas vezes na vida
 	Retry = 3, Tries = 4, -- o Roblox não respondeu se a pessoa é do grupo: pergunta de novo daqui a tanto (s), tantas vezes
 	Again = 60, -- (s) ele respondeu que não, ou desistiu: só depois disto o servidor pergunta de novo
 	UseRate = 4, -- pedidos ao remoto Club por segundo por jogador
 	Event = "comunidade_entrou", -- Analytics: alguém entrou no grupo pela janela do jogo
+	EventStar = "favoritou", -- Analytics: a pessoa disse sim na janela de favoritar
 	EventCard = "comunidade_cartao", -- Analytics: um dos cartõezinhos apareceu (valor: quantas vezes ela já viu; campo cartao: comunidade ou curtir)
 }
 
@@ -17338,6 +17373,7 @@ Config.Crown = {
 	-- onde ela paira em cada casa, no frame da casa (studs): { a altura do pé dela, o Z (a cumeeira), o tamanho }. O pé fica acima da boca da
 	-- chaminé, que é o mais alto de cada telhado (13,15 / 14,95 / 16,95 / 23,95)
 	Seat = { { 13.6, -9.05, 1 }, { 15.4, -10.05, 1.05 }, { 17.4, -11.05, 1.1 }, { 24.5, -12.05, 1.3 }, { 1.6, 0, 1.5 } }, -- o último é o do prédio (Shared/LevelRules.Roof): só o quanto acima do telhado e o tamanho
+	Tower = { From = 40, Grow = 1 / 130, Most = 2.2 }, -- no prédio ela cresce com a altura: a partir de From studs, Grow por stud, até Most vezes
 	Event = "coroa_tomada", -- Analytics (valor: quantas a pessoa já tomou; campo: de = jogador ou vizinho)
 }
 -- Como a coroa aparece (StarterPlayerScripts/CrownFX). O tempo do voo é o Config.Crown.Fly
@@ -19873,7 +19909,14 @@ function CrownRules.Fly(t: number): (number, number, number)
 	return 1, 1 - squash * math.cos(q * math.pi * 2.5) * (1 - q) ^ 2, 1
 end
 
-function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t: number): (number, number, number, number, number, number, number)
+-- o tamanho dela em cima de um prédio de `roof` studs: cresce com ele, para se ver da avenida (Config.Crown.Tower)
+function CrownRules.Size(base: number, roof: number): number
+	local T = Config.Crown.Tower
+	return base * math.clamp(1 + (roof - T.From) * T.Grow, 1, T.Most)
+end
+
+-- size = o tamanho dela na casa nova, em vezes o de um prédio baixo: a grande pede a câmera mais longe
+function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t: number, size: number?): (number, number, number, number, number, number, number)
 	local L = Config.CrownLook
 	local u = CrownRules.Fly(t)
 	local x, y, z = CrownRules.Arc(from[1], from[2], from[3], to[1], to[2], to[3], u)
@@ -19886,7 +19929,8 @@ function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t
 	local s, mid = ease(u), math.sin(math.pi * u)
 	-- começa atrás dela, na direção do voo, e acaba na frente da casa nova, um pouco de lado; no meio ela foge da câmera, que corre atrás
 	local back = L.Chase[1] + 10 * mid
-	local side, up, ahead = L.End[1], L.End[2], L.End[3]
+	local big = math.max(1, size or 1)
+	local side, up, ahead = L.End[1] * big, L.End[2] * big, L.End[3] * big
 	local ex, ez = front[1] * ahead + front[2] * side, front[2] * ahead - front[1] * side
 	local ox, oy, oz = -dx * back * (1 - s) + ex * s, L.Chase[2] + (up - L.Chase[2]) * s, -dz * back * (1 - s) + ez * s
 	-- as duas pontas podem ser quase opostas: a câmera dá a volta por fora dela, sem passar por dentro
@@ -19898,7 +19942,8 @@ function CrownRules.Chase(from: { number }, to: { number }, front: { number }, t
 		ox, oz = ox / flat * least, oz / flat * least
 	end
 	local lens = L.Lens[1] + (L.Lens[3] - L.Lens[1]) * s + (L.Lens[2] - (L.Lens[1] + L.Lens[3]) / 2) * mid
-	return x + ox, y + 4 + oy, z + oz, x, y + 4 - L.Look * s, z, lens
+	local middle = 4 * (1 + (big - 1) * s)
+	return x + ox, y + middle + oy, z + oz, x, y + middle - L.Look * s, z, lens
 end
 
 return CrownRules
@@ -62372,6 +62417,9 @@ return {
 		LIKE_ASK = "CURTIU?",
 		LIKE_SAY = "DEIXA O SEU LIKE NA PÁGINA DO JOGO!",
 		LIKE_OK = "BELEZA!",
+		FAV_ASK = "TÁ GOSTANDO?",
+		FAV_SAY = "FAVORITA E ACHA O JOGO FÁCIL AMANHÃ!",
+		FAV_GO = "FAVORITAR",
 
 		-- o PAINEL DO DONO (AdminPanel, AdminNote e Game/Admin): só o dono do jogo vê o painel. O recado dele, o aviso de quem saiu e o do VIP, todo mundo pode ver
 		ADM_SEAL = "DONO",
@@ -64322,6 +64370,9 @@ return {
 		LIKE_ASK = "LIKED IT?",
 		LIKE_SAY = "LEAVE A LIKE ON THE GAME PAGE!",
 		LIKE_OK = "COOL!",
+		FAV_ASK = "HAVING FUN?",
+		FAV_SAY = "FAVORITE IT AND FIND IT EASILY TOMORROW!",
+		FAV_GO = "FAVORITE",
 
 		-- o PAINEL DO DONO (AdminPanel, AdminNote e Game/Admin): só o dono do jogo vê o painel. O recado dele, o aviso de quem saiu e o do VIP, todo mundo pode ver
 		ADM_SEAL = "OWNER",
@@ -78588,7 +78639,7 @@ local Registry = require(script.Parent.Registry)
 local Club = {}
 
 local C = Config.Club
-local CARDS = { Club = "comunidade", Like = "curtir" } -- o nome de cada cartão no registro
+local CARDS = { Club = "comunidade", Like = "curtir", Fav = "favoritar" } -- o nome de cada cartão no registro
 local PEEK = 0.5 -- (s) entre as olhadas de quem espera a pergunta que já está no ar
 
 export type Deps = {
@@ -78607,6 +78658,7 @@ export type Deps = {
 -- pergunta que está no ar e a hora em que dá para perguntar de novo; e se a entrada pelo jogo já foi para o registro
 type Visit = RateRules.Visit & {
 	Goods: number, Mine: boolean, Out: boolean?, Asked: { [string]: boolean }, Seen: boolean?, Member: boolean?, Asking: boolean?, Next: number?, Joined: boolean?,
+	Fav: boolean?, At: number?, -- o de favoritar já apareceu; a hora em que apareceu o outro
 }
 
 function Club.Make(deps: Deps)
@@ -78728,9 +78780,11 @@ function Club.Make(deps: Deps)
 		local visit = visitOf(player, data)
 		local good = RateRules.Good(visit, amount)
 		visit.Goods += if good then 1 else 0
+		local taken = deps.Taken ~= nil and deps.Taken(player)
+		visit.At = visit.At or (if taken then deps.Now() else nil) -- a nota rápida também conta como cartão da visita
 		local card = Rules.Card({
-			Good = good, Goods = visit.Goods, Grown = grown(data), Mine = visit.Mine, Taken = deps.Taken ~= nil and deps.Taken(player), Seen = visit.Seen == true, Out = visit.Out == true and not visit.Member,
-			Seconds = deps.PlayTime(player), Save = Rules.Clean(data.Club),
+			Good = good, Goods = visit.Goods, Grown = grown(data), Mine = visit.Mine, Taken = taken, Seen = visit.Seen == true, Out = visit.Out == true and not visit.Member,
+			Seconds = deps.PlayTime(player), Save = Rules.Clean(data.Club), Fav = visit.Fav, Since = if visit.At then deps.Now() - visit.At else nil,
 		})
 		if card then
 			visit.Asked[card] = true -- fica valendo: a tela pode esperar a vez dela até depois da próxima entrega
@@ -78745,14 +78799,32 @@ function Club.Make(deps: Deps)
 
 	function system.Seen(player: any, card: any)
 		local data, visit = dataOf(player), visits[player]
-		if not (data and visit) or visit.Seen or type(card) ~= "string" or not visit.Asked[card] then
+		if not (data and visit) or type(card) ~= "string" or not visit.Asked[card] or (if card == "Fav" then visit.Fav else visit.Seen) then
 			return
 		end
-		visit.Seen = true
+		if card == "Fav" then
+			visit.Fav = true
+		else
+			visit.Seen, visit.At = true, deps.Now()
+		end
 		local save = Rules.Clean(data.Club)
 		local times = Rules.Seen(save, card)
 		data.Club = save
 		deps.Log(player, C.EventCard, times, { cartao = CARDS[card] })
+	end
+
+	-- a pessoa disse sim na janela de favoritar do Roblox: ninguém pergunta de novo. É só a palavra da tela dela, e não vale prêmio nenhum
+	function system.Star(player: any)
+		local data, visit = dataOf(player), visits[player]
+		if not (data and visit and visit.Fav) then
+			return
+		end
+		local save = Rules.Clean(data.Club)
+		if not save.Star then
+			save.Star = true
+			data.Club = save
+			deps.Log(player, C.EventStar, save.Faved, nil)
+		end
 	end
 
 	function system.Times(player: any, kind: string): number
@@ -78802,7 +78874,7 @@ Club.Holds = safe("Holds")
 Club.State = safe("State")
 Club.OnPlayerRemoving = safe("OnPlayerRemoving")
 
-local CALLS = { Out = safe("Out"), Member = safe("Member"), Take = safe("Take"), Seen = safe("Seen") } -- o que a tela pode pedir
+local CALLS = { Out = safe("Out"), Member = safe("Member"), Take = safe("Take"), Seen = safe("Seen"), Star = safe("Star") } -- o que a tela pode pedir
 
 function Club.Init()
 	Registry.Remotes.Club.OnServerInvoke = function(player: Player, what: any, extra: any): (any, any)
@@ -98363,7 +98435,7 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	local decor = swapModel("Muralha" .. level, ctx.base, m, false)
 	if decor then
 		stepped(decor, step, false)
-		for _, part in labeled(decor, "P2_Vidro") do
+		for _, part in labeled(decor, "P2" .. "_Vidro") do
 			part.Transparency = LevelBook.Glass
 		end
 		if LevelRules.CrossesBack(farm) then -- o puxadinho, ou o anexo do prédio, está no meio do muro de trás
@@ -117268,7 +117340,7 @@ local random = Random.new()
 
 -- a cópia de uma peça da base: cada parte no frame do meio dela, no chão, virado como a base
 type Piece = { part: BasePart, at: Vector3, turn: CFrame, size: Vector3, x: Vector3, y: Vector3, z: Vector3 }
-type Rig = { folder: Folder, pieces: { Piece }, parts: { BasePart }, frames: { CFrame }, frame: CFrame, size: Vector3, tall: number, wide: number, view: { frame: CFrame, size: Vector3 }? } -- view = o que a câmera enquadra, se não for só a peça
+type Rig = { folder: Folder, pieces: { Piece }, parts: { BasePart }, frames: { CFrame }, frame: CFrame, size: Vector3, tall: number, wide: number, view: { frame: CFrame, size: Vector3 }?, whole: { frame: CFrame, size: Vector3 }? } -- view = o que a câmera enquadra, se não for só a peça; whole = o prédio inteiro, no fim
 type Show = {
 	kind: string, level: number, plot: Instance, row: any, stage: string, film: boolean,
 	home: number?, -- a peça fica no salão desta base (a máquina de dinheiro, com a casa por dentro)
@@ -117394,7 +117466,11 @@ local function rigOf(plot: Instance, kind: string, with: Instance?, level: numbe
 	local middle = CFrame.new((lo.X + hi.X) / 2, foot, (lo.Z + hi.Z) / 2)
 	local rig: Rig = { folder = folder, pieces = {}, parts = {}, frames = {}, frame = base * middle, size = Vector3.new(hi.X - lo.X, hi.Y - foot, hi.Z - lo.Z), tall = 1, wide = 1 }
 	local view = B.Kinds.Level.View
-	rig.view = if kind == "Level" then { frame = base * CFrame.new(0, 0, -14), size = Vector3.new(view[1], math.max(hi.Y, 20), view[2]) } else nil
+	if kind == "Level" then
+		local see = BaseUpRules.View(hi.Y)
+		rig.view = { frame = base * CFrame.new(0, see.low, -14), size = Vector3.new(view[1], see.tall, view[2]) }
+		rig.whole = if see.whole then { frame = base * CFrame.new(0, 0, -14), size = Vector3.new(view[1], see.whole, view[2]) } else nil
+	end
 	for i, f in found do
 		local rel = middle:ToObjectSpace(f.rel)
 		rig.pieces[i] = { part = f.part, at = rel.Position, turn = rel.Rotation, size = f.part.Size, x = rel.RightVector, y = rel.UpVector, z = rel.LookVector }
@@ -117643,8 +117719,8 @@ local function step(show: Show, t: number)
 end
 
 -- a câmera: olha a peça de frente, meio de lado, pelo primeiro lado livre; vai girando e chegando perto
-local function shotOf(rig: Rig, row: any): (number) -> CFrame
-	local from_ = rig.view or rig
+local function shotOf(rig: Rig, row: any, side: number?): ((number) -> CFrame, number) -- side = o lado já escolhido: o prédio inteiro (rig.whole), visto dali
+	local from_ = if side then rig.whole :: any else rig.view or rig
 	local size, frame = from_.size, from_.frame
 	local look = frame.Position + Vector3.yAxis * size.Y * 0.4
 	local camera = workspace.CurrentCamera
@@ -117660,7 +117736,7 @@ local function shotOf(rig: Rig, row: any): (number) -> CFrame
 		return flat * math.cos(up) + Vector3.yAxis * math.sin(up)
 	end
 	local best, bestTurn = -1, 0
-	for _, turn in TURNS do
+	for _, turn in if side then { side } else TURNS do
 		-- de fora para dentro: as caixas da própria peça não contam como parede
 		local dir = toward(math.rad(turn))
 		local near = look + dir * (math.max(size.X, size.Z) * 0.6)
@@ -117678,7 +117754,7 @@ local function shotOf(rig: Rig, row: any): (number) -> CFrame
 		local eased = u * u * (3 - 2 * u)
 		local turn = from + math.rad(B.Drift) * (eased - 0.5) * (if bestTurn < 0 then 1 else -1)
 		return CFrame.lookAt(look + toward(turn) * far * (1 - B.Push * eased), look)
-	end
+	end, bestTurn
 end
 
 -- a primeira cerca não tem antiga para tremer: começa já no fim do tremor
@@ -117849,13 +117925,19 @@ local function begin(show: Show)
 		run(show, 0)
 		return
 	end
-	local eye, total, t0 = shotOf(show.new :: Rig, show.row), BaseUpRules.Total() + B.Blend - early(show), os.clock()
+	local new = show.new :: Rig
+	local eye, side = shotOf(new, show.row)
+	local all = if new.whole then shotOf(new, show.row, side) else nil -- o prédio inteiro, no fim
+	local pull = if all then show.row.Pull else 0
+	local total, t0 = BaseUpRules.Total() + pull + B.Blend - early(show), os.clock()
 	local filmed = Cutscenes.Film(function(): (CFrame?, number?)
 		local t = os.clock() - t0
 		if t > total then
 			return nil, nil
 		end
-		return quake(eye(t / total), t, t - B.Blend - BaseUpRules.Land() + early(show)), B.Fov
+		local beat = t - B.Blend + early(show)
+		local at = eye(math.min(1, t / (total - pull)))
+		return quake(if all then at:Lerp(all(1), BaseUpRules.Back(beat, pull)) else at, t, beat - BaseUpRules.Land()), B.Fov
 	end, {
 		blend = B.Blend, out = B.Out, keep = KEEP,
 		skip = function()
@@ -124260,8 +124342,9 @@ return Club
         <Properties>
           <string name="Name">ClubCard</string>
           <string name="Source"><![CDATA[--[[
-	ClubCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os dois cartõezinhos da comunidade (Shared/ClubLook), no canto da nota rápida, um por visita:
+	ClubCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os três cartõezinhos da comunidade (Shared/ClubLook), no canto da nota rápida:
 	  "Club"  o convite: a caixa de presente com a patinha, o que vem nela e o botão ENTRAR, que abre a janela do Roblox (Club.Press);
+	  "Fav"   o de favoritar o jogo: FAVORITAR abre a janela do Roblox. Sem prêmio também;
 	  "Like"  o lembrete de curtir, com a mãozinha e o BELEZA!. Sem prêmio e sem pergunta: o jogo não vê quem curtiu, e vai igual para todo mundo.
 	Quem diz que é a hora é o servidor (Game/Club, no aviso da entrega); aqui ele espera a tela ficar livre, como a nota rápida, e sai na hora se começou
 	perseguição, roubo, cena ou painel. Fecha no X, no botão e num toque fora; ninguém tocou: some sozinho.
@@ -124300,7 +124383,7 @@ local C = UI.Colors
 local U = ClubLook.Card
 local NAME = ClubCard.Name
 local LEFT = Enum.TextXAlignment.Left
-local WORDS = { Club = { Title = "CLUB_ASK", Go = "CLUB_JOIN" }, Like = { Title = "LIKE_ASK", Go = "LIKE_OK" } } :: { [string]: { Title: string, Go: string } }
+local WORDS = { Club = { Title = "CLUB_ASK", Go = "CLUB_JOIN" }, Like = { Title = "LIKE_ASK", Go = "LIKE_OK", Say = "LIKE_SAY" }, Fav = { Title = "FAV_ASK", Go = "FAV_GO", Say = "FAV_SAY" } } :: { [string]: { Title: string, Go: string, Say: string? } }
 
 local player = Players.LocalPlayer
 local waiting = false
@@ -124315,9 +124398,35 @@ local function wanted(kind: string): boolean
 	return kind ~= "Club" or (Club.Mine() == false and Club.View() ~= nil)
 end
 
-local function tell(kind: string)
+local function tell(what: string, kind: string?)
 	task.spawn(pcall, function()
-		(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Club", 20) :: any):InvokeServer("Seen", kind)
+		(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Club", 20) :: any):InvokeServer(what, kind)
+	end)
+end
+
+-- a janela de favoritar é do Roblox (AvatarEditorService): serve para os itens e também para o lugar do jogo. Quem disse sim não vê mais o cartão
+local asking = false
+local function favorite()
+	if asking or game.PlaceId == 0 then
+		return
+	end
+	asking = true
+	task.spawn(function()
+		local ok = pcall(function()
+			local service = game:GetService("AvatarEditorService")
+			local answer: RBXScriptConnection
+			answer = service.PromptSetFavoriteCompleted:Connect(function(result: Enum.AvatarPromptResult)
+				answer:Disconnect()
+				asking = false
+				if result == Enum.AvatarPromptResult.Success then
+					tell("Star")
+				end
+			end)
+			service:PromptSetFavorite(game.PlaceId, Enum.AvatarItemType.Asset, true)
+		end)
+		if not ok then
+			asking = false
+		end
 	end)
 end
 
@@ -124341,8 +124450,9 @@ local function write(face: Frame, kind: string, x: number)
 		Name = "Title", Position = UDim2.fromOffset(x, top), Size = UDim2.fromOffset(wide - U.Cross / 2, U.Head), TextXAlignment = LEFT, StrokeThickness = 4.5, ZIndex = 6,
 	})
 	local y = top + U.Head + 6
-	if kind == "Like" then
-		text("Say", Locale.T("LIKE_SAY"), y - 3, wide, U.SayH, { TextColor3 = C.Paper, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, StrokeThickness = 3 })
+	local say = WORDS[kind].Say
+	if say then
+		text("Say", Locale.T(say), y - 3, wide, U.SayH, { TextColor3 = C.Paper, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, StrokeThickness = 3 })
 		return
 	end
 	PanelKit.Sticker(face, "Cookie", "biscoito_ouro", UDim2.fromOffset(x + U.Chip / 2, y + U.Chip / 2 - 1), U.Chip + 4, 6, -8)
@@ -124415,6 +124525,8 @@ function ClubCard.Show(kind: string)
 			close()
 			if kind == "Club" then
 				Club.Press()
+			elseif kind == "Fav" then
+				favorite()
 			end
 		end
 	end)
@@ -124449,7 +124561,7 @@ function ClubCard.Show(kind: string)
 		end)
 	end
 	UISound.Play("UiOpen")
-	tell(kind)
+	tell("Seen", kind)
 
 	task.spawn(function()
 		while not leaving do
@@ -129858,7 +129970,7 @@ function CrownFX.Seat(index: number): (CFrame?, number)
 	local _, _, lot = Kit.Plot(index)
 	local roof = LevelRules.Roof(tonumber(lot and lot:GetAttribute("BaseLevel")) or 1)
 	if roof > 0 then -- o prédio: em cima do enfeite do telhado, à vista da avenida inteira
-		return at * CFrame.new(door.X, roof + seat[1], LevelBook.Tower.Z), seat[3]
+		return at * CFrame.new(door.X, roof + seat[1], LevelBook.Tower.Z), CrownRules.Size(seat[3], roof)
 	end
 	return at * CFrame.new(door.X, seat[1], door.Z + seat[2]), seat[3]
 end
@@ -130107,12 +130219,13 @@ function CrownFX.Won(_: any): boolean
 		return false
 	end
 	local from, to, front = { f.From.X, f.From.Y, f.From.Z }, { f.To.X, f.To.Y, f.To.Z }, { f.Front.X, f.Front.Z }
+	local big = f.Grow / C.Seat[#C.Seat][3]
 	return Cutscenes.Film(function()
 		local t = os.clock() - f.T0
 		if t >= C.Scene or (flight ~= f and not f.Landed) then
 			return nil
 		end
-		local x, y, z, lx, ly, lz, lens = CrownRules.Chase(from, to, front, t)
+		local x, y, z, lx, ly, lz, lens = CrownRules.Chase(from, to, front, t, big)
 		return CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(lx, ly, lz)), lens
 	end, { blend = 0, out = L.Out, setup = title, keep = { AvenidaCinema = true } })
 end
