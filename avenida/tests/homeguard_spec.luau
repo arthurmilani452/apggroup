@@ -180,10 +180,10 @@ return function(t)
 	run(30)
 
 	-- pancadas: cai com as da mesma fase, fica tonto e volta inteiro
-	t.eq(R.Hurt(dog, 8, now), false, "a primeira não derruba")
-	t.eq(R.Hurt(dog, 8, now), false, "nem a segunda")
-	t.eq(R.Hurt(dog, 8, now), true, "a terceira derruba")
-	t.eq(R.Hurt(dog, 8, now), false, "caído não apanha")
+	t.eq(R.Hurt(dog, 19, now), false, "a primeira não derruba")
+	t.eq(R.Hurt(dog, 19, now), false, "nem a segunda")
+	t.eq(R.Hurt(dog, 19, now), true, "a terceira derruba")
+	t.eq(R.Hurt(dog, 19, now), false, "caído não apanha")
 	t.eq(dog.State, "down", "tonto")
 	thief.X, thief.Z = 0, 20
 	log = run(D.Down - 0.5, { thief })

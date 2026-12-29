@@ -255,7 +255,7 @@ return function(t)
 	local lost = 1 - run.Life
 	local mine = run.Hits[7].Seconds
 	run.Life = 1
-	ok, broke, good = R.Strike(run, 7, "Soco", 5, land + 1.1, gx, gz)
+	ok, broke, good = R.Strike(run, 7, "Soco", 5, land + 2, gx, gz)
 	t.check(ok and not good, "de frente, uma pancada comum")
 	t.check(math.abs(lost / (1 - run.Life) - 3) < 1e-6, "ali cada pancada vale por três")
 	t.check(math.abs(mine / (run.Hits[7].Seconds - mine) - 3) < 1e-6, "e conta por três para quem mais bateu")

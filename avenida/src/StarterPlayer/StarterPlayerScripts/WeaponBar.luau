@@ -2,16 +2,17 @@
 	WeaponBar (ModuleScript em StarterPlayer > StarterPlayerScripts)
 	A barra das armas no nosso estilo, no lugar da barra cinza do Roblox: o cinto do ladrão, com uma alça por arma que a pessoa tem e o punho na
 	frente. As guardadas ficam enfiadas no cinto, sem caixa nenhuma; a escolhida pula para fora, cresce, ganha a cor da arma e diz o nome dela, e a
-	alça dela fica vazia. Quem só tem o punho não vê barra nenhuma.
+	alça dela fica vazia. Quem só tem o punho não vê barra nenhuma. A fivela de cada alça é a pedra do minério da arma, e o fundo da escolhida tem a cor dele.
+	Dez armas não cabem no cinto do celular: a seta do fim vira a página, e ela vira sozinha para a arma escolhida aparecer.
 	No fim do cinto mora a bolsinha dos DECODIFICADORES: cada tipo que a pessoa tem espia para fora dela, com o número costurado na frente. Sem nenhum,
 	ela some; muda o número, dá um pulinho. Fica à vista também com o malote nas costas e para quem só tem o punho.
-	  • toque ou clique, teclas 1 a 7 e, no controle, LB e RB; escolher de novo a que está na mão volta para o punho
+	  • toque ou clique, teclas 1 a 9 e 0 (a décima) e, no controle, LB e RB; escolher de novo a que está na mão volta para o punho
 	  • depois de cada golpe uma sombra desce da escolhida até dar para bater de novo; na pistola, as balas no canto e, sem bala, ele enche de novo
 	  • some com o malote nas costas, no esconderijo, na gambiarra, no museu e em cima da esteira; nas cenas, some com a tela inteira
 	  WeaponBar.Start(screenGui)
 	  WeaponBar.Update(snapshot)    o State do servidor (os decodificadores)
 	  WeaponBar.Struck(arma)        o golpe saiu (AttackInput)
-	  WeaponBar.OnChange(função)    chama com a arma da mão e o visual raro dela (ou nil), agora e a cada troca (o botão de atacar do celular muda o desenho)
+	  WeaponBar.OnChange(função)    chama com a arma da mão, o visual raro dela (ou nil) e o degrau, agora e a cada troca (o botão de atacar do celular muda o desenho)
 	Quem precisa do lugar ou das teclas liga o atributo HandsBusy do jogador (a esteira, o museu, a gambiarra).
 	A ferramenta continua na mochila do Roblox: aqui só se pede ao Humanoid para pegar ou guardar. Quem dá e tira é o servidor.
 ]]
@@ -25,12 +26,13 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArmRules = require(Shared:WaitForChild("ArmRules"))
-local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
+local ArmPhoto = require(script.Parent:WaitForChild("ArmPhoto"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -46,23 +48,25 @@ local PICKED, STORED = { -7, 0.5, 0.5 }, { 0, 0.5, 0.4 } -- o desenho da arma: {
 local FIST = "Soco"
 local ORDER = ShopView.Weapons() -- na ordem da loja, o punho na frente
 local COLORS = Config.UI.Panel.Shop.CardColors
-local KEYS: { [Enum.KeyCode]: number } = {
-	[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7,
-}
-local PADS: { [Enum.KeyCode]: number } = { [Enum.KeyCode.ButtonL1] = -1, [Enum.KeyCode.ButtonR1] = 1 }
+local KEYS: { [string]: number } = { One = 1, Two = 2, Three = 3, Four = 4, Five = 5, Six = 6, Seven = 7, Eight = 8, Nine = 9, Zero = 10 } -- (pelo nome da tecla)
+local PADS: { [string]: number } = { ButtonL1 = -1, ButtonR1 = 1 }
 
-type Slot = { Button: TextButton, Tile: Frame, Lit: Frame, Icon: GuiObject, Loop: Frame, Shade: UIGradient, Fill: UIGradient, Ammo: TextLabel? }
+type Slot = { Button: TextButton, Tile: Frame, Lit: Frame, Icon: ImageLabel, Loop: Frame, Heart: Frame, Gem: Frame, Shade: UIGradient, Fill: UIGradient, Ammo: TextLabel? }
 
 local player = Players.LocalPlayer
 local bar: Frame? = nil
 local belt: Frame? = nil
 local name: TextLabel? = nil
 local slots: { [string]: Slot } = {}
-local list: { string } = {} -- as armas da barra, em ordem
+local list: { string } = {} -- as armas que a pessoa tem, em ordem
+local seen = "" -- as que estão no cinto agora
+local spots = 0 -- quantos lugares ele tem (com o da seta)
+local leaf: number? = nil -- a arma que a seta foi mostrar; nil = a página da escolhida
 local tools: { [string]: Tool } = {}
 local chosen = FIST
 local dressed: string? = nil -- o visual raro da que está na mão
-local listeners: { (string, string?) -> () } = {}
+local graded = 0 -- e o degrau dela
+local listeners: { (string, string?, number) -> () } = {}
 local named = 0
 local pouch: Frame? = nil -- a bolsinha dos decodificadores
 local decoders: { MenuRules.Pocket } = {} -- os que a pessoa tem, do melhor para o comum
@@ -137,8 +141,17 @@ local function strap(count: number, size: number)
 	belt = host
 end
 
+-- a pedra do minério: a fivela da alça
+local function setGem(slot: Slot, star: number)
+	local tone = ShopView.Tone(star)
+	slot.Gem.BackgroundColor3, slot.Heart.BackgroundColor3 = Color3.fromHex(tone[1]), Color3.fromHex(tone[1])
+	local shine = slot.Gem:FindFirstChild("Shine")
+	if shine then
+		(shine :: Frame).BackgroundColor3 = Color3.fromHex(tone[2])
+	end
+end
+
 local function build(id: string, order: number, size: number): Slot
-	local color = Color3.fromHex(COLORS[id] or "#FF9A2E")
 	local button, text = UI.bare({ Name = id, Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0, 1), Parent = bar }, "", function()
 		pick(id)
 	end)
@@ -147,19 +160,22 @@ local function build(id: string, order: number, size: number): Slot
 	local tile = UI.create("Frame", { Name = "Tile", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Skin = false, ZIndex = 1, Parent = button })
 	local k = size / W.Slot
 	local loop = leather({ Name = "Loop", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(BELT.LoopW * k, BELT.LoopH * k), Parent = button }, BELT.Loop, BELT.LoopRadius * k)
-	stitch(loop, UDim2.new(0.5, 0, 0, BELT.StitchH * 2 * k), k)
-	-- a escolhida: a peça grossa de brinquedo com o miolo da cor da arma
+	local gem = UI.create("Frame", {
+		Name = "Gem", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(W.Gem * k, W.Gem * k), Rotation = 45, Skin = false, ZIndex = 2, Parent = loop,
+	}, { UI.corner(3), UI.border(C.Ink, 2) })
+	UI.create("Frame", { Name = "Shine", Size = UDim2.fromScale(0.5, 0.5), Skin = false, ZIndex = 2, Parent = gem }, { UI.corner(2) }) -- a face de cima
+	-- a escolhida: a peça grossa de brinquedo com o miolo da cor do minério
 	local lit = UI.create("Frame", { Name = "Lit", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 1, Parent = tile })
 	Toy.Shadow(lit, 0.55, size * 0.1)
-	UI.create("Frame", { Name = "Heart", Position = UDim2.fromScale(0.08, 0.08), Size = UDim2.fromScale(0.84, 0.84), BackgroundColor3 = color, Skin = false, ZIndex = 1, Parent = lit }, { UI.corner(W.Radius * 0.7), UI.lid() })
+	local heart = UI.create("Frame", { Name = "Heart", Position = UDim2.fromScale(0.08, 0.08), Size = UDim2.fromScale(0.84, 0.84), Skin = false, ZIndex = 1, Parent = lit }, { UI.corner(W.Radius * 0.7), UI.lid() })
 	Toy.Slice(lit, "Frame", "moldura", { ZIndex = 2 }, size * W.FrameScale, C.Action)
 	local shade = curtain(tile, "Shade", C.Ink, 0.4, 5)
 	local fill = curtain(tile, "Reload", C.Orange, 0.35, 3)
-	local icon = UI.icon({
-		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(W.Icon, W.Icon), StrokeThickness = 1.5, ZIndex = 4, Parent = tile,
-	}, AssetIds[ShopView.WeaponIcons[id]], string.sub(Locale.T("WEAPON_" .. id), 1, 2))
+	local icon = Toy.Image(tile, "Icon", "", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(W.Icon, W.Icon), ScaleType = Enum.ScaleType.Fit, ZIndex = 4,
+	})
 	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
-		UI.label({ Name = "Key", Position = UDim2.fromOffset(-2, -5), Size = UDim2.fromOffset(W.KeyH, W.KeyH), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3.5, Text = tostring(order), ZIndex = 6, Parent = tile })
+		UI.label({ Name = "Key", Position = UDim2.fromOffset(-2, -5), Size = UDim2.fromOffset(W.KeyH, W.KeyH), Font = UI.TitleFont, TextColor3 = C.White, StrokeThickness = 3.5, Text = tostring(order % 10), ZIndex = 6, Parent = tile })
 	end
 	local ammo = nil
 	if Config.Weapons[id].Magazine then
@@ -167,7 +183,7 @@ local function build(id: string, order: number, size: number): Slot
 			Name = "Ammo", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 3, 1, 5), Size = UDim2.fromOffset(size * 0.6, W.KeyH + 4), Font = UI.TitleFont, StrokeThickness = 3.5, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 6, Parent = tile,
 		})
 	end
-	return { Button = button, Tile = tile, Lit = lit, Icon = icon, Loop = loop, Shade = shade, Fill = fill, Ammo = ammo }
+	return { Button = button, Tile = tile, Lit = lit, Icon = icon, Loop = loop, Heart = heart, Gem = gem, Shade = shade, Fill = fill, Ammo = ammo }
 end
 
 -- guardada: enfiada na alça. Na mão: pula do cinto, cresce e acende, e a alça fica vazia atrás dela
@@ -230,10 +246,10 @@ local function place()
 	local touch, scale = UserInputService.TouchEnabled, UI.currentScale()
 	local size = HudLayout.Slot(touch, scale)
 	local arms, bag = if host.Visible then #list else 0, pouch
-	local wide, room = HudLayout.Belt(Hud.Screen(Vector2.zero), arms, if bag and bag.Visible then #decoders else 0)
+	local wide, room = HudLayout.Belt(Hud.Screen(Vector2.zero), if arms > 0 then spots else 0, if bag and bag.Visible then #decoders else 0)
 	local tall = Vector2.new(wide, size + W.Rise)
 	local at = HudLayout.Of(Hud.Screen(tall, room))
-	host.Position, host.Size = UDim2.fromOffset(at.Dock.X, at.Dock.Y), UDim2.fromOffset(HudLayout.DockWidth(#list, touch, scale), tall.Y)
+	host.Position, host.Size = UDim2.fromOffset(at.Dock.X, at.Dock.Y), UDim2.fromOffset(HudLayout.DockWidth(spots, touch, scale), tall.Y)
 	Hud.Dock("Weapons", if arms > 0 or (room and not room.Up) then tall else nil, room)
 	if bag and room then
 		bag.Position, bag.Size = UDim2.fromOffset(at.Pouch.X + at.Pouch.W / 2, at.Pouch.Y + at.Pouch.H / 2), UDim2.fromOffset(room.W, size)
@@ -260,6 +276,13 @@ local function lookOf(id: string): string?
 	return if type(look) == "string" then look else nil
 end
 
+-- o degrau da arma: o do Soco fica no boneco (não é ferramenta)
+local function starOf(id: string): number
+	local tool, character = tools[id], player.Character
+	local star = if tool then tool:GetAttribute("Star") elseif id == FIST and character then character:GetAttribute("Fist") else nil
+	return math.clamp(tonumber(star) or 1, 1, Formulas.Stars())
+end
+
 local function sayName(id: string)
 	local label = name
 	if not label then
@@ -267,8 +290,8 @@ local function sayName(id: string)
 	end
 	named += 1
 	local mine = named
-	local look = ArmRules.Def(lookOf(id))
-	label.Text = UI.upper(Locale.T(if look then "ARM_" .. look.Id else "WEAPON_" .. id))
+	local look, star = ArmRules.Def(lookOf(id)), starOf(id)
+	label.Text = UI.upper(Locale.T(if look then "ARM_" .. look.Id else "WEAPON_" .. id) .. (if star > 1 then " · " .. Locale.T("ORE_" .. Formulas.StarOre(star).Id) else ""))
 	label.TextColor3 = if look then Color3.fromRGB(table.unpack(Config.Loot.Glow[look.Rarity])) else Color3.fromHex(COLORS[id] or "#FF9A2E")
 	label.Position = UDim2.fromOffset(Hud.Screen().W / 2, Hud.Ledge() - 2)
 	label.Visible = true
@@ -310,7 +333,17 @@ local function show()
 	end
 end
 
-local function refresh()
+-- a seta do fim do cinto: vira a página (na última, volta para a primeira)
+local more: TextButton? = nil
+local function turnButton(size: number, back: boolean, turn: () -> ()): TextButton
+	local button, text = UI.bare({ Name = "More", Size = UDim2.fromOffset(size, size), Position = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(1, 1), Parent = bar }, "", turn)
+	text.Visible = false
+	Toy.Image(button, "Arrow", "mi_seta", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.74, 0.74), Rotation = if back then 180 else 0, ScaleType = Enum.ScaleType.Fit, ZIndex = 4 })
+	return button
+end
+
+local refresh: () -> ()
+refresh = function()
 	local host = bar
 	if not host then
 		return
@@ -333,29 +366,45 @@ local function refresh()
 			table.insert(now, id)
 		end
 	end
-	local changed = table.concat(now, " ") ~= table.concat(list, " ")
+	local look, star = lookOf(hand), starOf(hand)
+	local swapped = hand ~= chosen or look ~= dressed or star ~= graded
+	if hand ~= chosen then
+		leaf = nil -- trocou de arma: o cinto vira para ela
+	end
+	local first, last, paged = HudLayout.Page(Hud.Screen(Vector2.zero), #now, leaf or table.find(now, hand) or 1)
+	local key = table.concat(now, " ", first, last)
+	local changed = key ~= seen or #now ~= #list
+	list = now
 	if changed then
 		for _, slot in slots do
 			slot.Button:Destroy()
 		end
 		table.clear(slots)
-		list = now
+		seen, spots = key, last - first + (if paged then 2 else 1)
 		local touch, scale = UserInputService.TouchEnabled, UI.currentScale()
 		local size = HudLayout.Slot(touch, scale)
-		strap(#list, size)
-		for i, id in list do
-			local slot = build(id, i, size)
-			slot.Button.Position = UDim2.new(0, (i - 1) * (size + W.Gap), 1, 0)
-			slots[id] = slot
+		strap(spots, size)
+		for i = first, last do
+			local slot = build(list[i], i, size)
+			slot.Button.Position = UDim2.new(0, (i - first) * (size + W.Gap), 1, 0)
+			slots[list[i]] = slot
+		end
+		if more then
+			more:Destroy()
+			more = nil
+		end
+		if paged then
+			more = turnButton(size, last == #list, function()
+				leaf = if last == #list then 1 else last + 1
+				refresh()
+			end)
 		end
 	end
-	local look = lookOf(hand)
-	local swapped = hand ~= chosen or look ~= dressed
-	chosen, dressed = hand, look
+	chosen, dressed, graded = hand, look, star
 	for id, slot in slots do
-		if slot.Icon:IsA("ImageLabel") then
-			slot.Icon.Image = ArmRules.Picture(AssetIds, lookOf(id), ShopView.WeaponIcons[id])
-		end
+		local grade = starOf(id)
+		ArmPhoto.Set(slot.Icon, id, grade, lookOf(id))
+		setGem(slot, grade)
 		dress(id, slot, changed)
 	end
 	refreshAmmo()
@@ -368,7 +417,7 @@ local function refresh()
 			sayName(hand)
 		end
 		for _, listener in listeners do
-			listener(hand, look)
+			listener(hand, look, star)
 		end
 	end
 end
@@ -417,6 +466,7 @@ local function onCharacter(character: Model)
 	for _, attribute in { "Carrying", "Hidden" } do
 		character:GetAttributeChangedSignal(attribute):Connect(show)
 	end
+	character:GetAttributeChangedSignal("Fist"):Connect(later) -- o Soco subiu de degrau
 	local backpack = player:WaitForChild("Backpack", 10)
 	if backpack then
 		watch(backpack)
@@ -458,13 +508,13 @@ function WeaponBar.Update(snapshot: any)
 	end
 end
 
-function WeaponBar.OnChange(listener: (string, string?) -> ())
+function WeaponBar.OnChange(listener: (string, string?, number) -> ())
 	table.insert(listeners, listener)
-	listener(chosen, dressed)
+	listener(chosen, dressed, math.max(1, graded))
 end
 
 function WeaponBar.Start(gui: ScreenGui)
-	-- a barra cinza do Roblox sai: as teclas 1 a 7 passam a ser daqui
+	-- a barra cinza do Roblox sai: as teclas dos números passam a ser daqui
 	task.spawn(function()
 		while not pcall(function()
 			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
@@ -485,14 +535,14 @@ function WeaponBar.Start(gui: ScreenGui)
 	end
 	-- outra tela, outro tamanho de quadradinho (no toque ele tem um mínimo): monta de novo
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		list = {}
+		seen = ""
 		refresh()
 	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject, taken: boolean)
 		if taken or not (bar and bar.Visible) or UserInputService:GetFocusedTextBox() ~= nil then
 			return
 		end
-		local number, step = KEYS[input.KeyCode], PADS[input.KeyCode]
+		local number, step = KEYS[input.KeyCode.Name], PADS[input.KeyCode.Name]
 		if number and list[number] then
 			pick(list[number])
 		elseif step and GuiService.SelectedObject == nil then

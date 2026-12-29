@@ -5,6 +5,10 @@
 	  ShopView.Button(snap, tipo, id)       - o botão principal: { Ok, Kind, Key, Args, Money, Parts, Note }
 	                                          Kind = o que pedir ao servidor (a arma que o jogador já tem vira "Star")
 	                                          Note = a segunda coisa que falta ("SHOP_NOTE_BLUEPRINT"), quando o botão já fala de outra
+	                                          Ore = o texto do minério de que o botão fala ("ORE_Pedra"), quando fala de um degrau
+	  ShopView.Ladder(snap, id)             - os oito degraus da arma: { { Star, Ore, State } }. State: "own" (já subiu), "next" (o próximo, à venda), "later" (à venda
+	                                          depois dele) e "shut" (o minério que o jogo ainda não abriu)
+	  ShopView.Tone(degrau)                 - a cor do minério: o corpo, a clara e a escura (hexadecimal)
 	  ShopView.Compare(snap, emUso, id)     - dano, alcance e espera: a arma em uso contra esta (com a estrela que a compra dá)
 	  ShopView.Best(snap)                   - a melhor arma que o jogador tem (a "em uso" quando não há nenhuma na mão)
 	  ShopView.First(snap)                  - a arma em que a loja abre: a primeira que ele ainda não tem
@@ -25,9 +29,13 @@ ShopView.WeaponIcons = {
 	Estilingue = "estilingue",
 	TacoAluminio = "taco_aluminio",
 	Pistola = "pistola",
+	LancaRede = "lanca_rede",
+	EscopetaEspuma = "escopeta_espuma",
+	BazucaGrana = "bazuca_grana",
 }
 
-export type Button = { Ok: boolean, Kind: string, Key: string, Args: { [string]: any }, Money: number, Parts: number, Note: string? }
+export type Button = { Ok: boolean, Kind: string, Key: string, Args: { [string]: any }, Money: number, Parts: number, Note: string?, Ore: string? }
+export type Step = { Star: number, Ore: string, State: string }
 export type Row = { Key: string, Now: number, New: number, FillNow: number, FillNew: number, Better: number }
 
 local function starOf(snap: any, id: string): number
@@ -54,7 +62,14 @@ function ShopView.Button(snap: any, kind: string, id: string): Button
 	end
 	local ok, _, reason = PurchaseRules.Validate(snap, kind, id)
 	local view: Button = { Ok = ok, Kind = kind, Key = "", Args = {}, Money = 0, Parts = 0, Note = nil }
-	if reason == "MAX_LEVEL" or reason == "ESCAPE_MAX" then
+	local star = if kind == "Star" then starOf(snap, id) + 1 else 0
+	if star > 0 and star <= Formulas.Stars() then
+		view.Ore = "ORE_" .. Formulas.StarOre(star).Id
+	end
+	if reason == "MAX_LEVEL" and view.Ore then
+		view.Key = "SHOP_BTN_ORE" -- há mais um degrau, mas o minério dele ainda não abriu
+		return view
+	elseif reason == "MAX_LEVEL" or reason == "ESCAPE_MAX" then
 		view.Key = "SHOP_BTN_MAX"
 		return view
 	elseif reason == "ESCAPE_OWNED" then
@@ -65,7 +80,7 @@ function ShopView.Button(snap: any, kind: string, id: string): Button
 		return view
 	end
 	if kind == "Star" then
-		view.Money, view.Parts = Formulas.StarCost(id, starOf(snap, id) + 1)
+		view.Money, view.Parts = Formulas.StarCost(id, star)
 	else
 		local def = if kind == "Weapon" then Config.Weapons[id] elseif kind == "Piston" then Config.Pistons[id] elseif kind == "Escape" then Config.Escape[id] else Config.Decoders[id]
 		view.Money = def.Price
@@ -94,7 +109,7 @@ end
 local top = { Damage = 0, Range = 0, Cooldown = 0 }
 for id, def in Config.Weapons do
 	if def.Enabled then
-		top.Damage = math.max(top.Damage, Formulas.WeaponDamage(id, Config.Stars.MaxTest))
+		top.Damage = math.max(top.Damage, Formulas.WeaponDamage(id, Formulas.Stars()))
 		top.Range = math.max(top.Range, def.Range)
 		top.Cooldown = math.max(top.Cooldown, def.Cooldown)
 	end
@@ -114,12 +129,29 @@ end
 function ShopView.Compare(snap: any, using: string, id: string): ({ Row }, number)
 	local a, b = Config.Weapons[using], Config.Weapons[id]
 	local star = starOf(snap, id)
-	local shown = math.min(star + 1, Config.Stars.MaxTest)
+	local shown = math.max(star, math.min(star + 1, Formulas.TopStar()))
 	return {
 		row("SHOP_ROW_DAMAGE", Formulas.WeaponDamage(using, math.max(starOf(snap, using), 1)), Formulas.WeaponDamage(id, shown), top.Damage),
 		row("SHOP_ROW_RANGE", a.Range, b.Range, top.Range),
 		row("SHOP_ROW_WAIT", a.Cooldown, b.Cooldown, top.Cooldown, true),
 	}, shown
+end
+
+function ShopView.Ladder(snap: any, id: string): { Step }
+	local star, sale = starOf(snap, id), Formulas.TopStar()
+	local list: { Step } = {}
+	for i = 1, Formulas.Stars() do
+		list[i] = { Star = i, Ore = "ORE_" .. Formulas.StarOre(i).Id, State = if i <= star then "own" elseif i > sale then "shut" elseif i == star + 1 then "next" else "later" }
+	end
+	return list
+end
+
+function ShopView.Tone(star: number): { string }
+	local out = {}
+	for i, c in Formulas.StarOre(star).Tone do
+		out[i] = string.format("#%02X%02X%02X", c[1], c[2], c[3])
+	end
+	return out
 end
 
 function ShopView.Best(snap: any): string

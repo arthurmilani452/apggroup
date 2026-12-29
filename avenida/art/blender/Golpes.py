@@ -1,7 +1,7 @@
 """
 Os golpes das armas animados no Blender: sacar, bater (A, B e o C, que é o terceiro seguido, maior), apanhar e o nocaute de cada arma.
 O esqueleto e a conta ficam no golpes_rig.py; aqui estão só os quadros de cada movimento, que viram curvas numa ação do Blender. Depois de assados e
-reduzidos, saem em src/ReplicatedStorage/Shared/WeaponClips.luau, no formato que o BodyClips já toca (o WeaponMoves junta com os da guarda e do andar).
+reduzidos, saem em src/ReplicatedStorage/Shared/WeaponClips.luau (e as três de zoeira no WeaponClipsZoeira.luau), no formato que o BodyClips já toca (o WeaponMoves junta com os da guarda e do andar).
 
     python3 avenida/art/blender/Golpes.py                       assa tudo e grava o WeaponClips.luau
     python3 avenida/art/blender/Golpes.py --blend=golpes.blend  grava também o arquivo do Blender, com uma ação por movimento, para abrir e mexer
@@ -24,7 +24,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import golpes_rig as rig  # noqa: E402
 
-TARGET = os.path.join(rig.AVENIDA, "src", "ReplicatedStorage", "Shared", "WeaponClips.luau")
+# dois arquivos: um só passava das 200 mil letras que o Roblox aceita quando um script escreve o Source de outro (é assim que as conferências no servidor rodam)
+TARGETS = {n: os.path.join(rig.AVENIDA, "src", "ReplicatedStorage", "Shared", n + ".luau") for n in ("WeaponClips", "WeaponClipsZoeira")}
+ZOEIRA = ("LancaRede", "EscopetaEspuma", "BazucaGrana")
 DRAW, HURT, ACTION, FALL = 2.4, 2.6, 3, 6
 HEEL, TOE, MID, SOLE = (0, -2.19, 0.5), (0, -2.19, -0.5), (0, 0.6, 0), (0, -2.19, 0)
 KITS = {
@@ -36,6 +38,10 @@ KITS = {
     "Estilingue": dict(Axis="Y", Tip=1.5, Body=[(0.3, 0.6, 0.16), (0.6, 1.5, 0.3)]),
     "TacoAluminio": dict(Axis="Y", Free=True, Second=-0.7, Tip=3.25, Body=[(0.3, 1.1, 0.13), (1.1, 3.2, 0.26)]),
     "Pistola": dict(Axis="Z", Pivot=(0, 0.35, -0.2), Second=0.0, Body=[(-0.3, 1.6, 0.3, 0.78)]),
+    # as três de cano comprido (as medidas do ArmasMinerioTiro.py): Second e Up = onde a mão de apoio pega, para a frente e para cima da pega
+    "LancaRede": dict(Axis="Z", Second=1.0, Up=0.42, Body=[(-0.6, 1.1, 0.24, 0.86), (1.1, 2.0, 0.46, 0.86)]),
+    "EscopetaEspuma": dict(Axis="Z", Second=1.2, Up=0.46, Body=[(-0.95, 0, 0.22, 0.72), (0, 2.15, 0.27, 0.8)]),
+    "BazucaGrana": dict(Axis="Z", Second=0.95, Up=0.1, Body=[(-1.25, 2.2, 0.44, 1.0)]),
 }
 MOVES = {}
 
@@ -292,6 +298,116 @@ move("PistolaC", "Pistola", 0.38, [
 ], hit=0.05, fade=(0.03, 0.08), Special=True)
 
 # ---------------------------------------------------------------------------
+# LANÇA-REDE: o pescador. O corpo de lado, o canhãozinho do lado do peito, as duas mãos nele
+# ---------------------------------------------------------------------------
+NET = dict(H=(0, 0, 0), P=(0, 0, 0), W=(-6, -50, 0), N=(4, 48, 0), Rr=(0.94, -0.24, -0.42), Re=(1, -0.6, 0.4), A=(4, -6, 0), Spin=0, L=(-0.2, -0.4, -1.3), Le=(-0.4, -1, 0), Grab=1, **FEET)
+# puxa para trás como quem joga a linha, empurra o cano e o coice o levanta
+move("LancaRedeA", "LancaRede", 0.95, [
+    k(0, W=(-12, -52, 0), N=(10, 50, 0), H=(-3, 0, 0), P=(0, -0.35, 0.1), Rr=(0.94, -0.24, -0.4), Re=(1, -0.6, 0.4), A=(0, 0, 0), Spin=0, L=(-0.2, -0.4, -1.3), Le=(-0.4, -1, 0), Grab=1, RF=(0.6, 0, 0.45), LF=(-0.55, 0, -0.55), Rt=(0, 0), Lt=(0, 0)),
+    k(0.12, "out", W=(6, -64, -6), N=(-4, 62, 0), H=(8, -8, 0), P=(0.05, -0.5, 0.5), Rr=(1.06, -0.12, -0.16), A=(0, 12, 0), RF=(0.7, 0, 0.8), LF=(-0.5, 0.5, -0.6), Lt=(20, 0)),
+    k(0.18, "in4", W=(-14, -46, 4), N=(12, 46, 0), H=(-10, 0, 0), P=(0, -0.5, -0.65), Rr=(0.92, 0.0, -0.72), A=(0, 2, 0), RF=(0.65, 0.2, 0.6), LF=(-0.55, 0, -1.3), Rt=(-40, 0), Lt=(0, 0)),
+    k(0.27, "out", W=(20, -58, -6), N=(-12, 56, 0), H=(14, -8, 0), P=(0.05, -0.15, 0.55), Rr=(1.1, 0.5, -0.28), A=(6, 58, 0), Grab=0.7, L=(-0.9, 0.6, -1.1), RF=(0.65, 0, 0.8), LF=(-0.5, 0.85, -0.7), Rt=(0, 0), Lt=(28, 0)),
+    k(0.5, "io", W=(2, -52, 0), N=(0, 50, 0), H=(2, 0, 0), P=(0, -0.3, 0.2), Rr=(1.0, -0.1, -0.4), A=(4, 16, 0), Grab=1, RF=(0.6, 0, 0.4), LF=(-0.55, 0, -0.4), Lt=(0, 0)),
+    k(0.95, "back", **NET),
+], hit=0.18)
+# de baixo para cima: agacha com o cano no chão e levanta tudo de uma vez
+move("LancaRedeB", "LancaRede", 0.95, [
+    k(0, W=(-16, -48, 0), N=(12, 46, 0), H=(0, -4, 0), P=(0, -0.4, 0.05), Rr=(1.12, -0.5, -0.32), Re=(1, -0.2, 0.7), A=(-2, -14, 0), Spin=0, L=(-0.2, -0.4, -1.3), Le=(-0.4, -1, 0), Grab=1, RF=(0.6, 0, 0.35), LF=(-0.55, 0, -0.35), Rt=(0, 0), Lt=(0, 0)),
+    k(0.12, "out", W=(-26, -62, -8), N=(24, 62, 0), H=(-4, -10, -4), P=(0.12, -1.2, 0.25), Rr=(1.3, -0.72, -0.05), A=(-8, -24, 0), RF=(0.8, 0, 0.75), LF=(-0.6, 0, -0.6), Rt=(-26, -20)),
+    k(0.18, "in4", W=(6, -46, 6), N=(-2, 44, 0), H=(4, 0, 0), P=(0, -0.05, -0.55), Rr=(0.96, 0.05, -0.66), A=(0, 6, 0), RF=(0.55, 0.35, 0.3), LF=(-0.55, 0, -1.1), Rt=(-52, 0)),
+    k(0.3, "out", W=(26, -26, 14), N=(-14, 26, 0), H=(16, 12, 6), P=(0, 0.45, -0.1), Rr=(1.15, 1.25, -0.55), Re=(1, -0.2, -0.2), A=(-4, 74, 0), L=(-1.3, 0.5, -0.8), Grab=0, RF=(0.5, 0.9, 0), LF=(-0.5, 0.4, -0.5), Rt=(-66, 0), Lt=(-34, 0)),
+    k(0.52, "in2", W=(-12, -48, 0), N=(10, 46, 0), H=(-2, 0, 0), P=(0, -0.55, 0.1), Rr=(1.08, -0.15, -0.5), Re=(1, -0.6, 0.4), A=(4, 20, 0), Grab=1, L=(-0.2, -0.3, -1.3), RF=(0.65, 0, 0.3), LF=(-0.6, 0, -0.35), Rt=(0, 0), Lt=(0, 0)),
+    k(0.95, "back", **NET),
+], hit=0.18)
+# o terceiro: a tarrafa. Roda o corpo inteiro como o pescador na beira do rio e solta de frente
+move("LancaRedeC", "LancaRede", 1.05, [
+    k(0, Turn=0, W=(-10, -50, 0), N=(8, 46, 0), H=(0, 0, 0), P=(0, -0.3, 0), Rr=(0.98, -0.28, -0.4), Re=(1, -0.5, 0.5), A=(0, 0, 0), Spin=0, L=(-0.2, -0.4, -1.3), Le=(-0.4, -1, 0), Grab=1, RF=(0.6, 0, 0.1), LF=(-0.6, 0, -0.1), Rt=(0, 0), Lt=(0, 0)),
+    k(0.07, "out", Turn=-34, W=(-16, -64, -8), N=(10, 60, 0), H=(-4, 0, -6), P=(0.12, -0.8, 0.12), Rr=(1.2, -0.45, -0.12), A=(-20, -8, 0), Grab=0.7, RF=(0.78, 0, 0.25), LF=(-0.6, 0.25, -0.3)),
+    k(0.22, "in", Turn=360, W=(-10, -46, 6), N=(8, 44, 0), H=(0, 0, 8), P=(0, -0.2, -0.45), Rr=(0.94, 0.02, -0.68), A=(0, 5, 0), Grab=1, RF=(0.7, 0.8, 0.5), LF=(-0.5, 0, -0.75), Rt=(-60, 0), Lt=(0, 0)),
+    k(0.34, "out", Turn=406, W=(18, -52, 12), N=(-8, 46, 0), H=(10, 0, 12), P=(0.1, 0.2, 0.25), Rr=(1.15, 0.85, -0.3), A=(12, 56, 0), L=(-1.5, 0.9, -0.5), Grab=0, RF=(0.6, 0, 0.7), LF=(-0.5, 1.4, -0.6), Rt=(0, 0), Lt=(36, 0)),
+    k(0.56, "out2", Turn=378, W=(6, -52, 4), N=(-2, 48, 0), H=(3, 0, 4), P=(0.05, -0.35, 0.2), Rr=(1.04, 0.1, -0.4), A=(8, 26, 0), Grab=0.9, L=(-0.4, -0.1, -1.3), RF=(0.6, 0, 0.45), LF=(-0.55, 0, -0.4), Lt=(0, 0)),
+    k(1.05, "back", Turn=360, **NET),
+], hit=0.22, Special=True)
+
+# ---------------------------------------------------------------------------
+# ESCOPETA DE ESPUMA: o lavador de carro. O cano atravessado no peito; atira, voa para trás e puxa a bomba: chac-chac
+# ---------------------------------------------------------------------------
+FOAM = dict(H=(0, 0, 0), P=(0, 0, 0), W=(-4, -24, 0), N=(2, 22, 4), Rr=(0.52, -0.5, -0.74), Re=(1, -0.3, 0.5), A=(48, 46, -50), Spin=0, L=(0.0, 0.2, -1.3), Le=(-1, -0.6, 0.1), Grab=1, **FEET)
+AIM = dict(W=(-10, -62, 0), N=(8, 60, 6), Rr=(0.96, -0.08, -0.58), Re=(1, -0.6, 0.4), A=(0, 0, 0))
+PULL = dict(W=(-8, -52, 0), N=(6, 50, 0), H=(0, 0, 0), Rr=(0.98, -0.12, -0.46), A=(6, 18, 0))
+
+
+def rack(t, z=0.35):
+    """Chac-chac: a mão esquerda puxa a bomba até a caixa e empurra de volta."""
+    return [
+        k(t, "io", P=(0, -0.3, z), L=(-0.2, 0.2, -1.3), Le=(-1, -0.6, 0.1), Grab=1, RF=(0.6, 0, z + 0.25), LF=(-0.55, 0, z - 0.55), Rt=(0, 0), Lt=(0, 0), **PULL),
+        k(t + 0.1, "in", P=(0, -0.4, z), Lr=(0.72, 0.4, -1.12), Grab=0, **dict(PULL, W=(-2, -58, 0), N=(0, 56, 0))),
+        k(t + 0.19, "out", P=(0, -0.28, z - 0.05), L=(-0.2, 0.2, -1.3), Grab=1, **PULL),
+    ]
+
+
+move("EscopetaEspumaA", "EscopetaEspuma", 1.05, [
+    k(0, H=(0, 0, 0), P=(0, -0.25, 0), Spin=0, L=(-0.2, 0.2, -1.3), Le=(-1, -0.6, 0.1), Grab=1, RF=(0.6, 0, 0.5), LF=(-0.55, 0, -0.55), Rt=(0, 0), Lt=(0, 0), **AIM),
+    k(0.1, "out", H=(-8, 0, 0), P=(0, -0.65, -0.3), RF=(0.65, 0, 0.65), LF=(-0.6, 0, -0.95), **dict(AIM, W=(-16, -62, 0), N=(12, 60, 8))),
+    k(0.16, "lin", H=(-9, 0, 0), P=(0, -0.68, -0.34), **dict(AIM, W=(-17, -62, 0), N=(13, 60, 8))),
+    k(0.22, "out4", W=(26, -72, -14), N=(-14, 66, -6), H=(26, -12, -5), P=(0.1, -0.05, 1.25), Rr=(1.12, 0.7, -0.1), A=(4, 58, 0), Grab=0.8, RF=(0.6, 0, 1.2), LF=(-0.5, 1.6, -0.6), Lt=(44, 0)),
+    k(0.36, "in2", W=(8, -58, -6), N=(-4, 54, 0), H=(8, -4, 0), P=(0.05, -0.5, 0.95), Rr=(1.04, 0.2, -0.36), A=(4, 34, 0), Grab=1, RF=(0.6, 0, 1.2), LF=(-0.55, 0, 0.1), Lt=(0, 0)),
+] + rack(0.5) + [k(1.05, "io", **FOAM)], hit=0.16)
+# da cintura, meio de lado: o coice roda o corpo inteiro
+move("EscopetaEspumaB", "EscopetaEspuma", 1.05, [
+    k(0, W=(-8, -64, 0), N=(6, 62, 0), H=(0, -4, 0), P=(0, -0.35, 0), Rr=(1.16, -0.5, -0.26), Re=(1, -0.2, 0.8), A=(0, 0, 8), Spin=0, L=(-0.2, -0.1, -1.3), Le=(-0.8, -1, 0), Grab=1, RF=(0.65, 0, 0.4), LF=(-0.55, 0, -0.45), Rt=(0, 0), Lt=(0, 0)),
+    k(0.1, "out", W=(-14, -72, 6), N=(10, 72, 0), H=(-4, -10, 4), P=(0.05, -0.95, -0.1), Rr=(1.2, -0.56, -0.24), A=(0, 6, 10), RF=(0.8, 0, 0.6), LF=(-0.65, 0, -0.85)),
+    k(0.16, "lin", W=(-15, -72, 6), N=(10, 72, 0), H=(-4, -10, 4), P=(0.05, -0.98, -0.12), Rr=(1.2, -0.56, -0.26), A=(0, 6, 10)),
+    k(0.23, "out4", W=(12, -84, -14), N=(-6, 82, 0), H=(10, -58, -10), P=(0.4, -0.25, 1.05), Rr=(1.98, 0.12, -0.06), A=(-42, 34, 14), L=(-1.7, 0.9, -0.2), Grab=0, RF=(0.95, 0, 1.0), LF=(-0.3, 1.2, -0.3), Lt=(20, -30)),
+    k(0.38, "in2", W=(-4, -60, 0), N=(4, 58, 0), H=(0, -26, 0), P=(0.2, -0.6, 0.8), Rr=(1.5, -0.2, -0.42), A=(-14, 28, 4), L=(-0.6, 0.2, -1.2), Grab=0.7, RF=(0.8, 0, 1.0), LF=(-0.5, 0, 0.1), Lt=(0, 0)),
+] + rack(0.52) + [k(1.05, "io", **FOAM)], hit=0.16)
+# o terceiro: atira pulando, e o coice o joga de costas no ar até cair agachado
+move("EscopetaEspumaC", "EscopetaEspuma", 1.12, [
+    k(0, H=(0, 0, 0), P=(0, -0.55, 0.05), Spin=0, L=(-0.2, 0.1, -1.3), Le=(-1, -0.6, 0.1), Grab=1, RF=(0.6, 0, 0.25), LF=(-0.6, 0, -0.25), Rt=(0, 0), Lt=(0, 0), **AIM),
+    k(0.09, "out", H=(-6, 0, 0), P=(0, -1.15, 0.0), RF=(0.7, 0, 0.3), LF=(-0.7, 0, -0.35), Rt=(-20, 0), **dict(AIM, W=(-24, -60, 0), N=(22, 58, 0), Rr=(1.02, -0.2, -0.4), A=(0, -4, 0))),
+    k(0.18, "in4", H=(-6, 0, 0), P=(0, 0.75, -0.45), RF=(0.55, 0.95, 0.35), LF=(-0.55, 1.1, -0.3), Rt=(-60, 0), Lt=(-40, 0), **dict(AIM, W=(-8, -60, 0), N=(8, 56, 4), Rr=(0.94, 0.0, -0.54), A=(0, -8, 0))),
+    k(0.26, "out4", W=(12, -62, -8), N=(8, 56, 0), H=(44, -8, -4), P=(0, 1.65, 1.6), Rr=(1.12, 0.75, -0.1), A=(4, 58, 0), Grab=0.7, L=(-1.0, 0.6, -1.0), RF=(0.6, 3.1, -0.5), LF=(-0.55, 2.7, -0.75), Rt=(60, 0), Lt=(50, 0)),
+    k(0.46, "in2", W=(-26, -54, 0), N=(18, 50, 0), H=(6, 0, 0), P=(0, -1.3, 1.75), Rr=(1.08, -0.25, -0.36), A=(4, 24, 0), Grab=1, L=(-0.2, 0.1, -1.3), RF=(0.8, 0, 1.25), LF=(-0.75, 0, 0.85), Rt=(-14, 0), Lt=(0, 0)),
+] + rack(0.62, 0.75) + [k(1.12, "io", **FOAM)], hit=0.18, Special=True)
+
+# ---------------------------------------------------------------------------
+# BAZUCA DE GRANA: o dono da festa. O tubo em cima do ombro, a mão na cintura
+# ---------------------------------------------------------------------------
+ZOOK = dict(H=(0, 0, 0), P=(0, 0, 0), W=(2, -8, -2), N=(-2, 6, 9), Rr=(1.16, 0.5, -0.78), Re=(1, -1, 0.1), A=(0, 4, 0), Spin=0, Lr=(-1.18, -0.45, -0.22), Le=(-1, 0.1, 0.5), Grab=0, **FEET)
+FIRE = dict(W=(-6, -60, 0), N=(4, 60, 8), Rr=(1.14, 0.48, -0.56), Re=(1, -1, 0), A=(0, 0, 0))
+# num joelho: mira, atira, e o tubo cospe para trás
+move("BazucaGranaA", "BazucaGrana", 1.1, [
+    k(0, W=(-4, -40, 0), N=(2, 40, 8), H=(0, 0, 0), P=(0, -0.4, 0.05), Rr=(1.16, 0.5, -0.64), Re=(1, -1, 0), A=(0, 2, 0), Spin=0, L=(-0.2, 0.2, -1.4), Le=(-0.8, -1, 0), Grab=0.6, RF=(0.6, 0, 0.5), LF=(-0.55, 0, -0.45), Rt=(0, 0), Lt=(0, 0)),
+    k(0.14, "out", H=(-2, 0, 0), P=(0.05, -1.3, 0.05), Grab=1, RF=(0.65, 0, 1.15), LF=(-0.6, 0, -0.85), Rt=(-62, 0), **FIRE),
+    k(0.2, "lin", H=(-2, 0, 0), P=(0.05, -1.32, 0.04), **FIRE),
+    k(0.27, "out4", W=(16, -68, -8), N=(-12, 64, 4), H=(20, -8, -3), P=(0.12, -0.75, 0.95), Rr=(1.3, 0.85, -0.2), A=(2, 30, 0), Grab=0.6, RF=(0.65, 0, 1.4), LF=(-0.55, 0.4, -0.3), Rt=(-50, 0), Lt=(20, 0)),
+    k(0.46, "in2", H=(-2, 0, 0), P=(0.05, -1.05, 0.45), Grab=1, LF=(-0.6, 0, -0.5), Lt=(0, 0), **dict(FIRE, W=(-6, -56, 0), N=(4, 54, 8), A=(0, 4, 0))),
+    k(0.68, "io", W=(0, -36, -2), N=(0, 34, 8), H=(0, 0, 0), P=(0, -0.45, 0.15), Rr=(1.18, 0.55, -0.68), A=(0, 8, 0), L=(-0.6, 0.0, -1.0), Grab=0.3, RF=(0.6, 0, 0.4), LF=(-0.55, 0, -0.35), Rt=(0, 0)),
+    k(1.1, "back", **ZOOK),
+], hit=0.2)
+# em pé, com o corpo todo para a frente: o tranco o faz rodar de lado
+move("BazucaGranaB", "BazucaGrana", 1.1, [
+    k(0, W=(-8, -34, 0), N=(6, 34, 8), H=(-2, 0, 0), P=(0, -0.2, 0), Rr=(1.18, 0.54, -0.68), Re=(1, -1, 0), A=(0, 2, 0), Spin=0, L=(-0.3, 0.3, -1.3), Le=(-0.8, -1, 0), Grab=0.4, RF=(0.55, 0, 0.35), LF=(-0.55, 0, -0.35), Rt=(0, 0), Lt=(0, 0)),
+    k(0.13, "out", H=(-14, 0, 0), P=(0, -0.55, -0.55), Grab=1, RF=(0.6, 0.15, 0.75), LF=(-0.6, 0, -1.4), Rt=(-36, 0), **dict(FIRE, W=(-14, -56, 0), N=(12, 54, 8), Rr=(1.18, 0.54, -0.6), A=(0, 2, 0))),
+    k(0.18, "lin", H=(-15, 0, 0), P=(0, -0.58, -0.6), **dict(FIRE, W=(-14, -56, 0), N=(12, 54, 8), Rr=(1.18, 0.54, -0.6), A=(0, 2, 0))),
+    k(0.27, "out4", W=(12, -40, -10), N=(-8, 44, 0), H=(16, -62, -12), P=(0.35, 0.1, 1.0), Rr=(1.4, 0.95, -0.4), A=(-20, 28, 0), L=(-1.8, 1.1, -0.4), Grab=0, RF=(0.8, 0, 1.15), LF=(-0.3, 1.5, -0.2), Rt=(0, -40), Lt=(24, -30)),
+    k(0.46, "in2", W=(-8, -24, 0), N=(8, 24, 6), H=(-4, -34, 0), P=(0.2, -0.7, 0.7), Rr=(1.22, 0.56, -0.72), A=(-8, 4, 0), L=(-1.5, 0.0, -0.6), RF=(0.75, 0, 1.0), LF=(-0.5, 0, 0.1), Rt=(0, -20), Lt=(0, 0)),
+    k(0.72, "io", W=(0, -14, -2), N=(0, 12, 8), H=(0, -6, 0), P=(0, -0.2, 0.2), Rr=(1.18, 0.55, -0.76), A=(-2, 8, 0), Lr=(-1.3, -0.2, -0.4), RF=(0.55, 0, 0.3), LF=(-0.55, 0.1, -0.05), Rt=(0, 0)),
+    k(1.1, "back", **ZOOK),
+], hit=0.18)
+# o terceiro: carregou demais. O tranco o roda feito pião numa perna só, e ele acaba tonto e feliz
+move("BazucaGranaC", "BazucaGrana", 1.3, [
+    k(0, Turn=0, W=(-6, -38, 0), N=(4, 36, 8), H=(0, 0, 0), P=(0, -0.3, 0), Rr=(1.16, 0.52, -0.66), Re=(1, -1, 0), A=(0, 2, 0), Spin=0, L=(-0.3, 0.3, -1.3), Le=(-0.8, -1, 0), Grab=0.5, RF=(0.6, 0, 0.35), LF=(-0.55, 0, -0.35), Rt=(0, 0), Lt=(0, 0)),
+    k(0.15, "out", Turn=0, H=(-8, 0, 0), P=(0, -0.85, -0.25), Grab=1, RF=(0.7, 0, 0.8), LF=(-0.6, 0, -1.0), Rt=(-20, 0), **dict(FIRE, W=(-12, -58, 0), N=(10, 56, 8), Rr=(1.16, 0.52, -0.58), A=(0, 1, 0))),
+    k(0.2, "lin", Turn=0, H=(-8, 0, 0), P=(0, -0.88, -0.28), **dict(FIRE, W=(-12, -58, 0), N=(10, 56, 8), Rr=(1.16, 0.52, -0.58), A=(0, 1, 0))),
+    k(0.3, "out2", Turn=-120, W=(12, -26, -8), N=(-6, 26, 0), H=(12, 0, -10), P=(0.1, 0.25, 0.9), Rr=(1.35, 0.85, -0.5), A=(0, 20, 0), L=(-1.8, 1.2, -0.3), Grab=0, RF=(0.35, 0, 0.7), LF=(-0.7, 1.5, 0.3), Rt=(-30, 0), Lt=(-30, 0)),
+    k(0.72, "out2", Turn=-690, W=(4, -10, -6), N=(0, 8, 8), H=(2, 0, -6), P=(0.05, 0.1, 0.5), Rr=(1.24, 0.62, -0.68), A=(0, 8, 0), L=(-1.8, 0.6, -0.4), RF=(0.3, 0, 0.35), LF=(-0.6, 0.9, 0.2), Rt=(-20, 0), Lt=(-20, 0)),
+    k(0.9, "io", Turn=-732, W=(-8, -6, 10), N=(6, 8, -4), H=(-2, 0, 8), P=(-0.1, -0.35, 0.3), Rr=(1.24, 0.62, -0.72), A=(0, 5, 0), L=(-1.6, -0.2, -0.5), RF=(0.7, 0, 0.3), LF=(-0.75, 0, 0.1), Rt=(0, 0), Lt=(0, 0)),
+    k(1.06, "io", Turn=-716, W=(-4, -10, -8), N=(2, 8, 16), H=(0, 0, -6), P=(0.1, -0.2, 0.1), Rr=(1.18, 0.55, -0.76), A=(0, 5, 0)),
+    k(1.3, "io", Turn=-720, **ZOOK),
+], hit=0.2, Special=True)
+
+# ---------------------------------------------------------------------------
 # SACAR: curto (até 0,45 s) e dá para bater no meio. D é para onde a arma aponta e F a frente dela
 # ---------------------------------------------------------------------------
 AT_MOM = dict(MOM, A=None, D=(0.05, 1, 0.25), F=(0, 0.1, 1), Slip=(0, 0, -0.55))
@@ -360,6 +476,27 @@ move("PistolaDraw", "Pistola", 0.43, [
     k(0.31, "lin", W=(6, 2, 0), N=(-8, -2, 0), H=(3, 0, 0), P=(0, 0.03, 0.05), Rr=(1.5, 0.42, -1.3), Re=(1, -0.4, 0.5), D=(0, 0.45, -0.9), F=(0, 0.9, 0.45), Spin=720, Slip=(0.85, 0, 0), Lr=(-0.6, 0.0, -1.25), Le=(-1, -0.4, 0.2), RF=(0.6, 0, 0.05), LF=(-0.55, 0.2, -0.1), Lt=(-14, 0)),
     k(0.43, "back", **HERO),
 ], Show=0, **DRAWING)
+# sai das costas por cima do ombro e cai nas duas mãos: tum!
+move("LancaRedeDraw", "LancaRede", 0.43, [
+    k(0, W=(-8, 18, 0), N=(4, -10, 0), H=(0, 0, 0), P=(0, -0.1, 0), Rr=(1.5, 1.2, 0.85), Re=(1, 0.4, -0.4), A=(-20, 110, 0), Spin=0, L=(-1.3, -0.2, -0.7), Le=(-0.8, -0.8, 0.2), Grab=0, **FEET),
+    k(0.14, "io", W=(6, -24, 0), N=(-4, 22, 0), H=(2, 0, 0), P=(0, 0.06, 0.05), Rr=(1.6, 1.1, -0.3), Re=(1, 0, 0.2), A=(-10, 60, 0), L=(-0.7, 0.3, -1.2)),
+    k(0.28, "in", W=(-18, -52, 0), N=(12, 50, 0), H=(-2, 0, 0), P=(0, -0.28, 0), Rr=(1.04, -0.36, -0.52), Re=(1, -0.6, 0.4), A=(4, -12, 0), L=(-0.2, -0.4, -1.3), Le=(-0.4, -1, 0), Grab=1),  # TUM
+    k(0.43, "out", **NET),
+], Show=0.06, **DRAWING)
+# gira a escopeta em volta da mão, como nos filmes, e ela para atravessada no peito
+move("EscopetaEspumaDraw", "EscopetaEspuma", 0.45, [
+    k(0, W=(-10, -20, -4), N=(4, 18, 0), H=(0, 0, 0), P=(0, -0.15, 0), Rr=(1.7, -0.6, 0.1), Re=(1, 0, 0.8), A=(-12, -50, 0), Spin=0, L=(-1.3, -0.3, -0.7), Le=(-1, -0.4, 0.2), Grab=0, RF=(0.6, 0, 0.1), LF=(-0.6, 0, -0.1), Rt=(0, 0), Lt=(0, 0)),
+    k(0.09, "out", W=(-6, -14, -4), N=(2, 12, 0), P=(0, -0.05, 0), Rr=(2.1, 0.0, -0.75), A=(-14, -10, 0), Spin=0),
+    k(0.3, "lin", W=(2, -14, 0), N=(-4, 14, 0), P=(0, 0.04, 0), Rr=(1.9, 0.1, -1.0), A=(-4, 30, -20), Spin=-330, L=(-0.9, 0.3, -1.2)),
+    k(0.45, "back", **dict(FOAM, Spin=-360)),
+], Show=0.02, Back=0.7, **DRAWING)
+# pesa: levanta do chão com as pernas, joga para cima e ela cai no ombro
+move("BazucaGranaDraw", "BazucaGrana", 0.45, [
+    k(0, W=(-30, -20, -10), N=(18, 16, 0), H=(0, 0, -3), P=(0.1, -0.7, 0), Rr=(1.75, -0.95, -0.35), Re=(1, 0, 0.7), A=(0, -14, 0), Spin=0, L=(-0.5, -0.4, -1.2), Le=(-1, -0.4, 0.2), Grab=0, RF=(0.7, 0, 0.1), LF=(-0.65, 0, -0.1), Rt=(0, 0), Lt=(0, 0)),
+    k(0.12, "out", W=(-32, -22, -12), N=(20, 18, 0), P=(0.12, -0.95, 0.05), Rr=(1.75, -1.0, -0.3), A=(0, -10, 0)),  # pesa
+    k(0.3, "io3", W=(10, -8, 0), N=(-2, 8, 6), H=(4, 0, 0), P=(0, 0.2, 0.1), Rr=(1.45, 1.15, -0.8), Re=(1, -0.4, 0), A=(0, 18, 0), L=(-0.9, 0.7, -1.0), RF=(0.6, 0, 0.05), LF=(-0.55, 0, -0.05), Rt=(-16, 0), Lt=(-16, 0)),
+    k(0.45, "in2", **ZOOK),
+], Show=0, **DRAWING)
 
 # ---------------------------------------------------------------------------
 # APANHAR (de pé): cada arma sacode de um jeito, com o corpo todo. Quem apanha está de frente; de costas, o jogo inverte (WeaponMoves.Behind)
@@ -418,6 +555,31 @@ for _i in range(9):
     _buzz.append(k(round(_i / 30, 4), "lin", W=(12, _s * 8, _s * 7), N=(18, -_s * 12, -_s * 9), H=(4, _s * 6, _s * 4), P=(_s * 0.07, 0.28 if _i in (2, 3, 6) else 0.1, 0.12), R=(2.15, 1.0 + _s * 0.4, -0.5), L=(-2.15, 1.0 - _s * 0.4, -0.5), Re=(1, -0.5, 0.2), Le=(-1, -0.5, 0.2),
                    RF=(0.95 + _s * 0.08, 0.3, 0.1), LF=(-0.95 + _s * 0.08, 0.3, 0.1), Rt=(-12, -14), Lt=(-12, 14)))
 move("PistolaHurt", None, 0.52, _buzz + [k(0.36, "out", W=(-10, 0, 0), N=(-14, 0, 0), H=(0, 0, 0), P=(0, -0.3, 0.12), R=(1.8, -0.5, -0.4), L=(-1.8, -0.5, -0.4), RF=(0.7, 0, 0.1), LF=(-0.7, 0, 0.1), Rt=(0, 0), Lt=(0, 0)), k(0.52, "io", **LOOSE)], **STAGGER)
+# a rede fechou as pernas: os pés grudam, os braços viram hélice para não cair, e um pulinho
+move("LancaRedeHurt", None, 0.6, [
+    k(0, W=(6, 0, 4), N=(10, 0, -6), H=(2, 0, 2), P=(0, 0, 0.05), R=(1.5, 0.2, -0.6), L=(-1.6, -0.3, -0.4), Re=(1, -0.5, 0.4), Le=(-1, -0.5, 0.4), RF=(0.3, 0, 0), LF=(-0.3, 0, 0), Rt=(0, 0), Lt=(0, 0)),
+    k(0.09, "out4", W=(-18, 8, 16), N=(12, -16, -14), H=(-2, 0, 10), P=(-0.28, -0.12, 0.1), R=(1.95, 1.3, -0.4), L=(-2.1, -0.4, 0.4), RF=(0.2, 0, 0), LF=(-0.2, 0, 0)),
+    k(0.21, "io", W=(14, -8, -18), N=(-6, 10, 16), H=(4, 0, -11), P=(0.26, 0.4, 0.1), R=(2.1, -0.4, 0.4), L=(-1.95, 1.35, -0.4), RF=(0.2, 0.45, 0), LF=(-0.2, 0.45, 0), Rt=(-24, 0), Lt=(-24, 0)),
+    k(0.36, "in2", W=(-20, 4, 8), N=(8, -6, -6), H=(-2, 0, 5), P=(-0.1, -0.4, 0.05), R=(1.9, 0.7, -0.7), L=(-1.9, 0.5, -0.6), RF=(0.22, 0, 0), LF=(-0.22, 0, 0), Rt=(0, 0), Lt=(0, 0)),
+    k(0.6, "io", **LOOSE),
+], **STAGGER)
+# o jato na cara: vai para trás de braços abertos e esfrega o olho com as duas mãos
+move("EscopetaEspumaHurt", None, 0.66, [
+    k(0, W=(12, 0, 0), N=(20, 0, 0), H=(6, 0, 0), P=(0, 0, 0.15), R=(1.7, 0.4, -0.6), L=(-1.7, 0.4, -0.6), Re=(1, -0.4, 0.3), Le=(-1, -0.4, 0.3), **FEET),
+    k(0.09, "out4", W=(32, 6, 4), N=(26, 8, 6), H=(20, 0, 0), P=(0, -0.08, 0.95), R=(2.15, 1.3, -0.2), L=(-2.15, 1.2, -0.2), RF=(0.6, 0, 0.75), LF=(-0.6, 1.1, 0.1), Lt=(38, 0)),
+    k(0.23, "io", W=(-14, 14, 4), N=(-14, -14, 0), H=(-3, 0, 0), P=(0, -0.42, 0.7), Rr=(0.4, 1.2, -1.05), Lr=(-0.36, 1.3, -1.02), Re=(1, -0.5, 0), Le=(-1, -0.5, 0), RF=(0.65, 0, 0.75), LF=(-0.65, 0, 0.45), Lt=(0, 0)),
+    k(0.34, "io", W=(-14, -14, -4), N=(-14, 14, 0), Rr=(0.34, 1.34, -1.04), Lr=(-0.42, 1.16, -1.05)),
+    k(0.45, "io", W=(-14, 10, 2), N=(-12, -10, 0), P=(0, -0.35, 0.5), Rr=(0.42, 1.16, -1.05), Lr=(-0.34, 1.34, -1.04)),
+    k(0.66, "io", **LOOSE),
+], **STAGGER)
+# o estouro o levanta do chão; ele cai agachado e já estica a mão para pegar uma nota no ar
+move("BazucaGranaHurt", None, 0.66, [
+    k(0, W=(-10, 10, 6), N=(14, -10, 0), H=(0, 0, 0), P=(0, -0.25, 0.05), R=(1.6, 0.2, -0.7), L=(-1.6, 0.2, -0.7), Re=(1, -0.4, 0.3), Le=(-1, -0.4, 0.3), **FEET),
+    k(0.11, "out4", W=(18, 22, 12), N=(10, -14, -8), H=(12, 18, 6), P=(0, 1.15, 0.45), R=(1.95, 1.95, -0.2), L=(-1.95, 1.9, 0.0), RF=(0.8, 1.55, 0.05), LF=(-0.85, 1.15, 0.3), Rt=(-30, 0), Lt=(-40, 0)),
+    k(0.28, "in2", W=(-32, 6, 0), N=(18, 0, 0), H=(-4, 0, 0), P=(0, -0.95, 0.5), R=(1.8, -0.3, -0.7), L=(-1.8, -0.3, -0.7), RF=(0.75, 0, 0.45), LF=(-0.75, 0, 0.4), Rt=(0, 0), Lt=(0, 0)),
+    k(0.44, "out", W=(10, -14, -4), N=(26, 12, 0), H=(2, 0, 0), P=(0, -0.05, 0.3), Rr=(0.85, 2.3, -0.95), L=(-1.6, -0.6, -0.3), RF=(0.6, 0, 0.3), LF=(-0.6, 0, 0.25), Rt=(-20, 0), Lt=(-20, 0)),
+    k(0.66, "io", **LOOSE),
+], **STAGGER)
 
 # ---------------------------------------------------------------------------
 # O NOCAUTE de cada arma. Quem bateu está na frente (-Z); a pessoa cai, fica um instante e se levanta tonta, na pose do Dizzy (BodyClips)
@@ -582,6 +744,60 @@ fall("Pistola", 2.2, [
     k(1.98, "io", H=(-48, 0, 0), P=(0, -0.95, 0.5), V=TOE, W=(-6, 0, 0), N=(10, 0, 0), RS=(70, 0, 14), LS=(70, 0, -14), RE=(10, 0, 0), LE=(10, 0, 0), RH=(76, 0, 6), LH=(72, 0, -6), RK=(-118, 0, 0), LK=(-112, 0, 0), RA=(28, 0, 0), LA=(28, 0, 0)),
     k(2.2, "io", **woozy()),
 ], Floor=True)
+# LANÇA-REDE: embrulhado dos pés ao pescoço: dois pulinhos feito saci, tomba de lado, rola até bater em nada e volta rolando, e arrebenta a rede
+ROLL = dict(RS=(10, 0, -4), LS=(10, 0, 4), RE=(24, 0, 0), LE=(24, 0, 0), RH=(0, 0, -3), LH=(0, 0, 3), RK=(-4, 0, 0), LK=(-4, 0, 0), RA=(0, 0, 0), LA=(0, 0, 0))
+fall("LancaRede", 2.3, [
+    k(0, **dict(UP, V=SOLE, W=(8, 0, 0), N=(22, 0, 0), H=(4, 0, 0), RS=(20, 0, 40), LS=(20, 0, -40), RE=(40, 0, 0), LE=(40, 0, 0))),
+    k(0.07, "lin", H=(7, 0, 0), N=(24, 0, 0)),
+    k(0.15, "out4", H=(9, 0, 0), P=(0, 0, 0.1), W=(0, 0, 0), N=(-10, 0, 0), **ROLL),  # a rede fecha
+    k(0.28, "out2", H=(-6, 0, 7), P=(-0.1, 0.55, -0.1), W=(-10, 0, 6), N=(4, 30, 0)),
+    k(0.38, "in2", H=(-2, 0, 3), P=(-0.1, 0, -0.1), W=(-16, 0, 0), N=(-6, 20, 0)),
+    k(0.5, "out2", H=(4, 0, -9), P=(0.1, 0.5, -0.1), W=(-6, 0, -6), N=(4, -30, 0)),
+    k(0.6, "in2", H=(0, 0, -16), P=(0.15, 0, -0.1), W=(-10, 0, 0), N=(0, -20, 0)),
+    k(0.88, "in", H=(0, 0, -90), P=(0, 0, 0), V=SOLE, W=(0, 0, 0), N=(0, 0, 0)),
+    k(0.95, "out2", H=(10, 0, -80), P=(0, 0, 0.1)),
+    k(1.02, "in2", H=(30, 0, -90), P=(0, 0, 0.3)),
+    k(1.28, "out2", H=(330, 0, -90), P=(0, 0, 2.5), N=(0, 0, 0), W=(0, 0, 0), **ROLL),
+    k(1.36, "io", H=(338, 0, -90), P=(0, 0, 2.55), N=(20, 0, 0), W=(6, 0, 0)),
+    k(1.68, "io", H=(0, 0, -90), P=(-0.6, 0, 0.1), N=(0, 0, 0), W=(0, 0, 0), **ROLL),
+    k(1.78, "out4", H=(0, 0, -78), P=(-1.0, 0.1, 0.1), W=(10, 0, 0), N=(20, 0, 0), RS=(20, 0, 100), LS=(20, 0, -100), RE=(10, 0, 0), LE=(10, 0, 0), RH=(10, 0, 30), LH=(10, 0, -30), RK=(-20, 0, 0), LK=(-20, 0, 0)),  # PLOC
+    k(1.98, "io", H=(-14, 0, -20), P=(-0.4, -1.0, 0.2), V=(0, -1.1, 0), W=(-30, 0, 0), N=(0, 0, 0), RS=(50, 0, 14), LS=(46, 0, -14), RE=(20, 0, 0), LE=(20, 0, 0), RH=(98, 0, 6), LH=(94, 0, -6), RK=(-124, 0, 0), LK=(-120, 0, 0), RA=(30, 0, 0), LA=(30, 0, 0)),
+    k(2.3, "back", **woozy()),
+], Back=0.9, Floor=True)
+
+# ESCOPETA DE ESPUMA: senta e sai escorregando na espuma, rodando feito tampinha; tenta levantar, escorrega e senta de novo
+SIT = dict(RH=(86, 0, 16), LH=(86, 0, -16), RK=(0, 0, 0), LK=(0, 0, 0), RA=(-8, 0, 0), LA=(-8, 0, 0))
+fall("EscopetaEspuma", 2.35, [
+    k(0, **dict(UP, V=(0, 0, 0), W=(16, 0, 0), N=(26, 0, 0), H=(6, 0, 0), P=(0, 0, 0.1), RS=(30, 0, 50), LS=(30, 0, -50), RE=(20, 0, 0), LE=(20, 0, 0))),
+    k(0.07, "lin", H=(10, 0, 0), P=(0, 0.1, 0.3)),
+    k(0.18, "out2", H=(38, 0, 0), P=(0, 0.35, 1.2), W=(-10, 0, 0), N=(-10, 0, 0), RS=(120, 0, 40), LS=(120, 0, -40), RE=(10, 0, 0), LE=(10, 0, 0), RH=(84, 0, 14), LH=(70, 0, -14), RK=(-10, 0, 0), LK=(-20, 0, 0), RA=(16, 0, 0), LA=(16, 0, 0)),
+    k(0.34, "in2", H=(16, 0, 0), P=(0, -1.69, 2.1), W=(-20, 0, 0), N=(-14, 0, 0), RS=(-24, 0, 46), LS=(-24, 0, -46), **SIT),
+    k(1.0, "out2", H=(8, 900, 4), P=(0, -1.69, 4.6), W=(-6, 0, 6), N=(4, 0, 14), RS=(14, 0, 94), LS=(14, 0, -94), **SIT),
+    k(1.16, "io", H=(6, 1080, 0), P=(0, -1.69, 4.5), W=(-18, 0, -8), N=(-20, 0, -16), RS=(0, 0, 30), LS=(0, 0, -30), RE=(10, 0, 0), LE=(10, 0, 0)),
+    k(1.36, "io", H=(-20, 1080, 0), P=(0, -0.75, 3.7), W=(-22, 0, 0), N=(16, 0, 0), RS=(20, 0, 60), LS=(20, 0, -60), RH=(76, 0, 10), LH=(70, 0, -10), RK=(-96, 0, 0), LK=(-90, 0, 0), RA=(34, 0, 0), LA=(34, 0, 0)),  # levanta...
+    k(1.5, "out2", H=(40, 1080, 0), P=(0, -0.6, 3.5), W=(-20, 0, 0), N=(-20, 0, 0), RS=(130, 0, 50), LS=(120, 0, -60), RH=(100, 0, 12), LH=(64, 0, -12), RK=(-6, 0, 0), LK=(-40, 0, 0), RA=(20, 0, 0), LA=(10, 0, 0)),  # ...e escorrega
+    k(1.64, "in2", H=(12, 1080, 0), P=(0, -1.69, 3.4), W=(-22, 0, 0), N=(-22, 0, 0), RS=(-20, 0, 40), LS=(-20, 0, -40), **SIT),
+    k(1.8, "io", H=(6, 1080, 0), P=(0, -1.69, 3.0), W=(-14, 0, 8), N=(-6, 0, 16), RS=(10, 0, 24), LS=(10, 0, -24)),
+    k(2.02, "io", H=(-16, 1080, 0), P=(0, -1.05, 1.5), W=(-30, 0, 0), N=(-8, 0, -8), RS=(50, 0, 12), LS=(46, 0, -12), RE=(20, 0, 0), LE=(20, 0, 0), RH=(100, 0, 8), LH=(98, 0, -8), RK=(-128, 0, 0), LK=(-126, 0, 0), RA=(34, 0, 0), LA=(34, 0, 0)),
+    k(2.35, "back", **woozy((0, 1080, 0))),
+], Back=0.9, Floor=True)
+
+# BAZUCA DE GRANA: o estouro o manda para o céu; cai de costas no meio das notas, uma lhe cai na cara, ele a pega e se senta
+fall("BazucaGrana", 2.4, [
+    k(0, **dict(UP, V=MID, W=(-16, 0, 0), N=(20, 0, 0), H=(0, 0, 0), P=(0, -0.3, 0), RS=(20, 0, 30), LS=(20, 0, -30), RE=(30, 0, 0), LE=(30, 0, 0), RH=(26, 0, 4), LH=(26, 0, -4), RK=(-50, 0, 0), LK=(-50, 0, 0), RA=(24, 0, 0), LA=(24, 0, 0))),
+    k(0.07, "lin", P=(0, -0.5, 0)),
+    k(0.36, "out2", H=(150, 0, 14), P=(0, 6.6, 1.1), W=(8, 0, 0), N=(10, 0, 0), RS=(40, 0, 96), LS=(20, 0, -100), RE=(10, 0, 0), LE=(14, 0, 0), RH=(30, 0, 34), LH=(4, 0, -34), RK=(-20, 0, 0), LK=(-34, 0, 0), RA=(-20, 0, 0), LA=(-20, 0, 0)),
+    k(0.46, "lin", H=(196, 0, 8), P=(0, 6.7, 1.3), RS=(60, 0, 80), LS=(60, 0, -80), RH=(10, 0, 30), LH=(34, 0, -30)),  # um instante parado lá em cima
+    k(0.84, "in2", H=(450, 0, 0), P=(0, -2.29, 2.2), W=(0, 0, 0), N=(0, 0, 0), RS=(8, 0, 88), LS=(8, 0, -88), RH=(16, 0, 20), LH=(14, 0, -20), RK=(-10, 0, 0), LK=(-10, 0, 0)),
+    k(0.93, "out2", H=(440, 0, 0), P=(0, -1.55, 2.2), RS=(50, 0, 66), LS=(50, 0, -66), RH=(40, 0, 16), LH=(34, 0, -16), N=(-30, 0, 0)),
+    k(1.03, "in2", H=(450, 0, 0), P=(0, -2.29, 2.2), RS=(4, 0, 86), LS=(4, 0, -86), RH=(4, 0, 20), LH=(4, 0, -20), RK=(0, 0, 0), LK=(0, 0, 0), RA=(-14, 0, 14), LA=(-14, 0, -14), N=(0, 0, 0)),
+    k(1.3, "io", N=(0, 22, 0), RS=(4, 0, 80), LS=(4, 0, -80)),
+    k(1.42, "io", N=(0, -22, 0)),  # a nota na cara
+    k(1.58, "out", N=(-14, 0, 0), RS=(96, 0, -10), RE=(70, 0, 0), LS=(4, 0, -70), H=(450, 0, 0), P=(0, -2.29, 2.2), RH=(4, 0, 14), LH=(4, 0, -14)),  # pegou
+    k(1.74, "io", N=(-20, 0, 0), RS=(100, 0, -4), RE=(20, 0, 0)),
+    k(2.02, "io", H=(396, 0, 0), P=(0, -1.75, 1.2), W=(-34, 0, 0), N=(-10, 0, 0), RS=(56, 0, 14), LS=(50, 0, -14), RE=(20, 0, 0), LE=(20, 0, 0), RH=(80, 0, 8), LH=(74, 0, -8), RK=(-112, 0, 0), LK=(-104, 0, 0), RA=(10, 0, 0), LA=(10, 0, 0)),
+    k(2.4, "back", **woozy((360, 0, 0))),
+], Back=0.9, Floor=True)
 
 # ---------------------------------------------------------------------------
 # assar, reduzir e gravar
@@ -632,7 +848,7 @@ def cook(armature, name):
 
 
 HEAD = '''--[[
-	WeaponClips (ModuleScript em ReplicatedStorage.Shared): os golpes das armas animados no Blender, já assados nas juntas do R15 e com os quadros reduzidos.
+	%s (ModuleScript em ReplicatedStorage.Shared): os golpes %s, animados no Blender, já assados nas juntas do R15 e com os quadros reduzidos.
 	NÃO MEXER À MÃO: quem escreve este arquivo é o avenida/art/blender/Golpes.py (rode python3 avenida/art/blender/Golpes.py). Quem lê é o WeaponMoves.
 	[movimento] = { Weapon, Length, Hit, Show, Lead, Sweep, Priority, In, Out, Special = é o terceiro golpe, Slam = bate no chão, Whole = corpo inteiro,
 	                Joints = { [junta] = "milésimos x y z [px py pz]|..." em graus e studs; "Grip" é a arma na mão }, Turn = o pião, Pull = a borracha }
@@ -652,8 +868,14 @@ def value(v):
 
 
 def write(done):
-    lines = [HEAD + "return {"]
-    for name in MOVES:
+    for file, path in TARGETS.items():
+        pack(file, path, done, [n for n in MOVES if (MOVES[n]["Weapon"] in ZOEIRA) == (file != "WeaponClips")])
+
+
+def pack(file, path, done, names):
+    which = "das sete armas de sempre" if file == "WeaponClips" else "das três de zoeira (a Lança-Rede, a Escopeta de Espuma e a Bazuca de Grana)"
+    lines = [HEAD % (file, which) + "return {"]
+    for name in names:
         data, made = MOVES[name], done[name]
         head = ["%s = %s" % (f, value(data[f])) for f in ("Weapon", "Length", "Hit", "Show", "Lead", "Sweep", "Priority", "In", "Out", "Special", "Slam", "Whole") if data.get(f) is not None]
         lines.append("\t%s = { %s," % (name, ", ".join(head)))
@@ -666,7 +888,7 @@ def write(done):
         lines.append("\t\t},")
         lines.append("\t},")
     lines.append("}")
-    with open(TARGET, "w", encoding="utf-8", newline="\n") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
 
@@ -679,7 +901,7 @@ def main():
         total += done[name]["count"]
         print("%-18s %.2f s  %3d quadros  mão a %.2f do alvo no acerto" % (name, MOVES[name]["Length"], done[name]["count"], done[name]["far"]))
     write(done)
-    print("WeaponClips.luau: %d movimentos, %d quadros, %.0f KB" % (len(done), total, os.path.getsize(TARGET) / 1024))
+    print("%d movimentos, %d quadros: %s" % (len(done), total, ", ".join("%s.luau %.0f KB" % (n, os.path.getsize(p) / 1024) for n, p in TARGETS.items())))
     for arg in sys.argv[1:]:
         if arg.startswith("--blend="):
             bpy.context.scene.frame_end = 150
