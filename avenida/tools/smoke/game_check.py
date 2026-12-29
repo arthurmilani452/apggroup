@@ -1541,6 +1541,7 @@ do
 			local last = trail[#trail]
 			at(last.X, last.Z)
 			r.jumped, r.jumpPaid = C.Notes - S.Left(D.Trail), D.Wallet
+			r.shown = attrs.Trail == D.Trail
 			-- tonto: não pega nada
 			D.Trail, D.Wallet = 0, 0
 			rig:SetAttribute("Knocked", true)
@@ -3169,8 +3170,9 @@ def check(result):
     row(st.get("born") is True and st.get("bornAgain") is False and born[0] < 0.1 and born[1] > 0.99,
         f"começo: o primeiro boneco nasce na loja, de frente para o caixa, e o segundo não ({st.get('born')}, {st.get('bornAgain')}, {born})")
     row(st.get("gift") == [2, 2, 0, 0], f"começo: a primeira entrega dá um nível da base, uma vez só e sem mexer na carteira ({st.get('gift')})")
-    row(st.get("turbo") is True and st.get("trail") == 0 and st.get("walk") == fast and st.get("base") == fast,
-        f"começo: o turbo liga (WalkSpeed {st.get('walk')}, BaseWalkSpeed {st.get('base')}) e a tela sabe (Turbo {st.get('turbo')}, Trail {st.get('trail')})")
+    row(st.get("turbo") is True and st.get("walk") == fast and st.get("base") == fast,
+        f"começo: o turbo liga (WalkSpeed {st.get('walk')}, BaseWalkSpeed {st.get('base')}) e a tela sabe (Turbo {st.get('turbo')})")
+    row(st.get("trail") is None and st.get("shown") is True, f"começo: a tela só mostra as notas depois do roubo, na volta para casa (antes {st.get('trail')}, depois {st.get('shown')})")
     row(st.get("early") == 0 and 1 <= (st.get("jumped") or 0) <= 2 and st.get("jumpPaid") == 2 * st["jumped"],
         f"começo: levado da loja até em casa de uma vez, só vale a nota de onde ele está ({st.get('jumped')} nota, ${st.get('jumpPaid')})")
     row(st.get("knocked") == 0, f"começo: tonto não pega nota (${st.get('knocked')})")
