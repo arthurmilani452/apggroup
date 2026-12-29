@@ -432,7 +432,7 @@ function PhonePanel.Update(snapshot: any)
 		if redraw and missions and (before == nil or mark(before) ~= mark(missions)) then
 			redraw()
 		end
-		card = if cardLoaded and type(snapshot.Mark) == "table" then { Mark = snapshot.Mark, Farm = snapshot.Farm, Weapons = snapshot.Weapons } else nil
+		card = if cardLoaded and type(snapshot.Mark) == "table" then { Mark = snapshot.Mark, Farm = snapshot.Farm, Weapons = snapshot.Weapons, Kmh = kmh } else nil
 		if recard and card then
 			recard(card)
 		end

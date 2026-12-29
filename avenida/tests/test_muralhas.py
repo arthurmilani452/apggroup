@@ -329,7 +329,8 @@ def test_the_lamps_of_the_game_are_the_ones_of_the_art():
     book = open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "LevelBook.luau"), encoding="utf-8").read()
     import Muralhas
 
-    lamps = [tuple(float(v) for v in row.split(",")) for row in re.findall(r"Lamp = \{ ([^}]*) \}", book)]
+    ores = book[book.index("\tOres = {"):book.index("\tTower = {")]  # (a portaria tem as lanternas dela)
+    lamps = [tuple(float(v) for v in row.split(",")) for row in re.findall(r"Lamp = \{ ([^}]*) \}", ores)]
     Muralhas.build()
     assert lamps == [Muralhas.LAMPS[n] for n in range(1, 9)]
     assert re.search(r"\tGlass = 0\.5,", book)

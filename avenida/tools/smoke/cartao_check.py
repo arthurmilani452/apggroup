@@ -133,9 +133,10 @@ local ok, err = xpcall(function()
 	end
 	Registry.Data = { Get = function(p) return profiles[p] end }
 	local Phone
+	local legs = 80 -- o nível da esteira dela: corre o que qualquer zona pede (Config.SpeedGate)
 	local function snapshot()
 		local d = profiles[bia].Data
-		return { Wallet = d.Wallet, Vault = 1250, VaultCap = 20000, Income = Formulas.FarmIncome(d.Farm), House = 2, Fence = 1, Farm = d.Farm, Treadmill = { Tier = 1, Level = 4, Bar = 10 }, Stamina = 2, Pistons = { Ferro = 1 },
+		return { Wallet = d.Wallet, Vault = 1250, VaultCap = 20000, Income = Formulas.FarmIncome(d.Farm), House = 2, Fence = 1, Farm = d.Farm, Treadmill = { Tier = 1, Level = legs, Bar = 10 }, Stamina = 2, Pistons = { Ferro = 1 },
 			Decoders = { Comum = 3, Raro = 1 }, Parts = 14, Blueprints = {}, Weapons = { Soco = 1, Chinelo = 2, TacoMadeira = 1 }, Escape = { Smoke = 2, Banana = 0, Skate = false }, Security = 3, ProtectedUntil = 0, ShieldLeft = 0,
 			Cooldowns = {}, Tutorial = SAFE, PlotIndex = 1, Mark = Registry.Cards.State(bia),
 			Missions = { Left = 5 * 3600, Kit = "wait", List = { { Kind = "Vitrine", Goal = 2, Have = 1, Paid = false, Money = 900 }, { Kind = "Fuga", Goal = 1, Have = 0, Paid = false, Money = 900 }, { Kind = "Esteira", Goal = 60, Have = 35, Paid = false, Money = 900 } } } }
@@ -457,6 +458,12 @@ local ok, err = xpcall(function()
 	r.cells = { cellText("Pombo"), cellText("Coxinha"), cellText("Fantasma"), cellText("Capivara"), cellText("Fogo"), find("Count").Text, find("Deed").Text }
 	local bar = find("Primary")
 	r.strip = { bar:FindFirstChild("Text").Text, bar.Where.Text, bar.Money.Text, bar.Money.Visible }
+	legs = 0 -- quem não treinou: a tira aponta a zona em que ela já pode roubar
+	Phone.Update(snapshot())
+	r.slowStrip = find("Primary"):FindFirstChild("Text").Text
+	legs = 80
+	Phone.Update(snapshot())
+	bar = find("Primary")
 	-- o mesmo prêmio, no papelzinho da linha do próximo prêmio (NextPrize.Source): o texto, o desenho da loja que falta e quanto já encheu
 	local line = CardFX.Prize({ Snapshot = snapshot(), Pace = { Trip = 60 } })
 	r.line = { Locale.T(line.Key, { n = line.N, money = "$" .. line.Money }), line.Icon, line.Have, line.Need, line.Money == CardRules.Worth(2, Formulas.FarmIncome(save.Farm)), CardFX.Prize({ Pace = { Trip = 60 } }) == nil }
@@ -639,6 +646,7 @@ def check(result):
     u = g("pick") or [None] * 8
     row(u[:5] == ["Style Raio", "Raio", "USANDO", "USAR", "Raio"] and str(u[5]).startswith("1 Raio") and u[6] is True and u[7] == 1, f"o que é dela: usa na hora, e o da rua troca junto ({u})")
     row(g("kept") is True, "o State novo não refaz nada debaixo do dedo")
+    row("PADARIA" in str(g("slowStrip")), f"quem corre pouco: a tira aponta a loja que falta na zona em que ela já pode roubar ({g('slowStrip')})")
     row((g("route") or [None])[0] and g("closed") is True, f"a tira traça a rota ({(g('route') or [None])[0]}) e fecha o mural")
     v = g("avenue") or [None] * 7
     row(v[0] == 1 and v[1] is True and v[2] == v[3] and v[4] == "MARK_AVENUE_ALL Bia_Relampago" and v[5] == 1 and v[6] == doors, f"as {doors}: DONO DA AVENIDA, ${v[2]}, e o servidor inteiro sabe ({v[4]})")

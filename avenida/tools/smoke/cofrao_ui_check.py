@@ -217,7 +217,7 @@ local ok, err = xpcall(function()
 	require(Client.Skin).Enable()
 	local input = _G.Tela.UserInputService
 	local Hud = require(Client.Hud)
-	local snapshot = { Wallet = 1284000, Vault = 96000, VaultCap = 2000000, Income = 32, House = 6, Fence = 5, Farm = 5, Treadmill = { Tier = 3, Level = 4, Bar = 10 }, Stamina = 4,
+	local snapshot = { Wallet = 1284000, Vault = 96000, VaultCap = 2000000, Income = 32, House = 6, Fence = 5, Farm = 5, Treadmill = { Tier = 3, Level = 80, Bar = 10 }, Stamina = 4,
 		Pistons = {}, Decoders = {}, Parts = 14, Blueprints = {}, Weapons = { Soco = 1, Chinelo = 1, TacoMadeira = 1, PeDeCabra = 1, TacoAluminio = 1 },
 		Escape = { Smoke = 0, Banana = 0, Skate = false }, Security = 3, ProtectedUntil = 0, ShieldLeft = 0, Cooldowns = {}, Tutorial = 9, PlotIndex = 1 }
 	me:SetAttribute("Tutorial", 9)
@@ -366,7 +366,7 @@ local ok, err = xpcall(function()
 		Guards = { AddShop = function() end },
 		RateLimit = { Allow = function() return true end },
 	} do Registry[name] = stub end
-	for _, p in all do p.profile = { Data = { Tutorial = Config.Tutorial.Steps + 1, Weapons = { Soco = 1, TacoAluminio = 1 } } } end
+	for _, p in all do p.profile = { Data = { Tutorial = Config.Tutorial.Steps + 1, Weapons = { Soco = 1, TacoAluminio = 1 }, Treadmill = { Tier = 3, Level = 80, Bar = 0 } } } end -- (o Cofrão pede 200 km/h: Config.SpeedGate)
 	require(GameFolder.Models).Init()
 	require(GameFolder.Swaps).Init()
 	local server = require(GameFolder.Cofrao)

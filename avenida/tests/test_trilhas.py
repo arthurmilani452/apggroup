@@ -181,8 +181,8 @@ def test_the_numbers_of_the_plot():
     assert (at_x, at_z) == bases.STAGE["at"] and up == bases.STAGE["top"] and yaw == bases.STAGE["yaw"] and radius == bases.STAGE["radius"]
     assert float(re.search(r"Way = \{ Front = ([\d.]+)", block).group(1)) == trilhas.GATE
     high = [float(v) for v in re.search(r"High = \{ ([^}]+) \}", block).group(1).split(",")]
-    walls = [float(re.search(rf"\[{k}\] = \{{ Name = \"[^\"]+\", Gate = \d+, Height = (\d+)", text).group(1)) for k in range(4)]
-    assert len(high) == 4 and all(h >= w + 2 for h, w in zip(high, walls)), "o salto passa por cima do portão"
+    walls = [float(re.search(rf"\[{k}\] = \{{ Name = \"[^\"]+\", Gate = \d+, Height = (\d+)", text).group(1)) for k in range(9)]  # (o muro de cada minério)
+    assert len(high) == 4 and all(high[min(k, 3)] >= w + 2 for k, w in enumerate(walls)), "o salto passa por cima do portão"  # (o último vale daí em diante: RivalRules)
 
 
 def test_the_way_into_a_yard_is_clear(solids):
