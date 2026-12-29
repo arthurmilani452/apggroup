@@ -1521,7 +1521,7 @@ do
 				rig:PivotTo(CFrame.new(x, home.Y + 3, z))
 				NC.Step(FAKE)
 			end
-			-- o primeiro boneco da visita nasce na loja, na frente do caixa; em casa (o segundo), virado para a rua. O turbo liga e a tela fica sabendo
+			-- o primeiro boneco da visita nasce na loja, na frente do caixa; em casa (o segundo), virado para a rua. O turbo só liga no roubo, e a tela fica sabendo
 			r.born = NC.Birth(FAKE)
 			local seat = Vector3.new(root.Position.X, 0, root.Position.Z)
 			r.bornAt = {{ (seat - Vector3.new(from.X, 0, from.Z)).Magnitude, root.CFrame.LookVector:Dot((Vector3.new(shop.At.X, 0, shop.At.Z) - seat).Unit) }}
@@ -1531,15 +1531,16 @@ do
 			r.faces = root.CFrame.LookVector:Dot(out)
 			r.away = root.CFrame.LookVector:Dot((Vector3.new(0, root.Position.Y, 0) - root.Position).Unit) -- para o meio da praça
 			NC.Step(FAKE)
-			r.turbo, r.trail = attrs.Turbo, attrs.Trail
+			r.trail = attrs.Trail
 			Registry.Economy.RefreshSpeed(FAKE)
-			r.walk, r.base = humanoid.WalkSpeed, rig:GetAttribute("BaseWalkSpeed")
+			r.calm = attrs.Turbo == nil and humanoid.WalkSpeed
 			-- antes do roubo não há nota nenhuma; depois dele (passo 3), levado da loja direto para casa, só vale o que está ali
 			at(trail[2].X, trail[2].Z)
 			r.early = D.Wallet
 			D.Tutorial = 3
 			local last = trail[#trail]
 			at(last.X, last.Z)
+			r.turbo, r.walk, r.base = attrs.Turbo, humanoid.WalkSpeed, rig:GetAttribute("BaseWalkSpeed")
 			r.jumped, r.jumpPaid = C.Notes - S.Left(D.Trail), D.Wallet
 			r.shown = attrs.Trail == D.Trail
 			-- tonto: não pega nada
@@ -3170,8 +3171,9 @@ def check(result):
     row(st.get("born") is True and st.get("bornAgain") is False and born[0] < 0.1 and born[1] > 0.99,
         f"começo: o primeiro boneco nasce na loja, de frente para o caixa, e o segundo não ({st.get('born')}, {st.get('bornAgain')}, {born})")
     row(st.get("gift") == [2, 2, 0, 0], f"começo: a primeira entrega dá um nível da base, uma vez só e sem mexer na carteira ({st.get('gift')})")
+    row(24 <= (st.get("calm") or 0) < 25, f"começo: antes do primeiro roubo, o passo de sempre ({st.get('calm')})")
     row(st.get("turbo") is True and st.get("walk") == fast and st.get("base") == fast,
-        f"começo: o turbo liga (WalkSpeed {st.get('walk')}, BaseWalkSpeed {st.get('base')}) e a tela sabe (Turbo {st.get('turbo')})")
+        f"começo: roubou, o turbo liga na hora (WalkSpeed {st.get('walk')}, BaseWalkSpeed {st.get('base')}) e a tela sabe (Turbo {st.get('turbo')})")
     row(st.get("trail") is None and st.get("shown") is True, f"começo: a tela só mostra as notas depois do roubo, na volta para casa (antes {st.get('trail')}, depois {st.get('shown')})")
     row(st.get("early") == 0 and 1 <= (st.get("jumped") or 0) <= 2 and st.get("jumpPaid") == 2 * st["jumped"],
         f"começo: levado da loja até em casa de uma vez, só vale a nota de onde ele está ({st.get('jumped')} nota, ${st.get('jumpPaid')})")
