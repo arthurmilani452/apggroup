@@ -4,7 +4,7 @@
 	  - Config.Police com os números do plano;
 	  - ZoneAt: 0 na praça, nas bases e no mar de trás; 1 a ActiveZones pela faixa em X, com |z| <= Config.Terrain.Edge.Side (o mundo todo entre os muros);
 	  - Safe: praça e tudo com ZoneAt == 0; a calçada da zona 3 não é segura;
-	  - LevelToEscape (C-1): nível de esteira que passa a velocidade da polícia: 7, 21, 34, 47 e 61 nas zonas 2 a 6;
+	  - LevelToEscape (C-1): nível de esteira que passa a velocidade da polícia, que corre mais atrás de quem treinou: 11, 21, 36, 51 e 61 nas zonas 2 a 6;
 	  - Pick: tutorial, lugar seguro, agressor, alarme, mais perto, fora da zona e alvo mantido;
 	  - GiveUp (15 s) e Reinforce (a zona e 1 livre da vizinha, a de baixo primeiro).
 ]]
@@ -68,16 +68,22 @@ return function(t)
 	t.check(not R.Safe(start + M.ZoneLength * 2 + 50, -(side - 5)), "o fundo do mapa, junto do muro, não é seguro")
 
 	-- nível de esteira para fugir (C-1)
-	t.eq(R.LevelToEscape(2), 7, "esteira para fugir da zona 2")
+	t.eq(R.LevelToEscape(2), 11, "esteira para fugir da zona 2")
 	t.eq(R.LevelToEscape(3), 21, "esteira para fugir da zona 3")
-	t.eq(R.LevelToEscape(4), 34, "esteira para fugir da zona 4")
-	t.eq(R.LevelToEscape(5), 47, "esteira para fugir da zona 5")
+	t.eq(R.LevelToEscape(4), 36, "esteira para fugir da zona 4")
+	t.eq(R.LevelToEscape(5), 51, "esteira para fugir da zona 5")
 	t.eq(R.LevelToEscape(6), 61, "esteira para fugir da zona 6")
 	for z = 2, 6 do
 		local L = R.LevelToEscape(z)
 		local T = Config.Treadmill
-		t.check(Config.Carry.SpeedMult * (T.Base + T.Per * L) > R.Speed(z), "no nível " .. L .. " passa a polícia da zona " .. z)
-		t.check(Config.Carry.SpeedMult * (T.Base + T.Per * (L - 1)) <= R.Speed(z) + 1e-9, "um nível a menos não passa (zona " .. z .. ")")
+		local function gap(level: number): number -- quanto o ladrão com o malote ganha por segundo
+			local legs = T.Base + T.Per * level
+			return Config.Carry.SpeedMult * legs - R.Speed(z, legs)
+		end
+		t.check(gap(L) > 0, "no nível " .. L .. " passa a polícia da zona " .. z)
+		t.check(gap(L - 1) <= 1e-9, "um nível a menos não passa (zona " .. z .. ")")
+		-- quem treina mais foge com mais folga, e nem no máximo a folga vira passeio
+		t.check(gap(T.MaxLevel) > gap(L) and gap(T.MaxLevel) <= 12, "no nível 80 a folga da zona " .. z .. " é de " .. gap(T.MaxLevel) .. " studs/s")
 	end
 
 	-- escolha do alvo (zona 3)

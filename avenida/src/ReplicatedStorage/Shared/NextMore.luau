@@ -4,6 +4,7 @@
 	quadrilha no GangRules.Prize (o próprio GangPanel o liga).
 	  NextMore.Treasure(snap, passo)     - o próximo tesouro do mostruário da frente da base, até ele estar cheio: qual é, quanto rende e em que loja está
 	  NextMore.Code(snap, passo)         - a senha do dia que ela ainda não abriu: quanto vale a próxima tentativa; a barra são os cofres abertos até o marco
+	  NextMore.Speed(snap)               - a próxima zona que ela ainda não corre o bastante para roubar (SpeedGate): quantos km/h faltam, e quanto tempo de esteira é
 	  NextMore.Tunnel(snap, passo, agora) - a obra que está andando, a parada que ficou pronta ou, sem obra, a próxima que dá para mandar cavar
 	Cada uma devolve nil quando não há o que mostrar. Os segundos são de jogo de verdade, no passo da pessoa; a obra do túnel anda sozinha.
 ]]
@@ -12,6 +13,8 @@ local Config = require(script.Parent.Config)
 local CodeRules = require(script.Parent.CodeRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NextRules = require(script.Parent.NextRules)
+local SpeedGate = require(script.Parent.SpeedGate)
+local TreadmillRules = require(script.Parent.TreadmillRules)
 local TreasureRules = require(script.Parent.TreasureRules)
 local TunnelRules = require(script.Parent.TunnelRules)
 
@@ -57,6 +60,38 @@ function NextMore.Code(snap: any, _x: NextRules.Pace): NextRules.Prize?
 		Id = "Code" .. tostring(code.Day), Icon = "SenhaDoDia", Color = "Pink", Key = "NEXT_CODE", Money = CodeRules.Money(minutes, number(snap.Income), MissionRules.Zone(snap.Weapons)),
 		Have = if goal then total - from else 1, Need = if goal then goal.At - from else 1, Seconds = Config.NextPrize.Code,
 	}
+end
+
+function NextMore.Speed(snap: any): NextRules.Prize?
+	if type(snap) ~= "table" or type(snap.Treadmill) ~= "table" then
+		return nil
+	end
+	local kmh, from = SpeedGate.Kmh(snap), 0
+	for zone = 1, Config.Map.ActiveZones do
+		local need = SpeedGate.Min(zone)
+		if kmh < need then
+			-- os níveis da esteira até lá, no passo da esteira dela
+			local tread = table.clone(snap.Treadmill)
+			local work = -number(tread.Bar)
+			local try = { Treadmill = tread, Farm = snap.Farm }
+			while SpeedGate.Kmh(try) < need do
+				local more = TreadmillRules.Need(TreadmillRules.LevelOf(try))
+				if not more then
+					return nil -- só a esteira não leva até lá
+				end
+				work += more
+				tread.Level = TreadmillRules.LevelOf(try) + 1
+			end
+			from = math.max(from, SpeedGate.Kmh({ Treadmill = { Level = 0 }, Farm = snap.Farm }))
+			return {
+				Id = "Speed" .. zone, Icon = "esteira", Color = "Blue", Key = "NEXT_SPEED", N = need - kmh, What = { "PHONE_ZONE_" .. zone },
+				Have = math.max(0, kmh - from), Need = need - from, Seconds = Config.NextPrize.Home + math.max(0, work) / math.max(0.01, TreadmillRules.Rate(TreadmillRules.TierOf(snap))),
+				Go = "Base", Tap = true,
+			}
+		end
+		from = need
+	end
+	return nil
 end
 
 function NextMore.Tunnel(snap: any, x: NextRules.Pace, now: number): NextRules.Prize?

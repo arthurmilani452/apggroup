@@ -70,6 +70,9 @@ return {
 		ROB_CARRYING = "Leve o malote para casa antes de assaltar de novo!",
 		ROB_KNOCKED = "Você está tonto: espere passar!",
 		PROMPT_ROB = "Assaltar",
+		PROMPT_SLOW = "Precisa de {need} km/h", -- quem corre menos do que o lugar pede (SpeedGate)
+		PROMPT_SLOW_NOW = "Você corre a {now} km/h",
+		ROB_SLOW = "Você corre a {now} km/h e aqui pede {need}. Treine na esteira da sua base!",
 		PROMPT_DOOR_OPEN = "Abrir", -- a porta da frente das lojas (Task 19)
 		PROMPT_DOOR_CLOSE = "Fechar",
 		PROMPT_ZIPLINE = "Descer", -- a tirolesa do morro do Bairro (Task 28)
@@ -333,6 +336,7 @@ return {
 		PHONE_ABOUT_Base = "Guarde o malote e melhore tudo",
 		PHONE_ABOUT_JunkShop = "Armas, peças e decodificadores",
 		PHONE_NEED = "Melhor com\n{weapon}",
+		PHONE_SPEED = "{need} KM/H",
 		PHONE_CANCEL = "PARAR",
 		ROUTE_BASE = "Minha base",
 		ROUTE_JUNKSHOP = "Ferro-Velho",
@@ -1002,6 +1006,7 @@ return {
 		COFRAO_NEED = "Precisa: {what}",
 		COFRAO_NEED_TUTORIAL = "Termine o tutorial",
 		COFRAO_WEAPON = "Para levar grana do Cofrão, compre o Taco de Alumínio!",
+		COFRAO_SPEED = "Para levar grana do Cofrão, corra a 200 km/h: treine na esteira!",
 		COFRAO_TUTORIAL = "O Cofrão não paga novato! Termine o tutorial: siga a seta!",
 
 		-- MALAS TRANCADAS: a oficina do Zé Gazua (Config.Malas)
@@ -1184,6 +1189,7 @@ return {
 		NEXT_SHELF_6 = "troféu do Centro",
 		NEXT_CARD = "Carimbo novo em {time}",
 		NEXT_CODE = "Senha do dia: +{money}",
+		NEXT_SPEED = "{name}: faltam {n} km/h",
 		NEXT_TREASURE = "{name}: +{money}/s",
 		NEXT_TUNNEL = "Túnel pronto em {time}",
 		NEXT_TUNNEL_NAME = "túnel",
@@ -1941,6 +1947,9 @@ return {
 		ROB_CARRYING = "Take the loot bag home before robbing again!",
 		ROB_KNOCKED = "You're dizzy: wait for it to pass!",
 		PROMPT_ROB = "Rob",
+		PROMPT_SLOW = "Needs {need} km/h",
+		PROMPT_SLOW_NOW = "You run {now} km/h",
+		ROB_SLOW = "You run {now} km/h and this place needs {need}. Train on your base's treadmill!",
 		PROMPT_DOOR_OPEN = "Open", -- the shops' front door (Task 19)
 		PROMPT_DOOR_CLOSE = "Close",
 		PROMPT_ZIPLINE = "Ride down", -- the zipline on the Neighborhood hill (Task 28)
@@ -2201,6 +2210,7 @@ return {
 		PHONE_ABOUT_Base = "Stash the loot and upgrade everything",
 		PHONE_ABOUT_JunkShop = "Weapons, parts and decoders",
 		PHONE_NEED = "Better with\n{weapon}",
+		PHONE_SPEED = "{need} KM/H",
 		PHONE_CANCEL = "STOP",
 		ROUTE_BASE = "My base",
 		ROUTE_JUNKSHOP = "Junk Shop",
@@ -2864,6 +2874,7 @@ return {
 		COFRAO_NEED = "You need: {what}",
 		COFRAO_NEED_TUTORIAL = "Finish the tutorial",
 		COFRAO_WEAPON = "Buy the Aluminum Bat to take cash from the Piggy Bank!",
+		COFRAO_SPEED = "Run at 200 km/h to take cash from the Piggy Bank: hit the treadmill!",
 		COFRAO_TUTORIAL = "No cash for rookies! Finish the tutorial: follow the arrow!",
 
 		-- LOCKED CASES: Zé Gazua's workshop (Config.Malas)
@@ -3046,6 +3057,7 @@ return {
 		NEXT_SHELF_6 = "downtown trophy",
 		NEXT_CARD = "New stamp in {time}",
 		NEXT_CODE = "Code of the day: +{money}",
+		NEXT_SPEED = "{name}: {n} km/h to go",
 		NEXT_TREASURE = "{name}: +{money}/s",
 		NEXT_TUNNEL = "Tunnel done in {time}",
 		NEXT_TUNNEL_NAME = "tunnel",

@@ -272,7 +272,7 @@ local function tryDive(o: any, player: any, targetRoot: BasePart, t: Track, stil
 	if math.abs(targetRoot.Position.Y - pos.Y) > LEVEL then
 		return false
 	end
-	local fly = PoliceMoves.FlyTime(pos.X, pos.Z, if still then 0 else PoliceRules.Speed(o.zone), t)
+	local fly = PoliceMoves.FlyTime(pos.X, pos.Z, if still then 0 else (o.pace or PoliceRules.Speed(o.zone)), t)
 	if not PoliceMoves.CanDive(now, o.chaseSince or now, o.diveRest or 0, breath[id] or 0, fly) or not catchable(player) then
 		return false
 	end
@@ -325,7 +325,7 @@ function PoliceActs.Goal(o: any, player: any, targetRoot: BasePart, now: number)
 	local x, z, how = t.X, t.Z, "direct"
 	local maze = Registry.Maze
 	if lead and lead.Id ~= o.id and not (maze and maze.Inside(targetRoot.Position)) then -- nos corredores do labirinto não há cerco: os dois correm atrás
-		x, z, how = PoliceMoves.Cut(pos.X, pos.Z, t, PoliceRules.Speed(o.zone), o.zone, if o.n % 2 == 0 then 1 else -1)
+		x, z, how = PoliceMoves.Cut(pos.X, pos.Z, t, (o.pace or PoliceRules.Speed(o.zone)), o.zone, if o.n % 2 == 0 then 1 else -1)
 	end
 	if tryDive(o, player, targetRoot, t, how == "brace", now) then
 		return nil

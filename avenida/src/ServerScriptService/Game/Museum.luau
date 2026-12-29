@@ -186,6 +186,9 @@ function Museum.Begin(player: Player)
 		notify(player, "ROB_KNOCKED", nil, "bad")
 		return
 	end
+	if shops.Slow and shops.Slow(player, ID) then
+		return
+	end
 	local r: Run = { player = player, session = MuseumRules.New(rng, H.Keys, os.clock(), H.Seconds) }
 	run = r
 	register:SetAttribute("HeldBy", player.UserId)
@@ -266,6 +269,8 @@ function Museum.Init()
 	prompt.MaxActivationDistance = H.PromptDistance
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("For", "All")
+	prompt:SetAttribute("Gate", ID)
+	prompt:SetAttribute("Hold", H.Hold)
 	prompt:SetAttribute("ActionKey", "PROMPT_MUSEUM")
 	prompt:SetAttribute("ObjectKey", "SHOP_" .. ID)
 	prompt.Triggered:Connect(Museum.Begin)

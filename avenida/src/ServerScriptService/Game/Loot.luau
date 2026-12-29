@@ -56,7 +56,7 @@ type Item = {
 
 local items: { Item } = {}
 local state: LootRules.State? = nil
-local held: { [Player]: { item: Item, beganAt: number, token: number, released: boolean? } } = {}
+local held: { [Player]: { item: Item, beganAt: number, token: number, hold: number, released: boolean? } } = {} -- hold = quanto esta pessoa precisa segurar (s)
 local nextToken = 0 -- muda a cada segurar: a guarda velha não solta o segurar novo
 
 local function notify(player: Player, key: string, args: { [string]: any }?, kind: string?)
@@ -198,6 +198,8 @@ local function unclaim(item: Item, player: Player)
 			break
 		end
 	end
+	local next = if other then held[other] else nil
+	item.model:SetAttribute("HeldFor", if next then next.hold else nil)
 	item.model:SetAttribute("HeldBy", if other then other.UserId else 0)
 end
 
@@ -209,10 +211,12 @@ local function claim(item: Item, player: Player, from: number)
 	end
 	nextToken += 1
 	local token = nextToken
-	held[player] = { item = item, beganAt = from, token = token }
+	local hold = LootRules.Hold(item.rarity) * (if Registry.Shops then Registry.Shops.Times(player, item.shopId) else 1)
+	held[player] = { item = item, beganAt = from, token = token, hold = hold }
+	item.model:SetAttribute("HeldFor", hold)
 	item.model:SetAttribute("HeldBy", player.UserId)
 	-- guarda: se o soltar se perder, o HeldBy não fica preso (um Triggered depois disso já não vale: passou do Hold + HoldMargin)
-	task.delay(LootRules.Hold(item.rarity) + Config.Robbery.HoldMargin, function()
+	task.delay(hold + Config.Robbery.HoldMargin, function()
 		local h = held[player]
 		if h and h.token == token then
 			held[player] = nil
@@ -294,6 +298,9 @@ local function try(item: Item, player: Player, press: Press): boolean?
 		end
 		return nil
 	end
+	if Registry.Shops and Registry.Shops.Slow(player, item.shopId) then
+		return nil
+	end
 	claim(item, player, press.from :: number)
 	if Registry.Escape then
 		Registry.Escape.Reveal(player) -- roubar acaba com o sumiço da fumaça
@@ -332,7 +339,7 @@ local function onHoldEnded(item: Item, player: Player)
 	local h = held[player]
 	if h and h.item == item then
 		-- soltou antes do fim: não vale; no fim do tempo o Triggered pode chegar logo depois (o segurar fica, solto)
-		if os.clock() - h.beganAt < LootRules.Hold(item.rarity) * Config.Robbery.HoldTolerance then
+		if os.clock() - h.beganAt < h.hold * Config.Robbery.HoldTolerance then
 			held[player] = nil
 		else
 			h.released = true
@@ -345,6 +352,10 @@ local function onTriggered(item: Item, player: Player)
 	lift(item, player)
 	local h = held[player]
 	if not h or h.item ~= item then
+		-- quem corre pouco tem um botão de tocar (Shops): o toque só diz quanto falta
+		if not h and Registry.Shops and Registry.RateLimit and Registry.RateLimit.Allow(player, "LootBegin", Config.Robbery.RateLimit) then
+			Registry.Shops.Slow(player, item.shopId)
+		end
 		return
 	end
 	held[player] = nil
@@ -356,8 +367,8 @@ local function onTriggered(item: Item, player: Player)
 	local carry = Registry.Carry
 	if
 		carry == nil
-		or elapsed < LootRules.Hold(item.rarity) * Config.Robbery.HoldTolerance
-		or elapsed > LootRules.Hold(item.rarity) + Config.Robbery.HoldMargin
+		or elapsed < h.hold * Config.Robbery.HoldTolerance
+		or elapsed > h.hold + Config.Robbery.HoldMargin
 		or not inReach(item, player)
 		or carry.IsCarrying(player)
 		or isKnocked(player)
@@ -399,6 +410,8 @@ local function setup(model: Model)
 	prompt:SetAttribute("For", "All")
 	prompt:SetAttribute("ActionKey", if hacked then "PROMPT_HACK" else "PROMPT_GRAB")
 	prompt:SetAttribute("ObjectKey", "ITEM_" .. name)
+	prompt:SetAttribute("Gate", shopId) -- como no caixa (Shops)
+	prompt:SetAttribute("Hold", if hacked then nil else LootRules.Hold(rarity))
 	local item: Item = {
 		model = model,
 		shopId = shopId,
@@ -431,7 +444,7 @@ local function setup(model: Model)
 			end,
 		}
 		prompt.Triggered:Connect(function(player: Player)
-			if Registry.Hacker then
+			if Registry.Hacker and not (Registry.Shops and Registry.Shops.Slow(player, shopId)) then
 				Registry.Hacker.Begin(player, item.vault)
 			end
 		end)

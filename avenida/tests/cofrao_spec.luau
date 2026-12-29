@@ -460,8 +460,9 @@ return function(t)
 		end
 		return list
 	end
-	local function ask(want: boolean, key: string?, step: any, weapons: any, what: string)
-		local ok, why = R.May({ Tutorial = step, Weapons = weapons })
+	local FAST = { Level = 60 } -- a esteira que dá os 200 km/h que a zona 6 pede
+	local function ask(want: boolean, key: string?, step: any, weapons: any, what: string, tread: any?)
+		local ok, why = R.May({ Tutorial = step, Weapons = weapons, Treadmill = tread or FAST })
 		t.eq(ok, want, what)
 		t.eq(why, key, what .. ": o motivo")
 	end
@@ -478,6 +479,8 @@ return function(t)
 	end
 	ask(false, "COFRAO_WEAPON", DONE, own("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue"), "todas as de antes juntas não valem uma")
 	ask(true, nil, DONE, own("Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio"), "quem jogou até a zona 5")
+	ask(false, "COFRAO_SPEED", DONE, own("TacoAluminio"), "com a arma, correndo a 198 km/h", { Level = 59 })
+	ask(false, "COFRAO_WEAPON", DONE, own("Estilingue"), "sem a arma e devagar: primeiro a arma", { Level = 0 })
 	-- save estranho não abre a porta nem derruba o servidor
 	ask(false, "COFRAO_TUTORIAL", nil, own("TacoAluminio"), "sem o passo do tutorial")
 	ask(false, "COFRAO_WEAPON", DONE, nil, "sem a lista de armas")
@@ -488,7 +491,7 @@ return function(t)
 	t.eq(select(2, R.May(nil)), nil, "e não há o que dizer")
 	-- o malote do Banco que outra pessoa derrubou: a mesma pergunta. Os das lojas e das invasões seguem como sempre
 	local bag = { Kind = "shop", ShopId = C.Id, Amount = H.Full }
-	local new, bare, armed = { Tutorial = 0, Weapons = own() }, { Tutorial = DONE, Weapons = own("Estilingue") }, { Tutorial = DONE, Weapons = own(H.Weapon) }
+	local new, bare, armed = { Tutorial = 0, Weapons = own() }, { Tutorial = DONE, Weapons = own("Estilingue") }, { Tutorial = DONE, Weapons = own(H.Weapon), Treadmill = FAST }
 	for i, row in { { new, false, "COFRAO_TUTORIAL" }, { bare, false, "COFRAO_WEAPON" }, { armed, true, nil } } :: { { any } } do
 		local ok, why = R.MayPick(bag, row[1])
 		t.eq(ok, row[2], "o malote do Banco no chão, pessoa " .. i)

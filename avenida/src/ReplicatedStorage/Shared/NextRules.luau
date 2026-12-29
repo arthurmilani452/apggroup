@@ -29,6 +29,7 @@ local LevelRules = require(script.Parent.LevelRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NatalRules = require(script.Parent.NatalRules)
 local ShopView = require(script.Parent.ShopView)
+local SpeedGate = require(script.Parent.SpeedGate)
 local TrophyRules = require(script.Parent.TrophyRules)
 
 local NextRules = {}
@@ -61,11 +62,11 @@ end
 -- O passo da pessoa
 ---------------------------------------------------------------------
 
--- a loja que mais paga entre as que a arma dela encara
-local function shopOf(weapons: any): HeistBook.Heist
+-- a loja que mais paga entre as que a arma e as pernas dela encaram
+local function shopOf(weapons: any, kmh: number): HeistBook.Heist
 	local best: any = nil
 	for _, heist in HeistBook.List() do
-		if not heist.Big and HeistBook.Ready(heist, weapons) then
+		if not heist.Big and HeistBook.Ready(heist, weapons, kmh) then
 			best = heist
 		end
 	end
@@ -74,7 +75,7 @@ end
 
 function NextRules.Pace(snap: any, trips: { Trip }): Pace
 	local s = if type(snap) == "table" then snap else {}
-	local shop = shopOf(s.Weapons)
+	local shop = shopOf(s.Weapons, SpeedGate.Kmh(s))
 	local trip, take = C.Trip + C.TripZone * (shop.Danger - 1), shop.Money * LevelRules.Loot(LevelRules.Level(s)) -- o que o golpe paga a ela
 	local gaps, money = 0, 0
 	for i, one in trips do

@@ -28,6 +28,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local NatalRules = require(ReplicatedStorage.Shared.NatalRules)
 local Rules = require(ReplicatedStorage.Shared.MissionRules)
+local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local Registry = require(script.Parent.Registry)
 
 local Missions = {}
@@ -123,7 +124,7 @@ function Missions.Make(deps: Deps)
 				Kind = kind,
 				Goal = data.Missions.List[i].Goal,
 				Money = Rules.Money(C.PaySeconds, incomeOf(data)),
-				Icon = Rules.Icon(kind, data.Weapons),
+				Icon = Rules.Icon(kind, data.Weapons, SpeedGate.Kmh(data)),
 			})
 			try("o registro", deps.Log, player, Config.Analytics.MissionDone, 1, { kind = kind, zone = tostring(Rules.Zone(data.Weapons)) })
 		end
@@ -219,7 +220,7 @@ function Missions.Make(deps: Deps)
 		end
 		local money, list = Rules.Money(C.PaySeconds, incomeOf(data)), {}
 		for i, m in data.Missions.List do
-			list[i] = { Kind = m.Kind, Goal = m.Goal, Have = math.floor(m.Have), Paid = m.Paid, Money = money, Icon = Rules.Icon(m.Kind, data.Weapons) }
+			list[i] = { Kind = m.Kind, Goal = m.Goal, Have = math.floor(m.Have), Paid = m.Paid, Money = money, Icon = Rules.Icon(m.Kind, data.Weapons, SpeedGate.Kmh(data)) }
 		end
 		return { Left = Rules.NextAt(C, now) - now, Kit = Rules.Kit(data.Missions), List = list, Days = Rules.Days(C, Config.Natal, data.Card, now) }
 	end
