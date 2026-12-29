@@ -179,7 +179,7 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # os mini-jogos da esteira: o quadro dos seis botões e as coisas do cofre-porco, dos bueiros, do guindaste e do feixe
            "Minijogos",
            # as outras duas da mesma leva, a do Deserto e a da Cidade Neon, e quem atende nelas
-           "LojaFosseis", "LojaTenis", "AtendentesNovosB"]
+           "LojaFosseis", "LojaTenis", "AtendentesNovosB", "PlacaVelocidade"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

@@ -1295,8 +1295,8 @@ Config.Upgrades = {
 -- A VELOCIDADE MÍNIMA para roubar (dono, 29/12: "para roubar os lugares a pessoa tinha que estar em tal velocidade"; contas no Shared/SpeedGate). Min =
 -- os km/h que cada zona pede, no número que a tela mostra (0 = livre: a primeira zona é de quem está começando). A cada Step km/h acima do mínimo, o
 -- tempo de segurar cai Cut, até Least do normal. E a polícia acompanha: cada stud/s que a pessoa tem acima do mínimo dá Chase stud/s ao policial (a
--- metade: quem treina ainda foge, mas nunca fica fácil)
-Config.SpeedGate = { Min = { 0, 90, 120, 145, 170, 200 }, Step = 10, Cut = 0.05, Least = 0.5, Chase = 0.5 }
+-- metade: quem treina ainda foge, mas nunca fica fácil). Open e Shut = a cor do aro da placa da porta, para quem já corre o bastante e para quem não
+Config.SpeedGate = { Min = { 0, 90, 120, 145, 170, 200 }, Step = 10, Cut = 0.05, Least = 0.5, Chase = 0.5, Open = { 58, 190, 92 }, Shut = { 226, 54, 47 } }
 
 -- Esteira de velocidade de cada base (parte D, D-2; regras no Shared/TreadmillRules): WalkSpeed = Base + Per por nível, até
 -- MaxLevel; Kmh = quantos km/h a tela mostra para cada stud/s (80 no nível 0, +2 por nível, 240 no 80: TreadmillRules.Shown);

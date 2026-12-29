@@ -37,6 +37,7 @@ local EscapeBar = require(script.Parent:WaitForChild("EscapeBar"))
 local SettingsPanel = require(script.Parent:WaitForChild("SettingsPanel"))
 local FeedbackPanel = require(script.Parent:WaitForChild("FeedbackPanel"))
 local WorldSigns = require(script.Parent:WaitForChild("WorldSigns"))
+local SpeedSigns = require(script.Parent:WaitForChild("SpeedSigns"))
 local Highlights = require(script.Parent:WaitForChild("Highlights"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -652,6 +653,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	if not ok then
 		warn("[ClientMain] painel falhou:", err)
 	end
+	pcall(SpeedSigns.Update, snapshot) -- o aro das placas de velocidade
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	pcall(Tomorrow.SetSnapshot, snapshot) -- antes dos que se abrem sozinhos: num dia novo, eles esperam a vez
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
@@ -1218,6 +1220,7 @@ end)
 for name, start in
 	{
 		WorldSigns = WorldSigns.Start,
+		SpeedSigns = SpeedSigns.Start,
 		Highlights = Highlights.Start,
 		ZoneLight = ZoneLight.Start,
 		FX = FX.Start,
