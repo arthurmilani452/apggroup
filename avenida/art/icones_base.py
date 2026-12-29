@@ -2,7 +2,7 @@
 Ícones das telas: as cinco linhas do painel MINHA BASE (casa, cercado, farm, esteira e folego), o passo da esteira (tenis), os botões do canto (celular,
 ajustes e opiniao), o Museu do Sol na lista de golpes (museu) e os itens da fuga (fumaca, casca_banana e skate: os próprios
 modelos do mapa, do blender/Fuga.py, arredondados só na foto), as cinco lojinhas (a fachada e o marco do mapa, do
-blender/Lojinhas.py), o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py), o carro-forte (carro_forte) e as missões do
+blender/Lojinhas.py), os Tesouros da base (tesouro), o Natal (presente e noel: a caixa e a cabeça do Ladrão Noel do blender/Natal.py), o carro-forte (carro_forte) e as missões do
 dia (vitrine, colchao, caramelo e coxinha: o pastel gigante e o vira-lata são os do mapa) e os sete desenhinhos em cima da cabeça de quem está na rua
 (mood_susto, mood_grito, mood_celular, mood_bravo, mood_suor, mood_algema e mood_pergunta, do módulo Mood). Os outros são modelos 3D próprios, renderizados no Blender (Cycles, CPU) com
 fundo transparente e o contorno escuro dos outros ícones do jogo. São só imagem: não viram modelo do mapa. Saída:
@@ -959,6 +959,56 @@ def coxinha():
     return m
 
 
+def tesouro():
+    """Os Tesouros da base: a coxinha de ouro em cima da almofada de veludo vermelho, com cordão e pingentes de ouro."""
+    m = lp.Model("tesouro", limit=10**9, view=(0.3, 0.42, -1.25), sharp=lp.ORGANIC_ANGLE)
+    veludo = lp.rgb(196, 14, 40)
+    # a almofada: um quadrado de cantos puxados, gordo no meio
+    def shape_almofada(bm, lado, alto, n=20):
+        linhas = {}
+        for s in (1, -1):
+            for i in range(n + 1):
+                for j in range(n + 1):
+                    u, v = 2 * i / n - 1, 2 * j / n - 1
+                    puxa = 1 - 0.13 * (1 - abs(v) ** 2.0) * abs(u) ** 3, 1 - 0.13 * (1 - abs(u) ** 2.0) * abs(v) ** 3
+                    h = alto * ((1 - u ** 4) * (1 - v ** 4)) ** 0.45 * (1 - 0.2 * math.exp(-(u * u + v * v) * 5))
+                    chave = (i, j, s if 0 < i < n and 0 < j < n else 0)
+                    if chave not in linhas:
+                        linhas[chave] = bm.verts.new((lado * u * puxa[0], s * h, lado * v * puxa[1]))
+            for i in range(n):
+                for j in range(n):
+                    vs = [linhas.get((a, b, s)) or linhas[(a, b, 0)] for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+                    bm.faces.new(vs if s < 0 else vs[::-1])
+    y = 1.25
+    m.add("Almofada", veludo, shape_almofada, lp.place((0, y, 0)), lado=3.1, alto=1.2)
+    beira = []
+    for a, b in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+        for k in range(12):
+            u, v = a[0] + (b[0] - a[0]) * k / 12, a[1] + (b[1] - a[1]) * k / 12
+            beira.append((3.12 * u * (1 - 0.13 * (1 - abs(v) ** 2) * abs(u) ** 3), y, 3.12 * v * (1 - 0.13 * (1 - abs(u) ** 2) * abs(v) ** 3)))
+    m.loop("Cordao", GOLD, beira, 0.17, normal=(0, 1, 0), segments=12, **METAL)
+    for sx in (-1, 1):  # os pingentes nas quatro pontas
+        for sz in (-1, 1):
+            x, z = sx * 3.3, sz * 3.3
+            m.sphere("Pingente", GOLD, 0.34, (x, y, z), segments=20, rings=12, **METAL)
+            m.lathe("Pingente", GOLD, [(0.0, -1.15), (0.36, -1.12), (0.4, -1.0), (0.2, -0.1), (0.0, 0.0)], (x + sx * 0.12, y - 0.18, z + sz * 0.12), rot=(sz * -10, 0, sx * 10), segments=14, **METAL)
+            m.torus("Pingente", RED_DARK, 0.2, 0.08, (x + sx * 0.1, y - 0.42, z + sz * 0.1), segments=20, tube_segments=8)
+    # a coxinha de ouro, com os farelos da casquinha
+    perfil = [(0.0, 0.0), (1.0, 0.04), (1.62, 0.34), (1.92, 0.86), (1.95, 1.36), (1.76, 1.9), (1.36, 2.42), (0.94, 2.92), (0.6, 3.46), (0.36, 4.0), (0.16, 4.36), (0.0, 4.44)]
+    at, lean = (0.0, y + 0.78, 0.0), (0, 0, 5)
+    base = lp.place(at, lean)
+    m.lathe("Coxinha", GOLD, perfil, at, rot=lean, segments=56, **METAL)
+    def raio(h):
+        return next(r0 + (r1 - r0) * (h - y0) / (y1 - y0) for (r0, y0), (r1, y1) in zip(perfil, perfil[1:]) if y0 <= h <= y1)
+    for k in range(54):
+        graus, h = k * 137.5 % 360, 0.3 + 1.9 * ((k * 0.7548) % 1)
+        a, r = math.radians(graus), raio(h) - 0.045
+        m.sphere("Farelo", GOLD if k % 3 else lp.rgb(240, 150, 14), 0.1 + 0.03 * (k % 3), tuple(base @ Vector((r * math.cos(a), h, r * math.sin(a)))), segments=10, rings=6, **METAL)
+    m.prism("Faisca", WHITE, estrela(0.85, dentro=0.28, pontas=4), 0.14, pos=(1.75, 5.0, -1.9), plane="XY", bevel=0.03, **NEON)
+    m.prism("Faisca", WHITE, estrela(0.45, dentro=0.28, pontas=4), 0.12, pos=(-1.75, 3.2, -1.9), plane="XY", bevel=0.02, **NEON)
+    return m
+
+
 # os seis desenhinhos em cima da cabeça de quem está na rua (módulo Mood). Têm uns 40 pixels na tela: poucas formas, gordas, e nenhuma letra.
 
 # o perfil da gota de suor (raio, altura), lisa e com a ponta para cima
@@ -1082,7 +1132,7 @@ ICONS = {"casa": casa, "cercado": cercado, "farm": farm, "esteira": esteira, "te
          "loja": loja, "vip": vip, "estilo": item_da_fuga(estilo, (0.2, 0.12, -1.25)), "festa": festa, "amigos": amigos,
          "presente": presente, "noel": item_da_fuga(noel, (0.3, 0.12, -1.2)),
          "vitrine": vitrine, "colchao": colchao, "caramelo": item_da_fuga(Bichinhos.cachorro, (0.5, 0.22, -1.25)),
-         "coxinha": coxinha, "vigia": vigia,
+         "coxinha": coxinha, "vigia": vigia, "tesouro": tesouro,
          "mood_susto": mood_susto, "mood_grito": mood_grito, "mood_celular": mood_celular, "mood_bravo": mood_bravo, "mood_suor": mood_suor,
          "mood_algema": mood_algema, "mood_pergunta": mood_pergunta}
 

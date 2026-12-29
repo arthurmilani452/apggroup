@@ -85868,6 +85868,468 @@
   "script": "Casinhas.py"
  },
  {
+  "name": "VitrineTesouro1",
+  "triangles": 5640,
+  "limit": 6000,
+  "parts": [
+   "Pivot",
+   "Placa_DCAA6E",
+   "Vitrine_358C84",
+   "Vitrine_3F7FD8",
+   "Vitrine_4A3026",
+   "Vitrine_4DB2A6",
+   "Vitrine_67B352",
+   "Vitrine_7ACDBF",
+   "Vitrine_7D58CC",
+   "Vitrine_C08A50",
+   "Vitrine_DDA868",
+   "Vitrine_E04A3C",
+   "Vitrine_E3AE45_Metal",
+   "Vitrine_EFC68C",
+   "Vitrine_F0B033",
+   "Vitrine_FF9A2E",
+   "Vitrine_FFEFD2"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_DCAA6E": [
+    0.0,
+    0.705,
+    3.673
+   ],
+   "Vitrine_358C84": [
+    0.0,
+    1.774,
+    -1.8
+   ],
+   "Vitrine_3F7FD8": [
+    0.69,
+    2.056,
+    -1.758
+   ],
+   "Vitrine_4A3026": [
+    0.0,
+    1.046,
+    0.0
+   ],
+   "Vitrine_4DB2A6": [
+    0.0,
+    1.61,
+    -1.8
+   ],
+   "Vitrine_67B352": [
+    0.095,
+    1.915,
+    0.367
+   ],
+   "Vitrine_7ACDBF": [
+    0.0,
+    0.905,
+    -0.029
+   ],
+   "Vitrine_7D58CC": [
+    0.0,
+    2.39,
+    -1.8
+   ],
+   "Vitrine_C08A50": [
+    -0.518,
+    0.747,
+    0.04
+   ],
+   "Vitrine_DDA868": [
+    0.145,
+    1.03,
+    -0.048
+   ],
+   "Vitrine_E04A3C": [
+    -0.635,
+    1.511,
+    0.185
+   ],
+   "Vitrine_E3AE45_Metal": [
+    6.12,
+    2.055,
+    -1.8
+   ],
+   "Vitrine_EFC68C": [
+    0.644,
+    0.744,
+    0.033
+   ],
+   "Vitrine_F0B033": [
+    -0.019,
+    1.347,
+    -0.024
+   ],
+   "Vitrine_FF9A2E": [
+    5.021,
+    1.335,
+    1.738
+   ],
+   "Vitrine_FFEFD2": [
+    0.022,
+    1.561,
+    0.179
+   ]
+  },
+  "min": [
+   -7.288,
+   -0.05,
+   -4.276
+  ],
+  "max": [
+   7.291,
+   2.741,
+   4.27
+  ],
+  "center": [
+   0.001,
+   1.346,
+   -0.003
+  ],
+  "size": [
+   14.579,
+   2.791,
+   8.546
+  ],
+  "longest": 14.579,
+  "pivot": true,
+  "drawn": 5902,
+  "script": "Tesouros.py"
+ },
+ {
+  "name": "VitrineTesouro2",
+  "triangles": 5766,
+  "limit": 6000,
+  "parts": [
+   "Pivot",
+   "Placa_F1C88C",
+   "Vitrine_4E9C8D",
+   "Vitrine_4F8FD6",
+   "Vitrine_67B352",
+   "Vitrine_A8652F",
+   "Vitrine_A9532F",
+   "Vitrine_C9544B",
+   "Vitrine_CF7448",
+   "Vitrine_CF8A4B",
+   "Vitrine_D5DDEB_Metal",
+   "Vitrine_E6AE6C",
+   "Vitrine_E98A8E",
+   "Vitrine_F0B347",
+   "Vitrine_F6DFB2",
+   "Vitrine_FFF3DC"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_F1C88C": [
+    0.0,
+    0.62,
+    3.715
+   ],
+   "Vitrine_4E9C8D": [
+    0.0,
+    0.13,
+    0.0
+   ],
+   "Vitrine_4F8FD6": [
+    -0.024,
+    1.31,
+    -0.252
+   ],
+   "Vitrine_67B352": [
+    -5.165,
+    1.371,
+    1.782
+   ],
+   "Vitrine_A8652F": [
+    0.0,
+    1.065,
+    0.089
+   ],
+   "Vitrine_A9532F": [
+    5.2,
+    1.025,
+    1.7
+   ],
+   "Vitrine_C9544B": [
+    0.0,
+    0.09,
+    0.0
+   ],
+   "Vitrine_CF7448": [
+    5.2,
+    0.995,
+    1.7
+   ],
+   "Vitrine_CF8A4B": [
+    0.0,
+    1.3,
+    -1.85
+   ],
+   "Vitrine_D5DDEB_Metal": [
+    5.2,
+    2.185,
+    1.7
+   ],
+   "Vitrine_E6AE6C": [
+    0.0,
+    1.95,
+    -1.85
+   ],
+   "Vitrine_E98A8E": [
+    0.0,
+    1.4,
+    -1.22
+   ],
+   "Vitrine_F0B347": [
+    0.0,
+    0.67,
+    1.9
+   ],
+   "Vitrine_F6DFB2": [
+    0.0,
+    0.84,
+    0.0
+   ],
+   "Vitrine_FFF3DC": [
+    0.0,
+    1.41,
+    -0.319
+   ]
+  },
+  "min": [
+   -7.3,
+   -0.05,
+   -4.35
+  ],
+  "max": [
+   7.3,
+   2.72,
+   4.35
+  ],
+  "center": [
+   0.0,
+   1.335,
+   0.0
+  ],
+  "size": [
+   14.6,
+   2.77,
+   8.7
+  ],
+  "longest": 14.6,
+  "pivot": true,
+  "drawn": 5984,
+  "script": "Tesouros.py"
+ },
+ {
+  "name": "VitrineTesouro3",
+  "triangles": 5647,
+  "limit": 6000,
+  "parts": [
+   "Pivot",
+   "Placa_F1EADB",
+   "Vitrine_27509F",
+   "Vitrine_2E62BE",
+   "Vitrine_3A6BC4",
+   "Vitrine_CEC3B2",
+   "Vitrine_DDA640_Metal",
+   "Vitrine_E8E1D3",
+   "Vitrine_F1EADB"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_F1EADB": [
+    0.0,
+    0.78,
+    3.775
+   ],
+   "Vitrine_27509F": [
+    0.0,
+    1.832,
+    0.05
+   ],
+   "Vitrine_2E62BE": [
+    0.0,
+    0.96,
+    -0.017
+   ],
+   "Vitrine_3A6BC4": [
+    0.0,
+    2.012,
+    0.05
+   ],
+   "Vitrine_CEC3B2": [
+    0.0,
+    1.015,
+    -0.056
+   ],
+   "Vitrine_DDA640_Metal": [
+    0.0,
+    1.381,
+    -0.017
+   ],
+   "Vitrine_E8E1D3": [
+    0.0,
+    1.29,
+    -0.017
+   ],
+   "Vitrine_F1EADB": [
+    0.0,
+    1.104,
+    -0.012
+   ]
+  },
+  "min": [
+   -7.4,
+   -0.05,
+   -4.4
+  ],
+  "max": [
+   7.4,
+   2.74,
+   4.366
+  ],
+  "center": [
+   0.0,
+   1.345,
+   -0.017
+  ],
+  "size": [
+   14.8,
+   2.79,
+   8.766
+  ],
+  "longest": 14.8,
+  "pivot": true,
+  "drawn": 5662,
+  "script": "Tesouros.py"
+ },
+ {
+  "name": "VitrineTesouro4",
+  "triangles": 5942,
+  "limit": 6000,
+  "parts": [
+   "Pivot",
+   "Placa_FFF0CE",
+   "Vitrine_23243A",
+   "Vitrine_352E48",
+   "Vitrine_35C6A4",
+   "Vitrine_4FA8FF",
+   "Vitrine_574B78",
+   "Vitrine_861430",
+   "Vitrine_B5203F",
+   "Vitrine_D23A56",
+   "Vitrine_E39A22_Metal",
+   "Vitrine_FFC634_Metal",
+   "Vitrine_FFFFFF"
+  ],
+  "part_centers": {
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_FFF0CE": [
+    0.0,
+    0.84,
+    3.895
+   ],
+   "Vitrine_23243A": [
+    0.002,
+    1.798,
+    2.513
+   ],
+   "Vitrine_352E48": [
+    0.0,
+    0.97,
+    0.0
+   ],
+   "Vitrine_35C6A4": [
+    0.0,
+    1.766,
+    -0.856
+   ],
+   "Vitrine_4FA8FF": [
+    0.0,
+    1.766,
+    -0.593
+   ],
+   "Vitrine_574B78": [
+    0.0,
+    1.375,
+    0.0
+   ],
+   "Vitrine_861430": [
+    0.0,
+    0.615,
+    0.0
+   ],
+   "Vitrine_B5203F": [
+    0.003,
+    1.839,
+    0.497
+   ],
+   "Vitrine_D23A56": [
+    0.0,
+    2.069,
+    0.05
+   ],
+   "Vitrine_E39A22_Metal": [
+    0.0,
+    1.475,
+    0.0
+   ],
+   "Vitrine_FFC634_Metal": [
+    0.0,
+    1.338,
+    0.0
+   ],
+   "Vitrine_FFFFFF": [
+    0.0,
+    1.905,
+    2.704
+   ]
+  },
+  "min": [
+   -7.45,
+   -0.05,
+   -4.45
+  ],
+  "max": [
+   7.45,
+   2.8,
+   4.45
+  ],
+  "center": [
+   0.0,
+   1.375,
+   0.0
+  ],
+  "size": [
+   14.9,
+   2.85,
+   8.9
+  ],
+  "longest": 14.9,
+  "pivot": true,
+  "drawn": 5948,
+  "script": "Tesouros.py"
+ },
+ {
   "name": "BiscoitoOuro",
   "triangles": 496,
   "limit": 500,

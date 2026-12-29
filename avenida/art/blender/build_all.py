@@ -125,6 +125,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Caes",
            # as casinhas dos guardas: a vazia e uma para cada cachorro
            "Casinhas",
+           # a vitrine dos tesouros roubados, na frente da base: uma para cada nível da casa (os lugares dos itens: art/tesouros.json)
+           "Tesouros",
            # os cinco visuais raros dos cachorros (a pessoa troca por biscoito de ouro)
            "Feras",
            # os presentes do dia: o pombo-correio e as doze embalagens
