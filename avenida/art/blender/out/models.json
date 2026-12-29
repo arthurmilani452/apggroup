@@ -134137,5 +134137,55 @@
   },
   "drawn": 5159,
   "script": "AndaresDentro.py"
+ },
+ {
+  "name": "FogoSaco",
+  "triangles": 1092,
+  "limit": 1200,
+  "parts": [
+   "Dentro_FFD440",
+   "Fora_E83E1E",
+   "Meio_FF8A1F"
+  ],
+  "part_centers": {
+   "Dentro_FFD440": [
+    0.016,
+    0.24,
+    0.007
+   ],
+   "Fora_E83E1E": [
+    0.001,
+    0.5,
+    0.0
+   ],
+   "Meio_FF8A1F": [
+    -0.028,
+    0.355,
+    0.008
+   ]
+  },
+  "min": [
+   -0.365,
+   0.0,
+   -0.254
+  ],
+  "max": [
+   0.367,
+   1.0,
+   0.267
+  ],
+  "center": [
+   0.001,
+   0.5,
+   0.007
+  ],
+  "size": [
+   0.733,
+   1.0,
+   0.521
+  ],
+  "longest": 1.0,
+  "drawn": 1092,
+  "script": "FogoSaco.py"
  }
 ]

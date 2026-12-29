@@ -36,7 +36,7 @@ local NextRules = {}
 
 export type Prize = {
 	Id: string, Icon: string, Color: string, Key: string, N: number?, Money: number?, Time: number?, What: { any }?,
-	Have: number, Need: number, Seconds: number, Ready: boolean?, Go: string?, Tap: boolean?,
+	Have: number, Need: number, Seconds: number, Ready: boolean?, Go: string?, Tap: boolean?, Plain: boolean?, -- Plain: sem barra
 }
 export type Pace = { Trip: number, Take: number, Rate: number }
 export type Trip = { At: number, Money: number }

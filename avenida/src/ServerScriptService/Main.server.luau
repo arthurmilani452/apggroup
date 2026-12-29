@@ -72,6 +72,7 @@ table.insert(SYSTEMS, "Tomorrow") -- o amanhã: a mala da terceira entrega (o Ca
 table.insert(SYSTEMS, "Gifts") -- os doze presentes por tempo de jogo de cada dia, que o pombo-correio traz
 table.insert(SYSTEMS, "Friends") -- o chamar amigo: quem é amigo de quem aqui (o Bonus pergunta a ele) e o prêmio do amigo novo
 table.insert(SYSTEMS, "Club") -- a comunidade (o grupo do Roblox) e o lembrete de curtir: o Bonus e o Carry perguntam a ele; ele só pergunta ao Roblox quando a tela avisa
+table.insert(SYSTEMS, "Haul") -- a entrega premiada (mão quente, entrega marcada e o dobro do dia): quem chama é o Carry
 table.insert(SYSTEMS, "RareArms") -- as armas raras: o Carry pergunta a ele a cada entrega, e o Combat, que cara tem cada arma
 table.insert(SYSTEMS, "Rivals") -- os ladrões rivais, com pouca gente no servidor: depois de todos com quem falam (as lojas, o malote, a invasão, os guardas da casa)
 table.insert(SYSTEMS, "Neighbors") -- os vizinhos: a casa de quem está fora do jogo nas vagas vazias. Depois de todos com quem fala (os terrenos, a invasão, a casa, a vingança)
@@ -193,6 +194,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Tomorrow then
 		step("Tomorrow.OnLoaded", Registry.Tomorrow.OnLoaded, player) -- é um dia novo para ele? Antes da Economy, que troca o LastSeen
+	end
+	if Registry.Haul then
+		Registry.Haul.OnLoaded(player) -- as entregas marcadas que já ficaram para trás não pagam mais
 	end
 	if Registry.Economy then
 		if Registry.Treasures then

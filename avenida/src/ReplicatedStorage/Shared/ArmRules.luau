@@ -11,6 +11,7 @@
 	  ArmRules.Chance(raridade, n)    a chance da n-ésima entrega seguida sem ele (0 a 1)
 	  ArmRules.Counts(malote)         este malote pode trazer um?
 	  ArmRules.Roll(save, lugar, r)   uma entrega: r = um número de 0 a 1 -> { Id, Won, Have, Need }, ou nil (dali não sai nenhum, ou já é dele). Já veste
+	  ArmRules.Win(save, id)          é dela: guarda e já veste. Devolve o save
 	  ArmRules.Wear(save, arma, id)   -> valeu?   id "" = a cara de sempre
 	  ArmRules.Worn(save, arma)       a linha do que ela está usando agora, ou nil (sem criar tabela)
 	  ArmRules.Number(id)             o número dele
@@ -100,6 +101,15 @@ function ArmRules.Clean(raw: any): Save
 	return save
 end
 
+function ArmRules.Win(save: Save, id: any): Save
+	local def = ArmRules.Def(id)
+	if def then
+		save.Own[def.Id], save.On[def.Weapon] = true, def.Id
+		save.Miss[def.Id] = nil
+	end
+	return save
+end
+
 function ArmRules.Roll(save: Save, place: any, r: number): News?
 	local def = ArmRules.From(place)
 	if not def or save.Own[def.Id] then
@@ -108,8 +118,7 @@ function ArmRules.Roll(save: Save, place: any, r: number): News?
 	local n = (save.Miss[def.Id] or 0) + 1
 	local won = r < ArmRules.Chance(def.Rarity, n)
 	if won then
-		save.Own[def.Id], save.On[def.Weapon] = true, def.Id
-		save.Miss[def.Id] = nil
+		ArmRules.Win(save, def.Id)
 	else
 		save.Miss[def.Id] = n
 	end

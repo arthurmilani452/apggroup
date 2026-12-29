@@ -64,6 +64,8 @@ def frame(row, sizes, cam, model=None, scale=None):
         a = mul(base, place(*c[:3]))[:3]
         parts += rope(a, mul(base, place(*c[3:6]))[:3]) if len(c) < 7 else [part(0, [*a, 1, 0, 0, 0, 1, 0, 0, 0, 1], (0.2 * c[6],) * 3, "AA7434")]
     models = [dict(name=model or "Malote", at=mul(base, row["bag"]), scale=scale or row["scale"], moves={})]
+    for f in row.get("fire") or []:  # o fogo da mão quente (Shared/HotFire)
+        models.append(dict(name="FogoSaco", at=mul(base, f[:12]), scale=f[12], moves={}))
     for n in row.get("notes") or []:
         models.append(dict(name="NotaChao", at=mul(base, n[:12]), scale=NOTE * max(0.02, 1 - n[12]), moves={}))
     around, far, high, look, fov = cam
@@ -162,6 +164,11 @@ def photos():
     rows.append(("item_tras", "item, de trás", BACK, dict(amount=7200, times=[1.0], path=stand()), boia))
     rows.append(("item_frente", "item, uma mão em cada corda", FRONT, dict(amount=7200, times=[1.0], path=stand()), boia))
     rows.append(("item_prancha", "outro item, correndo", SIDE, dict(amount=7200, times=[0.0], path=line(16)), "ItemPrancha"))
+    for step in range(1, 6):  # a mão quente: os cinco degraus do fogo
+        rows.append((f"fogo{step}_tras", f"mão quente, degrau {step}", BACK, dict(amount=3500, times=[1.0], path=stand(), fire=step), None))
+        rows.append((f"fogo{step}_fuga", f"degrau {step}, fugindo", QUARTER, dict(amount=3500, times=[0.0], path=line(16)[:], fire=step), None))
+    rows.append(("fogo5_grande", "degrau 5, saco da Joalheria", BACK, dict(amount=40000, times=[1.0], path=stand(), fire=5), None))
+    rows.append(("fogo3_item", "degrau 3, item de vitrine", QUARTER, dict(amount=7200, times=[0.0], path=line(16), fire=3), boia))
     rows.append(("notas", "corrida longa: escapam notas", (-112, 14, 5, 3.4, 40), dict(amount=40000, times=[2.5], path=line(16, at=2.5, end=9), notes=True), None))
     return rows
 

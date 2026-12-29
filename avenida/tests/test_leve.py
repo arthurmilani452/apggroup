@@ -365,9 +365,9 @@ def test_parts_in_game_budget(anchors):
 # nomes que os scripts procuram em OUTRO lugar (no corpo de alguém, no modelo já trocado, numa peça que fica) e que também batizam um bloco que some
 # (Folha: a da porta do reforço; o modelo dela tem uma com o mesmo nome. Olho e Pupila: os do rosto dos bonecos, que a abertura procura no corpo copiado.
 # Bone: o desenho do osso na janela dos cachorros. Gable: a frente do telhado da casa da base, que o servidor monta em blocos e a sirene procura.
-# Key: o desenho da tecla no botão de segurar, na tela)
+# Key: o desenho da tecla no botão de segurar, na tela. Paper: o papel do aviso do roubo, também na tela)
 HOMONIMOS = {"Areia", "Beam", "Board", "Body", "Bone", "Botao", "Caixa", "Counter", "Dome", "Door", "Farol", "Folha", "Frame", "Gable", "Handle", "Head", "Item", "Key", "Mark", "Mountain", "Olho",
-             "Pupila", "Ring", "Roof", "Screen", "Stand", "Step", "Wheel"}
+             "Paper", "Pupila", "Ring", "Roof", "Screen", "Stand", "Step", "Wheel"}
 
 
 def test_names_the_game_looks_for_survive_the_swap(anchors):

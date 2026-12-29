@@ -1830,3 +1830,18 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Conferido antes de publicar:** 258 regras, 148 arquivos de pytest e 96 conferências no servidor do Roblox. Falhas aceitas: o pombo atravessa uma divisória em um ponto da Pastelaria (já era assim na 430) e, uma vez em duas, um policial levou 45 segundos para sair da Casa de Câmbio (o jogo o leva de volta ao posto sozinho). Depois de publicar, o código no ar saiu igual ao testado (525 scripts) e os servidores foram reiniciados.
 - **Voltar para a 430:** nenhum campo do save mudou; é só publicar a antiga e reiniciar os servidores.
 - **Não provado:** jogador de verdade, celular de verdade e console de verdade.
+
+## A entrega premiada: mão quente, entrega marcada e o primeiro roubo do dia (29/12/2026, ramo `entregas-premiadas`; ainda não publicado)
+
+- **O pedido do dono:** motivos para a pessoa se animar do começo ao fim e voltar no dia seguinte. Das ideias, estas três ele aprovou. Nada se vende e nada se sorteia. Números em `Shared/HaulBook`, contas em `Shared/HaulRules`, quem manda é o `Game/Haul`.
+- **Mão quente.** Cada entrega seguida paga 10% a mais, até 50% no sexto saco. São cinco sacos com fogo; depois o fogo descansa e volta no dia seguinte ou depois de 1 hora de jogo. Sem esse descanso o caminho até o 30 encurtaria de 6% a 15%. Zera se a polícia levar, se o saco cair (nocaute, morrer, resetar) ou se a pessoa sair. Cada 5 minutos sem entregar baixam um degrau, sem relógio na tela. No meio da lição ele não acende.
+- **Entrega marcada.** 5ª (10 peças), 10ª (decodificador raro), 25ª (3 biscoitos de ouro), 50ª (decodificador épico), 75ª (25 peças), 100ª (arma rara), depois 150, 200, 300, 400, 500, 600, 750 e 1.000, e uma a cada 250 para sempre. Aparece antes no bilhete do próximo prêmio (faltando até 20) e no cartão da entrega (faltando até 3). Conta toda entrega, como o `Stats.Delivered` já contava.
+- **Decisão H1: quem já jogava recebe só a próxima.** Na entrada, as marcas que ficaram para trás são dadas como passadas (`HaulRules.Seal`). Quem tem 137 entregas vai para a de número 150.
+- **Primeiro roubo do dia em dobro.** O dia é o das missões (Brasília). Começa no segundo dia de jogo da pessoa. O bilhete do próximo prêmio avisa, e o aviso do roubo ganha um selo 2x. Se ela perder o saco, o dobro fica para o próximo.
+- **O que não entra:** a casa do vizinho, os tesouros, o Banco Cofrão, o Museu e a sobra da fuga da cadeia.
+- **Decisão H2: a ordem da conta.** Primeiro o que o malote já pagaria (passes, amigos, coroa e o 2x ou 4x comprado, com o teto deles, mais o álbum). Sobre esse valor, a mão quente e o dobro somam, e nunca um em cima do outro. O pior caso é 2,5 vezes (`haul_spec`).
+- **Efeito na economia (simulação, 1 hora por dia):** o nível 30 chega 3,0% antes para quem é preso 3 vezes em 10 e 2,4% para quem quase nunca é. O 10 e o 20 chegam de 4,3% a 4,6% antes. Comprando tudo, 3,2% e 2,5%. Com meia hora por dia, 5,5% e 4,6%.
+- **Na tela:** só nos lugares que já existiam. O fogo no saco (`HotBag`, dentro do `BagLife`) tem de uma a cinco chamas, sem brilho e sem luz, e todos veem; com gráficos leves é uma só, e com "menos movimento" ele fica parado.
+- **Provado:** `haul_spec`, `haul_tela_spec` (três telas, duas línguas, com e sem os desenhos), e no servidor do Roblox `entregas_check.py` (20 de 20) e `malote_check.py` (50 de 50).
+- **Falta:** enviar o modelo `FogoSaco` e as imagens `toy_chama` e `toy_dobro`. Sem eles o jogo usa ovinhos de cor, a plaquinha sem chama e um selo feito de peças da tela.
+- **Não provado:** gente jogando (os números vêm de simulação) e um celular de verdade.

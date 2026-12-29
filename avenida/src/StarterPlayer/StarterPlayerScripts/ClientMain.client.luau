@@ -990,6 +990,7 @@ local function showHeistTitle(filmed: boolean?)
 	local worth = if character then tonumber(character:GetAttribute("Carrying")) or 0 else 0
 	local tag = (require(script.Parent:WaitForChild("LootTag")) :: any).New(heistGui, {
 		Word = Locale.T("HEIST_TITLE"), Shop = heistShop, Title = if heistShop then Locale.T("SHOP_" .. heistShop) else nil, Money = if worth > 0 then worth else nil,
+		Run = (require(script.Parent:WaitForChild("HaulTag")) :: any).Run(character),
 	})
 	task.delay(H.Hold, function()
 		tag.Fade(H.Fade)
