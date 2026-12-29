@@ -250,6 +250,10 @@ return function(t)
 					end
 				end
 				t.check(inside(box(v.find("Hero"), root), box(rows, root), 0.6) and box(v.find("Guards"), root).Y + box(v.find("Guards"), root).H <= box(rows, root).Y + box(rows, root).H, label .. ": o miolo não precisa rolar")
+				for _, one in chips(v) do -- a novidade cabe ao lado do desenho dela, numa linha ou em duas (0,86: o que a letra da Cartoon deixa livre em cima)
+					local b, long = box(one.Text, root), v.services.TextService:GetTextSize(one.Text.Text, one.Text.TextSize).X
+					t.check(long <= b.W or (long <= b.W * 1.8 and one.Text.TextSize * 2 <= b.H * 0.86), label .. ": não cabe: " .. one.Text.Text .. " em " .. one.Text.TextSize)
+				end
 				for _, one in { "Upgrade", "Stamina", "Shelf", "Look", "Guards" } do -- 44 px no dedo, sem contar a área invisível
 					local b = box(v.find(one), root)
 					t.check(math.min(b.W, b.H) * scale >= 44, label .. ": " .. one .. " tem " .. math.floor(math.min(b.W, b.H) * scale) .. " px")

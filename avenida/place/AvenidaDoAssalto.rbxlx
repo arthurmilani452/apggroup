@@ -119014,7 +119014,7 @@ local function tell(chips: { Chip }, news: { LevelNews.News }, level: number, x:
 			local w = if alone then wide else (wide - gap) // 2
 			one.Frame.Position = UDim2.fromOffset(x + (if cols == 2 and i % 2 == 0 then w + gap else 0), y + (i - 1) // cols * (B.ChipH + gap))
 			one.Frame.Size = UDim2.fromOffset(w, B.ChipH)
-			one.Text.TextSize = if alone then 32 else 24
+			one.Text.TextSize = if alone then 32 else 22 -- (com 22, duas linhas cabem na altura dela: "NEW FLOOR" quebra)
 		end
 	end
 	return math.ceil(#news / cols) * (B.ChipH + gap) - gap
