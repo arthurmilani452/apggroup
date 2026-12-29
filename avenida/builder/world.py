@@ -2282,6 +2282,24 @@ def clear_stages(deco):
     lawn.PIECES[:] = [(a, b) for a, b in lawn.PIECES if b > a]
 
 
+def clear_towers(deco):
+    """Tira do gramado de trás das bases o que ficaria dentro do prédio que cresce com o nível (bases.TOWER; Shared/LevelBook.Tower). A cerca viva
+    fica: o prédio nasce em volta dela. O sorteio já aconteceu, então o resto do mapa fica onde estava."""
+    T = bases.TOWER
+    spots = [(MAP["PlotRadius"] * math.cos(math.radians(a)), MAP["PlotRadius"] * math.sin(math.radians(a)), math.radians(a)) for a in MAP["PlotAngles"]]
+    for prop in [p for p in deco.children if p.cls == "Model" and p.name in T["room"]]:
+        x, z = small_shops._spot_of(prop)
+        room = T["room"][prop.name]
+        for px, pz, a in spots:
+            back = (x - px) * math.cos(a) + (z - pz) * math.sin(a)  # quanto atrás do centro do terreno
+            side = -(x - px) * math.sin(a) + (z - pz) * math.cos(a)
+            if T["from"] - room < back < T["to"] + room and abs(side) < T["half"] + room:
+                forget(prop)
+                deco.children.remove(prop)
+                break
+    lawn.PIECES[:] = [(a, b) for a, b in lawn.PIECES if b > a]
+
+
 # ------------------------------------------------------------------ em volta das bases (lado oeste)
 
 # Onde ficavam os dois lagos do lado da praça (x, z, tamanho em x, tamanho em z), que saíram na Task 19b (pedido do dono:
@@ -2400,6 +2418,7 @@ def build_bases_decor(m):
     lawn.scatter(deco, "bases", lawn.SITE_BOUNDS["bases"], ko.free, ko.circle)
     clear_lawn(deco)  # o gramado limpo e o lugar dos palcos da esteira, depois de todo sorteio
     clear_stages(deco)
+    clear_towers(deco)
     m.add(deco)
 
 

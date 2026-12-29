@@ -119,25 +119,20 @@ return function(t)
 	t.eq(R.LevelOf({ Treadmill = { Tier = 1, Level = 12, Bar = 0 } }), 12, "LevelOf lê o save")
 	t.eq(R.LevelOf({}), 0, "sem esteira: nível 0"); t.eq(R.LevelOf({ Treadmill = { Level = 500 } }), 80, "nível acima: 80")
 
-	-- compra do próximo tier (PurchaseRules, tipo "Treadmill"; a mesma conta na tela e no servidor)
+	-- a esteira não se compra mais: ela troca quando a base sobe (LevelBook.Belts), e o que a pessoa treinou fica
+	local LevelBook = t.require("ReplicatedStorage/Shared/LevelBook")
 	local function profile(wallet: number, tier: number?)
-		return { Wallet = wallet, Parts = 0, Treadmill = { Tier = tier or 1, Level = 7, Bar = 2 } }
+		return { Wallet = wallet, Parts = 0, Farm = 1, House = 1, Fence = 1, Treadmill = { Tier = tier or 1, Level = 7, Bar = 2 } }
 	end
+	t.eq(#LevelBook.Belts, #Config.Treadmill.Tiers, "um nível para cada esteira")
 	local p = profile(30000)
-	local ok, cost = PR.Validate(p, "Treadmill")
-	t.check(ok, "compra a esteira 2"); t.eq(cost and cost.Money, 25000, "por $25K"); t.eq(cost and cost.Parts, 0)
-	t.check(PR.Apply(p, "Treadmill"), "aplica")
-	t.eq(p.Treadmill.Tier, 2, "vira a esteira 2"); t.eq(p.Wallet, 5000, "cobra $25K")
+	t.eq(select(3, PR.Validate(p, "Treadmill")), "NOT_FOR_SALE", "sozinha ela não está à venda")
+	p.Farm, p.Wallet = LevelBook.Belts[2] - 1, 1e9
+	t.check(PR.Apply(p, "Level"), "sobe a base")
+	t.eq(p.Treadmill.Tier, 2, "e vem a esteira 2")
 	t.eq(p.Treadmill.Level, 7, "o nível fica"); t.eq(p.Treadmill.Bar, 2, "a barra fica")
-	t.eq(select(3, PR.Validate(p, "Treadmill")), "NO_MONEY", "a 3 custa $250K")
-	t.eq(F.UpgradeCost("Treadmill", 3), 250000, "o preço que a tela mostra")
-	p = profile(10 ^ 9, 4)
-	t.check(PR.Apply(p, "Treadmill"), "compra a 5"); t.eq(p.Treadmill.Tier, 5); t.eq(p.Wallet, 10 ^ 9 - 25000000)
-	t.eq(select(2, PR.Apply(p, "Treadmill")), "MAX_LEVEL", "a 5 é a última")
-	t.eq(p.Wallet, 10 ^ 9 - 25000000, "sem cobrar de novo")
-	local missing = { Wallet = 10 ^ 6, Parts = 0 }
-	t.check(PR.Apply(missing, "Treadmill"), "save sem esteira compra a 2 (sem erro depois de cobrar)")
-	t.eq(missing.Treadmill and missing.Treadmill.Tier, 2, "esteira ausente vira a 2")
+	p = profile(1e9, 4)
+	t.check(PR.Apply(p, "Level") and p.Treadmill.Tier == 4, "quem já tinha uma melhor não perde")
 	t.eq(select(3, PR.Validate(profile(10 ^ 9), "Speed")), "NOT_FOR_SALE", "a Velocidade não se compra mais")
 
 	-- migração (D-1): quem tinha Velocidade não perde nada

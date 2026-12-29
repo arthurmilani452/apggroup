@@ -19,7 +19,7 @@ return function(t)
 		t.check(R.Film(kind, level), kind .. ": a primeira vez tem câmera")
 	end
 	t.check(not R.Film("Farm", 3) and not R.Film("Farm", 7), "os níveis do meio da máquina não tiram o controle")
-	t.check(R.Film("Farm", Config.Farm.MaxLevel), "o último nível da máquina tem câmera")
+	t.check(R.Film("Farm", 10), "o último nível da máquina tem câmera")
 	t.check(not R.Film("Weapon", 1) and not R.Film("Farm", nil), "compra de outra coisa ou sem nível: sem câmera")
 	local many = 0
 	for level = 2, Config.Farm.MaxLevel do
@@ -35,6 +35,32 @@ return function(t)
 	t.eq(R.Level("Treadmill", nil), 0)
 
 	-- os nomes do Built (PlotBuilder): cada peça é de uma compra só, e o cofre e as travas da casa não ficam para trás
+	-- a base subindo de nível: caem do céu só as peças que chegam agora, e tremem e somem só as que vão embora
+	local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
+	local C = "_AABBCC"
+	for level = 2, 30 do
+		t.check(R.Film("Level", level), "todo nível da base tem câmera (o " .. level .. ")")
+	end
+	t.eq(R.Level("Level", { Farm = 7 }), 7, "o nível da base é o Farm do save")
+	t.check(R.Pick("Tower", 1, "P2_Puxadinho" .. C, 2, false), "nível 2: o puxadinho cai")
+	t.check(not R.Pick("House", nil, "Parede", 2, false) and not R.Pick("Fence", nil, "Muro" .. C, 2, false), "e o barraco e a cerca ficam onde estão")
+	t.check(R.Pick("Fence", nil, "P2_Lampiao" .. C, 2, false) and not R.Pick("Fence", nil, "P2_Lampiao" .. C, 2, true), "o que a cerca ganhou cai; dela nada vai embora")
+	t.check(R.Pick("Tower", 1, "P3_Andar" .. C, 3, false) and not R.Pick("Tower", 1, "P2_Puxadinho" .. C, 3, false), "nível 3: só o andar de cima")
+	t.check(R.Pick("House", nil, "Parede", 4, false) and R.Pick("Tower", 2, "Corpo" .. C, 4, false) and R.Pick("Gate", nil, "FolhaE" .. C, 4, false), "nível 4: a Pedra troca tudo")
+	t.check(R.Pick("Tower", 1, "P2_Puxadinho" .. C, 4, true) and R.Pick("House", nil, "Parede", 4, true), "e a madeira vai embora")
+	t.check(R.Pick("Tower", 3, "Corpo" .. C, 7, false) and not R.Pick("Tower", 2, "Corpo" .. C, 7, false), "nível 7: o andar de ferro cai em cima do de pedra")
+	t.check(R.Pick("Tower", 2, "Topo_Laje" .. C, 7, true) and not R.Pick("Tower", 2, "Corpo" .. C, 7, true), "e da pedra só o telhado some")
+	t.check(not R.Pick("House", nil, "Parede", 15, false) and not R.Pick("House", nil, "Parede", 15, true), "do Aço em diante a casa da frente fica")
+	for level = 2, 30 do -- todo nível traz alguma coisa que se vê
+		local _, index, step = LevelRules.Ore(level)
+		local label = if step == 1 then "Corpo" elseif index <= 2 and step == 3 then "P3_X" else "P" .. step .. "_X"
+		t.check(R.Pick("Tower", index, label .. C, level, false), "no nível " .. level .. " cai peça nova")
+	end
+	for _, name in { "Tower", "House", "Casa2", "Door", "Fence", "Gate" } do
+		t.check(R.Mine("Level", name), name .. " entra na festa do nível")
+	end
+	t.check(not R.Mine("Level", "Vault") and not R.Mine("Level", "Mint") and not R.Mine("Level", "Treadmill"), "o cofre, a máquina e a esteira não")
+
 	for name, kind in { House = "House", Casa2 = "House", Door = "House", Porta = "House", Locks = "House", TravaAco = "House", Fence = "Fence", Gate = "Fence", Mint = "Farm", FarmMachine2 = "Farm", Treadmill = "Treadmill" } do
 		for _, other in { "House", "Fence", "Farm", "Treadmill" } do
 			t.eq(R.Mine(other, name), other == kind, name .. " em " .. other)

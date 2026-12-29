@@ -1408,7 +1408,7 @@ Config.Rebirth = {
 	Enabled = false,
 	Max = 5,
 	Price = { 1000000, 4000000, 12000000, 25000000, 50000000 },
-	Need = { House = 4, Fence = 3, Farm = 10 },
+	Need = { Farm = 30 }, -- a base no último nível (Shared/LevelBook)
 	Bonus = 0.25,
 	Hold = 2, Slack = 0.7, Ask = 12, -- s segurando o carimbo; o servidor aceita a partir de Hold x Slack (a rede atrasa o começo) e até Ask
 	Rate = 3, -- pedidos por segundo por jogador
@@ -3008,6 +3008,11 @@ Config.BaseUp = {
 	Tilt = 3.2, Jolt = 0.16, -- a antiga tremendo: graus e studs
 	Blend = 0.3, Out = 0.45, Fov = 58, Drift = 12, Push = 0.14, Quake = 0.55, -- a câmera: entra, volta, lente, gira (graus), chega perto (parte) e treme na batida
 	Kinds = {
+		-- a base inteira sobe de nível: caem do céu só as peças que chegam agora (BaseUpRules.Pick); View = o tamanho do que a câmera enquadra (a altura é a do prédio)
+		Level = {
+			Names = { "Tower", "House", "Casa", "Door", "Porta", "Locks", "Trava", "Fence", "Gate" }, Film = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 },
+			Height = 60, Hop = 2.2, Spread = 0.12, Eye = { Far = 0.95, Add = 14, Up = 15 }, Notes = 30, Puffs = 10, View = { 52, 62 },
+		},
 		House = { Names = { "House", "Casa", "Door", "Porta", "Locks", "Trava" }, Film = { 2, 3, 4 }, Height = 52, Hop = 2.2, Spread = 0.45, Eye = { Far = 1.05, Add = 10, Up = 17 }, Notes = 26, Puffs = 7 },
 		Fence = { Names = { "Fence", "Gate" }, Film = { 1, 3 }, Height = 30, Hop = 1.6, Spread = 0.03, Eye = { Far = 0.72, Add = 12, Up = 36 }, Notes = 24, Puffs = 8 },
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },

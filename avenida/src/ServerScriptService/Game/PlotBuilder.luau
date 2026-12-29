@@ -1327,7 +1327,7 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 			lineBox(ctx, m, "WallBase", line, lo, hi, t / 2, t / 2, SINK + Gap, 1.8, look.Color, "SmoothPlastic")
 			lineBox(ctx, m, "Coping", line, lo, hi, t / 2 + 0.15, t / 2 + 0.15, 1.8, 2.15, look.Cap, "SmoothPlastic", { shadow = false })
 			lineBox(ctx, m, "Rail", line, lo, hi, 0.14, 0.14, H - 0.7, H - 0.4, look.Pillar, "Metal", { shadow = false })
-			local n = math.max(1, math.floor((hi - lo) / 2))
+			local n = math.max(1, math.floor((hi - lo) / 7))
 			for k = 0, n do
 				local x = lo + 0.3 + (hi - lo - 0.6) * k / n
 				cyl(ctx, m, "Bar", CFrame.new(x, (2.15 + H) / 2, fz) * UP, H - 2.15, 0.28, look.Pillar, "Metal", { shadow = false })
@@ -1385,24 +1385,22 @@ local function buildTower(ctx: Ctx, farm: number)
 			stepped(clone, f.Step, f.Top)
 		end
 		local tall = T.Floor * (if f.Index == 1 then f.Step - 1 elseif f.Index == 2 then T.Low else 1)
-		local y0 = if f.Y == 0 then SINK else f.Y + Gap
+		local y0 = if f.Y == 0 then SINK - 0.11 else f.Y + Gap
+		local half = (if f.Index == 1 then T.Lean.W else T.W) / 2 - 0.04 -- um tico a menos: nenhuma face no mesmo plano das outras da base
 		local body: Opts = { solid = true, alpha = if clone then Config.Combat.WallModelAlpha else nil, shadow = clone == nil }
 		if f.Index == 1 then -- o puxadinho encosta no barraco
-			span(ctx, m, "Body", -T.Lean.W / 2, T.Lean.W / 2, y0, f.Y + tall, T.Z - T.D / 2, T.Z + T.Lean.Front, f.Ore.Tone[1], "SmoothPlastic", body)
+			span(ctx, m, "Body", -half, half, y0, f.Y + tall + 0.02, T.Z - T.D / 2, T.Z + T.Lean.Front, f.Ore.Tone[1], "SmoothPlastic", body)
 		else
-			span(ctx, m, "Body", -T.W / 2, T.W / 2, y0, f.Y + tall, T.Z - T.D / 2, T.Z + T.D / 2, f.Ore.Tone[1], "SmoothPlastic", body)
+			span(ctx, m, "Body", -half, half, y0, f.Y + tall + 0.02, T.Z - T.D / 2, T.Z + T.D / 2, f.Ore.Tone[1], "SmoothPlastic", body)
 			if f.Step >= (if f.Index == 2 then 2 else 3) then -- o anexo de trás
-				span(ctx, m, "Annex", -T.Wing / 2, T.Wing / 2, y0, f.Y + tall - 1, T.Z - T.D / 2 - T.Back, T.Z - T.D / 2 - Gap, f.Ore.Tone[3], "SmoothPlastic", body)
+				span(ctx, m, "Annex", -T.Wing / 2, T.Wing / 2, y0 - Gap, f.Y + tall - 1, T.Z - T.D / 2 - T.Back, T.Z - T.D / 2 - 2 * Gap, f.Ore.Tone[3], "SmoothPlastic", body)
 			end
 		end
-		if not clone then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas
-			local wide = if f.Index == 1 then T.Lean.W else T.W
+		if not clone and (f.Top or f.Index ~= 2) then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as da Pedra ficam atrás da casa)
+			local wide = 2 * half
 			local front = T.Z + (if f.Index == 1 then T.Lean.Front else T.D / 2)
-			span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, f.Y + tall - 0.9, f.Y + tall, T.Z - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
-			for k = 1, 4 do
-				local x = wide * (k - 2.5) / 4
-				span(ctx, m, "Window", x - 1.7, x + 1.7, f.Y + tall - 6, f.Y + tall - 2, front - 0.1, front + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
-			end
+			span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, f.Y + tall - 0.9, f.Y + tall - 0.06, T.Z - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
+			span(ctx, m, "Window", -wide * 0.4, wide * 0.4, f.Y + tall - 5.04, f.Y + tall - 2.54, front - 0.1, front + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
 		end
 	end
 end

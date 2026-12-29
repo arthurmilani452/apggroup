@@ -887,3 +887,12 @@ def test_preview_bases_carry_the_runtime_models(tmp_path):
     assert sum(len(by.get(f"Esteira{n}", [])) for n in range(1, 16)) == len(plots)
     # cada terreno com a esteira do nível dele (LEVELS do plots.luau: 0, 5, 9, 12, 80, 40 e 3)
     assert {s["name"] for s in data["swaps"] if s["name"].startswith("Esteira")} == {"Esteira1", "Esteira2", "Esteira3", "Esteira8", "Esteira15"}
+
+
+def test_lugar_do_predio():
+    """O prédio que cresce atrás da casa (Shared/LevelBook.Tower) não nasce dentro de árvore, toco nem pedra do gramado."""
+    book = open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "LevelBook.luau"), encoding="utf-8").read()
+    line = re.search(r"Tower = \{[^\n]*", book).group(0)
+    num = lambda key: float(re.search(r"\b%s = (-?[\d.]+)" % key, line).group(1))
+    T = bases.TOWER
+    assert T["from"] == -num("Z") - num("D") / 2 and T["to"] == -num("Z") + num("D") / 2 + num("Back") and T["half"] == num("W") / 2

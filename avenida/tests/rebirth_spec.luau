@@ -16,8 +16,7 @@ return function(t)
 		t.check(C.Price[i] >= 2 * C.Price[i - 1], "a " .. i .. "ª custa pelo menos o dobro da anterior")
 	end
 	for kind, need in C.Need do
-		t.eq(Formulas.UpgradeCost(kind, need + 1), nil, kind .. ": a ficha pede o topo do que está à venda hoje")
-		t.check(Formulas.UpgradeCost(kind, need) ~= nil, kind .. ": e o topo dá para comprar")
+		t.eq(kind .. need, "Farm" .. Config.Farm.MaxLevel, "a ficha pede a base no último nível")
 	end
 
 	local function deep(v)
@@ -127,7 +126,7 @@ return function(t)
 	local function rich(w, over)
 		local data = w.Data.Default()
 		data.Wallet, data.Vault, data.LastSeen = 1234567, 890.5, 4000
-		data.House, data.Fence, data.Farm, data.MintLook = 4, 3, 10, 12
+		data.House, data.Fence, data.Farm, data.MintLook = 4, 8, 30, 12
 		data.Treadmill = { Tier = 4, Level = 63, Bar = 11.5 }
 		data.Stamina = 7
 		data.Pistons = { Ferro = 3, Aco = 2, Blindado = 4 }
@@ -199,15 +198,14 @@ return function(t)
 	t.eq(R.Times(50), 2.25, "e para por aí")
 	t.eq(R.Price(0), C.Price[1], "o preço da primeira")
 	t.eq(R.Price(C.Max), nil, "depois da última não tem")
-	local steps = R.Steps({ House = 4, Fence = 1, Farm = 22, Wallet = 500 })
-	t.eq(#steps, 4, "casa, cercado, máquina e dinheiro")
-	t.eq(steps[1].Ok, true, "a casa está pronta")
-	t.eq(steps[2].Ok, false, "o cercado não")
-	t.eq(steps[2].Have .. "/" .. steps[2].Need, "1/3", "1 de 3")
-	t.eq(steps[3].Have, 10, "a conta da máquina para no que pede")
-	t.eq(steps[4].Have, 500, "o dinheiro que tem")
+	local steps = R.Steps({ House = 4, Fence = 7, Farm = 22, Wallet = 500 })
+	t.eq(#steps, 2, "a base e o dinheiro")
+	t.eq(steps[1].Ok, false, "a base não chegou ao último nível")
+	t.eq(steps[1].Have .. "/" .. steps[1].Need, "22/30", "22 de 30")
+	t.eq(R.Steps({ Farm = 99 })[1].Have, 30, "a conta para no que pede")
+	t.eq(steps[2].Have, 500, "o dinheiro que tem")
 	for _, case in {
-		{ "REBIRTH_NEED", { House = 3 } }, { "REBIRTH_NEED", { Fence = 2 } }, { "REBIRTH_NEED", { Farm = 9 } }, { "NO_MONEY", { Wallet = C.Price[1] - 1 } },
+		{ "REBIRTH_NEED", { Farm = 29 } }, { "REBIRTH_NEED", { Farm = 1 } }, { "NO_MONEY", { Wallet = C.Price[1] - 1 } },
 		{ "REBIRTH_MAX", { Rebirth = { Count = C.Max, Left = 0 } } }, { "NO_MONEY", { Rebirth = { Count = 1, Left = 0 } } },
 	} do
 		w = server("A")
@@ -340,14 +338,14 @@ return function(t)
 	data = join(w, rich(w))
 	local left = 0
 	for i = 1, C.Max do
-		data.House, data.Fence, data.Farm, data.Wallet, data.Vault = 4, 3, 10, C.Price[i] + i, 0
+		data.House, data.Fence, data.Farm, data.Wallet, data.Vault = 4, 8, 30, C.Price[i] + i, 0
 		left += C.Price[i] + i
 		ok, why, count = w.hold()
 		t.eq(count, i, "a " .. i .. "ª")
 		t.eq(data.Wallet + data.Pistons.Aco, 0, "zerou de novo")
 	end
 	t.eq(data.Rebirth.Left, left, "tudo que ficou para trás")
-	data.House, data.Fence, data.Farm, data.Wallet = 4, 3, 10, 1e12
+	data.House, data.Fence, data.Farm, data.Wallet = 4, 8, 30, 1e12
 	t.eq(select(2, w.hold()), "REBIRTH_MAX", "a sexta não existe")
 	t.eq(data.Wallet, 1e12, "e não cobra")
 

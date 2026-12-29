@@ -7,7 +7,6 @@
 ]]
 
 return {
-	On = true,
 	Open = 10, -- até que nível dá para comprar hoje (cada pacote abre mais um pedaço)
 	-- os minérios, de baixo para cima. From = o nível em que começa; House = a casa da frente (1 a 4) e as vagas e minutos dela (Config.House); Gate = a vida do
 	-- portão; High = a altura do muro; Tone = a cor do corpo, a clara e a escura (as telas e o que se pinta por cima usam estas)

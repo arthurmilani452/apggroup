@@ -5,6 +5,8 @@
 	  BaseUpRules.Level(tipo, state)      o nível que o jogador tem no State
 	  BaseUpRules.Film(tipo, nível)       a câmera vai até lá? (a primeira vez de cada coisa e os níveis grandes)
 	  BaseUpRules.Mine(tipo, nome)        este filho do Built é desta peça?
+	  BaseUpRules.Pick(filho, andar, peça, nível, antiga)   subindo a base para o `nível`: esta peça chega agora (ou, com antiga, é das que vão embora)? filho = o nome
+	                                             do filho do Built; andar = o pavimento do prédio em que ela está
 	  BaseUpRules.Total()                 quanto dura tudo, até a câmera voltar (s)
 	  BaseUpRules.Old(t)                  a antiga em t segundos: { shake, size } (tremendo cada vez mais, depois encolhendo; size 0 = sumiu)
 	  BaseUpRules.Height(linha, tamanho, teto?)  de que altura ela cai (dentro de casa, de logo embaixo do teto)
@@ -14,6 +16,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelRules = require(script.Parent.LevelRules)
 
 local BaseUpRules = {}
 
@@ -39,6 +42,8 @@ end
 function BaseUpRules.Level(kind: string, state: any): number
 	if type(state) ~= "table" then
 		return 0
+	elseif kind == "Level" then
+		return LevelRules.Level(state)
 	end
 	if kind == "Treadmill" then
 		local tread = state.Treadmill
@@ -60,6 +65,29 @@ function BaseUpRules.Mine(kind: string, name: string): boolean
 		end
 	end
 	return false
+end
+
+local function floorOf(level: number, index: number?): any
+	for _, f in LevelRules.Floors(level) do
+		if f.Index == index then
+			return f
+		end
+	end
+	return nil
+end
+
+function BaseUpRules.Pick(child: string, floor: number?, name: string, level: number, old: boolean): boolean
+	local before = math.max(1, level - 1)
+	local _, was, step = LevelRules.Ore(before)
+	local _, now = LevelRules.Ore(level)
+	if child == "Tower" then
+		-- a antiga: o que o nível novo não tem mais (o telhado do andar que ganhou outro em cima); a nova: o que o de antes não tinha
+		local other = floorOf(if old then level else before, floor)
+		return other == nil or not LevelRules.Keeps(name, other.Step, other.Top)
+	elseif child == "Fence" or child == "Gate" then
+		return was ~= now or (not old and not LevelRules.Keeps(name, step, false))
+	end
+	return LevelRules.Gives(before).House ~= LevelRules.Gives(level).House -- a casa da frente
 end
 
 function BaseUpRules.Total(): number

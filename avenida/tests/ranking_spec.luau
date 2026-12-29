@@ -80,4 +80,19 @@ return function(t)
 	t.eq(table.concat(entered, ","), "3,4", "só quem não estava")
 	t.eq(#R.Entered({ 1, 2 }, { 2, 1 }), 0, "trocar de posição não é entrar")
 	t.eq(#R.Entered({}, { 9 }), 1, "a lista estava vazia: entrou")
+
+	-- números que não cabem no placar do Roblox: guardados comprimidos, na mesma ordem, e o que já estava lá continua valendo
+	for _, n in { 0, 1, 950, 1246875, 8.6e6, 1e12, 999999999999999, 1e15 } do
+		t.check(R.Pack(n) == n and R.Unpack(n) == n, "até um quatrilhão é o próprio número: " .. n)
+	end
+	local last = R.Pack(1e15)
+	for e = 15, 40 do
+		for _, k in { 1.0001, 2, 5, 9.999 } do
+			local v = R.Pack(k * 10 ^ e)
+			t.check(v > last and v < 9.2e18 and v % 1 == 0, "inteiro, maior que o anterior e dentro do que cabe: " .. k .. "e" .. e)
+			t.check(math.abs(R.Unpack(v) / (k * 10 ^ e) - 1) < 1e-9, "e volta igual: " .. k .. "e" .. e)
+			last = v
+		end
+	end
+	t.check(R.Pack(0 / 0) == 0 and R.Pack(-5) == 0 and R.Pack(math.huge) == 0, "número estranho vale zero")
 end

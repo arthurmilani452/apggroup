@@ -2,7 +2,9 @@
 	Monta as 7 bases do lugar com o PlotBuilder EMBUTIDO no lugar (o mesmo código que o servidor roda) e
 	escreve as peças no formato do export.py, para a prévia mostrar as casas, cercas, farm e pistões.
 
-	  lune run avenida/tools/preview/plots.luau <lugar.rbxlx> <saída.json> [<pasta dos FBX>] [vizinhos=2,3,5]
+	  lune run avenida/tools/preview/plots.luau <lugar.rbxlx> <saída.json> [<pasta dos FBX>] [vizinhos=2,3,5] [niveis=1,3,5,6,10,14,30]
+
+	niveis (export.py --niveis=...): o nível da base (Shared/LevelBook) dos terrenos 1, 2, 3...; sem ele, os do LEVELS abaixo.
 
 	vizinhos (export.py --vizinhos=2,3,5): estes terrenos saem como a casa de quem está fora do jogo (Game/Neighbors), com a placa do portão.
 
@@ -94,6 +96,11 @@ end
 for n = 1, 4 do
 	table.insert(RUNTIME, "VitrineTesouro" .. n) -- o mostruário dos tesouros de cada casa (Shared/TreasureBook)
 end
+for n = 1, 8 do -- os oito minérios (Shared/LevelBook)
+	table.insert(RUNTIME, "Muralha" .. n)
+	table.insert(RUNTIME, "PortaoMinerio" .. n)
+	table.insert(RUNTIME, "Predio" .. n)
+end
 for n = 0, 5 do
 	table.insert(RUNTIME, "CasinhaCao" .. n) -- a casinha do cachorro de cada nível (Config.HomeGuards)
 end
@@ -134,6 +141,27 @@ local builder, load = Shim.Load(sources, if #models:GetChildren() > 0 then model
 local Config = load("Config")
 local glass = sources.HouseLayout and load("HouseLayout").GlassAlpha
 local GateRules = sources.GateRules and load("GateRules")
+local LevelRules = sources.LevelRules and load("LevelRules")
+for _, arg in args do
+	local i = 0
+	for n in string.gmatch(string.match(arg, "^niveis=([%d,]+)$") or "", "%d+") do
+		i += 1
+		LEVELS[i].Farm, LEVELS[i].House = tonumber(n) :: number, 1
+	end
+end
+for _, level in if LevelRules then LEVELS else {} do
+	LevelRules.Raise(level)
+end
+-- as peças do modelo que o nível ainda não deu somem da prévia, como o PlotBuilder faz
+local function unseen(name: string, step: number, top: boolean): { [string]: number }
+	local alphas = {}
+	for part in centers[name] or {} do
+		if not LevelRules.Keeps(part, step, top) then
+			alphas[part] = 1
+		end
+	end
+	return alphas
+end
 local plots = game:GetService("Workspace"):FindFirstChild("Plots")
 local parts, lights, info, swaps, texts = {}, {}, {}, {}, {}
 
@@ -413,6 +441,33 @@ for _, plot in plots:GetChildren() do
 				colors = colors,
 				alphas = alphas,
 			})
+		end
+		if built and LevelRules then
+			local _, _, step = LevelRules.Ore(data.Farm)
+			local tower = built:FindFirstChild("Tower")
+			for _, m in if tower then tower:GetChildren() else {} do
+				local clone = m:FindFirstChild(m.Name)
+				if clone then
+					local top = #LevelRules.Floors(data.Farm) == m:GetAttribute("Floor") - 1 or m:GetAttribute("Floor") == 1
+					swap(m.Name, clone, "Tower/" .. m.Name, {}, unseen(m.Name, m:GetAttribute("Step"), top))
+				end
+			end
+			local wall = built:FindFirstChild("Fence")
+			for _, clone in if wall then wall:GetChildren() else {} do
+				if string.sub(clone.Name, 1, 8) == "Muralha" .. data.Fence then
+					local alphas = unseen(clone.Name, step, false)
+					for part in centers[clone.Name] or {} do
+						if tower and string.sub(part, 1, 6) == "Fundo_" then
+							alphas[part] = 1
+						end
+					end
+					swap(clone.Name, clone, "Fence/" .. clone.Name, {}, alphas)
+				end
+			end
+			local leaves = built:FindFirstChild("Gate") and built.Gate:FindFirstChild("PortaoMinerio" .. data.Fence)
+			if leaves then
+				swap(leaves.Name, leaves, "Gate/" .. leaves.Name, {}, unseen(leaves.Name, step, false))
+			end
 		end
 		if built then
 			local fence = built:FindFirstChild("Fence")

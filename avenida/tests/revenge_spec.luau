@@ -470,7 +470,7 @@ return function(t)
 	has("ServerScriptService/Game/Revenge.luau", "took = Rules.Lost(mark)", "o cartaz de PROCURADO também só diz o que saiu do cofre dela")
 	local invasion = code("ServerScriptService/Game/Invasion.luau")
 	local give = string.match(invasion, "local function giveBag.-\nend\n") or ""
-	t.check(string.find(give, 'Revenge = hook("Revenge", "Extra", player, owner, amount)', 1, true) ~= nil, "o extra entra no registro do malote")
+	t.check(string.find(give, 'Revenge = hook("Revenge", "Extra", player, owner, worth(player, amount, owner))', 1, true) ~= nil, "o extra entra no registro do malote")
 	local steal = string.match(invasion, "local function tryVaultSteal.-\nend\n") or ""
 	local at1, at2 = string.find(steal, "if not giveBag", 1, true), string.find(steal, 'hook("Revenge", "Stolen", player, st.owner, amount)', 1, true)
 	t.check(at1 ~= nil and at2 ~= nil and at2 > at1, "e só marca depois que o malote saiu")

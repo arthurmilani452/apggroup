@@ -9,14 +9,14 @@ return function(t: any)
 	local Purchase = t.require("ReplicatedStorage/Shared/PurchaseRules")
 	local S = Config.PlotLook.Mint.Stages
 	local FX = Config.FX.Mint
-	local LEVELS = Config.Farm.MaxLevel
+	local LEVELS = 10 -- uma máquina por nível até o 10; daí em diante fica a última
 	local function near(a: number, b: number, eps: number)
 		t.check(math.abs(a - b) <= eps, a .. " perto de " .. b)
 	end
 
 	-- 15 máquinas: a do nível N é a N, e as outras abrem com entregas, cada uma com mais que a anterior
 	t.eq(#S, 15)
-	t.eq(LEVELS, 10)
+	t.eq(Look.Stage(Config.Farm.MaxLevel), LEVELS)
 	local last = 0
 	for n, row in S do
 		t.eq(#row.Color, 3)
@@ -112,7 +112,7 @@ return function(t: any)
 	-- subir de nível sempre mostra a máquina nova
 	p = profile({ MintLook = 2, Wallet = 1e9 })
 	local income = Formulas.FarmIncome(p.Farm)
-	Purchase.Apply(p, "Farm", nil)
+	Purchase.Apply(p, "Level", nil)
 	t.eq(p.Farm, 6)
 	t.eq(p.MintLook, 0)
 	t.eq(Look.Stage(p.Farm, p.MintLook, p.Delivered), 6)

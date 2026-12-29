@@ -158,10 +158,17 @@ return function(t)
 		eq(R.Pay(mark(), 1, 5, 2), math.floor(C.Prize.Zone.Floor * shop + 0.5), "máquina parada no nível 1: metade do caixa da loja grande da zona")
 		eq(R.Pay(mark(), 1, 6, 2), math.floor(C.Prize.Zone.Floor * shop + 0.5), "a zona do Banco usa o da Joalheria")
 		eq(R.Pay(mark(), 1, "Avenue", 2), math.floor(C.Prize.Avenue.Floor * shop + 0.5))
-		eq(R.Pay(mark(), 1, 1, 1e9), C.Prize.Zone.Cap)
-		eq(R.Pay(mark(), 1, "Avenue", 1e9), C.Prize.Avenue.Cap)
-		-- hoje o teto não corta ninguém: o nível mais alto da máquina ainda recebe os minutos inteiros
-		local income = Config.Farm.Income[Config.Farm.MaxLevel]
+		eq(R.Pay(mark(), 1, 1, 1200), C.Prize.Zone.Cap)
+		eq(R.Pay(mark(), 1, "Avenue", 1200), C.Prize.Avenue.Cap)
+		-- o teto e o piso são em preço de loja: do nível 11 em diante crescem com a base, como o que se rouba
+		local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
+		for level = 11, 30 do
+			local far = Config.Farm.Income[level]
+			local pay = R.Pay(mark(), 1, 1, far) :: number
+			eq(pay == math.floor(math.min(2 * 60 * far, C.Prize.Zone.Cap * LevelRules.Loot(level)) + 0.5), true, "no nível " .. level)
+		end
+		-- até o nível 10 o teto não corta ninguém: recebe os minutos inteiros
+		local income = Config.Farm.Income[10]
 		eq(R.Pay(mark(), 1, 1, income), 2 * 60 * income)
 		eq(R.Pay(mark(), 1, "Avenue", income), 15 * 60 * income)
 		eq(R.Pay(mark(), 1, 1, 0 / 0), math.floor(C.Prize.Zone.Floor * Config.Shops.Pastelaria.Money + 0.5), "renda estragada não vira prêmio estragado")

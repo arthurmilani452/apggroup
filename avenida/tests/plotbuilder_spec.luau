@@ -31,7 +31,7 @@ local EPS = 1e-3
 local STRUCTURE = {
 	WallL = true, WallR = true, WallBack = true, WallFrontL = true, WallFrontR = true, Lintel = true, Floor = true,
 	Floor2 = true, Threshold = true, Gable = true, Roof = true, Landing = true, Balcony = true, Door = true, Gate = true,
-	FenceL = true, FenceR = true, FenceBack = true, FenceFrontL = true, FenceFrontR = true, Base = true, Body = true,
+	FenceL = true, FenceR = true, FenceBack = true, FenceFrontL = true, FenceFrontR = true, Base = true, Body = true, Annex = true,
 	Vault = true,
 	Belt = true, Console = true, -- Task 27: a lona e o painel da esteira
 }
@@ -192,14 +192,16 @@ return function(t)
 	local P = Config.Pistons
 	local Sink = Config.Invasion.PistonSink
 	local Look = Config.PlotLook
-	local farms = { 1, 5, 10 }
-	local machinesFor = { [1] = 1, [5] = 2, [10] = 3 }
 	local checkedTotal = 0
 	local maxParts, maxAt = 0, ""
 	local combo = 0
 
+	-- cada casa com quatro níveis da base: os oito minérios, e o primeiro e o último passo deles
+	local LEVELS = { { 1, 5, 10, 27 }, { 2, 7, 14, 30 }, { 3, 8, 15, 22 }, { 4, 6, 19, 26 } }
+	local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
 	for house = 1, 4 do
-		for fence = 0, 3 do
+		for _, farm in LEVELS[house] do
+			local _, fence = LevelRules.Ore(farm)
 			combo += 1
 			local index = (combo - 1) % Config.Map.PlotCount + 1
 			local plot = plotModel(index)
@@ -207,10 +209,9 @@ return function(t)
 			if not plot then
 				continue
 			end
-			local farm = farms[(combo - 1) % 3 + 1]
 			local data = { House = house, Fence = fence, Farm = farm, Pistons = { Ferro = 2, Aco = 1, Blindado = 1 } }
 			local label = ("casa %d, cercado %d, farm %d (terreno %d)"):format(house, fence, farm, index)
-			HomeOf.On = (house + fence) % 2 == 0 -- metade com a casa por dentro (o cofre no salão), metade como era
+			HomeOf.On = combo % 2 == 0 -- metade com a casa por dentro (o cofre no salão), metade como era
 			local built = Shim.Build(builder, plot, index, data)
 			t.check(built ~= nil and built.Name == "Built" and built:IsA("Folder"), label .. ": pasta Built")
 			if not built then
@@ -253,9 +254,7 @@ return function(t)
 				t.check(vault and vault.CanCollide and vault.Transparency == 0, label .. ": cofre sólido e visível (como antes)")
 			end
 			local gate = built:FindFirstChild("Gate")
-			if fence == 0 then
-				t.check(gate == nil, label .. ": sem cercado, sem portão")
-			else
+			do
 				t.check(gate and gate:IsA("BasePart"), label .. ": Gate")
 				if gate then
 					t.eq(gate:GetAttribute("GatePlot"), index, label .. ": Gate.GatePlot")
@@ -268,10 +267,10 @@ return function(t)
 					local piece = fenceModel and fenceModel:FindFirstChild(name)
 					t.check(piece and piece.CanCollide and piece.CollisionGroup == "Default", label .. ": " .. name .. " segura todo mundo, o dono também")
 					if piece then
-						-- linha de visão (decisão R18): madeira e alambrado deixam golpe e tiro passar (caixa invisível,
-						-- os vãos que se vê), o muro de tijolo segura; a caixa nunca é portão
+						-- linha de visão (decisão R18): a cerca de madeira e a FRENTE de grade deixam golpe e tiro passar (caixa invisível,
+						-- os vãos que se vê), os lados e o fundo do muro seguram; a caixa nunca é portão
 						t.check(piece:GetAttribute("GatePlot") == nil, label .. ": " .. name .. " não é portão")
-						if fence <= 2 then
+						if fence == 1 or string.sub(name, 1, 10) == "FenceFront" then
 							t.check(piece.Transparency >= Config.Combat.SeeThrough and piece.CanCollide, label .. ": " .. name .. " invisível e sólida")
 							t.check(seeThrough(piece), label .. ": golpe e tiro passam por " .. name)
 						else
@@ -292,7 +291,7 @@ return function(t)
 			end
 			for k = 1, 3 do
 				local machine = built:FindFirstChild("FarmMachine" .. k)
-				t.check((machine ~= nil) == (k <= machinesFor[farm]), ("%s: FarmMachine%d"):format(label, k))
+				t.check((machine ~= nil) == (k <= (if farm >= 10 then 3 elseif farm >= 5 then 2 else 1)), ("%s: FarmMachine%d"):format(label, k))
 			end
 
 			-- peças: dentro do terreno, quantidade, enfeite sem colisão, soldas
@@ -308,7 +307,9 @@ return function(t)
 				local h = halfExtents(R, part.Size)
 				-- a esteira fica do lado de fora do muro, no palco dela (o bases_spec confere que cabe nele), e o mostruário dos tesouros também, ao lado do
 				-- portão (test_tesouros.py confere o lugar); o resto, dentro do terreno
-				local out = if string.sub(fullName(part), 1, 10) == "Treadmill." or string.sub(fullName(part), 1, 10) == "Treasures."
+				-- o prédio (Tower) cresce para trás do terreno: no meio, sem chegar aos vizinhos
+				local out = if string.sub(fullName(part), 1, 6) == "Tower." then math.abs(pos.X) + h[1] > 16 or pos.Z - h[3] < -64 or pos.Z + h[3] > -18.5
+					elseif string.sub(fullName(part), 1, 10) == "Treadmill." or string.sub(fullName(part), 1, 10) == "Treasures."
 					then pos.Z - h[3] < Config.Map.PlotDepth / 2 or math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS
 					else math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS or math.abs(pos.Z) + h[3] > Config.Map.PlotDepth / 2 + EPS
 				if out then
@@ -403,13 +404,13 @@ return function(t)
 	end
 	-- o pior caso de peças: cada casa com cada cercado, farm 10 (3 máquinas) e todas as vagas ocupadas
 	for house = 1, 4 do
-		for fence = 0, 3 do
-			local built = Shim.Build(builder, plotModel(4), 4, { House = house, Fence = fence, Farm = 10, Pistons = { Blindado = 6 } })
+		for farm = 1, 30 do
+			local built = Shim.Build(builder, plotModel(4), 4, { House = house, Farm = farm, Pistons = { Blindado = 6 } })
 			local n = #Shim.Parts(built)
 			if n > maxParts then
-				maxParts, maxAt = n, ("casa %d, cercado %d, farm 10"):format(house, fence)
+				maxParts, maxAt = n, ("casa %d, nível %d"):format(house, farm)
 			end
-			t.check(n <= MAX_PARTS, ("casa %d, cercado %d, farm 10: %d peças (máximo %d)"):format(house, fence, n, MAX_PARTS))
+			t.check(n <= MAX_PARTS, ("casa %d, nível %d: %d peças (máximo %d)"):format(house, farm, n, MAX_PARTS))
 		end
 	end
 	-- piso: o teste não pode ir encolhendo sem ninguém ver (Task 22: 2969 conferidas)
@@ -458,9 +459,9 @@ return function(t)
 	-- passa, nada cintila e ela sai igual em toda casa. O resto da base é a mesma, menos a estante de troféus (deles ninguém sabe)
 	local wasHome = HomeOf.On
 	HomeOf.On = true -- como no jogo: o cofre fica no salão
-	for fence = 0, 3 do
-		local label = "placa do vizinho, cercado " .. fence
-		local mine = { House = 4, Fence = fence, Farm = 10, Pistons = { Blindado = 6 }, HomeGuards = { Dog = 3, Name = 2 } }
+	for fence, farm in { 1, 5, 10, 30 } do
+		local label = "placa do vizinho, nível " .. farm
+		local mine = { House = 4, Fence = fence, Farm = farm, Pistons = { Blindado = 6 }, HomeGuards = { Dog = 3, Name = 2 } }
 		local theirs = table.clone(mine)
 		theirs.Plate = { Name = "DUDA", Id = 77 }
 		local at = plotModel(fence + 2)
@@ -515,31 +516,65 @@ return function(t)
 	end
 	HomeOf.On = wasHome
 
-	-- R18 com modelo 3D: se existir um Cerca3 em Models3D, as caixas do muro continuam segurando golpe e tiro
-	-- (opacas, dentro do modelo); a madeira (1) com modelo continua com caixas que deixam passar
+	-- R18 com modelo 3D: com a Muralha<n> em Models3D, as caixas dos lados e do fundo continuam segurando golpe e tiro (opacas, dentro do modelo); a cerca de
+	-- madeira e a frente de grade continuam deixando passar. E as peças do modelo: só as do passo, e o meio do muro de trás sai quando há prédio
 	local models = roblox.Instance.new("Folder")
 	models.Name = "Models3D"
-	for _, name in { "Cerca1", "Cerca2", "Cerca3" } do
-		local template = roblox.Instance.new("Part")
-		template.Name = name
-		template.Parent = models
+	local function template(name: string, pieces: { string })
+		local m = roblox.Instance.new("Model")
+		m.Name = name
+		for _, label in { "Pivot", table.unpack(pieces) } do
+			local part = roblox.Instance.new("Part")
+			part.Name = label
+			part.Parent = m
+		end
+		m.Parent = models
+	end
+	for n = 1, 8 do
+		template("Muralha" .. n, { "Muro_AABBCC", "Fundo_AABBCC", "P2_Lampiao_AABBCC", "P3_Faixa_AABBCC", "P4_Emblema_AABBCC" })
+		template("PortaoMinerio" .. n, { "FolhaE_AABBCC", "FolhaD_AABBCC", "P3_FolhaE_AABBCC" })
+		template("Predio" .. n, { "Corpo_AABBCC", "Topo_Laje_AABBCC", "P2_Sacada_AABBCC", "P3_Anexo_AABBCC", "Topo3_Caixa_AABBCC", "Topo4_Mascote_AABBCC" })
 	end
 	local builderModels = Shim.Load(sources, models)
-	for fence = 1, 3 do
-		local built = Shim.Build(builderModels, plot, 1, { House = 2, Fence = fence, Farm = 1, Pistons = {} })
+	local function has(root: any, name: string): boolean
+		return root ~= nil and root:FindFirstChild(name .. "_AABBCC", true) ~= nil
+	end
+	for farm = 1, 30 do
+		local built = Shim.Build(builderModels, plot, 1, { House = 2, Farm = farm, Pistons = {} })
+		local _, ore, step = LevelRules.Ore(farm)
+		local label = "nível " .. farm .. " com modelos"
 		local fenceModel = built:FindFirstChild("Fence")
-		t.check(fenceModel and fenceModel:FindFirstChild("Cerca" .. fence) ~= nil, "cerca " .. fence .. ": o modelo 3D entrou")
+		local wall = fenceModel and fenceModel:FindFirstChild("Muralha" .. ore)
+		t.check(wall ~= nil and has(wall, "Muro"), label .. ": o muro do minério entrou")
+		t.check(has(wall, "P2_Lampiao") == (step >= 2) and has(wall, "P3_Faixa") == (step >= 3) and has(wall, "P4_Emblema") == (step >= 4), label .. ": só os passos que já chegaram")
+		t.eq(has(wall, "Fundo"), farm == 1, label .. ": o meio do muro de trás só sem o prédio")
 		for _, name in { "FenceL", "FenceR", "FenceBack", "FenceFrontL", "FenceFrontR" } do
 			local piece = fenceModel and fenceModel:FindFirstChild(name)
-			t.check(piece ~= nil and piece.CanCollide, "cerca " .. fence .. " com modelo: " .. name .. " sólida")
+			t.check(piece ~= nil and piece.CanCollide, label .. ": " .. name .. " sólida")
 			if piece then
-				if fence == 3 then
-					t.check(not seeThrough(piece), "muro com modelo 3D: " .. name .. " segura golpe e tiro (R18)")
-					t.eq(piece.Transparency, 0, "muro com modelo 3D: " .. name .. " opaca, dentro do modelo (a câmera não passa para trás do muro)")
+				if ore > 1 and string.sub(name, 1, 10) ~= "FenceFront" then
+					t.check(not seeThrough(piece), label .. ": " .. name .. " segura golpe e tiro (R18)")
+					t.eq(piece.Transparency, 0, label .. ": " .. name .. " opaca, dentro do modelo (a câmera não passa para trás do muro)")
 				else
-					t.check(seeThrough(piece), "cerca " .. fence .. " com modelo: golpe e tiro passam por " .. name)
+					t.check(seeThrough(piece), label .. ": golpe e tiro passam por " .. name)
 				end
 			end
+		end
+		local skin = built:FindFirstChild("Gate"):FindFirstChild("PortaoMinerio" .. ore)
+		t.check(has(skin, "FolhaE") and has(skin, "FolhaD") and has(skin, "P3_FolhaE") == (step >= 3), label .. ": as folhas do portão do minério")
+		t.eq(built:FindFirstChild("Gate"):GetAttribute("Level"), ore, label .. ": o Gate diz o minério")
+		local tower = built:FindFirstChild("Tower")
+		local floors = LevelRules.Floors(farm)
+		t.eq(tower ~= nil, #floors > 0, label .. ": o prédio")
+		t.eq(if tower then #tower:GetChildren() else 0, #floors, label .. ": um modelo por pavimento")
+		for _, f in floors do
+			local m = tower:FindFirstChild("Predio" .. f.Index)
+			local clone = m and m:FindFirstChild("Predio" .. f.Index)
+			t.check(clone ~= nil and has(clone, "Corpo"), label .. ": o pavimento de " .. f.Ore.Id)
+			t.check(has(clone, "Topo_Laje") == f.Top and has(clone, "Topo4_Mascote") == (f.Top and f.Step >= 4) and has(clone, "P3_Anexo") == (f.Step >= 3), label .. ": o telhado só no de cima")
+			local body = m and m:FindFirstChild("Body")
+			t.check(body ~= nil and body.CanCollide and not seeThrough(body) and body.Transparency > 0.9, label .. ": a caixa do pavimento segura, quase invisível")
+			t.check(m:FindFirstChild("Window") == nil, label .. ": sem as janelas em blocos")
 		end
 		built:Destroy()
 	end
@@ -548,27 +583,27 @@ return function(t)
 	-- Models3D, e o Plots refaz o terreno quando um deles chega (PlotBuilder.Waits)
 	do
 		HomeOf.On = true
-		local inHall = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 1, Pistons = {} })
+		local inHall = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 7, Pistons = {} })
 		t.check(not builder.Waits(inHall, "Cofre") and builder.Waits(inHall, "Casa2"), "com a casa por dentro o terreno não espera o Cofre")
 		inHall:Destroy()
 		HomeOf.On = false
-		local plain = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 1, Pistons = {} })
+		local plain = Shim.Build(builder, plot, 1, { House = 2, Fence = 3, Farm = 7, Pistons = {} })
 		HomeOf.On = true
 		local expected = 0
-		for _, name in { "Casa2", "Cerca3", "Cofre", "Porta", "Farm", "Esteira" } do
+		for _, name in { "Casa2", "Muralha3", "PortaoMinerio3", "Predio2", "Predio3", "Cofre", "Porta", "Farm", "Esteira" } do
 			local id = Config.Models[name]
 			if type(id) == "number" and id > 0 then
 				expected += 1
 				t.check(builder.Waits(plain, name), "sem Models3D, o terreno espera o " .. name)
 			end
 		end
-		t.check(expected >= 5, "os modelos da base têm ID em Config.Models")
+		t.check(expected >= 4, "os modelos da base têm ID em Config.Models")
 		t.check(not builder.Waits(plain, "Banco"), "um modelo que o terreno não usa não é esperado")
 		t.check(not builder.Waits(plain, "Casa"), "o nome inteiro, não um pedaço")
 		t.check(not builder.Waits(plain, "Casa1"), "só a casa do nível")
 		plain:Destroy()
-		local withFence = Shim.Build(builderModels, plot, 1, { House = 2, Fence = 3, Farm = 1, Pistons = {} })
-		t.check(not builder.Waits(withFence, "Cerca3"), "com a Cerca3 em Models3D, não espera a cerca")
+		local withFence = Shim.Build(builderModels, plot, 1, { House = 2, Fence = 3, Farm = 7, Pistons = {} })
+		t.check(not builder.Waits(withFence, "Muralha3"), "com a Muralha3 em Models3D, não espera o muro")
 		t.check(builder.Waits(withFence, "Casa2"), "mas ainda espera a casa")
 		withFence:Destroy()
 		local plotsSrc = fs.readFile("avenida/src/ServerScriptService/Game/Plots.luau")
