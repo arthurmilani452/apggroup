@@ -42830,7 +42830,7 @@
  },
  {
   "name": "PainelQuadrilha",
-  "triangles": 3466,
+  "triangles": 3468,
   "limit": 4600,
   "parts": [
    "Bico_E99A22",
@@ -42989,7 +42989,7 @@
  },
  {
   "name": "PainelRicos",
-  "triangles": 3474,
+  "triangles": 3453,
   "limit": 4600,
   "parts": [
    "Dobradica_6D7C98",
@@ -43005,12 +43005,12 @@
    "Dobradica_6D7C98": [
     5.565,
     8.29,
-    -0.562
+    -0.762
    ],
    "Dobradica_A9B7CC": [
     4.965,
     7.36,
-    -1.165
+    -1.415
    ],
    "Friso_FFDF7E": [
     0.0,

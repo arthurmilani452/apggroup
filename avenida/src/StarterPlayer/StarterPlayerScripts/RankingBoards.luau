@@ -48,7 +48,7 @@ local THEMES: { [string]: any } = {
 		Sub = "RANKING_SUB_NOW", Empty = "RANKING_EMPTY",
 	},
 	Board_Thieves = {
-		Data = "Thieves", Card = "Poster", Paper = "#6A2447", Deep = "#35122B", Row = "#5A2040", Row2 = "#4B1937", Money = "#FFD166", Accent = "#FF7A5C", Corner = 7,
+		Data = "Thieves", Card = "Poster", Paper = "#6A2447", Deep = "#35122B", Row = "#5A2040", Row2 = "#4B1937", Money = "#FFD166", Accent = "#FFA58C", Corner = 7,
 		Sub = "RANKING_SUB_THIEVES", Empty = "RANKING_EMPTY", Week = true,
 	},
 	Board_Time = {

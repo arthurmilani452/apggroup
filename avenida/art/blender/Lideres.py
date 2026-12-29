@@ -139,8 +139,8 @@ def ricos():
     behind(m, "Costas", OURO2, disc(3.5, 14), z=0.24, fat=0.06)
     m.text("CifraoCostas", OURO3, "$", 6.2, 0.24, pos=(0, SCREEN_Y, BACK + 1.36), rot=(0, 180, 0))
     # o volante, no meio de baixo: abre o cofre
-    y, z = 1.6, -1.55  # todo abaixo da tela
-    m.cylinder("Volante", ACO2, 1.0, 0.42, pos=(0, y, z + 0.35), axis="Z", segments=12)
+    y, z = 1.6, -2.05  # todo abaixo da tela, na frente da laje
+    m.cylinder("Volante", ACO2, 1.5, 0.42, pos=(0, y, z + 0.7), axis="Z", segments=12)
     m.torus("Volante", ACO, 1.0, 0.19, pos=(0, y, z), rot=(90, 0, 0), segments=16, tube_segments=5)
     m.dome("Volante", OURO, 0.44, 0.36, pos=(0, y, z), rot=(-90, 0, 0), segments=12, rings=3)
     for k in range(3):
