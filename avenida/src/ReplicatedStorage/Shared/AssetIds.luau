@@ -486,6 +486,7 @@ local AssetIds: { [string]: string } = {
 	tela_5 = "rbxassetid://79763980542596",
 	tela_6 = "rbxassetid://127731786913775",
 	tenis = "rbxassetid://109341571011297",
+	tesouro = "rbxassetid://85545806751188",
 	toy_anel = "rbxassetid://113573253189049",
 	toy_aro = "rbxassetid://74043444351646",
 	toy_barra = "rbxassetid://105741161517707",

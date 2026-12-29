@@ -303,7 +303,7 @@ local ok, err = pcall(function()
 	C.Route.Mark(nil)
 	state(start({ Tutorial = Config.Tutorial.Steps, Treasures = few }))
 	state(start({ Treasures = few }))
-	step:Fire(1 / 60)
+	task.wait(0.15)
 	r.treasure = { few.Next.ShopId, C.Route.Marked(), card.Caption.Text, Locale.T("SHOP_" .. few.Next.ShopId) }
 	r.treasureTitle = { card.Title.Text, C.Kit.upper(Locale.T("ITEM_" .. few.Next.Item)), card.Title.TextFits }
 	C.Route.Mark(nil)
@@ -311,7 +311,7 @@ local ok, err = pcall(function()
 	table.insert(r.treasure, C.Route.Marked() == nil) -- cheio: não insiste
 	state(start({ Treasures = few })) C.Route.Suggest()
 	table.insert(r.treasure, C.Route.Marked())
-	step:Fire(1 / 60)
+	task.wait(0.15)
 	press[card.Clear]()
 	C.Route.Suggest()
 	table.insert(r.treasure, C.Route.Marked() == nil) -- fechou no X: nesta visita, chega
@@ -362,7 +362,7 @@ local ok, err = pcall(function()
 			for _, one in m[3] do table.insert(list, { Slot = one.Slot, Kind = one.Kind, Ready = math.floor(now()) + one.Ready + 2 }) end
 			malas(list)
 			state(start(m[2]))
-			if m[2].Treasures then C.Route.Suggest() step:Fire(1 / 60) end -- a rota até o próximo tesouro também entra na foto
+			if m[2].Treasures then C.Route.Suggest() end -- a rota até o próximo tesouro também entra na foto
 			C.Next.Delivered({ amount = 60, mala = if list[1] then { Slot = 1, Kind = list[1].Kind, Ready = MalaRules.Next(MalaRules.Decode(plot:GetAttribute("Malas"))).Ready, Time = 180 } else nil })
 			task.wait(1.9)
 			local label = line():FindFirstChild("Text") -- duas linhas, na maior letra

@@ -1944,6 +1944,7 @@ local AssetIds: { [string]: string } = {
 	tela_5 = "rbxassetid://79763980542596",
 	tela_6 = "rbxassetid://127731786913775",
 	tenis = "rbxassetid://109341571011297",
+	tesouro = "rbxassetid://85545806751188",
 	toy_anel = "rbxassetid://113573253189049",
 	toy_aro = "rbxassetid://74043444351646",
 	toy_barra = "rbxassetid://105741161517707",
@@ -13497,6 +13498,9 @@ Config.Models = {
 	ElmoOuro = 123579411899175,
 	Escada = 81925181507601,
 	EscudoOuro = 71666053397278,
+	EstandarteTesouro1 = 136363092865627,
+	EstandarteTesouro2 = 76716684597587,
+	EstandarteTesouro3 = 101256371503547,
 	Estante = 71689420373786,
 	EstanteBrinquedos = 81011224543869,
 	EstanteFosseis = 81638864802372,
@@ -14097,6 +14101,10 @@ Config.Models = {
 	VestidoNeide = 114659569080237,
 	Viatura = 108796154512369,
 	VitrinePaes = 105055779953515,
+	VitrineTesouro1 = 125433269264845,
+	VitrineTesouro2 = 89060459816632,
+	VitrineTesouro3 = 92673398717019,
+	VitrineTesouro4 = 129485034165791,
 	VivoAntiquario = 96279503969319,
 	VivoArcade = 108272705350591,
 	VivoBrinquedos = 95310546729924,
@@ -62102,8 +62110,8 @@ return {
 		PROMPT_TREASURE_AT = "Tesouro",
 		TREASURE_SIGN = "RENDE ${amount}/s",
 		TREASURE_SIGN_PLACE = "{n}º LUGAR: ${amount}/s",
-		TREASURE_PASSED = "Você passou {who}! Seus tesouros: {n}º lugar da praça",
-		TREASURE_PASSED_BY = "{who} passou você! Faltam ${amount}/s para voltar",
+		TREASURE_PASSED = "Você passou {who}! {n}º em tesouros",
+		TREASURE_PASSED_BY = "{who} passou você! Faltam ${amount}/s",
 		TREASURE_TAG = "${amount}/s",
 		TREASURE_SIGN_EMPTY = "SEUS TESOUROS",
 		TREASURE_NEW = "Novo tesouro: {loot}! +${rate} por segundo",
@@ -62173,8 +62181,8 @@ return {
 		PROMPT_TREASURE_AT = "Treasure",
 		TREASURE_SIGN = "EARNS ${amount}/s",
 		TREASURE_SIGN_PLACE = "No. {n}: ${amount}/s",
-		TREASURE_PASSED = "You passed {who}! Your treasures are no. {n} in the plaza",
-		TREASURE_PASSED_BY = "{who} passed you! ${amount}/s to catch up",
+		TREASURE_PASSED = "You passed {who}! No. {n} in treasures",
+		TREASURE_PASSED_BY = "{who} passed you! ${amount}/s behind",
 		TREASURE_TAG = "${amount}/s",
 		TREASURE_SIGN_EMPTY = "YOUR TREASURES",
 		TREASURE_NEW = "New treasure: {loot}! +${rate} per second",
@@ -188981,6 +188989,24 @@ local function drop(view: View, place: number)
 	end
 end
 
+-- a caixa do que se vê, no frame do pivô: (o meio, o tamanho). A peça Pivot dos modelos é invisível e fica abaixo do item: com ela na conta, ele flutua
+local function visible(model: Model): (Vector3, Vector3)
+	local pivot = model:GetPivot()
+	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			local cf, half = pivot:ToObjectSpace(part.CFrame), part.Size / 2
+			local r, u, l = cf.RightVector * half.X, cf.UpVector * half.Y, cf.LookVector * half.Z
+			local reach = Vector3.new(math.abs(r.X) + math.abs(u.X) + math.abs(l.X), math.abs(r.Y) + math.abs(u.Y) + math.abs(l.Y), math.abs(r.Z) + math.abs(u.Z) + math.abs(l.Z))
+			low, high = low:Min(cf.Position - reach), high:Max(cf.Position + reach)
+		end
+	end
+	if low.X > high.X then
+		return Vector3.zero, Vector3.one
+	end
+	return (low + high) / 2, high - low
+end
+
 local function put(view: View, place: number, key: string, item: string, finish: number, rate: number): Mini?
 	local trophy = TrophyRules.Of(item)
 	local spots = Book.Stand[view.level].Spots
@@ -188989,10 +189015,10 @@ local function put(view: View, place: number, key: string, item: string, finish:
 	if not (model and spot) then
 		return nil
 	end
-	local box, size = model:GetBoundingBox()
+	local center, size = visible(model)
 	local high = if spot[3] > 0 and math.abs(spot[1]) < 1 then L.Low else L.Item[2]
 	local scale = math.min(L.Item[1] / size.X, high / size.Y, L.Item[3] / size.Z)
-	local middle = model:GetPivot():PointToObjectSpace(box.Position) * scale
+	local middle = center * scale
 	-- os itens olham para -Z e a praça é +Z; os de fora viram um pouco para o meio, como numa vitrine
 	local turn = math.pi + math.rad(-spot[1] * L.Turn)
 	local at = view.frame * CFrame.new(spot[1], spot[2], spot[3]) * CFrame.Angles(0, turn, 0) * CFrame.new(-middle.X, size.Y * scale / 2 - middle.Y, -middle.Z)
