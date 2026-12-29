@@ -118,6 +118,8 @@ def test_bases_carry_the_house_models(tmp_path):
     swaps = {s["model"]: s for s in data["swaps"]}
     levels = {p["index"]: p["house"] for p in data["plots"]}
     want = {i for i, lv in levels.items() if lv in (1, 3)}
+    # os estandartes da disputa (Shared/TreasureBook.Rank) também são trocas e ficam em qualquer base: aqui, só as casas
+    swaps = {m: s for m, s in swaps.items() if "/Treasures/" not in m}
     assert {int(m.split("/")[0][4:]) for m in swaps} == want, (sorted(swaps), levels)
     for model, s in swaps.items():
         assert s["name"] == f"Casa{levels[int(model.split('/')[0][4:])]}" and s["scale"] == 1, s
@@ -127,7 +129,7 @@ def test_bases_carry_the_house_models(tmp_path):
     assert one["pos"][0] == pytest.approx(0, abs=1e-3) and one["pos"][2] == pytest.approx(162, abs=1e-3), one
     assert one["yaw"] == pytest.approx(180, abs=1e-3), one
     subprocess.run([lune, "run", script, place, str(out)], check=True, capture_output=True)
-    assert json.loads(out.read_text()).get("swaps", []) == []
+    assert [s for s in json.loads(out.read_text()).get("swaps", []) if "/Treasures/" not in s["model"]] == []
 
 
 def test_export_marks_shop_door_leaves(tmp_path):

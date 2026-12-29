@@ -109,7 +109,12 @@ local ModelNames = require(Shared.ModelNames)
 local function v3(v) return {{ v.X, v.Y, v.Z }} end
 
 -- 1) o asset cru: a caixa no espaço do pivô (o pivô de um asset novo é o centro, sem giro)
+-- (oito de cada vez: uma por uma, as centenas de peças não cabem no tempo que o Roblox dá)
+local queue, busy = {{}}, 8
 for name, id in Config.Models do
+	table.insert(queue, {{ name, id }})
+end
+local function measure(name, id)
 	if type(id) == "number" and id > 0 then
 		local ok, res = pcall(InsertService.LoadAsset, InsertService, id)
 		if not ok then
@@ -138,6 +143,17 @@ for name, id in Config.Models do
 		end
 	end
 end
+for _ = 1, busy do
+	task.spawn(function()
+		while #queue > 0 do
+			local item = table.remove(queue)
+			local ok, err = pcall(measure, item[1], item[2])
+			if not ok then out.raw[item[1]] = {{ err = tostring(err) }} end
+		end
+		busy -= 1
+	end)
+end
+while busy > 0 do task.wait(0.1) end
 
 -- 2) o Models.Init de verdade
 local Models = require(GameFolder.Models)
