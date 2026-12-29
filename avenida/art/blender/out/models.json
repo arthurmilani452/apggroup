@@ -125924,7 +125924,7 @@
  },
  {
   "name": "AndarDentro2",
-  "triangles": 5976,
+  "triangles": 5977,
   "limit": 6900,
   "parts": [
    "Balanca_TetoLustre_E8DABC",
@@ -126402,9 +126402,9 @@
   ],
   "part_centers": {
    "Casca_22242C": [
-    7.903,
+    7.98,
     8.688,
-    -23.413
+    -23.103
    ],
    "Casca_262E56": [
     0.0,

@@ -442,17 +442,19 @@ def camadas(m, faixas, a, b, seed, passo=2.9, vao=False):
                     out = 0.1 + (out - 0.1) * macio(max(abs(x) - VAO, y - ALTO if abs(x) <= VAO else 0, 0.0) / 1.6)
                 pts.append((x, y, min(max(out, 0.06), FUNDURA - 0.05)))
             return pts, high <= ALTO
-        polys = []
+        polys, junta = [], []
         for i, (p, q) in enumerate(zip(xs, xs[1:])):
             porta = vao and -VAO - 1e-6 < p and q < VAO + 1e-6
             (c0, fora0), (c1, fora1) = coluna(p, porta), coluna(q, porta)
             if porta and (fora0 or fora1):
                 continue
-            if i in antes:  # o degrau encosta no de baixo, sem fresta
-                c0, c1 = [antes[i][0]] + c0, [antes[i][1]] + c1
+            if i in antes:  # o degrau encosta no de baixo, sem fresta (a emenda é da faixa grossa: a lisa não pode aparecer por trás)
+                (junta if sai <= 0.5 else polys).append([antes[i][0], antes[i][1], c1[0], c0[0]])
             polys += [[c0[n], c1[n], c1[n + 1], c0[n + 1]] for n in range(len(c0) - 1)]
             antes[i] = (c0[-1], c1[-1])
         m.cru("Casca" if sai <= 0.5 else "Camada", color, polys, (0, 0, 1))
+        if junta:
+            m.cru("Camada", faixas[k - 1][0], junta, (0, 0, 1))
         baixo, y0 = cima, y1
 
 
@@ -984,7 +986,7 @@ def aco():
         with m.em((px, py - 0.5, -5.0), (0, 0, -14)):
             ring = [[(q * math.cos(math.radians(a)), -q * 0.26 * math.sin(math.radians(a)), q * 0.94 * math.sin(math.radians(a))) for a in range(-8, 189, 14)] for q in (r * 1.16, r * 1.62)]
             m.fita("Casca", CLARO, ring[0], ring[1], (0, 0.96, 0.27))
-        faixa = [(-0.94, 0.3), (-0.6, 0.46), (-0.25, 0.42), (0, 0.27), (0.25, 0.42), (0.6, 0.46), (0.94, 0.3), (0.95, 0.06), (0.62, -0.04), (0.25, 0.0), (0, 0.12), (-0.25, 0.0), (-0.62, -0.04), (-0.95, 0.06)]
+        faixa = [(-0.88, 0.32), (-0.6, 0.46), (-0.25, 0.42), (0, 0.27), (0.25, 0.42), (0.6, 0.46), (0.88, 0.32), (0.9, 0.08), (0.62, -0.04), (0.25, 0.0), (0, 0.12), (-0.25, 0.0), (-0.62, -0.04), (-0.9, 0.08)]
 
         def bola(a, b, q=1.06, px=px, py=py, r=r):
             return (px + r * a, py + r * b, -5.6 + r * q * math.sqrt(max(0.02, 1 - a * a - b * b)))
