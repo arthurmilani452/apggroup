@@ -378,9 +378,12 @@ O nome é o da arma com o final do movimento. Exemplo: `ChineloDraw = 1234567890
 | `Estilingue` | 0,44 s | 2,2 s | 0,6 s | 0,74 s (0,18 s) | 0,74 s (0,18 s) | 0,8 s (0,2 s) | 0,6 s | 2,35 s |
 | `TacoAluminio` | 0,45 s | 1,6 s | 0,6 s | 0,92 s (0,21 s) | 0,92 s (0,23 s) | 0,96 s (0,24 s) | 0,62 s | 2,1 s |
 | `Pistola` | 0,43 s | 2,6 s | 0,6 s | 0,38 s (0,05 s) | 0,38 s (0,05 s) | 0,38 s (0,05 s) | 0,52 s | 2,2 s |
+| `LancaRede` | 0,43 s | 3 s | 0,6 s | 0,95 s (0,18 s) | 0,95 s (0,18 s) | 1,05 s (0,22 s) | 0,6 s | 2,3 s |
+| `EscopetaEspuma` | 0,45 s | 2,8 s | 0,6 s | 1,05 s (0,16 s) | 1,05 s (0,16 s) | 1,12 s (0,18 s) | 0,66 s | 2,35 s |
+| `BazucaGrana` | 0,45 s | 3,2 s | 0,6 s | 1,1 s (0,2 s) | 1,1 s (0,18 s) | 1,3 s (0,2 s) | 0,66 s | 2,4 s |
 
 Mais três, que só uma ou outra tem: `SocoGuard` (a guarda depois do soco, 0,8 s, **repete**), `PistolaGuard` (mirando depois do tiro, 1,2 s, **repete**) e
-`PistolaBlow` (sopra o cano e gira a pistola, 0,95 s).
+`PistolaBlow` (sopra o cano e gira a pistola, 0,95 s). E o `NetHop` (0,56 s, **repete**): quem está com as pernas presas na rede, pulando no lugar. Só pernas e corpo.
 
 - `Hold` e `Run` **repetem**: o fim tem de encaixar no começo. Anime só braços, tronco e cabeça; as pernas são do Roblox.
 - "Bate em" é a hora em que a arma chega. O som, a estrela e o corpo de quem apanhou esperam por ela; na sua animação, deixe a pancada nessa hora.

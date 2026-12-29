@@ -30,7 +30,7 @@ return function(t)
 	t.eq(P.Cooldown, 1.2, "Cooldown")
 	-- a briga: com a arma da zona, o policial cai com poucas pancadas; e ele deixa a pessoa (fôlego sem melhoria) tonta com poucas também
 	local breath = Config.Upgrades.Stamina.Base
-	for zone, want in { [2] = { "Chinelo", 4, 5 }, [3] = { "TacoMadeira", 3, 4 }, [4] = { "PeDeCabra", 3, 4 }, [5] = { "Estilingue", 5, 3 }, [6] = { "TacoAluminio", 3, 3 } } do
+	for zone, want in { [2] = { "Chinelo", 4, 5 }, [3] = { "TacoMadeira", 3, 4 }, [4] = { "PeDeCabra", 3, 4 }, [5] = { "Estilingue", 4, 3 }, [6] = { "TacoAluminio", 3, 3 } } do
 		t.eq(math.ceil(R.Health(zone) / Config.Weapons[want[1]].Damage), want[2], ("zona %d: pancadas de %s para derrubar o policial"):format(zone, want[1]))
 		t.eq(math.ceil(breath / R.Damage(zone)), want[3], ("zona %d: cassetadas para deixar a pessoa tonta"):format(zone))
 		t.check(R.Health(zone) > (P.Health[zone - 1] or 0) and R.Damage(zone) >= (P.Damage[zone - 1] or 0), ("zona %d: a briga não fica mais fácil que na anterior"):format(zone))

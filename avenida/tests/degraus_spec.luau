@@ -94,6 +94,64 @@ return function(t)
 			t.check(hits(id, 8, life) >= 2, id .. " no 8 não derruba de uma vez: " .. name)
 		end
 	end
+	-- as armas subiram em 29/12 ("melhorar a força das armas, principalmente a primeira"). Como era: o dano na estrela 1, e a vida do outro lado
+	local WAS = { Soco = 5, Chinelo = 8, TacoMadeira = 15, PeDeCabra = 22, Estilingue = 18, TacoAluminio = 40, Pistola = 35 }
+	local COP = { [2] = 32, [3] = 44, [4] = 60, [5] = 80, [6] = 100 }
+	local HOME = { Soco = 2, Chinelo = 2, TacoMadeira = 3, PeDeCabra = 4, Estilingue = 5, TacoAluminio = 6, Pistola = 6 } -- a primeira zona com polícia em que cada uma briga
+	t.eq(hits("Soco", 1, breath, "player"), 8, "oito socos derrubam um novato (eram vinte)")
+	for id, before in WAS do
+		local def = Config.Weapons[id]
+		t.check(def.Damage > before, id .. ": bate mais do que antes")
+		local zone = HOME[id]
+		t.check(hits(id, 1, Config.Police.Health[zone]) <= math.ceil(COP[zone] / before), ("%s: o policial da zona %d não pede mais pancadas que antes"):format(id, zone))
+		for star = 1, 8 do -- o portão é o de sempre, em qualquer degrau
+			local gate = before * (if id == "PeDeCabra" then 3 else 1) * (1 + 0.15 * (math.min(star, 3) - 1))
+			t.check(math.abs(Combat.Damage(id, star, false, "gate") - gate) < 1e-9, id .. ": o portão não fica mais fácil no degrau " .. star)
+		end
+	end
+	-- cada arma nova é melhor por segundo, ou faz o que a de antes não faz (de longe, em volta, prende, em leque, estoura)
+	local function rate(id)
+		local w = Config.Weapons[id]
+		return w.Damage / (w.Cooldown + (if w.Magazine then w.Reload / w.Magazine else 0))
+	end
+	local best, trick = 0, { Estilingue = "Range", LancaRede = "Root", EscopetaEspuma = "Spread", BazucaGrana = "Radius" }
+	for _, id in ids do
+		t.check(rate(id) > best or Config.Weapons[id][trick[id] or "?"] ~= nil, ("%s: %.1f por segundo, contra %.1f"):format(id, rate(id), best))
+		best = math.max(best, rate(id))
+	end
+	-- o carro-forte e o DELEGADO ROBÔ: sozinho, com qualquer arma e em qualquer degrau, ou trocando de arma no meio, ninguém os derruba mais rápido que o melhor de antes (a
+	-- estrela 3 batendo sem parar)
+	local Truck, Robo = t.require(SHARED .. "ArmoredRules"), t.require(SHARED .. "RoboRules")
+	local function alone(list, star)
+		local run = Truck.New(0)
+		run.Phase, run.Since = "parked", 0
+		local ready, now = {}, 0
+		while now < 200 do
+			now += 0.05
+			for _, id in list do
+				if now >= (ready[id] or 0) then
+					ready[id] = now + Config.Weapons[id].Cooldown
+					local _, broke = Truck.Strike(run, 1, id, Combat.Damage(id, star, false, "truck"), now)
+					if broke then
+						return now
+					end
+					break -- uma mão só: uma pancada por vez
+				end
+			end
+		end
+		return now
+	end
+	local floor = math.huge
+	for id in WAS do
+		floor = math.min(floor, alone({ id }, 3))
+	end
+	for _, id in ids do
+		t.check(alone({ id }, 8) >= floor - 1.5, ("%s no 8, sozinho: %.1f s, o melhor de antes %.1f s"):format(id, alone({ id }, 8), floor))
+	end
+	local juggling = alone({ "BazucaGrana", "LancaRede", "EscopetaEspuma", "TacoAluminio", "PeDeCabra", "Pistola", "Soco" }, 8)
+	t.check(juggling >= floor - 1.5, ("trocando de arma a cada pancada: %.1f s"):format(juggling))
+	t.check(Robo.Strike ~= nil, "o ROBÔ usa a mesma conta")
+
 	-- e a rede prende sem prender para sempre: solta antes de a próxima ficar pronta, e quem saiu fica livre por mais tempo do que ficou preso
 	local net = Config.Weapons.LancaRede
 	t.check(net.Root == 2 and net.Free == 8 and net.Cooldown == 6, "prende 2 s, livre por 8 s, uma a cada 6 s")

@@ -198,14 +198,22 @@ local function pace(weapon: string): (number, number)
 	return seconds, def.Damage / seconds
 end
 
+-- quanto da pancada conta: quem troca de arma para bater com uma enquanto a outra descansa não bate mais rápido por isso. last = a pancada de antes dele, com qualquer
+-- arma; a primeira vale até um segundo de briga (a arma lenta não começa ganhando)
+local function share(weapon: string, last: number?, now: number): number
+	local wait = (Config.Weapons :: any)[weapon].Cooldown
+	return math.min(1, if last then (now - last) / (wait * Config.Combat.CooldownSlack) else 1 / wait)
+end
+
 function ArmoredRules.Strike(run: Run, id: number, weapon: string, damage: number, now: number): (boolean, boolean)
 	if (run.Phase ~= "roll" and run.Phase ~= "parked") or run.Life <= 0 or not (damage > 0) then
 		return false, false
 	end
 	local seconds, rate = pace(weapon)
+	local worth = share(weapon, if run.Hits[id] then run.Hits[id].Last else nil, now)
 	local mine = run.Hits[id] or { Seconds = 0, Count = 0, Last = now, Rate = rate }
 	run.Hits[id] = mine
-	mine.Seconds += seconds
+	mine.Seconds += seconds * worth
 	mine.Count += 1
 	mine.Last, mine.Rate = now, rate
 	local people, together = 0, 0
@@ -216,7 +224,7 @@ function ArmoredRules.Strike(run: Run, id: number, weapon: string, damage: numbe
 		end
 	end
 	local long = C.Fight.Base + (people - 1) * C.Fight.PerPlayer
-	local life = run.Life - damage / (together * long)
+	local life = run.Life - damage * worth / (together * long)
 	run.Life = if run.Phase == "roll" then math.max(life, math.min(run.Life, C.Fight.RoadFloor)) else math.max(life, 0)
 	if run.Life <= 0 then
 		enter(run, "cash", now)

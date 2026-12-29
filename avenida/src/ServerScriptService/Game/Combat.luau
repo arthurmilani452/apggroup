@@ -555,7 +555,7 @@ end
 
 local function knockVelocity(def: any, from: Vector3, to: Vector3): Vector3
 	local dir = horizontal(to - from)
-	return dir * (def.Knockback * Config.Combat.KnockSpeedPerStud) + Vector3.new(0, Config.Combat.KnockLift, 0)
+	return dir * (def.Knockback * Config.Combat.KnockSpeedPerStud) + Vector3.new(0, def.Lift or Config.Combat.KnockLift, 0)
 end
 
 -- devolve true se o golpe realmente acertou. from = de onde vem o empurrão (o estouro do maço); sem ele, de quem bateu

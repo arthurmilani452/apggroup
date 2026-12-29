@@ -18,6 +18,7 @@
 	  Trail  a cauda do que voa (o chinelo e a pedrinha): Color = { começo, fim }; Alpha = transparência no começo; Life = quanto dura (s);
 	         Strips = { { de, até }, ... } as fitas, em studs; Thin = a largura que sobra no fim da fita (1 = não afina)
 	  Pause  a paradinha do acerto, só na tela de quem bateu (s)
+	  Thud   um som por baixo do som do acerto, para a pancada pesar: { nome no Config.Sounds, volume, velocidade }
 	  Kick   o tiro joga quem atirou para trás (o servidor empurra): as pernas do golpe continuam nesse pedaço
 	  Air    o som de cortar o ar: { volume, velocidade } do Throw que já existe; Bits = as lascas: { quantas, tamanho, cores }
 ]]
@@ -263,26 +264,26 @@ Moves.PistolaBlow = {
 ---------------------------------------------------------------------
 
 -- o pescador: o corpo de lado, o cano na barriga e as duas mãos nele, procurando peixe
-local FISHER = { Waist = { -6, -42, 0 }, Neck = { 4, 40, 0 }, R = { 0.52, -0.12, -0.5 }, Re = { 1, -0.3, 0.7 }, Aim = { -0.09, -0.14, -1 }, Face = { 0, 1, 0 }, Spin = 0, L = { "T", 0.8 }, Le = { -0.6, -1, 0.1 } }
+local FISHER = { Waist = { -6, -50, 0 }, Neck = { 4, 48, 0 }, R = { 0.94, -0.24, -0.42 }, Re = { 1, -0.6, 0.4 }, Aim = { -0.07, -0.1, -1 }, Face = { 0, 1, 0 }, Spin = 0, L = { "T", 1, 0, 0.42, 0 }, Le = { -0.4, -1, 0 } }
 
 Moves.LancaRedeHold = {
 	Weapon = "LancaRede", Length = 3, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
 	Keys = {
 		mix(FISHER, { T = 0 }),
-		mix(FISHER, { T = 0.7, Ease = "Spline", Waist = { -6, -52, 0 }, Neck = { 2, 26, 0 }, Aim = { 0.24, -0.1, -1 }, R = { 0.56, -0.06, -0.46 } }), -- vai com o cano para um lado...
-		mix(FISHER, { T = 1.5, Ease = "Spline", Waist = { -7, -42, 0 }, Neck = { 6, 44, 0 }, R = { 0.52, -0.16, -0.5 } }),
-		mix(FISHER, { T = 2.2, Ease = "Spline", Waist = { -6, -30, 0 }, Neck = { 2, 54, 0 }, Aim = { -0.36, -0.1, -1 }, R = { 0.5, -0.06, -0.54 } }), -- ...e para o outro
+		mix(FISHER, { T = 0.7, Ease = "Spline", Waist = { -6, -58, 0 }, Neck = { 2, 36, 0 }, Aim = { 0.08, -0.06, -1 }, R = { 0.96, -0.18, -0.36 } }), -- vai com o cano para um lado...
+		mix(FISHER, { T = 1.5, Ease = "Spline", Waist = { -7, -50, 0 }, Neck = { 6, 54, 0 }, R = { 0.94, -0.28, -0.42 } }),
+		mix(FISHER, { T = 2.2, Ease = "Spline", Waist = { -6, -42, 0 }, Neck = { 2, 62, 0 }, Aim = { -0.26, -0.06, -1 }, R = { 0.98, -0.18, -0.5 } }), -- ...e para o outro
 		mix(FISHER, { T = 3, Ease = "Spline" }),
 	},
 }
-Moves.LancaRedeRun = { -- correndo: abraçada na frente do corpo, no balanço
+Moves.LancaRedeRun = { -- correndo: abraçada do lado do peito, com o cano mais alto, no balanço
 	Weapon = "LancaRede", Length = 0.6, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
 	Keys = {
-		mix(FISHER, { T = 0, Waist = { -12, -34, 0 }, Neck = { 8, 34, 0 }, Aim = { -0.35, 0.3, -0.9 } }),
-		mix(FISHER, { T = 0.15, Ease = "Spline", Waist = { -13, -37, 0 }, Neck = { 8, 35, 0 }, Aim = { -0.42, 0.36, -0.86 }, R = { 0.52, -0.02, -0.5 } }),
-		mix(FISHER, { T = 0.3, Ease = "Spline", Waist = { -12, -40, 0 }, Neck = { 8, 36, 0 }, Aim = { -0.35, 0.3, -0.9 } }),
-		mix(FISHER, { T = 0.45, Ease = "Spline", Waist = { -13, -37, 0 }, Neck = { 8, 35, 0 }, Aim = { -0.42, 0.36, -0.86 }, R = { 0.52, -0.02, -0.5 } }),
-		mix(FISHER, { T = 0.6, Ease = "Spline", Waist = { -12, -34, 0 }, Neck = { 8, 34, 0 }, Aim = { -0.35, 0.3, -0.9 } }),
+		mix(FISHER, { T = 0, Waist = { -12, -46, 0 }, Neck = { 8, 44, 0 }, Aim = { -0.16, 0.34, -0.92 }, R = { 1.08, -0.38, -0.44 } }),
+		mix(FISHER, { T = 0.15, Ease = "Spline", Waist = { -13, -49, 0 }, Neck = { 8, 45, 0 }, Aim = { -0.2, 0.42, -0.88 }, R = { 1.08, -0.28, -0.44 } }),
+		mix(FISHER, { T = 0.3, Ease = "Spline", Waist = { -12, -52, 0 }, Neck = { 8, 46, 0 }, Aim = { -0.16, 0.34, -0.92 }, R = { 1.08, -0.38, -0.44 } }),
+		mix(FISHER, { T = 0.45, Ease = "Spline", Waist = { -13, -49, 0 }, Neck = { 8, 45, 0 }, Aim = { -0.2, 0.42, -0.88 }, R = { 1.08, -0.28, -0.44 } }),
+		mix(FISHER, { T = 0.6, Ease = "Spline", Waist = { -12, -46, 0 }, Neck = { 8, 44, 0 }, Aim = { -0.16, 0.34, -0.92 }, R = { 1.08, -0.38, -0.44 } }),
 	},
 }
 
@@ -290,27 +291,27 @@ Moves.LancaRedeRun = { -- correndo: abraçada na frente do corpo, no balanço
 -- Escopeta de Espuma
 ---------------------------------------------------------------------
 
--- o lavador de carro: o cano atravessado no peito, a mão na bomba e o queixo erguido
-local WASHER = { Waist = { -4, -24, 0 }, Neck = { 2, 22, 4 }, R = { 0.78, -0.45, -0.66 }, Re = { 1, -0.1, 0.7 }, Aim = { -0.52, 0.72, -0.46 }, Face = { 0.54, 0.69, 0.48 }, Spin = 0, L = { "T", 1.3 }, Le = { -1, -0.6, 0.1 } }
+-- o lavador de carro: o cano atravessado na frente do peito, a mão na bomba e o queixo erguido
+local WASHER = { Waist = { -4, -24, 0 }, Neck = { 2, 22, 4 }, R = { 0.52, -0.5, -0.74 }, Re = { 1, -0.3, 0.5 }, Aim = { -0.516, 0.719, -0.465 }, Face = { 0.856, 0.447, -0.26 }, Spin = 0, L = { "T", 1.2, 0.394, 0.206, -0.12 }, Le = { -1, -0.6, 0.1 } }
 
 Moves.EscopetaEspumaHold = {
 	Weapon = "EscopetaEspuma", Length = 2.8, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
 	Keys = {
 		mix(WASHER, { T = 0 }),
-		mix(WASHER, { T = 0.7, Ease = "Spline", Waist = { -2, -24, 0 }, Neck = { 0, 30, 6 }, R = { 0.78, -0.38, -0.65 } }),
-		mix(WASHER, { T = 1.4, Ease = "Spline", Waist = { -4, -20, 2 }, Neck = { 2, 8, -2 }, R = { 0.78, -0.46, -0.66 } }),
-		mix(WASHER, { T = 2.1, Ease = "Spline", Waist = { -2, -22, 0 }, Neck = { 0, 16, 4 }, R = { 0.78, -0.38, -0.65 } }),
+		mix(WASHER, { T = 0.7, Ease = "Spline", Waist = { -2, -24, 0 }, Neck = { 0, 30, 6 }, R = { 0.52, -0.43, -0.73 } }),
+		mix(WASHER, { T = 1.4, Ease = "Spline", Waist = { -4, -20, 2 }, Neck = { 2, 8, -2 }, R = { 0.52, -0.51, -0.74 } }),
+		mix(WASHER, { T = 2.1, Ease = "Spline", Waist = { -2, -22, 0 }, Neck = { 0, 16, 4 }, R = { 0.52, -0.43, -0.73 } }),
 		mix(WASHER, { T = 2.8, Ease = "Spline" }),
 	},
 }
 Moves.EscopetaEspumaRun = {
 	Weapon = "EscopetaEspuma", Length = 0.6, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
 	Keys = {
-		mix(WASHER, { T = 0, Waist = { -12, -18, 0 }, Neck = { 8, 18, 0 } }),
-		mix(WASHER, { T = 0.15, Ease = "Spline", Waist = { -13, -21, 0 }, Neck = { 8, 19, 0 }, R = { 0.8, -0.34, -0.66 }, Aim = { -0.62, 0.62, -0.48 }, Face = { 0.49, 0.78, 0.38 } }),
-		mix(WASHER, { T = 0.3, Ease = "Spline", Waist = { -12, -24, 0 }, Neck = { 8, 20, 0 } }),
-		mix(WASHER, { T = 0.45, Ease = "Spline", Waist = { -13, -21, 0 }, Neck = { 8, 19, 0 }, R = { 0.8, -0.34, -0.66 }, Aim = { -0.62, 0.62, -0.48 }, Face = { 0.49, 0.78, 0.38 } }),
-		mix(WASHER, { T = 0.6, Ease = "Spline", Waist = { -12, -18, 0 }, Neck = { 8, 18, 0 } }),
+		mix(WASHER, { T = 0, Waist = { -12, -18, 0 }, Neck = { 8, 18, 0 }, R = { 0.54, -0.52, -0.82 } }),
+		mix(WASHER, { T = 0.15, Ease = "Spline", Waist = { -13, -21, 0 }, Neck = { 8, 19, 0 }, R = { 0.56, -0.4, -0.82 }, Aim = { -0.6, 0.62, -0.5 } }),
+		mix(WASHER, { T = 0.3, Ease = "Spline", Waist = { -12, -24, 0 }, Neck = { 8, 20, 0 }, R = { 0.54, -0.52, -0.82 } }),
+		mix(WASHER, { T = 0.45, Ease = "Spline", Waist = { -13, -21, 0 }, Neck = { 8, 19, 0 }, R = { 0.56, -0.4, -0.82 }, Aim = { -0.6, 0.62, -0.5 } }),
+		mix(WASHER, { T = 0.6, Ease = "Spline", Waist = { -12, -18, 0 }, Neck = { 8, 18, 0 }, R = { 0.54, -0.52, -0.82 } }),
 	},
 }
 
@@ -319,26 +320,26 @@ Moves.EscopetaEspumaRun = {
 ---------------------------------------------------------------------
 
 -- o dono da festa: o tubo no ombro, a cabeça tombada para o outro lado e a mão na cintura
-local BOSS = { Waist = { 2, -12, -3 }, Neck = { -2, 10, 9 }, R = { 1.12, 0.46, -0.84 }, Re = { 1, -1, 0.1 }, Aim = { 0, 0.16, -1 }, Face = { 0, 1, 0.16 }, Spin = 0, L = { -1.18, -0.45, -0.22 }, Le = { -1, 0.1, 0.5 } }
+local BOSS = { Waist = { 2, -8, -2 }, Neck = { -2, 6, 9 }, R = { 1.16, 0.5, -0.78 }, Re = { 1, -1, 0.1 }, Aim = { 0, 0.07, -1 }, Face = { 0, 1, 0.07 }, Spin = 0, L = { -1.18, -0.45, -0.22 }, Le = { -1, 0.1, 0.5 } }
 
 Moves.BazucaGranaHold = {
 	Weapon = "BazucaGrana", Length = 3.2, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
 	Keys = {
 		mix(BOSS, { T = 0 }),
-		mix(BOSS, { T = 0.8, Ease = "Spline", Waist = { 3, -12, -5 }, Neck = { -4, 18, 11 }, R = { 1.12, 0.52, -0.83 } }),
-		mix(BOSS, { T = 1.6, Ease = "Spline", Waist = { 1, -8, -1 }, Neck = { -2, -8, 8 }, R = { 1.12, 0.44, -0.84 } }),
-		mix(BOSS, { T = 2.4, Ease = "Spline", Waist = { 3, -10, -4 }, Neck = { -4, 0, 10 }, R = { 1.12, 0.52, -0.83 } }),
+		mix(BOSS, { T = 0.8, Ease = "Spline", Waist = { 3, -8, -4 }, Neck = { -4, 14, 11 }, R = { 1.17, 0.56, -0.77 } }),
+		mix(BOSS, { T = 1.6, Ease = "Spline", Waist = { 1, -5, -1 }, Neck = { -2, -8, 9 }, R = { 1.16, 0.49, -0.78 } }),
+		mix(BOSS, { T = 2.4, Ease = "Spline", Waist = { 3, -6, -3 }, Neck = { -4, 0, 10 }, R = { 1.17, 0.56, -0.77 } }),
 		mix(BOSS, { T = 3.2, Ease = "Spline" }),
 	},
 }
 Moves.BazucaGranaRun = { -- correndo: a outra mão sobe para o tubo não pular do ombro
 	Weapon = "BazucaGrana", Length = 0.6, Looped = true, Priority = HOLD, In = 0.15, Out = 0.15,
 	Keys = {
-		mix(BOSS, { T = 0, Waist = { -10, -44, 0 }, Neck = { 8, 42, 8 }, R = { 1.02, 0.5, -0.78 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
-		mix(BOSS, { T = 0.15, Ease = "Spline", Waist = { -12, -46, 0 }, Neck = { 9, 44, 8 }, R = { 1.02, 0.6, -0.77 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
-		mix(BOSS, { T = 0.3, Ease = "Spline", Waist = { -10, -48, 0 }, Neck = { 8, 45, 8 }, R = { 1.02, 0.5, -0.78 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
-		mix(BOSS, { T = 0.45, Ease = "Spline", Waist = { -12, -46, 0 }, Neck = { 9, 44, 8 }, R = { 1.02, 0.6, -0.77 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
-		mix(BOSS, { T = 0.6, Ease = "Spline", Waist = { -10, -44, 0 }, Neck = { 8, 42, 8 }, R = { 1.02, 0.5, -0.78 }, L = { "T", 0.85 }, Le = { -0.8, -1, 0 } }),
+		mix(BOSS, { T = 0, Waist = { -6, -50, 0 }, Neck = { 4, 48, 8 }, R = { 1.16, 0.52, -0.58 }, L = { "T", 0.95, 0, 0.1, 0 }, Le = { -0.8, -1, 0 } }),
+		mix(BOSS, { T = 0.15, Ease = "Spline", Waist = { -8, -52, 0 }, Neck = { 6, 50, 8 }, R = { 1.16, 0.64, -0.58 }, L = { "T", 0.95, 0, 0.1, 0 }, Le = { -0.8, -1, 0 } }),
+		mix(BOSS, { T = 0.3, Ease = "Spline", Waist = { -6, -54, 0 }, Neck = { 4, 51, 8 }, R = { 1.16, 0.52, -0.58 }, L = { "T", 0.95, 0, 0.1, 0 }, Le = { -0.8, -1, 0 } }),
+		mix(BOSS, { T = 0.45, Ease = "Spline", Waist = { -8, -52, 0 }, Neck = { 6, 50, 8 }, R = { 1.16, 0.64, -0.58 }, L = { "T", 0.95, 0, 0.1, 0 }, Le = { -0.8, -1, 0 } }),
+		mix(BOSS, { T = 0.6, Ease = "Spline", Waist = { -6, -50, 0 }, Neck = { 4, 48, 8 }, R = { 1.16, 0.52, -0.58 }, L = { "T", 0.95, 0, 0.1, 0 }, Le = { -0.8, -1, 0 } }),
 	},
 }
 
@@ -352,7 +353,8 @@ Moves.BazucaGranaRun = { -- correndo: a outra mão sobe para o tubo não pular d
 
 local Kits: { [string]: any } = {
 	Soco = { Axis = "Y", Draw = "SocoDraw", Guard = "SocoGuard", GuardTime = 1.6, Strikes = { "SocoA", "SocoB", "SocoC" }, Hurt = "SocoHurt", KO = "SocoKO",
-		Pause = 0.05, Air = { 0.3, 1.5 } },
+		Pause = 0.06, Air = { 0.3, 1.5 }, Thud = { "Hit_TacoMadeira", 0.3, 0.72 },
+		Bits = { 4, { 0.14, 0.26, 0.1 }, { { 255, 236, 150 }, { 255, 252, 240 } } } },
 	Chinelo = { Axis = "Z", Slip = { 0, 0, -0.55 }, Tip = 1.35, Body = { { 0, 1.35, 0.25 } },
 		Draw = "ChineloDraw", Hold = "ChineloHold", Run = "ChineloRun", Strikes = { "ChineloA", "ChineloB", "ChineloC" }, Hurt = "ChineloHurt", KO = "ChineloKO",
 		Trail = { Color = { { 120, 222, 80 }, { 255, 210, 62 } }, Alpha = 0.25, Life = 0.2, Thin = 0.35, Strips = { { -0.42, 0.42 } } }, -- vai no chinelo que voa
@@ -378,13 +380,13 @@ local Kits: { [string]: any } = {
 		Draw = "PistolaDraw", Hold = "PistolaHold", Run = "PistolaRun", Guard = "PistolaGuard", GuardTime = 1.1, After = "PistolaBlow", Strikes = { "PistolaA", "PistolaB", "PistolaC" }, Hurt = "PistolaHurt", KO = "PistolaKO",
 		Ray = { 46, 230, 214 },
 		Pause = 0.05 },
-	LancaRede = { Axis = "Z", Tip = 1.95, Body = { { -0.8, 1.5, 0.44, 0.72 } },
+	LancaRede = { Axis = "Z", Tip = 2.05, Body = { { -0.6, 1.1, 0.24, 0.86 }, { 1.1, 2.0, 0.46, 0.86 } },
 		Draw = "LancaRedeDraw", Hold = "LancaRedeHold", Run = "LancaRedeRun", Strikes = { "LancaRedeA", "LancaRedeB", "LancaRedeC" }, Hurt = "LancaRedeHurt", KO = "LancaRedeKO",
 		Pause = 0.05 },
-	EscopetaEspuma = { Axis = "Z", Tip = 2.55, Body = { { -1.2, 0, 0.26, 0.36 }, { 0, 2.45, 0.3, 0.74 } },
+	EscopetaEspuma = { Axis = "Z", Tip = 2.2, Body = { { -0.95, 0, 0.22, 0.72 }, { 0, 2.15, 0.27, 0.8 } },
 		Draw = "EscopetaEspumaDraw", Hold = "EscopetaEspumaHold", Run = "EscopetaEspumaRun", Strikes = { "EscopetaEspumaA", "EscopetaEspumaB", "EscopetaEspumaC" }, Hurt = "EscopetaEspumaHurt", KO = "EscopetaEspumaKO",
 		Kick = true, Pause = 0.06 },
-	BazucaGrana = { Axis = "Z", Tip = 2.35, Body = { { -1.6, 2.0, 0.46, 0.8 } },
+	BazucaGrana = { Axis = "Z", Tip = 2.25, Body = { { -1.25, 2.2, 0.44, 1.0 } },
 		Draw = "BazucaGranaDraw", Hold = "BazucaGranaHold", Run = "BazucaGranaRun", Strikes = { "BazucaGranaA", "BazucaGranaB", "BazucaGranaC" }, Hurt = "BazucaGranaHurt", KO = "BazucaGranaKO",
 		Calm = "BazucaGranaB", -- "menos movimento": sem a volta
 		Pause = 0.08 },

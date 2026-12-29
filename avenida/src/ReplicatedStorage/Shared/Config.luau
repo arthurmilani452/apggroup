@@ -789,19 +789,19 @@ Config.ShopDoors = { Swing = 0.4, Angle = 95, AutoClose = 20, AutoCloseRadius = 
 
 -- Seguranças (7.3). Damage 0 = só grita (pasteleiro)
 Config.Guards = {
-	Pasteleiro = { Health = 25, Damage = 0, Cooldown = 1, Speed = 12 },
-	SalvaVidas = { Health = 32, Damage = 15, Cooldown = 1.4, Speed = 19.5 },
-	Posto = { Health = 44, Damage = 20, Cooldown = 1.2, Speed = 27 },
-	Eletronicos = { Health = 66, Damage = 25, Cooldown = 1.1, Speed = 31.5 },
-	Joalheria = { Health = 110, Damage = 34, Cooldown = 1.0, Speed = 34.5 },
+	Pasteleiro = { Health = 52, Damage = 0, Cooldown = 1, Speed = 12 },
+	SalvaVidas = { Health = 60, Damage = 15, Cooldown = 1.4, Speed = 19.5 },
+	Posto = { Health = 68, Damage = 20, Cooldown = 1.2, Speed = 27 },
+	Eletronicos = { Health = 76, Damage = 25, Cooldown = 1.1, Speed = 31.5 },
+	Joalheria = { Health = 140, Damage = 34, Cooldown = 1.0, Speed = 34.5 },
 	-- os da casa do jogador (Config.HomeGuards.Guard), um por nível. By = quem derruba (a pessoa voa para a rua: Game/HomeGuards); Down = quanto fica
 	-- tonto (s); Sight = de quão longe ele repara em quem entrou (o Seu Zé cochila); Wake = o susto antes de correr (s); Still = não passeia: fica no posto;
 	-- Gloat = quanto ele fica por cima de quem derrubou, olhando, antes de voltar (s)
-	CasaZe = { Health = 32, Damage = 20, Cooldown = 1.2, Speed = 17, By = "house", Down = 28, Sight = 15, Wake = 1.1, Still = true, Gloat = 1.2 },
-	CasaNeide = { Health = 60, Damage = 25, Cooldown = 1.2, Speed = 20, By = "house", Down = 28, Sight = 24, Wake = 0.8, Still = true, Gloat = 1.2 },
-	CasaTonhao = { Health = 88, Damage = 30, Cooldown = 1.2, Speed = 23, By = "house", Down = 28, Sight = 30, Wake = 0.7, Still = true, Gloat = 1.2 },
-	CasaTrovao = { Health = 160, Damage = 34, Cooldown = 1.2, Speed = 27, By = "house", Down = 28, Sight = 36, Wake = 0.6, Still = true, Gloat = 1.2 },
-	CasaCavaleiro = { Health = 200, Damage = 40, Cooldown = 1.2, Speed = 31, By = "house", Down = 28, Sight = 44, Wake = 0.5, Still = true, Gloat = 1.2 },
+	CasaZe = { Health = 66, Damage = 20, Cooldown = 1.2, Speed = 17, By = "house", Down = 28, Sight = 15, Wake = 1.1, Still = true, Gloat = 1.2 },
+	CasaNeide = { Health = 106, Damage = 25, Cooldown = 1.2, Speed = 20, By = "house", Down = 28, Sight = 24, Wake = 0.8, Still = true, Gloat = 1.2 },
+	CasaTonhao = { Health = 128, Damage = 30, Cooldown = 1.2, Speed = 23, By = "house", Down = 28, Sight = 30, Wake = 0.7, Still = true, Gloat = 1.2 },
+	CasaTrovao = { Health = 194, Damage = 34, Cooldown = 1.2, Speed = 27, By = "house", Down = 28, Sight = 36, Wake = 0.6, Still = true, Gloat = 1.2 },
+	CasaCavaleiro = { Health = 250, Damage = 40, Cooldown = 1.2, Speed = 31, By = "house", Down = 28, Sight = 44, Wake = 0.5, Still = true, Gloat = 1.2 },
 }
 Config.GuardAI = {
 	ChaseRadius = 40,
@@ -846,9 +846,9 @@ Config.Police = {
 	Speed = { [2] = 21, [3] = 27, [4] = 33, [5] = 39, [6] = 45 },
 	Patrol = 12, -- o passo da ronda, no máximo (studs/s; até ela, metade da Speed): ele anda; correr é só atrás de alguém
 	-- a briga, por zona: poucas pancadas dos dois lados. Health = a vida do policial (na Praia caem com 4 chinelos, no Deserto com 3 tacos, na
-	-- Neon com 3 pés de cabra e no Centro Financeiro com 3 tacos de alumínio); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria:
+	-- Neon com 3 pés de cabra e no Centro Financeiro com 3 tacos de alumínio; subiu junto com as armas em 29/12); Damage = quanto cada cassetada tira do fôlego (100 sem melhoria:
 	-- 5 na Praia, 4 no Deserto e na Neon, 3 no Bairro Nobre e no Centro Financeiro). A fuga com estes números está no tests/policefuga_spec
-	Health = { [2] = 32, [3] = 44, [4] = 60, [5] = 80, [6] = 100 },
+	Health = { [2] = 60, [3] = 68, [4] = 76, [5] = 100, [6] = 110 },
 	Damage = { [2] = 20, [3] = 25, [4] = 25, [5] = 34, [6] = 40 },
 	Cooldown = 1.2,
 	Reach = 8.5,
@@ -1248,21 +1248,24 @@ Config.Carry = {
 ---------------------------------------------------------------------
 -- ARMAS (GDD 9)
 ---------------------------------------------------------------------
+-- Damage = o fôlego que tira de gente, de policial e de segurança (na estrela 1; 29/12: o dono pediu armas mais fortes, "principalmente a primeira": o soco era 5, 20
+-- acertos para derrubar um novato, e agora são 8); quando ele muda, a vida do outro lado muda junto (Config.Police.Health, Config.Guards, os cachorros do HomeGuards e o
+-- Heavy dos rivais). Gate = o que tira do portão da base, que não mudou: o portão e os chefões (o carro-forte e o DELEGADO ROBÔ) não ficam mais fáceis com arma forte
 Config.Weapons = {
-	Soco = { Index = 1, Kind = "Melee", Damage = 5, Range = 5, Cooldown = 0.5, Price = 0, Enabled = true },
-	Chinelo = { Index = 2, Kind = "Ranged", Damage = 8, Range = 15, Cooldown = 0.7, Price = 500, Returns = true, Enabled = true },
-	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
-	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 22, Range = 6, Cooldown = 0.8, Price = 25000, GateMult = 3, Blueprint = true, Enabled = true },
-	Estilingue = { Index = 5, Kind = "Ranged", Damage = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
-	TacoAluminio = { Index = 6, Kind = "Melee", Damage = 40, Range = 7, Cooldown = 1.0, Price = 1200000, Radius = 7, Enabled = true },
-	Pistola = { Index = 7, Kind = "Ranged", Damage = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
+	Soco = { Index = 1, Kind = "Melee", Damage = 13, Gate = 5, Range = 5, Cooldown = 0.5, Price = 0, Knockback = 2.5, Lift = 7, Enabled = true },
+	Chinelo = { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 500, Returns = true, Enabled = true },
+	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 27, Gate = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
+	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 34, Gate = 66, Range = 6, Cooldown = 0.8, Price = 25000, Blueprint = true, Enabled = true },
+	Estilingue = { Index = 5, Kind = "Ranged", Damage = 30, Gate = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
+	TacoAluminio = { Index = 6, Kind = "Melee", Damage = 50, Gate = 40, Range = 7, Cooldown = 1.0, Price = 1200000, Radius = 7, Enabled = true },
+	Pistola = { Index = 7, Kind = "Ranged", Damage = 38, Gate = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true, Enabled = true },
 	-- a rede prende as pernas por Root s (dá para bater e pular no lugar) e quem saiu dela fica Free s sem poder ser preso de novo; no policial, no segurança e no
 	-- ladrão rival é o mesmo tempo parado da casca de banana
-	LancaRede = { Index = 8, Kind = "Ranged", Damage = 10, Range = 50, Cooldown = 6, Price = 15000000, Root = 2, Free = 8, Enabled = true },
+	LancaRede = { Index = 8, Kind = "Ranged", Damage = 16, Gate = 10, Range = 50, Cooldown = 6, Price = 15000000, Root = 2, Free = 8, Enabled = true },
 	-- a espuma abre em leque: pega até Most pessoas a até Range, dentro de Spread graus; Kick = o coice em quem atirou (studs/s)
-	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 45, Range = 20, Cooldown = 1.2, Price = 60000000, Knockback = 18, Spread = 34, Most = 3, Kick = 26, Enabled = true },
+	EscopetaEspuma = { Index = 9, Kind = "Ranged", Damage = 55, Gate = 45, Range = 20, Cooldown = 1.2, Price = 60000000, Knockback = 18, Spread = 34, Most = 3, Kick = 26, Enabled = true },
 	-- o maço estoura onde bate: quem está a até Radius dali também leva. (Sem Planta: ela só caía na loja da Zona 7, que ainda não abriu; é só dinheiro)
-	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 60, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12, Knockback = 8, Enabled = true },
+	BazucaGrana = { Index = 10, Kind = "Ranged", Damage = 62, Gate = 60, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12, Knockback = 8, Enabled = true },
 }
 -- A estrela do save (Weapons[id]) é o DEGRAU da arma, de 1 a 8, um minério cada (Shared/LevelBook.Ores: Madeira, Pedra, Ferro, Aço, Ouro, Esmeralda, Rubi, Diamante).
 -- Até a Old é a conta de sempre: DamagePerStar a mais por estrela, e o preço = MoneyPct do preço da arma vezes os degraus já subidos. Daí em diante a força sobe
@@ -1816,6 +1819,7 @@ Config.UI = {
 			TagW = 112, TagH = 42, TagText = 25, Sway = 13, -- a etiqueta do preço; Sway: quantos graus a peça balança
 			CardColors = { -- a cor de cada peça (o cartão da entrega usa)
 				Soco = "#FF9A2E", Chinelo = "#19C7EA", TacoMadeira = "#C5DF1E", PeDeCabra = "#2F8DF0", Estilingue = "#A06BE8", TacoAluminio = "#F04A92", Pistola = "#FF6A5A",
+				LancaRede = "#1CC2A0", EscopetaEspuma = "#6FB4FF", BazucaGrana = "#35B957",
 				Ferro = "#8FA3C8", Aco = "#3A78FF", Blindado = "#FFB020", Comum = "#35D97C", Raro = "#3A78FF", Epico = "#A06BE8",
 				Smoke = "#8E7BFF", Banana = "#19C7EA", Skate = "#FF6A5A",
 			},
@@ -1993,7 +1997,7 @@ Config.Ambience = { Volume = 0.35, Fade = 2, Zones = { [0] = "som_praca", [1] = 
 Config.FX = {
 	ShakeRange = 30, -- tremida pequena só se o efeito for tão perto do jogador (studs)
 	ShakeTime = 0.25,
-	Shake = { Default = 0.25, BackDoor = 0, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Hit_LancaRede = 0.2, Hit_EscopetaEspuma = 0.35, Hit_BazucaGrana = 0.55, Bounce = 0, Flip = 0,
+	Shake = { Default = 0.25, BackDoor = 0, Laser = 0, CameraSpot = 0, BagGlow = 0, Shout = 0, Throw = 0, Decoder = 0.12, Siren = 0.15, Pistons = 0.4, Heist = 0, Home = 0, Hit_Soco = 0.32, Hit_TacoAluminio = 0.5, Hit_Pistola = 0.35, Hit_LancaRede = 0.2, Hit_EscopetaEspuma = 0.35, Hit_BazucaGrana = 0.55, Bounce = 0, Flip = 0,
 		Tchaching = 0, Gaveta = 0, Notas = 0, -- os do segurar E (RobberyFX, Task 8) tocam 4 vezes por segurar: sem tremer
 		Swing = 0 }, -- o golpe de cada ataque (só a animação do corpo)
 	Folder = "AvenidaFX", -- pasta local (só na tela) das partes dos efeitos
@@ -5571,7 +5575,7 @@ Config.Cofrao = {
 	Event = "banco_cofrao", -- no Analytics: quantas pilhas cada um levou
 }
 -- três tacadas de alumínio e ele reinicia em Down segundos (o segurança de carne e osso fica 20): dois juntos, é melhor não ficar parado
-Config.Guards.RoboCofrao = { Health = 120, Damage = 20, Cooldown = 1.6, Speed = 22.5, Down = 12, Patrol = 22.5 } -- (Patrol: a ronda do golpe não muda)
+Config.Guards.RoboCofrao = { Health = 145, Damage = 20, Cooldown = 1.6, Speed = 22.5, Down = 12, Patrol = 22.5 } -- (Patrol: a ronda do golpe não muda)
 -- o corpo (GuardBody, Outfit Robot): o caixa eletrônico que ganhou pernas, com a máscara de aba e o chinelo
 Config.GuardLook.Kinds.RoboCofrao = {
 	Outfit = "Robot", Shirt = { 46, 104, 226 }, Pants = { 26, 40, 82 }, Gloves = { 255, 206, 34 }, Hat = { 26, 40, 82 },
@@ -6473,11 +6477,11 @@ Config.HomeGuards = {
 		},
 		-- Kind = o modelo (Cao<Kind>); Speed em studs/s (a pessoa anda a 24 no começo e a 72 no fim da esteira)
 		Levels = {
-			{ Kind = "Caramelo", Price = 2500, Health = 24, Damage = 10, Speed = 26 },
-			{ Kind = "Salsicha", Price = 30000, Health = 45, Damage = 14, Speed = 32 },
-			{ Kind = "Marombeiro", Price = 300000, Health = 66, Damage = 18, Speed = 36 },
-			{ Kind = "Agente", Price = 1500000, Health = 120, Damage = 22, Speed = 44 },
-			{ Kind = "TresCabecas", Price = 7000000, Health = 150, Damage = 26, Speed = 52 },
+			{ Kind = "Caramelo", Price = 2500, Health = 52, Damage = 10, Speed = 26 },
+			{ Kind = "Salsicha", Price = 30000, Health = 74, Damage = 14, Speed = 32 },
+			{ Kind = "Marombeiro", Price = 300000, Health = 98, Damage = 18, Speed = 36 },
+			{ Kind = "Agente", Price = 1500000, Health = 146, Damage = 22, Speed = 44 },
+			{ Kind = "TresCabecas", Price = 7000000, Health = 190, Damage = 26, Speed = 52 },
 		},
 		-- os visuais raros (Shared/LookRules): só o jeito dele muda, a força é a do nível. Cookies = quantos biscoitos de ouro custa (vêm nos presentes por
 		-- tempo de jogo, Config.Gifts). A ordem é a do Shared/DogLook, depois dos cinco níveis: nunca mude nem os nomes, estão no save
@@ -6687,7 +6691,7 @@ Config.Rivals = {
 	Settle = { 3, 8 }, -- quem acabou de se mudar espera isto para sair pela primeira vez (s)
 	Rest = { 14, 26 }, -- descanso entre um roubo e outro (s)
 	Won = { 24, 40 }, -- o de quem conseguiu levar o saco para casa
-	Heavy = 20, -- dano de arma que vale por duas pancadas
+	Heavy = 34, -- dano de arma que vale por duas pancadas
 	Stagger = { Time = 0.45, Keep = 0.3 }, -- levou uma: perde o passo
 	Down = 3.6, Up = 0.8, Angry = 1.6, Laugh = 2.2, -- no chão, levantando, bravo e rindo de quem não o alcançou (s)
 	Smoke = { Time = 0.9, Jump = 46, Range = 13, Safe = 1.2 }, -- a nuvem: some, reaparece Jump studs à frente e ninguém acerta por Safe s

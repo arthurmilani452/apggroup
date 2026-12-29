@@ -356,6 +356,32 @@ Clips.DropBanana = {
 	},
 }
 
+-- as pernas presas na rede (Config.Weapons.LancaRede): os dois pés juntos, pulando no lugar feito saci. Só pernas e corpo: os braços continuam livres para bater
+Clips.NetHop = {
+	Length = 0.56,
+	Looped = true,
+	Priority = 1.5, -- por cima do malote, por baixo dos golpes
+	In = 0.08,
+	Out = 0.12,
+	Keys = {
+		{ T = 0, Pose = {
+			Root = { -3, 0, 3, 0, -0.24, 0 }, RightHip = { 28, 0, -7 }, RightKnee = { -54, 0, 0 }, RightAnkle = { 26, 0, 0 }, LeftHip = { 28, 0, 7 }, LeftKnee = { -54, 0, 0 }, LeftAnkle = { 26, 0, 0 },
+		} },
+		{ T = 0.14, Ease = "InOut", Pose = {
+			Root = { 4, 0, 1, 0, 0.36, 0 }, RightHip = { -4, 0, -8 }, RightKnee = { -14, 0, 0 }, RightAnkle = { -12, 0, 0 }, LeftHip = { -4, 0, 8 }, LeftKnee = { -14, 0, 0 }, LeftAnkle = { -12, 0, 0 },
+		} },
+		{ T = 0.27, Ease = "InOut", Pose = {
+			Root = { 6, 0, -4, 0, 0.62, 0 }, RightHip = { 16, 0, -8 }, RightKnee = { -46, 0, 0 }, RightAnkle = { -8, 0, 0 }, LeftHip = { 16, 0, 8 }, LeftKnee = { -46, 0, 0 }, LeftAnkle = { -8, 0, 0 },
+		} },
+		{ T = 0.42, Ease = "In", Pose = {
+			Root = { 0, 0, -3, 0, 0, 0 }, RightHip = { 6, 0, -7 }, RightKnee = { -14, 0, 0 }, RightAnkle = { 6, 0, 0 }, LeftHip = { 6, 0, 7 }, LeftKnee = { -14, 0, 0 }, LeftAnkle = { 6, 0, 0 },
+		} },
+		{ T = 0.56, Ease = "Out", Pose = {
+			Root = { -3, 0, 3, 0, -0.24, 0 }, RightHip = { 28, 0, -7 }, RightKnee = { -54, 0, 0 }, RightAnkle = { 26, 0, 0 }, LeftHip = { 28, 0, 7 }, LeftKnee = { -54, 0, 0 }, LeftAnkle = { 26, 0, 0 },
+		} },
+	},
+}
+
 -- escorrega: os pés voam para a frente, cai de costas, quica, fica no chão (HoldAt) e levanta
 Clips.Slip = {
 	Length = 1.9,

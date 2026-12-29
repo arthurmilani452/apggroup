@@ -35,12 +35,15 @@ return function(t)
 		and string.find(combat, 'Chased = player:GetAttribute("Chased") == true', 1, true) ~= nil, "o servidor diz quem treina e quem foi visto")
 
 	t.eq(CB.Damage("PeDeCabra", 1, false, "gate"), 66)
-	t.eq(CB.Damage("PeDeCabra", 1, false, "player"), 22)
-	t.eq(CB.Damage("Soco", 1, false, "gate"), 5, "sem GateMult")
-	t.eq(CB.Damage("TacoMadeira", 1, true, "player"), 7.5, "dono em casa leva metade")
-	t.eq(CB.Damage("TacoMadeira", 1, true, "guard"), 15)
+	t.eq(CB.Damage("PeDeCabra", 1, false, "player"), 34)
+	t.eq(CB.Damage("Soco", 1, false, "gate"), 5, "no portão, o soco vale o de sempre")
+	t.eq(CB.Damage("PeDeCabra", 8, false, "gate"), CB.Damage("PeDeCabra", 3, false, "gate"), "e a estrela só conta até a 3 no portão")
+	t.eq(CB.Damage("Soco", 8, false, "truck"), CB.Damage("Soco", 3, false, "truck"), "nem nos chefões")
+	t.check(CB.Damage("Soco", 8, false, "guard") > CB.Damage("Soco", 3, false, "guard"), "na rua ela conta inteira")
+	t.eq(CB.Damage("TacoMadeira", 1, true, "player"), 13.5, "dono em casa leva metade")
+	t.eq(CB.Damage("TacoMadeira", 1, true, "guard"), 27)
 	t.eq(CB.Damage("TacoMadeira", 1, true, "gate"), 15, "portão não tem metade")
-	t.eq(CB.Damage("TacoMadeira", 3, false, "player"), 15 * 1.3, "estrelas")
+	t.eq(CB.Damage("TacoMadeira", 3, false, "player"), 27 * 1.3, "estrelas")
 
 	local o = { X = 0, Y = 0, Z = 0 }
 	local look = { X = 0, Y = 0, Z = -2 } -- não é unitário
