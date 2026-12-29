@@ -531,7 +531,7 @@ def check(result):
     row(tossed.get("Model", 0) >= 3 and tossed.get("FxBill", 0) >= 10, f"voam as duas portas, o dente e as notas ({tossed})")
     row(get("crown") is True, "a coroa vai para quem mais bateu")
     drops, want = get("drops") or [0] * 6, get("want") or [0, 0]
-    trips = {1: 120, 2: 300, 3: 1500, 4: 8000, 5: 40000}
+    trips = {1: 120, 2: 900, 3: 3500, 4: 8000, 5: 40000}
     a, b = trips.get(want[0], -1), trips.get(want[1], -1)
     row(drops[0] == 14 and drops[1] == a, f"quem bateu: 14 notas, ${drops[1]}, uma viagem da zona {want[0]}")
     row(drops[2] == 17 and drops[3] == round(b * 1.2) and drops[4] == 3, f"quem mais bateu: 17 notas, 3 douradas, ${drops[3]} (zona {want[1]} e 20% a mais)")

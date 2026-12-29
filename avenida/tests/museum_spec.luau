@@ -8,7 +8,7 @@ return function(t)
 	local H = Config.BigHeists.MuseuSol
 
 	-- os números aprovados
-	t.eq(H.Money, 1100)
+	t.eq(H.Money, 2600)
 	t.eq(H.Keys, 4)
 	t.eq(H.Seconds, 16)
 	t.eq(H.Zone, 3)

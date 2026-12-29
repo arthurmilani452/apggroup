@@ -137,7 +137,7 @@ return function(t)
 			t.check(math.abs(worth(thief, 5, zone, 0.5) / worth(thief, 5, zone) - 0.5) < 0.02, "meio monte, metade")
 		end
 	end
-	t.eq(worth(1, 2, 1), 150, "um novato leva o preço da zona dele: 60 do caixa x 2,5"); t.eq(worth(7, 2, 3), 3750); t.eq(worth(30, 2, 5), math.floor(100000 * LevelRules.Loot(30) + 0.5), "o rico, na dele")
+	t.eq(worth(1, 2, 1), 150, "um novato leva o preço da zona dele: 60 do caixa x 2,5"); t.eq(worth(7, 2, 3), 8750); t.eq(worth(30, 2, 5), math.floor(100000 * LevelRules.Loot(30) + 0.5), "o rico, na dele")
 	local rich = R.Bag(8, 5, 1)
 	t.check(LevelRules.Bag({ Kind = "invasion", Floor = 8, Amount = rich.Amount, Rate = rich.Rate }, 1) <= Book.Most * income[1], "o malote de um rico que cai na mão de um novato vale na escala do novato")
 	t.eq(LevelRules.Bag({ Kind = "invasion", Amount = 1000, Level = 2 }, 1), 500, "o malote do cofre continua como era")

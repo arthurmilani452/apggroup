@@ -27,7 +27,7 @@ return function(t)
 	end
 	t.eq(B.Weight(nil), 0)
 	local before, size = -1, 0
-	for _, value in { 35, 60, 165, 300, 800, 1500, 4400, 8000, 22000, 40000 } do
+	for _, value in { 35, 60, 495, 900, 1900, 3500, 4400, 8000, 22000, 40000 } do
 		local w = B.Weight(value)
 		t.check(w > before, "o peso não sobe em " .. value)
 		t.check(B.Scale(w) > size, "o saco não cresce em " .. value)

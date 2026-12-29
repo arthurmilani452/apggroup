@@ -57,7 +57,7 @@ return function(t)
 	t.eq(Rules.Draw(C, 20700, profile(3, 5), 13.1)[1].Kind, Rules.Draw(C, 20700, profile(3, 5), 13.1)[1].Kind, "o mesmo dia dá as mesmas")
 
 	-- as metas acompanham a zona
-	local want = { 240, 1200, 6000, 32000, 160000 }
+	local want = { 240, 3600, 14000, 32000, 160000 }
 	for zone = 1, 5 do
 		t.eq(Rules.Zone(profile(zone, 1).Weapons), zone, "a zona de quem tem a arma dela")
 		t.eq(Rules.Goal(C, "Dinheiro", profile(zone, 1)), want[zone], "quatro caixas da loja da pessoa")

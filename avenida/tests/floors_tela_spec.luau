@@ -289,7 +289,7 @@ return function(t)
 	local thief = new({ owner = 99, level = 7 })
 	thief.enter(2); thief.Floors.SetSnapshot({ Floors = { Worth = {}, Zone = 3 } }); thief.run(1)
 	local want = t.require("ReplicatedStorage/Shared/FloorRules").Bag(2, 3, 1)
-	t.check(string.find(thief.stuff().Monte:FindFirstChild("Full", true).Text, "3.75K", 1, true) ~= nil and want.Amount == 3750, "o ladrão lê quanto leva, na escala dele: " .. thief.stuff().Monte:FindFirstChild("Full", true).Text)
+	t.check(string.find(thief.stuff().Monte:FindFirstChild("Full", true).Text, "8.75K", 1, true) ~= nil and want.Amount == 8750, "o ladrão lê quanto leva, na escala dele: " .. thief.stuff().Monte:FindFirstChild("Full", true).Text)
 	t.check(thief.scene():FindFirstChild("HomeLantern") ~= nil or thief.root:FindFirstChild("HomeTorch") ~= nil, "a lanterna sobe com ele"); clean(thief, "o ladrão")
 	-- alguém sobe na frente de quem está no salão: a porta abre, fecha, e a luz muda
 	local seen = new(); seen.enter()

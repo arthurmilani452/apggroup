@@ -138,7 +138,7 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 
 **Estante de relíquias** (`Config.Trophies`)
 - Cada um dos 41 itens de vitrine entregue **pela primeira vez** vira uma miniatura na estante do salão da casa, que qualquer um vê quando entra. O que falta aparece em sombra só para o dono.
-- São cinco fileiras, uma por zona. A fileira completa é reformada, ganha um enfeite e paga uma vez na vida: $60, $300, $1.500, $8.000 e $40.000 (o valor do caixa da loja grande da zona). Completar tudo deixa os pés dourados e põe o Caramelo de ouro em cima.
+- São cinco fileiras, uma por zona. A fileira completa é reformada, ganha um enfeite e paga uma vez na vida: $60, $900, $3.500, $8.000 e $40.000 (o valor do caixa da loja grande da zona). Completar tudo deixa os pés dourados e põe o Caramelo de ouro em cima.
 - Um troféu repetido só muda o acabamento, se vier dourado ou arco-íris. Quem já jogava começa com a estante vazia: o save antigo não tem essa lista.
 
 **Ficha limpa, o renascer** (`Config.Rebirth`, **desligada** até o dono aprovar as regras)
@@ -209,8 +209,8 @@ Máquinas de grana que produzem dinheiro **para dentro do cofre**, até ele lota
 | Zona | Estabelecimento | Começa em | Segurança | Arma recomendada | Grana | Pode cair | Reabre | No teste |
 |---|---|---|---|---|---|---|---|---|
 | 1 Bairro | Pastelaria | 150 | O pasteleiro grita, mas não bate | Soco | $60 | Decodificador Comum 5% | 20 s | sim |
-| 2 Praia | Quiosque | 350 | 1 salva-vidas lento | Chinelo | $300 | Comum 15%, Peças ×1 | 40 s | sim |
-| 3 Deserto | Posto | 550 | 2 seguranças | Taco de Madeira | $1,5K | Comum 25%, Peças ×2, Planta do Pé de Cabra 10% | 60 s | sim |
+| 2 Praia | Quiosque | 350 | 1 salva-vidas lento | Chinelo | $900 | Comum 15%, Peças ×1 | 40 s | sim |
+| 3 Deserto | Posto | 550 | 2 seguranças | Taco de Madeira | $3,5K | Comum 25%, Peças ×2, Planta do Pé de Cabra 10% | 60 s | sim |
 | 4 Cidade Neon | Eletrônicos | 750 | 3 seguranças e câmeras que chamam reforço | Pé de Cabra | $8K | Raro 15%, Peças ×3, Pistão de Aço 5% | 90 s | sim |
 | 5 Bairro Nobre | Joalheria | 950 | 3 seguranças e lasers no chão | Estilingue ou Taco de Alumínio | $40K | Raro 25%, Épico 3%, Planta da Pistola 8% | 2 min | sim |
 | 6 Centro Financeiro | Banco | 1.150 | 4 guardas-robô e cofre com timer de 10 s | Pistola ★3 | $200K | Épico 15%, Peças ×8, Pistão Blindado 5% | 3 min | depois |
@@ -236,8 +236,8 @@ O Banco da zona 6 abriu de outro jeito: é o **Banco Cofrão**, um golpe que o s
 | Zona | Lojinha | Segurar | Arma recomendada | Grana | Pode cair | Reabre |
 |---|---|---|---|---|---|---|
 | 1 Bairro | Padaria | 1,8 s | Soco | $35 | Decodificador Comum 3% | 20 s |
-| 2 Praia | Sorveteria | 2,4 s | Chinelo | $165 | Comum 10%, 1 Peça 50% | 40 s |
-| 3 Deserto | Brinquedos | 3,6 s | Taco de Madeira | $800 | Comum 15%, 1 Peça 60% | 60 s |
+| 2 Praia | Sorveteria | 2,4 s | Chinelo | $495 | Comum 10%, 1 Peça 50% | 40 s |
+| 3 Deserto | Brinquedos | 3,6 s | Taco de Madeira | $1.900 | Comum 15%, 1 Peça 60% | 60 s |
 | 4 Cidade Neon | Arcade | 4,8 s | Pé de Cabra | $4,4K | Comum 15%, 2 Peças 60% | 90 s |
 | 5 Bairro Nobre | Relojoaria | 6 s | Estilingue | $22K | Comum 20% | 2 min |
 
@@ -287,7 +287,7 @@ A cada **10 minutos**, pelo relógio do servidor, um carro-forte sai do portão 
 - **Aviso:** uma frase 30 s antes e, no último minuto, a contagem no canto, no lugar do relógio das lojas. Quem está na lição do começo não é chamado.
 - **Vida:** tempo de pancada, igual para toda arma. Um sozinho leva 19 s; com 7, de 25 a 27 s sem parar de bater. Ele amassa em três partes, e o motorista, um vira-lata caramelo, reclama a cada uma.
 - **Quebrou:** as portas de trás voam e cada um que bateu vê e pega as suas notas no chão, por 20 s. Se ninguém quebrar, ele vai embora.
-- **Prêmio:** uma viagem de roubo da zona da pessoa ($120, $300, $1.500, $8.000 ou $40.000). Quem mais bateu ganha 20% a mais e uma coroa por 20 s. Quem não bateu não ganha.
+- **Prêmio:** uma viagem de roubo da zona da pessoa ($120, $900, $3.500, $8.000 ou $40.000). Quem mais bateu ganha 20% a mais e uma coroa por 20 s. Quem não bateu não ganha.
 - Ele freia para quem está na frente, buzina e nunca derruba nem machuca.
 
 ---
