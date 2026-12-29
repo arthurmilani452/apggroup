@@ -627,7 +627,11 @@ def table(m):
         m.add("Ripa", PLANK, lp.shape_box, M @ lp.place((0, s * 0.4, 0)), size=(s, s * 0.2, s))
 
 
-def quintal():
+OLD_BED = (-16.6, 29.9, 19.6, 2.9)  # o canteiro da esquerda, que saiu para dar lugar aos tesouros (os quintais de antes ainda o têm)
+
+
+def quintal(treasure=False):
+    """treasure: o piso dos tesouros no lugar do canteiro da esquerda e do cantinho dos caixotes (o Quintal4, do PostesVidro.py)."""
     from Natureza import flower, puff
 
     Y = bases.YARD
@@ -645,7 +649,9 @@ def quintal():
     table(m)
     # os canteiros da frente: a beirada redonda, a terra, os arbustos e as flores
     tones = (("Flor", lp.rgb(255, 120, 176)), ("Flor2", lp.rgb(255, 206, 60)), ("Flor3", WHITE))
-    for side, (u, w, su, sw) in enumerate(Y["beds"]):
+    for side, (u, w, su, sw) in enumerate([OLD_BED] + Y["beds"]):
+        if treasure and side == 0:
+            continue
         box = [(u - su / 2, w - sw / 2), (u + su / 2, w - sw / 2), (u + su / 2, w + sw / 2), (u - su / 2, w + sw / 2)]
         rim = lp.rounded_outline([(a + math.copysign(0.3, u - a), b + math.copysign(0.3, w - b)) for a, b in box], 0.8, steps=1)
         m.loop("Beirada", CURB, [(a, 0.3, b) for a, b in rim], 0.3, normal=(0, 1, 0), segments=5)
@@ -666,6 +672,18 @@ def quintal():
         m.cylinder("Poste", INK, 2.6, 0.16, pos=(u, 1.3, w), segments=6)
         m.cylinder("Ouro", GOLD, 0.2, 0.42, pos=(u, 2.62, w), segments=6, **METAL)
         m.sphere("Lampada", BULB, 0.55, pos=(u, 3.1, w), segments=8, rings=4, **NEON)
+    if treasure:  # a beirada na cor da base, o miolo claro e as emendas, como o piso da máquina
+        u, w, su, sw = Y["treasure"]
+        pad(m, "Cor", WHITE, u, w, su, sw, 2.2, 0.17)
+        pad(m, "Piso", CREAM, u, w, su - 1.1, sw - 1.1, 1.7, 0.21)
+        for k in range(1, 4):
+            m.box("Emenda", CREAM_DARK, (0.16, 0.05, sw - 1.3), pos=(u - su / 2 + su * k / 4, 0.215, w))
+        for k in range(1, 3):
+            m.box("Emenda", CREAM_DARK, (su - 1.3, 0.05, 0.16), pos=(u, 0.215, w - sw / 2 + sw * k / 3))
+        u, w, su, sw = Y["step"]
+        pad(m, "Piso", CREAM, u, w, su, sw, 0.6, 0.14, thick=0.2, steps=2)
+        m.pivot()
+        return m
     # o cantinho do lucro: caixotes e sacos de dinheiro, na frente da máquina
     for x, y, z, s, turn in ((-23.6, 0, 24.8, 2.6, 8), (-23.3, 2.6, 24.9, 1.9, -16)):
         M = lp.place((x, y + s / 2, z), (0, turn, 0))

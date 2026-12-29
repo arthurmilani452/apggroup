@@ -1,5 +1,5 @@
 """
-PostesVidro: os postes da avenida, da praça e das bases (e o Quintal3, das bolas acesas na frente da casa) com a luminária de VIDRO (27/12, pedido do dono: "as luminarias tem que ser
+PostesVidro: os postes da avenida, da praça e das bases (e o Quintal3 e o Quintal4, das bolas acesas na frente da casa) com a luminária de VIDRO (27/12, pedido do dono: "as luminarias tem que ser
 transparente tambem"). São os mesmos postes de Rua.py, RuaZonas.py e Cofrao.py, no mesmo frame, com outro nome (os de antes estão no ar e
 não mudam): sai o bloco aceso, entra o globo transparente (peça Vidro; a transparência é do mapa, decor.GLASS) com a lâmpada dentro (peça
 Lampada, que de noite a tela acende) no soquete da cor do ferro. Nenhum pesa mais que o de antes: o que o vidro gasta sai do que é redondo
@@ -118,9 +118,10 @@ def financeiro():
     return m
 
 
-def quintal():
-    """O quintal de todas as bases: as bolas acesas do caminho da casa viram globos de vidro com a lâmpada dentro."""
-    m = again(Bases.quintal, "Quintal3", drop={"Lampada"}, limit=Bases.bases.TRIS["Quintal3"])
+def quintal(name="Quintal3"):
+    """O quintal de todas as bases: as bolas acesas do caminho da casa viram globos de vidro com a lâmpada dentro. O Quintal4 é o mesmo com o piso dos
+    tesouros, logo depois do portão, no lugar do canteiro da esquerda e dos caixotes."""
+    m = again(lambda: Bases.quintal(name == "Quintal4"), name, drop={"Lampada"}, limit=Bases.bases.TRIS[name])
     for u, w in Bases.bases.YARD["lamps"]:
         m.globe([(0.3, 2.74), (0.58, 3.0), (0.6, 3.42), (0.34, 3.74), (0.0, 3.82)], z=w, x=u, segments=8)
         m.bulb(2.6, z=w, x=u, size=1.15, neon=True, sides=6)
@@ -128,7 +129,7 @@ def quintal():
 
 
 def build():
-    return [jardim(), rua(), bairro(), praia(), deserto(), nobre(), financeiro(), quintal()]
+    return [jardim(), rua(), bairro(), praia(), deserto(), nobre(), financeiro(), quintal(), quintal("Quintal4")]
 
 
 if __name__ == "__main__":

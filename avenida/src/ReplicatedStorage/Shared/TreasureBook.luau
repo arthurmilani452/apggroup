@@ -1,7 +1,7 @@
 --[[
 	TreasureBook (ModuleScript em ReplicatedStorage > Shared): os números dos TESOUROS (Shared/TreasureRules faz as contas; Game/Treasures manda; a tela é
 	o StarterPlayerScripts/TreasureStand). Num módulo próprio porque o Config está perto do tamanho máximo.
-	O item de vitrine que a pessoa entrega vai sozinho para o mostruário da frente da base dela, à vista de quem passa, e rende dinheiro por segundo no
+	O item de vitrine que a pessoa entrega vai sozinho para o mostruário do quintal dela, à vista de quem passa pela grade, e rende dinheiro por segundo no
 	mesmo cofre da máquina. Outro jogador pode levar um; no caminho dá para tomar de volta.
 	Nunca mude depois de publicar: o campo Treasures do save e o nome do primeiro item.
 ]]
@@ -21,8 +21,9 @@ return {
 	},
 	Shine = { 1, 1.5, 2.5 }, -- vezes a renda, pelo acabamento (TrophyRules.Finish): normal, dourado e arco-íris
 	First = "Coxinha", -- vem na primeira entrega da vida, mesmo sendo o dinheiro do caixa
-	-- onde ele fica, no frame do terreno (a âncora Anchors; +Z = a praça): do lado de fora do muro, à esquerda do portão, par da esteira
-	At = { X = -16, Z = 43 },
+	-- onde ele fica, no frame do terreno (a âncora Anchors; +Z = a praça): DENTRO do muro, logo depois do
+	-- portão, à esquerda, em cima do piso dele (builder/bases.py YARD.treasure): para levar um, a pessoa passa pelo portão
+	At = { X = -16.4, Z = 22.8 },
 	Models = { "VitrineTesouro1", "VitrineTesouro2", "VitrineTesouro3", "VitrineTesouro4" },
 	-- por nível da casa, no frame do modelo (studs, +Z = a praça): Spots = o meio do tampo de cada lugar, na ordem do valor (o 1 no meio, atrás); Body = as
 	-- caixas que seguram o corpo { x0, x1, altura, z0, z1 }; Sign = a plaquinha. Medidos nos modelos (art/tesouros.json; tests/test_tesouros.py confere)
@@ -48,11 +49,11 @@ return {
 		Pop = 2.6, PopFar = 75, -- de quanto em quanto tempo um deles mostra quanto rende (s), e de quantos studs se vê
 		Fly = 1, Wait = 12, Ink = { 74, 44, 30 },
 		Tag = { Near = 15, Far = 30, W = 2.7, H = 0.92, Up = 0.75 }, -- quem para na frente lê quanto cada um rende: de quantos studs, o tamanho (studs) e a altura
-		First = { Time = 2.8, From = { 9, 6.2, 17 }, To = { 3.4, 4.8, 11.5 }, Fov = 52 }, -- a câmera da primeira vez, no frame do mostruário
+		First = { Time = 2.8, From = { 11.5, 6.6, 8.6 }, To = { 4.6, 5, 9.6 }, Fov = 62 }, -- a câmera da primeira vez, no frame do mostruário (do lado de dentro do muro)
 	},
 	-- a disputa da praça: o estandarte de quem tem os melhores tesouros (ouro, prata e bronze), na beira do caminho e grande, para se ler da praça (At no frame
 	-- do mostruário), e o aviso de quem passou quem
-	Rank = { Models = { "EstandarteTesouro1", "EstandarteTesouro2", "EstandarteTesouro3" }, At = { 2.5, 0, 25 }, Scale = 1.5, Far = 330, LowFar = 150, Rest = 25, Wait = 2.6 },
+	Rank = { Models = { "EstandarteTesouro1", "EstandarteTesouro2", "EstandarteTesouro3" }, At = { 2.9, 0, 45.2 }, Scale = 1.5, Far = 330, LowFar = 150, Rest = 25, Wait = 2.6 },
 	-- levar o tesouro dos outros
 	Steal = {
 		Hold = 2.2, Prompt = 7, Slack = 5, -- segurar o botão (s), de quantos studs, e a folga do servidor

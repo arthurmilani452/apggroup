@@ -347,7 +347,10 @@ function Treasures.Init()
 		Near = function(player, owner)
 			local anchor = standOf(owner)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			-- do lado de dentro do muro: quem segura o botão pela grade não leva
+			local plot = Registry.Plots.Of(owner)
 			return anchor ~= nil and root ~= nil and (root.Position - anchor.Position).Magnitude <= S.Prompt + S.Slack
+				and plot ~= nil and Registry.Plots.IsInside(player, plot, true)
 		end,
 		PlayerOf = function(userId)
 			return Registry.Carry.PlayerOf(userId)

@@ -62,6 +62,17 @@ local function registerGroups()
 			register(groupName(kind, i))
 		end
 	end
+	local crowd = { Config.Plots.Groups.People } -- os grupos em que uma pessoa pode estar
+	register(crowd[1])
+	for i = 1, Config.Map.PlotCount do
+		table.insert(crowd, groupName("Owner", i))
+		table.insert(crowd, groupName("Exit", i))
+	end
+	for a = 1, #crowd do -- ninguém sobe na cabeça de ninguém (nem tranca o portão dos outros com o corpo)
+		for b = a, #crowd do
+			PhysicsService:CollisionGroupSetCollidable(crowd[a], crowd[b], false)
+		end
+	end
 	for i = 1, Config.Map.PlotCount do
 		-- o portão não segura o dono nem quem está dentro e quer sair (a cerca e o muro seguram todo mundo)
 		PhysicsService:CollisionGroupSetCollidable(groupName("Owner", i), groupName("Gate", i), false)
@@ -129,7 +140,7 @@ end
 
 local function ownGroup(player: Player): string
 	local index = indexOf[player]
-	return if index then groupName("Owner", index) else "Default"
+	return if index then groupName("Owner", index) else Config.Plots.Groups.People
 end
 
 local function hookCharacter(player: Player, character: Model)

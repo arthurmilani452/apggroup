@@ -289,6 +289,16 @@ return function(t)
 					end
 				end
 			end
+			for _, name in { "SkyL", "SkyR", "SkyBack", "SkyFrontL", "SkyFrontR", "Sky" } do
+				local piece = if name == "Sky" then gate and gate:FindFirstChild(name) else built.Fence:FindFirstChild(name)
+				t.check(piece and piece.CanCollide and piece.Transparency == 1 and seeThrough(piece), label .. ": " .. name .. " segura quem pula e deixa ver e atirar")
+				if piece then
+					local rel = base:ToObjectSpace(piece.CFrame).Position
+					t.check(math.abs(rel.Y - piece.Size.Y / 2 - Config.Fence[fence].Height) < EPS, label .. ": " .. name .. " começa onde o cercado acaba")
+					t.check(math.abs(rel.Y + piece.Size.Y / 2 - Config.Plots.Sky) < EPS, label .. ": " .. name .. " vai até o alto")
+					t.eq(piece.CollisionGroup, if name == "Sky" then Config.Plots.Groups.Gate .. index else "Default", label .. ": grupo de " .. name)
+				end
+			end
 			for k = 1, 3 do
 				local machine = built:FindFirstChild("FarmMachine" .. k)
 				t.check((machine ~= nil) == (k <= (if farm >= 10 then 3 elseif farm >= 5 then 2 else 1)), ("%s: FarmMachine%d"):format(label, k))

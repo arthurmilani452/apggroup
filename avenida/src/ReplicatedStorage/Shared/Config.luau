@@ -113,7 +113,9 @@ Config.Plots = {
 	-- de dentro do cercado por tantos studs nos 4 lados; encostado no portão por fora não conta (>= 1,5)
 	FenceInside = 1.5,
 	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
-	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
+	-- People = quem não tem terreno. As pessoas não batem umas nas outras: em cima da cabeça de um amigo dava para pular o muro
+	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot", People = "People" },
+	Sky = 40, -- a parede invisível em cima do muro e do portão vai até esta altura: para entrar, só arrombando o portão
 }
 
 -- >>> RESETAR (Game/Reset): o "Redefinir" do menu do Roblox leva a pessoa para a base dela

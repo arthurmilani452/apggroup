@@ -470,7 +470,7 @@ def test_stage_in_every_base(tmp_path):
                 gap = _seg_polygon(_hull([(c[0], c[2]) for c in _corners(hit)]), (x, z), (x + 1e-6, z))
             assert gap > S["radius"], (i, _pos(hit), gap)
     for name, at, _, _ in common.ANCHORS:
-        if name in ("PalcoEsteira", "LinhasBase", "Quintal3"):
+        if name in ("PalcoEsteira", "LinhasBase", "Quintal4"):
             continue
         for i, (x, z, _) in stages.items():
             assert math.hypot(at[0] - x, at[2] - z) > S["radius"] + 1, (i, name, at)
@@ -634,7 +634,7 @@ def test_bases_models_stats():
     for name, limit in bases.TRIS.items():
         row = stats.get(name)
         assert row is not None, f"{name} não está no models.json (rode o build_all.py Bases)"
-        assert row.get("script") == ("PostesVidro.py" if name == "Quintal3" else "Bases.py"), (name, row.get("script"))
+        assert row.get("script") == ("PostesVidro.py" if name in ("Quintal3", "Quintal4") else "Bases.py"), (name, row.get("script"))
         assert row.get("pivot") is True and "Pivot" in row["parts"], name
         assert row["limit"] == limit and row["triangles"] <= limit, (name, row["triangles"], limit)
         painted = [p for p in row["parts"] if p != "Pivot"]

@@ -13,7 +13,7 @@ import ruas  # noqa: E402
 import swap  # noqa: E402
 from rbxlx import Inst  # noqa: E402
 
-NEW = ("PosteJardimVidro", "PosteRuaVidro", "PosteBairroVidro", "PostePraiaVidro", "PosteDesertoVidro", "PosteNobreVidro", "PosteFinanceiroVidro", "Quintal3")
+NEW = ("PosteJardimVidro", "PosteRuaVidro", "PosteBairroVidro", "PostePraiaVidro", "PosteDesertoVidro", "PosteNobreVidro", "PosteFinanceiroVidro", "Quintal4")
 
 
 def _text(*path):
@@ -41,7 +41,8 @@ def test_every_glass_lamp_has_glass_and_a_bulb_inside():
 def test_the_map_uses_only_the_glass_ones_and_makes_them_see_through():
     place = open(os.path.join(AVENIDA, "place", "AvenidaDoAssalto.rbxlx"), encoding="utf-8").read()
     for name in NEW:
-        assert name in _text("ReplicatedStorage", "Shared", "Config.luau"), name
+        config = _text("ReplicatedStorage", "Shared", "Config.luau")
+        assert name in config or name == "Quintal4" and "Quintal3" in config, name  # sem o ID do novo, o ModelNames põe o de antes
     assert 0.35 <= decor.GLASS["Vidro"] <= 0.75
     assert all(row["model"].endswith("Vidro") for row in ruas.LAMPS.values())
     assert not set(swap.NIGHT_BOARDS) & set(ruas.OLD_LAMPS)
@@ -58,7 +59,7 @@ def test_street_and_yard_lamps_carry_the_glass_attribute():
     for m in lamps:
         assert m.attributes["Model3D"] in NEW and m.attributes["Alpha_Vidro"] == decor.GLASS["Vidro"], m.attributes
     assert "Color_Lampada" in lamps[1].attributes and "Color_Vidro" in lamps[1].attributes
-    assert bases.TRIS["Quintal3"] <= bases.TRIS["Quintal2"] + 200
+    assert bases.TRIS["Quintal4"] <= bases.TRIS["Quintal2"] + 200
 
 
 def test_the_door_lantern_and_the_mansion_globes():
