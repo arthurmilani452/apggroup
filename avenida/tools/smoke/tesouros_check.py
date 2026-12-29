@@ -28,7 +28,7 @@ import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
 EXTRA_SYSTEMS = ("Bonus", "Trophies", "Treasures")
-MUNDO = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PanelBits", "ArmPhoto", "JunkShop", "ShineFX", "HaulTag", "DeliveryCard", "FriendPanel", "TrophyShelf", "TreasureStand")
+MUNDO = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "PanelBits", "ArmPhoto", "JunkShop", "ShineFX", "PrizeWords", "HaulTag", "DeliveryCard", "FriendPanel", "TrophyShelf", "TreasureStand")
 
 SERVER = r"""
 	machines() scenes()

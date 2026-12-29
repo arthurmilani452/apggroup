@@ -1831,7 +1831,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Voltar para a 430:** nenhum campo do save mudou; é só publicar a antiga e reiniciar os servidores.
 - **Não provado:** jogador de verdade, celular de verdade e console de verdade.
 
-## A entrega premiada: mão quente, entrega marcada e o primeiro roubo do dia (29/12/2026, ramo `entregas-premiadas`; ainda não publicado)
+## A entrega premiada: mão quente, entrega marcada e o primeiro roubo do dia (29/12/2026, publicado na versão 433 do lugar)
 
 - **O pedido do dono:** motivos para a pessoa se animar do começo ao fim e voltar no dia seguinte. Das ideias, estas três ele aprovou. Nada se vende e nada se sorteia. Números em `Shared/HaulBook`, contas em `Shared/HaulRules`, quem manda é o `Game/Haul`.
 - **Mão quente.** Cada entrega seguida paga 10% a mais, até 50% no sexto saco. São cinco sacos com fogo; depois o fogo descansa e volta no dia seguinte ou depois de 1 hora de jogo. Sem esse descanso o caminho até o 30 encurtaria de 6% a 15%. Zera se a polícia levar, se o saco cair (nocaute, morrer, resetar) ou se a pessoa sair. Cada 5 minutos sem entregar baixam um degrau, sem relógio na tela. No meio da lição ele não acende.
@@ -1846,7 +1846,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Enviados ao Roblox:** o modelo `FogoSaco` e as imagens `toy_chama` e `toy_dobro`, com nome novo. Se um não carregar, o jogo usa ovinhos de cor, a plaquinha sem chama e um selo feito de peças da tela.
 - **Não provado:** gente jogando (os números vêm de simulação) e um celular de verdade.
 
-## O próximo andar à vista (29/12/2026, ramo `andar-a-vista`, ainda não publicado)
+## O próximo andar à vista (29/12/2026, publicado na versão 433 do lugar)
 
 - **O pedido do dono:** uma lista de coisas para a criança querer continuar jogando e voltar no dia seguinte. Esta é a primeira das cinco que ele aprovou: olhar para casa e ver quanto falta.
 - **O que faz:** no alto de cada base com dono há a obra do próximo nível, um andaime de brinquedo. Ela enche uma fileira de tijolos a cada sexto do preço, com o material do nível que vem. Todo mundo vê. Com o dinheiro inteiro na carteira, a sexta fileira entra e a obra ganha a fita de inauguração com o laço e duas bandeirinhas. Ao melhorar a base, a festa de sempre tira a obra junto com o telhado antigo, e a do nível seguinte aparece quando a festa acaba.
@@ -1862,7 +1862,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Enviados ao Roblox:** `AndaimeBase`, `AndaimeFileira`, `AndaimeLaco` e `AndaimePalete`, com nome novo. Se um não carregar, o jogo usa as peças simples.
 - **Não provado:** os modelos do Blender dentro do Roblox (só as peças simples rodaram lá), o som, e gente jogando.
 
-## BOA NOITE, LADRÃO (29/12/2026, ramo `boa-noite`; ainda não publicado)
+## BOA NOITE, LADRÃO (29/12/2026, publicado na versão 433 do lugar)
 
 - **A ideia, aprovada pelo dono:** na hora de sair, "o boneco dorme em cima do dinheiro, vê o que ganhou no dia e as 3 coisas que vão estar prontas amanhã". O cofre da noite, as malas trancadas e a senha do dia já existiam, cada um num canto.
 - **Onde fica:** a plaquinha BOA NOITE na faixa do MENU, com a lua de máscara e touca. Com malote na mão, em fuga, na cela, na corrida, na lição ou na casa dos outros, ela não abre e uma linha diz por quê.
@@ -1877,3 +1877,12 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Regras:** `boanoite_spec`, `boanoite_tela_spec`, `test_boanoite_modelo.py`; no servidor do Roblox, `boanoite_check.py` (nele, o cofre da noite pagou exatamente o que o cartão prometeu, em três casas).
 - **Enviados ao Roblox:** `CamaGrana`, `CobertaLadrao`, `ToucaDormir`, `TapaOlho` e a imagem `toy_boanoite`, com nome novo. Se um não carregar, o jogo usa peças simples e a lua do amanhã.
 - **Não provado:** gente de verdade usando, o som, um celular e um console de verdade, e um avatar com cabelo muito grande (a touca alarga até um terço).
+
+## AS CINCO NOVIDADES NO AR (29/12/2026, versão 433 do lugar; volta atrás: 432)
+
+- **O que entrou:** o próximo andar à vista, a mão quente, a entrega marcada, o primeiro roubo do dia em dobro e o boa noite, ladrão. O dono tirou da lista o carro-forte quebrado: não fazer.
+- **Enviados ao Roblox:** 9 modelos e 3 imagens, todos com nome novo.
+- **Conferido antes de publicar:** 264 regras, 149 arquivos de pytest e 99 conferências no servidor do Roblox, as das peças novas com os modelos de verdade. Falha aceita: o pombo atravessa uma divisória em um ponto da Pastelaria (já era assim). Depois de publicar, o código no ar saiu igual ao testado (541 scripts) e os servidores foram reiniciados.
+- **Voltar para a 432:** o save guarda os campos novos (`Haul`, `Today`) sem perder nada; a versão antiga só não os usa.
+- **Nunca mudar daqui em diante:** os números já passados da lista de marcas do `HaulBook` e os campos `Haul` e `Today`.
+- **Não provado:** jogador de verdade, celular de verdade e console de verdade.
