@@ -4909,8 +4909,8 @@ Config.Critters = {
 -- (montanha, vulcão, prédio, guindaste) só some quando fica pequeno na tela. Volta a até essa distância e some só CullMargin
 -- studs depois dela (não pisca na borda). ModelCullRange = 300 é o raio da conta "por vista" do celular (VIEW_RADIUS do
 -- test_swap_triangle_budget, decisão R32): com gráficos baixos a tela desenha perto do que essa conta mede (no pior centro de
--- zona, uns 520.000 triângulos de âncoras em vez dos 1.056.000 de todas). A tela olha CullPerFrame âncoras por quadro (uma
--- volta no mapa em menos de 1 s; a câmera que anda mais que CullMargin numa volta faz olhar todas de uma vez). A colisão nunca
+-- zona, uns 520.000 triângulos de âncoras em vez dos 1.056.000 de todas). A tela olha pelo menos CullPerFrame âncoras por quadro
+-- (a volta inteira e o jeito de sumir e voltar são do Config.CullSmooth, mais abaixo). A colisão nunca
 -- muda (a Hitbox e as peças em blocos ficam); as âncoras com peça que se mexe (Pivot_<Rótulo>) não somem; a casca quase
 -- invisível das lojas e das portas (Config.Combat.WallModelAlpha, que colide e segura tiro no servidor) some só da tela.
 -- More = o segundo degrau, só do automático (Config.AutoGfx): o mesmo corte, mais perto. Ease = quando ele liga sozinho, a distância vai fechando de
@@ -4927,11 +4927,13 @@ Config.LowGfx = {
 --   é ruim se Share do tempo foi em quadro lento (vale 2 se a média passou de Awful), e boa se não (desconta 1). Com Need pontos, sobe um degrau: o LowGfx e,
 --   se continuar, o LowGfxMore. Um quadro de Gone segundos ou mais é o app que foi para trás, ou o mapa chegando: a janela recomeça.
 --   Settle = os primeiros segundos com o boneco na mão não contam; Rest = nem os de depois de um degrau; Back = nem os de quem voltou para o app.
+--   Desk = o que muda no computador: só abaixo de 20 por segundo. Entre 20 e 25 ainda dá para jogar, e só gravar a tela já derruba até aí.
 --   Sure = em quantas visitas o mesmo aparelho precisa engasgar para já entrar leve; a escolha à mão nos Ajustes vale na hora, vale sempre e fica guardada.
 --   Rate = recados por segundo que o servidor aceita; Event = o nome no analytics (valor: o degrau; campos: como ligou e se é tela de toque).
 Config.AutoGfx = {
 	Enabled = true, Slow = 0.04, Window = 2, Share = 0.5, Awful = 0.08, Need = 5, Gone = 1, Settle = 8, Rest = 8, Back = 3, Top = 2, Sure = 2,
 	Rate = 0.5, Event = "grafico_leve",
+	Desk = { Slow = 0.05 },
 }
 
 -- O miúdo de longe (o mesmo ModelCull, com qualquer gráfico): flor, arbusto, cone, pedra e banco, com o maior lado de até Size studs, somem da
@@ -4939,6 +4941,27 @@ Config.AutoGfx = {
 -- a vista mais cheia do mapa perde uns 30.000 triângulos. Scan = quantas peças do mapa a primeira varredura olha por quadro (não trava a entrada).
 -- Crowd = a distância enquanto um grandão está na rua (o carro-forte, o Delegado Robô): o miúdo de longe dá o lugar dele no peso da vista.
 Config.Details = { Size = 5, ModelCullRange = 170, SizeFactor = 0, CullMargin = 25, Scan = 1500, Crowd = 110 }
+
+-- Os gráficos leves no COMPUTADOR (sem tela de toque): o mesmo corte do Config.LowGfx, mais longe, e o prédio só some bem pequeno. A tela é grande, e o que
+-- aparece de repente se vê muito mais. Correndo pela avenida, o primeiro degrau tem uns 65% das peças do jogo normal e o segundo, uns 55% (no celular, 50% e
+-- 45%: conta do tools/preview/telacorre).
+Config.LowGfxDesk = {
+	ModelCullRange = 400, SizeFactor = 15, CullMargin = 40,
+	More = { ModelCullRange = 240, SizeFactor = 10, CullMargin = 30 },
+}
+
+-- COMO um modelo some e volta (o ModelCull, com qualquer gráfico): nada pula na frente de quem corre (dono, 28/12: "indo pra frente o mapa está bugando").
+--   Round = a volta em todas as âncoras leva isto (s), um pouco por quadro. Jump = a câmera que anda mais que isto num quadro só (studs) pulou: nasceu, voltou
+--   para a base, a cena de uma loja. Aí vale na hora, o mais perto primeiro. Show = quantas peças entram no mapa ou saem dele por quadro; Cut = no pulo.
+--   In e Out = quanto demora para acender e para apagar (s), em Steps passos; Room e OutRoom = quantas peças fazem isso ao mesmo tempo (o resto espera a vez).
+--   Near = mais perto que isto (studs) não acende aos poucos: já entra inteiro. Só o que está na vista se apaga aos poucos; atrás da câmera sai na hora.
+--   Lead = no computador, quem corre vê o que estaria à vista daqui a Lead segundos (no máximo LeadMax studs a mais): quando chega na distância de sempre, o
+--   modelo já está inteiro. O celular não adianta nada: acende a partir da distância de sempre e não desenha nem uma peça a mais que antes.
+Config.CullSmooth = {
+	Round = 0.5, Jump = 60, Show = 60, Cut = 600,
+	In = 0.5, Out = 0.35, Steps = 10, Room = 300, OutRoom = 500, Near = 60,
+	Lead = 1, LeadMax = 60,
+}
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {

@@ -52,7 +52,7 @@ return function(t)
 		return a
 	end
 
-	local function World(): any
+	local function World(desk: boolean?): any
 		local w: any = { warns = {}, now = 0, beat = kit.signal() }
 		local space, me = new("Folder", "Workspace"), new("Player", "Player")
 		w.space, w.me = space, me
@@ -79,7 +79,7 @@ return function(t)
 			script = nil,
 			game = { GetService = function(_, service)
 				return ({
-					Players = { LocalPlayer = me }, RunService = { Heartbeat = w.beat }, Workspace = space,
+					Players = { LocalPlayer = me }, RunService = { Heartbeat = w.beat }, Workspace = space, UserInputService = { TouchEnabled = not desk },
 					ReplicatedStorage = { WaitForChild = function() return { WaitForChild = function(_, k) return k end } end },
 				} :: any)[service] or error("o corte pediu o serviço " .. service)
 			end },
@@ -93,6 +93,27 @@ return function(t)
 			for _ = 1, 3 do
 				w.now += 1 / 60
 				w.beat:Fire(1 / 60)
+			end
+		end
+		-- anda até x em passos de um quadro, a `speed` studs/s, olhando para dir (1 = +X, -1 = -X); each(): depois de cada quadro
+		function w.walk(x: number, speed: number, dir: number, each: (() -> ())?)
+			local from = space.CurrentCamera.CFrame.Position.X
+			local steps = math.max(1, math.ceil(math.abs(x - from) / speed * 60))
+			for i = 1, steps do
+				local eye = V(from + (x - from) * i / steps, 10, 0)
+				space.CurrentCamera.CFrame = roblox.CFrame.lookAt(eye, eye + V(dir, 0, 0))
+				w.now += 1 / 60
+				w.beat:Fire(1 / 60)
+				if each then
+					each()
+				end
+			end
+		end
+		-- parado, olhando para dir, `seconds` segundos
+		function w.wait(seconds: number, dir: number, each: (() -> ())?)
+			local x = space.CurrentCamera.CFrame.Position.X
+			for _ = 1, math.ceil(seconds * 60) do
+				w.walk(x, 1, dir, each)
 			end
 		end
 		function w.on(a: any): boolean
@@ -187,7 +208,112 @@ return function(t)
 	w.look(700)
 	t.check(not w.on(w.front) and w.wall.LocalTransparencyModifier == 1, "no fim, a loja longe sumiu inteira")
 
+	-- ANDANDO, nada pula: a loja que volta acende aos poucos, inteira, e a que some na vista se apaga aos poucos (dono, 28/12)
+	local S = Config.CullSmooth
+	local function steps(what: string, read: () -> number, go: (() -> ()) -> ()): number
+		local last, most, moves = read(), 0, 0
+		go(function()
+			local now = read()
+			most = math.max(most, math.abs(now - last))
+			moves += if now ~= last then 1 else 0
+			last = now
+		end)
+		t.check(most <= 0.34, ("%s: mudou %.2f num quadro só"):format(what, most))
+		return moves
+	end
+	for _, desk in { false, true } do
+		local cfg = if desk then Config.LowGfxDesk else L
+		local reach = math.max(cfg.ModelCullRange, 36 * cfg.SizeFactor)
+		w = World(desk)
+		w.me:SetAttribute("LowGfx", true)
+		w.look(100 + reach + 150)
+		w.wait(1, -1)
+		t.check(not w.on(w.front) and w.wall.LocalTransparencyModifier == 1, "longe: a loja está apagada")
+		-- quanto da loja se vê, pela peça do prédio, pela parede e pelo item da vitrine
+		local function seen(): (number, number, number)
+			local m = w.front:FindFirstChild("Model3D")
+			return if m then 1 - m.Corpo.LocalTransparencyModifier else 0, 1 - w.wall.LocalTransparencyModifier, 1 - w.item.Model3D.Corpo.LocalTransparencyModifier
+		end
+		for i, part in { "o prédio", "a parede", "o item da vitrine" } do
+			w.look(100 + reach + 150)
+			w.wait(1, -1)
+			local moves = steps(part .. " acendendo", function() return (select(i, seen())) end, function(each)
+				w.walk(100 + reach * 0.8, 54, -1, each)
+				w.wait(1, -1, each)
+			end)
+			t.check(moves >= 5 and select(i, seen()) == 1, part .. " acende aos poucos e acaba inteiro (" .. moves .. " passos)")
+			t.check(w.shop:GetAttribute("Folded") == nil and w.sign.MaxDistance == 1000 and w.board.MaxDistance == 90 and w.ghost.LocalTransparencyModifier == 1, "e o resto da loja volta como era")
+			-- de costas para a rua, olhando a loja enquanto se afasta: ela se apaga aos poucos
+			moves = steps(part .. " se apagando", function() return (select(i, seen())) end, function(each)
+				w.walk(100 + reach + 150, 54, -1, each)
+				w.wait(1, -1, each)
+			end)
+			t.check(moves >= 5 and select(i, seen()) == 0 and not w.on(w.front), part .. " se apaga aos poucos e sai do mapa (" .. moves .. " passos)")
+		end
+		-- dá meia-volta com a loja pela metade: ela volta pelo mesmo caminho, e nada fica preso
+		w.walk(100 + reach * 0.9, 54, -1)
+		w.wait(1, -1)
+		w.walk(100 + reach + cfg.CullMargin + (if desk then S.LeadMax else 0) + 2, 54, -1)
+		local half = false
+		for _ = 1, 120 do
+			w.wait(1 / 60, -1)
+			local a = seen()
+			if a > 0.2 and a < 0.8 then
+				half = true
+				break
+			end
+		end
+		t.check(half, "a loja está pela metade")
+		w.walk(100 + reach * 0.8, 54, -1)
+		w.wait(1, -1)
+		local a, b, c = seen()
+		t.check(a == 1 and b == 1 and c == 1 and w.shop:GetAttribute("Folded") == nil and w.sign.MaxDistance == 1000, "voltou no meio: tudo inteiro")
+		-- outro script mexe numa peça no meio do caminho: fica como ele deixou, e o resto continua
+		w.look(100 + reach + 150)
+		w.wait(1, -1)
+		local touched = false
+		w.walk(100 + reach * 0.8, 54, -1, function()
+			if not touched and seen() > 0.2 then
+				touched = true
+				w.wall.LocalTransparencyModifier = 0.7
+			end
+		end)
+		w.wait(1, -1)
+		t.check(touched and w.wall.LocalTransparencyModifier == 0.7 and seen() == 1, "a parede que outro mexeu fica com ele")
+		w.wall.LocalTransparencyModifier = 0
+		-- correndo e olhando para a frente, a loja que fica para trás sai na hora, sem gastar nada para se apagar
+		w.look(100)
+		local between = false
+		w.walk(100 + reach + 150, 54, 1, function()
+			local k = seen()
+			between = between or (k > 0 and k < 1)
+		end)
+		t.check(not w.on(w.front) and not between, "atrás da câmera sai de uma vez")
+		-- o servidor troca o modelo enquanto ele acende: nada quebra, e o novo segue a regra
+		w.look(100 + reach + 150)
+		w.wait(1, -1)
+		w.walk(100 + reach * 0.95, 54, -1)
+		local gone = w.front:FindFirstChild("Model3D")
+		if gone then
+			gone:Destroy()
+		end
+		w.wait(1, -1)
+		t.check(w.shop:GetAttribute("Folded") == nil and w.wall.LocalTransparencyModifier == 0, "o modelo foi embora no meio: a loja não fica apagada")
+		t.eq(#w.warns, 0, "nenhum aviso: " .. table.concat(w.warns, " | "))
+	end
+	-- no computador, quem corre recebe a loja antes, e na distância de sempre ela já está inteira
+	w = World(true)
+	w.me:SetAttribute("LowGfx", true)
+	local far = 36 * Config.LowGfxDesk.SizeFactor
+	w.look(100 + far + 150)
+	w.wait(1, -1)
+	w.walk(100 + far, 54, -1)
+	t.check(w.on(w.front) and w.front.Model3D.Corpo.LocalTransparencyModifier < 0.2, "correndo no computador: já está lá na distância de sempre")
+
 	-- a loja que sai do mapa enquanto está apagada volta a ficar como era
+	w = World()
+	w.me:SetAttribute("LowGfx", true)
+	w.look(700)
 	w.shop.Parent = nil
 	w.look(700)
 	t.check(w.wall.LocalTransparencyModifier == 0 and w.sign.MaxDistance == 1000 and w.front.Model3D ~= nil, "saiu do mapa: devolve tudo")

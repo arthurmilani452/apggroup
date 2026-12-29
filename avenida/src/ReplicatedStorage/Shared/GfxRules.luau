@@ -5,6 +5,7 @@
 	  • Feed(meter, dt, cfg) -> boolean      -> mais um quadro, de dt segundos. true = juntou cfg.Need pontos: o aparelho não está dando conta (e zera para
 	                                            medir o degrau seguinte). Janela ruim soma 1 (2 se a média foi péssima), janela boa desconta 1: um soluço
 	                                            aqui e outro ali nunca liga nada
+	  • Device(cfg, touch) -> cfg            -> os números deste aparelho: os do celular, ou os do computador (o cfg.Desk por cima; sempre a mesma tabela)
 	  • Skip(meter)                          -> a janela aberta não vale (entrou numa cena, o app foi para trás); os pontos ficam
 	  • Range(elapsed, from, to, seconds)    -> a distância do corte enquanto ela fecha: de `from` até `to` em `seconds`
 	  • Unseen(dx, dy, dz, lx, ly, lz, size) -> ninguém vê quem está em (dx, dy, dz) a partir da câmera, que olha para (lx, ly, lz)? Fora do maior quadro que
@@ -28,6 +29,22 @@ export type Save = { Key: string, Level: number, Times: number, Hand: boolean }
 
 function GfxRules.Meter(): Meter
 	return { Time = 0, Slow = 0, Frames = 0, Score = 0 }
+end
+
+local desks: { [any]: any } = {}
+function GfxRules.Device(cfg: any, touch: boolean): any
+	if touch then
+		return cfg
+	end
+	local own = desks[cfg]
+	if not own then
+		own = table.clone(cfg)
+		for key, value in cfg.Desk or {} do
+			own[key] = value
+		end
+		desks[cfg] = own
+	end
+	return own
 end
 
 function GfxRules.Skip(m: Meter)

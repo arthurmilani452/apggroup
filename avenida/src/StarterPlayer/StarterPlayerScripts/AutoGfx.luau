@@ -2,7 +2,7 @@
 	AutoGfx (ModuleScript em StarterPlayer > StarterPlayerScripts): os GRÁFICOS LEVES QUE LIGAM SOZINHOS (Config.AutoGfx; as contas no Shared/GfxRules).
 	  • mede quanto dura cada quadro enquanto a pessoa joga de verdade: o boneco e a câmera na mão dela, sem cena, sem o menu do Roblox aberto e com o jogo na
 	    frente. Passou uns 10 s abaixo de 25 quadros por segundo: liga o LowGfx, o mesmo da tela de Ajustes. Continuou assim: sobe o segundo degrau
-	    (LowGfxMore), que só existe aqui;
+	    (LowGfxMore), que só existe aqui. No computador, só abaixo de 20 (Config.AutoGfx.Desk);
 	  • a marca LowGfxAuto diz a quem escuta o LowGfx para trocar aos poucos: nada some na frente da pessoa (ModelCull, Pedestrians, Critters, WorldLife,
 	    ZoneLight e NightLights);
 	  • avisa uma vez, no canto, e nunca desliga nada sozinho;
@@ -105,7 +105,7 @@ local function step(dt: number)
 		hold = math.max(hold, G.Back) -- o app voltou agora: os primeiros quadros não contam
 	elseif hold > 0 then
 		hold -= dt
-	elseif GfxRules.Feed(meter, dt, G) then
+	elseif GfxRules.Feed(meter, dt, GfxRules.Device(G, UserInputService.TouchEnabled)) then
 		local first = level == 0
 		climb(level + 1)
 		hold = G.Rest

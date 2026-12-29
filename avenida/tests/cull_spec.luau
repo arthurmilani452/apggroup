@@ -71,6 +71,39 @@ return function(t)
 	t.check(not Rules.Hidden(500, 0, 100, false, L), "o prédio grande a 500: aparece")
 	t.check(Rules.Hidden(100 * L.SizeFactor + M + 1, 0, 100, false, L), "o prédio grande bem longe: some")
 
+	-- quem corre no computador recebe antes o que está na frente (Config.CullSmooth): o que ele vai andar na direção dela em Lead segundos
+	local S = Config.CullSmooth
+	t.eq(Rules.Lead(300, 0, 54, 0, S), 54 * S.Lead, "correndo para ela")
+	t.eq(Rules.Lead(300, 0, 500, 0, S), S.LeadMax, "com teto")
+	t.eq(Rules.Lead(-300, 0, 54, 0, S), 0, "a de trás, nada")
+	t.eq(Rules.Lead(0, 300, 54, 0, S), 0, "a de lado, nada")
+	t.eq(Rules.Lead(0, 0, 54, 0, S), 0, "em cima dela, nada")
+	t.eq(Rules.Lead(300, 0, 0, 0, S), 0, "parado, nada")
+	t.check(not Rules.Hidden(R + 50, 0, 5, true, L, 54, S.LeadMax) and Rules.Hidden(R + 55, 0, 5, true, L, 54, S.LeadMax), "aparece esses studs antes")
+	t.check(not Rules.Hidden(R + M + S.LeadMax, 0, 5, false, L, 0, S.LeadMax) and Rules.Hidden(R + M + S.LeadMax + 1, 0, 5, false, L, 0, S.LeadMax), "e some depois do maior adiantamento que há")
+	for _, v in { 0, 20, 54, 200 } do -- quem para bem na beira: o que entrou por causa da corrida não sai porque ela acabou
+		local far = R + Rules.Lead(1, 0, v, 0, S)
+		t.check(not Rules.Hidden(far, 0, 5, true, L, Rules.Lead(1, 0, v, 0, S), S.LeadMax) and not Rules.Hidden(far, 0, 5, false, L, 0, S.LeadMax), "correu a " .. v .. " e parou: fica")
+	end
+
+	-- acender e apagar em passos: começa em 0, acaba em 1, só sobe, e nenhum passo se nota sozinho
+	local see = 0
+	for i = 0, 100 do
+		local now = Rules.See(i / 100, S.Steps)
+		t.check(now >= see and now - see < 0.2, "um passo por vez: " .. i)
+		see = now
+	end
+	t.check(Rules.See(0, S.Steps) == 0 and Rules.See(1, S.Steps) == 1 and Rules.See(2, S.Steps) == 1 and Rules.See(-1, S.Steps) == 0, "de nada a inteiro")
+	t.check(S.In >= 0.3 and S.In <= 1 and S.Out > 0 and S.Out <= S.In, "rápido, mas nunca de uma vez")
+	t.check(S.Lead * 54 <= S.LeadMax and S.Lead >= S.Round + S.In - 0.01, "quem corre: a volta e o acender cabem no adiantamento")
+	t.check(S.Show >= 40 and S.Show <= 100 and S.Near < D.Crowd, "poucas peças por quadro, e só o que está bem perto entra inteiro")
+
+	-- os gráficos leves de cada aparelho
+	local M2 = Config.LowGfxDesk
+	t.check(Rules.Low(true, false) == L and Rules.Low(true, true) == L.More, "celular: os de sempre")
+	t.check(Rules.Low(false, false) == M2 and Rules.Low(false, true) == M2.More, "computador: os dele")
+	t.check(M2.More.ModelCullRange < M2.ModelCullRange and M2.More.SizeFactor < M2.SizeFactor, "o segundo degrau corta mais")
+
 	-- o que sobra da versão em blocos depois da troca (limpeza de peso): a peça escondida que não faz mais nada sai do mapa
 	local function block(over: { [string]: any }?): any
 		local p = { Name = "Leaf", CanCollide = false, CanTouch = false, Attributes = {}, Children = {} }
