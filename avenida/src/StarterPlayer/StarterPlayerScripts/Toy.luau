@@ -221,11 +221,12 @@ function Toy.Tube(parent: Instance, props: { [string]: any }, color: Color3, tex
 	local tube = UI.create("Frame", props, { UI.corner(radius), UI.border(INK, if height < 30 then 2 else 3) })
 	local z = props.ZIndex or 1
 	local room = UI.create("Frame", { Name = "Room", Position = UDim2.fromOffset(pad, pad), Size = UDim2.new(1, -2 * pad, 1, -2 * pad), BackgroundTransparency = 1, ZIndex = z + 1, Parent = tube })
-	local fill = UI.create("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true, Skin = false, ZIndex = z + 1, Parent = room }, { UI.corner(math.max(3, radius - pad)), UI.create("UIGradient", { Name = "Shade", Rotation = 90 }) })
+	local shade: any = UI.create("UIGradient", { Name = "Shade", Rotation = 90 })
+	local fill = UI.create("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true, Skin = false, ZIndex = z + 1, Parent = room }, { UI.corner(math.max(3, radius - pad)), shade })
 	local tall = height - 2 * pad
 	stripes(fill, wide, tall)
 	local function paint(tint: Color3)
-		(fill :: any).Shade.Color = ColorSequence.new(Skin.Pair(tint))
+		shade.Color = ColorSequence.new(Skin.Pair(tint)) -- (por ela mesma, e não pelo nome: a janela pode já ter saído da tela)
 	end
 	paint(color)
 	local label = if text then UI.label({

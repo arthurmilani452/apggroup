@@ -399,7 +399,7 @@ end
 -- ECONOMIA (GDD 5.3)
 ---------------------------------------------------------------------
 -- o dinheiro a mais (Game/Bonus): o renascer, o passe e os eventos se multiplicam, no máximo até aqui
-Config.Bonus = { Max = 10 }
+Config.Bonus = { Max = 14 } -- (cabe o DINHEIRO 4x com o VIP, a festa, três amigos e a comunidade: 13,65)
 
 Config.Economy = {
 	FarmTick = 1, -- de quanto em quanto tempo a farm soma no cofre (s)
@@ -1832,13 +1832,15 @@ Config.UI = {
 		W = 900, H = 600, TallH = 900, BigW = 1040, BigH = 650, BigTallH = 1130, NarrowW = 800, Gap = 14, Spin = 0.9,
 		-- o toldo pendurado na faixa (a imagem toy_toldo, só as listras: Cut = quantas linhas do pé dela): Y e H na janela; Top: onde começa o miolo, embaixo dele
 		Awning = { Y = 2, H = 104, Cut = 96, Over = 5, Shade = 30 }, Top = 37, NoteH = 24, NoteLow = 10, -- NoteLow: quanto o aviso do pé desce na margem
-		TabW = 196, TabH = 48, TabX = 46, TabTall = 54, -- as duas abas ficam na faixa, até TabX da ponta do miolo; com o celular em pé, embaixo do toldo
+		TabW = 196, TabH = 48, TabX = 46, TabTall = 54, -- as abas ficam na faixa, até TabX da ponta do miolo; com o celular em pé, embaixo do toldo
 		-- a cartela grande atravessa a janela: a figura, o que é e o preço do lado (BuyW x BuyH). Em pé (BannerTall) o preço desce
 		Banner = { H = 160, Tall = 262, Pic = 250, PicTall = 226, Title = 46, BuyW = 262, BuyH = 76, BuyTall = 66 },
 		CardH = 318, SmallH = 262, SmallTallH = 300, ButtonH = 56, Words = 52, WordsThin = 76, ThinW = 214, Pill = 30, -- Words: a altura do que ela dá (ThinW: mais estreita que isto, três linhas); Pill: por quanto tempo
 		StageW = 330, StageTall = 330, TileH = 128, RowH = 128, TagW = 108, TagH = 40, -- a lista: a altura de cada uma (duas por linha; uma por linha) e a plaquinha do preço
+		GiftH = 38, GiftGap = 9, BagH = 56, -- o DAR DE PRESENTE, embaixo do preço; e a faixa do presente já pago que ficou guardado
 		SwapEvery = 1.6, LookEvery = 3.2, -- no cartão, o skate troca de estilo a cada tantos s; o boneco, de roupa, dança ou rastro
 		Tones = { -- o tom de cada cartela (Kit.Tones): nenhum repete na mesma página
+			Money4 = "Dinheiro", Train4 = "Raro", Cash1 = "Dinheiro", Cash2 = "Raro", Cash3 = "Epico", Cash4 = "Lendario",
 			Kit = "Lendario", Money = "Dinheiro", Train = "Raro", Turbo = "Epico", Party = "Evento", Vip = "Epico", Skate = "Lendario", Outfits = "Evento", Dances = "Raro", Trails = "Dinheiro", Private = "Comum",
 		},
 		Plates = { -- a cor de cada coisa fora da loja (a oferta e a roda de danças)
@@ -4938,11 +4940,14 @@ Config.UI.Missions = {
 -- Kind: "Pass" (uma vez, para sempre), "Product" (cada compra), "Free" (de todo mundo), "Gift" (só vem dentro de outro) e "Page" (na página do jogo).
 -- "Prize": ninguém compra; é de quem ganhou no jogo (a Praça do mês: data.Plaza.Own) e só aparece para essa pessoa.
 -- Type: "Dance" | "Outfit" | "Trail" (o que a pessoa escolhe usar). Gives: o que vem junto. Rob / Farm: quantas vezes o roubo e a máquina rendem.
+-- Over: vem por cima desse outro (o 4x por cima do 2x): os dois são uma cartela só, e valem o maior, nunca um vezes o outro.
+-- Minutes: dinheiro na hora, tantos minutos do que a máquina da pessoa rende (StoreRules.Cash). GiftOf: o produto que dá esse item de presente a outra pessoa.
 ---------------------------------------------------------------------
 Config.Store = {
 	-- as páginas da loja: a primeira cartela é a grande. Uma cartela com nada à venda some, e a página vazia também
 	Pages = {
 		{ Id = "Forte", Items = { "Kit", "Money", "Train", "Turbo", "Party" } },
+		{ Id = "Dinheiro", Items = { "Cash1", "Cash2", "Cash3", "Cash4" }, Even = true }, -- Even: sem cartela grande, todas do mesmo tamanho
 		{ Id = "Estilo", Items = { "Vip", "Skate", "Outfits", "Dances", "Trails", "Private" } },
 	},
 	-- as cartelas que abrem uma escolha: tudo do Type, na ordem
@@ -4976,7 +4981,18 @@ Config.Store = {
 		Rabiola = { Kind = "Pass", Id = 2132804177, Price = 39, Type = "Trail" },
 		Troco = { Kind = "Pass", Id = 2133332564, Price = 39, Type = "Trail" },
 		Penas = { Kind = "Prize", Type = "Outfit" }, -- a máscara de penas: três dias diferentes no Carnaval da praça
+		-- os preços que o dono aprovou em 29/12/2026. Id = 0: esperando o dono criar no Roblox
+		Money4 = { Kind = "Pass", Id = 0, Price = 399, Rob = 4, Farm = 4, Over = "Money" },
+		Train4 = { Kind = "Pass", Id = 0, Price = 299, Train = 4, Over = "Train" },
+		Cash1 = { Kind = "Product", Id = 0, Price = 29, Minutes = 20 },
+		Cash2 = { Kind = "Product", Id = 0, Price = 79, Minutes = 90 },
+		Cash3 = { Kind = "Product", Id = 0, Price = 179, Minutes = 240 },
+		Cash4 = { Kind = "Product", Id = 0, Price = 399, Minutes = 600 },
 	} :: { [string]: any },
+	CashFloor = 3, -- quem está abaixo deste nível da base recebe o dinheiro como se estivesse nele: o piso de quem está no começo
+	GiftHold = 60, -- (s) enquanto um paga, outro não começa a dar a mesma coisa para a mesma pessoa
+	-- (s) o servidor caiu com um presente a caminho: só depois disto, e de olhar o save de quem ia receber, ele pode ir para outra pessoa
+	GiftSettle = 180, GiftRetry = 20,
 	-- a roda de danças (DanceWheel): a ordem em volta; no meio, a do VIP. Every: o respiro entre duas (s)
 	Wheel = { Order = { "Ventilador", "Britadeira", "Sanfona", "Varal", "Pombo", "Posto" }, Vip = "Dono", Every = 1.2, Button = "H" },
 	Try = 12, -- experimentar uma roupa, uma dança ou um rastro: tantos segundos, só na tela de quem experimenta
@@ -4987,8 +5003,8 @@ Config.Store = {
 	Offer = {
 		First = 330, Every = 300, Stay = 14, PerItem = 2, Rich = 1.2, Deliveries = 3, Tread = 150, Home = 12,
 		Moments = {
-			Delivery = { "Money", "Vip" },
-			Tread = { "Train" },
+			Delivery = { "Money", "Money4", "Vip" },
+			Tread = { "Train", "Train4" },
 			Home = { "Kit", "Turbo", "Outfits", "Party" },
 		} :: { [string]: { string } },
 	},
@@ -5039,6 +5055,13 @@ Config.Store = {
 		Banner = 5, -- o cartaz com o nome de quem deu a festa fica tantos segundos
 	},
 }
+-- DAR DE PRESENTE: passe não se dá pelo Roblox, então cada item tem um produto só para isso, do mesmo preço dele. O número é o do produto; 0 = ainda não se dá
+for key, id in {
+	Money = 0, Money4 = 0, Train = 0, Train4 = 0, Turbo = 0, Cash1 = 0, Cash2 = 0, Cash3 = 0, Cash4 = 0, Kit = 0, Vip = 0, Skate = 0,
+	Vovo = 0, Ninja = 0, Caramelo = 0, DancePack = 0, Britadeira = 0, Sanfona = 0, Pombo = 0, Posto = 0, Rabiola = 0, Troco = 0,
+} do
+	Config.Store.Items["Gift_" .. key] = { Kind = "Product", Id = id, GiftOf = key, Price = Config.Store.Items[key].Price }
+end
 
 ---------------------------------------------------------------------
 -- O BANCO COFRÃO, na zona 6 (Shared/CofraoRules, Game/Cofrao, builder/cofrao.py, StarterPlayerScripts/CofraoScreen e CofraoWorld): um golpe

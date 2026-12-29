@@ -110,7 +110,7 @@ function StoreOffer.Close()
 	end
 end
 
-local ICONS = { Money = "malote", Train = "esteira", Turbo = "tenis", Party = "festa" }
+local ICONS = { Money = "malote", Money4 = "malote", Train = "esteira", Train4 = "esteira", Turbo = "tenis", Party = "festa" }
 
 -- monta o cartão; `trying`: a prova (com a barrinha do tempo), em vez da oferta
 local function build(key: string, trying: string?): Card?
