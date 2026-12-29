@@ -298,6 +298,10 @@ local function read(home)
 	end
 	return all
 end
+-- os painéis de líderes desta cópia no lugar dos publicados: o mapa novo pode ainda não estar no ar
+local map = Workspace:WaitForChild("Map", 10)
+if map:FindFirstChild("Ranking") then map.Ranking:Destroy() end
+buildNode(RANKING, map)
 local english = folder(Workspace, "InglesPlacas", {})
 build(Vector3.new(6000, 300, 6000), english)
 arrive(false)
@@ -370,6 +374,8 @@ def predios():
 def placas():
     """(linhas, falhas, {tela: textos}) do mapa publicado em inglês e dos prédios com o nome em inglês à parte."""
     import game_check
+    import museum_check
+    import ranking_check
     from letreiros_check import lua
     from screens_check import swap
     places = predios()
@@ -379,7 +385,7 @@ def placas():
         "local SHARED_SOURCES = " + game_check.lua_list(game_check.modules(game_check.SHARED)),
         "local GAME_SOURCES = " + game_check.lua_list([(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Swaps", "Registry")]),
         "local SCREEN_SOURCES = " + game_check.lua_list([("WorldSigns", signs), ("NightLights", night), ("UIKit", KIT)]),
-        "local PLACES = " + lua(places), PLACAS])
+        "local PLACES = " + lua(places), "local RANKING = " + game_check.lua_inst(ranking_check.boards_tree()), museum_check.build_node_source(), PLACAS])
     result = game_check.run_one("das placas", script, "120s")
     if result is None:
         return ["FALHOU a corrida das placas não terminou"], 1, {}
@@ -404,6 +410,8 @@ def placas():
         lit, day = result["noite"].get(name) or {}, result["dia"].get(name) or {}
         row(lit.get("LetraEn") and lit["LetraEn"] == lit.get("Letra") and lit["LetraEn"][0] and day["LetraEn"] == day["Letra"] and not day["LetraEn"][0],
             f"{name}: de noite o nome novo acende na mesma cor do antigo ({(lit.get('LetraEn') or [0, '?'])[1]}), e de dia apaga ({(day.get('LetraEn') or [0, '?'])[1]})")
+    boards = {path: text for path, text in result["map"] if ".Map.Ranking." in path and path.endswith(".Title")}
+    row(len(boards) == 4 and not any(portugues(text) for text in boards.values()), f"os quatro painéis de líderes têm o título em inglês ({sorted(boards.values())})")
     row(not result["logs"], "placas: nenhum erro nem aviso no servidor" + "".join("\n         " + x for x in result["logs"][:4]))
     return lines, bad, {"mapa": [tuple(x) for x in result["map"]]}
 
