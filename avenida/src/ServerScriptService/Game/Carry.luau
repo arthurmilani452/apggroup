@@ -9,7 +9,8 @@
 	  entrega; o modelo das costas e do chão leva o atributo e a etiqueta Shine), Finish? (só no Kind = "treasure", o tesouro
 	  tirado do mostruário de outra pessoa: Game/Treasures), Load? (0 a 1: o peso do saco quando não é o do
 	  valor), PickedAt (os.clock), PickPos, Rival? (o Id do ladrão rival de quem este saco foi tomado: Game/Rivals), Neighbor? (true: a casa
-	  era de um vizinho que está fora do jogo, o dinheiro é do jogo e não volta para ninguém: Game/Neighbors) }.
+	  era de um vizinho que está fora do jogo, o dinheiro é do jogo e não volta para ninguém: Game/Neighbors), Floor? (Kind = "invasion": o tesouro de um andar de
+	  cima da casa, o número do minério, que dá a cor do saco; com Rate e Per, do Shared/FloorRules e do Game/Floors. O que volta, volta para o monte do andar) }.
 	- Carry.Add soma no malote das costas (o Banco Cofrão: cada pilha entra no mesmo saco, que cresce).
 	- Nocaute dado pela polícia (Drop "police"): nada fica no chão. Assalto some; invasão volta para o cofre da vítima; item volta
 	  para a vitrine se a rodada é a mesma (CarryRules.OnPolice; Loot.Restore).
@@ -27,6 +28,7 @@ local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
 local CofraoRules = require(ReplicatedStorage.Shared.CofraoRules)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Rng = require(ReplicatedStorage.Shared.Rng)
+local LevelBook = require(ReplicatedStorage.Shared.LevelBook)
 local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local ShineRules = require(ReplicatedStorage.Shared.ShineRules)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
@@ -185,6 +187,13 @@ local function makeBag(anchored: boolean, m: any?, torso: Vector3?): (Model, Bas
 			d.Massless = true
 		end
 	end
+	local ore = if type(m) == "table" and m.Floor and not itemModel then LevelBook.Ores[m.Floor] else nil
+	for _, d in if ore then model:GetDescendants() else {} do -- o tesouro de um andar: o pano na cor do minério, e a corda na escura
+		local tone = if string.sub(d.Name, 1, 3) == "Bag" or d.Name == "Body" then ore.Tone[1] elseif string.sub(d.Name, 1, 4) == "Rope" or d.Name == "Strap" then ore.Tone[3] else nil
+		if tone and d:IsA("BasePart") then
+			d.Color = Color3.fromRGB(tone[1], tone[2], tone[3])
+		end
+	end
 	model.Name = if anchored then "MaloteDrop" else "MaloteBack"
 	model:SetAttribute("Load", if itemModel then "Item" else "Sack")
 	local shine = if type(m) == "table" then ShineRules.Of(m.Shine) else nil
@@ -341,6 +350,15 @@ local function returnToVictim(victim: Player, amount: number)
 	end
 end
 
+-- o que volta de um malote de invasão: o tesouro de um andar, para o monte dele (Game/Floors); o dinheiro do cofre, para o cofre
+local function restore(m: any, victim: Player, amount: number)
+	if not m.Floor then
+		returnToVictim(victim, amount)
+	elseif Registry.Floors then
+		Registry.Floors.Back(m, victim, amount)
+	end
+end
+
 local function destroyDropped(d: Dropped)
 	d.done = true
 	d.model:Destroy()
@@ -367,7 +385,7 @@ local function expireDropped(d: Dropped)
 		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
 		local victim = if d.m.VictimId then Players:GetPlayerByUserId(d.m.VictimId) else nil
 		if victim then
-			returnToVictim(victim, d.m.Amount)
+			restore(d.m, victim, d.m.Amount)
 		end
 		logInvasionLost(d.m, if victim then "returned" else "lost")
 	elseif d.m.Neighbor then
@@ -411,7 +429,7 @@ local function onPickup(d: Dropped, player: Player)
 	local action = CarryRules.OnPickup(d.m, player.UserId)
 	if action == "return_to_vault" then
 		destroyDropped(d)
-		returnToVictim(player, d.m.Amount)
+		restore(d.m, player, d.m.Amount)
 		reward(player, d.m)
 		logInvasionLost(d.m, "returned")
 		return
@@ -497,7 +515,7 @@ local function giveBack(m: any, amount: number): (string, boolean)
 		-- se a vítima já saiu do servidor o dinheiro se perde (o save dela já foi gravado sem ele)
 		local victim = if m.VictimId then Carry.PlayerOf(m.VictimId) else nil
 		if victim then
-			returnToVictim(victim, amount)
+			restore(m, victim, amount)
 			restored = true
 		end
 	elseif action == "return_to_showcase" then
@@ -562,7 +580,7 @@ end
 -- Derruba o malote onde o jogador está (ou onde estava, se o personagem já sumiu).
 function Carry.Drop(player: Player, reason: string)
 	local state = carriers[player]
-	if not state then
+	if not state or (reason == "upstairs" and state.m.Kind ~= "invasion") then
 		return
 	end
 	carriers[player] = nil -- primeiro: um segundo Drop/Deliver no mesmo instante não encontra nada
@@ -573,6 +591,12 @@ function Carry.Drop(player: Player, reason: string)
 		if Registry.Treasures then
 			Registry.Treasures.Back(state.m, player, reason)
 		end
+		return
+	end
+	if reason == "upstairs" then -- a porta da casa fechou com ele num andar de cima (Game/Home): o que era da casa fica nela
+		local _, restored = giveBack(state.m, state.m.Amount)
+		logInvasionLost(state.m, if restored then "returned" else "lost")
+		notify(player, "FLOOR_LATE", nil, "bad")
 		return
 	end
 	if reason == "police" then

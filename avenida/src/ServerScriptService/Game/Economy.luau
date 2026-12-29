@@ -143,6 +143,7 @@ function Economy.Snapshot(player: Player): any
 		Plaza = if Registry.PlazaMonth and Registry.PlazaMonth.State then Registry.PlazaMonth.State(player) else nil, -- { Theme, Count, Of, Ready, NextAt, Mine, Reach }: só com um tema valendo
 		Trophies = if Registry.Trophies then Registry.Trophies.State(player) else nil, -- os troféus num texto (TrophyRules.Encode)
 		Treasures = if Registry.Treasures then Registry.Treasures.State(player) else nil, -- { Text, Slots, Income, Next }: o mostruário da frente da base
+		Floors = if Registry.Floors then Registry.Floors.State(player) else nil, -- { Worth, Zone }: quanto o monte cheio de cada andar dá a ele, e a zona que mede o que ele rouba
 		Album = if Registry.Album then Registry.Album.State(player) else nil, -- { Took, Wait, Percent }: o álbum; Wait = os prêmios de página esperando (o selo do menu)
 		Night = if Registry.NightVault then Registry.NightVault.State(player) else nil, -- { Money, Away }: só com o cofre da noite esperando
 		Rebirth = if Registry.Rebirth then Registry.Rebirth.State(player) else nil, -- { Count }: só com a ficha limpa ligada

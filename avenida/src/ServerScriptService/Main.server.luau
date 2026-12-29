@@ -45,6 +45,8 @@ Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois
 local SYSTEMS: { string } = { "Models", "Natal", "PlazaMonth", "Swaps", "Analytics", "TerrainBuilder", "Plots", "Bonus", "Economy", "Ranking", "NightVault", "Trophies", "Rebirth", "Treadmill", "Carry", "ShopStock", "Loot", "Shops", "Museum", "ShopDoors", "Hacker", "Combat", "Chase", "Guards", "Police", "Escape", "Cofrao", "Store", "PedestrianBodies", "Invasion", "Home", "Tutorial", "Missions", "Newcomer", "NoteRain", "Clima", "Armored", "Trampolines", "Zipline", "Feedback" }
 -- Malas (as malas trancadas e a bancada do Zé Gazua) depois do Home: o botão dela fica dentro de cada casa.
 table.insert(SYSTEMS, "Malas")
+-- Floors (os andares por dentro da base: o elevador e o monte de cada minério) depois do Home, que leva e traz, e do Invasion, de quem são as regras de quem rouba
+table.insert(SYSTEMS, "Floors")
 table.insert(SYSTEMS, "Tunnel") -- o túnel da casa e o alçapão do Doutor Tatu, depois do Home (o botão fica no salão) e do Escape (quem leva o corpo)
 table.insert(SYSTEMS, "Puddles") -- as poças da Cidade Neon em que o policial escorrega, depois da Police, que deita e levanta ele
 table.insert(SYSTEMS, "Maze") -- o labirinto do Bairro Nobre: a Police e os Guards perguntam a ele o que a cerca esconde e por onde se passa

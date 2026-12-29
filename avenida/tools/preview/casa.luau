@@ -16,6 +16,7 @@ local function shared(name: string): any
 	return luau.load(fs.readFile("avenida/src/ReplicatedStorage/Shared/" .. name .. ".luau"))()
 end
 local Rules, Rooms, Config, Layout, Strings = shared("HomeSceneRules"), shared("HomeRooms"), shared("Config"), shared("HomeLayout"), shared("Strings")
+Layout.Globes = nil -- chaves de texto e de número juntas não cabem no JSON, e a foto não usa
 local ask: any = serde.decode("json", fs.readFile(process.args[1]))
 local S = Config.Home.Scene
 local def = S[ask.kind]

@@ -468,7 +468,7 @@ end
 
 local function inView(plot: Instance): boolean
 	local index = tonumber(plot:GetAttribute("Index"))
-	return not Config.Home.On or player:GetAttribute("HomeIn") == index or (index ~= nil and HomeInside.Shown(index))
+	return not Config.Home.On or (player:GetAttribute("HomeIn") == index and player:GetAttribute("HomeFloor") == nil) or (index ~= nil and HomeInside.Shown(index))
 end
 
 local function park(model: Model)
