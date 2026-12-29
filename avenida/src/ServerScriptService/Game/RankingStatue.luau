@@ -1,5 +1,5 @@
 --[[
-	RankingStatue (servidor): o boneco do primeiro lugar em cima do painel dos mais ricos (o ponto Statue do Board_Now), de coroa.
+	RankingStatue (servidor): o boneco do primeiro lugar em cima do painel grande dos mais ricos (o ponto Statue do Board_Now), de coroa.
 	  RankingStatue.Set(id)  - o UserId do primeiro (nil: ninguém, o boneco some). Volta na hora: tudo que espera roda em outra thread
 	- A roupa é a da conta (Players:GetHumanoidDescriptionFromUserId), montada pelo mesmo caminho dos seguranças, com o prazo
 	  Config.Ranking.Statue.Timeout. Deu erro ou demorou: entra um boneco simples, dourado, com a coroa, e a próxima leitura do
@@ -37,6 +37,9 @@ end
 
 -- Outfit com prazo: nil se der erro ou demorar (o que chegar tarde é jogado fora)
 local function outfit(id: number): Model?
+	if id < 1 then -- os jogadores do teste do Studio (-1, -2) não têm conta: vai o simples
+		return nil
+	end
 	local done, gaveUp = false, false
 	local result: Model? = nil
 	task.spawn(function()
