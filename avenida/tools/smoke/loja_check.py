@@ -179,7 +179,10 @@ local ok, err = pcall(function()
 	---------------------------------------------------------------------
 	-- a loja de verdade, com tudo criado: duas páginas
 	---------------------------------------------------------------------
-	for key, id in real do Store.Items[key].Id = id end
+	-- (o 4x, as malas de dinheiro e os presentes esperam a parte deles, lá embaixo: aqui a loja é a de quem ainda não os vê)
+	for key, id in real do
+		if key ~= "Money4" and key ~= "Train4" and not string.match(key, "^Cash%d$") and not Store.Items[key].GiftOf then Store.Items[key].Id = id end
+	end
 	_G.Tela.MarketplaceService.GetProductInfo = function(_, asked)
 		for _, item in Store.Items do if item.Id == asked then return { PriceInRobux = item.Price } end end
 		error("sem resposta")
@@ -609,7 +612,7 @@ def check(result):
     row("VipPose" in (get("wheelVip") or "") and "Dono " in (get("wheelVip") or "") and get("wheelPose") == "Pose", f"quem tem o VIP ganha a dança e continua com a pose ({get('wheelVip')}, {get('wheelPose')})")
     # o que o dono ainda vai criar, com números de mentira
     robux = "\ue002"
-    row(get("newOnes") == store_ids().count(0) + 22 and get("pages") == [True, True, True], f"com os novos criados, três páginas ({get('newOnes')} números de mentira, {get('pages')})")
+    row(get("newOnes") == 6 + 22 and get("pages") == [True, True, True], f"com os novos criados, três páginas ({get('newOnes')} números de mentira, {get('pages')})")
     row(get("two") == ["199", True, True], f"quem não tem nada vê o DINHEIRO 2x, com o DAR DE PRESENTE; a FESTA não se dá ({get('two')})")
     four = get("four") or [None] * 5
     row(four[:4] == [True, "399", "2x", "4x"] and "4 vezes" in (four[4] or "") and get("fourOrder") == "Buy Money4" and get("fourMine") == ["LIGADO", "É SEU!"],
