@@ -165977,8 +165977,9 @@ function RankingBoards.You(name: string, list: { Item }?, id: any, value: number
 	if name == "Board_Time" then
 		gap = math.max(60, gap) -- menos de um minuto se lê como um
 	end
-	local tail = if gang then "_GANG" else ""
-	local left = if place then Locale.T(`RANKING_YOU{tail}_PLACE`, { place = place }) else Locale.T("RANKING_YOU" .. tail, { value = spoken(name, value) })
+	local left = if place
+		then Locale.T(if gang then "RANKING_YOU_GANG_PLACE" else "RANKING_YOU_PLACE", { place = place })
+		else Locale.T(if gang then "RANKING_YOU_GANG" else "RANKING_YOU", { value = spoken(name, value) })
 	local right = if place == 1 then Locale.T("RANKING_FIRST") elseif place then Locale.T("RANKING_MORE_NEXT", { value = spoken(name, gap), place = place - 1 }) else Locale.T("RANKING_MORE_TOP", { value = spoken(name, gap) })
 	return { Left = left, Right = right, Photo = if gang then nil else id }
 end
@@ -166300,6 +166301,7 @@ function RankingBoards.Open(screen: Instance, name: string): any
 				slot.Shows, slot.Said = item, said[item.Id]
 			end
 			put(slot, item, not still)
+			slot.Root.Visible = place <= 3 or (list ~= nil and #list > 0) -- sem ninguém, o recado fica no lugar das fileiras
 			if moved and not still then
 				slide(slot, from)
 			elseif still then
@@ -166408,6 +166410,7 @@ function RankingBoards.Start()
 			if not ok then
 				warn("[RankingBoards] " .. name .. " falhou:", err)
 			end
+			task.wait() -- um painel por quadro: montar os quatro de uma vez seria um engasgo no celular
 		end
 	end
 end
@@ -210930,8 +210933,8 @@ return ZoneTitle
                   <string name="Name">Status</string>
                   <float name="BackgroundTransparency">1</float>
                   <token name="Font">32</token>
-                  <UDim2 name="Position"><XS>0.08</XS><XO>0</XO><YS>0.44</YS><YO>0</YO></UDim2>
-                  <UDim2 name="Size"><XS>0.84</XS><XO>0</XO><YS>0.1</YS><YO>0</YO></UDim2>
+                  <UDim2 name="Position"><XS>0.08</XS><XO>0</XO><YS>0.57</YS><YO>0</YO></UDim2>
+                  <UDim2 name="Size"><XS>0.84</XS><XO>0</XO><YS>0.12</YS><YO>0</YO></UDim2>
                   <string name="Text">Carregando...</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.956863</G><B>0.839216</B></Color3>
                   <bool name="TextScaled">true</bool>
@@ -211446,8 +211449,8 @@ return ZoneTitle
                   <string name="Name">Status</string>
                   <float name="BackgroundTransparency">1</float>
                   <token name="Font">32</token>
-                  <UDim2 name="Position"><XS>0.08</XS><XO>0</XO><YS>0.44</YS><YO>0</YO></UDim2>
-                  <UDim2 name="Size"><XS>0.84</XS><XO>0</XO><YS>0.1</YS><YO>0</YO></UDim2>
+                  <UDim2 name="Position"><XS>0.08</XS><XO>0</XO><YS>0.57</YS><YO>0</YO></UDim2>
+                  <UDim2 name="Size"><XS>0.84</XS><XO>0</XO><YS>0.12</YS><YO>0</YO></UDim2>
                   <string name="Text">Carregando...</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.956863</G><B>0.839216</B></Color3>
                   <bool name="TextScaled">true</bool>
@@ -211905,8 +211908,8 @@ return ZoneTitle
                   <string name="Name">Status</string>
                   <float name="BackgroundTransparency">1</float>
                   <token name="Font">32</token>
-                  <UDim2 name="Position"><XS>0.08</XS><XO>0</XO><YS>0.44</YS><YO>0</YO></UDim2>
-                  <UDim2 name="Size"><XS>0.84</XS><XO>0</XO><YS>0.1</YS><YO>0</YO></UDim2>
+                  <UDim2 name="Position"><XS>0.08</XS><XO>0</XO><YS>0.57</YS><YO>0</YO></UDim2>
+                  <UDim2 name="Size"><XS>0.84</XS><XO>0</XO><YS>0.12</YS><YO>0</YO></UDim2>
                   <string name="Text">Carregando...</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.956863</G><B>0.839216</B></Color3>
                   <bool name="TextScaled">true</bool>
@@ -212381,8 +212384,8 @@ return ZoneTitle
                   <string name="Name">Status</string>
                   <float name="BackgroundTransparency">1</float>
                   <token name="Font">32</token>
-                  <UDim2 name="Position"><XS>0.08</XS><XO>0</XO><YS>0.44</YS><YO>0</YO></UDim2>
-                  <UDim2 name="Size"><XS>0.84</XS><XO>0</XO><YS>0.1</YS><YO>0</YO></UDim2>
+                  <UDim2 name="Position"><XS>0.08</XS><XO>0</XO><YS>0.57</YS><YO>0</YO></UDim2>
+                  <UDim2 name="Size"><XS>0.84</XS><XO>0</XO><YS>0.12</YS><YO>0</YO></UDim2>
                   <string name="Text">Carregando...</string>
                   <Color3 name="TextColor3"><R>1</R><G>0.956863</G><B>0.839216</B></Color3>
                   <bool name="TextScaled">true</bool>
