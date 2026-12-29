@@ -111,16 +111,16 @@ return function(t)
 	}, "Carry")
 	-- 9.1 Armas 1 a 7
 	pin(C.Weapons.Soco, { Index = 1, Kind = "Melee", Damage = 13, Gate = 5, Range = 5, Cooldown = 0.5, Price = 0 }, "Weapons.Soco")
-	pin(C.Weapons.Chinelo, { Index = 2, Kind = "Ranged", Damage = 19, Gate = 8, Range = 15, Cooldown = 0.7, Price = 150, Returns = true }, "Weapons.Chinelo")
+	pin(C.Weapons.Chinelo, { Index = 2, Kind = "Ranged", Damage = 21, Gate = 8, Range = 15, Cooldown = 0.7, Price = 150, Returns = true }, "Weapons.Chinelo")
 	pin(C.Weapons.TacoMadeira, { Index = 3, Kind = "Melee", Damage = 27, Gate = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10 }, "Weapons.TacoMadeira")
 	pin(C.Weapons.PeDeCabra, { Index = 4, Kind = "Melee", Damage = 34, Gate = 66, Range = 6, Cooldown = 0.8, Price = 25000, Blueprint = true }, "Weapons.PeDeCabra")
 	pin(C.Weapons.Estilingue, { Index = 5, Kind = "Ranged", Damage = 30, Gate = 18, Range = 60, Cooldown = 0.9, Price = 80000 }, "Weapons.Estilingue")
 	pin(C.Weapons.TacoAluminio, { Index = 6, Kind = "Melee", Damage = 50, Gate = 40, Range = 7, Cooldown = 1.0, Price = 1200000, Radius = 7 }, "Weapons.TacoAluminio")
 	pin(C.Weapons.Pistola, { Index = 7, Kind = "Ranged", Damage = 38, Gate = 35, Range = 100, Cooldown = 0.4, Price = 4000000, Magazine = 8, Reload = 1.5, Blueprint = true }, "Weapons.Pistola")
 	-- 9.2 Estrelas
-	pin(C.Weapons.LancaRede, { Index = 8, Kind = "Ranged", Damage = 16, Gate = 10, Range = 50, Cooldown = 6, Price = 15000000, Root = 2, Free = 8 }, "Weapons.LancaRede")
+	pin(C.Weapons.LancaRede, { Index = 8, Kind = "Ranged", Damage = 34, Gate = 10, Range = 50, Cooldown = 6, Price = 15000000, Root = 2, Free = 8 }, "Weapons.LancaRede")
 	pin(C.Weapons.EscopetaEspuma, { Index = 9, Kind = "Ranged", Damage = 55, Gate = 45, Range = 20, Cooldown = 1.2, Price = 60000000 }, "Weapons.EscopetaEspuma")
-	pin(C.Weapons.BazucaGrana, { Index = 10, Kind = "Ranged", Damage = 62, Gate = 60, Range = 120, Cooldown = 3.0, Price = 250000000, Radius = 12 }, "Weapons.BazucaGrana")
+	pin(C.Weapons.BazucaGrana, { Index = 10, Kind = "Ranged", Damage = 62, Gate = 60, Range = 120, Cooldown = 1.6, Price = 250000000, Radius = 12 }, "Weapons.BazucaGrana")
 	for id, w in C.Weapons do -- a Planta de cada arma cai em alguma loja aberta: sem isso ninguém a compra
 		local found = not w.Blueprint
 		for _, shop in C.Shops do
