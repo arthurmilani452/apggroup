@@ -28,6 +28,7 @@ local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local CrownRules = require(Shared:WaitForChild("CrownRules"))
 local HeadTop = require(Shared:WaitForChild("HeadTop"))
 local DisputeLook = require(Shared:WaitForChild("DisputeLook"))
+local ScaffoldRules = require(Shared:WaitForChild("ScaffoldRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Cutscenes = require(script.Parent:WaitForChild("Cutscenes"))
 local Kit = require(script.Parent:WaitForChild("DisputeKit"))
@@ -75,8 +76,9 @@ function CrownFX.Seat(index: number): (CFrame?, number)
 	local seat = C.Seat[Kit.Level(index)]
 	local _, _, lot = Kit.Plot(index)
 	local roof = LevelRules.Roof(tonumber(lot and lot:GetAttribute("BaseLevel")) or 1)
-	if roof > 0 then -- o prédio: em cima do enfeite do telhado, à vista da avenida inteira
-		return at * CFrame.new(door.X, roof + seat[1], LevelBook.Tower.Z), CrownRules.Size(seat[3], roof)
+	if roof > 0 then -- o prédio: em cima do enfeite do telhado, à vista da avenida inteira (e da obra do próximo nível, se há uma: ScaffoldFX)
+		local works = if lot and lot:GetAttribute("NextFloor") then ScaffoldRules.Crown(tonumber(lot:GetAttribute("BaseLevel")) or 1) else 0
+		return at * CFrame.new(door.X, roof + seat[1] + works, LevelBook.Tower.Z), CrownRules.Size(seat[3], roof)
 	end
 	return at * CFrame.new(door.X, seat[1], door.Z + seat[2]), seat[3]
 end

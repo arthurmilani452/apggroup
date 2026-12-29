@@ -281,6 +281,16 @@ ffmpeg -framerate 20 -i /tmp/filme/%05d.png -pix_fmt yuv420p /tmp/abertura.mp4
 monta o mapa uma vez só e tira uma foto por quadro (o formato está no `main.js`, em "quadros de cena"). A prova no motor é o
 `avenida/tools/smoke/entrada_check.py --cena`.
 
+### A obra do próximo nível
+
+`andaime.py` põe a obra no alto da base de cada terreno, na etapa pedida (de 0 a 6), com as contas do `Shared/ScaffoldRules`. Cada par é nível:etapa do terreno 1,
+2, 3... `--pecas` mostra o plano B (`Shared/ScaffoldLook`), sem os modelos do Blender.
+
+```sh
+python3 avenida/tools/preview/andaime.py /tmp/obra 3:1,8:3,16:6,26:3 praca1 praca3 perto4      # da praça, e o alto de perto
+python3 avenida/tools/preview/andaime.py /tmp/obra 3:1,8:6 porta2 quintal2 coroa2 --pecas       # o palete do lado da porta; a coroa em cima da obra
+```
+
 ### O portão da base
 
 `portao.py` desenha o portão abrindo, fechando e sendo arrombado: a tela de verdade (`GateFX`, com as pessoas e o relógio de mentira do

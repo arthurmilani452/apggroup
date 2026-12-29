@@ -134187,5 +134187,359 @@
   "longest": 1.0,
   "drawn": 1092,
   "script": "FogoSaco.py"
+ },
+ {
+  "name": "AndaimeBase",
+  "triangles": 2454,
+  "limit": 3000,
+  "parts": [
+   "Balde_E23A38",
+   "Claro_C8CDD6",
+   "Corda_F0E0B8",
+   "Faixa_F8F6F0",
+   "Ferro_4A5062",
+   "Junta_E97426",
+   "Listra_F8F6F0",
+   "Pivot",
+   "Tabua_BC8048",
+   "Tabua_D69E60",
+   "Tijolo_8E94A0",
+   "Tubo_F7BE2C"
+  ],
+  "part_centers": {
+   "Balde_E23A38": [
+    23.22,
+    -1.475,
+    17.2
+   ],
+   "Claro_C8CDD6": [
+    -10.6,
+    -2.75,
+    15.95
+   ],
+   "Corda_F0E0B8": [
+    20.859,
+    7.175,
+    16.857
+   ],
+   "Faixa_F8F6F0": [
+    0.0,
+    -3.55,
+    0.0
+   ],
+   "Ferro_4A5062": [
+    22.899,
+    7.113,
+    17.2
+   ],
+   "Junta_E97426": [
+    1.99,
+    5.505,
+    0.325
+   ],
+   "Listra_F8F6F0": [
+    23.22,
+    -1.59,
+    17.2
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua_BC8048": [
+    0.0,
+    -3.51,
+    0.0
+   ],
+   "Tabua_D69E60": [
+    0.0,
+    -3.51,
+    0.0
+   ],
+   "Tijolo_8E94A0": [
+    -11.1,
+    -2.24,
+    15.95
+   ],
+   "Tubo_F7BE2C": [
+    1.984,
+    4.644,
+    0.252
+   ]
+  },
+  "min": [
+   -20.1,
+   -5.6,
+   -17.57
+  ],
+  "max": [
+   24.58,
+   15.33,
+   18.56
+  ],
+  "center": [
+   2.24,
+   4.865,
+   0.495
+  ],
+  "size": [
+   44.68,
+   20.93,
+   36.13
+  ],
+  "longest": 44.68,
+  "pivot": true,
+  "drawn": 2830,
+  "script": "Andaime.py"
+ },
+ {
+  "name": "AndaimeFileira",
+  "triangles": 1156,
+  "limit": 1600,
+  "parts": [
+   "Claro_C8CDD6",
+   "Pivot",
+   "Tijolo_8E94A0"
+  ],
+  "part_centers": {
+   "Claro_C8CDD6": [
+    0.0,
+    0.9,
+    0.0
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tijolo_8E94A0": [
+    0.0,
+    0.9,
+    0.0
+   ]
+  },
+  "min": [
+   -16.465,
+   -0.05,
+   -14.465
+  ],
+  "max": [
+   16.465,
+   1.79,
+   14.465
+  ],
+  "center": [
+   0.0,
+   0.87,
+   0.0
+  ],
+  "size": [
+   32.93,
+   1.84,
+   28.93
+  ],
+  "longest": 32.93,
+  "pivot": true,
+  "drawn": 1156,
+  "script": "Andaime.py"
+ },
+ {
+  "name": "AndaimeLaco",
+  "triangles": 854,
+  "limit": 1500,
+  "parts": [
+   "FitaEscura_A81A2E",
+   "Fita_E4303E",
+   "Mastro_F8F6F0",
+   "Pivot"
+  ],
+  "part_centers": {
+   "FitaEscura_A81A2E": [
+    0.0,
+    11.967,
+    16.0
+   ],
+   "Fita_E4303E": [
+    2.15,
+    9.303,
+    1.197
+   ],
+   "Mastro_F8F6F0": [
+    0.0,
+    16.6,
+    16.2
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "min": [
+   -18.342,
+   -1.025,
+   -14.67
+  ],
+  "max": [
+   22.2,
+   20.16,
+   17.45
+  ],
+  "center": [
+   1.929,
+   9.568,
+   1.39
+  ],
+  "size": [
+   40.542,
+   21.185,
+   32.12
+  ],
+  "longest": 40.542,
+  "pivot": true,
+  "drawn": 1044,
+  "script": "Andaime.py"
+ },
+ {
+  "name": "AndaimePalete",
+  "triangles": 2372,
+  "limit": 2600,
+  "parts": [
+   "Claro1_C8CDD6",
+   "Claro2_C8CDD6",
+   "Claro3_C8CDD6",
+   "Claro4_C8CDD6",
+   "Claro5_C8CDD6",
+   "Claro6_C8CDD6",
+   "FitaEscura_A81A2E",
+   "Fita_E4303E",
+   "Pivot",
+   "Tabua_BC8048",
+   "Tabua_D69E60",
+   "Tabua_E2AE70",
+   "Tijolo1_8E94A0",
+   "Tijolo2_8E94A0",
+   "Tijolo3_8E94A0",
+   "Tijolo4_8E94A0",
+   "Tijolo5_8E94A0",
+   "Tijolo6_8E94A0"
+  ],
+  "part_centers": {
+   "Claro1_C8CDD6": [
+    0.975,
+    0.93,
+    -1.3
+   ],
+   "Claro2_C8CDD6": [
+    1.3,
+    1.55,
+    0.975
+   ],
+   "Claro3_C8CDD6": [
+    0.975,
+    2.17,
+    0.0
+   ],
+   "Claro4_C8CDD6": [
+    -1.3,
+    2.79,
+    0.975
+   ],
+   "Claro5_C8CDD6": [
+    0.975,
+    3.41,
+    1.3
+   ],
+   "Claro6_C8CDD6": [
+    0.0,
+    4.03,
+    0.975
+   ],
+   "FitaEscura_A81A2E": [
+    -0.0,
+    4.94,
+    0.12
+   ],
+   "Fita_E4303E": [
+    -0.023,
+    3.309,
+    0.022
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Tabua_BC8048": [
+    0.0,
+    0.17,
+    0.0
+   ],
+   "Tabua_D69E60": [
+    0.0,
+    0.48,
+    0.0
+   ],
+   "Tabua_E2AE70": [
+    0.0,
+    0.48,
+    0.0
+   ],
+   "Tijolo1_8E94A0": [
+    0.0,
+    0.93,
+    0.0
+   ],
+   "Tijolo2_8E94A0": [
+    0.0,
+    1.55,
+    0.0
+   ],
+   "Tijolo3_8E94A0": [
+    0.0,
+    2.17,
+    0.0
+   ],
+   "Tijolo4_8E94A0": [
+    0.0,
+    2.79,
+    0.0
+   ],
+   "Tijolo5_8E94A0": [
+    0.0,
+    3.41,
+    0.0
+   ],
+   "Tijolo6_8E94A0": [
+    0.0,
+    4.03,
+    0.0
+   ]
+  },
+  "min": [
+   -2.3,
+   -0.05,
+   -2.15
+  ],
+  "max": [
+   2.3,
+   6.008,
+   2.15
+  ],
+  "center": [
+   0.0,
+   2.979,
+   0.0
+  ],
+  "size": [
+   4.6,
+   6.058,
+   4.3
+  ],
+  "longest": 6.058,
+  "pivot": true,
+  "drawn": 2384,
+  "script": "Andaime.py"
  }
 ]

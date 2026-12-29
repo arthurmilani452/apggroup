@@ -103,6 +103,7 @@ DISTANCE = {"MesaEscavacao": 15} | DISTANCE | {name: 15 for name in (
     "CofreMoedas", "MaquinaMoedas")}
 # ---- fim das seis lojas novas
 DISTANCE |= {"QuadroJogos": None, "Jogo": None}  # os mini-jogos da esteira (Minijogos.py): a câmera deles chega de pertinho; já nascem leves
+DISTANCE |= {"AndaimeBase": 60, "AndaimeFileira": 60, "AndaimeLaco": 60, "AndaimePalete": None}  # a obra do próximo nível (Andaime.py): no alto do prédio; no palete, do lado da porta, a pessoa encosta
 SMALLEST = 12  # forma com menos triângulos que isso já é simples
 TRIES = 6
 

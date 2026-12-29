@@ -21,6 +21,7 @@ local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local MalaRules = require(ReplicatedStorage.Shared.MalaRules)
 local RoboRules = require(ReplicatedStorage.Shared.RoboRules)
+local ScaffoldRules = require(ReplicatedStorage.Shared.ScaffoldRules)
 local TreasureRules = require(ReplicatedStorage.Shared.TreasureRules)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 local TunnelRules = require(ReplicatedStorage.Shared.TunnelRules)
@@ -37,6 +38,7 @@ table.insert(SIGN_ATTRIBUTES, "Tunnel") -- as paradas do túnel e a obra, no al�
 table.insert(SIGN_ATTRIBUTES, "CodePig") -- o melhor porquinho da senha do dia, em cima do cofre
 table.insert(SIGN_ATTRIBUTES, "Malas") -- as malas trancadas e os achados na bancada do Zé Gazua
 table.insert(SIGN_ATTRIBUTES, "Floors") -- desde quando enche o monte de cada andar de cima (Game/Floors)
+table.insert(SIGN_ATTRIBUTES, "NextFloor") -- a etapa da obra do próximo nível, de 0 a 6 (Shared/ScaffoldRules)
 table.insert(SIGN_ATTRIBUTES, "Robber") -- quem está lá dentro roubando (Game/Invasion): o dono saiu, ninguém fica marcado
 
 local models: { [number]: Model } = {}
@@ -263,6 +265,7 @@ function Plots.SetSignAttributes(player: Player)
 	plot:SetAttribute("Treasures", TreasureRules.Encode(data.Treasures, data.House))
 	plot:SetAttribute("Malas", MalaRules.Encode(data.Malas))
 	plot:SetAttribute("Floors", if FloorRules.On() and not NeighborRules.Away(player) then FloorRules.Encode(data.Floors, LevelRules.Level(data)) else nil)
+	plot:SetAttribute("NextFloor", if NeighborRules.Away(player) then nil else ScaffoldRules.Stage(data)) -- a etapa da obra no alto da base: um número de 0 a 6, nada da carteira
 	plot:SetAttribute("RoboParts", RoboRules.Parts(data.Robo))
 	plot:SetAttribute("CodePig", CodeRules.Pig(tonumber(type(data.Code) == "table" and data.Code.Total) or 0))
 	if plot:GetAttribute("Alarm") == nil then

@@ -5,7 +5,7 @@
 	  DisputeKit.Plot(terreno) -> (quadro, porta, modelo)   o CFrame do terreno (+Z = a praça), o ponto da porta nele e o Plot<n>; nil = não está no mapa
 	  DisputeKit.Level(terreno) -> number          o nível da casa que está de pé ali
 	  DisputeKit.Sound(nome, outro, onde?, volume?, velocidade?)   o som novo; enquanto ele não subiu (ID ""), toca `outro`, que já está no jogo, naquela velocidade
-	  DisputeKit.Model(nome) -> Rig?               o modelo na pasta dos efeitos; sem ele (ID 0, ou ainda não chegou), as peças do Shared/DisputeLook
+	  DisputeKit.Model(nome, look?) -> Rig?        o modelo na pasta dos efeitos; sem ele (ID 0, ou ainda não chegou), as peças do look (o Shared/DisputeLook)
 	  DisputeKit.Late(rig) -> boolean              foi montado em peças e o modelo chegou depois: está na hora de trocar (uma vez só)
 	  DisputeKit.Guard(módulo) -> (o quê, fn)      roda fn; se ela falhar, avisa e o resto da tela continua
 ]]
@@ -76,8 +76,8 @@ local function arrived(name: string): boolean
 	return models ~= nil and models:FindFirstChild(name) ~= nil
 end
 
-function DisputeKit.Model(name: string): any?
-	local rig: any = MalaModel.New(name, FX.Folder(), DisputeLook)
+function DisputeKit.Model(name: string, look: any?): any?
+	local rig: any = MalaModel.New(name, FX.Folder(), look or DisputeLook)
 	if rig then
 		rig.Kind, rig.Whole = name, arrived(name)
 	end
