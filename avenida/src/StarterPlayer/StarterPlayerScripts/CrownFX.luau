@@ -22,6 +22,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LevelBook = require(Shared:WaitForChild("LevelBook"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local CrownRules = require(Shared:WaitForChild("CrownRules"))
 local DisputeLook = require(Shared:WaitForChild("DisputeLook"))
 local Locale = require(Shared:WaitForChild("Locale"))
@@ -69,6 +71,11 @@ function CrownFX.Seat(index: number): (CFrame?, number)
 		return nil, 1
 	end
 	local seat = C.Seat[Kit.Level(index)]
+	local _, _, lot = Kit.Plot(index)
+	local roof = LevelRules.Roof(tonumber(lot and lot:GetAttribute("BaseLevel")) or 1)
+	if roof > 0 then -- o prédio: em cima do enfeite do telhado, à vista da avenida inteira
+		return at * CFrame.new(door.X, roof + seat[1], LevelBook.Tower.Z), seat[3]
+	end
 	return at * CFrame.new(door.X, seat[1], door.Z + seat[2]), seat[3]
 end
 

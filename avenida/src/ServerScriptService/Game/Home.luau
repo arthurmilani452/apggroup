@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local Registry = require(script.Parent.Registry)
 
@@ -357,7 +358,13 @@ local function stuckIn(player: Player): number?
 	local root = rootOf(player)
 	for index, room in rooms do
 		local at = if root and ownerOf(index) then room.house:PointToObjectSpace(root.Position) else nil
-		if at and HomeRules.InHouse(room.level, at.X, at.Y, at.Z) then
+		local owner = ownerOf(index)
+		local data = if at and owner then Registry.Data.Get(owner) else nil
+		if at and data and data.Data and LevelRules.IsTower(LevelRules.Level(data.Data)) then
+			if LevelRules.Within(LevelRules.Level(data.Data), room.base:PointToObjectSpace(room.house.Position).Z, at.X, at.Y, at.Z) then
+				return index
+			end
+		elseif at and HomeRules.InHouse(room.level, at.X, at.Y, at.Z) then
 			return index
 		end
 	end

@@ -278,8 +278,16 @@ return function(t)
 
 	-- a caixinha da parede: do lado de fora, à vista de quem chega pelo portão, sem tapar porta, trava nem beiral ------------------------------------
 	local Layout = t.require("ReplicatedStorage/Shared/HouseLayout")
-	t.eq(#C.Box, #Config.PlotLook.House, "um lugar na parede de cada casa")
-	for lv, at in C.Box do
+	t.eq(#C.Box, #Config.PlotLook.House + 1, "um lugar na parede de cada casa e, no fim, o da portaria do prédio")
+	local porch, spot = t.require("ReplicatedStorage/Shared/LevelBook").Porch, C.Box[#C.Box]
+	t.check(math.abs(spot[1]) + C.BoxSize[1] / 2 <= porch.W / 2 and spot[2] + C.BoxSize[2] / 2 <= porch.Lamp[2] - 0.6 and spot[2] <= 7.6, "portaria: cabe na parede, embaixo da lanterna, ao alcance")
+	for _, clear in Layout.Clear(#Config.PlotLook.House) do -- a porta e as travas são as de sempre
+		local w2, h2 = C.BoxSize[1] / 2, C.BoxSize[2] / 2
+		local door = string.find(clear.Name, "Trava") ~= nil or string.find(clear.Name, "Porta") ~= nil
+		t.check(not door or clear.Max[3] < 0 or spot[1] + w2 <= clear.Min[1] or spot[1] - w2 >= clear.Max[1] or spot[2] - h2 >= clear.Max[2], "portaria: longe de " .. clear.Name)
+	end
+	for lv = 1, #Config.PlotLook.House do
+		local at = C.Box[lv]
 		local house, w2, h2 = Layout.Shell(lv), C.BoxSize[1] / 2, C.BoxSize[2] / 2
 		t.check(math.abs(at[1]) + w2 <= house.W / 2, "nível " .. lv .. ": cabe na parede")
 		t.check(at[2] + h2 <= house.H - 0.4, "nível " .. lv .. ": embaixo do beiral")

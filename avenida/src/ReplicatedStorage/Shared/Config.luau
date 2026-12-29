@@ -7798,7 +7798,7 @@ Config.Crown = {
 	Fly = 3, Arc = { 12, 0.05 }, Scene = 3,
 	-- onde ela paira em cada casa, no frame da casa (studs): { a altura do pé dela, o Z (a cumeeira), o tamanho }. O pé fica acima da boca da
 	-- chaminé, que é o mais alto de cada telhado (13,15 / 14,95 / 16,95 / 23,95)
-	Seat = { { 13.6, -9.05, 1 }, { 15.4, -10.05, 1.05 }, { 17.4, -11.05, 1.1 }, { 24.5, -12.05, 1.3 } },
+	Seat = { { 13.6, -9.05, 1 }, { 15.4, -10.05, 1.05 }, { 17.4, -11.05, 1.1 }, { 24.5, -12.05, 1.3 }, { 1.6, 0, 1.5 } }, -- o último é o do prédio (Shared/LevelRules.Roof): só o quanto acima do telhado e o tamanho
 	Event = "coroa_tomada", -- Analytics (valor: quantas a pessoa já tomou; campo: de = jogador ou vizinho)
 }
 -- Como a coroa aparece (StarterPlayerScripts/CrownFX). O tempo do voo é o Config.Crown.Fly
@@ -7840,7 +7840,7 @@ Config.Tap = {
 	Hold = 2, CutHold = 1, Near = 9, CutNear = 10,
 	Wind = 40, MinWind = 120, Tick = 1,
 	Point = { 4.2, 3, 0 },
-	Box = { { -5.2, 4.9 }, { -5.6, 5 }, { -5.9, 6.2 }, { -5.9, 7.2 } }, BoxSize = { 2.3, 2.4, 0.9 },
+	Box = { { -5.2, 4.9 }, { -5.6, 5 }, { -5.9, 6.2 }, { -5.9, 7.2 }, { -5.9, 7.2 } }, BoxSize = { 2.3, 2.4, 0.9 },
 	Event = "gato_fim", -- Analytics (valor: quanto trouxe; campo: como = cortado, tempo ou saiu)
 	-- o fio (TapRules.Route), da caixinha à casa do ladrão, rente ao chão. No terreno: x = para o lado, z = para a praça (studs)
 	Wire = {

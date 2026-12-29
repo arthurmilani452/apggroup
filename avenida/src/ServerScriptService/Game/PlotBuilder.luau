@@ -101,7 +101,7 @@ type Opts = {
 }
 
 -- uma montagem: o CFrame do terreno, o sorteio das cores e a pasta Built
-type Ctx = { base: CFrame, rng: any, built: Folder, index: number }
+type Ctx = { base: CFrame, rng: any, built: Folder, index: number, stake: Color3? } -- stake = a cor do terreno
 
 local NONE: Opts = {}
 local SOLID: Opts = { solid = true }
@@ -1258,7 +1258,7 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 		for _, part in labeled(decor, "P2_Vidro") do
 			part.Transparency = LevelBook.Glass
 		end
-		if #LevelRules.Floors(farm) > 0 then -- o prédio está no meio do muro de trás
+		if LevelRules.CrossesBack(farm) then -- o puxadinho, ou o anexo do prédio, está no meio do muro de trás
 			for _, part in labeled(decor, "Fundo") do
 				part:Destroy()
 			end
@@ -1381,8 +1381,40 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 end
 
 ---------------------------------------------------------------------
--- O prédio (Shared/LevelBook): um pavimento por minério atrás da casa, e o que cada nível põe a mais
+-- O prédio (Shared/LevelBook): um pavimento por minério no lugar da casa, e o que cada nível põe a mais
 ---------------------------------------------------------------------
+
+-- A portaria (Portaria<n>, a do minério mais alto): o volume que sai da parede do prédio com a porta da base e um hallzinho atrás dela. Fica no modelo
+-- House, como o barraco: as paredes daqui seguram o corpo, o golpe e o tiro; sem o modelo no grupo, elas mesmas são o desenho
+local function buildPorch(ctx: Ctx, h: House, farm: number)
+	local P, ore, step = LevelBook.Porch, select(2, LevelRules.Ore(farm)), select(3, LevelRules.Ore(farm))
+	local tone = LevelBook.Ores[ore].Tone
+	local at = CFrame.new(h.x0, 0, h.f + Gap)
+	local clone = swapModel("Portaria" .. ore, ctx.base * at, ctx.built, false)
+	local m = model(ctx.built, "House")
+	local wall: Opts = { solid = true, alpha = if clone then Config.Combat.WallModelAlpha else nil, shadow = clone == nil }
+	local z0, z1 = h.f + Gap + P.Back + Gap, h.f - Gap
+	local half, side = P.W / 2 - Gap, h.ow / 2
+	span(ctx, m, "WallFrontL", h.x0 - half, h.x0 - side, SINK, P.H - Gap, z0, z1, tone[1], "SmoothPlastic", wall)
+	span(ctx, m, "WallFrontR", h.x0 + side, h.x0 + half, SINK, P.H - Gap, z0, z1, tone[1], "SmoothPlastic", wall)
+	span(ctx, m, "Lintel", h.x0 - side + Gap, h.x0 + side - Gap, h.oh, P.H - 2 * Gap, z0 + Gap, z1 - Gap, tone[1], "SmoothPlastic", wall)
+	span(ctx, m, "Floor", h.x0 - side + Gap, h.x0 + side - Gap, SINK + Gap, FT, z0 + Gap, z1 - Gap, tone[3], "SmoothPlastic", wall)
+	if not clone then
+		span(ctx, m, "Band", h.x0 - half - 0.3, h.x0 + half + 0.3, P.H, P.H + 0.7, z0, z1 + 0.35, tone[2], "SmoothPlastic")
+		return
+	end
+	stepped(clone, step, false)
+	for _, part in labeled(clone, "Vidro") do
+		part.Transparency = LevelBook.Glass
+	end
+	for _, part in if ctx.stake then labeled(clone, "Cor") else {} do -- o tapete e a flâmula na cor do terreno
+		part.Color = ctx.stake :: Color3
+	end
+	for _, s in { -1, 1 } do
+		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(s * P.Lamp[1], P.Lamp[2], P.Lamp[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
+	end
+	light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(0, h.oh - 0.8, P.Back / 2), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })) -- a do hall
+end
 
 local function buildTower(ctx: Ctx, farm: number)
 	local floors = LevelRules.Floors(farm)
@@ -1392,10 +1424,11 @@ local function buildTower(ctx: Ctx, farm: number)
 	local T = LevelBook.Tower
 	local tower = model(ctx.built, "Tower")
 	for _, f in floors do
+		local at = if f.Index == 1 then T.Lean.Z else T.Z -- o puxadinho fica atrás do barraco; o prédio, no lugar da casa
 		local m = model(tower, "Predio" .. f.Index)
 		m:SetAttribute("Floor", f.Index)
 		m:SetAttribute("Step", f.Step)
-		local clone = swapModel("Predio" .. f.Index, ctx.base * CFrame.new(0, f.Y, T.Z), m, false)
+		local clone = swapModel("Predio" .. f.Index, ctx.base * CFrame.new(0, f.Y, at), m, false)
 		if clone then
 			stepped(clone, f.Step, f.Top)
 		end
@@ -1404,17 +1437,17 @@ local function buildTower(ctx: Ctx, farm: number)
 		local half = (if f.Index == 1 then T.Lean.W else T.W) / 2 - 0.04 -- um tico a menos: nenhuma face no mesmo plano das outras da base
 		local body: Opts = { solid = true, alpha = if clone then Config.Combat.WallModelAlpha else nil, shadow = clone == nil }
 		if f.Index == 1 then -- o puxadinho encosta no barraco
-			span(ctx, m, "Body", -half, half, y0, f.Y + tall + 0.02, T.Z - T.D / 2, T.Z + T.Lean.Front, f.Ore.Tone[1], "SmoothPlastic", body)
+			span(ctx, m, "Body", -half, half, y0, f.Y + tall + 0.02, at - T.D / 2, at + T.Lean.Front, f.Ore.Tone[1], "SmoothPlastic", body)
 		else
 			span(ctx, m, "Body", -half, half, y0, f.Y + tall + 0.02, T.Z - T.D / 2, T.Z + T.D / 2, f.Ore.Tone[1], "SmoothPlastic", body)
-			if f.Step >= (if f.Index == 2 then 2 else 3) then -- o anexo de trás
+			if LevelRules.HasAnnex(f) then -- o anexo de trás
 				span(ctx, m, "Annex", -T.Wing / 2, T.Wing / 2, y0 - Gap, f.Y + tall - 1, T.Z - T.D / 2 - T.Back, T.Z - T.D / 2 - 2 * Gap, f.Ore.Tone[3], "SmoothPlastic", body)
 			end
 		end
-		if not clone and (f.Top or f.Index ~= 2) then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as da Pedra ficam atrás da casa)
+		if not clone and (f.Top or f.Index ~= 2) then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as do térreo ficam atrás da portaria)
 			local wide = 2 * half
-			local front = T.Z + (if f.Index == 1 then T.Lean.Front else T.D / 2)
-			span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, f.Y + tall - 0.9, f.Y + tall - 0.06, T.Z - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
+			local front = at + (if f.Index == 1 then T.Lean.Front else T.D / 2)
+			span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, f.Y + tall - 0.9, f.Y + tall - 0.06, at - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
 			span(ctx, m, "Window", -wide * 0.4, wide * 0.4, f.Y + tall - 5.04, f.Y + tall - 2.54, front - 0.1, front + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
 		end
 	end
@@ -1971,11 +2004,17 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local slots = Config.House[lv] and Config.House[lv].Slots or 1
 	local h = houseOf(lv, doorPos)
 
-	local frame = CFrame.new(doorPos.X, 0, doorPos.Z) -- o frame da casa (HouseLayout), no espaço do terreno
-	local houseModel = swapModel("Casa" .. lv, base * frame, built, false)
-	local house = buildHouse(ctx, h, vaultPos)
-	if houseModel then
-		modelHouse(ctx, house, lv, frame, houseModel)
+	if LevelRules.IsTower(LevelRules.Level(data)) then -- da Pedra em diante a base é o prédio: no lugar da casa, só a portaria dele
+		local stake = plot:FindFirstChild("Stake")
+		ctx.stake = if stake and stake:IsA("BasePart") then stake.Color else nil
+		buildPorch(ctx, h, LevelRules.Level(data))
+	else
+		local frame = CFrame.new(doorPos.X, 0, doorPos.Z) -- o frame da casa (HouseLayout), no espaço do terreno
+		local houseModel = swapModel("Casa" .. lv, base * frame, built, false)
+		local house = buildHouse(ctx, h, vaultPos)
+		if houseModel then
+			modelHouse(ctx, house, lv, frame, houseModel)
+		end
 	end
 	buildDoor(ctx, h, lv)
 	buildPistons(ctx, h, data, slots)

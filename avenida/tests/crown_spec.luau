@@ -13,7 +13,7 @@ return function(t)
 	t.eq(C.Fly, 3, "o voo leva 3 s")
 	t.check(C.Scene <= 3, "a cena de quem ganhou dura no máximo 3 s")
 	t.check(C.Gold / C.GoldEvery <= 0.25, "nota de ouro no máximo um quarto do tempo: sempre, a base completa sairia 3,4% mais cedo")
-	t.eq(#C.Seat, #Config.PlotLook.House, "um lugar no telhado para cada casa")
+	t.eq(#C.Seat, #Config.PlotLook.House + 1, "um lugar no telhado para cada casa e, no fim, o do prédio")
 
 	-- sem dono, vai para quem mais imprime ----------------------------------------------------------------------------------------
 	local function base(plot, income, over)

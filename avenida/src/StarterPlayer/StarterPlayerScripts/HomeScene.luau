@@ -34,6 +34,7 @@ local DoorFX = require(script.Parent:WaitForChild("DoorFX"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local HomeInside = require(script.Parent:WaitForChild("HomeInside"))
 local HouseLayout = require(Shared:WaitForChild("HouseLayout"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 
@@ -817,9 +818,15 @@ local function eyeFrame()
 		if anchors and built and built:FindFirstChild("House") then
 			local door = streetDoor(anchors)
 			if (door.Position - head).Magnitude < S.Eye.Reach then
-				local level = HomeInside.LevelOf(index)
+				local level, base = HomeInside.LevelOf(index), tonumber(plot:GetAttribute("BaseLevel")) or 1
 				local a, b = door:PointToObjectSpace(head), door:PointToObjectSpace(eye)
-				free = math.min(free, Rules.Free(HouseLayout.Shell(level), Config.PlotLook.House[level].Rise, { a.X, a.Y, a.Z }, { b.X, b.Y, b.Z }, S.Eye))
+				if LevelRules.IsTower(base) then -- o prédio e a portaria dele
+					for _, m in LevelRules.Masses(base, anchors.CFrame:PointToObjectSpace(door.Position).Z) do
+						free = math.min(free, Rules.Free({ W = m[2] - m[1], H = m[3], Back = m[4], Front = m[5] }, 0, { a.X, a.Y, a.Z }, { b.X, b.Y, b.Z }, S.Eye))
+					end
+				else
+					free = math.min(free, Rules.Free(HouseLayout.Shell(level), Config.PlotLook.House[level].Rise, { a.X, a.Y, a.Z }, { b.X, b.Y, b.Z }, S.Eye))
+				end
 			end
 		end
 	end

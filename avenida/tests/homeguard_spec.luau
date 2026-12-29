@@ -69,7 +69,7 @@ return function(t)
 	local function inside(box, x, z)
 		return x > box[1] - D.Body and x < box[2] + D.Body and z > box[3] - D.Body and z < box[4] + D.Body
 	end
-	for house = 1, 4 do
+	for _, house in { 1, 3, 4, 10, 30 } do -- o nível da base: o barraco e, da Pedra em diante, o prédio com a portaria
 		local boxes = R.Boxes(house)
 		for i, box in boxes do
 			t.check(box[1] < box[2] and box[3] < box[4], "caixa " .. i .. " certa")

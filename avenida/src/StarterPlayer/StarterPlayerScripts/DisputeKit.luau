@@ -14,13 +14,14 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local DisputeLook = require(Shared:WaitForChild("DisputeLook"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
 
 local DisputeKit = {}
 
-local TOP = #Config.Crown.Seat -- quantos níveis de casa há
+local TOP = #Config.Crown.Seat -- um lugar por casa e, no fim, o do prédio
 local WHOLE = 0.3 -- o modelo que acabou de aparecer pode ainda estar chegando: espera isto (s)
 local folder: Instance? = nil
 
@@ -48,14 +49,17 @@ end
 function DisputeKit.Level(index: number): number
 	local _, _, plot = DisputeKit.Plot(index)
 	local made = plot and plot:FindFirstChild("Built")
-	for level = TOP, 1, -1 do
+	if plot and LevelRules.IsTower(tonumber(plot:GetAttribute("BaseLevel")) or 1) then
+		return TOP -- o último lugar da lista é o do prédio
+	end
+	for level = TOP - 1, 1, -1 do
 		if made and made:FindFirstChild("Casa" .. level) then
 			return level
 		end
 	end
 	local homes = Workspace:FindFirstChild("Homes")
 	local home = homes and homes:FindFirstChild("Home" .. index)
-	return math.clamp(tonumber(home and home:GetAttribute("Level")) or 1, 1, TOP)
+	return math.clamp(tonumber(home and home:GetAttribute("Level")) or 1, 1, TOP - 1)
 end
 
 function DisputeKit.Sound(name: string, other: string, at: Vector3?, volume: number?, speed: number?)
