@@ -134,8 +134,9 @@ function RankingBoards.You(name: string, list: { Item }?, id: any, value: number
 	if name == "Board_Time" then
 		gap = math.max(60, gap) -- menos de um minuto se lê como um
 	end
-	local tail = if gang then "_GANG" else ""
-	local left = if place then Locale.T(`RANKING_YOU{tail}_PLACE`, { place = place }) else Locale.T("RANKING_YOU" .. tail, { value = spoken(name, value) })
+	local left = if place
+		then Locale.T(if gang then "RANKING_YOU_GANG_PLACE" else "RANKING_YOU_PLACE", { place = place })
+		else Locale.T(if gang then "RANKING_YOU_GANG" else "RANKING_YOU", { value = spoken(name, value) })
 	local right = if place == 1 then Locale.T("RANKING_FIRST") elseif place then Locale.T("RANKING_MORE_NEXT", { value = spoken(name, gap), place = place - 1 }) else Locale.T("RANKING_MORE_TOP", { value = spoken(name, gap) })
 	return { Left = left, Right = right, Photo = if gang then nil else id }
 end
