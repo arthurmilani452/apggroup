@@ -218,7 +218,7 @@ function TreasureRules.Decode(text: any): { Shown }
 	return out
 end
 
-export type Base = { Key: any, Id: number, Name: string, Text: any }
+export type Base = { Key: any, Id: number, Name: string, Text: any, Times: number? } -- Times = quantas vezes o rendimento cresceu com a base dele (LevelRules.Scale)
 export type Row = { Key: any, Id: number, Name: string, Value: number, Place: number, Medal: number? }
 
 function TreasureRules.Rank(bases: { Base }): { Row }
@@ -228,6 +228,7 @@ function TreasureRules.Rank(bases: { Base }): { Row }
 		for _, one in TreasureRules.Decode(base.Text) do
 			value += one.Rate
 		end
+		value *= base.Times or 1
 		if value > 0 then
 			table.insert(rows, { Key = base.Key, Id = base.Id, Name = base.Name, Value = value, Place = 0 } :: any)
 		end

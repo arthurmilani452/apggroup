@@ -881,6 +881,10 @@ local function moneyText(amount: number): string
 	return Format.Number(amount, 0, if Locale.Language() == "pt" then "." else ",")
 end
 
+local function kmh(speed: number): string -- a velocidade de quem joga, com o nível da base
+	return Format.Digits(TreadmillRules.Shown(speed, tonumber(player:GetAttribute("BaseLevel"))), if Locale.Language() == "pt" then "." else ",")
+end
+
 local lastLegendary = -1e9 -- quando o som do Lendário tocou pela última vez (os.clock)
 
 -- Combinado dos avisos: o argumento `amount` é sempre dinheiro e chega como número; a tela formata ("12.345"); `shop` é o id de uma loja e a tela troca pelo nome
@@ -890,7 +894,7 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 	end
 	local fields = if type(args) == "table" then table.clone(args) else nil
 	if fields and type(fields.amount) == "number" then
-		fields.amount = moneyText(fields.amount)
+		fields.amount = Format.Digits(math.floor(fields.amount + 0.5), if Locale.Language() == "pt" then "." else ",") -- (de um milhão em diante, curto: o aviso é uma linha só)
 	end
 	if fields and type(fields.shop) == "string" then
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
@@ -1095,8 +1099,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		local level, speed = tonumber(data.level) or 0, tonumber(data.speed) or 0
 		if level >= Config.Treadmill.MaxLevel or not treadRunLoaded or not ok then
 			toast(if level >= Config.Treadmill.MaxLevel
-				then Locale.T("TREADMILL_LEVEL_MAX", { speed = TreadmillRules.Shown(speed) })
-				else Locale.T("TREADMILL_LEVEL_UP", { per = TreadmillRules.Shown(Config.Treadmill.Per) }), "good")
+				then Locale.T("TREADMILL_LEVEL_MAX", { speed = kmh(speed) })
+				else Locale.T("TREADMILL_LEVEL_UP", { per = kmh(Config.Treadmill.Per) }), "good")
 		end
 	elseif kind == "Unlocked" and type(data) == "table" and type(data.shopId) == "string" then
 		-- estabelecimento novo: só se o jogador está na praça (a compra é no Ferro-Velho); fecha o painel antes
@@ -1182,6 +1186,11 @@ for tile, name in { Dispute = "DisputePanel", Garage = "RidePanel" } do
 		elseif open then
 			Hud.On[tile] = open
 		end
+	end)
+end
+if GuiService:IsTenFootInterface() then -- na TV, sem a janela do chat (a regra do Roblox para consoles)
+	pcall(function()
+		(game:GetService("TextChatService"):WaitForChild("ChatWindowConfiguration", 10) :: any).Enabled = false
 	end)
 end
 -- o MENU também abre na tecla M e, no controle, no gatilho da esquerda; os golpes, na tecla P e na seta para baixo (não enquanto se escreve nem

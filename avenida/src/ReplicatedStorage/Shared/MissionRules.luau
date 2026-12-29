@@ -39,6 +39,7 @@ local HeistBook = require(script.Parent.HeistBook)
 local NatalRules = require(script.Parent.NatalRules)
 local PurchaseRules = require(script.Parent.PurchaseRules)
 local Rng = require(script.Parent.Rng)
+local SpeedGate = require(script.Parent.SpeedGate)
 
 local MissionRules = {}
 
@@ -71,10 +72,10 @@ function MissionRules.NextAt(cfg: any, now: number): number
 	return (MissionRules.Day(cfg, now) + 1) * DAY - cfg.UtcOffset * 3600
 end
 
-function MissionRules.Zone(weapons: any): number
+function MissionRules.Zone(weapons: any, kmh: number?): number
 	local best = 1
 	for _, heist in HeistBook.List() do
-		if HeistBook.Ready(heist, weapons) then
+		if HeistBook.Ready(heist, weapons, kmh) then
 			best = math.max(best, heist.Danger)
 		end
 	end
@@ -110,7 +111,7 @@ end
 
 function MissionRules.Can(cfg: any, kind: string, profile: any, income: number): boolean
 	local def = cfg.Kinds[kind]
-	if def.Zone and MissionRules.Zone(profile.Weapons) < def.Zone then
+	if def.Zone and MissionRules.Zone(profile.Weapons, SpeedGate.Kmh(profile)) < def.Zone then
 		return false
 	end
 	if kind == "Melhorar" then
@@ -123,11 +124,11 @@ end
 
 function MissionRules.Goal(cfg: any, kind: string, profile: any): number
 	local def = cfg.Kinds[kind]
-	return if def.Shops then def.Shops * shopOf(MissionRules.Zone(profile.Weapons)).Money else def.Goal
+	return if def.Shops then def.Shops * shopOf(MissionRules.Zone(profile.Weapons, SpeedGate.Kmh(profile))).Money else def.Goal
 end
 
-function MissionRules.Icon(kind: string, weapons: any): string?
-	return if kind == "Caixas" then shopOf(MissionRules.Zone(weapons)).Icon else nil
+function MissionRules.Icon(kind: string, weapons: any, kmh: number?): string?
+	return if kind == "Caixas" then shopOf(MissionRules.Zone(weapons, kmh)).Icon else nil
 end
 
 function MissionRules.Draw(cfg: any, day: number, profile: any, income: number): { Mission }

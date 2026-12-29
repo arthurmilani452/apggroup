@@ -33,7 +33,7 @@ return function(t)
 
 	local function save(over: any?): any
 		local data: any = {
-			Wallet = 1000, Vault = 0, Parts = 0, House = 1, Fence = 0, Farm = 5, Stamina = 0, Treadmill = { Tier = 1, Level = 0, Bar = 0 },
+			Wallet = 1000, Vault = 0, Parts = 0, House = 1, Fence = 0, Farm = 5, Stamina = 0, Treadmill = { Tier = 1, Level = 20, Bar = 0 }, -- (120 km/h: o deserto)
 			Pistons = {}, Decoders = { Comum = 0, Raro = 0, Epico = 0 }, Blueprints = {}, Weapons = { Soco = 1, Chinelo = 1, TacoMadeira = 1 },
 			Escape = { Smoke = 0, Banana = 0, Skate = false }, Stats = {}, Tutorial = Config.Tutorial.Steps + 1,
 		}

@@ -363,6 +363,8 @@ nascem no Blender (`art/blender/Golpes.py` escreve o `Shared/WeaponClips.luau`).
   `34_esteira`, a `36_caixa` e a `37_alarme`, com um desenho do Pillow do que só aparece na tela do jogo) e o álbum.
 - `guardas.py` + `guardas.luau`: os guardas da casa (os cinco cachorros em cada jeito, a chegada na caixa, os seguranças vestidos, o voo do ladrão pela
   porta e a cena inteira em filme com os sons), pelas mesmas contas do jogo (`DogMoves`, `DogBox`, `KeeperActs`, `TossActs`).
+- `telacorre.luau`: a pessoa correndo pela avenida com o mapa de verdade e o `ModelCull` de verdade; conta o que aparece ou some de repente na vista e o
+  trabalho do pior quadro (o `corre_tela_spec` usa; aceita o texto de outra versão do script, para comparar antes e depois).
 - `telas.luau` + `telacao.luau`: os dublês do Roblox para montar uma tela inteira no Lune (o painel dos guardas) e tirar a árvore dela para a foto.
 - `telaabertura.luau`: a cena de abertura de verdade (o `Opening`, o `BodyAnim`, o `ClipCook` e os corpos do servidor) em cima dessas peças de mentira: quem são os
   policiais, onde pisa cada pé e o rosto de quem faz a reserva (é o que o `abertura_spec` confere).

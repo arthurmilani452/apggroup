@@ -55,6 +55,29 @@ return function(t)
 	end)
 	t.check(jumpy ~= nil and jumpy < 12, "aos trancos o tempo todo: liga (" .. tostring(jumpy) .. ")")
 
+	-- no computador é preciso engasgar mais: gravar a tela já derruba até uns 21 por segundo, e a pessoa ainda joga
+	local desk = Rules.Device(G, false)
+	t.eq(Rules.Device(G, true), G, "o celular fica com os números de sempre")
+	t.eq(Rules.Device(G, false), desk, "a mesma tabela toda vez")
+	t.check(desk.Slow == G.Desk.Slow and desk.Slow > G.Slow and desk.Need == G.Need and desk.Window == G.Window and desk.Top == G.Top, "o do computador muda só o que o Desk diz")
+	local function onDesk(fps: number): number?
+		local m, clock = Rules.Meter(), 0
+		while clock < 600 do
+			clock += 1 / fps
+			if Rules.Feed(m, 1 / fps, desk) then
+				return clock
+			end
+		end
+		return nil
+	end
+	for _, fps in { 60, 30, 27, 24, 21 } do
+		t.eq(onDesk(fps), nil, "computador a " .. fps .. " por segundo: não liga")
+	end
+	for _, fps in { 18, 15, 8 } do
+		local at = onDesk(fps)
+		t.check(at ~= nil and at < 11.5, "computador a " .. fps .. " por segundo: liga (" .. tostring(at) .. ")")
+	end
+
 	-- depois de ligar o medidor começa de novo: o segundo degrau precisa de outros segundos ruins
 	local m = Rules.Meter()
 	t.check(play(m, 60, steady(20)) ~= nil and m.Score == 0 and m.Time == 0, "ligou: zera")

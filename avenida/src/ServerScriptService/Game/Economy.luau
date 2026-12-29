@@ -17,6 +17,7 @@ local HomeGuardRules = require(ReplicatedStorage.Shared.HomeGuardRules)
 local ArmRules = require(ReplicatedStorage.Shared.ArmRules)
 local LookRules = require(ReplicatedStorage.Shared.LookRules)
 local PurchaseRules = require(ReplicatedStorage.Shared.PurchaseRules)
+local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
 local Pace = require(script.Parent.Pace)
 local Indoors = require(script.Parent.Indoors)
@@ -471,7 +472,7 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 	if kind == "Treadmill" then
 		-- o único lugar que escreve a velocidade: a da esteira (ou a do começo, para quem ainda não fez a primeira entrega: o Newcomer) mais a do
 		-- skate (a fuga); com o malote, vezes o SpeedMult da Carry; correndo com a capivara, a que o Race diz
-		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data)) + LevelRules.Legs(LevelRules.Level(data))
+		local speed = SpeedGate.Legs(data)
 		if Registry.Newcomer then
 			speed = Registry.Newcomer.Speed(player, speed)
 		end
@@ -480,6 +481,7 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 		local free = speed * (if Registry.Store and Registry.Store.SpeedTimes then Registry.Store.SpeedTimes(player) else 1)
 		character:SetAttribute("BaseWalkSpeed", speed)
 		character:SetAttribute("FreeWalkSpeed", free)
+		character:SetAttribute("Legs", SpeedGate.Legs(data)) -- as pernas dela, sem skate nem turbo: a polícia corre conforme elas (SpeedGate.Chase)
 		character:SetAttribute("SpeedLevel", TreadmillRules.LevelOf(data)) -- o efeito do pé que toda tela desenha (Stride)
 		local race = if Registry.Race then Registry.Race.Speed(player) else nil -- na corrida só valem as pernas (e 0 até a vez dele de sair)
 		local walk = (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)

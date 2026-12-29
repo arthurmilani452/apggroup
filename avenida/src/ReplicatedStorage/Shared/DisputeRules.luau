@@ -2,11 +2,11 @@
 	DisputeRules: o placar da DISPUTA de cada servidor, sem Roblox (o Lune testa). Uma linha por casa: { Id, Name, Plot, Farm, Income, Level?, Neighbor? }
 	(Farm = o nível da máquina; Income = o que ela imprime por segundo, sem passe nem bônus; Level = o nível da esteira). O servidor (Game/Crown) junta
 	as linhas e escreve no atributo Rows de ReplicatedStorage.Dispute; a lista de jogadores e a janela DISPUTA leem daqui.
-	  DisputeRules.Value(linha, tipo)       - o número que a tela mostra: "Farm" = dólares por segundo; "Speed" = km/h (nil = não concorre)
+	  DisputeRules.Value(linha, tipo)       - o número que a tela mostra: "Farm" = dólares por segundo; "Speed" = km/h, já com o nível da base (nil = não concorre)
 	  DisputeRules.Rank(linhas, tipo, id)   - { First, Of, Place?, Ahead?, Gap, Need?, Next?, Lead }: o primeiro, de quantos, em que lugar `id` está, quem
 	                                          está logo na frente, quanto falta para alcançar, em que nível passa (nil = o da frente já está no último);
 	                                          e, para o primeiro, quem vem atrás e a quanto
-	  DisputeRules.Shoe(linhas, dono)       - quem fica com o sapato de ouro: o maior nível de esteira (de 1 para cima). Empate: quem já o tinha
+	  DisputeRules.Shoe(linhas, dono)       - quem fica com o sapato de ouro: o maior km/h da tela, entre quem já treinou (nível 1 para cima). Empate: quem já o tinha
 	  DisputeRules.Told(agora, antes, treinou, id) - o sapato mudou de esteira: o que `id` lê (a chave do texto), ou nil. Só há o que dizer quando quem ficou
 	                                          com ele acabou de treinar: quem chega ao servidor já mais rápido, ou um vizinho, não passou ninguém
 	  DisputeRules.Rival(linhas, id)        - com quem `id` corre na esteira: quem está logo na frente dele; para o primeiro, quem vem logo atrás; nil = sozinho.
@@ -19,6 +19,7 @@
 
 local Formulas = require(script.Parent.Formulas)
 local LevelBook = require(script.Parent.LevelBook)
+local LevelRules = require(script.Parent.LevelRules)
 local TreadmillRules = require(script.Parent.TreadmillRules)
 
 local DisputeRules = {}
@@ -37,14 +38,20 @@ function DisputeRules.Value(row: Row, kind: string): number?
 		return number(row.Income)
 	end
 	local level = number(row.Level)
-	return if level then TreadmillRules.Shown(TreadmillRules.Speed(level)) else nil
+	return if level then TreadmillRules.Shown(TreadmillRules.Speed(level), row.Farm) else nil -- (Farm = o nível da base)
 end
 
--- o nível em que `kind` passa de `row`
-local function need(row: Row, kind: string): number?
+-- o nível em que `me` passa de `row` (a esteira dela conta com a base que ela tem)
+local function need(row: Row, kind: string, me: Row): number?
 	if kind == "Speed" then
-		local level = (row.Level :: number) + 1
-		return if TreadmillRules.Need(level - 1) then level else nil
+		local level, top = number(me.Level) or 0, DisputeRules.Value(row, kind) or 0
+		while TreadmillRules.Need(level) do
+			level += 1
+			if TreadmillRules.Shown(TreadmillRules.Speed(level), me.Farm) > top then
+				return level
+			end
+		end
+		return nil
 	end
 	for level = 1, LevelBook.Open do -- só o que já dá para comprar
 		if Formulas.FarmIncome(level) > row.Income then
@@ -81,7 +88,7 @@ function DisputeRules.Rank(rows: { Row }, kind: string, id: number): Rank
 			out.Place = place
 			if place > 1 then
 				local ahead = list[place - 1]
-				out.Ahead, out.Gap, out.Need = ahead.Row, ahead.Value - one.Value, need(ahead.Row, kind)
+				out.Ahead, out.Gap, out.Need = ahead.Row, ahead.Value - one.Value, need(ahead.Row, kind, one.Row)
 			elseif list[i + 1] then
 				out.Next, out.Lead = list[i + 1].Row, one.Value - list[i + 1].Value
 			end
@@ -94,7 +101,7 @@ end
 function DisputeRules.Shoe(rows: { Row }, holder: number?): Row?
 	local best: Row?, top = nil, 0
 	for _, row in rows do
-		local level = number(row.Level) or 0
+		local level = if (number(row.Level) or 0) >= 1 then DisputeRules.Value(row, "Speed") or 0 else 0
 		if level >= 1 and (level > top or level == top and best and (row.Id == holder or best.Id ~= holder and row.Plot < best.Plot)) then
 			best, top = row, level
 		end
@@ -140,7 +147,13 @@ function DisputeRules.Card(rows: { Row }, kind: string, id: number, holder: numb
 		out.Fill = math.clamp(mine / math.max(1, mine + rank.Gap), 0, 1)
 		out.Head = say("DISPUTE_PLACE", { n = rank.Place, of = rank.Of })
 		out.Line = say("DISPUTE_GAP", { n = rank.Gap, name = ahead.Name })
-		out.Tip = if rank.Need then say("DISPUTE_NEED", { level = rank.Need, name = ahead.Name }) else say("DISPUTE_TOP", { name = ahead.Name })
+		if rank.Need then
+			out.Tip = say("DISPUTE_NEED", { level = rank.Need, name = ahead.Name })
+		elseif kind == "Speed" and LevelRules.Kmh(1, ahead.Farm) > LevelRules.Kmh(1, me.Farm) then -- só treinando não dá: a base dele corre mais
+			out.Tip = say("DISPUTE_BASE", { name = ahead.Name })
+		else
+			out.Tip = say("DISPUTE_TOP", { name = ahead.Name })
+		end
 		return out
 	end
 	out.Fill = 1
@@ -152,7 +165,7 @@ function DisputeRules.Card(rows: { Row }, kind: string, id: number, holder: numb
 	elseif mineFirst and rank.Lead > 0 then
 		out.Line = say("DISPUTE_LEAD", { n = rank.Lead, name = other.Name })
 	else -- empatados: um nível a mais resolve
-		local level = need(me, kind)
+		local level = need(me, kind, me)
 		out.Line = say("DISPUTE_TIE", { name = other.Name })
 		out.Tip = if level then say("DISPUTE_NEED", { level = level, name = other.Name }) else nil
 	end

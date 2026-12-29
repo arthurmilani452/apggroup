@@ -41,6 +41,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local SpeedGate = require(Shared:WaitForChild("SpeedGate"))
 local RobberyRules = require(Shared:WaitForChild("RobberyRules"))
 local ShineRules = require(Shared:WaitForChild("ShineRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -223,7 +224,7 @@ local function start(target: Target, now: number): Session?
 	if not prompt then
 		return nil
 	end
-	local hold = prompt.HoldDuration
+	local hold = SpeedGate.Hold(prompt)
 	local caixa, scale = caixaOf(target)
 	local drawer, offset = drawerOf(caixa, scale)
 	local rest = {}
@@ -364,7 +365,7 @@ local function ready(target: Target, now: number): boolean?
 		return false
 	end
 	local spent = now - target.since
-	if (not act.Live and prompt.HoldDuration - spent < C.Short) or not RobStage.Can(character) then
+	if (not act.Live and SpeedGate.Hold(prompt) - spent < C.Short) or not RobStage.Can(character) then
 		return false
 	end
 	if who == localPlayer then
@@ -385,7 +386,7 @@ local function open(target: Target, now: number): Show?
 	RobHands.Yield(character)
 	local stage = RobStage.Play({
 		act = target.act, character = character, frame = frame, begin = begin,
-		hold = if target.act.Live then target.act.Hold else prompt.HoldDuration - (begin - target.since),
+		hold = if target.act.Live then target.act.Hold else SpeedGate.Hold(prompt) - (begin - target.since),
 		parts = parts, drawer = drawer, mine = mine, item = if target.register then nil else target.inst,
 	})
 	if not stage then

@@ -7,9 +7,10 @@
 	                                      Config.Map.ActiveZones pela faixa AvenueStartX + ZoneLength × (n − 1) em X, com
 	                                      |z| <= Config.Terrain.Edge.Side (o mundo todo entre os muros, não só as lojas)
 	  PoliceRules.Safe(x, z)              lugar seguro: a praça (distância da origem <= PlazaRadius) e tudo com ZoneAt == 0
-	  PoliceRules.Speed(zone)             WalkSpeed do policial da zona (Config.Police.Speed)
+	  PoliceRules.Speed(zone, legs?)      WalkSpeed do policial da zona (Config.Police.Speed); legs = as pernas de quem ele persegue: quanto mais
+	                                      ela treinou, mais ele corre (SpeedGate.Chase)
 	  PoliceRules.Health(zone)            a vida do policial da zona, e PoliceRules.Damage(zone), quanto a cassetada dele tira do fôlego
-	  PoliceRules.LevelToEscape(zone)     menor nível de esteira L com SpeedMult × (Base + Per × L) > Speed(zone): quem passa
+	  PoliceRules.LevelToEscape(zone)     menor nível de esteira L com SpeedMult × (Base + Per × L) > Speed(zone, as pernas dele): quem passa
 	                                      disso foge correndo (C-1)
 	  PoliceRules.Pick(officer, people, now)
 	                                      Id do alvo ou nil. Fora: quem está no tutorial, nocauteado, em lugar seguro ou fora
@@ -27,6 +28,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local SpeedGate = require(script.Parent.SpeedGate)
 
 local PoliceRules = {}
 
@@ -79,8 +81,8 @@ function PoliceRules.Safe(x: number, z: number): boolean
 	return PoliceRules.ZoneAt(x, z) == 0
 end
 
-function PoliceRules.Speed(zone: number): number
-	return P.Speed[zone]
+function PoliceRules.Speed(zone: number, legs: number?): number
+	return SpeedGate.Chase(zone, legs)
 end
 
 function PoliceRules.Health(zone: number): number
@@ -92,11 +94,10 @@ function PoliceRules.Damage(zone: number): number
 end
 
 function PoliceRules.LevelToEscape(zone: number): number
-	local speed = PoliceRules.Speed(zone)
 	local T = Config.Treadmill
 	local level = 0
 	-- o EPS evita que 0,75 × 20 = 15,000000000000002 conte como "mais rápido que 15"
-	while Config.Carry.SpeedMult * (T.Base + T.Per * level) <= speed + EPS do
+	while Config.Carry.SpeedMult * (T.Base + T.Per * level) <= PoliceRules.Speed(zone, T.Base + T.Per * level) + EPS do
 		level += 1
 	end
 	return level

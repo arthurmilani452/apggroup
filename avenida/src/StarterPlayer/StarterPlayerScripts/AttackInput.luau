@@ -12,6 +12,7 @@
 	  • Trocar de arma, as balas e a espera de cada golpe aparecem na WeaponBar.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -206,9 +207,10 @@ function AttackInput.Start(gui: ScreenGui)
 		task.spawn(onCharacter, player.Character)
 	end
 
-	-- PC: clique esquerdo sem ferramenta = Soco (com ferramenta, quem manda é o Activated dela)
+	-- PC e console: clique esquerdo ou gatilho da direita sem ferramenta = Soco (com ferramenta, quem manda é o Activated dela)
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or touchOnly or input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+		local pad = input.KeyCode == Enum.KeyCode.ButtonR2 and GuiService.SelectedObject == nil -- no controle, o gatilho da direita (com ferramenta, o Roblox mesmo a usa)
+		if processed or (touchOnly and not pad) or not (pad or input.UserInputType == Enum.UserInputType.MouseButton1) then
 			return
 		end
 		if not equippedTool() then

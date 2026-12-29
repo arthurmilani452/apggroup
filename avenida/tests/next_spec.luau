@@ -12,7 +12,7 @@ return function(t)
 
 	local function snap(over: any?)
 		local s: any = {
-			Wallet = 0, Vault = 0, VaultCap = 1200, Income = 4, Parts = 0, House = 1, Fence = 0, Farm = 2, Stamina = 0, Treadmill = { Tier = 1, Level = 0, Bar = 0 },
+			Wallet = 0, Vault = 0, VaultCap = 1200, Income = 4, Parts = 0, House = 1, Fence = 0, Farm = 2, Stamina = 0, Treadmill = { Tier = 1, Level = 80, Bar = 0 }, -- (corre o que qualquer zona pede: aqui quem escolhe a loja é a arma)
 			Weapons = { Soco = 1, Chinelo = 1 }, Blueprints = {}, Trophies = TrophyRules.Encode({}), Tutorial = 6, Delivered = 5,
 		}
 		for k, v in over or {} do
@@ -47,6 +47,8 @@ return function(t)
 	t.eq(x.Rate, 4 + x.Take / x.Trip, "por segundo: a máquina e os roubos")
 	x = Rules.Pace(snap({ Weapons = { Soco = 1 } }), {})
 	t.eq(x.Trip .. " " .. x.Take, C.Trip .. " " .. Config.Shops.Pastelaria.Money, "só com o soco, a Pastelaria")
+	x = Rules.Pace(snap({ Treadmill = { Tier = 1, Level = 4, Bar = 0 } }), {})
+	t.eq(x.Trip .. " " .. x.Take, C.Trip .. " " .. Config.Shops.Pastelaria.Money, "com o Chinelo, mas correndo 88 km/h: a praia pede 90, e a conta é a da Pastelaria")
 	x = Rules.Pace(snap(), { { At = 100, Money = 60 }, { At = 160, Money = 240 }, { At = 200, Money = 60 } })
 	t.eq(x.Trip, 50, "a média das voltas dela")
 	t.eq(x.Take, 120, "a média do que ela trouxe")

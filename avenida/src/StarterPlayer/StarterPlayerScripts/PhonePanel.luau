@@ -21,6 +21,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
+local SpeedGate = require(Shared:WaitForChild("SpeedGate"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MissionRules = require(Shared:WaitForChild("MissionRules"))
 local RaceRules = require(Shared:WaitForChild("RaceRules"))
@@ -30,6 +32,7 @@ local ShopView = require(Shared:WaitForChild("ShopView"))
 local MissionBoard = require(script.Parent:WaitForChild("MissionBoard"))
 local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
+local PrizeWords = require(script.Parent:WaitForChild("PrizeWords"))
 local RouteGuide = require(script.Parent:WaitForChild("RouteGuide"))
 local Skin = require(script.Parent:WaitForChild("Skin"))
 local Toy = require(script.Parent:WaitForChild("Toy"))
@@ -57,6 +60,7 @@ local LEFT, CENTER = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center
 local WHITE = Color3.new(1, 1, 1)
 
 local weapons: any = nil
+local kmh = 0 -- a velocidade que a tela dela mostra
 local missions: any = nil -- State.Missions; sem ele (tutorial, servidor antigo) o celular é só os golpes, sem abas
 local shell: PanelKit.PanelShell? = nil
 local redraw: (() -> ())? = nil -- só com a aba MISSÕES aberta
@@ -270,7 +274,8 @@ local function place(tile: Tile, box: { number })
 	local top = y + nameH + (if beside then 8 else 4)
 	room = bottom - actH - top - 10
 	if heist then
-		Bits.Text(button, "Prize", "$" .. PanelKit.Full(heist.Money), if beside then 60 else S.PrizeH, { x, top, wide, if beside then room else S.PrizeH }, { TextColor3 = C.Gain, StrokeThickness = 4, TextXAlignment = align })
+		-- o que o golpe paga a quem tem a base neste nível (LevelRules.Loot), como na entrega
+		Bits.Text(button, "Prize", PrizeWords.Money(math.floor(heist.Money * LevelRules.Loot(Players.LocalPlayer:GetAttribute("BaseLevel") :: any) + 0.5)), if beside then 60 else S.PrizeH, { x, top, wide, if beside then room else S.PrizeH }, { TextColor3 = C.Gain, StrokeThickness = 4, TextXAlignment = align })
 	elseif not tile.Wanted then -- a base e o Ferro-Velho: para que servem
 		Bits.Text(button, "Prize", Locale.T("PHONE_ABOUT_" .. tile.Goal), if beside then 25 else Bits.Small, { x, top, wide, if beside then room else S.PrizeH + 4 }, { Font = UI.NumberFont, StrokeThickness = 2, Lines = if beside then 4 else 2, TextXAlignment = align })
 	end
@@ -308,7 +313,7 @@ local function suggestion(): HeistBook.Heist?
 	return if RouteGuide.Playing()
 		then HeistBook.Pick(weapons, function(h)
 			return RouteGuide.StateOf(h) == "open"
-		end)
+		end, kmh)
 		else nil
 end
 
@@ -329,10 +334,13 @@ local function refresh(tiles: { Tile }, map: any)
 				tile.Weapon.Visible = not HeistBook.Ready(heist, weapons)
 			end
 		end
-		local open = state == "open"
+		local slow = heist ~= nil and not SpeedGate.May(tile.Goal, kmh)
+		local open = state == "open" and not slow
 		local best = open and not mine and pick ~= nil and pick.Id == tile.Goal
 		if mine then
 			tile.Set("Perigo", Locale.T("PHONE_CANCEL"))
+		elseif slow then
+			tile.Set("Off", Locale.T("PHONE_SPEED", { need = SpeedGate.Need(tile.Goal) })) -- quanto correr para roubar ali
 		elseif open then
 			tile.Set(if best then "Dinheiro" else "Raro", Locale.T("PHONE_GO"))
 		else
@@ -382,6 +390,9 @@ local function go(goal: string, heist: HeistBook.Heist?, picture: GuiObject)
 		elseif state ~= "open" then
 			PanelKit.Toast("PHONE_CLOSED_TOAST", "bad", { shop = RouteGuide.Name(goal), time = Locale.Time(left or 0) })
 			return
+		elseif not SpeedGate.May(goal, kmh) then
+			PanelKit.Toast("ROB_SLOW", "bad", { now = kmh, need = SpeedGate.Need(goal) })
+			return
 		end
 	end
 	RouteGuide.Fly(RouteGuide.Icon(goal), picture.AbsolutePosition, picture.AbsoluteSize)
@@ -411,7 +422,7 @@ end
 
 function PhonePanel.Update(snapshot: any)
 	if type(snapshot) == "table" then
-		weapons = snapshot.Weapons
+		weapons, kmh = snapshot.Weapons, SpeedGate.Kmh(snapshot)
 		local before = missions
 		missions = if type(snapshot.Missions) == "table" then snapshot.Missions else nil
 		if missions then

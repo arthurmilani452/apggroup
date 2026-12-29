@@ -29,6 +29,7 @@ local LevelRules = require(script.Parent.LevelRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NatalRules = require(script.Parent.NatalRules)
 local ShopView = require(script.Parent.ShopView)
+local SpeedGate = require(script.Parent.SpeedGate)
 local TrophyRules = require(script.Parent.TrophyRules)
 
 local NextRules = {}
@@ -61,11 +62,11 @@ end
 -- O passo da pessoa
 ---------------------------------------------------------------------
 
--- a loja que mais paga entre as que a arma dela encara
-local function shopOf(weapons: any): HeistBook.Heist
+-- a loja que mais paga entre as que a arma e as pernas dela encaram
+local function shopOf(weapons: any, kmh: number): HeistBook.Heist
 	local best: any = nil
 	for _, heist in HeistBook.List() do
-		if not heist.Big and HeistBook.Ready(heist, weapons) then
+		if not heist.Big and HeistBook.Ready(heist, weapons, kmh) then
 			best = heist
 		end
 	end
@@ -74,8 +75,8 @@ end
 
 function NextRules.Pace(snap: any, trips: { Trip }): Pace
 	local s = if type(snap) == "table" then snap else {}
-	local shop = shopOf(s.Weapons)
-	local trip, take = C.Trip + C.TripZone * (shop.Danger - 1), shop.Money
+	local shop = shopOf(s.Weapons, SpeedGate.Kmh(s))
+	local trip, take = C.Trip + C.TripZone * (shop.Danger - 1), shop.Money * LevelRules.Loot(LevelRules.Level(s)) -- o que o golpe paga a ela
 	local gaps, money = 0, 0
 	for i, one in trips do
 		money += one.Money
@@ -138,6 +139,7 @@ end
 
 local function missions(list: { Prize }, snap: any, x: Pace)
 	local state = snap.Missions
+	local take = x.Take / LevelRules.Loot(LevelRules.Level(snap)) -- a missão de levar dinheiro conta em preço de loja, sem o nível da base (Game/Carry)
 	if type(state) ~= "table" or type(state.List) ~= "table" then
 		return
 	end
@@ -154,7 +156,7 @@ local function missions(list: { Prize }, snap: any, x: Pace)
 			local text = MISSION[m.Kind]
 			prize.Key = if text then (if left == 1 then text.One else text.Many) else "NEXT_OTHER"
 			if m.Kind == "Dinheiro" then
-				prize.Money, prize.Seconds = left, math.ceil(left / math.max(1, x.Take)) * x.Trip
+				prize.Money, prize.Seconds = left, math.ceil(left / math.max(1, take)) * x.Trip
 			elseif m.Kind == "Esteira" then
 				prize.Seconds = left + C.Home
 			elseif m.Kind == "Fuga" then

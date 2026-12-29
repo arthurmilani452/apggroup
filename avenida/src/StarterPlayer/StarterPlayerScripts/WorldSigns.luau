@@ -188,7 +188,9 @@ local function buildTreadmillScreen(gui: Instance)
 		local level = math.floor(tonumber(model:GetAttribute("Level")) or 0)
 		local skin = model:GetAttribute("Skin") or "" -- o nome é o do modelo que entrou de verdade
 		setText(title :: TextLabel, Locale.T("TREADMILL_TITLE", { name = Locale.T(TreadmillLook.NameKey(TreadmillLook.Stage(level), nil, skin)), level = level }))
-		local value = TreadmillRules.Shown(TreadmillRules.Speed(level))
+		local plot = model:FindFirstAncestor("Built") -- Treadmill -> Built -> o terreno, que diz o nível da base
+		local base = plot and plot.Parent and tonumber(plot.Parent:GetAttribute("BaseLevel"))
+		local value = Format.Digits(TreadmillRules.Shown(TreadmillRules.Speed(level), base or 1), if Locale.Language() == "pt" then "." else ",")
 		setText(speed :: TextLabel, Locale.T(if TreadmillRules.Need(level) == nil then "TREADMILL_SPEED_MAX" else "TREADMILL_SPEED", { speed = value }))
 		local size = UDim2.fromScale(TreadmillRules.Progress(level, tonumber(model:GetAttribute("Bar")) or 0), 1)
 		if (fill :: GuiObject).Size ~= size then

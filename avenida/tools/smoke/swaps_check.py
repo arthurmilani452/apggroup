@@ -33,13 +33,13 @@ game_check.py), cria modelos de teste em Models3D e âncoras de teste no Workspa
  10. a Hitbox (revisão final, I1): a da âncora A, invisível e colidindo, segura golpe e tiro (CombatRules.SeeThrough falso, com o
      Hitbox = true que o Combat manda);
  11. gráficos baixos (revisão final, I3): o ModelCull.luau DE VERDADE num ModuleScript, com o jogador local trocado por uma pasta
-     falsa (atributo LowGfx) e a câmera por uma tabela com o CFrame. Com o LowGfx ligado e a câmera em A: o clone de K (a 600
+     falsa (atributo LowGfx) e a câmera por uma tabela com o CFrame. Com o LowGfx ligado e a câmera em A: o clone de K (a 700
      studs) sai do mapa (Parent nil) e o de A, F e H (perto) fica; a Hitbox de K continua no lugar e colidindo; a parede de H
      (a casca a WallModelAlpha) fica com LocalTransparencyModifier 1, colidindo e com a mesma Transparency; o modelo de L chega
      atrasado (LoadAsset lento) com L longe: o Swaps troca e o ModelCull tira o clone do mapa; a câmera pula para perto de K e
      L: na hora K e L voltam (o mesmo clone) e A e H saem, e F (com Pivot_, peça que se mexe) nunca sai; LowGfx desligado:
      tudo volta (o mesmo clone de antes em A) e a parede de H fica com LocalTransparencyModifier 0. E a loja de teste (Fachada, uma
-     parede com letreiro e um item que gira, em Workspace.SmallShops, a 600 studs) some e volta inteira com a fachada dela: a parede e o
+     parede com letreiro e um item que gira, em Workspace.SmallShops, a 700 studs) some e volta inteira com a fachada dela: a parede e o
      item apagados só na tela, no mesmo lugar, o letreiro com o MaxDistance curto, o atributo Folded; na volta, tudo como estava; e o
     item cujo modelo chega com a loja já apagada (servidor novo) se apaga também;
  12. nenhum erro nem aviso no LogService.
@@ -211,20 +211,20 @@ local onlyBlock = Instance.new("SurfaceGui")
 onlyBlock:SetAttribute("BlockOnly", true)
 onlyBlock.Parent = H.Wall
 -- gráficos baixos (item 11): K longe, com o modelo pronto; L longe, com o modelo atrasado
-local K = newAnchor("K", "TesteSwap", nil, CFrame.new(610, 0, 20))
-local Lt = newAnchor("L", "TesteCullTarde", nil, CFrame.new(610, 0, 60))
+local K = newAnchor("K", "TesteSwap", nil, CFrame.new(710, 0, 20))
+local Lt = newAnchor("L", "TesteCullTarde", nil, CFrame.new(710, 0, 60))
 -- a loja de teste, longe: a fachada, a parede com um letreiro e o item que gira
 local shop = Instance.new("Model")
 shop.Name = "TesteLoja"
-newAnchor("Fachada", "TesteSwap", nil, CFrame.new(610, 0, 90)).Parent = shop
-newPart(shop, "Parede", Vector3.new(6, 4, 1), CFrame.new(610, 2, 95))
+newAnchor("Fachada", "TesteSwap", nil, CFrame.new(710, 0, 90)).Parent = shop
+newPart(shop, "Parede", Vector3.new(6, 4, 1), CFrame.new(710, 2, 95))
 Instance.new("SurfaceGui").Parent = shop.Parede
-local gem = newAnchor("Item", "TesteGiro", nil, CFrame.new(606, 0, 94))
+local gem = newAnchor("Item", "TesteGiro", nil, CFrame.new(706, 0, 94))
 gem:SetAttribute("Pivot_Roda", Vector3.new(0, 3, 0))
 gem:SetAttribute("Axis_Roda", Vector3.new(0, 0, 1))
 gem.Parent = shop
 -- e um que gira, mas cujo modelo chega atrasado, com a loja já apagada de longe
-local slow = newAnchor("ItemTarde", "TesteCullTarde", nil, CFrame.new(602, 0, 94))
+local slow = newAnchor("ItemTarde", "TesteCullTarde", nil, CFrame.new(702, 0, 94))
 slow:SetAttribute("Pivot_Roda", Vector3.new(0, 3, 0))
 slow:SetAttribute("Axis_Roda", Vector3.new(0, 0, 1))
 slow.Parent = shop
@@ -443,7 +443,7 @@ do
 	r.lateHidden = has(Lt) == nil
 	r.slowFar = slowNow()
 	-- a câmera pula para perto de K e L: na hora (a volta toda num quadro)
-	_G.CullTestCamera = { CFrame = CFrame.new(610, 5, 40) }
+	_G.CullTestCamera = { CFrame = CFrame.new(710, 5, 40) }
 	task.wait(0.3)
 	r.shopBack, r.slowBack = shopNow(), slowNow()
 	r.jump = { K = has(K) == before.K, L = has(Lt) ~= nil, A = has(A) == nil, H = has(H) == nil, F = has(F) == before.F }
@@ -566,7 +566,7 @@ def check(out):
         + (f": {cull.get('startErr')}" if cull.get("startErr") else ""))
     near_ok = cull.get("near") or {}
     row(cull.get("farHidden") is True and all(near_ok.get(k) for k in "AFH"),
-        f"gráficos baixos: o clone de K (a 600 studs) sai do mapa e os de perto ficam ({near_ok})")
+        f"gráficos baixos: o clone de K (a 700 studs) sai do mapa e os de perto ficam ({near_ok})")
     row(cull.get("farHitbox") is True and cull.get("farSwapped") is True, "gráficos baixos: a Hitbox de K fica no lugar e colidindo")
     row(cull.get("shellLtm") == 1 and cull.get("shellCollide") is True and abs(cull.get("shellTransparency", -1) - alpha) < 1e-6,
         f"gráficos baixos: a casca de H some só da tela (LocalTransparencyModifier {cull.get('shellLtm')}), colidindo e com a "

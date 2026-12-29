@@ -33,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
 local Config = require(Shared:WaitForChild("Config"))
+local SpeedGate = require(Shared:WaitForChild("SpeedGate"))
 local RobGestures = require(Shared:WaitForChild("RobGestures"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -417,9 +418,10 @@ local function begin(who: Player, prompt: ProximityPrompt, since: number, driven
 	local key = prompt:GetAttribute("ActionKey") or prompt.Name
 	local box, size = boxOf(prompt)
 	local mine = who == localPlayer
+	local hold = SpeedGate.Hold(prompt)
 	grips[who] = {
 		who = who, prompt = prompt, key = key, act = RobGestures.For(key, item and item:GetAttribute("Rarity")), mine = mine, driven = driven == true,
-		since = since, hold = if prompt.HoldDuration > 0 then prompt.HoldDuration else Config.Hacker.Session,
+		since = since, hold = if hold > 0 then hold else Config.Hacker.Session,
 		before = carrying(who.Character), done = nil, proud = false, sure = driven == true, stage = nil, clip = nil, of = nil, retry = 0,
 		box = box or CFrame.identity, size = size, from = nil, spot = Vector3.zero, offset = Vector3.zero, extra = 0, walk = 0, turn = 0, near = 0, pinned = nil,
 		wheel = nil, spun = 0, hand = nil,

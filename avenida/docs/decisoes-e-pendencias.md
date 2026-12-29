@@ -1665,3 +1665,20 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Dois acertos nos testes, nenhum no jogo:** a conferência das peças passava do tempo do Roblox e agora carrega oito de cada vez; a prévia contava os estandartes como se fossem casas.
 - **Não conferido:** jogador de verdade, celular de verdade e a câmera do primeiro tesouro numa tela de verdade. Depois de publicar: ver se a contagem dos eventos voltou e comparar quanto tempo quem chega fica.
 - **Volta atrás:** 425 (a11a81e).
+
+## O mapa que "bugava" indo para a frente (29/12/2026, na versão 427)
+
+- **O pedido do dono:** "tem umas horas quando estou indo pra frente o mapa está bugando".
+- **O que se mediu, com o mapa de verdade e o script de verdade fora do Roblox (`tests/corre_tela_spec`):** com os gráficos leves, que ligam sozinhos abaixo de 25 quadros por segundo, uns 34 modelos por segundo apareciam de uma vez na frente de quem corre, em trancos de até 500 peças num quadro só. Na hora em que eles ligavam, de 50 a 130 modelos por segundo sumiam na vista por sete segundos.
+- **O que mudou:** o modelo que volta acende em meio segundo, e o que some na vista se apaga aos poucos; atrás da câmera sai na hora. O trabalho fica espalhado: no máximo 60 peças por quadro. No computador, quem corre recebe tudo um pouco antes, os gráficos leves desenham mais longe (`Config.LowGfxDesk`) e só ligam sozinhos abaixo de 20 quadros por segundo. Eles ficam uns 30% mais pesados que antes no computador, e ainda bem mais leves que o jogo normal.
+- **O celular** desenha o mesmo que antes, ou um pouco menos.
+- **O que não está provado:** que era isto que o dono via. A gravação mostra de 21 a 27 quadros por segundo, mas não diz se os gráficos leves estavam ligados. Falta ver numa tela de verdade.
+- **Outros suspeitos, sem mudança:** a entrada e a saída da Cidade Neon (x = 765 e 1005), onde o sol anda até 12 horas em 1,5 segundo e as seis imagens do céu trocam de uma vez, sem carregar antes; a qualidade automática do próprio Roblox, que também corta o que está longe; a neve, que nasce transparente a até 45 studs da câmera: quem corre a 54 por segundo passa por ela antes de ela aparecer inteira.
+
+## A versão 427 (29/12/2026, publicada às 01:51 UTC): console e o mapa que não surge do nada
+
+- **Autorização:** o dono escreveu "pode postar" para o pacote do console, junto com o conserto do mapa.
+- **Console:** soco no gatilho da direita, o desenho do botão do controle no MENU, margem para a TV que corta as beiradas e sem a janela do chat na TV.
+- **Conferido:** 233 regras; 92 testes do construtor do mapa; na 427 escondida, 21 conferências sem falha: o controle (10 pontos), o jogo inteiro (302), as telas (171), a entrada (158), as armas (136), a casa (80), o carro-forte (41), a loja (43), a comunidade (43), a esteira (44), os tesouros (41), o robô (47), os veículos (32), o começo (31), os botões (33), as peças e as placas. A dos modelos falhou uma vez porque a peça de teste ficava a 460 studs, e no computador os gráficos leves agora vão até 500; com a peça mais longe, passou. No ar, 492 scripts iguais aos testados.
+- **Não conferido:** console de verdade e controle de verdade (só um controle de mentira); se o que o dono via era isto.
+- **Volta atrás:** 426 (68b4cb9).

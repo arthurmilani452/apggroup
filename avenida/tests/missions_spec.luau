@@ -7,8 +7,9 @@ return function(t)
 	local C = Config.Missions
 
 	local GUNS = { "Soco", "Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue" } -- a arma sugerida de cada zona
+	local RUNS = { 0, 5, 20, 33, 45 } -- e o nível de esteira que ela pede
 	local function profile(zone: number, farm: number, over: any?)
-		local p: any = { Wallet = 0, Vault = 0, Parts = 0, House = 1, Fence = 0, Farm = farm, Stamina = 0, Treadmill = { Tier = 1, Level = 0, Bar = 0 }, Pistons = {}, Decoders = {}, Blueprints = {}, Weapons = {}, Stats = {} }
+		local p: any = { Wallet = 0, Vault = 0, Parts = 0, House = 1, Fence = 0, Farm = farm, Stamina = 0, Treadmill = { Tier = 1, Level = RUNS[zone], Bar = 0 }, Pistons = {}, Decoders = {}, Blueprints = {}, Weapons = {}, Stats = {} }
 		for i = 1, zone do
 			p.Weapons[GUNS[i]] = 1
 		end

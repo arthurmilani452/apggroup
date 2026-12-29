@@ -1300,6 +1300,12 @@ Config.Upgrades = {
 	Stamina = { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 },
 }
 
+-- A VELOCIDADE MÍNIMA para roubar (dono, 29/12: "para roubar os lugares a pessoa tinha que estar em tal velocidade"; contas no Shared/SpeedGate). Min =
+-- os km/h que cada zona pede, no número que a tela mostra (0 = livre: a primeira zona é de quem está começando). A cada Step km/h acima do mínimo, o
+-- tempo de segurar cai Cut, até Least do normal. E a polícia acompanha: cada stud/s que a pessoa tem acima do mínimo dá Chase stud/s ao policial (a
+-- metade: quem treina ainda foge, mas nunca fica fácil)
+Config.SpeedGate = { Min = { 0, 90, 120, 145, 170, 200 }, Step = 10, Cut = 0.05, Least = 0.5, Chase = 0.5 }
+
 -- Esteira de velocidade de cada base (parte D, D-2; regras no Shared/TreadmillRules): WalkSpeed = Base + Per por nível, até
 -- MaxLevel; Kmh = quantos km/h a tela mostra para cada stud/s (80 no nível 0, +2 por nível, 240 no 80: TreadmillRules.Shown);
 -- o nível n pede NeedBase × NeedGrowth^n de barra; correndo na esteira a barra enche FillPerSecond por segundo vezes
@@ -1777,15 +1783,20 @@ Config.UI = {
 		CloseSize = 50,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
-		-- MINHA BASE: a janela é a casa, com um cartão por melhoria (mais estreito que NarrowW, com o celular em pé, dois por linha). Embaixo da faixa, as telhas
-		-- (toy_telhado) e a chaminé; no pé, o muro de tijolo com o cofre e a grama (toy_grama), que passam um pouco da janela. Top: onde começam os cartões,
-		-- embaixo das telhas; Foot: quanto o muro ocupa do miolo; Low: desce mais que as outras, para a chaminé. Chimney: Show = quantas linhas do desenho
-		-- aparecem em cima da faixa; Clear = os pontos de tela que sobram em cima dela
+		-- MINHA BASE: a janela é a casa. Embaixo da faixa, as telhas (toy_telhado) e a chaminé; no pé, o muro de tijolo com o cofre e a grama (toy_grama), que
+		-- passam um pouco da janela. Top: onde começa o miolo, embaixo das telhas; Foot: quanto o muro ocupa dele; Low: desce mais que as outras, para a chaminé.
+		-- Chimney: Show = quantas linhas do desenho aparecem em cima da faixa; Clear = os pontos de tela que sobram em cima dela
 		Base = {
-			W = 1060, H = 596, TallH = 1370, Low = 11, NarrowW = 800, Gap = 12, RowGap = 18, CardH = 356, CardW = 290, Top = 36, Foot = 108,
-			Window = 172, Icon = 130, Machine = 152, LookW = 138, LookH = 44, ButtonH = 56, TubeH = 20, StatsH = 58,
+			W = 1040, H = 596, TallH = 1104, Low = 11, NarrowW = 800, Gap = 12, Top = 38, Foot = 108, StatsH = 58,
+			-- o cartão grande (o que sobra da escada e da coluna da direita): a base de hoje (Now) e, maior, a do próximo nível (Next), cada uma em cima da placa
+			-- dela; do lado (Side), as novidades (ChipH) e o preço (ButtonH). Em pé (mais estreita que NarrowW), as duas crescem Grow e o resto vai para baixo
+			Now = { W = 168, Pic = 130, PlateH = 60 }, Next = { W = 268, Pic = 188, PlateH = 46 }, Arrow = 56, Side = 372, ChipH = 58, ButtonH = 82, Grow = 1.28,
+			-- a escada dos 30 níveis: StairsH = a altura da faixa; Step = a altura do primeiro degrau e a do último; Split = de um minério para o outro
+			StairsH = 94, Step = { 14, 53 }, Split = 8, Marker = 42, Lock = 30,
+			Rail = 102, RailTall = 92, -- a coluna da direita (o fôlego e os álbuns); em pé vira uma fileira desta altura
+			-- a folha com os retratos dos 30 níveis (AssetIds.toy_niveis): Cell = o lado de cada quadro; Cols = quantos por linha. Do 1 ao 30, da esquerda para a direita
+			Levels = { Cell = 170, Cols = 6 },
 			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, Rect = { 780, 0, 110, 88 }, Show = 64, Min = 0.3, Max = 0.62, Clear = 8 }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
-			Tones = { House = "Raro", Fence = "Lendario", Farm = "Dinheiro", Treadmill = "Epico", Stamina = "Evento" },
 		},
 		-- FERRO-VELHO (JunkShop): a parede de peças, o balcão da escolhida e as quatro abas no pé. No celular a escala é 0,55: texto com 22 ou mais aqui
 		-- dá 12 px na tela
@@ -4947,8 +4958,8 @@ Config.Critters = {
 -- (montanha, vulcão, prédio, guindaste) só some quando fica pequeno na tela. Volta a até essa distância e some só CullMargin
 -- studs depois dela (não pisca na borda). ModelCullRange = 300 é o raio da conta "por vista" do celular (VIEW_RADIUS do
 -- test_swap_triangle_budget, decisão R32): com gráficos baixos a tela desenha perto do que essa conta mede (no pior centro de
--- zona, uns 520.000 triângulos de âncoras em vez dos 1.056.000 de todas). A tela olha CullPerFrame âncoras por quadro (uma
--- volta no mapa em menos de 1 s; a câmera que anda mais que CullMargin numa volta faz olhar todas de uma vez). A colisão nunca
+-- zona, uns 520.000 triângulos de âncoras em vez dos 1.056.000 de todas). A tela olha pelo menos CullPerFrame âncoras por quadro
+-- (a volta inteira e o jeito de sumir e voltar são do Config.CullSmooth, mais abaixo). A colisão nunca
 -- muda (a Hitbox e as peças em blocos ficam); as âncoras com peça que se mexe (Pivot_<Rótulo>) não somem; a casca quase
 -- invisível das lojas e das portas (Config.Combat.WallModelAlpha, que colide e segura tiro no servidor) some só da tela.
 -- More = o segundo degrau, só do automático (Config.AutoGfx): o mesmo corte, mais perto. Ease = quando ele liga sozinho, a distância vai fechando de
@@ -4965,11 +4976,13 @@ Config.LowGfx = {
 --   é ruim se Share do tempo foi em quadro lento (vale 2 se a média passou de Awful), e boa se não (desconta 1). Com Need pontos, sobe um degrau: o LowGfx e,
 --   se continuar, o LowGfxMore. Um quadro de Gone segundos ou mais é o app que foi para trás, ou o mapa chegando: a janela recomeça.
 --   Settle = os primeiros segundos com o boneco na mão não contam; Rest = nem os de depois de um degrau; Back = nem os de quem voltou para o app.
+--   Desk = o que muda no computador: só abaixo de 20 por segundo. Entre 20 e 25 ainda dá para jogar, e só gravar a tela já derruba até aí.
 --   Sure = em quantas visitas o mesmo aparelho precisa engasgar para já entrar leve; a escolha à mão nos Ajustes vale na hora, vale sempre e fica guardada.
 --   Rate = recados por segundo que o servidor aceita; Event = o nome no analytics (valor: o degrau; campos: como ligou e se é tela de toque).
 Config.AutoGfx = {
 	Enabled = true, Slow = 0.04, Window = 2, Share = 0.5, Awful = 0.08, Need = 5, Gone = 1, Settle = 8, Rest = 8, Back = 3, Top = 2, Sure = 2,
 	Rate = 0.5, Event = "grafico_leve",
+	Desk = { Slow = 0.05 },
 }
 
 -- O miúdo de longe (o mesmo ModelCull, com qualquer gráfico): flor, arbusto, cone, pedra e banco, com o maior lado de até Size studs, somem da
@@ -4977,6 +4990,27 @@ Config.AutoGfx = {
 -- a vista mais cheia do mapa perde uns 30.000 triângulos. Scan = quantas peças do mapa a primeira varredura olha por quadro (não trava a entrada).
 -- Crowd = a distância enquanto um grandão está na rua (o carro-forte, o Delegado Robô): o miúdo de longe dá o lugar dele no peso da vista.
 Config.Details = { Size = 5, ModelCullRange = 170, SizeFactor = 0, CullMargin = 25, Scan = 1500, Crowd = 110 }
+
+-- Os gráficos leves no COMPUTADOR (sem tela de toque): o mesmo corte do Config.LowGfx, mais longe, e o prédio só some bem pequeno. A tela é grande, e o que
+-- aparece de repente se vê muito mais. Correndo pela avenida, o primeiro degrau tem uns 65% das peças do jogo normal e o segundo, uns 55% (no celular, 50% e
+-- 45%: conta do tools/preview/telacorre).
+Config.LowGfxDesk = {
+	ModelCullRange = 400, SizeFactor = 15, CullMargin = 40,
+	More = { ModelCullRange = 240, SizeFactor = 10, CullMargin = 30 },
+}
+
+-- COMO um modelo some e volta (o ModelCull, com qualquer gráfico): nada pula na frente de quem corre (dono, 28/12: "indo pra frente o mapa está bugando").
+--   Round = a volta em todas as âncoras leva isto (s), um pouco por quadro. Jump = a câmera que anda mais que isto num quadro só (studs) pulou: nasceu, voltou
+--   para a base, a cena de uma loja. Aí vale na hora, o mais perto primeiro. Show = quantas peças entram no mapa ou saem dele por quadro; Cut = no pulo.
+--   In e Out = quanto demora para acender e para apagar (s), em Steps passos; Room e OutRoom = quantas peças fazem isso ao mesmo tempo (o resto espera a vez).
+--   Near = mais perto que isto (studs) não acende aos poucos: já entra inteiro. Só o que está na vista se apaga aos poucos; atrás da câmera sai na hora.
+--   Lead = no computador, quem corre vê o que estaria à vista daqui a Lead segundos (no máximo LeadMax studs a mais): quando chega na distância de sempre, o
+--   modelo já está inteiro. O celular não adianta nada: acende a partir da distância de sempre e não desenha nem uma peça a mais que antes.
+Config.CullSmooth = {
+	Round = 0.5, Jump = 60, Show = 60, Cut = 600,
+	In = 0.5, Out = 0.35, Steps = 10, Room = 300, OutRoom = 500, Near = 60,
+	Lead = 1, LeadMax = 60,
+}
 
 -- Eventos de analytics (GDD 14)
 Config.Analytics = {

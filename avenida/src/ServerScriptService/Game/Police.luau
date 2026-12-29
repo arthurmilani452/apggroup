@@ -263,6 +263,13 @@ end
 -- Corpo
 ---------------------------------------------------------------------
 
+-- as pernas de quem ele persegue (o Economy escreve no personagem)
+local function legsOf(player: any): number?
+	local character = player.Character
+	local legs = character and character:GetAttribute("Legs")
+	return if type(legs) == "number" then legs else nil
+end
+
 local function patrolSpeed(zone: number): number
 	return math.min(P.Patrol, PoliceRules.Speed(zone) * PATROL_MULT)
 end
@@ -924,11 +931,12 @@ local function stepOfficer(o: Officer, now: number, ctx: Ctx)
 		o.goal = nil
 		o.pantUntil = nil
 		local hedges = maze ~= nil and maze.Inside(o.root.Position) -- entre as cercas do labirinto ele freia nas esquinas e o braço alcança menos
-		o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone) * (if hedges then Config.Maze.Run else 1)
+		o.pace = PoliceRules.Speed(o.zone, legsOf(target)) -- quem treinou muito leva um policial mais rápido
+		o.humanoid.WalkSpeed = o.pace * (if hedges then Config.Maze.Run else 1)
 		if hunt then
 			PoliceActs.Lost(o, hunt.Ask == true)
 			if hunt.Slow then
-				o.humanoid.WalkSpeed = PoliceRules.Speed(o.zone) * Config.Maze.Pace
+				o.humanoid.WalkSpeed = o.pace * Config.Maze.Pace
 			end
 			if hunt.Goal then
 				moveToward(o, hunt.Goal, now)

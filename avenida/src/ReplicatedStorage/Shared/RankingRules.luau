@@ -4,13 +4,15 @@
 	  RankingRules.WeekKey(unixSeconds, utcOffsetHours)  -> "2026-52": a semana ISO (começa na segunda 00:00 do fuso; a semana 1 tem
 	                                                        a primeira quinta do ano, então o ano da chave é o dessa quinta)
 	  RankingRules.AddEarned(week, amount, key)          -- soma um ganho no { Key, Earned } do save; semana nova = zera primeiro
-	  RankingRules.Short(n)                              -> "$950", "$12,5K", "$1,2M", "$3,4B" (corta, nunca arredonda para cima)
+	  RankingRules.Short(n)                              -> "$950", "$12,5K", "$1,2M", "$3,4B" (corta, nunca arredonda para cima); as letras são as do Format
 	  RankingRules.Pack(n) / Unpack(v)                   -> o valor como fica guardado (o placar do Roblox só aceita inteiro até 9 quintilhões, e exato só até 9
 	                                                        quadrilhões): até um quatrilhão é o próprio número, como sempre foi; daí em diante, comprimido, na mesma ordem
 	  RankingRules.Clean(entries, exclude, top)          -> cópia sem os de fora, do maior para o menor (empate: menor Id), até top
 	  RankingRules.Entered(before?, after)               -> os Ids do after que não estavam no before (sem before: é a primeira
 	                                                        leitura do servidor, ninguém "entrou")
 ]]
+
+local Format = require(script.Parent.Format)
 
 local RankingRules = {}
 
@@ -53,17 +55,16 @@ function RankingRules.AddEarned(week: Week, amount: number, key: string)
 	end
 end
 
-local SIZES = { { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
-
 function RankingRules.Short(n: number): string
 	if not finite(n) or n < 1 then
 		return "$0"
 	end
-	for _, size in SIZES do
-		if n >= size[1] then
-			local tenths = math.floor(n * 10 / size[1])
+	for i = #Format.Suffixes, 2, -1 do
+		local size = 1000 ^ (i - 1)
+		if n >= size then
+			local tenths = math.floor(n / size * 10 + 1e-6)
 			local rest = tenths % 10
-			return string.format("$%d", tenths // 10) .. (if rest > 0 then "," .. rest else "") .. size[2]
+			return string.format("$%d", tenths // 10) .. (if rest > 0 then "," .. rest else "") .. Format.Suffixes[i]
 		end
 	end
 	return string.format("$%d", math.floor(n))
