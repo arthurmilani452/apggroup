@@ -12,7 +12,7 @@
 	  Admin.Make(deps)            - as regras, com o mundo de fora em deps (o admin_spec testa com um mundo falso)
 	  Admin.OnLoaded(player)      - o save carregou: é o dono? tem VIP de presente? (pergunta uma vez, sem segurar a entrada)
 	Remoto Admin: o dono manda ("Look" | "Say" | "Find" | "Vip" | "Kick" | "Ban" | "Unban" | "Seal", ...) e recebe
-	  ("State", { People, Log, Seal }), ("Person", pessoa) e ("Done", deu certo?, chave do aviso?, args?), a resposta de cada pedido.
+	  ("State", { People, Log, Seal }), ("Person", pessoa) e ("Done", deu certo?, chave do aviso?, args?), a resposta de cada pedido (menos do "Look")
 	  Pessoa = { Id, Name, Display, Here, Vip = "Paid" | "Given" | nil, Safe = não se bane nem se expulsa }
 ]]
 
@@ -129,10 +129,6 @@ function Admin.Make(deps: Deps)
 	-- Os pedidos do painel. Cada um devolve: deu certo?, a chave do aviso e os args dele
 	---------------------------------------------------------------------
 	local actions: { [string]: (any, any, any, any) -> (boolean, string?, any?) } = {}
-
-	function actions.Look(): (boolean, string?, any?)
-		return true, nil, nil
-	end
 
 	function actions.Say(player: any, scope: any, text: any): (boolean, string?, any?)
 		if scope ~= "Here" and scope ~= "All" then
@@ -276,7 +272,12 @@ function Admin.Make(deps: Deps)
 			return
 		end
 		local run = if type(action) == "string" then actions[action] else nil
-		if not run then
+		if action == "Look" then -- só olhar: vem o estado, sem "Done" (a tela pode estar esperando a resposta de outro pedido)
+			if deps.Allow(player) then
+				look(player)
+			end
+			return
+		elseif not run then
 			return
 		elseif not deps.Allow(player) then
 			deps.Reply(player, "Done", false, "ADM_SLOW")

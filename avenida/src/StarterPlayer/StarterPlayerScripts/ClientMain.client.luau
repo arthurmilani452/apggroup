@@ -1420,15 +1420,16 @@ if not routeStarted then
 	warn("[ClientMain] RouteGuide falhou:", routeStartErr)
 end
 
--- o nome dourado do VIP no bate-papo (o resto da mensagem fica como o Roblox mandou)
+-- o nome dourado do VIP no bate-papo, e o do dono do jogo com o selo na frente (o resto da mensagem fica como o Roblox mandou)
 TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 	local source = message.TextSource
 	local from = source and Players:GetPlayerByUserId(source.UserId)
-	if not from or from:GetAttribute("Vip") ~= true then
+	local owner = from ~= nil and from:GetAttribute("OwnerSeal") == true
+	if not from or not owner and from:GetAttribute("Vip") ~= true then
 		return nil
 	end
 	local gold = Instance.new("TextChatMessageProperties")
-	gold.PrefixText = `<font color="{Config.Store.Vip.Gold}">{message.PrefixText}</font>`
+	gold.PrefixText = `<font color="{Config.Store.Vip.Gold}">{if owner then "<b>[" .. Locale.T("ADM_SEAL") .. "]</b> " else ""}{message.PrefixText}</font>`
 	return gold
 end
 
@@ -1670,6 +1671,21 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[ClientMain] GangFX falhou:", err)
+	end
+end)
+-- o recado do dono do jogo, no alto da tela de todos; e o painel dele, que só abre para quem o servidor marcou
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("AdminNote")) :: any).Start({ Host = toastHost, Order = function()
+			toastCount += 1
+			return toastCount
+		end })
+		local panel = require(script.Parent:WaitForChild("AdminPanel")) :: any
+		panel.Start()
+		Hud.On.Owner = panel.Open
+	end)
+	if not ok then
+		warn("[ClientMain] o painel do dono falhou:", err)
 	end
 end)
 -- entrar no Ferro-Velho: a cena antes do painel e o gambá que vende lá (no mapa e no canto do painel)

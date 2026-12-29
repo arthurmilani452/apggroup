@@ -1711,6 +1711,7 @@ Config.UI = {
 		-- embaixo: a mochila (Deep = o fundo dos bolsos; Zip = o zíper; Big = o bolso de um decodificador, perto dos outros; Count = o número) e o bilhete do próximo prêmio
 		BagH = 138, Deep = "#4A2614", Zip = 16, Big = 1.3, Count = 31, TicketW = 392, TicketH = 130,
 		Look = 0.25, Fight = 3, -- (s) de quanto em quanto tempo ela confere se ainda pode ficar aberta; e por quanto tempo uma pancada levada vale como briga
+		Owner = { W = 158, H = 50, Gap = 24, Art = 60, Word = 32 }, -- a plaquinha do PAINEL DO DONO na faixa, do lado do X (só na tela dele)
 		Keys = { "M", "ButtonL2" }, -- abre e fecha: a tecla e, no controle, o gatilho da esquerda (as setas dele já são da fuga e dos golpes)
 		-- a cara de cada ladrilho: o tom do kit (ou a cor) e o desenho (o primeiro que tiver ID)
 		Looks = {
@@ -6780,18 +6781,18 @@ Config.Admin = {
 	Keep = 20, -- quantas ações o registro guarda (só na memória do servidor)
 	Again = 4, -- (s) quanto tempo o botão espera o segundo toque
 	Late = 12, -- (s) sem resposta do servidor: o painel volta a aceitar toques
-	Tag = { W = 240, H = 74, Up = 2.3, Seal = "#FFC21F" }, -- o selo em cima da cabeça: o tamanho, a altura (studs) e a cor
+	Tag = { W = 220, H = 66, Up = 2.2 }, -- o selo e o nome em cima da cabeça: o tamanho e a altura (studs)
 	-- o recado na tela de todos, na coluna dos avisos do alto. Wait: quanto espera a tela ficar livre (s); Stay: o mínimo e o máximo na tela, e quantas
 	-- letras a pessoa lê por segundo; Lines: no máximo tantas linhas; Most: quantos esperam na fila
-	Note = { W = 640, Air = 20, Letter = 27, Line = 33, Lines = 5, Pad = 22, Head = 34, Foot = 20, Art = 96, Seal = 36, Wait = 120, Check = 0.25, Stay = { 5, 11 }, Read = 13, Out = 0.25, Most = 3 },
+	Note = { Rim = "#FFC21F", W = 640, Air = 20, Letter = 27, Line = 33, Lines = 5, Pad = 22, Head = 34, Foot = 20, Art = 96, Seal = 36, Wait = 120, Check = 0.25, Stay = { 5, 11 }, Read = 13, Out = 0.25, Most = 3 },
 	-- a janela. Em pé (mais estreita que NarrowW) tudo fica um embaixo do outro
 	Panel = {
-		W = 940, H = 610, TallH = 1080, NarrowW = 760, Gap = 14,
-		TabH = 58, ButtonH = 78, FieldH = 64, -- as abas, os botões grandes e o campo do nome
-		BoxH = 168, BoxTall = 250, Line = 40, Text = 29, -- o papel do recado
+		W = 940, H = 610, TallH = 902, NarrowW = 760, Gap = 14,
+		TabH = 58, ButtonH = 82, ActH = 100, FieldH = 64, -- as abas, os botões grandes, os que têm desenho e explicação e o campo do nome
+		Line = 40, Text = 29, -- o papel do recado: a altura de cada linha e a letra
 		SealH = 82, SwitchW = 150, SwitchH = 58, -- a linha do selo
 		RowH = 84, LogH = 60, -- uma pessoa da lista; uma linha do registro
-		CardW = 300, CardTall = 190, Face = 148, -- a pessoa escolhida
+		CardW = 300, CardTall = 190, -- a pessoa escolhida (em pé, a altura do cartão)
 		ChipH = 62, -- os botões do tempo e do motivo
 	},
 }

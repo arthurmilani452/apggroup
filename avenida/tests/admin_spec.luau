@@ -54,6 +54,7 @@ return function(t)
 	t.eq(A.Keep, 20, "vinte")
 	t.check(Rules.Stay("oi") == A.Note.Stay[1] and Rules.Stay(string.rep("a", 120)) == A.Note.Stay[2] and Rules.Stay(string.rep("a", 60)) > A.Note.Stay[1], "o recado comprido fica mais tempo")
 	t.check(Rules.Free({}) and Rules.Free({ Carrying = true }) and not Rules.Free({ Tutorial = true }) and not Rules.Free({ Cinema = true }) and not Rules.Free({ Chased = true }), "não entra na lição, em cena nem na fuga")
+	t.check(Rules.Free({ Holding = true, Chased = true }, true) and not Rules.Free({ Comic = true }, true), "já na tela, só uma tela cheia o tira")
 
 	---------------------------------------------------------------- um servidor de mentira
 	local OWNER, TOP = 1000, 2000
@@ -126,6 +127,10 @@ return function(t)
 		function w.ask(...: any): (any, any, any)
 			table.clear(w.replies)
 			w.sys.Request(w.owner, ...)
+			if (...) == "Look" then -- só olhar: vem o estado e mais nada
+				t.eq(#w.replies .. w.replies[1][2], "1State", "o que há agora")
+				return true, nil, nil
+			end
 			local last = w.replies[#w.replies]
 			t.eq(last[2], "Done", "todo pedido do dono tem resposta")
 			return last[3], last[4], last[5]

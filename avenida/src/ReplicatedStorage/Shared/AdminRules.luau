@@ -11,7 +11,8 @@
 	  AdminRules.Packet(dados)         -> o que chegou de outro servidor, conferido: { Kind = "Say", Text } ou { Kind = "Vip", Id, On }; senão nil
 	  AdminRules.Push(lista, ação)     -> guarda no registro, a mais nova na frente (só as Config.Admin.Keep últimas)
 	  AdminRules.Stay(texto)           -> quantos segundos o recado fica na tela
-	  AdminRules.Free(tela)            -> o recado pode entrar agora? tela = { [motivo] = true } (o ScreenTurn.Busy). Andando com o malote, pode
+	  AdminRules.Free(tela, dentro?)   -> o recado pode entrar agora? tela = { [motivo] = true } (o ScreenTurn.Busy). Andando com o malote, pode.
+	                                      dentro = já está na tela: aí só uma tela cheia o tira
 ]]
 
 local Config = require(script.Parent.Config)
@@ -27,6 +28,7 @@ AdminRules.Spans = { "Hour", "Day", "Week", "Forever" }
 AdminRules.Reasons = { "Rude", "Talk", "Cheat", "Grief" }
 
 local SECONDS: { [string]: number } = { Hour = 3600, Day = 86400, Week = 7 * 86400, Forever = -1 }
+local FULL = { "Title", "Cinema", "Comic", "Museum" }
 local STOPS = { "Title", "Cinema", "Comic", "Museum", "Tutorial", "Chased", "Knocked", "Alarm", "Holding", "Dead", "Racing" }
 
 function AdminRules.Clean(text: any): (string?, string?)
@@ -107,8 +109,8 @@ function AdminRules.Stay(text: string): number
 	return math.clamp(2 + (utf8.len(text) or #text) / A.Note.Read, stay[1], stay[2])
 end
 
-function AdminRules.Free(screen: { [string]: any }): boolean
-	for _, reason in STOPS do
+function AdminRules.Free(screen: { [string]: any }, inside: boolean?): boolean
+	for _, reason in if inside then FULL else STOPS do
 		if screen[reason] then
 			return false
 		end

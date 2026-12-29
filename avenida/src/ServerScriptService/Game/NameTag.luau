@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local NameTag = {}
 
 local V, T = Config.Store.Vip, Config.Admin.Tag
+local SEAL = Config.UI.Kit.Tones.Lendario -- as cores da plaquinha, de cima para baixo
 local WHITE = Color3.new(1, 1, 1)
 
 local function ink(parent: Instance, thickness: number)
@@ -36,7 +37,7 @@ local function text(parent: Instance, name: string, at: UDim2, size: UDim2, word
 	return label
 end
 
--- a plaquinha dourada com a coroa de três pontas: tudo quadro e contorno, sem imagem (o servidor não espera nada carregar)
+-- a plaquinha dourada: tudo quadro e contorno, sem imagem (ninguém espera nada carregar)
 local function seal(gui: BillboardGui)
 	local plate = Instance.new("Frame")
 	plate.Name, plate.AnchorPoint, plate.BorderSizePixel, plate.BackgroundColor3 = "Seal", Vector2.new(0.5, 0), 0, WHITE
@@ -44,8 +45,8 @@ local function seal(gui: BillboardGui)
 	local round = Instance.new("UICorner")
 	round.CornerRadius, round.Parent = UDim.new(0.4, 0), plate
 	ink(plate, 3)
-	down(plate, V.Light, T.Seal)
-	local word = text(plate, "Word", UDim2.fromScale(0.06, 0.08), UDim2.fromScale(0.88, 0.84), "DONO", Enum.Font.LuckiestGuy)
+	down(plate, SEAL[1], SEAL[2])
+	local word = text(plate, "Word", UDim2.fromScale(0.06, 0.15), UDim2.fromScale(0.88, 0.8), "DONO", Enum.Font.LuckiestGuy) -- (essa letra nasce alta: desce um pouco)
 	word:SetAttribute("TextKey", "ADM_SEAL") -- a tela de cada um põe na língua dela (WorldSigns)
 	plate.Parent = gui
 end

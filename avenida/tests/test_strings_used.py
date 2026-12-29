@@ -169,6 +169,14 @@ def menu_tiles():
     return re.findall(r'"(\w+)"', m.group(1))
 
 
+def admin_list(name):
+    """Os tempos (Spans) ou os motivos (Reasons) do banimento no painel do dono."""
+    text = open(os.path.join(SHARED, "AdminRules.luau"), encoding="utf-8").read()
+    m = re.search(r"^AdminRules\." + name + r" = \{([^}]*)\}", text, re.M)
+    assert m, "AdminRules." + name + " não achado"
+    return re.findall(r'"(\w+)"', m.group(1))
+
+
 def museum_symbols():
     text = open(os.path.join(SHARED, "MuseumRules.luau"), encoding="utf-8").read()
     m = re.search(r"\.SYMBOLS = (\d+)", text)
@@ -349,6 +357,15 @@ def prefix_rules():
         "MARK_AT_": mark_ids("Doors"),
         "MARK_STYLE_": mark_ids("Styles"),
         "MARK_DEED_": mark_ids("Styles"),
+        # o painel do dono: as abas, os alcances do recado, o que se faz com uma pessoa, os tempos e os motivos do banimento e as linhas do registro
+        "ADM_TAB_": ["Say", "People", "Log"],
+        "ADM_VIP_": ["Paid", "Given"],
+        "ADM_DO_": ["Vip", "NoVip", "Kick", "Ban", "Unban"],
+        "ADM_SAY_DO_": ["Vip", "NoVip", "Kick", "Ban", "Unban"],
+        "ADM_SPAN_": admin_list("Spans"),
+        "ADM_WHY_": admin_list("Reasons"),
+        "ADM_BAN_": admin_list("Reasons"),
+        "ADM_LOG_": ["Here", "All", "Vip", "NoVip", "Kick", "Ban", "Unban"],
         # os veículos da corrida: o nome (o skate é mais um da garagem), "para o quê" faltam as taças e a dica da primeira vez
         "RIDE_": rides() + ["Skate"],
         "RIDE_TO_": rides(),
