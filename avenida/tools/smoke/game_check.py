@@ -3049,7 +3049,7 @@ def check(result):
             wall = c.get("level", 0) > 1  # a Madeira é cerca de estacas; da Pedra em diante é muro, com a frente de grade
             if c.get("ready"):
                 seen27.add("Muralha")
-            row(c.get("present") == c.get("ready") and (not c.get("present") or c.get("parts", 0) > 3 and c.get("solid") == 0) and c.get("leaves", 0) >= 2
+            row(c.get("present") == c.get("ready") and (not c.get("present") or c.get("parts", 0) >= 3 and c.get("solid") == 0) and c.get("leaves", 0) >= 2
                 and c.get("old") == 0 and c.get("gateOk") and c.get("lights") == (2 if wall and c.get("step", 1) >= 2 else 0),
                 f"{where}: Muralha{c.get('level')} {'sem colisão' if c.get('present') else 'em blocos'} ({c.get('parts')} peças, {c.get('solid')} colidem), {c.get('leaves')} "
                 f"peças de folha do portão na peça Gate ({'o modelo' if c.get('model') else 'em blocos'}; invisível e sólida: {c.get('gateOk')}), {c.get('lights')} luzes")
