@@ -42,4 +42,7 @@ return function(t)
 		t.check(not seen[step.Id], "passo repetido: " .. step.Id)
 		seen[step.Id] = true
 	end
+	-- os campos de um registro (a loja, a zona) vão com o NOME da chave: com o item do Enum o Roblox aceita calado e joga fora
+	local logs = t.readFile("avenida/src/ServerScriptService/Game/Analytics.luau")
+	t.check(string.find(logs, '["CustomField0" .. index].Name', 1, true) ~= nil, "a chave do campo é texto")
 end

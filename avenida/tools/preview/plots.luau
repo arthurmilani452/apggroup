@@ -37,13 +37,13 @@ local Shim = require("./plotshim")
 
 -- terreno -> níveis (House, Fence, Farm, Pistons)
 local LEVELS = {
-	[1] = { Guards = { Dog = 1 }, House = 1, Fence = 0, Farm = 1, Pistons = {}, Treadmill = { Tier = 1, Level = 0, Bar = 8 }, Trophies = 0, Shades = true, Owner = "DUDA" },
-	[2] = { Guards = { Dog = 2 }, House = 2, Fence = 1, Farm = 3, Pistons = { Ferro = 1 }, Treadmill = { Tier = 2, Level = 5, Bar = 30 }, Trophies = 13, Gold = { 2 }, Rainbow = { 9 }, Shades = true, Owner = "BIA" },
-	[3] = { Guards = { Dog = 3 }, House = 3, Fence = 2, Farm = 6, Pistons = { Ferro = 1, Aco = 2 }, Treadmill = { Tier = 2, Level = 9, Bar = 10 }, Trophies = 22, Gold = { 3, 12 }, Owner = "TINHO" },
-	[4] = { Guards = { Dog = 5 }, House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 1, Aco = 1, Blindado = 2 }, Treadmill = { Tier = 3, Level = 12, Bar = 50 }, Trophies = 99, Gold = { 1, 11, 20, 29, 36 }, Rainbow = { 5, 24, 39 }, Owner = "NINA" },
-	[5] = { Guards = { Dog = 4 }, House = 2, Fence = 3, Farm = 5, Pistons = { Aco = 2 }, Treadmill = { Tier = 5, Level = 80, Bar = 0 }, Trophies = 34, Gold = { 7 }, Owner = "CAIO" },
-	[6] = { Guards = { Dog = 0 }, House = 3, Fence = 1, Farm = 9, Pistons = { Blindado = 1, Ferro = 1 }, Open = true, Treadmill = { Tier = 4, Level = 40, Bar = 600 }, Trophies = 27, Owner = "RAFA" },
-	[7] = { Guards = { Dog = 0 }, House = 4, Fence = 2, Farm = 7, Pistons = { Ferro = 4 }, Treadmill = { Tier = 1, Level = 3, Bar = 20 }, Trophies = 4, Owner = "GUTO" },
+	[1] = { Treasures = "Coxinha=1", NextTreasure = "BoiaFlamingo", Guards = { Dog = 1 }, House = 1, Fence = 0, Farm = 1, Pistons = {}, Treadmill = { Tier = 1, Level = 0, Bar = 8 }, Trophies = 0, Shades = true, Owner = "DUDA" },
+	[2] = { Treasures = "TachoOuro=2,BoiaFlamingo=1,CaldoCana=1", NextTreasure = "Prancha", Guards = { Dog = 2 }, House = 2, Fence = 1, Farm = 3, Pistons = { Ferro = 1 }, Treadmill = { Tier = 2, Level = 5, Bar = 30 }, Trophies = 13, Gold = { 2 }, Rainbow = { 9 }, Shades = true, Owner = "BIA" },
+	[3] = { Treasures = "Prancha=3,TachoOuro=2,BoiaFlamingo=1,Coxinha=1", Guards = { Dog = 3 }, House = 3, Fence = 2, Farm = 6, Pistons = { Ferro = 1, Aco = 2 }, Treadmill = { Tier = 2, Level = 9, Bar = 10 }, Trophies = 22, Gold = { 3, 12 }, Owner = "TINHO" },
+	[4] = { Treasures = "@6", Guards = { Dog = 5 }, House = 4, Fence = 3, Farm = 10, Pistons = { Ferro = 1, Aco = 1, Blindado = 2 }, Treadmill = { Tier = 3, Level = 12, Bar = 50 }, Trophies = 99, Gold = { 1, 11, 20, 29, 36 }, Rainbow = { 5, 24, 39 }, Owner = "NINA" },
+	[5] = { Treasures = "Prancha=1,TachoOuro=1,CaldoCana=1", Guards = { Dog = 4 }, House = 2, Fence = 3, Farm = 5, Pistons = { Aco = 2 }, Treadmill = { Tier = 5, Level = 80, Bar = 0 }, Trophies = 34, Gold = { 7 }, Owner = "CAIO" },
+	[6] = { Treasures = "BoiaFlamingo=1,CaldoCana=1", Guards = { Dog = 0 }, House = 3, Fence = 1, Farm = 9, Pistons = { Blindado = 1, Ferro = 1 }, Open = true, Treadmill = { Tier = 4, Level = 40, Bar = 600 }, Trophies = 27, Owner = "RAFA" },
+	[7] = { Treasures = "Coxinha=1", Guards = { Dog = 0 }, House = 4, Fence = 2, Farm = 7, Pistons = { Ferro = 4 }, Treadmill = { Tier = 1, Level = 3, Bar = 20 }, Trophies = 4, Owner = "GUTO" },
 }
 
 local args = process.args
@@ -90,6 +90,9 @@ for n = 1, 15 do
 end
 for _, name in { "ArvoreFlorida", "Banco", "BoiaPato", "CadeiraPraia", "Flores", "FonteNobre", "GuardaSol", "TopiariaBola", "TufoFlores", "Vaso" } do
 	table.insert(RUNTIME, name) -- o cantinho do quintal, com a máquina dentro de casa (Config.PlotLook.Corner)
+end
+for n = 1, 4 do
+	table.insert(RUNTIME, "VitrineTesouro" .. n) -- o mostruário dos tesouros de cada casa (Shared/TreasureBook)
 end
 for n = 0, 5 do
 	table.insert(RUNTIME, "CasinhaCao" .. n) -- a casinha do cachorro de cada nível (Config.HomeGuards)
@@ -231,6 +234,50 @@ local function addShelf(shelf: any, data: any, path: string)
 		local c = cf * roblox.CFrame.new(0, board.Size.Y * (0.5 - line[2]), board.Size.Z / 2 + 0.02 * i)
 		table.insert(texts, { c = vec(c.Position), u = vec(cf.RightVector), v = vec(cf.UpVector), w = board.Size.X * 0.94, h = board.Size.Y * line[3], text = line[1], color = 0x2B2233, font = 38 })
 	end
+end
+
+-- os tesouros na frente da base (Built.Treasures), como o TreasureStand os põe: os do terreno, a sombra do próximo e a plaquinha
+local treasureBook = sources.TreasureBook and load("TreasureBook")
+local treasureRules = sources.TreasureRules and load("TreasureRules")
+local function addTreasures(m: any, data: any, plot: any, path: string)
+	local L, stage = treasureBook.Look, treasureBook.Stand[m:GetAttribute("Level")]
+	local frame = plot:FindFirstChild("Anchors").CFrame * roblox.CFrame.new(treasureBook.At.X, 0, treasureBook.At.Z)
+	local text = data.Treasures
+	if text == "@6" then -- os seis melhores que existem
+		local all = {}
+		for _, trophy in trophyRules.List do
+			table.insert(all, { Item = trophy.Item, Rate = treasureRules.Rate(trophy.Item) })
+		end
+		table.sort(all, function(a, b)
+			return if a.Rate ~= b.Rate then a.Rate > b.Rate else a.Item < b.Item
+		end)
+		text = ("%s=3,%s=2,%s=1,%s=1,%s=1,%s=1"):format(all[1].Item, all[2].Item, all[3].Item, all[4].Item, all[5].Item, all[6].Item)
+	end
+	local list, income = treasureRules.Decode(text), 0
+	local rows = {}
+	for _, one in list do
+		income += one.Rate
+		table.insert(rows, { one.Item, one.Finish })
+	end
+	if data.NextTreasure and #rows < #stage.Spots then
+		table.insert(rows, { data.NextTreasure, 0 })
+	end
+	for place, one in rows do
+		local spot = stage.Spots[place]
+		local trophy = trophyRules.Of(one[1])
+		local row = trophy and boxes[trophy.Model]
+		if spot and row then
+			local scale = math.min(L.Item[1] / row.size[1], L.Item[2] / row.size[2], L.Item[3] / row.size[3])
+			local at = frame * roblox.CFrame.new(spot[1], spot[2], spot[3]) * roblox.CFrame.Angles(0, math.pi + math.rad(-spot[1] * L.Turn), 0)
+				* roblox.CFrame.new(-row.center[1] * scale, -row.min[2] * scale, -row.center[3] * scale)
+			local c = { at:GetComponents() }
+			table.insert(swaps, { name = trophy.Model, model = path .. "/" .. place .. one[1], pos = { c[1], c[2], c[3] }, yaw = math.deg(math.atan2(c[6], c[4])), scale = scale, colors = paintOf(row, one[2]), alphas = {} })
+		end
+	end
+	local board = m:FindFirstChild("Board")
+	local cf = board.CFrame
+	table.insert(texts, { c = vec(cf.Position + cf.LookVector * 0.03), u = vec(-cf.RightVector), v = vec(cf.UpVector), w = board.Size.X * 0.94, h = board.Size.Y * 0.86,
+		text = (string.gsub(strings_pt().TREASURE_SIGN, "{amount}", tostring(income))), color = L.Ink[1] * 65536 + L.Ink[2] * 256 + L.Ink[3], font = 38 })
 end
 
 -- a tela da esteira posada como a tela do jogo a deixa (WorldSigns), em português: o título, a velocidade e a barra
@@ -474,6 +521,15 @@ for _, plot in plots:GetChildren() do
 			if estante and trophyRules then
 				swap("Estante", estante, "Shelf/Estante", {}, shelfAlphas(data.Trophies.Items))
 				addShelf(shelf, level, "Plot" .. index .. "/Built/Shelf")
+			end
+			local stand = built:FindFirstChild("Treasures")
+			if stand and treasureRules and trophyRules then
+				for _, child in stand:GetChildren() do
+					if string.match(child.Name, "^VitrineTesouro%d$") then
+						swap(child.Name, child, "Treasures/" .. child.Name, {}, {})
+					end
+				end
+				addTreasures(stand, level, plot, "Plot" .. index .. "/Built/Treasures")
 			end
 			if esteira then
 				swap(esteira.Name, esteira, "Treadmill/" .. esteira.Name, {}, {})

@@ -26,12 +26,13 @@ local joinedAt: { [Player]: number } = {} -- os.clock() da entrada nesta sessão
 local spawnedAt: { [Player]: number } = {} -- os.clock() do primeiro personagem (o jogador começou a jogar)
 local printed: { [string]: boolean } = {} -- Studio: um print por nome de evento
 
-local function fieldKey(index: number): any
-	return (Enum.AnalyticsCustomFieldKeys :: any)["CustomField0" .. index]
+-- a chave é o NOME (texto): com o item do Enum o Roblox aceita calado e joga o campo fora
+local function fieldKey(index: number): string
+	return (Enum.AnalyticsCustomFieldKeys :: any)["CustomField0" .. index].Name
 end
 
 -- até 3 campos, em ordem de chave (estável), como "chave=valor"
-local function buildFields(fields: { [string]: string }?): { [any]: string }?
+local function buildFields(fields: { [string]: string }?): { [string]: string }?
 	if type(fields) ~= "table" then
 		return nil
 	end

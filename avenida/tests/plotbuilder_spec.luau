@@ -24,7 +24,7 @@ local roblox = require("@lune/roblox")
 local PLACE = "avenida/place/AvenidaDoAssalto.rbxlx"
 local SHARED = "avenida/src/ReplicatedStorage/Shared"
 local BUILDER = "avenida/src/ServerScriptService/Game/PlotBuilder.luau"
-local MAX_PARTS = 400
+local MAX_PARTS = 406 -- sem os modelos 3D no lugar dos blocos (com eles são bem menos); os 6 a mais são o mostruário dos tesouros
 local EPS = 1e-3
 
 -- só estas peças colidem (o resto é enfeite)
@@ -306,8 +306,9 @@ return function(t)
 			for _, part in parts do
 				local R, pos, aligned = localFrame(base, part.CFrame)
 				local h = halfExtents(R, part.Size)
-				-- a esteira fica do lado de fora do muro, no palco dela (o bases_spec confere que cabe nele); o resto, dentro do terreno
-				local out = if string.sub(fullName(part), 1, 10) == "Treadmill."
+				-- a esteira fica do lado de fora do muro, no palco dela (o bases_spec confere que cabe nele), e o mostruário dos tesouros também, ao lado do
+				-- portão (test_tesouros.py confere o lugar); o resto, dentro do terreno
+				local out = if string.sub(fullName(part), 1, 10) == "Treadmill." or string.sub(fullName(part), 1, 10) == "Treasures."
 					then pos.Z - h[3] < Config.Map.PlotDepth / 2 or math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS
 					else math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS or math.abs(pos.Z) + h[3] > Config.Map.PlotDepth / 2 + EPS
 				if out then
@@ -468,7 +469,7 @@ return function(t)
 			local rows = {}
 			for _, part in Shim.Parts(built) do
 				local full = fullName(part)
-				if string.sub(full, 1, 6) ~= "Plate." and string.sub(full, 1, 6) ~= "Shelf." then
+				if string.sub(full, 1, 6) ~= "Plate." and string.sub(full, 1, 6) ~= "Shelf." and string.sub(full, 1, 10) ~= "Treasures." then
 					table.insert(rows, ("%s %s %s"):format(full, tostring(part.Color), tostring(part.CFrame.Position)))
 				end
 			end

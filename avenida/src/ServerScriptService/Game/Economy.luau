@@ -65,8 +65,9 @@ local function capOf(player: Player, data: any): number
 	return math.floor((Formulas.VaultCap(data.House or 1, data.Farm or 1) + house.Minutes * 60 * treasures(player)) * farmBonus(player) + 0.5)
 end
 
-local function incomeOf(player: Player, data: any): number
-	return (Formulas.FarmIncome(data.Farm) + treasures(player)) * farmBonus(player)
+-- times = quantas vezes a máquina imprime (a coroa); os tesouros não mudam com ela
+local function incomeOf(player: Player, data: any, times: number?): number
+	return (Formulas.FarmIncome(data.Farm) * (times or 1) + treasures(player)) * farmBonus(player)
 end
 
 -- frente coroa: com as notas de ouro da coroa da avenida (Game/Crown), a máquina imprime mais. Só ela, e só na hora: o tamanho do cofre, o que ela rendeu
@@ -77,7 +78,7 @@ end
 
 -- o que a base rende agora: a coroa só mexe na máquina, não nos tesouros
 local function nowOf(player: Player, data: any): number
-	return (Formulas.FarmIncome(data.Farm) * golden(player) + treasures(player)) * farmBonus(player)
+	return incomeOf(player, data, golden(player))
 end
 
 ---------------------------------------------------------------------
@@ -432,7 +433,7 @@ local function farmTick()
 				local cap = capOf(player, data)
 				local printed = nowOf(player, data) * Config.Economy.FarmTick
 				if Registry.Tap and Registry.Tap.Pull then -- frente coroa: tem um gato na máquina? A parte dele sai antes de cair no cofre (só do que ela imprime)
-					local machine = Formulas.FarmIncome(data.Farm) * golden(player) * farmBonus(player)
+					local machine = nowOf(player, data) - treasures(player) * farmBonus(player)
 					local fine, pulled = pcall(Registry.Tap.Pull, player, machine, Config.Economy.FarmTick)
 					if fine then
 						printed -= math.clamp(pulled, 0, printed)

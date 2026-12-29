@@ -1520,16 +1520,18 @@ local function buildTreasures(ctx: Ctx, level: number)
 	local ghost: Opts = { alpha = 1, shadow = false, exact = true }
 	put(ctx, m, "Anchor", Vector3.new(0.2, 0.2, 0.2), cf * CFrame.new(0, 1.6, 3), { 255, 255, 255 }, "SmoothPlastic", ghost)
 	put(ctx, m, "Board", Vector3.new(L.Sign.W, L.Sign.H, 0.05), cf * CFrame.new(L.Sign.X, L.Sign.Y, L.Sign.Z) * CFrame.Angles(math.rad(-L.Sign.Tilt), math.pi, 0), { 255, 255, 255 }, "SmoothPlastic", ghost)
-	for _, b in L.Body do -- { x0, x1, y1, z0, z1 }
-		put(ctx, m, "Body", Vector3.new(b[2] - b[1], b[3], b[5] - b[4]), cf * CFrame.new((b[1] + b[2]) / 2, b[3] / 2, (b[4] + b[5]) / 2), { 255, 255, 255 }, "SmoothPlastic", { solid = true, alpha = Config.Combat.WallModelAlpha, shadow = false, exact = true })
+	local function boxOf(k: number, b: { number }, less: number): (Vector3, CFrame) -- a partir da segunda, o fundo sobe um tico: faces no mesmo plano piscam
+		local y0, y1 = 0.05 * (k - 1) + less / 4, b[3] - less
+		return Vector3.new(b[2] - b[1] - less, y1 - y0, b[5] - b[4] - less), cf * CFrame.new((b[1] + b[2]) / 2, (y0 + y1) / 2, (b[4] + b[5]) / 2)
+	end
+	for k, b in L.Body do -- { x0, x1, altura, z0, z1 }
+		local size, at = boxOf(k, b, 0)
+		put(ctx, m, "Body", size, at, { 255, 255, 255 }, "SmoothPlastic", { solid = true, alpha = Config.Combat.WallModelAlpha, shadow = false, exact = true })
 	end
 	if not swapModel(TreasureBook.Models[level] or "", ctx.base * cf, m, false) then
-		local deco: Opts = { exact = true, shadow = true }
-		for _, b in L.Body do
-			put(ctx, m, "Step", Vector3.new(b[2] - b[1], b[3] - 0.3, b[5] - b[4]), cf * CFrame.new((b[1] + b[2]) / 2, (b[3] - 0.3) / 2, (b[4] + b[5]) / 2), { 156, 108, 70 }, "SmoothPlastic", deco)
-		end
-		for _, at in L.Spots do
-			cyl(ctx, m, "Cushion", cf * CFrame.new(at[1], at[2] - 0.2, at[3]) * CFrame.Angles(0, 0, math.rad(90)), 0.4, 2.6, { 192, 60, 62 }, "SmoothPlastic", deco)
+		for k, b in L.Body do
+			local size, at = boxOf(k, b, 0.1)
+			put(ctx, m, "Step", size, at, { 156, 108, 70 }, "SmoothPlastic", { exact = true, shadow = true })
 		end
 	end
 	m.Parent = ctx.built

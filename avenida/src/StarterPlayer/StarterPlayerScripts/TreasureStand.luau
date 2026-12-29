@@ -156,7 +156,7 @@ local function arrive(view: View, mini: Mini)
 	end
 	if alive(view, mini) then
 		local trophy = TrophyRules.Of(mini.item)
-		FX.Sound("Grab_" .. (if trophy then trophy.Rarity else "Comum"), mini.at.Position)
+		FX.Sound(if trophy then "Grab_" .. trophy.Rarity else "Grab_Comum", mini.at.Position)
 		FX.Puff(CFrame.new(mini.at.Position) * CFrame.Angles(math.pi / 2, 0, 0), Config.Trophies.Burst, 0.6)
 		hop(view, mini, 0.9, 0.5)
 	end
@@ -211,7 +211,7 @@ local function fill(view: View)
 	for _, one in list do
 		income += if one.Out then 0 else one.Rate
 	end
-	view.label.Text = UI.upper(if income > 0 then Locale.T("TREASURE_SIGN", { amount = money(income) }) elseif view.mine then Locale.T("TREASURE_SIGN_EMPTY") else "")
+	view.label.Text = if income > 0 then Locale.T("TREASURE_SIGN", { amount = money(income) }) elseif view.mine then Locale.T("TREASURE_SIGN_EMPTY") else ""
 	local before = seen[view.plot]
 	local fresh = before ~= nil and before.owner == owner
 	seen[view.plot] = { owner = owner, items = now }
