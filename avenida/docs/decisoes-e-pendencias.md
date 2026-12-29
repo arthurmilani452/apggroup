@@ -1773,3 +1773,14 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Nunca mudar daqui em diante:** a ordem e o `From` de `LevelBook.Ores`, os campos `Levels`, `Floors`, `Club.Faved`, `Club.Star`, `Store.Got` e `Week.Heists`, e as DataStores `AdmVip_v1`, `LadroesSemana_v1_*` e `TempoDeJogo_v1`.
 - **Antes de religar os vizinhos ou a ficha limpa:** a casa de um vizinho fora do jogo é tratada como nível 1 (`Home.stuckIn`), e `Fence = 0` pode deixar o portão sem abrir.
 - **Não provado:** jogador de verdade, celular de verdade, console de verdade e uma compra de verdade.
+
+## O nome acima da cabeça e o muro que ninguém pula (feito em 29/12/2026; ainda não publicado)
+
+- **O pedido do dono, com foto:** "o nome da pessoa + cargo (vip, dono...) ficam por dentro da cabeça não acima da cabeça, mesmo se fosse acima a coroa iria atrapalhar"; "todos os tipos de muros não podem ser aceito a pessoa pular por cima do muro simplesmente pulando ou fazendo escadinha em algum amigo".
+- **Por que o nome caía:** o Roblox troca a cabeça do boneco quando o visual acaba de carregar. A etiqueta ficava presa na cabeça velha e descia para o meio do corpo. Além disso o meio dela é que ficava na altura, e o tamanho era em pontos: de perto, metade entrava na cabeça.
+- **Como é agora:** todo mundo tem a mesma etiqueta (DONO dourado, VIP roxo, e só o nome para os outros). O pé dela encosta no topo do que houver na cabeça: cabelo, chapéu, fantasia da loja ou a coroa da avenida. De longe ela encolhe até um terço, para os nomes não virarem um monte. Quem só tem o nome não vê o próprio, como no Roblox.
+- **Arquivos do nome:** `Shared/HeadTop` (o topo da cabeça, usado também pela coroa), `Game/NameTag` (faz a etiqueta), `NameLift` (cada tela a põe por cima da coroa, que só existe na tela). Os números estão em `AdminRules.Numbers.Tag`.
+- **O muro:** o erro era da versão 430: na tela do dono da base a parede invisível de cima do muro sumia na frente, para o toque dele chegar na placa da esteira, e ele pulava o próprio muro. A parede agora vale para todos, vai até 80 studs (o trampolim joga a 33) e a placa aceita o toque por trás dela (`BaseSign`).
+- **Quem passa:** só o dono e quem já está dentro, e só pelo vão do portão. Ninguém sobe em cima de ninguém.
+- **Provado:** `muro_check.py` no servidor do Roblox (404.712 tentativas nos 30 níveis e nos 7 terrenos, nenhuma passou), `adm_check.py` (38 de 38), e as regras `muro_spec`, `nome_spec` e `placa_toque_spec`.
+- **Não provado:** um jogador de verdade pulando, e o toque na placa num celular de verdade.
