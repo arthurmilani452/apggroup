@@ -429,6 +429,18 @@ local function step(show: Show, t: number)
 	end
 end
 
+-- o que tapa a câmera deste ponto até ali: o que é todo invisível (a parede de cima do muro, a caixa da grade da frente) não tapa nada
+local function blocked(from: Vector3, way: Vector3, params: RaycastParams): RaycastResult?
+	for _ = 1, 12 do
+		local hit = workspace:Spherecast(from, 0.8, way, params)
+		if not hit or hit.Instance.Transparency < Config.Combat.SeeThrough then
+			return hit
+		end
+		params:AddToFilter(hit.Instance)
+	end
+	return nil
+end
+
 -- a câmera: olha a peça de frente, meio de lado, pelo primeiro lado livre; vai girando e chegando perto
 local function shotOf(rig: Rig, row: any, side: number?): ((number) -> CFrame, number) -- side = o lado já escolhido: o prédio inteiro (rig.whole), visto dali
 	local from_ = if side then rig.whole :: any else rig.view or rig
@@ -451,7 +463,7 @@ local function shotOf(rig: Rig, row: any, side: number?): ((number) -> CFrame, n
 		-- de fora para dentro: as caixas da própria peça não contam como parede
 		local dir = toward(math.rad(turn))
 		local near = look + dir * (math.max(size.X, size.Z) * 0.6)
-		local hit = workspace:Spherecast(near, 0.8, look + dir * want - near, params)
+		local hit = blocked(near, look + dir * want - near, params)
 		local free = if hit then (hit.Position - look):Dot(dir) - 1 else want
 		if free > best + 0.5 then
 			best, bestTurn = free, turn
