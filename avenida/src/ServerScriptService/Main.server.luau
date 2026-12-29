@@ -81,6 +81,7 @@ table.insert(SYSTEMS, "Hands") -- quem está com o dedo em qual botão: a tela d
 table.insert(SYSTEMS, "Crown")
 table.insert(SYSTEMS, "Tap")
 table.insert(SYSTEMS, "Treasures") -- os tesouros da frente da base: o Carry pergunta a ele na entrega, e o Economy quanto rendem
+table.insert(SYSTEMS, "Admin") -- o painel do dono: recado, banimento e VIP de presente, que ele soma ao comprado no Store
 table.insert(SYSTEMS, "Reset") -- resetar volta para casa: por último, porque desfaz o que os outros começaram (e o PlayerRemoving dele não solta nada)
 for _, name in SYSTEMS do
 	local ok, err = pcall(function()
@@ -214,6 +215,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if Registry.Store then
 		task.spawn(step, "Store.OnLoaded", Registry.Store.OnLoaded, player) -- pergunta ao Roblox: não segura a entrada
+	end
+	if Registry.Admin then
+		step("Admin.OnLoaded", Registry.Admin.OnLoaded, player) -- é o dono do jogo? Tem VIP de presente? Também não espera a resposta
 	end
 	if Registry.Gangs then
 		Registry.Gangs.OnLoaded(player) -- a ficha do bando vem em outra thread

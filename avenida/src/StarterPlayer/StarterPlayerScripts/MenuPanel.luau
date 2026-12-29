@@ -7,6 +7,7 @@
 	  • não abre em cena, na fuga, na briga, escondido, na corrida nem com as mãos ocupadas: sai um aviso curto (MENU_LATER). Se uma dessas começa com ela
 	    aberta, ela fecha sozinha
 	  • as bolinhas são as do Hud.Waiting: a do ladrilho e a soma no botão contam a mesma coisa
+	  • o dono do jogo tem um botão a mais na faixa, do lado do X: o PAINEL DO DONO (Hud.On.Owner; quem diz que é ele é o servidor)
 	  MenuPanel.Start()             depois do Hud.Mount e do PanelKit.Init
 	  MenuPanel.Update(snapshot)    cada State do servidor
 	  MenuPanel.Toggle(), Open(), Close(), IsOpen()
@@ -293,6 +294,25 @@ local function build(): { GuiObject }
 	return queue
 end
 
+-- a plaquinha dourada na faixa, só na tela do dono do jogo
+local function ownerButton(panel: Frame)
+	local open = Hud.On.Owner
+	if not open or player:GetAttribute("GameOwner") ~= true then
+		return
+	end
+	local O = M.Owner
+	local button = Toy.Card(panel, {
+		Name = "Owner", AnchorPoint = Vector2.new(1, 0.5), Position = Toy.CloseAt() - UDim2.fromOffset(Config.UI.Panel.CloseSize / 2 + O.Gap, 0), Size = UDim2.fromOffset(O.W, O.H), ZIndex = 9,
+	}, "Lendario", function()
+		MenuPanel.Close()
+		open()
+	end)
+	UI.icon({ Name = "Icon", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(O.H * 0.62, O.H * 0.4), Size = UDim2.fromOffset(O.Art, O.Art), Rotation = -8, ZIndex = 4, Parent = button }, MenuRules.Picture({ "dis_coroa", "EmblemaCoroa" }), "")
+	UI.label({
+		Name = "Word", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, O.H * 1.24, 0.5, -2), Size = UDim2.new(1, -O.H * 1.24 - 12, 0, O.Word), Text = Locale.T("ADM_SEAL"), Font = UI.TitleFont, StrokeThickness = 3.5, ZIndex = 5, Parent = button,
+	})
+end
+
 function MenuPanel.IsOpen(): boolean
 	return shell ~= nil
 end
@@ -324,6 +344,7 @@ function MenuPanel.Open()
 		end,
 	})
 	shell = mine
+	ownerButton(mine.Panel)
 	UI.queue(build(), 0.05)
 	mine.Fitted.Event:Connect(build) -- virou o celular
 	task.spawn(function() -- começou uma perseguição, uma cena: ela sai da frente
