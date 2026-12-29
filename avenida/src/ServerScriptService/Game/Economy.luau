@@ -72,6 +72,12 @@ local function incomeOf(player: Player, data: any, times: number?): number
 	return (Formulas.FarmIncome(data.Farm) * (times or 1) + treasures(player)) * farmBonus(player)
 end
 
+-- quanto a base dele rende por segundo, com os tesouros e os passes: é por isto que o cofre roubado se divide (LevelRules.Stolen)
+function Economy.Flow(player: Player): number
+	local data = dataOf(player)
+	return if data then incomeOf(player, data) else 0
+end
+
 -- frente coroa: com as notas de ouro da coroa da avenida (Game/Crown), a máquina imprime mais. Só ela, e só na hora: o tamanho do cofre, o que ela rendeu
 -- com o dono fora e os prêmios contados em minutos dela são os de sempre
 local function golden(player: Player): number

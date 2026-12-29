@@ -7,7 +7,7 @@
 ]]
 
 return {
-	Open = 10, -- até que nível dá para comprar hoje (cada pacote abre mais um pedaço)
+	Open = 30, -- até que nível dá para comprar hoje: todos, desde que os oito minérios ganharam prédio, muro, portaria e sala (29/12/2026)
 	-- os minérios, de baixo para cima. From = o nível em que começa; House = a casa da frente (1 a 4) e as vagas e minutos dela (Config.House); Gate = a vida do
 	-- portão; High = a altura do muro; Tone = a cor do corpo, a clara e a escura (as telas e o que se pinta por cima usam estas)
 	Glass = 0.5, -- a transparência do vidro dos lampiões do portão, a mesma dos postes (builder/decor.py GLASS)

@@ -7,7 +7,7 @@
 	                                      protegida, com o dono fora do jogo, ou o cofre está vazio
 	  RaidRules.Best(bases, nível, renda) a base que mais vale a pena agora: { Base, Amount }, ou nil: nenhuma dá Minutes minutos da máquina da pessoa
 	  RaidRules.Due(memória, agora, calmo) está na hora de lembrar? (calmo = nada acontecendo na tela). memória = uma tabela só dela, que começa {}
-	Base = { Index, Owner, Name, Vault, Level, Until (até quando está protegida), Away, Friend }
+	Base = { Index, Owner, Name, Vault, Level, Until (até quando está protegida), Away, Friend, Flow (quanto ela rende por segundo) }
 ]]
 
 local Config = require(script.Parent.Config)
@@ -16,7 +16,7 @@ local LevelRules = require(script.Parent.LevelRules)
 
 local RaidRules = {}
 
-export type Base = { Index: number, Owner: number, Name: string, Vault: number, Level: number, Until: number, Away: boolean, Friend: boolean }
+export type Base = { Index: number, Owner: number, Name: string, Vault: number, Level: number, Until: number, Away: boolean, Friend: boolean, Flow: number? }
 export type Memory = { From: number?, Last: number?, Who: number? }
 
 local R = Config.RaidTip
@@ -25,7 +25,7 @@ function RaidRules.Prize(base: Base, level: number, now: number): number
 	if base.Owner == 0 or base.Away or base.Friend or base.Until > now then
 		return 0
 	end
-	return LevelRules.Stolen(Formulas.StealAmount(base.Vault), base.Level, level)
+	return LevelRules.Stolen(Formulas.StealAmount(base.Vault), base.Level, level, base.Flow)
 end
 
 function RaidRules.Best(bases: { Base }, level: number, income: number, now: number, memory: Memory?): { Base: Base, Amount: number }?

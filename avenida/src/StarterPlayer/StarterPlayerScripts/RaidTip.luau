@@ -40,7 +40,7 @@ local function bases(): { RaidRules.Base }
 				Index = number(plot:GetAttribute("Index")), Owner = id, Name = owner.DisplayName, Vault = number(plot:GetAttribute("Vault")),
 				Level = LevelRules.Level({ Farm = plot:GetAttribute("BaseLevel") }),
 				Until = math.max(number(plot:GetAttribute("ShieldUntil")), number(plot:GetAttribute("ProtectedUntil"))),
-				Away = plot:GetAttribute("Away") == true, Friend = gang ~= nil and owner:GetAttribute("Gang") == gang,
+				Away = plot:GetAttribute("Away") == true, Flow = number(plot:GetAttribute("Flow")), Friend = gang ~= nil and owner:GetAttribute("Gang") == gang,
 			})
 		end
 	end

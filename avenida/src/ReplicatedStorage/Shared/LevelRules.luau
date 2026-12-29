@@ -11,7 +11,8 @@
 	  LevelRules.Migrate(save)                 -> uma vez na vida (save.Levels): o que a pessoa já gastou em casa, cercado, máquina e esteira vira o nível
 	  LevelRules.Scale(nível)                  -> quantas vezes a máquina rende mais que a do nível 10 (1 até ele): o que é medido nela (os tesouros) acompanha
 	  LevelRules.Loot(nível)                   -> quantas vezes mais vale o que se rouba
-	  LevelRules.Stolen(quanto, dono, ladrão)  -> o dinheiro do cofre do outro na escala de quem leva: os mesmos minutos, da máquina dele
+	  LevelRules.Stolen(quanto, dono, ladrão, rende?)  -> o dinheiro do cofre do outro na escala de quem leva: os mesmos minutos, da máquina dele. rende = o
+	                                              que a base do dono dá por segundo com os tesouros e os passes: sem isso, um amigo de nível baixo cheio deles fabricava dinheiro
 	  LevelRules.Income(renda)                 -> o Loot de quem tem essa renda da máquina (para quem só conhece a renda): os pisos e tetos em preço de loja crescem com ela
 	  LevelRules.Bag(malote, nível)            -> quanto o malote (o registro do Game/Carry) vale para quem está nesse nível, sem os bônus. O do tesouro de
 	                                              um andar (Rate) sobe com o nível como o de loja, até o teto dele
@@ -146,14 +147,15 @@ function LevelRules.Bag(m: any, level: number): number
 		return math.floor(m.Amount * math.min(LevelRules.Loot(level), m.Rate * INCOME[whole(level, 1, LAST)]) + 0.5)
 	elseif m.Kind == "invasion" and not m.Neighbor then
 		local owner = tonumber(m.Level) or level -- o nível de quem foi roubado
-		return if owner == level then m.Amount else LevelRules.Stolen(m.Amount, owner, level)
+		return if owner == level then m.Amount else LevelRules.Stolen(m.Amount, owner, level, m.Flow)
 	end
 	local times = LevelRules.Loot(level)
 	return if times == 1 then m.Amount else math.floor(m.Amount * times + 0.5)
 end
 
-function LevelRules.Stolen(amount: number, owner: number, thief: number): number
-	local worth = math.floor(amount * INCOME[whole(thief, 1, LAST)] / INCOME[whole(owner, 1, LAST)] + 0.5)
+function LevelRules.Stolen(amount: number, owner: number, thief: number, flow: number?): number
+	local second = math.max(INCOME[whole(owner, 1, LAST)], if type(flow) == "number" and flow == flow then flow else 0)
+	local worth = math.floor(amount * INCOME[whole(thief, 1, LAST)] / second + 0.5)
 	return if amount > 0 then math.max(1, worth) else worth
 end
 
