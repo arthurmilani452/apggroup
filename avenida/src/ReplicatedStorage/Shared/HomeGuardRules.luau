@@ -109,6 +109,9 @@ function HomeGuardRules.Boxes(level: any): { Box }
 	for _, m in LevelRules.Masses(math.max(1, whole(level)), DOOR) do -- o barraco, ou o prédio e a portaria
 		table.insert(list, { m[1], m[2], DOOR + m[4], DOOR + m[5] })
 	end
+	for _, m in LevelRules.Backs(math.max(1, whole(level)), DOOR) do -- e o que cresce atrás: o puxadinho, ou o anexo
+		table.insert(list, { m[1], m[2], DOOR + m[4], DOOR + m[5] })
+	end
 	if LevelRules.IsTower(math.max(1, whole(level))) then -- as colunas da portaria
 		local side = LevelBook.Porch.Side
 		table.insert(list, { -side[1], side[1], DOOR - side[2], DOOR + side[2] })

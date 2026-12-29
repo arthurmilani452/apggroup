@@ -153,7 +153,8 @@ function LevelRules.Bag(m: any, level: number): number
 end
 
 function LevelRules.Stolen(amount: number, owner: number, thief: number): number
-	return math.floor(amount * INCOME[whole(thief, 1, LAST)] / INCOME[whole(owner, 1, LAST)] + 0.5)
+	local worth = math.floor(amount * INCOME[whole(thief, 1, LAST)] / INCOME[whole(owner, 1, LAST)] + 0.5)
+	return if amount > 0 then math.max(1, worth) else worth
 end
 
 -- a altura de tudo o que um minério pôs no prédio: o andar dele (o da Pedra vale por dois) e os pavimentos de cada nível depois
@@ -216,14 +217,35 @@ function LevelRules.CrossesBack(level: number): boolean
 	return first ~= nil and (first.Index == 1 or LevelRules.HasAnnex(first))
 end
 
+local function holds(m: { number }, x: number, y: number, z: number): boolean
+	return x > m[1] + 0.2 and x < m[2] - 0.2 and y > 0 and y < m[3] and z > m[4] + 0.2 and z < m[5] - 0.2
+end
+
 -- dentro do que ocupa o chão no lugar da casa? (x, y, z no frame da porta; encostado pelo lado de fora não conta)
 function LevelRules.Within(level: number, door: number, x: number, y: number, z: number): boolean
 	for _, m in LevelRules.Masses(level, door) do
-		if x > m[1] + 0.2 and x < m[2] - 0.2 and y > 0 and y < m[3] and z > m[4] + 0.2 and z < m[5] - 0.2 then
+		if holds(m, x, y, z) then
 			return true
 		end
 	end
 	return false
+end
+
+-- o que cresce atrás dela, no mesmo frame e do mesmo jeito das Masses: o puxadinho da Madeira ou o anexo do prédio (as caixas Body e Annex do Game/PlotBuilder)
+function LevelRules.Backs(level: number, door: number): { { number } }
+	local T, first = Book.Tower, LevelRules.Floors(level)[1]
+	if not first or not LevelRules.CrossesBack(level) then
+		return {}
+	elseif first.Index == 1 then
+		return { { -T.Lean.W / 2, T.Lean.W / 2, LevelRules.Tall(first), T.Lean.Z - T.D / 2 - door, T.Lean.Z + T.Lean.Front - door } }
+	end
+	local back = T.Z - T.D / 2 - door
+	return { { -T.Wing / 2, T.Wing / 2, LevelRules.Tall(first) - first.More * T.Extra - 1, back - T.Back, back } }
+end
+
+function LevelRules.Behind(level: number, door: number, x: number, y: number, z: number): boolean
+	local back = LevelRules.Backs(level, door)[1]
+	return back ~= nil and holds(back, x, y, z)
 end
 
 function LevelRules.Keeps(name: string, step: number, top: boolean): boolean
