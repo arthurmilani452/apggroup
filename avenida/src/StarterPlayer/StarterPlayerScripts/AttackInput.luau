@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
+local CombatRules = require(Shared:WaitForChild("CombatRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
@@ -37,6 +38,7 @@ local AttackInput = {}
 AttackInput.Strike = nil :: ((Model, string) -> boolean)? -- o golpe da arma na tela (WeaponFX.Strike); false = não deu
 AttackInput.Shoved = nil :: (() -> ())? -- o corpo vai voar: solta o que esta tela prendeu (RobberyFX.Shove, que o ClientMain põe aqui)
 
+local AIM_PASS = 12 -- quantas peças que não seguram tiro a mira atravessa
 local AIM_REACH = 500 -- até onde a mira procura uma superfície (o servidor corta no alcance da arma)
 
 local lastSent: { [string]: number } = {} -- só para dar "sensação" de intervalo; quem manda é o servidor
@@ -95,8 +97,23 @@ local function aimPoint(): Vector3?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { player.Character :: Instance? }
-	local result = workspace:Raycast(origin, direction * AIM_REACH, params)
-	return if result then result.Position else origin + direction * AIM_REACH
+	-- o que não segura tiro (a parede invisível em cima do muro, a grade) não segura a mira; e o que está entre a câmera e quem atira também não, a não
+	-- ser gente: com a câmera do lado de fora do muro, o tiro saía para trás
+	local root = rootOf()
+	local depth = if root then (root.Position - origin):Dot(direction) else 0
+	for _ = 1, AIM_PASS do
+		local result = workspace:Raycast(origin, direction * AIM_REACH, params)
+		if not result then
+			break
+		end
+		local part = result.Instance
+		local behind = (result.Position - origin):Dot(direction) < depth and not CombatRules.Body(part)
+		if not behind and not CombatRules.Passes(part) then
+			return result.Position
+		end
+		params:AddToFilter(part)
+	end
+	return origin + direction * AIM_REACH
 end
 
 ---------------------------------------------------------------------

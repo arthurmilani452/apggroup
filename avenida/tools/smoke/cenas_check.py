@@ -378,7 +378,12 @@ part("base", function(o)
 			end
 			row.rigs = math.max(row.rigs, rigs)
 			row.notes = math.max(row.notes, fxCount("SceneNote"))
-			if camera.CameraType == Enum.CameraType.Scriptable then row.scriptable += 1 row.moved = math.max(row.moved or 0, (camera.CFrame.Position - before.Position).Magnitude) end
+			if camera.CameraType == Enum.CameraType.Scriptable then row.scriptable += 1 row.moved = math.max(row.moved or 0, (camera.CFrame.Position - before.Position).Magnitude)
+				if BaseUp.Stage() == "playing" then -- de onde ela filma, em graus a partir da frente da base
+					local at = anchors.CFrame:PointToObjectSpace(camera.CFrame.Position)
+					row.side = math.deg(math.atan2(at.X, at.Z + 14))
+				end
+			end
 			if BaseUp.Stage() then
 				if not seen then row.first = os.clock() - t0 end
 				seen = true
@@ -1184,6 +1189,7 @@ def check_base(b, row):
         row(x.get("ok") and x.get("high", 0) > 20 and x.get("hiddenAll") and x.get("left") == 0 and x.get("rigsLeft") == 0 and x.get("notes", 0) > 10 and 1.2 < (x.get("time") or 0) < (4.6 if key == "n2" else 3.4),
             f"base: {name} cai do alto e a de verdade aparece no fim ({x})")
         row((x.get("scriptable", 0) > 20 and x.get("moved", 0) > 5) == film and x.get("custom"), f"base: {name} {'com' if film else 'sem'} câmera, e a câmera volta")
+        row(abs(x.get("side", 180)) < 60, f"base: {name} é filmado de frente, com o portão e a porta à vista ({x.get('side')} graus)")
     row(b.get("notesLeft") == 0, f"base: as notas somem ({b.get('notesLeft')})")
     x = b.get("refused") or {}
     row(x.get("ok") is False and x.get("left") == 0 and x.get("rigsLeft") == 0 and x.get("notes") == 0, f"base: compra recusada não faz festa nem deixa nada ({x})")

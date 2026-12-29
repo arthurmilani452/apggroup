@@ -157,6 +157,7 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any):
 	local services = {
 		Players = {
 			LocalPlayer = {
+				UserId = 1, -- o dono
 				GetAttribute = function(_, key)
 					return key == "LowGfx" and world.low
 				end,

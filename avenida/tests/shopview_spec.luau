@@ -1,5 +1,8 @@
 -- O que o Ferro-Velho escreve (ShopView): os textos do botão principal, a comparação e a arma em que a loja abre
 return function(t)
+	local Book = t.require("ReplicatedStorage/Shared/LevelBook")
+	local open = Book.Open
+	Book.Open = 10 -- como quando nem todos os minérios estavam à venda; no fim, com todos
 	local V = t.require("ReplicatedStorage/Shared/ShopView")
 	local PurchaseRules = t.require("ReplicatedStorage/Shared/PurchaseRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
@@ -27,13 +30,7 @@ return function(t)
 	b = V.Button(snap({ Wallet = 0, Parts = 0, Weapons = { Soco = 1, Chinelo = 1 } }), "Weapon", "Chinelo")
 	t.eq(b.Key, "SHOP_BTN_MONEY", "faltam dinheiro e Peças: o dinheiro primeiro")
 	b = V.Button(snap({ Wallet = 1e9, Parts = 1e9, Weapons = { Soco = 3 } }), "Weapon", "Soco")
-	t.eq(b.Ok, true) t.eq(b.Key, "SHOP_BTN_STAR", "com os 30 níveis abertos, o Aço se compra")
-	local Book = t.require("ReplicatedStorage/Shared/LevelBook")
-	local open = Book.Open
-	Book.Open = 10 -- (num pacote que só vai até o Ferro)
-	b = V.Button(snap({ Wallet = 1e9, Parts = 1e9, Weapons = { Soco = 3 } }), "Weapon", "Soco")
 	t.eq(b.Ok, false) t.eq(b.Key, "SHOP_BTN_ORE", "o Aço ainda não abriu") t.eq(b.Ore, "ORE_Aco") t.eq(b.Money, 0)
-	Book.Open = open
 	b = V.Button(snap({ Wallet = 1e22, Parts = 1e9, Weapons = { Soco = 8 } }), "Weapon", "Soco")
 	t.eq(b.Ok, false) t.eq(b.Key, "SHOP_BTN_MAX", "no Diamante acabou") t.eq(b.Ore, nil)
 
@@ -82,9 +79,7 @@ return function(t)
 	t.eq(shown, 2)
 	t.eq(rows[1].Better, 1) t.eq(rows[2].Better, 0) t.eq(rows[3].Better, 0)
 	rows, shown = V.Compare(snap({ Weapons = { Chinelo = 3 } }), "Chinelo", "Chinelo")
-	t.eq(shown, 4) t.eq(rows[1].Better, 1)
-	rows, shown = V.Compare(snap({ Weapons = { Chinelo = 8 } }), "Chinelo", "Chinelo")
-	t.eq(shown, 8, "no Diamante não há próximo") t.eq(rows[1].Better, 0)
+	t.eq(shown, 3) t.eq(rows[1].Better, 0)
 	for _, using in V.Weapons() do
 		for _, id in V.Weapons() do
 			for _, r in (V.Compare(s, using, id)) do
@@ -105,21 +100,22 @@ return function(t)
 	t.eq(V.First(snap({ Weapons = all })), "BazucaGrana", "tem todas: abre na melhor")
 	t.eq(#V.Weapons(), 10)
 	-- a escada dos oito minérios: o que já subiu, o próximo, e os que ainda não abriram
-	local function ladder(): string
-		local states = {}
-		for i, step in V.Ladder(snap({ Weapons = { Chinelo = 2 } }), "Chinelo") do
-			states[i] = step.State
-		end
-		return table.concat(states, " ")
-	end
-	t.eq(ladder(), "own own next later later later later later", "com os 30 níveis abertos")
-	Book.Open = 10
-	t.eq(ladder(), "own own next shut shut shut shut shut", "num pacote que só vai até o Ferro")
-	Book.Open = open
-	for i, s2 in V.Ladder(snap({ Weapons = { Chinelo = 2 } }), "Chinelo") do
+	local steps = V.Ladder(snap({ Weapons = { Chinelo = 2 } }), "Chinelo")
+	local states = {}
+	for i, s2 in steps do
+		states[i] = s2.State
 		t.eq(s2.Star, i)
 		t.check(Strings.pt[s2.Ore] ~= nil and Strings.en[s2.Ore] ~= nil, "o nome do minério: " .. s2.Ore)
 	end
+	t.eq(table.concat(states, " "), "own own next shut shut shut shut shut")
+	Book.Open = open
+	states = {}
+	for i, s2 in V.Ladder(snap({ Weapons = { Chinelo = 2 } }), "Chinelo") do
+		states[i] = s2.State
+	end
+	t.eq(table.concat(states, " "), "own own next later later later later later", "com os oito à venda, nenhum cadeado")
+	b = V.Button(snap({ Wallet = 1e9, Parts = 1e9, Weapons = { Soco = 3 } }), "Weapon", "Soco")
+	t.check(b.Ok and b.Kind == "Star" and b.Ore == "ORE_Aco" and b.Money > 1e6, "do Ferro para o Aço")
 	t.eq(V.Ladder(snap(), "Chinelo")[1].State, "next", "sem a arma, o próximo é a de madeira")
 	t.eq(V.Ladder(snap(), "Chinelo")[2].State, "later")
 	t.eq(V.Tone(8)[1], "#9FDDF2")

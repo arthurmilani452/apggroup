@@ -43,7 +43,9 @@ local HeistRules = require(Shared:WaitForChild("HeistRules"))
 local CutRules = require(Shared:WaitForChild("CutRules"))
 local CombatRules = require(Shared:WaitForChild("CombatRules"))
 local OpeningRules = require(Shared:WaitForChild("OpeningRules"))
+local SpeedGate = require(Shared:WaitForChild("SpeedGate"))
 local StartRules = require(Shared:WaitForChild("StartRules"))
+local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 -- a cena de abertura é um extra: se o módulo dela falhar, o título segue sem ela
 local openingLoaded, Opening = pcall(function()
 	return require(script.Parent:WaitForChild("Opening")) :: any
@@ -540,7 +542,9 @@ function Cutscenes.Show(shopId: string, seconds: number?): boolean
 	local target = if register and register:IsA("BasePart") then register.Position else shop:GetPivot().Position
 	local roadSide = if target.Z > 0 then -1 else 1
 	local offset = Vector3.new(S.Offset[1], S.Offset[2], roadSide * S.Offset[3]) * (S.Near[shopId] or 1)
-	local caption = if S.Caption then Locale.T("CUT_UNLOCKED", { name = Locale.T("SHOP_" .. shopId) }) else nil
+	local legs = player.Character and tonumber(player.Character:GetAttribute("Legs"))
+	local slow = legs ~= nil and not SpeedGate.May(shopId, TreadmillRules.Shown(legs, tonumber(player:GetAttribute("BaseLevel")) or 1)) -- a arma nova já dá, mas falta esteira: a legenda diz quanto
+	local caption = if S.Caption then Locale.T(if slow then "CUT_UNLOCKED_RUN" else "CUT_UNLOCKED", { name = Locale.T("SHOP_" .. shopId), need = SpeedGate.Need(shopId) }) else nil
 	startWatchdog()
 	task.spawn(
 		runCinema,

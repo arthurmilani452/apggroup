@@ -437,30 +437,7 @@ local PASS_MAX = 6
 -- que colide também (a colisão invisível dos modelos 3D do mapa: o carro e a casa cobrem quem se esconde atrás deles).
 -- Acordo com o PlotBuilder: as caixas de colisão da cerca de madeira e do alambrado são invisíveis DE PROPÓSITO,
 -- então golpe e tiro passam por elas (os vãos que se vê); o muro de tijolo é visível e segura, e o portão
--- (GatePlot) sempre segura. A regra é a CombatRules.SeeThrough (testada no combat_spec e no plotbuilder_spec).
-local function canSeeThrough(part: Instance): boolean
-	if not part:IsA("BasePart") then
-		return false
-	end
-	local inCharacter = false
-	local model = part:FindFirstAncestorOfClass("Model")
-	while model do
-		if model:FindFirstChildOfClass("Humanoid") or model:GetAttribute("IsGuard") == true then
-			inCharacter = true
-			break
-		end
-		model = model:FindFirstAncestorOfClass("Model")
-	end
-	return CombatRules.SeeThrough({
-		IsPart = true,
-		Gate = part:GetAttribute("GatePlot") ~= nil or part:GetAttribute("ArmoredTruck") == true or part:GetAttribute("Robo") == true, -- invisíveis, e sempre alvo
-		Transparency = part.Transparency,
-		CanCollide = part.CanCollide,
-		Character = inCharacter,
-		Hitbox = part.Name == "Hitbox",
-	})
-end
-
+-- (GatePlot) sempre segura. A regra é a CombatRules.SeeThrough (testada no combat_spec e no plotbuilder_spec); quem lê a peça é a Passes.
 local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector3, through: { Instance }?): RaycastResult?
 	local ignore: { Instance } = if through then table.clone(through) else {}
 	table.insert(ignore, attackerCharacter)
@@ -480,7 +457,7 @@ local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector
 			return nil
 		end
 		local part = result.Instance
-		if canSeeThrough(part) then
+		if CombatRules.Passes(part) then
 			table.insert(ignore, part)
 		else
 			return result

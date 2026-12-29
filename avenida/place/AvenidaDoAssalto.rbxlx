@@ -10123,6 +10123,33 @@ function CombatRules.SeeThrough(p: { IsPart: boolean, Gate: boolean, Transparenc
 	return p.Transparency >= Config.Combat.SeeThrough or not p.CanCollide
 end
 
+-- a peça é de uma pessoa ou de um segurança?
+function CombatRules.Body(part: any): boolean
+	local model = part:FindFirstAncestorOfClass("Model")
+	while model do
+		if model:FindFirstChildOfClass("Humanoid") or model:GetAttribute("IsGuard") == true then
+			return true
+		end
+		model = model:FindFirstAncestorOfClass("Model")
+	end
+	return false
+end
+
+-- o SeeThrough de uma peça do mundo: o tiro do servidor (Combat.castSolid) e a mira da tela (AttackInput) perguntam a mesma coisa
+function CombatRules.Passes(part: any): boolean
+	if not part:IsA("BasePart") then
+		return false
+	end
+	return CombatRules.SeeThrough({
+		IsPart = true,
+		Gate = part:GetAttribute("GatePlot") ~= nil or part:GetAttribute("ArmoredTruck") == true or part:GetAttribute("Robo") == true, -- invisíveis, e sempre alvo
+		Transparency = part.Transparency,
+		CanCollide = part.CanCollide,
+		Character = CombatRules.Body(part),
+		Hitbox = part.Name == "Hitbox",
+	})
+end
+
 -- A Lança-Rede: preso por def.Root s, e depois livre por def.Free s (nenhuma rede pega de novo). last = o que o último Net devolveu para este corpo.
 -- nil = desta vez ela não prende (só dá a pancadinha)
 export type Net = { Until: number, Free: number }
@@ -62537,6 +62564,7 @@ return {
 		RAID_TIP = "O cofre de {name} encheu: invada e leve {amount}!",
 		SPEED_OPEN = "Você já corre {need} km/h: dá para roubar em {zone}!",
 		PROMPT_SLOW_NOW = "Você corre a {now} km/h",
+		PROMPT_SLOW_LEGS = "Só com as pernas: {now} km/h", -- a mesma linha, para quem está com o turbo do começo ou o skate
 		ROB_SLOW = "Aqui precisa de {need} km/h, você faz {now}. Treine na esteira!",
 		PROMPT_DOOR_OPEN = "Abrir", -- a porta da frente das lojas (Task 19)
 		PROMPT_DOOR_CLOSE = "Fechar",
@@ -63241,6 +63269,7 @@ return {
 		HOME_JOKE_RAID = "Pisa leve. O dono pode voltar.",
 		TITLE_SKIP = "Pular ›",
 		CUT_UNLOCKED = "Novo na avenida: {name}!",
+		CUT_UNLOCKED_RUN = "Próximo alvo: {name}! Treine até {need} km/h", -- a arma já dá, mas ele ainda corre pouco para roubar lá
 		ESCAPED_BANNER = "ESCAPOU!",
 		HEIST_TITLE = "ASSALTO!",
 		-- Museu do Sol (o golpe grande do Deserto)
@@ -63630,7 +63659,7 @@ return {
 		TUNNEL_READY_BOTH = "O Zé e o Doutor Tatu terminaram!",
 		TUNNEL_NOT_YOURS = "Esse túnel é do dono da casa",
 		TUNNEL_FAR = "Chegue mais perto do alçapão",
-		TUNNEL_HOUSE = "O túnel pede a casa de tijolo",
+		TUNNEL_HOUSE = "O túnel pede a base de Ferro (nível 7)", -- o primeiro nível com a casa do Config.Tunnel.House (tunnel_spec)
 		TUNNEL_BAG = "O túnel é só para ir: com malote, a volta é a pé!",
 		TUNNEL_CHASED = "Com a polícia atrás, não! Despiste ela primeiro",
 		TUNNEL_NOT_NOW = "Agora não dá para entrar no túnel",
@@ -64591,6 +64620,7 @@ return {
 		RAID_TIP = "{name}'s vault is full: raid it for {amount}!",
 		SPEED_OPEN = "You run {need} km/h now: {zone} is open to rob!",
 		PROMPT_SLOW_NOW = "You run {now} km/h",
+		PROMPT_SLOW_LEGS = "On your own legs: {now} km/h",
 		ROB_SLOW = "You need {need} km/h here, you run {now}. Use your treadmill!",
 		PROMPT_DOOR_OPEN = "Open", -- the shops' front door (Task 19)
 		PROMPT_DOOR_CLOSE = "Close",
@@ -65287,6 +65317,7 @@ return {
 		HOME_JOKE_RAID = "Step lightly. The owner may be back.",
 		TITLE_SKIP = "Skip ›",
 		CUT_UNLOCKED = "New on the avenue: {name}!",
+		CUT_UNLOCKED_RUN = "Next target: {name}! Train up to {need} km/h",
 		ESCAPED_BANNER = "ESCAPED!",
 		HEIST_TITLE = "HEIST!",
 		-- Sun Museum (the big heist in the Desert)
@@ -65673,7 +65704,7 @@ return {
 		TUNNEL_READY_BOTH = "Zé and Doctor Tatu are both done!",
 		TUNNEL_NOT_YOURS = "That tunnel belongs to the owner of the house",
 		TUNNEL_FAR = "Step closer to the hatch",
-		TUNNEL_HOUSE = "The tunnel needs the brick house",
+		TUNNEL_HOUSE = "The tunnel needs an Iron base (level 7)",
 		TUNNEL_BAG = "The tunnel is one way: with a loot bag, you walk home!",
 		TUNNEL_CHASED = "Not with the cops after you! Lose them first",
 		TUNNEL_NOT_NOW = "You can't get into the tunnel right now",
@@ -82830,30 +82861,7 @@ local PASS_MAX = 6
 -- que colide também (a colisão invisível dos modelos 3D do mapa: o carro e a casa cobrem quem se esconde atrás deles).
 -- Acordo com o PlotBuilder: as caixas de colisão da cerca de madeira e do alambrado são invisíveis DE PROPÓSITO,
 -- então golpe e tiro passam por elas (os vãos que se vê); o muro de tijolo é visível e segura, e o portão
--- (GatePlot) sempre segura. A regra é a CombatRules.SeeThrough (testada no combat_spec e no plotbuilder_spec).
-local function canSeeThrough(part: Instance): boolean
-	if not part:IsA("BasePart") then
-		return false
-	end
-	local inCharacter = false
-	local model = part:FindFirstAncestorOfClass("Model")
-	while model do
-		if model:FindFirstChildOfClass("Humanoid") or model:GetAttribute("IsGuard") == true then
-			inCharacter = true
-			break
-		end
-		model = model:FindFirstAncestorOfClass("Model")
-	end
-	return CombatRules.SeeThrough({
-		IsPart = true,
-		Gate = part:GetAttribute("GatePlot") ~= nil or part:GetAttribute("ArmoredTruck") == true or part:GetAttribute("Robo") == true, -- invisíveis, e sempre alvo
-		Transparency = part.Transparency,
-		CanCollide = part.CanCollide,
-		Character = inCharacter,
-		Hitbox = part.Name == "Hitbox",
-	})
-end
-
+-- (GatePlot) sempre segura. A regra é a CombatRules.SeeThrough (testada no combat_spec e no plotbuilder_spec); quem lê a peça é a Passes.
 local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector3, through: { Instance }?): RaycastResult?
 	local ignore: { Instance } = if through then table.clone(through) else {}
 	table.insert(ignore, attackerCharacter)
@@ -82873,7 +82881,7 @@ local function castSolid(attackerCharacter: Model, from: Vector3, vector: Vector
 			return nil
 		end
 		local part = result.Instance
-		if canSeeThrough(part) then
+		if CombatRules.Passes(part) then
 			table.insert(ignore, part)
 		else
 			return result
@@ -102023,13 +102031,13 @@ local function buildTower(ctx: Ctx, farm: number)
 		end
 		local all = LevelRules.Tall(f)
 		local tall = all - f.More * T.Extra -- só o andar do minério, sem os pavimentos dos níveis de depois
+		local gaps = {} -- os pavimentos simples que ainda não chegaram, com o prédio já aqui: sem eles o telhado ficaria voando
 		for k = 1, f.More do
 			local extra = swapModel("Andar" .. f.Index, ctx.base * CFrame.new(0, f.Y + tall + (k - 1) * T.Extra, at), m, false)
 			if extra then
 				extra:SetAttribute("Extra", k)
-			elseif clone then -- este ainda não chegou, e o andar do minério já: um bloco no lugar, para o telhado não ficar no ar
-				local wide, y = T.W / 2 + 0.12, f.Y + tall + (k - 1) * T.Extra
-				span(ctx, m, "Storey", -wide, wide, y + Gap, y + T.Extra - Gap, T.Z - T.D / 2 - 0.12, T.Z + T.D / 2 + 0.12, f.Ore.Tone[1], "SmoothPlastic")
+			elseif clone then
+				table.insert(gaps, k)
 			end
 		end
 		local y0 = if f.Y == 0 then SINK - 0.11 else f.Y + Gap
@@ -102042,6 +102050,12 @@ local function buildTower(ctx: Ctx, farm: number)
 			if LevelRules.HasAnnex(f) then -- o anexo de trás
 				span(ctx, m, "Annex", -T.Wing / 2, T.Wing / 2, y0 - Gap, f.Y + tall - 1, T.Z - T.D / 2 - T.Back, T.Z - T.D / 2 - 2 * Gap, f.Ore.Tone[3], "SmoothPlastic", body)
 			end
+		end
+		for _, k in gaps do
+			local y = f.Y + tall + (k - 1) * T.Extra
+			span(ctx, m, "Storey", -half, half, y, y + T.Extra - Gap, at - T.D / 2, at + T.D / 2, f.Ore.Tone[1], "SmoothPlastic")
+			span(ctx, m, "Band", -half - 0.5, half + 0.5, y + T.Extra - 0.9, y + T.Extra - 0.06, at - T.D / 2 - 0.5, at + T.D / 2 + 0.5, f.Ore.Tone[2], "SmoothPlastic")
+			span(ctx, m, "Window", -half * 0.8, half * 0.8, y + T.Extra - 4.14, y + T.Extra - 1.94, at + T.D / 2 - 0.1, at + T.D / 2 + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
 		end
 		if not clone then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as do térreo ficam atrás da portaria)
 			local wide = 2 * half
@@ -118665,7 +118679,7 @@ return Ambience
 	Quem tem desenho enviado (ShopView.WeaponIcons no AssetIds, ou a figurinha do visual raro) aparece nele. As que ainda não têm (as três de zoeira) aparecem no
 	próprio modelo, já no minério do degrau, parado numa janelinha (ViewportFrame): quando o desenho chegar, ele entra sozinho no lugar.
 	  ArmPhoto.Set(imagem, arma, degrau, visual raro?)   põe ou troca a foto
-	  ArmPhoto.Want(arma, degrau, função)                os modelos dos degraus moram no servidor (ModelNames.ServerOnly): pede este, uma vez, e chama a função quando
+	  ArmPhoto.Want(arma, degrau, função)                os modelos dos degraus moram no servidor (ModelNames.ServerOnly): pede este, um pedido por vez, e chama a função quando
 	                                                    ele chegar. Se já está aqui, ou se não existe, a função não é chamada
 	  ArmPhoto.Shade(imagem, cor)                         a foto inteira dessa cor (a sombra de quem falta a Planta; branco = normal)
 ]]
@@ -118701,24 +118715,36 @@ local function draw(icon: ImageLabel, id: string, star: number)
 	camera.CFrame = CFrame.new(0, 0, wide / 2 / math.tan(math.rad(FOV / 2)) + size.X / 2)
 end
 
-local asked: { [string]: boolean } = {}
+local TRIES, AGAIN = 6, 1 -- pediu depressa demais, ou a rede falhou: pede de novo, de tanto em tanto tempo (s)
+local waiting: { [string]: { () -> () } } = {} -- quem espera cada modelo: a mesma arma está no cinto, no botão de atacar e na loja, e o pedido é um só
+local told: { [string]: boolean } = {} -- os que o servidor já respondeu (mandou, ou não existem): não se pede de novo
 
 function ArmPhoto.Want(id: string, star: number, done: () -> ())
 	local name = WeaponBuilder.Name(id, star)
 	local list = ReplicatedStorage:FindFirstChild("Models3D")
-	if asked[name] or (list and list:FindFirstChild(name)) then
+	if told[name] or (list and list:FindFirstChild(name)) then
+		return
+	elseif waiting[name] then
+		table.insert(waiting[name], done)
 		return
 	end
-	asked[name] = true
+	waiting[name] = { done }
 	task.spawn(function()
-		local called, ok = pcall(function()
-			return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
-		end)
-		if not called or ok == nil then
-			asked[name] = nil -- pediu depressa demais: na próxima vez pede de novo
-		elseif ok == true then
-			done()
+		for _ = 1, TRIES do
+			local called, ok = pcall(function()
+				return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
+			end)
+			if called and ok ~= nil then
+				local line = waiting[name]
+				waiting[name], told[name] = nil, true
+				for _, one in if ok == true then line else {} do
+					task.spawn(one)
+				end
+				return
+			end
+			task.wait(AGAIN)
 		end
+		waiting[name] = nil -- desistiu: quem precisar dele depois pede de novo
 	end)
 end
 
@@ -119608,6 +119634,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
+local CombatRules = require(Shared:WaitForChild("CombatRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
@@ -119625,6 +119652,7 @@ local AttackInput = {}
 AttackInput.Strike = nil :: ((Model, string) -> boolean)? -- o golpe da arma na tela (WeaponFX.Strike); false = não deu
 AttackInput.Shoved = nil :: (() -> ())? -- o corpo vai voar: solta o que esta tela prendeu (RobberyFX.Shove, que o ClientMain põe aqui)
 
+local AIM_PASS = 12 -- quantas peças que não seguram tiro a mira atravessa
 local AIM_REACH = 500 -- até onde a mira procura uma superfície (o servidor corta no alcance da arma)
 
 local lastSent: { [string]: number } = {} -- só para dar "sensação" de intervalo; quem manda é o servidor
@@ -119683,8 +119711,23 @@ local function aimPoint(): Vector3?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { player.Character :: Instance? }
-	local result = workspace:Raycast(origin, direction * AIM_REACH, params)
-	return if result then result.Position else origin + direction * AIM_REACH
+	-- o que não segura tiro (a parede invisível em cima do muro, a grade) não segura a mira; e o que está entre a câmera e quem atira também não, a não
+	-- ser gente: com a câmera do lado de fora do muro, o tiro saía para trás
+	local root = rootOf()
+	local depth = if root then (root.Position - origin):Dot(direction) else 0
+	for _ = 1, AIM_PASS do
+		local result = workspace:Raycast(origin, direction * AIM_REACH, params)
+		if not result then
+			break
+		end
+		local part = result.Instance
+		local behind = (result.Position - origin):Dot(direction) < depth and not CombatRules.Body(part)
+		if not behind and not CombatRules.Passes(part) then
+			return result.Position
+		end
+		params:AddToFilter(part)
+	end
+	return origin + direction * AIM_REACH
 end
 
 ---------------------------------------------------------------------
@@ -121866,6 +121909,18 @@ local function step(show: Show, t: number)
 	end
 end
 
+-- o que tapa a câmera deste ponto até ali: o que é todo invisível (a parede de cima do muro, a caixa da grade da frente) não tapa nada
+local function blocked(from: Vector3, way: Vector3, params: RaycastParams): RaycastResult?
+	for _ = 1, 12 do
+		local hit = workspace:Spherecast(from, 0.8, way, params)
+		if not hit or hit.Instance.Transparency < Config.Combat.SeeThrough then
+			return hit
+		end
+		params:AddToFilter(hit.Instance)
+	end
+	return nil
+end
+
 -- a câmera: olha a peça de frente, meio de lado, pelo primeiro lado livre; vai girando e chegando perto
 local function shotOf(rig: Rig, row: any, side: number?): ((number) -> CFrame, number) -- side = o lado já escolhido: o prédio inteiro (rig.whole), visto dali
 	local from_ = if side then rig.whole :: any else rig.view or rig
@@ -121888,7 +121943,7 @@ local function shotOf(rig: Rig, row: any, side: number?): ((number) -> CFrame, n
 		-- de fora para dentro: as caixas da própria peça não contam como parede
 		local dir = toward(math.rad(turn))
 		local near = look + dir * (math.max(size.X, size.Z) * 0.6)
-		local hit = workspace:Spherecast(near, 0.8, look + dir * want - near, params)
+		local hit = blocked(near, look + dir * want - near, params)
 		local free = if hit then (hit.Position - look):Dot(dir) - 1 else want
 		if free > best + 0.5 then
 			best, bestTurn = free, turn
@@ -134634,7 +134689,9 @@ local HeistRules = require(Shared:WaitForChild("HeistRules"))
 local CutRules = require(Shared:WaitForChild("CutRules"))
 local CombatRules = require(Shared:WaitForChild("CombatRules"))
 local OpeningRules = require(Shared:WaitForChild("OpeningRules"))
+local SpeedGate = require(Shared:WaitForChild("SpeedGate"))
 local StartRules = require(Shared:WaitForChild("StartRules"))
+local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 -- a cena de abertura é um extra: se o módulo dela falhar, o título segue sem ela
 local openingLoaded, Opening = pcall(function()
 	return require(script.Parent:WaitForChild("Opening")) :: any
@@ -135131,7 +135188,9 @@ function Cutscenes.Show(shopId: string, seconds: number?): boolean
 	local target = if register and register:IsA("BasePart") then register.Position else shop:GetPivot().Position
 	local roadSide = if target.Z > 0 then -1 else 1
 	local offset = Vector3.new(S.Offset[1], S.Offset[2], roadSide * S.Offset[3]) * (S.Near[shopId] or 1)
-	local caption = if S.Caption then Locale.T("CUT_UNLOCKED", { name = Locale.T("SHOP_" .. shopId) }) else nil
+	local legs = player.Character and tonumber(player.Character:GetAttribute("Legs"))
+	local slow = legs ~= nil and not SpeedGate.May(shopId, TreadmillRules.Shown(legs, tonumber(player:GetAttribute("BaseLevel")) or 1)) -- a arma nova já dá, mas falta esteira: a legenda diz quanto
+	local caption = if S.Caption then Locale.T(if slow then "CUT_UNLOCKED_RUN" else "CUT_UNLOCKED", { name = Locale.T("SHOP_" .. shopId), need = SpeedGate.Need(shopId) }) else nil
 	startWatchdog()
 	task.spawn(
 		runCinema,
@@ -144830,6 +144889,11 @@ function GateFX.Scan()
 		if not (gate and gate:IsA("BasePart")) then
 			drop(plot)
 			continue
+		end
+		-- a parede invisível em cima dele (PlotBuilder) não segura o dono, mas o toque dele na placa da esteira, do lado de fora, batia nela: na tela dele, ela sai
+		local sky: any = gate:FindFirstChild("Sky")
+		if sky and sky.CanCollide and plot:GetAttribute("Owner") == player.UserId then
+			sky.CanCollide, sky.CanQuery = false, false
 		end
 		local count = 0
 		for _, d in gate:GetDescendants() do
@@ -170665,7 +170729,10 @@ local function apply(prompt: ProximityPrompt)
 		local slow = kmh ~= nil and not SpeedGate.May(gate, kmh)
 		if slow then
 			prompt.ActionText = Locale.T("PROMPT_SLOW", { need = SpeedGate.Need(gate) })
-			prompt.ObjectText = Locale.T("PROMPT_SLOW_NOW", { now = kmh })
+			-- com o turbo do começo ou o skate a tela diz mais que isso: o que conta aqui são as pernas
+			local body = player.Character
+			local legs, now = body and tonumber(body:GetAttribute("Legs")), body and tonumber(body:GetAttribute("BaseWalkSpeed"))
+			prompt.ObjectText = Locale.T(if legs and now and now > legs + 0.05 then "PROMPT_SLOW_LEGS" else "PROMPT_SLOW_NOW", { now = kmh })
 		end
 		local hold = prompt:GetAttribute("Hold")
 		local want = if slow then 0 elseif type(hold) == "number" then hold * (if kmh then SpeedGate.Times(gate, kmh) else 1) else prompt.HoldDuration
@@ -185897,6 +185964,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local ShopBook = require(Shared:WaitForChild("ShopBook"))
+local SpeedGate = require(Shared:WaitForChild("SpeedGate"))
 local TrophyRules = require(Shared:WaitForChild("TrophyRules"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -186421,6 +186489,9 @@ local function show(snapshot: any, first: string?)
 				local state, left = RouteGuide.StateOf(heist)
 				if state ~= "open" then
 					PanelKit.Toast(if state == "busy" then "PHONE_BUSY_TOAST" else "PHONE_CLOSED_TOAST", "bad", { shop = Locale.T("SHOP_" .. page.ShopId), time = Locale.Time(left or 0) })
+					return
+				elseif not SpeedGate.May(page.ShopId, SpeedGate.Kmh(latest)) then
+					PanelKit.Toast("ROB_SLOW", "bad", { now = SpeedGate.Kmh(latest), need = SpeedGate.Need(page.ShopId) })
 					return
 				end
 				local from = go :: TextButton

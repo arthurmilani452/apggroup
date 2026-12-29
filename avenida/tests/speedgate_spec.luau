@@ -81,8 +81,41 @@ return function(t)
 	t.eq(Gate.Hold({ Parent = thing(nil, thing(2.5)), HoldDuration = 5 }), 2.5, "na vitrine quem diz é o item")
 	t.eq(Gate.Hold({ Parent = thing(nil), HoldDuration = 5 }), 5, "ninguém disse: o do botão")
 
+	-- a cena da loja nova: quem acabou de comprar o Chinelo ainda corre pouco para a praia, e a legenda diz quanto falta
+	local scene = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Cutscenes.luau")
+	t.check(string.find(scene, 'if slow then "CUT_UNLOCKED_RUN" else "CUT_UNLOCKED"', 1, true) ~= nil, "a legenda muda com as pernas dele")
+	t.check(not Gate.May("Quiosque", Gate.Kmh({ Farm = 2, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })), "é o caso de quem acaba a lição")
+	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+	for _, lang in { "pt", "en" } do
+		local text = Strings[lang].CUT_UNLOCKED_RUN:gsub("{need}", tostring(Gate.Need("Quiosque"))):gsub("{name}", Strings[lang].SHOP_Quiosque)
+		t.check(utf8.len(text) <= 52, "cabe numa linha: " .. text)
+	end
+
 	-- quem acabou de nascer: as mesmas pernas, com as da base, e a polícia já as conhece (sem esperar ele entrar numa loja)
 	local main = t.readFile("avenida/src/ServerScriptService/Main.server.luau")
 	t.check(string.find(main, "local legs = SpeedGate.Legs(data)", 1, true) and string.find(main, 'character:SetAttribute("Legs", legs)', 1, true), "o Main põe as pernas no corpo novo")
 	t.eq(Gate.Legs({}), Config.Treadmill.Base, "o save que ainda não chegou vale o começo")
+	---------------------------------------------------------------- o botão de quem corre pouco: a conta é a das pernas, e com o turbo do começo ligado ele diz isso (a tela mostra 147)
+	local w = require("@lune/luau").load(t.readFile("avenida/tools/preview/telas.luau"), { debugName = "telas" })()(t.readFile, { lang = "pt" })
+	local host = w.make("Part", w.space)
+	local prompt = w.make("ProximityPrompt", host)
+	for name, value in { For = "All", ActionKey = "PROMPT_ROB", ObjectKey = "SHOP_Quiosque", Gate = "Quiosque", Hold = 4 } do
+		prompt:SetAttribute(name, value)
+	end
+	prompt.HoldDuration, prompt.Enabled, prompt.AttributeChanged = 4, true, { Connect = function() return {} end }
+	local body = w.make("Model", w.space)
+	body:SetAttribute("Legs", 24)
+	body:SetAttribute("BaseWalkSpeed", Config.Start.Speed)
+	w.services.Players.LocalPlayer.Character = body
+	local Filter = w.client("PromptFilter")
+	Filter.Start()
+	local function told(level: number): string
+		Filter.SetSnapshot({ Farm = 1, Treadmill = { Tier = 1, Level = level, Bar = 0 } })
+		return prompt.ActionText .. " | " .. prompt.ObjectText .. " | " .. prompt.HoldDuration
+	end
+	t.eq(told(0), "Precisa de 90 km/h | Só com as pernas: 80 km/h | 0", "com o turbo")
+	body:SetAttribute("BaseWalkSpeed", 24)
+	t.eq(told(0), "Precisa de 90 km/h | Você corre a 80 km/h | 0", "sem ele")
+	t.eq(told(5), "Assaltar | Quiosque | 4", "treinou: o botão de sempre")
+	t.eq(table.concat(w.warns, " "), "", "nenhum erro")
 end

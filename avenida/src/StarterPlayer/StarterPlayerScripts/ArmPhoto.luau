@@ -3,7 +3,7 @@
 	Quem tem desenho enviado (ShopView.WeaponIcons no AssetIds, ou a figurinha do visual raro) aparece nele. As que ainda não têm (as três de zoeira) aparecem no
 	próprio modelo, já no minério do degrau, parado numa janelinha (ViewportFrame): quando o desenho chegar, ele entra sozinho no lugar.
 	  ArmPhoto.Set(imagem, arma, degrau, visual raro?)   põe ou troca a foto
-	  ArmPhoto.Want(arma, degrau, função)                os modelos dos degraus moram no servidor (ModelNames.ServerOnly): pede este, uma vez, e chama a função quando
+	  ArmPhoto.Want(arma, degrau, função)                os modelos dos degraus moram no servidor (ModelNames.ServerOnly): pede este, um pedido por vez, e chama a função quando
 	                                                    ele chegar. Se já está aqui, ou se não existe, a função não é chamada
 	  ArmPhoto.Shade(imagem, cor)                         a foto inteira dessa cor (a sombra de quem falta a Planta; branco = normal)
 ]]
@@ -39,24 +39,36 @@ local function draw(icon: ImageLabel, id: string, star: number)
 	camera.CFrame = CFrame.new(0, 0, wide / 2 / math.tan(math.rad(FOV / 2)) + size.X / 2)
 end
 
-local asked: { [string]: boolean } = {}
+local TRIES, AGAIN = 6, 1 -- pediu depressa demais, ou a rede falhou: pede de novo, de tanto em tanto tempo (s)
+local waiting: { [string]: { () -> () } } = {} -- quem espera cada modelo: a mesma arma está no cinto, no botão de atacar e na loja, e o pedido é um só
+local told: { [string]: boolean } = {} -- os que o servidor já respondeu (mandou, ou não existem): não se pede de novo
 
 function ArmPhoto.Want(id: string, star: number, done: () -> ())
 	local name = WeaponBuilder.Name(id, star)
 	local list = ReplicatedStorage:FindFirstChild("Models3D")
-	if asked[name] or (list and list:FindFirstChild(name)) then
+	if told[name] or (list and list:FindFirstChild(name)) then
+		return
+	elseif waiting[name] then
+		table.insert(waiting[name], done)
 		return
 	end
-	asked[name] = true
+	waiting[name] = { done }
 	task.spawn(function()
-		local called, ok = pcall(function()
-			return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
-		end)
-		if not called or ok == nil then
-			asked[name] = nil -- pediu depressa demais: na próxima vez pede de novo
-		elseif ok == true then
-			done()
+		for _ = 1, TRIES do
+			local called, ok = pcall(function()
+				return ((ReplicatedStorage:WaitForChild("Remotes", 10) :: any):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
+			end)
+			if called and ok ~= nil then
+				local line = waiting[name]
+				waiting[name], told[name] = nil, true
+				for _, one in if ok == true then line else {} do
+					task.spawn(one)
+				end
+				return
+			end
+			task.wait(AGAIN)
 		end
+		waiting[name] = nil -- desistiu: quem precisar dele depois pede de novo
 	end)
 end
 

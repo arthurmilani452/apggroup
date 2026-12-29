@@ -136,7 +136,10 @@ local function apply(prompt: ProximityPrompt)
 		local slow = kmh ~= nil and not SpeedGate.May(gate, kmh)
 		if slow then
 			prompt.ActionText = Locale.T("PROMPT_SLOW", { need = SpeedGate.Need(gate) })
-			prompt.ObjectText = Locale.T("PROMPT_SLOW_NOW", { now = kmh })
+			-- com o turbo do começo ou o skate a tela diz mais que isso: o que conta aqui são as pernas
+			local body = player.Character
+			local legs, now = body and tonumber(body:GetAttribute("Legs")), body and tonumber(body:GetAttribute("BaseWalkSpeed"))
+			prompt.ObjectText = Locale.T(if legs and now and now > legs + 0.05 then "PROMPT_SLOW_LEGS" else "PROMPT_SLOW_NOW", { now = kmh })
 		end
 		local hold = prompt:GetAttribute("Hold")
 		local want = if slow then 0 elseif type(hold) == "number" then hold * (if kmh then SpeedGate.Times(gate, kmh) else 1) else prompt.HoldDuration

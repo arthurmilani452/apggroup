@@ -52,6 +52,16 @@ return function(t)
 	t.eq(T.Left(s, T0), nil, "ninguém cavando")
 	local price, why = T.Dig(s, 1, 2, 1e9, T0)
 	t.check(price == nil and why == "TUNNEL_HOUSE", "casa de madeira: não")
+	-- o aviso fala da base como ela é hoje (LevelBook): o minério e o nível em que ela ganha essa casa
+	local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
+	local first = 1
+	while LevelRules.Gives(first).House < C.House do
+		first += 1
+	end
+	for lang, words in { pt = Strings.pt, en = Strings.en } do
+		local ore = string.lower(words["ORE_" .. LevelRules.Ore(first).Id])
+		t.check(string.find(string.lower(words.TUNNEL_HOUSE), ore, 1, true) ~= nil and string.find(words.TUNNEL_HOUSE, tostring(first), 1, true) ~= nil, lang .. ": o túnel diz que base ele pede")
+	end
 	price, why = T.Dig(s, 1, 3, 149999, T0)
 	t.check(price == nil and why == "NO_MONEY", "sem dinheiro: não")
 	price, why = T.Dig(s, 2, 3, 1e9, T0)
