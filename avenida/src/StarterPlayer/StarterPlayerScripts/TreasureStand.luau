@@ -40,7 +40,7 @@ local L = Book.Look
 local SHADE = 0 -- o "acabamento" da sombra do próximo
 local player = Players.LocalPlayer
 
-type Mini = { key: string, item: string, finish: number, rate: number, model: Model, at: CFrame, scale: number, busy: boolean, tints: any }
+type Mini = { key: string, item: string, finish: number, rate: number, model: Model, at: CFrame, scale: number, tall: number, busy: boolean, tints: any }
 type View = { stand: Instance, plot: Instance, frame: CFrame, folder: Folder, mine: boolean, level: number, minis: { [number]: Mini }, label: TextLabel, turn: number, pop: number, tags: { [number]: BillboardGui } }
 
 local views: { [Instance]: View } = {}
@@ -93,7 +93,7 @@ local function put(view: View, place: number, key: string, item: string, finish:
 	local turn = math.pi + math.rad(-spot[1] * L.Turn)
 	local at = view.frame * CFrame.new(spot[1], spot[2], spot[3]) * CFrame.Angles(0, turn, 0) * CFrame.new(-middle.X, size.Y * scale / 2 - middle.Y, -middle.Z)
 	model.Name = item
-	local mini: Mini = { key = key, item = item, finish = finish, rate = rate, model = model, at = at, scale = scale, busy = false, tints = TrophyShelf.Paint(model, finish) }
+	local mini: Mini = { key = key, item = item, finish = finish, rate = rate, model = model, at = at, scale = scale, tall = size.Y * scale, busy = false, tints = TrophyShelf.Paint(model, finish) }
 	if finish == SHADE then
 		for _, part in model:GetDescendants() do
 			if part:IsA("BasePart") and part.Transparency < 1 then
@@ -190,7 +190,7 @@ local function tags(view: View, list: { TreasureRules.Shown }, on: boolean)
 			local trophy = TrophyRules.Of((one :: any).Item)
 			local made = UI.create("BillboardGui", {
 				Name = "TreasureTag", Adornee = view.stand:FindFirstChild("Anchor"), Size = UDim2.fromScale(T.W, T.H), MaxDistance = T.Far, LightInfluence = 0, Parent = view.folder,
-				StudsOffsetWorldSpace = (view.frame * Vector3.new(table.unpack(Book.Stand[view.level].Spots[place]))) - (view.stand:FindFirstChild("Anchor") :: BasePart).Position + Vector3.new(0, L.Item[2] * 0.5 + T.Up, 0),
+				StudsOffsetWorldSpace = (view.frame * Vector3.new(table.unpack(Book.Stand[view.level].Spots[place]))) - (view.stand:FindFirstChild("Anchor") :: BasePart).Position + Vector3.new(0, (mini :: Mini).tall + T.Up, 0),
 			})
 			made:SetAttribute("Rate", (one :: any).Rate)
 			local text = UI.create("TextLabel", {

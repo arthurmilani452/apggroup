@@ -29,24 +29,24 @@ return {
 	Stand = {
 		{ Spots = { { 0, 2.7, -1.8 }, { -4.4, 2.36, -1.8 }, { 4.4, 2.36, -1.8 } },
 			Body = { { -7.2, 7.2, 0.33, -4.2, 4.2 }, { -6.4, 6.4, 2, -3.4, -0.25 } },
-			Sign = { X = 0, Y = 0.84, Z = 3.72, W = 3.2, H = 0.8, Tilt = 24 } },
+			Sign = { X = 0, Y = 0.76, Z = 3.74, W = 3.2, H = 0.8, Tilt = 38 } },
 		{ Spots = { { 0, 2.72, -1.8 }, { -4.4, 2.36, -1.8 }, { 4.4, 2.36, -1.8 }, { 0, 1.24, 1.9 } },
 			Body = { { -6.1, 6.1, 2.1, -3.6, -0.2 }, { -1.45, 1.45, 1.05, 0.45, 3.35 } },
-			Sign = { X = 0, Y = 0.62, Z = 3.86, W = 3.2, H = 0.8, Tilt = 32 } },
+			Sign = { X = 0, Y = 0.68, Z = 3.78, W = 3.2, H = 0.8, Tilt = 42 } },
 		{ Spots = { { 0, 2.74, -1.8 }, { -4.4, 2.38, -1.8 }, { 4.4, 2.38, -1.8 }, { -2.4, 1.32, 1.9 }, { 2.4, 1.32, 1.9 } },
 			Body = { { -7.2, 7.2, 0.46, -4.3, 4.3 }, { -5.9, 5.9, 2.05, -3.3, -0.4 }, { -3.9, 3.9, 1, 0.5, 3.3 } },
-			Sign = { X = 0, Y = 0.84, Z = 3.72, W = 3.2, H = 0.8, Tilt = 34 } },
+			Sign = { X = 0, Y = 0.84, Z = 3.84, W = 3.2, H = 0.8, Tilt = 42 } },
 		{ Spots = { { 0, 2.8, -1.8 }, { -4.4, 2.42, -1.8 }, { 4.4, 2.42, -1.8 }, { -4.4, 1.38, 1.9 }, { 0, 1.38, 1.9 }, { 4.4, 1.38, 1.9 } },
 			Body = { { -7.3, 7.3, 0.52, -4.35, 4.35 }, { -5.9, 5.9, 2.1, -3.3, -0.4 }, { -5.9, 5.9, 1.05, 0.5, 3.3 } },
-			Sign = { X = 0, Y = 0.84, Z = 3.98, W = 3.2, H = 0.8, Tilt = 34 } },
+			Sign = { X = 0, Y = 0.9, Z = 3.96, W = 3.2, H = 0.8, Tilt = 42 } },
 	},
 	-- a tela (StarterPlayerScripts/TreasureStand)
 	Look = {
-		Item = { 2.5, 2.5, 2.2 }, Turn = 3.2, Shade = 0.45, -- o tamanho máximo do item, quanto os de fora viram para o meio (graus por stud) e a transparência da sombra
+		Item = { 2.6, 3.7, 2.4 }, Turn = 3.2, Shade = 0.45, -- o tamanho máximo do item, quanto os de fora viram para o meio (graus por stud) e a transparência da sombra
 		Scan = 0.35, Far = 130, MineFar = 230, LowFar = 60, Keep = 12, Max = 5, LowMax = 2, SignFar = 48,
 		Pop = 2.6, PopFar = 75, -- de quanto em quanto tempo um deles mostra quanto rende (s), e de quantos studs se vê
 		Fly = 1, Wait = 12, Ink = { 74, 44, 30 },
-		Tag = { Near = 15, Far = 30, W = 2.7, H = 0.92, Up = 1.75 }, -- quem para na frente lê quanto cada um rende: de quantos studs, o tamanho (studs) e a altura
+		Tag = { Near = 15, Far = 30, W = 2.7, H = 0.92, Up = 0.75 }, -- quem para na frente lê quanto cada um rende: de quantos studs, o tamanho (studs) e a altura
 		First = { Time = 2.8, From = { 9, 6.2, 17 }, To = { 3.4, 4.8, 11.5 }, Fov = 52 }, -- a câmera da primeira vez, no frame do mostruário
 	},
 	-- a disputa da praça: o estandarte de quem tem os melhores tesouros (ouro, prata e bronze), no frame do mostruário, e o aviso de quem passou quem
