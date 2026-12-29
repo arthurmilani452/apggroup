@@ -32,7 +32,9 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyClips = require(Shared:WaitForChild("BodyClips"))
+local CombatRules = require(Shared:WaitForChild("CombatRules"))
 local Config = require(Shared:WaitForChild("Config"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
 local HitShow = require(Shared:WaitForChild("HitShow"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
 local WeaponBuilder = require(Shared:WaitForChild("WeaponBuilder"))
@@ -57,6 +59,7 @@ type Strike = {
 	name: string,
 	play: Play?,
 	clock: number,
+	rush: number, -- quantas vezes mais ligeiro o relógio dele anda (o degrau da arma)
 	freeze: number,
 	frozen: boolean,
 	to: Vector3?,
@@ -924,7 +927,7 @@ local function launch(rig: Rig, strike: Strike)
 		FX.Sound("Tracer", from, nil, 0.96 + math.random() * 0.08)
 		time = fireRay(from, to)
 	end
-	strike.land = strike.clock + time
+	strike.land = strike.clock + time * strike.rush
 end
 
 local function endStrike(rig: Rig)
@@ -952,7 +955,7 @@ local function stepStrike(rig: Rig, strike: Strike, dt: number): boolean
 		dt -= cut
 	end
 	local before = strike.clock
-	strike.clock += dt
+	strike.clock += dt * strike.rush
 	local p = strike.play
 	if p and p.opts.at then
 		p.opts.at = strike.clock
@@ -998,8 +1001,8 @@ function WeaponFX.Strike(character: Model, weapon: string): boolean
 	if not rig then
 		return false
 	end
-	local now = os.clock()
-	rig.turn = if rig.with ~= weapon or now - rig.last > def.Cooldown + AGAIN then 1 else rig.turn % #kit.Strikes + 1 -- A, B e o terceiro seguido, o C; outra arma começa do A
+	local now, star = os.clock(), CombatRules.Star(character, weapon)
+	rig.turn = if rig.with ~= weapon or now - rig.last > Formulas.WeaponWait(weapon, star) + AGAIN then 1 else rig.turn % #kit.Strikes + 1 -- A, B e o terceiro seguido, o C; outra arma começa do A
 	rig.last, rig.with = now, weapon
 	local name = if calm() then kit.Calm or kit.Strikes[1 + (rig.turn + 1) % 2] else kit.Strikes[rig.turn]
 	local move = Moves[name]
@@ -1029,7 +1032,7 @@ function WeaponFX.Strike(character: Model, weapon: string): boolean
 	if not rig.away then
 		hide(rig, false)
 	end
-	rig.strike = { weapon = weapon, kit = kit, move = move, name = name, play = p, clock = 0, freeze = 0, frozen = false, hits = {} }
+	rig.strike = { weapon = weapon, kit = kit, move = move, name = name, play = p, clock = 0, rush = 1 / Formulas.StarWait(star), freeze = 0, frozen = false, hits = {} } -- rush: a mão do degrau alto é mais ligeira, e o gesto cabe na espera dela
 	if kit.Guard and p then -- a guarda entra por baixo e fica um pouco depois do golpe
 		if not rig.guard or rig.guard.stopAt then
 			rig.guard = play(rig, kit.Guard)
@@ -1063,7 +1066,7 @@ function WeaponFX.On(name: string, at: any, extra: any): boolean
 			return false
 		end
 		if not strike then -- o golpe já acabou nesta tela (rede lenta): sai agora
-			strike = { weapon = weapon, kit = Kits[weapon], move = Moves[Kits[weapon].Strikes[1]], name = Kits[weapon].Strikes[1], clock = 0, freeze = 0, frozen = true, hits = {} } :: Strike
+			strike = { weapon = weapon, kit = Kits[weapon], move = Moves[Kits[weapon].Strikes[1]], name = Kits[weapon].Strikes[1], clock = 0, rush = 1, freeze = 0, frozen = true, hits = {} } :: Strike
 			rig.strike = strike
 			strike.clock = strike.move.Hit
 		end

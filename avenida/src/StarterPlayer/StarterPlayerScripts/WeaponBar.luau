@@ -441,8 +441,9 @@ local function watchTool(tool: Instance)
 			local id = tool:GetAttribute("WeaponId")
 			local slot, def = slots[id :: any], Config.Weapons[id :: any]
 			if slot and def and def.Reload and tool:GetAttribute("Ammo") == 0 then
-				run(slot.Fill, OPEN, SHUT, def.Reload) -- sem bala: a cor sobe enquanto recarrega
-				task.delay(def.Reload, function()
+				local reload = Formulas.WeaponReload(id :: any, starOf(id :: any))
+				run(slot.Fill, OPEN, SHUT, reload) -- sem bala: a cor sobe enquanto recarrega
+				task.delay(reload, function()
 					slot.Fill.Offset = Vector2.new(0, OPEN)
 				end)
 			end
@@ -481,7 +482,7 @@ end
 function WeaponBar.Struck(id: string)
 	local slot, def = slots[id], Config.Weapons[id]
 	if slot and def then
-		run(slot.Shade, SHUT, OPEN, def.Cooldown)
+		run(slot.Shade, SHUT, OPEN, Formulas.WeaponWait(id, starOf(id)))
 		UI.pulse(slot.Button, 0.08)
 	end
 end

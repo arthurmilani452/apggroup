@@ -483,7 +483,8 @@ local function share(weapon: string, last: number?, now: number): number
 	return math.min(1, if last then (now - last) / (wait * Config.Combat.CooldownSlack) else 1 / wait)
 end
 
-function RoboRules.Strike(run: Run, id: number, weapon: string, damage: number, now: number, px: number, pz: number): (boolean, boolean, boolean)
+-- part = quanto da espera a arma desta pessoa tem (Formulas.StarWait): a que bate mais vezes por segundo vale menos em cada pancada
+function RoboRules.Strike(run: Run, id: number, weapon: string, damage: number, now: number, px: number, pz: number, part: number?): (boolean, boolean, boolean)
 	if run.Phase ~= "fight" or run.Life <= 0 or not (damage > 0) then
 		return false, false, false
 	end
@@ -491,7 +492,7 @@ function RoboRules.Strike(run: Run, id: number, weapon: string, damage: number, 
 	local good = RoboRules.Open(run, now) and RoboRules.Behind(x, z, yaw, px, pz)
 	local times = if good then S.Times else 1
 	local seconds, rate = pace(weapon)
-	local worth = share(weapon, if run.Hits[id] then run.Hits[id].Last else nil, now)
+	local worth = share(weapon, if run.Hits[id] then run.Hits[id].Last else nil, now) * (part or 1)
 	local mine = run.Hits[id] or { Seconds = 0, Count = 0, Last = now, Rate = rate }
 	run.Hits[id] = mine
 	mine.Seconds += seconds * times * worth

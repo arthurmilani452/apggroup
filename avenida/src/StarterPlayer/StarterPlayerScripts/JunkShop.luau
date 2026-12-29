@@ -311,6 +311,18 @@ local function refreshBars(s: any, animate: boolean)
 	local peek = s.Peek
 	local weapon = tab.Kind == "Weapon" and not peek
 	s.Say.Visible = not weapon
+	-- a arma já é dele: o que o próximo degrau muda é o dano e, do Aço em diante, também a espera (o alcance é o de sempre). Em cima deles fica a escada
+	local mine = weapon and (latest.Weapons[id] or 0) > 0
+	local gains = if mine then ShopView.Compare(latest, id, id) else {}
+	s.Quick = mine and gains[3].Better > 0
+	s.Ladder.Visible = mine
+	local step = if s.Quick then S.Gem.Row else S.BarStep
+	local under = 3 * S.BarStep - (if s.Quick then 2 else 1) * step -- a altura da escada
+	s.Ladder.Size = UDim2.fromOffset(s.Ladder.Size.X.Offset, under)
+	for i, row in s.Rows do
+		row.Frame.Position = UDim2.fromOffset(s.RowX, s.RowY + (if mine then under + (if i == 3 then step else 0) else (i - 1) * S.BarStep))
+		row.Frame.Size = UDim2.fromOffset(row.Frame.Size.X.Offset, step)
+	end
 	if peek then -- o visual que falta: de onde sai e quanto já andou
 		local have, need = ArmRules.Clean(latest.Arms).Miss[peek.Id] or 0, Config.RareArms.Odds[peek.Rarity].Sure
 		local row = s.Rows[1]
@@ -323,20 +335,18 @@ local function refreshBars(s: any, animate: boolean)
 		s.Say.Text = T("ARM_FROM", { shop = T("SHOP_" .. peek.Shop), n = need })
 		return
 	end
-	-- a arma já é dele: o que o próximo degrau muda é o dano (o alcance e a espera são os de sempre), e no lugar dos dois fica a escada
-	local mine = weapon and (latest.Weapons[id] or 0) > 0
-	s.Ladder.Visible = mine
-	s.Rows[1].Frame.Position = UDim2.fromOffset(s.RowX, s.RowY + (if mine then 2 * S.BarStep else 0))
 	if mine then
-		local row, r = s.Rows[1], ShopView.Compare(latest, id, id)[1]
-		row.Frame.Visible, s.Rows[2].Frame.Visible, s.Rows[3].Frame.Visible = true, false, false
-		row.Name.Text = UI.upper(T(r.Key))
-		local now, new = force(r.Now, r.New)
-		row.Value.Text = if r.Better > 0 then now .. " > " .. new else now
-		row.Value.TextColor3 = if r.Better > 0 then C.Gain else C.White
-		row.Fill(r.FillNew, BAR_COLORS[1], seconds)
-		row.Mark.Visible = r.Better > 0
-		row.Mark.Position = UDim2.fromScale(math.clamp(r.FillNow, 0.02, 0.98), 0.5)
+		for i, row in s.Rows do
+			local r = gains[i]
+			row.Frame.Visible = i == 1 or (i == 3 and s.Quick)
+			row.Name.Text = UI.upper(T(r.Key))
+			local now, new = force(r.Now, r.New)
+			row.Value.Text = if i == 3 then decimal(r.New) .. "s" elseif r.Better <= 0 then now elseif #now > 3 then new else now .. " > " .. new -- (a espera, e o dano com vírgula, só o novo: os dois não cabem com a barra, e o risco nela mostra o de agora)
+			row.Value.TextColor3 = if r.Better > 0 then C.Gain else C.White
+			row.Fill(r.FillNew, BAR_COLORS[i], seconds)
+			row.Mark.Visible = r.Better > 0
+			row.Mark.Position = UDim2.fromScale(math.clamp(r.FillNow, 0.02, 0.98), 0.5)
+		end
 		return
 	end
 	if weapon then
@@ -385,8 +395,11 @@ local function fitCard(s: any)
 		end
 	end
 	for _, row in s.Rows do
+		if s.Quick then -- o dano e a espera juntos: cada linha com a medida dela ("17,7 > 18,5" e "ESPERA" na mesma conta não deixavam barra)
+			names, values = Bits.Wide(row.Name.Text, 23), Bits.Wide(row.Value.Text, 25)
+		end
 		row.Name.Size, row.Value.Size = UDim2.fromOffset(names + 6, 23), UDim2.fromOffset(values + 6, 25)
-		row.Track.Position, row.Track.Size = UDim2.new(0, names + 13, 0.5, 0), UDim2.fromOffset(row.Frame.Size.X.Offset - names - values - 28, S.TubeH)
+		row.Track.Position, row.Track.Size = UDim2.new(0, names + 13, 0.5, 0), UDim2.fromOffset(row.Frame.Size.X.Offset - names - values - 28, if s.Quick then S.Gem.Tube else S.TubeH)
 	end
 end
 
@@ -461,6 +474,7 @@ local function refreshLadder(s: any)
 		return
 	end
 	local G = S.Gem
+	local top = if s.Quick then G.Mid else G.Big
 	local steps = ShopView.Ladder(latest, s.Id)
 	local goal = 0
 	for i, step in steps do
@@ -470,11 +484,11 @@ local function refreshLadder(s: any)
 		end
 	end
 	local wide = s.Ladder.Size.X.Offset
-	local gap = (wide - (if goal > 0 then G.Big + (#steps - 1) * G.Small else #steps * G.Small)) / (#steps - 1)
+	local gap = (wide - (if goal > 0 then top + (#steps - 1) * G.Small else #steps * G.Small)) / (#steps - 1)
 	local x = 0
 	for i, gem in s.Gems do
 		local step, big = steps[i], i == goal
-		local side = if big then G.Big else G.Small
+		local side = if big then top else G.Small
 		local shut, later = step.State == "shut", step.State == "later"
 		local tone = ShopView.Tone(i)
 		local dim = if shut then 0.66 elseif later then 0.34 else 0

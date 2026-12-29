@@ -133,7 +133,7 @@ function ShopView.Compare(snap: any, using: string, id: string): ({ Row }, numbe
 	return {
 		row("SHOP_ROW_DAMAGE", Formulas.WeaponDamage(using, math.max(starOf(snap, using), 1)), Formulas.WeaponDamage(id, shown), top.Damage),
 		row("SHOP_ROW_RANGE", a.Range, b.Range, top.Range),
-		row("SHOP_ROW_WAIT", a.Cooldown, b.Cooldown, top.Cooldown, true),
+		row("SHOP_ROW_WAIT", Formulas.WeaponWait(using, math.max(starOf(snap, using), 1)), Formulas.WeaponWait(id, shown), top.Cooldown, true),
 	}, shown
 end
 

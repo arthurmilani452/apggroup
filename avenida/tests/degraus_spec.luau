@@ -106,7 +106,7 @@ return function(t)
 		t.check(hits(id, 1, Config.Police.Health[zone]) <= math.ceil(COP[zone] / before), ("%s: o policial da zona %d não pede mais pancadas que antes"):format(id, zone))
 		for star = 1, 8 do -- o portão é o de sempre, em qualquer degrau
 			local gate = before * (if id == "PeDeCabra" then 3 else 1) * (1 + 0.15 * (math.min(star, 3) - 1))
-			t.check(math.abs(Combat.Damage(id, star, false, "gate") - gate) < 1e-9, id .. ": o portão não fica mais fácil no degrau " .. star)
+			t.check(math.abs(Combat.Damage(id, star, false, "gate") / Formulas.StarWait(star) - gate) < 1e-9, id .. ": o portão não fica mais fácil no degrau " .. star)
 		end
 	end
 	-- cada arma nova é melhor por segundo, ou faz o que a de antes não faz (de longe, em volta, prende, em leque, estoura)
@@ -130,8 +130,8 @@ return function(t)
 			now += 0.05
 			for _, id in list do
 				if now >= (ready[id] or 0) then
-					ready[id] = now + Config.Weapons[id].Cooldown
-					local _, broke = Truck.Strike(run, 1, id, Combat.Damage(id, star, false, "truck"), now)
+					ready[id] = now + Formulas.WeaponWait(id, star)
+					local _, broke = Truck.Strike(run, 1, id, Combat.Damage(id, star, false, "truck"), now, Formulas.StarWait(star))
 					if broke then
 						return now
 					end

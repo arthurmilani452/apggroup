@@ -31,15 +31,33 @@ function CombatRules.Learning(step: any, bagKind: string?): boolean
 end
 
 -- a arma já pode bater? times = quando cada uma bateu pela última vez (segundos, por arma). A mesma espera o Cooldown dela; outra, o Config.Combat.SwapWait
--- desde o último golpe: a mão é uma só, e trocar de arma não deixa derrubar mais rápido que a melhor delas. part = a parte da espera que vale (a folga da rede)
-function CombatRules.Ready(times: { [string]: number }, weaponId: string, now: number, part: number?): boolean
+-- desde o último golpe: a mão é uma só, e trocar de arma não deixa derrubar mais rápido que a melhor delas. part = a parte da espera que vale (a folga da rede);
+-- star = o degrau da arma (sem ele, o primeiro)
+function CombatRules.Ready(times: { [string]: number }, weaponId: string, now: number, part: number?, star: number?): boolean
 	for id, at in times do
-		local wait = if id == weaponId then Config.Weapons[id].Cooldown else Config.Combat.SwapWait
+		local wait = if id == weaponId then Formulas.WeaponWait(id, star or 1) else Config.Combat.SwapWait
 		if now - at < wait * (part or 1) then
 			return false
 		end
 	end
 	return true
+end
+
+-- o degrau da arma que está na mão deste boneco: o da ferramenta, ou o do punho (o atributo Fist)
+function CombatRules.Star(character: any, weaponId: string): number
+	local tool = character:FindFirstChildOfClass("Tool")
+	local star = if tool and tool:GetAttribute("WeaponId") == weaponId then tool:GetAttribute("Star") elseif weaponId == "Soco" then character:GetAttribute("Fist") else nil
+	return tonumber(star) or 1
+end
+
+-- quando o golpe entra no policial, no segurança ou no cachorro: a mão mais ligeira dos degraus de minério é para a briga com gente, e neles vale o ritmo de antes (a espera
+-- inteira da arma), para ninguém ficar mais fácil nem mais difícil. last = o golpe de antes desta pessoa no mesmo corpo. Até o Ferro, é na hora
+export type Beat = { Weapon: string, At: number }
+function CombatRules.Land(last: Beat?, weaponId: string, star: number, now: number): number
+	if star <= Config.Stars.Old or not last or last.Weapon ~= weaponId then
+		return now
+	end
+	return math.max(now, last.At + Config.Weapons[weaponId].Cooldown)
 end
 
 -- está na praça? O círculo dela e a vaga do Ferro-Velho, que fica encostada do lado de fora: quem compra no balcão também está protegido
@@ -62,7 +80,8 @@ end
 function CombatRules.Damage(weaponId: string, star: number, victimIsOwnerAtHome: boolean, targetKind: string): number
 	if targetKind == "gate" or targetKind == "truck" then
 		local def = Config.Weapons[weaponId]
-		return (if targetKind == "gate" then def.Gate else def.Damage) * Formulas.StarForce(math.min(star, Config.Stars.Old))
+		local force = Formulas.StarForce(math.min(star, Config.Stars.Old))
+		return if targetKind == "gate" then def.Gate * force * Formulas.StarWait(star) else def.Damage * force -- (quem bate mais vezes por segundo no portão tira menos de cada vez; nos chefões quem desconta é o Strike deles)
 	end
 	local dmg = Formulas.WeaponDamage(weaponId, star)
 	if targetKind == "player" and victimIsOwnerAtHome then

@@ -184,13 +184,13 @@ function Armored.Behind(from: Vector3, vector: Vector3): RaycastResult?
 	return Workspace:Raycast(from, vector, params)
 end
 
-function Armored.Hit(player: Player, weaponId: string, damage: number): boolean
+function Armored.Hit(player: Player, weaponId: string, damage: number, part: number?): boolean
 	local r = run
 	if not r then
 		return false
 	end
 	local now = Workspace:GetServerTimeNow()
-	local counted, broke = ArmoredRules.Strike(r, player.UserId, weaponId, damage, now)
+	local counted, broke = ArmoredRules.Strike(r, player.UserId, weaponId, damage, now, part)
 	if not counted then
 		return false
 	end

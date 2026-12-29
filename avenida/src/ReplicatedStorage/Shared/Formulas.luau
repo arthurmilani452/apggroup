@@ -114,6 +114,22 @@ function Formulas.StarForce(star: number): number
 	return 1 + S.DamagePerStar * (math.min(n, S.Old) - 1) + S.DamagePerOre * math.max(0, n - S.Old)
 end
 
+-- que parte da espera da arma sobra no degrau: 1 até o Ferro, e WaitPerOre a menos em cada minério depois dele
+function Formulas.StarWait(star: number): number
+	local S = Config.Stars
+	return 1 - S.WaitPerOre * math.max(0, math.clamp(star, 1, #LevelBook.Ores) - S.Old)
+end
+
+-- a espera entre um golpe e o seguinte (s): o servidor, a mira, a barra das armas, o gesto do golpe e a loja perguntam aqui
+function Formulas.WeaponWait(weaponId: string, star: number): number
+	return Config.Weapons[weaponId].Cooldown * Formulas.StarWait(star)
+end
+
+-- quanto demora para encher o pente (só a Pistola tem): encurta igual, senão o ritmo dela mudaria menos que o das outras
+function Formulas.WeaponReload(weaponId: string, star: number): number
+	return (Config.Weapons[weaponId].Reload or 0) * Formulas.StarWait(star)
+end
+
 function Formulas.WeaponDamage(weaponId: string, star: number): number
 	return Config.Weapons[weaponId].Damage * Formulas.StarForce(star)
 end

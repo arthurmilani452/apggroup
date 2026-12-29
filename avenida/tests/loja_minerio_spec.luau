@@ -126,6 +126,34 @@ return function(t)
 		end
 	end
 
+	-- o que o degrau dá: até o Ferro, o dano; do Aço em diante, também a espera, numa segunda barra. Tudo cabe em cima da linha do que falta, e a barra continua uma barra
+	for _, size in SCREENS do
+		for _, lang in { "pt", "en" } do
+			for star = 1, 8 do
+				local where = ("%d x %d, %s, no degrau %d"):format(size[1], size[2], lang, star)
+				local w = shop(size, 30, snap({ Weapons = all(star), Wallet = 9e17, Parts = 5000 }), lang)
+				for _, id in TEN do
+					w.pick(id)
+					local card = w.find("Card", w.panels)
+					local ladder, one, two, three, left = card.Ladder, card.Row1, card.Row2, card.Row3, card.Left
+					local quick = star >= 3 and star < 8
+					t.check(ladder.Visible and one.Visible and not two.Visible and three.Visible == quick, where .. ", " .. id .. ": as barras certas")
+					local last = if quick then three else one
+					t.check(ladder.Position.Y.Offset + ladder.Size.Y.Offset <= one.Position.Y.Offset + 0.5 and last.Position.Y.Offset + last.Size.Y.Offset <= left.Position.Y.Offset, where .. ", " .. id .. ": uma embaixo da outra")
+					if quick then
+						t.check(three.Position.Y.Offset >= one.Position.Y.Offset + one.Size.Y.Offset, where .. ", " .. id .. ": a espera embaixo do dano")
+						local wait = string.gsub(string.gsub(three.Value.Text, ",", "."), "s$", "")
+						t.check(math.abs(tonumber(wait) :: number - w.shared("Formulas").WeaponWait(id, star + 1)) <= 0.0051, where .. ", " .. id .. ": a espera do próximo degrau (" .. three.Value.Text .. ")")
+					end
+					for _, row in if quick then { one, three } else { one } do
+						t.check(row.Track.Size.X.Offset >= 40, where .. ", " .. id .. ": a barra tem tamanho (" .. row.Track.Size.X.Offset .. ")")
+					end
+				end
+				clean(w, where)
+			end
+		end
+	end
+
 	-- subir: a festa diz o minério novo e, quando ela acaba, o ímã traz o seguinte
 	local state = snap({ Weapons = { Soco = 1, TacoMadeira = 2 }, Wallet = 9000, Parts = 40 })
 	local w = shop({ 812, 375 }, 10, state)

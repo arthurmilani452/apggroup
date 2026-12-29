@@ -604,9 +604,11 @@ local ok, err = xpcall(function()
 					while blows < 30 do
 						attack:Fire(me, id, chest(body))
 						blows += 1
-						if (victim and body:GetAttribute("Knocked") == true) or (cop and cop:GetAttribute("Health") <= 0) then break end
-						task.wait(def.Cooldown + 0.02)
+						local function down() return (victim and body:GetAttribute("Knocked") == true) or (cop and cop:GetAttribute("Health") <= 0) end
+						if down() then break end
+						task.wait(Formulas.WeaponWait(id, star) + 0.02)
 						if def.Magazine and blows % def.Magazine == 0 then task.wait(def.Reload) end
+						if down() then break end -- (no policial, o golpe dos degraus de minério entra um instante depois: CombatRules.Land)
 					end
 					r.hits[id .. "/" .. star .. "/" .. zone] = { blows, math.floor((os.clock() - t0) * 100) / 100 }
 					body.Parent = nil
@@ -695,6 +697,24 @@ local ok, err = xpcall(function()
 	task.wait(Config.Combat.SwapWait + 0.05)
 	attack:Fire(me, "Pistola", chest(victim.Character))
 	table.insert(r.swap, lost(victim))
+	-- 8) a mão ligeira do Diamante (0,85 s no taco de alumínio): na pessoa o golpe seguinte entra na hora; no policial, só quando a espera inteira passa
+	at = corner()
+	me, victim = person(at), person(at + Vector3.new(0, 0, -4))
+	victim.Character:SetAttribute("Stamina", 200)
+	local tough = guard(at + Vector3.new(4, 0, 0), 1000)
+	hold(me, "TacoAluminio", 8)
+	local base = Config.Weapons.TacoAluminio.Cooldown
+	local function state() return { 200 - victim.Character:GetAttribute("Stamina"), 1000 - tough:GetAttribute("Health") } end
+	attack:Fire(me, "TacoAluminio", chest(victim.Character))
+	r.quick = { state() }
+	task.wait(base * 0.6) -- cedo demais até para ele
+	attack:Fire(me, "TacoAluminio", chest(victim.Character))
+	table.insert(r.quick, state())
+	task.wait(base * 0.27)
+	attack:Fire(me, "TacoAluminio", chest(victim.Character))
+	table.insert(r.quick, state())
+	task.wait(base * 0.25)
+	table.insert(r.quick, state())
 	at = corner()
 	me, victim = person(at), person(at + Vector3.new(0, 0, -4))
 	victim:SetAttribute("Tutorial", Config.Start.Steps)
@@ -753,6 +773,7 @@ def check_server(result):
     row(burst == [62, 62, 0, 0, 62], f"o maço pega quem está em volta de onde bateu; longe ou atrás da parede, não {burst}")
     row(abs((r.get("cheat") or 0) - 60.8) < 0.001, f"sem ter a arma ou sem ela na mão, nada; o dano é o do save, não o da ferramenta ({r.get('cheat')})")
     row(r.get("swap") == [62, 100], f"bateu com a bazuca e puxou a pistola: o tiro dela espera o golpe de antes acabar {r.get('swap')}")
+    row(r.get("quick") == [[80, 80], [80, 80], [160, 80], [160, 160]], f"no Diamante a mão é 15% mais ligeira na pessoa, e no policial o golpe entra no ritmo de antes {r.get('quick')}")
     row(r.get("learner") == [0, 13], f"o novato no primeiro malote não leva pancada; entregou, leva como todos {r.get('learner')}")
     row(r.get("regear") == [1, 4, 5], f"subiu de degrau: uma ferramenta só, com a cara nova, e o punho também {r.get('regear')}")
     noise = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Combat|Pace)", q["text"])]

@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local WeaponBuilder = require(ReplicatedStorage.Shared.WeaponBuilder)
 local Pace = require(script.Parent.Pace)
@@ -30,6 +31,7 @@ type Mag = { ammo: number, reloadUntil: number }
 local lastAttack: { [Player]: { [string]: number } } = {} -- os.clock do último golpe, por arma
 local mags: { [Player]: Mag } = {} -- carregador da Pistola
 local knockSerial: { [Player]: number } = {}
+local beats: { [Instance]: { [Player]: CombatRules.Beat } } = setmetatable({}, { __mode = "k" }) :: any -- o último golpe de cada um em cada policial, segurança e cachorro
 local nets: { [Instance]: CombatRules.Net } = setmetatable({}, { __mode = "k" }) :: any -- a última rede em cada corpo (o do jogador e o do segurança)
 
 ---------------------------------------------------------------------
@@ -539,9 +541,32 @@ local function knockVelocity(def: any, from: Vector3, to: Vector3): Vector3
 	return dir * (def.Knockback * Config.Combat.KnockSpeedPerStud) + Vector3.new(0, def.Lift or Config.Combat.KnockLift, 0)
 end
 
--- devolve true se o golpe realmente acertou. from = de onde vem o empurrão (o estouro do maço); sem ele, de quem bateu
-local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: string, star: number, target: Target, from: Vector3?): boolean
+-- quanto falta para este golpe entrar neste policial, segurança ou cachorro (s): o ritmo dele é o da espera inteira (CombatRules.Land)
+local function beat(attacker: Player, body: Instance, weaponId: string, star: number): number
+	local mine = beats[body] or setmetatable({}, { __mode = "k" }) :: any
+	beats[body] = mine
+	local now = serverNow()
+	local at = CombatRules.Land(mine[attacker], weaponId, star, now)
+	mine[attacker] = { Weapon = weaponId, At = at }
+	return at - now
+end
+
+-- devolve true se o golpe realmente acertou. from = de onde vem o empurrão (o estouro do maço); sem ele, de quem bateu. landed = já esperou a hora dele (beat)
+local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: string, star: number, target: Target, from: Vector3?, landed: boolean?): boolean
 	local def: any = Config.Weapons[weaponId]
+	if target.kind == "guard" and target.model then
+		local late = if landed then 0 else beat(attacker, target.model, weaponId, star)
+		if late > 0 then
+			task.delay(late, applyHit, attacker, attackerRoot, weaponId, star, target, from, true)
+			return true
+		elseif landed then
+			local root = guardRoot(target.model)
+			if not (attacker.Parent and root) then
+				return false
+			end
+			target.point = root.Position -- ele andou nesse instante
+		end
+	end
 	local source = from or attackerRoot.Position
 	local netted = false
 	local hit = false
@@ -573,13 +598,13 @@ local function applyHit(attacker: Player, attackerRoot: BasePart, weaponId: stri
 		damageGate(target.plotIndex, CombatRules.Damage(weaponId, star, false, "gate"), attacker)
 		hit = true
 	elseif target.kind == "truck" and Registry.Armored then
-		local ok, counted = pcall(Registry.Armored.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"))
+		local ok, counted = pcall(Registry.Armored.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"), Formulas.StarWait(star))
 		if not ok then
 			warn("[Combat] Armored.Hit falhou:", counted)
 		end
 		hit = ok and counted == true
 	elseif target.kind == "robo" and Registry.Robo then
-		local ok, counted, best = pcall(Registry.Robo.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"))
+		local ok, counted, best = pcall(Registry.Robo.Hit, attacker, weaponId, CombatRules.Damage(weaponId, star, false, "truck"), Formulas.StarWait(star))
 		if not ok then
 			warn("[Combat] Robo.Hit falhou:", counted)
 		end
@@ -798,11 +823,11 @@ local function setAmmoAttribute(player: Player, mag: Mag)
 end
 
 -- gasta um tiro; vazio: recarrega sozinho e avisa uma vez
-local function spendAmmo(player: Player, mag: Mag)
+local function spendAmmo(player: Player, mag: Mag, star: number)
 	mag.ammo -= 1
 	setAmmoAttribute(player, mag)
 	if mag.ammo <= 0 then
-		local reload = Config.Weapons.Pistola.Reload
+		local reload = Formulas.WeaponReload("Pistola", star)
 		mag.reloadUntil = os.clock() + reload
 		notify(player, "RELOADING", "info")
 		task.delay(reload, function()
@@ -904,7 +929,7 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 		times = {}
 		lastAttack[player] = times
 	end
-	if not CombatRules.Ready(times, weaponId, now, Config.Combat.CooldownSlack) then
+	if not CombatRules.Ready(times, weaponId, now, Config.Combat.CooldownSlack, star) then
 		return
 	end
 	times[weaponId] = now
@@ -914,7 +939,7 @@ local function onAttack(player: Player, weaponId: any, aimPoint: any)
 		doMelee(player, character, root, weaponId, star)
 	else
 		if mag then
-			spendAmmo(player, mag)
+			spendAmmo(player, mag, star)
 		end
 		doRanged(player, character, root, weaponId, star, aim :: Vector3)
 	end

@@ -9,22 +9,25 @@ return function(t)
 	local Config, Combat, Formulas, View = t.require(S .. "Config"), t.require(S .. "CombatRules"), t.require(S .. "Formulas"), t.require(S .. "ShopView")
 	local Gate, Police, Tread, LevelRules, Book = t.require(S .. "SpeedGate"), t.require(S .. "PoliceRules"), t.require(S .. "TreadmillRules"), t.require(S .. "LevelRules"), t.require(S .. "LevelBook")
 	local ids = View.Weapons()
-	-- golpes e segundos (do primeiro golpe ao último)
+	-- golpes e segundos (do primeiro golpe ao último) de quem não para de bater. kind = "player" (o padrão é o policial, o segurança e o cachorro) ou "gate"
 	local function fight(id, star, life, regen, kind)
 		local w = Config.Weapons[id]
 		local dmg = Combat.Damage(id, star, false, kind or "guard")
-		local hp, n, at, last = life, 0, 0, 0
+		local hp, n, at, last = life, 0, 0, nil
 		while n < 2000 do
 			if n > 0 then
-				local wait = w.Cooldown + (if w.Magazine and n % w.Magazine == 0 then w.Reload else 0)
-				at += wait
-				if regen then
-					hp = math.min(life, hp + math.max(0, wait - Config.Combat.RegenDelay) * Config.Combat.Regen)
-				end
+				at += Formulas.WeaponWait(id, star) + (if w.Magazine and n % w.Magazine == 0 then Formulas.WeaponReload(id, star) else 0)
 			end
+			local land = if kind then at else Combat.Land(last, id, star, at)
+			if last and regen then
+				hp = math.min(life, hp + math.max(0, land - last.At - Config.Combat.RegenDelay) * Config.Combat.Regen)
+			end
+			last = { Weapon = id, At = land }
 			n += 1
 			hp -= dmg
-			if hp <= 1e-9 then return n, at end
+			if hp <= 1e-9 then
+				return n, land
+			end
 		end
 		return nil, nil
 	end
@@ -58,6 +61,58 @@ return function(t)
 		end
 	end
 
+	---------------------------------------------------------------- todo degrau de minério se sente: do Aço ao Diamante a mão fica 3% mais ligeira em cada um
+	-- o alvo típico de quem compra esses degraus (base 11 em diante) é outra pessoa com o fôlego todo: as cinco compras somam uns $45 mil
+	local full = breaths[#breaths]
+	for _, id in ids do
+		for star = 1, Config.Stars.Old do
+			t.eq(Formulas.WeaponWait(id, star), Config.Weapons[id].Cooldown, id .. ": até o Ferro a espera é a de sempre")
+		end
+		for star = Config.Stars.Old + 1, 8 do
+			for _, life in breaths do
+				local n, mine = fight(id, star, life, true, "player")
+				local m, before = fight(id, star - 1, life, true, "player")
+				t.check(n <= m and mine <= before + 1e-9, ("%s, do %d para o %d, em quem tem %d: nunca demora mais (%.2f s e %.2f s)"):format(id, star - 1, star, life, before, mine))
+				if life == full then
+					t.check(mine <= before * 0.975, ("%s, do %d para o %d, em quem tem o fôlego todo: %.2f s, e antes %.2f s"):format(id, star - 1, star, mine, before))
+				end
+			end
+		end
+	end
+
+	-- e só na briga com gente: o policial, o segurança e o cachorro caem no mesmo instante de antes, com o mesmo número de golpes
+	local bodies = {}
+	for _, life in Config.Police.Health do
+		table.insert(bodies, life)
+	end
+	for _, one in Config.Guards do
+		table.insert(bodies, one.Health)
+	end
+	for _, one in Config.HomeGuards.Dog.Levels do
+		table.insert(bodies, one.Health)
+	end
+	local slowest = 0
+	for _, id in ids do
+		local w = Config.Weapons[id]
+		for star = 1, 8 do
+			for _, life in bodies do
+				local n, seconds = fight(id, star, life)
+				local blows = math.ceil(life / Formulas.WeaponDamage(id, star) - 1e-9)
+				t.check(n == blows and math.abs(seconds - (n - 1) * w.Cooldown - math.floor((n - 1) / (w.Magazine or 99)) * (w.Reload or 0)) < 1e-6, ("%s no %d, num policial ou guarda de %d: %d golpes em %.2f s, como antes"):format(id, star, life, n, seconds))
+				if not w.Root then -- (a rede, de 6 em 6 segundos, ninguém usa para derrubar policial)
+					slowest = math.max(slowest, (n - 1) * (w.Cooldown - Formulas.WeaponWait(id, star)))
+				end
+			end
+			-- o portão: por segundo é o mesmo, então muda no máximo o tempo de um golpe
+			for _, ore in Book.Ores do
+				local _, now = fight(id, star, ore.Gate, false, "gate")
+				local _, before = fight(id, math.min(star, Config.Stars.Old), ore.Gate, false, "gate")
+				t.check(math.abs(now - before) <= w.Cooldown + (w.Reload or 0) + 1e-9, ("%s no %d, no portão de %s: %.1f s, e antes %.1f s"):format(id, star, ore.Id, now, before))
+			end
+		end
+	end
+	t.check(slowest <= 1, ("e o golpe que espera a vez não fica para trás: no máximo %.2f s"):format(slowest))
+
 	---------------------------------------------------------------- trocar de arma a cada golpe (todas as ordens, até seis golpes)
 	local hands = { "PeDeCabra", "TacoAluminio", "Pistola", "EscopetaEspuma", "BazucaGrana" }
 	local function juggle(star, life)
@@ -65,7 +120,7 @@ return function(t)
 		local function go(now, left, n)
 			for _, id in hands do
 				local at = now
-				while not Combat.Ready(last, id, at) do
+				while not Combat.Ready(last, id, at, 1, star) do
 					at += 0.05
 				end
 				if at < best - 1e-9 then
@@ -116,18 +171,21 @@ return function(t)
 		for _, id in ids do
 			local w = Config.Weapons[id]
 			local d = Combat.Damage(id, star, false, "guard")
-			local row = { ("%-14s"):format(id), ("%5.1f"):format(d), ("%5.1f"):format(d / (w.Cooldown + (if w.Magazine then w.Reload / w.Magazine else 0))) }
-			for _, x in targets do table.insert(row, ("%-9s"):format(cell(fight(id, star, x[2], x[3])))) end
+			local row = { ("%-14s"):format(id), ("%5.1f"):format(d), ("%5.1f"):format(d / (Formulas.WeaponWait(id, star) + (if w.Magazine then Formulas.WeaponReload(id, star) / w.Magazine else 0))) }
+			for _, x in targets do table.insert(row, ("%-9s"):format(cell(fight(id, star, x[2], x[3], if x[3] then "player" else nil)))) end
 			print(table.concat(row, " "))
 		end
 	end
-	print("\n== degraus que nao mudam nada (mesmo numero de golpes em todo policial, seguranca e pessoa de 100 a 200)")
+	print("\n== em quantas brigas cada degrau derruba mais depressa que o de antes")
 	for _, id in ids do
 		local out = {}
 		for star = 2, 8 do
 			local changed = 0
 			for _, x in targets do
-				if fight(id, star, x[2], x[3]) ~= fight(id, star - 1, x[2], x[3]) then changed += 1 end
+				local kind = if x[3] then "player" else nil
+				local _, now = fight(id, star, x[2], x[3], kind)
+				local _, before = fight(id, star - 1, x[2], x[3], kind)
+				if now and (not before or now < before - 0.005) then changed += 1 end
 			end
 			table.insert(out, star .. ":" .. changed)
 		end

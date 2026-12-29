@@ -313,14 +313,14 @@ function Robo.Behind(from: Vector3, vector: Vector3): RaycastResult?
 	return Workspace:Raycast(from, vector, params)
 end
 
-function Robo.Hit(player: Player, weaponId: string, damage: number): (boolean, boolean)
+function Robo.Hit(player: Player, weaponId: string, damage: number, part: number?): (boolean, boolean)
 	local r = run
 	local _, root = bodyOf(player)
 	if not r or not root then
 		return false, false
 	end
 	local now = Workspace:GetServerTimeNow()
-	local counted, broke, good = RoboRules.Strike(r, player.UserId, weaponId, damage, now, root.Position.X, root.Position.Z)
+	local counted, broke, good = RoboRules.Strike(r, player.UserId, weaponId, damage, now, root.Position.X, root.Position.Z, part)
 	if not counted then
 		return false, false
 	end

@@ -49,13 +49,30 @@ return function(t)
 	t.check(not CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.7) and CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.8), "trocou de arma: espera o golpe de antes acabar")
 	t.check(CB.Ready({ LancaRede = 10 }, "TacoAluminio", 10.8) and not CB.Ready({ LancaRede = 10, TacoAluminio = 10.8 }, "LancaRede", 12), "a rede ainda serve para prender e bater com outra, e continua descansando")
 	t.check(CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.7, 0.85), "com a folga da rede")
-	t.check(string.find(combat, "if not CombatRules.Ready(times, weaponId, now, Config.Combat.CooldownSlack) then", 1, true) ~= nil
-		and string.find(t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/AttackInput.luau"), "if not CombatRules.Ready(lastSent, weaponId, now) then", 1, true) ~= nil, "o servidor e a tela usam esta conta")
+	-- os degraus de minério têm a mão mais ligeira: 3% a menos de espera em cada um depois do Ferro
+	t.check(not CB.Ready({ TacoAluminio = 10 }, "TacoAluminio", 10.98, 1, 3) and CB.Ready({ TacoAluminio = 10 }, "TacoAluminio", 10.98, 1, 4) and not CB.Ready({ TacoAluminio = 10 }, "TacoAluminio", 10.84, 1, 8)
+		and CB.Ready({ TacoAluminio = 10 }, "TacoAluminio", 10.86, 1, 8), "no Aço 0,97 s e no Diamante 0,85 s")
+	t.check(not CB.Ready({ BazucaGrana = 10 }, "Pistola", 10.75, 1, 8), "trocar de arma não fica mais rápido")
+	-- no policial, no segurança e no cachorro o golpe entra no ritmo de antes
+	t.eq(CB.Land(nil, "Soco", 8, 5), 5, "o primeiro, na hora")
+	t.eq(CB.Land({ Weapon = "Soco", At = 5 }, "Soco", 3, 5.3), 5.3, "até o Ferro nada muda")
+	t.eq(CB.Land({ Weapon = "Soco", At = 5 }, "Soco", 8, 5.425), 5.5, "no Diamante ele espera o ritmo de antes")
+	t.eq(CB.Land({ Weapon = "Soco", At = 5 }, "Soco", 8, 9), 9, "e quem parou bate na hora")
+	t.eq(CB.Land({ Weapon = "Soco", At = 5 }, "Pistola", 8, 5.1), 5.1, "outra arma não espera por ele")
+	-- o degrau da mão: a ferramenta, ou a luva
+	local function body(id, star, fist)
+		local tool = if id then { GetAttribute = function(_, k) return if k == "Star" then star else id end } else nil
+		return { FindFirstChildOfClass = function() return tool end, GetAttribute = function(_, k) return if k == "Fist" then fist else nil end }
+	end
+	t.eq(CB.Star(body("Pistola", 6, 2), "Pistola") .. CB.Star(body(nil, nil, 7), "Soco") .. CB.Star(body("Pistola", 6, 2), "Taco") .. CB.Star(body(nil, nil, nil), "Soco"), "6711", "o degrau da arma na mão")
+	t.check(string.find(combat, "if not CombatRules.Ready(times, weaponId, now, Config.Combat.CooldownSlack, star) then", 1, true) ~= nil
+		and string.find(t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/AttackInput.luau"), "if not CombatRules.Ready(lastSent, weaponId, now, 1, CombatRules.Star(player.Character, weaponId)) then", 1, true) ~= nil, "o servidor e a tela usam esta conta")
 
 	t.eq(CB.Damage("PeDeCabra", 1, false, "gate"), 66)
 	t.eq(CB.Damage("PeDeCabra", 1, false, "player"), 34)
 	t.eq(CB.Damage("Soco", 1, false, "gate"), 5, "no portão, o soco vale o de sempre")
-	t.eq(CB.Damage("PeDeCabra", 8, false, "gate"), CB.Damage("PeDeCabra", 3, false, "gate"), "e a estrela só conta até a 3 no portão")
+	local wait = t.require("ReplicatedStorage/Shared/Formulas").WeaponWait
+	t.check(math.abs(CB.Damage("PeDeCabra", 8, false, "gate") / wait("PeDeCabra", 8) - CB.Damage("PeDeCabra", 3, false, "gate") / wait("PeDeCabra", 3)) < 1e-9, "e no portão, por segundo, a estrela só conta até a 3")
 	t.eq(CB.Damage("Soco", 8, false, "truck"), CB.Damage("Soco", 3, false, "truck"), "nem nos chefões")
 	t.check(CB.Damage("Soco", 8, false, "guard") > CB.Damage("Soco", 3, false, "guard"), "na rua ela conta inteira")
 	t.eq(CB.Damage("TacoMadeira", 1, true, "player"), 13.5, "dono em casa leva metade")

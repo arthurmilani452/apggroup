@@ -1281,9 +1281,10 @@ Config.Weapons = {
 }
 -- A estrela do save (Weapons[id]) é o DEGRAU da arma, de 1 a 8, um minério cada (Shared/LevelBook.Ores: Madeira, Pedra, Ferro, Aço, Ouro, Esmeralda, Rubi, Diamante).
 -- Até a Old é a conta de sempre: DamagePerStar a mais por estrela, e o preço = MoneyPct do preço da arma vezes os degraus já subidos. Daí em diante a força sobe
--- DamagePerOre por degrau (pouco: o novato ainda briga com o rico) e o preço acompanha a economia: de Minutes[1] (o punho) a Minutes[2] (a bazuca) minutos da máquina
+-- DamagePerOre por degrau (pouco: o novato ainda briga com o rico), a espera entre um golpe e outro cai WaitPerOre (Formulas.StarWait: todo degrau se sente, mesmo quando o
+-- número de golpes é o mesmo; só na briga com gente: na polícia, nos guardas, no portão e nos chefões o ritmo que vale é o de antes, CombatRules.Land e Damage) e o preço acompanha a economia: de Minutes[1] (o punho) a Minutes[2] (a bazuca) minutos da máquina
 -- no primeiro nível daquele minério. Até que degrau está à venda é o Formulas.TopStar, que segue o LevelBook.Open. Max = as estrelinhas de perigo dos golpes (HeistBook)
-Config.Stars = { Old = 3, Max = 5, DamagePerStar = 0.15, DamagePerOre = 0.06, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2, Minutes = { 4, 15 } }
+Config.Stars = { Old = 3, Max = 5, DamagePerStar = 0.15, DamagePerOre = 0.06, WaitPerOre = 0.03, PunchPrice = 200, MoneyPct = 0.2, PartsPerStar = 2, Minutes = { 4, 15 } }
 
 ---------------------------------------------------------------------
 -- COMBATE (GDD 10) E PERSONAGEM (GDD 11)
@@ -1843,7 +1844,7 @@ Config.UI = {
 			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
 			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
 			LookSize = 62, LookGap = 8, LookTop = 14, -- as bolinhas dos visuais raros, do lado da arma
-			Gem = { Big = 54, Small = 26, Peep = 1.8 }, -- a escada dos minérios: o próximo e os outros; Peep = quanto dura a espiada num deles (s)
+			Gem = { Big = 54, Small = 26, Peep = 1.8, Mid = 35, Row = 23.5, Tube = 18 }, -- a escada dos minérios: o próximo e os outros; Peep = quanto dura a espiada num deles (s). Com as duas barras embaixo dela (o dano e a espera, do Aço em diante): o próximo é Mid, e cada barra tem a linha Row e o tubo Tube
 		},
 		TabTween = 0.25,
 	},
