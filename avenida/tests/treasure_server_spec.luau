@@ -166,6 +166,15 @@ return function(t)
 		w.sys.Arrived(ze, w.bags[ze])
 		t.eq(ze.profile.Data.Wallet, Book.Steal.Cash); t.eq(text(ze), "TachoOuro=1,TachoOuro=1,TachoOuro=1")
 		t.eq(text(bia), "CaldoCana=1")
+		-- num nível alto da base o dinheiro acompanha, como tudo o que o tesouro rende (LevelRules.Scale): com $ 24 mil no nível 20 o roubo não valia nada
+		local LevelRules = t.require("ReplicatedStorage/Shared/LevelRules")
+		local rico = w.join(5, "Rico", { items = { one("TachoOuro"), one("TachoOuro"), one("TachoOuro") } })
+		rico.profile.Data.Farm = 20
+		local lia = w.join(6, "Lia", { items = { one("CaldoCana"), one("Coxinha") } })
+		w.sys.Try(rico, lia)
+		w.sys.Arrived(rico, w.bags[rico])
+		local fair = math.floor(Rules.Rate("Coxinha", 1) * LevelRules.Scale(20) * Book.Steal.Cash + 0.5)
+		t.eq(rico.profile.Data.Wallet, fair, "no nível 20"); t.eq(w.events[#w.events][3].cash, fair, "e é o que a tela diz")
 	end
 
 	---------------------------------------------------------------- quem não pode, e o que não muda nada
