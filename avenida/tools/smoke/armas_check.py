@@ -142,6 +142,7 @@ local ok, err = xpcall(function()
 			local t0 = os.clock()
 			tool, weld = equip(me, id)
 			row.model3D = tool:FindFirstChild("Model3D") ~= nil
+			row.part = Formulas.StarWait(tool:GetAttribute("Star")) -- o gesto dos degraus de minério é mais ligeiro
 			local base, top, turn, shownAt = weld.C0, 0, 0, nil
 			while os.clock() - t0 < 0.9 do
 				task.wait()
@@ -826,7 +827,7 @@ def check(result):
             row(num("hold", of=w) > 15 and 0 <= num("guardGone", 99, w) < 3, f"Soco: a guarda fica um pouco e some ({num('hold', of=w):.0f}, {num('guardGone', of=w):.2f})")
         for i, one in enumerate(w.get("strikes") or [{}, {}, {}]):
             name = weapon + "ABC"[i]
-            hit = hits.get(name, (0, 0))[0]
+            hit = hits.get(name, (0, 0))[0] * num("part", 1, w)
             mark = num("mark", 9, one)
             fly = {"Chinelo": 0.35, "Estilingue": 0.2, "LancaRede": 0.25, "EscopetaEspuma": 0.2, "BazucaGrana": 0.3}.get(weapon, 0.05)
             row(one.get("ran") is True and num("top", of=one) > 45 and one.get("early") is False and hit - 0.02 <= mark <= hit + fly + 0.1 and 0 <= num("ms", 99, one) < 12,
