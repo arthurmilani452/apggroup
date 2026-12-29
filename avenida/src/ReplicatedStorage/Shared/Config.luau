@@ -6769,6 +6769,34 @@ Config.Club = {
 	EventCard = "comunidade_cartao", -- Analytics: um dos cartõezinhos apareceu (valor: quantas vezes ela já viu; campo cartao: comunidade ou curtir)
 }
 
+-- O PAINEL DO DONO (Game/Admin, Shared/AdminRules, AdminPanel e AdminNote): recado, banimento, expulsão e VIP de presente. Quem é o dono está só no
+-- Game/Admin, no servidor: nem aqui nem na tela existe o número da conta dele.
+Config.Admin = {
+	Store = "AdmVip_v1", -- a DataStore dos VIPs de presente (UserId -> quem deu e quando). Nunca mude o nome: os presentes sumiriam. O save não muda
+	Topic = "AdmRecado", -- o canal entre os servidores (MessagingService)
+	MaxChars = 120, -- letras de um recado
+	SayEvery = 5, AllEvery = 20, -- (s) entre dois recados neste servidor e entre dois para todos
+	UseRate = 4, -- pedidos ao remoto Admin por segundo
+	Keep = 20, -- quantas ações o registro guarda (só na memória do servidor)
+	Again = 4, -- (s) quanto tempo o botão espera o segundo toque
+	Late = 12, -- (s) sem resposta do servidor: o painel volta a aceitar toques
+	Tag = { W = 240, H = 74, Up = 2.3, Seal = "#FFC21F" }, -- o selo em cima da cabeça: o tamanho, a altura (studs) e a cor
+	-- o recado na tela de todos, na coluna dos avisos do alto. Wait: quanto espera a tela ficar livre (s); Stay: o mínimo e o máximo na tela, e quantas
+	-- letras a pessoa lê por segundo; Lines: no máximo tantas linhas; Most: quantos esperam na fila
+	Note = { W = 640, Air = 20, Letter = 27, Line = 33, Lines = 5, Pad = 22, Head = 34, Foot = 20, Art = 96, Seal = 36, Wait = 120, Check = 0.25, Stay = { 5, 11 }, Read = 13, Out = 0.25, Most = 3 },
+	-- a janela. Em pé (mais estreita que NarrowW) tudo fica um embaixo do outro
+	Panel = {
+		W = 940, H = 610, TallH = 1080, NarrowW = 760, Gap = 14,
+		TabH = 58, ButtonH = 78, FieldH = 64, -- as abas, os botões grandes e o campo do nome
+		BoxH = 168, BoxTall = 250, Line = 40, Text = 29, -- o papel do recado
+		SealH = 82, SwitchW = 150, SwitchH = 58, -- a linha do selo
+		RowH = 84, LogH = 60, -- uma pessoa da lista; uma linha do registro
+		CardW = 300, CardTall = 190, Face = 148, -- a pessoa escolhida
+		ChipH = 62, -- os botões do tempo e do motivo
+	},
+}
+Config.UI.Kit.Windows.Admin = { "#FFB31A", "dis_coroa", "EmblemaCoroa" }
+
 -- >>> VIZINHOS (Shared/NeighborRules, Game/Neighbors e Game/NeighborStore): com pouca gente no servidor, algumas vagas da praça viram a casa de jogadores de
 -- verdade que estão fora do jogo, com o nome no portão. Dá para invadir e para se vingar. Quem está fora não perde nada: o dinheiro da invasão é do jogo.
 --   Store, Notes   os dois DataStores (o nome é para sempre): a ficha do que se vê da rua, guardada quando a pessoa sai; e o recado de quem invadiu
