@@ -33,6 +33,13 @@ def store_ids():
     return [int(n) for n in re.findall(r'Kind = "(?:Pass|Product)"[^\n]*?\bId = (\d+)', block[:block.index("\n}")])]
 
 
+def gift_ids():
+    """Os números dos produtos de dar de presente (o laço logo depois do Config.Store)."""
+    text = open(os.path.join(game_check.SHARED, "Config.luau"), encoding="utf-8").read()
+    block = text[text.index("-- DAR DE PRESENTE"):text.index('Config.Store.Items["Gift_" .. key]')]
+    return [int(n) for n in re.findall(r"\b\w+ = (\d+)", block)]
+
+
 def build_script():
     game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Models", "Registry")]
     return "\n".join([
@@ -177,7 +184,7 @@ local ok, err = pcall(function()
 	end
 
 	---------------------------------------------------------------------
-	-- a loja de verdade, com tudo criado: duas páginas
+	-- a loja de verdade, com tudo criado: três páginas
 	---------------------------------------------------------------------
 	for key, id in real do Store.Items[key].Id = id end
 	_G.Tela.MarketplaceService.GetProductInfo = function(_, asked)
@@ -191,6 +198,8 @@ local ok, err = pcall(function()
 	r.kit = { number(body().Cards.Kit.Picture.Apart.Text.Text), number(face(button(body().Cards.Kit))) }
 	r.kitDoll = alive(body().Cards.Kit)
 	r.turboSays = body().Cards.Turbo.What.Text .. " / " .. body().Cards.Turbo.Term.Text
+	press[body().TabDinheiro]() task.wait(0.8)
+	table.insert(r.full, (table.concat(listed(), " ")))
 	press[body().TabEstilo]() task.wait(0.8)
 	table.insert(r.full, (table.concat(listed(), " ")))
 	r.trailDoll = alive(body().Cards.Trails)
@@ -232,9 +241,12 @@ local ok, err = pcall(function()
 	StorePanel.Open("Dances") task.wait(0.3)
 	press[body().Side.Pombo]() press[body().Side.Primary]() task.wait() settle()
 	r.dance = { orders[1], panels:FindFirstChild("StoreScrim") == nil } table.clear(orders)
+	do local four = Store.Items.Money4.Id -- (com o 4x à venda a cartela do 2x comprado vira a dele: isso vem lá embaixo)
+	Store.Items.Money4.Id = 0
 	mine({ Money = true, Train = true, Vip = true }) StorePanel.Open("Money") task.wait(0.4)
 	r.done = { face(button(body().Cards.Money)), body().Cards.Money.Term.Text }
 	StorePanel.Toggle() settle()
+	Store.Items.Money4.Id = four end
 	-- os estilos do skate continuam como eram
 	mine({ Skate = true }, { Skate = true, Style = "Neon" }) StorePanel.Open("Skate") task.wait(0.2)
 	press[body().Side.Fogo]() press[body().Side.Primary]() task.wait()
@@ -247,7 +259,7 @@ local ok, err = pcall(function()
 	mine({})
 
 	---------------------------------------------------------------------
-	-- o que o dono ainda vai criar, com números de mentira: o 4x, as malas de dinheiro e dar de presente
+	-- o 4x, as malas de dinheiro e dar de presente (o que o dono ainda não criou entra com número de mentira)
 	---------------------------------------------------------------------
 	do
 		local fake = {}
@@ -575,8 +587,8 @@ def check(result):
     get = result["r"].get
     row(not get("err"), f"a tela monta sem erro {get('err') or ''}")
     # só três com número
-    ids = [n for n in store_ids() if n]  # (0 = o dono ainda não criou: não aparece)
-    row(len(ids) >= 17 and len(ids) == len(set(ids)) and min(ids) > 1e9, f"as vendas têm número do Roblox, nenhum repetido ({len(set(ids))}; à espera de número: {store_ids().count(0)})")
+    ids = [n for n in store_ids() + gift_ids() if n]  # (0 = o dono ainda não criou: não aparece)
+    row(len(ids) >= 45 and len(gift_ids()) == 22 and len(ids) == len(set(ids)) and min(ids) > 1e9, f"as vendas têm número do Roblox, nenhum repetido ({len(set(ids))}; à espera de número: {(store_ids() + gift_ids()).count(0)})")
     row(get("today") == ["Vip", "Skate", "Party"] and get("todayTabs") is False, f"o que não tem número do Roblox não aparece, e três cabem numa página só ({get('today')})")
     row(get("todayPrices") == ["129", "99", "49"], f"o preço é o que o Roblox respondeu, e o do Config enquanto ele não responde ({get('todayPrices')})")
     row(get("todayTerm") == ["PARA SEMPRE", "POR 5 MIN"], f"cada cartela diz por quanto tempo ({get('todayTerm')})")
@@ -586,7 +598,7 @@ def check(result):
     row(get("wheelToday") == "Dono=129 Varal Ventilador" and get("wheelAsk") == "Dance Ventilador" and get("wheelShut") is True,
         f"a roda de hoje: as duas de graça e a do VIP com o preço; tocar pede a dança e fecha ({get('wheelToday')}, {get('wheelAsk')})")
     # cheia
-    row(get("full") == ["Kit Money Train Turbo Party", "Vip Skate Outfits Dances Trails"], f"com tudo criado: duas páginas ({get('full')})")
+    row(get("full") == ["Kit Money Train Turbo Party", "Cash1 Cash2 Cash3 Cash4", "Vip Skate Outfits Dances Trails"], f"com tudo criado: três páginas ({get('full')})")
     row(get("kit") == ["186", "79"], f"o kit mostra a soma de verdade do que vem nele ({get('kit')})")
     row("malote" in (get("turboSays") or "") and "10" in (get("turboSays") or ""), f"o TURBO diz antes da compra que com o malote a velocidade é a normal, e por quanto tempo ({get('turboSays')})")
     for name, what in (("kitDoll", "do kit"), ("trailDoll", "do rastro"), ("wheelDoll", "da roda")):
@@ -607,9 +619,9 @@ def check(result):
     row(get("wheel") == "Britadeira=49 Dono=129 Pombo=49 Posto=49 Sanfona=49 Varal Ventilador" and get("wheelTry") == "BONECO DE POSTO",
         f"a roda cheia: seis em volta, quatro com preço; tocar numa que não é dele é provar ({get('wheel')}, {get('wheelTry')})")
     row("VipPose" in (get("wheelVip") or "") and "Dono " in (get("wheelVip") or "") and get("wheelPose") == "Pose", f"quem tem o VIP ganha a dança e continua com a pose ({get('wheelVip')}, {get('wheelPose')})")
-    # o que o dono ainda vai criar, com números de mentira
+    # o 4x, as malas de dinheiro e dar de presente
     robux = "\ue002"
-    row(get("newOnes") == store_ids().count(0) + 22 and get("pages") == [True, True, True], f"com os novos criados, três páginas ({get('newOnes')} números de mentira, {get('pages')})")
+    row(get("newOnes") == (store_ids() + gift_ids()).count(0) and get("pages") == [True, True, True], f"o 4x e as malas à venda: três páginas ({get('newOnes')} números de mentira, {get('pages')})")
     row(get("two") == ["199", True, True], f"quem não tem nada vê o DINHEIRO 2x, com o DAR DE PRESENTE; a FESTA não se dá ({get('two')})")
     four = get("four") or [None] * 5
     row(four[:4] == [True, "399", "2x", "4x"] and "4 vezes" in (four[4] or "") and get("fourOrder") == "Buy Money4" and get("fourMine") == ["LIGADO", "É SEU!"],
