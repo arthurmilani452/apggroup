@@ -1803,3 +1803,13 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **O que mudou:** quem é novo anda no passo de sempre (80 km/h na tela) até roubar o primeiro caixa. O turbo de 147 km/h liga no roubo e dura até a primeira entrega.
 - **Por quê:** a pessoa nasce ao lado do caixa, a 1,3 stud da beirada do alcance do botão. Com o turbo ligado, um esbarrão no analógico já a levava para longe, e o roubo parava.
 - **Arquivos:** `StartRules.Speed` e `Game/Newcomer`. Regra: `start_spec`; no servidor do Roblox, `comeco_check.py` (35 de 35).
+
+## A economia revisada (29/12/2026; ainda não publicado)
+
+- **O pedido do dono:** "verifique o jogo veja se tem algum bug ou melhorias que podemos fazer na economia, velocidade, força dos objetos"; "tudo vai ter que acompanhar a economia".
+- **Os preços de loja acompanham a base.** Pistões, decodificador, fumaça, banana, skate, fôlego, cachorro, segurança e túnel tinham preço fixo e viravam troco do nível 11 em diante. Até o nível 10 nada muda. Dali em diante custam os mesmos minutos da máquina que no 10 (`LevelRules.Price`). Quem cobra e quem mostra perguntam na mesma conta (`PurchaseRules.Price`, `TunnelRules.Price`). Quem já comprou fica com tudo.
+- **Efeito na conta do caminho inteiro (simulação):** quem só sobe a base chega ao 30 nas mesmas 79 horas; quem compra tudo passa de 88 para 93.
+- **Roubar vale mais que esperar do nível 3 ao 7.** Do 4 ao 7 a máquina rendia de duas a cinco vezes o caixa da melhor loja ao alcance. Quiosque de 300 para 900, Posto de 1.500 para 3.500, as lojinhas na mesma proporção (495 e 1.900) e o Museu de 1.100 para 2.600. Na simulação o nível 10 chega de 5 a 7 minutos antes e o 30 não muda.
+- **Regras:** `precos_spec` (preço mostrado = preço cobrado, em minutos) e `caixas_spec` (o caixa rende pelo menos metade da máquina).
+- **Ideias que ficaram para o dono:** uma compra nova por minério do nível 15 em diante (quem já tem os guardas e o túnel só tem a base e as armas para comprar) e a proteção de quem levanta do chão, de 2 para 4 segundos.
+- **Não provado:** os números vêm de simulação, não de gente jogando.
