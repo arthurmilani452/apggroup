@@ -37,8 +37,10 @@ local Config = require(script.Parent.Config)
 
 local HudLayout = {}
 
+HudLayout.Tv = 0.045 -- no console, esta parte de cada lado da tela fica sem nada: há TV que corta as beiradas
+
 export type Pouch = { W: number, Kinds: number, Up: boolean }
-export type Screen = { W: number, H: number, Touch: boolean, Scale: number, Inset: number, Dock: number, DockW: number, Pouch: Pouch? }
+export type Screen = { W: number, H: number, Touch: boolean, Scale: number, Inset: number, Dock: number, DockW: number, Pouch: Pouch?, Edge: { number }? } -- Edge (x, y): no console, a beirada que a TV pode cortar
 export type Rect = { X: number, Y: number, W: number, H: number }
 
 local L = Config.UI.Hud
@@ -61,6 +63,10 @@ end
 
 local function rect(x: number, y: number, w: number, h: number): Rect
 	return { X = x, Y = y, W = w, H = h }
+end
+
+local function edge(s: Screen): (number, number)
+	return if s.Edge then s.Edge[1] else 0, if s.Edge then s.Edge[2] else 0
 end
 
 local function upright(s: Screen): boolean -- o celular em pé
@@ -89,9 +95,10 @@ end
 
 function HudLayout.Of(s: Screen): any
 	local k, m = s.Scale, L.Margin
+	local ex, ey = edge(s)
 	local narrow = upright(s)
 	-- embaixo de tudo: com o celular em pé, a pilha do meio fica em cima do direcional e do pulo
-	local foot = if narrow then L.AboveThumbs else m * k
+	local foot = if narrow then L.AboveThumbs else m * k + ey
 	local dock = rect((s.W - s.DockW * k) / 2, s.H - foot - s.Dock * k, s.DockW * k, s.Dock * k)
 	local above = if s.Dock > 0 then dock.Y - L.Gap * k else s.H - foot
 	local stats: Rect
@@ -100,12 +107,12 @@ function HudLayout.Of(s: Screen): any
 		local stick = s.H - (if compact(s) then L.Stick.Small else L.Stick.Big)
 		stats = rect(m * k, (if narrow then math.min(stick, above) else stick) - h, L.Touch.W * k, h)
 	else
-		stats = rect(m * k, s.H - (m + L.StatsH) * k, L.W * k, L.StatsH * k)
+		stats = rect(m * k + ex, s.H - (m + L.StatsH) * k - ey, L.W * k, L.StatsH * k)
 	end
 	-- os dois botões, com o nome embaixo de cada um: no celular, sempre do mesmo tamanho; no resto, crescem com a tela
 	local side = if s.Touch and compact(s) then B.Small else B.Size * math.max(1, k)
 	local word, apart = math.max(B.Word * k, B.WordPx), B.Gap * math.max(1, k)
-	local row = rect(m * k, stats.Y - B.Lift - word + B.Over - side, 2 * side + apart, side + word - B.Over)
+	local row = rect(m * k + ex, stats.Y - B.Lift - word + B.Over - side, 2 * side + apart, side + word - B.Over)
 	local menu, store = rect(row.X, row.Y, side, side), rect(row.X + side + apart, row.Y, side, side)
 	-- a bolsinha: no fim do cinto ou, sem lugar, em cima da ponta dele (em pé, na beirada direita da tela)
 	local slot, bag = HudLayout.Slot(s.Touch, k) * k, if s.Pouch then s.Pouch.W * k else 0
@@ -120,7 +127,7 @@ function HudLayout.Of(s: Screen): any
 	return {
 		Dock = dock, Pouch = pouch, Stats = stats, Breath = breath, Tokens = tokens, Menu = menu, Store = store, Row = row, Word = word, Upright = narrow,
 		Ledge = if narrow then stats.Y else nil, -- até onde sobe a pilha de baixo, quando o dinheiro também está nela
-		CenterTop = s.Inset + Config.UI.Toast.Margin, -- o topo do meio
+		CenterTop = s.Inset + Config.UI.Toast.Margin + ey, -- o topo do meio
 	}
 end
 
@@ -148,7 +155,7 @@ end
 
 function HudLayout.Race(s: Screen): Rect
 	local R = Config.UI.Race
-	local right = s.W - L.Margin * s.Scale
+	local right = s.W - L.Margin * s.Scale - (edge(s))
 	local k = if s.Touch then math.min(s.Scale, (s.Inset - 2 * R.Drop) / R.H, (right - R.Free) / R.W) else s.Scale
 	local w, h = R.W * k, R.H * k
 	local top = if s.Touch then R.Drop else HudLayout.EscapeRect(s, 3).Y - R.Gap * k - h
@@ -157,7 +164,8 @@ end
 
 function HudLayout.RaceWatch(s: Screen): number
 	local top = Config.UI.Race.Watch
-	return if s.W >= top.Wide then top.Top else s.Inset + top.Top
+	local _, ey = edge(s)
+	return (if s.W >= top.Wide then top.Top else s.Inset + top.Top) + ey
 end
 
 -- a faixa do pé da tela em que os dedos moram no toque: o direcional e o pulo do Roblox
@@ -169,7 +177,8 @@ end
 function HudLayout.Escape(s: Screen): (number, number, boolean)
 	local E = Config.UI.Escape
 	if not s.Touch then
-		return E.Right, E.Bottom, false
+		local ex, ey = edge(s)
+		return E.Right + ex, E.Bottom + ey, false
 	end
 	local tall = compact(s) and s.H > s.W
 	local at = if tall then E.TouchTall elseif compact(s) then E.TouchSmall else E.TouchBig

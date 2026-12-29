@@ -29874,8 +29874,10 @@ local Config = require(script.Parent.Config)
 
 local HudLayout = {}
 
+HudLayout.Tv = 0.045 -- no console, esta parte de cada lado da tela fica sem nada: há TV que corta as beiradas
+
 export type Pouch = { W: number, Kinds: number, Up: boolean }
-export type Screen = { W: number, H: number, Touch: boolean, Scale: number, Inset: number, Dock: number, DockW: number, Pouch: Pouch? }
+export type Screen = { W: number, H: number, Touch: boolean, Scale: number, Inset: number, Dock: number, DockW: number, Pouch: Pouch?, Edge: { number }? } -- Edge (x, y): no console, a beirada que a TV pode cortar
 export type Rect = { X: number, Y: number, W: number, H: number }
 
 local L = Config.UI.Hud
@@ -29898,6 +29900,10 @@ end
 
 local function rect(x: number, y: number, w: number, h: number): Rect
 	return { X = x, Y = y, W = w, H = h }
+end
+
+local function edge(s: Screen): (number, number)
+	return if s.Edge then s.Edge[1] else 0, if s.Edge then s.Edge[2] else 0
 end
 
 local function upright(s: Screen): boolean -- o celular em pé
@@ -29926,9 +29932,10 @@ end
 
 function HudLayout.Of(s: Screen): any
 	local k, m = s.Scale, L.Margin
+	local ex, ey = edge(s)
 	local narrow = upright(s)
 	-- embaixo de tudo: com o celular em pé, a pilha do meio fica em cima do direcional e do pulo
-	local foot = if narrow then L.AboveThumbs else m * k
+	local foot = if narrow then L.AboveThumbs else m * k + ey
 	local dock = rect((s.W - s.DockW * k) / 2, s.H - foot - s.Dock * k, s.DockW * k, s.Dock * k)
 	local above = if s.Dock > 0 then dock.Y - L.Gap * k else s.H - foot
 	local stats: Rect
@@ -29937,12 +29944,12 @@ function HudLayout.Of(s: Screen): any
 		local stick = s.H - (if compact(s) then L.Stick.Small else L.Stick.Big)
 		stats = rect(m * k, (if narrow then math.min(stick, above) else stick) - h, L.Touch.W * k, h)
 	else
-		stats = rect(m * k, s.H - (m + L.StatsH) * k, L.W * k, L.StatsH * k)
+		stats = rect(m * k + ex, s.H - (m + L.StatsH) * k - ey, L.W * k, L.StatsH * k)
 	end
 	-- os dois botões, com o nome embaixo de cada um: no celular, sempre do mesmo tamanho; no resto, crescem com a tela
 	local side = if s.Touch and compact(s) then B.Small else B.Size * math.max(1, k)
 	local word, apart = math.max(B.Word * k, B.WordPx), B.Gap * math.max(1, k)
-	local row = rect(m * k, stats.Y - B.Lift - word + B.Over - side, 2 * side + apart, side + word - B.Over)
+	local row = rect(m * k + ex, stats.Y - B.Lift - word + B.Over - side, 2 * side + apart, side + word - B.Over)
 	local menu, store = rect(row.X, row.Y, side, side), rect(row.X + side + apart, row.Y, side, side)
 	-- a bolsinha: no fim do cinto ou, sem lugar, em cima da ponta dele (em pé, na beirada direita da tela)
 	local slot, bag = HudLayout.Slot(s.Touch, k) * k, if s.Pouch then s.Pouch.W * k else 0
@@ -29957,7 +29964,7 @@ function HudLayout.Of(s: Screen): any
 	return {
 		Dock = dock, Pouch = pouch, Stats = stats, Breath = breath, Tokens = tokens, Menu = menu, Store = store, Row = row, Word = word, Upright = narrow,
 		Ledge = if narrow then stats.Y else nil, -- até onde sobe a pilha de baixo, quando o dinheiro também está nela
-		CenterTop = s.Inset + Config.UI.Toast.Margin, -- o topo do meio
+		CenterTop = s.Inset + Config.UI.Toast.Margin + ey, -- o topo do meio
 	}
 end
 
@@ -29985,7 +29992,7 @@ end
 
 function HudLayout.Race(s: Screen): Rect
 	local R = Config.UI.Race
-	local right = s.W - L.Margin * s.Scale
+	local right = s.W - L.Margin * s.Scale - (edge(s))
 	local k = if s.Touch then math.min(s.Scale, (s.Inset - 2 * R.Drop) / R.H, (right - R.Free) / R.W) else s.Scale
 	local w, h = R.W * k, R.H * k
 	local top = if s.Touch then R.Drop else HudLayout.EscapeRect(s, 3).Y - R.Gap * k - h
@@ -29994,7 +30001,8 @@ end
 
 function HudLayout.RaceWatch(s: Screen): number
 	local top = Config.UI.Race.Watch
-	return if s.W >= top.Wide then top.Top else s.Inset + top.Top
+	local _, ey = edge(s)
+	return (if s.W >= top.Wide then top.Top else s.Inset + top.Top) + ey
 end
 
 -- a faixa do pé da tela em que os dedos moram no toque: o direcional e o pulo do Roblox
@@ -30006,7 +30014,8 @@ end
 function HudLayout.Escape(s: Screen): (number, number, boolean)
 	local E = Config.UI.Escape
 	if not s.Touch then
-		return E.Right, E.Bottom, false
+		local ex, ey = edge(s)
+		return E.Right + ex, E.Bottom + ey, false
 	end
 	local tall = compact(s) and s.H > s.W
 	local at = if tall then E.TouchTall elseif compact(s) then E.TouchSmall else E.TouchBig
@@ -112743,6 +112752,7 @@ return ArmoredTruck
 	  • Trocar de arma, as balas e a espera de cada golpe aparecem na WeaponBar.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -112937,9 +112947,10 @@ function AttackInput.Start(gui: ScreenGui)
 		task.spawn(onCharacter, player.Character)
 	end
 
-	-- PC: clique esquerdo sem ferramenta = Soco (com ferramenta, quem manda é o Activated dela)
+	-- PC e console: clique esquerdo ou gatilho da direita sem ferramenta = Soco (com ferramenta, quem manda é o Activated dela)
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or touchOnly or input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+		local pad = input.KeyCode == Enum.KeyCode.ButtonR2 and GuiService.SelectedObject == nil -- no controle, o gatilho da direita (com ferramenta, o Roblox mesmo a usa)
+		if processed or (touchOnly and not pad) or not (pad or input.UserInputType == Enum.UserInputType.MouseButton1) then
 			return
 		end
 		if not equippedTool() then
@@ -119746,6 +119757,11 @@ for tile, name in { Dispute = "DisputePanel", Garage = "RidePanel" } do
 		elseif open then
 			Hud.On[tile] = open
 		end
+	end)
+end
+if GuiService:IsTenFootInterface() then -- na TV, sem a janela do chat (a regra do Roblox para consoles)
+	pcall(function()
+		(game:GetService("TextChatService"):WaitForChild("ChatWindowConfiguration", 10) :: any).Enabled = false
 	end)
 end
 -- o MENU também abre na tecla M e, no controle, no gatilho da esquerda; os golpes, na tecla P e na seta para baixo (não enquanto se escreve nem
@@ -144349,6 +144365,7 @@ return HomeToss
 	Textos pelo Locale; ícones por AssetIds[nome] (sem ID, mostra um rótulo curto de texto).
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -144398,6 +144415,7 @@ local ROLL, FAR = 0.35, 5 -- (s) a virada do número da velocidade; mais que FAR
 local OVER = { "AvenidaRate", "AvenidaAmanha", "AvenidaClube", "AvenidaOffer", "AvenidaCofrao" }
 
 local screen: ScreenGui? = nil
+local tv = GuiService:IsTenFootInterface() -- console: a TV pode cortar as beiradas
 local stats: Frame? = nil
 local walletFrame: Frame? = nil
 local walletIcon: GuiObject? = nil
@@ -144482,6 +144500,7 @@ function Hud.Screen(dock: Vector2?, bag: HudLayout.Pouch?): HudLayout.Screen
 	end
 	return {
 		W = area.X, H = area.Y, Touch = UserInputService.TouchEnabled, Scale = UI.currentScale(), Inset = UI.TOP_INSET, Dock = size.Y, DockW = size.X, Pouch = bag or pouch,
+		Edge = if tv then { area.X * HudLayout.Tv, area.Y * HudLayout.Tv } else nil,
 	}
 end
 
@@ -144526,7 +144545,7 @@ local function fitChip()
 	local room = if area.X > 0 then area.X else UI.viewport().X
 	local fit = math.min(1, high / (S.LineH * scale), (room - S.Margin) / (S.W * scale))
 	UI.autoScale(c.Frame, fit)
-	c.Frame.Position = UDim2.new(1, -S.Margin, 0, math.max(0, math.floor((high - S.LineH * scale * fit) / 2)))
+	c.Frame.Position = UDim2.new(1, -S.Margin - (if tv then UI.area(screen).X * HudLayout.Tv else 0), 0, math.max(0, math.floor((high - S.LineH * scale * fit) / 2)))
 end
 
 -- as bolinhas: na do MENU, a soma do que está lá dentro; na da LOJA, só o dela
@@ -144781,7 +144800,13 @@ function buildDoors(side: number, word: number, step: number)
 		end
 	end)
 	menuButton = menu
-	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
+	local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	local fine, picture = pcall(UserInputService.GetImageForKeyCode, UserInputService, Enum.KeyCode.ButtonL2)
+	if pad and fine and picture ~= "" then -- no controle, o desenho do botão que abre (o do aparelho: Xbox, PlayStation)
+		UI.create("ImageLabel", {
+			Name = "Key", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(38, 38), BackgroundTransparency = 1, Image = picture, ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = menu,
+		})
+	elseif UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
 		UI.label({ Name = "Key", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(22, 19), Font = UI.TitleFont, StrokeThickness = 3, Text = Config.UI.Menu.Keys[1], ZIndex = 5, Parent = menu })
 	end
 	if StoreRules.Open(Config.Store) then
@@ -145115,6 +145140,10 @@ function Hud.Mount(screenGui: ScreenGui)
 	buildChip(screenGui)
 	Hud.Place()
 	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(Hud.Place)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function() -- pegou (ou largou) o controle: a dica do MENU muda
+		doorSize = Vector2.zero
+		Hud.Place()
+	end)
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(Hud.Place)

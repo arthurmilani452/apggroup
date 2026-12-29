@@ -8,7 +8,7 @@ return function(t)
 	local SCREENS = {
 		{ "celular", 750, 381, true }, { "celular pequeno", 667, 375, true }, { "celular comprido", 812, 375, true }, { "android", 640, 360, true }, { "android comprido", 800, 360, true }, { "iphone", 832, 440, true }, { "celular em pé", 390, 844, true }, { "celular estreito", 360, 640, true },
 		{ "tablet", 1180, 820, true }, { "tablet grande", 1375, 1032, true }, { "tablet em pé", 820, 1180, true },
-		{ "pc", 1280, 720, false }, { "notebook", 1366, 657, false }, { "janela pequena", 800, 450, false }, { "tv", 1920, 1080, false }, { "tela larga", 2560, 1080, false },
+		{ "pc", 1280, 720, false }, { "notebook", 1366, 657, false }, { "janela pequena", 800, 450, false }, { "tv", 1920, 1080, false }, { "console na tv", 1920, 1080, false, true }, { "tela larga", 2560, 1080, false },
 	}
 
 	local function hit(a, b): boolean
@@ -37,7 +37,20 @@ return function(t)
 		end
 		for _, dock in docks do
 			local where = name .. " com " .. dock[1]
-			local screen = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = dock[3], DockW = dock[2], Pouch = dock[4] }
+			local screen: any = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = dock[3], DockW = dock[2], Pouch = dock[4] }
+			local cut = { 0, 0 } -- no console, o que a TV pode cortar de cada lado
+			if view[5] then
+				cut = { w * HudLayout.Tv, h * HudLayout.Tv }
+				screen.Edge = cut
+				local safe = { HudLayout.Of(screen).Row, HudLayout.Of(screen).Stats, HudLayout.EscapeRect(screen, 3), HudLayout.Race(screen) }
+				if dock[3] > 0 and dock[2] > 0 then
+					table.insert(safe, HudLayout.Of(screen).Dock)
+				end
+				for i, r in safe do
+					t.check(r.X >= cut[1] and r.Y >= cut[2] and r.X + r.W <= w - cut[1] and r.Y + r.H <= h - cut[2], where .. ": a peça " .. i .. " fica longe da beirada")
+				end
+				t.check(HudLayout.Of(screen).CenterTop >= cut[2] and HudLayout.RaceWatch(screen) >= cut[2], where .. ": o alto também")
+			end
 			local at = HudLayout.Of(screen)
 			local rects: { [string]: any } = { Botoes = at.Row, Stats = at.Stats, Breath = at.Breath, Tokens = at.Tokens }
 			if dock[3] > 0 and dock[2] > 0 then
