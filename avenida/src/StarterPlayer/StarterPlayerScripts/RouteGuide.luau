@@ -27,6 +27,7 @@ local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
 local HeistBook = require(Shared:WaitForChild("HeistBook"))
+local SpeedGate = require(Shared:WaitForChild("SpeedGate"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local RouteRules = require(Shared:WaitForChild("RouteRules"))
 local TreasureRules = require(Shared:WaitForChild("TreasureRules"))
@@ -320,7 +321,7 @@ function RouteGuide.Update(snapshot: any)
 	if before and before <= Config.Tutorial.Steps and RouteGuide.Playing() and not mark then
 		local heist = HeistBook.Pick(snapshot.Weapons, function(h)
 			return RouteGuide.StateOf(h) == "open"
-		end)
+		end, SpeedGate.Kmh(snapshot))
 		RouteGuide.Mark(heist and heist.Id)
 	end
 end

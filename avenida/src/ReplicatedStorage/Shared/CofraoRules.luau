@@ -17,7 +17,7 @@
 	  CofraoRules.At(view, now): (number, number)  o progresso e o calor (0 a 1) nesta hora
 	  CofraoRules.Zone(heat): string               "Green" | "Yellow" | "Red"
 	Quem leva o dinheiro (furar, qualquer um fura):
-	  CofraoRules.May(data): (boolean, string?)    pelo save: o tutorial terminado e a arma que o golpe pede (BigHeists.Cofrao.Weapon), ou uma melhor.
+	  CofraoRules.May(data): (boolean, string?)    pelo save: o tutorial terminado, a arma e a velocidade que o golpe pede (BigHeists.Cofrao.Weapon), ou uma melhor.
 	                                               Se não, a chave do aviso que diz o que falta
 	  CofraoRules.MayPick(malote, data)            o mesmo para um malote do chão: só o do Banco pergunta
 	Lugares no quadro do prédio (X, Y, Z em studs):
@@ -44,6 +44,7 @@ Só para a tela (Config.CofraoLook):
 local Config = require(script.Parent.Config)
 local HeistBook = require(script.Parent.HeistBook)
 local NoteRules = require(script.Parent.NoteRules)
+local SpeedGate = require(script.Parent.SpeedGate)
 
 export type Run = { Phase: string, Until: number, Progress: number, Heat: number, StallUntil: number, Alone: number?, Crew: number, At: number }
 export type View = { Phase: string, Until: number, Progress: number, Rate: number, Heat: number, Warm: number, StallUntil: number, Crew: number, Stamp: number }
@@ -65,6 +66,8 @@ function CofraoRules.May(data: any): (boolean, string?)
 		return false, "COFRAO_TUTORIAL"
 	elseif not HeistBook.Ready((HeistBook.Find(C.Id) or Config.BigHeists[C.Id]) :: any, data.Weapons) then
 		return false, "COFRAO_WEAPON"
+	elseif not SpeedGate.May(C.Id, SpeedGate.Kmh(data)) then
+		return false, "COFRAO_SPEED"
 	end
 	return true, nil
 end

@@ -27,6 +27,7 @@
 	Ângulo (yaw) em radianos, como no Roblox: com 0 ele olha para -Z.
 ]]
 local Config = require(script.Parent.Config)
+local LevelRules = require(script.Parent.LevelRules)
 
 local RoboRules = {}
 
@@ -550,7 +551,7 @@ function RoboRules.Prize(save: any, day: number, won: boolean, income: number, z
 	local parts = RoboRules.Parts(save)
 	local first = type(save) ~= "table" or save.Day ~= day
 	local minutes = if first then P.First else P.Again
-	local cash = (CASH[zone] or CASH[1]) * minutes / P.First
+	local cash = (CASH[zone] or CASH[1]) * minutes / P.First * LevelRules.Income(number(income, 0)) -- o piso e o teto são em preço de loja: crescem com a base
 	local money = math.clamp(minutes * 60 * math.max(0, number(income, 0)), P.Floor * cash, P.Most * cash) * (if won then 1 else P.Lost)
 	local part = if won and first and parts < #C.Parts then parts + 1 else nil
 	return { Money = math.floor(money + 0.5), Part = part, Left = #C.Parts - (part or parts), First = first, Won = won }

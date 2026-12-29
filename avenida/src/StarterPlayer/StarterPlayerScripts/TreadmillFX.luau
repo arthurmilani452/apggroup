@@ -5,7 +5,7 @@
 	  • as setas da lona: rolam para trás na velocidade do dono enquanto ele corre (atributo Running); paradas quando não;
 	  • as peças do modelo que se mexem, pelo começo do nome: Gira (o enfeite do alto), Sobe (sobe e desce), PiscaA e PiscaB (alternam)
 	    e Fogo (só aparece correndo); correndo, tudo mais rápido;
-	  • as esteiras refeitas (EsteiraNova<n>) e as que têm tema (EsteiraTema<n>) têm o jeito delas no Config.FX.Treadmill.New e .Theme: cada peça
+	  • as esteiras refeitas (EsteiraNova<n>) e as que têm tema (EsteiraTema<n>) têm o jeito delas no Shared/TreadmillLives (New e Theme): cada peça
 	    gira, balança, pula ou pulsa por conta própria, e em volta voam as partículas e as peças soltas (gota, bolha, nota, porca).
 	    O efeito do dono em ReplicatedStorage/VFX, se existir, entra no lugar destes e fica ligado enquanto alguém corre;
 	  • faíscas saindo da ponta da lona, mais nas esteiras mais altas;
@@ -291,7 +291,7 @@ local function moveParts(view: View, now: number, still: boolean)
 			local on = still or (math.floor(now * S.Move.Blink * pace) % 2 == 0) == (kind == "PiscaA")
 			mover.part.Transparency = if on then mover.alpha else S.Move.BlinkAlpha
 			mover.part.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		elseif mover.row then -- a esteira refeita e a do tema: o jeito de cada peça (Config.FX.Treadmill.New e .Theme)
+		elseif mover.row then -- a esteira refeita e a do tema: o jeito de cada peça (Shared/TreadmillLives)
 			local row, at, axis = mover.row, mover.at, mover.axis
 			local angle, slide, gone = 0, 0, 0
 			if not still then

@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local CodeRules = require(ReplicatedStorage.Shared.CodeRules)
 local Config = require(ReplicatedStorage.Shared.Config)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
@@ -59,6 +60,17 @@ local function registerGroups()
 	for i = 1, Config.Map.PlotCount do
 		for _, kind in { "Gate", "Owner", "Exit", "Door" } do
 			register(groupName(kind, i))
+		end
+	end
+	local crowd = { Config.Plots.Groups.People } -- os grupos em que uma pessoa pode estar
+	register(crowd[1])
+	for i = 1, Config.Map.PlotCount do
+		table.insert(crowd, groupName("Owner", i))
+		table.insert(crowd, groupName("Exit", i))
+	end
+	for a = 1, #crowd do -- ninguém sobe na cabeça de ninguém (nem tranca o portão dos outros com o corpo)
+		for b = a, #crowd do
+			PhysicsService:CollisionGroupSetCollidable(crowd[a], crowd[b], false)
 		end
 	end
 	for i = 1, Config.Map.PlotCount do
@@ -128,7 +140,7 @@ end
 
 local function ownGroup(player: Player): string
 	local index = indexOf[player]
-	return if index then groupName("Owner", index) else "Default"
+	return if index then groupName("Owner", index) else Config.Plots.Groups.People
 end
 
 local function hookCharacter(player: Player, character: Model)
@@ -234,6 +246,8 @@ function Plots.SetSignAttributes(player: Player)
 	local house = Config.House[data.House] or Config.House[1]
 	plot:SetAttribute("Owner", player.UserId)
 	plot:SetAttribute("OwnerName", player.DisplayName)
+	plot:SetAttribute("BaseLevel", LevelRules.Level(data)) -- o nível da base (Shared/LevelRules): o prédio, o muro, a placa e o rendimento dos tesouros na tela
+	player:SetAttribute("BaseLevel", LevelRules.Level(data))
 	plot:SetAttribute("Vault", math.floor(tonumber(data.Vault) or 0))
 	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)

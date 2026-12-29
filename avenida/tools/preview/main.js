@@ -653,7 +653,7 @@ function dye(inst, s) {
 	// Alpha_<Rótulo> da âncora: as malhas <Rótulo>_... ficam com essa transparência (o vidro dos interiores, como o Swaps)
 	for (const [label, alpha] of Object.entries(s.alphas || {})) {
 		inst.traverse((o) => {
-			if (!o.isMesh || !o.name.startsWith(`${label}_`)) return;
+			if (!o.isMesh || (o.name !== label && !o.name.startsWith(`${label}_`))) return; // o rótulo, ou o nome inteiro de uma peça
 			if (alpha >= 1) { // invisível (o vidro da loja numa cena de vitrine)
 				o.visible = false;
 				return;
@@ -1657,6 +1657,11 @@ async function load() {
 
 function renderFrame() {
 	if (ACTORS) { // sem o brilho em volta: o compositor não guarda a transparência
+		if (!film.frames.length) { // com câmeras em vez de filme: a cena inteira do json, sem o céu, em fundo transparente
+			sky.visible = nightSky.visible = false;
+			for (const e of [document.body, document.documentElement, document.getElementById('wrap')]) e.style.background = 'transparent';
+			document.getElementById('tint').style.display = 'none';
+		}
 		renderer.setRenderTarget(null);
 		renderer.render(scene, camera);
 		return;

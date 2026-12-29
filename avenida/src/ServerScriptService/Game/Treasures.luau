@@ -17,6 +17,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Book = require(ReplicatedStorage.Shared.TreasureBook)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MissionRules = require(ReplicatedStorage.Shared.MissionRules)
 local Rules = require(ReplicatedStorage.Shared.TreasureRules)
@@ -42,6 +43,11 @@ export type Deps = {
 	Pay: (player: any, amount: number) -> (),
 	Log: (player: any, event: string, value: number, fields: { [string]: string }?) -> (),
 }
+
+-- quanto os tesouros rendem: a parte deles na renda da base é sempre a mesma, então crescem com a máquina (LevelRules.Scale)
+local function income(save: any, data: any): number
+	return Rules.Income(save, data.House) * LevelRules.Scale(LevelRules.Level(data))
+end
 
 function Treasures.Make(deps: Deps)
 	local system = {}
@@ -81,7 +87,7 @@ function Treasures.Make(deps: Deps)
 	function system.Income(player: any): number
 		local profile = deps.Profile(player)
 		local data = if type(profile) == "table" then profile.Data else nil
-		return if type(data) == "table" then Rules.Income(data.Treasures, data.House) else 0
+		return if type(data) == "table" then income(data.Treasures, data) else 0
 	end
 
 	function system.State(player: any): any
@@ -92,7 +98,8 @@ function Treasures.Make(deps: Deps)
 		return {
 			Text = Rules.Encode(data.Treasures, data.House),
 			Slots = Rules.Slots(data.House),
-			Income = Rules.Income(data.Treasures, data.House),
+			Income = income(data.Treasures, data),
+			Times = LevelRules.Scale(LevelRules.Level(data)), -- quantas vezes o rendimento de cada um cresceu com a base (a tela mostra já com ele)
 			Next = Rules.Next(data.Treasures, data.House, MissionRules.Zone(data.Weapons)),
 		}
 	end
@@ -102,7 +109,8 @@ function Treasures.Make(deps: Deps)
 		local news: any = Rules.Put(save, data.House, item, finish)
 		if news then
 			data.Treasures = save
-			news.Income = Rules.Income(save, data.House)
+			news.Income = income(save, data)
+			news.Rate, news.Gain = math.floor(news.Rate * LevelRules.Scale(LevelRules.Level(data)) + 0.5), math.floor(news.Gain * LevelRules.Scale(LevelRules.Level(data)) + 0.5)
 			deps.Changed(player)
 			deps.Log(player, Book.Event, news.Income, { item = news.Item })
 		end
@@ -339,7 +347,10 @@ function Treasures.Init()
 		Near = function(player, owner)
 			local anchor = standOf(owner)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			-- do lado de dentro do muro: quem segura o botão pela grade não leva
+			local plot = Registry.Plots.Of(owner)
 			return anchor ~= nil and root ~= nil and (root.Position - anchor.Position).Magnitude <= S.Prompt + S.Slack
+				and plot ~= nil and Registry.Plots.IsInside(player, plot, true)
 		end,
 		PlayerOf = function(userId)
 			return Registry.Carry.PlayerOf(userId)

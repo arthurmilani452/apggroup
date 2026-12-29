@@ -12,7 +12,7 @@ return function(t)
 
 	local function snap(over: any?)
 		local s: any = {
-			Wallet = 0, Vault = 0, VaultCap = 1200, Income = 4, Parts = 0, House = 1, Fence = 0, Farm = 2, Stamina = 0, Treadmill = { Tier = 1, Level = 0, Bar = 0 },
+			Wallet = 0, Vault = 0, VaultCap = 1200, Income = 4, Parts = 0, House = 1, Fence = 0, Farm = 2, Stamina = 0, Treadmill = { Tier = 1, Level = 80, Bar = 0 }, -- (corre o que qualquer zona pede: aqui quem escolhe a loja é a arma)
 			Weapons = { Soco = 1, Chinelo = 1 }, Blueprints = {}, Trophies = TrophyRules.Encode({}), Tutorial = 6, Delivered = 5,
 		}
 		for k, v in over or {} do
@@ -47,6 +47,8 @@ return function(t)
 	t.eq(x.Rate, 4 + x.Take / x.Trip, "por segundo: a máquina e os roubos")
 	x = Rules.Pace(snap({ Weapons = { Soco = 1 } }), {})
 	t.eq(x.Trip .. " " .. x.Take, C.Trip .. " " .. Config.Shops.Pastelaria.Money, "só com o soco, a Pastelaria")
+	x = Rules.Pace(snap({ Treadmill = { Tier = 1, Level = 4, Bar = 0 } }), {})
+	t.eq(x.Trip .. " " .. x.Take, C.Trip .. " " .. Config.Shops.Pastelaria.Money, "com o Chinelo, mas correndo 88 km/h: a praia pede 90, e a conta é a da Pastelaria")
 	x = Rules.Pace(snap(), { { At = 100, Money = 60 }, { At = 160, Money = 240 }, { At = 200, Money = 60 } })
 	t.eq(x.Trip, 50, "a média das voltas dela")
 	t.eq(x.Take, 120, "a média do que ela trouxe")
@@ -60,34 +62,35 @@ return function(t)
 	---------------------------------------------------------------------
 	-- O dinheiro que falta: a conta é com a carteira, a mesma do painel; o cofre da casa também é da pessoa
 	---------------------------------------------------------------------
-	local farm3 = Formulas.UpgradeCost("Farm", 3) :: number
+	local farm3 = Formulas.UpgradeCost("Level", 3) :: number
 	local all = Rules.All(snap({ Wallet = farm3 - 300 }), pace(), NOW)
-	local farm = find(all, "Farm3")
-	t.check(farm ~= nil, "a próxima máquina é um prêmio")
+	local farm = find(all, "Level3")
+	t.check(farm ~= nil, "o próximo nível da base é um prêmio")
 	t.eq(farm.Key, "NEXT_MONEY", "falta dinheiro")
 	t.eq(farm.Money, 300, "faltam $300")
 	t.eq(farm.Have .. "/" .. farm.Need, (farm3 - 300) .. "/" .. farm3, "a barra é o que ela tem na carteira")
 	t.check(math.abs(farm.Seconds - 300 / pace().Rate) < 0.01, "em quanto tempo sai")
 	t.check(not farm.Ready, "ainda não está pronto")
-	t.eq(farm.What[1] .. " " .. farm.What[2], "BASE_ROW_Farm 3", "MÁQUINA 3")
+	t.eq(farm.What[1] .. " " .. farm.What[2], "BASE_ROW_Level 3", "BASE NÍVEL 3")
 
-	farm = find(Rules.All(snap({ Wallet = farm3 - 300, Vault = 200 }), pace(), NOW), "Farm3")
+	farm = find(Rules.All(snap({ Wallet = farm3 - 300, Vault = 200 }), pace(), NOW), "Level3")
 	t.eq(farm.Money, 300, "com dinheiro no cofre, o número ainda é o da carteira (o do painel da base)")
 	t.check(math.abs(farm.Seconds - 100 / pace().Rate) < 0.01, "mas o cofre encurta o tempo")
-	farm = find(Rules.All(snap({ Wallet = farm3 - 300, Vault = 300 }), pace(), NOW), "Farm3")
+	farm = find(Rules.All(snap({ Wallet = farm3 - 300, Vault = 300 }), pace(), NOW), "Level3")
 	t.eq(farm.Key, "NEXT_VAULT", "o resto já está no cofre: é ir lá pegar")
 	t.check(farm.Ready and farm.Have == farm.Need and farm.Go == "Vault" and farm.Icon == "cofre", "barra cheia, o desenho do cofre e o toque leva para casa")
-	farm = find(Rules.All(snap({ Wallet = farm3 }), pace(), NOW), "Farm3")
+	farm = find(Rules.All(snap({ Wallet = farm3 }), pace(), NOW), "Level3")
 	t.eq(farm.Key, "NEXT_DONE", "deu: PRONTO!")
 	t.check(farm.Ready and farm.Seconds == 0 and farm.Have == farm.Need and farm.Go == "Base", "e o toque leva à base")
 
-	-- as três da base: a casa, a máquina e a esteira; no máximo, nenhuma
+	-- da base entra uma linha só, a do próximo nível; no último que está aberto, nenhuma
 	all = Rules.All(snap(), pace(), NOW)
-	t.check(find(all, "House2") and find(all, "Treadmill2"), "a casa e a esteira também")
-	t.eq(find(all, "Fence1"), nil, "o cercado não: são as três combinadas")
-	all = Rules.All(snap({ House = 4, Farm = 10, Treadmill = { Tier = 5, Level = 0, Bar = 0 } }), pace(), NOW)
+	for _, id in { "House2", "Fence1", "Farm3", "Treadmill2" } do
+		t.eq(find(all, id), nil, id .. ": sobe junto com a base")
+	end
+	all = Rules.All(snap({ Farm = t.require("ReplicatedStorage/Shared/LevelBook").Open }), pace(), NOW)
 	for _, one in all do
-		t.check(not (string.find(one.Id, "House") or string.find(one.Id, "Farm") or string.find(one.Id, "Treadmill")), "no máximo não falta nada: " .. one.Id)
+		t.check(string.find(one.Id, "^Level%d") == nil, "no máximo não falta nada: " .. one.Id)
 	end
 
 	-- a arma seguinte, pulando a que pede planta que ela não tem (não há como dizer quando sai)

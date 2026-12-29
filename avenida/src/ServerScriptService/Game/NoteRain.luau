@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local NoteRules = require(ReplicatedStorage.Shared.NoteRules)
 local GameFolder = script.Parent
 local Registry = require(GameFolder.Registry)
@@ -47,8 +48,11 @@ function NoteRain.Drop(player: Player, spec: any): number?
 	end
 	nextId += 1
 	local values = {}
+	local profile = Registry.Data and Registry.Data.Get(player)
+	local times = LevelRules.Loot(LevelRules.Level(profile and profile.Data)) -- o que vem da rua cresce com a base dele
 	for i = 1, count do
-		values[i] = if spec.Kind and Registry.Bonus then Registry.Bonus.Pay(player, spec.Kind, spec.Values[i]) else spec.Values[i]
+		values[i] = if spec.Kind == "Rob" then math.floor(spec.Values[i] * times + 0.5) else spec.Values[i]
+		values[i] = if spec.Kind and Registry.Bonus then Registry.Bonus.Pay(player, spec.Kind, values[i]) else values[i]
 	end
 	local drop: Drop = {
 		Id = nextId, Points = table.move(spec.Points, 1, count, 1, {}), Values = values, Mask = 0, At = Workspace:GetServerTimeNow(),

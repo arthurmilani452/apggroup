@@ -68,14 +68,12 @@ return function(t)
 	pin(C.House[5], { Enabled = false }, "House[5]")
 	pin(C.House[6], { Enabled = false }, "House[6]")
 	-- 5.2 Cercado e portão
-	pin(C.Fence[1], { Gate = 100, Height = 3, Cost = 1000, Enabled = true }, "Fence[1]")
-	pin(C.Fence[2], { Gate = 250, Height = 12, Cost = 40000, Enabled = true }, "Fence[2]")
-	pin(C.Fence[3], { Gate = 600, Cost = 1200000, Enabled = true }, "Fence[3]")
-	pin(C.Fence[4], { Gate = 1500, Enabled = false }, "Fence[4]")
-	pin(C.Fence[5], { Gate = 4000, Enabled = false }, "Fence[5]")
+	for i, want in { { 100, 4 }, { 250, 9 }, { 600, 10 }, { 1000, 11 }, { 1500, 12 }, { 2200, 12 }, { 3000, 12 }, { 4000, 12 } } do -- um muro por minério: ninguém o compra
+		pin(C.Fence[i], { Gate = want[1], Height = want[2], Cost = 0, Enabled = true }, "Fence[" .. i .. "]")
+	end
 	pin(C.Gate, { OpenFor = 30, RegenIdle = 10, RegenPercent = 0.05, AlarmEvery = 20 }, "Gate")
 	-- 5.3 Farm
-	pin(C.Farm, { MaxLevel = 10, MaxLevelFull = 20, CollectHold = 0.5 }, "Farm")
+	pin(C.Farm, { MaxLevel = 30, CollectHold = 0.5 }, "Farm")
 	-- 5.4 Pistões e 6.1 Decodificadores
 	pin(C.Pistons.Ferro, { Points = 1, Price = 3000, Enabled = true }, "Pistons.Ferro")
 	pin(C.Pistons.Aco, { Points = 2, Price = 40000, Enabled = true }, "Pistons.Aco")

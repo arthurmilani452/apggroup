@@ -37,6 +37,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeAlarmRules = require(ReplicatedStorage.Shared.HomeAlarmRules)
 local InvasionRules = require(ReplicatedStorage.Shared.InvasionRules)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local NeighborRules = require(ReplicatedStorage.Shared.NeighborRules)
 local Registry = require(script.Parent.Registry)
 
@@ -567,6 +568,11 @@ local function showGate(index: number, open: boolean)
 	end
 	gate.CanCollide = not open
 	gate.CanQuery = not open -- tiro passa pelo vão aberto (CanQuery só desliga com CanCollide desligado)
+	local sky = gate:FindFirstChild("Sky") -- a parede invisível em cima dele (PlotBuilder)
+	if sky and sky:IsA("BasePart") then
+		sky.CanCollide = not open
+		sky.CanQuery = not open
+	end
 	gate:SetAttribute("Open", open)
 end
 
@@ -989,6 +995,15 @@ local function onVaultBegan(index: number, player: Player)
 	end
 end
 
+-- o nível da base de alguém, e quanto o dinheiro tirado do cofre dele vale para quem leva (LevelRules.Bag: os mesmos minutos, da máquina do ladrão)
+local function levelOf(owner: any): number
+	return LevelRules.Level(dataOf(owner))
+end
+
+local function worth(player: Player, amount: number, owner: any): number
+	return LevelRules.Bag({ Kind = "invasion", Amount = amount, Neighbor = NeighborRules.Away(owner), Level = levelOf(owner) }, levelOf(player))
+end
+
 -- dá o malote; se der erro no meio, vale o que ficou (malote nas costas = dinheiro entregue)
 local function giveBag(player: Player, amount: number, owner: Player, index: number): boolean
 	local carry = Registry.Carry
@@ -999,8 +1014,8 @@ local function giveBag(player: Player, amount: number, owner: Player, index: num
 	-- Crown (frente coroa): é a base da coroa? A marca vai no registro, e quem entregar o saco em casa leva a coroa
 	-- Neighbor: a casa era de um vizinho que está fora do jogo. O dinheiro é do jogo, e nunca "volta" para ele (CarryRules)
 	local ok, given = pcall(carry.Give, player, {
-		Kind = "invasion", Amount = amount, VictimId = owner.UserId, Neighbor = if NeighborRules.Away(owner) then true else nil,
-		Revenge = hook("Revenge", "Extra", player, owner, amount), Crown = hook("Crown", "Mark", player, index),
+		Kind = "invasion", Amount = amount, VictimId = owner.UserId, Neighbor = if NeighborRules.Away(owner) then true else nil, Level = levelOf(owner),
+		Revenge = hook("Revenge", "Extra", player, owner, worth(player, amount, owner)), Crown = hook("Crown", "Mark", player, index),
 	})
 	if ok then
 		return given == true
@@ -1058,7 +1073,7 @@ local function tryVaultSteal(index: number, player: Player): boolean
 	robbing(index, st, player, HomeAlarmRules.Grab(st.siren, player.UserId, now), now) -- a buzina de novo; o aviso escrito ao dono é o VAULT_ROBBED logo abaixo
 	local shown = math.floor(amount)
 	notify(st.owner, "VAULT_ROBBED", { name = player.DisplayName, amount = shown }, "bad")
-	notify(player, "YOU_STOLE", { amount = shown }, "good")
+	notify(player, "YOU_STOLE", { amount = math.floor(worth(player, amount, st.owner)) }, "good") -- o que vale para quem leva
 	if Registry.Remotes then -- só para as cenas (StarterPlayerScripts/VaultCam): a câmera de segurança do dono e a luz do cofre no rosto de quem abriu
 		if not away then
 			Registry.Remotes.Event:FireClient(st.owner, "VaultRobbed", { thief = player.UserId, plot = index })
@@ -1264,6 +1279,7 @@ local function ownerFled(index: number, st: State, owner: Player, now: number)
 		local invader = byId[uid]
 		if invader and share > 0 then
 			total += share
+			share = worth(invader, share, owner)
 			economy.AddWallet(invader, share)
 			if Registry.Ranking then
 				pcall(Registry.Ranking.Earned, invader, share)

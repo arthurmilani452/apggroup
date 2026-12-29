@@ -50,7 +50,7 @@ return function(t)
 	-- Short: vírgula decimal, uma casa, sem arredondar para cima
 	for n, text in {
 		[0] = "$0", [950] = "$950", [999.9] = "$999", [1000] = "$1K", [12500] = "$12,5K", [999999] = "$999,9K", [1200000] = "$1,2M",
-		[3450000000] = "$3,4B", [2000000] = "$2M", [7.5e12] = "$7500B",
+		[3450000000] = "$3,4B", [2000000] = "$2M", [7.5e12] = "$7,5T", [3.4e19] = "$34Qi", [8.8e16] = "$88Qa", [1.25e21] = "$1,2Sx", [1e24] = "$1Sp",
 	} do
 		t.eq(R.Short(n), text, "Short " .. n)
 	end
@@ -144,4 +144,19 @@ return function(t)
 		local writes = (3 * 60 / C.WriteEvery + 60 / Config.Gang.WriteEvery) * players
 		t.check(writes <= 0.6 * (30 + 5 * players) and writes <= 20 * players, "gravações por minuto com " .. players .. ": " .. writes)
 	end
+
+	-- números que não cabem no placar do Roblox: guardados comprimidos, na mesma ordem, e o que já estava lá continua valendo
+	for _, n in { 0, 1, 950, 1246875, 8.6e6, 1e12, 999999999999999, 1e15 } do
+		t.check(R.Pack(n) == n and R.Unpack(n) == n, "até um quatrilhão é o próprio número: " .. n)
+	end
+	local last = R.Pack(1e15)
+	for e = 15, 40 do
+		for _, k in { 1.0001, 2, 5, 9.999 } do
+			local v = R.Pack(k * 10 ^ e)
+			t.check(v > last and v < 9.2e18 and v % 1 == 0, "inteiro, maior que o anterior e dentro do que cabe: " .. k .. "e" .. e)
+			t.check(math.abs(R.Unpack(v) / (k * 10 ^ e) - 1) < 1e-9, "e volta igual: " .. k .. "e" .. e)
+			last = v
+		end
+	end
+	t.check(R.Pack(0 / 0) == 0 and R.Pack(-5) == 0 and R.Pack(math.huge) == 0, "número estranho vale zero")
 end

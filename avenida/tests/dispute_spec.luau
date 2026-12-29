@@ -2,6 +2,7 @@
 return function(t)
 	local R = t.require("ReplicatedStorage/Shared/DisputeRules")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local LevelBook = t.require("ReplicatedStorage/Shared/LevelBook")
 	local Formulas = t.require("ReplicatedStorage/Shared/Formulas")
 	local function row(id, farm, level, over)
 		local r = { Id = id, Name = "P" .. id, Plot = id, Farm = farm, Income = Formulas.FarmIncome(farm), Level = level }
@@ -24,8 +25,8 @@ return function(t)
 	a = R.Rank({ row(1, 4, 0), row(2, 4, 0), row(3, 3, 0) }, "Farm", 2)
 	t.eq(a.Place .. " " .. a.First.Id, "1 2", "empatado em primeiro: os dois estão em primeiro, e a pessoa se vê")
 	t.eq(R.Rank({ row(1, 4, 0), row(2, 4, 0), row(3, 3, 0) }, "Farm", 3).Place, 3, "e o de baixo é o terceiro")
-	a = R.Rank({ row(1, 9, 0), row(2, Config.Farm.MaxLevel, 0) }, "Farm", 1)
-	t.eq(tostring(a.Need) .. " " .. a.Gap, "nil 300", "o da frente já está no último nível: não há o que comprar para passar")
+	a = R.Rank({ row(1, 9, 0), row(2, LevelBook.Open, 0) }, "Farm", 1)
+	t.eq(tostring(a.Need) .. " " .. a.Gap, "nil " .. (Config.Farm.Income[LevelBook.Open] - Config.Farm.Income[9]), "o da frente já está no último nível: não há o que comprar para passar")
 	t.eq(R.Rank({}, "Farm", 1).First, nil, "ninguém")
 
 	-- a esteira: em km/h ---------------------------------------------------------------------------------------------------------------------
@@ -135,7 +136,7 @@ return function(t)
 		t.eq((card(three, "Farm", 2)), ("2=%d | DISPUTE_FIRST(   ) | DISPUTE_LEAD(%d   P3) | -"):format(income[5], income[5] - income[4]), "o primeiro: a quanto vem o segundo")
 		t.eq((card({ row(1, 3, 2) }, "Farm", 1)), ("1=%d | DISPUTE_FIRST(   ) | DISPUTE_ALONE(   ) | -"):format(income[3]), "sozinho no servidor")
 		t.eq((card({ row(1, 3, 2), row(2, 3, 2) }, "Farm", 1)), ("1=%d | DISPUTE_FIRST(   ) | DISPUTE_TIE(   P2) | DISPUTE_NEED(  4 P2)"):format(income[3]), "empatado: um nível resolve")
-		local top = Config.Farm.MaxLevel
+		local top = LevelBook.Open
 		t.eq((card({ row(1, 3, 2), row(2, top, 2) }, "Farm", 1)), ("2=%d | DISPUTE_PLACE(2 2  ) | DISPUTE_GAP(%d   P2) | DISPUTE_TOP(   P2)"):format(income[top], income[top] - income[3]), "o da frente já está no último nível")
 		t.eq((card({ row(1, top, 2), row(2, top, 2) }, "Farm", 1)), ("1=%d | DISPUTE_FIRST(   ) | DISPUTE_TIE(   P2) | -"):format(income[top]), "os dois no máximo: nada mais a subir")
 		t.eq((card(three, "Farm", 99)), ("2=%d | - | - | -"):format(income[5]), "quem ainda não tem casa só vê o placar")

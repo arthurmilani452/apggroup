@@ -37,6 +37,8 @@ local EscapeBar = require(script.Parent:WaitForChild("EscapeBar"))
 local SettingsPanel = require(script.Parent:WaitForChild("SettingsPanel"))
 local FeedbackPanel = require(script.Parent:WaitForChild("FeedbackPanel"))
 local WorldSigns = require(script.Parent:WaitForChild("WorldSigns"))
+local SpeedSigns = require(script.Parent:WaitForChild("SpeedSigns"))
+local RaidTip = require(script.Parent:WaitForChild("RaidTip"))
 local Highlights = require(script.Parent:WaitForChild("Highlights"))
 local ZoneLight = require(script.Parent:WaitForChild("ZoneLight"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -652,6 +654,8 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(snapshot: any)
 	if not ok then
 		warn("[ClientMain] painel falhou:", err)
 	end
+	pcall(SpeedSigns.Update, snapshot) -- o aro das placas de velocidade
+	pcall(RaidTip.Update, snapshot)
 	WorldSigns.SetSnapshot(snapshot) -- só guarda o State (o "Reabre em" lê o Cooldowns)
 	pcall(Tomorrow.SetSnapshot, snapshot) -- antes dos que se abrem sozinhos: num dia novo, eles esperam a vez
 	Natal.SetSnapshot(snapshot) -- também só guarda (o presente do dia)
@@ -714,48 +718,60 @@ local function sendTitleDone()
 	player:SetAttribute("TitleStage", "Pronto") -- a tela de carregamento sai (o título já avisou; aqui é para quando ele falha)
 	Remotes:WaitForChild("TitleDone"):FireServer()
 end
-local titleOk, titleErr = pcall(Cutscenes.Title, sendTitleDone)
-if not titleOk then
-	warn("[ClientMain] título falhou:", titleErr)
-	sendTitleDone()
+do
+	local titleOk, titleErr = pcall(Cutscenes.Title, sendTitleDone)
+	if not titleOk then
+		warn("[ClientMain] título falhou:", titleErr)
+		sendTitleDone()
+	end
 end
 
 -- HUD e filtro de prompts separados: um que falha não congela o outro
-local mounted, mountErr = pcall(Hud.Mount, gui)
-if mounted then
-	hudReady = true
-	if latestState ~= nil then
-		pcall(Hud.Update, latestState)
+do
+	local mounted, mountErr = pcall(Hud.Mount, gui)
+	if mounted then
+		hudReady = true
+		if latestState ~= nil then
+			pcall(Hud.Update, latestState)
+		end
+	else
+		warn("[ClientMain] HUD falhou:", mountErr)
 	end
-else
-	warn("[ClientMain] HUD falhou:", mountErr)
 end
-local filterStarted, filterErr = pcall(PromptFilter.Start)
-if filterStarted then
-	filterReady = true
-	if latestState ~= nil then
-		pcall(PromptFilter.SetSnapshot, latestState)
+do
+	local filterStarted, filterErr = pcall(PromptFilter.Start)
+	if filterStarted then
+		filterReady = true
+		if latestState ~= nil then
+			pcall(PromptFilter.SetSnapshot, latestState)
+		end
+	else
+		warn("[ClientMain] PromptFilter falhou:", filterErr)
 	end
-else
-	warn("[ClientMain] PromptFilter falhou:", filterErr)
 end
-local promptOk, promptErr = pcall(PromptUI.Start, PromptFilter.SetStyle)
-if not promptOk then
-	warn("[ClientMain] PromptUI falhou:", promptErr)
-	pcall(PromptFilter.SetStyle, Enum.ProximityPromptStyle.Default)
+do
+	local promptOk, promptErr = pcall(PromptUI.Start, PromptFilter.SetStyle)
+	if not promptOk then
+		warn("[ClientMain] PromptUI falhou:", promptErr)
+		pcall(PromptFilter.SetStyle, Enum.ProximityPromptStyle.Default)
+	end
 end
 
 -- a barra das armas e o ataque (clique, ferramenta ou o botão do celular); se falharem, o resto da tela continua
-local barOk, barErr = pcall(function()
-	WeaponBar.Start(gui)
-	WeaponBar.Update(latestState)
-end)
-if not barOk then
-	warn("[ClientMain] WeaponBar falhou:", barErr)
+do
+	local barOk, barErr = pcall(function()
+		WeaponBar.Start(gui)
+		WeaponBar.Update(latestState)
+	end)
+	if not barOk then
+		warn("[ClientMain] WeaponBar falhou:", barErr)
+	end
 end
-local attackOk, attackErr = pcall(AttackInput.Start, gui)
-if not attackOk then
-	warn("[ClientMain] AttackInput falhou:", attackErr)
+do
+	local attackOk, attackErr = pcall(AttackInput.Start, gui)
+	if not attackOk then
+		warn("[ClientMain] AttackInput falhou:", attackErr)
+	end
 end
 
 ---------------------------------------------------------------------
@@ -881,6 +897,10 @@ local function moneyText(amount: number): string
 	return Format.Number(amount, 0, if Locale.Language() == "pt" then "." else ",")
 end
 
+local function kmh(speed: number): string -- a velocidade de quem joga, com o nível da base
+	return Format.Digits(TreadmillRules.Shown(speed, tonumber(player:GetAttribute("BaseLevel"))), if Locale.Language() == "pt" then "." else ",")
+end
+
 local lastLegendary = -1e9 -- quando o som do Lendário tocou pela última vez (os.clock)
 
 -- Combinado dos avisos: o argumento `amount` é sempre dinheiro e chega como número; a tela formata ("12.345"); `shop` é o id de uma loja e a tela troca pelo nome
@@ -890,7 +910,7 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key: any, args: an
 	end
 	local fields = if type(args) == "table" then table.clone(args) else nil
 	if fields and type(fields.amount) == "number" then
-		fields.amount = moneyText(fields.amount)
+		fields.amount = Format.Digits(math.floor(fields.amount + 0.5), if Locale.Language() == "pt" then "." else ",") -- (de um milhão em diante, curto: o aviso é uma linha só)
 	end
 	if fields and type(fields.shop) == "string" then
 		fields.shop = Locale.T("SHOP_" .. fields.shop) -- `shop` chega como o id da loja; a tela põe o nome no idioma dela
@@ -1095,8 +1115,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 		local level, speed = tonumber(data.level) or 0, tonumber(data.speed) or 0
 		if level >= Config.Treadmill.MaxLevel or not treadRunLoaded or not ok then
 			toast(if level >= Config.Treadmill.MaxLevel
-				then Locale.T("TREADMILL_LEVEL_MAX", { speed = TreadmillRules.Shown(speed) })
-				else Locale.T("TREADMILL_LEVEL_UP", { per = TreadmillRules.Shown(Config.Treadmill.Per) }), "good")
+				then Locale.T("TREADMILL_LEVEL_MAX", { speed = kmh(speed) })
+				else Locale.T("TREADMILL_LEVEL_UP", { per = kmh(Config.Treadmill.Per) }), "good")
 		end
 	elseif kind == "Unlocked" and type(data) == "table" and type(data.shopId) == "string" then
 		-- estabelecimento novo: só se o jogador está na praça (a compra é no Ferro-Velho); fecha o painel antes
@@ -1214,6 +1234,10 @@ end)
 for name, start in
 	{
 		WorldSigns = WorldSigns.Start,
+		SpeedSigns = SpeedSigns.Start,
+		RaidTip = function()
+			RaidTip.Start()
+		end,
 		Highlights = Highlights.Start,
 		ZoneLight = ZoneLight.Start,
 		FX = FX.Start,
@@ -1395,12 +1419,14 @@ end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTop) -- virou o celular
 
 TutorialUI.Notes = StartTrail.Guiding -- enquanto as notas mostram o caminho, as setas do chão somem
-local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
-	tutorialShift = if visible then height * UI.currentScale() else 0
-	layoutTop()
-end)
-if not tutorialStarted then
-	warn("[ClientMain] TutorialUI falhou:", tutorialStartErr)
+do
+	local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
+		tutorialShift = if visible then height * UI.currentScale() else 0
+		layoutTop()
+	end)
+	if not tutorialStarted then
+		warn("[ClientMain] TutorialUI falhou:", tutorialStartErr)
+	end
 end
 if latestState ~= nil then
 	pcall(TutorialUI.Update, latestState)
@@ -1408,33 +1434,38 @@ end
 
 Hud.Truck = ArmoredTruck.Eta -- no último minuto, o relógio das lojas vira o do carro-forte
 RouteGuide.OnCarry = Hud.SetStockHidden -- com o malote na mão, o relógio das lojas some
-local routeStarted, routeStartErr = pcall(RouteGuide.Start, function(visible: boolean, height: number)
-	routeHeight = if visible then height else 0
-	layoutTop()
-end)
-if not routeStarted then
-	warn("[ClientMain] RouteGuide falhou:", routeStartErr)
+do
+	local routeStarted, routeStartErr = pcall(RouteGuide.Start, function(visible: boolean, height: number)
+		routeHeight = if visible then height else 0
+		layoutTop()
+	end)
+	if not routeStarted then
+		warn("[ClientMain] RouteGuide falhou:", routeStartErr)
+	end
 end
 
--- o nome dourado do VIP no bate-papo (o resto da mensagem fica como o Roblox mandou)
+-- o nome dourado do VIP no bate-papo, e o do dono do jogo com o selo na frente (o resto da mensagem fica como o Roblox mandou)
 TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 	local source = message.TextSource
 	local from = source and Players:GetPlayerByUserId(source.UserId)
-	if not from or from:GetAttribute("Vip") ~= true then
+	local owner = from ~= nil and from:GetAttribute("OwnerSeal") == true
+	if not from or not owner and from:GetAttribute("Vip") ~= true then
 		return nil
 	end
 	local gold = Instance.new("TextChatMessageProperties")
-	gold.PrefixText = `<font color="{Config.Store.Vip.Gold}">{message.PrefixText}</font>`
+	gold.PrefixText = `<font color="{Config.Store.Vip.Gold}">{if owner then "<b>[" .. Locale.T("ADM_SEAL") .. "]</b> " else ""}{message.PrefixText}</font>`
 	return gold
 end
 
 -- na tela dos avisos: a do jogo fica atrás de qualquer janela aberta, e a pessoa ouviria a buzina sem ver o que é
-local alarmOk, alarmErr = pcall(Alarm.Start, toastGui, function(visible: boolean, height: number)
-	alarmShift = if visible then height * UI.currentScale() else 0
-	layoutTop()
-end)
-if not alarmOk then
-	warn("[ClientMain] Alarm falhou:", alarmErr)
+do
+	local alarmOk, alarmErr = pcall(Alarm.Start, toastGui, function(visible: boolean, height: number)
+		alarmShift = if visible then height * UI.currentScale() else 0
+		layoutTop()
+	end)
+	if not alarmOk then
+		warn("[ClientMain] Alarm falhou:", alarmErr)
+	end
 end
 
 -- as poças da Cidade Neon: o espirro de quem corre, o tombo do policial e a poça que enche de novo; puro enfeite (ele mesmo ouve o Event)
@@ -1666,6 +1697,21 @@ task.spawn(function()
 	end)
 	if not ok then
 		warn("[ClientMain] GangFX falhou:", err)
+	end
+end)
+-- o recado do dono do jogo, no alto da tela de todos; e o painel dele, que só abre para quem o servidor marcou
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("AdminNote")) :: any).Start({ Host = toastHost, Order = function()
+			toastCount += 1
+			return toastCount
+		end })
+		local panel = require(script.Parent:WaitForChild("AdminPanel")) :: any
+		panel.Start()
+		Hud.On.Owner = panel.Open
+	end)
+	if not ok then
+		warn("[ClientMain] o painel do dono falhou:", err)
 	end
 end)
 -- entrar no Ferro-Velho: a cena antes do painel e o gambá que vende lá (no mapa e no canto do painel)

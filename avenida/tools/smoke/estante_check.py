@@ -106,7 +106,9 @@ local ok, err = xpcall(function()
 		count += 1
 		local data = defaultData()
 		for k, v in over or {} do data[k] = v end
-		return { UserId = 700 + count, Name = "P" .. count, DisplayName = "P" .. count, Parent = Players, Character = nil, profile = { Data = data, CanSave = true, Final = false } }
+		local attrs = {}
+		return { UserId = 700 + count, Name = "P" .. count, DisplayName = "P" .. count, Parent = Players, Character = nil,
+			GetAttribute = function(_, k) return attrs[k] end, SetAttribute = function(_, k, v) attrs[k] = v end, profile = { Data = data, CanSave = true, Final = false } }
 	end
 	local function shelfOf(p) return Registry.Plots.Of(p):FindFirstChild("Built"):FindFirstChild("Shelf") end
 	local function labels(shelf)
@@ -470,10 +472,10 @@ local ok, err = xpcall(function()
 	local function items(fn) local t = {} for _, one in Rules.List do local v = fn(one) if v then t[one.Item] = v end end return Rules.Encode(t) end
 	local some = items(function(one) return if one.Zone == 1 then (if one.Index == 4 then 2 elseif one.Index == 2 then 3 else 1) elseif one.Zone == 2 and one.Index % 2 == 0 then 1 else nil end)
 	Locale.Set("pt")
-	-- 1) o álbum abre pelo cartão da casa, no painel da BASE
+	-- 1) o álbum abre pelo botão dele, no painel da BASE
 	require(Client.BasePanel).Open(snapshot({ Trophies = some }))
 	task.wait(0.8)
-	press[find("RowHouse").Shelf]()
+	press[find("Shelf")]()
 	settle()
 	r.fromBase = find("ShelfPanelScrim") ~= nil and find("Page1") ~= nil and Panel ~= nil
 	PanelKit.CloseCurrent()
@@ -592,13 +594,14 @@ def check_screen(result):
     r = result["r"]
     get = r.get
     row(not get("err"), f"tudo monta sem erro {get('err') or ''}")
-    row(get("fromBase") is True, "o botão do cartão da casa abre o álbum")
+    row(get("fromBase") is True, "o botão do painel da Base abre o álbum")
     row(get("plank") == [f"FOI PRA ESTANTE! 3/7", "TROCOU POR UM MAIS CHIQUE!", "PRATELEIRA FECHADA! +$60"], f"a tábua no cartão da entrega ({get('plank')})")
     none = get("none") or [False, 0]
     row(none[0] is True and none[1] < (get("tall") or 0), f"sem troféu novo o cartão é o de sempre ({none[1]} e {get('tall')} px de altura)")
     row(get("left") == 0, "nada sobra na tela")
     pieces, tight = screens_check.skin_fit(result.get("shots") or {})
-    row(pieces > 60 and not tight, f"as peças do kit cabem em tudo ({pieces} peças; apertadas: {tight[:6]})")
+    row(pieces > 40 and not tight,  # (a Base é uma janela só, com um botão: tem menos peças que as cinco janelas de antes)
+        f"as peças do kit cabem em tudo ({pieces} peças; apertadas: {tight[:6]})")
     row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
     return lines, bad[0]
 

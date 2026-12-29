@@ -4,7 +4,7 @@
 	Um golpe por servidor: segurar E na porta redonda põe a furadeira. Quem fica de pé perto da porta fura junto, mais depressa; o botão ESFRIAR
 	não deixa ela ferver. A porta abre, o alarme toca e o cofre fica aberto por Open segundos: cada pessoa pega as SUAS pilhas passando por cima, e
 	cada pilha entra no mesmo malote (Game/Carry), que paga na base. No fim o tubo cospe na praça quem ainda está dentro, com o malote.
-	Furar, qualquer um fura; levar dinheiro, só quem terminou o tutorial e tem a arma que o golpe pede (CofraoRules.May). Quem não pode é avisado uma
+	Furar, qualquer um fura; levar dinheiro, só quem terminou o tutorial e tem a arma e a velocidade que o golpe pede (CofraoRules.May). Quem não pode é avisado uma
 	vez por golpe, já na furadeira, e o Carry faz a mesma pergunta a quem pega do chão um malote daqui.
 	A tela não decide nada. O que ela mostra vem de atributos no modelo (quem entra depois também vê): State, Until, Progress, Rate, Heat, Warm,
 	Stall, Crew e Stamp (o CofraoRules.View; as horas são do Workspace:GetServerTimeNow) e, em cada jogador, CofraoMask (as pilhas que ele já pegou)

@@ -5,6 +5,8 @@
 	  BaseUpRules.Level(tipo, state)      o nível que o jogador tem no State
 	  BaseUpRules.Film(tipo, nível)       a câmera vai até lá? (a primeira vez de cada coisa e os níveis grandes)
 	  BaseUpRules.Mine(tipo, nome)        este filho do Built é desta peça?
+	  BaseUpRules.Pick(filho, andar, peça, nível, antiga)   subindo a base para o `nível`: esta peça chega agora (ou, com antiga, é das que vão embora)? filho = o nome
+	                                             do filho do Built; andar = o pavimento do prédio em que ela está
 	  BaseUpRules.Total()                 quanto dura tudo, até a câmera voltar (s)
 	  BaseUpRules.Old(t)                  a antiga em t segundos: { shake, size } (tremendo cada vez mais, depois encolhendo; size 0 = sumiu)
 	  BaseUpRules.Height(linha, tamanho, teto?)  de que altura ela cai (dentro de casa, de logo embaixo do teto)
@@ -14,6 +16,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelRules = require(script.Parent.LevelRules)
 
 local BaseUpRules = {}
 
@@ -39,6 +42,8 @@ end
 function BaseUpRules.Level(kind: string, state: any): number
 	if type(state) ~= "table" then
 		return 0
+	elseif kind == "Level" then
+		return LevelRules.Level(state)
 	end
 	if kind == "Treadmill" then
 		local tread = state.Treadmill
@@ -60,6 +65,50 @@ function BaseUpRules.Mine(kind: string, name: string): boolean
 		end
 	end
 	return false
+end
+
+local function floorOf(level: number, index: number?): any
+	for _, f in LevelRules.Floors(level) do
+		if f.Index == index then
+			return f
+		end
+	end
+	return nil
+end
+
+function BaseUpRules.Pick(child: string, floor: number?, name: string, level: number, old: boolean, extra: number?): boolean
+	local before = math.max(1, level - 1)
+	local _, was, step = LevelRules.Ore(before)
+	local _, now = LevelRules.Ore(level)
+	if child == "Tower" then
+		-- a antiga: o que o nível novo não tem mais (o telhado do andar que ganhou outro em cima); a nova: o que o de antes não tinha
+		local other = floorOf(if old then level else before, floor)
+		if other == nil then
+			return true
+		elseif extra then -- um pavimento simples: chega o que o nível de antes não tinha
+			return extra > other.More
+		elseif string.sub(name, 1, 4) == "Topo" then -- o telhado sai da altura de antes e cai na nova
+			return true
+		end
+		return not LevelRules.Keeps(name, other.Step, other.Top)
+	elseif child == "Fence" or child == "Gate" or string.sub(child, 1, 8) == "Portaria" then
+		return was ~= now or (not old and not LevelRules.Keeps(name, step, false))
+	end
+	-- a casa da frente (só a madeira tem) e o que mora na porta dela
+	return LevelRules.IsTower(before) ~= LevelRules.IsTower(level) or (not LevelRules.IsTower(level) and LevelRules.Gives(before).House ~= LevelRules.Gives(level).House)
+end
+
+-- a base que cresceu na câmera: de que altura para cima ela enquadra e quanto, na queda; whole = há mais prédio embaixo, e no fim a câmera recua até ver tudo
+function BaseUpRules.View(top: number): { low: number, tall: number, whole: number? }
+	local window = B.Kinds.Level.Window
+	return if top > window then { low = top - window, tall = window, whole = top } else { low = 0, tall = math.max(top, 20) }
+end
+
+-- quanto a câmera já recuou (0 a 1) no instante t da festa; pull = os segundos a mais que ela tem para isso
+function BaseUpRules.Back(t: number, pull: number): number
+	local from = BaseUpRules.Land() + 0.2
+	local u = math.clamp((t - from) / (BaseUpRules.Total() + pull - 0.3 - from), 0, 1)
+	return u * u * (3 - 2 * u)
 end
 
 function BaseUpRules.Total(): number

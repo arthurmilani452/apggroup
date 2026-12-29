@@ -5,6 +5,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelRules = require(script.Parent.LevelRules)
 local TreadmillRules = require(script.Parent.TreadmillRules)
 
 local Formulas = {}
@@ -30,25 +31,11 @@ function Formulas.VaultCap(houseLevel: number, farmLevel: number): number
 	return round(house.Minutes * 60 * Formulas.FarmIncome(farmLevel))
 end
 
--- custo do próximo nível; nil se passa do máximo do teste (ou nível desligado)
+-- custo do próximo nível da base ("Level") ou do fôlego; nil no último que está aberto
 function Formulas.UpgradeCost(kind: string, nextLevel: number): number?
-	if kind == "House" or kind == "Fence" then
-		local row = (Config :: any)[kind][nextLevel]
-		if row == nil or not row.Enabled or (kind == "Fence" and nextLevel < 1) then
-			return nil
-		end
-		return row.Cost
-	elseif kind == "Farm" then
-		if nextLevel < 2 or nextLevel > Config.Farm.MaxLevel then
-			return nil
-		end
-		return Formulas.FarmCost(nextLevel)
-	elseif kind == "Treadmill" then
-		-- o "nível" da esteira no painel é o tier (1 a 5); a 1 vem com a base
-		if nextLevel < 2 then
-			return nil
-		end
-		return TreadmillRules.TierPrice(nextLevel)
+	if kind == "Level" then -- o nível da base (LevelBook): sobe casa, prédio, muro, máquina e esteira de uma vez
+		local up, price = LevelRules.Next(nextLevel - 1)
+		return if up == nextLevel then price else nil
 	end
 	local u = (Config.Upgrades :: any)[kind]
 	if u == nil or nextLevel < 1 or nextLevel > u.Max then

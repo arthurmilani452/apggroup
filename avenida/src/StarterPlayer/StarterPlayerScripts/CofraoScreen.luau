@@ -18,6 +18,7 @@
 	Tamanhos em Config.CofraoLook, na tela de referência (1280 x 720): o UIKit.autoScale ajusta ao celular.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -27,6 +28,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local CofraoRules = require(Shared:WaitForChild("CofraoRules"))
 local Format = require(Shared:WaitForChild("Format"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local NoteRules = require(Shared:WaitForChild("NoteRules"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
@@ -296,7 +298,7 @@ function CofraoScreen.Build(parent: Instance, onCool: () -> ()): any
 			end
 		end
 		if changed("Mask", mask) then
-			local got = CofraoRules.Total(mask)
+			local got = CofraoRules.Total(mask) * LevelRules.Loot(Players.LocalPlayer:GetAttribute("BaseLevel") :: any) -- o que as pilhas valem para ele
 			sum.Text = "$" .. Format.Short(got)
 			sum.TextColor3 = if got > 0 then C.Gain else C.Off
 			title.Text = UI.upper(Locale.T(if all then "COFRAO_FULL" else "COFRAO_CLOSING"))

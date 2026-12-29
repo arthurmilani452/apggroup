@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local HeistRules = require(ReplicatedStorage.Shared.HeistRules)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
+local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local Registry = require(script.Parent.Registry)
 
 local Shops = {}
@@ -33,6 +34,7 @@ type Station = {
 	holder: Player?,
 	token: number, -- muda a cada ocupação: temporizadores velhos não soltam o caixa de outro
 	beganAt: number,
+	hold: number, -- quanto quem está nele precisa segurar (s)
 	conns: { RBXScriptConnection },
 }
 
@@ -54,6 +56,27 @@ local function notify(player: Player, key: string, args: { [string]: any }?, kin
 	if player.Parent and Registry.Remotes then
 		Registry.Remotes.NotifyPlayer(player, key, args, kind)
 	end
+end
+
+-- a velocidade que a tela dela mostra
+local function kmhOf(player: Player): number
+	local profile = Registry.Data and Registry.Data.Get(player)
+	return SpeedGate.Kmh(if profile then profile.Data else nil)
+end
+
+-- corre menos do que o lugar pede? Avisa quanto falta (a tela já mostra na placa e no botão). A mesma pergunta no caixa, na vitrine e no Museu
+function Shops.Slow(player: Player, id: string): boolean
+	local kmh = kmhOf(player)
+	if SpeedGate.May(id, kmh) then
+		return false
+	end
+	notify(player, "ROB_SLOW", { now = kmh, need = SpeedGate.Need(id) }, "bad")
+	return true
+end
+
+-- quanto do tempo de segurar ela gasta ali (quem corre mais que o mínimo é mais rápido)
+function Shops.Times(player: Player, id: string): number
+	return SpeedGate.Times(id, kmhOf(player))
 end
 
 local function rootOf(player: Player): BasePart?
@@ -156,6 +179,7 @@ local function release(station: Station)
 	station.holder = nil
 	station.token = 0
 	station.register:SetAttribute("HeldBy", 0)
+	station.register:SetAttribute("HeldFor", nil)
 end
 
 -- from = desde quando o dedo está no botão, com a pessoa ao alcance (o segurar conta daí)
@@ -165,6 +189,8 @@ local function occupy(station: Station, player: Player, hold: number, from: numb
 	station.holder = player
 	station.token = token
 	station.beganAt = from
+	station.hold = hold
+	station.register:SetAttribute("HeldFor", hold) -- as telas dos outros contam por aqui (SpeedGate.Hold)
 	station.register:SetAttribute("HeldBy", player.UserId)
 
 	local function dropIfHolder()
@@ -236,12 +262,15 @@ local function try(station: Station, player: Player, press: Press): boolean?
 		notify(player, "ROB_KNOCKED", nil, "bad")
 		return nil
 	end
+	if Shops.Slow(player, station.id) then
+		return nil
+	end
 	-- o dono antigo já tinha saído, ou é o mesmo jogador apertando de novo dentro da folga (HoldGrace) do soltar:
 	-- começa uma ocupação nova (senão o segurar novo não valeria e o Triggered dele seria ignorado)
 	if station.holder then
 		release(station)
 	end
-	occupy(station, player, shop.Hold, press.from :: number)
+	occupy(station, player, shop.Hold * Shops.Times(player, station.id), press.from :: number)
 	if Registry.Escape then
 		Registry.Escape.Reveal(player) -- roubar acaba com o sumiço da fumaça
 	end
@@ -281,9 +310,8 @@ local function onHoldEnded(station: Station, player: Player)
 		return
 	end
 	local token = station.token
-	local shop = ShopBook.Find(station.id)
 	-- se o botão foi solto no fim do tempo, o Triggered pode chegar logo depois: espera um pouco
-	if os.clock() - station.beganAt >= shop.Hold * Config.Robbery.HoldTolerance then
+	if os.clock() - station.beganAt >= station.hold * Config.Robbery.HoldTolerance then
 		task.delay(Config.Robbery.HoldGrace, function()
 			if station.holder == player and station.token == token then
 				release(station)
@@ -323,8 +351,11 @@ end
 
 local function onTriggered(station: Station, player: Player)
 	lift(station, player)
-	local shop = ShopBook.Find(station.id)
 	if station.holder ~= player then
+		-- quem corre pouco tem um botão de tocar, sem volta para encher: o toque só diz quanto falta
+		if station.holder == nil and Registry.RateLimit and Registry.RateLimit.Allow(player, "RobBegin", Config.Robbery.RateLimit) then
+			Shops.Slow(player, station.id)
+		end
 		return
 	end
 	if Registry.RateLimit and not Registry.RateLimit.Allow(player, "Rob", Config.Robbery.RateLimit) then
@@ -333,7 +364,7 @@ local function onTriggered(station: Station, player: Player)
 	local root = rootOf(player)
 	local carry = Registry.Carry
 	local ok = root ~= nil
-		and os.clock() - station.beganAt >= shop.Hold * Config.Robbery.HoldTolerance
+		and os.clock() - station.beganAt >= station.hold * Config.Robbery.HoldTolerance
 		and (root.Position - station.register.Position).Magnitude <= station.prompt.MaxActivationDistance + Config.Robbery.DistanceSlack
 		and closedFor(player, station.id) <= 0
 		and carry ~= nil
@@ -351,6 +382,7 @@ local function onTriggered(station: Station, player: Player)
 		release(station)
 		return
 	end
+	local shop = ShopBook.Find(station.id)
 	if carry.Give(player, { Kind = "shop", Amount = shop.Money, ShopId = station.id }) then
 		local list = cooldowns[player.UserId] or {}
 		cooldowns[player.UserId] = list
@@ -506,6 +538,8 @@ local function setup(model: Model)
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("For", "All")
 	prompt:SetAttribute("ActionKey", "PROMPT_ROB")
+	prompt:SetAttribute("Gate", id) -- a velocidade mínima do lugar e o tempo de cada um: cada tela ajusta o seu botão (PromptFilter)
+	prompt:SetAttribute("Hold", shop.Hold)
 	prompt:SetAttribute("ObjectKey", "SHOP_" .. (id :: string))
 	register:SetAttribute("ShopId", id)
 	register:SetAttribute("HeldBy", 0)
@@ -519,6 +553,7 @@ local function setup(model: Model)
 		holder = nil,
 		token = 0,
 		beganAt = 0,
+		hold = 0,
 		conns = {},
 	}
 	stations[id :: string] = station

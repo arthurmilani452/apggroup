@@ -253,7 +253,7 @@ local ok, err = pcall(function()
 	ana.Character = nil
 	-- comprar gasta, mas não desconta do ganho
 	before = ana.profile.Data.Wallet
-	local bought, why = Registry.Remotes.Buy.OnServerInvoke(ana, "House")
+	local bought, why = Registry.Remotes.Buy.OnServerInvoke(ana, "Level")
 	task.wait(0.4)
 	r.buy = { ok = bought, why = why, spent = before - ana.profile.Data.Wallet, earned = ana.profile.Data.Week.Earned,
 		stat = stat(ana) == math.floor(ana.profile.Data.Wallet + ana.profile.Data.Vault) }
@@ -330,6 +330,19 @@ local ok, err = pcall(function()
 	Ranking.OnPlayerRemoving(bia)
 	task.wait(3)
 	r.left = { got = realOpen(C.NowStore):GetAsync(tostring(BIA)), want = want }
+
+	-- a riqueza dos últimos níveis não cabe num inteiro do placar: vai comprimida e volta igual, em primeiro
+	bia.profile.Data.Wallet = 3.4e21
+	online = { bia }
+	Ranking.WriteAll()
+	online = {}
+	r.huge = { ok = readUntil(function()
+		local at, row = has("Now", BIA)
+		return at == 1 and math.abs(row.Value / 3.4e21 - 1) < 1e-6
+	end), kept = tostring(realOpen(C.NowStore):GetAsync(tostring(BIA))) }
+	task.wait(0.3)
+	r.huge.shown = shown("Board_Now").rows[1]
+	pcall(function() realOpen(C.NowStore):RemoveAsync(tostring(BIA)) end)
 
 	-- 5) save que não carregou não vai para o ranking
 	local caio = fake(CAIO, "CaioCheck")
@@ -457,12 +470,14 @@ def check(result):
     row(r.get("notes") == "" and r.get("again") == 0 and "top10" not in (r.get("events") or ""),
         f"lista com lugar sobrando: ninguém é avisado que entrou (com ela cheia: ranking_server_spec) ({r.get('notes')}; {r.get('events')})")
     v = r.get("live") or {}
-    row(v.get("calls") == 0 and v.get("first") == 1 and (v.get("rows") or [""])[0].startswith("1 BiaCheck $9500B") and v.get("still") is True and (v.get("here") or {}).get("Time") == 95000,
+    row(v.get("calls") == 0 and v.get("first") == 1 and (v.get("rows") or [""])[0].startswith("1 BiaCheck $9.5T") and v.get("still") is True and (v.get("here") or {}).get("Time") == 95000,
         f"ao vivo: quem passou sobe na hora, na lista e na tela, sem falar com o DataStore, e os painéis que não mudaram ficam quietos ({v})")
     f = r.get("failing") or {}
     row(f.get("ok") is True and f.get("same") is True and f.get("stat") is True, f"ranking com DataStore falhando: nada quebra e o painel fica como estava ({f})")
     g = r.get("left") or {}
     row(g.get("got") is not None and g.get("got") == g.get("want") and (r.get("leaveFast") or 9) < 0.05, f"saiu e gravou, sem segurar a saída ({g}, {r.get('leaveFast')} s)")
+    h = r.get("huge") or {}
+    row(h.get("ok") is True and h.get("shown") == "1 BiaCheck $3.4Sx", f"três sextilhões e pouco, num OrderedDataStore de verdade: em primeiro, com o valor certo ({h})")
     row(r.get("noSave") is True, "save que não carregou não entra no ranking")
     o = r.get("other") or {}
     row(o.get("name") == "Roblox", f"quem está em outro servidor aparece com o nome público da conta ({o})")

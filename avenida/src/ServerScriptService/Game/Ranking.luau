@@ -125,7 +125,7 @@ function Ranking.Make(deps: Deps)
 
 	-- os valores de um jogador (os do momento de cada gravação)
 	local function saveAll(id: number, data: any, played: number): boolean
-		if not save("Now", "", id, richOf(data)) then
+		if not save("Now", "", id, Rules.Pack(richOf(data))) then
 			return false
 		end
 		local key = weekKey()
@@ -232,7 +232,7 @@ function Ranking.Make(deps: Deps)
 			for _, item in deps.Store(name):GetSortedAsync(false, size, 1):GetCurrentPage() do
 				local id = tonumber(item.key)
 				if id and type(item.value) == "number" then
-					table.insert(entries, { Id = id, Value = item.value })
+					table.insert(entries, { Id = id, Value = Rules.Unpack(item.value) })
 				end
 			end
 			return Rules.Clean(entries, C.Exclude, C.Fetch)
@@ -387,7 +387,8 @@ end
 
 local stats: { [any]: IntValue } = setmetatable({}, { __mode = "k" }) :: any
 
-local function setStat(player: any, value: number)
+local function setStat(player: any, money: number)
+	local value = math.min(money, 9e18) -- o IntValue não passa disso
 	local stat = stats[player]
 	if not stat then
 		local parent = Ranking.StatParent(player)

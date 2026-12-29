@@ -849,9 +849,9 @@ def desenho_esteira(desenho, pasta):
     icon = round(56 * K)
     ix, iy = rx + round(12 * K), ry + (rh - icon) // 2
     draw.rounded_rectangle((ix, iy, ix + icon, iy + icon), radius=round(12 * K), fill=azul, outline=borda, width=round(2 * K))
-    texto((ix + icon / 2, iy + icon / 2), t["BASE_ICON_Treadmill"], pen("title", 46), sheet.BRANCO, "mm")
+    texto((ix + icon / 2, iy + icon / 2), "ES", pen("title", 46), sheet.BRANCO, "mm")
     left = ix + icon + round(12 * K)
-    nivel = t["BASE_ROW_Treadmill"] + " · " + "Nv. 3"
+    nivel = "Esteira · Nv. 3"
     texto((left, ry + round(23 * K)), nivel, pen("title", 46), sheet.BRANCO, "lm")
     proximo = "próximo: esteira 4 · enche 3× mais rápido"  # o texto da época (hoje é um cartão)
     texto((left, ry + round(56 * K)), proximo, pen("label", 30), suave, "lm", 2)

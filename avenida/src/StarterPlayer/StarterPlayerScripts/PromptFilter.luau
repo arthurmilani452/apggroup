@@ -13,6 +13,9 @@
 	    rodada (atributo Closed do caixa, parte D, Task 1), menos para quem está no tutorial (atributo Tutorial do
 	    jogador até Config.Tutorial.Steps) e a loja é a dele (Config.Tutorial.TargetShop): essa nunca fecha para ele.
 	    Vitrine do Lendário (PROMPT_HACK): some enquanto outro jogador está no desafio dela (HeldBy do item).
+	  • velocidade mínima (atributo Gate = o id do lugar; contas no Shared/SpeedGate): quem corre menos do que o lugar pede vê "PRECISA DE 120 KM/H" e um
+	    botão de tocar, vermelho (atributo Slow, só desta tela): o toque não rouba, o servidor diz quanto falta. Quem corre mais segura menos tempo:
+	    o HoldDuration desta tela é o atributo Hold vezes a parte dela
 	  • um só: PromptFilter.Focus(prompt) deixa ligado só ele, até Focus(nil). Com vários prompts por perto, quem o Roblox mostra depende de para
 	    onde a CÂMERA olha: a câmera de uma cena trocaria o prompt que a pessoa está segurando, e o segurar cairia
 	  • desenho (Style local): PromptFilter.SetStyle(estilo) vale para todos os prompts de agora e os que chegarem. O PromptUI pede Custom
@@ -26,11 +29,13 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local ShineRules = require(Shared:WaitForChild("ShineRules"))
+local SpeedGate = require(Shared:WaitForChild("SpeedGate"))
 
 local PromptFilter = {}
 
 local player = Players.LocalPlayer
 local cooldowns: { [string]: number } = {}
+local kmh: number? = nil -- a velocidade que a minha tela mostra (nil: o State ainda não chegou, e ninguém é lento)
 local tracked: { [ProximityPrompt]: { RBXScriptConnection } } = {}
 local watchedPlots: { [Instance]: boolean } = {}
 local style: Enum.ProximityPromptStyle = Enum.ProximityPromptStyle.Default
@@ -125,6 +130,22 @@ local function apply(prompt: ProximityPrompt)
 		local thing = prompt.Parent and prompt.Parent.Parent
 		local shine = if thing and thing.Name == "LootItem" then ShineRules.Of(thing:GetAttribute("Shine")) else nil -- "Coxinha de ouro"
 		prompt.ObjectText = if thing and shine then ShineRules.Name(Locale.T, thing:GetAttribute("Item"), shine) else Locale.T(objectKey)
+	end
+	local gate = prompt:GetAttribute("Gate")
+	if type(gate) == "string" then
+		local slow = kmh ~= nil and not SpeedGate.May(gate, kmh)
+		if slow then
+			prompt.ActionText = Locale.T("PROMPT_SLOW", { need = SpeedGate.Need(gate) })
+			prompt.ObjectText = Locale.T("PROMPT_SLOW_NOW", { now = kmh })
+		end
+		local hold = prompt:GetAttribute("Hold")
+		local want = if slow then 0 elseif type(hold) == "number" then hold * (if kmh then SpeedGate.Times(gate, kmh) else 1) else prompt.HoldDuration
+		if prompt.HoldDuration ~= want then
+			prompt.HoldDuration = want
+		end
+		if (prompt:GetAttribute("Slow") == true) ~= slow then
+			prompt:SetAttribute("Slow", if slow then true else nil)
+		end
 	end
 	if prompt:GetAttribute("For") ~= nil then
 		local visible = visibleForMe(prompt)
@@ -239,10 +260,11 @@ function PromptFilter.Focus(prompt: ProximityPrompt?)
 	reevaluateAll()
 end
 
--- Guarda o último State (só interessam os Cooldowns) e reavalia na hora
+-- Guarda o último State (os Cooldowns e a velocidade) e reavalia na hora
 function PromptFilter.SetSnapshot(snapshot: { [string]: any })
 	local list = if type(snapshot) == "table" then snapshot.Cooldowns else nil
 	cooldowns = if type(list) == "table" then list else {}
+	kmh = if type(snapshot) == "table" then SpeedGate.Kmh(snapshot) else nil
 	reevaluateAll()
 end
 

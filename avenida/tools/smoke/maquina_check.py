@@ -23,7 +23,7 @@ import game_check  # noqa: E402
 import museum_check  # noqa: E402
 import screens_check  # noqa: E402
 
-MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "MintPanel", "Wayfinder", "RouteGuide", "ShelfPanel", "RebirthPanel", "GuardPanel", "BasePanel", "BaseSign", "BaseNear", "MintFX")
+MODULES = ("UISound", "Skin", "UIKit", "Toy", "Juice", "PanelKit", "JunkShop", "ShineFX", "DeliveryCard", "FriendPanel", "MintPanel", "Wayfinder", "RouteGuide", "ShelfPanel", "RebirthPanel", "GuardPanel", "PrizeWords", "BasePanel", "BaseSign", "BaseNear", "MintFX")
 MODELS = os.path.join(os.path.dirname(game_check.SRC), "art", "blender", "out", "models.json")
 STAGES = (1, 2, 3, 5, 10, 15)
 
@@ -165,13 +165,13 @@ local ok, err = pcall(function()
 	Fx.Update(rich)
 	r.rich = alert.Enabled == true and face().Buy.BackgroundColor3 == UIKit.Colors.Buy
 	local function price() return face().Buy:FindFirstChildOfClass("TextLabel").Text end
-	r.sign, r.price, r.wantPrice = face().Title.Text .. " | " .. face().Gain.Text, price(), PanelKit.Money(Formulas.UpgradeCost("Farm", 2))
+	r.sign, r.price, r.wantPrice = face().Title.Text .. " | " .. face().Gain.Text, price(), PanelKit.Money(Formulas.UpgradeCost("Level", 2))
 	look("maquina_placa", face(), 360, 204)
 	look("maquina_etiqueta", v.Shine.MintTag, S.Tag.W, S.Tag.H)
 	answer = function() Fx.Update(snapshot({ Wallet = 1e9, Farm = 2, MintLook = 0, Delivered = 0, Vault = 10 })) return true end
 	press[face().Buy]()
-	r.bought = #calls == 1 and calls[1][1] == "Farm"
-	r.after, r.wantAfter = price(), PanelKit.Money(Formulas.UpgradeCost("Farm", 3))
+	r.bought = #calls == 1 and calls[1][1] == "Level"
+	r.after, r.wantAfter = price(), PanelKit.Money(Formulas.UpgradeCost("Level", 3))
 
 	-- 4) a base é refeita com a máquina nova: chega crescendo, com som e anel, e o nome muda
 	mine, skin = machine(plot, 1, frame, 2)
@@ -273,10 +273,8 @@ local ok, err = pcall(function()
 		mid.MintLook = 12
 		require(Client.BasePanel).Open(mid)
 		task.wait(0.7) -- os cartões chegam um por um
-		local card = find("RowFarm")
 		if s[1] == "maquina_base" then
-			r.baseLook = card.Picture.ImageRectOffset == Panel.Offset(12)
-			press[card.Look]()
+			press[find("Look")]()
 			settle()
 			r.fromBase = find("MintPanelScrim") ~= nil
 			PanelKit.CloseCurrent() settle()
@@ -349,7 +347,7 @@ def check(result):
     blinks = get("blinks") or {}
     row(blinks.get("A", 0) > 5 and blinks.get("B", 0) > 5 and blinks.get("Both") == 0, f"as luzes piscam alternadas ({blinks})")
     row(get("signs") == 1 and get("poor") and get("rich"), f"uma placa só, a da própria base, e ela só chama quando o dinheiro dá ({get('signs')})")
-    row(str(get("sign")).startswith("PRÓXIMA: IMPRESSORA") and get("price") == get("wantPrice"), f"a placa diz qual é a próxima, o que ela rende e quanto custa ({get('sign')} | {get('price')})")
+    row(str(get("sign")).startswith("BASE NÍVEL 2") and get("price") == get("wantPrice"), f"a placa diz o próximo nível da base, o que a máquina passa a render e quanto custa ({get('sign')} | {get('price')})")
     row(get("bought") and get("after") == get("wantAfter"), f"comprar pela placa é a mesma compra do painel, e o preço vira o da próxima ({get('after')})")
     grow = get("grow") or [1, 0]
     row(grow[0] < 0.9 and abs(grow[1] - 1) < 1e-3 and get("renamed"), f"a máquina nova chega crescendo e assenta no tamanho ({grow})")
@@ -360,11 +358,11 @@ def check(result):
     row(get("near") == [0, 1, 0, 0], f"o miúdo some de longe e volta de perto; a nota fica ({get('near')})")
     row(get("album") and get("tiles") == 15 and get("locked") == 8 and get("using") == "5 " and get("first") == ["CHICLETE DE MOEDA", "EM USO"],
         f"o álbum abre pela placa, com as 15 e a de agora marcada ({get('tiles')}, {get('locked')} trancadas, em uso {get('using')}, {get('first')})")
-    row((get("shut") or [""])[0] == "ÁRVORE DO DINHEIRO" and get("shut")[1:] == ["MELHORE ATÉ O NÍVEL 9", "TRANCADA"] and get("refused") == "Esse visual ainda está trancado", f"a trancada diz o que falta e não chama o servidor ({get('shut')}, {get('refused')})")
+    row((get("shut") or [""])[0] == "ÁRVORE DO DINHEIRO" and get("shut")[1:] == ["SUBA A BASE AO NÍVEL 9", "TRANCADA"] and get("refused") == "Esse visual ainda está trancado", f"a trancada diz o que falta e não chama o servidor ({get('shut')}, {get('refused')})")
     row(get("can") == ["BALEIA", "USAR"] and get("used") == ["MintLook", "12"] and get("usedTag") and get("usedText") == "EM USO", f"usar uma aberta avisa o servidor e a marca muda ({get('can')}, {get('used')}, {get('usedText')})")
     row(get("follow") == ["MintLook", "0"], f"escolher a do nível volta a seguir o nível ({get('follow')})")
-    row(get("baseLook") and get("fromBase"), "o painel da Base mostra a máquina em uso e abre o álbum")
-    row(str(get("top")).startswith("MACHINE MAXED OUT") and get("topButton") is False and get("topLook"), f"no máximo a placa não vende mais, só troca o visual ({get('top')})")
+    row(get("fromBase"), "o painel da Base abre o álbum da máquina")
+    row(str(get("top")).startswith("BASE AT THE TOP") and get("topButton") is False and get("topLook"), f"no máximo a placa não vende mais, só troca o visual ({get('top')})")
     row(get("still") == 0 and get("stillBills") == 0, f"com menos movimento nada anda ({get('still')}, {get('stillBills')} notas)")
     row(get("gone") and get("left") == 1, f"sem a base, a placa e as notas somem (sobra a do vizinho: {get('left')})")
     count, tight = screens_check.skin_fit(result.get("shots") or {})

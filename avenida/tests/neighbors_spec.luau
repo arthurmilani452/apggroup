@@ -96,8 +96,8 @@ return function(t)
 	-- AS FAIXAS -----------------------------------------------------------------------------------------------------------------
 	t.eq(Rules.Band(3), "m3")
 	t.eq(Rules.Band("x"), "m1")
-	t.eq(table.concat(Rules.Bands(3), " "), "3 4 2 5 1 6 7 8 9 10", "da mais perto para a mais longe, a de cima primeiro")
-	t.eq(table.concat(Rules.Bands(10), " "), "10 9 8 7 6 5 4 3 2 1")
+	t.eq(table.concat(Rules.Bands(3), " "), "3 4 2 5 1 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30", "da mais perto para a mais longe, a de cima primeiro")
+	t.eq(table.concat(Rules.Bands(30), " "), "30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1")
 	local band = {}
 	for i = 1, C.Keep + 5 do
 		local r = record(i)

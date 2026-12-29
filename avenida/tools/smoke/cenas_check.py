@@ -300,7 +300,9 @@ part("base", function(o)
 	bought = function(kind)
 		task.wait(0.05)
 		if not answer then return false, "NO_MONEY" end
-		if kind == "Treadmill" then data.Treadmill.Tier += 1 else data[kind] += 1 rebuild() end
+		data.Farm += 1 -- um nível da base: a casa, o prédio, o muro e a esteira vêm com ele
+		require(Shared.LevelRules).Raise(data)
+		rebuild()
 		Scenes.On("Bought", { kind = kind })
 		return true
 	end
@@ -313,7 +315,10 @@ part("base", function(o)
 		for _, child in plot.Built:GetChildren() do
 			if require(Shared.BaseUpRules).Mine(kind, child.Name) then
 				for _, d in { child, table.unpack(child:GetDescendants()) } do
-					if d:IsA("BasePart") and d.Transparency < 0.9 then
+					local floor = d:FindFirstAncestorWhichIsA("Model")
+					while floor and floor.Parent and floor.Parent ~= child do floor = floor:FindFirstAncestorWhichIsA("Model") end
+					-- só as peças que chegam neste nível (as de antes ficam onde estão)
+					if d:IsA("BasePart") and d.Transparency < 0.9 and require(Shared.BaseUpRules).Pick(child.Name, if floor and floor ~= child then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, data.Farm, false) then
 						n += 1
 						if d.LocalTransparencyModifier == 1 then hidden += 1 end
 					end
@@ -365,13 +370,13 @@ part("base", function(o)
 		row.rigsLeft = fxCount("BaseUpRig")
 		return row
 	end
-	o.house, o.fence, o.farm, o.tread = buy("House"), buy("Fence"), buy("Farm"), buy("Treadmill")
-	o.farm3 = buy("Farm") -- nível 3: sem câmera
-	o.fence2 = buy("Fence")
+	o.n2, o.n3, o.n4, o.n5 = buy("Level"), buy("Level"), buy("Level"), buy("Level")
+	o.n6 = buy("Level")
+	o.n7 = buy("Level")
 	during(2)
 	o.notesLeft = fxCount("SceneNote")
 	answer = false
-	o.refused = buy("House")
+	o.refused = buy("Level")
 	answer = true
 	-- com um painel aberto, a festa sem câmera espera ele fechar
 	local shell = PanelKit.Shell({ Name = "Teste", Width = 400, Height = 300, Title = "Base" })
@@ -379,24 +384,24 @@ part("base", function(o)
 	local t0 = os.clock()
 	task.delay(1.6, function() closedAt = os.clock() - t0 shell.Close() end)
 	local landed
-	o.panel = buy("Farm", function() if BaseUp.Stage() == "playing" and not landed then landed = os.clock() - t0 end end)
+	o.panel = buy("Level", function() if BaseUp.Stage() == "playing" and not landed then landed = os.clock() - t0 end end)
 	o.waited = { closedAt, landed }
-	-- perseguido: nem a filmada tira a câmera (nível 5)
+	-- perseguido: nem a filmada tira a câmera
 	attributes:SetAttribute("Chased", true)
-	o.chased = buy("Farm")
+	o.chased = buy("Level")
 	attributes:SetAttribute("Chased", nil)
 	-- menos movimento: troca na hora, sem nada voando
 	during(2)
 	attributes:SetAttribute("LessMotion", true)
-	o.still = buy("House")
+	o.still = buy("Level")
 	attributes:SetAttribute("LessMotion", nil)
 	-- a base refeita no meio da festa: a de verdade aparece
 	task.wait(0.3)
-	BaseUp.Play("Farm", 6, false)
+	BaseUp.Play("Level", data.Farm, false)
 	task.wait(0.4)
 	rebuild()
 	task.wait(0.2)
-	local n, hidden = real("Farm")
+	local n, hidden = real("Level")
 	o.cut = { hidden, fxCount("BaseUpRig"), n }
 end)
 """
@@ -1137,7 +1142,7 @@ PARTS = [("base", BASEUP), ("foto", MUG), ("cofre", VAULT), ("povo", CROWD), ("v
 
 def check_base(b, row):
     row(not b.get("err") and b.get("hooked"), f"base: a festa roda sem erro {b.get('err') or ''}")
-    for key, name, film in (("house", "casa 2", True), ("fence", "cerca 1", True), ("farm", "máquina 2", True), ("tread", "esteira 2", True), ("farm3", "máquina 3", False), ("fence2", "cerca 2", False)):
+    for key, name, film in (("n2", "nível 2", True), ("n3", "nível 3", True), ("n4", "nível 4 (Pedra)", True), ("n5", "nível 5", True), ("n6", "nível 6", True), ("n7", "nível 7 (Ferro)", True)):
         x = b.get(key) or {}
         row(x.get("ok") and x.get("high", 0) > 20 and x.get("hiddenAll") and x.get("left") == 0 and x.get("rigsLeft") == 0 and x.get("notes", 0) > 10 and 1.2 < (x.get("time") or 0) < 3.4,
             f"base: {name} cai do alto e a de verdade aparece no fim ({x})")

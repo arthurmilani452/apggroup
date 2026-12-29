@@ -16,7 +16,9 @@ return function(t)
 		local full = N.Full(C, income)
 		t.check(math.abs(full - income * minutes * 60) <= 1, "nível " .. level .. ": 24 minutos da máquina")
 		-- não atropela: nenhuma noite paga a última casa, e ela vale no máximo o que a máquina faz em meia hora
-		t.check(full < Config.House[4].Cost, "nível " .. level .. ": uma noite não paga o Sobrado")
+		if level < Config.Farm.MaxLevel then
+			t.check(level < 7 or full < Config.Farm.Costs[level + 1], "nível " .. level .. ": do Ferro em diante, uma noite não paga o próximo nível")
+		end
 		t.check(full <= income * 1800, "nível " .. level .. ": no máximo meia hora de máquina")
 	end
 

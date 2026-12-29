@@ -52,13 +52,16 @@ Config.House = {
 }
 
 -- Cercado: Gate = vida do portão, Height = altura em studs
-Config.Fence = {
+Config.Fence = { -- um por minério (Shared/LevelBook.Ores): ninguém compra o muro, ele sobe com a base
 	[0] = { Name = "Sem cerca", Gate = 0, Height = 0, Cost = 0, Enabled = true },
-	[1] = { Name = "Cerca de Madeira", Gate = 100, Height = 3, Cost = 1000, Enabled = true },
-	[2] = { Name = "Alambrado", Gate = 250, Height = 12, Cost = 40000, Enabled = true },
-	[3] = { Name = "Muro de Tijolo", Gate = 600, Height = 12, Cost = 1200000, Enabled = true },
-	[4] = { Name = "Muro com Arame", Gate = 1500, Height = 14, Cost = 12000000, Enabled = false },
-	[5] = { Name = "Muro Eletrico", Gate = 4000, Height = 14, Cost = 100000000, Enabled = false },
+	[1] = { Name = "Madeira", Gate = 100, Height = 4, Cost = 0, Enabled = true },
+	[2] = { Name = "Pedra", Gate = 250, Height = 9, Cost = 0, Enabled = true },
+	[3] = { Name = "Ferro", Gate = 600, Height = 10, Cost = 0, Enabled = true },
+	[4] = { Name = "Aco", Gate = 1000, Height = 11, Cost = 0, Enabled = true },
+	[5] = { Name = "Ouro", Gate = 1500, Height = 12, Cost = 0, Enabled = true },
+	[6] = { Name = "Esmeralda", Gate = 2200, Height = 12, Cost = 0, Enabled = true },
+	[7] = { Name = "Rubi", Gate = 3000, Height = 12, Cost = 0, Enabled = true },
+	[8] = { Name = "Diamante", Gate = 4000, Height = 12, Cost = 0, Enabled = true },
 }
 Config.Gate = {
 	OpenFor = 30, -- com a vida zerada, abre por 30 s
@@ -71,10 +74,16 @@ Config.Gate = {
 Config.Farm = {
 	-- "mais difícil de upar e ganhar mais dinheiro" (o dono, 24/12): Income = o que cada nível rende por segundo, quase o dobro do anterior;
 	-- Costs = o preço para chegar nele: os primeiros quase de graça (a máquina muda logo no começo), os últimos para muitas horas de jogo.
-	Income = { 2, 4, 8, 15, 30, 55, 100, 190, 350, 650 },
-	Costs = { 0, 100, 500, 2500, 12000, 50000, 250000, 950000, 2860000, 8600000 }, -- os quatro últimos subiram com os tesouros (Shared/TreasureBook), que também rendem
-	MaxLevel = 10, -- no teste
-	MaxLevelFull = 20,
+	-- São os 30 níveis da base (Shared/LevelBook: um botão só sobe a casa, o prédio, o muro, a máquina e a esteira juntos). Do 11 em diante o que se rouba cresce junto.
+	Income = {
+		2, 4, 8, 15, 30, 55, 100, 190, 350, 650, 6900, 34000, 170000, 810000, 4000000, 19000000, 93000000, 460000000, 2300000000, 11000000000, 53000000000, 260000000000,
+		1300000000000, 6300000000000, 32000000000000, 150000000000000, 740000000000000, 3.5e15, 1.8e16, 8.8e16,
+	},
+	Costs = {
+		0, 100, 500, 2500, 12000, 50000, 250000, 950000, 2860000, 8600000, 10000000, 60000000, 330000000, 1800000000, 9600000000, 52000000000, 280000000000, 1500000000000,
+		8300000000000, 45000000000000, 240000000000000, 1.3e15, 7.2e15, 3.9e16, 2.1e17, 1.2e18, 6.3e18, 3.4e19, 1.8e20, 1e21,
+	},
+	MaxLevel = 30, -- os que existem; até onde dá para comprar hoje é o LevelBook.Open
 	CollectHold = 0.5, -- segurar E no cofre
 }
 
@@ -104,7 +113,9 @@ Config.Plots = {
 	-- de dentro do cercado por tantos studs nos 4 lados; encostado no portão por fora não conta (>= 1,5)
 	FenceInside = 1.5,
 	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
-	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
+	-- People = quem não tem terreno. As pessoas não batem umas nas outras: em cima da cabeça de um amigo dava para pular o muro
+	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot", People = "People" },
+	Sky = 40, -- a parede invisível em cima do muro e do portão vai até esta altura: para entrar, só arrombando o portão
 }
 
 -- >>> RESETAR (Game/Reset): o "Redefinir" do menu do Roblox leva a pessoa para a base dela
@@ -440,6 +451,11 @@ Config.Invasion = {
 	EjectOut = 4, -- a porta fechou com invasor dentro da casa: ele sai tantos studs à frente da porta
 	UnlockedGrace = 1, -- casa sem segurança: segurar o cofre tranca o cofre por StealHold + isto (s); só um roubo estende para OpenFor
 }
+
+-- O LEMBRETE de que dá para roubar a base dos outros (dono, 29/12; contas no Shared/RaidRules, tela no RaidTip). First = quanto depois de a pessoa estar
+-- jogando vem o primeiro, e Every, os seguintes (s). Minutes = o cofre tem de dar pelo menos tantos minutos da máquina dela. Again = quanto vale, na escolha,
+-- quem foi apontado da última vez. Tick = de quanto em quanto tempo se olha (s)
+Config.RaidTip = { First = 240, Every = 420, Minutes = 1.5, Again = 0.4, Tick = 5 }
 
 ---------------------------------------------------------------------
 -- ESTABELECIMENTOS (GDD 7)
@@ -1283,6 +1299,12 @@ Config.Upgrades = {
 	Stamina = { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 },
 }
 
+-- A VELOCIDADE MÍNIMA para roubar (dono, 29/12: "para roubar os lugares a pessoa tinha que estar em tal velocidade"; contas no Shared/SpeedGate). Min =
+-- os km/h que cada zona pede, no número que a tela mostra (0 = livre: a primeira zona é de quem está começando). A cada Step km/h acima do mínimo, o
+-- tempo de segurar cai Cut, até Least do normal. E a polícia acompanha: cada stud/s que a pessoa tem acima do mínimo dá Chase stud/s ao policial (a
+-- metade: quem treina ainda foge, mas nunca fica fácil). Open e Shut = a cor do aro da placa da porta, para quem já corre o bastante e para quem não
+Config.SpeedGate = { Min = { 0, 90, 120, 145, 170, 200 }, Step = 10, Cut = 0.05, Least = 0.5, Chase = 0.5, Open = { 58, 190, 92 }, Shut = { 226, 54, 47 } }
+
 -- Esteira de velocidade de cada base (parte D, D-2; regras no Shared/TreadmillRules): WalkSpeed = Base + Per por nível, até
 -- MaxLevel; Kmh = quantos km/h a tela mostra para cada stud/s (80 no nível 0, +2 por nível, 240 no 80: TreadmillRules.Shown);
 -- o nível n pede NeedBase × NeedGrowth^n de barra; correndo na esteira a barra enche FillPerSecond por segundo vezes
@@ -1399,7 +1421,7 @@ Config.Rebirth = {
 	Enabled = false,
 	Max = 5,
 	Price = { 1000000, 4000000, 12000000, 25000000, 50000000 },
-	Need = { House = 4, Fence = 3, Farm = 10 },
+	Need = { Farm = 30 }, -- a base no último nível (Shared/LevelBook)
 	Bonus = 0.25,
 	Hold = 2, Slack = 0.7, Ask = 12, -- s segurando o carimbo; o servidor aceita a partir de Hold x Slack (a rede atrasa o começo) e até Ask
 	Rate = 3, -- pedidos por segundo por jogador
@@ -1696,6 +1718,7 @@ Config.UI = {
 		-- embaixo: a mochila (Deep = o fundo dos bolsos; Zip = o zíper; Big = o bolso de um decodificador, perto dos outros; Count = o número) e o bilhete do próximo prêmio
 		BagH = 138, Deep = "#4A2614", Zip = 16, Big = 1.3, Count = 31, TicketW = 392, TicketH = 130,
 		Look = 0.25, Fight = 3, -- (s) de quanto em quanto tempo ela confere se ainda pode ficar aberta; e por quanto tempo uma pancada levada vale como briga
+		Owner = { W = 158, H = 50, Gap = 24, Art = 60, Word = 32 }, -- a plaquinha do PAINEL DO DONO na faixa, do lado do X (só na tela dele)
 		Keys = { "M", "ButtonL2" }, -- abre e fecha: a tecla e, no controle, o gatilho da esquerda (as setas dele já são da fuga e dos golpes)
 		-- a cara de cada ladrilho: o tom do kit (ou a cor) e o desenho (o primeiro que tiver ID)
 		Looks = {
@@ -1760,15 +1783,20 @@ Config.UI = {
 		CloseSize = 50,
 		ScrollBar = 6,
 		CheckEvery = 0.3, -- de quanto em quanto tempo confere se o jogador saiu do terreno / se afastou do balcão (s)
-		-- MINHA BASE: a janela é a casa, com um cartão por melhoria (mais estreito que NarrowW, com o celular em pé, dois por linha). Embaixo da faixa, as telhas
-		-- (toy_telhado) e a chaminé; no pé, o muro de tijolo com o cofre e a grama (toy_grama), que passam um pouco da janela. Top: onde começam os cartões,
-		-- embaixo das telhas; Foot: quanto o muro ocupa do miolo; Low: desce mais que as outras, para a chaminé. Chimney: Show = quantas linhas do desenho
-		-- aparecem em cima da faixa; Clear = os pontos de tela que sobram em cima dela
+		-- MINHA BASE: a janela é a casa. Embaixo da faixa, as telhas (toy_telhado) e a chaminé; no pé, o muro de tijolo com o cofre e a grama (toy_grama), que
+		-- passam um pouco da janela. Top: onde começa o miolo, embaixo das telhas; Foot: quanto o muro ocupa dele; Low: desce mais que as outras, para a chaminé.
+		-- Chimney: Show = quantas linhas do desenho aparecem em cima da faixa; Clear = os pontos de tela que sobram em cima dela
 		Base = {
-			W = 1060, H = 596, TallH = 1370, Low = 11, NarrowW = 800, Gap = 12, RowGap = 18, CardH = 356, CardW = 290, Top = 36, Foot = 108,
-			Window = 172, Icon = 130, Machine = 152, LookW = 138, LookH = 44, ButtonH = 56, TubeH = 20, StatsH = 58,
+			W = 1040, H = 596, TallH = 1104, Low = 11, NarrowW = 800, Gap = 12, Top = 38, Foot = 108, StatsH = 58,
+			-- o cartão grande (o que sobra da escada e da coluna da direita): a base de hoje (Now) e, maior, a do próximo nível (Next), cada uma em cima da placa
+			-- dela; do lado (Side), as novidades (ChipH) e o preço (ButtonH). Em pé (mais estreita que NarrowW), as duas crescem Grow e o resto vai para baixo
+			Now = { W = 168, Pic = 130, PlateH = 60 }, Next = { W = 268, Pic = 188, PlateH = 46 }, Arrow = 56, Side = 372, ChipH = 58, ButtonH = 82, Grow = 1.28,
+			-- a escada dos 30 níveis: StairsH = a altura da faixa; Step = a altura do primeiro degrau e a do último; Split = de um minério para o outro
+			StairsH = 94, Step = { 14, 53 }, Split = 8, Marker = 42, Lock = 30,
+			Rail = 102, RailTall = 92, -- a coluna da direita (o fôlego e os álbuns); em pé vira uma fileira desta altura
+			-- a folha com os retratos dos 30 níveis (AssetIds.toy_niveis): Cell = o lado de cada quadro; Cols = quantos por linha. Do 1 ao 30, da esquerda para a direita
+			Levels = { Cell = 170, Cols = 6 },
 			Tiles = { Y = 2, H = 100, Cut = 92, Over = 5 }, Chimney = { X = 0.74, Rect = { 780, 0, 110, 88 }, Show = 64, Min = 0.3, Max = 0.62, Clear = 8 }, Stamp = { X = 150, Y = 40 }, Lawn = { H = 138, Over = 14, Drop = 14 },
-			Tones = { House = "Raro", Fence = "Lendario", Farm = "Dinheiro", Treadmill = "Epico", Stamina = "Evento" },
 		},
 		-- FERRO-VELHO (JunkShop): a parede de peças, o balcão da escolhida e as quatro abas no pé. No celular a escala é 0,55: texto com 22 ou mais aqui
 		-- dá 12 px na tela
@@ -2098,14 +2126,7 @@ Config.FX.Treadmill = {
 	-- a barra de baixo, só para quem está em cima da esteira (fica no lugar das armas): a medalha do nível, o nome, o tubo (Tube de altura) e, embaixo, a velocidade e a meta
 	Bar = { W = 520, H = 112, Medal = 88, Tube = 54, Belt = 3.2 },
 }
--- As esteiras refeitas (EsteiraNova<n>, art/blender/EsteirasNovas*.py), cada uma viva do seu jeito (TreadmillFX; as contas são do TreadmillLook).
--- Movers = as peças que mexem, pelo rótulo do Blender: At e Axis são os do models.json; o jeito: Spin (radianos por segundo), Swing (graus para
--- cada lado), Slide (studs para cada lado, no Axis), Hop (pulinho, no Axis), Rate (vezes por segundo), Phase (radianos), Snap (treme aos trancos,
--- tantos por segundo), Flicker (some e aparece), Calm (quanto do balanço sobra com ela parada). Correndo, o relógio delas anda Move.Fast vezes.
--- Puffs = partículas: { jeito (Kinds), onde, quantas por segundo parada, e correndo }. Loose = peças soltas em 3D: N na tela (Calm delas
--- com ela parada), que saem de At (Mix = espalha), voam por Life segundos (Fly = para onde, Fall = a queda) e somem; são bolinhas
--- (Size, Color, Alpha) ou uma peça do próprio modelo (Piece, do tamanho Scale). Effect = o efeito do dono em ReplicatedStorage/VFX: se
--- existir, entra no lugar das Puffs e das Loose
+-- As partículas das esteiras refeitas e das de tema. O jeito de mexer de cada uma (Movers, Puffs e Loose) está no Shared/TreadmillLives
 Config.FX.Treadmill.Kinds = {
 	Faisca = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.2, 0.45 }, Speed = { 5, 12 }, Spread = 75, Size = { 0.55, 0 }, Alpha = 0, Rise = -24, Glow = 1, Color = { 255, 226, 120 } },
 	Fumaca = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.7, 1.2 }, Speed = { 1.5, 3 }, Spread = 18, Size = { 0.5, 1.7 }, Alpha = 0.5, Rise = 2.4, Glow = 0, Color = { 214, 214, 224 } },
@@ -2115,435 +2136,6 @@ Config.FX.Treadmill.Kinds = {
 	Nevoa = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 1, 1.8 }, Speed = { 0.4, 1.2 }, Spread = 80, Size = { 0.8, 2.2 }, Alpha = 0.6, Rise = 0.1, Glow = 0, Color = { 214, 240, 255 } },
 	Poeira = { Texture = "rbxasset://textures/particles/smoke_main.dds", Life = { 0.35, 0.7 }, Speed = { 2, 5 }, Spread = 55, Size = { 0.5, 1.5 }, Alpha = 0.55, Rise = 0.6, Glow = 0, Color = { 226, 206, 176 } },
 	Brilho = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Life = { 0.5, 0.9 }, Speed = { 1, 3 }, Spread = 180, Size = { 0.8, 0 }, Alpha = 0, Rise = 1, Glow = 1, Color = { 255, 255, 255 } },
-}
-Config.FX.Treadmill.New = {
-	-- velha: o ventilador e a roda de bicicleta giram, a luva dá tchau, a antena treme e o chuvisco corre na TV; faísca na tomada e na antena, fumaça no
-	-- motor de máquina de lavar e porca pulando fora
-	[1] = {
-		Effect = "Esteira_Velha",
-		Movers = {
-			Helice = { At = { -5, 5.75, 4.75 }, Axis = { 1, 0, 0 }, Spin = 5 },
-			Roda = { At = { -1.7, 1.85, -3.7 }, Axis = { 0, 0, 1 }, Spin = 2.4 },
-			Luva = { At = { -6.9, 5.4, -3.6 }, Axis = { 1, 0, 0 }, Swing = 17, Rate = 0.8, Calm = 0.75 },
-			Antena = { At = { -6.7, 8.2, -0.2 }, Axis = { 1, 0, 0 }, Swing = 4, Snap = 8, Calm = 0.25 },
-			Chuvisco = { At = { -9, 5.8, -0.75 }, Axis = { 1, 0, 0 }, Swing = 9, Snap = 10, Flicker = 10, Calm = 1 },
-		},
-		Puffs = { { "Faisca", { 0.7, 0.8, 4.35 }, 1.5, 12 }, { "Faisca", { -6.7, 10.7, -2.3 }, 0.8, 7 }, { "Fumaca", { 1.3, 1.9, -3.9 }, 1, 9 }, { "Poeira", { 5, 0.5, 0 }, 0, 12 } },
-		Loose = { { N = 4, Calm = 0, At = { 1.3, 1.8, -3.9 }, Mix = { 0.4, 0, 0.3 }, Fly = { 1.2, 9, -1.6 }, Fall = -24, Life = 0.85, Size = 0.26, Color = { 178, 186, 204 }, Alpha = 0 } },
-	},
-	-- academia: o halterofilista ergue a barra, a ponta da faixa balança e os halteres pulam na estante; suor voando e vapor na testa
-	[2] = {
-		Effect = "Esteira_Academia",
-		Movers = {
-			Sobe = { At = { 0, 0, 0 }, Axis = { 0, 1, 0 }, Hop = 0.55, Rate = 0.32, Calm = 0.55 },
-			Faixa = { At = { -6.6, 6.17, 2.15 }, Axis = { 0, 1, 0 }, Swing = 16, Rate = 0.9, Calm = 0.6 },
-			PulaA = { At = { 0, 1.25, -4.35 }, Axis = { 0, 1, 0 }, Hop = 0.42, Rate = 0.6, Calm = 0.12 },
-			PulaB = { At = { 0, 1.25, -4.35 }, Axis = { 0, 1, 0 }, Hop = 0.42, Rate = 0.6, Phase = 1.6, Calm = 0.12 },
-		},
-		Puffs = { { "Fumaca", { -7.7, 7.6, 0 }, 0.6, 8 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = { { N = 8, Calm = 2, At = { -8.6, 6.6, 0 }, Mix = { 0.6, 0.2, 2.2 }, Fly = { -3.2, 6.5, 0 }, Fall = -20, Life = 0.95, Size = 0.34, Color = { 128, 214, 255 }, Alpha = 0.12 } },
-	},
-	-- turbo: as quatro rodas giram, o cachecol e a bandeira voam, o semáforo troca; fumaça de pneu e de escapamento, faísca embaixo do carro
-	[3] = {
-		Effect = "Esteira_Turbo",
-		Movers = {
-			Roda = { At = { -8.5, 1.42, 0 }, Axis = { 0, 0, 1 }, Spin = 3.2 },
-			RodaT = { At = { 3.5, 1.5, 0 }, Axis = { 0, 0, 1 }, Spin = 3.2 },
-			Cachecol = { At = { -5.9, 6.05, -0.7 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.9, Calm = 0.4 },
-			Bandeira = { At = { -3.4, 6.2, 4.75 }, Axis = { 0, 1, 0 }, Swing = 24, Rate = 0.55, Calm = 0.45 },
-		},
-		Puffs = {
-			{ "Fumaca", { 4.4, 2.96, 3.34 }, 2, 6 }, { "Fumaca", { 4.4, 2.96, -3.34 }, 2, 6 }, { "Poeira", { 4.6, 0.3, 4.2 }, 0, 16 }, { "Poeira", { 4.6, 0.3, -4.2 }, 0, 16 },
-			{ "Faisca", { -7, 0.4, 0 }, 0, 12 },
-		},
-		Loose = {},
-	},
-	-- tubarão: morde o ar, abana o rabo e as nadadeiras, o patinho boia; bolhas subindo da poça e água espirrando
-	[4] = {
-		Effect = "Esteira_Tubarao",
-		Movers = {
-			Queixo = { At = { -5.6, 2.9, 0 }, Axis = { 0, 0, 1 }, Swing = 7, Rate = 0.45, Calm = 0.6 },
-			Cauda = { At = { 1.7, 1.6, -3.55 }, Axis = { 0, 1, 0 }, Swing = 15, Rate = 0.5, Calm = 0.5 },
-			NadaE = { At = { -2.6, 1.9, -3.9 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.6, Calm = 0.5 },
-			NadaD = { At = { -2.6, 1.9, 3.9 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.6, Phase = 3.14, Calm = 0.5 },
-			Boia = { At = { 1.6, 0.4, 5.2 }, Axis = { 0, 1, 0 }, Slide = 0.16, Swing = 9, Rate = 0.4, Calm = 0.8 },
-		},
-		Puffs = { { "Brilho", { -7.8, 0.4, 0 }, 0.5, 2 } },
-		Loose = {
-			{ N = 7, Calm = 4, At = { -3, 0.2, 0 }, Mix = { 6.6, 0, 5.4 }, Fly = { 0, 2.3, 0 }, Fall = 0, Life = 1.9, Size = 0.55, Color = { 206, 246, 255 }, Alpha = 0.35 },
-			{ N = 8, Calm = 0, At = { -1, 0.4, 0 }, Mix = { 3, 0, 5.2 }, Fly = { 0, 11, 0 }, Fall = -26, Life = 0.9, Size = 0.4, Color = { 96, 214, 246 }, Alpha = 0.1 },
-		},
-	},
-	-- neon: os olhos pulsam com a batida, os carretéis da fita e o globo giram, o equalizador sobe e desce; notas de música saindo
-	[5] = {
-		Effect = "Esteira_Neon",
-		Movers = {
-			Gira = { At = { -7, 11.6, 0 }, Axis = { 0, 1, 0 }, Spin = 1.2 },
-			FitaA = { At = { -9, 4.97, -0.72 }, Axis = { 1, 0, 0 }, Spin = -2.6 },
-			FitaB = { At = { -9, 4.97, 0.72 }, Axis = { 1, 0, 0 }, Spin = -2.6 },
-			OlhoE = { At = { -9, 6.1, -3 }, Axis = { 1, 0, 0 }, Hop = -0.26, Rate = 0.55, Calm = 0.55 },
-			OlhoD = { At = { -9, 6.1, 3 }, Axis = { 1, 0, 0 }, Hop = -0.26, Rate = 0.55, Phase = 1.57, Calm = 0.55 },
-			BarraA = { At = { 0, 0.8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.5, Rate = 0.7, Calm = 0.6 },
-			BarraB = { At = { 0, 0.8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.5, Rate = 0.9, Phase = 2.1, Calm = 0.6 },
-			BarraC = { At = { 0, 0.8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.5, Rate = 0.8, Phase = 4.2, Calm = 0.6 },
-			Sobe = { At = { 0, 0, 0 }, Axis = { 0, 1, 0 }, Hop = 0.6, Rate = 0.4, Calm = 0.6 },
-		},
-		Puffs = { { "Brilho", { -7, 11.7, 0 }, 1.5, 6 } },
-		Loose = { { N = 6, Calm = 3, At = { -7, 8.6, 0 }, Mix = { 1.4, 0.3, 5 }, Fly = { 0, 2.4, 0 }, Fall = 0, Life = 2.4, Size = 0.5, Color = { 255, 255, 255 }, Alpha = 0, Piece = "Sobe", Scale = 0.42 } },
-	},
-	-- viatura: as luzes do teto e as rodas giram, os olhos procuram ladrão de um lado para o outro, o bigode mexe e a antena balança; luzinha vermelha e
-	-- azul saindo da sirene, fumaça de pneu e de escapamento
-	[6] = {
-		Effect = "Esteira_Viatura",
-		Movers = {
-			Roda = { At = { -8.5, 1.38, 0 }, Axis = { 0, 0, 1 }, Spin = 3.2 },
-			RodaT = { At = { 3.1, 1.38, 0 }, Axis = { 0, 0, 1 }, Spin = 3.2 },
-			GiraE = { At = { -6.7, 8, -2.15 }, Axis = { 0, 1, 0 }, Spin = 3.4 },
-			GiraD = { At = { -6.7, 8, 2.15 }, Axis = { 0, 1, 0 }, Spin = -3.4 },
-			Olhar = { At = { -8.7, 5.3, 0 }, Axis = { 0, 0, 1 }, Slide = 0.3, Rate = 0.22, Calm = 0.85 },
-			Bigode = { At = { -10.9, 3.1, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 1.1, Calm = 0.35 },
-			Antena = { At = { -5.5, 6.7, -2.5 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 1.2, Calm = 0.3 },
-			Volante = { At = { -4.45, 3.35, 0 }, Axis = { 1, 0, 0 }, Swing = 28, Rate = 0.4, Calm = 0.3 },
-			Insignia = { At = { -9.2, 3.62, 0 }, Axis = { 0, 1, 0 }, Spin = 1.1 },
-		},
-		Puffs = { { "Fumaca", { 5.9, 0.4, 3.55 }, 1.5, 8 }, { "Poeira", { 4, 0.3, 4.4 }, 0, 14 }, { "Poeira", { 4, 0.3, -4.4 }, 0, 14 } },
-		Loose = {
-			{ N = 4, Calm = 1, At = { -6.7, 8.4, -2.15 }, Mix = { 0.4, 0.2, 0.4 }, Fly = { 0, 3.6, -1.6 }, Fall = 0, Life = 1.1, Size = 0.42, Color = { 255, 70, 74 }, Alpha = 0.1 },
-			{ N = 4, Calm = 1, At = { -6.7, 8.4, 2.15 }, Mix = { 0.4, 0.2, 0.4 }, Fly = { 0, 3.6, 1.6 }, Fall = 0, Life = 1.1, Size = 0.42, Color = { 70, 140, 255 }, Alpha = 0.1 },
-		},
-	},
-	-- pirata: o bigode mexe, a vela enche, a bandeira voa, a arara e a pluma balançam, o leme vira, o polvo sacode a espada, o baú abre a boca, os
-	-- canhões recuam e as marolas vão e voltam; água espirrando na proa, fumaça nos canhões e brilho no ouro
-	[7] = {
-		Effect = "Esteira_Pirata",
-		Movers = {
-			Bigode = { At = { -10.6, 2.1, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 1.1, Calm = 0.4 },
-			Vela = { At = { -7.6, 8.8, 0 }, Axis = { 0, 1, 0 }, Swing = 6, Rate = 0.4, Calm = 0.6 },
-			Bandeira = { At = { -7.6, 13, 0 }, Axis = { 0, 1, 0 }, Swing = 20, Rate = 0.6, Calm = 0.5 },
-			Arara = { At = { -8.3, 6.75, 3.75 }, Axis = { 1, 0, 0 }, Swing = 11, Rate = 0.7, Calm = 0.5 },
-			Pluma = { At = { -8.7, 6.3, -3 }, Axis = { 1, 0, 0 }, Swing = 8, Rate = 0.7, Calm = 0.5 },
-			Leme = { At = { -4.4, 3.2, 0 }, Axis = { 1, 0, 0 }, Swing = 55, Rate = 0.3, Calm = 0.4 },
-			Tentaculo = { At = { -1.6, 0.2, -5.6 }, Axis = { 1, 0, 0 }, Swing = 11, Rate = 0.4, Calm = 0.6 },
-			Tampa = { At = { -0.7, 1.45, 5.15 }, Axis = { 0.500011, 0, 0.866019 }, Swing = 9, Rate = 0.6, Calm = 0.3 },
-			CanhaoE = { At = { 0, 1.3, -3.9 }, Axis = { 0, 0, 1 }, Slide = 0.26, Rate = 1.2, Calm = 0.1 },
-			CanhaoD = { At = { 0, 1.3, 3.9 }, Axis = { 0, 0, 1 }, Slide = 0.26, Rate = 1.2, Phase = 1.6, Calm = 0.1 },
-			OndaA = { At = { 0, 0.4, 0 }, Axis = { 1, 0, 0 }, Slide = 0.5, Rate = 0.35, Calm = 0.8 },
-			OndaB = { At = { 0, 0.4, 0 }, Axis = { 1, 0, 0 }, Slide = 0.5, Rate = 0.35, Phase = 3.14, Calm = 0.8 },
-		},
-		Puffs = {
-			{ "Fumaca", { -1.9, 1.2, 5 }, 0, 6 }, { "Fumaca", { 2.4, 1.2, 5 }, 0, 6 }, { "Fumaca", { -1.9, 1.2, -5 }, 0, 6 }, { "Fumaca", { 2.4, 1.2, -5 }, 0, 6 },
-			{ "Brilho", { -1.4, 2, 5.7 }, 1, 4 },
-		},
-		Loose = {
-			{ N = 8, Calm = 2, At = { -10.4, 0.5, 0 }, Mix = { 0.3, 0.1, 2.8 }, Fly = { -2, 7, 0 }, Fall = -22, Life = 0.75, Size = 0.38, Color = { 190, 232, 255 }, Alpha = 0.08 },
-		},
-	},
-	-- robô: dá tchau com a garra, sacode a chave de boca, as engrenagens do peito rodam uma para cada lado, o ponteiro da força sobe, o raio pisca entre
-	-- as antenas, os olhos procuram e o queixo fala; a borboleta da corda gira com quem corre, as rodas também, e a torrada pula na torradeira
-	[8] = {
-		Effect = "Esteira_Robo",
-		Movers = {
-			BracoE = { At = { -7.4, 5.75, -3.9 }, Axis = { 1, 0, 0 }, Swing = 11, Rate = 0.8, Calm = 0.75 },
-			BracoD = { At = { -7.4, 5.75, 3.9 }, Axis = { 0, 0, 1 }, Swing = 8, Rate = 0.6, Calm = 0.35 },
-			Chave = { At = { -5.2, 8.95, 0 }, Axis = { 1, 0, 0 }, Spin = 1.5 },
-			EngrenaA = { At = { -10.15, 4.95, -1.5 }, Axis = { 1, 0, 0 }, Spin = 1.2 },
-			EngrenaB = { At = { -10.15, 3.93, -0.72 }, Axis = { 1, 0, 0 }, Spin = -1.4 },
-			Ponteiro = { At = { -10.25, 4.95, 1.3 }, Axis = { 1, 0, 0 }, Swing = 42, Rate = 0.5, Calm = 0.4 },
-			Raio = { At = { -7.55, 12.05, 0 }, Axis = { 0, 1, 0 }, Swing = 6, Snap = 12, Flicker = 9, Calm = 1 },
-			Orelha = { At = { -7.55, 9.4, 0 }, Axis = { 0, 0, 1 }, Spin = 0.9 },
-			Olhar = { At = { -9.5, 9.7, 0 }, Axis = { 0, 0, 1 }, Slide = 0.2, Rate = 0.25, Calm = 0.9 },
-			Queixo = { At = { -9.2, 7.9, 0 }, Axis = { 0, 1, 0 }, Slide = 0.1, Rate = 1.4, Calm = 0.5 },
-			Roda = { At = { -2.7, 0.98, 0 }, Axis = { 0, 0, 1 }, Spin = 2.6 },
-			RodaT = { At = { 3.3, 0.98, 0 }, Axis = { 0, 0, 1 }, Spin = 2.6 },
-			Torrada = { At = { -1.8, 2.4, 5.6 }, Axis = { 0, 1, 0 }, Hop = 1.1, Rate = 0.5, Calm = 0.5 },
-		},
-		Puffs = {
-			{ "Faisca", { -7.55, 12.1, 0 }, 1.5, 12 }, { "Fumaca", { -1.8, 2.7, 5.6 }, 0.8, 4 }, { "Poeira", { 5.2, 0.3, 3.4 }, 0, 9 }, { "Poeira", { 5.2, 0.3, -3.4 }, 0, 9 },
-		},
-		Loose = {
-			{ N = 5, Calm = 1, At = { -7.55, 12.1, 0 }, Mix = { 0.2, 0.2, 0.9 }, Fly = { -2.4, 6, 0 }, Fall = -20, Life = 0.7, Size = 0.24, Color = { 190, 244, 255 }, Alpha = 0 },
-		},
-	},
-	-- cofre: os olhos são os mostradores do segredo e rodam, a roda da porta é o nariz, a língua de notas abana, a luva dá tchau, a moeda gira no topo e
-	-- o porquinho pula com a moeda na fenda; moedas voando da boca
-	[9] = {
-		Effect = "Esteira_Cofre",
-		Movers = {
-			Gira = { At = { -7.35, 10.6, 0 }, Axis = { 0, 1, 0 }, Spin = 1.6 },
-			Volante = { At = { -9.9, 4.55, 0 }, Axis = { 1, 0, 0 }, Swing = 70, Rate = 0.35, Calm = 0.6 },
-			MostraE = { At = { -9.8, 6.35, -2.05 }, Axis = { 1, 0, 0 }, Spin = 1.5 },
-			MostraD = { At = { -9.8, 6.35, 2.05 }, Axis = { 1, 0, 0 }, Spin = -1.5 },
-			Lingua = { At = { -9.7, 2.2, 0.5 }, Axis = { 0, 0, 1 }, Swing = 9, Rate = 0.9, Calm = 0.5 },
-			Luva = { At = { -7.65, 5.25, 5.45 }, Axis = { 1, 0, 0 }, Swing = 17, Rate = 0.8, Calm = 0.75 },
-			Porco = { At = { -0.4, 0, 5.5 }, Axis = { 0, 1, 0 }, Hop = 0.3, Swing = 9, Rate = 0.8, Calm = 0.35 },
-			Moeda = { At = { -0.4, 2.6, 5.5 }, Axis = { 0, 1, 0 }, Hop = 1.2, Rate = 0.8, Calm = 0.55 },
-		},
-		Puffs = { { "Brilho", { -7.35, 10.7, 0 }, 1.5, 6 }, { "Brilho", { 0.3, 2.2, 3.25 }, 0.8, 4 }, { "Brilho", { 0.3, 2.2, -3.25 }, 0.8, 4 } },
-		Loose = { { N = 8, Calm = 2, At = { -10.1, 2.7, 0 }, Mix = { 0.1, 0.2, 1.7 }, Fly = { -2.6, 7.5, 0 }, Fall = -24, Life = 0.85, Size = 0.5, Color = { 255, 214, 92 }, Alpha = 0, Piece = "Moeda", Scale = 0.75 } },
-	},
-	-- disco voador: o ET dá tchau da cabine e espia, o aro de luzes do disco gira, a vaca balança no raio subindo e descendo, os anéis verdes sobem e a
-	-- alavanca mexe sozinha; brilho verde subindo no raio e estrelinhas
-	[10] = {
-		Effect = "Esteira_Disco",
-		Movers = {
-			Aro = { At = { -7, 8.7, 0 }, Axis = { -0.190333, 0.98172, 0 }, Spin = 0.9 },
-			Et = { At = { -7.6, 10.4, 0 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.5, Calm = 0.6 },
-			Tchau = { At = { -7.3, 10.1, -1 }, Axis = { 1, 0, 0 }, Swing = 20, Rate = 1.1, Calm = 0.75 },
-			Vaca = { At = { -8.5, 3.4, 0 }, Axis = { 0, 1, 0 }, Swing = 26, Slide = 0.45, Rate = 0.35, Calm = 0.6 },
-			AnelA = { At = { -8.2, 1.9, 0 }, Axis = { 0, 1, 0 }, Slide = 0.9, Rate = 0.55, Calm = 0.7 },
-			AnelB = { At = { -8.2, 5.4, 0 }, Axis = { 0, 1, 0 }, Slide = 0.9, Rate = 0.55, Phase = 0.5, Calm = 0.7 },
-			Alavanca = { At = { -4.5, 3.6, 1.4 }, Axis = { 0, 0, 1 }, Swing = 22, Rate = 0.7, Snap = 8, Calm = 0.3 },
-		},
-		Puffs = { { "Brilho", { -8.2, 1, 0 }, 3, 14 }, { "Brilho", { -8.2, 6.6, 0 }, 1, 6 }, { "Poeira", { 5.2, 0.3, 3.4 }, 0, 9 }, { "Poeira", { 5.2, 0.3, -3.4 }, 0, 9 } },
-		Loose = { { N = 7, Calm = 3, At = { -8.2, 0.6, 0 }, Mix = { 1.5, 0.2, 1.5 }, Fly = { 0, 5.5, 0 }, Fall = 0, Life = 1.1, Size = 0.26, Color = { 150, 255, 130 }, Alpha = 0.15 } },
-	},
-	-- ouro: o rei sapo olha de lado com preguiça, o papo enche, a coroa pula, a moeda na boca vira e o cetro bate no degrau; o ovo de ouro da gansa
-	-- balança; brilho no ouro e moedas voando
-	[11] = {
-		Effect = "Esteira_Ouro",
-		Movers = {
-			Coroa = { At = { -7.3, 8.3, 0 }, Axis = { 0, 1, 0 }, Hop = 0.45, Swing = 5, Rate = 0.6, Calm = 0.35 },
-			Olhar = { At = { -9.4, 8.1, 0 }, Axis = { 0, 0, 1 }, Slide = 0.16, Rate = 0.22, Calm = 0.9 },
-			Papo = { At = { -9, 4.9, 0 }, Axis = { 1, 0, 0 }, Slide = 0.22, Rate = 0.45, Calm = 0.7 },
-			Moeda = { At = { -10.6, 5.5, 0 }, Axis = { 1, 0, 0 }, Swing = 26, Rate = 0.5, Calm = 0.45 },
-			Cetro = { At = { -9.8, 0.4, -4.5 }, Axis = { 1, 0, 0 }, Swing = 5, Rate = 0.5, Calm = 0.6 },
-			Ovo = { At = { 0.7, 0.75, -5.5 }, Axis = { 0, 1, 0 }, Hop = 0.35, Swing = 10, Rate = 0.9, Calm = 0.45 },
-		},
-		Puffs = { { "Brilho", { -7.3, 9.6, 0 }, 1.5, 7 }, { "Brilho", { -9.8, 8, -4.5 }, 0.8, 4 }, { "Brilho", { 0.7, 1.6, -5.5 }, 0.8, 3 }, { "Brilho", { -0.9, 1.6, 5.7 }, 0.8, 4 } },
-		Loose = { { N = 8, Calm = 2, At = { -7.4, 9, 0 }, Mix = { 0.4, 0.2, 2.2 }, Fly = { -1.6, 7.5, 0 }, Fall = -24, Life = 0.9, Size = 0.5, Color = { 255, 214, 92 }, Alpha = 0, Piece = "Moeda", Scale = 0.75 } },
-	},
-	-- diamante: a rainha do Carnaval pisca para a praça e olha de lado, o cocar de penas balança, a mão do espelho vai e vem e o salto bate o pé;
-	-- o chihuahua treme na bolsa e as estrelas de brilho piscam; beijinhos cor-de-rosa voando
-	[12] = {
-		Effect = "Esteira_Diamante",
-		Movers = {
-			Penas = { At = { -7.9, 9.7, 0 }, Axis = { 1, 0, 0 }, Swing = 4, Rate = 0.5, Calm = 0.65 },
-			Espelho = { At = { -8.2, 7.4, 3.1 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 0.45, Calm = 0.6 },
-			Olhar = { At = { -10.4, 7.35, -1.25 }, Axis = { 0, 0, 1 }, Slide = 0.13, Rate = 0.28, Calm = 0.9 },
-			Perna = { At = { -8.1, 4.9, -0.8 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 1.1, Calm = 0.25 },
-			Cao = { At = { -0.7, 1.6, -5.6 }, Axis = { 0, 1, 0 }, Swing = 6, Snap = 15, Calm = 0.3 },
-			BrilhoA = { At = { -10.2, 9.55, -2.9 }, Axis = { 1, 0, 0 }, Spin = 1.4, Flicker = 3 },
-			BrilhoB = { At = { -9.7, 5.35, 2.9 }, Axis = { 1, 0, 0 }, Spin = -1.1, Flicker = 2.4 },
-		},
-		Puffs = { { "Brilho", { -8, 9.6, 0 }, 2, 10 }, { "Brilho", { -2.9, 1.8, 5.8 }, 0.8, 4 }, { "Brilho", { 1.7, 2.6, 5.6 }, 0.5, 3 } },
-		Loose = { { N = 7, Calm = 2, At = { -10.4, 6, 0.2 }, Mix = { 0.2, 0.3, 1.2 }, Fly = { -2.4, 4.5, 0 }, Fall = -6, Life = 1, Size = 0.34, Color = { 255, 120, 184 }, Alpha = 0.1 } },
-	},
-	-- vulcão: resmunga com o queixo e as sobrancelhas, bate os braços de pedra um de cada vez, as labaredas sobem e descem na cratera, a lava anda
-	-- nas canaletas e a gotinha pula; fumaça e bolas de lava voando
-	[13] = {
-		Effect = "Esteira_Vulcao",
-		Movers = {
-			Queixo = { At = { -8.7, 2.3, 0 }, Axis = { 0, 0, 1 }, Swing = 6, Rate = 0.5, Calm = 0.55 },
-			Testa = { At = { -9.5, 6.6, 0 }, Axis = { 0, 1, 0 }, Slide = 0.16, Rate = 0.5, Calm = 0.7 },
-			BracoE = { At = { -7.2, 3.9, -4 }, Axis = { 0, 0, 1 }, Swing = 8, Rate = 0.6, Calm = 0.35 },
-			BracoD = { At = { -7.2, 3.9, 4 }, Axis = { 0, 0, 1 }, Swing = 8, Rate = 0.6, Phase = 3.14, Calm = 0.35 },
-			BolhaA = { At = { -7.75, 8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.38, Swing = 7, Rate = 0.7, Calm = 0.65 },
-			BolhaB = { At = { -7.75, 8, 0 }, Axis = { 0, 1, 0 }, Slide = 0.38, Swing = 7, Rate = 0.7, Phase = 3.14, Calm = 0.65 },
-			OndaA = { At = { 0, 1.1, 0 }, Axis = { 1, 0, 0 }, Slide = 0.6, Rate = 0.35, Calm = 0.6 },
-			OndaB = { At = { 0, 1.1, 0 }, Axis = { 1, 0, 0 }, Slide = 0.6, Rate = 0.35, Phase = 1.57, Calm = 0.6 },
-			Filho = { At = { 0.6, 0.55, 5.5 }, Axis = { 0, 1, 0 }, Hop = 0.9, Swing = 12, Rate = 0.7, Calm = 0.4 },
-			Placa = { At = { 0, 0.1, 0 }, Axis = { 0, 1, 0 }, Slide = 0.05, Swing = 1.4, Rate = 0.3, Calm = 0.8 },
-		},
-		Puffs = { { "Fumaca", { -7.75, 10.2, 0 }, 2.5, 9 }, { "Faisca", { -7.75, 9, 0 }, 1, 14 } },
-		Loose = {
-			{ N = 4, Calm = 1, At = { -7.75, 8.8, 0 }, Mix = { 0.6, 0.2, 0.6 }, Fly = { -4.2, 11, 2.8 }, Fall = -24, Life = 1.15, Size = 0.55, Color = { 255, 122, 34 }, Alpha = 0 },
-			{ N = 4, Calm = 1, At = { -7.75, 8.8, 0 }, Mix = { 0.6, 0.2, 0.6 }, Fly = { -3, 12, -4.2 }, Fall = -24, Life = 1.05, Size = 0.46, Color = { 255, 186, 60 }, Alpha = 0 },
-			{ N = 3, Calm = 1, At = { -7.75, 8.8, 0 }, Mix = { 0.6, 0.2, 0.6 }, Fly = { 1, 10.5, 5.2 }, Fall = -24, Life = 1.1, Size = 0.5, Color = { 255, 122, 34 }, Alpha = 0 },
-		},
-	},
-	-- foguete: o caramelo balança a cabeça na escotilha com a língua batendo, o planetinha dá a volta no bico, a ponte da torre recolhe e volta, a
-	-- bandeira da pata abana, a antena procura sinal e o botão vermelho afunda; fumaça da decolagem e fogo nos bocais
-	[14] = {
-		Effect = "Esteira_Foguete",
-		Movers = {
-			Cao = { At = { -9.4, 6.9, 0 }, Axis = { 1, 0, 0 }, Swing = 6, Rate = 0.6, Calm = 0.6 },
-			Lingua = { At = { -11.2, 7.25, 0.12 }, Axis = { 1, 0, 0 }, Swing = 12, Rate = 1.6, Calm = 0.4 },
-			Orbita = { At = { -7.9, 12, 0 }, Axis = { 0.17006, 0.980343, 0.100035 }, Spin = 0.8 },
-			Ponte = { At = { -6, 8.6, -4.9 }, Axis = { 0, 1, 0 }, Swing = 22, Rate = 0.14, Calm = 0.6 },
-			Botao = { At = { -4.3, 3.3, 0 }, Axis = { 0, 1, 0 }, Slide = 0.14, Rate = 0.8, Calm = 0.6 },
-			Bandeira = { At = { -2.9, 3.6, 5.8 }, Axis = { 0, 1, 0 }, Swing = 14, Rate = 0.7, Calm = 0.5 },
-			Prato = { At = { -1.2, 2, -5.7 }, Axis = { 0, 1, 0 }, Swing = 38, Rate = 0.16, Calm = 0.8 },
-		},
-		Puffs = {
-			{ "Fumaca", { -9.6, 0.9, 0 }, 1.5, 10 }, { "Fumaca", { -8.3, 0.9, 4.3 }, 0.8, 6 }, { "Fumaca", { -8.3, 0.9, -4.3 }, 0.8, 6 }, { "Faisca", { 5.9, 0.6, 3.2 }, 0, 8 }, { "Faisca", { 5.9, 0.6, -3.2 }, 0, 8 },
-		},
-		Loose = { { N = 8, Calm = 2, At = { -7.9, 2.2, 0 }, Mix = { 0.9, 0.2, 0.9 }, Fly = { -1.2, -2.4, 0 }, Fall = 0, Life = 0.6, Size = 0.3, Color = { 255, 170, 60 }, Alpha = 0.1 } },
-	},
-	-- dragão: a boca abre e fecha, as asas batem juntas, o rabo abana, o ovo treme com o filhote e a pedra do tesouro gira; fumaça nas ventas e, com alguém
-	-- correndo, fogo
-	[15] = {
-		Effect = "Esteira_Dragao",
-		Movers = {
-			Queixo = { At = { -7.5, 9, 0 }, Axis = { 0, 0, 1 }, Swing = 7, Rate = 0.45, Calm = 0.5 },
-			AsaE = { At = { -6.4, 5.4, -2.7 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.6, Calm = 0.5 },
-			AsaD = { At = { -6.4, 5.4, 2.7 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.6, Phase = 3.14, Calm = 0.5 },
-			Cauda = { At = { 2.4, 0.9, -4.9 }, Axis = { 0, 1, 0 }, Swing = 7, Rate = 0.5, Calm = 0.6 },
-			Ovo = { At = { -0.9, 0.7, 5.6 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 1.1, Calm = 0.45 },
-			Gema = { At = { 1.5, 1.7, 5.3 }, Axis = { 0, 1, 0 }, Spin = 1.4, Slide = 0.12, Rate = 0.5 },
-		},
-		Puffs = {
-			{ "Fumaca", { -10.4, 10.4, 0.46 }, 1.2, 4 }, { "Fumaca", { -10.4, 10.4, -0.46 }, 1.2, 4 }, { "Faisca", { -10.6, 9, 0 }, 0, 14 },
-			{ "Brilho", { 0.2, 1.4, 5.6 }, 1, 4 },
-		},
-		Loose = { { N = 7, Calm = 0, At = { -10.2, 9, 0 }, Mix = { 0.2, 0.2, 0.4 }, Fly = { -4, 0.6, 0 }, Fall = -7, Life = 0.75, Size = 0.75, Color = { 255, 132, 40 }, Alpha = 0.05 } },
-	},
-}
--- As esteiras com tema (EsteiraTema<n>, art/blender/EsteirasTema*.py), no mesmo formato das de cima. Poucas peças, e com calma: uma ou duas por esteira,
--- e nada treme sem parar. Nenhuma tem som
-Config.FX.Treadmill.Theme = {
-	-- ferro-velho: a luminária torta balança em cima do arco e, atrás, a roda de bicicleta gira
-	[1] = {
-		Effect = "Esteira_TemaFerroVelho",
-		Movers = {
-			Roda = { At = { -7.55, 3.3, 0 }, Axis = { 1, 0, 0 }, Spin = 2.4 },
-			Lampada = { At = { -5.35, 11.55, 0.15 }, Axis = { 1, 0, 0 }, Swing = 9, Rate = 0.45, Calm = 0.6 },
-		},
-		Puffs = { { "Fumaca", { -5.3, 11, -2.85 }, 0.5, 3 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
-	},
-	-- academia: o ventilador do motor gira, a barra balança em cima do arco e as luzes do painel piscam
-	[2] = {
-		Effect = "Esteira_TemaAcademia",
-		Movers = {
-			Helice = { At = { -7.1, 3.35, 0 }, Axis = { 1, 0, 0 }, Spin = 4 },
-			Barra = { At = { -5.35, 9.3, 0 }, Axis = { 1, 0, 0 }, Swing = 1.7, Rate = 0.8, Calm = 0.4 },
-		},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 }, { "Brilho", { -4.6, 8.5, 0 }, 0.3, 1.5 } },
-		Loose = {},
-	},
-	-- turbo: a turbina gira, as luzes da troca de marcha piscam e, com alguém correndo, sai a chama azul do escapamento (Fogo)
-	[3] = {
-		Effect = "Esteira_TemaTurbo",
-		Movers = {
-			Turbina = { At = { -8.55, 3.15, 0 }, Axis = { 1, 0, 0 }, Spin = 4 },
-		},
-		Puffs = { { "Fumaca", { 1.6, 2.2, 4.9 }, 0, 5 }, { "Fumaca", { 1.6, 2.2, -4.9 }, 0, 5 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
-	},
-	-- fliperama: a alavanca gigante balança, os dois botões afundam um de cada vez e as luzinhas piscam
-	[4] = {
-		Effect = "Esteira_TemaFliperama",
-		Movers = {
-			Alavanca = { At = { -5.35, 10.92, 0 }, Axis = { 1, 0, 0 }, Swing = 13, Rate = 0.6, Calm = 0.4 },
-			BotaoA = { At = { -5.35, 10.62, 3 }, Axis = { 0, 1, 0 }, Slide = 0.14, Rate = 1.2, Calm = 0.3 },
-			BotaoB = { At = { -5.35, 10.62, -3 }, Axis = { 0, 1, 0 }, Slide = 0.14, Rate = 1.2, Phase = 3.14, Calm = 0.3 },
-		},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
-	},
-	-- neon DJ: os dois discos giram e as barras do som sobem e descem
-	[5] = {
-		Effect = "Esteira_TemaNeon",
-		Movers = {
-			DiscoE = { At = { -4.72, 8.86, 1.42 }, Axis = { 0.810679, 0.585491, 0 }, Spin = 2 },
-			DiscoD = { At = { -4.72, 8.86, -1.42 }, Axis = { 0.810679, 0.585491, 0 }, Spin = 2 },
-			EqA = { At = { -5.75, 9, 0 }, Axis = { 0, 1, 0 }, Slide = 0.3, Rate = 0.9, Calm = 0.5 },
-			EqB = { At = { -5.75, 9, 0 }, Axis = { 0, 1, 0 }, Slide = 0.3, Rate = 0.9, Phase = 3.14, Calm = 0.5 },
-		},
-		Puffs = { { "Brilho", { -4.2, 9, 1.4 }, 0.5, 3 }, { "Brilho", { -4.2, 9, -1.4 }, 0.5, 3 } },
-		Loose = {},
-	},
-	-- viatura roubada: as duas luzes do giroflex giram
-	[6] = {
-		Effect = "Esteira_TemaViatura",
-		Movers = {
-			GiroE = { At = { -5.3, 11.5, 3.9 }, Axis = { 0, 1, 0 }, Spin = 3.2 },
-			GiroD = { At = { -5.3, 11.5, -3.9 }, Axis = { 0, 1, 0 }, Spin = 3.2 },
-		},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
-	},
-	-- pirata: o timão vai e volta, como quem segura o rumo, e a bandeira balança no alto do mastro
-	[7] = {
-		Effect = "Esteira_TemaPirata",
-		Movers = {
-			Timao = { At = { -3.85, 9.72, 0 }, Axis = { 1, 0, 0 }, Swing = 70, Rate = 0.16, Calm = 0.35 },
-			Bandeira = { At = { -5.75, 17.75, 0 }, Axis = { 0, 1, 0 }, Swing = 16, Rate = 0.55, Calm = 0.5 },
-		},
-		Puffs = { { "Fumaca", { 4, 1.9, 5 }, 0, 1.2 }, { "Fumaca", { 4, 1.9, -5 }, 0, 1.2 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
-	},
-	-- tóxica: as bolhas sobem e descem no líquido e o ponteiro do manômetro fica louco com alguém correndo
-	[8] = {
-		Effect = "Esteira_TemaToxica",
-		Movers = {
-			Bolhas = { At = { -5.35, 6, 0 }, Axis = { 0, 1, 0 }, Slide = 0.22, Rate = 0.5, Calm = 0.5 },
-			Ponteiro = { At = { -4.24, 8.2, 0 }, Axis = { 1, 0, 0 }, Swing = 22, Rate = 0.8, Calm = 0.3 },
-		},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = { { N = 7, Calm = 3, At = { -5.3, 16.4, 0 }, Mix = { 0.5, 0.2, 0.5 }, Fly = { 0, 0.9, 0 }, Fall = 0, Life = 2.6, Size = 0.34, Color = { 150, 240, 80 }, Alpha = 0.2 } },
-	},
-	-- cofre-forte: o volante gira para um lado e o segredo para o outro
-	[9] = {
-		Effect = "Esteira_TemaCofre",
-		Movers = {
-			Volante = { At = { -4.3, 10.35, 0 }, Axis = { 1, 0, 0 }, Spin = 0.9 },
-			Segredo = { At = { -4.75, 10.35, 0 }, Axis = { 1, 0, 0 }, Spin = -0.5 },
-		},
-		Puffs = { { "Brilho", { -9.2, 4.5, 0 }, 1, 3 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
-	},
-	-- mecha: o reator do peito e a turbina das costas giram
-	[10] = {
-		Effect = "Esteira_TemaMecha",
-		Movers = {
-			Reator = { At = { -4.35, 9.95, 0 }, Axis = { 1, 0, 0 }, Spin = 2.2 },
-			Turbina = { At = { -8.95, 8, 0 }, Axis = { 1, 0, 0 }, Spin = -3 },
-		},
-		Puffs = { { "Faisca", { -4, 5.75, 4.9 }, 0, 2 }, { "Faisca", { -4, 5.75, -4.9 }, 0, 2 }, { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = {},
-	},
-	-- samurai: as duas lanternas balançam e as pétalas de cerejeira voam em volta
-	[11] = {
-		Effect = "Esteira_TemaSamurai",
-		Movers = {
-			LanternaE = { At = { -5.35, 12.15, 6.75 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 0.35, Calm = 0.6 },
-			LanternaD = { At = { -5.35, 12.15, -6.75 }, Axis = { 1, 0, 0 }, Swing = 7, Rate = 0.35, Phase = 1.4, Calm = 0.6 },
-		},
-		Puffs = { { "Poeira", { 5, 0.5, 0 }, 0, 10 } },
-		Loose = { { N = 8, Calm = 4, At = { -3, 13, 0 }, Mix = { 3, 1.4, 2.5 }, Fly = { 0.6, -0.7, 0.4 }, Fall = 0, Life = 5, Size = 0.3, Color = { 255, 170, 200 }, Alpha = 0.05 } },
-	},
-	-- gelo eterno: o floco de neve gira de frente para quem corre e a neve cai em volta
-	[12] = {
-		Effect = "Esteira_TemaGelo",
-		Movers = {
-			Floco = { At = { -3.95, 12, 0 }, Axis = { 1, 0, 0 }, Spin = 0.5 },
-		},
-		Puffs = { { "Nevoa", { -3.4, 0.4, 4.6 }, 1.5, 5 }, { "Nevoa", { -3.4, 0.4, -4.6 }, 1.5, 5 } },
-		Loose = { { N = 8, Calm = 5, At = { -3, 14, 0 }, Mix = { 3, 1.4, 4.6 }, Fly = { 0.2, -0.75, 0.05 }, Fall = 0, Life = 6, Size = 0.2, Color = { 240, 250, 255 }, Alpha = 0 } },
-	},
-	-- lava: as pedras giram em volta da cratera e a erupção sobe e desce
-	[13] = {
-		Effect = "Esteira_TemaLava",
-		Movers = {
-			Pedras = { At = { -6.5, 13.4, 0 }, Axis = { 0, 1, 0 }, Spin = 0.5 },
-			Chama = { At = { -6.5, 15, 0 }, Axis = { 0, 1, 0 }, Slide = 0.3, Rate = 1.1, Calm = 0.4 },
-		},
-		Puffs = { { "Brasa", { -6.5, 15.2, 0 }, 4, 11 }, { "Brasa", { -5.75, 12.3, 4.95 }, 2, 5 }, { "Brasa", { -5.75, 12.3, -4.95 }, 2, 5 } },
-		Loose = {},
-	},
-	-- galáxia: o anel do planeta gira devagar, o aro com as três luas gira ao contrário e, com alguém correndo, sai o fogo dos dois foguetes (Fogo)
-	[14] = {
-		Effect = "Esteira_TemaGalaxia",
-		Movers = {
-			Anel = { At = { -5.35, 14.35, 0 }, Axis = { 0.5, 0.828184, 0.253201 }, Spin = 0.45 },
-			Orbita = { At = { -5.35, 14.35, 0 }, Axis = { -0.34202, 0.858452, -0.382207 }, Spin = 0.7 },
-		},
-		Puffs = { { "Fumaca", { -5.25, 0.3, 3.98 }, 0, 8 }, { "Fumaca", { -5.25, 0.3, -3.98 }, 0, 8 } },
-		Loose = { { N = 8, Calm = 5, At = { -5.3, 13, 0 }, Mix = { 3, 3, 5.4 }, Fly = { 0, 0.1, 0 }, Fall = 0, Life = 4, Size = 0.2, Color = { 255, 240, 190 }, Alpha = 0 } },
-	},
-	-- trovão supremo: os dois anéis giram, um para cada lado, o redemoinho roda dentro deles, a coroa flutua no meio e, com alguém correndo, a faísca salta para o anel (Fogo)
-	[15] = {
-		Effect = "Esteira_TemaTrovao",
-		Movers = {
-			AnelFora = { At = { -6.95, 12.2, 0 }, Axis = { 1, 0, 0 }, Spin = 0.5 },
-			AnelDentro = { At = { -6.95, 12.2, 0 }, Axis = { -1, 0, 0 }, Spin = 0.7 },
-			Portal = { At = { -6.95, 12.2, 0 }, Axis = { 1, 0, 0 }, Spin = 0.9 },
-			Coroa = { At = { -6.95, 11.2, 0 }, Axis = { 0, 1, 0 }, Slide = 0.18, Rate = 0.3, Calm = 0.7 },
-		},
-		Puffs = { { "Brilho", { -6.4, 13.4, 0 }, 1, 5 }, { "Faisca", { -5.4, 10, 4.1 }, 0, 5 }, { "Faisca", { -5.4, 10, -4.1 }, 0, 5 } },
-		Loose = {},
-	},
 }
 -- a festa de subir de nível em volta dela (além do anel e das faíscas): Kick = por quanto tempo a esteira inteira se agita; Star e Dust = o punhado
 -- que voa e a poeira que abre no chão (contas do FX.Puff); New = vezes isso quando chega uma esteira nova. O efeito do dono, se existir, é
@@ -2994,6 +2586,12 @@ Config.BaseUp = {
 	Tilt = 3.2, Jolt = 0.16, -- a antiga tremendo: graus e studs
 	Blend = 0.3, Out = 0.45, Fov = 58, Drift = 12, Push = 0.14, Quake = 0.55, -- a câmera: entra, volta, lente, gira (graus), chega perto (parte) e treme na batida
 	Kinds = {
+		-- a base inteira sobe de nível: caem do céu só as peças que chegam agora (BaseUpRules.Pick); View = o tamanho do que a câmera enquadra (a altura é a do prédio).
+		-- Prédio mais alto que Window: a câmera vê só o alto dele, onde o andar cai, e depois da batida recua (mais Pull s) até mostrar o prédio inteiro
+		Level = {
+			Names = { "Tower", "House", "Casa", "Door", "Porta", "Locks", "Trava", "Fence", "Gate" }, Film = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 },
+			Height = 60, Hop = 2.2, Spread = 0.12, Eye = { Far = 0.95, Add = 14, Up = 15 }, Notes = 30, Puffs = 10, View = { 52, 62 }, Window = 70, Pull = 0.9,
+		},
 		House = { Names = { "House", "Casa", "Door", "Porta", "Locks", "Trava" }, Film = { 2, 3, 4 }, Height = 52, Hop = 2.2, Spread = 0.45, Eye = { Far = 1.05, Add = 10, Up = 17 }, Notes = 26, Puffs = 7 },
 		Fence = { Names = { "Fence", "Gate" }, Film = { 1, 3 }, Height = 30, Hop = 1.6, Spread = 0.03, Eye = { Far = 0.72, Add = 12, Up = 36 }, Notes = 24, Puffs = 8 },
 		Farm = { Names = { "Mint", "FarmMachine" }, Film = { 2, 5, 10 }, Height = 34, Hop = 1.8, Spread = 0.6, Eye = { Far = 1.1, Add = 11, Up = 18 }, Notes = 22, Puffs = 3 },
@@ -4975,6 +4573,7 @@ Config.Analytics = {
 	Heist = "assalto",
 	Loot = "roubo_item", -- item de vitrine entregue (campos: shop, rarity, item)
 	PoliceRecovered = "policia_recuperou", -- a polícia recuperou o que o nocauteado levava (valor: dinheiro; campos: kind, shop)
+	Level = "base_nivel", -- subiu a base (valor: o nível)
 	EscapeBuy = "fuga_compra", EscapeUse = "fuga_uso", Hide = "esconderijo", Escaped = "fugiu", -- a fuga (campos: item)
 	SessionEnd = "sessao_fim",
 	LogInStudio = false, -- true: envia de verdade também no Studio (senão só imprime uma vez por evento)
@@ -5839,16 +5438,16 @@ Config.RevengeLook = {
 	},
 	-- o retrato: a cabeça e os ombros do boneco de verdade. Pose em graus; Top e Chest = a folga acima da cabeça e quanto de peito entra (em cabeças)
 	Face = { Lens = 24, Top = 0.42, Chest = 1.15, Pose = { Neck = { -4, 9, 5 }, RightShoulder = { 8, 0, 10 }, LeftShoulder = { 8, 0, -10 } }, Tint = { 255, 236, 206 } },
-	-- no portão do ladrão, no quadro da âncora dele (+Z = a rua): de qual lado e em que altura fica cada peça, pelo nível da cerca. O cartaz à
-	-- direita de quem chega... e o carimbo à esquerda, os dois longe das folhas do portão, que abrem até 4,35 studs do meio. Nível 0 = sem cerca:
+	-- no portão do ladrão, no quadro da âncora dele (+Z = a rua): de qual lado e em que altura fica cada peça, pelo muro (1 = Madeira; o último
+	-- lugar vale da Pedra em diante, no pilar do portão: tests/test_vinganca_modelos.py mede nos muros de verdade). O cartaz à
+	-- direita de quem chega... e o carimbo à esquerda, os dois longe das folhas do portão, que abrem até 4,5 studs do meio. Nível 0 = sem cerca:
 	-- uma estaca de madeira segura os dois
 	Gate = {
 		Far = 110, Near = 45, -- (studs) mais longe que Far não há peça; o retrato só existe a até Near
 		Spots = {
 			[0] = { X = 5.6, Y = 2.7, Z = 0.12 },
 			[1] = { X = 5.6, Y = 2.15, Z = 0.42 },
-			[2] = { X = 5.6, Y = 4.7, Z = 0.4 },
-			[3] = { X = 5.5, Y = 4.9, Z = 0.97 },
+			[2] = { X = 5.75, Y = 4.9, Z = 0.97 },
 		},
 		Tilt = 3, Pane = { 2, 2.6, 0.27 }, -- a folha escrita: largura, altura e a que distância das costas da madeira
 		SealTilt = -7, SealPane = { 1.72, 1.72, 0.16 }, SealY = 0.15, Stake = { 0.34, 4.6 },
@@ -6744,13 +6343,17 @@ Config.Club = {
 	Group = 869887016, -- Critter Club Studios
 	Cookies = 3, Each = 0.05,
 	Invite = { Good = 2, Most = 3 }, -- o convite: a partir de tantas entregas boas na visita, e tantas vezes na vida (cada uma numa visita)
+	Fav = { After = 420, Gap = 180, Most = 3 }, -- o de favoritar: a partir de tantos segundos de jogo (somados), longe do outro cartão da visita (s), e tantas vezes na vida
 	Like = { After = 900, Most = 2 }, -- o de curtir: a partir de tantos segundos de jogo, somando as visitas, e tantas vezes na vida
 	Retry = 3, Tries = 4, -- o Roblox não respondeu se a pessoa é do grupo: pergunta de novo daqui a tanto (s), tantas vezes
 	Again = 60, -- (s) ele respondeu que não, ou desistiu: só depois disto o servidor pergunta de novo
 	UseRate = 4, -- pedidos ao remoto Club por segundo por jogador
 	Event = "comunidade_entrou", -- Analytics: alguém entrou no grupo pela janela do jogo
+	EventStar = "favoritou", -- Analytics: a pessoa disse sim na janela de favoritar
 	EventCard = "comunidade_cartao", -- Analytics: um dos cartõezinhos apareceu (valor: quantas vezes ela já viu; campo cartao: comunidade ou curtir)
 }
+
+Config.UI.Kit.Windows.Admin = { "#FFB31A", "dis_coroa", "EmblemaCoroa" } -- o PAINEL DO DONO: a cor da faixa e o desenho (os números dele moram no Shared/AdminRules)
 
 -- >>> VIZINHOS (Shared/NeighborRules, Game/Neighbors e Game/NeighborStore): com pouca gente no servidor, algumas vagas da praça viram a casa de jogadores de
 -- verdade que estão fora do jogo, com o nome no portão. Dá para invadir e para se vingar. Quem está fora não perde nada: o dinheiro da invasão é do jogo.
@@ -7771,7 +7374,8 @@ Config.Crown = {
 	Fly = 3, Arc = { 12, 0.05 }, Scene = 3,
 	-- onde ela paira em cada casa, no frame da casa (studs): { a altura do pé dela, o Z (a cumeeira), o tamanho }. O pé fica acima da boca da
 	-- chaminé, que é o mais alto de cada telhado (13,15 / 14,95 / 16,95 / 23,95)
-	Seat = { { 13.6, -9.05, 1 }, { 15.4, -10.05, 1.05 }, { 17.4, -11.05, 1.1 }, { 24.5, -12.05, 1.3 } },
+	Seat = { { 13.6, -9.05, 1 }, { 15.4, -10.05, 1.05 }, { 17.4, -11.05, 1.1 }, { 24.5, -12.05, 1.3 }, { 1.6, 0, 1.5 } }, -- o último é o do prédio (Shared/LevelRules.Roof): só o quanto acima do telhado e o tamanho
+	Tower = { From = 40, Grow = 1 / 130, Most = 2.2 }, -- no prédio ela cresce com a altura: a partir de From studs, Grow por stud, até Most vezes
 	Event = "coroa_tomada", -- Analytics (valor: quantas a pessoa já tomou; campo: de = jogador ou vizinho)
 }
 -- Como a coroa aparece (StarterPlayerScripts/CrownFX). O tempo do voo é o Config.Crown.Fly
@@ -7813,7 +7417,7 @@ Config.Tap = {
 	Hold = 2, CutHold = 1, Near = 9, CutNear = 10,
 	Wind = 40, MinWind = 120, Tick = 1,
 	Point = { 4.2, 3, 0 },
-	Box = { { -5.2, 4.9 }, { -5.6, 5 }, { -5.9, 6.2 }, { -5.9, 7.2 } }, BoxSize = { 2.3, 2.4, 0.9 },
+	Box = { { -5.2, 4.9 }, { -5.6, 5 }, { -5.9, 6.2 }, { -5.9, 7.2 }, { -5.9, 7.2 } }, BoxSize = { 2.3, 2.4, 0.9 },
 	Event = "gato_fim", -- Analytics (valor: quanto trouxe; campo: como = cortado, tempo ou saiu)
 	-- o fio (TapRules.Route), da caixinha à casa do ladrão, rente ao chão. No terreno: x = para o lado, z = para a praça (studs)
 	Wire = {

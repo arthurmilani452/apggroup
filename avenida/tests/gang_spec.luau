@@ -118,7 +118,7 @@ return function(t)
 		t.check(Rules.Money(level, 0, 5) > 0 and Rules.Money(level, 0, 5) == Rules.Money(level, 0 / 0, 5), "o piso no baú " .. level)
 	end
 	local top = Config.Farm.Income[#Config.Farm.Income]
-	t.eq(Rules.Money(5, 1e12, 1), 20 * 60 * top, "o teto é a máquina no último nível")
+	t.eq(Rules.Money(5, 1e30, 1), 20 * 60 * top, "o teto é a máquina no último nível")
 	t.eq(Rules.Money(5, Formulas.FarmIncome(99), 1), 20 * 60 * top, "a renda de verdade nunca passa dele")
 	t.eq(Rules.Money(6, 100, 1), 0, "não há baú 6")
 

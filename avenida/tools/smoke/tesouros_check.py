@@ -79,20 +79,24 @@ SERVER = r"""
 	task.wait(4.2)
 	r.vault = { math.floor((ana.profile.Data.Vault - before) / (os.clock() - from) * 10 + 0.5) / 10, Config.Farm.Income[1] + 6 }
 
-	-- 2) a peça na frente da base, nos quatro níveis da casa: do lado de fora do muro, com os lugares, sem prender o caminho do portão
+	-- 2) a peça no quintal, nos quatro níveis da casa: inteira do lado de DENTRO do muro (29/12, pedido do dono), com os lugares, sem prender o caminho do portão
 	r.stand = {}
 	for level = 1, 4 do
 		ana.profile.Data.House = level
 		Plots.Rebuild(ana)
 		local m = builtOf(ana):FindFirstChild("Treasures")
 		local at = m and baseOf(Plots.IndexOf(ana)):PointToObjectSpace(m.Anchor.Position)
-		local right = -1e9
+		local gate = builtOf(ana).Gate
+		local wall = baseOf(Plots.IndexOf(ana)):PointToObjectSpace(gate.Position).Z - gate.Size.Z / 2 -- a face de dentro do muro da frente
+		local left, right, front = 1e9, -1e9, -1e9
 		for _, d in if m then m:GetDescendants() else {} do
 			if d:IsA("BasePart") and d.CanCollide then
-				right = math.max(right, baseOf(Plots.IndexOf(ana)):PointToObjectSpace(d.Position).X + d.Size.X / 2)
+				local p = baseOf(Plots.IndexOf(ana)):PointToObjectSpace(d.Position)
+				left, right, front = math.min(left, p.X - d.Size.X / 2), math.max(right, p.X + d.Size.X / 2), math.max(front, p.Z + d.Size.Z / 2)
 			end
 		end
-		table.insert(r.stand, { m ~= nil and m:GetAttribute("Level"), at and at.Z > 34, right < -5, m ~= nil and m.Anchor:FindFirstChild("TakePrompt") ~= nil, #Book.Stand[level].Spots, Rules.Slots(level) })
+		-- sobra lugar para parar na frente dela sem encostar no muro (o corpo tem 2 de fundo)
+		table.insert(r.stand, { m ~= nil and m:GetAttribute("Level"), at ~= nil and wall - front > 3 and left > -(Config.Map.PlotWidth / 2 - Config.PlotLook.Wall), right < -5, m ~= nil and m.Anchor:FindFirstChild("TakePrompt") ~= nil, #Book.Stand[level].Spots, Rules.Slots(level) })
 	end
 	ana.profile.Data.House = 1
 	Plots.Rebuild(ana)
@@ -103,6 +107,11 @@ SERVER = r"""
 	home(ze)
 	r.far = { T.Try(ze, bia) }
 	local function front(p, owner) pivot(p, anchorOf(owner).CFrame * CFrame.new(0, 1.5, 3)) end
+	-- pela grade não: da calçada, encostado no muro, a peça fica ao alcance do botão, mas o servidor só aceita quem entrou
+	local gate = builtOf(bia).Gate
+	local outside = baseOf(Plots.IndexOf(bia)):PointToObjectSpace(gate.Position).Z + gate.Size.Z / 2 + 1
+	pivot(ze, baseOf(Plots.IndexOf(bia)) * CFrame.new(Book.At.X, 0.1 + standing(ze), outside))
+	r.grid = { (ze.Character.HumanoidRootPart.Position - anchorOf(bia).Position).Magnitude < Book.Steal.Prompt + Book.Steal.Slack, (T.Try(ze, bia)) }
 	front(ze, bia)
 	r.took = { T.Try(ze, bia) }
 	local bag = ze.Character:FindFirstChild("MaloteBack")
@@ -359,8 +368,9 @@ def check_servidor(result):
     v = g("vault") or [0, 1]
     row(abs(v[0] - v[1]) <= 2.2, f"a renda dos dois cai no cofre, com a da máquina ({v[0]} por segundo, esperado {v[1]})")
     for level, one in enumerate(g("stand") or [], 1):
-        row(one[:4] == [level, True, True, True] and one[4] == one[5], f"casa {level}: a peça fora do muro, longe do caminho, com o botão e {one[5]} lugares ({one})")
+        row(one[:4] == [level, True, True, True] and one[4] == one[5], f"casa {level}: a peça dentro do muro, longe do caminho, com o botão e {one[5]} lugares ({one})")
     row((g("far") or [True])[0] is False, f"de longe não leva ({g('far')})")
+    row(g("grid") == [True, False], f"da calçada, pela grade do muro, também não ({g('grid')})")
     row((g("took") or [None])[0] is True, f"na frente, leva ({g('took')})")
     row((g("bag") or [None])[0] is True and g("bag")[2] == "CaldoCana", f"o item nas costas: o segundo que mais rende ({g('bag')})")
     row(g("marked") == ["TachoOuro=1,CaldoCana=1*,Coxinha=1"] * 2 + [6], f"no mostruário ele some e para de render ({g('marked')})")

@@ -295,7 +295,7 @@ local function build(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTy
 	local touch = input == Enum.ProximityPromptInputType.Touch
 	local mul = growth(touch)
 	local px = P.Size * UI.currentScale() * mul
-	local color = C[P.Colors[prompt:GetAttribute("ActionKey")] or "Blue"]
+	local color = C[if prompt:GetAttribute("Slow") == true then "Red" else P.Colors[prompt:GetAttribute("ActionKey")] or "Blue"]
 	local art = ready("toy_botao") and ready("toy_anel") and ready("toy_miolo")
 	local root = UI.create("TextButton", {
 		Name = "Prompt", Text = "", AutoButtonColor = false, Selectable = false, BackgroundTransparency = 1, Size = UDim2.fromOffset(P.Size, P.Size), Visible = false, Parent = gui,

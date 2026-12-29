@@ -10,12 +10,13 @@
 	                                segundos faltam (ou nil) e quanto resta na loja (ou nil). x = { Now, Stock, Closed, RoundEndsAt,
 	                                Cooldown, HeldBy, UserId, ReopenAt = o golpe do servidor inteiro (o Banco Cofrão) }: o que a tela já
 	                                sabe; faltando notícia, conta como aberto
-	  HeistBook.Ready(golpe, armas) - tem a arma sugerida, ou uma melhor?
-	  HeistBook.Pick(armas, aberto) - a sugestão: o que paga mais entre os abertos para a arma que a pessoa tem (nunca uma lojinha)
+	  HeistBook.Ready(golpe, armas, kmh?) - tem a arma sugerida, ou uma melhor, e corre o que o lugar pede (SpeedGate)? Sem o kmh, só a arma
+	  HeistBook.Pick(armas, aberto, kmh?) - a sugestão: o que paga mais entre os abertos que a pessoa encara (nunca uma lojinha)
 ]]
 local AssetIds = require(script.Parent.AssetIds) :: { [string]: string }
 local Config = require(script.Parent.Config)
 local ShopBook = require(script.Parent.ShopBook)
+local SpeedGate = require(script.Parent.SpeedGate)
 
 -- Out = para onde olha a porta de um prédio de canto, virado na rua (nil: de frente para ela, como as lojas); Half e Depth, a meia largura e o fundo dele
 export type Place = { X: number, Z: number, Out: { X: number, Z: number }?, Half: number?, Depth: number? }
@@ -123,13 +124,13 @@ local function best(weapons: any): number
 	return index
 end
 
-function HeistBook.Ready(heist: Heist, weapons: any): boolean
-	return best(weapons) >= Config.Weapons[heist.Weapon].Index
+function HeistBook.Ready(heist: Heist, weapons: any, kmh: number?): boolean
+	return best(weapons) >= Config.Weapons[heist.Weapon].Index and (kmh == nil or SpeedGate.May(heist.Id, kmh))
 end
 
-function HeistBook.Pick(weapons: any, open: (Heist) -> boolean): Heist?
+function HeistBook.Pick(weapons: any, open: (Heist) -> boolean, kmh: number?): Heist?
 	for i = #list, 1, -1 do
-		if HeistBook.Ready(list[i], weapons) and open(list[i]) then
+		if HeistBook.Ready(list[i], weapons, kmh) and open(list[i]) then
 			return list[i]
 		end
 	end

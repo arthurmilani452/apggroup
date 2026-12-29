@@ -184,13 +184,13 @@ def test_album_picture_has_every_machine():
 # ---------------------------------------------------------------- o quintal da base
 
 def test_yard_keeps_the_way_clear():
-    """O Quintal3 (o piso da máquina, a mesa do plano, os canteiros, as lampadinhas) fica dentro das linhas pintadas e fora do caminho."""
-    row = rows()["Quintal3"]
+    """O Quintal4 (o piso da máquina, o dos tesouros, a mesa do plano, o canteiro, as lampadinhas) fica dentro das linhas pintadas e fora do caminho."""
+    row = rows()["Quintal4"]
     inner = 30 - bases.LINES["inset"] - bases.LINES["width"]
     assert -inner <= row["min"][0] and row["max"][0] <= inner, (row["min"], row["max"])
     assert row["max"][2] <= bases.LINES["front"] - bases.LINES["width"] and row["min"][1] >= -0.15, row
     Y = bases.YARD
-    for u, w, su, sw in list(Y["pads"].values()) + Y["beds"] + Y["links"]:
+    for u, w, su, sw in list(Y["pads"].values()) + Y["beds"] + Y["links"] + [Y["treasure"], Y["step"]]:
         assert abs(u) - su / 2 >= 4, (u, w, su, sw)
     for u, w in Y["lamps"]:
         assert abs(u) > 5 and w < 32

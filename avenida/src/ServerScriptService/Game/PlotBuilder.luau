@@ -68,6 +68,8 @@ local HouseLayout = require(ReplicatedStorage.Shared.HouseLayout)
 local HomeGuardRules = require(ReplicatedStorage.Shared.HomeGuardRules)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
+local LevelBook = require(ReplicatedStorage.Shared.LevelBook)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Rng = require(ReplicatedStorage.Shared.Rng)
 local MintLook = require(ReplicatedStorage.Shared.MintLook)
 local RivalRules = require(ReplicatedStorage.Shared.RivalRules)
@@ -99,7 +101,7 @@ type Opts = {
 }
 
 -- uma montagem: o CFrame do terreno, o sorteio das cores e a pasta Built
-type Ctx = { base: CFrame, rng: any, built: Folder, index: number }
+type Ctx = { base: CFrame, rng: any, built: Folder, index: number, stake: Color3? } -- stake = a cor do terreno
 
 local NONE: Opts = {}
 local SOLID: Opts = { solid = true }
@@ -303,6 +305,19 @@ local function labeled(clone: Instance, label: string): { BasePart }
 		end
 	end
 	return list
+end
+
+-- o que o nível ainda não deu sai do clone (LevelRules.Keeps): o começo do nome diz a partir de que passo do minério a peça aparece
+local function stepped(clone: Instance, step: number, top: boolean)
+	local out = {}
+	for _, d in clone:GetDescendants() do
+		if d:IsA("BasePart") and not LevelRules.Keeps(d.Name, step, top) then
+			table.insert(out, d)
+		end
+	end
+	for _, d in out do
+		d:Destroy()
+	end
 end
 
 -- o frame com a origem em `at` e o UpVector em `up` (de tamanho 1), o RightVector o de `frame` (ou a frente dele, se o
@@ -1174,8 +1189,18 @@ end
 -- folha é (Leaf): o GateFX gira a folha inteira na dobradiça dela
 local LOCK = { Hasp = "FolhaE", Padlock = "Cadeado", Keyhole = "Cadeado", Shackle = "Argola" }
 
+-- a cara do muro em blocos (enquanto o modelo do minério não chega): a cerca de estacas da Madeira, e o muro com a frente de grade nas cores de cada um
+local function fenceLook(level: number): any
+	local ore = LevelBook.Ores[level]
+	local row = Look.Fence[if level == 1 then 1 else 3]
+	return {
+		Color = ore.Tone[1], Cap = ore.Tone[2], Pillar = ore.Tone[3], Gate = if level == 1 then row.Gate else ore.Tone[3], Gold = ore.Tone[2], Spacing = row.Spacing,
+		Material = if level == 1 then row.Material else "SmoothPlastic",
+	}
+end
+
 local function blockLeaves(ctx: Ctx, g: BasePart, gate: Vector3, level: number)
-	local look = Look.Fence[level]
+	local look = fenceLook(level)
 	local H, gw = Config.Fence[level].Height, Look.GateWidth
 	local gx, gz = gate.X, gate.Z
 	local gc = look.Gate
@@ -1193,14 +1218,6 @@ local function blockLeaves(ctx: Ctx, g: BasePart, gate: Vector3, level: number)
 				local x = lo + (hi - lo) * k / 4
 				span(ctx, g, "Picket", x - 0.22, x + 0.22, 0.3, H - 0.2, gz + 0.13, gz + 0.25, gc, look.Material)
 			end
-		elseif level == 2 then
-			for _, x in { outer, inner } do
-				cyl(ctx, g, "Stile", CFrame.new(x, H / 2 + 0.05, gz) * UP, H - 0.3, 0.3, gc, "Metal")
-			end
-			for _, y in { H - 0.35, H / 2, 0.4 } do
-				cyl(ctx, g, "GateRail", CFrame.new((lo + hi) / 2, y, gz), hi - lo + 0.3, 0.24, gc, "Metal")
-			end
-			span(ctx, g, "GateMesh", lo, hi, 0.55, H - 0.55, gz - 0.03, gz + 0.03, look.Mesh, look.MeshMaterial, { alpha = look.MeshAlpha, shadow = false })
 		else
 			for _, x in { outer, inner } do
 				span(ctx, g, "Stile", x - 0.2, x + 0.2, 0.15, H - 0.15, gz - 0.2, gz + 0.2, gc, "Metal")
@@ -1224,69 +1241,72 @@ local function blockLeaves(ctx: Ctx, g: BasePart, gate: Vector3, level: number)
 	end
 end
 
-local function buildFence(ctx: Ctx, gate: Vector3, level: number)
+local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
+	local _, level, step = LevelRules.Ore(farm)
 	local row = Config.Fence[level]
-	local look = Look.Fence[level]
-	if not row or not look or row.Height <= 0 then
-		return
-	end
+	local look = fenceLook(level)
 	local index = ctx.index
 	local H, t = row.Height, Look.Wall
 	local pw, pd = Config.Map.PlotWidth, Config.Map.PlotDepth
 	local gw = Look.GateWidth
 	local group = groupName("Gate", index)
+	local wall = level > 1
 	local m = model(ctx.built, "Fence")
-	local decor = swapModel("Cerca" .. level, ctx.base, m, false)
-	-- o portão desenhado na cerca é uma malha só, que não abre: sai (as folhas de verdade são o Portao<n>, ou as em blocos)
-	for _, old in if decor then labeled(decor, "Portao") else {} do
-		old:Destroy()
+	local decor = swapModel("Muralha" .. level, ctx.base, m, false)
+	if decor then
+		stepped(decor, step, false)
+		for _, part in labeled(decor, "P2" .. "_Vidro") do
+			part.Transparency = LevelBook.Glass
+		end
+		if LevelRules.CrossesBack(farm) then -- o puxadinho, ou o anexo do prédio, está no meio do muro de trás
+			for _, part in labeled(decor, "Fundo") do
+				part:Destroy()
+			end
+		end
 	end
-	-- Caixas de colisão do cercado (sempre na mesma linha). O muro de tijolo (3) é a própria caixa, visível.
-	-- Na cerca de madeira (1) e no alambrado (2) a caixa é INVISÍVEL de propósito e os postes, ripas e tela são
-	-- enfeites: o Combat (CombatRules.SeeThrough) deixa golpe e tiro passarem por peça invisível, então dá para
-	-- atirar pelos vãos que se vê; o muro e o portão seguram. O plotbuilder_spec prende isso.
-	-- Todas seguram o dono também (o grupo delas é o Default): quando ele atravessava o muro, a cabeça aparecia do outro lado, como se o muro
-	-- fosse transparente. Quem passa, passa pelo portão (grupo GatePlot<i>: o dono, e quem está dentro para sair).
-	-- Com um modelo 3D (Cerca3) fazendo o visual, as caixas do muro continuam opacas, escondidas 0,05 dentro dele: é por elas que a câmera do
-	-- Roblox chega para o lado da pessoa, em vez de ficar atrás do muro.
-	local wall = level == 3
-	local pieceOpts: Opts = { solid = true, alpha = if wall then nil else 1, shadow = wall and not decor }
-	local function piece(name: string, sx: number, x: number, z: number, sz: number)
-		box(ctx, m, name, x, (H + SINK) / 2, z, sx, H - SINK, sz, look.Color, look.Material, pieceOpts)
+	-- Caixas de colisão do cercado (sempre na mesma linha). Nos lados e no fundo do muro a caixa é opaca, escondida dentro do modelo: é por ela que a
+	-- câmera do Roblox chega para o lado da pessoa, em vez de ficar atrás do muro. Na cerca de madeira e na FRENTE, que é de grade para a praça ver a
+	-- base, a caixa é INVISÍVEL de propósito: o Combat (CombatRules.SeeThrough) deixa golpe e tiro passarem pelos vãos que se vê, e ela segura o corpo.
+	-- Todas seguram o dono também (o grupo delas é o Default): quem passa, passa pelo portão (grupo GatePlot<i>: o dono, e quem está dentro para sair).
+	local function piece(name: string, sx: number, x: number, z: number, sz: number, clear: boolean)
+		box(ctx, m, name, x, (H + SINK) / 2, z, sx, H - SINK, sz, look.Color, look.Material, { solid = true, alpha = if clear then 1 else nil, shadow = not clear and not decor })
 	end
-	piece("FenceL", t, -(pw / 2 - t / 2), 0, pd)
-	piece("FenceR", t, pw / 2 - t / 2, 0, pd)
-	piece("FenceBack", pw - 2 * t, 0, -(pd / 2 - t / 2), t)
+	piece("FenceL", t, -(pw / 2 - t / 2), 0, pd, not wall)
+	piece("FenceR", t, pw / 2 - t / 2, 0, pd, not wall)
+	piece("FenceBack", pw - 2 * t, 0, -(pd / 2 - t / 2), t, not wall)
 	local seg = pw / 2 - t - gw / 2
-	piece("FenceFrontL", seg, -(gw / 2 + seg / 2), gate.Z, t)
-	piece("FenceFrontR", seg, gw / 2 + seg / 2, gate.Z, t)
+	piece("FenceFrontL", seg, -(gw / 2 + seg / 2), gate.Z, t, true)
+	piece("FenceFrontR", seg, gw / 2 + seg / 2, gate.Z, t, true)
+	-- a parede invisível em cima do cercado, até Config.Plots.Sky: ninguém entra por cima. A do portão é filha dele, some quando ele é arrombado
+	local top = Config.Plots.Sky
+	local function sky(parent: Instance, name: string, x: number, z: number, sx: number, sz: number, only: string?)
+		box(ctx, parent, name, x, (H + top) / 2, z, sx, top - H, sz, look.Color, look.Material, { solid = true, alpha = 1, shadow = false, group = only })
+	end
+	sky(m, "SkyL", -(pw / 2 - t / 2), 0, t, pd)
+	sky(m, "SkyR", pw / 2 - t / 2, 0, t, pd)
+	sky(m, "SkyBack", 0, -(pd / 2 - t / 2), pw - 2 * t, t)
+	sky(m, "SkyFrontL", -(gw / 2 + seg / 2), gate.Z, seg, t)
+	sky(m, "SkyFrontR", gw / 2 + seg / 2, gate.Z, seg, t)
 	local g = box(ctx, ctx.built, "Gate", gate.X, H / 2, gate.Z, gw, H, t, look.Gate, look.Material, { solid = true, group = group, alpha = 1, shadow = false })
 	g:SetAttribute("GatePlot", index)
 	g:SetAttribute("Level", level)
-	local skin = swapModel("Portao" .. level, ctx.base * CFrame.new(gate.X, 0, gate.Z), g, false)
-	if look.MeshAlpha then -- a tela do alambrado, translúcida como a de blocos (a do portão também)
-		for _, from in { decor, skin } do
-			for _, part in from:GetDescendants() do
-				if part:IsA("BasePart") and string.match(part.Name, "_DiamondPlate$") then
-					part.Transparency = look.MeshAlpha
-				end
-			end
-		end
-	end
-	if not skin then
+	local skin = swapModel("PortaoMinerio" .. level, ctx.base * CFrame.new(gate.X, 0, gate.Z), g, false)
+	if skin then
+		stepped(skin, step, false)
+	else
 		blockLeaves(ctx, g, gate, level)
 	end
-	local postW = if level == 3 then 2.2 else 1.0 -- pilar/poste do portão
+	sky(g, "Sky", gate.X, gate.Z, gw, t, group) -- (depois das folhas: ela não é de nenhuma, e a tela não a gira com o portão)
+	local postW = if wall then 2.2 else 1.0 -- pilar/poste do portão
 	local ge = gate.X + gw / 2 + postW / 2 + 2 * Gap -- centro do pilar do portão
-	local lampY = H + 2.05 -- o lampião em cima de cada pilar do portão (muro)
-	if decor then
-		-- o modelo do Blender faz o visual (Task 27) e o muro ganha a luz dos lampiões
-		if level == 3 then
-			for _, s in { -1, 1 } do
-				local at = CFrame.new(gate.X + s * (ge - gate.X), lampY, gate.Z)
-				light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at, Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
-			end
+	if step >= 2 and (wall or decor) then -- a luz dos lampiões do portão: a do modelo ou, sem ele, em cima de cada pilar
+		local lamp = LevelBook.Ores[level].Lamp
+		for _, s in { -1, 1 } do
+			local at = if decor then CFrame.new(gate.X + s * lamp[1], lamp[2], lamp[3]) else CFrame.new(gate.X + s * (ge - gate.X), H + 2.05, gate.Z)
+			light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at, Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
 		end
+	end
+	if decor then
 		return
 	end
 
@@ -1301,84 +1321,152 @@ local function buildFence(ctx: Ctx, gate: Vector3, level: number)
 		{ ax = sx, az = fz, bx = ge, bz = fz, out = 1, room = front },
 		{ ax = -ge, az = fz, bx = -sx, bz = fz, out = 1, room = front },
 	}
-	local spacing = look.Spacing
-	local trimEnd = if level == 3 then 0.75 else 0.15 -- as faixas param antes do canto (dentro do poste/pilar)
-	local function ends(i: number, line: Line): (number, number)
-		local _, a, b = along(line)
-		local gateEnd = i >= 4
-		-- na frente, a ponta do lado do portão para dentro do pilar do portão
-		local lo = a + (if gateEnd and a == math.min(line.ax, line.bx) and math.abs(a) < sx - 1 then postW / 2 - 0.3 else trimEnd)
-		local hi = b - (if gateEnd and math.abs(b) < sx - 1 then postW / 2 - 0.3 else trimEnd)
-		return lo, hi
-	end
+	local trimEnd = if wall then 0.75 else 0.15 -- as faixas param antes do canto (dentro do poste/pilar)
 	local post = look.Color
-	if level == 1 then
-		for i, line in lines do
-			for _, p in postPoints(line, spacing, i > 1, i >= 4) do
+	for i, line in lines do
+		local runsX, a, b = along(line)
+		local onFront = i >= 4
+		-- na frente, a ponta do lado do portão para dentro do pilar do portão
+		local lo = a + (if onFront and math.abs(a) < sx - 1 then postW / 2 - 0.3 else trimEnd)
+		local hi = b - (if onFront and math.abs(b) < sx - 1 then postW / 2 - 0.3 else trimEnd)
+		if not wall then
+			for _, p in postPoints(line, look.Spacing, i > 1, onFront) do
 				span(ctx, m, "Post", p.X - 0.275, p.X + 0.275, SINK + Gap, H + 0.35, p.Z - 0.275, p.Z + 0.275, post, look.Material, { shadow = false })
 			end
-			local lo, hi = ends(i, line)
-			for _, y in { 1.0, 2.3 } do
+			for _, y in { 1.0, H - 0.7 } do
 				lineBox(ctx, m, "Rail", line, lo, hi, 0.1, 0.1, y - 0.22, y + 0.22, darker(post, 0.92), look.Material, { shadow = false })
 			end
+			continue
 		end
-	elseif level == 2 then
-		for i, line in lines do
-			for _, p in postPoints(line, spacing, i > 1, i >= 4) do
-				cyl(ctx, m, "Post", CFrame.new(p.X, (SINK + H + 0.15) / 2, p.Z) * UP, H + 0.15 - SINK, 0.45, post, look.Material)
+		if onFront then -- a mureta e a grade
+			lineBox(ctx, m, "WallBase", line, lo, hi, t / 2, t / 2, SINK + Gap, 1.8, look.Color, "SmoothPlastic")
+			lineBox(ctx, m, "Coping", line, lo, hi, t / 2 + 0.15, t / 2 + 0.15, 1.8, 2.15, look.Cap, "SmoothPlastic", { shadow = false })
+			lineBox(ctx, m, "Rail", line, lo, hi, 0.14, 0.14, H - 0.7, H - 0.4, look.Pillar, "Metal", { shadow = false })
+			local n = math.max(1, math.floor((hi - lo) / 7))
+			for k = 0, n do
+				local x = lo + 0.3 + (hi - lo - 0.6) * k / n
+				cyl(ctx, m, "Bar", CFrame.new(x, (2.15 + H) / 2, fz) * UP, H - 2.15, 0.28, look.Pillar, "Metal", { shadow = false })
 			end
-			local runsX, _, _ = along(line)
-			local lo, hi = ends(i, line)
-			lineBox(ctx, m, "Mesh", line, lo, hi, 0.04, 0.04, 0.3, H - 0.2, look.Mesh, look.MeshMaterial, { alpha = look.MeshAlpha, shadow = false })
-			local rot = if runsX then CFrame.identity else ALONG_Z
-			local c = if runsX then line.az else line.ax
-			for _, y in { H - 0.1, H / 2, 0.3 } do
-				local mid = (lo + hi) / 2
-				local cf = if runsX then CFrame.new(mid, y, c) else CFrame.new(c, y, mid)
-				cyl(ctx, m, "Pipe", cf * rot, hi - lo, if y > 1 then 0.3 else 0.18, post, look.Material, { shadow = false })
-			end
+		else
+			lineBox(ctx, m, "Coping", line, lo, hi, t / 2 + 0.2, math.min(line.room, t / 2 + 0.2), H, H + 0.35, look.Cap, "SmoothPlastic")
 		end
-	else
-		for i, line in lines do
-			local lo, hi = ends(i, line)
-			lineBox(ctx, m, "WallBase", line, lo, hi, t / 2 + 0.15, math.min(line.room, t / 2 + 0.15), SINK + Gap, 0.7, look.Cap, "Concrete")
-			lineBox(ctx, m, "Coping", line, lo, hi, t / 2 + 0.2, math.min(line.room, t / 2 + 0.2), H, H + 0.35, look.Cap, "Concrete")
-			for _, p in postPoints(line, spacing, i > 1, i >= 4) do
-				-- pilar: para dentro à vontade; para fora só o que cabe (nos lados e no fundo, quase nada);
-				-- nos cantos do fundo, o lado que corre ao longo da linha também para antes da borda
-				local runsX, _, _ = along(line)
-				local roomy = line.room > 0.9
-				local pin, pout = t / 2 + 0.45, if roomy then 0.8 else line.room - Gap
-				local cin, cout = pin + 0.2, if roomy then 0.9 else pout
-				local limX, limZ = pw / 2 - 0.1, pd / 2 - 0.1
-				local function clampSpan(name: string, a0: number, a1: number, y0: number, y1: number, c0: number, c1: number, rgb: { number }, mat: string)
-					if runsX then
-						span(ctx, m, name, math.clamp(a0, -limX, limX), math.clamp(a1, -limX, limX), y0, y1, c0, c1, rgb, mat)
-					else
-						span(ctx, m, name, c0, c1, y0, y1, math.clamp(a0, -limZ, limZ), math.clamp(a1, -limZ, limZ), rgb, mat)
-					end
-				end
-				local a = if runsX then p.X else p.Z
-				local c = if runsX then p.Z else p.X
-				clampSpan("Pillar", a - 0.75, a + 0.75, SINK + 2 * Gap, H + 0.8, c - line.out * pin, c + line.out * pout, look.Pillar, "Brick")
-				clampSpan("PillarCap", a - 0.95, a + 0.95, H + 0.8, H + 1.15, c - line.out * cin, c + line.out * cout, look.Cap, "Concrete")
+		for _, p in postPoints(line, look.Spacing, i > 1, onFront) do
+			-- pilar: para dentro à vontade; para fora só o que cabe (nos lados e no fundo, quase nada)
+			local pin, pout = t / 2 + 0.45, if line.room > 0.9 then 0.8 else line.room - Gap
+			local limX, limZ = pw / 2 - 0.1, pd / 2 - 0.1
+			local at = if runsX then p.X else p.Z
+			local c = if runsX then p.Z else p.X
+			local c0, c1 = c - line.out * pin, c + line.out * pout
+			local a0, a1 = at - 0.75, at + 0.75
+			if runsX then
+				span(ctx, m, "Pillar", math.clamp(a0, -limX, limX), math.clamp(a1, -limX, limX), SINK + 2 * Gap, H + 0.8, c0, c1, look.Pillar, "SmoothPlastic")
+			else
+				span(ctx, m, "Pillar", c0, c1, SINK + 2 * Gap, H + 0.8, math.clamp(a0, -limZ, limZ), math.clamp(a1, -limZ, limZ), look.Pillar, "SmoothPlastic")
 			end
 		end
 	end
-
 	-- postes/pilares do portão
 	for _, s in { -1, 1 } do
 		local px = gate.X + s * (ge - gate.X)
-		if level == 3 then
-			span(ctx, m, "GatePillar", px - postW / 2, px + postW / 2, SINK + 2 * Gap, H + 1.2, fz - 1.0, fz + 0.95, look.Pillar, "Brick")
-			span(ctx, m, "GateBand", px - postW / 2 - Gap, px + postW / 2 + Gap, H - 1.2, H - 0.7, fz - 1.0 - Gap, fz + 0.95 + Gap, look.Gold, "SmoothPlastic", EXACT)
-			span(ctx, m, "GatePillarCap", px - postW / 2 - 0.2, px + postW / 2 + 0.2, H + 1.2, H + 1.55, fz - 1.2, fz + 0.97, look.Cap, "Concrete")
-			light(ball(ctx, m, "GateLamp", px, lampY, fz, 0.9, Look.Lamp.Color, "Neon", EXACT))
-		elseif level == 2 then
-			cyl(ctx, m, "GatePost", CFrame.new(px, (SINK + H + 0.5) / 2, fz) * UP, H + 0.5 - SINK, 0.75, post, look.Material)
-			ball(ctx, m, "GatePostCap", px, H + 0.55, fz, 0.85, post, look.Material)
+		if wall then
+			span(ctx, m, "GatePillar", px - postW / 2, px + postW / 2, SINK + 2 * Gap, H + 1.2, fz - 1.0, fz + 0.95, look.Pillar, "SmoothPlastic")
+			span(ctx, m, "GatePillarCap", px - postW / 2 - 0.2, px + postW / 2 + 0.2, H + 1.2, H + 1.55, fz - 1.2, fz + 0.97, look.Cap, "SmoothPlastic")
+			if step >= 2 then
+				ball(ctx, m, "GateLamp", px, H + 2.05, fz, 0.9, Look.Lamp.Color, "SmoothPlastic", EXACT)
+			end
 		else
 			span(ctx, m, "GatePost", px - postW / 2 + 0.1, px + postW / 2 - 0.1, SINK + Gap, H + 0.7, fz - 0.4, fz + 0.4, darker(post, 0.85), look.Material)
+		end
+	end
+end
+
+---------------------------------------------------------------------
+-- O prédio (Shared/LevelBook): um pavimento por minério no lugar da casa, e o que cada nível põe a mais
+---------------------------------------------------------------------
+
+-- A portaria (Portaria<n>, a do minério mais alto): o volume que sai da parede do prédio com a porta da base e um hallzinho atrás dela. Fica no modelo
+-- House, como o barraco: as paredes daqui seguram o corpo, o golpe e o tiro; sem o modelo no grupo, elas mesmas são o desenho
+local function buildPorch(ctx: Ctx, h: House, farm: number)
+	local P, ore, step = LevelBook.Porch, select(2, LevelRules.Ore(farm)), select(3, LevelRules.Ore(farm))
+	local tone = LevelBook.Ores[ore].Tone
+	local at = CFrame.new(h.x0, 0, h.f + Gap)
+	local clone = swapModel("Portaria" .. ore, ctx.base * at, ctx.built, false)
+	local m = model(ctx.built, "House")
+	local wall: Opts = { solid = true, alpha = if clone then Config.Combat.WallModelAlpha else nil, shadow = clone == nil }
+	local z0, z1 = h.f + Gap + P.Back + Gap, h.f - Gap
+	local half, side = P.W / 2 - Gap, h.ow / 2
+	span(ctx, m, "WallFrontL", h.x0 - half, h.x0 - side, SINK, P.H - Gap, z0, z1, tone[1], "SmoothPlastic", wall)
+	span(ctx, m, "WallFrontR", h.x0 + side, h.x0 + half, SINK, P.H - Gap, z0, z1, tone[1], "SmoothPlastic", wall)
+	span(ctx, m, "Lintel", h.x0 - side + Gap, h.x0 + side - Gap, h.oh, P.H - 2 * Gap, z0 + Gap, z1 - Gap, tone[1], "SmoothPlastic", wall)
+	span(ctx, m, "Floor", h.x0 - side + Gap, h.x0 + side - Gap, SINK + Gap, FT, z0 + Gap, z1 - Gap, tone[3], "SmoothPlastic", wall)
+	if not clone then
+		span(ctx, m, "Band", h.x0 - half - 0.3, h.x0 + half + 0.3, P.H, P.H + 0.7, z0, z1 + 0.35, tone[2], "SmoothPlastic")
+		return
+	end
+	stepped(clone, step, false)
+	for _, part in labeled(clone, "Vidro") do
+		part.Transparency = LevelBook.Glass
+	end
+	for _, part in if ctx.stake then labeled(clone, "Cor") else {} do -- o tapete e a flâmula na cor do terreno
+		part.Color = ctx.stake :: Color3
+	end
+	for _, s in { -1, 1 } do
+		local lamp, post = P.Lamps[ore], P.Sides[ore]
+		local x, z = h.x0 + s * post[1], h.f + Gap + post[2]
+		span(ctx, m, "Column", x - post[3], x + post[3], SINK, post[4], z - post[3], z + post[3], tone[1], "SmoothPlastic", wall) -- a coluna do modelo segura o corpo
+		light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(s * lamp[1], lamp[2], lamp[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true }))
+	end
+	light(put(ctx, m, "Light", Vector3.new(0.2, 0.2, 0.2), at * CFrame.new(P.Hall[1], P.Hall[2], P.Hall[3]), Look.Lamp.Color, "SmoothPlastic", { alpha = 1, shadow = false, exact = true })) -- a do hall
+end
+
+local function buildTower(ctx: Ctx, farm: number)
+	local floors = LevelRules.Floors(farm)
+	if #floors == 0 then
+		return
+	end
+	local T = LevelBook.Tower
+	local tower = model(ctx.built, "Tower")
+	for _, f in floors do
+		local at = if f.Index == 1 then T.Lean.Z else T.Z -- o puxadinho fica atrás do barraco; o prédio, no lugar da casa
+		local m = model(tower, "Predio" .. f.Index)
+		m:SetAttribute("Floor", f.Index)
+		m:SetAttribute("Step", f.Step)
+		local clone = swapModel("Predio" .. f.Index, ctx.base * CFrame.new(0, f.Y, at), m, false)
+		if clone then
+			stepped(clone, f.Step, f.Top)
+			for _, part in if f.Top and f.More > 0 then clone:GetDescendants() else {} do -- o telhado sobe com os pavimentos
+				if part:IsA("BasePart") and string.sub(part.Name, 1, 4) == "Topo" then
+					part.CFrame += Vector3.new(0, f.More * T.Extra, 0)
+				end
+			end
+		end
+		local all = LevelRules.Tall(f)
+		local tall = all - f.More * T.Extra -- só o andar do minério, sem os pavimentos dos níveis de depois
+		for k = 1, f.More do
+			local extra = swapModel("Andar" .. f.Index, ctx.base * CFrame.new(0, f.Y + tall + (k - 1) * T.Extra, at), m, false)
+			if extra then
+				extra:SetAttribute("Extra", k)
+			end
+		end
+		local y0 = if f.Y == 0 then SINK - 0.11 else f.Y + Gap
+		local half = (if f.Index == 1 then T.Lean.W else T.W) / 2 - 0.04 -- um tico a menos: nenhuma face no mesmo plano das outras da base
+		local body: Opts = { solid = true, alpha = if clone then Config.Combat.WallModelAlpha else nil, shadow = clone == nil }
+		if f.Index == 1 then -- o puxadinho encosta no barraco
+			span(ctx, m, "Body", -half, half, y0, f.Y + all + 0.02, at - T.D / 2, at + T.Lean.Front, f.Ore.Tone[1], "SmoothPlastic", body)
+		else
+			span(ctx, m, "Body", -half, half, y0, f.Y + all + 0.02, T.Z - T.D / 2, T.Z + T.D / 2, f.Ore.Tone[1], "SmoothPlastic", body)
+			if LevelRules.HasAnnex(f) then -- o anexo de trás
+				span(ctx, m, "Annex", -T.Wing / 2, T.Wing / 2, y0 - Gap, f.Y + tall - 1, T.Z - T.D / 2 - T.Back, T.Z - T.D / 2 - 2 * Gap, f.Ore.Tone[3], "SmoothPlastic", body)
+			end
+		end
+		if not clone then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as do térreo ficam atrás da portaria)
+			local wide = 2 * half
+			local front = at + (if f.Index == 1 then T.Lean.Front else T.D / 2)
+			for k = 0, f.More do
+				local y1 = f.Y + tall + k * T.Extra
+				span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, y1 - 0.9, y1 - 0.06, at - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
+				span(ctx, m, "Window", -wide * 0.4, wide * 0.4, y1 - 4.14, y1 - 1.94, front - 0.1, front + 0.2, Look.Window.Room, "SmoothPlastic", { shadow = false })
+			end
 		end
 	end
 end
@@ -1508,7 +1596,7 @@ local function buildKennel(ctx: Ctx, data: any)
 	m.Parent = ctx.built
 end
 
--- O mostruário dos tesouros, do lado de fora do muro, à esquerda do portão (Shared/TreasureBook): o modelo do nível da casa (VitrineTesouro<n>), a Anchor (o
+-- O mostruário dos tesouros, dentro do muro, logo depois do portão, à esquerda (Shared/TreasureBook): o modelo do nível da casa (VitrineTesouro<n>), a Anchor (o
 -- botão LEVAR), a placa fantasma Board (o texto é da tela) e as duas caixas Body que seguram o corpo. Os itens em cima são da tela (TreasureStand).
 -- Sem o modelo no grupo: dois degraus e as almofadas em blocos
 local function buildTreasures(ctx: Ctx, level: number)
@@ -1934,11 +2022,17 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	local slots = Config.House[lv] and Config.House[lv].Slots or 1
 	local h = houseOf(lv, doorPos)
 
-	local frame = CFrame.new(doorPos.X, 0, doorPos.Z) -- o frame da casa (HouseLayout), no espaço do terreno
-	local houseModel = swapModel("Casa" .. lv, base * frame, built, false)
-	local house = buildHouse(ctx, h, vaultPos)
-	if houseModel then
-		modelHouse(ctx, house, lv, frame, houseModel)
+	if LevelRules.IsTower(LevelRules.Level(data)) then -- da Pedra em diante a base é o prédio: no lugar da casa, só a portaria dele
+		local stake = plot:FindFirstChild("Stake")
+		ctx.stake = if stake and stake:IsA("BasePart") then stake.Color else nil
+		buildPorch(ctx, h, LevelRules.Level(data))
+	else
+		local frame = CFrame.new(doorPos.X, 0, doorPos.Z) -- o frame da casa (HouseLayout), no espaço do terreno
+		local houseModel = swapModel("Casa" .. lv, base * frame, built, false)
+		local house = buildHouse(ctx, h, vaultPos)
+		if houseModel then
+			modelHouse(ctx, house, lv, frame, houseModel)
+		end
 	end
 	buildDoor(ctx, h, lv)
 	buildPistons(ctx, h, data, slots)
@@ -1948,7 +2042,8 @@ function PlotBuilder.Build(plot: Model, index: number, data: any): Folder?
 	elseif Config.Home.On then
 		buildCorner(ctx, farmPos, lv)
 	end
-	buildFence(ctx, gatePos, math.floor(tonumber(data.Fence) or 0))
+	buildTower(ctx, LevelRules.Level(data))
+	buildFence(ctx, gatePos, LevelRules.Level(data))
 	if data.Rival then
 		buildRival(ctx, data.Rival)
 	else

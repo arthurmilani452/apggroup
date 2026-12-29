@@ -23,6 +23,7 @@ local CardRules = require(ReplicatedStorage.Shared.CardRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local Registry = require(script.Parent.Registry)
 
 local Cards = {}
@@ -219,7 +220,7 @@ function Cards.Make(deps: Deps)
 			return nil
 		end
 		local day = CardRules.Day(deps.Now())
-		local nxt: any = CardRules.Next(owners, player.UserId, data.Mark, day, data.Weapons)
+		local nxt: any = CardRules.Next(owners, player.UserId, data.Mark, day, data.Weapons, SpeedGate.Kmh(data))
 		local what = if nxt then nxt.Zone or "Avenue" else nil
 		if what and not CardRules.Paid(data.Mark, day, what) then -- já veio hoje: a tela não promete outro
 			nxt.Money = CardRules.Worth(what, Formulas.FarmIncome(data.Farm or 1))

@@ -3,7 +3,7 @@ As figurinhas da COMUNIDADE e do LIKE (ClubCard e ClubStrip): comunidade, a caix
 com a luva branca do ladrão, a manga azul do gorro dele. São só imagem: não viram modelo do mapa. Fundo transparente e o contorno de tinta das figurinhas
 que aparecem pequenas (icones_veiculos). Sem letras. Saída: avenida/art/icons/<nome>.png, 512 × 512.
 
-  python3 avenida/art/icones_clube.py                      # as duas
+  python3 avenida/art/icones_clube.py                      # as três
   python3 avenida/art/icones_clube.py curtir               # só essa
   python3 avenida/art/icones_clube.py --em=/pasta curtir   # noutra pasta, para olhar antes
 """
@@ -16,6 +16,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "blender"))
 
 import icones_base as base  # noqa: E402  (o bpy antes)
+import desenhos_base as desenhos  # noqa: E402
+import desenhos_coisas as coisas  # noqa: E402
 import icones_veiculos as foto  # noqa: E402
 import lowpoly as lp  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -25,6 +27,7 @@ FITA, NO = lp.rgb(74, 66, 214), lp.rgb(58, 50, 188)
 CREME = lp.rgb(255, 240, 210)
 LUVA, PUNHO = lp.rgb(214, 207, 200), lp.rgb(196, 188, 184)  # (a luz do estudo clareia: na figura saem branco e creme)
 MANGA, MANGA_ESCURA = base.BLUE, base.BLUE_DARK
+OURO = lp.rgb(246, 176, 28)
 
 
 def shape_almofada(bm, bolas, macio, fundo, voltas=96, aneis=12):
@@ -107,7 +110,19 @@ def curtir():
     return m
 
 
-ICONS = {"comunidade": comunidade, "curtir": curtir}
+def favoritar():
+    """A estrela da página do jogo, gordinha, com a máscara e os olhos de ladrão: quem favorita acha a base de novo amanhã."""
+    m = desenhos.Figura("favoritar", vista=(-0.16, 0.14, 1))
+
+    def estufa(x, y):  # a barriga da estrela: o meio salta para a frente
+        return 0.5 * math.exp(-(x * x + y * y) / 3.2)
+    m.fofo("Estrela", OURO, desenhos.arredonda(base.estrela(3.1, 0.6), 0.5), r=0.7, alto=0.6, forma=estufa)
+    with m.em((0, 0.36, 1.12), (0, 0, -4), 0.8):
+        coisas.mascara(m, faixa=MANGA)
+    return m
+
+
+ICONS = {"comunidade": comunidade, "curtir": curtir, "favoritar": favoritar}
 
 
 def desenha(nome, pasta):

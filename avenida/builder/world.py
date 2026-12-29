@@ -2154,7 +2154,7 @@ def build_plot(i, ang):
     # o chão da base é terreno (grama); a peça Ground fica só como referência do retângulo (invisível, sem colisão)
     ghost(plot, "Ground", x, TOP - 0.5, z, pw, 1, pd, ry=ry)
     ghost(plot, "Bounds", x, TOP + 20, z, pw, 40, pd, ry=ry)
-    # caminho do portão até a casa, pátio da casa e piso da máquina de dinheiro (o Quintal3 desenha por cima)
+    # caminho do portão até a casa, pátio da casa e piso da máquina de dinheiro (o Quintal4 desenha por cima)
     Bx(plot, "Walk", 0, TOP + 0.05, 17, 8, 0.1, 36, (205, 198, 186), "Concrete", solid=True, shadow=False)
     Bx(plot, "HousePad", 0, TOP + 0.05, -14, 30, 0.1, 24, (168, 162, 154), "Concrete", solid=True, shadow=False)
     u, w, su, sw = bases.YARD["pads"]["FarmPad"]
@@ -2175,7 +2175,7 @@ def build_plot(i, ang):
         Bx(lines, "Line", (u0 + u1) / 2, OVERLAY + thick / 2, (w0 + w1) / 2, u1 - u0, thick, w1 - w0, flag, exact=True, shadow=False)
     plot.add(lines)
     yard = Inst("Model", "Yard")
-    anchor(yard, "Quintal3", x, TOP, z, ry=ry, colors={"Cor": flag}, alphas=decor.GLASS)
+    anchor(yard, "Quintal4", x, TOP, z, ry=ry, colors={"Cor": flag}, alphas=decor.GLASS)
     build_table(yard, L, ry)
     plot.add(yard)
     plot.add(build_stage(L, ry, flag))
@@ -2192,7 +2192,7 @@ def build_plot(i, ang):
 
 
 def build_table(yard, L, ry):
-    """A mesa do plano, em peças, até o Quintal3 chegar: o carretel com o mapa em cima. A Hitbox do carretel fica (dá para contornar)."""
+    """A mesa do plano, em peças, até o Quintal4 chegar: o carretel com o mapa em cima. A Hitbox do carretel fica (dá para contornar)."""
     u, w, _ = bases.YARD["table"]
     x, z = L(u, w)
     C(yard, "TableFoot", x, TOP + 1.2, z, 2.4, 2.2, (150, 98, 54), "Wood", exact=True, shadow=False)
@@ -2282,6 +2282,24 @@ def clear_stages(deco):
                or prop.name in tall and in_sight(x, z, sx, sz) < S["sight"] + tall[prop.name] for sx, sz in spots):
             forget(prop)
             deco.children.remove(prop)
+    lawn.PIECES[:] = [(a, b) for a, b in lawn.PIECES if b > a]
+
+
+def clear_towers(deco):
+    """Tira do gramado de trás das bases o que ficaria dentro do prédio que cresce com o nível (bases.TOWER; Shared/LevelBook.Tower). A cerca viva
+    fica: o prédio nasce em volta dela. O sorteio já aconteceu, então o resto do mapa fica onde estava."""
+    T = bases.TOWER
+    spots = [(MAP["PlotRadius"] * math.cos(math.radians(a)), MAP["PlotRadius"] * math.sin(math.radians(a)), math.radians(a)) for a in MAP["PlotAngles"]]
+    for prop in [p for p in deco.children if p.cls == "Model" and p.name in T["room"]]:
+        x, z = small_shops._spot_of(prop)
+        room = T["room"][prop.name]
+        for px, pz, a in spots:
+            back = (x - px) * math.cos(a) + (z - pz) * math.sin(a)  # quanto atrás do centro do terreno
+            side = -(x - px) * math.sin(a) + (z - pz) * math.cos(a)
+            if T["from"] - room < back < T["to"] + room and abs(side) < T["half"] + room:
+                forget(prop)
+                deco.children.remove(prop)
+                break
     lawn.PIECES[:] = [(a, b) for a, b in lawn.PIECES if b > a]
 
 
@@ -2403,6 +2421,7 @@ def build_bases_decor(m):
     lawn.scatter(deco, "bases", lawn.SITE_BOUNDS["bases"], ko.free, ko.circle)
     clear_lawn(deco)  # o gramado limpo e o lugar dos palcos da esteira, depois de todo sorteio
     clear_stages(deco)
+    clear_towers(deco)
     m.add(deco)
 
 
@@ -3191,6 +3210,7 @@ def build_world(asset_ids=None):
     train = trem.build(m)
     import cartao  # as plaquinhas do cartão do ladrão, ao lado de cada porta: só o ponto de cada uma (não sorteia)
     m.add(cartao.build())
+    m.add(cartao.build_speed())  # e, em cima delas, a placa da velocidade mínima do lugar
     roots = [m, plots, zones, shop_folder, heists, small, posts, train]
     import trilhas  # por onde os ladrões rivais andam, com o mapa inteiro montado (não sorteia); importa world
     m.add(trilhas.build(roots))

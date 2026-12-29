@@ -24,7 +24,7 @@ return function(t)
 
 	-- quem paga pergunta ao Bonus; o cofre roubado de outro jogador fica de fora
 	local carry = t.readFile("avenida/src/ServerScriptService/Game/Carry.luau")
-	t.check(string.find(carry, 'm.Kind ~= "invasion" then Registry.Bonus.Pay(player, "Rob", m.Amount)', 1, true) ~= nil, "a entrega paga com o bônus, menos a invasão")
+	t.check(string.find(carry, 'm.Kind ~= "invasion" then Registry.Bonus.Pay(player, "Rob", value)', 1, true) ~= nil, "a entrega paga com o bônus, menos a invasão")
 	local economy = t.readFile("avenida/src/ServerScriptService/Game/Economy.luau")
 	t.eq(select(2, string.gsub(economy, "Formulas%.FarmIncome", "")), 1, "o Economy só faz a conta da renda num lugar, com o bônus")
 end

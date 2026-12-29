@@ -209,7 +209,7 @@ end
 
 -- o prêmio: o malote e o dinheiro. `left` = encostado à esquerda (senão, no meio da caixa)
 local function purse(parent: Instance, money: number, box: Box, left: boolean?)
-	local text, size, side = "$" .. PanelKit.Full(money), math.floor(box.H * 0.8), box.H + 12
+	local text, size, side = PrizeWords.Money(money), math.floor(box.H * 0.8), box.H + 12
 	local long = math.min(box.W - side - 4, Bits.Wide(text, size) + 8)
 	local x = if left then box.X else box.X + (box.W - side - 4 - long) / 2
 	PanelKit.Sticker(parent, "Bag", "malote", UDim2.fromOffset(x + side / 2, box.Y + box.H / 2 - 1), side, 5, -6)
@@ -281,6 +281,7 @@ local function mission(parent: Instance, i: number, m: any, box: Box, flat: bool
 		local text = title(m)
 		Bits.Text(card, "Title", if flat then text else (string.gsub(text, "\n", " ")), 24, { x, name - lift + S.Name + 2, wide, what }, { Font = UI.NumberFont, StrokeThickness = 2.5, Lines = if flat then 2 else 1, TextXAlignment = align })
 	end
+	-- (a meta em dinheiro e o que já veio contam em preço de loja: aqui não entra o nível da base)
 	local have = if M.Kinds[m.Kind].Shops then PanelKit.Money(m.Have) .. "/" .. PanelKit.Money(m.Goal) else m.Have .. "/" .. m.Goal
 	local _, fill = Toy.Tube(card, { Name = "Progress", Position = UDim2.fromOffset(x, bar - lift), Size = UDim2.fromOffset(wide, S.Bar), ZIndex = 3 }, C.Buy, have)
 	fill(m.Have / m.Goal)
@@ -363,7 +364,7 @@ end
 local function gifts(gift: MissionRules.Gift): { { Icon: string, Text: string, Money: boolean } }
 	local list = {}
 	if gift.Money > 0 then
-		table.insert(list, { Icon = "malote", Text = "$" .. PanelKit.Full(gift.Money), Money = true })
+		table.insert(list, { Icon = "malote", Text = PrizeWords.Money(gift.Money), Money = true })
 	end
 	for _, item in { { "Banana", "casca_banana" }, { "Smoke", "fumaca" }, { "Parts", Bits.Icon("pecas", "pecas") } } do
 		local n = (gift :: any)[item[1]]

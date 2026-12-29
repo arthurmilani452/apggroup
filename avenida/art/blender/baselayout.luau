@@ -1,7 +1,7 @@
 --[[
 	Exporta em JSON, para o Blender (Bases.py) e para o pytest (tests/test_bases.py), as peças em blocos que o PlotBuilder de
-	verdade (no Lune, pelo shim da prévia) monta para as coisas das bases que o Task 27 troca por modelos: as cercas 1 a 3
-	(com o portão), a máquina de dinheiro, a placa do dono e a esteira, cada uma no frame do modelo dela, mais as medidas do
+	verdade (no Lune, pelo shim da prévia) monta para as coisas das bases que o Task 27 troca por modelos: os muros dos oito
+	minérios (com o portão), a máquina de dinheiro, a placa do dono e a esteira, cada uma no frame do modelo dela, mais as medidas do
 	Config.PlotLook e as âncoras do terreno (do lugar gerado: rode o build.py antes).
 
 	  lune run avenida/art/blender/baselayout.luau <raiz do repositório> <saída.json>
@@ -106,9 +106,9 @@ end
 
 local fences = {}
 local heights = {}
-for level = 1, 3 do
+for level, ore in load("LevelBook").Ores do -- o muro de cada minério, no nível em que ele chega
 	heights[level] = Config.Fence[level].Height
-	local built = Shim.Build(builder, plot, 1, { House = 1, Fence = level, Farm = 1, Pistons = {} })
+	local built = Shim.Build(builder, plot, 1, { House = 1, Fence = level, Farm = ore.From, Pistons = {} })
 	table.insert(fences, {
 		level = level,
 		blocks = rows(built:FindFirstChild("Fence"), roblox.CFrame.identity),

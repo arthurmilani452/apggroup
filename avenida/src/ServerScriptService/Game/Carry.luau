@@ -27,6 +27,7 @@ local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
 local CofraoRules = require(ReplicatedStorage.Shared.CofraoRules)
 local Drops = require(ReplicatedStorage.Shared.Drops)
 local Rng = require(ReplicatedStorage.Shared.Rng)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local ShineRules = require(ReplicatedStorage.Shared.ShineRules)
 local ShopBook = require(ReplicatedStorage.Shared.ShopBook)
 local Pace = require(script.Parent.Pace)
@@ -89,6 +90,11 @@ end
 local function dataOf(player: Player): any?
 	local profile = Registry.Data and Registry.Data.Get(player)
 	return if profile then profile.Data else nil
+end
+
+-- quanto o malote vale para quem o carrega, sem os bônus (LevelRules.Bag): o registro guarda o preço da rua, ou o dinheiro da vítima
+local function worth(player: Player, m: any): number
+	return LevelRules.Bag(m, LevelRules.Level(dataOf(player)))
 end
 
 -- o quanto o malote pesa, de 0 a 1: pelo valor, ou o que o golpe disser (Load: o do Banco Cofrão cresce a cada pilha)
@@ -646,7 +652,7 @@ function Carry.Give(player: Player, m: any): (boolean, string?)
 
 	humanoid:UnequipTools() -- a arma vai para a mochila
 	humanoid.WalkSpeed = Indoors.Cap(character, carrySpeed(character, humanoid))
-	character:SetAttribute("Carrying", record.Amount)
+	character:SetAttribute("Carrying", worth(player, record)) -- quanto vale para ele: num nível alto da base, o mesmo roubo vale mais
 	character:SetAttribute("MalaFrom", nil)
 	character:SetAttribute("Mala", record.Mala) -- a mala vai na mão esquerda: cada tela a desenha (MalaHand)
 	-- este malote é uma vingança dele? O número do carimbo: "COM JUROS!" bate no saco na tela de todos (RevengeFX)
@@ -704,7 +710,7 @@ function Carry.Add(player: Player, amount: number, load: number?): boolean
 		end
 		state.bag = attachBack(state.character, state.m)
 	end
-	state.character:SetAttribute("Carrying", state.m.Amount) -- por último: é ele que acende o brilho (FX) no saco novo
+	state.character:SetAttribute("Carrying", worth(player, state.m)) -- por último: é ele que acende o brilho (FX) no saco novo
 	return true
 end
 
@@ -749,9 +755,10 @@ local function deliver(player: Player, state: Carrier)
 	local origin = "invasion"
 
 	-- o que veio das lojas rende mais para quem tem bônus (Game/Bonus); o dinheiro do cofre de outro jogador, não
-	local paid = if Registry.Bonus and m.Kind ~= "invasion" then Registry.Bonus.Pay(player, "Rob", m.Amount) else m.Amount
+	local value = worth(player, m)
+	local paid = if Registry.Bonus and m.Kind ~= "invasion" then Registry.Bonus.Pay(player, "Rob", value) else value
 	-- as páginas fechadas do álbum pagam a mais no item de vitrine, por fora do bônus (nunca no caixa)
-	paid += if m.Kind == "loot" and Registry.Album then Registry.Album.Extra(player, m.Amount) else 0
+	paid += if m.Kind == "loot" and Registry.Album then Registry.Album.Extra(player, value) else 0
 	if Registry.Economy then
 		Registry.Economy.AddWallet(player, paid)
 	end
@@ -793,7 +800,7 @@ local function deliver(player: Player, state: Carrier)
 
 	local amount = math.floor(paid)
 	if Registry.Remotes then
-		local payload: { [string]: any } = { amount = amount, base = math.floor(m.Amount), drops = drops, origin = origin, rival = m.Rival } -- base = sem o bônus; rival = de quem foi tomado
+		local payload: { [string]: any } = { amount = amount, base = math.floor(value), drops = drops, origin = origin, rival = m.Rival } -- base = sem o bônus; rival = de quem foi tomado
 		local near = if Registry.Friends and m.Kind ~= "invasion" then Registry.Friends.State(player) else nil -- nil também com o Config.Friends desligado
 		payload.friends = near and near.Ids -- o cartão conta de onde veio o a mais
 		if m.Kind == "loot" then

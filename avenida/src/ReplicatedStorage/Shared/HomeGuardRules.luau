@@ -9,7 +9,7 @@
 	  HomeGuardRules.DogName(nome)               - o texto do nome escolhido; nil = o de fábrica
 	  HomeGuardRules.Kennel() / Rest() / Door()  - onde fica a casinha (x, z, yaw); onde ele deita na frente dela; para onde ela olha
 	  HomeGuardRules.InYard(x, z)                - dentro do quintal (onde ele pega gente)
-	  HomeGuardRules.Boxes(casa)                 - o que o cachorro contorna: { x0, x1, z0, z1 }
+	  HomeGuardRules.Boxes(nível da base)        - o que o cachorro contorna: { x0, x1, z0, z1 }
 	  HomeGuardRules.Way(x, z, tx, tz, caixas)   - (x, z, direto): o próximo ponto do caminho até lá, contornando as caixas
 	  HomeGuardRules.NewDog(nível)               - o cachorro, deitado em casa
 	  HomeGuardRules.Step(dog, ask)              - um passo dele; devolve o que aconteceu (veja EVENTS)
@@ -17,6 +17,8 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelBook = require(script.Parent.LevelBook)
+local LevelRules = require(script.Parent.LevelRules)
 
 local HomeGuardRules = {}
 
@@ -95,16 +97,22 @@ end
 local FIXED: { Box } = {
 	{ 13.2, 21.6, 4.8, 13.2 },
 	{ 6.8, 26.4, 28.45, 31.35 },
-	{ -26.4, -6.8, 28.45, 31.35 },
+	{ -23.7, -9.1, 18.45, 27.15 }, -- o mostruário dos tesouros (Shared/TreasureBook.At)
 	{ -24.1, -12.1, 2, 14 },
 }
 
-function HomeGuardRules.Boxes(house: any): { Box }
-	local look = Config.PlotLook.House[math.clamp(whole(house), 1, #Config.PlotLook.House)]
+local DOOR = -2 -- a âncora Door no terreno (builder/world.py)
+function HomeGuardRules.Boxes(level: any): { Box }
 	local half = D.Kennel.Half
 	local list = table.clone(FIXED)
 	table.insert(list, { D.Kennel.X - half, D.Kennel.X + half, D.Kennel.Z - half, D.Kennel.Z + half })
-	table.insert(list, { -look.W / 2, look.W / 2, -2 - look.D, -2 })
+	for _, m in LevelRules.Masses(math.max(1, whole(level)), DOOR) do -- o barraco, ou o prédio e a portaria
+		table.insert(list, { m[1], m[2], DOOR + m[4], DOOR + m[5] })
+	end
+	if LevelRules.IsTower(math.max(1, whole(level))) then -- as colunas da portaria
+		local side = LevelBook.Porch.Side
+		table.insert(list, { -side[1], side[1], DOOR - side[2], DOOR + side[2] })
+	end
 	return list
 end
 

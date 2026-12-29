@@ -12,6 +12,7 @@
 return {
 	Looks = {
 		Club = { Tone = "Raro", Icons = { "comunidade", "mi_presentes", "presente" } },
+		Fav = { Tone = "Epico", Icons = { "favoritar", "kit_i_estrela", "mi_estrela" } },
 		Like = { Tone = "Evento", Icons = { "curtir", "cara_4" } },
 	} :: { [string]: { Tone: string, Icons: { string } } },
 	Card = {

@@ -192,6 +192,18 @@ return function(t)
 	t.eq(w.you("Board_Thieves"), "YOU: 1 heist / 1 heist more for the Top 10", "a linha VOCÊ em inglês")
 	quiet(w)
 
+	-- os números de quem está nos últimos níveis, e a linha VOCÊ no meio deles
+	w = new()
+	w.send("Now", list({ 3.5e21, 8.8e20, 4.2e17, 9.1e15, 7.5e12, 6e12, 5e12, 4e12, 3e12, 2e12 }))
+	w.send("Here", { ["5"] = { Now = 7.5e12, Thieves = 0, Time = 60 } })
+	w.start()
+	t.eq(w.lines("Board_Now"), "1 P1 $3,5Sx | 2 P2 $880Qi | 3 P3 $420Qa | 4 P4 $9,1Qa | 5 P5 $7,5T | 6 P6 $6T | 7 P7 $5T | 8 P8 $4T | 9 P9 $3T | 10 P10 $2T", "até sextilhões")
+	t.eq(w.you("Board_Now"), "VOCÊ: 5º lugar / mais $9Qa para o 4º", "e quanto falta")
+	w.send("Now", list({ 3.9e21, 8.8e20, 4.2e17, 9.1e15, 7.5e12, 6e12, 5e12, 4e12, 3e12, 2e12 }))
+	w.run(1.2)
+	t.eq(w.at("Board_Now", "Paper.Card1.Value").Text, "$3,9Sx", "o número gigante rola e chega no valor certo")
+	quiet(w)
+
 	-- 6) o que vier torto não derruba a tela
 	w = new()
 	w.data:SetAttribute("Now", "isto não é uma lista")

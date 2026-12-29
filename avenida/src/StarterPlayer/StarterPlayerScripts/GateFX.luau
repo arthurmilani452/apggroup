@@ -77,7 +77,7 @@ local function leafFrame(view: View, s: number, a: number, crooked: number): CFr
 	local hinge = CFrame.new(s * S.Hinge, 0, 0)
 	local pose = hinge * CFrame.Angles(0, Rules.Turn(s, a), 0)
 	if crooked > 0 then
-		local tilt = math.rad(S.Tilt[view.level] or 0) * crooked
+		local tilt = math.rad(S.Tilt[math.min(view.level, #S.Tilt)] or 0) * crooked
 		pose *= CFrame.new(0, S.Foot + math.max(0, LEAF * math.sin(tilt) - 0.12), 0) * CFrame.Angles(0, 0, s * tilt) * CFrame.new(0, -S.Foot, 0)
 	end
 	return view.frame * pose * hinge:Inverse()

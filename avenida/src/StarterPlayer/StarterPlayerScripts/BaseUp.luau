@@ -51,7 +51,7 @@ local random = Random.new()
 
 -- a cópia de uma peça da base: cada parte no frame do meio dela, no chão, virado como a base
 type Piece = { part: BasePart, at: Vector3, turn: CFrame, size: Vector3, x: Vector3, y: Vector3, z: Vector3 }
-type Rig = { folder: Folder, pieces: { Piece }, parts: { BasePart }, frames: { CFrame }, frame: CFrame, size: Vector3, tall: number, wide: number }
+type Rig = { folder: Folder, pieces: { Piece }, parts: { BasePart }, frames: { CFrame }, frame: CFrame, size: Vector3, tall: number, wide: number, view: { frame: CFrame, size: Vector3 }?, whole: { frame: CFrame, size: Vector3 }? } -- view = o que a câmera enquadra, se não for só a peça; whole = o prédio inteiro, no fim
 type Show = {
 	kind: string, level: number, plot: Instance, row: any, stage: string, film: boolean,
 	home: number?, -- a peça fica no salão desta base (a máquina de dinheiro, com a casa por dentro)
@@ -109,8 +109,21 @@ local function frameOf(plot: Instance, kind: string): CFrame?
 	return if anchors and anchors:IsA("BasePart") then anchors.CFrame else nil
 end
 
--- with = o que mais vai junto (o monte de sacos do ladrão)
-local function rigOf(plot: Instance, kind: string, with: Instance?): Rig?
+-- a base subindo de nível: só entram na festa as peças que chegam agora (ou as que vão embora, na cópia da antiga)
+local function picked(kind: string, source: Instance, d: Instance, level: number, old: boolean): boolean
+	if kind ~= "Level" then
+		return true
+	end
+	local floor = d:FindFirstAncestorWhichIsA("Model")
+	local extra = tonumber(floor and floor:GetAttribute("Extra")) -- um dos pavimentos simples (Andar<n>): qual
+	while floor and floor.Parent and floor.Parent ~= source do
+		floor = floor:FindFirstAncestorWhichIsA("Model")
+	end
+	return BaseUpRules.Pick(source.Name, if floor and floor ~= source then tonumber(floor:GetAttribute("Floor")) else nil, d.Name, level, old, extra)
+end
+
+-- with = o que mais vai junto (o monte de sacos do ladrão); level e old = o nível a que a base está subindo e se esta é a cópia da antiga (picked)
+local function rigOf(plot: Instance, kind: string, with: Instance?, level: number?, old: boolean?): Rig?
 	local base, from = frameOf(plot, kind), sources(plot, kind)
 	if not base then
 		return nil
@@ -123,8 +136,8 @@ local function rigOf(plot: Instance, kind: string, with: Instance?): Rig?
 	local found: { { part: BasePart, rel: CFrame } } = {}
 	local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
 	local low = SceneKit.Low()
-	local function take(d: Instance)
-		if not d:IsA("BasePart") or d.Transparency >= 0.9 or d.Name == "Pivot" then
+	local function take(d: Instance, source: Instance)
+		if not d:IsA("BasePart") or d.Transparency >= 0.9 or d.Name == "Pivot" or not picked(kind, source, d, level or 0, old == true) then
 			return
 		end
 		local rel = base:ToObjectSpace(d.CFrame)
@@ -151,17 +164,24 @@ local function rigOf(plot: Instance, kind: string, with: Instance?): Rig?
 		table.insert(found, { part = copy, rel = rel })
 	end
 	for _, source in from do
-		take(source)
+		take(source, source)
 		for _, d in source:GetDescendants() do
-			take(d)
+			take(d, source)
 		end
 	end
 	if #found == 0 then
 		folder:Destroy()
 		return nil
 	end
-	local middle = CFrame.new((lo.X + hi.X) / 2, 0, (lo.Z + hi.Z) / 2)
-	local rig: Rig = { folder = folder, pieces = {}, parts = {}, frames = {}, frame = base * middle, size = Vector3.new(hi.X - lo.X, hi.Y, hi.Z - lo.Z), tall = 1, wide = 1 }
+	local foot = if kind == "Level" then math.max(0, lo.Y) else 0 -- o andar novo amassa em cima do de baixo, não no chão
+	local middle = CFrame.new((lo.X + hi.X) / 2, foot, (lo.Z + hi.Z) / 2)
+	local rig: Rig = { folder = folder, pieces = {}, parts = {}, frames = {}, frame = base * middle, size = Vector3.new(hi.X - lo.X, hi.Y - foot, hi.Z - lo.Z), tall = 1, wide = 1 }
+	local view = B.Kinds.Level.View
+	if kind == "Level" then
+		local see = BaseUpRules.View(hi.Y)
+		rig.view = { frame = base * CFrame.new(0, see.low, -14), size = Vector3.new(view[1], see.tall, view[2]) }
+		rig.whole = if see.whole then { frame = base * CFrame.new(0, 0, -14), size = Vector3.new(view[1], see.whole, view[2]) } else nil
+	end
 	for i, f in found do
 		local rel = middle:ToObjectSpace(f.rel)
 		rig.pieces[i] = { part = f.part, at = rel.Position, turn = rel.Rotation, size = f.part.Size, x = rel.RightVector, y = rel.UpVector, z = rel.LookVector }
@@ -220,13 +240,16 @@ local function cover(show: Show)
 		end
 	end
 	for _, source in list do
-		hide(show, source)
-		for _, d in source:GetDescendants() do
-			hide(show, d)
+		local function veiled(d: Instance)
+			if picked(show.kind, source, d, show.level, false) then
+				hide(show, d)
+			end
 		end
-		table.insert(show.links, source.DescendantAdded:Connect(function(d)
-			hide(show, d)
-		end))
+		veiled(source)
+		for _, d in source:GetDescendants() do
+			veiled(d)
+		end
+		table.insert(show.links, source.DescendantAdded:Connect(veiled))
 	end
 end
 
@@ -407,9 +430,10 @@ local function step(show: Show, t: number)
 end
 
 -- a câmera: olha a peça de frente, meio de lado, pelo primeiro lado livre; vai girando e chegando perto
-local function shotOf(rig: Rig, row: any): (number) -> CFrame
-	local size = rig.size
-	local look = rig.frame.Position + Vector3.yAxis * size.Y * 0.4
+local function shotOf(rig: Rig, row: any, side: number?): ((number) -> CFrame, number) -- side = o lado já escolhido: o prédio inteiro (rig.whole), visto dali
+	local from_ = if side then rig.whole :: any else rig.view or rig
+	local size, frame = from_.size, from_.frame
+	local look = frame.Position + Vector3.yAxis * size.Y * 0.4
 	local camera = workspace.CurrentCamera
 	local screen = if camera then camera.ViewportSize else Vector2.new(16, 9)
 	local fit = math.clamp(1.25 / math.max(0.3, screen.X / math.max(1, screen.Y)), 1, 2.1) -- o celular em pé vê menos dos lados
@@ -419,11 +443,11 @@ local function shotOf(rig: Rig, row: any): (number) -> CFrame
 	params.FilterDescendantsInstances = { FX.Folder(), player.Character :: any }
 	local up = math.rad(row.Eye.Up)
 	local function toward(turn: number): Vector3
-		local flat = rig.frame:VectorToWorldSpace(Vector3.new(math.sin(turn), 0, math.cos(turn)))
+		local flat = frame:VectorToWorldSpace(Vector3.new(math.sin(turn), 0, math.cos(turn)))
 		return flat * math.cos(up) + Vector3.yAxis * math.sin(up)
 	end
 	local best, bestTurn = -1, 0
-	for _, turn in TURNS do
+	for _, turn in if side then { side } else TURNS do
 		-- de fora para dentro: as caixas da própria peça não contam como parede
 		local dir = toward(math.rad(turn))
 		local near = look + dir * (math.max(size.X, size.Z) * 0.6)
@@ -441,7 +465,7 @@ local function shotOf(rig: Rig, row: any): (number) -> CFrame
 		local eased = u * u * (3 - 2 * u)
 		local turn = from + math.rad(B.Drift) * (eased - 0.5) * (if bestTurn < 0 then 1 else -1)
 		return CFrame.lookAt(look + toward(turn) * far * (1 - B.Push * eased), look)
-	end
+	end, bestTurn
 end
 
 -- a primeira cerca não tem antiga para tremer: começa já no fim do tremor
@@ -577,18 +601,24 @@ local function wait_(show: Show)
 	if current == show then
 		current = nil
 	end
-	PanelKit.Toast("MINT_HOME", "good")
+	PanelKit.Toast(if show.kind == "Level" then "BASE_GREW" else "MINT_HOME", "good")
+end
+
+-- a peça está noutro lugar: a máquina no salão com a pessoa na rua, ou a base crescendo lá fora com a pessoa dentro de casa
+local function awayFrom(show: Show): boolean
+	local at = player:GetAttribute("HomeIn")
+	return if show.kind == "Level" then at ~= nil else show.home ~= nil and at ~= show.home
 end
 
 local function begin(show: Show)
 	local still = SceneKit.Still()
-	local away = show.home ~= nil and player:GetAttribute("HomeIn") ~= show.home
-	show.new = if still then nil else rigOf(show.plot, show.kind)
+	local away = awayFrom(show)
+	show.new = if still then nil else rigOf(show.plot, show.kind, nil, show.level, false)
 	if not show.new then -- "menos movimento" (ou a base sem modelo): a peça já trocou; só a luz e o som
-		local rig = rigOf(show.plot, show.kind)
+		local rig = rigOf(show.plot, show.kind, nil, show.level, false)
 		finish(show)
 		if away then
-			PanelKit.Toast("MINT_HOME", "good")
+			PanelKit.Toast(if show.kind == "Level" then "BASE_GREW" else "MINT_HOME", "good")
 		elseif rig then
 			impact(show, rig)
 		end
@@ -596,7 +626,7 @@ local function begin(show: Show)
 		return
 	end
 	if away then
-		if not visit(show) then
+		if show.kind == "Level" or not visit(show) then
 			wait_(show)
 		end
 		return
@@ -606,13 +636,19 @@ local function begin(show: Show)
 		run(show, 0)
 		return
 	end
-	local eye, total, t0 = shotOf(show.new :: Rig, show.row), BaseUpRules.Total() + B.Blend - early(show), os.clock()
+	local new = show.new :: Rig
+	local eye, side = shotOf(new, show.row)
+	local all = if new.whole then shotOf(new, show.row, side) else nil -- o prédio inteiro, no fim
+	local pull = if all then show.row.Pull else 0
+	local total, t0 = BaseUpRules.Total() + pull + B.Blend - early(show), os.clock()
 	local filmed = Cutscenes.Film(function(): (CFrame?, number?)
 		local t = os.clock() - t0
 		if t > total then
 			return nil, nil
 		end
-		return quake(eye(t / total), t, t - B.Blend - BaseUpRules.Land() + early(show)), B.Fov
+		local beat = t - B.Blend + early(show)
+		local at = eye(math.min(1, t / (total - pull)))
+		return quake(if all then at:Lerp(all(1), BaseUpRules.Back(beat, pull)) else at, t, beat - BaseUpRules.Land()), B.Fov
 	end, {
 		blend = B.Blend, out = B.Out, keep = KEEP,
 		skip = function()
@@ -627,6 +663,9 @@ end
 local function launch(show: Show)
 	show.film = show.film or BaseUpRules.Film(show.kind, show.level)
 	local away = show.home ~= nil and player:GetAttribute("HomeIn") ~= show.home -- da rua a câmera vai ao salão em qualquer nível
+	if show.kind == "Level" and player:GetAttribute("HomeIn") then
+		show.film = false
+	end
 	if show.stage == "waiting" then
 		return -- comprou de novo com o painel aberto: a mesma festa, com a peça mais nova
 	end
@@ -703,8 +742,9 @@ function BaseUp.Before(kind: string, _: string?, state: any): ((boolean) -> ())?
 	end
 	if not show then
 		show = open(kind, plot)
+		;(show :: Show).level = BaseUpRules.Level(kind, state) + 1
 		if not SceneKit.Still() then
-			(show :: Show).old = rigOf(plot, kind)
+			(show :: Show).old = rigOf(plot, kind, nil, (show :: Show).level, true)
 		end
 		if kind == "Farm" then
 			MintFX.Hold(plot)
@@ -754,7 +794,7 @@ local function arrived()
 		return
 	end
 	stand(show)
-	if player:GetAttribute("HomeIn") ~= show.home or show.stage ~= "later" then
+	if awayFrom(show) or show.stage ~= "later" then
 		return
 	end
 	show.stage = "entering"
@@ -764,7 +804,7 @@ local function arrived()
 	if later ~= show then
 		return
 	end
-	if player:GetAttribute("HomeIn") ~= show.home then
+	if awayFrom(show) then
 		show.stage = "later"
 		return
 	end
@@ -786,7 +826,7 @@ function BaseUp.Play(kind: string, level: number, film: boolean?): boolean
 	local show = open(kind, plot)
 	show.level, show.film = level, film == true
 	if not SceneKit.Still() then
-		show.old = rigOf(plot, kind)
+		show.old = rigOf(plot, kind, nil, level, true)
 	end
 	if kind == "Farm" then
 		MintFX.Hold(plot)

@@ -128,6 +128,7 @@ local AssetIds: { [string]: string } = {
 	corrida = "rbxassetid://107794410285077",
 	coxinha = "rbxassetid://88729991433455",
 	curtir = "rbxassetid://85709020903936",
+	favoritar = "",
 	danca = "rbxassetid://121487928768227",
 	decod_comum = "rbxassetid://126308764319650",
 	decod_epico = "rbxassetid://117184215431297",

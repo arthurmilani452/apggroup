@@ -2,13 +2,13 @@
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
 local HomeGuardRules = require(script.Parent.HomeGuardRules)
+local LevelRules = require(script.Parent.LevelRules)
 local MintLook = require(script.Parent.MintLook)
-local TreadmillRules = require(script.Parent.TreadmillRules)
 
 local PurchaseRules = {}
 
--- a Velocidade saiu (parte D, D-1): a esteira ("Treadmill") compra o próximo tier, guardado em profile.Treadmill.Tier
-local LEVELS = { House = true, Fence = true, Farm = true, Stamina = true }
+-- a base sobe inteira por um nível só ("Level", Shared/LevelRules): casa, cercado, máquina e esteira não se compram mais uma por uma
+local LEVELS = { Stamina = true }
 -- os guardas da casa: o nível fica em profile.Guards
 local GUARDS = { Dog = true, Guard = true }
 
@@ -27,14 +27,14 @@ end
 -- devolve (ok, custo, motivo)
 function PurchaseRules.Validate(profile, kind: string, id: string?)
 	local money, parts = 0, 0
-	if LEVELS[kind] then
-		local cost = Formulas.UpgradeCost(kind, (profile[kind] or 0) + 1)
+	if kind == "Level" then
+		local cost = Formulas.UpgradeCost(kind, LevelRules.Level(profile) + 1)
 		if cost == nil then
 			return false, nil, "MAX_LEVEL"
 		end
 		money = cost
-	elseif kind == "Treadmill" then
-		local cost = Formulas.UpgradeCost(kind, TreadmillRules.TierOf(profile) + 1)
+	elseif LEVELS[kind] then
+		local cost = Formulas.UpgradeCost(kind, (profile[kind] or 0) + 1)
 		if cost == nil then
 			return false, nil, "MAX_LEVEL"
 		end
@@ -122,17 +122,12 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 	profile.Wallet = math.max(0, profile.Wallet - cost.Money)
 	profile.Parts = math.max(0, profile.Parts - cost.Parts)
 	-- nível ou contador ausente conta como 0 (o Validate já tratou assim): nunca dá erro depois de cobrar
-	if LEVELS[kind] then
+	if kind == "Level" then
+		profile.Farm = LevelRules.Level(profile) + 1
+		profile.MintLook = 0 -- a máquina nova aparece na hora (o visual dá para escolher de novo)
+		LevelRules.Raise(profile)
+	elseif LEVELS[kind] then
 		profile[kind] = (profile[kind] or 0) + 1
-		if kind == "Farm" then
-			profile.MintLook = 0 -- melhorou: a máquina nova aparece na hora (o visual dá para escolher de novo)
-		end
-	elseif kind == "Treadmill" then
-		local tier = TreadmillRules.TierOf(profile) + 1
-		if type(profile.Treadmill) ~= "table" then
-			profile.Treadmill = { Tier = 1, Level = 0, Bar = 0 }
-		end
-		profile.Treadmill.Tier = tier
 	elseif GUARDS[kind] then
 		local guards = HomeGuardRules.Clean(profile.Guards)
 		guards[kind] += 1

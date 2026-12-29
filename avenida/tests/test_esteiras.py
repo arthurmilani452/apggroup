@@ -22,6 +22,7 @@ COUNT = 15
 NAMES = [f"Esteira{n}" for n in range(1, COUNT + 1)]
 MOVES = {"Gira", "Sobe", "PiscaA", "PiscaB", "Fogo"}
 CONFIG = open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Config.luau"), encoding="utf-8").read()
+LIVES = open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "TreadmillLives.luau"), encoding="utf-8").read()
 STRINGS = open(os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared", "Strings.luau"), encoding="utf-8").read()
 
 

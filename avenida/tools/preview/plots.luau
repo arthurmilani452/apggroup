@@ -2,7 +2,9 @@
 	Monta as 7 bases do lugar com o PlotBuilder EMBUTIDO no lugar (o mesmo código que o servidor roda) e
 	escreve as peças no formato do export.py, para a prévia mostrar as casas, cercas, farm e pistões.
 
-	  lune run avenida/tools/preview/plots.luau <lugar.rbxlx> <saída.json> [<pasta dos FBX>] [vizinhos=2,3,5]
+	  lune run avenida/tools/preview/plots.luau <lugar.rbxlx> <saída.json> [<pasta dos FBX>] [vizinhos=2,3,5] [niveis=1,3,5,6,10,14,30]
+
+	niveis (export.py --niveis=...): o nível da base (Shared/LevelBook) dos terrenos 1, 2, 3...; sem ele, os do LEVELS abaixo.
 
 	vizinhos (export.py --vizinhos=2,3,5): estes terrenos saem como a casa de quem está fora do jogo (Game/Neighbors), com a placa do portão.
 
@@ -10,12 +12,12 @@
 	(só a peça Pivot): o PlotBuilder monta a casa como no jogo com o modelo (a estrutura quase invisível, sem enfeites em
 	blocos, as luzes da planta) e o JSON ganha swaps = [{ name, model, pos, yaw, scale, colors, alphas }] no frame da casa
 	(o mesmo formato das âncoras do export.py): a prévia põe o FBX ali. Task 27: o mesmo para os outros modelos que o
-	PlotBuilder troca na hora (Cerca1..3, Farm, Esteira1..15, Maquina1..15, Porta e as travas), cada um no frame em que o PlotBuilder o
+	PlotBuilder troca na hora (Muralha1..8 e PortaoMinerio1..8, Farm, Esteira1..15, Maquina1..15, Porta e as travas), cada um no frame em que o PlotBuilder o
 	pôs (o pivô do clone); a tela do alambrado o alpha da tela, a porta a cor da casa e o portão desenhado na cerca some (o Portao<n> fica no
 	lugar). As travas saem na ordem das vagas (slot), e as de um terreno sendo invadido com o movimento de recolhidas, a porta de escancarada e o
 	portão de arrombado (moves, o que o DoorFX e o GateFX fazem na tela).
 
-	Cada terreno ganha um nível diferente (LEVELS abaixo): do Barraco sem cerca (1) ao Sobrado com muro (4).
+	Cada terreno ganha um nível diferente (LEVELS abaixo): do Barraco com cerca de madeira (1) ao Sobrado com muro (4).
 	O terreno 6 aparece sendo invadido (Open: porta girada, travas recolhidas e portão quebrado, com as contas do
 	Invasion), para ver a base aberta.
 	Lugar antigo (outro PlotBuilder) também serve: é assim que a prévia "antes" sai do commit anterior.
@@ -94,6 +96,13 @@ end
 for n = 1, 4 do
 	table.insert(RUNTIME, "VitrineTesouro" .. n) -- o mostruário dos tesouros de cada casa (Shared/TreasureBook)
 end
+for n = 1, 8 do -- os oito minérios (Shared/LevelBook)
+	table.insert(RUNTIME, "Muralha" .. n)
+	table.insert(RUNTIME, "PortaoMinerio" .. n)
+	table.insert(RUNTIME, "Predio" .. n)
+	table.insert(RUNTIME, "Andar" .. n) -- o pavimento de cada nível dentro do minério
+	table.insert(RUNTIME, "Portaria" .. n)
+end
 for n = 0, 5 do
 	table.insert(RUNTIME, "CasinhaCao" .. n) -- a casinha do cachorro de cada nível (Config.HomeGuards)
 end
@@ -134,6 +143,28 @@ local builder, load = Shim.Load(sources, if #models:GetChildren() > 0 then model
 local Config = load("Config")
 local glass = sources.HouseLayout and load("HouseLayout").GlassAlpha
 local GateRules = sources.GateRules and load("GateRules")
+local LevelRules = sources.LevelRules and load("LevelRules")
+local LevelBook = sources.LevelBook and load("LevelBook")
+for _, arg in args do
+	local i = 0
+	for n in string.gmatch(string.match(arg, "^niveis=([%d,]+)$") or "", "%d+") do
+		i += 1
+		LEVELS[i].Farm, LEVELS[i].House = tonumber(n) :: number, 1
+	end
+end
+for _, level in if LevelRules then LEVELS else {} do
+	LevelRules.Raise(level)
+end
+-- as peças do modelo que o nível ainda não deu somem da prévia, como o PlotBuilder faz
+local function unseen(name: string, step: number, top: boolean): { [string]: number }
+	local alphas = {}
+	for part in centers[name] or {} do
+		if not LevelRules.Keeps(part, step, top) then
+			alphas[part] = 1
+		end
+	end
+	return alphas
+end
 local plots = game:GetService("Workspace"):FindFirstChild("Plots")
 local parts, lights, info, swaps, texts = {}, {}, {}, {}, {}
 
@@ -414,6 +445,74 @@ for _, plot in plots:GetChildren() do
 				alphas = alphas,
 			})
 		end
+		local function broken(name: string) -- o portão que acabou de entrar, arrombado
+			local sum, n = { 0, 0, 0 }, 0
+			for part, at in centers[name] or { PertoCadeado_ = { 0, 1.5, 0.4 } } do
+				if string.find(part, "Cadeado_", 1, true) then
+					n += 1
+					for k = 1, 3 do
+						sum[k] += at[k]
+					end
+				end
+			end
+			swaps[#swaps].moves = Shim.GateMoves(Config, GateRules, data.Fence, { sum[1] / n, sum[2] / n, sum[3] / n })
+		end
+		if built and LevelRules then
+			local _, _, step = LevelRules.Ore(data.Farm)
+			local tower = built:FindFirstChild("Tower")
+			for _, m in if tower then tower:GetChildren() else {} do
+				local clone = m:FindFirstChild(m.Name)
+				if clone then
+					local top = #LevelRules.Floors(data.Farm) == m:GetAttribute("Floor") - 1 or m:GetAttribute("Floor") == 1
+					local lift = 0
+					for _, f in if top then LevelRules.Floors(data.Farm) else {} do
+						lift = f.More * LevelBook.Tower.Extra
+					end
+					swap(m.Name, clone, "Tower/" .. m.Name, {}, unseen(m.Name, m:GetAttribute("Step"), top and lift == 0))
+					if top and lift > 0 then -- o telhado, que sobe com os pavimentos: outra troca, só com ele
+						local alphas = unseen(m.Name, m:GetAttribute("Step"), true)
+						for part in centers[m.Name] or {} do
+							if string.sub(part, 1, 4) ~= "Topo" then
+								alphas[part] = 1
+							end
+						end
+						swap(m.Name, clone, "Tower/" .. m.Name .. "/Topo", {}, alphas)
+						swaps[#swaps].pos[2] += lift
+					end
+				end
+				for _, extra in m:GetChildren() do
+					if string.sub(extra.Name, 1, 5) == "Andar" then
+						swap(extra.Name, extra, "Tower/" .. m.Name .. "/" .. extra.Name, {}, {})
+					end
+				end
+			end
+			local wall = built:FindFirstChild("Fence")
+			for _, clone in if wall then wall:GetChildren() else {} do
+				if string.sub(clone.Name, 1, 8) == "Muralha" .. data.Fence then
+					local alphas = unseen(clone.Name, step, false)
+					for part in centers[clone.Name] or {} do
+						if LevelRules.CrossesBack(data.Farm) and string.sub(part, 1, 6) == "Fundo_" then
+							alphas[part] = 1
+						end
+					end
+					swap(clone.Name, clone, "Fence/" .. clone.Name, {}, alphas)
+				end
+			end
+			local porch = built:FindFirstChild("Portaria" .. data.Fence)
+			if porch then
+				local alphas, stake = unseen(porch.Name, step, false), plot:FindFirstChild("Stake")
+				alphas.Vidro = LevelBook.Glass
+				local c = if stake then stake.Color else nil
+				swap(porch.Name, porch, "Portaria/" .. porch.Name, if c then { Cor = ("%02X%02X%02X"):format(c.R * 255 + 0.5, c.G * 255 + 0.5, c.B * 255 + 0.5) } else {}, alphas)
+			end
+			local leaves = built:FindFirstChild("Gate") and built.Gate:FindFirstChild("PortaoMinerio" .. data.Fence)
+			if leaves then
+				swap(leaves.Name, leaves, "Gate/" .. leaves.Name, {}, unseen(leaves.Name, step, false))
+				if data.Open then
+					broken(leaves.Name)
+				end
+			end
+		end
 		if built then
 			local fence = built:FindFirstChild("Fence")
 			local cerca = fence and fence:FindFirstChild("Cerca" .. data.Fence)
@@ -438,16 +537,7 @@ for _, plot in plots:GetChildren() do
 					local clear = if data.Fence == 2 then { ["FolhaE_" .. mesh] = look.MeshAlpha, ["FolhaD_" .. mesh] = look.MeshAlpha } else {}
 					swap(portao.Name, portao, "Gate/" .. portao.Name, {}, clear)
 					if data.Open then
-						local sum, n = { 0, 0, 0 }, 0
-						for name, at in centers[portao.Name] or { PertoCadeado_ = { 0, 1.5, 0.4 } } do
-							if string.find(name, "Cadeado_", 1, true) then
-								n += 1
-								for k = 1, 3 do
-									sum[k] += at[k]
-								end
-							end
-						end
-						swaps[#swaps].moves = Shim.GateMoves(Config, GateRules, data.Fence, { sum[1] / n, sum[2] / n, sum[3] / n })
+						broken(portao.Name)
 					end
 				end
 			end

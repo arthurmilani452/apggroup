@@ -1,5 +1,5 @@
-"""O mostruário dos tesouros na frente da base (Shared/TreasureBook, art/blender/Tesouros.py): os lugares e a plaquinha do modelo são os do jogo, tudo fica do lado de
-fora do muro, longe do caminho do portão e da esteira do vizinho, e as caixas que seguram o corpo cabem no modelo."""
+"""O mostruário dos tesouros no quintal da base (Shared/TreasureBook, art/blender/Tesouros.py): os lugares e a plaquinha do modelo são os do jogo, tudo fica do lado de
+DENTRO do muro (29/12, pedido do dono), longe do caminho do portão, com lugar para parar na frente, e as caixas que seguram o corpo cabem no modelo."""
 import json
 import math
 import os
@@ -10,6 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 AVENIDA = os.path.dirname(HERE)
 SHARED = os.path.join(AVENIDA, "src", "ReplicatedStorage", "Shared")
 sys.path.insert(0, os.path.join(AVENIDA, "art", "blender"))
+sys.path.insert(0, os.path.join(AVENIDA, "builder"))
+import bases  # noqa: E402
 
 BOOK = open(os.path.join(SHARED, "TreasureBook.luau"), encoding="utf-8").read()
 CONFIG = open(os.path.join(SHARED, "Config.luau"), encoding="utf-8").read()
@@ -63,11 +65,16 @@ def test_the_items_do_not_touch_each_other():
                 assert abs(a[0] - b[0]) >= w or abs(a[2] - b[2]) >= d, (name, a, b)
 
 
-def test_it_stands_outside_the_wall_and_off_the_paths():
-    depth, width = (float(re.search(rf"\b{k} = ({NUMBER})", CONFIG).group(1)) for k in ("PlotDepth", "PlotWidth"))
+def test_it_stands_inside_the_wall_and_off_the_paths():
+    Y = bases.YARD
+    u, w, su, sw = Y["treasure"]
+    wall = 34 - 0.5  # a âncora Gate, menos meio muro
+    floor = Y["pads"]["FarmPad"]
+    assert w - sw / 2 > floor[1] + floor[3] / 2 and w + sw / 2 < bases.LINES["front"] - bases.LINES["width"]
     x, z = (float(v) for v in re.search(rf"At = \{{ X = ({NUMBER}), Z = ({NUMBER}) \}}", BOOK).groups())
     for name, row in models().items():
-        assert z + row["min"][2] > depth / 2 + 0.5, (name, "encosta no muro")
+        assert u - su / 2 <= x + row["min"][0] and x + row["max"][0] <= u + su / 2, (name, "fora do piso")
+        assert w - sw / 2 <= z + row["min"][2] and z + row["max"][2] <= w + sw / 2, (name, "fora do piso")
         assert x + row["max"][0] < -5.5, (name, "no caminho do portão")
-        assert x + row["min"][0] > -width / 2, (name, "passa do terreno")
+        assert wall - (z + row["max"][2]) > 5, (name, "sem lugar para parar na frente")
         assert math.hypot(row["size"][0], row["size"][2]) < 18, name

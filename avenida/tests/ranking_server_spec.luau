@@ -5,6 +5,7 @@ local luau = require("@lune/luau")
 return function(t)
 	local Ranking = t.require("ServerScriptService/Game/Ranking")
 	local Config = t.require("ReplicatedStorage/Shared/Config")
+	local Rules = t.require("ReplicatedStorage/Shared/RankingRules")
 	local C = Config.Ranking
 	local MONDAY = 1797811200 + 3 * 3600 -- 2026-12-21 00:00 de Brasília: começa a semana 2026-52
 	local WEEK = C.ThievesPrefix .. "2026-52"
@@ -253,6 +254,32 @@ return function(t)
 	w.sent = {}
 	w.sys.Live()
 	t.eq(order("Now") .. " " .. order("Time"), "1,50,51,2 1,50,2", "quem saiu fica no painel com o último valor")
+
+	-- a riqueza de quem está nos últimos níveis (quatrilhões, quintilhões e sextilhões) não cabe no placar do Roblox: guardada comprimida, volta igual, na
+	-- ordem certa, junto com quem tem pouco e com o que o servidor sabe ao vivo
+	w = world()
+	w.stores[C.NowStore] = { ["50"] = Rules.Pack(8.8e20), ["51"] = 900, ["52"] = Rules.Pack(4.2e17), ["53"] = 7.5e12 }
+	a, b = join(w, 1, 3.4e21, 1e20), join(w, 2, 9.1e15)
+	w.sys.WriteAll()
+	for _, id in { "1", "2" } do
+		local kept = w.stores[C.NowStore][id]
+		t.check(kept % 1 == 0 and kept > 1e15 and kept < 9.2e18, "um inteiro que cabe: " .. id .. " = " .. kept)
+	end
+	w.players = {}
+	w.sys.ReadAll()
+	local function money(): string
+		local said = {}
+		for i, row in w.published.Now do
+			said[i] = row.Id .. " " .. Rules.Short(row.Value)
+		end
+		return table.concat(said, " | ")
+	end
+	t.eq(money(), "1 $3,5Sx | 50 $880Qi | 52 $420Qa | 2 $9,1Qa | 53 $7,5T | 51 $900", "lido do placar: a ordem e o valor certos")
+	w.players = { a, b }
+	b.profile.Data.Wallet = 4e21
+	w.sys.Live()
+	t.eq(money(), "2 $4Sx | 1 $3,5Sx | 50 $880Qi | 52 $420Qa | 53 $7,5T | 51 $900", "e ao vivo quem passou sobe")
+	t.eq(w.here["1"].Now, 3.5e21, "o valor inteiro para a linha VOCÊ")
 
 	-- o boneco: cada leitura pede de novo (a roupa pode ter falhado), e o nome fica guardado: só o que falhou é pedido de novo
 	w = world()

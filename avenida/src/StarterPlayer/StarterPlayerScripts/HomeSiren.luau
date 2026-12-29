@@ -20,6 +20,8 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LevelBook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LevelBook"))
+local LevelRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LevelRules"))
 local FX = require(script.Parent:WaitForChild("FX"))
 
 local HomeSiren = {}
@@ -90,6 +92,12 @@ local function ridge(plot: Instance, aside: boolean): (CFrame?, boolean)
 			tip = at.Y + part.Size.Y / 2
 			down = if aside then anchors.CFrame.Rotation * Vector3.new(0, -part.Size.Y * ASIDE, part.Size.Z * ASIDE) else down
 		end
+	end
+	local base = tonumber(plot:GetAttribute("BaseLevel")) or 1
+	local door = anchors:FindFirstChild("Door")
+	if n == 0 and house and LevelRules.IsTower(base) and door and door:IsA("Attachment") then -- o prédio: em cima da portaria, à vista de quem está no portão
+		local P = LevelBook.Porch
+		return anchors.CFrame * CFrame.new(door.Position.X + P.Perch[1], P.H + LIFT, door.Position.Z + P.Perch[2]), true
 	end
 	local at = if n > 0 then Vector3.new(sum.X / n, tip + LIFT, sum.Z / n) else anchors.CFrame.Position + Vector3.new(0, 12, 0)
 	return CFrame.new(at + down) * anchors.CFrame.Rotation, n > 0

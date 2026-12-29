@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 local TreadmillPlay = require(ReplicatedStorage.Shared.TreadmillPlay)
 local TreadmillRules = require(ReplicatedStorage.Shared.TreadmillRules)
@@ -67,6 +68,7 @@ local function defaultData()
 		Trail = 0, -- o começo: as notas do caminho que ele já pegou, um bit por nota (Shared/StartRules)
 		Stats = { Robberies = 0, Invasions = 0, Loot = 0, Delivered = 0, InvasionTries = 0, FirstHeistLogged = false, FirstInvasionLogged = false, ShopsRobbed = {} },
 		SaveSeq = 0,
+		Levels = 0, -- os 30 níveis da base (LevelRules.Migrate): 1 = o que ele tinha comprado separado já virou nível
 		Week = { Key = "", Earned = 0, Heists = 0 }, -- ranking: o que ganhou e quantos roubos entregou na semana Key (RankingRules zera os dois na semana nova)
 		-- a loja de Robux: o skate escolhido, festas pagas a dar, os recibos, o turbo que resta (s), se o turbo do kit já entrou, a roupa e o rastro
 		-- escolhidos e o dia em que pediu para não ver mais ofertas (StoreRules)
@@ -145,6 +147,8 @@ local function reconcile(data: any)
 	fill(data, defaultData())
 	data.Toys = TreadmillPlay.Clean(data.Toys)
 	TreadmillRules.Migrate(data) -- D-1: o Speed antigo vira níveis da esteira (só com Speed > 0; rodar de novo não muda nada)
+	LevelRules.Migrate(data) -- casa, cercado, máquina e esteira compradas uma por uma viram o nível da base (uma vez na vida)
+	LevelRules.Raise(data)
 	return data
 end
 

@@ -181,7 +181,17 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            # os mini-jogos da esteira: o quadro dos seis botões e as coisas do cofre-porco, dos bueiros, do guindaste e do feixe
            "Minijogos",
            # as outras duas da mesma leva, a do Deserto e a da Cidade Neon, e quem atende nelas
-           "LojaFosseis", "LojaTenis", "AtendentesNovosB"]
+           "LojaFosseis", "LojaTenis", "AtendentesNovosB",
+           # a velocidade mínima de cada lugar, em cima da plaquinha do cartão
+           "PlacaVelocidade",
+           # o prédio que cresce atrás da casa: um andar para cada minério dos 30 níveis da base (Shared/LevelBook)
+           "Predios",
+           # o muro e o portão de cada minério da base (Shared/LevelBook): um desenho para cada um dos oito
+           "Muralhas",
+           # o pavimento que cada nível põe a mais no prédio da base, entre um minério e outro
+           "Andares",
+           # a portaria do prédio, uma por minério da Pedra em diante
+           "Portarias"]
 
 # os que não fazem modelo: o movimento das armas, que vira o Shared/WeaponClips.luau, e o do skate, o Shared/SkateMoves.luau
 MOVES = ["Golpes", "Manobras"]

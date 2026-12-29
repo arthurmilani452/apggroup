@@ -1,6 +1,7 @@
 --[[
-	ClubCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os dois cartõezinhos da comunidade (Shared/ClubLook), no canto da nota rápida, um por visita:
+	ClubCard (ModuleScript em StarterPlayer > StarterPlayerScripts): os três cartõezinhos da comunidade (Shared/ClubLook), no canto da nota rápida:
 	  "Club"  o convite: a caixa de presente com a patinha, o que vem nela e o botão ENTRAR, que abre a janela do Roblox (Club.Press);
+	  "Fav"   o de favoritar o jogo: FAVORITAR abre a janela do Roblox. Sem prêmio também;
 	  "Like"  o lembrete de curtir, com a mãozinha e o BELEZA!. Sem prêmio e sem pergunta: o jogo não vê quem curtiu, e vai igual para todo mundo.
 	Quem diz que é a hora é o servidor (Game/Club, no aviso da entrega); aqui ele espera a tela ficar livre, como a nota rápida, e sai na hora se começou
 	perseguição, roubo, cena ou painel. Fecha no X, no botão e num toque fora; ninguém tocou: some sozinho.
@@ -39,7 +40,7 @@ local C = UI.Colors
 local U = ClubLook.Card
 local NAME = ClubCard.Name
 local LEFT = Enum.TextXAlignment.Left
-local WORDS = { Club = { Title = "CLUB_ASK", Go = "CLUB_JOIN" }, Like = { Title = "LIKE_ASK", Go = "LIKE_OK" } } :: { [string]: { Title: string, Go: string } }
+local WORDS = { Club = { Title = "CLUB_ASK", Go = "CLUB_JOIN" }, Like = { Title = "LIKE_ASK", Go = "LIKE_OK", Say = "LIKE_SAY" }, Fav = { Title = "FAV_ASK", Go = "FAV_GO", Say = "FAV_SAY" } } :: { [string]: { Title: string, Go: string, Say: string? } }
 
 local player = Players.LocalPlayer
 local waiting = false
@@ -54,9 +55,35 @@ local function wanted(kind: string): boolean
 	return kind ~= "Club" or (Club.Mine() == false and Club.View() ~= nil)
 end
 
-local function tell(kind: string)
+local function tell(what: string, kind: string?)
 	task.spawn(pcall, function()
-		(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Club", 20) :: any):InvokeServer("Seen", kind)
+		(ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Club", 20) :: any):InvokeServer(what, kind)
+	end)
+end
+
+-- a janela de favoritar é do Roblox (AvatarEditorService): serve para os itens e também para o lugar do jogo. Quem disse sim não vê mais o cartão
+local asking = false
+local function favorite()
+	if asking or game.PlaceId == 0 then
+		return
+	end
+	asking = true
+	task.spawn(function()
+		local ok = pcall(function()
+			local service = game:GetService("AvatarEditorService")
+			local answer: RBXScriptConnection
+			answer = service.PromptSetFavoriteCompleted:Connect(function(result: Enum.AvatarPromptResult)
+				answer:Disconnect()
+				asking = false
+				if result == Enum.AvatarPromptResult.Success then
+					tell("Star")
+				end
+			end)
+			service:PromptSetFavorite(game.PlaceId, Enum.AvatarItemType.Asset, true)
+		end)
+		if not ok then
+			asking = false
+		end
 	end)
 end
 
@@ -80,8 +107,9 @@ local function write(face: Frame, kind: string, x: number)
 		Name = "Title", Position = UDim2.fromOffset(x, top), Size = UDim2.fromOffset(wide - U.Cross / 2, U.Head), TextXAlignment = LEFT, StrokeThickness = 4.5, ZIndex = 6,
 	})
 	local y = top + U.Head + 6
-	if kind == "Like" then
-		text("Say", Locale.T("LIKE_SAY"), y - 3, wide, U.SayH, { TextColor3 = C.Paper, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, StrokeThickness = 3 })
+	local say = WORDS[kind].Say
+	if say then
+		text("Say", Locale.T(say), y - 3, wide, U.SayH, { TextColor3 = C.Paper, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, StrokeThickness = 3 })
 		return
 	end
 	PanelKit.Sticker(face, "Cookie", "biscoito_ouro", UDim2.fromOffset(x + U.Chip / 2, y + U.Chip / 2 - 1), U.Chip + 4, 6, -8)
@@ -154,6 +182,8 @@ function ClubCard.Show(kind: string)
 			close()
 			if kind == "Club" then
 				Club.Press()
+			elseif kind == "Fav" then
+				favorite()
 			end
 		end
 	end)
@@ -188,7 +218,7 @@ function ClubCard.Show(kind: string)
 		end)
 	end
 	UISound.Play("UiOpen")
-	tell(kind)
+	tell("Seen", kind)
 
 	task.spawn(function()
 		while not leaving do

@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheerRules = require(Shared:WaitForChild("CheerRules"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local BodyAnim = require(script.Parent:WaitForChild("BodyAnim"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -132,7 +133,9 @@ function Cheer.On.Delivered(data: any)
 	if type(data) ~= "table" then
 		return
 	end
-	local number = CheerRules.Tier(tonumber(data.amount), data.rarity, K)
+	-- o dinheiro na escala da base dela: no nível 20 a coxinha não vira a maior festa
+	local scale = LevelRules.Loot(LevelRules.Level({ Farm = Players.LocalPlayer:GetAttribute("BaseLevel") }))
+	local number = CheerRules.Tier((tonumber(data.amount) or 0) / scale, data.rarity, K)
 	local tier = K.Tiers[number]
 	local t0 = os.clock()
 	-- o malote sai da mão logo depois do aviso; e as festas paradas esperam a pessoa parar
