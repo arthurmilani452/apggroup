@@ -2,6 +2,7 @@
 modelos com a peça Janela) e deixa as luzes dos postes apagadas; o que liga e desliga roda na tela (NightLights.luau)."""
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -83,8 +84,9 @@ def test_night_windows_are_window_sized(window_area):
     exatamente os modelos com Janela_ de janelas."""
     import swap
 
-    # o salão da casa não fica na rua, o Ferro-Velho por dentro só existe na cena de entrar, e a "janela" do MesaoArcade é o visor da fita cassete
-    small = {n for n, a in window_area.items() if a <= MAX_WINDOW_AREA and not n.startswith(("CasaDentro", "LojaSucata", "MesaoArcade"))}
+    # o salão da casa não fica na rua, o Ferro-Velho por dentro só existe na cena de entrar, a "janela" do MesaoArcade é o visor da fita cassete, o prédio das
+    # bases (os andares e os corpos) quem põe é o servidor, não uma âncora do mapa, e arma vai na mão
+    small = {n for n, a in window_area.items() if a <= MAX_WINDOW_AREA and not n.startswith(("CasaDentro", "LojaSucata", "MesaoArcade", "Andar", "Arma")) and not re.fullmatch(r"Predio\d", n)}
     assert swap.NIGHT_WINDOWS == small, (swap.NIGHT_WINDOWS ^ small, window_area)
     for name in swap.NIGHT_WINDOWS:
         assert window_area[name] <= MAX_WINDOW_AREA, (name, window_area[name])

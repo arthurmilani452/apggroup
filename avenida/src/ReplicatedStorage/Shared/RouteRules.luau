@@ -21,7 +21,7 @@ export type Door = { X: number, Z: number, Reach: number?, Gate: HeistBook.Place
 local RouteRules = {}
 
 local C = Config.Route
-local FAR = 60 -- mais longe que isto do meio da praça, quem está fora da avenida está numa base
+local FAR = C.Base
 
 local function point(x: number, z: number): Point
 	return { X = x, Z = z }
@@ -119,14 +119,16 @@ function RouteRules.Path(from: Point, to: Point, doors: { Door }): { Point }
 			add(point(C.AvenueX, 0))
 		end
 		local steps = math.max(1, math.ceil(math.abs(turn) / C.RingStep))
-		-- de uma base para a vizinha: pela frente delas, sem ir até a praça
-		local near = a and b and math.abs(turn) <= C.NearTurn and math.min(between(start, onRing(0, 0)), between(finish, onRing(0, 0))) > FAR
-		if near then
+		-- os dois do lado de fora, quase vizinhos: gap = o quanto o mais perto dos dois está longe do meio da praça
+		local gap = if a and b and math.abs(turn) <= C.NearTurn then math.min(between(start, onRing(0, 0)), between(finish, onRing(0, 0))) else 0
+		-- de uma base para a vizinha: pela frente delas, sem ir até a praça; de uma base ao Ferro-Velho: por fora da praça, sem ir até o chafariz
+		local radius = if gap > FAR then C.FrontRing elseif gap > C.Edge then C.Edge else C.Ring
+		if radius ~= C.Ring then
 			table.remove(path)
 			table.clear(into)
 		end
 		for i = 0, steps do
-			add(onRing(first + turn * i / steps, if near then C.FrontRing else C.Ring))
+			add(onRing(first + turn * i / steps, radius))
 		end
 		if not b then
 			add(point(C.AvenueX, 0))

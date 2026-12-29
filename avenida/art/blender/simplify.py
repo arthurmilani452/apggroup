@@ -18,6 +18,8 @@ DISTANCE = {"Item": None, "MuseuReliquia": None, "Cachorro": None, "Caranguejo":
             "Golfinho": None,
             # a fuga (Fuga.py) e o ranking (Ranking.py): na mão, no pé, na cabeça ou com o jogador do lado, e já dentro do limite
             "BombaFumaca": None, "CascaBanana": None, "Skate": None, "LixeiraEsconde": None, "ArbustoEsconde": None, "PainelRanking": None,
+            # os quatro painéis grandes de líderes (Lideres.py): do gramado da frente, para ler a lista inteira, a pessoa fica a uns 30 studs
+            "PainelRicos": 40, "PainelLadroes": 40, "PainelTempo": 40, "PainelQuadrilha": 40,
             "Coroa": None,
             # o Natal (Natal.py): o jogador encosta neles, e as listras de duas cores dividem a mesma beirada
             "BengalaDoce": None, "BonecoNeve": None, "GorroNatal": None, "LadraoNoel": None, "VaralNatal": None,

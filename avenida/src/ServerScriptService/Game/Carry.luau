@@ -791,6 +791,12 @@ local function deliver(player: Player, state: Carrier)
 		if not ranked then
 			warn("[Carry] Ranking.Earned falhou:", why)
 		end
+		if Registry.Ranking.Heist then -- os ladrões da semana: cada roubo entregue vale um, do caixa da Pastelaria ao Banco
+			ranked, why = pcall(Registry.Ranking.Heist, player)
+			if not ranked then
+				warn("[Carry] Ranking.Heist falhou:", why)
+			end
+		end
 	end
 	if m.Kind == "loot" then
 		origin = m.ShopId or "loot"

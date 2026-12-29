@@ -651,6 +651,7 @@ return function(t)
 		s.sys.Score(ana, "Bank")
 		t.eq(s.sys.State(ana).Place, 9, "20: entre a de 24 e a de 18")
 		t.eq(s.pub.Gangs[9].Value, 20, "e o painel daqui já mostra")
+		t.eq(s.pub.GangsHere[s.pub.Gangs[9].Id], 20, "e os pontos dos bandos daqui vão à parte, para a linha VOCÊ")
 		c.down = true
 		s.tick(C.ReadEvery)
 		t.eq(#s.pub.Gangs, C.Top, "o placar não respondeu: fica a última leitura")

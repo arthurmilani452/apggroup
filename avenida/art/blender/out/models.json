@@ -45586,6 +45586,462 @@
   "script": "Ranking.py"
  },
  {
+  "name": "PainelLadroes",
+  "triangles": 3324,
+  "limit": 4600,
+  "parts": [
+   "Cifrao_14583C",
+   "Corda_8A5A2C",
+   "Friso_A82A32",
+   "Listra_EADFC6",
+   "Malote_D9A35C",
+   "Moldura_272A3E",
+   "Nariz_E0956A",
+   "Olho_F3EEE2",
+   "Pivot",
+   "Placa_E2463C",
+   "Rosto_F2B98B",
+   "Tela_6A2447"
+  ],
+  "part_centers": {
+   "Cifrao_14583C": [
+    -10.309,
+    1.097,
+    -3.649
+   ],
+   "Corda_8A5A2C": [
+    -10.3,
+    2.6,
+    -1.9
+   ],
+   "Friso_A82A32": [
+    0.0,
+    12.122,
+    0.35
+   ],
+   "Listra_EADFC6": [
+    0.0,
+    13.581,
+    0.1
+   ],
+   "Malote_D9A35C": [
+    -10.3,
+    1.6,
+    -1.9
+   ],
+   "Moldura_272A3E": [
+    0.0,
+    11.515,
+    0.178
+   ],
+   "Nariz_E0956A": [
+    -0.0,
+    21.88,
+    -1.8
+   ],
+   "Olho_F3EEE2": [
+    0.0,
+    22.62,
+    -1.921
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_E2463C": [
+    1.753,
+    12.713,
+    0.05
+   ],
+   "Rosto_F2B98B": [
+    0.0,
+    22.5,
+    0.35
+   ],
+   "Tela_6A2447": [
+    0.0,
+    10.0,
+    0.125
+   ]
+  },
+  "min": [
+   -12.12,
+   -0.05,
+   -3.785
+  ],
+  "max": [
+   11.256,
+   26.07,
+   3.008
+  ],
+  "center": [
+   -0.432,
+   13.01,
+   -0.388
+  ],
+  "size": [
+   23.376,
+   26.12,
+   6.792
+  ],
+  "longest": 26.12,
+  "pivot": true,
+  "drawn": 3786,
+  "script": "Lideres.py"
+ },
+ {
+  "name": "PainelQuadrilha",
+  "triangles": 3468,
+  "limit": 4600,
+  "parts": [
+   "Bico_E99A22",
+   "Bochecha_EADFC6",
+   "Dobra_D9641C",
+   "Faixa_E2463C",
+   "Focinho_8A5930",
+   "Lata_27B7B4",
+   "Mastro_A9673A",
+   "Moldura_7B4DDB",
+   "Narina_272A3E",
+   "Narina_FF7FA0",
+   "Olho_F3EEE2",
+   "Pano_2FA8E8",
+   "Pano_FFCB2E",
+   "Pelo_B27A48",
+   "Pescoco_16807F",
+   "Pivot",
+   "Placa_FF8A2B",
+   "Pombo_66728E",
+   "Pombo_8E9BB5",
+   "Ponta_FFC83D",
+   "Tela_4E2C9E"
+  ],
+  "part_centers": {
+   "Bico_E99A22": [
+    3.75,
+    21.692,
+    -1.593
+   ],
+   "Bochecha_EADFC6": [
+    0.058,
+    11.712,
+    -1.743
+   ],
+   "Dobra_D9641C": [
+    0.0,
+    10.425,
+    0.1
+   ],
+   "Faixa_E2463C": [
+    -0.401,
+    11.678,
+    -0.788
+   ],
+   "Focinho_8A5930": [
+    0.0,
+    22.66,
+    -0.715
+   ],
+   "Lata_27B7B4": [
+    10.4,
+    1.31,
+    -1.9
+   ],
+   "Mastro_A9673A": [
+    0.0,
+    21.8,
+    0.75
+   ],
+   "Moldura_7B4DDB": [
+    0.0,
+    10.0,
+    0.1
+   ],
+   "Narina_272A3E": [
+    -3.258,
+    11.784,
+    -0.316
+   ],
+   "Narina_FF7FA0": [
+    -3.75,
+    21.63,
+    -1.37
+   ],
+   "Olho_F3EEE2": [
+    -0.02,
+    22.583,
+    -1.522
+   ],
+   "Pano_2FA8E8": [
+    -8.847,
+    22.755,
+    0.701
+   ],
+   "Pano_FFCB2E": [
+    0.258,
+    12.788,
+    -0.854
+   ],
+   "Pelo_B27A48": [
+    0.0,
+    22.35,
+    0.2
+   ],
+   "Pescoco_16807F": [
+    3.75,
+    20.9,
+    0.15
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_FF8A2B": [
+    0.0,
+    20.689,
+    0.15
+   ],
+   "Pombo_66728E": [
+    3.852,
+    23.722,
+    0.22
+   ],
+   "Pombo_8E9BB5": [
+    3.75,
+    22.05,
+    0.15
+   ],
+   "Ponta_FFC83D": [
+    0.0,
+    25.3,
+    0.75
+   ],
+   "Tela_4E2C9E": [
+    0.0,
+    10.535,
+    0.0
+   ]
+  },
+  "min": [
+   -11.95,
+   -0.05,
+   -2.785
+  ],
+  "max": [
+   11.806,
+   25.7,
+   2.048
+  ],
+  "center": [
+   -0.072,
+   12.825,
+   -0.369
+  ],
+  "size": [
+   23.756,
+   25.75,
+   4.833
+  ],
+  "longest": 25.75,
+  "pivot": true,
+  "drawn": 4270,
+  "script": "Lideres.py"
+ },
+ {
+  "name": "PainelRicos",
+  "triangles": 3453,
+  "limit": 4600,
+  "parts": [
+   "Dobradica_6D7C98",
+   "Dobradica_A9B7CC",
+   "Friso_FFDF7E",
+   "Moldura_FFC83D",
+   "Pe_E99A22",
+   "Pivot",
+   "Placa_1C7A50",
+   "Tela_14583C"
+  ],
+  "part_centers": {
+   "Dobradica_6D7C98": [
+    5.565,
+    8.29,
+    -0.762
+   ],
+   "Dobradica_A9B7CC": [
+    4.965,
+    7.36,
+    -1.415
+   ],
+   "Friso_FFDF7E": [
+    0.0,
+    14.239,
+    -0.145
+   ],
+   "Moldura_FFC83D": [
+    0.111,
+    10.454,
+    -1.377
+   ],
+   "Pe_E99A22": [
+    0.093,
+    10.409,
+    -1.184
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Placa_1C7A50": [
+    0.0,
+    10.405,
+    0.0
+   ],
+   "Tela_14583C": [
+    0.0,
+    10.0,
+    0.125
+   ]
+  },
+  "min": [
+   -11.804,
+   -0.05,
+   -3.804
+  ],
+  "max": [
+   11.99,
+   21.07,
+   1.75
+  ],
+  "center": [
+   0.093,
+   10.51,
+   -1.027
+  ],
+  "size": [
+   23.794,
+   21.12,
+   5.554
+  ],
+  "longest": 23.794,
+  "pivot": true,
+  "drawn": 4148,
+  "script": "Lideres.py"
+ },
+ {
+  "name": "PainelTempo",
+  "triangles": 3211,
+  "limit": 4600,
+  "parts": [
+   "Areia_FFD166",
+   "Aro_FFC83D",
+   "Costas_EADFC6",
+   "Friso_FF8A2B",
+   "Madeira_A9673A",
+   "Martelo_6D7C98",
+   "Martelo_A9B7CC",
+   "Moldura_27B7B4",
+   "Pe_16807F",
+   "Pivot",
+   "Sino_E99A22",
+   "Tela_1E3A6E",
+   "Vidro_BFE6F2"
+  ],
+  "part_centers": {
+   "Areia_FFD166": [
+    11.0,
+    1.08,
+    -1.7
+   ],
+   "Aro_FFC83D": [
+    -4.437,
+    13.55,
+    -0.302
+   ],
+   "Costas_EADFC6": [
+    0.0,
+    13.15,
+    -0.105
+   ],
+   "Friso_FF8A2B": [
+    -2.314,
+    11.593,
+    -0.305
+   ],
+   "Madeira_A9673A": [
+    11.0,
+    2.4,
+    -1.7
+   ],
+   "Martelo_6D7C98": [
+    0.0,
+    25.5,
+    0.35
+   ],
+   "Martelo_A9B7CC": [
+    0.0,
+    26.05,
+    0.35
+   ],
+   "Moldura_27B7B4": [
+    0.0,
+    13.145,
+    0.225
+   ],
+   "Pe_16807F": [
+    0.0,
+    12.446,
+    0.1
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Sino_E99A22": [
+    -4.929,
+    14.592,
+    -0.436
+   ],
+   "Tela_1E3A6E": [
+    0.0,
+    12.289,
+    0.0
+   ],
+   "Vidro_BFE6F2": [
+    11.0,
+    2.395,
+    -1.7
+   ]
+  },
+  "min": [
+   -12.637,
+   -0.05,
+   -2.92
+  ],
+  "max": [
+   12.189,
+   26.41,
+   1.75
+  ],
+  "center": [
+   -0.224,
+   13.18,
+   -0.585
+  ],
+  "size": [
+   24.826,
+   26.46,
+   4.67
+  ],
+  "longest": 26.46,
+  "pivot": true,
+  "drawn": 3898,
+  "script": "Lideres.py"
+ },
+ {
   "name": "FachadaArcade",
   "triangles": 2282,
   "limit": 2500,
@@ -84607,6 +85063,141 @@
   "longest": 103.05,
   "pivot": true,
   "drawn": 7988,
+  "script": "PracaNova.py"
+ },
+ {
+  "name": "PisoPraca2",
+  "triangles": 8377,
+  "limit": 9000,
+  "parts": [
+   "Areia_E9D6B4_Concrete",
+   "Barro_C06A4E_Concrete",
+   "Barro_E49670_Concrete",
+   "LajeA_E2D6C2_Concrete",
+   "LajeB_D8CBB6_Concrete",
+   "LajeC_EBE1CF_Concrete",
+   "Lampada_FFE296",
+   "MarmoreClaro_F6F2EA",
+   "Marmore_E4DED4",
+   "Onda_5C5A68_Concrete",
+   "OuroEscuro_E29E28_Concrete",
+   "Ouro_FFC63E",
+   "Ouro_FFC63E_Concrete",
+   "Pedra_D6CEC2_Concrete",
+   "Pivot",
+   "Rejunte_968E84_Concrete",
+   "Soleira_ECE4D4_Concrete"
+  ],
+  "part_centers": {
+   "Areia_E9D6B4_Concrete": [
+    0.0,
+    0.215,
+    0.35
+   ],
+   "Barro_C06A4E_Concrete": [
+    0.0,
+    0.202,
+    -19.41
+   ],
+   "Barro_E49670_Concrete": [
+    -3.459,
+    0.25,
+    0.0
+   ],
+   "LajeA_E2D6C2_Concrete": [
+    -16.683,
+    0.078,
+    -61.887
+   ],
+   "LajeB_D8CBB6_Concrete": [
+    -16.683,
+    0.078,
+    -63.129
+   ],
+   "LajeC_EBE1CF_Concrete": [
+    -16.683,
+    0.078,
+    -63.439
+   ],
+   "Lampada_FFE296": [
+    0.0,
+    0.265,
+    0.0
+   ],
+   "MarmoreClaro_F6F2EA": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Marmore_E4DED4": [
+    0.0,
+    0.3,
+    0.0
+   ],
+   "Onda_5C5A68_Concrete": [
+    0.0,
+    0.2,
+    0.0
+   ],
+   "OuroEscuro_E29E28_Concrete": [
+    22.684,
+    0.25,
+    -2.653
+   ],
+   "Ouro_FFC63E": [
+    0.0,
+    0.25,
+    8.975
+   ],
+   "Ouro_FFC63E_Concrete": [
+    22.684,
+    0.25,
+    2.653
+   ],
+   "Pedra_D6CEC2_Concrete": [
+    -2.851,
+    0.06,
+    -19.054
+   ],
+   "Pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "Rejunte_968E84_Concrete": [
+    0.0,
+    0.065,
+    -18.91
+   ],
+   "Soleira_ECE4D4_Concrete": [
+    0.0,
+    0.16,
+    0.0
+   ]
+  },
+  "min": [
+   -45.15,
+   -0.17,
+   -82.8
+  ],
+  "max": [
+   45.15,
+   0.35,
+   45.15
+  ],
+  "center": [
+   0.0,
+   0.09,
+   -18.825
+  ],
+  "size": [
+   90.3,
+   0.52,
+   127.95
+  ],
+  "longest": 127.95,
+  "pivot": true,
+  "drawn": 8382,
   "script": "PracaNova.py"
  },
  {

@@ -23,7 +23,9 @@ Config.Player = {
 ---------------------------------------------------------------------
 Config.Map = {
 	PlazaRadius = 45,
-	ShopBay = { 11.65, 37.2, -57.9, -31.8 }, -- a vaga do Ferro-Velho, encostada na praça do lado de fora (x0, x1, z0, z1; builder/plaza.py VAGA): quem compra ali está na praça (CombatRules.InPlaza)
+	-- a vaga do Ferro-Velho, encostada na praça do lado de fora, entre os caminhos das bases de 240 e 270 graus: três lajes (o meio, a largura, o fundo e o
+	-- giro; builder/plaza.py bay_floor). Quem compra ali está na praça (CombatRules.InPlaza)
+	ShopBay = { { X = -11.5, Z = -62.23, W = 11.51, D = 41.13, Yaw = 0 }, { X = -16.68, Z = -53.95, W = 13.29, D = 20.68, Yaw = 30 }, { X = -22.43, Z = -71.19, W = 10.34, D = 23.22, Yaw = 0 } },
 	PlotRadius = 160, -- GDD diz 140, mas terrenos de 60 a 30 graus se sobrepõem nos cantos de dentro
 	PlotWidth = 60, -- tangente (a frente olha a praça)
 	PlotDepth = 70,
@@ -2542,7 +2544,9 @@ Config.Start = {
 Config.Route = {
 	AvenueX = 45, -- a boca da avenida (Config.Map.AvenueStartX)
 	Lane = 30, Inside = 37, -- |Z| da calçada, por onde se entra e sai das lojas; dali para dentro é prédio
-	Ring = 20, -- a volta em torno do chafariz (raio 11), por dentro do Ferro-Velho (a 32)
+	Ring = 20, -- a volta em torno do chafariz (raio 11)
+	Edge = 58, -- a volta de quem não precisa passar pelo chafariz (de uma base ao Ferro-Velho, quase ao lado): por fora da praça, pela frente do balcão
+	Base = 90, -- mais longe que isto do meio da praça, quem está fora da avenida está numa base (o balcão do Ferro-Velho fica a 72)
 	RingStep = 35, -- graus de um ponto ao outro na volta
 	FrontRing = 112, NearTurn = 60, -- entre bases a até tantos graus uma da outra: pela frente delas
 	ShopX = 45, ShopZ = 63, -- o caixa: a tantos studs do Start da loja, a tantos do meio da rua
@@ -3714,7 +3718,11 @@ Config.Models = {
 	PacPizza = 111302271049253,
 	PacSapato = 79141663053093,
 	PacSorvete = 105236378788613,
+	PainelLadroes = 0,
+	PainelQuadrilha = 0,
 	PainelRanking = 127986210553781,
+	PainelRicos = 0,
+	PainelTempo = 0,
 	PalcoEsteira = 97037344275230,
 	PalmeiraImperial = 117403570490872,
 	PanoCalca = 135307668977015,
@@ -3770,6 +3778,7 @@ Config.Models = {
 	PisoPastelaria = 88738555296002,
 	PisoPosto = 120049569612509,
 	PisoPraca = 99801135454379,
+	PisoPraca2 = 0, -- a praça com a vaga do Ferro-Velho no lugar novo; enquanto for 0 aparece o PisoPraca (ModelNames)
 	PisoQuiosque = 99339159958062,
 	Pistola = 118461033566476,
 	PizzaPantufa = 110955757034634,
@@ -4699,7 +4708,8 @@ Config.Analytics = {
 	SecondsStep = 1, -- arredondamento dos segundos (primeiro assalto)
 	MinutesStep = 0.1, -- arredondamento dos minutos (sessão, primeira invasão)
 	TopNow = "top10_geral", -- ranking: entrou no Top 10 dos mais ricos
-	TopWeek = "top10_semana", -- ranking: entrou no Top 10 de quem mais ganhou na semana
+	TopWeek = "top10_semana", -- ranking: entrou no Top 10 dos ladrões da semana
+	TopTime = "top10_tempo", -- ranking: entrou no Top 10 de tempo de jogo
 	NatalGift = "natal_presente", -- Natal: abriu o presente do dia (valor: o número do presente)
 	PlazaGift = "praca_presente", -- Praça do mês: pegou o presente do dia (valor: quantos dias diferentes neste tema; campo: theme)
 	MissionDone = "missao_cumprida", MissionKit = "missao_kit", -- missões do dia (campos: kind, zone) e o prêmio de quem faz as três
@@ -4721,13 +4731,18 @@ Config.Analytics = {
 -- Dinheiro de agora = carteira + cofre. Ganho da semana = só dinheiro ganho (entrega, parte da invasão, renda da base).
 Config.Ranking = {
 	NowStore = "RicosAgora_v1", -- OrderedDataStore do dinheiro de agora: nunca mude o nome depois de publicar
-	WeekPrefix = "RicosSemana_v1_", -- mais a chave da semana (ex.: "2026-52"): um OrderedDataStore por semana
-	WriteEvery = 120, -- de quanto em quanto tempo cada servidor grava quem mudou (s)
-	ReadEvery = 180, -- de quanto em quanto tempo cada servidor lê os dois Top 10 (s)
+	ThievesPrefix = "LadroesSemana_v1_", -- os roubos entregues na semana, mais a chave dela (ex.: "2026-52"): um OrderedDataStore por semana
+	TimeStore = "TempoDeJogo_v1", -- o tempo de jogo da vida, em segundos inteiros: nunca mude o nome depois de publicar
+	WriteEvery = 60, -- de quanto em quanto tempo cada servidor grava quem mudou (s)
+	-- de quanto em quanto tempo cada servidor lê os três Top 10 (s); com até Few pessoas nele, de ReadSlow em ReadSlow: os limites do Roblox crescem com
+	-- a gente que está jogando (a conta inteira está no ranking_spec). Entre uma leitura e outra, de LiveEvery em LiveEvery (s), quem está neste servidor
+	-- aparece com o valor de agora, já na ordem certa
+	ReadEvery = 60, ReadSlow = 120, Few = 2, LiveEvery = 5,
+	Fetch = 30, -- quantos vêm em cada leitura: se alguém daqui cai do Top, quem estava logo atrás já é conhecido
 	Top = 10,
 	UtcOffset = -3, -- a semana vira na segunda 00:00 de Brasília
 	Exclude = {} :: { number }, -- UserIds das contas de teste do dono: nunca aparecem nos painéis nem nos avisos
-	Statue = { Height = 5.2, Timeout = 12, CrownScale = 1.15 }, -- o boneco do primeiro lugar: a altura (studs), o prazo para o Roblox mandar a roupa (s; passou, boneco dourado simples) e a coroa um pouco maior que a cabeça (o cabelo)
+	Statue = { Height = 7, Timeout = 12, CrownScale = 1.15 }, -- o boneco do primeiro lugar: a altura (studs), o prazo para o Roblox mandar a roupa (s; passou, boneco dourado simples) e a coroa um pouco maior que a cabeça (o cabelo)
 	StatName = "$", -- o nome da coluna na lista de jogadores do Roblox (leaderstats): é um só para todos, então um sinal que se lê em todo idioma
 }
 
@@ -4755,12 +4770,12 @@ Config.Natal = {
 	GiverHit = { 2.4, 5 }, -- a colisão dele, a única do Natal: um cilindro invisível em pé (diâmetro, altura)
 	PromptUp = 2.6, -- o prompt fica no peito dele (studs acima do pé)
 	-- os enfeites da praça: modelo, x, y, z, giro em graus, escala. Ângulo na praça: x = r cos(a), z = r sin(a); a avenida está em 0
-	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Só os bonecos de neve, no gramado (raio 52): um a 62
-	-- graus, ao lado do painel TOP DA SEMANA, e o outro a 255, entre os dois últimos caminhos (em 298 agora é o Ferro-Velho), de frente
-	-- para a árvore. O pé fica em -0,15, como as árvores e os postes do gerador. Dono, 27/12: "tirar essas bengalas na base" e "tirar
+	-- (+X), o disco de nascer em 90 (+Z) e os caminhos das bases de 90 a 270. Só os bonecos de neve, no gramado (raio 52): um a 105
+	-- graus e o outro a 225, entre os caminhos (do lado da avenida ficam os painéis de líderes, sem nada na frente, e a 255 é a vaga do Ferro-Velho), de
+	-- frente para a árvore. O pé fica em -0,15, como as árvores e os postes do gerador. Dono, 27/12: "tirar essas bengalas na base" e "tirar
 	-- aquelas luz que estao nos postes que estao feias": as bengalas na boca dos caminhos e os varais da árvore aos postes saíram
 	Scene = {
-		{ "BonecoNeve", 24.41, -0.15, 45.91, 28, 1 }, { "BonecoNeve", -13.46, -0.15, -50.23, 195, 1 },
+		{ "BonecoNeve", -13.46, -0.15, 50.23, 345, 1 }, { "BonecoNeve", -36.77, -0.15, -36.77, 225, 1 },
 	} :: { { any } },
 	-- a árvore de noite: luzes quentes em volta dela (as lâmpadas de Neon brilham, mas não iluminam). Acendem e apagam com os postes
 	-- (o atributo NightLight; StarterPlayerScripts/NightLights), e com gráficos baixos ficam apagadas. Cada uma: x, y, z
@@ -4831,11 +4846,11 @@ Config.PlazaMonth = {
 				CapivaraCabeca = { Pivot = { 0, 4.3, 7.45 }, Axis = { 1, 0, 0 }, Turn = 5, Move = "Sway", Beats = 4, Phase = 0.25 },
 			} :: { [string]: any },
 			Lights = { Color = { 255, 214, 150 }, Range = 26, Brightness = 1.3, At = { { 0, 8, 15 }, { 15, 7, 2 }, { -14, 9, 0 }, { 0, 8, -14 } } :: { { number } } },
-			-- seis postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
+			-- cinco postes de jardim com serpentina (os da borda da praça, world.py: raio 41,6, pé em 0,2 e 7,5 de altura) e os dois bonecos
 			-- gigantes de Olinda embaixo do arco, um de cada lado, de frente para quem vem da avenida e com os painéis do ranking nas costas
 			Scene = {
-				{ "Serpentina", 36.027, 0.2, 20.8, 0, 1.071 }, { "Serpentina", 10.767, 0.2, 40.183, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
-				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", 10.767, 0.2, -40.183, 60, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
+				{ "Serpentina", -40.183, 0.2, 10.767, 0, 1.071 }, { "Serpentina", -40.183, 0.2, -10.767, 95, 1.071 }, { "Serpentina", -10.767, 0.2, 40.183, 200, 1.071 },
+				{ "Serpentina", -29.416, 0.2, 29.416, 320, 1.071 }, { "Serpentina", -29.416, 0.2, -29.416, 160, 1.071 },
 				{ "GiganteLadrao", 41.5, 0, 30.5, -90, 1, 4, 9 }, { "GigantePolicial", 41.5, 0, -30.5, -90, 1, 4, 9 },
 			} :: { { any } },
 			Gifts = { { Money = 1, Banana = 1 }, { Money = 1, Smoke = 1 } },
@@ -6000,10 +6015,9 @@ Config.Gang = {
 	},
 	MinPoints = 5, Near = 5,
 	InviteEvery = 30, InviteLife = 60, -- (s) um convite por pessoa a cada tanto; e até quando ele vale
-	Tick = 5, WriteEvery = 60, ReadEvery = 150, -- (s) o laço; gravar os pontos (e reler o bando); reler o placar da semana
+	Tick = 5, WriteEvery = 60, ReadEvery = 75, -- (s) o laço; gravar os pontos (e reler o bando); reler o placar da semana
 	Grace = 75, -- (s) depois da virada, até a última máquina ter gravado a semana que acabou
 	Top = 10,
-	Flip = 12, -- s de cada página do painel da semana, na praça (RankingBoards)
 	-- a bandeira no pilar do portão da base (GangMarks), em studs: Gate = o vão do portão; Top = o alto do pano; Wave = { altura, aperto, pressa } da
 	-- onda; Move = até onde o pano se mexe; Far e PatchFar = até onde se vê o emblema dela e o do malote
 	Flag = { Gate = 8, Pole = 10.4, Top = 10, Cloth = { 4.6, 3.1 }, Strips = 10, Badge = 2.5, Wave = { 0.2, 1.25, 3 }, Move = 120, Far = 260, PatchFar = 110 },

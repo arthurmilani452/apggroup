@@ -25,8 +25,17 @@ end
 
 -- está na praça? O círculo dela e a vaga do Ferro-Velho, que fica encostada do lado de fora: quem compra no balcão também está protegido
 function CombatRules.InPlaza(x: number, z: number): boolean
-	local bay = Config.Map.ShopBay
-	return math.sqrt(x * x + z * z) <= Config.Map.PlazaRadius or (x >= bay[1] and x <= bay[2] and z >= bay[3] and z <= bay[4])
+	if math.sqrt(x * x + z * z) <= Config.Map.PlazaRadius then
+		return true
+	end
+	for _, slab in Config.Map.ShopBay do
+		local turn, dx, dz = math.rad(slab.Yaw), x - slab.X, z - slab.Z
+		local c, s = math.cos(turn), math.sin(turn)
+		if math.abs(dx * c - dz * s) <= slab.W / 2 and math.abs(dx * s + dz * c) <= slab.D / 2 then
+			return true
+		end
+	end
+	return false
 end
 
 -- targetKind: "player" | "guard" | "gate" | "truck" (o carro-forte e o DELEGADO ROBÔ). O portão tem a conta dele (Gate), e nele e nos chefões a estrela só conta até a 3:

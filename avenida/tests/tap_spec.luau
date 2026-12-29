@@ -280,7 +280,10 @@ return function(t)
 	local Layout = t.require("ReplicatedStorage/Shared/HouseLayout")
 	t.eq(#C.Box, #Config.PlotLook.House + 1, "um lugar na parede de cada casa e, no fim, o da portaria do prédio")
 	local porch, spot = t.require("ReplicatedStorage/Shared/LevelBook").Porch, C.Box[#C.Box]
-	t.check(math.abs(spot[1]) + C.BoxSize[1] / 2 <= porch.W / 2 and spot[2] + C.BoxSize[2] / 2 <= porch.Lamp[2] - 0.6 and spot[2] <= 7.6, "portaria: cabe na parede, embaixo da lanterna, ao alcance")
+	t.check(math.abs(spot[1]) + C.BoxSize[1] / 2 <= porch.W / 2 and spot[2] <= 7.6, "portaria: cabe na parede, ao alcance")
+	for ore, lamp in porch.Lamps do -- cada minério tem a lanterna dele
+		t.check(spot[2] + C.BoxSize[2] / 2 <= lamp[2] - 0.6, "portaria " .. ore .. ": embaixo da lanterna")
+	end
 	for _, clear in Layout.Clear(#Config.PlotLook.House) do -- a porta e as travas são as de sempre
 		local w2, h2 = C.BoxSize[1] / 2, C.BoxSize[2] / 2
 		local door = string.find(clear.Name, "Trava") ~= nil or string.find(clear.Name, "Porta") ~= nil

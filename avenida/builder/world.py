@@ -1437,18 +1437,16 @@ def build_plaza(m):
     plaza.attributes["SafeZone"] = True
     m.add(plaza)
     deco = Inst("Model", "PlazaDecor")
-    # piso em anéis (cada anel um pouco mais alto que o de fora): estes só colidem. O que se vê é o PisoPraca (plaza_floor), na mesma altura
+    # piso em anéis (cada anel um pouco mais alto que o de fora): estes só colidem. O que se vê é o PisoPraca2 (plaza_floor), na mesma altura
     for who, name, cy, h, d, color, mat in ((m, "PlazaFloor", TOP - 0.5, 1, R * 2, (214, 208, 198), "Concrete"),
                                             (deco, "PlazaRing", 0.10, 0.1, 86.4, (160, 120, 96), "Brick"),
                                             (deco, "PlazaRing", 0.15, 0.1, 83.6, (222, 216, 204), "Concrete"),
                                             (m, "PlazaInner", 0.2, 0.1, 62, (196, 186, 170), "Cobblestone"),
                                             (deco, "PlazaCenter", 0.25, 0.1, 30, (230, 224, 214), "Marble")):
         C(who, name, 0, cy, 0, h, d, color, mat, solid=True, shadow=False).props["Transparency"] = 1.0
-    # a vaga do Ferro-Velho, do lado de fora do círculo: a laje que segura a pessoa, na altura da beira da praça (o desenho dela vem com o PisoPraca)
-    V = plaza_spec.VAGA
-    left, front = R * math.cos(math.radians(V["opens"][0])), R * math.sin(math.radians(V["opens"][1]))
-    D(m, "PlazaBay", (left + V["x"][1]) / 2, V["top"] - 0.5, (V["back"] + front) / 2, V["x"][1] - left, 1, front - V["back"], (214, 208, 198), "Concrete",
-      solid=True, shadow=False, exact=True, transparency=1.0)
+    # a vaga do Ferro-Velho, do lado de fora do círculo: as lajes que seguram a pessoa, na altura da beira da praça (o desenho dela vem com o piso)
+    for x, z, wide, deep, ry in plaza_spec.bay_floor():
+        D(m, "PlazaBay", x, plaza_spec.VAGA["top"] - 0.5, z, wide, 1, deep, (214, 208, 198), "Concrete", ry=ry, solid=True, shadow=False, exact=True, transparency=1.0)
     top = plaza_spec.FOUNTAIN["top"]  # 0,30: o topo do piso do meio
     for k in range(8):  # (os raios claros de antes: só o sorteio da cor deles)
         drawn_and_dropped(lambda: D(Inst("Model", "Out"), "PlazaSpoke", 0, 0, 0, 1, 1, 1, (232, 226, 214), "Concrete"))
@@ -1470,7 +1468,10 @@ def build_plaza(m):
             plaza_bench(deco, a)
     for a in plaza_spec.LAMPS:
         r = math.radians(a)
-        decor.garden_lamp(deco, 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)
+        if a in plaza_spec.LAMPS_OUT:
+            drawn_and_dropped(lambda: decor.garden_lamp(Inst("Model", "Out"), 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5))
+        else:
+            decor.garden_lamp(deco, 41.6 * math.cos(r), 41.6 * math.sin(r), y0=0.2, h=7.5)
     # (as duas floreiras redondas com o arbusto grande também saíram)
     for a in plaza_spec.PLANTER["angles"]:
         r = math.radians(a)
@@ -1484,18 +1485,17 @@ def build_plaza(m):
 
 
 def plaza_floor(parent):
-    """O piso que se vê na praça (25/12, pedido do dono): âncora do modelo PisoPraca, uma superfície só na altura dos cilindros que colidem, com a
-    vaga do Ferro-Velho encostada nela. Até o modelo chegar, os mesmos anéis lisos em blocos, sem as ondas nem a rosa dos ventos, e a vaga num bloco
-    só. Nada aqui colide nem sorteia."""
+    """O piso que se vê na praça (25/12, pedido do dono): âncora do modelo PisoPraca2, uma superfície só na altura dos cilindros que colidem, com a
+    vaga do Ferro-Velho encostada nela (o PisoPraca, o da versão no ar, tem a vaga no lugar de antes: entra enquanto o novo não vem, ModelNames). Sem
+    modelo nenhum, os mesmos anéis lisos em blocos, sem as ondas nem a rosa dos ventos, e a vaga em três. Nada aqui colide nem sorteia."""
     P = plaza_spec.PISO
     m = Inst("Model", "PlazaPaving")
-    anchor(m, "PisoPraca", 0, 0, 0)
+    anchor(m, "PisoPraca2", 0, 0, 0)
     for y, r, color in zip(P["levels"], (45.0, P["curb"][0], P["walk"][1], P["star"][1], P["star"][0]),
                            ((214, 206, 194), (184, 96, 66), (236, 228, 212), (233, 214, 180), (246, 242, 234))):
         C(m, "PavingRing", 0, y - 0.05, 0, 0.1, r * 2, color, "Concrete", exact=True, shadow=False)
-    V = plaza_spec.VAGA
-    D(m, "PavingBay", sum(V["x"]) / 2, V["top"] - 0.05, (V["back"] + V["bend"]) / 2, V["x"][1] - V["x"][0], 0.1, V["bend"] - V["back"], (226, 214, 194), "Concrete",
-      exact=True, shadow=False)
+    for x, z, wide, deep, ry in plaza_spec.bay_floor():  # (a girada um dedo mais funda: onde elas se cruzam, uma só fica por cima)
+        D(m, "PavingBay", x, plaza_spec.VAGA["top"] - (0.09 if ry else 0.05), z, wide, 0.1, deep, (226, 214, 194), "Concrete", ry=ry, exact=True, shadow=False)
     parent.add(m)
     return m
 
@@ -3071,9 +3071,31 @@ def _lane_end(lane, k):
     return x + k * ux * h, z + k * uz * h
 
 
+def clear_boards(contas, groups, pl):
+    """O gramado dos painéis de líderes (ranking.py): nada fica embaixo deles nem na frente, dali até a praça (dono: nada na frente dos rankings), e nada
+    que ainda vai ser posto cai ali. O sorteio já aconteceu, então o resto do mapa fica onde estava."""
+    spots = [(x, z, math.radians(ry)) for x, z, ry in ranking.places().values()]
+
+    def ahead(x, z, r=3.0):  # dentro do corredor da largura do painel, de trás dele até a beira da praça
+        for bx, bz, a in spots:
+            u, w = (x - bx) * math.cos(a) - (z - bz) * math.sin(a), (x - bx) * math.sin(a) + (z - bz) * math.cos(a)
+            if abs(u) < 12.7 + r and -48 < w < 2.5 + r:
+                return True
+        return False
+
+    for deco in groups:
+        for piece in list(deco.children):
+            if piece.cls == "Model" and ahead(*estica.lugar(piece)):
+                contas.esquecer(piece)
+                deco.children.remove(piece)
+    for corners in ranking.corners(margin=1.0, deep=12.0).values():
+        xs, zs = [c[0] for c in corners], [c[1] for c in corners]
+        pl.reserve((min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2, max(xs) - min(xs), max(zs) - min(zs))
+
+
 def open_map(m, boulevard, decos, pl):
     """Leva as árvores da calçada e as zonas para a planta de agora (estica.abrir) e acerta o que não anda rígido: a passarela da Praia, que vai
-    da calçada à areia, e os enfeites da praça que ficaram na boca larga da avenida ou embaixo dos painéis do ranking."""
+    da calçada à areia, e os enfeites que ficaram na boca larga da avenida ou na frente dos painéis de líderes (clear_boards)."""
     contas = estica.abrir([boulevard, *decos.values()], pl)
     beach_deco, walks = decos[2], []
     for piece in [c for c in beach_deco.children if c.name == "Boardwalk"]:
@@ -3084,10 +3106,10 @@ def open_map(m, boulevard, decos, pl):
     bases_deco = next(c for c in m.children if c.name == "BasesDecor")
     for piece in list(bases_deco.children):
         x, z = estica.lugar(piece)
-        near = min(math.hypot(x - bx, z - bz) for *_, bx, bz in ranking.BOARDS)
-        if x > 26 and abs(z) < WALK1 + 5 or near < 8:
+        if x > 26 and abs(z) < WALK1 + 5:
             contas.esquecer(piece)
             bases_deco.children.remove(piece)
+    clear_boards(contas, [bases_deco, decos[1]], pl)
     # o canto do Banco Cofrão, no fim da zona 6, fica livre (travessas.BANK)
     (x0, x1), (z0, z1), side = (travessas.BANK[k] for k in ("lot", "deep", "side"))
     pl.reserve((x0 + x1) / 2, side * (z0 + z1) / 2, x1 - x0, z1 - z0)
@@ -3135,8 +3157,8 @@ def build_world(asset_ids=None):
     open_map(m, boulevard, decos, pl)
 
     # daqui em diante, a planta de agora
-    m.add(ranking.build())  # os dois painéis do ranking, perto do disco de nascer (não sorteia)
-    m.add(corrida.build())  # o cronômetro da corrida, ao lado do ranking (não sorteia)
+    m.add(ranking.build())  # os quatro painéis de líderes, nos dois gramados da boca da avenida (não sorteia)
+    m.add(corrida.build())  # o cronômetro da corrida, na boca da avenida (não sorteia)
     m.add(porco.build())  # o porquinho-cofre da senha do dia, na praça (não sorteia)
     reseed(PART_SEEDS["main_arch"])
     build_main_arch(m)

@@ -112,7 +112,7 @@ local ok, err = xpcall(function()
 
 	-- a praça: o chão, o Ferro-Velho com o balcão, o ônibus na âncora e o vendedor na dele
 	local TOP = 1
-	local BUS = CFrame.new(23, TOP, -30)
+	local BUS = CFrame.new(-16.3, TOP, -73.75) -- o lugar dele no mapa (JUNK no builder/plaza.py)
 	local map = Instance.new("Folder")
 	map.Name, map.Parent = "Map", Workspace
 	local floor = Instance.new("Part")

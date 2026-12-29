@@ -44,6 +44,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "CarroForte",
            # o painel do ranking e a coroa do primeiro lugar
            "Ranking",
+           # os quatro painéis grandes de líderes, nos gramados da boca da avenida
+           "Lideres",
            # as cinco lojinhas novas (parte D da noite): telhados e fachadas, itens, móveis
            "Lojinhas", "LojinhasItens", "LojinhasMoveis",
            # os letreiros gigantes das cinco lojas grandes, em cima do telhado

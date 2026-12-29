@@ -29,7 +29,8 @@ return function(t)
 	for _, h in shops do
 		table.insert(places, h.At)
 	end
-	table.insert(places, p(-26, -20)) -- o balcão do Ferro-Velho
+	local counter = p(-16.3, -70.85) -- o balcão do Ferro-Velho, na vaga dele (o PromptPoint do mapa: tests/test_praca_nova.py confere)
+	table.insert(places, counter)
 	table.insert(places, p(300, 0)) -- no meio da rua
 	local buildings = { Shop = 24, Depth = 100 }
 	for i, from in places do
@@ -63,6 +64,28 @@ return function(t)
 		end
 	end
 	t.check(mouth, "entra na avenida pela boca dela")
+
+	-- até o balcão do Ferro-Velho: de todas as bases, de onde se nasce e da avenida a seta chega pela frente dele, sem passar por dentro do ônibus nem do
+	-- chafariz, e quem mora ali do lado não dá a volta na praça
+	local bus = { X0 = counter.X - 9.6, X1 = counter.X + 9.7, Z0 = counter.Z - 10.5, Z1 = counter.Z - 2.5 }
+	local starts = { p(0, 28), p(60, 0), p(300, 0) }
+	for _, angle in Config.Map.PlotAngles do
+		table.insert(starts, plot(angle))
+	end
+	for i, from in starts do
+		for _, way in { R.Path(from, counter, doors), R.Path(counter, from, doors) } do
+			for d = 0, R.Length(way), 1 do
+				local x, z = R.At(way, d)
+				t.check(x < bus.X0 or x > bus.X1 or z < bus.Z0 or z > bus.Z1, "a seta não atravessa o ônibus: " .. i)
+				t.check(math.sqrt(x * x + z * z) >= 11.5, "nem o chafariz: " .. i)
+			end
+		end
+	end
+	for _, angle in { 240, 270 } do
+		local from = plot(angle)
+		local length = R.Length(R.Path(from, counter, doors))
+		t.check(length <= 140, "da base ali do lado, " .. math.floor(length) .. " studs")
+	end
 
 	-- o Museu fica de um lado da rua e o Posto do outro, quase em frente: cada um sai pela própria porta
 	t.eq(R.Path(p(695, -56), p(100, 0), doors)[2].X, 680)
