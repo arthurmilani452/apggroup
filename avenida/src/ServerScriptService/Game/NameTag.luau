@@ -41,7 +41,7 @@ local function text(parent: Instance, name: string, at: UDim2, size: UDim2, word
 end
 
 -- a plaquinha do cargo: tudo quadro e contorno, sem imagem (ninguém espera nada carregar)
-local function seal(gui: BillboardGui, kind: string)
+local function seal(box: Frame, kind: string)
 	local plate = Instance.new("Frame")
 	plate.Name, plate.AnchorPoint, plate.BorderSizePixel, plate.BackgroundColor3 = "Seal", Vector2.new(0.5, 0), 0, WHITE
 	plate.Position, plate.Size = UDim2.new(0.5, 0, 0, 3), UDim2.fromScale(0.42, 0.42)
@@ -53,7 +53,7 @@ local function seal(gui: BillboardGui, kind: string)
 	if kind == "Owner" then
 		word:SetAttribute("TextKey", "ADM_SEAL") -- a tela de cada um põe na língua dela (WorldSigns)
 	end
-	plate.Parent = gui
+	plate.Parent = box
 end
 
 function NameTag.Paint(player: Player, body: Model?)
@@ -85,16 +85,23 @@ function NameTag.Paint(player: Player, body: Model?)
 	gui.Name = "NameTag"
 	gui:SetAttribute("Kind", kind)
 	gui.Adornee = head
-	gui.Size = UDim2.fromOffset(T.W, if plain then T.Plain else T.H)
-	gui.SizeOffset = Vector2.new(0, 0.5) -- o pé da etiqueta é que fica na altura, e não o meio: o tamanho dela é em pontos, e de perto o meio cairia na cabeça
+	local high, far = if plain then T.Plain else T.H, (1 - T.Keep) / T.Stud -- far = a parte que encolhe com a distância, em studs
+	gui.Size = UDim2.new(T.W * far, T.W * T.Keep, high * far, high * T.Keep)
+	gui.SizeOffset = Vector2.new(0, 0.5) -- o pé da etiqueta é que fica na altura, e não o meio: de perto o meio cairia na cabeça
 	gui.StudsOffsetWorldSpace = Vector3.new(0, HeadTop.Of(character, head, T.Tall) + T.Air, 0)
 	gui.MaxDistance = humanoid.NameDisplayDistance
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
+	local box = Instance.new("Frame") -- cresce de perto só até o tamanho dela, com o pé no mesmo lugar
+	box.Name, box.BackgroundTransparency, box.AnchorPoint = "Box", 1, Vector2.new(0.5, 1)
+	box.Position, box.Size = UDim2.fromScale(0.5, 1), UDim2.fromScale(1, 1)
+	local most = Instance.new("UISizeConstraint")
+	most.MaxSize, most.Parent = Vector2.new(T.W, high), box
+	box.Parent = gui
 	if not plain then
-		seal(gui, kind)
+		seal(box, kind)
 	end
-	local name = text(gui, "Name", UDim2.fromScale(0, if plain then 0 else 0.53), UDim2.fromScale(1, if plain then 1 else 0.45), player.DisplayName, Enum.Font.FredokaOne)
+	local name = text(box, "Name", UDim2.fromScale(0, if plain then 0 else 0.53), UDim2.fromScale(1, if plain then 1 else 0.45), player.DisplayName, Enum.Font.FredokaOne)
 	if not plain then
 		down(name, V.Light, V.Gold)
 	end

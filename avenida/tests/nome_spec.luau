@@ -101,5 +101,10 @@ return function(t)
 	---------------------------------------------------------------- as contas do servidor: o pé da etiqueta na altura, e nunca o meio
 	local server = t.readFile("avenida/src/ServerScriptService/Game/NameTag.luau")
 	t.check(string.find(server, "gui.SizeOffset = Vector2.new(0, 0.5)", 1, true) ~= nil, "o pé da etiqueta é que fica na altura: de longe e de perto ela não entra na cabeça")
+	local function wide(studs: number, tall: number): number -- a largura na tela de `tall` pontos de altura, a tantos studs da câmera (70 graus)
+		return math.min(T.W, T.W * (1 - T.Keep) / T.Stud * tall / 2 / math.tan(math.rad(35)) / studs + T.W * T.Keep)
+	end
+	t.check(wide(6, 720) == T.W and wide(12, 720) > 0.97 * T.W, "de perto, o tamanho inteiro, e nunca mais que ele")
+	t.check(wide(46, 720) < 0.55 * T.W and wide(100, 720) < 0.42 * T.W and wide(12, 390) < 0.72 * T.W, "de longe, e no celular, encolhe")
 	t.check(T.Air > 0 and T.Tall > 2 * Config.CrownLook.Head.Tall and T.Check <= 0.3, "o ar, a altura e o relógio")
 end

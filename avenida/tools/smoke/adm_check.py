@@ -163,7 +163,7 @@ local ok, err = xpcall(function()
 	local function tag(p)
 		local gui = p.Character:FindFirstChild("NameTag")
 		local human = p.Character:FindFirstChildOfClass("Humanoid")
-		return { gui and gui:GetAttribute("Kind") or "nenhum", human.DisplayDistanceType.Name, gui ~= nil and gui:FindFirstChild("Seal") ~= nil, gui and (gui:FindFirstChild("Name") :: any).Text or "" }
+		return { gui and gui:GetAttribute("Kind") or "nenhum", human.DisplayDistanceType.Name, gui ~= nil and gui:FindFirstChild("Seal", true) ~= nil, gui and (gui:FindFirstChild("Name", true) :: any).Text or "" }
 	end
 	local ze = join(5, "Ze")
 	local dono = join(OWNER, "Dono")
