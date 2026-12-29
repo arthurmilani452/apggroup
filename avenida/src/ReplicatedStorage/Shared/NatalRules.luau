@@ -19,6 +19,7 @@
 	state = data.Natal = { Day = dia do último presente, Count = quantos já pegou }; ausente ou estragado conta como nunca.
 ]]
 
+local LevelRules = require(script.Parent.LevelRules)
 local PurchaseRules = require(script.Parent.PurchaseRules)
 
 local NatalRules = {}
@@ -102,7 +103,7 @@ function NatalRules.Apply(cfg: any, config: any, data: any, now: number, income:
 	for _, id in TOOLS do
 		local have = PurchaseRules.EscapeCount(data, id)
 		local fits = math.clamp(gift[id], 0, math.max(0, config.Escape[id].Max - have))
-		gift.Money += (gift[id] - fits) * config.Escape[id].Price
+		gift.Money += (gift[id] - fits) * LevelRules.Price(config.Escape[id].Price, LevelRules.Level(data))
 		gift[id] = fits
 		tools[id] = have + fits
 	end

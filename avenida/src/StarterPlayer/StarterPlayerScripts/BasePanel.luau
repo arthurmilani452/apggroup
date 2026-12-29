@@ -21,7 +21,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string }
 local Config = require(Shared:WaitForChild("Config"))
 local Format = require(Shared:WaitForChild("Format"))
-local Formulas = require(Shared:WaitForChild("Formulas"))
 local LevelBook = require(Shared:WaitForChild("LevelBook"))
 local LevelNews = require(Shared:WaitForChild("LevelNews"))
 local LevelRules = require(Shared:WaitForChild("LevelRules"))
@@ -565,7 +564,7 @@ function BasePanel.Open(snapshot: any)
 			big.Paint()
 			climb.Paint()
 			local valid = PurchaseRules.Validate(latest, "Stamina", nil) == true
-			local cost = Formulas.UpgradeCost("Stamina", (tonumber(latest.Stamina) or 0) + 1)
+			local cost = PurchaseRules.Price(latest, "Stamina")
 			PanelKit.Style(breath.Button, breath.Text, if valid then "green" else "gray", if cost then PanelKit.Money(cost) else Locale.T("BASE_MAX"))
 			Skin.Tone(breath.Button, "Noite")
 			breath.Text.TextColor3 = if valid then C.Gain elseif cost then C.Mute else C.Action

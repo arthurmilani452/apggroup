@@ -527,7 +527,7 @@ local function checkLocation(player: Player, kind: string): (boolean, string?)
 	return true, nil
 end
 
-local function onBought(player: Player, kind: string, id: string?, data: any)
+local function onBought(player: Player, kind: string, id: string?, data: any, price: number?)
 	if kind == "MintLook" then -- trocou só a cara da máquina: nada foi pago, nada mais muda
 		Registry.Plots.SkinMint(player)
 		Economy.Push(player)
@@ -555,7 +555,7 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 	end
 
 	if kind == "Escape" and id and Registry.Analytics and Registry.Analytics.Log then
-		Registry.Analytics.Log(player, Config.Analytics.EscapeBuy, Config.Escape[id].Price, { item = id })
+		Registry.Analytics.Log(player, Config.Analytics.EscapeBuy, price or 0, { item = id })
 	end
 
 	cashRain(player)
@@ -612,12 +612,13 @@ local function handleBuy(player: Player, kind: any, id: any): (boolean, string?)
 	if not inPlace then
 		return false, whyNot
 	end
+	local price = PurchaseRules.Price(data, kind, id) -- (antes de comprar: depois o próximo já é outro)
 	local ok, reason = PurchaseRules.Apply(data, kind, id)
 	if not ok then
 		return false, reason or "NOT_FOR_SALE"
 	end
 	-- a compra já está feita: um erro nos efeitos não pode desfazer nem travar a resposta
-	local effectsOk, err = pcall(onBought, player, kind, id, data)
+	local effectsOk, err = pcall(onBought, player, kind, id, data, price)
 	if not effectsOk then
 		warn("[Economy] efeitos da compra falharam:", err)
 	end

@@ -7,7 +7,7 @@
 	  TunnelMap.Update(snapshot)
 	  TunnelMap.Shown() -> boolean / TunnelMap.Close()
 	  TunnelMap.Lines(tábua, largura, altura, jeito) -> pontos, pontinhos     só a linha pintada
-	  TunnelMap.Paper(lugar, largura, altura, abertas, cavando) -> a folha     o mapa pregado na tábua da parede do salão (TunnelHole): sem letra miúda
+	  TunnelMap.Paper(lugar, largura, altura, abertas, cavando, nível) -> a folha     (nível = o da base dona do túnel) o mapa pregado na tábua da parede do salão (TunnelHole): sem letra miúda
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MalaRules = require(Shared:WaitForChild("MalaRules"))
 local Rules = require(Shared:WaitForChild("TunnelRules"))
@@ -61,6 +62,10 @@ end
 
 local function mine(): Rules.State
 	return Rules.Clean(latest and latest.Tunnel)
+end
+
+local function priceOf(stop: number): number
+	return Rules.Price(stop, LevelRules.Level(latest))
 end
 
 ---------------------------------------------------------------------
@@ -177,7 +182,7 @@ local function say(parent: Instance, name: string, text: string, at: UDim2, size
 end
 
 -- a folha da tábua do salão, para ler do meio da sala: quantas paradas já existem, a linha e, embaixo, a próxima parada com o preço
-function TunnelMap.Paper(parent: Instance, w: number, h: number, open: number, digging: boolean): Frame
+function TunnelMap.Paper(parent: Instance, w: number, h: number, open: number, digging: boolean, level: number): Frame
 	local full = open >= LAST
 	local head, foot = math.floor(h * 0.23), math.floor(h * 0.25)
 	local sheet = UI.create("Frame", { Name = "Paper", Size = UDim2.fromOffset(w, h), BackgroundColor3 = PAPER, Skin = false, Parent = parent }, { UI.corner(10) })
@@ -204,7 +209,7 @@ function TunnelMap.Paper(parent: Instance, w: number, h: number, open: number, d
 	if full then
 		plate("Next", 14, h - foot + 2, w - 28, foot - 13, GOLD, Locale.T("TUNNEL_FULL"), INK)
 	else
-		plate("Next", 14, h - foot + 2, w - 28, foot - 13, tone(open + 1), if digging then Locale.T("TUNNEL_BUSY") .. ": " .. nameOf(open + 1) else nameOf(open + 1) .. "  " .. PanelKit.Money(T.Stops[open + 1].Price), INK)
+		plate("Next", 14, h - foot + 2, w - 28, foot - 13, tone(open + 1), if digging then Locale.T("TUNNEL_BUSY") .. ": " .. nameOf(open + 1) else nameOf(open + 1) .. "  " .. PanelKit.Money(Rules.Price(open + 1, level)), INK)
 	end
 	return sheet
 end
@@ -323,7 +328,7 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 			else
 				PanelKit.Sticker(button, "Lock", "kit_i_cadeado", UDim2.fromScale(0.5, 0.5), size * 0.74, 9).ImageTransparency = if nextOne then 0 else 0.4
 			end
-			local note = if ready then (if tall then Locale.T("TUNNEL_SAVES", { n = saves[stop] or 0 }) else nil) elseif nextOne and digging then (if tall then Locale.T("TUNNEL_BUSY") else nil) else PanelKit.Money(T.Stops[stop].Price)
+			local note = if ready then (if tall then Locale.T("TUNNEL_SAVES", { n = saves[stop] or 0 }) else nil) elseif nextOne and digging then (if tall then Locale.T("TUNNEL_BUSY") else nil) else PanelKit.Money(priceOf(stop))
 			words(at, up, if chosen then size + 14 else size, nameOf(stop), note, if ready or nextOne then 0 else 0.35, if ready then CREAM else GOLD)
 		end
 		-- o recado dele, num papel preso na tábua
@@ -383,8 +388,9 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 				MalaModel.Picture(frame, "DoutorTatu", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 100, 0.5, -10), Size = UDim2.fromOffset(206, 206), ZIndex = 7 })
 			end
 			local wallet = latest and tonumber(latest.Wallet) or 0
-			local rich = wallet >= def.Price
-			heads(frame, left, stop, Locale.T(if digging then "TUNNEL_BUSY" else "TUNNEL_NEXT"), if digging then nil elseif rich then Locale.T("TUNNEL_TAKES", { time = Rules.Span(def.Time) }) else Locale.T("TUNNEL_MISSING", { amount = PanelKit.Money(def.Price - wallet) }))
+			local price = priceOf(stop)
+			local rich = wallet >= price
+			heads(frame, left, stop, Locale.T(if digging then "TUNNEL_BUSY" else "TUNNEL_NEXT"), if digging then nil elseif rich then Locale.T("TUNNEL_TAKES", { time = Rules.Span(def.Time) }) else Locale.T("TUNNEL_MISSING", { amount = PanelKit.Money(price - wallet) }))
 			local low = UDim2.new(0, left - 6, 1, -K.Button - 13)
 			if digging then
 				local _, level = Toy.Tube(frame, { Name = "Clock", Position = low + UDim2.fromOffset(0, 5), Size = UDim2.new(1, -left - 12, 0, K.Button - 10), ZIndex = 8 }, tone(stop))
@@ -392,7 +398,7 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 				clock = UI.label({ Name = "Left", Position = low + UDim2.fromOffset(20, 12), Size = UDim2.new(1, -left - 52, 0, K.Button - 24), Text = "", Font = UI.TitleFont, StrokeThickness = 3.5, ZIndex = 11, Parent = frame })
 			else
 				local dig: TextButton
-				dig = UI.button({ Name = if picked then "Dig" else "Primary", Position = low, Size = UDim2.new(1, -left - 12, 0, K.Button), BackgroundColor3 = if rich then C.Buy else C.Off, Radius = 18, ZIndex = 8, Parent = frame }, Locale.T("TUNNEL_DIG") .. " " .. PanelKit.Money(def.Price), function()
+				dig = UI.button({ Name = if picked then "Dig" else "Primary", Position = low, Size = UDim2.new(1, -left - 12, 0, K.Button), BackgroundColor3 = if rich then C.Buy else C.Off, Radius = 18, ZIndex = 8, Parent = frame }, Locale.T("TUNNEL_DIG") .. " " .. PanelKit.Money(price), function()
 					if not rich then
 						PanelKit.Toast("NO_MONEY", "bad")
 						UI.shake(dig)
@@ -447,8 +453,8 @@ function TunnelMap.Open(snapshot: any, acts: Acts, new: number?)
 	local function sign(): string
 		local state, box = mine(), latest and latest.Tunnel
 		local coming, wallet = Rules.Next(state), latest and tonumber(latest.Wallet) or 0
-		local price = if coming then T.Stops[coming].Price else 0
-		return table.concat({ state.Level, state.Digging, if wallet >= price then "rico" else PanelKit.Money(price - wallet), table.concat(box and box.Saves or {}, ",") }, "|")
+		local price = if coming then priceOf(coming) else 0
+		return table.concat({ state.Level, state.Digging, price, if wallet >= price then "rico" else PanelKit.Money(price - wallet), table.concat(box and box.Saves or {}, ",") }, "|")
 	end
 	build()
 	local drawn = sign()

@@ -36,6 +36,7 @@
 ]]
 
 local HeistBook = require(script.Parent.HeistBook)
+local LevelRules = require(script.Parent.LevelRules)
 local NatalRules = require(script.Parent.NatalRules)
 local PurchaseRules = require(script.Parent.PurchaseRules)
 local Rng = require(script.Parent.Rng)
@@ -256,7 +257,7 @@ function MissionRules.Give(cfg: any, tools: any, profile: any, prize: Prize, inc
 		local fits = math.clamp(want, 0, math.max(0, tools[id].Max - have))
 		gift[id] = fits
 		-- não cabe: o preço da loja daria ao novato mais que as três missões juntas. Vira o que for menor
-		gift.Money += (want - fits) * math.min(tools[id].Price, MissionRules.Money(cfg.FullSeconds, income))
+		gift.Money += (want - fits) * math.min(LevelRules.Price(tools[id].Price, LevelRules.Level(profile)), MissionRules.Money(cfg.FullSeconds, income))
 		count[id] = have + fits
 	end
 	profile.Wallet = math.max(0, field(profile, "Wallet") + gift.Money)

@@ -103,6 +103,19 @@ SERVER = r"""
 	r.bought = { (last(ana, "Bought") or {}).kind, ana.Character:FindFirstChildOfClass("Humanoid") and math.floor(ana.Character:FindFirstChildOfClass("Humanoid").WalkSpeed * 100 + 0.5) / 100 }
 	task.wait(0.5)
 	r.state = { states.Ana.Farm, states.Ana.Income, states.Ana.VaultCap }
+	-- o que tem preço de loja acompanha a base (LevelRules.Price): no 30, o fôlego cobra o preço do 30, e nem um centavo a menos serve
+	do
+		local data, price = ana.profile.Data, Rules.Price(800, 30)
+		local wallet = data.Wallet
+		task.wait(0.25)
+		data.Wallet = price * 0.99
+		local short = tostring(select(2, Registry.Remotes.Buy.OnServerInvoke(ana, "Stamina")))
+		task.wait(0.25)
+		data.Wallet = price * 3
+		local ok = Registry.Remotes.Buy.OnServerInvoke(ana, "Stamina")
+		r.stamina = { short, ok, (price * 3 - data.Wallet) / price, data.Stamina, price / Config.Farm.Income[30], 800 / Config.Farm.Income[10] }
+		data.Wallet = wallet
+	end
 
 	-- 2) o que se rouba vale na escala de quem entrega; e o cofre do outro, os mesmos segundos da máquina
 	local bia = join("Bia", { Tutorial = 6, House = 1, Farm = 1, Wallet = 0 })
@@ -184,6 +197,8 @@ def check(result):
     row(g("json") is True, f"o save aceita um sextilhão ({g('json')})")
     row(g("text") == ["1Sx", "88Qa", "1.246.875", "2.5T", "-1.5Qi"], f"os textos ({g('text')})")
     row((g("board") or [False])[0] is True and near(g("board")[1], 1) and g("stat") is True, f"o placar guarda e devolve um sextilhão ({g('board')}, {g('stat')})")
+    b = g("stamina") or [0] * 6
+    row(b[:2] == ["NO_MONEY", True] and near(b[2], 1) and b[3] == 1 and abs(b[4] / b[5] - 1) < 0.06, f"no 30 o fôlego custa os mesmos segundos da máquina que no 10 ({b})")
     row(g("opened") == 30, f"os 30 níveis estão à venda ({g('opened')})")
     return bad
 

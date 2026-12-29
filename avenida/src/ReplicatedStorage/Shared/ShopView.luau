@@ -82,8 +82,7 @@ function ShopView.Button(snap: any, kind: string, id: string): Button
 	if kind == "Star" then
 		view.Money, view.Parts = Formulas.StarCost(id, star)
 	else
-		local def = if kind == "Weapon" then Config.Weapons[id] elseif kind == "Piston" then Config.Pistons[id] elseif kind == "Escape" then Config.Escape[id] else Config.Decoders[id]
-		view.Money = def.Price
+		view.Money = if kind == "Weapon" then Config.Weapons[id].Price else PurchaseRules.Price(snap, kind, id) or 0
 	end
 	if ok then
 		view.Key = if kind == "Star" then "SHOP_BTN_STAR" else "SHOP_BTN_BUY"

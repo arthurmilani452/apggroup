@@ -5396,6 +5396,8 @@ Config.Malas = {
 -- A CONTA (25/12, simulador de horas, não medida com gente): o túnel não encurta o jogo. As seis paradas custam 44,75 milhões e poupam menos de duas
 -- horas de caminhada ao todo; quem compra chega ao fim depois de quem não compra, e mesmo de graça ele pouparia menos de 4%. É conforto e troféu, não
 -- atalho. Mudou um preço ou um tempo? Refaça.
+-- Price é o preço até o nível 10 da base; daí em diante ele acompanha a máquina (LevelRules.Price), como os pistões, o decodificador, os itens de fuga, o
+-- fôlego e os guardas da casa: ninguém lê o Price daqui para cobrar nem para mostrar.
 Config.Tunnel = {
 	House = 3,
 	Stops = {
