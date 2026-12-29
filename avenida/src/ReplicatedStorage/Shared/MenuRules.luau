@@ -30,7 +30,7 @@ export type Pocket = { Id: string, Icon: string, Count: number } -- Icon = o nom
 
 MenuRules.Tiles = { "Base", "Heists", "Dispute", "Gifts", "Missions", "Album", "Gang", "Friends", "Card", "Garage", "Dance", "Settings" }
 
-local UPGRADES = { "House", "Fence", "Farm", "Treadmill", "Stamina" }
+local UPGRADES = { "Level", "Stamina" }
 local DECODERS = { "Comum", "Raro", "Epico" } -- do comum para o melhor
 local LESSON = { "Base", "Heists", "Dance", "Settings" } -- os que já funcionam na lição
 local STOPS = { "Title", "Cinema", "Comic", "Museum", "Scene", "Chased", "Fight", "Knocked", "Alarm", "Hidden", "Hands", "Holding", "Racing", "Dead" }

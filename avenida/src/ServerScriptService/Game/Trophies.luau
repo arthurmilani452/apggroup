@@ -12,6 +12,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Rules = require(ReplicatedStorage.Shared.TrophyRules)
 local Registry = require(script.Parent.Registry)
 
@@ -51,7 +52,7 @@ function Trophies.Make(deps: Deps)
 		if Rules.Left(box.Items, zone) == 0 and box.Paid[key] ~= true then
 			-- marcar e pagar no mesmo instante: um save no meio nunca grava um lado sem o outro
 			box.Paid[key] = true
-			news.prize, news.done = C.Prize[zone] or 0, true
+			news.prize, news.done = math.floor((C.Prize[zone] or 0) * LevelRules.Loot(LevelRules.Level(data)) + 0.5), true
 			news.full = C.Tops[zone] ~= nil and Rules.Closed(box.Items, box.Paid) -- a última das cinco: a estante vira de ouro
 			data.Wallet += news.prize
 		end

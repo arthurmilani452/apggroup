@@ -6,6 +6,7 @@
 
 	API:
 	  Format.Number(n, decimals?, thousandsSep?, decimalSep?) -> "1,234" / "1.234,5"
+	                                   de um bilhão em diante o número inteiro não cabe em lugar nenhum: sai o do Short ("$1.24B")
 	  Format.Int(n, thousandsSep?)  -> inteiro com separador de milhar (arredonda para baixo)
 	  Format.Short(n)               -> "1.5K", "2.3M" (placas e placares com pouco espaço)
 	  Format.Time(seconds)          -> "4:05" (minutos:segundos, para contagens)
@@ -15,18 +16,23 @@
 
 local Format = {}
 
+local FULL = 1e9
+
 function Format.Number(n: number, decimals: number?, thousandsSep: string?, decimalSep: string?): string
 	if n ~= n or n == math.huge or n == -math.huge then
 		return "0"
 	end
 	local places = decimals or 0
+	if places == 0 and math.abs(n) >= FULL then
+		return Format.Short(n)
+	end
 	local negative = n < 0
 	n = math.abs(n)
 	local scale = 10 ^ places
 	local scaled = math.floor(n * scale + 0.5)
 	local intPart = math.floor(scaled / scale)
 	local fracPart = scaled - intPart * scale
-	local digits = string.format("%d", intPart)
+	local digits = string.format("%.0f", intPart) -- %d não aguenta mais que 9 quintilhões
 	local sep = thousandsSep or ","
 	local out = digits
 	if sep ~= "" and #digits > 3 then
@@ -57,7 +63,8 @@ function Format.Int(n: number, thousandsSep: string?): string
 	return Format.Number(whole, 0, thousandsSep)
 end
 
-local SUFFIXES = { "", "K", "M", "B", "T" }
+-- mil, milhão, bilhão, trilhão, quadrilhão, quintilhão, sextilhão, septilhão: os de sempre dos jogos do Roblox
+local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp" }
 
 function Format.Short(n: number): string
 	if n ~= n then
@@ -67,11 +74,11 @@ function Format.Short(n: number): string
 	n = math.floor(math.abs(n))
 	local text
 	if n < 1000 then
-		text = tostring(n)
+		text = string.format("%d", n)
 	else
 		local index = 1
 		local value = n
-		while value >= 1000 and index < #SUFFIXES do
+		while value >= 1000 * (1 - 1e-12) and index < #SUFFIXES do
 			value /= 1000
 			index += 1
 		end

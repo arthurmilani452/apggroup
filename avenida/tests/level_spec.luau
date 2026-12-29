@@ -90,4 +90,18 @@ return function(t)
 			t.eq(f.Step, if f.Top then step else R.Steps(f.Index), "os de baixo estão completos")
 		end
 	end
+
+	-- as peças do modelo que cada passo mostra
+	t.check(R.Keeps("Corpo_AABBCC", 1, false) and R.Keeps("P2_Sacada_AABBCC", 2, false) and R.Keeps("Topo3_Caixa_AABBCC_Metal", 3, true), "o que já chegou fica")
+	t.check(not R.Keeps("P3_Anexo_AABBCC", 2, true) and not R.Keeps("Topo_Laje_AABBCC", 4, false) and not R.Keeps("Topo4_Mascote_AABBCC", 3, true), "o que falta sai")
+	t.check(R.Keeps("P_AABBCC", 1, false) and R.Keeps("Topografia_AABBCC", 1, false), "só o prefixo exato conta")
+
+	-- o malote vale na escala de quem entrega
+	t.eq(R.Bag({ Kind = "shop", Amount = 60 }, 3), 60, "nos níveis de sempre, o preço da rua")
+	t.eq(R.Bag({ Kind = "loot", Amount = 1000 }, 30), math.floor(1000 * R.Loot(30) + 0.5), "no 30, o mesmo roubo vale na escala dele")
+	t.eq(R.Bag({ Kind = "invasion", Amount = 12.5, Level = 4 }, 4), 12.5, "cofre de alguém do mesmo nível: o valor exato")
+	t.eq(R.Bag({ Kind = "invasion", Amount = 1000, Level = 2 }, 1), 500, "e o de alguém acima, os mesmos segundos da máquina dele")
+	t.eq(R.Bag({ Kind = "invasion", Amount = 100, Level = 2, Neighbor = true }, 1), 100, "vizinho que está fora: é preço de loja")
+	t.eq(R.Bag({ Kind = "treasure", Amount = 1 }, 30), 1, "tesouro não é dinheiro")
+	t.check(R.Income(650) == 1 and math.abs(R.Income(income[20]) - R.Loot(20)) < 1e-6 and R.Income(0 / 0) == 1, "a mesma conta só com a renda")
 end

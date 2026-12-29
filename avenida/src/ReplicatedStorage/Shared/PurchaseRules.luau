@@ -2,6 +2,7 @@
 local Config = require(script.Parent.Config)
 local Formulas = require(script.Parent.Formulas)
 local HomeGuardRules = require(script.Parent.HomeGuardRules)
+local LevelRules = require(script.Parent.LevelRules)
 local MintLook = require(script.Parent.MintLook)
 local TreadmillRules = require(script.Parent.TreadmillRules)
 
@@ -27,7 +28,13 @@ end
 -- devolve (ok, custo, motivo)
 function PurchaseRules.Validate(profile, kind: string, id: string?)
 	local money, parts = 0, 0
-	if LEVELS[kind] then
+	if kind == "Level" then
+		local cost = Formulas.UpgradeCost(kind, LevelRules.Level(profile) + 1)
+		if cost == nil then
+			return false, nil, "MAX_LEVEL"
+		end
+		money = cost
+	elseif LEVELS[kind] then
 		local cost = Formulas.UpgradeCost(kind, (profile[kind] or 0) + 1)
 		if cost == nil then
 			return false, nil, "MAX_LEVEL"
@@ -122,7 +129,11 @@ function PurchaseRules.Apply(profile, kind: string, id: string?): (boolean, stri
 	profile.Wallet = math.max(0, profile.Wallet - cost.Money)
 	profile.Parts = math.max(0, profile.Parts - cost.Parts)
 	-- nível ou contador ausente conta como 0 (o Validate já tratou assim): nunca dá erro depois de cobrar
-	if LEVELS[kind] then
+	if kind == "Level" then
+		profile.Farm = LevelRules.Level(profile) + 1
+		profile.MintLook = 0 -- a máquina nova aparece na hora (o visual dá para escolher de novo)
+		LevelRules.Raise(profile)
+	elseif LEVELS[kind] then
 		profile[kind] = (profile[kind] or 0) + 1
 		if kind == "Farm" then
 			profile.MintLook = 0 -- melhorou: a máquina nova aparece na hora (o visual dá para escolher de novo)

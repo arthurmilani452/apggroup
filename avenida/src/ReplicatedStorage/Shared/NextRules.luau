@@ -24,12 +24,11 @@
 ]]
 
 local Config = require(script.Parent.Config)
-local Formulas = require(script.Parent.Formulas)
 local HeistBook = require(script.Parent.HeistBook)
+local LevelRules = require(script.Parent.LevelRules)
 local MissionRules = require(script.Parent.MissionRules)
 local NatalRules = require(script.Parent.NatalRules)
 local ShopView = require(script.Parent.ShopView)
-local TreadmillRules = require(script.Parent.TreadmillRules)
 local TrophyRules = require(script.Parent.TrophyRules)
 
 local NextRules = {}
@@ -44,9 +43,6 @@ export type Memory = { Id: string?, Since: number?, Ready: number?, Rest: { [str
 
 local C = Config.NextPrize
 local DAY = 86400
-local RISES = { -- as três da base que entram na linha
-	{ Kind = "Farm", Icon = "farm" }, { Kind = "House", Icon = "casa" }, { Kind = "Treadmill", Icon = "esteira" },
-}
 -- o texto de cada missão: One quando falta uma, Many quando faltam mais
 local MISSION: { [string]: { One: string, Many: string } } = {
 	Caixas = { One = "NEXT_HEIST", Many = "NEXT_HEISTS" },
@@ -121,12 +117,9 @@ function NextRules.Buy(snap: any, x: Pace, price: number, prize: any): Prize
 end
 
 local function base(list: { Prize }, snap: any, x: Pace)
-	for _, rise in RISES do
-		local level = (if rise.Kind == "Treadmill" then TreadmillRules.TierOf(snap) else number(snap[rise.Kind])) + 1
-		local price = Formulas.UpgradeCost(rise.Kind, level)
-		if price and price > 0 then
-			table.insert(list, NextRules.Buy(snap, x, price, { Id = rise.Kind .. level, Icon = rise.Icon, Color = "Blue", What = { "BASE_ROW_" .. rise.Kind, level }, Go = "Base" }))
-		end
+	local level, price = LevelRules.Next(LevelRules.Level(snap)) -- o próximo nível da base: um botão sobe tudo
+	if level and price then
+		table.insert(list, NextRules.Buy(snap, x, price, { Id = "Level" .. level, Icon = "casa", Color = "Blue", What = { "BASE_ROW_Level", level }, Go = "Base" }))
 	end
 end
 

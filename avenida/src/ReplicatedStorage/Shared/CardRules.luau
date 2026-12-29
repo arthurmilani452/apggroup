@@ -25,6 +25,7 @@
 	                                               em snap e volta = os segundos de um roubo: "Falta 1 porta: +$3.6K"; nil = os de hoje já vieram
 ]]
 local Config = require(script.Parent.Config)
+local LevelRules = require(script.Parent.LevelRules)
 local HeistBook = require(script.Parent.HeistBook)
 local MissionRules = require(script.Parent.MissionRules)
 local ShopBook = require(script.Parent.ShopBook)
@@ -203,9 +204,10 @@ end
 
 function CardRules.Worth(what: number | string, income: number): number
 	local prize = if what == "Avenue" then C.Prize.Avenue else C.Prize.Zone
-	local floor = prize.Floor * (cash[what :: number] or dearest)
+	local times = LevelRules.Income(income) -- o piso e o teto são em preço de loja: crescem com a base
+	local floor = prize.Floor * (cash[what :: number] or dearest) * times
 	local money = if income == income then prize.Minutes * 60 * math.max(0, income) else 0
-	return math.floor(math.clamp(math.max(money, floor), 0, prize.Cap) + 0.5)
+	return math.floor(math.clamp(math.max(money, floor), 0, prize.Cap * times) + 0.5)
 end
 
 function CardRules.Pay(mark: any, day: number, what: number | string, income: number): number?

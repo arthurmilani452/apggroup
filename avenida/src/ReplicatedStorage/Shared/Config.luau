@@ -4957,6 +4957,7 @@ Config.Analytics = {
 	Heist = "assalto",
 	Loot = "roubo_item", -- item de vitrine entregue (campos: shop, rarity, item)
 	PoliceRecovered = "policia_recuperou", -- a polícia recuperou o que o nocauteado levava (valor: dinheiro; campos: kind, shop)
+	Level = "base_nivel", -- subiu a base (valor: o nível)
 	EscapeBuy = "fuga_compra", EscapeUse = "fuga_uso", Hide = "esconderijo", Escaped = "fugiu", -- a fuga (campos: item)
 	SessionEnd = "sessao_fim",
 	LogInStudio = false, -- true: envia de verdade também no Studio (senão só imprime uma vez por evento)

@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local CodeRules = require(ReplicatedStorage.Shared.CodeRules)
 local Config = require(ReplicatedStorage.Shared.Config)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
@@ -234,6 +235,8 @@ function Plots.SetSignAttributes(player: Player)
 	local house = Config.House[data.House] or Config.House[1]
 	plot:SetAttribute("Owner", player.UserId)
 	plot:SetAttribute("OwnerName", player.DisplayName)
+	plot:SetAttribute("BaseLevel", LevelRules.Level(data)) -- o nível da base (Shared/LevelRules): o prédio, o muro, a placa e o rendimento dos tesouros na tela
+	player:SetAttribute("BaseLevel", LevelRules.Level(data))
 	plot:SetAttribute("Vault", math.floor(tonumber(data.Vault) or 0))
 	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)

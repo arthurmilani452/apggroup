@@ -20,7 +20,7 @@ local MintLook = {}
 
 local STAGES = Config.PlotLook.Mint.Stages
 local FX = Config.FX.Mint
-local LEVELS = Config.Farm.MaxLevel
+local LEVELS = 10 -- as dez primeiras máquinas são as dos dez primeiros níveis da base; daí em diante fica a última (ou um visual)
 
 local function whole(v: any, low: number, high: number): number
 	if type(v) ~= "number" or v ~= v then

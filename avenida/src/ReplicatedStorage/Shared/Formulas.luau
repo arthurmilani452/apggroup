@@ -5,9 +5,13 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local LevelBook = require(script.Parent.LevelBook)
+local LevelRules = require(script.Parent.LevelRules)
 local TreadmillRules = require(script.Parent.TreadmillRules)
 
 local Formulas = {}
+
+local BY_LEVEL = { House = true, Fence = true, Farm = true, Treadmill = true }
 
 local function round(x: number): number
 	return math.floor(x + 0.5)
@@ -32,7 +36,12 @@ end
 
 -- custo do próximo nível; nil se passa do máximo do teste (ou nível desligado)
 function Formulas.UpgradeCost(kind: string, nextLevel: number): number?
-	if kind == "House" or kind == "Fence" then
+	if kind == "Level" then -- o nível da base (LevelBook): sobe casa, prédio, muro, máquina e esteira de uma vez
+		local up, price = LevelRules.Next(nextLevel - 1)
+		return if up == nextLevel then price else nil
+	elseif LevelBook.On and BY_LEVEL[kind] then
+		return nil -- estes não se compram mais um por um
+	elseif kind == "House" or kind == "Fence" then
 		local row = (Config :: any)[kind][nextLevel]
 		if row == nil or not row.Enabled or (kind == "Fence" and nextLevel < 1) then
 			return nil

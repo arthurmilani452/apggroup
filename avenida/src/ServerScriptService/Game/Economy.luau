@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local HomeGuardRules = require(ReplicatedStorage.Shared.HomeGuardRules)
 local ArmRules = require(ReplicatedStorage.Shared.ArmRules)
@@ -23,8 +24,8 @@ local Registry = require(script.Parent.Registry)
 
 local Economy = {}
 
-local BASE_KINDS = { House = true, Fence = true, Farm = true }
-local PLOT_KINDS = { House = true, Fence = true, Farm = true, Treadmill = true, Stamina = true, MintLook = true, Dog = true, Guard = true }
+local BASE_KINDS = { Level = true, House = true, Fence = true, Farm = true }
+local PLOT_KINDS = { Level = true, House = true, Fence = true, Farm = true, Treadmill = true, Stamina = true, MintLook = true, Dog = true, Guard = true }
 local SHOP_KINDS = { Piston = true, Decoder = true, Weapon = true, Star = true, Escape = true }
 
 local loaded: { [Player]: boolean } = {}
@@ -470,7 +471,7 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 	if kind == "Treadmill" then
 		-- o único lugar que escreve a velocidade: a da esteira (ou a do começo, para quem ainda não fez a primeira entrega: o Newcomer) mais a do
 		-- skate (a fuga); com o malote, vezes o SpeedMult da Carry; correndo com a capivara, a que o Race diz
-		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data))
+		local speed = Formulas.WalkSpeed(TreadmillRules.LevelOf(data)) + LevelRules.Legs(LevelRules.Level(data))
 		if Registry.Newcomer then
 			speed = Registry.Newcomer.Speed(player, speed)
 		end
@@ -534,6 +535,11 @@ local function onBought(player: Player, kind: string, id: string?, data: any)
 	end
 	if kind == "Treadmill" or kind == "Stamina" then
 		Economy.applyMovement(player, kind, data)
+	elseif kind == "Level" then
+		Economy.applyMovement(player, "Treadmill", data) -- as pernas também ganham um tantinho
+		if Registry.Analytics and Registry.Analytics.Log then
+			Registry.Analytics.Log(player, Config.Analytics.Level, LevelRules.Level(data), {})
+		end
 	end
 	if (kind == "Weapon" or kind == "Star") and Registry.Combat and Registry.Combat.GiveWeapons then
 		Registry.Combat.GiveWeapons(player)

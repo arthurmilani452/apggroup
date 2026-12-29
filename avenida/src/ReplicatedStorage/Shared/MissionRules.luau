@@ -99,7 +99,7 @@ function MissionRules.Cheapest(profile: any): number?
 		return if infinite ~= nil then infinite else profile[key]
 	end })
 	local best: number? = nil
-	for _, kind in { "House", "Fence", "Farm", "Treadmill", "Stamina" } do
+	for _, kind in { "Level", "Stamina" } do
 		local ok, cost = PurchaseRules.Validate(rich, kind, nil)
 		if ok and cost and (best == nil or cost.Money < best) then
 			best = cost.Money

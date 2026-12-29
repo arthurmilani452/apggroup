@@ -22,8 +22,8 @@ return {
 		{ Id = "Diamante", From = 27, House = 4, Gate = 4000, High = 12, Tone = { { 159, 221, 242 }, { 255, 255, 255 }, { 96, 170, 204 } } },
 	},
 	-- o prédio, no frame do terreno (a âncora Anchors; +Z = a praça): Z = o meio dele, atrás da casa; W e D = a largura e o fundo do miolo; Floor = a altura de cada
-	-- andar. A Madeira é o puxadinho; da Pedra em diante, cada minério é um andar a mais (a Pedra são dois: o de baixo fica atrás da casa). Back = o anexo de trás
-	Tower = { Z = -38, W = 30, D = 26, Floor = 8, Low = 2, Back = 12 },
+	-- andar; Wing = a largura do anexo de trás. A Madeira é o puxadinho (Lean: a largura e até onde vem a frente); da Pedra em diante, cada minério é um andar a mais (a Pedra são dois: o de baixo fica atrás da casa). Back = o anexo de trás
+	Tower = { Z = -38, W = 30, D = 26, Floor = 8, Low = 2, Back = 12, Wing = 22, Lean = { W = 20, Front = 18.5 } },
 	Belts = { 1, 6, 8, 10, 13 }, -- em que nível a base ganha cada esteira (o Rate de cada uma está no Config.Treadmill.Tiers)
 	-- o que se rouba acompanha a base: quem está num nível alto ganha RobHour vezes mais pelo mesmo roubo. É quanto um bom ladrão junta por hora pelos preços de
 	-- tabela; daí em diante roubar uma hora vale o mesmo que a máquina rende nela. O valor é sempre o de quem ENTREGA: um novato com o malote de um rico ganha como novato
