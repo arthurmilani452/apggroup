@@ -158329,7 +158329,7 @@ function LootTag.New(parent: Instance, o: { Word: string, Shop: string?, Icon: s
 			Name = "Photo", AnchorPoint = MIDDLE, Position = at(W[1] + L.Pad + P.W / 2, W[2] + W[4] / 2 + P.Down), Size = UDim2.fromOffset(P.W, P.H), BackgroundTransparency = 1, Rotation = P.Tilt, Parent = arm,
 		})
 		if o.Shop then
-			UI.create("Frame", { Name = "Paper", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Skin = false, Parent = photo })
+			UI.create("Frame", { Name = "PhotoBack", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Skin = false, Parent = photo })
 		end
 		Toy.Image(photo, "Picture", picture, {
 			AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.5), Size = if o.Shop then UDim2.new(1, -2 * P.Rim, 1, -2 * P.Rim) else UDim2.fromScale(1, 1),
@@ -158365,26 +158365,26 @@ function LootTag.New(parent: Instance, o: { Word: string, Shop: string?, Icon: s
 	})
 
 	-- tudo o que se vê, e como é quando está inteiro
-	local seen: { { Object: any, Key: string } } = {}
+	local seen: { { Object: any, Prop: string } } = {}
 	for _, d in holder:GetDescendants() do
 		if d:IsA("ImageLabel") then
-			table.insert(seen, { Object = d, Key = "ImageTransparency" })
+			table.insert(seen, { Object = d, Prop = "ImageTransparency" })
 		elseif d:IsA("TextLabel") then
-			table.insert(seen, { Object = d, Key = "TextTransparency" })
+			table.insert(seen, { Object = d, Prop = "TextTransparency" })
 		elseif d:IsA("UIStroke") then
-			table.insert(seen, { Object = d, Key = "Transparency" })
-		elseif d.Name == "Paper" then
-			table.insert(seen, { Object = d, Key = "BackgroundTransparency" })
+			table.insert(seen, { Object = d, Prop = "Transparency" })
+		elseif d.Name == "PhotoBack" then
+			table.insert(seen, { Object = d, Prop = "BackgroundTransparency" })
 		end
 	end
 	local function show(on: boolean, seconds: number)
 		local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, if on then Enum.EasingDirection.Out else Enum.EasingDirection.In)
 		for _, row in seen do
-			TweenService:Create(row.Object, info, { [row.Key] = if on then 0 else 1 }):Play()
+			TweenService:Create(row.Object, info, { [row.Prop] = if on then 0 else 1 }):Play()
 		end
 	end
 	for _, row in seen do
-		row.Object[row.Key] = 1
+		row.Object[row.Prop] = 1
 	end
 	show(true, L.In)
 	local home = holder.Position
