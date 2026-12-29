@@ -2558,89 +2558,14 @@ FOLHAS.append(dict(
 # exemplo. O fundo da 59 é a tela de verdade do jogo montada pelo screens_check num servidor do Roblox (art/fase3/ui/15 e 16), e a
 # lista por cima é um desenho. O boneco do primeiro lugar é um de blocos (no jogo, a roupa da conta), com a coroa do modelo.
 
-RANKING_EXEMPLO = {
-    "Board_Now": [("CapitaoTrovao", 1284000000), ("BiaDoMalote", 342700000), ("NinjaDaPraca", 98100000), ("Zeca_Turbo", 41500000),
-                  ("LunaVeloz", 12500000), ("PipocaDoce", 8730000), ("ReiDaEsteira", 2100000), ("MestreCoxinha", 950400),
-                  ("TatuSorrateiro", 412000), ("Gui_Foguete", 87300)],
-    "Board_Week": [("LunaVeloz", 9800000), ("CapitaoTrovao", 7420000), ("PipocaDoce", 5100000), ("Gui_Foguete", 1950000),
-                   ("BiaDoMalote", 1200000), ("TatuSorrateiro", 640000), ("ReiDaEsteira", 310500), ("Zeca_Turbo", 98200),
-                   ("MestreCoxinha", 41000), ("NinjaDaPraca", 8900)],
-}
-RANKING_BONECO = dict(pele=(224, 172, 128), camisa=(58, 110, 230), calca=(44, 48, 78), tenis=(245, 245, 250), ouro=(255, 200, 61))
-
-
-def _ranking_curto(n):
-    """O RankingRules.Short."""
-    for tamanho, letra in ((10 ** 9, "B"), (10 ** 6, "M"), (10 ** 3, "K")):
-        if n >= tamanho:
-            d = n * 10 // tamanho
-            return f"${d // 10}" + (f",{d % 10}" if d % 10 else "") + letra
-    return f"${n}"
-
-
 def _cena_ranking(pasta):
-    """A cena da prévia com as linhas de exemplo nos dois painéis (nos lugares e cores do builder/ranking.py) e o boneco do primeiro."""
-    from PIL import ImageFont
+    """A cena da prévia com os quatro painéis de líderes cheios de gente de exemplo e o boneco do primeiro (lideres.py). As câmeras das folhas 60 e 61 são as
+    dos dois painéis pequenos de 23/12, que saíram em 29/12: as fotos de agora são as do próprio lideres.py."""
+    import lideres
 
-    sys.path.insert(0, os.path.join(AVENIDA, "builder"))
-    import ranking
-
-    with open(os.path.join(WORK, "m.json"), encoding="utf-8") as f:
-        cena = json.load(f)
-    fonte = ImageFont.truetype(next(p for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",) if os.path.exists(p)), 100)
-    cor = lambda c: (c[0] << 16) + (c[1] << 8) + c[2]  # noqa: E731
-    cena["texts"] = [t for t in cena["texts"] if t.get("key") != "RANKING_LOADING"]
-    s = ranking.SCALE
-    for nome, _, _, x, z in ranking.BOARDS:
-        r = math.radians(ranking.yaw(x, z))
-        frente = (-math.sin(r), -math.cos(r))
-        u = [-math.cos(r), 0.0, math.sin(r)]  # a direita de quem olha a tela
-        W, H = 12.0 * s, 9.0 * s
-
-        def por(px, py, w, h, camada, **extra):  # um pedaço da tela, em frações dela
-            d = 0.65 * s + 0.04 + 0.004 * camada
-            dx, dy = (px + w / 2 - 0.5) * W, (0.5 - py - h / 2) * H
-            cena["texts"].append(dict(c=[x + frente[0] * d + u[0] * dx, ranking.FLOOR + 6.5 * s + dy, z + frente[1] * d + u[2] * dx],
-                                      u=u, v=[0.0, 1.0, 0.0], w=w * W, h=h * H, layer=camada, key=None, **extra))
-
-        def escreve(texto, px, py, w, h, c, lado):
-            alto = 0.86 * h * H  # a altura da letra na prévia (main.js, textMesh)
-            largo = w if lado == "m" else min(w, fonte.getlength(texto) / 100 * alto / W / 0.95)
-            por(px + dict(e=0, m=(w - largo) / 2, d=w - largo)[lado], py, largo, h, 2, text=texto, color=cor(c))
-
-        for k, (quem, valor) in enumerate(RANKING_EXEMPLO[nome]):
-            y0 = 0.155 + 0.083 * k
-            por(0.03, y0, 0.94, 0.075, 1, text="", color=0, bg=cor((36, 44, 84)), radius=0.17)
-            medalha = ranking.MEDALS[k] if k < len(ranking.MEDALS) else ranking.SOFT
-            escreve(str(k + 1), 0.04, y0 + 0.006, 0.10, 0.063, medalha, "m")
-            escreve(quem, 0.16, y0 + 0.006, 0.52, 0.063, ranking.WHITE, "e")
-            escreve(_ranking_curto(valor), 0.69, y0 + 0.006, 0.26, 0.063, ranking.MONEY, "d")
-        if nome != "Board_Now":
-            continue
-        # o boneco em cima do painel: 1 bloco, 2 cilindro (deitado no X), 0 bola; os pés no disco
-        pe, B, c, sn = ranking.FLOOR + ranking.STATUE_Y * s, RANKING_BONECO, math.cos(r), math.sin(r)
-
-        def peca(forma, dx, dy, dz, sx, sy, sz, tinta, em_pe=False, grupo=None):
-            m = [0.0, -c, sn, 1.0, 0.0, 0.0, 0.0, sn, c] if em_pe else [c, 0.0, sn, 0.0, 1.0, 0.0, -sn, 0.0, c]
-            linha = [forma, x + dx * c + dz * sn, pe + dy, z - dx * sn + dz * c, *m, sx, sy, sz, cor(tinta), "SmoothPlastic", 0.0, 0]
-            cena["parts"].append(linha + ([grupo] if grupo else []))
-
-        peca(2, 0, 0.2, 0, 0.4, 3.2, 3.2, B["ouro"], em_pe=True)
-        for lado in (-1, 1):
-            peca(1, lado * 0.52, 0.62, -0.08, 0.95, 0.44, 1.15, B["tenis"])
-            peca(1, lado * 0.52, 1.62, 0, 0.92, 1.6, 0.95, B["calca"])
-            peca(1, lado * 1.48, 3.75, 0, 0.88, 1.05, 0.92, B["camisa"])
-            peca(1, lado * 1.48, 2.85, 0, 0.8, 0.8, 0.84, B["pele"])
-            peca(0, lado * 0.24, 5.02, -0.56, 0.17, 0.17, 0.17, (30, 30, 40))
-        peca(1, 0, 3.35, 0, 2.0, 1.9, 1.0, B["camisa"])
-        peca(1, 0, 3.45, -0.52, 0.7, 0.7, 0.06, B["ouro"])
-        peca(2, 0, 4.92, 0, 1.2, 1.2, 1.2, B["pele"], em_pe=True)
-        cena["swaps"].append(dict(name="Coroa", model="Workspace/Map/Ranking/Statue/Crown", pos=[x, pe + 5.4, z], yaw=math.degrees(r),
-                                  scale=1.15, colors={}, alphas={}))
-    os.makedirs(pasta, exist_ok=True)
-    saida = os.path.join(pasta, "cena.json")
-    with open(saida, "w", encoding="utf-8") as f:
-        json.dump(cena, f)
+    telas, saida = os.path.join(pasta, "telas"), os.path.join(pasta, "cena.json")
+    lideres.screens(telas)
+    lideres.scene(os.path.join(WORK, "m.json"), saida, telas)
     return saida
 
 

@@ -489,27 +489,27 @@ O museu fica no Deserto (zona 3), do lado oposto ao Posto. As conferências auto
 - Faça: abra Ajustes e mexa nas quatro chaves.
 - Deve: a bolinha desliza e mostra SIM ou NÃO. "Setas do caminho" em NÃO apaga só as setas do chão; o cartão e o marco continuam.
 
-### O. Ranking dos mais ricos
+### O. Os painéis de líderes
 
-As fotos são as folhas 59 a 61 (`avenida/art/fase3`), posadas: nomes e valores de exemplo. No Studio, o ranking usa DataStores de teste (nome terminado em `_check`) e precisa de "Enable Studio Access to API Services" ligado; o ranking de verdade só enche no jogo publicado.
+As fotos posadas (gente inventada) saem do `avenida/tools/preview/lideres.py`. No Studio, os painéis usam DataStores de teste (nome terminado em `_check`) e precisam de "Enable Studio Access to API Services" ligado; os de verdade só enchem no jogo publicado.
 
 **76. A lista do canto (2 jogadores)**
 - Faça: entre com dois jogadores, no computador. Olhe a lista de jogadores do Roblox no canto de cima, à direita. Entregue um malote, compre uma coisa e recolha o cofre. Repita no celular, abrindo a lista pelo menu do Roblox.
-- Deve: a coluna "Dinheiro" mostra a carteira mais o cofre de cada um, do mais rico para o mais pobre. Entregar aumenta, comprar diminui, recolher o cofre não muda nada. No computador, os contadores de decodificadores e peças ficam na esquerda, embaixo dos botões, e a lista não cobre nenhum deles.
+- Deve: a coluna "$" mostra a carteira mais o cofre de cada um, do mais rico para o mais pobre. Entregar aumenta, comprar diminui, recolher o cofre não muda nada. No computador, os contadores de decodificadores e peças ficam na esquerda, embaixo dos botões, e a lista não cobre nenhum deles.
 - Se falhar: diga o aparelho e o tamanho da janela, e mande uma foto do canto.
 
-**77. Os painéis da praça**
-- Faça: vá até o disco da estrela, na praça, e espere uns 5 minutos no servidor.
-- Deve: os dois painéis começam com "Carregando..." e depois mostram as linhas (ou "Ninguém ainda. Seja o primeiro!"). O seu nome entra na próxima volta (grava a cada 2 minutos, lê a cada 3) e a sua linha fica destacada só para você. Em cima de OS MAIS RICOS fica um boneco com a roupa de quem está em primeiro, de coroa. Ninguém tromba no boneco.
+**77. Os quatro painéis**
+- Faça: saia da praça para a avenida e pare em cada gramado: na frente das casinhas (OS MAIS RICOS e LADRÕES DA SEMANA) e entre o Ferro-Velho e a torre do relógio (TEMPO DE JOGO e QUADRILHAS DA SEMANA).
+- Deve: os painéis começam com "Carregando..." e em poucos segundos mostram o pódio, as fileiras e, embaixo, a linha VOCÊ, com o seu valor e quanto falta para o Top 10 (ou para o lugar de cima, se você já está nele). O seu retrato e a sua fileira ficam acesos só para você. Em cima de OS MAIS RICOS fica um boneco com a roupa de quem está em primeiro, de coroa. Nada fica na frente das telas para quem está no gramado. De noite dá para ler igual.
 - Se falhar: diga quanto tempo esperou e copie do Output as linhas que começam com `[Ranking`.
 
-**78. O aviso do Top 10**
-- Faça: com os painéis já preenchidos, ganhe dinheiro até entrar num dos dois.
-- Deve: todos do servidor veem uma vez o aviso com o seu nome. Quem já estava na lista quando o servidor ligou não gera aviso.
+**78. Ao vivo (2 jogadores)**
+- Faça: um olha OS MAIS RICOS e LADRÕES DA SEMANA de perto; o outro entrega um malote.
+- Deve: em até 5 segundos o número de quem entregou sobe rolando nos dois painéis e, se passou alguém, as duas fileiras trocam de lugar deslizando. Com "menos movimento" ou gráficos leves, só troca. Quem joga em outro servidor aparece em um ou dois minutos. Com o Top 10 cheio, quem entra nele ganha um aviso, uma vez, que todos do servidor veem.
 
 **79. A virada da semana**
-- Faça: olhe o painel da semana no domingo à noite e na segunda-feira de manhã.
-- Deve: na segunda, à meia-noite de Brasília, ele recomeça do zero (some a lista antiga na leitura seguinte). O painel OS MAIS RICOS não muda. Gastar dinheiro não diminui o valor da semana.
+- Faça: olhe LADRÕES DA SEMANA e QUADRILHAS DA SEMANA no domingo à noite e na segunda-feira de manhã.
+- Deve: o canto de cima diz quanto falta ("zera em 9h 12min"). Na segunda, à meia-noite de Brasília, os dois recomeçam do zero na hora. OS MAIS RICOS e TEMPO DE JOGO não mudam.
 
 ### P. As lojinhas (Padaria, Sorveteria, Brinquedos, Arcade e Relojoaria)
 

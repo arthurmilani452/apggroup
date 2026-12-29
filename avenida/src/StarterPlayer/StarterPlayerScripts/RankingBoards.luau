@@ -565,6 +565,7 @@ function RankingBoards.Start()
 			if not ok then
 				warn("[RankingBoards] " .. name .. " falhou:", err)
 			end
+			task.wait() -- um painel por quadro: montar os quatro de uma vez seria um engasgo no celular
 		end
 	end
 end
