@@ -310,9 +310,17 @@ return function(t)
 		t.eq(decor ~= nil and decor:FindFirstChild("P2_Lampiao_FFC430_Metal", true) ~= nil, step >= 2, label .. ": o lampião só do segundo passo em diante")
 		local skin = gate and gate:FindFirstChild("PortaoMinerio" .. levels.Fence)
 		local sides = {}
+		-- a parede invisível em cima do portão segura o corpo e não é de folha nenhuma (o GateFX a giraria junto); fora ela, só as folhas
+		local sky, leaves = gate:FindFirstChild("Sky"), {}
+		for _, child in gate:GetChildren() do
+			if child ~= sky then
+				table.insert(leaves, child)
+			end
+		end
+		t.check(sky and sky.CanCollide and sky.Transparency >= 1 and sky:GetAttribute("Leaf") == nil and sky.CollisionGroup == gate.CollisionGroup, label .. ": a parede invisível em cima do portão")
 		if levels.Fence == 2 then
 			t.check(skin == nil, label .. ": sem o modelo do portão, as folhas em blocos")
-			for _, child in gate:GetChildren() do
+			for _, child in leaves do
 				t.check(not child.CanCollide and not child.CanQuery and not child.CanTouch and child.Anchored, label .. ": folha sem colisão")
 				local leaf = child:GetAttribute("Leaf")
 				sides[leaf or "sem"] = (sides[leaf or "sem"] or 0) + 1
@@ -321,7 +329,7 @@ return function(t)
 			end
 			t.check(sides.sem == nil and sides.FolhaE == sides.FolhaD + 1 and sides.Cadeado == 2 and sides.Argola == 1, label .. ": toda peça sabe de que folha é (a trava vai com a da esquerda)")
 		else
-			t.check(skin ~= nil and #gate:GetChildren() == 1, label .. ": só o modelo das folhas no Gate")
+			t.check(skin ~= nil and #leaves == 1 and leaves[1] == skin, label .. ": só o modelo das folhas no Gate")
 			modelParts(skin, label)
 			local leaf = skin and skin:FindFirstChild("FolhaE_BC8654", true)
 			t.check(leaf and near(gate.CFrame:ToObjectSpace(leaf.CFrame).Position, V3.new(LEAF_E.X, -gate.Size.Y / 2, 0)), label .. ": o modelo no frame do portão")

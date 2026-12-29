@@ -106,7 +106,9 @@ local ok, err = xpcall(function()
 		count += 1
 		local data = defaultData()
 		for k, v in over or {} do data[k] = v end
-		return { UserId = 700 + count, Name = "P" .. count, DisplayName = "P" .. count, Parent = Players, Character = nil, profile = { Data = data, CanSave = true, Final = false } }
+		local attrs = {}
+		return { UserId = 700 + count, Name = "P" .. count, DisplayName = "P" .. count, Parent = Players, Character = nil,
+			GetAttribute = function(_, k) return attrs[k] end, SetAttribute = function(_, k, v) attrs[k] = v end, profile = { Data = data, CanSave = true, Final = false } }
 	end
 	local function shelfOf(p) return Registry.Plots.Of(p):FindFirstChild("Built"):FindFirstChild("Shelf") end
 	local function labels(shelf)
@@ -598,7 +600,8 @@ def check_screen(result):
     row(none[0] is True and none[1] < (get("tall") or 0), f"sem troféu novo o cartão é o de sempre ({none[1]} e {get('tall')} px de altura)")
     row(get("left") == 0, "nada sobra na tela")
     pieces, tight = screens_check.skin_fit(result.get("shots") or {})
-    row(pieces > 60 and not tight, f"as peças do kit cabem em tudo ({pieces} peças; apertadas: {tight[:6]})")
+    row(pieces > 40 and not tight,  # (a Base é uma janela só, com um botão: tem menos peças que as cinco janelas de antes)
+        f"as peças do kit cabem em tudo ({pieces} peças; apertadas: {tight[:6]})")
     row(not result["logs"], f"o Output fica sem erro nem aviso {result['logs'][:3]}")
     return lines, bad[0]
 

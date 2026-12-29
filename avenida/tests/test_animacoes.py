@@ -68,8 +68,8 @@ def test_guide_lists_every_scene_and_effect():
     scenes = "".join(_read(SCREEN, name) for name in sorted(os.listdir(SCREEN)) if name.endswith(".luau") and name != "FX.luau")
     short = set(re.findall(r'FX\.Template\("(\w+)"[,)]', scenes))
     assert short and short <= set(effects)
-    # os das esteiras refeitas (Config.FX.Treadmill.New): o TreadmillFX pega cada um pelo nome do Config
-    belts = set(re.findall(r'Effect = "(Esteira_\w+)"', config))
+    # os das esteiras refeitas (Shared/TreadmillLives): o TreadmillFX pega cada um pelo nome de lá
+    belts = set(re.findall(r'Effect = "(Esteira_\w+)"', _read(SHARED, "TreadmillLives.luau")))
     assert belts and {e for e in effects if e.startswith("Esteira_")} == belts
     # os das cenas de abrir a mala: o MalaScene pede "Mala" e o nome da batida (MalaActs.Beats)
     acts = _read(SHARED, "MalaActs.luau")

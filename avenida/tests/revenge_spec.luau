@@ -492,8 +492,9 @@ return function(t)
 	do
 		local Gate = Config.RevengeLook.Gate
 		local HALF, TALL = 1.2, 1.55 -- a meia largura (torto) e a meia altura da maior das duas
-		for level, leaf in { [0] = 0, 4.35, 4.35, 4 } do
-			local where = Gate.Spots[level]
+		-- (as folhas de cada PortaoMinerio, abertas até o batente, na altura e no fundo das peças: 4 na Madeira, até 4,46 no Diamante)
+		for level = 0, #t.require("ReplicatedStorage/Shared/LevelBook").Ores do
+			local where, leaf = Gate.Spots[math.min(level, #Gate.Spots)], if level == 0 then 0 elseif level == 1 then 4.35 else 4.5
 			t.check(where.X - HALF >= leaf, "a folha do portão não bate no cartaz, nível " .. level)
 			t.check(where.Y - TALL >= 0.5, "nem entra no canteiro, nível " .. level)
 			t.check(where.Z > 0, "do lado da rua, nível " .. level)

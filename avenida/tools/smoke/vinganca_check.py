@@ -123,6 +123,7 @@ SERVER = r"""
 	pivot(caio, baseOf(c) * CFrame.new(0, 0.6 + standing(caio), 24))
 	waitFor(function() return not Carry.IsCarrying(caio) end, 4)
 	r.other[3], r.other[4] = math.floor(caio.profile.Data.Wallet - purse), marks(ana)
+	r.other[5] = require(Shared.LevelRules).Stolen(r.fell[2] or 0, 6, 1) -- o normal para ele: o malote vale na escala da base de quem ENTREGA (a dele é nível 1; a roubada, 6)
 
 	-- 4) agora sim: em casa, o normal mais a metade, uma vez só; o carimbo no portão do Beto, e ele sai da lista
 	fill(beto, true)
@@ -183,8 +184,8 @@ def check_server(result):
     row(get("raid2") is True and x[1] == min(x[0] // 2, took, 8 * (get("farm") or 0)) and x[2:] == [True, True, 1], f"a Ana invade de volta: ${x[0]} no malote e metade à parte, ${x[1]}, com o carimbo de madeira ({get('raid2')}, {x})")
     row(get("police") == [False, 0, f"Beto {took}", True, True], f"a polícia pegou: não entra nada, e a marca continua ({get('police')})")
     row(get("shut") == [True, True, True, f"Beto {took}"], f"a proteção de depois do roubo vale para a vingança também ({get('shut')})")
-    f, o = get("fell") or [False, 0], get("other") or [0] * 4
-    row(get("raid3") is True and f[0] is True and o == [True, True, f[1], f"Beto {took}"], f"o malote dela nas costas do Caio vale só o normal, e a marca continua ({get('raid3')}, {f}, {o})")
+    f, o = get("fell") or [False, 0], get("other") or [0] * 5
+    row(get("raid3") is True and f[0] is True and o == [True, True, o[4], f"Beto {took}"] and 0 < o[4] < f[1], f"o malote dela nas costas do Caio vale só o normal, e a marca continua ({get('raid3')}, {f}, {o})")
     p, t = get("paid") or [0] * 6, get("last") or [0, 0]
     row(get("raid4") is True and t[1] > 0 and p[0] == t[0] + t[1] and p[1] == t[0], f"em casa: ${t[0]} do malote mais ${t[1]} de juros ({get('raid4')}, {p[:2]})")
     row((p[2] or {}).get("Extra") == t[1] and (p[2] or {}).get("New") is True and (p[2] or {}).get("Name") == "Beto" and get("done") is True, f"o aviso da entrega leva a linha da vingança ({p[2]})")
@@ -356,9 +357,9 @@ run("portao", function()
 	r.papel = poster and hard(poster)
 	local gate = plots[2].Anchors.Gate.WorldCFrame
 	r.niveis = {}
-	for level = 0, 3 do
+	for level, ore in require(Shared.LevelBook).Ores do -- o muro de cada minério
 		plots[2].Built:Destroy()
-		local built = Builder.Build(plots[2], 2, { House = 2, Fence = level, Farm = 1, Pistons = HOUSES[2].Pistons, Vault = 1000, Treadmill = 0 })
+		local built = Builder.Build(plots[2], 2, { House = 2, Fence = level, Farm = ore.From, Pistons = HOUSES[2].Pistons, Vault = 1000, Treadmill = 0 })
 		built.Parent = plots[2]
 		plots[2]:SetAttribute("Juros", "3|" .. math.floor(now() + 600))
 		task.wait(LOOK.Every * 2 + 0.1)
@@ -374,7 +375,7 @@ run("portao", function()
 			local before = Workspace:GetPartBoundsInBox(pane.CFrame * CFrame.new(0, 0, -3.1), Vector3.new(1.6, 2, 5.4), params)
 			local names = {}
 			for _, d in before do if d ~= Workspace.Terrain and d.Transparency < 0.9 then table.insert(names, d.Name) end end
-			return #behind > 0, table.concat(names, ",")
+			return #behind > 0, table.concat(names, ",") -- (o que aparece do muro só chega com o modelo: quem mede nele é o tests/test_vinganca_modelos.py)
 		end
 		local pb, pf = around(poster.Pane)
 		local sb, sf = around(seal.Pane)
@@ -652,9 +653,9 @@ def check_screen(result):
     p = get("papel") or [0, 9]
     row(p[0] > 5 and p[1] == 0, f"o cartaz do portão não segura ninguém ({p})")
     levels = get("niveis") or []
-    row(len(levels) == 4 and all(v["x"] - 1.18 >= 4.3 and v["sx"] + 1.15 <= -4.3 for v in levels), f"o cartaz e a marca ficam fora do vão do portão ({[(v['x'], v['sx']) for v in levels]})")
+    row(len(levels) == 8 and all(v["x"] - 1.18 >= 4.3 and v["sx"] + 1.15 <= -4.3 for v in levels), f"o cartaz e a marca ficam fora do vão do portão ({[(v['x'], v['sx']) for v in levels]})")
     row(all(v["rua"] > 0.99 and v["luz"] == 1 for v in levels), "viram para a rua, sem brilho próprio")
-    row(all(v["atras"] == [True, True] or v["estaca"] for v in levels) and [v["estaca"] for v in levels] == [True, False, False, False], f"pregados na cerca, ou numa estaca quando não há cerca ({[(v['atras'], v['estaca']) for v in levels]})")
+    row(all(v["atras"] == [True, True] and not v["estaca"] for v in levels), f"pregados no muro de cada minério: toda base tem um, e a estaca não aparece ({[(v['atras'], v['estaca']) for v in levels]})")
     row(all(v["frente"] == ["", ""] for v in levels), f"nada tapa os dois de quem vem da rua ({[v['frente'] for v in levels]})")
     row(bool(levels) and levels[0]["texto"] == ["PROCURADO", "Mr Binho", "+50%", "DEVOLVIDO COM JUROS"], f"os textos do portão ({levels and levels[0]['texto']})")
     row(get("ouro") is True and get("retratoPerto") is True, f"a tinta na cor do carimbo, e o retrato de perto ({get('ouro')}, {get('retratoPerto')})")

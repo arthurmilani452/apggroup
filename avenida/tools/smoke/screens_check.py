@@ -730,7 +730,8 @@ task.spawn(function() ok, err = pcall(function()
 			reg.Parent, m.Parent = m, little
 		end
 	end
-	local novice = { Tutorial = 5, Weapons = { Soco = 1, Chinelo = 1 }, Parts = 0 }
+	local fast = { Tier = 1, Level = 80, Bar = 0 } -- treinou: corre o que qualquer zona pede (Shared/SpeedGate); quem não treinou é conferido à parte, no celular
+	local novice = { Tutorial = 5, Weapons = { Soco = 1, Chinelo = 1 }, Parts = 0, Treadmill = fast }
 	Route.Update(snapshot(novice)) Phone.Update(snapshot(novice))
 	Route.Mark("Posto")
 	task.wait(0.2)
@@ -773,7 +774,7 @@ task.spawn(function() ok, err = pcall(function()
 	-- 11) o celular
 	_G.Tela.At = "a parte 11"
 	root.CFrame = CFrame.lookAt(Vector3.new(100, 4, 10), Vector3.new(200, 4, 10))
-	local taco = snapshot({ Weapons = { Soco = 1, Chinelo = 1, TacoMadeira = 1 } })
+	local taco = snapshot({ Weapons = { Soco = 1, Chinelo = 1, TacoMadeira = 1 }, Treadmill = fast })
 	Route.Update(taco) Phone.Update(taco)
 	Phone.Toggle() task.wait(0.5)
 	local tiles = find("Tiles")
@@ -824,6 +825,19 @@ task.spawn(function() ok, err = pcall(function()
 	for _ = 1, 10 do Phone.Toggle() Phone.Toggle() end
 	settle()
 	r.phoneLeft = #panels:GetChildren()
+	-- quem não treinou: a zona que ela ainda não corre para roubar diz quanto pede, e o toque ensina em vez de traçar; a primeira continua aberta
+	do
+		local Gate, calm = require(Shared.SpeedGate), snapshot({ Weapons = taco.Weapons, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })
+		Phone.Update(calm)
+		Phone.Toggle() task.wait(0.4)
+		tiles = find("Tiles")
+		local said = #toasts
+		r.slow = { act("Posto"), act("Pastelaria") == Locale.T("PHONE_GO") }
+		press[tiles.Posto]()
+		r.slow[3] = #toasts == said + 1 and toasts[#toasts] == Locale.T("ROB_SLOW", { now = Gate.Kmh(calm), need = Gate.Need("Posto") }) and Route.Marked() == nil and find("Tiles") ~= nil
+		Phone.Toggle() settle()
+		Phone.Update(taco)
+	end
 	-- uma lojinha: a rota chega no caixa dela, e sem estoque ela avisa e não traça
 	Phone.Toggle() task.wait(0.3)
 	press[find("Tiles").Brinquedos]()
@@ -1742,6 +1756,7 @@ def check(result):
     row(get("act") == "TRAÇAR ROTA" and re.fullmatch(r"FECHADA \d:\d\d", get("actClosed") or "") is not None and "fechada" in (get("closedTap") or ""), f"loja fechada diz quando volta e não traça rota ({get('actClosed')} / {get('closedTap')})")
     row(get("tapMarks") == "Posto" and get("flies") is True and get("phoneClosed") is True, "tocar traça a rota, o desenho voa e o celular fecha")
     row(get("actStop") == "INDO!" and get("tapStops") == "TRAÇAR ROTA", f"tocar de novo para a rota ({get('actStop')} / {get('tapStops')})")
+    row(get("slow") == ["120 KM/H", True, True], f"quem corre pouco vê quanto a zona pede, e o toque ensina em vez de traçar a rota; a primeira zona é livre ({get('slow')})")
     row(get("phoneLeft") == 0 and "tutorial" in (get("phoneTutorial") or ""), f"vinte e poucas aberturas e nada sobra; no tutorial ele explica ({get('phoneTutorial')})")
     row(get("hud") == 2 and get("hudPress") == "OnMenu OnStore" and get("stockHidden") is True, f"só dois botões na tela, MENU e LOJA, com desenho, e abrem o que dizem ({get('hud')}, {get('hudPress')})")
     menu = get("menu") or {}

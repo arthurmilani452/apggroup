@@ -144,7 +144,7 @@ SERVER = r"""
 	r.rows = { #rows, rows[1] and rows[1].Name, rows[2] and rows[2].Name, rows[2] and rows[2].Neighbor }
 
 	-- 2) chega gente: uma casa nova melhor não puxa a coroa; o novato de escudo não concorre; a vizinha sai da praça e ela vai para a melhor
-	local beto = person("Beto", { House = 2, Farm = 9, Vault = 400, Treadmill = { Tier = 2, Level = 12 } })
+	local beto = person("Beto", { House = 2, Farm = 9, Vault = 400, Treadmill = { Tier = 2, Level = 60 } }) -- 200 km/h; o Caio, com a base no 12, mostra 189 no nível 2
 	local b = Plots.Assign(beto)
 	at_(beto, b)
 	local caio = person("Caio", { House = 1, Farm = 12, Vault = 50, Treadmill = { Tier = 1, Level = 2 } })
@@ -278,7 +278,7 @@ SERVER = r"""
 	da, db = printed(3)
 	r.whole = db / da / (Formulas.FarmIncome(9) / (Formulas.FarmIncome(4) * K.Bonus)) -- a dele voltou inteira, e os 10% agora são dela
 
-	-- 9) o sapato: o Caio treina e passa
+	-- 9) o sapato: o Caio treina e passa, com menos níveis de esteira que o Beto (o km/h da tela conta a base: 270)
 	caio.profile.Data.Treadmill.Level = 20
 	r.shoe2 = { waitFor(function() return folder:GetAttribute("ShoeUser") == caio.UserId end, 4), see("Shoe", "ShoeFrom"), c, b, noted("Caio SHOE_GOT"), noted("Beto SHOE_LOST"), noted("Ana SHOE_LOST") }
 	task.wait(1.2)
@@ -314,7 +314,7 @@ local LEVELS, FAR = { [1] = 4, [2] = 1, [5] = 3 }, 5
 local function house(i)
 	local plot = Workspace.Plots["Plot" .. i]
 	if plot:FindFirstChild("Built") then plot.Built:Destroy() end
-	local built = Builder.Build(plot, i, { House = LEVELS[i], Fence = 0, Farm = 4, Pistons = { Ferro = 1, Aco = 0, Blindado = 0 }, Vault = 1000, Treadmill = { Tier = 2, Level = 12 } })
+	local built = Builder.Build(plot, i, { House = LEVELS[i], Fence = 0, Farm = if LEVELS[i] == 1 then 1 else 4, Pistons = { Ferro = 1, Aco = 0, Blindado = 0 }, Vault = 1000, Treadmill = { Tier = 2, Level = 12 } })
 	built:SetAttribute("LocksOut", 0)
 	built.Parent = plot
 	if not homes:FindFirstChild("Home" .. i) then

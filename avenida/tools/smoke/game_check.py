@@ -898,7 +898,7 @@ local function levelData(house, fence, farm, pistons)
 	data.Pistons = pistons
 	return data
 end
-local maxHouse, maxFence = 1, 0
+local maxHouse, maxFence = 1, 1 -- (toda base tem muro: o do minério do nível dela, Shared/LevelRules)
 for lv, def in Config.House do
 	if def.Enabled and lv > maxHouse then maxHouse = lv end
 end
@@ -906,7 +906,7 @@ for lv, def in Config.Fence do
 	if def.Enabled and lv > maxFence then maxFence = lv end
 end
 local LEVELS = {{
-	{{ name = "nível 1", data = levelData(1, 0, 1, {{ Ferro = 0, Aco = 0, Blindado = 0 }}) }},
+	{{ name = "nível 1", data = levelData(1, 1, 1, {{ Ferro = 0, Aco = 0, Blindado = 0 }}) }},
 	{{ name = "máximo do teste", data = levelData(maxHouse, maxFence, Config.Farm.MaxLevel, {{ Ferro = 2, Aco = 1, Blindado = 1 }}) }},
 }}
 local plotModels = Registry.Plots and Registry.Plots.Models() or {{}}
@@ -940,7 +940,7 @@ for index, plot in plotModels do
 			r.vault = isA(built:FindFirstChild("Vault"), "BasePart")
 			r.door = built:FindFirstChild("Door") ~= nil
 			local gate = built:FindFirstChild("Gate")
-			r.gate = if level.data.Fence > 0 then isA(gate, "BasePart") and gate:GetAttribute("GatePlot") == index else gate == nil
+			r.gate = isA(gate, "BasePart") and gate:GetAttribute("GatePlot") == index and gate:GetAttribute("Level") == level.data.Fence
 			-- Task 16: com a Casa<n> do Blender (Models.Init carregou do Config.Models), o modelo entra sem colisão no frame
 			-- da âncora Door, a estrutura em blocos fica quase invisível e colidindo, cada móvel grande da planta tem a
 			-- Hitbox dele e a porta gira (as contas do Invasion) sem entrar em Hitbox nenhuma
@@ -1009,9 +1009,9 @@ for index, plot in plotModels do
 					probe:Destroy()
 				end
 			end
-			-- Task 27: as bases em 3D. Com o Cerca<n>, a Farm e a Esteira do Blender (Models.Init carregou do
+			-- Task 27: as bases em 3D. Com a Muralha<minério>, a Farm e a Esteira do Blender (Models.Init carregou do
 			-- Config.Models): o modelo entra sem colisão, o que colide em blocos fica quase invisível, as folhas do portão do
-			-- modelo viram filhas da peça Gate, a máquina fica como uma âncora do mapa (Anchor, Model3D, Rolo e Nota com o
+			-- modelo (PortaoMinerio<minério>) viram filhas da peça Gate, a máquina fica como uma âncora do mapa (Anchor, Model3D, Rolo e Nota com o
 			-- pivô no ponto do Config, Spin e Print) e a esteira tem a lona, o painel e o SignPoint, no palco do lado de fora do
 			-- muro, com o painel para a praça (a âncora Treadmill posta acima no lugar do Config.PlotLook.Treadmill)
 			local t27 = {{}}
@@ -1041,22 +1041,36 @@ for index, plot in plotModels do
 				return ok, decor
 			end
 			local fenceLv = level.data.Fence
-			if models3D and fenceLv > 0 and models3D:FindFirstChild("Cerca" .. fenceLv) then
+			do -- o muro do minério: com o modelo ou, enquanto ele não chega, em blocos
+				local LevelRules = require(Shared.LevelRules)
+				local _, _, step = LevelRules.Ore(level.data.Farm)
+				local ready = false
+				for _, place in {{ ReplicatedStorage, game:GetService("ServerStorage") }} do
+					local shelf = place:FindFirstChild("Models3D")
+					ready = ready or shelf ~= nil and shelf:FindFirstChild("Muralha" .. fenceLv) ~= nil
+				end
 				local fenceModel = built:FindFirstChild("Fence")
-				local cerca = fenceModel and fenceModel:FindFirstChild("Cerca" .. fenceLv)
+				local cerca = fenceModel and fenceModel:FindFirstChild("Muralha" .. fenceLv)
 				local gate = built:FindFirstChild("Gate")
-				local c = {{ level = fenceLv, present = cerca ~= nil, leaves = 0, old = 0, lights = 0 }}
+				local c = {{ level = fenceLv, step = step, ready = ready, present = cerca ~= nil, leaves = 0, old = 0, lights = 0, sky = 0 }}
 				if cerca then c.parts, c.solid = modelParts(cerca) end
-				-- as folhas que a tela gira (o Portao<n>, ou as em blocos): cada peça diz de que folha é; o portão desenhado na cerca saiu
+				-- as folhas que a tela gira (o PortaoMinerio<n>, ou as em blocos): cada peça diz de que folha é; o enfeite que o nível ainda não deu saiu
 				for _, d in gate and gate:GetDescendants() or {{}} do
 					if d:IsA("BasePart") and string.match(d:GetAttribute("Leaf") or d.Name, "^Folha[ED]") and not d.CanCollide and not d.CanQuery then
 						c.leaves += 1
 					end
 				end
 				for _, d in cerca and cerca:GetDescendants() or {{}} do
-					if string.sub(d.Name, 1, 7) == "Portao_" then c.old += 1 end
+					if d:IsA("BasePart") and not LevelRules.Keeps(d.Name, step, false) then c.old += 1 end
 				end
-				c.model = gate ~= nil and gate:FindFirstChild("Portao" .. fenceLv) ~= nil
+				c.model = gate ~= nil and gate:FindFirstChild("PortaoMinerio" .. fenceLv) ~= nil
+				-- a parede invisível até o alto, em cima dos cinco lados e do portão: ninguém entra por cima
+				local people = Config.Plots.Groups.People
+				for _, name in {{ "SkyL", "SkyR", "SkyBack", "SkyFrontL", "SkyFrontR", "Sky" }} do
+					local piece = if name == "Sky" then gate and gate:FindFirstChild(name) else fenceModel and fenceModel:FindFirstChild(name)
+					if piece and piece.CanCollide and piece.Transparency >= 1 and piece.Position.Y + piece.Size.Y / 2 > Config.Plots.Sky - 2
+						and game:GetService("PhysicsService"):CollisionGroupsAreCollidable(people, piece.CollisionGroup) then c.sky += 1 end
+				end
 				c.gateOk = gate ~= nil and gate.Transparency >= 1 and gate.CanCollide and gate.CanQuery
 				-- o cercado segura o dono e quem está dentro também; só o vão do portão dá passagem para eles
 				local PhysicsService = game:GetService("PhysicsService")
@@ -3018,12 +3032,15 @@ def check(result):
         where = f"terreno {r['index']} ({r['level']})"
         c = t.get("cerca")
         if c:
-            seen27.add("Cerca")
-            row(c.get("present") and c.get("parts", 0) > 3 and c.get("solid") == 0 and c.get("leaves", 0) > 3 and c.get("old") == 0 and c.get("gateOk")
-                and c.get("lights") == (2 if c.get("level") == 3 else 0),
-                f"{where}: Cerca{c.get('level')} sem colisão ({c.get('parts')} peças, {c.get('solid')} colidem), {c.get('leaves')} "
+            wall = c.get("level", 0) > 1  # a Madeira é cerca de estacas; da Pedra em diante é muro, com a frente de grade
+            if c.get("ready"):
+                seen27.add("Muralha")
+            row(c.get("present") == c.get("ready") and (not c.get("present") or c.get("parts", 0) > 3 and c.get("solid") == 0) and c.get("leaves", 0) >= 2
+                and c.get("old") == 0 and c.get("gateOk") and c.get("lights") == (2 if wall and c.get("step", 1) >= 2 else 0),
+                f"{where}: Muralha{c.get('level')} {'sem colisão' if c.get('present') else 'em blocos'} ({c.get('parts')} peças, {c.get('solid')} colidem), {c.get('leaves')} "
                 f"peças de folha do portão na peça Gate ({'o modelo' if c.get('model') else 'em blocos'}; invisível e sólida: {c.get('gateOk')}), {c.get('lights')} luzes")
-            row(c.get("holds") == 5 and c.get("passes") and c.get("opaque") == (5 if c.get("level") == 3 else 0),
+            row(c.get("sky") == 6, f"{where}: a parede invisível em cima dos cinco lados e do portão, até o alto ({c.get('sky')}/6)")
+            row(c.get("holds") == 5 and c.get("passes") and c.get("opaque") == (3 if wall else 0),  # (a frente é grade: a caixa dela é invisível)
                 f"{where}: o cercado segura o dono também ({c.get('holds')}/5 lados) e só o portão dá passagem ({c.get('passes')}); "
                 f"{c.get('opaque')} lados opacos por dentro do modelo")
         for k, m in enumerate(t.get("farm") or [], 1):
@@ -3055,7 +3072,7 @@ def check(result):
                 f"{where}: a esteira do lado de fora do muro (a lona a {front:.1f} do meio do terreno, o muro a {wall:.1f}), quem corre olha reto "
                 f"para o centro da praça ({off:.2f} grau de erro) e o que colide cabe no palco de {up:.1f} de altura ({e.get('edge') or 0:.1f} de "
                 f"{e.get('radius') or 0:.1f}; a parte mais baixa em {low:.2f})")
-    for name in ("Cerca", "Farm", "Esteira"):
+    for name in ("Muralha", "Farm", "Esteira"):
         if name not in seen27:
             info(f"Models3D sem {name} no servidor: a troca da Task 27 não foi conferida")
     good = [r for r in result["plots"] if "err" not in r and r["vault"] and r["door"] and r["gate"]]
