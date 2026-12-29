@@ -25,6 +25,7 @@ local TreasureRules = require(ReplicatedStorage.Shared.TreasureRules)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 local TunnelRules = require(ReplicatedStorage.Shared.TunnelRules)
 local Registry = require(script.Parent.Registry)
+local LateModels = require(script.Parent.LateModels)
 local PlotBuilder = require(script.Parent.PlotBuilder)
 
 local Plots = {}
@@ -700,50 +701,60 @@ function Plots.Init()
 	forever("placa", Config.Plots.SignTick, owners, Plots.SetSignAttributes)
 
 	-- modelo do Blender que chega depois de montar um terreno (LoadAsset lento, revisão final M4): refaz os terrenos que
-	-- ficaram em blocos por falta dele (PlotBuilder.Waits), como o Swaps faz nas âncoras do mapa. Adiado um quadro: o Models
-	-- ainda pinta o modelo logo depois de pô-lo na pasta
+	-- ficaram em blocos por falta dele (PlotBuilder.Waits), como o Swaps faz nas âncoras do mapa. Os que chegam juntos valem uma refeita só (LateModels)
+	local function late(index: number, names: { [string]: boolean }): boolean
+		local built = models[index] and models[index]:FindFirstChild("Built")
+		for name in if built then names else {} do
+			if PlotBuilder.Waits(built :: Instance, name) then
+				return true
+			end
+		end
+		return false
+	end
+	local function redo(what: string, fn: (...any) -> ...any, ...: any)
+		local ok, err = pcall(fn, ...)
+		if not ok then
+			warn("[Plots] refazer " .. what .. " com os modelos que chegaram falhou:", err)
+		end
+	end
+	local came = LateModels.Make({
+		Now = os.clock,
+		Later = task.delay,
+		Wanted = function(name)
+			for index in models do
+				if late(index, { [name] = true }) then
+					return true
+				end
+			end
+			return false
+		end,
+		Redo = function(names)
+			for index, home in table.clone(guestHome) do -- as dos ladrões rivais (o Raise não espera por nada)
+				if late(index, names) then
+					redo("a casa do ladrão", Plots.Raise, index, home)
+				end
+			end
+			for index, ghost in table.clone(neighborOf) do -- e as dos vizinhos que estão fora do jogo
+				if late(index, names) then
+					redo("a casa do vizinho", Plots.Settle, index, ghost)
+				end
+			end
+			-- a lista primeiro: um jogador que entra ou sai no meio mexe no ownerOf
+			for index, player in table.clone(ownerOf) do
+				if ownerOf[index] == player and late(index, names) then -- (ainda é dele, e não foi refeita no meio, por uma melhoria?)
+					redo("o terreno", Plots.Rebuild, player)
+					task.wait() -- uma base por quadro: sete de uma vez seria um engasgo
+				end
+			end
+		end,
+	})
 	local function follow(place: Instance)
 		local models3d = place:WaitForChild("Models3D", 30)
-		if not models3d then
-			return
-		end
-		models3d.ChildAdded:Connect(function(template: Instance)
-			task.defer(function()
-				-- a lista primeiro: o Rebuild pode esperar, e um jogador que entra ou sai no meio mexe no ownerOf
-				local due: { Player } = {}
-				local function late(index: number): boolean
-					local built = models[index] and models[index]:FindFirstChild("Built")
-					return built ~= nil and PlotBuilder.Waits(built, template.Name)
-				end
-				for index, player in ownerOf do
-					if late(index) then
-						table.insert(due, player)
-					end
-				end
-				for index, home in table.clone(guestHome) do -- e as dos ladrões rivais (o Raise não espera por nada)
-					if late(index) then
-						local ok, err = pcall(Plots.Raise, index, home)
-						if not ok then
-							warn("[Plots] refazer a casa do ladrão com o modelo " .. template.Name .. " falhou:", err)
-						end
-					end
-				end
-				for index, ghost in table.clone(neighborOf) do -- e as dos vizinhos que estão fora do jogo
-					if late(index) then
-						local ok, err = pcall(Plots.Settle, index, ghost)
-						if not ok then
-							warn("[Plots] refazer a casa do vizinho com o modelo " .. template.Name .. " falhou:", err)
-						end
-					end
-				end
-				for _, player in due do
-					local ok, err = pcall(Plots.Rebuild, player)
-					if not ok then
-						warn("[Plots] refazer o terreno com o modelo " .. template.Name .. " falhou:", err)
-					end
-				end
+		if models3d then
+			models3d.ChildAdded:Connect(function(template: Instance)
+				task.defer(came, template.Name) -- adiado um quadro: o Models ainda pinta o modelo logo depois de pô-lo na pasta
 			end)
-		end)
+		end
 	end
 	task.spawn(follow, ReplicatedStorage)
 	task.spawn(follow, ServerStorage) -- as esteiras dos níveis

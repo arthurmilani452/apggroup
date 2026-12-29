@@ -711,9 +711,62 @@ return function(t)
 		withFence:Destroy()
 		local plotsSrc = fs.readFile("avenida/src/ServerScriptService/Game/Plots.luau")
 		t.check(string.find(plotsSrc, "models3d.ChildAdded:Connect", 1, true) ~= nil
-			and string.find(plotsSrc, "PlotBuilder.Waits(built, template.Name)", 1, true) ~= nil
-			and string.find(plotsSrc, "pcall(Plots.Rebuild, player)", 1, true) ~= nil,
+			and string.find(plotsSrc, "task.defer(came, template.Name)", 1, true) ~= nil
+			and string.find(plotsSrc, "PlotBuilder.Waits(built :: Instance, name)", 1, true) ~= nil
+			and string.find(plotsSrc, 'redo("o terreno", Plots.Rebuild, player)', 1, true) ~= nil,
 			"o Plots refaz o terreno quando o modelo esperado chega")
+
+		-- a base do nível 30 num servidor que acabou de ligar: quantos modelos ela espera, e quantas vezes ela se refaz com eles chegando um a um. A regra de verdade
+		-- (Game/LateModels) com o relógio de mentira: chegando em fila, a cada 0,2 s, era uma refeita por modelo
+		local LateModels = t.require("ServerScriptService/Game/LateModels")
+		local top = Shim.Build(builder, plot, 1, { House = 4, Fence = 8, Farm = 30, Pistons = {}, Treadmill = { Tier = 5, Level = 40, Bar = 0 } })
+		local queue = string.split(top:GetAttribute("WaitingModels"), ",")
+		top:Destroy()
+		t.check(#queue >= 15, "a base do nível 30 espera muitos modelos (deu " .. #queue .. ")") -- 28 em 29/12: eram 28 refeitas por base
+		local function run(gap: number, noise: boolean?): (number, number, number)
+			local now, timers, missing, redone, lastAt = 0, {}, {}, 0, 0
+			for _, name in queue do
+				missing[name] = true
+			end
+			local got = LateModels.Make({
+				Now = function() return now end,
+				Later = function(seconds, fn) table.insert(timers, { At = now + seconds, Run = fn }) end,
+				Wanted = function(name) return missing[name] == true end,
+				Redo = function(names)
+					redone += 1
+					lastAt = now
+					for name in names do
+						t.check(missing[name] == true, name .. " refez a base duas vezes")
+						missing[name] = nil
+					end
+				end,
+			})
+			local at = 1
+			while (at <= #queue or #timers > 0) and now < 600 do
+				now += 0.05
+				if at <= #queue and now >= at * gap then
+					got(queue[at])
+					at += 1
+				end
+				if noise then
+					got("ArmaPistola5") -- os outros mil modelos chegando: nenhuma base espera por eles
+				end
+				for i = #timers, 1, -1 do
+					if timers[i].At <= now then
+						table.remove(timers, i).Run()
+					end
+				end
+			end
+			t.eq(next(missing), nil, "chegaram todos, e a base ficou completa")
+			return redone, lastAt, #queue * gap
+		end
+		for _, case in { { 0.05, 1 }, { 0.2, 1 }, { 0.6, 3 } } do
+			local times, done, all = run(case[1], true)
+			t.check(times <= case[2], ("um modelo a cada %.2f s: a base se refez %d vezes (no máximo %d)"):format(case[1], times, case[2]))
+			t.check(done - all <= LateModels.Quiet + 0.2, "e ficou pronta logo depois do último")
+		end
+		local slow = run(3)
+		t.eq(slow, #queue, "um a cada 3 s, cada um entra assim que chega: ninguém espera o próximo")
 	end
 
 	-- a esteira diz de que modelo ela é (Skin, no Treadmill): o nome e as cores na tela seguem ele (TreadmillLook.NameKey). A do tema que tem
