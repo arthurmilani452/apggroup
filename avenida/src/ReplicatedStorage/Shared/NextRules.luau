@@ -139,7 +139,8 @@ end
 
 local function missions(list: { Prize }, snap: any, x: Pace)
 	local state = snap.Missions
-	local take = x.Take / LevelRules.Loot(LevelRules.Level(snap)) -- a missão de levar dinheiro conta em preço de loja, sem o nível da base (Game/Carry)
+	local loot = LevelRules.Loot(LevelRules.Level(snap))
+	local take = x.Take / loot -- a missão de levar dinheiro conta em preço de loja, sem o nível da base (Game/Carry); o que falta se escreve no dinheiro dela
 	if type(state) ~= "table" or type(state.List) ~= "table" then
 		return
 	end
@@ -156,7 +157,7 @@ local function missions(list: { Prize }, snap: any, x: Pace)
 			local text = MISSION[m.Kind]
 			prize.Key = if text then (if left == 1 then text.One else text.Many) else "NEXT_OTHER"
 			if m.Kind == "Dinheiro" then
-				prize.Money, prize.Seconds = left, math.ceil(left / math.max(1, take)) * x.Trip
+				prize.Money, prize.Seconds = left * loot, math.ceil(left / math.max(1, take)) * x.Trip
 			elseif m.Kind == "Esteira" then
 				prize.Seconds = left + C.Home
 			elseif m.Kind == "Fuga" then

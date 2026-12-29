@@ -138,5 +138,33 @@ return function(t)
 		return -1
 	end
 	t.eq(bring(20, high), bring(10, low), "mas a missão de levar dinheiro conta em preço de loja: leva o mesmo tempo")
+	local function left(farm: number): number
+		for _, one in Next.All(snap(farm), Next.Pace(snap(farm), {}), 1000) do
+			if one.Id == "Dinheiro" then
+				return one.Money :: number
+			end
+		end
+		return -1
+	end
+	t.eq(left(10), 5000, "até o nível 10, o que falta é o preço de loja")
+	t.eq(left(20), 5000 * Levels.Loot(20), "daí em diante, no dinheiro que ela vê chegar")
+
+	---------------------------------------------------------------- a missão de levar dinheiro no MENU: na mesma moeda dos golpes
+	for _, level in { 1, 10, 20, LAST } do
+		for _, lang in { "pt", "en" } do
+			local w = Telas(t.readFile, { lang = lang })
+			w.fakes.CardPanel = { Mount = none }
+			w.player:SetAttribute("BaseLevel", level)
+			local Phone, Kit = w.client("PhonePanel"), w.client("PanelKit")
+			Phone.Update({ Weapons = { Soco = 1 }, Farm = level, Missions = { Left = 5000, Kit = "wait", List = { { Kind = "Dinheiro", Goal = 160000, Have = 40000, Paid = false, Money = 10 } } } })
+			Phone.Toggle("Missions")
+			local card = w.find("Mission1", w.panels)
+			local goal = 160000 * Levels.Loot(level)
+			t.check(string.find(card:FindFirstChild("Title", true).Text, "$" .. Kit.Full(goal), 1, true) ~= nil, lang .. " nível " .. level .. ": o pedido: " .. card:FindFirstChild("Title", true).Text)
+			local bar = card:FindFirstChild("Progress", true):FindFirstChildWhichIsA("TextLabel", true).Text
+			t.eq(bar, Kit.Money(goal / 4) .. "/" .. Kit.Money(goal), lang .. " nível " .. level .. ": e a barra")
+			t.eq(#w.warns, 0, tostring(w.warns[1]))
+		end
+	end
 	t.eq((NextMore.Treasure(snap(12), low) :: any).Money, math.floor(3 * Levels.Scale(12) + 0.5), "o próximo tesouro, com o que ele rende nesta base")
 end
