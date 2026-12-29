@@ -1025,8 +1025,13 @@ local function levelOf(owner: any): number
 	return LevelRules.Level(dataOf(owner))
 end
 
+-- o que a base do dono rende por segundo, com os tesouros e os passes (quem está fora do jogo não tem conta: vale a máquina)
+local function flowOf(owner: any): number?
+	return if Registry.Economy and Registry.Economy.Flow and not NeighborRules.Away(owner) then Registry.Economy.Flow(owner) else nil
+end
+
 local function worth(player: Player, amount: number, owner: any): number
-	return LevelRules.Bag({ Kind = "invasion", Amount = amount, Neighbor = NeighborRules.Away(owner), Level = levelOf(owner) }, levelOf(player))
+	return LevelRules.Bag({ Kind = "invasion", Amount = amount, Neighbor = NeighborRules.Away(owner), Level = levelOf(owner), Flow = flowOf(owner) }, levelOf(player))
 end
 
 -- dá o malote; se der erro no meio, vale o que ficou (malote nas costas = dinheiro entregue)
@@ -1039,7 +1044,7 @@ local function giveBag(player: Player, amount: number, owner: Player, index: num
 	-- Crown (frente coroa): é a base da coroa? A marca vai no registro, e quem entregar o saco em casa leva a coroa
 	-- Neighbor: a casa era de um vizinho que está fora do jogo. O dinheiro é do jogo, e nunca "volta" para ele (CarryRules)
 	local ok, given = pcall(carry.Give, player, {
-		Kind = "invasion", Amount = amount, VictimId = owner.UserId, Neighbor = if NeighborRules.Away(owner) then true else nil, Level = levelOf(owner),
+		Kind = "invasion", Amount = amount, VictimId = owner.UserId, Neighbor = if NeighborRules.Away(owner) then true else nil, Level = levelOf(owner), Flow = flowOf(owner),
 		Revenge = hook("Revenge", "Extra", player, owner, worth(player, amount, owner)), Crown = hook("Crown", "Mark", player, index),
 	})
 	if ok then

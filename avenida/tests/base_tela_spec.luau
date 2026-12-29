@@ -128,7 +128,7 @@ return function(t)
 	local step = w.find("Step6")
 	t.check(math.abs(w.find("Here").Position.X.Offset - (step.Position.X.Offset + step.Size.X.Offset / 2)) < 3, "a casinha está em cima do degrau dela")
 	for i, ore in Book.Ores do
-		t.eq(w.find("Lock" .. i).Visible, i == #Book.Ores or Book.Ores[i + 1].From - 1 > Book.Open, ore.Id .. ": o cadeado do que não abriu")
+		t.eq(w.find("Lock" .. i).Visible, (if i == #Book.Ores then LAST else Book.Ores[i + 1].From - 1) > Book.Open, ore.Id .. ": o cadeado do que não abriu")
 	end
 
 	-- sem dinheiro, o servidor nem é chamado; com ele, um pedido só, do nível inteiro
@@ -167,9 +167,9 @@ return function(t)
 		clean(w, name)
 	end
 
-	---------------------------------------------------------------- o último nível que está aberto, e o último de todos
-	w = new()
-	w.P.Open(state(Book.Open, { Wallet = 1e12 }))
+	---------------------------------------------------------------- o último nível que está aberto (se um dia houver mais do que se vende), e o último de todos
+	w = new({ open = 10 })
+	w.P.Open(state(10, { Wallet = 1e12 }))
 	w.run(1)
 	clean(w, "o último aberto")
 	t.check(not seen(w.find("Upgrade")) and seen(w.find("Top")) and seen(w.find("Soon")), "não há o que comprar: ela diz que vem mais")

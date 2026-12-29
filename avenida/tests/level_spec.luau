@@ -75,6 +75,13 @@ return function(t)
 	t.eq(R.Stolen(1000, 5, 5), 1000, "do mesmo nível: o dinheiro é o mesmo")
 	t.check(R.Stolen(4.4e18, 30, 1) == 100, "um novato que rouba o mais rico leva os mesmos segundos, da máquina dele")
 	t.check(R.Stolen(100, 1, 30) == 4.4e18, "e o rico que rouba um novato também")
+	-- os tesouros e os passes do dono entram na conta: o cofre dele é maior por causa deles, e não pode valer mais minutos da máquina de quem leva
+	local plain, full = R.Stolen(240, 1, 10, 2), R.Stolen(240 * 13, 1, 10, 26)
+	t.eq(plain, 78000, "sem tesouros: dois minutos da máquina do ladrão")
+	t.eq(full, plain, "com 24 por segundo de tesouros: o cofre é 13 vezes maior, e continuam sendo dois minutos")
+	t.check(R.Stolen(240, 1, 10) == plain and R.Stolen(240, 1, 10, 0 / 0) == plain and R.Stolen(240, 1, 10, 0) == plain, "sem saber quanto rende, vale a máquina do nível")
+	t.eq(R.Bag({ Kind = "invasion", Amount = 240 * 13, Level = 1, Flow = 26 }, 10), plain, "é a conta do malote")
+	t.check(R.Stolen(120, 10, 1) == 1 and R.Stolen(0, 10, 1) == 0, "um cofre quase vazio nunca vira um malote de zero: o jogo acharia que ele não leva nada")
 	t.check(R.Kmh(100, 10) == 100 and R.Kmh(100, 12) == 225 and R.Legs(10) == 0 and R.Legs(30) == 3, "o número da velocidade voa, as pernas quase não")
 
 	-- o prédio
@@ -105,6 +112,12 @@ return function(t)
 		t.check(R.IsTower(n) and R.Within(n, -2, 0, 3, -3) and R.Within(n, -2, 14, 3, -20) and not R.Within(n, -2, 0, 3, 2) and not R.Within(n, -2, 14, 3, -3), "no " .. n .. ": a portaria e o prédio ocupam o lugar da casa")
 	end
 	t.check(not R.IsTower(3) and R.Roof(3) == 0 and #R.Masses(3, -2) == 1, "na madeira ainda é o barraco")
+	-- o que cresce atrás da casa também não engole ninguém: quem sobe de nível de pé no quintal de trás sai para a frente da porta (Game/Home)
+	t.check(not R.Behind(1, -2, 0, 3, -26), "no 1 o quintal de trás é livre")
+	for n = 2, 3 do
+		t.check(R.Behind(n, -2, 0, 3, -26) and R.Behind(n, -2, 9, 3, -30) and not R.Behind(n, -2, 11, 3, -26) and not R.Behind(n, -2, 0, 3, -10), "no " .. n .. " o puxadinho ocupa o meio do quintal")
+	end
+	t.check(not R.Behind(4, -2, 0, 3, -36) and R.Behind(5, -2, 0, 3, -36) and not R.Behind(5, -2, 12, 3, -36), "e o anexo do prédio, do 5 em diante")
 	t.check(R.CrossesBack(2) and not R.CrossesBack(4) and R.CrossesBack(5) and not R.CrossesBack(1), "o muro de trás abre só quando algo passa por ele")
 
 	-- as peças do modelo que cada passo mostra

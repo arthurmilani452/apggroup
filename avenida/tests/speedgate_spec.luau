@@ -80,4 +80,9 @@ return function(t)
 	t.eq(Gate.Hold({ Parent = thing(6), HoldDuration = 0 }), 6, "o caixa diz")
 	t.eq(Gate.Hold({ Parent = thing(nil, thing(2.5)), HoldDuration = 5 }), 2.5, "na vitrine quem diz é o item")
 	t.eq(Gate.Hold({ Parent = thing(nil), HoldDuration = 5 }), 5, "ninguém disse: o do botão")
+
+	-- quem acabou de nascer: as mesmas pernas, com as da base, e a polícia já as conhece (sem esperar ele entrar numa loja)
+	local main = t.readFile("avenida/src/ServerScriptService/Main.server.luau")
+	t.check(string.find(main, "local legs = SpeedGate.Legs(data)", 1, true) and string.find(main, 'character:SetAttribute("Legs", legs)', 1, true), "o Main põe as pernas no corpo novo")
+	t.eq(Gate.Legs({}), Config.Treadmill.Base, "o save que ainda não chegou vale o começo")
 end

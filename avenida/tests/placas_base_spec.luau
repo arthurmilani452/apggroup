@@ -87,7 +87,7 @@ return function(t)
 	w.sign.Look()
 	t.check(w.album == true, "o segundo botão ainda troca o visual")
 	Mint.Update(snap(Book.Open, { Wallet = 1e21 }))
-	t.eq(w.sign.Says, "BASE NO TOPO | +$650/s | - | não dá", "no último que está aberto ela não vende")
+	t.eq(w.sign.Says, "BASE NO TOPO | +$88Qa/s | - | não dá", "no último ela não vende")
 
 	---------------------------------------------------------------- a da esteira, na frente da base
 	w = new("en")
@@ -107,7 +107,7 @@ return function(t)
 	t.check(string.match(w.sign.Says, "^BASE LEVEL 6 | %+%d+ > %+%d+ per step | $50K | dá$") ~= nil, "este nível traz a esteira: o que ela muda no treino (" .. w.sign.Says .. ")")
 	buys(w, "a esteira")
 	Run.Update(snap(Book.Open, { Wallet = 1e21 }))
-	t.check(string.match(w.sign.Says, "^BASE AT THE TOP | %+%d+/step | %- | não dá$") ~= nil, "no último que está aberto: " .. w.sign.Says)
+	t.check(string.match(w.sign.Says, "^TRAINING MAXED OUT | %+%d+/step | %- | não dá$") ~= nil, "no último: " .. w.sign.Says)
 
 	-- a tela dela, com ele em cima da lona: a velocidade é a da base dele
 	local function bar(): any

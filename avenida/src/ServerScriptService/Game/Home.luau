@@ -454,11 +454,11 @@ local function stuckIn(player: Player): number?
 		local at = if root and ownerOf(index) then room.house:PointToObjectSpace(root.Position) else nil
 		local owner = ownerOf(index)
 		local data = if at and owner then Registry.Data.Get(owner) else nil
-		if at and data and data.Data and LevelRules.IsTower(LevelRules.Level(data.Data)) then
-			if LevelRules.Within(LevelRules.Level(data.Data), room.base:PointToObjectSpace(room.house.Position).Z, at.X, at.Y, at.Z) then
-				return index
-			end
-		elseif at and HomeRules.InHouse(room.level, at.X, at.Y, at.Z) then
+		local level = if data and data.Data then LevelRules.Level(data.Data) else 1
+		local z = room.base:PointToObjectSpace(room.house.Position).Z
+		if at and (if LevelRules.IsTower(level) then LevelRules.Within(level, z, at.X, at.Y, at.Z) else HomeRules.InHouse(room.level, at.X, at.Y, at.Z)) then
+			return index
+		elseif at and LevelRules.Behind(level, z, at.X, at.Y, at.Z) then -- subiu de nível no quintal de trás: o puxadinho nasceu em volta da pessoa
 			return index
 		end
 	end

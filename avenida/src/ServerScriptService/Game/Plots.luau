@@ -253,6 +253,7 @@ function Plots.SetSignAttributes(player: Player)
 		player:SetAttribute("BaseLevel", LevelRules.Level(data))
 	end
 	plot:SetAttribute("Vault", math.floor(tonumber(data.Vault) or 0))
+	plot:SetAttribute("Flow", if Registry.Economy and Registry.Economy.Flow then Registry.Economy.Flow(player) else 0) -- quanto a base rende por segundo
 	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)
 	plot:SetAttribute("Tunnel", TunnelRules.Encode(data.Tunnel))

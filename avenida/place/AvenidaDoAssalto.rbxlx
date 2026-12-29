@@ -29247,6 +29247,9 @@ function HomeGuardRules.Boxes(level: any): { Box }
 	for _, m in LevelRules.Masses(math.max(1, whole(level)), DOOR) do -- o barraco, ou o prédio e a portaria
 		table.insert(list, { m[1], m[2], DOOR + m[4], DOOR + m[5] })
 	end
+	for _, m in LevelRules.Backs(math.max(1, whole(level)), DOOR) do -- e o que cresce atrás: o puxadinho, ou o anexo
+		table.insert(list, { m[1], m[2], DOOR + m[4], DOOR + m[5] })
+	end
 	if LevelRules.IsTower(math.max(1, whole(level))) then -- as colunas da portaria
 		local side = LevelBook.Porch.Side
 		table.insert(list, { -side[1], side[1], DOOR - side[2], DOOR + side[2] })
@@ -35478,7 +35481,7 @@ return KeeperClips
 ]]
 
 return {
-	Open = 10, -- até que nível dá para comprar hoje (cada pacote abre mais um pedaço)
+	Open = 30, -- até que nível dá para comprar hoje: todos, desde que os oito minérios ganharam prédio, muro, portaria e sala (29/12/2026)
 	-- os minérios, de baixo para cima. From = o nível em que começa; House = a casa da frente (1 a 4) e as vagas e minutos dela (Config.House); Gate = a vida do
 	-- portão; High = a altura do muro; Tone = a cor do corpo, a clara e a escura (as telas e o que se pinta por cima usam estas)
 	Glass = 0.5, -- a transparência do vidro dos lampiões do portão, a mesma dos postes (builder/decor.py GLASS)
@@ -35602,7 +35605,8 @@ return LevelNews
 	  LevelRules.Migrate(save)                 -> uma vez na vida (save.Levels): o que a pessoa já gastou em casa, cercado, máquina e esteira vira o nível
 	  LevelRules.Scale(nível)                  -> quantas vezes a máquina rende mais que a do nível 10 (1 até ele): o que é medido nela (os tesouros) acompanha
 	  LevelRules.Loot(nível)                   -> quantas vezes mais vale o que se rouba
-	  LevelRules.Stolen(quanto, dono, ladrão)  -> o dinheiro do cofre do outro na escala de quem leva: os mesmos minutos, da máquina dele
+	  LevelRules.Stolen(quanto, dono, ladrão, rende?)  -> o dinheiro do cofre do outro na escala de quem leva: os mesmos minutos, da máquina dele. rende = o
+	                                              que a base do dono dá por segundo com os tesouros e os passes: sem isso, um amigo de nível baixo cheio deles fabricava dinheiro
 	  LevelRules.Income(renda)                 -> o Loot de quem tem essa renda da máquina (para quem só conhece a renda): os pisos e tetos em preço de loja crescem com ela
 	  LevelRules.Bag(malote, nível)            -> quanto o malote (o registro do Game/Carry) vale para quem está nesse nível, sem os bônus. O do tesouro de
 	                                              um andar (Rate) sobe com o nível como o de loja, até o teto dele
@@ -35737,14 +35741,16 @@ function LevelRules.Bag(m: any, level: number): number
 		return math.floor(m.Amount * math.min(LevelRules.Loot(level), m.Rate * INCOME[whole(level, 1, LAST)]) + 0.5)
 	elseif m.Kind == "invasion" and not m.Neighbor then
 		local owner = tonumber(m.Level) or level -- o nível de quem foi roubado
-		return if owner == level then m.Amount else LevelRules.Stolen(m.Amount, owner, level)
+		return if owner == level then m.Amount else LevelRules.Stolen(m.Amount, owner, level, m.Flow)
 	end
 	local times = LevelRules.Loot(level)
 	return if times == 1 then m.Amount else math.floor(m.Amount * times + 0.5)
 end
 
-function LevelRules.Stolen(amount: number, owner: number, thief: number): number
-	return math.floor(amount * INCOME[whole(thief, 1, LAST)] / INCOME[whole(owner, 1, LAST)] + 0.5)
+function LevelRules.Stolen(amount: number, owner: number, thief: number, flow: number?): number
+	local second = math.max(INCOME[whole(owner, 1, LAST)], if type(flow) == "number" and flow == flow then flow else 0)
+	local worth = math.floor(amount * INCOME[whole(thief, 1, LAST)] / second + 0.5)
+	return if amount > 0 then math.max(1, worth) else worth
 end
 
 -- a altura de tudo o que um minério pôs no prédio: o andar dele (o da Pedra vale por dois) e os pavimentos de cada nível depois
@@ -35807,14 +35813,35 @@ function LevelRules.CrossesBack(level: number): boolean
 	return first ~= nil and (first.Index == 1 or LevelRules.HasAnnex(first))
 end
 
+local function holds(m: { number }, x: number, y: number, z: number): boolean
+	return x > m[1] + 0.2 and x < m[2] - 0.2 and y > 0 and y < m[3] and z > m[4] + 0.2 and z < m[5] - 0.2
+end
+
 -- dentro do que ocupa o chão no lugar da casa? (x, y, z no frame da porta; encostado pelo lado de fora não conta)
 function LevelRules.Within(level: number, door: number, x: number, y: number, z: number): boolean
 	for _, m in LevelRules.Masses(level, door) do
-		if x > m[1] + 0.2 and x < m[2] - 0.2 and y > 0 and y < m[3] and z > m[4] + 0.2 and z < m[5] - 0.2 then
+		if holds(m, x, y, z) then
 			return true
 		end
 	end
 	return false
+end
+
+-- o que cresce atrás dela, no mesmo frame e do mesmo jeito das Masses: o puxadinho da Madeira ou o anexo do prédio (as caixas Body e Annex do Game/PlotBuilder)
+function LevelRules.Backs(level: number, door: number): { { number } }
+	local T, first = Book.Tower, LevelRules.Floors(level)[1]
+	if not first or not LevelRules.CrossesBack(level) then
+		return {}
+	elseif first.Index == 1 then
+		return { { -T.Lean.W / 2, T.Lean.W / 2, LevelRules.Tall(first), T.Lean.Z - T.D / 2 - door, T.Lean.Z + T.Lean.Front - door } }
+	end
+	local back = T.Z - T.D / 2 - door
+	return { { -T.Wing / 2, T.Wing / 2, LevelRules.Tall(first) - first.More * T.Extra - 1, back - T.Back, back } }
+end
+
+function LevelRules.Behind(level: number, door: number, x: number, y: number, z: number): boolean
+	local back = LevelRules.Backs(level, door)[1]
+	return back ~= nil and holds(back, x, y, z)
 end
 
 function LevelRules.Keeps(name: string, step: number, top: boolean): boolean
@@ -41060,14 +41087,14 @@ local function missions(list: { Prize }, snap: any, x: Pace)
 	end
 end
 
--- a prateleira que fecha primeiro, entre as zonas que a arma dela encara. O item trancado (Lendário) custa mais voltas
+-- a prateleira que fecha primeiro, entre as zonas que a arma e as pernas dela encaram. O item trancado (Lendário) custa mais voltas
 local function shelf(list: { Prize }, snap: any, x: Pace)
 	if type(snap.Trophies) ~= "string" then
 		return
 	end
 	local items, paid = TrophyRules.Decode(snap.Trophies), TrophyRules.Paid(snap.Trophies)
 	local best: Prize? = nil
-	for zone = 1, math.min(MissionRules.Zone(snap.Weapons), #Config.Trophies.Prize) do
+	for zone = 1, math.min(MissionRules.Zone(snap.Weapons, SpeedGate.Kmh(snap)), #Config.Trophies.Prize) do
 		local all, left, seconds = TrophyRules.Asked(zone), 0, 0 -- só as peças que o prêmio pede
 		for _, trophy in all do
 			if not items[trophy.Item] then
@@ -46486,7 +46513,7 @@ return RaceRules
 	                                      protegida, com o dono fora do jogo, ou o cofre está vazio
 	  RaidRules.Best(bases, nível, renda) a base que mais vale a pena agora: { Base, Amount }, ou nil: nenhuma dá Minutes minutos da máquina da pessoa
 	  RaidRules.Due(memória, agora, calmo) está na hora de lembrar? (calmo = nada acontecendo na tela). memória = uma tabela só dela, que começa {}
-	Base = { Index, Owner, Name, Vault, Level, Until (até quando está protegida), Away, Friend }
+	Base = { Index, Owner, Name, Vault, Level, Until (até quando está protegida), Away, Friend, Flow (quanto ela rende por segundo) }
 ]]
 
 local Config = require(script.Parent.Config)
@@ -46495,7 +46522,7 @@ local LevelRules = require(script.Parent.LevelRules)
 
 local RaidRules = {}
 
-export type Base = { Index: number, Owner: number, Name: string, Vault: number, Level: number, Until: number, Away: boolean, Friend: boolean }
+export type Base = { Index: number, Owner: number, Name: string, Vault: number, Level: number, Until: number, Away: boolean, Friend: boolean, Flow: number? }
 export type Memory = { From: number?, Last: number?, Who: number? }
 
 local R = Config.RaidTip
@@ -46504,7 +46531,7 @@ function RaidRules.Prize(base: Base, level: number, now: number): number
 	if base.Owner == 0 or base.Away or base.Friend or base.Until > now then
 		return 0
 	end
-	return LevelRules.Stolen(Formulas.StealAmount(base.Vault), base.Level, level)
+	return LevelRules.Stolen(Formulas.StealAmount(base.Vault), base.Level, level, base.Flow)
 end
 
 function RaidRules.Best(bases: { Base }, level: number, income: number, now: number, memory: Memory?): { Base: Base, Amount: number }?
@@ -85248,6 +85275,12 @@ local function incomeOf(player: Player, data: any, times: number?): number
 	return (Formulas.FarmIncome(data.Farm) * (times or 1) + treasures(player)) * farmBonus(player)
 end
 
+-- quanto a base dele rende por segundo, com os tesouros e os passes: é por isto que o cofre roubado se divide (LevelRules.Stolen)
+function Economy.Flow(player: Player): number
+	local data = dataOf(player)
+	return if data then incomeOf(player, data) else 0
+end
+
 -- frente coroa: com as notas de ouro da coroa da avenida (Game/Crown), a máquina imprime mais. Só ela, e só na hora: o tamanho do cofre, o que ela rendeu
 -- com o dono fora e os prêmios contados em minutos dela são os de sempre
 local function golden(player: Player): number
@@ -92636,11 +92669,11 @@ local function stuckIn(player: Player): number?
 		local at = if root and ownerOf(index) then room.house:PointToObjectSpace(root.Position) else nil
 		local owner = ownerOf(index)
 		local data = if at and owner then Registry.Data.Get(owner) else nil
-		if at and data and data.Data and LevelRules.IsTower(LevelRules.Level(data.Data)) then
-			if LevelRules.Within(LevelRules.Level(data.Data), room.base:PointToObjectSpace(room.house.Position).Z, at.X, at.Y, at.Z) then
-				return index
-			end
-		elseif at and HomeRules.InHouse(room.level, at.X, at.Y, at.Z) then
+		local level = if data and data.Data then LevelRules.Level(data.Data) else 1
+		local z = room.base:PointToObjectSpace(room.house.Position).Z
+		if at and (if LevelRules.IsTower(level) then LevelRules.Within(level, z, at.X, at.Y, at.Z) else HomeRules.InHouse(room.level, at.X, at.Y, at.Z)) then
+			return index
+		elseif at and LevelRules.Behind(level, z, at.X, at.Y, at.Z) then -- subiu de nível no quintal de trás: o puxadinho nasceu em volta da pessoa
 			return index
 		end
 	end
@@ -94921,8 +94954,13 @@ local function levelOf(owner: any): number
 	return LevelRules.Level(dataOf(owner))
 end
 
+-- o que a base do dono rende por segundo, com os tesouros e os passes (quem está fora do jogo não tem conta: vale a máquina)
+local function flowOf(owner: any): number?
+	return if Registry.Economy and Registry.Economy.Flow and not NeighborRules.Away(owner) then Registry.Economy.Flow(owner) else nil
+end
+
 local function worth(player: Player, amount: number, owner: any): number
-	return LevelRules.Bag({ Kind = "invasion", Amount = amount, Neighbor = NeighborRules.Away(owner), Level = levelOf(owner) }, levelOf(player))
+	return LevelRules.Bag({ Kind = "invasion", Amount = amount, Neighbor = NeighborRules.Away(owner), Level = levelOf(owner), Flow = flowOf(owner) }, levelOf(player))
 end
 
 -- dá o malote; se der erro no meio, vale o que ficou (malote nas costas = dinheiro entregue)
@@ -94935,7 +94973,7 @@ local function giveBag(player: Player, amount: number, owner: Player, index: num
 	-- Crown (frente coroa): é a base da coroa? A marca vai no registro, e quem entregar o saco em casa leva a coroa
 	-- Neighbor: a casa era de um vizinho que está fora do jogo. O dinheiro é do jogo, e nunca "volta" para ele (CarryRules)
 	local ok, given = pcall(carry.Give, player, {
-		Kind = "invasion", Amount = amount, VictimId = owner.UserId, Neighbor = if NeighborRules.Away(owner) then true else nil, Level = levelOf(owner),
+		Kind = "invasion", Amount = amount, VictimId = owner.UserId, Neighbor = if NeighborRules.Away(owner) then true else nil, Level = levelOf(owner), Flow = flowOf(owner),
 		Revenge = hook("Revenge", "Extra", player, owner, worth(player, amount, owner)), Crown = hook("Crown", "Mark", player, index),
 	})
 	if ok then
@@ -102868,6 +102906,7 @@ function Plots.SetSignAttributes(player: Player)
 		player:SetAttribute("BaseLevel", LevelRules.Level(data))
 	end
 	plot:SetAttribute("Vault", math.floor(tonumber(data.Vault) or 0))
+	plot:SetAttribute("Flow", if Registry.Economy and Registry.Economy.Flow then Registry.Economy.Flow(player) else 0) -- quanto a base rende por segundo
 	plot:SetAttribute("Security", Formulas.Security(data.Pistons or {}, house.Slots))
 	plot:SetAttribute("ProtectedUntil", tonumber(data.ProtectedUntil) or 0)
 	plot:SetAttribute("Tunnel", TunnelRules.Encode(data.Tunnel))
@@ -114574,6 +114613,7 @@ local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MissionRules = require(ReplicatedStorage.Shared.MissionRules)
 local Rules = require(ReplicatedStorage.Shared.TreasureRules)
+local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local TrophyRules = require(ReplicatedStorage.Shared.TrophyRules)
 local Registry = require(script.Parent.Registry)
 
@@ -114653,7 +114693,7 @@ function Treasures.Make(deps: Deps)
 			Slots = Rules.Slots(data.House),
 			Income = income(data.Treasures, data),
 			Times = LevelRules.Scale(LevelRules.Level(data)), -- quantas vezes o rendimento de cada um cresceu com a base (a tela mostra já com ele)
-			Next = Rules.Next(data.Treasures, data.House, MissionRules.Zone(data.Weapons)),
+			Next = Rules.Next(data.Treasures, data.House, MissionRules.Zone(data.Weapons, SpeedGate.Kmh(data))), -- (a seta da rua leva até a loja dele: só onde a pessoa já pode roubar)
 		}
 	end
 
@@ -116593,6 +116633,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local GameFolder = script.Parent:WaitForChild("Game")
 local Registry = require(GameFolder.Registry)
 
@@ -116707,7 +116748,9 @@ local function onCharacter(player: Player, character: Model)
 	local maxStamina = Formulas.MaxStamina(data.Stamina or 0)
 
 	-- a esteira dá a velocidade (parte D, D-1); nível ruim ou ausente conta como 0 (TreadmillRules.Speed)
-	local baseSpeed = Formulas.WalkSpeed(if type(data.Treadmill) == "table" then data.Treadmill.Level else 0)
+	-- e a base, do nível 11 em diante, dá um tantinho a mais (SpeedGate.Legs): a mesma conta do Economy.applyMovement
+	local legs = SpeedGate.Legs(data)
+	local baseSpeed = legs
 	if Registry.Newcomer then
 		baseSpeed = Registry.Newcomer.Speed(player, baseSpeed) -- até a primeira entrega, a do começo
 	end
@@ -116727,6 +116770,7 @@ local function onCharacter(player: Player, character: Model)
 	character:SetAttribute("Carrying", 0)
 	character:SetAttribute("FreeWalkSpeed", free)
 	character:SetAttribute("BaseWalkSpeed", baseSpeed)
+	character:SetAttribute("Legs", legs) -- a polícia corre conforme elas (SpeedGate.Chase), desde a primeira perseguição
 	character:SetAttribute("SpeedLevel", if type(data.Treadmill) == "table" then data.Treadmill.Level else 0) -- o efeito do pé (Stride)
 	character:SetAttribute("Plot", if plots then plots.IndexOf(player) or 0 else 0)
 	if plots and not (Registry.Newcomer and Registry.Newcomer.Birth(player)) then -- quem é novo nasce na loja, na frente do caixa
@@ -174207,7 +174251,7 @@ local function bases(): { RaidRules.Base }
 				Index = number(plot:GetAttribute("Index")), Owner = id, Name = owner.DisplayName, Vault = number(plot:GetAttribute("Vault")),
 				Level = LevelRules.Level({ Farm = plot:GetAttribute("BaseLevel") }),
 				Until = math.max(number(plot:GetAttribute("ShieldUntil")), number(plot:GetAttribute("ProtectedUntil"))),
-				Away = plot:GetAttribute("Away") == true, Friend = gang ~= nil and owner:GetAttribute("Gang") == gang,
+				Away = plot:GetAttribute("Away") == true, Flow = number(plot:GetAttribute("Flow")), Friend = gang ~= nil and owner:GetAttribute("Gang") == gang,
 			})
 		end
 	end
