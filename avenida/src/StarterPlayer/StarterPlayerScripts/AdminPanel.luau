@@ -14,7 +14,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdminRules = require(Shared:WaitForChild("AdminRules"))
-local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -23,7 +22,7 @@ local UI = require(script.Parent:WaitForChild("UIKit"))
 
 local AdminPanel = {}
 
-local A = Config.Admin
+local A = AdminRules.Numbers
 local P = A.Panel
 local C = UI.Colors
 local CENTER = Enum.TextXAlignment.Center

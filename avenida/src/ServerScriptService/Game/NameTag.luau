@@ -8,10 +8,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Strings = require(ReplicatedStorage.Shared.Strings) :: any
 
 local NameTag = {}
 
-local V, T = Config.Store.Vip, Config.Admin.Tag
+local V, T = Config.Store.Vip, require(ReplicatedStorage.Shared.AdminRules).Numbers.Tag
 local SEAL = Config.UI.Kit.Tones.Lendario -- as cores da plaquinha, de cima para baixo
 local WHITE = Color3.new(1, 1, 1)
 
@@ -46,7 +47,7 @@ local function seal(gui: BillboardGui)
 	round.CornerRadius, round.Parent = UDim.new(0.4, 0), plate
 	ink(plate, 3)
 	down(plate, SEAL[1], SEAL[2])
-	local word = text(plate, "Word", UDim2.fromScale(0.06, 0.15), UDim2.fromScale(0.88, 0.8), "DONO", Enum.Font.LuckiestGuy) -- (essa letra nasce alta: desce um pouco)
+	local word = text(plate, "Word", UDim2.fromScale(0.06, 0.15), UDim2.fromScale(0.88, 0.8), Strings.pt.ADM_SEAL, Enum.Font.LuckiestGuy) -- (essa letra nasce alta: desce um pouco)
 	word:SetAttribute("TextKey", "ADM_SEAL") -- a tela de cada um põe na língua dela (WorldSigns)
 	plate.Parent = gui
 end

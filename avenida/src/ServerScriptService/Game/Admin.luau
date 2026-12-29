@@ -6,7 +6,7 @@
 	    servidores ele vai pelo MessagingService; a entrega de lá não é garantida;
 	  • o banimento é o do Roblox (Players:BanAsync): vale para o jogo inteiro, com um motivo pronto (Shared/AdminRules), nunca texto digitado. O dono e
 	    o dono do grupo nunca são banidos nem expulsos; sem saber quem é o dono do grupo, ninguém é banido;
-	  • o VIP de presente mora numa DataStore só dele (Config.Admin.Store) e soma ao passe comprado no Game/Store. O save das pessoas não é tocado;
+	  • o VIP de presente mora numa DataStore só dele (AdminRules.Numbers.Store) e soma ao passe comprado no Game/Store. O save das pessoas não é tocado;
 	  • o registro das últimas ações fica só na memória deste servidor. Nada disto vai para os números do jogo (Analytics).
 	Não faz, de propósito: dar dinheiro, item ou nível, mexer em save e levar gente de um lugar para outro.
 	  Admin.Make(deps)            - as regras, com o mundo de fora em deps (o admin_spec testa com um mundo falso)
@@ -24,7 +24,7 @@ local Registry = require(script.Parent.Registry)
 
 local OWNER = 9317657700 -- smurfzada27
 
-local A = Config.Admin
+local A = Rules.Numbers
 local Admin = { Warn = warn :: (...any) -> () }
 
 export type Deps = {
@@ -60,7 +60,7 @@ function Admin.Make(deps: Deps)
 	local groupOwner: number? = nil
 
 	-- chama o Roblox; um erro só avisa no Output, sem o nome de ninguém
-	local function ask(what: string, fn: (...any) -> ...any, ...: any): (boolean, any)
+	local function try(what: string, fn: (...any) -> ...any, ...: any): (boolean, any)
 		local ok, result = pcall(fn, ...)
 		if not ok then
 			Admin.Warn("[Admin] " .. what .. " falhou:", result)
@@ -74,7 +74,7 @@ function Admin.Make(deps: Deps)
 
 	local function groupOwnerId(): number?
 		if not groupOwner then
-			local ok, id = ask("o dono do grupo", deps.GroupOwner)
+			local ok, id = try("o dono do grupo", deps.GroupOwner)
 			groupOwner = if ok then Rules.Id(id) else nil
 		end
 		return groupOwner
@@ -119,7 +119,7 @@ function Admin.Make(deps: Deps)
 	end
 
 	local function given(id: number): (boolean, boolean) -- (respondeu?, tem o presente?)
-		local ok, value = ask("ler o presente", function()
+		local ok, value = try("ler o presente", function()
 			return deps.Store():GetAsync(tostring(id))
 		end)
 		return ok, ok and type(value) == "table"
@@ -143,12 +143,12 @@ function Admin.Make(deps: Deps)
 			return false, "ADM_SAY_WAIT", nil
 		end
 		saidAt[scope] = now -- antes do filtro, que espera o Roblox: dois toques juntos não mandam dois
-		local ok, safe = ask("o filtro", deps.Filter, clean, player)
+		local ok, safe = try("o filtro", deps.Filter, clean, player)
 		if not ok or not Rules.Same(clean, safe) then
 			saidAt[scope] = before
 			return false, if ok then "ADM_FILTER_CUT" else "ADM_FILTER_DOWN", nil
 		end
-		if scope == "All" and not ask("avisar os outros servidores", deps.Publish, { Kind = "Say", Text = safe }) then
+		if scope == "All" and not try("avisar os outros servidores", deps.Publish, { Kind = "Say", Text = safe }) then
 			saidAt[scope] = before
 			return false, "ADM_ALL_DOWN", nil
 		end
@@ -180,7 +180,7 @@ function Admin.Make(deps: Deps)
 		if not who or not names[who] or type(on) ~= "boolean" then
 			return false, "ADM_FAIL", nil
 		end
-		local saved = ask("guardar o presente", function()
+		local saved = try("guardar o presente", function()
 			local store = deps.Store()
 			if on then
 				store:SetAsync(tostring(who), { By = deps.Owner, At = deps.Now() }, { who })
@@ -195,7 +195,7 @@ function Admin.Make(deps: Deps)
 		if other then
 			system.Give(other, on)
 		else
-			ask("avisar os outros servidores", deps.Publish, { Kind = "Vip", Id = who, On = on }) -- não chegou? Vale na próxima entrada dela
+			try("avisar os outros servidores", deps.Publish, { Kind = "Vip", Id = who, On = on }) -- não chegou? Vale na próxima entrada dela
 		end
 		note(if on then "Vip" else "NoVip", who)
 		deps.Reply(player, "Person", person(who, on))
@@ -213,7 +213,7 @@ function Admin.Make(deps: Deps)
 		if not other then
 			return false, "ADM_GONE", nil
 		end
-		if not ask("expulsar", deps.Kick, other) then
+		if not try("expulsar", deps.Kick, other) then
 			return false, "ADM_FAIL", nil
 		end
 		note("Kick", who)
@@ -235,7 +235,7 @@ function Admin.Make(deps: Deps)
 		elseif who == top then
 			return false, "ADM_GROUP_OWNER", nil
 		end
-		if not ask("banir", deps.Ban, config) then
+		if not try("banir", deps.Ban, config) then
 			return false, "ADM_BAN_DOWN", nil
 		end
 		note("Ban", who, { Span = span, Why = reason })
@@ -247,7 +247,7 @@ function Admin.Make(deps: Deps)
 		if not who or not names[who] then
 			return false, "ADM_FAIL", nil
 		end
-		if not ask("tirar o banimento", deps.Unban, { UserIds = { who }, ApplyToUniverse = true }) then
+		if not try("tirar o banimento", deps.Unban, { UserIds = { who }, ApplyToUniverse = true }) then
 			return false, "ADM_BAN_DOWN", nil
 		end
 		note("Unban", who)
@@ -260,7 +260,7 @@ function Admin.Make(deps: Deps)
 		end
 		seal = on
 		deps.Mark(player, true, on)
-		ask("guardar o selo", function() -- para lembrar na próxima visita; se não guardar, vale só nesta
+		try("guardar o selo", function() -- para lembrar na próxima visita; se não guardar, vale só nesta
 			deps.Store():SetAsync("Selo", { On = on })
 		end)
 		return true, nil, nil
@@ -326,7 +326,7 @@ function Admin.Make(deps: Deps)
 		if isOwner(player) then
 			deps.Mark(player, true, false) -- o selo espera a resposta: quem o desligou não aparece com ele nem por um instante
 			wait(function()
-				local ok, saved = ask("ler o selo", function()
+				local ok, saved = try("ler o selo", function()
 					return deps.Store():GetAsync("Selo")
 				end)
 				seal = not (ok and type(saved) == "table" and saved.On == false)

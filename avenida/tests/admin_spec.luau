@@ -8,7 +8,7 @@ return function(t)
 	local Rules = t.require("ReplicatedStorage/Shared/AdminRules")
 	local Admin = t.require("ServerScriptService/Game/Admin")
 	local Store = t.require("ServerScriptService/Game/Store")
-	local A = Config.Admin
+	local A = Rules.Numbers
 	Admin.Warn, Store.Warn = function() end, function() end
 
 	---------------------------------------------------------------- as contas

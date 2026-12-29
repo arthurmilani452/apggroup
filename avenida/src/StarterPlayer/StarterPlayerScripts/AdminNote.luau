@@ -2,7 +2,7 @@
 	AdminNote (ModuleScript em StarterPlayer > StarterPlayerScripts): o RECADO DO DONO na tela de todo mundo (o aviso "OwnerSay" do servidor; o texto já veio
 	filtrado pelo Roblox). Um cartão curto na coluna dos avisos do alto, com a coroa e o selo DONO: não tapa botão nenhum, não segura o dedo e some sozinho.
 	Espera a vez dele: nada por cima da lição, de uma cena, de uma fuga, de uma janela aberta ou de um cartão grande. Se uma delas começa com ele na
-	tela antes de dar para ler, ele sai da frente e volta depois. Passou de Config.Admin.Note.Wait segundos esperando, não aparece mais.
+	tela antes de dar para ler, ele sai da frente e volta depois. Passou de AdminRules.Numbers.Note.Wait segundos esperando, não aparece mais.
 	  AdminNote.Start({ Host = a coluna dos avisos, Order = o próximo lugar nela })
 	  AdminNote.Say(texto)           põe na fila (o aviso do servidor chama)
 	  AdminNote.Build(pai, texto) -> Frame   só o desenho
@@ -13,7 +13,6 @@ local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdminRules = require(Shared:WaitForChild("AdminRules"))
-local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -24,7 +23,7 @@ local UISound = require(script.Parent:WaitForChild("UISound"))
 
 local AdminNote = {}
 
-local N = Config.Admin.Note
+local N = AdminRules.Numbers.Note
 local C = UI.Colors
 local GOLD = Color3.fromHex(N.Rim) -- o aro do cartão
 local READ = 0.7 -- desta parte do tempo em diante já deu para ler: interrompido aí, ele não volta

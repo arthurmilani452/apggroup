@@ -81,7 +81,7 @@ def screen_script():
 SERVER = r"""
 local ok, err = xpcall(function()
 	local Config = require(Shared.Config)
-	local A, TOP = Config.Admin, 4242
+	local A, TOP = require(Shared.AdminRules).Numbers, 4242
 	-- as três leituras do Roblox de verdade
 	r.banning = { pcall(function() return (Players :: any).BanningEnabled end) }
 	r.account = { pcall(function() return Players:GetUserIdFromNameAsync("smurfzada27") end) }
@@ -318,7 +318,7 @@ local ok, err = xpcall(function()
 	PanelKit.CloseCurrent() task.wait(0.8)
 	local note = column:FindFirstChild("OwnerNote")
 	r.note = { note ~= nil, note and note:FindFirstChildWhichIsA("GuiButton", true) == nil, note and note.Card.Text.Text == long }
-	task.wait(Config.Admin.Note.Stay[2] + 1)
+	task.wait(require(Shared.AdminRules).Numbers.Note.Stay[2] + 1)
 	r.gone = column:FindFirstChild("OwnerNote") == nil
 	r.lines = {}
 	for _, size in { { 1280, 720 }, { 812, 375 }, { 390, 844 } } do

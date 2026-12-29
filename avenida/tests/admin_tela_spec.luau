@@ -7,9 +7,8 @@ return function(t)
 	local luau = require("@lune/luau")
 	local roblox = require("@lune/roblox")
 	local Telas = luau.load(t.readFile("avenida/tools/preview/telas.luau"), { debugName = "telas" })()
-	local Config = t.require("ReplicatedStorage/Shared/Config")
 	local Strings = t.require("ReplicatedStorage/Shared/Strings")
-	local A = Config.Admin
+	local A = t.require("ReplicatedStorage/Shared/AdminRules").Numbers
 	local pt = Strings.pt
 
 	local function none() end
