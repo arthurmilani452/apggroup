@@ -1843,7 +1843,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Efeito na economia (simulação, 1 hora por dia):** o nível 30 chega 3,0% antes para quem é preso 3 vezes em 10 e 2,4% para quem quase nunca é. O 10 e o 20 chegam de 4,3% a 4,6% antes. Comprando tudo, 3,2% e 2,5%. Com meia hora por dia, 5,5% e 4,6%.
 - **Na tela:** só nos lugares que já existiam. O fogo no saco (`HotBag`, dentro do `BagLife`) tem de uma a cinco chamas, sem brilho e sem luz, e todos veem; com gráficos leves é uma só, e com "menos movimento" ele fica parado.
 - **Provado:** `haul_spec`, `haul_tela_spec` (três telas, duas línguas, com e sem os desenhos), e no servidor do Roblox `entregas_check.py` (20 de 20) e `malote_check.py` (50 de 50).
-- **Falta:** enviar o modelo `FogoSaco` e as imagens `toy_chama` e `toy_dobro`. Sem eles o jogo usa ovinhos de cor, a plaquinha sem chama e um selo feito de peças da tela.
+- **Enviados ao Roblox:** o modelo `FogoSaco` e as imagens `toy_chama` e `toy_dobro`, com nome novo. Se um não carregar, o jogo usa ovinhos de cor, a plaquinha sem chama e um selo feito de peças da tela.
 - **Não provado:** gente jogando (os números vêm de simulação) e um celular de verdade.
 
 ## O próximo andar à vista (29/12/2026, ramo `andar-a-vista`, ainda não publicado)
@@ -1859,7 +1859,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **O peso:** 2.454 triângulos o andaime, 1.156 cada fileira, 854 a fita e 2.372 o palete. Uma base pronta tem perto de 10 mil, e o palete só existe na tela do dono. Parada, a obra não gasta quadro nenhum. A mais de 620 studs ela não existe (320 nos gráficos leves, que também tiram o guincho e as juntas).
 - **Arquivos:** `Shared/ScaffoldRules` (as contas), `Shared/ScaffoldLook` (a obra em peças simples, enquanto os modelos não têm ID), `ScaffoldFX` (a tela) e `art/blender/Andaime.py`. Fora deles: três linhas no `Plots`, o segundo da festa no `BaseUp.Stage` e a altura da coroa no `CrownFX`.
 - **Regras:** `obra_spec` (os 30 níveis: a etapa, o lugar, a coroa, as peças do tamanho do modelo) e `obra_tela_spec` (a tela de verdade num mundo de mentira). No servidor do Roblox: `obra_check.py`. As fotos: `tools/preview/andaime.py`.
-- **Falta:** enviar os modelos `AndaimeBase`, `AndaimeFileira`, `AndaimeLaco` e `AndaimePalete` ao Roblox e pôr os números no `Config.Models` antes de publicar. Sem eles o jogo funciona com as peças simples.
+- **Enviados ao Roblox:** `AndaimeBase`, `AndaimeFileira`, `AndaimeLaco` e `AndaimePalete`, com nome novo. Se um não carregar, o jogo usa as peças simples.
 - **Não provado:** os modelos do Blender dentro do Roblox (só as peças simples rodaram lá), o som, e gente jogando.
 
 ## BOA NOITE, LADRÃO (29/12/2026, ramo `boa-noite`; ainda não publicado)
@@ -1875,5 +1875,5 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Analytics:** `boa_noite` (`viu`, com os roubos do dia; `voltou`, com quantos dias depois) e `boa_noite_convite`. Sem nome nem dado de ninguém.
 - **Arquivos:** `Shared/BedtimeBook` (números), `BedtimeRules` (contas), `BedtimeActs` (a cena em contas); `Game/Bedtime`; `Bedtime`, `BedtimeScene` e `BedtimeCard` na tela; `art/blender/BoaNoite.py`. Prévia: `tools/preview/boanoite.py`.
 - **Regras:** `boanoite_spec`, `boanoite_tela_spec`, `test_boanoite_modelo.py`; no servidor do Roblox, `boanoite_check.py` (nele, o cofre da noite pagou exatamente o que o cartão prometeu, em três casas).
-- **Falta enviar antes de publicar:** os modelos `CamaGrana`, `CobertaLadrao`, `ToucaDormir` e `TapaOlho` e a imagem `toy_boanoite`. Sem eles o jogo usa peças simples e a lua do amanhã.
+- **Enviados ao Roblox:** `CamaGrana`, `CobertaLadrao`, `ToucaDormir`, `TapaOlho` e a imagem `toy_boanoite`, com nome novo. Se um não carregar, o jogo usa peças simples e a lua do amanhã.
 - **Não provado:** gente de verdade usando, o som, um celular e um console de verdade, e um avatar com cabelo muito grande (a touca alarga até um terço).
