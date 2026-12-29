@@ -127,6 +127,8 @@ SCRIPTS = ["Chinelo", "TacoMadeira", "PeDeCabra", "Estilingue", "TacoAluminio", 
            "Casinhas",
            # a vitrine dos tesouros roubados, na frente da base: uma para cada nível da casa (os lugares dos itens: art/tesouros.json)
            "Tesouros",
+           # e os três estandartes de colocação, ao lado da vitrine de quem tem os melhores tesouros da praça
+           "Estandartes",
            # os cinco visuais raros dos cachorros (a pessoa troca por biscoito de ouro)
            "Feras",
            # os presentes do dia: o pombo-correio e as doze embalagens
