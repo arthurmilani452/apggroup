@@ -37,6 +37,10 @@ from common import MAP
 
 COLORS = [(255, 90, 80), (255, 160, 60), (255, 220, 70), (90, 200, 110), (60, 190, 230), (110, 120, 250), (230, 110, 220)]
 LINES = dict(inset=2.0, front=32.5, width=0.8, radius=3.0, gap=4.4, thick=0.04, edge=0.15)
+# o lugar do prédio atrás da casa (Shared/LevelBook.Tower: Z, D, Back e W), em studs para trás do centro do terreno: from, to e a meia largura; room = a folga de cada
+# coisa do gramado (a copa da árvore)
+TOWER = dict(**{"from": 25, "to": 63}, half=15, room=dict(Tree=5, LawnTree=4, Bush=2, Flowers=1.5, Rock=2.5, LawnStump=2, LawnTuft=2.5))
+
 STAGE = dict(at=(17.0, 56.0), radius=10.0, inner=8.8, step=0.35, top=0.7, sink=0.07, back=2.5, clear=1.2, sight=2.0, spots=(62, 90, 118),
              stones=((-11.3, -4.4), (-9.2, -6.9)),
              light=dict(y=7.0, range=42.0, brightness=2.3, color=(255, 214, 140)), pool=dict(size=40.0, y=0.2, alpha=0.45))
