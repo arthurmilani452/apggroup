@@ -9930,7 +9930,9 @@ Config.Plots = {
 	-- de dentro do cercado por tantos studs nos 4 lados; encostado no portão por fora não conta (>= 1,5)
 	FenceInside = 1.5,
 	-- Grupos de colisão (um de cada por terreno): nome + índice do terreno
-	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot" },
+	-- People = quem não tem terreno. As pessoas não batem umas nas outras: em cima da cabeça de um amigo dava para pular o muro
+	Groups = { Gate = "GatePlot", Owner = "OwnerPlot", Exit = "ExitPlot", Door = "DoorPlot", People = "People" },
+	Sky = 40, -- a parede invisível em cima do muro e do portão vai até esta altura: para entrar, só arrombando o portão
 }
 
 -- >>> RESETAR (Game/Reset): o "Redefinir" do menu do Roblox leva a pessoa para a base dela
@@ -90299,6 +90301,11 @@ local function showGate(index: number, open: boolean)
 	end
 	gate.CanCollide = not open
 	gate.CanQuery = not open -- tiro passa pelo vão aberto (CanQuery só desliga com CanCollide desligado)
+	local sky = gate:FindFirstChild("Sky") -- a parede invisível em cima dele (PlotBuilder)
+	if sky and sky:IsA("BasePart") then
+		sky.CanCollide = not open
+		sky.CanQuery = not open
+	end
 	gate:SetAttribute("Open", open)
 end
 
@@ -97378,9 +97385,20 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 	local seg = pw / 2 - t - gw / 2
 	piece("FenceFrontL", seg, -(gw / 2 + seg / 2), gate.Z, t, true)
 	piece("FenceFrontR", seg, gw / 2 + seg / 2, gate.Z, t, true)
+	-- a parede invisível em cima do cercado, até Config.Plots.Sky: ninguém entra por cima. A do portão é filha dele, some quando ele é arrombado
+	local top = Config.Plots.Sky
+	local function sky(parent: Instance, name: string, x: number, z: number, sx: number, sz: number, only: string?)
+		box(ctx, parent, name, x, (H + top) / 2, z, sx, top - H, sz, look.Color, look.Material, { solid = true, alpha = 1, shadow = false, group = only })
+	end
+	sky(m, "SkyL", -(pw / 2 - t / 2), 0, t, pd)
+	sky(m, "SkyR", pw / 2 - t / 2, 0, t, pd)
+	sky(m, "SkyBack", 0, -(pd / 2 - t / 2), pw - 2 * t, t)
+	sky(m, "SkyFrontL", -(gw / 2 + seg / 2), gate.Z, seg, t)
+	sky(m, "SkyFrontR", gw / 2 + seg / 2, gate.Z, seg, t)
 	local g = box(ctx, ctx.built, "Gate", gate.X, H / 2, gate.Z, gw, H, t, look.Gate, look.Material, { solid = true, group = group, alpha = 1, shadow = false })
 	g:SetAttribute("GatePlot", index)
 	g:SetAttribute("Level", level)
+	sky(g, "Sky", gate.X, gate.Z, gw, t, group)
 	local skin = swapModel("PortaoMinerio" .. level, ctx.base * CFrame.new(gate.X, 0, gate.Z), g, false)
 	if skin then
 		stepped(skin, step, false)
@@ -98175,6 +98193,17 @@ local function registerGroups()
 			register(groupName(kind, i))
 		end
 	end
+	local crowd = { Config.Plots.Groups.People } -- os grupos em que uma pessoa pode estar
+	register(crowd[1])
+	for i = 1, Config.Map.PlotCount do
+		table.insert(crowd, groupName("Owner", i))
+		table.insert(crowd, groupName("Exit", i))
+	end
+	for a = 1, #crowd do -- ninguém sobe na cabeça de ninguém (nem tranca o portão dos outros com o corpo)
+		for b = a, #crowd do
+			PhysicsService:CollisionGroupSetCollidable(crowd[a], crowd[b], false)
+		end
+	end
 	for i = 1, Config.Map.PlotCount do
 		-- o portão não segura o dono nem quem está dentro e quer sair (a cerca e o muro seguram todo mundo)
 		PhysicsService:CollisionGroupSetCollidable(groupName("Owner", i), groupName("Gate", i), false)
@@ -98242,7 +98271,7 @@ end
 
 local function ownGroup(player: Player): string
 	local index = indexOf[player]
-	return if index then groupName("Owner", index) else "Default"
+	return if index then groupName("Owner", index) else Config.Plots.Groups.People
 end
 
 local function hookCharacter(player: Player, character: Model)

@@ -24,11 +24,11 @@ local roblox = require("@lune/roblox")
 local PLACE = "avenida/place/AvenidaDoAssalto.rbxlx"
 local SHARED = "avenida/src/ReplicatedStorage/Shared"
 local BUILDER = "avenida/src/ServerScriptService/Game/PlotBuilder.luau"
-local MAX_PARTS = 408 -- sem os modelos 3D no lugar dos blocos (com eles são bem menos); os 8 a mais são o mostruário dos tesouros
+local MAX_PARTS = 416 -- sem os modelos 3D no lugar dos blocos (com eles são bem menos); os 8 a mais são o mostruário dos tesouros
 local EPS = 1e-3
 
 -- só estas peças colidem (o resto é enfeite)
-local STRUCTURE = {
+local STRUCTURE = { Sky = true, SkyL = true, SkyR = true, SkyBack = true, SkyFrontL = true, SkyFrontR = true,
 	WallL = true, WallR = true, WallBack = true, WallFrontL = true, WallFrontR = true, Lintel = true, Floor = true,
 	Floor2 = true, Threshold = true, Gable = true, Roof = true, Landing = true, Balcony = true, Door = true, Gate = true,
 	FenceL = true, FenceR = true, FenceBack = true, FenceFrontL = true, FenceFrontR = true, Base = true, Body = true, Annex = true,
@@ -315,11 +315,10 @@ return function(t)
 			for _, part in parts do
 				local R, pos, aligned = localFrame(base, part.CFrame)
 				local h = halfExtents(R, part.Size)
-				-- a esteira fica do lado de fora do muro, no palco dela (o bases_spec confere que cabe nele), e o mostruário dos tesouros também, ao lado do
-				-- portão (test_tesouros.py confere o lugar); o resto, dentro do terreno
+				-- a esteira fica do lado de fora do muro, no palco dela (o bases_spec confere que cabe nele); o resto, dentro do terreno
 				-- o prédio (Tower) cresce para trás do terreno: no meio, sem chegar aos vizinhos
 				local out = if string.sub(fullName(part), 1, 6) == "Tower." then math.abs(pos.X) + h[1] > 16 or pos.Z - h[3] < -64 or pos.Z + h[3] > -18.5
-					elseif string.sub(fullName(part), 1, 10) == "Treadmill." or string.sub(fullName(part), 1, 10) == "Treasures."
+					elseif string.sub(fullName(part), 1, 10) == "Treadmill."
 					then pos.Z - h[3] < Config.Map.PlotDepth / 2 or math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS
 					else math.abs(pos.X) + h[1] > Config.Map.PlotWidth / 2 + EPS or math.abs(pos.Z) + h[3] > Config.Map.PlotDepth / 2 + EPS
 				if out then
