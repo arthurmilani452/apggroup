@@ -118,7 +118,7 @@ def test_heights_follow_the_level_book():
     for n in LEVELS:
         _, _, high, _ = _ores()[n - 1]
         base = _points(_base(f"Muralha{n}"))
-        sides = max(p.y for p in base if abs(p.x) > 28 and abs(p.z) < 30)
+        sides = max(p.y for p in base if abs(p.x) > 28 and p.z < 33.5)
         assert high - 0.4 <= sides <= high + 1.2, (n, sides)
         assert max(p.y for p in _points(_tris(f"Muralha{n}"))) <= high + 3 + EPS, n
         assert min(p.y for p in base) >= -0.35, n

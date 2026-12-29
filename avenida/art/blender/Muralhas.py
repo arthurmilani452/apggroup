@@ -4,13 +4,14 @@ O nível da base sobe o muro junto. O frame do muro é o da Cerca3 (Bases.py): o
 vão do portão (8) são os de sempre, e as caixas de colisão do PlotBuilder ficam onde estão. A altura é a High do minério; os pilares e os
 enfeites sobem até 3 a mais. O frame do portão é o do Portao3 (Portoes.py): no chão, no meio do vão.
   1 Madeira    a cerca de tábua torta, com vão e remendo; ganha tábua nova, bola nos mourões e lampião no gancho, e no fim floreira e bolota
-  2 Pedra      o claustro: a mureta de pedra bruta, os arcos com uma barra em cada; ganha lanterna de pedra, e no fim ameias e as pedras empilhadas
+  2 Pedra      o claustro: a mureta de pedra bruta, os arcos com as barras; ganha lanterna de pedra, e no fim ameias e as pedras empilhadas
   3 Ferro      a caldeira: pilares redondos com flange, as barras e a engrenagem grande; ganha tampa de cobre e lampião, lanças, e a roda dentada
   4 Aco        o cofre: setas de aço apontando para o portão, e as grandes são os pilares; ganha a lâmpada no pescoço do pilar, as porcas, e o disco do segredo
   5 Ouro       a pilha de barras de ouro: mureta e pilares de lingote, o arco com o sol de raios e a moeda no meio; ganha lampião, as pontas, e a coroa
-  6 Esmeralda  a lapidação em degraus: pilares de cristal de seis lados e a grade de molduras de canto cortado; no fim a pedra em cada uma
-  7 Rubi       o palácio: pilares torcidos, arcos de ponta e corações na grade; no fim o rubi grande na garra
-  8 Diamante   o gelo: pilares facetados e a grade que desenha um brilhante em cada vão; no fim os brilhantes mascarados
+  6 Esmeralda  a lapidação em degraus: feixes de cristal e a grade de molduras de canto cortado; ganha lampião, a pedra em cada grade, e os cristais em volta da luz
+  7 Rubi       o palácio: pilares torcidos, arcos de ponta e corações na grade; ganha a gola e o lampião, o rubi em cada coração, e o rubi grande na garra
+  8 Diamante   o gelo: pilares facetados e a grade que desenha um brilhante em cada vão; ganha as pontas de neve e a lanterna, o gelo pendurado, e os
+               brilhantes mascarados
 A FRENTE É GRADE (da Pedra em diante): uma mureta e a grade aberta, para quem está na praça ver a casa e o prédio. Os lados e o fundo são fechados.
 Rótulos: sem prefixo = chega com o minério; P2_, P3_ e P4_ = a partir desse passo dele (o servidor tira o que ainda não chegou). Fundo_ = o meio do
 muro de trás (|x| < 15,5), que sai quando o prédio está ali. P2_Vidro = o vidro dos lampiões (a transparência é do jogo), P2_Lampada = a lâmpada
@@ -212,17 +213,6 @@ def shape_tubes(bm, length, r, seg=6, r2=None, turn=0.0):
     shape_rings(bm, [circle(r, 0, seg, turn), circle(r if r2 is None else r2, length, seg, turn)], top=False)
 
 
-def shape_hoop(bm, R, r, depth, seg=16, turn=0.0, arc=None):
-    """Aro chato no plano XY (o furo olha +Z): de r a R de raio e depth de fundo, com as quatro faces."""
-    n = seg
-    ring = lambda q, z: [bm.verts.new((q * math.cos(turn + 2 * math.pi * k / n), q * math.sin(turn + 2 * math.pi * k / n), z)) for k in range(n)]  # noqa: E731
-    a, b, e, f = ring(R, depth / 2), ring(r, depth / 2), ring(r, -depth / 2), ring(R, -depth / 2)
-    for p, q in ((a, b), (b, e), (e, f), (f, a)):
-        for k in range(n):
-            j = (k + 1) % n
-            bm.faces.new((p[k], p[j], q[j], q[k]))
-
-
 def shape_disc(bm, prof, seg=12, turn=0.0, sx=1.0, sy=1.0):
     """Disco no plano XY olhando +Z: prof [(raio, z), ...] da beirada de trás até o meio da frente. Sem as costas."""
     rows = []
@@ -344,7 +334,6 @@ def muralha1():
     _, H, body, light, dark = ores()[0]
     m = wall(1)
     posts = (10.7, 16.9, 23.1, 29.3)
-    rng = random.Random(11)
 
     def draw(s):
         r = random.Random(40 + s)
@@ -544,7 +533,7 @@ def solid_wall(m, H, wall, cap, foot, post, cap_prof, foot_y=1.0, spans=5, width
     for at, w, turned in [((SIDE + OUT - d / 2, 0, z), 1.7 if z < -34 else width, False) for z in zs[1:]] + [((CUT + 0.05 + half, 0, BACK - OUT + d / 2), width, True)]:
         x, _, z = at
         a, b = (w, d) if turned else (d, w)
-        block(m, *post[:2], at, a, b, [(0, 0), (0, hem + (0.02 if top else cap_prof[-2][1] - hem - 0.02))], 0.0, post[2], top=not top)
+        block(m, *post[:2], at, a, b, [(0, 0), (0, hem)], 0.0, post[2], top=not top)
         if top:  # (um tico para dentro: o capeado passa na frente dele)
             block(m, *post[:2], (x - (0 if turned else 0.02), 0, z + (0.02 if turned or z < -34 else 0)), a - (0 if turned else 0.04), b - (0.04 if turned or z < -34 else 0), top, ch, post[2])
     # (o Fundo_ é a metade de cada lado: o espelho completa)
@@ -874,7 +863,8 @@ def emerald(m, label, colors, at, w, h, d, back=True):
     m.add(label, colors[0], shape_facets, at, raw=True, rings=[(step_cut(w, h, c), 0.0), (step_cut(w * 0.8, h * 0.76, c * 0.8), d * 0.6), (step_cut(w * 0.56, h * 0.5, c * 0.55), d)], back=back)
     if len(colors) > 1:
         for y in (0, 180) if back else (0,):
-            m.add(label, colors[1], shape_facets, at @ lp.place(rot=(0, y, 0)), raw=True, rings=[(step_cut(w * 0.5, h * 0.42, c * 0.5), d * 0.98), (step_cut(w * 0.4, h * 0.3, c * 0.4), d * 1.1)], back=False)
+            m.add(label, colors[1], shape_facets, at @ lp.place(rot=(0, y, 0)), raw=True,
+                  rings=[(step_cut(w * 0.5, h * 0.42, c * 0.5), d * 0.98), (step_cut(w * 0.4, h * 0.3, c * 0.4), d * 1.1)], back=False)
 
 
 # ---------------------------------------------------------------------------
@@ -975,7 +965,8 @@ def muralha7():
     foot, spring = 2.3, 7.4
 
     def draw(s):
-        run(m, "Rubi", body, front, gate, end, [(0.62, 0), (0.62, 0.5), (0.46, 0.7), (0.46, 1.75), (0.66, 1.98), (0.66, 2.2), (0.46, foot), (-0.46, foot), (-0.66, 2.2), (-0.66, 1.98), (-0.46, 1.75), (-0.46, 0)])
+        run(m, "Rubi", body, front, gate, end, [(0.62, 0), (0.62, 0.5), (0.46, 0.7), (0.46, 1.75), (0.66, 1.98), (0.66, 2.2), (0.46, foot),
+                                                    (-0.46, foot), (-0.66, 2.2), (-0.66, 1.98), (-0.46, 1.75), (-0.46, 0)])
         rod(m, "Escuro", dark, (gate, 3.0, FRONT), (end, 3.0, FRONT), 0.13, 4, material="")
         for n, (a, b) in enumerate(bays):
             c, w = (a + b) / 2, b - a
@@ -1080,7 +1071,6 @@ def brilliant(m, label, body, light, dark, at, k, d):
     m.add(label, body, lambda bm: [bm.faces.new([bm.verts.new((x * k, y * k, z * d)) for x, y, z in t]) for t in ((tr, r, back_of(tr)), (l, tl, back_of(tl)))], at, raw=True)
     tri(body, [(tl, a, c), (tr, c, b), (a, tip, b)])
     tri(dark, [(l, tip, a), (b, tip, r)])
-    return tri
 
 
 def muralha8():
@@ -1099,8 +1089,8 @@ def muralha8():
             top, waist, low = H - 0.4, 8.6, 2.4
             half, table = w / 2 - 0.1, w * 0.3
             P = {"tl": (-table, top), "tr": (table, top), "l": (-half, waist), "r": (half, waist), "t": (0, low), "a": (-w * 0.17, waist), "b": (w * 0.17, waist), "c": (0, top)}
-            for i, j, r in (("tl", "l", 0.27), ("tr", "r", 0.27), ("l", "r", 0.22), ("l", "t", 0.27), ("r", "t", 0.27), ("a", "t", 0.17), ("b", "t", 0.17), ("tl", "a", 0.17), ("tr", "b", 0.17), ("c", "a", 0.17),
-                            ("c", "b", 0.17)):
+            for i, j, r in (("tl", "l", 0.27), ("tr", "r", 0.27), ("l", "r", 0.22), ("l", "t", 0.27), ("r", "t", 0.27), ("a", "t", 0.17), ("b", "t", 0.17), ("tl", "a", 0.17), ("tr", "b", 0.17),
+                            ("c", "a", 0.17), ("c", "b", 0.17)):
                 rod(m, "Escuro", dark, (c + P[i][0], P[i][1], FRONT), (c + P[j][0], P[j][1], FRONT), r, 4, material="")
             # passo 3: três facetas da coroa se enchem de gelo claro
             for i, j, q in (("tl", "l", "a"), ("tr", "b", "r"), ("c", "a", "b")):
@@ -1116,18 +1106,19 @@ def muralha8():
         m.add("Gelo", body, shape_cut, lp.place((gate, 0, FRONT - 0.05)), raw=True, rs=[1.1, 0.98, 1.06, 0.92, 1.06, 0.86], ys=ys, seg=6)
         m.add("Gelo", body, shape_cut, lp.place((mid, 0, FRONT)), raw=True, rs=[0.95, 0.76, 0.86, 0.7, 0.84, 0.66], ys=ys, seg=5)
         corner(m, ("Gelo", body, ""), ("Escuro", dark, ""), [(0, H + 0.1), (-0.3, H + 0.4)])
-        for x, z, r, h, lean in ((gate + 0.95, FRONT + 0.55, 0.36, 3.0, 9), (mid - 0.85, FRONT + 0.5, 0.34, 2.7, -10), (mid + 0.85, FRONT + 0.5, 0.28, 1.9, 14), (end - 1.05, FRONT + 0.45, 0.4, 4.2, -7),
+        for x, z, r, h, lean in ((gate + 0.95, FRONT + 0.55, 0.36, 3.0, 9), (mid - 0.85, FRONT + 0.5, 0.34, 2.7, -10), (mid + 0.85, FRONT + 0.5, 0.28, 1.9, 14),
+                                 (end - 1.05, FRONT + 0.45, 0.4, 4.2, -7),
                                  (end - 1.75, FRONT + 0.5, 0.28, 2.3, -13)):
             crystal(m, "Claro", light, lp.place((x, 0, z), (4, 0, -lean)), r, h, 0.36, 5)
         def facets(line, a, b):  # a face de dentro lascada: uma estrela de quatro facetas por vão
             pts = [((b - a) / 2 - 0.4, 0.0), (0.0, H / 2 - 1.4), (0.4 - (b - a) / 2, 0.0), (0.0, 1.4 - H / 2)]
-            m.add("Escuro", dark, shape_facets, inside(line, (a + b) / 2, H / 2 + 0.3, -0.52), raw=True, rings=[(pts, 0.0), ([(0.6, 0.5)], 0.34)], back=False)
+            m.add("Gelo", body, shape_facets, inside(line, (a + b) / 2, H / 2 + 0.3, 0.52), raw=True, rings=[(pts, 0.0), ([(0.6, 0.5)], 0.34)], back=False)
         solid_wall(m, H, ("Gelo", body, ""), ("Claro", light, ""), ("Escuro", dark, ""), ("Escuro", dark, ""),
                    [(OUT, H - 0.5), (OUT, H), (0.1, H + 0.42), (-0.7, H), (-0.52, H - 0.5)], spans=4, one=True, panel=facets)
         # passo 2: a ponta de neve nos pilares e a lanterna lapidada
         y, gz = H + 0.1, FRONT - 0.05
-        m.add("P2_Capa", light, shape_cut, lp.place((mid, y - 0.04, FRONT)), raw=True, rs=[0.96, 0.6], ys=[0, 0.7], seg=5, tip=2.1)
-        m.add("P2_Capa", light, shape_cut, lp.place((29.1, y + 0.26, 34.1)), raw=True, rs=[0.92, 0.55], ys=[0, 0.6], seg=5, tip=1.7)
+        m.add("P2_Capa", light, shape_cut, lp.place((mid, y - 0.04, FRONT)), raw=True, rs=[0.6, 0.96, 0.6], ys=[-0.14, 0.12, 0.74], seg=5, tip=2.1)
+        m.add("P2_Capa", light, shape_cut, lp.place((29.1, y + 0.26, 34.1)), raw=True, rs=[0.6, 0.92, 0.55], ys=[-0.14, 0.12, 0.64], seg=5, tip=1.7)
         turn(m, "P2_Capa", light, (gate, y, gz), [(1.02, 0), (0.9, 0.2), (0.5, 0.3)], 6, bottom=True)
         m.add("P2_Vidro", GLASS, shape_turn, lp.place((gate, y + 0.24, gz)), raw=True, prof=[(0.34, 0), (0.72, 0.5), (0.5, 0.96)], seg=6, top=False)
         bulb(m, 8, gate, y + 0.72, gz)
@@ -1143,7 +1134,7 @@ def muralha8():
             run(m, "P3_Friso", light, front, a - 0.3, b + 0.3, [(0.32, H - 0.26), (0.36, H - 0.04), (0.0, H + 0.2), (-0.36, H - 0.04), (-0.32, H - 0.26), (0.32, H - 0.26)])
         # passo 4: o brilhante mascarado, de olho em quem passa
         at = lp.place((gate + 0.12, y + 2.22, gz))
-        tri = brilliant(m, "P4_Emblema", body, light, dark, at, 0.57, 0.66)
+        brilliant(m, "P4_Emblema", body, light, dark, at, 0.57, 0.66)
         m.add("P4_Emblema", INK, lp.shape_prism, at @ lp.place((0, 0.1, 0)), outline=[(-1.32, -0.12), (0, -0.26), (1.32, -0.12), (1.28, 0.22), (-1.28, 0.22)], depth=1.34, plane="XY")
         for v in (-1, 1):
             m.add("P4_Emblema", light, shape_disc, at @ lp.place((0.38 * v, 0.1, 0.66)), raw=True, prof=[(0.19, 0), (0.14, 0.05)], seg=7)
@@ -1396,8 +1387,8 @@ def portao6():
         for k, (u, r, h) in enumerate(((0.42, 0.29, 10.9), (1.28, 0.27, 10.0), (2.14, 0.29, 10.5), (2.98, 0.26, 9.5), (3.62, 0.22, 10.0))):
             crystal(m, label, (body, light, body, body, body)[k], lp.place((u, 0.62, 0)), r, h - 0.6, 0.12, 6 if k < 4 else 5, 0.9, True)
         cy = 5.1
-        for (w, h, c, z), tone in (((2.75, 2.5, 1.05, 0.62), dark), ((2.3, 2.05, 0.85, 0.86), body), ((1.35, 1.1, 0.5, 1.02), light)):
-            m.add(label, tone, lp.shape_prism, lp.place((0, cy, 0)), outline=[(0.06, -h), (w - c, -h), (w, c - h), (w, h - c), (w - c, h), (0.06, h)], depth=z, plane="XY")
+        for (w, h, c, z, cut), tone in (((2.75, 2.5, 1.05, 0.62, 0.06), dark), ((2.3, 2.05, 0.85, 0.86, 0.08), body), ((1.35, 1.1, 0.5, 1.02, 0.1), light)):
+            m.add(label, tone, lp.shape_prism, lp.place((0, cy, 0)), outline=[(cut, -h), (w - c, -h), (w, c - h), (w, h - c), (w - c, h), (cut, h)], depth=z, plane="XY")
         hinges(m, label, dark, (1.7, 8.3), 0.27, 0.6, material="")
     m.both(draw)
     padlock(m, 2.15, 1.0, 0.56)
@@ -1424,8 +1415,6 @@ def portao7():
         inner = [(max(0.09, 0.84 * x), 0.84 * y + 0.03) for x, y in half]
         table = [(max(0.09, 0.5 * x), 0.5 * y + 0.1) for x, y in half]
         m.add(label, body, shape_facets, lp.place((0, cy, 0)), raw=True, rings=[(inner, 0.2), (table, 0.56)])
-        cut = [(0.09, inner[0][1], 0.2), (0.09, table[0][1], 0.56), (0.09, table[-1][1], 0.56), (0.09, inner[-1][1], 0.2), (0.09, inner[-1][1], -0.2), (0.09, table[-1][1], -0.56), (0.09, table[0][1], -0.56),
-               (0.09, inner[0][1], -0.2)]
         for u, y0, y1 in ((1.05, 2.3, 4.1), (1.92, 2.3, 4.9), (2.8, 2.3, 5.7), (1.05, 8.5, 11.0), (2.1, 8.5, 10.6), (3.0, 7.6, 9.8)):
             rod(m, label, dark, (u, y0, 0), (u, y1, 0), 0.13, 4, material="")
         for y in (0, 180):
