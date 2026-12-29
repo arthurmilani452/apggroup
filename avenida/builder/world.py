@@ -1494,8 +1494,8 @@ def plaza_floor(parent):
     for y, r, color in zip(P["levels"], (45.0, P["curb"][0], P["walk"][1], P["star"][1], P["star"][0]),
                            ((214, 206, 194), (184, 96, 66), (236, 228, 212), (233, 214, 180), (246, 242, 234))):
         C(m, "PavingRing", 0, y - 0.05, 0, 0.1, r * 2, color, "Concrete", exact=True, shadow=False)
-    for x, z, wide, deep, ry in plaza_spec.bay_floor():
-        D(m, "PavingBay", x, plaza_spec.VAGA["top"] - 0.05, z, wide, 0.1, deep, (226, 214, 194), "Concrete", ry=ry, exact=True, shadow=False)
+    for x, z, wide, deep, ry in plaza_spec.bay_floor():  # (a girada um dedo mais funda: onde elas se cruzam, uma só fica por cima)
+        D(m, "PavingBay", x, plaza_spec.VAGA["top"] - (0.09 if ry else 0.05), z, wide, 0.1, deep, (226, 214, 194), "Concrete", ry=ry, exact=True, shadow=False)
     parent.add(m)
     return m
 

@@ -2455,7 +2455,9 @@ do
 		end
 		local sent = models3D ~= nil and models3D:FindFirstChild(name) ~= nil
 		local id = Config.Models[name]
-		local wanted = type(id) == "number" and id > 0 -- tem ID no Config.Models (0 = não enviado): o Models.Init tinha de ter carregado
+		-- tem ID no Config.Models (0 = não enviado): o Models.Init tinha de ter carregado. O mapa daqui é o publicado: a âncora de um modelo que o jogo de
+		-- agora refez com outro nome (ModelNames.Redone, como o PisoPraca) fica em blocos só nesta conferência
+		local wanted = type(id) == "number" and id > 0 and not ModelNames.Redone(Config.Models, name)
 		if wanted then
 			t.expected += 1
 		end
