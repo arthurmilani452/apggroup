@@ -723,7 +723,7 @@ function Cutscenes.Sewer(at: Vector3, to: Vector3, seconds: number?): boolean
 	return true
 end
 
--- o letreiro grande; devolve a função que o tira
+-- a faixa do ESCAPOU!; devolve a função que a tira
 local function banner(text: string, seconds: number): () -> ()
 	local cfg = CC.Escaped
 	local screen = UI.create("ScreenGui", {
@@ -734,7 +734,7 @@ local function banner(text: string, seconds: number): () -> ()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = playerGui(),
 	})
-	local _, fade = UI.burst(screen, "Banner", text, cfg.Size, cfg.Y)
+	local _, fade = UI.strip(screen, "Banner", cfg.Y, { Icon = "malote", Text = text, Rise = 10 })
 	task.delay(math.max(0.1, seconds - cfg.Fade), function()
 		if screen.Parent then
 			fade(cfg.Fade)

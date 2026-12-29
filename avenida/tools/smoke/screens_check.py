@@ -1247,11 +1247,11 @@ task.spawn(function() ok, err = pcall(function()
 		view = Vector2.new(s[2], s[3])
 		local big = Instance.new("ScreenGui", playerGui)
 		local H = Config.HeistTitle
-		local title, fade = UIKit.burst(big, "HeistTitle", Locale.T("HEIST_TITLE"), H.Size, H.Y)
+		local title, fade = UIKit.strip(big, "HeistTitle", H.Y, { Icon = "malote", Small = Locale.T("HEIST_TITLE"), Text = Locale.T("SHOP_Pastelaria"), Value = "$60", In = H.In, Rise = H.Rise })
 		task.wait(0.6)
 		out.shots[s[1]] = { w = view.X, h = view.Y, lang = "pt", tree = round(dump(big)) }
 		fade(0.1) task.wait(0.25)
-		r.burst = title.Text.TextTransparency > 0.95 and title.Burst.ImageTransparency > 0.95
+		r.burst = title.Text.TextTransparency > 0.95 and title.Icon.ImageTransparency > 0.95 and title.BackgroundTransparency > 0.95 and title.AbsoluteSize.X < 0.45 * view.X
 		big:Destroy()
 		-- o desafio do Museu, com o mesmo kit
 		local hall = Instance.new("ScreenGui", playerGui)
@@ -1684,7 +1684,7 @@ def check(result):
     row(get("pinDisc") is True, "o marco em cima do alvo continua um disco pequeno, sem moldura de cartão")
     row(get("museumKit") is True, "a tela do Museu usa o mesmo kit")
     row((get("kitLeft") or 999) < (get("kitHeld") or 0) and (get("kitLeft") or 999) < 60, f"tela destruída sai da lista do kit ({get('kitHeld')} para {get('kitLeft')})")
-    row(get("burst") is True, "o letreiro do ASSALTO! tem o estouro de quadrinho atrás e some inteiro")
+    row(get("burst") is True, "a faixa do roubo é pequena (menos da metade da largura) e some inteira")
     sliced, tight = skin_fit(result.get("shots") or {})
     row(sliced > 300 and not tight, f"as bordas do kit cabem em todos os botões e cartões ({sliced} imagens; apertadas: {tight[:6]})")
     row(get("opened") is True and get("door") is True and get("doorGone") is True, "o balcão abre a loja, a porta de aço cobre e sai sozinha")

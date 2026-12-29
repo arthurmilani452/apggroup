@@ -1681,6 +1681,9 @@ Config.UI = {
 			Comum = { "#8FA3C8", "#5C6E98" }, Raro = { "#4FB4FF", "#1F6FE0" }, Epico = { "#C27BFF", "#7B34E0" }, Lendario = { "#FFD84A", "#FF9A1F" },
 			Dinheiro = { "#6BF08B", "#1FB457" }, Evento = { "#FF7BB8", "#E03682" }, Noite = { "#3B4785", "#272F5E" }, Perigo = { "#FF5A6E", "#E11D3C" },
 		},
+		-- a faixa de aviso calma (UIKit.strip): H de altura, o desenho de Icon, a letra miúda de Small e a de Text; Pad = as beiradas; Alpha = quanto se vê através; numa tela
+		-- com o lado menor abaixo de Below pontos ela cresce Phone vezes
+		Strip = { H = 52, Icon = 34, Small = 13, Text = 21, Pad = 14, Gap = 10, Radius = 14, Alpha = 0.18, Below = 500, Phone = 1.7 },
 		Bar = { Track = "#0A0D1E", Stripe = 0.86, Slant = 26, Text = 0.72 }, -- a barra: o trilho, as listras inclinadas (a largura de cada uma) e a letra do meio
 		Badge = { Size = 26, Color = "#FF2F4B", Text = 0.86 }, -- a bolinha com número, no que espera a pessoa
 		Ask = { W = 480, H = 268, Button = 66, Gap = 16 }, -- a janelinha do "tem certeza?"
@@ -2619,7 +2622,7 @@ Config.Cutscenes = {
 	-- atrás do boneco; Near = a esta distância da saída o jogador já chegou
 	Sewer = { Dive = 0.3, Gate = 0.64, Hold = 1.2, Back = 7, Eye = 7.5, Aim = 2.5, Plunge = 0.55, Near = 14, Rings = 7, Ring = { 74, 104, 120 }, Water = { 92, 190, 236 }, Drops = 6 },
 	-- despistou a polícia: o letreiro e a câmera se afastando (Pull = quantas vezes mais longe, Up = studs mais alto) e voltando
-	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Size = 84, Y = 0.28, Fade = 0.3 },
+	Escaped = { Seconds = 1.5, Pull = 0.75, Up = 2.5, Y = 0.27, Fade = 0.3 },
 }
 
 -- As cenas curtas que reagem ao jogo (StarterPlayerScripts/Scenes): tudo aparece e some, só na tela de quem vê, e nada mexe em prêmio, preço,
@@ -3008,8 +3011,9 @@ Config.Opening = {
 -- O servidor deixa os corpos deles prontos (PedestrianBodies: ReplicatedStorage.PoliceBodies), para a cena não depender de quem está na rua
 Config.Opening.Crew = { "Coxinha", "Lurdinha", "Magrela" }
 
--- "ASSALTO!" na tela quando o malote vai para a mão (parte D, Task 7): texto grande entra, segura e some; soco de FOV e tremida
-Config.HeistTitle = { Size = 84, Pop = 0.2, Hold = 0.8, Fade = 0.35, Fov = 10, FovTime = 0.12, Shake = 0.7, ShakeTime = 0.4, DisplayOrder = 22, Y = 0.3 }
+-- O aviso do roubo, quando o malote vai para a mão: uma faixa pequena e lisa com a loja e quanto está no malote. Era um estouro de quadrinho com ASSALTO!
+-- de 84 pontos no meio da tela, com soco de câmera e tremida; o dono pediu (29/12) menor e mais tranquilo. In = entra subindo Rise pontos; Fov = um empurrãozinho de câmera
+Config.HeistTitle = { In = 0.18, Rise = 10, Hold = 1.3, Fade = 0.35, Fov = 2, FovTime = 0.2, DisplayOrder = 22, Y = 0.27 }
 
 -- Faixa de alarme da invasão (só para o dono)
 Config.AlarmBanner = {

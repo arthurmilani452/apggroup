@@ -970,9 +970,10 @@ local function toastDrops(drops: any)
 	end
 end
 
--- "ASSALTO!" grande no meio da tela: entra com mola, segura e some (Config.HeistTitle); com o soco de FOV e a tremida
+-- o aviso do roubo: uma faixa pequena com a loja e quanto está no malote (Config.HeistTitle), e um empurrãozinho de câmera
 local heistGui: ScreenGui? = nil
--- (com a câmera da cena do roubo, que tem a lente dela, só o letreiro)
+local heistShop: string? = nil -- a loja do último roubo
+-- (com a câmera da cena do roubo, que tem a lente dela, só a faixa)
 local function showHeistTitle(filmed: boolean?)
 	local H = Config.HeistTitle
 	if not heistGui then
@@ -985,8 +986,13 @@ local function showHeistTitle(filmed: boolean?)
 			Parent = playerGui,
 		})
 	end
-	local title, fade = UI.burst(heistGui, "HeistTitle", Locale.T("HEIST_TITLE"), H.Size, H.Y)
-	task.delay(H.Pop + H.Hold, function()
+	local character = player.Character
+	local worth = if character then tonumber(character:GetAttribute("Carrying")) or 0 else 0
+	local title, fade = UI.strip(heistGui, "HeistTitle", H.Y, {
+		Icon = "malote", Small = Locale.T("HEIST_TITLE"), Text = if heistShop then Locale.T("SHOP_" .. heistShop) else "", Value = if worth > 0 then "$" .. moneyText(worth) else nil,
+		In = H.In, Rise = H.Rise,
+	})
+	task.delay(H.In + H.Hold, function()
 		fade(H.Fade)
 		task.delay(H.Fade + 0.05, function()
 			title:Destroy()
@@ -994,7 +1000,6 @@ local function showHeistTitle(filmed: boolean?)
 	end)
 	if not filmed then
 		Juice.Punch(H.Fov, H.FovTime)
-		Juice.Shake(H.Shake, H.ShakeTime)
 	end
 end
 
@@ -1097,7 +1102,8 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 	elseif kind == "Robbed" and type(data) == "table" and data.shopId == Config.Cofrao.Id then
 		return -- o cofre do Banco fica aberto por poucos segundos: nada de quadrinho nem letreiro por cima (o CofraoGame mostra)
 	elseif kind == "Robbed" and type(data) == "table" then
-		-- golpe grande pela primeira vez: a cena em quadrinhos e, quando ela acaba, o ASSALTO!
+		heistShop = data.shopId
+		-- golpe grande pela primeira vez: a cena em quadrinhos e, quando ela acaba, a faixa do roubo
 		local big = Config.BigHeists[data.shopId] ~= nil
 		if big and data.first == true then
 			local okComic, played = pcall(Comic.Play, data.shopId, showHeistTitle)
@@ -1107,17 +1113,17 @@ Remotes:WaitForChild("Event").OnClientEvent:Connect(function(kind: any, data: an
 				warn("[ClientMain] Comic falhou:", played)
 			end
 		end
-		-- a cena do roubo está passando: ela põe o ASSALTO! na hora dela
+		-- a cena do roubo está passando: ela põe a faixa na hora dela
 		local okScene, scene = pcall(RobberyFX.Robbed, data.shopId, showHeistTitle)
 		if okScene and scene == true then
 			return
 		elseif not okScene then
 			warn("[ClientMain] a cena do roubo falhou:", scene)
 		end
-		-- o malote foi para a mão: ASSALTO!, soco de câmera e, na primeira vez nesta loja, a volta de câmera de 1,5 s
+		-- o malote foi para a mão: a faixa e, na primeira vez nesta loja, a volta de câmera de 1,5 s
 		local ok, err = pcall(showHeistTitle)
 		if not ok then
-			warn("[ClientMain] ASSALTO! falhou:", err)
+			warn("[ClientMain] a faixa do roubo falhou:", err)
 		end
 		if data.first == true and not big then
 			local okCut, errCut = pcall(Cutscenes.Heist, Config.Cutscenes.Heist.Seconds)
