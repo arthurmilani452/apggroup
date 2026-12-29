@@ -37,8 +37,7 @@ SERVER = r"""
 		Registry.RateLimit = Registry.RateLimit or { Allow = function() return true end }
 		Economy.Init()
 	end
-	local wasOpen = Book.Open
-	Book.Open = 30 -- todos os níveis, mesmo os que ainda não estão à venda
+	r.opened = Book.Open -- (sem abrir nada à força: o que se compra aqui é o que o jogo vende)
 	local function join(name, over)
 		local p = fake(name, over)
 		p.UserId = 9e9 + #people
@@ -104,7 +103,6 @@ SERVER = r"""
 	r.bought = { (last(ana, "Bought") or {}).kind, ana.Character:FindFirstChildOfClass("Humanoid") and math.floor(ana.Character:FindFirstChildOfClass("Humanoid").WalkSpeed * 100 + 0.5) / 100 }
 	task.wait(0.5)
 	r.state = { states.Ana.Farm, states.Ana.Income, states.Ana.VaultCap }
-	Book.Open = wasOpen
 
 	-- 2) o que se rouba vale na escala de quem entrega; e o cofre do outro, os mesmos segundos da máquina
 	local bia = join("Bia", { Tutorial = 6, House = 1, Farm = 1, Wallet = 0 })
@@ -132,7 +130,6 @@ SERVER = r"""
 	local stat = Instance.new("IntValue")
 	stat.Value = math.min(1e21, 9e18)
 	r.stat = stat.Value > 8e18
-	r.opened = Book.Open
 """
 
 
@@ -187,7 +184,7 @@ def check(result):
     row(g("json") is True, f"o save aceita um sextilhão ({g('json')})")
     row(g("text") == ["1Sx", "88Qa", "1.246.875", "2.5T", "-1.5Qi"], f"os textos ({g('text')})")
     row((g("board") or [False])[0] is True and near(g("board")[1], 1) and g("stat") is True, f"o placar guarda e devolve um sextilhão ({g('board')}, {g('stat')})")
-    print(f"       níveis à venda nesta cópia: {g('opened')}")
+    row(g("opened") == 30, f"os 30 níveis estão à venda ({g('opened')})")
     return bad
 
 

@@ -500,7 +500,7 @@ ON = r"""
 	-- preso dentro da parede do prédio ou da portaria vai para a frente da porta
 	-- (cada nível com um dono novo: a base da Ana está protegida, acabou de ser roubada)
 	r.towers = {}
-	for _, level in { 4, 10, 30 } do
+	for _, level in { 4, 7, 11, 15, 19, 23, 27, 30 } do -- o primeiro nível de cada minério, e o último
 		local own = { House = 1, Farm = level, Vault = 1000, Pistons = { Ferro = 1, Aco = 0, Blindado = 0 } }
 		local gil = fake("Gil" .. level, Levels.Raise(own))
 		local g = Plots.Assign(gil)
@@ -814,7 +814,7 @@ def check(result, on):
             row(x[7] == [True, True], f"{where}: preso dentro da portaria ou do prédio, vai para a frente ({x[7]})")
             row(x[8] == "livre" and x[9] and x[10] and x[11] == "livre" and x[12], f"{where}: o invasor chega, solta o pistão, entra e rouba o cofre ({x[8:13]})")
             row(x[13] == "livre" and feet(x[14]) and x[15] == "livre" and x[16] is True, f"{where}: sai com o malote até o portão e entrega em casa ({x[13:17]})")
-        row(len(get("towers") or []) == 3, "o prédio foi conferido nos níveis 4, 10 e 30")
+        row([t[0] for t in get("towers") or []] == [4, 7, 11, 15, 19, 23, 27, 30], "o prédio foi conferido em cada minério, e no 30")
         row(get("noLocks") == [True, True, True], f"casa sem pistão: fechada, mas entra quem quiser ({get('noLocks')})")
         row(get("caioIn") and get("anaIn") and get("caioWay") == "livre" and get("pending") == [True, False], f"segurar tranca o cofre, soltar destranca ({get('caioIn')}, {get('anaIn')}, {get('caioWay')}, {get('pending')})")
         y = get("fell") or [False, None]
