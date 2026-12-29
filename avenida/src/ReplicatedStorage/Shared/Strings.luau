@@ -779,6 +779,7 @@ return {
 		HOME_JOKE_RAID = "Pisa leve. O dono pode voltar.",
 		TITLE_SKIP = "Pular ›",
 		CUT_UNLOCKED = "Novo na avenida: {name}!",
+		CUT_UNLOCKED_RUN = "Próximo alvo: {name}! Treine até {need} km/h", -- a arma já dá, mas ele ainda corre pouco para roubar lá
 		ESCAPED_BANNER = "ESCAPOU!",
 		HEIST_TITLE = "ASSALTO!",
 		-- Museu do Sol (o golpe grande do Deserto)
@@ -2826,6 +2827,7 @@ return {
 		HOME_JOKE_RAID = "Step lightly. The owner may be back.",
 		TITLE_SKIP = "Skip ›",
 		CUT_UNLOCKED = "New on the avenue: {name}!",
+		CUT_UNLOCKED_RUN = "Next target: {name}! Train up to {need} km/h",
 		ESCAPED_BANNER = "ESCAPED!",
 		HEIST_TITLE = "HEIST!",
 		-- Sun Museum (the big heist in the Desert)

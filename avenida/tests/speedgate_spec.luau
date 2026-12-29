@@ -81,6 +81,16 @@ return function(t)
 	t.eq(Gate.Hold({ Parent = thing(nil, thing(2.5)), HoldDuration = 5 }), 2.5, "na vitrine quem diz é o item")
 	t.eq(Gate.Hold({ Parent = thing(nil), HoldDuration = 5 }), 5, "ninguém disse: o do botão")
 
+	-- a cena da loja nova: quem acabou de comprar o Chinelo ainda corre pouco para a praia, e a legenda diz quanto falta
+	local scene = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Cutscenes.luau")
+	t.check(string.find(scene, 'if slow then "CUT_UNLOCKED_RUN" else "CUT_UNLOCKED"', 1, true) ~= nil, "a legenda muda com as pernas dele")
+	t.check(not Gate.May("Quiosque", Gate.Kmh({ Farm = 2, Treadmill = { Tier = 1, Level = 0, Bar = 0 } })), "é o caso de quem acaba a lição")
+	local Strings = t.require("ReplicatedStorage/Shared/Strings")
+	for _, lang in { "pt", "en" } do
+		local text = Strings[lang].CUT_UNLOCKED_RUN:gsub("{need}", tostring(Gate.Need("Quiosque"))):gsub("{name}", Strings[lang].SHOP_Quiosque)
+		t.check(utf8.len(text) <= 52, "cabe numa linha: " .. text)
+	end
+
 	-- quem acabou de nascer: as mesmas pernas, com as da base, e a polícia já as conhece (sem esperar ele entrar numa loja)
 	local main = t.readFile("avenida/src/ServerScriptService/Main.server.luau")
 	t.check(string.find(main, "local legs = SpeedGate.Legs(data)", 1, true) and string.find(main, 'character:SetAttribute("Legs", legs)', 1, true), "o Main põe as pernas no corpo novo")
