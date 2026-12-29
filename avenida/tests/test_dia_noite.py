@@ -2,6 +2,7 @@
 modelos com a peça Janela) e deixa as luzes dos postes apagadas; o que liga e desliga roda na tela (NightLights.luau)."""
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -77,14 +78,17 @@ def window_area():
 MAX_WINDOW_AREA = 0.10  # janelas de verdade ficam em 0,4% a 2,7% da superfície; a pele de vidro de uma torre, em ~40%
 
 
-def test_night_windows_are_window_sized(window_area):
+def test_night_windows_are_window_sized(window_area, mapa):
     """Acender a peça Janela_ inteira só vale quando ela são janelas (no máximo 10% da superfície do modelo: as casas, o farol e
     os outros ficam em 0,4% a 2,7%); as de pele inteira (as torres de vidro, ~40%) NÃO podem estar em NIGHT_WINDOWS. A lista é
     exatamente os modelos com Janela_ de janelas."""
     import swap
 
+    # o prédio das bases não é âncora do mapa (é o PlotBuilder que monta, sem NightGlow); se um dia for, entra na lista
+    base = {n for n in window_area if re.fullmatch(r"(Predio|Andar|Portaria)[1-8]", n)}
+    assert not base & {name for name, *_ in mapa[1]}, "o prédio das bases virou âncora do mapa"
     # o salão da casa não fica na rua, o Ferro-Velho por dentro só existe na cena de entrar, e a "janela" do MesaoArcade é o visor da fita cassete
-    small = {n for n, a in window_area.items() if a <= MAX_WINDOW_AREA and not n.startswith(("CasaDentro", "LojaSucata", "MesaoArcade"))}
+    small = {n for n, a in window_area.items() if a <= MAX_WINDOW_AREA and n not in base and not n.startswith(("CasaDentro", "LojaSucata", "MesaoArcade"))}
     assert swap.NIGHT_WINDOWS == small, (swap.NIGHT_WINDOWS ^ small, window_area)
     for name in swap.NIGHT_WINDOWS:
         assert window_area[name] <= MAX_WINDOW_AREA, (name, window_area[name])

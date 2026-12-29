@@ -97,7 +97,9 @@ def test_export_reads_past_vector3_attributes(tmp_path):
 def test_bases_carry_the_house_models(tmp_path):
     """Task 16: o plots.luau (pelo export.py) monta as bases como no jogo com a Casa<n> do Blender quando o FBX existe: a casa
     vira uma troca no frame da âncora Door (no chão, girada como o terreno), com o vidro transparente; sem a pasta dos FBX,
-    as bases ficam em blocos e sem trocas."""
+    as bases ficam em blocos e sem trocas. A casa é só dos níveis de antes do prédio (Shared/LevelBook: até chegar a Pedra); daí em
+    diante a base é o prédio, e a casa não entra nem com o FBX dela na pasta."""
+    import re
     import shutil
     import subprocess
 
@@ -110,14 +112,18 @@ def test_bases_carry_the_house_models(tmp_path):
     script = os.path.join(HERE, "..", "tools", "preview", "plots.luau")
     fbx = tmp_path / "fbx"
     fbx.mkdir()
-    for n in (1, 3):
+    for n in (1, 2, 3):
         (fbx / f"Casa{n}.fbx").write_bytes(b"")
     out = tmp_path / "plots.json"
     subprocess.run([lune, "run", script, place, str(out), str(fbx)], check=True, capture_output=True)
     data = json.loads(out.read_text())
     swaps = {s["model"]: s for s in data["swaps"]}
     levels = {p["index"]: p["house"] for p in data["plots"]}
-    want = {i for i, lv in levels.items() if lv in (1, 3)}
+    with open(os.path.join(HERE, "..", "src", "ReplicatedStorage", "Shared", "LevelBook.luau"), encoding="utf-8") as f:
+        tower = int(re.findall(r'Id = "\w+", From = (\d+),', f.read())[1])  # o nível em que o prédio chega
+    farm = {p["index"]: p["farm"] for p in data["plots"]}
+    want = {i for i, lv in levels.items() if lv in (1, 2, 3) and farm[i] < tower}
+    assert len(want) >= 2 and {i for i, lv in levels.items() if lv in (1, 2, 3)} - want, (levels, farm, "a prévia mostra base com casa e base com prédio")
     # os estandartes da disputa (Shared/TreasureBook.Rank) também são trocas e ficam em qualquer base: aqui, só as casas
     swaps = {m: s for m, s in swaps.items() if "/Treasures/" not in m}
     assert {int(m.split("/")[0][4:]) for m in swaps} == want, (sorted(swaps), levels)

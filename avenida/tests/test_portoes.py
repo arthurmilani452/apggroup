@@ -50,6 +50,24 @@ def _mesh(name):
     return _MESH[name]
 
 
+_SENT = {}
+
+
+def _fence(n):
+    """A cerca de antes, do FBX que está no Roblox: rótulo -> pontos, no frame do terreno. (Do desenho não sai mais: o Bases.py mede as peças em blocos
+    do jogo, e nele o portão de cada nível hoje é o do minério, Muralhas.py, conferido no test_muralhas.)"""
+    bpy = pytest.importorskip("bpy")
+    if n not in _SENT:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.fbx(filepath=os.path.join(BLENDER, "out", f"Cerca{n}.fbx"))
+        rows = {}
+        for o in bpy.data.objects:
+            if o.type == "MESH":
+                rows.setdefault(o.name.split("_")[0], []).extend((-100 * p.x, 100 * p.z, 100 * p.y) for p in (o.matrix_world @ v.co for v in o.data.vertices))
+        _SENT[n] = rows
+    return _SENT[n]
+
+
 def test_gate_models_stats():
     cfg, rows = _config(), _rows()
     for n in LEVELS:
@@ -81,8 +99,8 @@ def test_closed_leaves_fill_the_gateway():
 def _posts(n):
     """O que ladeia o portão no modelo da cerca, por rótulo (o poste ou o pilar, a ponta do muro, a faixa): a face de dentro e as faixas de y e z."""
     out = []
-    for label, group in _mesh(f"Cerca{n}").items():
-        pts = [p for _, ps in group for p in ps if 3.5 < abs(p[0]) < 6.4 and abs(p[2] - GATE_Z) < 1.2]
+    for label, group in _fence(n).items():
+        pts = [p for p in group if 3.5 < abs(p[0]) < 6.4 and abs(p[2] - GATE_Z) < 1.2]
         if pts and label != "Portao":
             inner = min(abs(p[0]) for p in pts)
             face = [p for p in pts if abs(p[0]) < inner + 0.3]
