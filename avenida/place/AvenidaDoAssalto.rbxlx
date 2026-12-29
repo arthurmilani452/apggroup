@@ -35595,8 +35595,8 @@ return {
           <string name="Source"><![CDATA[--[[
 	LevelNews (ModuleScript em ReplicatedStorage > Shared): o que cada nível da base traz de novo, para a tela contar (o painel MINHA BASE). Sem Roblox: o Lune testa.
 	As contas são do Shared/LevelRules; aqui só se escolhe o que dizer, nunca mais que quatro coisas.
-	  LevelNews.Of(nível)     -> { { Id, N? } }, na ordem da tela: a obra (Shed = o puxadinho, Storey = andar novo, Balcony = sacada, Back = a base cresce para trás,
-	                             Roof = o prêmio do telhado); Wall = o muro do minério novo ou Belt = a esteira nova (N = qual); Income = quanto a máquina passa a
+	  LevelNews.Of(nível, esteira?) -> { { Id, N? } }, na ordem da tela: a obra (Shed = o puxadinho, Storey = andar novo, Balcony = sacada, Back = a base cresce para trás,
+	                             Roof = o prêmio do telhado); Wall = o muro do minério novo ou Belt = a esteira nova (N = qual; esteira = a que a pessoa já tem: quem comprou uma boa antes dos níveis não a ganha de novo); Income = quanto a máquina passa a
 	                             render por segundo; Loot = quantas vezes passa a valer o que se rouba (só quando muda)
 	  LevelNews.Has(nível)    -> o que a base já dá hoje (Income e, se passar de 1, Loot): para quem está no último nível
 	  LevelNews.NextOre(nível) -> o próximo minério e o índice dele, ou nil: já é o último
@@ -35618,7 +35618,7 @@ local function income(level: number): News
 	return { Id = "Income", N = Config.Farm.Income[level] }
 end
 
-function LevelNews.Of(level: number): { News }
+function LevelNews.Of(level: number, tier: number?): { News }
 	local out: { News } = {}
 	local _, index, step = LevelRules.Ore(level)
 	local work = (WORKS[index] or USUAL)[step]
@@ -35628,7 +35628,7 @@ function LevelNews.Of(level: number): { News }
 	local gives, before = LevelRules.Gives(level), LevelRules.Gives(level - 1)
 	if level > 1 and gives.Fence ~= before.Fence then
 		table.insert(out, { Id = "Wall" })
-	elseif level > 1 and gives.Tier ~= before.Tier then
+	elseif level > 1 and gives.Tier ~= before.Tier and (tier or 0) < gives.Tier then
 		table.insert(out, { Id = "Belt", N = gives.Tier })
 	end
 	table.insert(out, income(level))
@@ -35678,6 +35678,7 @@ return LevelNews
 	  LevelRules.Income(renda)                 -> o Loot de quem tem essa renda da máquina (para quem só conhece a renda): os pisos e tetos em preço de loja crescem com ela
 	  LevelRules.Bag(malote, nível)            -> quanto o malote (o registro do Game/Carry) vale para quem está nesse nível, sem os bônus. O do tesouro de
 	                                              um andar (Rate) sobe com o nível como o de loja, até o teto dele
+	  LevelRules.Slip(malote)                  -> o que a tela precisa saber de um malote que já não está nas costas (a cadeia, a foto da delegacia) para o Bag dar o mesmo valor
 	  LevelRules.Floors(nível)                 -> os andares do prédio, de baixo para cima: { { Ore, Y, Step, More, Top } }. Step = quantos passos dele já apareceram; More =
 	                                              quantos pavimentos simples ele tem em cima (Andar<n>, um por nível depois do primeiro); Top = é o último (leva o telhado)
 	  LevelRules.Keeps(peça, passo, topo)      -> a peça do modelo (o nome dela) já aparece? P2_ a P4_ = a partir desse passo do minério; Topo_ e Topo2_ a Topo4_ = só no andar de cima
@@ -35813,6 +35814,10 @@ function LevelRules.Bag(m: any, level: number): number
 	end
 	local times = LevelRules.Loot(level)
 	return if times == 1 then m.Amount else math.floor(m.Amount * times + 0.5)
+end
+
+function LevelRules.Slip(m: any): any
+	return { Kind = m.Kind, ShopId = m.ShopId, Item = m.Item, Amount = m.Amount, Neighbor = m.Neighbor, Rate = m.Rate, Level = m.Level, Flow = m.Flow }
 end
 
 function LevelRules.Stolen(amount: number, owner: number, thief: number, flow: number?): number
@@ -82483,6 +82488,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local WeaponBuilder = require(ReplicatedStorage.Shared.WeaponBuilder)
 local Pace = require(script.Parent.Pace)
 local Registry = require(script.Parent.Registry)
@@ -82712,7 +82718,7 @@ function Combat.Knock(player: Player, by: string?)
 	local lost = nil -- o que ele levava: a tela dele faz a foto da delegacia (MugShot), só enfeite
 	if Registry.Carry then
 		local bag = Registry.Carry.Get and Registry.Carry.Get(player)
-		lost = if bag then { Kind = bag.Kind, ShopId = bag.ShopId, Item = bag.Item, Amount = bag.Amount } else nil
+		lost = if bag then LevelRules.Slip(bag) else nil
 		Registry.Carry.Drop(player, if by == "police" then "police" else "knocked")
 	end
 	if player.Parent and Registry.Remotes then
@@ -95020,8 +95026,8 @@ local function flowOf(owner: any): number?
 	return if Registry.Economy and Registry.Economy.Flow and not NeighborRules.Away(owner) then Registry.Economy.Flow(owner) else nil
 end
 
-local function worth(player: Player, amount: number, owner: any): number
-	return LevelRules.Bag({ Kind = "invasion", Amount = amount, Neighbor = NeighborRules.Away(owner), Level = levelOf(owner), Flow = flowOf(owner) }, levelOf(player))
+local function worth(player: Player, amount: number, owner: any, flow: number?): number
+	return LevelRules.Bag({ Kind = "invasion", Amount = amount, Neighbor = NeighborRules.Away(owner), Level = levelOf(owner), Flow = flow or flowOf(owner) }, levelOf(player))
 end
 
 -- dá o malote; se der erro no meio, vale o que ficou (malote nas costas = dinheiro entregue)
@@ -95364,12 +95370,14 @@ local function ownerFled(index: number, st: State, owner: Player, now: number)
 			byId[other.UserId] = other
 		end
 	end
+	-- na saída a loja já esqueceu os passes dele, e a renda de agora sairia só a da máquina: o cofre cheio com o 4x valeria quatro vezes mais. Vale a que a placa mostrava
+	local flow = math.max(tonumber(plot:GetAttribute("Flow")) or 0, flowOf(owner) or 0)
 	local total = 0
 	for uid, share in InvasionRules.OwnerLeft(st.rules, data.Vault, ids, now) do
 		local invader = byId[uid]
 		if invader and share > 0 then
 			total += share
-			share = worth(invader, share, owner)
+			share = worth(invader, share, owner, flow)
 			economy.AddWallet(invader, share)
 			if Registry.Ranking then
 				pcall(Registry.Ranking.Earned, invader, share)
@@ -95477,6 +95485,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local JailRules = require(ReplicatedStorage.Shared.JailRules)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local Registry = require(script.Parent.Registry)
 
 local J = Config.Jail
@@ -95627,7 +95636,7 @@ function Jail.Make(deps: Deps)
 		sessions[player] = s -- por último: daqui em diante o malote é daqui, e nada mais pode dar erro
 		tell(player, "In", {
 			Id = s.id, Kind = kind, Seed = seed, Easy = round.Easy, Seconds = round.Seconds, Start = s.start, Escapes = escapes, Cell = deps.Where(s.cell),
-			Bag = { Kind = m.Kind, ShopId = m.ShopId, Item = m.Item, Amount = m.Amount },
+			Bag = LevelRules.Slip(m),
 		})
 		return true
 	end
@@ -114889,7 +114898,7 @@ function Treasures.Make(deps: Deps)
 		local news = put(player, mine, m.Item, m.Finish)
 		local cash = 0
 		if not news then -- os dele são todos melhores: vira dinheiro
-			cash = Rules.Rate(m.Item, m.Finish) * S.Cash
+			cash = math.floor(Rules.Rate(m.Item, m.Finish) * LevelRules.Scale(LevelRules.Level(mine)) * S.Cash + 0.5) -- (o que ele renderia na base dele, como na placa)
 			deps.Pay(player, cash)
 		end
 		deps.Event(player, "TreasureStolen", { item = m.Item, finish = m.Finish, owner = owner.DisplayName, news = news, cash = cash })
@@ -121057,10 +121066,11 @@ local function hero(body: Instance): Hero
 		next.Frame.Visible, arrow.Visible = up ~= nil, up ~= nil
 		arrow.Position = UDim2.fromOffset(left + B.Now.W * grow + 6 * grow, ground - B.Now.PlateH - B.Now.Pic * grow * 0.5)
 		local x, y = if tall then 14 else w - side - 14, if tall then ground + 16 else 14
-		local took = tell(chips, if up then LevelNews.Of(up) else LevelNews.Has(level), up or level, x, y, side)
+		local news = if up then LevelNews.Of(up, TreadmillRules.TierOf(latest)) else LevelNews.Has(level)
+		local took = tell(chips, news, up or level, x, y, side)
 		local low = if tall then y + 2 * B.ChipH + 8 + 14 else h - 18 - B.ButtonH -- o botão não anda com o número de novidades
 		if took < 2 * B.ChipH then -- uma linha só: no meio do lugar das duas
-			tell(chips, if up then LevelNews.Of(up) else LevelNews.Has(level), up or level, x, y + (B.ChipH + 8) // 2, side)
+			tell(chips, news, up or level, x, y + (B.ChipH + 8) // 2, side)
 		end
 		button.Position, button.Size = UDim2.fromOffset(x, low), UDim2.fromOffset(side, B.ButtonH)
 		top.Position, top.Size = UDim2.fromOffset(x, low), UDim2.fromOffset(side, B.ButtonH)
@@ -153869,9 +153879,11 @@ end
 
 local veil: Frame? = nil
 
--- quanto esse dinheiro do malote vale para a pessoa: o servidor manda o preço da rua, e num nível alto da base ele vale mais
+-- quanto esse dinheiro do malote vale para a pessoa: o servidor manda o preço da rua (ou o dinheiro da vítima: LevelRules.Slip), e o valor é o da base de quem leva
 local function worth(bag: any, amount: number): number
-	return LevelRules.Bag({ Kind = bag.Kind, Amount = amount }, LevelRules.Level({ Farm = player:GetAttribute("BaseLevel") }))
+	local part = table.clone(bag) -- (com o resto da ficha: o dinheiro de uma base se converte pelo nível e pela renda de quem foi roubado)
+	part.Amount = amount
+	return LevelRules.Bag(part, LevelRules.Level({ Farm = player:GetAttribute("BaseLevel") }))
 end
 
 local function curtain(clear: number, seconds: number)

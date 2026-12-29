@@ -423,7 +423,7 @@ return function(t)
 		return w
 	end
 	local BAGS = {
-		cofre = { Kind = "invasion", VictimId = 7, Amount = 1001 },
+		cofre = { Kind = "invasion", VictimId = 7, Amount = 1001, Level = 15, Flow = 5e6 },
 		loja = { Kind = "shop", ShopId = "Mercadinho", Amount = 777 },
 		vitrine = { Kind = "loot", ShopId = "Joalheria", Item = "RelogioOuro", Rarity = "Raro", Slot = 2, Round = 9, Amount = 640, Shine = "Ouro" },
 	}
@@ -444,6 +444,8 @@ return function(t)
 				local m = bag(name, { Mala = "Azul", MalaFor = 1 })
 				t.check(w.sys.Seize(p, m), name .. ": prende")
 				t.check(p.jailed and w.sys.IsJailed(p) and p.bag == nil, "preso, e sem nada nas costas")
+				local slip = w.last("In").Bag
+				t.check(slip.Kind == m.Kind and slip.Amount == m.Amount and slip.Level == m.Level and slip.Flow == m.Flow, name .. ": a tela sabe de que base era o dinheiro, para dizer quanto ele vale")
 				w.run(J.Dark + 0.1)
 				t.eq(p.place, "cela1"); t.eq(w.total(p), 0, "apreendido: ninguém recebeu nada ainda")
 				-- um erro no caminho: a metade, sem o bônus

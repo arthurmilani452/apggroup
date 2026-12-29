@@ -249,10 +249,11 @@ local function hero(body: Instance): Hero
 		next.Frame.Visible, arrow.Visible = up ~= nil, up ~= nil
 		arrow.Position = UDim2.fromOffset(left + B.Now.W * grow + 6 * grow, ground - B.Now.PlateH - B.Now.Pic * grow * 0.5)
 		local x, y = if tall then 14 else w - side - 14, if tall then ground + 16 else 14
-		local took = tell(chips, if up then LevelNews.Of(up) else LevelNews.Has(level), up or level, x, y, side)
+		local news = if up then LevelNews.Of(up, TreadmillRules.TierOf(latest)) else LevelNews.Has(level)
+		local took = tell(chips, news, up or level, x, y, side)
 		local low = if tall then y + 2 * B.ChipH + 8 + 14 else h - 18 - B.ButtonH -- o botão não anda com o número de novidades
 		if took < 2 * B.ChipH then -- uma linha só: no meio do lugar das duas
-			tell(chips, if up then LevelNews.Of(up) else LevelNews.Has(level), up or level, x, y + (B.ChipH + 8) // 2, side)
+			tell(chips, news, up or level, x, y + (B.ChipH + 8) // 2, side)
 		end
 		button.Position, button.Size = UDim2.fromOffset(x, low), UDim2.fromOffset(side, B.ButtonH)
 		top.Position, top.Size = UDim2.fromOffset(x, low), UDim2.fromOffset(side, B.ButtonH)

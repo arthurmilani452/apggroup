@@ -93,7 +93,7 @@ end
 
 local veil: Frame? = nil
 
--- quanto esse dinheiro do malote vale para a pessoa: o servidor manda o preço da rua, e num nível alto da base ele vale mais
+-- quanto esse dinheiro do malote vale para a pessoa: o servidor manda o preço da rua (ou o dinheiro da vítima: LevelRules.Slip), e o valor é o da base de quem leva
 local function worth(bag: any, amount: number): number
 	local part = table.clone(bag) -- (com o resto da ficha: o dinheiro de uma base se converte pelo nível e pela renda de quem foi roubado)
 	part.Amount = amount
