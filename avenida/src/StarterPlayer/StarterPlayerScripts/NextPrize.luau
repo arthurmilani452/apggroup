@@ -96,6 +96,9 @@ end
 -- escreve o prêmio de agora. Outro prêmio: o desenho pula e a barra enche do começo
 local function paint()
 	local prize, p = current, parts
+	if p and p.stub.Parent == nil then -- a janela foi embora sem avisar (Unmount): o bilhete já não existe
+		parts, p = nil :: any, nil :: any
+	end
 	if not p then
 		return
 	end

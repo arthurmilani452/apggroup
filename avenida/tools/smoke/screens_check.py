@@ -55,6 +55,8 @@ def client_source(name):
     if name == "StorePanel":
         text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Store", 20) :: any', "_G.Tela.Store :: any", name)
         text = swap(text, 'game:GetService("MarketplaceService")', "(_G.Tela.MarketplaceService :: any)", name)
+    if name == "StoreGift":  # o aviso do servidor: aqui, quem chama é o teste
+        text = swap(text, 'ReplicatedStorage:WaitForChild("Remotes")', "(_G.Tela.Remotes :: any)", name)
     if name == "PartyFX":  # os foguetes e a pose: aqui só se conta onde estouram (o desenho deles é do anim_check)
         text = swap(text, 'require(script.Parent:WaitForChild("FX"))', "_G.Tela.FX", name)
         text = swap(text, 'require(script.Parent:WaitForChild("BodyAnim"))', "{ Play = function() return nil end }", name)
