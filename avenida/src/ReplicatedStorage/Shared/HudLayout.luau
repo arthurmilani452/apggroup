@@ -15,6 +15,8 @@
 	  HudLayout.Belt(tela, armas, tipos) -> a largura do cinto com a bolsinha no fim, e a bolsinha: a largura dela, quantos tipos de decodificador ela
 	                            mostra e se está em cima da ponta do cinto (Up). Um tipo só cabe num lugar de arma. Falta espaço? Ela mostra menos tipos (o
 	                            melhor fica) e, se nem assim couber, sobe
+	  HudLayout.Page(tela, armas, vista) -> as armas de `a` até `b` que o cinto mostra com a de número `vista` nele, e se ele tem páginas. Cabem todas? Vão
+	                            todas. Não cabem (dez armas no celular)? Ele fica sempre cheio, e o último lugar é a seta que vira a página
 	  HudLayout.Beside(tela, w, corpo) -> o X de um cartãozinho de w pixels do lado esquerdo do boneco (`corpo` = do meio da tela até ele), no celular
 	                            deitado. Ali ele pisa nos dois botões ou no dinheiro? Chega mais perto do boneco. Nem assim (o celular estreito)? Fica no
 	                            lugar da LOJA, que sai enquanto ele está na tela (o Hud cuida disso)
@@ -73,6 +75,26 @@ local function upright(s: Screen): boolean -- o celular em pé
 	return s.Touch and s.H > s.W and compact(s)
 end
 
+-- o que fica livre de cada lado do cinto: no computador, o do dinheiro ou o dos botões da fuga, o que for maior; deitado, o do direcional e o do pulo
+local function beside(s: Screen): number
+	if s.Touch then
+		return if compact(s) then L.Stick.SmallW else L.Stick.BigW
+	end
+	return math.max((L.Margin + L.W + L.Gap) * s.Scale, s.W - HudLayout.EscapeRect(s, 3).X + L.Gap * s.Scale)
+end
+
+function HudLayout.Page(s: Screen, weapons: number, look: number): (number, number, boolean)
+	local W, k = Config.UI.Weapons, s.Scale
+	local side = if upright(s) then L.Margin * k else beside(s)
+	local room = math.max(3, math.floor(((s.W - 2 * side) / k + W.Gap) / (HudLayout.Slot(s.Touch, k) + W.Gap)))
+	if weapons <= room then
+		return 1, weapons, false
+	end
+	local each = room - 1
+	local first = math.min((math.max(look, 1) - 1) // each * each + 1, weapons - each + 1)
+	return first, first + each - 1, true
+end
+
 function HudLayout.Belt(s: Screen, weapons: number, kinds: number): (number, Pouch?)
 	local W = Config.UI.Weapons
 	local k = s.Scale
@@ -82,7 +104,7 @@ function HudLayout.Belt(s: Screen, weapons: number, kinds: number): (number, Pou
 	end
 	local slot, tall = HudLayout.Slot(s.Touch, k), upright(s)
 	-- o espaço que ela pode tomar, em medidas do desenho: no cinto, o que sobra entre o dinheiro (ou o direcional) e o pulo; em pé, a faixa do dinheiro
-	local side = if not s.Touch then (L.Margin + L.W + L.Gap) * k elseif compact(s) then L.Stick.SmallW else L.Stick.BigW
+	local side = beside(s)
 	local free = if tall then s.W / k - 2 * L.Margin - L.Touch.W - L.BreathW - 2 * L.Gap else (s.W - 2 * side) / k - (if belt > 0 then belt + W.Gap else 0)
 	local shown = math.min(kinds, #W.Pouch.Wide)
 	while shown > 1 and slot * W.Pouch.Wide[shown] > free do

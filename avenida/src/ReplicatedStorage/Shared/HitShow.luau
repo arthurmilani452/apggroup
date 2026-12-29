@@ -44,10 +44,10 @@ HitShow.Center = {
 	RaioChoque = Vector3.new(0.061, -0.025, 0),
 	PassarinhoTonto = Vector3.new(0, 0.1, 0.026),
 	SolaCarimbo = Vector3.new(0.006, 0.005, 0),
-	RedeVoando = Vector3.zero, -- (os quatro das armas de zoeira: o meio de cada um entra aqui com o modelo)
-	RedePreso = Vector3.zero,
-	BolaEspuma = Vector3.zero,
-	MacoGrana = Vector3.zero,
+	RedeVoando = Vector3.new(0, 0, -0.046),
+	RedePreso = Vector3.new(0, -0.02, -0.161),
+	BolaEspuma = Vector3.new(-0.005, 0.065, 0.024),
+	MacoGrana = Vector3.new(0.094, 0.258, -0.017),
 } :: { [string]: Vector3 }
 
 -- a lua de cada arma: o raio, a largura e o giro (graus) dela no desenho, onde fica a barriga e as duas cores. A versão de

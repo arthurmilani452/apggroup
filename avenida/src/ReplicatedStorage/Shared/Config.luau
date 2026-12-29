@@ -1735,7 +1735,7 @@ Config.UI = {
 	-- cor dela. TouchPx: o menor tamanho no toque. Belt: a tira, as alças e a costura, em medidas de um lugar de Slot (crescem com ele no toque).
 	-- Hang: { giro em graus, lugar X, lugar Y } do desenho da arma guardada, para o cabo dela entrar na alça
 	Weapons = {
-		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0055, Rise = 9, Grow = 1.12, Icon = 1, PickIcon = 1.06,
+		Slot = 62, Gap = 6, TouchPx = 45, Radius = 17, FrameScale = 0.0036, Rise = 9, Grow = 1.12, Icon = 1, PickIcon = 1.06,
 		KeyH = 24, NameH = 28, NameStay = 1.1, Time = 0.16,
 		-- a bolsinha dos decodificadores, no fim do cinto. Wide: a largura com um, dois e três tipos, em lugares de arma. O resto em partes da altura: Art = o
 		-- desenho, Out = quanto ele passa do alto, Back e Front = onde começam o couro de trás e o da frente, Num = o número; Hop = o pulinho
@@ -1744,7 +1744,9 @@ Config.UI = {
 		Hang = {
 			Soco = { -46, 0.5, 0.4 }, Chinelo = { -20, 0.47, 0.4 }, TacoMadeira = { -36, 0.5, 0.4 }, PeDeCabra = { -28, 0.53, 0.4 },
 			Estilingue = { -2, 0.54, 0.4 }, TacoAluminio = { -34, 0.5, 0.4 }, Pistola = { -10, 0.68, 0.36 },
+			LancaRede = { -10, 0.56, 0.36 }, EscopetaEspuma = { -10, 0.56, 0.36 }, BazucaGrana = { -10, 0.56, 0.36 },
 		} :: { [string]: { number } },
+		Gem = 13, -- a fivela da alça: a pedra do minério da arma, em medidas de um lugar de Slot
 	},
 	-- o recado do canto de cima à direita, sem placa: uma linha só (o evento que chega ou, dentro de uma zona, o que ainda tem nas lojas dela)
 	Stock = { W = 344, LineH = 34, TextH = 26, TimeW = 62, IconGap = 5, Dot = 14, DotGap = 6, ShutW = 84, Gap = 14, Margin = 10 },
@@ -1812,7 +1814,7 @@ Config.UI = {
 			Wheel = 54, WheelX = 142, WheelUp = 10, -- as rodas do ônibus, no pé da janela
 			-- cada desenho por dentro, em partes da altura dele: onde começa, onde acaba, onde a corda pega e onde o ímã pega (sem o quarto número: no começo)
 			Fit = {
-				Soco = { 0.16, 0.84, 0.24, 0.22 }, Chinelo = { 0.09, 0.91, 0.25 }, Estilingue = { 0.04, 0.96, 0.22 }, Pistola = { 0.09, 0.91, 0.18 }, Ferro = { 0.25, 0.75, 0.31 }, Aco = { 0.25, 0.75, 0.3 },
+				Soco = { 0.16, 0.84, 0.24, 0.22 }, Chinelo = { 0.09, 0.91, 0.25 }, Estilingue = { 0.04, 0.96, 0.22 }, Pistola = { 0.09, 0.91, 0.18 }, LancaRede = { 0.14, 0.86, 0.3 }, EscopetaEspuma = { 0.14, 0.86, 0.3 }, BazucaGrana = { 0.14, 0.86, 0.3 }, Ferro = { 0.25, 0.75, 0.31 }, Aco = { 0.25, 0.75, 0.3 },
 				Blindado = { 0.26, 0.74, 0.35, 0.3 }, Comum = { 0.04, 0.96, 0.19 }, Raro = { 0.04, 0.96, 0.27 }, Epico = { 0.04, 0.96, 0.08 }, Smoke = { 0.03, 0.97, 0.23 }, Banana = { 0.2, 0.81, 0.22 },
 				Skate = { 0.24, 0.76, 0.38, 0.32 }, Other = { 0.04, 0.96, 0.33 },
 			},
@@ -1827,6 +1829,7 @@ Config.UI = {
 			Drop = 0.3, Bars = 0.35, Stamp = 1.3, -- a arma cai no cartão; as barras correm; o carimbo fica
 			Spin = 0.7, -- a arma gira sozinha (radianos por segundo)
 			LookSize = 62, LookGap = 8, LookTop = 14, -- as bolinhas dos visuais raros, do lado da arma
+			Gem = { Big = 54, Small = 26, Peep = 1.8 }, -- a escada dos minérios: o próximo e os outros; Peep = quanto dura a espiada num deles (s)
 		},
 		TabTween = 0.25,
 	},

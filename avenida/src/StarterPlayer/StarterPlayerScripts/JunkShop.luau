@@ -10,6 +10,9 @@
 	  JunkShop.Update(snapshot)  - chamado a cada State: recalcula preços e botões
 	  JunkShop.Close()
 	Os textos e a comparação vêm do Shared/ShopView (testado no Lune); a compra só passa pelo PanelKit.Buy.
+	OS OITO DEGRAUS (Shared/LevelBook.Ores, ShopView.Ladder): a arma que já é da pessoa mostra, no lugar do alcance e da espera, a escada dos minérios: o próximo grande,
+	com o anel de ouro, os outros pequenos e os que o jogo ainda não abriu no cadeado. O ímã já traz a arma do próximo minério; tocar em qualquer pedra a mostra
+	por um instante. Na parede, o minério de cada arma é o disco atrás da foto dela.
 	ARMAS RARAS (Shared/ArmRules): do lado da arma escolhida ficam os visuais dela em bolinhas. O que já é da pessoa, tocou, vestiu (de graça, Remotes.Arms); o que
 	falta aparece grande, com o lugar de onde sai e quantas entregas faltam para a certeza.
 	A lógica da porta, do arrasto e do fechamento veio do lote do Codex, testada por ele no Studio.
@@ -26,11 +29,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArmRules = require(Shared:WaitForChild("ArmRules"))
 local AssetIds = require(Shared:WaitForChild("AssetIds"))
 local Config = require(Shared:WaitForChild("Config"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local PurchaseRules = require(Shared:WaitForChild("PurchaseRules"))
 local ShopView = require(Shared:WaitForChild("ShopView"))
 local WeaponBuilder = require(Shared:WaitForChild("WeaponBuilder"))
 
+local ArmPhoto = require(script.Parent:WaitForChild("ArmPhoto"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local Bits = require(script.Parent:WaitForChild("PanelBits"))
 local PanelKit = require(script.Parent:WaitForChild("PanelKit"))
@@ -175,6 +180,15 @@ local function decimal(n: number): string
 	return if Locale.Language() == "pt" then (string.gsub(text, "%.", ",")) else text
 end
 
+-- o dano sem quebrado; só quando os dois dariam o mesmo número é que ele ganha uma casa
+local function force(now: number, new: number): (string, string)
+	local a, b = math.floor(now + 0.5), math.floor(new + 0.5)
+	if a == b and now ~= new then
+		return decimal(math.floor(now * 10 + 0.5) / 10), decimal(math.floor(new * 10 + 0.5) / 10)
+	end
+	return tostring(a), tostring(b)
+end
+
 local function money(n: number): string
 	return "$" .. PanelKit.Full(n)
 end
@@ -222,7 +236,33 @@ end
 ---------------------------------------------------------------------
 -- A peça grande, à direita
 ---------------------------------------------------------------------
-local function showItem(s: any)
+-- o degrau que o ímã traz: o que a pessoa foi espiar, ou o próximo à venda (de quem não tem a arma, o de Madeira)
+local function shownStar(s: any): number
+	local _, star = ShopView.Compare(latest, s.Id, s.Id)
+	return s.Step or star
+end
+
+-- os modelos dos degraus moram no servidor (ModelNames.ServerOnly): a loja pede o que vai mostrar, uma vez cada. Enquanto não chega, a arma pintada com o minério
+local asked: { [string]: boolean } = {}
+local showItem: (s: any) -> ()
+local function fetch(s: any, id: string, star: number)
+	local name = WeaponBuilder.Name(id, star)
+	local list = ReplicatedStorage:FindFirstChild("Models3D")
+	if asked[name] or (list and list:FindFirstChild(name)) then
+		return
+	end
+	asked[name] = true
+	task.spawn(function()
+		local called, ok = pcall(function()
+			return (ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Arms", 10) :: any):InvokeServer(id, star)
+		end)
+		if called and ok == true and state == s and s.Id == id and shownStar(s) == star and not shownLook(s) then
+			showItem(s)
+		end
+	end)
+end
+
+showItem = function(s: any)
 	if s.Item then
 		s.Item:Destroy()
 	end
@@ -232,8 +272,9 @@ local function showItem(s: any)
 	s.Title.Text = UI.upper(if look then T("ARM_" .. look.Id) else tab.Name(id))
 	s.Title.TextColor3 = if look then tint(look.Rarity) else C.Action
 	s.Card.BackgroundColor3 = if look then tint(look.Rarity) else hue(id)
-	if tab.Kind == "Weapon" and id ~= "Soco" then
-		item = PanelKit.Stage(s.Hang, WeaponBuilder.Weapon(id, if look then look.Model else nil), S.Spin)
+	if tab.Kind == "Weapon" then
+		local star = shownStar(s)
+		item = PanelKit.Stage(s.Hang, WeaponBuilder.Weapon(id, if look then look.Model else nil, star), S.Spin)
 	else
 		-- o desenho cola no ímã pelo ponto em que se pendura; o deitado (pistão, skate) cresce até encher o lugar
 		local room, fit = s.Hang.Size, S.Fit[id] or S.Fit.Other
@@ -244,6 +285,9 @@ local function showItem(s: any)
 		}, AssetIds[tab.Icons[id]], tab.Name(id))
 	end
 	s.Item = item
+	if tab.Kind == "Weapon" and not look then
+		fetch(s, id, shownStar(s))
+	end
 	-- o ímã sobe com o cabo vazio e desce com a peça
 	s.Crane.Position = UDim2.new()
 	if not UI.lessMotion() and not s.Intro then
@@ -292,12 +336,29 @@ local function refreshBars(s: any, animate: boolean)
 		s.Say.Text = T("ARM_FROM", { shop = T("SHOP_" .. peek.Shop), n = need })
 		return
 	end
+	-- a arma já é dele: o que o próximo degrau muda é o dano (o alcance e a espera são os de sempre), e no lugar dos dois fica a escada
+	local mine = weapon and (latest.Weapons[id] or 0) > 0
+	s.Ladder.Visible = mine
+	s.Rows[1].Frame.Position = UDim2.fromOffset(s.RowX, s.RowY + (if mine then 2 * S.BarStep else 0))
+	if mine then
+		local row, r = s.Rows[1], ShopView.Compare(latest, id, id)[1]
+		row.Frame.Visible, s.Rows[2].Frame.Visible, s.Rows[3].Frame.Visible = true, false, false
+		row.Name.Text = UI.upper(T(r.Key))
+		local now, new = force(r.Now, r.New)
+		row.Value.Text = if r.Better > 0 then now .. " > " .. new else now
+		row.Value.TextColor3 = if r.Better > 0 then C.Gain else C.White
+		row.Fill(r.FillNew, BAR_COLORS[1], seconds)
+		row.Mark.Visible = r.Better > 0
+		row.Mark.Position = UDim2.fromScale(math.clamp(r.FillNow, 0.02, 0.98), 0.5)
+		return
+	end
 	if weapon then
 		for i, r in ShopView.Compare(latest, inUse(), id) do
 			local row = s.Rows[i]
 			row.Frame.Visible = true
 			row.Name.Text = UI.upper(T(r.Key))
-			row.Value.Text = decimal(r.New) .. (if r.Key == "SHOP_ROW_WAIT" then "s" else "")
+			local _, damage = force(r.Now, r.New)
+			row.Value.Text = if i == 1 then damage else decimal(r.New) .. (if r.Key == "SHOP_ROW_WAIT" then "s" else "")
 			row.Value.TextColor3 = if r.Better > 0 then C.Gain elseif r.Better < 0 then C.Orange else C.White
 			row.Fill(r.FillNew, BAR_COLORS[i], seconds)
 			row.Mark.Visible = r.Better ~= 0
@@ -370,7 +431,11 @@ local function refreshCell(s: any, id: string)
 	end
 	cell.Note.Text, cell.Note.TextColor3 = note, color
 	cell.Tag.Size = UDim2.fromOffset(math.min(cell.Button.Size.X.Offset - 10, math.max(S.TagW, (Bits.Wide(note, S.TagText) + 8) / 0.66)), S.TagH)
-	cell.Icon.ImageColor3 = if missing then C.Ink else C.White
+	if tab.Kind == "Weapon" then
+		ArmPhoto.Shade(cell.Icon, if missing then C.Ink else C.White)
+	else
+		cell.Icon.ImageColor3 = C.White
+	end
 	cell.Button.BackgroundColor3 = if missing then Color3.fromHex(Config.UI.Kit.Line) else hue(id)
 	cell.Plan.Visible = missing
 	local have = count(tab, id)
@@ -380,10 +445,12 @@ local function refreshCell(s: any, id: string)
 	end
 	if tab.Kind == "Weapon" then
 		local worn = ArmRules.Worn(latest.Arms, id)
-		cell.Icon.Image = ArmRules.Picture(AssetIds, if worn then worn.Id else nil, tab.Icons[id])
-	end
-	for i, one in cell.Stars do
-		one.Visible = i <= star
+		ArmPhoto.Set(cell.Icon, id, math.max(1, star), if worn then worn.Id else nil)
+		-- o minério: o disco atrás da foto. A bolinha verde: dá para subir agora
+		local tone = ShopView.Tone(math.max(1, star))
+		cell.Disc.Visible = star > 0
+		cell.Disc.BackgroundColor3, cell.Rim.Color = Color3.fromHex(tone[1]), Color3.fromHex(tone[2])
+		cell.Ready.Visible = star > 0 and ShopView.Button(latest, "Weapon", id).Ok
 	end
 	cell.Halo.Visible = id == s.Id
 end
@@ -399,6 +466,64 @@ local function refreshLooks(s: any)
 		chip.Icon.ImageColor3, chip.Icon.ImageTransparency = if own then C.White else C.Ink, if own then 0 else 0.35
 		chip.Lock.Visible = not own
 	end
+end
+
+-- a escada dos oito minérios: o próximo é grande e fica no anel de ouro; o que já subiu, aceso; o que vem depois, mais apagado; o que ainda não abriu, no cadeado
+local function refreshLadder(s: any)
+	if TABS[s.Tab].Kind ~= "Weapon" then
+		return
+	end
+	local G = S.Gem
+	local steps = ShopView.Ladder(latest, s.Id)
+	local goal = 0
+	for i, step in steps do
+		if step.State ~= "own" then
+			goal = i -- o próximo, à venda ou não
+			break
+		end
+	end
+	local wide = s.Ladder.Size.X.Offset
+	local gap = (wide - (if goal > 0 then G.Big + (#steps - 1) * G.Small else #steps * G.Small)) / (#steps - 1)
+	local x = 0
+	for i, gem in s.Gems do
+		local step, big = steps[i], i == goal
+		local side = if big then G.Big else G.Small
+		local shut, later = step.State == "shut", step.State == "later"
+		local tone = ShopView.Tone(i)
+		local dim = if shut then 0.66 elseif later then 0.34 else 0
+		local base, light, dark = Color3.fromHex(tone[1]):Lerp(C.Ink, dim), Color3.fromHex(tone[2]):Lerp(C.Ink, dim), Color3.fromHex(tone[3]):Lerp(C.Ink, dim)
+		gem.Button.Position, gem.Button.Size = UDim2.new(0, math.floor(x + side / 2), 0.5, 0), UDim2.new(0, side + math.floor(gap), 1, 0) -- (o dedo pega a altura toda)
+		gem.Stone.Size = UDim2.fromOffset(side * 0.7, side * 0.7)
+		gem.Cut.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, light), ColorSequenceKeypoint.new(0.499, light), ColorSequenceKeypoint.new(0.501, dark), ColorSequenceKeypoint.new(1, dark) })
+		gem.Shine.BackgroundColor3 = base
+		gem.Edge.Color = if big then C.Action elseif s.Step == i then C.White else C.Ink
+		gem.Edge.Thickness = if big or s.Step == i then 4.5 else 3
+		gem.Lock.Visible = shut and (big or i == goal + 1 or goal == 0)
+		gem.Lock.Size = UDim2.fromOffset(side * 0.62, side * 0.62)
+		x += side + gap
+	end
+end
+
+-- tocou numa pedra: o ímã traz a arma daquele minério, com o nome dele, por um instante
+local function peep(s: any, i: number)
+	if s.Peek or s.Stamp.Visible then
+		return
+	end
+	s.Step = i
+	local mine = {}
+	s.StepToken = mine
+	showItem(s)
+	refreshLadder(s)
+	s.Title.Text = T("ORE_" .. Formulas.StarOre(i).Id)
+	s.Title.TextColor3 = Color3.fromHex(ShopView.Tone(i)[2])
+	UI.popIn(s.Gems[i].Stone)
+	task.delay(S.Gem.Peep, function()
+		if state == s and s.StepToken == mine then
+			s.Step = nil
+			showItem(s)
+			refreshLadder(s)
+		end
+	end)
 end
 
 -- a carteira e as Peças, na faixa, do tamanho do que dizem; o título fica com o que sobra. Dinheiro comprido demais aparece encurtado ($1.2B)
@@ -443,6 +568,7 @@ local function refresh(animate: boolean)
 	end
 	refreshBars(s, animate)
 	refreshLooks(s)
+	refreshLadder(s)
 	if s.Peek then
 		PanelKit.Style(s.Buy, s.BuyText, "gray", UI.upper(T("SHOP_ONLY_HEIST")))
 		s.Left.Text, s.Left.TextColor3 = UI.upper(T("ARM_LOOK_" .. s.Peek.Rarity)), C.White
@@ -453,16 +579,18 @@ local function refresh(animate: boolean)
 	-- o botão é o preço; a linha de cima diz o que ele compra ou o que ainda falta
 	local view = ShopView.Button(snap, tab.Kind, id)
 	local args = table.clone(view.Args)
+	args.ore = if view.Ore then T(view.Ore) else nil
 	if args.amount then
 		args.amount = PanelKit.Full(args.amount)
 	end
 	local reason = UI.upper(T(view.Key, args))
 	local priced = view.Money > 0
-	PanelKit.Style(s.Buy, s.BuyText, if view.Ok then "green" else "gray", if priced then money(view.Money) else reason)
+	local parts = priced and view.Parts > 0 -- (com as Peças no mesmo botão, o preço comprido vai curto: $36M)
+	local price = if parts and view.Money >= 1e7 then PanelKit.Money(view.Money) else money(view.Money)
+	PanelKit.Style(s.Buy, s.BuyText, if view.Ok then "green" else "gray", if priced then price else reason)
 	-- (com o preço no botão verde, "COMPRAR" só aparece nas armas, que não têm a frase que explica a peça)
 	s.Left.Text = if not priced or (view.Ok and tab.Kind ~= "Weapon") then "" elseif view.Note then reason .. " + " .. UI.upper(T("SHOP_BLUEPRINT")) else reason
-	s.Left.TextColor3 = if view.Ok then C.White else C.Orange
-	local parts = priced and view.Parts > 0
+	s.Left.TextColor3 = if view.Ok then (if view.Ore then C.Action else C.White) else C.Orange
 	s.CostParts.Visible, s.CostPartsText.Text = parts, tostring(view.Parts)
 	s.BuyText.Size = s.BuySize - UDim2.fromOffset(if parts then 90 else 0, 0) -- o preço chega para o lado e as Peças entram no botão
 	fitCard(s)
@@ -538,7 +666,7 @@ local function choose(s: any, id: string)
 	if s.Id == id then
 		return
 	end
-	s.Id, s.Peek = id, nil
+	s.Id, s.Peek, s.Step, s.StepToken = id, nil, nil, nil
 	s.Stamp.Visible = false
 	s.Buy.NextSelectionLeft = s.Entries[id].Button
 	sway(s.Entries[id].Swing)
@@ -568,9 +696,17 @@ local function buildCell(s: any, order: number, id: string)
 	swing.AnchorPoint = MIDDLE
 	local rope = block(swing, "Rope", UDim2.fromScale(0.5, 0.5), 5, 10, "#F0DCA6", 2, 1, 2.5)
 	rope.AnchorPoint = Vector2.new(0.5, 0)
-	local icon = UI.icon({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = swing }, AssetIds[tab.Icons[id]], string.sub(tab.Name(id), 1, 2)) :: any
+	local icon: any = if tab.Kind == "Weapon" then PanelKit.Sticker(swing, "Icon", "", UDim2.new(), 10, 2)
+		else UI.icon({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = swing }, AssetIds[tab.Icons[id]], string.sub(tab.Name(id), 1, 2))
+	icon.AnchorPoint = Vector2.new(0.5, 0)
 	block(button, "Hook", UDim2.new(0.5, 0, 0, HOOK - 8), 12, 28, "#DCE4F2", 6, 4, 3)
-	local entry: any = { Button = button, Swing = swing, Rope = rope, Icon = icon, Stars = {} }
+	local entry: any = { Button = button, Swing = swing, Rope = rope, Icon = icon }
+	if tab.Kind == "Weapon" then
+		entry.Disc = block(button, "Ore", UDim2.fromScale(0.5, 0.5), 10, 10, "#FFFFFF", 200, 1, 7)
+		entry.Rim = entry.Disc:FindFirstChildOfClass("UIStroke")
+		entry.Ready = block(button, "Ready", UDim2.new(1, -20, 0, 22), 34, 34, "#2FCB57", 17, 7, 3.5)
+		UI.label({ Name = "Plus", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(1, 0.92), Font = UI.TitleFont, Text = "+", StrokeThickness = 3, ZIndex = 8, Parent = entry.Ready })
+	end
 	if tab.Short then
 		entry.Name = Bits.Text(button, "Name", UI.upper(T(tab.Short .. id)), 32, { 0, 0, 10, 10 }, { TextXAlignment = CENTER, StrokeThickness = 4, ZIndex = 5 })
 	end
@@ -591,28 +727,36 @@ local function buildCell(s: any, order: number, id: string)
 	Toy.Slice(tag, "Art", "etiqueta", { ZIndex = 7 }, S.TagH / 48)
 	entry.Tag = tag
 	entry.Note = UI.label({ Name = "Text", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.26, 0.5), Size = UDim2.new(0.68, 0, 0, S.TagText), Text = "", Font = UI.TitleFont, TextColor3 = C.Ink, StrokeThickness = 0, ZIndex = 8, Parent = tag })
-	for i = 1, Config.Stars.MaxTest do
-		entry.Stars[i] = PanelKit.Sticker(button, "Star" .. i, "kit_i_estrela", UDim2.new(0, 22, 0, 24 + (i - 1) * 28), 34, 6, -8)
-		entry.Stars[i].Visible = false
-	end
 	entry.Plan = PanelKit.Sticker(button, "Plan", "planta", UDim2.new(1, -26, 0, 30), 56, 6, 10) -- falta achar a Planta dela
 	entry.Halo = UI.create("Frame", { Name = "Halo", Position = UDim2.fromOffset(-7, -7), Size = UDim2.new(1, 14, 1, 14), BackgroundTransparency = 1, Skin = false, Visible = false, ZIndex = 2, Parent = button }, { UI.corner(21), UI.border(C.Action, 6) })
 	s.Entries[id] = entry
 	return button
 end
 
--- sete armas: quatro em cima e as três mais fortes, maiores, embaixo; três peças: uma fileira só, de cartões altos
+-- dez armas: duas fileiras de cinco ou, com o celular em pé, quatro em cima e três e três; três peças: uma fileira só, de cartões altos
+local function rowsOf(s: any): { number }
+	local n = #TABS[s.Tab].Ids
+	if n <= 4 then
+		return { n }
+	elseif s.Shell.Panel.Size.X.Offset < S.NarrowW then
+		return { n - 2 * (n // 3), n // 3, n // 3 }
+	end
+	return { math.ceil(n / 2), n // 2 }
+end
+
 local function placeCells(s: any)
-	local ids = TABS[s.Tab].Ids
-	local top = if #ids > 4 then 4 else #ids
-	local lines = if #ids > 4 then 2 else 1
+	local ids, rows = TABS[s.Tab].Ids, rowsOf(s)
+	local lines = #rows
 	local gapX, gapY = S.CellGap, S.CellGap + 12 -- (a etiqueta passa do pé do cartão)
 	local h = (s.List.Size.Y.Offset - gapY * (lines - 1)) / lines
-	for i, id in ids do
-		local line = if i > top then 2 else 1
-		local n = if line == 1 then top else #ids - top
+	local line, col = 1, -1
+	for _, id in ids do
+		col += 1
+		if col >= rows[line] then
+			line, col = line + 1, 0
+		end
+		local n = rows[line]
 		local w = (s.List.Size.X.Offset - gapX * (n - 1)) / n
-		local col = (i - 1) % top
 		local cell = s.Entries[id]
 		place(cell.Button, col * (w + gapX), (line - 1) * (h + gapY), w, h)
 		-- de baixo para cima: a etiqueta, quantos ele tem, o nome; a peça fica com o resto
@@ -642,6 +786,11 @@ local function placeCells(s: any)
 		cell.Swing.Size = UDim2.fromOffset(size, 2 * (drop + size))
 		cell.Icon.Position, cell.Icon.Size = UDim2.new(0.5, 0, 0.5, drop), UDim2.fromOffset(size, size)
 		cell.Rope.Size = UDim2.fromOffset(5, math.max(4, math.floor(drop + fit[3] * size) + 8))
+		if cell.Disc then
+			local round = math.floor(math.min(w * 0.8, foot - HOOK + 4))
+			cell.Disc.Size = UDim2.fromOffset(round, round)
+			cell.Disc.Position = UDim2.fromOffset(math.floor(w / 2), math.floor(HOOK + drop + size * (fit[1] + fit[2]) / 2))
+		end
 	end
 end
 
@@ -663,9 +812,15 @@ local function selectTab(s: any, index: number)
 	local cards = {}
 	for i, id in tab.Ids do
 		local button = buildCell(s, i, id)
-		button.NextSelectionDown = if i + 4 > #tab.Ids then s.Tabs[index] else nil
-		if i % 4 == 0 or i == #tab.Ids then
-			button.NextSelectionRight = s.Buy
+		local rows, before = rowsOf(s), 0
+		for line, n in rows do
+			if i == before + n then
+				button.NextSelectionRight = s.Buy -- a última da fileira
+			end
+			if i > before and line == #rows then
+				button.NextSelectionDown = s.Tabs[index]
+			end
+			before += n
 		end
 		cards[i] = button
 	end
@@ -674,16 +829,34 @@ local function selectTab(s: any, index: number)
 	UI.queue(cards)
 end
 
+-- star = o degrau a que ele acabou de subir (1 = comprou a arma agora)
 local function stamp(s: any, star: number)
-	s.Stamp.Text = if star > 1 then T("SHOP_STAMP_STAR", { n = star }) else T("SHOP_STAMP")
+	s.Stamp.Text = if star > 1 then T("SHOP_STAMP_STAR", { ore = T("ORE_" .. Formulas.StarOre(star).Id) }) else T("SHOP_STAMP")
+	s.Stamp.Position = UDim2.fromScale(0.5, if star > 1 then 0.78 else 0.55) -- no degrau novo, a arma aparece por cima do carimbo
+	s.Stamp.TextColor3 = if star > 1 then Color3.fromHex(ShopView.Tone(star)[2]) else C.Gain
+	if star > 1 and s.Gems[star] then -- a pedra dele estoura no lugar
+		UI.popIn(s.Gems[star].Stone)
+		UI.popIn(s.Entries[s.Id].Disc)
+	end
 	s.Stamp.Visible = true
 	UI.popIn(s.Stamp)
-	Juice.Confetti(s.Shell.Panel, 26)
-	local mine = {}
+	local colors: { Color3 }? = nil
+	if star > 1 then -- a festa tem as cores do minério, e a arma dele dá um pulo no ímã
+		colors = {}
+		for _, one in ShopView.Tone(star) do
+			table.insert(colors :: { Color3 }, Color3.fromHex(one))
+		end
+		UI.pulse(s.Hang, 0.16)
+	end
+	Juice.Confetti(s.Shell.Panel, if star > 1 then 40 else 26, colors)
+	local mine, id = {}, s.Id
 	s.StampToken = mine
 	task.delay(S.Stamp, function()
 		if state == s and s.StampToken == mine then
 			s.Stamp.Visible = false
+			if s.Id == id and TABS[s.Tab].Kind == "Weapon" and not s.Peek then
+				showItem(s) -- acabou a festa: o ímã desce com a do próximo minério
+			end
 		end
 	end)
 end
@@ -720,6 +893,21 @@ local function buildCard(s: any, host: Instance)
 		-- onde está a arma em uso
 		local mark = UI.create("Frame", { Name = "Before", AnchorPoint = MIDDLE, Size = UDim2.new(0, 5, 1, 8), BackgroundColor3 = C.White, Skin = false, Visible = false, ZIndex = 9, Parent = (tube :: any).Room }, { UI.corner(3), UI.border(C.Ink, 2) })
 		s.Rows[i] = { Frame = frame, Name = name, Value = value, Track = tube, Fill = fill, Mark = mark }
+	end
+	s.Ladder = clear(card, "Ladder", UDim2.new(), UDim2.new(), 6)
+	s.Gems = {}
+	for i = 1, Formulas.Stars() do
+		local button, caption = UI.bare({ Name = "Gem" .. i, AnchorPoint = MIDDLE, ZIndex = 7, Parent = s.Ladder }, "", function()
+			peep(s, i)
+		end)
+		button:SetAttribute("PressSound", "UiEquip")
+		caption:Destroy()
+		-- a pedra lapidada: um quadrado em pé na ponta, as faces de cima claras, as de baixo escuras e a mesa no meio
+		local edge = UI.border(C.Ink, 3.5)
+		local stone = UI.create("Frame", { Name = "Stone", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.5), Rotation = 45, BackgroundColor3 = C.White, Skin = false, ZIndex = 7, Parent = button }, { UI.corner(4), edge })
+		local cut = UI.create("UIGradient", { Rotation = 45, Parent = stone })
+		local shine = UI.create("Frame", { Name = "Shine", AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.56, 0.56), Skin = false, ZIndex = 8, Parent = stone }, { UI.corner(2) })
+		s.Gems[i] = { Button = button, Stone = stone, Cut = cut, Shine = shine, Edge = edge, Lock = PanelKit.Sticker(button, "Lock", "kit_i_cadeado", UDim2.fromScale(0.5, 0.5), 20, 9) }
 	end
 	s.Say = label("Say", { StrokeThickness = 2.5, TextWrapped = true, Visible = false })
 	s.Say.Font = UI.NumberFont
@@ -760,9 +948,11 @@ local function placeCard(s: any, w: number, h: number, beside: boolean)
 	local title = rows - 40
 	place(s.Buy, x, buy, wide, S.BuyH)
 	place(s.Left, x, left, wide, 24)
+	s.RowX, s.RowY = x + 8, rows
 	for i, row in s.Rows do
 		place(row.Frame, x + 8, rows + (i - 1) * S.BarStep, wide - 16, S.BarStep)
 	end
+	place(s.Ladder, x + 10, rows, wide - 20, 2 * S.BarStep)
 	place(s.Say, x + 8, rows, wide - 16, 47)
 	place(s.Title, x + 4, title, wide - 8, 34)
 	place(s.Under, x, title - 6, wide, left - title + 4)

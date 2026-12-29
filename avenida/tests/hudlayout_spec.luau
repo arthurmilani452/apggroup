@@ -25,8 +25,26 @@ return function(t)
 		end
 		-- o que está no meio de baixo: nada, o cinto (com a bolsinha de um, dois ou três tipos de decodificador), a bolsinha sozinha ou a barra da esteira
 		local docks: { { any } } = { { "nada", 0, 0 }, { "esteira", Config.FX.Treadmill.Bar.W, Config.FX.Treadmill.Bar.H } }
-		for _, q in { { 7, 0 }, { 7, 1 }, { 7, 3 }, { 2, 3 }, { 0, 3 } } do
-			local wide, pouch = HudLayout.Belt({ W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = 0, DockW = 0 }, q[1], q[2])
+		for _, q in { { 10, 0 }, { 10, 1 }, { 10, 3 }, { 7, 0 }, { 7, 1 }, { 7, 3 }, { 2, 3 }, { 0, 3 } } do
+			local empty: any = { W = w, H = h, Touch = touch, Scale = k, Inset = UI.TopInset, Dock = 0, DockW = 0 }
+			-- as dez armas: o que não cabe no cinto vai para a outra página, e a seta toma o último lugar
+			local spots = q[1]
+			if q[1] > 0 then
+				local first, last, paged = HudLayout.Page(empty, q[1], 1)
+				spots = last - first + (if paged then 2 else 1)
+				local each, met = last - first + 1, {}
+				for i = 1, q[1] do
+					local a, b, more = HudLayout.Page(empty, q[1], i)
+					t.check(a <= i and i <= b and a >= 1 and b <= q[1] and b - a + 1 == each and more == paged, name .. ": a arma " .. i .. " está no cinto, e ele fica sempre cheio")
+					met[a] = true
+				end
+				local pages = 0
+				for _ in met do
+					pages += 1
+				end
+				t.check(pages <= 3 and (paged or pages == 1) and (paged or each == q[1]), name .. ": " .. q[1] .. " armas em " .. pages .. " páginas")
+			end
+			local wide, pouch = HudLayout.Belt(empty, spots, q[2])
 			local label = q[1] .. " armas e " .. q[2] .. " decodificadores"
 			t.eq(pouch ~= nil, q[2] > 0, name .. " com " .. label .. ": a bolsinha só existe com algum")
 			if pouch then
