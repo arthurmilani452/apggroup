@@ -1327,7 +1327,7 @@ local function buildFence(ctx: Ctx, gate: Vector3, farm: number)
 			lineBox(ctx, m, "WallBase", line, lo, hi, t / 2, t / 2, SINK + Gap, 1.8, look.Color, "SmoothPlastic")
 			lineBox(ctx, m, "Coping", line, lo, hi, t / 2 + 0.15, t / 2 + 0.15, 1.8, 2.15, look.Cap, "SmoothPlastic", { shadow = false })
 			lineBox(ctx, m, "Rail", line, lo, hi, 0.14, 0.14, H - 0.7, H - 0.4, look.Pillar, "Metal", { shadow = false })
-			local n = math.max(1, math.floor((hi - lo) / 5))
+			local n = math.max(1, math.floor((hi - lo) / 7))
 			for k = 0, n do
 				local x = lo + 0.3 + (hi - lo - 0.6) * k / n
 				cyl(ctx, m, "Bar", CFrame.new(x, (2.15 + H) / 2, fz) * UP, H - 2.15, 0.28, look.Pillar, "Metal", { shadow = false })
@@ -1396,7 +1396,7 @@ local function buildTower(ctx: Ctx, farm: number)
 				span(ctx, m, "Annex", -T.Wing / 2, T.Wing / 2, y0 - Gap, f.Y + tall - 1, T.Z - T.D / 2 - T.Back, T.Z - T.D / 2 - 2 * Gap, f.Ore.Tone[3], "SmoothPlastic", body)
 			end
 		end
-		if not clone then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas
+		if not clone and (f.Top or f.Index ~= 2) then -- em blocos, enquanto o modelo não chega: a faixa do andar e as janelas (as da Pedra ficam atrás da casa)
 			local wide = 2 * half
 			local front = T.Z + (if f.Index == 1 then T.Lean.Front else T.D / 2)
 			span(ctx, m, "Band", -wide / 2 - 0.5, wide / 2 + 0.5, f.Y + tall - 0.9, f.Y + tall - 0.06, T.Z - T.D / 2 - 0.5, front + 0.5, f.Ore.Tone[2], "SmoothPlastic")
