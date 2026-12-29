@@ -54,10 +54,16 @@ function Node:GetDescendants()
 	end
 	return out
 end
-function Node:FindFirstChild(name: string)
+function Node:FindFirstChild(name: string, deep: boolean?): any
 	for _, kid in self.Kids do
 		if kid.Name == name then
 			return kid
+		end
+	end
+	for _, kid in if deep then self.Kids else {} do
+		local found = kid:FindFirstChild(name, true)
+		if found then
+			return found
 		end
 	end
 	return nil
