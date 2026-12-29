@@ -26,7 +26,7 @@ import porta_check  # noqa: E402
 import screens_check  # noqa: E402
 
 NAMES = tuple(f"{kind}{n}" for kind in ("Muralha", "PortaoMinerio") for n in (1, 2, 8))
-SERVER = ("Registry", "PlotBuilder", "Plots", "Invasion")
+SERVER = ("Registry", "LateModels", "PlotBuilder", "Plots", "Invasion")
 REAL_PLAYER = 'if typeof(attacker) ~= "Instance" or not attacker:IsA("Player") then'
 
 
