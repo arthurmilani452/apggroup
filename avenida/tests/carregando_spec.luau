@@ -146,4 +146,10 @@ return function(t)
 	for _, v in { { 1280, 720 }, { 844, 390 }, { 390, 844 }, { 1024, 768 }, { 3840, 2160 } } do
 		t.eq(R.Scale(v[1], v[2]), math.clamp(math.min(v[1] / S.RefW, v[2] / S.RefH), S.Min, S.Max))
 	end
+
+	-- o clique da letra é pedido antes de o jogo carregar, e o Roblox às vezes nega: quando o jogo termina de carregar, pede de novo (só se ainda não veio, e uma vez)
+	local src = t.readFile("avenida/src/ReplicatedFirst/Loading.client.luau")
+	local once = string.find(src, "if not loadedAt and game:IsLoaded() then", 1, true)
+	local again = string.find(src, "if click and not click.IsLoaded then", 1, true)
+	t.check(once ~= nil and again ~= nil and again > once and again - once < 120, "o som negado é pedido de novo quando o jogo carrega")
 end

@@ -105,6 +105,11 @@ local ok, err = pcall(function()
 			last = now
 			if not loadedAt and game:IsLoaded() then
 				loadedAt = now
+				if click and not click.IsLoaded then -- pedido antes de o jogo carregar, o Roblox às vezes nega o som ("does not have permission"): pede de novo, uma vez
+					local id = click.SoundId
+					click.SoundId = ""
+					click.SoundId = id
+				end
 			end
 			local queue = ContentProvider.RequestQueueSize
 			peak = math.max(peak, queue)
