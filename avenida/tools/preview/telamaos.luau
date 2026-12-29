@@ -768,7 +768,7 @@ return function(readFile: (string) -> string, exists: (string) -> boolean, load:
 				return ({
 					Workspace = space, Players = players, ReplicatedStorage = { WaitForChild = function(_, child: string): any return if child == "Remotes" then remotes else shelf end, FindFirstChild = function() return nil end, Shared = names },
 					RunService = frames, ProximityPromptService = service, TweenService = { Create = function() return { Play = function() end } end }, Debris = { AddItem = function() end },
-					UserInputService = keyboard, TextService = { GetTextSize = function(_, text: string, size: number): any return roblox.Vector2.new(#text * size / 2, size) end },
+					GuiService = {}, UserInputService = keyboard, TextService = { GetTextSize = function(_, text: string, size: number): any return roblox.Vector2.new(#text * size / 2, size) end },
 					ContentProvider = { PreloadAsync = function() end, GetAssetFetchStatus = function(): any return Enum.AssetFetchStatus.None end }, CollectionService = { AddTag = function() end, RemoveTag = function() end, HasTag = function() return false end, GetTagged = function() return {} end },
 				} :: any)[name] or error("pediram o serviço " .. name)
 			end },

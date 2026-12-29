@@ -469,7 +469,7 @@ function buildDoors(side: number, word: number, step: number)
 	end)
 	menuButton = menu
 	local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
-	local fine, picture = pcall(UserInputService.GetImageForKeyCode, UserInputService, Enum.KeyCode.ButtonL2)
+	local fine, picture = pcall(UserInputService.GetImageForKeyCode, UserInputService, (Enum.KeyCode :: any)[Config.UI.Menu.Keys[2]])
 	if pad and fine and picture ~= "" then -- no controle, o desenho do botão que abre (o do aparelho: Xbox, PlayStation)
 		UI.create("ImageLabel", {
 			Name = "Key", AnchorPoint = MIDDLE, Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(38, 38), BackgroundTransparency = 1, Image = picture, ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = menu,
