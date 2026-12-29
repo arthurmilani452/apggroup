@@ -1,4 +1,5 @@
-"""As vitrines dos tesouros (art/blender/Tesouros.py): a medida do terreno, o tampo de cada lugar do art/tesouros.json, a tábua lisa da placa, o peso e o ícone."""
+"""As vitrines dos tesouros (art/blender/Tesouros.py): a medida do terreno, o tampo de cada lugar do art/tesouros.json, a tábua lisa da placa, o peso e o ícone. E
+os três estandartes de colocação (Estandartes.py), que ficam do lado delas."""
 import importlib
 import json
 import math
@@ -15,7 +16,8 @@ from test_cadeia_modelos import BLENDER, box, build, check_script, check_solid, 
 JSON = os.path.join(HERE, "..", "art", "tesouros.json")
 LUGARES = {1: 3, 2: 4, 3: 5, 4: 6}  # quantos itens cabem em cada nível
 VITRINES = {f"VitrineTesouro{n}": ("Tesouros", 6000, 18) for n in LUGARES}
-MODELS = dict(VITRINES)
+ESTANDARTES = {f"EstandarteTesouro{n}": ("Estandartes", 2500, 10) for n in (1, 2, 3)}
+MODELS = VITRINES | ESTANDARTES
 
 
 def dados():
@@ -46,7 +48,8 @@ def test_stats(name):
 
 
 def test_script_builds_what_models_json_says():
-    check_script("Tesouros", MODELS)
+    check_script("Tesouros", VITRINES)
+    check_script("Estandartes", ESTANDARTES)
 
 
 @pytest.mark.parametrize("name", sorted(MODELS))
@@ -104,6 +107,37 @@ def test_plate_is_smooth_and_in_the_open(name):
             p = Vector(plate["Meio"]) + Vector((u, 0, 0)) + up * v
             hit, nor, _, _ = tree.ray_cast(p + out * 3, -out)
             assert hit is not None and (hit - p).length <= 0.01 and nor.dot(out) > 0.999, (u, v, hit)
+
+
+def test_banners_stand_beside_the_showcase():
+    """Do mais alto (ouro) ao mais baixo (bronze), no pé deles, sem encostar na vitrine nem passar da beira do terreno (x = -14 no quadro da vitrine)."""
+    pytest.importorskip("bpy")
+    sys.path.insert(0, BLENDER)
+    x, _, z = importlib.import_module("Estandartes").LUGAR
+    altos = []
+    for name in sorted(ESTANDARTES):
+        lo, hi = box(points(build(name, MODELS)))
+        assert -1.5 <= lo[0] and hi[0] <= 1.5 and -1 <= lo[2] and hi[2] <= 1 and -0.03 <= lo[1] <= 0.03, (name, lo, hi)
+        assert x + lo[0] > -14 and x + hi[0] < min(rows()[v]["min"][0] for v in VITRINES) and z == -1
+        altos.append(hi[1])
+    assert all(abs(got - want) <= 0.2 for got, want in zip(altos, (8.5, 7.0, 6.0))), altos
+
+
+@pytest.mark.parametrize("name", sorted(ESTANDARTES))
+def test_number_reads_from_both_sides(name):
+    """O número fica na frente da medalha, dos dois lados, e o de trás é o da frente visto por quem está atrás (não o espelho dele)."""
+    from mathutils import Vector
+
+    E = importlib.import_module("Estandartes")
+    m = build(name, MODELS)
+    tree, n = arvore(m), int(name[-1])
+    y = {1: 5.86, 2: 5.22, 3: 2.98}[n]
+    k = 0.94 if n == 2 else 1.0
+    for traco in E.NUMEROS[n]:
+        for u, v in traco:
+            for lado in (1, -1):
+                hit = tree.ray_cast(Vector((lado * u * k, y + v * k, lado * 5)), Vector((0, 0, -lado)))[0]
+                assert hit is not None and lado * hit.z > 0.3, (name, u, v, lado, hit)
 
 
 def test_icon():
