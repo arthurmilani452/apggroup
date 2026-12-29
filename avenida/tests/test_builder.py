@@ -1933,7 +1933,9 @@ VIEW_CAP, PART_CAP = 600000, 10000
 # As seis lojas de 28/12 são 60 modelos que não existiam (74.000 triângulos, com o nome da fachada em duas línguas: a tela desenha um), cada um guardado
 # uma vez, no lugar de prédios repetidos, que não guardavam nada a mais: MESH_CAP vai de 850.000 a 890.000 (de 3 a 7 MB). O que o celular desenha não
 # subiu: a pior vista mede 565.641 (zona 1), abaixo dos mesmos 600.000, e o mapa todo, 1.585.032, abaixo dos mesmos 1.700.000
-MAP_CAP, MESH_CAP = 1700000, 890000
+# Os quatro painéis de líderes de 29/12 (13.500 triângulos, cada um um modelo só dele, no lugar de dois iguais de 1.144): MESH_CAP vai a 903.000 (1 a 2 MB).
+# A pior vista não subiu (564.209: três postes da praça saíram)
+MAP_CAP, MESH_CAP = 1700000, 903000
 # Revisão final da parte E: a conta por vista olha do pior ponto, não só do centro de cada zona. A avenida inteira, de VIEW_STEP em
 # VIEW_STEP studs, no meio da pista e nas duas calçadas (VIEW_LANES: as pistas dos pedestres ficam em |z| 29), mais a praça e o meio de
 # cada terreno das bases. (Do centro da zona 1, x = 145, a vista dava 592.690; 10 studs a oeste, em x = 135, a base de 180 graus entra no
@@ -2118,7 +2120,7 @@ def test_swap_triangle_budget(tmp_path):
         se as 7 bases tiverem as mais caras: a tela recebe só os modelos das bases que existem, ModelNames.ServerOnly); #91 leva a 540.000: as seis
         entradas guardam o nome em duas línguas (21.000 de letras) e a tela desenha uma só (seen_triangles). O pacote de 24/12 (cinco letreiros
         em 3D, carro-forte, casas por dentro, estante, enfeites da rua) levou a 600.000: é memória guardada uma vez, não é desenho por quadro. O de
-        25/12 leva (b) a 1.700.000 e (c) a 850.000, e as seis lojas de 28/12 levam (c) a 890.000 (MAP_CAP e MESH_CAP, com a conta ao lado deles);
+        25/12 leva (b) a 1.700.000 e (c) a 850.000, as seis lojas de 28/12 levam (c) a 890.000 e os painéis de líderes, a 903.000 (MAP_CAP e MESH_CAP, com a conta ao lado deles);
     (d) o horizonte fora dos muros (montanhas, vulcão, torres, árvores distantes e o farol), até 250.000.
     R-A16d (os tetos de agora): a malha guardada custa memória uma vez, não a cada quadro, e o Roblox simplifica sozinho as
     MeshParts de longe (LOD automático); o teste no celular do dono na próxima publicação decide, e os gráficos baixos
