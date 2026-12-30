@@ -1887,7 +1887,7 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Nunca mudar daqui em diante:** os números já passados da lista de marcas do `HaulBook` e os campos `Haul` e `Today`.
 - **Não provado:** jogador de verdade, celular de verdade e console de verdade.
 
-## O MINUTO DEPOIS DA PRIMEIRA ENTREGA (30/12, na cópia de teste; o dono disse "pode ser")
+## O MINUTO DEPOIS DA PRIMEIRA ENTREGA (30/12/2026, publicado na versão 434 do lugar; volta atrás: 433)
 
 Por que: muita gente nova roubava, ou até entregava, e parava ali. Olhando a tela dela, passo a passo, havia três causas.
 
@@ -1905,3 +1905,6 @@ comprou a arma, roubou de novo e entregou de novo (segundos desde a entrega). O 
 
 Provas: `depois_entrega_spec`, `route_spec`, `start_spec`, `startguide_spec`; ao vivo, `ferro_check` (a câmera, o corpo e a loja) e `guia_check` (a seta e a vez de virar). Não provado: com
 uma pessoa de verdade, no celular dela. O preço dos outros degraus do Chinelo não muda (`Worth`).
+
+**No ar desde 30/12 19:35 UTC** (o dono apertou "Publicar o conserto"): nenhum arquivo novo enviado ao Roblox, servidores reiniciados. Na versão escondida, antes de abrir: começo 35, guia 20,
+Ferro-Velho 62 e o jogo inteiro 310, sem falha. Voltar para a 433 não perde nada do save: não há campo novo.
