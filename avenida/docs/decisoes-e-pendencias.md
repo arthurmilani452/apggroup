@@ -1957,7 +1957,7 @@ Provas das duas juntas: 267 regras, os 149 arquivos de teste e as 100 conferênc
 Pastelaria (defeito antigo, conhecido) e o `police_moves_check`, que às vezes não vê nenhum bote do cerco nos segundos que olha: acontece igual com o código da 434. Voltar para a 434 não perde
 nada do save: não há campo novo.
 
-## QUEM É NOVO NASCE MESMO NA LOJA (30/12/2026, pronto na cópia; falta publicar com o sim do dono)
+## QUEM É NOVO NASCE MESMO NA LOJA (30/12/2026, publicado na versão 437 do lugar)
 
 O começo novo (versão 430) põe quem é novo na frente do caixa da Pastelaria (`Newcomer.Birth`). No jogo de verdade isso não acontecia: logo depois do `CharacterAdded` o Roblox leva todo
 corpo novo para o ponto de nascer da praça, e a vigia do `Reset` ("resetar volta para casa") o achava ali e mandava para a base. A pessoa andava 336 studs até a loja, uns 15 s.
