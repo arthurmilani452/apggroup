@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local GameFolder = script.Parent:WaitForChild("Game")
 local Registry = require(GameFolder.Registry)
@@ -126,7 +127,7 @@ local function onCharacter(player: Player, character: Model)
 	end
 	local profile = Registry.Data.Get(player)
 	local data = if profile then profile.Data else {}
-	local maxStamina = Formulas.MaxStamina(data.Stamina or 0)
+	local maxStamina = Formulas.MaxStamina(data.Stamina or 0, LevelRules.Level(data))
 
 	-- a esteira dá a velocidade (parte D, D-1); nível ruim ou ausente conta como 0 (TreadmillRules.Speed)
 	-- e a base, do nível 11 em diante, dá um tantinho a mais (SpeedGate.Legs): a mesma conta do Economy.applyMovement

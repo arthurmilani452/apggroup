@@ -19,6 +19,7 @@ export type News = { Id: string, N: number? }
 -- a obra de cada passo do minério (o PlotBuilder e as peças P2_ a P4_ dos modelos): a madeira e a pedra têm três passos, os outros quatro
 local WORKS = { { "", "Shed", "Storey" }, { "Storey", "Back", "Roof" } }
 local USUAL = { "Storey", "Balcony", "Back", "Roof" }
+local ROOM = 4 -- o painel mostra até quatro novidades: a vida (+10 em todo nível) entra por último, onde couber
 
 local function income(level: number): News
 	return { Id = "Income", N = Config.Farm.Income[level] }
@@ -41,6 +42,9 @@ function LevelNews.Of(level: number, tier: number?): { News }
 	local loot = LevelRules.Loot(level)
 	if loot ~= LevelRules.Loot(level - 1) then
 		table.insert(out, { Id = "Loot", N = loot })
+	end
+	if level > 1 and #out < ROOM then
+		table.insert(out, { Id = "Life", N = Config.Upgrades.Stamina.Level })
 	end
 	return out
 end

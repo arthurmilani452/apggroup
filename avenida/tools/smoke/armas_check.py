@@ -722,6 +722,17 @@ local ok, err = xpcall(function()
 	task.wait(0.55)
 	attack:Fire(me, "Soco", chest(victim.Character))
 	table.insert(r.learner, lost(victim))
+	-- 9) a vida de quem tem a base alta: a cassetada acompanha uma parte dela; o golpe de outra pessoa é o de sempre
+	r.life = {}
+	for _, most in { 100, 200, 490 } do
+		at = corner()
+		me, victim = person(at), person(at + Vector3.new(0, 0, -4))
+		for _, k in { "MaxStamina", "Stamina" } do victim.Character:SetAttribute(k, most) end
+		Combat.DamagePlayer(victim, 40, nil, "police")
+		local cop = most - victim.Character:GetAttribute("Stamina")
+		attack:Fire(me, "Soco", chest(victim.Character))
+		table.insert(r.life, { cop, most - cop - victim.Character:GetAttribute("Stamina") })
+	end
 end, function(e) return tostring(e) .. " " .. debug.traceback() end)
 r.err = if ok then false else tostring(err)
 place:Destroy()
@@ -772,6 +783,7 @@ def check_server(result):
     row(r.get("swap") == [62, 100], f"bateu com a bazuca e puxou a pistola: o tiro dela espera o golpe de antes acabar {r.get('swap')}")
     row(r.get("quick") == [[80, 80], [80, 80], [160, 160]], f"no Diamante a mão é 15% mais ligeira, e o golpe entra na hora na pessoa e no policial {r.get('quick')}")
     row(r.get("learner") == [0, 13], f"o novato no primeiro malote não leva pancada; entregou, leva como todos {r.get('learner')}")
+    row(r.get("life") == [[40, 13], [40, 13], [69, 13]], f"quem tem 490 de vida perde 69 na cassetada de 40, e o soco de alguém tira o de sempre {r.get('life')}")
     row(r.get("regear") == [1, 4, 5], f"subiu de degrau: uma ferramenta só, com a cara nova, e o punho também {r.get('regear')}")
     noise = [q for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(Combat|Pace)", q["text"])]
     row(not noise, f"o Output fica sem erro nem aviso {[q['text'][:300] for q in noise[:4]]}")

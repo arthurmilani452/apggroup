@@ -46,13 +46,13 @@ return function(t)
 	-- a espera: a mesma arma, o Cooldown dela; outra, o SwapWait desde o último golpe
 	t.check(CB.Ready({}, "Pistola", 10), "quem ainda não bateu, bate")
 	t.check(not CB.Ready({ Soco = 10 }, "Soco", 10.4) and CB.Ready({ Soco = 10 }, "Soco", 10.5), "a mesma arma: o intervalo dela")
-	t.check(not CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.7) and CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.8), "trocou de arma: espera o golpe de antes acabar")
-	t.check(CB.Ready({ LancaRede = 10 }, "TacoAluminio", 10.8) and not CB.Ready({ LancaRede = 10, TacoAluminio = 10.8 }, "LancaRede", 12), "a rede ainda serve para prender e bater com outra, e continua descansando")
-	t.check(CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.7, 0.85), "com a folga da rede")
+	t.check(not CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.9) and CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 11), "trocou de arma: espera o golpe de antes acabar")
+	t.check(CB.Ready({ LancaRede = 10 }, "TacoAluminio", 11) and not CB.Ready({ LancaRede = 10, TacoAluminio = 11 }, "LancaRede", 12), "a rede ainda serve para prender e bater com outra, e continua descansando")
+	t.check(CB.Ready({ BazucaGrana = 10 }, "EscopetaEspuma", 10.86, 0.85), "com a folga da rede")
 	-- os degraus de minério têm a mão mais ligeira: 3% a menos de espera em cada um depois do Ferro
 	t.check(not CB.Ready({ TacoAluminio = 10 }, "TacoAluminio", 10.98, 1, 3) and CB.Ready({ TacoAluminio = 10 }, "TacoAluminio", 10.98, 1, 4) and not CB.Ready({ TacoAluminio = 10 }, "TacoAluminio", 10.84, 1, 8)
 		and CB.Ready({ TacoAluminio = 10 }, "TacoAluminio", 10.86, 1, 8), "no Aço 0,97 s e no Diamante 0,85 s")
-	t.check(not CB.Ready({ BazucaGrana = 10 }, "Pistola", 10.75, 1, 8), "trocar de arma não fica mais rápido")
+	t.check(not CB.Ready({ BazucaGrana = 10 }, "Pistola", 10.95, 1, 8), "trocar de arma não fica mais rápido")
 	-- o degrau da mão: a ferramenta, ou a luva
 	local function body(id, star, fist)
 		local tool = if id then { GetAttribute = function(_, k) return if k == "Star" then star else id end } else nil

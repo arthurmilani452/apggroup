@@ -11907,7 +11907,7 @@ Config.Combat = {
 	OwnerHomeMult = 0.5,
 	RegenTick = 0.25, -- de quanto em quanto tempo o servidor devolve fôlego (s)
 	CooldownSlack = 0.85, -- o servidor aceita o golpe com 85% do intervalo (jitter de rede)
-	SwapWait = 0.8, -- bateu com uma arma: com OUTRA, só depois de tanto (s). Sem isso, bazuca, escopeta e taco um atrás do outro derrubavam qualquer pessoa na hora
+	SwapWait = 1.0, -- bateu com uma arma: com OUTRA, só depois de tanto (s). Sem isso, bazuca, escopeta e taco um atrás do outro derrubavam qualquer pessoa na hora (era 0,8 até a vida subir com a base: em quem aguenta mais golpes, trocar voltava a ganhar da melhor arma)
 	AttackRate = 8, -- pedidos de ataque por segundo por jogador (o intervalo da arma é conferido depois)
 	RangeSlack = 1.5, -- folga no alcance corpo a corpo (studs; latência)
 	-- golpe e tiro atravessam peça com Transparency a partir disto (zonas, gatilhos e as caixas invisíveis da
@@ -11922,8 +11922,11 @@ Config.Combat = {
 }
 
 -- a Velocidade saiu (parte D, D-1): quem dá velocidade agora é a esteira (Config.Treadmill); o save antigo migra
+-- A vida (o fôlego): Base + Per por treino comprado + Level por nível da base acima do 1, de graça (dono, 30/12: "a vida tambem deveria aumentar mais"). Os
+-- treinos acabavam cedo, em 200, e dali até o nível 30 só as armas e a polícia subiam. Agora vai a 490. Follow = quem não é gente (polícia, seguranças,
+-- cachorro, laser) bate mais em quem passou de 200: a metade do que a vida cresceu, para ela aguentar mais sem a fuga virar passeio (Formulas.Blow)
 Config.Upgrades = {
-	Stamina = { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 },
+	Stamina = { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4, Level = 10, Follow = 0.5 },
 }
 
 -- A VELOCIDADE MÍNIMA para roubar (dono, 29/12: "para roubar os lugares a pessoa tinha que estar em tal velocidade"; contas no Shared/SpeedGate). Min =
@@ -25662,9 +25665,17 @@ function Formulas.WalkSpeed(treadmillLevel: number): number
 	return TreadmillRules.Speed(treadmillLevel)
 end
 
-function Formulas.MaxStamina(staminaLevel: number): number
+-- a vida de quem comprou tantos treinos e tem a base neste nível (sem dizer: 1)
+function Formulas.MaxStamina(staminaLevel: number, baseLevel: number?): number
 	local u = Config.Upgrades.Stamina
-	return u.Base + u.Per * staminaLevel
+	return u.Base + u.Per * staminaLevel + u.Level * math.max(0, (baseLevel or 1) - 1)
+end
+
+-- quanto tira o golpe de quem não é gente em quem tem esta vida: até a dos treinos, o de sempre; daí em diante, acompanha uma parte dela
+function Formulas.Blow(amount: number, maxStamina: number): number
+	local u = Config.Upgrades.Stamina
+	local old = u.Base + u.Per * u.Max
+	return amount * (1 + u.Follow * math.max(0, maxStamina / old - 1))
 end
 
 -- soma dos melhores pistões que cabem nas vagas
@@ -36378,6 +36389,7 @@ export type News = { Id: string, N: number? }
 -- a obra de cada passo do minério (o PlotBuilder e as peças P2_ a P4_ dos modelos): a madeira e a pedra têm três passos, os outros quatro
 local WORKS = { { "", "Shed", "Storey" }, { "Storey", "Back", "Roof" } }
 local USUAL = { "Storey", "Balcony", "Back", "Roof" }
+local ROOM = 4 -- o painel mostra até quatro novidades: a vida (+10 em todo nível) entra por último, onde couber
 
 local function income(level: number): News
 	return { Id = "Income", N = Config.Farm.Income[level] }
@@ -36400,6 +36412,9 @@ function LevelNews.Of(level: number, tier: number?): { News }
 	local loot = LevelRules.Loot(level)
 	if loot ~= LevelRules.Loot(level - 1) then
 		table.insert(out, { Id = "Loot", N = loot })
+	end
+	if level > 1 and #out < ROOM then
+		table.insert(out, { Id = "Life", N = Config.Upgrades.Stamina.Level })
 	end
 	return out
 end
@@ -64235,6 +64250,7 @@ return {
 		BASE_NEWS_Belt = "ESTEIRA NOVA",
 		BASE_NEWS_Income = "+{n}/s",
 		BASE_NEWS_Loot = "ROUBO x{n}",
+		BASE_NEWS_Life = "+{n} DE VIDA",
 		-- os minérios da base e das armas (Shared/LevelBook)
 		ORE_Madeira = "MADEIRA",
 		ORE_Pedra = "PEDRA",
@@ -66330,6 +66346,7 @@ return {
 		BASE_NEWS_Belt = "NEW TREADMILL",
 		BASE_NEWS_Income = "+{n}/s",
 		BASE_NEWS_Loot = "LOOT x{n}",
+		BASE_NEWS_Life = "+{n} HEALTH",
 		-- the ores of the base and the weapons (Shared/LevelBook)
 		ORE_Madeira = "WOOD",
 		ORE_Pedra = "STONE",
@@ -84395,7 +84412,7 @@ local function racing(player: any): boolean
 		or (Registry.Jail ~= nil and Registry.Jail.IsJailed(player))
 end
 
--- Tira fôlego de um jogador (attacker = nil: ambiente/segurança). Nocauteado ou protegido não toma dano.
+-- Tira fôlego de um jogador (attacker = nil: ambiente/segurança/polícia, que acompanham a vida dele: Formulas.Blow). Nocauteado ou protegido não toma dano.
 function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?, by: string?): boolean
 	if type(amount) ~= "number" or amount ~= amount or amount <= 0 then
 		return false
@@ -84414,6 +84431,9 @@ function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?, 
 	local escape = Registry.Escape
 	if (escape and escape.IsHidden(victim)) or racing(victim) then
 		return false -- escondido ou correndo com a capivara: ninguém o acerta
+	end
+	if not attacker then
+		amount = Formulas.Blow(amount, num(character, "MaxStamina", 0))
 	end
 	local stamina = math.max(0, num(character, "Stamina", 0) - amount)
 	character:SetAttribute("Stamina", stamina)
@@ -87423,7 +87443,7 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 		local walk = (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)
 		humanoid.WalkSpeed = race or Indoors.Cap(character, walk) -- dentro das lojas e da casa há um teto
 	elseif kind == "Stamina" then
-		local maxStamina = Formulas.MaxStamina(data.Stamina)
+		local maxStamina = Formulas.MaxStamina(data.Stamina, LevelRules.Level(data))
 		character:SetAttribute("MaxStamina", maxStamina)
 		character:SetAttribute("Stamina", maxStamina)
 	end
@@ -87475,6 +87495,7 @@ local function onBought(player: Player, kind: string, id: string?, data: any, pr
 		Economy.applyMovement(player, kind, data)
 	elseif kind == "Level" then
 		Economy.applyMovement(player, "Treadmill", data) -- as pernas também ganham um tantinho
+		Economy.applyMovement(player, "Stamina", data) -- e a vida: +10, e ela enche
 		if Registry.Analytics and Registry.Analytics.Log then
 			Registry.Analytics.Log(player, Config.Analytics.Level, LevelRules.Level(data), {})
 		end
@@ -118909,6 +118930,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
 local SpeedGate = require(ReplicatedStorage.Shared.SpeedGate)
 local GameFolder = script.Parent:WaitForChild("Game")
 local Registry = require(GameFolder.Registry)
@@ -119024,7 +119046,7 @@ local function onCharacter(player: Player, character: Model)
 	end
 	local profile = Registry.Data.Get(player)
 	local data = if profile then profile.Data else {}
-	local maxStamina = Formulas.MaxStamina(data.Stamina or 0)
+	local maxStamina = Formulas.MaxStamina(data.Stamina or 0, LevelRules.Level(data))
 
 	-- a esteira dá a velocidade (parte D, D-1); nível ruim ou ausente conta como 0 (TreadmillRules.Speed)
 	-- e a base, do nível 11 em diante, dá um tantinho a mais (SpeedGate.Legs): a mesma conta do Economy.applyMovement
@@ -123193,7 +123215,7 @@ end
 
 -- o desenho de cada novidade
 local ICONS: { [string]: string } = {
-	Shed = "mi_base", Storey = "mi_base", Balcony = "mi_base", Back = "mi_base", Roof = "mi_estrela", Wall = "cercado", Belt = "esteira", Income = "farm", Loot = "mi_golpes",
+	Shed = "mi_base", Storey = "mi_base", Balcony = "mi_base", Back = "mi_base", Roof = "mi_estrela", Wall = "cercado", Belt = "esteira", Income = "farm", Loot = "mi_golpes", Life = "folego",
 }
 
 local function chip(card: Instance, i: number): Chip

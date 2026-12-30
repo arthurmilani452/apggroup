@@ -1301,7 +1301,7 @@ Config.Combat = {
 	OwnerHomeMult = 0.5,
 	RegenTick = 0.25, -- de quanto em quanto tempo o servidor devolve fôlego (s)
 	CooldownSlack = 0.85, -- o servidor aceita o golpe com 85% do intervalo (jitter de rede)
-	SwapWait = 0.8, -- bateu com uma arma: com OUTRA, só depois de tanto (s). Sem isso, bazuca, escopeta e taco um atrás do outro derrubavam qualquer pessoa na hora
+	SwapWait = 1.0, -- bateu com uma arma: com OUTRA, só depois de tanto (s). Sem isso, bazuca, escopeta e taco um atrás do outro derrubavam qualquer pessoa na hora (era 0,8 até a vida subir com a base: em quem aguenta mais golpes, trocar voltava a ganhar da melhor arma)
 	AttackRate = 8, -- pedidos de ataque por segundo por jogador (o intervalo da arma é conferido depois)
 	RangeSlack = 1.5, -- folga no alcance corpo a corpo (studs; latência)
 	-- golpe e tiro atravessam peça com Transparency a partir disto (zonas, gatilhos e as caixas invisíveis da
@@ -1316,8 +1316,11 @@ Config.Combat = {
 }
 
 -- a Velocidade saiu (parte D, D-1): quem dá velocidade agora é a esteira (Config.Treadmill); o save antigo migra
+-- A vida (o fôlego): Base + Per por treino comprado + Level por nível da base acima do 1, de graça (dono, 30/12: "a vida tambem deveria aumentar mais"). Os
+-- treinos acabavam cedo, em 200, e dali até o nível 30 só as armas e a polícia subiam. Agora vai a 490. Follow = quem não é gente (polícia, seguranças,
+-- cachorro, laser) bate mais em quem passou de 200: a metade do que a vida cresceu, para ela aguentar mais sem a fuga virar passeio (Formulas.Blow)
 Config.Upgrades = {
-	Stamina = { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 },
+	Stamina = { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4, Level = 10, Follow = 0.5 },
 }
 
 -- A VELOCIDADE MÍNIMA para roubar (dono, 29/12: "para roubar os lugares a pessoa tinha que estar em tal velocidade"; contas no Shared/SpeedGate). Min =

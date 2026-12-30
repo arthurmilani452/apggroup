@@ -816,7 +816,7 @@ O dono: "verifique o jogo, veja se tem algum bug ou melhorias na economia, veloc
 | Uma pessoa, trocando de arma a cada golpe | na hora | 0,8 s |
 
 - **Decisão AC1: arma comprada nunca derruba mais devagar que o soco.** Chinelo 19 → 21; a Bazuca espera 1,6 s em vez de 3 s; a Lança-Rede tira 34 em vez de 16 (batia menos que o Chinelo). Nenhum preço mudou e ninguém perdeu nada.
-- **Decisão AC2: a mão é uma só** (`Config.Combat.SwapWait`, 0,8 s; `CombatRules.Ready`, no servidor e na tela). A espera era de cada arma: bazuca e escopeta, uma atrás da outra, derrubavam qualquer pessoa sem dar tempo de nada. A rede seguida do taco continua valendo.
+- **Decisão AC2: a mão é uma só** (`Config.Combat.SwapWait`, 0,8 s; 1 s desde que a vida sobe com a base; `CombatRules.Ready`, no servidor e na tela). A espera era de cada arma: bazuca e escopeta, uma atrás da outra, derrubavam qualquer pessoa sem dar tempo de nada. A rede seguida do taco continua valendo.
 - **Decisão AC3: ninguém bate no novato até a primeira entrega dele** (`CombatRules.Learning`), e ele também não bate em ninguém. Com o malote nas costas não dá para revidar, e a polícia, os seguranças e os rivais já poupavam quem está na lição; os outros jogadores, não. (Quantas vezes isso aconteceu não se sabe: não há registro.) Quem leva o cofre ou o tesouro de outra pessoa não entra nisso.
 - **Decisão AC4: todo degrau de minério se sente.** Do Aço (4) ao Diamante (8), cada um bate 3% mais rápido que o de antes, até 15% (`Config.Stars.WaitPerOre`; a conta é uma só, `Formulas.WeaponWait`, no servidor, na mira, na barra das armas, no gesto do golpe e na loja, que ganhou a barra da ESPERA embaixo do dano). O pente da Pistola encurta igual. Do 1 ao 3 nada mudou.
 - **Decisão AC5: golpe que acerta entra na hora, em qualquer alvo.** O policial, o segurança e o cachorro caem com os mesmos golpes, até 15% mais depressa no Diamante. Só o portão, o carro-forte e o DELEGADO ROBÔ compensam: cada golpe vale um pouco menos, e por segundo é igual.
@@ -1908,3 +1908,18 @@ uma pessoa de verdade, no celular dela. O preço dos outros degraus do Chinelo n
 
 **No ar desde 30/12 19:35 UTC** (o dono apertou "Publicar o conserto"): nenhum arquivo novo enviado ao Roblox, servidores reiniciados. Na versão escondida, antes de abrir: começo 35, guia 20,
 Ferro-Velho 62 e o jogo inteiro 310, sem falha. Voltar para a 433 não perde nada do save: não há campo novo.
+
+## A VIDA SOBE COM A BASE (30/12/2026, proposta montada numa cópia; falta o sim do dono)
+
+O dono pediu: "a vida tambem deveria aumentar mais tambem". Ela (o fôlego) ia de 100 a 200 em cinco treinos baratos e parava ali, no começo do jogo; as armas e a polícia seguiam subindo.
+
+| | começo | nível 5 (2 treinos) | nível 10 | nível 20 | nível 30 |
+|---|---|---|---|---|---|
+| Vida | 100 (igual) | 180 (era 140) | 290 (era 200) | 390 (era 200) | 490 (era 200) |
+| Cassetadas da polícia da última zona | 3 (igual) | 5 (eram 4) | 6 (eram 5) | 7 (eram 5) | 8 (eram 5) |
+| Tacos de alumínio de outra pessoa | 2 (igual) | 4 (eram 3) | 6 (eram 4) | 8 (eram 4) | 10 (eram 4) |
+
+- **Decisão VI1: +10 de vida por nível da base, de graça** (`Config.Upgrades.Stamina.Level`; `Formulas.MaxStamina`). Os treinos comprados continuam valendo +20 cada, por cima. Quem já joga recebe na hora que entrar: nada novo no save.
+- **Decisão VI2: quem não é gente acompanha a metade** (`Follow`, `Formulas.Blow`): polícia, seguranças, cachorro e laser batem mais em quem passou de 200. A pessoa aguenta mais, e a fuga não vira passeio.
+- **Decisão VI3: trocar de arma espera 1 s, não 0,8.** Com mais golpes por briga, trocar de arma voltava a derrubar mais rápido que a melhor delas.
+- A janela MINHA BASE mostra "+10 DE VIDA" entre as novidades do nível, quando sobra lugar (são no máximo quatro).
