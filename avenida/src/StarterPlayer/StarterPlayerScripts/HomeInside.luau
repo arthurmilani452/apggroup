@@ -44,6 +44,7 @@ local AssetIds = require(Shared:WaitForChild("AssetIds")) :: { [string]: string 
 local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local FloorLayout = require(Shared:WaitForChild("FloorLayout"))
+local ModelStore = require(Shared:WaitForChild("ModelStore"))
 local FloorRooms = require(Shared:WaitForChild("FloorRooms"))
 local Layout = require(Shared:WaitForChild("HomeLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
@@ -718,6 +719,8 @@ local function buildFloor(index: number, floor: number): Room?
 	local scene: Model = ready or simpleRoom(FloorRooms.Room(floor), frame)
 	if ready then
 		settle(scene, frame)
+	else
+		scene:SetAttribute("Simple", true)
 	end
 	scene.Name = "Cenario"
 	calm(scene, fresh.look.Glow)
@@ -745,6 +748,12 @@ local function discard(old: Room?)
 	end
 end
 
+-- montada com a sala simples, e o modelo dela chegou depois (Game/ModelFeed)?
+local function stale(old: Room): boolean
+	local scene = old.folder:FindFirstChild("Cenario")
+	return scene ~= nil and scene:GetAttribute("Simple") == true and ModelStore.Here(if old.floor then "AndarDentro" .. old.floor else "CasaDentro" .. old.level)
+end
+
 -- as malhas já vão chegando antes de a sala aparecer
 local function preload(fresh: Room?)
 	if fresh then
@@ -755,7 +764,7 @@ local function preload(fresh: Room?)
 end
 
 local function readyFloor(index: number, floor: number): Room?
-	if not (above and above.index == index and above.floor == floor and above.plot == plotOf(index)) then
+	if not (above and above.index == index and above.floor == floor and above.plot == plotOf(index) and not stale(above)) then
 		discard(above)
 		above = nil
 		above = buildFloor(index, floor)
@@ -766,7 +775,7 @@ end
 
 local function ready(index: number, level: number): Room?
 	local plot = plotOf(index)
-	if kept and kept.index == index and kept.level == level and kept.plot == plot then
+	if kept and kept.index == index and kept.level == level and kept.plot == plot and not stale(kept) then
 		return kept
 	end
 	discard(kept)
@@ -1221,6 +1230,9 @@ function HomeInside.Tick()
 	end
 	if not borrowed and not target.floor and target.level ~= levelOf(target.index) then -- comprou a casa nova: o salão novo aparece em volta
 		open(target.index, levelOf(target.index), true)
+		return
+	elseif not borrowed and stale(target) then -- o modelo dela chegou com a pessoa lá dentro
+		open(target.index, target.level, true, target.floor)
 		return
 	end
 	local still = UI.lessMotion() or lowGfx()

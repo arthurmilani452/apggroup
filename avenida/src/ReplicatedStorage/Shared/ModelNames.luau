@@ -40,6 +40,24 @@ local BEFORE: { [string]: string } = {
 }
 local GONE: { [string]: boolean } = { Quintal = true, BengalaDoce = true, VaralNatal = true } -- saíram do mapa (a versão de antes ainda os usa)
 
+-- O cenário: o servidor põe no mapa (Swaps, PlotBuilder) e a tela só vê a cópia que está lá; nenhuma tela pede estes. A primeira palavra do nome diz a turma
+-- (o carregamento_spec confere que nenhum módulo da tela usa uma destas)
+local SCENERY: { [string]: boolean } = {}
+for _, word in {
+	"Casa", "Arco", "Fachada", "Andar", "Predio", "Letreiro", "Sala", "Salao", "Trem", "Dentro", "Telhado", "Portao", "Portaria", "Muralha", "Mesao", "Vivo",
+	"Torre", "Rua", "Casinha", "Estante", "Balcao", "Montanha", "Arvore", "Painel", "Sebe", "Cabine", "Onibus", "Poste", "Trava", "Piso", "Ferro", "Vulcao",
+	"Roda", "Cerca", "Canteiro", "Carrossel", "Mansao", "Quiosque", "Guindaste", "Vitrine", "Quintal", "Poda", "Holograma", "Passarela", "Parquinho",
+	"Topiaria", "Estatua", "Totem", "Fonte", "Trampolim", "Cobertura", "Muro", "Varal", "Beco", "Palco", "Morro", "Chafariz", "Pier", "Lancha", "Veleiro",
+	"Moinho", "Barco", "Caminho", "Barraca", "Canto",
+} do
+	SCENERY[word] = true
+end
+-- destas turmas, os que a tela também desenha por conta dela (o salão da primeira casa, desde a primeira entrega)
+local SEEN = { ArcoIris = true, RuaBueiro = true, SebeFalsa = true, TremZ = true, CasaDentro1 = true, CasaDentro1En = true }
+-- os soltos que nenhuma tela pede; e a roupa solta dos cinco da casa (o corpo de reserva do GuardBody)
+local HIDDEN = { Andaime2 = true, Andaime3 = true, PorticoMurcho = true, PorticoMurchoChegada = true, DecodRaro = true, Capacete = true, MartelaoOuro = true }
+local STAFF = { "Neide$", "%lZe$", "Tonhao$", "Trovao$" }
+
 local ROBO = { DelegadoRobo = true, Rosquinha = true, BuracoPe = true, Rachadura = true } -- o robô do sábado (o mini e as peças dele moram nas casas: vão para todos)
 
 function ModelNames.Parse(name: string): (string?, string?)
@@ -51,8 +69,67 @@ function ModelNames.Parse(name: string): (string?, string?)
 	return if hex then string.upper(hex) else nil, nil
 end
 
+function ModelNames.Scenery(name: string): boolean
+	if HIDDEN[name] then
+		return true
+	end
+	for _, tail in STAFF do
+		if string.match(name, tail) then
+			return true
+		end
+	end
+	return SCENERY[string.match(name, "^%u%l+") or ""] == true and not SEEN[name] and not ModelNames.Late(name)
+end
+
+-- o que a tela só usa depois do começo: chega aos poucos, com a pessoa já jogando (Game/ModelFeed). Na ordem em que vão
+local LATE = {
+	-- a casa por dentro, dos outros níveis (os letreiros em inglês antes: a tela monta o salão quando o modelo dele chega), e a obra do próximo andar
+	"^CasaDentro[234]En$", "^CasaDentro[234]$", "^AndarDentro%d$", "^Andaime[BFLP]",
+	-- o que mora nela: a bancada do Zé Gazua, o Doutor Tatu, os achados, os cachorros, os estandartes; e o que se usa no corpo
+	"^MalaBancada$", "^ZeGazua$", "^DoutorTatu$", "^Mala%u%l+$", "^Gazua%u", "^Achado%u", "^Cao%u", "^EstandarteTesouro", "^TenisAsa$", "^CoroaAvenida$", "^CoroaCabeca$",
+	-- o que só aparece mais tarde: presentes, veículos, armas raras, bichos com junta, minijogos, corrida, cadeia, robô, roupas da loja
+	"^PomboCorreio$", "^Pac%u", "^Bic%u", "^Veic%u", "^Rara%u", "^Jogo%u", "^Portico[CL]", "^CapivaraJuiza$", "^PeruaCorrida$", "^Cela$", "^SargentoBigode$", "^Colher%u", "^Peca%u",
+	"^MiniDelegado$", "^Ouro%u", "^Caramelo[CPR]", "^Ninja%u", "^Vovo%u", "^Decod[CE]",
+}
+local late: { [string]: boolean } = {}
+
+function ModelNames.Late(name: string): boolean
+	local known = late[name]
+	if known == nil then
+		known = false
+		for _, pattern in LATE do
+			if string.match(name, pattern) then
+				known = true
+				break
+			end
+		end
+		late[name] = known
+	end
+	return known
+end
+
+-- os nomes que vão depois, na ordem do LATE
+function ModelNames.LateList(models: { [string]: any }): { string }
+	local list, place = {}, {}
+	for name in models do
+		if ModelNames.Late(name) then
+			for i, pattern in LATE do
+				if string.match(name, pattern) then
+					place[name] = i
+					break
+				end
+			end
+			table.insert(list, name)
+		end
+	end
+	table.sort(list, function(a, b)
+		return if place[a] ~= place[b] then place[a] < place[b] else a < b
+	end)
+	return list
+end
+
 function ModelNames.ServerOnly(name: string): boolean
-	return string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^EsteiraTema%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
+	return ModelNames.Scenery(name) or ModelNames.Late(name) or string.match(name, "^Esteira%d+$") ~= nil or string.match(name, "^EsteiraNova%d+$") ~= nil or string.match(name, "^EsteiraTema%d+$") ~= nil or string.match(name, "^Maquina%d+$") ~= nil
 		or BODIES[string.match(name, "^(%u%l%l)%u") or ""] == true or BANK[name] == true or string.match(name, "^CofraoPilha%u") ~= nil or string.match(name, "^CofraoRobo%u") ~= nil or ROBO[name] == true
 		or string.match(name, "^Pol2%u") ~= nil -- a tropa nova (Config.TroopLook)
 		or (string.match(name, "^Arma%u%a+%d$") ~= nil and string.match(name, "^ArmaSoco") == nil) -- os degraus das armas (a luva do Soco é cada tela que prende na mão)

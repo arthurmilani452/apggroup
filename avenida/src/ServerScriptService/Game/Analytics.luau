@@ -11,6 +11,8 @@
 	  Analytics.FirstRob(player, passo, segurou?) - "Seen" (a tela dela avisou: Remotes.FirstRob) | "Began" | "Quit" (segurou = por quanto tempo) | "Done" (o Shops)
 	O minuto depois da primeira entrega (Config.Analytics.Later): comprou a arma? roubou e entregou de novo? em quantos segundos? O laço do funil é quem olha.
 	  Analytics.Later(player, data)
+	Quanto a pessoa espera para jogar (Config.Analytics.Entry): do servidor até o jogo carregar, o filme começar e o botão aparecer.
+	  Analytics.Entry(player, passo, segundos?)
 	Sem nomes nem UserIds nos campos: só loja, zona, resultado e passo do tutorial.
 ]]
 
@@ -30,6 +32,7 @@ local A = Config.Analytics
 local joinedAt: { [Player]: number } = {} -- os.clock() da entrada nesta sessão
 local spawnedAt: { [Player]: number } = {} -- os.clock() do primeiro personagem (o jogador começou a jogar)
 local robbing: { [Player]: { [string]: string } } = {} -- o primeiro roubo: os passos já contados nesta visita, e o Device
+local entered: { [Player]: { [string]: boolean } } = {} -- os passos da entrada (Config.Analytics.Entry) que já contaram
 local robbedAt: { [Player]: number } = {} -- os.clock() do primeiro roubo
 local later: { [Player]: { [string]: any } | false } = {} -- depois da primeira entrega: At = quando foi, e os passos já contados; false = foi em outra visita
 local printed: { [string]: boolean } = {} -- Studio: um print por nome de evento
@@ -134,12 +137,30 @@ end
 
 -- a tela dela: o botão apareceu. De resto quem conta é o servidor
 function Analytics.OnSeen(player: Player, device: any)
+	if device == "Loaded" or device == "Film" or device == "Skip" then
+		if Registry.RateLimit.Allow(player, "Entry", A.Entry.Rate) then
+			Analytics.Entry(player, device)
+		end
+		return
+	end
 	local name = if type(device) == "string" then A.FirstRob.Devices[device] else nil
 	if name and Registry.RateLimit.Allow(player, "FirstRob", A.FirstRob.Rate) and not (robbing[player] and robbing[player].Device) then
 		robbing[player] = robbing[player] or {}
 		robbing[player].Device = name
 		Analytics.FirstRob(player, "Seen")
+		Analytics.Entry(player, "Seen")
 	end
+end
+
+-- quanto a pessoa esperou para jogar, passo a passo
+function Analytics.Entry(player: Player, step: string, seconds: number?)
+	local E, joined = A.Entry, joinedAt[player]
+	local told = entered[player] or {}
+	if not joined or not E.Steps[step] or told[step] then
+		return
+	end
+	entered[player], told[step] = told, true
+	Analytics.Log(player, E.Event, round(seconds or os.clock() - joined, A.SecondsStep), { passo = E.Steps[step] })
 end
 
 -- o próximo passo do funil. Quem já jogava antes do funil não conta: o painel só quer saber de gente nova
@@ -204,6 +225,7 @@ function Analytics.OnPlayerRemoving(player: Player)
 	joinedAt[player] = nil
 	spawnedAt[player] = nil
 	robbing[player] = nil
+	entered[player] = nil
 	if not joined then
 		return
 	end

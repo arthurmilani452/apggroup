@@ -18,6 +18,7 @@ return function(t)
 	for _, class in { "Instance", "Vector3", "CFrame", "Color3", "Enum" } do
 		env[class] = (roblox :: any)[class]
 	end
+	env.script.Parent.ModelStore = luau.load(t.readFile("avenida/src/ReplicatedStorage/Shared/ModelStore.luau"), { debugName = "ModelStore", environment = env })()
 	local W = luau.load(t.readFile("avenida/src/ReplicatedStorage/Shared/WeaponBuilder.luau"), { debugName = "WeaponBuilder", environment = env })()
 
 	local function colors(model): { [string]: number }

@@ -86,6 +86,7 @@ table.insert(SYSTEMS, "Hands") -- quem está com o dedo em qual botão: a tela d
 table.insert(SYSTEMS, "Crown")
 table.insert(SYSTEMS, "Tap")
 table.insert(SYSTEMS, "Treasures") -- os tesouros da frente da base: o Carry pergunta a ele na entrega, e o Economy quanto rendem
+table.insert(SYSTEMS, "ModelFeed") -- os modelos que a tela só usa mais tarde chegam com a pessoa já jogando: depois do Models, que os carrega
 table.insert(SYSTEMS, "Admin") -- o painel do dono: recado, banimento e VIP de presente, que ele soma ao comprado no Store
 table.insert(SYSTEMS, "Reset") -- resetar volta para casa: por último, porque desfaz o que os outros começaram (e o PlayerRemoving dele não solta nada)
 for _, name in SYSTEMS do

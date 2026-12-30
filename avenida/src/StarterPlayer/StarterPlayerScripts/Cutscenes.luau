@@ -319,6 +319,7 @@ end
 
 -- a câmera do jogador olhando para onde ele tem de ir agora, de trás dele (a distância é a do Roblox: daqui ele só tira a direção)
 Cutscenes.Toward = nil :: (() -> Vector3?)?
+Cutscenes.Entry = nil :: ((step: string) -> ())? -- quem quer saber que o filme da abertura começou ("Film") ou que a pessoa pulou ("Skip")
 local function toward(): CFrame?
 	local ask, root = Cutscenes.Toward, rootPart()
 	if not (ask and root) then
@@ -1282,7 +1283,15 @@ function Cutscenes.Title(onPlay: () -> ())
 			UI.label({ Name = "Texto", Size = UDim2.fromScale(1, 1), Text = Locale.T("OPENING_LAST"), TextScaled = false, TextSize = K.Size, StrokeThickness = 2.5 }),
 		})
 		UI.autoScale(caption)
-		local skip = skipButton(screen, finish)
+		local function count(step: string)
+			if Cutscenes.Entry then
+				pcall(Cutscenes.Entry, step)
+			end
+		end
+		local skip = skipButton(screen, function()
+			count("Skip")
+			finish()
+		end)
 		ready()
 		-- o relógio só anda com a tela de carregamento saindo da frente
 		local waited = 0
@@ -1297,6 +1306,7 @@ function Cutscenes.Title(onPlay: () -> ())
 		-- o boneco nasce já, na frente do caixa e escondido atrás da cena: quando ela chega lá, ninguém espera por ele
 		behind.Hold()
 		tell()
+		count("Film")
 		made.Play({
 			Base = behind.Hold,
 			Caption = function(on: boolean)

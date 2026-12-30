@@ -24,6 +24,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local HomeLayout = require(Shared:WaitForChild("HomeLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MalaRules = require(Shared:WaitForChild("MalaRules"))
+local ModelStore = require(Shared:WaitForChild("ModelStore"))
 local Rules = require(Shared:WaitForChild("TunnelRules"))
 local TunnelPose = require(Shared:WaitForChild("TunnelPose"))
 local FX = require(script.Parent:WaitForChild("FX"))
@@ -53,6 +54,7 @@ export type Hole = {
 }
 
 local hole: Hole? = nil -- o que está na tela
+local builtAt = 0 -- com quantas caixas de modelos ele foi montado (ModelStore.Stock)
 local kept: Hole? = nil -- o último montado, fora do mundo: voltar para a mesma casa não monta de novo
 local started = false
 
@@ -311,9 +313,10 @@ local function open(index: number)
 		return -- o Doutor Tatu só pega obra em casa de tijolo
 	end
 	local plots = Workspace:FindFirstChild("Plots")
-	if not (kept and kept.Index == index and kept.Plot == (plots and plots:FindFirstChild("Plot" .. index))) then
+	local stock = ModelStore.Stock() -- (chegaram mais modelos: o Tatu simples dá lugar ao de verdade)
+	if not (kept and kept.Index == index and kept.Plot == (plots and plots:FindFirstChild("Plot" .. index)) and builtAt == stock) then
 		scrap(kept)
-		kept = build(index)
+		kept, builtAt = build(index), stock
 	end
 	local target = kept
 	if not target then

@@ -47,7 +47,8 @@ Remotes.HomeGuards = make("RemoteFunction", "HomeGuards") -- jogador -> servidor
 Remotes.Arms = make("RemoteFunction", "Arms") -- jogador -> servidor: (arma, visual raro | "") -> (ok) veste um visual que já é dele; (arma, degrau) -> (existe?) manda o modelo daquele degrau para as telas
 Remotes.Bedtime = make("RemoteFunction", "Bedtime") -- jogador -> servidor: ("Open") -> o cartão do boa noite, ou nil | ("Ask") -> o convite pode aparecer? (Game/Bedtime)
 Remotes.Gfx = make("RemoteEvent", "Gfx") -- jogador -> servidor: (aparelho, degrau 0 a 2, à mão?) os gráficos leves que ligaram, para lembrar na próxima visita
-Remotes.FirstRob = make("RemoteEvent", "FirstRob") -- jogador -> servidor: ("Touch" | "Gamepad" | "Keyboard") o botão do primeiro roubo apareceu na tela dele (Game/Analytics)
+Remotes.FirstRob = make("RemoteEvent", "FirstRob") -- jogador -> servidor: ("Touch" | "Gamepad" | "Keyboard") o botão do primeiro roubo apareceu na tela dele; ("Loaded" | "Film" | "Skip") a entrada (Game/Analytics)
+Remotes.ModelFeed = make("RemoteEvent", "ModelFeed") -- jogador -> servidor: (n) já guardei a caixa n de modelos, manda outra; 0 = pode começar (Game/ModelFeed)
 Remotes.Reset = make("RemoteEvent", "Reset") -- jogador -> servidor: () o "Redefinir" do menu do Roblox: voltar para a base (Game/Reset)
 Remotes.Gifts = make("RemoteFunction", "Gifts") -- jogador -> servidor: (número do presente) -> (ok, { items, k }?) os presentes por tempo de jogo
 -- jogador -> servidor: ("State" | "Create" | "Invite" | "Answer" | "Leave" | "Kick" | "NoInvite", ...) -> (ok, reasonKey?, args?, estado) a quadrilha

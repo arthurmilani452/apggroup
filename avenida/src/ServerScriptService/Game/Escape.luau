@@ -32,6 +32,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ModelStore = require(ReplicatedStorage.Shared.ModelStore)
 local EscapeRules = require(ReplicatedStorage.Shared.EscapeRules)
 local StoreRules = require(ReplicatedStorage.Shared.StoreRules)
 local PoliceRules = require(ReplicatedStorage.Shared.PoliceRules)
@@ -315,8 +316,7 @@ end
 ---------------------------------------------------------------------
 
 local function template(name: string): Model?
-	local folder = ReplicatedStorage:FindFirstChild("Models3D")
-	local model = folder and folder:FindFirstChild(name)
+	local model = ModelStore.Find(name)
 	return if model and model:IsA("Model") then model else nil
 end
 

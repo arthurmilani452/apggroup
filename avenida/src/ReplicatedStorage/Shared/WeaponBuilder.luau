@@ -15,7 +15,7 @@
 	prende na mão (WeaponFX), e ela não é uma ferramenta.
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ModelStore = require(script.Parent.ModelStore)
 
 local WeaponBuilder = {}
 
@@ -87,20 +87,9 @@ local function weldAll(model: Model, root: BasePart)
 	end
 end
 
--- o modelo do Blender com esse nome: o que todas as telas têm ou, no servidor, o que fica guardado só nele (os degraus: ModelNames.ServerOnly)
-local function sourceOf(name: string): Instance?
-	local folder = ReplicatedStorage:FindFirstChild("Models3D")
-	local found = folder and folder:FindFirstChild(name)
-	if not found and string.match(name, "^Arma%u") then
-		local hidden = game:GetService("ServerStorage"):FindFirstChild("Models3D") -- (na tela de um jogador ele é sempre vazio)
-		found = hidden and hidden:FindFirstChild(name)
-	end
-	return found
-end
-
 -- Usa um modelo 3D importado (Models3D) no lugar das peças, se existir
 local function try3D(id: string, holder: Model, length: number, center: CFrame): boolean
-	local source = sourceOf(id)
+	local source = ModelStore.Find(id)
 	if not source then
 		return false
 	end

@@ -14,7 +14,7 @@ local task = require("@lune/task")
 
 local SCREENS, SHARED = "StarterPlayer/StarterPlayerScripts/", "ReplicatedStorage/Shared/"
 -- os de verdade que mexem com Instance; o resto é de mentira ou vem do `load`
-local REAL: { [string]: string } = { GiftScene = SCREENS, RareScene = SCREENS, MalaModel = SCREENS, PrizeWords = SCREENS, StageSpot = SCREENS, WeaponBuilder = SHARED }
+local REAL: { [string]: string } = { GiftScene = SCREENS, RareScene = SCREENS, MalaModel = SCREENS, PrizeWords = SCREENS, StageSpot = SCREENS, WeaponBuilder = SHARED, ModelStore = SHARED }
 local CFrame, Vector3, Vector2, Color3, Enum = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.Color3, roblox.Enum
 
 local function signal(): any
@@ -354,6 +354,7 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 	local services: { [string]: any } = {
 		Workspace = proxy, GuiService = gui, ProximityPromptService = prompts,
 		Players = { LocalPlayer = w.me.Player, GetPlayers = function() return people end },
+		ServerStorage = { FindFirstChild = function() return nil end },
 		ReplicatedStorage = { FindFirstChild = function() return nil end, WaitForChild = function() return { WaitForChild = function(_, name) return name end } end },
 	}
 	screen = function(name: any): any
@@ -367,7 +368,7 @@ return function(readFile: (string) -> string, load: (string) -> any, spec: any?)
 			return load(name)
 		end
 		local env = setmetatable({
-			script = { Parent = { WaitForChild = function(_, k) return k end } }, workspace = proxy, require = screen, Instance = { new = new },
+			script = { Parent = setmetatable({ WaitForChild = function(_, k) return k end }, { __index = function(_, k) return k end }) }, workspace = proxy, require = screen, Instance = { new = new },
 			game = { GetService = function(_, service) return services[service] or error(name .. " pediu o serviço " .. service) end },
 			CFrame = CFrame, Vector3 = Vector3, Vector2 = Vector2, Color3 = Color3, Enum = Enum, UDim2 = roblox.UDim2, UDim = roblox.UDim, NumberRange = roblox.NumberRange,
 			NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence,

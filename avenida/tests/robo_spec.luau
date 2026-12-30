@@ -523,15 +523,15 @@ return function(t)
 		end
 		t.check(spots.Mouth[1] < -5 and spots.Mouth[2] < 7.5, name .. ": a boca fica na ponta do braço esquerdo")
 	end
-	-- os modelos de evento ficam no servidor até a hora; o mini e as peças, que moram nas casas, vão para todos
+	-- os modelos de evento ficam no servidor até a hora; o mini e as peças, que moram nas casas, chegam a todas as telas com a pessoa já jogando
 	local Names = t.require("ReplicatedStorage/Shared/ModelNames")
 	for _, name in C.Lend do
-		t.check(Names.ServerOnly(name), name .. ": só com o robô")
+		t.check(Names.ServerOnly(name) and not Names.Late(name), name .. ": só com o robô")
 	end
 	t.eq(#C.Lend, 4, "o robô, a rosquinha e os dois buracos")
-	t.check(not Names.ServerOnly(C.Look.Mini), "o mini vai para todos")
+	t.check(Names.Late(C.Look.Mini), "o mini vai para todos")
 	for _, name in C.Parts do
-		t.check(not Names.ServerOnly("Peca" .. name), "a peça " .. name)
+		t.check(Names.Late("Peca" .. name), "a peça " .. name)
 	end
 	local rest, there, later = Pose.Mini(-1, 0, 0, H.Salute), Pose.Mini(H.Salute * 0.6, 0, 0, H.Salute), Pose.Mini(H.Salute + 0.01, 0, 0, H.Salute)
 	t.check(rest.Cassetete == nil and later.Cassetete == nil and math.abs(rest.OmbroD[1] - later.OmbroD[1]) < 0.01, "o mini em pé, antes e depois")

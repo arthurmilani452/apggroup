@@ -33,6 +33,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ModelStore = require(ReplicatedStorage.Shared.ModelStore)
 local Crew = require(ReplicatedStorage.Shared.Crew)
 local Strings = require(ReplicatedStorage.Shared.Strings)
 local CraftedBody = require(script.Parent.CraftedBody)
@@ -351,12 +352,11 @@ end
 -- A que não chegou (asset lento ou com erro) fica de fora, sem aviso: o pedaço feito por código fica no lugar dela
 local function wearGear(model: Model, folder: Folder, look: any): ({ [string]: boolean }, { [string]: boolean })
 	local worn, covered = {}, {}
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	if not (models and type(look.Gear) == "table") then
+	if type(look.Gear) ~= "table" then
 		return worn, covered
 	end
 	for _, name in look.Gear do
-		local template = models:FindFirstChild(name)
+		local template = ModelStore.Find(name)
 		if template then
 			local ok, result = pcall(weldGear, folder, model, name, template)
 			if not ok then
@@ -621,10 +621,9 @@ end
 -- a roupa dos cinco da casa (Outfit "House"), no R15 ou no corpo de blocos: cada peça de look.Gear do Blender, ou a versão simples dela
 local function dressHouse(model: Model, folder: Folder, look: any)
 	local covered = {}
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
 	local head = model:FindFirstChild("Head")
 	for _, name in look.Gear do
-		local template = models and models:FindFirstChild(name)
+		local template = ModelStore.Find(name)
 		for _, place in placesOf(model, name) do
 			local worn = false
 			if template then
@@ -1029,8 +1028,7 @@ function GuardBody.Build(name: string, kind: string, index: number, crew: string
 	elseif not ok then
 		warn("[GuardBody] o boneco de " .. (crew or kind) .. " não montou (fica o de sempre):", body)
 	end
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	local template = models and models:FindFirstChild(kind)
+	local template = ModelStore.Find(kind)
 	if template and template:IsA("Model") and template:FindFirstChild("HumanoidRootPart") then
 		local clone = template:Clone()
 		clone.Name = name

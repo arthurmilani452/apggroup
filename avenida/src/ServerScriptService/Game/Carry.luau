@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local BagRules = require(ReplicatedStorage.Shared.BagRules)
 local Config = require(ReplicatedStorage.Shared.Config)
+local ModelStore = require(ReplicatedStorage.Shared.ModelStore)
 local CarryRules = require(ReplicatedStorage.Shared.CarryRules)
 local CofraoRules = require(ReplicatedStorage.Shared.CofraoRules)
 local Drops = require(ReplicatedStorage.Shared.Drops)
@@ -122,8 +123,7 @@ local function makeItemModel(m: any): (Model?, BasePart?)
 	if type(name) ~= "string" then
 		return nil, nil
 	end
-	local folder = ReplicatedStorage:FindFirstChild("Models3D")
-	local template = folder and folder:FindFirstChild(name)
+	local template = ModelStore.Find(name)
 	if not (template and template:IsA("Model")) then
 		return nil, nil
 	end
@@ -150,8 +150,7 @@ local function makeBag(anchored: boolean, m: any?, torso: Vector3?): (Model, Bas
 	if itemModel then
 		model, body = itemModel, itemBody
 	else
-		local folder = ReplicatedStorage:FindFirstChild("Models3D")
-		local template = folder and folder:FindFirstChild("Malote")
+		local template = ModelStore.Find("Malote")
 		if template and template:IsA("Model") then
 			model = template:Clone()
 			body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)

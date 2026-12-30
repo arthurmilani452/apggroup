@@ -25,6 +25,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ModelStore = require(ReplicatedStorage.Shared.ModelStore)
 local HomeLayout = require(ReplicatedStorage.Shared.HomeLayout)
 local HomeRules = require(ReplicatedStorage.Shared.HomeRules)
 local LevelRules = require(ReplicatedStorage.Shared.LevelRules)
@@ -566,8 +567,7 @@ end
 
 -- o cenário do Blender daquele nível carregou? sem ele a tela mostra o salão simples (HomeRooms), que não tem esses móveis: um corpo ali seria invisível
 local function furnished(level: number): boolean
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	return models ~= nil and models:FindFirstChild("CasaDentro" .. level) ~= nil
+	return ModelStore.Find("CasaDentro" .. level) ~= nil
 end
 
 -- o nível da casa: a tela troca o cenário pelo atributo; aqui trocam os corpos dos móveis grandes

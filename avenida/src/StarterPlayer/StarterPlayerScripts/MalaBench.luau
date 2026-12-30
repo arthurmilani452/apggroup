@@ -26,6 +26,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local HomeLayout = require(Shared:WaitForChild("HomeLayout"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local MalaPose = require(Shared:WaitForChild("MalaPose"))
+local ModelStore = require(Shared:WaitForChild("ModelStore"))
 local MalaRules = require(Shared:WaitForChild("MalaRules"))
 local HomeInside = require(script.Parent:WaitForChild("HomeInside"))
 local MalaModel = require(script.Parent:WaitForChild("MalaModel"))
@@ -63,6 +64,7 @@ export type Bench = {
 }
 
 local bench: Bench? = nil -- a que está na tela
+local builtAt = 0 -- com quantas caixas de modelos ela foi montada (ModelStore.Stock)
 local kept: Bench? = nil -- a última montada, fora do mundo: voltar para a mesma casa não monta de novo
 local started = false
 
@@ -407,9 +409,10 @@ end
 local function open(index: number)
 	close()
 	local plots = Workspace:FindFirstChild("Plots")
-	if not (kept and kept.Index == index and kept.Plot == (plots and plots:FindFirstChild("Plot" .. index))) then
+	local stock = ModelStore.Stock() -- (chegaram mais modelos: a bancada simples dá lugar à de verdade)
+	if not (kept and kept.Index == index and kept.Plot == (plots and plots:FindFirstChild("Plot" .. index)) and builtAt == stock) then
 		scrap(kept)
-		kept = build(index)
+		kept, builtAt = build(index), stock
 	end
 	local target = kept
 	if not target then

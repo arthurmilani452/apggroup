@@ -28,6 +28,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ModelStore = require(ReplicatedStorage.Shared.ModelStore)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Rules = require(ReplicatedStorage.Shared.NatalRules)
 local Registry = require(script.Parent.Registry)
@@ -196,8 +197,7 @@ end
 
 -- o modelo está em Models3D, com peças? (o Init do Models já terminou; quem chegar depois não conta)
 local function ready(name: string): boolean
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	local template = models and models:FindFirstChild(name)
+	local template = ModelStore.Find(name)
 	return template ~= nil and template:IsA("Model") and template:FindFirstChildWhichIsA("BasePart", true) ~= nil
 end
 

@@ -28,9 +28,11 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ModelStore = require(ReplicatedStorage.Shared.ModelStore)
 local CullRules = require(ReplicatedStorage.Shared.CullRules)
 
 local Swaps = {}
@@ -38,14 +40,14 @@ local Swaps = {}
 -- âncoras sem modelo ainda: nome do modelo -> âncoras
 local waiting: { [string]: { Model } } = {}
 
-local function modelsFolder(): Folder
-	local found = ReplicatedStorage:FindFirstChild("Models3D")
+local function modelsFolder(place: Instance): Folder
+	local found = place:FindFirstChild("Models3D")
 	if found and found:IsA("Folder") then
 		return found
 	end
 	local created = Instance.new("Folder")
 	created.Name = "Models3D"
-	created.Parent = ReplicatedStorage
+	created.Parent = place
 	return created
 end
 
@@ -252,12 +254,11 @@ local function swap(anchor: Model, template: Instance)
 end
 
 function Swaps.Init()
-	local folder = modelsFolder()
 	for _, d in Workspace:GetDescendants() do
 		if d:IsA("Model") and d:GetAttribute("Swapped") ~= true then
 			local name = d:GetAttribute("Model3D")
 			if type(name) == "string" then
-				local template = folder:FindFirstChild(name)
+				local template = ModelStore.Find(name)
 				if template then
 					swap(d, template)
 				else
@@ -267,21 +268,25 @@ function Swaps.Init()
 			end
 		end
 	end
-	-- modelo que chega depois: troca quando entrar (adiado um quadro, o Models ainda pinta o modelo logo depois do Parent)
-	folder.ChildAdded:Connect(function(template: Instance)
-		task.defer(function()
-			local list = waiting[template.Name]
-			if not list or template.Parent ~= folder then
-				return
-			end
-			waiting[template.Name] = nil
-			for _, anchor in list do
-				if anchor.Parent and anchor:GetAttribute("Swapped") ~= true then
-					swap(anchor, template)
+	-- modelo que chega depois: troca quando entrar (adiado um quadro, o Models ainda pinta o modelo logo depois do Parent). O cenário entra na pasta do
+	-- servidor; o que as telas também usam, na delas
+	for _, place in { ReplicatedStorage :: Instance, ServerStorage } do
+		local folder = modelsFolder(place)
+		folder.ChildAdded:Connect(function(template: Instance)
+			task.defer(function()
+				local list = waiting[template.Name]
+				if not list or template.Parent ~= folder then
+					return
 				end
-			end
+				waiting[template.Name] = nil
+				for _, anchor in list do
+					if anchor.Parent and anchor:GetAttribute("Swapped") ~= true then
+						swap(anchor, template)
+					end
+				end
+			end)
 		end)
-	end)
+	end
 end
 
 return Swaps

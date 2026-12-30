@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ModelStore = require(ReplicatedStorage.Shared.ModelStore)
 
 local RankingStatue = {}
 
@@ -95,8 +96,7 @@ local function simple(): Model
 end
 
 local function crown(parent: Instance, at: CFrame, scale: number)
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
-	local template = models and models:FindFirstChild("Coroa")
+	local template = ModelStore.Find("Coroa")
 	if template and template:IsA("Model") then
 		local clone = template:Clone()
 		local pivot = clone:FindFirstChild("Pivot", true)

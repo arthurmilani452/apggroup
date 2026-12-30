@@ -12,7 +12,7 @@
 	Nenhuma peça colide, pesa ou entra em consulta.
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ModelStore = require(script.Parent.ModelStore)
 
 local Costume = {}
 
@@ -278,7 +278,6 @@ function Costume.Wear(character: Model, id: string?, trying: boolean?)
 	local folder = Instance.new("Folder")
 	folder.Name = name
 	folder:SetAttribute("Id", id)
-	local models = ReplicatedStorage:FindFirstChild("Models3D")
 	for member, piece in pieces do
 		local ref = REF[member] or REF.Limb
 		local limb = character:FindFirstChild(member)
@@ -295,7 +294,7 @@ function Costume.Wear(character: Model, id: string?, trying: boolean?)
 			elseif member == "Head" and limb.Size.X > limb.Size.Y * 1.5 then
 				k = Vector3.one -- a cabeça do boneco antigo é uma peça de 2 x 1 com a malha redonda por cima
 			end
-			local template = models and models:FindFirstChild(piece)
+			local template = ModelStore.Find(piece)
 			if not (template and fromModel(folder, limb, template, base, k)) then
 				fromShapes(folder, limb, piece, base, k)
 			end

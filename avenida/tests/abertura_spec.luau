@@ -57,7 +57,7 @@ return function(t)
 	t.check(TC.LoadWait + O.Prepare + 2 < Config.Plots.TitleTimeout, "quem manda nascer é a cena")
 	t.check(caixa + O.Shots[#O.Shots].Swap >= 7, "ele tem tempo de nascer antes da troca")
 	local cuts = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Cutscenes.luau")
-	t.check(string.find(cuts, "behind.Hold()\n\t\ttell()\n\t\tmade.Play({", 1, true) ~= nil, "o aviso sai antes do primeiro quadro, com o boneco já escondido")
+	t.check(string.find(cuts, "behind.Hold()\n\t\ttell()\n\t\tcount(\"Film\")\n\t\tmade.Play({", 1, true) ~= nil, "o aviso sai antes do primeiro quadro, com o boneco já escondido")
 
 	-- os quadros em ordem, sem buraco
 	local seen, order = {}, {}

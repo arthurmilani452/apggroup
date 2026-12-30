@@ -83,7 +83,7 @@ return function(t)
 				return makeRig(desc)
 			end },
 			ReplicatedStorage = {
-				Shared = { Config = "Config", Crew = "Crew", Strings = "Strings" },
+				Shared = { Config = "Config", Crew = "Crew", Strings = "Strings", ModelStore = "ModelStore" },
 				FindFirstChild = function(_, name)
 					return if name == "Models3D" then models else nil
 				end,
@@ -99,6 +99,9 @@ return function(t)
 				require = function(name)
 					if name == "CraftedBody" or name == "PoliceBody" or name == "BeastBody" then
 						return {} -- (aqui é o corpo de reserva: o feito no Blender, da ficha KeeperLook, é do bonecos_spec)
+					end
+					if name == "ModelStore" then
+						return { Find = function(which) return if models then models:FindFirstChild(which) else nil end }
 					end
 					return if name == "Config" then setmetatable({ KeeperLook = false } :: any, { __index = Config }) elseif name == "Strings" then Strings elseif name == "Crew" then t.require("ReplicatedStorage/Shared/Crew") else error("require " .. tostring(name))
 				end,

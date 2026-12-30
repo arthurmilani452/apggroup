@@ -13,10 +13,10 @@
 	      puppet.Model, puppet.Middle e puppet.Size (o meio e o tamanho da caixa, vistos da origem)
 	  • RideModel.NAME                                 como ele se chama dentro do personagem
 ]]
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(script.Parent.Config)
+local ModelStore = require(script.Parent.ModelStore)
 local RideMovesKit = require(script.Parent.RideMovesKit)
 
 local RideModel = { NAME = "Veiculo" }
@@ -44,8 +44,7 @@ end
 
 function RideModel.New(id: string, scale: number?): (Model, CFrame)
 	local ride = Config.Rides.List[id]
-	local folder = ReplicatedStorage:FindFirstChild("Models3D")
-	local from = folder and folder:FindFirstChild(if ride then ride.Model else "Veic" .. id)
+	local from = ModelStore.Find(if ride then ride.Model else "Veic" .. id)
 	local model = if from and from:IsA("Model") then from:Clone() else blocks(id)
 	if scale and scale ~= 1 then
 		model:ScaleTo(model:GetScale() * scale)

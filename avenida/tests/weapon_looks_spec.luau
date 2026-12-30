@@ -15,7 +15,7 @@ local BASE = {
 return function(t)
 	luau.load(fs.readFile("avenida/tools/preview/plotshim.luau"), { debugName = "plotshim" })() -- empresta o Model:ScaleTo, que o Lune não tem
 	local models = nil :: any
-	local env = { game = { GetService = function()
+	local env: any = { script = { Parent = {} }, require = function(m) return m end, game = { GetService = function()
 		return { FindFirstChild = function(_, name)
 			return if name == "Models3D" then models else nil
 		end }
@@ -23,6 +23,7 @@ return function(t)
 	for _, class in { "Instance", "Vector3", "CFrame", "Color3", "Enum" } do
 		(env :: any)[class] = (roblox :: any)[class]
 	end
+	env.script.Parent.ModelStore = luau.load(t.readFile("avenida/src/ReplicatedStorage/Shared/ModelStore.luau"), { debugName = "ModelStore", environment = env })()
 	local W = luau.load(t.readFile("avenida/src/ReplicatedStorage/Shared/WeaponBuilder.luau"), { debugName = "WeaponBuilder", environment = env })()
 	local rows = {}
 	for _, row in serde.decode("json", t.readFile("avenida/art/blender/out/models.json")) do

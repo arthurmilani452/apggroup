@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Locale = require(Shared:WaitForChild("Locale"))
+local ModelStore = require(Shared:WaitForChild("ModelStore"))
 local FX = require(script.Parent:WaitForChild("FX"))
 local Juice = require(script.Parent:WaitForChild("Juice"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -156,7 +157,7 @@ end
 local function dress(who: Player, character: Model, count: number)
 	local busy, names = dressed(character)
 	local look = worn[who]
-	if look and look.character == character and look.count == count and look.dressed == names and look.folder.Parent == character then
+	if look and look.character == character and look.count == count and look.dressed == names and look.stock == ModelStore.Stock() and look.folder.Parent == character then
 		return
 	end
 	takeOff(who)
@@ -179,7 +180,7 @@ local function dress(who: Player, character: Model, count: number)
 		sparkle = e
 	end
 	folder.Parent = character
-	worn[who] = { character = character, count = count, dressed = names, folder = folder, sparkle = sparkle }
+	worn[who] = { character = character, count = count, dressed = names, stock = ModelStore.Stock(), folder = folder, sparkle = sparkle }
 end
 
 function GoldLook.Scan(eye: Vector3?)

@@ -21,6 +21,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local Locale = require(Shared:WaitForChild("Locale"))
 local TreadmillRules = require(Shared:WaitForChild("TreadmillRules"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+Remotes:WaitForChild("FirstRob"):FireServer("Loaded") -- o jogo chegou inteiro: só para a conta de quanto a pessoa espera (Game/Analytics)
 
 local Toy = require(script.Parent:WaitForChild("Toy"))
 local UI = require(script.Parent:WaitForChild("UIKit"))
@@ -735,12 +736,25 @@ local function sendTitleDone()
 	Remotes:WaitForChild("TitleDone"):FireServer()
 end
 do
+	Cutscenes.Entry = function(step: string) -- o filme começou, ou a pessoa pulou (a mesma conta)
+		Remotes:WaitForChild("FirstRob"):FireServer(step)
+	end
 	local titleOk, titleErr = pcall(Cutscenes.Title, sendTitleDone)
 	if not titleOk then
 		warn("[ClientMain] título falhou:", titleErr)
 		sendTitleDone()
 	end
 end
+
+-- os modelos que só aparecem mais tarde chegam aos poucos, depois da abertura
+task.spawn(function()
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("ModelFeed")) :: any).Start()
+	end)
+	if not ok then
+		warn("[ClientMain] ModelFeed falhou:", err)
+	end
+end)
 
 -- HUD e filtro de prompts separados: um que falha não congela o outro
 do
