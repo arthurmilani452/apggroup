@@ -2897,7 +2897,7 @@ Config.Opening = {
 	Note = { 1.5, 0.09, 0.8 },
 	Shots = {
 		{ -- o letreiro: a imagem da tela de carregamento, agora viva; a câmera passa por baixo dele e atravessa a avenida inteira num fôlego
-			Id = "letreiro", Time = 2.2, Still = 0, Wail = { { 0, 0, 1 }, { 1.2, 0, 1 }, { 2.2, 0.8, 1 } }, Shake = 0.03, Sounds = { { 0.25, "Flight" } },
+			Id = "letreiro", Time = 2.2, Still = 0, Wail = { { 0, 0, 1 }, { 1.2, 0, 1 }, { 2.2, 0.8, 1 } }, Shake = 0.03, Sounds = { { 0.37, "Flight", 1.43 } },
 			Camera = {
 				{ 0, { 10, 3.4, -3.5 }, { 46, 19.5, 0.6 }, 70, 0 },
 				{ 0.25, { 10.6, 3.45, -3.4 }, { 46.4, 19.3, 0.6 }, 70, 0 },

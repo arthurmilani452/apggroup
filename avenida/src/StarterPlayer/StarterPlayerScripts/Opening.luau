@@ -963,7 +963,7 @@ function Opening.Prepare(budget: number, lens: number?): any?
 		for i, sound in shot.Sounds or {} do
 			if t >= sound[1] and not played[i] then
 				played[i] = true
-				FX.Sound(sound[2])
+				FX.Sound(sound[2], nil, nil, sound[3]) -- (o terceiro: quantas vezes mais rápido)
 			end
 		end
 		local call = if type(shot.Wail) == "table" then Rules.Curve(shot.Wail, t, 2) else { shot.Wail or 0, 1 } -- volume e tom

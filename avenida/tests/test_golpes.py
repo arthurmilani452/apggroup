@@ -93,11 +93,18 @@ def test_the_flight_follows_the_camera():
     """O vento do voo: quase nada enquanto o letreiro aparece, forte no meio da avenida, e parado quando a cena corta para a Joalheria."""
     config = _read("Config.luau")
     shot = config[config.index('Id = "letreiro", Time = '):]
-    starts = float(re.search(r'\{ ([\d.]+), "Flight" \}', shot).group(1))
+    starts, speed = map(float, re.search(r'\{ ([\d.]+), "Flight", ([\d.]+) \}', shot).groups())
     x = golpes.SOUNDS["voo"]()
     strong = lambda a, b: float(np.sqrt(np.mean(x[int(a * make.RATE): int(b * make.RATE)] ** 2)))
     assert strong(0, 0.3) < 0.25 * strong(1.2, 2.3) and strong(2.85, 3.0) < 0.35 * strong(1.2, 2.3)
-    assert abs(starts + 2.6 - float(re.search(r'Time = ([\d.]+)', shot).group(1))) < 0.35  # acaba junto com o quadro
+    assert abs(starts + 2.6 / speed - float(re.search(r'Time = ([\d.]+)', shot).group(1))) < 0.2  # acaba junto com o quadro
+    # e cada "vup" do som cai quando a câmera passa pelo arco (x no mapa: o letreiro da praça e as entradas das zonas)
+    keys = [tuple(map(float, k)) for k in re.findall(r"\{ ([\d.]+), \{ ([\d.]+), [\d.]+, -?[\d.]+ \}", shot[:shot.index("Actors")])]
+    was = [(0, 10), (0.5, 10.6), (1.05, 34), (1.35, 72), (2.7, 860), (3.1, 1112)]  # a câmera para a qual o som foi feito (começava em 0,5 s)
+    assert [x for _, x in keys] == [x for _, x in was]
+    for at in (0.69, 1.36, 1.71, 2.05, 2.43):
+        x = np.interp(at + 0.5, [t for t, _ in was], [x for _, x in was])
+        assert abs(np.interp(x, [x for _, x in keys], [t for t, _ in keys]) - (starts + at / speed)) < 0.06, at
 
 
 def test_the_golden_biscuit_follows_the_scene():

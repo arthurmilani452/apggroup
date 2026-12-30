@@ -131,7 +131,8 @@ def build_script():
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
         "local CLIENT_SOURCES = " + game_check.lua_list([("ModelFeed", client)]),
-        museum_check.HEAD, BODY,
+        # (o museum_check monta os golpes grandes de novo e tira os do mapa; aqui o mapa é o de verdade, com o Banco)
+        screens_check.swap(museum_check.HEAD, ', Workspace:FindFirstChild("BigHeists") }', " }", "museum_check"), BODY,
     ])
 
 
