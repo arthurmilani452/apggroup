@@ -2,11 +2,10 @@
 	Opening (ModuleScript em StarterPlayer > StarterPlayerScripts): a cena de abertura, uma vez só, para quem entra pela primeira vez
 	(Config.Opening; as contas no Shared/OpeningRules; quem chama, e cuida do Pular, da legenda, do boneco de verdade e dos prazos, é o
 	Cutscenes.Title). A fuga da polícia: a câmera da tela de carregamento passa por baixo do letreiro aceso e atravessa a avenida, ele sai da
-	joalheria com o saco, foge, a casca de banana roda uma viatura, o helicóptero caça, ele some no bueiro, sai na frente da Pastelaria, entra
-	correndo, faz a festa na frente do caixa ("só mais um roubo…"), e a câmera sobe nas costas dele até virar a do jogo: é a pessoa, já no roubo. É sempre no mesmo fim de tarde; a hora de verdade volta aos poucos depois do fim.
+	joalheria com o saco, a casca de banana roda uma viatura, ele entra correndo na Pastelaria, faz a festa na frente do caixa ("só mais um roubo…"), e a câmera sobe nas costas dele até virar a do jogo: é a pessoa, já no roubo. É sempre no mesmo fim de tarde; a hora de verdade volta aos poucos depois do fim.
 	Só na tela deste jogador: nada vai ao servidor por aqui e nada muda no save. Os atores são cópias (o avatar de quem joga, com a máscara de
 	ladrão, e os policiais) guardadas numa pasta própria; o mapa é o de verdade, só com a porta das duas lojas aberta enquanto dura.
-	Os policiais são três pessoas diferentes (Config.Opening.Crew), dos corpos que o servidor deixa prontos (ReplicatedStorage.PoliceBodies) ou, sem eles, dos que
+	Os policiais são pessoas diferentes (Config.Opening.Crew), dos corpos que o servidor deixa prontos (ReplicatedStorage.PoliceBodies) ou, sem eles, dos que
 	estão na rua: cada um com a cara de bravo, piscando, e com a corrida dele (Shared/PoliceClips; as contas passam na frente da fila do ClipCook, antes da cena).
 	O boneco que não é do Blender corre com a animação do Roblox; sem policial nenhum, um corpo de rua de farda azul e quepe faz o papel.
 	  Opening.Dusk(ligado, segundos?)        o fim de tarde da cena e do título: segura a hora e as luzes acesas; desligado, as duas voltam ao
@@ -25,7 +24,8 @@
 	  scene.Clear(segundos?)                 desfaz tudo; pode chamar a qualquer hora, quantas vezes for (segundos = a luz volta à hora do
 	                                         jogo em tanto tempo; sem eles, na hora)
 	"Menos movimento": cada quadro vira uma imagem parada, sem tremida. "Gráficos leves": um policial a menos, metade da fumaça, das
-	faíscas e das notas, e sem as luzes do giroflex e do farol. O modelo que falta (o do helicóptero, até ser enviado) só não aparece.
+	faíscas e das notas, e sem as luzes do giroflex e do farol. O modelo que falta só não aparece.
+	A tampa do bueiro (Lid) e o farol do helicóptero (Beam) são de quadros que saíram quando a cena ficou curta; o motor ainda os sabe desenhar.
 	A música (AssetIds.som_entrada_tema, feita em art/sons/entrada.py para cair nos quadros) começa com o Play e some se a pessoa pular; no
 	fim da cena o último acorde soa até acabar. Sem o ID, ou com o "Som de fundo" desligado, a cena segue só com os efeitos.
 ]]

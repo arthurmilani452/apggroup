@@ -31,6 +31,7 @@ local Analytics = {}
 local A = Config.Analytics
 local joinedAt: { [Player]: number } = {} -- os.clock() da entrada nesta sessão
 local spawnedAt: { [Player]: number } = {} -- os.clock() do primeiro personagem (o jogador começou a jogar)
+local playingAt: { [Player]: number } = {} -- quando saiu da abertura (ou do título): "Over"
 local robbing: { [Player]: { [string]: string } } = {} -- o primeiro roubo: os passos já contados nesta visita, e o Device
 local entered: { [Player]: { [string]: boolean } } = {} -- os passos da entrada (Config.Analytics.Entry) que já contaram
 local robbedAt: { [Player]: number } = {} -- os.clock() do primeiro roubo
@@ -95,7 +96,7 @@ end
 
 -- primeiro assalto começado (caixa segurado), contado uma vez por jogador
 function Analytics.OnRegisterStarted(player: Player, shopId: string)
-	local joined = spawnedAt[player] or joinedAt[player]
+	local joined = playingAt[player] or spawnedAt[player] or joinedAt[player]
 	if not joined then
 		return
 	end
@@ -131,14 +132,20 @@ function Analytics.FirstRob(player: Player, step: string, held: number?)
 			end
 		end
 	end
-	local since = spawnedAt[player] or joinedAt[player]
+	local since = playingAt[player] or spawnedAt[player] or joinedAt[player]
 	Analytics.Log(player, F.Event, if since then round(os.clock() - since, A.SecondsStep) else 0, fields)
 end
 
 -- a tela dela: o botão apareceu. De resto quem conta é o servidor
 function Analytics.OnSeen(player: Player, device: any)
-	if device == "Loaded" or device == "Film" or device == "Skip" then
+	if device == "Loaded" or device == "Film" or device == "Skip" or device == "Over" then
 		if Registry.RateLimit.Allow(player, "Entry", A.Entry.Rate) then
+			if device == "Over" then
+				playingAt[player] = playingAt[player] or os.clock()
+				if not (entered[player] and entered[player].Film) then
+					return -- quem volta sai do título quando quer: não é espera
+				end
+			end
 			Analytics.Entry(player, device)
 		end
 		return
@@ -163,6 +170,11 @@ function Analytics.Entry(player: Player, step: string, seconds: number?)
 	Analytics.Log(player, E.Event, round(seconds or os.clock() - joined, A.SecondsStep), { passo = E.Steps[step] })
 end
 
+-- já saiu da abertura? A tela diz (Over); se o aviso se perder, quem roubou o caixa com certeza está jogando
+function Analytics.Playing(player: Player, data: any): boolean
+	return spawnedAt[player] ~= nil and (playingAt[player] ~= nil or (tonumber(data.Tutorial) or 0) >= 3)
+end
+
 -- o próximo passo do funil. Quem já jogava antes do funil não conta: o painel só quer saber de gente nova
 function Analytics.Follow(player: Player)
 	local profile = Registry.Data and Registry.Data.Get(player)
@@ -179,7 +191,7 @@ function Analytics.Follow(player: Player)
 		return
 	end
 	Analytics.Later(player, data)
-	for step = last + 1, FunnelRules.Reach(last, FunnelRules.Facts(data, seconds, spawnedAt[player] ~= nil)) do
+	for step = last + 1, FunnelRules.Reach(last, FunnelRules.Facts(data, seconds, Analytics.Playing(player, data))) do
 		data.Stats.Funnel = step -- grava antes de enviar: nunca duas vezes
 		if not RunService:IsStudio() or A.LogInStudio then
 			AnalyticsService:LogOnboardingFunnelStepEvent(player, step, A.Funnel.Steps[step].Name)
@@ -223,7 +235,10 @@ function Analytics.OnPlayerRemoving(player: Player)
 	later[player], robbedAt[player] = nil, nil
 	local joined = joinedAt[player]
 	joinedAt[player] = nil
-	spawnedAt[player] = nil
+	spawnedAt[player], playingAt[player] = nil, nil
+	if Registry.Joined then
+		Registry.Joined[player] = nil
+	end
 	robbing[player] = nil
 	entered[player] = nil
 	if not joined then
@@ -236,8 +251,8 @@ function Analytics.OnPlayerRemoving(player: Player)
 end
 
 local function track(player: Player)
-	joinedAt[player] = joinedAt[player] or os.clock()
-	-- o primeiro personagem nasce depois do título (TitleDone): o "primeiro assalto" conta daqui
+	joinedAt[player] = joinedAt[player] or (Registry.Joined and Registry.Joined[player]) or os.clock() -- (o Main anota quem entra antes de ligar os sistemas)
+	-- o primeiro personagem nasce depois do título, ou no começo do filme de quem é novo (TitleDone)
 	local function spawned()
 		if spawnedAt[player] == nil and player.Parent then
 			spawnedAt[player] = os.clock()
@@ -250,11 +265,11 @@ local function track(player: Player)
 end
 
 function Analytics.Init()
-	Registry.Remotes.FirstRob.OnServerEvent:Connect(Analytics.OnSeen)
 	Players.PlayerAdded:Connect(track)
 	for _, player in Players:GetPlayers() do
 		track(player)
 	end
+	Registry.Remotes.FirstRob.OnServerEvent:Connect(Analytics.OnSeen) -- (depois do track: o que a tela já mandou chega agora)
 	task.spawn(function()
 		while true do
 			task.wait(A.Funnel.Check)

@@ -3,9 +3,11 @@
 	o aparelho baixava antes de o jogo começar.
 	Vão numa caixa por vez (uma ScreenGui apagada no PlayerGui, que só replica para o dono), até Parts peças em cada uma. A tela copia o que veio para o
 	ReplicatedStorage > Models3D dela e pede a próxima: quem tem internet lenta recebe devagar, sem travar o resto. Só enfeite: nada aqui muda dinheiro ou save.
-	  Remotes.ModelFeed (jogador -> servidor): (n) = já guardei a caixa n, manda outra (0 = pode começar)
-	Se a primeira caixa não voltar em Give s, o caminho não funciona para alguém: os modelos vão para o ReplicatedStorage de todos, como era antes.
-	  ModelFeed.Make(deps) -> { Ask(player, n), Came(nome), Leave(player), Check() }   as contas, para os testes
+	  Remotes.ModelFeed (jogador -> servidor): (n, faltou) = já guardei a caixa n, manda outra (0 = pode começar); faltou = os nomes que não chegaram inteiros:
+	                                           vão de novo, até Again vezes cada um
+	Se neste servidor ninguém devolveu caixa nenhuma e uma está parada há Give s, o caminho não funciona: os modelos vão para o ReplicatedStorage de todos, como
+	era antes. Depois que uma voltou, o caminho funciona, e quem não responde fica só sem os enfeites.
+	  ModelFeed.Make(deps) -> { Ask(player, n, faltou), Came(nome), Leave(player), Check() }   as contas, para os testes
 ]]
 
 local Players = game:GetService("Players")
@@ -18,7 +20,7 @@ local Registry = require(script.Parent.Registry)
 
 local ModelFeed = {}
 
-type State = { Turn: number, Given: { [string]: boolean }, Box: any, At: number, Start: number, Done: boolean, Told: boolean }
+type State = { Turn: number, Given: { [string]: boolean }, Sent: { string }, Again: { [string]: number }, Box: any, At: number, Start: number, Done: boolean, Told: boolean }
 export type Deps = {
 	Now: () -> number,
 	Names: { string }, -- na ordem em que vão
@@ -34,10 +36,12 @@ function ModelFeed.Make(deps: Deps)
 	local F = Config.ModelFeed
 	local states: { [any]: State } = {}
 	local open = false -- já foi tudo para todos
+	local works = false -- uma caixa já voltou neste servidor
 	local feed = {}
 
 	local function send(player: any, state: State)
 		local models, parts = {}, 0
+		state.Sent = {}
 		for _, name in deps.Names do
 			if state.Given[name] then
 				continue
@@ -48,6 +52,7 @@ function ModelFeed.Make(deps: Deps)
 				table.insert(models, model)
 				parts += size
 				state.Given[name] = true
+				table.insert(state.Sent, name)
 			end
 			if parts >= F.Parts then
 				break
@@ -66,7 +71,7 @@ function ModelFeed.Make(deps: Deps)
 		state.Box = deps.Send(player, state.Turn, models)
 	end
 
-	function feed.Ask(player: any, turn: any)
+	function feed.Ask(player: any, turn: any, missing: any)
 		local state = states[player]
 		if open or type(turn) ~= "number" then
 			return
@@ -74,10 +79,18 @@ function ModelFeed.Make(deps: Deps)
 			if turn ~= 0 then
 				return
 			end
-			state = { Turn = 0, Given = {}, Box = nil, At = 0, Start = deps.Now(), Done = false, Told = false }
+			state = { Turn = 0, Given = {}, Sent = {}, Again = {}, Box = nil, At = 0, Start = deps.Now(), Done = false, Told = false }
 			states[player] = state
 		elseif turn ~= state.Turn or not state.Box then
 			return -- repetido, ou de uma caixa que não existe
+		else
+			works = true
+			for _, name in state.Sent do -- só vale o que foi mesmo nesta caixa
+				if type(missing) == "table" and table.find(missing, name) and (state.Again[name] or 0) < F.Again then
+					state.Again[name] = (state.Again[name] or 0) + 1
+					state.Given[name] = nil :: any
+				end
+			end
 		end
 		if state.Box then
 			deps.Drop(state.Box)
@@ -108,8 +121,14 @@ function ModelFeed.Make(deps: Deps)
 
 	function feed.Check()
 		for _, state in states do
-			if not open and state.Box and state.Turn == 1 and deps.Now() - state.At > F.Give then
+			if not open and not works and state.Box and deps.Now() - state.At > F.Give then
 				open = true
+				for _, one in states do
+					if one.Box then
+						deps.Drop(one.Box)
+						one.Box = nil
+					end
+				end
 				deps.Everyone()
 				return
 			end
@@ -167,9 +186,9 @@ function ModelFeed.Init()
 			end
 		end,
 	})
-	Registry.Remotes.ModelFeed.OnServerEvent:Connect(function(player: Player, turn: any)
+	Registry.Remotes.ModelFeed.OnServerEvent:Connect(function(player: Player, turn: any, missing: any)
 		if Registry.RateLimit.Allow(player, "ModelFeed", Config.ModelFeed.Rate) then
-			feed.Ask(player, turn)
+			feed.Ask(player, turn, missing)
 		end
 	end)
 	store.ChildAdded:Connect(function(model)

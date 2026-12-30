@@ -191,7 +191,7 @@ function Models.Init()
 	local pending = 0
 	for _, name in names do
 		local ids = ModelNames.Ids(Config.Models, name)
-		local target = if ModelNames.ServerOnly(name) then server else shared
+		local target = if ModelNames.ServerOnly(name) and not shared:FindFirstChild(name) then server else shared -- (o importado à mão fica onde está)
 		if #ids > 0 and not target:FindFirstChild(name) then
 			pending += 1
 			task.spawn(function()

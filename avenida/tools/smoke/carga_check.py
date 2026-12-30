@@ -55,7 +55,7 @@ r.blocks, r.swapped = {}, 0
 for _, d in Workspace:GetDescendants() do
 	local name = d:IsA("Model") and d:GetAttribute("Model3D")
 	if type(name) == "string" and d:FindFirstChild("Anchor") or type(name) == "string" and d:GetAttribute("Swapped") then
-		if d:GetAttribute("Swapped") then r.swapped += 1 elseif Store.Find(name) then table.insert(r.blocks, d:GetFullName()) end
+		if d:GetAttribute("Swapped") then r.swapped += 1 elseif Store.Here(name) or Names.Scenery(name) or Names.Late(name) then table.insert(r.blocks, d:GetFullName()) end
 	end
 end
 r.wrong = {}
@@ -76,7 +76,7 @@ player:SetAttribute("Loaded", true)
 player:SetAttribute("Tutorial", 0)
 player:SetAttribute("TitleStage", "Pronto")
 _G.Tela = setmetatable({ Players = { LocalPlayer = player } }, { __index = function(_, service) return game:GetService(service) end })
-_G.Carga = { Remote = { FireServer = function(_, turn) asked:Fire(player, turn) end } }
+_G.Carga = { Remote = { FireServer = function(_, turn, missing) asked:Fire(player, turn, missing) end } }
 local order, most = {}, 0
 gui.ChildAdded:Connect(function(box)
 	most = math.max(most, #gui:GetChildren() - (if title.Parent then 1 else 0))
@@ -87,8 +87,19 @@ require(GameFolder.ModelFeed).Init()
 local Screen = makeFolder(ReplicatedStorage, "Tela", CLIENT_SOURCES)
 local began = os.clock()
 task.spawn(function() require(Screen.ModelFeed).Start() end)
-task.wait(3)
+task.wait(0.6)
+player:SetAttribute("Tutorial", 2) -- a lição anda no segundo em que o boneco nasce, com o filme ainda passando
+task.wait(Config.ModelFeed.Wait + 2.4)
 r.early = #order -- a abertura ainda está na tela: nada chega
+r.bank, r.bankSeen = {}, 0
+for _, name in { "CofraoSala", "CofraoRelogio", "CofraoMontanha" } do
+	for _, d in Workspace:GetDescendants() do
+		if d:GetAttribute("Model3D") == name then
+			r.bankSeen += 1
+			if d:GetAttribute("Swapped") then table.insert(r.bank, name) end
+		end
+	end
+end
 player:SetAttribute("Landed", true)
 task.delay(0.4, title.Destroy, title)
 while #told == 0 and os.clock() - began < 60 do task.wait(0.2) end
@@ -137,7 +148,8 @@ def check(result):
     tell(now[0] < 0.65 * was[0], f"o mapa e os modelos que vão para as telas: {now[0] / 1e6:.1f} MB (eram {was[0] / 1e6:.1f}), {now[1]} peças no depósito (eram {was[1]}), {r['world']} no mapa")
     tell(not r["wrong"], f"nada do servidor foi para as telas {r['wrong'][:5] or ''}")
     tell(r["swapped"] > 1500 and not r["blocks"], f"{r['swapped']} coisas do mapa com o modelo, e nenhuma em blocos tendo o dela {r['blocks'][:5] or ''}")
-    tell(r["early"] == 0, "durante a abertura, nada chega")
+    tell(r["early"] == 0, "durante a abertura, nada chega, nem depois de a lição andar")
+    tell(r["bankSeen"] == 3 and not r["bank"], f"as {r['bankSeen']} peças do miolo do Banco esperam o golpe: ninguém as baixa na entrada {r['bank'] or ''}")
     told = r["told"]
     tell(len(told) == 1 and told[0][0] == "Rest", f"o resto chegou em {told[0][1] if told else 0:.0f} s, em {r.get('boxes')} caixas")
     tell(not r["missing"] and not r["broken"] and r["late"] >= 90, f"os {r['late']} modelos que vêm depois chegaram inteiros {r['missing'][:6]} {r['broken'][:6]}")

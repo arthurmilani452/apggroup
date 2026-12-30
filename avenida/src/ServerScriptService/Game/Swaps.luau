@@ -32,6 +32,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ModelNames = require(ReplicatedStorage.Shared.ModelNames)
 local ModelStore = require(ReplicatedStorage.Shared.ModelStore)
 local CullRules = require(ReplicatedStorage.Shared.CullRules)
 
@@ -253,12 +254,18 @@ local function swap(anchor: Model, template: Instance)
 	end
 end
 
+-- o cenário e o que vem depois ficam na pasta do servidor, e no mapa todo mundo os vê. O resto do que só o servidor tem (o miolo do Banco) continua em blocos até
+-- alguém o emprestar às telas (o Cofrao, no golpe)
+local function ours(name: string): boolean
+	return ModelNames.Scenery(name) or ModelNames.Late(name)
+end
+
 function Swaps.Init()
 	for _, d in Workspace:GetDescendants() do
 		if d:IsA("Model") and d:GetAttribute("Swapped") ~= true then
 			local name = d:GetAttribute("Model3D")
 			if type(name) == "string" then
-				local template = ModelStore.Find(name)
+				local template = if ours(name) or ModelStore.Here(name) then ModelStore.Find(name) else nil
 				if template then
 					swap(d, template)
 				else
@@ -275,7 +282,7 @@ function Swaps.Init()
 		folder.ChildAdded:Connect(function(template: Instance)
 			task.defer(function()
 				local list = waiting[template.Name]
-				if not list or template.Parent ~= folder then
+				if not list or template.Parent ~= folder or (place == ServerStorage and not ours(template.Name)) then
 					return
 				end
 				waiting[template.Name] = nil

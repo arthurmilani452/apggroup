@@ -1908,3 +1908,32 @@ uma pessoa de verdade, no celular dela. O preço dos outros degraus do Chinelo n
 
 **No ar desde 30/12 19:35 UTC** (o dono apertou "Publicar o conserto"): nenhum arquivo novo enviado ao Roblox, servidores reiniciados. Na versão escondida, antes de abrir: começo 35, guia 20,
 Ferro-Velho 62 e o jogo inteiro 310, sem falha. Voltar para a 433 não perde nada do save: não há campo novo.
+
+## A ENTRADA MAIS CURTA E MAIS LEVE (30/12/2026, pronta na cópia; falta publicar com o sim do dono)
+
+Por que: muita gente nova saía antes de começar a jogar. O filme da abertura (17 s) era só uma parte da espera; a maior era o aparelho recebendo o jogo inteiro antes de mostrar qualquer coisa.
+
+- **O filme passou de 17 para 9 s** (`Config.Opening.Shots`): o voo por baixo do letreiro, o pulo na porta da joalheria, a casca de banana que roda a viatura, e o caixa da Pastelaria,
+  em que a câmera vira a do jogo. Saíram a perseguição, o helicóptero e o bueiro. A música é a mesma, tocada a partir de `Theme.From`: a pancada da banda cai no pulo e o contrabaixo
+  volta no caixa (`art/sons/entrada.py`). O PULAR continua. O boneco nasce no começo da cena, escondido atrás dela, e não no fim: ninguém espera por ele no caixa.
+- **O aparelho baixa menos antes de jogar.** Todos os modelos do Blender iam para o `ReplicatedStorage`, e o cenário ia duas vezes (o modelo e a cópia no mapa). Agora:
+  - o cenário (`ModelNames.Scenery`: casas, prédios, fachadas, letreiros, salas, muros, postes, arcos...) fica só no servidor, que é quem o põe no mapa;
+  - o que a tela só usa mais tarde (`ModelNames.Late`: a casa dos outros níveis, cachorros, presentes, veículos, armas raras, minijogos...) chega com a pessoa já jogando, em caixas
+    pequenas, uma por vez (`Game/ModelFeed` e o `ModelFeed` da tela). Se o caminho falhar para alguém, tudo volta a ir para todos, como era;
+  - quem procura um modelo usa o `ModelStore.Find`: na tela, o que já chegou; no servidor, qualquer um. O salão, a bancada do Zé Gazua e o buraco do Doutor Tatu, que ficam guardados
+    montados, são refeitos quando o modelo deles chega.
+  - Medido no servidor do Roblox (`carga_check`): o mapa e os modelos somavam 16,9 MB e passaram a 10,0; as peças guardadas, de 10.894 para 2.947.
+- **Decisão CG1: modelo novo que só o servidor põe no mapa entra numa turma do `SCENERY`** (a primeira palavra do nome). O `modelos_depois_spec` falha se uma tela pedir um deles.
+- **Decisão CG2: ao guardar uma coisa montada com um modelo que pode chegar depois, guarde também o `ModelStore.Stock()`** e refaça se ele mudou.
+
+- **Decisão CG3: nascer não é jogar.** O boneco de quem é novo nasce no primeiro segundo do filme, dentro da zona da Pastelaria, e a lição anda na mesma hora. Por isso quem diz que a
+  pessoa saiu da abertura é a tela (`Remotes.FirstRob("Over")`, no `leave` do título): só então o funil passa do "1 Entrou no jogo", os tempos do primeiro roubo começam a contar e,
+  2 s depois de o boneco aparecer, os modelos que faltam começam a chegar. Se o aviso se perder, roubar o caixa vale por ele.
+- **Decisão CG4: caixa que não chegou inteira vai de novo** (duas vezes por modelo), e um aparelho que não responde não muda o jogo dos outros: só se nenhuma caixa voltou naquele
+  servidor é que tudo vai para todos.
+- O miolo do Banco (`CofraoSala`, `CofraoRelogio`, `CofraoMontanha`) continua em blocos no mapa até o golpe, como antes: ninguém o baixa na entrada.
+
+O que se mede: o evento `tempo_de_entrada` (`Config.Analytics.Entry`), em segundos desde que a pessoa entrou no servidor (o `Main` anota antes de ligar os sistemas): o jogo carregou, o
+filme começou, pulou o filme, acabou o filme, viu o botão do caixa; e em quanto tempo o resto dos modelos chegou.
+
+Provas: `abertura_spec`, `modelos_depois_spec`, `saiu_da_abertura_spec`, `test_entrada*`; ao vivo, `entrada_check` e `carga_check`. Não provado: quanto a espera encurta num celular de verdade.

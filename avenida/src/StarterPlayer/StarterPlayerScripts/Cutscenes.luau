@@ -319,7 +319,7 @@ end
 
 -- a câmera do jogador olhando para onde ele tem de ir agora, de trás dele (a distância é a do Roblox: daqui ele só tira a direção)
 Cutscenes.Toward = nil :: (() -> Vector3?)?
-Cutscenes.Entry = nil :: ((step: string) -> ())? -- quem quer saber que o filme da abertura começou ("Film") ou que a pessoa pulou ("Skip")
+Cutscenes.Entry = nil :: ((step: string) -> ())? -- quem quer saber que o filme da abertura começou ("Film"), que a pessoa pulou ("Skip") ou que ela saiu do título para o jogo ("Over")
 local function toward(): CFrame?
 	local ask, root = Cutscenes.Toward, rootPart()
 	if not (ask and root) then
@@ -1117,6 +1117,9 @@ function Cutscenes.Title(onPlay: () -> ())
 		pcall(endScene, landed)
 		ready()
 		tell()
+		if Cutscenes.Entry then
+			pcall(Cutscenes.Entry, "Over")
+		end
 		local info = TweenInfo.new(TC.Fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		pcall(function()
 			if content then

@@ -736,13 +736,14 @@ local function sendTitleDone()
 	Remotes:WaitForChild("TitleDone"):FireServer()
 end
 do
-	Cutscenes.Entry = function(step: string) -- o filme começou, ou a pessoa pulou (a mesma conta)
+	Cutscenes.Entry = function(step: string) -- o filme começou, a pessoa pulou ou já está no jogo (a mesma conta)
 		Remotes:WaitForChild("FirstRob"):FireServer(step)
 	end
 	local titleOk, titleErr = pcall(Cutscenes.Title, sendTitleDone)
 	if not titleOk then
 		warn("[ClientMain] título falhou:", titleErr)
 		sendTitleDone()
+		Cutscenes.Entry("Over")
 	end
 end
 

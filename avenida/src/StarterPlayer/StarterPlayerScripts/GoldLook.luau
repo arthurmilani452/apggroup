@@ -49,11 +49,12 @@ local R6: { [string]: { any } } = {
 	RightFoot = { "Right Leg", -0.85, Vector3.new(1, 2, 1) },
 }
 
-type Worn = { character: Model, count: number, dressed: string, folder: Folder, sparkle: ParticleEmitter? }
+type Worn = { character: Model, count: number, dressed: string, simple: boolean, stock: number, folder: Folder, sparkle: ParticleEmitter? }
 local worn: { [Player]: Worn } = {}
 local shown: { [Player]: number } = {} -- quantas peças a tela já mostra: a nova espera o carimbo
 local dropping: { [Player]: boolean } = {}
 local started = false
+local simple = false -- na última vestida, alguma peça saiu de blocos: o modelo dela ainda não tinha chegado
 
 local function countOf(who: Player): number
 	return if R.Enabled then math.clamp(math.floor(tonumber(who:GetAttribute("Rebirths")) or 0), 0, R.Max) else 0
@@ -64,6 +65,7 @@ local function lowGfx(): boolean
 end
 
 local function plain(name: string): Model
+	simple = true
 	local model = Instance.new("Model")
 	model.Name = name
 	for _, row in PLAIN[name] do
@@ -157,10 +159,11 @@ end
 local function dress(who: Player, character: Model, count: number)
 	local busy, names = dressed(character)
 	local look = worn[who]
-	if look and look.character == character and look.count == count and look.dressed == names and look.stock == ModelStore.Stock() and look.folder.Parent == character then
+	if look and look.character == character and look.count == count and look.dressed == names and (not look.simple or look.stock == ModelStore.Stock()) and look.folder.Parent == character then
 		return
 	end
 	takeOff(who)
+	simple = false
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER
 	local first: BasePart? = nil
@@ -180,7 +183,7 @@ local function dress(who: Player, character: Model, count: number)
 		sparkle = e
 	end
 	folder.Parent = character
-	worn[who] = { character = character, count = count, dressed = names, stock = ModelStore.Stock(), folder = folder, sparkle = sparkle }
+	worn[who] = { character = character, count = count, dressed = names, simple = simple, stock = ModelStore.Stock(), folder = folder, sparkle = sparkle }
 end
 
 function GoldLook.Scan(eye: Vector3?)

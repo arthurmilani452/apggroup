@@ -19,6 +19,16 @@ Registry.Remotes = require(GameFolder.Remotes)
 Registry.Data = require(GameFolder.Data)
 Registry.RateLimit = require(GameFolder.RateLimit)
 
+-- quando cada um entrou: os modelos demoram uns segundos a carregar, e quem abriu o servidor já está esperando (Game/Analytics)
+Registry.Joined = {}
+local function arrived(player: Player)
+	Registry.Joined[player] = Registry.Joined[player] or os.clock()
+end
+Players.PlayerAdded:Connect(arrived)
+for _, player in Players:GetPlayers() do
+	arrived(player)
+end
+
 Players.CharacterAutoLoads = false -- o jogo decide quando cada um nasce (depois do título)
 
 -- Sistemas que ligam sozinhos (cada tarefa nova acrescenta o nome aqui). Se um der erro, os outros continuam.

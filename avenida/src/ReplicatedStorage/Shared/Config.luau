@@ -4111,8 +4111,9 @@ Config.Models = {
 Config.ModelsLoad = { Wait = 8, Retries = 2, RetryDelay = 1 }
 -- O que a tela só usa mais tarde (ModelNames.Late) chega com a pessoa já jogando, em caixas (Game/ModelFeed): Parts = as peças de cada uma; Gap = o descanso
 -- entre uma e outra (s); Wait = quem é novo começa a receber tantos s depois de o boneco aparecer; Patience = quanto a tela espera uma caixa chegar inteira
--- (s); Give = se a primeira não voltar em tanto tempo, tudo vai para todos, como era antes (s); Rate = pedidos por segundo; Box = o nome da caixa
-Config.ModelFeed = { Parts = 60, Gap = 0.15, Wait = 2, Patience = 30, Give = 60, Rate = 8, Box = "Modelos" }
+-- (s); Again = quantas vezes o servidor manda de novo um modelo que não chegou inteiro; Give = se nenhuma caixa voltou neste servidor e uma está parada há tanto
+-- tempo, tudo vai para todos, como era antes (s); Rate = pedidos por segundo; Box = o nome da caixa
+Config.ModelFeed = { Parts = 60, Gap = 0.15, Wait = 2, Patience = 30, Again = 2, Give = 60, Rate = 8, Box = "Modelos" }
 
 -- Vida no mapa (StarterPlayerScripts/WorldLife, Tasks 21 e 24): o que se mexe só na tela de cada jogador. Nada roda a mais
 -- de Range studs da câmera; com "gráficos baixos" (LowGfx) sai o vapor e fica metade dos carros voadores, dos feixes, das
@@ -4755,8 +4756,9 @@ Config.Analytics = {
 		Steps = { Seen = "1 viu o botao", Began = "2 apertou", Quit = "3 soltou antes", Done = "4 roubou" }, Held = { { 0.5, "ate 0.5 s" }, { 1.5, "ate 1.5 s" }, { math.huge, "mais" } },
 	},
 	-- quanto a pessoa espera para jogar (valor: segundos desde que ela entrou no servidor; em Rest, desde que os modelos começaram a chegar). Uma vez por visita
-	-- cada; Film, Skip e Seen só de quem é novo. A tela avisa pelo Remotes.FirstRob, menos o Rest (Game/ModelFeed)
-	Entry = { Event = "tempo_de_entrada", Rate = 2, Steps = { Loaded = "1 o jogo carregou", Film = "2 o filme comecou", Skip = "3 pulou o filme", Seen = "4 viu o botao", Rest = "5 chegou o resto" } },
+	-- cada; Film, Skip, Over e Seen só de quem é novo. A tela avisa pelo Remotes.FirstRob, menos o Rest (Game/ModelFeed). O Over também diz ao funil que ela saiu da
+	-- abertura: o boneco nasce no começo do filme, e nascer já não quer dizer jogar
+	Entry = { Event = "tempo_de_entrada", Rate = 6, Steps = { Loaded = "1 o jogo carregou", Film = "2 o filme comecou", Skip = "3 pulou o filme", Seen = "4 viu o botao", Rest = "5 chegou o resto", Over = "6 acabou o filme" } },
 	-- o minuto depois da primeira entrega da vida, na mesma visita (valor: segundos desde ela; no primeiro passo, desde o roubo). Só gente nova, cada passo uma vez
 	Later = { Event = "depois_da_entrega", Steps = { Home = "1 chegou em casa", Armed = "2 comprou a arma", Robbed = "3 roubou de novo", Again = "4 entregou de novo" } },
 	-- o funil do começo (Shared/FunnelRules, Game/Analytics): os passos de quem nunca jogou, na ordem, um por vez, para o painel Funil do Roblox. A ORDEM não muda depois de

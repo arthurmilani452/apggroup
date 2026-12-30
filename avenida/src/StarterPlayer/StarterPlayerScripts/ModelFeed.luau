@@ -17,7 +17,8 @@ function ModelFeed.Whole(model: Instance): boolean
 	return #model:GetDescendants() + 1 >= (tonumber(model:GetAttribute("Whole")) or math.huge)
 end
 
-local function keep(box: Instance, store: Instance)
+-- guarda o que veio na caixa; devolve os nomes dos que não chegaram inteiros a tempo (o servidor manda de novo)
+local function keep(box: Instance, store: Instance): { string }
 	local F = Config.ModelFeed
 	local left = F.Patience
 	local taken: { [Instance]: boolean } = {}
@@ -37,9 +38,16 @@ local function keep(box: Instance, store: Instance)
 			end
 		end
 		if done < count then
-			left -= task.wait(0.1)
+			left -= math.min(task.wait(0.1), 0.2) -- (o celular que dormiu no meio não gasta a paciência toda de uma vez)
 		end
 	end
+	local missing = {}
+	for _, model in box:GetChildren() do
+		if not taken[model] then
+			table.insert(missing, model.Name)
+		end
+	end
+	return missing
 end
 
 function ModelFeed.Start()
@@ -53,18 +61,18 @@ function ModelFeed.Start()
 	while player:GetAttribute("Loaded") ~= true or player:GetAttribute("TitleStage") == nil do
 		task.wait(0.5)
 	end
-	if player:GetAttribute("Tutorial") == 0 then -- a abertura: nada disputa o quadro com ela
-		while player:GetAttribute("Landed") ~= true and player:GetAttribute("Tutorial") == 0 and (gui:FindFirstChild("AvenidaTitle") or not player.Character) do
+	if player:GetAttribute("Tutorial") == 0 then -- a abertura: nada disputa o quadro com ela (o boneco já nasceu atrás da cena, e a lição já andou: não servem de sinal)
+		while player:GetAttribute("Landed") ~= true and (gui:FindFirstChild("AvenidaTitle") or not player.Character) do
 			task.wait(0.5)
 		end
 		task.wait(F.Wait)
 	end
 	gui.ChildAdded:Connect(function(box)
 		if box.Name == F.Box then
-			keep(box, store)
+			local missing = keep(box, store)
 			store:SetAttribute("Stock", (tonumber(store:GetAttribute("Stock")) or 0) + 1) -- (ModelStore.Stock)
 			task.wait(F.Gap)
-			remote:FireServer(box:GetAttribute("Turn"))
+			remote:FireServer(box:GetAttribute("Turn"), missing)
 		end
 	end)
 	remote:FireServer(0)

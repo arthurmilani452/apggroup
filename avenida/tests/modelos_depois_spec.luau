@@ -153,6 +153,17 @@ return function(t)
 	t.eq(w.sent[3], "P3:a", "quem já tinha tudo recebe o que faltava")
 	w.feed.Ask("P", 3)
 	t.check(#w.done == 1 and w.open == 0)
+	-- um modelo que não chegou inteiro (o celular dormiu no meio) vai de novo, até Again vezes; nome de fora da caixa não vale
+	w = world({ { "a", 5 }, { "b", 5 } })
+	w.feed.Ask("P", 0)
+	w.feed.Ask("P", 1, { "b", "a_senha", 7 })
+	t.eq(w.sent[2], "P2:b", "só o que faltou")
+	w.feed.Ask("P", 2, { "b", "a" })
+	t.eq(w.sent[3], "P3:b", "o a chegou na outra caixa: não vai de novo")
+	w.feed.Ask("P", 3, { "b" })
+	t.check(#w.sent == F.Again + 1 and #w.done == 1 and w.open == 0, "desiste dele depois de Again vezes, sem laço sem fim")
+	w.feed.Ask("P", 3, "b")
+	t.eq(#w.sent, F.Again + 1)
 	-- a primeira caixa que não volta: o caminho não funciona, e tudo vai para todos, uma vez só. Quem já respondeu uma vez só está com a internet lenta
 	w = world(list)
 	w.feed.Ask("P", 0)
@@ -163,7 +174,15 @@ return function(t)
 	w.feed.Check()
 	w.feed.Check()
 	w.feed.Ask("P", 1)
-	t.check(w.everyone == 1 and #w.sent == 1, "desiste uma vez")
+	t.check(w.everyone == 1 and #w.sent == 1 and w.open == 0, "desiste uma vez, e a caixa parada sai do jogador")
+	-- se a de alguém já voltou neste servidor, o caminho funciona: um que não responde (de propósito ou não) não muda o jogo dos outros
+	w = world(list)
+	w.feed.Ask("Q", 0)
+	w.feed.Ask("Q", 1)
+	w.feed.Ask("P", 0)
+	w.now += F.Give * 3
+	w.feed.Check()
+	t.eq(w.everyone, 0, "um só não leva todos para o carregamento pesado")
 	w = world(list)
 	w.feed.Ask("P", 0)
 	w.feed.Ask("P", 1)
@@ -177,7 +196,15 @@ return function(t)
 	-- a caixa não some quando o boneco renasce, nem aparece na tela; e a tela copia antes de pedir a próxima (a do servidor vai embora)
 	local server, screen = t.readFile("avenida/src/ServerScriptService/Game/ModelFeed.luau"), t.readFile(CLIENT .. "ModelFeed.luau")
 	t.check(string.find(server, "box.Name, box.ResetOnSpawn, box.Enabled = Config.ModelFeed.Box, false, false", 1, true) ~= nil, "a caixa")
-	t.check(string.find(screen, "model:Clone()", 1, true) ~= nil and string.find(screen, 'remote:FireServer(box:GetAttribute("Turn"))', 1, true) ~= nil, "guarda e pede")
+	t.check(string.find(screen, "model:Clone()", 1, true) ~= nil and string.find(screen, 'remote:FireServer(box:GetAttribute("Turn"), missing)', 1, true) ~= nil, "guarda e pede")
+	-- o boneco de quem é novo nasce no começo do filme, e a lição anda junto: nem um nem outro quer dizer que o filme acabou
+	local wait = string.match(screen, "while player:GetAttribute%(\"Landed\"%)[^\n]+") or ""
+	t.check(wait ~= "" and not string.find(wait, "Tutorial", 1, true), "os modelos esperam o filme acabar")
+	-- o miolo do Banco só vai para as telas no golpe (o Cofrao o empresta): no mapa ele espera em blocos
+	for _, name in { "CofraoSala", "CofraoRelogio", "CofraoMontanha" } do
+		t.check(MN.ServerOnly(name) and not MN.Scenery(name) and not MN.Late(name), name .. " fica no servidor até o golpe")
+	end
+	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Game/Swaps.luau"), "if ours(name) or ModelStore.Here(name) then ModelStore.Find(name) else nil", 1, true) ~= nil, "e o Swaps o deixa em paz")
 	t.check(string.find(t.readFile("avenida/src/ServerScriptService/Main.server.luau"), '"ModelFeed"', 1, true) ~= nil, "o servidor liga")
 	t.check(string.find(t.readFile(CLIENT .. "ClientMain.client.luau"), '"ModelFeed"', 1, true) ~= nil, "a tela liga")
 end
