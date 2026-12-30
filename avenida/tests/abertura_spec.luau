@@ -30,10 +30,10 @@ return function(t)
 	t.check(not R.Wants(true, 1) and not R.Wants(true, 6), "quem já jogou vê o título curto")
 	t.check(not R.Wants(false, 0) and not R.Wants(nil, 0) and not R.Wants(true, nil) and not R.Wants(true, "0"), "sem saber, não toca")
 
-	-- até 17 s, com o voo pelo letreiro; e ninguém fica preso: nem se ela parar no fim e a pessoa não tocar em nada
+	-- até 10 s, com o voo pelo letreiro (a pessoa já esperou o jogo carregar); e ninguém fica preso: nem se ela parar no fim e a pessoa não tocar em nada
 	local total = R.Total(O.Shots)
-	t.check(total >= 14 and total <= 17 + 1e-6, "a cena dura " .. total)
-	t.check(TC.LoadWait + O.Prepare + total + O.TitleStay <= 33 + 1e-6, "do começo do título até o jogo, sem tocar em nada")
+	t.check(total >= 8 and total <= 10 + 1e-6, "a cena dura " .. total)
+	t.check(TC.LoadWait + O.Prepare + total + O.TitleStay <= 26 + 1e-6, "do começo do título até o jogo, sem tocar em nada")
 	t.check(O.TitleStay >= 6, "dá tempo de ver o JOGAR")
 
 	-- os refletores do letreiro (X 47): do lado da praça, mais baixos que as letras e um para cada metade, com o alcance que o Roblox aceita
@@ -48,10 +48,16 @@ return function(t)
 	t.check(M.Volume >= 0.3 and M.Volume <= 0.8, "a música não passa por cima dos efeitos")
 	t.check(M.Fade >= 0.3 and M.Fade <= 1, "quem pula para de ouvir em menos de 1 s, sem estalo")
 	t.check(M.Ring >= 2 and M.Ring <= 6, "o último acorde acaba de soar e o som sai da memória")
-	-- o aviso de criar o boneco sai no primeiro quadro na loja em que ele nasce, antes do prazo em que o servidor cria sozinho (2 = a tela de carregamento saindo)
-	local spawn = R.Start(O.Shots, "bueiro")
-	t.check(TC.LoadWait + O.Prepare + 2 + spawn < Config.Plots.TitleTimeout, "o boneco só nasce na loja")
-	t.check(total - spawn >= 5, "e a cena ainda dá uns segundos para ele chegar")
+	-- ela começa no meio da música: a pancada da banda (11,35 s do arquivo) cai no pulo por cima da câmera, e o contrabaixo volta (13,75 s) no corte para o caixa
+	local saida, caixa = R.Start(O.Shots, "saida"), R.Start(O.Shots, "caixa")
+	near(M.From + caixa, 13.75, 0.02, "a volta da música no corte")
+	near(M.From + saida + O.Shots[2].Actors[1].Hop[1][1], 11.35, 0.05, "a pancada no pulo")
+	-- o aviso de criar o boneco sai junto com a cena, antes do prazo em que o servidor cria sozinho (2 = a tela de carregamento saindo); quando ela chega na
+	-- loja e troca o ator por ele, ele já teve uns segundos para nascer
+	t.check(TC.LoadWait + O.Prepare + 2 < Config.Plots.TitleTimeout, "quem manda nascer é a cena")
+	t.check(caixa + O.Shots[#O.Shots].Swap >= 7, "ele tem tempo de nascer antes da troca")
+	local cuts = t.readFile("avenida/src/StarterPlayer/StarterPlayerScripts/Cutscenes.luau")
+	t.check(string.find(cuts, "behind.Hold()\n\t\ttell()\n\t\tmade.Play({", 1, true) ~= nil, "o aviso sai antes do primeiro quadro, com o boneco já escondido")
 
 	-- os quadros em ordem, sem buraco
 	local seen, order = {}, {}
@@ -66,7 +72,7 @@ return function(t)
 			end
 		end
 	end
-	t.eq(table.concat(order, " "), "letreiro saida fuga casca helicoptero bueiro caixa")
+	t.eq(table.concat(order, " "), "letreiro saida casca caixa")
 	t.eq(R.At(O.Shots, total + 1e-6), nil, "no fim, acabou")
 	t.eq(R.At(O.Shots, -1), 1, "antes do começo é o primeiro")
 	t.eq(R.Start(O.Shots, "letreiro"), 0)
@@ -275,7 +281,7 @@ return function(t)
 			siren += call[1]
 		end)
 	end
-	t.check(siren > 300, "a sirene acompanha a fuga")
+	t.check(siren > 200, "a sirene acompanha a fuga")
 	local count = 0
 	for who in cast do
 		count += 1
@@ -326,10 +332,11 @@ return function(t)
 			end
 		end
 	end
-	t.eq(lids, 3)
+	t.eq(lids, 0, "a cena curta não passa por bueiro nenhum")
 
 	-- a porta e as luzes do alarme são da mesma loja, e o mapa tem a loja
 	t.check(Config.Shops.Joalheria ~= nil and O.Shots[2].Shop == "Joalheria" and #O.Shots[2].Lamps >= 2, "sai da joalheria")
+	t.check(O.Shots[#O.Shots].Shop == Config.Tutorial.TargetShop and Config.Shops[O.Shots[#O.Shots].Shop] ~= nil, "e entra na loja do primeiro roubo, com a porta aberta")
 
 	---------------------------------------------------------------------
 	-- Os policiais: as contas
@@ -341,7 +348,7 @@ return function(t)
 		PEOPLE[person.Id] = person
 	end
 
-	-- três pessoas da ficha, e nenhuma com o corpo parecido com o da outra
+	-- duas pessoas da ficha, e nenhuma com o corpo parecido com o da outra
 	t.eq(#O.Crew, O.Cops)
 	for n, id in O.Crew do
 		local a = PEOPLE[id]
@@ -390,7 +397,7 @@ return function(t)
 		end
 	end
 	for _, shot in O.Shots do
-		if shot.Id == "fuga" then
+		if shot.Id == "casca" then
 			t.check(R.Beat(shot, "Cop1", 1, 0.2, true) == R.Beat(shot, "Cop1", 2, 0.2, true), "menos movimento: a imagem é parada, sempre no mesmo ponto da passada")
 			near(math.abs(R.Beat(shot, "Cop1", 1, 0.2, true) - R.Beat(shot, "Cop2", 1, 0.2, true)), 0.5, 1e-9, "um com a perna direita na frente e o outro com a esquerda")
 		end
@@ -487,10 +494,10 @@ return function(t)
 		return out
 	end
 
-	-- 1. o de todo dia: o servidor já deixou os três prontos
+	-- 1. o de todo dia: o servidor já deixou os dois prontos
 	local w = world({ avatar = true, ids = table.clone(SENT) })
 	t.check(w.took < 1, "não espera por quem já está lá")
-	t.eq(#w.rs.PoliceBodies:GetChildren(), 3, "o servidor só monta os três da cena")
+	t.eq(#w.rs.PoliceBodies:GetChildren(), O.Cops, "o servidor só monta os da cena")
 	local seen: { [string]: boolean } = {}
 	for n, id in O.Crew do
 		local cop, person = w.scene.Actors["Cop" .. n], PEOPLE[id]
@@ -582,20 +589,18 @@ return function(t)
 			t.check(row.ran == 0 or row.grip / row.ran > 0.25, `{id} patina em {shot.Id}: o pé só para no chão em {row.grip} de {row.ran} quadros`)
 			t.check(row.blinks > 0 and row.blinks < 0.15 * #row.low, `{id} pisca em {shot.Id}`)
 		end
-		t.check(shot.Id ~= "fuga" or stat[O.Crew[1]] ~= nil and stat[O.Crew[2]] ~= nil and stat[O.Crew[3]] ~= nil, "os três na fuga")
+		t.check(shot.Id ~= "casca" or stat[O.Crew[1]] ~= nil and stat[O.Crew[2]] ~= nil, "os dois atrás dele")
 	end
-	-- no fim do helicóptero ele parou: a corrida sai e o dar de ombros da cena manda nos braços
-	t.check(w.scene.Actors.Cop1.own.halt == nil, "parado, não corre no lugar")
 	w.scene.Clear()
 
-	-- 2. gráficos leves: um a menos, os dois primeiros
+	-- 2. gráficos leves: um a menos, o primeiro
 	w = world({ avatar = true, low = true, ids = table.clone(SENT) })
-	t.check(w.scene.Actors.Cop1.own.run == "PolCoxinhaRun" and w.scene.Actors.Cop2.own.run == "PolLurdinhaRun" and w.scene.Actors.Cop3 == nil, "dois, e diferentes")
+	t.check(w.scene.Actors.Cop1.own.run == "PolCoxinhaRun" and w.scene.Actors.Cop2 == nil, "um só")
 
 	-- 3. menos movimento: cada quadro é uma imagem, de pernas abertas e olho aberto
 	w = world({ avatar = true, still = true, ids = table.clone(SENT) })
 	local frozen: { [string]: any } = {}
-	w.play(NUMBER.fuga, function(s)
+	w.play(NUMBER.casca, function(s)
 		for n, id in O.Crew do
 			local cop = w.scene.Actors["Cop" .. n]
 			local feet = soles(w, cop, PEOPLE[id])
@@ -635,14 +640,14 @@ return function(t)
 	end })
 	t.check(w.rs:FindFirstChild("PoliceBodies") == nil, "sem ID, o servidor não monta os da cena")
 	local cast: { string } = {}
-	for n = 1, 3 do
+	for n = 1, O.Cops do
 		local cop = w.scene.Actors["Cop" .. n]
 		cast[n] = string.match(cop.own.run, "^Pol(%a+)Run$") :: string
 		fierce(cop, cast[n])
 		near(cop.lift, 3 * PEOPLE[cast[n]].Scale[1], 1e-3, "o pé no chão do da rua")
 		t.check(not w.clips[cop.own.run].Make, "as contas de quem não era do elenco também ficam prontas")
 	end
-	t.eq(table.concat(cast, " "), "Novato Bigode Magrela", "a Magrela no papel dela, e os outros dois não são a mesma pessoa")
+	t.eq(table.concat(cast, " "), "Novato Magrela", "os dois não são a mesma pessoa")
 	t.eq(#w.space.Police:GetChildren(), 5, "a rua continua com os dela")
 
 	-- 5. o R15 de sempre (enquanto os modelos não vão para o Roblox): como era
@@ -651,18 +656,18 @@ return function(t)
 			me.officer(nil)
 		end
 	end })
-	for n = 1, 3 do
+	for n = 1, O.Cops do
 		local cop = w.scene.Actors["Cop" .. n]
 		t.check(cop.own == nil and cop.run ~= nil and cop.model:FindFirstChild("Uniform") ~= nil, "a farda e a corrida do Roblox")
 	end
-	w.play(NUMBER.fuga)
+	w.play(NUMBER.casca)
 	t.check(w.scene.Actors.Cop1.run.On and w.scene.Actors.Cop1.run.Speed >= 0.8, "corre")
 
 	-- 6. as contas não ficaram prontas a tempo: a cena não espera por elas nem engasga, e corre com a do Roblox
 	w = world({ avatar = true, raw = true, ids = table.clone(SENT) })
 	t.check(w.took <= O.Prepare + 0.1, "no prazo")
-	w.play(NUMBER.fuga, function()
-		for n = 1, 3 do
+	w.play(NUMBER.casca, function()
+		for n = 1, O.Cops do
 			t.check(w.scene.Actors["Cop" .. n].own.halt == nil and w.scene.Actors["Cop" .. n].run.On, "a do Roblox, inteira")
 		end
 	end)
@@ -671,7 +676,7 @@ return function(t)
 	-- 7. num servidor que acabou de nascer: espera um pouco pelos corpos, e se eles não vierem segue com a reserva, no prazo
 	w = world({ avatar = true, late = 1.5, ids = table.clone(SENT) })
 	t.check(w.took > 1.4 and w.took < 2, "esperou por eles: " .. w.took)
-	t.eq(w.scene.Actors.Cop3.own.run, "PolMagrelaRun", "a polícia de verdade")
+	t.eq(w.scene.Actors.Cop2.own.run, "PolLurdinhaRun", "a polícia de verdade")
 	w = world({ avatar = true, late = 1.5, ids = table.clone(SENT), police = function(me)
 		for _ = 1, 3 do
 			me.officer(nil)
@@ -680,7 +685,7 @@ return function(t)
 	t.check(w.took < 1, "com polícia na rua, não espera")
 	w = world({ avatar = true, late = 60, ids = table.clone(SENT) })
 	t.check(w.took > 2.5 and w.took <= O.Prepare + 0.1 and w.scene.Actors.Cop1 == nil, "eles não vieram, nem o povo da rua: a cena sai no prazo, sem polícia")
-	t.check(not w.clips.PolCoxinhaRun.Make and not w.clips.PolMagrelaRun.Make, "as contas não esperam os corpos chegarem")
+	t.check(not w.clips.PolCoxinhaRun.Make and not w.clips.PolLurdinhaRun.Make, "as contas não esperam os corpos chegarem")
 
 	---------------------------------------------------------------------
 	-- A reserva: um corpo do povo da rua, sem a tralha dele, e com rosto
@@ -714,7 +719,7 @@ return function(t)
 	w = world({ avatar = false, ids = none })
 	robber(w.scene.Actors.Robber, w.rs.PedestrianBodies)
 	local skins: { [string]: boolean } = {}
-	for n = 1, 3 do
+	for n = 1, O.Cops do
 		local cop = w.scene.Actors["Cop" .. n]
 		bare(cop.model, "Cop" .. n)
 		t.check(cop.own == nil and cop.run ~= nil, "corre com a do Roblox")
@@ -726,8 +731,8 @@ return function(t)
 	for _ in skins do
 		faces += 1
 	end
-	t.check(faces >= 3 or faces == 2 and #Config.PedestrianLook.People < 4, "três pessoas diferentes na reserva também")
-	w.play(NUMBER.fuga)
+	t.check(faces == O.Cops, "pessoas diferentes na reserva também")
+	w.play(NUMBER.casca)
 	t.eq(#w.warns, 0, w.warns[1])
 	-- quem quer que sobre na rua dá um policial e um ladrão com rosto: um servidor com uma pessoa só de cada vez
 	for _, person in Config.PedestrianLook.People do
@@ -735,7 +740,7 @@ return function(t)
 		t.eq(#w.rs.PedestrianBodies:GetChildren(), 1, person.Id)
 		robber(w.scene.Actors.Robber, w.rs.PedestrianBodies)
 		bare(w.scene.Actors.Cop1.model, person.Id)
-		t.check(w.scene.Actors.Cop3 ~= nil, "e repete quem há")
+		t.check(w.scene.Actors.Cop2 ~= nil, "e repete quem há")
 		t.eq(#w.rs.PedestrianBodies:GetChildren()[1].Wear:GetChildren() > 0, true, "o da rua não perde nada")
 	end
 	-- com o avatar de quem joga, a máscara é a de sempre: a faixa e os olhos brancos

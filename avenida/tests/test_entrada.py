@@ -94,13 +94,13 @@ def test_modelos_da_cena_existem():
     block = config.split("Config.Opening = {", 1)[1].split("\n}\n", 1)[0]
     models = set(re.findall(r"^\t(\w+) = \d{6,},", config, flags=re.M))
     names, extra = set(re.findall(r'Model = "(\w+)"', block)), set(re.findall(r'Model = "(\w+)", Optional = true', block))
-    assert {"Viatura", "CascaBanana", "Helicoptero"} == names and names - extra <= models, names - models
+    assert {"Viatura", "CascaBanana"} == names and names - extra <= models, names - models
     assert "Malote" in models  # o saco do ladrão
     with open(os.path.join(ROOT, "art", "blender", "out", "models.json"), encoding="utf-8") as f:
         assert extra <= {row["name"] for row in json.load(f)}
     sounds = config.split("Config.Sounds = {", 1)[1].split("\n}\n", 1)[0]
     asked = re.findall(r'\{ [\d.]+, "(\w+)" \}', block)
-    assert len(asked) >= 6
+    assert len(asked) >= 5
     made = {key: file for file, key in re.findall(r'"(\w+)": "(\w+)"', read("art", "sons", "golpes.py"))}
     for name in asked + ["Siren"]:
         got = re.search(r"\b" + name + r" = \"(rbxassetid://\d+)?\"", sounds)

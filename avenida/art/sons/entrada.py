@@ -9,10 +9,11 @@ A música da abertura (a fuga que passa uma vez só, para quem entra pela primei
 
 O original (entrada/originais/tema.mp3, guardado como veio) foi gerado no Higgsfield (elevenlabs_music_v2_5, 25/12/2026), só instrumental:
 big band de desenho animado, estalo de dedos, contrabaixo andando e metais. O dono ouviu três e escolheu esta (a número 2). Aqui ela só é
-cortada para cair nos quadros do Config.Opening, sem mudar nota nem velocidade:
-  - a pancada da banda inteira (HIT, no original) cai quando a cena corta para o bueiro; o que sobra antes dela é o começo da cena;
-  - enquanto ele pula no buraco, só o silêncio depois da pancada (no original dura 3,5 s; aqui, o tempo do quadro);
-  - o contrabaixo e os dedos voltam (BACK) quando a cena corta para a base, e o último trompete soa até um pouco depois do fim.
+cortada para cair nos quadros da cena (CUTS), sem mudar nota nem velocidade:
+  - a pancada da banda inteira (HIT, no original), depois só silêncio (no original dura 3,5 s; aqui, 2,4 s);
+  - o contrabaixo e os dedos voltam (BACK) quando a cena corta para o caixa, e o último trompete soa até um pouco depois do fim.
+A cena de hoje tem 9 s e toca o arquivo a partir do Config.Opening.Theme.From: a pancada cai no pulo por cima da câmera, a casca de banana é no
+silêncio, e a música volta no caixa.
 Volume: -18 LUFS no arquivo, como os efeitos do roubo; no jogo ela toca mais baixo que isso (Config.Opening.Theme.Volume).
 Quem monta só mede; quem ouviu e aprovou foi o dono.
 """
@@ -37,14 +38,19 @@ JOIN, OUT = 0.012, 0.4  # s: a emenda (no silêncio) e o fim sumindo
 TARGET, LIMIT = -18.0, -3.0  # LUFS e dBFS
 
 
+CUTS = (11.35, 13.75, 16.85)  # os segundos do arquivo: a pancada, o contrabaixo voltando e o fim da cena
+
+
 def cuts(config):
-    """Os segundos da cena em que ela corta para o bueiro e para o caixa, e o fim (do Config.Opening)."""
+    """A cena curta (30/12/2026) usa o mesmo arquivo do meio para a frente (Config.Opening.Theme.From): o contrabaixo volta quando ela corta para
+    o caixa e as duas acabam juntas. Devolve (o segundo da cena em que a música volta, o fim da cena), contando de Theme.From."""
     block = config.split("Config.Opening = {", 1)[1].split("\n}\n", 1)[0]
-    at, out = 0.0, {}
-    for shot in re.findall(r'Id = "(\w+)", Time = ([\d.]+)', block):
-        out[shot[0]] = at
-        at += float(shot[1])
-    return out["bueiro"], out["caixa"], at
+    start = float(re.search(r"Theme = \{[^}]*From = ([\d.]+)", block).group(1))
+    at, home = start, None
+    for name, seconds in re.findall(r'Id = "(\w+)", Time = ([\d.]+)', block):
+        home = at if name == "caixa" else home
+        at += float(seconds)
+    return home, at
 
 
 def fit(x, hole, home, end):
@@ -64,8 +70,7 @@ def fit(x, hole, home, end):
 
 
 def render():
-    with open(CONFIG, encoding="utf-8") as f:
-        x = fit(make.decode(os.path.join(FOLDER, "originais", "tema.mp3"), channels=2), *cuts(f.read()))
+    x = fit(make.decode(os.path.join(FOLDER, "originais", "tema.mp3"), channels=2), *CUTS)
     # os picos da bateria passariam do teto: o limitador os segura já no ganho do alvo (como nos efeitos do make.py)
     x = make.limit(x * 10 ** ((TARGET - make.measure(x)["I"]) / 20), LIMIT)
     return x * 10 ** (make.gain_for(make.measure(x), TARGET) / 20)

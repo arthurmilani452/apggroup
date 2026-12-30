@@ -24,15 +24,14 @@ def _read(path):
 
 
 def test_os_cortes_vem_dos_quadros_da_cena():
-    """Mudou o tempo de um quadro? A música tem de ser refeita: os três instantes saem do Config, não de número escrito aqui."""
-    hole, home, end = entrada.cuts(_read(CONFIG))
-    assert (hole, home, end) == pytest.approx((11.35, 13.75, 16.85))
-    fake = 'Config.Opening = {\n\tShots = {\n\t\t{ Id = "saida", Time = 2 },\n\t\t{ Id = "bueiro", Time = 1.5 },\n\t\t{ Id = "caixa", Time = 3 },\n\t},\n}\n'
-    assert entrada.cuts(fake) == pytest.approx((2, 3.5, 6.5))
+    """Mudou o tempo de um quadro? O Theme.From muda junto: a música volta no corte para o caixa, e as duas acabam juntas."""
+    assert entrada.cuts(_read(CONFIG)) == pytest.approx(entrada.CUTS[1:], abs=0.02)
+    fake = 'Config.Opening = {\n\tTheme = { Volume = 1, From = 5 },\n\tShots = {\n\t\t{ Id = "saida", Time = 2 },\n\t\t{ Id = "caixa", Time = 3 },\n\t},\n}\n'
+    assert entrada.cuts(fake) == pytest.approx((7, 10))
 
 
 def test_a_pancada_e_a_volta_caem_nos_cortes():
-    """Um original de mentira: 1 na pancada e 1 na volta, zero no resto. No arquivo da cena, eles caem no corte do bueiro e no da base."""
+    """Um original de mentira: 1 na pancada e 1 na volta, zero no resto. No arquivo da cena, eles caem na hora da pancada e na da volta."""
     n = make.seconds_to_samples
     x = np.zeros((n(20), 2))
     x[n(entrada.HIT)], x[n(entrada.BACK)] = 1, 1
@@ -48,7 +47,7 @@ def test_a_pancada_e_a_volta_caem_nos_cortes():
 def test_o_arquivo_da_musica():
     x = make.decode(TEMA)
     got = make.measure(x)
-    hole, home, end = entrada.cuts(_read(CONFIG))
+    hole, home, end = entrada.CUTS
     assert x.shape[1] == 2
     assert end + 1 <= len(x) / make.RATE <= end + entrada.RING + 0.05  # o último acorde passa um pouco do fim, e só
     assert got["I"] == pytest.approx(entrada.TARGET, abs=0.6) and got["TP"] <= -1

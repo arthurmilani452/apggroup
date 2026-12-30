@@ -803,8 +803,9 @@ function Opening.Prepare(budget: number, lens: number?): any?
 	local function sing(now: number)
 		if theme and not sung and theme.IsLoaded then
 			sung = true
-			if now < theme.TimeLength then
-				theme.TimePosition = now
+			local at = O.Theme.From + now
+			if at < theme.TimeLength then
+				theme.TimePosition = at
 				theme:Play()
 			end
 		end

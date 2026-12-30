@@ -264,18 +264,6 @@ local function doorParts()
 	end
 	return list
 end
--- enquanto o helicóptero não tem ID, blocos com os nomes das peças dele provam as hélices, o giroflex e o farol; nas outras corridas ele falta
-local function standIn()
-	local m = Instance.new("Model")
-	m.Name = "Helicoptero"
-	for name, at in { Pivot = Vector3.zero, Corpo_1E2A55 = Vector3.new(0, 3, 0), Rotor_2B2F4A = Vector3.new(2, 6.35, 0.2), RotorCauda_2B2F4A = Vector3.new(0, 6.05, -9.7),
-		Giroflex_FF2828 = Vector3.new(1, 1, 0), Giroflex_285AFF = Vector3.new(-1, 1, 0) } do
-		local p = Instance.new("Part")
-		p.Name, p.Size, p.Anchored, p.CFrame, p.Parent = name, Vector3.one, true, CFrame.new(at), m
-	end
-	m.Parent = ReplicatedStorage.Models3D
-	return m
-end
 -- o rolo de fumaça do Blender: um de mentira em duas das corridas (a cena tem de copiar ele); nas outras duas ele falta, e valem as bolas
 local function roll()
 	local m, cloud, pivot = Instance.new("Model"), Instance.new("Part"), Instance.new("Part")
@@ -355,7 +343,6 @@ local ok, err = pcall(function()
 			for _, name in cast do Config.Models[name] = nil end
 			ReplicatedStorage.PoliceBodies:Destroy()
 		end
-		local heli = if mode == "normal" and not Config.Models.Helicoptero then standIn() else nil
 		local real = ReplicatedStorage.Models3D:FindFirstChild("Fumacinha")
 		if real then real.Parent = nil end
 		local smoke = if mode == "normal" or mode == "fraco" then roll() else nil
@@ -378,7 +365,7 @@ local ok, err = pcall(function()
 					one.actors[who].own = { a.own.run, require(Shared.BodyClips).Get(a.own.run).Make == nil, brow ~= nil and brow.Transparency < 1 and eyes ~= nil and eyes.Transparency < 1 }
 				end
 			end
-			one.props, one.lights, one.heli = {}, 0, ReplicatedStorage.Models3D:FindFirstChild("Helicoptero") ~= nil
+			one.props, one.lights = {}, 0
 			for key in scene.Props do table.insert(one.props, key) end
 			table.sort(one.props)
 			for _, d in scene.Folder:GetDescendants() do
@@ -429,32 +416,6 @@ local ok, err = pcall(function()
 					f.siren, f.clock = sirens(), Lighting.ClockTime
 					table.insert(one.frames, f)
 				end
-				if shot.Id == "helicoptero" and scene.Props.Helicoptero then -- a hélice gira em volta do eixo dela, e o giroflex troca de lado
-					local turn, lit, m = {}, {}, scene.Props.Helicoptero.model
-					local function named(prefix)
-						for _, d in m:GetDescendants() do if d:IsA("BasePart") and string.sub(d.Name, 1, #prefix) == prefix then return d end end
-						return nil
-					end
-					local blade, tail = named("Rotor_"), named("RotorCauda_")
-					local hub, hubTail = nil, nil
-					for k = 0, 5 do
-						scene.Frame(i, 0.4 + k * 0.07, clock + 0.4 + k * 0.3)
-						local at = m:GetPivot()
-						local _, yaw = at:ToObjectSpace(blade.CFrame):ToOrientation()
-						local pitch = at:ToObjectSpace(tail.CFrame):ToEulerAnglesXYZ()
-						-- visto da pá, o eixo não sai do lugar
-						local a, b = blade.CFrame:PointToObjectSpace(at * Vector3.new(0, 6.35, 0.2)), tail.CFrame:PointToObjectSpace(at * Vector3.new(0, 5.05, -9.7))
-						hub, hubTail = hub or a, hubTail or b
-						table.insert(turn, { math.deg(yaw), math.deg(pitch), (a - hub).Magnitude, (b - hubTail).Magnitude })
-						table.insert(lit, m:FindFirstChild("Giroflex_FF2828", true).Material == Enum.Material.Neon)
-					end
-					one.turn, one.lit = turn, lit
-				end
-				if shot.Id == "bueiro" then -- o bueiro em frente à loja
-					scene.Frame(i, 0, clock)
-					local p = born:PointToObjectSpace(scene.Actors.Robber.root.Position)
-					one.spot = { p.X, p.Y - scene.Actors.Robber.lift, p.Z }
-				end
 				clock += shot.Time
 			end
 			if mode == "normal" then -- o caminho inteiro da câmera na rua, sem pular nenhum pedaço (o voo passa de 500 studs por segundo)
@@ -501,7 +462,6 @@ local ok, err = pcall(function()
 				clock = math.abs(Lighting.ClockTime - ZoneLight.CycleClock()) < 0.05, night = NightLights.IsNight() == DayCycle.IsNight(ZoneLight.CycleClock(), Config.DayCycle), signs = (if signs.DetailSign:GetAttribute("Escondida") == nil then 0 else 1) + (if signs.Depois:GetAttribute("Escondida") == nil then 0 else 1) }
 			signs.Depois:Destroy()
 		end
-		if heli then heli:Destroy() end
 		if smoke then smoke:Destroy() end
 		if real then real.Parent = ReplicatedStorage.Models3D end
 	end
@@ -522,10 +482,10 @@ local Shots, Prepare = table.clone(O.Shots), Opening.Prepare
 local LATE, CHAR = O.Late, TC.CharWait
 O.TitleStay = 1.5
 
-r.titles, r.volume = {}, O.Theme.Volume
--- base = a cena começa num pedaço curto do helicóptero e vai direto para a base (as corridas que só querem a base não passam a avenida toda);
+r.titles, r.volume, r.from = {}, O.Theme.Volume, O.Theme.From
+-- base = a cena começa num pedaço curto da casca e vai direto para o caixa (as corridas que só querem o caixa não passam a avenida toda);
 -- arrive = quanto depois do aviso ao servidor o boneco nasce
-local quick = table.clone(Shots[5])
+local quick = table.clone(Shots[3])
 -- a câmera está na foto da tela de carregamento (o primeiro quadro da abertura)? devolve a que distância e a quantos graus
 local function floods() -- os refletores do letreiro
 	local folder = Workspace:FindFirstChild("LuzDoLetreiro")
@@ -550,7 +510,7 @@ local function title(name, opts)
 	attributes:SetAttribute("LoadingGone", true)
 	O.Late, TC.CharWait = opts.late or LATE, opts.charWait or CHAR
 	table.clear(O.Shots)
-	for _, shot in if opts.base then { quick, Shots[6], Shots[7] } else Shots do table.insert(O.Shots, shot) end
+	for _, shot in if opts.base then { quick, Shots[4] } else Shots do table.insert(O.Shots, shot) end
 	player.Character = nil
 	me:PivotTo(away)
 	_G.Andar, _G.Tela.GuiService.TouchControlsEnabled, _G.Tela.ProximityPromptService.Enabled = true, true, true
@@ -578,7 +538,7 @@ local function title(name, opts)
 	end
 	local began, one = os.clock(), { plays = 0, bare = 0, veiled = 0, loose = 0 }
 	r.titles[name] = one
-	one.base = Rules.Start(O.Shots, "bueiro")
+	one.base = Rules.Start(O.Shots, "caixa")
 	one.total = Rules.Total(O.Shots)
 	Cutscenes.Title(function()
 		one.plays += 1
@@ -669,10 +629,10 @@ local ok, err = pcall(function()
 	title("atrasado", { tutorial = 0, arrive = 7, base = true })
 	title("nunca", { tutorial = 0, base = true, late = 2, charWait = 1 })
 	title("pular", { tutorial = 0, arrive = 0.6, skipAt = 3 })
-	title("pularNaBase", { tutorial = 0, arrive = 0.8, base = true, skipAt = 3.2 })
+	title("pularNaBase", { tutorial = 0, arrive = 0.8, base = true, skipAt = 1.6 })
 	title("quebrada", { tutorial = 0, arrive = 0.3, broken = true, playAt = 3 })
 	title("noMeio", { tutorial = 0, arrive = 0.3, breakAt = 3 })
-	title("noMeioDaBase", { tutorial = 0, arrive = 0.8, base = true, breakAt = 3 })
+	title("noMeioDaBase", { tutorial = 0, arrive = 0.8, base = true, breakAt = 2 })
 	title("comALegenda", { tutorial = 0, arrive = 0.8, base = true, breakCaption = true })
 	title("semTerreno", { tutorial = 0, arrive = 0.3, base = true, plotless = true })
 	title("volta", { tutorial = 6, arrive = 0.3, playAt = 2 })
@@ -764,9 +724,9 @@ def check_tela(result):
     return lines, bad
 
 
-# quando quem importa está no quadro (fora daí ele ainda não entrou, já pulou por cima da câmera ou está dentro do bueiro)
-ON_SCREEN = {"letreiro": (), "saida": ((0.6, 1.5),), "fuga": ((0, 9),), "casca": ((0.35, 9),), "helicoptero": ((0, 2.05),), "bueiro": ((0, 0.9), (1.65, 9)), "caixa": ((0, 2.07),)}
-ON_FOOT = {"letreiro": (), "saida": ((0, 1.2),), "fuga": ((0, 9),), "casca": ((0, 9),), "helicoptero": ((0, 1.45),), "bueiro": (), "caixa": ((0, 2.07),)}
+# quando quem importa está no quadro (fora daí ele ainda não entrou, ou já pulou por cima da câmera)
+ON_SCREEN = {"letreiro": (), "saida": ((0.6, 1.5),), "casca": ((0.35, 9),), "caixa": ((0, 2.07),)}
+ON_FOOT = {"letreiro": (), "saida": ((0, 1.2),), "casca": ((0, 9),), "caixa": ((0, 2.07),)}
 
 
 def during(windows, f):
@@ -790,16 +750,16 @@ def check_quadros(result):
         cast, frames = one["actors"], one["frames"]
         cops = [a for k, a in cast.items() if k.startswith("Cop")]
         rob = cast["Robber"]
-        good = rob["mask"] and rob["bag"] and rob["run"] and len(cops) == (2 if mode == "fraco" else 3) and all(c["run"] for c in cops)
+        good = rob["mask"] and rob["bag"] and rob["run"] and len(cops) == (1 if mode == "fraco" else 2) and all(c["run"] for c in cops)
         bad += tell(lines, good, f"a cena monta em {one['took']:.1f} s: o ladrão de máscara e saco e {len(cops)} policiais{label}")
         if mode == "normal" and not r["crafted"]:
             bad += tell(lines, all(c["uniform"] for c in cops), "os policiais são os do mapa, de farda")
         elif mode != "semPolicia" and r["crafted"]:
             own = [c.get("own") or ["", False, False] for c in cops]
             bad += tell(lines, len({o[0] for o in own}) == len(own) and all(o[1] and o[2] for o in own), f"os policiais são pessoas diferentes, bravas e com a corrida delas pronta{label}: {own}")
-            legs = [f["runs"] for f in frames if f["shot"] == "fuga"]
+            legs = [f["runs"] for f in frames if f["shot"] == "casca"]
             bad += tell(lines, min(legs) == len(cops), f"na fuga, cada um corre do seu jeito o tempo todo{label} {legs}")
-        want = {"Viatura1", "Viatura2", "CascaBanana"} | ({"Helicoptero"} if one["heli"] else set())
+        want = {"Viatura1", "Viatura2", "CascaBanana"}
         bad += tell(lines, set(one["props"]) == want, f"os modelos da cena chegaram{label}: {', '.join(one['props'])}")
         bad += tell(lines, not one["bad"], f"nada na cena colide, toca ou roda script{label} {one['bad'][:3] or ''}")
         bad += tell(lines, one["lights"] <= (3 if mode == "fraco" else 14), f"{one['lights']} luzes na cena{label}")
@@ -818,30 +778,20 @@ def check_quadros(result):
         if mode != "parado":
             feet = [f for f in frames if during(ON_FOOT, f) and abs(f.get("floor", 9)) > 0.35]
             bad += tell(lines, not feet, f"o pé no chão do mapa{label} " + "; ".join(f"{f['shot']} {f['t']:.2f} {f.get('floor')}" for f in feet[:4]))
-        chase = [f["cops"] for f in frames if f["shot"] == "fuga"]
-        bad += tell(lines, min(chase) >= (1 if mode == "fraco" else 2), f"a polícia aparece na fuga o tempo todo {chase}{label}")
+        chase = [f["cops"] for f in frames if f["shot"] == "casca"]
+        bad += tell(lines, max(chase) >= 1, f"a polícia aparece atrás dele {chase}{label}")
         lost = [f for f in frames if f["clouds"] != f["want"] or f["rolls"] != (f["want"] if mode in ("normal", "fraco") else 0)]
         most = max(f["clouds"] for f in frames)
         bad += tell(lines, not lost and most > 0, f"toda a fumaça das contas está no mundo (até {most} nuvens){label} " + "; ".join(f"{f['shot']} {f['t']:.2f} {f['clouds']} de {f['want']}" for f in lost[:4]))
-        calls = all(f["siren"] == 1 for f in frames if f["shot"] not in ("letreiro", "caixa")) and all(f["siren"] == 0 for f in frames if f["shot"] == "caixa" and f["t"] > 0.85)
-        calls = calls and all(f["siren"] == 0 for f in frames if f["shot"] == "letreiro" and f["t"] < 1.5)
+        calls = all(f["siren"] == 1 for f in frames if f["shot"] not in ("letreiro", "caixa")) and all(f["siren"] == 0 for f in frames if f["shot"] == "caixa" and f["t"] > 1.15)
+        calls = calls and all(f["siren"] == 0 for f in frames if f["shot"] == "letreiro" and f["t"] < 1.15)
         bad += tell(lines, calls, f"no letreiro, silêncio; da joalheria até ele entrar na loja, uma sirene só{label}")
         bad += tell(lines, one["words"] == 0, f"nada escrito por cima da cena{label}")
-        bad += tell(lines, abs(one["spot"][0]) < 0.01 and abs(one["spot"][1] + 0.1) < 0.02 and abs(one["spot"][2] - 34) < 0.01, f"ele sai do bueiro em frente à Pastelaria{label} {one['spot']}")
         dusk = [f for f in frames if abs(f["clock"] - 19.4) > 0.01]
         bad += tell(lines, not dusk, f"é fim de tarde do começo ao fim da cena{label}")
         if mode == "normal":
             start, way, half = one["ease"]
             bad += tell(lines, start < 0.05 * way + 0.02 and 0.15 * way < half < 0.95 * way, f"depois dela, a luz anda aos poucos até a hora do jogo ({start:.2f} h no começo, {half:.2f} no meio, de {way:.2f})")
-        if one.get("turn"):
-            angles, tail = ([round(a[k] % 360) for a in one["turn"]] for k in (0, 1))
-            if mode == "parado":
-                bad += tell(lines, len(set(angles)) == len(set(tail)) == len(set(one["lit"])) == 1, f"as hélices ficam paradas e o giroflex não pisca{label} {angles} {tail}")
-            else:
-                good = len(set(angles)) > 4 and len(set(tail)) > 4 and all(a[2] < 0.02 and a[3] < 0.02 for a in one["turn"]) and True in one["lit"] and False in one["lit"]
-                bad += tell(lines, good, f"as hélices giram no eixo delas e o giroflex pisca{label} {angles} {tail}")
-        elif mode == "normal":
-            bad += tell(lines, False, "o helicóptero apareceu")
         song = one.get("song")
         if mode == "fraco":
             bad += tell(lines, not song, "com o \"Som de fundo\" desligado, a cena não tem música")
@@ -870,14 +820,14 @@ def check_titulo(result):
         lasts = one["sceneEnd"] - one["sceneAt"]
         bad += tell(lines, one["sceneAtReady"] and one["total"] - 0.1 < lasts < one["total"] + 0.7, f"{label}: a cena já está na tela quando a de carregamento pode sair, e dura {lasts:.1f} s")
         told = one["playedAt"] - one["sceneAt"]
-        bad += tell(lines, one["plays"] == 1 and one["base"] - 0.05 < told < one["base"] + 0.4, f"{label}: o servidor é avisado uma vez, no primeiro quadro da loja ({told:.1f} s)")
+        bad += tell(lines, one["plays"] == 1 and -0.1 < told < 0.4, f"{label}: o servidor é avisado uma vez, no começo da cena ({told:.1f} s)")
         bad += tell(lines, not one.get("button"), f"{label}: acaba sem pedir para apertar JOGAR")
         ends = one["endAt"] - one["sceneEnd"]
         bad += tell(lines, one["camera"] == "Custom" and one["free"] and one["screen"] and one["body"] == 0 and one["left"] == 0 and one["siren"] == 0 and ends < 1.6, f"{label}: a câmera, os controles e as telas do jogo voltam e nada sobra ({ends:.1f} s)")
         bad += tell(lines, one["veiled"] > 20 and one.get("locked", 1) == 0 and not one.get("hud"), f"{label}: até lá o boneco de verdade fica escondido e parado, e as telas do jogo fora ({one['veiled']} quadros)")
         if name != "parada":
             shown = one.get("shownAt", 0) - one["sceneAt"] - one["base"]
-            bad += tell(lines, 4.45 < shown < 4.8, f"{label}: ele aparece dentro da nuvem de fumaça ({shown:.2f} s depois do primeiro quadro da loja)")
+            bad += tell(lines, 2.1 < shown < 2.45, f"{label}: ele aparece dentro da nuvem de fumaça ({shown:.2f} s depois do primeiro quadro da loja)")
             bad += tell(lines, abs(one.get("landedAt", 0) - one.get("shownAt", 9)) < 0.12, f"{label}: as notas do caminho podem acender assim que ele aparece")
             gap, turn, lens = one.get("eye") or (99, 99, 0)
             bad += tell(lines, gap < 0.15 and turn < 0.5 and abs(lens - 70) < 0.5, f"{label}: a cena acaba na câmera do Roblox (a {gap:.2f} studs e {turn:.2f} graus dela, lente {lens:.0f})")
@@ -912,7 +862,7 @@ def check_titulo(result):
     one = titles.get("voltaParada") or {}
     bad += tell(lines, one.get("plays") == 1 and in_photo(one.get("photo")) and not one.get("under") and one["left"] == 0 and one["camera"] == "Custom", "com menos movimento, o letreiro fica parado e o JOGAR entra direto")
     seen = {k: v for k, v in titles.items() if v.get("sceneAt")}
-    out = {k: (v.get("songAt"), v["sceneAt"], v.get("songFrom")) for k, v in seen.items() if not v.get("songAt") or v["songAt"] - v["sceneAt"] > 0.25 or v["songFrom"] > 0.2}
+    out = {k: (v.get("songAt"), v["sceneAt"], v.get("songFrom")) for k, v in seen.items() if not v.get("songAt") or v["songAt"] - v["sceneAt"] > 0.25 or not -0.05 < v["songFrom"] - r["from"] < 0.25}
     bad += tell(lines, len(seen) >= 12 and not out, f"a música começa junto com a cena, no segundo certo, nas {len(seen)} entradas com cena {out or ''}")
     mute = {k: titles.get(k, {}).get("songAfter", 0) for k in ("pular", "pularNaBase", "noMeio")}
     rest = titles.get("primeira", {}).get("songAfter")

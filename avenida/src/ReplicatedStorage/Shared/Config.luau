@@ -2613,7 +2613,7 @@ Config.Cutscenes = {
 		-- JOGAR segue o voo daquele quadro, do segundo Dive.From em diante, entrando nele em Dive.Blend s; o corte para o jogo espera pelo menos
 		-- Dive.Least s (ela já passou por baixo do letreiro)
 		Drift = { Pos = { 13, 4.1, -2.2 }, Look = { 46.2, 18.9, 0.5 }, Every = 14 },
-		Dive = { From = 0.75, Blend = 0.25, Least = 0.7 },
+		Dive = { From = 0.47, Blend = 0.25, Least = 0.7 },
 		Play = { Y = 0.87, W = 300, H = 84 }, PulseEvery = 1.4, PulseAmount = 0.05,
 		-- quem pula a abertura no meio vê a base de cima (recuado e acima dela) até o boneco nascer; sem terreno ainda, a praça
 		Land = { Back = 70, Up = 34 }, Shop = { Back = 48, Up = 13, Look = 9 }, NoPlot = { Pos = { -20, 50, 80 }, Look = { 0, 4, 0 } },
@@ -2857,7 +2857,8 @@ Config.ZoneTitle = {
 
 -- A cena de abertura (StarterPlayerScripts/Opening; as contas no Shared/OpeningRules): a fuga da polícia que passa uma vez, para quem entra
 -- pela primeira vez (Tutorial = 0). Começa na imagem da tela de carregamento (o letreiro aceso), passa por baixo dele, atravessa a avenida,
--- rouba a joalheria, foge, some no bueiro, sai na frente da própria base e a câmera dá a volta até virar a do jogo, sem corte e sem JOGAR.
+-- ele sai da joalheria com o saco, despista a polícia com uma casca de banana, entra na Pastelaria e a câmera vira a do jogo, sem JOGAR.
+-- São 9 s (eram 17, com a perseguição, o helicóptero e o bueiro): antes dela a pessoa já esperou o jogo carregar.
 -- Tudo só na tela dele, no mapa de verdade. O nome do jogo é o próprio letreiro: nada de logo por cima, nem palavra grande, nem clarão.
 -- Prepare = o máximo que espera montar os bonecos (s; ainda debaixo da tela de carregamento); TitleStay = se a cena falhar no meio, o título
 --   de sempre fecha sozinho depois de tanto (s); Late = depois do fim, quanto a última imagem ainda espera o boneco nascer (s);
@@ -2883,23 +2884,24 @@ Config.ZoneTitle = {
 --   Swap = a nuvem que troca o ator pelo boneco de verdade (o From da fumaça dela é o mesmo)
 Config.Opening = {
 	Prepare = 4, TitleStay = 6, Late = 5, Clock = 19.4, Ease = 2.5, DisplayOrder = 29, Bar = 0.06, Caption = { Size = 30, Fade = 0.25 },
-	Theme = { Volume = 0.6, Fade = 0.6, Ring = 4 }, -- a música (art/sons/entrada.py): Fade = some em tanto tempo (s) para quem pula; Ring = até quando o último acorde pode soar
+	Theme = { Volume = 0.6, Fade = 0.6, Ring = 4, From = 7.8 }, -- a música (art/sons/entrada.py): Fade = some em tanto tempo (s) para quem pula; Ring = até quando o último acorde pode soar;
+	--   From = o segundo dela em que a cena começa: assim a pancada da banda cai no pulo por cima da câmera, a casca é no silêncio e o contrabaixo volta no caixa
 	Siren = 0.3, Glow = { Range = 24, Brightness = 3 }, Fill = { Color = { 255, 233, 207 }, Range = 28, Brightness = 1.2 },
 	Flood = { Color = { 255, 222, 190 }, Range = 38, Brightness = 2.2, At = { { 29, 15, -12 }, { 29, 15, 12 } } }, -- os refletores do letreiro: o sol se põe atrás dele
-	Cops = 3, Bag = { Scale = 1.45, At = { 0, -1.18, 1.45 } }, Cover = 0.07, Eye = { Back = 12.5, Up = 1.5, Tilt = 15 },
+	Cops = 2, Bag = { Scale = 1.45, At = { 0, -1.18, 1.45 } }, Cover = 0.07, Eye = { Back = 12.5, Up = 1.5, Tilt = 15 },
 	Scale = { Viatura = 1.45 }, -- quantas vezes o modelo do Blender (a viatura, no tamanho do mapa: Police.Post.Scale); o resto fica como veio
 	Pool = { Puffs = 66, Sparks = 22, Cash = 32 }, -- quantas nuvens, faíscas e notas a cena tem guardadas ("gráficos leves": metade)
 	Note = { 1.5, 0.09, 0.8 },
 	Shots = {
 		{ -- o letreiro: a imagem da tela de carregamento, agora viva; a câmera passa por baixo dele e atravessa a avenida inteira num fôlego
-			Id = "letreiro", Time = 3.1, Still = 0, Wail = { { 0, 0, 1 }, { 1.9, 0, 1 }, { 3.1, 0.8, 1 } }, Shake = 0.03, Sounds = { { 0.5, "Flight" } },
+			Id = "letreiro", Time = 2.2, Still = 0, Wail = { { 0, 0, 1 }, { 1.2, 0, 1 }, { 2.2, 0.8, 1 } }, Shake = 0.03, Sounds = { { 0.25, "Flight" } },
 			Camera = {
 				{ 0, { 10, 3.4, -3.5 }, { 46, 19.5, 0.6 }, 70, 0 },
-				{ 0.5, { 10.6, 3.45, -3.4 }, { 46.4, 19.3, 0.6 }, 70, 0 },
-				{ 1.05, { 34, 5.4, -1.4 }, { 92, 13, 0.2 }, 76, 0 },
-				{ 1.35, { 72, 6.6, -0.4 }, { 160, 9, 0 }, 84, 0 },
-				{ 2.7, { 860, 7.6, 0 }, { 960, 8, 0.4 }, 94, 0 },
-				{ 3.1, { 1112, 8, 3 }, { 1196, 8.4, 10 }, 90, 0 },
+				{ 0.25, { 10.6, 3.45, -3.4 }, { 46.4, 19.3, 0.6 }, 70, 0 },
+				{ 0.72, { 34, 5.4, -1.4 }, { 92, 13, 0.2 }, 76, 0 },
+				{ 0.98, { 72, 6.6, -0.4 }, { 160, 9, 0 }, 84, 0 },
+				{ 1.88, { 860, 7.6, 0 }, { 960, 8, 0.4 }, 94, 0 },
+				{ 2.2, { 1112, 8, 3 }, { 1196, 8.4, 10 }, 90, 0 },
 			},
 			Actors = {},
 		},
@@ -2918,29 +2920,6 @@ Config.Opening = {
 			Actors = { { Who = "Robber", Path = { { 0, 1196, 0.3, 50 }, { 1.2, 1195.3, 0.3, 33.4 }, { 2.25, 1194.8, 0.12, 15 } }, Hop = { { 1.33, 2.27, 5.2 } },
 				Clips = { { Name = "Leap", T = 1.29, Seconds = 0.92 } } } },
 			Cash = { { Who = "Robber", From = 0.2, To = 1.85, Every = 0.055, Life = 1.6, At = { { 0, 4.2, 1.4 } }, Up = 13, Back = 9, Wide = 9, Fall = 5.5, Floor = 0.36 } },
-		},
-		{ -- a perseguição: a câmera corre ao lado, e duas viaturas entram derrapando
-			Id = "fuga", Time = 1.7, Still = 1.45, Wail = 1, Shake = 0.07,
-			Camera = {
-				{ 0, { 1155, 2.4, -9.4 }, { 1166, 4.6, 2.4 }, 56, 4 },
-				{ 1.1, { 1134.5, 2.75, -9.4 }, { 1145.6, 4.4, 1.9 }, 54, 0 },
-				{ 1.7, { 1122.5, 3, -9.5 }, { 1133.9, 4.25, 1.9 }, 52, -2 },
-			},
-			Actors = {
-				{ Who = "Robber", Path = { { 0, 1162, 0.12, 1 }, { 1.25, 1138, 0.12, -1.2 }, { 2.5, 1114, 0.12, 0.6 } } },
-				{ Who = "Cop1", Path = { { 0, 1174, 0.12, 4.2 }, { 2.5, 1124.5, 0.12, 4.2 } } },
-				{ Who = "Cop2", Path = { { 0, 1177.5, 0.12, -1 }, { 2.5, 1128, 0.12, -1.4 } } },
-				{ Who = "Cop3", Path = { { 0, 1178.6, 0.12, 2.9 }, { 2.5, 1129.6, 0.12, 2.5 } } },
-			},
-			Props = {
-				{ Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1197, 0.12, 6.5, 62 }, { 0.7, 1175, 0.12, 12, 58 }, { 1.4, 1154, 0.12, 11.4, 80 }, { 2.5, 1130.5, 0.12, 10.4, 92 } } },
-				{ Id = "Viatura2", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0, 1216, 0.12, -2, 98 }, { 0.8, 1191, 0.12, -7, 128 }, { 1.6, 1165, 0.12, -6.2, 104 }, { 2.5, 1141, 0.12, -6, 90 } } },
-			},
-			Smoke = {
-				{ Who = "Viatura1", From = 0, To = 1.8, Every = 0.045, Life = 0.7, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 1, 3.2 }, Wide = 1.8, Rise = 1.1 },
-				{ Who = "Viatura2", From = 0, To = 1.9, Every = 0.045, Life = 0.7, At = { { -2.7, 0.2, 4.3 }, { 2.7, 0.2, 4.3 } }, Size = { 1, 3.2 }, Wide = 1.8, Rise = 1.1 },
-			},
-			Cash = { { Who = "Robber", From = 0, To = 1.9, Every = 0.14, Life = 1.4, At = { { 0, 4.2, 1.4 } }, Up = 9, Back = 6, Wide = 5, Fall = 5.5, Floor = 0.2 } },
 		},
 		{ -- a casca de banana: ele joga, a viatura da frente roda e para na cara da câmera
 			Id = "casca", Time = 1.9, Still = 0.62, Light = "Viatura1", Wail = 1, Shake = 0.06, Sounds = { { 0.5, "Slip" }, { 1.5, "Hit_PeDeCabra" } },
@@ -2966,46 +2945,10 @@ Config.Opening = {
 			},
 			Sparks = { { Who = "Viatura1", From = 0.5, To = 1.5, Every = 0.02, Life = 0.4, At = { { -2.9, 0.3, -5.8 } }, Speed = 15, Up = 13, Size = 0.9 } },
 		},
-		{ -- o helicóptero: a câmera desce com ele, o círculo de luz caça, o ladrão some no bueiro da avenida, e os policiais chegam tarde
-			Id = "helicoptero", Time = 2.8, Still = 0.75, Wail = 0.5, Shake = 0.04, Star = { 1116, 6 },
-			Sounds = { { 1.52, "SewerIn" }, { 2.45, "Whistle" } },
-			Camera = {
-				{ 0, { 1164, 46, -30 }, { 1136, 20, -5 }, 52, -6 },
-				{ 1.1, { 1148, 36, -24 }, { 1122, 12, 1 }, 50, -3 },
-				{ 1.9, { 1127, 9.5, -4 }, { 1113.4, 2.4, 8.6 }, 42, 2 },
-				{ 2.8, { 1124.5, 5.4, -1.6 }, { 1113.6, 2.9, 9 }, 44, 3 },
-			},
-			Actors = {
-				{ Who = "Robber", Path = { { 0, 1138, 0.12, -6 }, { 0.65, 1125.5, 0.12, 0.5 }, { 1.1, 1119.5, 0.12, 7 }, { 1.5, 1113.4, 0.12, 9 }, { 2.22, 1113.3, 0.12, 9 }, { 2.23, 1113.3, -40, 9 } },
-					Clips = { { Name = "SewerDown", T = 1.5, Seconds = 0.72 } } },
-				{ Who = "Cop1", Path = { { 0, 1153, 0.12, -9, 128 }, { 1.2, 1134, 0.12, 6, 127 }, { 1.95, 1122, 0.12, 14.5, 100 }, { 2.3, 1116, 0.12, 13.2, 33 }, { 3, 1116, 0.12, 13.2, 33 } },
-					Clips = { { Name = "Shrug", T = 2.2, Seconds = 0.6 } } },
-				{ Who = "Cop2", Path = { { 0, 1158, 0.12, -5, 127 }, { 1.2, 1136, 0.12, 12, 118 }, { 1.95, 1119.5, 0.12, 19, 96 }, { 2.25, 1112.6, 0.12, 18.2, 50 }, { 2.56, 1110, 0.12, 12.6, -20 }, { 2.7, 1110, 0.12, 12.6, -38 }, { 3, 1110, 0.12, 12.6, -84 } } },
-			},
-			Props = { { Id = "Helicoptero", Model = "Helicoptero", Optional = true, Siren = true, Turn = 180, Tilt = { -9, -6 }, Path = { { 0, 1144, 26, -10, 74 }, { 1.2, 1131, 25, -2, 60 }, { 3, 1117, 26, 3, 40 } },
-				Spin = { { "Rotor", { 0, 6.35, 0.2 }, "y", 3.1 }, { "RotorCauda", { 0, 5.05, -9.7 }, "x", 4.3 } } } },
-			Beam = { Who = "Helicoptero", At = { 0, 0.6, 2.9 }, Wide = 5, Path = { { 0, 1131, 0.2, -11 }, { 0.6, 1126, 0.2, 0 }, { 1.05, 1115, 0.2, 1 }, { 1.6, 1108, 0.2, 12 }, { 2.2, 1117, 0.2, 15 }, { 3, 1113, 0.2, 11 } } },
-			Lid = { At = { 1113.27, 0.24, 9 }, Keys = { { 0, 0, 0, 0, 0, 0, 0 }, { 1.26, 0, 0, 0, 0, 0, 0 }, { 1.46, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.05, -1.7, 1.5, 0.6, 0, 0, 82 }, { 2.28, 0, 0, 0, 0, 0, 0 } } },
-		},
-		{ -- o bueiro da Pastelaria (daqui em diante as medidas são de onde a pessoa nasce, na frente do caixa: -Z é o caixa, +Z a rua): ele espia de tampa na
-		  -- cabeça, a viatura passa reto na cara da câmera, e ele pula para fora e corre para a porta
-			Id = "bueiro", Time = 2.4, Still = 0.5, Base = true, Shop = "Pastelaria", Wail = { { 0, 0.3, 1.04 }, { 0.8, 0.7, 1.05 }, { 1.2, 1, 1 }, { 1.45, 0.6, 0.94 }, { 2.4, 0.2, 0.93 } }, Star = { 0, 34 }, Sounds = { { 1.42, "HideIn" } },
-			Camera = {
-				{ 0, { 1.6, 2, 45.6 }, { 0, 2.5, 34 }, 32, 2 },
-				{ 1.15, { 1.4, 2.1, 45.4 }, { 0, 2.6, 34 }, 31, 0 },
-				{ 1.6, { 1.5, 2.4, 46.4 }, { 0, 4.4, 33 }, 48, -1 },
-				{ 2.4, { 0.6, 3.6, 48 }, { 0, 5.6, 30 }, 52, 0 },
-			},
-			Actors = { { Who = "Robber", Path = { { 0, 0, -0.1, 34, 180 }, { 1.72, 0, -0.1, 34, 180 }, { 2.05, 0, -0.1, 33.4, 340 }, { 2.4, 0, 0, 26, 360 } },
-				Clips = { { Name = "SewerPeek", T = 0, Seconds = 1.4 }, { Name = "SewerUp", T = 1.4, Seconds = 0.86 } } } },
-			Props = { { Id = "Viatura1", Model = "Viatura", Turn = 180, Siren = true, Path = { { 0.7, -52, -0.1, 40.4, -90 }, { 1.7, 40, -0.1, 40.1, -90 } } } },
-			Smoke = { { Who = "Viatura1", From = 0.7, To = 1.7, Every = 0.022, Life = 0.42, At = { { 2.7, 0, 4.9 }, { 2.7, 0, 7.2 } }, Size = { 0.5, 1.5 }, Wide = 1.1, Rise = 0.5, Color = { 236, 224, 194 } } },
-			Lid = { At = { 0, 0.04, 34 }, Keys = { { 0, 0, 0.1, 0, 0, 0, 0 }, { 0.2, 0, 1.5, 0, 0, 0, 5 }, { 0.5, 0, 1.5, 0, 0, 0, -6 }, { 0.82, 0, 1.5, 0, 0, 0, 5 }, { 1.02, 0, 0, 0, 0, 0, 0 },
-				{ 1.38, 0, 0, 0, 0, 0, 0 }, { 1.75, 3.4, 6, 2, 170, 0, 120 }, { 2.2, 2.6, 0.1, 2.9, 360, 0, 360 } } },
-		},
-		{ -- o caixa: a câmera entra na loja atrás dele, bem perto do chão; ele freia na frente do caixa, vira para nós e faz a festa ("só mais um roubo…"), gira de
+		{ -- (daqui em diante as medidas são de onde a pessoa nasce, na frente do caixa: -Z é o caixa, +Z a rua)
+		  -- o caixa: ele despistou a polícia e já está no próximo roubo. A câmera entra na loja atrás dele, bem perto do chão; ele freia na frente do caixa, vira para nós e faz a festa ("só mais um roubo…"), gira de
 		  -- volta para o caixa e, no meio do giro, já é a pessoa. A câmera sobe nas costas dele: já é o jogo, com o botão de roubar na mão
-			Id = "caixa", Time = 3.1, Still = 1.6, Base = true, Join = true, Land = 0.5, Swap = 2.08, Caption = { 0.6, 2.7 }, Wail = { { 0, 0.2, 0.93 }, { 0.8, 0, 0.93 } }, Sounds = { { 1.2, "LevelUp" }, { 1.92, "Throw" }, { 2.08, "Tchaching" } },
+			Id = "caixa", Time = 3.1, Still = 1.6, Base = true, Shop = "Pastelaria", Land = 0.5, Swap = 2.08, Caption = { 0.6, 2.7 }, Wail = { { 0, 0.4, 0.94 }, { 1.1, 0, 0.93 } }, Sounds = { { 1.2, "LevelUp" }, { 1.92, "Throw" }, { 2.08, "Tchaching" } },
 			Camera = {
 				{ 0, { 0.6, 3.6, 48 }, { 0, 5.6, 30 }, 52, 0 },
 				{ 0.8, { 1.6, 3.2, 17 }, { 0, 5, 0 }, 54, 0 },
@@ -3017,13 +2960,12 @@ Config.Opening = {
 			Actors = { { Who = "Robber", Path = { { 0, 0, 0, 26, 360 }, { 1.2, 0, 0, 0, 360 }, { 1.4, 0, 0, 0, 180 }, { 1.92, 0, 0, 0, 180 }, { 2.32, 0, 0, 0, 0 } }, Clips = { { Name = "Escaped", T = 1.28, Seconds = 0.76 } } } },
 			Smoke = { { Who = "Robber", From = 2.08, To = 2.12, Every = 0.03, Life = 0.42, At = { { -1, 0.3, 0 }, { 1, 0.3, 0 }, { 0, 0.3, 1 }, { 0, 0.3, -1 }, { 0, 1.8, 0 }, { 0, 3.4, 0 } }, Size = { 1.4, 2.9 }, Wide = 2.6, Rise = 0.5, Color = { 255, 240, 226 } } },
 			Cash = { { Who = "Robber", From = 2.04, To = 2.22, Every = 0.012, Life = 1.5, At = { { 0, 3.4, 0 } }, Up = 17, Back = 0, Wide = 15, Fall = 5, Floor = 0.2 } },
-			Lid = { At = { 0, 0.04, 34 }, Keys = { { 0, 2.6, 0.1, 2.9, 360, 0, 360 } } },
 		},
 	},
 }
--- quem são os policiais da cena, na ordem dos papéis (Cop1, Cop2, Cop3): Ids do Config.PoliceLook de silhuetas bem diferentes ("gráficos leves": só os primeiros).
+-- quem são os policiais da cena, na ordem dos papéis (Cop1, Cop2): Ids do Config.PoliceLook de silhuetas bem diferentes ("gráficos leves": só os primeiros).
 -- O servidor deixa os corpos deles prontos (PedestrianBodies: ReplicatedStorage.PoliceBodies), para a cena não depender de quem está na rua
-Config.Opening.Crew = { "Coxinha", "Lurdinha", "Magrela" }
+Config.Opening.Crew = { "Coxinha", "Lurdinha" }
 
 -- O aviso do roubo, quando o malote vai para a mão: o saco com a etiqueta de couro (LootTag; as medidas em Config.UI.LootTag). Hold = quanto fica (s); Fov = um
 -- empurrãozinho de câmera. Era um estouro de quadrinho com ASSALTO! no meio da tela, com tremida: o dono pediu (29/12) menor, mais tranquilo e bem feito

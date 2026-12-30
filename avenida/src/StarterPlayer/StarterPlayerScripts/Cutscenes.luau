@@ -1294,11 +1294,11 @@ function Cutscenes.Title(onPlay: () -> ())
 		end
 		film(true)
 		deadline = os.clock() + OpeningRules.Total(O.Shots) + O.Late + 2
+		-- o boneco nasce já, na frente do caixa e escondido atrás da cena: quando ela chega lá, ninguém espera por ele
+		behind.Hold()
+		tell()
 		made.Play({
-			Base = function()
-				behind.Hold()
-				tell()
-			end,
+			Base = behind.Hold,
 			Caption = function(on: boolean)
 				TweenService:Create(caption, TweenInfo.new(K.Fade), { GroupTransparency = if on then 0 else 1 }):Play()
 			end,
