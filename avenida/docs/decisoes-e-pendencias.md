@@ -1956,3 +1956,16 @@ O dono pediu: "a vida tambem deveria aumentar mais tambem". Ela (o fôlego) ia d
 Provas das duas juntas: 267 regras, os 149 arquivos de teste e as 100 conferências no servidor do Roblox em cima da versão 436. Ficaram duas ressalvas: o pombo que atravessa uma divisória da
 Pastelaria (defeito antigo, conhecido) e o `police_moves_check`, que às vezes não vê nenhum bote do cerco nos segundos que olha: acontece igual com o código da 434. Voltar para a 434 não perde
 nada do save: não há campo novo.
+
+## QUEM É NOVO NASCE MESMO NA LOJA (30/12/2026, pronto na cópia; falta publicar com o sim do dono)
+
+O começo novo (versão 430) põe quem é novo na frente do caixa da Pastelaria (`Newcomer.Birth`). No jogo de verdade isso não acontecia: logo depois do `CharacterAdded` o Roblox leva todo
+corpo novo para o ponto de nascer da praça, e a vigia do `Reset` ("resetar volta para casa") o achava ali e mandava para a base. A pessoa andava 336 studs até a loja, uns 15 s.
+Nenhuma prova viu porque nenhuma tem um jogador de verdade nascendo; o que denunciou foi o evento `tempo_de_entrada`: ninguém via o botão do caixa antes de 15 s.
+
+- **Decisão NL1: a vigia do `Reset` pergunta primeiro ao `Newcomer.Again`.** O corpo que nasceu na loja e foi levado para a praça volta para a frente do caixa, em 0,1 s. Só o primeiro corpo
+  da visita, e só até a primeira entrega; todos os outros vão para casa, como antes.
+- A câmera que voltava duas vezes seguidas depois da festa da base (aviso `AvenidaCinemaBack1`, desde a 434) agora solta a primeira antes de prender a segunda, e a lente acaba na certa.
+
+Provas: `reset_spec`; ao vivo, `comeco_check` (que faz o papel do Roblox levando o corpo, e vê o defeito quando o conserto é tirado). Só o jogo no ar prova o resto: o tempo até o botão
+(`tempo_de_entrada`, "4 viu o botao" menos "6 acabou o filme") tem de cair de uns 40 s para poucos segundos.

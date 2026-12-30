@@ -288,9 +288,19 @@ end
 -- a câmera volta deslizando do último quadro da cena (last) para a do jogador, que retoma olhando para onde olhava antes (before). A câmera do
 -- Roblox tira a direção dela do CFrame que encontra: por isso, antes de cada passo dela, volta o que ela mesma tinha escrito
 local BACK = "AvenidaCinemaBack"
+local gliding: number? = nil -- a lente em que o deslize de agora vai acabar
 local function glideBack(last: CFrame, lastLens: number, before: CFrame, lens: number, seconds: number)
 	local t0, own = os.clock(), before
+	if gliding then -- um deslize que ainda não acabou dá a vez a este; e a lente de agora é a do meio dele, não a do jogo
+		RunService:UnbindFromRenderStep(BACK .. "1")
+		RunService:UnbindFromRenderStep(BACK .. "2")
+		if math.abs(lens - lastLens) < 0.01 then
+			lens = gliding
+		end
+	end
+	gliding = lens
 	local function finish()
+		gliding = nil
 		RunService:UnbindFromRenderStep(BACK .. "1")
 		RunService:UnbindFromRenderStep(BACK .. "2")
 		local camera = workspace.CurrentCamera

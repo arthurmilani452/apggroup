@@ -35,7 +35,7 @@ def nota():
 
 
 def build_script():
-    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Registry", "Models", "Newcomer")]
+    game = [(n, t) for n, t in game_check.modules(game_check.GAME) if n in ("Registry", "Models", "Newcomer", "Reset")]
     return "\n".join([
         "local SHARED_SOURCES = " + game_check.lua_list(screens_check.shared_sources()),
         "local GAME_SOURCES = " + game_check.lua_list(game),
@@ -140,6 +140,30 @@ local ok, err = xpcall(function()
 			Newcomer.FacesStreet(player),
 		}
 		r.reach = require(Shared.ShopBook).PromptDistance(Config.Tutorial.TargetShop)
+		-- o Roblox leva todo corpo novo para o ponto da praça logo depois do CharacterAdded: a vigia do Reset, de verdade, o devolve à loja; e o segundo corpo, à base
+		local plaza = Workspace:FindFirstChild("Spawn", true)
+		local Reset = require(GameFolder.Reset)
+		local homes = 0
+		local before = { Remotes = Registry.Remotes, Plots = Registry.Plots, Newcomer = Registry.Newcomer }
+		Registry.Newcomer = Newcomer
+		Registry.Remotes = setmetatable({ Reset = { OnServerEvent = { Connect = function() end } } }, { __index = before.Remotes })
+		Registry.Plots = setmetatable({ Of = function() return plot end, IsInside = function() return false end, TeleportHome = function() homes += 1 player.Character:PivotTo(CFrame.new(spawn)) return true end }, { __index = before.Plots or {} })
+		local born = { X = me.Position.X, Z = me.Position.Z }
+		local function away() local p = player.Character.HumanoidRootPart.Position return math.sqrt((p.X - born.X) ^ 2 + (p.Z - born.Z) ^ 2) end
+		Reset.Init()
+		local function swept()
+			task.delay(0.05, function() player.Character:PivotTo(plaza.CFrame * CFrame.new(3, 3, 2)) end)
+			Reset.Born(player, player.Character)
+			return away()
+		end
+		r.plaza = { (plaza.Position - me.Position).Magnitude, swept(), homes }
+		local again = Newcomer.Again
+		Newcomer.Again = function() return false end -- como era
+		table.insert(r.plaza, swept())
+		table.insert(r.plaza, homes)
+		Newcomer.Again = again
+		Registry.Remotes, Registry.Plots, Registry.Newcomer = before.Remotes, before.Plots, before.Newcomer
+		player.Character:PivotTo(me)
 	end
 	data.Tutorial = 3 -- roubou o caixa: hora de voltar para casa
 	local from, home = (Rules.Born()), { X = spawn.X, Z = spawn.Z }
@@ -421,6 +445,9 @@ def check(result):
 
     row(not get("err"), f"o começo roda inteiro sem erro {get('err') or ''}")
     birth = get("birth") or [False, True, 99, 0, 0, 9, 0, False]
+    back = get("plaza") or [0, 999, 9, 0, 0]
+    row(back[0] > 100 and back[1] < 1 and back[2] == 0, f"o Roblox o leva para a praça, a {back[0]:.0f} studs: em um instante ele está de novo na frente do caixa ({back[1]:.1f} studs)")
+    row(back[3] > 100 and back[4] == 1, f"(a prova vê o defeito de antes: sem o conserto ele acabava em casa, a {back[3]:.0f} studs da loja)")
     row(birth[0] is True and birth[1] is False and birth[7] is True, f"o primeiro boneco da visita nasce na loja; o segundo vai para casa ({birth[0]}, {birth[1]})")
     row(birth[2] + 0.3 < (get("reach") or 0) and birth[3] > 0.99, f"de frente para o caixa e já ao alcance do botão ({birth[2]:.1f} de {get('reach')} studs)")
     row(2.5 < birth[4] < 3.6 and birth[5] == 0 and birth[6] > 13, f"em pé no piso, sem encostar em nada e com espaço para a câmera ({birth[4]:.2f} do chão, {birth[5]} peças, {birth[6]:.0f} livres atrás)")

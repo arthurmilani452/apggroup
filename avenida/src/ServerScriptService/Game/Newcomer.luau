@@ -12,6 +12,8 @@
 	    A tela sabe pelos atributos do jogador: Turbo (true enquanto dura) e Trail (as notas que ele já pegou; nil = não há notas no chão).
 	  Newcomer.Speed(player, base): number     - a velocidade dele (base = a da esteira)
 	  Newcomer.Birth(player): boolean          - o boneco acabou de nascer: põe na loja, se for a hora (false = vai para casa)
+	  Newcomer.Again(player): boolean          - o Roblox levou o que nasceu na loja para o ponto da praça (ele faz isso logo depois do CharacterAdded): volta
+	                                             para a loja. false = não é ele: o Reset leva para casa
 	  Newcomer.FacesStreet(player): boolean    - em casa, nasce virado para a rua? (ainda não entregou: é para lá que ele vai)
 	  Newcomer.Gift(player): number?           - a primeira entrega: dá o nível e devolve qual é (nil = já tinha)
 	  Newcomer.Rest(player)                    - a primeira entrega: paga as notas que ficaram no chão (uma vez por save) e devolve quanto
@@ -32,6 +34,7 @@ local C = Config.Start
 
 type State = {
 	Born: boolean?, -- o primeiro boneco desta visita já nasceu
+	Body: Model?, -- o que nasceu na loja
 	Fast: boolean?, -- está com o turbo
 	Ended: number?, -- quando ele acabou (os.clock), até o aviso sair
 	Last: Vector3?, -- onde estava na última conferência
@@ -62,6 +65,15 @@ function Newcomer.FacesStreet(player: Player): boolean
 	return StartRules.Fresh(dataOf(player))
 end
 
+-- em pé na frente do caixa, de cara para ele
+local function stand(character: Model, root: BasePart)
+	local at, side = StartRules.Born()
+	local place = Vector3.new(at.X, C.Born.Floor + Config.Plots.SpawnLift, at.Z)
+	character:PivotTo(CFrame.lookAt(place, place + Vector3.new(0, 0, side)))
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+end
+
 function Newcomer.Birth(player: Player): boolean
 	local state = stateOf(player)
 	local first = not state.Born
@@ -71,11 +83,19 @@ function Newcomer.Birth(player: Player): boolean
 	if not (first and StartRules.Fresh(dataOf(player)) and character and root and root:IsA("BasePart")) then
 		return false
 	end
-	local at, side = StartRules.Born()
-	local place = Vector3.new(at.X, C.Born.Floor + Config.Plots.SpawnLift, at.Z)
-	character:PivotTo(CFrame.lookAt(place, place + Vector3.new(0, 0, side)))
-	root.AssemblyLinearVelocity = Vector3.zero
-	root.AssemblyAngularVelocity = Vector3.zero
+	state.Body = character
+	stand(character, root)
+	return true
+end
+
+function Newcomer.Again(player: Player): boolean
+	local state = states[player]
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (state and character and state.Body == character and root and root:IsA("BasePart") and StartRules.Fresh(dataOf(player))) then
+		return false
+	end
+	stand(character, root)
 	return true
 end
 

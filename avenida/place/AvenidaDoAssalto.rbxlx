@@ -101594,6 +101594,8 @@ return Neighbors
 	    A tela sabe pelos atributos do jogador: Turbo (true enquanto dura) e Trail (as notas que ele já pegou; nil = não há notas no chão).
 	  Newcomer.Speed(player, base): number     - a velocidade dele (base = a da esteira)
 	  Newcomer.Birth(player): boolean          - o boneco acabou de nascer: põe na loja, se for a hora (false = vai para casa)
+	  Newcomer.Again(player): boolean          - o Roblox levou o que nasceu na loja para o ponto da praça (ele faz isso logo depois do CharacterAdded): volta
+	                                             para a loja. false = não é ele: o Reset leva para casa
 	  Newcomer.FacesStreet(player): boolean    - em casa, nasce virado para a rua? (ainda não entregou: é para lá que ele vai)
 	  Newcomer.Gift(player): number?           - a primeira entrega: dá o nível e devolve qual é (nil = já tinha)
 	  Newcomer.Rest(player)                    - a primeira entrega: paga as notas que ficaram no chão (uma vez por save) e devolve quanto
@@ -101614,6 +101616,7 @@ local C = Config.Start
 
 type State = {
 	Born: boolean?, -- o primeiro boneco desta visita já nasceu
+	Body: Model?, -- o que nasceu na loja
 	Fast: boolean?, -- está com o turbo
 	Ended: number?, -- quando ele acabou (os.clock), até o aviso sair
 	Last: Vector3?, -- onde estava na última conferência
@@ -101644,6 +101647,15 @@ function Newcomer.FacesStreet(player: Player): boolean
 	return StartRules.Fresh(dataOf(player))
 end
 
+-- em pé na frente do caixa, de cara para ele
+local function stand(character: Model, root: BasePart)
+	local at, side = StartRules.Born()
+	local place = Vector3.new(at.X, C.Born.Floor + Config.Plots.SpawnLift, at.Z)
+	character:PivotTo(CFrame.lookAt(place, place + Vector3.new(0, 0, side)))
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+end
+
 function Newcomer.Birth(player: Player): boolean
 	local state = stateOf(player)
 	local first = not state.Born
@@ -101653,11 +101665,19 @@ function Newcomer.Birth(player: Player): boolean
 	if not (first and StartRules.Fresh(dataOf(player)) and character and root and root:IsA("BasePart")) then
 		return false
 	end
-	local at, side = StartRules.Born()
-	local place = Vector3.new(at.X, C.Born.Floor + Config.Plots.SpawnLift, at.Z)
-	character:PivotTo(CFrame.lookAt(place, place + Vector3.new(0, 0, side)))
-	root.AssemblyLinearVelocity = Vector3.zero
-	root.AssemblyAngularVelocity = Vector3.zero
+	state.Body = character
+	stand(character, root)
+	return true
+end
+
+function Newcomer.Again(player: Player): boolean
+	local state = states[player]
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (state and character and state.Body == character and root and root:IsA("BasePart") and StartRules.Fresh(dataOf(player))) then
+		return false
+	end
+	stand(character, root)
 	return true
 end
 
@@ -109806,7 +109826,8 @@ return Remotes
 	  - quem está preso continua preso (RESET_JAILED); recusado, nada é desfeito e o respiro não gasta
 	  - Rest segundos entre um e outro (RESET_WAIT)
 	  - a base sempre ganha: o corpo já nasce num ponto de nascer só dela (HomeSpawn) e, por garantia, quem aparecer na praça nos primeiros Hold
-	    segundos (o Roblox pode levar o corpo para o SpawnLocation depois do CharacterAdded) volta para casa. Vale para todo corpo novo, não só o do reset
+	    segundos (o Roblox leva o corpo para o SpawnLocation depois do CharacterAdded) volta para casa. Vale para todo corpo novo, não só o do reset. Só
+	    quem é novo no jogo volta para outro lugar: a frente do caixa do primeiro roubo, onde o Newcomer o pôs
 	  Reset.Ask(player) -> (boolean, chave?)   o pedido
 	  Reset.Born(player, character)            a vigia do corpo que acabou de nascer
 	  Reset.Make(deps)                         as regras, sem nada do Roblox (o reset_spec.luau troca o mundo)
@@ -109830,6 +109851,7 @@ export type Deps = {
 	Outside: (player: any) -> (), -- não está mais dentro de casa nenhuma
 	Load: (player: any) -> (), -- o corpo novo (espera ele ficar pronto)
 	Home: (player: any) -> boolean, -- leva para o lugar de nascer da base
+	Shop: (player: any) -> boolean, -- quem é novo e nasceu na loja do primeiro roubo volta para ela; false = não é o caso
 	Inside: (player: any) -> boolean, -- está na base dela? (sem base, conta como sim: não há para onde levar)
 	Astray: (player: any) -> boolean, -- está fora da base, no ponto de nascer da praça
 	Notify: (player: any, key: string, args: { [string]: any }?) -> (),
@@ -109894,7 +109916,7 @@ function Reset.Make(deps: Deps)
 			if deps.Body(player) ~= body then
 				return
 			end
-			if deps.Astray(player) then
+			if deps.Astray(player) and not deps.Shop(player) then
 				deps.Home(player)
 			end
 		end
@@ -110038,6 +110060,9 @@ function Reset.Init()
 		Load = load,
 		Home = function(player: any)
 			return Registry.Plots ~= nil and Registry.Plots.TeleportHome(player)
+		end,
+		Shop = function(player: any)
+			return Registry.Newcomer ~= nil and Registry.Newcomer.Again(player)
 		end,
 		Inside = inside,
 		Astray = astray,
@@ -138266,9 +138291,19 @@ end
 -- a câmera volta deslizando do último quadro da cena (last) para a do jogador, que retoma olhando para onde olhava antes (before). A câmera do
 -- Roblox tira a direção dela do CFrame que encontra: por isso, antes de cada passo dela, volta o que ela mesma tinha escrito
 local BACK = "AvenidaCinemaBack"
+local gliding: number? = nil -- a lente em que o deslize de agora vai acabar
 local function glideBack(last: CFrame, lastLens: number, before: CFrame, lens: number, seconds: number)
 	local t0, own = os.clock(), before
+	if gliding then -- um deslize que ainda não acabou dá a vez a este; e a lente de agora é a do meio dele, não a do jogo
+		RunService:UnbindFromRenderStep(BACK .. "1")
+		RunService:UnbindFromRenderStep(BACK .. "2")
+		if math.abs(lens - lastLens) < 0.01 then
+			lens = gliding
+		end
+	end
+	gliding = lens
 	local function finish()
+		gliding = nil
 		RunService:UnbindFromRenderStep(BACK .. "1")
 		RunService:UnbindFromRenderStep(BACK .. "2")
 		local camera = workspace.CurrentCamera

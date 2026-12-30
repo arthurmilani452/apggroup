@@ -9,7 +9,8 @@
 	  - quem está preso continua preso (RESET_JAILED); recusado, nada é desfeito e o respiro não gasta
 	  - Rest segundos entre um e outro (RESET_WAIT)
 	  - a base sempre ganha: o corpo já nasce num ponto de nascer só dela (HomeSpawn) e, por garantia, quem aparecer na praça nos primeiros Hold
-	    segundos (o Roblox pode levar o corpo para o SpawnLocation depois do CharacterAdded) volta para casa. Vale para todo corpo novo, não só o do reset
+	    segundos (o Roblox leva o corpo para o SpawnLocation depois do CharacterAdded) volta para casa. Vale para todo corpo novo, não só o do reset. Só
+	    quem é novo no jogo volta para outro lugar: a frente do caixa do primeiro roubo, onde o Newcomer o pôs
 	  Reset.Ask(player) -> (boolean, chave?)   o pedido
 	  Reset.Born(player, character)            a vigia do corpo que acabou de nascer
 	  Reset.Make(deps)                         as regras, sem nada do Roblox (o reset_spec.luau troca o mundo)
@@ -33,6 +34,7 @@ export type Deps = {
 	Outside: (player: any) -> (), -- não está mais dentro de casa nenhuma
 	Load: (player: any) -> (), -- o corpo novo (espera ele ficar pronto)
 	Home: (player: any) -> boolean, -- leva para o lugar de nascer da base
+	Shop: (player: any) -> boolean, -- quem é novo e nasceu na loja do primeiro roubo volta para ela; false = não é o caso
 	Inside: (player: any) -> boolean, -- está na base dela? (sem base, conta como sim: não há para onde levar)
 	Astray: (player: any) -> boolean, -- está fora da base, no ponto de nascer da praça
 	Notify: (player: any, key: string, args: { [string]: any }?) -> (),
@@ -97,7 +99,7 @@ function Reset.Make(deps: Deps)
 			if deps.Body(player) ~= body then
 				return
 			end
-			if deps.Astray(player) then
+			if deps.Astray(player) and not deps.Shop(player) then
 				deps.Home(player)
 			end
 		end
@@ -241,6 +243,9 @@ function Reset.Init()
 		Load = load,
 		Home = function(player: any)
 			return Registry.Plots ~= nil and Registry.Plots.TeleportHome(player)
+		end,
+		Shop = function(player: any)
+			return Registry.Newcomer ~= nil and Registry.Newcomer.Again(player)
 		end,
 		Inside = inside,
 		Astray = astray,

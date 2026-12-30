@@ -58,6 +58,13 @@ return function(t)
 				p.at, p.homes = "casa", (p.homes or 0) + 1
 				return true
 			end,
+			Shop = function(p)
+				if p.new ~= p.body then
+					return false
+				end
+				p.at, p.shops = "loja", (p.shops or 0) + 1
+				return true
+			end,
 			Inside = function(p) return p.at == "casa" end,
 			Astray = function(p) return p.at == "praça" end,
 			Notify = function(p, key, args) table.insert(w.notes, { p.name, key, args }) end,
@@ -164,6 +171,19 @@ return function(t)
 	t.check(w.sys.Ask(gil) == true and second[1] == false and w.bodies == before + 1, "um corpo só")
 
 	-------------------------------------------------------------------
+	-- quem é novo nasce na frente do caixa do primeiro roubo, e o Roblox também leva o corpo dele para a praça: volta para a loja, não para casa
+	do
+		local w = world()
+		local nova = { name = "Nova", body = 7, new = 7, at = "loja" }
+		w.put[1] = function() nova.at = "praça" end
+		w.sys.Born(nova, 7)
+		t.check(nova.at == "loja" and nova.shops == 1 and nova.homes == nil, "o novato fica na loja em que nasceu")
+		nova.body, nova.at = 8, "praça" -- o segundo corpo da visita
+		w.sys.Born(nova, 8)
+		t.check(nova.at == "casa" and nova.shops == 1, "e o corpo seguinte vai para casa, como o de todos")
+		local source = t.readFile("avenida/src/ServerScriptService/Game/Reset.luau")
+		t.check(string.find(source, "Registry.Newcomer ~= nil and Registry.Newcomer.Again(player)", 1, true) ~= nil, "no jogo de verdade quem responde é o Newcomer")
+	end
 	-- a base ganha: o Roblox leva o corpo para a praça depois do CharacterAdded, até duas vezes
 	-------------------------------------------------------------------
 	w = world()
