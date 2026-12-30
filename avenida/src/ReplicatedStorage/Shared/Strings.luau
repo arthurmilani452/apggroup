@@ -431,6 +431,7 @@ return {
 		BASE_NEWS_Belt = "ESTEIRA NOVA",
 		BASE_NEWS_Income = "+{n}/s",
 		BASE_NEWS_Loot = "ROUBO x{n}",
+		BASE_NEWS_Life = "+{n} DE VIDA",
 		-- os minérios da base e das armas (Shared/LevelBook)
 		ORE_Madeira = "MADEIRA",
 		ORE_Pedra = "PEDRA",
@@ -2526,6 +2527,7 @@ return {
 		BASE_NEWS_Belt = "NEW TREADMILL",
 		BASE_NEWS_Income = "+{n}/s",
 		BASE_NEWS_Loot = "LOOT x{n}",
+		BASE_NEWS_Life = "+{n} HEALTH",
 		-- the ores of the base and the weapons (Shared/LevelBook)
 		ORE_Madeira = "WOOD",
 		ORE_Pedra = "STONE",

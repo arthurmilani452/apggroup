@@ -140,7 +140,7 @@ return function(t)
 	for i, row in { { Price = 0, Rate = 1 }, { Price = 25000, Rate = 1.5 }, { Price = 250000, Rate = 2 }, { Price = 2500000, Rate = 3 }, { Price = 25000000, Rate = 4 } } do
 		pin(C.Treadmill.Tiers[i], row, "Treadmill.Tiers[" .. i .. "]")
 	end
-	pin(C.Upgrades.Stamina, { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4 }, "Upgrades.Stamina")
+	pin(C.Upgrades.Stamina, { Base = 100, Per = 20, Max = 5, CostBase = 800, CostGrowth = 2.4, Level = 10, Follow = 0.5 }, "Upgrades.Stamina")
 	-- 4 Mapa
 	pin(C.Map, { PlazaRadius = 45, PlotWidth = 60, PlotDepth = 70, PlotCount = 7, AvenueLength = 1920, AvenueWidth = 48, ZoneLength = 240, ZoneWidth = 262, ZoneCount = 8, ActiveZones = 6 }, "Map")
 end

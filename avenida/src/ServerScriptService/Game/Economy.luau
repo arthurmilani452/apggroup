@@ -495,7 +495,7 @@ function Economy.applyMovement(player: Player, kind: string, data: any)
 		local walk = (if (character:GetAttribute("Carrying") or 0) == 0 then free else speed * Config.Carry.SpeedMult) * Pace.Of(character)
 		humanoid.WalkSpeed = race or Indoors.Cap(character, walk) -- dentro das lojas e da casa há um teto
 	elseif kind == "Stamina" then
-		local maxStamina = Formulas.MaxStamina(data.Stamina)
+		local maxStamina = Formulas.MaxStamina(data.Stamina, LevelRules.Level(data))
 		character:SetAttribute("MaxStamina", maxStamina)
 		character:SetAttribute("Stamina", maxStamina)
 	end
@@ -547,6 +547,7 @@ local function onBought(player: Player, kind: string, id: string?, data: any, pr
 		Economy.applyMovement(player, kind, data)
 	elseif kind == "Level" then
 		Economy.applyMovement(player, "Treadmill", data) -- as pernas também ganham um tantinho
+		Economy.applyMovement(player, "Stamina", data) -- e a vida: +10, e ela enche
 		if Registry.Analytics and Registry.Analytics.Log then
 			Registry.Analytics.Log(player, Config.Analytics.Level, LevelRules.Level(data), {})
 		end

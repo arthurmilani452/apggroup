@@ -50,9 +50,17 @@ function Formulas.WalkSpeed(treadmillLevel: number): number
 	return TreadmillRules.Speed(treadmillLevel)
 end
 
-function Formulas.MaxStamina(staminaLevel: number): number
+-- a vida de quem comprou tantos treinos e tem a base neste nível (sem dizer: 1)
+function Formulas.MaxStamina(staminaLevel: number, baseLevel: number?): number
 	local u = Config.Upgrades.Stamina
-	return u.Base + u.Per * staminaLevel
+	return u.Base + u.Per * staminaLevel + u.Level * math.max(0, (baseLevel or 1) - 1)
+end
+
+-- quanto tira o golpe de quem não é gente em quem tem esta vida: até a dos treinos, o de sempre; daí em diante, acompanha uma parte dela
+function Formulas.Blow(amount: number, maxStamina: number): number
+	local u = Config.Upgrades.Stamina
+	local old = u.Base + u.Per * u.Max
+	return amount * (1 + u.Follow * math.max(0, maxStamina / old - 1))
 end
 
 -- soma dos melhores pistões que cabem nas vagas

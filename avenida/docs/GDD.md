@@ -344,7 +344,7 @@ A cada **10 minutos**, pelo relógio do servidor, um carro-forte sai do portão 
 
 ## 10. Combate e nocaute
 
-- **Fôlego** é a vida do jogador. Começa em 100 e ganha +20 por nível de treino (seção 11).
+- **Fôlego** é a vida do jogador. Começa em 100, ganha +20 por nível de treino (seção 11) e +10 por nível da base (até 490 no nível 30).
   - Volta 10 por segundo depois de 4 s sem levar dano.
   - O jogo não usa a vida do Humanoid: ninguém morre e não existe "renascer" por dano.
 - **Nocaute:** com o fôlego zerado, o personagem fica parado e tonto com estrelinhas por **3 s**. Ele solta o malote, se tiver, e não pode ser acertado nesse tempo. Depois levanta com o fôlego cheio. Sem queda realista e sem sangue: violência **Leve**.

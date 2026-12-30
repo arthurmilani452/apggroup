@@ -147,7 +147,7 @@ end
 
 -- o desenho de cada novidade
 local ICONS: { [string]: string } = {
-	Shed = "mi_base", Storey = "mi_base", Balcony = "mi_base", Back = "mi_base", Roof = "mi_estrela", Wall = "cercado", Belt = "esteira", Income = "farm", Loot = "mi_golpes",
+	Shed = "mi_base", Storey = "mi_base", Balcony = "mi_base", Back = "mi_base", Roof = "mi_estrela", Wall = "cercado", Belt = "esteira", Income = "farm", Loot = "mi_golpes", Life = "folego",
 }
 
 local function chip(card: Instance, i: number): Chip

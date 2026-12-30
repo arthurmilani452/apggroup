@@ -93,6 +93,8 @@ SERVER = r"""
 		task.wait(0.21) -- o limite de pedidos do Buy
 		local ok, why = Registry.Remotes.Buy.OnServerInvoke(ana, "Level")
 		if not ok then table.insert(r.bad, level .. ": " .. tostring(why)) end
+		local life = 100 + 10 * (level - 1) -- a vida sobe com a base, e enche na hora
+		if ana.Character:GetAttribute("MaxStamina") ~= life or ana.Character:GetAttribute("Stamina") ~= life then table.insert(r.bad, level .. ": vida " .. tostring(ana.Character:GetAttribute("MaxStamina"))) end
 		if level < 17 and ana.profile.Data.Wallet ~= 7 then table.insert(r.bad, level .. ": troco " .. ana.profile.Data.Wallet) end
 		table.insert(r.levels, look(level))
 	end
@@ -175,7 +177,7 @@ def check(result):
     row(g("old") == ["NOT_FOR_SALE"] * 4, f"casa, cercado, máquina e esteira não se vendem mais separadas ({g('old')})")
     levels = g("levels") or []
     row(len(levels) == 30 and [n[0] for n in levels] == list(range(1, 31)), f"do 1 ao 30, um por vez ({len(levels)})")
-    row(g("bad") == [], f"em cada nível: os andares, o portão, o muro, o lugar e o troco ({g('bad')})")
+    row(g("bad") == [], f"em cada nível: os andares, o portão, o muro, o lugar, a vida (100 a 390 sem treino) e o troco ({g('bad')})")
     by = {n[0]: n[1:] for n in levels}
     row([by.get(n) for n in (1, 2, 3, 4, 7, 11, 30)] == [[1, 1, 1, 0, 0], [1, 1, 1, 1, 8], [1, 1, 1, 1, 16], [2, 2, 1, 1, 16], [3, 3, 2, 2, 35], [4, 4, 4, 3, 60], [4, 8, 5, 7, 176]],
         f"casa, muro, esteira, pavimentos e altura do prédio ({[by.get(n) for n in (1, 2, 3, 4, 7, 11, 30)]})")

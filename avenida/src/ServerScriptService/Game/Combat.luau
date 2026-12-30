@@ -273,7 +273,7 @@ local function racing(player: any): boolean
 		or (Registry.Jail ~= nil and Registry.Jail.IsJailed(player))
 end
 
--- Tira fôlego de um jogador (attacker = nil: ambiente/segurança). Nocauteado ou protegido não toma dano.
+-- Tira fôlego de um jogador (attacker = nil: ambiente/segurança/polícia, que acompanham a vida dele: Formulas.Blow). Nocauteado ou protegido não toma dano.
 function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?, by: string?): boolean
 	if type(amount) ~= "number" or amount ~= amount or amount <= 0 then
 		return false
@@ -292,6 +292,9 @@ function Combat.DamagePlayer(victim: Player, amount: number, attacker: Player?, 
 	local escape = Registry.Escape
 	if (escape and escape.IsHidden(victim)) or racing(victim) then
 		return false -- escondido ou correndo com a capivara: ninguém o acerta
+	end
+	if not attacker then
+		amount = Formulas.Blow(amount, num(character, "MaxStamina", 0))
 	end
 	local stamina = math.max(0, num(character, "Stamina", 0) - amount)
 	character:SetAttribute("Stamina", stamina)

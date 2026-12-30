@@ -35,6 +35,10 @@ return function(t)
 	for level = 0, Config.Upgrades.Stamina.Max do
 		table.insert(breaths, Formulas.MaxStamina(level))
 	end
+	-- e a de quem tem a base alta (+10 por nível, até 490), com os treinos todos
+	for level = 5, Book.Open, 5 do
+		table.insert(breaths, Formulas.MaxStamina(Config.Upgrades.Stamina.Max, level))
+	end
 
 	---------------------------------------------------------------- arma comprada é mais forte que o que já se tinha
 	for _, id in ids do
@@ -76,6 +80,17 @@ return function(t)
 					t.check(mine <= before * 0.975, ("%s, do %d para o %d, em quem tem o fôlego todo: %.2f s, e antes %.2f s"):format(id, star - 1, star, mine, before))
 				end
 			end
+		end
+	end
+
+	-- a vida sobe com a base, e a polícia acompanha uma parte: aguenta mais que antes, e nunca o dobro; ninguém cai com um golpe só
+	for level = 1, Book.Open do
+		local life = Formulas.MaxStamina(Config.Upgrades.Stamina.Max, level)
+		t.check(life == 200 + 10 * (level - 1) and life > (if level > 1 then Formulas.MaxStamina(Config.Upgrades.Stamina.Max, level - 1) else 0), "a vida no nível " .. level)
+		for zone = 2, Config.Map.ActiveZones do
+			local blow = Config.Police.Damage[zone]
+			local now, before = math.ceil(life / Formulas.Blow(blow, life) - 1e-9), math.ceil(200 / blow)
+			t.check(now >= before and now <= before * 1.7, ("nível %d, zona %d: %d cassetadas, e eram %d"):format(level, zone, now, before))
 		end
 	end
 
