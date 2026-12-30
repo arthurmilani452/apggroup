@@ -143,4 +143,19 @@ return function(t)
 	t.eq(R.Goal({ Tutorial = 6, Carrying = 0, Mark = "Posto" }), "Posto")
 	t.eq(R.Goal({ Tutorial = 6, Carrying = 60, Mark = "Posto" }), "Base", "com o malote na mão, só a base")
 	t.eq(R.Goal({ Tutorial = nil, Carrying = 60 }), nil, "sem o State ainda não mostra nada")
+
+	-- para que lado a câmera olha quando a lição devolve o controle (Look): o caminho uns passos à frente, não o alvo em linha reta (há prédio no meio)
+	local E = C.Eye
+	local shop = Config.Shops.Pastelaria
+	local till = p(shop.Start + C.ShopX, shop.Side * (C.ShopZ - Config.Start.Born.Back))
+	for _, angle in Config.Map.PlotAngles do
+		local ux, uz = R.Look(R.Path(till, plot(angle), R.AllDoors()), E.Ahead)
+		t.check(ux and math.abs(ux * ux + uz * uz - 1) < 1e-6, "uma direção")
+		t.check(uz * shop.Side < -0.7, "do caixa, para a porta da rua: nunca para o balcão, nem para a parede do lado")
+	end
+	t.eq(R.Look({ p(0, 0), p(E.Least - 1, 0) }, E.Ahead), nil, "já está lá: a câmera fica como está")
+	local ux, uz = R.Look({ p(0, 0), p(0, E.Least + 1) }, E.Ahead)
+	t.check(ux == 0 and uz == 1, "mais perto que Ahead: olha o próprio alvo")
+	t.check(E.Pitch > 0 and E.Pitch < 30 and E.Wide > 20 and E.Wide < 90 and E.Time <= 0.7, "devagar o bastante para não enjoar, e sem demorar")
+	t.check(E.Wait > Config.Start.Gift.Wait + 0.3, "a festa da base começa antes: a câmera não vira duas vezes")
 end

@@ -16,6 +16,10 @@
 	ARMAS RARAS (Shared/ArmRules): do lado da arma escolhida ficam os visuais dela em bolinhas. O que já é da pessoa, tocou, vestiu (de graça, Remotes.Arms); o que
 	falta aparece grande, com o lugar de onde sai e quantas entregas faltam para a certeza.
 	A lógica da porta, do arrasto e do fechamento veio do lote do Codex, testada por ele no Studio.
+	A LIÇÃO: quem veio comprar a primeira arma tem a seta do lado do botão (BuyRect, desenhada pelo TutorialUI) e, comprou, a loja fecha sozinha
+	Config.Tutorial.ShopClose segundos depois, se ela não foi olhar outra peça.
+	  JunkShop.Lesson            - função: ela está na lição de comprar a arma?
+	  JunkShop.BuyRect()         - o lugar e o tamanho do botão, se a arma escolhida já dá para comprar
 	A cena de entrar e o gambá (JunkScene) se ligam por dois ganchos, e sem eles a loja é a de sempre:
 	  JunkShop.Entrance(abrir)   - apertaram E no balcão: passa a cena e chama abrir()
 	  JunkShop.Watch(o quê, s, id?) - "Open" (devolve true quando a cena já fez a vez da porta de aço), "Pick", "Bought", "Short" e "Closed"
@@ -52,6 +56,7 @@ local MIDDLE = Vector2.new(0.5, 0.5)
 
 local JunkShop = {}
 JunkShop.Entrance = nil :: ((open: () -> ()) -> ())?
+JunkShop.Lesson = nil :: (() -> boolean)?
 JunkShop.Watch = nil :: ((what: string, s: any, id: string?) -> boolean?)?
 
 local function tell(what: string, s: any, id: string?): boolean
@@ -923,12 +928,20 @@ local function buildCard(s: any, host: Instance)
 		end
 		local view = ShopView.Button(latest, tab.Kind, id)
 		local star = if tab.Kind == "Weapon" then (latest.Weapons[id] or 0) + 1 else 1
+		local lesson = JunkShop.Lesson ~= nil and JunkShop.Lesson() -- antes: a compra acaba com ela
 		local bought = PanelKit.Buy(buy, view.Kind, id, latest)
 		if bought and state == s and s.Id == id then
 			stamp(s, star)
 		end
 		if bought or not view.Ok then
 			tell(if bought then "Bought" else "Short", s, id)
+		end
+		if bought and lesson then
+			task.delay(Config.Tutorial.ShopClose, function()
+				if state == s and s.Id == id then
+					s.Shell.Close()
+				end
+			end)
 		end
 	end)
 	s.Buy, s.BuyText, s.BuySize = buy, buyText, buyText.Size
@@ -1081,6 +1094,14 @@ local function shutter(s: any)
 		up.Completed:Once(reveal)
 		up:Play()
 	end)
+end
+
+function JunkShop.BuyRect(): (Vector2?, Vector2?)
+	local s = state
+	if not s or not s.Buy or s.Peek or not ShopView.Button(latest, TABS[s.Tab].Kind, s.Id).Ok then
+		return nil, nil
+	end
+	return s.Buy.AbsolutePosition, s.Buy.AbsoluteSize
 end
 
 function JunkShop.Close()

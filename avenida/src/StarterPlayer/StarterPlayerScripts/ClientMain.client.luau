@@ -70,6 +70,12 @@ if not cutscenesLoaded then
 		Escaped = function()
 			return false
 		end,
+		Busy = function()
+			return false
+		end,
+		Face = function()
+			return false
+		end,
 	}
 end
 -- O botão dos lugares (Assaltar, Pegar...) no nosso estilo: se o módulo falhar ao carregar, fica o botão do Roblox
@@ -1452,6 +1458,15 @@ end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTop) -- virou o celular
 
 TutorialUI.Notes = StartTrail.Guiding -- enquanto as notas mostram o caminho, as setas do chão somem
+-- na lição a câmera olha para o próximo lugar, a seta vai até o botão de comprar, e a loja fecha sozinha depois da primeira arma
+TutorialUI.Eye = {
+	Busy = function()
+		return Cutscenes.Busy() or PanelKit.IsOpen()
+	end,
+	Face = Cutscenes.Face, After = RouteGuide.Target, Buy = JunkShop.BuyRect,
+}
+Cutscenes.Toward = TutorialUI.Toward
+JunkShop.Lesson = TutorialUI.Buying
 do
 	local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
 		tutorialShift = if visible then height * UI.currentScale() else 0

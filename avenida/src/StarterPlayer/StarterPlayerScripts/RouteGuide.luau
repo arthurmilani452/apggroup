@@ -11,6 +11,7 @@
 	  RouteGuide.Marked()           - o que está marcado
 	  RouteGuide.Suggest()          - entregou: sem nada marcado, aponta a loja do próximo tesouro
 	  RouteGuide.StateOf(golpe)     - HeistBook.State com o que a tela sabe agora
+	  RouteGuide.Target()           - o lugar que ele aponta agora (Attachment), ou nil
 	  RouteGuide.Fly(desenho, de, tamanho) - o desenho voa do celular até o cartão
 	  RouteGuide.SetTop(y)          - altura do cartão
 	  RouteGuide.OnCarry            - função chamada com true/false quando o malote entra e sai da mão
@@ -294,6 +295,10 @@ end
 
 function RouteGuide.Marked(): string?
 	return mark
+end
+
+function RouteGuide.Target(): Attachment?
+	return if mark then Wayfinder.Find(mark, tonumber(snapshotNow.PlotIndex)) else nil
 end
 
 function RouteGuide.Playing(): boolean

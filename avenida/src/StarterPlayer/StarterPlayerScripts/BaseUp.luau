@@ -663,7 +663,7 @@ local function begin(show: Show)
 		local at = eye(math.min(1, t / (total - pull)))
 		return quake(if all then at:Lerp(all(1), BaseUpRules.Back(beat, pull)) else at, t, beat - BaseUpRules.Land()), B.Fov
 	end, {
-		blend = B.Blend, out = B.Out, keep = KEEP,
+		blend = B.Blend, out = B.Out, keep = KEEP, lead = true,
 		skip = function()
 			finish(show)
 		end,

@@ -1268,7 +1268,7 @@ Config.Carry = {
 -- demorava mais (esperava 3 s por tiro). A rede batia menos que o Chinelo (era 16)
 Config.Weapons = {
 	Soco = { Index = 1, Kind = "Melee", Damage = 13, Gate = 5, Range = 5, Cooldown = 0.5, Price = 0, Knockback = 2.5, Lift = 7, Enabled = true },
-	Chinelo = { Index = 2, Kind = "Ranged", Damage = 21, Gate = 8, Range = 15, Cooldown = 0.7, Price = 150, Worth = 500, Returns = true, Enabled = true }, -- custava 500 até 29/12: a primeira arma vem logo depois da primeira entrega. Worth = o valor de que saem os preços dos minérios dela, que ficaram iguais
+	Chinelo = { Index = 2, Kind = "Ranged", Damage = 21, Gate = 8, Range = 15, Cooldown = 0.7, Price = 100, Worth = 500, Returns = true, Enabled = true }, -- custava 500 até 29/12 e 150 até 30/12: a primeira entrega (o caixa e as notas do caminho) dá os 100 certinhos. Worth = o valor de que saem os preços dos minérios dela, que ficaram iguais
 	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 27, Gate = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
 	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 34, Gate = 66, Range = 6, Cooldown = 0.8, Price = 25000, Blueprint = true, Enabled = true },
 	Estilingue = { Index = 5, Kind = "Ranged", Damage = 30, Gate = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
@@ -2530,6 +2530,7 @@ Config.Tutorial = {
 	GuideTick = 0.15, Turn = 0.45, -- de quanto em quanto tempo o guia (StartRules.Guide) pensa, e quanto a resposta nova dura antes de trocar a pílula (s)
 	-- seta de tela (passo 4, aponta o botão Base)
 	UiArrow = { Size = 72, Gap = 8, Bounce = 12, BounceTime = 0.4 },
+	ShopClose = 1.9, -- comprou a arma da lição: o Ferro-Velho fecha sozinho depois disto (s), e a rota já aponta o próximo golpe
 }
 
 -- O começo de quem é novo (Shared/StartRules; no servidor, o Game/Newcomer; na tela, o StarterPlayerScripts/StartTrail). Ele nasce DENTRO da loja do
@@ -2586,6 +2587,10 @@ Config.Route = {
 	Color = { 255, 200, 61 }, CarryColor = { 80, 249, 148 }, -- as setas no chão: até o golpe, e até a base com o malote
 	-- setas que andam no chão até o alvo
 	Chevron = { Count = 11, Spacing = 5, Speed = 7, Range = 54, Size = { 0.5, 0.3, 2.2 }, Arm = 1.6, FootDrop = 2.6, Lift = 0.3 },
+	-- a câmera na lição (Cutscenes.Face, TutorialUI.Toward): quando uma cena acaba, ou o próximo lugar ficou nas costas dela, ela vira para o caminho. Ahead = olha
+	-- para o caminho tantos studs à frente; Least = mais perto que isto do alvo, não mexe; Pitch = graus para baixo; Time = quanto leva; Wide = só vira se o lugar
+	-- está a mais que tantos graus do meio da tela; Wait = parada e com a tela livre por tanto tempo; Hold = se em tanto tempo ela não parou, deixa como está
+	Eye = { Ahead = 26, Least = 16, Pitch = 13, Time = 0.5, Wide = 50, Wait = 1.6, Hold = 6 },
 	Fly = 0.26, -- o desenho do golpe voa do celular até o cartão
 	-- o cartão do topo, em pixels da tela de referência
 	Card = { W = 420, H = 54, Icon = 76, Needle = 46, Clear = 40, Gap = 14, Meters = 80 },
@@ -4803,6 +4808,8 @@ Config.Analytics = {
 		Event = "primeiro_roubo", Rate = 1, Devices = { Touch = "toque", Gamepad = "controle", Keyboard = "teclado" },
 		Steps = { Seen = "1 viu o botao", Began = "2 apertou", Quit = "3 soltou antes", Done = "4 roubou" }, Held = { { 0.5, "ate 0.5 s" }, { 1.5, "ate 1.5 s" }, { math.huge, "mais" } },
 	},
+	-- o minuto depois da primeira entrega da vida, na mesma visita (valor: segundos desde ela; no primeiro passo, desde o roubo). Só gente nova, cada passo uma vez
+	Later = { Event = "depois_da_entrega", Steps = { Home = "1 chegou em casa", Armed = "2 comprou a arma", Robbed = "3 roubou de novo", Again = "4 entregou de novo" } },
 	-- o funil do começo (Shared/FunnelRules, Game/Analytics): os passos de quem nunca jogou, na ordem, um por vez, para o painel Funil do Roblox. A ORDEM não muda depois de
 	-- publicada (o save guarda o número do último). Stay = segundos jogados do último passo; Fresh = com menos tempo de jogo que isto, e sem nada feito, é gente nova (s)
 	Funnel = {

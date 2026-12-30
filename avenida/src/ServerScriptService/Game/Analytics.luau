@@ -9,6 +9,8 @@
 	  Analytics.Follow(player)                    - uma volta do funil desta pessoa (o laço do Init chama; a conferência ao vivo também)
 	O primeiro roubo por dentro (Config.Analytics.FirstRob): em que ponto quem é novo para, na frente do caixa. Não mexe no funil.
 	  Analytics.FirstRob(player, passo, segurou?) - "Seen" (a tela dela avisou: Remotes.FirstRob) | "Began" | "Quit" (segurou = por quanto tempo) | "Done" (o Shops)
+	O minuto depois da primeira entrega (Config.Analytics.Later): comprou a arma? roubou e entregou de novo? em quantos segundos? O laço do funil é quem olha.
+	  Analytics.Later(player, data)
 	Sem nomes nem UserIds nos campos: só loja, zona, resultado e passo do tutorial.
 ]]
 
@@ -28,6 +30,8 @@ local A = Config.Analytics
 local joinedAt: { [Player]: number } = {} -- os.clock() da entrada nesta sessão
 local spawnedAt: { [Player]: number } = {} -- os.clock() do primeiro personagem (o jogador começou a jogar)
 local robbing: { [Player]: { [string]: string } } = {} -- o primeiro roubo: os passos já contados nesta visita, e o Device
+local robbedAt: { [Player]: number } = {} -- os.clock() do primeiro roubo
+local later: { [Player]: { [string]: any } | false } = {} -- depois da primeira entrega: At = quando foi, e os passos já contados; false = foi em outra visita
 local printed: { [string]: boolean } = {} -- Studio: um print por nome de evento
 
 -- a chave é o NOME (texto): com o item do Enum o Roblox aceita calado e joga o campo fora
@@ -112,6 +116,9 @@ function Analytics.FirstRob(player: Player, step: string, held: number?)
 		return
 	end
 	robbing[player], told[step] = told, step
+	if step == "Done" then
+		robbedAt[player] = os.clock()
+	end
 	local fields: { [string]: string } = { passo = F.Steps[step], aparelho = told.Device or "?" }
 	if held then
 		for _, row in F.Held do
@@ -150,6 +157,7 @@ function Analytics.Follow(player: Player)
 	if not last then
 		return
 	end
+	Analytics.Later(player, data)
 	for step = last + 1, FunnelRules.Reach(last, FunnelRules.Facts(data, seconds, spawnedAt[player] ~= nil)) do
 		data.Stats.Funnel = step -- grava antes de enviar: nunca duas vezes
 		if not RunService:IsStudio() or A.LogInStudio then
@@ -158,7 +166,40 @@ function Analytics.Follow(player: Player)
 	end
 end
 
+function Analytics.Later(player: Player, data: any)
+	local L = A.Later
+	local delivered = tonumber(data.Stats.Delivered) or 0
+	local one = later[player]
+	if one == nil then
+		later[player] = if delivered <= 0 then {} else false
+		return
+	elseif not one or (delivered <= 0 and not one.At) then
+		return
+	end
+	local now = os.clock()
+	local function tell(step: string, since: number)
+		if not one[step] then
+			one[step] = true
+			Analytics.Log(player, L.Event, round(now - since, A.SecondsStep), { passo = L.Steps[step] })
+		end
+	end
+	one.At = one.At or now
+	tell("Home", robbedAt[player] or now)
+	local character = player.Character
+	local bag = character and tonumber(character:GetAttribute("Carrying")) or 0
+	if StartRules.Armed({ Weapons = data.Weapons }) then
+		tell("Armed", one.At)
+	end
+	if delivered >= 2 or bag > 0 then
+		tell("Robbed", one.At)
+	end
+	if delivered >= 2 then
+		tell("Again", one.At)
+	end
+end
+
 function Analytics.OnPlayerRemoving(player: Player)
+	later[player], robbedAt[player] = nil, nil
 	local joined = joinedAt[player]
 	joinedAt[player] = nil
 	spawnedAt[player] = nil

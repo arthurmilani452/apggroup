@@ -20,6 +20,9 @@
 	      polícia atrás (é a fuga dela), menos com o jogador nocauteado
 	  • Cutscenes.Escaped()           - despistou a polícia: o letreiro ESCAPOU! e a câmera se afastando; com "gráficos baixos" ou "menos
 	      movimento", só o letreiro
+	  • Cutscenes.Face() -> boolean     - vira a câmera e o corpo para onde a pessoa tem de ir agora (Cutscenes.Toward), se isso ficou fora da vista dela
+	  • Cutscenes.Toward                - função que diz esse lugar, um ponto do caminho (a lição, TutorialUI), ou nil. As cenas com `lead` já devolvem a
+	      câmera olhando para lá: depois do primeiro roubo ela voltava para o caixa vazio, com as notas do caminho nas costas
 	  Sewer e Escaped usam o caminho de câmera de ReplicatedStorage/CameraPaths/<Nome>, se existir (docs/animacoes-do-dono.md).
 	  Orbit e Show devolvem true se vão rodar. Nenhuma roda com o jogador nocauteado, perseguido (Chased), carregando malote (menos a Heist) ou com alarme,
 	  e param sozinhas se uma dessas coisas começar no meio. Sempre devolvem a câmera ao jogador (CameraType Custom +
@@ -314,6 +317,57 @@ local function glideBack(last: CFrame, lastLens: number, before: CFrame, lens: n
 	end)
 end
 
+-- a câmera do jogador olhando para onde ele tem de ir agora, de trás dele (a distância é a do Roblox: daqui ele só tira a direção)
+Cutscenes.Toward = nil :: (() -> Vector3?)?
+local function toward(): CFrame?
+	local ask, root = Cutscenes.Toward, rootPart()
+	if not (ask and root) then
+		return nil
+	end
+	local ok, at = pcall(ask)
+	if not ok then
+		warn("[Cutscenes] Toward falhou:", at)
+		return nil
+	end
+	local E = Config.Route.Eye
+	local flat = if at then (at - root.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+	if flat.Magnitude < 1 then
+		return nil
+	end
+	local down = math.rad(E.Pitch)
+	local look = flat.Unit * math.cos(down) - Vector3.new(0, math.sin(down), 0)
+	local eye = root.Position + Vector3.new(0, 1.5, 0)
+	return CFrame.lookAt(eye - look * 12, eye)
+end
+
+-- o corpo vira junto, se ela está parada no chão: senão ele fica de cara para a câmera, de costas para onde vai
+local function turnBody(to: CFrame)
+	local root = rootPart()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if root and humanoid and not root.Anchored and not humanoid.Sit and humanoid.MoveDirection.Magnitude < 0.1 then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + to.LookVector * Vector3.new(1, 0, 1))
+	end
+end
+
+function Cutscenes.Face(): boolean
+	local camera = workspace.CurrentCamera
+	if cinemaActive or titleActive or not camera or camera.CameraType ~= Enum.CameraType.Custom then
+		return false
+	end
+	local to = toward()
+	if not to then
+		return false
+	end
+	local E, flat = Config.Route.Eye, Vector3.new(1, 0, 1)
+	local now, want = camera.CFrame.LookVector * flat, to.LookVector * flat
+	if now.Magnitude > 0.05 and now.Unit:Dot(want.Unit) >= math.cos(math.rad(E.Wide)) then
+		return false -- já está na vista dela
+	end
+	turnBody(to)
+	glideBack(camera.CFrame, camera.FieldOfView, to, camera.FieldOfView, if UI.lessMotion() then 0.01 else E.Time)
+	return true
+end
+
 -- roda seconds s: frameAt(alpha, câmera inicial) dá o CFrame (e, se quiser, a lente) de cada instante; a primeira parte mistura da câmera do
 -- jogador. A montagem (tela, faixas, Pular) também fica dentro do pcall: um erro nela não pode deixar cinemaActive ligado
 -- (senão nenhuma cutscene rodaria mais nesta sessão)
@@ -324,6 +378,7 @@ end
 type Extra = {
 	setup: ((ScreenGui) -> ())?, clock: ((number) -> number)?, blend: number?, out: number?, keep: { [string]: boolean }?, skip: (() -> ())?,
 	done: (() -> ())?, high: boolean?,
+	lead: boolean?, -- acabou: na lição, a câmera volta olhando para o próximo lugar (Cutscenes.Toward), e não para onde olhava antes
 	bare: boolean?, -- só a câmera, sem as faixas e sem o Pular (a fuga da cadeia: a tela inteira é o botão)
 }
 local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, number?), caption: string?, stillOk: (() -> boolean)?, extra: Extra?)
@@ -408,7 +463,11 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, 
 	local last, lastLens = if camera then camera.CFrame else nil, if camera then camera.FieldOfView else 70
 	pcall(restoreCamera)
 	cinemaActive = false
-	if camera and before and extra and extra.out then
+	local ahead = if camera and extra and extra.lead then toward() else nil
+	if camera and ahead then
+		turnBody(ahead)
+		glideBack(last :: CFrame, lastLens, ahead, lens or lastLens, math.max(extra and extra.out or 0, if UI.lessMotion() then 0.01 else Config.Route.Eye.Time))
+	elseif camera and before and extra and extra.out then
 		glideBack(last :: CFrame, lastLens, before, lens or lastLens, extra.out)
 	elseif camera and lens then
 		camera.FieldOfView = lens
@@ -484,7 +543,7 @@ function Cutscenes.Orbit(plot: any, seconds: number?): boolean
 			local angle = a0 + math.rad(O.Turn) * smooth(alpha)
 			local position = center + Vector3.new(math.cos(angle) * O.Radius, O.Height, math.sin(angle) * O.Radius)
 			return CFrame.lookAt(position, center + Vector3.new(0, O.LookUp, 0))
-		end, nil)
+		end, nil, nil, { lead = true })
 	end)
 	return true
 end
@@ -516,7 +575,8 @@ function Cutscenes.Heist(seconds: number?): boolean
 			return CFrame.lookAt(position, center)
 		end,
 		nil,
-		undisturbed
+		undisturbed,
+		{ lead = true }
 	)
 	return true
 end
@@ -553,7 +613,9 @@ function Cutscenes.Show(shopId: string, seconds: number?): boolean
 			local position = (target + offset):Lerp(target, S.Push * smooth(alpha))
 			return CFrame.lookAt(position, target + Vector3.new(0, S.LookUp, 0))
 		end,
-		caption
+		caption,
+		nil,
+		{ lead = true }
 	)
 	return true
 end

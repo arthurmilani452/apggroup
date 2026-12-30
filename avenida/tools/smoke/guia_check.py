@@ -143,10 +143,10 @@ local ok, err = pcall(function()
 		{ { Tutorial = 4, Wallet = 100, Vault = 100, Farm = 1 }, HOME }, -- entregou: a máquina, na BASE, que mora no MENU
 		{ { Tutorial = 5, Wallet = 0, Vault = 62 }, HOME }, -- comprou: $0, e o cofre dela tem dinheiro
 		{ { Tutorial = 5, Wallet = 0, Vault = 70 }, INSIDE }, -- passou pela porta: o marco no cofre
-		{ { Tutorial = 5, Wallet = 70, Vault = 4 }, INSIDE }, -- recolheu: a saída
-		{ { Tutorial = 5, Wallet = 70, Vault = 40 }, STREET }, -- na rua: o item mais caro da vitrine
-		{ { Tutorial = 5, Wallet = 70, Vault = 60, Bag = 60 }, AWAY },
-		{ { Tutorial = 5, Wallet = 130, Vault = 90, Delivered = 2 }, HOME }, -- voltou: com o cofre já dá para o Chinelo
+		{ { Tutorial = 5, Wallet = 30, Vault = 4 }, INSIDE }, -- recolheu: a saída
+		{ { Tutorial = 5, Wallet = 30, Vault = 40 }, STREET }, -- na rua: o item mais caro da vitrine
+		{ { Tutorial = 5, Wallet = 30, Vault = 60, Bag = 60 }, AWAY },
+		{ { Tutorial = 5, Wallet = 80, Vault = 90, Delivered = 2 }, HOME }, -- voltou: com o cofre já dá para o Chinelo
 		{ { Tutorial = 5, Wallet = 220, Vault = 0, Delivered = 2 }, INSIDE },
 		{ { Tutorial = 5, Wallet = 220, Vault = 20, Delivered = 2 }, STREET }, -- só agora o Ferro-Velho
 	} do table.insert(r.way, lesson(s[1], s[2])) end
@@ -175,6 +175,51 @@ local ok, err = pcall(function()
 	r.done = { pcall(lesson, { Tutorial = 6, Wallet = 198, Vault = 40, Delivered = 2, Weapons = { Soco = 1, Chinelo = 1 } }, STREET) }
 	r.done = pill().Visible == false
 
+	-- a seta em cima do botão de comprar, com o Ferro-Velho aberto; e a câmera: vira uma vez por lugar novo, parada e com a tela livre
+	_G.Tela.At = "a compra"
+	local Junk = require(C.M.JunkShop)
+	local busy, faces = false, 0
+	local function eyes()
+		C.Lesson.Eye = { Busy = function() return busy end, Face = function() faces += 1 return true end, After = function() return items.Raro.Anchor:FindFirstChildWhichIsA("Attachment") or Instance.new("Attachment", items.Raro.Anchor) end,
+			Buy = Junk.BuyRect }
+	end
+	eyes()
+	local function shopArrow(wallet, act)
+		local s = start({ Tutorial = 5, Wallet = wallet, Vault = 0 })
+		local counter = Workspace.Map.JunkShop:FindFirstChild("PromptPoint", true)
+		lesson({ Tutorial = 5, Wallet = wallet, Vault = 0 }, CFrame.new(counter.WorldPosition + Vector3.new(0, 2, 3)), 0.2)
+		Junk.Open(s)
+		if act then act() end
+		frames(0.7)
+		local layer = playerGui.AvenidaTutorialArrow
+		local one, buy = layer.BaseArrow, playerGui:FindFirstChild("Primary", true)
+		local at, size = buy.AbsolutePosition - layer.AbsolutePosition, buy.AbsoluteSize
+		local x, y = one.Position.X.Offset, one.Position.Y.Offset
+		local out = if one.Rotation == 180 then x - at.X - size.X else at.X - x -- quanto o meio dela está fora do botão, do lado para onde ela fica
+		return { one.Visible, one.Rotation == 180 or one.Rotation == 0, layer.DisplayOrder > playerGui.AvenidaPanels.DisplayOrder, math.abs(y - at.Y - size.Y / 2) < 2, out > 0 and x > 0 and x < layer.AbsoluteSize.X }
+	end
+	r.buy = { shopArrow(100) }
+	Junk.Close() frames(0.5)
+	r.buy[2] = playerGui.AvenidaTutorialArrow.BaseArrow.Visible -- fechou: a seta sai
+	r.buy[3] = shopArrow(99)[1] -- falta $1
+	Junk.Close() frames(0.5)
+	local E = Config.Route.Eye
+	local hum = body:FindFirstChildOfClass("Humanoid") or Instance.new("Humanoid", body)
+	lesson({ Tutorial = 5, Wallet = 30, Vault = 0 }, STREET, E.Wait + 1)
+	r.eye = { faces > 0 }
+	local function count(over, at, secs) faces = 0 lesson(over, at, secs) return faces end
+	r.eye[2] = count({ Tutorial = 5, Wallet = 100, Vault = 0 }, STREET, E.Wait + 0.9) -- juntou o dinheiro: o lugar mudou
+	r.eye[3] = count({ Tutorial = 5, Wallet = 100, Vault = 0 }, STREET, E.Wait + 0.9) -- o mesmo lugar: nada
+	busy = true
+	r.eye[4] = count({ Tutorial = 6, Wallet = 0, Vault = 0 }, STREET, E.Wait + 0.9) -- comprou, com a loja ainda aberta: espera
+	busy = false
+	faces = 0
+	r.eye[5] = C.Lesson.Toward() ~= nil -- acabou a lição: o alvo da rota assume
+	frames(E.Wait + 0.4)
+	r.eye[6] = faces
+	r.eye[7] = C.Lesson.Toward() == nil -- e depois disso ninguém mais mexe na câmera
+	r.eye[8] = count({ Tutorial = 6, Wallet = 500, Vault = 0 }, HOME, E.Wait + 0.4)
+
 	-- 2) as fotos: os quatro momentos no celular, no computador e em pé, e o que não cabe
 	_G.Tela.At = "as fotos"
 	local hands = Instance.new("Humanoid")
@@ -185,8 +230,8 @@ local ok, err = pcall(function()
 		Locale.Set(s[5])
 		for _, m in {
 			{ "1_cofre", { Tutorial = 5, Wallet = 0, Vault = 148 }, HOME },
-			{ "2_vitrine", { Tutorial = 5, Wallet = 70, Vault = 40 }, STREET },
-			{ "3_cofre_de_novo", { Tutorial = 5, Wallet = 130, Vault = 1161, Delivered = 2 }, HOME },
+			{ "2_vitrine", { Tutorial = 5, Wallet = 30, Vault = 40 }, STREET },
+			{ "3_cofre_de_novo", { Tutorial = 5, Wallet = 80, Vault = 1161, Delivered = 2 }, HOME },
 			{ "4_chinelo", { Tutorial = 5, Wallet = 220, Vault = 20, Delivered = 2 }, STREET },
 		} do
 			lesson(m[2], m[3], 1.1)
@@ -219,12 +264,12 @@ WAY = [
     ["3/3  Melhore a sua base", "", "MENU", "", ""],
     ["3/3  Seu cofre tem $62: pegue!", "Door", "", "", "cofre"],
     ["3/3  Seu cofre tem $70: pegue!", "Vault", "", "", "cofre"],
-    ["3/3  Roube a vitrine!", "Exit", "", "$70 / $150", "chinelo"],
-    ["3/3  Roube a vitrine!", "ItemEpico", "", "$70 / $150", "chinelo"],
-    ["3/3  Leve para casa!", "Spawn", "", "$70 / $150", "chinelo"],
+    ["3/3  Roube a vitrine!", "Exit", "", "$30 / $100", "chinelo"],
+    ["3/3  Roube a vitrine!", "ItemEpico", "", "$30 / $100", "chinelo"],
+    ["3/3  Leve para casa!", "Spawn", "", "$30 / $100", "chinelo"],
     ["3/3  Seu cofre tem $90: pegue!", "Door", "", "", "cofre"],
-    ["3/3  Compre o Chinelo", "Exit", "", "$150 / $150", "chinelo"],
-    ["3/3  Compre o Chinelo", "Part", "", "$150 / $150", "chinelo"],  # o Ferro-Velho: aqui, a peça que a própria tela cria no lugar dele
+    ["3/3  Compre o Chinelo", "Exit", "", "$100 / $100", "chinelo"],
+    ["3/3  Compre o Chinelo", "Part", "", "$100 / $100", "chinelo"],  # o Ferro-Velho: aqui, a peça que a própria tela cria no lugar dele
 ]
 
 
@@ -252,6 +297,8 @@ def check(result):
     row(get("taken") == ["ItemRaro", "Register", "3/3  Roube de novo!"], f"levaram o item: a seta vai para o seguinte, e depois para o caixa ({get('taken')})")
     row(get("grows") == "3/3  Seu cofre tem $152: pegue!", f"o número do cofre sobe na pílula ({get('grows')})")
     row(get("done") is True, "comprou o Chinelo: a pílula sai")
+    row(get("buy") == [[True, True, True, True, True], False, False], f"no Ferro-Velho a seta fica do lado do botão de comprar, sem sair da tela, só com o dinheiro na mão; fechou, ela sai ({get('buy')})")
+    row(get("eye") == [True, 1, 0, 0, True, 1, True, 0], f"a câmera vira uma vez por lugar novo, espera a janela fechar, e no fim da lição olha para o próximo golpe ({get('eye')})")
     fit = get("fit") or []
     small = [f for f in fit if f[4] > f[3] * 1.12]
     row(len(fit) == 24 and not small, f"os textos cabem na pílula sem encolher mais que um décimo ({small or len(fit)})")

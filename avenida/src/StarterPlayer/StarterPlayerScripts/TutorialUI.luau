@@ -10,6 +10,10 @@
 	  • TutorialUI.Update(snapshot)   - recebe o State (Tutorial, Wallet, Vault, Delivered, PlotIndex)
 	  • TutorialUI.SetStep(step)      - recebe o Event "Tutorial"
 	  • TutorialUI.SetTop(y)          - altura da pílula (o ClientMain a coloca abaixo da faixa do alarme)
+	  • TutorialUI.Toward()           - um ponto do caminho para onde ela tem de ir agora (o Cutscenes.Toward): a câmera das cenas da lição volta olhando
+	                                    para lá. Fora de uma cena, se o próximo lugar ficou nas costas dela e ela parou, a câmera vira sozinha, uma vez
+	  • TutorialUI.Eye                - as ligações dele com o resto: Busy() = há cena ou janela na tela; Face() = vira a câmera; After() = o alvo da
+	                                    rota, que assume quando a lição acaba; Buy() = o botão de comprar do Ferro-Velho, para a seta
 	  • TutorialUI.Notes              - função que diz se as notas do começo mostram o caminho agora (o StartTrail): no lugar das setas do chão, e
 	                                    o passo 1 vira "Siga as notas!"
 	Sem emoji: a seta é feita de peças e de retângulos.
@@ -36,6 +40,7 @@ local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
 
 local TutorialUI = {}
 TutorialUI.Notes = nil :: (() -> boolean)?
+TutorialUI.Eye = nil :: { Busy: () -> boolean, Face: () -> boolean, After: () -> Attachment?, Buy: () -> (Vector2?, Vector2?) }?
 
 local T, S = Config.Tutorial, Config.Start
 local C = UI.Colors
@@ -70,6 +75,7 @@ local target: Attachment? = nil
 local targetGoal = ""
 local targetTried = -1e9
 local byNotes = false -- as notas do começo mostram o caminho
+local turning, freeAt = false, nil :: number? -- o lugar mudou: falta a câmera olhar; e desde quando a tela está livre
 
 local function money(n: number): string
 	return "$" .. Format.Number(n, 0, if Locale.Language() == "pt" then "." else ",")
@@ -163,6 +169,11 @@ local function updateUiArrow()
 		position, size, inside = Hud.BaseRect()
 	end
 	Hud.Lead(position ~= nil)
+	local buying = false
+	if not position and step == T.Steps and TutorialUI.Eye then -- na loja, com o dinheiro da arma: o botão dela
+		position, size = TutorialUI.Eye.Buy()
+		buying = position ~= nil
+	end
 	if not (position and size) then
 		holder.Visible = false
 		if arrowTween then
@@ -171,12 +182,18 @@ local function updateUiArrow()
 		end
 		return
 	end
-	-- no botão ela aponta para baixo, de cima dele; no ladrilho, para cima, do pé dele (a posição absoluta conta a barra do Roblox)
+	-- no MENU ela aponta para baixo, de cima dele; no ladrilho, para cima, do pé dele (a posição absoluta conta a barra do Roblox)
 	local A = T.UiArrow
 	local at, far = position - layer.AbsolutePosition, (A.Gap + A.Size / 2) * UI.currentScale()
-	layer.DisplayOrder = if inside then Config.UI.Panel.DisplayOrder + 1 else ORDER
-	holder.Rotation = if inside then -90 else 90
-	holder.Position = UDim2.fromOffset(at.X + size.X / 2, if inside then at.Y + size.Y + far else at.Y - far)
+	layer.DisplayOrder = if inside or buying then Config.UI.Panel.DisplayOrder + 1 else ORDER
+	if buying then -- do lado do botão em que há lugar: em cima dele fica o que a arma faz
+		local right = layer.AbsoluteSize.X - at.X - size.X >= 2 * far
+		holder.Rotation = if right then 180 else 0
+		holder.Position = UDim2.fromOffset(if right then at.X + size.X + far else at.X - far, at.Y + size.Y / 2)
+	else
+		holder.Rotation = if inside then -90 else 90
+		holder.Position = UDim2.fromOffset(at.X + size.X / 2, if inside then at.Y + size.Y + far else at.Y - far)
+	end
 	holder.Visible = true
 	if not arrowTween then
 		inner.Position = UDim2.fromOffset(0, 0)
@@ -252,6 +269,7 @@ local function think(root: BasePart?)
 			return
 		end
 	end
+	turning = turning or not old or old.Goal ~= new.Goal
 	lead, turnedAt, target = new, nil, nil
 	render(old ~= nil and old.Step == step)
 end
@@ -298,13 +316,60 @@ local function updateWorld()
 end
 
 ---------------------------------------------------------------------
+-- A câmera
+---------------------------------------------------------------------
+
+function TutorialUI.Toward(): Vector3?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) or Wayfinder.Home(plotIndex) == "In" then
+		return nil -- dentro da casa o caminho é outro: lá quem mostra é o marco
+	end
+	local goal: Attachment? = nil
+	if visible() then
+		think(root)
+		local now = lead
+		goal = if not now or now.Button then nil elseif now.Goal == "Loot" then lootTarget() else Wayfinder.Find(now.Goal, plotIndex)
+	elseif turning and TutorialUI.Eye then
+		goal = TutorialUI.Eye.After()
+	end
+	return if goal then Wayfinder.Toward(root.Position, goal.WorldPosition) else nil
+end
+
+-- o próximo lugar mudou. Com cena ou janela na tela, espera; andando, também: virar a câmera de quem anda vira o passo dela
+local function updateEye()
+	local eye = TutorialUI.Eye
+	if not turning or not eye or (gui and not gui.Enabled) then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or eye.Busy() then
+		freeAt = nil
+		return
+	end
+	local now, E = os.clock(), Config.Route.Eye
+	local since = freeAt or now
+	freeAt = since
+	if now - since < E.Wait then
+		return
+	elseif humanoid.MoveDirection.Magnitude < 0.1 then
+		eye.Face()
+	elseif now - since < E.Hold then
+		return
+	end
+	turning, freeAt = false, nil
+end
+
+---------------------------------------------------------------------
 -- Entradas
 ---------------------------------------------------------------------
 
 local function applyStep(newStep: number, popped: boolean)
-	local changed = newStep ~= step
+	local changed, before = newStep ~= step, step
 	step = newStep
 	if changed then
+		turning, freeAt = turning or (step == DONE and before >= 1), nil -- acabou agora: a rota aponta o próximo golpe
 		target = nil
 		lead = nil -- o guia responde de novo no próximo quadro
 		if arrowTween then
@@ -340,6 +405,11 @@ function TutorialUI.Update(snapshot: any)
 	else
 		render(false)
 	end
+end
+
+-- está na lição de comprar a primeira arma?
+function TutorialUI.Buying(): boolean
+	return step == T.Steps
 end
 
 function TutorialUI.SetTop(y: number)
@@ -406,6 +476,7 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 		local ok, err = pcall(function()
 			updateWorld()
 			updateUiArrow()
+			updateEye()
 		end)
 		if not ok then
 			warn("[TutorialUI]", err)

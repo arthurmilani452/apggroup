@@ -1886,3 +1886,22 @@ O que o jogo ganha: o item de vitrine que a pessoa entrega deixa de sumir no din
 - **Voltar para a 432:** o save guarda os campos novos (`Haul`, `Today`) sem perder nada; a versão antiga só não os usa.
 - **Nunca mudar daqui em diante:** os números já passados da lista de marcas do `HaulBook` e os campos `Haul` e `Today`.
 - **Não provado:** jogador de verdade, celular de verdade e console de verdade.
+
+## O MINUTO DEPOIS DA PRIMEIRA ENTREGA (30/12, na cópia de teste; o dono disse "pode ser")
+
+Por que: muita gente nova roubava, ou até entregava, e parava ali. Olhando a tela dela, passo a passo, havia três causas.
+
+- **A câmera voltava para o lugar errado.** Quando a cena do primeiro roubo acabava, ela olhava para o caixa vazio; o texto dizia "Siga as notas até a base!" e as notas estavam nas
+  costas dela. Depois da festa da base, a mesma coisa: ela olhava para a casa, e a seta ia para a praça. Agora a cena da lição devolve a câmera (e o corpo) virada para o caminho
+  (`Cutscenes.Toward`, `lead` no `Cutscenes.Film`, `RouteRules.Look`, `Config.Route.Eye`). Fora de uma cena, se o próximo lugar ficou fora da vista e ela está parada, vira uma vez
+  (`Cutscenes.Face`, chamado pelo `TutorialUI`). Nunca com ela andando, nunca depois da lição, nunca dentro de casa.
+- **Faltava dinheiro para a primeira arma.** O Chinelo passou de $150 para $100, que é o que a primeira entrega dá: 60 do caixa e 40 das notas. As notas que ficaram no chão também
+  são pagas nessa entrega (`Newcomer.Rest`, uma vez por save), para ninguém ficar com $98.
+- **A loja não dizia onde tocar, nem o que vinha depois.** Uma seta do lado do botão de comprar (do lado em que há lugar na tela), a loja fecha sozinha `Config.Tutorial.ShopClose` s
+  depois da compra da lição (se a pessoa não foi olhar outra peça), e a câmera vira para o próximo golpe, que a rota já marcava.
+
+O que se mede: o evento `depois_da_entrega` (`Config.Analytics.Later`, `Analytics.Later`), só gente nova e só na visita da primeira entrega: chegou em casa (segundos desde o roubo),
+comprou a arma, roubou de novo e entregou de novo (segundos desde a entrega). O funil do painel não muda.
+
+Provas: `depois_entrega_spec`, `route_spec`, `start_spec`, `startguide_spec`; ao vivo, `ferro_check` (a câmera, o corpo e a loja) e `guia_check` (a seta e a vez de virar). Não provado: com
+uma pessoa de verdade, no celular dela. O preço dos outros degraus do Chinelo não muda (`Worth`).

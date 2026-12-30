@@ -11874,7 +11874,7 @@ Config.Carry = {
 -- demorava mais (esperava 3 s por tiro). A rede batia menos que o Chinelo (era 16)
 Config.Weapons = {
 	Soco = { Index = 1, Kind = "Melee", Damage = 13, Gate = 5, Range = 5, Cooldown = 0.5, Price = 0, Knockback = 2.5, Lift = 7, Enabled = true },
-	Chinelo = { Index = 2, Kind = "Ranged", Damage = 21, Gate = 8, Range = 15, Cooldown = 0.7, Price = 150, Worth = 500, Returns = true, Enabled = true }, -- custava 500 até 29/12: a primeira arma vem logo depois da primeira entrega. Worth = o valor de que saem os preços dos minérios dela, que ficaram iguais
+	Chinelo = { Index = 2, Kind = "Ranged", Damage = 21, Gate = 8, Range = 15, Cooldown = 0.7, Price = 100, Worth = 500, Returns = true, Enabled = true }, -- custava 500 até 29/12 e 150 até 30/12: a primeira entrega (o caixa e as notas do caminho) dá os 100 certinhos. Worth = o valor de que saem os preços dos minérios dela, que ficaram iguais
 	TacoMadeira = { Index = 3, Kind = "Melee", Damage = 27, Gate = 15, Range = 6, Cooldown = 0.8, Price = 5000, Knockback = 10, Enabled = true },
 	PeDeCabra = { Index = 4, Kind = "Melee", Damage = 34, Gate = 66, Range = 6, Cooldown = 0.8, Price = 25000, Blueprint = true, Enabled = true },
 	Estilingue = { Index = 5, Kind = "Ranged", Damage = 30, Gate = 18, Range = 60, Cooldown = 0.9, Price = 80000, Enabled = true },
@@ -13136,6 +13136,7 @@ Config.Tutorial = {
 	GuideTick = 0.15, Turn = 0.45, -- de quanto em quanto tempo o guia (StartRules.Guide) pensa, e quanto a resposta nova dura antes de trocar a pílula (s)
 	-- seta de tela (passo 4, aponta o botão Base)
 	UiArrow = { Size = 72, Gap = 8, Bounce = 12, BounceTime = 0.4 },
+	ShopClose = 1.9, -- comprou a arma da lição: o Ferro-Velho fecha sozinho depois disto (s), e a rota já aponta o próximo golpe
 }
 
 -- O começo de quem é novo (Shared/StartRules; no servidor, o Game/Newcomer; na tela, o StarterPlayerScripts/StartTrail). Ele nasce DENTRO da loja do
@@ -13192,6 +13193,10 @@ Config.Route = {
 	Color = { 255, 200, 61 }, CarryColor = { 80, 249, 148 }, -- as setas no chão: até o golpe, e até a base com o malote
 	-- setas que andam no chão até o alvo
 	Chevron = { Count = 11, Spacing = 5, Speed = 7, Range = 54, Size = { 0.5, 0.3, 2.2 }, Arm = 1.6, FootDrop = 2.6, Lift = 0.3 },
+	-- a câmera na lição (Cutscenes.Face, TutorialUI.Toward): quando uma cena acaba, ou o próximo lugar ficou nas costas dela, ela vira para o caminho. Ahead = olha
+	-- para o caminho tantos studs à frente; Least = mais perto que isto do alvo, não mexe; Pitch = graus para baixo; Time = quanto leva; Wide = só vira se o lugar
+	-- está a mais que tantos graus do meio da tela; Wait = parada e com a tela livre por tanto tempo; Hold = se em tanto tempo ela não parou, deixa como está
+	Eye = { Ahead = 26, Least = 16, Pitch = 13, Time = 0.5, Wide = 50, Wait = 1.6, Hold = 6 },
 	Fly = 0.26, -- o desenho do golpe voa do celular até o cartão
 	-- o cartão do topo, em pixels da tela de referência
 	Card = { W = 420, H = 54, Icon = 76, Needle = 46, Clear = 40, Gap = 14, Meters = 80 },
@@ -15409,6 +15414,8 @@ Config.Analytics = {
 		Event = "primeiro_roubo", Rate = 1, Devices = { Touch = "toque", Gamepad = "controle", Keyboard = "teclado" },
 		Steps = { Seen = "1 viu o botao", Began = "2 apertou", Quit = "3 soltou antes", Done = "4 roubou" }, Held = { { 0.5, "ate 0.5 s" }, { 1.5, "ate 1.5 s" }, { math.huge, "mais" } },
 	},
+	-- o minuto depois da primeira entrega da vida, na mesma visita (valor: segundos desde ela; no primeiro passo, desde o roubo). Só gente nova, cada passo uma vez
+	Later = { Event = "depois_da_entrega", Steps = { Home = "1 chegou em casa", Armed = "2 comprou a arma", Robbed = "3 roubou de novo", Again = "4 entregou de novo" } },
 	-- o funil do começo (Shared/FunnelRules, Game/Analytics): os passos de quem nunca jogou, na ordem, um por vez, para o painel Funil do Roblox. A ORDEM não muda depois de
 	-- publicada (o save guarda o número do último). Stay = segundos jogados do último passo; Fresh = com menos tempo de jogo que isto, e sem nada feito, é gente nova (s)
 	Funnel = {
@@ -59557,6 +59564,7 @@ return RoboRules
 	  RouteRules.Path(de, para, portas) - os pontos, com as duas pontas
 	  RouteRules.Length(caminho)        - o comprimento em studs
 	  RouteRules.At(caminho, d)         - o ponto a d studs do começo e a direção ali (x, z, dx, dz), ou nil depois do fim
+	  RouteRules.Look(caminho, d)       - para que lado ele vai, visto do começo: a direção (x, z) do ponto a d studs, ou do fim; nil = já chegou
 	  RouteRules.Meters(studs)          - a distância para mostrar (nunca 0)
 	  RouteRules.Needle(lx, lz, dx, dz) - quantos graus girar a agulha: 0 = para onde a câmera olha, 90 = à direita
 	  RouteRules.Goal(x)                - o alvo de agora: x = { Tutorial, Carrying, Mark }; "Base" com o malote na mão
@@ -59712,6 +59720,17 @@ function RouteRules.At(path: { Point }, d: number): (number?, number?, number?, 
 		d -= leg
 	end
 	return nil, nil, nil, nil
+end
+
+function RouteRules.Look(path: { Point }, d: number): (number?, number?)
+	local from, last = path[1], path[#path]
+	local x, z = RouteRules.At(path, d)
+	local dx, dz = (x or last.X) - from.X, (z or last.Z) - from.Z
+	local far = math.sqrt(dx * dx + dz * dz)
+	if RouteRules.Length(path) < C.Eye.Least or far <= 0 then
+		return nil, nil
+	end
+	return dx / far, dz / far
 end
 
 function RouteRules.Meters(studs: number): number
@@ -62798,6 +62817,7 @@ return StaffClips
 	  StartRules.Near(notas, mask, p)        - a distância até a mais perto das que faltam (nil = nenhuma)
 	  StartRules.Has / Add(mask, i)          - já pegou a i? / a marca com a i
 	  StartRules.Left(mask) / Full()         - quantas faltam / a marca de quem pegou todas
+	  StartRules.Rest(mask)                  - quanto valem as que faltam: a primeira entrega paga também essas
 	  StartRules.Grow(i, t)                  - o tamanho da nota i, t segundos depois de a trilha acender (0 a 1, com um pulinho)
 	  StartRules.Pitch(n)                    - o tom do som da n-ésima nota
 	  StartRules.FirstRob(passo, ação, loja) - é o caixa do primeiro roubo da vida dela? (o passo é o atributo Tutorial; a ação, o ActionKey do botão). Nele um
@@ -62945,6 +62965,11 @@ function StartRules.Left(mask: any): number
 		end
 	end
 	return left
+end
+
+-- passar longe de uma nota não pode custar a primeira arma: chegou em casa, as que ficaram no chão são dele
+function StartRules.Rest(mask: any): number
+	return StartRules.Left(mask) * C.Value
 end
 
 function StartRules.Homeward(data: any): boolean
@@ -80237,6 +80262,8 @@ return Album
 	  Analytics.Follow(player)                    - uma volta do funil desta pessoa (o laço do Init chama; a conferência ao vivo também)
 	O primeiro roubo por dentro (Config.Analytics.FirstRob): em que ponto quem é novo para, na frente do caixa. Não mexe no funil.
 	  Analytics.FirstRob(player, passo, segurou?) - "Seen" (a tela dela avisou: Remotes.FirstRob) | "Began" | "Quit" (segurou = por quanto tempo) | "Done" (o Shops)
+	O minuto depois da primeira entrega (Config.Analytics.Later): comprou a arma? roubou e entregou de novo? em quantos segundos? O laço do funil é quem olha.
+	  Analytics.Later(player, data)
 	Sem nomes nem UserIds nos campos: só loja, zona, resultado e passo do tutorial.
 ]]
 
@@ -80256,6 +80283,8 @@ local A = Config.Analytics
 local joinedAt: { [Player]: number } = {} -- os.clock() da entrada nesta sessão
 local spawnedAt: { [Player]: number } = {} -- os.clock() do primeiro personagem (o jogador começou a jogar)
 local robbing: { [Player]: { [string]: string } } = {} -- o primeiro roubo: os passos já contados nesta visita, e o Device
+local robbedAt: { [Player]: number } = {} -- os.clock() do primeiro roubo
+local later: { [Player]: { [string]: any } | false } = {} -- depois da primeira entrega: At = quando foi, e os passos já contados; false = foi em outra visita
 local printed: { [string]: boolean } = {} -- Studio: um print por nome de evento
 
 -- a chave é o NOME (texto): com o item do Enum o Roblox aceita calado e joga o campo fora
@@ -80340,6 +80369,9 @@ function Analytics.FirstRob(player: Player, step: string, held: number?)
 		return
 	end
 	robbing[player], told[step] = told, step
+	if step == "Done" then
+		robbedAt[player] = os.clock()
+	end
 	local fields: { [string]: string } = { passo = F.Steps[step], aparelho = told.Device or "?" }
 	if held then
 		for _, row in F.Held do
@@ -80378,6 +80410,7 @@ function Analytics.Follow(player: Player)
 	if not last then
 		return
 	end
+	Analytics.Later(player, data)
 	for step = last + 1, FunnelRules.Reach(last, FunnelRules.Facts(data, seconds, spawnedAt[player] ~= nil)) do
 		data.Stats.Funnel = step -- grava antes de enviar: nunca duas vezes
 		if not RunService:IsStudio() or A.LogInStudio then
@@ -80386,7 +80419,40 @@ function Analytics.Follow(player: Player)
 	end
 end
 
+function Analytics.Later(player: Player, data: any)
+	local L = A.Later
+	local delivered = tonumber(data.Stats.Delivered) or 0
+	local one = later[player]
+	if one == nil then
+		later[player] = if delivered <= 0 then {} else false
+		return
+	elseif not one or (delivered <= 0 and not one.At) then
+		return
+	end
+	local now = os.clock()
+	local function tell(step: string, since: number)
+		if not one[step] then
+			one[step] = true
+			Analytics.Log(player, L.Event, round(now - since, A.SecondsStep), { passo = L.Steps[step] })
+		end
+	end
+	one.At = one.At or now
+	tell("Home", robbedAt[player] or now)
+	local character = player.Character
+	local bag = character and tonumber(character:GetAttribute("Carrying")) or 0
+	if StartRules.Armed({ Weapons = data.Weapons }) then
+		tell("Armed", one.At)
+	end
+	if delivered >= 2 or bag > 0 then
+		tell("Robbed", one.At)
+	end
+	if delivered >= 2 then
+		tell("Again", one.At)
+	end
+end
+
 function Analytics.OnPlayerRemoving(player: Player)
+	later[player], robbedAt[player] = nil, nil
 	local joined = joinedAt[player]
 	joinedAt[player] = nil
 	spawnedAt[player] = nil
@@ -82281,6 +82347,12 @@ local function deliver(player: Player, state: Carrier)
 	end
 	stats[statKey] = (stats[statKey] or 0) + 1
 	stats.Delivered = (stats.Delivered or 0) + 1
+	if first and Registry.Newcomer and Registry.Newcomer.Rest then -- as notas do caminho que ele não pegou: com elas dá para a primeira arma
+		local fine, why = pcall(Registry.Newcomer.Rest, player)
+		if not fine then
+			warn("[Carry] Newcomer.Rest falhou:", why)
+		end
+	end
 
 	local amount = math.floor(paid)
 	if Registry.Remotes then
@@ -101202,6 +101274,7 @@ return Neighbors
 	  Newcomer.Birth(player): boolean          - o boneco acabou de nascer: põe na loja, se for a hora (false = vai para casa)
 	  Newcomer.FacesStreet(player): boolean    - em casa, nasce virado para a rua? (ainda não entregou: é para lá que ele vai)
 	  Newcomer.Gift(player): number?           - a primeira entrega: dá o nível e devolve qual é (nil = já tinha)
+	  Newcomer.Rest(player)                    - a primeira entrega: paga as notas que ficaram no chão (uma vez por save) e devolve quanto
 	  Newcomer.Step(player)                    - uma conferência deste jogador (o laço chama)
 ]]
 
@@ -101273,6 +101346,16 @@ function Newcomer.Gift(player: Player): number?
 	end
 	local level = Registry.Economy.Grant(player, C.Gift.Wait)
 	return level
+end
+
+function Newcomer.Rest(player: Player): number
+	local data = dataOf(player)
+	local money = if data then StartRules.Rest(data.Trail) else 0
+	if money > 0 then
+		data.Trail = StartRules.Full() -- antes de pagar: nunca duas vezes
+		Registry.Economy.AddWallet(player, money)
+	end
+	return money
 end
 
 -- as notas do terreno dele: saem do ponto em que ele nasce, na loja, e vão até a porta de casa
@@ -124144,7 +124227,7 @@ local function begin(show: Show)
 		local at = eye(math.min(1, t / (total - pull)))
 		return quake(if all then at:Lerp(all(1), BaseUpRules.Back(beat, pull)) else at, t, beat - BaseUpRules.Land()), B.Fov
 	end, {
-		blend = B.Blend, out = B.Out, keep = KEEP,
+		blend = B.Blend, out = B.Out, keep = KEEP, lead = true,
 		skip = function()
 			finish(show)
 		end,
@@ -128686,6 +128769,12 @@ if not cutscenesLoaded then
 		Escaped = function()
 			return false
 		end,
+		Busy = function()
+			return false
+		end,
+		Face = function()
+			return false
+		end,
 	}
 end
 -- O botão dos lugares (Assaltar, Pegar...) no nosso estilo: se o módulo falhar ao carregar, fica o botão do Roblox
@@ -130068,6 +130157,15 @@ end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutTop) -- virou o celular
 
 TutorialUI.Notes = StartTrail.Guiding -- enquanto as notas mostram o caminho, as setas do chão somem
+-- na lição a câmera olha para o próximo lugar, a seta vai até o botão de comprar, e a loja fecha sozinha depois da primeira arma
+TutorialUI.Eye = {
+	Busy = function()
+		return Cutscenes.Busy() or PanelKit.IsOpen()
+	end,
+	Face = Cutscenes.Face, After = RouteGuide.Target, Buy = JunkShop.BuyRect,
+}
+Cutscenes.Toward = TutorialUI.Toward
+JunkShop.Lesson = TutorialUI.Buying
 do
 	local tutorialStarted, tutorialStartErr = pcall(TutorialUI.Start, function(visible: boolean, height: number)
 		tutorialShift = if visible then height * UI.currentScale() else 0
@@ -137538,6 +137636,9 @@ return CrownFX
 	      polícia atrás (é a fuga dela), menos com o jogador nocauteado
 	  • Cutscenes.Escaped()           - despistou a polícia: o letreiro ESCAPOU! e a câmera se afastando; com "gráficos baixos" ou "menos
 	      movimento", só o letreiro
+	  • Cutscenes.Face() -> boolean     - vira a câmera e o corpo para onde a pessoa tem de ir agora (Cutscenes.Toward), se isso ficou fora da vista dela
+	  • Cutscenes.Toward                - função que diz esse lugar, um ponto do caminho (a lição, TutorialUI), ou nil. As cenas com `lead` já devolvem a
+	      câmera olhando para lá: depois do primeiro roubo ela voltava para o caixa vazio, com as notas do caminho nas costas
 	  Sewer e Escaped usam o caminho de câmera de ReplicatedStorage/CameraPaths/<Nome>, se existir (docs/animacoes-do-dono.md).
 	  Orbit e Show devolvem true se vão rodar. Nenhuma roda com o jogador nocauteado, perseguido (Chased), carregando malote (menos a Heist) ou com alarme,
 	  e param sozinhas se uma dessas coisas começar no meio. Sempre devolvem a câmera ao jogador (CameraType Custom +
@@ -137832,6 +137933,57 @@ local function glideBack(last: CFrame, lastLens: number, before: CFrame, lens: n
 	end)
 end
 
+-- a câmera do jogador olhando para onde ele tem de ir agora, de trás dele (a distância é a do Roblox: daqui ele só tira a direção)
+Cutscenes.Toward = nil :: (() -> Vector3?)?
+local function toward(): CFrame?
+	local ask, root = Cutscenes.Toward, rootPart()
+	if not (ask and root) then
+		return nil
+	end
+	local ok, at = pcall(ask)
+	if not ok then
+		warn("[Cutscenes] Toward falhou:", at)
+		return nil
+	end
+	local E = Config.Route.Eye
+	local flat = if at then (at - root.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+	if flat.Magnitude < 1 then
+		return nil
+	end
+	local down = math.rad(E.Pitch)
+	local look = flat.Unit * math.cos(down) - Vector3.new(0, math.sin(down), 0)
+	local eye = root.Position + Vector3.new(0, 1.5, 0)
+	return CFrame.lookAt(eye - look * 12, eye)
+end
+
+-- o corpo vira junto, se ela está parada no chão: senão ele fica de cara para a câmera, de costas para onde vai
+local function turnBody(to: CFrame)
+	local root = rootPart()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if root and humanoid and not root.Anchored and not humanoid.Sit and humanoid.MoveDirection.Magnitude < 0.1 then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + to.LookVector * Vector3.new(1, 0, 1))
+	end
+end
+
+function Cutscenes.Face(): boolean
+	local camera = workspace.CurrentCamera
+	if cinemaActive or titleActive or not camera or camera.CameraType ~= Enum.CameraType.Custom then
+		return false
+	end
+	local to = toward()
+	if not to then
+		return false
+	end
+	local E, flat = Config.Route.Eye, Vector3.new(1, 0, 1)
+	local now, want = camera.CFrame.LookVector * flat, to.LookVector * flat
+	if now.Magnitude > 0.05 and now.Unit:Dot(want.Unit) >= math.cos(math.rad(E.Wide)) then
+		return false -- já está na vista dela
+	end
+	turnBody(to)
+	glideBack(camera.CFrame, camera.FieldOfView, to, camera.FieldOfView, if UI.lessMotion() then 0.01 else E.Time)
+	return true
+end
+
 -- roda seconds s: frameAt(alpha, câmera inicial) dá o CFrame (e, se quiser, a lente) de cada instante; a primeira parte mistura da câmera do
 -- jogador. A montagem (tela, faixas, Pular) também fica dentro do pcall: um erro nela não pode deixar cinemaActive ligado
 -- (senão nenhuma cutscene rodaria mais nesta sessão)
@@ -137842,6 +137994,7 @@ end
 type Extra = {
 	setup: ((ScreenGui) -> ())?, clock: ((number) -> number)?, blend: number?, out: number?, keep: { [string]: boolean }?, skip: (() -> ())?,
 	done: (() -> ())?, high: boolean?,
+	lead: boolean?, -- acabou: na lição, a câmera volta olhando para o próximo lugar (Cutscenes.Toward), e não para onde olhava antes
 	bare: boolean?, -- só a câmera, sem as faixas e sem o Pular (a fuga da cadeia: a tela inteira é o botão)
 }
 local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, number?), caption: string?, stillOk: (() -> boolean)?, extra: Extra?)
@@ -137926,7 +138079,11 @@ local function runCinema(seconds: number, frameAt: (number, CFrame) -> (CFrame, 
 	local last, lastLens = if camera then camera.CFrame else nil, if camera then camera.FieldOfView else 70
 	pcall(restoreCamera)
 	cinemaActive = false
-	if camera and before and extra and extra.out then
+	local ahead = if camera and extra and extra.lead then toward() else nil
+	if camera and ahead then
+		turnBody(ahead)
+		glideBack(last :: CFrame, lastLens, ahead, lens or lastLens, math.max(extra and extra.out or 0, if UI.lessMotion() then 0.01 else Config.Route.Eye.Time))
+	elseif camera and before and extra and extra.out then
 		glideBack(last :: CFrame, lastLens, before, lens or lastLens, extra.out)
 	elseif camera and lens then
 		camera.FieldOfView = lens
@@ -138002,7 +138159,7 @@ function Cutscenes.Orbit(plot: any, seconds: number?): boolean
 			local angle = a0 + math.rad(O.Turn) * smooth(alpha)
 			local position = center + Vector3.new(math.cos(angle) * O.Radius, O.Height, math.sin(angle) * O.Radius)
 			return CFrame.lookAt(position, center + Vector3.new(0, O.LookUp, 0))
-		end, nil)
+		end, nil, nil, { lead = true })
 	end)
 	return true
 end
@@ -138034,7 +138191,8 @@ function Cutscenes.Heist(seconds: number?): boolean
 			return CFrame.lookAt(position, center)
 		end,
 		nil,
-		undisturbed
+		undisturbed,
+		{ lead = true }
 	)
 	return true
 end
@@ -138071,7 +138229,9 @@ function Cutscenes.Show(shopId: string, seconds: number?): boolean
 			local position = (target + offset):Lerp(target, S.Push * smooth(alpha))
 			return CFrame.lookAt(position, target + Vector3.new(0, S.LookUp, 0))
 		end,
-		caption
+		caption,
+		nil,
+		{ lead = true }
 	)
 	return true
 end
@@ -159110,6 +159270,10 @@ return JunkScene
 	ARMAS RARAS (Shared/ArmRules): do lado da arma escolhida ficam os visuais dela em bolinhas. O que já é da pessoa, tocou, vestiu (de graça, Remotes.Arms); o que
 	falta aparece grande, com o lugar de onde sai e quantas entregas faltam para a certeza.
 	A lógica da porta, do arrasto e do fechamento veio do lote do Codex, testada por ele no Studio.
+	A LIÇÃO: quem veio comprar a primeira arma tem a seta do lado do botão (BuyRect, desenhada pelo TutorialUI) e, comprou, a loja fecha sozinha
+	Config.Tutorial.ShopClose segundos depois, se ela não foi olhar outra peça.
+	  JunkShop.Lesson            - função: ela está na lição de comprar a arma?
+	  JunkShop.BuyRect()         - o lugar e o tamanho do botão, se a arma escolhida já dá para comprar
 	A cena de entrar e o gambá (JunkScene) se ligam por dois ganchos, e sem eles a loja é a de sempre:
 	  JunkShop.Entrance(abrir)   - apertaram E no balcão: passa a cena e chama abrir()
 	  JunkShop.Watch(o quê, s, id?) - "Open" (devolve true quando a cena já fez a vez da porta de aço), "Pick", "Bought", "Short" e "Closed"
@@ -159146,6 +159310,7 @@ local MIDDLE = Vector2.new(0.5, 0.5)
 
 local JunkShop = {}
 JunkShop.Entrance = nil :: ((open: () -> ()) -> ())?
+JunkShop.Lesson = nil :: (() -> boolean)?
 JunkShop.Watch = nil :: ((what: string, s: any, id: string?) -> boolean?)?
 
 local function tell(what: string, s: any, id: string?): boolean
@@ -160017,12 +160182,20 @@ local function buildCard(s: any, host: Instance)
 		end
 		local view = ShopView.Button(latest, tab.Kind, id)
 		local star = if tab.Kind == "Weapon" then (latest.Weapons[id] or 0) + 1 else 1
+		local lesson = JunkShop.Lesson ~= nil and JunkShop.Lesson() -- antes: a compra acaba com ela
 		local bought = PanelKit.Buy(buy, view.Kind, id, latest)
 		if bought and state == s and s.Id == id then
 			stamp(s, star)
 		end
 		if bought or not view.Ok then
 			tell(if bought then "Bought" else "Short", s, id)
+		end
+		if bought and lesson then
+			task.delay(Config.Tutorial.ShopClose, function()
+				if state == s and s.Id == id then
+					s.Shell.Close()
+				end
+			end)
 		end
 	end)
 	s.Buy, s.BuyText, s.BuySize = buy, buyText, buyText.Size
@@ -160175,6 +160348,14 @@ local function shutter(s: any)
 		up.Completed:Once(reveal)
 		up:Play()
 	end)
+end
+
+function JunkShop.BuyRect(): (Vector2?, Vector2?)
+	local s = state
+	if not s or not s.Buy or s.Peek or not ShopView.Button(latest, TABS[s.Tab].Kind, s.Id).Ok then
+		return nil, nil
+	end
+	return s.Buy.AbsolutePosition, s.Buy.AbsoluteSize
 end
 
 function JunkShop.Close()
@@ -186054,6 +186235,7 @@ local function film(ask: Ask)
 		keep = KEEP,
 		blend = S.Blend,
 		out = S.Out,
+		lead = true, -- o primeiro roubo: o caminho de casa está nas costas dela
 		-- no celular o Pular sai de cima do botão de pulo do Roblox: quem quer pular (ou largar tudo) não pula a cena sem querer (no tablet o de pulo
 		-- já fica mais alto)
 		high = UserInputService.TouchEnabled and math.min(view.X, view.Y) <= 500,
@@ -188411,6 +188593,7 @@ return RoboScene
 	  RouteGuide.Marked()           - o que está marcado
 	  RouteGuide.Suggest()          - entregou: sem nada marcado, aponta a loja do próximo tesouro
 	  RouteGuide.StateOf(golpe)     - HeistBook.State com o que a tela sabe agora
+	  RouteGuide.Target()           - o lugar que ele aponta agora (Attachment), ou nil
 	  RouteGuide.Fly(desenho, de, tamanho) - o desenho voa do celular até o cartão
 	  RouteGuide.SetTop(y)          - altura do cartão
 	  RouteGuide.OnCarry            - função chamada com true/false quando o malote entra e sai da mão
@@ -188694,6 +188877,10 @@ end
 
 function RouteGuide.Marked(): string?
 	return mark
+end
+
+function RouteGuide.Target(): Attachment?
+	return if mark then Wayfinder.Find(mark, tonumber(snapshotNow.PlotIndex)) else nil
 end
 
 function RouteGuide.Playing(): boolean
@@ -205383,6 +205570,10 @@ return TunnelRide
 	  • TutorialUI.Update(snapshot)   - recebe o State (Tutorial, Wallet, Vault, Delivered, PlotIndex)
 	  • TutorialUI.SetStep(step)      - recebe o Event "Tutorial"
 	  • TutorialUI.SetTop(y)          - altura da pílula (o ClientMain a coloca abaixo da faixa do alarme)
+	  • TutorialUI.Toward()           - um ponto do caminho para onde ela tem de ir agora (o Cutscenes.Toward): a câmera das cenas da lição volta olhando
+	                                    para lá. Fora de uma cena, se o próximo lugar ficou nas costas dela e ela parou, a câmera vira sozinha, uma vez
+	  • TutorialUI.Eye                - as ligações dele com o resto: Busy() = há cena ou janela na tela; Face() = vira a câmera; After() = o alvo da
+	                                    rota, que assume quando a lição acaba; Buy() = o botão de comprar do Ferro-Velho, para a seta
 	  • TutorialUI.Notes              - função que diz se as notas do começo mostram o caminho agora (o StartTrail): no lugar das setas do chão, e
 	                                    o passo 1 vira "Siga as notas!"
 	Sem emoji: a seta é feita de peças e de retângulos.
@@ -205409,6 +205600,7 @@ local Wayfinder = require(script.Parent:WaitForChild("Wayfinder"))
 
 local TutorialUI = {}
 TutorialUI.Notes = nil :: (() -> boolean)?
+TutorialUI.Eye = nil :: { Busy: () -> boolean, Face: () -> boolean, After: () -> Attachment?, Buy: () -> (Vector2?, Vector2?) }?
 
 local T, S = Config.Tutorial, Config.Start
 local C = UI.Colors
@@ -205443,6 +205635,7 @@ local target: Attachment? = nil
 local targetGoal = ""
 local targetTried = -1e9
 local byNotes = false -- as notas do começo mostram o caminho
+local turning, freeAt = false, nil :: number? -- o lugar mudou: falta a câmera olhar; e desde quando a tela está livre
 
 local function money(n: number): string
 	return "$" .. Format.Number(n, 0, if Locale.Language() == "pt" then "." else ",")
@@ -205536,6 +205729,11 @@ local function updateUiArrow()
 		position, size, inside = Hud.BaseRect()
 	end
 	Hud.Lead(position ~= nil)
+	local buying = false
+	if not position and step == T.Steps and TutorialUI.Eye then -- na loja, com o dinheiro da arma: o botão dela
+		position, size = TutorialUI.Eye.Buy()
+		buying = position ~= nil
+	end
 	if not (position and size) then
 		holder.Visible = false
 		if arrowTween then
@@ -205544,12 +205742,18 @@ local function updateUiArrow()
 		end
 		return
 	end
-	-- no botão ela aponta para baixo, de cima dele; no ladrilho, para cima, do pé dele (a posição absoluta conta a barra do Roblox)
+	-- no MENU ela aponta para baixo, de cima dele; no ladrilho, para cima, do pé dele (a posição absoluta conta a barra do Roblox)
 	local A = T.UiArrow
 	local at, far = position - layer.AbsolutePosition, (A.Gap + A.Size / 2) * UI.currentScale()
-	layer.DisplayOrder = if inside then Config.UI.Panel.DisplayOrder + 1 else ORDER
-	holder.Rotation = if inside then -90 else 90
-	holder.Position = UDim2.fromOffset(at.X + size.X / 2, if inside then at.Y + size.Y + far else at.Y - far)
+	layer.DisplayOrder = if inside or buying then Config.UI.Panel.DisplayOrder + 1 else ORDER
+	if buying then -- do lado do botão em que há lugar: em cima dele fica o que a arma faz
+		local right = layer.AbsoluteSize.X - at.X - size.X >= 2 * far
+		holder.Rotation = if right then 180 else 0
+		holder.Position = UDim2.fromOffset(if right then at.X + size.X + far else at.X - far, at.Y + size.Y / 2)
+	else
+		holder.Rotation = if inside then -90 else 90
+		holder.Position = UDim2.fromOffset(at.X + size.X / 2, if inside then at.Y + size.Y + far else at.Y - far)
+	end
 	holder.Visible = true
 	if not arrowTween then
 		inner.Position = UDim2.fromOffset(0, 0)
@@ -205625,6 +205829,7 @@ local function think(root: BasePart?)
 			return
 		end
 	end
+	turning = turning or not old or old.Goal ~= new.Goal
 	lead, turnedAt, target = new, nil, nil
 	render(old ~= nil and old.Step == step)
 end
@@ -205671,13 +205876,60 @@ local function updateWorld()
 end
 
 ---------------------------------------------------------------------
+-- A câmera
+---------------------------------------------------------------------
+
+function TutorialUI.Toward(): Vector3?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) or Wayfinder.Home(plotIndex) == "In" then
+		return nil -- dentro da casa o caminho é outro: lá quem mostra é o marco
+	end
+	local goal: Attachment? = nil
+	if visible() then
+		think(root)
+		local now = lead
+		goal = if not now or now.Button then nil elseif now.Goal == "Loot" then lootTarget() else Wayfinder.Find(now.Goal, plotIndex)
+	elseif turning and TutorialUI.Eye then
+		goal = TutorialUI.Eye.After()
+	end
+	return if goal then Wayfinder.Toward(root.Position, goal.WorldPosition) else nil
+end
+
+-- o próximo lugar mudou. Com cena ou janela na tela, espera; andando, também: virar a câmera de quem anda vira o passo dela
+local function updateEye()
+	local eye = TutorialUI.Eye
+	if not turning or not eye or (gui and not gui.Enabled) then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or eye.Busy() then
+		freeAt = nil
+		return
+	end
+	local now, E = os.clock(), Config.Route.Eye
+	local since = freeAt or now
+	freeAt = since
+	if now - since < E.Wait then
+		return
+	elseif humanoid.MoveDirection.Magnitude < 0.1 then
+		eye.Face()
+	elseif now - since < E.Hold then
+		return
+	end
+	turning, freeAt = false, nil
+end
+
+---------------------------------------------------------------------
 -- Entradas
 ---------------------------------------------------------------------
 
 local function applyStep(newStep: number, popped: boolean)
-	local changed = newStep ~= step
+	local changed, before = newStep ~= step, step
 	step = newStep
 	if changed then
+		turning, freeAt = turning or (step == DONE and before >= 1), nil -- acabou agora: a rota aponta o próximo golpe
 		target = nil
 		lead = nil -- o guia responde de novo no próximo quadro
 		if arrowTween then
@@ -205713,6 +205965,11 @@ function TutorialUI.Update(snapshot: any)
 	else
 		render(false)
 	end
+end
+
+-- está na lição de comprar a primeira arma?
+function TutorialUI.Buying(): boolean
+	return step == T.Steps
 end
 
 function TutorialUI.SetTop(y: number)
@@ -205779,6 +206036,7 @@ function TutorialUI.Start(visibleCallback: ((boolean, number) -> ())?)
 		local ok, err = pcall(function()
 			updateWorld()
 			updateUiArrow()
+			updateEye()
 		end)
 		if not ok then
 			warn("[TutorialUI]", err)
@@ -207241,6 +207499,7 @@ return VaultLock
 	  Wayfinder.On(peça, altura)        - o Attachment do alvo em cima de uma peça qualquer
 	  Wayfinder.Home(terreno)           - onde a pessoa está: "In" (dentro da própria casa), "Yard" (no próprio terreno) ou nil
 	  Wayfinder.Path(de, até)           - o caminho no chão entre duas posições
+	  Wayfinder.Toward(de, até)         - um ponto no chão para o lado em que o caminho segue (a câmera da lição olha para ele); nil = já chegou
 	  Wayfinder.Meters(alvo, terreno)   - a quantos metros a pé o alvo está do jogador (nil sem corpo ou sem alvo)
 ]]
 
@@ -207336,6 +207595,11 @@ end
 
 function Wayfinder.Path(from: Vector3, to: Vector3): { RouteRules.Point }
 	return RouteRules.Path({ X = from.X, Z = from.Z }, { X = to.X, Z = to.Z }, doors)
+end
+
+function Wayfinder.Toward(from: Vector3, to: Vector3): Vector3?
+	local x, z = RouteRules.Look(Wayfinder.Path(from, to), R.Eye.Ahead)
+	return if x and z then from + Vector3.new(x, 0, z) * R.Eye.Ahead else nil
 end
 
 function Wayfinder.Meters(goal: string, plotIndex: number?): number?

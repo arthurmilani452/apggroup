@@ -618,6 +618,93 @@ local ok, err = xpcall(function()
 		JunkShop.Update(latest)
 	end)
 
+	-- 11) a lição da primeira arma: a câmera e o corpo viram para o próximo lugar, e a loja fecha sozinha depois da compra. Fora da lição, tudo como sempre
+	run("licao", function()
+		put(0.4, 6.5)
+		task.wait(0.2)
+		local held = root.Anchored
+		root.Anchored = false -- (preso, ele não é de quem joga: a tela não vira o corpo)
+		local flat = Vector3.new(1, 0, 1)
+		local ahead = (root.CFrame.LookVector * flat).Unit
+		local goal = root.Position - ahead * 26 -- nas costas dela
+		local function look(dir) camera.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 1.5, 0) - dir * 12.5, root.Position + Vector3.new(0, 1.5, 0)) end
+		local function off(cf) -- a quantos graus do lugar isso está olhando
+			return math.round(math.deg(math.acos(math.clamp((cf.LookVector * flat).Unit:Dot(((goal - root.Position) * flat).Unit), -1, 1))))
+		end
+		local function state() return { off(camera.CFrame), off(root.CFrame) } end
+		look(ahead)
+		task.wait(0.1)
+		r.viraNada = { Cutscenes.Face(), state() } -- sem lição ninguém mexe na câmera
+		Cutscenes.Toward = function() return goal end
+		r.viraAntes = state()
+		local at = root.Position
+		r.vira = { Cutscenes.Face() }
+		task.wait(0.9)
+		r.vira[2], r.vira[3], r.vira[4] = state(), round3((root.Position - at).Magnitude), #bound -- o lugar dela não muda, e os passos da câmera saem
+		r.vira[5] = Cutscenes.Face() -- já está na vista
+		-- a cena que acaba na lição, com e sem o pedido de olhar para lá
+		local function scene(lead)
+			put(0.4, 6.5)
+			look(ahead)
+			task.wait(0.1)
+			local t0 = os.clock()
+			Cutscenes.Film(function() return if os.clock() - t0 < 0.4 then CFrame.new(root.Position + Vector3.new(0, 30, 0)) else nil end, { blend = 0, out = 0.2, lead = lead })
+			task.wait(1.5)
+			return state()
+		end
+		r.cena = { scene(true), scene(nil) }
+		Cutscenes.Toward = function() return nil end -- já chegou: volta para onde olhava
+		r.cena[3] = scene(true)
+		Cutscenes.Toward = function() error("de propósito") end
+		r.cena[4] = scene(true)
+		Cutscenes.Toward = nil
+		root.Anchored = held
+		put(0.4, 6.5)
+		camera.CFrame = CFrame.lookAt(root.Position + Vector3.new(3, 5, 11), root.Position)
+
+		-- comprar o Chinelo com os $100 da primeira entrega
+		local lesson = true
+		JunkShop.Lesson = function() return lesson end
+		local function visit(wallet)
+			latest = snapshot({ Wallet = wallet, Weapons = { Soco = 1 }, Tutorial = 5 })
+			JunkShop.Update(latest)
+			enter()
+			task.wait(0.4)
+			local rect = JunkShop.BuyRect()
+			local title = find("Card").Title.Text
+			return rect ~= nil, title
+		end
+		r.semDinheiro = { visit(99) }
+		close()
+		r.licao = { visit(100) }
+		local n = #calls
+		press[find("Primary")]()
+		table.insert(r.licao, #calls - n)
+		task.wait(1)
+		table.insert(r.licao, opened())
+		task.wait(1.6)
+		table.insert(r.licao, opened())
+		table.insert(r.licao, leftovers())
+		table.insert(r.licao, JunkShop.BuyRect() == nil)
+		-- comprou e foi olhar outra peça: fica aberta. E fora da lição ela nunca fecha sozinha
+		visit(100)
+		press[find("Primary")]()
+		task.wait(0.4)
+		press[find("Taco" .. "Madeira")]()
+		task.wait(2.2)
+		r.ficou = { opened() }
+		close()
+		lesson = false
+		visit(100)
+		press[find("Primary")]()
+		task.wait(2.4)
+		table.insert(r.ficou, opened())
+		close()
+		JunkShop.Lesson = nil
+		latest = snapshot()
+		JunkShop.Update(latest)
+	end)
+
 	-- no celular em pé: o gambá de braços abertos e o PULAR, os dois inteiros na tela, um longe do outro (em pontos)
 	run("empe", function()
 		view = Vector2.new(375, 812)
@@ -796,6 +883,14 @@ def check(result):
     row(get("jeitos") == ["Idle", "Bought", "Short", "Pick"] and get("pedidos") == 1, f"comprou, joinha; sem dinheiro, os ombros; escolheu, olha ({get('jeitos')}, {get('pedidos')} pedido)")
     row(get("joinha") == [[1, True], [0, False]], f"a joinha é um punho fechado, e depois a luva volta ({get('joinha')})")
     row(get("arma") == [True, 1] and get("compraFim") == "nada", f"fechou depois de comprar: a arma nova no alto ({get('arma')}; {get('compraFim')})")
+    turned = get("vira") or [None, [180, 180], 9, 9, None]
+    row((get("viraNada") or [None])[0] is False and (get("viraAntes") or [0])[0] > 150, f"fora da lição a câmera fica como está ({get('viraNada')}, {get('viraAntes')})")
+    row(turned[0] is True and max(turned[1]) <= 3 and turned[2] < 0.05 and turned[4] is False, f"na lição a câmera e o corpo viram para o próximo lugar, sem sair do chão, uma vez ({turned})")
+    ends = get("cena") or [[180, 180], [0, 0], [0, 0], [0, 0]]
+    row(max(ends[0]) <= 3 and all(e[0] > 150 for e in ends[1:]), f"a cena da lição acaba olhando para lá; sem o pedido, já chegando ou com erro, para onde ela olhava ({ends})")
+    row(get("semDinheiro") == [False, get("licao")[1]] if get("licao") else False, f"com $99 a seta não vai ao botão ({get('semDinheiro')})")
+    row((get("licao") or [])[2:] == [1, True, False, "nada", True] and get("licao")[0] is True, f"com os $100 da primeira entrega ela compra, vê o carimbo e a loja fecha sozinha ({get('licao')})")
+    row(get("ficou") == [True, True], f"foi olhar outra peça, ou não é a lição: a loja fica aberta ({get('ficou')})")
     row(get("tchau") is True, "quem comprou ganha um tchau do gambá do mapa")
     z = get("empe") or [-1] * 9
     row(z[0] >= 0 and z[2] <= 375 and z[1] >= z[8] and z[3] <= z[5] and z[4] >= 0 and z[6] <= 375 and z[7] <= 812 and z[7] - z[5] >= 44,
@@ -816,6 +911,7 @@ def check(result):
     m = get("conta") or [9, 99, 0]
     row(m[0] < 2, f"a conta por quadro: {m[0]} ms em média, {m[1]} ms no pior, em {m[2]} quadros")
     errors = [q["text"][:240] for q in result["logs"] if q["kind"] == "MessageError" or re.search(r"\[(JunkScene|JunkShop|Cutscenes|PanelKit|FX|Cheer|SceneKit)\]", q["text"])]
+    errors = [e for e in errors if "Toward falhou" not in str(e)]  # o de propósito, da lição
     row(not errors, f"nenhum erro na Saída {errors[:6] if errors else ''}")
     return lines, bad
 

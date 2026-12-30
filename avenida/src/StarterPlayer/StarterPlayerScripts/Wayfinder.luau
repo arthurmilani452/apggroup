@@ -13,6 +13,7 @@
 	  Wayfinder.On(peça, altura)        - o Attachment do alvo em cima de uma peça qualquer
 	  Wayfinder.Home(terreno)           - onde a pessoa está: "In" (dentro da própria casa), "Yard" (no próprio terreno) ou nil
 	  Wayfinder.Path(de, até)           - o caminho no chão entre duas posições
+	  Wayfinder.Toward(de, até)         - um ponto no chão para o lado em que o caminho segue (a câmera da lição olha para ele); nil = já chegou
 	  Wayfinder.Meters(alvo, terreno)   - a quantos metros a pé o alvo está do jogador (nil sem corpo ou sem alvo)
 ]]
 
@@ -108,6 +109,11 @@ end
 
 function Wayfinder.Path(from: Vector3, to: Vector3): { RouteRules.Point }
 	return RouteRules.Path({ X = from.X, Z = from.Z }, { X = to.X, Z = to.Z }, doors)
+end
+
+function Wayfinder.Toward(from: Vector3, to: Vector3): Vector3?
+	local x, z = RouteRules.Look(Wayfinder.Path(from, to), R.Eye.Ahead)
+	return if x and z then from + Vector3.new(x, 0, z) * R.Eye.Ahead else nil
 end
 
 function Wayfinder.Meters(goal: string, plotIndex: number?): number?

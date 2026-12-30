@@ -13,6 +13,7 @@
 	  StartRules.Near(notas, mask, p)        - a distância até a mais perto das que faltam (nil = nenhuma)
 	  StartRules.Has / Add(mask, i)          - já pegou a i? / a marca com a i
 	  StartRules.Left(mask) / Full()         - quantas faltam / a marca de quem pegou todas
+	  StartRules.Rest(mask)                  - quanto valem as que faltam: a primeira entrega paga também essas
 	  StartRules.Grow(i, t)                  - o tamanho da nota i, t segundos depois de a trilha acender (0 a 1, com um pulinho)
 	  StartRules.Pitch(n)                    - o tom do som da n-ésima nota
 	  StartRules.FirstRob(passo, ação, loja) - é o caixa do primeiro roubo da vida dela? (o passo é o atributo Tutorial; a ação, o ActionKey do botão). Nele um
@@ -160,6 +161,11 @@ function StartRules.Left(mask: any): number
 		end
 	end
 	return left
+end
+
+-- passar longe de uma nota não pode custar a primeira arma: chegou em casa, as que ficaram no chão são dele
+function StartRules.Rest(mask: any): number
+	return StartRules.Left(mask) * C.Value
 end
 
 function StartRules.Homeward(data: any): boolean

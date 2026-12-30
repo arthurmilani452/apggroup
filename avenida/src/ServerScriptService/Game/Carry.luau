@@ -835,6 +835,12 @@ local function deliver(player: Player, state: Carrier)
 	end
 	stats[statKey] = (stats[statKey] or 0) + 1
 	stats.Delivered = (stats.Delivered or 0) + 1
+	if first and Registry.Newcomer and Registry.Newcomer.Rest then -- as notas do caminho que ele não pegou: com elas dá para a primeira arma
+		local fine, why = pcall(Registry.Newcomer.Rest, player)
+		if not fine then
+			warn("[Carry] Newcomer.Rest falhou:", why)
+		end
+	end
 
 	local amount = math.floor(paid)
 	if Registry.Remotes then

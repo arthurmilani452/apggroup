@@ -6,7 +6,7 @@ return function(t)
 		return { Wallet = 600, Parts = 0, House = 1, Fence = 0, Farm = 1, Treadmill = { Tier = 1, Level = 0, Bar = 0 }, Stamina = 0, Pistons = { Ferro = 0, Aco = 0, Blindado = 0 }, Decoders = { Comum = 0, Raro = 0, Epico = 0 }, Blueprints = {}, Weapons = { Soco = 1 } }
 	end
 	local p = fresh()
-	t.check(PR.Apply(p, "Weapon", "Chinelo")); t.eq(p.Wallet, 450); t.eq(p.Weapons.Chinelo, 1)
+	t.check(PR.Apply(p, "Weapon", "Chinelo")); t.eq(p.Wallet, 500); t.eq(p.Weapons.Chinelo, 1)
 	t.eq(select(2, PR.Apply(p, "Weapon", "Chinelo")), "OWNED")
 	t.eq(select(2, PR.Apply(p, "Weapon", "PeDeCabra")), "NEED_BLUEPRINT")
 	p.Weapons.TacoMadeira = 8; p.Wallet = 1e22; p.Parts = 1e6

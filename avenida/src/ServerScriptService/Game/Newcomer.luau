@@ -14,6 +14,7 @@
 	  Newcomer.Birth(player): boolean          - o boneco acabou de nascer: põe na loja, se for a hora (false = vai para casa)
 	  Newcomer.FacesStreet(player): boolean    - em casa, nasce virado para a rua? (ainda não entregou: é para lá que ele vai)
 	  Newcomer.Gift(player): number?           - a primeira entrega: dá o nível e devolve qual é (nil = já tinha)
+	  Newcomer.Rest(player)                    - a primeira entrega: paga as notas que ficaram no chão (uma vez por save) e devolve quanto
 	  Newcomer.Step(player)                    - uma conferência deste jogador (o laço chama)
 ]]
 
@@ -85,6 +86,16 @@ function Newcomer.Gift(player: Player): number?
 	end
 	local level = Registry.Economy.Grant(player, C.Gift.Wait)
 	return level
+end
+
+function Newcomer.Rest(player: Player): number
+	local data = dataOf(player)
+	local money = if data then StartRules.Rest(data.Trail) else 0
+	if money > 0 then
+		data.Trail = StartRules.Full() -- antes de pagar: nunca duas vezes
+		Registry.Economy.AddWallet(player, money)
+	end
+	return money
 end
 
 -- as notas do terreno dele: saem do ponto em que ele nasce, na loja, e vão até a porta de casa

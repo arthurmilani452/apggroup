@@ -60,11 +60,11 @@ return function(t)
 	-- o cofre enche sozinho: esvaziou, ele não chama de novo até ela dar uma volta na rua
 	local memory = {}
 	t.eq(goal(5, { Wallet = 0, Vault = 62, Home = true }, memory), "Vault TUT_VAULT")
-	t.eq(goal(5, { Wallet = 62, Vault = 0, Home = true }, memory), "Loot TUT_LOOT")
-	t.eq(goal(5, { Wallet = 62, Vault = 70, Home = true }, memory), "Loot TUT_LOOT", "ficou em casa: continua mandando para a rua")
-	t.eq(goal(5, { Wallet = 62, Vault = 80, Home = false }, memory), "Loot TUT_LOOT")
-	t.eq(goal(5, { Wallet = 70, Vault = 70, Home = true, Delivered = 2 }, memory), "Vault TUT_VAULT", "voltou de um roubo: o cofre encheu de novo")
-	t.eq(goal(5, { Wallet = 100, Vault = slipper - 100, Home = true }, { Full = false }), "Vault TUT_VAULT", "com o cofre já dá para comprar: vai buscar")
+	t.eq(goal(5, { Wallet = 30, Vault = 0, Home = true }, memory), "Loot TUT_LOOT")
+	t.eq(goal(5, { Wallet = 30, Vault = 65, Home = true }, memory), "Loot TUT_LOOT", "ficou em casa: continua mandando para a rua")
+	t.eq(goal(5, { Wallet = 30, Vault = 65, Home = false }, memory), "Loot TUT_LOOT")
+	t.eq(goal(5, { Wallet = 30, Vault = 65, Home = true, Delivered = 2 }, memory), "Vault TUT_VAULT", "voltou de um roubo: o cofre encheu de novo")
+	t.eq(goal(5, { Wallet = 60, Vault = slipper - 60, Home = true }, { Full = false }), "Vault TUT_VAULT", "com o cofre já dá para comprar: vai buscar")
 	-- na rua: com o cofre dá; mas quem já está na avenida termina o roubo antes
 	t.eq(goal(5, { Wallet = 80, Vault = 90 }), "Vault TUT_VAULT")
 	t.eq(goal(5, { Wallet = 80, Vault = 90, Away = true }), "Loot TUT_LOOT")
@@ -72,9 +72,11 @@ return function(t)
 	t.eq(goal(5, { Wallet = 80, Delivered = 1 }), "Loot TUT_LOOT")
 	t.eq(goal(5, { Wallet = 80, Delivered = 1, Item = false }), T.TargetShop .. " TUT_ROB")
 	t.eq(goal(5, { Wallet = 80, Delivered = 2 }), T.TargetShop .. " TUT_ROB")
-	-- a conta do começo: o primeiro caixa e as notas quase pagam o Chinelo, e a máquina do nível dado de presente rende o resto em menos de meio minuto
+	-- a conta do começo: o primeiro caixa e as notas pagam o Chinelo. Da festa da entrega ela já vai comprar, sem outra volta antes
+	-- (a 150 faltavam uns 50, e era preciso ir ao cofre ou à rua de novo)
 	local pocket = register + C.Notes * C.Value
-	t.check(pocket < slipper and (slipper - pocket) / Config.Farm.Income[T.FarmLevel] <= 30, "da primeira entrega à primeira arma")
+	t.eq(pocket, slipper, "da primeira entrega à primeira arma, sem sobra nem falta")
+	t.eq(goal(5, { Wallet = pocket, Vault = 0, Home = true }), "JunkShop TUT_5")
 
 	-- o número da pílula: começa no 1, nunca volta e acaba no último
 	local before = 1

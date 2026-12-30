@@ -55,9 +55,9 @@ return function(t)
 		t.eq(Config.Trophies.Prize[zone], Config.Shops[id].Money, "a prateleira completa paga o caixa da loja grande da zona " .. zone)
 	end
 
-	-- o começo continua na ordem: o Chinelo, os níveis 2 e 3 e só então o Taco; e a arma da zona seguinte nunca sai com três ou quatro malotes
+	-- o começo continua na ordem (o nível 2 vem de presente, e o Chinelo custa o mesmo que ele): o Chinelo, os níveis 2 e 3 e só então o Taco; e a arma da zona seguinte nunca sai com três ou quatro malotes
 	local W, first, second, third = Config.Weapons, Config.Shops.Pastelaria.Money, Config.Shops.Quiosque.Money, Config.Shops.Posto.Money
-	t.check(Formulas.FarmCost(2) < W.Chinelo.Price and W.Chinelo.Price < Formulas.FarmCost(3) and Formulas.FarmCost(3) < Formulas.FarmCost(4) and Formulas.FarmCost(4) < W.TacoMadeira.Price, "a ordem do que se compra")
+	t.check(Formulas.FarmCost(2) <= W.Chinelo.Price and W.Chinelo.Price < Formulas.FarmCost(3) and Formulas.FarmCost(3) < Formulas.FarmCost(4) and Formulas.FarmCost(4) < W.TacoMadeira.Price, "a ordem do que se compra")
 	t.check(first < W.Chinelo.Price and second >= Formulas.FarmCost(3), "um Quiosque já paga o nível 3")
 	t.check(second < Formulas.FarmCost(4) / 2, "e o 4 ainda pede mais de dois")
 	t.check(W.TacoMadeira.Price / second > 5, "o Taco: mais de cinco Quiosques")

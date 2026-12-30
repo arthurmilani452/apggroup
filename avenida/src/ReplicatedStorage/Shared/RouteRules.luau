@@ -8,6 +8,7 @@
 	  RouteRules.Path(de, para, portas) - os pontos, com as duas pontas
 	  RouteRules.Length(caminho)        - o comprimento em studs
 	  RouteRules.At(caminho, d)         - o ponto a d studs do começo e a direção ali (x, z, dx, dz), ou nil depois do fim
+	  RouteRules.Look(caminho, d)       - para que lado ele vai, visto do começo: a direção (x, z) do ponto a d studs, ou do fim; nil = já chegou
 	  RouteRules.Meters(studs)          - a distância para mostrar (nunca 0)
 	  RouteRules.Needle(lx, lz, dx, dz) - quantos graus girar a agulha: 0 = para onde a câmera olha, 90 = à direita
 	  RouteRules.Goal(x)                - o alvo de agora: x = { Tutorial, Carrying, Mark }; "Base" com o malote na mão
@@ -163,6 +164,17 @@ function RouteRules.At(path: { Point }, d: number): (number?, number?, number?, 
 		d -= leg
 	end
 	return nil, nil, nil, nil
+end
+
+function RouteRules.Look(path: { Point }, d: number): (number?, number?)
+	local from, last = path[1], path[#path]
+	local x, z = RouteRules.At(path, d)
+	local dx, dz = (x or last.X) - from.X, (z or last.Z) - from.Z
+	local far = math.sqrt(dx * dx + dz * dz)
+	if RouteRules.Length(path) < C.Eye.Least or far <= 0 then
+		return nil, nil
+	end
+	return dx / far, dz / far
 end
 
 function RouteRules.Meters(studs: number): number
