@@ -1909,7 +1909,7 @@ uma pessoa de verdade, no celular dela. O preço dos outros degraus do Chinelo n
 **No ar desde 30/12 19:35 UTC** (o dono apertou "Publicar o conserto"): nenhum arquivo novo enviado ao Roblox, servidores reiniciados. Na versão escondida, antes de abrir: começo 35, guia 20,
 Ferro-Velho 62 e o jogo inteiro 310, sem falha. Voltar para a 433 não perde nada do save: não há campo novo.
 
-## A ENTRADA MAIS CURTA E MAIS LEVE (30/12/2026, aprovada pelo dono)
+## A ENTRADA MAIS CURTA E MAIS LEVE (30/12/2026, publicada na versão 436 do lugar)
 
 Por que: muita gente nova saía antes de começar a jogar. O filme da abertura (17 s) era só uma parte da espera; a maior era o aparelho recebendo o jogo inteiro antes de mostrar qualquer coisa.
 
@@ -1938,7 +1938,7 @@ filme começou, pulou o filme, acabou o filme, viu o botão do caixa; e em quant
 
 Provas: `abertura_spec`, `modelos_depois_spec`, `saiu_da_abertura_spec`, `test_entrada*`; ao vivo, `entrada_check` e `carga_check`. Não provado: quanto a espera encurta num celular de verdade.
 
-## A VIDA SOBE COM A BASE (30/12/2026, aprovada pelo dono)
+## A VIDA SOBE COM A BASE (30/12/2026, publicada na versão 436 do lugar)
 
 O dono pediu: "a vida tambem deveria aumentar mais tambem". Ela (o fôlego) ia de 100 a 200 em cinco treinos baratos e parava ali, no começo do jogo; as armas e a polícia seguiam subindo.
 
@@ -1952,3 +1952,7 @@ O dono pediu: "a vida tambem deveria aumentar mais tambem". Ela (o fôlego) ia d
 - **Decisão VI2: quem não é gente acompanha a metade** (`Follow`, `Formulas.Blow`): polícia, seguranças, cachorro e laser batem mais em quem passou de 200. A pessoa aguenta mais, e a fuga não vira passeio.
 - **Decisão VI3: trocar de arma espera 1 s, não 0,8.** Com mais golpes por briga, trocar de arma voltava a derrubar mais rápido que a melhor delas.
 - A janela MINHA BASE mostra "+10 DE VIDA" entre as novidades do nível, quando sobra lugar (são no máximo quatro).
+
+Provas das duas juntas: 267 regras, os 149 arquivos de teste e as 100 conferências no servidor do Roblox em cima da versão 436. Ficaram duas ressalvas: o pombo que atravessa uma divisória da
+Pastelaria (defeito antigo, conhecido) e o `police_moves_check`, que às vezes não vê nenhum bote do cerco nos segundos que olha: acontece igual com o código da 434. Voltar para a 434 não perde
+nada do save: não há campo novo.
